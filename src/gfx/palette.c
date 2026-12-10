@@ -366,20 +366,13 @@ void fd2_palette_overbright_settle_step_loop(uint32 start_intensity,
 }
 
 /* ----------------------------------------------------------------
- * fd2_play_palette_fade_in @ 0x1F525  (24 call-sites)
+ * fd2_play_palette_fade_in @ 0x1F525
  *
- * VGA palette fade-IN from black to full brightness. Walks the
- * brightness_subtract amount from 0x40 down to 0 (inclusive),
- * each step writing the full DAC range via
- * fd2_set_vga_palette_range(0,0xFF,subtract) -- which writes
- * max(0, base[i]-subtract) -- then waiting 2 BIOS ticks.
- *
- *   subtract=0x40 -> every channel clamped to 0 -> screen BLACK
- *   subtract=0    -> base palette written unchanged -> FULL brightness
- *
- * So the loop proceeds BLACK -> FULL = fade-IN. Pairs with
- * fd2_play_palette_fade_to_black @ 0x1F882 (fade-OUT counterpart).
- * Called from every chapter-intro / cinematic / ending reveal hook.
+ * Fade the screen in from black: VGA_DAC_LEVEL_COUNT + 1 steps, each
+ * applying the whole palette with fd2_set_vga_palette_range dimmed by
+ * one level less (VGA_DAC_LEVEL_COUNT down to 0) and then waiting 2
+ * milliseconds (delay). Dimmed by VGA_DAC_LEVEL_COUNT every component
+ * is 0; dimmed by 0 the palette is as stored.
  * ---------------------------------------------------------------- */
 void fd2_play_palette_fade_in(void)
 {
@@ -392,24 +385,18 @@ void fd2_play_palette_fade_in(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_play_palette_fade_to_black @ 0x1F882  (22 call-sites)
+ * fd2_play_palette_fade_to_black @ 0x1F882
  *
- * VGA palette fade-OUT from full brightness to black. Walks the
- * brightness_subtract amount from 0 up to 0x3F (i.e. subtract < 0x40,
- * 0x40 iterations), each step writing the full DAC range via
- * fd2_set_vga_palette_range(0,0xFF,subtract) -- which writes
- * max(0, base[i]-subtract) -- then waiting 2 BIOS ticks.
+ * Fade the screen out to black: VGA_DAC_LEVEL_COUNT steps, each
+ * applying the whole palette with fd2_set_vga_palette_range dimmed by
+ * one level more (0 up to VGA_DAC_LEVEL_COUNT - 1) and then waiting 2
+ * milliseconds (delay). Dimmed by VGA_DAC_LEVEL_COUNT - 1, the last
+ * step, every component is 0.
  *
- *   subtract=0    -> base palette written unchanged -> FULL brightness
- *   subtract=0x3F -> every channel clamped to 0 -> screen BLACK
- *
- * So the loop proceeds FULL -> BLACK = fade-OUT. Pairs with
- * fd2_play_palette_fade_in @ 0x1F525 (fade-IN counterpart). In the
- * binary this entry is a shared-body wrapper: it XORs the counter to 0
- * then JMPs into the darken loop body (0x1F503-0x1F524) physically
- * living inside fd2_load_and_fade_in_cinematic_image @ 0x1F81E. Watcom
- * regenerates an equivalent standalone loop here.
- * Called from every "fade-out to black" chapter / cinematic hook.
+ * In the original the loop itself stands apart from the entry, at
+ * 0x1F503-0x1F524: the entry clears the counter and jumps to its test
+ * (0x1F88D, 0x1F88F -> 0x1F51E). fd2_load_and_fade_in_cinematic_image
+ * runs on into the entry instead of calling it.
  * ---------------------------------------------------------------- */
 void fd2_play_palette_fade_to_black(void)
 {

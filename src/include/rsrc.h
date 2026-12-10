@@ -231,10 +231,10 @@ extern const char data_fd2_string_resource_filename_fdmus_dat[10];              
 
 /* ---- src/rsrc/rsrc.c ---- */
 void fd2_restore_portrait_cache_from_tmp(void);
-uint32 fd2_load_dat_resource(uint32 fname, uint32 buf, uint32 idx);
+uint32 fd2_load_dat_resource(uint32 fname, uint32 buf, uint32 index);
 int  fd2_load_portrait_to_cache(uint32 portrait_id, uint32 fp);
 void fd2_load_chapter_battle_data(uint32 /* enum chapter_id */ chapter_id);
-void fd2_load_chapter_portraits_and_dump_tmp(uint32 target_race_id);
+void fd2_load_chapter_portraits_and_dump_tmp(uint32 spawn_group);
 int  fd2_load_chapter_shop_item_ids(uint8 *out_buf);
 void fd2_load_chapter_background_layers(void);
 void fd2_load_and_fade_in_cinematic_image(uint32 /* enum ani_animation */ anim_idx, uint32 per_frame_delay,

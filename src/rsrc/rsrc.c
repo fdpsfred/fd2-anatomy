@@ -9,38 +9,34 @@
 #include <dos.h>
 
 /* ----------------------------------------------------------------
- * fd2_load_dat_resource @ 0x111ba  (~38 callers)
+ * fd2_load_dat_resource @ 0x111BA
  *
- * Core resource loader for FD2's packed DAT files (FDTXT / FDOTHER /
- * FDFIELD / FDSHAP / DATO / FDMUS). Each DAT is a simple archive:
- *   [0..5]      6-byte header prefix
- *   [6..]       array of 32-bit absolute offsets (one per resource +1)
- *   [...]       packed resource payloads
+ * Load one resource of a packed DAT file (FDTXT, FDOTHER, FDFIELD,
+ * FDSHAP, DATO, FDMUS...) into a newly allocated buffer and return the
+ * buffer.
  *
- * Algorithm:
- *   1. If old_buf != 0: free(old_buf).
- *   2. fp = fopen(fname, "rb"); if NULL ->
- *      printf("\n\n File not found %s!!! \n\n", fname) + exit(1).
- *   3. Read 8 bytes at file offset (index*4 + 6): [u32 start, u32 end].
- *   4. last_loaded_resource_size @ 0x53BFF = end - start.
- *   5. buf = malloc(size); if NULL ->
- *      printf("Out of Memory at Load %s Number:%d!!\n", fname, index) +
- *      exit(1).
- *   6. fseek(fp, start, SEEK_SET); fread(buf, 1, size, fp); fclose(fp).
- *   7. Return buf.
+ * A DAT file is a 6-byte header, a table of 32-bit file offsets that
+ * starts at DAT_OFFSET_TABLE_POS, and the resources themselves. Entry
+ * index of the table is where the resource starts and entry index + 1
+ * is where it ends; index is not checked against the table.
  *
- * The two error paths tail-JMP into _main's shared printf("%s")+exit(1)
- * stub at 0x1005e; emitted inline here to match the rsrc.c idiom.
+ * fname is the file name. buf, when not 0, is a buffer to free first:
+ * callers pass the pointer they are about to overwrite with the result. The
+ * size of the resource is left in
+ * data_fd2_resource_last_loaded_resource_size.
+ *
+ * A file that cannot be opened, or a resource that cannot be allocated,
+ * prints a message and ends the program with exit(1). The original
+ * jumps to the exit(1) of fd2_load_save_and_init_engine for this
+ * (0x11200, 0x11273 -> 0x1005E); the call is written out here.
  * ---------------------------------------------------------------- */
-uint32 fd2_load_dat_resource(uint32 fname, uint32 old_buf, uint32 index)
+uint32 fd2_load_dat_resource(uint32 fname, uint32 buf, uint32 index)
 {
     FILE *fp;
-    uint32 *header;
     int32  start;
-    void  *buf;
 
-    if (old_buf != 0) {
-        free((void *)old_buf);
+    if (buf != 0) {
+        free((void *)buf);
     }
 
     fp = fopen((char *)fname, "rb");
@@ -49,56 +45,71 @@ uint32 fd2_load_dat_resource(uint32 fname, uint32 old_buf, uint32 index)
         exit(1);
     }
 
-    header = (uint32 *)malloc(2 * sizeof(uint32));
+    /* The two table entries that bound the resource; buf is used for
+     * them and for the result as well, as in the original (EBX: 0x111C7,
+     * 0x1120C, 0x11258). */
+    buf = (uint32)malloc(2 * sizeof(uint32));
     fseek(fp, (long)(index * 4 + DAT_OFFSET_TABLE_POS), SEEK_SET);
-    fread(header, 1, 2 * sizeof(uint32), fp);
-    start = (int32)header[0];
+    fread((void *)buf, 1, 2 * sizeof(uint32), fp);
+    start = ((int32 *)buf)[0];
     data_fd2_resource_last_loaded_resource_size =
-        (uint32)((int32)header[1] - start);
-    free(header);
+        (uint32)(((int32 *)buf)[1] - start);
+    free((void *)buf);
 
-    buf = malloc(data_fd2_resource_last_loaded_resource_size);
-    if (buf == NULL) {
+    buf = (uint32)malloc(data_fd2_resource_last_loaded_resource_size);
+    if (buf == 0) {
         printf("Out of Memory at Load %s Number:%d!!\n", (char *)fname, index);
         exit(1);
     }
 
     fseek(fp, (long)start, SEEK_SET);
-    fread(buf, 1, data_fd2_resource_last_loaded_resource_size, fp);
+    fread((void *)buf, 1, data_fd2_resource_last_loaded_resource_size, fp);
     fclose(fp);
-    return (uint32)buf;
+    return buf;
 }
 
 /* ----------------------------------------------------------------
- * fd2_load_chapter_background_layers @ 0x10652  (3 callers)
+ * fd2_load_chapter_background_layers @ 0x10652
  *
- * Chapter-specific background layer load from FDOTHER.DAT.
- * Callers: fd2_load_chapter_battle_data, fd2_load_save_and_init_engine,
- * fd2_chapter_23_end.
+ * Load the backdrop that the battle map of the current chapter is
+ * drawn over, from FDOTHER.DAT. Both backdrop buffers
+ * (data_fd2_graphics_static_bg_buffer_ptr and
+ * data_fd2_graphics_animated_bg_buffer_ptr) are freed and cleared
+ * first; what is loaded depends on data_fd2_chapter_current_chapter_id:
  *
- * Frees + nulls both static_bg_buffer and animated_bg_buffer, then
- * selects one of three load shapes by current chapter id:
- *   - Single-sprite default (chapters 9/0x18/0x19 -> idx 0xF,
- *     0x1C/0x1D -> idx 0x37, all others -> idx 0x10): load sprite
- *     into static_bg_buffer, allocate a 320x200 work buffer.
- *   - 2-sprite widescreen (chapters 0x11/0x15/0x16/0x1B): allocate
- *     static_bg_buffer sized bg_width*bg_height, blit a top half and
- *     a bottom half (top at y=0, bottom at y=bg_height/2).
- *   - Text-scroll cinematic (chapter 0x17): allocate a 312x200
- *     buffer, blit sheet idx 0x2A, arm the text-scroll cinematic.
+ *   CH10, CH25, CH26  The picture FDOTHER_CH10_BG is loaded as it is
+ *                     stored into the static buffer, and the animated
+ *                     buffer becomes a SCREEN_SIZE work buffer.
+ *   CH29, CH30        The same with FDOTHER_CH29_BG.
+ *   CH18, CH22, CH23, CH28
+ *                     A scrolling backdrop wider and taller than the
+ *                     view. The static buffer is allocated at its
+ *                     decoded size (PARALLAX_BG_WIDTH_* by
+ *                     PARALLAX_BG_HEIGHT_*) and the picture is decoded
+ *                     into it in two halves: the resource
+ *                     FDOTHER_CHxx_BG_TOP at row 0 and the next
+ *                     resource at row height / 2. The animated buffer
+ *                     only holds each half while it is decoded and is
+ *                     left 0.
+ *   CH24              The picture FDOTHER_CH24_BG, decoded into a
+ *                     static buffer of BATTLE_VIEW_PITCH by
+ *                     BATTLE_VIEW_HEIGHT bytes; the animated buffer is left
+ *                     0 and the text scroll of the chapter is armed
+ *                     (fd2_scroll_text_screen_up_by_lines with
+ *                     TEXT_SCROLL_RUN_PENDING).
+ *   any other chapter Nothing is loaded; both buffers stay 0.
  * ---------------------------------------------------------------- */
 void fd2_load_chapter_background_layers(void)
 {
-    uint32 bg_width;
-    uint32 bg_height;
-    uint32 fdother_idx;
-    uint32 idx_base;
-    uint32 top_sprite;
-    uint32 bot_sprite;
+    int    bg_width;
+    int    bg_height;
+    uint8  /* enum fdother_resource */ top_idx;
+    uint32 half_idx;
+    uint32 bottom;
 
     bg_width = PARALLAX_BG_WIDTH_CH18_CH28;
     bg_height = PARALLAX_BG_HEIGHT_CH18;
-    fdother_idx = FDOTHER_CH18_BG_TOP;
+    top_idx = FDOTHER_CH18_BG_TOP;
 
     if (data_fd2_graphics_static_bg_buffer_ptr != 0) {
         free((void *)data_fd2_graphics_static_bg_buffer_ptr);
@@ -113,40 +124,43 @@ void fd2_load_chapter_background_layers(void)
     if (data_fd2_chapter_current_chapter_id == CH10 ||
         data_fd2_chapter_current_chapter_id == CH25 ||
         data_fd2_chapter_current_chapter_id == CH26) {
-        fdother_idx = FDOTHER_CH10_BG;
+        data_fd2_graphics_static_bg_buffer_ptr = (uint8 *)fd2_load_dat_resource(
+            (uint32)data_fd2_string_resource_filename_fdother_dat,
+            (uint32)data_fd2_graphics_static_bg_buffer_ptr, FDOTHER_CH10_BG);
+        data_fd2_graphics_animated_bg_buffer_ptr = (uint8 *)malloc(SCREEN_SIZE);
     } else if (data_fd2_chapter_current_chapter_id == CH18 ||
                data_fd2_chapter_current_chapter_id == CH22 ||
                data_fd2_chapter_current_chapter_id == CH23 ||
                data_fd2_chapter_current_chapter_id == CH28) {
-        idx_base = FDOTHER_CH18_BG_TOP;
+        /* CH18 keeps the size and resource set at the top. */
         if (data_fd2_chapter_current_chapter_id == CH22) {
             bg_width = PARALLAX_BG_WIDTH_CH22_CH23;
             bg_height = PARALLAX_BG_HEIGHT_CH22;
-            idx_base = FDOTHER_CH22_BG_TOP;
+            top_idx = FDOTHER_CH22_BG_TOP;
         } else if (data_fd2_chapter_current_chapter_id == CH23) {
             bg_width = PARALLAX_BG_WIDTH_CH22_CH23;
             bg_height = PARALLAX_BG_HEIGHT_CH23;
-            idx_base = FDOTHER_CH23_BG_TOP;
+            top_idx = FDOTHER_CH23_BG_TOP;
         } else if (data_fd2_chapter_current_chapter_id == CH28) {
             bg_height = PARALLAX_BG_HEIGHT_CH28;
-            idx_base = FDOTHER_CH28_BG_TOP;
+            top_idx = FDOTHER_CH28_BG_TOP;
         }
 
         data_fd2_graphics_static_bg_buffer_ptr =
             (uint8 *)malloc(bg_width * bg_height);
 
-        top_sprite = fd2_load_dat_resource(
+        half_idx = top_idx;
+        data_fd2_graphics_animated_bg_buffer_ptr = (uint8 *)fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdother_dat,
-            (uint32)data_fd2_graphics_animated_bg_buffer_ptr, idx_base);
-        data_fd2_graphics_animated_bg_buffer_ptr = (uint8 *)top_sprite;
-        fd2_rle_blit_sprite(top_sprite, 0, 0,
+            (uint32)data_fd2_graphics_animated_bg_buffer_ptr, half_idx);
+        fd2_rle_blit_sprite((uint32)data_fd2_graphics_animated_bg_buffer_ptr, 0, 0,
             (uint32)data_fd2_graphics_static_bg_buffer_ptr, bg_width, RLE_PALETTE_OP_PASSTHROUGH);
 
-        bot_sprite = fd2_load_dat_resource(
+        bottom = fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdother_dat,
-            (uint32)data_fd2_graphics_animated_bg_buffer_ptr, idx_base + 1);
-        data_fd2_graphics_animated_bg_buffer_ptr = (uint8 *)bot_sprite;
-        fd2_rle_blit_sprite(bot_sprite, 0, (int32)bg_height / 2,
+            (uint32)data_fd2_graphics_animated_bg_buffer_ptr, half_idx + 1);
+        data_fd2_graphics_animated_bg_buffer_ptr = (uint8 *)bottom;
+        fd2_rle_blit_sprite(bottom, 0, bg_height / 2,
             (uint32)data_fd2_graphics_static_bg_buffer_ptr, bg_width, RLE_PALETTE_OP_PASSTHROUGH);
 
         free((void *)data_fd2_graphics_animated_bg_buffer_ptr);
@@ -165,18 +179,13 @@ void fd2_load_chapter_background_layers(void)
         data_fd2_graphics_animated_bg_buffer_ptr = 0;
         fd2_scroll_text_screen_up_by_lines(TEXT_SCROLL_RUN_PENDING);
         return;
-    } else if (data_fd2_chapter_current_chapter_id != CH29 &&
-               data_fd2_chapter_current_chapter_id != CH30) {
-        data_fd2_graphics_animated_bg_buffer_ptr = 0;
-        return;
-    } else {
-        fdother_idx = FDOTHER_CH29_BG;
+    } else if (data_fd2_chapter_current_chapter_id == CH29 ||
+               data_fd2_chapter_current_chapter_id == CH30) {
+        data_fd2_graphics_static_bg_buffer_ptr = (uint8 *)fd2_load_dat_resource(
+            (uint32)data_fd2_string_resource_filename_fdother_dat,
+            (uint32)data_fd2_graphics_static_bg_buffer_ptr, FDOTHER_CH29_BG);
+        data_fd2_graphics_animated_bg_buffer_ptr = (uint8 *)malloc(SCREEN_SIZE);
     }
-
-    data_fd2_graphics_static_bg_buffer_ptr = (uint8 *)(fd2_load_dat_resource(
-        (uint32)data_fd2_string_resource_filename_fdother_dat,
-        (uint32)data_fd2_graphics_static_bg_buffer_ptr, fdother_idx));
-    data_fd2_graphics_animated_bg_buffer_ptr = (uint8 *)malloc(SCREEN_SIZE);
 }
 
 /* ----------------------------------------------------------------
@@ -258,79 +267,85 @@ int fd2_load_portrait_to_cache(uint32 portrait_id, uint32 fp)
 }
 
 /* ----------------------------------------------------------------
- * fd2_load_chapter_battle_data @ 0x1088d  (3 callers)
+ * fd2_load_chapter_battle_data @ 0x1088D
  *
- * CRITICAL chapter init: loads all per-chapter battle data and builds
- * runtime_char_array for the upcoming battle. Callers:
- * fd2_init_battle_state_for_chapter, fd2_chapter_30_end,
- * fd2_play_final_chapter_30_ending.
+ * Load everything the battle of one chapter needs and build the battle
+ * unit array. chapter_id is the chapter index (CH01 = 0).
  *
- * Pipeline:
- *   1. fd2_load_chapter_background_layers()
- *   2. FDTXT.DAT[chapter+1] -> data_fd2_current_chapter_text_ptr
- *   3. FDFIELD.DAT[chapter*3 + 2/1/0] -> data_fd2_chapter_char_spawn_pos_table /
- *      tile_event_data_table / battle_tile_map
- *   4. map width/height = tile_map[0]/[2] (16-bit)
- *   5. FDSHAP.DAT[tile_event[0]*2 (+1)] -> data_fd2_battle_scene_tile_gfx_ptr /
- *      tile_attribute_flags_buffer
- *   6. fd2_battle_reset_tile_transient_state(battle_tile_map)
- *   7. cache_total_size=tile_event[1], cache_alloc_offset=tile_event[2],
- *      party_member_count=cache_total_size
- *   8. free data_fd2_portrait_sprite_cache + old runtime_char_array
- *   9. runtime_char_array = malloc(0x1E00)  (96 chars x 0x50)
- *  10. fopen("FDICON.B24","rb")
- *  11. per slot (0..cache_total_size): build active player units from the
- *      shared menu party roster template, or zero+mark dead for empty slots
- *  12. fclose; free data_fd2_chapter_char_spawn_pos_table
- *  13. fd2_load_chapter_portraits_and_dump_tmp(0)
+ *   1. fd2_load_chapter_background_layers.
+ *   2. FDTXT.DAT resource chapter_id + 1: the text of the chapter.
+ *   3. The three FDFIELD.DAT resources of the chapter: spawn position
+ *      table, battle setup and tile map; the map size is copied from
+ *      the tile map header.
+ *   4. The two FDSHAP.DAT resources of the tile set named by the battle
+ *      setup: tile images and tile attributes.
+ *   5. fd2_battle_reset_tile_transient_state on the new map.
+ *   6. The party slot count and spawn record count are copied from the
+ *      battle setup; the unit count starts as the party slot count.
+ *   7. The sprite cache and the old unit array are freed, and a unit
+ *      array of BATTLE_CHAR_CAPACITY records is allocated.
+ *   8. The first party_slot_count records are filled from the party
+ *      roster in order, one roster member per slot, each placed at the
+ *      next spawn position after the positions of the spawn records
+ *      and given its sprites, TEAM_PLAYER, no drop and no status. A
+ *      slot becomes an empty record marked CHARFLAG_DEAD when the
+ *      roster has run out, and also slot
+ *      BATTLE_SLOT_RESERVED_FOR_TINO before CH14 when the roster
+ *      member that would go there is not 提諾: that slot is kept for
+ *      him, and the member goes to the next slot.
+ *   9. The spawn position table is freed, and
+ *      fd2_load_chapter_portraits_and_dump_tmp(0) places the units of
+ *      spawn group 0.
  *
- * malloc/fopen failure -> INT 10h text-mode reset + printf + exit.
- *
- * The normal-path tail falls through into the shared epilogue fragment
- * fd2_noop_stub_b43 @ 0x10b43 (ADD ESP / POP regs / RET); emitted here as
- * a plain `return` and regenerated by the compiler. See emit_issues.json.
+ * When the unit array cannot be allocated or FDICON.B24 cannot be
+ * opened, the screen is put back in text mode, a message is printed
+ * and the program ends with exit(1). The original jumps to the printf
+ * and exit(1) at the end of fd2_load_save_and_init_engine for this
+ * (0x10A06, 0x10A56 -> 0x10056); the two calls are written out here.
  * ---------------------------------------------------------------- */
 void fd2_load_chapter_battle_data(uint32 /* enum chapter_id */ chapter_id)
 {
-    uint32 active_count;
-    uint32 fdfield_x3;
-    uint8  scene_id;
-    runtime_char *dst;
-    FILE *fp;
-    uint8 *field_pos;
-    uint8 *template_ptr;
-    uint32 char_iter;
+    int    roster_used;
+    FILE  *fdicon_fp;
+    uint32 fdfield_first;
+    uint32 fdshap_first;
+    runtime_char *unit;
+    const uint8 *spawn_pos;
+    const runtime_char *member;
+    int    slot;
+    uint32 x;
+    uint32 y;
 
-    active_count = 0;
+    roster_used = 0;
     fd2_load_chapter_background_layers();
 
     data_fd2_current_chapter_text_ptr = (int16 *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdtxt_dat,
         (uint32)data_fd2_current_chapter_text_ptr, chapter_id + 1);
 
-    fdfield_x3 = chapter_id * FDFIELD_RESOURCES_PER_CHAPTER;
+    fdfield_first = chapter_id * FDFIELD_RESOURCES_PER_CHAPTER;
     data_fd2_chapter_char_spawn_pos_table = (char_spawn_pos_table *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdfield_dat,
-        (uint32)data_fd2_chapter_char_spawn_pos_table, fdfield_x3 + FDFIELD_SPAWN_POS_TABLE);
+        (uint32)data_fd2_chapter_char_spawn_pos_table, fdfield_first + FDFIELD_SPAWN_POS_TABLE);
     data_fd2_tile_event_data_table_ptr = (chapter_battle_setup *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdfield_dat,
-        (uint32)data_fd2_tile_event_data_table_ptr, fdfield_x3 + FDFIELD_BATTLE_SETUP);
+        (uint32)data_fd2_tile_event_data_table_ptr, fdfield_first + FDFIELD_BATTLE_SETUP);
     data_fd2_battle_tile_map_ptr = (battle_tile_map *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdfield_dat,
-        (uint32)data_fd2_battle_tile_map_ptr, fdfield_x3);
+        (uint32)data_fd2_battle_tile_map_ptr, fdfield_first);
 
     data_fd2_battle_map_width_tiles =
         (int)data_fd2_battle_tile_map_ptr->width;
     data_fd2_battle_map_height_tiles =
         (int)data_fd2_battle_tile_map_ptr->height;
 
-    scene_id = data_fd2_tile_event_data_table_ptr->tile_set_id;
+    fdshap_first = data_fd2_tile_event_data_table_ptr->tile_set_id * FDSHAP_RESOURCES_PER_TILE_SET;
     data_fd2_battle_scene_tile_gfx_ptr = (void *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdshap_dat,
-        (uint32)data_fd2_battle_scene_tile_gfx_ptr, (uint32)scene_id * FDSHAP_RESOURCES_PER_TILE_SET);
+        (uint32)data_fd2_battle_scene_tile_gfx_ptr, fdshap_first);
     data_fd2_tile_attribute_flags_buffer_ptr = (tile_attribute *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdshap_dat,
-        (uint32)data_fd2_tile_attribute_flags_buffer_ptr, (uint32)scene_id * FDSHAP_RESOURCES_PER_TILE_SET + FDSHAP_TILE_ATTRIBUTES);
+        (uint32)data_fd2_tile_attribute_flags_buffer_ptr, fdshap_first + FDSHAP_TILE_ATTRIBUTES);
 
     fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
 
@@ -346,103 +361,106 @@ void fd2_load_chapter_battle_data(uint32 /* enum chapter_id */ chapter_id)
     if (data_fd2_battle_runtime_char_array_ptr != NULL)
         free(data_fd2_battle_runtime_char_array_ptr);
 
-    dst = (runtime_char *)malloc(BATTLE_CHAR_CAPACITY * RUNTIME_CHAR_SIZE);
-    data_fd2_battle_runtime_char_array_ptr = dst;
-    if (dst == NULL) {
+    data_fd2_battle_runtime_char_array_ptr =
+        (runtime_char *)malloc(BATTLE_CHAR_CAPACITY * RUNTIME_CHAR_SIZE);
+    if (data_fd2_battle_runtime_char_array_ptr == NULL) {
         data_fd2_input_int16_regs.w.ax = VIDEO_MODE_TEXT_80X25;
-        int386(INT_BIOS_VIDEO, (union REGS *)&data_fd2_input_last_key_pressed,
-                     (union REGS *)&data_fd2_input_last_key_pressed);
+        int386(INT_BIOS_VIDEO, &data_fd2_input_int16_regs,
+               &data_fd2_input_int16_regs);
         printf(data_fd2_string_chapter_battle_oom_msg_runtime_char);
         exit(1);
     }
+    unit = data_fd2_battle_runtime_char_array_ptr;
 
     data_fd2_resource_portrait_cache_count = 0;
-    fp = fopen("FDICON.B24", "rb");
-    if (fp == NULL) {
+    fdicon_fp = fopen("FDICON.B24", "rb");
+    if (fdicon_fp == NULL) {
         data_fd2_input_int16_regs.w.ax = VIDEO_MODE_TEXT_80X25;
-        int386(INT_BIOS_VIDEO, (union REGS *)&data_fd2_input_last_key_pressed,
-                     (union REGS *)&data_fd2_input_last_key_pressed);
+        int386(INT_BIOS_VIDEO, &data_fd2_input_int16_regs,
+               &data_fd2_input_int16_regs);
         printf(data_fd2_string_field_map_fdicon_not_found_err);
         exit(1);
     }
 
-    field_pos = (uint8 *)((uint32)data_fd2_chapter_char_spawn_pos_table
-        + data_fd2_resource_field_char_record_count * 6 + offsetof(char_spawn_pos_table, positions));
-    template_ptr = (uint8 *)data_fd2_shared_menu_party_roster_buffer_ptr;
+    /* positions[spawn_record_count]: the party's positions follow the
+     * one position of each spawn record. Read a byte at a time, the low
+     * byte of x and of y (0x10A83, 0x10A86). */
+    spawn_pos = data_fd2_resource_field_char_record_count * sizeof(char_spawn_pos)
+        + (const uint8 *)data_fd2_chapter_char_spawn_pos_table
+        + offsetof(char_spawn_pos_table, positions);
+    member = (const runtime_char *)data_fd2_shared_menu_party_roster_buffer_ptr;
 
-    for (char_iter = 0;
-         (int)char_iter < (int)data_fd2_battle_party_slot_count;
-         char_iter++) {
-        if (((int)chapter_id < (int)CH14 && char_iter == BATTLE_SLOT_RESERVED_FOR_TINO
-             && template_ptr[8] != CHAR_TINO)
-            || (int)data_fd2_shared_menu_party_member_count
-                   <= (int)active_count) {
-            memset(dst, 0, RUNTIME_CHAR_SIZE);
-            dst->flags = CHARFLAG_DEAD;
+    for (slot = 0; slot < data_fd2_battle_party_slot_count; slot++) {
+        if (((int)chapter_id < (int)CH14 && slot == BATTLE_SLOT_RESERVED_FOR_TINO
+             && member->char_id != CHAR_TINO)
+            || roster_used >= data_fd2_shared_menu_party_member_count) {
+            memset(unit, 0, RUNTIME_CHAR_SIZE);
+            unit->flags = CHARFLAG_DEAD;
         } else {
-            int slot;
-
-            memmove(dst, template_ptr, RUNTIME_CHAR_SIZE);
-            dst->pos_x = field_pos[0];
-            dst->pos_y = field_pos[2];
-            field_pos += sizeof(char_spawn_pos);
-            slot = fd2_load_portrait_to_cache((uint32)dst->form_id,
-                                              (uint32)fp);
-            dst->sprite_slot = (uint8)slot;
-            dst->facing = 0;
-            dst->walk_phase = 0;
-            dst->team = TEAM_PLAYER;
-            dst->drop.kind = DROP_NONE;
-            memset(dst->status_turns, 0, 6);
-            fd2_recalculate_combat_stats(char_iter);
-            template_ptr += RUNTIME_CHAR_SIZE;
-            active_count++;
+            memmove(unit, member, RUNTIME_CHAR_SIZE);
+            x = spawn_pos[offsetof(char_spawn_pos, x)];
+            y = spawn_pos[offsetof(char_spawn_pos, y)];
+            unit->pos_x = (uint8)x;
+            unit->pos_y = (uint8)y;
+            spawn_pos += sizeof(char_spawn_pos);
+            unit->sprite_slot = (uint8)fd2_load_portrait_to_cache(
+                (uint32)unit->form_id, (uint32)fdicon_fp);
+            unit->facing = 0;
+            unit->walk_phase = 0;
+            unit->team = TEAM_PLAYER;
+            unit->drop.kind = DROP_NONE;
+            memset(unit->status_turns, 0, sizeof(unit->status_turns));
+            fd2_recalculate_combat_stats(slot);
+            member++;
+            roster_used++;
         }
-        dst++;
+        unit++;
     }
 
-    fclose(fp);
+    fclose(fdicon_fp);
     free((void *)data_fd2_chapter_char_spawn_pos_table);
     data_fd2_chapter_char_spawn_pos_table = 0;
     fd2_load_chapter_portraits_and_dump_tmp(0);
 }
 
 /* ----------------------------------------------------------------
- * fd2_load_chapter_portraits_and_dump_tmp @ 0x10b4e  (~52 callers)
+ * fd2_load_chapter_portraits_and_dump_tmp @ 0x10B4E
  *
- * Portrait loader + FD2.TMP swap-file writer. Used by chapter init/end
- * paths and many chapter event handlers.
+ * Place the units of one spawn group on the battle map, then write the
+ * sprite cache to FD2.TMP.
  *
- * Flow:
- *   1. fopen("FDICON.B24", "rb"); if NULL -> INT 10h text-mode reset +
- *      printf("File 'FDICON.B24' error !!\n") + exit.
- *   2. Re-read FDFIELD.DAT[current_chapter_id*3 + 2] into
- *      data_fd2_chapter_char_spawn_pos_table (the buffer was freed by
- *      fd2_load_chapter_battle_data after its own load).
- *   3. For each entry in the tile-event table (count =
- *      portrait_cache_alloc_offset, stride 0x1A, race byte at +0x98):
- *      if race == target_race_id, call fd2_init_runtime_char_for_battle
- *      to populate a runtime_char + load its portrait from FDICON.B24.
- *   4. fclose(FDICON); free + null data_fd2_chapter_char_spawn_pos_table.
- *   5. fopen("FD2.TMP", "wb"); fwrite(data_fd2_portrait_sprite_cache, 1, 0x32A00);
- *      fclose. FD2.TMP is the cross-chapter sprite swap file, refreshed
- *      (truncated + rewritten) after each portrait load.
+ * spawn_group is compared with the spawn_group byte of every spawn
+ * record of the chapter's battle setup; each record that has this
+ * value is placed by fd2_init_runtime_char_for_battle. Group 0 is the
+ * units present when the battle starts
+ * (fd2_load_chapter_battle_data); chapter events and chapter-end
+ * scripts pass other values to add units during the battle.
  *
- * The disassembled error path tail-jumps into _main's shared
- * printf("%s") + exit(1) stub at 0x10056; emitted inline here to match
- * the fd2_load_chapter_battle_data idiom.
+ * The spawn position table that fd2_init_runtime_char_for_battle reads
+ * is loaded again from FDFIELD.DAT for the current chapter and freed
+ * afterwards. FDICON.B24 is opened for the sprites of the new units.
+ * After the units are placed, the whole sprite cache
+ * (PORTRAIT_CACHE_SIZE bytes) is written to FD2.TMP, from which
+ * fd2_restore_portrait_cache_from_tmp reads it back. The result of
+ * opening FD2.TMP is not checked.
+ *
+ * When FDICON.B24 cannot be opened, the screen is put back in text
+ * mode, a message is printed and the program ends with exit(1). The
+ * original jumps to the printf and exit(1) at the end of
+ * fd2_load_save_and_init_engine for this (0x10B99 -> 0x10056); the two
+ * calls are written out here.
  * ---------------------------------------------------------------- */
-void fd2_load_chapter_portraits_and_dump_tmp(uint32 target_race_id)
+void fd2_load_chapter_portraits_and_dump_tmp(uint32 spawn_group)
 {
     FILE *fp;
-    uint32 iter;
-    uint32 char_race;
+    int spawn_idx;
+    const char_spawn_record *record;
 
     fp = fopen("FDICON.B24", "rb");
     if (fp == NULL) {
         data_fd2_input_int16_regs.w.ax = VIDEO_MODE_TEXT_80X25;
-        int386(INT_BIOS_VIDEO, (union REGS *)&data_fd2_input_last_key_pressed,
-                     (union REGS *)&data_fd2_input_last_key_pressed);
+        int386(INT_BIOS_VIDEO, &data_fd2_input_int16_regs,
+               &data_fd2_input_int16_regs);
         printf("File 'FDICON.B24' error !!\n");
         exit(1);
     }
@@ -452,13 +470,17 @@ void fd2_load_chapter_portraits_and_dump_tmp(uint32 target_race_id)
         (uint32)data_fd2_chapter_char_spawn_pos_table,
         data_fd2_chapter_current_chapter_id * FDFIELD_RESOURCES_PER_CHAPTER + FDFIELD_SPAWN_POS_TABLE);
 
-    for (iter = 0;
-         (int)iter < (int)data_fd2_resource_field_char_record_count;
-         iter++) {
-        char_race = (uint32)*(uint8 *)((uint32)data_fd2_tile_event_data_table_ptr
-                                       + iter * 0x1a + (offsetof(chapter_battle_setup, spawn_records) + offsetof(char_spawn_record, spawn_group)));
-        if (char_race == target_race_id) {
-            fd2_init_runtime_char_for_battle(iter, (uint32)fp);
+    for (spawn_idx = 0; spawn_idx < data_fd2_resource_field_char_record_count; spawn_idx++) {
+        /* spawn_records[spawn_idx], formed as the original does: the
+         * index times the record size plus the setup pointer, then the
+         * offset of spawn_records (0x10BD4-0x10BE4). */
+        record = (const char_spawn_record *)(
+            spawn_idx * sizeof(char_spawn_record)
+            + (const uint8 *)data_fd2_tile_event_data_table_ptr);
+        record = (const char_spawn_record *)(
+            (const uint8 *)record + offsetof(chapter_battle_setup, spawn_records));
+        if (record->spawn_group == spawn_group) {
+            fd2_init_runtime_char_for_battle(spawn_idx, (uint32)fp);
         }
     }
 
@@ -472,43 +494,38 @@ void fd2_load_chapter_portraits_and_dump_tmp(uint32 target_race_id)
 }
 
 /* ----------------------------------------------------------------
- * fd2_dialog_open_speaker_portrait @ 0x1956b  (~52 callers)
+ * fd2_dialog_open_speaker_portrait @ 0x1956B
  *
- * Open a "speaker portrait + dialog box" and play its slide-down entry.
+ * Open the dialog box with the speaker's portrait at the bottom of the
+ * screen, sliding it in from below.
  *
- * Pipeline:
- *   1. Allocate three 64000-byte (320x200) render workspaces:
- *        slide_anim_accumulator  (0x53C5B) — slide scratch buffer
- *        slide_bg_snapshot       (0x53C5F) — primary VGA snapshot
- *        slide_composed_target   (0x53C63) — composite overlay
- *   2. memmove 0xA0000 -> snapshot (capture the current screen).
- *   3. memmove snapshot -> composed_target (overlay starts as the snapshot).
- *   4. fd2_assemble_dialog_frame_layered(composed_target, 320, 5, 0x70,
- *      0x13, 5) — draw a 0x13-wide x 5-tall dialog box at (5, 0x70).
- *   5. portrait_id -> dialog_active_portrait_blit_offset (0x53C67,
- *      mode-13h pixel offset):
- *        0x80 -> 0x10BB   0x81 -> 0x06AB   0x82 -> 0x0F63
- *        0x83 -> 0x0576   0x84 -> 0x0E3C   other -> 0x9017 (default)
- *   6. portrait_sprite_buffer (0x53A85) =
- *        fd2_load_dat_resource("DATO.DAT" @ 0x51A70, prev_buf, portrait_id)
- *   7. fd2_dialog_sprite_blit_mirrored(composed_target + blit_offset,
- *      portrait_sprite_buffer + *portrait_sprite_buffer, 320)
- *      — the buffer's first byte is the header size; skip past the header.
- *   8. 6-frame slide-down loop (frame_iter 5->0):
- *        fd2_slide_panel_down_step(frame_iter*0xD + 0x70,
- *                                  slide_anim_accumulator, composed_target)
+ * Three SCREEN_SIZE buffers are allocated and left for the function
+ * that slides the box out again and frees them
+ * (fd2_close_status_screen_with_slide_out,
+ * fd2_close_intro_dialog_with_slide_out):
+ * data_fd2_ui_slide_anim_accumulator_buf_ptr is the work buffer of the
+ * slide, data_fd2_ui_slide_bg_snapshot_buf_ptr keeps the screen as it
+ * was, and data_fd2_ui_slide_composed_target_buf_ptr holds that screen
+ * with the box and the portrait drawn on it.
  *
- * On return the screen carries the dialog box + portrait; the caller then
- * runs the text typewriter.
+ * The box is the DIALOG_FRAME_COLS by DIALOG_FRAME_ROWS frame at
+ * column 5 of row DIALOG_FRAME_BOTTOM_ROW. portrait_id is the DATO.DAT
+ * resource of the portrait; it is loaded into
+ * data_fd2_portrait_sprite_buf_ptr and its first frame (the buffer's
+ * first byte is the offset of the frame) is drawn mirrored at
+ * data_fd2_dialog_active_portrait_blit_offset. The offset is
+ * DIALOG_PORTRAIT_POS_BOTTOM, except for the five ids UNIT_UNUSED_80
+ * to UNIT_UNUSED_84, the speakers of the chapter-intro menus, which
+ * are drawn at fixed positions in the upper part of the screen.
  *
- * portrait_id:
- *   0x80..0x84 = the 5 special story-character placements (fixed coords)
- *   other      = standard character portrait id; falls to the 0x9017 slot
+ * The slide is six frames: fd2_slide_panel_down_step with the box
+ * DIALOG_SLIDE_ROWS_PER_FRAME rows lower for each frame still to come,
+ * the last one at DIALOG_FRAME_BOTTOM_ROW.
  * ---------------------------------------------------------------- */
 void fd2_dialog_open_speaker_portrait(uint32 portrait_id)
 {
-    uint32 frame_iter;
-    uint32 y_offset;
+    int frame;
+    uint8 *sprite;
 
     data_fd2_ui_slide_anim_accumulator_buf_ptr = (uint8 *)malloc(SCREEN_SIZE);
     data_fd2_ui_slide_bg_snapshot_buf_ptr = (uint8 *)malloc(SCREEN_SIZE);
@@ -540,47 +557,38 @@ void fd2_dialog_open_speaker_portrait(uint32 portrait_id)
         (uint32)data_fd2_string_resource_filename_dato_dat,
         (uint32)data_fd2_portrait_sprite_buf_ptr, portrait_id);
 
+    sprite = data_fd2_portrait_sprite_buf_ptr + *data_fd2_portrait_sprite_buf_ptr;
     fd2_dialog_sprite_blit_mirrored(
         (uint32)data_fd2_ui_slide_composed_target_buf_ptr
             + data_fd2_dialog_active_portrait_blit_offset,
-        (uint32)(data_fd2_portrait_sprite_buf_ptr
-                 + *data_fd2_portrait_sprite_buf_ptr),
-        SCREEN_PITCH);
+        (uint32)sprite, SCREEN_PITCH);
 
-    for (frame_iter = 5; -1 < (int)frame_iter; frame_iter--) {
-        y_offset = frame_iter * DIALOG_SLIDE_ROWS_PER_FRAME + DIALOG_FRAME_BOTTOM_ROW;
-        fd2_slide_panel_down_step(y_offset,
+    for (frame = 5; frame >= 0; frame--) {
+        fd2_slide_panel_down_step(
+            frame * DIALOG_SLIDE_ROWS_PER_FRAME + DIALOG_FRAME_BOTTOM_ROW,
             (uint32)data_fd2_ui_slide_anim_accumulator_buf_ptr,
             (uint32)data_fd2_ui_slide_composed_target_buf_ptr);
     }
 }
 
 /* ----------------------------------------------------------------
- * fd2_load_and_fade_in_cinematic_image @ 0x1f81e  (1 caller)
+ * fd2_load_and_fade_in_cinematic_image @ 0x1F81E
  *
- * Loads a cinematic image palette, plays its ANI.DAT animation
- * sequence, then fades the screen to black. Used by the title attract
- * scroll to insert ANI animations (fd2_title_attract_and_main_menu, 3 sites).
+ * Play one ANI.DAT animation at full brightness and then fade the
+ * screen to black. The title attract scroll uses it for the animations
+ * it inserts.
  *
- * Steps:
- *   1. If palette_idx != -1: clear the mode-13h framebuffer
- *      (memset 0xA0000 = 0, 64000 bytes), then load FDOTHER.DAT
- *      entry palette_idx into data_fd2_vga_palette_data_ptr.
- *      (palette_idx == -1 keeps the current palette.)
- *   2. fd2_set_vga_palette_range(0, 0xff, 0) -- apply the palette at
- *      FULL brightness (3rd arg = darken-amount, 0 = no darkening).
- *   3. fd2_play_ani_file_animation_sequence(anim_idx, per_frame_delay, 0)
- *      -- render the cinematic (its ANI frames carry their own fade-in).
- *   4. Fall through into fd2_play_palette_fade_to_black @ 0x1f882,
- *      which ramps darken 0..0x3F (fade-OUT to black) and RETs. The
- *      fall-through's RET also returns from this function, so this is
- *      emitted as a direct tail-call to that function (fall-through tail
- *      pattern, shared fade-loop body; fade_to_black is a real,
- *      separately-emitted function with 22 callers).
+ * palette_idx is the FDOTHER.DAT resource of the palette to play it
+ * with: the screen is cleared and the palette loaded into
+ * data_fd2_vga_palette_data_ptr first. CINEMATIC_PALETTE_KEEP skips
+ * both and keeps the screen and the palette as they are. The palette is
+ * then applied undimmed (fd2_set_vga_palette_range with amount 0).
+ * anim_idx and per_frame_delay (milliseconds per frame) are passed to
+ * fd2_play_ani_file_animation_sequence, with 0 as its third argument.
  *
- * Params: anim_idx, per_frame_delay = passed through to
- * fd2_play_ani_file_animation_sequence; palette_idx = FDOTHER.DAT
- * palette resource index, or -1 to keep the current palette.
+ * The original has no call for the fade: the function ends without a
+ * RET and runs on into fd2_play_palette_fade_to_black, which follows it
+ * (0x1F87F -> 0x1F882). The call below does the same thing.
  * ---------------------------------------------------------------- */
 void fd2_load_and_fade_in_cinematic_image(uint32 /* enum ani_animation */ anim_idx, uint32 per_frame_delay,
                                           uint32 palette_idx)
