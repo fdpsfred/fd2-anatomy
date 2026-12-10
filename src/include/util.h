@@ -39,9 +39,9 @@ enum party_item_result {
 #pragma pack(1)
 
 /* One recursion level of fd2_pathfind_recursive_with_direction, pushed on
- * data_fd2_battle_pathfind_step_stack (8 bytes per level). The flood fill of
- * the original pushes 7-byte frames on the same buffer, so the buffer itself
- * stays a byte array. */
+ * data_fd2_battle_pathfind_step_stack (8 bytes per level). The flood fill
+ * pushes floodfill_step_frame on the same buffer, so the buffer itself stays
+ * a byte array. */
 typedef struct {
     uint8  x;               /* +0  tile x of this level */
     uint8  y;               /* +1  tile y of this level */
@@ -56,6 +56,22 @@ ASSERT_OFFSET(pathfind_step_frame, remaining_steps, 2);
 ASSERT_OFFSET(pathfind_step_frame, direction,       3);
 ASSERT_OFFSET(pathfind_step_frame, tile_mark_ptr,   4);
 ASSERT_SIZE(pathfind_step_frame, 8);
+
+/* One recursion level of fd2_flood_fill_movement_range_recursive, pushed on
+ * data_fd2_battle_pathfind_step_stack (7 bytes per level). Only the level
+ * that pushed a frame reads it back. */
+typedef struct {
+    uint8  x;               /* +0  tile x of this level */
+    uint8  y;               /* +1  tile y of this level */
+    uint8  remaining_steps; /* +2  steps left on this tile */
+    uint8 *tile_mark_ptr;   /* +3  address of this tile's battle_tile.range_mark */
+} floodfill_step_frame;
+
+ASSERT_OFFSET(floodfill_step_frame, x,               0);
+ASSERT_OFFSET(floodfill_step_frame, y,               1);
+ASSERT_OFFSET(floodfill_step_frame, remaining_steps, 2);
+ASSERT_OFFSET(floodfill_step_frame, tile_mark_ptr,   3);
+ASSERT_SIZE(floodfill_step_frame, 7);
 
 #pragma pack()
 

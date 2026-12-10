@@ -5,7 +5,7 @@
 
 ## 設計
 
-本單位是 `src/util/pathfnd.c` 中沒有被其他單位認領的 22 筆必要紀錄：洪水填充（fd2_init_movement_range_floodfill、fd2_flood_fill_movement_range_recursive、fd2_flood_fill_neighbor_step）與方向路徑搜尋（fd2_pathfind_to_destination、fd2_pathfind_recursive_with_direction、fd2_pathfind_neighbor_step_with_tiebreak、fd2_pathfind_record_destination_xy、fd2_pathfind_count_unique_directions）對 tile map 格、格旗標與步驟堆疊的常數。路徑搜尋的全域、`pathfind_step_frame`、`enum pathfind_mode`、`enum pathfind_result` 已由 `object3_00060000` 定義並套用，`battle_tile_map`、`battle_tile`、`enum battle_tile_mask`、`enum battle_tile_flag` 已在 HEAD 的 `src/include/battle.h`。本單位沿用這些定義，只新增兩個名稱。分成六類：
+本單位是 `src/util/pathfnd.c` 中沒有被其他單位認領的 22 筆必要紀錄：洪水填充（fd2_init_movement_range_floodfill、fd2_flood_fill_movement_range_recursive、fd2_flood_fill_neighbor_step）與方向路徑搜尋（fd2_pathfind_to_destination、fd2_pathfind_recursive_with_direction、fd2_pathfind_neighbor_step_with_tiebreak、fd2_pathfind_record_destination_xy、fd2_pathfind_count_unique_directions）對 tile map 格、格旗標與步驟堆疊的常數。路徑搜尋的全域、`pathfind_step_frame`、`floodfill_step_frame`、`enum pathfind_mode`、`enum pathfind_result` 已由 `object3_00060000` 定義並套用，`battle_tile_map`、`battle_tile`、`enum battle_tile_mask`、`enum battle_tile_flag` 已在 HEAD 的 `src/include/battle.h`。本單位沿用這些定義，只新增兩個名稱。分成七類：
 
 1. **tile map 的寬、高與起點格標記位移：沿用 `battle_tile_map`、`battle_tile`。** 兩個進入函式把 tile map 參數存進 EAX（0x4E065、0x4E1EB），0x4E06D／0x4E1F3 `MOV BL,[EAX]` 讀 +0 byte、0x4E075／0x4E1FB `MOV BL,[EAX+0x2]` 讀 +2 byte，存進 `data_fd2_battle_pathfind_map_width`／`_height`（0x4E06F、0x4E078、0x4E1F5、0x4E1FE），是 `battle_tile_map.width`、`height` 的低 byte，寫 `offsetof(battle_tile_map, width)`、`offsetof(battle_tile_map, height)`。起點格標記的位址是「格序 × 4 + 7 + tile map 起點」（0x4E0AE `SHL EBX,2`、0x4E0B1 `ADD EBX,7`、0x4E0B4 `ADD EBX,[0x60064]`；0x4E234、0x4E237、0x4E23A 同），再以 0x4E0D2／0x4E258 `MOV [EBX],CL` 寫入步數上限，7 = header 長度 4 + 格內 +3 `range_mark`，寫 `offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark)`（HEAD 的 src/ 已是這個寫法）。
 
@@ -19,7 +19,7 @@
 
 6. **方向碼哨兵：在 `src/include/util.h` 新增 `enum pathfind_direction_mark { PATHFIND_DIRECTION_NONE = 0xFF }`。** fd2_pathfind_count_unique_directions 0x4E3E2 `MOV BH,0xff` 是「前一個方向碼」的初值，0x4E3E4 讀框架 `direction`、0x4E3E7 `CMP AL,BH`、0x4E3E9 `JZ`：方向碼只有 `enum facing` 的 0～3（0x4E27C、0x4E2B5、0x4E2DA、0x4E302），0xFF 不等於任何方向，第一個框架必定計數。這是一個哨兵值，不是 `enum facing` 的成員（facing 欄位不會存它），所以另立一個只有一個成員的 enum 放在路徑搜尋所屬的 util.h，與 `enum pathfind_result` 並列。
 
-7. **洪水填充的框架大小 7：保留字面 7。** fd2_flood_fill_movement_range_recursive 每層在步驟堆疊推入 7 byte 的框架（0x4E0DC 寫 +0 word、0x4E0DF 寫 +2 byte、0x4E0E2 寫 +3 dword、0x4E0E5 `ADD EDI,7`），退出時 0x4E160 `SUB DI,7` 彈出、0x4E164-0x4E16A 讀回呼叫者的框架。`object3_00060000` 已決定不為這個框架訂 struct：src/ 的洪水填充改用 C 原生遞迴，不在 `data_fd2_battle_pathfind_step_stack` 上寫框架，src/ 中沒有對應的寫法，`util.h` 的 step_stack 註解已寫明「7B(floodfill) frames」。所以這兩筆保留字面 7，不新增常數（新增一個 src/ 中沒有任何使用處的常數不會讓程式更好讀）。
+7. **洪水填充的框架大小 7：`sizeof(floodfill_step_frame)`。** fd2_flood_fill_movement_range_recursive 每層在步驟堆疊推入 7 byte 的框架（0x4E0DC 寫 +0 word、0x4E0DF 寫 +2 byte、0x4E0E2 寫 +3 dword、0x4E0E5 `ADD EDI,7`），退出時 0x4E160 `SUB DI,7` 彈出、0x4E164-0x4E16A 讀回剛彈出的那個框架。這個框架是 `object3_00060000` 定義的 struct `floodfill_step_frame`（`src/include/util.h`，7 byte），兩筆立即數都是它的大小，寫 `sizeof(floodfill_step_frame)`；src/ 以 `floodfill_step_frame *` 加 1 推入，大小隱含在指標型別裡。
 
 ## 型別、長度、邊界與依據
 
@@ -134,9 +134,9 @@
 | M:0004e06d:R | offsetof(battle_tile_map, width) | 讀地圖寬度的低 byte |
 | M:0004e075:R | offsetof(battle_tile_map, height) | 讀地圖高度的低 byte |
 | I:0004e0b1:1 | offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark) | 起點格的 range_mark 位址 = 格序 × 4 + header 4 + 格內 +3 |
-| I:0004e0e5:1 | 7 | 洪水填充的 7 byte 框架（推入）；src/ 以原生遞迴取代，沒有對應寫法，保留字面 |
+| I:0004e0e5:1 | sizeof(floodfill_step_frame) | ADD EDI,7 推入一個框架；src/ 是 floodfill_step_frame 指標加 1 |
 | I:0004e0f2:1 | sizeof(battle_tile) | 右鄰格 |
-| I:0004e160:1 | 7 | 洪水填充的 7 byte 框架（彈出）；src/ 以原生遞迴取代，沒有對應寫法，保留字面 |
+| I:0004e160:1 | sizeof(floodfill_step_frame) | SUB DI,7 彈出一個框架；src/ 的遞迴返回後沿用自己的框架指標，沒有對應的字面值 |
 | M:0004e1f3:R | offsetof(battle_tile_map, width) | 讀地圖寬度的低 byte |
 | M:0004e1fb:R | offsetof(battle_tile_map, height) | 讀地圖高度的低 byte |
 
@@ -147,10 +147,10 @@
 | M:0004e06d:R | offsetof(battle_tile_map, width) | 讀地圖寬度的低 byte |
 | M:0004e075:R | offsetof(battle_tile_map, height) | 讀地圖高度的低 byte |
 | I:0004e0b1:1 | offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark) | 起點格的 range_mark 位址 = 格序 × 4 + header 4 + 格內 +3 |
-| I:0004e0e5:1 | 7 | 洪水填充的 7 byte 框架（推入）；src/ 以原生遞迴取代，沒有對應寫法，保留字面 |
+| I:0004e0e5:1 | sizeof(floodfill_step_frame) | ADD EDI,7 推入一個框架；src/ 是 floodfill_step_frame 指標加 1 |
 | I:0004e0f2:1 | sizeof(battle_tile) | 右鄰格 |
 | I:0004e111:1 | sizeof(battle_tile) | 左鄰格 |
-| I:0004e160:1 | 7 | 洪水填充的 7 byte 框架（彈出）；src/ 以原生遞迴取代，沒有對應寫法，保留字面 |
+| I:0004e160:1 | sizeof(floodfill_step_frame) | SUB DI,7 彈出一個框架；src/ 的遞迴返回後沿用自己的框架指標，沒有對應的字面值 |
 | I:0004e174:1 | BATTLE_TILE_ID_MASK | AND AH,3 即 tile_word & 0x3FF |
 | I:0004e196:1 | BATTLE_TILE_FLAG_UNIT | 有角色的格不能進入 |
 | I:0004e19a:1 | BATTLE_TILE_FLAG_UNIT_ADJACENT | 角色鄰格：殘餘步數歸 0 |

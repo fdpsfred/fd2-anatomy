@@ -2074,6 +2074,11 @@ enum /fd2/ui_menu/town_menu_option | size=0x4
     TOWN_MENU_MYSTERY_SHOP = 0x5
     TOWN_MENU_TAVERN = 0x0
     TOWN_MENU_WEAPON_SHOP = 0x1
+struct /fd2/util/floodfill_step_frame | size=0x7 | align=0x1 | packing=disabled
+    +0x000 | 0x1    | /uchar | x
+    +0x001 | 0x1    | /uchar | y
+    +0x002 | 0x1    | /uchar | remaining_steps
+    +0x003 | 0x4    | /uchar * | tile_mark_ptr
 enum /fd2/util/party_item_result | size=0x4
     PARTY_HAS_ITEM = 0x1
     PARTY_LACKS_ITEM = 0xffffffffffffffff
