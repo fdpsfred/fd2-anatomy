@@ -215,11 +215,14 @@ class Ledger(unittest.TestCase):
         self.assertEqual((d / "labels.tsv").read_bytes(), "a\tb\n1\t`fd2_a`,fd2_a+4 fd2_a\n".encode())
         self.assertEqual((d / "note.txt").read_bytes(), b"fd2_c\n")
         self.assertEqual(L.translate_back(d, []), [])
-        # once the worktree has the log of the mainline nothing is behind; a log that forked is refused
+        # once the worktree has the log of the mainline nothing is behind, nor when it has rows more (a
+        # rename tried out in the worktree); logs that each have a row the other lacks are refused
         (wt / C.RENAMES).parent.mkdir(parents=True)
         (wt / C.RENAMES).write_bytes((self.repo / C.RENAMES).read_bytes())
         self.assertEqual(L.behind(wt), [])
         C.log_rename(wt, "fd2_q", "fd2_r")
+        self.assertEqual(L.behind(wt), [])
+        C.log_rename(self.repo, "fd2_s", "fd2_t")
         with self.assertRaises(ValueError):
             L.behind(wt)
 

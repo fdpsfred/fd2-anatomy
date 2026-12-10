@@ -182,6 +182,43 @@ def align_report(members: list[str], out: Path) -> tuple[int, list[dict]]:
     return r.returncode, rows + [{"kind": "record-error", "name": "-", "detail": e} for e in errs]
 
 
+CALLERS_CLEAN = "callers_clean.json"     # in the unit's work directory, from apply to finish
+
+
+def callers_of(members: list[str]) -> list[str]:
+    """The game functions that call a member and are not members (Ghidra's references)."""
+    out = set()
+    for m in members:
+        query = urllib.parse.urlencode({"program": PROGRAM, "name": m, "limit": 100000})
+        with urllib.request.urlopen(f"{GHIDRA}/get_function_callers?{query}", timeout=120) as r:
+            text = r.read().decode("utf-8")
+        for line in text.splitlines():
+            name = line.split(" @ ")[0].strip()
+            if " @ " in line and FUNC_NAME.match(name):
+                out.add(name)
+    return sorted(out - set(members))
+
+
+def clean_names(names: list[str], rows: list[dict]) -> list[str]:
+    """Of names, those no row of an alignment report is about."""
+    dirty = {r.get("name") for r in rows}
+    return [n for n in names if n not in dirty]
+
+
+def note_clean_callers(members: list[str], d: Path) -> list[str]:
+    """Before the unit's first write: which callers of its members have no alignment difference now.
+    A member's new signature changes what its callers decompile to (a wider return type, another
+    parameter), so finish checks these again. Kept from the first apply of the unit to its finish."""
+    p = d / CALLERS_CLEAN
+    if p.is_file():
+        return json.loads(p.read_text(encoding="utf-8"))
+    callers = callers_of(members)
+    clean = clean_names(callers, align_report(callers, d / "align_callers")[1]) if callers else []
+    d.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(clean), encoding="utf-8")
+    return clean
+
+
 REFUSED = re.compile(r"#(\d+) function: (.*)", re.S)
 
 
@@ -206,6 +243,9 @@ def cmd_apply(unit: str, members: list[str], dry: bool) -> int:
     ops, left = operations(members, ga.parse_src())
     for x in left:
         print(f"LEFT {x}")
+    if not dry:
+        clean = note_clean_callers(members, d)
+        print(f"callers without a difference before this unit (checked again at finish): {len(clean)}")
     with C.timed(unit, "ghidra-script"):
         trial = run_ops(ops, "trial", d)
         ops, refused = split_refused(ops, trial["problems"])
@@ -262,6 +302,18 @@ def cmd_finish(unit: str, members: list[str], n: int, total: int, summary: str, 
             for r in rows:
                 print(f"DIFF {r.get('name')} {r['kind']} {r.get('detail', '')}")
             raise SystemExit("ghidra_align.py --only has differences: not committed")
+        noted = d / CALLERS_CLEAN
+        if not noted.is_file():
+            raise SystemExit(f"{noted} is missing: run apply for this unit first (it notes which callers of the "
+                             f"members have no difference before the unit's changes)")
+        clean = json.loads(noted.read_text(encoding="utf-8"))
+        rows = align_report(clean, d / "align_callers_finish")[1] if clean else []
+        if rows:
+            for r in rows:
+                print(f"DIFF {r.get('name')} {r['kind']} {r.get('detail', '')}")
+            raise SystemExit("callers of the members that had no difference before this unit have one now (the "
+                             "members' new signatures changed what they decompile to): settle them in Ghidra too; "
+                             "not committed")
         r = subprocess.run([sys.executable, str(REPO / "tools" / "english_check" / "english_check.py"), "--only",
                             ",".join(members), "--list", "--out", str(d / "english")], capture_output=True,
                            text=True, encoding="utf-8")
@@ -288,6 +340,7 @@ def cmd_finish(unit: str, members: list[str], n: int, total: int, summary: str, 
     with C.locked(unit, "ghidra-commit-lock", repo / "workspace" / "rewrite_run" / "commit.lock"), \
             C.timed(unit, "ghidra-commit"):
         C.commit_paths(repo, msg, paths)
+    (d / CALLERS_CLEAN).unlink()             # the next rewrite of the unit notes its callers anew
     print(f"committed {C.git(repo, 'rev-parse', '--short', 'HEAD').stdout.strip()}")
     return 0
 

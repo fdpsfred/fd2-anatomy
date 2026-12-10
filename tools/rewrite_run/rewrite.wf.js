@@ -16,7 +16,7 @@ export const meta = {
 //         halt: 'strict' (default: the first trouble stops dispatching) | 'repeat' (the second does); trouble =
 //               a unit given up at any stage, or an agent reporting a problem that may hold for other units,
 //         dry: <test mode, no agent: { request: [unit], conflict: [unit], rerun: [unit], full_path: [unit],
-//               ghidra_down: [unit], fail: [unit], slow_ghidra: [unit], verified: [unit],
+//               ghidra_down: [unit], fail: [unit], slow_ghidra: [unit], slow_review: [unit], verified: [unit],
 //               process_problem: [unit] } make those units answer so once (fail: always),
 //               partial: {unit: k} makes its first k rewriters stop midway, renames: {requesting unit:
 //               ['old new']} is what its reviewer says was renamed; every other step succeeds> }
@@ -55,6 +55,7 @@ const failed = new Map()
 const calls = new Map()        // dry: unit/role -> count
 let dispatched = 0, mergedCount = merged.size, restarts = 0
 let maxRewriting = 0, maxMerging = 0, maxAligning = 0, mergeWhileAligning = 0
+let mergeWhileReviewing = 0, reviewing = 0
 const redone = []
 let restartsWhileAligning = 0, milestones = 0, milestoneAt = [], rewritingAtMilestone = 0
 let stopAll = null         // why no new unit is dispatched any more (in flight and queued work finishes)
@@ -68,6 +69,14 @@ let waiters = []
 function notify() { const w = waiters; waiters = []; for (const f of w) f() }
 const changed = () => new Promise(r => waiters.push(r))
 const mergeOrder = new Map()   // unit -> its place in the merge order
+
+// The main checkout's tracked files: a reviewer edits headers and src/ there for as long as the review takes and
+// commits at the end, a merge fast-forwards main. A merge during a review found its files changed under it
+// and failed, so the two take turns (an alignment only commits paths no build reads, under the commit lock
+// of the queue tools: it needs no turn).
+let mainHeld = false
+async function holdMain() { while (mainHeld) await changed(); mainHeld = true }
+function releaseMain() { mainHeld = false; notify() }
 
 const rewritingCount = () => [...state.values()].filter(s => s === 'rewriting').length
 
@@ -131,7 +140,7 @@ ${COMMON}
 1. 找差異：讀 asm、紀錄與 src/；有行為差異就修，獨立成附 asm 位址的「行為修正」commit。
 2. 可讀性改寫、英文標頭與註解、中性寫法換成正式名稱；處理工作包的每一項。新發現的痕跡候選寫回該函式 functions/<函式>.md 的「痕跡候選」一節。
 3. 依改寫後的 src/ 寫 rebuild_info/records/review/<函式>.md，rollcall 末行 failures 0。
-4. 依 verification.md 的關卡驗證（機器碼比對決定快速通道或完整路徑；成員是手寫組語或時序敏感函式時，時序關卡不分路徑都要跑，計數規格與原版的計數通過才能送件）；模擬器一律經工具的名額（tools/dosbox_slots/）。自我回歸：golden 以 \`python tools/fd2_play/run_all.py --changes <compare.json> --cov\` 只跑進入受影響函式的場景，改動只在 \`FD2_REPLAY\` 區段或 tests/play/（harness、場景）時改跑全部場景（不給場景名稱的 \`run_all.py --cov\`）；單元測試要不要跑以 \`python tools/code_emit/unit_scope.py check <compare.json> --run\` 決定並執行。
+4. 依 verification.md 的關卡驗證（機器碼比對決定快速通道或完整路徑；成員是手寫組語或時序敏感函式時，時序關卡不分路徑都要跑，計數規格與原版的計數通過才能送件）；建置後執行 \`python tools/compiler_id/signedness.py <成員函式>...\`，它列出與原版只差在條件跳躍有號／無號的地方（數值在 0x80000000 以上時行為不同；成因之一是 enum 常數與無號 32 位元值比大小，見 src_conventions.md），成員有列出的就依原版 asm 改正，屬於行為修正；模擬器一律經工具的名額（tools/dosbox_slots/）。自我回歸：golden 以 \`python tools/fd2_play/run_all.py --changes <compare.json> --cov\` 只跑進入受影響函式的場景，改動只在 \`FD2_REPLAY\` 區段或 tests/play/（harness、場景）時改跑全部場景（不給場景名稱的 \`run_all.py --cov\`）；單元測試要不要跑以 \`python tools/code_emit/unit_scope.py check <compare.json> --run\` 決定並執行。
 5. 全部 commit 後在 worktree 執行 \`python tools/rewrite_run/merge_queue.py submit --unit ${u.unit}\`（合併佇列交回過這個單位時，做完它在 workspace/rewrite_run/returned.json 要求的事再加 --gates-rerun；行為修正加 --behavior-fix，它的整局差分依 verification.md 以 cases.py select --fixed 加跑進入被修正函式的最短 12 個案例；改變的區塊沒被執行到的函式加 --static-only <函式>=case，原版沒有呼叫者的加 --static-only <函式>=nocaller），回傳 status=submitted 與 HEAD。
 工作量太大要中途停止：已做的 commit 在 worktree，回傳 status=partial。無法解決的問題回傳 status=failed。`
 }
@@ -210,7 +219,7 @@ async function dryAgent(role, u) {
     if (once('align_down')) return { ...base, status: 'ghidra_down' }
     return { ...base, status: 'done' }
   }
-  if (role === 'review') { await ticks(4); return { ...base, status: 'approved', redo: (DRY.overturn || {})[u] || [], renames: (DRY.renames || {})[u] || [] } }
+  if (role === 'review') { await ticks((DRY.slow_review || []).includes(u) ? 40 : 4); return { ...base, status: 'approved', redo: (DRY.overturn || {})[u] || [], renames: (DRY.renames || {})[u] || [] } }
   if (role === 'milestone') { await ticks(4); return { ...base, status: 'done' } }
   if (role === 'restart') { await ticks(2); return { ...base, status: 'restarted' } }
   throw new Error('dry: unknown role ' + role)
@@ -303,14 +312,17 @@ async function mergeLoop() {
   while (true) {
     const u = mergeQ.shift()
     if (!u) return
+    await holdMain()
     merging++
     maxMerging = Math.max(maxMerging, merging)
     if (aligning > 0) mergeWhileAligning++
+    if (reviewing > 0) mergeWhileReviewing++
     state.set(u.unit, 'merging')
     if (verifiedNote.has(u.unit)) {
       const v = await call('verify', u.unit, verifyPrompt(u, verifiedNote.get(u.unit)), `${LABEL.verify} ${u.unit}`, 'Merge')
       verifiedNote.delete(u.unit)
       merging--
+      releaseMain()
       if (v && v.status === 'done') {
         merged.add(u.unit); mergedCount++; aligned.add(u.unit); state.set(u.unit, 'done')
         results.set(u.unit, `${u.unit} verified ${v.commit}`)
@@ -320,6 +332,7 @@ async function mergeLoop() {
     }
     const r = await call('merge', u.unit, mergePrompt(u), `${LABEL.merge} ${u.unit}`, 'Merge')
     merging--
+    releaseMain()
     if (r && r.status === 'merged') {
       merged.add(u.unit)
       mergedCount++
@@ -340,10 +353,15 @@ async function ghidraLoop() {
     if (restarting) await restarting
     const req = requestQ.shift()
     if (req) {
+      await holdMain()
       aligning++
+      reviewing++
+      if (merging > 0) mergeWhileReviewing++
       maxAligning = Math.max(maxAligning, aligning)
       const r = await call('review', req.unit, reviewPrompt(req), `${LABEL.review} ${req.unit}`, 'Ghidra')
       aligning--
+      reviewing--
+      releaseMain()
       notify()
       const v = r || { status: 'rejected', message: '審核者沒有回應', redo: [] }
       // a renamed function: every unit goes on under its own name, with the member called what it is called now
@@ -462,7 +480,7 @@ const out = {
   times: Object.fromEntries(times),
 }
 if (DRY) {
-  return { ...out, dry: true, maxRewriting, maxMerging, maxAligning, mergeWhileAligning, restarts,
+  return { ...out, dry: true, maxRewriting, maxMerging, maxAligning, mergeWhileAligning, mergeWhileReviewing, restarts,
     restartsWhileAligning, redone, milestones, milestoneAt, rewritingAtMilestone, dispatched, labels, prompts,
     calls: Object.fromEntries([...calls].filter(([, k]) => k > 1)) }
 }

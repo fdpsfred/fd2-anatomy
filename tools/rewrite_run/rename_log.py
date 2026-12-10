@@ -125,11 +125,16 @@ def main_checkout(repo: Path) -> Path:
 
 def behind(repo: Path) -> list[tuple[str, str]]:
     """The renames the main checkout has (in its files: a rename is in Ghidra before it is committed)
-    and the checkout `repo` does not: what Ghidra is ahead of `repo` by. None in the main checkout."""
+    and the checkout `repo` does not: what Ghidra is ahead of `repo` by. None in the main checkout, and
+    none in a checkout whose log is the main checkout's with more rows (a rename tried out in a worktree:
+    Ghidra is not ahead of it). Logs that each have rows the other lacks are refused."""
     main = main_checkout(repo)
     if main == repo.resolve():
         return []
-    return _after(read_renames(repo), read_renames(main), str(repo))
+    had, now = read_renames(repo), read_renames(main)
+    if had[:len(now)] == now:
+        return []
+    return _after(had, now, str(repo))
 
 
 def translate_back(directory: Path, renames: list[tuple[str, str]]) -> list[str]:

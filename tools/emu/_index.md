@@ -85,7 +85,7 @@
 | `snapshot 規格.md` | 起始快照是 `tools/state_snap/` 依這份補拍規格（相對 repo 根目錄）拍的狀態快照（`state_snap.py take`，從 `tools/state_snap/` 的目錄讀）；開啟時以它自己規格中的狀態檢查與這一邊的 EXE 驗證；輸出檔以快照名稱代替 `chNN`；可與 `snapshots` 並列 |
 | `arg 0-20`、`arg 3`、`arg buf` | 依序每個參數一行，取範圍內每個值；`buf` 是測試提供的緩衝區（第 i 個參數在 RAM 之後 `0x1000000 + i × 0x100000`，初值為 0） |
 | `seed 0-63` | 每次執行前把 `data_fd2_shared_rng_seed` 設成範圍內每個值；不寫就不改種子 |
-| `patch 名稱+位移=HEX`、`patch *擁有者+位移=HEX`、`patch bufN+位移=HEX` | 每次執行前寫入；`bufN` 是第 N 個參數（從 0 算，必須是 `arg buf`）的緩衝區，給以位址接收輸入陣列的函式提供內容 |
+| `patch 名稱+位移=HEX`、`patch *擁有者+位移=HEX`、`patch bufN+位移=HEX` | 每次執行前寫入；`bufN` 是第 N 個參數（從 0 算，必須是 `arg buf`）的緩衝區，給以位址接收輸入陣列的函式提供內容。名稱可以是函式：受測函式無條件呼叫一個模擬不了的函式（讀檔而走到 `INT 21h` 的）時，把那個函式的入口改成直接返回（例如 `patch fd2_load_portrait_to_cache+0=33c0c3`，`XOR EAX,EAX`／`RET`；自己清堆疊的函式要用對應的 `RET n`），兩邊都改；規格正文要寫明被換掉的函式、它在受測函式中的位址，以及它的結果為什麼不影響要比對的東西 |
 | `owner 名稱` | 判斷者指定的堆積擁有者，值必須指向使用中的堆積區塊，一個區塊只能有一個擁有者 |
 | `pointer 名稱+位移`、`pointer *擁有者+位移` | 判斷者指定的 32 位元指標欄位 |
 | `maxsteps N` | 每次執行的指令上限，預設 2000000 |

@@ -11,6 +11,7 @@ before and after and requires them to be identical.
 from __future__ import annotations
 
 import filecmp
+import json
 import shutil
 import sys
 import unittest
@@ -84,6 +85,31 @@ class Ops(unittest.TestCase):
             self.assertEqual(GS.split_refused(ops, ["#1 function: y", bad]), (ops, []), bad)
         kept, left = GS.split_refused(ops[:1], ["#0 function: y"])
         self.assertEqual((kept, len(left)), ([], 1))
+
+    def test_clean_callers_are_noted_once(self):
+        # which callers had no difference is noted at the unit's first apply and kept until its finish
+        rows = [{"kind": "local-auto", "name": "fd2_b", "detail": "x"}, {"kind": "plate", "name": "fd2_z"}]
+        self.assertEqual(GS.clean_names(["fd2_a", "fd2_b", "fd2_c"], rows), ["fd2_a", "fd2_c"])
+        self.assertEqual(GS.clean_names([], rows), [])
+        d = TEST / "callers"
+        shutil.rmtree(d, ignore_errors=True)
+        asked = []
+        real = GS.callers_of, GS.align_report
+        try:
+            GS.callers_of = lambda members: ["fd2_a", "fd2_b", "fd2_c"]
+            GS.align_report = lambda names, out: (asked.append(list(names)) or (1, rows))
+            self.assertEqual(GS.note_clean_callers(["fd2_m"], d), ["fd2_a", "fd2_c"])
+            # by the second apply the unit's own writes may have changed the callers: the first note stands
+            GS.align_report = lambda names, out: (asked.append(list(names)) or (1, rows + [{"kind": "x", "name": "fd2_a"}]))
+            self.assertEqual(GS.note_clean_callers(["fd2_m"], d), ["fd2_a", "fd2_c"])
+            self.assertEqual(asked, [["fd2_a", "fd2_b", "fd2_c"]])
+            # no caller: nothing to report on, an empty note
+            shutil.rmtree(d)
+            GS.callers_of = lambda members: []
+            self.assertEqual(GS.note_clean_callers(["fd2_m"], d), [])
+            self.assertEqual(json.loads((d / GS.CALLERS_CLEAN).read_text(encoding="utf-8")), [])
+        finally:
+            GS.callers_of, GS.align_report = real
 
     def test_descriptors(self):
         self.assertEqual(GS.enum_desc("u1{team}"), "enum:team:1")
@@ -160,6 +186,20 @@ class Live(unittest.TestCase):
             self.assertEqual(r["problems"], [])
             self.assertFalse(r["committed"])
         return ga.analyze(d, partial=True)
+
+    def test_callers_from_ghidra(self):
+        # fd2_wait_n_bios_ticks is called by game functions only; a member is never its own caller
+        got = GS.callers_of(["fd2_wait_n_bios_ticks"])
+        self.assertGreater(len(got), 5)
+        self.assertTrue(all(GS.FUNC_NAME.match(n) for n in got))
+        one = got[0]
+        both = GS.callers_of(["fd2_wait_n_bios_ticks", one])
+        self.assertNotIn(one, both)
+        self.assertNotIn("fd2_wait_n_bios_ticks", both)
+        # each one really has a CALL to it (the snapshot's call graph is another reading of the same program)
+        text = (REPO / "ghidra_snapshot" / "functions.txt").read_text(encoding="utf-8")
+        for n in got:
+            self.assertIn(n, text)
 
     def test_probe_clears_the_script_kinds(self):
         before = self.facts(TEST / "live" / "facts_before")

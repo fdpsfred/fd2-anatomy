@@ -24,9 +24,12 @@
 //   maxsteps N               (decimal) instruction budget per driver call
 //   code LO HI               linear range of the code object: instructions outside it are "?"
 //   fn ADDR NAME             a function entry, for attribution (nearest entry at or below PC)
-//   stub ADDR POP KIND NAME  not executed: return to the caller at once, also popping POP
+//   stub ADDR POP KIND NAME [EFFECT...]
+//                            not executed: return to the caller at once, also popping POP
 //                            argument bytes (its RET n); KIND marker = a frame boundary
-//                            (a BIOS-tick wait), stub = only skipped
+//                            (a BIOS-tick wait), stub = only skipped. EFFECTs, applied at every
+//                            call in the order written: eax=VALUE sets EAX (the return value),
+//                            w:ADDR:BYTES writes BYTES (hex) at ADDR
 //   track ADDR NAME ITEMS    log every call; ITEMS ('-' = none), comma-separated:
 //                              aI        stack argument I (raw dword)
 //                              r:REG     register value at entry
@@ -108,7 +111,7 @@ public class CallCount extends GhidraScript {
   }
 
   static class Track { String name; String[] items; }
-  static class Stub { int pop; boolean marker; String name; }
+  static class Stub { int pop; boolean marker; String name; Long eax; List<Object[]> writes = new ArrayList<>(); }
   static class Open { Track t; String fields; long ret, espAfter, ins0, rep0; int seq; }
 
   public void run() throws Exception {
@@ -138,6 +141,14 @@ public class CallCount extends GhidraScript {
           if (!f[3].equals("marker") && !f[3].equals("stub")) throw new IllegalArgumentException(line);
           s.marker = f[3].equals("marker");
           s.name = f[4];
+          for (int i = 5; i < f.length; i++) {
+            if (f[i].startsWith("eax=")) s.eax = Long.parseLong(f[i].substring(4), 16);
+            else if (f[i].startsWith("w:")) {
+              String[] w = f[i].split(":");
+              if (w.length != 3) throw new IllegalArgumentException(line);
+              s.writes.add(new Object[]{Long.parseLong(w[1], 16), hex(w[2])});
+            } else throw new IllegalArgumentException(line);
+          }
           stubs.put(Long.parseLong(f[1], 16), s);
           break;
         }
@@ -267,6 +278,8 @@ public class CallCount extends GhidraScript {
             if (s != null) {
               emu.writeRegister("ESP", esp + 4 + s.pop);
               emu.writeRegister(emu.getPCRegister(), rd32(esp));
+              for (Object[] w : s.writes) emu.writeMemory(sp.getAddress((Long) w[0]), (byte[]) w[1]);
+              if (s.eax != null) emu.writeRegister("EAX", s.eax);
               stubCalls.merge(s.name, 1L, Long::sum);
               if (s.marker) frames.add(new TreeMap<>());
               prevPc = -1;

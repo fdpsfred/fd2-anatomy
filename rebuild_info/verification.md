@@ -403,6 +403,8 @@ python tools/rewrite_run/merge_queue.py worktree remove --unit <U>
 - `apply` 依 src/ 寫入簽章（回傳型別、參數的數量、名稱與型別）、呼叫慣例與 plate。印出的 `LEFT` 成員與歸給改寫者的差異，
   以及區域變數名稱、漏建的 register 參數、flow override 的去留，由改寫者處理。之後依 CLAUDE.md 檢查 error bookmark 與
   `rebuild_info/equivalence/watcom_abi.md` 的呼叫慣例。
+- 成員的簽章改變會連帶改變呼叫者的反編譯結果：`apply` 記下改動前沒有任何對齊差異的呼叫者，`finish` 對它們再比一次，
+  有差異就由對齊的改寫者一併處理。
 - `finish` 在 `ghidra_align.py --only` 與英文檢查（`english_check.py --only`）都零差異、沒有 error bookmark 時才存檔、匯出
   快照並 commit（`Ghidra-Unit: <U>` trailer）。一個單位做完才換下一個。
 - 一個單位要兩條佇列都通過才算完成。

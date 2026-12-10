@@ -840,10 +840,11 @@ class Dosbox(unittest.TestCase):
 
     def test_enum_constant_uses_that_need_a_cast(self):
         """micro/enums.c under the build's flags. WPP386: an enum constant gives the literal's
-        instructions in every use but two -- masking a byte and testing it (any enum: the byte is
-        widened first), and a constant of an enum whose values all fit a byte or a word used as
-        a value (it is made in that size and widened) -- and there `(int)CONSTANT` gives the
-        literal's. WCC386: the literal's instructions everywhere but the signed compare, division
+        instructions in every use but three -- masking a byte and testing it (any enum: the byte is
+        widened first), a constant of an enum whose values all fit a byte or a word used as
+        a value (it is made in that size and widened), and an ordering compare of an unsigned 32-bit
+        value with a constant of any enum (the jump is the signed one) -- and there `(int)CONSTANT`
+        gives the literal's. WCC386: the literal's instructions everywhere but the signed compare, division
         and remainder with a constant of an enum that has a member above a byte, which become
         unsigned."""
         out = micro.build("enums", cc.BUILD_VERSION)
@@ -861,12 +862,13 @@ class Dosbox(unittest.TestCase):
             families.setdefault(fam, []).append(how)
         for fam, hows in families.items():
             self.assertEqual(hows[0], "lit", fam)
-        self.assertEqual(sorted(families), ["arg", "clr", "cmp", "div", "fld", "mask", "mod", "mul", "or", "scmp", "set", "val"])
+        self.assertEqual(sorted(families), ["arg", "clr", "cmp", "div", "fld", "mask", "mod", "mul", "or", "scmp", "set", "ucmp", "ueq", "val"])
         differs = {c: sorted("%s_%s" % (fam, how) for fam, hows in families.items() for how in hows[1:]
                              if body[c]["fd2_m_%s_%s" % (fam, how)] != body[c]["fd2_m_%s_%s" % (fam, hows[0])])
                    for c in "CP"}
         self.assertEqual(differs["P"], ["fld_enum", "fld_wide", "mask_anon", "mask_enum", "mask_wide",
-                                        "mask_word", "val_enum", "val_word"])
+                                        "mask_word", "ucmp_anon", "ucmp_enum", "ucmp_swap", "ucmp_wide",
+                                        "ucmp_word", "val_enum", "val_word"])
         self.assertEqual(differs["C"], ["div_wide", "div_word", "mod_wide", "mod_word", "scmp_wide", "scmp_word"])
         p = body["P"]
         self.assertIn("movzx eax, byte ptr [0]", p["fd2_m_mask_enum"])
@@ -880,6 +882,13 @@ class Dosbox(unittest.TestCase):
             self.assertTrue(any(x.startswith("div") for x in body["C"]["fd2_m_%s_word" % fam]))
         self.assertEqual(("jl" in p["fd2_m_scmp_wide"], "jb" in p["fd2_m_scmp_wide"]), (True, False))
         self.assertEqual(("jl" in body["C"]["fd2_m_scmp_wide"], "jb" in body["C"]["fd2_m_scmp_wide"]), (False, True))
+        # an unsigned 32-bit value against an enum constant: WPP386 jumps signed unless the constant is cast
+        for how in ("enum", "word", "wide", "anon", "swap"):
+            self.assertEqual(("jg" in p["fd2_m_ucmp_" + how], "ja" in p["fd2_m_ucmp_" + how]), (True, False), how)
+        for how in ("lit", "cint", "cuns"):
+            self.assertEqual(("jg" in p["fd2_m_ucmp_" + how], "ja" in p["fd2_m_ucmp_" + how]), (False, True), how)
+        self.assertTrue(all("ja" in body["C"]["fd2_m_ucmp_" + how] for how in families["ucmp"]))
+        self.assertEqual(families["ueq"], ["lit", "enum", "wide"])              # equality has no sign: never differs
         # the phrasings the rule is about are all in the file
         for how in ("enum", "word", "anon", "wide", "cint", "def"):
             self.assertIn(how, families["mask"])

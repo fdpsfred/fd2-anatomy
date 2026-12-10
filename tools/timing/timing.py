@@ -256,6 +256,7 @@ class Spec:
     steps: list = field(default_factory=list)           # ("call", fn, [expr]) / ("load", buf, path) / ("dat", path, index, buf) / ("ani", path, index, buf, fn)
     markers: list = field(default_factory=list)
     stubs: list = field(default_factory=list)
+    stub_effects: dict = field(default_factory=dict)     # stubbed fn -> [("eax", expr) / ("write", address expr, hex bytes)]
     tracks: dict = field(default_factory=dict)           # fn -> [item text]
     maxsteps: int = 20_000_000
 
@@ -300,9 +301,24 @@ def parse_spec(md: str, where: str) -> Spec:
                     raise ValueError("ani PATH INDEX bufN FUNCTION")
                 spec.steps.append(("ani", f[1], int(f[2], 0), int(f[3][3:]), f[4]))
             elif key in ("marker", "stub"):
-                if len(f) != 2:
-                    raise ValueError("%s FUNCTION" % key)
+                if len(f) < 2 or (key == "marker" and len(f) != 2):
+                    raise ValueError("marker FUNCTION" if key == "marker" else "stub FUNCTION [eax=EXPR] [ADDRESS=HEX]...")
                 (spec.markers if key == "marker" else spec.stubs).append(f[1])
+                effects = []
+                for it in f[2:]:
+                    left, eq, right = it.partition("=")
+                    if not eq or not left or not right:
+                        raise ValueError("bad stub effect %r" % it)
+                    if left == "eax":
+                        if any(e[0] == "eax" for e in effects):
+                            raise ValueError("eax set twice")
+                        effects.append(("eax", right))
+                    else:
+                        if not re.fullmatch(r"(?:[0-9a-fA-F]{2})+", right):
+                            raise ValueError("bad stub effect %r: ADDRESS=HEX bytes" % it)
+                        effects.append(("write", left, right.lower()))
+                if effects:
+                    spec.stub_effects[f[1]] = effects
             elif key == "track":
                 if len(f) < 2:
                     raise ValueError("track FUNCTION ITEM...")
@@ -526,7 +542,13 @@ def write_job(spec: Spec, snap: Snap, out: Path, job: Path) -> tuple:
         for n in names:
             a = snap.lin(n)
             pop = ret_pop(snap.ram, a, code.runtime_base, code.runtime_base + code.size, n)
-            lines.append("stub %x %x %s %s" % (a, pop, kind, n))
+            effects = []
+            for e in spec.stub_effects.get(n, []) if kind == "stub" else []:
+                if e[0] == "eax":
+                    effects.append("eax=%x" % (eval_expr(e[1], snap.lin, snap.dword, snap.frame_arg) & 0xFFFFFFFF))
+                else:
+                    effects.append("w:%x:%s" % (eval_expr(e[1], snap.lin, snap.dword, snap.frame_arg) & 0xFFFFFFFF, e[2]))
+            lines.append(" ".join(["stub %x %x %s %s" % (a, pop, kind, n)] + effects))
     renders = {}
     for n, items in spec.tracks.items():
         java, renders[n] = track_items(items, snap)

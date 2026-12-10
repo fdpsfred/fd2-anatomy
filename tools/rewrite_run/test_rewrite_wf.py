@@ -134,6 +134,15 @@ class Dry(unittest.TestCase):
         self.assertEqual((o["maxMerging"], o["maxAligning"]), (1, 1))
         self.assertEqual(o["aligned"], 6)
 
+    def test_merge_and_review_take_turns_on_the_main_checkout(self):
+        # u1's long review edits the main checkout while the others are submitted: no merge runs during it,
+        # and no review starts during a merge; everything still completes
+        for req in (["u1"], ["u1", "u3", "u5"]):
+            o = run_wf(data(8), {"plan": "x", "concurrency": 4, "milestone": 0,
+                                 "dry": {"request": req, "slow_review": ["u1"]}})["r"]
+            self.assertEqual(o["mergeWhileReviewing"], 0, req)
+            self.assertEqual((o["aligned"], o["maxMerging"], o["maxAligning"]), (8, 1, 1), req)
+
     def test_request_pauses_only_the_unit(self):
         out = run_wf(data(6), {"plan": "x", "concurrency": 2, "milestone": 0, "dry": {"request": ["u1"]}})
         o, log = out["r"], out["log"]

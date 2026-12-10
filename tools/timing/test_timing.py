@@ -165,6 +165,30 @@ class CallCountTest(unittest.TestCase):
         self.assertNotIn(("0", "0", "spin"), f)
         self.assertEqual([r[1:] for r in rows if r[0] == "S"], [["0", "spin", "1"], ["1", "spin", "1"]])
 
+    def test_stub_effects(self):
+        """A stub's effects stand for what the skipped function would have done for its caller:
+        the loop below leaves only when the stubbed call returned 5 and wrote 2A at 0x303000."""
+        a, d, flag = CODE, CODE + 0x200, 0x303000
+        main = bytearray()
+        main += b"\xE8" + rel32(a + len(main), d)           # top: call d   (stubbed)
+        main += b"\x83\xF8\x05"                             # cmp eax,5
+        main += b"\x75" + bytes([(-(len(main) + 2)) & 0xFF])                 # jne top
+        main += b"\x80\x3D" + struct.pack("<I", flag) + b"\x2A"             # cmp byte [flag],2Ah
+        main += b"\x75" + bytes([(-(len(main) + 2)) & 0xFF])                 # jne top
+        main += b"\xC3"
+        spin = b"\xEB\xFE"
+        fns = ["fn %x main" % a, "fn %x spin" % d]
+        both = run_job("stubfx", {a: bytes(main), d: spin}, ["call %x -" % a, "call %x -" % a],
+                       fns + ["stub %x 0 stub spin w:%x:2a eax=5" % (d, flag)], maxsteps=200)
+        drv = [r for r in both if r[0] == "D"]
+        self.assertEqual([(r[2], r[4]) for r in drv], [("ok", "6")] * 2)      # call, cmp, jne, cmp, jne, ret
+        self.assertEqual([r[1:] for r in both if r[0] == "S"], [["0", "spin", "1"], ["1", "spin", "1"]])
+        for name, effects in (("stubfx_none", ""), ("stubfx_eax", " eax=5"), ("stubfx_w", " w:%x:2a" % flag),
+                              ("stubfx_other", " eax=4 w:%x:2a" % flag)):
+            rows = run_job(name, {a: bytes(main), d: spin}, ["call %x -" % a],
+                           fns + ["stub %x 0 stub spin%s" % (d, effects)], maxsteps=200)
+            self.assertTrue([r for r in rows if r[0] == "D"][0][2].startswith("maxsteps@"), (name, rows))
+
     def test_hash_items(self):
         a, c, buf = CODE, CODE + 0x100, 0x300000
         main = b"\x68" + struct.pack("<I", buf) + b"\xE8" + rel32(a + 5, c) + b"\x83\xC4\x04\xC3"
@@ -229,6 +253,11 @@ class SpecTest(unittest.TestCase):
                     "snapshots idle 2\ndat a.dat buf0\ncall f 0\ntrack g arg0:v\n",
                     "snapshots idle 2\ndat a.dat x buf0\ncall f 0\ntrack g arg0:v\n",
                     "snapshots idle 2\ndat a.dat 0 buf0\ntrack g arg0:v\n",       # dat alone drives nothing
+                    "snapshots idle 2\ncall f 0\ntrack g arg0:v\nstub h eax\n",
+                    "snapshots idle 2\ncall f 0\ntrack g arg0:v\nstub h eax=1 eax=2\n",
+                    "snapshots idle 2\ncall f 0\ntrack g arg0:v\nstub h &x=1\n",          # an odd number of hex digits
+                    "snapshots idle 2\ncall f 0\ntrack g arg0:v\nstub h &x=zz\n",
+                    "snapshots idle 2\ncall f 0\ntrack g arg0:v\nmarker h eax=1\n",       # a marker has no effects
                     "snapshots idle 2\ncall f 0\ntrack g arg0:v\nfoo 1\n"):
             with self.assertRaises(ValueError, msg=bad):
                 T.parse_spec("```timing\n%s```\n" % bad, "bad")
@@ -245,6 +274,12 @@ class SpecTest(unittest.TestCase):
         self.assertEqual(ev("buf2+1"), T.RAM_SIZE + 2 * T.BUF_STRIDE + 1)
         self.assertEqual(ev("[&b]"), 7)
         self.assertEqual(ev("0xFFFFFFFF+2"), 1)
+
+    def test_stub_effects_parse(self):
+        s = T.parse_spec("```timing\nsnapshots idle 2\ncall f 0\ntrack g arg0:v\nstub h\n"
+                         "stub k &regs+1=1C00 eax=*count+1\n```\n", "ok")
+        self.assertEqual(s.stubs, ["h", "k"])
+        self.assertEqual(s.stub_effects, {"k": [("write", "&regs+1", "1c00"), ("eax", "*count+1")]})
 
     def test_dat_step_parses(self):
         s = T.parse_spec("```timing\nsnapshots idle 2\ndat fd2_game_files/FIGANI.DAT 0x3 buf1\n"
@@ -419,6 +454,10 @@ class CanonicalJobTest(unittest.TestCase):
             self.assertNotIn(name, run)
         self.assertIn("fn 10100 @f10100", run)
         self.assertIn("stub 10200 4 marker @s10200", run)
+        # a stub's effects carry no name and stay as written
+        fx = self.JOB.replace("stub 10300 0 stub noop", "stub 10300 0 stub noop w:30000:1c eax=1")
+        self.assertIn("stub 10300 0 stub @s10300 w:30000:1c eax=1", T.canonical_job(fx)[0])
+        self.assertNotEqual(T.canonical_job(fx)[0], run)
         self.assertIn("track 10400 @t10400 a0,seq", run)
         renamed = self.JOB.replace("zeta", "omega").replace("blit", "draw")
         self.assertEqual(T.canonical_job(renamed)[0], run)

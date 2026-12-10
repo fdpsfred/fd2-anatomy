@@ -1,6 +1,6 @@
 /* Enum constants against the literal and the #define of the same value, one function per use and
  * phrasing: masking a byte and testing it, choosing a value, comparing, setting and clearing bits,
- * assigning, a signed compare, multiplying, passing as an argument, a signed division and remainder. In each family the literal's
+ * assigning, a signed compare, an unsigned 32-bit compare, multiplying, passing as an argument, a signed division and remainder. In each family the literal's
  * function comes first. Every function is fd2_m_<name>. Valid C and C++.
  *   enum flags: every value fits a byte.   enum word: a member is 0x140.   enum wide: a member is
  *   0x7fffffff.   The fourth enum has no name. */
@@ -11,6 +11,7 @@ enum word { MFLAG_A = 0x01, MFLAG_B = 0x40, MFLAG_C = 0x41, MFLAG_BIG = 0x140 };
 enum { AFLAG_B = 0x40 };
 #define DFLAG_B 0x40
 extern uint8 g;
+extern unsigned gu;
 struct s { uint8 a; uint8 f; };
 extern struct s gs;
 extern void sink(void);
@@ -50,6 +51,17 @@ void fd2_m_scmp_enum(int x)    { if (x < FLAG_B) sink(); }
 void fd2_m_scmp_word(int x)    { if (x < MFLAG_B) sink(); }
 void fd2_m_scmp_wide(int x)    { if (x < WFLAG_B) sink(); }
 void fd2_m_scmp_cint(int x)    { if (x < (int)FLAG_B) sink(); }
+void fd2_m_ucmp_lit(void)      { if (gu > 0x40) sink(); }
+void fd2_m_ucmp_enum(void)     { if (gu > FLAG_B) sink(); }
+void fd2_m_ucmp_word(void)     { if (gu > MFLAG_B) sink(); }
+void fd2_m_ucmp_wide(void)     { if (gu > WFLAG_B) sink(); }
+void fd2_m_ucmp_cint(void)     { if (gu > (int)FLAG_B) sink(); }
+void fd2_m_ucmp_cuns(void)     { if (gu > (unsigned)FLAG_B) sink(); }
+void fd2_m_ucmp_swap(void)     { if (FLAG_B < gu) sink(); }
+void fd2_m_ucmp_anon(void)     { if (gu > AFLAG_B) sink(); }
+void fd2_m_ueq_lit(void)       { if (gu == 0x40) sink(); }
+void fd2_m_ueq_enum(void)      { if (gu == FLAG_B) sink(); }
+void fd2_m_ueq_wide(void)      { if (gu == WFLAG_B) sink(); }
 int  fd2_m_mul_lit(int x)      { return x * 0x40 + 1; }
 int  fd2_m_mul_enum(int x)     { return x * FLAG_B + FLAG_A; }
 int  fd2_m_mul_wide(int x)     { return x * WFLAG_B + WFLAG_A; }
