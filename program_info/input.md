@@ -68,8 +68,10 @@ loop:
   if fd2_check_keyboard_buffer_nonempty():
     break
   fd2_update_palette_cycle_anim()    // palette cycling 動畫 (水/火炬等)
-  if BIOS tick (0x46C) changed:
+  tick = BIOS tick (0x46C) 的低 16 bit // 每輪只讀一次，同時存進 0x539F0
+  if tick != 上次重畫後的 tick (0x539F2):
     fd2_composite_battle_frame(0)     // cursor 閃爍動畫
+    0x539F2 = 重新讀取的 BIOS tick    // 重畫期間經過的 tick 不補畫
 key_input_mode = 0x10               // INT 16h AH=10h "read enhanced keyboard" preset
 int386(0x16, &regs, &regs)         // INT 16h 讀取；回傳後 AH=scancode、AL=ASCII
 remap (對 AH scancode):
@@ -77,6 +79,11 @@ remap (對 AH scancode):
   0x53         -> 0x01  (Esc)
 return key_input_mode
 ```
+
+重畫節奏由兩個 16 bit 全域決定：`data_fd2_input_idle_last_rendered_tick_word` @ 0x539F2 記上次
+重畫後讀到的 tick，跨呼叫保留，比較前兩邊都做有號擴展（0x11ACF、0x11AD2）；
+`data_fd2_input_idle_current_bios_tick_word` @ 0x539F0 每輪寫入本輪讀到的 tick（0x11AC9），
+遊戲程式沒有任何指令讀它。
 
 `key_input_mode`（AH byte）先寫入 0x10 當作 INT 16h 的功能號，呼叫後同一 byte 變成回傳
 的 scancode。remap 把擴展鍵前綴 (0xE0) 與 Insert/Numpad 0 (0x52) 標準化為 Enter，把
