@@ -959,7 +959,7 @@ int /* enum dialog_prompt_result */ fd2_dialog_yes_no_prompt_loop(void)
                 SCREEN_WIDTH);
     }
 
-    if (BATTLE_TILE_MAP_DIALOG_ONLY < (uint32)data_fd2_battle_tile_map_ptr) {
+    if ((uint32)BATTLE_TILE_MAP_DIALOG_ONLY < (uint32)data_fd2_battle_tile_map_ptr) { /* unsigned: JBE at 0x19A10, 0x19B5D */
         fd2_tick_chapter_palette_animation();
         fd2_composite_battle_tile_map(
             (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
@@ -1011,7 +1011,7 @@ int /* enum dialog_prompt_result */ fd2_dialog_yes_no_prompt_loop(void)
             data_fd2_dialog_blink_phase_oscillator_tick_latch =
                 (uint32)(int16)BIOS_TICK_WORD;
 
-            if (BATTLE_TILE_MAP_DIALOG_ONLY < (uint32)data_fd2_battle_tile_map_ptr) {
+            if ((uint32)BATTLE_TILE_MAP_DIALOG_ONLY < (uint32)data_fd2_battle_tile_map_ptr) { /* unsigned: JBE at 0x19A10, 0x19B5D */
                 fd2_tick_chapter_palette_animation();
                 fd2_composite_battle_tile_map(
                     (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH,
@@ -1072,7 +1072,7 @@ int /* enum dialog_prompt_result */ fd2_dialog_yes_no_prompt_loop(void)
             for (i = 0; i < (int)DIALOG_CHOICE_COUNT; i++) {
                 selector = corner_state[i] * 3;
                 if ((uint32)i == data_fd2_ui_menu_cursor_idx) {
-                    selector += (int)((uint32)data_fd2_dialog_blink_phase_oscillator / 2);
+                    selector += data_fd2_dialog_blink_phase_oscillator / 2; /* signed division: 0x19D23-0x19D2A */
                 }
                 fd2_blit_sprite_with_stride_setup(
                     (uint32)corner_state[i + 2] + yes_no_box_addr,
