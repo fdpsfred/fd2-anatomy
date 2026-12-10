@@ -528,6 +528,9 @@ enum 常數的規定另見 `src_conventions.md`「列舉、旗標與常數」。
 | 一個和先加常數、再加另一個乘積（`ADD EBX,4`、`IMUL ESI,[參數],6`、`ADD EBX,ESI`） | 分成兩個敘述：`a = b + c + 4; a += i * 6;` | 寫成一個運算式：乘積先算，常數以 `LEA` 併入 | `fd2_blit_money_digit_sprite`（0x2D63F-0x2D647） |
 | 位元組遮罩後才擴展成 word（`AND AL,0x1F`、`MOVZX AX,AL`） | `word = (uint8)(byte & MASK)` | `word = byte & MASK`：先 `MOVZX` 再遮罩 | `fd2_read_tile_attribute_at_pos`（0x12E6D-0x12E72） |
 | `if`／`else` 的區塊照原始碼的順序排：條件跳躍跳走的是後寫的那一邊 | 依原版區塊的先後決定哪一邊寫在 `if`、條件要不要反過來寫 | 條件反過來寫：兩個區塊的位置對調，分支的方向相反 | `fd2_ai_score_item_use`（0x15849-0x15865） |
+| 同一個運算式在連續幾個呼叫的引數中出現，第一個呼叫在推入較右邊的引數之後才計算它並留在暫存器，之後的呼叫直接推入那個暫存器（`PUSH 0x140`、…、`LEA ESI,[EAX+5]`、`PUSH ESI`，之後四次 `PUSH ESI`） | 每個呼叫都把運算式照樣寫出來（`dst_origin * SCREEN_PITCH + WIDE_PANEL_MARGIN`），由編譯器合併 | 先存進區域變數再傳：計算排在第一個呼叫的所有 `PUSH` 之前，而且區域變數佔住一個暫存器，另一個參數因此被放進 `EBP`（入口多 `PUSH EBP` 與一條載入、結尾多 `POP EBP`） | `fd2_play_dialog_open_animation`（0x166E9-0x166FF、0x16745） |
+| 函式入口就把堆疊參數載入暫存器，之後以它當游標前進（`MOV ESI,[ESP+0x38]` 排在區域變數的初值之前，接著 `MOVSX EAX,word [ESI+EAX*2]`、`ADD ESI,EAX`） | 直接改寫參數本身（`text_base += *(int16 *)(text_base + page_idx * 2)`） | 複製到區域變數再前進：入口沒有這條載入，起點改由參數的堆疊位置讀兩次（`ADD EAX,[ESP+0x38]`、`MOVSX EDI,word [EAX]`、`ADD EDI,[ESP+0x38]`） | `fd2_display_dialog_scene`（0x15F95、0x15FB9-0x15FBD） |
+| 同一個「全域指標加常數」在迴圈內與迴圈後各計算一次（各自 `MOV EAX,[指標]`、`ADD EAX,常數`） | 兩處的型別不同：一處是指標運算 `(uint32)(ptr + OFFSET)`，另一處是整數運算 `(uint32)ptr + OFFSET` | 兩處寫成同一個運算式：編譯器把它提到迴圈的測試之前算一次（多佔 `ECX`），迴圈後直接推入 | `fd2_animate_spell_projectile_paths`（0x1E054-0x1E059 與 0x1DFBD-0x1DFC2） |
 
 重建版中還有兩個函式帶著原版沒有的對齊堆疊框架：`fd2_recalculate_combat_stats`、`fd2_render_circle_anim_row`。兩者都有整數乘 double 的運算，推論成因與第二列相同，尚未實測。
 
