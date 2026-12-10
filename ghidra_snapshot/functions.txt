@@ -1999,9 +1999,11 @@
 0002a289 | 0x5f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_flash_char_hit_sprite(uint param_1, uint param_2)
     var EAX:4 | /uint | screen_off
 0002a2e8 | 0x2e8 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_class_promotion_cinematic(uint promoting_char_idx, uint target_class_id)
-0002a5d0 | 0xed | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cycle_sprite_anim_with_bg_frames(uint param_1, uint param_2, uint param_3)
-    var Stack[-0x14]:4 | /uint | bg_variant_idx
-    var Stack[-0x18]:4 | /uint | iter_count
+0002a5d0 | 0xed | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cycle_sprite_anim_with_bg_frames(anim_sheet * pose_sheet, uchar * composite, int frame_total)
+    var EBP:4 | /undefined4 | redraw_count
+    var ESI:4 | /undefined4 | pose_idx
+    var Stack[-0x14]:4 | /uint | bg_layer_idx
+    var Stack[-0x18]:4 | /uint | frame
 0002a6bd | 0xf24 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_spell_cast_sequence(uint param_1, uint newname_2, uint newname_3, int caster_idx)
     var AL:1 | /byte | resolved_terrain
     var DF:1 | /byte | loop_dir_or_sprite

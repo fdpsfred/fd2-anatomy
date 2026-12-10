@@ -12168,45 +12168,43 @@ System=event (CLASS PROMOTION cinematic -- caster silhouette morphs into target-
 with parallax BG + additive flash).
 
 === 0002a5d0 [PLATE]
-fd2_cycle_sprite_anim_with_bg_frames(uint sprite_atlas, uint workspace, uint iter_count) -> void  [__cdecl]
+fd2_cycle_sprite_anim_with_bg_frames @ 0x2A5D0
 
-Generic sprite-animation player loop with a 3-variant cycling parallax background.
-Sole caller: fd2_play_spell_cast_cinematic (the class-promotion cinematic), which
-invokes it for the caster phase (iter_count = 0x10) and the target-class phase
-(iter_count = 0x18). Renders iter_count frames at 1 BIOS tick per frame.
+Plays frame_total one-tick frames of a looping pose animation over the
+three cycling background layers of the class promotion cinematic. The
+only caller is fd2_play_class_promotion_cinematic, with two call sites:
+the FIGANI.DAT idle pose sheet (FIGANI_SHEET_IDLE) of the promoting
+character for 16 frames (0x2A498) and the one of the new form for 24
+frames (0x2A54A).
 
-Params:
-  sprite_atlas   indexed-sprite atlas (FIGANI stream) blitted each frame; also read
-                 for the frame layout (see per-frame hold below)
-  workspace      128K (0x1F400) work buffer; cleared and recomposited per frame
-  iter_count     number of frames to render
+Each frame:
+  - clears the whole composite area (COMPOSITE_AREA_SIZE bytes);
+  - advances the layer index to (index + 1) % CINEMATIC_BG_LAYER_COUNT
+    and draws data_fd2_battle_special_cinematic_bg_layers[index] at
+    x 0, row 50 of the composite area. The index starts at 0, so the
+    first frame shows layer 1;
+  - draws the current pose over it with fd2_blit_indexed_sprite;
+  - copies the left SCREEN_WIDTH x SCREEN_HEIGHT part of the composite
+    area to the screen at SCREEN_BASE;
+  - counts one redraw of the pose. When the count equals the pose's
+    anim_frame.hold_count it restarts at 0 and the next pose is
+    selected; after the last pose (anim_sheet.frame_count) the
+    animation starts over from pose 0;
+  - waits one BIOS tick with fd2_wait_n_bios_ticks(1).
 
-Per iteration:
-  memset(workspace, 0, 0x1F400)
-  bg_variant_idx = (bg_variant_idx + 1) % 3                            // advances every frame
-  fd2_rle_blit_sprite(data_fd2_battle_special_cinematic_bg_layers[bg_variant_idx], 0, 0x32,
-                      workspace, 0x280, -1)                            // BG @ y=0x32
-  fd2_blit_indexed_sprite(sprite_atlas, frame_idx, workspace, 0x280, -1)   // sprite frame
-  fd2_blit_rectangle(0xA0000, 0x140, workspace, 0x280, 0x140, 0xC8)        // push to VGA
+The hold test is an equality test made after the increment: a pose
+whose hold_count is 0 stays until the 32-bit count wraps around. A
+sheet whose frame_count is 0 likewise never wraps the pose index.
 
-  // Per-frame hold tick + frame advance (atlas-relative layout):
-  hold_count = *(byte *)(sprite_atlas + 6 + atlas[8 + frame_idx*4])    // byte at (per-frame block + 6)
-  tick += 1
-  if tick == hold_count:
-    tick ^= hold_count                                                 // tick = 0 (XOR-with-self idiom)
-    frame_idx += 1
-    if frame_idx == *(byte *)sprite_atlas:                              // wrap at frame_count = atlas[0]
-      frame_idx ^= *(byte *)sprite_atlas                               // frame_idx = 0 (XOR-with-self)
+The tick wait starts when the drawing of the frame is done, so a frame
+lasts the drawing time plus the rest of the current tick.
 
-  fd2_wait_n_bios_ticks(1)
-
-Globals touched:
-  [0x5410B/0F/13]  data_fd2_battle_special_cinematic_bg_layers   real uint32[3] 3-layer parallax
-                   BG cache, loaded by the caller; indexed directly so C guarantees the ascending
-                   adjacency the per-frame cycling relies on. Read-only here.
-
-System=graphics (generic sprite-anim playback loop with parallax BG cycling, used by the class-
-promotion cinematic).
+Args (cdecl, all on the stack):
+  pose_sheet  - the animated sprite sheet to play
+  composite   - composite area of COMPOSITE_AREA_SIZE bytes with rows
+                COMPOSITE_AREA_PITCH bytes apart, used as scratch
+  frame_total - number of frames to show; compared signed against the
+                frame counter, so a value <= 0 shows nothing
 
 === 0002a6bd [PLATE]
 fd2_play_spell_cast_sequence(uint caster_idx, uint spell_id, uint target_count, byte *target_ids) -> void  [__cdecl]
