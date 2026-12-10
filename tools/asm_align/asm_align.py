@@ -81,6 +81,8 @@ sys.path.insert(0, str(REPO / "tools" / "program_analysis" / "data_audit"))
 import parse_le_fixup as P  # noqa: E402
 sys.path.insert(0, str(REPO / "tools" / "fd2_build"))
 import wlink_map  # noqa: E402  (the reader of the map's symbol lines)
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "ghidra_slot"))
+import ghidra_slot  # noqa: E402
 
 WS = REPO / "workspace" / "asm_align"
 FUNCTIONS = REPO / "tests" / "asm_align" / "functions.tsv"
@@ -267,7 +269,7 @@ def orig_bodies(ghidra: str, side: Side, names) -> dict:
     url = "%s/run_ghidra_script?%s" % (ghidra, urllib.parse.urlencode({"program": ORIG_PROGRAM}))
     req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
     try:
-        with urllib.request.urlopen(req, timeout=300) as r:
+        with ghidra_slot.slot("asm_align"), urllib.request.urlopen(req, timeout=300) as r:
             resp = json.loads(r.read().decode("utf-8"))
     except OSError as e:
         raise GateError("Ghidra (%s) is needed for the original side: %s" % (ghidra, e))

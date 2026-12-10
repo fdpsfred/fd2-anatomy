@@ -70,6 +70,8 @@ import snapshot  # noqa: E402
 import symbols as Y  # noqa: E402
 sys.path.insert(0, str(REPO / "tools" / "state_snap"))
 import state_snap as SS  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "ghidra_slot"))
+import ghidra_slot  # noqa: E402
 
 WORK = REPO / "workspace" / "emu"
 SNAP = WORK / "snap"
@@ -103,7 +105,8 @@ def post_script(script: Path, args: str, timeout: int = 3600) -> str:
     req = urllib.request.Request(
         "%s/run_ghidra_script?%s" % (GHIDRA, urllib.parse.urlencode({"program": PROGRAM})),
         data=body, headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=timeout + 60) as r:
+    # the slot is named after the script's tool folder (emu, timing, func_io post through here)
+    with ghidra_slot.slot(script.parent.name), urllib.request.urlopen(req, timeout=timeout + 60) as r:
         resp = json.loads(r.read().decode("utf-8"))
     console = resp.get("console_output", resp.get("error", ""))
     if not resp.get("success"):

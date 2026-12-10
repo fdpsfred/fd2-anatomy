@@ -60,6 +60,45 @@ class Unit(unittest.TestCase):
         self.assertEqual({r["func"]: r["unit"] for r in Q.read_static_only(p)}, {"fd2_a": "ub", "fd2_x": "uc"})
         self.assertEqual(p.read_text(encoding="utf-8").split("\n")[0], "func\treason\tunit")
 
+    def test_count_gaps(self):
+        # a small tree: the judge records say which functions are counted, the specs which are tracked
+        r = TEST / "unit" / "tree"
+        (r / Q.FUNCTION_RECORDS).mkdir(parents=True)
+        (r / Q.TIMING_SPECS / "snap").mkdir(parents=True)
+        rec = "# {0}\n\n## 手寫組語函式\n- {1}：x\n\n## 時序敏感\n- {2}：y\n\n## 計算類函式\n- 否：z\n"
+        for f, a, t in (("fd2_plain", "否", "否"), ("fd2_timed", "否", "是"), ("fd2_asm", "是", "否"),
+                        ("fd2_timed_tracked", "否", "是"), ("fd2_timed_static", "否", "是"),
+                        ("fd2_timed_in_text", "否", "是"), ("fd2_timed_in_snap", "否", "是")):
+            (r / Q.FUNCTION_RECORDS / f"{f}.md").write_text(rec.format(f, a, t), encoding="utf-8", newline="\n")
+        (r / Q.TIMING_SPECS / "a.md").write_text(
+            "# a\n\ntrack fd2_timed_in_text arg0:v\n\n```timing\nsnapshot standby 30\ncall fd2_timed 1\n"
+            "track fd2_timed_tracked arg0:v\n```\n", encoding="utf-8", newline="\n")
+        # a snapshot spec is not a count spec, and the index has no timing block
+        (r / Q.TIMING_SPECS / "snap" / "s.md").write_text("```timing\ntrack fd2_timed_in_snap\n```\n", encoding="utf-8")
+        (r / Q.TIMING_SPECS / "_index.md").write_text("| `a.md` | x | `fd2_timed` |\n", encoding="utf-8")
+        self.assertEqual(Q.tracked_functions(r), {"fd2_timed_tracked"})
+        self.assertFalse(Q.counted(r, "fd2_plain"))
+        self.assertTrue(Q.counted(r, "fd2_timed") and Q.counted(r, "fd2_asm"))
+        self.assertFalse(Q.counted(r, "fd2_no_record"))
+        funcs = {"fd2_plain", "fd2_timed", "fd2_asm", "fd2_timed_tracked", "fd2_timed_static", "fd2_timed_in_text",
+                 "fd2_timed_in_snap", "fd2_no_record"}
+        self.assertEqual(Q.count_gaps(r, funcs, {"fd2_timed_static"}),
+                         ["fd2_asm", "fd2_timed", "fd2_timed_in_snap", "fd2_timed_in_text"])
+        self.assertEqual(Q.count_gaps(r, {"fd2_plain", "fd2_timed_tracked"}, set()), [])
+        # a record whose section does not say 是 or 否 is an error, not a function left unchecked
+        (r / Q.FUNCTION_RECORDS / "fd2_bad.md").write_text("## 手寫組語函式\n- 否：x\n\n## 時序敏感\n- 也許\n", encoding="utf-8")
+        with self.assertRaises(SystemExit):
+            Q.counted(r, "fd2_bad")
+        self.assertEqual(Q.reviewed_functions({"rebuild_info/records/review/fd2_a.md", "src/gfx/blit.c",
+                                               "rebuild_info/records/review/static_only.tsv",
+                                               "rebuild_info/records/review/_index.md",
+                                               "rebuild_info/records/functions/fd2_b.md"}), {"fd2_a"})
+        # the real records: what the real specs track is counted and so never a gap; a plain function is not counted
+        real = Q.tracked_functions(REPO)
+        self.assertIn("fd2_blit_money_digit_sprite", real)
+        self.assertTrue(all(Q.counted(REPO, f) for f in real), sorted(f for f in real if not Q.counted(REPO, f)))
+        self.assertEqual(Q.count_gaps(REPO, real | {"fd2_cursor_move_up"}, set()), [])
+
     def test_baseline_text_keeps_the_notes(self):
         """The merge queue changes the hash line and its own one note line; every other note of
         the real baseline_hash.txt stays, in order."""
@@ -485,13 +524,25 @@ class Queue(unittest.TestCase):
             for bad in ("fd2_x=maybe", "mainX=case", "x=case"):
                 with self.assertRaises(SystemExit):
                     Q.submit("rr_test_x", u, MAIN_BRANCH, False, [bad])
-            # a unit that writes the baseline itself (the merge queue does), before any build
+            # a timing sensitive function no count spec tracks: refused before any build, unless it is
+            # listed as static review only (then the next refusal is the baseline's, below)
             C.git(u, "checkout", "--", "src")
+            names = sorted(p.stem for p in (u / Q.FUNCTION_RECORDS).glob("fd2_*.md"))
+            gap = next(f for f in names if Q.count_gaps(u, {f}, set()))
+            (u / Q.REVIEW_RECORDS / f"{gap}.md").write_text("# x\n", encoding="utf-8")
+            C.git(u, "add", "-A")
+            C.git(u, "commit", "-m", "rr test x review record")
+            with self.assertRaises(SystemExit) as cm:
+                Q.submit("rr_test_x", u, MAIN_BRANCH, False, [])
+            self.assertIn(gap, str(cm.exception))
+            self.assertIn("tests/timing", str(cm.exception))
+            self.assertFalse((u / "workspace" / "fd2_build").exists())
+            # a unit that writes the baseline itself (the merge queue does), before any build
             p = u / Q.BASELINE_HASH
             p.write_text("0" * 64 + p.read_text(encoding="utf-8")[64:], encoding="utf-8")
             C.git(u, "commit", "-am", "rr test x baseline")
             with self.assertRaises(SystemExit) as cm:
-                Q.submit("rr_test_x", u, MAIN_BRANCH, False, [])
+                Q.submit("rr_test_x", u, MAIN_BRANCH, False, [f"{gap}=case"])
             self.assertIn("baseline", str(cm.exception))
             self.assertFalse((u / Q.SUBMISSION).exists())
         finally:

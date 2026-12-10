@@ -40,6 +40,8 @@ import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "ghidra_slot"))
+import ghidra_slot  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
 SCRIPT = REPO / "tools" / "universe" / "EnumerateUniverse.java"
@@ -66,7 +68,7 @@ def post_enumerator(args: str, program: str = PROGRAM, timeout: int = 900) -> di
     query = urllib.parse.urlencode({"program": program})
     req = urllib.request.Request(f"{GHIDRA}/run_ghidra_script?{query}", data=body,
                                  headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
+    with ghidra_slot.slot("universe"), urllib.request.urlopen(req, timeout=timeout) as r:
         return json.loads(r.read().decode("utf-8"))
 
 

@@ -163,6 +163,41 @@ class Report(unittest.TestCase):
         self.assertEqual(R.minus([(0, 10), (5, 20), (30, 40)], [(8, 12), (35, 50), (-5, 1)]), [(1, 8), (12, 20), (30, 35)])
         self.assertEqual(R.length(R.clip([(0, 10), (20, 30)], 5, 25)), 10)
 
+    def test_ghidra_slot_waits(self):
+        wt = R.Q.wt_root()
+        g = lambda s, where, tool, wait, held: {"acquired": local(s), "worktree": str(where), "tool": tool,
+                                                "wait_s": str(float(wait)), "held_s": str(float(held)),
+                                                "slot": "ghidra", "pid": "1"}
+        ghidra = [
+            g(40, wt / "u1", "rollcall", 15, 5),          # u1's rewriter waited 25-40; 30-40 is also its DOSBox-X wait
+            g(60, wt / "u1", "emu", 0, 30),               # holds 60-90 ...
+            g(90, wt / "u1", "asm_align", 20, 2),         # ... so this wait behind its own script is its work
+            g(150, C.REPO, "code_compare", 4, 1),         # the main checkout, a merge's script: the merge agent
+            g(240, C.REPO, "ghidra_align", 12, 3),        # the main checkout, the Ghidra queue: the align agent
+            g(295, C.REPO, "english_check", 2, 1),        # u2's align agent
+            g(20, wt / "u9", "emu", 9, 1),                # no agent
+            g(30, r"C:\elsewhere", "x", 9, 1),            # not ours
+        ]
+        spans = R.ghidra_waits(ghidra)
+        base = R.ts(local(0)).timestamp()
+        rel = {k: [(round(a - base), round(b - base)) for a, b in v] for k, v in spans.items()}
+        self.assertEqual(rel[("u1", False)], [(25, 40)])
+        self.assertEqual(rel[("", True)], [(146, 150)])
+        self.assertEqual(rel[("", False)], [(228, 240), (293, 295)])
+        ag, units, _ = R.report(R.read_run(TEST / "run")[0], self.times, self.waits, ghidra)
+        a = {x["label"]: x for x in ag}
+        self.assertEqual((a["改寫 1/2 u1"]["dosbox_wait"], a["改寫 1/2 u1"]["ghidra_wait"], a["改寫 1/2 u1"]["work"]),
+                         (20.0, 5.0, 75.0))
+        self.assertEqual((a["合併 u1"]["ghidra_wait"], a["合併 u1"]["work"]), (4.0, 11.0))
+        self.assertEqual((a["Ghidra 對齊 u1"]["ghidra_wait"], a["Ghidra 對齊 u1"]["work"]), (12.0, 48.0))
+        self.assertEqual(a["Ghidra 對齊 u2"]["ghidra_wait"], 2.0)
+        self.assertEqual(a["合併 u2"]["ghidra_wait"], 0.0)
+        u = {x["unit"]: x for x in units}
+        self.assertEqual((u["u1"]["wait_ghidra"], u["u2"]["wait_ghidra"]), (21.0, 2.0))
+        self.assertEqual(u["u1"]["wait"], 126.0)
+        # without the rows nothing is counted
+        self.assertEqual(self.u["u1"]["wait_ghidra"], 0.0)
+
     def test_waits_between_agents(self):
         u1, u2 = self.u["u1"], self.u["u2"]
         self.assertEqual((u1["wait_merge_queue"], u1["wait_ghidra_queue"]), (30.0, 40.0))
@@ -198,7 +233,8 @@ class Report(unittest.TestCase):
         import subprocess
         out = TEST / "out"
         shutil.rmtree(out, ignore_errors=True)
-        wf, tf = TEST / "waits.tsv", TEST / "times.tsv"
+        wf, tf, gf = TEST / "waits.tsv", TEST / "times.tsv", TEST / "ghidra_waits.tsv"
+        gf.write_text("acquired\tworktree\ttool\twait_s\theld_s\tslot\tpid\n", encoding="utf-8")
         with wf.open("w", encoding="utf-8", newline="") as f:
             w = csv.DictWriter(f, ["acquired", "worktree", "tool", "wait_s"], delimiter="\t", lineterminator="\n")
             w.writeheader()
@@ -206,7 +242,7 @@ class Report(unittest.TestCase):
         tf.write_text("\t".join(C.TIME_COLS) + "\n" + "".join(
             "\t".join(r[c] for c in C.TIME_COLS) + "\n" for r in self.times), encoding="utf-8")
         p = subprocess.run([sys.executable, str(HERE / "run_report.py"), str(TEST / "run"), "--out", str(out),
-                            "--waits", str(wf), "--times", str(tf)], capture_output=True, text=True, encoding="utf-8")
+                            "--waits", str(wf), "--times", str(tf), "--ghidra-waits", str(gf)], capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(p.returncode, 0, p.stderr)
         self.assertIn("run: 11 agents", p.stdout)
         self.assertIn("not attributed", p.stdout)

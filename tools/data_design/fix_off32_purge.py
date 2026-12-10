@@ -36,6 +36,8 @@ for _d in ("universe", "evidence", "rollcall", "data_evidence", "data_rollcall")
 import data_evidence as de  # noqa: E402
 import data_rollcall as dr  # noqa: E402
 import universe  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "ghidra_slot"))
+import ghidra_slot  # noqa: E402
 
 SCRIPT = REPO / "tools" / "data_design" / "PurgeFixupLabels.java"
 WORK = REPO / "workspace" / "data_design" / "fix_off32"
@@ -46,7 +48,7 @@ def post(path: str, body: dict, timeout: int = 1800) -> dict:
     query = urllib.parse.urlencode({"program": universe.PROGRAM})
     req = urllib.request.Request(f"{universe.GHIDRA}/{path}?{query}", data=json.dumps(body).encode("utf-8"),
                                  headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
+    with ghidra_slot.for_endpoint(path, "data_design"), urllib.request.urlopen(req, timeout=timeout) as r:
         return json.loads(r.read().decode("utf-8"))
 
 

@@ -30,6 +30,8 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "tools" / "ghidra_align"))
 import ghidra_align as ga  # noqa: E402  (its C tokenizer and its top-level statement rules)
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "ghidra_slot"))
+import ghidra_slot  # noqa: E402
 
 SCRIPT = REPO / "tools" / "english_check" / "TextFacts.java"
 BODY_SCRIPT = REPO / "tools" / "worklist" / "BodyRanges.java"   # body ranges of every game function
@@ -265,7 +267,7 @@ def post_script(args: str, program: str = PROGRAM, timeout: int = 3600, script: 
     query = urllib.parse.urlencode({"program": program})
     req = urllib.request.Request(f"{GHIDRA}/run_ghidra_script?{query}", data=body,
                                  headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
+    with ghidra_slot.slot("english_check"), urllib.request.urlopen(req, timeout=timeout) as r:
         return json.loads(r.read().decode("utf-8"))
 
 

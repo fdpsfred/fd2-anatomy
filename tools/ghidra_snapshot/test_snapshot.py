@@ -12,10 +12,14 @@ import json
 import re
 import shutil
 import subprocess
+import sys
 import unittest
 import urllib.parse
 import urllib.request
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "ghidra_slot"))
+import ghidra_slot  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
 SCRIPT = REPO / "tools" / "ghidra_snapshot" / "ExportGhidraSnapshot.java"
@@ -43,7 +47,7 @@ def run_script(args: str, program: str = "FD2.LE") -> str:
     query = urllib.parse.urlencode({"program": program})
     req = urllib.request.Request(f"{GHIDRA}/run_ghidra_script?{query}", data=body,
                                  headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=600) as r:
+    with ghidra_slot.slot("test_snapshot"), urllib.request.urlopen(req, timeout=600) as r:
         resp = json.loads(r.read().decode("utf-8"))
     console = resp.get("console_output", resp.get("error", ""))
     ran_on = re.search(r"^Program: (.+?)\r?$", console, re.M)

@@ -1,12 +1,15 @@
 """Tokens, work and waits of one run of rewrite.wf.js, per agent and per unit, from the run's transcript.
 
-    python tools/rewrite_run/run_report.py <transcript dir> [--out DIR] [--times TSV] [--waits TSV]
+    python tools/rewrite_run/run_report.py <transcript dir> [--out DIR] [--times TSV] [--waits TSV] [--ghidra-waits TSV]
 
 The workflow script cannot read the clock, so everything is measured afterwards: each agent's start, end
 and tokens come from its transcript (agent-<id>.jsonl), its role and unit from its label (journal.jsonl,
 the labels rewrite.wf.js gives), its outcome from its result. Within the agent's time, the DOSBox-X slot
 waits (tools/dosbox_slots/ waits.tsv; the worktree names the unit, the main checkout is the merge queue; overlapping waits count
-once, and not while the same checkout holds a slot: slot_waits)
+once, and not while the same checkout holds a slot: slot_waits),
+the waits for the Ghidra script slot (tools/ghidra_slot/ waits.tsv, by checkout in the same way; the main
+checkout's go to the merge agent when the tool is one the merge runs, else to the agent of the Ghidra
+queue; time already counted as a DOSBox-X wait is not counted again: ghidra_waits)
 and the lock waits of the queue tools (times.tsv, kind wait) are wait; the rest is work. Between two
 agents of one unit the unit waits, for the reason the pair names (WAITS). Writes agents.tsv, units.tsv
 and steps.tsv (the queue tools' steps in the run's time) to workspace/rewrite_run/report/ (or --out) and
@@ -27,6 +30,11 @@ import merge_queue as Q  # noqa: E402
 
 sys.path.insert(0, str(C.REPO / "tools" / "dosbox_slots"))
 import dosbox_slots  # noqa: E402
+sys.path.insert(0, str(C.REPO / "tools" / "ghidra_slot"))
+import ghidra_slot  # noqa: E402
+
+MERGE_GHIDRA_TOOLS = {"asm_align", "code_compare"}     # the scripts merge_queue.py merge posts (build gate, comparison)
+GHIDRA_QUEUE_ROLES = {"align", "review", "milestone", "verify"}
 
 OUT = C.WORKSPACE / "rewrite_run" / "report"
 # label prefixes of rewrite.wf.js (its LABEL), longest first so "Ghidra 對齊" is not read as another role
@@ -206,11 +214,28 @@ def slot_waits(waits: list[dict]) -> dict[str, list[tuple[float, float]]]:
     return {u: minus(spans, holding.get(u, [])) for u, spans in waiting.items()}
 
 
+def ghidra_waits(rows: list[dict]) -> dict[tuple[str, bool], list[tuple[float, float]]]:
+    """(checkout, for the merge agent) -> the spans in which the checkout waited for the Ghidra script slot
+    while not holding it itself (rows of tools/ghidra_slot/ waits.tsv: acquired, wait_s, held_s). The main
+    checkout ('') is split by tool: the scripts a merge posts, and everything else (the Ghidra queue)."""
+    waiting: dict[tuple[str, bool], list[tuple[float, float]]] = {}
+    holding: dict[str, list[tuple[float, float]]] = {}
+    for w in rows:
+        t = ts(w["acquired"]).timestamp()
+        u = unit_of_worktree(w["worktree"])
+        if u is None:
+            continue
+        holding.setdefault(u, []).append((t, t + float(w["held_s"])))
+        waiting.setdefault((u, not u and w["tool"] in MERGE_GHIDRA_TOOLS), []).append((t - float(w["wait_s"]), t))
+    return {k: minus(spans, holding.get(k[0], [])) for k, spans in waiting.items()}
+
+
 def within(t: datetime, a: dict) -> bool:
     return a["start"] <= t <= a["end"]
 
 
-def report(agents: list[dict], times: list[dict], waits: list[dict]) -> tuple[list[dict], list[dict], list[dict]]:
+def report(agents: list[dict], times: list[dict], waits: list[dict],
+           ghidra: list[dict] = ()) -> tuple[list[dict], list[dict], list[dict]]:
     """(agents, units, steps): every agent with its waits and work; every unit with its tokens, work and
     waits by kind; the queue tools' steps logged in the run's time."""
     if not agents:
@@ -218,7 +243,7 @@ def report(agents: list[dict], times: list[dict], waits: list[dict]) -> tuple[li
     t0, t1 = min(a["start"] for a in agents), max(a["end"] for a in agents)
     for a in agents:
         a["seconds"] = round((a["end"] - a["start"]).total_seconds(), 1)
-        a["dosbox_wait"] = a["lock_wait"] = 0.0
+        a["dosbox_wait"] = a["lock_wait"] = a["ghidra_wait"] = 0.0
     # DOSBox-X slot waits: a worktree's to its unit's agents; the main checkout's to the merge agents (the
     # Ghidra queue does not start DOSBox-X)
     by_checkout = slot_waits(waits)
@@ -227,6 +252,15 @@ def report(agents: list[dict], times: list[dict], waits: list[dict]) -> tuple[li
             if (u and a["unit"] == u and a["role"] != "merge") or (not u and a["role"] == "merge"):
                 a["dosbox_wait"] += length(clip(spans, a["start"].timestamp(), a["end"].timestamp()))
         a["dosbox_wait"] = round(a["dosbox_wait"], 1)
+    # Ghidra script slot waits, without what is already a DOSBox-X wait of the same checkout
+    for (u, for_merge), spans in ghidra_waits(list(ghidra)).items():
+        spans = minus(spans, by_checkout.get(u, []))
+        for a in agents:
+            if ((u and a["unit"] == u and a["role"] != "merge") or (not u and for_merge and a["role"] == "merge")
+                    or (not u and not for_merge and a["role"] in GHIDRA_QUEUE_ROLES)):
+                a["ghidra_wait"] += length(clip(spans, a["start"].timestamp(), a["end"].timestamp()))
+    for a in agents:
+        a["ghidra_wait"] = round(a["ghidra_wait"], 1)
     steps: dict[tuple, list] = {}
     for r in times:
         t = ts(r["time"])
@@ -241,7 +275,7 @@ def report(agents: list[dict], times: list[dict], waits: list[dict]) -> tuple[li
                     a["lock_wait"] += float(r["seconds"])
                     break
     for a in agents:
-        a["work"] = round(max(0.0, a["seconds"] - a["dosbox_wait"] - a["lock_wait"]), 1)
+        a["work"] = round(max(0.0, a["seconds"] - a["dosbox_wait"] - a["ghidra_wait"] - a["lock_wait"]), 1)
         a["tokens"] = sum(a[k] for k in TOKENS)
     units: dict[str, dict] = {}
     by_unit: dict[str, list] = {}
@@ -250,7 +284,7 @@ def report(agents: list[dict], times: list[dict], waits: list[dict]) -> tuple[li
             by_unit.setdefault(a["unit"], []).append(a)
     for u, xs in by_unit.items():
         row = {"unit": u, "agents": len(xs), "tokens": 0, "output": 0, "work": 0.0,
-               "wait_dosbox": 0.0, "wait_lock": 0.0}
+               "wait_dosbox": 0.0, "wait_ghidra": 0.0, "wait_lock": 0.0}
         for a in xs:
             row["tokens"] += a["tokens"]
             row["output"] += a["output"]
@@ -258,6 +292,7 @@ def report(agents: list[dict], times: list[dict], waits: list[dict]) -> tuple[li
             row[f"work_{a['role']}"] = row.get(f"work_{a['role']}", 0.0) + a["work"]
             row[f"tokens_{a['role']}"] = row.get(f"tokens_{a['role']}", 0) + a["tokens"]
             row["wait_dosbox"] += a["dosbox_wait"]
+            row["wait_ghidra"] += a["ghidra_wait"]
             row["wait_lock"] += a["lock_wait"]
         for prev, nxt in zip(xs, xs[1:]):
             kind = (WAITS.get((prev["role"], prev["status"], nxt["role"]))
@@ -291,19 +326,21 @@ def main() -> int:
     ap.add_argument("--out", type=Path, default=OUT)
     ap.add_argument("--times", type=Path, help="times.tsv of the queue tools (default: the shared cache's)")
     ap.add_argument("--waits", type=Path, help="waits.tsv of the DOSBox-X slots (default: the shared cache's)")
+    ap.add_argument("--ghidra-waits", type=Path, help="waits.tsv of the Ghidra script slot (default: the shared cache's)")
     a = ap.parse_args()
     agents, others = read_run(a.transcript)
     times = C.read_times(a.times)
-    if a.waits:
+    def tsv(path: Path) -> list[dict]:
         import csv
-        with open(a.waits, encoding="utf-8", newline="") as f:
-            waits = list(csv.DictReader(f, delimiter="\t"))
-    else:
-        waits = dosbox_slots.read_waits()
-    agents, units, steps = report(agents, times, waits)
+        with open(path, encoding="utf-8", newline="") as f:
+            return list(csv.DictReader(f, delimiter="\t"))
+
+    waits = tsv(a.waits) if a.waits else dosbox_slots.read_waits()
+    ghidra = tsv(a.ghidra_waits) if a.ghidra_waits else ghidra_slot.read_waits()
+    agents, units, steps = report(agents, times, waits, ghidra)
     a.out.mkdir(parents=True, exist_ok=True)
     write_tsv(a.out / "agents.tsv", agents, ["agent", "role", "unit", "status", "start", "end", "seconds",
-                                             "work", "dosbox_wait", "lock_wait", "tokens", *TOKENS, "calls", "label"])
+                                             "work", "dosbox_wait", "ghidra_wait", "lock_wait", "tokens", *TOKENS, "calls", "label"])
     keys = sorted({k for r in units for k in r} - {"unit", "agents", "tokens", "output", "work", "wait", "slow"})
     write_tsv(a.out / "units.tsv", units, ["unit", "agents", "tokens", "output", "work", "wait", "slow", *keys])
     write_tsv(a.out / "steps.tsv", steps, ["unit", "step", "kind", "count", "seconds"])

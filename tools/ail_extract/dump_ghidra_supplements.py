@@ -35,6 +35,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from src_pool import SRC_DATA  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "ghidra_slot"))
+import ghidra_slot  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
 WS = REPO / "workspace" / "ail_extract"
@@ -419,7 +421,7 @@ def run_inline(code: str) -> str:
     req = urllib.request.Request(f"{GHIDRA}/run_script_inline?{query}",
                                  data=json.dumps({"code": code}).encode("utf-8"),
                                  headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=600) as r:
+    with ghidra_slot.slot("ail_extract"), urllib.request.urlopen(req, timeout=600) as r:
         text = r.read().decode("utf-8", "replace")
     if "SCRIPT COMPLETED SUCCESSFULLY" not in text or f"Program: {PROGRAM}" not in text:
         raise SystemExit("snippet did not complete on %s:\n%s" % (PROGRAM, text[-3000:]))

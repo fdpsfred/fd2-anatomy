@@ -28,6 +28,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared_cache"))
 import shared_cache  # noqa: E402  (where the real game files are)
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "ghidra_slot"))
+import ghidra_slot  # noqa: E402
 
 import capstone
 from capstone import x86
@@ -84,7 +86,7 @@ def body_ranges(out: Path) -> dict[str, list[tuple[int, int]]]:
     query = urllib.parse.urlencode({"program": W.universe.PROGRAM})
     req = urllib.request.Request(f"{W.universe.GHIDRA}/run_ghidra_script?{query}", data=body,
                                  headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=600) as r:
+    with ghidra_slot.slot("test_worklist"), urllib.request.urlopen(req, timeout=600) as r:
         resp = json.loads(r.read().decode("utf-8"))
     console = resp.get("console_output", resp.get("error", ""))
     if not (resp.get("success") and re.search(r"^Program: FD2\.LE", console, re.M)

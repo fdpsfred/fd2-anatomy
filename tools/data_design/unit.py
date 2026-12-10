@@ -66,6 +66,8 @@ import data_rollcall as dr  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import decisions as DEC  # noqa: E402
 import transcribe  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "ghidra_slot"))
+import ghidra_slot  # noqa: E402
 
 # tools/classify_run/unit.py (same file name as this one): its commit lock and attribution
 _spec = importlib.util.spec_from_file_location("classify_run_unit", REPO / "tools" / "classify_run" / "unit.py")
@@ -383,7 +385,7 @@ def post(path: str, body: dict, timeout: int = 1800) -> dict:
     query = urllib.parse.urlencode({"program": u.PROGRAM})
     req = urllib.request.Request(f"{u.GHIDRA}/{path}?{query}", data=json.dumps(body).encode("utf-8"),
                                  headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
+    with ghidra_slot.for_endpoint(path, "data_design"), urllib.request.urlopen(req, timeout=timeout) as r:
         return json.loads(r.read().decode("utf-8"))
 
 

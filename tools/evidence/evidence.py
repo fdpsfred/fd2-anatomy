@@ -46,6 +46,8 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "tools" / "universe"))
 import universe  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "ghidra_slot"))
+import ghidra_slot  # noqa: E402
 
 SCRIPT = REPO / "tools" / "evidence" / "EvidenceFacts.java"
 WORKSPACE = REPO / "workspace"
@@ -82,7 +84,7 @@ def post_script(args: str, program: str = PROGRAM, timeout: int = 1800) -> dict:
     query = urllib.parse.urlencode({"program": program})
     req = urllib.request.Request(f"{GHIDRA}/run_ghidra_script?{query}", data=body,
                                  headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
+    with ghidra_slot.slot("evidence"), urllib.request.urlopen(req, timeout=timeout) as r:
         return json.loads(r.read().decode("utf-8"))
 
 

@@ -43,6 +43,8 @@ import rewrite_common as C  # noqa: E402
 REPO = C.REPO
 sys.path.insert(0, str(REPO / "tools" / "ghidra_align"))
 import ghidra_align as ga  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "ghidra_slot"))
+import ghidra_slot  # noqa: E402
 
 SCRIPT = HERE / "GhidraSync.java"
 ALIGN_FACTS = REPO / "tools" / "ghidra_align" / "AlignFacts.java"
@@ -60,7 +62,7 @@ def post(path: str, body: dict, timeout: int = 3600) -> dict:
     query = urllib.parse.urlencode({"program": PROGRAM})
     req = urllib.request.Request(f"{GHIDRA}/{path}?{query}", data=json.dumps(body).encode("utf-8"),
                                  headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
+    with ghidra_slot.for_endpoint(path, "ghidra_sync"), urllib.request.urlopen(req, timeout=timeout) as r:
         return json.loads(r.read().decode("utf-8"))
 
 

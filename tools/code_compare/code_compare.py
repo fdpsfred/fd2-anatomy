@@ -120,6 +120,8 @@ import asm_align as AA  # noqa: E402  (LE image with internal fixups applied)
 import shared_cache  # noqa: E402
 sys.path.insert(0, str(REPO / "tools" / "fd2_build"))
 import wlink_map as WM  # noqa: E402  (the reader of the map's symbol lines)
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "ghidra_slot"))
+import ghidra_slot  # noqa: E402
 
 P = AA.P
 WS = REPO / "workspace" / "code_compare"
@@ -885,7 +887,7 @@ class Original:
         url = "%s/run_ghidra_script?%s" % (ghidra, urllib.parse.urlencode({"program": program}))
         req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
         try:
-            with urllib.request.urlopen(req, timeout=300) as r:
+            with ghidra_slot.slot("code_compare"), urllib.request.urlopen(req, timeout=300) as r:
                 resp = json.loads(r.read().decode("utf-8"))
         except OSError as e:
             raise CompareError("Ghidra (%s) is needed for the original's names: %s" % (ghidra, e))

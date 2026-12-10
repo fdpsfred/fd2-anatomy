@@ -17,7 +17,11 @@ checkout (tools/fd2_build/build_fd2.py, the assembly alignment gate included), c
 mainline commit the branch is on (tools/code_compare/), and writes the submission
 workspace/rewrite_run/submission.json: head, base, the comparison, whether the commit is a
 behaviour fix, and the functions that are static review only with the reason (REASON: case = the
-case set does not reach the changed blocks, nocaller = the original has no caller).
+case set does not reach the changed blocks, nocaller = the original has no caller). Refused when a
+function the unit reviewed (its rebuild_info/records/review/ record changed) or affected is
+hand-written assembly or timing sensitive by its judge record and neither tracked by a count spec of
+tests/timing/ nor listed as static review only: the fast path runs no run-time gate, the counts
+would never have been compared with the original's.
 
 merge (one at a time, workspace/rewrite_run/merge.lock of the main checkout): checks the submission
 is the worktree's HEAD; when the mainline moved, rebases the branch on it, builds and compares again,
@@ -75,6 +79,10 @@ BASELINE_HASH = Path("tools") / "src_refine" / "data" / "baseline_hash.txt"
 BASELINE_EQ = Path("tools") / "src_refine" / "data" / "baseline_eq.json"
 BASELINE_NOTE = "# 合併佇列寫入："     # the one note line of baseline_hash.txt the merge queue owns
 FUNC = re.compile(r"fd2_\w+|main")
+TIMING_SPECS = Path("tests") / "timing"
+FUNCTION_RECORDS = Path("rebuild_info") / "records" / "functions"
+REVIEW_RECORDS = Path("rebuild_info") / "records" / "review"
+COUNTED_SECTIONS = ("手寫組語函式", "時序敏感")     # functions/<f>.md sections: 是 means its calls are counted
 
 
 def wt_root() -> Path:
@@ -168,6 +176,52 @@ def mainline_base(repo: Path, mainline: str) -> str:
     return C.git(repo, "merge-base", "HEAD", mainline).stdout.strip()
 
 
+def counted(repo: Path, func: str) -> bool:
+    """Whether the judge's record of the function says it is hand-written assembly or timing
+    sensitive (its per-call counts must equal the original's). A function without a record is not."""
+    p = repo / FUNCTION_RECORDS / f"{func}.md"
+    if not p.is_file():
+        return False
+    text = p.read_text(encoding="utf-8")
+    kinds = []
+    for title in COUNTED_SECTIONS:
+        m = re.search(rf"^## {title}\n- (是|否)：", text, re.M)
+        if not m:
+            raise SystemExit(f"{p}: section {title} has no 是／否 item")
+        kinds.append(m.group(1) == "是")
+    return any(kinds)
+
+
+def tracked_functions(repo: Path) -> set[str]:
+    """Every function some count spec of tests/timing/ tracks (the track lines of its timing block)."""
+    out = set()
+    for p in sorted((repo / TIMING_SPECS).glob("*.md")):
+        m = re.search(r"^```timing\n(.*?)^```", p.read_text(encoding="utf-8"), re.S | re.M)
+        for line in (m.group(1).splitlines() if m else []):
+            f = line.split()
+            if len(f) >= 2 and f[0] == "track":
+                out.add(f[1])
+    return out
+
+
+def reviewed_functions(files: set[str]) -> set[str]:
+    """The functions whose static review record is among the changed files: what the unit rewrote."""
+    out = set()
+    for f in files:
+        p = Path(f)
+        if p.parent == REVIEW_RECORDS and p.suffix == ".md" and FUNC.fullmatch(p.stem):
+            out.add(p.stem)
+    return out
+
+
+def count_gaps(repo: Path, funcs: set[str], static: set[str]) -> list[str]:
+    """Of funcs, the hand-written assembly and timing sensitive ones no count spec tracks and the
+    submission does not list as static review only. The fast path asks for no run-time gate, so
+    without this such a function could merge with its counts never compared to the original's."""
+    tracked = tracked_functions(repo)
+    return sorted(f for f in funcs if f not in tracked and f not in static and counted(repo, f))
+
+
 def submit(unit: str, repo: Path, mainline: str, behavior_fix: bool, static_only: list[str],
            gates_rerun: bool = False) -> dict:
     """gates_rerun: the rewriter states that the gates the last merge asked for (RETURNED) ran on
@@ -192,16 +246,29 @@ def submit(unit: str, repo: Path, mainline: str, behavior_fix: bool, static_only
     if own:
         raise SystemExit(f"the unit changes the baseline ({', '.join(sorted(own))}): the merge queue writes it, "
                          f"a worktree does not (rebuild_info/verification.md); take those changes out")
+    static = {r["func"] for r in rows}
+    files = changed_files(repo, base, head)
+
+    def refuse_count_gaps(funcs: set[str]) -> None:
+        gaps = count_gaps(repo, funcs, static)
+        if gaps:
+            raise SystemExit("hand-written assembly or timing sensitive, and no count spec of tests/timing/ tracks "
+                             "it (rebuild_info/verification.md, the timing gate holds on the fast path too): "
+                             + ", ".join(gaps) + "; write the spec and count it against the original, or list "
+                             "the function with --static-only")
+
+    refuse_count_gaps(reviewed_functions(files))        # before the build: the cheap refusal first
     with C.timed(unit, "submit-build"):
         err = build(repo)
     if err:
         raise SystemExit(err)
     with C.timed(unit, "submit-compare"):
         cmp = compare(repo, base, str(BUILD_EXE), "submit")
+    refuse_count_gaps(set(code_compare.affected_functions(cmp)))
     sub = {"unit": unit, "head": head, "base": base, "mainline": mainline, "behavior_fix": behavior_fix,
            "compare": cmp, "affected": sorted(code_compare.affected_functions(cmp)),
            "exe_sha256": sha256(repo / BUILD_EXE / "out" / "FD2.EXE"),
-           "headers": sorted(touched(changed_files(repo, base, head))), "static_only": rows,
+           "headers": sorted(touched(files)), "static_only": rows,
            "gates_rerun": json.loads(returned.read_text(encoding="utf-8")) if returned.is_file() else None}
     p = repo / SUBMISSION
     p.parent.mkdir(parents=True, exist_ok=True)
