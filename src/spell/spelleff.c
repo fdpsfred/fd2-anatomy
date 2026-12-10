@@ -397,32 +397,61 @@ void fd2_cast_status_cure_spell(uint32 caster, uint32 spell_id,
 }
 
 /* ----------------------------------------------------------------
- * fd2_cast_spell_17_teleport @ 0x2218A  (2 callers)
+ * fd2_cast_spell_17_teleport @ 0x2218A
  *
- * Teleport spell: job-based XP + dual-position warp animation.
+ * Handler of spell 0x17 (SPELL_TELEPORT): moves one character to the tile in
+ * data_fd2_battle_teleport_dest_world_x / _y with a warp animation at each
+ * end.
+ *
+ *   caster         runtime_char index of the caster; only passed on to
+ *                  fd2_deduct_caster_mp.
+ *   target_count   never read (no instruction accesses entry ESP+8).
+ *   p_target_byte  address of the byte array of target runtime_char indices;
+ *                  only element 0 is used, and it is read again from the
+ *                  array at each use (0x22199, 0x221B3, 0x221F9, 0x2223B).
+ *
+ * Steps: pan the cursor to the target, deduct the spell's MP from the caster
+ * (no check that the caster has enough), credit pending EXP, play the
+ * leaving warp on the target's current tile while its position becomes
+ * BATTLE_POS_OFF_MAP, pan the cursor to the destination tile with the cursor
+ * overlay off (so the pan does not wait a tick per tile), play the arriving
+ * warp there, which writes the destination into the target's position, and
+ * turn the cursor overlay back on.
+ *
+ * The EXP credit is 10 x the level of the target (not of the caster), the
+ * level counting ADVANCED_JOB_LEVEL_BONUS higher for an advanced job.
+ *
+ * The destination tile is not checked here: not against the map, and not for
+ * another character standing on it.
+ *
+ * Callers: fd2_apply_use_effect_dispatch (0x2103E, USE_EFFECT_TELEPORT) and,
+ * through entry 0x17 of data_fd2_battle_spell_handler_table,
+ * fd2_execute_ai_offensive_spell (0x1541F) and fd2_spell_selection_menu_main
+ * (0x1D479).
  * ---------------------------------------------------------------- */
 void fd2_cast_spell_17_teleport(uint32 caster, uint32 target_count,
                                uint32 p_target_byte)
 {
-    uint8 target_id;
-    runtime_char *target_rc;
-    uint32 base_dmg;
+    runtime_char *target;
+    uint32 exp_level;
 
-    target_id = *(uint8 *)p_target_byte;
-    fd2_pan_cursor_to_char((uint32)target_id);
+    /* The target index is not kept in a local: every use reads element 0
+     * of the array again (0x22199, 0x221B3, 0x221F9, 0x2223B). */
+    fd2_pan_cursor_to_char((uint32)*(uint8 *)p_target_byte);
     fd2_deduct_caster_mp(caster, SPELL_TELEPORT);
 
-    target_rc = &data_fd2_battle_runtime_char_array_ptr[target_id];
-    base_dmg = (uint32)target_rc->level;
-    if (target_rc->job_id > (int)JOB_BASIC_LAST && target_rc->job_id < (int)JOB_ADVANCED_END) {
-        base_dmg = base_dmg + ADVANCED_JOB_LEVEL_BONUS;
+    target = &data_fd2_battle_runtime_char_array_ptr[*(uint8 *)p_target_byte];
+    exp_level = (uint32)target->level;
+    if (target->job_id > (int)JOB_BASIC_LAST && target->job_id < (int)JOB_ADVANCED_END) {
+        exp_level = exp_level + ADVANCED_JOB_LEVEL_BONUS;
     }
     data_fd2_battle_pending_xp_credit =
-        data_fd2_battle_pending_xp_credit + base_dmg * 10;
+        data_fd2_battle_pending_xp_credit + exp_level * 10;
 
+    /* Leaving warp: animated on the tile the target stands on. */
     fd2_animate_warp_teleport_char(
-        (uint32)target_id, BATTLE_POS_OFF_MAP, BATTLE_POS_OFF_MAP,
-        (uint32)target_rc->pos_x, (uint32)target_rc->pos_y);
+        (uint32)*(uint8 *)p_target_byte, BATTLE_POS_OFF_MAP, BATTLE_POS_OFF_MAP,
+        (uint32)target->pos_x, (uint32)target->pos_y);
 
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
 
@@ -430,8 +459,10 @@ void fd2_cast_spell_17_teleport(uint32 caster, uint32 target_count,
         (int)data_fd2_battle_teleport_dest_world_x,
         (int)data_fd2_battle_teleport_dest_world_y);
 
+    /* Arriving warp: animated on the destination tile, which also becomes
+     * the target's position. */
     fd2_animate_warp_teleport_char(
-        (uint32)target_id,
+        (uint32)*(uint8 *)p_target_byte,
         data_fd2_battle_teleport_dest_world_x,
         data_fd2_battle_teleport_dest_world_y,
         data_fd2_battle_teleport_dest_world_x,
