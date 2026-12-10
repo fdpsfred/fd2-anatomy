@@ -150,7 +150,7 @@
 00011b48 | 0x53 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cursor_move_up(void)
     var EAX:4 | /uint | frame_ctx
 00011b9b | 0x5f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cursor_move_down(void)
-    var EAX:4 | /uint | y_limit
+    var EAX:4 | /uint | last_row
 00011bfa | 0x5f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cursor_move_right(void)
     var EAX:4 | /uint | x_limit
 00011c59 | 0x53 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cursor_move_left(void)

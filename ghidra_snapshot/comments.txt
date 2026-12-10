@@ -817,28 +817,29 @@ together with the map row.
 No arguments, no return value.
 
 === 00011b9b [PLATE]
-fd2_cursor_move_down — ↓ scancode (0x50) handler in game_main_loop. Mirror of fd2_cursor_move_up.
+fd2_cursor_move_down @ 0x11B9B
 
-Body:
-  __CHK(8);
-  if (cursor_world_y != map_height_tiles - 1):                // at bottom edge: no-op
-    if (cursor_screen_y < 6  ||  battle_window_origin_y == map_height_tiles - 8):
-      // Inner step: cursor moves on screen without scrolling
-      // (cursor is in upper portion of viewport, OR window already at max scroll)
-      cursor_world_y++;
-      cursor_screen_y++;
-      if (battle_anim_phase == 0):
-        return;                                              // main loop redraws
-      fd2_composite_battle_frame(0);
-    else:
-      // Scroll: cursor stays put on screen, world advances + window scrolls
-      cursor_world_y++;
-      battle_window_origin_y++;
-      fd2_composite_battle_frame(0);
-  else:
-    fd2_composite_battle_frame(0);                            // bottom-edge no-op but still refresh
+Moves the battle cursor one tile down. fd2_game_main_loop and
+fd2_wait_for_action_target_input call it for the Down arrow key, and
+fd2_pan_cursor_to_tile_animated calls it once per tile of a pan.
 
-Composite-redraw gating same as cursor_move_up: skipped only in inner-step + anim_phase==0 branch.
+On the last map row the cursor stays where it is and the frame is
+only composited again. Otherwise the cursor's map row goes down by
+one, in one of two ways:
+  - the cursor is within BATTLE_CURSOR_SCROLL_MARGIN rows of the
+    bottom of the view and the view is not yet at the bottom of the
+    map: the view scrolls down one row, the cursor keeps its row in
+    the view, and the frame is composited;
+  - otherwise the cursor moves down one row in the view. The frame is
+    composited at once only while a cursor overlay is shown
+    (data_fd2_battle_cursor_overlay_mode is not CURSOR_OVERLAY_NONE);
+    without an overlay the function returns without drawing.
+
+The cursor's row in the view is compared signed, so a negative row
+moves down in the view. It has no upper bound here: with the view at
+the bottom of the map it is incremented together with the map row.
+
+No arguments, no return value.
 
 === 00011bfa [PLATE]
 fd2_cursor_move_right — → scancode (0x4D) handler. X-axis mirror of cursor_move_down.
