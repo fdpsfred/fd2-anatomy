@@ -253,7 +253,7 @@ def eval_expr(expr: str, lin, dword, frame=None) -> int:
 @dataclass
 class Spec:
     snapshots: list = field(default_factory=list)       # (state, chapter)
-    steps: list = field(default_factory=list)           # ("call", fn, [expr]) / ("load", buf, path) / ("ani", path, index, buf, fn)
+    steps: list = field(default_factory=list)           # ("call", fn, [expr]) / ("load", buf, path) / ("dat", path, index, buf) / ("ani", path, index, buf, fn)
     markers: list = field(default_factory=list)
     stubs: list = field(default_factory=list)
     tracks: dict = field(default_factory=dict)           # fn -> [item text]
@@ -291,6 +291,10 @@ def parse_spec(md: str, where: str) -> Spec:
                 if len(f) != 3 or not re.match(r"^buf\d+$", f[1]):
                     raise ValueError("load bufN PATH")
                 spec.steps.append(("load", int(f[1][3:]), f[2]))
+            elif key == "dat":
+                if len(f) != 4 or not re.match(r"^buf\d+$", f[3]):
+                    raise ValueError("dat PATH INDEX bufN")
+                spec.steps.append(("dat", f[1], int(f[2], 0), int(f[3][3:])))
             elif key == "ani":
                 if len(f) != 5 or not re.match(r"^buf\d+$", f[3]):
                     raise ValueError("ani PATH INDEX bufN FUNCTION")
@@ -323,6 +327,19 @@ def parse_spec(md: str, where: str) -> Spec:
     if len(set(spec.snapshots)) != len(spec.snapshots):
         raise ValueError("%s: a snapshot is listed twice" % where)
     return spec
+
+
+def dat_resource(path: Path, index: int) -> bytes:
+    """Resource `index` of a DAT archive, read as fd2_load_dat_resource (src/rsrc/rsrc.c) reads
+    it: the two u32 at index*4+6 are the file offsets of its start and of its end."""
+    d = path.read_bytes()
+    if index < 0 or index * 4 + 14 > len(d):
+        raise ValueError("%s has no offset-table entry %d" % (path, index))
+    start, end = struct.unpack_from("<II", d, index * 4 + 6)
+    if not start <= end <= len(d):
+        raise ValueError("%s resource %d: offsets %#x..%#x are not inside the file"
+                         % (path, index, start, end))
+    return d[start:end]
 
 
 def ani_frames(path: Path, index: int) -> list:
@@ -527,6 +544,13 @@ def write_job(spec: Spec, snap: Snap, out: Path, job: Path) -> tuple:
             if len(data) > BUF_STRIDE:
                 raise ValueError("%s is larger than a buffer" % step[2])
             lines.append("write %x %s" % (RAM_SIZE + step[1] * BUF_STRIDE, data.hex()))
+        elif step[0] == "dat":
+            _, path, index, buf = step
+            data = dat_resource(shared_cache.repo_file(path), index)
+            if len(data) > BUF_STRIDE:
+                raise ValueError("%s resource %d is larger than a buffer" % (path, index))
+            if data:
+                lines.append("write %x %s" % (RAM_SIZE + buf * BUF_STRIDE, data.hex()))
         else:
             _, path, index, buf, fn = step
             at = RAM_SIZE + buf * BUF_STRIDE

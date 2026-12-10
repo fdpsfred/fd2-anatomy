@@ -225,6 +225,10 @@ class SpecTest(unittest.TestCase):
                     "snapshots idle 2\ncall f [1+2\ntrack g arg0:v\n",
                     "snapshots idle 2\ncall f 0x+1\ntrack g arg0:v\n",
                     "snapshots idle 2\nload buf 1.sav\ncall f 0\ntrack g arg0:v\n",
+                    "snapshots idle 2\ndat a.dat 0 buf\ncall f 0\ntrack g arg0:v\n",
+                    "snapshots idle 2\ndat a.dat buf0\ncall f 0\ntrack g arg0:v\n",
+                    "snapshots idle 2\ndat a.dat x buf0\ncall f 0\ntrack g arg0:v\n",
+                    "snapshots idle 2\ndat a.dat 0 buf0\ntrack g arg0:v\n",       # dat alone drives nothing
                     "snapshots idle 2\ncall f 0\ntrack g arg0:v\nfoo 1\n"):
             with self.assertRaises(ValueError, msg=bad):
                 T.parse_spec("```timing\n%s```\n" % bad, "bad")
@@ -241,6 +245,33 @@ class SpecTest(unittest.TestCase):
         self.assertEqual(ev("buf2+1"), T.RAM_SIZE + 2 * T.BUF_STRIDE + 1)
         self.assertEqual(ev("[&b]"), 7)
         self.assertEqual(ev("0xFFFFFFFF+2"), 1)
+
+    def test_dat_step_parses(self):
+        s = T.parse_spec("```timing\nsnapshots idle 2\ndat fd2_game_files/FIGANI.DAT 0x3 buf1\n"
+                         "call f buf1\ntrack g arg0:v\n```\n", "ok")
+        self.assertEqual(s.steps, [("dat", "fd2_game_files/FIGANI.DAT", 3, 1), ("call", "f", ["buf1"])])
+
+    def test_dat_resource(self):
+        """The resources of an archive, taken one by one, are consecutive pieces of the file
+        that end at its last byte (the LLLLLL offset table; its last offset is the end
+        sentinel); a FIGANI.DAT resource starts with an anim_sheet header whose first frame
+        offset follows the offset table of the sheet."""
+        for name in ("FIGANI.DAT", "FDOTHER.DAT", "BG.DAT"):
+            p = shared_cache.game_dir() / name
+            d = p.read_bytes()
+            pos = struct.unpack_from("<I", d, 6)[0]
+            n = (pos - 6) // 4
+            for i in range(n - 1):
+                r = T.dat_resource(p, i)
+                self.assertEqual(r, d[pos:pos + len(r)], (name, i))
+                pos += len(r)
+            self.assertEqual(pos, len(d), name)
+            for bad in (-1, 1 << 30):
+                with self.assertRaises(ValueError, msg=(name, bad)):
+                    T.dat_resource(p, bad)
+        sheet = T.dat_resource(shared_cache.game_dir() / "FIGANI.DAT", 0)
+        self.assertGreater(sheet[0], 0)
+        self.assertEqual(struct.unpack_from("<i", sheet, 8)[0], 8 + 4 * sheet[0])
 
     def test_ani_frames(self):
         """Walking every frame of an animation ends exactly where the archive's next entry

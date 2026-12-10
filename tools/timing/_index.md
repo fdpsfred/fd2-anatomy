@@ -48,12 +48,13 @@
 | `snapshot 規格.md` | 起始快照是 `tools/state_snap/` 依這份補拍規格（相對 repo 根目錄）拍的狀態快照；可與 `snapshots` 並列 |
 | `call 函式 參數...` | 驅動呼叫；每個參數是一個運算式 |
 | `load bufN 路徑` | 把檔案（相對 repo 根目錄）的 bytes 寫進測試緩衝區 N |
+| `dat 路徑 編號 bufN` | 把 DAT 資源檔第「編號」筆資源的 bytes 寫進測試緩衝區 N；讀法依 `src/rsrc/rsrc.c` 的 `fd2_load_dat_resource`（位移表在檔案位移 6，第「編號」項與下一項是資源的起訖），所以緩衝區的內容等於遊戲載入的那一塊。整個檔案大於一個緩衝區的資源檔（FIGANI.DAT、FDOTHER.DAT）用它取單筆資源 |
 | `ani 路徑 編號 bufN 函式` | ANI.DAT 第「編號」段動畫的每一格：原始資料寫進緩衝區 N，再呼叫 `函式(解碼區塊數, bufN)`；格式依 `src/anim/anispell.c` 的讀法 |
 | `marker 函式`、`stub 函式` | 不執行的函式；`marker` 切分畫格 |
 | `track 函式 指紋項...` | 記錄這個函式的每次呼叫 |
 | `maxsteps N` | 每個驅動呼叫的指令上限，預設 20000000 |
 
-`call`、`load`、`ani` 依寫的順序執行。`load`、`ani` 的路徑寫在 `fd2_game_files/` 底下時讀遊戲檔資料夾（`tools/shared_cache/` 的 `repo_file`），所以在沒有這個資料夾的 worktree 中也讀得到。測試緩衝區 N 在 RAM 之後 `0x1000000 + N × 0x100000`，初值為 0。
+`call`、`load`、`dat`、`ani` 依寫的順序執行。`load`、`dat`、`ani` 的路徑寫在 `fd2_game_files/` 底下時讀遊戲檔資料夾（`tools/shared_cache/` 的 `repo_file`），所以在沒有這個資料夾的 worktree 中也讀得到。測試緩衝區 N 在 RAM 之後 `0x1000000 + N × 0x100000`，初值為 0；`load` 的檔案與 `dat` 的資源大於一個緩衝區（0x100000 bytes）時拒絕。
 
 參數運算式是以 `+` 相加的項：數字、`bufN`（緩衝區位址）、`&名稱`（全域的位址）、`*名稱`（全域的 32 位元值）、`[運算式]`（該位址的 32 位元值）、`frame:函式:I`（快照呼叫鏈上這個函式最內層一次被呼叫時的第 I 個堆疊參數，從 0 起算；呼叫鏈的還原與限制見 `tools/state_snap/_index.md`；函式不在鏈上就拒絕）。運算式在驅動呼叫執行前從快照讀值。
 
@@ -101,7 +102,7 @@
 `python tools/timing/test_timing.py`：需要 DOSBox-X、Watcom、LLVM（送鍵 TSR）與開著 FD2.LE 的 Ghidra。每次從 src/ 建置重建版，並以 `proto_asmalign_build.py asm` 建置試做組語版（以 `asm=EXE,MAP` 邊傳入），在清空的 `workspace/timing/test/` 拍 CH02 三邊的兩種快照（原版取自共用快取，沒有時拍並存入），不假設暫存區已有資料。以工具沒用到的資料交叉檢查：
 
 - 計數模擬器：手寫機器碼的已知計數（`ECX` 為 0、1、2、5、300 的 `REP MOVSB`、前綴在 REP 之前、`REP MOVSD`、沒有 REP 的字串指令、`F3 90` 不是字串指令）；追蹤的參數、序號、驅動序號、自己彈出參數的 `RET 4`、`stub` 不執行並切分畫格、逐函式歸屬的總和；三種雜湊與手算的 FNV-1a 相同；`maxsteps`、`INT 21h` 停下且之後的驅動呼叫不執行；未返回的被追蹤呼叫被回報。
-- 規格：`tests/timing/` 的規格都能解析（補拍快照的 `snapshot` 與 `frame:` 的解析與運算由 `tools/state_snap/test_state_snap.py` 測）；各種寫錯的規格被拒絕；運算式；ANI 每段動畫逐格走完正好停在檔案目錄表的下一段起點。
+- 規格：`tests/timing/` 的規格都能解析（補拍快照的 `snapshot` 與 `frame:` 的解析與運算由 `tools/state_snap/test_state_snap.py` 測）；各種寫錯的規格被拒絕；運算式；ANI 每段動畫逐格走完正好停在檔案目錄表的下一段起點；`dat` 逐筆取出 FIGANI.DAT、FDOTHER.DAT、BG.DAT 的每筆資源，首尾相接正好到檔案結尾，位移表以外的編號被拒絕。
 - 快照：三邊兩種狀態的事實與 `tools/wgd` 的狀態讀取（原版依 `src/include/` 的宣告、建置依 map，另一條路徑讀同一份 RAM）相同；狀態檢查的每條規則；放錯狀態或章節的快照、拍攝後被改過的紀錄、別的 EXE 的快照都被拒絕；排程的兩個檢查點落在 `Esc` 與 `Enter` 前。
 - `ret_pop`：手造的兩條路徑、不一致、沒有 RET、共用 epilogue、間接跳躍、跳出 code 物件；原版每個函式與 Ghidra 的反組譯對照，Ghidra 列出一致 RET 的函式不會給出不同的值。
 - 計數：比對規則（相同、不相等、一邊不唯一、只在一邊）；CH02 每份用戰場快照的規格試做組語版與原版全部一致；追蹤的函式在 src/ 都已有組語版的規格，重建版與原版全部一致；重建版仍是可攜 C 的圖塊函式被比出不相等；逐函式歸屬加總等於總數、被追蹤呼叫不超過總數、同一工作重跑結果相同。
