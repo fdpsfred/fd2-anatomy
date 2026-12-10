@@ -51,66 +51,91 @@ void fd2_tick_tile_event_animations(void)
 /* ----------------------------------------------------------------
  * fd2_walk_step_down @ 0x12EAA
  *
- * Animated 6-frame walk step DOWN (+1 y) for runtime_char[char_idx].
- * Sets facing = 0 (south). Scrolls viewport if needed.
- * Shared epilogue calls fd2_check_tile_event_post_action.
+ * Walk the unit data_fd2_battle_runtime_char_array_ptr[char_idx] one tile
+ * down (pos_y + 1), animated over WALK_STEP_FRAME_COUNT frames of one BIOS
+ * tick each. Sets facing to FACING_DOWN first.
+ *
+ * The view follows the unit: when the unit already stands more than
+ * BATTLE_VIEW_ROWS - BATTLE_CURSOR_SCROLL_MARGIN - 1 rows below the view
+ * origin and the view has not reached the bottom of the map, the view
+ * scrolls down one tile with the step; otherwise the battle cursor moves
+ * down one row on screen instead. While scrolling, each frame composes one
+ * extra row of tiles below the view and copies the view to the screen from
+ * WALK_STEP_PIXELS_PER_FRAME pixel rows further down the work area.
+ *
+ * Each frame: footstep sound, palette cycling, unit walk_phase = frame
+ * number (1 to 6), chapter palette animation, compose tiles and units,
+ * copy to the screen, wait one tick. Afterwards the unit's pos_y, the view
+ * origin (when scrolling) and data_fd2_battle_cursor_world_y advance,
+ * walk_phase and the scroll globals return to 0, and the event of the tile
+ * under the cursor is checked with TILE_EVENT_TRIGGER_STEP_ON.
+ *
+ * char_idx is not range checked. No return value.
  * ---------------------------------------------------------------- */
 void fd2_walk_step_down(uint32 char_idx)
 {
-    uint8 *pChar;
-    uint32 saved_pos_y;
-    uint32 scroll_delta_y;
-    uint32 scroll_window_flag;
-    uint32 blit_offset;
-    uint32 composite_height;
+    runtime_char *unit;
     int frame;
+    uint32 pos_y;
+    uint32 scroll_step;      /* work-area bytes the copied view moves per frame */
+    uint32 view_shift;       /* tiles the view origin moves with this step */
+    uint32 view_src_offset;  /* work-area offset the screen copy starts at */
 
-    scroll_delta_y = 0;
-    scroll_window_flag = 0;
-    pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-          + char_idx * RUNTIME_CHAR_SIZE;
-    saved_pos_y = (uint32)pChar[1];
-    pChar[3] = FACING_DOWN;
-    blit_offset = WORK_AREA_VIEW_OFFSET;
+    scroll_step = 0;
+    view_shift = 0;
+    unit = data_fd2_battle_runtime_char_array_ptr + char_idx;
+    pos_y = (uint32)unit->pos_y;
+    unit->facing = FACING_DOWN;
+    view_src_offset = WORK_AREA_VIEW_OFFSET;
     data_fd2_battle_walk_anim_y_scroll_rows = 0;
 
-    if ((int)(saved_pos_y - data_fd2_battle_view_window_origin_y) <= (int)(BATTLE_VIEW_ROWS - BATTLE_CURSOR_SCROLL_MARGIN - 1) ||
+    if ((int)(pos_y - data_fd2_battle_view_window_origin_y) >
+            (int)(BATTLE_VIEW_ROWS - BATTLE_CURSOR_SCROLL_MARGIN - 1) &&
         data_fd2_battle_map_height_tiles -
-            data_fd2_battle_view_window_height_tiles ==
+            data_fd2_battle_view_window_height_tiles !=
             data_fd2_battle_view_window_origin_y) {
-        data_fd2_battle_cursor_screen_y++;
+        scroll_step = WALK_STEP_PIXELS_PER_FRAME * WORK_AREA_PITCH;
+        view_shift = 1;
     } else {
-        scroll_delta_y = WALK_STEP_PIXELS_PER_FRAME * WORK_AREA_PITCH;
-        scroll_window_flag = 1;
+        data_fd2_battle_cursor_screen_y++;
     }
 
     for (frame = 1; frame < (int)(WALK_STEP_FRAME_COUNT + 1); frame++) {
         fd2_tick_walk_step_footstep_sfx(char_idx);
         fd2_update_palette_cycle_anim();
-        pChar[4] = (uint8)frame;
+        unit->walk_phase = (uint8)frame;
         fd2_tick_chapter_palette_animation();
-        data_fd2_battle_compose_walk_step_sub_pixel_offset +=
-            scroll_delta_y;
-        data_fd2_battle_walk_anim_y_scroll_rows += scroll_window_flag;
-        composite_height = (scroll_delta_y == 0) ? BATTLE_VIEW_ROWS : BATTLE_VIEW_ROWS + 1;
-        fd2_composite_battle_tile_map(
-            (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
-            WORK_AREA_PITCH, BATTLE_VIEW_COLS, composite_height,
-            data_fd2_battle_view_window_origin_x,
-            data_fd2_battle_view_window_origin_y);
+        data_fd2_battle_compose_walk_step_sub_pixel_offset += scroll_step;
+        data_fd2_battle_walk_anim_y_scroll_rows += view_shift;
+        /* One call per branch, as the original has (0x12F98-0x12FC0 and
+         * 0x12FC5-0x12FD3); only the row count differs. */
+        if (scroll_step == 0) {
+            fd2_composite_battle_tile_map(
+                (uint32)(data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET),
+                WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
+                data_fd2_battle_view_window_origin_x,
+                data_fd2_battle_view_window_origin_y);
+        } else {
+            /* Scrolling uncovers the row of tiles below the view. */
+            fd2_composite_battle_tile_map(
+                (uint32)(data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET),
+                WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS + 1,
+                data_fd2_battle_view_window_origin_x,
+                data_fd2_battle_view_window_origin_y);
+        }
         fd2_composite_all_chars_overlay();
-        blit_offset += scroll_delta_y;
+        view_src_offset += scroll_step;
         fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
-            (uint32)data_fd2_graphics_work_area_ptr + blit_offset,
+            (uint32)data_fd2_graphics_work_area_ptr + view_src_offset,
             WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
         fd2_wait_one_bios_tick();
     }
 
-    saved_pos_y++;
-    pChar[1] = (uint8)saved_pos_y;
-    data_fd2_battle_view_window_origin_y += scroll_window_flag;
+    pos_y++;
+    unit->pos_y = (uint8)pos_y;
+    data_fd2_battle_view_window_origin_y += view_shift;
     data_fd2_battle_cursor_world_y++;
-    pChar[4] = 0;
+    unit->walk_phase = 0;
     data_fd2_battle_compose_walk_step_sub_pixel_offset = 0;
     data_fd2_battle_walk_anim_y_scroll_rows = 0;
 
@@ -122,32 +147,48 @@ void fd2_walk_step_down(uint32 char_idx)
 /* ----------------------------------------------------------------
  * fd2_walk_step_left @ 0x1300D
  *
- * Animated 6-frame walk step LEFT (-1 x) for runtime_char[char_idx].
- * Sets facing = 1 (west). Scrolls viewport if needed.
- * Shared epilogue with walk_step_down.
+ * Walk the unit data_fd2_battle_runtime_char_array_ptr[char_idx] one tile
+ * left (pos_x - 1), animated over WALK_STEP_FRAME_COUNT frames of one BIOS
+ * tick each. Sets facing to FACING_LEFT first. The per-frame sequence and
+ * the end-of-step updates are those of fd2_walk_step_down, on the x axis.
+ *
+ * When the unit stands fewer than BATTLE_CURSOR_SCROLL_MARGIN columns from
+ * the view origin and the view is not at the left edge of the map, the
+ * view scrolls left one tile with the step: the screen copy starts
+ * WALK_STEP_PIXELS_PER_FRAME pixels further left each frame. Otherwise the
+ * battle cursor moves left one column on screen.
+ *
+ * Whether scrolling or not, every frame composes one extra column of tiles
+ * to the left of the view, starting at view origin x - 1, with
+ * data_fd2_battle_compose_left_edge_clip_offset set to TILE_SIZE for the
+ * duration of the compose call so the background lands at the view itself.
+ * data_fd2_battle_walk_anim_x_scroll_offset starts at
+ * WALK_STEP_FRAME_COUNT and counts down to 0 while scrolling.
+ *
+ * char_idx is not range checked. No return value.
  * ---------------------------------------------------------------- */
 void fd2_walk_step_left(uint32 char_idx)
 {
-    uint8 *pChar;
-    uint32 saved_pos_x;
-    uint32 scroll_delta_x;
-    uint32 scroll_window_flag;
-    uint32 blit_offset;
+    runtime_char *unit;
+    uint32 pos_x;
     int frame;
+    uint32 scroll_step;      /* work-area bytes the copied view moves per frame */
+    uint32 view_shift;       /* tiles the view origin moves with this step */
+    uint32 view_src_offset;  /* work-area offset the screen copy starts at */
 
-    scroll_delta_x = 0;
-    scroll_window_flag = 0;
-    pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-          + char_idx * RUNTIME_CHAR_SIZE;
-    saved_pos_x = (uint32)pChar[0];
-    pChar[3] = FACING_LEFT;
-    blit_offset = WORK_AREA_VIEW_OFFSET;
+    scroll_step = 0;
+    view_shift = 0;
+    unit = data_fd2_battle_runtime_char_array_ptr + char_idx;
+    pos_x = (uint32)unit->pos_x;
+    unit->facing = FACING_LEFT;
+    view_src_offset = WORK_AREA_VIEW_OFFSET;
     data_fd2_battle_walk_anim_x_scroll_offset = WALK_STEP_FRAME_COUNT;
 
-    if ((int)(saved_pos_x - data_fd2_battle_view_window_origin_x) < (int)BATTLE_CURSOR_SCROLL_MARGIN &&
+    if ((int)(pos_x - data_fd2_battle_view_window_origin_x) <
+            (int)BATTLE_CURSOR_SCROLL_MARGIN &&
         data_fd2_battle_view_window_origin_x != 0) {
-        scroll_delta_x = -WALK_STEP_PIXELS_PER_FRAME;
-        scroll_window_flag = 0xFFFFFFFF;
+        scroll_step = -WALK_STEP_PIXELS_PER_FRAME;
+        view_shift = (uint32)-1;
     } else {
         data_fd2_battle_cursor_screen_x--;
     }
@@ -155,12 +196,12 @@ void fd2_walk_step_left(uint32 char_idx)
     for (frame = 1; frame < (int)(WALK_STEP_FRAME_COUNT + 1); frame++) {
         fd2_tick_walk_step_footstep_sfx(char_idx);
         fd2_update_palette_cycle_anim();
-        pChar[4] = (uint8)frame;
+        unit->walk_phase = (uint8)frame;
         fd2_tick_chapter_palette_animation();
         data_fd2_battle_compose_left_edge_clip_offset = TILE_SIZE;
-        data_fd2_battle_compose_walk_step_sub_pixel_offset +=
-            scroll_delta_x;
-        data_fd2_battle_walk_anim_x_scroll_offset += scroll_window_flag;
+        data_fd2_battle_compose_walk_step_sub_pixel_offset += scroll_step;
+        data_fd2_battle_walk_anim_x_scroll_offset += view_shift;
+        /* One column further left than the view, 14 columns wide. */
         fd2_composite_battle_tile_map(
             (uint32)data_fd2_graphics_work_area_ptr + (WORK_AREA_VIEW_OFFSET - TILE_SIZE),
             WORK_AREA_PITCH, BATTLE_VIEW_COLS + 1, BATTLE_VIEW_ROWS,
@@ -168,18 +209,18 @@ void fd2_walk_step_left(uint32 char_idx)
             data_fd2_battle_view_window_origin_y);
         data_fd2_battle_compose_left_edge_clip_offset = 0;
         fd2_composite_all_chars_overlay();
-        blit_offset += scroll_delta_x;
+        view_src_offset += scroll_step;
         fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
-            (uint32)data_fd2_graphics_work_area_ptr + blit_offset,
+            (uint32)data_fd2_graphics_work_area_ptr + view_src_offset,
             WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
         fd2_wait_one_bios_tick();
     }
 
-    saved_pos_x--;
-    pChar[0] = (uint8)saved_pos_x;
-    data_fd2_battle_view_window_origin_x += scroll_window_flag;
+    pos_x--;
+    unit->pos_x = (uint8)pos_x;
+    data_fd2_battle_view_window_origin_x += view_shift;
     data_fd2_battle_cursor_world_x--;
-    pChar[4] = 0;
+    unit->walk_phase = 0;
     data_fd2_battle_compose_walk_step_sub_pixel_offset = 0;
     data_fd2_battle_walk_anim_x_scroll_offset = 0;
 
@@ -191,25 +232,44 @@ void fd2_walk_step_left(uint32 char_idx)
 /* ----------------------------------------------------------------
  * fd2_walk_step_up @ 0x13185
  *
- * Animated 6-frame walk step UP (-1 y) for runtime_char[char_idx].
- * Sets facing = 2 (north). Scrolls viewport if needed.
+ * Walk the unit data_fd2_battle_runtime_char_array_ptr[char_idx] one tile
+ * up (pos_y - 1), animated over WALK_STEP_FRAME_COUNT frames of one BIOS
+ * tick each. Sets facing to FACING_UP first. The per-frame sequence and
+ * the end-of-step updates are those of fd2_walk_step_down.
+ *
+ * When the unit stands fewer than BATTLE_CURSOR_SCROLL_MARGIN rows from the
+ * view origin and the view is not at the top of the map, the view scrolls
+ * up one tile with the step: the screen copy starts
+ * WALK_STEP_PIXELS_PER_FRAME pixel rows further up each frame. Otherwise
+ * the battle cursor moves up one row on screen.
+ *
+ * Every frame composes BATTLE_VIEW_ROWS + 1 rows of tiles. With the view
+ * at the top of the map they start at the view origin (the extra row is
+ * below the view). Otherwise they start one row above it, at view origin
+ * y - 1, with data_fd2_battle_compose_parallax_scroll_y_rows set to
+ * TILE_SIZE for the duration of the compose call so the background lands
+ * at the view itself. data_fd2_battle_walk_anim_y_scroll_rows starts at
+ * WALK_STEP_FRAME_COUNT unless the view is at the top of the map, and
+ * counts down to 0 while scrolling.
+ *
+ * Called by fd2_walk_path_animation_loop and, twice, by
+ * fd2_chapter_01_init. char_idx is not range checked. No return value.
  * ---------------------------------------------------------------- */
 void fd2_walk_step_up(uint32 char_idx)
 {
-    uint8 *pChar;
-    uint32 saved_pos_y;
-    uint32 scroll_delta_y;
-    uint32 scroll_window_flag;
-    uint32 blit_offset;
+    runtime_char *unit;
     int frame;
+    uint32 pos_y;
+    uint32 scroll_step;      /* work-area bytes the copied view moves per frame */
+    uint32 view_shift;       /* tiles the view origin moves with this step */
+    uint32 view_src_offset;  /* work-area offset the screen copy starts at */
 
-    scroll_delta_y = 0;
-    scroll_window_flag = 0;
-    pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-          + char_idx * RUNTIME_CHAR_SIZE;
-    saved_pos_y = (uint32)pChar[1];
-    pChar[3] = FACING_UP;
-    blit_offset = WORK_AREA_VIEW_OFFSET;
+    scroll_step = 0;
+    view_shift = 0;
+    unit = data_fd2_battle_runtime_char_array_ptr + char_idx;
+    pos_y = (uint32)unit->pos_y;
+    unit->facing = FACING_UP;
+    view_src_offset = WORK_AREA_VIEW_OFFSET;
 
     if (data_fd2_battle_view_window_origin_y != 0) {
         data_fd2_battle_walk_anim_y_scroll_rows = WALK_STEP_FRAME_COUNT;
@@ -217,10 +277,11 @@ void fd2_walk_step_up(uint32 char_idx)
         data_fd2_battle_walk_anim_y_scroll_rows = 0;
     }
 
-    if ((int)(saved_pos_y - data_fd2_battle_view_window_origin_y) < (int)BATTLE_CURSOR_SCROLL_MARGIN &&
+    if ((int)(pos_y - data_fd2_battle_view_window_origin_y) <
+            (int)BATTLE_CURSOR_SCROLL_MARGIN &&
         data_fd2_battle_view_window_origin_y != 0) {
-        scroll_delta_y = -(WALK_STEP_PIXELS_PER_FRAME * WORK_AREA_PITCH);
-        scroll_window_flag = 0xFFFFFFFF;
+        scroll_step = -(WALK_STEP_PIXELS_PER_FRAME * WORK_AREA_PITCH);
+        view_shift = (uint32)-1;
     } else {
         data_fd2_battle_cursor_screen_y--;
     }
@@ -228,40 +289,44 @@ void fd2_walk_step_up(uint32 char_idx)
     for (frame = 1; frame < (int)(WALK_STEP_FRAME_COUNT + 1); frame++) {
         fd2_tick_walk_step_footstep_sfx(char_idx);
         fd2_update_palette_cycle_anim();
-        pChar[4] = (uint8)frame;
+        unit->walk_phase = (uint8)frame;
         fd2_tick_chapter_palette_animation();
-        data_fd2_battle_compose_walk_step_sub_pixel_offset +=
-            scroll_delta_y;
-        data_fd2_battle_walk_anim_y_scroll_rows += scroll_window_flag;
+        data_fd2_battle_compose_walk_step_sub_pixel_offset += scroll_step;
+        data_fd2_battle_walk_anim_y_scroll_rows += view_shift;
 
-        if (data_fd2_battle_view_window_origin_y == 0) {
-            fd2_composite_battle_tile_map(
-                (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
-                WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS + 1,
-                data_fd2_battle_view_window_origin_x, 0);
-        } else {
+        if (data_fd2_battle_view_window_origin_y != 0) {
+            /* One row further up than the view. */
             data_fd2_battle_compose_parallax_scroll_y_rows = TILE_SIZE;
             fd2_composite_battle_tile_map(
-                (uint32)data_fd2_graphics_work_area_ptr + (WORK_AREA_VIEW_OFFSET - TILE_SIZE * WORK_AREA_PITCH),
+                (uint32)data_fd2_graphics_work_area_ptr +
+                    (WORK_AREA_VIEW_OFFSET - TILE_SIZE * WORK_AREA_PITCH),
                 WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS + 1,
                 data_fd2_battle_view_window_origin_x,
                 data_fd2_battle_view_window_origin_y - 1);
             data_fd2_battle_compose_parallax_scroll_y_rows = 0;
+        } else {
+            /* No row above the view: the extra row is the one below it.
+             * The origin y passed is the global, which is 0 here (0x13214). */
+            fd2_composite_battle_tile_map(
+                (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
+                WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS + 1,
+                data_fd2_battle_view_window_origin_x,
+                data_fd2_battle_view_window_origin_y);
         }
 
         fd2_composite_all_chars_overlay();
-        blit_offset += scroll_delta_y;
+        view_src_offset += scroll_step;
         fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
-            (uint32)data_fd2_graphics_work_area_ptr + blit_offset,
+            (uint32)data_fd2_graphics_work_area_ptr + view_src_offset,
             WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
         fd2_wait_one_bios_tick();
     }
 
-    saved_pos_y--;
-    pChar[1] = (uint8)saved_pos_y;
-    data_fd2_battle_view_window_origin_y += scroll_window_flag;
+    pos_y--;
+    unit->pos_y = (uint8)pos_y;
+    data_fd2_battle_view_window_origin_y += view_shift;
     data_fd2_battle_cursor_world_y--;
-    pChar[4] = 0;
+    unit->walk_phase = 0;
     data_fd2_battle_compose_walk_step_sub_pixel_offset = 0;
     data_fd2_battle_walk_anim_y_scroll_rows = 0;
 
@@ -273,65 +338,86 @@ void fd2_walk_step_up(uint32 char_idx)
 /* ----------------------------------------------------------------
  * fd2_walk_step_right @ 0x13315
  *
- * Animated 6-frame walk step RIGHT (+1 x) for runtime_char[char_idx].
- * Sets facing = 3 (east). Scrolls viewport if needed.
+ * Walk the unit data_fd2_battle_runtime_char_array_ptr[char_idx] one tile
+ * right (pos_x + 1), animated over WALK_STEP_FRAME_COUNT frames of one BIOS
+ * tick each. Sets facing to FACING_RIGHT first. The per-frame sequence and
+ * the end-of-step updates are those of fd2_walk_step_down, on the x axis.
+ *
+ * When the unit already stands more than
+ * BATTLE_VIEW_COLS - BATTLE_CURSOR_SCROLL_MARGIN - 1 columns right of the
+ * view origin and the view has not reached the right edge of the map, the
+ * view scrolls right one tile with the step; otherwise the battle cursor
+ * moves right one column on screen. While scrolling, each frame composes
+ * one extra column of tiles right of the view and copies the view to the
+ * screen from WALK_STEP_PIXELS_PER_FRAME pixels further right in the work
+ * area; data_fd2_battle_walk_anim_x_scroll_offset counts up from 0.
+ *
+ * char_idx is not range checked. No return value.
  * ---------------------------------------------------------------- */
 void fd2_walk_step_right(uint32 char_idx)
 {
-    uint8 *pChar;
-    uint32 saved_pos_x;
-    uint32 scroll_delta_x;
-    uint32 scroll_window_flag;
-    uint32 blit_offset;
-    uint32 composite_width;
+    runtime_char *unit;
     int frame;
+    uint32 pos_x;
+    uint32 scroll_step;      /* work-area bytes the copied view moves per frame */
+    uint32 view_shift;       /* tiles the view origin moves with this step */
+    uint32 view_src_offset;  /* work-area offset the screen copy starts at */
 
-    scroll_delta_x = 0;
-    scroll_window_flag = 0;
-    pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-          + char_idx * RUNTIME_CHAR_SIZE;
-    saved_pos_x = (uint32)pChar[0];
-    pChar[3] = FACING_RIGHT;
-    blit_offset = WORK_AREA_VIEW_OFFSET;
+    scroll_step = 0;
+    view_shift = 0;
+    unit = data_fd2_battle_runtime_char_array_ptr + char_idx;
+    pos_x = (uint32)unit->pos_x;
+    unit->facing = FACING_RIGHT;
+    view_src_offset = WORK_AREA_VIEW_OFFSET;
     data_fd2_battle_walk_anim_x_scroll_offset = 0;
 
-    if ((int)(saved_pos_x - data_fd2_battle_view_window_origin_x) <= (int)(BATTLE_VIEW_COLS - BATTLE_CURSOR_SCROLL_MARGIN - 1)
-        || data_fd2_battle_map_width_tiles -
-               data_fd2_battle_view_window_width_tiles ==
-               data_fd2_battle_view_window_origin_x) {
-        data_fd2_battle_cursor_screen_x++;
+    if ((int)(pos_x - data_fd2_battle_view_window_origin_x) >
+            (int)(BATTLE_VIEW_COLS - BATTLE_CURSOR_SCROLL_MARGIN - 1) &&
+        data_fd2_battle_map_width_tiles -
+            data_fd2_battle_view_window_width_tiles !=
+            data_fd2_battle_view_window_origin_x) {
+        scroll_step = WALK_STEP_PIXELS_PER_FRAME;
+        view_shift = 1;
     } else {
-        scroll_delta_x = WALK_STEP_PIXELS_PER_FRAME;
-        scroll_window_flag = 1;
+        data_fd2_battle_cursor_screen_x++;
     }
 
     for (frame = 1; frame < (int)(WALK_STEP_FRAME_COUNT + 1); frame++) {
         fd2_tick_walk_step_footstep_sfx(char_idx);
         fd2_update_palette_cycle_anim();
-        pChar[4] = (uint8)frame;
+        unit->walk_phase = (uint8)frame;
         fd2_tick_chapter_palette_animation();
-        data_fd2_battle_compose_walk_step_sub_pixel_offset +=
-            scroll_delta_x;
-        data_fd2_battle_walk_anim_x_scroll_offset += scroll_window_flag;
-        composite_width = (scroll_delta_x == 0) ? BATTLE_VIEW_COLS : BATTLE_VIEW_COLS + 1;
-        fd2_composite_battle_tile_map(
-            (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
-            WORK_AREA_PITCH, composite_width, BATTLE_VIEW_ROWS,
-            data_fd2_battle_view_window_origin_x,
-            data_fd2_battle_view_window_origin_y);
+        data_fd2_battle_compose_walk_step_sub_pixel_offset += scroll_step;
+        data_fd2_battle_walk_anim_x_scroll_offset += view_shift;
+        /* One call per branch, as the original has (0x13402-0x1342A and
+         * 0x1342F-0x1343F); only the column count differs. */
+        if (scroll_step == 0) {
+            fd2_composite_battle_tile_map(
+                (uint32)(data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET),
+                WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
+                data_fd2_battle_view_window_origin_x,
+                data_fd2_battle_view_window_origin_y);
+        } else {
+            /* Scrolling uncovers the column of tiles right of the view. */
+            fd2_composite_battle_tile_map(
+                (uint32)(data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET),
+                WORK_AREA_PITCH, BATTLE_VIEW_COLS + 1, BATTLE_VIEW_ROWS,
+                data_fd2_battle_view_window_origin_x,
+                data_fd2_battle_view_window_origin_y);
+        }
         fd2_composite_all_chars_overlay();
-        blit_offset += scroll_delta_x;
+        view_src_offset += scroll_step;
         fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
-            (uint32)data_fd2_graphics_work_area_ptr + blit_offset,
+            (uint32)data_fd2_graphics_work_area_ptr + view_src_offset,
             WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
         fd2_wait_one_bios_tick();
     }
 
-    saved_pos_x++;
-    pChar[0] = (uint8)saved_pos_x;
-    data_fd2_battle_view_window_origin_x += scroll_window_flag;
+    pos_x++;
+    unit->pos_x = (uint8)pos_x;
+    data_fd2_battle_view_window_origin_x += view_shift;
     data_fd2_battle_cursor_world_x++;
-    pChar[4] = 0;
+    unit->walk_phase = 0;
     data_fd2_battle_compose_walk_step_sub_pixel_offset = 0;
     data_fd2_battle_walk_anim_x_scroll_offset = 0;
 
