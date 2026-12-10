@@ -180,32 +180,28 @@ int fd2_add_item_to_inventory(uint32 char_idx, uint32 item_id)
 }
 
 /* ----------------------------------------------------------------
- * fd2_open_status_screen_with_slide_in @ 0x17E0B  (3 callers)
+ * fd2_open_status_screen_with_slide_in @ 0x17E0B
  *
- * Open the character status panel with a 12-frame slide-in animation.
+ * Slide the status screen of battle unit char_idx onto the screen.
  *
- * Allocates three 64000-byte (320x200 mode 13h) workspaces:
- *   render_workspace_a — per-frame interpolated animation accumulator
- *   render_workspace_b — pristine snapshot of the current screen (backdrop)
- *   render_workspace_c — fully-rendered status-panel target image
+ * Three SCREEN_SIZE buffers are allocated and left for the function
+ * that slides the screen out again and frees them
+ * (fd2_close_status_screen_with_slide_out and the menus that close it
+ * themselves): data_fd2_ui_slide_anim_accumulator_buf_ptr is the work
+ * buffer of the slide, data_fd2_ui_slide_bg_snapshot_buf_ptr keeps the
+ * screen as it was, and data_fd2_ui_slide_composed_target_buf_ptr
+ * holds that screen with the status layout
+ * (fd2_render_status_screen_static_layout) and the inventory grid
+ * without a highlight (fd2_render_inventory_item_grid) drawn on it.
  *
- * Backs up VRAM (0xA0000) into workspace_b, copies that into workspace_c,
- * then renders the static status layout + inventory grid (item_id -1 = no
- * highlight) into workspace_c. Drives a 12-frame slide-in by calling the
- * shared fd2_render_status_screen_slide_frame with the frame index running
- * backwards (0xB down to 0), i.e. the slide-out step reversed produces the
- * entrance; a chime SFX fires at frame 0xB (open) and frame 5 (mid). Finally
- * drains the keyboard buffer.
- *
- * Counterpart: fd2_close_status_screen_with_slide_out.
- *
- * void __cdecl with the __CHK(0x18) stack-probe prologue (EBX is the loop
- * counter). The trailing fd2_clear_keyboard_buffer() + POP EBX + RET form
- * the shared epilogue.
+ * The slide is STATUS_SLIDE_FRAME_COUNT frames of
+ * fd2_render_status_screen_slide_frame, the frame number counted down
+ * to 0. COMMON_SFX_PANEL_SLIDE_IN is played before the first frame and
+ * before frame 5. The keyboard buffer is cleared at the end.
  * ---------------------------------------------------------------- */
 void fd2_open_status_screen_with_slide_in(uint32 char_idx)
 {
-    int frame_iter;
+    int frame;
 
     data_fd2_ui_slide_anim_accumulator_buf_ptr = (uint8 *)malloc(SCREEN_SIZE);
     data_fd2_ui_slide_bg_snapshot_buf_ptr = (uint8 *)malloc(SCREEN_SIZE);
@@ -221,12 +217,12 @@ void fd2_open_status_screen_with_slide_in(uint32 char_idx)
     fd2_render_inventory_item_grid(char_idx, INVENTORY_GRID_NO_HIGHLIGHT,
         (uint32)data_fd2_ui_slide_composed_target_buf_ptr);
 
-    for (frame_iter = STATUS_SLIDE_FRAME_COUNT - 1; frame_iter >= 0; frame_iter--) {
-        if (frame_iter == STATUS_SLIDE_FRAME_COUNT - 1 || frame_iter == 5) {
+    for (frame = STATUS_SLIDE_FRAME_COUNT - 1; frame >= 0; frame--) {
+        if (frame == STATUS_SLIDE_FRAME_COUNT - 1 || frame == 5) {
             fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr,
                 COMMON_SFX_PANEL_SLIDE_IN, 1);
         }
-        fd2_render_status_screen_slide_frame((uint32)frame_iter,
+        fd2_render_status_screen_slide_frame((uint32)frame,
             (uint32)data_fd2_ui_slide_anim_accumulator_buf_ptr,
             (uint32)data_fd2_ui_slide_composed_target_buf_ptr,
             (int)data_fd2_ui_slide_bg_snapshot_buf_ptr);
@@ -398,88 +394,68 @@ void fd2_close_status_screen_with_slide_out(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_open_party_status_overview_screen @ 0x1B1E7  (1 caller)
+ * fd2_open_party_status_overview_screen @ 0x1B1E7
  *
- * "Army status" full-screen overview (army menu). Invoked by
- * fd2_field_menu_status_save_load_quit_dispatch when the player picks
- * STATUS (cursor==0). Shows current chapter / turn / gold / per-team
- * alive counts / character roster.
+ * The STATUS entry of the field menu: slide the overview panels
+ * (fd2_render_party_status_overview_content) over the battle view,
+ * keep the battle view animating under them until a key is pressed,
+ * and slide them out again.
  *
- * Setup: allocate two 64000-byte (320x200 mode-13h) workspaces —
- * snapshot_buf (zeroed) and panel_buf. Recomposite the battle tile map
- * + character overlay into large_game_state_buffer+0x8088, blit that
- * 312x192 region into snapshot_buf+0x504 (snapshot = the 0xA0000 mirror
- * minus the mode-13h header), then render the static overview content
- * (chapter/turn/gold/roster) into panel_buf at stride 320.
+ * snapshot is a black screen with the current battle view drawn at
+ * BATTLE_VIEW_SCREEN_OFFSET; panel holds the overview content. Each
+ * frame of a slide copies snapshot to the start of the work area, lets
+ * the four slide steps draw their part of panel over it and copies the
+ * result to the screen. The slide in runs frames 0 to
+ * PARTY_OVERVIEW_SLIDE_FRAME_COUNT - 1 with
+ * fd2_slide_panel_step_right_main as its first step; the slide out
+ * runs the frames backwards with fd2_slide_panel_step_left_main
+ * instead.
  *
- * Intro: 12-frame slide-in (frame 0..11). Each frame restores the
- * backdrop (memmove snapshot_buf -> large_game_state_buffer), advances
- * the right/top/bottom-main/bottom-small panel slide steps, then pushes
- * the composite up to VGA (memmove -> 0xA0000).
- *
- * Wait loop: spin until the keyboard buffer becomes non-empty. While
- * waiting, if the BIOS tick word @ 0x46C differs from last_tick, tick
- * the chapter palette + palette cycle animation, recomposite the battle
- * scene, re-render the overview content into large_game_state_buffer
- * +0x7964 (stride 456), and blit it to 0xA0504.
- *
- * Outro: 12-frame slide-out (frame 11..0), mirror of the intro but
- * using the LEFT main-panel slide step.
- *
- * Cleanup: restore the battle screen (memmove snapshot_buf -> 0xA0000),
- * free both workspaces, drain the keyboard buffer, then return.
- *
- * Faithful detail (binary artifact): last_tick is read by the wait-loop
- * gate but NEVER written — in the binary it is the caller's leftover EBP
- * (uninitialized). The redraw therefore fires whenever the live tick
- * differs from that fixed entry-time value, i.e. essentially every
- * iteration. This is reproduced exactly: last_tick is left uninitialized
- * and never assigned.
- *
- * void __cdecl, no params. EBX/ESI/EDI are callee-saved (the __CHK(0x2c)
- * stack-probe prologue is compiler-injected and omitted under -s). The
- * binary's final JMP 0x10C49 is this function's own epilogue (ADD ESP,4 /
- * POP EDI/ESI/EBX / RET); the compiler tail-merged it with two siblings
- * (fd2_convert_battle_tiles_to_24px, fd2_equip_unequip_inventory_menu) so
- * it physically lives at 0x10C49, but it is NOT a callee — a plain return
- * regenerates the identical epilogue.
+ * While waiting, each pass that finds the BIOS tick different from
+ * last_tick advances the palette animations, composes the battle view
+ * again, draws the overview content over it in the work area and
+ * copies the view to the screen. last_tick is never assigned: the
+ * original compares the tick with EBP, which it never writes
+ * (0x1B2FE), so the value is whatever the caller left there and the
+ * redraw runs on practically every pass. The key that ends the wait is
+ * not read; the keyboard buffer is cleared after the wait and again at
+ * the end, after the screen is restored from snapshot and both buffers
+ * are freed.
  * ---------------------------------------------------------------- */
 void fd2_open_party_status_overview_screen(void)
 {
-    uint32 snapshot_buf;
-    uint32 panel_buf;
-    int frame_iter;
-    int frame_idx;
-    uint8 kbd_pending;
-    int32 last_tick;    /* read by the wait-loop gate, never written
-                         * (binary: uninitialized caller EBP) */
+    uint32 snapshot;
+    uint32 panel;
+    int frame;
+    uint8 key_pending;
+    int32 last_tick;    /* never assigned, see the header */
 
-    snapshot_buf = (uint32)malloc(SCREEN_SIZE);
-    panel_buf = (uint32)malloc(SCREEN_SIZE);
-    memset((void *)snapshot_buf, 0, SCREEN_SIZE);
+    snapshot = (uint32)malloc(SCREEN_SIZE);
+    panel = (uint32)malloc(SCREEN_SIZE);
+    memset((void *)snapshot, 0, SCREEN_SIZE);
 
     fd2_composite_battle_tile_map(
         (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
         data_fd2_battle_view_window_origin_x,
         data_fd2_battle_view_window_origin_y);
     fd2_composite_all_chars_overlay();
-    fd2_blit_rectangle(snapshot_buf + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
+    fd2_blit_rectangle(snapshot + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
         (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
-    fd2_render_party_status_overview_content(panel_buf, SCREEN_PITCH);
+    fd2_render_party_status_overview_content(panel, SCREEN_PITCH);
 
-    for (frame_iter = 0; frame_iter < (int)PARTY_OVERVIEW_SLIDE_FRAME_COUNT; frame_iter++) {
+    for (frame = 0; frame < (int)PARTY_OVERVIEW_SLIDE_FRAME_COUNT; frame++) {
         memmove((void *)data_fd2_graphics_work_area_ptr,
-                (void *)snapshot_buf, SCREEN_SIZE);
-        fd2_slide_panel_step_right_main(panel_buf, (uint32)frame_iter);
-        fd2_slide_panel_step_top_small(panel_buf, (uint32)frame_iter);
-        fd2_slide_panel_step_bottom_main(panel_buf, (uint32)frame_iter);
-        fd2_slide_panel_step_bottom_small(panel_buf, (uint32)frame_iter);
+                (void *)snapshot, SCREEN_SIZE);
+        fd2_slide_panel_step_right_main(panel, (uint32)frame);
+        fd2_slide_panel_step_top_small(panel, (uint32)frame);
+        fd2_slide_panel_step_bottom_main(panel, (uint32)frame);
+        fd2_slide_panel_step_bottom_small(panel, (uint32)frame);
         memmove((void *)SCREEN_BASE,
                 (void *)data_fd2_graphics_work_area_ptr, SCREEN_SIZE);
     }
 
     do {
-        kbd_pending = (uint8)fd2_check_keyboard_buffer_nonempty();
+        key_pending = (uint8)fd2_check_keyboard_buffer_nonempty();
         if ((int32)(int16)BIOS_TICK_WORD != last_tick) {
             fd2_tick_chapter_palette_animation();
             fd2_update_palette_cycle_anim();
@@ -494,27 +470,25 @@ void fd2_open_party_status_overview_screen(void)
                 (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH,
                 BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
         }
-    } while (kbd_pending == 0);
+    } while (key_pending == 0);
 
     fd2_clear_keyboard_buffer();
 
-    for (frame_idx = PARTY_OVERVIEW_SLIDE_FRAME_COUNT - 1; frame_idx >= 0; frame_idx--) {
+    for (frame = PARTY_OVERVIEW_SLIDE_FRAME_COUNT - 1; frame >= 0; frame--) {
         memmove((void *)data_fd2_graphics_work_area_ptr,
-                (void *)snapshot_buf, SCREEN_SIZE);
-        fd2_slide_panel_step_left_main(panel_buf, (uint32)frame_idx);
-        fd2_slide_panel_step_top_small(panel_buf, (uint32)frame_idx);
-        fd2_slide_panel_step_bottom_main(panel_buf, (uint32)frame_idx);
-        fd2_slide_panel_step_bottom_small(panel_buf, (uint32)frame_idx);
+                (void *)snapshot, SCREEN_SIZE);
+        fd2_slide_panel_step_left_main(panel, (uint32)frame);
+        fd2_slide_panel_step_top_small(panel, (uint32)frame);
+        fd2_slide_panel_step_bottom_main(panel, (uint32)frame);
+        fd2_slide_panel_step_bottom_small(panel, (uint32)frame);
         memmove((void *)SCREEN_BASE,
                 (void *)data_fd2_graphics_work_area_ptr, SCREEN_SIZE);
     }
 
-    memmove((void *)SCREEN_BASE, (void *)snapshot_buf, SCREEN_SIZE);
-    free((void *)snapshot_buf);
-    free((void *)panel_buf);
+    memmove((void *)SCREEN_BASE, (void *)snapshot, SCREEN_SIZE);
+    free((void *)snapshot);
+    free((void *)panel);
     fd2_clear_keyboard_buffer();
-    /* binary tail-JMP 0x10C49 == this function's own shared epilogue
-     * (ADD ESP,4 / POP EDI/ESI/EBX / RET); a plain return regenerates it. */
 }
 
 /* ----------------------------------------------------------------
@@ -832,166 +806,148 @@ recalc_and_exit:
 }
 
 /* ----------------------------------------------------------------
- * fd2_inventory_grid_input_step @ 0x1B9DE  (2 callers)
+ * fd2_inventory_grid_input_step @ 0x1B9DE
  *
- * One frame of inventory-grid selection input. Redraws char_idx's 8-slot
- * inventory grid to VRAM (highlighting data_fd2_ui_menu_cursor_idx), counts
- * the active (non-vacant) slots, waits for a keystroke, and dispatches it:
+ * One key press in the inventory grid of battle unit char_idx. The
+ * grid is drawn on the screen with the slot data_fd2_ui_menu_cursor_idx
+ * highlighted, a key is waited for, and the cursor is moved or the
+ * choice returned (enum inventory_select_result); callers call again
+ * while the result is INVENTORY_SELECT_PENDING.
  *
- *   Up    (0x48): cursor != 0 -> cursor--, return 0
- *                 cursor == 0 -> cursor = active_count-1 (wrap), return 0
- *   Down  (0x50): cursor != active_count-1 -> cursor++, return 0
- *                 cursor == last           -> cursor = 0 (wrap), return 0
- *   Left  (0x4B): cursor >= 4 -> cursor -= 4, return 0; else no-op return 0
- *   Right (0x4D): cursor < 4 && cursor < active_count-4 -> cursor += 4,
- *                 return 0; else no-op return 0
- *   Enter/Space (0x1C / 0x39):
- *                 gate_flag == 0 -> return 1 (commit)
- *                 gate_flag != 0 -> commit only if the selected item has a
- *                 use-effect (fd2_get_item_effect_entry(item_id)->use_effect != 0),
- *                 otherwise return 0 (re-prompt)
- *   Esc   (0x01): return -1 (cancel)
- *   other:        return 0 (loop again)
+ * The cursor counts the slots that hold an item, in slot order; the
+ * grid shows them in two columns of four. With n such slots:
  *
- * Each accepted directional move plays SFX 0. gate_flag selects whether any
- * slot is choosable (0: swap/give/sort) or only usable items (1: use/equip).
- * The chosen slot index is left in data_fd2_ui_menu_cursor_idx; the caller
- * (fd2_inventory_selection_modal_dispatch) loops while this returns 0.
+ *   Up     one back; from 0 it wraps to n - 1.
+ *   Down   one forward; from n - 1 it wraps to 0.
+ *   Left   4 back when the cursor is 4 or more.
+ *   Right  4 forward when the cursor is 3 or less and less than n - 4.
+ *   Enter, Space
+ *          INVENTORY_SELECT_CONFIRMED. With usable_only not 0 this
+ *          needs the item under the cursor to have a use effect
+ *          (item_effect.use_effect not 0); otherwise the result is
+ *          INVENTORY_SELECT_PENDING. The item is read from the slot
+ *          whose index is the cursor, which is the item under the
+ *          cursor only while no empty slot precedes it.
+ *   Esc    INVENTORY_SELECT_CANCELLED.
  *
- * int __cdecl with the __CHK(0x1C) stack-probe prologue (compiler-injected,
- * not part of the source). EBX/ESI/EDI are callee-saved.
+ * Every cursor move plays COMMON_SFX_CURSOR_MOVE. All comparisons of
+ * the cursor are signed: with no item at all Up leaves the cursor at
+ * -1.
  * ---------------------------------------------------------------- */
-int fd2_inventory_grid_input_step(uint32 char_idx, uint32 gate_flag)
+int fd2_inventory_grid_input_step(uint32 char_idx, uint32 usable_only)
 {
-    runtime_char *rc;
-    uint32 active_count;
-    uint32 slot_iter;
-    int scancode;
-    const item_effect *item_entry;
+    const runtime_char *unit;
+    int held;
+    int last;
+    int slot;
+    int key;
 
-    active_count = 0;
-    fd2_render_inventory_item_grid(char_idx, (int)data_fd2_ui_menu_cursor_idx,
+    held = 0;
+    fd2_render_inventory_item_grid(char_idx, data_fd2_ui_menu_cursor_idx,
                                    SCREEN_BASE);
 
-    rc = data_fd2_battle_runtime_char_array_ptr;
-    for (slot_iter = 0; (int)slot_iter < (int)INVENTORY_SLOT_COUNT; slot_iter++) {
-        if ((rc[char_idx].inventory[slot_iter].flags & SLOT_EMPTY) == 0) {
-            active_count++;
+    unit = &data_fd2_battle_runtime_char_array_ptr[char_idx];
+    for (slot = 0; slot < (int)INVENTORY_SLOT_COUNT; slot++) {
+        if (unit->inventory[slot].flags & (int)SLOT_EMPTY) {
+            continue;
         }
+        held++;
     }
 
-    scancode = fd2_wait_for_input_dialog_with_blink(0);
+    key = fd2_wait_for_input_dialog_with_blink(0);
+    last = held - 1;
 
-    if (scancode == SCANCODE_UP) {
-        if (data_fd2_ui_menu_cursor_idx != 0) {
+    if (key == SCANCODE_UP) {
+        if (data_fd2_ui_menu_cursor_idx == 0) {
             fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr,
                                      COMMON_SFX_CURSOR_MOVE, 1);
-            data_fd2_ui_menu_cursor_idx = data_fd2_ui_menu_cursor_idx - 1;
+            data_fd2_ui_menu_cursor_idx = last;
             return INVENTORY_SELECT_PENDING;
         }
-        fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
-        data_fd2_ui_menu_cursor_idx = active_count - 1;
-    } else if (scancode == SCANCODE_DOWN) {
-        if (active_count - 1 != data_fd2_ui_menu_cursor_idx) {
+        fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr,
+                                 COMMON_SFX_CURSOR_MOVE, 1);
+        data_fd2_ui_menu_cursor_idx--;
+        return INVENTORY_SELECT_PENDING;
+    } else if (key == SCANCODE_DOWN) {
+        if (last == data_fd2_ui_menu_cursor_idx) {
             fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr,
                                      COMMON_SFX_CURSOR_MOVE, 1);
-            data_fd2_ui_menu_cursor_idx = data_fd2_ui_menu_cursor_idx + 1;
+            data_fd2_ui_menu_cursor_idx = 0;
             return INVENTORY_SELECT_PENDING;
         }
-        fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
-        data_fd2_ui_menu_cursor_idx = 0;
-    } else if (scancode == SCANCODE_LEFT) {
+        fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr,
+                                 COMMON_SFX_CURSOR_MOVE, 1);
+        data_fd2_ui_menu_cursor_idx++;
+        return INVENTORY_SELECT_PENDING;
+    } else if (key == SCANCODE_LEFT) {
         if (data_fd2_ui_menu_cursor_idx >= 4) {
             fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr,
                                      COMMON_SFX_CURSOR_MOVE, 1);
-            data_fd2_ui_menu_cursor_idx = data_fd2_ui_menu_cursor_idx - 4;
+            data_fd2_ui_menu_cursor_idx -= 4;
             return INVENTORY_SELECT_PENDING;
         }
-    } else if (scancode == SCANCODE_RIGHT) {
+    } else if (key == SCANCODE_RIGHT) {
         if (data_fd2_ui_menu_cursor_idx <= 3
-            && (int)(active_count - 4) > data_fd2_ui_menu_cursor_idx) {
+            && held - 4 > data_fd2_ui_menu_cursor_idx) {
             fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr,
                                      COMMON_SFX_CURSOR_MOVE, 1);
-            data_fd2_ui_menu_cursor_idx = data_fd2_ui_menu_cursor_idx + 4;
+            data_fd2_ui_menu_cursor_idx += 4;
             return INVENTORY_SELECT_PENDING;
         }
-    } else {
-        if (scancode == SCANCODE_ENTER || scancode == SCANCODE_SPACE) {
-            if (gate_flag != 0) {
-                item_entry = fd2_get_item_effect_entry(
-                    (int)rc[char_idx].inventory[data_fd2_ui_menu_cursor_idx].item_id);
-                if (item_entry->use_effect == 0) {
-                    return INVENTORY_SELECT_PENDING;
-                }
-            }
+    } else if (key == SCANCODE_ENTER || key == SCANCODE_SPACE) {
+        if (usable_only == 0) {
             return INVENTORY_SELECT_CONFIRMED;
         }
-        if (scancode == SCANCODE_ESC) {
-            return INVENTORY_SELECT_CANCELLED;
+        if (fd2_get_item_effect_entry(
+                unit->inventory[data_fd2_ui_menu_cursor_idx].item_id)->use_effect != 0) {
+            return INVENTORY_SELECT_CONFIRMED;
         }
+        return INVENTORY_SELECT_PENDING;
+    } else if (key == SCANCODE_ESC) {
+        return INVENTORY_SELECT_CANCELLED;
     }
     return INVENTORY_SELECT_PENDING;
 }
 
 /* ----------------------------------------------------------------
- * fd2_equip_unequip_inventory_menu @ 0x1BFFE  (2 callers:
- *   fd2_item_command_menu_dispatch option 2 SORT/EQUIP,
- *   fd2_run_equip_member_menu)
+ * fd2_equip_unequip_inventory_menu @ 0x1BFFE
  *
- * EQUIP / UNEQUIP interactive modal for char_idx's inventory.
+ * The equip menu of battle unit char_idx: the status screen slides in,
+ * the player picks items in the inventory grid, and each item the
+ * unit's job can equip is equipped in its slot
+ * (fd2_equip_item_in_slot), after which the stats are recalculated and
+ * the status layout and the grid are drawn again through the work
+ * area.
  *
- * Slide the status screen + inventory grid in, reset the grid cursor,
- * then loop:
- *   - Spin fd2_inventory_grid_input_step (gate=0, any slot selectable)
- *     until it returns non-zero (a slot was confirmed, or Esc).
- *   - Fetch the item id at the current cursor slot (always, even when
- *     about to exit — faithful to the binary ordering).
- *   - Esc (input == -1)  -> exit the modal.
- *   - No usable slots left -> exit the modal.
- *   - If the character's job can equip the item: equip it in that slot
- *     (the primitive auto-unequips the conflicting same-category slot),
- *     recalc combat stats, then refresh the static status layout +
- *     inventory grid (cursor -1 = no highlight) via the
- *     large_game_state_buffer VGA double-buffer. Otherwise re-prompt
- *     without doing anything.
+ * The menu ends on Esc, or when a slot is confirmed while
+ * fd2_count_usable_inventory_slots is 0. An item the job cannot equip
+ * is ignored. The item id under the cursor is fetched after every
+ * choice, Esc included, before the result is looked at.
  *
- * On exit: play the 12-frame status-screen outro (frames 0..0xB),
- * restore the saved VGA snapshot to 0xA0000, and free the three slide
- * workspace buffers. The cleanup tail is identical to
- * fd2_inventory_selection_modal_dispatch's.
- *
- * void __cdecl with the __CHK(0x20) stack-probe prologue (compiler-
- * injected, omitted under -s). EBX/ESI/EDI are callee-saved; EBX holds
- * char_idx, ESI the loop input result, EDI the fetched item id. The
- * binary's final JMP 0x10C49 is this function's own shared epilogue
- * (ADD ESP,4 / POP EDI/ESI/EBX / RET), tail-merged with two siblings
- * (fd2_convert_battle_tiles_to_24px, fd2_open_party_status_overview_screen);
- * it is NOT a callee — a plain return regenerates the identical epilogue.
- *
- * EAX-bug notes: every CALL whose EAX is reused is a genuine return —
- * the input result (MOV ESI,EAX), the item id (MOV EDI,EAX, fully
- * MOVZX-zero-extended by the callee), the usable-slot count (TEST EAX),
- * and the can-equip flag (TEST EAX).
+ * On leaving, the status screen slides out
+ * (fd2_render_status_screen_slide_frame, frames 0 to
+ * STATUS_SLIDE_FRAME_COUNT - 1, without the sounds of
+ * fd2_close_status_screen_with_slide_out), the screen is restored from
+ * the snapshot and the three slide buffers are freed.
  * ---------------------------------------------------------------- */
 void fd2_equip_unequip_inventory_menu(uint32 char_idx)
 {
-    uint32 input_result;
+    int result;
     uint32 item_id;
-    uint32 outro_iter;
+    int frame;
 
     fd2_open_status_screen_with_slide_in(char_idx);
     data_fd2_ui_menu_cursor_idx = 0;
 
     while (1) {
         do {
-            input_result =
-                (uint32)fd2_inventory_grid_input_step(char_idx, 0);
-        } while (input_result == (uint32)INVENTORY_SELECT_PENDING);
+            result = fd2_inventory_grid_input_step(char_idx, 0);
+        } while (result == INVENTORY_SELECT_PENDING);
 
         item_id = fd2_get_inventory_slot_item_id(char_idx,
             data_fd2_ui_menu_cursor_idx);
 
-        if (input_result == (uint32)INVENTORY_SELECT_CANCELLED) {
+        if (result == INVENTORY_SELECT_CANCELLED) {
             break;
         }
         if (fd2_count_usable_inventory_slots(char_idx) == 0) {
@@ -1011,9 +967,10 @@ void fd2_equip_unequip_inventory_menu(uint32 char_idx)
         }
     }
 
-    for (outro_iter = 0; (int)outro_iter < (int)STATUS_SLIDE_FRAME_COUNT; outro_iter++) {
+    /* Written as <= as the original compares (0x1C0F9 CMP EBX,0xB / JLE). */
+    for (frame = 0; frame <= (int)STATUS_SLIDE_FRAME_COUNT - 1; frame++) {
         fd2_render_status_screen_slide_frame(
-            outro_iter,
+            (uint32)frame,
             (uint32)data_fd2_ui_slide_anim_accumulator_buf_ptr,
             (uint32)data_fd2_ui_slide_composed_target_buf_ptr,
             (int)data_fd2_ui_slide_bg_snapshot_buf_ptr);
@@ -1024,8 +981,6 @@ void fd2_equip_unequip_inventory_menu(uint32 char_idx)
     free((void *)data_fd2_ui_slide_anim_accumulator_buf_ptr);
     free((void *)data_fd2_ui_slide_bg_snapshot_buf_ptr);
     free((void *)data_fd2_ui_slide_composed_target_buf_ptr);
-    /* binary tail-JMP 0x10C49 == this function's own shared epilogue
-     * (ADD ESP,4 / POP EDI/ESI/EBX / RET); a plain return regenerates it. */
 }
 
 /* ----------------------------------------------------------------
