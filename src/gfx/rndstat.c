@@ -115,9 +115,10 @@ void fd2_render_horizontal_bar_segments(uint32 dst_offset, uint32 dst_pitch,
  *
  * Draw the status screen of unit char_idx into overlay_buffer (a
  * SCREEN_PITCH surface): the portrait frame, the portrait loaded from
- * DATO.DAT by form_id, two sprites of the UI sheet (its offset entries
- * at +0x56 and +0x5a, sprites 0x14 and 0x15), then the unit's values
- * through fd2_render_full_char_stat_panel.
+ * DATO.DAT by form_id, the two panel sprites of the UI sheet (its
+ * offset entries at +0x56 and +0x5a: sprite 0x14, the right panel, and
+ * sprite 0x15, the lower panel), then the unit's values through
+ * fd2_render_full_char_stat_panel.
  *
  * It sets data_fd2_dialog_active_portrait_blit_offset to the portrait
  * position on this screen (column 8, row 10). One register holds the
@@ -185,7 +186,7 @@ void fd2_render_full_char_stat_panel(uint32 char_idx, uint32 overlay_buffer)
     int32         hp_max;
     int32         mp_cur;
     int32         mp_max;
-    uint8         color;
+    uint8         digits;       /* digit set: first sprite of the ten digits */
     int           team_flag;
     int           i;
 
@@ -219,22 +220,22 @@ void fd2_render_full_char_stat_panel(uint32 char_idx, uint32 overlay_buffer)
                                         rc->move_range, UI_SPRITE_DIGITS_GREEN, 2);
 
     /* AP and DP turn yellow while their boost lasts */
-    color = (rc->status_turns[STATUS_AP_UP] == 0) ? UI_SPRITE_DIGITS_GREEN : UI_SPRITE_DIGITS_YELLOW;
+    digits = (rc->status_turns[STATUS_AP_UP] == 0) ? UI_SPRITE_DIGITS_GREEN : UI_SPRITE_DIGITS_YELLOW;
     fd2_render_decimal_number_to_buffer(overlay_buffer + 0x545d, SCREEN_PITCH,
-                                        (uint32)(int32)(int16)rc->ap, color, 3);
-    color = (rc->status_turns[STATUS_DP_UP] == 0) ? UI_SPRITE_DIGITS_GREEN : UI_SPRITE_DIGITS_YELLOW;
+                                        (uint32)(int32)(int16)rc->ap, digits, 3);
+    digits = (rc->status_turns[STATUS_DP_UP] == 0) ? UI_SPRITE_DIGITS_GREEN : UI_SPRITE_DIGITS_YELLOW;
     fd2_render_decimal_number_to_buffer(overlay_buffer + 0x635d, SCREEN_PITCH,
-                                        (uint32)(int32)(int16)rc->dp, color, 3);
+                                        (uint32)(int32)(int16)rc->dp, digits, 3);
 
     fd2_render_decimal_number_to_buffer(overlay_buffer + 0x4535, SCREEN_PITCH,
                                         (uint32)(int32)rc->base_dx, UI_SPRITE_DIGITS_GREEN, 3);
 
     /* hit and evade share the DX boost */
-    color = (rc->status_turns[STATUS_DX_UP] == 0) ? UI_SPRITE_DIGITS_GREEN : UI_SPRITE_DIGITS_YELLOW;
+    digits = (rc->status_turns[STATUS_DX_UP] == 0) ? UI_SPRITE_DIGITS_GREEN : UI_SPRITE_DIGITS_YELLOW;
     fd2_render_decimal_number_to_buffer(overlay_buffer + 0x5435, SCREEN_PITCH,
-                                        (uint32)(int32)(int16)rc->hit, color, 3);
+                                        (uint32)(int32)(int16)rc->hit, digits, 3);
     fd2_render_decimal_number_to_buffer(overlay_buffer + 0x6335, SCREEN_PITCH,
-                                        (uint32)(int32)(int16)rc->evade, color, 3);
+                                        (uint32)(int32)(int16)rc->evade, digits, 3);
 
     /* name, race and job */
     fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
