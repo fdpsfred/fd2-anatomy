@@ -325,6 +325,10 @@ python tools/rewrite_run/merge_queue.py submit --unit <U> [--behavior-fix] [--st
      python tools/state_snap/state_snap.py take tests/timing/snap/<規格>.md
      ```
 
+   - 唯一容許的計數差別是與別的函式共用的結尾：原版以一條 `JMP` 進入另一個函式本體內的結尾（或不帶 `RET` 接上下一個
+     函式），而合併的對象在 src/ 不在同一個檔，重建版只能有自己的結尾，每次呼叫差這一條 `JMP`。判斷者讀 asm 確認後在
+     `tests/timing/shared_epilogue.tsv` 記一列，規格以 `epilogue <函式>` 套用；工具核對這條指令、把它排除在計數之外，
+     其餘仍須完全相等（`tools/timing/_index.md`「與別的函式共用的結尾」）。其他成因的差別不能用這個紀錄。
    - `timing.py count` 與 `func_io.py run` 的重建版各邊用的是 `snap` 放進快照目錄的建置（EXE 與 map），所以規格只用補拍
      快照、沒有章的時候也要先執行一次 `snap`，章任給一個（例如 `--chapters 1`）。
    - 第 4、5 點的 `emu.py run`、`timing.py count`、`func_io.py run` 都以結束碼 0 為通過；`snap` 失敗表示快照的狀態檢查不符、

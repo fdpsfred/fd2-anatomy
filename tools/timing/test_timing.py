@@ -189,6 +189,28 @@ class CallCountTest(unittest.TestCase):
                            fns + ["stub %x 0 stub spin%s" % (d, effects)], maxsteps=200)
             self.assertTrue([r for r in rows if r[0] == "D"][0][2].startswith("maxsteps@"), (name, rows))
 
+    def test_marked_instruction_is_not_counted(self):
+        """mark: the instruction runs (the flow goes on through it) but is in no count; its
+        executions are reported per driver call."""
+        a, c = CODE, CODE + 0x100
+        main = bytearray(b"\xE8" + rel32(a, c))             # call c
+        main += b"\xEB\x01\x90"                             # jmp +1 (marked); nop (skipped)
+        main += b"\x90\xC3"                                 # nop; ret
+        callee = b"\xEB\x00\xC3"                            # jmp +0 (marked); ret
+        job = ["fn %x main" % a, "fn %x callee" % c, "track %x callee seq" % c]
+        plain = run_job("mark_none", {a: bytes(main), c: callee}, ["call %x -" % a], job)
+        marked = run_job("mark_two", {a: bytes(main), c: callee}, ["call %x -" % a, "call %x -" % a],
+                         job + ["mark %x" % (a + 5), "mark %x" % c])
+        d0 = [r for r in plain if r[0] == "D"][0]
+        self.assertEqual((d0[2], d0[4]), ("ok", "6"))        # call, jmp, ret | jmp, nop, ret
+        self.assertEqual([r for r in plain if r[0] == "M"], [])
+        self.assertEqual([(r[2], r[4]) for r in marked if r[0] == "D"], [("ok", "4")] * 2)
+        self.assertEqual([r[4] for r in marked if r[0] == "C"], ["1", "1"])      # the callee: its ret only
+        self.assertEqual(sorted(r[1:] for r in marked if r[0] == "M"),
+                         sorted([str(k), "%x" % x, "1"] for k in (0, 1) for x in (a + 5, c)))
+        f = {(r[1], r[3]): r[4] for r in marked if r[0] == "F"}
+        self.assertEqual((f[("0", "main")], f[("0", "callee")]), ("3", "1"))
+
     def test_hash_items(self):
         a, c, buf = CODE, CODE + 0x100, 0x300000
         main = b"\x68" + struct.pack("<I", buf) + b"\xE8" + rel32(a + 5, c) + b"\x83\xC4\x04\xC3"
@@ -280,6 +302,48 @@ class SpecTest(unittest.TestCase):
                          "stub k &regs+1=1C00 eax=*count+1\n```\n", "ok")
         self.assertEqual(s.stubs, ["h", "k"])
         self.assertEqual(s.stub_effects, {"k": [("write", "&regs+1", "1c00"), ("eax", "*count+1")]})
+
+    def test_epilogue_directive_and_record(self):
+        s = T.parse_spec("```timing\nsnapshots idle 2\ncall f 0\ntrack g arg0:v\nepilogue g\nepilogue h\n```\n", "ok")
+        self.assertEqual(s.epilogues, ["g", "h"])
+        for bad in ("epilogue g\nepilogue g\n", "epilogue\n", "epilogue g h\n"):
+            with self.assertRaises(ValueError, msg=bad):
+                T.parse_spec("```timing\nsnapshots idle 2\ncall f 0\ntrack g arg0:v\n%s```\n" % bad, "bad")
+        d = TEST / "epilogue"
+        d.mkdir(parents=True, exist_ok=True)
+        head = "\t".join(T.EPILOGUE_COLS) + "\n"
+        good = head + "fd2_a\tjmp\t0001d518\t0001a80a\tagent\tx\nfd2_a\tfall\t0001f882\tfd2_b\tagent\ty\n"
+        (d / "good.tsv").write_text(good, encoding="utf-8", newline="\n")
+        rows = T.read_epilogues(d / "good.tsv")
+        self.assertEqual([(r["func"], r["kind"], r["target"]) for r in rows],
+                         [("fd2_a", "jmp", "0001a80a"), ("fd2_a", "fall", "fd2_b")])
+        self.assertEqual(T.read_epilogues(d / "none.tsv"), [])
+        for i, bad in enumerate((good.replace("func\tkind", "kind\tfunc"), good[:-1],
+                                 head + "fd2_a\tjmp\t1D518\t0001a80a\tagent\tx\n",
+                                 head + "fd2_a\tjmp\t0001d518\tfd2_b\tagent\tx\n",
+                                 head + "fd2_a\tjump\t0001d518\t0001a80a\tagent\tx\n",
+                                 head + "fd2_a\tjmp\t0001d518\t0001a80a\tscript\tx\n",
+                                 head + "fd2_a\tjmp\t0001d518\t0001a80a\tagent\t \n",
+                                 head + "fd2_a\tjmp\t0001d518\t0001a80a\tagent\n",
+                                 good + "fd2_a\tjmp\t0001d518\t0001a80a\tagent\tx\n")):
+            (d / "bad.tsv").write_text(bad, encoding="utf-8", newline="\n")
+            with self.assertRaises(ValueError, msg=i):
+                T.read_epilogues(d / "bad.tsv")
+        # the real record reads, and every function it names is a game function of the original
+        real = T.read_epilogues()
+        self.assertTrue(real)
+
+    def test_flow(self):
+        base = 0x1000
+        code = (b"\x74\x03"            # 1000 je 1005
+                b"\x90\xEB\x04"        # 1002 nop; 1003 jmp 1009
+                b"\xE8\x00\x00\x00\x00"  # 1005 call (not entered), then runs on out of the range at 100a
+                b"\xC3")               # 100a ret: outside [1000, 100a)
+        ram = bytes(base) + code + bytes(16)
+        got = [(i.address, i.mnemonic) for i in T.flow(ram, base, base, base + 10)]
+        self.assertEqual(got, [(0x1000, "je"), (0x1002, "nop"), (0x1003, "jmp"), (0x1005, "call")])
+        # with the range one byte longer the ret is the function's own
+        self.assertEqual(T.flow(ram, base, base, base + 11)[-1].mnemonic, "ret")
 
     def test_dat_step_parses(self):
         s = T.parse_spec("```timing\nsnapshots idle 2\ndat fd2_game_files/FIGANI.DAT 0x3 buf1\n"
@@ -523,6 +587,60 @@ class CountTest(unittest.TestCase):
                 self.assertGreater(g["common"], 0, fn)
             done.append(p.name)
         self.assertTrue(done)
+
+    def test_shared_epilogue_rows_against_the_code(self):
+        """The record's rows are checked against each side's code before anything is marked."""
+        row = lambda fn, kind, addr, target: {"func": fn, "kind": kind, "addr": addr, "target": target,
+                                              "judge": "agent", "note": "x"}
+        jmp = row("fd2_stop_and_free_status_effect_sfx", "jmp", "0001d518", "0001a80a")
+        fall = row("fd2_load_and_fade_in_cinematic_image", "fall", "0001f882", "fd2_play_palette_fade_to_black")
+        o, r = snap("orig", "idle"), snap("rebuild", "idle")
+        m = T.epilogue_marks(o, [jmp["func"], fall["func"]], [jmp, fall])
+        self.assertEqual(m, {o.layout.to_linear(0x1d518): "fd2_stop_and_free_status_effect_sfx jmp 0001d518"})
+        m = T.epilogue_marks(r, [jmp["func"], fall["func"]], [jmp, fall])
+        self.assertEqual(list(m.values()), ["fd2_load_and_fade_in_cinematic_image fall 0001f882"])
+        (a,) = m
+        self.assertEqual(r.ram[a], 0xE9)                          # the build's JMP to the next function
+        self.assertEqual(a + 5 + struct.unpack_from("<i", r.ram, a + 1)[0], r.lin("fd2_play_palette_fade_to_black"))
+        for bad in (row(jmp["func"], "jmp", "0001d510", "0001a80a"),          # a CALL there, not a JMP
+                    row(jmp["func"], "jmp", "0001d518", "0001a80b"),          # not where it jumps
+                    row(jmp["func"], "jmp", "0001d4fb", "0001d500"),          # no jump out of the function
+                    row(jmp["func"], "fall", "0001d51d", "fd2_spell_select_input_loop"),   # it ends in a JMP
+                    row(fall["func"], "fall", "0001f882", "fd2_play_palette_fade_in")):   # not the next function
+            with self.assertRaises(ValueError, msg=bad):
+                T.epilogue_marks(o, [bad["func"]], [bad])
+        with self.assertRaises(ValueError):
+            T.epilogue_marks(o, ["fd2_blit_rectangle"], [jmp])              # no row for the function
+        with self.assertRaises(ValueError):                                   # the build has no JMP to that function
+            T.epilogue_marks(r, [jmp["func"]], [row(jmp["func"], "fall", "0001d51d", "fd2_blit_rectangle")])
+
+    def test_shared_epilogue_is_the_only_difference(self):
+        """fd2_stop_and_free_status_effect_sfx: the original leaves by a JMP into another function's
+        epilogue, the build by its own. Without the record row the counts differ by that one
+        instruction; with it they are equal and the row is reported as run; a row that never runs
+        fails the spec."""
+        body = ("snapshots idle %d\ncall fd2_stop_and_free_status_effect_sfx\nstub fd2_play_sfx_with_handle\n"
+                "stub free\ntrack fd2_stop_and_free_status_effect_sfx\n" % CH)
+        fn = "fd2_stop_and_free_status_effect_sfx"
+        plain = T.count(T.parse_spec("```timing\n%s```\n" % body, "t"), ["orig", "rebuild"],
+                        TEST / "out" / "epi_plain", SNAP)
+        self.assertFalse(plain["ok"])
+        (m,) = plain["snapshots"][T.snap_name("idle", CH)]["compare"]["rebuild"][fn]["mismatch"]
+        (a,), (b,) = m["a"], m["b"]
+        self.assertEqual((a[0] - b[0], a[1], b[1]), (1, 0, 0))
+        with_row = T.count(T.parse_spec("```timing\n%sepilogue %s\n```\n" % (body, fn), "t"), ["orig", "rebuild"],
+                           TEST / "out" / "epi_row", SNAP)
+        self.assertTrue(with_row["ok"])
+        self.assertEqual(with_row["uncounted"], {fn + " jmp 0001d518": 1})
+        self.assertEqual(with_row["functions"]["rebuild"][fn]["equal"], 1)
+        # a row of a function the drivers never reach explains nothing: the spec fails
+        blit = REPO / "tests" / "timing" / "blit_rectangle.md"
+        text = blit.read_text(encoding="utf-8").replace("```timing\n", "```timing\nepilogue %s\n" % fn, 1)
+        s = T.parse_spec(text, "t")
+        snaps = [x for x in s.snapshots if x[1] == CH] or [(s.snapshots[0][0], CH)]
+        rep = T.count(s, ["orig", "rebuild"], TEST / "out" / "epi_unused", SNAP, snaps)
+        self.assertFalse(rep["ok"])
+        self.assertEqual(rep["uncounted_never_run"], [fn + " jmp 0001d518"])
 
     def test_rebuild_c_differs(self):
         """The rebuild's portable C versions do not count like the original: the compare must

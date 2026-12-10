@@ -38,6 +38,9 @@
 //                              m:ADDR:LEN FNV-1a of LEN bytes at ADDR
 //                              seq       index of this function's call within the driver call
 //                              drv       index of the driver call
+//   mark ADDR                an instruction that is executed but not counted (the jump into an
+//                            epilogue shared with another function that only one side has):
+//                            its executions are reported per driver call instead
 //   write ADDR BYTES         written when reached in the sequence (BYTES hex)
 //   call ENTRY ARGS          a driver call: ARGS = comma-separated 32-bit values, or '-'
 // Output lines (tab-separated):
@@ -46,6 +49,7 @@
 //   C drv seq function ins rep fields               one per tracked call ('|'-joined fields)
 //   S drv stub count                                 stubbed calls per driver call
 //   O drv function                                   a tracked call still open at the end
+//   M drv address count                              executions of a marked instruction (not in any count)
 // status: ok | maxsteps@PC | swi@PC | fault@PC:message | error@PC:message. After a driver call
 // that is not ok the later ones are not run (the state they would start from is unknown).
 import ghidra.app.emulator.EmulatorHelper;
@@ -124,6 +128,7 @@ public class CallCount extends GhidraScript {
     TreeMap<Long, String> fns = new TreeMap<>();
     Map<Long, Stub> stubs = new HashMap<>();
     Map<Long, Track> tracks = new HashMap<>();
+    java.util.Set<Long> marks = new java.util.HashSet<>();
     List<String[]> seq = new ArrayList<>();          // write / call directives in order
     for (String line : Files.readAllLines(Paths.get(a[0]), StandardCharsets.UTF_8)) {
       if (line.isEmpty()) continue;
@@ -159,6 +164,7 @@ public class CallCount extends GhidraScript {
           tracks.put(Long.parseLong(f[1], 16), t);
           break;
         }
+        case "mark": marks.add(Long.parseLong(f[1], 16)); break;
         case "write": case "call":
           if (f.length != 3 || f[2].isEmpty()) throw new IllegalArgumentException("bad directive: " + line);
           seq.add(f);
@@ -234,6 +240,7 @@ public class CallCount extends GhidraScript {
         List<TreeMap<String, long[]>> frames = new ArrayList<>();
         frames.add(new TreeMap<>());
         Map<String, Long> stubCalls = new TreeMap<>();
+        Map<Long, Long> markRuns = new TreeMap<>();
         Map<String, Integer> callSeq = new HashMap<>();
         Deque<Open> open = new ArrayDeque<>();
         long ins = 0, rep = 0, steps = 0, prevPc = -1;
@@ -294,7 +301,8 @@ public class CallCount extends GhidraScript {
             if (intCache.computeIfAbsent(pc, this::isInterrupt)) { status = "swi@" + Long.toHexString(pc); break; }
             boolean isRep = repCache.computeIfAbsent(pc, this::isRepString);
             long[] c = frames.get(frames.size() - 1).computeIfAbsent(name, k -> new long[2]);
-            if (isRep && pc == prevPc) { c[1]++; rep++; } else { c[0]++; ins++; }
+            if (marks.contains(pc)) markRuns.merge(pc, 1L, Long::sum);
+            else if (isRep && pc == prevPc) { c[1]++; rep++; } else { c[0]++; ins++; }
             prevPc = pc;
             if (!emu.step(monitor)) {
               status = "fault@" + Long.toHexString(pc) + ":" + String.valueOf(emu.getLastError()).replaceAll("\\s+", " ");
@@ -316,6 +324,8 @@ public class CallCount extends GhidraScript {
               .append(e.getValue()[0]).append('\t').append(e.getValue()[1]).append('\n');
         for (Map.Entry<String, Long> e : stubCalls.entrySet())
           sb.append("S\t").append(drv).append('\t').append(e.getKey()).append('\t').append(e.getValue()).append('\n');
+        for (Map.Entry<Long, Long> e : markRuns.entrySet())
+          sb.append("M\t").append(drv).append('\t').append(Long.toHexString(e.getKey())).append('\t').append(e.getValue()).append('\n');
         for (Open o : open) sb.append("O\t").append(drv).append('\t').append(o.t.name).append('\n');
         if (!status.equals("ok")) { stopped = true; break; }
       }

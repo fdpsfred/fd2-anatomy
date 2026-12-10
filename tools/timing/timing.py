@@ -256,6 +256,7 @@ class Spec:
     steps: list = field(default_factory=list)           # ("call", fn, [expr]) / ("load", buf, path) / ("dat", path, index, buf) / ("ani", path, index, buf, fn)
     markers: list = field(default_factory=list)
     stubs: list = field(default_factory=list)
+    epilogues: list = field(default_factory=list)       # functions whose shared-epilogue rows (EPILOGUES) apply
     stub_effects: dict = field(default_factory=dict)     # stubbed fn -> [("eax", expr) / ("write", address expr, hex bytes)]
     tracks: dict = field(default_factory=dict)           # fn -> [item text]
     maxsteps: int = 20_000_000
@@ -319,6 +320,10 @@ def parse_spec(md: str, where: str) -> Spec:
                         effects.append(("write", left, right.lower()))
                 if effects:
                     spec.stub_effects[f[1]] = effects
+            elif key == "epilogue":
+                if len(f) != 2 or f[1] in spec.epilogues:
+                    raise ValueError("epilogue FUNCTION, once per function")
+                spec.epilogues.append(f[1])
             elif key == "track":
                 if len(f) < 2:
                     raise ValueError("track FUNCTION ITEM...")
@@ -457,6 +462,119 @@ class Snap:
         return "lin:%x" % v
 
 
+# --- epilogues shared with another function ---------------------------------------------------
+
+EPILOGUES = REPO / "tests" / "timing" / "shared_epilogue.tsv"
+EPILOGUE_COLS = ["func", "kind", "addr", "target", "judge", "note"]
+
+
+def read_epilogues(path: Path = None) -> list:
+    """The judge's record of the places where the original and the build end a function differently
+    because the original's compiler merged its epilogue with another function's (one compilation
+    unit there, several files here). Rows (func kind addr target judge note):
+      jmp   the original's func has at addr an unconditional JMP to target (an address outside
+            func: the epilogue inside another function); the build's func has its own epilogue
+      fall  the original's func ends at addr without RET or JMP, where the function named target
+            begins; the build's func ends in a JMP to target
+    A missing file is no row. Raises on a malformed file."""
+    path = path or EPILOGUES
+    if not path.is_file():
+        return []
+    lines = path.read_text(encoding="utf-8").split("\n")
+    if lines[0].split("\t") != EPILOGUE_COLS or lines[-1] != "":
+        raise ValueError("%s: columns must be %s, the file ends with a newline" % (path, " ".join(EPILOGUE_COLS)))
+    rows, seen = [], set()
+    for n, ln in enumerate(lines[1:-1], 2):
+        f = ln.split("\t")
+        if len(f) != len(EPILOGUE_COLS):
+            raise ValueError("%s line %d: %d columns" % (path, n, len(f)))
+        r = dict(zip(EPILOGUE_COLS, f))
+        if r["kind"] not in ("jmp", "fall") or not re.fullmatch(r"[0-9a-f]{8}", r["addr"]):
+            raise ValueError("%s line %d: kind jmp|fall, addr 8 lower-case hex digits" % (path, n))
+        if r["kind"] == "jmp" and not re.fullmatch(r"[0-9a-f]{8}", r["target"]):
+            raise ValueError("%s line %d: the target of a jmp row is an address" % (path, n))
+        if r["judge"] in ("", "script") or not r["note"].strip() or not re.fullmatch(r"\w+", r["func"]):
+            raise ValueError("%s line %d: a judge that is not 'script', a note, a function name" % (path, n))
+        if (r["func"], r["addr"]) in seen:
+            raise ValueError("%s line %d: %s %s twice" % (path, n, r["func"], r["addr"]))
+        seen.add((r["func"], r["addr"]))
+        rows.append(r)
+    return rows
+
+
+def flow(ram: bytes, entry: int, lo: int, hi: int) -> list:
+    """The instructions reachable from entry by direct control flow without leaving [lo, hi)
+    (CALLs not entered, jumps out of the range not followed), in address order."""
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    seen, todo = {}, [entry]
+    while todo:
+        a = todo.pop()
+        while lo <= a < hi and a not in seen:
+            ins = next(md.disasm(ram[a:a + 16], a), None)
+            if ins is None:
+                raise ValueError("undecodable instruction at 0x%X" % a)
+            seen[a] = ins
+            mn = ins.mnemonic
+            if mn in ("ret", "retn", "retf", "iret", "iretd", "hlt", "int3"):
+                break
+            direct = ins.op_str.startswith("0x")
+            if mn == "jmp":
+                if not direct:
+                    break
+                a = int(ins.op_str, 16)
+                continue
+            if (mn.startswith("j") or mn.startswith("loop")) and direct:
+                todo.append(int(ins.op_str, 16))
+            a += ins.size
+    return [seen[a] for a in sorted(seen)]
+
+
+def epilogue_marks(snap: Snap, funcs: list, rows: list) -> dict:
+    """{linear address: "func kind addr"} of the instructions this side executes and the other side
+    has not, for the record rows of funcs: on the original the JMP of a jmp row, on a build the
+    JMP to the target of a fall row. Every row is checked against this side's code first; a row
+    that does not hold, or a function without a row, raises."""
+    code = snap.code()
+    lo, hi = code.runtime_base, code.runtime_base + code.size
+    entries = sorted(snap.layout.to_linear(a) for a in snap.syms.functions.values()
+                     if code.static_base <= a < code.static_base + code.size)
+    marks = {}
+    for fn in funcs:
+        mine = [r for r in rows if r["func"] == fn]
+        if not mine:
+            raise ValueError("epilogue %s: no row in %s" % (fn, EPILOGUES.relative_to(REPO).as_posix()))
+        start = snap.lin(fn)
+        k = entries.index(start)
+        end = entries[k + 1] if k + 1 < len(entries) else hi
+        body = flow(snap.ram, start, start, end)
+        for r in mine:
+            tag = "%s %s %s" % (fn, r["kind"], r["addr"])
+            if snap.side == B.ORIG:
+                a = snap.layout.to_linear(int(r["addr"], 16))
+                if r["kind"] == "jmp":
+                    t = snap.layout.to_linear(int(r["target"], 16))
+                    ins = next((i for i in body if i.address == a), None)
+                    if (ins is None or ins.mnemonic != "jmp" or not ins.op_str.startswith("0x")
+                            or int(ins.op_str, 16) != t or start <= t < end):
+                        raise ValueError("%s: the original has no JMP at %s to %s outside the function"
+                                         % (tag, r["addr"], r["target"]))
+                    marks[a] = tag
+                else:
+                    last = next((i for i in body if i.address + i.size == end), None)
+                    if (a != end or snap.lin(r["target"]) != end or last is None
+                            or last.mnemonic in ("jmp", "ret", "retn", "retf")):
+                        raise ValueError("%s: the original's function does not run on into %s at %s"
+                                         % (tag, r["target"], r["addr"]))
+            elif r["kind"] == "fall":
+                t = snap.lin(r["target"])
+                hits = [i for i in body if i.mnemonic == "jmp" and i.op_str.startswith("0x")
+                        and int(i.op_str, 16) == t]
+                if len(hits) != 1:
+                    raise ValueError("%s: %s has %d JMPs to %s, want 1" % (tag, snap.side, len(hits), r["target"]))
+                marks[hits[0].address] = tag
+    return marks
+
+
 def ret_pop(ram: bytes, entry: int, lo: int, hi: int, name: str) -> int:
     """Bytes a function pops off the stack itself (its RET n), from its code in RAM: every RET
     reachable from the entry by direct control flow (inside the code object [lo, hi), CALLs not
@@ -549,6 +667,9 @@ def write_job(spec: Spec, snap: Snap, out: Path, job: Path) -> tuple:
                 else:
                     effects.append("w:%x:%s" % (eval_expr(e[1], snap.lin, snap.dword, snap.frame_arg) & 0xFFFFFFFF, e[2]))
             lines.append(" ".join(["stub %x %x %s %s" % (a, pop, kind, n)] + effects))
+    snap.marks = epilogue_marks(snap, spec.epilogues, read_epilogues()) if spec.epilogues else {}
+    for a in sorted(snap.marks):
+        lines.append("mark %x" % a)
     renders = {}
     for n, items in spec.tracks.items():
         java, renders[n] = track_items(items, snap)
@@ -587,7 +708,7 @@ def write_job(spec: Spec, snap: Snap, out: Path, job: Path) -> tuple:
 
 def read_output(path: Path, snap: Snap, renders: dict) -> dict:
     out = {"drivers": [], "calls": [], "functions": defaultdict(lambda: [0, 0]), "stubs": {},
-           "open": []}
+           "open": [], "marks": defaultdict(int)}
     for line in path.read_text(encoding="utf-8").splitlines():
         f = line.split("\t")
         if f[0] == "D":
@@ -611,6 +732,8 @@ def read_output(path: Path, snap: Snap, renders: dict) -> dict:
             out["stubs"]["%s@%s" % (f[2], f[1])] = int(f[3])
         elif f[0] == "O":
             out["open"].append("%s@%s" % (f[2], f[1]))
+        elif f[0] == "M":
+            out["marks"][int(f[2], 16)] += int(f[3])
         else:
             raise ValueError("%s: bad line %r" % (path, line[:120]))
     return out
@@ -744,6 +867,8 @@ def count(spec: Spec, side_names: list, out_dir: Path, snap_dir: Path = SNAP,
             log = read_output(out, sn, renders)
             log["facts"] = sn.facts
             log["expected_drivers"] = n
+            # per record row: how often this side ran the instruction that is not counted
+            log["uncounted"] = {tag: log["marks"].get(a, 0) for a, tag in sorted(sn.marks.items())}
             logs[(state, ch, s)] = log
             done += 1
             print("%d/%d %s %s (%s): drivers %d/%d %s, ins %d rep %d, tick %d marked %s" % (
@@ -768,7 +893,7 @@ def count(spec: Spec, side_names: list, out_dir: Path, snap_dir: Path = SNAP,
             entry["drivers"][s] = {"n": len(lg["drivers"]), "not_ok": bad, "open": lg["open"],
                                    "ins": sum(d["ins"] for d in lg["drivers"]),
                                    "rep": sum(d["rep"] for d in lg["drivers"]),
-                                   "stubs": lg["stubs"],
+                                   "stubs": lg["stubs"], "uncounted": lg["uncounted"],
                                    # every function this snapshot's drivers reached: [ins, rep]
                                    "functions": dict(sorted(lg["functions"].items()))}
         for o in others:
@@ -789,6 +914,17 @@ def count(spec: Spec, side_names: list, out_dir: Path, snap_dir: Path = SNAP,
         for fn, g in agg[o].items():
             if g["common"] == 0:            # nothing compared: the spec proves nothing for fn
                 ok = False
+    # a row of the shared-epilogue record a spec names must matter to it: the uncounted instruction
+    # ran in some snapshot (on the side that has it); a row that never ran explains nothing here
+    ran = defaultdict(int)
+    for e in report["snapshots"].values():
+        for d in e["drivers"].values():
+            for tag, k in d["uncounted"].items():
+                ran[tag] += k
+    report["uncounted"] = dict(sorted(ran.items()))
+    report["uncounted_never_run"] = sorted(t for t, k in ran.items() if k == 0)
+    if report["uncounted_never_run"] or (spec.epilogues and not ran):
+        ok = False
     report["functions"] = agg
     report["ok"] = ok
     (out_dir / "report.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
@@ -813,6 +949,9 @@ def print_report(rep: dict) -> None:
             print("  %-44s common fingerprints %5d (calls %d / %d), equal %5d, mismatch %d%s" % (
                 fn, g["common"], g["calls"][0], g["calls"][1], g["equal"], g["mismatch"],
                 "  NOTHING COMPARED" if g["common"] == 0 else ""))
+    for tag, k in rep.get("uncounted", {}).items():
+        print("  not counted (epilogue shared with another function in the original): %s ran %d times%s"
+              % (tag, k, "  NEVER RUN" if k == 0 else ""))
     print("OK" if rep["ok"] else "FAIL")
 
 
