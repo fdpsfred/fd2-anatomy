@@ -511,13 +511,9 @@ int fd2_wait_for_input_v2(void)
  * ---------------------------------------------------------------- */
 int fd2_wait_for_input_with_idle(void)
 {
-    int16 current_tick;
-
     while (fd2_check_keyboard_buffer_nonempty() == 0) {
         fd2_update_palette_cycle_anim();
-        data_fd2_input_idle_current_bios_tick_word = (int16)BIOS_TICK_WORD;
-        current_tick = (int16)BIOS_TICK_WORD;
-        if (current_tick
+        if ((data_fd2_input_idle_current_bios_tick_word = (int16)BIOS_TICK_WORD)
             != data_fd2_input_idle_last_rendered_tick_word) {
             fd2_composite_battle_frame(0);
             data_fd2_input_idle_last_rendered_tick_word = (int16)BIOS_TICK_WORD;
