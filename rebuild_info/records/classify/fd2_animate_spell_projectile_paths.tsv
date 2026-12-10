@@ -1,8 +1,8 @@
 key	class	target	basis	judge	note	range
-I:0001df69:1	compiler_idiom	內嵌 memcpy 25 byte 的 REP MOVSD dword 數 6（6×4 byte 加之後的 1 個 MOVSB）	0001df69,0001df75,0001df77	agent	src/ 寫成複製 25 byte（`data_fd2_animation_spell_projectile_y_offset_table` 宣告為 25 byte），6 是編譯器拆解長度的產物	
-M:0001df75:R	block_range	`data_fd2_animation_spell_projectile_y_offset_table`（0x5202C）的前 24 byte（整個 25 byte 表的前 6 個 dword）	0001df6e,0001df70,0001df75	agent	ESI = 0x5202C，以 dword 為單位整段複製到框架 −0x30	len=I:0001df69:1*4
+I:0001df69:1	compiler_idiom	內嵌 memcpy 25 byte 的 REP MOVSD dword 數 6（6×4 byte 加之後的 1 個 MOVSB）	0001df69,0001df75,0001df77	agent	src/ 寫成帶初值的區域陣列 `hop_rows`（25 byte），6 是編譯器拆解長度的產物	
+M:0001df75:R	block_range	資料區 0x5202C 的 25 byte 表（區域陣列 `hop_rows` 的初值）的前 24 byte（前 6 個 dword）	0001df6e,0001df70,0001df75	agent	ESI = 0x5202C，以 dword 為單位整段複製到框架 −0x30	len=I:0001df69:1*4
 M:0001df75:W	block_range	框架 −0x30 起的 y 位移表複本的前 24 byte	0001df6e,0001df75	agent	EDI 由 0x1DF6E `MOV EDI,ESP` 指向框架 −0x30（SUB ESP,0x20 後 ESP 為入口 −0x30）	len=I:0001df69:1*4
-M:0001df77:R	block_range	`data_fd2_animation_spell_projectile_y_offset_table` +0x18 的 1 byte	0001df75,0001df77	agent	REP MOVSD 之後 ESI 已前進 24 byte	len=0x1
+M:0001df77:R	block_range	資料區 0x5202C 的 25 byte 表（區域陣列 `hop_rows` 的初值）+0x18 的 1 byte	0001df75,0001df77	agent	REP MOVSD 之後 ESI 已前進 24 byte	len=0x1
 M:0001df77:W	block_range	框架 −0x30 的 y 位移表複本 +0x18 的 1 byte	0001df75,0001df77	agent	複本共 25 byte	len=0x1
 I:0001df78:1	plain_value	與 0 比較（效果佇列是空的）	0001df78,0001df7f	agent	0x53EC4 為 0 時 JZ 到共用尾段 0x11452 直接返回	
 I:0001df85:0	named_const	`WORK_AREA_SIZE`	0001df85,0001df8a,0001df92	agent	malloc 大小 【中性寫法】戰場工作區的總 byte 數 0x25680（列距 0x1C8 × 0x150 列）；src/ 寫成字面值 0x25680，沒有具名常數	

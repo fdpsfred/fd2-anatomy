@@ -35,7 +35,7 @@
 
 **其他音效庫的索引保留字面值。** 其餘音效庫都是某一段演出自己載入、用完就釋放的專用庫，索引只在那一段程式碼裡有意義，而且庫的內容無法從程式碼說出，名稱只能重述數字（比照 `src_conventions.md`「文字 ID」說不出內容時保留數字的做法；呼叫處的第 1 個引數已寫明是哪個庫）：
 
-- 法術音效庫 `data_fd2_audio_status_effect_sfx_handle_ptr`（0x53B13）：`fd2_load_status_effect_sfx` 載入 FDOTHER.DAT 第 0x50 項；樣本主要由資料表 `data_fd2_animation_spell_sfx_id_table` 依法術選出（0x1C650 `MOVZX` 讀出後 0x1C655 推入），程式碼中的字面值（0、1、2、3、5、7、8、0xA、0xB、0xD、0xF）是同一個索引空間裡依法術編號與畫格補播的樣本（例如 0x1C6B0-0x1C6BC：法術 0x16 的第 7 格播樣本 3）。`fd2_chapter_25_init` 把同一個全域改載入第 0x58 項（0x339E3 等 4 處播樣本 1），同一個全域在不同時候是不同的庫。
+- 法術音效庫 `data_fd2_audio_status_effect_sfx_handle_ptr`（0x53B13）：`fd2_load_status_effect_sfx` 載入 FDOTHER.DAT 第 0x50 項；樣本主要由 `fd2_animate_spell_impact_per_target` 的區域陣列 `frame0_sfx`（初值在資料區 0x51F75）依法術選出（0x1C650 `MOVZX` 讀出後 0x1C655 推入），程式碼中的字面值（0、1、2、3、5、7、8、0xA、0xB、0xD、0xF）是同一個索引空間裡依法術編號與畫格補播的樣本（例如 0x1C6B0-0x1C6BC：法術 0x16 的第 7 格播樣本 3）。`fd2_chapter_25_init` 把同一個全域改載入第 0x58 項（0x339E3 等 4 處播樣本 1），同一個全域在不同時候是不同的庫。
 - 召喚與施法音效庫 `data_fd2_audio_summon_spell_sfx_bank_buf_ptr`（0x5411F）：依召喚術或法術載入不同的 FDOTHER.DAT 項目，索引 0～3 的意義隨載入的項目而定。
 - 區域變數持有的庫：標題畫面（0x1FBCB、0x1FE76、0x1FE96、0x1FED5）、出場特效（0x32BC9）、戰鬥動畫未命中時的樣本 0（0x297A8）。
 - 快速模式攻擊音效庫 `data_fd2_audio_speed_mode_attack_sfx_bank_buf_ptr`（0x53B0F，FDOTHER.DAT 第 0x40 項）：未命中時的樣本 4（0x1EA18）。

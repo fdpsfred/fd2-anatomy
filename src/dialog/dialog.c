@@ -529,7 +529,7 @@ void fd2_assemble_dialog_frame_layered(uint32 dst, uint32 pitch,
     int    inner_cols;
     int    inner_rows;
     uint32 cell_pitch;
-    uint32 border_pitch;
+    int    border_pitch;
     uint32 origin;
     int    i;
     int    j;

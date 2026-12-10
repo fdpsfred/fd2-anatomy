@@ -33,7 +33,7 @@ src/ 程式碼（不計註解）中 `fd2_display_dialog_scene` 呼叫的第 7 �
 ## 型別、長度、邊界與依據
 
 - 參數 `glyph_bg_color` 在 `dialog.h` 與 `dialog.c` 維持 `uint32`（cdecl 一個 dword 堆疊槽，0x16073 後 `ADD ESP,0x24` 清 9 個 dword），加上 `/* enum dialog_text_bg */` 註明。callee 只用低 byte（0x4EA62 `MOV [0x627A6],AL`），號性無關（0x4EA70 只測是否為 0）。
-- `fd2_blit_glyph_1bpp_with_outline` 的 `uint16 bg_color` 與 `glyph_blit_state.bg_color` 不加註：它們屬於 gfx 子系統，只是一般的色盤索引（0 為哨兵已寫在 gfx.h 的欄位註解），唯一的呼叫者 `fd2_display_dialog_scene` 傳的是變數。
+- `fd2_blit_glyph_1bpp_with_outline` 的 `uint32 bg_color` 與 `glyph_blit_state.bg_color` 不加註：它們屬於 gfx 子系統，只是一般的色盤索引（0 為哨兵已寫在 gfx.h 的欄位註解），唯一的呼叫者 `fd2_display_dialog_scene` 傳的是變數。
 - Ghidra：`ghidra_apply.py` 在 `/fd2/dialog` 建 `dialog_text_bg`（大小依註解的整數 = 4 byte），並把 `fd2_display_dialog_scene` 的第 7 個參數（Ghidra 目前是 `int glyph_bg_color`）改成這個 enum。
 
 ## 後續事項

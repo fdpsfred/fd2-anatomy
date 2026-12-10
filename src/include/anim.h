@@ -459,11 +459,7 @@ extern const uint8 data_fd2_animation_status_overlay_flicker_color_template[30];
 extern const uint8 data_fd2_animation_spell_palette_flash_r_table[SPELL_COUNT]; /* 0x51AAD */
 extern const uint8 data_fd2_animation_spell_palette_flash_g_table[SPELL_COUNT]; /* 0x51AD1 */
 extern const uint8 data_fd2_animation_spell_palette_flash_b_table[SPELL_COUNT]; /* 0x51AF5 */
-extern const uint8 data_fd2_animation_spell_sprite_offset_table[33];    /* 0x51F33  per spell id: sprite index of frame 0 of the impact animation */
-extern const uint8 data_fd2_animation_spell_frame_count_table[33];      /* 0x51F54  per spell id: frame count of the impact animation */
-extern const uint8 data_fd2_animation_spell_sfx_id_table[33];        /* 0x51F75  per spell id: sample index in the spell sfx bank played on frame 0, 0 = none */
 extern const uint8 data_fd2_animation_spell_overlay_blink_color_base_table[30]; /* 0x52006  per spell id: first palette index of the 8-colour blink ramp */
-extern const uint8 data_fd2_animation_spell_projectile_y_offset_table[25]; /* 0x5202C */
 extern uint8  data_fd2_battle_summon_minor_anim_state5_frame_counter;    /* 0x540FA */
 extern uint8  data_fd2_battle_summon_minor_anim_alternating_blit_toggle; /* 0x540FB */
 extern uint8  data_fd2_graphics_figani_pose_anim_subframe_idx;           /* 0x540FC */

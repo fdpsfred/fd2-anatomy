@@ -1220,7 +1220,7 @@ void fd2_blit_sprite_with_stride_loop(uint32 dst_buf, uint32 sprite_hdr)
 void fd2_blit_glyph_1bpp_with_outline(uint32 font_data, uint32 glyph_idx,
                                       uint32 dst_buf, uint32 pitch,
                                       uint32 fill_color, uint32 outline_color,
-                                      uint16 bg_color)
+                                      uint32 bg_color)
 {
     uint32 pitch_val;
     uint32 bg_dword;

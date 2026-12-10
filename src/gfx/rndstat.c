@@ -111,27 +111,21 @@ void fd2_render_horizontal_bar_segments(uint32 dst_offset, uint32 dst_pitch,
 }
 
 /* ----------------------------------------------------------------
- * fd2_render_status_screen_static_layout @ 0x17eef (3 callers)
+ * fd2_render_status_screen_static_layout @ 0x17eef
  *
- * Render the static border + portrait + UI sprites of the character
- * status panel into overlay_buffer, then call the stat-detail painter.
+ * Draw the status screen of unit char_idx into overlay_buffer (a
+ * SCREEN_PITCH surface): the portrait frame, the portrait loaded from
+ * DATO.DAT by form_id, two sprites of the UI sheet (its offset entries
+ * at +0x56 and +0x5a, sprites 0x14 and 0x15), then the unit's values
+ * through fd2_render_full_char_stat_panel.
  *
- * Sets the active portrait blit offset to the status-screen mode
- * (0xC88), loads the character's portrait sprite from DATO.DAT, draws
- * the layered dialog frame, blits the portrait and two UI sprites, then
- * fills HP/MP bars and numeric stats via fd2_render_full_char_stat_panel.
- *
- * data_fd2_dialog_active_portrait_blit_offset values:
- *   0x0000  inactive
- *   0x0728  left-side dialog portrait
- *   0x9017  right-side ally dialog portrait
- *   0x0C88  status screen portrait
- *
- * Cdecl, 2 stack params; void return.
+ * It sets data_fd2_dialog_active_portrait_blit_offset to the portrait
+ * position on this screen (column 8, row 10). One register holds the
+ * three sprite addresses in turn (0x17F35, 0x17F6C, 0x17F8D).
  * ---------------------------------------------------------------- */
 void fd2_render_status_screen_static_layout(uint32 char_idx, uint32 overlay_buffer)
 {
-    uint32 portrait_pixels;
+    uint32 sprite;
 
     data_fd2_dialog_active_portrait_blit_offset = PIXEL_ADDR(0, SCREEN_PITCH, 8, 10);
     data_fd2_portrait_sprite_buf_ptr =
@@ -140,75 +134,49 @@ void fd2_render_status_screen_static_layout(uint32 char_idx, uint32 overlay_buff
             (uint32)data_fd2_portrait_sprite_buf_ptr,
             (uint32)data_fd2_battle_runtime_char_array_ptr[char_idx].form_id);
 
-    portrait_pixels = (uint32)*data_fd2_portrait_sprite_buf_ptr
-                      + (uint32)data_fd2_portrait_sprite_buf_ptr;
+    sprite = (uint32)*data_fd2_portrait_sprite_buf_ptr
+             + (uint32)data_fd2_portrait_sprite_buf_ptr;
 
-    fd2_assemble_dialog_frame_layered(overlay_buffer, SCREEN_PITCH, 5, PORTRAIT_FRAME_TOP_ROW, PORTRAIT_FRAME_CELLS, PORTRAIT_FRAME_CELLS);
+    fd2_assemble_dialog_frame_layered(overlay_buffer, SCREEN_PITCH, 5, PORTRAIT_FRAME_TOP_ROW,
+                                      PORTRAIT_FRAME_CELLS, PORTRAIT_FRAME_CELLS);
 
     fd2_dialog_sprite_blit_normal(
-        overlay_buffer + data_fd2_dialog_active_portrait_blit_offset,
-        portrait_pixels, SCREEN_PITCH);
+        overlay_buffer + data_fd2_dialog_active_portrait_blit_offset, sprite, SCREEN_PITCH);
+
+    sprite = data_fd2_ui_anim_sprite_sheet_ptr;
+    sprite += *(int32 *)(sprite + 0x56);
     fd2_dialog_sprite_blit_normal(
-        overlay_buffer + PIXEL_ADDR(0, SCREEN_PITCH, 0x5c, 7),
-        data_fd2_ui_anim_sprite_sheet_ptr
-            + *(int32 *)(data_fd2_ui_anim_sprite_sheet_ptr + 0x56),
-        SCREEN_PITCH);
+        overlay_buffer + PIXEL_ADDR(0, SCREEN_PITCH, 0x5c, 7), sprite, SCREEN_PITCH);
+
+    sprite = data_fd2_ui_anim_sprite_sheet_ptr;
+    sprite += *(int32 *)(sprite + 0x5a);
     fd2_dialog_sprite_blit_normal(
-        overlay_buffer + 0x7585,
-        data_fd2_ui_anim_sprite_sheet_ptr
-            + *(int32 *)(data_fd2_ui_anim_sprite_sheet_ptr + 0x5a),
-        SCREEN_PITCH);
+        overlay_buffer + PIXEL_ADDR(0, SCREEN_PITCH, 5, 94), sprite, SCREEN_PITCH);
 
     fd2_render_full_char_stat_panel(char_idx, overlay_buffer);
 }
 
 /* ----------------------------------------------------------------
- * fd2_render_full_char_stat_panel @ 0x17fc0 (1 caller)
+ * fd2_render_full_char_stat_panel @ 0x17fc0
  *
- * Paint the full character stat detail (HP/MP bars + numeric stats +
- * name/archetype/job text labels + team/status icons) for
- * runtime_char[char_idx] into overlay_buffer (a 0x140-stride surface).
+ * Draw the values of unit char_idx on the status screen in
+ * overlay_buffer (a SCREEN_PITCH surface). Offsets from overlay_buffer:
  *
- * Layout (offsets within the 0x140-stride surface):
- *
- *   Bars + HP/MP numbers:
- *     +0x2A06  HP bar (sprite base 0x17, proportional)
- *     +0x41C6  MP bar (sprite base 0x1A)
- *     +0x344B  HP current 3-digit (red glow if equal to HP max)
- *     +0x3465  HP max     3-digit (always red: current==max)
- *     +0x4ACB  MP current 3-digit (red glow if equal to MP max)
- *     +0x4AE5  MP max     3-digit (always red)
- *
- *   Status / movement numbers (white 0x2A, 2-digit):
- *     +0x29DD  status_flags_block[0]   (level)
- *     +0x379D  exp_carry               (EX)
- *     +0x455D  combat_aux_block[0x14]  (MV movement)
- *
- *   Combat stat numbers (color = 0x77 red if the matching boost flag is
- *   set, else 0x2A white; 3-digit):
- *     +0x545D  ap           (red if status_flags_block[1])
- *     +0x635D  dp           (red if status_flags_block[2])
- *     +0x4535  ai_target_and_dx_block[1] as word (DX base) -- always 0x2A
- *     +0x5435  dx_current   (red if status_flags_block[3])
- *     +0x6335  stat4_current (evade) -- SAME color flag as dx_current
- *                            (the binary reuses the dx color in ESI)
- *
- *   Text labels (fd2_display_dialog_scene against data_fd2_all_game_text_ptr,
- *   render pitch 0x140, glyph_p5 0xCD, glyph_p6 0x4C, rest 0):
- *     +0x10A3  page = char_id + 1
- *     +0x1113  page = archetype_flag + 0x8C
- *     +0x113B  page = job_id + 0x96
- *
- *   Team / status icons (sheet = data_fd2_ui_anim_sprite_sheet_ptr):
- *     +0x25E5  team flag: sprite 0x36 when team == 0 (enemy), else 0x35
- *     +0x55C2 + i*0x23 (i=0..2): status-icon slot -- sprite 0x37+i when the
- *              byte at struct offset 0x25+i is non-zero. Offsets 0x25/0x26/0x27
- *              are status_flags_block[4], status_paralysis_flag and
- *              combat_aux_block[0]; the binary reads them as a flat
- *              status_flags_block[4..6] overrun (intentional vendor layout),
- *              so this code walks the raw bytes via a cursor to stay exact.
- *
- * Cdecl, 2 stack params; void return.
+ *   +0x2A06  HP bar                  +0x41C6  MP bar
+ *   +0x344B  HP, +0x3465 maximum HP  +0x4ACB  MP, +0x4AE5 maximum MP
+ *            (fd2_render_number_red_when_full, 3 digits)
+ *   +0x29DD  level   +0x379D  exp   +0x455D  move_range   (2 digits)
+ *   +0x545D  ap      +0x635D  dp    (3 digits; the yellow digit set
+ *            while status_turns[STATUS_AP_UP] / [STATUS_DP_UP] is not 0)
+ *   +0x4535  base_dx (3 digits)
+ *   +0x5435  hit     +0x6335  evade (3 digits; both yellow while
+ *            status_turns[STATUS_DX_UP] is not 0)
+ *   +0x10A3  name (text page char_id + 1)
+ *   +0x1113  race name               +0x113B  job name
+ *   +0x25E5  team flag: UI_SPRITE_TEAM_FLAG_ENEMY for TEAM_ENEMY,
+ *            UI_SPRITE_TEAM_FLAG_ALLY for the other teams
+ *   +0x55C2 + i * 0x23 (i = 0..2)  icon UI_SPRITE_STATUS_ICON_FIRST + i
+ *            when status_turns[STATUS_POISON + i] is not 0
  * ---------------------------------------------------------------- */
 void fd2_render_full_char_stat_panel(uint32 char_idx, uint32 overlay_buffer)
 {
@@ -217,25 +185,23 @@ void fd2_render_full_char_stat_panel(uint32 char_idx, uint32 overlay_buffer)
     int32         hp_max;
     int32         mp_cur;
     int32         mp_max;
-    uint32        color;
-    uint32        dx_color;
-    uint8        *flag_cursor;
+    uint8         color;
+    int           team_flag;
     int           i;
 
     rc = &data_fd2_battle_runtime_char_array_ptr[char_idx];
 
-    hp_cur = (int32)(int16)rc->hp_current;
-    hp_max = (int32)(int16)rc->hp_max;
-    mp_cur = (int32)(int16)rc->mp_current;
-    mp_max = (int32)(int16)rc->mp_max;
+    hp_cur = (int16)rc->hp_current;
+    hp_max = (int16)rc->hp_max;
+    mp_cur = (int16)rc->mp_current;
+    mp_max = (int16)rc->mp_max;
 
-    /* HP / MP proportional bars */
     fd2_render_hp_or_mp_bar_proportional(overlay_buffer + 0x2a06, SCREEN_PITCH, UI_SPRITE_HP_BAR_START,
                                          (uint32)hp_cur, (uint32)hp_max);
     fd2_render_hp_or_mp_bar_proportional(overlay_buffer + 0x41c6, SCREEN_PITCH, UI_SPRITE_MP_BAR_START,
                                          (uint32)mp_cur, (uint32)mp_max);
 
-    /* HP / MP current+max numbers (red glow when current == max) */
+    /* the maximum is compared with itself, so it is always drawn as "full" */
     fd2_render_number_red_when_full(overlay_buffer + 0x344b, SCREEN_PITCH,
                                     (uint32)hp_cur, (uint32)hp_max, 3);
     fd2_render_number_red_when_full(overlay_buffer + 0x3465, SCREEN_PITCH,
@@ -245,7 +211,6 @@ void fd2_render_full_char_stat_panel(uint32 char_idx, uint32 overlay_buffer)
     fd2_render_number_red_when_full(overlay_buffer + 0x4ae5, SCREEN_PITCH,
                                     (uint32)mp_max, (uint32)mp_max, 3);
 
-    /* level / EX carry / MV movement (white, 2-digit) */
     fd2_render_decimal_number_to_buffer(overlay_buffer + 0x29dd, SCREEN_PITCH,
                                         rc->level, UI_SPRITE_DIGITS_GREEN, 2);
     fd2_render_decimal_number_to_buffer(overlay_buffer + 0x379d, SCREEN_PITCH,
@@ -253,31 +218,25 @@ void fd2_render_full_char_stat_panel(uint32 char_idx, uint32 overlay_buffer)
     fd2_render_decimal_number_to_buffer(overlay_buffer + 0x455d, SCREEN_PITCH,
                                         rc->move_range, UI_SPRITE_DIGITS_GREEN, 2);
 
-    /* AP (red if boosted) */
-    color = (rc->status_turns[STATUS_AP_UP] != 0) ? UI_SPRITE_DIGITS_YELLOW : UI_SPRITE_DIGITS_GREEN;
+    /* AP and DP turn yellow while their boost lasts */
+    color = (rc->status_turns[STATUS_AP_UP] == 0) ? UI_SPRITE_DIGITS_GREEN : UI_SPRITE_DIGITS_YELLOW;
     fd2_render_decimal_number_to_buffer(overlay_buffer + 0x545d, SCREEN_PITCH,
                                         (uint32)(int32)(int16)rc->ap, color, 3);
-
-    /* DP (red if boosted) */
-    color = (rc->status_turns[STATUS_DP_UP] != 0) ? UI_SPRITE_DIGITS_YELLOW : UI_SPRITE_DIGITS_GREEN;
+    color = (rc->status_turns[STATUS_DP_UP] == 0) ? UI_SPRITE_DIGITS_GREEN : UI_SPRITE_DIGITS_YELLOW;
     fd2_render_decimal_number_to_buffer(overlay_buffer + 0x635d, SCREEN_PITCH,
                                         (uint32)(int32)(int16)rc->dp, color, 3);
 
-    /* DX base (always white) -- word at base_dx */
-    fd2_render_decimal_number_to_buffer(
-        overlay_buffer + 0x4535, SCREEN_PITCH,
-        (uint32)(int32)rc->base_dx, UI_SPRITE_DIGITS_GREEN, 3);
+    fd2_render_decimal_number_to_buffer(overlay_buffer + 0x4535, SCREEN_PITCH,
+                                        (uint32)(int32)rc->base_dx, UI_SPRITE_DIGITS_GREEN, 3);
 
-    /* DX current and evade share one color flag (status_flags_block[3]) */
-    dx_color = (rc->status_turns[STATUS_DX_UP] != 0) ? UI_SPRITE_DIGITS_YELLOW : UI_SPRITE_DIGITS_GREEN;
+    /* hit and evade share the DX boost */
+    color = (rc->status_turns[STATUS_DX_UP] == 0) ? UI_SPRITE_DIGITS_GREEN : UI_SPRITE_DIGITS_YELLOW;
     fd2_render_decimal_number_to_buffer(overlay_buffer + 0x5435, SCREEN_PITCH,
-                                        (uint32)(int32)(int16)rc->hit,
-                                        dx_color, 3);
+                                        (uint32)(int32)(int16)rc->hit, color, 3);
     fd2_render_decimal_number_to_buffer(overlay_buffer + 0x6335, SCREEN_PITCH,
-                                        (uint32)(int32)(int16)rc->evade,
-                                        dx_color, 3);
+                                        (uint32)(int32)(int16)rc->evade, color, 3);
 
-    /* text labels: name / archetype / job */
+    /* name, race and job */
     fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
                              (uint32)rc->char_id + 1, overlay_buffer + 0x10a3,
                              SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
@@ -289,19 +248,21 @@ void fd2_render_full_char_stat_panel(uint32 char_idx, uint32 overlay_buffer)
                              (uint32)rc->job_id + GAME_TEXT_JOB_NAME_BASE, overlay_buffer + 0x113b,
                              SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
 
-    /* team flag icon: enemy (team 0) -> 0x36, player/npc -> 0x35 */
+    team_flag = (int)UI_SPRITE_TEAM_FLAG_ALLY;
+    if (rc->team == TEAM_ENEMY) {
+        team_flag = (int)UI_SPRITE_TEAM_FLAG_ENEMY;
+    }
     fd2_blit_sheet_sprite_at_offset(overlay_buffer + 0x25e5, SCREEN_PITCH,
-                                    data_fd2_ui_anim_sprite_sheet_ptr,
-                                    (rc->team == 0) ? UI_SPRITE_TEAM_FLAG_ENEMY : UI_SPRITE_TEAM_FLAG_ALLY);
+                                    data_fd2_ui_anim_sprite_sheet_ptr, (uint32)team_flag);
 
-    /* up to three status-effect icons; raw-byte walk from struct offset 0x25 */
-    flag_cursor = (uint8 *)rc + 0x25;
+    /* one icon each for poison, paralysis and the slot after them */
     for (i = 0; i < STATUS_SLOT_COUNT - STATUS_POISON; i++) {
-        if (flag_cursor[i] != 0) {
-            fd2_blit_sheet_sprite_at_offset(
-                overlay_buffer + 0x55c2 + i * 0x23, SCREEN_PITCH,
-                data_fd2_ui_anim_sprite_sheet_ptr, (uint32)(i + UI_SPRITE_STATUS_ICON_FIRST));
+        if (rc->status_turns[i + STATUS_POISON] == 0) {
+            continue;
         }
+        fd2_blit_sheet_sprite_at_offset(
+            i * 0x23 + (overlay_buffer + 0x55c2), SCREEN_PITCH,
+            data_fd2_ui_anim_sprite_sheet_ptr, (uint32)(i + UI_SPRITE_STATUS_ICON_FIRST));
     }
 }
 
@@ -399,148 +360,114 @@ void fd2_paint_status_panel_layer_right(uint32 y_offset, uint32 dst_workspace,
 }
 
 /* ----------------------------------------------------------------
- * fd2_render_inventory_item_grid @ 0x184c0 (3 callers)
+ * fd2_render_inventory_item_grid @ 0x184c0
  *
- * Render the 8-slot inventory grid for runtime_char[char_idx] into
- * dst_buf, packing non-empty slots left-to-right / top-to-bottom into a
- * 4-column x 2-row grid (cell 0x96 wide x 0x16 tall). The slot whose raw
- * slot index equals highlight_slot gets its name in the selected text colour
- * (highlight_slot == -1 -> none highlighted).
+ * Draw the items of unit char_idx into dst_buf (a SCREEN_PITCH
+ * surface). Slots with SLOT_EMPTY are skipped and take no cell; item
+ * number n among those drawn goes to column n / 4, row n & 3 (2 columns
+ * of 4 cells; 0x18703-0x18731). A cell is 0x96 wide and 0x16 high: its
+ * text origin is x = column * 0x96 + 0x2A, y = row * 0x16 + 0x67.
  *
- * Each runtime_char inventory slot is 2 bytes: [0]=bSlot_flag [1]=bItem_id
- * (inventory_slots[2*slot] / [2*slot+1]). bSlot_flag bit7 = empty slot
- * (skipped), bit6 = item equipped (background sprite +3 variant).
- *
- * Per drawn slot (active_slot_count counts only drawn slots):
- *   col   = active_slot_count / 4   row = active_slot_count % 4
- *   col_x = col * 0x96 + 0x2A       row_y = row * 0x16
- *   item  = fd2_get_item_effect_entry(bItem_id)   (23-byte effect record)
- *
- * Background icon sprite by item->type:
- *   < 0x15 -> 0x3B (weapon)   < 0x20 -> 0x3C (armor/shield)
- *   else   -> 0x3D (other);   + 3 if equipped (slot_flag & 0x40)
- *   blit at dst_buf + col_x - 0x1D + (row_y + 0x65) * 0x140
- *
- * Name label: page = item_id + GAME_TEXT_ITEM_NAME_BASE into _all_game_text, at
- *   dst_buf + col_x + (row_y + 0x67) * 0x140, fill colour 0xC9 if highlighted
- *   else 0xCD, glyph params (0x4C,0,0,0).
- *
- * Value label sprite + number (number at dst_buf + col_x + 0x5D +
- * (row_y + 0x6B)*0x140, label sprite at +0x44 of the same row):
- *   type < 0x15                    -> sprite 0x40, value = item->ap
- *   type < 0x20                    -> sprite 0x41, value = item->dp
- *   type==0x20 & use_effect==5     -> sprite 0x42, value = item->use_param
- *   type==0x20 & use_effect==0xB   -> sprite 0x43, value = item->use_param
- *   else -> placeholder dot sprite 0x29 at the value-label position, no
- *           number, and this slot is NOT counted (active_slot_count
- *           unchanged) so the next item reuses the same grid cell.
- *
- * The function reads the item_effect fields type, use_effect, ap, dp and
- * use_param (signed).
- *
- * Cdecl, 3 stack params; void return. The binary's __CHK(0x58) stack-probe
- * prologue is compiler-generated and omitted here.
+ * Per item:
+ *   - the box sprite by item type (weapon, armor, other; + UI_ITEM_BOX_EQUIPPED_OFFSET
+ *     when the slot has SLOT_EQUIPPED) at x - 0x1D, y - 2;
+ *   - the item name at (x, y), in DIALOG_TEXT_SELECTED_FILL_COLOR when
+ *     the slot index equals highlight_slot (0x1853E-0x18549);
+ *   - 4 rows below the name, a label sprite at x + 0x44 and a 3-digit
+ *     number at x + 0x5D: UI_SPRITE_ICON_AP and ap for a weapon,
+ *     UI_SPRITE_ICON_DP and dp for an armor, UI_SPRITE_ICON_HP or
+ *     UI_SPRITE_ICON_MP and use_param for a consumable that heals HP or
+ *     restores MP; any other item gets UI_SPRITE_VALUE_UNKNOWN at the
+ *     label position and no number.
  * ---------------------------------------------------------------- */
 void fd2_render_inventory_item_grid(uint32 char_idx, int highlight_slot,
                                     uint32 dst_buf)
 {
-    runtime_char *rc;
-    uint8        *slot;
-    uint8         slot_flag;
+    runtime_char      *rc;
     const item_effect *item;
-    uint8         item_type;
-    uint32        item_id;
-    uint32        active_slot_count;
-    uint32        slot_iter;
-    uint32        col_x;
-    uint32        row_y;
-    uint32        bg_sprite;
-    uint32        fill_color;
-    uint32        value_blit_addr;
-    uint32        label_blit_addr;
-    int32         value;
+    int                slot;
+    int                shown;
+    int                flags;
+    int                item_id;
+    int                col_x;
+    int                row;
+    int                box;
+    int                color;
 
     rc = &data_fd2_battle_runtime_char_array_ptr[char_idx];
-    active_slot_count = 0;
+    shown = 0;
 
-    for (slot_iter = 0; (int32)slot_iter < (int)INVENTORY_SLOT_COUNT; slot_iter = slot_iter + 1) {
-        slot = &rc->inventory[slot_iter].flags;
-        slot_flag = slot[0];
-        if ((slot_flag & SLOT_EMPTY) != 0) {
+    for (slot = 0; slot < INVENTORY_SLOT_COUNT; slot++) {
+        flags = rc->inventory[slot].flags;
+        if (flags & (int)SLOT_EMPTY) {
             continue;
         }
 
-        col_x = (active_slot_count / 4) * 0x96 + 0x2a;
-        row_y = (active_slot_count & 3) * 0x16;
+        col_x = shown / 4 * 0x96 + 0x2a;
+        row = (shown & 3) * 0x16 + 0x67;
 
-        item_id = slot[1];
-        item = fd2_get_item_effect_entry((int)item_id);
-        item_type = item->type;
+        item_id = rc->inventory[slot].item_id;
+        item = fd2_get_item_effect_entry(item_id);
 
-        /* background icon sprite by item type, +3 if equipped */
-        if (item_type < (int)ITEM_TYPE_ARMOR_FIRST) {
-            bg_sprite = UI_SPRITE_ITEM_BOX_WEAPON;
-        } else if (item_type < (int)ITEM_TYPE_CONSUMABLE) {
-            bg_sprite = UI_SPRITE_ITEM_BOX_ARMOR;
+        if (item->type < ITEM_TYPE_ARMOR_FIRST) {
+            box = (int)UI_SPRITE_ITEM_BOX_WEAPON;
+        } else if (item->type < ITEM_TYPE_CONSUMABLE) {
+            box = (int)UI_SPRITE_ITEM_BOX_ARMOR;
         } else {
-            bg_sprite = UI_SPRITE_ITEM_BOX_OTHER;
+            box = (int)UI_SPRITE_ITEM_BOX_OTHER;
         }
-        if ((slot_flag & SLOT_EQUIPPED) != 0) {
-            bg_sprite = bg_sprite + UI_ITEM_BOX_EQUIPPED_OFFSET;
+        if (flags & (int)SLOT_EQUIPPED) {
+            box += UI_ITEM_BOX_EQUIPPED_OFFSET;
         }
         fd2_blit_sheet_sprite_at_offset(
-            dst_buf + col_x - 0x1d + (row_y + 0x65) * 0x140, SCREEN_PITCH,
-            data_fd2_ui_anim_sprite_sheet_ptr, bg_sprite);
+            dst_buf + col_x - 0x1d + (row - 2) * SCREEN_PITCH, SCREEN_PITCH,
+            data_fd2_ui_anim_sprite_sheet_ptr, (uint32)box);
 
-        /* item name label, selected text colour if this is the selected slot */
-        fill_color = ((int)slot_iter == highlight_slot) ? DIALOG_TEXT_SELECTED_FILL_COLOR
-                                                         : DIALOG_TEXT_FILL_COLOR;
+        color = (int)DIALOG_TEXT_FILL_COLOR;
+        if (slot == highlight_slot) {
+            color = (int)DIALOG_TEXT_SELECTED_FILL_COLOR;
+        }
         fd2_display_dialog_scene(
-            (uint32)data_fd2_all_game_text_ptr, item_id + GAME_TEXT_ITEM_NAME_BASE,
-            dst_buf + col_x + (row_y + 0x67) * 0x140, SCREEN_PITCH, fill_color,
+            (uint32)data_fd2_all_game_text_ptr, (uint32)(item_id + GAME_TEXT_ITEM_NAME_BASE),
+            dst_buf + col_x + row * SCREEN_PITCH, SCREEN_PITCH, (uint32)color,
             DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
 
-        value_blit_addr = dst_buf + col_x + 0x5d + (row_y + 0x6b) * 0x140;
-        label_blit_addr = dst_buf + col_x + 0x44 + (row_y + 0x6b) * 0x140;
-
-        if (item_type < (int)ITEM_TYPE_ARMOR_FIRST) {
-            fd2_blit_sheet_sprite_at_offset(label_blit_addr, SCREEN_PITCH,
-                                            data_fd2_ui_anim_sprite_sheet_ptr,
-                                            UI_SPRITE_ICON_AP);
-            value = item->ap;
-            fd2_render_decimal_number_to_buffer(value_blit_addr, SCREEN_PITCH,
-                                                (uint32)value, UI_SPRITE_DIGITS_GREEN, 3);
-        } else if (item_type < (int)ITEM_TYPE_CONSUMABLE) {
-            fd2_blit_sheet_sprite_at_offset(label_blit_addr, SCREEN_PITCH,
-                                            data_fd2_ui_anim_sprite_sheet_ptr,
-                                            UI_SPRITE_ICON_DP);
-            value = item->dp;
-            fd2_render_decimal_number_to_buffer(value_blit_addr, SCREEN_PITCH,
-                                                (uint32)value, UI_SPRITE_DIGITS_GREEN, 3);
-        } else if (item_type == ITEM_TYPE_CONSUMABLE && item->use_effect == USE_EFFECT_HEAL_HP) {
-            fd2_blit_sheet_sprite_at_offset(label_blit_addr, SCREEN_PITCH,
-                                            data_fd2_ui_anim_sprite_sheet_ptr,
-                                            UI_SPRITE_ICON_HP);
-            value = item->use_param;
-            fd2_render_decimal_number_to_buffer(value_blit_addr, SCREEN_PITCH,
-                                                (uint32)value, UI_SPRITE_DIGITS_GREEN, 3);
-        } else if (item_type == ITEM_TYPE_CONSUMABLE && item->use_effect == USE_EFFECT_RESTORE_MP) {
-            fd2_blit_sheet_sprite_at_offset(label_blit_addr, SCREEN_PITCH,
-                                            data_fd2_ui_anim_sprite_sheet_ptr,
-                                            UI_SPRITE_ICON_MP);
-            value = item->use_param;
-            fd2_render_decimal_number_to_buffer(value_blit_addr, SCREEN_PITCH,
-                                                (uint32)value, UI_SPRITE_DIGITS_GREEN, 3);
+        /* the value: a label icon and a 3-digit number 4 rows below the name */
+        if (item->type < ITEM_TYPE_ARMOR_FIRST) {
+            fd2_blit_sheet_sprite_at_offset(
+                dst_buf + col_x + 0x44 + (row + 4) * SCREEN_PITCH, SCREEN_PITCH,
+                data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_ICON_AP);
+            fd2_render_decimal_number_to_buffer(
+                dst_buf + col_x + 0x5d + (row + 4) * SCREEN_PITCH, SCREEN_PITCH,
+                (uint32)(int32)item->ap, UI_SPRITE_DIGITS_GREEN, 3);
+        } else if (item->type < ITEM_TYPE_CONSUMABLE) {
+            fd2_blit_sheet_sprite_at_offset(
+                dst_buf + col_x + 0x44 + (row + 4) * SCREEN_PITCH, SCREEN_PITCH,
+                data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_ICON_DP);
+            fd2_render_decimal_number_to_buffer(
+                dst_buf + col_x + 0x5d + (row + 4) * SCREEN_PITCH, SCREEN_PITCH,
+                (uint32)(int32)item->dp, UI_SPRITE_DIGITS_GREEN, 3);
+        } else if (item->type == ITEM_TYPE_CONSUMABLE && item->use_effect == USE_EFFECT_HEAL_HP) {
+            fd2_blit_sheet_sprite_at_offset(
+                dst_buf + col_x + 0x44 + (row + 4) * SCREEN_PITCH, SCREEN_PITCH,
+                data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_ICON_HP);
+            fd2_render_decimal_number_to_buffer(
+                dst_buf + col_x + 0x5d + (row + 4) * SCREEN_PITCH, SCREEN_PITCH,
+                (uint32)(int32)item->use_param, UI_SPRITE_DIGITS_GREEN, 3);
+        } else if (item->type == ITEM_TYPE_CONSUMABLE && item->use_effect == USE_EFFECT_RESTORE_MP) {
+            fd2_blit_sheet_sprite_at_offset(
+                dst_buf + col_x + 0x44 + (row + 4) * SCREEN_PITCH, SCREEN_PITCH,
+                data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_ICON_MP);
+            fd2_render_decimal_number_to_buffer(
+                dst_buf + col_x + 0x5d + (row + 4) * SCREEN_PITCH, SCREEN_PITCH,
+                (uint32)(int32)item->use_param, UI_SPRITE_DIGITS_GREEN, 3);
         } else {
-            /* unrecognized type: placeholder dot sprite, no number; this
-             * slot still counts toward active_slot_count (the binary's
-             * INC active_slot_count is reached on this path too). */
-            fd2_blit_indexed_sprite_rle(label_blit_addr, SCREEN_PITCH,
-                                          data_fd2_ui_anim_sprite_sheet_ptr,
-                                          UI_SPRITE_VALUE_UNKNOWN);
+            fd2_blit_indexed_sprite_rle(
+                dst_buf + col_x + 0x44 + (row + 4) * SCREEN_PITCH, SCREEN_PITCH,
+                data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_VALUE_UNKNOWN);
         }
 
-        active_slot_count = active_slot_count + 1;
+        shown++;
     }
 }
 
@@ -914,59 +841,39 @@ void fd2_render_signed_modifier_with_icon(uint32 dst, uint32 stride,
 }
 
 /* ----------------------------------------------------------------
- * fd2_render_party_status_overview_content @ 0x1b41d (1 caller)
+ * fd2_render_party_status_overview_content @ 0x1b41d
  *
- * Draw the entire static content of the "Army Status" overview panel
- * onto dst_surface. Called with stride 0x140 (320) when rendering into
- * the off-screen panel_buf, and stride 0x1c8 (456) when repainting the
- * in-battle composite (data_fd2_large_game_state_buffer_ptr + 0x7964).
+ * Draw the army status overview onto dst_surface, whose row pitch is
+ * stride. Position = dst_surface + x + stride * y:
  *
- * Layout (offsets relative to dst_surface; row term = stride * row):
- *   +0x6D + stride*0x13   icon sprite 0x85  (chapter label "第 X 章")
- *   +0x4B + stride*0x25   icon sprite 0x86  (turn label "回合")
- *   +0x4B + stride*0x9B   icon sprite 0x87  (money label "$")
- *   +0x81 + stride*0xAC   icon sprite 0x88  (roster label)
- *   +0x8F + stride*0x18   chapter number = current_chapter_id + 1, 2 digits, red (0x2A)
- *   +0xBC + stride*0x18   turn number    = turn counter,          3 digits, red (0x2A)
- *   +0x8C + stride*0xB0   party gold      = party_total_gold,      8 digits, yellow (0x1F)
- *   +0x78 + stride*0x9F   team 0 alive count (ENEMY),     2 digits
- *   +0xB6 + stride*0x9F   team 2 alive count (PLAYER),    2 digits
- *   +0xE4 + stride*0x9F   team 1 alive count (NPC ALLY),  2 digits
- *   +0x50 + stride*0x3D   victory condition text via fd2_display_dialog_scene,
- *                         page = current_chapter_id * 2 + GAME_TEXT_VICTORY_CONDITION_BASE
- *   +0x50 + stride*0x74   defeat condition text, page = victory page + 1
- *
- * Mitti exception: if current_chapter_id == 0x10 (chapter 17) and the
- * party does NOT contain char_id 0x12 (Mitti not recruited), the page
- * is shifted by -2 before the +1, so the defeat condition of the previous
- * chapter is shown. The binary reuses one register (EDI) for the victory
- * page, the optional -2, and the +1 for the defeat page; this is mirrored
- * here by mutating text_id in place.
- *
- * Both dialog calls pass glyph args (0xCD, 0x4C, 0, 0x13, 0) — glyph
- * height 0x13, blink_flag 0.
- *
- * void __cdecl, 2 stack params (dst_surface, stride). EBX/ESI/EDI are
- * callee-saved; the __CHK(0x34) stack-probe prologue is compiler-injected
- * and omitted here.
+ *   (0x6D, 0x13)  UI_SPRITE_OVERVIEW_CHAPTER_TURN
+ *   (0x4B, 0x25)  UI_SPRITE_OVERVIEW_CONDITIONS
+ *   (0x4B, 0x9B)  UI_SPRITE_OVERVIEW_TEAM_COUNTS
+ *   (0x81, 0xAC)  UI_SPRITE_OVERVIEW_GOLD
+ *   (0x8F, 0x18)  chapter number (chapter id + 1), 2 digits
+ *   (0xBC, 0x18)  turn counter, 3 digits
+ *   (0x8C, 0xB0)  party gold, GOLD_DISPLAY_DIGITS digits
+ *   (0x78, 0x9F)  units left on TEAM_ENEMY, (0xB6, 0x9F) on TEAM_PLAYER,
+ *                 (0xE4, 0x9F) on TEAM_NPC, 2 digits each
+ *   (0x50, 0x3D)  victory condition: text page chapter id * 2 +
+ *                 GAME_TEXT_VICTORY_CONDITION_BASE
+ *   (0x50, 0x74)  defeat condition: the page after it. In chapter 17
+ *                 without CHAR_MITTI in the party the page is 2 lower,
+ *                 the defeat condition of chapter 16 (0x1B5AC-0x1B5C3).
  * ---------------------------------------------------------------- */
 void fd2_render_party_status_overview_content(uint32 dst_surface, uint32 stride)
 {
-    uint32 row_off;
-    uint32 text_id;
-    int alive_count;
+    uint32 page;
 
-    /* static icon labels */
     fd2_blit_indexed_sprite_rle(dst_surface + 0x6d + stride * 0x13, stride,
-                                  data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_OVERVIEW_CHAPTER_TURN);
+                                data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_OVERVIEW_CHAPTER_TURN);
     fd2_blit_indexed_sprite_rle(dst_surface + 0x4b + stride * 0x25, stride,
-                                  data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_OVERVIEW_CONDITIONS);
+                                data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_OVERVIEW_CONDITIONS);
     fd2_blit_indexed_sprite_rle(dst_surface + 0x4b + stride * 0x9b, stride,
-                                  data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_OVERVIEW_TEAM_COUNTS);
+                                data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_OVERVIEW_TEAM_COUNTS);
     fd2_blit_indexed_sprite_rle(dst_surface + 0x81 + stride * 0xac, stride,
-                                  data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_OVERVIEW_GOLD);
+                                data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_OVERVIEW_GOLD);
 
-    /* chapter / turn / gold numbers */
     fd2_render_decimal_number_to_buffer(
         dst_surface + 0x8f + stride * 0x18, stride,
         data_fd2_chapter_current_chapter_id + 1, UI_SPRITE_DIGITS_GREEN, 2);
@@ -977,31 +884,31 @@ void fd2_render_party_status_overview_content(uint32 dst_surface, uint32 stride)
         dst_surface + 0x8c + stride * 0xb0, stride,
         data_fd2_shared_party_total_gold, UI_SPRITE_DIGITS_WHITE, GOLD_DISPLAY_DIGITS);
 
-    /* per-team alive counts */
-    row_off = stride * 0x9f;
-    alive_count = fd2_count_active_chars_for_team_filter(TEAM_ENEMY);
-    fd2_render_decimal_number_to_buffer(dst_surface + 0x78 + row_off, stride,
-                                        (uint32)alive_count, UI_SPRITE_DIGITS_GREEN, 2);
-    alive_count = fd2_count_active_chars_for_team_filter(TEAM_PLAYER);
-    fd2_render_decimal_number_to_buffer(dst_surface + 0xb6 + row_off, stride,
-                                        (uint32)alive_count, UI_SPRITE_DIGITS_GREEN, 2);
-    alive_count = fd2_count_active_chars_for_team_filter(TEAM_NPC);
-    fd2_render_decimal_number_to_buffer(dst_surface + 0xe4 + row_off, stride,
-                                        (uint32)alive_count, UI_SPRITE_DIGITS_GREEN, 2);
+    /* units left on each team, in the order of the label sprite */
+    fd2_render_decimal_number_to_buffer(
+        dst_surface + 0x78 + stride * 0x9f, stride,
+        (uint32)fd2_count_active_chars_for_team_filter(TEAM_ENEMY), UI_SPRITE_DIGITS_GREEN, 2);
+    fd2_render_decimal_number_to_buffer(
+        dst_surface + 0xb6 + stride * 0x9f, stride,
+        (uint32)fd2_count_active_chars_for_team_filter(TEAM_PLAYER), UI_SPRITE_DIGITS_GREEN, 2);
+    fd2_render_decimal_number_to_buffer(
+        dst_surface + 0xe4 + stride * 0x9f, stride,
+        (uint32)fd2_count_active_chars_for_team_filter(TEAM_NPC), UI_SPRITE_DIGITS_GREEN, 2);
 
-    /* victory and defeat condition texts */
-    text_id = data_fd2_chapter_current_chapter_id * 2 + GAME_TEXT_VICTORY_CONDITION_BASE;
-    fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, text_id,
+    page = data_fd2_chapter_current_chapter_id * 2 + GAME_TEXT_VICTORY_CONDITION_BASE;
+    fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, page,
                              dst_surface + 0x50 + stride * 0x3d, stride,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, DIALOG_LINE_HEIGHT, 0);
 
+    /* chapter 17 without Mitti in the party shows the defeat condition of
+     * chapter 16 */
     if (data_fd2_chapter_current_chapter_id == CH17) {
         if (fd2_check_party_has_char_id(CHAR_MITTI) == 0) {
-            text_id -= 2;
+            page -= 2;
         }
     }
 
-    fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, text_id + 1,
+    fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, page + 1,
                              dst_surface + 0x50 + stride * 0x74, stride,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, DIALOG_LINE_HEIGHT, 0);
 }

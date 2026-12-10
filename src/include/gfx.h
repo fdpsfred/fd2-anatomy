@@ -699,7 +699,7 @@ void fd2_scroll_buffer_block_with_wrap(uint32 wrap_param, void *dst_buf, void *s
 void fd2_rle_blit_sprite(uint32 rle_stream, int32 dst_x, int32 dst_y,
                          uint32 dst_buf, int32 stride, uint32 palette_op);
 #pragma aux fd2_rle_blit_sprite modify [eax ebx ecx edx];
-void fd2_blit_glyph_1bpp_with_outline(uint32 font_data, uint32 glyph_idx, uint32 dst_buf, uint32 pitch, uint32 fill_color, uint32 outline_color, uint16 bg_color);
+void fd2_blit_glyph_1bpp_with_outline(uint32 font_data, uint32 glyph_idx, uint32 dst_buf, uint32 pitch, uint32 fill_color, uint32 outline_color, uint32 bg_color);
 #pragma aux fd2_blit_glyph_1bpp_with_outline modify [eax ebx ecx edx];
 void fd2_dialog_sprite_blit_normal(uint32 dst, uint32 sprite_hdr, uint32 stride);
 #pragma aux fd2_dialog_sprite_blit_normal modify [eax ebx ecx edx];

@@ -56,124 +56,12 @@ const uint8 data_fd2_animation_spell_palette_flash_b_table[SPELL_COUNT] = {
  * 0x11..0x13, 0x23 for spell 0x16), but nothing in the program uses them
  * as such.
  *
- * Read-only; the next table begins at +30 (0x51F33).
+ * Read-only.
  */
 const uint8 data_fd2_animation_status_overlay_flicker_color_template[30] = {
     0xc0,0xc0,0xc0,0xc0,0xc0,0xc0,0xc0,0xc0,0xc0,0xc0,
     0xc0,0xc0,0xc0,0xc0,0xc0,0xc0,0xc0,0x92,0x48,0xd8,
     0xc0,0xc0,0x23,0xc0,0xc0,0xc0,0xc0,0xc0,0xc0,0xc0
-};
-
-/* ----------------------------------------------------------------
- * data_fd2_animation_spell_sprite_offset_table @ 0x51F33  (33 bytes, uint8[33])
- *
- * Per-spell sprite-index base offset (animation frame base) for the
- * per-target spell-impact animation. One byte per spell_id; the value is
- * added to the running frame index to pick the source sprite within the
- * portrait sheet. First of three parallel 33-byte byte tables:
- *   data_fd2_animation_spell_sprite_offset_table @ 0x51F33 (sprite-base offset)
- *   data_fd2_animation_spell_frame_count_table   @ 0x51F54 (total frame count)
- *   data_fd2_animation_spell_sfx_id_table     @ 0x51F75 (SFX id)
- *
- * Sole reader fd2_animate_spell_impact_per_target (@ 0x1C4CC) copies the
- * table into a stack scratch and indexes it by spell_id:
- *   0x1C4E4  MOV ECX,8
- *   0x1C4E9  LEA EDI,[ESP + 0x48]
- *   0x1C4ED  MOV ESI,0x51F33
- *   0x1C4F2  REP MOVSD          ; 8 dwords = 32 bytes
- *   0x1C4F4  MOVSB              ; +1 byte  = 33 bytes total
- *   ...
- *   0x1C67B  MOVZX EAX,byte ptr [ESP + EBP*1 + 0x48]   ; tmp[spell_id]
- *   0x1C680  ADD EAX,EDI                               ; + frame_idx
- *   0x1C688  MOV EAX,[EDX + EAX*4 + 0x6]               ; -> sprite frame entry
- * The 33-byte REP MOVSD+MOVSB copy width fixes the extent; the MOVZX byte
- * load (stride 1, zero-extended) fixes the element type as unsigned uint8.
- * The DWORD copy granularity is a memcpy optimisation, NOT a 4-byte stride.
- * The next table (data_fd2_animation_spell_frame_count_table) begins exactly
- * at +33 (0x51F54), confirming the 33-byte boundary.
- *
- * Read-only (single READ xref + the base-address DATA xref, no writers);
- * compiler rodata table.
- */
-const uint8 data_fd2_animation_spell_sprite_offset_table[33] = {
-    0x31,0x31,0x31,0x31,0x40,0x40,0x40,0x40,0x4c,0x57,0x31,
-    0x31,0x31,0x39,0x39,0x39,0x39,0xb7,0x7e,0x93,0xcc,0xd9,
-    0xaa,0x31,0x31,0xbf,0x8a,0x9e,0x31,0x31,0x00,0x00,0x40
-};
-
-/* ----------------------------------------------------------------
- * data_fd2_animation_spell_frame_count_table @ 0x51F54  (33 bytes, uint8[33])
- *
- * Per-spell total animation frame count for the per-target spell-impact
- * animation. One byte per spell_id; the value is the outer frame-loop bound
- * (how many frames the impact effect plays). Second of three parallel 33-byte
- * byte tables:
- *   data_fd2_animation_spell_sprite_offset_table @ 0x51F33 (sprite-base offset)
- *   data_fd2_animation_spell_frame_count_table   @ 0x51F54 (total frame count)
- *   data_fd2_animation_spell_sfx_id_table     @ 0x51F75 (SFX id)
- *
- * Sole reader fd2_animate_spell_impact_per_target (@ 0x1C4CC) copies the
- * table into a stack scratch and indexes it by spell_id:
- *   0x1C4F5  MOV ECX,8
- *   0x1C4FA  MOV EDI,ESP
- *   0x1C4FC  MOV ESI,0x51F54
- *   0x1C501  REP MOVSD          ; 8 dwords = 32 bytes
- *   0x1C503  MOVSB              ; +1 byte  = 33 bytes total
- *   ...
- *   0x1C66F  MOVZX EAX,byte ptr [ESP + EBP*1]   ; tmp[spell_id] = frame_count
- *   0x1C673  CMP EDI,EAX                        ; loop while frame_idx < count
- * The 33-byte REP MOVSD+MOVSB copy width fixes the extent; the MOVZX byte
- * load (stride 1, zero-extended) fixes the element type as unsigned uint8.
- * The DWORD copy granularity is a memcpy optimisation, NOT a 4-byte stride.
- * The next table (data_fd2_animation_spell_sfx_id_table) begins exactly
- * at +33 (0x51F75), confirming the 33-byte boundary.
- *
- * Read-only (single READ xref, no writers); compiler rodata table.
- */
-const uint8 data_fd2_animation_spell_frame_count_table[33] = {
-    8,8,8,8,10,10,10,10,11,27,8,8,8,7,7,7,7,8,12,11,13,
-    13,13,8,8,13,9,12,8,8,0,0,10
-};
-
-/* ----------------------------------------------------------------
- * data_fd2_animation_spell_sfx_id_table @ 0x51F75  (33 bytes, uint8[33])
- *
- * Per-spell primary SFX trigger value for the per-target spell-impact
- * animation. One byte per spell_id; the value is the sound-effect id played
- * on frame 0 (0 = no SFX hook on frame 0). Third of three parallel 33-byte
- * byte tables:
- *   data_fd2_animation_spell_sprite_offset_table @ 0x51F33 (sprite-base offset)
- *   data_fd2_animation_spell_frame_count_table   @ 0x51F54 (total frame count)
- *   data_fd2_animation_spell_sfx_id_table     @ 0x51F75 (SFX id)
- *
- * Sole reader fd2_animate_spell_impact_per_target (@ 0x1C4CC) copies the
- * table into a stack scratch and indexes it by spell_id:
- *   0x1C504  MOV ECX,8
- *   0x1C509  LEA EDI,[ESP + 0x24]
- *   0x1C50D  MOV ESI,0x51F75
- *   0x1C512  REP MOVSD          ; 8 dwords = 32 bytes
- *   0x1C514  MOVSB              ; +1 byte  = 33 bytes total
- *   ...
- *   0x1C647  CMP byte ptr [ESP + EBP*1 + 0x24],0x0   ; if tmp[spell_id] != 0
- *   0x1C650  MOVZX EAX,byte ptr [ESP + EBP*1 + 0x28] ; sfx_id = tmp[spell_id]
- *   0x1C655  PUSH EAX                                ; -> fd2_play_sfx_with_handle
- * The 33-byte REP MOVSD+MOVSB copy width fixes the extent; the byte-wide CMP
- * (the !=0 hook test) plus the MOVZX byte load (stride 1, zero-extended)
- * feeding fd2_play_sfx_with_handle's sfx-id argument fix the element type as
- * unsigned uint8. The DWORD copy granularity is a memcpy optimisation, NOT a
- * 4-byte element stride. This is the last of the three sibling tables; the
- * next distinct table (data_fd2_animation_spell_overlay_blink_color_base_table)
- * begins at 0x52006.
- *
- * (Additional per-frame SFX cues for specific spells are emitted by an inline
- * dispatch chain in the reader, not from this table.)
- *
- * Read-only (single READ xref + the base-address DATA xref, no writers);
- * compiler rodata table.
- */
-const uint8 data_fd2_animation_spell_sfx_id_table[33] = {
-    6,6,6,6,9,9,9,9,10,14,0,0,0,12,12,12,12,6,7,8,4,4,
-    3,0,0,5,3,2,0,0,0,0,9
 };
 
 /* ----------------------------------------------------------------
@@ -235,34 +123,6 @@ const int32 data_fd2_animation_earthquake_screen_shake_params_table[9] = {
     128,   0, -128,   /* X-offset per slow-shake frame */
     128,   0,  128,   /* Y-offset per slow-shake frame */
     131, 128,  125    /* scale    per slow-shake frame */
-};
-
-/* ----------------------------------------------------------------
- * data_fd2_animation_spell_projectile_y_offset_table @ 0x5202C  (25 bytes, uint8[25])
- *
- * AoE spell projectile / spark vertical-rise offset sequence, used by
- * fd2_animate_spell_projectile_paths (@ 0x1DF58) for the 22-frame multi-target
- * flight animation (lightning / missile-rain effects).
- *
- * Setup (@ 0x1DF69-0x1DF77) copies the table into a stack scratch via
- *   MOV ECX,6 ; MOV ESI,0x5202C ; REP MOVSD ; MOVSB
- * i.e. exactly 6 dwords + 1 byte = 25 bytes (the sole READ + base DATA xrefs).
- * Each element is consumed as an unsigned byte at 0x1E09A:
- *   MOVZX EAX, byte ptr [ESP + ((fx_iter%4) + frame)] ; SUB EAX,3 ; IMUL ...,0x1C8
- * The MOVZX byte load proves element type uint8; the index range is
- * frame(0..21) + (fx_iter%4)(0..3) = 0..24, exactly the 25 entries. The next
- * labeled symbol begins at 0x52045 (read by fd2_show_damage_number), so the
- * table is 25 bytes -- not 28; the local stack buffer is 28 but only 25 are
- * filled.
- *
- * Read-only (single READ xref + the base-address DATA xref, no writers);
- * compiler rodata table.
- */
-const uint8 data_fd2_animation_spell_projectile_y_offset_table[25] = {
-    0x0f,0x0f,0x0f,0x0f,0x07,0x03,0x01,0x00,
-    0x00,0x01,0x03,0x07,0x0f,0x0f,0x0b,0x09,
-    0x08,0x08,0x09,0x0b,0x0f,0x0f,0x0f,0x0f,
-    0x0f
 };
 
 /* ----------------------------------------------------------------

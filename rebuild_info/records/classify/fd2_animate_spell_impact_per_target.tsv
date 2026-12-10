@@ -1,21 +1,21 @@
 key	class	target	basis	judge	note	range
 S:0001c4dd:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：法術編號，當三個每法術 byte 表的索引	0001c4da,0001c4dd	agent	SUB ESP,0x74 後 ESP 為入口 −0x84，+0x8C 得 +8；存 EBP	
-I:0001c4e4:1	compiler_idiom	內嵌 memcpy 33 byte 的 REP MOVSD dword 數 8（8×4 byte 加之後的 1 個 MOVSB）	0001c4e4,0001c4f2,0001c4f4	agent	src/ 寫成 memcpy 33 byte（`data_fd2_animation_spell_sprite_offset_table` 宣告為 33 byte），8 是編譯器拆解長度的產物	
+I:0001c4e4:1	compiler_idiom	內嵌 memcpy 33 byte 的 REP MOVSD dword 數 8（8×4 byte 加之後的 1 個 MOVSB）	0001c4e4,0001c4f2,0001c4f4	agent	src/ 寫成帶初值的區域陣列 `first_sprite`（33 byte），8 是編譯器拆解長度的產物	
 D:0001c4e9:1	local_array_elem	框架 −0x3C 起 33 byte 精靈位移表複本的第 0 byte（複本位址）	0001c4e9,0001c4f2	agent	ESP 為入口 −0x84，+0x48 得 −0x3C；當 REP MOVSD 的目的	
-M:0001c4f2:R	block_range	`data_fd2_animation_spell_sprite_offset_table`（0x51F33）的前 32 byte	0001c4ed,0001c4f2	agent	ESI = 0x51F33，整段以 dword 複製	len=I:0001c4e4:1*4
+M:0001c4f2:R	block_range	資料區 0x51F33 的 33 byte 表（區域陣列 `first_sprite` 的初值）的前 32 byte	0001c4ed,0001c4f2	agent	ESI = 0x51F33，整段以 dword 複製	len=I:0001c4e4:1*4
 M:0001c4f2:W	block_range	框架 −0x3C 起精靈位移表複本的前 32 byte	0001c4e9,0001c4f2	agent	EDI 由 0x1C4E9 指向框架 −0x3C	len=I:0001c4e4:1*4
-M:0001c4f4:R	block_range	`data_fd2_animation_spell_sprite_offset_table` +0x20 的 1 byte	0001c4f2,0001c4f4	agent	33 byte 的最後 1 byte	len=0x1
+M:0001c4f4:R	block_range	資料區 0x51F33 的 33 byte 表（區域陣列 `first_sprite` 的初值）+0x20 的 1 byte	0001c4f2,0001c4f4	agent	33 byte 的最後 1 byte	len=0x1
 M:0001c4f4:W	block_range	框架 −0x3C 精靈位移表複本 +0x20 的 1 byte	0001c4f2,0001c4f4	agent	複本共 33 byte	len=0x1
-I:0001c4f5:1	compiler_idiom	內嵌 memcpy 33 byte 的 REP MOVSD dword 數 8（8×4 byte 加之後的 1 個 MOVSB）	0001c4f5,0001c501,0001c503	agent	複製 `data_fd2_animation_spell_frame_count_table`（33 byte）	
-M:0001c501:R	block_range	`data_fd2_animation_spell_frame_count_table`（0x51F54）的前 32 byte	0001c4fc,0001c501	agent	ESI = 0x51F54	len=I:0001c4f5:1*4
+I:0001c4f5:1	compiler_idiom	內嵌 memcpy 33 byte 的 REP MOVSD dword 數 8（8×4 byte 加之後的 1 個 MOVSB）	0001c4f5,0001c501,0001c503	agent	區域陣列 `frame_count`（33 byte）的初值	
+M:0001c501:R	block_range	資料區 0x51F54 的 33 byte 表（區域陣列 `frame_count` 的初值）的前 32 byte	0001c4fc,0001c501	agent	ESI = 0x51F54	len=I:0001c4f5:1*4
 M:0001c501:W	block_range	框架 −0x84 起畫格數表複本的前 32 byte	0001c4fa,0001c501	agent	EDI 由 0x1C4FA `MOV EDI,ESP` 指向框架 −0x84	len=I:0001c4f5:1*4
-M:0001c503:R	block_range	`data_fd2_animation_spell_frame_count_table` +0x20 的 1 byte	0001c501,0001c503	agent	33 byte 的最後 1 byte	len=0x1
+M:0001c503:R	block_range	資料區 0x51F54 的 33 byte 表（區域陣列 `frame_count` 的初值）+0x20 的 1 byte	0001c501,0001c503	agent	33 byte 的最後 1 byte	len=0x1
 M:0001c503:W	block_range	框架 −0x84 畫格數表複本 +0x20 的 1 byte	0001c501,0001c503	agent	複本共 33 byte	len=0x1
-I:0001c504:1	compiler_idiom	內嵌 memcpy 33 byte 的 REP MOVSD dword 數 8（8×4 byte 加之後的 1 個 MOVSB）	0001c504,0001c512,0001c514	agent	複製 `data_fd2_animation_spell_sfx_id_table`（33 byte）	
+I:0001c504:1	compiler_idiom	內嵌 memcpy 33 byte 的 REP MOVSD dword 數 8（8×4 byte 加之後的 1 個 MOVSB）	0001c504,0001c512,0001c514	agent	區域陣列 `frame0_sfx`（33 byte）的初值	
 D:0001c509:1	local_array_elem	框架 −0x60 起 33 byte 音效表複本的第 0 byte（複本位址）	0001c509,0001c512	agent	ESP 為入口 −0x84，+0x24 得 −0x60；當 REP MOVSD 的目的	
-M:0001c512:R	block_range	`data_fd2_animation_spell_sfx_id_table`（0x51F75）的前 32 byte	0001c50d,0001c512	agent	ESI = 0x51F75	len=I:0001c504:1*4
+M:0001c512:R	block_range	資料區 0x51F75 的 33 byte 表（區域陣列 `frame0_sfx` 的初值）的前 32 byte	0001c50d,0001c512	agent	ESI = 0x51F75	len=I:0001c504:1*4
 M:0001c512:W	block_range	框架 −0x60 起音效表複本的前 32 byte	0001c509,0001c512	agent	EDI 由 0x1C509 指向框架 −0x60	len=I:0001c504:1*4
-M:0001c514:R	block_range	`data_fd2_animation_spell_sfx_id_table` +0x20 的 1 byte	0001c512,0001c514	agent	33 byte 的最後 1 byte	len=0x1
+M:0001c514:R	block_range	資料區 0x51F75 的 33 byte 表（區域陣列 `frame0_sfx` 的初值）+0x20 的 1 byte	0001c512,0001c514	agent	33 byte 的最後 1 byte	len=0x1
 M:0001c514:W	block_range	框架 −0x60 音效表複本 +0x20 的 1 byte	0001c512,0001c514	agent	複本共 33 byte	len=0x1
 I:0001c515:0	flag_value	不略過調色盤循環動畫的旗標 0（假）	0001c515,0001c517	agent	fd2_composite_battle_frame 第 1 個參數	
 I:0001c51f:0	named_const	`WORK_AREA_SIZE`	0001c51f,0001c524,0001c52c	agent	malloc 大小；失敗時推入訊息 0x50195 後 JMP 0x10056 結束程式 【中性寫法】戰場工作區的總 byte 數 0x25680（列距 0x1C8 × 0x150 列）；src/ 寫成字面值 0x25680，沒有具名常數	

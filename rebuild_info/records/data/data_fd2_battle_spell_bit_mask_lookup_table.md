@@ -13,7 +13,7 @@
 
 ## 型別、長度、邊界與依據
 
-- 長度 8 byte：0x1D7B2 `MOV ESI,0x52024` 後 0x1D7B7、0x1D7B8 兩個 MOVSD 各搬 4 byte，共 8 byte 到框架 −0x1C～−0x15；索引 0x1D7FF 的 EDX 是 0x1D7F3 IDIV 除以 8 的餘數，有號被除數 spell_id 實際是 0x00～0x23 的非負值，餘數落在 0～7，正好覆蓋 8 項。下一個資料項目 `data_fd2_animation_spell_projectile_y_offset_table` 從 0x5202C 開始，邊界相接、不重疊。
+- 長度 8 byte：0x1D7B2 `MOV ESI,0x52024` 後 0x1D7B7、0x1D7B8 兩個 MOVSD 各搬 4 byte，共 8 byte 到框架 −0x1C～−0x15；索引 0x1D7FF 的 EDX 是 0x1D7F3 IDIV 除以 8 的餘數，有號被除數 spell_id 實際是 0x00～0x23 的非負值，餘數落在 0～7，正好覆蓋 8 項。下一個資料項目（`fd2_animate_spell_projectile_paths` 的區域陣列 `hop_rows` 的初值）從 0x5202C 開始，邊界相接、不重疊。
 - 元素型別 `uint8`：0x1D7FF 以 byte 運算元 OR 進 BL，0x1D802 以 byte 寫回 `runtime_char` +0x1A `spells_known_bitmap`；沒有符號擴展，值 0x80 也只當位元遮罩用，宣告成無號。
 - 唯讀：全程式對 0x52024～0x5202B 的引用只有 0x1D7B2（取位址，有 fixup）與 0x1D7B7／0x1D7B8（MOVSD 讀取），沒有任何寫入，宣告成 `const`。
 - 內容：Ghidra `read_memory` 0x52024 讀出 `01 02 04 08 10 20 40 80`，與 src/ 的初值相同。

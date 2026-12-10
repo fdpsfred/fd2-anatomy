@@ -5,18 +5,18 @@
 
 ## 設計
 
-本單位是資料區 .object2 的 0x51EE5～0x52023，共 0x13F byte，全部是唯讀的初值表：每一張都是某個函式的區域陣列初值，編譯器把它放在資料區，函式開頭以 `MOVSD`／`REP MOVSD` 整段複製到堆疊後才以索引讀副本。沒有 struct、沒有新的 enum 或常數；設計內容是 10 個全域的切法、名稱、型別與註解。
+本單位是資料區 .object2 的 0x51EE5～0x52023，共 0x13F byte，全部是唯讀的初值表：每一張都是某個函式的區域陣列初值，編譯器把它放在資料區，函式開頭以 `MOVSD`／`REP MOVSD` 整段複製到堆疊後才以索引讀副本。沒有 struct、沒有新的 enum 或常數；設計內容是 10 張表的切法、名稱、型別與註解：7 張是 src/ 的全域，0x51F33、0x51F54、0x51F75 三張在 src/ 是 `fd2_animate_spell_impact_per_target` 的區域陣列 `first_sprite`、`frame_count`、`frame0_sfx` 的初值，沒有全域（詞彙補充請求第 5 則）。
 
-| 位址 | 全域（套用後） | 型別 | 元素的意義 |
+| 位址 | 全域或區域陣列（套用後） | 型別 | 元素的意義 |
 | --- | --- | --- | --- |
 | 0x51EE5 | `data_fd2_dialog_advance_collapse_template` | `const int32[2]` | 對話確認提示兩個選項框的精靈組編號（0x10、0x11），`fd2_animate_dialog_page_advance_collapse` 收合動畫用 |
 | 0x51EED | data_fd2_dialog_prompt_expand_template（新） | `const int32[2]` | 同樣兩個精靈組編號（0x10、0x11），`fd2_dialog_yes_no_prompt_loop` 展開動畫與選擇迴圈用 |
 | 0x51EF5 | `data_fd2_ui_field_status_save_load_quit_menu_template` | `const int32[4]` | 狀態／存檔／讀檔／離開四個選項的精靈組編號（12～15） |
 | 0x51F05 | `data_fd2_ui_item_command_menu_template` | `const int32[4]` | 道具指令四個選項的精靈組編號（8～11） |
 | 0x51F15 | `data_fd2_animation_status_overlay_flicker_color_template` | `const uint8[30]` | 每個法術編號一個 byte；讀出後只傳給 callee 不讀的參數，對畫面沒有作用 |
-| 0x51F33 | `data_fd2_animation_spell_sprite_offset_table` | `const uint8[33]` | 每個法術編號：命中動畫第 0 畫格在精靈表中的索引 |
-| 0x51F54 | `data_fd2_animation_spell_frame_count_table` | `const uint8[33]` | 每個法術編號：命中動畫的畫格數 |
-| 0x51F75 | `data_fd2_animation_spell_sfx_id_table` | `const uint8[33]` | 每個法術編號：第 0 畫格播放的法術音效庫樣本索引，0 表示不播 |
+| 0x51F33 | `fd2_animate_spell_impact_per_target` 的區域陣列 `first_sprite` 的初值 | `uint8[33]` | 每個法術編號：命中動畫第 0 畫格在精靈表中的索引 |
+| 0x51F54 | `fd2_animate_spell_impact_per_target` 的區域陣列 `frame_count` 的初值 | `uint8[33]` | 每個法術編號：命中動畫的畫格數 |
+| 0x51F75 | `fd2_animate_spell_impact_per_target` 的區域陣列 `frame0_sfx` 的初值 | `uint8[33]` | 每個法術編號：第 0 畫格播放的法術音效庫樣本索引，0 表示不播 |
 | 0x51F96 | `data_fd2_battle_job_magic_resist_table` | `const int32[28]` | 第（職業編號 −1）項：該職業承受的法術威力，以十分之一計 |
 | 0x52006 | data_fd2_animation_spell_overlay_blink_color_base_table（改名） | `const uint8[30]` | 每個法術編號：命中閃爍所用 8 色色帶的起點色號 |
 
@@ -42,7 +42,7 @@
 - `data_fd2_ui_field_status_save_load_quit_menu_template`：0x51EF5，16 byte。0x19E07 `MOV ECX,0x4`、0x19E0C `LEA EDI,[ESP+0x10]`、0x19E10 `MOV ESI,0x51ef5`、0x19E15 REP MOVSD；副本的位址在 0x19EB1-0x19EB6 當第 1 個參數傳給 `fd2_open_settings_dialog_with_slide`，後者在 0x174FB-0x174FF 以 dword 讀第 ESI 項（ESI 為 0～3）。內容是 12、13、14、15。
 - `data_fd2_ui_item_command_menu_template`：0x51F05，16 byte。0x1BBF1 `MOV ECX,0x4`、0x1BBF6 `LEA EDI,[ESP+0x34]`、0x1BBFA `MOV ESI,0x51f05`、0x1BBFF REP MOVSD；副本在 0x1BC72-0x1BC77 傳給同一個函式。內容是 8、9、10、11。
 - `data_fd2_animation_status_overlay_flicker_color_template`：0x51F15，30 byte。0x1C2EF `MOV ECX,0x7`、0x1C2F6 `MOV ESI,0x51f15`、0x1C2FB REP MOVSD（28 byte）、0x1C2FD MOVSW（2 byte）；0x1C34B `MOVZX EAX,byte ptr [ESP+EBP]` 零擴充讀 1 byte，所以是 `uint8`。索引是第 2 個參數（0x1C2EB），沒有範圍檢查；呼叫者傳入的法術編號是 0x0D～0x1B，都在 30 項之內。
-- `data_fd2_animation_spell_sprite_offset_table`、`data_fd2_animation_spell_frame_count_table`、`data_fd2_animation_spell_sfx_id_table`：0x51F33、0x51F54、0x51F75，各 33 byte。三段都是 `MOV ECX,0x8`／REP MOVSD（32 byte）加 MOVSB（1 byte）：0x1C4E4-0x1C4F4、0x1C4F5-0x1C503、0x1C504-0x1C514。讀取都是 MOVZX 或 byte 比較：0x1C67B（精靈索引，加畫格數後在 0x1C688 當 [0x53AD1] 精靈表的索引）、0x1C66F（畫格數，0x1C673 當迴圈上限）、0x1C647 `CMP byte ptr [ESP+EBP+0x24],0x0` 與 0x1C650（音效樣本索引，0x1C655 推入成為 `fd2_play_sfx_with_handle` 的第 2 個參數，音效庫是 [0x53B13]）。所以都是 `uint8`。索引是第 2 個參數法術編號（0x1C4DD），沒有範圍檢查；三張表只有 33 項（法術 0x00～0x20），法術編號 0x21～0x23 是否會傳進來不在本單位查核。音效樣本索引沒有 enum：`param_fd2_play_sfx_with_handle` 已決定法術音效庫的索引保留數字。
+- `fd2_animate_spell_impact_per_target` 的三個區域陣列 `first_sprite`、`frame_count`、`frame0_sfx` 的初值：0x51F33、0x51F54、0x51F75，各 33 byte，src/ 沒有對應的全域。三段都是 `MOV ECX,0x8`／REP MOVSD（32 byte）加 MOVSB（1 byte）：0x1C4E4-0x1C4F4、0x1C4F5-0x1C503、0x1C504-0x1C514。讀取都是 MOVZX 或 byte 比較：0x1C67B（精靈索引，加畫格數後在 0x1C688 當 [0x53AD1] 精靈表的索引）、0x1C66F（畫格數，0x1C673 當迴圈上限）、0x1C647 `CMP byte ptr [ESP+EBP+0x24],0x0` 與 0x1C650（音效樣本索引，0x1C655 推入成為 `fd2_play_sfx_with_handle` 的第 2 個參數，音效庫是 [0x53B13]）。所以都是 `uint8`。索引是第 2 個參數法術編號（0x1C4DD），沒有範圍檢查；三張表只有 33 項（法術 0x00～0x20），法術編號 0x21～0x23 是否會傳進來不在本單位查核。音效樣本索引沒有 enum：`param_fd2_play_sfx_with_handle` 已決定法術音效庫的索引保留數字。
 - `data_fd2_battle_job_magic_resist_table`：0x51F96，0x70 byte（28 個 dword）。0x1C76E `MOV ECX,0x1c`、0x1C773 `MOV EDI,ESP`、0x1C775 `MOV ESI,0x51f96`、0x1C77A REP MOVSD；0x1C7AB 以 `[ESP+ESI*4-4]` 讀副本，ESI 是 0x1C792 零擴充讀出的 `runtime_char.job_id`。號性依據見「設計」。內容與 src/ 的初值逐 byte 相同（第 26 項 10、第 27 項 7）。
 - data_fd2_animation_spell_overlay_blink_color_base_table：0x52006，30 byte。0x1CD2C `MOV ECX,0x7`、0x1CD33 `MOV ESI,0x52006`、0x1CD38 REP MOVSD、0x1CD3A MOVSW；0x1CDE9 `MOVZX EAX,byte ptr [ESP+EBP+0x4]` 零擴充讀 1 byte，所以是 `uint8`。表在 0x52024 結束，接著是 `data_fd2_battle_spell_bit_mask_lookup_table`（別的單位）。
 - 唯讀：範圍內的存取只有上述各段的取位址（有 fixup 的 `MOV ESI,imm32`）與 MOVSD／MOVSW／MOVSB 讀取，沒有寫入（`tools/data_evidence/` 的 `access.tsv` 中 0x51EE5～0x52023 沒有 W），全部宣告成 `const`。
@@ -57,9 +57,6 @@
 | 00051ef5 | data_fd2_ui_field_status_save_load_quit_menu_template | const int32[4] | 00019e07-00019e15, 000174fb-000174ff |
 | 00051f05 | data_fd2_ui_item_command_menu_template | const int32[4] | 0001bbf1-0001bbff, 000174fb-000174ff |
 | 00051f15 | data_fd2_animation_status_overlay_flicker_color_template | const uint8[30] | 0001c2ef-0001c2fd, 0001c34b |
-| 00051f33 | data_fd2_animation_spell_sprite_offset_table | const uint8[33] | 0001c4e4-0001c4f4, 0001c67b |
-| 00051f54 | data_fd2_animation_spell_frame_count_table | const uint8[33] | 0001c4f5-0001c503, 0001c66f |
-| 00051f75 | data_fd2_animation_spell_sfx_id_table | const uint8[33] | 0001c504-0001c514, 0001c647, 0001c650 |
 | 00051f96 | data_fd2_battle_job_magic_resist_table | const int32[28] | 0001c76e-0001c77a, 0001c7a8-0001c7ba |
 | 00052006 | data_fd2_animation_spell_overlay_blink_color_base_table | const uint8[30] | 0001cd2c-0001cd3a, 0001cde9 |
 
@@ -126,22 +123,16 @@ src/ 的修改只有：一張表拆成兩張（內容與順序不變）、一個
    - `corner_state[0] = data_fd2_dialog_advance_collapse_template[2];` 改成 `corner_state[0] = data_fd2_dialog_prompt_expand_template[0];`
    - `corner_state[1] = data_fd2_dialog_advance_collapse_template[3];` 改成 `corner_state[1] = data_fd2_dialog_prompt_expand_template[1];`
    `fd2_animate_dialog_page_advance_collapse` 中讀 `[0]`、`[1]` 的兩行不改。
-4. `src/include/anim.h`：下列五行換成（只改註解，第五行同時改名）：
+4. `src/include/anim.h`：下列兩行換成（第一行只改註解，第二行同時改名）：
    ```
    extern const uint8 data_fd2_animation_status_overlay_flicker_color_template[30]; /* 0x51F15  per spell id; only passed to an argument its callee never reads */
    ```
    ```
-   extern const uint8 data_fd2_animation_spell_sprite_offset_table[33];    /* 0x51F33  per spell id: sprite index of frame 0 of the impact animation */
-   extern const uint8 data_fd2_animation_spell_frame_count_table[33];      /* 0x51F54  per spell id: frame count of the impact animation */
-   extern const uint8 data_fd2_animation_spell_sfx_id_table[33];        /* 0x51F75  per spell id: sample index in the spell sfx bank played on frame 0, 0 = none */
    extern const uint8 data_fd2_animation_spell_overlay_blink_color_base_table[30]; /* 0x52006  per spell id: first palette index of the 8-colour blink ramp */
    ```
-   （第一行原本是 `... _flicker_color_template[30]; /* 0x51F15 */`；後四行原本依序是 `/* 0x51F33 */`、`/* 0x51F54 */`、`/* 0x51F75 */` 與 `data_fd2_animation_spell_overlay_blink_mask_table[30]; /* 0x52006 */`。其間三張閃光色表（`data_fd2_animation_spell_palette_flash_r_table` 等）的宣告不動。）
+   （第一行原本是 `... _flicker_color_template[30]; /* 0x51F15 */`，第二行原本是 `data_fd2_animation_spell_overlay_blink_mask_table[30]; /* 0x52006 */`。兩行之間的三張閃光色表（`data_fd2_animation_spell_palette_flash_r_table` 等）的宣告不動；0x51F33、0x51F54、0x51F75 三張命中動畫表沒有 `extern`，它們是 `fd2_animate_spell_impact_per_target` 的區域陣列初值。）
 5. `src/anim/anicombt.c`：
    - `memcpy(tmp_copy, data_fd2_animation_status_overlay_flicker_color_template, 30);` 改成 `memcpy(tmp_copy, data_fd2_animation_status_overlay_flicker_color_template, sizeof(data_fd2_animation_status_overlay_flicker_color_template));`
-   - `memcpy(sprite_off_tbl, data_fd2_animation_spell_sprite_offset_table, 33);` 改成 `memcpy(sprite_off_tbl, data_fd2_animation_spell_sprite_offset_table, sizeof(data_fd2_animation_spell_sprite_offset_table));`
-   - `memcpy(frame_count_tbl, data_fd2_animation_spell_frame_count_table, 33);` 改成 `memcpy(frame_count_tbl, data_fd2_animation_spell_frame_count_table, sizeof(data_fd2_animation_spell_frame_count_table));`
-   - `memcpy(sfx_frame_tbl, data_fd2_animation_spell_sfx_id_table, 33);` 改成 `memcpy(sfx_frame_tbl, data_fd2_animation_spell_sfx_id_table, sizeof(data_fd2_animation_spell_sfx_id_table));`
    - `memcpy(mask_tbl, data_fd2_animation_spell_overlay_blink_mask_table, 30);` 改成 `memcpy(mask_tbl, data_fd2_animation_spell_overlay_blink_color_base_table, sizeof(data_fd2_animation_spell_overlay_blink_color_base_table));`
    - `fd2_animate_spell_overlay_blink` 本體內、緊接在上一項 `memcpy` 之前的註解 `/* snapshot the per-spell tint-mask byte table (7 dwords + 1 word = 30B) */` 改成 `/* snapshot the per-spell colour-base byte table (7 dwords + 1 word = 30B) */`。
    區域變數名（`tmp_copy`、`mask_tbl` 等）與函式標頭不改。
@@ -165,10 +156,9 @@ src/ 的修改只有：一張表拆成兩張（內容與順序不變）、一個
       * 0x11..0x13, 0x23 for spell 0x16), but nothing in the program uses them
       * as such.
       *
-      * Read-only; the next table begins at +30 (0x51F33).
+      * Read-only.
       */
      ```
-   - `data_fd2_animation_spell_sfx_id_table` 註解中的 ` * next distinct table (data_fd2_animation_spell_overlay_blink_mask_table)` 改成 ` * next distinct table (data_fd2_animation_spell_overlay_blink_color_base_table)`。
    - 內文第一行是 ` * data_fd2_animation_spell_overlay_blink_mask_table @ 0x52006  (30 bytes)` 的整段註解換成下列文字，其後的定義只改名稱（`const uint8 data_fd2_animation_spell_overlay_blink_color_base_table[30] = {`，初值不變）：
      ```
      /* ----------------------------------------------------------------
@@ -231,9 +221,9 @@ Ghidra：`ghidra_apply.py` 依「## 全域型別」表把 0x51EE5 的 `int[4]` �
 | 00051f05 | data_fd2_ui_item_command_menu_template | 同名 | data_fd2_ui_item_command_menu_template | 0001bbf1-0001bbff |
 | 00051f15 | data_fd2_animation_status_overlay_flicker_color_template | 同名 | data_fd2_animation_status_overlay_flicker_color_template | 0001c2ef-0001c2fd |
 | 00051f25 | data_orphan_51f25_14b_mostly_c0_after_flicker_final_unreachable_unknown | 刪除 | | 0001c2ef-0001c2fd |
-| 00051f33 | data_fd2_animation_spell_sprite_offset_table | 同名 | data_fd2_animation_spell_sprite_offset_table | 0001c4e4-0001c4f4 |
-| 00051f54 | data_fd2_animation_spell_frame_count_table | 同名 | data_fd2_animation_spell_frame_count_table | 0001c4f5-0001c503 |
-| 00051f75 | data_fd2_animation_spell_sfx_id_table | 同名 | data_fd2_animation_spell_sfx_id_table | 0001c504-0001c514 |
+| 00051f33 | data_fd2_animation_spell_sprite_offset_table | 對應 | `fd2_animate_spell_impact_per_target` 的區域陣列 `first_sprite` 的初值 | 0001c4e4-0001c4f4 |
+| 00051f54 | data_fd2_animation_spell_frame_count_table | 對應 | `fd2_animate_spell_impact_per_target` 的區域陣列 `frame_count` 的初值 | 0001c4f5-0001c503 |
+| 00051f75 | data_fd2_animation_spell_sfx_id_table | 對應 | `fd2_animate_spell_impact_per_target` 的區域陣列 `frame0_sfx` 的初值 | 0001c504-0001c514 |
 | 00051f96 | data_fd2_battle_job_magic_resist_table | 同名 | data_fd2_battle_job_magic_resist_table | 0001c76e-0001c77a |
 | 00052002 | data_orphan_52002_dword7_dead_count_prefix_final_unreachable_unknown | 刪除 | | 0001c76e-0001c77a |
 | 00052006 | data_fd2_animation_spell_overlay_blink_mask_table | 刪除 | 舊名；同一位址的新名稱 data_fd2_animation_spell_overlay_blink_color_base_table 由「全域型別」表建立 | 0001cde9, 0001cdee, 0004dc46, 0004dc6b-0004dc6f |
