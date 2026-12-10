@@ -862,14 +862,18 @@ class Dosbox(unittest.TestCase):
             families.setdefault(fam, []).append(how)
         for fam, hows in families.items():
             self.assertEqual(hows[0], "lit", fam)
-        self.assertEqual(sorted(families), ["arg", "clr", "cmp", "div", "fld", "mask", "mod", "mul", "or", "scmp", "set", "ucmp", "ueq", "val"])
+        self.assertEqual(sorted(families), ["arg", "clr", "cmp", "div", "fld", "mask", "mod", "mul", "or", "scmp", "set", "sgt", "ucmp", "ueq", "val"])
         differs = {c: sorted("%s_%s" % (fam, how) for fam, hows in families.items() for how in hows[1:]
                              if body[c]["fd2_m_%s_%s" % (fam, how)] != body[c]["fd2_m_%s_%s" % (fam, hows[0])])
                    for c in "CP"}
         self.assertEqual(differs["P"], ["fld_enum", "fld_wide", "mask_anon", "mask_enum", "mask_wide",
-                                        "mask_word", "ucmp_anon", "ucmp_enum", "ucmp_swap", "ucmp_wide",
+                                        "mask_word", "sgt_ge", "ucmp_anon", "ucmp_enum", "ucmp_swap", "ucmp_wide",
                                         "ucmp_word", "val_enum", "val_word"])
-        self.assertEqual(differs["C"], ["div_wide", "div_word", "mod_wide", "mod_word", "scmp_wide", "scmp_word"])
+        self.assertEqual(differs["C"], ["div_wide", "div_word", "mod_wide", "mod_word", "scmp_wide", "scmp_word", "sgt_ge"])
+        # x > 3 and x >= 4 behave alike and compile differently, under both compilers: the constant is the one written
+        for c in "CP":
+            self.assertIn("cmp dword ptr [esp + 4], 3", body[c]["fd2_m_sgt_lit"])
+            self.assertIn("cmp dword ptr [esp + 4], 4", body[c]["fd2_m_sgt_ge"])
         p = body["P"]
         self.assertIn("movzx eax, byte ptr [0]", p["fd2_m_mask_enum"])
         self.assertIn("test byte ptr [0], 0x40", p["fd2_m_mask_cint"])

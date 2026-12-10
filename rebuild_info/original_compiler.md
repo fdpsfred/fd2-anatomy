@@ -485,6 +485,7 @@ enum 常數的規定另見 `src_conventions.md`「列舉、旗標與常數」。
 | `MOV AL, [mem]`／`AND AL, imm`（之後才擴展） | 把遮罩的結果當成值：`return x & 1` | `return (x & 1) != 0`：`TEST byte [mem], imm`／`SETNE` |
 | `MOV EAX, imm`（兩個值擇一） | 字面常數，或 `c ? (int)A : (int)B` | enum 常數不轉型：在 `AL`（或 `AX`）產生後再以 `CBW`／`CWDE` 擴展 |
 | `CMP r/m32, imm` 後接無號的條件跳躍（`JA`、`JAE`、`JB`、`JBE`） | 32 位元無號值與字面常數、`(int)enum 常數` 或 `(uint32)enum 常數` 比大小 | enum 常數不轉型：同一條 `CMP` 後接有號的條件跳躍（`JG`、`JGE`、`JL`、`JLE`），任何 enum 都一樣，常數寫在左邊或右邊也一樣；數值在 0x80000000 以上時結果不同 |
+| `CMP r/m32, N`／`JGE`（或 `JL`） | `x >= N`（或 `x < N`） | `x > N-1`（或 `x <= N-1`）：行為相同，但比較的常數就是寫的那一個，編成 `CMP r/m32, N-1`／`JG`（或 `JLE`）；兩個編譯器都一樣 |
 | 迴圈先跳到測試、遞增排在測試之前、本體之後無條件跳回遞增（「證據」第二項的排列） | `for` 迴圈的本體有 `continue` | 本體沒有 `continue` 的 `for`（本體有 `break`、`if`／`else`、巢狀迴圈，或條件是複合的也一樣）與 `while`、`do`：沒有這個排列 |
 | 一個函式只有 `PUSH n`，接著 `JMP` 到前一個函式的 `CALL __CHK` | 兩個內容完全相同的函式，各寫一份 | — |
 | 同一個字串在資料段連續出現好幾份 | 每個使用處各寫一次字串字面值（WPP386 每用一次存一份） | — |

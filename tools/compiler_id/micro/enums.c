@@ -51,6 +51,8 @@ void fd2_m_scmp_enum(int x)    { if (x < FLAG_B) sink(); }
 void fd2_m_scmp_word(int x)    { if (x < MFLAG_B) sink(); }
 void fd2_m_scmp_wide(int x)    { if (x < WFLAG_B) sink(); }
 void fd2_m_scmp_cint(int x)    { if (x < (int)FLAG_B) sink(); }
+void fd2_m_sgt_lit(int x)      { if (x > 3) sink(); }
+void fd2_m_sgt_ge(int x)       { if (x >= 4) sink(); }
 void fd2_m_ucmp_lit(void)      { if (gu > 0x40) sink(); }
 void fd2_m_ucmp_enum(void)     { if (gu > FLAG_B) sink(); }
 void fd2_m_ucmp_word(void)     { if (gu > MFLAG_B) sink(); }
