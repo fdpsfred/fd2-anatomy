@@ -169,15 +169,38 @@ void fd2_cast_spell_10_variant_b(
 
 /* === Stat boost wrappers (id 0x11-0x13) === */
 
-/* spell_id 0x11 (AP boost): reset the AoE target counter, deduct caster MP using
- * cost-table index 0x12 (not 0x11 -- intentional cost-table mapping, matching the
- * 0x12 stage_b wrapper), then delegate to the AP-boost worker. @ 0x226EA */
+/* ----------------------------------------------------------------
+ * fd2_cast_spell_11_ap_boost @ 0x226EA
+ *
+ * Handler of spell 0x11 (SPELL_MAGIC_BLADE, 魔刃術): deducts the MP from the
+ * caster and runs the AP boost on the targets.
+ *
+ *   caster          runtime_char index of the caster.
+ *   target_count    number of targets.
+ *   target_indices  byte array of the targets' runtime_char indices.
+ *
+ * Steps: empty the floating damage number queue (the boost appends one entry
+ * per target), deduct the MP from the caster (no check that the caster has
+ * enough), then hand all three arguments unchanged to
+ * fd2_cast_ap_boost_spell, which does everything else.
+ *
+ * The spell id given to fd2_deduct_caster_mp is SPELL_MAGIC_ARMOR (0x12), not
+ * this handler's own 0x11 (PUSH 0x12 at 0x226FE). The MP deducted is the same
+ * either way: entries 0x11 and 0x12 of data_fd2_battle_spell_effect_table
+ * both have mp_cost 5.
+ *
+ * No direct caller: reached only through entry 0x11 of
+ * data_fd2_battle_spell_handler_table, which is called at 0x1541F
+ * (fd2_execute_ai_offensive_spell) and 0x1D479
+ * (fd2_spell_selection_menu_main).
+ * ---------------------------------------------------------------- */
 void fd2_cast_spell_11_ap_boost(
-    int caster, int n_tgt, uint8 *tgt_arr)
+    int caster, int target_count, uint8 *target_indices)
 {
     data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;
+    /* SPELL_MAGIC_ARMOR as in the original (0x226FE), see the header. */
     fd2_deduct_caster_mp(caster, SPELL_MAGIC_ARMOR);
-    fd2_cast_ap_boost_spell(caster, n_tgt, tgt_arr);
+    fd2_cast_ap_boost_spell(caster, target_count, target_indices);
 }
 
 /* spell_id 0x12 (DP/defense boost, 魔鎧術): reset the AoE target counter, deduct
