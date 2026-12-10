@@ -384,100 +384,128 @@ int fd2_ai_pass_turn_with_heal(uint32 char_idx)
 /* ----------------------------------------------------------------
  * fd2_ai_walk_to_target_tile @ 0x14B78
  *
- * Walk an AI/player char along a path toward (target_x, target_y).
- * Stage A: direct pathfind within the char's remaining move range.
- * Stage B (only if unreachable): long-range retry (range 0x1C) and
- *   scan its path for the furthest walkable tile, adopting it as the
- *   new target. Then pick the unmarked reachable tile with the
- *   smallest taxicab distance to the target (tiebreak: smaller
- *   |dx|-|dy|, i.e. a straighter approach) and pathfind to it.
- * If a path exists, fd2_walk_path_animation_loop animates the move.
- * ctx is the team/context flag forwarded to the threat-overlay and
- * occupant-marking helpers. Returns 1 if a walk happened, else 0.
+ * Walk the unit char_idx as near to the tile (target_x, target_y) as
+ * its move range allows, playing the walk animation. Used by the AI
+ * and for the player's own move order.
+ *
+ * team_selector is the walker's side as the marking helpers take it:
+ * 0 for a TEAM_ENEMY unit, non-zero otherwise (the AI passes the team
+ * whose turn it is, TEAM_ENEMY or TEAM_NPC; the player's move order
+ * passes 1). It is only passed on, to
+ * fd2_paint_threat_overlay_for_team (the other side's units block the
+ * path) and to fd2_mark_char_occupant_tiles_for_team (the tiles of the
+ * walker's own side cannot be the stopping tile).
+ *
+ * The movement cost row is that of the unit's job, of 龍騎士 for a
+ * flying unit, and of 劍士 for 達克塞 whatever the first two say.
+ *
+ * 1. A path to the target is searched with the unit's own move range.
+ *    When there is none, a second search runs with
+ *    AI_PATHFIND_EXTENDED_STEPS steps; if that one finds a path, the
+ *    path is followed from the unit's tile and its last tile inside
+ *    the unit's own movement range replaces the target (the target
+ *    stays when no tile of the path is in range).
+ * 2. Of the tiles in the movement range that hold no unit of the
+ *    walker's side, the one with the smallest Manhattan distance to
+ *    the target is chosen; of equally near tiles the one with the
+ *    smallest ||dx| - |dy|| wins, and of those the first collected.
+ *    A tile further than 0xFF is never chosen; with no candidate the
+ *    target itself stays the destination.
+ * 3. The path to the chosen tile is searched and walked with
+ *    fd2_walk_path_animation_loop.
+ *
+ * Returns 1 when the last search returned a step count other than 0
+ * and the walk ran, else 0. PATHFIND_UNREACHABLE is not told apart
+ * there: it is walked as a path of that many steps.
  * ---------------------------------------------------------------- */
 int fd2_ai_walk_to_target_tile(uint32 target_x, uint32 target_y,
-                                uint32 char_idx, uint32 ctx)
+                               uint32 char_idx, uint32 team_selector)
 {
-    uint8 *pChar;
-    uint32 src_x;
-    uint32 src_y;
-    uint32 range_rem;
-    uint32 mvclass;
-    uint8 *pCostTbl;
-    uint32 pPathBuf;
-    uint32 pTileBuf;
-    int pf_result;
-    int step_count;
-    uint32 walk_x;
-    uint32 walk_y;
+    const runtime_char *unit;
+    const battle_tile_map *tile_map;
+    uint32 move_range;
+    uint32 start_x;
+    uint32 start_y;
+    uint32 cost_job;
+    uint8 *cost_table;
+    uint8 *path;
+    tile_pos *candidates;
+    int count;
+    uint32 x;
+    uint32 y;
     uint32 best_x;
     uint32 best_y;
-    uint32 best_taxi;
-    uint32 best_diag;
-    int n_cand;
-    int i;
-    uint32 cx;
-    uint32 cy;
+    int best_distance;
+    int best_skew;
+    int direction;
     int dx;
     int dy;
-    uint32 taxi;
-    uint32 diag;
-    uint8 stepd;
+    int distance;
+    int skew;
+    int i;
     int walked;
 
-    pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-          + char_idx * RUNTIME_CHAR_SIZE;
-    range_rem = (uint32)pChar[0x3B];
-    src_x = (uint32)pChar[0];
-    src_y = (uint32)pChar[1];
-    mvclass = (uint32)pChar[0x20];
-    if (fd2_check_char_is_flying(char_idx) != 0)
-        mvclass = JOB_DRAGON_KNIGHT;
-    if (pChar[8] == CHAR_DAKSE) mvclass = JOB_SWORDSMAN;
+    unit = &data_fd2_battle_runtime_char_array_ptr[char_idx];
+    move_range = unit->move_range;
+    start_x = unit->pos_x;
+    start_y = unit->pos_y;
+    cost_job = unit->job_id;
+    if (fd2_check_char_is_flying(char_idx) != 0) {
+        cost_job = JOB_DRAGON_KNIGHT;
+    }
+    if (unit->char_id == CHAR_DAKSE) {
+        cost_job = JOB_SWORDSMAN;
+    }
 
-    pCostTbl = fd2_get_movement_cost_table_for_job(mvclass);
-    pPathBuf = (uint32)malloc(AI_PATH_BUFFER_SIZE);
-    pTileBuf = (uint32)malloc(AI_MOVE_RANGE_TILE_POS_BUFFER_SIZE);
-    fd2_paint_threat_overlay_for_team(ctx);
+    cost_table = fd2_get_movement_cost_table_for_job((int)cost_job);
+    path = (uint8 *)malloc(AI_PATH_BUFFER_SIZE);
+    candidates = (tile_pos *)malloc(AI_MOVE_RANGE_TILE_POS_BUFFER_SIZE);
+    fd2_paint_threat_overlay_for_team(team_selector);
 
-    pf_result = fd2_pathfind_to_destination(
-        (uint32)pCostTbl, src_x, src_y, range_rem,
-        pPathBuf, target_x, target_y, PATHFIND_MODE_PATH,
-        (uint32)data_fd2_battle_tile_map_ptr,
-        (uint32)data_fd2_tile_attribute_flags_buffer_ptr);
-
-    if (pf_result == PATHFIND_UNREACHABLE) {
+    if (fd2_pathfind_to_destination(
+            (uint32)cost_table, start_x, start_y, move_range,
+            (uint32)path, target_x, target_y, PATHFIND_MODE_PATH,
+            (uint32)data_fd2_battle_tile_map_ptr,
+            (uint32)data_fd2_tile_attribute_flags_buffer_ptr)
+        == PATHFIND_UNREACHABLE) {
         fd2_battle_reset_tile_transient_state(
             (uint32)data_fd2_battle_tile_map_ptr);
-        step_count = fd2_pathfind_to_destination(
-            (uint32)pCostTbl, src_x, src_y, AI_PATHFIND_EXTENDED_STEPS,
-            pPathBuf, target_x, target_y, PATHFIND_MODE_PATH_TIEBREAK,
+        count = fd2_pathfind_to_destination(
+            (uint32)cost_table, start_x, start_y, AI_PATHFIND_EXTENDED_STEPS,
+            (uint32)path, target_x, target_y, PATHFIND_MODE_PATH_TIEBREAK,
             (uint32)data_fd2_battle_tile_map_ptr,
             (uint32)data_fd2_tile_attribute_flags_buffer_ptr);
-        if (step_count != PATHFIND_UNREACHABLE) {
+        if (count != PATHFIND_UNREACHABLE) {
             fd2_battle_reset_tile_transient_state(
                 (uint32)data_fd2_battle_tile_map_ptr);
-            fd2_paint_threat_overlay_for_team(ctx);
+            fd2_paint_threat_overlay_for_team(team_selector);
             fd2_init_movement_range_floodfill(
-                (uint32)pCostTbl, src_x, src_y,
-                range_rem, (uint32)data_fd2_battle_tile_map_ptr,
+                (uint32)cost_table, start_x, start_y, move_range,
+                (uint32)data_fd2_battle_tile_map_ptr,
                 (uint32)data_fd2_tile_attribute_flags_buffer_ptr);
+
+            /* Follow the long path and keep its last tile in range. */
+            x = start_x;
+            y = start_y;
             best_x = target_x;
             best_y = target_y;
-            walk_x = src_x;
-            walk_y = src_y;
-            for (i = 0; i < step_count; i++) {
-                stepd = *(uint8 *)(pPathBuf + i);
-                if (stepd == FACING_DOWN) walk_y++;
-                else if (stepd == FACING_LEFT) walk_x--;
-                else if (stepd == FACING_UP) walk_y--;
-                else walk_x++;
-                if (*(uint8 *)((uint32)data_fd2_battle_tile_map_ptr
-                    + (data_fd2_battle_map_width_tiles
-                       * walk_y + walk_x) * 4 + 7)
-                    != BATTLE_TILE_NOT_IN_RANGE) {
-                    best_x = walk_x;
-                    best_y = walk_y;
+            /* The tile map pointer is fetched once, after the index is
+             * cleared (0x14CE7-0x14CE9). */
+            for (i = 0, tile_map = data_fd2_battle_tile_map_ptr; i < count; i++) {
+                direction = path[i];
+                if (direction == FACING_DOWN) {
+                    y++;
+                } else if (direction == FACING_LEFT) {
+                    x--;
+                } else if (direction == FACING_UP) {
+                    y--;
+                } else {
+                    x++;
+                }
+                if (tile_map->tiles[data_fd2_battle_map_width_tiles * y + x]
+                        .range_mark != BATTLE_TILE_NOT_IN_RANGE) {
+                    best_x = x;
+                    best_y = y;
                 }
             }
             target_x = best_x;
@@ -487,54 +515,55 @@ int fd2_ai_walk_to_target_tile(uint32 target_x, uint32 target_y,
 
     fd2_battle_reset_tile_transient_state(
         (uint32)data_fd2_battle_tile_map_ptr);
-    fd2_paint_threat_overlay_for_team(ctx);
+    fd2_paint_threat_overlay_for_team(team_selector);
     fd2_init_movement_range_floodfill(
-        (uint32)pCostTbl, src_x, src_y, range_rem,
+        (uint32)cost_table, start_x, start_y, move_range,
         (uint32)data_fd2_battle_tile_map_ptr,
         (uint32)data_fd2_tile_attribute_flags_buffer_ptr);
-    fd2_mark_char_occupant_tiles_for_team(char_idx, ctx);
-    n_cand = fd2_collect_unmarked_tile_positions(pTileBuf);
+    fd2_mark_char_occupant_tiles_for_team(char_idx, team_selector);
+    count = fd2_collect_unmarked_tile_positions((uint32)candidates);
 
     best_x = target_x;
     best_y = target_y;
-    best_taxi = 0xFF;
-    best_diag = 0xFF;
-    for (i = 0; i < n_cand; i++) {
-        cx = (uint32)*(uint8 *)(pTileBuf + i * 2);
-        cy = (uint32)*(uint8 *)(pTileBuf + i * 2 + 1);
-        dx = (int)cx - (int)target_x;
-        dy = (int)cy - (int)target_y;
-        taxi = (uint32)(abs(dx) + abs(dy));
-        diag = (uint32)abs(abs(dx) - abs(dy));
-        if ((int)taxi < (int)best_taxi ||
-            (taxi == best_taxi &&
-             (int)diag < (int)best_diag)) {
-            best_x = cx;
-            best_y = cy;
-            best_taxi = taxi;
-            best_diag = diag;
+    best_distance = 0xFF;
+    best_skew = 0xFF;
+    for (i = 0; i < count; i++) {
+        x = candidates[i].x;
+        y = candidates[i].y;
+        /* The original takes |dx| before it forms dy, and keeps the
+         * second |dx| in dx (0x14DE3-0x14E36). */
+        dx = (int)(x - target_x);
+        distance = abs(dx);
+        dy = (int)(y - target_y);
+        distance += abs(dy);
+        skew = abs((dx = abs(dx)) - abs(dy));
+        if (distance < best_distance
+            || (distance == best_distance && skew < best_skew)) {
+            best_x = x;
+            best_y = y;
+            best_distance = distance;
+            best_skew = skew;
         }
     }
 
     fd2_battle_reset_tile_transient_state(
         (uint32)data_fd2_battle_tile_map_ptr);
-    fd2_paint_threat_overlay_for_team(ctx);
+    fd2_paint_threat_overlay_for_team(team_selector);
     walked = fd2_pathfind_to_destination(
-        (uint32)pCostTbl, src_x, src_y, range_rem,
-        pPathBuf, best_x, best_y, PATHFIND_MODE_PATH,
+        (uint32)cost_table, start_x, start_y, move_range,
+        (uint32)path, best_x, best_y, PATHFIND_MODE_PATH,
         (uint32)data_fd2_battle_tile_map_ptr,
         (uint32)data_fd2_tile_attribute_flags_buffer_ptr);
     fd2_battle_reset_tile_transient_state(
         (uint32)data_fd2_battle_tile_map_ptr);
 
     if (walked != 0) {
-        fd2_walk_path_animation_loop(
-            char_idx, pPathBuf, (uint32)walked);
+        fd2_walk_path_animation_loop(char_idx, (uint32)path, (uint32)walked);
         walked = 1;
     }
 
-    free((void *)pPathBuf);
-    free((void *)pTileBuf);
+    free(path);
+    free(candidates);
     return walked;
 }
 

@@ -1,1 +1,2 @@
 func	reason	basis	judge
+fd2_noop_stub_1011	兩個框架相同的函式共用的結尾片段（釋放 0x34 byte 區域變數、還原 EBP／EDI／ESI／EBX、RET）：fd2_init_runtime_char_for_battle 順序落入、fd2_ai_walk_to_target_tile 以 JMP 進入，沒有 CALL 指向它，進入時沿用進入者的框架，不能獨立宣告；src/ 中由兩個函式各自的結尾產生	0001100b,00011011-00011018,00014eeb	agent

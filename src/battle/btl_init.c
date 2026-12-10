@@ -34,190 +34,218 @@ void fd2_init_battle_state_for_chapter(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_init_runtime_char_for_battle @ 0x10C50  (1 caller)
+ * fd2_init_runtime_char_for_battle @ 0x10C50
  *
- * Initialize a NEW battle-runtime_char slot from chapter data
- * (FDFIELD per-char record + FDICON.B24 portrait load).
+ * Place the unit of one spawn record on the battle map: fill the next
+ * free record of the battle unit array from the record, load its
+ * sprites and count the unit.
  *
- * char_field_idx selects the per-char field record; fdicon_fp is the
- * open FDICON.B24 handle passed to the portrait loader.
+ * spawn_idx selects chapter_battle_setup.spawn_records[spawn_idx] and
+ * the matching char_spawn_pos_table.positions[spawn_idx]; fdicon_fp is
+ * the open FDICON.B24 FILE *, only passed on to
+ * fd2_load_portrait_to_cache.
  *
- * 1. Desired spawn position from data_fd2_chapter_char_spawn_pos_table
- *    + char_field_idx*6 : byte +2 = desired_x, byte +4 = desired_y.
- * 2. Repaint threat overlay (clear team 0/1 paint).
- * 3. If chapter_init_phase_flag == 0: scan the tile map for the
- *    nearest walkable+unoccupied tile (attr byte 6 bit 0x40 == 0),
- *    minimizing taxi distance from desired_x/y; else use desired_x/y.
- * 4. Read per-char record from tile_event_data_table at
- *    (char_field_idx*0x1A + 0x83), stride 0x1A.
- * 5. Compute HP/MP/AP/DP/DX from char base+growth (id < 0x44) or
- *    enemy data (id >= 0x44, scaled by level).
- * 6. Populate the runtime_char slot at party_member_count.
- * 7. fd2_recalculate_combat_stats() applies equipment deltas.
- * 8. party_member_count++.
+ * Position. Every living unit already placed is marked on the tile map
+ * first (fd2_paint_threat_overlay_for_team, once with each selector
+ * value; the marks are cleared again once the position is chosen).
+ * While data_fd2_chapter_init_phase_flag is 0 the unit goes to the tile
+ * without BATTLE_TILE_FLAG_UNIT that is nearest to the wanted position
+ * by Manhattan distance; of equally near tiles the last one in row
+ * order wins, and tiles further than 0xFF are not taken. When no tile
+ * qualifies the position variables are never written and the unit gets
+ * whatever the stack held. With the flag set the unit goes to the
+ * wanted position whether or not a unit stands there.
+ *
+ * Stats. A char_id below UNIT_ID_BASE takes race, job, move range and
+ * the level-0 AP, DP, DX from its character_base entry and adds the
+ * minimum growth of its character_growth entry: growth * level for AP,
+ * DP and DX, growth * (level - 1) for HP and MP. A unit id takes its
+ * enemy_data entry: race, job and move range copied, HP, MP, AP, DP
+ * and DX each the per-level value times the level. The level comes
+ * from the spawn record in both cases; every result is truncated to
+ * 16 bits.
+ *
+ * Inventory. item_ids[0] and item_ids[1] go to slots 0 and 1 as
+ * SLOT_EQUIPPED. When item_ids[0] is ITEM_ID_EMPTY, item_ids[1] goes
+ * to slot 0 instead and slot 1 becomes SLOT_EMPTY; the item_id byte of
+ * slot 1 is not written and keeps what the unit array held there.
+ * item_ids[2..7] go to slots 2..7, SLOT_EMPTY where the id is
+ * ITEM_ID_EMPTY.
+ *
+ * The record also supplies the team, the first four spell bitmap
+ * bytes (the fifth is cleared), the drop, the AI class with its two
+ * parameters and the AI tile event. Facing, walk phase, flags and the
+ * status turns start at 0; exp is 0 for TEAM_PLAYER and
+ * EXP_NON_PLAYER_UNIT for the others. form_id and char_id both get the
+ * record's char_id. fd2_recalculate_combat_stats then derives the
+ * equipment-dependent stats, and data_fd2_battle_runtime_char_count
+ * goes up by one.
  * ---------------------------------------------------------------- */
-void fd2_init_runtime_char_for_battle(uint32 char_field_idx, uint32 fdicon_fp)
+void fd2_init_runtime_char_for_battle(uint32 spawn_idx, uint32 fdicon_fp)
 {
-    uint8  *pSlot;
-    uint8  *pField;
-    uint8  *pRec;
-    const character_base *pBase;
-    const character_growth *pGrowth;
-    const enemy_data *pEnemy;
-    uint8  *pTile;
-    uint8   char_id;
-    uint8   level;
-    uint8   team;
-    uint8   record_char_id;
-    uint8   record_level;
-    uint16  total_HP;
-    uint16  total_MP;
-    uint32  desired_x;
-    uint32  desired_y;
-    uint32  spawn_x;
-    uint32  spawn_y;
-    int     best_taxi;
-    int     taxi;
-    int     row;
-    int     col;
-    int     slot_iter;
-    int     portrait_idx;
+    runtime_char *unit;
+    const char_spawn_pos *wanted_pos;
+    const char_spawn_record *record;
+    const character_base *base;
+    const character_growth *growth;
+    const enemy_data *enemy;
+    int wanted_x;
+    int wanted_y;
+    int spawn_x;
+    int spawn_y;
+    int nearest;
+    int x;
+    int y;
+    int char_id;
+    int level;
+    int team;
+    int hp;
+    int mp;
+    int ap;
+    int dp;
+    int dx;
+    int i;
 
-    pSlot = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-          + data_fd2_battle_runtime_char_count * RUNTIME_CHAR_SIZE;
+    nearest = 0xff;
+    unit = &data_fd2_battle_runtime_char_array_ptr[data_fd2_battle_runtime_char_count];
 
-    pField = (uint8 *)((uint32)data_fd2_chapter_char_spawn_pos_table + char_field_idx * 6);
-    desired_x = (uint32)pField[offsetof(char_spawn_pos_table, positions) + offsetof(char_spawn_pos, x)];
-    desired_y = (uint32)pField[offsetof(char_spawn_pos_table, positions) + offsetof(char_spawn_pos, y)];
+    /* positions[spawn_idx], formed in two steps as the original does:
+     * the table pointer plus the index times the entry size, then the
+     * offset of positions (0x10C85-0x10C91). */
+    wanted_pos = (const char_spawn_pos *)(
+        (const uint8 *)data_fd2_chapter_char_spawn_pos_table
+        + spawn_idx * sizeof(char_spawn_pos));
+    wanted_pos = (const char_spawn_pos *)(
+        (const uint8 *)wanted_pos + offsetof(char_spawn_pos_table, positions));
+    wanted_x = (uint8)wanted_pos->x;
+    wanted_y = (uint8)wanted_pos->y;
 
+    /* Selector 0 marks the units off TEAM_ENEMY, selector 1 those on it. */
     fd2_paint_threat_overlay_for_team(0);
     fd2_paint_threat_overlay_for_team(1);
 
     if (data_fd2_chapter_init_phase_flag == 0) {
-        best_taxi = 0xff;
-        for (row = 0; row < (int)data_fd2_battle_map_height_tiles;
-             row = row + 1) {
-            for (col = 0; col < (int)data_fd2_battle_map_width_tiles;
-                 col = col + 1) {
-                pTile = (uint8 *)((uint32)data_fd2_battle_tile_map_ptr
-                      + (uint32)((data_fd2_battle_map_width_tiles * row
-                                  + col) * 4 + 6));
-                if ((*pTile & BATTLE_TILE_FLAG_UNIT) == 0) {
-                    taxi = abs(col - (int)desired_x)
-                         + abs(row - (int)desired_y);
-                    if (taxi <= best_taxi) {
-                        best_taxi = taxi;
-                        spawn_x = (uint32)col;
-                        spawn_y = (uint32)row;
-                    }
+        for (y = 0; y < data_fd2_battle_map_height_tiles; y++) {
+            for (x = 0; x < data_fd2_battle_map_width_tiles; x++) {
+                if (data_fd2_battle_tile_map_ptr
+                        ->tiles[data_fd2_battle_map_width_tiles * y + x].flags
+                    & (int)BATTLE_TILE_FLAG_UNIT) {
+                    continue;
                 }
+                /* The distance is computed once for the test and once
+                 * more for the assignment (0x10CFE-0x10D20, 0x10D2A-0x10D3E). */
+                if (abs(x - wanted_x) + abs(y - wanted_y) > nearest) {
+                    continue;
+                }
+                nearest = abs(x - wanted_x) + abs(y - wanted_y);
+                spawn_x = x;
+                spawn_y = y;
             }
         }
-    }
-    else {
-        /* Only this branch presets the position (0x10D4E-0x10D5A): with the
-         * flag clear and no free tile within 0xFF, spawn_x and spawn_y are
-         * read without ever being written (0x10EBD, 0x10EC7). */
-        spawn_x = desired_x;
-        spawn_y = desired_y;
+    } else {
+        spawn_x = wanted_x;
+        spawn_y = wanted_y;
     }
 
     fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
 
-    pRec = (uint8 *)((uint32)data_fd2_tile_event_data_table_ptr
-         + char_field_idx * 0x1a + offsetof(chapter_battle_setup, spawn_records));
-    team           = pRec[0];
-    record_char_id = pRec[1];
-    char_id        = record_char_id;
-    record_level   = pRec[4];
-    level          = record_level;
+    /* spawn_records[spawn_idx], the member offset added last; char_id is
+     * read through the address expression itself, not through record
+     * (0x10D6C-0x10D7F). */
+    record = (const char_spawn_record *)(
+        (const uint8 *)data_fd2_tile_event_data_table_ptr
+        + spawn_idx * sizeof(char_spawn_record)
+        + offsetof(chapter_battle_setup, spawn_records));
+    char_id = ((const char_spawn_record *)(
+        (const uint8 *)data_fd2_tile_event_data_table_ptr
+        + spawn_idx * sizeof(char_spawn_record)
+        + offsetof(chapter_battle_setup, spawn_records)))->char_id;
+    level = record->level;
+    team = record->team;
 
-    if ((uint32)record_char_id < UNIT_ID_BASE) {
-        pBase   = fd2_get_char_base_entry((uint32)record_char_id);
-        pGrowth = fd2_get_char_growth_entry((int)(uint32)record_char_id);
-        total_HP = (uint16)(pBase->hp
-                 + (uint16)pGrowth->hp.min * (level - 1));
-        total_MP = (uint16)(pBase->mp
-                 + (level - 1) * (uint16)pGrowth->mp.min);
-        pSlot[0x1f] = pBase->race_id;
-        pSlot[0x20] = pBase->job_id;
-        *(uint16 *)(pSlot + 0x37) =
-            (uint16)((uint16)pGrowth->ap.min * (uint16)level
-                     + pBase->ap);
-        *(uint16 *)(pSlot + 0x39) =
-            (uint16)((uint16)pGrowth->dp.min * (uint16)level
-                     + pBase->dp);
-        pSlot[0x3b] = pBase->move_range;
-        *(uint16 *)(pSlot + 0x3e) =
-            (uint16)((uint16)pGrowth->dx.min * (uint16)level
-                     + pBase->dx);
-    }
-    else {
-        pEnemy = fd2_get_enemy_data_entry((int)((uint32)record_char_id - UNIT_ID_BASE));
-        total_HP = (uint16)((uint16)level * *(const int16 *)&pEnemy->hp_per_level);
-        total_MP = (uint16)((uint16)level * (uint16)pEnemy->mp_per_level);
-        pSlot[0x1f] = pEnemy->race_id;
-        pSlot[0x20] = pEnemy->job_id;
-        *(uint16 *)(pSlot + 0x37) = (uint16)((uint16)level * (uint16)pEnemy->ap_per_level);
-        *(uint16 *)(pSlot + 0x39) = (uint16)((uint16)level * (uint16)pEnemy->dp_per_level);
-        *(uint16 *)(pSlot + 0x3e) = (uint16)((uint16)level * (uint16)pEnemy->dx_per_level);
-        pSlot[0x3b] = pEnemy->move_range;
-    }
-
-    pSlot[0] = (uint8)spawn_x;
-    pSlot[1] = (uint8)spawn_y;
-    portrait_idx = fd2_load_portrait_to_cache((uint32)char_id, fdicon_fp);
-    pSlot[2] = (uint8)portrait_idx;
-    pSlot[3] = 0;
-    pSlot[4] = 0;
-    pSlot[5] = 0;
-    pSlot[6] = team;
-    pSlot[7] = char_id;
-    pSlot[8] = char_id;
-    pSlot[9] = 0;
-
-    if ((int8)pRec[5] == (int)(int8)ITEM_ID_EMPTY) {
-        pSlot[0xa] = SLOT_EQUIPPED;
-        pSlot[0xb] = pRec[6];
-        pSlot[0xc] = SLOT_EMPTY;
-    }
-    else {
-        pSlot[0xa] = SLOT_EQUIPPED;
-        pSlot[0xb] = pRec[5];
-        pSlot[0xc] = SLOT_EQUIPPED;
-        pSlot[0xd] = pRec[6];
+    if (char_id >= UNIT_ID_BASE) {
+        /* The id is read from the record again (0x10DA4). */
+        enemy = fd2_get_enemy_data_entry(record->char_id - UNIT_ID_BASE);
+        hp = level * enemy->hp_per_level;
+        mp = level * enemy->mp_per_level;
+        unit->race_id = enemy->race_id;
+        unit->job_id = enemy->job_id;
+        unit->base_ap = (int16)(level * enemy->ap_per_level);
+        unit->base_dp = (int16)(level * enemy->dp_per_level);
+        unit->base_dx = (int16)(level * enemy->dx_per_level);
+        unit->move_range = enemy->move_range;
+    } else {
+        base = fd2_get_char_base_entry((uint32)char_id);
+        growth = fd2_get_char_growth_entry(char_id);
+        hp = base->hp + growth->hp.min * (level - 1);
+        mp = base->mp + (level - 1) * growth->mp.min;
+        ap = base->ap;
+        dp = base->dp;
+        dx = base->dx;
+        unit->race_id = base->race_id;
+        unit->job_id = base->job_id;
+        unit->base_ap = (int16)(growth->ap.min * level + ap);
+        unit->base_dp = (int16)(growth->dp.min * level + dp);
+        unit->move_range = base->move_range;
+        unit->base_dx = (int16)(growth->dx.min * level + dx);
     }
 
-    for (slot_iter = 0; slot_iter < (int)INVENTORY_SLOT_COUNT - 2; slot_iter = slot_iter + 1) {
-        if ((int8)pRec[7 + slot_iter] == (int)(int8)ITEM_ID_EMPTY)
-            pSlot[slot_iter * 2 + 0xe] = SLOT_EMPTY;
-        else
-            pSlot[slot_iter * 2 + 0xe] = 0;
-        pSlot[slot_iter * 2 + 0xf] = pRec[7 + slot_iter];
+    unit->pos_x = (uint8)spawn_x;
+    unit->pos_y = (uint8)spawn_y;
+    unit->sprite_slot = (uint8)fd2_load_portrait_to_cache((uint32)char_id, fdicon_fp);
+    unit->facing = FACING_DOWN;
+    unit->walk_phase = 0;
+    unit->flags = 0;
+    unit->team = (uint8)team;
+    unit->form_id = (uint8)char_id;
+    unit->char_id = (uint8)char_id;
+    unit->reserved_09 = 0;
+
+    if (record->item_ids[0] != ITEM_ID_EMPTY) {
+        unit->inventory[0].flags = SLOT_EQUIPPED;
+        unit->inventory[0].item_id = record->item_ids[0];
+        unit->inventory[1].flags = SLOT_EQUIPPED;
+        unit->inventory[1].item_id = record->item_ids[1];
+    } else {
+        /* inventory[1].item_id is left as it was (0x10F27-0x10F31). */
+        unit->inventory[0].flags = SLOT_EQUIPPED;
+        unit->inventory[0].item_id = record->item_ids[1];
+        unit->inventory[1].flags = SLOT_EMPTY;
     }
 
-    memset(pSlot + offsetof(runtime_char, status_turns), 0, 6);
-    memmove(pSlot + offsetof(runtime_char, spells_known_bitmap), pRec + offsetof(char_spawn_record, spells_known_bitmap), SPELLS_KNOWN_BITMAP_SIZE - 1);
-    pSlot[0x1e] = 0;
-    pSlot[0x21] = record_level;
-    pSlot[0x31] = pRec[0x16];
-    *(uint16 *)(pSlot + 0x32) = *(uint16 *)(pRec + 0x17);
-    pSlot[0x34] = pRec[0x11];
-    pSlot[0x35] = pRec[0x12];
-    pSlot[0x36] = pRec[0x13];
-    pSlot[0x3d] = pRec[2];
-    if (pSlot[6] == TEAM_PLAYER)
-        pSlot[0x3c] = 0;
-    else
-        pSlot[0x3c] = EXP_NON_PLAYER_UNIT;
+    for (i = 0; i < (int)INVENTORY_SLOT_COUNT - 2; i++) {
+        if (record->item_ids[i + 2] != ITEM_ID_EMPTY) {
+            unit->inventory[i + 2].flags = 0;
+        } else {
+            unit->inventory[i + 2].flags = SLOT_EMPTY;
+        }
+        unit->inventory[i + 2].item_id = record->item_ids[i + 2];
+    }
 
-    *(uint16 *)(pSlot + 0x40) = total_HP;
-    *(uint16 *)(pSlot + 0x42) = total_HP;
-    *(uint16 *)(pSlot + 0x44) = total_MP;
-    *(uint16 *)(pSlot + 0x46) = total_MP;
+    memset(unit->status_turns, 0, sizeof(unit->status_turns));
+    memmove(unit->spells_known_bitmap, record->spells_known_bitmap,
+            SPELLS_KNOWN_BITMAP_SIZE - 1);
+    unit->spells_known_bitmap[SPELLS_KNOWN_BITMAP_SIZE - 1] = 0;
+    unit->level = (uint8)level;
+    unit->drop.kind = record->drop.kind;
+    unit->drop.param = record->drop.param;
+    unit->ai_class = record->ai_class;
+    unit->ai_param1 = record->ai_param1;
+    unit->ai_param2 = record->ai_param2;
+    unit->ai_tile_event = record->ai_tile_event;
+    if (unit->team == TEAM_PLAYER) {
+        unit->exp = 0;
+    } else {
+        unit->exp = EXP_NON_PLAYER_UNIT;
+    }
 
-    fd2_recalculate_combat_stats(data_fd2_battle_runtime_char_count);
-    data_fd2_battle_runtime_char_count = data_fd2_battle_runtime_char_count + 1;
+    unit->hp_current = (uint16)hp;
+    unit->hp_max = (uint16)hp;
+    unit->mp_current = (uint16)mp;
+    unit->mp_max = (uint16)mp;
+
+    fd2_recalculate_combat_stats((uint32)data_fd2_battle_runtime_char_count);
+    data_fd2_battle_runtime_char_count++;
 }
 
 /* ----------------------------------------------------------------

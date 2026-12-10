@@ -391,7 +391,7 @@ int fd2_scan_chars_along_line_with_team_filter(
 int fd2_ai_seek_optimal_position(uint32 char_idx, uint32 team);
 int fd2_ai_advance_to_nearest_team_target(uint32 char_idx, uint32 team);
 int fd2_ai_pass_turn_with_heal(uint32 char_idx);
-int fd2_ai_walk_to_target_tile(uint32 tx, uint32 ty, uint32 ci, uint32 team);
+int fd2_ai_walk_to_target_tile(uint32 target_x, uint32 target_y, uint32 char_idx, uint32 team_selector);
 int fd2_compute_aoe_targets(uint32 cx, uint32 cy, uint32 buf,
     uint32 range, uint32 aoe_r, uint32 /* enum team_filter */ team_filter);
 int fd2_scan_chars_within_manhattan_range(uint32 x, uint32 y, uint32 range, uint32 flag, int /* enum team_filter */ team_filter);
@@ -401,7 +401,7 @@ void fd2_set_chapter_init_done_flag(void);
 void fd2_set_battle_anim_phase_to_1(void);
 void fd2_clear_all_chars_facing(void);
 void fd2_clear_all_chars_acted_flag(void);
-void fd2_init_runtime_char_for_battle(uint32 char_field_idx, uint32 fdicon_fp);
+void fd2_init_runtime_char_for_battle(uint32 spawn_idx, uint32 fdicon_fp);
 void fd2_init_runtime_char_from_base_growth(uint32 char_id);
 void fd2_init_battle_state_for_chapter(void);
 void fd2_restore_all_chars_full_hp_mp(void);

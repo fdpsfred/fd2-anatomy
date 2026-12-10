@@ -76,7 +76,7 @@ M:00010e58:R	struct_field	`character_growth.mp.min`	00010e58,00010e5c	agent	乘�
 M:00010e5f:R	struct_field	`character_base.mp`	00010e5f,00010e63	agent	【中性寫法】fd2_get_char_base_entry 回傳的 `character_base` 紀錄（每筆 0x18 byte） +0x05 `mp`（uint16）	
 S:00010e65:W	local_var	框架 −0x34：MP 總值（寫入 +0x44、+0x46）	00010e63,00010e65,00010ff1	agent	ESP 為入口 −0x44，+0x10 得 −0x34；= base `mp` +（等級 −1）× growth `mp.min`	
 M:00010e69:R	struct_field	`character_base.ap`	00010e69,00010e6d	agent	暫存於框架 −0x44 【中性寫法】fd2_get_char_base_entry 回傳的 `character_base` 紀錄（每筆 0x18 byte） +0x12 `ap`（uint16）	
-S:00010e6d:W	spill	框架 −0x44：base `ap` 的暫存	00010e69,00010e6d,00010e90	agent	[ESP] 即入口 −0x44；暫存讀到的 base `ap`，0x10E90 加到 growth `ap.min` × 等級；src/ 直接寫運算式，沒有對應變數	
+S:00010e6d:W	local_var	框架 −0x44：區域變數 ap（`character_base.ap` 的值，int）	00010e69,00010e6d,00010e90	agent	[ESP] 即入口 −0x44；存讀到的 base `ap`，0x10E90 加到 growth `ap.min` × 等級；src/ 以區域變數 ap、dp、dx 先存三個基值（dp、dx 在原版留在 EDX、EBX）	
 M:00010e70:R	struct_field	`character_base.dp`	00010e70,00010ea1	agent	暫存於 EDX 【中性寫法】fd2_get_char_base_entry 回傳的 `character_base` 紀錄（每筆 0x18 byte） +0x14 `dp`（uint16）	
 M:00010e74:R	struct_field	`character_base.dx`	00010e74,00010eb7	agent	暫存於 EBX 【中性寫法】fd2_get_char_base_entry 回傳的 `character_base` 紀錄（每筆 0x18 byte） +0x16 `dx`（uint16）	
 M:00010e78:R	struct_field	`character_base.race_id`	00010e78,00010e7e	agent	【中性寫法】fd2_get_char_base_entry 回傳的 `character_base` 紀錄（每筆 0x18 byte） +0x00 `race_id`	
@@ -86,7 +86,7 @@ M:00010e81:R	struct_field	`character_base.job_id`	00010e81,00010e84	agent	【中
 M:00010e84:W	struct_field	`runtime_char.job_id`	00010e81,00010e84	agent	【中性寫法】`runtime_char` +0x20 `job_id`（uint8）：寫入 base +1 `job_id`	
 M:00010e87:R	struct_field	`character_growth.ap.min`	00010e87,00010e8b	agent	MOVZX CX 後乘以等級（乘的是完整的等級，不是等級 −1） 【中性寫法】fd2_get_char_growth_entry 回傳的 `character_growth` 紀錄（每筆 0xB byte） +0x00 `ap.min`	
 S:00010e8b:R	local_var	框架 −0x2C：等級	00010e8b	agent	ESP 為入口 −0x44，+0x18 得 −0x2C	
-S:00010e90:R	spill	框架 −0x44：base `ap` 的暫存	00010e6d,00010e90,00010e93	agent	[ESP] 即入口 −0x44	
+S:00010e90:R	local_var	框架 −0x44：區域變數 ap（`character_base.ap` 的值，int）	00010e6d,00010e90,00010e93	agent	[ESP] 即入口 −0x44	
 M:00010e93:W	struct_field	`runtime_char.base_ap`	00010e87-00010e93	agent	= growth `ap.min` × 等級 + base `ap`，取低 16 bit 【中性寫法】`runtime_char` +0x37（uint16，`base_ap`）：AP 基值	
 M:00010e97:R	struct_field	`character_growth.dp.min`	00010e97,00010e9c	agent	乘以等級 【中性寫法】fd2_get_char_growth_entry 回傳的 `character_growth` 紀錄（每筆 0xB byte） +0x02 `dp.min`	
 S:00010e9c:R	local_var	框架 −0x2C：等級	00010e9c	agent	ESP 為入口 −0x44，+0x18 得 −0x2C	
@@ -119,7 +119,7 @@ M:00010eff:W	struct_field	`runtime_char.char_id`	00010ef8,00010eff	agent	【中�
 M:00010f02:W	struct_field	`runtime_char.reserved_09`	00010f02	agent	【中性寫法】`runtime_char` +0x09 `reserved_09`（uint8）：清為 0	
 I:00010f02:1	plain_value	0：清除 +0x09	00010f02	agent	初始化為 0	
 M:00010f06:R	struct_field	`char_spawn_record.item_ids[0]`	00010f06,00010f0a,00010f0f	agent	等於 0xFF 時跳到 0x10F27，背包第 0 格改用 +0x06、第 1 格標成空 【中性寫法】`data_fd2_tile_event_data_table_ptr` 指向的戰場資料區塊 +0x83 起每筆 0x1A byte 的角色出場紀錄中第 1 個參數那一筆 +0x05 byte：第一個道具編號（0xFF 表示沒有）	
-I:00010f0a:1	named_const	`(int)(int8)ITEM_ID_EMPTY`	00010f06,00010f0a,00010f0f	agent	【中性寫法】出場紀錄道具欄的空值哨兵 0xFF；src/ 寫成字面 -1（int8 比較），沒有具名常數	
+I:00010f0a:1	named_const	`ITEM_ID_EMPTY`	00010f06,00010f0a,00010f0f	agent	【中性寫法】出場紀錄道具欄的空值哨兵 0xFF；src/ 寫成字面 -1（int8 比較），沒有具名常數；逐函式改寫時改成原版的讀法：`MOVZX` 零延伸後 `CMP r32,0xff`（uint8 欄位直接與 `ITEM_ID_EMPTY` 比較），不再是 `(int8)` 轉型後與 −1 比較	
 M:00010f11:W	struct_field	`runtime_char.inventory[0].flags`	00010f11	agent	+0x05 不是 0xFF 的分支 【中性寫法】`runtime_char` +0x0A `inventory` 第 0 格的旗標 byte	
 I:00010f11:1	named_const	`SLOT_EQUIPPED`	00010f11	agent	【中性寫法】背包格旗標的已裝備位元 0x40（src/ 寫成字面 0x40，對應 `SLOT_EQUIPPED`）	
 M:00010f15:R	struct_field	`char_spawn_record.item_ids[0]`	00010f15,00010f18	agent	【中性寫法】`data_fd2_tile_event_data_table_ptr` 指向的戰場資料區塊 +0x83 起每筆 0x1A byte 的角色出場紀錄中第 1 個參數那一筆 +0x05 byte：第一個道具編號	
@@ -144,7 +144,7 @@ I:00010f4c:1	named_const	`(int)INVENTORY_SLOT_COUNT - 2`	00010f35,00010f4b,00010
 M:00010f51:R	array_elem	`data_fd2_tile_event_data_table_ptr` 指向的戰場資料區塊 +0x83 起每筆 0x1A byte 的角色出場紀錄中第 1 個參數那一筆 +0x07 起 6 個道具編號中的第 i 個（+0x07 + i）	00010f51,00010f5d,00010f63	agent		
 D:00010f56:1	stride_part	背包每格 2 byte（旗標、道具編號）的步距：LEA [EAX+EAX] 把 i 乘 2	00010f56,00010f59,00010f65	agent		
 S:00010f59:R	local_var	框架 −0x28：本次初始化的 `runtime_char` 紀錄位址	00010f59,00010f65	agent	ESP 為入口 −0x44，+0x1C 得 −0x28	
-I:00010f5d:1	named_const	`(int)(int8)ITEM_ID_EMPTY`	00010f51,00010f5d,00010f63	agent	【中性寫法】出場紀錄道具欄的空值哨兵 0xFF；src/ 寫成字面 -1（int8 比較），沒有具名常數	
+I:00010f5d:1	named_const	`ITEM_ID_EMPTY`	00010f51,00010f5d,00010f63	agent	【中性寫法】出場紀錄道具欄的空值哨兵 0xFF；src/ 寫成字面 -1（int8 比較），沒有具名常數；逐函式改寫時改成原版的讀法：`MOVZX` 零延伸後 `CMP r32,0xff`（uint8 欄位直接與 `ITEM_ID_EMPTY` 比較），不再是 `(int8)` 轉型後與 −1 比較	
 M:00010f65:W	array_elem	`inventory_slot.flags`	00010f56-00010f65	agent	道具編號不是 0xFF 時寫入 【中性寫法】`runtime_char` `inventory` 第（2 + i）格的旗標 byte（+0x0E + 2i）	
 I:00010f65:1	plain_value	0：背包格旗標沒有任何位元（有道具、未裝備）	00010f65	agent		
 I:00010f6b:0	plain_value	memset 的長度 6：清除 runtime_char +0x22～+0x27	00010f6b,00010f77	agent	以第 3 個參數傳給 memset；範圍是 `status_turns` 的全部 6 項（+0x22～+0x27）；src/ 的寫法見 data/runtime_char.md	

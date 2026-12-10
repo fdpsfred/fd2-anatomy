@@ -32,7 +32,7 @@ S:00014c6d:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：目標格 x 
 I:00014c72:0	named_const	`AI_PATHFIND_EXTENDED_STEPS`	00014c72,00014c7d	agent	以第 4 個參數（可用移動步數）傳給 fd2_pathfind_to_destination，取代角色本身的移動力 【中性寫法】長距離重新尋路的移動步數 0x1C；src/ 寫成字面 0x1C，沒有具名常數	
 S:00014c74:R	local_var	框架 −0x30：起點 y 座標（角色 `pos_y`）	00014c71-00014c74,00014c7d	agent	七次 PUSH 後 ESP 為入口 −0x60，+0x30 得 −0x30；以第 3 個參數傳入	
 S:00014c78:R	local_var	框架 −0x34：起點 x 座標（角色 `pos_x`）	00014c74,00014c78,00014c7c,00014c7d	agent	八次 PUSH 後 ESP 為入口 −0x64，+0x30 得 −0x34；以第 2 個參數傳入	
-S:00014c85:W	local_var	框架 −0x20：路徑步數／候選格數	00014c7d,00014c82,00014c85,00014d22	agent	ADD ESP,0x28 後 ESP 為入口 −0x44，+0x24 得 −0x20；這裡存長距離路徑的步數，0x14DA1 又存候選格數，src/ 是兩個變數 step_count、n_cand，編譯器共用同一槽	
+S:00014c85:W	local_var	框架 −0x20：路徑步數／候選格數	00014c7d,00014c82,00014c85,00014d22	agent	ADD ESP,0x28 後 ESP 為入口 −0x44，+0x24 得 −0x20；這裡存長距離路徑的步數，0x14DA1 又存候選格數，兩個值的生存期不重疊；src/ 是同一個變數 count	
 I:00014c89:1	named_const	`PATHFIND_UNREACHABLE`	00014c85,00014c89,00014c8e	agent	長距離也找不到路徑時跳到 0x14D47，目標不變 【中性寫法】fd2_pathfind_to_destination 回傳的「找不到路徑」哨兵 0xFF；src/ 寫成字面 0xFF，沒有具名常數	
 S:00014ca2:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：隊伍選擇旗標，原樣傳給 fd2_paint_threat_overlay_for_team 與 fd2_mark_char_occupant_tiles_for_team 的第 2 個參數	00014c9f,00014ca2,00014ca6	agent	ESP 為入口 −0x44，+0x54 得 +0x10；以第 1 個參數傳給 fd2_paint_threat_overlay_for_team	
 S:00014cba:R	local_var	框架 −0x38：移動力（`runtime_char` +0x3B）	00014cae-00014cba,00014cc7	agent	兩次 PUSH 後 ESP 為入口 −0x4C，+0x14 得 −0x38；以第 4 個參數（移動步數上限）傳給 fd2_init_movement_range_floodfill	
@@ -83,9 +83,9 @@ S:00014de9:W	local_var	框架 −0x40：dx（候選 x − 目標 x，int）	0001
 S:00014dfa:R	stack_param	第 2 個堆疊參数（入口 ESP +8）：目標格 y 座標	00014df8,00014dfa	agent	ESP 為入口 −0x44，+0x4C 得 +8	
 S:00014dfe:W	local_var	框架 −0x44：dy（候選 y − 目標 y，int）	00014dfa,00014dfe,00014e1c	agent	[ESP] 即入口 −0x44	
 S:00014e0c:R	local_var	框架 −0x40：dx	00014e0c,00014e10	agent	ESP 為入口 −0x44，+4 得 −0x40；再傳給 abs	
-S:00014e15:W	spill	框架 −0x40：|dx| 的暫存	00014e10,00014e15,00014e27	agent	PUSH 後 ESP 為入口 −0x48，+8 得 −0x40；把 abs(dx) 存回 dx 的槽，src/ 直接寫 abs(abs(dx) − abs(dy))，沒有對應變數	
+S:00014e15:W	local_var	框架 −0x40：dx（第二次取 abs 後存回）	00014e10,00014e15,00014e27	agent	PUSH 後 ESP 為入口 −0x48，+8 得 −0x40；把 abs(dx) 存回 dx 的槽，src/ 寫成 `dx = abs(dx)`	
 S:00014e1c:R	local_var	框架 −0x44：dy	00014e19,00014e1c,00014e1f	agent	ADD ESP,4 後 [ESP] 即入口 −0x44；傳給 abs	
-S:00014e27:R	spill	框架 −0x40：|dx| 的暫存	00014e24,00014e27,00014e2b,00014e2e	agent	ESP 為入口 −0x44，+4 得 −0x40；減去 |dy| 後再取 abs 得決勝值	
+S:00014e27:R	local_var	框架 −0x40：dx（第二次取 abs 後存回）	00014e24,00014e27,00014e2b,00014e2e	agent	ESP 為入口 −0x44，+4 得 −0x40；減去 |dy| 後再取 abs 得決勝值	
 S:00014e38:R	local_var	框架 −0x14：目前最小的曼哈頓距離	00014e0a,00014e38,00014e3c,00014e3e	agent	ESP 為入口 −0x44，+0x30 得 −0x14；有號比較，距離較小就採用，相等才比決勝值	
 S:00014e40:R	local_var	框架 −0x24：目前最小的 ||dx| − |dy||	00014e36,00014e40,00014e44	agent	ESP 為入口 −0x44，+0x20 得 −0x24；決勝值較小才採用	
 S:00014e46:W	local_var	框架 −0x1C：選定的 x 座標	00014e46	agent	ESP 為入口 −0x44，+0x28 得 −0x1C；寫入候選 x	
