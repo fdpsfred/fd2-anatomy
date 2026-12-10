@@ -27102,76 +27102,152 @@ Used between cursor pulses, after SFX triggers, and at frame boundaries to keep 
 Stack frame: none.
 
 === 0004e040 [PLATE]
-Movement-range flood-fill orchestrator: seeds the pathfind state globals from the caller's arguments, marks the origin tile with the full step budget, and kicks off the recursive 4-neighbour expansion that paints "where can this char move?" highlight tiles.
+fd2_init_movement_range_floodfill @ 0x4E040
 
-Calling convention: __cdecl, 6 stack args, caller cleans 0x18 (verified: all 5 call sites do ADD ESP,0x18 and none read EAX, so the function is effectively void; the decompiled "return in_EAX" is a pass-through signature artifact).
+Marks the range a unit can reach from tile (x, y) with max_steps
+movement steps: every reachable tile gets the number of steps left on
+arrival in its battle_tile.range_mark, the start tile gets max_steps.
+Tiles outside the range keep the mark they had (the callers clear the
+map to BATTLE_TILE_NOT_IN_RANGE with
+fd2_battle_reset_tile_transient_state first).
 
-Parameters (in EBP-offset / push order; each spilled into a pathfind state global):
-  arg1 [EBP+0x8] -> caller_context @ 0x6006A (dword): secondary cost-table base, the per-job movement-cost table from fd2_get_movement_cost_table_for_job; the recursion inherits it through ESI and the leaf step reads it back here.
-  arg2 [EBP+0xC] -> floodfill_seed_x @ 0x6006E (byte): origin tile X (source column).
-  arg3 [EBP+0x10] -> floodfill_seed_y @ 0x6006F (byte): origin tile Y (source row).
-  arg4 [EBP+0x14] -> floodfill_max_steps @ 0x60070 (byte): movement step budget; written into the origin tile's marker as the starting (highest) residual cost.
-  arg5 [EBP+0x18] -> battle_tile_map_ptr @ 0x60064 (dword): 4-byte-per-tile battle tile map base; map_width = [ptr+0] -> 0x60068, map_height = [ptr+2] -> 0x60069.
-  arg6 [EBP+0x1C] -> tile_cost_table_ptr @ 0x60060 (dword): primary tile-attribute -> cost lookup table base.
+The six arguments are first stored in the path search globals: the
+cost row in data_fd2_battle_pathfind_move_cost_table_ptr (0x4E047),
+the low bytes of x, y and max_steps in
+data_fd2_battle_pathfind_floodfill_seed_x / _seed_y / _max_steps
+(0x4E050-0x4E060), the map in
+data_fd2_battle_pathfind_battle_tile_map_ptr with the low bytes of its
+width and height in data_fd2_battle_pathfind_map_width / _map_height
+(0x4E068-0x4E078), and the attribute table in
+data_fd2_battle_pathfind_tile_attribute_table_ptr (0x4E081). The fill
+itself reads only the width, the height and the attribute table from
+these globals; the stored cost row pointer is never read back.
 
-Body:
-  Store all six params into pathfind state globals at 0x60060..0x60070.
-  Origin tile marker address = battle_tile_map_ptr + ((uint16)(map_width * seed_y) + seed_x) * 4 + 7 (the map_width*seed_y product is 8-bit*8-bit -> 16-bit via MUL AH; both operands <= 255 so it never wraps).
-  Mark origin with cost = max_steps (full budget so expansion can decrement).
-  Set up DL=seed_x, DH=seed_y, CL=max_steps, EBX=origin pointer, EBP=map_width*4 row stride, EDI=recursion-stack workspace @ 0x60079, then CALL fd2_flood_fill_movement_range_recursive (no stack args; reads state from globals/registers).
+The start tile's mark is at tile index (uint16)(width * y) + x (an
+8-bit MUL AH at 0x4E0A1): map + index * sizeof(battle_tile) +
+offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark).
+x and y are not checked against the map size. The mark is written
+(0x4E0D2) and fd2_flood_fill_movement_range_recursive spreads the
+range from there.
 
-Stack frame uses register-passing convention (no __CHK; PUSH EBP / PUSHAD).
-Callers: fd2_player_action_menu_loop (menu reachable-tile highlight) and the AI scoring/targeting paths (fd2_ai_score_physical_attack, fd2_compute_aoe_targets, fd2_ai_walk_to_target_tile (x2), fd2_ai_score_offensive_spell).
+Hand-written assembly in the original (no __CHK stack probe): PUSHAD /
+POPAD around the whole body, EBP reused as a plain register after the
+arguments are read, an 8-bit MUL AH, and the recursion called with
+everything in registers and nothing on the stack: ESI = cost row,
+EBP = bytes from one map row to the next (width *
+sizeof(battle_tile), 0x4E094), EBX = address of the start tile's
+mark, DL / DH = x / y, CL = max_steps, EDI = start of
+data_fd2_battle_pathfind_step_stack. The three functions of the fill
+share these registers, so they are converted to assembly as one group:
+the default build keeps each whole body as #pragma aux inline assembly
+that executes the original's instructions one for one, with no stack
+probe; the portable C versions, compiled only with FD2_PORTABLE_C, are
+the readable form and pass the register values as arguments. POPAD
+restores every register, EAX included, so there is no return value.
+
+Args (cdecl):
+  move_cost_row   -- address of one job's row of
+                     data_fd2_battle_movement_cost_table
+                     (fd2_get_movement_cost_table_for_job): the steps
+                     one tile of each terrain class costs
+  x, y            -- start tile; only the low byte of each is used
+  max_steps       -- movement steps available; only the low byte is
+                     used
+  tile_map        -- address of the battle_tile_map
+  tile_attributes -- address of the tile_attribute table, one record
+                     per tile id
 
 === 0004e0dc [PLATE]
-Recursive flood-fill expansion for movement range — visits the 4 neighbors of the current tile and recurses into each whose residual cost stays non-negative.
-No params: state is passed in registers (Watcom register-passing helper, no __CHK). Initial call setup by fd2_init_movement_range_floodfill @ 0x4E040.
-Register contract on entry (all preserved/restored across recursion):
-  DL = current_x, DH = current_y (tile coords)
-  CL = residual movement cost at this tile (higher = closer to origin)
-  EBX = pointer to this tile's marker byte in the battle tile map; the neighbor step reads the attribute word at [EBX-3..-2] and the flags byte at [EBX-1], and writes the marker at [EBX]
-  EBP = row stride in bytes = map_width * 4 (one tile = 4 bytes); set once by the orchestrator, constant for the whole fill
-  ESI = movement cost table base (= caller_context @ 0x6006A); read by the neighbor step, untouched here
-  EDI = hand-rolled recursion-stack pointer (workspace at pathfind step stack 0x60079); each level pushes a 7-byte frame then pops it on the way out
-7-byte EDI frame layout (push on entry, reload-after-call, pop before RET):
-  [EDI+0..1] = (current_x, current_y)  (from DX)
-  [EDI+2]    = residual cost           (from CL)
-  [EDI+3..6] = tile marker pointer     (from EBX)
-Per-direction logic (right, then left, then down, then up):
-  if (neighbor in bounds):
-    1. fd2_flood_fill_neighbor_step (@ 0x4E16E) — looks up tile_cost via the cost tables, and if the tile is enterable and improves on its existing marker, writes the new residual (= cost - tile_cost, forced to 0 for an 0x80 "movement sink"). It returns carry-clear iff the marker improved (caller should recurse) and leaves the reduced residual in CL.
-    2. on carry-clear, recurse into the neighbor with that reduced residual.
-Direction bounds:
-  right: (uint8)(x+1) < map_width      left: x != 0
-  down:  (uint8)(y+1) < map_height     up:   y != 0
-Result: every tile reachable within the cost budget has its marker byte set to the residual cost (higher = closer to origin). Recursion terminates when cost - tile_cost would underflow or no longer improve the marker.
-Used by fd2_init_movement_range_floodfill (orchestrator) and, indirectly, by AI planning + the player_action_menu reachable-tile highlight.
-Emitted to src/util/pathfnd.c as native C recursion with parameters (x, y, cost, btm_ptr) — the EDI hand-stack is replaced by the C call stack (Layer-2 equivalent: identical marker writes, visit order, and termination); the EBP stride is recomputed from map_width.
+fd2_flood_fill_movement_range_recursive @ 0x4E0DC
+
+One level of the movement range fill: from the tile at (x, y), reached
+with remaining_steps steps left, tries the four neighbours in the
+order right, left, down, up. A neighbour off the map is skipped
+(right and down compare the incremented coordinate, unsigned, with
+data_fd2_battle_pathfind_map_width / _map_height at 0x4E0EA and
+0x4E12C; left and up require a coordinate other than 0). For the
+others fd2_flood_fill_neighbor_step decides whether entering improves
+the neighbour's mark; when it does, the function calls itself for the
+neighbour with the steps left there. Every direction starts again
+from this tile's own coordinates, steps and mark address.
+
+The original keeps those four values in a floodfill_step_frame it
+pushes on data_fd2_battle_pathfind_step_stack on entry
+(0x4E0DC-0x4E0E5: x, y, remaining steps, mark address; ADD EDI,7,
+the size of one frame), reloads them from the
+frame before each of the last three directions, and pops the frame
+on exit with a 16-bit SUB DI,7 (0x4E160), which equals EDI - 7 as
+long as no frame of the buffer straddles a 64 KB address boundary.
+It then reloads DX, CL and EBX from the frame once more
+(0x4E164-0x4E16A); no caller uses them.
+
+Hand-written assembly in the original (no __CHK stack probe and no
+stack frame). Its interface is registers only: EDI = next free frame,
+DL / DH = x / y, CL = remaining steps, EBX = address of this tile's
+battle_tile.range_mark, EBP = bytes from one map row to the next,
+ESI = cost row, handed on untouched to fd2_flood_fill_neighbor_step;
+the result of that function comes back in the carry flag and CL. On
+return EDI, DX, CL and EBX hold their entry values. In the default
+build (#pragma aux inline assembly, see
+fd2_init_movement_range_floodfill) the function reads these registers
+and ignores its stack arguments, and only the assembly versions call
+it. In the portable C version, compiled only with FD2_PORTABLE_C, the
+registers are the arguments.
+
+Args (portable C version):
+  frame           -- next free frame of the step stack
+  x, y            -- this tile
+  remaining_steps -- steps left on this tile
+  tile_mark       -- address of this tile's battle_tile.range_mark
+  row_pitch       -- bytes from one map row to the next
+  move_cost_row   -- the job's movement cost per terrain class
 
 === 0004e16e [PLATE]
-Inner step of movement-range flood-fill — visits one neighbor tile, looks up its movement cost from the tile-attribute cost table, and updates BTM marker if the new residual cost is better than the existing value.
-No params (state via registers / pathfind globals).  void return.
-Algorithm:
-  // btm_attr_ptr points to BTM entry's +7 marker slot for the neighbor tile.
-  // (btm_attr_ptr - 3) reads the 16-bit raw attribute word at BTM[+4..+5].
-  // (btm_attr_ptr - 1) reads the flags byte at BTM[+6].
-  tile_attr_word = *(ushort *)(btm_attr_ptr - 3) & 0x3FF     -- low 10 bits = tile-attribute index
-  cost_idx = pathfind_tile_cost_table_ptr[(tile_attr_word << 2) + 1]    -- index into secondary cost table
-  tile_cost = cost_table[cost_idx]
-  new_cost = remaining_mp - tile_cost
-  flags = *(btm_attr_ptr - 1)
-  existing = *btm_attr_ptr
-  if (tile_cost <= remaining_mp AND existing < new_cost AND (flags & 0x40) == 0):
-    // tile is enterable and improves on existing marker
-    if (flags & 0x80) != 0:
-      new_cost = 0     -- "boundary-stop" tile: mark reachable but no further expansion
-    *btm_attr_ptr = new_cost      -- commit new residual cost
-  return.
-Flag semantics:
-  0x40 set: tile is impassable / never enter (skip update entirely).
-  0x80 set: tile is reachable but acts as movement sink (marker forced to 0).
-Stack frame: none (no __CHK; reads from register state).
-Class-3 SHARED TAIL at 0x4E1A4 (+0x36): the BTM write + RET sequence is reused. Consumers (2): fd2_pathfind_neighbor_step_with_tiebreak @ 0x4E330 + 1 more — they perform their own cost computation then JMP here for the conditional write + return.
+fd2_flood_fill_neighbor_step @ 0x4E16E
+
+Decides whether the movement range fill enters one neighbour tile, and
+marks it when it does. The tile id (battle_tile.tile_word &
+BATTLE_TILE_ID_MASK) selects the tile_attribute record in
+data_fd2_battle_pathfind_tile_attribute_table_ptr; its terrain_class
+indexes the cost row. The tile is entered only when
+  - the cost is not larger than the steps left (unsigned; SUB / JC at
+    0x4E188-0x4E18B),
+  - the steps left after paying it are larger than the tile's present
+    range_mark, compared as signed bytes (CMP / JLE at
+    0x4E18F-0x4E191), so BATTLE_TILE_NOT_IN_RANGE (-1) loses to any
+    count from 0 to 0x7F and a tile already reached with as many or
+    more steps left is not entered again, and
+  - no marked unit stands on it (BATTLE_TILE_FLAG_UNIT clear).
+On a tile next to a marked unit (BATTLE_TILE_FLAG_UNIT_ADJACENT) the
+steps left become 0: the tile is in range but the move ends there. The
+steps left are then written to the tile's range_mark.
+
+Hand-written assembly in the original (no __CHK stack probe and no
+stack frame). Its interface is registers only: CL = steps left on the
+tile the fill comes from, EBX = address of the neighbour's
+battle_tile.range_mark (the tile word is at EBX - 3 and the flags at
+EBX - 1), ESI = cost row. It returns with the carry flag clear and
+CL = the steps left on the neighbour when the tile was entered, and
+with the carry flag set when it was not (CL then holds no result). EAX
+and CH are changed, EBX is not. The last two instructions (STC / RET
+at 0x4E1A4) are also the refusal exit of
+fd2_pathfind_neighbor_step_with_tiebreak, which jumps there from
+0x4E34D and 0x4E39C. In the default build (#pragma aux inline
+assembly, see fd2_init_movement_range_floodfill) the function reads
+these registers and ignores its stack arguments, and only
+fd2_flood_fill_movement_range_recursive calls it. In the portable C
+version, compiled only with FD2_PORTABLE_C, the registers are the
+arguments, the carry flag is the return value and CL comes back
+through steps_after.
+
+Args (portable C version):
+  remaining_steps -- steps left on the tile the fill comes from
+  tile_mark       -- address of the neighbour's battle_tile.range_mark
+  move_cost_row   -- the job's movement cost per terrain class
+  steps_after     -- set to the steps left on the neighbour when the
+                     tile is entered
+Returns (portable C version): non-zero when the tile was entered and
+marked, 0 when it was not.
 
 === 0004e1a6 [PLATE]
 Top-level pathfinding driver — computes shortest path from (src_x, src_y) to (dst_x, dst_y) within range_remaining steps. Returns shortest-path step count (0xFF = unreachable, 0 = same tile, else N steps).

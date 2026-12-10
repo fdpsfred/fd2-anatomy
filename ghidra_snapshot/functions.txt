@@ -3600,18 +3600,36 @@
     var ESI:4 | /uint | rgb_ptr
     var HASH:27f12d07744:4 | /uint | tmp_b_ptr
 0004e031 | 0xf | __cdecl | ANALYSIS | 0x0 | - | - | void __cdecl fd2_clear_keyboard_buffer(void)
-0004e040 | 0x9c | __cdecl | USER_DEFINED | 0x0 | - | - | undefined4 __cdecl fd2_init_movement_range_floodfill(uint ret_passthrough, uint param_2, uint param_3, uint pWorkspace, byte src_x, byte src_y)
-0004e0dc | 0x92 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_flood_fill_movement_range_recursive(void)
-    var CF:1 | /byte | underflow_guard
-    var EBP:4 | /uint | carry_check_b
-    var EBX:4 | /uint | carry_check_a
-    var EDI:4 | /uint | pState
-0004e16e | 0x38 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_flood_fill_neighbor_step(void)
-    var CL:1 | /byte | remaining_mp
-    var CL:1 | /byte | new_cost
-    var EBX:4 | /uint | btm_attr_ptr
-    var ESI:4 | /uint | cost_table
-    var HASH:41a9e0303e:4 | /undefined4 | cost_byte_ptr
+0004e040 | 0x9c | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_init_movement_range_floodfill(uint move_cost_row, uint x, uint y, uint max_steps, uint tile_map, uint tile_attributes)
+    var EBX:4 | /undefined4 | saved_ebx
+    var ECX:4 | /undefined4 | saved_ecx
+    var EDI:4 | /undefined4 | saved_edi
+    var EDX:4 | /undefined4 | saved_edx
+    var SI:1 | /undefined1 | saved_esi_low
+0004e0dc | 0x92 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_flood_fill_movement_range_recursive(floodfill_step_frame * frame, uchar x, uchar y, uchar remaining_steps, uchar * tile_mark, uint row_pitch, uchar * move_cost_row)
+    var CF:1 | /bool | carry_right
+    var CF:1 | /bool | carry_left
+    var CF:1 | /bool | carry_down
+    var CF:1 | /bool | carry_up
+    var CL:1 | /uchar | steps_left
+    var DX:2 | /ushort | xy
+    var EBP:4 | /uint | pitch
+    var EBX:4 | /uchar * | mark
+    var EDI:4 | /fd2/util/floodfill_step_frame * | step_frame
+    var HASH:5f1013052f:1 | /uchar | y_reload_down
+    var HASH:5f91e04570:1 | /uchar | y_reload_up
+    var HASH:5ff89279d9:1 | /uchar | x_reload
+    var HASH:7e09d1753b1:4 | /undefined4 | return_address
+    var Stack[0x11]:3 | /undefined3 | steps_slot_pad
+    var Stack[0x9]:3 | /undefined3 | x_slot_pad
+    var Stack[0xd]:3 | /undefined3 | y_slot_pad
+0004e16e | 0x38 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_flood_fill_neighbor_step(uchar remaining_steps, uchar * tile_mark, uchar * move_cost_row, uchar * steps_after)
+    var CL:1 | /uchar | steps_left
+    var CL:1 | /uchar | steps
+    var EAX:4 | /uint | eax_value
+    var EBX:4 | /uchar * | mark
+    var ESI:4 | /uchar * | cost_row
+    var HASH:5f1be13061:1 | /byte | flags
 0004e1a6 | 0xd6 | __cdecl | USER_DEFINED | 0x0 | - | - | undefined1 __cdecl fd2_pathfind_to_destination(uint char_ctx, byte src_x, byte src_y, byte range_remaining, uint char_or_aux, byte dst_x, byte dst_y, byte mode_flags, byte * pTile_map, uint pCost_table)
     var EAX:4 | /uint | src_x_uint
 0004e27c | 0xb4 | __watcall | USER_DEFINED | 0x0 | - | - | void __watcall fd2_pathfind_recursive_with_direction(uint reg_edx_xy, uint reg_ebx_state, uint reg_ecx_extra, void * reg_edi_out)
