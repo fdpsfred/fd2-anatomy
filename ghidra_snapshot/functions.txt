@@ -2612,7 +2612,8 @@
 00033aae | 0x43 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_26_init(void)
 00033af1 | 0x1ac | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_27_init(void)
     var EAX:4 | /uint | dialog_ret
-    var EAX:4 | /uint | spell_x
+    var EAX:4 | /fd2/util/party_item_result | sky_key_result
+    var EAX:4 | /uint | spell_y
 00033c9d | 0x11d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_28_init(void)
     var EAX:4 | /uint | rt_char_or_arg
     var EAX:4 | /uint | dialog_ret
