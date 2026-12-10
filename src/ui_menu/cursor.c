@@ -55,41 +55,56 @@ void fd2_cursor_move_up(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_cursor_move_down @ 0x11B9B  (3 callers)
+ * fd2_cursor_move_down @ 0x11B9B
  *
- * Down-arrow (scancode 0x50) battle cursor handler; vertical mirror of
- * fd2_cursor_move_up. Moves the cursor one tile down unless already at the
- * map bottom (world_y == map_height_tiles - 1, no-op). When the cursor sits
- * in the upper part of the viewport (screen_y < 6) or the view is already
- * scrolled to its lowest position (window_origin_y == map_height_tiles - 8),
- * it steps the cursor down one screen row; otherwise it scrolls the view
- * down instead of moving the cursor on screen. Composites a fresh frame
- * except in the plain inner-step case while no battle animation is running
- * (anim_phase == 0), where the main loop redraws on its next tick.
+ * Moves the battle cursor one tile down. fd2_game_main_loop and
+ * fd2_wait_for_action_target_input call it for the Down arrow key, and
+ * fd2_pan_cursor_to_tile_animated calls it once per tile of a pan.
+ *
+ * On the last map row the cursor stays where it is and the frame is
+ * only composited again. Otherwise the cursor's map row goes down by
+ * one, in one of two ways:
+ *   - the cursor is within BATTLE_CURSOR_SCROLL_MARGIN rows of the
+ *     bottom of the view and the view is not yet at the bottom of the
+ *     map: the view scrolls down one row, the cursor keeps its row in
+ *     the view, and the frame is composited;
+ *   - otherwise the cursor moves down one row in the view. The frame is
+ *     composited at once only while a cursor overlay is shown
+ *     (data_fd2_battle_cursor_overlay_mode is not CURSOR_OVERLAY_NONE);
+ *     without an overlay the function returns without drawing.
+ *
+ * The cursor's row in the view is compared signed, so a negative row
+ * moves down in the view. It has no upper bound here: with the view at
+ * the bottom of the map it is incremented together with the map row.
+ *
+ * No arguments, no return value.
  * ---------------------------------------------------------------- */
 void fd2_cursor_move_down(void)
 {
-    uint32 y_limit;
-    y_limit = data_fd2_battle_map_height_tiles - 1;
-    if (y_limit != data_fd2_battle_cursor_world_y) {
-        if ((data_fd2_battle_cursor_screen_y < (int)(BATTLE_VIEW_ROWS - BATTLE_CURSOR_SCROLL_MARGIN))
-            || (data_fd2_battle_map_height_tiles - BATTLE_VIEW_ROWS
-                == data_fd2_battle_view_window_origin_y)) {
-            data_fd2_battle_cursor_world_y =
-                data_fd2_battle_cursor_world_y + 1;
-            data_fd2_battle_cursor_screen_y =
-                data_fd2_battle_cursor_screen_y + 1;
+    uint32 last_row;
+
+    last_row = data_fd2_battle_map_height_tiles - 1;
+    if (last_row != data_fd2_battle_cursor_world_y) {
+        /* The test and the order of the two branches follow the
+         * original (0x11BB3-0x11BED): "> ... - 1" is CMP 5 / JLE,
+         * and the scrolling branch comes first. */
+        if ((data_fd2_battle_cursor_screen_y
+                > (int)(BATTLE_VIEW_ROWS - BATTLE_CURSOR_SCROLL_MARGIN - 1))
+            && (data_fd2_battle_map_height_tiles - BATTLE_VIEW_ROWS
+                != data_fd2_battle_view_window_origin_y)) {
+            /* Near the bottom edge with room to scroll: move the view. */
+            data_fd2_battle_cursor_world_y++;
+            data_fd2_battle_view_window_origin_y++;
+        }
+        else {
+            data_fd2_battle_cursor_world_y++;
+            data_fd2_battle_cursor_screen_y++;
             if (data_fd2_battle_cursor_overlay_mode == CURSOR_OVERLAY_NONE) {
                 return;
             }
         }
-        else {
-            data_fd2_battle_cursor_world_y =
-                data_fd2_battle_cursor_world_y + 1;
-            data_fd2_battle_view_window_origin_y =
-                data_fd2_battle_view_window_origin_y + 1;
-        }
     }
+    /* 0: the palette cycle animation advances with this frame. */
     fd2_composite_battle_frame(0);
 }
 
