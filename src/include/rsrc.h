@@ -46,6 +46,7 @@ enum fdother_resource {
     FDOTHER_TITLE_MENU_PALETTE            = 0x08, /* palette of the title main-menu panel */
     FDOTHER_PARTY_JOIN_FLASH_SPRITES      = 0x09, /* appear-flash frames of fd2_animate_party_addition_with_appear_effect */
     FDOTHER_CHAPTER_INTRO_OVERLAY_SPRITES = 0x0A, /* data_fd2_chapter_intro_menu_overlay_buf_ptr */
+    FDOTHER_TOWN_PICTURE_VARIANT_0        = 0x0B, /* town screen picture, chapter_intro_metadata_entry.category 0 (fd2_chapter_transition_menu) */
     FDOTHER_SHOP_MENU_ATLAS               = 0x0C, /* fd2_run_chapter_intro_menu_main, intro-menu states other than 3 and 5 */
     FDOTHER_CAMP_MENU_ATLAS               = 0x0D, /* fd2_run_chapter_intro_menu_typeB; also the save and load screens */
     FDOTHER_TOWN_MENU_ATLAS               = 0x0E, /* fd2_run_chapter_intro_menu_typeC */
@@ -85,6 +86,8 @@ enum fdother_resource {
     FDOTHER_ENDING_CREDITS_SPRITES        = 0x3A, /* one sprite per credit-roll entry */
     FDOTHER_ENDING_FINAL_IMAGE            = 0x3B, /* last image of the ending */
     FDOTHER_ENDING_CREDITS_INTRO_IMAGE    = 0x3C, /* image shown before the credit roll */
+    FDOTHER_TOWN_PICTURE_VARIANT_1        = 0x3D, /* town screen picture, chapter_intro_metadata_entry.category 1 */
+    FDOTHER_TOWN_PICTURE_VARIANT_2        = 0x3E, /* town screen picture, chapter_intro_metadata_entry.category 2 */
     FDOTHER_SHOP_MENU_ATLAS_STATE_5       = 0x3F, /* fd2_run_chapter_intro_menu_main, intro-menu state 5 */
     FDOTHER_SPEED_MODE_HIT_SFX_BANK       = 0x40, /* data_fd2_audio_speed_mode_attack_sfx_bank_buf_ptr */
     FDOTHER_ATTRACT_SCROLL_SEGMENTS       = 0x45, /* first of the ATTRACT_SCROLL_SEGMENT_COUNT images (0x45..0x49) stacked into the title attract scroll panel */
