@@ -739,9 +739,8 @@ uint16 fd2_decode_dialog_pixel_byte(uint16 state, uint8 **stream);
 void fd2_save_screen_block_to_buffer(uint32 out_buf, uint32 width, uint32 height,
                                      uint32 src_base, uint32 src_offset, uint32 stride);
 #pragma aux fd2_save_screen_block_to_buffer modify [eax ebx ecx edx];
-void *fd2_blit_indexed_sprite_with_alloc(uint32 sprite_hdr, uint32 dst,
-                                         uint32 dst_pitch, uint32 sheet_base,
-                                         uint32 sprite_idx);
+saved_screen_block_header *fd2_blit_indexed_sprite_with_alloc(
+    uint32 sprite_hdr, uint32 dst, uint32 dst_pitch, uint32 x, uint32 y);
 
 /* ---- src/gfx/blittile.c ---- */
 void fd2_blit_24x24_at_window_relative_pos(uint32 world_x, uint32 world_y, uint32 /* enum cursor_sprite */ sprite_idx);

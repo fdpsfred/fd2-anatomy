@@ -67,52 +67,54 @@ void fd2_blit_rectangle(uint32 dst, uint32 dst_pitch, uint32 src,
 /* ----------------------------------------------------------------
  * fd2_blit_indexed_sprite_with_alloc @ 0x15E9E (2 callers)
  *
- * Allocate a "save under" buffer, snapshot the destination region into
- * it, then blit one indexed sprite into the destination.
+ * Draws a sprite with transparent zero pixels at (x, y) of a destination
+ * surface and returns a backup of the pixels it covered, so that the
+ * caller can later put them back.
  *
- * The sprite header (sprite_hdr) carries width/height as the first two
- * signed 16-bit words. The source pixel address is computed as a flat
- * offset from sheet_base:
+ * The block is the sprite's size: width and height are the image_header
+ * words of sprite_hdr, read sign-extended (MOVSX at 0x15EB3, 0x15EB9).
+ * Its top left pixel is block_offset = y * dst_pitch + x bytes past dst.
+ * A buffer of width * height + sizeof(saved_screen_block_header) bytes is
+ * malloc'd, fd2_save_screen_block_to_buffer copies the block into it
+ * behind the header (width, height, block_offset), and
+ * fd2_blit_sprite_with_stride_setup then draws the sprite at
+ * dst + block_offset. malloc's result is not checked.
  *
- *   sprite_data = sheet_base + sprite_idx * dst_pitch
+ * Both callers, fd2_play_dialog_open_animation and
+ * fd2_close_dialog_panels_then_slide_out_to_cursor, slide the dialog-open
+ * sprite across the screen (dst = SCREEN_BASE, dst_pitch = SCREEN_PITCH):
+ * each frame draws it with this function, waits, and hands the returned
+ * buffer to fd2_cleanup_dialog_sprite_buffer, which restores the block
+ * and frees the buffer.
  *
- * (in the dialog-open caller this resolves a destination page offset:
- * sprite_idx and sheet_base are interp_y and interp_x respectively, so
- * sprite_data = interp_y * 0x140 + interp_x).
- *
- * A temp buffer sized width*height + 8 is malloc'd: the +8 is the
- * saved_screen_block_header (width, height, block offset) written by
- * fd2_save_screen_block_to_buffer, followed by the saved pixels. After
- * saving, the sprite is blitted into dst at (sprite_data + dst).
- *
- * Returns the allocated save buffer; the CALLER frees it (via
- * fd2_cleanup_dialog_sprite_buffer, which restores the snapshot first).
- *
- * Args (cdecl, 5x uint32 on stack):
- *   sprite_hdr — sprite header pointer (width word 0, height word 2)
- *   dst        — destination base linear address
- *   dst_pitch  — destination row stride / per-sprite source stride
- *   sheet_base — source base linear address
- *   sprite_idx — source row index (scaled by dst_pitch)
+ * Args (cdecl, all on the stack):
+ *   sprite_hdr - linear address of the sprite: an image_header, then
+ *                width * height pixel bytes (0 = transparent)
+ *   dst        - linear address of the destination surface; also the
+ *                base the backup is copied from
+ *   dst_pitch  - bytes per destination row
+ *   x          - column of the block's top left pixel
+ *   y          - row of the block's top left pixel
+ * Returns: the malloc'd backup buffer.
  * ---------------------------------------------------------------- */
-void *fd2_blit_indexed_sprite_with_alloc(uint32 sprite_hdr, uint32 dst,
-                                         uint32 dst_pitch, uint32 sheet_base,
-                                         uint32 sprite_idx)
+saved_screen_block_header *fd2_blit_indexed_sprite_with_alloc(
+    uint32 sprite_hdr, uint32 dst, uint32 dst_pitch, uint32 x, uint32 y)
 {
     int32 width;
     int32 height;
-    uint32 sprite_data;
-    void *save_buf;
+    uint32 block_offset;
+    saved_screen_block_header *backup;
 
     width = (int16)((image_header *)sprite_hdr)->width;
     height = (int16)((image_header *)sprite_hdr)->height;
-    sprite_data = sprite_idx * dst_pitch + sheet_base;
+    block_offset = y * dst_pitch + x;
 
-    save_buf = malloc(width * height + sizeof(saved_screen_block_header));
-    fd2_save_screen_block_to_buffer((uint32)save_buf, (uint32)width,
-                                    (uint32)height, dst, sprite_data, dst_pitch);
-    fd2_blit_sprite_with_stride_setup(sprite_data + dst, sprite_hdr, dst_pitch);
-    return save_buf;
+    backup = (saved_screen_block_header *)malloc(width * height
+                                                 + sizeof(saved_screen_block_header));
+    fd2_save_screen_block_to_buffer((uint32)backup, (uint32)width,
+                                    (uint32)height, dst, block_offset, dst_pitch);
+    fd2_blit_sprite_with_stride_setup(block_offset + dst, sprite_hdr, dst_pitch);
+    return backup;
 }
 
 /* ----------------------------------------------------------------
