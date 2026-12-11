@@ -4459,32 +4459,25 @@ fd2_collect_pending_death_drops is the same scan for every drop
 kind other than DROP_NONE.
 
 === 0001b6b7 [PLATE]
-fd2_collect_pending_death_drops(out_buffer) — 收集所有「即將死亡」角色的掉落 entries (任何 type).
+fd2_collect_pending_death_drops @ 0x1B6B7
 
-  drop_count = 0
-  for i in 0..party_member_count:
-    if (runtime_char_array[i].bFlags & 1) == 0           // 未標記 dead
-       and runtime_char_array[i].pCombat_aux_block[10] != 0xFF // 掉落 entry 非空 (任何 type)
-       and runtime_char_array[i].wHP_current == 0:       // HP 已歸零 (致命傷)
-       memmove(out_buffer + drop_count*3,
-               &runtime_char_array[i].pCombat_aux_block[10], 3)
-       drop_count++
-  return drop_count
+Gather the drops of the units that have just been killed but are
+not marked dead yet. Scans all data_fd2_battle_runtime_char_count
+records of the battle runtime_char array, whatever their team, and
+for every unit without CHARFLAG_DEAD whose drop.kind is not
+DROP_NONE and whose hp_current is 0, copies its drop_record to
+out_buffer; the records are packed one after another in array
+order. The units themselves are not modified.
 
-每個 3-byte entry 編碼 (見 fd2_process_battle_drop_entries):
-  byte[0] = type (0=item, 1=gold, 2=battle_event, 3=scripted_dialog; 0xFF = 無 entry)
-  byte[1..2] = ushort value
+out_buffer is the address of the caller's drop_record buffer; the
+function does not bound the number of records written. Returns the
+number of records copied.
 
-與 fd2_collect_dead_char_drops 差異: 該函式只收 type==3 (scripted_dialog)，
-本函式收所有 type ≠ 0xFF 的 entry，供物理攻擊 / 法術 / 道具使用 kill 共用.
-
-Body 結尾 tail-call `JMP 0x0001B64D` →
-fd2_count_active_chars_for_team_filter 的 shared POP/RET epilogue 借用，
-回傳 ESI 作 EAX (count).
-
-Callers (4): fd2_player_inline_action_menu_dispatch, fd2_spell_selection_menu_main,
-fd2_execute_ai_physical_attack, fd2_apply_use_effect_dispatch.
-System=battle (drop collection helper).
+The four callers (fd2_execute_ai_physical_attack,
+fd2_player_inline_action_menu_dispatch, fd2_spell_selection_menu_main
+and fd2_apply_use_effect_dispatch) call it once the action has been
+resolved, then run fd2_play_death_animation_and_mark_dead and hand
+the buffer and the count to fd2_process_battle_drop_entries.
 
 === 0001b722 [PLATE]
 fd2_get_inventory_slot_item_id(char_idx, slot_idx) -> item_id (byte)

@@ -1012,9 +1012,9 @@
 0001b653 | 0x64 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_collect_dead_char_drops(uint out_buffer)
     var EBX:4 | /int | i
     var ESI:4 | /int | count
-0001b6b7 | 0x6b | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_collect_pending_death_drops(byte * out_buffer)
-    var EBX:4 | /uint | char_iter
-    var ESI:4 | /uint | drop_count
+0001b6b7 | 0x6b | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_collect_pending_death_drops(uint out_buffer)
+    var EBX:4 | /int | char_idx
+    var ESI:4 | /int | drop_count
 0001b722 | 0x2e | __cdecl | USER_DEFINED | 0x0 | - | - | undefined1 __cdecl fd2_get_inventory_slot_item_id(uint param_1, uint param_2)
 0001b750 | 0xed | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_recalculate_combat_stats(uint char_idx)
     var EAX:4 | /uint | pItem
