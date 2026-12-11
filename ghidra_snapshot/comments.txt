@@ -4033,18 +4033,26 @@ SFX bank (data_fd2_audio_fdother_sfx_bank_buf_ptr = FDOTHER.DAT[0x1F]).
 退出由 fd2_maybe_free_speed_mode_sfx_bank 釋放. System=audio (speed-mode SFX bank swap).
 
 === 0001a7f1 [PLATE]
-fd2_maybe_free_speed_mode_sfx_bank() -- fast-mode cleanup: 釋放 fd2_maybe_load_speed_mode_sfx_bank
-配置的 speed-mode 攻擊命中 SFX sample bank.
+fd2_maybe_free_speed_mode_sfx_bank @ 0x1A7F1
 
-if (data_fd2_ui_game_speed_flag != 0):   // flag @ 0x53AF9
-   free(data_fd2_audio_speed_mode_attack_sfx_bank_buf_ptr)   // ptr @ 0x53B0F
+Releases the fast-mode attack-hit SFX bank that
+fd2_maybe_load_speed_mode_sfx_bank loaded.
 
-呼叫於 fd2_run_full_turn_cycle 的 NPC turn (Phase C) 與 ENEMY turn (Phase E) 退出
-(2 sites @ 0x1A4F0, 0x1A594)，與 fd2_maybe_load_speed_mode_sfx_bank 配對.
+When data_fd2_ui_game_speed_flag is non-zero (fast mode), the buffer at
+data_fd2_audio_speed_mode_attack_sfx_bank_buf_ptr is passed to free().
+The flag is read again here rather than remembered from the load, and
+the pointer is left holding the freed address; the next load overwrites
+it. When the flag is zero nothing happens.
 
-Shared epilogue landing: entry+0x19 @ 0x1A80A = `CALL free; ADD ESP,4; RET`;
-fd2_play_and_free_status_effect_sfx (@ 0x1D518) tail-JMPs here to borrow it.
-void __cdecl, __CHK(8) prologue. System=audio (speed-mode SFX bank free).
+The only caller is fd2_run_full_turn_cycle, from two call sites: after
+the NPC turn (0x1A4F0) and after the ENEMY turn (0x1A594), each paired
+with a fd2_maybe_load_speed_mode_sfx_bank call before that turn.
+
+In the original, the `CALL free; ADD ESP,4; RET` tail at 0x1A80A is also
+the tail of fd2_stop_and_free_status_effect_sfx, which pushes its own
+pointer and jumps there from 0x1D518 (compiler tail merging).
+
+No parameters, no return value.
 
 === 0001a813 [PLATE]
 fd2_fire_chapter_turn_events_for_phase(phase) — 觸發章節 turn-event scripts.
