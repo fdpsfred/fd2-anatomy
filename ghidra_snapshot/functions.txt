@@ -699,8 +699,8 @@
     var Stack[-0x28]:20 | /byte[20] | corner_offsets
 000175a9 | 0x9a | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_backup_dialog_area_to_buffer(void)
     var EAX:4 | /uint | buf_addr
-    var EBX:4 | /uint | row
-    var ESI:4 | /uint | src_row_ptr
+    var EBX:4 | /int | row
+    var ESI:4 | /uchar * | src_row
 00017643 | 0x71 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_restore_dialog_area_from_buffer(void)
     var EBX:4 | /uint | row
     var ESI:4 | /uint | dst_row_ptr

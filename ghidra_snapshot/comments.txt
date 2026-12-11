@@ -2882,21 +2882,26 @@ Sprite indexing: param_1 array's int × 3 + param_2 array's int × 2 = atlas ind
 Counterpart: fd2_close_settings_dialog_with_slide @ 0x176B4 (closes via 4-frame inward-converge animation).
 
 === 000175a9 [PLATE]
-fd2_backup_dialog_area_to_buffer — snapshot a 0x48 × 0x48 pixel region of the working framebuffer to _dialog_area_backup_buffer for "save under" restore-on-close.
+fd2_backup_dialog_area_to_buffer @ 0x175A9
 
-Body:
-  __CHK(0x18);
-  if (_dialog_area_backup_buffer != NULL):
-    free(_dialog_area_backup_buffer);
-  _dialog_area_backup_buffer = malloc(0x1440);                  // 0x48 × 0x48 = 5184 bytes
-  src = _large_game_state_buffer + 0x8088
-      + (cursor_screen_x - 1) * 0x18
-      + (cursor_screen_y - 1) * 0x2AC0;
-  for row = 0..0x47:
-    memmove(_dialog_area_backup_buffer + row * 0x48, src, 0x48);
-    src += 0x1C8;                                                 // working buffer stride
+Save the 3 x 3 battle tiles centred on the cursor tile from the work
+area, so that fd2_restore_dialog_area_from_buffer can put them back.
 
-Anchor: top-left corner at cursor screen pos - 1 tile in both axes (= 1 tile margin around cursor). Used as the "save under" mechanism by fd2_open_settings_dialog_with_slide before drawing a dialog so fd2_restore_dialog_area_from_buffer can put it back.
+A backup left by an earlier call is freed first. The new buffer of
+DIALOG_AREA_BACKUP_SIZE bytes is stored in
+data_fd2_dialog_area_backup_buffer and written to without a check
+for a failed allocation. The saved block starts one tile left of
+and one tile above the cursor tile of the view
+(data_fd2_battle_cursor_screen_x, data_fd2_battle_cursor_screen_y)
+and is DIALOG_AREA_BACKUP_HEIGHT rows of DIALOG_AREA_BACKUP_WIDTH
+bytes. Its rows are WORK_AREA_PITCH bytes apart in the work area and
+follow one another without a gap in the buffer.
+
+fd2_open_settings_dialog_with_slide is the only caller. It takes the
+backup once the battle scene is composed in the work area and before
+it draws the four sliding dialog corners over these tiles; it and
+fd2_close_settings_dialog_with_slide restore the tiles before every
+frame of the slide.
 
 === 00017643 [PLATE]
 fd2_restore_dialog_area_from_buffer — inverse of fd2_backup_dialog_area_to_buffer. Copy the 0x48 × 0x48 patch from _dialog_area_backup_buffer back into the working framebuffer at the cursor corner.
