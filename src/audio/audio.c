@@ -196,54 +196,60 @@ void fd2_play_sfx_with_handle(uint32 sfx_table_base, int sfx_id,
 /* ----------------------------------------------------------------
  * fd2_play_sfx_sample_from_bank @ 0x25b45 (11 callers)
  *
- * One-shot AIL (Miles Sound System) SFX player on the second sample
- * slot (data_fd2_audio_sfx_sample_handle_1, 0x53EE8). Used by battle
- * SFX (enemy_turn_dispatcher, summon variants b/c/d/e/main/minor,
- * execute_summon_spell_cast), field SFX (tile_event_interaction,
- * recruitment_or_branch) and the ending cinematic.
+ * Play one sample of an SFX bank on the second AIL (Miles Sound System)
+ * sample slot, data_fd2_audio_sfx_sample_handle_1. It is the twin of
+ * fd2_play_sfx_with_handle, which drives slot 0; having two slots lets a
+ * sound on this slot play without cutting off one on the other. Callers:
+ * the summon-spell animations (fd2_tick_summon_spell_main_animation_state,
+ * fd2_tick_summon_spell_minor_animation_state, the four
+ * fd2_tick_summon_anim_variant_* functions, fd2_execute_summon_spell_cast),
+ * fd2_enemy_turn_action_dispatcher and fd2_handle_tile_event_interaction
+ * (both play COMMON_SFX_TREASURE when a unit takes a tile-event treasure),
+ * fd2_run_recruitment_or_branch_screen and the title
+ * screen (fd2_title_attract_and_main_menu).
  *
- * Structurally identical to fd2_play_sfx_with_handle except it drives
- * sample slot 1 rather than slot 0; the two slots let an SFX on this
- * channel play without cutting off one on the other.
+ * bank_ptr   -- address of an SFX bank loaded in memory. From bank + 6 it
+ *               holds a table of 4-byte offsets from the bank start:
+ *               sample i spans [bank + offset[i], bank + offset[i + 1]).
+ * sfx_id     -- sample index into that table, or SFX_STOP to only stop
+ *               the slot. Its meaning depends on the bank (enum common_sfx
+ *               for the common bank).
+ * loop_count -- passed unchanged to AIL_set_sample_loop_count.
  *
- * Cdecl, void(uint32 bank_ptr, uint32 sfx_id, uint32 loop_count). The
- * binary's __CHK(0x1c) stack-probe prologue and the unused PUSH/POP EBX
- * register reservation are compiler-injected and not source.
- *
- * Three gates (silent return if any fails):
- *   data_fd2_audio_sfx_driver_available_flag (0x53EF1) != 0
- *   data_fd2_audio_sfx_enabled_flag          (0x51E62) != 0
- *   data_fd2_battle_scripted_cinematic_mode_or_terrain_idx (0x540FF) == 0
- *
- * Then it always stops sample slot 1. sfx_id == -1 is the stop-only
- * path (return after the stop). Otherwise it resolves the sample bank
- * entry (entry = bank_ptr + sfx_id*4): the dword at entry+6 is the
- * sample's byte offset from the bank base, the dword at entry+10 is the
- * sample's end offset; length = end - offset. It then (re)programs the
- * sample slot and starts playback.
+ * Nothing happens unless the SFX driver is available, SFX are enabled in
+ * the settings and data_fd2_battle_scripted_cinematic_mode_or_terrain_idx
+ * is 0. Otherwise the slot is always stopped first; for a real index the
+ * slot is then re-initialised with the sample's address and length, the
+ * loop count is set and playback starts.
  * ---------------------------------------------------------------- */
 void fd2_play_sfx_sample_from_bank(uint32 bank_ptr, uint32 sfx_id,
                                    uint32 loop_count)
 {
     uint32 entry;
+    uint32 sample_addr;
     uint32 sample_offset;
-    uint32 sample_end;
+    uint32 sample_len;
 
-    if (data_fd2_audio_sfx_driver_available_flag == 0) return;
-    if (data_fd2_audio_sfx_enabled_flag == 0) return;
+    /* `if (!flag)` keeps the byte compare CMP byte [mem],0 of 0x25B53 and
+     * 0x25B60; `flag == 0` would load the byte with MOVZX first. */
+    if (!data_fd2_audio_sfx_driver_available_flag) return;
+    if (!data_fd2_audio_sfx_enabled_flag) return;
     if (data_fd2_battle_scripted_cinematic_mode_or_terrain_idx != 0) return;
 
     AIL_stop_sample(data_fd2_audio_sfx_sample_handle_1);
     if (sfx_id == (uint32)SFX_STOP) return;
 
+    /* Address and length are both computed before AIL_init_sample, and the
+     * start offset is read twice: once into the address (0x25B9A) and once
+     * into sample_offset for the length (0x25BA1-0x25BA7). */
     entry = bank_ptr + sfx_id * 4;
+    sample_addr = bank_ptr + *(uint32 *)(entry + 6);
     sample_offset = *(uint32 *)(entry + 6);
-    sample_end = *(uint32 *)(entry + 10);
+    sample_len = *(uint32 *)(entry + 10) - sample_offset;
 
     AIL_init_sample(data_fd2_audio_sfx_sample_handle_1);
     AIL_set_sample_address(data_fd2_audio_sfx_sample_handle_1,
-                           bank_ptr + sample_offset,
-                           sample_end - sample_offset);
+                           sample_addr, sample_len);
     AIL_set_sample_loop_count(data_fd2_audio_sfx_sample_handle_1,
                               loop_count);
     AIL_start_sample(data_fd2_audio_sfx_sample_handle_1);
