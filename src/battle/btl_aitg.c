@@ -316,18 +316,25 @@ int fd2_scan_chars_along_line_with_team_filter(
 /* ----------------------------------------------------------------
  * fd2_mark_tile_unit_adjacent @ 0x146A7
  *
- * Set bit 0x80 ("AoE splash" marker) on the tile overlay byte at
- * offset +6 of the battle tile map, at tile (x, y).
+ * Sets BATTLE_TILE_FLAG_UNIT_ADJACENT in battle_tile.flags of the tile
+ * at (x, y): the tile is next to a marked unit, so a path that enters it
+ * cannot go on. The other bits of the byte are kept.
  *
- * One-tile primitive used by fd2_mark_unit_and_adjacent_tiles to flag
- * the four non-center neighbors of an AoE "+" pattern (the center
- * uses bit 0x40 instead). No in-function bounds check -- the caller
- * is responsible for keeping (x, y) inside the map.
+ * fd2_mark_unit_and_adjacent_tiles, the only caller, calls this for the
+ * left, upper, right and lower neighbours of a unit's tile.
+ *
+ * x and y are not range-checked: the caller keeps them inside the map.
  * ---------------------------------------------------------------- */
 void fd2_mark_tile_unit_adjacent(uint32 x, uint32 y)
 {
-    *(uint8 *)((uint32)data_fd2_battle_tile_map_ptr +
-        (y * data_fd2_battle_map_width_tiles + x) * 4 + (offsetof(battle_tile_map, tiles) + offsetof(battle_tile, flags))) |= BATTLE_TILE_FLAG_UNIT_ADJACENT;
+    uint8 *flags;
+
+    /* The address of the flags byte goes through a local, so that it is
+     * complete before the byte is updated (0x146C3-0x146CD). */
+    flags = (uint8 *)data_fd2_battle_tile_map_ptr +
+        (y * data_fd2_battle_map_width_tiles + x) * sizeof(battle_tile) +
+        (offsetof(battle_tile_map, tiles) + offsetof(battle_tile, flags));
+    *flags |= BATTLE_TILE_FLAG_UNIT_ADJACENT;
 }
 
 /* ----------------------------------------------------------------
