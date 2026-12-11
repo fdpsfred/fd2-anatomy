@@ -392,29 +392,33 @@ void fd2_restore_all_chars_full_hp_mp(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_clear_all_chars_facing @ 0x134E4  (23 callers)
+ * fd2_clear_all_chars_facing @ 0x134E4
  *
- * Reset facing direction (= 0 / south) for every party member, then
- * pause 20 ms for the visual transition. Called at the end of walk
- * sequences and chapter intros to restore default facing.
+ * Turns every unit on the battlefield to face down, then waits 20 ms.
  *
- * Walks the battle runtime_char array (stride RUNTIME_CHAR_SIZE) for
- * party_member_count entries, zeroing sprite_state[1] (= facing,
- * byte +3) in each slot.
+ * Sets runtime_char.facing to FACING_DOWN in the first
+ * data_fd2_battle_runtime_char_count records of the battle array
+ * data_fd2_battle_runtime_char_array_ptr. The count covers the units
+ * of all teams, and no flag is tested, so dead and hidden units are
+ * reset as well. Nothing is redrawn here; the new facing shows the
+ * next time the caller draws the battlefield.
+ *
+ * Callers use it to bring the units back to the default facing after
+ * a walk sequence, a cutscene or an action left them turned.
  * ---------------------------------------------------------------- */
 void fd2_clear_all_chars_facing(void)
 {
-    uint8 *pSlot;
-    int    char_idx;
+    runtime_char *unit;
+    int32         char_idx;
 
-    pSlot = (uint8 *)data_fd2_battle_runtime_char_array_ptr;
+    unit = data_fd2_battle_runtime_char_array_ptr;
     for (char_idx = 0;
-         char_idx < (int)data_fd2_battle_runtime_char_count;
-         char_idx = char_idx + 1) {
-        pSlot[3] = FACING_DOWN;
-        pSlot = pSlot + RUNTIME_CHAR_SIZE;
+         char_idx < data_fd2_battle_runtime_char_count;
+         char_idx++) {
+        unit->facing = FACING_DOWN;
+        unit++;
     }
-    delay(0x14);
+    delay(20);
 }
 
 /* ----------------------------------------------------------------
