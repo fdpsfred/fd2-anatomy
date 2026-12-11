@@ -1342,8 +1342,9 @@
     var EBX:4 | /uint | frame_iter
     var EDI:4 | /uint | pAttacker_bubble_saved
     var EDX:4 | /uint | tmp_edx
-0001ec2a | 0x9d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_compute_combat_bubble_screen_pos(uint out_xy_ptr, uint char_idx)
-    var EBX:4 | /uint | rt_char
+0001ec2a | 0x9d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_compute_combat_bubble_screen_pos(combat_bubble_pos * out_pos, uint char_idx)
+    var EAX:4 | /undefined4 | raised_y
+    var EBX:4 | /fd2/common/runtime_char * | rc
 0001ecc7 | 0x383 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_execute_attack_damage_calculation(int attacker_idx, int defender_idx)
     var AL:1 | /byte | weapon_item_id
     var EAX:4 | /uint | pWeapon_or_enemy
