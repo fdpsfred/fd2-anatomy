@@ -627,95 +627,90 @@ void fd2_animate_spell_projectile_paths(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_show_damage_number @ 0x1E0DB (15 callers)
+ * fd2_show_damage_number @ 0x1E0DB
  *
- * Enqueue a 4-digit floating-damage number over a target's tile. Producer for
- * the FX queue consumed by fd2_animate_spell_projectile_paths: appends four
- * queue slots (one per decimal place: thousands/hundreds/tens/units), so a hit
- * shows the damage rising over the target's head. Called by every
- * apply_*_spell / apply_use_effect / apply_attack_spell_damage / cast_*_spell
- * path after damage/heal resolution.
+ * Queue a number to float over a battle character: the damage dealt, the
+ * HP restored or the amount of a stat bonus. The number takes four
+ * entries of the floating sprite queue, one per slot from left to right,
+ * and is right-aligned in them: a slot the number has no digit for holds
+ * FLOATING_DAMAGE_SPRITE_NONE. fd2_animate_spell_projectile_paths plays
+ * the queue.
  *
- * Parameters (__cdecl, 3 args):
- *   amount         the number to display (a damage or heal value)
- *   marker_char    sprite-id base for the digits: '^' (0x5E, red attack/magic
- *                  damage), 'i' (0x69, green heal/positive), '_' suppress
- *   target_idx     runtime-char index whose tile the number floats over
+ *   amount             the number, printed with "%d"
+ *   digit_zero_sprite  UI sheet sprite of the digit 0 in the colour to
+ *                      use, UI_SPRITE_FLOAT_DIGITS_WHITE or
+ *                      UI_SPRITE_FLOAT_DIGITS_GREEN; the sprites of 1-9
+ *                      follow it. Only the low byte is used.
+ *   target_idx         index of the battle character in
+ *                      data_fd2_battle_runtime_char_array_ptr
  *
- * Viewport cull: if the target is outside the battle view window, nothing is
- * enqueued and the queue count is left unchanged. Note the cull predicate is
- * NOT identical to the sibling spell overlays: the x test uses origin_x-1 as an
- * exclusive lower / origin_x+max_x as an exclusive upper bound; the y test uses
- * origin_y-1 as an inclusive lower / origin_y+max_y as an inclusive upper bound
- * (no +1 on the y upper edge).
+ * Nothing is queued when the character is outside the view window. The
+ * test is not the same in the two directions: x must be from origin_x to
+ * origin_x + width - 1, y from origin_y - 1 to origin_y + height.
  *
- * For each of the four digit positions (digit_iter 0..3, magnitude_threshold
- * stepping 3..0):
- *   - x_offset_queue[base+digit_iter]      = digit_iter*5 + 2  (5px/digit row)
- *   - target_char_idx_queue[base+digit_iter] = target_idx
- *   - re-format the whole number with "%d" and take its length; a digit slot is
- *     shown only once the number is long enough to reach that place
- *     (strlen > magnitude_threshold). When shown:
- *         sprite_id_queue[base+digit_iter] = marker_char + numstr[digit_pos]-'0'
- *     and digit_pos advances to the next formatted character; otherwise the
- *     slot is blanked (sprite_id 0) so the consumer skips it.
- * Finally the queue count (spell_aoe_count_and_fx_queue_idx) advances by 4.
+ * Slot i gets x offset i * FLOATING_DAMAGE_SPRITE_STEP_X + 2 and the
+ * low byte of target_idx. It shows a digit when the printed number is
+ * longer than 3 - i characters, and the digits are taken from the string
+ * in order, so a number of more than four characters shows its first
+ * four and a negative one would start with the sprite 3 below the digit
+ * 0. The queue length
+ * data_fd2_battle_spell_aoe_count_and_fx_queue_idx then grows by
+ * FLOATING_DAMAGE_SPRITES_PER_ENTRY; it is not checked against
+ * FLOATING_DAMAGE_QUEUE_CAPACITY.
  *
- * The 8-byte work buffer is primed from the "    \0" template @ 0x52045 (only 5
- * bytes are copied; the trailing bytes are never read). The original tail-jumps
- * into the shared epilogue (fd2_noop_stub_b43); reproduced here as the return.
+ * The number is printed and measured again for every slot, into an
+ * 8-byte buffer first filled from the "    " template
+ * data_fd2_battle_damage_number_format_buffer.
  * ---------------------------------------------------------------- */
-void fd2_show_damage_number(uint32 amount, uint32 marker_char, uint32 target_idx)
+void fd2_show_damage_number(uint32 amount, uint32 digit_zero_sprite, uint32 target_idx)
 {
+    char digits[8];
+    uint32 slots_after = 3;     /* slots to the right of the current one */
+    uint32 next_digit = 0;
     runtime_char *target;
-    char num_string[8];
-    uint32 digit_iter;
-    uint32 digit_pos;
-    uint32 magnitude_threshold;
-    uint32 len;
     int target_x;
     int target_y;
+    int slot;
+    uint32 len;
 
-    /* prime the 8-byte work buffer with the "    \0" template (5 bytes) */
-    memcpy(num_string, data_fd2_battle_damage_number_format_buffer, 5);
-    magnitude_threshold = 3;
-    digit_pos = 0;
+    /* sprintf overwrites the template before any byte of it is read. */
+    memcpy(digits, data_fd2_battle_damage_number_format_buffer,
+           sizeof(data_fd2_battle_damage_number_format_buffer));
 
     target = &data_fd2_battle_runtime_char_array_ptr[target_idx];
     target_x = target->pos_x;
     target_y = target->pos_y;
 
-    /* viewport cull (see header: asymmetric x<= / y< lower-edge tests) */
-    if ((target_x <= (int)data_fd2_battle_view_window_origin_x - 1) ||
-        (target_x >= (int)(data_fd2_battle_view_window_origin_x +
-                           data_fd2_battle_view_window_width_tiles)) ||
-        (target_y < (int)data_fd2_battle_view_window_origin_y - 1) ||
-        (target_y > (int)(data_fd2_battle_view_window_origin_y +
-                          data_fd2_battle_view_window_height_tiles))) {
+    if (target_x <= (int)data_fd2_battle_view_window_origin_x - 1 ||
+        target_x >= (int)(data_fd2_battle_view_window_origin_x +
+                          data_fd2_battle_view_window_width_tiles) ||
+        target_y < (int)data_fd2_battle_view_window_origin_y - 1 ||
+        target_y > (int)(data_fd2_battle_view_window_origin_y +
+                         data_fd2_battle_view_window_height_tiles))
         return;
-    }
 
-    for (digit_iter = 0; (int)digit_iter < (int)FLOATING_DAMAGE_SPRITES_PER_ENTRY; digit_iter++) {
-        sprintf(num_string, "%d", amount);
+    for (slot = 0; slot < (int)FLOATING_DAMAGE_SPRITES_PER_ENTRY; slot++) {
+        sprintf(digits, "%d", amount);
 
         data_fd2_battle_floating_damage_x_offset_queue
-            [data_fd2_battle_spell_aoe_count_and_fx_queue_idx + digit_iter] =
-                (uint8)(digit_iter * FLOATING_DAMAGE_SPRITE_STEP_X + 2);
+            [data_fd2_battle_spell_aoe_count_and_fx_queue_idx + slot] =
+                (uint8)(slot * FLOATING_DAMAGE_SPRITE_STEP_X + 2);
         data_fd2_battle_floating_damage_target_char_idx_queue
-            [data_fd2_battle_spell_aoe_count_and_fx_queue_idx + digit_iter] =
-                (uint8)target_idx;
+            [data_fd2_battle_spell_aoe_count_and_fx_queue_idx + slot] = (uint8)target_idx;
 
-        len = strlen(num_string);
-        if (magnitude_threshold < len) {
+        len = strlen(digits);
+        /* Unsigned, with the length on the left (0x1E1B9 CMP EDX,EDI / JBE). */
+        if (len > slots_after) {
             data_fd2_battle_floating_damage_sprite_id_queue
-                [data_fd2_battle_spell_aoe_count_and_fx_queue_idx + digit_iter] =
-                    (uint8)(marker_char + num_string[digit_pos] - '0');
-            digit_pos++;
+                [data_fd2_battle_spell_aoe_count_and_fx_queue_idx + slot] =
+                    (uint8)(digit_zero_sprite + digits[next_digit] - '0');
+            next_digit++;
         } else {
             data_fd2_battle_floating_damage_sprite_id_queue
-                [data_fd2_battle_spell_aoe_count_and_fx_queue_idx + digit_iter] = FLOATING_DAMAGE_SPRITE_NONE;
+                [data_fd2_battle_spell_aoe_count_and_fx_queue_idx + slot] =
+                    FLOATING_DAMAGE_SPRITE_NONE;
         }
-        magnitude_threshold--;
+        slots_after--;
     }
 
     data_fd2_battle_spell_aoe_count_and_fx_queue_idx += FLOATING_DAMAGE_SPRITES_PER_ENTRY;

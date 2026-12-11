@@ -197,7 +197,7 @@ void fd2_apply_item_stat_modifier_with_anim(
  * flash (both keyed by the spell id in arg 4), then for every target in
  * the byte array calls fd2_calc_magic_damage(target_id, spell_id): a 0
  * return is a miss (draw the miss indicator), otherwise draw the damage
- * number with glyph 0x5E ('^'). Closes with fd2_composite_battle_frame(0)
+ * number in the white digits (0x5E). Closes with fd2_composite_battle_frame(0)
  * + fd2_animate_spell_projectile_paths().
  *
  * fd2_calc_magic_damage applies the HP decrement internally; this
@@ -249,7 +249,7 @@ void fd2_apply_attack_spell_damage(uint32 caster_idx,
  * per-target impact + full-screen-flash animations, deducts the
  * caster's MP for spell_id, then applies magic damage to every target
  * in the byte array: a miss (damage 0) shows the miss indicator,
- * otherwise the damage number is drawn with glyph 0x5E ('^').
+ * otherwise the damage number is drawn in the white digits (0x5E).
  *
  * Pattern-A SHARED EPILOGUE: the loop-exit JGE 0x2141E falls into
  * fd2_composite_then_animate_projectiles @ 0x21190, whose body is
@@ -332,7 +332,7 @@ void fd2_apply_status_effect_with_anim(int caster_idx,
  * fixed status enum): if the byte is 0 the unit has no such status ->
  * draw the miss indicator; otherwise heal +10 HP via
  * fd2_apply_hp_heal_and_award_xp, draw the heal
- * number (glyph 0x69 = 'i'), clear the status byte, and credit level_mod*4
+ * number (green digits, 0x69), clear the status byte, and credit level_mod*4
  * pending XP (cure XP is 4x level_mod vs 2x for the AP/DP/speed buffs).
  * Closes with fd2_composite_battle_frame(0) + its own POP/RET epilogue.
  *
@@ -478,7 +478,7 @@ void fd2_cast_spell_17_teleport(uint32 caster, uint32 target_count,
  * Plays the heal sparkles (sprite id 0x0D) impact + overlay flicker,
  * then heals every target in the byte array (HP delta + XP credit via
  * fd2_apply_hp_heal_and_award_xp) and shows the heal indicator number
- * (0x69 = 'i') over each. Ends with a Pattern-A SHARED EPILOGUE: the
+ * (green digits, 0x69) over each. Ends with a Pattern-A SHARED EPILOGUE: the
  * loop-exit JMP 0x21190 falls into fd2_composite_then_animate_
  * projectiles, whose body is fd2_composite_battle_frame(0) then
  * fd2_animate_spell_projectile_paths() (inlined here; the wrapper is a
@@ -520,7 +520,7 @@ void fd2_cast_group_hp_heal_spell(uint32 caster_idx, uint32 n_targets,
  * per-target impact + overlay-blink animations, deducts the caster's
  * MP for spell_id, then applies magic damage to every target in the
  * byte array: a miss (damage 0) shows the miss indicator, otherwise
- * the damage number is drawn with glyph 0x5E ('^').
+ * the damage number is drawn in the white digits (0x5E).
  *
  * Pattern-A SHARED EPILOGUE: the loop-exit JGE 0x2128E falls into
  * fd2_composite_then_animate_projectiles @ 0x21190, whose body is
@@ -587,7 +587,7 @@ void fd2_execute_offensive_targeted_spell(int caster, int spell_id,
  * every selected target even though only target[0] is damaged), deducts
  * the caster's MP for spell 9, then applies magic damage to target[0]:
  * a miss (damage 0) shows the miss indicator, otherwise the damage
- * number is drawn with glyph 0x5E ('^'). Finishes by compositing the
+ * number is drawn in the white digits (0x5E). Finishes by compositing the
  * battle frame and animating the projectile paths.
  *
  * damage is the return of fd2_calc_magic_damage: asm 0x214ED CALL leaves
@@ -635,7 +635,7 @@ void fd2_execute_offensive_single_target_spell_id_9(
  * Body is identical to fd2_execute_offensive_targeted_spell: reset the
  * AoE/fx-queue counter, play per-target impact + overlay-blink anims,
  * deduct caster MP, then apply magic damage per target (miss indicator
- * when damage 0, else damage number with glyph 0x5E). The loop-exit
+ * when damage 0, else damage number in the white digits, 0x5E). The loop-exit
  * JGE 0x21320 falls into the Pattern-A SHARED EPILOGUE @ 0x21190
  * (fd2_composite_battle_frame(0) then fd2_animate_spell_projectile_
  * paths(), inlined here) — no explicit RET of its own.
@@ -689,7 +689,7 @@ void fd2_execute_offensive_targeted_spell_variant_b(
  *   if status_flags_block[1] (the AP-buff timer) is 0 (not yet boosted):
  *     advance the shared RNG and set the timer to (rng % 4) + 2 turns,
  *     compute delta = (int)(1.0 + ap * 0.15) (Watcom truncates toward
- *     zero), draw it as a heal-style number (glyph 0x69 = 'i'), add it
+ *     zero), draw it as a heal-style number (green digits, 0x69), add it
  *     to the unit's ap word, and credit level_mod*2 pending XP;
  *   otherwise the unit is already boosted -> draw the miss indicator
  *   (no stacking). Closes with the standard composite + projectile
@@ -781,7 +781,7 @@ void fd2_cast_ap_boost_spell(int caster_unit_id, int num_targets,
  *   if status_flags_block[2] (the DP-buff timer) is 0 (not yet boosted):
  *     advance the shared RNG and set the timer to (rng % 4) + 2 turns,
  *     compute delta = (int)(1.0 + dp * 0.15) (Watcom truncates toward
- *     zero), draw it as a heal-style number (glyph 0x69 = 'i'), add it
+ *     zero), draw it as a heal-style number (green digits, 0x69), add it
  *     to the unit's dp word, and credit level_mod*2 pending XP;
  *   otherwise the unit is already boosted -> draw the miss indicator
  *   (no stacking). Closes with the standard composite + projectile
@@ -877,7 +877,7 @@ void fd2_cast_dp_boost_spell(int caster_unit_id, int num_targets,
  *   boosted):
  *     advance the shared RNG and set the timer to (rng % 4) + 2 turns,
  *     add a fixed +15 to dx_current (speed) and +15 to stat4_current
- *     (evade), draw the +15 as a heal-style number (glyph 0x69 = 'i'),
+ *     (evade), draw the +15 as a heal-style number (green digits, 0x69),
  *     and credit level_mod*2 pending XP;
  *   otherwise the unit is already boosted -> draw the miss indicator
  *   (no stacking). Closes with the standard composite + projectile
@@ -1067,7 +1067,7 @@ void fd2_cast_status_inflict_spell_wrapper(int caster_idx,
  * status_byte_offset is 0),
  * its job_id is not a boss/immune class (0x19 or 0x1A), and a ~50% RNG
  * roll (STATUS_INFLICT_CHANCE_PERCENT) succeeds. On a hit it deals a flat 10-HP bonus damage (drawn with
- * glyph 0x5E = '^'), sets the status byte to a (rng%4)+2 turn timer, and
+ * the white digits, 0x5E), sets the status byte to a (rng%4)+2 turn timer, and
  * credits status_flags_block[0]*8 pending XP (the 8x multiplier is the
  * highest reward tier). On any miss it draws the miss indicator. Closes
  * with fd2_composite_battle_frame(0) followed by a conditional

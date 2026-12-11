@@ -205,8 +205,8 @@ combat_bubble_pos data_fd2_battle_combat_speech_bubble_pos_pairs[2];
  *
  * Producers append 4 entries per call at the running queue index
  * data_fd2_battle_spell_aoe_count_and_fx_queue_idx (advanced by 4 each call):
- *   fd2_show_damage_number (@ 0x1E1C7): per digit, slot = marker_char + digit
- *     value - '0' when the place is significant, else 0 (blank place).
+ *   fd2_show_damage_number (@ 0x1E1C7): per slot, the sprite of digit 0
+ *     (second argument) + digit when the slot shows a digit, else 0 (blank).
  *   fd2_show_miss_indicator (@ 0x1E258): copies a 4-byte "MISS" sprite run:
  *       MOV byte ptr [EDX + EAX*1 + 0x53C6C], BL   ; 8-bit store, stride 1
  * Consumer fd2_animate_spell_projectile_paths (@ 0x1E012) walks slots
@@ -234,7 +234,7 @@ uint8 data_fd2_battle_floating_damage_sprite_id_queue[FLOATING_DAMAGE_QUEUE_CAPA
  *
  * Producers append 4 entries per call at the running queue index
  * data_fd2_battle_spell_aoe_count_and_fx_queue_idx (advanced by 4 each call):
- *   fd2_show_damage_number (@ 0x1E0DB): per digit, slot = digit_iter * 5 + 2
+ *   fd2_show_damage_number (@ 0x1E0DB): per slot i, i * 5 + 2
  *     (5 px per digit, horizontal layout).
  *   fd2_show_miss_indicator (@ 0x1E1E6): per glyph, slot = 8 for the middle
  *     glyph (char_iter == 1), else char_iter * 5 + 2.

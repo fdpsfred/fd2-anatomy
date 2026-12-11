@@ -220,7 +220,7 @@ void fd2_play_rising_pre_cast_effect(int caster_idx, int radius, int radius_step
  *   reset the AoE fx-queue counter, run the per-target impact animation,
  *   run the 2nd-pass status-effect overlay flicker, deduct the caster's MP,
  *   then for each target apply the heal and show the healed amount with the
- *   'i' (0x69, heal/info) indicator. Finishes via the shared spell-finale
+ *   green digits (0x69). Finishes via the shared spell-finale
  *   helper (composite frame + projectile-path animation).
  *
  * Params (cdecl, 4 stack args, the proto types the 4th as int):
