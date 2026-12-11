@@ -133,7 +133,6 @@ extern int32 data_fd2_battle_spell_aoe_count_and_fx_queue_idx;          /* 0x53E
 
 extern const int32 data_fd2_animation_earthquake_screen_shake_params_table[9]; /* 0x52096  3 X-off + 3 Y-off + 3 scale */
 extern const uint8 data_fd2_battle_special_attack_shake_x_offset_table[6];   /* 0x52549  per-sub-frame X-offset cache */
-extern const uint8 data_fd2_battle_spell_bit_mask_lookup_table[8];     /* 0x52024  = {1,2,4,...,0x80}: 1 << bit index, read by fd2_grant_spell_to_char */
 
 extern void (*const data_fd2_battle_spell_handler_table[28])(uint32, uint32, uint8 *); /* 0x51D01 */
 

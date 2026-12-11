@@ -1,21 +1,21 @@
 key	class	target	basis	judge	note	range
 S:0001d7ac:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：要授予的法術編號 spell_id	0001d7a6-0001d7a9,0001d7ac,0001d7d3,0001d7d5,0001d7ec,0001d7ee	agent	三個 PUSH 與 SUB ESP,0x10 後 ESP 為入口 −0x1C，[ESP+0x24] 即入口 +8；載入 EBX 後當有號除以 8（位元組索引）與有號取模 8（位元索引）的被除數	
-M:0001d7b7:R	block_range	`data_fd2_battle_spell_bit_mask_lookup_table`（0x52024 起 8 byte）的第 0～3 byte	0001d7b2,0001d7b7	agent	ESI=0x52024 後兩個 MOVSD 把整張 8 byte 位元遮罩表整段複製到框架；個別 byte 的意義在之後以索引讀框架副本時才出現	len=0x8
-M:0001d7b7:W	block_range	框架 −0x1C 起 8 byte 位元遮罩表副本的第 0～3 byte	0001d7b0,0001d7b7	agent	0x1D7B0 MOV EDI,ESP 時 ESP 為入口 −0x1C；兩個 MOVSD 把 0x52024 的 8 byte 整段寫入框架 −0x1C～−0x15（src/ 的 bit_mask_table[8]）	len=0x8
-M:0001d7b8:R	block_range	`data_fd2_battle_spell_bit_mask_lookup_table` 的第 4～7 byte	0001d7b7,0001d7b8	agent	同一段 8 byte 複製的第二個 MOVSD，ESI 已前進 4	
+M:0001d7b7:R	block_range	資料區 0x52024 的 8 byte 表（區域陣列 `bit_mask` 的初值）的第 0～3 byte	0001d7b2,0001d7b7	agent	ESI=0x52024 後兩個 MOVSD 把整張 8 byte 位元遮罩表整段複製到框架；個別 byte 的意義在之後以索引讀框架副本時才出現	len=0x8
+M:0001d7b7:W	block_range	框架 −0x1C 起 8 byte 位元遮罩表副本的第 0～3 byte	0001d7b0,0001d7b7	agent	0x1D7B0 MOV EDI,ESP 時 ESP 為入口 −0x1C；兩個 MOVSD 把 0x52024 的 8 byte 整段寫入框架 −0x1C～−0x15（src/ 的 bit_mask[8]）	len=0x8
+M:0001d7b8:R	block_range	資料區 0x52024 的 8 byte 表（區域陣列 `bit_mask` 的初值）的第 4～7 byte	0001d7b7,0001d7b8	agent	同一段 8 byte 複製的第二個 MOVSD，ESI 已前進 4	
 M:0001d7b8:W	block_range	框架 −0x1C 起 8 byte 位元遮罩表副本的第 4～7 byte	0001d7b7,0001d7b8	agent	同一段 8 byte 複製的第二個 MOVSD，EDI 已前進 4（寫入框架 −0x18～−0x15）	
 S:0001d7b9:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：runtime_char 陣列索引 char_idx	0001d7a9,0001d7b9-0001d7cd	agent	ESP 為入口 −0x1C，[ESP+0x20] 即入口 +4；乘 0x50 後加上 `data_fd2_battle_runtime_char_array_ptr` 得角色紀錄指標	
 I:0001d7bf:1	stride_part	`runtime_char` 大小 0x50 的乘法分解：×4（SHL 2）	0001d7bd-0001d7c4	agent	EAX=idx<<2，加 idx 得 ×5，再 SHL 4 得 ×0x50，即 runtime_char 的元素大小	
 I:0001d7c4:1	stride_part	`runtime_char` 大小 0x50 的乘法分解：×16（SHL 4）	0001d7bf-0001d7cd	agent	(idx×5)<<4 = idx×0x50，加到 0x53A45 的陣列指標上	
-S:0001d7cf:W	local_var	框架 −0x14 的指標區域變數：第 char_idx 筆 runtime_char 的位址（src/ 的 pChar）	0001d7c7,0001d7cd,0001d7cf	agent	ESP 為入口 −0x1C，[ESP+8] 即 −0x14；寫入陣列指標 + idx×0x50，0x1D7F7 讀回當位元圖基底	
+S:0001d7cf:W	local_var	框架 −0x14 的指標區域變數：第 char_idx 筆 runtime_char 的位址（src/ 的 unit）	0001d7c7,0001d7cd,0001d7cf	agent	ESP 為入口 −0x1C，[ESP+8] 即 −0x14；寫入陣列指標 + idx×0x50，0x1D7F7 讀回當位元圖基底	
 I:0001d7d7:1	compiler_idiom	有號除以 8 前的符號擴展 SAR EDX,0x1F	0001d7d5,0001d7d7,0001d7da,0001d7dd	agent	EDX = spell_id 的符號位元填滿（0 或 −1），供後續偏差修正；src/ 的 / 8 沒有對應數值	
 I:0001d7da:1	compiler_idiom	有號除以 8 的向零取整偏差修正中的 SHL EDX,3	0001d7d7,0001d7da,0001d7dd,0001d7df	agent	EDX 為 −1 時 SHL 3 得 −8 且 CF=1，SBB EAX,EDX 使負數被除數加 7；EDX 為 0 時不變；這是編譯器把有號 /8 換成移位時的偏差，src/ 沒有對應數值	
 I:0001d7df:1	plain_value	除以 8 的移位數 3：位元索引換算成位元組索引	0001d7dd,0001d7df,0001d7e2,0001d7fb	agent	EAX=(spell_id+偏差)>>3 = spell_id/8，存 ECX 當 spells_known_bitmap 的位元組索引；每 byte 8 個位元的單位換算，src/ 寫成 / 8	
-I:0001d7e4:1	named_const	`8`	0001d7e4,0001d7f3,0001d7ff	agent	寫入框架 −0x10 供 IDIV 以記憶體運算元除；餘數 EDX 當 8 項遮罩表副本的索引 【中性寫法】取模的除數 8，等於 0x52024 位元遮罩表（src/spell/spellsel.c 的 static 陣列 data_fd2_battle_spell_bit_mask_lookup_table）的元素數（每 byte 位元數）；src/ 寫成字面值 % 8	
+I:0001d7e4:1	named_const	`8`	0001d7e4,0001d7f3,0001d7ff	agent	寫入框架 −0x10 供 IDIV 以記憶體運算元除；餘數 EDX 當 8 項遮罩表副本的索引 【中性寫法】取模的除數 8，等於 0x52024 位元遮罩表（區域陣列 `bit_mask` 的初值）的元素數（每 byte 位元數）；src/ 寫成字面值 % 8	
 S:0001d7e4:W	spill	框架 −0x10 的 4 byte 暫存槽：IDIV 的除數 8	0001d7e4,0001d7f3	agent	ESP 為入口 −0x1C，[ESP+0xC] 即 −0x10；只用來讓 IDIV 以記憶體運算元除以常數，src/ 沒有對應變數	
 I:0001d7f0:1	compiler_idiom	有號除法前的符號擴展 SAR EDX,0x1F	0001d7ee,0001d7f0,0001d7f3	agent	EDX = spell_id 右移 31 把符號位填滿 EDX，與 EAX 組成 IDIV 的被除數；src/ 的 % 運算沒有對應數值	
 S:0001d7f3:R	spill	框架 −0x10 的 4 byte 暫存槽：IDIV 的除數 8	0001d7e4,0001d7f3	agent	讀回 0x1D7E4 剛寫入的 8；商 EAX 隨即被 0x1D7F7 覆寫，只用餘數 EDX = spell_id % 8	
-S:0001d7f7:R	local_var	框架 −0x14 的指標區域變數：第 char_idx 筆 runtime_char 的位址（src/ 的 pChar）	0001d7cf,0001d7f7,0001d7fb	agent	讀回 0x1D7CF 寫入的角色紀錄指標當 [ECX+EAX+0x1A] 的基底	
+S:0001d7f7:R	local_var	框架 −0x14 的指標區域變數：第 char_idx 筆 runtime_char 的位址（src/ 的 unit）	0001d7cf,0001d7f7,0001d7fb	agent	讀回 0x1D7CF 寫入的角色紀錄指標當 [ECX+EAX+0x1A] 的基底	
 M:0001d7fb:R	array_elem	`runtime_char` +0x1A `spells_known_bitmap`（5 byte 已學法術位元圖）的第 spell_id/8 byte	0001d7df,0001d7e2,0001d7f7,0001d7fb	agent	EAX=角色紀錄指標、ECX=spell_id/8；讀出該 byte 準備 OR 上位元遮罩	
 S:0001d7ff:R	local_array_elem	框架 −0x1C 起 8 byte 位元遮罩表副本的第 spell_id%8 項（值 1<<(spell_id%8)）	0001d7b0,0001d7f3,0001d7ff	agent	ESP 為入口 −0x1C，[ESP+EDX] 以 IDIV 的餘數為索引讀 0x1D7B7 複製進來的副本，OR 進位元圖的 byte	
 M:0001d802:W	array_elem	`runtime_char` +0x1A `spells_known_bitmap` 的第 spell_id/8 byte	0001d7fb,0001d7ff,0001d802	agent	寫回 OR 上法術位元後的 byte，與 0x1D7FB 的讀取同一位址	

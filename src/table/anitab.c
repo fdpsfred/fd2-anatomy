@@ -76,8 +76,8 @@ const uint8 data_fd2_animation_status_overlay_flicker_color_template[30] = {
  * opaque pixel as color_base + ((pixel + tint_offset) & 7)
  * (ADD AL,AH / AND AL,DH / ADD AL,DL @ 0x4DC6B..0x4DC6F, DH = 7).
  *
- * Read-only; the table ends where
- * data_fd2_battle_spell_bit_mask_lookup_table begins (0x52024).
+ * Read-only; the table ends where the initial value of
+ * fd2_grant_spell_to_char's local array bit_mask begins (0x52024).
  */
 const uint8 data_fd2_animation_spell_overlay_blink_color_base_table[30] = {
     0x20,0x20,0x20,0x20,0x08,0x08,0x08,0x08,

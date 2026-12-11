@@ -44,7 +44,7 @@
 - `data_fd2_animation_status_overlay_flicker_color_template`：0x51F15，30 byte。0x1C2EF `MOV ECX,0x7`、0x1C2F6 `MOV ESI,0x51f15`、0x1C2FB REP MOVSD（28 byte）、0x1C2FD MOVSW（2 byte）；0x1C34B `MOVZX EAX,byte ptr [ESP+EBP]` 零擴充讀 1 byte，所以是 `uint8`。索引是第 2 個參數（0x1C2EB），沒有範圍檢查；呼叫者傳入的法術編號是 0x0D～0x1B，都在 30 項之內。
 - `fd2_animate_spell_impact_per_target` 的三個區域陣列 `first_sprite`、`frame_count`、`frame0_sfx` 的初值：0x51F33、0x51F54、0x51F75，各 33 byte，src/ 沒有對應的全域。三段都是 `MOV ECX,0x8`／REP MOVSD（32 byte）加 MOVSB（1 byte）：0x1C4E4-0x1C4F4、0x1C4F5-0x1C503、0x1C504-0x1C514。讀取都是 MOVZX 或 byte 比較：0x1C67B（精靈索引，加畫格數後在 0x1C688 當 [0x53AD1] 精靈表的索引）、0x1C66F（畫格數，0x1C673 當迴圈上限）、0x1C647 `CMP byte ptr [ESP+EBP+0x24],0x0` 與 0x1C650（音效樣本索引，0x1C655 推入成為 `fd2_play_sfx_with_handle` 的第 2 個參數，音效庫是 [0x53B13]）。所以都是 `uint8`。索引是第 2 個參數法術編號（0x1C4DD），沒有範圍檢查；三張表只有 33 項（法術 0x00～0x20），法術編號 0x21～0x23 是否會傳進來不在本單位查核。音效樣本索引沒有 enum：`param_fd2_play_sfx_with_handle` 已決定法術音效庫的索引保留數字。
 - `data_fd2_battle_job_magic_resist_table`：0x51F96，0x70 byte（28 個 dword）。0x1C76E `MOV ECX,0x1c`、0x1C773 `MOV EDI,ESP`、0x1C775 `MOV ESI,0x51f96`、0x1C77A REP MOVSD；0x1C7AB 以 `[ESP+ESI*4-4]` 讀副本，ESI 是 0x1C792 零擴充讀出的 `runtime_char.job_id`。號性依據見「設計」。內容與 src/ 的初值逐 byte 相同（第 26 項 10、第 27 項 7）。
-- data_fd2_animation_spell_overlay_blink_color_base_table：0x52006，30 byte。0x1CD2C `MOV ECX,0x7`、0x1CD33 `MOV ESI,0x52006`、0x1CD38 REP MOVSD、0x1CD3A MOVSW；0x1CDE9 `MOVZX EAX,byte ptr [ESP+EBP+0x4]` 零擴充讀 1 byte，所以是 `uint8`。表在 0x52024 結束，接著是 `data_fd2_battle_spell_bit_mask_lookup_table`（別的單位）。
+- data_fd2_animation_spell_overlay_blink_color_base_table：0x52006，30 byte。0x1CD2C `MOV ECX,0x7`、0x1CD33 `MOV ESI,0x52006`、0x1CD38 REP MOVSD、0x1CD3A MOVSW；0x1CDE9 `MOVZX EAX,byte ptr [ESP+EBP+0x4]` 零擴充讀 1 byte，所以是 `uint8`。表在 0x52024 結束，接著是 `data_fd2_battle_spell_bit_mask_lookup_table`（別的單位；`fd2_grant_spell_to_char` 的區域陣列 `bit_mask` 的初值）。
 - 唯讀：範圍內的存取只有上述各段的取位址（有 fixup 的 `MOV ESI,imm32`）與 MOVSD／MOVSW／MOVSB 讀取，沒有寫入（`tools/data_evidence/` 的 `access.tsv` 中 0x51EE5～0x52023 沒有 W），全部宣告成 `const`。
 - 內容：以 `read_memory` 讀 0x51EE5 起 0x13F byte，與 src/ 現有的初值逐 byte 相同；拆開與改名不改變任何 byte。
 
@@ -173,8 +173,8 @@ src/ 的修改只有：一張表拆成兩張（內容與順序不變）、一個
       * opaque pixel as color_base + ((pixel + tint_offset) & 7)
       * (ADD AL,AH / AND AL,DH / ADD AL,DL @ 0x4DC6B..0x4DC6F, DH = 7).
       *
-      * Read-only; the table ends where
-      * data_fd2_battle_spell_bit_mask_lookup_table begins (0x52024).
+      * Read-only; the table ends where the initial value of
+      * fd2_grant_spell_to_char's local array bit_mask begins (0x52024).
       */
      ```
 7. `src/include/ui_menu.h`：只改兩行的行尾註解：
