@@ -746,6 +746,30 @@ class SrcParsing(unittest.TestCase):
         s2 = self.parse("int fd2_wide(uint32 k)\n{\n}\n", hdr.replace("uint32 /* enum e */ k", "uint32 k"))
         self.assertEqual(ga.compare_src_signatures(s2, None) + ga.compare_enum_widths(s2), [])
 
+    def test_stale_header_names(self):
+        root = TEST / "c_stale"
+        shutil.rmtree(root, ignore_errors=True)
+        (root / "src" / "include").mkdir(parents=True)
+        (root / "tests").mkdir()
+        (root / "src" / "include" / "t.h").write_text(
+            "/* data_fd2_gone and fd2_live(), data_fd2_tab_*_x, data_fd2_pre_ and\n"
+            " * fd2_gone_fn; data_fd2_script_NNN; data_fd2_macro; fd2_test_main */\n"
+            "#define data_fd2_macro data_fd2_real\n"
+            "extern int data_fd2_real;  // data_fd2_real, data_fd2_also_gone\n"
+            "void fd2_live(void);\n", encoding="utf-8")
+        (root / "src" / "a.c").write_text("/* data_fd2_only_in_a_c_comment */\nint data_fd2_real;\n"
+                                          "void fd2_live(void)\n{\n}\n", encoding="utf-8")
+        (root / "tests" / "gen.py").write_text("x = '-Dmain=fd2_test_main'\n", encoding="utf-8")
+        d = ga.stale_header_names(root / "src", root / "tests")
+        self.assertEqual([(x.name, x.where, x.kind, x.scope) for x in d],
+                         [("data_fd2_gone", "src/include/t.h:1", "stale-name", "type"),
+                          ("fd2_gone_fn", "src/include/t.h:2", "stale-name", "type"),
+                          ("data_fd2_also_gone", "src/include/t.h:4", "stale-name", "type")])
+
+    def test_real_headers_name_no_stale_identifier(self):
+        self.assertEqual(ga.stale_header_names(), [])
+        self.assertIn("stale-name", ga.TYPE_KIND_ORDER)
+
     def test_real_src_annotates_every_enum_on_one_width(self):
         src = ga.parse_src()
         self.assertEqual(ga.compare_enum_widths(src), [])

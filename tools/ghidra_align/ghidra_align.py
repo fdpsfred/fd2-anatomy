@@ -1989,6 +1989,49 @@ def compare_src_signatures(src: Src, names) -> list[Diff]:
     return diffs
 
 
+GAME_NAME = re.compile(r"\b(?:data_fd2|fd2)_\w+")
+TESTS = REPO / "tests"
+
+
+def stale_header_names(root: Path = SRC, tests: Path = TESTS) -> list[Diff]:
+    """`stale-name`: a game identifier (fd2_..., data_fd2_...) in a comment of a header under
+    root/include that is no identifier of the code: not in any code token or preprocessor line of
+    root, nor in the text of a .c / .h / .py file directly under tests (names the test build
+    defines). A header belongs to no function, so a name that a rename left behind in its
+    comments is not found by the rewrite of any function. A name written as a pattern is not
+    one: ending in "_", or followed by "*", "<" or "N" placeholders ("_NNN")."""
+    known: set[str] = set()
+    files = sorted(p for p in root.rglob("*") if p.suffix in (".c", ".h") and p.is_file())
+    toks_of = {}
+    for p in files:
+        toks_of[p] = tokenize(p.read_text(encoding="utf-8", errors="replace"))
+        for t in toks_of[p]:
+            if t.kind == "id":
+                known.add(t.text)
+            elif t.kind == "pp":
+                known.update(GAME_NAME.findall(t.text))
+    if tests.is_dir():
+        for p in sorted(tests.iterdir()):
+            if p.suffix in (".c", ".h", ".py") and p.is_file():
+                known.update(GAME_NAME.findall(p.read_text(encoding="utf-8", errors="replace")))
+    out = []
+    for p in files:
+        if p.parent.name != "include":
+            continue
+        rel = p.relative_to(root.parent).as_posix()
+        for t in toks_of[p]:
+            if t.kind not in ("comment", "lcomment"):
+                continue
+            for m in GAME_NAME.finditer(t.text):
+                name, after = m.group(0), t.text[m.end():m.end() + 1]
+                if name in known or name.endswith("_") or after in ("*", "<") or re.search(r"_N+$", name):
+                    continue
+                line = t.line + t.text.count("\n", 0, m.start())
+                out.append(Diff(name, f"{rel}:{line}", "stale-name",
+                                "named in a header comment, no identifier of src/", "type"))
+    return out
+
+
 def compare_enum_widths(src: Src) -> list[Diff]:
     """One `enum-width` per enum that src/ annotates on integers of more than one width."""
     out = []
@@ -2009,7 +2052,7 @@ TYPE_KIND_ORDER = ["src-ambiguous", "src-unparsed", "type-missing", "type-duplic
                    "type-category", "type-kind", "struct-size", "field-missing", "field-extra",
                    "field-name", "field-type", "enum-member-missing", "enum-member-extra",
                    "enum-value", "typedef-type", "ghidra-only-type", "enum-undefined", "enum-width",
-                   "define-int",
+                   "stale-name", "define-int",
                    "global-no-src", "global-no-ghidra", "global-duplicate", "global-undefined",
                    "global-mid-data", "global-type"]
 
@@ -2054,6 +2097,7 @@ def analyze(facts_dir: Path, src_root: Path = SRC, rec_dir: Path = RECORDS,
         gtypes, grows = load_type_facts(facts_dir)
         diffs += compare_types(gtypes, src.types)
         diffs += compare_enum_widths(src)
+        diffs += stale_header_names(src_root)
         diffs += compare_globals(grows, src.types)
     return Result(funcs, src, kept, no_src, diffs, errs, gtypes, grows)
 
@@ -2103,11 +2147,12 @@ def run(out_dir: Path, only: list[str] | None, show_all: bool) -> int:
 
 def run_src_only(only: list[str] | None, src_root: Path = SRC) -> int:
     """The checks that need src/ alone (no Ghidra): compare_src_signatures of the functions in
-    only (None: all), and with no --only compare_enum_widths as well. One line per difference."""
+    only (None: all), and with no --only compare_enum_widths and stale_header_names as well. One line per difference."""
     src = parse_src(src_root)
     diffs = compare_src_signatures(src, only)     # a name src/ does not define has nothing to compare
     if only is None:
         diffs += compare_enum_widths(src)
+        diffs += stale_header_names(src_root)
     for x in diffs:
         print(f"{x.scope} {x.where} {x.name} {x.kind} {x.detail}")
     print(f"src-only differences: {len(diffs)}")

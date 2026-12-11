@@ -49,7 +49,7 @@ enum chapter_battle_setup_const {
 
 typedef struct {
     uint8 turn;          /* +0  turn the event fires on (equal to data_fd2_battle_turn_counter); the shipped data also holds 0xFF here, which the code compares like any other turn */
-    uint8 handler_idx;   /* +1  index into data_fd2_battle_ai_post_action_consequence_table */
+    uint8 handler_idx;   /* +1  index into data_fd2_chapter_event_handler_table */
     uint8 phase;         /* +2  phase argument of fd2_fire_chapter_turn_events_for_phase it fires in: the team whose turn starts next */ /* enum team */
 } chapter_turn_event;
 
@@ -59,7 +59,7 @@ ASSERT_OFFSET(chapter_turn_event, phase,       0x02);
 ASSERT_SIZE(chapter_turn_event, 3);
 
 typedef struct {
-    uint8 handler_idx;   /* +0  index into data_fd2_battle_ai_post_action_consequence_table, 0xFF = none */
+    uint8 handler_idx;   /* +0  index into data_fd2_chapter_event_handler_table, 0xFF = none */
     uint8 trigger;       /* +1  matched against the third argument of fd2_check_tile_event_post_action */ /* enum tile_event_trigger */
 } tile_step_event;
 
