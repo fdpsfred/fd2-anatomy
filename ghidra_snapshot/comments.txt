@@ -2308,14 +2308,25 @@ also its index into data_fd2_field_map_tile_event_consumed_flags_ptr
 walks the unit to the found chest to take its contents.
 
 === 00015e71 [PLATE]
-fd2_cleanup_dialog_sprite_buffer(sprite_buf, dst, dst_pitch) — restore screen block from sprite_buf back to dst at dst_pitch, then free sprite_buf.
+fd2_cleanup_dialog_sprite_buffer @ 0x15E71
 
-Body:
-  __CHK(0x14);
-  fd2_restore_screen_block_from_buffer(sprite_buf, dst, dst_pitch);
-  free(sprite_buf);
+Put a saved screen block back and release it. saved_block is a
+saved_screen_block_header followed by width * height pixel bytes;
+fd2_restore_screen_block_from_buffer copies the pixels to
+dst + saved_block->offset, stride bytes per row, and then the block
+is freed. dst and stride are the surface the block was saved from:
+the screen, or the battle view in the work area.
 
-Pairs with fd2_blit_indexed_sprite_with_alloc / fd2_alloc_and_blit_indexed_sprite_chunk — undoes the sprite blit by restoring the pre-blit screen content from sprite_buf's saved-pixels area, then releases the temp buffer.
+The blocks come from fd2_alloc_and_blit_indexed_sprite_chunk and
+fd2_blit_indexed_sprite_with_alloc, which save what a sprite covers
+before drawing it, and from the dialog band layers that
+fd2_play_dialog_open_animation saves with
+fd2_save_screen_block_to_buffer. Every block is a malloc block.
+
+In the original the tail at 0x15E94 (CALL free, ADD ESP 4, POP EBX,
+RET) is also entered by a JMP from fd2_open_char_status_screen
+(0x17D6A) and fd2_play_game_over_sequence (0x22EF1) to free a buffer
+of their own; each rebuilt function has its own tail.
 
 === 00015e9e [PLATE]
 fd2_blit_indexed_sprite_with_alloc(sprite_hdr, dst, dst_pitch, sheet_base, sprite_idx) → void* — allocate a save buffer, snapshot the destination region, then blit one indexed sprite into it.

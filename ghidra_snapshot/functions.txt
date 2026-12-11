@@ -3,8 +3,9 @@
 00010010 | 0x610 | __cdecl | USER_DEFINED | 0x7fffffff | - | - | void __cdecl fd2_load_save_and_init_engine(void)
     var EAX:4 | /undefined4 | save
     var EAX:4 | /undefined4 | fp
-    var EAX:4 | /undefined4 | checksum_tile_resource_or_backup
+    var EAX:4 | /undefined4 | checksum_or_tile_resource
     var EAX:4 | /undefined4 | sprite_slot
+    var EAX:4 | /undefined4 | backup
     var EBX:4 | /undefined4 | i
     var HASH:3f52c93c33:4 | /undefined4 | oom_message
 00010620 | 0x32 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_check_keyboard_buffer_nonempty(void)
@@ -587,7 +588,7 @@
     var EBX:4 | /int | x
     var Stack[-0x10]:4 | /int | y
     var Stack[-0x18]:8 | /fd2/battle/tile_info | info
-00015e71 | 0x2d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cleanup_dialog_sprite_buffer(uint param_1, uint param_2, uint param_3)
+00015e71 | 0x2d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cleanup_dialog_sprite_buffer(saved_screen_block_header * saved_block, uint dst, uint stride)
 00015e9e | 0x70 | __cdecl | USER_DEFINED | 0x0 | - | - | undefined4 __cdecl fd2_blit_indexed_sprite_with_alloc(uint sprite_hdr, uint dst, uint dst_pitch, short * sheet_base, uint sprite_idx)
     var EAX:4 | /uint | tmp_buf
     var EAX:4 | /uint | save_handle
