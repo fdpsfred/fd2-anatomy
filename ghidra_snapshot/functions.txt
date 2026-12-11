@@ -396,8 +396,8 @@
     var EBX:4 | /uint | pChar
     var EDX:4 | /uint | team
     var ESI:4 | /uint | char_iter
-00014625 | 0x82 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_mark_unit_and_adjacent_tiles(uint param_1, uint param_2)
-    var EAX:4 | /uint | overlay_byte_ptr
+00014625 | 0x82 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_mark_unit_and_adjacent_tiles(uint x, uint y)
+    var EAX:4 | /uint | flags_addr
 000146a7 | 0x2a | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_mark_tile_unit_adjacent(uint x, uint y)
     var EAX:4 | /byte * | flags
 000146d1 | 0x71 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_mark_char_occupant_tiles_for_team(uint exclude_idx, uint team_selector)

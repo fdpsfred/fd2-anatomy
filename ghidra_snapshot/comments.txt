@@ -1750,18 +1750,18 @@ Body:
 Renders a threat / AoE-coverage overlay during action target selection — shows where enemies (or allies) can be hit by the current pick.
 
 === 00014625 [PLATE]
-fd2_mark_aoe_plus_pattern_at(x, y) — mark a "+" 5-tile pattern (center + 4 neighbors) on the battle tile map overlay byte at offset +6.
+fd2_mark_unit_and_adjacent_tiles @ 0x14625
 
-Body:
-  __CHK(0x14);
-  if (x != 0):                            fd2_set_tile_overlay_bit_80(x - 1, y);   // left neighbor
-  if (y != 0):                            fd2_set_tile_overlay_bit_80(x, y - 1);   // upper neighbor
-  if (x < map_width_tiles - 1):           fd2_set_tile_overlay_bit_80(x + 1, y);   // right neighbor
-  if (y < map_height_tiles - 1):          fd2_set_tile_overlay_bit_80(x, y + 1);   // lower neighbor
-  // Center: set bit 0x40 (different from neighbors which use bit 0x80):
-  _battle_tile_map[(y * map_width_tiles + x) * 4 + 6] |= 0x40;
+Marks a unit standing at (x, y) in battle_tile.flags: the unit's own
+tile gets BATTLE_TILE_FLAG_UNIT (a path cannot enter it), and each of
+the left, upper, right and lower neighbours that lies inside the map
+gets BATTLE_TILE_FLAG_UNIT_ADJACENT through
+fd2_mark_tile_unit_adjacent (a path that enters it cannot go on).
+The other bits of each flags byte are kept.
 
-Center marker is bit 0x40 ("primary target") while 4 neighbors use bit 0x80 ("AoE splash"). Each tile gets its 2-tile boundary checked before marking. Used to render threat / AoE preview overlay during action target selection.
+fd2_paint_threat_overlay_for_team, the only caller, passes the
+runtime_char pos_x and pos_y of each unit it marks, so the unit's own
+tile is not range-checked.
 
 === 000146a7 [PLATE]
 fd2_mark_tile_unit_adjacent @ 0x146A7
