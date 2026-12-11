@@ -342,8 +342,16 @@ void fd2_mark_tile_unit_adjacent(uint32 x, uint32 y)
 /* ----------------------------------------------------------------
  * fd2_mark_unit_and_adjacent_tiles @ 0x14625
  *
- * Mark a "+" 5-tile pattern on tile overlay: center gets bit
- * 0x40, four neighbors get bit 0x80.
+ * Marks a unit standing at (x, y) in battle_tile.flags: the unit's own
+ * tile gets BATTLE_TILE_FLAG_UNIT (a path cannot enter it), and each of
+ * the left, upper, right and lower neighbours that lies inside the map
+ * gets BATTLE_TILE_FLAG_UNIT_ADJACENT through
+ * fd2_mark_tile_unit_adjacent (a path that enters it cannot go on).
+ * The other bits of each flags byte are kept.
+ *
+ * fd2_paint_threat_overlay_for_team, the only caller, passes the
+ * runtime_char pos_x and pos_y of each unit it marks, so the unit's own
+ * tile is not range-checked.
  * ---------------------------------------------------------------- */
 void fd2_mark_unit_and_adjacent_tiles(uint32 x, uint32 y)
 {
@@ -351,12 +359,20 @@ void fd2_mark_unit_and_adjacent_tiles(uint32 x, uint32 y)
         fd2_mark_tile_unit_adjacent(x - 1, y);
     if (y != 0)
         fd2_mark_tile_unit_adjacent(x, y - 1);
-    if ((int)x < (int)data_fd2_battle_map_width_tiles - 1)
+    /* The right and lower edges are signed compares (JGE at 0x14663 and
+     * 0x1467A). */
+    if ((int32)x < data_fd2_battle_map_width_tiles - 1)
         fd2_mark_tile_unit_adjacent(x + 1, y);
-    if ((int)y < (int)data_fd2_battle_map_height_tiles - 1)
+    if ((int32)y < data_fd2_battle_map_height_tiles - 1)
         fd2_mark_tile_unit_adjacent(x, y + 1);
+
+    /* The address is summed as an integer so that the tile offset is
+     * complete before the map pointer is added (0x14690-0x1469E); pointer
+     * arithmetic folds it into one OR [EAX+EBX*4+6]. */
     *(uint8 *)((uint32)data_fd2_battle_tile_map_ptr +
-        (y * data_fd2_battle_map_width_tiles + x) * 4 + (offsetof(battle_tile_map, tiles) + offsetof(battle_tile, flags))) |= BATTLE_TILE_FLAG_UNIT;
+        (y * data_fd2_battle_map_width_tiles + x) * sizeof(battle_tile) +
+        (offsetof(battle_tile_map, tiles) + offsetof(battle_tile, flags))) |=
+        BATTLE_TILE_FLAG_UNIT;
 }
 
 /* ----------------------------------------------------------------

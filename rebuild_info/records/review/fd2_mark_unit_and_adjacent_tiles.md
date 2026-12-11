@@ -1,0 +1,15 @@
+# fd2_mark_unit_and_adjacent_tiles
+
+判斷者：agent
+
+| asm | src | 判斷 | 理由 |
+| --- | --- | --- | --- |
+| 00014625-00014630 | src/battle/btl_aitg.c:356-357 | 行為相同 | 編譯器序言 `PUSH 0x14`、`CALL __CHK`（0x36CD7）的堆疊探測，由建置選項產生，src/ 沒有對應的敘述；`PUSH EBX`、`PUSH ESI` 保存兩個被呼叫者保存的暫存器（存 x 與 y），沒有 `SUB ESP`。入口後不讀 EAX、EDX 的入口值 |
+| 00014631-00014635 | src/battle/btl_aitg.c:356 | 行為相同 | `MOV EBX,[ESP+0xC]`、`MOV ESI,[ESP+0x10]`：`__CHK` 返回後 ESP 回到入口值，再推了 8 byte，所以讀的是入口 +4 的第 1 個堆疊參數 x 與入口 +8 的第 2 個堆疊參數 y，與 src/ 的 `(uint32 x, uint32 y)` 在 `battle.h` 沒有 pragma 的堆疊呼叫原型相同；唯一呼叫者 fd2_paint_threat_overlay_for_team 傳 `pos_x`、`pos_y` 並以 `ADD ESP,0x8` 清除 |
+| 00014639-00014647 | src/battle/btl_aitg.c:358-359 | 行為相同 | `TEST EBX,EBX`／`JZ 0x1464A`：x 為 0 時跳過，與 `if (x != 0)` 相同；`PUSH ESI`（第 2 個參數 y）、`LEA EAX,[EBX-1]`、`PUSH EAX`（第 1 個參數 x − 1）、`CALL 0x146A7`（fd2_mark_tile_unit_adjacent，重建版 `CALL` 的自我相對 fixup 指向同名函式）、`ADD ESP,0x8` 呼叫者清除，與 `fd2_mark_tile_unit_adjacent(x - 1, y)` 的參數順序相同 |
+| 0001464a-00014658 | src/battle/btl_aitg.c:360-361 | 行為相同 | `TEST ESI,ESI`／`JZ 0x1465B`：y 為 0 時跳過；`LEA EAX,[ESI-1]`、`PUSH EAX`（第 2 個參數 y − 1）、`PUSH EBX`（第 1 個參數 x）、`CALL 0x146A7`、`ADD ESP,0x8`，與 `fd2_mark_tile_unit_adjacent(x, y - 1)` 相同 |
+| 0001465b-0001466f | src/battle/btl_aitg.c:362-365 | 行為相同 | `MOV EAX,[0x53AC1]` 讀 data_fd2_battle_map_width_tiles（`int32`，32 位元，重建版 fixup 指向同名符號）、`DEC EAX` 算寬度 − 1；`CMP EBX,EAX`／`JGE 0x14672` 是有號比較，x ≥ 寬度 − 1 時跳過。src/ 的 `(int32)x < data_fd2_battle_map_width_tiles - 1` 兩邊都是有號 32 位元，邊界值（x = 寬度 − 1）不呼叫，相同；寬度為 0 時寬度 − 1 = −1，有號比較下任何非負 x 都不呼叫，兩邊一致。`PUSH ESI`（y）、`LEA EAX,[EBX+1]`、`PUSH EAX`（x + 1）、`CALL 0x146A7`、`ADD ESP,0x8`，與 `fd2_mark_tile_unit_adjacent(x + 1, y)` 相同 |
+| 00014672-00014686 | src/battle/btl_aitg.c:366-367 | 行為相同 | `MOV EAX,[0x53AC5]` 讀 data_fd2_battle_map_height_tiles（`int32`，fixup 指向同名符號）、`DEC EAX`；`CMP ESI,EAX`／`JGE 0x14689` 有號比較，y ≥ 高度 − 1 時跳過，與 `(int32)y < data_fd2_battle_map_height_tiles - 1` 相同。`LEA EAX,[ESI+1]`、`PUSH EAX`（y + 1）、`PUSH EBX`（x）、`CALL 0x146A7`、`ADD ESP,0x8`，與 `fd2_mark_tile_unit_adjacent(x, y + 1)` 相同。四次呼叫的順序左、上、右、下與 src/ 相同 |
+| 00014689-0001469e | src/battle/btl_aitg.c:369-374 | 行為相同 | `IMUL ESI,[0x53AC1]` 是 y × data_fd2_battle_map_width_tiles，取乘積低 32 位元（src/ 的 `uint32 * int32` 為無號乘法，低 32 位元與有號乘法相同）；`LEA EAX,[EBX+ESI*1]` 加 x，`SHL EAX,0x2` 乘 `sizeof(battle_tile)`（4），溢位丟棄，與 src/ 的 32 位元無號運算相同；`MOV EBX,[0x53A51]` 讀 data_fd2_battle_tile_map_ptr（fixup 指向同名符號）、`ADD EAX,EBX`、`ADD EAX,0x6` 加 `offsetof(battle_tile_map, tiles) + offsetof(battle_tile, flags)`（4 + 2）。src/ 以 `(uint32)` 整數相加，位址在 EAX 中算完；寫成 byte 指標運算時重建版改成 `OR byte ptr [EAX+EBX*4+6]`，行為相同但指令不同，註解已寫明。中心格沒有邊界檢查，src/ 也沒有 |
+| 000146a1-000146a1 | src/battle/btl_aitg.c:372-375 | 行為相同 | `OR byte ptr [EAX],0x40` 對中心格的 `battle_tile.flags` 做位元組寬度的讀改寫，只設 `BATTLE_TILE_FLAG_UNIT`（0x40），低 5 bit 的格事件編號與 `BATTLE_TILE_FLAG_UNIT_ADJACENT`（0x80）保留；src/ 的 `*(uint8 *)(...) \|= BATTLE_TILE_FLAG_UNIT` 是同一條位元組 OR。中心格在四個鄰格之後才寫，順序與 src/ 相同（鄰格寫的是別的格，不互相影響） |
+| 000146a4-000146a6 | src/battle/btl_aitg.c:376 | 行為相同 | `POP ESI`、`POP EBX` 還原保存的暫存器；`RET` 不清除參數，由呼叫者清除（堆疊呼叫）。函式是 void，EAX 留著格位址，唯一呼叫者不使用 |
