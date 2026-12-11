@@ -189,34 +189,32 @@ char fd2_require_char_id_in_active_party(uint32 max_chars, uint32 req_char_id)
 /* ----------------------------------------------------------------
  * fd2_count_selected_chars @ 0x320CE  (2 callers)
  *
- * Counts the non-zero bytes in the per-member selection_state array
- * sel_state over the iteration range [0, menu_party_member_count - 1)
- * — i.e. every recruitable party member except the final sentinel slot.
- * Returns the count of selected members.
+ * Counts the members picked on the recruitment screen. sel_state is the
+ * address of the screen's selection byte array: byte i belongs to menu
+ * roster entry i + 1 (entry 0, the lord, is never listed), so the array
+ * has data_fd2_shared_menu_party_member_count - 1 bytes, and a non-zero
+ * byte means the member is picked. Returns the number of non-zero bytes.
  *
- * Used by the recruitment screen:
- *   - fd2_render_recruitment_select_screen @ 0x31E80 to display the
- *     "N selected" / "max-N remaining" counters.
- *   - fd2_run_recruitment_or_branch_screen @ 0x318AD to auto-commit when
- *     the count equals max_chars after a toggle (caller compares the
- *     returned EAX against its max-chars cap).
+ * Callers:
+ *   - fd2_render_recruitment_select_screen draws the "remaining" counter
+ *     as the cap minus this count.
+ *   - fd2_run_recruitment_or_branch_screen accepts the selection once the
+ *     count reaches the cap after a toggle.
  *
- * Cdecl, 1 stack param (pointer to the selection_state byte array); int
- * return in EAX. The binary's __CHK(8) stack-probe prologue is
- * compiler-generated and omitted here. EBX (the running count) is
- * callee-saved and is the value loaded into EAX by the shared epilogue
- * the loop exits into.
+ * In the original the loop exits into the MOV EAX,EBX / POP EBX / RET
+ * tail of fd2_chapter_intro_menu_input_loop (0x2D85B), which lives in
+ * another source file; here the function has its own.
  * ---------------------------------------------------------------- */
 int fd2_count_selected_chars(uint32 sel_state)
 {
     int count;
-    int iter;
+    int i;
 
     count = 0;
-    for (iter = 0;
-         iter < (int32)data_fd2_shared_menu_party_member_count - 1;
-         iter++) {
-        if (*(char *)(sel_state + iter) != '\0') {
+    for (i = 0; i < data_fd2_shared_menu_party_member_count - 1; i++) {
+        /* Truth test, not "!= 0": the original compares the byte in
+         * memory with 0 (CMP byte [ECX+EAX],0 at 0x320F3). */
+        if (((const uint8 *)sel_state)[i]) {
             count++;
         }
     }

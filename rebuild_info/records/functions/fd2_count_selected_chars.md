@@ -3,7 +3,7 @@
 判斷者：agent
 
 ## 參數
-- 第 1 個堆疊參數（入口 ESP +4，堆疊呼叫，呼叫者清除）：每名成員一個 byte 的選取狀態陣列位址，函式只讀取 data_fd2_shared_menu_party_member_count−1 個元素並回傳其中非 0 的個數（EAX，經共用尾段 0x2D85B 的 `MOV EAX,EBX`）。依據：000320d9, 000320f3, 0002d85b
+- 第 1 個堆疊參數（入口 ESP +4，堆疊呼叫，呼叫者清除）：選人畫面的選取狀態陣列位址，第 i 個 byte 屬於名冊第 i+1 筆（第 0 筆的領主不列出），所以陣列有 data_fd2_shared_menu_party_member_count−1 個元素；函式回傳其中非 0 的個數（EAX，經共用尾段 0x2D85B 的 `MOV EAX,EBX`）。第 i 個 byte 對名冊第 i+1 筆的依據是同一個陣列的 fd2_reorder_party_by_selection 以 `LEA EDX,[EBX+1]` 取名冊筆數。依據：000320d9, 000320f3, 0002d85b, 0003214d
 
 ## 手寫組語函式
 - 否：入口是 `PUSH 0x8` 加 `CALL __CHK` 的編譯器序言，迴圈出口跳進其他函式共用的 `MOV EAX,EBX; POP EBX; RET` 尾段是 Watcom 尾段合併的產物。依據：000320ce-000320d3, 000320ed
@@ -15,7 +15,7 @@
 - 否：只計算選取旗標非 0 的個數，不計算遊戲數值。依據：000320e3-000320fa
 
 ## 痕跡候選
-- 迴圈上限是 data_fd2_shared_menu_party_member_count−1，陣列最後一個元素永遠不被計入。依據：000320e4-000320ed
+- 無。迴圈上限 data_fd2_shared_menu_party_member_count−1 就是陣列的元素數（陣列不含第 0 筆的領主，見「參數」），沒有漏算的元素。依據：000320e4-000320ed, 0003214d
 
 ## 只以位址傳出的堆疊實體
 - 無。依據：000320ce
