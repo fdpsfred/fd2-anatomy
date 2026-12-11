@@ -13,6 +13,7 @@ export const meta = {
 // args: { plan: '<repo>/workspace/rewrite_run/plan/units.wf.js', tickets: [36, 63, 64] (which tickets' units),
 //         concurrency: 4 (units being rewritten at once), limit: <units dispatched this run>, only: [unit names],
 //         milestone: 100 (merged units between milestones; 0 = none),
+//         model, effort: the model and the reasoning effort of every agent (default: those of the session),
 //         halt: 'strict' (default: the first trouble stops dispatching) | 'repeat' (the second does); trouble =
 //               a unit given up at any stage, or an agent reporting a problem that may hold for other units,
 //         dry: <test mode, no agent: { request: [unit], conflict: [unit], rerun: [unit], full_path: [unit],
@@ -29,6 +30,9 @@ const TICKETS = new Set(args.tickets || [36, 63, 64])
 const ONLY = args.only ? new Set(args.only) : null
 const DRY = args.dry || null
 const HALT_AT = args.halt === 'repeat' ? 2 : 1
+const AGENT_OPTS = {}
+if (args.model) AGENT_OPTS.model = args.model
+if (args.effort) AGENT_OPTS.effort = args.effort
 if (args.halt && !['strict', 'repeat'].includes(args.halt)) throw new Error(`halt: ${args.halt}`)
 const REVISIT = data.revisit || {}      // unit -> ledger problems it is to be looked at again for (problems.py)
 const PK = data.packages
@@ -234,7 +238,7 @@ async function call(role, u, prompt, label, ph) {
   let r = null
   if (DRY) { labels.push(label); prompts.push([label, prompt]) }
   try {
-    r = DRY ? await dryAgent(role, u) : await agent(prompt, { label, phase: ph, schema: RESULT })
+    r = DRY ? await dryAgent(role, u) : await agent(prompt, { label, phase: ph, schema: RESULT, ...AGENT_OPTS })
   } catch (e) { r = null }
   if (u && r) { mark(u, role + '_agent_work', r.work_seconds || 0); mark(u, role + '_agent_wait', r.wait_seconds || 0) }
   if (r && r.problems && r.problem_scope !== 'none') {

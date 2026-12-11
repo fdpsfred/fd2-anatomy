@@ -51,7 +51,7 @@ python tools/rewrite_run/plan.py [--out DIR]
 
 ## rewrite.wf.js
 
-以 Workflow 執行，參數 `{"plan": "<repo>/workspace/rewrite_run/plan/units.wf.js", "tickets": [36, 63, 64], "concurrency": 4, "milestone": 100}`（`plan` 給絕對路徑；`limit` 限制這次派出的單位數、`only` 只做指名的單位、`halt` 見「停止派工」）。啟動前先以 `merge_queue.py attribution set` 設定這次執行的署名（見「merge_queue.py」）。中斷後續跑同樣先重跑 `plan.py` 再啟動：已合併又已對齊的單位跳過，已合併而沒有對齊的直接排進 Ghidra 對齊佇列，worktree 中做到一半的單位由下一位改寫者接續。
+以 Workflow 執行，參數 `{"plan": "<repo>/workspace/rewrite_run/plan/units.wf.js", "tickets": [36, 63, 64], "concurrency": 4, "milestone": 100}`（`plan` 給絕對路徑；`limit` 限制這次派出的單位數、`only` 只做指名的單位、`halt` 見「停止派工」；`model`、`effort` 指定每個 agent 的模型與思考強度，不寫就沿用啟動的 session）。啟動前先以 `merge_queue.py attribution set` 設定這次執行的署名（見「merge_queue.py」）。中斷後續跑同樣先重跑 `plan.py` 再啟動：已合併又已對齊的單位跳過，已合併而沒有對齊的直接排進 Ghidra 對齊佇列，worktree 中做到一半的單位由下一位改寫者接續。
 
 - **改寫者**（同時最多 `concurrency` 個，預設 4；DOSBox-X 的同時數另由 `tools/dosbox_slots/` 管）：在 `merge_queue.py worktree add` 建立的 worktree 依工作包與關卡做完，`merge_queue.py submit` 後回報 `submitted`。只用唯讀的 Ghidra 呼叫；需要新詞彙時把請求全文放在回傳的 `request` 並停下（`request`），這個單位暫停、讓出名額，審核完再派一位改寫者接續。工作量太大時改寫者可以中途停止（`partial`），由下一位接續；一個單位最多交接 6 次，成員多於 6 個的單位最多交接成員數那麼多次，再多就放棄。派工依層級由葉往根，但 caller 不等 callee 合併。
 - **合併佇列**（一次一個，不等 Ghidra 對齊佇列）：一個 agent 執行 `merge_queue.py merge`。`merged` 的單位排進 Ghidra 對齊佇列；`conflict`、`build`、`full_path`、`rerun` 交回改寫者（附原因），改寫者在已接上主線的分支處理後再送件。
