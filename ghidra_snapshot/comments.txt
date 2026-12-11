@@ -16745,9 +16745,29 @@ Class-3 SHARED TAIL at 0x35992 (+0xA8): the advance-and-return tail
 (ch29) + 1 more.
 
 === 0003599b [PLATE]
-Chapter event handler -- dispatch idx 0x41 from per-event handler table at 0x51B91 (entry @ 0x51C95). Reached ONLY in chapter 28 via tile-step event_type 0x00 (ch28 tile-step slot 0). Category: state_machine_mutator (dynamic turn-event scheduler).
-Single-chapter scope: ch27's turn-event slot 1 also references idx 0x41 (code=0x41) but its turn byte is a turn=0xFF sentinel that is NEVER armed -- no ch27-reachable handler writes tile_event_data_table[+6] (the only +6 writers in the whole game are handler_43/ch28, handler_4b+4c/ch29, handler_1e/ch9), so idx 0x41 never dispatches in ch27. Hence __ch28, not __shared (the former name overstated the reach).
-Effect: first-time turn scheduler. On first hit (tile_event_consumed_flags[0x10] == 0): write turn_counter (immediate, no +1) into tile_event_data_table[+3] (turn-event hook entry 0's turn byte), arming a dynamic turn-event at the current turn; then consume the slot (flags[0x10] = 1) so it never re-arms. In ch28 this arms hook 0 whose event code = idx 0x42. Differs from handler_3e (schedules turn_counter+1). The turn counter is read/stored as a byte (MOV DL,[turn_counter] / MOV [data_table+3],DL). Stack frame 4 (__CHK).
+fd2_chapter_event_handler_41__ch28_dyn_turn_event @ 0x3599B
+
+Chapter 28 one-shot turn-event scheduler. The first time it runs
+(tile event state byte 0x10 still 0) it sets turn_events[0].turn of
+the chapter battle setup to the current turn counter, then sets state
+byte 0x10 to 1 so later calls do nothing. Unlike
+fd2_chapter_event_handler_3e__ch27_dyn_turn_event it schedules the
+current turn, not the next one.
+
+In the shipped chapter 28 data, step_events[0] (tile event 1,
+trigger 0) holds idx 0x41, and turn_events[0] holds idx 0x42
+(fd2_chapter_event_handler_42__ch28_dialog_only) with phase TEAM_ENEMY
+and turn 0xFF, so once armed it fires when
+fd2_fire_chapter_turn_events_for_phase(TEAM_ENEMY) runs on this same
+turn. Chapter 27's turn_events[1] also holds idx 0x41 with turn 0xFF;
+no chapter 27 handler rewrites that turn byte, so it would fire there
+only if the turn counter reached 0xFF.
+
+Runs as idx 0x41 of the per-event handler table at 0x51B91 (entry
+0x51C95). event_arg is the table's uniform argument and is not read.
+
+Only the low byte of the turn counter is stored
+(MOV DL,[0x53BEF] / MOV [EAX+3],DL @ 0x359B5).
 
 === 000359c8 [PLATE]
 Chapter event handler -- dispatch idx 0x42 from per-event handler table at 0x51B91 (entry @ 0x51C99). Triggered in chapter 28 at turn-event slot 0 (turn=0xFF sentinel, dynamically armed by ch28 tile-step handler 0x41). Category: dialog_only (no persistent state mutation).
