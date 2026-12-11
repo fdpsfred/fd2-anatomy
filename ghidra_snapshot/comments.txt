@@ -1818,24 +1818,20 @@ Body:
 One-tile primitive used by AoE markers (fd2_mark_aoe_plus_pattern_at) to flag non-center splash tiles. Caller is responsible for bounds-checking — no in-function check.
 
 === 000146d1 [PLATE]
-fd2_mark_char_occupant_tiles_for_team(exclude_idx, team_selector) — write 0xFF into battle_tile_map overlay byte +7 at every alive char's position (except exclude_idx) matching the team selector. Marks tiles as "occupied" so movement scans treat them as impassable.
+fd2_mark_char_occupant_tiles_for_team @ 0x146D1
 
-Body:
-  __CHK(0x10);
-  for char_idx = 0..party_member_count - 1:
-    char = &runtime_char[char_idx];
-    if (char_idx == exclude_idx):                continue;
-    if (char->bFlags & 1):                       continue;       // skip dead
-    matches = (team_selector == 0  &&  char->bTeam == 0)
-           || (team_selector != 0  &&  char->bTeam != 0);
-    if (!matches):                                continue;
-    _battle_tile_map[(char->bPos_x + char->bPos_y * map_width_tiles) * 4 + 7] = 0xFF;
+Take the tiles occupied by the living units of one side out of the
+marked range: battle_tile.range_mark of each such unit's tile is set
+to BATTLE_TILE_NOT_IN_RANGE. The callers run it after
+fd2_init_movement_range_floodfill, so that a tile where a unit of
+the mover's own side stands is not offered as a tile to stop on.
 
-Team-selector convention (note: opposite polarity from fd2_paint_threat_overlay_for_team / fd2_ai_advance_to_nearest_team_target):
-  team_selector == 0 → mark chars with bTeam == 0
-  team_selector != 0 → mark chars with bTeam != 0
+exclude_idx is the index of a unit that is left alone (the mover,
+whose own tile stays in the range). team_selector picks the side:
+0 marks the tiles of TEAM_ENEMY units, any other value those of the
+units of every other team.
 
-Used by movement validation / AI pathfinding to forbid stepping onto teammates or enemies. The +7 overlay byte is the same one cleared by fd2_obfuscate_battle_tile_map.
+The unit's position is not checked against the map size.
 
 === 00014742 [PLATE]
 fd2_scan_chars_within_manhattan_range(center_x, center_y, max_range, out_buf, team_filter) -> int count -- count alive chars within manhattan range matching a team filter, optionally fill out_buf with their indices.
