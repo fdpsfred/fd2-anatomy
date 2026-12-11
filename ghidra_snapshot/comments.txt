@@ -16811,16 +16811,26 @@ Stack frame 0x28 (__CHK). No params.
 Class-3 SHARED TAIL at 0x35AAE (L_chapter_event_handler_44_alt_66, +0x66): "MOV EAX, [tile_event_consumed_flags]; MOV byte [EAX + 0x12], 1; RET" tail. Consumer (1): fd2_chapter_event_handler_49__unref_sentinel.
 
 === 00035ab8 [PLATE]
-Chapter event handler — dispatch idx 0x45 from per-event handler table at 0x51B91. Triggered in chapter 28 as tile-step event_type 0x00 (ch28 tile-step slot 1). Category: chained state-machine mutator (dependency-gated turn-event scheduler).
-Sequence (tile-step ABI; in_stack_00000004 = stepping char_id):
-  if (runtime_char_array[stepping_char].bTeam != 0     // only when a non-enemy (npc/player, team != 0) steps; team==0 is enemy
-      AND tile_event_consumed_flags[0x11] == 0          // own slot unconsumed
-      AND tile_event_consumed_flags[0x12] != 0):        // PREREQ: slot 0x12 must already be consumed
-    tile_event_data_table[+9] = (byte)data_fd2_battle_turn_counter   // arm hook entry 2's turn byte with the current battle turn counter (immediate, no +1)
-    tile_event_consumed_flags[0x11] = 1                 // consume own slot
-  return.
-Effect: ch28 chained trigger — requires slot 0x12 already fired (consumed via handler_44 or handler_49) before this slot will activate. Fires only when a non-enemy (npc/player) steps the tile (team encoding: 0=enemy 1=npc 2=player). When triggered, schedule a follow-up turn event at the current turn. Source operand is the global data_fd2_battle_turn_counter @ 0x53BEF; read as a byte and stored as a byte (MOV DL,[0x53BEF] / MOV [EAX+0x9],DL); the (uint8) truncation reproduces the 8-bit move exactly.
-Stack frame 4 (__CHK). No params.
+fd2_chapter_event_handler_45__ch28_dyn_turn_event @ 0x35AB8
+  (0 direct callers; dispatch table @ 0x51B91, entry @ 0x51CA5)
+
+Entry 0x45 of data_fd2_chapter_event_handler_table. Chapter 28 uses it as
+step_events[1]: a unit that walks onto a tile of tile event number 2
+(trigger TILE_EVENT_TRIGGER_STEP_ON) makes fd2_check_tile_event_post_action
+set data_fd2_chapter_pending_event_handler_idx to 0x45, and the turn loop
+that moved the unit then calls the handler with that unit's index (e.g.
+PUSH EBX @ 0x1712C in fd2_field_command_menu_loop, PUSH ESI @ 0x1D88F in
+fd2_npc_turn_phase_team1).
+
+Effect: once the scene of handler 0x44 has played (event state byte 0x12,
+which handler_44 sets), the first non-enemy unit to step onto the tile
+schedules turn event 2 (handler 0x46 in chapter 28) for the current turn
+by writing the turn counter into its turn byte, then sets event state byte
+0x11 so it is scheduled only once. Enemy units stepping onto the tile do
+nothing.
+
+The turn counter is stored as its low byte (MOV DL,[0x53BEF] /
+MOV [EAX+9],DL @ 0x35AF2), with no +1.
 
 === 00035b05 [PLATE]
 Chapter event handler — dispatch idx 0x46 from per-event handler table at 0x51B91. Triggered in chapter 28 at turn-event slot 2 (turn=0xFF sentinel). Category: dialog with state.

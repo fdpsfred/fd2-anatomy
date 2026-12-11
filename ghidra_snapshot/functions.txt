@@ -2682,7 +2682,7 @@
 000359c8 | 0x67 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_42__ch28_dialog_only(uint event_arg)
 00035a2f | 0x19 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_43__ch28_arm_turn_event(uint event_arg)
 00035a48 | 0x70 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_44__ch28_dialog_with_state(uint event_arg)
-00035ab8 | 0x4d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_45__ch28_dyn_turn_event(uint stepping_char_id)
+00035ab8 | 0x4d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_45__ch28_dyn_turn_event(uint char_idx)
 00035b05 | 0x66 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_46__ch28_dialog_with_state(uint event_arg)
 00035b6b | 0x4f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_47__ch28_mech_defeat_seq(int stepping_char_id)
 00035bba | 0x38 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_kill_runtime_chars_from_index_to_end(uint param_1)
