@@ -143,7 +143,8 @@
     var EAX:4 | /uint | level_r
     var EAX:4 | /undefined4 | level_gb
 00011df2 | 0xbe | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_set_vga_palette_range_with_add(uint start_idx, uint end_idx, uint brightness_add)
-    var EAX:4 | /uint | rgb_val
+    var EAX:4 | /uint | component_r
+    var EAX:4 | /undefined4 | component_gb
 00011eb0 | 0x3e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_rectangle(uint dst, uint dst_pitch, uint src, uint src_pitch, uint row_bytes, int row_count)
     var EBX:4 | /int | row
 00011eee | 0x375 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_composite_battle_tile_map(uint dst_buf, uint dst_stride, uint n_cols, int n_rows, int win_origin_x, int win_origin_y)

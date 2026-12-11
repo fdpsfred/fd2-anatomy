@@ -788,24 +788,20 @@ Args (cdecl, all on the stack):
   brightness_subtract - amount subtracted from each component
 
 === 00011df2 [PLATE]
-set_vga_palette_range_with_add(start_idx, end_idx, brightness_add) -> void
+fd2_set_vga_palette_range_with_add @ 0x11DF2
 
-VGA DAC palette write with brightness ADD (additive sister to
-set_vga_palette_range, which SUBTRACTS). Source data at
-data_fd2_vga_palette_data_ptr (768-byte palette).
+Writes palette entries start_idx..end_idx (inclusive) to the VGA
+DAC, brightened: each R, G and B component is the base palette's
+(data_fd2_vga_palette_data_ptr) plus brightness_add, clamped to
+VGA_DAC_COMPONENT_MAX. There is no lower clamp. The indices are
+compared as signed values; nothing is written when start_idx is
+greater than end_idx.
 
-Per index in [start_idx, end_idx]:
-  out 0x3C8, idx
-  for k in 0..2: val = min(0x3F, vga_palette_data[idx*3 + k] + brightness_add)
-                  out 0x3C9, val
-
-Cap at 0x3F (VGA palette is 6-bit per channel, max value 63).
-brightness_add=0 writes the base palette unchanged; brightness_add>=0x3F
-saturates every channel to full white. Used for white-flash / over-bright
-pulses: callers walk brightness_add 0->0x3F (base -> white) then 0x3F->0
-(back to base), e.g. fd2_animate_palette_flash_pulse_white,
-fd2_palette_overbright_settle_step_loop, end-chapter cinematics. This is an
-additive over-bright effect, NOT a fade-from-black.
+brightness_add 0 writes the base palette unchanged, and
+VGA_DAC_COMPONENT_MAX or more turns every entry white. Callers
+step brightness_add up for a flash to white and down to settle
+back to the base palette. fd2_set_vga_palette_range is the
+darkening counterpart.
 
 === 00011eb0 [PLATE]
 fd2_blit_rectangle @ 0x11EB0
