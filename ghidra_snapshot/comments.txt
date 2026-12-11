@@ -1809,13 +1809,16 @@ Body:
 Center marker is bit 0x40 ("primary target") while 4 neighbors use bit 0x80 ("AoE splash"). Each tile gets its 2-tile boundary checked before marking. Used to render threat / AoE preview overlay during action target selection.
 
 === 000146a7 [PLATE]
-fd2_set_tile_overlay_bit_80(x, y) — set bit 0x80 ("AoE splash" marker) on battle_tile_map overlay byte +6 at tile (x, y).
+fd2_mark_tile_unit_adjacent @ 0x146A7
 
-Body:
-  __CHK(4);
-  _battle_tile_map[(y * map_width_tiles + x) * 4 + 6] |= 0x80;
+Sets BATTLE_TILE_FLAG_UNIT_ADJACENT in battle_tile.flags of the tile
+at (x, y): the tile is next to a marked unit, so a path that enters it
+cannot go on. The other bits of the byte are kept.
 
-One-tile primitive used by AoE markers (fd2_mark_aoe_plus_pattern_at) to flag non-center splash tiles. Caller is responsible for bounds-checking — no in-function check.
+fd2_mark_unit_and_adjacent_tiles, the only caller, calls this for the
+left, upper, right and lower neighbours of a unit's tile.
+
+x and y are not range-checked: the caller keeps them inside the map.
 
 === 000146d1 [PLATE]
 fd2_mark_char_occupant_tiles_for_team @ 0x146D1
@@ -2731,18 +2734,14 @@ Body:
 Total scroll: 3 × 5 + 4 = 19 pixel rows upward. Used for text-overflow cinematic transitions when a dialog page has been mostly consumed and new lines need to flow in from below.
 
 === 00016f0b [PLATE]
-fd2_debug_print_ans_and_length — DEV-TIME DEBUG HELPER. Dead code (0 callers in shipped binary).
+fd2_debug_print_ans_and_length @ 0x16F0B
 
-Body:
-  __CHK(0x24);
-  // Format int passed in EDX (in_stack_00000004) using printf format string at BYTE_ARRAY_00050144+0xB:
-  sprintf(&local_buf, "%d" /* or similar */, param_2);
-  printf(" Ans = %s,   Length = %d\n", &local_buf, strlen(&local_buf));
-  getch();                                                    // wait for keypress (dev-only)
+Debugging aid left in the executable: nothing calls it. Converts value
+to its decimal text, prints that text and the number of characters in
+it on the text console (" Ans = <text>,   Length = <count>"), then
+blocks in getch() until a key is pressed; the key is discarded.
 
-Pattern matches a developer's manual trace of an itoa-style routine — was used during number formatter testing but the call site was removed/disabled before release. The function code remains in the binary as dead code.
-
-Equivalent in modern terms: a `console.log("Ans =", n.toString(), "Length =", str.length); waitKey()` style debug print left over from development.
+value is the integer to print. Returns nothing.
 
 === 00016f55 [PLATE]
 fd2_field_command_menu_loop() -> result_code

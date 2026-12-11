@@ -394,8 +394,8 @@
     var ESI:4 | /uint | char_iter
 00014625 | 0x82 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_mark_unit_and_adjacent_tiles(uint param_1, uint param_2)
     var EAX:4 | /uint | overlay_byte_ptr
-000146a7 | 0x2a | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_mark_tile_unit_adjacent(uint param_1, uint param_2)
-    var EAX:4 | /uint | overlay_byte_ptr
+000146a7 | 0x2a | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_mark_tile_unit_adjacent(uint x, uint y)
+    var EAX:4 | /byte * | flags
 000146d1 | 0x71 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_mark_char_occupant_tiles_for_team(uint exclude_idx, uint team_selector)
     var EAX:4 | /uint | unit
     var EBX:4 | /uint | char_idx
@@ -653,7 +653,8 @@
     var EDI:4 | /uint | outer_iter
     var ESI:4 | /uint | fb_offset
 00016f0b | 0x4a | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_debug_print_ans_and_length(int value)
-    var Stack[-0x14]:4 | /uint | var_14
+    var EAX:4 | /undefined4 | text_length
+    var Stack[-0x14]:20 | /char[20] | decimal_text
 00016f55 | 0x337 | __cdecl | USER_DEFINED | 0x0 | - | - | field_command_result __cdecl fd2_field_command_menu_loop(void)
     var DF:1 | /byte | loop_dir_flag
     var EAX:4 | /uint | tmp_ecx
