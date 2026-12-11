@@ -1196,27 +1196,17 @@ void fd2_chapter_event_handler_1b__ch8_cinematic(uint32 event_arg)
 
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_1c__ch8_ai_ctrl @ 0x34A0E
- *   -- Chapter 8 turn-event slot 6 (triggered at turn 15 / phase 0),
- *     dispatched as idx 0x1C of the per-event handler table at 0x51B91.
- *     Also tail-called from
- *     fd2_chapter_event_handler_1d__ch8_captain_defeat @ 0x34A3C.
  *
- * ch8 turn-15 AI-control beat: for the 18 runtime-char slots 0x0A..0x1B,
- * clear bits 0-6 of combat_aux_block[0xD] (the AI-class / sub-state byte),
- * preserving only bit 7 (the high "locked" bit):
- *   for (i = 0; i < 0x12; i++)
- *       runtime_char[i + 10].combat_aux_block[0xD] &= 0x80;
+ * Chapter 8 AI switch: for the 0x12 (18) runtime_char slots 10..0x1B,
+ * clear bits 0-6 of ai_class and keep only AI_FLAG_HEAL_ITEM_PRIORITY,
+ * so the class becomes AI_CLASS_ATTACK_SEEK_ADVANCE and
+ * AI_FLAG_PREFER_PHYSICAL is cleared. The rest of each slot is left
+ * alone.
  *
- * No dialog, no RNG, no CALL-return value used; a single masked write per
- * slot. (This clears the low 7 bits, unlike
- * fd2_set_combat_aux_block_byte_d_low4_for_char_range, which only touches
- * the low 4 bits.)
- *
- * void __cdecl(uint event_arg) per the dispatch table at 0x51B91 (1-arg
- * uniform cdecl); the body never reads the arg. EBX is callee-saved; the
- * __CHK(8) stack-probe prologue is compiler-injected and omitted here.
- *
- * Walkthrough SOT: chapters/chapter_08.md
+ * Runs on chapter 8 turn 15, phase 0, as idx 0x1C of the per-event
+ * handler table at 0x51B91, and as the last step of
+ * fd2_chapter_event_handler_1d__ch8_captain_defeat (call site 0x34A71).
+ * event_arg is the table's uniform argument and is not read.
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_1c__ch8_ai_ctrl(uint32 event_arg)
 {
@@ -1224,6 +1214,7 @@ void fd2_chapter_event_handler_1c__ch8_ai_ctrl(uint32 event_arg)
 
     (void)event_arg;
 
+    /* Slot = i + 10 (LEA EBX,[EDX+0xa] @ 0x34A1D). */
     for (i = 0; i < 0x12; i++) {
         data_fd2_battle_runtime_char_array_ptr[i + 10].ai_class &=
             AI_FLAG_HEAL_ITEM_PRIORITY;
