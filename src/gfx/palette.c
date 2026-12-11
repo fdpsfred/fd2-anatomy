@@ -466,41 +466,41 @@ void fd2_play_palette_fade_to_black(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_fill_palette_blink_pattern_6byte @ 0x33FC1  (0 direct callers)
+ * fd2_fill_palette_blink_pattern_6byte @ 0x33FC1
  *
- * Writes a 6-byte incrementing palette-index sequence into a caller
- * buffer, anchored on input_index:
- *   base = input_index & 0xF8   (floor to a multiple of 8)
- *   bump = (input_index % 8 > 3) ? 2 : 0
- *   for i in 0..5: out[i] = (uint8)(base + bump + i)
- * The +2 bump shifts the anchor when the low 3 bits of input_index are
- * in the high half (4-7), so the two halves of an 8-step cycle map onto
- * palette pair A (offset 0) vs pair B (offset 2) — a double-buffered
- * blink swap (cursor blink / portrait highlight / status flash).
+ * Write six consecutive palette indices to output_buffer_addr. The
+ * sequence starts at the first index of input_index's group of 8
+ * (input_index & 0xF8), moved on by 2 when input_index falls in the
+ * second half of its group (input_index % 8 is 4..7):
+ *   out[i] = (input_index & 0xF8) + (0 or 2) + i,  i = 0..5
+ * Only the low byte of input_index enters the first index, so the
+ * largest value written is 0xF8 + 2 + 5 = 0xFF.
  *
- * input_index is a byte value (0..255). The binary divides by 8 with a
- * signed IDIV; for the documented 0..255 domain this equals the unsigned
- * remainder, so `int % 8` reproduces it exactly. base/bump/i are summed
- * and truncated in an 8-bit register, mirrored here by the uint8 store.
+ * The remainder is a signed int % 8 (0x33FE5-0x33FEA: SAR EDX,0x1F,
+ * IDIV); a negative input_index leaves a remainder of at most 0, so it
+ * never takes the +2.
  *
- * Invoked indirectly (palette-effect dispatch via a function-pointer
- * table); no direct xref callers in the binary.
+ * The original has no caller: nothing in the program refers to the
+ * entry 0x33FC1, and its address is not stored anywhere as data.
  *
- * Cdecl, 2 stack params; void return. The binary's __CHK(0xC) stack-probe
- * prologue is compiler-generated and omitted here. EBX is callee-saved.
+ * base, bump and i are uint8 because the original keeps them in CH,
+ * CL and DL (0x33FD7-0x33FDB, 0x33FF2, 0x33FF4) and adds them in DH
+ * (0x33FF8-0x33FFC); i < 6 widens i once (MOVZX at 0x34003), and the
+ * store reuses that register as the index (0x33FFE).
  * ---------------------------------------------------------------- */
 void fd2_fill_palette_blink_pattern_6byte(int input_index,
                                           uint32 output_buffer_addr)
 {
-    int bump;
-    int i;
+    uint8 bump;
+    uint8 base;
+    uint8 i;
 
     bump = 0;
+    base = (uint8)input_index & 0xF8;
     if (input_index % 8 > 3) {
         bump = 2;
     }
     for (i = 0; i < 6; i++) {
-        *(uint8 *)(output_buffer_addr + (uint32)i) =
-            (uint8)((input_index & 0xF8) + bump + i);
+        ((uint8 *)output_buffer_addr)[i] = (uint8)(base + bump + i);
     }
 }
