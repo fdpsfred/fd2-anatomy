@@ -422,26 +422,29 @@ void fd2_clear_all_chars_facing(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_clear_all_chars_acted_flag @ 0x13536  (4 callers)
+ * fd2_clear_all_chars_acted_flag @ 0x13536
  *
- * Clear the acted-this-turn flag (bit 0x80) on flags (+0x05) for
- * every battle party member, leaving the other flag bits intact.
- * Called at the start of each new turn cycle to give all chars
- * another action.
+ * Clear CHARFLAG_ACTED (acted this turn) in runtime_char.flags of every
+ * record of the battle runtime_char array -- all
+ * data_fd2_battle_runtime_char_count entries, whatever their team --
+ * and leave the other flag bits untouched. With a count of zero or
+ * less nothing is written.
  *
- * Walks the battle runtime_char array (stride RUNTIME_CHAR_SIZE) for
- * party_member_count entries, masking flags with 0x7F.
+ * fd2_run_full_turn_cycle calls it after each phase banner (ENEMY and
+ * the new PLAYER turn) so that every unit can act again. The cutscene
+ * setups (fd2_setup_chars_and_camera_for_intro, fd2_chapter_10_end and
+ * fd2_chapter_20_end) call it right after the fade to black, before
+ * they reposition the units.
  * ---------------------------------------------------------------- */
 void fd2_clear_all_chars_acted_flag(void)
 {
-    int char_iter;
+    int char_idx;
 
-    for (char_iter = 0;
-         char_iter < (int)data_fd2_battle_runtime_char_count;
-         char_iter = char_iter + 1) {
-        data_fd2_battle_runtime_char_array_ptr[char_iter].flags =
-            (uint8)(data_fd2_battle_runtime_char_array_ptr[char_iter].flags
-                    & ~CHARFLAG_ACTED);
+    for (char_idx = 0;
+         char_idx < data_fd2_battle_runtime_char_count;
+         char_idx++) {
+        data_fd2_battle_runtime_char_array_ptr[char_idx].flags &=
+            ~CHARFLAG_ACTED;
     }
 }
 
