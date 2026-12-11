@@ -159,6 +159,39 @@ def tokens_equal(ta, tb) -> bool:
 
 # ---------------------------------------------------------------- unit -------------------
 class Unit(unittest.TestCase):
+    def test_tail_padding_only(self):
+        f = ("S", ("x", 0), ("y", 4))
+        short = (8, b"\1\2\3\4\0\0\0\0", ((4, f),))
+
+        def longer(extra, tail=None, refs=((4, f),)):
+            return (8 + extra, short[1] + (tail if tail is not None else b"\0" * extra), refs)
+
+        T = C.tail_padding_only
+        # 1 to 3 more zero bytes that end at an aligned symbol of the module, either side longer
+        self.assertTrue(T(longer(3), short, {}, 0x5010, None))
+        self.assertTrue(T(short, longer(3), {}, None, 0x5010))
+        self.assertTrue(T(longer(2), short, {}, 0x5010, 0x4321))
+        self.assertTrue(T(longer(1), short, {}, 0x5012, None))      # 1 byte: an even address
+        # the same length is not this rule's business
+        self.assertFalse(T(short, short, {}, 0x5010, 0x5010))
+        # the longer one does not end at a symbol of its module (only the shorter one does)
+        self.assertFalse(T(longer(3), short, {}, None, 0x5010))
+        # the symbol behind is not aligned enough for that much padding
+        self.assertFalse(T(longer(1), short, {}, 0x5011, None))
+        self.assertFalse(T(longer(2), short, {}, 0x5012, None))
+        self.assertFalse(T(longer(3), short, {}, 0x5012, None))
+        # more than the alignment can pad
+        self.assertFalse(T(longer(4), short, {}, 0x5010, None))
+        # a byte that is not zero, a fixup in the extra bytes, a fixup across the shorter end
+        self.assertFalse(T(longer(3, b"\0\1\0"), short, {}, 0x5010, None))
+        self.assertFalse(T(longer(4, refs=((4, f), (8, f))), short, {}, 0x5010, None))
+        self.assertFalse(T((11, short[1] + b"\0\0\0", ((4, f), (5, f))), short, {}, 0x5010, None))
+        # the common part differs: a byte, a fixup target
+        other = (8, b"\1\2\3\5\0\0\0\0", ((4, f),))
+        self.assertFalse(T(longer(3), other, {}, 0x5010, None))
+        g = ("S", ("x", 1), ("y", 3))
+        self.assertFalse(T(longer(3), (8, short[1], ((4, g),)), {}, 0x5010, None))
+
     def test_same_form_either_writing(self):
         a = ("S", ("x", 8), ("y", 4))
         self.assertTrue(C.same_form(a, ("S", ("x", 8), ("z", 2)), {}))      # below same
@@ -1127,6 +1160,134 @@ class ModuleSegments(unittest.TestCase):
         for fn in r.functions["affected_by_data"]:
             names = set().union(*(C.ref_names(t[1]) for t in B.function_tokens(fn)[0]))
             self.assertIn(front, names, fn)
+
+
+# ---------------------------------------------------------------- tail padding -------------
+PAD_PROBE = "code_compare_pad_probe"
+PAD_PROBE_FILE = "table/btltab.c"
+PAD_PROBE_BEFORE = "const uint8 data_fd2_battle_job_crit_rate_table["
+
+
+def pad_variant_build(sha: str) -> Path:
+    """A build of commit sha with one more initialized byte (PAD_PROBE) defined right before a
+    table in the middle of PAD_PROBE_FILE: everything behind it in the module moves by one byte
+    until the compiler's alignment padding in front of some later symbol takes it up."""
+    addition = ("extern const unsigned char %s[1];\nconst unsigned char %s[1] = { 0x5a };\n\n"
+                % (PAD_PROBE, PAD_PROBE))
+    script = REPO / "tools" / "fd2_build" / "build_fd2.py"
+    inputs = {"commit": sha, "addition": addition, "file": PAD_PROBE_FILE,
+              "before": PAD_PROBE_BEFORE, "build script": script}
+    found = shared_cache.lookup("code_compare_variant", sha, inputs)
+    if found:
+        return found
+
+    def fill(dest: Path):
+        with tempfile.TemporaryDirectory(prefix="fd2-ccpad-") as work:
+            tree = Path(work) / "tree"
+            tree.mkdir()
+            shared_cache.export_commit(sha, REPO, tree)
+            f = tree / "src" / PAD_PROBE_FILE
+            text = f.read_bytes()
+            at = text.find(PAD_PROBE_BEFORE.encode("ascii"))
+            if at < 0 or text.count(PAD_PROBE_BEFORE.encode("ascii")) != 1:
+                raise RuntimeError("%s: no single %r" % (PAD_PROBE_FILE, PAD_PROBE_BEFORE))
+            f.write_bytes(text[:at] + addition.encode("ascii") + text[at:])
+            out = Path(work) / "build"
+            build_fd2.build(out, with_map=True, gate=False, src=tree / "src",
+                            libs=tree / "libs", timeout=600)
+            txt = (out / "out" / "build.out").read_text(encoding="latin-1", errors="replace")
+            if build_fd2.parse_undefined(txt) or not (out / "out" / "FD2.EXE").is_file():
+                raise RuntimeError("the padding variant did not build:\n" + txt[-3000:])
+            for n in ("FD2.EXE", "fd2.map"):
+                shutil.copyfile(out / "out" / n, dest / n)
+
+    return shared_cache.store("code_compare_variant", sha, inputs, fill)
+
+
+class TailPadding(unittest.TestCase):
+    """One more byte in the middle of a module's data: the symbols behind it move, the bytes of
+    every symbol stay, and only the alignment padding behind one of them changes."""
+
+    @classmethod
+    def setUpClass(cls):
+        sha = git("rev-parse", "HEAD").strip()
+        cls.A = load(shared_cache.mainline_build(sha), "HEAD")
+        cls.B = load(pad_variant_build(sha), "HEAD + 1 byte")
+
+    def test_the_padding_behind_a_symbol_is_no_difference(self):
+        A, B = self.A, self.B
+        r = C.compare(A, B)
+        self.assertTrue(r.module_segments)
+        self.assertEqual(r.data["only_new"], [PAD_PROBE])
+        self.assertEqual(r.data["only_old"], [])
+        self.assertEqual(r.data["different"], [])
+        self.assertEqual(r.functions["different"] + r.functions["only_old"]
+                         + r.functions["only_new"], [])
+        self.assertFalse(r.identical)
+        # the symbols whose padding changed: of the probe's module, behind the probe, 1 to 3
+        # zero bytes more on one side that end at an aligned symbol of that module
+        pads = r.data["padding_only"]
+        self.assertGreaterEqual(len(pads), 1)
+        for k in pads:
+            self.assertEqual(B.module_of[k], PAD_PROBE_FILE, k)
+            self.assertGreater(B.addr[k], B.addr[PAD_PROBE], k)
+            (alo, ahi), (blo, bhi) = A.data[k], B.data[k]
+            la, lb = ahi - alo, bhi - blo
+            self.assertIn(abs(la - lb), (1, 2, 3), k)
+            n = min(la, lb)
+            self.assertEqual(bytes(A.image.img[alo:alo + n]), bytes(B.image.img[blo:blo + n]), k)
+            X, lo, hi = (A, alo, ahi) if la > lb else (B, blo, bhi)
+            self.assertFalse(any(X.image.img[lo + n:hi]), k)
+            self.assertEqual(X.fixups_in(lo + n, hi), [], k)
+            self.assertEqual(X.data_next[k], hi, k)
+            self.assertIn(hi, X.names_at, k)
+            self.assertEqual(X.module_of[X.names_at[hi][0]], PAD_PROBE_FILE, k)
+            self.assertEqual(hi % 4 if abs(la - lb) > 1 else hi % 2, 0, k)
+        # no function is listed for them: only what refers to the new byte's neighbours could be
+        for fn in r.functions["affected_by_data"]:
+            refs = set().union(*(C.ref_names(t[1]) for t in B.function_tokens(fn)[0]))
+            self.assertIn(PAD_PROBE, refs, fn)
+
+    def test_counted_as_a_difference_the_readers_of_the_symbol_are_listed(self):
+        # what the comparison said before: the symbols in front of the padding differ, and every
+        # function that refers to one of them is listed
+        A, B = self.A, self.B
+        r = C.compare(A, B)
+        q = C.compare(A, B, padding=False)
+        self.assertEqual(q.data["padding_only"], [])
+        self.assertEqual(q.data["different"], r.data["padding_only"])
+        more = set(q.functions["affected_by_data"]) - set(r.functions["affected_by_data"])
+        self.assertGreater(len(more), 0)
+        for fn in more:
+            refs = set().union(*(C.ref_names(t[1]) for t in B.function_tokens(fn)[0]))
+            self.assertTrue(refs & set(q.data["different"]), fn)
+        self.assertLessEqual(set(r.functions["affected_by_data"]), set(q.functions["affected_by_data"]))
+
+    def test_a_changed_byte_in_front_of_the_padding_still_differs(self):
+        # the last byte of the symbol itself (the one before the shorter side's end)
+        A, B = self.A, self.B
+        k = C.compare(A, B).data["padding_only"][0]
+        (alo, ahi), (blo, bhi) = A.data[k], B.data[k]
+        n = min(ahi - alo, bhi - blo)
+        at = blo + n - 1
+        self.assertEqual(B.fixups_in(at - 3, at + 1), [])
+        old = B.image.img[at]
+        B.image.img[at] = old ^ 0xFF
+        try:
+            B.index()
+            r = C.compare(A, B)
+            self.assertIn(k, r.data["different"])
+            self.assertNotIn(k, r.data["padding_only"])
+        finally:
+            B.image.img[at] = old
+            B.index()
+
+    def test_without_module_segments_nothing_is_taken_for_padding(self):
+        r = C.compare(self.A, self.B, modules=False)
+        self.assertEqual(r.data["padding_only"], [])
+        for X in (self.A, self.B):
+            self.assertEqual(X.data_next, {})
+        C.compare(self.A, self.B)          # back to the module cut for the other tests
 
 
 if __name__ == "__main__":

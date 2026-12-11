@@ -378,6 +378,7 @@ class Build:
             i = bisect.bisect_right(caddrs, a)
             self.functions[n] = (a, caddrs[i] if i < len(caddrs) else self.code_hi)
         self.data = {}                # key -> (lo, hi)
+        self.data_next = {}           # key -> the symbol of its own module part that ends it
         for o in self.objs:
             if o["idx"] == CODE_OBJ:
                 continue
@@ -387,8 +388,12 @@ class Build:
             self.data[head_key(o["idx"])] = (lo, ads[0] if ads else hi)
             for k, a in enumerate(ads):
                 end = self._clip(a, ads[k + 1] if k + 1 < len(ads) else hi)
+                inside = (k + 1 < len(ads) and ads[k + 1] in self.names_at
+                          and self._same_piece(a, ads[k + 1]))
                 for n in self.names_at.get(a) or [self.anchor_key[a]]:
                     self.data[n] = (a, end)
+                    if inside:
+                        self.data_next[n] = ads[k + 1]
 
     def _module_pieces(self, sym_addrs: set) -> list:
         """The parts of the data objects that the map's Module Segments section gives to one
@@ -422,6 +427,11 @@ class Build:
             if l1 < h0:
                 raise CompareError("map %s: module segments overlap at %#x" % (self.mapf, l1))
         return pieces
+
+    def _same_piece(self, a: int, b: int) -> bool:
+        """a and b (a < b) lie in one module's part of a segment."""
+        i = bisect.bisect_right(self.pieces, (a, float("inf"))) - 1
+        return i >= 0 and self.pieces[i][0] <= a and b < self.pieces[i][1]
 
     def _clip(self, a: int, end: int) -> int:
         """Where the data segment that starts at a ends, given the next symbol (or the object's
@@ -743,6 +753,32 @@ def same_data(da, db, ren) -> bool:
     return da[0] == db[0] and da[1] == db[1] and same_refs(da[2], db[2], ren)
 
 
+MAX_TAIL_PADDING = 3     # the compiler's data segments are aligned to 4 bytes at most (SEGDEF)
+
+
+def tail_padding_only(da, db, ren, next_a, next_b) -> bool:
+    """Two data segments of one symbol differ only in the alignment padding behind the symbol:
+    the compiler pads with zero bytes up to the next symbol of the same module, and neither the
+    map nor the object file tells the padding from the symbol's own last bytes. So this can be
+    told only from the two builds together: everything up to the shorter length is the same, and
+    what the longer one has more is 1 to MAX_TAIL_PADDING zero bytes without a fixup that end at
+    a symbol of the same module (next_a / next_b: its address in that build, None when the
+    segment does not end at one) whose address is aligned to more than that many bytes.
+    A symbol that really grew or shrank by such zero bytes is taken for the same: code that did
+    not change then reads the same bytes at every offset the shorter one has, and reading past
+    it is a cross-symbol read (see the _index.md)."""
+    (la, ba, ra), (lb, bb, rb) = da, db
+    if la == lb:
+        return False
+    n, extra = min(la, lb), abs(la - lb)
+    long_bytes, nxt = (ba, next_a) if la > lb else (bb, next_b)
+    if nxt is None or extra > MAX_TAIL_PADDING or nxt % (2 if extra == 1 else 4):
+        return False
+    if any(pos + 4 > n for pos, _ in (ra if la > lb else rb)) or any(long_bytes[n:]):
+        return False
+    return ba[:n] == bb[:n] and same_refs(ra, rb, ren)
+
+
 def below_only(f, ren=None):
     if f is None or f[0] != "S":
         return f
@@ -827,7 +863,8 @@ class Result:
         self.header = []
         self.functions = {"different": [], "only_old": [], "only_new": [], "renamed": [],
                           "affected_by_data": []}
-        self.data = {"different": [], "only_old": [], "only_new": [], "renamed": []}
+        self.data = {"different": [], "only_old": [], "only_new": [], "renamed": [],
+                     "padding_only": []}
         self.changed = {}
         self.fingerprints = {"old": {}, "new": {}}
         self.identical = False
@@ -857,7 +894,8 @@ class Result:
                             ("function refers to a differing data segment", f["affected_by_data"]),
                             ("data segment differs", d["different"]),
                             ("data segment only in old", d["only_old"]),
-                            ("data segment only in new", d["only_new"])):
+                            ("data segment only in new", d["only_new"]),
+                            ("data segment same but for its tail padding", d["padding_only"])):
             for it in items:
                 L.append("%-44s %s" % (name, it))
         for o, n in f["renamed"]:
@@ -876,8 +914,9 @@ class Result:
         return L
 
 
-def compare(A: Build, B: Build, modules: bool = True) -> Result:
-    """modules=False cuts the data at the symbols only, whatever the maps list (tests)."""
+def compare(A: Build, B: Build, modules: bool = True, padding: bool = True) -> Result:
+    """modules=False cuts the data at the symbols only, whatever the maps list; padding=False
+    counts a change of the alignment padding behind a symbol as a difference (tests)."""
     t0 = time.time()
     r = Result()
     # module segments only when both maps have them: the two builds must cut their data alike
@@ -919,6 +958,10 @@ def compare(A: Build, B: Build, modules: bool = True) -> Result:
     for k in sorted(da):
         kb = ren.get(k, k)
         if kb in db and not same_data(da[k], db[kb], ren):
+            if padding and both and tail_padding_only(da[k], db[kb], ren, A.data_next.get(k),
+                                                      B.data_next.get(kb)):
+                r.data["padding_only"].append(kb)
+                continue
             r.data["different"].append(kb)
             dd_new.add(kb)
             dd_old.add(k)
