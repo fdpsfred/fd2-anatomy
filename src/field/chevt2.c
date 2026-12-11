@@ -885,24 +885,26 @@ void fd2_chapter_event_handler_42__ch28_dialog_only(uint32 event_arg)
 
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_43__ch28_arm_turn_event @ 0x35A2F
- *   (0 direct callers; dispatch table @ 0x51B91, entry @ 0x51C9D)
+ *   (0 direct callers; data_fd2_chapter_event_handler_table @ 0x51B91,
+ *    entry 0x43 @ 0x51C9D)
  *
- * LIVE (ch28) -- reached via the FDFIELD kill-drop path (not a turn-event /
- * tile-step hook, which is why earlier hook-only scans mislabeled it unref/cut).
- * ch28 char_spawn_record[8] = a defense mech (enemy_data 44, char_id 0x70, lv23)
- * carries pickup_kind=2 param=0x43, so when it falls fd2_process_battle_drop_entries
- * dispatches consequence[0x43]. Category: state-machine mutator (turn-event
- * scheduler, no gate). Dispatch-table signature is 1-arg cdecl
- * (void fn(uint event_arg)); this handler does not read the arg.
+ * Chapter 28 drop event. The chapter 28 battle setup gives spawn record 8
+ * (UNIT_MECH_ASSAULT_TROOPER 機甲突擊兵, level 23) the drop {DROP_EVENT, 0x43},
+ * so when that unit is defeated fd2_process_battle_drop_entries calls this
+ * handler through the handler table with the recipient's battle slot as
+ * event_arg. Like every entry of the table it takes one cdecl argument; this
+ * handler does not read it.
  *
- * Effect: write turn_counter (immediate, no +1) into the turn-event hook table
- * at tile_event_data_table[+6] (hook entry 1's turn byte), arming a dynamic
- * turn-event for the current turn. Unlike handler_41, there is no
- * consume-flag gate, so calling it repeatedly keeps overwriting the same slot.
+ * Effect: copy the current turn number into
+ * chapter_battle_setup.turn_events[1].turn. Chapter 28 ships that entry with
+ * turn 0xFF, handler 0x44 and phase 0, so fd2_fire_chapter_turn_events_for_phase
+ * fires handler 0x44 (fd2_chapter_event_handler_44__ch28_dialog_with_state) the
+ * next time it runs for phase 0 while the turn counter still holds this value.
+ * There is no gate: each call overwrites the same byte with the current turn.
  *
- * The turn counter is read as a single byte and stored as a byte
- * (MOV DL,[turn_counter] / MOV [data_table+6],DL); the (uint8) truncation on
- * store reproduces that 8-bit move exactly.
+ * Only the low byte of data_fd2_battle_turn_counter is read and stored
+ * (MOV DL,[0x53BEF] / MOV [EAX+6],DL at 0x35A3E-0x35A44); the (uint8) cast
+ * keeps that byte move.
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_43__ch28_arm_turn_event(uint32 event_arg)
 {
