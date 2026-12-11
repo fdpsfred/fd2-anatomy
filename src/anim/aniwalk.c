@@ -8,41 +8,45 @@
 /* ----------------------------------------------------------------
  * fd2_tick_tile_event_animations @ 0x12263
  *
- * Advance the per-tile animation frame counter for every consumed
- * event tile so a just-consumed tile (opened chest / picked-up item /
- * triggered event) redraws in its "open" / "empty" sprite frame.
+ * Redraw every taken chest open: for each tile of the battle map whose
+ * tile attribute is a chest (pickup class TILE_ATTR_PICKUP_CHEST) and
+ * whose tile event is marked taken in
+ * data_fd2_field_map_tile_event_consumed_flags_ptr, advance the tile id
+ * to the next tile (the open chest) and clear the tile's flags byte, so
+ * the tile no longer carries a tile event number. Tiles of the other
+ * pickup class (TILE_ATTR_PICKUP_BURIED) are left unchanged.
  *
- * Invoked once right after an event tile is marked consumed -- NOT a
- * per-frame tick. Callers: field pickup, enemy event-tile action,
- * scripted chapter pickups, and load-save engine init.
+ * Called once after a tile event is marked taken, not every frame:
+ * field pickups, the enemy event-tile action, scripted chapter pickups
+ * and the engine init after loading a save.
  *
- * Scans the whole battle map grid; for each event tile
- * ((attr & 0x60) == 0x20) whose consumed flag is set, bumps the +4
- * word (frame counter) and zeroes the +6 byte (phase flag) in the
- * tile-map record. The +4/+6 writes land in the next tile's record by
- * design (intended vendor stride; see fd2_battle_reset_tile_transient_state).
+ * The tile id is advanced as the whole tile word (INC word at 0x122CD):
+ * a tile id of BATTLE_TILE_ID_MASK would carry into the path weight
+ * bits. The flags byte is cleared whole, battle marks included.
  * ---------------------------------------------------------------- */
 void fd2_tick_tile_event_animations(void)
 {
     int row;
     int col;
-    uint8 tile_buf[8];
-    uint16 tile_idx_combined;
-    uint8 tile_attr_flags;
-    uint8 *anim_ptr;
+    tile_info info;
+    int tile_event;     /* int: loaded into EDX right after the call (0x12299) */
+    uint8 attr_flags;
+    battle_tile *tile;
 
-    for (row = 0; row < (int)data_fd2_battle_map_height_tiles; row++) {
-        for (col = 0; col < (int)data_fd2_battle_map_width_tiles; col++) {
-            fd2_read_tile_attribute_at_pos(col, row, (tile_info *)tile_buf);
-            tile_idx_combined = *(uint16 *)(tile_buf + 2);
-            tile_attr_flags = tile_buf[4];
-            if ((tile_attr_flags & TILE_ATTR_PICKUP_MASK) == TILE_ATTR_PICKUP_CHEST &&
-                *(uint8 *)((uint32)data_fd2_field_map_tile_event_consumed_flags_ptr +
-                           tile_idx_combined) != 0) {
-                anim_ptr = (uint8 *)((uint32)data_fd2_battle_tile_map_ptr +
-                    (data_fd2_battle_map_width_tiles * row + col) * 4 + offsetof(battle_tile_map, tiles));
-                *(uint16 *)anim_ptr += 1;
-                *(uint8 *)(anim_ptr + 2) = 0;
+    for (row = 0; row < data_fd2_battle_map_height_tiles; row++) {
+        for (col = 0; col < data_fd2_battle_map_width_tiles; col++) {
+            fd2_read_tile_attribute_at_pos(col, row, &info);
+            tile_event = info.tile_event;
+            attr_flags = info.attr.flags;
+            /* (int) masks: MOV AL / AND AL,0x60 / CMP AL,0x20 at 0x1229E-0x122A4 */
+            if ((attr_flags & (int)TILE_ATTR_PICKUP_MASK) == (int)TILE_ATTR_PICKUP_CHEST &&
+                data_fd2_field_map_tile_event_consumed_flags_ptr[tile_event] != 0) {
+                /* pointer + index * size + member offset, as at 0x122B5-0x122CA */
+                tile = (battle_tile *)((uint8 *)data_fd2_battle_tile_map_ptr +
+                    (data_fd2_battle_map_width_tiles * row + col) * (int)sizeof(battle_tile) +
+                    offsetof(battle_tile_map, tiles));
+                tile->tile_word++;
+                tile->flags = 0;
             }
         }
     }
