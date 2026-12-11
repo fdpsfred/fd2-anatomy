@@ -984,7 +984,7 @@ void fd2_animate_attack_hit_sequence(uint32 attacker_idx, uint32 defender_idx)
             data_fd2_resource_portrait_sheet_ptr, SCREEN_BASE, SCREEN_PITCH,
             dst_x, dst_y, sprite_id);
         delay(0x50);
-        fd2_cleanup_dialog_sprite_buffer(saved_block, SCREEN_BASE, SCREEN_PITCH);
+        fd2_cleanup_dialog_sprite_buffer((saved_screen_block_header *)saved_block, SCREEN_BASE, SCREEN_PITCH);
     }
 }
 
@@ -1054,9 +1054,9 @@ uint32 fd2_animate_combat_speech_bubbles(uint32 attacker_idx, uint32 defender_id
         delay(0x19);
 
         if ((int)frame_iter < 9) {
-            fd2_cleanup_dialog_sprite_buffer(attacker_buf, SCREEN_BASE, SCREEN_PITCH);
+            fd2_cleanup_dialog_sprite_buffer((saved_screen_block_header *)attacker_buf, SCREEN_BASE, SCREEN_PITCH);
             if (data_fd2_battle_combat_speech_bubble_pos_pairs[1].x != COMBAT_BUBBLE_POS_NONE) {
-                fd2_cleanup_dialog_sprite_buffer(counter_buf, SCREEN_BASE, SCREEN_PITCH);
+                fd2_cleanup_dialog_sprite_buffer((saved_screen_block_header *)counter_buf, SCREEN_BASE, SCREEN_PITCH);
             }
         }
     }

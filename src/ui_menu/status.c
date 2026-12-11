@@ -265,8 +265,11 @@ void fd2_open_status_screen_with_slide_in(uint32 char_idx)
  *   fdother_resource_buffer @ 0x53EEC — SFX bank
  *   ui_anim_sprite_sheet @ 0x53A81 — sprite sheet base for status panel
  *
- * void __cdecl with the __CHK(0x18) stack-probe prologue. The final
- * free(render_workspace_c) is emitted by Watcom as a tail call (JMP free).
+ * void __cdecl with the __CHK(0x18) stack-probe prologue. In the original
+ * the last free (of data_fd2_ui_slide_composed_target_buf_ptr) pushes its
+ * argument and JMPs (0x17D6A) to the tail of
+ * fd2_cleanup_dialog_sprite_buffer at 0x15E94 (CALL free, ADD ESP 4,
+ * POP EBX, RET); the rebuilt function has its own tail.
  * ---------------------------------------------------------------- */
 void fd2_open_char_status_screen(uint32 char_idx)
 {

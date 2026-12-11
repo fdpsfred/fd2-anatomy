@@ -9,19 +9,31 @@
 #include <dos.h>
 
 /* ----------------------------------------------------------------
- * fd2_cleanup_dialog_sprite_buffer @ 0x15E71 (7 callers)
+ * fd2_cleanup_dialog_sprite_buffer @ 0x15E71
  *
- * Restore the screen block saved inside saved_block back to dst at
- * the given stride, then free saved_block. Undoes a transient sprite
- * blit (pairs with fd2_blit_indexed_sprite_with_alloc /
- * fd2_alloc_and_blit_indexed_sprite_chunk): the pre-blit screen
- * content was snapshotted into saved_block's saved-pixels area, and
- * this restores it before releasing the temp buffer.
+ * Put a saved screen block back and release it. saved_block is a
+ * saved_screen_block_header followed by width * height pixel bytes;
+ * fd2_restore_screen_block_from_buffer copies the pixels to
+ * dst + saved_block->offset, stride bytes per row, and then the block
+ * is freed. dst and stride are the surface the block was saved from:
+ * the screen, or the battle view in the work area.
+ *
+ * The blocks come from fd2_alloc_and_blit_indexed_sprite_chunk and
+ * fd2_blit_indexed_sprite_with_alloc, which save what a sprite covers
+ * before drawing it, and from the dialog band layers that
+ * fd2_play_dialog_open_animation saves with
+ * fd2_save_screen_block_to_buffer. Every block is a malloc block.
+ *
+ * In the original the tail at 0x15E94 (CALL free, ADD ESP 4, POP EBX,
+ * RET) is also entered by a JMP from fd2_open_char_status_screen
+ * (0x17D6A) and fd2_play_game_over_sequence (0x22EF1) to free a buffer
+ * of their own; each rebuilt function has its own tail.
  * ---------------------------------------------------------------- */
-void fd2_cleanup_dialog_sprite_buffer(uint32 saved_block, uint32 dst, uint32 stride)
+void fd2_cleanup_dialog_sprite_buffer(saved_screen_block_header *saved_block, uint32 dst,
+                                      uint32 stride)
 {
-    fd2_restore_screen_block_from_buffer(saved_block, dst, stride);
-    free((void *)saved_block);
+    fd2_restore_screen_block_from_buffer((uint32)saved_block, dst, stride);
+    free(saved_block);
 }
 
 /* ----------------------------------------------------------------
@@ -380,7 +392,7 @@ uint32 fd2_play_dialog_open_animation(uint32 pos_x, uint32 pos_y, uint32 dst_ori
                 delay(10);
                 fd2_clear_keyboard_buffer();
                 fd2_cleanup_dialog_sprite_buffer(
-                    (uint32)data_fd2_dialog_frame_layer_save_buffer_ptrs[0], SCREEN_BASE, SCREEN_PITCH);
+                    data_fd2_dialog_frame_layer_save_buffer_ptrs[0], SCREEN_BASE, SCREEN_PITCH);
             }
         }
     } else {
@@ -477,10 +489,10 @@ void fd2_close_dialog_panels_then_slide_out_to_cursor(uint32 anim_handle,
     layer_ptr_array = (uint32 *)anim_handle;
 
     for (slot = DIALOG_FRAME_LAYER_COUNT - 1; slot > 0; slot--) {
-        fd2_cleanup_dialog_sprite_buffer(layer_ptr_array[slot], SCREEN_BASE, SCREEN_PITCH);
+        fd2_cleanup_dialog_sprite_buffer((saved_screen_block_header *)layer_ptr_array[slot], SCREEN_BASE, SCREEN_PITCH);
         delay(10);
     }
-    fd2_cleanup_dialog_sprite_buffer(layer_ptr_array[0], SCREEN_BASE, SCREEN_PITCH);
+    fd2_cleanup_dialog_sprite_buffer((saved_screen_block_header *)layer_ptr_array[0], SCREEN_BASE, SCREEN_PITCH);
 
     if (slot_offset != 0) {
         src_x_px     = (int)(data_fd2_battle_cursor_screen_x * TILE_SIZE);
@@ -501,7 +513,7 @@ void fd2_close_dialog_panels_then_slide_out_to_cursor(uint32 anim_handle,
                                 sprite_addr, SCREEN_BASE, SCREEN_PITCH,
                                 (uint32)interp_y, (uint32)interp_x);
                 delay(10);
-                fd2_cleanup_dialog_sprite_buffer(layer_ptr_array[0],
+                fd2_cleanup_dialog_sprite_buffer((saved_screen_block_header *)layer_ptr_array[0],
                                                  SCREEN_BASE, SCREEN_PITCH);
             }
         }

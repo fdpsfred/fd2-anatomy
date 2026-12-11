@@ -966,8 +966,8 @@ void fd2_render_phase_banner_frame(uint32 x_offset, uint32 banner_sprite_id)
                        BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
     fd2_wait_n_bios_ticks(1);
 
-    fd2_cleanup_dialog_sprite_buffer(left_buf, ws, WORK_AREA_PITCH);
-    fd2_cleanup_dialog_sprite_buffer(right_buf, ws, WORK_AREA_PITCH);
+    fd2_cleanup_dialog_sprite_buffer((saved_screen_block_header *)left_buf, ws, WORK_AREA_PITCH);
+    fd2_cleanup_dialog_sprite_buffer((saved_screen_block_header *)right_buf, ws, WORK_AREA_PITCH);
 }
 
 /* ----------------------------------------------------------------

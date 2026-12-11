@@ -296,7 +296,8 @@ void fd2_scroll_portrait_dialog_text_up_one_line(void);
 void fd2_close_dialog_panels_then_slide_out_to_cursor(uint32 anim_handle, uint32 slot_offset);
 void fd2_portrait_blink_animation_step(void);
 void fd2_show_portrait_dialog_with_input(uint32 portrait_id, uint32 text_idx);
-void fd2_cleanup_dialog_sprite_buffer(uint32 saved_block, uint32 dst, uint32 stride);
+void fd2_cleanup_dialog_sprite_buffer(saved_screen_block_header *saved_block, uint32 dst,
+                                      uint32 stride);
 void fd2_backup_dialog_area_to_buffer(void);
 void fd2_restore_dialog_area_from_buffer(void);
 

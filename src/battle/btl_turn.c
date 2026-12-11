@@ -648,7 +648,7 @@ void fd2_run_full_turn_cycle(void)
         if (step == 8) {
             delay(500);
         }
-        fd2_cleanup_dialog_sprite_buffer(save_buf, SCREEN_BASE, SCREEN_PITCH);
+        fd2_cleanup_dialog_sprite_buffer((saved_screen_block_header *)save_buf, SCREEN_BASE, SCREEN_PITCH);
     }
 
     /* 4-step zoom reveal (step = 2,3,4 then jumps to 9) into the
@@ -668,7 +668,7 @@ void fd2_run_full_turn_cycle(void)
         fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH, reveal_buf,
                            WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
         fd2_wait_n_bios_ticks(1);
-        fd2_cleanup_dialog_sprite_buffer(save_buf, reveal_buf, WORK_AREA_PITCH);
+        fd2_cleanup_dialog_sprite_buffer((saved_screen_block_header *)save_buf, reveal_buf, WORK_AREA_PITCH);
     }
 
     fd2_composite_battle_frame(0);

@@ -493,7 +493,7 @@ void fd2_load_save_and_init_engine(void)
         delay(70);
         if (i == 8)
             delay(500);
-        fd2_cleanup_dialog_sprite_buffer(backup, SCREEN_BASE, SCREEN_PITCH);
+        fd2_cleanup_dialog_sprite_buffer((saved_screen_block_header *)backup, SCREEN_BASE, SCREEN_PITCH);
     }
 
     /* The finished banner drops out of the battle view: steps 2, 3, 4, 9. */
@@ -514,7 +514,7 @@ void fd2_load_save_and_init_engine(void)
             (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH,
             BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
         fd2_wait_n_bios_ticks(1);
-        fd2_cleanup_dialog_sprite_buffer(backup,
+        fd2_cleanup_dialog_sprite_buffer((saved_screen_block_header *)backup,
             (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH);
     }
 
