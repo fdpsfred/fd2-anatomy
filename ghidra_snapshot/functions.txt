@@ -1483,7 +1483,7 @@
     var Stack[-0x40]:8 | /longlong | tile_attr_word
     var Stack[-0x4c]:4 | /uint | team_color_table_a
 000203bd | 0x64 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_set_full_vga_palette_to_color(uint r, uint g, uint b)
-    var EBX:4 | /uint | idx
+    var EBX:4 | /int | idx
 00020421 | 0x193 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_ani_file_animation_sequence(ani_animation anim_idx, uint per_frame_delay, uint skip_on_key)
     var EAX:4 | /undefined4 | palette_alloc_or_fp
     var EAX:4 | /undefined4 | frame_data

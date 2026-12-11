@@ -6496,11 +6496,23 @@ Tables: tactical_overview_team_colors @ 0x5208a (3 × 4B per-team color base byt
 System=battle (UI helper).
 
 === 000203bd [PLATE]
-Sets all 256 VGA palette entries to the same color (param_1=R, param_2=G, param_3=B). Loops 0..0xFF, programming DAC index port 0x3C8 and writing 3 bytes (R/G/B) to DAC data port 0x3C9 per entry. Each component is 6-bit (0..0x3F).
+fd2_set_full_vga_palette_to_color @ 0x203BD
 
-Instantaneously overwrites the entire DAC palette with a single color — does NOT restore _vga_palette_data; caller must re-apply the original palette afterward.
+Writes the same (r, g, b) color to every VGA DAC palette entry,
+indices 0 through VGA_DAC_ENTRY_COUNT - 1, so the whole screen
+shows that one color. The base palette data_fd2_vga_palette_data_ptr
+is not touched, so a later palette write restores the picture.
 
-Sole caller: fd2_execute_attack_damage_calculation @ 0x1ECC7, poison-weapon branch (weapon_class==2, after the poison-hit roll writes the poison-duration byte *(pDefender+0x25)). Called twice as fd2_set_full_vga_palette_to_color(1,0x20,0) to flash the whole screen dark green when a poison hit lands; fd2_set_vga_palette_range_with_add(0,0xFF,0) restores the real palette between the two flashes. (The critical-hit white flash in the same function uses fd2_set_vga_palette_range_with_add(0,0xFF,0x3F), NOT this routine.)
+Used for the poison-weapon flash: when a poison weapon poisons the
+defender, the sole caller, fd2_execute_attack_damage_calculation,
+sets the screen to dark green (1, 0x20, 0) twice; each time it
+waits and then restores the base palette with
+fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, 0).
+
+Args (cdecl, all on the stack):
+  r - red component, written to the DAC data port as is
+  g - green component, written as is
+  b - blue component, written as is
 
 === 00020421 [PLATE]
 fd2_play_ani_file_animation_sequence @ 0x20421
