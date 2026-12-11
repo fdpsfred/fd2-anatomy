@@ -806,38 +806,37 @@ void fd2_chapter_event_handler_40__ch27_mech_defeat_seq(uint32 event_arg)
 
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_41__ch28_dyn_turn_event @ 0x3599B
- *   (1 caller: dispatch table @ 0x51B91, entry @ 0x51C95)
  *
- * Invoked via per-event handler table @ 0x51B91, dispatch idx 0x41. Reached
- * ONLY in chapter 28 via tile-step event_type 0x00 (ch28 tile-step slot 0).
- * ch27's turn-event slot 1 also references idx 0x41 but its turn byte is a
- * turn=0xFF sentinel that no ch27-reachable handler ever arms (the only writers
- * of tile_event_data_table[+6] are handler_43/ch28, handler_4b+4c/ch29,
- * handler_1e/ch9 -- none in ch27), so idx 0x41 never dispatches in ch27; hence
- * __ch28, not __shared. Category: state_machine_mutator (turn-event scheduler).
- * Dispatch-table signature is 1-arg cdecl (void fn(uint event_arg)); this
- * handler does not read the arg.
+ * Chapter 28 one-shot turn-event scheduler. The first time it runs
+ * (tile event state byte 0x10 still 0) it sets turn_events[0].turn of
+ * the chapter battle setup to the current turn counter, then sets state
+ * byte 0x10 to 1 so later calls do nothing. Unlike
+ * fd2_chapter_event_handler_3e__ch27_dyn_turn_event it schedules the
+ * current turn, not the next one.
  *
- * Effect: first-time turn scheduler. The first time its own slot is hit
- * (tile_event_consumed_flags[0x10] == 0): write turn_counter (immediate, no +1)
- * into the turn-event hook table at tile_event_data_table[+3] (hook entry 0's
- * turn byte), arming a dynamic turn-event for the current turn, then
- * consume the slot (flags[0x10] = 1) so it never re-arms. In ch28 this arms
- * hook 0 whose event code = idx 0x42. Differs from handler_3e, which schedules
- * turn_counter + 1.
+ * In the shipped chapter 28 data, step_events[0] (tile event 1,
+ * trigger 0) holds idx 0x41, and turn_events[0] holds idx 0x42
+ * (fd2_chapter_event_handler_42__ch28_dialog_only) with phase TEAM_ENEMY
+ * and turn 0xFF, so once armed it fires when
+ * fd2_fire_chapter_turn_events_for_phase(TEAM_ENEMY) runs on this same
+ * turn. Chapter 27's turn_events[1] also holds idx 0x41 with turn 0xFF;
+ * no chapter 27 handler rewrites that turn byte, so it would fire there
+ * only if the turn counter reached 0xFF.
  *
- * The turn counter is read as a single byte and stored as a byte
- * (MOV DL,[turn_counter] / MOV [data_table+3],DL); the (uint8) truncation on
- * store reproduces that 8-bit move exactly.
+ * Runs as idx 0x41 of the per-event handler table at 0x51B91 (entry
+ * 0x51C95). event_arg is the table's uniform argument and is not read.
+ *
+ * Only the low byte of the turn counter is stored
+ * (MOV DL,[0x53BEF] / MOV [EAX+3],DL @ 0x359B5).
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_41__ch28_dyn_turn_event(uint32 event_arg)
 {
     (void)event_arg;
 
-    if (*(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x10) == 0) {
+    if (data_fd2_field_map_tile_event_consumed_flags_ptr[0x10] == 0) {
         data_fd2_tile_event_data_table_ptr->turn_events[0].turn =
             (uint8)data_fd2_battle_turn_counter;
-        *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x10) = 1;
+        data_fd2_field_map_tile_event_consumed_flags_ptr[0x10] = 1;
     }
 }
 
