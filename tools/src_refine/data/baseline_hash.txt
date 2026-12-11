@@ -1,6 +1,6 @@
-df6ffeac878e8ba043b5b8ee1263b8c3d5c18cc20b3c57d480d8faf20a718c49
+44d03ec82daeade6c27419eaa2db6094427fa59abdda228b874d5459fcb021cb
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
-# 合併佇列寫入：主線合併 fd2_set_tile_overlay_bit_80 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_set_tile_overlay_bit_80` 的 commit 與它送件的機器碼比對。
+# 合併佇列寫入：主線合併 fd2_load_portrait_to_cache 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_load_portrait_to_cache` 的 commit 與它送件的機器碼比對。
 # ADVANCED 2026-12-09 (second): the merged stage-3 units looked at again under WPP386. Seven
 #   functions rewritten toward the original's instructions, behaviour unchanged:
 #   fd2_ai_score_item_use (0x1567E), fd2_blit_animated_tile_at_pos (0x12AC6),
