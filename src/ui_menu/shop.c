@@ -21,24 +21,19 @@
 /* ----------------------------------------------------------------
  * fd2_pick_stat_compare_color @ 0x2EF8F  (1 caller)
  *
- * Pick the digit-color sprite-base for the "with item equipped" stat
- * preview, comparing the char's current base stat against the previewed
- * stat (signed):
- *   current == preview  -> 0x1F  (red,    "no change")
- *   current  <  preview  -> 0x2A  (white,  new stat is LARGER -> player
- *                                  loses points when changing; counter-
- *                                  intuitive but matches the original)
- *   current  >  preview  -> 0x77  (orange, "would increase")
+ * Pick the digit set used to draw one stat of the item-preview roster:
+ * the member's current stat against the stat with the previewed item
+ * equipped, compared signed. The result is a value of enum ui_sprite,
+ * the first sprite ('0') of a digit set in the UI sprite sheet:
+ *   current == preview -> UI_SPRITE_DIGITS_WHITE  (0x2EFA3, no change)
+ *   current <  preview -> UI_SPRITE_DIGITS_GREEN  (0x2EFAB, stat goes up)
+ *   current >  preview -> UI_SPRITE_DIGITS_YELLOW (0x2EFB1, stat goes down)
  *
- * Sole caller fd2_render_party_roster_with_item_stat_preview @ 0x2EBE0
- * invokes it once per stat (AP, DP, DX, Stat4) per visible char in the
- * buy-item compare overlay; the cdecl call sites PUSH preview then
- * current and ADD ESP,8 afterward, consuming the uint return in EAX.
- *
- * The binary's __CHK(4) stack-probe prologue is compiler-injected and not
- * part of the source, so it is omitted. The post-__CHK code reloads both
- * operands from the stack (no CALL-return value is used), so there is no
- * EAX-tracking hazard here.
+ * The sole caller fd2_render_party_roster_with_item_stat_preview calls it
+ * once per compared stat of each listed member and passes the result as
+ * the digit-set argument of fd2_render_decimal_number_to_buffer for both
+ * the current and the preview value. Stack call: the caller pushes
+ * preview_stat then current_stat and removes both with ADD ESP,8.
  * ---------------------------------------------------------------- */
 uint32 fd2_pick_stat_compare_color(int current_stat, int preview_stat)
 {
