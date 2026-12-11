@@ -1637,25 +1637,21 @@ void fd2_chapter_event_handler_55__unref_sentinel(uint32 event_arg)
  * fd2_chapter_event_handler_56__unref_sentinel @ 0x360E3
  *   (0 direct callers; dispatch table @ 0x51B91, entry @ 0x51CE9)
  *
- * Invoked via per-event handler table @ 0x51B91, dispatch idx 0x56. No chapter
- * consequence-dispatch path references this slot. Audited across ALL four dispatch
- * paths (turn-event, tile-step latch, tile_pickup, and kill-drop) plus direct
- * callers: no reference found -- genuinely unreferenced, a no-op vestigial
- * placeholder in the 90-entry table (not misclassified like the kill-drop-live
- * slots). Category: pure no-op sentinel. Dispatch-table
- * signature is 1-arg cdecl (void fn(uint event_arg)); this handler does not read
- * the arg.
+ * Entry 0x56 of data_fd2_chapter_event_handler_table. The only reference to
+ * the entry point is that table slot (0x51CE9); no chapter's turn events,
+ * step events, tile-pickup events or kill-drop entries select index 0x56, so
+ * the slot is an unused placeholder at the end of the 90-entry table. Like
+ * every table entry it takes the 1-argument cdecl event argument, and it
+ * does not read it.
  *
- * Effect: NONE. The binary body is a 7-byte stub: PUSH 4; JMP 0x360DD — it pushes
- * its own __CHK frame size then jumps into the Class-3 SHARED ENTRY at 0x360DD
- * (the CALL __CHK; RET tail hosted in fd2_chapter_event_handler_55 @ 0x360D8),
- * one of the four consumers (handler_56/57/58/59) that borrow that tail. The net
- * effect is a stack-probe then an immediate return: a placeholder dispatch entry
- * that does nothing meaningful (no state mutation, no display, no dialog). Unlike
- * the consumed-flag sentinels (handler_49 / 4d / 4e) it does not even write a flag
- * byte. That tail-merge is a binary size optimisation; the stack frame 4 (__CHK)
- * is the Watcom stack-probe prologue and carries no source-level semantics, so the
- * functionally-exact source is an empty body (identical to handler_55).
+ * Effect: none. The body is the stack-probe prologue followed by an
+ * immediate return; it changes no state and shows nothing.
+ *
+ * In the binary the body is PUSH 0x4 / JMP 0x360DD (0x360E3-0x360E8): it
+ * pushes its own probe size and jumps into the CALL __CHK; RET tail of
+ * fd2_chapter_event_handler_55__unref_sentinel instead of emitting its own
+ * call and return. That shared tail is how the compiler emits several empty
+ * bodies; in source it is an empty body like handler 0x55.
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_56__unref_sentinel(uint32 event_arg)
 {
