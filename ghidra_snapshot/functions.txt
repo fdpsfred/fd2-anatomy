@@ -1262,16 +1262,16 @@
     var ESI:4 | /undefined4 | table_src
     var ESI:4 | /undefined4 | i
     var Stack[-0x30]:25 | /byte[25] | hop_rows
-0001e0db | 0x101 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_show_damage_number(uint amount, uint marker_char, uint target_idx)
+0001e0db | 0x101 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_show_damage_number(uint amount, uint digit_zero_sprite, uint target_idx)
     var DF:1 | /byte | loop_dir_flag
+    var EAX:4 | /undefined4 | len
     var EBX:4 | /uint | target_y
-    var EBX:4 | /uint | digit_iter
-    var EDI:4 | /uint | magnitude_threshold
-    var EDX:4 | /uint | target_x_or_strlen
-    var ESI:4 | /uint | digit_pos
-    var HASH:3f7fb3fe29:4 | /uint | saved_ec4
-    var Stack[-0x14]:4 | /uint | num_string_tail
-    var Stack[-0x18]:4 | /uint | num_string
+    var EBX:4 | /uint | slot
+    var EDI:4 | /uint | slots_after
+    var EDX:4 | /uint | target_x
+    var ESI:4 | /uint | next_digit
+    var HASH:3f7fb3fe29:4 | /int | queue_idx
+    var Stack[-0x18]:5 | /char[5] | digits
 0001e1dc | 0xb6 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_show_miss_indicator(uint target_idx)
     var AL:1 | /byte | x_offset
     var EDX:4 | /int | slot
@@ -1733,7 +1733,8 @@
     var Stack[-0x34]:4 | /uint | var_34
 00024b14 | 0x39 | __cdecl | USER_DEFINED | 0x0 | - | - | party_item_result __cdecl fd2_any_char_has_item(int item_id)
 00024b4d | 0x91 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_screen_shake(uint param_1)
-00024bde | 0x40 | __cdecl | USER_DEFINED | 0x0 | - | - | undefined4 __cdecl fd2_find_template_char_by_id(uint param_1)
+00024bde | 0x40 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_find_template_char_by_id(uint char_id)
+    var EDX:4 | /undefined4 | i
 00024c1e | 0x104 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_24_end(void)
 00024d22 | 0xd0 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_scroll_text_screen_up_by_lines(uint lines)
 00024df2 | 0x8e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_25_end(void)

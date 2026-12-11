@@ -5569,44 +5569,40 @@ hop one frame apart in groups of four. After the last frame the saved
 copy is freed, not restored, and the picture is held 500 ms.
 
 === 0001e0db [PLATE]
-fd2_show_damage_number(amount, marker_char, target_idx) — 在目標頭頂 enqueue「飄字傷害數字」FX entries.
+fd2_show_damage_number @ 0x1E0DB
 
-param 順序: (amount, marker_char, target_char_idx).
+Queue a number to float over a battle character: the damage dealt, the
+HP restored or the amount of a stat bonus. The number takes four
+entries of the floating sprite queue, one per slot from left to right,
+and is right-aligned in them: a slot the number has no digit for holds
+FLOATING_DAMAGE_SPRITE_NONE. fd2_animate_spell_projectile_paths plays
+the queue.
 
-Setup:
-  num_string[0..7] = 8-byte stack work buffer; 先從 damage_number_format_buffer @ 0x52045 複製 5 bytes (內容 "    \0" = 4 空白 + NUL，是預填空白模板，非 printf format string) 進來，之後每位 digit 用 sprintf("%d") 覆寫
-  magnitude_threshold = 3; digit_pos = 0
+  amount             the number, printed with "%d"
+  digit_zero_sprite  UI sheet sprite of the digit 0 in the colour to
+                     use, UI_SPRITE_FLOAT_DIGITS_WHITE or
+                     UI_SPRITE_FLOAT_DIGITS_GREEN; the sprites of 1-9
+                     follow it. Only the low byte is used.
+  target_idx         index of the battle character in
+                     data_fd2_battle_runtime_char_array_ptr
 
-Viewport cull (注意此 cull 與 sibling spell overlay 不同):
-  target = runtime_char_array[target_idx]
-  if pos_x <= origin_x - 1 || pos_x >= origin_x + max_x       // x: JLE / JGE (兩端 exclusive)
-     || pos_y < origin_y - 1 || pos_y > origin_y + max_y:      // y: JL / JG，y 上界無 +1
-     return
+Nothing is queued when the character is outside the view window. The
+test is not the same in the two directions: x must be from origin_x to
+origin_x + width - 1, y from origin_y - 1 to origin_y + height.
 
-  for digit_iter in 0..3:                                  // 4-digit 飄字 (千/百/十/個位)
-     sprintf(num_string, "%d" @ 0x501b6, amount)
-     fx_x_offset_table[spell_aoe_count + digit_iter] = digit_iter * 5 + 2     // 5 px/digit 橫排
-     fx_target_char_idx_table[spell_aoe_count + digit_iter] = target_idx
-     len = strlen(num_string)
-     if (magnitude_threshold < len):                       // 該位 digit 應顯示 (數字夠長)
-        fx_sprite_id_table[spell_aoe_count + digit_iter]
-           = marker_char + num_string[digit_pos] - '0'      // sprite_id = marker_base + digit_value
-        digit_pos++
-     else:
-        fx_sprite_id_table[spell_aoe_count + digit_iter] = 0    // 該位空白 (leading place 未達)
-     magnitude_threshold--
-  spell_aoe_count += 4
+Slot i gets x offset i * FLOATING_DAMAGE_SPRITE_STEP_X + 2 and the
+low byte of target_idx. It shows a digit when the printed number is
+longer than 3 - i characters, and the digits are taken from the string
+in order, so a number of more than four characters shows its first
+four and a negative one would start with the sprite 3 below the digit
+0. The queue length
+data_fd2_battle_spell_aoe_count_and_fx_queue_idx then grows by
+FLOATING_DAMAGE_SPRITES_PER_ENTRY; it is not checked against
+FLOATING_DAMAGE_QUEUE_CAPACITY.
 
-marker_char 含義 (sprite_id 範圍起點):
-  '^' (0x5E)  = 攻擊/魔法傷害 (紅色數字)
-  'i' (0x69)  = 治療/正面數字 (綠色)
-  '_'         = 抑制顯示
-
-Effect 陣列由 fd2_animate_spell_projectile_paths 在 22 frame loop 中讀取並動畫上飄.
-
-cdecl, 3 args. PUSH 0x28 / CALL __CHK prologue; 結尾 JMP 0x10b46 進 shared epilogue (fd2_noop_stub_b43).
-15 callers (apply_*_spell / apply_use_effect / apply_attack_spell_damage / cast_*_spell 等).
-System=battle (damage number enqueue).
+The number is printed into digits and measured again for every slot.
+The frame holds 8 bytes for digits (5 rounded up to 4-byte alignment),
+so a number of more than 7 characters would write past it.
 
 === 0001e1dc [PLATE]
 fd2_show_miss_indicator @ 0x1E1DC (13 callers)
