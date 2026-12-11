@@ -112,34 +112,35 @@ int fd2_check_job_can_equip_item(uint32 char_idx, uint32 item_id)
 }
 
 /* ----------------------------------------------------------------
- * fd2_count_occupied_inventory_slots @ 0x1B8A6  (9 callers)
+ * fd2_count_occupied_inventory_slots @ 0x1B8A6
  *
- * Count how many of the 8 inventory slots in runtime_char[char_idx] are
- * currently active: a slot is active when its flag byte
- * (inventory_slots[slot*2]) has bit 0x80 clear. Returns the count.
+ * Count the inventory slots of runtime_char[char_idx] that hold an item:
+ * the slots whose flags do not have SLOT_EMPTY set. Returns 0 (no item)
+ * to INVENTORY_SLOT_COUNT (inventory full).
  *
- * Used by AI (fd2_ai_score_item_use slot-iteration cap), the menu/UI
- * item-slot gating (item/buy/give/equip dispatch), the chapter-08/3a
- * pickup events, and fd2_find_inventory_slot_with_item.
- *
- * int __cdecl with the __CHK(8) stack-probe prologue (compiler-injected,
- * not part of the source). EBX is the accumulator (callee-saved); the
- * trailing POP EBX + RET is the shared epilogue.
+ * The item menus, the shops, the pickup events and the AI item scoring
+ * use the count as "has any item", as "inventory full" or as the number
+ * of slots to walk.
  * ---------------------------------------------------------------- */
 int fd2_count_occupied_inventory_slots(uint32 char_idx)
 {
-    runtime_char *rc;
-    uint32 slot_iter;
-    int active_count;
+    runtime_char   *unit;
+    inventory_slot *entry;
+    int             count;
+    int             slot;
 
-    rc = data_fd2_battle_runtime_char_array_ptr;
-    active_count = 0;
-    for (slot_iter = 0; (int)slot_iter < (int)INVENTORY_SLOT_COUNT; slot_iter++) {
-        if ((rc[char_idx].inventory[slot_iter].flags & SLOT_EMPTY) == 0) {
-            active_count++;
+    count = 0;
+    unit = &data_fd2_battle_runtime_char_array_ptr[char_idx];
+    for (slot = 0; slot < INVENTORY_SLOT_COUNT; slot++) {
+        /* &unit->inventory[slot], kept in a pointer and computed with the
+         * slot offset first and the member offset last: 0x1B8D3-0x1B8D8 */
+        entry = (inventory_slot *)((uint8 *)unit + slot * (int)sizeof(inventory_slot) + offsetof(runtime_char, inventory));
+        if (entry->flags & (int)SLOT_EMPTY) {
+            continue;
         }
+        count++;
     }
-    return active_count;
+    return count;
 }
 
 /* ----------------------------------------------------------------
