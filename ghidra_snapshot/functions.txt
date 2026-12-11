@@ -1044,7 +1044,7 @@
     var EAX:4 | /undefined4 | item
     var EBX:4 | /undefined4 | held
     var HASH:3fa5864a5f:4 | /undefined4 | rt_chars
-0001bb8c | 0x50 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_add_item_to_inventory(uint char_idx, uint item_id)
+0001bb8c | 0x50 | __cdecl | USER_DEFINED | 0x0 | - | - | inventory_add_result __cdecl fd2_add_item_to_inventory(uint char_idx, uint item_id)
     var EDX:4 | /int | i
     var HASH:3f25f7fc8f:4 | /fd2/common/runtime_char * | runtime_chars
 0001bbdc | 0x422 | __cdecl | USER_DEFINED | 0x0 | - | - | undefined4 __cdecl fd2_item_command_menu_dispatch(uint param_1)
