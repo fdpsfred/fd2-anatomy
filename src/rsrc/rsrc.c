@@ -659,64 +659,65 @@ void fd2_restore_portrait_cache_from_tmp(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_load_chapter_shop_item_ids @ 0x2d392  (1 caller)
- * (name is a misnomer: this loads the chapter-intro SHOP inventory
- *  item-id list, not a party roster -- rename pending.)
+ * fd2_load_chapter_shop_item_ids @ 0x2D392  (1 caller)
  *
- * Extract the active shop tier's item-id list for the chapter-intro shop
- * menu from the cached chapter-intro metadata entry
- * (data_fd2_chapter_intro_active_metadata_entry_ptr @ 0x54137) into the
- * caller's out_buf, stopping at the first 0xFF empty-slot sentinel or a
- * tier-specific cap. Returns the number of item ids written.
+ * Copies the goods list of the shop chosen on the town menu out of the
+ * current town's chapter-intro metadata entry
+ * (data_fd2_chapter_intro_active_metadata_entry_ptr) into out_buf and
+ * returns how many item ids it copied. The shop is picked by
+ * data_fd2_ui_town_menu_cursor:
+ *   TOWN_MENU_WEAPON_SHOP: weapon_shop_items, at most
+ *                          CHAPTER_SHOP_WEAPON_SLOTS (12) ids
+ *   TOWN_MENU_ITEM_SHOP:   item_shop_items, at most
+ *                          CHAPTER_SHOP_ITEM_SLOTS (8) ids
+ *   any other option:      mystery_shop_items, at most
+ *                          CHAPTER_SHOP_ITEM_SLOTS (8) ids
+ * The copy stops early at the first ITEM_ID_EMPTY (0xFF) slot, which is
+ * not copied.
  *
- * Sole caller: fd2_run_chapter_intro_menu_main @ 0x2E341, which passes a
- * 12-byte stack buffer, stores the count in menu_visible_item_count, and
- * forwards the buffer to fd2_run_buy_item_menu as the shop item-id array.
+ * out_buf: buffer of at least CHAPTER_SHOP_WEAPON_SLOTS bytes. The sole
+ * caller, fd2_run_chapter_intro_menu_main (call at 0x2E4E9), passes a
+ * 12-byte stack buffer and hands it to fd2_run_buy_item_menu as the
+ * shop's item-id list.
  *
- * Shop tier (and thus which metadata sub-array to read) is selected by
- * data_fd2_chapter_intro_menu_cursor_state @ 0x5412B; the offsets index
- * the three shop arrays inside the chapter_intro_metadata_entry struct
- * (see fd2_get_chapter_intro_metadata_entry: +3 bWeapons[12], +0xF
- * bItems[8], +0x17 bMystery[8]):
- *   state == 1: cap = 0xC, source offset within metadata = 0x03 (weapons)
- *   state == 3: cap = 8,   source offset = 0x0F                  (items)
- *   else:       cap = 8,   source offset = 0x17                  (mystery)
- *
- * Bytes are item IDs with 0xFF as the empty-slot sentinel. The store index
- * (out_count) and the loop counter (iter) are tracked separately to mirror
- * the disassembly, but since 0xFF only breaks (never skips), out_count ==
- * iter at every step.
+ * The original reloads the metadata entry pointer and reads the source
+ * byte twice on every iteration (0x2D3E4-0x2D3ED compare, 0x2D3D9 copy);
+ * the two dereferences of src below reproduce that. In the original the
+ * epilogue at 0x2D3F8 is shared through JMPs by four menu loops
+ * (fd2_party_roster_class_select_loop, fd2_save_slot_selector_ui,
+ * fd2_revive_member_select_loop, fd2_promote_member_select_loop), a
+ * compiler tail merge; each keeps its own epilogue in src/.
  * ---------------------------------------------------------------- */
 int fd2_load_chapter_shop_item_ids(uint8 *out_buf)
 {
-    uint32 table_off;
-    uint32 max_count;
-    uint32 out_count;
-    uint32 iter;
-    uint32 src_byte;
+    uint32 list_offset;
+    int list_len;
+    int count;
+    int i;
+    const uint8 *src;
 
-    max_count = CHAPTER_SHOP_ITEM_SLOTS;
+    list_len = CHAPTER_SHOP_ITEM_SLOTS;
     if (data_fd2_ui_town_menu_cursor == TOWN_MENU_WEAPON_SHOP) {
-        max_count = CHAPTER_SHOP_WEAPON_SLOTS;
-        table_off = offsetof(chapter_intro_metadata_entry, weapon_shop_items);
+        list_len = CHAPTER_SHOP_WEAPON_SLOTS;
+        list_offset = offsetof(chapter_intro_metadata_entry, weapon_shop_items);
     } else if (data_fd2_ui_town_menu_cursor == TOWN_MENU_ITEM_SHOP) {
-        table_off = offsetof(chapter_intro_metadata_entry, item_shop_items);
+        list_offset = offsetof(chapter_intro_metadata_entry, item_shop_items);
     } else {
-        table_off = offsetof(chapter_intro_metadata_entry, mystery_shop_items);
+        list_offset = offsetof(chapter_intro_metadata_entry, mystery_shop_items);
     }
 
-    out_count = 0;
-    for (iter = 0; (int)iter < (int)max_count; iter++) {
-        src_byte = (uint32)data_fd2_chapter_intro_active_metadata_entry_ptr
-                   + table_off + iter;
-        if (*(uint8 *)src_byte == ITEM_ID_EMPTY) {
+    count = 0;
+    for (i = 0; i < list_len; i++) {
+        src = (const uint8 *)data_fd2_chapter_intro_active_metadata_entry_ptr
+              + list_offset + i;
+        if (*src == ITEM_ID_EMPTY) {
             break;
         }
-        *(uint8 *)(out_buf + out_count) = *(uint8 *)src_byte;
-        out_count++;
+        out_buf[count] = *src;
+        count++;
     }
 
-    return (int)out_count;
+    return count;
 }
 
 /* ----------------------------------------------------------------
