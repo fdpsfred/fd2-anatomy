@@ -91,37 +91,40 @@ int fd2_find_template_char_by_id(uint32 char_id)
 /* ----------------------------------------------------------------
  * fd2_check_party_has_char_id @ 0x33499  (7 callers)
  *
- * Linear-scans the menu/template party roster (buffer ptr at
- * data_fd2_shared_menu_party_roster_buffer_ptr, 0x50-byte stride,
- * count at data_fd2_shared_menu_party_member_count) for an entry
- * whose char_id byte at offset +0x08 equals char_id. Returns 1 on
- * the first match, 0 if the scan exhausts. char_id is the char_id
- * (init value, the value passed to fd2_init_runtime_char_from_base_growth
- * when the char joined), NOT a job_id/class.
+ * Reports whether the party roster holds the character char_id.
+ * Scans the roster entries 0 .. data_fd2_shared_menu_party_member_count-1
+ * (runtime_char records in the buffer that
+ * data_fd2_shared_menu_party_roster_buffer_ptr points to) and compares
+ * each entry's char_id with the argument. Returns 1 at the first match,
+ * 0 when no entry matches (also when the count is 0 or negative).
  *
- * Byte-identical twin of fd2_find_template_char_by_id @ 0x24BDE
- * (Watcom emitted the same body into two translation units); this copy
- * is in the menu/chapter address range. Distinct from
- * fd2_require_char_id_in_active_party @ 0x31DBE, which iterates the live
- * runtime_char_array (active battle scope) and shows an error dialog on
- * a miss.
+ * char_id takes the values of enum char_id. It is compared as a full
+ * 32-bit value with the zero-extended byte, so a value above 0xFF never
+ * matches. The parameter carries no enum comment: enum char_id is
+ * annotated on its one-byte storage (runtime_char), and an enum is
+ * annotated on one width only.
  *
- * Callers / use cases: chapter 15/17 init/end dialog branches
- * (凱麗 char_id 0xC, 蜜蒂 char_id 0x12), fd2_chapter_17_post_action
- * lose condition, fd2_run_recruitment_or_branch_screen required-char
- * gate, and fd2_render_party_status_overview_content (0x12 present check).
+ * Same instruction sequence as fd2_find_template_char_by_id @ 0x24BDE;
+ * the two copies live in different parts of the executable. Unlike
+ * fd2_require_char_id_in_active_party, it looks at the roster rather
+ * than the battle runtime_char array and has no side effect.
  *
- * Cdecl, 1 stack param; uint32 return. The binary's __CHK(8) stack-probe
- * prologue is compiler-generated and omitted here. EBX is callee-saved.
+ * Callers ask about 凱麗 (CHAR_KELLY: fd2_chapter_15_init,
+ * fd2_chapter_15_end) or 蜜蒂 (CHAR_MITTI: fd2_chapter_17_init,
+ * fd2_chapter_17_end, fd2_chapter_17_post_action,
+ * fd2_run_recruitment_or_branch_screen,
+ * fd2_render_party_status_overview_content).
  * ---------------------------------------------------------------- */
 uint32 fd2_check_party_has_char_id(uint32 char_id)
 {
-    int iter;
+    int i;
 
-    for (iter = 0; (int32)data_fd2_shared_menu_party_member_count > iter;
-         iter++) {
-        if (*(uint8 *)(iter * 0x50 + 8 +
-                       data_fd2_shared_menu_party_roster_buffer_ptr) == char_id) {
+    for (i = 0; i < data_fd2_shared_menu_party_member_count; i++) {
+        /* The roster pointer is read through its address as a runtime_char *:
+         * converting the uint32 value instead adds the pointer to i * 0x50
+         * (ADD EAX,[ptr]) where the original (0x334B5-0x334C5) keeps
+         * i * 0x50 in EBX and addresses [EBX+EAX+8]. */
+        if ((*(runtime_char **)&data_fd2_shared_menu_party_roster_buffer_ptr)[i].char_id == char_id) {
             return 1;
         }
     }
