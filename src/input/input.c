@@ -10,16 +10,31 @@
 #include <string.h>
 
 /* ----------------------------------------------------------------
- * fd2_check_keyboard_buffer_nonempty @ 0x10620  (17 callers)
+ * fd2_check_keyboard_buffer_nonempty @ 0x10620
  *
- * Returns nonzero if BIOS keyboard buffer has pending input.
+ * Tells whether the BIOS keyboard buffer holds a keystroke that has not
+ * been read yet. The buffer is a ring in the BIOS data area: the keyboard
+ * interrupt stores a key at the tail pointer (BIOS_KBD_TAIL) and INT 16h
+ * takes one from the head pointer (BIOS_KBD_HEAD), so the buffer is empty
+ * exactly when the two pointers are equal. Nothing is consumed; the wait
+ * loops poll this function while they animate, then read the key with
+ * INT 16h.
+ *
+ * Returns 1 when a key is waiting, 0 when the buffer is empty.
  * ---------------------------------------------------------------- */
 int fd2_check_keyboard_buffer_nonempty(void)
 {
+    int key_waiting = 0;
+
 #ifdef FD2_REPLAY
     fd2_replay_pump();   /* feed next scripted key so idle loops never spin */
 #endif
-    return BIOS_KBD_TAIL != BIOS_KBD_HEAD;
+    /* The original reads both pointers as signed words and the head first
+       (0x10634 MOVSX, 0x1063F MOVSX, 0x10642 CMP). */
+    if ((int16)BIOS_KBD_HEAD != (int16)BIOS_KBD_TAIL) {
+        key_waiting = 1;
+    }
+    return key_waiting;
 }
 
 /* ----------------------------------------------------------------
