@@ -85,31 +85,44 @@ int fd2_find_tile_with_attribute_match(uint32 target_tag, uint32 out_pos)
 /* ----------------------------------------------------------------
  * fd2_collect_unmarked_tile_positions @ 0x14B16
  *
- * Enumerate every battle tile whose overlay byte +7 is not 0xFF and
- * write its (x,y) as a byte-pair into out_buf; return the tile count.
- * Counterpart to fd2_mark_char_occupant_tiles_for_team. Callers first
- * run fd2_init_movement_range_floodfill (reachable tiles keep +7,
- * unreachable get 0xFF) then mark occupant tiles 0xFF, so the gathered
- * set is the reachable, unoccupied tiles used for AI move/AoE scans.
+ * Store the position of every tile of the battle tile map whose
+ * battle_tile.range_mark is not BATTLE_TILE_NOT_IN_RANGE, and return
+ * how many were stored.
+ *
+ * out_buf is the address of a tile_pos array. The map is scanned row
+ * by row, each row from x = 0, and one entry is stored per tile in
+ * that order. The size of the buffer is not checked: up to
+ * width * height entries are written.
+ *
+ * The callers run it after a range fill
+ * (fd2_init_movement_range_floodfill or fd2_compute_aoe_targets), and
+ * the movement scans also after
+ * fd2_mark_char_occupant_tiles_for_team, which takes the occupied
+ * tiles out of the range; what is collected is then the list of tiles
+ * a unit can stop on or aim at.
  * ---------------------------------------------------------------- */
 int fd2_collect_unmarked_tile_positions(uint32 out_buf)
 {
+    const uint8 *range_mark;
     int count;
-    int y;
     int x;
-    uint8 *tile_ptr;
+    int y;
 
     count = 0;
-    tile_ptr = (uint8 *)((uint8 *)data_fd2_battle_tile_map_ptr + (offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark)));
-    for (y = 0; y < (int)data_fd2_battle_map_height_tiles; y++) {
-        for (x = 0; x < (int)data_fd2_battle_map_width_tiles; x++) {
-            if (*tile_ptr != BATTLE_TILE_NOT_IN_RANGE) {
-                *(uint8 *)out_buf = (uint8)x;
-                *(uint8 *)(out_buf + 1) = (uint8)y;
+    /* One cursor walks the range marks of the whole map; it is not
+     * recomputed at the start of a row (0x14B2B-0x14B31, 0x14B4B). */
+    range_mark = (const uint8 *)data_fd2_battle_tile_map_ptr
+                 + (offsetof(battle_tile_map, tiles)
+                    + offsetof(battle_tile, range_mark));
+    for (y = 0; y < data_fd2_battle_map_height_tiles; y++) {
+        for (x = 0; x < data_fd2_battle_map_width_tiles; x++) {
+            if (*range_mark != BATTLE_TILE_NOT_IN_RANGE) {
+                ((tile_pos *)out_buf)->x = (uint8)x;
+                ((tile_pos *)out_buf)->y = (uint8)y;
                 out_buf += sizeof(tile_pos);
                 count++;
             }
-            tile_ptr += sizeof(battle_tile);
+            range_mark += sizeof(battle_tile);
         }
     }
     return count;
