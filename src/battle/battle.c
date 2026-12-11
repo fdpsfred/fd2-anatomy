@@ -670,100 +670,125 @@ void fd2_read_tile_attribute_at_pos(uint32 x, uint32 y, tile_info *info)
 /* ----------------------------------------------------------------
  * fd2_recompute_runtime_char_total_stats @ 0x1145A  (2 callers)
  *
- * Re-derive a menu/roster slot's equip-adjusted combat aggregates.
- * Operates on the menu roster buffer (roster_buffer_ptr + slot_idx *
- * 0x50), not the active battle array.
+ * Re-derive the equipment totals of one record in the party roster
+ * buffer (data_fd2_shared_menu_party_roster_buffer_ptr, runtime_char
+ * layout; slot_idx is not range-checked). Called when a roster record
+ * is built from base and growth data and when it is saved back to its
+ * template.
  *
- * Seeds AP/DP/DX from the slot's per-level base fields (+0x37/+0x39/
- * +0x3E); the 4th total (evade/defender-DX) starts equal to DX. Then
- * for each of the 8 inventory slots whose flag byte has bit 0x40
- * (equipped), adds that item's AP/HT/DP/EV boosts. Writes the four
- * totals back to +0x48 (AP) / +0x4A (DP) / +0x4C (DX) / +0x4E (evade).
+ * ap, dp, hit and evade are base_ap, base_dp, base_dx and base_dx plus
+ * the ap, dp, ht and ev of every inventory slot flagged SLOT_EQUIPPED.
+ * The sums are ints truncated to 16 bits when stored; nothing clamps
+ * them. Unlike fd2_recalculate_combat_stats, status buffs are not
+ * applied.
  *
- * Item-effect entry fields (item_effect, from fd2_get_item_effect_entry):
- * ap, ht(->DX), dp, ev(->evade), all s16.
- *
- * Twin of fd2_recalculate_combat_stats (battle-array version below).
+ * The ending (from 0x114FB: the evade store and the epilogue) is
+ * shared with fd2_recalculate_combat_stats, which jumps into it; the
+ * compiler merges the common ending of the two functions, each written
+ * out in full here.
  * ---------------------------------------------------------------- */
 void fd2_recompute_runtime_char_total_stats(uint32 slot_idx)
 {
-    uint32 slot_addr;
-    uint32 inv_slot_addr;
-    const item_effect *item_entry;
-    uint32 slot_iter;
+    runtime_char *rc;
+    const inventory_slot *slot;
+    const item_effect *effect;
+    int slot_iter;
     int ap_total;
     int dp_total;
-    int dx_total;
-    int stat4_total;
+    int hit_total;
+    int evade_total;
 
-    slot_addr = data_fd2_shared_menu_party_roster_buffer_ptr
-              + slot_idx * 0x50;
-    ap_total = (int)*(int16 *)(slot_addr + 0x37);
-    dp_total = (int)*(int16 *)(slot_addr + 0x39);
-    dx_total = (int)*(int16 *)(slot_addr + 0x3e);
-    stat4_total = dx_total;
-    for (slot_iter = 0; (int)slot_iter < (int)INVENTORY_SLOT_COUNT; slot_iter = slot_iter + 1) {
-        inv_slot_addr = slot_iter * 2 + slot_addr;
-        if ((*(uint8 *)(inv_slot_addr + offsetof(runtime_char, inventory)) & SLOT_EQUIPPED) != 0) {
-            item_entry = fd2_get_item_effect_entry(
-                (uint32)*(uint8 *)(inv_slot_addr + 0xb));
-            ap_total = ap_total + (int)item_entry->ap;
-            dp_total = dp_total + (int)item_entry->dp;
-            dx_total = dx_total + (int)item_entry->ht;
-            stat4_total = stat4_total + (int)item_entry->ev;
+    rc = &((runtime_char *)data_fd2_shared_menu_party_roster_buffer_ptr)[slot_idx];
+    ap_total = rc->base_ap;
+    dp_total = rc->base_dp;
+    evade_total = rc->base_dx;
+    hit_total = evade_total;
+    for (slot_iter = 0; slot_iter < (int)INVENTORY_SLOT_COUNT; slot_iter++) {
+        /* The slot address is taken whole before reading (0x114A5-0x114AA). */
+        slot = (const inventory_slot *)((const uint8 *)rc + slot_iter * (int)sizeof(inventory_slot)
+                                        + offsetof(runtime_char, inventory));
+        if (slot->flags & (int)SLOT_EQUIPPED) {
+            effect = fd2_get_item_effect_entry(slot->item_id);
+            ap_total += effect->ap;
+            dp_total += effect->dp;
+            hit_total += effect->ht;
+            evade_total += effect->ev;
         }
     }
-    *(uint16 *)(slot_addr + 0x48) = (uint16)ap_total;
-    *(uint16 *)(slot_addr + 0x4a) = (uint16)dp_total;
-    *(uint16 *)(slot_addr + 0x4c) = (uint16)dx_total;
-    *(uint16 *)(slot_addr + 0x4e) = (uint16)stat4_total;
+    rc->ap = (uint16)ap_total;
+    rc->dp = (uint16)dp_total;
+    rc->hit = (uint16)hit_total;
+    rc->evade = (uint16)evade_total;
 }
 
 /* ----------------------------------------------------------------
  * fd2_recalculate_combat_stats @ 0x1B750  (12 callers)
  *
- * Same as recompute_runtime_char_total_stats but operates on
- * battle runtime char array. Adds DX buff (+15) and AP/DP buff
- * (x1.15 via FPU multiply).
+ * Re-derive the equipment and buff totals of battle unit char_idx
+ * (data_fd2_battle_runtime_char_array_ptr; not range-checked). Called
+ * when a unit is set up for battle or the chapter's battle data is
+ * loaded, on level-up and promotion, when a buff expires, and after
+ * equipping, using, buying, selling or handing over items.
+ *
+ * hit and evade both start from base_dx, plus STATUS_DX_UP_BONUS while
+ * status_turns[STATUS_DX_UP] is not 0; then the ap, dp, ht and ev of
+ * every inventory slot flagged SLOT_EQUIPPED are added to the AP, DP,
+ * hit and evade totals. While status_turns[STATUS_AP_UP] (or
+ * STATUS_DP_UP) is not 0 the AP (or DP) total, equipment included, is
+ * multiplied by 1.15 and truncated toward zero. The sums are ints
+ * truncated to 16 bits when stored; nothing clamps them.
+ *
+ * The original ends with a JMP into the ending of
+ * fd2_recompute_runtime_char_total_stats (0x1B838 -> 0x114FB: the
+ * evade store and the epilogue); the compiler merges the common
+ * ending of the two functions, each written out in full here.
  * ---------------------------------------------------------------- */
 void fd2_recalculate_combat_stats(uint32 char_idx)
 {
     runtime_char *rc;
-    const item_effect *item_entry;
-    uint32 slot_iter;
+    const inventory_slot *slot;
+    const item_effect *effect;
+    int slot_iter;
     int ap_total;
     int dp_total;
-    int dx_total;
-    int stat4_total;
+    int hit_total;
+    int evade_total;
 
-    rc = data_fd2_battle_runtime_char_array_ptr;
-    ap_total = (int)rc[char_idx].base_ap;
-    dp_total = (int)rc[char_idx].base_dp;
-    dx_total = (int)rc[char_idx].base_dx;
-    if (rc[char_idx].status_turns[STATUS_DX_UP] != 0) {
-        dx_total = dx_total + STATUS_DX_UP_BONUS;
+    rc = &data_fd2_battle_runtime_char_array_ptr[char_idx];
+    ap_total = rc->base_ap;
+    dp_total = rc->base_dp;
+    evade_total = rc->base_dx;
+    if (rc->status_turns[STATUS_DX_UP] != 0) {
+        evade_total += STATUS_DX_UP_BONUS;
     }
-    stat4_total = dx_total;
-    for (slot_iter = 0; (int)slot_iter < (int)INVENTORY_SLOT_COUNT; slot_iter = slot_iter + 1) {
-        if ((rc[char_idx].inventory[slot_iter].flags & SLOT_EQUIPPED) != 0) {
-            item_entry = fd2_get_item_effect_entry(
-                (uint32)rc[char_idx].inventory[slot_iter].item_id);
-            ap_total = ap_total + (int)item_entry->ap;
-            dp_total = dp_total + (int)item_entry->dp;
-            dx_total = dx_total + (int)item_entry->ht;
-            stat4_total = stat4_total + (int)item_entry->ev;
+    hit_total = evade_total;
+    for (slot_iter = 0; slot_iter < (int)INVENTORY_SLOT_COUNT; slot_iter++) {
+        /* The slot address is taken whole before reading (0x1B7AC-0x1B7B1). */
+        slot = (const inventory_slot *)((const uint8 *)rc + slot_iter * (int)sizeof(inventory_slot)
+                                        + offsetof(runtime_char, inventory));
+        if (slot->flags & (int)SLOT_EQUIPPED) {
+            effect = fd2_get_item_effect_entry(slot->item_id);
+            ap_total += effect->ap;
+            dp_total += effect->dp;
+            hit_total += effect->ht;
+            evade_total += effect->ev;
         }
     }
-    if (rc[char_idx].status_turns[STATUS_AP_UP] != 0) {
-        ap_total = (int)((double)ap_total * 1.15);
+    /* 1.15 is the double at 0x5018D (data_fd2_battle_stat_buff_multiplier_115),
+     * shared by both multiplies. The (float) cast gives the original's
+     * FILD / FMUL / __CHP / FISTP without an aligned stack frame
+     * (0x1B7EF-0x1B7FE, 0x1B80A-0x1B819). The totals stay within
+     * 9 * 0x8000, well below 2^24, so the cast loses nothing. */
+    if (rc->status_turns[STATUS_AP_UP] != 0) {
+        ap_total = (int)((float)ap_total * 1.15);
     }
-    if (rc[char_idx].status_turns[STATUS_DP_UP] != 0) {
-        dp_total = (int)((double)dp_total * 1.15);
+    if (rc->status_turns[STATUS_DP_UP] != 0) {
+        dp_total = (int)((float)dp_total * 1.15);
     }
-    rc[char_idx].ap = (uint16)ap_total;
-    rc[char_idx].dp = (uint16)dp_total;
-    rc[char_idx].hit = (uint16)dx_total;
-    rc[char_idx].evade = (uint16)stat4_total;
+    rc->ap = (uint16)ap_total;
+    rc->dp = (uint16)dp_total;
+    rc->hit = (uint16)hit_total;
+    rc->evade = (uint16)evade_total;
 }
 
 /* ----------------------------------------------------------------
