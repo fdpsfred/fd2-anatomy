@@ -1089,11 +1089,11 @@
     var EAX:4 | /uint | type_iter
 0001c220 | 0x49 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_give_item_to_first_player_char(uint param_1)
 0001c269 | 0x71 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_build_usable_spell_list(uint char_idx, uint out_buf)
-    var EAX:4 | /uint | bit_iter
-    var EBX:4 | /uint | spell_count
-    var HASH:3fb2604571:4 | /uint | pCharArray
-    var HASH:5fc8c7e668:1 | /byte | bitmap_byte
-    var Stack[-0x14]:4 | /uint | byte_iter
+    var EAX:4 | /int | bit_idx
+    var EBX:4 | /int | spell_count
+    var HASH:3fb2604571:4 | /fd2/common/runtime_char * | runtime_chars
+    var HASH:5fc8c7e668:1 | /byte | known_bits
+    var Stack[-0x14]:4 | /int | byte_idx
 0001c2da | 0x1f2 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_status_effect_overlay_flicker(uint caster_idx, uint status_kind, uint target_count, uint char_idx_array)
     var EAX:4 | /uint | backup_buf
     var EAX:4 | /uint | rt_char

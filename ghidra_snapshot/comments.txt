@@ -4805,33 +4805,21 @@ Callers (2): fd2_chapter_02_end (劇情贈與), fd2_chapter_21_end (天空之鑰
 System=inventory / chapter_event (劇情自動配給輔助函式).
 
 === 0001c269 [PLATE]
-fd2_build_usable_spell_list(char_idx, out_buf) — 列出角色已習得的所有 spell ID.
+fd2_build_usable_spell_list(char_idx, out_buf) @ 0x1c269
 
-  spell_count = 0
-  for byte_iter in 0..5:                                       // 5 bytes 對應 40 個 spell 槽位
-    bitmap_byte = runtime_char_array[char_idx].pSpells_known_bitmap[byte_iter]
-    for bit_iter in 0..8:
-       if (bitmap_byte >> bit_iter) & 1:                       // 該 spell 已學
-          if out_buf != NULL:
-             out_buf[spell_count] = byte_iter * 8 + bit_iter   // spell_id = byte*8 + bit
-          spell_count++
-  return spell_count
+List every spell the runtime character has learned, in ascending
+spell id order.
 
-純列舉「已習得」spell；不檢查 MP 是否夠 / 是否可在當前 context 使用. MP/可用性檢查
-在 caller (fd2_spell_select_input_loop / fd2_draw_spell_selection_list 等).
+char_idx = index into the runtime_char array.
+out_buf  = address of a byte buffer that receives one spell id per
+           learned spell, or 0 to only count them.
+Returns the number of learned spells.
 
-out_buf == NULL 時只回傳 count (用於先取數量再 malloc).
-
-Body 結尾 tail-call `JMP 0x00022bbe` → fd2_composite_battle_frame_zero entry
-(Watcom shared epilogue 借用模式).
-
-8 callers: fd2_open_char_status_screen, fd2_player_inline_action_menu_dispatch,
-fd2_draw_spell_selection_list, fd2_spell_selection_menu_main, fd2_spell_select_input_loop ×2,
-fd2_ai_score_offensive_spell, fd2_score_spell_candidate.
-
-assets 對照: assets/spells.md 列 36 個 spell (id 0x00..0x23)，bitmap 留 40 bit 容量但實際只用 36.
-
-System=battle (spell list enumerator).
+The scan covers all 40 bits of spells_known_bitmap, so ids
+0x24..0x27 (past the last real spell) are reported too when their
+bits are set, and nothing limits how many ids are written: the
+caller's buffer has to hold every learned spell. Despite the name,
+neither MP nor silence is checked here; callers do that.
 
 === 0001c2da [PLATE]
 fd2_animate_status_effect_overlay_flicker(?, status_kind, target_count, char_idx_array) — 「狀態效果套用」全螢幕 flicker 動畫.
