@@ -6007,21 +6007,20 @@ Caller: fd2_animate_combat_hit_with_hp_drain (唯一 caller, combat 動畫核心
 System=battle (CORE physical combat formula).
 
 === 0001f04a [PLATE]
-fd2_face_char_toward_target(actor_idx, target_idx) — 設定 actor 朝向 target.
+fd2_face_char_toward_target @ 0x1F04A  (6 callers)
 
-  abs_dx = abs(actor.bPos_x - target.bPos_x)
-  abs_dy = abs(actor.bPos_y - target.bPos_y)
-  if (abs_dx <= abs_dy):                              // 垂直距離較大或相等 → 上/下
-     actor.bFacing (+3) = (target.y < actor.y) ? 2 /*up*/ : 0 /*down*/
-  else:                                                // 水平距離較大 → 左/右
-     actor.bFacing (+3) = (target.x < actor.x) ? 1 /*left*/ : 3 /*right*/
+Turn a battle unit to face another one.
 
-Facing encoding (與 fd2_paint_char_sprite_at_world_with_mode 一致):
-  0 = down (south), 1 = left (west), 2 = up (north), 3 = right (east)
+  actor_idx   slot index (data_fd2_battle_runtime_char_array_ptr)
+              of the unit whose facing is set.
+  target_idx  slot index of the unit to face; only its position
+              is read.
 
-Callers (6): fd2_player_inline_action_menu_dispatch, fd2_execute_ai_item_use,
-fd2_execute_ai_physical_attack (×4: 攻擊前面向 + counter-attack 前面向).
-System=battle (facing helper before attack animation).
+The axis with the larger distance wins: when the column distance
+is larger the actor faces left or right, otherwise (including
+equal distances) up or down.  On the chosen axis it faces left or
+up only when the target is strictly on that side, so a target on
+the same tile gives FACING_DOWN.
 
 === 0001f0dc [PLATE]
 fd2_check_can_counter_attack(attacker_idx, defender_idx) → 1 (can counter) | -1 (cannot).
