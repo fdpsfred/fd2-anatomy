@@ -1967,21 +1967,23 @@ Body:
 Used for line-spell / piercing-attack hit collection (e.g., Magic Arrow piercing through multiple chars in a line). Note: 4-cardinal only, no diagonal stepping.
 
 === 00014b16 [PLATE]
-fd2_collect_unmarked_tile_positions(out_buf) → int count — enumerate every battle tile whose overlay byte +7 is NOT 0xFF (= not marked as occupant/excluded). Write (x, y) byte-pair per tile to out_buf, return count.
+fd2_collect_unmarked_tile_positions @ 0x14B16
 
-Body:
-  __CHK(0x10);
-  count = 0;
-  for y = 0..map_height_tiles - 1:
-    for x = 0..map_width_tiles - 1:
-      if (_battle_tile_map[(y * map_width_tiles + x) * 4 + 7] != 0xFF):
-        out_buf[0] = x;
-        out_buf[1] = y;
-        out_buf += 2;
-        count++;
-  return count;
+Store the position of every tile of the battle tile map whose
+battle_tile.range_mark is not BATTLE_TILE_NOT_IN_RANGE, and return
+how many were stored.
 
-Counterpart to fd2_mark_char_occupant_tiles_for_team — gathers the set of "free" tiles for movement reachability scans, AoE distribution, or animation scatter positions.
+out_buf is the address of a tile_pos array. The map is scanned row
+by row, each row from x = 0, and one entry is stored per tile in
+that order. The size of the buffer is not checked: up to
+width * height entries are written.
+
+The callers run it after a range fill
+(fd2_init_movement_range_floodfill or fd2_compute_aoe_targets), and
+the movement scans also after
+fd2_mark_char_occupant_tiles_for_team, which takes the occupied
+tiles out of the range; what is collected is then the list of tiles
+a unit can stop on or aim at.
 
 === 00014b78 [PLATE]
 fd2_ai_walk_to_target_tile @ 0x14B78

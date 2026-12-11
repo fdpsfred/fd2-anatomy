@@ -426,10 +426,10 @@
     var Stack[-0x10]:4 | /uint | step_dy
     var Stack[-0x14]:4 | /uint | step_dx
 00014b16 | 0x62 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_collect_unmarked_tile_positions(uint out_buf)
-    var EBX:4 | /uint | x_iter
-    var EDX:4 | /uint | pTile_byte
-    var ESI:4 | /uint | match_count
-    var Stack[-0xc]:4 | /uint | y_iter
+    var EBX:4 | /uint | x
+    var EDX:4 | /uint | range_mark
+    var ESI:4 | /uint | count
+    var Stack[-0xc]:4 | /uint | y
 00014b78 | 0x378 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_ai_walk_to_target_tile(uint target_x, uint target_y, uint char_idx, uint team_selector)
     var AL:1 | /undefined1 | first_steps_low
     var AL:1 | /byte | long_path_low
