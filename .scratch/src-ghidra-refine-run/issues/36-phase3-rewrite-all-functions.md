@@ -97,3 +97,7 @@ Blocked by: 35
 - 第三批第二次啟動（2026-12-11～12，Opus 5.5、medium，`limit` 50、`halt: strict`）：派出 6 個單位後因流程問題停止派工；3 個合併並對齊，累計各 53。`fd2_get_inventory_slot_item_id`（合併佇列回報 rerun）、`fd2_show_damage_number`、`fd2_show_miss_indicator` 停在 worktree，各有 commit 與給接手者的說明。
   - 耗用：19 個 agent、5,750 萬 token（含快取讀取）、牆鐘 4,179 秒。這 6 個單位有 4 個帶詞彙補充請求或是接手中斷的工作，每單位 400 萬～1,630 萬，還不足以當 Opus 5.5 之下的平均。
   - 修正的流程問題（問題帳本第 30 則，已合併單位不需要重看）：`tools/code_compare` 把沒有名稱的資料算進排在前面、常屬於別的模組的符號，刪掉全域改成區域陣列初值的單位因此連帶一串不相干的「受資料影響」函式。`fd2.lnk` 加 `option verbose`（FD2.EXE 不變），比對改成依 map 的模組範圍切資料。
+- 第四批（2026-12-11～12，Opus 5.5、medium，`limit` 50、`halt: strict`）：派出 7 個單位後因一則流程問題停止派工；6 個合併並對齊（`fd2_get_inventory_slot_item_id`、`fd2_show_miss_indicator`、`fd2_blit_scaled_tile_map_view`、`fd2_fill_screen_rect_with_byte`、`fd2_set_full_vga_palette_to_color`、`fd2_check_battle_end_condition`），累計各 59。`fd2_show_damage_number` 已送件，合併時與主線同期合併的 `fd2_show_miss_indicator` 衝突，留在 worktree 由下一批接手。
+  - 耗用：20 個 agent、3,700 萬 token（含快取讀取）、牆鐘 4,301 秒；每單位 230 萬～970 萬，7 個單位平均約 530 萬。
+  - 修正的流程問題（問題帳本第 31 則，已合併單位不需要重看）：`tools/code_compare` 把同一個模組之內、符號後面的對齊填充算進前一個符號的資料區段，刪掉幾個 byte 的全域會讓排在後面的表判成不同、連帶列出引用它的函式。改成兩邊比對時判定只差尾端填充的區段（`data.padding_only`），不算不同。
+- 使用者指示（2026-12-12）：workflow 因問題停下時，由啟動的 session 修正後繼續跑；同一個 session 累積三次就停下，等使用者開新的 session。
