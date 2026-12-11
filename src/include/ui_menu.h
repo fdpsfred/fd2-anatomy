@@ -416,7 +416,7 @@ void fd2_open_settings_dialog_with_slide(int32 *menu_options, int32 *menu_state)
 int /* enum menu_select_result */ fd2_settings_menu_input_step(int32 *menu_options, int32 *menu_state);
 void fd2_close_settings_dialog_with_slide(int32 *menu_options, int32 *menu_state);
 void fd2_game_options_menu_loop(void);
-void fd2_select_first_enabled_menu_slot(int32 *menu_def);
+void fd2_select_first_enabled_menu_slot(int32 *menu_state);
 void fd2_maybe_load_speed_mode_sfx_bank(void);
 void fd2_maybe_free_speed_mode_sfx_bank(void);
 void fd2_repaint_settings_dialog_borders(uint32 menu_options, uint32 menu_state);

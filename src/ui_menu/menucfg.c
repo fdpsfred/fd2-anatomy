@@ -249,25 +249,33 @@ void fd2_close_settings_dialog_with_slide(int32 *menu_options, int32 *menu_state
 }
 
 /* ----------------------------------------------------------------
- * fd2_select_first_enabled_menu_slot @ 0x173E7  (2 callers:
- *   fd2_item_command_menu_dispatch, fd2_player_inline_action_menu_dispatch)
+ * fd2_select_first_enabled_menu_slot @ 0x173E7
  *
- * Count the leading non-zero entries (up to 4) of a 4-slot int menu
- * definition and store the count in data_fd2_ui_menu_cursor_idx. Used by
- * the settings / item-command UI to position the cursor at the first
- * empty (zeroed) slot, i.e. just past the last active entry.
+ * Put the cross-menu cursor on the first slot that can be chosen.
  *
- * After return: data_fd2_ui_menu_cursor_idx is in [0, 4].
+ * menu_state is the slot-disable array of a cross menu:
+ * MENU_SLOT_COUNT int32 entries in enum menu_slot order, zero for a
+ * slot that can be chosen and non-zero for a disabled one. It is only
+ * read. data_fd2_ui_menu_cursor_idx is set to the lowest slot number
+ * whose entry is zero; when all four entries are non-zero it is left
+ * at MENU_SLOT_COUNT, which is not a slot. The cursor is advanced in
+ * the global itself, so it is written once for every slot passed.
+ * Nothing is returned.
  *
- * void __cdecl with the __CHK(4) stack-probe prologue.
+ * Called before a cross menu is opened, after the caller has disabled
+ * the options that cannot be carried out:
+ * fd2_player_inline_action_menu_dispatch (twice) and
+ * fd2_item_command_menu_dispatch.
  * ---------------------------------------------------------------- */
-void fd2_select_first_enabled_menu_slot(int32 *menu_def)
+void fd2_select_first_enabled_menu_slot(int32 *menu_state)
 {
+    /* A signed comparison of the int32 cursor (JGE at 0x1740E). */
     for (data_fd2_ui_menu_cursor_idx = 0;
-         (uint32)data_fd2_ui_menu_cursor_idx < MENU_SLOT_COUNT &&
-             menu_def[data_fd2_ui_menu_cursor_idx] != 0;
-         data_fd2_ui_menu_cursor_idx = data_fd2_ui_menu_cursor_idx + 1) {
-        /* empty body — search-and-store */
+         data_fd2_ui_menu_cursor_idx < MENU_SLOT_COUNT;
+         data_fd2_ui_menu_cursor_idx++) {
+        if (menu_state[data_fd2_ui_menu_cursor_idx] == 0) {
+            break;
+        }
     }
 }
 
