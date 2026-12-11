@@ -687,7 +687,8 @@ void fd2_run_class_promotion_menu_main(void)
  *         0x1C Enter : SFX 7 (fd2_play_sfx_sample_from_bank),
  *                      selection_state[cursor] ^= 1, scancode := 0x4D; if
  *                      fd2_count_selected_chars == max_chars then
- *                      result_flag = 1 + fd2_reorder_party_by_selection.
+ *                      result_flag = 1, then
+ *                      fd2_reorder_party_by_selection.
  *         0x4B Left  : SFX 0, cursor--; if underflow (==0xffffffff) ->
  *                      menu_party_member_count - 2.
  *         0x4D Right : SFX 0, cursor++; if == menu_party_member_count - 1
@@ -812,7 +813,7 @@ int fd2_run_recruitment_or_branch_screen(void)
             count = fd2_count_selected_chars((uint32)selection_state);
             if (count == max_chars) {
                 result_flag = MENU_SELECT_CONFIRMED;
-                fd2_reorder_party_by_selection((uint32)selection_state);
+                fd2_reorder_party_by_selection(selection_state);
             }
         }
         if (scancode == SCANCODE_LEFT) {
