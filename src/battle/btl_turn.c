@@ -289,27 +289,31 @@ void fd2_mark_char_as_dead(uint32 char_idx)
 /* ----------------------------------------------------------------
  * fd2_set_combat_aux_block_byte_d_low4_for_char_range @ 0x3419C
  *
- * For every runtime char i in the inclusive range [start_idx, end_idx],
- * write the low nibble of new_val into combat_aux_block[0xD] (= absolute
- * runtime_char offset 0x34, the per-char AI class / AI-dialog control
- * flag) while preserving its high 4 bits:
- *   combat_aux_block[0xD] = (combat_aux_block[0xD] & 0xF0) | (new_val & 0xF).
+ * Give every runtime char slot in the inclusive range
+ * [start_idx, end_idx] the AI class ai_class:
+ *   ai_class field = (ai_class field & ~AI_CLASS_MASK) | ai_class.
+ * The high 4 bits of the field are flags (AI_FLAG_PREFER_PHYSICAL,
+ * AI_FLAG_HEAL_ITEM_PRIORITY) and are kept; only the class nibble is
+ * replaced.
  *
- * The body does NOT mask new_val before the OR, so a caller passing a
- * value > 0xF would set high nibble bits too; every caller passes 0..0xF.
- * Used exclusively by chapter event handlers to arm/disarm the AI mode
- * (typically 0/3/7) of an NPC or enemy group for a story beat.
+ * start_idx and end_idx are slot indices into
+ * data_fd2_battle_runtime_char_array_ptr, compared signed; when
+ * start_idx > end_idx nothing is written. ai_class takes enum ai_class
+ * values. It is OR-ed in without a mask, so a value above 0xF would also
+ * set flag bits; every caller passes a class value (0, 3, 7 or 0xB).
+ *
+ * Callers are chapter event handlers that switch a group of enemies or
+ * NPCs to another AI behavior at a story point.
  * ---------------------------------------------------------------- */
 void fd2_set_combat_aux_block_byte_d_low4_for_char_range(
-    uint32 start_idx, uint32 end_idx, uint32 new_val)
+    int start_idx, int end_idx, uint32 ai_class)
 {
-    uint32 i;
-    uint8 *pChar;
+    int i;
+    runtime_char *unit;
 
-    for (i = start_idx; (int)i <= (int)end_idx; i++) {
-        pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-              + i * RUNTIME_CHAR_SIZE;
-        pChar[0x34] = (pChar[0x34] & ~AI_CLASS_MASK) | (uint8)new_val;
+    for (i = start_idx; i <= end_idx; i++) {
+        unit = &data_fd2_battle_runtime_char_array_ptr[i];
+        unit->ai_class = (unit->ai_class & ~AI_CLASS_MASK) | (uint8)ai_class;
     }
 }
 
