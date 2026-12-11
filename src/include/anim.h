@@ -549,7 +549,7 @@ void fd2_animate_status_effect_overlay_flicker(uint32, uint32, uint32, uint32);
 void fd2_animate_spell_full_screen_flash(uint32, uint32, uint32, uint32);
 void fd2_animate_spell_overlay_blink(uint32, uint32, uint32, uint32);
 void fd2_show_damage_number(uint32 val, uint32 type, uint32 target);
-void fd2_show_miss_indicator(uint32 target);
+void fd2_show_miss_indicator(uint32 target_idx);
 void fd2_animate_spell_projectile_paths(void);
 void fd2_play_death_animation_and_mark_dead(void);
 uint32 fd2_animate_combat_speech_bubbles(uint32 ci, uint32 ti);

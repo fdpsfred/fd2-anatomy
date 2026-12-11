@@ -407,6 +407,9 @@ enum ui_sprite {
     UI_SPRITE_TWO_DIGIT_OVERFLOW        = 0x5D, /* green "??" drawn for a 2-digit value above 99 */
     UI_SPRITE_FLOAT_DIGITS_WHITE        = 0x5E, /* white floating digits '0'..'9' 0x5E..0x67, "?" 0x68: damage and permanent item stat raises */
     UI_SPRITE_FLOAT_DIGITS_GREEN        = 0x69, /* green floating digits '0'..'9' 0x69..0x72, "?" 0x73: healing and temporary buffs */
+    UI_SPRITE_FLOAT_MISS_M              = 0x74, /* floating "MISS" mark: 'M' (7x7) */
+    UI_SPRITE_FLOAT_MISS_I              = 0x75, /* floating "MISS" mark: 'I' (5x7) */
+    UI_SPRITE_FLOAT_MISS_S              = 0x76, /* floating "MISS" mark: 'S' (6x7), used for both the third and the fourth glyph */
     UI_SPRITE_DIGITS_YELLOW             = 0x77, /* yellow digit set: 0x77..0x80, "???" 0x81 */
     UI_SPRITE_SIGN_PLUS                 = 0x83, /* "+" before a non-negative modifier */
     UI_SPRITE_SIGN_MINUS                = 0x84, /* "-" before a negative modifier */
