@@ -9,30 +9,36 @@
 /* ----------------------------------------------------------------
  * fd2_tally_chars_with_zero_at_field @ 0x15DA2
  *
- * Sum weight for each char in char_idx_arr[0..len-1] whose
- * runtime_char byte at field_offset is zero, and return the total.
+ * Add weight once for every listed unit whose runtime_char byte at
+ * field_offset is zero, and return the sum.
  *
- * Generic AI-scoring helper for "count targets whose status byte at
- * field_offset is clear, times weight". Used by fd2_score_spell_candidate
- * to score the buff spells 0x11..0x13 (魔刃術, 魔鎧術, 風行術; weight
- * AI_SCORE_SPELL_BUFF_TARGET), 毒擊術 (0x1A) and 麻庳術 (0x1B) (weight
- * AI_SCORE_SPELL_AILMENT_TARGET): a clear status byte means the effect
- * is not yet applied, so that target is worth scoring.
+ * char_idx_arr is the address of len one-byte indices into the battle
+ * runtime_char array; field_offset is a byte offset inside
+ * runtime_char, chosen by the caller. With len zero or negative
+ * nothing is read and the result is 0. Nothing is written.
+ *
+ * fd2_score_spell_candidate is the only caller. It passes its target
+ * list and the offset of one runtime_char.status_turns entry, so that
+ * a target the status is not yet on is worth weight: the three buff
+ * spells 魔刃術, 魔鎧術 and 風行術 score AI_SCORE_SPELL_BUFF_TARGET
+ * for each such target, 毒擊術 and 麻庳術 score
+ * AI_SCORE_SPELL_AILMENT_TARGET.
  * ---------------------------------------------------------------- */
 int fd2_tally_chars_with_zero_at_field(int len, uint32 char_idx_arr,
                                         int field_offset, int weight)
 {
     int total;
     int i;
-    uint8 char_idx;
-    uint8 *pChar;
+    int char_idx;
+    const uint8 *record;
 
     total = 0;
     for (i = 0; i < len; i++) {
-        char_idx = *(uint8 *)(char_idx_arr + i);
-        pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-              + (uint32)char_idx * RUNTIME_CHAR_SIZE;
-        if (pChar[field_offset] == 0) {
+        /* An int index: the byte is zero-extended as it is read
+         * (0x15DCB). */
+        char_idx = ((const uint8 *)char_idx_arr)[i];
+        record = (const uint8 *)&data_fd2_battle_runtime_char_array_ptr[char_idx];
+        if (record[field_offset] == 0) {
             total += weight;
         }
     }
