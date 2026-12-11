@@ -2520,9 +2520,11 @@
 000320ce | 0x2e | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_count_selected_chars(uint param_1)
     var EAX:4 | /uint | iter
     var EBX:4 | /uint | count
-000320fc | 0xcc | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_reorder_party_by_selection(uint param_1)
+000320fc | 0xcc | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_reorder_party_by_selection(uchar * selected)
     var EAX:4 | /uint | tmp_copy
+    var EAX:4 | /undefined4 | snapshot
     var EBX:4 | /uint | iter
+    var EBX:4 | /undefined4 | unselected_iter
     var ESI:4 | /uint | out_slot
 000321c8 | 0x153 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_pin_required_char_to_party_slot1(uint param_1)
     var EAX:4 | /uint | tmp_copy

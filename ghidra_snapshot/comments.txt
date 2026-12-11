@@ -14718,18 +14718,26 @@ Used by recruitment screen:
 Stack frame 8 (__CHK).
 
 === 000320fc [PLATE]
-Reorders data_fd2_shared_menu_party_roster_buffer_ptr (menu party template, 0x50-byte entries) by selection_state (param_1): selected chars (param_1[i] != 0) move to front slots 1..K, unselected drop to slots K+1..N-1.  Slot 0 is preserved (lord, never moved).
-Body:
-  - malloc 0xA00-byte temp buffer dst; memmove(dst, data_fd2_shared_menu_party_roster_buffer_ptr, 0xA00) (snapshot of original 0xA00/0x50 = 0x20 = 32 entries).
-  - out_slot = 1.
-  - Pass 1 (selected -> front): for iter in [0, menu_party_member_count - 1):
-      if selection_state[iter] != 0:
-        memmove(data_fd2_shared_menu_party_roster_buffer_ptr + out_slot*0x50, dst + (iter+1)*0x50, 0x50); out_slot++.
-      (Note iter+1 source: skip slot 0 in source; dst[1..] are non-lord template chars.)
-  - Pass 2 (unselected -> back): same loop but `selection_state[iter] == 0` -> memmove tail.
-  - Tail-call shared epilogue: PUSH EDI (=dst); JMP 0x301E7 which executes CALL free(top); ADD ESP,4; POP EBP/EDI/ESI/EBX; RET.  (Class-3 shared tail at 0x301E7 = mid-function free+epilogue of fd2_close_intro_dialog_with_slide_out or similar; not a separate fn entity.)
-Stack frame 0x20 (__CHK).
-Single caller fd2_run_recruitment_or_branch_screen @ 0x31a74 (CALL instruction; caller fn starts at 0x318ad) (when Enter commits a complete selection: count == max_chars).
+fd2_reorder_party_by_selection @ 0x320FC  (1 caller)
+
+Reorders the party roster (the runtime_char records in the buffer
+that data_fd2_shared_menu_party_roster_buffer_ptr points to) after the
+recruitment screen: the members the player selected move to the front
+and the others follow them. Entry 0 stays where it is; selected[i]
+is the selection flag of roster entry i + 1, nonzero when selected.
+
+The whole roster buffer (ROSTER_CHAR_CAPACITY records) is first copied
+into a heap snapshot. Two passes then walk the flags of entries
+1 .. member_count - 1 in order: the first copies every selected
+entry from the snapshot into the next output slot, the second copies
+every unselected one. Both passes share the output slot, which starts
+at 1, so the selected entries keep their relative order in slots
+1 .. K and the unselected ones keep theirs after them. The snapshot
+is freed before returning.
+
+The only caller is fd2_run_recruitment_or_branch_screen (0x31A74),
+once the number of selected members reaches the required count; it
+passes its own selection_state array.
 
 === 000321c8 [PLATE]
 Pins the char with bChar_id == param_1 into map_terrain_buffer slot 1 and shifts remaining chars to slots 2..N-1.  Slot 0 is not touched (lord).  param_1 = required char_id (byte; NOT class/job).
