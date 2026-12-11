@@ -620,117 +620,109 @@ int fd2_ai_walk_to_target_tile(uint32 target_x, uint32 target_y,
 /* ----------------------------------------------------------------
  * fd2_compute_aoe_targets @ 0x14818
  *
- * Paint the affected-tile overlay for a spell/skill/weapon at
- * (center_x, center_y) into tile-map byte +7, then gather the
- * runtime_char indices standing on an affected tile whose team
- * matches team_filter. If out_buf != 0 the matching indices are
- * written there (one byte each). Returns the match count.
+ * Mark the tiles reached from (center_x, center_y) by a range code in
+ * battle_tile.range_mark, then collect the living units that stand on a
+ * marked tile and whose team passes team_filter. When out_buf is not 0
+ * it is the address of a byte array that receives the runtime_char
+ * index of each such unit, in array order; its size is not checked, so
+ * it must hold as many entries as there are units. Returns the number
+ * of such units.
  *
- * spell_range selects the area shape:
- *   < 0x10 -> floodfill movement-range from center (class-0 cost
- *             table) covering range tiles; if aoe_radius != 0, any
- *             tile within manhattan aoe_radius of center is then
- *             marked 0xFF (excluded from the target scan).
- *   >= 0x10 -> orthogonal cross: two stripes (along x through
- *              center_y, along y through center_x) extending
- *              +/-(spell_range - 0x10) from center are cleared to 0.
- *
- * team_filter (runtime_char team byte +6: 0=enemy,1=NPC ally,2=player):
- *   0 -> enemies only (team == 0)   2 -> NPC allies only (team == 1)
- *   1 -> any ally (team != 0)       3 -> players only    (team == 2)
- *
- * Dead chars (flag +5 bit 0) and chars on a 0xFF-marked tile are
- * skipped. Tile byte +7 is the same overlay slot used by the cursor
- * markers; this scan writes it transiently. Wide-xref: all AI
- * scoring and player spell/skill target-preview paths call this.
+ * range_code (enum range_code) selects the shape:
+ *   below RANGE_CODE_STRAIGHT_BASE -- a flood fill of range_code steps
+ *     over the movement costs of JOB_DRAGON
+ *     (fd2_init_movement_range_floodfill). When exclude_radius is not 0,
+ *     every tile whose Manhattan distance from the centre is less than
+ *     exclude_radius is then set back to BATTLE_TILE_NOT_IN_RANGE.
+ *   RANGE_CODE_STRAIGHT_BASE or above -- a cross: the tiles of the
+ *     centre row and of the centre column within
+ *     range_code - RANGE_CODE_STRAIGHT_BASE of the centre get
+ *     range_mark 0. No other tile is written, so the rest of the map
+ *     keeps the marks it had; the callers reset the map with
+ *     fd2_battle_reset_tile_transient_state after every use.
+ *     exclude_radius is not read.
+ * A unit counts when its tile's range_mark is not
+ * BATTLE_TILE_NOT_IN_RANGE. Neither the cross nor the unit positions
+ * are checked against the map size.
  * ---------------------------------------------------------------- */
 int fd2_compute_aoe_targets(uint32 center_x, uint32 center_y,
-                             uint32 out_buf, uint32 spell_range,
-                             uint32 aoe_radius, uint32 /* enum team_filter */ team_filter)
+                            uint32 out_buf, uint32 range_code,
+                            uint32 exclude_radius, uint32 /* enum team_filter */ team_filter)
 {
-    int count;
-    uint8 *pTile;
+    int match_count;
+    uint8 *range_mark;
     int row;
     int col;
     int dx;
-    int dy;
-    uint32 extent;
-    int ci;
-    uint8 *pChar;
-    uint32 tile_off;
-    uint8 *pCostTbl;
-    int matches;
+    int char_idx;
+    runtime_char *unit;
+    int pos_x;
+    int pos_y;
 
-    count = 0;
-
-    if ((int)spell_range < (int)RANGE_CODE_STRAIGHT_BASE) {
-        pCostTbl = fd2_get_movement_cost_table_for_job(JOB_DRAGON);
+    match_count = 0;
+    if ((int)range_code < (int)RANGE_CODE_STRAIGHT_BASE) {
         fd2_init_movement_range_floodfill(
-            (uint32)pCostTbl, center_x, center_y,
-            spell_range, (uint32)data_fd2_battle_tile_map_ptr,
+            (uint32)fd2_get_movement_cost_table_for_job(JOB_DRAGON),
+            center_x, center_y, range_code,
+            (uint32)data_fd2_battle_tile_map_ptr,
             (uint32)data_fd2_tile_attribute_flags_buffer_ptr);
-        if (aoe_radius != 0) {
-            pTile = (uint8 *)((uint32)data_fd2_battle_tile_map_ptr + (offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark)));
-            for (row = 0;
-                 row < (int)data_fd2_battle_map_height_tiles;
-                 row++) {
-                for (col = 0;
-                     col < (int)data_fd2_battle_map_width_tiles;
-                     col++) {
+        if (exclude_radius != 0) {
+            /* Walk the range marks of all tiles in map order. */
+            range_mark = (uint8 *)data_fd2_battle_tile_map_ptr
+                + (offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark));
+            for (row = 0; row < data_fd2_battle_map_height_tiles; row++) {
+                for (col = 0; col < data_fd2_battle_map_width_tiles;
+                     range_mark += sizeof(battle_tile), col++) {
                     dx = abs(col - (int)center_x);
-                    dy = abs(row - (int)center_y);
-                    if (dx + dy < (int)aoe_radius)
-                        *pTile = BATTLE_TILE_NOT_IN_RANGE;
-                    pTile += sizeof(battle_tile);
+                    if (abs(row - (int)center_y) + dx < (int)exclude_radius) {
+                        *range_mark = BATTLE_TILE_NOT_IN_RANGE;
+                    }
                 }
             }
         }
     } else {
-        extent = spell_range - RANGE_CODE_STRAIGHT_BASE;
-        for (col = 0;
-             col < (int)data_fd2_battle_map_width_tiles;
-             col++) {
-            if (abs(col - (int)center_x) <= (int)extent) {
-                *(uint8 *)((uint32)data_fd2_battle_tile_map_ptr +
-                    (center_y *
-                     data_fd2_battle_map_width_tiles + col)
-                    * 4 + 7) = 0;
+        /* range_code becomes the half-length of the cross. */
+        range_code -= RANGE_CODE_STRAIGHT_BASE;
+        for (col = 0; col < data_fd2_battle_map_width_tiles; col++) {
+            if (abs(col - (int)center_x) <= (int)range_code) {
+                data_fd2_battle_tile_map_ptr
+                    ->tiles[center_y * data_fd2_battle_map_width_tiles + col].range_mark = 0;
             }
         }
-        for (row = 0;
-             row < (int)data_fd2_battle_map_height_tiles;
-             row++) {
-            if (abs(row - (int)center_y) <= (int)extent) {
-                *(uint8 *)((uint32)data_fd2_battle_tile_map_ptr +
-                    ((uint32)row *
-                     data_fd2_battle_map_width_tiles +
-                     center_x) * 4 + 7) = 0;
+        for (row = 0; row < data_fd2_battle_map_height_tiles; row++) {
+            if (abs(row - (int)center_y) <= (int)range_code) {
+                data_fd2_battle_tile_map_ptr
+                    ->tiles[data_fd2_battle_map_width_tiles * row + center_x].range_mark = 0;
             }
         }
     }
 
-    for (ci = 0;
-         ci < (int)data_fd2_battle_runtime_char_count; ci++) {
-        pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-              + ci * RUNTIME_CHAR_SIZE;
-        if (pChar[5] & CHARFLAG_DEAD) continue;
-        tile_off = ((uint32)pChar[0] +
-            (uint32)pChar[1] *
-            data_fd2_battle_map_width_tiles) * 4 + (offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark));
-        if (*(uint8 *)((uint32)data_fd2_battle_tile_map_ptr +
-            tile_off) == BATTLE_TILE_NOT_IN_RANGE)
+    for (char_idx = 0; char_idx < data_fd2_battle_runtime_char_count; char_idx++) {
+        unit = &data_fd2_battle_runtime_char_array_ptr[char_idx];
+        /* &tiles[pos_y * width + pos_x].range_mark, taken before the dead
+         * flag is tested (0x14963-0x1497F). */
+        pos_x = unit->pos_x;
+        pos_y = unit->pos_y;
+        range_mark = (uint8 *)data_fd2_battle_tile_map_ptr
+            + (offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark))
+            + (pos_x + pos_y * data_fd2_battle_map_width_tiles) * sizeof(battle_tile);
+        if (unit->flags & (int)CHARFLAG_DEAD) {
             continue;
-        matches = 0;
-        if (team_filter == TEAM_FILTER_ENEMY && pChar[6] == 0) matches = 1;
-        if (team_filter == TEAM_FILTER_NOT_ENEMY && pChar[6] != 0) matches = 1;
-        if (team_filter == TEAM_FILTER_NPC && pChar[6] == TEAM_NPC) matches = 1;
-        if (team_filter == TEAM_FILTER_PLAYER && pChar[6] == TEAM_PLAYER) matches = 1;
-        if (!matches) continue;
-        if (out_buf != 0)
-            *(uint8 *)(out_buf + count) = (uint8)ci;
-        count++;
+        }
+        if (*range_mark == BATTLE_TILE_NOT_IN_RANGE) {
+            continue;
+        }
+        if ((team_filter == TEAM_FILTER_ENEMY && unit->team == TEAM_ENEMY)
+            || (team_filter == TEAM_FILTER_NOT_ENEMY && unit->team != TEAM_ENEMY)
+            || (team_filter == TEAM_FILTER_NPC && unit->team == TEAM_NPC)
+            || (team_filter == TEAM_FILTER_PLAYER && unit->team == TEAM_PLAYER)) {
+            if (out_buf != 0) {
+                ((uint8 *)out_buf)[match_count] = (uint8)char_idx;
+            }
+            match_count++;
+        }
     }
-    return count;
+    return match_count;
 }
 
 /* ----------------------------------------------------------------
