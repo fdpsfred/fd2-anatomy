@@ -131,37 +131,42 @@ int fd2_collect_unmarked_tile_positions(uint32 out_buf)
 /* ----------------------------------------------------------------
  * fd2_mark_char_occupant_tiles_for_team @ 0x146D1
  *
- * Mark tile overlay byte +7 to 0xFF for all alive chars matching
- * team_selector, except exclude_idx.
- * team_selector==0 → mark team 0; !=0 → mark team !=0.
+ * Take the tiles occupied by the living units of one side out of the
+ * marked range: battle_tile.range_mark of each such unit's tile is set
+ * to BATTLE_TILE_NOT_IN_RANGE. The callers run it after
+ * fd2_init_movement_range_floodfill, so that a tile where a unit of
+ * the mover's own side stands is not offered as a tile to stop on.
+ *
+ * exclude_idx is the index of a unit that is left alone (the mover,
+ * whose own tile stays in the range). team_selector picks the side:
+ * 0 marks the tiles of TEAM_ENEMY units, any other value those of the
+ * units of every other team.
+ *
+ * The unit's position is not checked against the map size.
  * ---------------------------------------------------------------- */
 void fd2_mark_char_occupant_tiles_for_team(uint32 exclude_idx,
                                             uint32 team_selector)
 {
-    int i;
-    uint8 *pChar;
+    int char_idx;
+    runtime_char *unit;
+    uint8 *range_mark;
 
-    pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr;
-    for (i = 0; i < (int)data_fd2_battle_runtime_char_count; i++) {
-        if ((uint32)i != exclude_idx &&
-            (pChar[5] & CHARFLAG_DEAD) == 0) {
-            if (team_selector == 0) {
-                if (pChar[6] == TEAM_ENEMY) {
-                    *(uint8 *)((uint32)data_fd2_battle_tile_map_ptr +
-                        ((uint32)pChar[1] *
-                         data_fd2_battle_map_width_tiles +
-                         (uint32)pChar[0]) * 4 + (offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark))) = BATTLE_TILE_NOT_IN_RANGE;
-                }
-            } else {
-                if (pChar[6] != TEAM_ENEMY) {
-                    *(uint8 *)((uint32)data_fd2_battle_tile_map_ptr +
-                        ((uint32)pChar[1] *
-                         data_fd2_battle_map_width_tiles +
-                         (uint32)pChar[0]) * 4 + (offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark))) = BATTLE_TILE_NOT_IN_RANGE;
-                }
-            }
+    unit = data_fd2_battle_runtime_char_array_ptr;
+    for (char_idx = 0; char_idx < data_fd2_battle_runtime_char_count; unit++, char_idx++) {
+        if ((uint32)char_idx == exclude_idx) continue;
+        /* &tiles[pos_y * width + pos_x].range_mark, taken before the
+         * unit is tested and with signed arithmetic (the (int) casts)
+         * as at 0x14703-0x1471E: with the unsigned sizeof and offsetof
+         * the sum is built in the other register. */
+        range_mark = (uint8 *)data_fd2_battle_tile_map_ptr +
+            (unit->pos_x + unit->pos_y * data_fd2_battle_map_width_tiles) * (int)sizeof(battle_tile) +
+            (int)(offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark));
+        if (unit->flags & (int)CHARFLAG_DEAD) continue;
+        if (team_selector == 0) {
+            if (unit->team == TEAM_ENEMY) *range_mark = BATTLE_TILE_NOT_IN_RANGE;
+        } else {
+            if (unit->team != TEAM_ENEMY) *range_mark = BATTLE_TILE_NOT_IN_RANGE;
         }
-        pChar += RUNTIME_CHAR_SIZE;
     }
 }
 
