@@ -371,17 +371,20 @@ void fd2_pin_required_char_to_party_slot1(uint32 char_id)
 }
 
 /* ----------------------------------------------------------------
- * fd2_delay_400ms @ 0x353CC  (1 caller)
+ * fd2_delay_400ms @ 0x353CC
  *
- * Fixed 400ms delay wrapper: PUSH 0x190 (=400); CALL delay;
- * ADD ESP,4; RET. No params, void return. The 400 argument is pushed
- * and cleaned up around the call (cdecl); delay is the Watcom CRT
- * delay(ms) @ 0x375B2, so 400 is the delay duration in milliseconds.
+ * Waits 400 milliseconds through the CRT delay(ms) @ 0x375B2.
  *
- * Caller: fd2_cinematic_chapter_portrait_dump_with_white_flash @ 0x35822.
- * (The same 4-instruction body is also reached as the fall-through tail of
- * fd2_chapter_event_handler_36__ch24_cinematic @ 0x3535D, which the other
- * handlers reproduce as their own inline delay calls.)
+ * No instruction in the original calls 0x353CC. It is entered three ways:
+ *   - JMP 0x353CC at 0x35893, the tail of
+ *     fd2_cinematic_chapter_portrait_dump_with_white_flash (its src/ writes
+ *     the tail as a call to this function);
+ *   - falling through from fd2_chapter_event_handler_36__ch24_cinematic,
+ *     whose last pan ends at 0x353C9 just before this entry;
+ *   - the CALL at 0x353D1 (with its cleanup and RET) is also reached by
+ *     JMP from fd2_chapter_event_handler_1b__ch8_cinematic (0x34A09, after
+ *     PUSH 0x64) and fd2_chapter_event_handler_1f__ch9_reinforcement
+ *     (0x34BDD, after PUSH 0xC8), which src/ writes as inline delay calls.
  * ---------------------------------------------------------------- */
 void fd2_delay_400ms(void)
 {
