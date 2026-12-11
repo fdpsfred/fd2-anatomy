@@ -298,6 +298,12 @@ python tools/rewrite_run/merge_queue.py submit --unit <U> [--behavior-fix] [--st
    已被整局差分執行過也要跑。規格是判斷者寫的 `rebuild_info/records/emulation/<函式>.md`。重建版快照每個函式在自己的
    worktree、用這次的建置重拍，只拍規格用到的章，不在函式之間共用；原版快照與原版輸出取共用快取。
 
+   受影響的計算類函式不論屬於哪個單位都要跑，包括只是連帶受影響（callee 的原型或資料區位移改變）、自己的單位還沒
+   改寫的函式：這一層證明的是這次建置中它的行為仍與原版相同。它還沒有 `records/emulation/<函式>.md` 時，由這個單位的
+   判斷者依 asm 寫出來，與這次的改動一起 commit；`tests/emu/` 的規格是 `tools/emu/` 的驗收輸入，不當成關卡的規格，
+   可以拿來當起點，輸入範圍仍要依 asm 核對。那個函式自己的單位改寫時沿用已有的規格，依改寫後的 src/ 與 asm 核對輸入
+   範圍，不足就補。
+
    ```
    python tools/emu/emu.py snap --chapters <規格用到的章>
    python tools/emu/emu.py run <函式> --spec rebuild_info/records/emulation/<函式>.md
