@@ -1028,8 +1028,8 @@
 0001b83d | 0x69 | __cdecl | USER_DEFINED | 0x0 | - | - | uint __cdecl fd2_find_equipped_item_by_kind(uint char_idx, equip_class kind)
     var EDX:4 | /int | slot_idx
 0001b8a6 | 0x41 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_count_occupied_inventory_slots(uint char_idx)
-    var EAX:4 | /uint | slot_iter
-    var EBX:4 | /uint | active_count
+    var EAX:4 | /int | slot
+    var EBX:4 | /int | count
 0001b8e7 | 0x4b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_remove_inventory_slot_at(uint char_idx, uint slot)
     var HASH:3f57e1638d:4 | /fd2/common/runtime_char * | runtime_chars
 0001b932 | 0xac | __cdecl | USER_DEFINED | 0x0 | - | - | bool __cdecl fd2_inventory_selection_modal_dispatch(uint param_1, uint param_2)

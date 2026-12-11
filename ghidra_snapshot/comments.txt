@@ -4557,16 +4557,15 @@ to fd2_get_inventory_slot_item_id unchecked gets the byte before the
 inventory (runtime_char.reserved_09) as the item id.
 
 === 0001b8a6 [PLATE]
-fd2_count_usable_inventory_slots(char_idx) -> count
+fd2_count_occupied_inventory_slots @ 0x1B8A6
 
-Counts how many of the 8 inventory slots in runtime_char[char_idx] are
-currently active (pInventory_slots[i].bSlot_flag bit 0x80 clear).
+Count the inventory slots of runtime_char[char_idx] that hold an item:
+the slots whose flags do not have SLOT_EMPTY set. Returns 0 (no item)
+to INVENTORY_SLOT_COUNT (inventory full).
 
-Used by:
-  AI: fd2_ai_score_item_use to cap slot iteration
-  Menu/UI: equip_unequip / item_command / buy_item / give_item dispatch
-  Events: chapter_event_handler_08 (ch13 first-time) + 3a (pickup)
-  Search: fd2_find_inventory_slot_with_item
+The item menus, the shops, the pickup events and the AI item scoring
+use the count as "has any item", as "inventory full" or as the number
+of slots to walk.
 
 === 0001b8e7 [PLATE]
 fd2_remove_inventory_slot_at @ 0x1B8E7  (10 callers)
