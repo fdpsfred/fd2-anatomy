@@ -418,25 +418,31 @@ void fd2_maybe_load_speed_mode_sfx_bank(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_maybe_free_speed_mode_sfx_bank @ 0x1A7F1  (1 caller:
- *   fd2_run_full_turn_cycle)
+ * fd2_maybe_free_speed_mode_sfx_bank @ 0x1A7F1
  *
- * Fast-mode cleanup: release the speed-mode attack-hit SFX bank allocated by
- * fd2_maybe_load_speed_mode_sfx_bank.
+ * Releases the fast-mode attack-hit SFX bank that
+ * fd2_maybe_load_speed_mode_sfx_bank loaded.
  *
- * When data_fd2_ui_game_speed_flag is set (fast mode), the SFX bank at
- * data_fd2_audio_speed_mode_attack_sfx_bank_buf_ptr is freed. When fast mode is off
- * the pointer was never loaded and nothing is freed.
+ * When data_fd2_ui_game_speed_flag is non-zero (fast mode), the buffer at
+ * data_fd2_audio_speed_mode_attack_sfx_bank_buf_ptr is passed to free().
+ * The flag is read again here rather than remembered from the load, and
+ * the pointer is left holding the freed address; the next load overwrites
+ * it. When the flag is zero nothing happens.
  *
- * Called at the exit of the NPC turn (Phase C) and the ENEMY turn (Phase E)
- * in fd2_run_full_turn_cycle, pairing with fd2_maybe_load_speed_mode_sfx_bank.
+ * The only caller is fd2_run_full_turn_cycle, from two call sites: after
+ * the NPC turn (0x1A4F0) and after the ENEMY turn (0x1A594), each paired
+ * with a fd2_maybe_load_speed_mode_sfx_bank call before that turn.
  *
- * void __cdecl with the __CHK(8) stack-probe prologue.
+ * In the original, the `CALL free; ADD ESP,4; RET` tail at 0x1A80A is also
+ * the tail of fd2_stop_and_free_status_effect_sfx, which pushes its own
+ * pointer and jumps there from 0x1D518 (compiler tail merging).
+ *
+ * No parameters, no return value.
  * ---------------------------------------------------------------- */
 void fd2_maybe_free_speed_mode_sfx_bank(void)
 {
     if (data_fd2_ui_game_speed_flag != 0) {
-        free((void *)data_fd2_audio_speed_mode_attack_sfx_bank_buf_ptr);
+        free(data_fd2_audio_speed_mode_attack_sfx_bank_buf_ptr);
     }
 }
 
