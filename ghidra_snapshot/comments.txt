@@ -1351,13 +1351,19 @@ this turn. The other flag bits are left unchanged. char_idx is not
 range-checked.
 
 === 00013536 [PLATE]
-fd2_clear_all_chars_acted_flag() -> void
-Clear the acted-this-turn flag (bit 0x80) on bFlags (+0x05) for every
-battle party member (mask with 0x7F), leaving the other flag bits intact.
-Walks data_fd2_battle_runtime_char_array_ptr (stride RUNTIME_CHAR_SIZE=0x50)
-for data_fd2_battle_party_member_count entries.
-Called at turn boundaries (new player/enemy turn in fd2_run_full_turn_cycle)
-and at chapter intro/end to give all chars a fresh action.
+fd2_clear_all_chars_acted_flag @ 0x13536
+
+Clear CHARFLAG_ACTED (acted this turn) in runtime_char.flags of every
+record of the battle runtime_char array -- all
+data_fd2_battle_runtime_char_count entries, whatever their team --
+and leave the other flag bits untouched. With a count of zero or
+less nothing is written.
+
+fd2_run_full_turn_cycle calls it after each phase banner (ENEMY and
+the new PLAYER turn) so that every unit can act again. The cutscene
+setups (fd2_setup_chars_and_camera_for_intro, fd2_chapter_10_end and
+fd2_chapter_20_end) call it right after the fade to black, before
+they reposition the units.
 
 === 00013565 [PLATE]
 fd2_check_all_player_acted_or_incapacitated -- detect the end-of-player-turn

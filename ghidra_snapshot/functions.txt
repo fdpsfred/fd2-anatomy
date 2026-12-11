@@ -283,7 +283,7 @@
     var EDX:4 | /int | char_idx
 00013512 | 0x24 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_mark_char_acted_this_turn(uint char_idx)
 00013536 | 0x2f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_clear_all_chars_acted_flag(void)
-    var EDX:4 | /uint | char_iter
+    var EDX:4 | /int | char_idx
 00013565 | 0x78 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_check_all_player_acted_or_incapacitated(void)
     var CL:1 | /byte | all_done
     var EAX:4 | /uint | pChar
