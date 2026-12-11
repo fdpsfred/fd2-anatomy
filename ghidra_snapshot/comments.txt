@@ -4569,18 +4569,20 @@ Used by:
   Search: fd2_find_inventory_slot_with_item
 
 === 0001b8e7 [PLATE]
-fd2_remove_inventory_slot_at(char_idx, slot_idx) — 從角色 inventory 移除指定 slot 並 shift 後續 slot 補位.
+fd2_remove_inventory_slot_at @ 0x1B8E7  (10 callers)
 
-  memmove(&runtime_char_array[char_idx].pInventory_slots[slot_idx],
-          &runtime_char_array[char_idx].pInventory_slots[slot_idx + 1],
-          (7 - slot_idx) * 2)
-  runtime_char_array[char_idx].pInventory_slots[7].bSlot_flag = 0x80   // mark vacant
+Removes the item in inventory slot `slot` of the unit at char_idx in
+data_fd2_battle_runtime_char_array_ptr and closes the gap: the slots
+after it move down by one, so the items that follow keep their order
+and the removal leaves no empty slot between them.
 
-每個 inventory slot 為 2 bytes (bSlot_flag + bItem_id)，slot[7] 永遠當作 shift 後的「新空 slot」.
-bSlot_flag = 0x80 = 空 slot marker; bit 0x40 = equipped.
+The move is one memmove of the INVENTORY_SLOT_COUNT - 1 - slot slots
+that follow `slot`. The last slot then gets flags = SLOT_EMPTY whole,
+whichever slot was removed; its item_id keeps the old value. Removing
+the last slot moves nothing and only marks it empty.
 
-Callers: 道具丟棄 / 給予 / 賣出 / 拾取背包滿 swap / 章節腳本事件 (13 callsites).
-System=inventory (slot remove primitive).
+Neither argument is range-checked. A slot beyond the last one makes
+the byte count wrap to a huge unsigned value.
 
 === 0001b932 [PLATE]
 fd2_inventory_selection_modal_dispatch(char_idx, gate_flag) — 角色 inventory 選擇 modal.
