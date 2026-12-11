@@ -285,7 +285,7 @@ const int32 data_fd2_ui_save_load_menu_state_template[MENU_SLOT_COUNT] = { 0, 0,
  * MOV ESI,0x53F32; REP MOVSD -> 32-bit elements), then mutates only that local
  * copy: when fd2_compute_aoe_targets finds no adjacent ally tile in range it
  * sets menu_state[4] = 1 (((int*)menu_state)[1] = 1, greys out the Give
- * option). The mutated copy is handed to fd2_count_active_menu_items_until_zero
+ * option). The mutated copy is handed to fd2_select_first_enabled_menu_slot
  * / fd2_open_settings_dialog_with_slide / fd2_settings_menu_input_step. The
  * global source array is never written -> statically all zero. Element type
  * int32[4] is confirmed by both the dword copy stride and the consumer's

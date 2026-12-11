@@ -249,7 +249,7 @@ void fd2_close_settings_dialog_with_slide(int32 *menu_options, int32 *menu_state
 }
 
 /* ----------------------------------------------------------------
- * fd2_count_active_menu_items_until_zero @ 0x173E7  (2 callers:
+ * fd2_select_first_enabled_menu_slot @ 0x173E7  (2 callers:
  *   fd2_item_command_menu_dispatch, fd2_player_inline_action_menu_dispatch)
  *
  * Count the leading non-zero entries (up to 4) of a 4-slot int menu
@@ -261,7 +261,7 @@ void fd2_close_settings_dialog_with_slide(int32 *menu_options, int32 *menu_state
  *
  * void __cdecl with the __CHK(4) stack-probe prologue.
  * ---------------------------------------------------------------- */
-void fd2_count_active_menu_items_until_zero(int32 *menu_def)
+void fd2_select_first_enabled_menu_slot(int32 *menu_def)
 {
     for (data_fd2_ui_menu_cursor_idx = 0;
          (uint32)data_fd2_ui_menu_cursor_idx < MENU_SLOT_COUNT &&

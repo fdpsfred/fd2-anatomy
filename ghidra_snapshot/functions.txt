@@ -684,7 +684,7 @@
     var Stack[-0x18]:4 | /uint | menu_slot_1_SE
     var Stack[-0x1c]:4 | /uint | menu_slot_0_BGM
     var Stack[-0x2c]:16 | /byte[16] | menu_state
-000173e7 | 0x35 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_count_active_menu_items_until_zero(uint menu_def)
+000173e7 | 0x35 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_select_first_enabled_menu_slot(uint menu_def)
 0001741c | 0x18d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_open_settings_dialog_with_slide(uint menu_options, uint menu_state)
     var EAX:4 | /uint | tmp_ecx
     var EAX:4 | /uint | render_addr

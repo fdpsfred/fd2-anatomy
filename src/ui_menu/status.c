@@ -671,7 +671,7 @@ int fd2_item_command_menu_dispatch(uint32 char_idx)
     }
     fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
 
-    fd2_count_active_menu_items_until_zero(menu_state);
+    fd2_select_first_enabled_menu_slot(menu_state);
     fd2_open_settings_dialog_with_slide(menu_options, menu_state);
     do {
         input_result = fd2_settings_menu_input_step(menu_options, menu_state);

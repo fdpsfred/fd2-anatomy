@@ -22,7 +22,7 @@ I:00018e17:0	plain_value	空指標 0：fd2_compute_aoe_targets 的輸出緩衝�
 S:00018e31:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：選項停用旗標 int32[4] 的指標	00018e2a,00018e31,00018e38	agent	ADD ESP,0x18 後 ESP 為入口 −0x94，+0x9C 得入口 +8	
 M:00018e38:W	array_elem	參數 2 指向的區塊 +0：int32[4] 選項停用旗標陣列的第 0 項（攻擊）	00018e2d-00018e38	agent	武器範圍內沒有敵人（目標數為 0）時停用攻擊	
 I:00018e38:1	flag_value	選項停用旗標 1（真）：第 0 項「攻擊」停用	00018e38	agent	武器範圍內沒有敵方單位	
-S:00018e4c:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：選項停用旗標 int32[4] 的指標	00018e4c,00018e53	agent	ESP 為入口 −0x94（0x18DEB 跳來時也是），+0x9C 得入口 +8；以第 1 個參數傳給 fd2_count_active_menu_items_until_zero，它把游標設成第一個沒停用的選項	
+S:00018e4c:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：選項停用旗標 int32[4] 的指標	00018e4c,00018e53	agent	ESP 為入口 −0x94（0x18DEB 跳來時也是），+0x9C 得入口 +8；以第 1 個參數傳給 fd2_select_first_enabled_menu_slot，它把游標設成第一個沒停用的選項	
 S:00018e5b:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：選項停用旗標 int32[4] 的指標	00018e5b,00018e66,00018e67	agent	ESP 為入口 −0x94，+0x9C 得入口 +8；先推入，成為 fd2_open_settings_dialog_with_slide 的第 2 個參數（停用旗標）	
 D:00018e62:1	local_array_elem	框架 −0x30 起 int32[4] 選單精靈組編號陣列的位址	00018e5b,00018e62,00018e66,00018e67	agent	一次 PUSH 後 ESP 為入口 −0x98，+0x68 得 −0x30；成為 fd2_open_settings_dialog_with_slide 的第 1 個參數（精靈組編號）	
 S:00018e7c:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：選項停用旗標 int32[4] 的指標	00018e7c,00018e83	agent	ESP 為入口 −0x94，+0x9C 得入口 +8	
@@ -38,7 +38,7 @@ M:00018eb9:R	struct_field	`runtime_char.status_turns[STATUS_SILENCE]`	00018eb1-0
 S:00018ec1:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：選項停用旗標 int32[4] 的指標	00018ec1,00018ec8	agent	ESP 為入口 −0x94，+0x9C 得入口 +8	
 M:00018ec8:W	array_elem	參數 2 指向的區塊 +4：int32[4] 選項停用旗標陣列的第 1 項（法術）	00018eb9-00018ec8	agent	角色在沉默狀態時停用法術	
 I:00018ec8:1	flag_value	選項停用旗標 1（真）：第 1 項「法術」停用	00018ec8	agent	沉默狀態	
-S:00018ecf:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：選項停用旗標 int32[4] 的指標	00018ecf,00018ed6	agent	ESP 為入口 −0x94，+0x9C 得入口 +8；以第 1 個參數傳給 fd2_count_active_menu_items_until_zero，在法術、道具的停用旗標更新後重新定位游標	
+S:00018ecf:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：選項停用旗標 int32[4] 的指標	00018ecf,00018ed6	agent	ESP 為入口 −0x94，+0x9C 得入口 +8；以第 1 個參數傳給 fd2_select_first_enabled_menu_slot，在法術、道具的停用旗標更新後重新定位游標	
 S:00018ede:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：選項停用旗標 int32[4] 的指標	00018ede,00018ee9,00018eea,00018ef6	agent	ESP 為入口 −0x94（迴圈回到 0x18EDE 時已由 0x18EF1 還原），+0x9C 得入口 +8；成為 fd2_settings_menu_input_step 的第 2 個參數	
 D:00018ee5:1	local_array_elem	框架 −0x30 起 int32[4] 選單精靈組編號陣列的位址	00018ede,00018ee5,00018ee9,00018eea	agent	一次 PUSH 後 ESP 為入口 −0x98，+0x68 得 −0x30；成為 fd2_settings_menu_input_step 的第 1 個參數	
 S:00018ef8:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：選項停用旗標 int32[4] 的指標	00018ef8,00018f03,00018f04	agent	ESP 為入口 −0x94，+0x9C 得入口 +8；成為 fd2_close_settings_dialog_with_slide 的第 2 個參數	

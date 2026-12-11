@@ -1,4 +1,4 @@
-# fd2_count_active_menu_items_until_zero
+# fd2_select_first_enabled_menu_slot
 
 判斷者：agent
 

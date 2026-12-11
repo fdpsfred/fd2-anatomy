@@ -37,7 +37,6 @@ fd2_composite_all_chars_overlay
 fd2_composite_battle_frame
 fd2_composite_battle_tile_map
 fd2_compute_aoe_targets
-fd2_count_active_menu_items_until_zero
 fd2_count_usable_inventory_slots
 fd2_cursor_move_down
 fd2_cursor_move_left
@@ -117,6 +116,7 @@ fd2_save_compute_checksum
 fd2_save_crypt_buffer
 fd2_save_screen_block_to_buffer
 fd2_scan_chars_within_manhattan_range
+fd2_select_first_enabled_menu_slot
 fd2_set_bgm_track_with_fade
 fd2_set_vga_palette_range
 fd2_set_vga_palette_range_with_add

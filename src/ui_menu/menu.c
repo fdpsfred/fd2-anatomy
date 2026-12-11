@@ -534,7 +534,7 @@ int /* enum inline_action_result */ fd2_player_inline_action_menu_dispatch(int c
         fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
     }
 
-    fd2_count_active_menu_items_until_zero(pSlot_disable_arr);
+    fd2_select_first_enabled_menu_slot(pSlot_disable_arr);
     fd2_open_settings_dialog_with_slide(menu_template, pSlot_disable_arr);
 
     if (fd2_count_usable_inventory_slots(char_idx) == 0) {
@@ -549,7 +549,7 @@ int /* enum inline_action_result */ fd2_player_inline_action_menu_dispatch(int c
         pSlot_disable_arr[1] = 1;
     }
 
-    fd2_count_active_menu_items_until_zero(pSlot_disable_arr);
+    fd2_select_first_enabled_menu_slot(pSlot_disable_arr);
 
     do {
         input_result =
