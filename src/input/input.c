@@ -88,17 +88,26 @@ void fd2_wait_one_bios_tick(void)
 /* ----------------------------------------------------------------
  * fd2_wait_n_bios_ticks @ 0x17AA9  (96 callers)
  *
- * Busy-waits until BIOS tick has advanced by at least n_ticks.
+ * Busy-waits until the BIOS timer (18.2 Hz, about 55 ms a tick) has
+ * advanced by at least n_ticks since the call began. The animation
+ * and cinematic code calls it to hold a frame for a fixed time.
  *
- * Both cache-stores read the BIOS tick as a SIGN-EXTENDED 16-bit
- * word (asm: MOVSX EAX,word ptr [0x46C]; MOV [0x53A2C],EAX), NOT as
- * a full 32-bit dword -- identical to the sibling fd2_wait_one_bios_tick.
- * The sign-extended int32 is stored verbatim, so a low word of 0xFFFF
- * caches as 0xFFFFFFFF.
+ * The tick on entry is remembered in
+ * data_fd2_engine_wait_n_bios_ticks_last_seen, and every pass of the
+ * loop reads the tick again and subtracts that start value. The tick
+ * is a 16-bit word, sign-extended to 32 bits at each of the three
+ * reads (MOVSX at 0x17ABC, 0x17AC9 and 0x17AE4), so the difference
+ * goes negative when the word wraps past 0x7FFF or 0xFFFF; a negative
+ * difference gets 0x10000 added, which leaves the elapsed tick count
+ * in 0..0xFFFF.
  *
- * NOTE: Ghidra decompiler has a bug here -- renders the subtraction
- * as "tick - tick" (= 0). Assembly confirms it reads
- * wait_n_bios_ticks_last_seen as the second operand.
+ * n_ticks is compared as a signed value (JL at 0x17ADD): 0, or a
+ * value of 0x80000000 and above, returns after a single pass.
+ *
+ * On the way out the global is set from a third read of the tick
+ * (0x17ADF), not from the read that ended the loop.
+ *
+ * No return value.
  * ---------------------------------------------------------------- */
 void fd2_wait_n_bios_ticks(uint32 n_ticks)
 {
@@ -107,11 +116,10 @@ void fd2_wait_n_bios_ticks(uint32 n_ticks)
     data_fd2_engine_wait_n_bios_ticks_last_seen =
         (int32)(int16)BIOS_TICK_WORD;
     do {
-        elapsed = (int)(int16)
-            (BIOS_TICK_WORD
-           - (uint16)data_fd2_engine_wait_n_bios_ticks_last_seen);
+        elapsed = (int)(int16)BIOS_TICK_WORD
+                  - data_fd2_engine_wait_n_bios_ticks_last_seen;
         if (elapsed < 0) {
-            elapsed = elapsed + 0x10000;
+            elapsed += 0x10000;
         }
     } while (elapsed < (int)n_ticks);
     data_fd2_engine_wait_n_bios_ticks_last_seen =
@@ -756,15 +764,14 @@ int32 data_fd2_engine_wait_one_bios_tick_last_seen;
 
 /* data_fd2_engine_wait_n_bios_ticks_last_seen @ 0x53A2C  (zero-bss)
  *
- * Private N-tick frame-pacer state for fd2_wait_n_bios_ticks: caches the
- * last-observed BIOS midnight-tick (0:046C, 18.2 Hz). On entry the function
- * snapshots the current tick here, spins until the live tick has advanced by
- * at least n_ticks, then re-stores the new tick so the next call counts from
- * the latest reference (~55 ms per tick). The tick is read sign-extended to
- * 32 bits (asm: MOVSX EAX,word ptr [0x46C]) and the full 32-bit EAX is
- * stored / read back as a dword (MOV [0x53A2C],EAX / SUB EAX,dword ptr
- * [0x53A2C]), so a low word of 0xFFFF caches as 0xFFFFFFFF. Sibling of
- * data_fd2_engine_wait_one_bios_tick_last_seen with identical semantics.
+ * Start-of-wait BIOS tick (0:046C, 18.2 Hz, about 55 ms a tick) of
+ * fd2_wait_n_bios_ticks. On entry the function stores the current tick
+ * here and spins until the live tick has advanced by at least n_ticks
+ * from it; on the way out it stores the tick once more. That last value
+ * is never read: the next call overwrites it on entry (0x17ABF) before
+ * the first read (0x17ACC). The tick is read sign-extended to 32 bits
+ * (MOVSX at 0x17ABC and 0x17AE4) and the whole EAX is stored and read
+ * back as a dword, so a tick word of 0xFFFF is held as 0xFFFFFFFF.
  * Only read/written by fd2_wait_n_bios_ticks.
  * Zero-initialized in BSS; first touched by a runtime write. */
 int32 data_fd2_engine_wait_n_bios_ticks_last_seen;
