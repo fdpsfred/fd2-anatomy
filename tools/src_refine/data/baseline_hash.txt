@@ -1,6 +1,6 @@
-7b44573d6602991e9172c97c5a37bdb1ec26a54241fa5b391a6101424456cdb6
+29e9eeaaac10c7a2314316ad783a89d5727513972b009759bcb54e03058307af
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
-# 合併佇列寫入：主線合併 fd2_scan_chars_within_manhattan_range 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_scan_chars_within_manhattan_range` 的 commit 與它送件的機器碼比對。
+# 合併佇列寫入：主線合併 fd2_collect_pending_death_drops 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_collect_pending_death_drops` 的 commit 與它送件的機器碼比對。
 # ADVANCED 2026-12-09 (second): the merged stage-3 units looked at again under WPP386. Seven
 #   functions rewritten toward the original's instructions, behaviour unchanged:
 #   fd2_ai_score_item_use (0x1567E), fd2_blit_animated_tile_at_pos (0x12AC6),
