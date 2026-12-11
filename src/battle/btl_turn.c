@@ -364,28 +364,51 @@ void fd2_check_battle_end_default_handler(uint32 event_arg)
 /* ----------------------------------------------------------------
  * fd2_collect_dead_char_drops @ 0x1B653
  *
- * Collect 3-byte drop entries from chars with HP==0, flags not
- * yet marked dead, combat_aux[10]==3. Returns count.
+ * Copy the drop record of every unit that has just been killed and
+ * whose drop is a scripted dialog, and return how many were copied.
+ *
+ * A unit is taken when CHARFLAG_DEAD is not set yet, its drop.kind is
+ * DROP_DIALOG and its hp_current is 0. All used entries of the battle
+ * array are scanned in index order, whatever their team. Nothing is
+ * changed in the units: the caller marks them dead afterwards
+ * (fd2_play_death_animation_and_mark_dead) and hands the copied
+ * records to fd2_process_battle_drop_entries.
+ *
+ * out_buffer is the address of a drop_record array. Its size is not
+ * checked: one record is written per unit taken. The only caller,
+ * fd2_execute_ai_offensive_spell, passes a stack buffer that holds 4
+ * records.
+ *
+ * fd2_collect_pending_death_drops is the same scan for every drop
+ * kind other than DROP_NONE.
  * ---------------------------------------------------------------- */
 int fd2_collect_dead_char_drops(uint32 out_buffer)
 {
-    int drop_count;
+    runtime_char *unit;
+    int count;
     int i;
-    uint8 *pChar;
 
-    drop_count = 0;
-    for (i = 0; i < (int)data_fd2_battle_runtime_char_count; i++) {
-        pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-              + i * RUNTIME_CHAR_SIZE;
-        if ((pChar[5] & CHARFLAG_DEAD) == 0 &&
-            pChar[0x31] == DROP_DIALOG &&
-            *(uint16 *)(pChar + 0x40) == 0) {
-            memmove((void *)(out_buffer + drop_count * (int)sizeof(drop_record)),
-                    pChar + offsetof(runtime_char, drop), sizeof(drop_record));
-            drop_count++;
+    count = 0;
+    for (i = 0; i < data_fd2_battle_runtime_char_count; i++) {
+        unit = &data_fd2_battle_runtime_char_array_ptr[i];
+        /* Three skips, as in the original: each test jumps back to the
+         * increment at 0x1B66A (0x1B689, 0x1B692, 0x1B69A). */
+        if (unit->flags & (int)CHARFLAG_DEAD) {
+            continue;
         }
+        if (unit->drop.kind != DROP_DIALOG) {
+            continue;
+        }
+        /* hp_current is unsigned: "> 0" (0x1B698 TEST, 0x1B69A JG)
+         * leaves only the units at 0 HP. */
+        if (unit->hp_current > 0) {
+            continue;
+        }
+        memmove((drop_record *)out_buffer + count, &unit->drop,
+                sizeof(drop_record));
+        count++;
     }
-    return drop_count;
+    return count;
 }
 
 /* ----------------------------------------------------------------
