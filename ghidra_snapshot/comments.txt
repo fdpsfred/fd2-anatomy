@@ -16756,20 +16756,27 @@ The former '_with_state' suffix was wrong: this handler writes NO consume-flag, 
 This function additionally HOSTS three Class-3 shared tails borrowed by other handlers (alt_37 @ 0x359FF by handler_46; alt_58 @ 0x35A20 and alt_66 @ 0x35A2E by handler_31_ch22_turn_gated) -- pure code-sharing optimisations that do not affect this handler's own straight-line source. Stack frame 0x28 (__CHK).
 
 === 00035a2f [PLATE]
-Chapter event handler idx 0x43 @ table 0x51B91.  LIVE (ch28) -- reached via the
-FDFIELD kill-drop path (not a turn-event/tile-step hook; hook-only scans
-mislabeled it unref/cut): ch28 char_spawn_record[8] = a defense mech (enemy_data
-44, char_id 0x70, lv23) carries pickup_kind=2 param=0x43, so when it falls
-fd2_collect_pending_death_drops + fd2_process_battle_drop_entries dispatch
-consequence[0x43](killer_idx).
+fd2_chapter_event_handler_43__ch28_arm_turn_event @ 0x35A2F
+  (0 direct callers; data_fd2_chapter_event_handler_table @ 0x51B91,
+   entry 0x43 @ 0x51C9D)
 
-Dynamic turn-event installer (no gate):
-  tile_event_data_table[+6] = (byte)data_fd2_battle_turn_counter
-    -- writes the current turn into turn-event hook entry 1's turn byte (immediate,
-       no +1), arming that turn-event to fire this same turn; its event_id at +7
-       then dispatches. No consume-flag gate, so repeated calls re-arm the slot.
-Source operand is data_fd2_battle_turn_counter @ 0x53BEF (8-bit MOV).
-Stack frame 4 (__CHK). arg = killer_idx (unused by body).
+Chapter 28 drop event. The chapter 28 battle setup gives spawn record 8
+(UNIT_MECH_ASSAULT_TROOPER 機甲突擊兵, level 23) the drop {DROP_EVENT, 0x43},
+so when that unit is defeated fd2_process_battle_drop_entries calls this
+handler through the handler table with the recipient's battle slot as
+event_arg. Like every entry of the table it takes one cdecl argument; this
+handler does not read it.
+
+Effect: copy the current turn number into
+chapter_battle_setup.turn_events[1].turn. Chapter 28 ships that entry with
+turn 0xFF, handler 0x44 and phase 0, so fd2_fire_chapter_turn_events_for_phase
+fires handler 0x44 (fd2_chapter_event_handler_44__ch28_dialog_with_state) the
+next time it runs for phase 0 while the turn counter still holds this value.
+There is no gate: each call overwrites the same byte with the current turn.
+
+Only the low byte of data_fd2_battle_turn_counter is read and stored
+(MOV DL,[0x53BEF] / MOV [EAX+6],DL at 0x35A3E-0x35A44); the (uint8) cast
+keeps that byte move.
 
 === 00035a48 [PLATE]
 Chapter event handler — dispatch idx 0x44 from per-event handler table at 0x51B91. Triggered in chapter 28 at turn-event slot 1 (turn=0xFF sentinel). Category: dialog with state.
