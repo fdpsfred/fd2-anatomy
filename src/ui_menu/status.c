@@ -143,36 +143,39 @@ int fd2_count_occupied_inventory_slots(uint32 char_idx)
 }
 
 /* ----------------------------------------------------------------
- * fd2_add_item_to_inventory @ 0x1BB8C  (9 callers)
+ * fd2_add_item_to_inventory @ 0x1BB8C
  *
- * Add item_id to the first empty inventory slot of runtime_char[char_idx].
- * Each slot is 2 bytes (inventory_slots[i*2]=flag, [i*2+1]=item_id); there
- * are 8 slots (indices 0..7). A slot is empty when its flag byte has bit
- * 0x80 set. The first empty slot found is marked occupied-but-unequipped
- * (flag = 0), its item_id byte is set to (uint8)item_id, and 1 is returned.
- * If all 8 slots are full, -1 is returned.
+ * Put item item_id into the first empty inventory slot of battle unit
+ * char_idx.
  *
- * Slot flag bits: 0x80 = empty, 0x40 = equipped (mutually exclusive with
- * 0x80), 0 = occupied but not equipped.
+ * The slots are scanned from slot 0. The first one whose flags have
+ * SLOT_EMPTY set gets flags 0 (it holds an item that is not equipped)
+ * and the low byte of item_id; the other slots are left as they are.
+ * When none of the INVENTORY_SLOT_COUNT slots is empty nothing is
+ * written.
  *
- * Callers: tile-event pickup, battle drop, item-command consume/replace,
- * AI enemy-turn pickup, shop buy, give item, chapter event handlers.
+ * char_idx is not checked against the unit count, and item_id is not
+ * checked against ITEM_COUNT.
  *
- * int __cdecl with the __CHK(8) stack-probe prologue (compiler-injected,
- * not part of the source). EBX is the runtime_char base pointer (callee-
- * saved); the trailing POP EBX + RET is the shared epilogue. Only the low
- * byte of item_id is stored.
+ * Returns INVENTORY_ADD_DONE when the item was stored and
+ * INVENTORY_ADD_FULL when every slot already holds an item.
  * ---------------------------------------------------------------- */
 int fd2_add_item_to_inventory(uint32 char_idx, uint32 item_id)
 {
-    runtime_char *rc;
-    uint32 slot_iter;
+    runtime_char *unit;
+    inventory_slot *slot;
+    int i;
 
-    rc = data_fd2_battle_runtime_char_array_ptr;
-    for (slot_iter = 0; (int)slot_iter < (int)INVENTORY_SLOT_COUNT; slot_iter++) {
-        if ((rc[char_idx].inventory[slot_iter].flags & SLOT_EMPTY) != 0) {
-            rc[char_idx].inventory[slot_iter].flags = 0;
-            rc[char_idx].inventory[slot_iter].item_id = (uint8)item_id;
+    unit = &data_fd2_battle_runtime_char_array_ptr[char_idx];
+    for (i = 0; i < (int)INVENTORY_SLOT_COUNT; i++) {
+        /* &unit->inventory[i]; the original adds the offset of inventory
+         * last (0x1BBB7-0x1BBBC). */
+        slot = (inventory_slot *)((uint8 *)unit + i * sizeof(inventory_slot)
+                                  + offsetof(runtime_char, inventory));
+        /* (int): the original tests the byte in memory (0x1BBBF). */
+        if (slot->flags & (int)SLOT_EMPTY) {
+            slot->flags = 0;
+            slot->item_id = (uint8)item_id;
             return INVENTORY_ADD_DONE;
         }
     }
