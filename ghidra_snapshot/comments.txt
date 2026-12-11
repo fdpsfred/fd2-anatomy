@@ -4457,30 +4457,25 @@ Shared internal landing label:
 System=battle / ui_menu (per-team alive count helper).
 
 === 0001b653 [PLATE]
-fd2_collect_dead_char_drops(out_buffer) — 收集本次擊殺造成的死亡掉落 entries.
+fd2_collect_dead_char_drops @ 0x1B653
 
-  drop_count = 0
-  for i in 0..party_member_count:
-    if (runtime_char_array[i].bFlags & 1) == 0           // 未標記 dead (即將死, 死亡動畫前)
-       and runtime_char_array[i].pCombat_aux_block[10] == 3   // 掉落 entry 已準備好
-       and runtime_char_array[i].wHP_current == 0:       // HP 已歸零 (致命傷)
-       memmove(out_buffer + drop_count*3,
-               &runtime_char_array[i].pCombat_aux_block[10], 3)
-       drop_count++
-  return drop_count
+Copy the drop record of every unit that has just been killed and
+whose drop is a scripted dialog, and return how many were copied.
 
-每個 3-byte entry 編碼 (由 fd2_process_battle_drop_entries 解讀):
-  byte[0] = type (0=item, 1=gold, 2=battle_event, 3=scripted_dialog)
-  byte[1..2] = ushort value (item_id / gold amount / event idx / text id)
+A unit is taken when CHARFLAG_DEAD is not set yet, its drop.kind is
+DROP_DIALOG and its hp_current is 0. All used entries of the battle
+array are scanned in index order, whatever their team. Nothing is
+changed in the units: the caller marks them dead afterwards
+(fd2_play_death_animation_and_mark_dead) and hands the copied
+records to fd2_process_battle_drop_entries.
 
-由 fd2_execute_ai_offensive_spell 於 spell 攻擊命中後、death flicker 動畫前呼叫，
-collected entries 留待 process_battle_drop_entries 在死亡動畫完成後對 killer 觸發掉落 dialog.
+out_buffer is the address of a drop_record array. Its size is not
+checked: one record is written per unit taken. The only caller,
+fd2_execute_ai_offensive_spell, passes a stack buffer that holds 4
+records.
 
-Body 結尾 tail-call `JMP 0x0001B64D` →
-fd2_count_active_chars_for_team_filter 的 shared POP/RET epilogue label
-(L_count_active_chars_for_team_filter_alt_5c) 借用，回傳 ESI 作 EAX (count).
-
-System=battle (drop collection helper).
+fd2_collect_pending_death_drops is the same scan for every drop
+kind other than DROP_NONE.
 
 === 0001b6b7 [PLATE]
 fd2_collect_pending_death_drops(out_buffer) — 收集所有「即將死亡」角色的掉落 entries (任何 type).

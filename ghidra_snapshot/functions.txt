@@ -1008,9 +1008,9 @@
 0001b5f1 | 0x62 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_count_active_chars_for_team_filter(uint team)
     var AL:1 | /byte | is_dead
     var ESI:4 | /uint | count
-0001b653 | 0x64 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_collect_dead_char_drops(void * out_buffer)
-    var EBX:4 | /uint | char_iter
-    var ESI:4 | /uint | drop_count
+0001b653 | 0x64 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_collect_dead_char_drops(uint out_buffer)
+    var EBX:4 | /int | i
+    var ESI:4 | /int | count
 0001b6b7 | 0x6b | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_collect_pending_death_drops(byte * out_buffer)
     var EBX:4 | /uint | char_iter
     var ESI:4 | /uint | drop_count
