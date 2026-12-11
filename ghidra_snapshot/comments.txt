@@ -6230,19 +6230,18 @@ the table entries of tiles left or right of the map are read too (on
 map row 0 that can be before the table), but their values are not used.
 
 === 0001f6ef [PLATE]
-fd2_fill_screen_rect_with_byte(x, y, color, size) — VGA framebuffer 直接填 (size-1)×(size-1) byte 方塊.
+fd2_fill_screen_rect_with_byte @ 0x1F6EF (1 caller, 2 call sites)
 
-  row_ptr = 0xA0000 + y * 320 + x
-  for row in 0..(size - 1):
-     memset(row_ptr, color, size - 1)             // (size-1) bytes 寬
-     row_ptr += 320
+Fills a solid square of one palette index directly on the visible VGA
+screen (SCREEN_BASE), with no off-screen buffer. (x, y) is the top left
+pixel, color the byte written, and size is one more than the side of
+the square: both the row count and the bytes per row are size - 1.
+The row loop compares signed ((int)row < (int)(size - 1)), so a size
+of 0 or 1, or any size above 0x80000000, fills nothing.
 
-直接寫入 mode13h framebuffer (0xA0000)，無 backbuffer.
-
-用途: tactical overview 中各角色彩色 marker 方塊 (玩家=綠 / 敵=紅 / NPC=藍).
-Callers (2): fd2_open_tactical_overview_zoom (角色 marker × 2 渲染點).
-
-System=graphics (filled rect primitive).
+The sole caller, fd2_open_tactical_overview_zoom, passes its zoom level
+(4 or 3) as size, so each unit marker and the cursor marker on the
+tactical overview are 3 x 3 or 2 x 2 pixels.
 
 === 0001f73f [PLATE]
 Two-stage cinematic image display with palette transitions.

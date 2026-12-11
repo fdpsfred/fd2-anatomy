@@ -1418,7 +1418,7 @@
     var Stack[-0x24]:4 | /int | out_row
     var Stack[-0x28]:4 | /undefined4 | left_tile_x
     var Stack[-0x2c]:4 | /undefined4 | left_sub_x
-0001f6ef | 0x50 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_fill_screen_rect_with_byte(uint param_1, uint param_2, uint param_3, int x)
+0001f6ef | 0x50 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_fill_screen_rect_with_byte(uint x, uint y, uint color, uint size)
     var EBX:4 | /uint | row_ptr
     var ESI:4 | /uint | row
 0001f73f | 0xdf | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_display_cinematic_image_with_fade(uint image1_idx, uint palette_idx, uint src_buf, int row_idx)
