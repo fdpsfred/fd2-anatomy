@@ -60,11 +60,14 @@
     var Stack[-0x30]:4 | /int | hp
     var Stack[-0x34]:4 | /int | mp
 00011011 | 0x8 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_noop_stub_1011(void)
-00011019 | 0x1a1 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_load_portrait_to_cache(uint param_1, uint param_2)
+00011019 | 0x1a1 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_load_portrait_to_cache(uint portrait_id, uint fp)
     var EAX:4 | /uint | iter_or_size
     var EAX:4 | /uint | header_buf
+    var EAX:4 | /int * | file_offset_table
+    var EAX:4 | /undefined4 | i
+    var EAX:4 | /undefined4 | sprite_data_size
     var Stack[-0x14]:4 | /uint | data_size
-    var Stack[-0x48]:52 | /byte[52] | sprite_offsets
+    var Stack[-0x48]:52 | /int[13] | sprite_file_offsets
 000111ba | 0xeb | __cdecl | USER_DEFINED | 0x0 | - | - | uint __cdecl fd2_load_dat_resource(uint fname, uint buf, uint index)
     var EAX:4 | /undefined4 | fp
     var EAX:4 | /undefined4 | bounds

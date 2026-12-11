@@ -284,51 +284,39 @@ Locals=0x34, 4 saved regs. Entered by:
 Name `fd2_noop_stub_1011` is historical (does cleanup, not nothing) but kept stable.
 
 === 00011019 [PLATE]
-fd2_load_portrait_to_cache(portrait_id, file_handle) → cache_idx — load a portrait's 12-sprite frames from FDICON.B24 into the global 200KB cache. Idempotent on repeat calls (returns existing idx).
+fd2_load_portrait_to_cache @ 0x11019
 
-Cache structure (200KB buffer at _portrait_sprite_cache):
-  [0 .. 0x77F]    sprite-offset lookup table: 40-portrait capacity (40 × 12 sprites × 4-byte abs-offset)
-  [0x780 ..]     packed sprite data, sequential per portrait
-  portrait_cache_buffer_used (@0x539EC)  = current data end-of-buffer
-  portrait_cache_count       (@0x53BDF)  = number of cached portraits
-  portrait_cache_id_list[N]  (@0x53B17)  = portrait_id of N-th cached entry (parallel to cache slots)
+Make sure the sprites of one portrait of FDICON.B24 are in the sprite
+cache (data_fd2_portrait_sprite_cache) and return the cache slot that
+holds them. portrait_id selects the PORTRAIT_CACHE_SLOT_FRAME_COUNT
+consecutive sprites of the file that start at sprite
+portrait_id * PORTRAIT_CACHE_SLOT_FRAME_COUNT. fp is the open file, a
+FILE *.
 
-Pipeline:
-  __CHK(0x5C);
-  fseek(fp, 6, SEEK_SET);                                    // skip 6-byte FDICON.B24 magic
-  hdr_buf = malloc(0x1A40);                                   // 6720 = 140 × 12 × 4 byte sprite-header table
-  fread(hdr_buf, 1, 0x1A40, fp);
-  for i = 0..12: local sprite_offsets[i] = hdr_buf[(portrait_id*12 + i) * 4];   // 13 ints: 12 sprite-frame offsets + 1 trailing end-mark
-  data_size = sprite_offsets[12] - sprite_offsets[0];
-  free(hdr_buf);
+Every call first reads the offset table of the file into a temporary
+buffer and takes the file offsets of the portrait's sprites and the
+entry after them, which is where their data ends. Then:
 
-  if (portrait_cache_count == 0):                            // first-time init
-    portrait_cache_id_list[0] = portrait_id;
-    _portrait_sprite_cache = malloc(0x32A00);                // 200KB
-    fseek(fp, sprite_offsets[0], SEEK_SET);
-    fread(_portrait_sprite_cache + 0x780, 1, data_size, fp);
-    for i = 0..11:
-      ((int *)_portrait_sprite_cache)[i] = (sprite_offsets[i] - sprite_offsets[0]) + 0x780;
-    portrait_cache_buffer_used = data_size + 0x780;
-    cache_idx = 0;
-  else:
-    for i = 0..portrait_cache_count-1:
-      if portrait_id == portrait_cache_id_list[i]: return i;   // cache hit — no I/O
-    // miss: append at tail
-    portrait_cache_id_list[portrait_cache_count] = portrait_id;
-    fseek(fp, sprite_offsets[0], SEEK_SET);
-    fread(_portrait_sprite_cache + portrait_cache_buffer_used, 1, data_size, fp);
-    for i = 0..11:
-      ((int *)_portrait_sprite_cache)[portrait_cache_count*12 + i] = portrait_cache_buffer_used + (sprite_offsets[i] - sprite_offsets[0]);
-    portrait_cache_buffer_used += data_size;
-    cache_idx = portrait_cache_count;
+  - No slot is in use (data_fd2_resource_portrait_cache_count is 0):
+    the cache buffer is allocated, the sprite data is read to
+    PORTRAIT_CACHE_OFFSET_TABLE_SIZE in it, right after the cache's
+    own offset table, and the result is slot 0.
+  - portrait_id is in data_fd2_resource_portrait_cache_id_list_base:
+    the result is its slot and nothing changes.
+  - Otherwise the sprite data is read to the end of the data already
+    in the cache (data_fd2_resource_portrait_cache_buffer_used) and
+    the result is the next slot.
 
-  portrait_cache_count++;
-  return cache_idx.
+A new slot gets portrait_id in the id list and its
+PORTRAIT_CACHE_SLOT_FRAME_COUNT entries of the cache's offset table:
+where each sprite starts, counted from the start of the cache buffer.
 
-Capacity: offset table area (0x780 = 1920 B) holds 40 × (12 × 4) = 40 portraits' frame-offset records. Sprite data area (0x32A00 - 0x780 ≈ 199KB) holds the actual frame bytes.
-
-Called for every party-member portrait load + cutscene face swaps — caching prevents repeated FDICON.B24 disk reads during rapid dialog scenes.
+Nothing is checked: not the results of malloc, fseek and fread, not
+the slot count against PORTRAIT_CACHE_SLOT_CAPACITY, and not the data
+against PORTRAIT_CACHE_SIZE. The buffer read from the file holds
+PORTRAIT_FILE_SPRITE_COUNT entries, so for the last portrait of the
+file (139) the entry after its sprites is read from past the end of
+the buffer; the file itself has that entry (the file size).
 
 === 000111ba [PLATE]
 fd2_load_dat_resource @ 0x111BA
