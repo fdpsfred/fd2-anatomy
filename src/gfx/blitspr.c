@@ -183,33 +183,24 @@ uint32 fd2_alloc_and_blit_indexed_sprite_chunk(uint32 sheet_base, uint32 dst,
 }
 
 /* ----------------------------------------------------------------
- * fd2_blit_sheet_sprite_at_offset @ 0x1685C (9 callers)
+ * fd2_blit_sheet_sprite_at_offset @ 0x1685C
  *
- * Look up sprite #sprite_idx in a sprite-atlas sheet's offset table and
- * perform a raw header+pixel blit at dst.
+ * Draw sprite sprite_idx of a sprite sheet opaquely at dst, a surface
+ * address whose rows are dst_pitch bytes apart.
  *
- * The atlas's 4-byte-per-entry offset table starts at sheet + 6. Entry
- * sprite_idx gives the byte offset (from sheet) of that sprite's
- * header, so:
+ * The sheet's table of 4-byte sprite offsets starts at sheet + 6; each
+ * entry is the byte offset from the sheet start to that sprite's
+ * image_header. sprite_idx is not range-checked. The sprite found there
+ * (image_header, then width * height raw pixels) is copied by
+ * fd2_blit_sprite_raw_with_header. Nothing is returned.
  *
- *   sprite_addr = sheet + *(int32 *)(sheet + 6 + sprite_idx * 4);
- *
- * The resolved sprite (width word 0, height word 2, then raw pixels) is
- * then painted opaquely via fd2_blit_sprite_raw_with_header.
- *
- * Used 17x by fd2_assemble_dialog_frame_layered to compose a dialog box
- * from 17 tile sprites; also called by other panel/grid renderers
- * (9 callers total: the dialog assembler plus 8 stat / inventory / shop /
- * promote / spell-list / HP-bar panel renderers).
- *
- * Args (cdecl, 4x uint32 on stack):
- *   dst        -- destination base linear address
- *   dst_pitch  -- destination row stride
- *   sheet      -- sprite atlas base linear address
- *   sprite_idx -- index into the sheet's offset table
- *
- * The binary's __CHK(0x14) stack-probe prologue is compiler-generated
- * and omitted here.
+ * 9 functions call it from 45 call sites. 43 of them pass
+ * data_fd2_ui_anim_sprite_sheet_ptr: the 17 tile sprites of a dialog
+ * frame (fd2_assemble_dialog_frame_layered), the input-wait blink
+ * marker, the stat panel, inventory and shop grids, the spell list and
+ * the HP / bar segments. The other 2 (fd2_render_shop_item_grid at
+ * 0x2DEAF, fd2_render_promote_members_grid at 0x30B4A) pass
+ * data_fd2_ui_menu_screen_sprite_atlas_buf_ptr for the gold sprite.
  * ---------------------------------------------------------------- */
 void fd2_blit_sheet_sprite_at_offset(uint32 dst, uint32 dst_pitch,
                                      uint32 sheet, uint32 sprite_idx)
