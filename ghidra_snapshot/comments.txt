@@ -2316,23 +2316,24 @@ for each such target, 毒擊術 and 麻庳術 score
 AI_SCORE_SPELL_AILMENT_TARGET.
 
 === 00015df3 [PLATE]
-fd2_find_tile_with_attribute_match(target_tag, out_pos) → 0 on hit / 0xFFFFFFFF on miss — find the first battle-map tile that's an event-tile-type-1 AND carries the given target_tag (matching tile_attr_buf bytes +2..+3).
+fd2_find_tile_with_attribute_match @ 0x15DF3
 
-Body:
-  __CHK(0x28);
-  for y = 0..map_height_tiles - 1:
-    for x = 0..map_width_tiles - 1:
-      fd2_read_tile_attribute_at_pos(x, y, &out_buf);             // out_buf 8-byte unpack
-      // out_buf layout: [+0..+1] sprite_idx, [+2..+3] secondary_attr (= tag), [+4] tile_attr_flags
-      if ((tile_attr_flags & 0x60) == 0x20  &&  secondary_attr == target_tag):
-        out_pos[0] = x;
-        out_pos[1] = y;
-        return 0;
-  return 0xFFFFFFFF;
+Find the chest tile of the battle map whose tile event number is
+target_tag, store its position in *out_pos and return 0; return -1
+when no tile matches, leaving *out_pos untouched.
 
-The (attr & 0x60) == 0x20 check selects "event tile type 1" (matches tick_tile_event_animations filter — chests, items, scripted-event triggers).
+The map is scanned row by row (y outer, x inner) and the first match
+wins. For every position fd2_read_tile_attribute_at_pos fills a
+tile_info; a tile matches when its tile_attribute.flags pickup class
+is TILE_ATTR_PICKUP_CHEST and its tile_info.tile_event equals
+target_tag. out_pos is the address of a tile_pos; x and y are stored
+as bytes.
 
-Used to locate specific event/spawn/treasure tiles by tag for AI targeting and post-action consequence dispatch.
+fd2_enemy_turn_action_dispatcher is the only caller. For
+AI_CLASS_ATTACK_LOOT_TILE it passes the unit's AI target id, which is
+also its index into data_fd2_field_map_tile_event_consumed_flags_ptr
+(checked just before) and data_fd2_tile_event_data_table_ptr, then
+walks the unit to the found chest to take its contents.
 
 === 00015e71 [PLATE]
 fd2_cleanup_dialog_sprite_buffer(sprite_buf, dst, dst_pitch) — restore screen block from sprite_buf back to dst at dst_pitch, then free sprite_buf.
