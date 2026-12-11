@@ -369,7 +369,7 @@ enum facing {
 | m:g:data_fd2_battle_current_active_char_idx | 0x0 | 1 | 0x0 | 0001a781 | 保留字面：戰場陣列的第 0 個角色槽（0x10A6D-0x10A7B 從名冊第 0 筆複製而來；推論：就是主角），是陣列索引 0，沒有可重用的名稱；0x1A781 把它寫進 0x53AE9，我方回合從槽 0 開始 |
 | m:g:data_fd2_battle_party_member_count | 0x3 | 1 | 0x3 | 00035dd6,00035ddb,00035de3,00035f12,00035f25 | 保留字面：第 29 章劇情的候選角色槽個數（0x35DD6-0x35DE3 把角色總數的低 byte 減 3 存進格事件旗標第 0x15 項，當最後三個角色槽的第一個），是該章劇情的數，不是角色槽編號，也沒有可重用的名稱 |
 | m:g:data_fd2_battle_party_member_count | 0x10 | 1 | 0x10 | 00024ebe,00024ec3,00024ec6,00024ecc,00024efe,00024f00 | 保留字面：第 26 章掃描迴圈的起始角色槽，即我方之後的第一個角色槽：迴圈本體（0x24ECE-0x24EF0）只以 EDX×0x50 取戰場陣列元素、比對 +0x07 並寫 +0x00／+0x01，沒有索引 0x24EB7 複製的 16 byte 場景表，所以它是角色槽編號而不是表的長度（兩者同值是因為場景表每個我方角色槽一項）。16 是第 26 章出場資料檔頭 +1 的我方角色槽數（FDFIELD.DAT 的值；我方角色槽數不是固定常數：0x1098B 把該章出場資料檔頭 +1 載入 0x53BE7，0x10AD9 以它當我方填入迴圈的上限），是該章劇情寫死的數，不設全域常數 |
-| m:g:data_fd2_battle_runtime_char_array_ptr | 0xb | 1 | offsetof(runtime_char, inventory[0].item_id) | 0001b73f,0001b745-0001b74c |  |
+| m:g:data_fd2_battle_runtime_char_array_ptr | 0xb | 1 | offsetof(runtime_char, inventory) + offsetof(inventory_slot, item_id) | 0001b73f,0001b745-0001b74c |  |
 | m:g:data_fd2_battle_runtime_char_array_ptr | 0x25 | 1 | offsetof(runtime_char, status_turns[STATUS_POISON]) | 000285be-000285cd |  |
 | m:g:data_fd2_battle_runtime_char_array_ptr | 0x50 | 5 | RUNTIME_CHAR_SIZE | 00012c19,00012c23,00012c26 |  |
 | m:g:data_fd2_battle_runtime_char_array_ptr | 0xfa0 | 1 | data_fd2_battle_runtime_char_array_ptr[0x32] | 00023659,0002365e,00023663,00023666,0002366a | 常數索引與元素大小折成的位移；索引保留字面 |
@@ -1877,7 +1877,7 @@ enum facing {
 | M:0001b6ff:R | runtime_char.hp_current |  |
 | I:0001b707:0 | sizeof(drop_record) | memmove 的長度：整筆 drop_record（0x1B709 的來源位址是 +0x31 的 drop，目的間距是 0x1B70D-0x1B714 的 ESI×3）；單位 param_memmove 的必要候選，第 317 則後續事項點名的 key，由本物件定寫法，改派見「交出的事項」 |
 | I:0001b709:1 | offsetof(runtime_char, drop) |  |
-| I:0001b749:1 | offsetof(runtime_char, inventory[0].item_id) |  |
+| I:0001b749:1 | offsetof(runtime_char, inventory) + offsetof(inventory_slot, item_id) |  |
 | M:0001b74c:R | inventory_slot.item_id | runtime_char.inventory 中由索引決定的一格的道具編號 |
 | M:0001b776:R | runtime_char.base_ap |  |
 | M:0001b77e:R | runtime_char.base_dp |  |
