@@ -2705,7 +2705,7 @@
 000360d8 | 0xb | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_55__unref_sentinel(uint event_arg)
 000360e3 | 0x7 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_56__unref_sentinel(uint event_arg)
 000360ea | 0x7 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_57__unref_sentinel(uint event_arg)
-000360f1 | 0x7 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_58__unref_sentinel(int stepping_char_id)
+000360f1 | 0x7 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_58__unref_sentinel(uint event_arg)
 000360f8 | 0x7 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_59__unref_sentinel(uint event_arg)
 00036107 | 0x57 | __cdecl | USER_DEFINED | 0x0 | - | - | void * __cdecl DLL_read(uint src, uint srcoff, dll_flags flags, void * dest, uint length)
 0003615e | 0x10 | __cdecl | USER_DEFINED | 0x0 | - | - | void * __cdecl MEM_use_malloc(void * fn)
