@@ -484,63 +484,67 @@ void fd2_flash_char_hit_sprite(uint32 workspace_buf,
 /* ----------------------------------------------------------------
  * fd2_compute_combat_bubble_screen_pos @ 0x1EC2A  (2 callers)
  *
- * Compute the combat speech-bubble screen position for one runtime
- * char (char_idx), writing two int32 results at out_xy_ptr:
- * [0]=x, [4]=y. Both callers are fd2_animate_combat_speech_bubbles
- * (defender bubble + counter-attacker bubble).
+ * Compute where the pre-attack speech bubble of one combatant is drawn
+ * and store it in *out_pos (signed screen pixels). The only caller,
+ * fd2_animate_combat_speech_bubbles, fills
+ * data_fd2_battle_combat_speech_bubble_pos_pairs[0] for the defender
+ * and [1] for the attacker when the defender can counter-attack.
  *
- * Base anchor = char tile relative to the battle view window:
- *   x = (pos_x - view_origin_x) * 24 + 4
- *   y = (pos_y - view_origin_y) * 24
+ * The anchor is the char's tile inside the battle view window:
+ *   x = (pos_x - view_origin_x) * TILE_SIZE + 4
+ *   y = (pos_y - view_origin_y) * TILE_SIZE
  *
- * Adjust by facing (sprite_state[1]) and clamp against the 320x200
- * screen so the bubble stays on-screen:
- *   facing < 2 (down/right): place bubble ABOVE the char
- *     y -= 18 (but if that goes negative, y += 5 instead)
- *     if right edge would overflow 320: x -= 0x56 and return
- *   facing >= 2 (up/left): place bubble BELOW the char
- *     y += 22 if it still fits (y+0x25 < 200), else y += 5
- *     if left edge stays >= 0: x -= 0x58 and return
- * If neither edge-fix applied (would overflow both sides), nudge
- * x += 0x1C as a fallback.
+ * The facing then picks the side, kept inside the 320x200 screen:
+ *   facing down or left (< FACING_UP): bubble above the char
+ *     y -= 18, or y += 5 when y - 18 would be negative
+ *     x -= 0x56 when x + 0x6C > 319, otherwise x += 0x1C
+ *   facing up or right (>= FACING_UP): bubble below the char
+ *     y += 0x16 when y + 0x25 <= 199, otherwise y += 5
+ *     x -= 0x58 when x - 0x56 >= 0, otherwise x += 0x1C
+ * The left-shift test checks 0x56 but shifts by 0x58.
  * ---------------------------------------------------------------- */
-void fd2_compute_combat_bubble_screen_pos(uint32 out_xy_ptr,
+void fd2_compute_combat_bubble_screen_pos(combat_bubble_pos *out_pos,
                                            uint32 char_idx)
 {
     runtime_char *rc;
-    int new_y;
+    int raised_y;
 
     rc = &data_fd2_battle_runtime_char_array_ptr[char_idx];
-    *(int32 *)out_xy_ptr =
-        ((int)(uint32)rc->pos_x
-         - (int)data_fd2_battle_view_window_origin_x) * TILE_SIZE + 4;
-    *(int32 *)(out_xy_ptr + 4) =
-        ((int)(uint32)rc->pos_y
-         - (int)data_fd2_battle_view_window_origin_y) * TILE_SIZE;
+    out_pos->x = ((int)rc->pos_x - (int)data_fd2_battle_view_window_origin_x)
+                 * TILE_SIZE + 4;
+    out_pos->y = ((int)rc->pos_y - (int)data_fd2_battle_view_window_origin_y)
+                 * TILE_SIZE;
 
     if (rc->facing < (int)FACING_UP) {
-        new_y = *(int32 *)(out_xy_ptr + 4) - 0x12;
-        if (new_y < 0) {
-            *(int32 *)(out_xy_ptr + 4) += 5;
+        /* Above the char; drop to y + 5 when 18 pixels up leaves the
+         * screen top. */
+        raised_y = out_pos->y - 0x12;
+        if (raised_y < 0) {
+            out_pos->y += 5;
         } else {
-            *(int32 *)(out_xy_ptr + 4) = new_y;
+            out_pos->y = raised_y;
         }
-        if (*(int32 *)out_xy_ptr + 0x6C > (int)SCREEN_WIDTH - 1) {
-            *(int32 *)out_xy_ptr -= 0x56;
+        /* 0x6C = the right shift 0x1C plus 0x50 pixels of room checked
+         * to its right. */
+        if (out_pos->x + 0x6C > (int)SCREEN_WIDTH - 1) {
+            out_pos->x -= 0x56;
             return;
         }
     } else {
-        if (*(int32 *)(out_xy_ptr + 4) + 0x25 <= (int)SCREEN_HEIGHT - 1) {
-            *(int32 *)(out_xy_ptr + 4) += 0x16;
+        /* Below the char; 0x25 = the down shift 0x16 plus 0xF pixels
+         * of room checked below it. */
+        if (out_pos->y + 0x25 <= (int)SCREEN_HEIGHT - 1) {
+            out_pos->y += 0x16;
         } else {
-            *(int32 *)(out_xy_ptr + 4) += 5;
+            out_pos->y += 5;
         }
-        if (*(int32 *)out_xy_ptr - 0x56 >= 0) {
-            *(int32 *)out_xy_ptr -= 0x58;
+        if (out_pos->x - 0x56 >= 0) {
+            out_pos->x -= 0x58;
             return;
         }
     }
-    *(int32 *)out_xy_ptr += 0x1C;
+    /* Right of the char; shared by both branches (0x1EC9D). */
+    out_pos->x += 0x1C;
 }
 
 /* ----------------------------------------------------------------

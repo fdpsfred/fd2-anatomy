@@ -1,6 +1,7 @@
 #ifndef BATTLE_H
 #define BATTLE_H
 
+#include "anim.h"
 #include "common.h"
 #include "table.h"
 
@@ -344,7 +345,7 @@ int fd2_apply_hp_heal_and_award_xp(uint32 target_idx, uint32 base_heal);
 int fd2_apply_heal_spell_to_target(uint32 target_idx, uint32 spell_id);
 int fd2_apply_damage_and_award_xp(uint32 target_idx, uint32 base_damage);
 int fd2_apply_mp_heal_and_award_xp(uint32 target_idx, uint32 base_heal);
-void fd2_compute_combat_bubble_screen_pos(uint32 out_xy_ptr, uint32 char_idx);
+void fd2_compute_combat_bubble_screen_pos(combat_bubble_pos *out_pos, uint32 char_idx);
 void fd2_calculate_combat_hit_outcome(uint32 attacker_idx, uint32 defender_idx, combat_hit_outcome *outcome);
 void fd2_flash_char_hit_sprite(uint32 workspace_buf, uint32 char_unit_id);
 int fd2_calc_magic_damage(uint32 target_idx, uint32 spell_id);

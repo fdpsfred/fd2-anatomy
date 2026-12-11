@@ -1029,12 +1029,12 @@ uint32 fd2_animate_combat_speech_bubbles(uint32 attacker_idx, uint32 defender_id
     counter_buf = 0;
 
     fd2_compute_combat_bubble_screen_pos(
-        (uint32)data_fd2_battle_combat_speech_bubble_pos_pairs, defender_idx);
+        &data_fd2_battle_combat_speech_bubble_pos_pairs[0], defender_idx);
 
     can_counter = (uint32)fd2_check_can_counter_attack(attacker_idx, defender_idx);
     if (can_counter == 1) {
         fd2_compute_combat_bubble_screen_pos(
-            (uint32)&data_fd2_battle_combat_speech_bubble_pos_pairs[1], attacker_idx);
+            &data_fd2_battle_combat_speech_bubble_pos_pairs[1], attacker_idx);
     } else {
         data_fd2_battle_combat_speech_bubble_pos_pairs[1].x = COMBAT_BUBBLE_POS_NONE;
     }
