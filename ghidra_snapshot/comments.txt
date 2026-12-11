@@ -68,10 +68,17 @@ it covered. A last composed frame is held 200 ms before the cursor
 overlay is switched back on and the keyboard buffer is cleared.
 
 === 00010620 [PLATE]
-check_keyboard_buffer_nonempty() -> bool
-Return true if BIOS keyboard buffer head != tail (i.e., input is pending).
-Used by wait_for_input_with_idle and wait_for_input_dialog_with_blink as
-the poll predicate.
+fd2_check_keyboard_buffer_nonempty @ 0x10620
+
+Tells whether the BIOS keyboard buffer holds a keystroke that has not
+been read yet. The buffer is a ring in the BIOS data area: the keyboard
+interrupt stores a key at the tail pointer (BIOS_KBD_TAIL) and INT 16h
+takes one from the head pointer (BIOS_KBD_HEAD), so the buffer is empty
+exactly when the two pointers are equal. Nothing is consumed; the wait
+loops poll this function while they animate, then read the key with
+INT 16h.
+
+Returns 1 when a key is waiting, 0 when the buffer is empty.
 
 === 00010652 [PLATE]
 fd2_load_chapter_background_layers @ 0x10652
