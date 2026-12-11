@@ -1401,18 +1401,23 @@
     var EAX:4 | /uint | right_buf
     var EAX:4 | /uint | fb_src
 0001f525 | 0x33 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_palette_fade_in(void)
-0001f558 | 0x197 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_scaled_tile_map_view(uint src_cx_fp, uint src_cy_fp, uint scale, int tile_data_table)
-    var EAX:4 | /uint | src_x_fp
-    var EAX:4 | /uint | tile_x
-    var EAX:4 | /uint | subtile_y_byte
-    var EBP:4 | /uint | tile_data_base
-    var EBX:4 | /uint | src_x_step
-    var ECX:4 | /uint | out_col
-    var ESI:4 | /uint | tile_x_step
-    var Stack[-0x14]:4 | /uint | tile_y
-    var Stack[-0x18]:4 | /uint | out_row_ptr
-    var Stack[-0x20]:4 | /uint | src_y_fp
-    var Stack[-0x24]:4 | /uint | out_row
+0001f558 | 0x197 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_scaled_tile_map_view(uint src_cx_fp, uint src_cy_fp, uint scale, uint tile_data_table)
+    var EAX:4 | /int | src_x
+    var EAX:4 | /int | start_tile_x
+    var EAX:4 | /int | row_offset
+    var EBP:4 | /byte * | tile_row
+    var EBX:4 | /int | sub_x
+    var ECX:4 | /int | src_y
+    var ECX:4 | /int | out_col
+    var EDX:4 | /int | start_sub_x
+    var ESI:4 | /int | tile_x
+    var Stack[-0x14]:4 | /int | tile_y
+    var Stack[-0x18]:4 | /byte * | out_row_ptr
+    var Stack[-0x1c]:4 | /undefined4 | tile_row_offset
+    var Stack[-0x20]:4 | /int | sub_y
+    var Stack[-0x24]:4 | /int | out_row
+    var Stack[-0x28]:4 | /undefined4 | left_tile_x
+    var Stack[-0x2c]:4 | /undefined4 | left_sub_x
 0001f6ef | 0x50 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_fill_screen_rect_with_byte(uint param_1, uint param_2, uint param_3, int x)
     var EBX:4 | /uint | row_ptr
     var ESI:4 | /uint | row

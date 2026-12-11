@@ -6197,42 +6197,37 @@ selection menu / fd2_display_cinematic_image_with_fade / fd2_play_chapter_clear_
 fd2_play_game_ending_cinematic -- every black-screen reveal hook). System=graphics (palette fade-in).
 
 === 0001f558 [PLATE]
-fd2_blit_scaled_tile_map_view(src_cx_fp, src_cy_fp, scale, tile_data_table) — 軟體 rasterizer：以指定 scale 將 tile_map 縮放繪製到 large_game_state_buffer + 0x504.
+fd2_blit_scaled_tile_map_view @ 0x1F558 (2 callers)
 
-座標格式: 12.12 fixed-point (0xC00 = 1 tile = 24 source pixels)，center (src_cx_fp, src_cy_fp) 為畫面中心.
-scale: 每 output pixel 的 source 步進值; 0x80 = 1 source pixel = 1:1, 越小越放大.
+Draw the battle map scaled into the battle view of the screen-sized
+work area: a BATTLE_VIEW_WIDTH x BATTLE_VIEW_HEIGHT (312x192) rectangle
+at column 4 of row 4 (data_fd2_graphics_work_area_ptr +
+BATTLE_VIEW_SCREEN_OFFSET). The whole work area (SCREEN_SIZE bytes) is
+cleared to colour 0 first, so the parts of the view outside the map
+stay colour 0. Callers: the zoom animation of the tactical overview
+(fd2_open_tactical_overview_zoom) and the earthquake spell's screen
+shake (fd2_cast_earthquake_spell_with_screen_shake); both copy the
+view to the screen themselves.
 
-  // 計算左上角來源:
-  src_x_fp = src_cx_fp - scale * 0x9C        // x 起點 (0x9C = 156 = 312/2)
-  src_y_fp = src_cy_fp - scale * 0x60        // y 起點 (0x60 = 96 = 192/2)
-  tile_x  = src_x_fp / 0xC00 (補 0xC00 若 negative)
-  tile_y  = src_y_fp / 0xC00 (補 0xC00 若 negative)
-  uVar2   = src_x_fp % 0xC00                  // sub-tile x
-  src_y_fp = src_y_fp % 0xC00                 // sub-tile y
+Source coordinates are fixed point in SCALED_BLIT_FP_PIXEL (0x80) units
+per map pixel, so one tile is SCALED_BLIT_FP_TILE (0xC00).
+(src_cx_fp, src_cy_fp) is the map point drawn at the centre of the
+view. scale is the source step per output pixel: SCALED_BLIT_FP_PIXEL
+draws at 1:1, a smaller step magnifies and a larger one shrinks the map.
+The top left output pixel samples the centre minus scale times half the
+view (BATTLE_VIEW_WIDTH / 2 columns, BATTLE_VIEW_HEIGHT / 2 rows); that
+point is split into a tile and a position inside it, rounded toward
+minus infinity.
 
-  memset(large_game_state_buffer, 0, 64000)
-  for out_row in 0..0xC0:                     // 192 rows
-     subtile_y_byte = (src_y_fp / 0x80) * 0x18   // tile 內 y 行 index (0..23) * 24 byte/row；sub-tile y 恆 < 0xC00 故 /0x80 恆 0..23，無 modulo
-     if (tile_y in valid range):
-        tile_data_base = tile_data_table[(tile_y * 0x40 + tile_x) * 4] + subtile_y_byte
-        for out_col in 0..0x138:               // 312 cols
-           if (tile_x_step in valid range):
-              out_buf[out_col + out_row_ptr] = tile_sprite_byte[ (src_x_step / 0x80) + tile_data_base ]
-                                                // sub-tile x 恆 < 0xC00 故 /0x80 恆 0..23 (tile 內 column)，無 modulo
-           src_x_step += scale
-           if (src_x_step >= 0xC00): tile_x_step++; src_x_step -= 0xC00
-                                                // 翻 tile，refresh tile_data_base
-     src_y_fp += scale
-     if (src_y_fp >= 0xC00): tile_y++; src_y_fp -= 0xC00
-     out_row_ptr += 320
-
-Globals:
-  large_game_state_buffer (0x53A49) — 320×192 輸出 surface (offset +0x504 = row 1)
-  map_width_tiles (0x53AC1), map_height_tiles (0x53AC5) — 邊界檢查
-  tile_data_table — caller-provided table，每 tile 4 byte = sprite data pointer offset
-
-用途: tactical overview screen 縮放動畫 (open_tactical_overview_zoom 與 cast_earthquake_spell_with_screen_shake 用作 zoom in/out + 地震晃動).
-System=graphics (scaled tile map rasterizer).
+tile_data_table is a table the caller fills: entry
+y * SCALED_TILE_TABLE_COLS + x points to the unpacked TILE_SIZE x
+TILE_SIZE image (TILE_SIZE bytes per row) of map tile (x, y). Each
+output pixel copies the image byte at (position inside the tile) /
+SCALED_BLIT_FP_PIXEL. Rows whose tile is outside
+[0, data_fd2_battle_map_height_tiles) and pixels whose tile is outside
+[0, data_fd2_battle_map_width_tiles) are not drawn. Within a drawn row
+the table entries of tiles left or right of the map are read too (on
+map row 0 that can be before the table), but their values are not used.
 
 === 0001f6ef [PLATE]
 fd2_fill_screen_rect_with_byte(x, y, color, size) — VGA framebuffer 直接填 (size-1)×(size-1) byte 方塊.
