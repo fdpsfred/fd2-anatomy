@@ -1,6 +1,6 @@
-44d1c6a9d9fd38a0f7f2feb1d494aa2a5a7c4e1abe2f75ea68e4222167149369
+f848250a8e3e33c5d34d75d5d164df711bb924a5e307175feab0b52c42b22765
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
-# 合併佇列寫入：主線合併 fd2_show_damage_number 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_show_damage_number` 的 commit 與它送件的機器碼比對。
+# 合併佇列寫入：主線合併 fd2_play_sfx_with_handle 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_play_sfx_with_handle` 的 commit 與它送件的機器碼比對。
 # ADVANCED 2026-12-09 (second): the merged stage-3 units looked at again under WPP386. Seven
 #   functions rewritten toward the original's instructions, behaviour unchanged:
 #   fd2_ai_score_item_use (0x1567E), fd2_blit_animated_tile_at_pos (0x12AC6),
