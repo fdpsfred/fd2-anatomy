@@ -16,7 +16,7 @@ export const meta = {
 //         halt: 'strict' (default: the first trouble stops dispatching) | 'repeat' (the second does); trouble =
 //               a unit given up at any stage, or an agent reporting a problem that may hold for other units,
 //         dry: <test mode, no agent: { request: [unit], conflict: [unit], rerun: [unit], full_path: [unit],
-//               ghidra_down: [unit], fail: [unit], slow_ghidra: [unit], slow_review: [unit], verified: [unit],
+//               ghidra_down: [unit], fail: [unit], align_fail: [unit], slow_ghidra: [unit], slow_review: [unit], verified: [unit],
 //               process_problem: [unit] } make those units answer so once (fail: always),
 //               partial: {unit: k} makes its first k rewriters stop midway, renames: {requesting unit:
 //               ['old new']} is what its reviewer says was renamed; every other step succeeds> }
@@ -60,6 +60,10 @@ const redone = []
 let restartsWhileAligning = 0, milestones = 0, milestoneAt = [], rewritingAtMilestone = 0
 let stopAll = null         // why no new unit is dispatched any more (in flight and queued work finishes)
 let ghidraDead = false     // Ghidra could not be restarted: nothing more is aligned
+// An alignment that was given up leaves its changes in Ghidra, not saved: the next save and snapshot (the
+// next unit's finish, a review) would carry them into its own commit. So nothing more touches Ghidra in
+// this run; the units behind it stay merged and the next launch aligns them, the given-up one first.
+let alignHalted = null     // the unit whose alignment was given up
 const mergeQ = [], ghidraQ = [], requestQ = []
 let merging = 0, aligning = 0, restarting = null, inMilestone = null
 let nextMilestone = MILESTONE ? (Math.floor(mergedCount / MILESTONE) + 1) * MILESTONE : Infinity
@@ -216,6 +220,7 @@ async function dryAgent(role, u) {
   }
   if (role === 'align') {
     await ticks((DRY.slow_ghidra || []).includes(u) ? 60 : 8)
+    if ((DRY.align_fail || []).includes(u)) return { ...base, status: 'failed' }
     if (once('align_down')) return { ...base, status: 'ghidra_down' }
     return { ...base, status: 'done' }
   }
@@ -282,6 +287,7 @@ async function rewriteUnit(u) {
       kick()
       log(`${u.unit}：提出詞彙補充請求，暫停`)
       const v = await done
+      if (v.status === 'halted') { state.set(u.unit, 'stopped'); return }   // not reviewed: the next rewriter asks again
       const had = notes.get(u.unit)    // what the review itself left for this unit (a renamed member)
       notes.set(u.unit, `你先前提出的詞彙補充請求已${v.status === 'approved' ? '通過並轉錄到主線' : '被退回'}（${v.message}）。先把 worktree 接上主線最新進度（git rebase main）再接續。` + (had ? ' ' + had : ''))
       continue
@@ -352,6 +358,7 @@ async function ghidraLoop() {
   while (true) {
     if (restarting) await restarting
     const req = requestQ.shift()
+    if (req && alignHalted) { req.res({ status: 'halted', message: alignHalted }); continue }
     if (req) {
       await holdMain()
       aligning++
@@ -393,6 +400,7 @@ async function ghidraLoop() {
     }
     const u = ghidraQ.shift()
     if (!u) return
+    if (alignHalted) { state.set(u.unit, 'stopped'); continue }   // merged; the next launch aligns it
     aligning++
     maxAligning = Math.max(maxAligning, aligning)
     state.set(u.unit, 'aligning')
@@ -411,7 +419,11 @@ async function ghidraLoop() {
       results.set(u.unit, `${u.unit} done ${r.commit} ` + Object.entries(t).map(([k, v]) => `${k}=${v}s`).join(' '))
       if (redoLater.has(u.unit)) { const why = redoLater.get(u.unit); redoLater.delete(u.unit); results.delete(u.unit); putBack(u, why) }
     } else if (ghidraDead) state.set(u.unit, 'stopped')   // merged; the next launch aligns it
-    else giveUp(u.unit, 'Ghidra alignment: ' + (r ? r.message : 'no answer'))
+    else {
+      alignHalted = u.unit
+      giveUp(u.unit, 'Ghidra alignment: ' + (r ? r.message : 'no answer'))
+      if (!stopAll) { stopAll = `Ghidra 對齊佇列停止：${u.unit} 的對齊沒有完成，它的修改留在 Ghidra 尚未存檔`; log(stopAll); notify() }
+    }
   }
 }
 

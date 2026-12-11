@@ -255,6 +255,25 @@ class Dry(unittest.TestCase):
         self.assertEqual([f["unit"] for f in o["failed"]], ["u1"])
         self.assertTrue(any(ln.endswith(" stopped") for ln in o["units"]), o["units"])
 
+    def test_given_up_alignment_halts_the_ghidra_queue(self):
+        # its changes stay in Ghidra unsaved, so no later unit is aligned and no request is reviewed in this
+        # run (either would save them into its own commit); repeat mode halts too
+        for halt in ("strict", "repeat"):
+            o = run_wf(data(6), {"plan": "x", "concurrency": 6, "milestone": 0, "halt": halt,
+                                 "dry": {"align_fail": ["u1"], "request": ["u6"], "slow_review": ["u6"]}})["r"]
+            self.assertEqual([f["unit"] for f in o["failed"]], ["u1"], halt)
+            self.assertIn("u1", o["stopped"])
+            aligned_labels = [x for x in o["labels"] if x.startswith("Ghidra 對齊 ")]
+            first_fail = aligned_labels.index("Ghidra 對齊 u1")
+            self.assertEqual(aligned_labels[first_fail + 1:], [], halt)
+            reviews = [x for x in o["labels"] if x.startswith("審核請求 ")]
+            self.assertLess(len(reviews), 2)
+            if reviews:   # reviewed before u1 failed, never after
+                self.assertLess(o["labels"].index(reviews[0]), o["labels"].index("Ghidra 對齊 u1"))
+            self.assertEqual(o["aligned"], first_fail)
+            self.assertGreater(sum(ln.endswith(" stopped") for ln in o["units"]), 0, o["units"])
+            self.assertFalse(any(ln.endswith(("aligning", "queued_ghidra", "paused")) for ln in o["units"]), o["units"])
+
     def test_revisit_with_nothing_to_change_is_recorded_not_merged(self):
         d = data(4, merged=("u2", "u3", "u4"), aligned=("u2", "u3", "u4"), revisit={"u1": ["3", "5"]})
         o = run_wf(d, {"plan": "x", "concurrency": 2, "milestone": 0, "dry": {"verified": ["u1"]}})["r"]
