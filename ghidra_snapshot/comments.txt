@@ -5354,19 +5354,22 @@ pattern_id 為 spell_id (0..0x23) 對應 36 個 spell 的「閃光顏色」.
 System=battle (spell palette flash effect).
 
 === 0001d79c [PLATE]
-fd2_grant_spell_to_char(char_idx, spell_id) — 標記 spell 為角色已習得.
+fd2_grant_spell_to_char(char_idx, spell_id) @ 0x1d79c  (1 caller)
 
-  // 從 spell_bit_mask_lookup @ 0x00052024 取 8 個 single-bit mask byte (1, 2, 4, 8, 0x10, 0x20, 0x40, 0x80)
-  // 拷貝到本地 stack (abStack_1c[0..7])
-  byte_off = spell_id / 8
-  bit_mask = spell_bit_mask_lookup[spell_id % 8]
-  runtime_char_array[char_idx].pSpells_known_bitmap[byte_off] |= bit_mask
+Mark a spell as learned by a runtime character: set the spell's bit
+in spells_known_bitmap, the bitmap fd2_build_usable_spell_list
+enumerates.
 
-pSpells_known_bitmap 為 5 byte (40 bit)，spell_id 範圍 0..0x23 (36 個 spell，bit 36..39 未用).
-與 fd2_build_usable_spell_list 的 bitmap 結構相同.
+char_idx = index into the runtime_char array.
+spell_id = spell to grant; bit spell_id % 8 of bitmap byte
+           spell_id / 8 is set. Both are signed operations, and
+           nothing checks that the byte lies inside the bitmap.
 
-Caller: fd2_process_xp_and_level_up_for_char (唯一 caller, level-up 時依職業/level 配置習得 spell).
-System=battle / progression (spell unlock primitive).
+Granting a spell the character already knows changes nothing. The
+only caller is fd2_process_xp_and_level_up_for_char, when the level
+just reached teaches a spell.
+
+Cdecl, 2 stack params; returns void.
 
 === 0001d80b [PLATE]
 npc_turn_phase_team1() -> void

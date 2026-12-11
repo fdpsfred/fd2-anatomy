@@ -1220,7 +1220,10 @@
 0001d6c8 | 0xd4 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_spell_palette_flash_with_sfx(int spell_id)
     var ESI:4 | /uint | beep_iter
 0001d79c | 0x6f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_grant_spell_to_char(uint char_idx, uint spell_id)
-    var EAX:4 | /uint | byte_off
+    var EAX:4 | /int | byte_idx
+    var Stack[-0x10]:4 | /int | divisor
+    var Stack[-0x14]:4 | /fd2/common/runtime_char * | unit
+    var Stack[-0x1c]:8 | /byte[8] | bit_mask
 0001d80b | 0xaf | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_npc_turn_phase_team1(void)
 0001d8ba | 0x15c | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_enemy_turn_phase_team0(void)
     var EAX:4 | /uint | score_ret
