@@ -1272,11 +1272,11 @@
     var HASH:3f7fb3fe29:4 | /uint | saved_ec4
     var Stack[-0x14]:4 | /uint | num_string_tail
     var Stack[-0x18]:4 | /uint | num_string
-0001e1dc | 0xb6 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_show_miss_indicator(uint param_1)
-    var AL:1 | /byte | y_offset
-    var EDX:4 | /uint | char_iter
-    var HASH:3ff89ca651:4 | /uint | saved_ec4
-    var Stack[-0x8]:4 | /uint | miss_sprite_chars
+0001e1dc | 0xb6 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_show_miss_indicator(uint target_idx)
+    var AL:1 | /byte | x_offset
+    var EDX:4 | /int | slot
+    var HASH:3ff89ca651:4 | /uint | queue_idx
+    var Stack[-0x8]:4 | /byte[4] | sprite_ids
 0001e292 | 0x297 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_process_xp_and_level_up_for_char(uint char_idx)
     var EAX:4 | /uint | pGrowth
     var EAX:4 | /uint | tmp_or_spell_id

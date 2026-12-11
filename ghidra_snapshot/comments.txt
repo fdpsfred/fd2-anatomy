@@ -5610,28 +5610,35 @@ cdecl, 3 args. PUSH 0x28 / CALL __CHK prologue; 結尾 JMP 0x10b46 進 shared ep
 System=battle (damage number enqueue).
 
 === 0001e1dc [PLATE]
-fd2_show_miss_indicator(target_idx) — 在目標頭頂 enqueue「MISS」4-frame 飄字 FX entries.
+fd2_show_miss_indicator @ 0x1E1DC (13 callers)
 
-miss_sprite_chars = ram0x0005204a (4 sprite id 序列, 從 0x2045 + 5 byte = "MISS"/"閃避" 等文字 sprite chunk)
+Queue the floating "MISS" mark over one unit. The spell and item effect
+functions call it for a target the effect failed on; the mark is drawn
+later by fd2_animate_spell_projectile_paths, together with the damage
+numbers queued by fd2_show_damage_number.
 
-Viewport cull (與 fd2_show_damage_number 相同):
-  target = runtime_char_array[target_idx]
-  if 視窗外: return
+Parameters (cdecl, 1 stack argument):
+  target_idx   runtime_char index of the unit the mark floats over. The
+               whole dword indexes the runtime_char array; only its low
+               byte is stored in the queue.
 
-  for char_iter in 0..4:                                  // 4-frame indicator
-     y_offset = (char_iter == 1) ? 8 : char_iter * 5 + 2
-                                                          // 不規則 y 排版 (中間 char 在 8)
-     fx_x_offset_table[spell_aoe_target_count + char_iter] = y_offset
-     fx_target_char_idx_table[spell_aoe_target_count + char_iter] = target_idx
-     fx_sprite_id_table[spell_aoe_target_count + char_iter] = miss_sprite_chars[char_iter]
-  spell_aoe_target_count += 4
+Nothing is queued when the unit is outside the battle view window. The
+test is the one of fd2_show_damage_number and is not symmetric: column
+origin_x - 1 is rejected and column origin_x + width is rejected, but row
+origin_y - 1 and row origin_y + height are both accepted.
 
-Effect 陣列由 fd2_animate_spell_projectile_paths 在 22-frame loop 中讀取顯示「MISS」飄字.
-
-由 calc_magic_damage / 攻擊 miss / 抗性閃避 後呼叫 (14 callers, 涵蓋所有
-apply_use_effect/apply_attack_spell/cast_*_spell/execute_offensive_* 系列).
-
-System=battle (miss indicator enqueue).
+Otherwise FLOATING_DAMAGE_SPRITES_PER_ENTRY slots are appended to the three
+floating damage queues, slot i (0..3) holding:
+  - sprite id   the i-th glyph of "MISS": UI_SPRITE_FLOAT_MISS_M,
+                UI_SPRITE_FLOAT_MISS_I, UI_SPRITE_FLOAT_MISS_S,
+                UI_SPRITE_FLOAT_MISS_S
+  - x offset    i * FLOATING_DAMAGE_SPRITE_STEP_X + 2 pixels from the left
+                edge of the unit's tile, one pixel more for slot 1: 2, 8,
+                12, 17 (the 'I' is one pixel narrower than the others)
+  - target      target_idx
+and the queue length (data_fd2_battle_spell_aoe_count_and_fx_queue_idx)
+grows by FLOATING_DAMAGE_SPRITES_PER_ENTRY. The length is not checked
+against FLOATING_DAMAGE_QUEUE_CAPACITY.
 
 === 0001e292 [PLATE]
 fd2_process_xp_and_level_up_for_char(char_idx) — 處理累積 XP + level-up 動畫 + spell learn.
