@@ -2623,7 +2623,8 @@
 00034924 | 0x77 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_19__ch7_first_time(uint event_arg)
 0003499b | 0x3e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_1a__ch7_char_cond(int stepping_char_id)
 000349d9 | 0x35 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_1b__ch8_cinematic(uint event_arg)
-00034a0e | 0x2e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_1c__ch8_ai_ctrl(uint param_1)
+00034a0e | 0x2e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_1c__ch8_ai_ctrl(uint event_arg)
+    var EDX:4 | /undefined4 | i
 00034a3c | 0x3e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_1d__ch8_captain_defeat(uint event_arg)
 00034a7a | 0xe3 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_1e__ch9_laiting_defeat(uint event_arg)
 00034b5d | 0x85 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_1f__ch9_reinforcement(uint event_arg)

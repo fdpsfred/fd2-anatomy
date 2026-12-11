@@ -16072,12 +16072,18 @@ The final 100ms hold is emitted in the binary as "PUSH 0x64; JMP 0x353D1": a tai
 Stack frame 0xC (__CHK). void __cdecl(uint event_arg); arg unread.
 
 === 00034a0e [PLATE]
-Chapter event handler — dispatch idx 0x1C from per-event handler table at 0x51B91. Triggered in chapter 8 at turn 15 / phase 0 (ch8 turn-event slot 6). Category: AI setup.
-Sequence:
-  for (iVar1 = 0; iVar1 < 0x12; iVar1++):          -- iter 0..17, 18 chars total
-    runtime_char_array[iVar1 + 10].pCombat_aux_block[0xD] &= 0x80
-Effect: ch8 turn-15 — for chars 0x0A..0x1B (slots 10..27, 18 chars), clear bits 0-6 of pCombat_aux_block[0xD] (keeps bit 7, the high "locked" bit, but resets the low 7 bits = AI flag + sub-state). Differs from fd2_set_combat_aux_block_byte_d_low4_for_char_range (which only touches low 4 bits) — this one clears low 7 bits.
-Stack frame 8 (__CHK). Has 1 param signature but body uses no param (param_1 unused; possibly dispatch ABI artifact).
+fd2_chapter_event_handler_1c__ch8_ai_ctrl @ 0x34A0E
+
+Chapter 8 AI switch: for the 0x12 (18) runtime_char slots 10..0x1B,
+clear bits 0-6 of ai_class and keep only AI_FLAG_HEAL_ITEM_PRIORITY,
+so the class becomes AI_CLASS_ATTACK_SEEK_ADVANCE and
+AI_FLAG_PREFER_PHYSICAL is cleared. The rest of each slot is left
+alone.
+
+Runs on chapter 8 turn 15, phase 0, as idx 0x1C of the per-event
+handler table at 0x51B91, and as the last step of
+fd2_chapter_event_handler_1d__ch8_captain_defeat (call site 0x34A71).
+event_arg is the table's uniform argument and is not read.
 
 === 00034a3c [PLATE]
 Chapter event handler idx 0x1D @ table 0x51B91.  LIVE (ch8) -- reached via the
