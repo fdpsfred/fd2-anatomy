@@ -1441,33 +1441,29 @@ void fd2_chapter_event_handler_50__ch30_ai_ctrl(uint32 event_arg)
  * fd2_chapter_event_handler_51__ch30_boss_defeat_pump @ 0x35F6F
  *   (0 direct callers; dispatch table @ 0x51B91, entry @ 0x51CD5)
  *
- * LIVE (ch30) -- reached via the FDFIELD kill-drop path (not a turn-event /
- * tile-step hook, which is why earlier hook-only scans mislabeled it unref/cut).
- * ch30 char_spawn_records[1..4] = the endgame bosses (enemy_data 54..57, char_id
- * 0x7A..0x7D, lv30..40) each carry pickup_kind=2 param=0x51, so each boss's death
- * dispatches consequence[0x51]. Category: state-machine mutator (stage counter
- * advance + turn-event reschedule). Dispatch-table signature is 1-arg cdecl
- * (void fn(uint event_arg)); this handler does not read the arg.
+ * Entry 0x51 of data_fd2_chapter_event_handler_table. Chapter 30 reaches it
+ * through kill drops, not through a turn-event or step-event hook: char spawn
+ * records 1..4 (enemy_data 54..57) carry drop kind DROP_EVENT with param 0x51,
+ * so fd2_process_battle_drop_entries calls this handler once for each of those
+ * four bosses that dies. The handler does not read its argument.
  *
- * Effect: a self-looping pump — advance the stage counter
- * tile_event_consumed_flags[0x10] by one (8-bit INC byte ptr), then queue another
- * turn-event fire one player turn ahead by writing turn_counter + 1 into the
- * turn-event hook table at tile_event_data_table[+3] (hook entry 0's turn byte).
- * Unlike the gated schedulers (handler_3e/41), there is no consume-flag gate, so
- * each call advances the stage and re-arms the same hook slot.
+ * Effect: advance the chapter 30 stage counter (event state byte 0x10) by one,
+ * then schedule turn event 0 (handler 0x52, the stage cinematic
+ * fd2_chapter_event_handler_52__ch30_major_cinematic, which reads the stage
+ * counter at 0x36012) for the next turn by writing turn counter + 1 into its
+ * turn byte. There is no gate: every call advances the counter and
+ * re-schedules the same turn event.
  *
- * The turn counter is read as a single byte and incremented in 8-bit before the
- * byte store (MOV DL,[turn_counter] / INC DL / MOV [data_table+3],DL); the
- * (uint8) truncation on store reproduces that 8-bit arithmetic exactly. Stack
- * frame 4 (__CHK) is the Watcom stack-probe prologue and carries no source-level
- * semantics.
+ * The stage counter is a byte incremented in place (INC byte ptr [EAX+0x10]
+ * @ 0x35F7E, wraps in 8 bits). The turn counter is read as its low byte and
+ * incremented in 8 bits before the byte store (MOV DL,[0x53BEF] / INC DL /
+ * MOV [EAX+3],DL @ 0x35F81-0x35F8E); the (uint8) cast keeps that byte store.
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_51__ch30_boss_defeat_pump(uint32 event_arg)
 {
     (void)event_arg;
 
-    *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x10) =
-        (uint8)(*(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x10) + 1);
+    data_fd2_field_map_tile_event_consumed_flags_ptr[0x10]++;
     data_fd2_tile_event_data_table_ptr->turn_events[0].turn =
         (uint8)(data_fd2_battle_turn_counter + 1);
 }
