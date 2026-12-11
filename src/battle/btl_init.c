@@ -354,40 +354,41 @@ void fd2_init_runtime_char_from_base_growth(uint32 char_id)
 }
 
 /* ----------------------------------------------------------------
- * fd2_restore_all_chars_full_hp_mp @ 0x25089  (2 callers)
+ * fd2_restore_all_chars_full_hp_mp @ 0x25089
  *
- * Walk the menu/template char roster (menu_party_roster_buffer_ptr,
- * stride RUNTIME_CHAR_SIZE; count = menu_party_member_count) and reset
- * every slot to a fully-healed state:
- *   flags (+0x05) := 0          // clear status bits
- *   hp_current (+0x40) := hp_max (+0x42)
- *   mp_current (+0x44) := mp_max (+0x46)
+ * Brings every character of the party roster back to full strength:
+ * for each of the first data_fd2_shared_menu_party_member_count records
+ * of the roster buffer (data_fd2_shared_menu_party_roster_buffer_ptr),
+ * the whole flags byte is cleared (dead, acted and every other char_flag
+ * bit), hp_current is set to hp_max and mp_current to mp_max. Status
+ * turns, equipment and everything else are left as they are.
  *
- * The loop counter is a byte (BL in the binary), so it implicitly caps
- * at 0xFF entries — safe given menu_party_member_count is always a small
- * party-roster value.
+ * The record index is a byte, zero-extended and compared as a signed
+ * value against the count, so a count above 0xFF would wrap the index;
+ * the roster holds at most ROSTER_CHAR_CAPACITY records.
  *
- * Callers (chapter-end cinematic full-restore points):
- *   fd2_chapter_27_end — BAD-path revive sequence.
- *   fd2_chapter_30_end — final-boss-death "double restore" before the
- *                        epilogue battle-data load.
- *
- * void __cdecl with the __CHK(8) stack-probe prologue (compiler-injected,
- * not written here). EBX is the loop counter; POP EBX + RET is the
- * shared epilogue.
+ * Called only from chapter-end cinematics: fd2_chapter_27_end, at the
+ * end of the path with 天空之鑰 (before play continues into chapter 28)
+ * and of the path without it (before the game-over cinematic); and
+ * fd2_chapter_30_end, twice around advancing the chapter to the
+ * epilogue.
  * ---------------------------------------------------------------- */
 void fd2_restore_all_chars_full_hp_mp(void)
 {
-    runtime_char *roster;
-    uint8         char_iter;
+    runtime_char *member;
+    int           record_offset;
+    uint8         i;
 
-    roster = (runtime_char *)data_fd2_shared_menu_party_roster_buffer_ptr;
-    for (char_iter = 0;
-         (int)(uint32)char_iter < (int)data_fd2_shared_menu_party_member_count;
-         char_iter = char_iter + 1) {
-        roster[char_iter].flags = 0;
-        roster[char_iter].hp_current = roster[char_iter].hp_max;
-        roster[char_iter].mp_current = roster[char_iter].mp_max;
+    for (i = 0; i < data_fd2_shared_menu_party_member_count; i++) {
+        /* Byte offset first, then the buffer pointer loaded and added
+         * (0x25098-0x250A7); one pointer expression folds the load into
+         * the ADD instead. */
+        record_offset = i * RUNTIME_CHAR_SIZE;
+        member = (runtime_char *)data_fd2_shared_menu_party_roster_buffer_ptr;
+        member = (runtime_char *)((uint8 *)member + record_offset);
+        member->flags = 0;
+        member->hp_current = member->hp_max;
+        member->mp_current = member->mp_max;
     }
 }
 
