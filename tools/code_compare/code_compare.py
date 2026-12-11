@@ -182,9 +182,12 @@ def clear_fixup(buf: bytearray, k: int):
         buf[p] = 0
 
 
-def target_of(objs, sorted_addrs, names_at, t: int):
-    """('S', (nearest symbol at or below, +off), (nearest symbol above, -off)) for an address
-    inside an object, the object's head / end standing in when it has no such symbol; else None."""
+def target_of(objs, sorted_addrs, names_at, t: int, starts=None, start_key=None):
+    """('S', (nearest symbol at or below, +off), (nearest symbol above, -off), (data segment
+    start at or below, +off)) for an address inside an object, the object's head / end standing
+    in when it has no such symbol; else None. The third writing is by the start of a module's
+    unnamed data where the map gives one nearer than the symbol below (starts: those addresses,
+    ascending; start_key: their names); without them it is the first writing again."""
     o = object_at(objs, t)
     if o is None:
         return None
@@ -201,7 +204,12 @@ def target_of(objs, sorted_addrs, names_at, t: int):
         above = (names_at[s][0], s - t)
     else:
         above = ("obj%d.end" % o["idx"], hi - t)
-    return ("S", below, above)
+    seg = below
+    if starts:
+        k = bisect.bisect_right(starts, t) - 1
+        if k >= 0 and starts[k] >= lo and t - starts[k] <= below[1]:
+            seg = (start_key[starts[k]], t - starts[k])
+    return ("S", below, above, seg)
 
 
 class Dec:
@@ -345,8 +353,10 @@ class Build:
             raise CompareError("map %s: one key at two addresses: %s" % (self.mapf, ", ".join(twice)))
         self._fix_for_clip = sorted(self.image.fix)
         self.pieces = self._module_pieces({a for a, _, _ in syms})   # [(lo, hi)] ascending
-        for (lo, hi), key, seg in self._piece_anchors:
-            syms.append((lo, key, seg))     # the unnamed start of a module's part of a segment
+        # the unnamed start of a module's part of a segment: a data segment of its own
+        self.anchor_key = {lo: key for (lo, _), key, _ in self._piece_anchors}
+        self.anchor_addrs = sorted(self.anchor_key)
+        for key in self.anchor_key.values():
             self.module_of[key] = key.split(":")[0]
         self.addr = {n: a for a, n, _ in syms}
         self.seg_of = {n: seg for _, n, seg in syms}
@@ -372,11 +382,12 @@ class Build:
             if o["idx"] == CODE_OBJ:
                 continue
             lo, hi = o["base_addr"], o["base_addr"] + o["virt_size"]
-            ads = sorted(a for a in self.names_at if lo <= a < hi)
+            ads = sorted({a for a in self.names_at if lo <= a < hi}
+                         | {a for a in self.anchor_key if lo <= a < hi})
             self.data[head_key(o["idx"])] = (lo, ads[0] if ads else hi)
             for k, a in enumerate(ads):
                 end = self._clip(a, ads[k + 1] if k + 1 < len(ads) else hi)
-                for n in self.names_at[a]:
+                for n in self.names_at.get(a) or [self.anchor_key[a]]:
                     self.data[n] = (a, end)
 
     def _module_pieces(self, sym_addrs: set) -> list:
@@ -540,8 +551,10 @@ class Build:
         return off if off < len(self.blob) else None
 
     def target(self, t: int):
-        """('S', (below, +off), (above, -off)) for an address inside an object, else None."""
-        return target_of(self.objs, self.sorted_addrs, self.names_at, t)
+        """('S', (below, +off), (above, -off), (segment start, +off)) for an address inside an
+        object, else None."""
+        return target_of(self.objs, self.sorted_addrs, self.names_at, t, self.anchor_addrs,
+                         self.anchor_key)
 
     # -------------------------------------------------- decoding and walking
     def decode(self, a: int) -> Dec:
@@ -699,15 +712,21 @@ class Build:
 
 # ---------------------------------------------------------------- forms ------------------
 def same_form(fa, fb, ren: dict) -> bool:
-    """Two targets are the same: equal offset in their function, or either way of writing the
-    address names the same symbol (renames applied) with the same offset."""
+    """Two targets are the same: equal offset in their function, or one of the ways of writing
+    the address (symbol below, symbol above, data segment start below) names the same thing
+    (renames applied) with the same offset."""
     if fa is None or fb is None:
         return fa is fb
     if fa[0] != fb[0]:
         return False
     if fa[0] == "S":
         (bn, bo), (an, ao) = fa[1], fa[2]
-        return ((ren.get(bn, bn), bo) == fb[1]) or ((ren.get(an, an), ao) == fb[2])
+        if ((ren.get(bn, bn), bo) == fb[1]) or ((ren.get(an, an), ao) == fb[2]):
+            return True
+        if len(fa) > 3 and len(fb) > 3:
+            sn, so = fa[3]
+            return (ren.get(sn, sn), so) == fb[3]
+        return False
     return fa == fb
 
 
@@ -757,10 +776,13 @@ def blind_hash_data(d) -> str:
 
 
 def ref_names(refs) -> set:
+    """The data segments (and symbols) the targets lie in or next to: the segment whose start is
+    at or below the target -- the symbol below, or a module's unnamed data that starts nearer --
+    and the symbol above."""
     out = set()
     for _, f in refs:
         if f is not None and f[0] == "S":
-            out.add(f[1][0])
+            out.add(f[3][0] if len(f) > 3 else f[1][0])
             out.add(f[2][0])
     return out
 
@@ -967,7 +989,7 @@ def coverage(B: Build) -> list:
             e += 1
         while img[e - 1] == 0:
             e -= 1
-        (n, off), _ = B.target(a)[1:]
+        n, off = B.target(a)[1]
         out.append((a, e, "%s+%x" % (n, off), bytes(img[a:e])))
         a = e
     return out

@@ -168,6 +168,30 @@ class Unit(unittest.TestCase):
         self.assertFalse(C.same_form(("@", 4), ("@", 5), {}))
         self.assertFalse(C.same_form(("@", 4), ("S", ("x", 4), ("y", 0)), {}))
 
+    def test_third_writing_by_the_start_of_unnamed_module_data(self):
+        objs = [{"idx": 1, "base_addr": 0x1000, "virt_size": 0x100},
+                {"idx": 2, "base_addr": 0x5000, "virt_size": 0x100}]
+        names = {0x5010: ["a"], 0x5080: ["b"]}
+        t = C.target_of(objs, sorted(names), names, 0x5044, [0x5000, 0x5040], {0x5000: "m:X", 0x5040: "n:X"})
+        self.assertEqual(t, ("S", ("a", 0x34), ("b", 0x3c), ("n:X", 4)))
+        # a symbol nearer than the unnamed start: the third writing is the first
+        t = C.target_of(objs, sorted(names), names, 0x5014, [0x5000, 0x5040], {0x5000: "m:X", 0x5040: "n:X"})
+        self.assertEqual(t[3], t[1])
+        # no symbol below: the unnamed start at the object's base stands for the head
+        t = C.target_of(objs, sorted(names), names, 0x5004, [0x5000, 0x5040], {0x5000: "m:X", 0x5040: "n:X"})
+        self.assertEqual((t[1], t[3]), ((C.head_key(2), 4), ("m:X", 4)))
+        self.assertEqual(C.target_of(objs, sorted(names), names, 0x5044)[3], ("a", 0x34))
+        # same by the third writing alone; the names a function is listed under are the segment
+        # the target lies in and the symbol above, not a symbol of another module below
+        x = ("S", ("a", 0x34), ("b", 0x3c), ("n:X", 4))
+        y = ("S", ("a", 0x38), ("c", 0x40), ("n:X", 4))
+        self.assertTrue(C.same_form(x, y, {}))
+        self.assertFalse(C.same_form(x, ("S", ("a", 0x38), ("c", 0x40), ("n:X", 8)), {}))
+        self.assertTrue(C.same_form(x, ("S", ("a", 0x38), ("c", 0x40), ("k:X", 4)), {"n:X": "k:X"}))
+        self.assertFalse(C.same_form(x, ("S", ("a", 0x38), ("c", 0x40)), {}))
+        self.assertEqual(C.ref_names([(0, x)]), {"n:X", "b"})
+        self.assertEqual(C.ref_names([(0, ("S", ("a", 1), ("b", 2)))]), {"a", "b"})
+
     def test_module_segments_section(self):
         text = "\n".join([
             "0002:00000010  some_symbol",
@@ -1018,6 +1042,13 @@ class History(unittest.TestCase):
 
     def test_const_added(self):
         A, B, r = self.pair(CONST_ADDED)
+        # the two tables went from _DATA to CONST2 with their bytes; cut at the modules' parts
+        # nothing differs
+        self.assertTrue(r.module_segments)
+        self.assertTrue(r.identical, r.summary())
+        # cut at the symbols only: unnamed data that followed one table now follows the other,
+        # so both tables' segments differ and the functions that refer to them are listed
+        r = C.compare(A, B, modules=False)
         self.assertEqual(r.functions["different"], [], r.summary())
         self.assertEqual(len(r.data["different"]), 2, r.summary())
         self.assertEqual(len(r.functions["affected_by_data"]), 5, r.summary())
