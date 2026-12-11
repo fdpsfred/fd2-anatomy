@@ -279,8 +279,8 @@
     var EAX:4 | /uint | step_dir
     var EBX:4 | /uint | step_iter
 000134e4 | 0x2e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_clear_all_chars_facing(void)
-    var EAX:4 | /uint | rt_char
-    var EDX:4 | /uint | char_idx
+    var EAX:4 | /fd2/common/runtime_char * | unit
+    var EDX:4 | /int | char_idx
 00013512 | 0x24 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_mark_char_acted_this_turn(uint param_1)
 00013536 | 0x2f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_clear_all_chars_acted_flag(void)
     var EDX:4 | /uint | char_iter

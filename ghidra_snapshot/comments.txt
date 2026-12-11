@@ -1328,13 +1328,19 @@ Each step is a 6-frame slide animation (~330ms at 18.2Hz). Used for player movem
 All walk_step_* callees take char_idx as a stack argument (PUSH ESI + ADD ESP 4); ESI is just the cached char_idx in this caller's local frame.
 
 === 000134e4 [PLATE]
-fd2_clear_all_chars_facing — reset facing direction (= 0 / south) for every party_member. Called at end of walk sequences and chapter intros to restore default facing.
+fd2_clear_all_chars_facing @ 0x134E4
 
-Body:
-  __CHK(8);
-  for char_idx = 0..party_member_count - 1:
-    runtime_char[char_idx].pSprite_state[1] /*facing*/ = 0;
-  delay(0x14);                  // 20 ms pause for visual transition
+Turns every unit on the battlefield to face down, then waits 20 ms.
+
+Sets runtime_char.facing to FACING_DOWN in the first
+data_fd2_battle_runtime_char_count records of the battle array
+data_fd2_battle_runtime_char_array_ptr. The count covers the units
+of all teams, and no flag is tested, so dead and hidden units are
+reset as well. Nothing is redrawn here; the new facing shows the
+next time the caller draws the battlefield.
+
+Callers use it to bring the units back to the default facing after
+a walk sequence, a cutscene or an action left them turned.
 
 === 00013512 [PLATE]
 fd2_mark_char_acted_this_turn(char_idx) — set runtime_char[char_idx].bFlags bit 0x80 (acted-this-turn).
