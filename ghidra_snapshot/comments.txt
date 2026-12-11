@@ -2500,16 +2500,24 @@ pos_x and pos_y are reused for the cursor tile's pixel after the
 cursor move (0x165F2, 0x16600).
 
 === 0001685c [PLATE]
-fd2_blit_sheet_sprite_at_offset(dst, dst_pitch, sheet, sprite_idx) — look up sprite #sprite_idx in sheet's offset table (sheet + 6 + idx*4), then perform a raw header+pixel blit at dst.
+fd2_blit_sheet_sprite_at_offset @ 0x1685C
 
-(Ghidra param-naming jumbled — `dst` param is actually `sprite_idx`.)
+Draw sprite sprite_idx of a sprite sheet opaquely at dst, a surface
+address whose rows are dst_pitch bytes apart.
 
-Body:
-  __CHK(0x14);
-  sprite_addr = sheet + *(int*)(sheet + 6 + sprite_idx * 4);
-  fd2_blit_sprite_raw_with_header(dst, sprite_addr, dst_pitch);
+The sheet's table of 4-byte sprite offsets starts at sheet + 6; each
+entry is the byte offset from the sheet start to that sprite's
+image_header. sprite_idx is not range-checked. The sprite found there
+(image_header, then width * height raw pixels) is copied by
+fd2_blit_sprite_raw_with_header. Nothing is returned.
 
-Used 17× by fd2_assemble_dialog_frame_layered to compose a dialog box from 17 tile sprites.
+9 functions call it from 45 call sites. 43 of them pass
+data_fd2_ui_anim_sprite_sheet_ptr: the 17 tile sprites of a dialog
+frame (fd2_assemble_dialog_frame_layered), the input-wait blink
+marker, the stat panel, inventory and shop grids, the spell list and
+the HP / bar segments. The other 2 (fd2_render_shop_item_grid at
+0x2DEAF, fd2_render_promote_members_grid at 0x30B4A) pass
+data_fd2_ui_menu_screen_sprite_atlas_buf_ptr for the gold sprite.
 
 === 00016886 [PLATE]
 fd2_blit_indexed_sprite_at_xy(dst, dst_pitch, sheet, sprite_idx) — thin wrapper around fd2_rle_blit_sprite that picks sub-sprite `sprite_idx` from sheet (offset table at sheet + 6 + idx*4) and blits at (0, 0) within dst, transparent passthrough.
