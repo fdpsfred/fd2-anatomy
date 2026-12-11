@@ -2598,7 +2598,7 @@
     var Stack[-0x14]:1 | /byte | var_14
     var Stack[-0x18]:4 | /uint | var_18
 0003415e | 0x3e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_24x24_tile_to_battle_grid_position(uint param_1, uint param_2, uint param_3, int tile_atlas_base, int tile_index, int dst_buffer)
-0003419c | 0x3f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_set_combat_aux_block_byte_d_low4_for_char_range(uint param_1, uint param_2, uint param_3)
+0003419c | 0x3f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_set_combat_aux_block_byte_d_low4_for_char_range(int start_idx, int end_idx, uint ai_class)
 000341db | 0xda | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_00__ch1_dialog_with_state(uint event_arg)
 000342b5 | 0x68 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_01__ch1_dialog_with_state(uint event_arg)
 0003431d | 0x5a | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_02__ch1_dialog_with_state(uint event_arg)

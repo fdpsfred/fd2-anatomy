@@ -15698,16 +15698,23 @@ Stack frame 0x14 (__CHK).
 Callers: fd2_render_battle_scene_with_portrait_grid_layout @ 0x34010 (chapter-digit + player/enemy tile rows + reserved-pos highlight, 4 call sites).
 
 === 0003419c [PLATE]
-Writes the low 4 bits of param_3 into runtime_char_array[i].pCombat_aux_block[0xD] (= absolute runtime_char offset 0x34) for every char i in the inclusive range [param_1, param_2].
-Parameters (stack __cdecl): param_1 = start_char_idx, param_2 = end_char_idx (inclusive), param_3 = new_low4_value (byte; caller is expected to mask to 0..0xF).
-Body:
-  for (i = param_1; i <= param_2; i++):
-    BL = runtime_char_array[i].pCombat_aux_block[0xD] & 0xF0    (preserve high 4 bits)
-    BL |= (byte)param_3                                          (OR raw byte; if param_3 > 0xF its high bits are SET, not cleared)
-    runtime_char_array[i].pCombat_aux_block[0xD] = BL
-Note: the body does not mask param_3 to 4 bits before OR; callers must pass 0..0xF for correct low-4-only write semantics.
-Stack frame 0xC (__CHK).
-Callers (15) — exclusively fd2_chapter_event_handler_* (0x0A/0x0C-0x0F/0x11-0x13/0x17/0x1A/0x30/0x3B/0x3C/0x46/0x52). The low 4 bits of pCombat_aux_block[0xD] thus encode a per-event AI/dialog control flag rotated by chapter scripts; common pattern: handlers set it to 0/1/2/etc for ranges of chars (NPC groups) to switch their AI mode or conversation state.
+fd2_set_combat_aux_block_byte_d_low4_for_char_range @ 0x3419C
+
+Give every runtime char slot in the inclusive range
+[start_idx, end_idx] the AI class ai_class:
+  ai_class field = (ai_class field & ~AI_CLASS_MASK) | ai_class.
+The high 4 bits of the field are flags (AI_FLAG_PREFER_PHYSICAL,
+AI_FLAG_HEAL_ITEM_PRIORITY) and are kept; only the class nibble is
+replaced.
+
+start_idx and end_idx are slot indices into
+data_fd2_battle_runtime_char_array_ptr, compared signed; when
+start_idx > end_idx nothing is written. ai_class takes enum ai_class
+values. It is OR-ed in without a mask, so a value above 0xF would also
+set flag bits; every caller passes a class value (0, 3, 7 or 0xB).
+
+Callers are chapter event handlers that switch a group of enemies or
+NPCs to another AI behavior at a story point.
 
 === 000341db [PLATE]
 Chapter event handler -- dispatch idx 0x00 from per-event handler table at 0x51B91. Triggered in chapter 1 at turn 3 / phase 1 (ch1 turn-event slot 0).
