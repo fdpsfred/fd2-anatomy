@@ -233,11 +233,13 @@ void fd2_update_palette_cycle_anim(void)
  * ---------------------------------------------------------------- */
 void fd2_tick_chapter_palette_animation(void)
 {
-    int delta;
-
-    delta = (int)(int16)BIOS_TICK_WORD -
-            (int)data_fd2_graphics_chapter_ambient_palette_anim_tick_latch;
-    if (delta > 4 || delta < 0) {
+    /* Each BIOS_TICK_WORD is a separate read of the tick: the negative
+     * test reads it again (0x1299A-0x1299F) and so does the latch
+     * (0x129C5-0x129CA). */
+    if ((int)(int16)BIOS_TICK_WORD -
+            (int)data_fd2_graphics_chapter_ambient_palette_anim_tick_latch > 4 ||
+        (int)(int16)BIOS_TICK_WORD -
+            (int)data_fd2_graphics_chapter_ambient_palette_anim_tick_latch < 0) {
         data_fd2_graphics_chapter_ambient_palette_anim_idx++;
         if (data_fd2_graphics_chapter_ambient_palette_anim_idx == CHAPTER_PALETTE_ANIM_PHASE_COUNT) {
             data_fd2_graphics_chapter_ambient_palette_anim_idx = 0;
