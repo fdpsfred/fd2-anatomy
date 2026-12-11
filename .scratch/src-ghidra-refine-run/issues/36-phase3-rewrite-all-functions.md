@@ -104,3 +104,7 @@ Blocked by: 35
 - 第五批（2026-12-12，Opus 5.5、medium，`limit` 50、`halt: strict`）：派出 7 個單位後因一則流程問題停止派工；6 個合併（`fd2_find_template_char_by_id`、`fd2_restore_all_chars_full_hp_mp`、`fd2_play_sfx_with_handle`、`fd2_play_sfx_sample_from_bank`、`fd2_interpolate_palette_range_toward_color`、`fd2_restore_portrait_cache_from_tmp`），都還沒對齊：第一個的對齊被放棄，其餘依規則不再對齊，由下一批先補。累計已合併 65、已對齊 59。`fd2_show_damage_number` 仍在 worktree。
   - 耗用：15 個 agent、3,110 萬 token（含快取讀取）、牆鐘 3,034 秒；每單位 180 萬～700 萬（不含還沒做的對齊）。
   - 修正的流程問題（問題帳本第 32 則）：同一個 enum 標在不同寬度的整數上時 Ghidra 對齊不了。規則「一個 enum 只註明在一種寬度上、原型與定義型別相同」寫進 `src_conventions.md` 與 ADR 0002；`ghidra_align` 新增 `proto-type`、`enum-width` 與不需要 Ghidra 的 `--src-only`，送件時檢查。已合併的單位中 `fd2_add_item_to_inventory` 要重看（原型有 enum 註解、定義沒有）。
+- 第六批（2026-12-12，Opus 5.5、medium，`limit` 50、`halt: strict`）：補完第五批 6 個單位的對齊，`fd2_show_damage_number` 合併並對齊，`fd2_add_item_to_inventory` 重看後再合併、對齊，另派出 18 個新單位全部合併並對齊；之後因一則流程問題停止派工。累計已合併、已對齊各 84。
+  - 耗用：66 個 agent、6,830 萬 token（含快取讀取）、牆鐘 5,228 秒；26 個單位（含只補對齊的 6 個）平均約 260 萬，最高 590 萬，低於停下門檻 1,600 萬。
+  - 修正的流程問題（問題帳本第 33 則，已合併單位不需要重看）：`src/include/field.h` 兩處欄位註解留著 0x51B91 改名之前的表名，改寫者不能改 header。註解改正；`ghidra_align` 新增 `stale-name`，報出 header 註解中已不存在的遊戲識別字。
+  - 另一則單位範圍的回報（`tools/compiler_id/data/nearer_wcc.tsv` 中 `fd2_set_combat_aux_block_byte_d_low4_for_char_range` 那一列的成因可能是把別的函式的本體算進來）由獨立 worktree 的 agent 查證中。
