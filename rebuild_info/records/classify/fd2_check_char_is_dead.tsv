@@ -1,5 +1,5 @@
 key	class	target	basis	judge	note	range
-S:00034548:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：`runtime_char` 陣列的索引（角色編號）	0003453e-00034543,00034548	agent	PUSH 0x4 與 CALL __CHK 之後 ESP 回到入口值，[ESP+0x4] 即入口 +4；值複製到 EAX 後乘 0x50 當作 runtime_char 陣列的 byte 位移	
+S:00034548:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：戰場 `runtime_char` 陣列的位置（不是角色編號）	0003453e-00034543,00034548	agent	PUSH 0x4 與 CALL __CHK 之後 ESP 回到入口值，[ESP+0x4] 即入口 +4；值複製到 EAX 後乘 0x50 當作 runtime_char 陣列的 byte 位移	
 I:0003454e:1	stride_part	runtime_char 陣列步距 0x50 的乘法分解：SHL 2 得 idx*4，加上 idx 得 idx*5	0003454c-00034551	agent	EAX=idx 左移 2 再與 EDX=idx 相加得 idx*5，接著 0x34553 左移 4 得 idx*0x50，即 runtime_char 的大小	
 I:00034553:1	stride_part	runtime_char 陣列步距 0x50 的乘法分解：SHL 4 把 idx*5 乘 16 得 idx*0x50	00034551-00034553,0003455b	agent	EDX=idx*5 左移 4 得 idx*0x50，作為 0x3455B 存取的陣列 byte 位移	
 M:0003455b:R	struct_field	`runtime_char.flags`	00034548-0003455b	agent	EAX 是 data_fd2_battle_runtime_char_array_ptr 的指標值（0x34556），EDX=idx*0x50，+0x5 落在第 idx 個元素的 +0x05 byte 【中性寫法】`runtime_char` +0x05 `flags`（uint8 旗標位元組），陣列元素由參數索引	

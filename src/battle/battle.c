@@ -1103,9 +1103,13 @@ uint32 fd2_find_equipped_item_by_kind(uint32 char_idx, uint32 /* enum equip_clas
 /* ----------------------------------------------------------------
  * fd2_check_char_is_dead @ 0x3453E  (33 callers)
  *
- * Return the dead bit (bit0) of runtime_char[char_idx].flags, as 0
- * (alive) or 1 (dead). Counterpart to fd2_mark_char_as_dead @ 0x32975
- * which writes flags = 1. Body: AL = flags; AL &= 1; MOVZX EAX,AL.
+ * Report whether the unit in battlefield slot char_idx is dead: returns
+ * the CHARFLAG_DEAD bit of its runtime_char.flags, 0 (alive) or 1 (dead).
+ *
+ * char_idx is a position in the battlefield runtime_char array (the one
+ * data_fd2_battle_runtime_char_array_ptr points to), not a char_id: the
+ * chapter scripts pass slot numbers that follow the deployment order of
+ * the chapter's battle data. Counterpart of fd2_mark_char_as_dead.
  * ---------------------------------------------------------------- */
 int fd2_check_char_is_dead(uint32 char_idx)
 {
