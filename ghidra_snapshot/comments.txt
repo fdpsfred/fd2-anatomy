@@ -2329,27 +2329,37 @@ RET) is also entered by a JMP from fd2_open_char_status_screen
 of their own; each rebuilt function has its own tail.
 
 === 00015e9e [PLATE]
-fd2_blit_indexed_sprite_with_alloc(sprite_hdr, dst, dst_pitch, sheet_base, sprite_idx) → void* — allocate a save buffer, snapshot the destination region, then blit one indexed sprite into it.
+fd2_blit_indexed_sprite_with_alloc @ 0x15E9E (2 callers)
 
-(Ghidra param-naming jumbled; semantic order inferred from body usage.)
+Draws a sprite with transparent zero pixels at (x, y) of a destination
+surface and returns a backup of the pixels it covered, so that the
+caller can later put them back.
 
-Body:
-  __CHK(0x30);
-  width  = *(short *)(sprite_hdr + 0);
-  height = *(short *)(sprite_hdr + 2);
+The block is the sprite's size: width and height are the image_header
+words of sprite_hdr, read sign-extended (MOVSX at 0x15EB3, 0x15EB9).
+Its top left pixel is block_offset = y * dst_pitch + x bytes past dst.
+A buffer of width * height + sizeof(saved_screen_block_header) bytes is
+malloc'd, fd2_save_screen_block_to_buffer copies the block into it
+behind the header (width, height, block_offset), and
+fd2_blit_sprite_with_stride_setup then draws the sprite at
+dst + block_offset. malloc's result is not checked.
 
-  // Index into sprite sheet via sprite_idx × dst_pitch offset from sheet_base
-  // (sheet uses per-sprite stride = dst_pitch):
-  sprite_data = (short *)(sheet_base + sprite_idx * dst_pitch);
+Both callers, fd2_play_dialog_open_animation and
+fd2_close_dialog_panels_then_slide_out_to_cursor, slide the dialog-open
+sprite across the screen (dst = SCREEN_BASE, dst_pitch = SCREEN_PITCH):
+each frame draws it with this function, waits, and hands the returned
+buffer to fd2_cleanup_dialog_sprite_buffer, which restores the block
+and frees the buffer.
 
-  save_buf = malloc(width * height + 8);                          // tmp buf for save+restore
-  fd2_save_screen_block_to_buffer(save_buf, width, height, dst, sprite_data, dst_pitch);
-  fd2_blit_sprite_with_stride_setup(sprite_data + dst, sprite_hdr, dst_pitch);
-  return save_buf;
-
-Returns the allocated save buffer pointer. CALLER is responsible for freeing it (via fd2_cleanup_dialog_sprite_buffer which restores the screen block first then frees the buffer).
-
-Used in play_dialog_open_animation's per-frame intermediate sprite blit during the "dialog opens" slide-in transition.
+Args (cdecl, all on the stack):
+  sprite_hdr - linear address of the sprite: an image_header, then
+               width * height pixel bytes (0 = transparent)
+  dst        - linear address of the destination surface; also the
+               base the backup is copied from
+  dst_pitch  - bytes per destination row
+  x          - column of the block's top left pixel
+  y          - row of the block's top left pixel
+Returns: the malloc'd backup buffer.
 
 === 00015f0e [PLATE]
 fd2_alloc_and_blit_indexed_sprite_chunk(sheet_base, dst, surface_pitch, col_offset, row_idx, sprite_idx) -- one-shot decode + paint of an indexed sprite at row_idx * surface_pitch + col_offset within dst surface, with on-the-fly save buffer alloc.

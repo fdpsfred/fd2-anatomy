@@ -589,11 +589,11 @@
     var Stack[-0x10]:4 | /int | y
     var Stack[-0x18]:8 | /fd2/battle/tile_info | info
 00015e71 | 0x2d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cleanup_dialog_sprite_buffer(saved_screen_block_header * saved_block, uint dst, uint stride)
-00015e9e | 0x70 | __cdecl | USER_DEFINED | 0x0 | - | - | undefined4 __cdecl fd2_blit_indexed_sprite_with_alloc(uint sprite_hdr, uint dst, uint dst_pitch, short * sheet_base, uint sprite_idx)
-    var EAX:4 | /uint | tmp_buf
-    var EAX:4 | /uint | save_handle
-    var HASH:5fae87d4e0:2 | /ushort | height
-    var HASH:5fcb828cab:2 | /ushort | width
+00015e9e | 0x70 | __cdecl | USER_DEFINED | 0x0 | - | - | saved_screen_block_header * __cdecl fd2_blit_indexed_sprite_with_alloc(uint sprite_hdr, uint dst, uint dst_pitch, uint x, uint y)
+    var EAX:4 | /undefined4 | backup
+    var EBP:4 | /undefined4 | block_offset
+    var HASH:5f1b3be192:2 | /undefined2 | width
+    var HASH:5f63a4913f:2 | /undefined2 | height
 00015f0e | 0x76 | __cdecl | USER_DEFINED | 0x0 | - | - | uint __cdecl fd2_alloc_and_blit_indexed_sprite_chunk(uint sheet_base, uint dst, uint surface_pitch, int col_offset, int row_idx, int sprite_idx)
     var EAX:4 | /uint | tmp_buf
     var EAX:4 | /uint | save_handle
