@@ -402,13 +402,14 @@
 000146d1 | 0x71 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_mark_char_occupant_tiles_for_team(uint exclude_idx, uint team_selector)
     var EAX:4 | /uint | unit
     var EBX:4 | /uint | char_idx
-00014742 | 0xd6 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_scan_chars_within_manhattan_range(uint param_1, uint param_2, uint param_3, int center_x, team_filter team_filter)
+00014742 | 0xd6 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_scan_chars_within_manhattan_range(uint center_x, uint center_y, uint max_range, uint out_buf, team_filter team_filter)
     var EAX:4 | /uint | dx_abs
     var EAX:4 | /uint | dy_abs
-    var EBX:4 | /uint | rt_char
-    var EDI:4 | /uint | count
-    var HASH:5f45fc9d36:1 | /byte | tgt_y
+    var EBX:4 | /uint | unit
+    var EDI:4 | /uint | match_count
+    var HASH:5f45fc9d36:1 | /byte | pos_y_reg
     var Stack[-0x14]:4 | /uint | char_idx
+    var Stack[-0x18]:4 | /undefined4 | pos_y
 00014818 | 0x1e0 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_compute_aoe_targets(uint param_1, uint param_2, uint param_3, int caster_x, int caster_y, team_filter team_filter)
     var EAX:4 | /uint | pMove_cost_table
     var EAX:4 | /uint | abs_dx

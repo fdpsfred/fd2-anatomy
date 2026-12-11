@@ -1825,33 +1825,14 @@ units of every other team.
 The unit's position is not checked against the map size.
 
 === 00014742 [PLATE]
-fd2_scan_chars_within_manhattan_range(center_x, center_y, max_range, out_buf, team_filter) -> int count -- count alive chars within manhattan range matching a team filter, optionally fill out_buf with their indices.
+fd2_scan_chars_within_manhattan_range @ 0x14742
 
-Signature: int __cdecl fn(int center_x, int center_y, int max_range, char *out_buf, int team_filter). 5 stack args, caller `ADD ESP, 0x14`. (Ghidra's auto-derived signature names the last two slots center_x/center_y; the actual semantics are out_buf / team_filter.)
-
-Body:
-  __CHK(0x20);
-  count = 0;
-  for char_idx = 0..party_member_count - 1:
-    char = &runtime_char[char_idx];
-    dx = abs(char->bPos_x - center_x);
-    dy = abs(char->bPos_y - center_y);
-    if (char->bFlags & 1):              continue;    // dead
-    if (dx + dy >= max_range):           continue;    // outside range (strict <)
-    matches_team =
-        (team_filter == 0 && char->bTeam == 0)        // enemies
-     || (team_filter == 1 && char->bTeam != 0)        // any ally (NPC or player)
-     || (team_filter == 2 && char->bTeam == 1)        // NPC ally only
-     || (team_filter == 3 && char->bTeam == 2);       // player only
-    if (!matches_team):                  continue;
-    if (out_buf != NULL):
-      out_buf[count] = char_idx;
-    count++;
-  return count;
-
-team field: 0=enemy, 1=NPC ally, 2=player.
-
-Sole caller (verified xref): fd2_wait_for_action_target_input -- target-input validation, called with out_buf=NULL and team_filter=mode to check whether the cursor tile has at least one char in range. Generic targeting scan suitable for AI scoring / range-preview reuse, but currently only this one caller exists.
+Count the living units whose Manhattan distance from the tile
+(center_x, center_y) is less than max_range and whose team passes
+team_filter. A team_filter outside enum team_filter matches no unit.
+When out_buf is not 0 it is the address of a byte array that
+receives the index of each matching unit, in array order. Returns
+the number of matching units.
 
 === 00014818 [PLATE]
 fd2_compute_aoe_targets(center_x, center_y, out_buf, spell_range, aoe_radius, team_filter) → int count — paint the affected-tile overlay for a spell/skill at (center_x, center_y) and gather char indices that fall in it.
