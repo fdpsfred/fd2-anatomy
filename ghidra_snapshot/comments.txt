@@ -4480,19 +4480,18 @@ resolved, then run fd2_play_death_animation_and_mark_dead and hand
 the buffer and the count to fd2_process_battle_drop_entries.
 
 === 0001b722 [PLATE]
-fd2_get_inventory_slot_item_id(char_idx, slot_idx) -> item_id (byte)
+fd2_get_inventory_slot_item_id @ 0x1B722
 
-One-line accessor: returns runtime_char_array[char_idx].pInventory_slots[slot_idx].bItem_id
+Returns the item id held in inventory slot `slot` of unit `char_idx`,
+zero-extended to 32 bits (MOVZX at 0x1B74C; every caller uses the whole
+of EAX). The slot's flags byte is not looked at, so an empty slot gives
+whatever id it still holds.
 
-Each inventory slot is 2 bytes:
-  bSlot_flag — bit 0x80 = empty
-  bItem_id   — index into item_effect_table[] (215 items @ 0x602AD, 23B each)
-
-Caller cluster (18 call sites): AI scoring/executor (ai_score_physical_attack /
-ai_score_item_use / execute_ai_item_use / apply_use_effect_dispatch), combat
-calculation (calculate_combat_hit_outcome / execute_attack_damage_calculation),
-attack hit animation, item management (equip / item_command / give / sell menus),
-field interaction, drop processing. Return value typically feeds get_item_effect_entry.
+Neither index is range-checked. Callers pass the result of
+fd2_find_equipped_item_by_kind without testing it: for
+EQUIPPED_SLOT_NONE (-1) the byte read is the one just before the
+inventory, runtime_char.reserved_09, which the init functions set to 0,
+so the unit is treated as holding ITEM_SHORT_SWORD (item 0).
 
 === 0001b750 [PLATE]
 fd2_recalculate_combat_stats(char_idx) — 重新計算角色四項戰鬥屬性 (AP/DP/DX_current/Evade).
