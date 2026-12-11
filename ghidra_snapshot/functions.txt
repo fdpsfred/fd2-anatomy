@@ -1002,7 +1002,8 @@
     var EBX:4 | /undefined4 | frame
 0001b41d | 0x1d4 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_party_status_overview_content(uint dst_surface, uint stride)
     var EAX:4 | /undefined4 | count_or_page_base
-    var EDI:4 | /undefined4 | counts_row_or_has_mitti
+    var EAX:4 | /undefined4 | has_mitti
+    var EDI:4 | /undefined4 | counts_row
     var EDI:4 | /undefined4 | page
     var HASH:3fa0893f07:4 | /undefined4 | digit_count_arg
     var HASH:3fad974f40:4 | /undefined4 | digits_arg
@@ -2564,8 +2565,8 @@
     var EAX:4 | /uint | dialog_ret
 0003346b | 0x11 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_13_init(void)
 0003347c | 0x1d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_14_init(void)
-00033499 | 0x40 | __cdecl | USER_DEFINED | 0x0 | - | - | undefined4 __cdecl fd2_check_party_has_char_id(uint char_id)
-    var EDX:4 | /uint | iter
+00033499 | 0x40 | __cdecl | USER_DEFINED | 0x0 | - | - | uint __cdecl fd2_check_party_has_char_id(uint char_id)
+    var EDX:4 | /uint | i
 000334d9 | 0xc7 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_15_init(void)
 000335a0 | 0xa | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_16_init(void)
 000335aa | 0x30 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_17_init(void)

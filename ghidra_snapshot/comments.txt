@@ -15212,22 +15212,31 @@ Body (29B):
 Walkthrough SOT: assets/chapters/chapter_14.md
 
 === 00033499 [PLATE]
-Checks whether the menu/template party (map_terrain_buffer entries) contains a char with char_id == param_1.  Returns 1 (found) or 0 (not found).
-Body:
-  for iter in [0, menu_party_member_count):
-    if map_terrain_buffer[iter * 0x50 + 8] == (byte)param_1: return 1.
-  return 0.
-The byte at offset +8 of each 0x50-byte template entry is char_id_init (the value passed to fd2_init_runtime_char_from_base_growth when the char joined). Each template entry is parallel to runtime_char_array[iter] for the same slot index (both 0x50-byte strides; map_terrain_buffer is the template/snapshot scope, runtime_char_array is the live combat scope).
-Param semantics: param_1 is char_id (init value), NOT job_id/class. Old name fd2_check_party_has_char_class was a misnomer.
-Stack frame 8 (__CHK).
-Callers / use cases:
-  - fd2_chapter_15_init: check_party_has_char_id(0xC) = 隊上是否有「凱麗」(char_id 12=0xC); branch dialog pages 0/1/2 (有) vs 3/4/5 (無).
-  - fd2_chapter_15_end: same logic, dialog page 12 vs 13.
-  - fd2_chapter_17_init: check_party_has_char_id(0x12) = 隊上是否有「蜜蒂」(char_id 18=0x12); if 無 -> 載蜜蒂肖像 (still appears in battle).
-  - fd2_chapter_17_post_action: lose condition (隊上無蜜蒂 AND char[0x34] dead).
-  - fd2_chapter_17_end: dialog branch.
-  - fd2_run_recruitment_or_branch_screen @ 0x31C03: chapter-0x10 required-char gate.
-Distinct from fd2_require_char_id_in_active_party @ 0x31DBE which iterates runtime_char_array slots 1..max_chars (active battle scope) and shows error dialog on miss.
+fd2_check_party_has_char_id @ 0x33499  (7 callers)
+
+Reports whether the party roster holds the character char_id.
+Scans the roster entries 0 .. data_fd2_shared_menu_party_member_count-1
+(runtime_char records in the buffer that
+data_fd2_shared_menu_party_roster_buffer_ptr points to) and compares
+each entry's char_id with the argument. Returns 1 at the first match,
+0 when no entry matches (also when the count is 0 or negative).
+
+char_id takes the values of enum char_id. It is compared as a full
+32-bit value with the zero-extended byte, so a value above 0xFF never
+matches. The parameter carries no enum comment: enum char_id is
+annotated on its one-byte storage (runtime_char), and an enum is
+annotated on one width only.
+
+Same instruction sequence as fd2_find_template_char_by_id @ 0x24BDE;
+the two copies live in different parts of the executable. Unlike
+fd2_require_char_id_in_active_party, it looks at the roster rather
+than the battle runtime_char array and has no side effect.
+
+Callers ask about 凱麗 (CHAR_KELLY: fd2_chapter_15_init,
+fd2_chapter_15_end) or 蜜蒂 (CHAR_MITTI: fd2_chapter_17_init,
+fd2_chapter_17_end, fd2_chapter_17_post_action,
+fd2_run_recruitment_or_branch_screen,
+fd2_render_party_status_overview_content).
 
 === 000334d9 [PLATE]
 fd2_chapter_15_init — Chapter 15「拉卡湖的激戰」init handler. Dialog page-base swap based on party composition.
