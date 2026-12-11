@@ -240,7 +240,8 @@ int fd2_score_item_candidate(uint32 item_id, uint32 n_targets,
  *
  * Steps:
  *   1. Reset ai_best_spell_score to 0; preload job-0 move-cost table.
- *   2. fd2_build_usable_spell_list -> spell_list (MP/learn gated).
+ *   2. fd2_build_usable_spell_list -> spell_list (every learned
+ *      spell; no MP check).
  *   3. Gate: bail if no castable spells OR caster is silenced
  *      (pCaster[0x27] != 0).
  *   4. Per spell with MP <= caster_mp: flood-fill movement range

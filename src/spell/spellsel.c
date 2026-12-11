@@ -18,39 +18,43 @@
 /* ----------------------------------------------------------------
  * fd2_build_usable_spell_list(char_idx, out_buf) @ 0x1c269
  *
- * Enumerate every spell the runtime character has learned. Walks the
- * 5-byte spells_known_bitmap (40 slots, of which only ids 0x00..0x23
- * are real spells) and, for each set bit, emits spell_id = byte*8 + bit.
+ * List every spell the runtime character has learned, in ascending
+ * spell id order.
  *
- * out_buf == NULL -> only the count is returned (used to size a buffer
- * before allocating). Pure enumeration: no MP / usability check here;
- * those live in the callers.
+ * char_idx = index into the runtime_char array.
+ * out_buf  = address of a byte buffer that receives one spell id per
+ *            learned spell, or 0 to only count them.
+ * Returns the number of learned spells.
  *
- * Cdecl, 2 stack params; returns int count. The binary's __CHK(0x18)
- * stack-probe prologue is compiler-injected and not part of the source;
- * the body's tail `JMP 0x22bbe` is Watcom's shared epilogue.
+ * The scan covers all 40 bits of spells_known_bitmap, so ids
+ * 0x24..0x27 (past the last real spell) are reported too when their
+ * bits are set, and nothing limits how many ids are written: the
+ * caller's buffer has to hold every learned spell. Despite the name,
+ * neither MP nor silence is checked here; callers do that.
  * ---------------------------------------------------------------- */
 int fd2_build_usable_spell_list(uint32 char_idx, uint32 out_buf)
 {
-    runtime_char *pCharArray;
-    uint8 bitmap_byte;
-    uint32 byte_iter;
-    uint32 bit_iter;
+    runtime_char *unit;
+    int known_bits;
+    int byte_idx;
+    int bit_idx;
     int spell_count;
 
-    pCharArray = data_fd2_battle_runtime_char_array_ptr;
     spell_count = 0;
+    unit = &data_fd2_battle_runtime_char_array_ptr[char_idx];
 
-    for (byte_iter = 0; (int)byte_iter < SPELLS_KNOWN_BITMAP_SIZE; byte_iter++) {
-        bitmap_byte = pCharArray[char_idx].spells_known_bitmap[byte_iter];
-        for (bit_iter = 0; (int)bit_iter < 8; bit_iter++) {
-            if (((bitmap_byte >> bit_iter) & 1) != 0) {
-                if (out_buf != 0) {
-                    *(uint8 *)(out_buf + spell_count) =
-                        (uint8)(byte_iter * 8 + bit_iter);
-                }
-                spell_count++;
+    for (byte_idx = 0; byte_idx < SPELLS_KNOWN_BITMAP_SIZE; byte_idx++) {
+        known_bits = unit->spells_known_bitmap[byte_idx];
+        for (bit_idx = 0; bit_idx < 8; bit_idx++) {
+            if (!((known_bits >> bit_idx) & 1)) {
+                continue;
             }
+            if (out_buf != 0) {
+                /* 8 spell ids per bitmap byte */
+                ((uint8 *)out_buf)[spell_count] =
+                    (uint8)(byte_idx * 8 + bit_idx);
+            }
+            spell_count++;
         }
     }
 
