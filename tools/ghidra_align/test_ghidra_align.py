@@ -576,14 +576,16 @@ class Injected(unittest.TestCase):
         self.assertEqual(self.kinds(), ["header-missing"])
 
     def test_enum_comment(self):
+        # only the definition is rewritten: the header's prototype keeps the plain integer, which is a
+        # proto-type difference of its own all along
         self.rewrite_src(f"void {F}(uint32 team)", f"void {F}(uint32 /* enum team_id */ team)")
-        self.assertEqual(self.kinds(), ["param-type"])          # Ghidra still u4
+        self.assertEqual(self.kinds(), ["param-type", "proto-type"])          # Ghidra still u4
         self.edit_entry("params.tsv", type="td:team_t=enum:team_id:4")
-        self.assertEqual(self.kinds(), [])
+        self.assertEqual(self.kinds(), ["proto-type"])
         self.edit_entry("params.tsv", type="enum:team_id:1")
-        self.assertEqual(self.kinds(), ["param-type"])          # size differs
+        self.assertEqual(self.kinds(), ["param-type", "proto-type"])          # size differs
         self.edit_entry("params.tsv", type="enum:other:4")
-        self.assertEqual(self.kinds(), ["param-type"])          # name differs
+        self.assertEqual(self.kinds(), ["param-type", "proto-type"])          # name differs
 
     def test_ghidra_enum_without_src_comment(self):
         self.edit_entry("params.tsv", type="enum:team_id:4")
@@ -657,7 +659,7 @@ class Injected(unittest.TestCase):
 
     def test_unparsed_src_type(self):
         self.rewrite_src(f"void {F}(uint32 team)", f"void {F}(FILE *team)")
-        self.assertEqual(self.kinds(), ["src-unparsed"])
+        self.assertEqual(self.kinds(), ["proto-type", "src-unparsed"])     # the prototype still says uint32
 
 
 class SrcParsing(unittest.TestCase):
@@ -703,6 +705,56 @@ class SrcParsing(unittest.TestCase):
         self.assertEqual(d.ret, "u1{team}")
         self.assertEqual(d.params[0].type, "ptr(u1{job})")
         self.assertIn("unparsed:", d.params[1].type)
+
+    def test_prototype_types(self):
+        # the prototype's types, enum comments included, are the definition's; names are not compared
+        s = self.parse("int /* enum e */ fd2_same(uint32 n)\n{\n}\nint fd2_ret(uint32 n)\n{\n}\n"
+                       "int fd2_par(uint32 /* enum e */ n)\n{\n}\nint fd2_none(void)\n{\n}\n"
+                       "int fd2_va(char *f)\n{\n}\n",
+                       "enum e { E0 };\nint /* enum e */ fd2_same(uint32 other_name);\n"
+                       "int /* enum e */ fd2_ret(uint32 n);\nint fd2_par(uint32 n);\n"
+                       "int fd2_va(char *f, ...);\nint helper(int);\n")
+        self.assertEqual(sorted(s.protos), ["fd2_par", "fd2_ret", "fd2_same", "fd2_va"])
+        d = ga.compare_src_signatures(s, None)
+        self.assertEqual(sorted((x.name, x.kind, x.where.split(":")[0].split("/")[-1]) for x in d),
+                         [("fd2_par", "proto-type", "t.h"), ("fd2_ret", "proto-type", "t.h"),
+                          ("fd2_va", "proto-type", "t.h")])
+        self.assertEqual({x.scope for x in d}, {"func"})
+        # a partial run reports its functions only; a name without definition has nothing to compare
+        self.assertEqual([x.name for x in ga.compare_src_signatures(s, {"fd2_ret", "fd2_gone"})], ["fd2_ret"])
+
+    def test_enum_on_one_width(self):
+        hdr = ("enum e { E0 };\nenum f { F0 };\nenum g { G0 };\n"
+               "typedef struct { uint8 kind; /* enum e */ uint8 list[3]; /* enum g */ } rec;\n"
+               "extern uint32 data_fd2_g; /* enum f */\n"
+               "int fd2_wide(uint32 /* enum e */ k);\n")
+        s = self.parse("uint32 data_fd2_g; /* enum f */\n"
+                       "int fd2_wide(uint32 /* enum e */ k)\n{\n}\n"        # e: 1 byte field, 4 byte here
+                       "uint32 /* enum f */ fd2_ok(uint8 *p /* enum g */)\n{\n}\n"   # f: 4 and 4; g: 1 and 1
+                       "int fd2_plain(uint32 k)\n{\n}\n", hdr)
+        w = ga.enum_widths(s)
+        self.assertEqual({e: sorted(ws) for e, ws in w.items()}, {"e": [1, 4], "f": [4], "g": [1]})
+        self.assertEqual(len(w["e"][4]), 2)            # the definition and the prototype
+        d = ga.compare_src_signatures(s, None)
+        self.assertEqual(sorted((x.name, x.kind, x.where.split(":")[0].split("/")[-1]) for x in d),
+                         [("fd2_wide", "enum-width", "a.c"), ("fd2_wide", "enum-width", "t.h")])
+        self.assertIn("1 byte: 1", d[0].detail)
+        self.assertIn("4 byte: 2", d[0].detail)
+        t = ga.compare_enum_widths(s)
+        self.assertEqual([(x.name, x.kind, x.scope) for x in t], [("e", "enum-width", "type")])
+        # without the wide comments nothing is left
+        s2 = self.parse("int fd2_wide(uint32 k)\n{\n}\n", hdr.replace("uint32 /* enum e */ k", "uint32 k"))
+        self.assertEqual(ga.compare_src_signatures(s2, None) + ga.compare_enum_widths(s2), [])
+
+    def test_real_src_annotates_every_enum_on_one_width(self):
+        src = ga.parse_src()
+        self.assertEqual(ga.compare_enum_widths(src), [])
+        self.assertEqual([x for x in ga.compare_src_signatures(src, None) if x.kind == "enum-width"], [])
+        # every prototype read belongs to a defined game function, and most of them have one
+        self.assertLessEqual(set(src.protos), set(src.defs))
+        self.assertGreater(len(src.protos), len(src.defs) // 2)
+        for x in ga.compare_src_signatures(src, None):
+            self.assertIn(x.kind, ga.KIND_ORDER)
 
     def test_header_rules(self):
         s = self.parse("/* ----\n * fd2_h @ 0x10\n *\n *   indented\n * ---- */\n"

@@ -554,6 +554,21 @@ class Queue(unittest.TestCase):
             self.assertIn("\u6e38\u6a19", str(cm.exception))
             self.assertFalse((u / "workspace" / "fd2_build").exists())
             C.git(u, "reset", "--hard", "HEAD~1")
+            # the prototype of a function the unit reviewed does not have the definition's types: refused
+            # before any build
+            hdr = u / "src" / "include" / "ui_menu.h"
+            text = hdr.read_text(encoding="utf-8")
+            proto = "void %s(void);" % plain
+            self.assertEqual(text.count(proto), 1)
+            hdr.write_text(text.replace(proto, "int %s(void);" % plain), encoding="utf-8", newline="\n")
+            rec.write_text(rec.read_text(encoding="utf-8") + "\n", encoding="utf-8", newline="\n")
+            C.git(u, "commit", "-am", "rr test x prototype")
+            with self.assertRaises(SystemExit) as cm:
+                Q.submit("rr_test_x", u, MAIN_BRANCH, False, [f"{gap}=case"])
+            self.assertIn("proto-type", str(cm.exception))
+            self.assertIn(plain, str(cm.exception))
+            self.assertFalse((u / "workspace" / "fd2_build").exists())
+            C.git(u, "reset", "--hard", "HEAD~1")
             # a unit that writes the baseline itself (the merge queue does), before any build
             p = u / Q.BASELINE_HASH
             p.write_text("0" * 64 + p.read_text(encoding="utf-8")[64:], encoding="utf-8")

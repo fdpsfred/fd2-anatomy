@@ -61,15 +61,18 @@ int /* enum party_item_result */ fd2_any_char_has_item(int item_id)
  * each entry's char_id with the argument. Returns 1 at the first match,
  * 0 when no entry matches (also when the count is 0 or negative).
  *
- * char_id is compared as a full 32-bit value with the zero-extended
- * byte, so a value above 0xFF never matches.
+ * char_id takes the values of enum char_id. It is compared as a full
+ * 32-bit value with the zero-extended byte, so a value above 0xFF never
+ * matches. The parameter carries no enum comment: enum char_id is
+ * annotated on its one-byte storage (runtime_char), and an enum is
+ * annotated on one width only.
  *
  * Same instruction sequence as fd2_check_party_has_char_id @ 0x33499;
  * the two copies live in different parts of the executable. The only
  * caller is fd2_chapter_23_end (0x24838), which asks whether 蜜蒂
  * (CHAR_MITTI) is in the party.
  * ---------------------------------------------------------------- */
-int fd2_find_template_char_by_id(uint32 /* enum char_id */ char_id)
+int fd2_find_template_char_by_id(uint32 char_id)
 {
     int i;
 

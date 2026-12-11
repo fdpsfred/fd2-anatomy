@@ -362,6 +362,7 @@ class Src:
     proto_cc: dict[str, set]           # function name -> keyword of each prototype (None: none)
     default_cc: str
     types: "SrcTypes | None" = None    # types, enums, globals and macros
+    protos: dict = field(default_factory=dict)   # function name -> [SrcDef] of its prototypes
 
 
 @dataclass
@@ -390,6 +391,7 @@ class Scan:
     pragmas: dict = field(default_factory=lambda: collections.defaultdict(list))
     typedef_stmts: list = field(default_factory=list)
     proto_cc: dict = field(default_factory=lambda: collections.defaultdict(set))
+    protos: list = field(default_factory=list)      # SrcDef of every prototype (no header)
     decls: list = field(default_factory=list)       # Decl, typedefs included
     macros: list = field(default_factory=list)      # Macro
     enum_refs: list = field(default_factory=list)   # (enum name, path, line) of every enum comment
@@ -601,6 +603,10 @@ def scan_file(path: Path, resolver: TypeResolver | None, out: Scan, default_pack
                 # a prototype: its calling convention keyword applies to the definition too
                 cc = [x.text for x in c[:k - 1] if x.text in CC_WORDS]
                 proto_cc[c[k - 1].text].add(cc[-1] if cc else None)
+                if resolver is not None:
+                    name_tok, ret, params, varargs, ccs = signature(stmt, c, k, resolver)
+                    out.protos.append(SrcDef(name_tok.text, rel, name_tok.line, ret, params, varargs,
+                                             ccs[-1] if ccs else None, None))
             if c and k is None and resolver is None:
                 out.decls.append(Decl(stmt, rel, c[0].line, pack, trailing))
             stmt = []
@@ -641,10 +647,11 @@ def def_paren(c: list[Tok]) -> int | None:
     return None
 
 
-def make_def(rel: str, toks: list[Tok], stmt: list[Tok], c: list[Tok], k: int,
-             last_def_end: int, brace: int, resolver: TypeResolver, close_line: int = 0) -> SrcDef:
+def signature(stmt: list[Tok], c: list[Tok], k: int, resolver: TypeResolver) -> tuple:
+    """(name token, return descriptor, parameters, varargs, calling convention keywords) of the
+    function declarator whose parameter list opens at code token k of stmt: a definition or a
+    prototype."""
     name_tok = c[k - 1]
-    name = name_tok.text
     # tokens of stmt before the name, from the first code token on: return type region
     first_code = next(idx for idx, t in enumerate(stmt) if t.kind not in ("comment", "lcomment"))
     name_idx = next(idx for idx, t in enumerate(stmt) if t is name_tok)
@@ -666,6 +673,13 @@ def make_def(rel: str, toks: list[Tok], stmt: list[Tok], c: list[Tok], k: int,
                 varargs = True
             else:
                 params.append(p)
+    return name_tok, ret, params, varargs, ccs
+
+
+def make_def(rel: str, toks: list[Tok], stmt: list[Tok], c: list[Tok], k: int,
+             last_def_end: int, brace: int, resolver: TypeResolver, close_line: int = 0) -> SrcDef:
+    name_tok, ret, params, varargs, ccs = signature(stmt, c, k, resolver)
+    name = name_tok.text
     # header: the last block comment between the previous definition and this one whose text
     # starts with the function name
     header, header_tok = None, None
@@ -766,8 +780,12 @@ def parse_src(root: Path = SRC) -> Src:
     for d in scan.defs:
         if d.name.startswith("fd2_") or d.name == "main":
             by_name[d.name].append(d)
+    protos: dict[str, list[SrcDef]] = collections.defaultdict(list)
+    for d in scan.protos:
+        if d.name in by_name:
+            protos[d.name].append(d)
     return Src(dict(by_name), dict(scan.pragmas), dict(scan.proto_cc), default_cc(),
-               SrcTypes(resolver, first))
+               SrcTypes(resolver, first), dict(protos))
 
 
 # ---------------------------------------------------------------------------------------------
@@ -1900,15 +1918,98 @@ def compare(funcs: dict[str, GFunc], src: Src, kept: dict[str, dict], no_src: se
     return diffs
 
 
+ENUM_LEAF = re.compile(r"[su](\d+)\{(\w+)\}")
+
+
+def sig_types(s: SrcDef) -> tuple:
+    return (s.ret, tuple(p.type for p in s.params), s.varargs)
+
+
+def enum_widths(src: Src) -> dict[str, dict[int, list[str]]]:
+    """enum name -> {width in bytes: [file:line of every integer annotated with it]}, over the
+    game functions' definitions and prototypes, the struct and union fields and the globals."""
+    out: dict[str, dict[int, list[str]]] = {}
+
+    def add(desc: str, where: str) -> None:
+        for m in ENUM_LEAF.finditer(desc):
+            out.setdefault(m.group(2), {}).setdefault(int(m.group(1)), []).append(where)
+
+    for sigs in (src.defs, src.protos):
+        for name in sorted(sigs):
+            for s in sigs[name]:
+                for desc in (s.ret, *(p.type for p in s.params)):
+                    add(desc, f"{s.path}:{s.line}")
+    st = src.types
+    if st is not None:
+        for name in sorted(st.types):
+            for t in st.types[name]:
+                if t.kind in ("struct", "union"):
+                    for f in st.fields(t):
+                        add(f.desc, f"{t.path}:{f.line}")
+        for name in sorted(st.globals):
+            for g in st.globals[name]:
+                add(g.desc, f"{g.path}:{g.line}")
+    for ws in out.values():
+        for w in ws:
+            ws[w] = sorted(set(ws[w]))
+    return out
+
+
+def width_text(ws: dict[int, list[str]]) -> str:
+    return "; ".join(f"{w} byte: {len(v)} ({', '.join(v[:3])}{', ...' if len(v) > 3 else ''})"
+                     for w, v in sorted(ws.items()))
+
+
+def compare_src_signatures(src: Src, names) -> list[Diff]:
+    """What src/ alone shows about the functions in names (None: every game function): a
+    prototype whose types are not the definition's (`proto-type`; the enum comments are part of
+    the type), and an enum comment of the function on an integer of one width while src/
+    annotates the same enum on another width as well (`enum-width`: a Ghidra enum has one
+    size)."""
+    diffs: list[Diff] = []
+    widths = enum_widths(src)
+    for name in sorted(src.defs if names is None else set(names) & set(src.defs)):
+        defs = src.defs[name]
+        if len({sig_types(s) for s in defs}) == 1:
+            for pr in src.protos.get(name, []):
+                if sig_types(pr) != sig_types(defs[0]):
+                    diffs.append(Diff(name, f"{pr.path}:{pr.line}", "proto-type",
+                                      f"prototype {sig_types(pr)}, definition {defs[0].path}:"
+                                      f"{defs[0].line} {sig_types(defs[0])}"))
+        seen = set()
+        for s in defs + src.protos.get(name, []):
+            for desc in (s.ret, *(p.type for p in s.params)):
+                for m in ENUM_LEAF.finditer(desc):
+                    e = m.group(2)
+                    if len(widths.get(e, {})) > 1 and (e, s.path, s.line) not in seen:
+                        seen.add((e, s.path, s.line))
+                        diffs.append(Diff(name, f"{s.path}:{s.line}", "enum-width",
+                                          f"enum {e} is annotated here on {m.group(1)} byte; "
+                                          f"src/ has it on {width_text(widths[e])}"))
+    return diffs
+
+
+def compare_enum_widths(src: Src) -> list[Diff]:
+    """One `enum-width` per enum that src/ annotates on integers of more than one width."""
+    out = []
+    for e, ws in sorted(enum_widths(src).items()):
+        if len(ws) > 1:
+            where = min(ws.items(), key=lambda kv: (len(kv[1]), kv[0]))[1][0]
+            out.append(Diff(e, where, "enum-width", width_text(ws), "type"))
+    return out
+
+
 KIND_ORDER = ["no-src", "src-ambiguous", "src-unparsed", "pragma-aux", "cc", "custom-storage",
               "varargs", "return-type", "return-undefined", "param-count", "param-name",
-              "param-type", "param-auto-name", "param-undefined", "header-missing", "plate",
+              "param-type", "proto-type", "enum-width", "param-auto-name", "param-undefined",
+              "header-missing", "plate",
               "register-live-in", "stack-live-in", "local-auto", "db-local-auto",
               "decompile-error", "flow-override", "error-bookmark"]
 TYPE_KIND_ORDER = ["src-ambiguous", "src-unparsed", "type-missing", "type-duplicate",
                    "type-category", "type-kind", "struct-size", "field-missing", "field-extra",
                    "field-name", "field-type", "enum-member-missing", "enum-member-extra",
-                   "enum-value", "typedef-type", "ghidra-only-type", "enum-undefined", "define-int",
+                   "enum-value", "typedef-type", "ghidra-only-type", "enum-undefined", "enum-width",
+                   "define-int",
                    "global-no-src", "global-no-ghidra", "global-duplicate", "global-undefined",
                    "global-mid-data", "global-type"]
 
@@ -1942,6 +2043,7 @@ def analyze(facts_dir: Path, src_root: Path = SRC, rec_dir: Path = RECORDS,
     errs: list[str] = []
     kept, no_src = load_records(funcs, instrs, src, errs, rec_dir, partial)
     diffs = compare(funcs, src, kept, no_src)
+    diffs += compare_src_signatures(src, set(funcs))
     # every Error bookmark is a difference; a partial run reports only those in its functions
     for b in read_facts_tsv(facts_dir / "error_bookmarks.tsv"):
         if b["func"] in funcs or not partial:
@@ -1951,6 +2053,7 @@ def analyze(facts_dir: Path, src_root: Path = SRC, rec_dir: Path = RECORDS,
     if not partial:
         gtypes, grows = load_type_facts(facts_dir)
         diffs += compare_types(gtypes, src.types)
+        diffs += compare_enum_widths(src)
         diffs += compare_globals(grows, src.types)
     return Result(funcs, src, kept, no_src, diffs, errs, gtypes, grows)
 
@@ -1998,13 +2101,30 @@ def run(out_dir: Path, only: list[str] | None, show_all: bool) -> int:
     return 1 if diffs or errs else 0
 
 
+def run_src_only(only: list[str] | None, src_root: Path = SRC) -> int:
+    """The checks that need src/ alone (no Ghidra): compare_src_signatures of the functions in
+    only (None: all), and with no --only compare_enum_widths as well. One line per difference."""
+    src = parse_src(src_root)
+    diffs = compare_src_signatures(src, only)     # a name src/ does not define has nothing to compare
+    if only is None:
+        diffs += compare_enum_widths(src)
+    for x in diffs:
+        print(f"{x.scope} {x.where} {x.name} {x.kind} {x.detail}")
+    print(f"src-only differences: {len(diffs)}")
+    return 1 if diffs else 0
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--out", type=Path, default=WORK)
     ap.add_argument("--only", help="comma separated game function names (partial run)")
     ap.add_argument("--list", action="store_true", help="print every difference")
+    ap.add_argument("--src-only", action="store_true",
+                    help="only the checks that read src/ alone (proto-type, enum-width); no Ghidra")
     a = ap.parse_args(argv)
     only = a.only.split(",") if a.only else None
+    if a.src_only:
+        return run_src_only(only)
     return run(a.out, only, a.list)
 
 

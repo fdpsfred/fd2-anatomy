@@ -98,7 +98,7 @@ extern uint8  data_fd2_battle_pathfind_mode_flags; /* enum pathfind_mode */ /* 0
 /* ---- src/util/misc.c ---- */
 uint32 fd2_check_party_has_char_id(uint32 char_id);
 int /* enum party_item_result */ fd2_any_char_has_item(int item_id);
-int fd2_find_template_char_by_id(uint32 /* enum char_id */ char_id);
+int fd2_find_template_char_by_id(uint32 char_id);
 char fd2_require_char_id_in_active_party(uint32 max_chars, uint32 req_char_id);
 int fd2_count_selected_chars(uint32 sel_state);
 void fd2_reorder_party_by_selection(uint32 sel_state);

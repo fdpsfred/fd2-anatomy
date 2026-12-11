@@ -245,6 +245,22 @@ def english_pending(repo: Path, funcs: set[str]) -> list[str]:
                 for row in csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE) if row["side"] == "src"]
 
 
+def signature_problems(repo: Path, funcs: set[str]) -> list[str]:
+    """What src/ alone shows wrong about the declarations of these functions (tools/ghidra_align/
+    --src-only): a prototype whose types or enum comments are not the definition's, an enum comment on an
+    integer of another width than the rest of src/ annotates that enum on. The Ghidra queue cannot align
+    such a function (a Ghidra enum has one size), so it is refused here, before the build. Raises
+    SystemExit when the check itself cannot run."""
+    names = sorted(funcs)
+    if not names:
+        return []
+    r = py(repo, "tools/ghidra_align/ghidra_align.py", "--src-only", "--only", ",".join(names))
+    lines = r.stdout.splitlines()
+    if r.returncode not in (0, 1) or not lines or not lines[-1].startswith("src-only differences:"):
+        raise SystemExit(f"ghidra_align.py --src-only failed:\n{r.stdout[-1500:]}{r.stderr[-1500:]}")
+    return lines[:-1]
+
+
 def submit(unit: str, repo: Path, mainline: str, behavior_fix: bool, static_only: list[str],
            gates_rerun: bool = False) -> dict:
     """gates_rerun: the rewriter states that the gates the last merge asked for (RETURNED) ran on
@@ -288,6 +304,12 @@ def submit(unit: str, repo: Path, mainline: str, behavior_fix: bool, static_only
     if pending:
         raise SystemExit("src/ text of the unit's functions that is not English (tools/english_check/; a proper "
                          "noun is spelled as assets/proper_nouns.md has it):\n" + "\n".join(pending))
+    with C.timed(unit, "submit-signatures"):
+        wrong = signature_problems(repo, reviewed_functions(files))
+    if wrong:
+        raise SystemExit("declarations of the unit's functions that the Ghidra queue cannot align "
+                         "(rebuild_info/src_conventions.md: an enum is annotated on one width only, prototype "
+                         "and definition have the same types and enum comments):\n" + "\n".join(wrong))
     with C.timed(unit, "submit-build"):
         err = build(repo)
     if err:
