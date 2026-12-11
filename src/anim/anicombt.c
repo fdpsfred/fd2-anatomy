@@ -741,8 +741,9 @@ void fd2_show_damage_number(uint32 amount, uint32 marker_char, uint32 target_idx
  *
  * Otherwise FLOATING_DAMAGE_SPRITES_PER_ENTRY slots are appended to the three
  * floating damage queues, slot i (0..3) holding:
- *   - sprite id   the i-th glyph of "MISS" (sprites 0x74 'M', 0x75 'I',
- *                 0x76 'S', 0x76 'S' of the UI sprite sheet)
+ *   - sprite id   the i-th glyph of "MISS": UI_SPRITE_FLOAT_MISS_M,
+ *                 UI_SPRITE_FLOAT_MISS_I, UI_SPRITE_FLOAT_MISS_S,
+ *                 UI_SPRITE_FLOAT_MISS_S
  *   - x offset    i * FLOATING_DAMAGE_SPRITE_STEP_X + 2 pixels from the left
  *                 edge of the unit's tile, one pixel more for slot 1: 2, 8,
  *                 12, 17 (the 'I' is one pixel narrower than the others)
@@ -753,9 +754,12 @@ void fd2_show_damage_number(uint32 amount, uint32 marker_char, uint32 target_idx
  * ---------------------------------------------------------------- */
 void fd2_show_miss_indicator(uint32 target_idx)
 {
-    /* Sprite ids of 'M', 'I', 'S', 'S'. The original copies these 4 bytes
-     * from 0x5204A into the frame as one dword (0x1E1EE-0x1E1F3). */
-    uint8 sprite_ids[FLOATING_DAMAGE_SPRITES_PER_ENTRY] = { 0x74, 0x75, 0x76, 0x76 };
+    /* The original copies these 4 bytes from 0x5204A into the frame as one
+     * dword (0x1E1EE-0x1E1F3). */
+    uint8 sprite_ids[FLOATING_DAMAGE_SPRITES_PER_ENTRY] = {
+        UI_SPRITE_FLOAT_MISS_M, UI_SPRITE_FLOAT_MISS_I,
+        UI_SPRITE_FLOAT_MISS_S, UI_SPRITE_FLOAT_MISS_S
+    };
     int target_x;
     int target_y;
     int slot;

@@ -382,34 +382,13 @@ const int32 data_fd2_battle_job_magic_resist_table[28] = {
  *            scratch buffer, then sprintf("%d") overwrites it digit by digit.
  * The C consumer (fd2_show_damage_number) mirrors this with memcpy(.., 5).
  *
- * Extent is 5 bytes: only MOVSD (4) + MOVSB (1) are read. The next symbol,
- * data_fd2_battle_miss_indicator_sprite_ids, starts at 0x5204A.
+ * Extent is 5 bytes: only MOVSD (4) + MOVSB (1) are read. The 4 bytes that
+ * follow at 0x5204A are the initial value of the local array sprite_ids of
+ * fd2_show_miss_indicator, not a global.
  * Read-only; no writers.
  * ---------------------------------------------------------------- */
 const uint8 data_fd2_battle_damage_number_format_buffer[5] = {
     0x20, 0x20, 0x20, 0x20, 0x00
-};
-
-/* ----------------------------------------------------------------
- * data_fd2_battle_miss_indicator_sprite_ids @ 0x5204A  (4 bytes, byte[4])
- *
- * The 4 text-glyph sprite ids for the "MISS" (evade) floating indicator,
- * one per the 4 indicator frames enqueued above the dodging target.
- *
- * Sole consumer fd2_show_miss_indicator @ 0x1E1DC:
- *     MOV EAX,[0x5204A] ; MOV [ESP],EAX        ; load all 4 bytes as one dword
- *     ... loop char_iter 0..3:
- *       MOV BL,byte ptr [ESP + char_iter]      ; index the dword copy per byte
- *       MOV [.. sprite_id_queue ..],BL         ; enqueue one sprite id per frame
- * The dword is loaded once into a stack scratch, then read byte-by-byte; the
- * destination sprite_id queue is a byte array, so each element is a uint8.
- *
- * Physically adjacent to data_fd2_battle_damage_number_format_buffer @ 0x52045
- * (which ends at 0x5204A) but a separate symbol with its own sole reader.
- * Read-only; no writers.
- * ---------------------------------------------------------------- */
-const uint8 data_fd2_battle_miss_indicator_sprite_ids[4] = {
-    0x74, 0x75, 0x76, 0x76
 };
 
 /* ----------------------------------------------------------------
