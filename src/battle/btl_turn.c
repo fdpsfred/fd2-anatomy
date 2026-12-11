@@ -103,25 +103,23 @@ void fd2_tick_status_effects_and_show_messages(uint32 team)
 /* ----------------------------------------------------------------
  * fd2_find_char_at_cursor_pos @ 0x12C0D
  *
- * Locate the alive char standing at (cursor_world_x, cursor_world_y).
- * Returns char_idx, or -1 if none found.
+ * Return the index of the first living unit (any team) standing on the
+ * battle cursor's map tile, or CHAR_IDX_NONE when the tile has none.
+ * Dead units still occupying the tile are skipped.
  * ---------------------------------------------------------------- */
 int fd2_find_char_at_cursor_pos(void)
 {
-    int char_iter;
-    uint8 *pChar;
+    int char_idx;
+    runtime_char *rc;
 
-    pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr;
-    for (char_iter = 0;
-         char_iter < (int)data_fd2_battle_runtime_char_count;
-         char_iter++) {
-        if (pChar[0] == data_fd2_battle_cursor_world_x &&
-            pChar[1] == data_fd2_battle_cursor_world_y) {
-            if (!fd2_check_char_is_dead(char_iter)) {
-                return char_iter;
-            }
+    rc = data_fd2_battle_runtime_char_array_ptr;
+    for (char_idx = 0; char_idx < data_fd2_battle_runtime_char_count;
+         rc++, char_idx++) {
+        if (rc->pos_x == data_fd2_battle_cursor_world_x
+            && rc->pos_y == data_fd2_battle_cursor_world_y
+            && !fd2_check_char_is_dead((uint32)char_idx)) {
+            return char_idx;
         }
-        pChar += RUNTIME_CHAR_SIZE;
     }
     return CHAR_IDX_NONE;
 }
