@@ -15833,14 +15833,15 @@ Class-3 SHARED TAILS hosted in this function:
   alt_6D @ 0x3452F (+0x6D): "PUSH [data_fd2_current_chapter_text]; CALL display_dialog; ADD ESP, 0x24; RET" tail. Consumers (4): fd2_chapter_event_handler_0B / 0E / 10 / 14 — each prepares its own 8 PUSHes (including its own page) and JMPs here for the text-push + CALL + cleanup.
 
 === 0003453e [PLATE]
-Returns the dead bit (bit 0) of runtime_char_array[param_1].bFlags as a byte (0 = alive, 1 = dead).  Counterpart to fd2_mark_char_as_dead @ 0x32975 which writes bFlags = 1.
-Body:
-  EDX = param_1 * 0x50 (runtime_char stride)
-  EAX = runtime_char_array
-  AL = byte [EAX + EDX + 5]    -- bFlags at runtime_char offset +5
-  AL &= 0x01
-  return MOVZX EAX, AL.
-Stack frame 4 (__CHK). param_1 = runtime_char_array index.
+fd2_check_char_is_dead @ 0x3453E  (33 callers)
+
+Report whether the unit in battlefield slot char_idx is dead: returns
+the CHARFLAG_DEAD bit of its runtime_char.flags, 0 (alive) or 1 (dead).
+
+char_idx is a position in the battlefield runtime_char array (the one
+data_fd2_battle_runtime_char_array_ptr points to), not a char_id: the
+chapter scripts pass slot numbers that follow the deployment order of
+the chapter's battle data. Counterpart of fd2_mark_char_as_dead.
 
 === 00034565 [PLATE]
 Chapter event handler — dispatch idx 0x0B from per-event handler table at 0x51B91. Triggered in chapter 4 at turn 4 / phase 1 (ch4 turn-event slot 0). Category: dialog only.
