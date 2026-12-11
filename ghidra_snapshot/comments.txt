@@ -4534,26 +4534,27 @@ Body 結尾 JMP 0x114FB (shared epilogue: MOV [EDI+0x4E],AX 寫 evade + ADD ESP 
 System=battle (stats recalc helper).
 
 === 0001b83d [PLATE]
-fd2_find_equipped_item_by_kind(char_idx, kind) -- 找出角色已裝備、屬於指定種類的 inventory slot.
+fd2_find_equipped_item_by_kind @ 0x1B83D  (8 callers)
 
-  for slot_iter in 0..8:
-    if (runtime_char_array[char_idx].pInventory_slots[slot_iter].bSlot_flag & 0x40) != 0:  // 已裝備
-       item_id = runtime_char_array[char_idx].pInventory_slots[slot_iter].bItem_id
-       if (kind == 0 && item_id < 0x80):     // physical: 武器 / 防具 etc.
-          return slot_iter
-       if (kind != 0 && item_id >= 0x80):    // magical: 法書 / 法術道具
-          return slot_iter
-  return -1
+Find the equipped item of one equip class in the inventory of
+runtime_char[char_idx]. A unit has at most one equipped item per
+class, and the class follows from the item id alone: ids below
+EQUIP_CLASS_ARMOR_FIRST_ITEM are the weapon class, ids from it on
+the armor class.
 
-Item id 切分點 0x80 為「實體 vs 法術」分界（與 assets/items.md 道具表 0x00..0x7F
-物品、0x80..0xD6 法書/法術道具一致）.
+kind is only tested for zero: EQUIP_CLASS_WEAPON (0) looks for the
+weapon class, any other value for the armor class. All 8 callers
+pass EQUIP_CLASS_WEAPON, so the armor search never runs.
 
-用途:
-  全部 8 個 caller 都傳 kind=0（找已裝備武器）：預設攻擊找武器、AI 攻擊評分、
-  可否反擊判定、attack 命中傷害計算、player_inline_action menu 的 attack-slot gating。
-  kind!=0 (item_id >= 0x80) 分支有實作但目前無 caller 使用。
+Returns the index of the first inventory slot whose flags have
+SLOT_EQUIPPED set and whose item_id is of the requested class, or
+EQUIPPED_SLOT_NONE when none of the INVENTORY_SLOT_COUNT slots
+matches. The flags are tested for SLOT_EQUIPPED only: SLOT_EMPTY is
+not looked at.
 
-System=battle / inventory (equipped item slot helper).
+EQUIPPED_SLOT_NONE is not a slot index: a caller that passes it on
+to fd2_get_inventory_slot_item_id unchecked gets the byte before the
+inventory (runtime_char.reserved_09) as the item id.
 
 === 0001b8a6 [PLATE]
 fd2_count_usable_inventory_slots(char_idx) -> count
