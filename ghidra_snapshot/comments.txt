@@ -16210,11 +16210,19 @@ Effect: ch12 turn-1 — pan to (0xC, 5), portrait set 2 (bracketed by init_phase
 Stack frame 0xC (__CHK). No params.
 
 === 00034cb3 [PLATE]
-Chapter event handler — dispatch idx 0x24 from per-event handler table at 0x51B91. Triggered in chapter 12 at turn 5 / phase 1 (ch12 turn-event slot 1). Category: AI setup.
-Sequence:
-  runtime_char_array[0xE].pCombat_aux_block[0xD] = 0x83    -- AI flag = 0x83 (bit 7 locked + bits 0/1 = AI mode 3)
-Effect: ch12 turn-5 — write a specific AI flag value 0x83 to char 0x0E (no other side effects).
-Stack frame 4 (__CHK). No params.
+fd2_chapter_event_handler_24__ch12_ai_ctrl @ 0x34CB3
+  -- Chapter 12 turn event: dispatched as idx 0x24 of the per-event
+     handler table at 0x51B91 at the end of the player phase of turn 5.
+
+Changes the AI of battle slot 0xE, the escorted NPC 米亞斯多德 (the
+party fills slots 0x0-0xD in this chapter).
+The whole ai_class byte is overwritten: class AI_CLASS_ATTACK_CHASE_CHAR
+(attack, else walk to the char in ai_param1) plus the flag
+AI_FLAG_HEAL_ITEM_PRIORITY; bit 6 (AI_FLAG_PREFER_PHYSICAL) ends up
+clear. ai_param1 is not touched.
+
+Called with the table's uniform cdecl event argument, which the body
+never reads.
 
 === 00034ccc [PLATE]
 Chapter event handler idx 0x25 @ table 0x51B91.  LIVE (ch12) -- reached via the
