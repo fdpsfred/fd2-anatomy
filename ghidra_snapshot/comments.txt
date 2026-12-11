@@ -1293,16 +1293,23 @@ area; data_fd2_battle_walk_anim_x_scroll_offset counts up from 0.
 char_idx is not range checked. No return value.
 
 === 00013460 [PLATE]
-fd2_wait_one_bios_tick — busy-spin until BIOS tick at 0x46C advances at least 1 step (~55 ms at 18.2 Hz).
+fd2_wait_one_bios_tick @ 0x13460
 
-Body (asm-accurate):
-  __CHK(4);
-  while (sx16(*(int16*)0x46C) == wait_one_bios_tick_last_seen) {}  // spin; MOVSX EAX,word ptr [0x46C]
-  wait_one_bios_tick_last_seen = sx16(*(int16*)0x46C);             // cache sign-extended low word
+Paces a loop at the BIOS timer rate (18.2 Hz, about 55 ms a tick):
+busy-waits until the BIOS tick word differs from the value this
+function saw on its previous call, then remembers the current tick
+in data_fd2_engine_wait_one_bios_tick_last_seen. A call made after
+the tick has already moved on returns at once, so a caller that
+takes longer than one tick per pass is not slowed down further.
+The four walk-step animations call it once per scroll frame.
 
-The tick is read as a SIGN-EXTENDED 16-bit word (MOVSX EAX,word ptr [0x46C]) at both the spin-compare and the cache-store — NOT a full 32-bit dword read. The sign-extended 32-bit EAX is stored verbatim into wait_one_bios_tick_last_seen (MOV [0x53A0C],EAX), so a low word of 0xFFFF caches as 0xFFFFFFFF.
+The tick is read as a 16-bit word and sign-extended to 32 bits
+for both the compare and the store (MOVSX at 0x1346F and 0x1347F),
+so a tick word of 0x8000 or above is remembered as a negative
+int32. The stored value comes from a second read after the loop
+(0x1347A), not from the read that ended the loop.
 
-Private state global wait_one_bios_tick_last_seen (0x53A0C) — only read/written by this function. Used as 1-tick frame pacer during walk_step_* animations.
+No arguments and no return value.
 
 === 00013488 [PLATE]
 fd2_walk_path_animation_loop(char_idx, path_buf, step_count) — animate a character walking along a pre-computed direction-byte path.
