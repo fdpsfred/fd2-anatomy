@@ -10,16 +10,21 @@
 #include <dos.h>
 
 /* ----------------------------------------------------------------
- * fd2_debug_print_ans_and_length @ 0x16F0B  (0 callers, dead code)
+ * fd2_debug_print_ans_and_length @ 0x16F0B
  *
- * Dev-time debug print: formats int as string, prints value and
- * string length, then waits for keypress. Left over from dev.
+ * Debugging aid left in the executable: nothing calls it. Converts value
+ * to its decimal text, prints that text and the number of characters in
+ * it on the text console (" Ans = <text>,   Length = <count>"), then
+ * blocks in getch() until a key is pressed; the key is discarded.
+ *
+ * value is the integer to print. Returns nothing.
  * ---------------------------------------------------------------- */
 void fd2_debug_print_ans_and_length(int value)
 {
-    char buf[20];
-    sprintf(buf, "%d", value);
-    printf(" Ans = %s,   Length = %d\n", buf, strlen(buf));
+    char decimal_text[20];
+
+    sprintf(decimal_text, "%d", value);
+    printf(" Ans = %s,   Length = %d\n", decimal_text, strlen(decimal_text));
     getch();
 }
 
