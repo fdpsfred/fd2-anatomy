@@ -13053,36 +13053,26 @@ Callers (call sites):
 Counterpart: fd2_animate_scroll_down_in_shop_dialog.
 
 === 0002e26c [PLATE]
-fd2_animate_scroll_down_in_shop_dialog(void) -> void  [__cdecl]
+fd2_animate_scroll_down_in_shop_dialog @ 0x2E26C
 
-Animate the shop item list scrolling DOWN within the framebuffer area at 0xA8FCA.
-Counterpart of fd2_animate_scroll_up_in_shop_dialog @ 0x2E19B — same shift sizes
-but reversed direction (and a backward row iteration to avoid memmove overlap).
+Scroll the contents of the town menu list area (screen columns
+10..293, rows 115..194) down by 26 rows, the height of one list row,
+drawing straight into the VGA screen. Three staged shifts of
+MENU_LIST_SCROLL_STEP_ROWS (6) rows, each followed by delay(10), then
+a final shift of MENU_LIST_SCROLL_LAST_STEP_ROWS (8) rows with no
+delay after it. Each shift copies the area's upper rows down one row
+at a time, starting from the bottom row so that the overlapping copy
+never reads a row it has already overwritten, and then fills the rows
+uncovered at the top with MENU_LIST_SCROLL_BG_COLOR. The caller draws
+the newly exposed list row afterwards.
 
-Callers (5): fd2_shop_menu_input_loop @ 0x2DF6B,
-fd2_party_roster_single_select_loop @ 0x2E840,
-fd2_party_roster_class_select_loop @ 0x2EA61,
-fd2_promote_members_select_loop @ 0x30D4C,
-fd2_promote_member_select_loop @ 0x3130A
-(all invoked when Up/Left wraps past visible top).
-
-=== Phase 1 — 3 x 6-row shifts (each followed by 6-row dark-grey fill) ===
-
-  For step in 0..2:
-    For row in 0x49..0 descending:                                     // backward to avoid overlap
-      memmove(0xA974A + row * 0x140, 0xA8FCA + row * 0x140, 0x11C)      // shift down by 6 rows
-    For iVar1 in 0..5:
-      memset(0xA8FCA + iVar1 * 0x140, 0x49, 0x11C)                      // clear top 6 rows (palette 0x49)
-    delay(10)                                              // 10ms pause
-
-=== Phase 2 — single 8-row final shift ===
-
-  For iVar1 in 0x47..0 descending:
-    memmove(0xA99CA + iVar1 * 0x140, 0xA8FCA + iVar1 * 0x140, 0x11C)    // shift down by 8 rows
-  For iVar1 in 0..7:
-    memset(0xA8FCA + iVar1 * 0x140, 0x49, 0x11C)                        // clear top 8 rows
-
-System=ui_menu (shop dialog scroll-down animation; mirrors 0x2E19B with reverse row iteration).
+Counterpart of fd2_animate_scroll_up_in_shop_dialog. Called (5 call
+sites) when the menu cursor moves above the first visible list row:
+  fd2_shop_menu_input_loop @ 0x2E032
+  fd2_party_roster_single_select_loop @ 0x2E840
+  fd2_party_roster_class_select_loop @ 0x2EA61
+  fd2_revive_member_select_loop @ 0x30D4C
+  fd2_promote_member_select_loop @ 0x3130A
 
 === 0002e341 [PLATE]
 fd2_run_chapter_intro_menu_main(uint pose_bitmap) -> uint  [__cdecl]

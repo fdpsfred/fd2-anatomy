@@ -2214,8 +2214,11 @@
     var EBX:4 | /undefined4 | last_step_row
     var ESI:4 | /int | step
 0002e26c | 0xd5 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_scroll_down_in_shop_dialog(void)
-    var EBX:4 | /uint | row
-    var ESI:4 | /uint | step
+    var EBX:4 | /int | fill_row
+    var EBX:4 | /int | row
+    var EBX:4 | /int | last_shift_row
+    var EBX:4 | /int | last_fill_row
+    var ESI:4 | /int | step
 0002e341 | 0x377 | __cdecl | USER_DEFINED | 0x0 | - | - | undefined4 __cdecl fd2_run_chapter_intro_menu_main(uint param_1)
     var EAX:4 | /uint | chapter_meta
     var EAX:4 | /uint | panel_sheet
