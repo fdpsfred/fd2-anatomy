@@ -13433,21 +13433,21 @@ System=ui_menu (item-buy stat-preview roster renderer; 3-visible × side-by-side
 preview columns; color-coded compare via fd2_pick_stat_compare_color).
 
 === 0002ef8f [PLATE]
-fd2_pick_stat_compare_color(int current_stat, int preview_stat) -> uint  [__cdecl]
+fd2_pick_stat_compare_color @ 0x2EF8F  (1 caller)
 
-Pick the digit-color sprite-base for the "with item equipped" stat preview based on
-comparison against the char's current base stat:
-  current == preview  → return 0x1F  (red, "no change")
-  current  <  preview  → return 0x2A  (white, "would decrease" — sic, this is counter-
-                                        intuitive but matches the original semantics: 0x2A
-                                        is used when the new stat is LARGER than current,
-                                        i.e. the player loses points when changing)
-  current  >  preview  → return 0x77  (orange, "would increase")
+Pick the digit set used to draw one stat of the item-preview roster:
+the member's current stat against the stat with the previewed item
+equipped, compared signed. The result is a value of enum ui_sprite,
+the first sprite ('0') of a digit set in the UI sprite sheet:
+  current == preview -> UI_SPRITE_DIGITS_WHITE  (0x2EFA3, no change)
+  current <  preview -> UI_SPRITE_DIGITS_GREEN  (0x2EFAB, stat goes up)
+  current >  preview -> UI_SPRITE_DIGITS_YELLOW (0x2EFB1, stat goes down)
 
-Sole caller: fd2_render_party_roster_with_item_stat_preview @ 0x2EBE0 — invoked once per
-stat (AP, DP, DX, Stat4) per visible char in the buy-item compare overlay.
-
-System=ui_menu (stat-compare color picker; pure function, 3-branch sgn-style comparator).
+The sole caller fd2_render_party_roster_with_item_stat_preview calls it
+once per compared stat of each listed member and passes the result as
+the digit-set argument of fd2_render_decimal_number_to_buffer for both
+the current and the preview value. Stack call: the caller pushes
+preview_stat then current_stat and removes both with ADD ESP,8.
 
 === 0002efb7 [PLATE]
 fd2_compute_equipped_stats_with_item_preview @ 0x2EFB7  (1 caller)
