@@ -450,36 +450,26 @@ void fd2_animate_scroll_up_in_shop_dialog(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_animate_scroll_down_in_shop_dialog @ 0x2E26C (5 callers)
+ * fd2_animate_scroll_down_in_shop_dialog @ 0x2E26C
  *
- * Animate the shop item list scrolling DOWN within the framebuffer
- * area at 0xA8FCA. Counterpart of fd2_animate_scroll_up_in_shop_dialog
- * @ 0x2E19B — same shift sizes but reversed direction, with a backward
- * row iteration so the overlapping memmove copies high-to-low and does
- * not clobber not-yet-moved source rows. Row stride is 0x140 (mode13h
- * scanline).
+ * Scroll the contents of the town menu list area (screen columns
+ * 10..293, rows 115..194) down by 26 rows, the height of one list row,
+ * drawing straight into the VGA screen. Three staged shifts of
+ * MENU_LIST_SCROLL_STEP_ROWS (6) rows, each followed by delay(10), then
+ * a final shift of MENU_LIST_SCROLL_LAST_STEP_ROWS (8) rows with no
+ * delay after it. Each shift copies the area's upper rows down one row
+ * at a time, starting from the bottom row so that the overlapping copy
+ * never reads a row it has already overwritten, and then fills the rows
+ * uncovered at the top with MENU_LIST_SCROLL_BG_COLOR. The caller draws
+ * the newly exposed list row afterwards.
  *
- * Phase 1 (3 x 6-row shifts, each followed by a 6-row dark-grey fill):
- *   per step: shift the 0x4A-row block down by 6 rows (dst 0xA974A =
- *   src 0xA8FCA + 0x780 = +6*0x140) iterating row 0x49..0 descending,
- *   then clear the top 6 rows to palette 0x49 at 0xA8FCA, then
- *   delay(10).
- * Phase 2 (single 8-row final shift): shift the 0x48-row block down by 8
- *   rows (dst 0xA99CA = src 0xA8FCA + 0xA00 = +8*0x140) iterating row
- *   0x47..0 descending, then clear the top 8 rows to palette 0x49 at
- *   0xA8FCA.
- *
- * Callers (5):
- *   fd2_shop_menu_input_loop @ 0x2DF6B
+ * Counterpart of fd2_animate_scroll_up_in_shop_dialog. Called (5 call
+ * sites) when the menu cursor moves above the first visible list row:
+ *   fd2_shop_menu_input_loop @ 0x2E032
  *   fd2_party_roster_single_select_loop @ 0x2E840
  *   fd2_party_roster_class_select_loop @ 0x2EA61
  *   fd2_revive_member_select_loop @ 0x30D4C
  *   fd2_promote_member_select_loop @ 0x3130A
- *   (all invoked when Up/Left wraps past the visible top).
- *
- * Cdecl, no params, void return. The binary's __CHK(0x18) stack-probe
- * prologue is compiler-generated and omitted here. All memmove/memset
- * traffic hits the mode13h aperture (real VGA RAM under DOS/4GW).
  * ---------------------------------------------------------------- */
 void fd2_animate_scroll_down_in_shop_dialog(void)
 {
@@ -487,17 +477,18 @@ void fd2_animate_scroll_down_in_shop_dialog(void)
     int step;
 
     for (step = 0; step < 3; step++) {
+        /* Rows 0..73 move to rows 6..79, bottom row first. */
         for (row = MENU_LIST_SCROLL_HEIGHT - MENU_LIST_SCROLL_STEP_ROWS - 1; row >= 0; row--) {
-            memmove((void *)(row * 0x140 +
+            memmove((void *)(row * SCREEN_PITCH +
                         PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, MENU_LIST_SCROLL_LEFT,
                                    MENU_LIST_SCROLL_TOP + MENU_LIST_SCROLL_STEP_ROWS)),
-                    (void *)(row * 0x140 +
+                    (void *)(row * SCREEN_PITCH +
                         PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, MENU_LIST_SCROLL_LEFT,
                                    MENU_LIST_SCROLL_TOP)),
                     MENU_LIST_SCROLL_WIDTH);
         }
         for (row = 0; row < (int)MENU_LIST_SCROLL_STEP_ROWS; row++) {
-            memset((void *)(row * 0x140 +
+            memset((void *)(row * SCREEN_PITCH +
                        PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, MENU_LIST_SCROLL_LEFT,
                                   MENU_LIST_SCROLL_TOP)),
                    MENU_LIST_SCROLL_BG_COLOR, MENU_LIST_SCROLL_WIDTH);
@@ -505,17 +496,18 @@ void fd2_animate_scroll_down_in_shop_dialog(void)
         delay(10);
     }
 
+    /* Final shift: rows 0..71 move to rows 8..79, bottom row first. */
     for (row = MENU_LIST_SCROLL_HEIGHT - MENU_LIST_SCROLL_LAST_STEP_ROWS - 1; row >= 0; row--) {
-        memmove((void *)(row * 0x140 +
+        memmove((void *)(row * SCREEN_PITCH +
                     PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, MENU_LIST_SCROLL_LEFT,
                                MENU_LIST_SCROLL_TOP + MENU_LIST_SCROLL_LAST_STEP_ROWS)),
-                (void *)(row * 0x140 +
+                (void *)(row * SCREEN_PITCH +
                     PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, MENU_LIST_SCROLL_LEFT,
                                MENU_LIST_SCROLL_TOP)),
                 MENU_LIST_SCROLL_WIDTH);
     }
     for (row = 0; row < (int)MENU_LIST_SCROLL_LAST_STEP_ROWS; row++) {
-        memset((void *)(row * 0x140 +
+        memset((void *)(row * SCREEN_PITCH +
                    PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, MENU_LIST_SCROLL_LEFT,
                               MENU_LIST_SCROLL_TOP)),
                MENU_LIST_SCROLL_BG_COLOR, MENU_LIST_SCROLL_WIDTH);
