@@ -1,6 +1,6 @@
-a881473fd25681908730ddf1bed4ef3cc5fc73001a14e61f2d6e71236bcff391
+fa0104082a71902bf911b635f436979d5bccbec8e8869fe9fb381c1279d241e4
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
-# 合併佇列寫入：主線合併 fd2_backup_dialog_area_to_buffer 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_backup_dialog_area_to_buffer` 的 commit 與它送件的機器碼比對。
+# 合併佇列寫入：主線合併 fd2_wait_n_bios_ticks 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_wait_n_bios_ticks` 的 commit 與它送件的機器碼比對。
 # ADVANCED 2026-12-09 (second): the merged stage-3 units looked at again under WPP386. Seven
 #   functions rewritten toward the original's instructions, behaviour unchanged:
 #   fd2_ai_score_item_use (0x1567E), fd2_blit_animated_tile_at_pos (0x12AC6),
