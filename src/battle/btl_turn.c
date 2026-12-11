@@ -414,26 +414,50 @@ int fd2_collect_dead_char_drops(uint32 out_buffer)
 /* ----------------------------------------------------------------
  * fd2_collect_pending_death_drops @ 0x1B6B7
  *
- * Same as collect_dead_char_drops but accepts any type != 0xFF
- * (not just type==3).
+ * Gather the drops of the units that have just been killed but are
+ * not marked dead yet. Scans all data_fd2_battle_runtime_char_count
+ * records of the battle runtime_char array, whatever their team, and
+ * for every unit without CHARFLAG_DEAD whose drop.kind is not
+ * DROP_NONE and whose hp_current is 0, copies its drop_record to
+ * out_buffer; the records are packed one after another in array
+ * order. The units themselves are not modified.
+ *
+ * out_buffer is the address of the caller's drop_record buffer; the
+ * function does not bound the number of records written. Returns the
+ * number of records copied.
+ *
+ * The four callers (fd2_execute_ai_physical_attack,
+ * fd2_player_inline_action_menu_dispatch, fd2_spell_selection_menu_main
+ * and fd2_apply_use_effect_dispatch) call it once the action has been
+ * resolved, then run fd2_play_death_animation_and_mark_dead and hand
+ * the buffer and the count to fd2_process_battle_drop_entries.
  * ---------------------------------------------------------------- */
 int fd2_collect_pending_death_drops(uint32 out_buffer)
 {
     int drop_count;
-    int i;
-    uint8 *pChar;
+    int char_idx;
+    runtime_char *unit;
 
     drop_count = 0;
-    for (i = 0; i < (int)data_fd2_battle_runtime_char_count; i++) {
-        pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-              + i * RUNTIME_CHAR_SIZE;
-        if ((pChar[5] & CHARFLAG_DEAD) == 0 &&
-            pChar[0x31] != DROP_NONE &&
-            *(uint16 *)(pChar + 0x40) == 0) {
-            memmove((void *)(out_buffer + drop_count * (int)sizeof(drop_record)),
-                    pChar + offsetof(runtime_char, drop), sizeof(drop_record));
-            drop_count++;
+    /* The three skips are written as `continue`: the original puts the
+     * increment in front of the loop test and every skip jumps back to
+     * it (0x1B6CC-0x1B6CF, 0x1B6F1, 0x1B6FD, 0x1B705). */
+    for (char_idx = 0;
+         char_idx < data_fd2_battle_runtime_char_count;
+         char_idx++) {
+        unit = &data_fd2_battle_runtime_char_array_ptr[char_idx];
+        if (unit->flags & (int)CHARFLAG_DEAD) {     /* 0x1B6ED TEST byte */
+            continue;
         }
+        if (unit->drop.kind == DROP_NONE) {
+            continue;
+        }
+        if (unit->hp_current > 0) {                 /* 0x1B703-0x1B705 TEST / JG */
+            continue;
+        }
+        memmove((void *)(out_buffer + drop_count * (int)sizeof(drop_record)),
+                &unit->drop, sizeof(drop_record));
+        drop_count++;
     }
     return drop_count;
 }
