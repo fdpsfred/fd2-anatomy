@@ -54,29 +54,31 @@ int /* enum party_item_result */ fd2_any_char_has_item(int item_id)
 /* ----------------------------------------------------------------
  * fd2_find_template_char_by_id @ 0x24BDE  (1 caller)
  *
- * Linear-scans the menu/template party roster (buffer ptr at
- * data_fd2_shared_menu_party_roster_buffer_ptr, 0x50-byte stride,
- * count at data_fd2_shared_menu_party_member_count) for an entry
- * whose char_id byte at offset +0x08 equals char_id. Returns 1 on
- * the first match, 0 if the scan exhausts.
+ * Reports whether the party roster holds the character char_id.
+ * Scans the roster entries 0 .. data_fd2_shared_menu_party_member_count-1
+ * (runtime_char records in the buffer that
+ * data_fd2_shared_menu_party_roster_buffer_ptr points to) and compares
+ * each entry's char_id with the argument. Returns 1 at the first match,
+ * 0 when no entry matches (also when the count is 0 or negative).
  *
- * Byte-identical duplicate of fd2_check_party_has_char_id @ 0x33499
- * (Watcom emitted the same body into two translation units). This
- * copy resides in the battle/spell address range.
+ * char_id is compared as a full 32-bit value with the zero-extended
+ * byte, so a value above 0xFF never matches.
  *
- * Caller: fd2_chapter_23_end uses it as the "蜜蒂 (char_id 0x12) is
- * in the party" predicate for the Phase-1 conditional joins.
- *
- * Cdecl, 1 stack param; int return. The binary's __CHK(8) stack-probe
- * prologue is compiler-generated and omitted here. EBX is callee-saved.
+ * Same instruction sequence as fd2_check_party_has_char_id @ 0x33499;
+ * the two copies live in different parts of the executable. The only
+ * caller is fd2_chapter_23_end (0x24838), which asks whether 蜜蒂
+ * (CHAR_MITTI) is in the party.
  * ---------------------------------------------------------------- */
-int fd2_find_template_char_by_id(uint32 char_id)
+int fd2_find_template_char_by_id(uint32 /* enum char_id */ char_id)
 {
-    int idx;
+    int i;
 
-    for (idx = 0; (int32)data_fd2_shared_menu_party_member_count > idx; idx++) {
-        if (*(uint8 *)(idx * 0x50 + 8 +
-                       data_fd2_shared_menu_party_roster_buffer_ptr) == char_id) {
+    for (i = 0; i < data_fd2_shared_menu_party_member_count; i++) {
+        /* The roster pointer is read through its address as a runtime_char *:
+         * converting the uint32 value instead adds the pointer to i * 0x50
+         * (ADD EAX,[ptr]) where the original (0x24BFA-0x24C0A) keeps
+         * i * 0x50 in EBX and addresses [EBX+EAX+8]. */
+        if ((*(runtime_char **)&data_fd2_shared_menu_party_roster_buffer_ptr)[i].char_id == char_id) {
             return 1;
         }
     }
