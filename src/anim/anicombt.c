@@ -724,50 +724,46 @@ void fd2_show_damage_number(uint32 amount, uint32 marker_char, uint32 target_idx
 /* ----------------------------------------------------------------
  * fd2_show_miss_indicator @ 0x1E1DC (13 callers)
  *
- * Enqueue a 4-slot "MISS" floating indicator over a target's tile. Sibling
- * producer to fd2_show_damage_number for the FX queue consumed by
- * fd2_animate_spell_projectile_paths: when an attack misses or a target
- * dodges/resists, four queue slots are appended so a fixed 4-sprite "MISS"
- * sequence rises over the target's head. Called by every
- * apply_use_effect / apply_attack_spell / cast_*_spell / execute_offensive_*
- * path after a hit roll fails.
+ * Queue the floating "MISS" mark over one unit. The spell and item effect
+ * functions call it for a target the effect failed on; the mark is drawn
+ * later by fd2_animate_spell_projectile_paths, together with the damage
+ * numbers queued by fd2_show_damage_number.
  *
- * Parameters (__cdecl, 1 arg):
- *   target_idx   runtime-char index whose tile the indicator floats over
+ * Parameters (cdecl, 1 stack argument):
+ *   target_idx   runtime_char index of the unit the mark floats over. The
+ *                whole dword indexes the runtime_char array; only its low
+ *                byte is stored in the queue.
  *
- * Viewport cull (identical predicate to fd2_show_damage_number): the x test
- * uses origin_x-1 as an exclusive lower / origin_x+max_x as an exclusive
- * upper bound; the y test uses origin_y-1 as an inclusive lower /
- * origin_y+max_y as an inclusive upper bound. If the target is outside the
- * battle view window, nothing is enqueued and the queue count is unchanged.
+ * Nothing is queued when the unit is outside the battle view window. The
+ * test is the one of fd2_show_damage_number and is not symmetric: column
+ * origin_x - 1 is rejected and column origin_x + width is rejected, but row
+ * origin_y - 1 and row origin_y + height are both accepted.
  *
- * For each of the four sprite slots (char_iter 0..3):
- *   - x_offset_queue[base+char_iter]       = (char_iter==1) ? 8 : char_iter*5+2
- *     (5px-per-row layout, with the second sprite nudged to row 8 instead of 7)
- *   - target_char_idx_queue[base+char_iter] = target_idx
- *   - sprite_id_queue[base+char_iter]       = miss_indicator_sprite_ids[char_iter]
- * Finally the queue count (spell_aoe_count_and_fx_queue_idx) advances by 4.
- *
- * The 4 sprite ids are primed from the live table @ 0x5204A (loaded as one
- * dword into a 4-byte work buffer, then read back per slot). The original
- * tail-jumps into the shared epilogue; reproduced here as the return.
+ * Otherwise FLOATING_DAMAGE_SPRITES_PER_ENTRY slots are appended to the three
+ * floating damage queues, slot i (0..3) holding:
+ *   - sprite id   the i-th glyph of "MISS" (sprites 0x74 'M', 0x75 'I',
+ *                 0x76 'S', 0x76 'S' of the UI sprite sheet)
+ *   - x offset    i * FLOATING_DAMAGE_SPRITE_STEP_X + 2 pixels from the left
+ *                 edge of the unit's tile, one pixel more for slot 1: 2, 8,
+ *                 12, 17 (the 'I' is one pixel narrower than the others)
+ *   - target      target_idx
+ * and the queue length (data_fd2_battle_spell_aoe_count_and_fx_queue_idx)
+ * grows by FLOATING_DAMAGE_SPRITES_PER_ENTRY. The length is not checked
+ * against FLOATING_DAMAGE_QUEUE_CAPACITY.
  * ---------------------------------------------------------------- */
 void fd2_show_miss_indicator(uint32 target_idx)
 {
-    runtime_char *target;
-    uint8 sprite_ids[4];
-    uint32 char_iter;
+    /* Sprite ids of 'M', 'I', 'S', 'S'. The original copies these 4 bytes
+     * from 0x5204A into the frame as one dword (0x1E1EE-0x1E1F3). */
+    uint8 sprite_ids[FLOATING_DAMAGE_SPRITES_PER_ENTRY] = { 0x74, 0x75, 0x76, 0x76 };
     int target_x;
     int target_y;
+    int slot;
 
-    /* prime the 4-byte work buffer with the miss-indicator sprite ids */
-    memcpy(sprite_ids, data_fd2_battle_miss_indicator_sprite_ids, 4);
+    target_x = data_fd2_battle_runtime_char_array_ptr[target_idx].pos_x;
+    target_y = data_fd2_battle_runtime_char_array_ptr[target_idx].pos_y;
 
-    target = &data_fd2_battle_runtime_char_array_ptr[target_idx];
-    target_x = target->pos_x;
-    target_y = target->pos_y;
-
-    /* viewport cull (see header: asymmetric x<= / y< lower-edge tests) */
+    /* Only a unit inside the battle view window gets a mark. */
     if ((target_x <= (int)data_fd2_battle_view_window_origin_x - 1) ||
         (target_x >= (int)(data_fd2_battle_view_window_origin_x +
                            data_fd2_battle_view_window_width_tiles)) ||
@@ -777,22 +773,26 @@ void fd2_show_miss_indicator(uint32 target_idx)
         return;
     }
 
-    for (char_iter = 0; (int)char_iter < (int)FLOATING_DAMAGE_SPRITES_PER_ENTRY; char_iter++) {
-        if (char_iter == 1) {
+    for (slot = 0; slot < FLOATING_DAMAGE_SPRITES_PER_ENTRY; slot++) {
+        /* The product is written out in both branches: the original
+         * multiplies once, as bytes, before it tests the slot, then adds 3
+         * or 2 (0x1E26D-0x1E282). */
+        if (slot == 1) {
             data_fd2_battle_floating_damage_x_offset_queue
-                [data_fd2_battle_spell_aoe_count_and_fx_queue_idx + char_iter] = 8;
+                [data_fd2_battle_spell_aoe_count_and_fx_queue_idx + slot] =
+                    (uint8)(slot * FLOATING_DAMAGE_SPRITE_STEP_X + 3);
         } else {
             data_fd2_battle_floating_damage_x_offset_queue
-                [data_fd2_battle_spell_aoe_count_and_fx_queue_idx + char_iter] =
-                    (uint8)(char_iter * FLOATING_DAMAGE_SPRITE_STEP_X + 2);
+                [data_fd2_battle_spell_aoe_count_and_fx_queue_idx + slot] =
+                    (uint8)(slot * FLOATING_DAMAGE_SPRITE_STEP_X + 2);
         }
 
         data_fd2_battle_floating_damage_target_char_idx_queue
-            [data_fd2_battle_spell_aoe_count_and_fx_queue_idx + char_iter] =
+            [data_fd2_battle_spell_aoe_count_and_fx_queue_idx + slot] =
                 (uint8)target_idx;
         data_fd2_battle_floating_damage_sprite_id_queue
-            [data_fd2_battle_spell_aoe_count_and_fx_queue_idx + char_iter] =
-                sprite_ids[char_iter];
+            [data_fd2_battle_spell_aoe_count_and_fx_queue_idx + slot] =
+                sprite_ids[slot];
     }
 
     data_fd2_battle_spell_aoe_count_and_fx_queue_idx += FLOATING_DAMAGE_SPRITES_PER_ENTRY;
