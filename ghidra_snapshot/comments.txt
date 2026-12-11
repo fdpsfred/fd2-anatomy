@@ -876,29 +876,23 @@ One of the hottest functions in battle render path; every frame's background
 parallax-scrolling chapters (boats, rivers, lava) vs static-tile ones.
 
 === 00012263 [PLATE]
-fd2_tick_tile_event_animations -- advance the per-tile animation frame counter for every consumed event tile, so a just-consumed tile (opened chest / picked-up item / triggered event) redraws in its "open" / "empty" sprite frame.
+fd2_tick_tile_event_animations @ 0x12263
 
-Invoked once right after an event tile is marked consumed -- NOT a per-frame tick. Callers: fd2_handle_tile_event_interaction (field pickup), fd2_enemy_turn_action_dispatcher (enemy event-tile action, case 5), fd2_chapter_event_handler_37/3a/3d (scripted chapter pickups), fd2_load_save_and_init_engine (set up tiles already consumed in the loaded save).
+Redraw every taken chest open: for each tile of the battle map whose
+tile attribute is a chest (pickup class TILE_ATTR_PICKUP_CHEST) and
+whose tile event is marked taken in
+data_fd2_field_map_tile_event_consumed_flags_ptr, advance the tile id
+to the next tile (the open chest) and clear the tile's flags byte, so
+the tile no longer carries a tile event number. Tiles of the other
+pickup class (TILE_ATTR_PICKUP_BURIED) are left unchanged.
 
-Body:
-  __CHK(0x20);
-  for row = 0..data_fd2_battle_map_height_tiles - 1:
-    for col = 0..data_fd2_battle_map_width_tiles - 1:
-      fd2_read_tile_attribute_at_pos(col, row, &out_buf);    // out_buf: tile_meta_low(2B), tile_idx_combined(2B), tile_attr_flags(1B)
-      if ((tile_attr_flags & 0x60) == 0x20  &&  tile_event_consumed_flags[tile_idx_combined] != 0):
-        // Event tile that has been consumed (chest opened / item picked up / etc.):
-        tile_meta_addr = data_fd2_battle_tile_map_ptr + (row * data_fd2_battle_map_width_tiles + col) * 4;
-        *(short*)(tile_meta_addr + 4) += 1;                    // bump animation frame counter
-        *(byte *)(tile_meta_addr + 6) = 0;                     // reset animation phase flag
+Called once after a tile event is marked taken, not every frame:
+field pickups, the enemy event-tile action, scripted chapter pickups
+and the engine init after loading a save.
 
-Tile metadata (per-tile, 4 bytes):
-  +0  tile_idx_low_byte
-  +1  tile_idx_high_byte  (or terrain id)
-  +2  metadata
-  +3  some flags
-The +4 counter and +6 byte therefore land in the NEXT tile's record -- this is the intended stride semantics (see fd2_obfuscate_battle_tile_map for how the map is laid out).
-
-Drives visual state transitions for consumed event tiles (e.g., chest sprite switching from "closed" to "open" frame, then to "empty" frame).
+The tile id is advanced as the whole tile word (INC word at 0x122CD):
+a tile id of BATTLE_TILE_ID_MASK would carry into the path weight
+bits. The flags byte is cleared whole, battle marks included.
 
 === 000122dc [PLATE]
 fd2_paint_cursor_overlay_pattern — paint cursor highlight + range-indicator pattern around (cursor_world_x, cursor_world_y). Pattern shape determined by battle_anim_phase.

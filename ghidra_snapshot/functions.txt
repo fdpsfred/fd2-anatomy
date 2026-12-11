@@ -163,13 +163,13 @@
     var HASH:79fc983943d:4 | /uint | pTile_meta
     var Stack[-0x18]:4 | /uint | row_iter
 00012263 | 0x79 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_tick_tile_event_animations(void)
+    var EAX:4 | /undefined4 | tile_index
     var EAX:4 | /uint | tile_meta_addr
-    var EAX:4 | /uint | anim_counter_ptr
-    var EBX:4 | /uint | col
-    var ESI:4 | /uint | row
-    var Stack[-0x10]:2 | /ushort | tile_meta_low
-    var Stack[-0xc]:1 | /byte | tile_attr_flags
-    var Stack[-0xe]:2 | /ushort | tile_idx_combined
+    var EAX:4 | /fd2/battle/battle_tile * | tile
+    var EBX:4 | /int | col
+    var ESI:4 | /int | row
+    var HASH:3f361b5b0b:4 | /undefined4 | tile_map
+    var Stack[-0x10]:8 | /fd2/battle/tile_info | info
 000122dc | 0x41b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_paint_cursor_overlay_pattern(void)
     var EAX:4 | /uint | draw_x
     var HASH:3fd6bd3b74:4 | /uint | sprite_idx
