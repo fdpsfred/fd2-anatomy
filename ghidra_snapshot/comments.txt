@@ -3063,27 +3063,28 @@ The +data_fd2_dialog_blink_phase_oscillator offset makes the selected corner cyc
 menu_options is the *3 array (param_1); menu_state is the *2 array (param_2). void __cdecl.
 
 === 00017aa9 [PLATE]
-fd2_wait_n_bios_ticks(n_ticks) — busy-wait until the BIOS DOS tick counter (mem[0x40:6C], aka _DAT_0000046C) has advanced by at least `n_ticks` since the last call. One tick ≈ 55ms (18.2 Hz).
+fd2_wait_n_bios_ticks @ 0x17AA9  (96 callers)
 
-Both cache-stores read the BIOS tick as a SIGN-EXTENDED 16-bit word (asm: MOVSX EAX,word ptr [0x46C]; MOV [0x53A2C],EAX), NOT as a full 32-bit dword — identical to the sibling fd2_wait_one_bios_tick. The sign-extended int32 is stored verbatim, so a low word of 0xFFFF caches as 0xFFFFFFFF.
+Busy-waits until the BIOS timer (18.2 Hz, about 55 ms a tick) has
+advanced by at least n_ticks since the call began. The animation
+and cinematic code calls it to hold a frame for a fixed time.
 
-Body:
-  __CHK(4);
-  wait_n_bios_ticks_last_seen = (int32)(int16)*(word*)0x46C;   // sx16 store
-  do:
-    elapsed = (short)(*(word*)0x46C - wait_n_bios_ticks_last_seen);
-    if (elapsed < 0): elapsed += 0x10000;        // 16-bit wrap
-  while (elapsed < n_ticks);
-  wait_n_bios_ticks_last_seen = (int32)(int16)*(word*)0x46C;   // sx16 store; update reference for next call
+The tick on entry is remembered in
+data_fd2_engine_wait_n_bios_ticks_last_seen, and every pass of the
+loop reads the tick again and subtracts that start value. The tick
+is a 16-bit word, sign-extended to 32 bits at each of the three
+reads (MOVSX at 0x17ABC, 0x17AC9 and 0x17AE4), so the difference
+goes negative when the word wraps past 0x7FFF or 0xFFFF; a negative
+difference gets 0x10000 added, which leaves the elapsed tick count
+in 0..0xFFFF.
 
-Note: Ghidra decompile renders the subtract as `_DAT_0000046c - _DAT_0000046c` (= 0) — that's a decompile artifact; actual asm reads `wait_n_bios_ticks_last_seen` as the second operand.
+n_ticks is compared as a signed value (JL at 0x17ADD): 0, or a
+value of 0x80000000 and above, returns after a single pass.
 
-Private state global wait_n_bios_ticks_last_seen (0x53A2C) — only read/written by this function.
+On the way out the global is set from a third read of the tick
+(0x17ADF), not from the read that ended the loop.
 
-Common usage:
-  wait_n_bios_ticks(1)  → ~55ms (one BIOS frame; cursor blink, sprite step)
-  wait_n_bios_ticks(2)  → ~110ms (general animation pacing)
-  wait_n_bios_ticks(6)  → ~330ms (longer pause, e.g., post-cast hold)
+No return value.
 
 === 00017aed [PLATE]
 fd2_open_char_status_screen(char_idx) -> void

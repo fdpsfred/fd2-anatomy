@@ -725,7 +725,7 @@
     var HASH:3ffdd0a9ad:4 | /uint | cursor_y
     var Stack[-0x14]:4 | /uint | saved_fb_base
     var Stack[-0x28]:20 | /byte[20] | corner_offs
-00017aa9 | 0x44 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_wait_n_bios_ticks(uint param_1)
+00017aa9 | 0x44 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_wait_n_bios_ticks(uint n_ticks)
     var EAX:4 | /uint | elapsed
 00017aed | 0x282 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_open_char_status_screen(uint char_idx)
     var AL:1 | /byte | input_byte
