@@ -142,104 +142,104 @@ void fd2_blit_animated_tile_at_pos(uint32 buf, int32 tile_x, int32 tile_y)
 /* ----------------------------------------------------------------
  * fd2_blit_scaled_tile_map_view @ 0x1F558 (2 callers)
  *
- * Software rasterizer: scale-render the battle tile map into
- * data_fd2_large_game_state_buffer_ptr + 0x504 (row 1 of a 320x192
- * surface) at an arbitrary zoom factor. Used by the tactical-overview
- * zoom animation (fd2_open_tactical_overview_zoom) and the earthquake
- * spell screen-shake (fd2_cast_earthquake_spell_with_screen_shake).
+ * Draw the battle map scaled into the battle view of the screen-sized
+ * work area: a BATTLE_VIEW_WIDTH x BATTLE_VIEW_HEIGHT (312x192) rectangle
+ * at column 4 of row 4 (data_fd2_graphics_work_area_ptr +
+ * BATTLE_VIEW_SCREEN_OFFSET). The whole work area (SCREEN_SIZE bytes) is
+ * cleared to colour 0 first, so the parts of the view outside the map
+ * stay colour 0. Callers: the zoom animation of the tactical overview
+ * (fd2_open_tactical_overview_zoom) and the earthquake spell's screen
+ * shake (fd2_cast_earthquake_spell_with_screen_shake); both copy the
+ * view to the screen themselves.
  *
- * Coordinate format: 12.12 fixed-point, 0xC00 fixed units = 1 tile.
- * (src_cx_fp, src_cy_fp) is the screen-center source position; scale is
- * the per-pixel source step (0xC00 fixed = 1 tile = 24 source pixels, so
- * 0x80 = 1 source pixel = 1:1; smaller = more zoomed in).
+ * Source coordinates are fixed point in SCALED_BLIT_FP_PIXEL (0x80) units
+ * per map pixel, so one tile is SCALED_BLIT_FP_TILE (0xC00).
+ * (src_cx_fp, src_cy_fp) is the map point drawn at the centre of the
+ * view. scale is the source step per output pixel: SCALED_BLIT_FP_PIXEL
+ * draws at 1:1, a smaller step magnifies and a larger one shrinks the map.
+ * The top left output pixel samples the centre minus scale times half the
+ * view (BATTLE_VIEW_WIDTH / 2 columns, BATTLE_VIEW_HEIGHT / 2 rows); that
+ * point is split into a tile and a position inside it, rounded toward
+ * minus infinity.
  *
- * Top-left source = center - scale*(half-extent):
- *   src_x_fp = src_cx_fp - scale*0x9C   (0x9C = 156 = 312/2 cols)
- *   src_y_fp = src_cy_fp - scale*0x60   (0x60 =  96 = 192/2 rows)
- * Split into whole-tile index (/0xC00, floored toward -inf via the
- * negative-remainder fixups) and sub-tile offset (%0xC00).
- *
- * Per output pixel the sub-tile fixed coord is divided by 0x80 to pick
- * a 0..23 byte within the 24x24 tile sprite (0xC00/0x80 = 24); rows use
- * stride 0x18 (24 bytes/tile row). tile_data_table is a caller-provided
- * table of 0x40-stride rows, each entry a 4-byte absolute sprite-data
- * pointer for cell (tile_y*0x40 + tile_x). Out-of-map cells are left as
- * the memset-cleared background.
- *
- * Globals:
- *   data_fd2_large_game_state_buffer_ptr (0x53A49) — output surface
- *   data_fd2_battle_map_width_tiles  (0x53AC1) — column bound
- *   data_fd2_battle_map_height_tiles (0x53AC5) — row bound
- *
- * Cdecl, 4 stack params; void return. The binary's __CHK(0x3C)
- * stack-probe prologue is compiler-injected, not emitted here.
+ * tile_data_table is a table the caller fills: entry
+ * y * SCALED_TILE_TABLE_COLS + x points to the unpacked TILE_SIZE x
+ * TILE_SIZE image (TILE_SIZE bytes per row) of map tile (x, y). Each
+ * output pixel copies the image byte at (position inside the tile) /
+ * SCALED_BLIT_FP_PIXEL. Rows whose tile is outside
+ * [0, data_fd2_battle_map_height_tiles) and pixels whose tile is outside
+ * [0, data_fd2_battle_map_width_tiles) are not drawn. Within a drawn row
+ * the table entries of tiles left or right of the map are read too (on
+ * map row 0 that can be before the table), but their values are not used.
  * ---------------------------------------------------------------- */
 void fd2_blit_scaled_tile_map_view(uint32 src_cx_fp, uint32 src_cy_fp,
                                    uint32 scale, uint32 tile_data_table)
 {
-    uint32 src_x_fp;
-    int32 src_y_start;
-    uint32 tile_x;
-    uint32 tile_y;
-    uint32 sub_tile_x;
-    uint32 src_y_fp;
-    uint32 subtile_y_byte;
-    uint32 tile_data_base;
-    uint32 src_x_step;
-    uint32 tile_x_step;
-    uint32 out_row;
-    uint32 out_col;
-    uint32 out_row_ptr;
+    int32 src_x;
+    int32 src_y;
+    int32 left_tile_x;
+    int32 left_sub_x;
+    int32 tile_x;
+    int32 sub_x;
+    int32 tile_y;
+    int32 sub_y;
+    int32 tile_row_offset;
+    uint8 *tile_row;
+    uint8 *out_row_ptr;
+    int32 out_row;
+    int32 out_col;
 
-    src_x_fp = src_cx_fp + scale * -(int)(BATTLE_VIEW_WIDTH / 2);
-    src_y_start = (int)src_cy_fp + (int)scale * -(int)(BATTLE_VIEW_HEIGHT / 2);
-    tile_x = (int)src_x_fp / (int)SCALED_BLIT_FP_TILE;
-    sub_tile_x = (int)src_x_fp % (int)SCALED_BLIT_FP_TILE;
-    tile_y = src_y_start / (int)SCALED_BLIT_FP_TILE;
-    src_y_fp = src_y_start % (int)SCALED_BLIT_FP_TILE;
-    if ((int)src_y_fp < 0) {
-        src_y_fp = src_y_fp + SCALED_BLIT_FP_TILE;
-        tile_y = tile_y - 1;
+    src_x = src_cx_fp - scale * (BATTLE_VIEW_WIDTH / 2);
+    src_y = src_cy_fp - scale * (BATTLE_VIEW_HEIGHT / 2);
+
+    /* Whole tile and position inside it; the division rounds toward
+     * zero, so a negative remainder is moved into the tile to the left
+     * (above) to round toward minus infinity. */
+    tile_x = src_x / SCALED_BLIT_FP_TILE;
+    sub_x = src_x % SCALED_BLIT_FP_TILE;
+    tile_y = src_y / SCALED_BLIT_FP_TILE;
+    sub_y = src_y % SCALED_BLIT_FP_TILE;
+    if (sub_y < 0) {
+        sub_y += SCALED_BLIT_FP_TILE;
+        tile_y--;
     }
-    if ((int)sub_tile_x < 0) {
-        sub_tile_x = sub_tile_x + SCALED_BLIT_FP_TILE;
-        tile_x = tile_x - 1;
+    if (sub_x < 0) {
+        sub_x += SCALED_BLIT_FP_TILE;
+        tile_x--;
     }
+    left_tile_x = tile_x;
+    left_sub_x = sub_x;
 
-    out_row_ptr = (uint32)data_fd2_graphics_work_area_ptr + BATTLE_VIEW_SCREEN_OFFSET;
-    memset((void *)data_fd2_graphics_work_area_ptr, 0, SCREEN_SIZE);
+    out_row_ptr = data_fd2_graphics_work_area_ptr + BATTLE_VIEW_SCREEN_OFFSET;
+    memset(data_fd2_graphics_work_area_ptr, 0, SCREEN_SIZE);
 
-    for (out_row = 0; (int)out_row < (int)BATTLE_VIEW_HEIGHT; out_row = out_row + 1) {
-        subtile_y_byte = ((int)src_y_fp / (int)SCALED_BLIT_FP_PIXEL) * TILE_SIZE;
-        if ((int)tile_y >= 0 && (int)tile_y < (int)data_fd2_battle_map_height_tiles) {
-            tile_data_base =
-                *(int *)((tile_y * SCALED_TILE_TABLE_COLS + tile_x) * 4 + tile_data_table) +
-                subtile_y_byte;
-            src_x_step = sub_tile_x;
-            tile_x_step = tile_x;
-            for (out_col = 0; (int)out_col < (int)BATTLE_VIEW_WIDTH; out_col = out_col + 1) {
-                if ((int)tile_x_step >= 0 &&
-                    (int)tile_x_step < (int)data_fd2_battle_map_width_tiles) {
-                    *(uint8 *)(out_col + out_row_ptr) =
-                        *(uint8 *)(((int)src_x_step / (int)SCALED_BLIT_FP_PIXEL) + tile_data_base);
+    for (out_row = 0; out_row < BATTLE_VIEW_HEIGHT; out_row++) {
+        tile_row_offset = sub_y / SCALED_BLIT_FP_PIXEL * TILE_SIZE;
+        if (tile_y >= 0 && tile_y < data_fd2_battle_map_height_tiles) {
+            /* Read even for a tile outside the map; used only inside it. */
+            tile_row = (uint8 *)((uint32 *)tile_data_table)
+                [tile_y * SCALED_TILE_TABLE_COLS + tile_x] + tile_row_offset;
+            for (out_col = 0; out_col < BATTLE_VIEW_WIDTH; out_col++) {
+                if (tile_x >= 0 && tile_x < data_fd2_battle_map_width_tiles) {
+                    out_row_ptr[out_col] = tile_row[sub_x / SCALED_BLIT_FP_PIXEL];
                 }
-                src_x_step = src_x_step + scale;
-                if ((int)src_x_step > (int)SCALED_BLIT_FP_TILE - 1) {
-                    tile_x_step = tile_x_step + 1;
-                    src_x_step = src_x_step - SCALED_BLIT_FP_TILE;
-                    tile_data_base =
-                        *(int *)((tile_y * SCALED_TILE_TABLE_COLS + tile_x_step) * 4 +
-                                 tile_data_table) +
-                        subtile_y_byte;
+                sub_x += scale;
+                if (sub_x >= SCALED_BLIT_FP_TILE) {
+                    tile_x++;
+                    sub_x -= SCALED_BLIT_FP_TILE;
+                    tile_row = (uint8 *)((uint32 *)tile_data_table)
+                        [tile_y * SCALED_TILE_TABLE_COLS + tile_x] + tile_row_offset;
                 }
             }
         }
-        src_y_fp = src_y_fp + scale;
-        if ((int)src_y_fp > (int)SCALED_BLIT_FP_TILE - 1) {
-            tile_y = tile_y + 1;
-            src_y_fp = src_y_fp - SCALED_BLIT_FP_TILE;
+        tile_x = left_tile_x;
+        sub_x = left_sub_x;
+        sub_y += scale;
+        if (sub_y >= SCALED_BLIT_FP_TILE) {
+            tile_y++;
+            sub_y -= SCALED_BLIT_FP_TILE;
         }
-        out_row_ptr = out_row_ptr + SCREEN_PITCH;
+        out_row_ptr += SCREEN_PITCH;
     }
 }
 
