@@ -1,6 +1,6 @@
-7ff7283a79e7b936c1c3d195a4b173275aed76b1ca3e0080c66ae6feb7c9d3c2
+88ace08113bb3fbfae7d506065e6bbaa334002322544cc148455e91a363c418a
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
-# 合併佇列寫入：主線合併 fd2_find_equipped_item_by_kind 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_find_equipped_item_by_kind` 的 commit 與它送件的機器碼比對。
+# 合併佇列寫入：主線合併 fd2_add_item_to_inventory 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_add_item_to_inventory` 的 commit 與它送件的機器碼比對。
 # ADVANCED 2026-12-09 (second): the merged stage-3 units looked at again under WPP386. Seven
 #   functions rewritten toward the original's instructions, behaviour unchanged:
 #   fd2_ai_score_item_use (0x1567E), fd2_blit_animated_tile_at_pos (0x12AC6),

@@ -1,4 +1,5 @@
 func	reason	unit
+fd2_add_item_to_inventory	案例集沒有走到	fd2_add_item_to_inventory
 fd2_ai_score_item_use	案例集沒有走到	fd2_ai_score_item_use
 fd2_animate_spell_impact_per_target	案例集沒有走到	fd2_load_save_and_init_engine
 fd2_animate_spell_overlay_blink	案例集沒有走到	fd2_load_save_and_init_engine
