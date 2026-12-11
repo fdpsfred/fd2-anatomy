@@ -1878,7 +1878,7 @@
     var Stack[-0x40]:4 | /uint | palette_B
     var Stack[-0x42]:1 | /byte | tile_attr_byte
     var Stack[-0x48]:6 | /byte[6] | tile_attr_buf
-000286bd | 0xc7 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_interpolate_palette_range_toward_color(uint param_1, uint param_2, uint param_3, int start_idx, int end_idx, int blend)
+000286bd | 0xc7 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_interpolate_palette_range_toward_color(uint start_idx, uint end_idx, uint blend, uint target_r, uint target_g, uint target_b)
     var HASH:41fff1d2f07:4 | /uint | rgb_off
 00028784 | 0x2e8 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_figani_char_intro_animation(uint char_idx)
     var EAX:4 | /uint | fb_workbuf

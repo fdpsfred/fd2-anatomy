@@ -10751,29 +10751,32 @@ compiler-injected. Self-contained epilogue, explicit RET at 0x286BC.
 Caller: fd2_play_spell_cast_sequence (only) via the spell handler table @ 0x51D01.
 
 === 000286bd [PLATE]
-fd2_interpolate_palette_range_toward_color(int start_idx, int end_idx, uint blend, byte R, byte G, byte B) -> void  [__cdecl]
+fd2_interpolate_palette_range_toward_color @ 0x286BD
 
-Linearly interpolate a contiguous VGA-palette range [start_idx, end_idx) between the
-original palette stored in _vga_palette_data ([0x53A65]) and a target colour (R, G, B).
+Writes palette entries start_idx up to, but not including, end_idx
+of the base palette (data_fd2_vga_palette_data_ptr) to the VGA DAC,
+each component blended toward the target colour (target_r,
+target_g, target_b):
 
-Formula (per palette index i, per component c ∈ {R, G, B}):
-  out_c = target_c + (_vga_palette_data[i*3 + c] - target_c) × blend / 0x28
+  out = (base - target) * blend / PALETTE_BLEND_FULL + target
 
-Boundaries:
-  blend == 0x28 (40) → out = original palette         (full source)
-  blend == 0        → out = (R, G, B) flat             (full target)
+blend = PALETTE_BLEND_FULL writes the base palette unchanged,
+blend = 0 writes the flat target colour. Callers step blend down to
+0 to wash the screen into the colour (the red wash of
+fd2_title_attract_and_main_menu, the summon strobe of the spell
+cinematic) or up from 0 to bring the base palette back. The base
+palette itself is not modified.
 
-DAC writes (Mode-13h DAC ports):
-  outp(0x3C8, i)          // select palette index
-  outp(0x3C9, new_R)
-  outp(0x3C9, new_G)
-  outp(0x3C9, new_B)
-
-Callers:
-  fd2_execute_summon_spell_cast       @ 0x27FC9 — used in cinematic palette blends mid-cast
-  fd2_play_ending_and_record_clear    @ 0x1F894 — Phase 6 red-tint and Phase 7 cyan-tint fades
-
-System=graphics (palette-range linear interpolation primitive toward an arbitrary target colour).
+Args (cdecl, all on the stack):
+  start_idx - first palette index written
+  end_idx   - end of the range, not written; compared signed
+              against the running index, so nothing is written
+              when it is not above start_idx. Every caller passes
+              VGA_DAC_LAST_INDEX, so entry 0xFF is never blended.
+  blend     - blend amount, 0 .. PALETTE_BLEND_FULL; multiplied
+              and divided signed
+  target_r, target_g, target_b - target colour; only the low byte
+              of each is read
 
 === 00028784 [PLATE]
 fd2_play_figani_char_intro_animation(uint char_unit_id) -> void  [__cdecl]
