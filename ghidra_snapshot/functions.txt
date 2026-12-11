@@ -2126,12 +2126,12 @@
 0002d31b | 0x77 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_close_intro_dialog_with_slide_out(void)
     var EAX:4 | /uint | panel_y
     var EBX:4 | /uint | frame_iter
-0002d392 | 0x6d | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_load_chapter_shop_item_ids(uint param_1)
-    var EAX:4 | /uint | src_byte
-    var EBP:4 | /uint | max_count
-    var EDI:4 | /uint | table_off
-    var EDX:4 | /uint | iter
-    var ESI:4 | /uint | out_count
+0002d392 | 0x6d | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_load_chapter_shop_item_ids(uchar * out_buf)
+    var EAX:4 | /uchar * | src
+    var EBP:4 | /int | list_len
+    var EDI:4 | /uint | list_offset
+    var EDX:4 | /int | i
+    var ESI:4 | /int | count
 0002d3ff | 0x117 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_money_increment(uint param_1)
     var EAX:4 | /uint | screen_pos
     var EBX:4 | /uint | digit_iter

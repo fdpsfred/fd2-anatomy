@@ -12428,51 +12428,34 @@ fd2_close_status_screen_with_slide_out @ 0x196CB but for the chapter-transition 
 System=event (chapter-intro dialog cleanup with 5-frame slide-down + framebuffer restore).
 
 === 0002d392 [PLATE]
-fd2_load_chapter_party_roster(byte *out_buf) -> int  [__cdecl]
-(name is a misnomer: loads the chapter-intro SHOP inventory item-id list,
- NOT a party roster -- rename pending.)
+fd2_load_chapter_shop_item_ids @ 0x2D392  (1 caller)
 
-Extract the active shop tier's item-id list for the chapter-intro shop menu
-from the cached chapter-intro metadata entry
-(data_fd2_chapter_intro_active_metadata_entry_ptr @ [0x54137]) into the
-caller's out_buf, stopping at the first 0xFF empty-slot sentinel or the
-tier-specific cap. Returns the number of item ids written.
+Copies the goods list of the shop chosen on the town menu out of the
+current town's chapter-intro metadata entry
+(data_fd2_chapter_intro_active_metadata_entry_ptr) into out_buf and
+returns how many item ids it copied. The shop is picked by
+data_fd2_ui_town_menu_cursor:
+  TOWN_MENU_WEAPON_SHOP: weapon_shop_items, at most
+                         CHAPTER_SHOP_WEAPON_SLOTS (12) ids
+  TOWN_MENU_ITEM_SHOP:   item_shop_items, at most
+                         CHAPTER_SHOP_ITEM_SLOTS (8) ids
+  any other option:      mystery_shop_items, at most
+                         CHAPTER_SHOP_ITEM_SLOTS (8) ids
+The copy stops early at the first ITEM_ID_EMPTY (0xFF) slot, which is
+not copied.
 
-Sole caller: fd2_run_chapter_intro_menu_main @ 0x2E341, which passes a 12-byte
-stack buffer, stores the count in menu_visible_item_count, and forwards the
-buffer to fd2_run_buy_item_menu as the shop item-id array.
+out_buf: buffer of at least CHAPTER_SHOP_WEAPON_SLOTS bytes. The sole
+caller, fd2_run_chapter_intro_menu_main (call at 0x2E4E9), passes a
+12-byte stack buffer and hands it to fd2_run_buy_item_menu as the
+shop's item-id list.
 
-=== Shop tier / source-array selection by data_fd2_chapter_intro_menu_cursor_state @ [0x5412B] ===
-
-The offsets index the three shop arrays inside the chapter_intro_metadata_entry
-struct (see fd2_get_chapter_intro_metadata_entry: +3 bWeapons[12], +0xF
-bItems[8], +0x17 bMystery[8]):
-
-  state == 1: cap = 0xC item ids, source offset within metadata = 0x03  (weapons)
-  state == 3: cap = 8  item ids, source offset = 0x0F                   (items)
-  else:        cap = 8  item ids, source offset = 0x17                  (mystery)
-
-=== Copy loop ===
-
-  out_count = 0
-  For iter in 0..cap-1:
-    src_byte = metadata_entry_ptr + source_offset + iter
-    if *src_byte == 0xFF:  break             // empty-slot sentinel
-    out_buf[out_count] = *src_byte
-    out_count += 1
-
-  return out_count
-
-Bytes are item IDs (0x00..0xD6) with 0xFF as the empty-slot sentinel.
-out_count and iter are tracked separately to mirror the disassembly, but since
-0xFF only breaks (never skips), out_count == iter at every step.
-
-=== Globals touched ===
-
-[0x5412B]  data_fd2_chapter_intro_menu_cursor_state         Selects shop tier -> source offset + cap.
-[0x54137]  data_fd2_chapter_intro_active_metadata_entry_ptr  Cached chapter_intro_metadata_entry; shop item-id source.
-
-System=ui_menu (chapter intro shop: provides the active-tier item-id list to the buy-menu loop).
+The original reloads the metadata entry pointer and reads the source
+byte twice on every iteration (0x2D3E4-0x2D3ED compare, 0x2D3D9 copy);
+the two dereferences of src below reproduce that. In the original the
+epilogue at 0x2D3F8 is shared through JMPs by four menu loops
+(fd2_party_roster_class_select_loop, fd2_save_slot_selector_ui,
+fd2_revive_member_select_loop, fd2_promote_member_select_loop), a
+compiler tail merge; each keeps its own epilogue in src/.
 
 === 0002d3ff [PLATE]
 fd2_animate_money_increment(uint delta) -> void  [__cdecl]
