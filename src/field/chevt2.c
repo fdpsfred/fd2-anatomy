@@ -1341,31 +1341,27 @@ void fd2_chapter_event_handler_4d__ch29_dragon_down_2(uint32 event_arg)
 
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_4e__ch29_dragon_down_3 @ 0x35ED2
- *   (0 direct callers; dispatch table @ 0x51B91, entry @ 0x51CC9)
+ *   (0 direct callers; data_fd2_chapter_event_handler_table @ 0x51B91,
+ *    entry 0x4E @ 0x51CC9)
  *
- * LIVE (ch29) -- reached via the FDFIELD kill-drop path (not a turn-event /
- * tile-step hook, which is why earlier hook-only scans mislabeled it unref/cut).
- * ch29 char_spawn_record[2] = a defense-core dragon (enemy_data 37, char_id 0x69,
- * lv30) carries pickup_kind=2 param=0x4E, so when the dragon falls
- * fd2_process_battle_drop_entries dispatches consequence[0x4E]. Dispatch-table
- * signature is 1-arg cdecl (void fn(uint event_arg)); this handler does not read
- * the arg.
+ * Chapter 29 drop event. The chapter 29 battle setup gives spawn record 2
+ * (UNIT_THUNDER_DRAGON 雷龍, level 30) the drop {DROP_EVENT, 0x4E}, so when
+ * that unit is defeated fd2_process_battle_drop_entries calls this handler
+ * through the handler table with the drop recipient's index as event_arg.
+ * Like every entry of the table it takes one cdecl argument; this handler
+ * does not read it.
  *
- * Effect: set tile_event_consumed_flags[0x14] = 1 (no other side effects) -- marks
- * this ch29 defense-core dragon destroyed (one of the 3-dragon objective progress
- * flags 0x12/0x13/0x14 set by handlers 0x49/0x4D/0x4E).
- *
- * In the binary the body is a self-contained 10-byte stub (no borrowed tail, and
- * nothing tail-JMPs into it): PUSH 4; CALL __CHK; MOV EAX, [tile_event_consumed_flags_ptr];
- * MOV byte [EAX + 0x14], 1; RET. The single byte store below is the only state
- * mutation. Stack frame 4 (__CHK) is the Watcom stack-probe prologue and carries
- * no source-level semantics.
+ * Effect: set event state byte 0x14 to 1. Chapter 29 has three such bytes,
+ * one per dragon: 0x12 (UNIT_FIRE_DRAGON 火龍, handler 0x49), 0x13
+ * (UNIT_DARK_DRAGON 暗黑龍, handler 0x4D) and this one. fd2_chapter_29_post_action
+ * sets data_fd2_battle_end_code to BATTLE_END_VICTORY once all three are
+ * nonzero (CMP byte ptr [EAX+0x14],0 @ 0x20B8D).
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_4e__ch29_dragon_down_3(uint32 event_arg)
 {
     (void)event_arg;
 
-    *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x14) = 1;
+    data_fd2_field_map_tile_event_consumed_flags_ptr[0x14] = 1;
 }
 
 /* ----------------------------------------------------------------
