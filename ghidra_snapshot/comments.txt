@@ -2451,25 +2451,23 @@ Private state globals (0x53A10 / 0x53A14):
 Visible result: 4-call period (counter cycles 0/1/0/1 across 4 calls, frame_idx advances on every 2nd call). Talking-portrait mouth open/close ~once per 2 BIOS ticks while text types.
 
 === 00016559 [PLATE]
-fd2_paint_portrait_to_dialog_area(portrait_idx) — blit one portrait sprite (frame index `portrait_idx`) into the active dialog portrait slot, with normal vs mirrored blit chosen by dialog_portrait_mode.
+fd2_paint_portrait_to_dialog_area @ 0x16559 (30 callers)
 
-Body:
-  __CHK(0x14);
-  sprite_addr = _portrait_sprite_buffer + *(int*)(_portrait_sprite_buffer + portrait_idx * 4);
+Draw frame `frame` of the speaker portrait at the current dialog portrait
+position on the screen.
 
-  if (dialog_portrait_mode != 0x9017):
-    // Standard portrait (left or unspecified position) — normal blit:
-    fd2_dialog_sprite_blit_normal(0xA0000 + dialog_portrait_mode, sprite_addr, 0x140);
-  else:
-    // Right-side ally portrait — mirrored (horizontally flipped) blit:
-    fd2_dialog_sprite_blit_mirrored(0xA9017, sprite_addr, 0x140);
+data_fd2_portrait_sprite_buf_ptr holds the speaker's portrait sprites; it
+starts with a table of dword offsets, one per frame, each relative to the
+start of the buffer. Callers draw frame 0 or 3;
+fd2_portrait_blink_animation_step steps through frames 0-3.
+fd2_text_dialog_typewriter_loop reads only the low byte of the frame 0
+entry (0x19B9F); this function reads the whole dword (0x16579).
 
-Sprite source: _portrait_sprite_buffer is the active DATO.DAT entry (loaded by fd2_load_dat_resource when a new speaker is set up); the first 12 ints at the buffer head form a sprite-offset table for each portrait frame (mouth-open/close cycle).
-
-dialog_portrait_mode values:
-  0x0000  inactive (no portrait)
-  0x0728  left-side portrait slot
-  0x9017  right-side ally portrait slot → mirrored blit
+data_fd2_dialog_active_portrait_blit_offset is the portrait position:
+  DIALOG_PORTRAIT_POS_TOP     drawn as is, top left pixel at row 5,
+                              column 232 (right side of the screen)
+  DIALOG_PORTRAIT_POS_BOTTOM  drawn mirrored, the offset is the rightmost
+                              column: row 115, column 87 (left side)
 
 === 000165ac [PLATE]
 fd2_play_dialog_open_animation @ 0x165AC
