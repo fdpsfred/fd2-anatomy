@@ -94,3 +94,6 @@ Blocked by: 35
   - 修正的流程問題（問題帳本第 29 則）：關卡文件沒有寫連帶受影響、還沒改寫的計算類函式用哪一份第 2 層規格；`verification.md` 第 2 項第 4 點補上（沒有 `records/emulation/` 規格時由這個單位依 asm 寫出，`tests/emu/` 的驗收規格只能當起點）。查過全部執行的 agent 紀錄，試跑時合併的 `fd2_calc_magic_damage` 是以 `tests/emu/` 規格過關的計算類函式，已要求重看補上規格。
 - 第三批第一次啟動（2026-12-11）：派出 5 個單位後撞到 Fable 的用量限制，改寫者與一個請求審核都在工作中被中斷，沒有單位合併（`fd2_get_inventory_slot_item_id` 被記成放棄，成因是用量限制，不是流程問題，不記帳本）；5 個 worktree 保留，各留了給接手者的說明（`problems.py reports`）。
 - 使用者決定（2026-12-11）：workflow 的 agent 改用 Opus 5.5、思考強度 medium 續跑（`rewrite.wf.js` 的 `model`、`effort` 參數）。第 35 張的 token 與時間推算是以 Fable 量的，換模型後每單位的平均由接下來一批的實測重新建立，「超過推算 2 倍停下」在新的實測出來前仍以 1,600 萬判斷。
+- 第三批第二次啟動（2026-12-11～12，Opus 5.5、medium，`limit` 50、`halt: strict`）：派出 6 個單位後因流程問題停止派工；3 個合併並對齊，累計各 53。`fd2_get_inventory_slot_item_id`（合併佇列回報 rerun）、`fd2_show_damage_number`、`fd2_show_miss_indicator` 停在 worktree，各有 commit 與給接手者的說明。
+  - 耗用：19 個 agent、5,750 萬 token（含快取讀取）、牆鐘 4,179 秒。這 6 個單位有 4 個帶詞彙補充請求或是接手中斷的工作，每單位 400 萬～1,630 萬，還不足以當 Opus 5.5 之下的平均。
+  - 修正的流程問題（問題帳本第 30 則，已合併單位不需要重看）：`tools/code_compare` 把沒有名稱的資料算進排在前面、常屬於別的模組的符號，刪掉全域改成區域陣列初值的單位因此連帶一串不相干的「受資料影響」函式。`fd2.lnk` 加 `option verbose`（FD2.EXE 不變），比對改成依 map 的模組範圍切資料。
