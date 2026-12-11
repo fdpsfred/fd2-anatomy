@@ -796,11 +796,12 @@ int32 data_fd2_shared_menu_party_member_count;
  * storage and access width are 32-bit (kept uint32 to match the slot width).
  * Writers:
  *   main @ 0x25D8B  MOV [0x53C0F],EAX  (startup: latch = (int32)*(int16*)0x46C)
- *   fd2_tick_chapter_palette_animation @ 0x129CD  re-latch to current tick once
- *     >4 ticks have elapsed (advances the ambient-palette index and resets latch)
+ *   fd2_tick_chapter_palette_animation @ 0x129CD  re-latch to the current tick
+ *     when it advances the ambient-palette index
  * Readers:
  *   fd2_tick_chapter_palette_animation @ 0x1298F, 0x129A2
- *     delta = (int32)*(int16*)0x46C - latch; if (delta > 4 || delta < 0) advance.
+ *     advance when (int16)tick - latch > 4, or when (int16)tick - latch < 0;
+ *     each of the two tests reads the tick word again.
  * Zero in the image; the first use on every path is the startup write in main
  * (latched before the animation tick ever reads it), so this is a zero-init (BSS)
  * scalar.

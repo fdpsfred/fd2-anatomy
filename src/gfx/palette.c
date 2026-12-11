@@ -57,7 +57,9 @@ uint32 data_fd2_graphics_chapter_walk_anim_alt_palette_idx;
 /* ----------------------------------------------------------------
  * Chapter ambient palette-animation index @ 0x53C0B.
  * Slow palette-animation phase (0..3) advanced by
- * fd2_tick_chapter_palette_animation when more than 4 BIOS ticks have passed (every 5 ticks). Drives the
+ * fd2_tick_chapter_palette_animation when more than 4 BIOS ticks have
+ * passed since the last step (at most once every 5 ticks), or when the
+ * tick difference is negative. Drives the
  * ambient (idle) palette/tile-frame for chapter visuals; read by the
  * scene compositors as the animated-tile frame selector.
  *
@@ -227,9 +229,16 @@ void fd2_update_palette_cycle_anim(void)
 /* ----------------------------------------------------------------
  * fd2_tick_chapter_palette_animation @ 0x1297D
  *
- * Per-frame palette animation tick for chapter visuals.
- * Slow cycle: every 4 BIOS ticks, advance ambient palette idx 0..3.
- * Fast cycle: every call, advance walk anim alt palette idx 0..3.
+ * Steps the two chapter animation phases.
+ *
+ * Slow phase (data_fd2_graphics_chapter_ambient_palette_anim_idx): steps
+ * when the signed BIOS tick word is more than 4 ticks past
+ * data_fd2_graphics_chapter_ambient_palette_anim_tick_latch, i.e. at most
+ * once every 5 ticks, or when the difference is negative (the tick word
+ * wrapped or was reset at midnight). A step latches the current tick.
+ * Fast phase (data_fd2_graphics_chapter_walk_anim_alt_palette_idx): steps
+ * on every call.
+ * Both phases count 0..CHAPTER_PALETTE_ANIM_PHASE_COUNT-1 and wrap.
  * ---------------------------------------------------------------- */
 void fd2_tick_chapter_palette_animation(void)
 {
