@@ -10,36 +10,37 @@
 /* ----------------------------------------------------------------
  * fd2_paint_portrait_to_dialog_area @ 0x16559 (30 callers)
  *
- * Blit one portrait sprite frame into the active dialog portrait slot,
- * choosing a normal vs horizontally-mirrored blit based on the active
- * portrait slot offset (data_fd2_dialog_active_portrait_blit_offset).
+ * Draw frame `frame` of the speaker portrait at the current dialog portrait
+ * position on the screen.
  *
- * The portrait sprite source is the active DATO.DAT entry stored in
- * data_fd2_portrait_sprite_buf_ptr. The first ints at the buffer head
- * form a per-frame sprite-offset table (mouth-open/close cycle); the
- * chosen frame's sprite payload is at buffer + offset_table[frame].
+ * data_fd2_portrait_sprite_buf_ptr holds the speaker's portrait sprites; it
+ * starts with a table of dword offsets, one per frame, each relative to the
+ * start of the buffer. Callers draw frame 0 or 3;
+ * fd2_portrait_blink_animation_step steps through frames 0-3.
+ * fd2_text_dialog_typewriter_loop reads only the low byte of the frame 0
+ * entry (0x19B9F); this function reads the whole dword (0x16579).
  *
- * data_fd2_dialog_active_portrait_blit_offset:
- *   0x0728  left-side portrait slot   -> normal blit
- *   0x9017  right-side ally portrait  -> mirrored blit
- * The destination linear address is 0xA0000 + that offset.
- *
- * Cdecl, 1 stack param; void return.
+ * data_fd2_dialog_active_portrait_blit_offset is the portrait position:
+ *   DIALOG_PORTRAIT_POS_TOP     drawn as is, top left pixel at row 5,
+ *                               column 232 (right side of the screen)
+ *   DIALOG_PORTRAIT_POS_BOTTOM  drawn mirrored, the offset is the rightmost
+ *                               column: row 115, column 87 (left side)
  * ---------------------------------------------------------------- */
 void fd2_paint_portrait_to_dialog_area(uint32 frame)
 {
-    uint32 sprite_addr;
+    uint32 dst;
+    uint32 sprite;
 
-    sprite_addr = *(int32 *)(data_fd2_portrait_sprite_buf_ptr + frame * 4)
-                  + (uint32)data_fd2_portrait_sprite_buf_ptr;
+    dst = SCREEN_BASE + data_fd2_dialog_active_portrait_blit_offset;
+    sprite = (uint32)data_fd2_portrait_sprite_buf_ptr
+             + ((uint32 *)data_fd2_portrait_sprite_buf_ptr)[frame];
 
-    if (data_fd2_dialog_active_portrait_blit_offset != DIALOG_PORTRAIT_POS_BOTTOM) {
-        fd2_dialog_sprite_blit_normal(
-            data_fd2_dialog_active_portrait_blit_offset + SCREEN_BASE,
-            sprite_addr, SCREEN_PITCH);
-        return;
-    }
-    fd2_dialog_sprite_blit_mirrored(0xa9017, sprite_addr, SCREEN_PITCH);
+    /* Normal blit first: the original falls through to it and jumps to the
+       mirrored one (JZ at 0x16588). */
+    if (data_fd2_dialog_active_portrait_blit_offset != DIALOG_PORTRAIT_POS_BOTTOM)
+        fd2_dialog_sprite_blit_normal(dst, sprite, SCREEN_PITCH);
+    else
+        fd2_dialog_sprite_blit_mirrored(dst, sprite, SCREEN_PITCH);
 }
 
 /* ----------------------------------------------------------------
