@@ -1497,7 +1497,7 @@
     var Stack[-0x24]:2 | /ushort | frame_data_size
 000205b4 | 0xa | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_check_battle_end_default_handler(uint event_arg)
 000205be | 0x64 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_check_battle_end_condition(void)
-    var EDX:4 | /uint | char_loop_idx
+    var EDX:4 | /int | i
 000205da | 0xa3 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_init_battle_state_for_chapter(void)
 000206c5 | 0x42 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_02_post_action(uint event_arg)
 00020707 | 0x36 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_10_post_action(uint event_arg)
