@@ -1619,21 +1619,18 @@ void fd2_chapter_event_handler_23__ch12_cinematic(uint32 event_arg)
 
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_24__ch12_ai_ctrl @ 0x34CB3
- *   — Chapter 12 turn-event slot 1 (triggered at turn 5 / phase 1),
- *     dispatched as idx 0x24 of the per-event handler table at 0x51B91.
+ *   -- Chapter 12 turn event: dispatched as idx 0x24 of the per-event
+ *      handler table at 0x51B91 at the end of the player phase of turn 5.
  *
- * ch12 turn-5 AI-setup beat. A single straight-line write with no
- * branch, no RNG, no numeric computation, and no CALL-return value
- * used: character 0x0E's AI-class byte (combat_aux_block[0xD]) is set
- * to 0x83 — bit 7 locked plus low bits 0/1 selecting AI mode 3. No
- * other side effects.
+ * Changes the AI of battle slot 0xE, the escorted NPC 米亞斯多德 (the
+ * party fills slots 0x0-0xD in this chapter).
+ * The whole ai_class byte is overwritten: class AI_CLASS_ATTACK_CHASE_CHAR
+ * (attack, else walk to the char in ai_param1) plus the flag
+ * AI_FLAG_HEAL_ITEM_PRIORITY; bit 6 (AI_FLAG_PREFER_PHYSICAL) ends up
+ * clear. ai_param1 is not touched.
  *
- * void __cdecl(uint event_arg) per the dispatch table at 0x51B91
- * (1-arg uniform cdecl); the body never reads the arg. EBX is not
- * touched; the __CHK(4) stack-probe prologue is compiler-injected and
- * omitted here.
- *
- * Walkthrough SOT: chapters/chapter_12.md
+ * Called with the table's uniform cdecl event argument, which the body
+ * never reads.
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_24__ch12_ai_ctrl(uint32 event_arg)
 {
