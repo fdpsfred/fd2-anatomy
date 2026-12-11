@@ -15604,20 +15604,18 @@ Stack frame 0x18 (__CHK).
 Used by chapter event handlers / cinematic cutscenes for "char teleports onto map" segments.
 
 === 00033faf [PLATE]
-Unconditionally sets data_fd2_chapter_chapter_init_done_flag (byte @ 0x53A44) to 1.
-Single-line state-flag setter; no params; void return.
-Body: __CHK 0x20 stack-probe (compiler-injected, no real locals); MOV byte [0x53A44],1; RET.
+fd2_set_chapter_init_done_flag @ 0x33FAF
 
-The flag has exactly one reader and one writer (verified by xrefs):
-  WRITE  @ 0x33FB9 (this function)
-  READ   @ 0x118A3 in fd2_game_main_loop -- the condition of a
-          while (flag == 0) fd2_set_chapter_init_done_flag(); spin
-          on the action/confirm (Space/Enter, 0x39/0x1C) key path,
-          taken only when click_debounce_skip_count == 0.
-Because the flag is BSS-cleared at load and this setter always writes 1,
-the loop body executes exactly once -- on the first qualifying confirm
-press, latching the flag 0 -> 1; subsequent confirm presses skip it.
-(The flag byte @ 0x53A44 sits just before runtime_char_array @ 0x53A45.)
+Unconditionally set chapter_init_done_flag (byte @ 0x53A44) to 1.
+
+Sole caller fd2_game_main_loop runs this in a
+  while (chapter_init_done_flag == 0) fd2_set_chapter_init_done_flag();
+spin on the action/confirm (Space/Enter) key path. Because the flag is
+BSS-cleared at load and this setter always writes 1, the loop body runs
+exactly once -- on the first confirm press while the click-debounce skip
+count is zero -- latching the flag 0 -> 1; later confirm presses skip it.
+The flag has exactly one reader (that loop condition) and one writer
+(this function).
 
 === 00033fc1 [PLATE]
 Writes a 6-byte incrementing palette-index sequence to output_buffer based on input_index, with a 2-byte "high-half" bump when input_index%8 in [4,7].  param_1 = input_index (byte 0..255), param_2 = output_buffer addr (6-byte buffer).  void return.
