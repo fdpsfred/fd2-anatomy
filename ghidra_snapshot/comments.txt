@@ -1802,60 +1802,32 @@ receives the index of each matching unit, in array order. Returns
 the number of matching units.
 
 === 00014818 [PLATE]
-fd2_compute_aoe_targets(center_x, center_y, out_buf, spell_range, aoe_radius, team_filter) → int count — paint the affected-tile overlay for a spell/skill at (center_x, center_y) and gather char indices that fall in it.
+fd2_compute_aoe_targets @ 0x14818
 
-All 6 params are __cdecl stack-passed (verified per caller PUSH-6 + ADD ESP,0x18 cleanup; no reg-arg evidence). Ghidra signature labels the params jumbled — the actual semantic argument names appear in the order shown above.
+Mark the tiles reached from (center_x, center_y) by a range code in
+battle_tile.range_mark, then collect the living units that stand on a
+marked tile and whose team passes team_filter. When out_buf is not 0
+it is the address of a byte array that receives the runtime_char
+index of each such unit, in array order; its size is not checked, so
+it must hold as many entries as there are units. Returns the number
+of such units.
 
-Body:
-  __CHK(0x30);
-  count = 0;
-
-  // Mode 1: floodfill range (single-target line or close-range with optional AoE radius)
-  if (spell_range < 0x10):
-    move_cost_tbl = fd2_get_movement_cost_table_for_job(0);
-    fd2_init_movement_range_floodfill(move_cost_tbl, center_x, center_y, spell_range, ...);
-    if (aoe_radius != 0):
-      // Override AoE bubble around center with 0xFF marker (excluded from target scan):
-      for row = 0..map_height_tiles - 1:
-        for col = 0..map_width_tiles - 1:
-          if (manhattan((col, row), (center_x, center_y)) < aoe_radius):
-            _battle_tile_map[(row * map_width_tiles + col) * 4 + 7] = 0xFF;
-
-  // Mode 2: orthogonal cross (long-range line spell with range >= 0x10)
-  else:
-    extent = spell_range - 0x10;
-    // X-axis stripe through center_y, ±extent from center_x:
-    for col = 0..map_width_tiles - 1:
-      if (abs(col - center_x) <= extent):
-        _battle_tile_map[(center_y * map_width_tiles + col) * 4 + 7] = 0;
-    // Y-axis stripe through center_x, ±extent from center_y:
-    for row = 0..map_height_tiles - 1:
-      if (abs(row - center_y) <= extent):
-        _battle_tile_map[(row * map_width_tiles + center_x) * 4 + 7] = 0;
-
-  // Filter: collect char indices in affected tiles + matching team:
-  for char_idx = 0..party_member_count - 1:
-    char = &runtime_char[char_idx];
-    if (char->bFlags & 1):                                   continue;       // dead
-    if (_battle_tile_map[(char->bPos_x + char->bPos_y * map_width_tiles) * 4 + 7] == 0xFF):
-                                                              continue;       // excluded tile
-    matches_team =
-        (team_filter == 0 && char->bTeam == 0)               // enemies
-     || (team_filter == 1 && char->bTeam != 0)               // any ally
-     || (team_filter == 2 && char->bTeam == 1)               // NPC ally only
-     || (team_filter == 3 && char->bTeam == 2);              // player only
-    if (!matches_team):                                       continue;
-    if (out_buf != NULL):
-      out_buf[count] = char_idx;
-    count++;
-
-  return count;
-
-Map tile metadata reuses byte +7 of each cell (also used as cursor-overlay marker — see fd2_set_tile_overlay_bit_80 / fd2_obfuscate_battle_tile_map). The function temporarily writes there to mark affected/excluded tiles for this scan.
-
-Wide-xref function — used by all AI scoring + spell-target preview paths.
-
-Tail JMPs to 0x22bbe (shared epilogue: ADD ESP,4 + POP EBP/EDI/ESI/EBX + RET).
+range_code (enum range_code) selects the shape:
+  below RANGE_CODE_STRAIGHT_BASE -- a flood fill of range_code steps
+    over the movement costs of JOB_DRAGON
+    (fd2_init_movement_range_floodfill). When exclude_radius is not 0,
+    every tile whose Manhattan distance from the centre is less than
+    exclude_radius is then set back to BATTLE_TILE_NOT_IN_RANGE.
+  RANGE_CODE_STRAIGHT_BASE or above -- a cross: the tiles of the
+    centre row and of the centre column within
+    range_code - RANGE_CODE_STRAIGHT_BASE of the centre get
+    range_mark 0. No other tile is written, so the rest of the map
+    keeps the marks it had; the callers reset the map with
+    fd2_battle_reset_tile_transient_state after every use.
+    exclude_radius is not read.
+A unit counts when its tile's range_mark is not
+BATTLE_TILE_NOT_IN_RANGE. Neither the cross nor the unit positions
+are checked against the map size.
 
 === 000149f8 [PLATE]
 fd2_scan_chars_along_line_with_team_filter(target_x, target_y, out_buf, start_x, start_y, step_count, team_filter) → int hit_count — walk a straight 4-cardinal-axis line from (start_x, start_y) toward (target_x, target_y) for up to step_count steps; collect char indices found at each step matching the team filter.

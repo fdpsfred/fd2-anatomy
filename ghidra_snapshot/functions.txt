@@ -411,16 +411,22 @@
     var HASH:5f45fc9d36:1 | /byte | pos_y_reg
     var Stack[-0x14]:4 | /uint | char_idx
     var Stack[-0x18]:4 | /undefined4 | pos_y
-00014818 | 0x1e0 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_compute_aoe_targets(uint param_1, uint param_2, uint param_3, int caster_x, int caster_y, team_filter team_filter)
-    var EAX:4 | /uint | pMove_cost_table
-    var EAX:4 | /uint | abs_dx
-    var EAX:4 | /uint | abs_dy
-    var EAX:4 | /uint | pChar
-    var EBP:4 | /uint | outer_iter
-    var EBX:4 | /uint | pTile_byte_or_map
-    var ESI:4 | /uint | inner_iter
+00014818 | 0x1e0 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_compute_aoe_targets(uint center_x, uint center_y, uint out_buf, uint range_code, uint exclude_radius, team_filter team_filter)
+    var EAX:4 | /uint | move_cost_table
+    var EAX:4 | /uint | dx
+    var EAX:4 | /uint | dy
+    var EAX:4 | /undefined4 | abs_delta
+    var EAX:4 | /fd2/common/runtime_char * | unit
+    var EBP:4 | /int | row
+    var EBX:4 | /byte * | range_mark
+    var EBX:4 | /undefined4 | idx
+    var ESI:4 | /int | col
+    var HASH:7bf0a372ff3:4 | /undefined4 | flood_y
+    var HASH:7bf5afabe40:4 | /undefined4 | flood_tile_attributes
     var HASH:7bfabac0c95:4 | /uint | map_height_arg
-    var Stack[-0x14]:4 | /uint | match_count
+    var HASH:7bfc16bfc56:4 | /undefined4 | flood_x
+    var HASH:7bfdc6eccee:4 | /undefined4 | flood_tile_map
+    var Stack[-0x14]:4 | /int | match_count
 000149f8 | 0x11e | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_scan_chars_along_line_with_team_filter(uint param_1, uint param_2, uint param_3, int src_x, int src_y, int out_buf, int tgt_x)
     var EAX:4 | /uint | char_at_pos
     var EBX:4 | /uint | hit_count
