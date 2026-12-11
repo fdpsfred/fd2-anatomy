@@ -316,25 +316,32 @@ void fd2_set_combat_aux_block_byte_d_low4_for_char_range(
 /* ----------------------------------------------------------------
  * fd2_check_battle_end_condition @ 0x205BE
  *
- * Default win/lose check: flag=2 (victory) if all enemies dead,
- * flag=1 (game over) if protagonist dead, flag=0 (continue) otherwise.
+ * Standard win/lose check, run after every action through the chapter
+ * post-action handlers. Sets data_fd2_battle_end_code:
+ *   BATTLE_END_VICTORY  - no living enemy unit is left;
+ *   BATTLE_END_DEFEAT   - entry 0 of the runtime char array (the
+ *                         protagonist) is dead; this is checked last,
+ *                         so it wins over victory;
+ *   BATTLE_END_CONTINUE - otherwise.
  * ---------------------------------------------------------------- */
 void fd2_check_battle_end_condition(void)
 {
     int i;
-    uint8 *pChar;
+    runtime_char *unit;
 
+    /* Assume victory until a living enemy unit is found. */
     data_fd2_battle_end_code = BATTLE_END_VICTORY;
-    for (i = 0; i < (int)data_fd2_battle_runtime_char_count; i++) {
-        pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-              + i * RUNTIME_CHAR_SIZE;
-        if (pChar[6] == TEAM_ENEMY &&
-            (pChar[5] & CHARFLAG_DEAD) == 0) {
+    for (i = 0; i < data_fd2_battle_runtime_char_count; i++) {
+        unit = &data_fd2_battle_runtime_char_array_ptr[i];
+        /* (int) cast: the original tests the flag byte in place
+         * (TEST byte ptr [EAX+0x5],0x1 @ 0x206A0). */
+        if (unit->team == TEAM_ENEMY &&
+            (unit->flags & (int)CHARFLAG_DEAD) == 0) {
             data_fd2_battle_end_code = BATTLE_END_CONTINUE;
         }
     }
-    pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr;
-    if (pChar[5] & CHARFLAG_DEAD) {
+    /* (int) cast: TEST byte ptr [EAX+0x5],0x1 @ 0x206B3. */
+    if ((data_fd2_battle_runtime_char_array_ptr->flags & (int)CHARFLAG_DEAD) != 0) {
         data_fd2_battle_end_code = BATTLE_END_DEFEAT;
     }
 }
