@@ -1086,18 +1086,11 @@ table of the current tile-animation frame, the table
 fd2_composite_battle_tile_map picks for the marked tiles it draws.
 
 === 00012c0d [PLATE]
-fd2_find_char_at_cursor_pos() → char_idx (or -1 if none) — locate the alive char currently standing at (cursor_world_x, cursor_world_y).
+fd2_find_char_at_cursor_pos @ 0x12C0D
 
-Body:
-  __CHK(0x10);
-  for char_idx = 0..party_member_count - 1:
-    char = &runtime_char[char_idx];
-    if (char->bPos_x == cursor_world_x  &&  char->bPos_y == cursor_world_y):
-      if (!fd2_check_char_is_dead(char_idx)):
-        return char_idx;
-  return -1;
-
-Used by fd2_game_main_loop on Space/Enter (select character) and F2/F4 (cursor-target status query).
+Return the index of the first living unit (any team) standing on the
+battle cursor's map tile, or CHAR_IDX_NONE when the tile has none.
+Dead units still occupying the tile are skipped.
 
 === 00012c60 [PLATE]
 fd2_find_char_by_id_or_template(target_char_id) → int — locate the alive battle char with bChar_id == target_char_id, with template-fallback for chars NOT in battle.

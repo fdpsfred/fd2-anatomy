@@ -208,9 +208,9 @@
     var Stack[-0x8]:4 | /undefined4 | remap_table
 00012c0d | 0x53 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_find_char_at_cursor_pos(void)
     var AL:1 | /byte | is_dead
-    var EBX:4 | /uint | pChar
+    var EBX:4 | /fd2/common/runtime_char * | rc
     var ECX:4 | /uint | tmp_ecx
-    var ESI:4 | /uint | char_iter
+    var ESI:4 | /int | char_idx
 00012c60 | 0x8a | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_find_char_by_id_or_template(uint target_char_id)
     var AL:1 | /byte | is_dead
     var EBX:4 | /uint | pChar
