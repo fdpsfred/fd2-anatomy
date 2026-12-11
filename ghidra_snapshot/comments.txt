@@ -4635,23 +4635,22 @@ the cursor are signed: with no item at all Up leaves the cursor at
 -1.
 
 === 0001bb8c [PLATE]
-fd2_add_item_to_inventory(char_idx, item_id) — 把 item 加入第一個空 inventory slot.
+fd2_add_item_to_inventory @ 0x1BB8C
 
-  for slot_iter in 0..8:
-     if (runtime_char_array[char_idx].pInventory_slots[slot_iter].bSlot_flag & 0x80) != 0:  // 空 slot
-        runtime_char_array[char_idx].pInventory_slots[slot_iter].bSlot_flag = 0   // 標 occupied (未裝備)
-        runtime_char_array[char_idx].pInventory_slots[slot_iter].bItem_id = (byte)item_id
-        return 1   // success
-  return -1   // 8 slots 全滿
+Put item item_id into the first empty inventory slot of battle unit
+char_idx.
 
-bSlot_flag bit 配置:
-  0x80 = 空 slot
-  0x40 = 已裝備 (與 0x80 互斥)
-  0     = 占用但未裝備
+The slots are scanned from slot 0. The first one whose flags have
+SLOT_EMPTY set gets flags 0 (it holds an item that is not equipped)
+and the low byte of item_id; the other slots are left as they are.
+When none of the INVENTORY_SLOT_COUNT slots is empty nothing is
+written.
 
-Callers: tile_event pickup, battle drop, item_command 使用後消耗替換, AI enemy_turn 拾取,
-shop 買入, give item, chapter event handlers.
-System=inventory (add item primitive).
+char_idx is not checked against the unit count, and item_id is not
+checked against ITEM_COUNT.
+
+Returns INVENTORY_ADD_DONE when the item was stored and
+INVENTORY_ADD_FULL when every slot already holds an item.
 
 === 0001bbdc [PLATE]
 fd2_item_command_menu_dispatch(char_idx) — 4-way item command menu (Use / Give / Sort / Drop).
