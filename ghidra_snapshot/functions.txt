@@ -569,9 +569,9 @@
     var HASH:5fb4ceb70a:1 | /byte | heal_target_idx
     var ST0:10 | /byte[10] | scaled_score_ld
     var Stack[-0x18]:4 | /uint | target_score
-00015da2 | 0x51 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_tally_chars_with_zero_at_field(int len, byte * char_idx_arr, int field_offset, int weight)
-    var ECX:4 | /uint | total
-    var EDX:4 | /uint | iter
+00015da2 | 0x51 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_tally_chars_with_zero_at_field(int len, uint char_idx_arr, int field_offset, int weight)
+    var ECX:4 | /int | total
+    var EDX:4 | /int | i
 00015df3 | 0x7e | __cdecl | USER_DEFINED | 0x0 | - | - | undefined4 __cdecl fd2_find_tile_with_attribute_match(uint param_1, uint param_2)
     var Stack[-0x10]:4 | /uint | world_y
     var Stack[-0x14]:1 | /byte | tile_attr_byte

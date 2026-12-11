@@ -2359,19 +2359,22 @@ though only the attack spells use it.
 Returns the summed score.
 
 === 00015da2 [PLATE]
-fd2_tally_chars_with_zero_at_field(len, char_idx_arr, field_offset, weight) → int — sum `weight` for each entry in char_idx_arr[0..len-1] whose runtime_char_struct byte at offset `field_offset` is zero.
+fd2_tally_chars_with_zero_at_field @ 0x15DA2
 
-Body:
-  __CHK(0x14);
-  total = 0;
-  for i = 0..len - 1:
-    if (runtime_char[char_idx_arr[i]] byte-at-offset[field_offset] == 0):
-      total += weight;
-  return total;
+Add weight once for every listed unit whose runtime_char byte at
+field_offset is zero, and return the sum.
 
-The `[field_offset]` access is encoded as `pSprite_state[field_offset - 2]` in the decompile because pSprite_state lives at runtime_char +2; so `pSprite_state[offset - 2] == runtime_char + offset`.
+char_idx_arr is the address of len one-byte indices into the battle
+runtime_char array; field_offset is a byte offset inside
+runtime_char, chosen by the caller. With len zero or negative
+nothing is read and the result is 0. Nothing is written.
 
-Generic AI-scoring helper used for ad-hoc "count chars where status_X is clear, times weight" calculations during enemy_turn_action_dispatcher scoring.
+fd2_score_spell_candidate is the only caller. It passes its target
+list and the offset of one runtime_char.status_turns entry, so that
+a target the status is not yet on is worth weight: the three buff
+spells 魔刃術, 魔鎧術 and 風行術 score AI_SCORE_SPELL_BUFF_TARGET
+for each such target, 毒擊術 and 麻庳術 score
+AI_SCORE_SPELL_AILMENT_TARGET.
 
 === 00015df3 [PLATE]
 fd2_find_tile_with_attribute_match(target_tag, out_pos) → 0 on hit / 0xFFFFFFFF on miss — find the first battle-map tile that's an event-tile-type-1 AND carries the given target_tag (matching tile_attr_buf bytes +2..+3).
