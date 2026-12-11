@@ -9300,28 +9300,24 @@ primitive is fd2_play_palette_fade_to_black @ 0x1F882, a different function).
 System=graphics (palette transition primitive, chapter-27 GOOD ending exclusive).
 
 === 00025089 [PLATE]
-fd2_restore_all_chars_full_hp_mp(void) -> void  [__cdecl]
+fd2_restore_all_chars_full_hp_mp @ 0x25089
 
-Walk the template/menu char array (alias `map_terrain_buffer` @ [0x53BF7], 0x50-byte
-stride; count at [0x53BFB] = menu_party_member_count) and reset every slot to a
-"fully healed" state:
-  slot[+0x05] = 0                     // clear status_flags byte
-  slot[+0x40..+0x41] = slot[+0x42..+0x43]   // current HP := max HP (uint16)
-  slot[+0x44..+0x45] = slot[+0x46..+0x47]   // current MP := max MP (uint16)
+Brings every character of the party roster back to full strength:
+for each of the first data_fd2_shared_menu_party_member_count records
+of the roster buffer (data_fd2_shared_menu_party_roster_buffer_ptr),
+the whole flags byte is cleared (dead, acted and every other char_flag
+bit), hp_current is set to hp_max and mp_current to mp_max. Status
+turns, equipment and everything else are left as they are.
 
-Loop counter is a byte (BL), so this implicitly caps at 0xFF entries; safe given
-menu_party_member_count is always a small party-roster value.
+The record index is a byte, zero-extended and compared as a signed
+value against the count, so a count above 0xFF would wrap the index;
+the roster holds at most ROSTER_CHAR_CAPACITY records.
 
-Callers (cinematic full-heal points):
-  fd2_chapter_27_end @ 0x2533E, 0x25458 — BAD-path revive sequence.
-  fd2_chapter_30_end @ 0x25850, 0x2585B — final-boss-death "double restore" before
-                                          epilogue load_chapter_battle_data(31).
-
-The struct at [0x53BF7] shares the 0x50-byte layout with runtime_char (offset
-+0x40 wHP, +0x42 wHP_max, +0x44 wMP, +0x46 wMP_max, +0x05 bStatus_flags); same
-buffer is reused for terrain when not in menu/template state.
-
-System=event (chapter-end cinematic full-restore).
+Called only from chapter-end cinematics: fd2_chapter_27_end, at the
+end of the path with 天空之鑰 (before play continues into chapter 28)
+and of the path without it (before the game-over cinematic); and
+fd2_chapter_30_end, twice around advancing the chapter to the
+epilogue.
 
 === 000250cc [PLATE]
 fd2_chapter_27_end — Chapter 27「命運的交會點」end handler. 🔑 FD2 GOOD/BAD ENDING FORK.

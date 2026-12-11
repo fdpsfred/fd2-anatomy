@@ -1743,6 +1743,8 @@
     var Stack[-0x2c]:4 | /uint | var_2c
 00025052 | 0x37 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_palette_overbright_settle_step_loop(uint start_intensity, uint step_delay_ms)
 00025089 | 0x43 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_restore_all_chars_full_hp_mp(void)
+    var BL:1 | /undefined1 | i
+    var EAX:4 | /undefined4 | member
 000250cc | 0x398 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_27_end(void)
     var Stack[-0x10]:1 | /byte | var_10
     var Stack[-0x20]:4 | /uint | var_20
