@@ -142,84 +142,85 @@ int fd2_score_spell_candidate(uint32 spell_id, uint32 n_targets,
 /* ----------------------------------------------------------------
  * fd2_score_item_candidate @ 0x15880
  *
- * Per-candidate item scorer for the AI. Called by
- * fd2_ai_score_item_use for one (item, tile) candidate to sum a
- * priority score over the affected targets. Dispatches on the
- * item effect-code (item_effect.use_effect):
+ * Scores one item used on one set of targets for the AI: the sum of a
+ * per-target score that depends on the item's use effect
+ * (item_effect.use_effect). Called by fd2_ai_score_item_use for every
+ * usable item and cast tile.
  *
- *   0x05 / 0x0D (HP-restoring item): per target by current HP vs max,
- *     +0 if hp > max/2, +AI_SCORE_ITEM_HEAL_HALF_TARGET if hp > max/3,
- *     +AI_SCORE_ITEM_HEAL_LOW_TARGET if hp <= max/3; then x3 if the
- *     target's ai_class has AI_FLAG_HEAL_ITEM_PRIORITY set.
- *   0x14 / 0x15 / 0x18 (spell-wrapper item): threshold is the wrapped
- *     spell's base damage (spell_effect_entry[0]), or item_effect.use_param when
- *     effect-code == 0x18; per target +AI_SCORE_ITEM_DAMAGE_TARGET if
- *     hp > threshold, else +AI_SCORE_ITEM_KO_TARGET (the item defeats
- *     the target).
- *   other effect-codes: score 0.
+ * item_id: the item (enum item_id); its item_effect entry is read.
+ * n_targets: number of entries in the target array, compared signed.
+ * target_array_ptr: address of a uint8 array of runtime_char indices,
+ *     the units the item would affect.
  *
- * Returns the summed score. Reads runtime_char wHP_current (+0x40),
- * wHP_max (+0x42), combat_aux_block[0xD] (+0x34).
+ * - USE_EFFECT_HEAL_HP, USE_EFFECT_HEAL_HP_KEEP_ITEM (group HP heal):
+ *   AI_SCORE_ITEM_HEAL_LOW_TARGET for a target at or below 1/3 of its
+ *   maximum HP, AI_SCORE_ITEM_HEAL_HALF_TARGET at or below 1/2,
+ *   otherwise 0; tripled when the target's ai_class has
+ *   AI_FLAG_HEAL_ITEM_PRIORITY set.
+ * - USE_EFFECT_SPELL_DAMAGE, USE_EFFECT_FLASH_SPELL_DAMAGE,
+ *   USE_EFFECT_BEAM_SPELL_DAMAGE (damage of the spell whose id is the
+ *   use parameter): the threshold is that spell's damage, but for
+ *   USE_EFFECT_BEAM_SPELL_DAMAGE the use parameter itself (the spell
+ *   entry is still looked up and then ignored). AI_SCORE_ITEM_KO_TARGET
+ *   for a target whose current HP is at most the threshold, otherwise
+ *   AI_SCORE_ITEM_DAMAGE_TARGET.
+ * - Every other use effect scores 0.
+ *
+ * Returns the summed score.
  * ---------------------------------------------------------------- */
 int fd2_score_item_candidate(uint32 item_id, uint32 n_targets,
                               uint32 target_array_ptr)
 {
-    int total;
-    const item_effect *pItem;
-    const spell_effect *pSpell;
-    uint16 spell_or_damage;
-    uint8 effect_code;
+    const item_effect *item;
+    const runtime_char *target;
+    int total_score;
+    int use_param;
+    int use_effect;
+    int hp_current;
+    int hp_max;
+    int target_score;
     int i;
-    uint8 target_id;
-    uint8 *pChar;
-    uint16 hp;
-    uint16 hp_max;
-    int per_score;
 
-    total = 0;
-    pItem = fd2_get_item_effect_entry(item_id);
-    spell_or_damage = (uint16)pItem->use_param;
-    effect_code = pItem->use_effect;
+    total_score = 0;
+    item = fd2_get_item_effect_entry(item_id);
+    use_param = (uint16)item->use_param;
+    use_effect = item->use_effect;
 
-    if (effect_code == USE_EFFECT_HEAL_HP || effect_code == USE_EFFECT_HEAL_HP_KEEP_ITEM) {
+    if (use_effect == USE_EFFECT_HEAL_HP || use_effect == USE_EFFECT_HEAL_HP_KEEP_ITEM) {
         for (i = 0; i < (int)n_targets; i++) {
-            target_id = *(uint8 *)(target_array_ptr + i);
-            pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-                  + (uint32)target_id * RUNTIME_CHAR_SIZE;
-            hp = *(uint16 *)(pChar + 0x40);
-            hp_max = *(uint16 *)(pChar + 0x42);
-            if ((int)hp <= (int)(hp_max / 3)) {
-                per_score = AI_SCORE_ITEM_HEAL_LOW_TARGET;
-            } else if ((int)hp > (int)(hp_max / 2)) {
-                per_score = 0;
+            target = &data_fd2_battle_runtime_char_array_ptr[((const uint8 *)target_array_ptr)[i]];
+            hp_current = target->hp_current;
+            hp_max = target->hp_max;
+            if (hp_current <= hp_max / 3) {
+                target_score = AI_SCORE_ITEM_HEAL_LOW_TARGET;
+            } else if (hp_current <= hp_max / 2) {
+                target_score = AI_SCORE_ITEM_HEAL_HALF_TARGET;
             } else {
-                per_score = AI_SCORE_ITEM_HEAL_HALF_TARGET;
+                target_score = 0;
             }
-            if (pChar[0x34] & AI_FLAG_HEAL_ITEM_PRIORITY) {
-                per_score = per_score * 3;
+            if (target->ai_class & (int)AI_FLAG_HEAL_ITEM_PRIORITY) {
+                target_score *= 3;
             }
-            total += per_score;
+            total_score += target_score;
         }
-    } else if (effect_code == USE_EFFECT_SPELL_DAMAGE || effect_code == USE_EFFECT_FLASH_SPELL_DAMAGE ||
-               effect_code == USE_EFFECT_BEAM_SPELL_DAMAGE) {
-        pSpell = fd2_get_spell_effect_entry(spell_or_damage);
-        if (effect_code != USE_EFFECT_BEAM_SPELL_DAMAGE) {
-            spell_or_damage = pSpell->damage;
+    } else if (use_effect == USE_EFFECT_SPELL_DAMAGE
+               || use_effect == USE_EFFECT_FLASH_SPELL_DAMAGE
+               || use_effect == USE_EFFECT_BEAM_SPELL_DAMAGE) {
+        /* use_param is the spell id here; it becomes the threshold. */
+        const spell_effect *spell = fd2_get_spell_effect_entry(use_param);
+        if (use_effect != USE_EFFECT_BEAM_SPELL_DAMAGE) {
+            use_param = spell->damage;
         }
         for (i = 0; i < (int)n_targets; i++) {
-            target_id = *(uint8 *)(target_array_ptr + i);
-            pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-                  + (uint32)target_id * RUNTIME_CHAR_SIZE;
-            hp = *(uint16 *)(pChar + 0x40);
-            if ((int)spell_or_damage >= (int)hp) {
-                per_score = AI_SCORE_ITEM_KO_TARGET;
+            if (use_param < data_fd2_battle_runtime_char_array_ptr[((const uint8 *)target_array_ptr)[i]].hp_current) {
+                target_score = AI_SCORE_ITEM_DAMAGE_TARGET;
             } else {
-                per_score = AI_SCORE_ITEM_DAMAGE_TARGET;
+                target_score = AI_SCORE_ITEM_KO_TARGET;
             }
-            total += per_score;
+            total_score += target_score;
         }
     }
-    return total;
+    return total_score;
 }
 
 /* ----------------------------------------------------------------

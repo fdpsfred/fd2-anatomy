@@ -245,10 +245,10 @@ best 由 (score_class, 再 raw_dmg tie-break) 決定
 
 ### `fd2_score_item_candidate @ 0x15880` 依 `item_effect.use_effect`（+0xD）effect-code
 
-- `0x05` / `0x0D`（HP-damage 型）：per target，HP/max 比例決定 0/3/8 分（`hp <= max/3` → 8、
-  `hp > max/2` → 0、其餘 3）。`combat_aux_block[0xD] & 0x80` 旗標成立則 ×3（高價值目標）。
-- `0x14` / `0x15` / `0x18`（spell-wrapper items）：門檻取 wrapped spell 的 base damage
-  （effect-code 0x18 時取 item +0xE）；`門檻 >= 目標 HP` → 0x12 (kill shot)，否則 8。
+- `0x05` / `0x0D`（群體回復 HP，`USE_EFFECT_HEAL_HP` / `USE_EFFECT_HEAL_HP_KEEP_ITEM`）：per target，HP/max 比例決定 0/3/8 分（`hp <= max/3` → 8、
+  `hp > max/2` → 0、其餘 3）。目標 `ai_class & AI_FLAG_HEAL_ITEM_PRIORITY`（0x80）成立則 ×3。
+- `0x14` / `0x15` / `0x18`（以使用參數為法術編號的攻擊法術道具）：門檻取該法術的 `spell_effect.damage`
+  （effect-code 0x18 時取 `item_effect.use_param` 本身）；`門檻 >= 目標 HP` → 0x12 (kill shot)，否則 8。
 - 其他 effect-code：不計分（0）。
 
 ### `fd2_score_spell_candidate @ 0x15B77` 依 `spell_id` 分段

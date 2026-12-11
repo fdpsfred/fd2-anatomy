@@ -118,69 +118,50 @@ saved_screen_block_header *fd2_blit_indexed_sprite_with_alloc(
 }
 
 /* ----------------------------------------------------------------
- * fd2_alloc_and_blit_indexed_sprite_chunk @ 0x15F0E (8 callers)
+ * fd2_alloc_and_blit_indexed_sprite_chunk @ 0x15F0E
  *
- * One-shot decode + paint of an indexed sprite from a sprite-atlas
- * sheet into a destination surface, allocating a scratch "save under"
- * buffer on the fly.
+ * Draws sprite sprite_idx of a sprite sheet into a surface and returns
+ * a malloc'd copy of the block it covered.
  *
- * Sprite atlas layout: a 4-byte-per-entry offset table starts at
- * sheet_base + 6. Entry sprite_idx gives the byte offset (from
- * sheet_base) of that sprite's header:
+ * sheet_base: address of the sprite sheet. A 6-byte header is followed
+ *     by one int32 per sprite: the offset of the sprite's image_header
+ *     from sheet_base. The width and height are read sign-extended.
+ * dst: base address of the destination surface.
+ * surface_pitch: bytes per row of the destination surface.
+ * col_offset, row_idx: the sprite's top left corner, at byte offset
+ *     row_idx * surface_pitch + col_offset from dst.
+ * sprite_idx: the sprite's index in the sheet.
  *
- *   sprite_hdr = sheet_base + *(int32 *)(sheet_base + 6 + sprite_idx * 4);
- *   width  = *(int16 *)(sprite_hdr + 0);   (signed)
- *   height = *(int16 *)(sprite_hdr + 2);   (signed)
- *
- * The paint position is dst_off = row_idx * surface_pitch + col_offset.
- * A scratch buffer of width*height + 8 bytes is malloc'd (the +8 is the
- * saved_screen_block_header written by fd2_save_screen_block_to_buffer), the
- * destination block under the sprite is snapshotted into it, then the
- * sprite pixels are decoded and painted at dst + dst_off.
- *
- * The malloc'd buffer pointer is left in EAX (asm tail: MOV EAX,EDI into
- * the shared epilogue at 0x22BBE) and thus returned, but every caller
- * discards the result: the save-under snapshot is restored / freed on a
- * separate path (e.g. via fd2_cleanup_dialog_sprite_buffer), so per call
- * the returned pointer is effectively leaked at the call site while the
- * function itself still returns it.
- *
- * The 8 callers are the combat-overlay and chapter-intro render paths:
- * fd2_render_combat_combatant_panels (VS panel, sprite 0x30),
- * fd2_render_phase_banner_frame / fd2_animate_phase_banner_slide_in /
- * fd2_animate_phase_banner_slide_out (turn banners),
- * fd2_animate_attack_hit_sequence, fd2_animate_combat_speech_bubbles,
- * fd2_run_full_turn_cycle, and fd2_load_save_and_init_engine
- * (chapter-intro slideshow).
- *
- * Args (cdecl, 6x uint32 on stack):
- *   sheet_base    -- sprite atlas base linear address
- *   dst           -- destination surface base linear address
- *   surface_pitch -- destination row stride
- *   col_offset    -- column byte offset within the destination row
- *   row_idx       -- destination row index
- *   sprite_idx    -- index into the sheet's offset table
+ * The buffer holds a saved_screen_block_header and width * height
+ * bytes; fd2_save_screen_block_to_buffer fills it before the sprite is
+ * drawn by fd2_blit_sprite_with_decoded_pixels. Some callers keep the
+ * returned buffer to put the block back or to free it, others drop it.
  * ---------------------------------------------------------------- */
 uint32 fd2_alloc_and_blit_indexed_sprite_chunk(uint32 sheet_base, uint32 dst,
                                                uint32 surface_pitch,
                                                uint32 col_offset, uint32 row_idx,
                                                uint32 sprite_idx)
 {
+    uint32 dst_off;
     int32 width;
     int32 height;
-    uint32 sprite_hdr;
-    uint32 dst_off;
     void *save_buf;
 
-    sprite_hdr = sheet_base + *(int32 *)(sheet_base + 6 + sprite_idx * 4);
-    width = (int16)((image_header *)sprite_hdr)->width;
-    height = (int16)((image_header *)sprite_hdr)->height;
+    /* From here on sheet_base addresses the sprite's image_header. The
+     * parameter itself is advanced, as in the original
+     * (0x15F1F-0x15F27 ADD ESI,[ESI+EDI*4+6]); a separate local makes the
+     * compiler scale the index in its own register first. */
+    sheet_base += *(int32 *)(sheet_base + sprite_idx * 4 + sizeof(tile_sheet_header));
+    width = (int16)((image_header *)sheet_base)->width;
+    height = (int16)((image_header *)sheet_base)->height;
     dst_off = row_idx * surface_pitch + col_offset;
 
     save_buf = malloc(width * height + sizeof(saved_screen_block_header));
     fd2_save_screen_block_to_buffer((uint32)save_buf, (uint32)width,
                                     (uint32)height, dst, dst_off, surface_pitch);
-    fd2_blit_sprite_with_decoded_pixels(dst_off + dst, sprite_hdr, surface_pitch);
+    /* Written dst + dst_off: with dst_off + dst the compiler keeps dst_off
+     * in a stack slot instead of EBP (original 0x15F35-0x15F3E, 0x15F72). */
+    fd2_blit_sprite_with_decoded_pixels(dst + dst_off, sheet_base, surface_pitch);
     return (uint32)save_buf;
 }
 
