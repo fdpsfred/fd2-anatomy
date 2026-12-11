@@ -10967,7 +10967,18 @@ System=battle (full 1-on-1 attack/counter cinematic; boss-fight / climactic-mome
 resource-heavy: 2 FIGANI char sets + multi-layer BG split if counter-capable).
 
 === 00029117 [PLATE]
-Restores the portrait sprite cache (DAT_00053A61) by reading 0x32A00 bytes (~207KB) from FD2.TMP. Called after FIGANI cinematics that freed and replaced the in-game portrait/tile caches; this re-loads the working portrait set from a precomputed file written during chapter init.
+fd2_restore_portrait_cache_from_tmp @ 0x29117
+
+Allocate a new portrait sprite cache (data_fd2_portrait_sprite_cache,
+PORTRAIT_CACHE_SIZE bytes) and fill it from FD2.TMP, the copy of the
+whole cache that fd2_load_save_and_init_engine and
+fd2_load_chapter_portraits_and_dump_tmp write.
+
+The combat and spell cinematics free the cache before they load their
+own graphics; fd2_play_full_combat_cinematic,
+fd2_execute_special_attack_skill and fd2_play_spell_cast_sequence call
+this at the end to bring it back. Neither the fopen nor the malloc
+result is checked.
 
 === 00029164 [PLATE]
 fd2_play_char_intro_zoom_anim(uint char_unit_id, uint mode_flag, uint char_sprite, uint char_sprite2, uint workspace, uint bg_sprite, uint weapon_sprite) -> void  [__cdecl]
