@@ -1,4 +1,4 @@
-# fd2_count_usable_inventory_slots
+# fd2_count_occupied_inventory_slots
 
 判斷者：agent
 

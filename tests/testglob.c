@@ -1319,7 +1319,7 @@ int g_cast_status_via_d1b_calls = 0;
  * produces the desired (count, ascending ids). */
 /* fd2_score_spell_candidate: now in btl_ai.c */
 /* fd2_ai_score_item_use: now in btl_ai.c */
-/* fd2_count_usable_inventory_slots: now REAL in src/ui_menu/status.c */
+/* fd2_count_occupied_inventory_slots: now REAL in src/ui_menu/status.c */
 /* fd2_spell_selection_menu_main is now emitted for real in src/spell/spellsel.c
  * and linked; its former counting stub (and the g_inline_spell_menu_return /
  * _calls / _pending seams that drove it) were removed. The inline-action

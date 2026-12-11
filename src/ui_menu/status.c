@@ -112,7 +112,7 @@ int fd2_check_job_can_equip_item(uint32 char_idx, uint32 item_id)
 }
 
 /* ----------------------------------------------------------------
- * fd2_count_usable_inventory_slots @ 0x1B8A6  (9 callers)
+ * fd2_count_occupied_inventory_slots @ 0x1B8A6  (9 callers)
  *
  * Count how many of the 8 inventory slots in runtime_char[char_idx] are
  * currently active: a slot is active when its flag byte
@@ -126,7 +126,7 @@ int fd2_check_job_can_equip_item(uint32 char_idx, uint32 item_id)
  * not part of the source). EBX is the accumulator (callee-saved); the
  * trailing POP EBX + RET is the shared epilogue.
  * ---------------------------------------------------------------- */
-int fd2_count_usable_inventory_slots(uint32 char_idx)
+int fd2_count_occupied_inventory_slots(uint32 char_idx)
 {
     runtime_char *rc;
     uint32 slot_iter;
@@ -661,7 +661,7 @@ int fd2_item_command_menu_dispatch(uint32 char_idx)
     menu_state[2] = data_fd2_ui_item_command_menu_state_template[2];
     menu_state[3] = data_fd2_ui_item_command_menu_state_template[3];
 
-    if (fd2_count_usable_inventory_slots(char_idx) == 0) {
+    if (fd2_count_occupied_inventory_slots(char_idx) == 0) {
         return ITEM_MENU_CANCELLED;
     }
 
@@ -920,7 +920,7 @@ int fd2_inventory_grid_input_step(uint32 char_idx, uint32 usable_only)
  * area.
  *
  * The menu ends on Esc, or when a slot is confirmed while
- * fd2_count_usable_inventory_slots is 0. An item the job cannot equip
+ * fd2_count_occupied_inventory_slots is 0. An item the job cannot equip
  * is ignored. The item id under the cursor is fetched after every
  * choice, Esc included, before the result is looked at.
  *
@@ -950,7 +950,7 @@ void fd2_equip_unequip_inventory_menu(uint32 char_idx)
         if (result == INVENTORY_SELECT_CANCELLED) {
             break;
         }
-        if (fd2_count_usable_inventory_slots(char_idx) == 0) {
+        if (fd2_count_occupied_inventory_slots(char_idx) == 0) {
             break;
         }
         if (fd2_check_job_can_equip_item(char_idx, item_id) != 0) {
@@ -1119,7 +1119,7 @@ void fd2_run_status_screen_member_menu(void)
  *
  * Search runtime_char[char_idx]'s inventory for a slot holding item_id.
  * Iterates over the per-char usable slot count returned by
- * fd2_count_usable_inventory_slots(char_idx); for each slot it reads the
+ * fd2_count_occupied_inventory_slots(char_idx); for each slot it reads the
  * slot's item id via fd2_get_inventory_slot_item_id(char_idx, slot) and
  * returns the first slot index whose item id equals item_id. Returns -1
  * when the usable count is 0 or no slot matches.
@@ -1141,7 +1141,7 @@ int fd2_find_inventory_slot_with_item(uint32 char_idx, uint32 item_id)
     int slot_count;
     uint32 slot_iter;
 
-    slot_count = fd2_count_usable_inventory_slots(char_idx);
+    slot_count = fd2_count_occupied_inventory_slots(char_idx);
     if (slot_count != 0) {
         for (slot_iter = 0; (int)slot_iter < slot_count; slot_iter++) {
             if (fd2_get_inventory_slot_item_id(char_idx, slot_iter) == item_id) {

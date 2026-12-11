@@ -3,7 +3,7 @@
 判斷者：agent
 
 ## 參數
-- 第 1 個堆疊參數（入口 ESP +4，cdecl 堆疊呼叫）：角色索引，原樣傳給 fd2_count_usable_inventory_slots 取得非空格數，並在每輪傳給 fd2_get_inventory_slot_item_id 作為 `runtime_char` 陣列索引。依據：0003186e, 00031876, 00031877, 0003188f, 00031890
+- 第 1 個堆疊參數（入口 ESP +4，cdecl 堆疊呼叫）：角色索引，原樣傳給 fd2_count_occupied_inventory_slots 取得非空格數，並在每輪傳給 fd2_get_inventory_slot_item_id 作為 `runtime_char` 陣列索引。依據：0003186e, 00031876, 00031877, 0003188f, 00031890
 - 第 2 個堆疊參數（入口 ESP +8）：要找的道具 ID，與每格道具 ID（零延伸的 byte）以 32 位元比較。依據：00031872, 00031898, 0003189a
 - 回傳值 EAX：前「非空格數」格中第一個道具 ID 相符的背包格索引；非空格數為 0 或沒有相符格時回傳 −1。依據：0003189c, 000318a2, 000318a3, 000318ac
 

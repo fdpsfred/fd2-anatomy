@@ -368,7 +368,7 @@ void fd2_ai_score_offensive_spell(uint32 caster_idx,
  * The best score is reset to 0 first, so the other three globals keep
  * their previous values unless a candidate scores above 0. Only the
  * first n inventory slots are examined, n being the number of non-empty
- * slots (fd2_count_usable_inventory_slots); the SLOT_EMPTY flag of each
+ * slots (fd2_count_occupied_inventory_slots); the SLOT_EMPTY flag of each
  * examined slot is not tested. An item without a use effect is skipped.
  *
  * Aim tiles of an item: for a flood-fill cast_range (below
@@ -422,7 +422,7 @@ int fd2_ai_score_item_use(uint32 caster_idx, uint32 team)
     caster_x = caster->pos_x;
     caster_y = caster->pos_y;
     aim_tiles = (tile_pos *)malloc(AI_USE_RANGE_TILE_POS_BUFFER_SIZE);
-    n_items = fd2_count_usable_inventory_slots(caster_idx);
+    n_items = fd2_count_occupied_inventory_slots(caster_idx);
     if (n_items == 0) {
         return 0;
     }

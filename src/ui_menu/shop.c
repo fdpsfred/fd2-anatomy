@@ -382,7 +382,7 @@ void fd2_run_buy_item_menu(uint32 shop_item_count, uint8 *shop_item_id_array)
         }
 
         recipient = eligible_chars[data_fd2_ui_menu_cursor_idx];
-        if (fd2_count_usable_inventory_slots(recipient) == INVENTORY_SLOT_COUNT) {
+        if (fd2_count_occupied_inventory_slots(recipient) == INVENTORY_SLOT_COUNT) {
             data_fd2_dialog_last_action_text_id_param =
                 data_fd2_battle_runtime_char_array_ptr[recipient].form_id
                 + 1;
@@ -414,7 +414,7 @@ void fd2_run_buy_item_menu(uint32 shop_item_count, uint8 *shop_item_id_array)
             auto_equip_choice = fd2_dialog_yes_no_prompt_loop();
             fd2_animate_dialog_page_advance_collapse();
             if (auto_equip_choice != DIALOG_PROMPT_CANCELLED && data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_YES) {
-                slot_count = fd2_count_usable_inventory_slots(buy_char_idx);
+                slot_count = fd2_count_occupied_inventory_slots(buy_char_idx);
                 fd2_equip_item_in_slot(buy_char_idx, slot_count - 1);
                 fd2_recalculate_combat_stats(buy_char_idx);
             }
@@ -788,7 +788,7 @@ void fd2_run_give_item_menu(void)
             continue;
         }
 
-        if (fd2_count_usable_inventory_slots(data_fd2_ui_menu_cursor_idx) == INVENTORY_SLOT_COUNT) {
+        if (fd2_count_occupied_inventory_slots(data_fd2_ui_menu_cursor_idx) == INVENTORY_SLOT_COUNT) {
             data_fd2_dialog_last_action_text_id_param =
                 data_fd2_battle_runtime_char_array_ptr[
                     data_fd2_ui_menu_cursor_idx].char_id + 1;

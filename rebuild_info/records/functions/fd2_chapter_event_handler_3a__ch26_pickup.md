@@ -3,7 +3,7 @@
 判斷者：agent
 
 ## 參數
-- 第 1 個堆疊參數（入口 ESP +4，cdecl 堆疊呼叫、呼叫者清除）：踩到格事件的角色索引（`runtime_char` 陣列索引），用來讀該角色的 `form_id`，並傳給 fd2_count_usable_inventory_slots 與 fd2_add_item_to_inventory 當角色索引。依據：0003551e, 00035531, 0003553f, 0003560c
+- 第 1 個堆疊參數（入口 ESP +4，cdecl 堆疊呼叫、呼叫者清除）：踩到格事件的角色索引（`runtime_char` 陣列索引），用來讀該角色的 `form_id`，並傳給 fd2_count_occupied_inventory_slots 與 fd2_add_item_to_inventory 當角色索引。依據：0003551e, 00035531, 0003553f, 0003560c
 - 沒有回傳值的用途：兩個分支最後都在 0x3563A 清除框架後 RET，EAX 是 fd2_close_status_screen_with_slide_out 或 fd2_tick_tile_event_animations 留下的值。依據：0003558e, 00035593, 00035635, 0003563a, 00035640
 
 ## 手寫組語函式

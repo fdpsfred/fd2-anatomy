@@ -236,7 +236,7 @@ bFlags、HP 補滿，播復活音效（BGM 0x11 -> 0x0B）後繼續。相關對�
 背包是 8 個 slot，每 slot 2 byte：flag byte（bit0x80 = 空、bit0x40 = 已裝備、0 = 佔用未裝備）與
 item_id byte。status.c 收錄一組被城鎮選單與戰鬥道具指令共用的原語：
 
-- `fd2_count_usable_inventory_slots` @ 0x1B8A6 — 數非空 slot。
+- `fd2_count_occupied_inventory_slots` @ 0x1B8A6 — 數非空 slot。
 - `fd2_add_item_to_inventory` @ 0x1BB8C — 加到第一個空 slot（滿則回 -1）。
 - `fd2_remove_inventory_slot_at` @ 0x1B8E7 — 移除並把後續 slot 往前補齊、slot 7 標空（背包保持
   無縫，故壓縮清單索引恆等於原 slot 索引）。

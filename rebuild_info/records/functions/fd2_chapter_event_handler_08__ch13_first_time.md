@@ -3,7 +3,7 @@
 判斷者：agent
 
 ## 參數
-- 第 1 個堆疊參數（入口 ESP +4，堆疊呼叫、呼叫者清除）：踩到觸發格的角色索引；等於 0（主角）才執行本體，之後原樣當角色索引傳給 fd2_count_usable_inventory_slots 與 fd2_add_item_to_inventory 的第 1 個參數。依據：00034dd7, 00034ddc, 00034dde, 00034dfe
+- 第 1 個堆疊參數（入口 ESP +4，堆疊呼叫、呼叫者清除）：踩到觸發格的角色索引；等於 0（主角）才執行本體，之後原樣當角色索引傳給 fd2_count_occupied_inventory_slots 與 fd2_add_item_to_inventory 的第 1 個參數。依據：00034dd7, 00034ddc, 00034dde, 00034dfe
 
 ## 手寫組語函式
 - 否：入口是 `PUSH 0x28` 加 `CALL __CHK` 的編譯器序言，三次 cdecl 呼叫分別以 `ADD ESP,0x4`、`ADD ESP,0x8`、`ADD ESP,0x24` 清除，呼叫後重新從全域讀指標，是編譯器產生的寫法。依據：00034dcd, 00034dd2, 00034de7, 00034e07, 00034e2e, 00034e31

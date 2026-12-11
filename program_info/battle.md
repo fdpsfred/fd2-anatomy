@@ -187,7 +187,7 @@ return fd2_apply_damage_and_award_xp(target, damage);
     fd2_ai_walk_to_target_tile   @ 0x14B78      path execute
     fd2_ai_advance_to_nearest_team_target @ 0x13E9C
     fd2_ai_pass_turn_with_heal   @ 0x13FD4      passing-turn 回 hp_max/5
-    fd2_count_usable_inventory_slots @ 0x1B8A6
+    fd2_count_occupied_inventory_slots @ 0x1B8A6
     fd2_get_inventory_slot_item_id   @ 0x1B722
     fd2_score_item_candidate         @ 0x15880
     fd2_score_spell_candidate        @ 0x15B77

@@ -458,7 +458,7 @@ void fd2_equip_unequip_inventory_menu(uint32 char_idx);
 void fd2_compute_equipped_stats_with_item_preview(uint32 char_idx, uint32 item_id, equip_preview_stats *stats_out);
 void fd2_open_party_status_overview_screen(void);
 void fd2_open_status_screen_with_slide_in(uint32 char_idx);
-int fd2_count_usable_inventory_slots(uint32 char_idx);
+int fd2_count_occupied_inventory_slots(uint32 char_idx);
 int /* enum inventory_add_result */ fd2_add_item_to_inventory(uint32 char_idx, uint32 item_id);
 void fd2_close_status_screen_with_slide_out(void);
 void fd2_run_status_screen_member_menu(void);

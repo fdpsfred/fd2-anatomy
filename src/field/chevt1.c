@@ -415,7 +415,7 @@ void fd2_chapter_event_handler_07__ch13_dialog_with_state(uint32 event_arg)
  * trigger has not yet been consumed. When all three gates pass it gives the
  * lord item id 0x59, shows dialog page 0xB, and consumes the trigger so it
  * runs at most once. The three gates are: stepping_char_id == 0,
- * fd2_count_usable_inventory_slots(0) != INVENTORY_SLOT_COUNT (the count of the lord's used
+ * fd2_count_occupied_inventory_slots(0) != INVENTORY_SLOT_COUNT (the count of the lord's used
  * slots — 8 means full), and tile-event slot [0x10] == 0. No RNG, no numeric
  * computation; the only CALL-return value used is the slot count.
  *
@@ -437,7 +437,7 @@ void fd2_chapter_event_handler_07__ch13_dialog_with_state(uint32 event_arg)
 void fd2_chapter_event_handler_08__ch13_first_time(uint32 stepping_char_id)
 {
     if (stepping_char_id == 0) {
-        if (fd2_count_usable_inventory_slots(stepping_char_id) != INVENTORY_SLOT_COUNT &&
+        if (fd2_count_occupied_inventory_slots(stepping_char_id) != INVENTORY_SLOT_COUNT &&
             *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x10) == 0) {
             fd2_add_item_to_inventory(stepping_char_id, ITEM_HERO_BADGE);
             fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0xB, SCREEN_BASE, SCREEN_PITCH,

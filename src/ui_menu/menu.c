@@ -537,7 +537,7 @@ int /* enum inline_action_result */ fd2_player_inline_action_menu_dispatch(int c
     fd2_select_first_enabled_menu_slot(pSlot_disable_arr);
     fd2_open_settings_dialog_with_slide(menu_template, pSlot_disable_arr);
 
-    if (fd2_count_usable_inventory_slots(char_idx) == 0) {
+    if (fd2_count_occupied_inventory_slots(char_idx) == 0) {
         pSlot_disable_arr[2] = 1;
     }
 

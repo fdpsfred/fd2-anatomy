@@ -3,7 +3,7 @@
 判斷者：agent
 
 ## 參數
-- 第 1 個堆疊參數（入口 ESP +4，cdecl 堆疊呼叫、呼叫者清除，尾段以不帶位元組數的 RET 返回）：施放者的角色索引，乘 0x50 後加到 `data_fd2_battle_runtime_char_array_ptr` 取得施放者的 `runtime_char`（座標與背包），並傳給 fd2_count_usable_inventory_slots。依據：000156a3, 000156a7-000156b6, 000156e0, 000156e4, 0001587f
+- 第 1 個堆疊參數（入口 ESP +4，cdecl 堆疊呼叫、呼叫者清除，尾段以不帶位元組數的 RET 返回）：施放者的角色索引，乘 0x50 後加到 `data_fd2_battle_runtime_char_array_ptr` 取得施放者的 `runtime_char`（座標與背包），並傳給 fd2_count_occupied_inventory_slots。依據：000156a3, 000156a7-000156b6, 000156e0, 000156e4, 0001587f
 - 第 2 個堆疊參數（入口 ESP +8）：行動方的隊伍值（`enum team`，依 `data/params_battle_btl_aisc.md`；第 1 階段原本寫成「隊伍篩選的取法旗標」，改寫時依該設計紀錄更正），本函式只分是不是 `TEAM_ENEMY`：不是 0 時以道具 `target_side`（+0x11）直接當 fd2_compute_aoe_targets 的隊伍篩選值，為 0 時把它反轉（`target_side` 為 0 給 1、非 0 給 0）。呼叫者 fd2_enemy_turn_phase_team0 只對 `team` 為 0 的單位呼叫並傳 0，fd2_attack_action_dispatch 原樣轉傳自己的參數。依據：00015849, 0001584e, 0001578b, 00015854, 0001585a, 00015787, 00015860, 000157bf, 0001d902, 0001d922, 00014f1d
 - 回傳值 EAX：兩條返回路徑都是 0（非空格數為 0 時 0x156F2 帶著 EAX=0 跳到尾段，正常結束時 0x15876 XOR EAX,EAX）；結果寫在全域 `data_fd2_battle_ai_best_item_score`、`data_fd2_battle_ai_best_item_target_x`、`data_fd2_battle_ai_best_item_target_y` 與 `data_fd2_battle_ai_best_item_slot`。依據：000156f0, 000156f2, 00015876, 00015808, 00015811, 0001581a, 00015823
 

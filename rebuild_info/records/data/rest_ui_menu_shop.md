@@ -25,7 +25,7 @@
 **6. 道具名稱的文字頁：沿用 dialog.h 的 `GAME_TEXT_ITEM_NAME_BASE`。** 0x2F20B `MOVZX EBX,byte ptr [EAX+EBP]`（游標所指的道具編號）、0x2F20F `ADD EBX,0xb5`、0x2F215 寫入 0x53AD9 `data_fd2_dialog_last_action_text_id_param`；0x2F7A1 `CALL 0x1b722`（`fd2_get_inventory_slot_item_id`，回傳道具編號）後 0x2F7A9 `LEA EDX,[EAX+0xb5]`、0x2F7AF 寫入同一個全域。兩處都是「道具編號 + 0xB5 = 道具名稱頁」，供之後對白的遞迴頁引用，與 rest_gfx_rndmenu 對 `fd2_render_shop_item_grid` 0x2DD1B 的判斷相同，寫 `GAME_TEXT_ITEM_NAME_BASE`。
 
 **7. 背包格數：沿用 common.h 的 `INVENTORY_SLOT_COUNT`。**
-   - `fd2_count_usable_inventory_slots`（0x1B8A6）數 8 格中旗標 bit 7 為 0 的格數（0x1B8CE `CMP EAX,0x8`、0x1B8DB `TEST byte ptr [EDX],0x80`／`JNZ` 跳過、0x1B8E0 `INC EBX`、0x1B8E3 回傳 EBX），回傳 8 表示背包全滿：0x2F368（買：受贈者）與 0x2FAF7（給：受贈者）`CMP EAX,0x8`／`JNZ` 時放入，等於 8 時顯示背包已滿的對白，寫 `INVENTORY_SLOT_COUNT`（等值比較）。
+   - `fd2_count_occupied_inventory_slots`（0x1B8A6）數 8 格中旗標 bit 7 為 0 的格數（0x1B8CE `CMP EAX,0x8`、0x1B8DB `TEST byte ptr [EDX],0x80`／`JNZ` 跳過、0x1B8E0 `INC EBX`、0x1B8E3 回傳 EBX），回傳 8 表示背包全滿：0x2F368（買：受贈者）與 0x2FAF7（給：受贈者）`CMP EAX,0x8`／`JNZ` 時放入，等於 8 時顯示背包已滿的對白，寫 `INVENTORY_SLOT_COUNT`（等值比較）。
    - 賣與給的道具清單迴圈：0x2F66E、0x2F900 `CMP EDX,0x8`／`JGE`（有號）離開，EDX 是格游標（0x2F745／0x2FA27 `XOR EDX,EDI` 清 0、0x2F66D／0x2F8FF `INC EDX`），每格讀 `runtime_char` +0x0A 起的 2 byte 記錄（0x2F673-0x2F680），8 是 `inventory` 的格數：寫 `(int)INVENTORY_SLOT_COUNT`。
 
 **8. 商店面板滑入的列：沿用 dialog.h 的 `DIALOG_FRAME_BOTTOM_ROW`、`DIALOG_SLIDE_ROWS_PER_FRAME`。** `fd2_open_shop_dialog_panel` 0x2E172 畫格 EBX = 5，0x2E185 `IMUL EAX,EBX,0xd`、0x2E188 `ADD EAX,0x70` 推成 0x1974C `fd2_slide_panel_down_step` 的第 1 個參數（面板頂列），0x2E194-0x2E197 EBX 遞減到 0；面板先畫在合成緩衝區的第 0x70 列（0x2E142 `ADD EAX,0x8c05`）。這與 chintro 兩個名單迴圈（0x2E781-0x2E784、0x2E9A8-0x2E9AB）和 rest_dialog_dialog 的 `fd2_close_intro_dialog_with_slide_out`（0x2D339-0x2D33C）是同一個下方對話框列帶與同一個每格列數，寫 `frame_iter * DIALOG_SLIDE_ROWS_PER_FRAME + DIALOG_FRAME_BOTTOM_ROW`。0xD（I:0002e185:2）是 plain_value，因 src/ 改寫而認領。畫格初值 5 保留字面（滑入是 5～0，不是 `DIALOG_SLIDE_OUT_FRAME_END`，同 chintro 的判斷）。
@@ -39,7 +39,7 @@
 - `SCANCODE_*`：`int scancode` 的等值比較（`JZ`／`JNZ`），指令不變。
 - `MENU_GRID_COLUMNS`、`MENU_GRID_VISIBLE_CELLS`：0x2E045 `JL`、0x2E074 `JLE`、0x2DFC6 `JL` 是有號比較，src/ 的運算元都轉 `(int)`，常數的 `(int)` 不影響指令（`src_conventions.md`「enum 常數在兩種用法要寫成 `(int)常數`」）：`(int)data_fd2_ui_menu_cursor_idx > (int)MENU_GRID_COLUMNS - 1`、`(int)data_fd2_ui_menu_cursor_idx < (int)(item_count - MENU_GRID_COLUMNS)`（`item_count` 是 `uint32`，相減仍是 `uint32`，與原本的 `item_count - 2` 位元相同，0x2E06B `LEA`）、`(int)delta > (int)MENU_GRID_VISIBLE_CELLS - 1`。0x2E05D `SUB`、0x2E088 `ADD` 是指定，`int32 ± 常數` 存回 `int32`。
 - `GAME_TEXT_ITEM_NAME_BASE`：`item_id + GAME_TEXT_ITEM_NAME_BASE` 存進 `uint32` 全域，與 `+ 0xb5` 位元相同（0x2F20F `ADD`、0x2F7A9 `LEA`）。
-- `INVENTORY_SLOT_COUNT`（`enum runtime_char_const`）：`fd2_count_usable_inventory_slots(...) == INVENTORY_SLOT_COUNT` 是等值比較（0x2F368、0x2FAF7 `JNZ`）；`slot_iter`（`int`）的迴圈比較是有號 `JGE`（0x2F671、0x2F903），寫 `slot_iter < (int)INVENTORY_SLOT_COUNT`，與 src/battle/battle.c 第 633 行等處的寫法相同。
+- `INVENTORY_SLOT_COUNT`（`enum runtime_char_const`）：`fd2_count_occupied_inventory_slots(...) == INVENTORY_SLOT_COUNT` 是等值比較（0x2F368、0x2FAF7 `JNZ`）；`slot_iter`（`int`）的迴圈比較是有號 `JGE`（0x2F671、0x2F903），寫 `slot_iter < (int)INVENTORY_SLOT_COUNT`，與 src/battle/battle.c 第 633 行等處的寫法相同。
 - `DIALOG_FRAME_BOTTOM_ROW`、`DIALOG_SLIDE_ROWS_PER_FRAME`：`frame_iter` 是 `uint32`，乘加後存進 `uint32 panel_y` 當參數，位元與 `* 0xd + 0x70` 相同（0x2E185-0x2E18B）。
 - 本單位沒有 src/ 全域要決定型別（shop.c 定義的 0x53AD9、0x5412F、0x5413F 已由其他資料物件決定），「## 全域型別」一節省略。ghidra.tsv 沒有項目。
 - FD2.EXE 預期逐 byte 不變：全部是字面值換成同值常數與加回傳註明，有號比較以轉型保持。
@@ -96,7 +96,7 @@ src/ 修改只是把字面值換成值相同的常數與加回傳註明，FD2.EX
    - 第 305 行 `        data_fd2_dialog_last_action_text_id_param = item_id + 0xb5;` → `        data_fd2_dialog_last_action_text_id_param = item_id + GAME_TEXT_ITEM_NAME_BASE;`（0x2F20F）。
    - 第 351 行 `confirm_choice == -1` → `confirm_choice == DIALOG_PROMPT_CANCELLED`（0x2F2AE）。
    - 第 380 行 `        if (select_result != 1) {` → `        if (select_result != MENU_SELECT_CONFIRMED) {`（0x2F34D）。
-   - 第 385 行 `        if (fd2_count_usable_inventory_slots(recipient) == 8) {` → `        if (fd2_count_usable_inventory_slots(recipient) == INVENTORY_SLOT_COUNT) {`（0x2F368）。
+   - 第 385 行 `        if (fd2_count_occupied_inventory_slots(recipient) == 8) {` → `        if (fd2_count_occupied_inventory_slots(recipient) == INVENTORY_SLOT_COUNT) {`（0x2F368）。
    - 第 416 行 `auto_equip_choice != -1` → `auto_equip_choice != DIALOG_PROMPT_CANCELLED`（0x2F475）。
 5. `src/ui_menu/shop.c` fd2_run_sell_item_menu：
    - 第 510 行 `        if (select_result == -1) {` → `        if (select_result == MENU_SELECT_CANCELLED) {`（0x2F720）。
@@ -110,7 +110,7 @@ src/ 修改只是把字面值換成值相同的常數與加回傳註明，FD2.EX
    - 第 738 行 `        for (slot_iter = 0; slot_iter < 8; slot_iter++) {` → `        for (slot_iter = 0; slot_iter < (int)INVENTORY_SLOT_COUNT; slot_iter++) {`（0x2F900）。
    - 第 770 行 `        if (item_select == -1) {` → `        if (item_select == MENU_SELECT_CANCELLED) {`（0x2FA68）。
    - 第 787 行 `        if (tgt_select == -1) {` → `        if (tgt_select == MENU_SELECT_CANCELLED) {`（0x2FAE0）。
-   - 第 791 行 `        if (fd2_count_usable_inventory_slots(data_fd2_ui_menu_cursor_idx) == 8) {` → `        if (fd2_count_usable_inventory_slots(data_fd2_ui_menu_cursor_idx) == INVENTORY_SLOT_COUNT) {`（0x2FAF7）。
+   - 第 791 行 `        if (fd2_count_occupied_inventory_slots(data_fd2_ui_menu_cursor_idx) == 8) {` → `        if (fd2_count_occupied_inventory_slots(data_fd2_ui_menu_cursor_idx) == INVENTORY_SLOT_COUNT) {`（0x2FAF7）。
 8. tests/ 與其他 .c 沒有要改的地方（沒有改名；常數只用在上列各行）。
 
 ### 手動
@@ -130,7 +130,7 @@ src/ 修改只是把字面值換成值相同的常數與加回傳註明，FD2.EX
 | m:g:data_fd2_ui_menu_cursor_idx | 0x2 | 3 | MENU_GRID_COLUMNS | 0002e03e, 0002e045, 0002e05d, 0002e088 | 商店道具格每列格數；0x2E03E 寫成 (int)MENU_GRID_COLUMNS - 1 |
 | ret:fd2_shop_menu_input_loop | 0xffffffff | 3 | MENU_SELECT_CANCELLED | 0002f1da-0002f1fd, 0002f77e-0002f786, 0002fa60-0002fa68, 0002e0aa, 0002e0b7 | 道具格選取以取消鍵結束 |
 | ret:fd2_dialog_yes_no_prompt_loop | 0xffffffff | 3 | DIALOG_PROMPT_CANCELLED | 0002f2a0-0002f2ae, 0002f469-0002f475, 0002f82a-0002f836 | 是非提示框以取消鍵結束 |
-| ret:fd2_count_usable_inventory_slots | 0x8 | 2 | INVENTORY_SLOT_COUNT | 0002f360-0002f368, 0002faef-0002faf7, 0001b8ce, 0001b8db, 0001b8e0 | 非空格數等於背包格數：背包已滿 |
+| ret:fd2_count_occupied_inventory_slots | 0x8 | 2 | INVENTORY_SLOT_COUNT | 0002f360-0002f368, 0002faef-0002faf7, 0001b8ce, 0001b8db, 0001b8e0 | 非空格數等於背包格數：背包已滿 |
 | expr:INT_SUB | 0x6 | 1 | MENU_GRID_VISIBLE_CELLS | 0002dfb8-0002dfc8 | 商店道具格一頁格數；寫成 (int)delta > (int)MENU_GRID_VISIBLE_CELLS - 1 |
 | local:fd2_open_shop_dialog_panel:frame_iter | 0x70 | 1 | DIALOG_FRAME_BOTTOM_ROW | 0002e142, 0002e185-0002e18c | 面板滑入的終點列，下方對話框列帶的頂列 |
 | local:fd2_run_give_item_menu:iVar2 | 0x8 | 1 | INVENTORY_SLOT_COUNT | 0002f8ff-0002f903, 0002fa27 | 背包格數，寫成 (int)INVENTORY_SLOT_COUNT |

@@ -5,7 +5,7 @@
 - `fd2_equip_unequip_inventory_menu(0)`：開 0 號單位的裝備選單，按 Esc 離開。它先呼叫 `fd2_open_status_screen_with_slide_in(0)`（一併追蹤）：配置三塊 64000 byte 的畫面緩衝區（CRT 的 `malloc` 在快照的 heap 中配置得出來，照常執行）、畫靜態版面（`fd2_render_status_screen_static_layout`、`fd2_render_full_char_stat_panel`、`fd2_render_inventory_item_grid`）、12 格滑入；選單讀到 Esc 後 12 格滑出、釋放三塊緩衝區。
 - `fd2_open_party_status_overview_screen()`：部隊總覽滑入、有鍵時滑出。
 
-時序敏感的是滑入與滑出的畫格迴圈：`fd2_open_status_screen_with_slide_in` 的 12 格（0x17EBD 的呼叫與 0x17EC8 的迴圈測試，格與格之間沒有等待）、`fd2_equip_unequip_inventory_menu` 的滑出（0x1C0F9）與部隊總覽的兩段滑動。本單位自己的函式都照常執行並計入：三個入口、`fd2_inventory_grid_input_step`、三個繪製函式、`fd2_render_party_status_overview_content`、`fd2_display_dialog_scene`（畫名稱）與 `fd2_assemble_dialog_frame_layered`，以及 `memmove`、`memset`、`malloc`、`free`、`fd2_blit_rectangle`、`fd2_dialog_sprite_blit_normal`、`fd2_count_usable_inventory_slots`。
+時序敏感的是滑入與滑出的畫格迴圈：`fd2_open_status_screen_with_slide_in` 的 12 格（0x17EBD 的呼叫與 0x17EC8 的迴圈測試，格與格之間沒有等待）、`fd2_equip_unequip_inventory_menu` 的滑出（0x1C0F9）與部隊總覽的兩段滑動。本單位自己的函式都照常執行並計入：三個入口、`fd2_inventory_grid_input_step`、三個繪製函式、`fd2_render_party_status_overview_content`、`fd2_display_dialog_scene`（畫名稱）與 `fd2_assemble_dialog_frame_layered`，以及 `memmove`、`memset`、`malloc`、`free`、`fd2_blit_rectangle`、`fd2_dialog_sprite_blit_normal`、`fd2_count_occupied_inventory_slots`。
 
 | 不執行的函式 | 效果 | 理由 |
 | --- | --- | --- |

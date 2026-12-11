@@ -1026,7 +1026,7 @@
     var Stack[-0x14]:4 | /uint | AP_total
 0001b83d | 0x69 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_find_equipped_item_by_kind(uint char_idx, equip_class kind)
     var EDX:4 | /uint | slot_iter
-0001b8a6 | 0x41 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_count_usable_inventory_slots(uint char_idx)
+0001b8a6 | 0x41 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_count_occupied_inventory_slots(uint char_idx)
     var EAX:4 | /uint | slot_iter
     var EBX:4 | /uint | active_count
 0001b8e7 | 0x4b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_remove_inventory_slot_at(uint char_idx, uint slot)

@@ -26,7 +26,7 @@ S:00018e4c:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：選項停用
 S:00018e5b:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：選項停用旗標 int32[4] 的指標	00018e5b,00018e66,00018e67	agent	ESP 為入口 −0x94，+0x9C 得入口 +8；先推入，成為 fd2_open_settings_dialog_with_slide 的第 2 個參數（停用旗標）	
 D:00018e62:1	local_array_elem	框架 −0x30 起 int32[4] 選單精靈組編號陣列的位址	00018e5b,00018e62,00018e66,00018e67	agent	一次 PUSH 後 ESP 為入口 −0x98，+0x68 得 −0x30；成為 fd2_open_settings_dialog_with_slide 的第 1 個參數（精靈組編號）	
 S:00018e7c:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：選項停用旗標 int32[4] 的指標	00018e7c,00018e83	agent	ESP 為入口 −0x94，+0x9C 得入口 +8	
-M:00018e83:W	array_elem	參數 2 指向的區塊 +8：int32[4] 選項停用旗標陣列的第 2 項（道具）	00018e70,00018e78-00018e83	agent	依 fd2_count_usable_inventory_slots 紀錄回傳非空格數；為 0 時停用道具	
+M:00018e83:W	array_elem	參數 2 指向的區塊 +8：int32[4] 選項停用旗標陣列的第 2 項（道具）	00018e70,00018e78-00018e83	agent	依 fd2_count_occupied_inventory_slots 紀錄回傳非空格數；為 0 時停用道具	
 I:00018e83:1	flag_value	選項停用旗標 1（真）：第 2 項「道具」停用	00018e83	agent	背包沒有非空格	
 I:00018e8a:0	plain_value	空指標 0：fd2_build_usable_spell_list 的輸出緩衝區參數（只計數）	00018e8a,00018e8d,00018e95	agent	依 callee 紀錄第 2 個參數為 0 時只計數；回傳值只看是否為 0	
 S:00018e99:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：選項停用旗標 int32[4] 的指標	00018e99,00018ea0	agent	ESP 為入口 −0x94，+0x9C 得入口 +8	

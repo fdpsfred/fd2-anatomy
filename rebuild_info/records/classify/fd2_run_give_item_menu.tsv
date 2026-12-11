@@ -52,7 +52,7 @@ I:0002faa8:0	named_const	`GAME_TEXT_GIVE_TO_WHOM`	0002faa8,0002faad,0002fab3,000
 I:0002fabb:0	plain_value	肖像畫格編號 0	0002fabb,0002fabd	agent	fd2_paint_portrait_to_dialog_area 第 1 個參數	
 I:0002fac5:0	flag_value	fd2_wait_for_input_dialog_with_blink 第 1 個參數：畫動畫游標的旗標 1（真）	0002fac5,0002fac7	agent	回傳的掃描碼沒有被使用	
 I:0002fae0:1	named_const	`MENU_SELECT_CANCELLED`	0002fad4,0002fad9,0002fae0,0002fae3	agent	EBX 是 callee 回傳值，跨 fd2_close_intro_dialog_with_slide_out 保留；等於 −1 時 JZ 到 0x2F994 回到迴圈開頭重選給予者 【中性寫法】fd2_party_roster_single_select_loop 的選擇結果碼 −1（以 Esc 取消）；src/ 寫成字面值 -1，沒有具名常數	
-I:0002faf7:1	named_const	`INVENTORY_SLOT_COUNT`	0002fae9,0002faef,0002faf7,0002fafa	agent	fd2_count_usable_inventory_slots 以受贈者索引（`data_fd2_ui_menu_cursor_idx`）回傳非空格數 0～8；不等於 8 時 JNZ 到 0x2FB6C 進行轉移，等於 8 時顯示背包已滿對話 【中性寫法】`INVENTORY_SLOT_COUNT`（背包格數 8）：受贈者背包已滿的判斷	
+I:0002faf7:1	named_const	`INVENTORY_SLOT_COUNT`	0002fae9,0002faef,0002faf7,0002fafa	agent	fd2_count_occupied_inventory_slots 以受贈者索引（`data_fd2_ui_menu_cursor_idx`）回傳非空格數 0～8；不等於 8 時 JNZ 到 0x2FB6C 進行轉移，等於 8 時顯示背包已滿對話 【中性寫法】`INVENTORY_SLOT_COUNT`（背包格數 8）：受贈者背包已滿的判斷	
 I:0002fb04:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：索引 ×4（SHL 2）	0002fafc,0002fb02,0002fb04,0002fb07	agent	EDX = `data_fd2_ui_menu_cursor_idx`（受贈者索引），EAX = EDX，SHL 2 後 0x2FB07 加 EDX 得 idx*5	
 I:0002fb09:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：idx×5 再 ×16（SHL 4）	0002fb07,0002fb09,0002fb12	agent	SHL 4 得 idx*0x50，0x2FB12 以 [EDX+EAX+8] 加到陣列基底	
 M:0002fb12:R	struct_field	`runtime_char.char_id`	0002fafc,0002fb0c,0002fb12,0002fb17,0002fb18	agent	EDX = `data_fd2_battle_runtime_char_array_ptr`，EAX = 受贈者索引×0x50；讀出後加 1 寫進 `data_fd2_dialog_last_action_text_id_param`，供背包已滿對話引用受贈者名稱 【中性寫法】`runtime_char` +0x08 `char_id`（uint8）	

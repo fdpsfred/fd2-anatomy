@@ -7,7 +7,7 @@
 
 本單位的種子是 `src/field/chevt2.c` 中沒有其他單位列為候選的紀錄，共 24 筆必要候選（其中 9 筆由 `object2_00053a81` 退回、2 筆同時由 `base_work_area_geometry` 退回）。本單位沒有全域、沒有 Ghidra 項目，不新增 struct、陣列、列舉或常數；兩筆改用 HEAD 已有的常數，一筆退回，其餘保留字面：
 
-- **背包格數 8（I:0003554b:1，`fd2_chapter_event_handler_3a__ch26_pickup`）改寫成 `INVENTORY_SLOT_COUNT`。** 0x35543 `CALL 0x1B8A6`（`fd2_count_usable_inventory_slots`）的回傳值在 0x3554B `CMP EAX,0x8`、0x3554E `JNZ 0x35598`；相等時顯示 0x35567 `PUSH 0x1e0`（`GAME_TEXT_BAG_FULL`）的背包已滿對話。被呼叫函式回傳 0～8 的已用格數（已審核的 `rest_field_chevt1` 以 0x1B8CE、0x1B8DB 確認），8 就是 common.h 的 `INVENTORY_SLOT_COUNT`，與 `rest_field_chevt1` 對 0x34DEA 的決定相同。相等比較，不需要 `(int)` 轉型。
+- **背包格數 8（I:0003554b:1，`fd2_chapter_event_handler_3a__ch26_pickup`）改寫成 `INVENTORY_SLOT_COUNT`。** 0x35543 `CALL 0x1B8A6`（`fd2_count_occupied_inventory_slots`）的回傳值在 0x3554B `CMP EAX,0x8`、0x3554E `JNZ 0x35598`；相等時顯示 0x35567 `PUSH 0x1e0`（`GAME_TEXT_BAG_FULL`）的背包已滿對話。被呼叫函式回傳 0～8 的已用格數（已審核的 `rest_field_chevt1` 以 0x1B8CE、0x1B8DB 確認），8 就是 common.h 的 `INVENTORY_SLOT_COUNT`，與 `rest_field_chevt1` 對 0x34DEA 的決定相同。相等比較，不需要 `(int)` 轉型。
 - **道具名稱頁基底 0xB5（I:000355bb:1，同函式）改寫成 `GAME_TEXT_ITEM_NAME_BASE`。** 0x355B6 `MOVZX EAX,byte ptr [ESP+EAX+0x8]` 從本機道具 ID 表取出道具 ID，0x355BB `ADD EAX,0xb5`、0x355C0 寫進 `data_fd2_dialog_last_action_text_id_param`，接著 0x355DC `PUSH 0x1a6`（`GAME_TEXT_CHEST_ITEM_FOUND`，「打開寶箱得到〈內嵌頁〉」）在 0x355E7 顯示；所以 0xB5 + 道具 ID 是內嵌的道具名稱頁，與已審核的 `consts_fdtxt_page` 定的 `GAME_TEXT_ITEM_NAME_BASE`（dialog.h，值 0xB5）同義。src/ 的 `src/field/chevt2.c` 第 563 行正是該紀錄交出事項點名、要求擁有者讀 asm 後沿用的位置。加法的運算元是 enum 常數，codegen 不變。
 - **`fd2_find_inventory_slot_with_item` 的找不到值 −1（I:00035705:1，`fd2_chapter_event_handler_3d__ch26_wode_recruit`）退回 `rest_ui_menu_status`。** 0x356FD `CALL 0x31860` 後 0x35705 `CMP EAX,-0x1`、0x35708 `JNZ 0x3574D`；這是 callee 定義的回傳值，已審核的 `rest_field_chend2` 對同一個值（0x241C5、0x24211）也退回定義它（0x318A3）的函式所在單位，本單位沿用同一去處，讓同一個回傳值只在一處命名。
 - **其餘 21 筆保留字面。** 它們都是單一章節劇情資料決定的數，各自只在一處（或同一函式的一對位置）使用，沒有跨章可重用的集合；與已審核的 `rest_field_chevt1`（第 6 章回合門檻 0xF、第 9 章旗標值 2 保留字面）、`params_field_chevt2`（出場群組值保留字面）、`runtime_char`（第 29 章候選角色槽數 3 在 0x35DDB 保留字面、`fd2_set_combat_aux_block_byte_d_low4_for_char_range` 的角色槽參數保留字面）的決定一致：
@@ -88,7 +88,7 @@ followups.tsv 沒有任何一則。已 commit 的設計紀錄中提到本單位�
 | m:b:ptr:stack+? | 0xb5 | 1 | GAME_TEXT_ITEM_NAME_BASE | 000355b6, 000355bb, 000355c0, 000355dc, 000355e7 | 道具名稱頁 = 道具 ID + 0xB5，當文字頁 0x1A6 的內嵌頁 |
 | m:g:data_fd2_battle_turn_counter | 0x2 | 1 | 2 | 00035195, 0003519c | 保留字面：第 21 章只在回合 2 顯示對話，劇情資料 |
 | m:g:data_fd2_battle_turn_counter | 0x3 | 1 | 3 | 00035236, 0003523d | 保留字面：第 22 章只在回合 3 顯示對話，劇情資料 |
-| ret:fd2_count_usable_inventory_slots | 0x8 | 1 | INVENTORY_SLOT_COUNT | 00035543, 0003554b, 0003554e, 00035567 | 背包格數：回傳值是 0～8 的已用格數，等於 8 表示背包已滿（相等比較） |
+| ret:fd2_count_occupied_inventory_slots | 0x8 | 1 | INVENTORY_SLOT_COUNT | 00035543, 0003554b, 0003554e, 00035567 | 背包格數：回傳值是 0～8 的已用格數，等於 8 表示背包已滿（相等比較） |
 | ret:fd2_find_inventory_slot_with_item | 0xffffffff | 1 | - | 000356fd, 00035705, 00035708 | → rest_ui_menu_status：fd2_find_inventory_slot_with_item「背包中找不到該道具」的回傳值 −1，由定義這個回傳值（0x318A3）的函式所在單位命名，與 rest_field_chend2 的退回一致 |
 
 ## 個別決定

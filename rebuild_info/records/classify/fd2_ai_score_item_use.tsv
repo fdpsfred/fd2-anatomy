@@ -12,8 +12,8 @@ M:000156c7:R	struct_field	`runtime_char.pos_y`	000156c3,000156c7,000156cb	agent	
 S:000156cb:W	local_var	框架 −0x28：施放者 Y 座標（`pos_y` 零擴展）	000156c7,000156cb,00015752,000157a0	agent	ESP 為入口 −0x58，+0x30 得 −0x28；當可達格計算的中心 y 與直線掃描的起點 Y	
 I:000156cf:0	named_const	`AI_USE_RANGE_TILE_POS_BUFFER_SIZE`	000156cf,000156d4,00015762,00015766	agent	以第 1 個參數傳給 malloc；緩衝區交給 fd2_collect_unmarked_tile_positions 寫入可達格座標，該函式不檢查容量 【中性寫法】候選格座標緩衝區的大小 0x190 byte（每項 2 byte，0xC8 項）；src/ 寫成字面 400，沒有具名常數	
 S:000156dc:W	local_var	框架 −0x24：malloc(0x190) 配置的候選格座標緩衝區位址	000156d4-000156dc,00015762,00015836,0001586a	agent	ADD ESP,4 後 ESP 為入口 −0x58，+0x34 得 −0x24；正常結束時在 0x1586A 傳給 free	
-S:000156e0:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施放者的角色索引	000156d9,000156e0,000156e4	agent	ESP 為入口 −0x58，[ESP+0x5C] 即入口 +4；推入後成為 fd2_count_usable_inventory_slots 的第 1 個參數（該函式紀錄：角色索引）	
-S:000156ec:W	local_var	框架 −0x38：施放者背包的非空格數（0～8）	000156e4-000156f2,0001570a	agent	ESP 為入口 −0x58，+0x20 得 −0x38；fd2_count_usable_inventory_slots 回傳非空格數，為 0 時 0x156F2 直接跳到尾段返回；否則當道具格迴圈上限	
+S:000156e0:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施放者的角色索引	000156d9,000156e0,000156e4	agent	ESP 為入口 −0x58，[ESP+0x5C] 即入口 +4；推入後成為 fd2_count_occupied_inventory_slots 的第 1 個參數（該函式紀錄：角色索引）	
+S:000156ec:W	local_var	框架 −0x38：施放者背包的非空格數（0～8）	000156e4-000156f2,0001570a	agent	ESP 為入口 −0x58，+0x20 得 −0x38；fd2_count_occupied_inventory_slots 回傳非空格數，為 0 時 0x156F2 直接跳到尾段返回；否則當道具格迴圈上限	
 I:000156f8:1	plain_value	0：道具格迴圈索引的初值	000156f8,00015700	agent	迴圈從第 0 格開始	
 S:000156f8:W	local_var	框架 −0x1C：道具格迴圈索引（第幾格背包）	000156f8,00015702,00015706	agent	ESP 為入口 −0x58，+0x3C 得 −0x1C；勝出時在 0x15823 存入 `data_fd2_battle_ai_best_item_slot`	
 S:00015702:R	local_var	框架 −0x1C：道具格迴圈索引	00015702	agent	INC 讀改寫：迴圈遞增；內層迴圈結束（0x1582D）與沒有使用效果（0x15744）都跳回這裡	

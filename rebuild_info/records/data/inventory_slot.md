@@ -162,7 +162,7 @@ fd2_render_inventory_item_grid（第 469、488 行）：
 ### 6. src/ui_menu/status.c
 
 - fd2_compute_equipped_stats_with_item_preview（第 54 行）：`if ((rc[char_idx].inventory[slot_iter].flags & 0x40) != 0` → `if ((rc[char_idx].inventory[slot_iter].flags & SLOT_EQUIPPED) != 0`。同一函式的 `0x14` 不動。
-- fd2_count_usable_inventory_slots（第 133 行）：`if ((rc[char_idx].inventory[slot_iter].flags & 0x80) == 0) {` → `if ((rc[char_idx].inventory[slot_iter].flags & SLOT_EMPTY) == 0) {`
+- fd2_count_occupied_inventory_slots（第 133 行）：`if ((rc[char_idx].inventory[slot_iter].flags & 0x80) == 0) {` → `if ((rc[char_idx].inventory[slot_iter].flags & SLOT_EMPTY) == 0) {`
 - fd2_add_item_to_inventory（第 168 行）：`if ((rc[char_idx].inventory[slot_iter].flags & 0x80) != 0) {` → `if ((rc[char_idx].inventory[slot_iter].flags & SLOT_EMPTY) != 0) {`。下一行的 `.flags = 0;` 不動。
 - fd2_remove_inventory_slot_at（第 544 行）：`rc[char_idx].inventory[7].flags = 0x80;` → `rc[char_idx].inventory[7].flags = SLOT_EMPTY;`
 - fd2_inventory_grid_input_step（第 871 行）：`if ((rc[char_idx].inventory[slot_iter].flags & 0x80) == 0) {` → `if ((rc[char_idx].inventory[slot_iter].flags & SLOT_EMPTY) == 0) {`

@@ -7,7 +7,7 @@
 
 本單位只有 1 筆候選：`fd2_chapter_event_handler_08__ch13_first_time`（0x34DCD）在 0x34DD7 `CMP dword ptr [ESP+0x4],0x0` 把唯一的參數與 0 比較，0x34DDC `JNZ 0x34E3A` 不等於 0 就直接跳到 RET。
 
-這個參數是戰場陣列的角色槽索引，不是角色編號（`enum char_id`）：同一個參數在 0x34DDE 原樣推給 `fd2_count_usable_inventory_slots`（0x1B8A6），在 0x34DFE 推給 `fd2_add_item_to_inventory`（0x1BB8C）；兩個 callee 都把它乘 0x50（0x1B8B7-0x1B8BE、0x1BB9B-0x1BBA2：`EAX = idx*4 + idx`，再左移 4）後加上 `[0x53A45]` `data_fd2_battle_runtime_char_array_ptr`（0x1B8C1-0x1B8C7、0x1BBA5-0x1BBAB），取得那個角色槽的 `runtime_char`，再掃描 +0x0A 起的 8 個背包格。所以 0 是「戰場陣列第 0 個角色槽」。
+這個參數是戰場陣列的角色槽索引，不是角色編號（`enum char_id`）：同一個參數在 0x34DDE 原樣推給 `fd2_count_occupied_inventory_slots`（0x1B8A6），在 0x34DFE 推給 `fd2_add_item_to_inventory`（0x1BB8C）；兩個 callee 都把它乘 0x50（0x1B8B7-0x1B8BE、0x1BB9B-0x1BBA2：`EAX = idx*4 + idx`，再左移 4）後加上 `[0x53A45]` `data_fd2_battle_runtime_char_array_ptr`（0x1B8C1-0x1B8C7、0x1BBA5-0x1BBAB），取得那個角色槽的 `runtime_char`，再掃描 +0x0A 起的 8 個背包格。所以 0 是「戰場陣列第 0 個角色槽」。
 
 **決定：保留字面值 0，不新增常數，也不寫成 `CHAR_SOL`。**
 - `CHAR_SOL`（`enum char_id`，見已審核通過的 consts_char_id）是 `form_id`／`char_id` 欄位的編號空間；這裡比較的是陣列索引，兩者是不同的空間，不能借用。

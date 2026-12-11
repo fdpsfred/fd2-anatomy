@@ -244,7 +244,7 @@ ASSERT_SIZE(equip_preview_stats, 0x10);
 | local:fd2_close_status_screen_with_slide_out:frame_iter | 0xd | 1 | DIALOG_SLIDE_ROWS_PER_FRAME | 000196e9 | 對話框列帶每格下移列數 |
 | local:fd2_close_status_screen_with_slide_out:frame_iter | 0x70 | 1 | DIALOG_FRAME_BOTTOM_ROW | 000196ec | 對話框列帶在畫面下方的頂列 |
 | local:fd2_compute_equipped_stats_with_item_preview:slot_iter | 0x8 | 1 | INVENTORY_SLOT_COUNT | 0002f02b, 0002f030, 0002f033 | 背包格數 |
-| local:fd2_count_usable_inventory_slots:slot_iter | 0x8 | 1 | INVENTORY_SLOT_COUNT | 0001b8c9, 0001b8ce, 0001b8d1 | 背包格數 |
+| local:fd2_count_occupied_inventory_slots:slot_iter | 0x8 | 1 | INVENTORY_SLOT_COUNT | 0001b8c9, 0001b8ce, 0001b8d1 | 背包格數 |
 | local:fd2_equip_item_in_slot:scan_iter | 0x8 | 1 | INVENTORY_SLOT_COUNT | 0001c173, 0001c178, 0001c17b | 背包格數 |
 | local:fd2_equip_unequip_inventory_menu:frame_idx | 0xb | 1 | STATUS_SLIDE_FRAME_COUNT | 0001c0d9, 0001c0f9, 0001c0fc | 狀態畫面滑出迴圈 `< STATUS_SLIDE_FRAME_COUNT` |
 | local:fd2_inventory_grid_input_step:active_count | 0x4 | 1 | 4 | 0001bb15, 0001bb18, 0001bb1e | 背包格每欄 4 格，保留字面（設計第 10 項） |

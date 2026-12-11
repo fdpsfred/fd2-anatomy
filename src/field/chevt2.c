@@ -534,7 +534,7 @@ void fd2_chapter_event_handler_3a__ch26_pickup(uint32 stepping_char_id)
     fd2_dialog_open_speaker_portrait(
         (uint32)data_fd2_battle_runtime_char_array_ptr[stepping_char_id].form_id);
 
-    usable_slots = fd2_count_usable_inventory_slots(stepping_char_id);
+    usable_slots = fd2_count_occupied_inventory_slots(stepping_char_id);
     if (usable_slots == INVENTORY_SLOT_COUNT) {
         fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_BAG_FULL,
                                  PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
