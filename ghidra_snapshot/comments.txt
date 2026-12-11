@@ -2822,16 +2822,23 @@ void __cdecl with the __CHK(0x3c) stack-probe prologue.
 Caller: fd2_field_command_menu_loop (option 2 / OPTIONS).
 
 === 000173e7 [PLATE]
-fd2_count_active_menu_items_until_zero(int_array) — count non-zero entries (up to 4) in the int array and store the count in current_menu_cursor_idx.
+fd2_select_first_enabled_menu_slot @ 0x173E7
 
-Body:
-  __CHK(4);
-  for current_menu_cursor_idx = 0;
-      current_menu_cursor_idx < 4  &&  int_array[current_menu_cursor_idx] != 0;
-      current_menu_cursor_idx++:
-    // (loop body empty — search-and-store)
+Put the cross-menu cursor on the first slot that can be chosen.
 
-After return: current_menu_cursor_idx ∈ [0, 4]. Used by settings menu / save-slot UI to initialize cursor at "first empty / past-last-valid" position from a 4-slot int menu definition.
+menu_state is the slot-disable array of a cross menu:
+MENU_SLOT_COUNT int32 entries in enum menu_slot order, zero for a
+slot that can be chosen and non-zero for a disabled one. It is only
+read. data_fd2_ui_menu_cursor_idx is set to the lowest slot number
+whose entry is zero; when all four entries are non-zero it is left
+at MENU_SLOT_COUNT, which is not a slot. The cursor is advanced in
+the global itself, so it is written once for every slot passed.
+Nothing is returned.
+
+Called before a cross menu is opened, after the caller has disabled
+the options that cannot be carried out:
+fd2_player_inline_action_menu_dispatch (twice) and
+fd2_item_command_menu_dispatch.
 
 === 0001741c [PLATE]
 fd2_open_settings_dialog_with_slide(sprite_idx_arr_a, sprite_idx_arr_b) — open a 2-panel settings dialog at the cursor position with a 4-frame outward-corner slide animation.
