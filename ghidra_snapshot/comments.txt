@@ -16563,20 +16563,20 @@ Class-3 SHARED TAIL at 0x353C4 (L_chapter_event_handler_36_alt_67, +0x67): the l
 NOTE: the address 0x353CC (PUSH 0x190; CALL delay; ADD ESP, 4; RET) is registered as a SEPARATE function entry fd2_delay_400ms @ 0x353CC — handler_36's 4th delay block coincides with that callable. Any caller of fd2_delay_400ms effectively shares the 4-instruction tail of handler_36.
 
 === 000353cc [PLATE]
-Fixed 400ms delay wrapper.  No params; void return.
-Body:
-  PUSH 0x190 (= 400)
-  CALL delay @ 0x375b2
-  ADD ESP, 0x4
-  RET
-The 400 argument is pushed and cleaned up around the CALL (cdecl); delay is
-the Watcom CRT delay(ms), so 400 is the delay in milliseconds.
-Stack frame: none.
-Direct caller: fd2_cinematic_chapter_portrait_dump_with_white_flash @ 0x35822.
-NOTE: the same 4-instruction body (0x353CC..0x353D9) is also reached as the
-fall-through tail of fd2_chapter_event_handler_36__ch24_cinematic @ 0x3535D
-(its 4th 400ms hold); other handlers reproduce this as their own inline
-delay calls.
+fd2_delay_400ms @ 0x353CC
+
+Waits 400 milliseconds through the CRT delay(ms) @ 0x375B2.
+
+No instruction in the original calls 0x353CC. It is entered three ways:
+  - JMP 0x353CC at 0x35893, the tail of
+    fd2_cinematic_chapter_portrait_dump_with_white_flash (its src/ writes
+    the tail as a call to this function);
+  - falling through from fd2_chapter_event_handler_36__ch24_cinematic,
+    whose last pan ends at 0x353C9 just before this entry;
+  - the CALL at 0x353D1 (with its cleanup and RET) is also reached by
+    JMP from fd2_chapter_event_handler_1b__ch8_cinematic (0x34A09, after
+    PUSH 0x64) and fd2_chapter_event_handler_1f__ch9_reinforcement
+    (0x34BDD, after PUSH 0xC8), which src/ writes as inline delay calls.
 
 === 000353da [PLATE]
 Chapter event handler — dispatch idx 0x37 from per-event handler table at 0x51B91. Triggered in chapter 25 as tile-step event_type 0x01 (ch25 tile-step slot 0). Category: first-time gated tile-step combat trigger.
