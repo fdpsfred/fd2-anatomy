@@ -73,33 +73,46 @@ int32 data_fd2_graphics_chapter_ambient_palette_anim_idx;
 /* ----------------------------------------------------------------
  * fd2_set_vga_palette_range @ 0x11D40
  *
- * Write palette entries [start..end] to VGA DAC, subtracting
- * brightness_subtract from each R/G/B component (clamped to 0).
- * Source data at data_fd2_vga_palette_data_ptr (768-byte palette).
+ * Writes a darkened copy of palette entries start_idx..end_idx
+ * (inclusive) of the base palette data_fd2_vga_palette_data_ptr to the
+ * VGA DAC. brightness_subtract is taken from the R, G and B component
+ * of every entry, and a result below 0 is written as 0. The base
+ * palette itself is not modified.
+ *
+ * brightness_subtract = 0 writes the base palette unchanged;
+ * VGA_DAC_LEVEL_COUNT or more writes black. Callers that step the
+ * amount up from 0 darken the screen (fd2_play_palette_fade_to_black),
+ * callers that step it down to 0 bring the screen back to the base
+ * palette (fd2_play_palette_fade_in). The brightening counterpart is
+ * fd2_set_vga_palette_range_with_add.
+ *
+ * Args (cdecl, all on the stack):
+ *   start_idx           - first palette index written
+ *   end_idx             - last palette index written; compared signed
+ *                         against the running index, so nothing is
+ *                         written when it is below start_idx
+ *   brightness_subtract - amount subtracted from each component
  * ---------------------------------------------------------------- */
 void fd2_set_vga_palette_range(uint32 start_idx, uint32 end_idx,
                                 uint32 brightness_subtract)
 {
-    uint32 idx;
-    int val;
+    int32 idx;
+    int32 level;
 
-    for (idx = start_idx; (int)idx <= (int)end_idx; idx++) {
+    for (idx = (int32)start_idx; idx <= (int32)end_idx; idx++) {
         outp(VGA_DAC_WRITE_INDEX_PORT, idx);
 
-        val = (int)*(uint8 *)((uint32)data_fd2_vga_palette_data_ptr
-                              + idx * 3) - (int)brightness_subtract;
-        if (val < 0) val = 0;
-        outp(VGA_DAC_DATA_PORT, val);
+        level = data_fd2_vga_palette_data_ptr[idx].r - (int32)brightness_subtract;
+        if (level < 0) level = 0;
+        outp(VGA_DAC_DATA_PORT, level);
 
-        val = (int)*(uint8 *)((uint32)data_fd2_vga_palette_data_ptr
-                              + idx * 3 + 1) - (int)brightness_subtract;
-        if (val < 0) val = 0;
-        outp(VGA_DAC_DATA_PORT, val);
+        level = data_fd2_vga_palette_data_ptr[idx].g - (int32)brightness_subtract;
+        if (level < 0) level = 0;
+        outp(VGA_DAC_DATA_PORT, level);
 
-        val = (int)*(uint8 *)((uint32)data_fd2_vga_palette_data_ptr
-                              + idx * 3 + 2) - (int)brightness_subtract;
-        if (val < 0) val = 0;
-        outp(VGA_DAC_DATA_PORT, val);
+        level = data_fd2_vga_palette_data_ptr[idx].b - (int32)brightness_subtract;
+        if (level < 0) level = 0;
+        outp(VGA_DAC_DATA_PORT, level);
     }
 }
 
