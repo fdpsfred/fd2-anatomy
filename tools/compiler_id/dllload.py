@@ -50,6 +50,9 @@ def object_functions(path) -> tuple:
     if not all(seg.filled):
         raise SystemExit("%s: _TEXT has bytes no LEDATA record covers" % path)
     ends = [off for off, _ in marks[1:]] + [seg.length]
+    moved = omf.displaced(o)
+    if moved:       # a function is taken to run from its symbol to the next one
+        raise SystemExit("%s: code laid out away from its function's symbol: %s" % (path, moved))
     out = {}
     for (off, name), end in zip(marks, ends):
         if name in out or end <= off:

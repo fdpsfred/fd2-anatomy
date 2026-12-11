@@ -96,6 +96,10 @@ def object_view(path):
     marks = sorted((off, name) for k, off, name in o.publics if k == si)
     home = {name: o.segs[k].name for k, off, name in o.publics}
     ends = [off for off, _ in marks[1:]] + [seg.length]
+    moved = omf.displaced(o, "_TEXT", {name: (off, end) for (off, name), end in zip(marks, ends)
+                                       if function_name(name) is not None})
+    if moved:       # a function is taken to run from its symbol to the next one
+        raise SystemExit("%s: code laid out away from its function's symbol: %s" % (path, moved))
     funcs, data = {}, []
     for (off, name), end in zip(marks, ends):
         fn = function_name(name)
@@ -208,7 +212,7 @@ def code_fixups(orig: cid.Original, code: cid.Code):
         if i.mnemonic == "call" or i.mnemonic.startswith("j"):
             continue
         for off in code.fix:
-            a = code.base + off
+            a = code.addr(off)
             if i.address <= a < i.address + i.size and orig.img.obj_of(orig.img.fix[a]) is code_obj:
                 out.append(a)
     return out

@@ -116,7 +116,7 @@ def cmd_tables(a) -> int:
     stores = []
     for n in orig.game_functions():
         c = orig.code(n)
-        fixset = {c.base + f: orig.img.fix[c.base + f] for f in c.fix}
+        fixset = {c.addr(f): orig.img.fix[c.addr(f)] for f in c.fix}
         for i in c.insns():
             if i.mnemonic != "mov" or len(i.operands) != 2:
                 continue

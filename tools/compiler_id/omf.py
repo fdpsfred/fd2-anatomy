@@ -12,8 +12,10 @@ Only reads: no Watcom tool runs on the host. parse(path) -> Obj with
   order    [(kind, name)]   publics and communals in the order the file declares them
 A record this reader does not know raises OmfError: nothing is skipped silently.
 
-functions(obj) cuts a code segment into its functions; leading_data(obj) is the data the C compiler
-put in front of the first one (the initial values of local arrays, under the flat memory model).
+functions(obj) cuts a code segment at its public symbols; pieces(obj) gives every function the
+stretches of the segment that are its code (a compiler may lay part of a function out behind the
+end of another one, away from its own symbol); leading_data(obj) is the data the C compiler put
+in front of the first function (the initial values of local arrays, under the flat memory model).
 """
 from __future__ import annotations
 
@@ -324,9 +326,10 @@ def leading_data(o: Obj, seg: str = "_TEXT") -> int:
 
 
 def functions(o: Obj, seg: str = "_TEXT") -> dict:
-    """{public name: (offset, end)} of a code segment: a function runs from its public symbol to
-    the next one. Every byte must be covered by an LEDATA record, and the first public symbol
-    must sit at offset 0 or behind leading_data(), so no code is left outside a function."""
+    """{public name: (offset, end)} of a code segment cut at its public symbols: from each symbol
+    to the next one. Every byte must be covered by an LEDATA record, and the first public symbol
+    must sit at offset 0 or behind leading_data(), so no code is left outside these ranges. A
+    range is not always one function's code: pieces() says whose each stretch is."""
     if not o.has_seg(seg):
         return {}
     si = o.seg_index(seg)
@@ -344,3 +347,185 @@ def functions(o: Obj, seg: str = "_TEXT") -> dict:
             raise OmfError("%s: public symbol %s repeated" % (o.path, name))
         out[name] = (off, end)
     return out
+
+
+def reach(read, lo: int, hi: int, start: int, stops, leaves, table) -> tuple:
+    """({address: size} of the instructions, {address: size} of the jump tables, [addresses of
+    the indirect JMPs without a table]) control flow reaches from `start` inside [lo, hi). Flow
+    goes on after an instruction
+    and after a CALL, to the target of a relative jump (Jcc, JMP, LOOP, JECXZ) and to every entry
+    of the table of an indirect JMP. It ends at RET, at an indirect JMP without a table, at a
+    relative jump whose operand a fixup fills (the target is in another module), at bytes that
+    do not decode, and at an address of `stops` (the entries of the other functions: arriving at
+    one, by a jump or by running on, is entering that function, not this one's code).
+      read(a)        the bytes at address a (15 are enough)
+      leaves(a)      True when a fixup fills the 4-byte field at a
+      table(insn)    (address of the table or None when it is not in [lo, hi), its targets) for
+                     an indirect JMP; (None, []) when it has no table"""
+    out, tables, blind = {}, {}, []
+    work = [start]
+    while work:
+        a = work.pop()
+        if a in out or not lo <= a < hi or (a != start and a in stops) or leaves(a):
+            continue                        # leaves(a): a table entry, not an instruction
+        i = next(MD.disasm(read(a), a), None)
+        if i is None:
+            continue
+        out[a] = i.size
+        mn = i.mnemonic
+        nxt = a + i.size
+        if mn in ("ret", "retf", "iretd", "hlt"):
+            continue
+        if mn.startswith(("j", "loop")):
+            if i.operands[0].type == x86.X86_OP_IMM:
+                if not leaves(a + i.imm_offset):
+                    work.append(i.operands[0].imm & 0xFFFFFFFF)
+            else:
+                at, targets = table(i)
+                if at is not None and targets:
+                    tables[at] = 4 * len(targets)
+                if not targets:
+                    blind.append(a)
+                work.extend(targets)
+            if mn != "jmp":
+                work.append(nxt)
+            continue
+        work.append(nxt)
+    return out, tables, blind
+
+
+def _stored(o: Obj, f: Fixup) -> int:
+    """The offset a segment-relative fixup refers to: its displacement plus the value stored at
+    its location."""
+    return (f.disp + int.from_bytes(o.segs[f.seg].data[f.off:f.off + 4], "little")) & 0xFFFFFFFF
+
+
+def _reach_in(o: Obj, si: int, start: int, stops, at: dict) -> tuple:
+    """reach() over one code segment of an object; at: {(segment index, offset): fixup}. A jump
+    table is the run of consecutive 4-byte fixups to this segment that starts where the fixup
+    of the indirect JMP's displacement points, in whatever segment that is."""
+    s = o.segs[si]
+    data = s.data
+
+    def leaves(a):
+        return (si, a) in at
+
+    def table(i):
+        f = at.get((si, i.address + i.disp_offset)) if i.disp_size == 4 else None
+        if f is None or f.kind != "seg" or f.self_relative or f.width != 4:
+            return None, []
+        ti = o.seg_index(f.target)
+        t = first = _stored(o, f)
+        targets = []
+        while True:
+            e = at.get((ti, t))
+            if e is None or e.kind != "seg" or e.target != s.name or e.self_relative or e.width != 4:
+                break
+            targets.append(_stored(o, e))
+            t += 4
+        return (first if ti == si else None), targets
+
+    def read(a):
+        return bytes(data[a:a + 15])
+
+    return reach(read, 0, s.length, start, stops, leaves, table)
+
+
+def pieces(o: Obj, seg: str = "_TEXT", cut: dict = None) -> dict:
+    """{public name: [(offset, end), ...]} of a code segment: the stretches that are the
+    function's code, the one that starts at its symbol first and the others by offset. cut:
+    {name: (offset, end)}, the functions and their symbols' ranges; functions(o, seg) when not
+    given (a caller whose segment also holds public data gives the functions alone).
+
+    The compilers do not always keep a function between its symbol and the next one: they may
+    lay a loop out in front of the function's entry, behind the RET of the function before it,
+    and they put a switch's jump table in front of the function that uses it. So, of the range
+    functions() gives symbol S:
+      - a jump table that control flow from any symbol reads is nobody's code (it is data);
+      - an instruction that control flow from another symbol T reaches and control flow from S
+        does not is T's (reach(): relative jumps and jump tables are followed, calls are not,
+        and flow that arrives at another symbol stops there);
+      - everything else stays with S: its own code, an epilogue of S that other functions jump
+        into (the compilers share tails inside a module) and bytes no flow reaches (padding).
+    An instruction two other functions reach and S does not, bytes that are both a table and an
+    instruction or belong to two overlapping instructions of different functions, and an
+    instruction another function reaches in the range of an S that has an indirect JMP without
+    a table (what S reaches is then not known) raise OmfError: nothing is given away on a
+    guess."""
+    if cut is None:
+        cut = functions(o, seg)
+    if not cut:
+        return {}
+    si = o.seg_index(seg)
+    ranges = sorted(r for r in set(cut.values()) if r[0] < r[1])    # a symbol at the end is empty
+    entries = {lo for lo, _ in ranges} | {off for k, off, _ in o.publics if k == si}
+    at = {(f.seg, f.off): f for f in o.fixups}
+    flow = {lo: _reach_in(o, si, lo, entries, at) for lo, _ in ranges}
+    TABLE = -1
+    owner = {}                              # byte -> TABLE, or the symbol whose code it is
+    for lo, hi in ranges:                   # a function's own flow inside its own range
+        for a, n in flow[lo][0].items():
+            if lo <= a < hi:
+                for b in range(a, a + n):
+                    owner[b] = lo
+
+    def home(a):
+        return next((lo for lo, hi in ranges if lo <= a < hi), None)
+    for t, (_ins, tables, _blind) in flow.items():
+        for a, n in tables.items():
+            for b in range(a, a + n):
+                if owner.get(b, TABLE) != TABLE:
+                    raise OmfError("%s: the jump table the function at %s+%#x reads at %#x overlaps "
+                                   "code of the function at %#x" % (o.path, seg, t, a, owner[b]))
+                owner[b] = TABLE
+    for t, (ins, _tables, _blind) in flow.items():  # what a function reaches in another one's range
+        for a, n in ins.items():
+            if home(a) is None:
+                raise OmfError("%s: the function at %s+%#x reaches %#x, which is in no function's "
+                               "range" % (o.path, seg, t, a))
+            if home(a) == t or a in flow[home(a)][0]:
+                continue
+            if flow[home(a)][2]:
+                raise OmfError("%s: %s+%#x is reached from the function at %#x and lies in the range of "
+                               "the function at %#x, whose indirect JMP at %#x has no jump table: "
+                               "whose code it is cannot be told"
+                               % (o.path, seg, a, t, home(a), flow[home(a)][2][0]))
+            for b in range(a, a + n):
+                if owner.setdefault(b, t) != t:
+                    raise OmfError(
+                        "%s: %s+%#x, in the range of the function at %#x and not reached from it, is "
+                        "reached from the function at %#x and is also %s" % (
+                            o.path, seg, b, home(a), t,
+                            "a jump table" if owner[b] == TABLE else "code of the function at %#x" % owner[b]))
+    parts = {lo: [] for lo, _ in ranges}
+    for lo, hi in ranges:
+        b = lo
+        while b < hi:                       # runs of bytes with one owner
+            who = owner.get(b, lo)
+            e = b
+            while e < hi and owner.get(e, lo) == who:
+                e += 1
+            if who != TABLE:
+                parts[who].append((b, e))
+            b = e
+    out = {}
+    for name, (lo, hi) in cut.items():
+        if lo == hi:
+            out[name] = [(lo, hi)]
+            continue
+        mine = sorted(parts[lo])
+        first = [x for x in mine if x[0] == lo]
+        if not first:
+            raise OmfError("%s: the function at %s+%#x does not start with its own code"
+                           % (o.path, seg, lo))
+        out[name] = first + [x for x in mine if x[0] != lo]
+    return out
+
+
+def displaced(o: Obj, seg: str = "_TEXT", cut: dict = None) -> list:
+    """[(name, (offset, end))]: the stretches pieces() gives a function outside the range of its
+    own symbol. A reader that cuts a segment at its symbols alone asks this first."""
+    if cut is None:
+        cut = functions(o, seg)
+    return [(name, st) for name, sts in pieces(o, seg, cut).items() for st in sts
+            if not cut[name][0] <= st[0] < cut[name][1]]

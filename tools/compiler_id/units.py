@@ -41,20 +41,22 @@ WORK = cid.WORK / "units"
 
 def ties(orig: cid.Original) -> dict:
     """{function: [(address of the jump or of the function's end, target)]} for the game functions
-    whose control flow leaves their own body by a direct jump or by running on."""
+    whose control flow leaves their own code by a direct jump or by running on. A jump between
+    two stretches of one function (a loop laid out away from its entry) does not leave it."""
     code_lo = min(a for a, _ in orig.funcs.values())
     code_hi = max(a + s for a, s in orig.funcs.values())
     exit_at = orig.funcs.get("exit", (None,))[0]
     out = {}
     for name in orig.game_functions():
         a, sz = orig.extent(name)
-        ins = orig.code(name).insns()
+        ins = orig.code(name).insns()           # every stretch of the function (Original.pieces)
         for i in ins:
             if i.mnemonic.startswith("j") and i.operands and i.operands[0].type == cid.x86.X86_OP_IMM:
                 t = i.operands[0].imm
-                if not a <= t < a + sz and code_lo <= t < code_hi and t != exit_at:
+                if not orig.holds(name, t) and code_lo <= t < code_hi and t != exit_at:
                     out.setdefault(name, []).append((i.address, t))
-        if ins and ins[-1].mnemonic not in ("ret", "retf", "jmp", "iretd"):
+        first = [i for i in ins if a <= i.address < a + sz]
+        if first and first[-1].mnemonic not in ("ret", "retf", "jmp", "iretd"):
             out.setdefault(name, []).append((a + sz, a + sz))
     return out
 

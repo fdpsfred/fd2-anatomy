@@ -40,7 +40,6 @@ fd2_load_figani_sfx_bank	truth_test	one CMP byte [mem],0 that src writes as != 0
 fd2_compute_equipped_stats_with_item_preview	src_structure	both builds are far (50 and 58 of 79); totals kept in different places and stored in another order
 fd2_save_current_state_to_slot	truth_test	one CMP byte [mem],0 that src writes as != 0; one address computed differently
 fd2_execute_class_promotion_with_dialog	src_structure	both builds differ from the original by a block it does not have (27 and 28 of 126); one test WPP386 does not merge
-fd2_set_combat_aux_block_byte_d_low4_for_char_range	truth_test	one CMP byte [mem],0 written as != 0 and one TEST byte [mem],1 masked with an enum constant in src; WPP386 also lays the loop out with the step first
 fd2_check_char_is_dead	mask_literal	original MOV AL / AND AL,1 / MOVZX, which WPP386 emits for a literal mask (micro compare: mask_return); it widens first here because src masks with an enum constant; WCC386 output equals the original
 fd2_chapter_event_handler_37__ch25_first_time	truth_test	one CMP byte [mem],0 that src writes as != 0; one PUSH 0 that WPP386 takes from a register
 fd2_chapter_event_handler_3d__ch26_wode_recruit	truth_test	one CMP byte [mem],0 that src writes as != 0

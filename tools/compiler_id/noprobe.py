@@ -116,18 +116,20 @@ class Xrefs:
             o = orig.img.obj_of(a)
             if o is None or sz == 0:
                 continue
-            last = None
-            for i in cid.MD.disasm(bytes(orig.img.img[a:a + sz]), a):
-                last = i
-                if not i.operands or i.operands[0].type != x86.X86_OP_IMM:
-                    continue
-                t = i.operands[0].imm
-                if i.mnemonic == "call":
-                    self.calls[t].append((i.address, n))
-                elif i.mnemonic.startswith(("j", "loop")):
-                    self.jumps[t].append((i.address, n))
-            if last is not None:
-                self.ends[a + sz] = (n, last.mnemonic)
+            # the stretch at the entry, then the ones the function has elsewhere
+            for k, (lo, size) in enumerate([(a, sz)] + orig.elsewhere(n)):
+                last = None
+                for i in cid.MD.disasm(bytes(orig.img.img[lo:lo + size]), lo):
+                    last = i
+                    if not i.operands or i.operands[0].type != x86.X86_OP_IMM:
+                        continue
+                    t = i.operands[0].imm
+                    if i.mnemonic == "call":
+                        self.calls[t].append((i.address, n))
+                    elif i.mnemonic.startswith(("j", "loop")):
+                        self.jumps[t].append((i.address, n))
+                if last is not None and k == 0:
+                    self.ends[a + sz] = (n, last.mnemonic)
         self.data = defaultdict(list)        # target -> [fixup site]
         for site, target in orig.img.fix.items():
             self.data[target].append(site)
@@ -137,7 +139,7 @@ def entry_facts(orig: cid.Original, x: Xrefs, name: str, probe_names: set) -> di
     a, sz = orig.extent(name)
     c = orig.code(name)
     ins = c.insns()
-    inside = lambda s: a <= s < a + sz
+    inside = lambda s: orig.holds(name, s)
     calls = [(s, o) for s, o in x.calls.get(a, [])]
     jin = [(s, o, t) for t in range(a, a + sz) for s, o in x.jumps.get(t, []) if not inside(s)]
     prev = x.ends.get(a)
@@ -304,7 +306,7 @@ def call_liveness(orig: cid.Original, callers, why=()) -> dict:
         flow = Flow(orig, a, stop - {a})
         for site, units in flow.live_after_calls().items():
             live = {r for r, _part in units}
-            if not (a <= site < a + sz):
+            if not orig.holds(n, site):
                 continue        # a call in code the function jumps into belongs to that function
             i = flow.ins[site]
             if i.operands[0].type == x86.X86_OP_IMM:
@@ -401,11 +403,9 @@ def object_functions_any(path) -> dict:
     out = dict(cid.object_functions(path))
     o = omf.parse(path)
     if o.has_seg("_TEXT"):
-        si = o.seg_index("_TEXT")
-        for public, (lo, hi) in omf.functions(o).items():
+        for public, stretches in omf.pieces(o).items():
             if public.startswith("_fd2_"):
-                fx = [f.off - lo for f in o.fixups if f.seg == si and lo <= f.off < hi]
-                out[public[1:]] = cid.Code(o.segs[si].data[lo:hi], 0, fx)
+                out[public[1:]] = cid.object_code(o, stretches)
     return out
 
 

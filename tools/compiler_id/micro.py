@@ -80,7 +80,7 @@ def bodies(obj) -> dict:
     """{function: its normalized instructions} of an object. A function identical to an earlier
     one is compiled as PUSH n / JMP into that one; it gets the instructions of the function the
     jump lands in, so two functions can be compared whether or not the compiler merged them."""
-    ranges = {cid.plain_name(p): r for p, r in omf.functions(omf.parse(obj)).items() if cid.plain_name(p)}
+    where = {cid.plain_name(p): st for p, st in omf.pieces(omf.parse(obj)).items() if cid.plain_name(p)}
     fs = cid.object_functions(obj)
     out = {}
     for fn in fs:
@@ -90,9 +90,8 @@ def bodies(obj) -> dict:
             if not (len(ins) == 2 and ins[0].mnemonic == "push" and ins[1].mnemonic == "jmp") or at in seen:
                 break
             seen.add(at)
-            rel = ins[1].operands[0].imm & 0xFFFFFFFF          # decoded with the function at 0
-            target = ranges[at][0] + (rel - (1 << 32) if rel >> 31 else rel)
-            inside = [n for n, (lo, hi) in ranges.items() if lo <= target < hi]
+            target = ins[1].operands[0].imm & 0xFFFFFFFF       # decoded at its offset in _TEXT
+            inside = [n for n, st in where.items() if any(lo <= target < hi for lo, hi in st)]
             if not inside:
                 raise SystemExit("%s: %s jumps out of the object's functions" % (obj, at))
             at = inside[0]

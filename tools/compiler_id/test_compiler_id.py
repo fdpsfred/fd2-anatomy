@@ -142,7 +142,7 @@ class Unit(unittest.TestCase):
             if c.probe() is None:
                 continue                    # hand-written assembly may hold data
             self.assertTrue(c.decoded_all(), name)
-            spans = [(i.address - c.base, i.address - c.base + i.size) for i in c.insns()]
+            spans = [(c.off(i.address), c.off(i.address) + i.size) for i in c.insns()]
             for f in c.fix:
                 self.assertTrue(any(lo < f and f + 4 <= hi for lo, hi in spans), (name, f))
 
@@ -226,6 +226,86 @@ class Unit(unittest.TestCase):
             cc.copy_src(dest, src)
             self.assertEqual(sorted(p.relative_to(dest).as_posix() for p in dest.rglob("*") if p.is_file()), ["a/x.c"])
             self.assertEqual((dest / "a" / "x.c").read_bytes(), b"int a;\r\n")
+
+    # ---- a function laid out in several stretches
+    def test_original_stretches_away_from_the_entry(self):
+        """Original.elsewhere against the raw bytes: the game functions with code away from
+        their entry are the two whose entry stretch ends in a JMP into a stretch that lies
+        between two other functions; that stretch starts where the body of the function in
+        front of it ends, ends with RET where the next function begins, holds the target of the
+        entry's JMP, and no jump of it goes outside it."""
+        o = self.orig
+        img = o.img.img
+        away = {n: o.elsewhere(n) for n in o.game_functions() if o.elsewhere(n)}
+        self.assertEqual(sorted(away), ["fd2_check_battle_end_condition", "fd2_play_palette_fade_to_black"])
+        ends = {a + sz: n for n, (a, sz) in o.funcs.items()}
+        for name, stretches in away.items():
+            self.assertEqual(len(stretches), 1, name)
+            (lo, size), hi = stretches[0], stretches[0][0] + stretches[0][1]
+            a, sz = o.extent(name)
+            self.assertEqual(o.pieces(name), [(a, sz), (lo, size)])
+            self.assertFalse(a <= lo < a + sz)
+            # the entry stretch ends in E9 rel32 or EB rel8, and the jump lands in the stretch
+            if img[a + sz - 2] == 0xEB:
+                target = a + sz + struct.unpack_from("<b", img, a + sz - 1)[0]
+            else:
+                self.assertEqual(img[a + sz - 5], 0xE9, name)
+                target = a + sz + struct.unpack_from("<i", img, a + sz - 4)[0]
+            self.assertTrue(lo <= target < hi, name)
+            # it sits between two other functions and ends with RET
+            self.assertIn(lo, ends, name)
+            self.assertNotEqual(ends[lo], name)
+            self.assertIn(hi, o.entries, name)
+            self.assertEqual(img[hi - 1], 0xC3, name)
+            # no fixup site of the stretch holds an address inside it (no jump table), and every
+            # short jump (7x rel8, EB rel8) found at an instruction start stays inside
+            c = o.code(name)
+            self.assertTrue(c.decoded_all())
+            self.assertEqual(len(c.code), sz + size)
+            self.assertEqual([i.address for i in c.insns()][0], a)
+            for i in c.insns():
+                if lo <= i.address < hi and (0x70 <= img[i.address] <= 0x7F or img[i.address] == 0xEB):
+                    t = i.address + 2 + struct.unpack_from("<b", img, i.address + 1)[0]
+                    self.assertTrue(lo <= t < hi, (name, hex(i.address)))
+        # the stretches of different functions do not overlap, and none lies in the stretch a
+        # snapshot function starts with
+        taken = set()
+        for name, stretches in away.items():
+            for lo, size in stretches:
+                span = set(range(lo, lo + size))
+                self.assertFalse(span & taken)
+                taken |= span
+        for n, (a, _) in o.funcs.items():
+            pa, psz = o._piece(n)
+            self.assertFalse(taken & set(range(pa, pa + psz)), n)
+        # the loop counts as one: entered by the JMP of the entry stretch, the step in front
+        # of the test in the other stretch
+        self.assertEqual(cid.loops(o.code("fd2_check_battle_end_condition"))[0], 1)
+        self.assertEqual(units.ties(o).get("fd2_check_battle_end_condition"), None)
+
+    def test_code_in_two_stretches(self):
+        # entry stretch at 0x2000: xor edx,edx; jmp T      other stretch at 0x1000:
+        # L: inc edx; T: cmp edx,5; jge X; call rel32; jmp L; X: ret
+        c = cid.Code(bytes.fromhex("31d2 e9faefffff" "42 83fa05 7d07 e8f1ffffff ebf3 c3".replace(" ", "")),
+                     0x2000, [14], chk_calls=[13], parts=[(0, 0x2000), (7, 0x1000)])
+        self.assertEqual([i.address for i in c.insns()],
+                         [0x2000, 0x2002, 0x1000, 0x1001, 0x1004, 0x1006, 0x100B, 0x100D])
+        self.assertTrue(c.decoded_all())
+        self.assertEqual(c.norm(), ["xor edx, edx", "jmp", "inc edx", "cmp edx, 5", "jge", "call", "jmp", "ret"])
+        self.assertEqual((c.off(0x2002), c.off(0x1000), c.off(0x100D), c.off(0x100E), c.off(0x2007)),
+                         (2, 7, 20, None, None))
+        self.assertEqual((c.addr(0), c.addr(6), c.addr(7), c.addr(20)), (0x2000, 0x2006, 0x1000, 0x100D))
+        self.assertEqual(c.masked()[13:18], bytes.fromhex("e800000000"))
+        self.assertTrue(c.is_chk_call(c.insns()[5]))            # by its offset in code
+        # the loop: JMP T in the entry stretch, L the first instruction of the other one
+        self.assertEqual(cid.loop_heads(c), ([1], [], [1]))
+        d = cid.Code(bytes.fromhex("31d2 e9faefffff" "42 83fa05 7d03 90 ebf7 c3".replace(" ", "")),
+                     0x2000, [], parts=[(0, 0x2000), (7, 0x1000)])
+        self.assertEqual(cid.loops(d), (1, 0))
+        # the same bytes as one stretch at one address: the JMP then leaves the code
+        self.assertEqual(cid.loops(cid.Code(d.code, 0x2000, [])), (0, 0))
+        with self.assertRaises(ValueError):
+            cid.Code(b"\x90\x90", 0x10, [], parts=[(1, 0x10)])
 
     # ---- records
     def test_nearer_wcc_record_format(self):
@@ -679,8 +759,13 @@ class JumpsAndUnits(unittest.TestCase):
         for name, v in found.items():
             a, sz = orig.extent(name)
             for at, t in v:
-                self.assertTrue(a <= at <= a + sz, name)
+                self.assertTrue(orig.holds(name, at) or at == t == a + sz, name)
                 self.assertFalse(a <= t < a + sz, name)
+                self.assertFalse(orig.holds(name, t), name)
+        # the JMP from a function's entry to its own loop, laid out behind another function,
+        # is not a tie (E9 at 0x205D5 and at 0x1F88F, read in test_original_stretches_...)
+        for name in ("fd2_check_battle_end_condition", "fd2_play_palette_fade_to_black"):
+            self.assertNotIn(name, found)
         cl = units.clusters(found)
         dll = orig.funcs["DLL_read"][0]
         big = max(cl, key=lambda c: c[2])
@@ -758,6 +843,94 @@ class LeadingData(unittest.TestCase):
         o.publics.clear()
         with self.assertRaisesRegex(omf.OmfError, "no public symbol"):
             omf.functions(o)
+
+
+def made_obj(code_hex: str, publics, fixups=()) -> omf.Obj:
+    """An object whose _TEXT is this code. publics: [(name, offset)]; fixups: [(offset, kind,
+    target)], the offset a segment fixup refers to being the value stored at its location."""
+    body = bytearray.fromhex(code_hex.replace(" ", ""))
+    o = omf.Obj("made")
+    o.segs.append(omf.Seg("_TEXT", "CODE", len(body), body, bytearray(b"\1" * len(body))))
+    for name, off in publics:
+        o.publics.append((1, off, name))
+    for off, kind, target in fixups:
+        o.fixups.append(omf.Fixup(1, off, 4, kind == "ext", kind, target, 0))
+    return o
+
+
+class Stretches(unittest.TestCase):
+    """omf.pieces on made objects: whose code each stretch of a code segment is (the compilers'
+    own objects are read in Dosbox.test_function_laid_out_in_two_stretches)."""
+
+    def test_loop_in_front_of_the_entry_behind_another_function(self):
+        # f1 @0: xor eax,eax; ret
+        #    @3: L: inc edx; T: cmp edx,5; jge X; jmp L; X: ret          (f2's loop)
+        # w  @c: push 4; call __CHK                                      (runs on into f2)
+        # f2 @13: xor edx,edx; jmp T
+        o = made_obj("31c0 c3" "42 83fa05 7d02 ebf8 c3" "6a04 e800000000" "31d2 ebed",
+                     [("f1", 0), ("w", 0xC), ("f2", 0x13)], [(0xF, "ext", "__CHK")])
+        self.assertEqual(omf.functions(o), {"f1": (0, 0xC), "w": (0xC, 0x13), "f2": (0x13, 0x17)})
+        self.assertEqual(omf.pieces(o), {"f1": [(0, 3)], "w": [(0xC, 0x13)], "f2": [(0x13, 0x17), (3, 0xC)]})
+        self.assertEqual(omf.displaced(o), [("f2", (3, 0xC))])
+        f1, w, f2 = (cid.object_code(o, omf.pieces(o)[n]) for n in ("f1", "w", "f2"))
+        self.assertEqual(f1.norm(), ["xor eax, eax", "ret"])
+        self.assertEqual(w.norm(), ["push 4", "call"])
+        self.assertEqual(w.probe(), 4)
+        self.assertEqual(f2.norm(), ["xor edx, edx", "jmp", "inc edx", "cmp edx, 5", "jge", "jmp", "ret"])
+        self.assertEqual(cid.loops(f2), (1, 0))
+        self.assertEqual(f2.base, 0x13)
+
+    def test_shared_tail_padding_and_calls_stay(self):
+        # f1 @0: push ebx; jmp T        f2 @3: push ebx; xor eax,eax; inc eax; T: pop ebx; ret
+        o = made_obj("53 eb04" "53 31c0 40 5b c3", [("f1", 0), ("f2", 3)])
+        self.assertEqual(omf.pieces(o), {"f1": [(0, 3)], "f2": [(3, 9)]})
+        self.assertEqual(omf.displaced(o), [])
+        # bytes no flow reaches (padding behind a RET) stay with the symbol in front of them
+        o = made_obj("c3 8bc0" "c3", [("f1", 0), ("f2", 3)])
+        self.assertEqual(omf.pieces(o), {"f1": [(0, 3)], "f2": [(3, 4)]})
+        # a CALL is not followed: f1 calls a place behind f2's RET that f2 does not reach
+        o = made_obj("e802000000 c3" "c3 90 c3", [("f1", 0), ("f2", 6)])
+        self.assertEqual(omf.pieces(o), {"f1": [(0, 6)], "f2": [(6, 9)]})
+        # a symbol at the end of the segment has no bytes
+        o = made_obj("c3", [("f1", 0), ("end", 1)])
+        self.assertEqual(omf.pieces(o), {"f1": [(0, 1)], "end": [(1, 1)]})
+        self.assertEqual(omf.pieces(made_obj("", [("only", 0)])), {"only": [(0, 0)]})
+        # a jump whose operand a fixup fills goes to another module
+        o = made_obj("e9fcffffff" "c3 90 c3", [("f1", 0), ("f2", 5)], [(1, "ext", "far_away")])
+        self.assertEqual(omf.pieces(o), {"f1": [(0, 5)], "f2": [(5, 8)]})
+
+    def test_jump_table_is_nobodys_code_and_is_followed(self):
+        # f1 @0: ret      @1: inc eax; ret (a case of f2's switch)      @3: nop (padding)
+        # @4: dd 0x13, dd 1 (the table)      f2 @c: jmp [eax*4 + table]      @13: xor eax,eax; ret
+        o = made_obj("c3" "40c3" "90" "13000000 01000000" "ff2485 04000000" "31c0 c3",
+                     [("f1", 0), ("f2", 0xC)],
+                     [(4, "seg", "_TEXT"), (8, "seg", "_TEXT"), (0xF, "seg", "_TEXT")])
+        self.assertEqual(omf.pieces(o), {"f1": [(0, 1), (3, 4)], "f2": [(0xC, 0x16), (1, 3)]})
+        # without the fixups there is no table: the bytes stay where the symbols put them
+        o = made_obj("c3" "40c3" "90" "13000000 01000000" "ff2485 04000000" "31c0 c3",
+                     [("f1", 0), ("f2", 0xC)])
+        self.assertEqual(omf.pieces(o), {"f1": [(0, 0xC)], "f2": [(0xC, 0x16)]})
+
+    def test_refused(self):
+        # @1 is reached from f2 and from f3 and not from f1
+        o = made_obj("c3 90 c3" "ebfc" "ebfa", [("f1", 0), ("f2", 3), ("f3", 5)])
+        with self.assertRaisesRegex(omf.OmfError, "is also code of the function"):
+            omf.pieces(o)
+        # f2 jumps into the middle of an instruction f1 runs through
+        o = made_obj("b8c3000000 c3" "ebf9", [("f1", 0), ("f2", 6)])     # jmp -> 1
+        with self.assertRaisesRegex(omf.OmfError, "is also code of the function"):
+            omf.pieces(o)
+        # f1 leaves through JMP EAX, so what it reaches is not known, and f2 jumps into its range
+        o = made_obj("ffe0 90 c3" "ebfb", [("f1", 0), ("f2", 4)])        # jmp -> 2
+        with self.assertRaisesRegex(omf.OmfError, "has no jump table"):
+            omf.pieces(o)
+        self.assertEqual(omf.pieces(made_obj("ffe0 90 c3" "c3", [("f1", 0), ("f2", 4)])),
+                         {"f1": [(0, 4)], "f2": [(4, 5)]})               # nobody else reaches it: stays
+        # the table of f2's switch lies over an instruction f1 runs through (mov eax, offset f1)
+        o = made_obj("b8 00000000 c3" "9090" "ff2485 01000000",
+                     [("f1", 0), ("f2", 8)], [(1, "seg", "_TEXT"), (0xB, "seg", "_TEXT")])
+        with self.assertRaisesRegex(omf.OmfError, "jump table .* overlaps code"):
+            omf.pieces(o)
 
 
 class Dosbox(unittest.TestCase):
@@ -1337,6 +1510,83 @@ class Dosbox(unittest.TestCase):
         obj, text = cc.result(out, micro.tag("P", cc.BUILD_VERSION, 0), "auxearly")
         self.assertIsNone(obj)
         self.assertEqual(re.findall(r"Error! (E\d+)", text), ["E229"])
+
+    def test_function_laid_out_in_two_stretches(self):
+        """micro/runon.c: both compilers lay fd2_m_target's loop out in front of fd2_m_wrapper,
+        behind the RET of fd2_m_before, so the range of fd2_m_before's symbol holds it. Each
+        function's code must refer to exactly the globals its source text names (the second
+        source), under every option set; under the build's flags the stretches are pinned."""
+        src = (micro.MICRO / "runon.c").read_text()
+        text = dict(re.findall(r"^void (fd2_m_\w+)\([^)]*\)\n(\{.*?^\})", src, re.M | re.S))
+        self.assertEqual(list(text), ["fd2_m_before", "fd2_m_target", "fd2_m_wrapper"])
+        want = {n: set(re.findall(r"\bfd2_m_(?:units|slots|count|code)\b", b)) for n, b in text.items()}
+        self.assertEqual(want["fd2_m_before"], {"fd2_m_slots"})
+        self.assertEqual(want["fd2_m_target"], {"fd2_m_units", "fd2_m_count", "fd2_m_code"})
+
+        def named(target):          # the C name of an external: fd2_x, _fd2_x, fd2_x_ or W?fd2_x$...
+            m = re.search(r"fd2_m_[a-z]+", target)
+            return m.group(0) if m else target
+
+        out = micro.build("runon", cc.BUILD_VERSION)
+        trapped = 0
+        for c in "CP":
+            for k in range(len(micro.MATRIX)):
+                obj, msg = cc.result(out, micro.tag(c, cc.BUILD_VERSION, k), "runon")
+                self.assertIsNotNone(obj, msg)
+                o = omf.parse(obj)
+                si = o.seg_index("_TEXT")
+                cut, pcs = omf.functions(o), omf.pieces(o)
+                refs = lambda spans: {named(f.target) for f in o.fixups if f.seg == si and f.kind == "ext"
+                                      and any(lo <= f.off < hi for lo, hi in spans)} - {"__CHK"}
+                starts = [lo for lo, _ in cut.values()]
+                for public, stretches in pcs.items():
+                    name = (cid.plain_name(public) or "").rstrip("_")       # -3r: trailing _
+                    if name not in want or starts.count(cut[public][0]) > 1:
+                        continue        # a debugging symbol, or two functions merged into one
+                    # a call of fd2_m_target by name is the wrapper's own reference
+                    self.assertEqual(refs(stretches) - {"fd2_m_target"}, want[name], (c, k, name))
+                # every byte of the segment is in exactly one function's stretches
+                spans = sorted({x for v in pcs.values() for x in v})
+                self.assertEqual(spans[0][0], 0, (c, k))
+                self.assertEqual([spans[j][1] for j in range(len(spans) - 1)], [x[0] for x in spans[1:]], (c, k))
+                self.assertEqual(spans[-1][1], o.segs[si].length, (c, k))
+                trapped += refs([cut[p] for p in cut if (cid.plain_name(p) or "").rstrip("_") == "fd2_m_before"]) \
+                    != want["fd2_m_before"]
+        self.assertGreater(trapped, 40)     # most option sets lay the loop out in fd2_m_before's range
+        for c in "CP":
+            obj, fs = self._fns(c, name="runon", out=out)
+            o = omf.parse(obj)
+            cut, pcs = omf.functions(o), omf.pieces(o)
+            name = {cid.plain_name(p): p for p in cut}
+            before, wrapper, target = (name["fd2_m_" + x] for x in ("before", "wrapper", "target"))
+            self.assertEqual(list(fs), ["fd2_m_before", "fd2_m_wrapper", "fd2_m_target"])     # by symbol offset
+            # cut at the symbols, fd2_m_before would hold fd2_m_target's loop
+            self.assertEqual(cut[before][1], cut[wrapper][0])
+            self.assertEqual(cut[wrapper][1], cut[target][0])
+            lo, hi = pcs[target][1]
+            self.assertEqual(pcs[target], [cut[target], (lo, cut[before][1])])
+            self.assertEqual(pcs[before], [(cut[before][0], lo)])
+            self.assertEqual(pcs[wrapper], [cut[wrapper]])
+            self.assertEqual(omf.displaced(o), [(target, (lo, hi))])
+            data = o.segs[o.seg_index("_TEXT")].data
+            self.assertEqual(data[lo - 1], 0xC3)            # fd2_m_before's RET
+            self.assertEqual(data[hi - 1], 0xC3)            # fd2_m_target's RET
+            self.assertEqual(fs["fd2_m_before"].norm()[-1], "ret")
+            self.assertNotIn("ret", fs["fd2_m_before"].norm()[:-1])
+            self.assertEqual(fs["fd2_m_wrapper"].norm(), ["push 4", "call"])
+            self.assertEqual(fs["fd2_m_wrapper"].probe(), 4)
+            t = fs["fd2_m_target"]
+            self.assertEqual(len(t.spans()), 2)
+            first = [i for i in t.insns() if cut[target][0] <= i.address < cut[target][1]]
+            self.assertEqual(first[-1].mnemonic, "jmp")     # the entry stretch jumps to the loop's test
+            self.assertTrue(lo <= first[-1].operands[0].imm < hi)
+            self.assertEqual(t.norm()[-1], "ret")
+            self.assertEqual(t.norm().count("ret"), 1)
+            self.assertEqual(sum(len(x.code) for x in fs.values()), len(data))
+            # the loop is seen across the two stretches: WPP386 puts the step in front of the
+            # test, WCC386 tests at the bottom
+            self.assertEqual(cid.loops(t), (1, 1) if c == "P" else (0, 1))
+            self.assertEqual(micro.bodies(obj)["fd2_m_target"], t.norm())
 
     def test_phrasings_of_the_rewriters_table(self):
         """The rows of rebuild_info/original_compiler.md, "the phrasing behind the original's

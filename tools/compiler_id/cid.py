@@ -35,17 +35,53 @@ FUNC_LINE = re.compile(r"^([0-9a-f]{8}) \| (0x[0-9a-f]+) \| .*?(\w+)\((?:[^()]|\
 class Code:
     """One function's machine code. code: the bytes; base: the address of code[0]; fix: offsets
     (relative to code[0]) of 4-byte fields a fixup fills; chk: the address the stack probe call
-    goes to, or the set of offsets of CALL instructions whose fixup names __CHK."""
+    goes to, or the set of offsets of CALL instructions whose fixup names __CHK.
 
-    def __init__(self, code: bytes, base: int, fix, chk_addr=None, chk_calls=()):
+    A function laid out in several stretches (omf.pieces, Original.pieces) has them one after
+    another in code, the one that holds the entry first; parts is [(offset in code, address of
+    that stretch)]. Instructions are decoded stretch by stretch at their own addresses; off()
+    and addr() convert between an address and its place in code, which is the order the
+    signatures compare positions by."""
+
+    def __init__(self, code: bytes, base: int, fix, chk_addr=None, chk_calls=(), parts=None):
         self.code, self.base, self.fix = bytes(code), base, sorted(fix)
         self.chk_addr, self.chk_calls = chk_addr, set(chk_calls)
+        self.parts = sorted(parts) if parts else [(0, base)]
+        if self.parts[0] != (0, base):
+            raise ValueError("the first stretch of a function's code starts at its base")
         self._ins = None
+
+    def spans(self):
+        """[(offset in code, end offset, address)] of the stretches."""
+        ends = [o for o, _ in self.parts[1:]] + [len(self.code)]
+        return [(o, e, a) for (o, a), e in zip(self.parts, ends)]
+
+    def off(self, address: int):
+        """The offset in code of an address inside one of the stretches; None outside them."""
+        for o, e, a in self.spans():
+            if a <= address < a + e - o:
+                return o + address - a
+        return None
+
+    def addr(self, offset: int) -> int:
+        """The address of the byte at an offset in code."""
+        for o, e, a in self.spans():
+            if o <= offset < e:
+                return a + offset - o
+        raise ValueError("offset %#x is outside the code" % offset)
+
+    def _decode(self, code: bytes):
+        out, whole = [], True
+        for o, e, a in self.spans():
+            ins = list(MD.disasm(code[o:e], a))
+            whole &= sum(i.size for i in ins) == e - o
+            out += ins
+        return out, whole
 
     def insns(self):
         if self._ins is None:
-            self._ins = list(MD.disasm(self.code, self.base))
-            if sum(i.size for i in self._ins) != len(self.code):
+            self._ins, whole = self._decode(self.code)
+            if not whole:
                 self._ins_incomplete = True
         return self._ins
 
@@ -63,7 +99,7 @@ class Code:
         """Instruction texts that do not depend on where things were linked: fixup fields are
         zeroed, jumps and calls keep only their mnemonic."""
         out = []
-        for i in MD.disasm(self.masked(), self.base):
+        for i in self._decode(self.masked())[0]:
             mn = i.mnemonic
             if mn.startswith("j") or mn == "call" or mn.startswith("loop"):
                 out.append(mn)
@@ -76,7 +112,7 @@ class Code:
             return False
         if self.chk_addr is not None:
             return i.operands[0].imm == self.chk_addr
-        return i.address - self.base in self.chk_calls
+        return self.off(i.address) in self.chk_calls
 
     def probe(self):
         """n of the opening PUSH n / CALL __CHK, or None when the function does not open so."""
@@ -109,11 +145,12 @@ class Original:
         return sorted((n for n in self.funcs if AA.is_game_function(n)), key=lambda n: self.funcs[n][0])
 
     def extent(self, name):
-        """(address, size) of the code a call to the function runs through: the snapshot's body
-        size, cut at the next function's entry (a body with pieces elsewhere is longer than the
-        gap to the next entry), and continued into the following function while the piece does
-        not end in RET or JMP and that function starts right after it (the snapshot splits a
-        compiled function in two where another function enters it after its first instruction)."""
+        """(address, size) of the stretch of code a call to the function starts in: the
+        snapshot's body size, cut at the next function's entry (a body with stretches elsewhere
+        is longer than the gap to the next entry: pieces() has them), and continued into the
+        following function while the stretch does not end in RET or JMP and that function starts
+        right after it (the snapshot splits a compiled function in two where another function
+        enters it after its first instruction)."""
         a, sz = self._piece(name)
         by_addr = self._by_addr()
         while True:
@@ -139,11 +176,80 @@ class Original:
         nxt = self.entries[k] if k < len(self.entries) else o["base_addr"] + o["virt_size"]
         return a, min(sz, nxt - a)
 
+    def _owned(self, a: int) -> bool:
+        """Whether address a lies in the stretch some snapshot function starts with."""
+        k = bisect.bisect_right(self.entries, a) - 1
+        if k < 0:
+            return False
+        e = self.entries[k]
+        return a < e + self._piece(self._by_addr()[e])[1]
+
+    def elsewhere(self, name):
+        """[(address, size)], ascending: the stretches of a game function's code that lie away
+        from its entry (a compiler may lay a loop out behind the end of another function). The
+        snapshot gives a body's total size and not its ranges, and the size of such a stretch
+        is not always in its own function's (the loop of fd2_play_palette_fade_to_black is in
+        the body size of the function that runs on into it), so they are found from the code:
+        the instructions control flow from the entry reaches (omf.reach: relative jumps are
+        followed, calls are not, and flow that arrives at another function's entry stops)
+        outside the stretch every snapshot function starts with. Two functions reaching the
+        same such instruction is an error. [] for a function that is not a game function."""
+        if not hasattr(self, "_elsewhere"):
+            self._elsewhere = {}
+            claimed = {}
+            entries = set(self.entries)
+            for n in self.game_functions():
+                a = self.funcs[n][0]
+                o = self.img.obj_of(a)
+                ins, _tables, _blind = omf.reach(
+                    lambda x: bytes(self.img.img[x:x + 15]), o["base_addr"], o["base_addr"] + o["virt_size"],
+                    a, entries - {a}, lambda x: x in self.img.fix, self._table)
+                out = []
+                for at in sorted(ins):
+                    if self._owned(at):
+                        continue
+                    if claimed.setdefault(at, n) != n:
+                        raise SystemExit("%#x lies in no function's first stretch and is reached from "
+                                         "both %s and %s" % (at, claimed[at], n))
+                    if out and out[-1][0] + out[-1][1] == at:
+                        out[-1] = (out[-1][0], out[-1][1] + ins[at])
+                    else:
+                        out.append((at, ins[at]))
+                self._elsewhere[n] = out
+        return self._elsewhere.get(name, [])
+
+    def _table(self, i):
+        """omf.reach's table() for the original: the run of fixup sites from the displacement of
+        JMP [disp32 + r*4] whose values are addresses in the same object."""
+        m = i.operands[0].mem
+        o = self.img.obj_of(i.address)
+        if i.operands[0].type != x86.X86_OP_MEM or m.base != 0 or m.scale != 4:
+            return None, []
+        first = t = m.disp & 0xFFFFFFFF
+        targets = []
+        while t in self.img.fix and self.img.obj_of(self.img.fix[t]) is o:
+            targets.append(self.img.fix[t])
+            t += 4
+        return (first if self.img.obj_of(first) is o else None), targets
+
+    def pieces(self, name):
+        """[(address, size)] of the function's code: extent() first, then its stretches
+        elsewhere(), ascending. (The stretches elsewhere of a function extent() continues into
+        are not added: that function's entry is where the object side ends a function too.)"""
+        return [self.extent(name)] + self.elsewhere(name)
+
+    def holds(self, name, address: int) -> bool:
+        return any(a <= address < a + sz for a, sz in self.pieces(name))
+
     def code(self, name) -> Code:
-        a, sz = self.extent(name)
-        lo = bisect.bisect_left(self.fixes, a)
-        hi = bisect.bisect_left(self.fixes, a + sz)
-        return Code(self.img.img[a:a + sz], a, [f - a for f in self.fixes[lo:hi]], chk_addr=self.chk)
+        code, fix, parts = bytearray(), [], []
+        for a, sz in self.pieces(name):
+            lo = bisect.bisect_left(self.fixes, a)
+            hi = bisect.bisect_left(self.fixes, a + sz)
+            fix += [len(code) + f - a for f in self.fixes[lo:hi]]
+            parts.append((len(code), a))
+            code += self.img.img[a:a + sz]
+        return Code(code, parts[0][1], fix, chk_addr=self.chk, parts=parts)
 
 
 LABEL_LINE = re.compile(r"^([0-9a-f]{8}) \| \w+ \| \w+ \| \w+ \| (?:Global::)?(\w+)\s*$")
@@ -173,24 +279,40 @@ def plain_name(public: str):
 
 
 def object_functions(path) -> dict:
-    """{C name: Code} for every game function of an object's _TEXT segment."""
+    """{C name: Code} for every game function of an object's _TEXT segment: the stretches
+    omf.pieces gives it, at their offsets in the segment."""
     o = omf.parse(path)
     out = {}
     if not o.has_seg("_TEXT"):
         return out
-    si = o.seg_index("_TEXT")
-    seg = o.segs[si]
-    fx = sorted((f.off, f) for f in o.fixups if f.seg == si)
-    for public, (lo, hi) in omf.functions(o).items():
+    for public, stretches in omf.pieces(o).items():
         name = plain_name(public)
-        if name is None:
-            continue
-        inside = [f for off, f in fx if lo <= off < hi]
-        if any(f.width != 4 for f in inside):
-            raise SystemExit("%s: %s has a fixup that is not 4 bytes wide" % (path, public))
-        chk = {f.off - 1 - lo for f in inside if f.kind == "ext" and f.target == "__CHK"}
-        out[name] = Code(seg.data[lo:hi], 0, [f.off - lo for f in inside], chk_calls=chk)
+        if name is not None:
+            try:
+                out[name] = object_code(o, stretches)
+            except ValueError as e:
+                raise SystemExit("%s: %s: %s" % (path, public, e))
     return out
+
+
+def object_code(o, stretches, seg: str = "_TEXT") -> Code:
+    """The Code of the stretches [(offset, end)] of an object's code segment, the first one
+    first. A fixup that is not 4 bytes wide raises ValueError."""
+    si = o.seg_index(seg)
+    data = o.segs[si].data
+    fx = sorted((f.off, f) for f in o.fixups if f.seg == si)
+    code, fix, chk, parts = bytearray(), [], set(), []
+    for lo, hi in stretches:
+        for off, f in fx:
+            if lo <= off < hi:
+                if f.width != 4:
+                    raise ValueError("a fixup at %#x is not 4 bytes wide" % off)
+                fix.append(len(code) + off - lo)
+                if f.kind == "ext" and f.target == "__CHK":
+                    chk.add(len(code) + off - 1 - lo)
+        parts.append((len(code), lo))
+        code += data[lo:hi]
+    return Code(code, parts[0][1], fix, chk_calls=chk, parts=parts)
 
 
 # ---------------------------------------------------------------- signatures
@@ -235,22 +357,26 @@ def loop_heads(c: Code):
        a forward JMP whose next instruction L is the target of a backward conditional jump
        located at or after T.
     J, P without the condition on what lies between L and T: any loop entered by a jump to its
-       test and closed by a backward unconditional JMP."""
+       test and closed by a backward unconditional JMP.
+    Forward, backward and "next" are places in the function's code (Code.off), so a loop laid
+    out in another stretch than the JMP that enters it counts like any other."""
     ins, jumps = _rel_jumps(c)
-    end = c.base + len(c.code)
+    at = [c.off(i.address) for i in ins]
     back_jmp, back_jcc = {}, {}
     for k, i, t in jumps:
-        if c.base <= t <= i.address:
-            (back_jmp if i.mnemonic == "jmp" else back_jcc).setdefault(t, []).append(i.address)
+        t = c.off(t)
+        if t is not None and t <= at[k]:
+            (back_jmp if i.mnemonic == "jmp" else back_jcc).setdefault(t, []).append(at[k])
     p, q, loose = [], [], []
     for k, i, t in jumps:
-        if i.mnemonic != "jmp" or not (i.address < t < end) or k + 1 >= len(ins):
+        t = c.off(t)
+        if i.mnemonic != "jmp" or t is None or not at[k] < t or k + 1 >= len(ins):
             continue
-        nxt = ins[k + 1].address
+        nxt = at[k + 1]
         if t == nxt:
             continue
-        straight = not any(x.mnemonic.startswith(("j", "call", "loop", "ret"))
-                           for x in ins[k + 1:] if x.address < t)
+        straight = not any(ins[j].mnemonic.startswith(("j", "call", "loop", "ret"))
+                           for j in range(k + 1, len(ins)) if at[j] < t)
         if any(a > t for a in back_jmp.get(nxt, [])):
             loose.append(k)
             if straight:
