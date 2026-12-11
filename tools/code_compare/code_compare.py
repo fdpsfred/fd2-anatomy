@@ -226,11 +226,51 @@ def module_key(text: str) -> str:
     return base + ("(%s)" % member if member else "")
 
 
+MODSEG_TITLE = re.compile(r"^\s*\|\s*Module Segments\s*\|\s*$")
+MODSEG_LINE = re.compile(r"^(\S.*?)?\s+(\S+)\s+(\S+)\s+([0-9a-fA-F]{4}):([0-9a-fA-F]{8})\s+[!c ]*"
+                         r"([0-9a-fA-F]{8})\s*$")
+BOX_TITLE = re.compile(r"^\s*\|.*\|\s*$")
+
+
+def module_segments(map_text: str):
+    """The "Module Segments" section of a map written with wlink's `option verbose`: what every
+    module put into every segment, as [(module name, segment name, map segment, offset, size)] in
+    the order of the map; None when the map has no such section (an older build)."""
+    lines = map_text.splitlines()
+    start = next((i for i, ln in enumerate(lines) if MODSEG_TITLE.match(ln)), None)
+    if start is None:
+        return None
+    out, module = [], None
+    for ln in lines[start + 2:]:
+        if BOX_TITLE.match(ln):
+            break                           # the title of the next section
+        m = MODSEG_LINE.match(ln)
+        if not m:
+            continue                        # legend, column header, rules, blank lines
+        if m.group(1):
+            module = m.group(1)
+        if module is None:
+            raise CompareError("map: a module segment line before any module name: %r" % ln)
+        out.append((module, m.group(2), int(m.group(4), 16), int(m.group(5), 16), int(m.group(6), 16)))
+    if not out:
+        raise CompareError("map: an empty Module Segments section")
+    return out
+
+
+def piece_module(name: str) -> str:
+    """The module name of a Module Segments line as the key of its unnamed data: a source path
+    without drive and with forward slashes (the same as module_key gives for the Module line of
+    that source), a library member as it is."""
+    return re.sub(r"^[A-Za-z]:", "", name).replace("\\", "/").lstrip("/")
+
+
 class Build:
     """A built EXE and its map: image, symbols, functions, data segments."""
 
-    def __init__(self, exe: Path, mapf: Path, label: str = ""):
+    def __init__(self, exe: Path, mapf: Path, label: str = "", use_modules: bool = True):
         self.exe, self.mapf, self.label = Path(exe), Path(mapf), label or str(exe)
+        self.use_modules = use_modules   # False: ignore the map's module segments (compare() sets
+        #                                  it when the other build's map has none)
         try:
             self.blob = self.exe.read_bytes()
         except OSError as e:
@@ -267,7 +307,9 @@ class Build:
         syms = []                     # (addr, key)
         self.module_of = {}           # key -> module key of its Module line
         module = None
-        for line in self.mapf.read_text(encoding="latin-1").splitlines():
+        map_text = self.mapf.read_text(encoding="latin-1")
+        self.modsegs = module_segments(map_text)
+        for line in map_text.splitlines():
             mm = MAP_MODULE.match(line)
             if mm:
                 module = module_key(mm.group(1))
@@ -301,6 +343,11 @@ class Build:
         twice = sorted(n for n, s in where.items() if len(s) > 1)
         if twice:
             raise CompareError("map %s: one key at two addresses: %s" % (self.mapf, ", ".join(twice)))
+        self._fix_for_clip = sorted(self.image.fix)
+        self.pieces = self._module_pieces({a for a, _, _ in syms})   # [(lo, hi)] ascending
+        for (lo, hi), key, seg in self._piece_anchors:
+            syms.append((lo, key, seg))     # the unnamed start of a module's part of a segment
+            self.module_of[key] = key.split(":")[0]
         self.addr = {n: a for a, n, _ in syms}
         self.seg_of = {n: seg for _, n, seg in syms}
         self.names_at = {}
@@ -328,9 +375,57 @@ class Build:
             ads = sorted(a for a in self.names_at if lo <= a < hi)
             self.data[head_key(o["idx"])] = (lo, ads[0] if ads else hi)
             for k, a in enumerate(ads):
-                end = ads[k + 1] if k + 1 < len(ads) else hi
+                end = self._clip(a, ads[k + 1] if k + 1 < len(ads) else hi)
                 for n in self.names_at[a]:
                     self.data[n] = (a, end)
+
+    def _module_pieces(self, sym_addrs: set) -> list:
+        """The parts of the data objects that the map's Module Segments section gives to one
+        module each ([(lo, hi)], ascending, not overlapping), and in self._piece_anchors a name
+        for every part that no symbol starts: "<module>:<segment>" (a second part of the same
+        name gets "#2", ...). Unnamed data of a module (initial values of local arrays, string
+        literals) then belongs to that module's own data segment instead of to whichever symbol
+        of another module happens to come before it."""
+        self._piece_anchors = []
+        if not self.use_modules or self.modsegs is None:
+            return []
+        pieces, seen = [], {}
+        for module, segname, seg, off, size in self.modsegs:
+            if seg == 0 or seg == CODE_OBJ or size == 0:
+                continue
+            if seg > len(self.objs):
+                raise CompareError("map %s: module segment in segment %d, the EXE has %d objects"
+                                   % (self.mapf, seg, len(self.objs)))
+            o = self.objs[seg - 1]
+            if off + size > o["virt_size"]:
+                raise CompareError("map %s: %s of %s ends past object %d"
+                                   % (self.mapf, segname, module, seg))
+            lo = o["base_addr"] + off
+            pieces.append((lo, lo + size))
+            if lo not in sym_addrs:
+                key = "%s:%s" % (piece_module(module), segname)
+                n = seen[key] = seen.get(key, 0) + 1
+                self._piece_anchors.append(((lo, lo + size), key if n == 1 else "%s#%d" % (key, n), seg))
+        pieces.sort()
+        for (_, h0), (l1, _) in zip(pieces, pieces[1:]):
+            if l1 < h0:
+                raise CompareError("map %s: module segments overlap at %#x" % (self.mapf, l1))
+        return pieces
+
+    def _clip(self, a: int, end: int) -> int:
+        """Where the data segment that starts at a ends, given the next symbol (or the object's
+        end): at the end of the module part holding a, when what lies between that and `end`
+        is the linker's padding between two modules -- all zero and without a fixup. Anything
+        else there stays in the segment."""
+        i = bisect.bisect_right(self.pieces, (a, float("inf"))) - 1
+        if i < 0:
+            return end
+        lo, hi = self.pieces[i]
+        if not (lo <= a < hi) or hi >= end:
+            return end
+        if any(self.image.img[hi:end]) or fixups_in(self._fix_for_clip, hi, end):
+            return end
+        return hi
 
     # -------------------------------------------------- fixups
     def _index_fixups(self):
@@ -714,6 +809,7 @@ class Result:
         self.changed = {}
         self.fingerprints = {"old": {}, "new": {}}
         self.identical = False
+        self.module_segments = False     # data cut at the modules' parts (both maps list them)
         self.seconds = 0.0
 
     def as_json(self, A: Build, B: Build) -> dict:
@@ -721,7 +817,8 @@ class Result:
                         "sha256": hashlib.sha256(A.blob).hexdigest()},
                 "new": {"exe": str(B.exe), "map": str(B.mapf), "label": B.label,
                         "sha256": hashlib.sha256(B.blob).hexdigest()},
-                "identical": self.identical, "header": self.header,
+                "identical": self.identical, "module_segments": self.module_segments,
+                "header": self.header,
                 "functions": self.functions, "data": self.data,
                 "changed_instructions": {fn: [{"addr": "%08x" % a if a is not None else None,
                                                "kind": k} for a, k in v]
@@ -757,9 +854,17 @@ class Result:
         return L
 
 
-def compare(A: Build, B: Build) -> Result:
+def compare(A: Build, B: Build, modules: bool = True) -> Result:
+    """modules=False cuts the data at the symbols only, whatever the maps list (tests)."""
     t0 = time.time()
     r = Result()
+    # module segments only when both maps have them: the two builds must cut their data alike
+    both = modules and A.modsegs is not None and B.modsegs is not None
+    for X in (A, B):
+        if X.use_modules != both and X.modsegs is not None:
+            X.use_modules = both
+            X.index()
+    r.module_segments = both
     fa = {fn: A.function_tokens(fn) for fn in A.functions}
     fb = {fn: B.function_tokens(fn) for fn in B.functions}
     da = {k: A.data_token(k) for k in A.data}

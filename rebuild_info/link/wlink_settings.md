@@ -22,6 +22,7 @@ library MATH387S.LIB         # x87 數學 + 387 emu init/fini + softfp
 library EMU387.LIB           # x87 FPU emulator
 option map=fd2.map           # symbol map，不影響 EXE；組語逐條比對關卡以它解析符號
 option statics               # map 也列出 static 符號（標記 s），不影響 EXE
+option verbose               # map 多一節 Module Segments（每個模組在每個區段的位址與大小），不影響 EXE
 ```
 
 執行（在 DOSBox-X 內跑 Watcom 9.5a `wlink`）：`wlink @fd2.lnk`。
@@ -156,6 +157,9 @@ binding。
   `statics`，FD2.EXE 與 FD2RP.EXE 都逐 byte 相同）。重建的 `fd2.lnk` 仍一律下這兩個 directive：組語逐條比對關卡
   （`tools/asm_align/`）以 map 解析重建版的符號，`statics` 讓 map 也列出編譯器寫進 `.obj` 的 static 符號（行首位址後
   標記 `s`），組語版引用 static 時才能與原版同名比對；map 也供 `_BSS` 的 layout 檢查。
+- **`option verbose`**：同樣只影響 map（實測：FD2.EXE 加不加都逐 byte 相同）。`fd2.lnk` 一律下它：map 多出
+  「Module Segments」一節，列出每個模組（含程式庫的模組）在每個區段佔的位址與大小，`tools/code_compare/` 依它把
+  沒有名稱的資料歸給自己的模組。
 - **`option dosseg`**：16-bit MSC DOSSEG 相容 directive，對 32-bit flat 模型無意義。
 - **`runtime windows xxx`**：LE 是 DOS protected mode，不是 Windows VxD / NT。
 

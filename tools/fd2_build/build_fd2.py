@@ -197,9 +197,10 @@ def src_obj_list(src=None):
 def gen_lnk(src_list, with_map=False, extra_objs=()):
     """src-only wlink directive: every src .obj (main first) + ailv3.lib + CRT.
     with_map appends `option map` so wlink also emits a symbol map (where every
-    symbol was placed) and `option statics` so the map
-    also lists static symbols (the asm_align gate names fixup targets by them);
-    the EXE is the same with or without either option. extra_objs are file names in the
+    symbol was placed), `option statics` so the map
+    also lists static symbols (the asm_align gate names fixup targets by them) and
+    `option verbose` so it lists every module's part of every segment;
+    the EXE is the same with or without any of them. extra_objs are file names in the
     root of the output directory (drive E:), linked after the src objects."""
     ordered = sorted(src_list, key=lambda t: t[1] != MAIN_OBJ)
     L = ["system dos4g", r"name E:\out\FD2.EXE"]
@@ -210,6 +211,9 @@ def gen_lnk(src_list, with_map=False, extra_objs=()):
     if with_map:
         L.append(r"option map=E:\out\fd2.map")
         L.append("option statics")  # static symbols in the map too (tools/asm_align)
+        # the map's "Module Segments" section: where each module's part of each segment lies
+        # (tools/code_compare cuts the data at them); the EXE is the same with or without it
+        L.append("option verbose")
     return "\n".join(L) + "\n"
 
 

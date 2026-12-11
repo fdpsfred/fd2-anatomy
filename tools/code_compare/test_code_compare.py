@@ -58,6 +58,11 @@ FOLDED_BASE_FIX = "68bddc10"      # only fd2_run_revive_menu_main differs
 MATH_INTRINSICS = "15d32073"      # only the 3 functions that call sqrt / sin / cos differ
 CONST_ADDED = "b6a9b9cb"          # code same; 2 data segments + the 5 functions using them
 PAIRED_SWAP = "12b906f0"          # 5 functions and 2 data segments
+# a global table of 8 bytes became the initial value of a local array of fd2_grant_spell_to_char:
+# the same bytes at the same address, now the unnamed data of spell/spellsel.c
+GLOBAL_TO_LOCAL = "c0d8f3c1"
+GLOBAL_TO_LOCAL_FN = "fd2_grant_spell_to_char"
+MODSEG_NS = "code_compare_modseg"
 
 
 def git(*args) -> str:
@@ -112,6 +117,34 @@ def history_build(commit: str) -> Path:
     return shared_cache.store(HISTORY_NS, sha, inputs, fill)
 
 
+def commit_build(commit: str) -> Path:
+    """Directory with FD2.EXE and fd2.map of commit, built with this checkout's build script (so
+    the map lists the module segments whatever the commit's own script did)."""
+    sha = shared_cache.resolve_commit(commit)
+    script = REPO / "tools" / "fd2_build" / "build_fd2.py"
+    inputs = {"commit": sha, "build script": script}
+    found = shared_cache.lookup(MODSEG_NS, sha, inputs)
+    if found:
+        return found
+
+    def fill(dest: Path):
+        with tempfile.TemporaryDirectory(prefix="fd2-ccmod-") as work:
+            tree = Path(work) / "tree"
+            tree.mkdir()
+            shared_cache.export_commit(sha, REPO, tree)
+            out = Path(work) / "build"
+            build_fd2.build(out, with_map=True, gate=False, src=tree / "src",
+                            libs=tree / "libs", timeout=600)
+            txt = (out / "out" / "build.out").read_text(encoding="latin-1", errors="replace")
+            undefined = build_fd2.parse_undefined(txt)
+            if undefined or not (out / "out" / "FD2.EXE").is_file():
+                raise RuntimeError("commit %s did not build: undefined %s" % (sha, undefined))
+            for n in ("FD2.EXE", "fd2.map"):
+                shutil.copyfile(out / "out" / n, dest / n)
+
+    return shared_cache.store(MODSEG_NS, sha, inputs, fill)
+
+
 def load(d: Path, label: str = "") -> C.Build:
     return C.Build(d / "FD2.EXE", d / "fd2.map", label or str(d))
 
@@ -134,6 +167,38 @@ class Unit(unittest.TestCase):
         self.assertTrue(C.same_form(a, ("S", ("x2", 8), ("q", 1)), {"x": "x2"}))
         self.assertFalse(C.same_form(("@", 4), ("@", 5), {}))
         self.assertFalse(C.same_form(("@", 4), ("S", ("x", 4), ("y", 0)), {}))
+
+    def test_module_segments_section(self):
+        text = "\n".join([
+            "0002:00000010  some_symbol",
+            "                        +---------------------+",
+            "                        |   Module Segments   |",
+            "                        +---------------------+",
+            "",
+            "! = 32-bit segment",
+            "c = initialized communal data",
+            "",
+            "Module          Segment               Class           Address         Size",
+            "======          =======               =====           =======         ====",
+            "",
+            r"C:\life\main.c  _TEXT                 CODE           0001:00000010  ! 00000b88",
+            "                CONST                 DATA           0002:00000004  ! 0000002f",
+            r"ail\dllload.c   _DATA                 DATA           0002:0000048c  ! 0000000c",
+            "frexp           _BSS                  BSS            0002:00007fd8    00000000",
+            "",
+            "                        +--------------------+",
+            "                        |   Libraries Used   |",
+            "                        +--------------------+",
+            r"D:\LIB386\DOS\CLIB3S.LIB  _DATA  DATA  0002:00000000  ! 00000004",
+        ])
+        self.assertEqual(C.module_segments(text),
+                         [(r"C:\life\main.c", "_TEXT", 1, 0x10, 0xb88), (r"C:\life\main.c", "CONST", 2, 4, 0x2f),
+                          (r"ail\dllload.c", "_DATA", 2, 0x48c, 0xc), ("frexp", "_BSS", 2, 0x7fd8, 0)])
+        self.assertIsNone(C.module_segments("0002:00000010  some_symbol\nModule: x.obj(a.c)\n"))
+        self.assertEqual([C.piece_module(m) for m in (r"C:\life\main.c", r"ail\dllload.c", "frexp")],
+                         ["life/main.c", "ail/dllload.c", "frexp"])
+        with self.assertRaises(C.CompareError):
+            C.module_segments(text.replace(r"C:\life\main.c  _TEXT", "               _TEXT  "))
 
     def test_module_key(self):
         self.assertEqual(C.module_key(r"E:\out\obj\lifemain.obj(life\main.c)"), "life/main.c")
@@ -185,6 +250,64 @@ class Head(unittest.TestCase):
         j = r.as_json(self.B, self.B)
         want = hashlib.sha256((self.dir / "FD2.EXE").read_bytes()).hexdigest()
         self.assertEqual((j["old"]["sha256"], j["new"]["sha256"]), (want, want))
+
+    def test_module_segments_cut_the_data(self):
+        """The map lists the modules' parts of the data. Every part is inside data segments that
+        end with it; what is cut off between a part and the next symbol is zero and without a
+        fixup, and a byte changed there is a difference again. Against a build whose map has no
+        such section both sides are cut the old way and are still the same."""
+        B = load(self.dir)
+        self.assertIsNotNone(B.modsegs)
+        self.assertGreater(len(B.pieces), 50)
+        anchors = {lo: k for (lo, _), k, _ in B._piece_anchors}
+        self.assertGreater(len(anchors), 10)
+        covered = set()
+        for lo, hi in B.data.values():
+            covered.update(range(lo, hi))
+        for lo, hi in B.pieces:
+            self.assertTrue(set(range(lo, hi)) <= covered, hex(lo))
+            self.assertIn(hi, {h for _, h in B.data.values()}, hex(hi))   # a segment ends with the part
+            if lo in anchors:
+                self.assertEqual(B.data[anchors[lo]][0], lo)
+        fixbytes = set()
+        for s_ in B.fix_sorted:
+            fixbytes.update(range(s_, s_ + 4))
+        gaps = []
+        for o in B.objs:
+            if o["idx"] != C.CODE_OBJ:
+                gaps += [a for a in range(o["base_addr"], o["base_addr"] + o["virt_size"]) if a not in covered]
+        self.assertGreater(len(gaps), 0)
+        self.assertEqual([a for a in gaps if B.image.img[a] or a in fixbytes], [])
+        # a gap byte that is not zero is data again: the segment before it reaches it
+        a = gaps[0]
+        before = max((lo, k) for k, (lo, hi) in B.data.items() if hi <= a)[1]
+        base = B.data_token(before)
+        B.image.img[a] = 0x55
+        B.index()
+        self.assertTrue(B.data[before][0] <= a < B.data[before][1])
+        self.assertFalse(C.same_data(base, B.data_token(before), {}))
+        r = C.compare(self.B, B)
+        self.assertFalse(r.identical)
+        self.assertIn(before, r.data["different"])
+        # the other build's map without the section: both cut at the symbols only
+        with tempfile.TemporaryDirectory(prefix="fd2-ccmap-") as work:
+            text = (self.dir / "fd2.map").read_text(encoding="latin-1")
+            cut = text.index("Module Segments")
+            cut = text.rindex("\n", 0, text.rindex("\n", 0, cut))
+            nxt = text.index("Libraries Used")
+            nxt = text.rindex("\n", 0, text.rindex("\n", 0, nxt))
+            old_map = Path(work) / "fd2.map"
+            old_map.write_text(text[:cut] + text[nxt:], encoding="latin-1")
+            shutil.copyfile(self.dir / "FD2.EXE", Path(work) / "FD2.EXE")
+            O = load(Path(work))
+            self.assertIsNone(O.modsegs)
+            N = load(self.dir)
+            r = C.compare(O, N)
+            self.assertTrue(r.identical, r.summary())
+            self.assertFalse(r.module_segments)
+            self.assertEqual(set(O.data), set(N.data))
+            self.assertFalse(any(":" in k for k in N.data))
+        self.assertTrue(C.compare(load(self.dir), load(self.dir)).module_segments)
 
     def test_mutate_every_walked_byte(self):
         B = self.B
@@ -925,6 +1048,54 @@ class History(unittest.TestCase):
         for f in r.functions["affected_by_data"]:
             self.assertFalse(below_names(B, f) & segs, f)
             self.assertTrue(self.refers(B, f, segs), f)
+
+
+class ModuleSegments(unittest.TestCase):
+    """A real change that turned a global table into the initial value of a local array."""
+
+    @classmethod
+    def setUpClass(cls):
+        need = [GLOBAL_TO_LOCAL + "^", GLOBAL_TO_LOCAL]
+        with ThreadPoolExecutor(2) as ex:
+            cls.dirs = dict(zip(need, ex.map(commit_build, need)))
+
+    def builds(self):
+        return [load(self.dirs[c], c) for c in (GLOBAL_TO_LOCAL + "^", GLOBAL_TO_LOCAL)]
+
+    def test_only_the_function_that_reads_the_bytes(self):
+        A, B = self.builds()
+        r = C.compare(A, B)
+        self.assertTrue(r.module_segments)
+        self.assertEqual(r.functions["different"], [GLOBAL_TO_LOCAL_FN])
+        # the table's bytes did not move and did not change: the unnamed data of its module now
+        gone = [k for k in A.data if k not in B.data]
+        self.assertEqual(len(gone), 1, gone)
+        lo, hi = A.data[gone[0]]
+        self.assertEqual(bytes(A.image.img[lo:hi]), bytes(B.image.img[lo:hi]))
+        came = [k for k in B.data if k not in A.data]
+        self.assertEqual(len(came), 1, came)
+        self.assertIn(":", came[0])
+        self.assertEqual(B.data[came[0]], (lo, hi))
+        self.assertEqual(B.module_of[came[0]], A.module_of[gone[0]])
+        self.assertEqual(r.data["different"], [])
+        # nothing else refers to them
+        self.assertEqual(r.functions["affected_by_data"], [])
+        self.assertEqual(r.functions["only_old"] + r.functions["only_new"], [])
+
+    def test_without_module_segments_the_symbol_before_absorbs_them(self):
+        # what the comparison said before: the symbol of another module in front of the table
+        # grows by the table, and the functions that refer to that symbol are listed
+        A, B = self.builds()
+        r = C.compare(A, B, modules=False)
+        self.assertFalse(r.module_segments)
+        self.assertEqual(r.functions["different"], [GLOBAL_TO_LOCAL_FN])
+        self.assertEqual(len(r.data["different"]), 1)
+        front = r.data["different"][0]
+        self.assertNotEqual(B.module_of[front], B.module_of[GLOBAL_TO_LOCAL_FN])
+        self.assertGreater(len(r.functions["affected_by_data"]), 0)
+        for fn in r.functions["affected_by_data"]:
+            names = set().union(*(C.ref_names(t[1]) for t in B.function_tokens(fn)[0]))
+            self.assertIn(front, names, fn)
 
 
 if __name__ == "__main__":
