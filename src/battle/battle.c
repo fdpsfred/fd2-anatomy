@@ -1138,8 +1138,9 @@ uint32 fd2_find_equipped_item_by_kind(uint32 char_idx, uint32 /* enum equip_clas
  * ---------------------------------------------------------------- */
 int fd2_check_char_is_dead(uint32 char_idx)
 {
+    /* (int): byte AND AL,1 then MOVZX, as at 0x3455F-0x34564 */
     return data_fd2_battle_runtime_char_array_ptr[char_idx].flags
-         & CHARFLAG_DEAD;
+         & (int)CHARFLAG_DEAD;
 }
 
 /* ----------------------------------------------------------------
