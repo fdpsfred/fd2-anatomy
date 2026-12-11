@@ -2206,8 +2206,10 @@
     var EAX:4 | /uint | panel_y
     var EBX:4 | /uint | frame_iter
 0002e19b | 0xd1 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_scroll_up_in_shop_dialog(void)
-    var EBX:4 | /uint | row
-    var ESI:4 | /uint | step
+    var EBX:4 | /int | fill_row
+    var EBX:4 | /int | row
+    var EBX:4 | /undefined4 | last_step_row
+    var ESI:4 | /int | step
 0002e26c | 0xd5 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_scroll_down_in_shop_dialog(void)
     var EBX:4 | /uint | row
     var ESI:4 | /uint | step
