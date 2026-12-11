@@ -1027,29 +1027,44 @@ int fd2_execute_attack_damage_calculation(int attacker_idx, int defender_idx)
 /* ----------------------------------------------------------------
  * fd2_find_equipped_item_by_kind @ 0x1B83D  (8 callers)
  *
- * Scan the 8 inventory slots of runtime_char[char_idx]. Each slot is
- * 2 bytes: [0]=bSlot_flag (bit6/0x40 = equipped), [1]=bItem_id.
- * Returns the index of the first equipped slot whose item_id matches
- * the requested kind, else 0xFFFFFFFF (-1):
- *   kind == 0 (physical / weapon / armor): item_id <  0x80
- *   kind != 0 (magical / spellbook):       item_id >= 0x80
- * Item id 0x80 is the physical/magical split (assets/items.md).
- * All 8 current callers pass kind=0 (find equipped weapon); the
- * kind!=0 (>=0x80) branch is supported but currently unexercised.
+ * Find the equipped item of one equip class in the inventory of
+ * runtime_char[char_idx]. A unit has at most one equipped item per
+ * class, and the class follows from the item id alone: ids below
+ * EQUIP_CLASS_ARMOR_FIRST_ITEM are the weapon class, ids from it on
+ * the armor class.
+ *
+ * kind is only tested for zero: EQUIP_CLASS_WEAPON (0) looks for the
+ * weapon class, any other value for the armor class. All 8 callers
+ * pass EQUIP_CLASS_WEAPON, so the armor search never runs.
+ *
+ * Returns the index of the first inventory slot whose flags have
+ * SLOT_EQUIPPED set and whose item_id is of the requested class, or
+ * EQUIPPED_SLOT_NONE when none of the INVENTORY_SLOT_COUNT slots
+ * matches. The flags are tested for SLOT_EQUIPPED only: SLOT_EMPTY is
+ * not looked at.
+ *
+ * EQUIPPED_SLOT_NONE is not a slot index: a caller that passes it on
+ * to fd2_get_inventory_slot_item_id unchecked gets the byte before the
+ * inventory (runtime_char.reserved_09) as the item id.
  * ---------------------------------------------------------------- */
 uint32 fd2_find_equipped_item_by_kind(uint32 char_idx, uint32 /* enum equip_class */ kind)
 {
     runtime_char *rc;
-    uint32 slot_iter;
+    inventory_slot *slot;
+    int slot_idx;
 
-    rc = data_fd2_battle_runtime_char_array_ptr;
-    for (slot_iter = 0; (int)slot_iter < (int)INVENTORY_SLOT_COUNT; slot_iter = slot_iter + 1) {
-        if ((rc[char_idx].inventory[slot_iter].flags & SLOT_EQUIPPED) != 0
-            && ((kind == 0
-                 && rc[char_idx].inventory[slot_iter].item_id < (int)EQUIP_CLASS_ARMOR_FIRST_ITEM)
-                || (kind != 0
-                 && (int)EQUIP_CLASS_ARMOR_FIRST_ITEM - 1 < rc[char_idx].inventory[slot_iter].item_id))) {
-            return slot_iter;
+    rc = &data_fd2_battle_runtime_char_array_ptr[char_idx];
+    for (slot_idx = 0; slot_idx < (int)INVENTORY_SLOT_COUNT; slot_idx++) {
+        /* 0x1B86D-0x1B872: the slot offset is added to the record before the
+         * offset of the inventory member. */
+        slot = (inventory_slot *)((uint8 *)rc + slot_idx * sizeof(inventory_slot)
+                                  + offsetof(runtime_char, inventory));
+        if (!(slot->flags & (int)SLOT_EQUIPPED)) {
+            continue;
+        }
+        if ((kind == 0 && slot->item_id < EQUIP_CLASS_ARMOR_FIRST_ITEM)
+            || (kind != 0 && slot->item_id >= EQUIP_CLASS_ARMOR_FIRST_ITEM)) {
+            return slot_idx;
         }
     }
     return EQUIPPED_SLOT_NONE;
