@@ -227,7 +227,7 @@ int /* enum title_menu_choice */ fd2_title_attract_and_main_menu(void)
         }
     }
 
-    /* Phase 6 -- red-tint fade to black */
+    /* Phase 6 -- wash the screen from the scroll palette into solid red */
     for (uVar5 = PALETTE_BLEND_FULL; uVar5 >= 0; uVar5--) {
         fd2_interpolate_palette_range_toward_color(0, VGA_DAC_LAST_INDEX, (uint32)uVar5, 0x3F, 0, 0);
         delay(8);

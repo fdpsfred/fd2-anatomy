@@ -338,39 +338,58 @@ void fd2_apply_palette_remap_run(uint32 remap_table,
 #endif
 
 /* ----------------------------------------------------------------
- * fd2_interpolate_palette_range_toward_color @ 0x286BD  (2 callers)
+ * fd2_interpolate_palette_range_toward_color @ 0x286BD
  *
- * Linearly interpolate palette range [start, end) between original
- * palette and target (R,G,B). blend=0x28 → original, blend=0 → flat.
- * Formula: out = target + (palette - target) * blend / 0x28
+ * Writes palette entries start_idx up to, but not including, end_idx
+ * of the base palette (data_fd2_vga_palette_data_ptr) to the VGA DAC,
+ * each component blended toward the target colour (target_r,
+ * target_g, target_b):
+ *
+ *   out = (base - target) * blend / PALETTE_BLEND_FULL + target
+ *
+ * blend = PALETTE_BLEND_FULL writes the base palette unchanged,
+ * blend = 0 writes the flat target colour. Callers step blend down to
+ * 0 to wash the screen into the colour (the red wash of
+ * fd2_title_attract_and_main_menu, the summon strobe of the spell
+ * cinematic) or up from 0 to bring the base palette back. The base
+ * palette itself is not modified.
+ *
+ * Args (cdecl, all on the stack):
+ *   start_idx - first palette index written
+ *   end_idx   - end of the range, not written; compared signed
+ *               against the running index, so nothing is written
+ *               when it is not above start_idx. Every caller passes
+ *               VGA_DAC_LAST_INDEX, so entry 0xFF is never blended.
+ *   blend     - blend amount, 0 .. PALETTE_BLEND_FULL; multiplied
+ *               and divided signed
+ *   target_r, target_g, target_b - target colour; only the low byte
+ *               of each is read
  * ---------------------------------------------------------------- */
 void fd2_interpolate_palette_range_toward_color(
     uint32 start_idx, uint32 end_idx, uint32 blend,
     uint32 target_r, uint32 target_g, uint32 target_b)
 {
-    uint32 idx;
-    uint32 rgb_off;
-    int pal_val;
-    int tgt;
+    int32 idx;
+    int32 base;
+    int32 target;
 
-    for (idx = start_idx; (int)idx < (int)end_idx; idx++) {
+    for (idx = (int32)start_idx; idx < (int32)end_idx; idx++) {
         outp(VGA_DAC_WRITE_INDEX_PORT, idx);
-        rgb_off = idx * 3;
 
-        pal_val = (int)*(uint8 *)((uint32)data_fd2_vga_palette_data_ptr
-                                  + rgb_off);
-        tgt = (int)(uint8)target_r;
-        outp(VGA_DAC_DATA_PORT, (pal_val - tgt) * (int)blend / (int)PALETTE_BLEND_FULL + tgt);
+        base = data_fd2_vga_palette_data_ptr[idx].r;
+        target = (uint8)target_r;
+        outp(VGA_DAC_DATA_PORT,
+             (base - target) * (int32)blend / (int32)PALETTE_BLEND_FULL + target);
 
-        pal_val = (int)*(uint8 *)((uint32)data_fd2_vga_palette_data_ptr
-                                  + rgb_off + 1);
-        tgt = (int)(uint8)target_g;
-        outp(VGA_DAC_DATA_PORT, (pal_val - tgt) * (int)blend / (int)PALETTE_BLEND_FULL + tgt);
+        base = data_fd2_vga_palette_data_ptr[idx].g;
+        target = (uint8)target_g;
+        outp(VGA_DAC_DATA_PORT,
+             (base - target) * (int32)blend / (int32)PALETTE_BLEND_FULL + target);
 
-        pal_val = (int)*(uint8 *)((uint32)data_fd2_vga_palette_data_ptr
-                                  + rgb_off + 2);
-        tgt = (int)(uint8)target_b;
-        outp(VGA_DAC_DATA_PORT, (pal_val - tgt) * (int)blend / (int)PALETTE_BLEND_FULL + tgt);
+        base = data_fd2_vga_palette_data_ptr[idx].b;
+        target = (uint8)target_b;
+        outp(VGA_DAC_DATA_PORT,
+             (base - target) * (int32)blend / (int32)PALETTE_BLEND_FULL + target);
     }
 }
 
