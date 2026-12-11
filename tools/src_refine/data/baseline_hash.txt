@@ -1,6 +1,6 @@
-271a439d3f57ba64af4a8b7a85a36dcd6105e543cc6c4c4b6d9e2df6a8f88719
+6c6dad75a92ff867dbfafcf45c00734e8623f52125d5935679a1f8b24414249d
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
-# 合併佇列寫入：主線合併 fd2_blit_scaled_tile_map_view 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_blit_scaled_tile_map_view` 的 commit 與它送件的機器碼比對。
+# 合併佇列寫入：主線合併 fd2_get_inventory_slot_item_id 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_get_inventory_slot_item_id` 的 commit 與它送件的機器碼比對。
 # ADVANCED 2026-12-09 (second): the merged stage-3 units looked at again under WPP386. Seven
 #   functions rewritten toward the original's instructions, behaviour unchanged:
 #   fd2_ai_score_item_use (0x1567E), fd2_blit_animated_tile_at_pos (0x12AC6),
