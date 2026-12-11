@@ -1756,10 +1756,13 @@
 00025977 | 0x11f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_set_bgm_track_with_fade(bgm_track track_id, uint loop_count)
     var HASH:3f0dced50a:4 | /undefined4 | ramp_ms
     var HASH:3fefe1c6da:4 | /undefined4 | target_volume
-00025a96 | 0xaf | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_sfx_with_handle(uint param_1, uint param_2, uint param_3)
-    var EAX:4 | /uint | entry_or_end
-    var HASH:5f16df885b:4 | /uint | sample_offset
-    var HASH:5f8fc8da08:4 | /uint | sample_offset2
+00025a96 | 0xaf | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_sfx_with_handle(uint sfx_table_base, int sfx_id, int loop_count)
+    var EAX:4 | /uint | entry
+    var HASH:5f16df885b:4 | /uint | address_offset
+    var HASH:5f8fc8da08:4 | /uint | sample_offset
+    var HASH:5fa64812d4:4 | /undefined4 | end_offset
+    var Stack[-0x8]:4 | /undefined4 | sample_address
+    var Stack[-0xc]:4 | /undefined4 | sample_length
 00025b45 | 0xaf | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_sfx_sample_from_bank(uint param_1, uint param_2, uint param_3)
     var EAX:4 | /uint | entry_or_end
     var HASH:5f583c86c3:4 | /uint | sample_offset2

@@ -9540,33 +9540,31 @@ volume depends on data_fd2_audio_bgm_enabled_flag:
                                       to BGM_VOLUME_FULL over 2000 ms
 
 === 00025a96 [PLATE]
-fd2_play_sfx_with_handle(sfx_table_base, sfx_id, loop_count) -> void
+fd2_play_sfx_with_handle @ 0x25a96
 
-Generic AIL (Miles Sound System) one-shot SFX player. Used widely across
-the codebase for menu beeps, attack hits, damage thuds, UI confirmations.
+One-shot SFX player on sample slot 0
+(data_fd2_audio_sfx_sample_handle_0). Plays sample sfx_id of the SFX
+bank at sfx_table_base loop_count times, cutting off whatever slot 0
+was playing. Used for menu cursor moves, confirmations, footsteps,
+spell impacts and the other one-shot sounds; the common bank's
+indices are enum common_sfx, other banks' indices stay numeric.
 
-Gates (silent return if any fails):
-  current_active_audio_handle @ 0x53EF1 != 0  (audio master enable)
-  sfx_enabled_flag            @ 0x51E62 != 0  (sample system ready, post-AIL init)
-  tutorial_mode_flag          @ 0x540FF == 0  (mute override for tutorials/dialogs)
+Plays nothing when the SFX driver is unavailable, when SFX are
+switched off, or while
+data_fd2_battle_scripted_cinematic_mode_or_terrain_idx is nonzero.
+Otherwise it always stops slot 0 first; sfx_id == SFX_STOP returns
+right after the stop.
 
-Flow:
-  AIL_stop_sample(sfx_sample_handle_0 @ 0x53EE4)
-  If sfx_id == -1: return (stop-only path; resume not actually re-issued).
-  Otherwise:
-    entry        = sfx_table_base + sfx_id * 4
-    sample_off   = *(int *)(entry + 6)   — offset into sfx_table_base
-    sample_end   = *(int *)(entry + 10)
-    AIL_init_sample(sfx_sample_handle_0)
-    AIL_set_sample_address(handle, sfx_table_base + sample_off, sample_end - sample_off)
-    AIL_set_sample_loop_count(handle, loop_count)
-    AIL_start_sample(handle)
+From byte 6 on, an SFX bank holds a table of dword byte offsets from
+the bank start: sample i runs from offset[i] up to offset[i + 1].
+The index is not range-checked.
 
-Common caller pattern: `play_sfx_with_handle(fdother_resource_buffer @ 0x53EEC,
-sfx_id, 1)` where FDOTHER.DAT[0x1F] is the SFX sample bank.
-
-55 callers across battle / animation / menu / chapter init / summon spell /
-tutorial / save UI.
+Written to match the binary's instructions: the two byte flags are
+tested with `if (!flag)` (CMP byte [mem],0 at 0x25AA4, 0x25AB1);
+the sample address and length are computed before AIL_init_sample
+(0x25AE7-0x25AFA keeps both in frame slots and pushes them after
+the call); and offset[i] is read once for the address and once more
+into sample_offset for the length (0x25AEB, 0x25AF2-0x25AF8).
 
 === 00025b45 [PLATE]
 fd2_play_sfx_sample_from_bank(uint param_1=bank_base_ptr, uint param_2=sample_index, uint param_3=loop_count) -> void  [__cdecl]
