@@ -179,55 +179,57 @@ void fd2_mark_char_occupant_tiles_for_team(uint32 exclude_idx,
 /* ----------------------------------------------------------------
  * fd2_scan_chars_within_manhattan_range @ 0x14742
  *
- * Count alive chars whose manhattan distance from (center_x, center_y)
- * is strictly less than max_range and whose team matches team_filter.
- * If out_buf != 0, the matching char indices are also written there
- * (one byte each). Returns the match count.
- *
- * team_filter encoding (team field: 0=enemy, 1=NPC ally, 2=player):
- *   0 -> enemies only      (team == 0)
- *   1 -> any ally          (team != 0, NPC or player)
- *   2 -> NPC allies only    (team == 1)
- *   3 -> players only       (team == 2)
- *
- * Generic targeting scan reused by AI scoring and target-input
- * validation (sole caller: fd2_wait_for_action_target_input).
+ * Count the living units whose Manhattan distance from the tile
+ * (center_x, center_y) is less than max_range and whose team passes
+ * team_filter. A team_filter outside enum team_filter matches no unit.
+ * When out_buf is not 0 it is the address of a byte array that
+ * receives the index of each matching unit, in array order. Returns
+ * the number of matching units.
  * ---------------------------------------------------------------- */
 int fd2_scan_chars_within_manhattan_range(uint32 center_x, uint32 center_y,
                                           uint32 max_range,
                                           uint32 out_buf, int /* enum team_filter */ team_filter)
 {
-    int count;
-    int i;
-    uint8 *pChar;
-    int dx;
-    int dy;
-    int manhattan;
-    uint8 team;
-    int matches;
+    int match_count;
+    int char_idx;
+    int unit_offset;
+    runtime_char *unit;
+    int pos_x;
+    int pos_y;
+    int distance;
 
-    count = 0;
-    for (i = 0; i < (int)data_fd2_battle_runtime_char_count; i++) {
-        pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-              + i * RUNTIME_CHAR_SIZE;
-        dx = abs((int)(uint32)pChar[0] - (int)center_x);
-        dy = abs((int)(uint32)pChar[1] - (int)center_y);
-        manhattan = dx + dy;
-        if (pChar[5] & CHARFLAG_DEAD) continue;
-        if (manhattan >= (int)max_range) continue;
-        team = pChar[6];
-        matches = 0;
-        if (team_filter == TEAM_FILTER_ENEMY && team == 0) matches = 1;
-        if (team_filter == TEAM_FILTER_NOT_ENEMY && team != 0) matches = 1;
-        if (team_filter == TEAM_FILTER_NPC && team == TEAM_NPC) matches = 1;
-        if (team_filter == TEAM_FILTER_PLAYER && team == TEAM_PLAYER) matches = 1;
-        if (!matches) continue;
-        if (out_buf != 0) {
-            *(uint8 *)(out_buf + count) = (uint8)i;
+    match_count = 0;
+    for (char_idx = 0; char_idx < data_fd2_battle_runtime_char_count; char_idx++) {
+        /* unit = &data_fd2_battle_runtime_char_array_ptr[char_idx], in the
+         * order of the original: the byte offset first, then the array
+         * address (0x14773-0x14783). */
+        unit_offset = char_idx * sizeof(runtime_char);
+        unit = data_fd2_battle_runtime_char_array_ptr;
+        unit = (runtime_char *)((uint8 *)unit + unit_offset);
+        /* Both coordinates are read before the first abs() call
+         * (0x14785-0x1478C), and the distance is worked out before the
+         * dead flag is tested (0x147B0). */
+        pos_x = unit->pos_x;
+        pos_y = unit->pos_y;
+        distance = abs(pos_x - (int)center_x);
+        distance = abs(pos_y - (int)center_y) + distance; /* 0x147AE */
+        if (unit->flags & (int)CHARFLAG_DEAD) {
+            continue;
         }
-        count++;
+        if (distance >= (int)max_range) {
+            continue;
+        }
+        if ((team_filter == TEAM_FILTER_ENEMY && unit->team == TEAM_ENEMY)
+            || (team_filter == TEAM_FILTER_NOT_ENEMY && unit->team != TEAM_ENEMY)
+            || (team_filter == TEAM_FILTER_NPC && unit->team == TEAM_NPC)
+            || (team_filter == TEAM_FILTER_PLAYER && unit->team == TEAM_PLAYER)) {
+            if (out_buf != 0) {
+                ((uint8 *)out_buf)[match_count] = (uint8)char_idx;
+            }
+            match_count++;
+        }
     }
-    return count;
+    return match_count;
 }
 
 /* ----------------------------------------------------------------
