@@ -924,10 +924,11 @@ void fd2_chapter_event_handler_43__ch28_arm_turn_event(uint32 event_arg)
  *
  * Effect: ch28 turn-FF marker scene — show dialog page 4, play one chapter
  * portrait white-flash cutscene at tile (0xE, 7) with chapter id 2, then show
- * dialog page 6, and finally consume the tile-event slot by writing
- * tile_event_consumed_flags[0x12] = 1 so this sentinel scene never re-fires.
- * The two dialog pages bracket the portrait reveal; the consume store is the
- * only state mutation.
+ * dialog page 6, and finally set event state byte 0x12
+ * (tile_event_consumed_flags[0x12] = 1). This handler never reads that byte;
+ * fd2_chapter_event_handler_45__ch28_dyn_turn_event checks it at 0x35AE7 as
+ * the prerequisite for scheduling turn event 2. The two dialog pages bracket
+ * the portrait reveal; the byte store is the only state mutation.
  *
  * In the binary the final consume store is a Class-3 shared tail
  * (L_chapter_event_handler_44_alt_66 @ 0x35AAE: MOV EAX, [tile_event_consumed_flags];
@@ -953,39 +954,32 @@ void fd2_chapter_event_handler_44__ch28_dialog_with_state(uint32 event_arg)
  * fd2_chapter_event_handler_45__ch28_dyn_turn_event @ 0x35AB8
  *   (0 direct callers; dispatch table @ 0x51B91, entry @ 0x51CA5)
  *
- * Invoked via per-event handler table @ 0x51B91, dispatch idx 0x45. Triggered
- * in chapter 28 as tile-step event_type 0x00 (ch28 tile-step slot 1). Category:
- * state-machine mutator (dependency-gated dynamic turn-event scheduler).
+ * Entry 0x45 of data_fd2_chapter_event_handler_table. Chapter 28 uses it as
+ * step_events[1]: a unit that walks onto a tile of tile event number 2
+ * (trigger TILE_EVENT_TRIGGER_STEP_ON) makes fd2_check_tile_event_post_action
+ * set data_fd2_chapter_pending_event_handler_idx to 0x45, and the turn loop
+ * that moved the unit then calls the handler with that unit's index (e.g.
+ * PUSH EBX @ 0x1712C in fd2_field_command_menu_loop, PUSH ESI @ 0x1D88F in
+ * fd2_npc_turn_phase_team1).
  *
- * Unlike the no-arg handlers in this family, this one runs on the tile-step
- * dispatch path and reads the stepping char_id argument: the tile-step
- * dispatcher (fd2_handle_tile_event_interaction) is __cdecl(char_idx) and the
- * 0-arg indirect call through the handler table leaves char_idx in the same
- * stack slot the handler reads as its arg. The functionally-exact source is a
- * 1-arg cdecl handler that indexes runtime_char_array by that char_id.
+ * Effect: once the scene of handler 0x44 has played (event state byte 0x12,
+ * which handler_44 sets), the first non-enemy unit to step onto the tile
+ * schedules turn event 2 (handler 0x46 in chapter 28) for the current turn
+ * by writing the turn counter into its turn byte, then sets event state byte
+ * 0x11 so it is scheduled only once. Enemy units stepping onto the tile do
+ * nothing.
  *
- * Effect: ch28 chained tile trigger. Fires only when a non-enemy (npc/player)
- * steps the tile (runtime_char_array[stepping_char_id].team != 0; team
- * encoding 0=enemy 1=npc 2=player), this slot is still
- * unconsumed (tile_event_consumed_flags[0x11] == 0), AND the prerequisite slot
- * 0x12 has already been consumed (tile_event_consumed_flags[0x12] != 0, set by
- * handler_44 / handler_49). When all three hold: write turn_counter (immediate,
- * no +1) into the turn-event hook table at tile_event_data_table[+9] (hook
- * entry 2's turn byte), arming a follow-up turn-event for the current turn,
- * then consume this slot (flags[0x11] = 1) so it never re-arms.
- *
- * The turn counter is read as a single byte and stored as a byte
- * (MOV DL,[turn_counter] / MOV [data_table+9],DL); the (uint8) truncation on
- * store reproduces that 8-bit move exactly.
+ * The turn counter is stored as its low byte (MOV DL,[0x53BEF] /
+ * MOV [EAX+9],DL @ 0x35AF2), with no +1.
  * ---------------------------------------------------------------- */
-void fd2_chapter_event_handler_45__ch28_dyn_turn_event(uint32 stepping_char_id)
+void fd2_chapter_event_handler_45__ch28_dyn_turn_event(uint32 char_idx)
 {
-    if ((data_fd2_battle_runtime_char_array_ptr[stepping_char_id].team != TEAM_ENEMY) &&
-        (*(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x11) == 0) &&
-        (*(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x12) != 0)) {
+    if (data_fd2_battle_runtime_char_array_ptr[char_idx].team != TEAM_ENEMY &&
+        data_fd2_field_map_tile_event_consumed_flags_ptr[0x11] == 0 &&
+        data_fd2_field_map_tile_event_consumed_flags_ptr[0x12] != 0) {
         data_fd2_tile_event_data_table_ptr->turn_events[2].turn =
             (uint8)data_fd2_battle_turn_counter;
-        *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x11) = 1;
+        data_fd2_field_map_tile_event_consumed_flags_ptr[0x11] = 1;
     }
 }
 
