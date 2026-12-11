@@ -1317,31 +1317,26 @@ void fd2_chapter_event_handler_4c__ch29_major_cinematic(uint32 event_arg)
 
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_4d__ch29_dragon_down_2 @ 0x35EBE
- *   (0 direct callers; dispatch table @ 0x51B91, entry @ 0x51CC5)
+ *   (0 direct callers; data_fd2_chapter_event_handler_table @ 0x51B91,
+ *    entry 0x4D @ 0x51CC5)
  *
- * LIVE (ch29) -- reached via the FDFIELD kill-drop path (not a turn-event /
- * tile-step hook, which is why earlier hook-only scans mislabeled it unref/cut).
- * ch29 char_spawn_record[1] = a defense-core dragon (enemy_data 59, char_id 0x7F,
- * lv30) carries pickup_kind=2 param=0x4D, so when the dragon falls
- * fd2_process_battle_drop_entries dispatches consequence[0x4D]. Dispatch-table
- * signature is 1-arg cdecl (void fn(uint event_arg)); this handler does not read
- * the arg.
+ * Chapter 29 drop event. The chapter 29 battle setup gives spawn record 1
+ * (UNIT_DARK_DRAGON 暗黑龍, level 30, spawn group 1) the drop {DROP_EVENT, 0x4D},
+ * so when that unit is defeated fd2_process_battle_drop_entries calls this
+ * handler through the handler table with the recipient's battle slot as
+ * event_arg. Like every entry of the table it takes one cdecl argument; this
+ * handler does not read it.
  *
- * Effect: set tile_event_consumed_flags[0x13] = 1 (no other side effects) -- marks
- * this ch29 defense-core dragon destroyed (one of the 3-dragon objective progress
- * flags 0x12/0x13/0x14 set by handlers 0x49/0x4D/0x4E).
- *
- * In the binary the body is a self-contained 10-byte stub (no borrowed tail):
- * PUSH 4; CALL __CHK; MOV EAX, [tile_event_consumed_flags_ptr];
- * MOV byte [EAX + 0x13], 1; RET. The single byte store below is the only state
- * mutation. Stack frame 4 (__CHK) is the Watcom stack-probe prologue and carries
- * no source-level semantics.
+ * Effect: set chapter event state byte 0x13 to 1. Bytes 0x12, 0x13 and 0x14
+ * are set by the drop events of the three chapter 29 dragons (handlers 0x49,
+ * 0x4D and 0x4E); fd2_chapter_29_post_action ends the battle in victory once
+ * all three are non-zero.
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_4d__ch29_dragon_down_2(uint32 event_arg)
 {
     (void)event_arg;
 
-    *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x13) = 1;
+    data_fd2_field_map_tile_event_consumed_flags_ptr[0x13] = 1;
 }
 
 /* ----------------------------------------------------------------
