@@ -127,45 +127,51 @@ int fd2_find_char_at_cursor_pos(void)
 /* ----------------------------------------------------------------
  * fd2_find_char_by_id_or_template @ 0x12C60
  *
- * Locate alive battle char whose char_id (runtime_char +8) ==
- * target_char_id; return its slot index, else -1.
- * Fallback: only when NO battle slot matched the id at all, scan
- * the menu party roster (stride 0x50) for a template ptr (used for
- * dialog portrait rendering). A dead battle match still caches its
- * runtime_char* and suppresses the fallback (returns -1).
- * Side-effect: always sets data_fd2_dialog_current_speaker_char_ptr
- * (NULL on no match, runtime_char* on battle id-hit, or roster
- * template* on the fallback path).
+ * Returns the slot index of the first living unit in
+ * data_fd2_battle_runtime_char_array_ptr whose char_id equals
+ * char_id, or CHAR_IDX_NONE when there is no such unit. The
+ * enemy AI uses the index to find the character it chases; the
+ * dialog script reads the speaker's portrait and map position from
+ * the record left by the side effect below.
+ *
+ * Side effect: data_fd2_dialog_current_speaker_char_ptr is cleared,
+ * then set to the record of the matching character:
+ * - each battle unit with the char_id, as the scan reaches it, so a
+ *   living match leaves its own unit and a match that is only dead
+ *   leaves the last dead unit (the return value is still
+ *   CHAR_IDX_NONE);
+ * - only when no battle unit has the char_id at all, the last party
+ *   roster record (data_fd2_shared_menu_party_roster_buffer_ptr, the
+ *   same runtime_char layout) with the char_id, or NULL when the
+ *   roster has none either.
  * ---------------------------------------------------------------- */
-int fd2_find_char_by_id_or_template(uint32 target_char_id)
+int fd2_find_char_by_id_or_template(uint32 char_id)
 {
-    int char_iter;
-    uint8 *pChar;
-    int i;
-    uint8 *tmpl;
+    int idx;
+    runtime_char *record;
 
+    /* One index and one record pointer serve both scans (ESI and EBX in
+     * both loops, 0x12C81/0x12C71 and 0x12CC1/0x12CBB); separate variables
+     * for the roster scan move it to other registers and merge the two
+     * returns into one exit. The pointer is loaded before the speaker
+     * pointer is cleared (0x12C71, 0x12C77), and each step advances the
+     * pointer before the index (0x12C85-0x12C88, 0x12CC5-0x12CC8). */
+    record = data_fd2_battle_runtime_char_array_ptr;
     data_fd2_dialog_current_speaker_char_ptr = 0;
-    pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr;
-    for (char_iter = 0;
-         char_iter < (int)data_fd2_battle_runtime_char_count;
-         char_iter++) {
-        if (pChar[8] == target_char_id) {
-            data_fd2_dialog_current_speaker_char_ptr = (runtime_char *)pChar;
-            if (!fd2_check_char_is_dead(char_iter)) {
-                return char_iter;
+    for (idx = 0; idx < data_fd2_battle_runtime_char_count; record++, idx++) {
+        if (record->char_id == char_id) {
+            data_fd2_dialog_current_speaker_char_ptr = record;
+            if (!fd2_check_char_is_dead(idx)) {
+                return idx;
             }
         }
-        pChar += RUNTIME_CHAR_SIZE;
     }
     if (data_fd2_dialog_current_speaker_char_ptr == 0) {
-        tmpl = (uint8 *)data_fd2_shared_menu_party_roster_buffer_ptr;
-        for (i = 0;
-             i < (int)data_fd2_shared_menu_party_member_count;
-             i++) {
-            if (tmpl[8] == target_char_id) {
-                data_fd2_dialog_current_speaker_char_ptr = (runtime_char *)tmpl;
+        record = (runtime_char *)data_fd2_shared_menu_party_roster_buffer_ptr;
+        for (idx = 0; idx < data_fd2_shared_menu_party_member_count; record++, idx++) {
+            if (record->char_id == char_id) {
+                data_fd2_dialog_current_speaker_char_ptr = record;
             }
-            tmpl += RUNTIME_CHAR_SIZE;
         }
     }
     return CHAR_IDX_NONE;
