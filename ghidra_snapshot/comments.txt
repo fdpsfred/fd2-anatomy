@@ -16998,17 +16998,22 @@ are set by the drop events of the three chapter 29 dragons (handlers 0x49,
 all three are non-zero.
 
 === 00035ed2 [PLATE]
-Chapter event handler idx 0x4E @ table 0x51B91.  LIVE (ch29) -- reached via the
-FDFIELD kill-drop path (not a turn-event/tile-step hook; hook-only scans
-mislabeled it unref/cut): ch29 char_spawn_record[2] = a defense-core dragon
-(enemy_data 37, char_id 0x69, lv30) carries pickup_kind=2 param=0x4E, so when
-the dragon falls fd2_collect_pending_death_drops + fd2_process_battle_drop_entries
-dispatch consequence[0x4E](killer_idx).
+fd2_chapter_event_handler_4e__ch29_dragon_down_3 @ 0x35ED2
+  (0 direct callers; data_fd2_chapter_event_handler_table @ 0x51B91,
+   entry 0x4E @ 0x51CC9)
 
-Body: sets tile_event_consumed_flags[0x14] = 1 -- marks this ch29 defense-core
-dragon destroyed (one of the 3-dragon objective progress flags 0x12/0x13/0x14
-set by handlers 0x49/0x4D/0x4E). No other side effects. Stack frame 4 (__CHK).
-arg = killer_idx (unused by body).
+Chapter 29 drop event. The chapter 29 battle setup gives spawn record 2
+(UNIT_THUNDER_DRAGON 雷龍, level 30) the drop {DROP_EVENT, 0x4E}, so when
+that unit is defeated fd2_process_battle_drop_entries calls this handler
+through the handler table with the drop recipient's index as event_arg.
+Like every entry of the table it takes one cdecl argument; this handler
+does not read it.
+
+Effect: set event state byte 0x14 to 1. Chapter 29 has three such bytes,
+one per dragon: 0x12 (UNIT_FIRE_DRAGON 火龍, handler 0x49), 0x13
+(UNIT_DARK_DRAGON 暗黑龍, handler 0x4D) and this one. fd2_chapter_29_post_action
+sets data_fd2_battle_end_code to BATTLE_END_VICTORY once all three are
+nonzero (CMP byte ptr [EAX+0x14],0 @ 0x20B8D).
 
 === 00035ee6 [PLATE]
 Chapter event handler — dispatch idx 0x4F from per-event handler table at 0x51B91. Triggered in chapter 29 at turn-event slot 2 (turn=0xFF / phase=0). Category: RNG-driven state mutator + turn-event scheduler.
