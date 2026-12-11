@@ -86,16 +86,17 @@
     var HASH:5fd0fa9a92:2 | /undefined2 | dp
 00011452 | 0x8 | __cdecl | ANALYSIS | 0x0 | - | - | void __cdecl fd2_noop_stub_1452(void)
 0001145a | 0xa1 | __cdecl | USER_DEFINED | 0x7fffffff | - | - | void __cdecl fd2_recompute_runtime_char_total_stats(uint slot_idx)
-    var EAX:4 | /uint | inv_slot_addr
-    var EAX:4 | /uint | pItem
-    var EDI:4 | /uint | slot_addr
-    var ESI:4 | /uint | slot_iter
-    var HASH:5f81c470c6:2 | /ushort | DP_total
-    var HASH:5f92133032:2 | /ushort | AP_total
-    var HASH:5fe7f2cdad:2 | /ushort | DX_total
-    var HASH:79ffa91667f:2 | /ushort | stat4_total
+    var EAX:4 | /fd2/common/inventory_slot * | slot
+    var EAX:4 | /fd2/table/item_effect * | effect
+    var EDI:4 | /fd2/common/runtime_char * | rc
+    var ESI:4 | /int | slot_iter
+    var Stack[-0x10]:4 | /int | evade_total
+    var Stack[-0x14]:4 | /int | dp_total
+    var Stack[-0x18]:4 | /int | ap_total
+    var Stack[-0x1c]:4 | /int | hit_total
 000114fb | 0xb | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_set_runtime_char_evade(void)
-    var EDI:4 | /uint | char_ptr
+    var AX:2 | /ushort | evade_total
+    var EDI:4 | /fd2/common/runtime_char * | rc
 00011506 | 0xb0 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_save_runtime_char_to_template(void)
     var AL:1 | /byte | is_dead
     var EAX:4 | /uint | char_id
@@ -1018,14 +1019,15 @@
     var ESI:4 | /int | drop_count
 0001b722 | 0x2e | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_get_inventory_slot_item_id(uint char_idx, int slot)
 0001b750 | 0xed | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_recalculate_combat_stats(uint char_idx)
-    var EAX:4 | /uint | pItem
-    var ESI:4 | /uint | slot_iter
-    var HASH:3fe932f242:4 | /uint | pCharArray
-    var HASH:5faa3c9ac6:2 | /ushort | DX_total
-    var HASH:79f30c57ba2:2 | /ushort | stat4_total
-    var ST0:10 | /byte[10] | scaled_long
-    var Stack[-0x10]:4 | /uint | DP_total
-    var Stack[-0x14]:4 | /uint | AP_total
+    var EAX:4 | /fd2/table/item_effect * | effect
+    var ESI:4 | /int | slot_iter
+    var HASH:3fe932f242:4 | /fd2/common/runtime_char * | char_array
+    var ST0:10 | /float10 | ap_buffed
+    var ST0:10 | /float10 | dp_buffed
+    var Stack[-0x10]:4 | /int | dp_total
+    var Stack[-0x14]:4 | /int | ap_total
+    var Stack[-0x18]:4 | /int | evade_total
+    var Stack[-0x1c]:4 | /int | hit_total
 0001b83d | 0x69 | __cdecl | USER_DEFINED | 0x0 | - | - | uint __cdecl fd2_find_equipped_item_by_kind(uint char_idx, equip_class kind)
     var EDX:4 | /int | slot_idx
 0001b8a6 | 0x41 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_count_occupied_inventory_slots(uint char_idx)

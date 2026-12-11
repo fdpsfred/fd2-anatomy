@@ -392,60 +392,44 @@ Alt-entry +3 (label L_noop_stub_1452_alt_3) at 0x11455 — skips ADD ESP — 1 p
 Name `fd2_noop_stub_1452` is historical (does cleanup, not nothing) but kept stable.
 
 === 0001145a [PLATE]
-fd2_recompute_runtime_char_total_stats(slot_idx) — derive total combat stats by summing base + equipped-item boosts. Writes to slot's +0x48..+0x4F aggregate fields.
+fd2_recompute_runtime_char_total_stats @ 0x1145A  (2 callers)
 
-Operates on the MENU/template array (data_fd2_shared_menu_party_roster_buffer_ptr + slot_idx * 0x50), not the active battle array.
+Re-derive the equipment totals of one record in the party roster
+buffer (data_fd2_shared_menu_party_roster_buffer_ptr, runtime_char
+layout; slot_idx is not range-checked). Called when a roster record
+is built from base and growth data and when it is saved back to its
+template.
 
-Body:
-  __CHK(0x24);
-  slot_addr   = data_fd2_shared_menu_party_roster_buffer_ptr + slot_idx * 0x50;
-  AP_total    = slot[+0x37] (ushort);   // base AP from init_runtime_char_from_base_growth
-  DP_total    = slot[+0x39] (ushort);
-  DX_total    = slot[+0x3E] (ushort);
-  Evade_total = slot[+0x3E] (ushort);   // baseline = same as DX_total
+ap, dp, hit and evade are base_ap, base_dp, base_dx and base_dx plus
+the ap, dp, ht and ev of every inventory slot flagged SLOT_EQUIPPED.
+The sums are ints truncated to 16 bits when stored; nothing clamps
+them. Unlike fd2_recalculate_combat_stats, status buffs are not
+applied.
 
-  // Sum boosts from all 8 inventory slots:
-  for i = 0..7:
-    inv_slot = slot_addr + i * 2;
-    if (inv_slot[+0xA] & 0x40):            // 0x40 = equipped marker
-      item = fd2_get_item_effect_entry(inv_slot[+0xB]);
-      AP_total    += item[+1] (s16);
-      DX_total    += item[+3] (s16);
-      DP_total    += item[+5] (s16);
-      Evade_total += item[+7] (s16);
-
-  slot[+0x48] (ushort) = AP_total;        // wAP_total
-  slot[+0x4A] (ushort) = DP_total;        // wDP_total
-  slot[+0x4C] (ushort) = DX_total;        // wDX_current (offensive DX, attacker side of hit roll)
-  slot[+0x4E] (ushort) = Evade_total;     // wEvade (defender DX, evade side of hit roll)
-
-Item-effect entry layout (relevant fields):
-  +1  s16 AP_boost
-  +3  s16 DX_offensive_boost
-  +5  s16 DP_boost
-  +7  s16 Evade_boost (defender DX)
-
-Callers (2, both unconditional CALL):
-  fd2_init_runtime_char_from_base_growth @ call 0x11444 (post-init)
-  fd2_save_runtime_char_to_template      @ call 0x115ac (after writing template back)
+The ending (from 0x114FB: the evade store and the epilogue) is
+shared with fd2_recalculate_combat_stats, which jumps into it; the
+compiler merges the common ending of the two functions, each written
+out in full here.
 
 === 000114fb [PLATE]
-fd2_set_runtime_char_evade — shared epilogue fragment of fd2_recalculate_combat_stats. NOT a callable C function.
+fd2_set_runtime_char_evade - shared ending of fd2_recompute_runtime_char_total_stats and fd2_recalculate_combat_stats. NOT a callable C function.
 
 Disasm (6 inst, 11 B):
-  0x114FB:  MOV word ptr [EDI + 0x4E], AX   ; runtime_char.wEvade = AX (parent's final stat4_total)
-  0x114FF:  ADD ESP, 0x10
+  0x114FB:  MOV word ptr [EDI + 0x4E], AX   ; rc->evade = (uint16)evade_total
+  0x114FF:  ADD ESP, 0x10                   ; release the entrant's 0x10-byte locals
   0x11502:  POP EDI
   0x11503:  POP ESI
   0x11504:  POP EBX
   0x11505:  RET
 
-Locals=0x10, 3 saved regs (no EBP). Direct caller (1):
-  fd2_recalculate_combat_stats @ 0x1B750 (entry +0x00)
+Entered with the frame of the entrant (PUSH EBX/ESI/EDI, SUB ESP,0x10; ESP = entry - 0x1C), never by CALL:
+  fd2_recompute_runtime_char_total_stats falls through from 0x114F7 (EAX = evade_total, frame -0x10)
+  fd2_recalculate_combat_stats jumps from 0x1B838 (EAX = evade_total, frame -0x18)
+EDI is the entrant's runtime_char pointer and AX its evade total; both are register locals here (rc, evade_total).
 
-Alt-entry +4 (label L_set_runtime_char_evade_alt_4) at 0x114FF — skips the wEvade store — used by 2 callers: fd2_scan_chars_along_line_with_team_filter, fd2_grant_spell_to_char (these use the same stack frame but don't need the evade write).
+Second entry L_set_runtime_char_evade_alt_4 at 0x114FF skips the evade store; fd2_scan_chars_along_line_with_team_filter (0x14B11) and fd2_grant_spell_to_char (0x1D806) jump there with the same frame layout.
 
-Depends on EDI = runtime_char* and AX = computed evade. Both come from parent's register state at JMP time.
+src/ writes the store and the epilogue inside each entrant; see rebuild_info/records/ghidra/no_src.tsv.
 
 === 00011506 [PLATE]
 fd2_save_runtime_char_to_template — persist battle-runtime char state back into menu/template roster array at chapter end.
@@ -4481,43 +4465,26 @@ inventory, runtime_char.reserved_09, which the init functions set to 0,
 so the unit is treated as holding ITEM_SHORT_SWORD (item 0).
 
 === 0001b750 [PLATE]
-fd2_recalculate_combat_stats(char_idx) — 重新計算角色四項戰鬥屬性 (AP/DP/DX_current/Evade).
+fd2_recalculate_combat_stats @ 0x1B750  (12 callers)
 
-於 stat 變動時呼叫: item use、equip 切換、status timer expired、XP level-up、
-晉升、買賣道具、章節初始化、戰鬥初始化等 (12 caller sites).
+Re-derive the equipment and buff totals of battle unit char_idx
+(data_fd2_battle_runtime_char_array_ptr; not range-checked). Called
+when a unit is set up for battle or the chapter's battle data is
+loaded, on level-up and promotion, when a buff expires, and after
+equipping, using, buying, selling or handing over items.
 
-Algorithm:
-  base_AP = combat_aux_block[0x10]   (s16, struct offset +0x37, MOVSX)
-  base_DP = combat_aux_block[0x12]   (s16, struct offset +0x39, MOVSX)
-  base_DX = ai_target_and_dx_block[1] (s16, struct offset +0x3E, MOVSX)
+hit and evade both start from base_dx, plus STATUS_DX_UP_BONUS while
+status_turns[STATUS_DX_UP] is not 0; then the ap, dp, ht and ev of
+every inventory slot flagged SLOT_EQUIPPED are added to the AP, DP,
+hit and evade totals. While status_turns[STATUS_AP_UP] (or
+STATUS_DP_UP) is not 0 the AP (or DP) total, equipment included, is
+multiplied by 1.15 and truncated toward zero. The sums are ints
+truncated to 16 bits when stored; nothing clamps them.
 
-  if status_flags_block[3] (敏捷魔法 +DX): base_DX += 0xF
-  Evade_total = base_DX   // evade 初始值 = DX (含 buff), 在 item loop 之前
-
-  for slot in 0..7:
-    if (inventory_slots[slot*2] & 0x40):  // 已裝備
-       pItem = fd2_get_item_effect_entry(inventory_slots[slot*2+1])  // 回 &item.type (struct +1)
-       AP_total    += *(s16*)(pItem + 1)
-       DP_total    += *(s16*)(pItem + 5)
-       DX_total    += *(s16*)(pItem + 3)
-       Evade_total += *(s16*)(pItem + 7)
-
-  if status_flags_block[1] (力量魔法): AP_total = trunc(AP_total * 1.15)
-  if status_flags_block[2] (防禦魔法): DP_total = trunc(DP_total * 1.15)
-  (FMUL m64 [0x5018D] = IEEE 754 double 1.15 = 0x3FF2666666666666;
-   CALL __CHP @0x377A4 設 FPU RC=11 後 FRNDINT 截斷 (round-toward-zero),
-   隨後 FISTP 存已截斷之整數 → 淨效果為 TRUNCATION, 非 round-to-nearest.)
-
-Writes:
-  +0x48 wAP         ← AP_total
-  +0x4A wDP         ← DP_total
-  +0x4C wDX_current ← DX_total (攻擊者命中 roll)
-  +0x4E wEvade      ← Evade_total (防禦者回避 roll)
-
-Body 結尾 JMP 0x114FB (shared epilogue: MOV [EDI+0x4E],AX 寫 evade + ADD ESP 0x10 + POP EDI/ESI/EBX + RET).
-(Ghidra decomp 將此 tail-JMP 誤渲染成 fd2_set_runtime_char_evade() call; 實際無 call.)
-
-System=battle (stats recalc helper).
+The original ends with a JMP into the ending of
+fd2_recompute_runtime_char_total_stats (0x1B838 -> 0x114FB: the
+evade store and the epilogue); the compiler merges the common
+ending of the two functions, each written out in full here.
 
 === 0001b83d [PLATE]
 fd2_find_equipped_item_by_kind @ 0x1B83D  (8 callers)
