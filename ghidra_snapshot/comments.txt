@@ -14711,11 +14711,23 @@ Stack frame 0x24 (__CHK).
 Single caller fd2_run_recruitment_or_branch_screen (call site @ 0x31a29, inside its per-input do/while loop).
 
 === 000320ce [PLATE]
-Counts non-zero bytes in selection_state array param_1 over iter [0, menu_party_member_count - 1).  Returns count (int).
-Used by recruitment screen:
-  - fd2_render_recruitment_select_screen @ 0x31E80: display "N selected" + "max-N remaining" counters.
-  - fd2_run_recruitment_or_branch_screen @ 0x318AD: auto-commit when count == max_chars after a toggle.
-Stack frame 8 (__CHK).
+fd2_count_selected_chars @ 0x320CE  (2 callers)
+
+Counts the members picked on the recruitment screen. sel_state is the
+address of the screen's selection byte array: byte i belongs to menu
+roster entry i + 1 (entry 0, the lord, is never listed), so the array
+has data_fd2_shared_menu_party_member_count - 1 bytes, and a non-zero
+byte means the member is picked. Returns the number of non-zero bytes.
+
+Callers:
+  - fd2_render_recruitment_select_screen draws the "remaining" counter
+    as the cap minus this count.
+  - fd2_run_recruitment_or_branch_screen accepts the selection once the
+    count reaches the cap after a toggle.
+
+In the original the loop exits into the MOV EAX,EBX / POP EBX / RET
+tail of fd2_chapter_intro_menu_input_loop (0x2D85B), which lives in
+another source file; here the function has its own.
 
 === 000320fc [PLATE]
 fd2_reorder_party_by_selection @ 0x320FC  (1 caller)

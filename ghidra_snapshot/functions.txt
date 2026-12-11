@@ -2517,9 +2517,9 @@
     var EDX:4 | /uint | char_off
 00032004 | 0xca | __cdecl | USER_DEFINED | 0x0 | - | - | char __cdecl fd2_wait_input_with_recruitment_repaint(uint param_1, uint param_2, uint param_3, uint * backup_buf)
     var EAX:4 | /uint | tick_or_iter
-000320ce | 0x2e | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_count_selected_chars(uint param_1)
-    var EAX:4 | /uint | iter
-    var EBX:4 | /uint | count
+000320ce | 0x2e | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_count_selected_chars(uint sel_state)
+    var EAX:4 | /int | i
+    var EBX:4 | /int | count
 000320fc | 0xcc | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_reorder_party_by_selection(uchar * selected)
     var EAX:4 | /uint | tmp_copy
     var EAX:4 | /undefined4 | snapshot
