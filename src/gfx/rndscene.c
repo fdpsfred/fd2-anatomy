@@ -430,7 +430,7 @@ void fd2_redraw_terrain_tiles_under_chars(void)
  *   ctx != 0 -> mark chars with team == 0  (enemy overlay)
  *
  * Per party slot: skip dead (flags bit0), then apply the team filter;
- * pass the char's (pos_x, pos_y) to fd2_mark_aoe_plus_pattern_at.
+ * pass the char's (pos_x, pos_y) to fd2_mark_unit_and_adjacent_tiles.
  * ---------------------------------------------------------------- */
 void fd2_paint_threat_overlay_for_team(uint32 team_selector)
 {
@@ -442,7 +442,7 @@ void fd2_paint_threat_overlay_for_team(uint32 team_selector)
         if ((pchar->flags & CHARFLAG_DEAD) == 0) {
             if (((team_selector == 0) && (pchar->team != 0)) ||
                 ((team_selector != 0) && (pchar->team == 0))) {
-                fd2_mark_aoe_plus_pattern_at(pchar->pos_x, pchar->pos_y);
+                fd2_mark_unit_and_adjacent_tiles(pchar->pos_x, pchar->pos_y);
             }
         }
     }

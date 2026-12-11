@@ -290,38 +290,38 @@ int fd2_scan_chars_along_line_with_team_filter(
 }
 
 /* ----------------------------------------------------------------
- * fd2_set_tile_overlay_bit_80 @ 0x146A7
+ * fd2_mark_tile_unit_adjacent @ 0x146A7
  *
  * Set bit 0x80 ("AoE splash" marker) on the tile overlay byte at
  * offset +6 of the battle tile map, at tile (x, y).
  *
- * One-tile primitive used by fd2_mark_aoe_plus_pattern_at to flag
+ * One-tile primitive used by fd2_mark_unit_and_adjacent_tiles to flag
  * the four non-center neighbors of an AoE "+" pattern (the center
  * uses bit 0x40 instead). No in-function bounds check -- the caller
  * is responsible for keeping (x, y) inside the map.
  * ---------------------------------------------------------------- */
-void fd2_set_tile_overlay_bit_80(uint32 x, uint32 y)
+void fd2_mark_tile_unit_adjacent(uint32 x, uint32 y)
 {
     *(uint8 *)((uint32)data_fd2_battle_tile_map_ptr +
         (y * data_fd2_battle_map_width_tiles + x) * 4 + (offsetof(battle_tile_map, tiles) + offsetof(battle_tile, flags))) |= BATTLE_TILE_FLAG_UNIT_ADJACENT;
 }
 
 /* ----------------------------------------------------------------
- * fd2_mark_aoe_plus_pattern_at @ 0x14625
+ * fd2_mark_unit_and_adjacent_tiles @ 0x14625
  *
  * Mark a "+" 5-tile pattern on tile overlay: center gets bit
  * 0x40, four neighbors get bit 0x80.
  * ---------------------------------------------------------------- */
-void fd2_mark_aoe_plus_pattern_at(uint32 x, uint32 y)
+void fd2_mark_unit_and_adjacent_tiles(uint32 x, uint32 y)
 {
     if (x != 0)
-        fd2_set_tile_overlay_bit_80(x - 1, y);
+        fd2_mark_tile_unit_adjacent(x - 1, y);
     if (y != 0)
-        fd2_set_tile_overlay_bit_80(x, y - 1);
+        fd2_mark_tile_unit_adjacent(x, y - 1);
     if ((int)x < (int)data_fd2_battle_map_width_tiles - 1)
-        fd2_set_tile_overlay_bit_80(x + 1, y);
+        fd2_mark_tile_unit_adjacent(x + 1, y);
     if ((int)y < (int)data_fd2_battle_map_height_tiles - 1)
-        fd2_set_tile_overlay_bit_80(x, y + 1);
+        fd2_mark_tile_unit_adjacent(x, y + 1);
     *(uint8 *)((uint32)data_fd2_battle_tile_map_ptr +
         (y * data_fd2_battle_map_width_tiles + x) * 4 + (offsetof(battle_tile_map, tiles) + offsetof(battle_tile, flags))) |= BATTLE_TILE_FLAG_UNIT;
 }

@@ -382,8 +382,8 @@ int fd2_tally_chars_with_zero_at_field(int len, uint32 char_idx_arr, int field_o
 int fd2_find_tile_with_attribute_match(uint32 target_tag, uint32 out_pos);
 int fd2_collect_unmarked_tile_positions(uint32 out_buf);
 void fd2_mark_char_occupant_tiles_for_team(uint32 exclude_idx, uint32 team_selector);
-void fd2_set_tile_overlay_bit_80(uint32 x, uint32 y);
-void fd2_mark_aoe_plus_pattern_at(uint32 x, uint32 y);
+void fd2_mark_tile_unit_adjacent(uint32 x, uint32 y);
+void fd2_mark_unit_and_adjacent_tiles(uint32 x, uint32 y);
 int fd2_scan_chars_along_line_with_team_filter(
     uint32 target_x, uint32 target_y, uint32 out_buf,
     uint32 start_x, uint32 start_y, uint32 step_count,

@@ -28,7 +28,7 @@ typedef struct {
 - `width`／`height` 是有號 16 位元：載入後兩處都以 `MOVSX` 讀出（0x10925、0x1092E；0x10221、0x1022A）再存進 `data_fd2_battle_map_width_tiles`／`data_fd2_battle_map_height_tiles`。fd2_battle_reset_tile_transient_state 只讀兩者的低 byte（0x4DC07、0x4DC09），與 16 位元的版面不衝突。
 - 格陣列從 +4 起、每格 4 byte、逐列存放：fd2_read_tile_attribute_at_pos 以 (y × 寬 + x) × 4 + 起點 + 4 取格（0x12E4E-0x12E64），fd2_battle_reset_tile_transient_state 從 +4 起每格加 4 走 寬 × 高 格（0x4DC0C-0x4DC2D）。
 - `tile_word`：0x12E67 以 word 讀出、0x12E6A 只留低 10 bit（`AND BH,0x3`）當圖塊編號，再 ×4 索引圖塊屬性表（0x12E7D-0x12E8B）；bit 10～15 是戰鬥中暫存的資料，0x4DC21-0x4DC27 把它清掉。
-- `flags`：低 5 bit 是格事件編號（0x12E6D-0x12E79 取 `AND 0x1F` 交給呼叫者），bit 5～7 是戰鬥中的暫存標記，0x4DC18-0x4DC1E 只保留低 5 bit；0x40 由 0x10CF7 測試（出場時跳過這種格），0x80 由 fd2_set_tile_overlay_bit_80 設定。
+- `flags`：低 5 bit 是格事件編號（0x12E6D-0x12E79 取 `AND 0x1F` 交給呼叫者），bit 5～7 是戰鬥中的暫存標記，0x4DC18-0x4DC1E 只保留低 5 bit；0x40 由 0x10CF7 測試（出場時跳過這種格），0x80 由 fd2_mark_tile_unit_adjacent 設定。
 - `range_mark`：移動或攻擊範圍標記，0xFF 表示不在範圍內（0x4DC13-0x4DC15 清成 0xFF；0x14B57 等與 0xFF 比較）。
 - 格陣列宣告成一個元素的陣列，讓 `tiles` 的位移 4 成為版面的一部分；`ASSERT_SIZE(battle_tile_map, 8)` 斷言的是「header 加一格」，註解寫明實際長度依章節而定。
 
@@ -91,7 +91,7 @@ x、y 宣告成 `uint16` 是依資料檔的版面；程式只讀它們的低 byt
 
 全域從 `uint32` 改成指標後，Watcom 9.5a 對讀取的編法依寫法而不同；下列規則是以 build_fd2 的正式設定，在 src/ 的複本上套用本紀錄「套用」一節後建置、逐函式與套用前的建置比對反組譯得到的（比對時把資料位址換成符號名）：
 
-- **整數加法併進記憶體運算元**：原本 `NAME + 變數項` 編成 `ADD reg,[全域]`（例如 0x1A83E 一帶、0x14B31 一帶）。寫成 `(uint32)NAME + 變數項` 保持這個編法；寫成 `(uint8 *)NAME + 變數項` 會先 `MOV reg,[全域]` 再相加、或改用 `[reg+reg*4+k]` 定址，函式變長或改變指令（試過的建置中 fd2_mark_char_occupant_tiles_for_team、fd2_set_tile_overlay_bit_80、fd2_tick_tile_event_animations 等 13 個函式因此改變）。所以位移以變數項開頭的讀取一律寫 `(uint32)NAME`。
+- **整數加法併進記憶體運算元**：原本 `NAME + 變數項` 編成 `ADD reg,[全域]`（例如 0x1A83E 一帶、0x14B31 一帶）。寫成 `(uint32)NAME + 變數項` 保持這個編法；寫成 `(uint8 *)NAME + 變數項` 會先 `MOV reg,[全域]` 再相加、或改用 `[reg+reg*4+k]` 定址，函式變長或改變指令（試過的建置中 fd2_mark_char_occupant_tiles_for_team、fd2_mark_tile_unit_adjacent、fd2_tick_tile_event_animations 等 13 個函式因此改變）。所以位移以變數項開頭的讀取一律寫 `(uint32)NAME`。
 - **常數位移併進定址模式**：原本 `*(T *)(NAME + k)` 編成 `MOV reg,[全域]` 加 `[reg+k]`。寫成 `(uint32)NAME + k` 時，指標轉整數的結果不再併進定址模式（多一條 `ADD reg,k`，套用者回報 fd2_chapter_event_handler_3e 等 11 個劇情處理函式、fd2_load_save_and_init_engine、fd2_load_chapter_battle_data、fd2_render_recruitment_select_screen、fd2_paint_cursor_overlay_pattern 因此改變）；寫成欄位存取或 `(uint8 *)NAME + k` 則與原本相同。所以位移以常數開頭的讀取寫欄位（有對應欄位時）或 `(uint8 *)NAME`。例外是 fd2_compute_aoe_targets 的 `NAME + 7`（src/battle/btl_aitg.c，0x14876 一帶）：結果存進區域指標、不直接解參考，寫成 `(uint8 *)NAME` 時同一函式後段的暫存器配置改變（函式多 2 byte），寫成 `(uint32)NAME` 才與原本相同。
 - **原本就以 `(uint8 *)NAME + i * 3` 寫的 fd2_fire_chapter_turn_events_for_phase**：全域變成指標後同一行的指標運算改成先讀全域（`MOV EAX,[全域]`、`ADD EAX,EDX`，函式多 1 byte），要改寫成 `(uint8 *)((uint32)NAME + i * 3)` 才回到 `ADD EAX,[全域]`。
 - 與 0 比較（`NAME == 0`、`!= 0`）、整個指標當 `(void *)`／`(uint8 *)`／`(int16 *)` 用、當 `uint32` 參數傳遞（寫 `(uint32)NAME`）都與原本相同。

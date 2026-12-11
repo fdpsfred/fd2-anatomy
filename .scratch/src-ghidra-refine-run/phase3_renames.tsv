@@ -1,3 +1,5 @@
 old	new
 fd2_check_char_status_immunity	fd2_check_char_is_flying
 fd2_text_dialog_typewriter_loop	fd2_dialog_yes_no_prompt_loop
+fd2_set_tile_overlay_bit_80	fd2_mark_tile_unit_adjacent
+fd2_mark_aoe_plus_pattern_at	fd2_mark_unit_and_adjacent_tiles
