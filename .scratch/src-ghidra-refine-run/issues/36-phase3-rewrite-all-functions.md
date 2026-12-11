@@ -92,3 +92,5 @@ Blocked by: 35
 - 第二批（2026-12-11，`limit` 50、`halt: strict`）：派出 9 個單位後因一則流程問題停止派工；8 個合併並對齊（含接續第一批的 `fd2_scan_chars_within_manhattan_range`），`fd2_get_inventory_slot_item_id` 已送件、合併時在 `tests/timing/status_screens.md` 衝突，留給下一批接手。累計已合併、已對齊各 51。
   - 耗用：28 個 agent、4,420 萬 token、牆鐘 4,373 秒；每單位平均約 490 萬（最高 `fd2_get_inventory_slot_item_id` 1,500 萬，它改寬回傳型別、連帶 12 個函式）。
   - 修正的流程問題（問題帳本第 29 則）：關卡文件沒有寫連帶受影響、還沒改寫的計算類函式用哪一份第 2 層規格；`verification.md` 第 2 項第 4 點補上（沒有 `records/emulation/` 規格時由這個單位依 asm 寫出，`tests/emu/` 的驗收規格只能當起點）。查過全部執行的 agent 紀錄，試跑時合併的 `fd2_calc_magic_damage` 是以 `tests/emu/` 規格過關的計算類函式，已要求重看補上規格。
+- 第三批第一次啟動（2026-12-11）：派出 5 個單位後撞到 Fable 的用量限制，改寫者與一個請求審核都在工作中被中斷，沒有單位合併（`fd2_get_inventory_slot_item_id` 被記成放棄，成因是用量限制，不是流程問題，不記帳本）；5 個 worktree 保留，各留了給接手者的說明（`problems.py reports`）。
+- 使用者決定（2026-12-11）：workflow 的 agent 改用 Opus 5.5、思考強度 medium 續跑（`rewrite.wf.js` 的 `model`、`effort` 參數）。第 35 張的 token 與時間推算是以 Fable 量的，換模型後每單位的平均由接下來一批的實測重新建立，「超過推算 2 倍停下」在新的實測出來前仍以 1,600 萬判斷。
