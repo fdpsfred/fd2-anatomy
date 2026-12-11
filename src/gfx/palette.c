@@ -121,16 +121,27 @@ void fd2_set_vga_palette_range(uint32 start_idx, uint32 end_idx,
 /* ----------------------------------------------------------------
  * fd2_set_full_vga_palette_to_color @ 0x203BD
  *
- * Set all 256 VGA palette entries to a single (R,G,B) color.
- * Used for the poison-weapon green flash: sole caller
- * fd2_execute_attack_damage_calculation flashes the screen dark
- * green (1,0x20,0) twice when a poison hit lands.
+ * Writes the same (r, g, b) color to every VGA DAC palette entry,
+ * indices 0 through VGA_DAC_ENTRY_COUNT - 1, so the whole screen
+ * shows that one color. The base palette data_fd2_vga_palette_data_ptr
+ * is not touched, so a later palette write restores the picture.
+ *
+ * Used for the poison-weapon flash: when a poison weapon poisons the
+ * defender, the sole caller, fd2_execute_attack_damage_calculation,
+ * sets the screen to dark green (1, 0x20, 0) twice; each time it
+ * waits and then restores the base palette with
+ * fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, 0).
+ *
+ * Args (cdecl, all on the stack):
+ *   r - red component, written to the DAC data port as is
+ *   g - green component, written as is
+ *   b - blue component, written as is
  * ---------------------------------------------------------------- */
 void fd2_set_full_vga_palette_to_color(uint32 r, uint32 g, uint32 b)
 {
-    uint32 idx;
+    int32 idx;
 
-    for (idx = 0; (int)idx < (int)VGA_DAC_ENTRY_COUNT; idx++) {
+    for (idx = 0; idx < VGA_DAC_ENTRY_COUNT; idx++) {
         outp(VGA_DAC_WRITE_INDEX_PORT, idx);
         outp(VGA_DAC_DATA_PORT, r);
         outp(VGA_DAC_DATA_PORT, g);
