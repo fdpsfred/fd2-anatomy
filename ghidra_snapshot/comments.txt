@@ -1027,12 +1027,18 @@ Globals:
   current_chapter_palette_idx  (0x53C0B)  — base palette index for chapter
 
 === 0001297d [PLATE]
-tick_chapter_palette_animation() -> void
-Per-frame palette animation tick for chapter visuals.
-- Every 4 BIOS ticks: current_chapter_palette_idx (C0B) advances 0..3 wrap.
-- Every call: chapter_palette_idx_alt (C07) advances 0..3 wrap.
-The two cycles run at different speeds — slow for chapter ambient palette,
-fast for character animation flip.
+fd2_tick_chapter_palette_animation @ 0x1297D
+
+Steps the two chapter animation phases.
+
+Slow phase (data_fd2_graphics_chapter_ambient_palette_anim_idx): steps
+when the signed BIOS tick word is more than 4 ticks past
+data_fd2_graphics_chapter_ambient_palette_anim_tick_latch, i.e. at most
+once every 5 ticks, or when the difference is negative (the tick word
+wrapped or was reset at midnight). A step latches the current tick.
+Fast phase (data_fd2_graphics_chapter_walk_anim_alt_palette_idx): steps
+on every call.
+Both phases count 0..CHAPTER_PALETTE_ANIM_PHASE_COUNT-1 and wrap.
 
 === 000129ec [PLATE]
 fd2_paint_chars_shadow_overlay — redraw animated terrain tiles around each char position. Cleans up the walk-animation tile-trail under chars.
