@@ -221,47 +221,49 @@ void fd2_check_all_player_acted_or_incapacitated(void)
 /* ----------------------------------------------------------------
  * fd2_check_tile_event_post_action @ 0x13A44
  *
- * After a character lands on tile (world_x, world_y) via a walk-step
- * or an action, check whether the tile fires a scripted post-action
- * consequence (e.g. a chapter reinforcement event).
+ * Check the tile event of map tile (world_x, world_y) after a unit has
+ * walked onto it or finished an action standing on it. trigger tells
+ * which of the two happened (enum tile_event_trigger):
+ * TILE_EVENT_TRIGGER_STEP_ON from every fd2_walk_step_*,
+ * TILE_EVENT_TRIGGER_ACTION after a player or enemy action.
  *
- * Reads the tile attribute (8 bytes). Skips animated event-tiles
- * (tile_buf[4] & 0x60) and tiles with no terrain class. Otherwise
- * indexes tile_event_data_table by (terrain_class - 1) and reads the
- * record's consequence index (+0x33) and event_type (+0x34). When the
- * index is valid (!= 0xFF) and event_type matches the expected one, it
- * latches ai_post_action_consequence_idx, which the next AI phase loop
- * iteration dispatches as a consequence handler.
- *
- * expected_event_type discriminates the trigger source:
- *   0 = walked into the tile (passed by every walk_step_*)
- *   1 = took an action at the tile (player/enemy action handlers).
+ * A tile whose pickup class (TILE_ATTR_PICKUP_MASK) is set uses its tile
+ * event number for chapter_battle_setup.pickups instead, and a tile with
+ * tile event number 0 has no event; both are skipped. Otherwise the
+ * entry step_events[tile event number - 1] of the chapter battle setup
+ * is read. When its handler_idx is not CHAPTER_EVENT_HANDLER_NONE and its
+ * trigger equals the trigger argument, handler_idx is stored in
+ * data_fd2_chapter_pending_event_handler_idx, which the battle action
+ * loops reset to CHAPTER_EVENT_HANDLER_NONE before a unit acts and use
+ * to call data_fd2_chapter_event_handler_table after the action. Nothing
+ * is written otherwise.
  * ---------------------------------------------------------------- */
 void fd2_check_tile_event_post_action(uint32 world_x, uint32 world_y,
                                        uint32 trigger)
 {
-    uint8 tile_buf[8];
-    uint16 terrain_class;
-    uint32 rec_addr;
-    uint32 consequence_idx;
-    uint32 event_type;
+    tile_info tile;
+    uint32 tile_event;
+    uint32 handler_idx;
+    uint32 event_trigger;
 
-    fd2_read_tile_attribute_at_pos(world_x, world_y, (tile_info *)tile_buf);
-    if ((tile_buf[4] & TILE_ATTR_PICKUP_MASK) == 0) {
-        terrain_class = *(uint16 *)(tile_buf + 2);
-        if (terrain_class != 0) {
-            rec_addr = (uint32)data_fd2_tile_event_data_table_ptr +
-                       (terrain_class - 1) * 2;
-            consequence_idx =
-                (uint32)*(uint8 *)(rec_addr + 0x33);
-            event_type =
-                (uint32)*(uint8 *)(rec_addr + 0x34);
-            if (consequence_idx != CHAPTER_EVENT_HANDLER_NONE &&
-                event_type == trigger) {
-                data_fd2_chapter_pending_event_handler_idx =
-                    consequence_idx;
-            }
-        }
+    fd2_read_tile_attribute_at_pos(world_x, world_y, &tile);
+    /* (int): TEST byte [ESP+4],0x60 as in the original (0x13A64) */
+    if ((tile.attr.flags & (int)TILE_ATTR_PICKUP_MASK) != 0)
+        return;
+    tile_event = tile.tile_event;
+    if (tile_event == 0)
+        return;
+    /* Decremented in its own statement: the original keeps DEC EAX before
+     * scaling (0x13A74); step_events[tile_event - 1] folds the -1 into the
+     * displacement. */
+    tile_event--;
+    handler_idx =
+        data_fd2_tile_event_data_table_ptr->step_events[tile_event].handler_idx;
+    event_trigger =
+        data_fd2_tile_event_data_table_ptr->step_events[tile_event].trigger;
+    if (handler_idx != CHAPTER_EVENT_HANDLER_NONE &&
+        event_trigger == trigger) {
+        data_fd2_chapter_pending_event_handler_idx = handler_idx;
     }
 }
 
