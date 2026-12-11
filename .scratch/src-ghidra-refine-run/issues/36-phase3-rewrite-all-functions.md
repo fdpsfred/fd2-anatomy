@@ -101,3 +101,6 @@ Blocked by: 35
   - 耗用：20 個 agent、3,700 萬 token（含快取讀取）、牆鐘 4,301 秒；每單位 230 萬～970 萬，7 個單位平均約 530 萬。
   - 修正的流程問題（問題帳本第 31 則，已合併單位不需要重看）：`tools/code_compare` 把同一個模組之內、符號後面的對齊填充算進前一個符號的資料區段，刪掉幾個 byte 的全域會讓排在後面的表判成不同、連帶列出引用它的函式。改成兩邊比對時判定只差尾端填充的區段（`data.padding_only`），不算不同。
 - 使用者指示（2026-12-12）：workflow 因問題停下時，由啟動的 session 修正後繼續跑；同一個 session 累積三次就停下，等使用者開新的 session。
+- 第五批（2026-12-12，Opus 5.5、medium，`limit` 50、`halt: strict`）：派出 7 個單位後因一則流程問題停止派工；6 個合併（`fd2_find_template_char_by_id`、`fd2_restore_all_chars_full_hp_mp`、`fd2_play_sfx_with_handle`、`fd2_play_sfx_sample_from_bank`、`fd2_interpolate_palette_range_toward_color`、`fd2_restore_portrait_cache_from_tmp`），都還沒對齊：第一個的對齊被放棄，其餘依規則不再對齊，由下一批先補。累計已合併 65、已對齊 59。`fd2_show_damage_number` 仍在 worktree。
+  - 耗用：15 個 agent、3,110 萬 token（含快取讀取）、牆鐘 3,034 秒；每單位 180 萬～700 萬（不含還沒做的對齊）。
+  - 修正的流程問題（問題帳本第 32 則）：同一個 enum 標在不同寬度的整數上時 Ghidra 對齊不了。規則「一個 enum 只註明在一種寬度上、原型與定義型別相同」寫進 `src_conventions.md` 與 ADR 0002；`ghidra_align` 新增 `proto-type`、`enum-width` 與不需要 Ghidra 的 `--src-only`，送件時檢查。已合併的單位中 `fd2_add_item_to_inventory` 要重看（原型有 enum 註解、定義沒有）。
