@@ -9567,34 +9567,33 @@ the call); and offset[i] is read once for the address and once more
 into sample_offset for the length (0x25AEB, 0x25AF2-0x25AF8).
 
 === 00025b45 [PLATE]
-fd2_play_sfx_sample_from_bank(uint param_1=bank_base_ptr, uint param_2=sample_index, uint param_3=loop_count) -> void  [__cdecl]
+fd2_play_sfx_sample_from_bank @ 0x25b45 (11 callers)
 
-Plays a one-shot SFX sample from a sample bank via the AIL/Miles sound primitives.
+Play one sample of an SFX bank on the second AIL (Miles Sound System)
+sample slot, data_fd2_audio_sfx_sample_handle_1. It is the twin of
+fd2_play_sfx_with_handle, which drives slot 0; having two slots lets a
+sound on this slot play without cutting off one on the other. Callers:
+the summon-spell animations (fd2_tick_summon_spell_main_animation_state,
+fd2_tick_summon_spell_minor_animation_state, the four
+fd2_tick_summon_anim_variant_* functions, fd2_execute_summon_spell_cast),
+fd2_enemy_turn_action_dispatcher and fd2_handle_tile_event_interaction
+(both play COMMON_SFX_TREASURE when a unit takes a tile-event treasure),
+fd2_run_recruitment_or_branch_screen and the title
+screen (fd2_title_attract_and_main_menu).
 
-Gate (all three must hold; else silent no-op):
-  current_active_audio_handle != 0  ([0x53EF1])      // sound system initialized
-  sfx_enabled_flag            != 0  ([0x51E62])      // SE channel enabled
-  tutorial_mode_flag          == 0  ([0x540FF])      // not in tutorial mode
+bank_ptr   -- address of an SFX bank loaded in memory. From bank + 6 it
+              holds a table of 4-byte offsets from the bank start:
+              sample i spans [bank + offset[i], bank + offset[i + 1]).
+sfx_id     -- sample index into that table, or SFX_STOP to only stop
+              the slot. Its meaning depends on the bank (enum common_sfx
+              for the common bank).
+loop_count -- passed unchanged to AIL_set_sample_loop_count.
 
-Flow when gated open:
-  1. AIL_stop_sample(sfx_sample_handle_1)            // halt any currently playing SFX on handle 1
-  2. If param_2 == 0xFFFFFFFF (-1) → return (acts as a pure stop request).
-  3. Compute sample table entry: entry = param_1 + param_2*4
-       sample_offset = *(uint*)(entry + 6)
-       sample_end    = *(uint*)(entry + 10)
-  4. AIL_init_sample(sfx_sample_handle_1)
-  5. AIL_set_sample_address(handle, param_1 + sample_offset, sample_end - sample_offset)
-  6. AIL_set_sample_loop_count(handle, param_3)
-  7. AIL_start_sample(sfx_sample_handle_1)
-
-Sample directory layout: 4-byte stride; per entry +0x06 = start_offset_in_bank,
-+0x0A = end_offset_in_bank.
-
-Callers (11 sites): battle SFX (enemy_turn_dispatcher, summon variants b/c/d/e/main/minor,
-execute_summon_spell_cast), field SFX (tile_event_interaction, recruitment_or_branch),
-ending cinematic (play_ending_and_record_clear).
-
-System=audio (one-shot AIL sample dispatcher on sfx_sample_handle_1 channel).
+Nothing happens unless the SFX driver is available, SFX are enabled in
+the settings and data_fd2_battle_scripted_cinematic_mode_or_terrain_idx
+is 0. Otherwise the slot is always stopped first; for a real index the
+slot is then re-initialised with the sample's address and length, the
+loop count is set and playback starts.
 
 === 00025bf4 [PLATE]
 main @ 0x25BF4 -- the game's C entry point (the original source's `void main(void)`).

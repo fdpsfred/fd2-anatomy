@@ -1763,10 +1763,13 @@
     var HASH:5fa64812d4:4 | /undefined4 | end_offset
     var Stack[-0x8]:4 | /undefined4 | sample_address
     var Stack[-0xc]:4 | /undefined4 | sample_length
-00025b45 | 0xaf | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_sfx_sample_from_bank(uint param_1, uint param_2, uint param_3)
-    var EAX:4 | /uint | entry_or_end
-    var HASH:5f583c86c3:4 | /uint | sample_offset2
-    var HASH:5fca6edf70:4 | /uint | sample_offset
+00025b45 | 0xaf | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_sfx_sample_from_bank(uint bank_ptr, uint sfx_id, uint loop_count)
+    var EAX:4 | /uint | entry
+    var HASH:5f583c86c3:4 | /uint | sample_offset
+    var HASH:5f75499e22:4 | /uint | sample_end
+    var HASH:5fca6edf70:4 | /uint | addr_offset
+    var Stack[-0x8]:4 | /undefined4 | sample_addr
+    var Stack[-0xc]:4 | /undefined4 | sample_len
 00025bf4 | 0x2c7 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl main(uint param_1, uint param_2)
     var EAX:4 | /uint | sfx_handle_2_int
     var EAX:4 | /uint | tmp_alloc_or_resource
