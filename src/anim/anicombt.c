@@ -658,13 +658,15 @@ void fd2_animate_spell_projectile_paths(void)
  * FLOATING_DAMAGE_SPRITES_PER_ENTRY; it is not checked against
  * FLOATING_DAMAGE_QUEUE_CAPACITY.
  *
- * The number is printed and measured again for every slot, into an
- * 8-byte buffer first filled from the "    " template
- * data_fd2_battle_damage_number_format_buffer.
+ * The number is printed into digits and measured again for every slot.
+ * The frame holds 8 bytes for digits (5 rounded up to 4-byte alignment),
+ * so a number of more than 7 characters would write past it.
  * ---------------------------------------------------------------- */
 void fd2_show_damage_number(uint32 amount, uint32 digit_zero_sprite, uint32 target_idx)
 {
-    char digits[8];
+    /* The original copies this initial value from 0x52045 into the frame
+     * (0x1E0F0-0x1E0F8); sprintf overwrites it before any byte is read. */
+    char digits[5] = "    ";
     uint32 slots_after = 3;     /* slots to the right of the current one */
     uint32 next_digit = 0;
     runtime_char *target;
@@ -672,10 +674,6 @@ void fd2_show_damage_number(uint32 amount, uint32 digit_zero_sprite, uint32 targ
     int target_y;
     int slot;
     uint32 len;
-
-    /* sprintf overwrites the template before any byte of it is read. */
-    memcpy(digits, data_fd2_battle_damage_number_format_buffer,
-           sizeof(data_fd2_battle_damage_number_format_buffer));
 
     target = &data_fd2_battle_runtime_char_array_ptr[target_idx];
     target_x = target->pos_x;

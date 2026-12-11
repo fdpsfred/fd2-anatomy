@@ -370,26 +370,11 @@ const int32 data_fd2_battle_job_magic_resist_table[28] = {
     /* job 0x19 */  8, /* job 0x1a */  4, /* job 0x1b */ 10, /* job 0x1c */  7
 };
 
-/* ----------------------------------------------------------------
- * data_fd2_battle_damage_number_format_buffer @ 0x52045  (5 bytes, byte[5])
- *
- * Pre-fill template "    \0" (4 spaces + NUL) for the floating damage-number
- * work buffer. NOT a printf format string.
- *
- * Sole consumer fd2_show_damage_number @ 0x1E0DB:
- *     MOV ESI,0x52045 ; MOVSD ; MOVSB
- *         -> copies exactly 5 bytes (4 spaces + NUL) into an 8-byte stack
- *            scratch buffer, then sprintf("%d") overwrites it digit by digit.
- * The C consumer (fd2_show_damage_number) mirrors this with memcpy(.., 5).
- *
- * Extent is 5 bytes: only MOVSD (4) + MOVSB (1) are read. The 4 bytes that
- * follow at 0x5204A are the initial value of the local array sprite_ids of
- * fd2_show_miss_indicator, not a global.
- * Read-only; no writers.
- * ---------------------------------------------------------------- */
-const uint8 data_fd2_battle_damage_number_format_buffer[5] = {
-    0x20, 0x20, 0x20, 0x20, 0x00
-};
+/* The 9 bytes at 0x52045-0x5204D are the initial values of two local
+ * arrays, not globals: 0x52045-0x52049 ("    " and its NUL) is digits of
+ * fd2_show_damage_number, copied into its frame with MOVSD + MOVSB
+ * (0x1E0F2-0x1E0F8); 0x5204A-0x5204D is sprite_ids of
+ * fd2_show_miss_indicator, read as one dword (0x1E1EE). */
 
 /* ----------------------------------------------------------------
  * data_fd2_battle_job_crit_rate_table @ 0x5239B  (28 bytes, uint8[28])
