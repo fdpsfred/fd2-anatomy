@@ -1621,28 +1621,21 @@ void fd2_chapter_event_handler_54__ch27_ai_ctrl(uint32 event_arg)
  * fd2_chapter_event_handler_55__unref_sentinel @ 0x360D8
  *   (0 direct callers; dispatch table @ 0x51B91, entry @ 0x51CE5)
  *
- * Invoked via per-event handler table @ 0x51B91, dispatch idx 0x55. No chapter
- * consequence-dispatch path references this slot. Audited across ALL four dispatch
- * paths (turn-event, tile-step latch, tile_pickup, and kill-drop) plus direct
- * callers: no reference found -- genuinely unreferenced, a no-op vestigial
- * placeholder in the 90-entry table (not misclassified like the kill-drop-live
- * slots). Category: pure no-op sentinel. Dispatch-table
- * signature is 1-arg cdecl (void fn(uint event_arg)); this handler does not read
- * the arg.
+ * Entry 0x55 of data_fd2_chapter_event_handler_table. The only reference to
+ * the entry point is that table slot (0x51CE5); no chapter's turn events,
+ * step events, tile-pickup events or kill-drop entries select index 0x55, so
+ * the slot is an unused placeholder at the end of the 90-entry table. Like
+ * every table entry it takes the 1-argument cdecl event argument, and it
+ * does not read it.
  *
- * Effect: NONE. The binary body is an 11-byte stub: PUSH 4; CALL __CHK; RET — a
- * stack-probe then an immediate return, a placeholder dispatch entry that does
- * nothing meaningful (no state mutation, no display, no dialog). Unlike the
- * consumed-flag sentinels (handler_49 / 4d / 4e) it does not even write a flag
- * byte.
+ * Effect: none. The body is the stack-probe prologue followed by an
+ * immediate return (PUSH 0x4 / CALL __CHK / RET @ 0x360D8-0x360E2); it
+ * changes no state and shows nothing.
  *
- * The "CALL __CHK; RET" tail at 0x360DD is a Class-3 SHARED ENTRY borrowed by
- * the four following handlers (fd2_chapter_event_handler_56/57/58/59): each
- * pushes its own __CHK frame size then JMPs into 0x360DD to reuse this tail
- * instead of emitting its own CALL/RET. That tail-merge is a binary size
- * optimisation and does not affect this handler's own functionally-exact source.
- * Stack frame 4 (__CHK) is the Watcom stack-probe prologue and carries no
- * source-level semantics, so the functionally-exact source is an empty body.
+ * In the binary the CALL __CHK; RET at 0x360DD is a Class-3 shared tail:
+ * handlers 0x56..0x59 each push their own probe size and JMP into it
+ * (0x360E8, 0x360EF, 0x360F6, 0x360FD) instead of emitting their own call
+ * and return. Every one of them is an empty body in source.
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_55__unref_sentinel(uint32 event_arg)
 {

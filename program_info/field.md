@@ -469,7 +469,7 @@ ch28/29/30 以同型 state-machine-mutator handler 控制變身序列、final bo
 
    | category | 含義 |
    |---|---|
-   | sentinel | 7-byte 空 stub（`__CHK` + `RET`）；預留 table slot。idx 0x49 設 `flags[0x12]=1` 是唯一含寫入的 sentinel |
+   | sentinel | 空 stub（`PUSH 4` + `CALL __CHK` + `RET`）；預留 table slot。idx 0x55 本體 11 byte，0x56..0x59 各 7 byte（`PUSH 4` 後 `JMP` 進 0x55 的 `CALL __CHK; RET` 尾段 0x360DD）。idx 0x49 設 `flags[0x12]=1` 是唯一含寫入的 sentinel |
    | state_machine_mutator | 含 `flags[0x10]++` + turn-event 動態啟動邏輯；cut 章節的 dyn-turn-event 觸發 |
    | dialog_with_state | 純 dialog page + state mutation；cut dialog branch |
    | drop_dialog | 背包滿 / 拾取成功 dialog；cut item drop |
