@@ -58,15 +58,23 @@ uint16 fd2_read_bios_midnight_tick(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_wait_one_bios_tick @ 0x13460  (4 callers)
+ * fd2_wait_one_bios_tick @ 0x13460
  *
- * Busy-spins until BIOS tick advances at least 1 step (~55 ms).
+ * Paces a loop at the BIOS timer rate (18.2 Hz, about 55 ms a tick):
+ * busy-waits until the BIOS tick word differs from the value this
+ * function saw on its previous call, then remembers the current tick
+ * in data_fd2_engine_wait_one_bios_tick_last_seen. A call made after
+ * the tick has already moved on returns at once, so a caller that
+ * takes longer than one tick per pass is not slowed down further.
+ * The four walk-step animations call it once per scroll frame.
  *
- * The BIOS tick is read as a SIGN-EXTENDED 16-bit word (asm:
- * MOVSX EAX,word ptr [0x46C]) at both the spin-compare and the
- * cache-store, NOT as a full 32-bit dword. The sign-extended int32
- * is stored verbatim into the uint32 cache (MOV [0x53A0C],EAX), so
- * a low word of 0xFFFF caches as 0xFFFFFFFF.
+ * The tick is read as a 16-bit word and sign-extended to 32 bits
+ * for both the compare and the store (MOVSX at 0x1346F and 0x1347F),
+ * so a tick word of 0x8000 or above is remembered as a negative
+ * int32. The stored value comes from a second read after the loop
+ * (0x1347A), not from the read that ended the loop.
+ *
+ * No arguments and no return value.
  * ---------------------------------------------------------------- */
 void fd2_wait_one_bios_tick(void)
 {
