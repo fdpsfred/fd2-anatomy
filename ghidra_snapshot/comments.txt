@@ -17097,18 +17097,24 @@ Stack frame 0x10 (__CHK). No params.
 Class-3 shared tail consumer: borrows from handler_12 alt_35 (start fixed at 0x10).
 
 === 000360d8 [PLATE]
-Chapter event handler idx 0x55 @ table 0x51B91 (entry @ 0x51CE5).  Audited across
-ALL four consequence-dispatch paths (turn-event, tile-step latch, tile_pickup,
-kill-drop) plus direct callers: no reference found -- genuinely unreferenced, a
-no-op vestigial placeholder in the 90-entry table (unlike the kill-drop-live slots
-that were renamed out of __unref_). Category: pure no-op sentinel.
+fd2_chapter_event_handler_55__unref_sentinel @ 0x360D8
+  (0 direct callers; dispatch table @ 0x51B91, entry @ 0x51CE5)
 
-Body (11 bytes): PUSH 4; CALL __CHK; RET -- stack-probe then immediate return; no
-state mutation, no display, no dialog. Stack frame 4 (__CHK). arg unused.
+Entry 0x55 of data_fd2_chapter_event_handler_table. The only reference to
+the entry point is that table slot (0x51CE5); no chapter's turn events,
+step events, tile-pickup events or kill-drop entries select index 0x55, so
+the slot is an unused placeholder at the end of the 90-entry table. Like
+every table entry it takes the 1-argument cdecl event argument, and it
+does not read it.
 
-Class-3 SHARED ENTRY at 0x360DD (+0x5): "CALL __CHK; RET" tail. Consumers (4):
-fd2_chapter_event_handler_56/57/58/59 -- each pushes its own frame size and falls
-into this tail.
+Effect: none. The body is the stack-probe prologue followed by an
+immediate return (PUSH 0x4 / CALL __CHK / RET @ 0x360D8-0x360E2); it
+changes no state and shows nothing.
+
+In the binary the CALL __CHK; RET at 0x360DD is a Class-3 shared tail:
+handlers 0x56..0x59 each push their own probe size and JMP into it
+(0x360E8, 0x360EF, 0x360F6, 0x360FD) instead of emitting their own call
+and return. Every one of them is an empty body in source.
 
 === 000360e3 [PLATE]
 Chapter event handler idx 0x56 @ table 0x51B91 (entry @ 0x51CE9).  Audited across
