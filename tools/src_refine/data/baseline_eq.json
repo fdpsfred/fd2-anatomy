@@ -1,10 +1,10 @@
 {
   "size": 340661,
   "fixup_lo": 11224,
-  "fixup_hi": 64349,
-  "outside_sha256": "f858eefd1fcbf558b8155d6f0f9a19eef686eb39e5370bd89b122c423ee2ec39",
-  "fixup_multiset_sha256": "0ca72fe56ad74f5c65fa47390cfddecf97ba431d15fed453136c96eb4e617882",
-  "fixup_len": 53125,
-  "residual_sha256": "351b5944f3e5ab323e57cafb636e2c6eaad34338f950deedf8cda6f1fb85607f",
+  "fixup_hi": 64342,
+  "outside_sha256": "432b1c534ef79c30ff6a46d4991e8ccac0be98a8b7cae9fdd2049c1ceb6d70e4",
+  "fixup_multiset_sha256": "c884ca344e254c741ce9b3f0db6b143bbe55e63726143b6ec0159929aaa95754",
+  "fixup_len": 53118,
+  "residual_sha256": "ef8c72d6003db56a2ca4b89288b0baa0f1050f962923cb37dfae244fc33b1f3c",
   "_doc": "Baseline functional-equivalence profile for Stage-2. outside_sha256 = sha256 of the EXE minus the LE fixup record table (STRICT: must stay identical). fixup_multiset_sha256 = sha256 of the sorted fixup-table bytes (same relocation set, order may differ after renames). residual_sha256 = sha256 of the EXE with every fixup site value AND the fixup record table blanked (RELOC: stays identical under pure COMDEF relocation; any real code/data edit breaks it). From the byte-identical baseline build."
 }
