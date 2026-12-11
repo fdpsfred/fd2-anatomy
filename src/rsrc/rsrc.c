@@ -189,81 +189,110 @@ void fd2_load_chapter_background_layers(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_load_portrait_to_cache @ 0x11019  (8 callers)
+ * fd2_load_portrait_to_cache @ 0x11019
  *
- * Load a portrait's 12-sprite frames from FDICON.B24 into the global
- * 200KB cache. Idempotent on repeat calls (returns existing idx).
+ * Make sure the sprites of one portrait of FDICON.B24 are in the sprite
+ * cache (data_fd2_portrait_sprite_cache) and return the cache slot that
+ * holds them. portrait_id selects the PORTRAIT_CACHE_SLOT_FRAME_COUNT
+ * consecutive sprites of the file that start at sprite
+ * portrait_id * PORTRAIT_CACHE_SLOT_FRAME_COUNT. fp is the open file, a
+ * FILE *.
  *
- * Cache structure (200KB buffer at data_fd2_portrait_sprite_cache):
- *   [0 .. 0x77F]  sprite-offset lookup table: 40-portrait capacity
- *                 (40 x 12 sprites x 4-byte abs-offset)
- *   [0x780 ..]    packed sprite data, sequential per portrait
- *   portrait_cache_buffer_used (@0x539EC) = current data end-of-buffer
- *   portrait_cache_count       (@0x53BDF) = number of cached portraits
- *   portrait_cache_id_list[N]  (@0x53B17) = portrait_id of N-th cached
- *                                           entry (parallel to slots)
+ * Every call first reads the offset table of the file into a temporary
+ * buffer and takes the file offsets of the portrait's sprites and the
+ * entry after them, which is where their data ends. Then:
  *
- * Reads the 6720-byte FDICON.B24 sprite-header table (skipping the
- * 6-byte magic), extracts the 13 ints for this portrait (12 frame
- * offsets + 1 trailing end-mark), then either first-time-inits the
- * cache or appends at the tail. A cache hit (portrait_id already
- * present) short-circuits with no I/O.
+ *   - No slot is in use (data_fd2_resource_portrait_cache_count is 0):
+ *     the cache buffer is allocated, the sprite data is read to
+ *     PORTRAIT_CACHE_OFFSET_TABLE_SIZE in it, right after the cache's
+ *     own offset table, and the result is slot 0.
+ *   - portrait_id is in data_fd2_resource_portrait_cache_id_list_base:
+ *     the result is its slot and nothing changes.
+ *   - Otherwise the sprite data is read to the end of the data already
+ *     in the cache (data_fd2_resource_portrait_cache_buffer_used) and
+ *     the result is the next slot.
+ *
+ * A new slot gets portrait_id in the id list and its
+ * PORTRAIT_CACHE_SLOT_FRAME_COUNT entries of the cache's offset table:
+ * where each sprite starts, counted from the start of the cache buffer.
+ *
+ * Nothing is checked: not the results of malloc, fseek and fread, not
+ * the slot count against PORTRAIT_CACHE_SLOT_CAPACITY, and not the data
+ * against PORTRAIT_CACHE_SIZE. The buffer read from the file holds
+ * PORTRAIT_FILE_SPRITE_COUNT entries, so for the last portrait of the
+ * file (139) the entry after its sprites is read from past the end of
+ * the buffer; the file itself has that entry (the file size).
  * ---------------------------------------------------------------- */
 int fd2_load_portrait_to_cache(uint32 portrait_id, uint32 fp)
 {
-    int32  sprite_offsets[PORTRAIT_CACHE_SLOT_FRAME_COUNT + 1];
-    uint32 data_size;
-    void  *hdr_buf;
+    int32  sprite_file_offsets[PORTRAIT_CACHE_SLOT_FRAME_COUNT + 1];
+    int32  sprite_data_size;
+    int32 *file_offset_table;
+    /* A variable, not the constant at each use: the original loads 0x780
+     * into EDI once (0x1102E) and adds the register (0x110D6, 0x110EB,
+     * 0x11109). */
+    int    first_slot_data_start = PORTRAIT_CACHE_OFFSET_TABLE_SIZE;
     int    i;
-    int    cache_idx;
+    int    slot;
 
     fseek((FILE *)fp, PORTRAIT_FILE_HEADER_SIZE, SEEK_SET);
-    hdr_buf = malloc(PORTRAIT_FILE_OFFSET_TABLE_SIZE);
-    fread(hdr_buf, 1, PORTRAIT_FILE_OFFSET_TABLE_SIZE, (FILE *)fp);
+    file_offset_table = (int32 *)malloc(PORTRAIT_FILE_OFFSET_TABLE_SIZE);
+    fread(file_offset_table, 1, PORTRAIT_FILE_OFFSET_TABLE_SIZE, (FILE *)fp);
     for (i = 0; i < (int)PORTRAIT_CACHE_SLOT_FRAME_COUNT + 1; i++) {
-        sprite_offsets[i] =
-            *(int32 *)((uint8 *)hdr_buf + (portrait_id * 0xc + i) * 4);
+        sprite_file_offsets[i] =
+            file_offset_table[portrait_id * PORTRAIT_CACHE_SLOT_FRAME_COUNT + i];
     }
-    data_size = (uint32)(sprite_offsets[PORTRAIT_CACHE_SLOT_FRAME_COUNT] - sprite_offsets[0]);
-    free(hdr_buf);
+    sprite_data_size = sprite_file_offsets[PORTRAIT_CACHE_SLOT_FRAME_COUNT] - sprite_file_offsets[0];
+    free(file_offset_table);
 
     if (data_fd2_resource_portrait_cache_count == 0) {
         data_fd2_resource_portrait_cache_id_list_base[0] = portrait_id;
         data_fd2_portrait_sprite_cache = (uint8 *)malloc(PORTRAIT_CACHE_SIZE);
-        fseek((FILE *)fp, sprite_offsets[0], SEEK_SET);
-        fread((void *)((uint32)data_fd2_portrait_sprite_cache + PORTRAIT_CACHE_OFFSET_TABLE_SIZE), 1, data_size,
-              (FILE *)fp);
+        fseek((FILE *)fp, sprite_file_offsets[0], SEEK_SET);
+        /* The destination of this fread and of the one below is integer
+         * arithmetic on the cache pointer: written as pointer arithmetic,
+         * the registers of the loops come out different from the original
+         * (0x110D1-0x110D8, 0x1115A-0x11165). */
+        fread((void *)((uint32)data_fd2_portrait_sprite_cache + first_slot_data_start), 1,
+              sprite_data_size, (FILE *)fp);
         for (i = 0; i < (int)PORTRAIT_CACHE_SLOT_FRAME_COUNT; i++) {
-            *(int32 *)((uint32)data_fd2_portrait_sprite_cache + i * 4) =
-                (sprite_offsets[i] - sprite_offsets[0]) + PORTRAIT_CACHE_OFFSET_TABLE_SIZE;
+            ((int32 *)data_fd2_portrait_sprite_cache)[i] =
+                sprite_file_offsets[i] - sprite_file_offsets[0] + first_slot_data_start;
         }
-        data_fd2_resource_portrait_cache_buffer_used = data_size + PORTRAIT_CACHE_OFFSET_TABLE_SIZE;
-        cache_idx = 0;
-    } else {
-        for (i = 0; i < (int)data_fd2_resource_portrait_cache_count; i++) {
-            if (portrait_id ==
-                data_fd2_resource_portrait_cache_id_list_base[i]) {
-                return i;
-            }
-        }
-        data_fd2_resource_portrait_cache_id_list_base[i] =
-            portrait_id;
-        fseek((FILE *)fp, sprite_offsets[0], SEEK_SET);
-        fread((void *)((uint32)data_fd2_portrait_sprite_cache
-                       + data_fd2_resource_portrait_cache_buffer_used),
-              1, data_size, (FILE *)fp);
-        for (i = 0; i < (int)PORTRAIT_CACHE_SLOT_FRAME_COUNT; i++) {
-            *(int32 *)((uint32)data_fd2_portrait_sprite_cache
-                       + (data_fd2_resource_portrait_cache_count * 0xc + i) * 4)
-                = (int32)(data_fd2_resource_portrait_cache_buffer_used
-                          + (sprite_offsets[i] - sprite_offsets[0]));
-        }
-        data_fd2_resource_portrait_cache_buffer_used += data_size;
-        cache_idx = (int)data_fd2_resource_portrait_cache_count;
+        data_fd2_resource_portrait_cache_count++;
+        data_fd2_resource_portrait_cache_buffer_used = sprite_data_size + first_slot_data_start;
+        return 0;
     }
 
-    data_fd2_resource_portrait_cache_count++;
-    return cache_idx;
+    for (i = 0; i < data_fd2_resource_portrait_cache_count; i++) {
+        if (portrait_id == data_fd2_resource_portrait_cache_id_list_base[i]) {
+            return i;
+        }
+    }
+    data_fd2_resource_portrait_cache_id_list_base[i] = portrait_id;
+    fseek((FILE *)fp, sprite_file_offsets[0], SEEK_SET);
+    fread((void *)((uint32)data_fd2_portrait_sprite_cache
+                   + data_fd2_resource_portrait_cache_buffer_used),
+          1, sprite_data_size, (FILE *)fp);
+    for (i = 0; i < (int)PORTRAIT_CACHE_SLOT_FRAME_COUNT; i++) {
+        /* The slot's row of the cache's offset table, written as byte
+         * arithmetic on the cache pointer where the first slot's loop
+         * above indexes it as an int32 array, and with the stride as the
+         * literal 4: with both loops in one form, or with sizeof(int32)
+         * here, the compiler allocates the registers of the whole function
+         * differently from the original (0x1106A-0x11073,
+         * 0x11172-0x1118F, 0x111A2-0x111B0). */
+        *(int32 *)(data_fd2_portrait_sprite_cache
+                   + (data_fd2_resource_portrait_cache_count * PORTRAIT_CACHE_SLOT_FRAME_COUNT + i) * 4) =
+            data_fd2_resource_portrait_cache_buffer_used
+            + (sprite_file_offsets[i] - sprite_file_offsets[0]);
+    }
+    data_fd2_resource_portrait_cache_buffer_used += sprite_data_size;
+    /* Not slot = count++: the original loads the count, stores it plus 1
+     * with LEA and returns the loaded value (0x111A2-0x111B0). */
+    slot = data_fd2_resource_portrait_cache_count;
+    data_fd2_resource_portrait_cache_count = slot + 1;
+    return slot;
 }
 
 /* ----------------------------------------------------------------
