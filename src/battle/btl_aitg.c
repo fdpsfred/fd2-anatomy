@@ -48,37 +48,38 @@ int fd2_tally_chars_with_zero_at_field(int len, uint32 char_idx_arr,
 /* ----------------------------------------------------------------
  * fd2_find_tile_with_attribute_match @ 0x15DF3
  *
- * Scan the battle map (row-major, y outer / x inner) for the first
- * event-type-1 tile carrying the given tag, and report its position.
+ * Find the chest tile of the battle map whose tile event number is
+ * target_tag, store its position in *out_pos and return 0; return -1
+ * when no tile matches, leaving *out_pos untouched.
  *
- * Per-tile fd2_read_tile_attribute_at_pos fills tile_buf: [+2] is the
- * tile's 5-bit terrain_class (used here as the event-tile tag), [+4]
- * is attribute-flags byte 0. A tile matches when
- *   (attr_flags & 0x60) == 0x20   (event tile type 1) AND
- *   terrain_class == target_tag.
- * On match: out_pos[0]=x, out_pos[1]=y (as bytes); returns 0.
- * Returns -1 if no tile matches.
+ * The map is scanned row by row (y outer, x inner) and the first match
+ * wins. For every position fd2_read_tile_attribute_at_pos fills a
+ * tile_info; a tile matches when its tile_attribute.flags pickup class
+ * is TILE_ATTR_PICKUP_CHEST and its tile_info.tile_event equals
+ * target_tag. out_pos is the address of a tile_pos; x and y are stored
+ * as bytes.
  *
- * Sole caller: fd2_enemy_turn_action_dispatcher AI class 5 (item
- * pickup). target_tag is the char's AI event-target id
- * (pAi_target_and_DX_block[0]), which also indexes the tile-event
- * data table; the dispatcher then walks to the found tile to grab it.
+ * fd2_enemy_turn_action_dispatcher is the only caller. For
+ * AI_CLASS_ATTACK_LOOT_TILE it passes the unit's AI target id, which is
+ * also its index into data_fd2_field_map_tile_event_consumed_flags_ptr
+ * (checked just before) and data_fd2_tile_event_data_table_ptr, then
+ * walks the unit to the found chest to take its contents.
  * ---------------------------------------------------------------- */
 int fd2_find_tile_with_attribute_match(uint32 target_tag, uint32 out_pos)
 {
     int y;
     int x;
-    uint8 tile_buf[8];
-    uint16 secondary_attr;
+    tile_info info;
+    uint16 tile_event;
     uint8 attr_flags;
 
     for (y = 0; y < (int)data_fd2_battle_map_height_tiles; y++) {
         for (x = 0; x < (int)data_fd2_battle_map_width_tiles; x++) {
-            fd2_read_tile_attribute_at_pos(x, y, (tile_info *)tile_buf);
-            secondary_attr = *(uint16 *)(tile_buf + 2);
-            attr_flags = tile_buf[4];
+            fd2_read_tile_attribute_at_pos(x, y, &info);
+            tile_event = info.tile_event;
+            attr_flags = info.attr.flags;
             if ((attr_flags & TILE_ATTR_PICKUP_MASK) == TILE_ATTR_PICKUP_CHEST &&
-                (uint32)secondary_attr == target_tag) {
+                (uint32)tile_event == target_tag) {
                 ((tile_pos *)out_pos)->x = (uint8)x;
                 ((tile_pos *)out_pos)->y = (uint8)y;
                 return 0;
