@@ -1477,28 +1477,24 @@ exit(1) at the end of fd2_load_save_and_init_engine for this
 (0x139D9 -> 0x10056); the two calls are written out here.
 
 === 00013a44 [PLATE]
-fd2_check_tile_event_post_action(world_x, world_y, expected_event_type) — after a walk-step or action lands on (world_x, world_y), check if the tile fires a scripted post-action consequence.
+fd2_check_tile_event_post_action @ 0x13A44
 
-Body:
-  __CHK(0x18);
-  tile_attr_buf  = 0;      // covers out[+0..+3]: low 16 = sprite_idx, high 16 = terrain_class
-  attr_flags_buf = 0;      // covers out[+4..+7]: tile_attr_flags
-  fd2_read_tile_attribute_at_pos(world_x, world_y, &tile_attr_buf);   // writes 8 bytes
+Check the tile event of map tile (world_x, world_y) after a unit has
+walked onto it or finished an action standing on it. trigger tells
+which of the two happened (enum tile_event_trigger):
+TILE_EVENT_TRIGGER_STEP_ON from every fd2_walk_step_*,
+TILE_EVENT_TRIGGER_ACTION after a player or enemy action.
 
-  terrain_class = tile_attr_buf >> 0x10;
-
-  // Skip if tile is an animated event-tile (chest/etc.) OR has no terrain class:
-  if ((attr_flags_buf & 0x60) == 0  &&  terrain_class != 0):
-    rec_addr = _tile_event_data_table + (terrain_class - 1) * 2 + 0x33;
-    consequence_idx = *(byte*)(rec_addr + 0);                          // = _tile_event_data_table[+0x33] of record
-    event_type      = *(byte*)(rec_addr + 1);                          // = _tile_event_data_table[+0x34]
-    if (consequence_idx != 0xFF  &&  event_type == expected_event_type):
-      ai_post_action_consequence_idx = consequence_idx;
-      // → next AI phase loop iteration invokes
-      //   ai_post_action_consequence_table[consequence_idx]()
-      //   (e.g., fd2_chapter_event_handler_1f__ch9_reinforcement etc.)
-
-Called by every walk_step_* (post-move event trigger) and player action handlers. The expected_event_type argument distinguishes "walked into tile" (0) vs "took action at tile" event types.
+A tile whose pickup class (TILE_ATTR_PICKUP_MASK) is set uses its tile
+event number for chapter_battle_setup.pickups instead, and a tile with
+tile event number 0 has no event; both are skipped. Otherwise the
+entry step_events[tile event number - 1] of the chapter battle setup
+is read. When its handler_idx is not CHAPTER_EVENT_HANDLER_NONE and its
+trigger equals the trigger argument, handler_idx is stored in
+data_fd2_chapter_pending_event_handler_idx, which the battle action
+loops reset to CHAPTER_EVENT_HANDLER_NONE before a unit acts and use
+to call data_fd2_chapter_event_handler_table after the action. Nothing
+is written otherwise.
 
 === 00013a9f [PLATE]
 fd2_enemy_turn_action_dispatcher(char_idx, ctx_flag) -> void

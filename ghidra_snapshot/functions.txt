@@ -316,10 +316,10 @@
     var EAX:4 | /undefined4 | sheet
     var ESI:4 | /undefined4 | i
     var HASH:5f2da995d8:2 | /undefined2 | tile_count_word
-00013a44 | 0x5b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_check_tile_event_post_action(int world_x, int world_y, int trigger)
-    var EAX:4 | /uint | tile_data_addr
-    var EDX:4 | /uint | tile_attr_or_idx
-    var Stack[-0x8]:4 | /uint | tile_attr_buf
+00013a44 | 0x5b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_check_tile_event_post_action(uint world_x, uint world_y, uint trigger)
+    var EDX:4 | /uint | handler_idx
+    var HASH:3df1c14ae52:4 | /uint | tile_event
+    var Stack[-0x8]:8 | /fd2/battle/tile_info | tile
 00013a9f | 0x3fd | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_enemy_turn_action_dispatcher(uint param_1, uint param_2)
     var AL:1 | /byte | moved_flag
     var EAX:4 | /uint | ai_class
