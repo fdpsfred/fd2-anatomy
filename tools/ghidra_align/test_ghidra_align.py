@@ -175,10 +175,15 @@ class RealFacts(unittest.TestCase):
         self.assertEqual(res.errs, [])
         self.assertLessEqual({x.kind for x in res.diffs if x.scope == "func"}, set(ga.KIND_ORDER))
         self.assertLessEqual({x.kind for x in res.diffs if x.scope != "func"}, set(ga.TYPE_KIND_ORDER))
+        # without a definition in src/: reported, or recorded in no_src.tsv by a judge
         no_src = {x.name for x in res.diffs if x.kind == "no-src"}
-        self.assertEqual(no_src, set(self.funcs) - set(independent_defs(ga.SRC)))
+        self.assertFalse(no_src & res.no_src)
+        self.assertEqual(no_src | res.no_src, set(self.funcs) - set(independent_defs(ga.SRC)))
+        # every flow override is reported, or kept by a judge's record in flow_overrides.tsv
         ov = [x for x in res.diffs if x.kind == "flow-override"]
-        self.assertEqual(len(ov), sum(len(g.overrides) for g in self.funcs.values()))
+        instrs = [o["instr"] for g in self.funcs.values() for o in g.overrides]
+        self.assertLessEqual(set(res.kept), set(instrs))
+        self.assertEqual(len(ov), len(instrs) - len(res.kept))
 
     def test_partial_collection(self):
         d = TEST / "partial"
@@ -188,6 +193,14 @@ class RealFacts(unittest.TestCase):
         full = self.funcs[F]
         self.assertEqual([p["name"] for p in funcs[F].params], [p["name"] for p in full.params])
         self.assertEqual(funcs[F].decomp, full.decomp)
+
+    def test_decomp_names_are_identifiers(self):
+        """A variable row names a variable: constants the decompiler prints (a string it
+        builds for builtin_strncpy, a character) are not listed, whatever backs them."""
+        rows = [(g.name, v["name"]) for g in self.funcs.values() for v in g.decomp if v["kind"] == "var"]
+        self.assertGreater(len(rows), 1000)
+        bad = [r for r in rows if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", r[1])]
+        self.assertEqual(bad, [])
 
     def test_builtin_type_descriptors(self):
         d = TEST / "types"
@@ -1346,6 +1359,22 @@ class TypeParsing(unittest.TestCase):
         self.assertTrue(st.globals["a"][0].extern)
         self.assertFalse(st.globals["h"][0].extern)
         self.assertEqual(st.types["tagged"][0].kind, "struct")
+
+    def test_macro_without_body_is_nothing(self):
+        """The linkage block macros of src/include/fd2.h: without a body in C, so the statements
+        around them read as if they were not there; a macro with a body is not dropped."""
+        st = self.parse("#ifdef __cplusplus\n#define BLOCK_BEGIN extern \"C\" {\n#define BLOCK_END }\n"
+                        "#else\n#define BLOCK_BEGIN\n#define BLOCK_END   /* nothing */\n#endif\n"
+                        "#define WORD uint16\n"
+                        "BLOCK_BEGIN\ntypedef struct { uint8 x; } first_t;\n"
+                        "void (*const tab[2])(void) = { 0, 0 };\nBLOCK_END\n"
+                        "uint8 after[3];\nBLOCK_BEGIN\nextern first_t ft;\nBLOCK_END\nWORD w;\n")
+        self.assertEqual(st.global_errors, [])
+        self.assertEqual(self.glob(st, "tab"), "arr(ptr(fn(void;)),2)")
+        self.assertEqual(self.glob(st, "after"), "arr(u1,3)")
+        self.assertEqual(self.glob(st, "ft"), "struct:first_t")
+        self.assertEqual(st.types["first_t"][0].kind, "struct")
+        self.assertNotIn("w", {n for n, g in st.globals.items() if g and g[0].desc == "u2"})
 
     def test_enum_comment_belongs_to_its_line(self):
         st = self.parse("enum e1 { A1 };\nenum e2 { A2 };\nextern uint8 x; /* enum e1 */\n"

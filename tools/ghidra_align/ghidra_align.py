@@ -545,14 +545,27 @@ def pragma_pack(text: str, pack: int, stack: list[int], default: int) -> int:
     return int(args[0])
 
 
-def scan_file(path: Path, resolver: TypeResolver | None, out: Scan, default_pack: int = 0) -> None:
+def blank_macros(files: list[Path]) -> frozenset[str]:
+    """Object-like macros with a definition that has no body (include guards; FD2_EXTERN_C_BEGIN /
+    FD2_EXTERN_C_END of src/include/fd2.h, whose other definition opens and closes a C++ linkage
+    block). Read as C they are nothing, so scan_file drops them from the statements."""
+    names = set()
+    for p in files:
+        text = re.sub(r"/\*.*?\*/", " ", p.read_text(encoding="utf-8", errors="replace"), flags=re.S)
+        names.update(re.findall(r"^[ \t]*#[ \t]*define[ \t]+(\w+)[ \t]*$", text, re.M))
+    return frozenset(names)
+
+
+def scan_file(path: Path, resolver: TypeResolver | None, out: Scan, default_pack: int = 0,
+              blank: frozenset[str] = frozenset()) -> None:
     """Collects the top-level typedef statements, #pragma aux texts, prototype calling
     conventions and, when resolver is given (the typedefs are known), the function definitions
     of one file into out. Without a resolver it also collects the other top-level declarations
     with the #pragma pack in effect (each file starts at default_pack), every #define and every
     enum comment."""
     defs, pragmas, typedef_stmts, proto_cc = out.defs, out.pragmas, out.typedef_stmts, out.proto_cc
-    toks = tokenize(path.read_text(encoding="utf-8", errors="replace"))
+    toks = [t for t in tokenize(path.read_text(encoding="utf-8", errors="replace"))
+            if not (t.kind == "id" and t.text in blank)]
     rel = path.relative_to(REPO).as_posix()
     if resolver is None:
         for t in toks:
@@ -742,12 +755,13 @@ def parse_src(root: Path = SRC) -> Src:
     resolver = TypeResolver()
     pack = default_pack()
     first = Scan()   # pass 1: typedefs and declarations, so pass 2 can resolve every type
+    blank = blank_macros(files)
     for p in files:
-        scan_file(p, None, first, pack)
+        scan_file(p, None, first, pack, blank)
     build_typedefs(first.typedef_stmts, resolver)
     scan = Scan()
     for p in files:
-        scan_file(p, resolver, scan, pack)
+        scan_file(p, resolver, scan, pack, blank)
     by_name: dict[str, list[SrcDef]] = collections.defaultdict(list)
     for d in scan.defs:
         if d.name.startswith("fd2_") or d.name == "main":

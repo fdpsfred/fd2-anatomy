@@ -22,7 +22,9 @@
 // decomp.tsv     entry kind name class locked
 //   kind = var    a variable shown in the decompiled C (one row per distinct name and class);
 //                 class = HighVariable class (HighLocal, HighParam, HighOther, ...), globals and
-//                 constants excluded; locked = 1 when the decompiler's symbol has its name locked
+//                 constants excluded (also a constant the decompiler builds itself and prints
+//                 as one, such as the string argument of builtin_strncpy); locked = 1 when the
+//                 decompiler's symbol has its name locked
 //   kind = error  the decompiler failed; name = error message
 // plates.tsv     entry plate                           plate comment at the entry ("" when none)
 // callers.tsv    entry caller site                     every call reference to the entry
@@ -149,9 +151,12 @@ public class AlignFacts extends GhidraScript {
 				ClangVariableToken t = (ClangVariableToken) n;
 				HighVariable hv = t.getHighVariable();
 				if (hv == null || hv instanceof HighGlobal || hv instanceof HighConstant) continue;
+				// A constant the decompiler builds itself (the string argument of builtin_strncpy
+				// and the like) is a variable token over a temporary, printed as a constant.
+				if (t.getSyntaxType() == ClangToken.CONST_COLOR) continue;
 				String name = t.getText();
 				HighSymbol hs = hv.getSymbol();
-				String key = name + T + hv.getClass().getSimpleName();
+				String key = esc(name) + T + hv.getClass().getSimpleName();
 				// one unlocked occurrence makes the name unlocked
 				String locked = (hs != null && hs.isNameLocked()) ? "1" : "0";
 				seen.merge(key, locked, (x, y) -> (x.equals("1") && y.equals("1")) ? "1" : "0");
