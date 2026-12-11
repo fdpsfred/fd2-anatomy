@@ -139,42 +139,45 @@ void fd2_set_full_vga_palette_to_color(uint32 r, uint32 g, uint32 b)
 /* ----------------------------------------------------------------
  * fd2_set_vga_palette_range_with_add @ 0x11DF2
  *
- * Write palette entries [start..end] to the VGA DAC, ADDing
- * brightness_add to each R/G/B component and saturating at 0x3F
- * (VGA channel is 6-bit, max 63). Source data at
- * data_fd2_vga_palette_data_ptr (768-byte palette).
+ * Writes palette entries start_idx..end_idx (inclusive) to the VGA
+ * DAC, brightened: each R, G and B component is the base palette's
+ * (data_fd2_vga_palette_data_ptr) plus brightness_add, clamped to
+ * VGA_DAC_COMPONENT_MAX. There is no lower clamp. The indices are
+ * compared as signed values; nothing is written when start_idx is
+ * greater than end_idx.
  *
- * Additive sister of fd2_set_vga_palette_range (which SUBTRACTS
- * and clamps to 0). brightness_add=0 writes the base palette
- * unchanged; brightness_add>=0x3F saturates every channel to full
- * white. Callers walk brightness_add 0->0x3F for a white-flash /
- * over-bright pulse and 0x3F->0 to settle back to base (e.g.
- * fd2_animate_palette_flash_pulse_white,
- * fd2_palette_overbright_settle_step_loop, end-chapter cinematics).
+ * brightness_add 0 writes the base palette unchanged, and
+ * VGA_DAC_COMPONENT_MAX or more turns every entry white. Callers
+ * step brightness_add up for a flash to white and down to settle
+ * back to the base palette. fd2_set_vga_palette_range is the
+ * darkening counterpart.
  * ---------------------------------------------------------------- */
 void fd2_set_vga_palette_range_with_add(uint32 start_idx, uint32 end_idx,
                                          uint32 brightness_add)
 {
     uint32 idx;
-    int val;
+    int component;
 
     for (idx = start_idx; (int)idx <= (int)end_idx; idx++) {
         outp(VGA_DAC_WRITE_INDEX_PORT, idx);
 
-        val = (int)*(uint8 *)((uint32)data_fd2_vga_palette_data_ptr
-                              + idx * 3) + (int)brightness_add;
-        if (val > (int)VGA_DAC_COMPONENT_MAX) val = VGA_DAC_COMPONENT_MAX;
-        outp(VGA_DAC_DATA_PORT, val);
+        component = data_fd2_vga_palette_data_ptr[idx].r + brightness_add;
+        if (component > VGA_DAC_COMPONENT_MAX) {
+            component = VGA_DAC_COMPONENT_MAX;
+        }
+        outp(VGA_DAC_DATA_PORT, component);
 
-        val = (int)*(uint8 *)((uint32)data_fd2_vga_palette_data_ptr
-                              + idx * 3 + 1) + (int)brightness_add;
-        if (val > (int)VGA_DAC_COMPONENT_MAX) val = VGA_DAC_COMPONENT_MAX;
-        outp(VGA_DAC_DATA_PORT, val);
+        component = data_fd2_vga_palette_data_ptr[idx].g + brightness_add;
+        if (component > VGA_DAC_COMPONENT_MAX) {
+            component = VGA_DAC_COMPONENT_MAX;
+        }
+        outp(VGA_DAC_DATA_PORT, component);
 
-        val = (int)*(uint8 *)((uint32)data_fd2_vga_palette_data_ptr
-                              + idx * 3 + 2) + (int)brightness_add;
-        if (val > (int)VGA_DAC_COMPONENT_MAX) val = VGA_DAC_COMPONENT_MAX;
-        outp(VGA_DAC_DATA_PORT, val);
+        component = data_fd2_vga_palette_data_ptr[idx].b + brightness_add;
+        if (component > VGA_DAC_COMPONENT_MAX) {
+            component = VGA_DAC_COMPONENT_MAX;
+        }
+        outp(VGA_DAC_DATA_PORT, component);
     }
 }
 
