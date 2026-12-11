@@ -686,24 +686,27 @@ void fd2_chapter_event_handler_3d__ch26_wode_recruit(uint32 stepping_char_id)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_event_handler_3e__ch27_dyn_turn_event @ 0x35898
- *   (1 caller: dispatch table @ 0x51B91, entry @ 0x51C89)
+ * fd2_chapter_event_handler_3e__ch27_dyn_turn_event @ 0x35898  (0 direct callers)
  *
- * Invoked via per-event handler table @ 0x51B91, dispatch idx 0x3E. Triggered
- * in chapter 27 as tile-step event_type 0x00 (ch27 tile-step slot 0). Category:
- * state-machine mutator (dynamic turn-event scheduler). Dispatch-table
- * signature is 1-arg cdecl (void fn(uint event_arg)); this handler does not
- * read the arg.
+ * Entry 0x3E of data_fd2_chapter_event_handler_table (0x51C89); no code calls
+ * it directly. Chapter 27's battle setup (FDFIELD.DAT) lists it as
+ * step_events[0] with trigger TILE_EVENT_TRIGGER_STEP_ON, so it runs when a
+ * unit walks onto tile event 1: fd2_check_tile_event_post_action latches 0x3E
+ * in data_fd2_chapter_pending_event_handler_idx, and the turn-phase loop that
+ * moved the unit then calls the table entry with the unit's runtime char index
+ * (e.g. 0x1D890). No turn event or pickup of chapter 27 names 0x3E. The
+ * handler ignores its argument.
  *
- * Effect: ch27 first-time tile trigger. The first time this tile is stepped
- * (tile_event_consumed_flags[0x11] == 0): write turn_counter + 1 into the
- * turn-event hook table at tile_event_data_table[+3] (hook entry 0's turn
- * byte), which arms a dynamic turn-event one player turn ahead, then consume
- * the slot (flags[0x11] = 1) so it never re-arms.
+ * The first time (per-chapter event flag 0x11 still 0) it sets the turn of
+ * turn_events[0] to the next turn, data_fd2_battle_turn_counter + 1. The
+ * shipped turn there is 0xFF and the entry's handler is 0x3F
+ * (fd2_chapter_event_handler_3f__ch27_portrait_cutscene), so this is what
+ * makes that cutscene fire on the following turn. It then sets flag 0x11 to
+ * 1, so later steps onto the tile leave the scheduled turn alone.
  *
- * The turn counter is read as a single byte and incremented in 8-bit before
- * the byte store (MOV DL,[turn_counter] / INC DL / MOV [data_table+3],DL); the
- * (uint8) truncation on store reproduces that 8-bit arithmetic exactly.
+ * The original reads only the low byte of the turn counter and adds 1 in
+ * 8 bits (MOV DL,[0x53BEF] / INC DL at 0x358AD), which the (uint8) cast of
+ * the byte store reproduces.
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_3e__ch27_dyn_turn_event(uint32 event_arg)
 {
