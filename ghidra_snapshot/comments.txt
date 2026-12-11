@@ -16695,14 +16695,27 @@ Stack frame 0x10 (__CHK).
 Callers (11): fd2_chapter_28_init, fd2_chapter_29_init, chapter event handlers 34/3f/40/42/44/46/48/4a, and fd2_wrap_cinematic_chapter_portrait_dump_with_white_flash @ 0x35318 (transparent thunk).
 
 === 00035898 [PLATE]
-Chapter event handler — dispatch idx 0x3E from per-event handler table at 0x51B91. Triggered in chapter 27 as tile-step event_type 0x00 (ch27 tile-step slot 0). Category: state-machine mutator (dynamic turn-event scheduler).
-Sequence:
-  if (tile_event_consumed_flags[0x11] == 0):
-    tile_event_data_table[+3] = (byte)(data_fd2_battle_turn_counter + 1)   -- schedule a future turn event one turn ahead (relative +1)
-    tile_event_consumed_flags[0x11] = 1                                    -- consume own slot
-  return.
-Effect: ch27 first-time tile trigger — schedule next turn event 1 step ahead of the current battle turn counter, then consume. Source operand is the global data_fd2_battle_turn_counter @ 0x53BEF, read as a byte and incremented in 8-bit before the store (MOV DL,byte ptr [0x53BEF] / INC DL / MOV byte ptr [EAX+0x3],DL); the (uint8) truncation reproduces that 8-bit arithmetic exactly.
-Stack frame 4 (__CHK). No params (tile-step).
+fd2_chapter_event_handler_3e__ch27_dyn_turn_event @ 0x35898  (0 direct callers)
+
+Entry 0x3E of data_fd2_chapter_event_handler_table (0x51C89); no code calls
+it directly. Chapter 27's battle setup (FDFIELD.DAT) lists it as
+step_events[0] with trigger TILE_EVENT_TRIGGER_STEP_ON, so it runs when a
+unit walks onto tile event 1: fd2_check_tile_event_post_action latches 0x3E
+in data_fd2_chapter_pending_event_handler_idx, and the turn-phase loop that
+moved the unit then calls the table entry with the unit's runtime char index
+(e.g. 0x1D890). No turn event or pickup of chapter 27 names 0x3E. The
+handler ignores its argument.
+
+The first time (per-chapter event flag 0x11 still 0) it sets the turn of
+turn_events[0] to the next turn, data_fd2_battle_turn_counter + 1. The
+shipped turn there is 0xFF and the entry's handler is 0x3F
+(fd2_chapter_event_handler_3f__ch27_portrait_cutscene), so this is what
+makes that cutscene fire on the following turn. It then sets flag 0x11 to
+1, so later steps onto the tile leave the scheduled turn alone.
+
+The original reads only the low byte of the turn counter and adds 1 in
+8 bits (MOV DL,[0x53BEF] / INC DL at 0x358AD), which the (uint8) cast of
+the byte store reproduces.
 
 === 000358c7 [PLATE]
 Chapter event handler -- dispatch idx 0x3F from per-event handler table at 0x51B91 (entry @ 0x51C8D). Triggered in chapter 27 at turn-event slot 0 (turn=0xFF sentinel, dynamically armed by ch27 tile-step handler 0x3E). Category: portrait_cinematic (2-portrait white-flash cutscene; no dialog, no AI-mode write).
