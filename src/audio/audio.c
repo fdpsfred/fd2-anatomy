@@ -139,50 +139,55 @@ void fd2_stop_and_free_status_effect_sfx(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_play_sfx_with_handle @ 0x25a96 (55 callers)
+ * fd2_play_sfx_with_handle @ 0x25a96
  *
- * Generic AIL (Miles Sound System) one-shot SFX player. Used widely
- * across the codebase for menu beeps, attack hits, damage thuds and
- * UI confirmations.
+ * One-shot SFX player on sample slot 0
+ * (data_fd2_audio_sfx_sample_handle_0). Plays sample sfx_id of the SFX
+ * bank at sfx_table_base loop_count times, cutting off whatever slot 0
+ * was playing. Used for menu cursor moves, confirmations, footsteps,
+ * spell impacts and the other one-shot sounds; the common bank's
+ * indices are enum common_sfx, other banks' indices stay numeric.
  *
- * Cdecl, void(uint32 sfx_table_base, int sfx_id, int loop_count). The
- * binary's __CHK(0x1c) stack-probe prologue and the unused PUSH/POP EBX
- * register reservation are compiler-injected and not source.
+ * Plays nothing when the SFX driver is unavailable, when SFX are
+ * switched off, or while
+ * data_fd2_battle_scripted_cinematic_mode_or_terrain_idx is nonzero.
+ * Otherwise it always stops slot 0 first; sfx_id == SFX_STOP returns
+ * right after the stop.
  *
- * Three gates (silent return if any fails):
- *   data_fd2_audio_sfx_driver_available_flag (0x53EF1) != 0
- *   data_fd2_audio_sfx_enabled_flag          (0x51E62) != 0
- *   data_fd2_battle_scripted_cinematic_mode_or_terrain_idx (0x540FF) == 0
+ * From byte 6 on, an SFX bank holds a table of dword byte offsets from
+ * the bank start: sample i runs from offset[i] up to offset[i + 1].
+ * The index is not range-checked.
  *
- * Then it always stops the shared sample slot. sfx_id == -1 is the
- * stop-only path (return after the stop). Otherwise it resolves the
- * sample bank entry (entry = base + sfx_id*4): the dword at entry+6 is
- * the sample's byte offset from the bank base, the dword at entry+10 is
- * the sample's end offset; length = end - offset. It then (re)programs
- * the sample slot and starts playback.
+ * Written to match the binary's instructions: the two byte flags are
+ * tested with `if (!flag)` (CMP byte [mem],0 at 0x25AA4, 0x25AB1);
+ * the sample address and length are computed before AIL_init_sample
+ * (0x25AE7-0x25AFA keeps both in frame slots and pushes them after
+ * the call); and offset[i] is read once for the address and once more
+ * into sample_offset for the length (0x25AEB, 0x25AF2-0x25AF8).
  * ---------------------------------------------------------------- */
 void fd2_play_sfx_with_handle(uint32 sfx_table_base, int sfx_id,
                               int loop_count)
 {
     uint32 entry;
     uint32 sample_offset;
-    uint32 sample_end;
+    uint32 sample_address;
+    uint32 sample_length;
 
-    if (data_fd2_audio_sfx_driver_available_flag == 0) return;
-    if (data_fd2_audio_sfx_enabled_flag == 0) return;
+    if (!data_fd2_audio_sfx_driver_available_flag) return;
+    if (!data_fd2_audio_sfx_enabled_flag) return;
     if (data_fd2_battle_scripted_cinematic_mode_or_terrain_idx != 0) return;
 
     AIL_stop_sample(data_fd2_audio_sfx_sample_handle_0);
     if (sfx_id == SFX_STOP) return;
 
     entry = sfx_table_base + (uint32)sfx_id * 4;
+    sample_address = sfx_table_base + *(uint32 *)(entry + 6);
     sample_offset = *(uint32 *)(entry + 6);
-    sample_end = *(uint32 *)(entry + 10);
+    sample_length = *(uint32 *)(entry + 10) - sample_offset;
 
     AIL_init_sample(data_fd2_audio_sfx_sample_handle_0);
     AIL_set_sample_address(data_fd2_audio_sfx_sample_handle_0,
-                           sfx_table_base + sample_offset,
-                           sample_end - sample_offset);
+                           sample_address, sample_length);
     AIL_set_sample_loop_count(data_fd2_audio_sfx_sample_handle_0,
                               loop_count);
     AIL_start_sample(data_fd2_audio_sfx_sample_handle_0);
