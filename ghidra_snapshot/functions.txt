@@ -138,8 +138,9 @@
 00011cac | 0x94 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_composite_battle_frame(uint param_1)
     var EAX:4 | /uint | frame_ctx
     var EAX:4 | /uint | workspace_addr
-00011d40 | 0xb2 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_set_vga_palette_range(uint param_1, uint param_2, uint param_3)
-    var EAX:4 | /uint | rgb_val
+00011d40 | 0xb2 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_set_vga_palette_range(uint start_idx, uint end_idx, uint brightness_subtract)
+    var EAX:4 | /uint | level_r
+    var EAX:4 | /undefined4 | level_gb
 00011df2 | 0xbe | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_set_vga_palette_range_with_add(uint start_idx, uint end_idx, uint brightness_add)
     var EAX:4 | /uint | rgb_val
 00011eb0 | 0x3e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_rectangle(uint dst, uint dst_pitch, uint src, uint src_pitch, uint row_bytes, int row_count)

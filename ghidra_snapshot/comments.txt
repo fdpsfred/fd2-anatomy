@@ -758,20 +758,27 @@ Alt-entry at +0x80 (0x11d2c) labelled L_composite_battle_frame_alt_80 = render_c
 (1 caller, jumps directly into the blit-only tail).
 
 === 00011d40 [PLATE]
-fd2_set_vga_palette_range(start_idx, end_idx, brightness_subtract) — VGA DAC palette write primitive with brightness darken.
+fd2_set_vga_palette_range @ 0x11D40
 
-Body:
-  __CHK(0x18);
-  for idx = start_idx; idx <= end_idx; idx++:
-    outp(0x3C8, idx);                                             // VGA DAC index register
-    for k = 0..2:                                                  // R, G, B
-      val = data_fd2_vga_palette_data_ptr[idx*3 + k] - brightness_subtract;
-      if (val < 0): val = 0;                                       // clamp at black
-      outp(0x3C9, val);                                            // VGA DAC data register
+Writes a darkened copy of palette entries start_idx..end_idx
+(inclusive) of the base palette data_fd2_vga_palette_data_ptr to the
+VGA DAC. brightness_subtract is taken from the R, G and B component
+of every entry, and a result below 0 is written as 0. The base
+palette itself is not modified.
 
-Source: data_fd2_vga_palette_data_ptr (loaded from FDOTHER.DAT[0] = 768-byte standard VGA palette, 256 entries x 3 RGB bytes).
+brightness_subtract = 0 writes the base palette unchanged;
+VGA_DAC_LEVEL_COUNT or more writes black. Callers that step the
+amount up from 0 darken the screen (fd2_play_palette_fade_to_black),
+callers that step it down to 0 bring the screen back to the base
+palette (fd2_play_palette_fade_in). The brightening counterpart is
+fd2_set_vga_palette_range_with_add.
 
-Hot palette primitive — called from every fade-to-black step, palette flash pulse, and chapter palette transition. Caller passes brightness_subtract = 0..0x3F to darken from full -> black.
+Args (cdecl, all on the stack):
+  start_idx           - first palette index written
+  end_idx             - last palette index written; compared signed
+                        against the running index, so nothing is
+                        written when it is below start_idx
+  brightness_subtract - amount subtracted from each component
 
 === 00011df2 [PLATE]
 set_vga_palette_range_with_add(start_idx, end_idx, brightness_add) -> void
