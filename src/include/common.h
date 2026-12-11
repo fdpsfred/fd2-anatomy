@@ -671,7 +671,7 @@ typedef struct {
     uint8  team;                /* +0x06 */ /* enum team */
     uint8  form_id;             /* +0x07  char_id of the current form (changes on class change) */ /* enum char_id */
     uint8  char_id;             /* +0x08  character identity (name page = char_id + 1) */ /* enum char_id */
-    uint8  reserved_09;         /* +0x09  written 0 by the init functions, never read */
+    uint8  reserved_09;         /* +0x09  written 0 by the init functions; read only as inventory slot -1 by fd2_get_inventory_slot_item_id */
     inventory_slot inventory[INVENTORY_SLOT_COUNT];  /* +0x0A */
     uint8  spells_known_bitmap[SPELLS_KNOWN_BITMAP_SIZE];  /* +0x1A */
     uint8  race_id;             /* +0x1F */ /* enum race_id */

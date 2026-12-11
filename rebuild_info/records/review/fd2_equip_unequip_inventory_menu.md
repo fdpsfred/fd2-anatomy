@@ -7,7 +7,7 @@
 | 0001bffe-0001c00b | src/ui_menu/status.c:933-937 | 行為相同 | 入口 `PUSH 0x20`、`CALL __CHK` 是編譯器的堆疊探測；保存 EBX、ESI、EDI；`MOV EBX,[ESP+0x10]`：參數（入口 +4，角色索引）放 EBX。cdecl，呼叫者清除 |
 | 0001c00f-0001c018 | src/ui_menu/status.c:939-940 | 行為相同 | 以 EBX 呼叫 fd2_open_status_screen_with_slide_in（0x17E0B，cdecl 一個參數）；0x53C57 `data_fd2_ui_menu_cursor_idx` 寫入 0 |
 | 0001c022-0001c031 | src/ui_menu/status.c:943-945 | 行為相同 | 推入 0、EBX 呼叫 fd2_inventory_grid_input_step（0x1B9DE，cdecl 兩個參數），結果放 ESI；`TEST EAX,EAX`、`JE 0x1C022`：回傳 0（`INVENTORY_SELECT_PENDING`）時再呼叫 |
-| 0001c033-0001c041 | src/ui_menu/status.c:947-948 | 行為相同 | 推入 0x53C57 的值、EBX 呼叫 fd2_get_inventory_slot_item_id（0x1B722，cdecl 兩個參數），整個 EAX 放 EDI；在判斷結果之前就取，取消時也取。重建版這裡是 `MOVZX EDI,AL`：ui_menu.h 把這個函式宣告成回傳 uint8，callee 以 `MOVZX EAX,byte [EAX]`（0x1B74C）回傳，EAX 的高位元是 0，兩種寫法的值相同，指令數也相同 |
+| 0001c033-0001c041 | src/ui_menu/status.c:947-948 | 行為相同 | 推入 0x53C57 的值、EBX 呼叫 fd2_get_inventory_slot_item_id（0x1B722，cdecl 兩個參數），整個 EAX 放 EDI（`MOV EDI,EAX`）；在判斷結果之前就取，取消時也取。battle.h 把這個函式宣告成回傳 `int`，callee 以 `MOVZX EAX,byte [EAX]`（0x1B74C）回傳零延伸的道具 ID，重建版這裡同樣是 `MOV EDI,EAX` |
 | 0001c044-0001c047 | src/ui_menu/status.c:950-952 | 行為相同 | `CMP ESI,-1`（`INVENTORY_SELECT_CANCELLED`）、`JE 0x1C0D9`：取消時離開 |
 | 0001c04d-0001c058 | src/ui_menu/status.c:953-955 | 行為相同 | 以 EBX 呼叫 fd2_count_occupied_inventory_slots（0x1B8A6，cdecl 一個參數），`TEST EAX,EAX`、`JE 0x1C0D9`：回傳 0 時離開 |
 | 0001c05e-0001c06a | src/ui_menu/status.c:956 | 行為相同 | 推入 EDI、EBX 呼叫 fd2_check_job_can_equip_item（0x1C1C3，cdecl 兩個參數），`TEST EAX,EAX`、`JE 0x1C022`：不能裝備時回到選擇 |

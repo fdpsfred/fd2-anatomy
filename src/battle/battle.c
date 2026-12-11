@@ -612,17 +612,28 @@ int fd2_apply_mp_heal_and_award_xp(uint32 target_idx, uint32 base_heal)
 /* ----------------------------------------------------------------
  * fd2_get_inventory_slot_item_id @ 0x1B722
  *
- * One-line accessor: returns the item_id byte of one inventory slot.
- *   char_idx -> index into runtime_char array (which combatant)
- *   slot_idx -> inventory slot 0..7
- * Each slot is 2 bytes: [0]=flag (bit 0x80 = empty), [1]=item_id.
- * inventory_slots[] starts at struct +0x0A, so item_id lives at
- * inventory_slots[slot_idx*2 + 1]. Return feeds get_item_effect_entry.
+ * Returns the item id held in inventory slot `slot` of unit `char_idx`,
+ * zero-extended to 32 bits (MOVZX at 0x1B74C; every caller uses the whole
+ * of EAX). The slot's flags byte is not looked at, so an empty slot gives
+ * whatever id it still holds.
+ *
+ * Neither index is range-checked. Callers pass the result of
+ * fd2_find_equipped_item_by_kind without testing it: for
+ * EQUIPPED_SLOT_NONE (-1) the byte read is the one just before the
+ * inventory, runtime_char.reserved_09, which the init functions set to 0,
+ * so the unit is treated as holding ITEM_SHORT_SWORD (item 0).
  * ---------------------------------------------------------------- */
-uint8 fd2_get_inventory_slot_item_id(uint32 char_idx, uint32 slot_idx)
+int fd2_get_inventory_slot_item_id(uint32 char_idx, int slot)
 {
-    return data_fd2_battle_runtime_char_array_ptr[char_idx]
-               .inventory[slot_idx].item_id;
+    /* The address is built from the unit's record as a byte pointer with a
+     * signed slot and kept in a local, the way the original computes it:
+     * slot * 2, plus the record, plus 0xB (0x1B735-0x1B74C). */
+    const uint8 *item_id =
+        (const uint8 *)&data_fd2_battle_runtime_char_array_ptr[char_idx]
+        + slot * (int)sizeof(inventory_slot)
+        + offsetof(runtime_char, inventory) + offsetof(inventory_slot, item_id);
+
+    return *item_id;
 }
 
 /* ----------------------------------------------------------------
