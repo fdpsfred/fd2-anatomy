@@ -497,33 +497,33 @@ void fd2_open_party_status_overview_screen(void)
 /* ----------------------------------------------------------------
  * fd2_remove_inventory_slot_at @ 0x1B8E7  (10 callers)
  *
- * Remove the item in inventory slot `slot` of runtime_char[char_idx] and
- * close the gap by shifting every following slot down by one. Each slot is
- * 2 bytes (inventory_slots[i*2]=flag, [i*2+1]=item_id); flag bit 0x80 marks
- * a vacant slot, bit 0x40 marks equipped. There are 8 slots (indices 0..7).
+ * Removes the item in inventory slot `slot` of the unit at char_idx in
+ * data_fd2_battle_runtime_char_array_ptr and closes the gap: the slots
+ * after it move down by one, so the items that follow keep their order
+ * and the removal leaves no empty slot between them.
  *
- * The shift is a single memmove of (7 - slot) slots = (7 - slot) * 2 bytes,
- * copying slots[slot+1 .. 7] over slots[slot .. 6]. Slot 7 is then always
- * stamped vacant (flag = 0x80), so it becomes the freed "new empty" slot
- * regardless of which slot was removed. (slot == 7 copies 0 bytes and only
- * re-stamps slot 7 vacant.)
+ * The move is one memmove of the INVENTORY_SLOT_COUNT - 1 - slot slots
+ * that follow `slot`. The last slot then gets flags = SLOT_EMPTY whole,
+ * whichever slot was removed; its item_id keeps the old value. Removing
+ * the last slot moves nothing and only marks it empty.
  *
- * Callers: item drop / give / sell, the "backpack full" pickup swap, and
- * chapter-script events.
- *
- * void __cdecl with the __CHK(0x14) stack-probe prologue (compiler-injected,
- * not part of the source). EBX is the saved base pointer (callee-saved); the
- * trailing POP EBX + RET is the shared epilogue.
+ * Neither argument is range-checked. A slot beyond the last one makes
+ * the byte count wrap to a huge unsigned value.
  * ---------------------------------------------------------------- */
 void fd2_remove_inventory_slot_at(uint32 char_idx, uint32 slot)
 {
-    runtime_char *rc;
+    runtime_char *unit;
 
-    rc = data_fd2_battle_runtime_char_array_ptr;
-    memmove(&rc[char_idx].inventory[slot],
-            &rc[char_idx].inventory[slot] + 1,
-            (INVENTORY_SLOT_COUNT - 1 - slot) * 2);
-    rc[char_idx].inventory[7].flags = SLOT_EMPTY;
+    unit = &data_fd2_battle_runtime_char_array_ptr[char_idx];
+    /* Destination is &unit->inventory[slot], source the slot after it.
+     * 0x1B914-0x1B920: the original adds slot * sizeof(inventory_slot) to
+     * the unit first and the member offset last, in both arguments. */
+    memmove((uint8 *)unit + slot * sizeof(inventory_slot)
+                + offsetof(runtime_char, inventory),
+            (uint8 *)unit + slot * sizeof(inventory_slot)
+                + offsetof(runtime_char, inventory) + sizeof(inventory_slot),
+            (INVENTORY_SLOT_COUNT - 1 - slot) * sizeof(inventory_slot));
+    unit->inventory[INVENTORY_SLOT_COUNT - 1].flags = SLOT_EMPTY;
 }
 
 /* ----------------------------------------------------------------
