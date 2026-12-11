@@ -1071,32 +1071,25 @@ battle cursor's map tile, or CHAR_IDX_NONE when the tile has none.
 Dead units still occupying the tile are skipped.
 
 === 00012c60 [PLATE]
-fd2_find_char_by_id_or_template(target_char_id) → int — locate the alive battle char with bChar_id == target_char_id, with template-fallback for chars NOT in battle.
+fd2_find_char_by_id_or_template @ 0x12C60
 
-Body:
-  __CHK(0x14);
-  current_speaker_char_ptr = NULL;
-  for char_idx = 0..party_member_count - 1:
-    if (runtime_char[char_idx].bChar_id == target_char_id):
-      current_speaker_char_ptr = &runtime_char[char_idx];      // side-effect: cache ptr for dialog scene
-      if (!fd2_check_char_is_dead(char_idx)):
-        return char_idx;                                        // alive battle char found
-      // else: keep iterating (in case another runtime slot has same char_id — unlikely)
+Returns the slot index of the first living unit in
+data_fd2_battle_runtime_char_array_ptr whose char_id equals
+char_id, or CHAR_IDX_NONE when there is no such unit. The
+enemy AI uses the index to find the character it chases; the
+dialog script reads the speaker's portrait and map position from
+the record left by the side effect below.
 
-  // Battle scan exhausted; fallback to menu/template array:
-  if (current_speaker_char_ptr == NULL):
-    for i = 0..menu_party_member_count - 1:
-      tmpl = map_terrain_buffer + i * 0x50;
-      if (tmpl[+8] /*bChar_id*/ == target_char_id):
-        current_speaker_char_ptr = tmpl;                         // store template ptr instead
-        // continue scanning (last match wins in template loop)
-  return -1;                                                     // char not in active battle
-
-Side effect: writes current_speaker_char_ptr (global at 0x53C1B) with either a runtime_char* (battle hit, alive or dead) or a template* (battle miss, found in menu party). Read by fd2_display_dialog_scene to render portrait/name for opcode -0x11..-0x14 (load ally/enemy sprite for dialog).
-
-Callers:
-  fd2_display_dialog_scene @ 0x15F84 (opcodes -0x11/-0x12 for ally portrait)
-  fd2_enemy_turn_action_dispatcher (case 9 = advance-to-specific-named-char target)
+Side effect: data_fd2_dialog_current_speaker_char_ptr is cleared,
+then set to the record of the matching character:
+- each battle unit with the char_id, as the scan reaches it, so a
+  living match leaves its own unit and a match that is only dead
+  leaves the last dead unit (the return value is still
+  CHAR_IDX_NONE);
+- only when no battle unit has the char_id at all, the last party
+  roster record (data_fd2_shared_menu_party_roster_buffer_ptr, the
+  same runtime_char layout) with the char_id, or NULL when the
+  roster has none either.
 
 === 00012cea [PLATE]
 pan_cursor_to_tile_animated(target_x, target_y) -> void

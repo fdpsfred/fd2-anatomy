@@ -213,12 +213,12 @@
     var EBX:4 | /fd2/common/runtime_char * | rc
     var ECX:4 | /uint | tmp_ecx
     var ESI:4 | /int | char_idx
-00012c60 | 0x8a | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_find_char_by_id_or_template(uint target_char_id)
-    var AL:1 | /byte | is_dead
-    var EBX:4 | /uint | pChar
-    var ECX:4 | /uint | tmp_ecx
-    var EDX:4 | /uint | tmp_edx
-    var ESI:4 | /uint | char_iter
+00012c60 | 0x8a | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_find_char_by_id_or_template(uint char_id)
+    var EAX:4 | /int | is_dead
+    var EBX:4 | /fd2/common/runtime_char * | record
+    var EBX:4 | /fd2/common/runtime_char * | roster_record
+    var ESI:4 | /int | idx
+    var ESI:4 | /int | roster_idx
 00012cea | 0x91 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_pan_cursor_to_tile_animated(int target_x, int target_y)
 00012d7b | 0x31 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_pan_cursor_to_char(uint param_1)
 00012dac | 0x8c | __cdecl | USER_DEFINED | 0x0 | - | - | char __cdecl fd2_wait_for_input_v2(void)
