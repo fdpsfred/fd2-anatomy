@@ -235,28 +235,43 @@ int fd2_calc_magic_damage(uint32 target_idx, uint32 spell_id)
 /* ----------------------------------------------------------------
  * fd2_face_char_toward_target @ 0x1F04A  (6 callers)
  *
- * Set actor's facing direction toward target based on position.
- * 0=down, 1=left, 2=up, 3=right. Prefers vertical when dx==dy.
+ * Turn a battle unit to face another one.
+ *
+ *   actor_idx   slot index (data_fd2_battle_runtime_char_array_ptr)
+ *               of the unit whose facing is set.
+ *   target_idx  slot index of the unit to face; only its position
+ *               is read.
+ *
+ * The axis with the larger distance wins: when the column distance
+ * is larger the actor faces left or right, otherwise (including
+ * equal distances) up or down.  On the chosen axis it faces left or
+ * up only when the target is strictly on that side, so a target on
+ * the same tile gives FACING_DOWN.
  * ---------------------------------------------------------------- */
 void fd2_face_char_toward_target(uint32 actor_idx, uint32 target_idx)
 {
     runtime_char *actor;
     runtime_char *target;
-    int abs_dx;
-    int abs_dy;
+    int dist_x;
+    int dist_y;
 
     actor = &data_fd2_battle_runtime_char_array_ptr[actor_idx];
     target = &data_fd2_battle_runtime_char_array_ptr[target_idx];
-    abs_dx = abs((int)(uint32)actor->pos_x
-               - (int)(uint32)target->pos_x);
-    abs_dy = abs((int)(uint32)actor->pos_y
-               - (int)(uint32)target->pos_y);
-    if (abs_dx <= abs_dy) {
-        actor->facing =
-            (target->pos_y < actor->pos_y) ? FACING_UP : FACING_DOWN;
+    dist_x = abs(actor->pos_x - target->pos_x);
+    dist_y = abs(actor->pos_y - target->pos_y);
+    /* original 0x1F0A2-0x1F0DB: one store and return per direction */
+    if (dist_x > dist_y) {
+        if (actor->pos_x > target->pos_x) {
+            actor->facing = FACING_LEFT;
+        } else {
+            actor->facing = FACING_RIGHT;
+        }
     } else {
-        actor->facing =
-            (target->pos_x < actor->pos_x) ? FACING_LEFT : FACING_RIGHT;
+        if (actor->pos_y > target->pos_y) {
+            actor->facing = FACING_UP;
+        } else {
+            actor->facing = FACING_DOWN;
+        }
     }
 }
 
