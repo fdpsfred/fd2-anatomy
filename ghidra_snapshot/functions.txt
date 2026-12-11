@@ -537,16 +537,17 @@
     var HASH:5ffdf24ff7:1 | /undefined1 | caster_x
     var Stack[-0x1c]:4 | /uint | slot_idx
     var Stack[-0x58]:32 | /byte[32] | target_idx_array
-00015880 | 0x103 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_score_item_candidate(uint item_id, uint n_targets, byte * target_array_ptr)
-    var EAX:4 | /uint | pItem
-    var EAX:4 | /uint | per_target_score
-    var EAX:4 | /uint | pSpell
-    var EBP:4 | /uint | spell_or_damage
-    var EDI:4 | /uint | total_score
-    var ESI:4 | /uint | target_iter
-    var HASH:5f6e68f43e:1 | /byte | effect_code
-    var HASH:5f87d0315c:1 | /byte | target_id
-00015983 | 0x7 | __cdecl | ANALYSIS | 0x0 | - | - | void __cdecl fd2_score_item_candidate_tail_15983(void)
+00015880 | 0x103 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_score_item_candidate(uint item_id, uint n_targets, uint target_array_ptr)
+    var EAX:4 | /undefined4 | item
+    var EAX:4 | /undefined4 | target_score
+    var EAX:4 | /undefined4 | spell
+    var EBP:4 | /undefined4 | use_param
+    var EDI:4 | /undefined4 | total_score
+    var ESI:4 | /undefined4 | i
+    var HASH:5f6e68f43e:1 | /undefined1 | use_effect
+    var HASH:5f87d0315c:1 | /undefined1 | target_index
+00015983 | 0x7 | __cdecl | USER_DEFINED | 0x0 | customstorage | - | uint __cdecl fd2_score_item_candidate_tail_15983(uint return_value)
+    storage return=EAX:4 return_value=EDI:4
 0001598a | 0x1ed | __cdecl | USER_DEFINED | 0x0 | - | - | undefined4 __cdecl fd2_ai_score_offensive_spell(uint caster_idx, uint ctx_flag)
     var EAX:4 | /uint | tmp_y_ptr
     var EAX:4 | /uint | pSpell
@@ -594,13 +595,13 @@
     var EBP:4 | /undefined4 | block_offset
     var HASH:5f1b3be192:2 | /undefined2 | width
     var HASH:5f63a4913f:2 | /undefined2 | height
-00015f0e | 0x76 | __cdecl | USER_DEFINED | 0x0 | - | - | uint __cdecl fd2_alloc_and_blit_indexed_sprite_chunk(uint sheet_base, uint dst, uint surface_pitch, int col_offset, int row_idx, int sprite_idx)
-    var EAX:4 | /uint | tmp_buf
-    var EAX:4 | /uint | save_handle
-    var EBP:4 | /uint | dst_off
-    var ESI:4 | /uint | sprite_hdr
-    var HASH:5f579833db:2 | /ushort | width
-    var HASH:5ff314d4e6:2 | /ushort | height
+00015f0e | 0x76 | __cdecl | USER_DEFINED | 0x0 | - | - | uint __cdecl fd2_alloc_and_blit_indexed_sprite_chunk(uint sheet_base, uint dst, uint surface_pitch, uint col_offset, uint row_idx, uint sprite_idx)
+    var EAX:4 | /undefined4 | save_buf
+    var EAX:4 | /undefined4 | result
+    var EBP:4 | /undefined4 | dst_off
+    var ESI:4 | /undefined4 | sprite_header
+    var HASH:5fa70a9eb0:2 | /undefined2 | width
+    var HASH:5fa822386a:2 | /undefined2 | height
 00015f84 | 0x564 | __cdecl | USER_DEFINED | 0x0 | - | - | uint __cdecl fd2_display_dialog_scene(uint text_base, uint page_idx, uint render_pos, uint render_pitch, dialog_text_color glyph_fill_color, dialog_text_color glyph_outline_color, dialog_text_bg glyph_bg_color, dialog_line_height line_height, uint blink_flag)
     var EAX:4 | /undefined4 | find_or_key_result
     var EAX:4 | /undefined4 | code_or_digit_count
