@@ -176,18 +176,14 @@ int fd2_find_char_by_id_or_template(uint32 target_char_id)
 /* ----------------------------------------------------------------
  * fd2_mark_char_acted_this_turn @ 0x13512
  *
- * Set runtime_char[char_idx].flags bit 0x80 (CHARFLAG_ACTED), marking
- * the char as having taken its action this turn. The bit is consumed by
- * the sprite painter (renders the char dimmed) and by the turn/AI
- * dispatcher loops (skip an already-acted char).
+ * Sets CHARFLAG_ACTED in the flags of the unit at index char_idx of
+ * data_fd2_battle_runtime_char_array_ptr, marking it as having acted
+ * this turn. The other flag bits are left unchanged. char_idx is not
+ * range-checked.
  * ---------------------------------------------------------------- */
 void fd2_mark_char_acted_this_turn(uint32 char_idx)
 {
-    uint8 *pChar;
-
-    pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-          + char_idx * RUNTIME_CHAR_SIZE;
-    pChar[5] |= CHARFLAG_ACTED;
+    data_fd2_battle_runtime_char_array_ptr[char_idx].flags |= CHARFLAG_ACTED;
 }
 
 /* ----------------------------------------------------------------
