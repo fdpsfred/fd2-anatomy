@@ -259,26 +259,18 @@ void fd2_blit_indexed_sprite_rle(uint32 dst, uint32 dst_pitch,
 }
 
 /* ----------------------------------------------------------------
- * fd2_fill_screen_rect_with_byte @ 0x1F6EF (2 callers)
+ * fd2_fill_screen_rect_with_byte @ 0x1F6EF (1 caller, 2 call sites)
  *
- * Fill a solid (size-1) x (size-1) byte square directly into the
- * mode13h VGA framebuffer (0xA0000), no backbuffer:
+ * Fills a solid square of one palette index directly on the visible VGA
+ * screen (SCREEN_BASE), with no off-screen buffer. (x, y) is the top left
+ * pixel, color the byte written, and size is one more than the side of
+ * the square: both the row count and the bytes per row are size - 1.
+ * The row loop compares signed ((int)row < (int)(size - 1)), so a size
+ * of 0 or 1, or any size above 0x80000000, fills nothing.
  *
- *   row_ptr = 0xA0000 + y * 320 + x
- *   for row in 0..(size - 1):
- *       memset(row_ptr, color, size - 1)      // (size-1) bytes wide
- *       row_ptr += 320
- *
- * Both the row count and the per-row byte count are (size - 1); the
- * loop bound is a signed compare ((int)row < (int)(size - 1)), so
- * size 1 (and size 0) paint nothing.
- *
- * Used by fd2_open_tactical_overview_zoom to draw the per-unit colored
- * marker squares in the tactical overview (player=green / enemy=red /
- * NPC=blue), at two render points.
- *
- * Cdecl, 4 stack params; void return. The binary's __CHK(0x20)
- * stack-probe prologue is compiler-generated and omitted here.
+ * The sole caller, fd2_open_tactical_overview_zoom, passes its zoom level
+ * (4 or 3) as size, so each unit marker and the cursor marker on the
+ * tactical overview are 3 x 3 or 2 x 2 pixels.
  * ---------------------------------------------------------------- */
 void fd2_fill_screen_rect_with_byte(uint32 x, uint32 y, uint32 color,
                                     uint32 size)
@@ -286,10 +278,10 @@ void fd2_fill_screen_rect_with_byte(uint32 x, uint32 y, uint32 color,
     uint32 row_ptr;
     uint32 row;
 
-    row_ptr = y * 0x140 + SCREEN_BASE + x;
-    for (row = 0; (int32)row < (int32)(size - 1); row = row + 1) {
+    row_ptr = PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, x, y);
+    for (row = 0; (int32)row < (int32)(size - 1); row++) {
         memset((void *)row_ptr, color, size - 1);
-        row_ptr = row_ptr + SCREEN_PITCH;
+        row_ptr += SCREEN_PITCH;
     }
 }
 

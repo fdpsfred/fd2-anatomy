@@ -442,8 +442,9 @@ int /* enum field_command_result */ fd2_field_menu_status_save_load_quit_dispatc
  *
  * Display loop (repaint every >=2 BIOS ticks until a key is pressed):
  *   Compute half-extents for centering. For each live party member
- *   (skip dead / portrait 0x79 / archetype 0x0A), draw a zoom_level x
- *   zoom_level square at the unit's scaled map position tinted
+ *   (skip dead / portrait 0x79 / archetype 0x0A), draw a square at the
+ *   unit's scaled map position with fd2_fill_screen_rect_with_byte, which
+ *   fills (zoom_level - 1) x (zoom_level - 1) pixels (3 x 3 or 2 x 2), tinted
  *   team_color[team] + anim_phase. Then draw the cursor square tinted
  *   anim_phase + 0x18. Bounce anim_phase in 0..7 and latch last_tick.
  *
