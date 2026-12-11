@@ -161,7 +161,7 @@ int fd2_count_occupied_inventory_slots(uint32 char_idx)
  * Returns INVENTORY_ADD_DONE when the item was stored and
  * INVENTORY_ADD_FULL when every slot already holds an item.
  * ---------------------------------------------------------------- */
-int fd2_add_item_to_inventory(uint32 char_idx, uint32 item_id)
+int /* enum inventory_add_result */ fd2_add_item_to_inventory(uint32 char_idx, uint32 item_id)
 {
     runtime_char *unit;
     inventory_slot *slot;
