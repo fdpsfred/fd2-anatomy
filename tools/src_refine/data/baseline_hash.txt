@@ -1,6 +1,6 @@
-31dec2ed50f88ebd49bed7ac4d04b64e1730be11594feb3d1eb068c71e039e28
+74705c2e5077bf05561b21549319654d24cdfe038f8cba9306efcf18cc8e9022
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
-# 合併佇列寫入：主線合併 fd2_resolve_terrain_for_aoe_targets 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_resolve_terrain_for_aoe_targets` 的 commit 與它送件的機器碼比對。
+# 合併佇列寫入：主線合併 fd2_paint_threat_overlay_for_team 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_paint_threat_overlay_for_team` 的 commit 與它送件的機器碼比對。
 # ADVANCED 2026-12-09 (second): the merged stage-3 units looked at again under WPP386. Seven
 #   functions rewritten toward the original's instructions, behaviour unchanged:
 #   fd2_ai_score_item_use (0x1567E), fd2_blit_animated_tile_at_pos (0x12AC6),
