@@ -2149,7 +2149,7 @@
     var Stack[-0x1c]:4 | /uint | palette_write_countdown
     var Stack[-0x20]:4 | /uint | pose_iter
     var Stack[-0x2c]:4 | /uint | remap_idx
-0002b9a1 | 0x81 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_step_figani_pose_animation(uint param_1, uint param_2, uint param_3, byte * pFigani_data)
+0002b9a1 | 0x81 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_step_figani_pose_animation(anim_sheet * pose_sheet, uint palette_op, uint dst_buf, int dst_stride)
 0002ba22 | 0x278 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_spell_hit_cinematic(uint param_1, uint param_2, uint param_3, int caster_idx, uint spell_id_arg, byte * pSpell_anim_stream, int pHit_sprite, int pWorkbuf)
     var Stack[-0x14]:1 | /byte | flicker_toggle
     var Stack[-0x18]:4 | /uint | team_dir_sign

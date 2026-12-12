@@ -11384,45 +11384,36 @@ NOTE: every CALL in this body discards its return value (the loop drives off mem
 loads, not call returns), so there is no EAX-tracking hazard here.
 
 === 0002b9a1 [PLATE]
-fd2_step_figani_pose_animation(uint figani_data, uint palette_op, uint dst_buf, byte *dst_stride) -> void  [__cdecl]
+fd2_step_figani_pose_animation @ 0x2B9A1  (3 callers, 13 call sites
+0x27BE2 .. 0x2C82F)
 
-Per-frame state stepper for the FIGANI pose-loop animation. Maintains two global counters
-that walk forward through pose × sub-frame, blitting the current pose to dst_buf and
-auto-wrapping on completion.
+One step of a looping FIGANI pose animation. Each call draws the current
+pose of pose_sheet into dst_buf and counts the call against the pose's
+anim_frame.hold_count; once the pose has been drawn hold_count times the
+next pose is selected, and after the last pose (anim_sheet.frame_count)
+the loop starts again at pose 0. The pose and hold counters are the two
+module globals above, so they are shared by every sheet the callers pass.
 
-=== Global state ===
+palette_op == FIGANI_POSE_ANIM_REWIND (0) draws nothing and only resets
+both counters to the start of the loop; the callers do this before each
+cinematic phase. Any other value is passed unchanged to
+fd2_blit_indexed_sprite (enum rle_palette_op: RLE_PALETTE_OP_PASSTHROUGH,
+or an encoded tint / silhouette operation), so a silhouette in colour 0
+cannot be drawn through this function.
 
-  figani_anim_state_byte_1 @ [0x540FD]   current pose index (0..figani[+0]-1)
-  figani_anim_state_byte_0 @ [0x540FC]   current sub-frame within pose (0..pose.sub_count-1)
+The hold counter is incremented before the compare with hold_count, both
+zero-extended to int: a hold_count of 0 or 1 shows the pose for one call.
 
-=== Algorithm ===
+Args (cdecl, 4x on stack; void return, the caller pops them):
+  pose_sheet -- FIGANI.DAT pose sheet
+  palette_op -- FIGANI_POSE_ANIM_REWIND or the blit's palette operation
+  dst_buf    -- linear address the pose position is relative to
+  dst_stride -- destination row pitch in bytes
 
-  if palette_op != 0:
-    fd2_blit_indexed_sprite(figani_data, pose_idx, dst_buf, (int)dst_stride, palette_op)
-                                                                       // blit current pose
-    sub_frame += 1
-    pose_block = figani_data + figani_data[+8 + pose_idx*4]              // per-pose metadata block
-    pose_sub_count = pose_block[+6]                                       // per-pose sub-frame count
-
-    if sub_frame < pose_sub_count: return                                 // still within pose
-
-    pose_idx += 1
-    if pose_idx < figani_data[+0]:                                        // pose-count header at +0
-      sub_frame = 0; return                                                // advance to next pose
-
-  // Either palette_op == 0 OR pose_idx wrapped past last pose -> reset:
-  pose_idx  = 0
-  sub_frame = 0
-
-=== Callers ===
-
-  fd2_play_spell_cast_sequence (8 call sites), fd2_execute_special_attack_skill (2),
-  fd2_play_final_chapter_30_ending (3) — all use this as the central pose-state advance
-  during their per-frame compose-and-blit inner loops.
-
-  palette_op == 0 acts as an explicit "rewind to start" call (e.g. between cinematic phases).
-
-System=graphics (FIGANI pose-loop state machine; pose × sub-frame walk with auto-reset).
+Callers: fd2_execute_special_attack_skill (0x27BE2, 0x27DEB),
+  fd2_play_spell_cast_sequence (0x2AC42, 0x2AC6E, 0x2AE60, 0x2AF6D,
+  0x2B0D5, 0x2B196, 0x2B3CA, 0x2B4A3),
+  fd2_play_final_chapter_30_ending (0x2C686, 0x2C6BF, 0x2C82F).
 
 === 0002ba22 [PLATE]
 fd2_animate_spell_hit_cinematic(uint attacker_idx, uint dispatch_sprite_atlas, uint spell_sprite_atlas, int caster_sprite_atlas, uint base_workspace_offset, byte *bg_workbuf, int hit_effect_sprite, int spell_type_idx) -> void  [__cdecl]
