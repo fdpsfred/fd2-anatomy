@@ -19,6 +19,7 @@
 ## 痕跡候選
 - malloc(0x20) 配置、存進框架 −0x58 的緩衝區除了結尾 0x145AB 推入給 free 之外沒有任何讀寫。依據：000142f7, 00014301, 000145ab
 - 回傳值永遠是 0：找不到武器的提早返回與正常結束都經 0x145C3 的 XOR EAX,EAX。依據：00014296, 000145c3
+- 地形的攻擊力、防禦力修正只在 fd2_check_char_is_flying 回傳非 0（飛行單位）時套用，行動單位與目標都是；實際的傷害公式 fd2_execute_attack_damage_calculation 相反，只在回傳 0 時套用（0x1ED8A `TEST EAX,EAX`、0x1ED8C `JNZ` 跳過）。依據：000143d5, 000143d7, 0001453e, 00014540
 - 結尾的 0x145C9（POP EDI、POP ESI、POP EBX、RET）也是 fd2_mark_opposing_unit_tiles（0x145F2）與 fd2_mark_char_occupant_tiles_for_team（0x146F9）以 JGE 跳入的共用尾段，跳入時 ESP 為各自入口 −12。依據：000145c9
 
 ## 只以位址傳出的堆疊實體

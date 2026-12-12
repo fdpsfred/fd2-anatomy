@@ -506,192 +506,215 @@ int fd2_ai_score_item_use(uint32 caster_idx, uint32 team)
 /* ----------------------------------------------------------------
  * fd2_ai_score_physical_attack @ 0x14237
  *
- * Enemy AI: score every reachable tile for a physical attack with the
- * caster's equipped weapon and record the single best candidate into the
- * ai_best_physical_* result globals (target_x/y/idx/score). Returns 0.
+ * AI physical attack planner: scores an attack with the unit's equipped
+ * weapon from every tile the unit can move to, on every unit the weapon
+ * reaches from there, and keeps the best candidate in
+ * data_fd2_battle_ai_best_physical_score, _target_x, _target_y and
+ * _target_idx. The paired executor is fd2_execute_ai_physical_attack.
  *
- * Setup: find the equipped weapon (kind 0), read its AoE shape; pick the
- * movement-cost table by job, or by class 0x13 when the caster passes the
- * status-immunity predicate; flood-fill reachable tiles minus friendly
- * occupants. ctx_flag selects the team/context (passed to the threat and
- * occupant passes) and the team filter of the targets: when 0 the units
- * not on the enemy team (TEAM_FILTER_NOT_ENEMY), otherwise enemy units.
+ * caster_idx: runtime_char index of the unit that would attack.
+ * team: the team of the acting side (enum team); passed on to
+ *     fd2_mark_opposing_unit_tiles and
+ *     fd2_mark_char_occupant_tiles_for_team. Otherwise only whether it
+ *     is TEAM_ENEMY matters: the targets are the units not on TEAM_ENEMY
+ *     (TEAM_FILTER_NOT_ENEMY) for TEAM_ENEMY, the TEAM_ENEMY units
+ *     (TEAM_FILTER_ENEMY) for any other team.
  *
- * Per candidate tile x AoE target: effective AP/DP = base stat + terrain
- * percent bonus (mv/def modifier tables), applied only when the status-
- * immunity predicate holds for that unit. raw_dmg = effective_AP -
- * target_DP, yielding score class 0 (negligible, raw_dmg <= AI_PHYSICAL_NEGLIGIBLE_DAMAGE), 8 (normal
- * hit), or 0x12 (kill shot when raw_dmg > target HP; raw_dmg doubled).
- * Bonuses: +counter when the target can default-attack back; *3/2 when the
- * target is the party leader (char_id 0). Best is chosen by (score class,
- * then raw_dmg tiebreak). Allocates 3 scratch buffers and frees them.
+ * The best score is reset to 0 first, so the other three globals keep
+ * their previous values unless a candidate replaces it. Nothing is
+ * scored when the unit has no weapon equipped
+ * (fd2_find_equipped_item_by_kind gives EQUIPPED_SLOT_NONE).
  *
- * Called by fd2_attack_action_dispatch and fd2_enemy_turn_action_dispatcher;
- * paired with fd2_execute_ai_physical_attack, which reads the result globals.
+ * Move tiles: the opposing units' tiles are marked
+ * (fd2_mark_opposing_unit_tiles), then a range fill from the unit's tile
+ * spends at most move_range over the movement cost row of the unit's
+ * job, or of JOB_DRAGON_KNIGHT for a flying unit
+ * (fd2_check_char_is_flying), and the tiles of the other units are
+ * taken out (fd2_mark_char_occupant_tiles_for_team).
+ *
+ * Targets of one move tile: the units within the weapon's range around
+ * the tile (range_max as the range, range_min as the excluded inner
+ * radius) that pass the team filter.
+ *
+ * Score of one target: the estimated damage is the unit's AP minus the
+ * target's DP. The terrain AP/DP modifier percentages
+ * (data_fd2_battle_tile_attr_ap_modifier_table, _dp_) are added to the
+ * unit's AP and DP for the terrain of the move tile, and to the target's
+ * AP and DP for the terrain of its own tile, only when that unit IS
+ * flying: the opposite of the damage formula
+ * (fd2_execute_attack_damage_calculation), where flying units get no
+ * terrain modifier. Score class 0 for an estimate at or below
+ * AI_PHYSICAL_NEGLIGIBLE_DAMAGE, otherwise AI_SCORE_PHYSICAL_HIT; an
+ * estimate above the target's current HP is doubled and gives
+ * AI_SCORE_PHYSICAL_KO. Then, when the target could strike back at the
+ * move tile (fd2_check_can_default_attack_target gives 1), the unit's
+ * effective DP minus the target's effective AP is added to the
+ * estimate, and the estimate is multiplied by 3/2 (truncated toward 0)
+ * when the target is 索爾. A class above the best (signed) replaces
+ * it; an equal class replaces it when the estimate is above that of the
+ * best (signed), so the earliest of equal candidates wins.
+ *
+ * The four result globals keep the values of the previous evaluation
+ * until a candidate replaces them. In the AI_CLASS_SCORED_ACTION path of
+ * fd2_enemy_turn_action_dispatcher, fd2_execute_ai_offensive_spell
+ * (0x13E1C) runs before this function (0x13E26) and passes
+ * data_fd2_battle_ai_best_physical_target_idx to the drop processing
+ * (0x15452): it gets the target of an earlier evaluation.
+ *
+ * Returns 0.
  * ---------------------------------------------------------------- */
-int fd2_ai_score_physical_attack(uint32 caster_idx, uint32 ctx_flag)
+int fd2_ai_score_physical_attack(uint32 caster_idx, uint32 team)
 {
-    uint8 *pCaster;
-    uint8 tile_buf[8];
-    uint32 attacker_AP;
-    uint32 attacker_DP;
-    uint32 effective_AP;
-    uint32 effective_DP;
-    uint32 weapon_aoe_x;
-    uint32 weapon_aoe_y;
-    uint32 range_rem;
-    uint32 movement_class;
-    uint8 *pMove_cost_table;
-    uint32 pAlloc_a;
-    uint32 pTile_pos_buf;
-    uint32 pTarget_id_buf;
+    const runtime_char *caster;
+    const runtime_char *target;
+    tile_info tile;
+    int caster_ap;
+    int caster_dp;
+    int effective_ap;
+    int effective_dp;
+    uint32 range_min;
+    uint32 range_max;
+    uint32 move_range;
+    uint32 caster_x;
+    uint32 caster_y;
+    uint8 *move_cost_row;
+    void *unused_buf;
+    tile_pos *move_tiles;
+    uint8 *target_idx_array;
     uint32 team_filter;
-    uint32 n_reachable;
-    uint32 n_aoe;
-    uint32 best_tiebreak;
-    int tile_i;
-    int tgt_i;
-    uint32 cand_x;
-    uint32 cand_y;
-    uint32 target_idx;
-    uint8 *pTarget;
-    uint32 target_AP;
-    uint32 target_DP;
-    int raw_dmg;
-    uint32 score_class;
     uint32 slot;
-    uint8 item_id;
-    const item_effect *pItem;
-    uint8 tile_id;
+    int item_id;
+    const item_effect *weapon;
+    int n_move_tiles;
+    int n_targets;
+    int tile_idx;
+    int target_i;
+    uint32 move_x;
+    uint32 move_y;
+    uint32 target_idx;
+    int target_ap;
+    int target_dp;
+    int damage;
+    int score;
+    int best_damage;
 
-    best_tiebreak = 0;
+    best_damage = 0;
     team_filter = TEAM_FILTER_ENEMY;
-    pCaster = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-            + caster_idx * RUNTIME_CHAR_SIZE;
-    attacker_AP = (uint32)*(uint16 *)(pCaster + 0x48);
-    attacker_DP = (uint32)*(uint16 *)(pCaster + 0x4A);
+    caster = &data_fd2_battle_runtime_char_array_ptr[caster_idx];
+    caster_ap = caster->ap;
+    caster_dp = caster->dp;
     data_fd2_battle_ai_best_physical_score = 0;
 
     slot = fd2_find_equipped_item_by_kind(caster_idx, EQUIP_CLASS_WEAPON);
-    if (slot == EQUIPPED_SLOT_NONE) return 0;
+    if (slot == EQUIPPED_SLOT_NONE) {
+        return 0;
+    }
 
-    item_id = fd2_get_inventory_slot_item_id(caster_idx, slot);
-    pItem = fd2_get_item_effect_entry((int)item_id);
-    weapon_aoe_x = (uint32)pItem->range_min;
-    weapon_aoe_y = (uint32)pItem->range_max;
-    range_rem = (uint32)pCaster[0x3B];
+    item_id = fd2_get_inventory_slot_item_id(caster_idx, (int)slot);
+    weapon = fd2_get_item_effect_entry(item_id);
+    range_min = weapon->range_min;
+    range_max = weapon->range_max;
+    move_range = caster->move_range;
+    caster_x = caster->pos_x;
+    caster_y = caster->pos_y;
 
     if (fd2_check_char_is_flying(caster_idx) != 0) {
-        movement_class = JOB_DRAGON_KNIGHT;
+        move_cost_row = fd2_get_movement_cost_table_for_job(JOB_DRAGON_KNIGHT);
     } else {
-        movement_class = (uint32)pCaster[0x20];
+        move_cost_row = fd2_get_movement_cost_table_for_job(caster->job_id);
     }
 
-    pMove_cost_table =
-        fd2_get_movement_cost_table_for_job(movement_class);
-    pAlloc_a = (uint32)malloc(0x20);
-    pTile_pos_buf = (uint32)malloc(AI_MOVE_RANGE_TILE_POS_BUFFER_SIZE);
-    if (ctx_flag == 0) team_filter = TEAM_FILTER_NOT_ENEMY;
+    /* Allocated and freed but never used (0x142F7, 0x145AB). */
+    unused_buf = malloc(0x20);
+    move_tiles = (tile_pos *)malloc(AI_MOVE_RANGE_TILE_POS_BUFFER_SIZE);
+    if (team == TEAM_ENEMY) {
+        team_filter = TEAM_FILTER_NOT_ENEMY;
+    }
 
-    fd2_mark_opposing_unit_tiles(ctx_flag);
+    fd2_mark_opposing_unit_tiles(team);
     fd2_init_movement_range_floodfill(
-        (uint32)pMove_cost_table,
-        (uint32)pCaster[0], (uint32)pCaster[1],
-        range_rem, (uint32)data_fd2_battle_tile_map_ptr,
+        (uint32)move_cost_row, caster_x, caster_y, move_range,
+        (uint32)data_fd2_battle_tile_map_ptr,
         (uint32)data_fd2_tile_attribute_flags_buffer_ptr);
-    fd2_mark_char_occupant_tiles_for_team(caster_idx, ctx_flag);
-    n_reachable = (uint32)fd2_collect_unmarked_tile_positions(
-        pTile_pos_buf);
+    fd2_mark_char_occupant_tiles_for_team(caster_idx, team);
+    n_move_tiles = fd2_collect_unmarked_tile_positions((uint32)move_tiles);
     fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
-    pTarget_id_buf = (uint32)malloc(TARGET_CANDIDATE_BUFFER_SIZE);
+    target_idx_array = (uint8 *)malloc(TARGET_CANDIDATE_BUFFER_SIZE);
 
-    for (tile_i = 0; tile_i < (int)n_reachable; tile_i++) {
-        cand_x = (uint32)*(uint8 *)(pTile_pos_buf + tile_i * 2);
-        cand_y = (uint32)*(uint8 *)(pTile_pos_buf + tile_i * 2 + 1);
-        effective_AP = attacker_AP;
-        effective_DP = attacker_DP;
+    for (tile_idx = 0; tile_idx < n_move_tiles; tile_idx++) {
+        move_x = move_tiles[tile_idx].x;
+        move_y = move_tiles[tile_idx].y;
+        effective_ap = caster_ap;
+        effective_dp = caster_dp;
 
         if (fd2_check_char_is_flying(caster_idx) != 0) {
-            fd2_read_tile_attribute_at_pos(
-                cand_x, cand_y, (tile_info *)tile_buf);
-            tile_id = tile_buf[5];
-            effective_AP = attacker_AP
-                + (int)data_fd2_battle_tile_attr_ap_modifier_table
-                    [tile_id] * (int)attacker_AP / 100;
-            effective_DP = attacker_DP
-                + (int)data_fd2_battle_tile_attr_dp_modifier_table
-                    [tile_id] * (int)attacker_DP / 100;
+            fd2_read_tile_attribute_at_pos(move_x, move_y, &tile);
+            effective_ap = caster_ap
+                + data_fd2_battle_tile_attr_ap_modifier_table[tile.attr.terrain_class]
+                  * caster_ap / 100;
+            effective_dp = caster_dp
+                + data_fd2_battle_tile_attr_dp_modifier_table[tile.attr.terrain_class]
+                  * caster_dp / 100;
         }
 
-        n_aoe = fd2_compute_aoe_targets(
-            cand_x, cand_y, pTarget_id_buf,
-            weapon_aoe_y, weapon_aoe_x, team_filter);
+        n_targets = fd2_compute_aoe_targets(
+            move_x, move_y, (uint32)target_idx_array,
+            range_max, range_min, team_filter);
         fd2_battle_reset_tile_transient_state(
             (uint32)data_fd2_battle_tile_map_ptr);
-        if (n_aoe == 0) continue;
+        if (n_targets == 0) {
+            continue;
+        }
 
-        for (tgt_i = 0; tgt_i < (int)n_aoe; tgt_i++) {
-            target_idx =
-                (uint32)*(uint8 *)(pTarget_id_buf + tgt_i);
-            pTarget =
-                (uint8 *)data_fd2_battle_runtime_char_array_ptr
-                + target_idx * RUNTIME_CHAR_SIZE;
-            target_AP = (uint32)*(uint16 *)(pTarget + 0x48);
-            target_DP = (uint32)*(uint16 *)(pTarget + 0x4A);
+        for (target_i = 0; target_i < n_targets; target_i++) {
+            target_idx = target_idx_array[target_i];
+            target = &data_fd2_battle_runtime_char_array_ptr[target_idx];
+            target_ap = target->ap;
+            target_dp = target->dp;
 
-            if (fd2_check_char_is_flying(target_idx)
-                != 0) {
-                fd2_read_tile_attribute_at_pos(
-                    (uint32)pTarget[0], (uint32)pTarget[1],
-                    (tile_info *)tile_buf);
-                tile_id = tile_buf[5];
-                target_AP = target_AP
-                    + (int)data_fd2_battle_tile_attr_ap_modifier_table
-                        [tile_id] * (int)target_AP / 100;
-                target_DP = target_DP
-                    + (int)data_fd2_battle_tile_attr_dp_modifier_table
-                        [tile_id] * (int)target_DP / 100;
+            if (fd2_check_char_is_flying(target_idx) != 0) {
+                fd2_read_tile_attribute_at_pos(target->pos_x, target->pos_y,
+                                               &tile);
+                target_ap += data_fd2_battle_tile_attr_ap_modifier_table[tile.attr.terrain_class]
+                             * target_ap / 100;
+                target_dp += data_fd2_battle_tile_attr_dp_modifier_table[tile.attr.terrain_class]
+                             * target_dp / 100;
             }
 
-            raw_dmg = (int)effective_AP - (int)target_DP;
-            if (raw_dmg <= (int)AI_PHYSICAL_NEGLIGIBLE_DAMAGE) {
-                score_class = 0;
+            damage = effective_ap - target_dp;
+            /* Branch order as in the original: the JLE at 0x1458F jumps
+             * to the score-0 side. */
+            if (damage > AI_PHYSICAL_NEGLIGIBLE_DAMAGE) {
+                score = AI_SCORE_PHYSICAL_HIT;
             } else {
-                score_class = AI_SCORE_PHYSICAL_HIT;
+                score = 0;
             }
-            if (raw_dmg >
-                (int)(uint32)*(uint16 *)(pTarget + 0x40)) {
-                raw_dmg = raw_dmg * 2;
-                score_class = AI_SCORE_PHYSICAL_KO;
+            if (damage > target->hp_current) {
+                damage *= 2;
+                score = AI_SCORE_PHYSICAL_KO;
             }
-            if (fd2_check_can_default_attack_target(
-                    target_idx, cand_x, cand_y) == 1) {
-                raw_dmg += (int)effective_DP - (int)target_AP;
+            if (fd2_check_can_default_attack_target(target_idx, move_x,
+                                                    move_y) == 1) {
+                damage += effective_dp - target_ap;
             }
-            if (pTarget[8] == 0) {
-                raw_dmg = raw_dmg * 3 / 2;
+            if (target->char_id == CHAR_SOL) {
+                damage = damage * 3 / 2;
             }
-            if ((int)score_class >
-                    (int)data_fd2_battle_ai_best_physical_score
-                || (score_class ==
-                    data_fd2_battle_ai_best_physical_score
-                    && raw_dmg > (int)best_tiebreak)) {
-                best_tiebreak = (uint32)raw_dmg;
-                data_fd2_battle_ai_best_physical_target_x =
-                    cand_x;
-                data_fd2_battle_ai_best_physical_target_y =
-                    cand_y;
-                data_fd2_battle_ai_best_physical_target_idx =
-                    target_idx;
-                data_fd2_battle_ai_best_physical_score =
-                    score_class;
+            if (score > data_fd2_battle_ai_best_physical_score
+                || (score == data_fd2_battle_ai_best_physical_score
+                    && damage > best_damage)) {
+                best_damage = damage;
+                data_fd2_battle_ai_best_physical_target_x = move_x;
+                data_fd2_battle_ai_best_physical_target_y = move_y;
+                data_fd2_battle_ai_best_physical_target_idx = target_idx;
+                data_fd2_battle_ai_best_physical_score = score;
             }
         }
     }
 
-    free((void *)pTarget_id_buf);
-    free((void *)pAlloc_a);
-    free((void *)pTile_pos_buf);
+    free(target_idx_array);
+    free(unused_buf);
+    free(move_tiles);
     return 0;
 }
 

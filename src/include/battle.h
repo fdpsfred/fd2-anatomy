@@ -375,7 +375,7 @@ void fd2_execute_ai_item_use(uint32 char_idx, uint32 ctx);
 int fd2_ai_score_offensive_spell(uint32 caster_idx, uint32 team);
 int fd2_ai_score_item_use(uint32 caster_idx, uint32 team);
 int fd2_score_item_candidate(uint32 item_id, uint32 n_targets, uint32 target_array_ptr);
-int fd2_ai_score_physical_attack(uint32 char_idx, uint32 team);
+int fd2_ai_score_physical_attack(uint32 caster_idx, uint32 team);
 int fd2_score_spell_candidate(uint32 spell_id, uint32 n_targets, uint32 target_array_ptr);
 
 /* ---- src/battle/btl_aitg.c ---- */

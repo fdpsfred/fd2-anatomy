@@ -240,7 +240,10 @@ int fd2_execute_ai_physical_attack(uint32 caster_idx,
  * dispatch through data_fd2_battle_spell_handler_table[id] (special
  * spells, or any spell when fast-speed is on), bracketed by the
  * status-effect SFX setup/teardown hooks. Then resolves deaths,
- * processes drops (target = ai_best_physical_target_idx) and clears
+ * processes drops (target = ai_best_physical_target_idx, the value left
+ * by the last fd2_ai_score_physical_attack run: in the
+ * AI_CLASS_SCORED_ACTION path that function runs after this one, so the
+ * value is from an earlier evaluation) and clears
  * pending_xp_credit / anim_phase.
  * ---------------------------------------------------------------- */
 int fd2_execute_ai_offensive_spell(uint32 caster_idx,
