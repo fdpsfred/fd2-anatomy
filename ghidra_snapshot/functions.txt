@@ -1980,8 +1980,8 @@
     var EBP:4 | /uint | blit_dst
     var ESI:4 | /uint | frame_iter
     var HASH:27f8dbff0ec:4 | /uint | ws_offset
-0002935b | 0x42 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_indexed_sprite(uint param_1, uint param_2, uint param_3, int sheet, int sprite_idx)
-    var EDX:4 | /uint | sprite_data
+0002935b | 0x42 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_indexed_sprite(uint sheet_ptr, uint frame_idx, uint dst_buf, int dst_stride, uint palette_op)
+    var EDX:4 | /uint | frame
 0002939d | 0x8f3 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_execute_combat_hit_cinematic(uint attacker_idx, uint defender_idx, int attacker_figani, int defender_figani, int workspace, int framebuffer, int name_banner_sprite, int sfx_bank)
     var Stack[-0x14]:1 | /byte | subframe_step
     var Stack[-0x18]:1 | /undefined1 | first_double_hit_done

@@ -10980,41 +10980,27 @@ sprite. char_sprite is the per-frame sliding overlay; char_sprite2 is the static
 System=battle (cinematic-intro zoom + palette-fade reveal for special-attack / summon-cast).
 
 === 0002935b [PLATE]
-fd2_blit_indexed_sprite(int sheet_ptr, int sprite_idx, int dst_buf, int dst_stride, int palette_op) -> void  [__cdecl]
+fd2_blit_indexed_sprite @ 0x2935B
 
-Look up sprite #sprite_idx in the sheet's offset table and dispatch to fd2_rle_blit_sprite
-for the actual decode + paint. Thin wrapper used by 30+ callers throughout battle/event/
-cinematic rendering (see xref list).
+Draws frame frame_idx of an anim_sheet (a FIGANI.DAT pose sheet or an
+FDOTHER.DAT summon / spell-effect sheet) into a destination buffer. The
+frame block lies at sheet_ptr + frame_offsets[frame_idx] (the index is
+not range-checked); its anim_frame header gives the draw position and
+the RLE image (fd2_rle_blit_sprite format: width word, row-count word,
+command stream) follows the header. The image is drawn draw_x bytes
+right of and draw_y rows below dst_buf; dst_buf, dst_stride and
+palette_op are passed on unchanged. The header bytes +4..+8 are not
+read here.
 
-=== Sheet format ===
-
-  byte[0..7]  — header (sprite count + flags, not read by this wrapper)
-  int[8..]    — sprite offset table; entry i = byte offset (relative to sheet start)
-                 to sprite_i's data block.
-  Sprite data block at offset:
-    ushort[0]  = width
-    ushort[1]  = height
-    byte[4..8] = (reserved; not read by this wrapper)
-    byte[9..]  = RLE-packed pixel stream (decoded by fd2_rle_blit_sprite)
-
-=== Implementation ===
-
-  sprite_data = sheet_ptr + *(int *)(sheet_ptr + 8 + sprite_idx * 4)
-  fd2_rle_blit_sprite(
-      sprite_data + 9,                          // RLE stream
-      width  = *(ushort *)(sprite_data),
-      height = *(ushort *)(sprite_data + 2),
-      dst_buf,
-      dst_stride,
-      palette_op)
-
-=== palette_op modes (passed through to fd2_rle_blit_sprite) ===
-
-  0xFFFFFFFF — passthrough (use sprite's own colors).
-  > 0xFF     — translucent overlay (palette OR-ADD with low byte = base, high byte = mask).
-  ≤ 0xFF     — silhouette (replace all opaque pixels with this single colour byte).
-
-System=graphics (indexed-sprite blit dispatcher; thin wrapper over fd2_rle_blit_sprite, ~30 callers).
+Args (cdecl, 5x on stack; void return, the caller pops them):
+  sheet_ptr  -- address of the anim_sheet
+  frame_idx  -- frame number inside the sheet
+  dst_buf    -- linear address the frame position is relative to
+                (screen or work buffer origin, possibly already offset
+                by the caller)
+  dst_stride -- destination row pitch in bytes
+  palette_op -- RLE_PALETTE_OP_PASSTHROUGH or an encoded tint /
+                silhouette operation (enum rle_palette_op)
 
 === 0002939d [PLATE]
 fd2_execute_combat_hit_cinematic(uint attacker_idx, uint defender_idx, int attacker_figani, int defender_figani, int workspace, int framebuffer, int name_banner_sprite, int sfx_bank) -> int  [__cdecl]
