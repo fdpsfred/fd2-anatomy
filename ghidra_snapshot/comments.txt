@@ -6420,30 +6420,24 @@ The file is not checked for having opened, nor the buffers for
 having been allocated.
 
 === 000205b4 [PLATE]
-fd2_check_battle_end_default_handler() — per_chapter_post_action_handler default entry.
+fd2_check_battle_end_default_handler @ 0x205B4
 
-10-byte fall-through prologue (PUSH 0x4 + CALL __CHK) that immediately falls into
-fd2_check_battle_end_condition @ 0x205BE; the only effective difference is one
-extra __CHK(4, ...) stack-frame check.
+Default entry of the per-chapter post-action handler table
+(data_fd2_chapter_post_action_handler_table @ 0x51B19). The 11
+chapters with no bespoke win/lose rule (ch 1,3,4,5,6,7,8,9,11,14,24)
+point their slot here; the other slots use chapter-specific handlers.
 
-Behavior (executed via fall-through into 0x205BE body):
-  game_event_flag @ 0x53ECC = 2 (clear default — all enemies dead)
-  For i in 0..party_member_count:
-    if runtime_char[i].bTeam == 0 (enemy) AND (bFlags & 1) == 0 (alive):
-      game_event_flag = 0 (battle continues)
-  if runtime_char[0].bFlags & 1 (protagonist dead):
-    game_event_flag = 1 (game over)
+Just runs the standard win/lose check via fd2_check_battle_end_condition.
+char_idx is the argument every table entry receives: the index of the
+unit that just acted (fd2_game_main_loop @ 0x1197A and the NPC and
+enemy turn phases @ 0x1D89F, 0x1D96B, 0x1D9FB push it), or 0 after the
+poison tick of fd2_tick_status_effects_and_show_messages @ 0x1A94B.
+This default handler never reads it.
 
-11 chapters target this default (ch1, 3, 4, 5, 6, 7, 8, 9, 11, 14, 24) — they
-have no additional win/lose conditions beyond "all enemies dead = win, hero dead = lose".
-
-Indirect callers (via per_chapter_post_action_handler[current_chapter_id]
-@ 0x51B19): game_main_loop, tick_status_effects, npc_turn_phase_team1,
-enemy_turn_phase_team0 (5 turn-cycle dispatch points).
-
-Per-chapter override paths: see chapter_NN_post_action handlers (19 entries
-implement bespoke win/lose conditions: dialog-triggered surrender, specific-enemy
-defeat, turn-limit, escape-tile reach, etc.).
+In the original binary this entry is only the stack probe
+(PUSH 0x4 / CALL __CHK @ 0x205B4) and then falls through into
+fd2_check_battle_end_condition @ 0x205BE without a RET of its own;
+a wrapper that calls fd2_check_battle_end_condition behaves the same.
 
 === 000205be [PLATE]
 fd2_check_battle_end_condition @ 0x205BE

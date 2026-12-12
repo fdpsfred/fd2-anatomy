@@ -1517,7 +1517,8 @@
     var Stack[-0x1c]:4 | /uint | palette
     var Stack[-0x22]:2 | /ushort | frame_decoded_size
     var Stack[-0x24]:2 | /ushort | frame_data_size
-000205b4 | 0xa | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_check_battle_end_default_handler(uint event_arg)
+000205b4 | 0xa | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_check_battle_end_default_handler(uint char_idx)
+    var EDX:4 | /undefined4 | i
 000205be | 0x64 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_check_battle_end_condition(void)
     var EDX:4 | /int | i
 000205da | 0xa3 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_init_battle_state_for_chapter(void)
