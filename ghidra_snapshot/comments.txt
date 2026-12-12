@@ -15969,15 +15969,20 @@ Effect: ch7 turn-10 second-stage gate — only fires if event slot 0x10 has been
 Stack frame 0x28 (__CHK). No params.
 
 === 0003499b [PLATE]
-Chapter event handler — dispatch idx 0x1A from per-event handler table at 0x51B91. Triggered in chapter 7 as tile-step event_type 0x00 (ch7 tile-step slot 0). Category: char-conditional, tile-step variant.
-Sequence (uses tile-step calling convention: stepping char_id passed as a stack param):
-  stepping_char_id = in_stack_00000004                  -- char who stepped on the trigger tile
-  if (runtime_char_array[stepping_char_id].team != 0):  -- fires only when the stepping unit is NOT an enemy (team 0=enemy, 1=npc, 2=player; so npc/player trip it, enemy does not)
-    fd2_set_combat_aux_block_byte_d_low4_for_char_range(9, 0x1B, 0)   -- disarm AI flag for chars 0x09..0x1B (19 chars)
-    tile_event_consumed_flags[0x10] = 1                 -- consume slot
-  return.
-Effect: ch7 trigger tile — when a non-enemy (npc/player, team != 0) walks onto the tile, disarm AI of 19 chars and consume the trigger. No dialog.
-Stack frame 0x10 (__CHK). Param_count is recorded as 0 in fn metadata but body reads in_stack_00000004; tile-step handlers receive stepping_char_id via stack (caller's tile-step dispatch hooks).
+fd2_chapter_event_handler_1a__ch7_char_cond @ 0x3499B
+
+Chapter 7 tile event: when a unit not on TEAM_ENEMY steps on the
+trigger tile, set the AI class of runtime_char slots 9..0x1B (19
+slots) to AI_CLASS_ATTACK_SEEK_ADVANCE (class 0; the flag bits of
+ai_class are kept) and set entry 0x10 of the tile event fired-flag
+array. An enemy stepping on the tile does nothing.
+
+Runs as idx 0x1A of the per-event handler table at 0x51B91. On the
+tile-event path fd2_handle_tile_event_interaction passes the index of
+the runtime_char that stepped on the tile (PUSH EBP @ 0x19510); the
+turn-event path passes 0. The fired flag at index 0x10 of the tile
+event fired-flag array is what gates
+fd2_chapter_event_handler_19__ch7_first_time.
 
 === 000349d9 [PLATE]
 Chapter event handler — dispatch idx 0x1B from per-event handler table at 0x51B91. Triggered in chapter 8 across multiple turns (turn-event slots 0-5: turns 2, 3, 4, 5, 6, 7, all phase 0). Category: cinematic, no dialog.
