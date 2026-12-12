@@ -290,21 +290,26 @@ void fd2_chapter_18_post_action(uint32 event_arg)
 /* ----------------------------------------------------------------
  * fd2_chapter_19_post_action @ 0x20926  (dispatched, 0 direct callers)
  *
- * Chapter 19 turn-cycle post-action handler. Reached via
- * data_fd2_chapter_post_action_handler_table[18] (table @ 0x51B19,
- * indexed by current_chapter_id). The dispatch site invokes the handler
- * with no arguments; event_arg is the Watcom __CHK-prologue artifact and
- * is unused by the body.
+ * Chapter 19 turn-cycle post-action handler, reached only through
+ * data_fd2_chapter_post_action_handler_table[18] (entry @ 0x51B61),
+ * indexed by data_fd2_chapter_current_chapter_id. Every dispatch site
+ * pushes one cdecl argument and cleans it with ADD ESP,4 (for example
+ * 0x1197A PUSH ESI / 0x11982 ADD ESP,4); the body never reads it.
  *
- * Runs the default win/lose check, then adds a turn-GATED single-slot
- * lose-condition override: only from turn 7 onwards (turn counter at
- * 0x53BEF strictly greater than 6) AND key NPC runtime_char[0x40] dead is
- * game_event_flag (0x53ECC) set to 1 (game over). Before turn 7 the slot
- * is unprotected (off-map or in an invulnerable scripted state), so the
- * dead-check is gated behind the turn comparison. Structurally this is
- * chapter 15's single-slot 0x40 lose check wrapped in chapter 13's strict
- * `turn > 6` gate. Deadness is queried through fd2_check_char_is_dead
- * (runtime_char[idx].flags bit0); the turn comparison is signed.
+ * Runs the default win/lose check, then adds one extra defeat
+ * condition: from turn 7 on (data_fd2_battle_turn_counter > 6, a signed
+ * compare), if Banarosia in battle slot 0x40 is dead, the battle end
+ * code is overwritten with BATTLE_END_DEFEAT.
+ *
+ * Battle slot 0x40 is an index into the battle runtime_char array, not
+ * a character id. Chapter 19's FDFIELD.DAT battle setup has 16 party
+ * slots (0..0xF) followed by 48 spawn records of spawn group 0 (slots
+ * 0x10..0x3F); the next record, the only one of spawn group 1, is
+ * Banarosia (CHAR_BANAROSIA). The chapter's turn-6 event
+ * fd2_chapter_event_handler_2e__ch19_reinforcement places group 1, so
+ * he lands in slot 0x40 and the slot is only filled from then on. Both
+ * the slot and the turn threshold are fixed by that chapter's data, so
+ * they stay literals.
  * ---------------------------------------------------------------- */
 void fd2_chapter_19_post_action(uint32 event_arg)
 {
@@ -312,7 +317,9 @@ void fd2_chapter_19_post_action(uint32 event_arg)
 
     fd2_check_battle_end_condition();
 
+    /* Banarosia joins at the end of turn 6 (see header) */
     if (data_fd2_battle_turn_counter > 6) {
+        /* battle slot 0x40 = Banarosia (see header) */
         if (fd2_check_char_is_dead(0x40) != 0) {
             data_fd2_battle_end_code = BATTLE_END_DEFEAT;
         }
