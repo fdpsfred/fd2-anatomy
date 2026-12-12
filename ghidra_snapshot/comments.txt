@@ -1674,54 +1674,64 @@ caller, fd2_apply_damage_and_award_xp, at two jump sites (0x1c8aa conditional +
 0x1c8e8 unconditional) - i.e. one external caller / two jump sites, not two callers.
 
 === 00014237 [PLATE]
-fd2_ai_score_physical_attack(caster_idx, ctx_flag) -> 0
+fd2_ai_score_physical_attack @ 0x14237
 
-Enemy AI: evaluate every reachable tile for a physical attack and write the best
-candidate's score + target to global slots:
-  ai_best_physical_target_x   @ 0x53C43 — target tile x
-  ai_best_physical_target_y   @ 0x53C47 — target tile y
-  ai_best_physical_target_idx @ 0x53C4B — target runtime_char index
-  ai_best_physical_score      @ 0x53C4F — priority class 0 / 8 / 0x12
+AI physical attack planner: scores an attack with the unit's equipped
+weapon from every tile the unit can move to, on every unit the weapon
+reaches from there, and keeps the best candidate in
+data_fd2_battle_ai_best_physical_score, _target_x, _target_y and
+_target_idx. The paired executor is fd2_execute_ai_physical_attack.
 
-Setup:
-  Locate attacker's equipped weapon via fd2_find_equipped_item_by_kind(caster, 0);
-  pull weapon AoE shape (aoe_x, aoe_y) from fd2_get_item_effect_entry of the slot's item id.
-  movement_class: pCombat_aux_block[0x20] (job) overridden to 0x13 if
-    fd2_check_char_status_immunity != 0.
-  malloc 3 working buffers: pAlloc_a (0x20), pTile_pos_buffer (0x800), pTarget_id_buffer (100).
-  If ctx_flag == 0 → use_smaller_aoe_flag = 1 (small-AoE evaluation mode).
+caster_idx: runtime_char index of the unit that would attack.
+team: the team of the acting side (enum team); passed on to
+    fd2_mark_opposing_unit_tiles and
+    fd2_mark_char_occupant_tiles_for_team. Otherwise only whether it
+    is TEAM_ENEMY matters: the targets are the units not on TEAM_ENEMY
+    (TEAM_FILTER_NOT_ENEMY) for TEAM_ENEMY, the TEAM_ENEMY units
+    (TEAM_FILTER_ENEMY) for any other team.
 
-Reachable-tile floodfill:
-  fd2_paint_threat_overlay_for_team(ctx_flag)
-  fd2_init_movement_range_floodfill(move_cost_table, src_x, src_y, mp_remaining, ...)
-  fd2_mark_char_occupant_tiles_for_team(caster, ctx_flag) — exclude tiles with friendly chars
-  fd2_collect_unmarked_tile_positions(pTile_pos_buffer) → n_reachable_tiles
-  fd2_obfuscate_battle_tile_map — restore obfuscation
+The best score is reset to 0 first, so the other three globals keep
+their previous values unless a candidate replaces it. Nothing is
+scored when the unit has no weapon equipped
+(fd2_find_equipped_item_by_kind gives EQUIPPED_SLOT_NONE).
 
-Per candidate tile loop:
-  effective_AP/DP = base stats + terrain bonus (BYTE_ARRAY_00051A12[tile_id*4] +0x18 offset
-    for DP), applied only when fd2_check_char_status_immunity != 0 (this predicate gates the
-    terrain bonus: true for job 0x13 / archetype 4-5, false otherwise).
-  fd2_compute_aoe_targets(cand_x, cand_y, pTarget_id_buf, aoe_y, aoe_x, use_smaller_aoe)
-    → n_aoe_targets
-  Per target in AoE: pull target.wAP/wDP + same terrain adjustment.
-    raw_damage = effective_AP - target_DP_adjusted
-    score class:
-      raw_damage < 3       → 0   (negligible)
-      else                 → 8   (normal hit)
-      target.HP < raw_damage → 0x12 (kill shot — highest priority), raw_damage *= 2
-    fd2_check_can_default_attack_target == 1 → += effective_DP - target_AP_adjusted (counter-bonus)
-    target.bChar_id == 0 → raw_damage = raw_damage * 3 / 2 (flank bonus, char_id 0 = leader)
-    Update best slots when (score > best) or (score == best && raw_damage > tiebreak).
+Move tiles: the opposing units' tiles are marked
+(fd2_mark_opposing_unit_tiles), then a range fill from the unit's tile
+spends at most move_range over the movement cost row of the unit's
+job, or of JOB_DRAGON_KNIGHT for a flying unit
+(fd2_check_char_is_flying), and the tiles of the other units are
+taken out (fd2_mark_char_occupant_tiles_for_team).
 
-Cleanup: free 3 mallocs, return 0.
+Targets of one move tile: the units within the weapon's range around
+the tile (range_max as the range, range_min as the excluded inner
+radius) that pass the team filter.
 
-Called by fd2_attack_action_dispatch and fd2_enemy_turn_action_dispatcher case 2.
-Paired with fd2_execute_ai_physical_attack which reads the four globals to do the attack.
+Score of one target: the estimated damage is the unit's AP minus the
+target's DP. The terrain AP/DP modifier percentages
+(data_fd2_battle_tile_attr_ap_modifier_table, _dp_) are added to the
+unit's AP and DP for the terrain of the move tile, and to the target's
+AP and DP for the terrain of its own tile, only when that unit IS
+flying: the opposite of the damage formula
+(fd2_execute_attack_damage_calculation), where flying units get no
+terrain modifier. Score class 0 for an estimate at or below
+AI_PHYSICAL_NEGLIGIBLE_DAMAGE, otherwise AI_SCORE_PHYSICAL_HIT; an
+estimate above the target's current HP is doubled and gives
+AI_SCORE_PHYSICAL_KO. Then, when the target could strike back at the
+move tile (fd2_check_can_default_attack_target gives 1), the unit's
+effective DP minus the target's effective AP is added to the
+estimate, and the estimate is multiplied by 3/2 (truncated toward 0)
+when the target is 索爾. A class above the best (signed) replaces
+it; an equal class replaces it when the estimate is above that of the
+best (signed), so the earliest of equal candidates wins.
 
-Alt-entry at +0x392 (0x145c9) labelled L_ai_score_physical_attack_alt_392: 2 callers
-(fd2_paint_threat_overlay_for_team caller + fd2_mark_char_occupant_tiles_for_team caller)
-— epilogue-only entry that just restores ESP+0x54 and pops.
+The four result globals keep the values of the previous evaluation
+until a candidate replaces them. In the AI_CLASS_SCORED_ACTION path of
+fd2_enemy_turn_action_dispatcher, fd2_execute_ai_offensive_spell
+(0x13E1C) runs before this function (0x13E26) and passes
+data_fd2_battle_ai_best_physical_target_idx to the drop processing
+(0x15452): it gets the target of an earlier evaluation.
+
+Returns 0.
 
 === 000145cd [PLATE]
 fd2_mark_opposing_unit_tiles @ 0x145CD (5 callers)

@@ -363,38 +363,48 @@
     var ESI:4 | /uint | movement_class
     var Stack[-0x14]:4 | /uint | dst_x
     var ZF:1 | /byte | did_move
-00014237 | 0x396 | __cdecl | USER_DEFINED | 0x0 | - | - | undefined4 __cdecl fd2_ai_score_physical_attack(uint caster_idx, uint ctx_flag)
-    var EAX:4 | /uint | pWeapon
-    var EAX:4 | /uint | pMove_cost_table
-    var EAX:4 | /uint | pAlloc_buffer
-    var EAX:4 | /uint | pTile_pos
-    var EAX:4 | /uint | raw_damage
-    var EDI:4 | /uint | target_DP
-    var EDI:4 | /uint | score_class
-    var ESI:4 | /uint | pAttacker_or_target
-    var HASH:5f0be7e599:1 | /byte | attacker_pos_x
-    var HASH:5f4fc4e4e8:1 | /byte | attacker_status_flag
+00014237 | 0x396 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_ai_score_physical_attack(uint caster_idx, uint team)
+    var EAX:4 | /uint | slot
+    var EAX:4 | /int | item_id
+    var EAX:4 | /uint | weapon
+    var EAX:4 | /int | caster_flying
+    var EAX:4 | /uint | job_id
+    var EAX:4 | /uint | move_cost_row
+    var EAX:4 | /uint | collected_count
+    var EAX:4 | /uint | move_tile
+    var EAX:4 | /uint | caster_is_flying
+    var EAX:4 | /uint | n_targets_found
+    var EAX:4 | /int | can_strike_back
+    var EAX:4 | /int | target_is_flying
+    var EBP:4 | /uint | target_ap
+    var EBX:4 | /undefined4 | target
+    var EDI:4 | /uint | target_dp
+    var EDI:4 | /uint | score
+    var ESI:4 | /uint | caster
+    var ESI:4 | /undefined4 | damage
+    var HASH:5f749135a2:1 | /undefined1 | move_range
+    var HASH:5ff218028f:1 | /undefined1 | caster_x
     var Stack[-0x14]:4 | /uint | target_idx
-    var Stack[-0x18]:4 | /uint | target_iter
-    var Stack[-0x1c]:4 | /uint | candidate_y
-    var Stack[-0x20]:4 | /uint | candidate_x
-    var Stack[-0x24]:4 | /uint | best_score_tiebreak
-    var Stack[-0x28]:4 | /uint | effective_AP
-    var Stack[-0x2c]:4 | /uint | effective_DP
-    var Stack[-0x30]:4 | /uint | pTarget_id_buffer
-    var Stack[-0x34]:4 | /uint | n_aoe_targets
-    var Stack[-0x38]:4 | /uint | tile_iter
-    var Stack[-0x3c]:4 | /uint | attacker_DP
-    var Stack[-0x40]:4 | /uint | attacker_AP
-    var Stack[-0x44]:4 | /uint | pTile_pos_buffer
-    var Stack[-0x48]:4 | /uint | use_smaller_aoe_flag
-    var Stack[-0x4c]:4 | /uint | n_reachable_tiles
-    var Stack[-0x50]:4 | /uint | weapon_aoe_y
-    var Stack[-0x54]:4 | /uint | weapon_aoe_x
-    var Stack[-0x58]:4 | /uint | pAlloc_a
-    var Stack[-0x5c]:4 | /uint | attacker_pos_y
-    var Stack[-0x5f]:1 | /byte | tile_id
-    var Stack[-0x64]:4 | /uint | tile_attr_buffer
+    var Stack[-0x18]:4 | /uint | target_i
+    var Stack[-0x1c]:4 | /uint | move_y
+    var Stack[-0x20]:4 | /uint | move_x
+    var Stack[-0x24]:4 | /uint | best_damage
+    var Stack[-0x28]:4 | /uint | effective_ap
+    var Stack[-0x2c]:4 | /uint | effective_dp
+    var Stack[-0x30]:4 | /uint | target_idx_array
+    var Stack[-0x34]:4 | /uint | n_targets
+    var Stack[-0x38]:4 | /uint | tile_idx
+    var Stack[-0x3c]:4 | /uint | caster_dp
+    var Stack[-0x40]:4 | /uint | caster_ap
+    var Stack[-0x44]:4 | /uint | move_tiles
+    var Stack[-0x48]:4 | /uint | team_filter
+    var Stack[-0x4c]:4 | /uint | n_move_tiles
+    var Stack[-0x50]:4 | /uint | range_max
+    var Stack[-0x54]:4 | /uint | range_min
+    var Stack[-0x58]:4 | /uint | unused_buf
+    var Stack[-0x5c]:4 | /uint | caster_y
+    var Stack[-0x5f]:1 | /undefined1 | terrain_class
+    var Stack[-0x64]:4 | /uint | tile
 000145cd | 0x58 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_mark_opposing_unit_tiles(uint acting_team)
     var EBX:4 | /fd2/common/runtime_char * | unit
     var EDX:4 | /uint | team
