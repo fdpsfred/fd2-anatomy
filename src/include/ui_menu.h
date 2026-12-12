@@ -430,7 +430,7 @@ void fd2_open_tactical_overview_zoom(void);
 void fd2_run_revive_menu_main(void);
 void fd2_run_class_promotion_menu_main(void);
 int  fd2_run_recruitment_or_branch_screen(void);
-uint8 fd2_build_promotion_candidates_with_targets(uint8 *out_chars, uint8 *out_targets);
+int fd2_build_promotion_candidates_with_targets(uint8 *out_chars, uint8 *out_target_forms);
 void fd2_execute_class_promotion_with_dialog(uint32 char_idx);
 int fd2_build_dead_chars_list_for_revive(uint8 *out_list_buf);
 int /* enum menu_select_result */ fd2_revive_member_select_loop(uint32 candidate_count, uint8 *candidate_idx_list);

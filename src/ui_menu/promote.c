@@ -411,71 +411,71 @@ void fd2_execute_class_promotion_with_dialog(uint32 char_idx)
 /* ----------------------------------------------------------------
  * fd2_build_promotion_candidates_with_targets @ 0x31793  (1 caller)
  *
- * Build the promotion-eligible candidate list with target classes.
- * out_chars  = char-idx output buffer (max 32 entries),
- * out_targets = target-class output buffer (max 32 entries).
- * Returns the count (byte, zero-extended into EAX by the epilogue).
+ * Build the list of party members who can promote, together with the form
+ * (runtime_char.form_id, enum char_id) each one would promote to. Walks the
+ * party in order; a member is a candidate when its level is at least
+ * PROMOTION_MIN_LEVEL, its form is one of the basic forms
+ * 0 .. PROMOTABLE_FORM_COUNT - 1 and it is not 蘭斯洛特 (CHAR_LANCELOT).
+ * For the n-th candidate:
+ *   out_chars[n]        = its runtime_char index;
+ *   out_target_forms[n] = form + PROMOTED_FORM_BASE (default promotion),
+ *     replaced by form + PROMOTED_FORM_KEY_ITEM_BASE when the member holds
+ *     the form's key item
+ *     (data_fd2_ui_per_basic_portrait_class_change_key_item_id_table[form]),
+ *     and for 悠妮 (CHAR_YUNI) replaced again by CHAR_YUNI_SUMMONER when she
+ *     holds 精靈契印 (ITEM_SPIRIT_PACT_SEAL).
+ * Forms whose key-item entry is 0xFF are searched for item 0xFF like any
+ * other id.
  *
- * Iterates char_idx over [0, party_member_count):
- *   - reads runtime_char[char_idx] (stride 0x50): portrait_id at +0x07,
- *     level at +0x21 (status_flags_block[0]).
- *   - skip unless level >= 0x14 (20) AND portrait_id < 0x12 (basic
- *     classes 0..0x11 only) AND portrait_id != 7 (蘭斯洛特/Lancelot, a
- *     fixed class with no promotion path -- handled elsewhere).
- *   - else record: out_chars[count] = char_idx;
- *     out_targets[count] = portrait_id + 0x20 (default tier-1 upgrade,
- *     e.g. base class 9 悠妮/Yuni -> 0x29 大法師/Archmage).
- *   - if fd2_find_inventory_slot_with_item(char_idx, key_item) != -1
- *     (unit holds the matching class-change item, where key_item =
- *     data_fd2_ui_per_basic_portrait_class_change_key_item_id_table
- *     [portrait_id]): out_targets[count] = portrait_id + 0x32 (alt
- *     advanced-tier branch, e.g. portrait 9 + item 0x58 聖者之戒
- *     -> 0x3B 聖者/Saint).
- *   - special: if portrait_id == 9 (悠妮/Yuni) AND the unit holds item
- *     0x5A (精靈契印, Yuni's summoner class-change item):
- *     out_targets[count] = 0x34 (悠妮（召喚師）/Yuni Summoner branch).
- *   - count++.
+ * Args (cdecl, 2x on stack; the caller pops them):
+ *   out_chars        -- byte buffer for the candidates' runtime_char indices
+ *   out_target_forms -- byte buffer for the candidates' target forms
+ * Neither buffer is bounds-checked: the number of entries is limited only
+ * by data_fd2_shared_menu_party_member_count (the caller's buffers hold 32).
+ * Returns the number of candidates, kept as a byte and returned
+ * zero-extended (0x31853).
  *
- * Sole caller: fd2_run_class_promotion_menu_main @ 0x31385.
+ * The rejections are written as continue statements: the loop is laid out
+ * with the increment ahead of the test (0x317B8-0x317C6), which WPP386
+ * produces only for a for loop whose body contains continue.
  *
- * uint8 __cdecl with the __CHK(0x24) stack-probe prologue (compiler-
- * injected, not part of the source). EBP caches out_chars, EDI caches
- * out_targets, EBX holds portrait_id, ESI the &rt_chars[idx] pointer
- * (then reused for &out_targets[count]); count is a single-byte local.
- *
- * EAX-tracking notes (verified against the asm): both
- * fd2_find_inventory_slot_with_item calls are immediately followed by
- * ADD ESP,8 / CMP EAX,-1, so EAX is the genuine slot return value.
+ * Caller: fd2_run_class_promotion_menu_main (0x3139E).
  * ---------------------------------------------------------------- */
-uint8 fd2_build_promotion_candidates_with_targets(uint8 *out_chars,
-                                                  uint8 *out_targets)
+int fd2_build_promotion_candidates_with_targets(uint8 *out_chars,
+                                                uint8 *out_target_forms)
 {
     uint8 count;
-    uint32 char_idx;
-    uint8 portrait_id;
-    runtime_char *rt_chars;
+    int char_idx;
+    int form_id;
+    runtime_char *unit;
 
-    rt_chars = data_fd2_battle_runtime_char_array_ptr;
     count = 0;
-    for (char_idx = 0; (int)char_idx < (int)data_fd2_shared_menu_party_member_count;
-         char_idx++) {
-        portrait_id = rt_chars[char_idx].form_id;
-        if (rt_chars[char_idx].level >= (int)PROMOTION_MIN_LEVEL &&
-            (uint32)portrait_id < PROMOTABLE_FORM_COUNT && portrait_id != CHAR_LANCELOT) {
-            out_chars[count] = (uint8)char_idx;
-            out_targets[count] = portrait_id + PROMOTED_FORM_BASE;
-            if (fd2_find_inventory_slot_with_item(char_idx,
-                    (uint32)data_fd2_ui_per_basic_portrait_class_change_key_item_id_table
-                            [portrait_id]) != INVENTORY_SLOT_NOT_FOUND) {
-                out_targets[count] = portrait_id + PROMOTED_FORM_KEY_ITEM_BASE;
-            }
-            if (portrait_id == CHAR_YUNI) {
-                if (fd2_find_inventory_slot_with_item(char_idx, ITEM_SPIRIT_PACT_SEAL) != INVENTORY_SLOT_NOT_FOUND) {
-                    out_targets[count] = CHAR_YUNI_SUMMONER;
-                }
-            }
-            count++;
+    for (char_idx = 0; char_idx < data_fd2_shared_menu_party_member_count; char_idx++) {
+        unit = &data_fd2_battle_runtime_char_array_ptr[char_idx];
+        form_id = unit->form_id;
+        if (unit->level < PROMOTION_MIN_LEVEL) {
+            continue;
         }
+        if (form_id >= PROMOTABLE_FORM_COUNT) {
+            continue;
+        }
+        if (form_id == CHAR_LANCELOT) {
+            continue;
+        }
+        out_chars[count] = (uint8)char_idx;
+        out_target_forms[count] = (uint8)(form_id + PROMOTED_FORM_BASE);
+        if (fd2_find_inventory_slot_with_item(char_idx,
+                data_fd2_ui_per_basic_portrait_class_change_key_item_id_table[form_id])
+            != INVENTORY_SLOT_NOT_FOUND) {
+            out_target_forms[count] = (uint8)(form_id + PROMOTED_FORM_KEY_ITEM_BASE);
+        }
+        if (form_id == CHAR_YUNI) {
+            if (fd2_find_inventory_slot_with_item(char_idx, ITEM_SPIRIT_PACT_SEAL)
+                != INVENTORY_SLOT_NOT_FOUND) {
+                out_target_forms[count] = CHAR_YUNI_SUMMONER;
+            }
+        }
+        count++;
     }
     return count;
 }
