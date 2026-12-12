@@ -1441,10 +1441,12 @@
     var EAX:4 | /uint | scratch_buf
     var EBP:4 | /uint | scroll_off
     var EDI:4 | /uint | fade_iter_or_step
-0001f42d | 0xd6 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_phase_banner_frame(uint param_1, uint param_2)
-    var EAX:4 | /uint | left_buf
-    var EAX:4 | /uint | right_buf
-    var EAX:4 | /uint | fb_src
+0001f42d | 0xd6 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_phase_banner_frame(uint x_offset, uint banner_sprite_id)
+    var EAX:4 | /uint | left_save_buf_ret
+    var EAX:4 | /uint | left_save_buf
+    var EAX:4 | /uint | right_view_addr
+    var EAX:4 | /uint | right_save_buf
+    var EAX:4 | /uint | blit_view_addr
 0001f525 | 0x33 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_palette_fade_in(void)
     var EBX:4 | /undefined4 | subtract
 0001f558 | 0x197 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_scaled_tile_map_view(uint src_cx_fp, uint src_cy_fp, uint scale, uint tile_data_table)

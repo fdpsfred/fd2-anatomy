@@ -5925,26 +5925,35 @@ Phase 3 (5-frame slide-out, banner 半邊向兩邊滑出):
 System=battle (turn phase banner slide-out animator).
 
 === 0001f42d [PLATE]
-fd2_render_phase_banner_frame(x_offset, banner_sprite_id) — 繪製單格 phase banner (2 sprite 半邊).
+fd2_render_phase_banner_frame @ 0x1F42D (2 callers)
 
-  fd2_alloc_and_blit_indexed_sprite_chunk(ui_and_anim_sprite_sheet,
-                                          large_game_state_buffer + 0x8088, 456,
-                                          0x55 - x_offset, 0x52, banner_sprite_id)
-                                          // 主 banner sprite (左半 / 中央)
-  fd2_alloc_and_blit_indexed_sprite_chunk(ui_and_anim_sprite_sheet,
-                                          large_game_state_buffer + 0x8088, 456,
-                                          x_offset + 0xA5, 0x52, 0x51)
-                                          // 0x51 = 右側 frame corner sprite
-  fd2_blit_rectangle(0xA0504, 320, large_game_state_buffer + 0x8088, 456, 0x138, 0xC0)
-  fd2_wait_n_bios_ticks(1)
-  fd2_cleanup_dialog_sprite_buffer(banner_sprite_buf, ...)
-  fd2_cleanup_dialog_sprite_buffer(corner_buf, ...)
+Draw one frame of the phase banner shown at the start of a player or
+enemy phase. The banner is two sprites from the UI animation sprite
+sheet: the phase-specific left part (banner_sprite_id, either
+UI_SPRITE_PHASE_BANNER_PLAYER or UI_SPRITE_PHASE_BANNER_ENEMY) and the
+shared right part UI_SPRITE_PHASE_BANNER_RIGHT. Both are drawn on row
+0x52 of the battle view in the work area, the view is copied to the
+screen, the frame is held for one BIOS tick, and the work area pixels
+the two sprites covered are restored from their save buffers.
 
-x_offset 為 0 (定位) ~ 0x64 (兩半邊各偏離中心 100 px) 之間滑動值.
-banner_sprite_id: 0x50 = PLAYER TURN, 0x52 = ENEMY TURN. corner sprite 0x51 不變.
+x_offset spreads the two parts apart: the left part starts at column
+0x55 - x_offset and the right part at column 0xA5 + x_offset, so 0
+shows the joined banner and larger values move each part x_offset
+bytes outwards. fd2_animate_phase_banner_slide_in passes 100, 75, 50,
+25, 0, then 1 and 0; fd2_animate_phase_banner_slide_out passes 0, 25,
+50, 75, 100.
 
-由 fd2_animate_phase_banner_slide_in / _out 在每 frame 呼叫.
-System=battle (banner per-frame renderer).
+The original reloads data_fd2_graphics_work_area_ptr before every call
+(0x1F44E, 0x1F47E, 0x1F4A8, 0x1F4D4, 0x1F4ED) instead of keeping the
+view address in a register, so each argument is written as its own
+expression. The view address is written as pointer arithmetic,
+(uint32)(ptr + WORK_AREA_VIEW_OFFSET): the integer form
+(uint32)ptr + WORK_AREA_VIEW_OFFSET computes the second sprite's column
+and view address in EBX, where the original uses EAX (0x1F46F-0x1F488).
+After the last restore it jumps to 0x184BA, the epilogue of
+fd2_render_status_screen_slide_frame (ADD ESP,0xC; POP ESI; POP EBX;
+RET), which matches this function's frame: a cross-function epilogue
+merge by the compiler, equivalent to returning here.
 
 === 0001f525 [PLATE]
 fd2_play_palette_fade_in @ 0x1F525
