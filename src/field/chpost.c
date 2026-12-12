@@ -410,19 +410,23 @@ void fd2_chapter_20_post_action(uint32 event_arg)
 /* ----------------------------------------------------------------
  * fd2_chapter_21_post_action @ 0x20A51  (dispatched, 0 direct callers)
  *
- * Chapter 21 turn-cycle post-action handler. Reached via
+ * Chapter 21 turn-cycle post-action handler, reached only through
  * data_fd2_chapter_post_action_handler_table[20] (table @ 0x51B19,
- * indexed by current_chapter_id). The dispatch site invokes the handler
- * with no real arguments; event_arg is the Watcom __CHK-prologue artifact
- * and is unused by the body.
+ * indexed by current_chapter_id). The dispatch site pushes one cdecl
+ * argument and cleans it with ADD ESP,4 (0x1197A / 0x11982); the body
+ * never reads it.
  *
- * Runs the default win/lose check, then adds a two-slot lose-condition
- * override: if either escort NPC at runtime_char[0x10] OR [0x11] is dead,
- * set game_event_flag (0x53ECC) to 1 (game over). The OR short-circuits:
- * [0x11] is only tested when [0x10] is alive. Deadness is queried through
- * fd2_check_char_is_dead (runtime_char[idx].flags bit0); the body reads no
- * bFlags inline. (Chapter 21 has two escort NPCs at slots 0x10, 0x11 that
- * must survive.)
+ * Runs the default win/lose check, then adds one extra defeat condition:
+ * if Sylpha (character id 0x18) or Roland (character id 0x17) is dead,
+ * the battle end code is overwritten with BATTLE_END_DEFEAT. The OR
+ * short-circuits: slot 0x11 is only tested when slot 0x10 is alive.
+ *
+ * Battle slots 0x10 and 0x11 are indices into the battle runtime_char
+ * array, not character ids. Chapter 21's FDFIELD.DAT battle header gives
+ * 16 player slots (0..0xF); fd2_load_chapter_battle_data then spawns
+ * group 0 in record order into the following slots, and its first two
+ * records are Sylpha and Roland, so they land in slots 0x10 and 0x11.
+ * The values are fixed by that chapter's data, so they stay literals.
  * ---------------------------------------------------------------- */
 void fd2_chapter_21_post_action(uint32 event_arg)
 {
@@ -430,6 +434,7 @@ void fd2_chapter_21_post_action(uint32 event_arg)
 
     fd2_check_battle_end_condition();
 
+    /* battle slot 0x10 = Sylpha, 0x11 = Roland (see header) */
     if (fd2_check_char_is_dead(0x10) != 0 ||
         fd2_check_char_is_dead(0x11) != 0) {
         data_fd2_battle_end_code = BATTLE_END_DEFEAT;
