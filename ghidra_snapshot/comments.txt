@@ -6181,25 +6181,26 @@ Returns: EAX = active_idx_var (final menu selection 0..menu_options-1).
 System=lifecycle (title-screen attract cinematic + main menu).
 
 === 0001ff79 [PLATE]
-Renders the chapter overview status "tabs" (up to 3 segments). Each segment is one indexed sprite blitted at a fixed framebuffer row offset on the EGA mode13h surface 0xA0000.
+fd2_render_title_menu_options @ 0x1ff79 (1 caller)
 
-Params:
-  param_1 = source sprite sheet (the ptr_00 buffer in caller = FDOTHER.DAT[7] — clear-status panel sprites)
-  param_2 = active segment index (0/1/2) — pass -1 (or any value outside 0..2) to render all segments as INACTIVE (used for highlight-blink animation)
-  param_3 = total segment count (1, 2, or 3 — matches caller's menu_options 1/2/3)
+Draw the options of the title main menu straight onto the screen, one
+sprite of `sheet` per option. The only caller,
+fd2_title_attract_and_main_menu, passes the title main-menu sheet
+(FDOTHER_TITLE_MENU_SPRITES).
 
-Body:
-  CHK(0x14)
-  blit_indexed_sprite_at_xy(0xACD81, 0x140, param_1, (param_2==0 ? 2 : 1))    // segment 0
-  if (param_3 > 1):
-    blit_indexed_sprite_at_xy(0xAD8C1, 0x140, param_1, (param_2==1 ? 4 : 3))   // segment 1
-  if (param_3 > 2):
-    blit_indexed_sprite_at_xy(0xAE401, 0x140, param_1, (param_2==2 ? 6 : 5))   // segment 2
+option_count is the number of options shown (1, 2 or 3; the caller
+raises it from 1 by what it finds in the save file). Option 0 is always
+drawn; options 1 and 2 only when option_count is above 1 and 2 (signed
+compares, JLE at 0x1FFB0 and 0x1FFDF).
 
-Sprite idx scheme: 2*i + 1 = inactive, 2*i + 2 = active (i = segment index).
-Target row offsets: 0xACD81, 0xAD8C1, 0xAE401 (gaps of 0xB40 = 9 × 320 stride = 9-row spacing, suggesting each segment sprite spans ~9 scanlines).
+selected_option is the option drawn selected: option i is drawn with
+sprite 2i + 1, or 2i + 2 when selected_option equals i. The caller passes
+TITLE_MENU_NO_HIGHLIGHT (no option matches) in turn with the chosen
+option to make it blink.
 
-Sole caller: fd2_play_ending_and_record_clear @ 0x1f894 (end-of-game menu Phase 9-10).
+  option 0  TITLE_MENU_SPRITE_NEW_GAME          top left at column 129, row 164
+  option 1  TITLE_MENU_SPRITE_LOAD_SLOT         column 129, row 173
+  option 2  TITLE_MENU_SPRITE_LOAD_BATTLE_SAVE  column 129, row 182
 
 === 0002000a [PLATE]
 TACTICAL OVERVIEW (zoom-out battlefield view) — opens a smooth-scaling map preview centered on the cursor with all chars visible as 1-byte team-tinted squares.

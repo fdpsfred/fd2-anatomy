@@ -1504,8 +1504,9 @@
     var Stack[-0x2c]:4 | /uint | exit_flag
     var Stack[-0x30]:4 | /uint | save_buf
     var Stack[-0x6c]:60 | /byte[60] | music_trigger_frames
-0001ff79 | 0x91 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_title_menu_options(uint param_1, uint param_2, uint param_3)
-    var EAX:4 | /uint | spr_idx_or_ecx
+0001ff79 | 0x91 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_title_menu_options(uint sheet, int selected_option, int option_count)
+    var EAX:4 | /uint | sprite
+    var EAX:4 | /undefined4 | option_sprite
 0002000a | 0x3b3 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_open_tactical_overview_zoom(void)
     var DF:1 | /byte | tmp_byte
     var EAX:4 | /uint | tmp_or_x_fp
