@@ -1422,6 +1422,7 @@
     var EAX:4 | /uint | right_buf
     var EAX:4 | /uint | fb_src
 0001f525 | 0x33 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_palette_fade_in(void)
+    var EBX:4 | /undefined4 | subtract
 0001f558 | 0x197 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_scaled_tile_map_view(uint src_cx_fp, uint src_cy_fp, uint scale, uint tile_data_table)
     var EAX:4 | /int | src_x
     var EAX:4 | /int | start_tile_x

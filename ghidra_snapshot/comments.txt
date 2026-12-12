@@ -6065,28 +6065,13 @@ banner_sprite_id: 0x50 = PLAYER TURN, 0x52 = ENEMY TURN. corner sprite 0x51 дЄНи
 System=battle (banner per-frame renderer).
 
 === 0001f525 [PLATE]
-fd2_play_palette_fade_in() -> void -- VGA palette fade-IN from black to full brightness.
+fd2_play_palette_fade_in @ 0x1F525
 
-Body (0x1f525-0x1f557):
-  CHK(0x14)
-  for (subtract = 0x40; (int)subtract >= 0; subtract--):
-    fd2_set_vga_palette_range(0, 0xFF, subtract)   // darken-amount subtract (0x40 -> 0)
-    delay(2)                                 // wait 2 ms
-
-Direction: subtract is fd2_set_vga_palette_range's brightness_subtract arg
-(writes max(0, base[i]-subtract) per primitive @ 0x11d40), so:
-  subtract=0x40 -> all channels clamped to 0 -> screen BLACK
-  subtract=0    -> palette written unchanged   -> screen at FULL brightness
-The loop therefore proceeds BLACK -> FULL = fade-IN.
-
-Total fade time: 0x41 steps x ~110ms ~= 7.2 seconds. Slow ramp-up suited for chapter intro /
-cinematic reveal.
-
-Pairs with fd2_play_palette_fade_to_black @ 0x1f882 (fade-OUT counterpart, walks subtract 0..0x3F).
-
-Callers: 24 sites (chapter init / chapter end / ending cinematic / battle spell cinematic / chapter
-selection menu / fd2_display_cinematic_image_with_fade / fd2_play_chapter_clear_fanfare /
-fd2_play_game_ending_cinematic -- every black-screen reveal hook). System=graphics (palette fade-in).
+Fade the screen in from black: VGA_DAC_LEVEL_COUNT + 1 steps, each
+applying the whole palette with fd2_set_vga_palette_range dimmed by
+one level less (VGA_DAC_LEVEL_COUNT down to 0) and then waiting 2
+milliseconds (delay). Dimmed by VGA_DAC_LEVEL_COUNT every component
+is 0; dimmed by 0 the palette is as stored.
 
 === 0001f558 [PLATE]
 fd2_blit_scaled_tile_map_view @ 0x1F558 (2 callers)
