@@ -226,132 +226,137 @@ int fd2_score_item_candidate(uint32 item_id, uint32 n_targets,
 /* ----------------------------------------------------------------
  * fd2_ai_score_offensive_spell @ 0x1598A
  *
- * Enemy AI offensive-spell planner. Scores every castable spell over
- * every reachable cast tile and records the single best candidate
- * into the ai_best_spell_* globals:
- *   ai_best_spell_score    @ 0x53C23  (best score so far)
- *   ai_best_spell_target_x @ 0x53C27  (chosen cast tile x)
- *   ai_best_spell_target_y @ 0x53C2B  (chosen cast tile y)
- *   ai_best_spell_id       @ 0x53C2F  (chosen spell id)
+ * AI spell planner: scores every spell of one unit on every tile the
+ * spell can be cast at and keeps the best candidate in
+ * data_fd2_battle_ai_best_spell_score, _target_x, _target_y and _id.
+ * The paired executor is fd2_execute_ai_offensive_spell.
  *
- * caster_idx = runtime_char index of the casting enemy.
- * ctx_flag   = AoE-shape selector: when 0 the spell's "needs an
- *              actual target" AoE byte (pSpell[6]) is inverted to a
- *              0/1 flag; when non-zero pSpell[6] is passed through.
+ * caster_idx: runtime_char index of the unit that would cast.
+ * team: the team of the acting side (enum team); only whether it is
+ *     TEAM_ENEMY matters. For TEAM_ENEMY the spell's target_side is
+ *     inverted (TEAM_FILTER_ENEMY becomes TEAM_FILTER_NOT_ENEMY, any
+ *     other value TEAM_FILTER_ENEMY); otherwise it is used as stored.
  *
- * Steps:
- *   1. Reset ai_best_spell_score to 0; preload job-0 move-cost table.
- *   2. fd2_build_usable_spell_list -> spell_list (every learned
- *      spell; no MP check).
- *   3. Gate: bail if no castable spells OR caster is silenced
- *      (pCaster[0x27] != 0).
- *   4. Per spell with MP <= caster_mp: flood-fill movement range
- *      (range = pSpell[3]), enumerate reachable tiles, and for each
- *      tile compute AoE targets (shape = pSpell[4]). When the
- *      candidate beats the running best (score, tie-broken by spell
- *      base damage *(uint16*)pSpell), update the ai_best_spell_*
- *      globals.
+ * The best score is reset to 0 first, so the other three globals keep
+ * their previous values unless a candidate replaces it. Nothing is
+ * scored when the unit has learned no spell or is silenced
+ * (status_turns[STATUS_SILENCE]); a spell whose mp_cost is above the
+ * unit's current MP is skipped.
  *
- * Paired executor: fd2_execute_ai_offensive_spell.
- * Callers: fd2_attack_action_dispatch, fd2_enemy_turn_action_dispatcher
- *          (AI class 11), fd2_enemy_turn_phase_team0 (precompute pass).
+ * Cast tiles of a spell: the tiles a range fill over the 龍 movement
+ * cost row (every terrain costs 1) reaches within cast_range steps of
+ * the caster, the caster's own tile included. The whole cast_range byte
+ * is the step limit: unlike the item planner there is no straight-line
+ * case, so 音速刃 (cast_range 0x14) fills 20 steps.
+ *
+ * Targets of one cast tile: the units within the spell's area around
+ * the tile that pass the team filter. A tile with targets is scored by
+ * fd2_score_spell_candidate. A score above the best so far (signed)
+ * replaces it; an equal score replaces it when the spell's damage is
+ * above that of the spell that set the best (signed). That damage is
+ * not initialised: until a candidate has replaced the best, an equal
+ * score (0, when the first scored candidates score 0) is compared with
+ * whatever the stack slot held.
+ *
+ * When the unit has no spell or is silenced the cast tile buffer is
+ * not freed.
+ *
+ * Returns 0.
  * ---------------------------------------------------------------- */
-void fd2_ai_score_offensive_spell(uint32 caster_idx,
-                                   uint32 ctx_flag)
+int fd2_ai_score_offensive_spell(uint32 caster_idx, uint32 team)
 {
-    uint8 *pCaster;
+    const runtime_char *caster;
+    uint8 *move_cost_row;
     uint32 caster_x;
     uint32 caster_y;
-    uint32 caster_mp;
-    uint8 *pCostTbl;
-    uint32 pTileBuf;
-    uint8 spell_list[12];
+    tile_pos *cast_tiles;
+    int caster_mp;
+    /* 12 bytes in the original frame (0x159F1 and caster_mp right after
+     * it at 0x159ED); fd2_build_usable_spell_list does not check the size. */
+    uint8 spell_ids[12];
     int n_spells;
-    int spell_i;
-    int tile_j;
-    uint8 spell_id;
-    const spell_effect *pSpell;
-    int n_reachable;
-    uint32 cx;
-    uint32 cy;
-    uint32 aoe_arg;
+    int spell_idx;
+    const spell_effect *spell;
+    int n_cast_tiles;
+    int tile_idx;
+    uint32 cast_x;
+    uint32 cast_y;
+    uint32 team_filter;
     int n_targets;
-    uint8 tgt_buf[32];
+    uint8 target_idx_array[32];
     int score;
-    uint32 best_dmg;
+    int best_damage;
 
     data_fd2_battle_ai_best_spell_score = 0;
-    pCostTbl = fd2_get_movement_cost_table_for_job(JOB_DRAGON);
-    pCaster = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-            + caster_idx * RUNTIME_CHAR_SIZE;
-    caster_x = (uint32)pCaster[0];
-    caster_y = (uint32)pCaster[1];
-    pTileBuf = (uint32)malloc(AI_USE_RANGE_TILE_POS_BUFFER_SIZE);
-    caster_mp = (uint32)*(uint16 *)(pCaster + 0x44);
+    move_cost_row = fd2_get_movement_cost_table_for_job(JOB_DRAGON);
 
-    n_spells = fd2_build_usable_spell_list(
-        caster_idx, (uint32)spell_list);
-    if (n_spells == 0 || pCaster[0x27] != 0) return;
+    caster = &data_fd2_battle_runtime_char_array_ptr[caster_idx];
+    caster_x = caster->pos_x;
+    caster_y = caster->pos_y;
+    cast_tiles = (tile_pos *)malloc(AI_USE_RANGE_TILE_POS_BUFFER_SIZE);
+    caster_mp = caster->mp_current;
 
-    /* best_dmg is not initialised: the original first reads its stack
-     * slot on a tie at 0x15AEF and writes it only at 0x15B1A. */
-    for (spell_i = 0; spell_i < n_spells; spell_i++) {
-        spell_id = spell_list[spell_i];
-        pSpell = fd2_get_spell_effect_entry((uint32)spell_id);
-        if ((int)pSpell->mp_cost > (int)caster_mp) continue;  /* signed JG, 0x15A41 */
+    n_spells = fd2_build_usable_spell_list(caster_idx, (uint32)spell_ids);
+    if (n_spells == 0 || caster->status_turns[STATUS_SILENCE] != 0) {
+        return 0;
+    }
+
+    /* best_damage is not initialised: the original reads its stack slot
+     * on a tie (0x15AEF) and writes it only at 0x15B1A. */
+    for (spell_idx = 0; spell_idx < n_spells; spell_idx++) {
+        spell = fd2_get_spell_effect_entry(spell_ids[spell_idx]);
+        if ((int)spell->mp_cost > caster_mp) {
+            continue;
+        }
 
         fd2_init_movement_range_floodfill(
-            (uint32)pCostTbl, caster_x, caster_y,
-            (uint32)pSpell->cast_range,
+            (uint32)move_cost_row, caster_x, caster_y,
+            (uint32)spell->cast_range,
             (uint32)data_fd2_battle_tile_map_ptr,
             (uint32)data_fd2_tile_attribute_flags_buffer_ptr);
-        n_reachable = fd2_collect_unmarked_tile_positions(
-            pTileBuf);
+        n_cast_tiles = fd2_collect_unmarked_tile_positions((uint32)cast_tiles);
         fd2_battle_reset_tile_transient_state(
             (uint32)data_fd2_battle_tile_map_ptr);
 
-        for (tile_j = 0; tile_j < n_reachable; tile_j++) {
-            cx = (uint32)*(uint8 *)(pTileBuf + tile_j * 2);
-            cy = (uint32)*(uint8 *)(pTileBuf + tile_j * 2 + 1);
+        for (tile_idx = 0; tile_idx < n_cast_tiles; tile_idx++) {
+            cast_x = cast_tiles[tile_idx].x;
+            cast_y = cast_tiles[tile_idx].y;
 
-            if (ctx_flag == 0) {
-                aoe_arg = (pSpell->target_side == TEAM_FILTER_ENEMY) ? TEAM_FILTER_NOT_ENEMY : TEAM_FILTER_ENEMY;
+            if (team == TEAM_ENEMY) {
+                if (spell->target_side == TEAM_FILTER_ENEMY) {
+                    team_filter = TEAM_FILTER_NOT_ENEMY;
+                } else {
+                    team_filter = TEAM_FILTER_ENEMY;
+                }
             } else {
-                aoe_arg = (uint32)pSpell->target_side;
+                team_filter = spell->target_side;
             }
 
             n_targets = fd2_compute_aoe_targets(
-                cx, cy, (uint32)tgt_buf,
-                (uint32)pSpell->area, 0, aoe_arg);
+                cast_x, cast_y, (uint32)target_idx_array,
+                (uint32)spell->area, 0, team_filter);
             fd2_battle_reset_tile_transient_state(
                 (uint32)data_fd2_battle_tile_map_ptr);
 
             if (n_targets != 0) {
-                score = fd2_score_spell_candidate(
-                    (uint32)spell_id, (uint32)n_targets,
-                    (uint32)tgt_buf);
-                if (score >
-                    (int)data_fd2_battle_ai_best_spell_score
-                    || (score ==
-                    (int)data_fd2_battle_ai_best_spell_score
-                    && (int)(uint32)pSpell->damage >
-                       (int)best_dmg)) {
-                    data_fd2_battle_ai_best_spell_score =
-                        (uint32)score;
-                    data_fd2_battle_ai_best_spell_target_x =
-                        cx;
-                    data_fd2_battle_ai_best_spell_target_y =
-                        cy;
-                    data_fd2_battle_ai_best_spell_id =
-                        (uint32)spell_id;
-                    best_dmg =
-                        (uint32)pSpell->damage;
+                score = fd2_score_spell_candidate(spell_ids[spell_idx],
+                                                  (uint32)n_targets,
+                                                  (uint32)target_idx_array);
+                if (score > data_fd2_battle_ai_best_spell_score
+                    || (score == data_fd2_battle_ai_best_spell_score
+                        && (int)spell->damage > best_damage)) {
+                    data_fd2_battle_ai_best_spell_score = score;
+                    data_fd2_battle_ai_best_spell_target_x = cast_x;
+                    data_fd2_battle_ai_best_spell_target_y = cast_y;
+                    data_fd2_battle_ai_best_spell_id = spell_ids[spell_idx];
+                    best_damage = spell->damage;
                 }
             }
         }
     }
 
-    free((void *)pTileBuf);
+    free(cast_tiles);
+    return 0;
 }
 
 /* ----------------------------------------------------------------

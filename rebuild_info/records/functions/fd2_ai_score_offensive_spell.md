@@ -19,7 +19,8 @@
 - 可用法術數為 0 或施法者 +0x27 非 0 時直接跳到 0x15B6D 返回，略過 0x15B65 的 free，malloc(0x190) 配置的格座標緩衝區沒有釋放。依據：000159dd, 00015a08, 00015a14, 00015b65, 00015b6d
 - 框架 −0x20（目前最佳候選法術的 damage）只在 0x15B1A 寫入、函式內沒有初始化；分數等於最佳分數時 0x15AEF 讀它比較，第一次同分（包括分數為 0 而最佳分數仍是初始值 0）讀到的是未寫過的堆疊內容。依據：0001599b, 00015ae2-00015af3, 00015b1a
 - 結尾以 XOR EAX,EAX 固定回傳 0。依據：00015b6d
+- fd2_build_usable_spell_list 不檢查輸出陣列的大小：法術 ID 陣列只有 0xC byte，緊接其上的框架 −0x3C 是 0x159ED 已存好的目前 MP，單位學會超過 12 個法術時，第 13 個起的 ID 會蓋掉它，之後 0x15A3D 以被蓋掉的值比較 MP 消耗。依據：000159ed, 000159f1, 000159fa, 00015a3d
 
 ## 只以位址傳出的堆疊實體
-- 框架 −0x48 起 0x10 byte 的法術 ID 陣列（每項 1 byte）：位址以第 2 個參數傳給 fd2_build_usable_spell_list（0x159F1 `LEA EAX,[ESP+0x20]`，此時 ESP 為入口 −0x68），由它寫入已學法術 ID，之後本函式逐項讀取。依據：000159f1, 000159f5, 000159fa, 00015a29
+- 框架 −0x48 起 0xC byte 的法術 ID 陣列（每項 1 byte，緊接在 −0x3C 的目前 MP 之下）：位址以第 2 個參數傳給 fd2_build_usable_spell_list（0x159F1 `LEA EAX,[ESP+0x20]`，此時 ESP 為入口 −0x68），由它寫入已學法術 ID，之後本函式逐項讀取。依據：000159ed, 000159f1, 000159f5, 000159fa, 00015a29
 - 框架 −0x68 起 0x20 byte 的目標單位索引陣列（每項 1 byte 的 `runtime_char` 陣列索引）：位址以第 3 個參數傳給 fd2_compute_aoe_targets 寫入（0x15A9D `LEA EAX,[ESP+0xC]`，此時 ESP 為入口 −0x74），再以第 3 個參數傳給 fd2_score_spell_candidate 讀取（0x15ACB `MOV EAX,ESP`，此時 ESP 為入口 −0x68）。依據：00015a9d, 00015aa1, 00015aaa, 00015acb, 00015acd, 00015ad8
