@@ -22,7 +22,7 @@
 
 **4. 不醒目顯示任何背包格的哨兵：新增 `enum inventory_grid_highlight`（`INVENTORY_GRID_NO_HIGHLIGHT = -1`）。** `fd2_render_inventory_item_grid`（0x184C0）以迴圈變數 EBP（原始格號 0～7，0x184ED、0x186E0-0x186E4 `CMP EBP,0x8`）與第 2 個參數比較（0x18543 `CMP EBP,[ESP+0x38]`、0x18547 `JNZ`），相等時名稱改用選取色 0xC9（0x18549）。`fd2_open_status_screen_with_slide_in` 0x17E95 與 `fd2_equip_unequip_inventory_menu` 0x1C0B1 推入 −1：沒有任何格號等於 −1，所以每一格都畫成一般色。其他呼叫者傳游標格號（src/ui_menu/status.c 第 866 行的 `data_fd2_ui_menu_cursor_idx`），所以參數不是 enum 的值域，不在參數上加 `/* enum inventory_grid_highlight */`（與 `RLE_PALETTE_OP_PASSTHROUGH`、`TILE_ANIM_FRAME_NOT_FORCED` 同樣只給哨兵一個名稱）。
 
-**5. 標題主選單不醒目顯示任何選項的哨兵：新增 `enum title_menu_highlight`（`TITLE_MENU_NO_HIGHLIGHT = -1`）。** `fd2_render_chapter_status_panel_segments`（0x1FF79）畫的是標題主選單的 1～3 個選項（呼叫者 `fd2_title_attract_and_main_menu` 以 `FDOTHER_TITLE_MENU_SPRITES` 的精靈表為第 1 個參數，src/anim/aniend.c 第 241-242 行）：第 2 個參數依序與 0、1、2 比較（0x1FF88、0x1FFB7、0x1FFE6 `CMP [ESP+0x8],n`／`JNZ`），相等的那一段畫選取圖（2、4、6），其他畫未選取圖（1、3、5）。0x1FEF8 推入 −1，沒有一段相等，三段都畫成未選取；它與 0x1FEFE 之後 0x1FF06-0x1FF08 的 `delay(0x50)` 和下一次以選取索引重畫交替，是確定選項時的閃爍。哨兵屬於這個參數，參數的其他值是選項索引，同樣不加 enum 註明。函式名稱的 `chapter_status` 與這個用途不符，見「## 交出的事項」。
+**5. 標題主選單不醒目顯示任何選項的哨兵：新增 `enum title_menu_highlight`（`TITLE_MENU_NO_HIGHLIGHT = -1`）。** `fd2_render_title_menu_options`（0x1FF79）畫的是標題主選單的 1～3 個選項（呼叫者 `fd2_title_attract_and_main_menu` 以 `FDOTHER_TITLE_MENU_SPRITES` 的精靈表為第 1 個參數，src/anim/aniend.c 第 241-242 行）：第 2 個參數依序與 0、1、2 比較（0x1FF88、0x1FFB7、0x1FFE6 `CMP [ESP+0x8],n`／`JNZ`），相等的那一段畫選取圖（2、4、6），其他畫未選取圖（1、3、5）。0x1FEF8 推入 −1，沒有一段相等，三段都畫成未選取；它與 0x1FEFE 之後 0x1FF06-0x1FF08 的 `delay(0x50)` 和下一次以選取索引重畫交替，是確定選項時的閃爍。哨兵屬於這個參數，參數的其他值是選項索引，同樣不加 enum 註明。
 
 **6. 保留字面與退回。**
 - 肖像精靈畫格編號 0、1、3（`fd2_paint_portrait_to_dialog_area` 的第 1 個參數；callee 0x1656F-0x1657C 以它索引 `[0x53A85]` 開頭的畫格位移表）保留字面。0x16D5F、0x2D953 的 0 是旗標為真時畫回畫格 0（0x16D56-0x16D61、0x2D94A-0x2D955）；0x16D8B、0x2D97F 的 3 是隨機倒數（0x16D69-0x16D7A、0x2D95D-0x2D96E，`rand() % 0x1E + 2`）歸零時畫的畫格，下一次再畫回 0（0x16D95、0x2D989 設旗標）；0x16524 的 1 是嘴形動畫相位 3 改畫的畫格（0x1651A-0x16529）。這些是精靈畫格的索引：同一個參數在其他約 40 處呼叫（對話、選單、商店等）傳的 0 與 3，第 1 階段都已判為單純數值（例如 0x2F543、0x2F55F、0x16028），已審核的 object2_000539a0 也只把嘴形動畫的節奏數具名，src/dialog/dialog.c 第 348 行的畫格 1 保留字面；只把本單位的 5 筆具名會讓同一個參數的寫法分成兩套。
@@ -55,7 +55,7 @@ followups.tsv 沒有任何一則。已 commit 的設計紀錄中交給本單位�
 
 - 給 rest_gfx_rndstat：`fd2_render_horizontal_bar_segments` 的 0x17DDB `CMP EBX,0x65`（空條最後一個空段的欄）是 `STAT_BAR_FULL_SEGMENTS - 1`，0x17DD2 `CMP EBX,0x66`（右端蓋的欄）是 `STAT_BAR_FULL_SEGMENTS`；src/gfx/rndstat.c 第 86 行是有號比較 `(int32)empty_iter > 0x65`（0x17DDE `JG`），沿用時要寫成 `(int)(STAT_BAR_FULL_SEGMENTS - 1)`。0x17DD2 那一處在 src/ 沒有對應的比較（EBX 此時恆為 0，比較永遠不成立），由該單位決定怎麼記。要沿用時寫逐字相同的 enum 段落（見「## 套用」1）。`fd2_paint_status_panel_layer_right` 0x18320 與 `fd2_paint_status_panel_layer_left` 0x18308 的 0x56 依 param_memmove 寫 `STATUS_PANEL_HEIGHT`（本單位已同意）；`fd2_render_status_screen_static_layout` 的 `overlay_buffer + 0x91c`（src/gfx/rndstat.c 第 152 行）是同一個右上面板的左上角，可比照本單位寫成 `PIXEL_ADDR(0, SCREEN_PITCH, 0x5c, 7)`。
 - 給 consts_ui_sprite_index：HP 條、MP 條的精靈基底 0x17、0x1A（I:00018007:0、I:00018022:0、I:00018cce:0、I:00018ced:0）是 UI 精靈表 [0x53A81] 的索引，基底、+1、+2 依序是左端段、中段、右端段（0x17D8F-0x17D9B、0x17DAA-0x17DB8、0x17DC8-0x17DCF）；與已退回的空段 0x1D、右端蓋 0x1E 是同一組。
-- 給第 36 張（逐函式改寫）：（1）src/gfx/rndstat.c `fd2_render_hp_or_mp_bar_proportional` 標頭第 582-583 行「0x65 (= 101) is the maximum fillable segment count (reached when current == max)」改成滿格段數 0x66（`STAT_BAR_FULL_SEGMENTS`），0x65 是乘數（依據 0x187AD-0x187BB、0x17DC1-0x17DCF）。（2）`fd2_render_chapter_status_panel_segments` 的名稱與標頭（第 1009-1033 行「chapter-overview status tabs」「clear-status panel sprites」「end-of-game menu」）不符它的用途：它畫的是標題主選單的 1～3 個選項，精靈表是 `FDOTHER_TITLE_MENU_SPRITES`，選項數由存檔決定（src/anim/aniend.c 第 241-273 行；0x1FF79-0x20009），函式改名與標頭改寫由該票處理。本單位不動標頭，因為標頭要與 Ghidra plate 一起改。
+- 給第 36 張（逐函式改寫）：（1）src/gfx/rndstat.c `fd2_render_hp_or_mp_bar_proportional` 標頭第 582-583 行「0x65 (= 101) is the maximum fillable segment count (reached when current == max)」改成滿格段數 0x66（`STAT_BAR_FULL_SEGMENTS`），0x65 是乘數（依據 0x187AD-0x187BB、0x17DC1-0x17DCF）。（2）`fd2_render_title_menu_options` 的標頭（第 1009-1033 行「chapter-overview status tabs」「clear-status panel sprites」「end-of-game menu」）不符它的用途：它畫的是標題主選單的 1～3 個選項，精靈表是 `FDOTHER_TITLE_MENU_SPRITES`，選項數由存檔決定（src/anim/aniend.c 第 241-273 行；0x1FF79-0x20009），標頭改寫由該票處理；函式名稱已由詞彙補充請求 15 更正。本單位不動標頭，因為標頭要與 Ghidra plate 一起改。
 
 ## 套用
 
@@ -85,7 +85,7 @@ enum inventory_grid_highlight {
 ```
 
 ```c
-/* active_idx of fd2_render_chapter_status_panel_segments: the title main menu
+/* active_idx of fd2_render_title_menu_options: the title main menu
  * option drawn selected, or this value to draw every option unselected (the
  * blink when an option is chosen). */
 enum title_menu_highlight {
@@ -98,7 +98,7 @@ enum title_menu_highlight {
    - 第 396 行 `                (void *)(src_y_skip * 0x140 + src_buffer + 0x91c + row * 0x140),` 改成 `                (void *)(src_y_skip * 0x140 + src_buffer + PIXEL_ADDR(0, SCREEN_PITCH, 0x5c, 7) + row * 0x140),`。同一行與第 395 行的其他數字（0x140、第 395 行的 0x5c）不改。
 3. **src/gfx/rndstat.c**（`fd2_render_hp_or_mp_bar_proportional`）第 606 行 `        segments = (uint32)(((int32)current * 0x65) / (int32)max) + 1;` 改成 `        segments = (uint32)(((int32)current * (int)(STAT_BAR_FULL_SEGMENTS - 1)) / (int32)max) + 1;`。
 4. **src/ui_menu/status.c**：第 216 行（`fd2_open_status_screen_with_slide_in`）`    fd2_render_inventory_item_grid(char_idx, -1,` 改成 `    fd2_render_inventory_item_grid(char_idx, INVENTORY_GRID_NO_HIGHLIGHT,`；第 1000 行（`fd2_equip_unequip_inventory_menu`）`            fd2_render_inventory_item_grid(char_idx, -1,` 改成 `            fd2_render_inventory_item_grid(char_idx, INVENTORY_GRID_NO_HIGHLIGHT,`。第 866 行不改。
-5. **src/anim/aniend.c** 第 316 行 `        fd2_render_chapter_status_panel_segments((uint32)ptr_00, 0xFFFFFFFF, menu_options);` 改成 `        fd2_render_chapter_status_panel_segments((uint32)ptr_00, TITLE_MENU_NO_HIGHLIGHT, menu_options);`。第 278-280 行的註解不改。
+5. **src/anim/aniend.c** 第 316 行 `        fd2_render_title_menu_options((uint32)ptr_00, 0xFFFFFFFF, menu_options);` 改成 `        fd2_render_title_menu_options((uint32)ptr_00, TITLE_MENU_NO_HIGHLIGHT, menu_options);`。第 278-280 行的註解不改。
 6. 不改的：src/ui_menu/status.c 第 282、285、297、300、318、321 行與 src/anim/aniwalk.c 第 719、729 行的 5 與 7；src/gfx/rndstat.c 第 233、235、729、731 行的 0x17、0x1a；第 816 行的 0x9d；各處 `fd2_paint_portrait_to_dialog_area(0)`、`(1)`、`(3)` 與 `paint_idx = 1`。函式標頭註解都不改。
 7. tests/：套用前以 `grep -rn "stat_bar_geometry\|STAT_BAR_\|inventory_grid_highlight\|INVENTORY_GRID_NO_HIGHLIGHT\|title_menu_highlight\|TITLE_MENU_NO_HIGHLIGHT" src tests` 確認沒有撞名（應無結果，除非另一個單位已插入逐字相同的段落）；本設計沒有改名，tests/ 不需修改。
 8. 修改的 .c 都只 include `fd2.h`，由它帶入 gfx.h，不需改 include。
@@ -127,7 +127,7 @@ enum title_menu_highlight {
 | param:fd2_paint_status_panel_layer_right#0 | 0x56 | 1 | STATUS_PANEL_HEIGHT | 00018320, 0001832e-00018332, 00018392 | 右上面板的列數，負的列位移加上它得到仍在畫面內的列數 |
 | param:fd2_paint_status_panel_layer_right#1 | 0x5c | 1 | 0x5c | 0001837d, 00018381, 00018384, 0001835a | 右上面板的目的欄（畫面座標），保留字面 |
 | param:fd2_paint_status_panel_layer_right#2 | 0x91c | 1 | PIXEL_ADDR(0, SCREEN_PITCH, 0x5c, 7) | 00018356, 0001835a, 0001835f, 0001836b, 0001836e | 來源緩衝區中右上面板的左上角：第 7 列第 0x5C 欄 |
-| param:fd2_render_chapter_status_panel_segments#1 | 0xffffffff | 1 | TITLE_MENU_NO_HIGHLIGHT | 0001fef8, 0001fefe, 0001ff88, 0001ffb7, 0001ffe6 | 標題主選單全部選項畫成未選取的哨兵（確定選項時的閃爍） |
+| param:fd2_render_title_menu_options#1 | 0xffffffff | 1 | TITLE_MENU_NO_HIGHLIGHT | 0001fef8, 0001fefe, 0001ff88, 0001ffb7, 0001ffe6 | 標題主選單全部選項畫成未選取的哨兵（確定選項時的閃爍） |
 | param:fd2_render_hp_or_mp_bar_proportional#3 | 0x65 | 1 | STAT_BAR_FULL_SEGMENTS - 1 | 000187ad, 000187b4, 000187b7, 000187bb, 00017dc1, 00017ddb, 00017df4 | 目前值 × 0x65 ÷ 最大值 + 1 的乘數：滿格段數 0x66 減去保底的 1 段；有號乘除寫成 (int)(STAT_BAR_FULL_SEGMENTS - 1) |
 | param:fd2_render_terrain_info_hud_panel#1 | 0x9d | 1 | 0x9d | 0001ad64, 0001ad6a, 0001ad6c | 地形資訊面板頂端的列（畫面座標），保留字面 |
 

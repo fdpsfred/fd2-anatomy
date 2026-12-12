@@ -49,7 +49,7 @@
 
 ### 4. 標題主選單精靈表 `enum title_menu_sprite`（gfx.h，FDOTHER.DAT[7]，`FDOTHER_TITLE_MENU_SPRITES`）
 
-`fd2_title_attract_and_main_menu` 0x1FD3D 以 0 畫全畫面面板（保留字面 0，理由同上）。`fd2_render_chapter_status_panel_segments`（0x1FF79）第 i 個選項預設畫 2i+1，第 2 個參數等於 i 時改畫 2i+2（0x1FF83/0x1FF8F、0x1FFB2/0x1FFBE、0x1FFE1/0x1FFED），三列在 0xACD81、0xAD8C1、0xAE401。精靈 1～6 的寬高是兩兩一組（61×7、62×7、62×8）。選項 i 是主選單的第 i 個選項：選單迴圈回傳選中的索引，`fd2_main_menu_dispatcher` 0x25ECD 為 0 時開新遊戲（0x25ED6 章號清 0）、0x25F3F 為 1 時載入 FDOTHER.DAT 0xD 進存檔選擇畫面、其他是讀戰場存檔（rest_life_main 設計第 3 項）。命名 `TITLE_MENU_SPRITE_NEW_GAME`、`_NEW_GAME_SELECTED`、`TITLE_MENU_SPRITE_LOAD_SLOT`、`_LOAD_SLOT_SELECTED`、`TITLE_MENU_SPRITE_LOAD_BATTLE_SAVE`、`_LOAD_BATTLE_SAVE_SELECTED`。
+`fd2_title_attract_and_main_menu` 0x1FD3D 以 0 畫全畫面面板（保留字面 0，理由同上）。`fd2_render_title_menu_options`（0x1FF79）第 i 個選項預設畫 2i+1，第 2 個參數等於 i 時改畫 2i+2（0x1FF83/0x1FF8F、0x1FFB2/0x1FFBE、0x1FFE1/0x1FFED），三列在 0xACD81、0xAD8C1、0xAE401。精靈 1～6 的寬高是兩兩一組（61×7、62×7、62×8）。選項 i 是主選單的第 i 個選項：選單迴圈回傳選中的索引，`fd2_main_menu_dispatcher` 0x25ECD 為 0 時開新遊戲（0x25ED6 章號清 0）、0x25F3F 為 1 時載入 FDOTHER.DAT 0xD 進存檔選擇畫面、其他是讀戰場存檔（rest_life_main 設計第 3 項）。命名 `TITLE_MENU_SPRITE_NEW_GAME`、`_NEW_GAME_SELECTED`、`TITLE_MENU_SPRITE_LOAD_SLOT`、`_LOAD_SLOT_SELECTED`、`TITLE_MENU_SPRITE_LOAD_BATTLE_SAVE`、`_LOAD_BATTLE_SAVE_SELECTED`。
 
 ### 5. 版面位移 `enum ui_sprite_layout`（gfx.h）
 
@@ -92,9 +92,9 @@ followups.tsv 沒有內容。其他紀錄「## 交出的事項」中交給本單
 
 ## 交出的事項
 
-- 給逐函式改寫（第 36 張）：下列標頭註解與名稱和本設計矛盾，改寫該函式時更正（本單位只換常數，不動函式標頭，以免與 Ghidra plate 不一致）——src/gfx/rndstat.c `fd2_render_decimal_number_to_buffer` 標頭的「MAX」「99+」與顏色（0x18813、0x18838）、`fd2_render_number_red_when_full` 標頭的「red」與區域變數 `color`（0x18767、0x18776）、`fd2_render_full_char_stat_panel` 標頭的顏色與區域變數 `color`、`dx_color`（0x180FD-0x18178）、`fd2_render_party_status_overview_content` 標頭的四個標籤說明（0x1B432-0x1B491）、`fd2_render_chapter_status_panel_segments` 標頭的「chapter-overview status tabs」（它是標題主選單的三個選項，0x1FF79）；src/ui_menu/shop.c `fd2_pick_stat_compare_color` 標頭的顏色（0x2EF9D-0x2EFB1）；src/gfx/rndmenu.c 第 731 行「orange (colour 0x77)」（0x30B54）；src/anim/anicombt.c `fd2_show_damage_number` 標頭把 0x5E／0x69 寫成字元 '^'／'i' 與紅綠色（實際是白色與綠色兩組飄浮數字，且 0x5E 組也用於道具的永久能力提升 0x210DF；0x1E0DB、0x1E1BD）、`fd2_animate_combat_speech_bubbles` 標頭的「speech-bubble」（0x1EB64）。
+- 給逐函式改寫（第 36 張）：下列標頭註解與名稱和本設計矛盾，改寫該函式時更正（本單位只換常數，不動函式標頭，以免與 Ghidra plate 不一致）——src/gfx/rndstat.c `fd2_render_decimal_number_to_buffer` 標頭的「MAX」「99+」與顏色（0x18813、0x18838）、`fd2_render_number_red_when_full` 標頭的「red」與區域變數 `color`（0x18767、0x18776）、`fd2_render_full_char_stat_panel` 標頭的顏色與區域變數 `color`、`dx_color`（0x180FD-0x18178）、`fd2_render_party_status_overview_content` 標頭的四個標籤說明（0x1B432-0x1B491）、`fd2_render_title_menu_options` 標頭的「chapter-overview status tabs」（它是標題主選單的三個選項，0x1FF79）；src/ui_menu/shop.c `fd2_pick_stat_compare_color` 標頭的顏色（0x2EF9D-0x2EFB1）；src/gfx/rndmenu.c 第 731 行「orange (colour 0x77)」（0x30B54）；src/anim/anicombt.c `fd2_show_damage_number` 標頭把 0x5E／0x69 寫成字元 '^'／'i' 與紅綠色（實際是白色與綠色兩組飄浮數字，且 0x5E 組也用於道具的永久能力提升 0x210DF；0x1E0DB、0x1E1BD）、`fd2_animate_combat_speech_bubbles` 標頭的「speech-bubble」（0x1EB64）。
 - 給逐函式改寫（第 36 張）：以位移表位移直接取精靈的地方可改用本設計的常數（`sheet + 6 + 索引 × 4`），它們是其他單位的 `array_elem`／`field_offset` 紀錄，本單位不改——UI 精靈表 +0x56（索引 0x14，狀態畫面右上面板，0x17F31 等與 src/gfx/rndstat.c 第 154 行、src/ui_menu/promote.c 第 776 行）、+0x5A（0x15，下方面板）、+0x5E（0x16，src/gfx/rndstat.c 第 726 行）、+0x20E（0x82，src/gfx/rndstat.c 第 820 行）；選單畫面圖集 +0x4A（`MENU_SCREEN_SPRITE_SCROLL_NONE`，0x2DADF、0x2DB3D、0x2DB74、0x2DBC2，src/gfx/rndmenu.c 第 113、128、132、147 行一帶）與 +0x4E～+0x5E（0x12～0x16，`fd2_render_party_roster_with_item_stat_preview` 0x2ED35-0x2EE89）。要命名時把對應索引加進本設計的 enum。
-- 給編排者（第 74 張，函式改名）：`fd2_animate_combat_speech_bubbles`（0x1EB05）播的是戰鬥面板展開動畫（「## 重大翻案」第 6 項），`fd2_render_chapter_status_panel_segments`（0x1FF79）畫的是標題主選單的選項；兩個函式名稱與行為不符。依據：0001eb64, 0001ff83。
+- 給編排者（第 74 張，函式改名）：`fd2_animate_combat_speech_bubbles`（0x1EB05）播的是戰鬥面板展開動畫（「## 重大翻案」第 6 項），函式名稱與行為不符；`fd2_render_title_menu_options`（0x1FF79）畫的是標題主選單的選項，名稱已由詞彙補充請求 15 更正。依據：0001eb64, 0001ff83。
 - 給痕跡調查（第 68 張）：`fd2_render_inventory_item_grid` 0x18505-0x1850C 對類型 ≥ 0x20 的道具也在旗標 0x40 時把框加 3，結果是攻擊力圖示 0x40；推論消耗品不會有已裝備旗標，這條路徑不會走到，未驗證。依據：00018500, 00018505, 0001850c。
 
 ## 套用

@@ -895,7 +895,7 @@ void fd2_render_party_status_overview_content(uint32 dst_surface, uint32 stride)
 }
 
 /* ----------------------------------------------------------------
- * fd2_render_chapter_status_panel_segments @ 0x1ff79 (1 caller)
+ * fd2_render_title_menu_options @ 0x1ff79 (1 caller)
  *
  * Render the chapter-overview status "tabs" (up to 3 segments). Each
  * segment is one indexed sprite blitted at a fixed framebuffer row offset
@@ -925,7 +925,7 @@ void fd2_render_party_status_overview_content(uint32 dst_surface, uint32 stride)
  * (> 1 / > 2), matching the binary's JNZ / JLE. The binary's __CHK(0x14)
  * stack-probe prologue is compiler-generated and omitted here.
  * ---------------------------------------------------------------- */
-void fd2_render_chapter_status_panel_segments(uint32 sheet, uint32 active_idx,
+void fd2_render_title_menu_options(uint32 sheet, uint32 active_idx,
                                               uint32 segment_count)
 {
     uint32 sprite_idx;

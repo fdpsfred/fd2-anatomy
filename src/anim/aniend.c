@@ -279,9 +279,9 @@ int /* enum title_menu_choice */ fd2_title_attract_and_main_menu(void)
        active_idx_var (the EBP state register) is mutated in place by each
        arrow branch; the commit branch sets exit_flag. The middle arg
        0xFFFFFFFF passed in Phase 10 is the "no highlight" sentinel. */
-    fd2_render_chapter_status_panel_segments((uint32)ptr_00, 0, menu_options);
+    fd2_render_title_menu_options((uint32)ptr_00, 0, menu_options);
     while (exit_flag == 0) {
-        fd2_render_chapter_status_panel_segments((uint32)ptr_00, active_idx_var, menu_options);
+        fd2_render_title_menu_options((uint32)ptr_00, active_idx_var, menu_options);
 #ifdef FD2_REPLAY
         fd2_replay_pump();   /* non-polling read: ensure a scripted key is ready */
 #endif
@@ -314,9 +314,9 @@ int /* enum title_menu_choice */ fd2_title_attract_and_main_menu(void)
 
     /* Phase 10 -- commit highlight blink */
     for (i = 0; i < 4; i++) {
-        fd2_render_chapter_status_panel_segments((uint32)ptr_00, TITLE_MENU_NO_HIGHLIGHT, menu_options);
+        fd2_render_title_menu_options((uint32)ptr_00, TITLE_MENU_NO_HIGHLIGHT, menu_options);
         delay(0x50);
-        fd2_render_chapter_status_panel_segments((uint32)ptr_00, active_idx_var, menu_options);
+        fd2_render_title_menu_options((uint32)ptr_00, active_idx_var, menu_options);
         delay(0x50);
     }
 

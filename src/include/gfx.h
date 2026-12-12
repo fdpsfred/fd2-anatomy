@@ -345,7 +345,7 @@ enum inventory_grid_highlight {
     INVENTORY_GRID_NO_HIGHLIGHT = -1
 };
 
-/* active_idx of fd2_render_chapter_status_panel_segments: the title main menu
+/* active_idx of fd2_render_title_menu_options: the title main menu
  * option drawn selected, or this value to draw every option unselected (the
  * blink when an option is chosen). */
 enum title_menu_highlight {
@@ -820,7 +820,7 @@ void fd2_render_full_char_stat_panel(uint32 char_idx, uint32 overlay_buffer);
 void fd2_render_inventory_item_grid(uint32 char_idx, int highlight_slot, uint32 dst_buf);
 void fd2_paint_portrait_to_dialog_area(uint32 frame);
 void fd2_render_horizontal_bar_segments(uint32 dst_offset, uint32 dst_pitch, uint32 filled_count, uint32 sprite_base);
-void fd2_render_chapter_status_panel_segments(uint32 sheet, uint32 active_idx, uint32 segment_count);
+void fd2_render_title_menu_options(uint32 sheet, uint32 active_idx, uint32 segment_count);
 void fd2_render_terrain_info_hud_panel(uint32 buf, uint32 stride);
 void fd2_render_decimal_number_to_buffer(uint32 dst, uint32 dst_pitch, int32 value, uint32 digit_set, int32 digit_count);
 void fd2_render_hp_or_mp_bar_proportional(uint32 dst_off, uint32 pitch, uint32 sprite_base, uint32 current, uint32 max);

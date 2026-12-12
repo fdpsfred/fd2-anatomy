@@ -2018,7 +2018,7 @@ void fd2_grant_spell_to_char(uint32 char_idx, uint32 spell_id)
 /* Recording fakes for the two not-yet-emitted callees of
  * fd2_title_attract_and_main_menu (src/anim/aniend.c):
  *   fd2_display_cinematic_image_with_fade  -> anim/anicine.c (future)
- *   fd2_render_chapter_status_panel_segments -> gfx/rndstat.c (future)
+ *   fd2_render_title_menu_options -> gfx/rndstat.c (future)
  * The ending driver itself is a Phase-9 integration target (writes VGA at
  * 0xA0000, blocks on INT 16h), so these fakes only satisfy the linker; the
  * aniend unit tests exercise the isolable Phase-8 save decision directly. */
@@ -2031,7 +2031,7 @@ void fd2_display_cinematic_image_with_fade(uint32 stage1_img_idx, uint32 stage1_
     (void)stage2_src_x; (void)stage2_src_row;
 }
 int    g_render_status_panel_calls = 0;
-void fd2_render_chapter_status_panel_segments(uint32 panel_sheet, uint32 active_idx,
+void fd2_render_title_menu_options(uint32 panel_sheet, uint32 active_idx,
                                               uint32 menu_options)
 {
     g_render_status_panel_calls++;

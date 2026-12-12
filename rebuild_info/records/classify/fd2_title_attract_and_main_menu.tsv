@@ -1,5 +1,5 @@
 key	class	target	basis	judge	note	range
-I:0001f8a5:1	plain_value	選單選項數的初值 1（只有第一個選項）	0001f8a5,0001fe1b,0001fe24	agent	寫入框架 −0x1C；存檔檢查通過時改成 2 或 3（0x1FDF4、0x1FE07），之後以第 3 個參數傳給 fd2_render_chapter_status_panel_segments（callee 紀錄：要畫的段數）	
+I:0001f8a5:1	plain_value	選單選項數的初值 1（只有第一個選項）	0001f8a5,0001fe1b,0001fe24	agent	寫入框架 −0x1C；存檔檢查通過時改成 2 或 3（0x1FDF4、0x1FE07），之後以第 3 個參數傳給 fd2_render_title_menu_options（callee 紀錄：要畫的段數）	
 S:0001f8a5:W	local_var	框架 −0x1C（int32）：選單的選項數（1～3）	0001f8a5,0001fdf4,0001fe07	agent	[ESP+0x50]，四個 PUSH 與 SUB ESP,0x5C 後 ESP 為入口 −0x6C，即 −0x1C	
 I:0001f8ad:1	flag_value	選單結束旗標的初值 0（假）	0001f8ad,0001fe2c,0001fe31	agent	寫入框架 −0x2C；0x1FEE3 按下確定鍵時設 1，0x1FE2C 不為 0 時離開選單迴圈	
 S:0001f8ad:W	local_var	框架 −0x2C（int32）：選單迴圈的結束旗標	0001f8ad,0001fe2c,0001fee3	agent	[ESP+0x40] 即 −0x2C	
@@ -129,7 +129,7 @@ I:0001fc92:0	plain_value	delay 的第 1 個參數：等待的毫秒數，值 0x6
 S:0001fcaa:R	local_var	框架 −0x28（int32）：標題圖像與五段捲動圖像共用的載入緩衝區指標	0001fcaa,0001fcae	agent	[ESP+0x44] 即 −0x28；最後一段（或按鍵提前結束時已載入的最後一段）捲動圖像緩衝區，以 free 釋放	
 I:0001fcb6:0	named_const	`FDOTHER_TITLE_MENU_SPRITES`	0001fcb6,0001fcc1,0001fcc6,0001fccb	agent	遊戲資源 ID：成為 fd2_load_dat_resource 的第 3 個參數，回傳值同時存入 EBX 與框架 −0x24 【中性寫法】FDOTHER.DAT 資源編號 7（選單面板精靈表）；src/ 寫成字面值 7，沒有具名常數	
 S:0001fcb8:R	local_var	框架 −0x24（int32）：選單面板精靈表的指標（初值 0，0x1FCCB 存入 FDOTHER.DAT 第 7 項）；這時仍是初值 0	0001fcb6,0001fcb8,0001fcc1	agent	PUSH 0x7 後 ESP 為入口 −0x70，[ESP+0x4C] 即 −0x24；成為 fd2_load_dat_resource 的第 2 個參數（callee 紀錄：0 時不釋放）；src/ 寫成字面值 0	
-S:0001fccb:W	local_var	框架 −0x24（int32）：選單面板精靈表的指標（初值 0，0x1FCCB 存入 FDOTHER.DAT 第 7 項）	0001fcc1,0001fccb,0001fe20,0001ff4a	agent	存選單面板精靈表；之後以第 1 個參數傳給 fd2_render_chapter_status_panel_segments，結束前 0x1FF4E 釋放	
+S:0001fccb:W	local_var	框架 −0x24（int32）：選單面板精靈表的指標（初值 0，0x1FCCB 存入 FDOTHER.DAT 第 7 項）	0001fcc1,0001fccb,0001fe20,0001ff4a	agent	存選單面板精靈表；之後以第 1 個參數傳給 fd2_render_title_menu_options，結束前 0x1FF4E 釋放	
 I:0001fccf:0	named_const	`FDOTHER_TITLE_MENU_PALETTE`	0001fccf,0001fcd1,0001fcdc,0001fce4	agent	遊戲資源 ID：成為 fd2_load_dat_resource 的第 3 個參數，回傳值寫回 0x53A65 【中性寫法】FDOTHER.DAT 資源編號 8（選單面板的調色盤）；src/ 寫成字面值 8，沒有具名常數	
 I:0001fce9:0	named_const	`SCREEN_SIZE`	0001fce9,0001fcf5	agent	畫面幾何：成為 memset 的第 3 個參數（長度） 【中性寫法】VGA mode 13h 整個畫面的 byte 數 0xFA00（320×200 = 64000）；src/ 寫成字面值 64000，沒有具名常數	
 I:0001fcee:0	plain_value	填入值 0	0001fcee,0001fcf5	agent	成為 memset 的第 2 個參數，畫面清成色 0	
@@ -146,7 +146,7 @@ S:0001fd20:R	local_var	框架 −0x18（int32）：FDOTHER.DAT 第 0x4D 項音�
 I:0001fd2c:0	named_const	`VGA_DAC_LEVEL_COUNT`	0001fd2c,0001fd35	agent	成為 fd2_set_vga_palette_range_with_add 的第 3 個參數（callee 紀錄：加到每個分量的亮度量，大於 0x3F 時寫 0x3F）；面板先在全白色盤下畫出，之後 0x1FD56 起的迴圈從淡藍白漸變到原色 【中性寫法】加亮量 0x40：加到每個分量後都超過 0x3F 而截成 0x3F（全白）；src/ 寫成字面值 0x40，沒有具名常數	
 I:0001fd2e:0	named_const	`VGA_DAC_LAST_INDEX`	0001fd2e,0001fd35	agent	成為 fd2_set_vga_palette_range_with_add 的第 2 個參數（callee 紀錄：最後一個要寫入的色盤索引，包含） 【中性寫法】色盤最後一個索引 0xFF（256 色色盤的最大索引）；src/ 寫成字面值 0xFF，沒有具名常數	
 I:0001fd33:0	plain_value	色盤第一個索引，值 0	0001fd33,0001fd35	agent	成為 fd2_set_vga_palette_range_with_add 的第 1 個參數	
-I:0001fd3d:0	named_const	`0`	0001fd3d,0001fd4a	agent	第一個推入、成為 fd2_blit_indexed_sprite_rle 的第 4 個參數（callee 紀錄：精靈表中的精靈索引）；fd2_render_chapter_status_panel_segments 另以索引 2i+1、2i+2 畫各段 【中性寫法】選單面板精靈表的精靈索引 0（面板底圖）；src/ 寫成字面值 0，沒有具名常數	
+I:0001fd3d:0	named_const	`0`	0001fd3d,0001fd4a	agent	第一個推入、成為 fd2_blit_indexed_sprite_rle 的第 4 個參數（callee 紀錄：精靈表中的精靈索引）；fd2_render_title_menu_options 另以索引 2i+1、2i+2 畫各段 【中性寫法】選單面板精靈表的精靈索引 0（面板底圖）；src/ 寫成字面值 0，沒有具名常數	
 I:0001fd40:0	named_const	`SCREEN_PITCH`	0001fd40,0001fd4a	agent	畫面幾何：成為 fd2_blit_indexed_sprite_rle 的第 2 個參數（callee 紀錄：目的緩衝區的列距）；第 3 個參數是精靈表 EBX 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
 I:0001fd45:0	named_const	`SCREEN_BASE`	0001fd45,0001fd4a	agent	硬體位址：成為 fd2_blit_indexed_sprite_rle 的第 1 個參數（callee 紀錄：目的緩衝區的基底線性位址） 【中性寫法】VGA mode 13h 畫面緩衝區的線性位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	
 I:0001fd56:0	plain_value	目標色的 B 分量 0x3F	0001fd56,0001fd64	agent	第一個推入、成為 fd2_interpolate_palette_range_toward_color 的第 6 個參數；目標色 (0x38,0x3C,0x3F) 是淡藍白	
@@ -171,12 +171,12 @@ I:0001fe00:1	named_const	`SAVE_SLOT_EMPTY`	0001fe00,0001fe05,0001fe07	agent	哨�
 I:0001fe07:1	plain_value	選單選項數 3	0001fe07,0001fe1b	agent	存檔章節編號不是 0xFF 時寫入框架 −0x1C	
 S:0001fe07:W	local_var	框架 −0x1C（int32）：選單的選項數（1～3）	0001fe07,0001fe1b	agent	[ESP+0x50] 即 −0x1C	
 S:0001fe0f:R	local_var	框架 −0x30（int32）：存檔讀取緩衝區的指標	0001fe0f,0001fe13	agent	[ESP+0x3C] 即 −0x30；以 free 釋放存檔緩衝區	
-S:0001fe1b:R	local_var	框架 −0x1C（int32）：選單的選項數（1～3）	0001fe1b,0001fe24	agent	[ESP+0x50] 即 −0x1C；第一個推入、成為 fd2_render_chapter_status_panel_segments 的第 3 個參數（callee 紀錄：要畫的段數）	
-S:0001fe20:R	local_var	框架 −0x24（int32）：選單面板精靈表的指標（初值 0，0x1FCCB 存入 FDOTHER.DAT 第 7 項）	0001fe1b,0001fe1f,0001fe20,0001fe24	agent	兩個 PUSH 後 ESP 為入口 −0x74，[ESP+0x50] 即 −0x24；成為 fd2_render_chapter_status_panel_segments 的第 1 個參數（callee 紀錄：精靈表起點位址）；第 2 個參數是 EBP（初值 0，目前選取的段）	
+S:0001fe1b:R	local_var	框架 −0x1C（int32）：選單的選項數（1～3）	0001fe1b,0001fe24	agent	[ESP+0x50] 即 −0x1C；第一個推入、成為 fd2_render_title_menu_options 的第 3 個參數（callee 紀錄：要畫的段數）	
+S:0001fe20:R	local_var	框架 −0x24（int32）：選單面板精靈表的指標（初值 0，0x1FCCB 存入 FDOTHER.DAT 第 7 項）	0001fe1b,0001fe1f,0001fe20,0001fe24	agent	兩個 PUSH 後 ESP 為入口 −0x74，[ESP+0x50] 即 −0x24；成為 fd2_render_title_menu_options 的第 1 個參數（callee 紀錄：精靈表起點位址）；第 2 個參數是 EBP（初值 0，目前選取的段）	
 I:0001fe2c:1	flag_value	與旗標假 0 比較：選單結束旗標仍為假時繼續選單迴圈	0001fe2c,0001fe31	agent	不為 0 時跳到 0x1FEF0 的確定閃爍	
 S:0001fe2c:R	local_var	框架 −0x2C（int32）：選單迴圈的結束旗標	0001fe2c,0001fe31	agent	[ESP+0x40] 即 −0x2C	
-S:0001fe37:R	local_var	框架 −0x1C（int32）：選單的選項數（1～3）	0001fe37,0001fe40	agent	成為 fd2_render_chapter_status_panel_segments 的第 3 個參數	
-S:0001fe3c:R	local_var	框架 −0x24（int32）：選單面板精靈表的指標（初值 0，0x1FCCB 存入 FDOTHER.DAT 第 7 項）	0001fe37,0001fe3b,0001fe3c,0001fe40	agent	兩個 PUSH 後 [ESP+0x50] 即 −0x24；成為 fd2_render_chapter_status_panel_segments 的第 1 個參數，第 2 個參數是目前選取的 EBP	
+S:0001fe37:R	local_var	框架 −0x1C（int32）：選單的選項數（1～3）	0001fe37,0001fe40	agent	成為 fd2_render_title_menu_options 的第 3 個參數	
+S:0001fe3c:R	local_var	框架 −0x24（int32）：選單面板精靈表的指標（初值 0，0x1FCCB 存入 FDOTHER.DAT 第 7 項）	0001fe37,0001fe3b,0001fe3c,0001fe40	agent	兩個 PUSH 後 [ESP+0x50] 即 −0x24；成為 fd2_render_title_menu_options 的第 1 個參數，第 2 個參數是目前選取的 EBP	
 M:0001fe48:W	global	`data_fd2_input_key_input_mode`	0001fe40,0001fe48,0001fe4f,0001fe54,0001fe59,0001fe5b	agent	1 byte 寫入立即數 0x10（讀取延伸鍵盤按鍵）；主選單迴圈每輪呼叫 0x1FF79 重畫選單後寫入，沒有先檢查按鍵緩衝區，隨即以 int386(0x16, 0x53A8D, 0x53A8D) 阻塞讀鍵（0x36D98） 【中性寫法】`data_fd2_input_int16_regs`（0x53A8D，Watcom union REGS）+1 的 AH byte（`h.ah`）：INT 16h 的輸入 AH（功能號）	
 I:0001fe48:1	named_const	`BIOS_KBD_READ_EXTENDED_KEY`	0001fe48,0001fe4f-0001fe5b	agent	硬體介面：0x53A8E 是 0x53A8D 起 REGS 的 AH；之後以同一個 REGS 位址呼叫 int386(0x16)，返回後 AH 是掃描碼、AL 是 ASCII 【中性寫法】INT 16h 的功能號 0x10（讀取擴充鍵盤按鍵，等待按鍵）寫入 AH 槽 `data_fd2_input_key_input_mode`；src/ 寫成字面值 0x10，沒有具名常數	
 I:0001fe59:0	named_const	`INT_BIOS_KEYBOARD`	0001fe59,0001fe5b	agent	硬體介面：成為 int386 的第 1 個參數，第 2、3 個參數都是 0x53A8D（`data_fd2_input_int16_regs`） 【中性寫法】中斷號 0x16（BIOS 鍵盤服務）；src/ 寫成字面值 0x16，沒有具名常數	
@@ -199,12 +199,12 @@ I:0001fed5:0	named_const	`1`	0001fed5,0001fedb	agent	成為 fd2_play_sfx_with_ha
 S:0001fed7:R	local_var	框架 −0x18（int32）：FDOTHER.DAT 第 0x4D 項音效庫緩衝區的指標	0001fed3,0001fed5,0001fed7,0001fedb	agent	兩個 PUSH 後 [ESP+0x5C] 即 −0x18；成為 fd2_play_sfx_with_handle 的第 1 個參數	
 I:0001fee3:1	flag_value	選單結束旗標真（1）	0001fee3,0001fe2c	agent	按下確定鍵後寫入框架 −0x2C，回到 0x1FE2C 時離開選單迴圈	
 S:0001fee3:W	local_var	框架 −0x2C（int32）：選單迴圈的結束旗標	0001fee3,0001fe2c	agent	[ESP+0x40] 即 −0x2C	
-S:0001fef4:R	local_var	框架 −0x1C（int32）：選單的選項數（1～3）	0001fef4,0001fefe	agent	[ESP+0x50] 即 −0x1C；成為 fd2_render_chapter_status_panel_segments 的第 3 個參數	
-I:0001fef8:0	named_const	`TITLE_MENU_NO_HIGHLIGHT`	0001fef8,0001fefe	agent	哨兵值：成為第 2 個參數（callee 紀錄：呼叫者在選單閃爍時傳 −1 讓全部段畫成未選取） 【中性寫法】fd2_render_chapter_status_panel_segments 的選取段哨兵值 0xFFFFFFFF（−1）：全部段畫成未選取；src/ 寫成字面值 0xFFFFFFFF，沒有具名常數	
-S:0001fefa:R	local_var	框架 −0x24（int32）：選單面板精靈表的指標（初值 0，0x1FCCB 存入 FDOTHER.DAT 第 7 項）	0001fef4,0001fef8,0001fefa,0001fefe	agent	兩個 PUSH 後 [ESP+0x50] 即 −0x24；成為 fd2_render_chapter_status_panel_segments 的第 1 個參數	
+S:0001fef4:R	local_var	框架 −0x1C（int32）：選單的選項數（1～3）	0001fef4,0001fefe	agent	[ESP+0x50] 即 −0x1C；成為 fd2_render_title_menu_options 的第 3 個參數	
+I:0001fef8:0	named_const	`TITLE_MENU_NO_HIGHLIGHT`	0001fef8,0001fefe	agent	哨兵值：成為第 2 個參數（callee 紀錄：呼叫者在選單閃爍時傳 −1 讓全部段畫成未選取） 【中性寫法】fd2_render_title_menu_options 的選取段哨兵值 0xFFFFFFFF（−1）：全部段畫成未選取；src/ 寫成字面值 0xFFFFFFFF，沒有具名常數	
+S:0001fefa:R	local_var	框架 −0x24（int32）：選單面板精靈表的指標（初值 0，0x1FCCB 存入 FDOTHER.DAT 第 7 項）	0001fef4,0001fef8,0001fefa,0001fefe	agent	兩個 PUSH 後 [ESP+0x50] 即 −0x24；成為 fd2_render_title_menu_options 的第 1 個參數	
 I:0001ff06:0	plain_value	delay 的第 1 個參數：等待的毫秒數，值 0x50（80）	0001ff06,0001ff08	agent	閃爍中未選取畫面停留 80 毫秒	
-S:0001ff10:R	local_var	框架 −0x1C（int32）：選單的選項數（1～3）	0001ff10,0001ff19	agent	成為 fd2_render_chapter_status_panel_segments 的第 3 個參數	
-S:0001ff15:R	local_var	框架 −0x24（int32）：選單面板精靈表的指標（初值 0，0x1FCCB 存入 FDOTHER.DAT 第 7 項）	0001ff10,0001ff14,0001ff15,0001ff19	agent	兩個 PUSH 後 [ESP+0x50] 即 −0x24；成為 fd2_render_chapter_status_panel_segments 的第 1 個參數，第 2 個參數是確定的 EBP	
+S:0001ff10:R	local_var	框架 −0x1C（int32）：選單的選項數（1～3）	0001ff10,0001ff19	agent	成為 fd2_render_title_menu_options 的第 3 個參數	
+S:0001ff15:R	local_var	框架 −0x24（int32）：選單面板精靈表的指標（初值 0，0x1FCCB 存入 FDOTHER.DAT 第 7 項）	0001ff10,0001ff14,0001ff15,0001ff19	agent	兩個 PUSH 後 [ESP+0x50] 即 −0x24；成為 fd2_render_title_menu_options 的第 1 個參數，第 2 個參數是確定的 EBP	
 I:0001ff21:0	plain_value	delay 的第 1 個參數：等待的毫秒數，值 0x50（80）	0001ff21,0001ff23	agent	閃爍中選取畫面停留 80 毫秒	
 I:0001ff2c:1	plain_value	確定閃爍的次數 4	0001fef0,0001ff2b,0001ff2c,0001ff2f	agent	ESI 從 0 起有號比較，小於 4 時再閃一次	
 I:0001ff36:0	named_const	`SCREEN_SIZE`	0001ff36,0001ff42	agent	畫面幾何：成為 memset 的第 3 個參數（長度） 【中性寫法】VGA mode 13h 整個畫面的 byte 數 0xFA00（320×200 = 64000）；src/ 寫成字面值 64000，沒有具名常數	

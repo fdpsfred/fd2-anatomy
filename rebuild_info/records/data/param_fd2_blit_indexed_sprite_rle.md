@@ -15,7 +15,7 @@
 | 0x2F52C | 0xA3154 | 148 | 39 | 同函式狀態 3 的單格圖（0x2F51F 推入索引 0x17） |
 | 0x2F586 | 0xA2893 | 147 | 32 | 同函式狀態 4 的 9 格動畫（0x2F577-0x2F5A1） |
 | 0x2F61E | 0xA2383 | 131 | 28 | 同函式狀態 5 的 7 格動畫（0x2F60F 起） |
-| 0x1FF9E | 0xACD81 | 129 | 164 | `fd2_render_chapter_status_panel_segments` 第 0 段 |
+| 0x1FF9E | 0xACD81 | 129 | 164 | `fd2_render_title_menu_options` 第 0 段 |
 | 0x1FFCD | 0xAD8C1 | 129 | 173 | 同函式第 1 段（0x1FFAB 段數 > 1 才畫） |
 | 0x1FFFC | 0xAE401 | 129 | 182 | 同函式第 2 段（0x1FFDA 段數 > 2 才畫） |
 
@@ -25,7 +25,7 @@
 
 - UI 精靈表 `data_fd2_ui_anim_sprite_sheet_ptr`（[0x53A81]）：0x186AF 的 0x29（推入後 0x186B1 推入 [0x53A81]）、0x2DE5B 的 0x29（0x2DE5D）、0x18838 的 0x5D（`fd2_render_decimal_number_to_buffer` 在位數為 2（0x1882C）且值大於 99（0x18833）時推入 0x5D，跳到 0x18817 推入 [0x53A81]，是 2 位數溢位時固定使用的精靈；數字圖的基底索引則是呼叫者傳入的第 4 個參數 [ESP+0x3C]，`fd2_render_inventory_item_grid` 傳 `PUSH 0x2a`（0x185E0、0x1861A、0x18645、0x18694），3 位數溢位用基底 +0xA（0x1880F～0x18813））、0x1B432／0x1B44F／0x1B46C／0x1B491 的 0x85～0x88（各自緊接 `PUSH [0x53A81]`）、0x3199F 的 0x89（0x319A4）。
 - 選單畫面圖集 `data_fd2_ui_menu_screen_sprite_atlas_buf_ptr`（[0x54147]）：0x2F51F 的 0x17（0x2F521；同一函式 0x2F4DE、0x2F577、0x2F60F 以 `LEA EAX,[EBX+0x17]` 從同一個 0x17 起算畫格）、0x2E3AC 的 0（0x2E3A7 剛把載入結果存進 [0x54147]，0x2E3AE 推入同一個 EAX）、0x2E5B0 的 0（0x2E5B2）。
-- 標題／結局選單的區域精靈表：0x1FD3D 的 0（0x1FD3F 推入 EBX）；同一張表傳給 `fd2_render_chapter_status_panel_segments`，該函式以第 1 個參數 `[ESP+0x8]` 為表（0x1FF95、0x1FFC4、0x1FFF3），索引 1～6（0x1FF83、0x1FF8F、0x1FFB2、0x1FFBE、0x1FFE1、0x1FFED）是第 i 段未選取 2i+1、選取 2i+2。
+- 標題／結局選單的區域精靈表：0x1FD3D 的 0（0x1FD3F 推入 EBX）；同一張表傳給 `fd2_render_title_menu_options`，該函式以第 1 個參數 `[ESP+0x8]` 為表（0x1FF95、0x1FFC4、0x1FFF3），索引 1～6（0x1FF83、0x1FF8F、0x1FFB2、0x1FFBE、0x1FFE1、0x1FFED）是第 i 段未選取 2i+1、選取 2i+2。
 
 這 18 筆全部退回 `new:consts_ui_sprite_index`。理由：同一張精靈表的索引經 `fd2_blit_indexed_sprite_rle`、`fd2_blit_indexed_sprite`、`fd2_blit_sheet_sprite_at_offset`、`fd2_alloc_and_blit_indexed_sprite_chunk` 等多個繪製函式，以及非參數的路徑（例如 0x2F4DE 的 `LEA [EBX+0x17]`）傳入；以單一繪製函式的參數為單位命名，會把一張表的索引拆在好幾個單位各取一套名稱。object2_00053a81 已把 UI 精靈表的同類索引（包括本單位的 0x29、0x85～0x89）以同樣理由退到 `new:consts_ui_sprite_index`，本單位沿用同一個去處，讓那個單位逐張精靈表決定要命名還是保留字面（例如只在一段演出載入的表，可比照 param_fd2_play_sfx_with_handle 對專用音效庫的做法保留數字）。
 
@@ -47,7 +47,7 @@
 
 ## 交出的事項
 
-- 給 `new:consts_ui_sprite_index`：本單位退回的 18 筆精靈索引，依精靈表分成三張：UI 精靈表 [0x53A81]（0x186AF、0x2DE5B 的 0x29；0x18838 的 0x5D；0x1B432～0x1B491 的 0x85～0x88；0x3199F 的 0x89）、選單畫面圖集 [0x54147]（0x2F51F 的 0x17，與同一函式 0x2F4DE、0x2F577、0x2F60F 的 `LEA [EBX+0x17]` 是同一個畫格起點；0x2E3AC、0x2E5B0 的 0）、標題／結局選單的區域精靈表（0x1FD3D 的 0；`fd2_render_chapter_status_panel_segments` 0x1FF83～0x1FFED 的 1～6，第 i 段 2i+1／2i+2）。命名或保留字面時，同一張表的非參數用法（0x2F4DE 等的 `LEA` 位移）要一併處理。注意 `fd2_render_inventory_item_grid` 0x186A4 的 `ADD EAX,0x5d` 與 0x18598 的 `ADD EDX,0x5d` 是數字的目的 x 位移（與 src/gfx/rndstat.c 的 `col_x + 0x5d` 相同），不是精靈索引，不要與 0x18838 的 0x5D 一起命名；數字圖的基底索引是 0x185E0 等推入的 0x2a（3 位數溢位用 0x2a+0xA，見 0x18813）。
+- 給 `new:consts_ui_sprite_index`：本單位退回的 18 筆精靈索引，依精靈表分成三張：UI 精靈表 [0x53A81]（0x186AF、0x2DE5B 的 0x29；0x18838 的 0x5D；0x1B432～0x1B491 的 0x85～0x88；0x3199F 的 0x89）、選單畫面圖集 [0x54147]（0x2F51F 的 0x17，與同一函式 0x2F4DE、0x2F577、0x2F60F 的 `LEA [EBX+0x17]` 是同一個畫格起點；0x2E3AC、0x2E5B0 的 0）、標題／結局選單的區域精靈表（0x1FD3D 的 0；`fd2_render_title_menu_options` 0x1FF83～0x1FFED 的 1～6，第 i 段 2i+1／2i+2）。命名或保留字面時，同一張表的非參數用法（0x2F4DE 等的 `LEA` 位移）要一併處理。注意 `fd2_render_inventory_item_grid` 0x186A4 的 `ADD EAX,0x5d` 與 0x18598 的 `ADD EDX,0x5d` 是數字的目的 x 位移（與 src/gfx/rndstat.c 的 `col_x + 0x5d` 相同），不是精靈索引，不要與 0x18838 的 0x5D 一起命名；數字圖的基底索引是 0x185E0 等推入的 0x2a（3 位數溢位用 0x2a+0xA，見 0x18813）。
 
 ## 套用
 
@@ -58,7 +58,7 @@ src/ 修改（只把字面值換成常數運算式，FD2.EXE 應逐 byte 不變�
    - `fd2_blit_indexed_sprite_rle(0xA3154, SCREEN_PITCH,` → `fd2_blit_indexed_sprite_rle(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 148, 39), SCREEN_PITCH,`
    - `fd2_blit_indexed_sprite_rle(0xA2893, SCREEN_PITCH,` → `fd2_blit_indexed_sprite_rle(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 147, 32), SCREEN_PITCH,`
    - `fd2_blit_indexed_sprite_rle(0xA2383, SCREEN_PITCH,` → `fd2_blit_indexed_sprite_rle(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 131, 28), SCREEN_PITCH,`
-2. `src/gfx/rndstat.c` `fd2_render_chapter_status_panel_segments` 的三個呼叫，第 1 個引數換掉（其餘引數、函式標頭註解不動）：
+2. `src/gfx/rndstat.c` `fd2_render_title_menu_options` 的三個呼叫，第 1 個引數換掉（其餘引數、函式標頭註解不動）：
    - `fd2_blit_indexed_sprite_rle(0xacd81, SCREEN_PITCH, sheet, sprite_idx);` → `fd2_blit_indexed_sprite_rle(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 129, 164), SCREEN_PITCH, sheet, sprite_idx);`
    - `fd2_blit_indexed_sprite_rle(0xad8c1, SCREEN_PITCH, sheet, sprite_idx);` → `fd2_blit_indexed_sprite_rle(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 129, 173), SCREEN_PITCH, sheet, sprite_idx);`
    - `fd2_blit_indexed_sprite_rle(0xae401, SCREEN_PITCH, sheet, sprite_idx);` → `fd2_blit_indexed_sprite_rle(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 129, 182), SCREEN_PITCH, sheet, sprite_idx);`
