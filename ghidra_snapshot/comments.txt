@@ -6677,21 +6677,36 @@ holds the same character. The slot number is fixed by that pin, so it
 stays a literal.
 
 === 00020aaf [PLATE]
-fd2_chapter_23_post_action — Chapter 23 turn-cycle post-action handler.
+fd2_chapter_23_post_action @ 0x20AAF  (dispatched, 0 direct callers)
 
-Dispatched via per_chapter_post_action_handler[22] @ 0x51B19.
+Chapter 23 turn-cycle post-action handler, reached only through
+data_fd2_chapter_post_action_handler_table[22] (entry @ 0x51B71 of the
+table @ 0x51B19, indexed by data_fd2_chapter_current_chapter_id). The
+dispatch site pushes one cdecl argument (0x1197A PUSH ESI) and cleans
+it with ADD ESP,4 (0x11982); the body never reads it.
 
-NOTE: This chapter does NOT call fd2_check_battle_end_condition — implements
-full win/lose logic itself.
+Like chapter 18, it does not call the default
+fd2_check_battle_end_condition: the whole win/lose decision is made
+here with two independent writes to data_fd2_battle_end_code, in this
+order:
 
-Logic:
-  If runtime_char[0] OR [1] OR [0x10] OR [0x11] dead:
-    game_event_flag @ 0x53ECC = 1 (LOSE).
-  If runtime_char[0x12] dead:
-    game_event_flag = 2 (WIN — overrides LOSE due to fall-through).
+  1. If battle slot 0, 1, 0x10 (Karis) or 0x11 (Rodman) is dead, write
+     BATTLE_END_DEFEAT. The || short-circuits exactly like the
+     original: each slot is checked only while the slots before it
+     are alive.
+  2. If battle slot 0x12 (the Mech Captain leading the enemy) is dead,
+     write BATTLE_END_VICTORY. This check always runs after step 1, so
+     when both hold in the same call the code left behind is
+     BATTLE_END_VICTORY.
 
-Chapter 23 has the largest init/end handlers across all 30 chapters; post-action
-uses custom logic too. Protect 4-char core (0/1/0x10/0x11) + kill boss[0x12] to win.
+The slot numbers are indices into the battle runtime_char array, not
+character ids. Slots 0 and 1 are the first two of the chapter's 16
+party slots, filled from the party roster in order. Slots 0x10 and
+0x11 are spawn records 0 and 1 of the chapter's FDFIELD.DAT deployment
+data (spawn group 0, appended after the party slots when the battle
+data is loaded); slot 0x12 is spawn record 2, the first record of
+spawn group 1, which fd2_chapter_23_init places next. All five values
+come from that chapter's data and stay literal.
 
 === 00020b14 [PLATE]
 fd2_chapter_25_post_action — Chapter 25 turn-cycle post-action handler.
