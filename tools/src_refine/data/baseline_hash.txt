@@ -1,6 +1,6 @@
-0059f771da43dc29ed7755c5504e9990088c08a4a57bfa6fd7eb43c6ee51064b
+7b20c05d3eb035be4fd9bc24e5d383503831712f375382e91cf56071d1e15e5b
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
-# 合併佇列寫入：主線合併 fd2_repaint_settings_dialog_borders 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_repaint_settings_dialog_borders` 的 commit 與它送件的機器碼比對。
+# 合併佇列寫入：主線合併 fd2_composite_chars_with_spell_effect_overlay 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_composite_chars_with_spell_effect_overlay` 的 commit 與它送件的機器碼比對。
 # ADVANCED 2026-12-09 (second): the merged stage-3 units looked at again under WPP386. Seven
 #   functions rewritten toward the original's instructions, behaviour unchanged:
 #   fd2_ai_score_item_use (0x1567E), fd2_blit_animated_tile_at_pos (0x12AC6),
