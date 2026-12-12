@@ -244,12 +244,22 @@ class Spec:
     maxsteps: int = 2_000_000
 
 
-def value_range(text: str) -> list:
-    lo, _, hi = text.partition("-")
-    lo, hi = int(lo, 0), int(hi or lo, 0)
-    if hi < lo:
-        raise ValueError("empty range %s" % text)
-    return list(range(lo, hi + 1))
+def value_range(text: str, top: int = 0xFFFFFFFF) -> list:
+    """`A`, `A-B`, or several of them separated by commas: the values in the order written, each
+    once, none above `top`. A negative argument is written as its uint32 value."""
+    out, spans = [], []
+    for part in text.split(","):
+        lo, _, hi = part.strip().partition("-")
+        lo, hi = int(lo, 0), int(hi or lo, 0)
+        if hi < lo:
+            raise ValueError("empty range %s" % part.strip())
+        if hi > top:
+            raise ValueError("%s is above 0x%X" % (part.strip(), top))
+        if any(lo <= b and a <= hi for a, b in spans):
+            raise ValueError("%s repeats a value of the same line" % part.strip())
+        spans.append((lo, hi))
+        out.extend(range(lo, hi + 1))
+    return out
 
 
 def parse_ref(text: str) -> tuple:
@@ -290,9 +300,7 @@ def parse_spec(md: str, where: str) -> Spec:
             elif key == "arg":
                 spec.args.append("buf" if rest == "buf" else value_range(rest))
             elif key == "seed":
-                spec.seeds = value_range(rest)
-                if spec.seeds[-1] > 0xFFFF:
-                    raise ValueError("the seed is 16 bits")
+                spec.seeds = value_range(rest, 0xFFFF)      # the seed is 16 bits
             elif key == "patch":
                 ref, _, val = rest.partition("=")
                 deref, name, off = parse_ref(ref)

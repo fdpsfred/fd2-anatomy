@@ -179,7 +179,18 @@ class SpecTest(unittest.TestCase):
         self.assertEqual(s.args, ["buf", [16]])
         self.assertEqual(s.patches, [(True, "o", 4, b"\x0a\x0b")])
         self.assertEqual(s.pointers, {("*o", 8)})
-        for bad in ["no block", "```emu\nreturns void\n```", "```emu\nfunction f\n```",
+        # several ranges on one line, in the order written: small positive values together with
+        # negative ones passed as uint32
+        s = emu.parse_spec("```emu\nfunction f\nsnapshots 1\narg 0-2,0xFFFFFFFE-0xFFFFFFFF,7\n"
+                           "seed 0, 0xFFFF\n```", "t")
+        self.assertEqual(s.args, [[0, 1, 2, 0xFFFFFFFE, 0xFFFFFFFF, 7]])
+        self.assertEqual(s.seeds, [0, 0xFFFF])
+        for bad in ["```emu\nfunction f\nsnapshots 1\narg 0-2,2-3\n```",        # 2 twice
+                    "```emu\nfunction f\nsnapshots 1\narg 0-2,\n```",
+                    "```emu\nfunction f\nsnapshots 1\narg 0-0x100000000\n```",  # not 32 bits
+                    "```emu\nfunction f\nsnapshots 1\narg -1\n```",
+                    "```emu\nfunction f\nsnapshots 1\nseed 0,0x10000\n```",
+                    "```emu\nfunction f\nsnapshots 1\nseed 0x10000,0\n```","no block", "```emu\nreturns void\n```", "```emu\nfunction f\n```",
                     "```emu\nfunction f\nsnapshots 31\n```", "```emu\nfunction f\nsnapshots 1\nfoo 1\n```",
                     "```emu\nfunction f\nsnapshots 1\nseed 0-65536\n```",
                     "```emu\nfunction f\nsnapshots 1\nreturns int\n```",
@@ -202,6 +213,10 @@ class SpecTest(unittest.TestCase):
         self.assertEqual(keys[0][1], [1, emu.RAM_SIZE + emu.BUF_STRIDE])
         s = emu.parse_spec("```emu\nfunction f\nsnapshots 1\n```", "t")
         self.assertEqual(emu.run_keys(s), [("-", [], None)])
+        s = emu.parse_spec("```emu\nfunction f\nsnapshots 1\narg 1,0xFFFFFFFF\narg 0-1\n```", "t")
+        self.assertEqual([(k, v) for k, v, _ in emu.run_keys(s)],
+                         [("1,0,-", [1, 0]), ("1,1,-", [1, 1]),
+                          ("ffffffff,0,-", [0xFFFFFFFF, 0]), ("ffffffff,1,-", [0xFFFFFFFF, 1])])
 
     def test_exceptions(self):
         self.assertIn("data_fd2_battle_pathfind_step_stack", emu.load_exceptions())

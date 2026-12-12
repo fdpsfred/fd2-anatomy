@@ -306,6 +306,9 @@ python tools/rewrite_run/merge_queue.py submit --unit <U> [--behavior-fix] [--st
    可以拿來當起點，輸入範圍仍要依 asm 核對。那個函式自己的單位改寫時沿用已有的規格，依改寫後的 src/ 與 asm 核對輸入
    範圍，不足就補。
 
+   以有號值接收的參數（asm 對它做有號除法、算術右移或有號比較），呼叫者可能傳入負值時，規格的 `arg` 要同時列出正值與
+   負值（負值寫成 uint32，例如 `arg 0-1023,0xFFFFFC01-0xFFFFFFFF`）；只有靜態 review 不能代替這一層。
+
    ```
    python tools/emu/emu.py snap --chapters <規格用到的章>
    python tools/emu/emu.py run <函式> --spec rebuild_info/records/emulation/<函式>.md
