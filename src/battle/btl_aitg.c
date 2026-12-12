@@ -236,83 +236,96 @@ int fd2_scan_chars_within_manhattan_range(uint32 center_x, uint32 center_y,
 /* ----------------------------------------------------------------
  * fd2_scan_chars_along_line_with_team_filter @ 0x149F8
  *
- * Walk a straight 4-cardinal line (no diagonals) from (start_x,
- * start_y) toward (target_x, target_y) for up to step_count steps;
- * collect indices of chars found at each in-bounds step that match
- * the team filter into out_buf, returning the hit count.
+ * Walk step_count tiles in a straight line from (start_x, start_y)
+ * toward (target_x, target_y), the start tile itself not included,
+ * and write the runtime_char index of every unit found on a walked
+ * tile that passes the team filter into the byte array at out_buf.
+ * Returns how many indices were written.
  *
- * Direction: pure vertical if start_x == target_x (down when
- * start_y <= target_y, else up), otherwise pure horizontal toward
- * target_x. Steps that fall outside the map bounds are skipped.
+ * The line is vertical when start_x == target_x (down when start_y <=
+ * target_y, up otherwise) and horizontal otherwise (right when
+ * start_x <= target_x, left otherwise); it never goes diagonally. The
+ * walk always takes step_count steps; steps that land outside the map
+ * are skipped, and a step_count of zero or less walks nothing. All
+ * coordinate comparisons are signed.
  *
- * team_filter polarity: 0 collects chars on a non-zero team (enemy
- * of player team 0); non-zero collects team-0 chars. The global
- * battle cursor is driven during the walk and restored on return.
+ * team_filter is two-valued, not an enum team_filter value: 0 collects
+ * the units whose team is not TEAM_ENEMY, any other value collects the
+ * TEAM_ENEMY units.
  *
- * Used for line / piercing targeting: spell 0x1E (the line spell)
- * and long-range projectile items (range_class >= 0x10, where
- * step_count = range_class - 0x10).
+ * The walk moves the battle cursor (fd2_find_char_at_cursor_pos looks
+ * at the cursor tile); the cursor is put back before returning.
+ *
+ * Callers: the AI's item use and item scoring, for items whose
+ * cast_range is RANGE_CODE_STRAIGHT_BASE or more, pass team_filter 0
+ * and step_count cast_range - RANGE_CODE_STRAIGHT_BASE;
+ * fd2_spell_selection_menu_main, for SPELL_SONIC_BLADE, passes 1.
  * ---------------------------------------------------------------- */
 int fd2_scan_chars_along_line_with_team_filter(
     uint32 target_x, uint32 target_y, uint32 out_buf,
     uint32 start_x, uint32 start_y, uint32 step_count,
     uint32 team_filter)
 {
-    uint32 saved_cx;
-    uint32 saved_cy;
-    int step_dx;
-    int step_dy;
+    int step_x;
+    int step_y;
     int hit_count;
+    uint32 saved_cursor_x;
+    uint32 saved_cursor_y;
     int step;
     int char_idx;
-    uint8 *pChar;
+    runtime_char *unit;
 
-    saved_cx = data_fd2_battle_cursor_world_x;
-    saved_cy = data_fd2_battle_cursor_world_y;
-    step_dx = 0;
-    step_dy = 0;
+    step_x = 0;
+    step_y = 0;
     hit_count = 0;
 
+    /* Each branch tests "start > target" and steps back on it, as the
+     * original does (0x14A30, 0x14A46 JLE to the +1 store). */
     if (start_x == target_x) {
-        if ((int)start_y <= (int)target_y) {
-            step_dy = 1;
+        if ((int)start_y > (int)target_y) {
+            step_y = -1;
         } else {
-            step_dy = -1;
+            step_y = 1;
         }
-    } else if ((int)target_x < (int)start_x) {
-        step_dx = -1;
+    } else if ((int)start_x > (int)target_x) {
+        step_x = -1;
     } else {
-        step_dx = 1;
+        step_x = 1;
     }
 
+    saved_cursor_x = data_fd2_battle_cursor_world_x;
+    saved_cursor_y = data_fd2_battle_cursor_world_y;
     data_fd2_battle_cursor_world_x = start_x;
     data_fd2_battle_cursor_world_y = start_y;
 
     for (step = 0; step < (int)step_count; step++) {
-        data_fd2_battle_cursor_world_x += step_dx;
-        data_fd2_battle_cursor_world_y += step_dy;
-        if ((int)data_fd2_battle_cursor_world_x >= 0 &&
-            (int)data_fd2_battle_cursor_world_x <
+        data_fd2_battle_cursor_world_x += step_x;
+        data_fd2_battle_cursor_world_y += step_y;
+        /* Upper bound first, then the sign (0x14AA5-0x14AC0). */
+        if ((int)data_fd2_battle_cursor_world_x <
                 data_fd2_battle_map_width_tiles &&
-            (int)data_fd2_battle_cursor_world_y >= 0 &&
+            (int)data_fd2_battle_cursor_world_x >= 0 &&
             (int)data_fd2_battle_cursor_world_y <
-                data_fd2_battle_map_height_tiles) {
+                data_fd2_battle_map_height_tiles &&
+            (int)data_fd2_battle_cursor_world_y >= 0) {
             char_idx = fd2_find_char_at_cursor_pos();
             if (char_idx != CHAR_IDX_NONE) {
-                pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-                      + char_idx * RUNTIME_CHAR_SIZE;
-                if ((team_filter == 0 && pChar[6] != TEAM_ENEMY) ||
-                    (team_filter != 0 && pChar[6] == TEAM_ENEMY)) {
-                    *(uint8 *)(out_buf + hit_count) =
-                        (uint8)char_idx;
+                unit = &data_fd2_battle_runtime_char_array_ptr[char_idx];
+                /* TEAM_ENEMY is 0: the team byte is tested for truth, which
+                 * compiles to CMP byte [EAX+6],0 as the original does
+                 * (0x14AE4, 0x14AEE); "!= TEAM_ENEMY" would load it with
+                 * MOVZX and TEST. */
+                if ((team_filter == 0 && unit->team) ||
+                    (team_filter != 0 && !unit->team)) {
+                    ((uint8 *)out_buf)[hit_count] = (uint8)char_idx;
                     hit_count++;
                 }
             }
         }
     }
 
-    data_fd2_battle_cursor_world_x = saved_cx;
-    data_fd2_battle_cursor_world_y = saved_cy;
+    data_fd2_battle_cursor_world_x = saved_cursor_x;
+    data_fd2_battle_cursor_world_y = saved_cursor_y;
     return hit_count;
 }
 
