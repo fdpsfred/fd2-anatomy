@@ -16977,16 +16977,28 @@ The +9 store reads turn_counter as a single byte and increments it in 8-bit (MOV
 Stack frame 0x10 (__CHK). No params (1-arg cdecl dispatch ABI; arg unread).
 
 === 00035f5a [PLATE]
-Chapter event handler — dispatch idx 0x50 from per-event handler table at 0x51B91. Triggered in chapter 30. Category: AI setup.
-Body:
-  __CHK 0x10
-  PUSH 0xB (AI flag value)
-  PUSH 0x14 (end_char_idx)
-  PUSH 0x14 (start_char_idx)
-  JMP 0x356AE -> shared tail (CALL fd2_set_combat_aux_block_byte_d_low4_for_char_range; ADD ESP, 0xC; RET) borrowed from fd2_chapter_event_handler_3C @ 0x35675 (alt_39).
-Effect: ch30 — set AI flag = 0xB for char 0x14 only (single-char range).
-Stack frame 0x10 (__CHK). No params.
-Class-3 shared tail consumer: borrows from handler_3C alt_39.
+fd2_chapter_event_handler_50__ch30_ai_ctrl @ 0x35F5A
+
+Chapter 30 AI switch: give runtime_char slot 0x14 the AI class
+AI_CLASS_SCORED_ACTION.
+Only the class nibble of ai_class is replaced; the AI_FLAG_* bits and
+the rest of the slot are left alone. Whichever unit triggers it, the
+effect is the same; the argument is not read. The last stage of
+fd2_chapter_event_handler_52__ch30_major_cinematic gives the same slot
+the same class.
+
+Runs as ch30 step_events[0] (tile event 1, trigger
+TILE_EVENT_TRIGGER_ACTION), idx 0x50 of the per-event handler table at
+0x51B91 (entry 0x51CD1): fd2_check_tile_event_post_action latches it
+when a unit finishes an action standing on such a tile, and the battle
+action loop then calls it. stepping_char_id is the table's uniform
+argument: the runtime_char index of that unit.
+
+After pushing its three arguments the handler JMPs (0x35F6A) into the
+CALL, ADD ESP,0xC and RET at 0x356AE, the tail of
+fd2_chapter_event_handler_3c__ch26_ai_ctrl's second call; that is the
+compiler merging an identical tail, so the handler is written as a
+plain call.
 
 === 00035f6f [PLATE]
 fd2_chapter_event_handler_51__ch30_boss_defeat_pump @ 0x35F6F
