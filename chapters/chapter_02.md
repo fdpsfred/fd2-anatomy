@@ -107,7 +107,7 @@ End handler 末段 `fd2_init_runtime_char_from_base_growth(8)` → 希莉亞加�
 `fd2_chapter_02_post_action @ 0x000206C5`：
 
 - 標準 default 判定（所有敵死＝勝、索爾死＝負）
-- **額外 lose 條件**：if chars[5..10] (6 個 villager NPC) **全數**死亡 → `game_event_flag = 1`（迴圈一遇活村民即 return，不覆寫 default flag）
+- **額外 lose 條件**：if chars[5..10] (6 個 villager NPC) **全數**死亡 → `data_fd2_battle_end_code = BATTLE_END_DEFEAT`（迴圈一遇活村民即 return，保留預設判定寫下的結束碼）
 
 對應失敗條件「索爾死亡，或 6 名村民全數死亡」——chars[5..10] = 6 個村民 NPC（男×3 + 女×3）。
 
