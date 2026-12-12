@@ -9,7 +9,7 @@
 - 第 4 個堆疊參數（入口 ESP +0x10）：目標角色索引 byte 陣列的起點位址，每個 byte 乘 0x50 選出一個 runtime_char。依據：0001c36a, 0001c36e, 0001c372-0001c382
 
 ## 手寫組語函式
-- 否：入口是 `PUSH 0x54` 加 `CALL __CHK` 的編譯器序言，範本複製是編譯器內嵌 memcpy 的 REP MOVSD 加 MOVSW，其餘是一般的 cdecl 呼叫與 `ADD ESP` 清除。依據：0001c2da, 0001c2df, 0001c2ef-0001c2fd, 0001c30e
+- 否：入口是 `PUSH 0x54` 加 `CALL __CHK` 的編譯器序言，範本複製是帶初值的區域陣列由編譯器產生的 REP MOVSD 加 MOVSW，其餘是一般的 cdecl 呼叫與 `ADD ESP` 清除。依據：0001c2da, 0001c2df, 0001c2ef-0001c2fd, 0001c30e
 
 ## 時序敏感
 - 否：閃爍是 5 輪、每輪兩次「fd2_blit_rectangle 複製畫面後 fd2_wait_n_bios_ticks(1)」，本體在兩次等待之間自己只執行固定幾條 PUSH、CALL 與 ADD ESP，畫面複製的耗時屬於另外認定的 fd2_blit_rectangle；目標圖示迴圈與 0x25680 byte 的快照複製只在第一次等待之前執行一次，不在每個畫格重複。依據：0001c311-0001c41c, 0001c421-0001c494, 0001c449, 0001c47f

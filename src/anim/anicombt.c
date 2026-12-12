@@ -32,9 +32,12 @@
  * the silhouettes, but they stay in the work area.
  *
  * The silhouette colour is always 0xC8: fd2_tile_blit_24x24_solid_color
- * fills with the low byte of its pitch argument. The byte of
- * data_fd2_animation_status_overlay_flicker_color_template picked by
- * spell_id is passed as its fourth argument, which it never reads.
+ * fills with the low byte of its pitch argument WORK_AREA_PITCH (0x1C8).
+ * color_template holds one byte per spell id; the byte picked by spell_id
+ * is passed as its fourth argument, which it never reads, so the table
+ * has no effect on the screen. The values look like palette indices
+ * (0xC0 for most spells; 0x92, 0x48, 0xD8 for spells 0x11-0x13, 0x23
+ * for spell 0x16), but nothing in the program uses them as such.
  * ---------------------------------------------------------------- */
 void fd2_animate_status_effect_overlay_flicker(uint32 caster_idx, uint32 spell_id,
                                                uint32 target_count,
@@ -48,12 +51,15 @@ void fd2_animate_status_effect_overlay_flicker(uint32 caster_idx, uint32 spell_i
     uint32 frame;
     uint32 sprite_src;
     uint32 dst_addr;
-    uint8 color_template[sizeof(data_fd2_animation_status_overlay_flicker_color_template)];
+    /* The original copies the initial value from the data object (0x51F15,
+     * 30 bytes) into the frame (0x1C2EF-0x1C2FD). */
+    uint8 color_template[30] = {
+        0xC0, 0xC0, 0xC0, 0xC0, 0xC0, 0xC0, 0xC0, 0xC0, 0xC0, 0xC0,
+        0xC0, 0xC0, 0xC0, 0xC0, 0xC0, 0xC0, 0xC0, 0x92, 0x48, 0xD8,
+        0xC0, 0xC0, 0x23, 0xC0, 0xC0, 0xC0, 0xC0, 0xC0, 0xC0, 0xC0
+    };
 
     (void)caster_idx;
-
-    memcpy(color_template, data_fd2_animation_status_overlay_flicker_color_template,
-           sizeof(data_fd2_animation_status_overlay_flicker_color_template));
 
     fd2_play_sfx_with_handle((uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 1, 1);
 
@@ -78,12 +84,14 @@ void fd2_animate_status_effect_overlay_flicker(uint32 caster_idx, uint32 spell_i
             continue;
         }
 
-        /* Six pixel rows above the target's tile in the view; the column
-         * part is added first, as in the original (0x1C3C2-0x1C403). */
-        dst_addr = (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET +
-                   (tile_x - data_fd2_battle_view_window_origin_x) * TILE_SIZE +
-                   (tile_y - data_fd2_battle_view_window_origin_y) * (TILE_SIZE * WORK_AREA_PITCH) -
-                   6 * WORK_AREA_PITCH;
+        /* Six pixel rows above the target's tile in the view. Pointer
+         * arithmetic with the column part added first, as in the original
+         * (0x1C3C2-0x1C403): it keeps the partial sum in the frame
+         * (0x1C3DB) and the snapshot out of a register (0x1C31E). */
+        dst_addr = (uint32)(data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET +
+                            (tile_x - data_fd2_battle_view_window_origin_x) * TILE_SIZE +
+                            (tile_y - data_fd2_battle_view_window_origin_y) * (TILE_SIZE * WORK_AREA_PITCH) -
+                            6 * WORK_AREA_PITCH);
 
         /* 12 offset table entries per sprite: 4 facings of
          * CHAR_SPRITE_FRAMES_PER_FACING frames; facing 0 is used. */

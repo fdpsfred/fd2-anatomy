@@ -39,30 +39,8 @@ const uint8 data_fd2_animation_spell_palette_flash_b_table[SPELL_COUNT] = {
     0x00,0x2e,0x00,0x00,0x3f,0x3f,0x3f,0x3f,0x3c,0x3f,0x00,0x3c
 };
 
-/* ----------------------------------------------------------------
- * data_fd2_animation_status_overlay_flicker_color_template @ 0x51F15  (30 bytes, uint8[30])
- *
- * One byte per spell id 0x00..0x1D for the "status effect applied" flicker
- * animation. Sole reader fd2_animate_status_effect_overlay_flicker
- * (@ 0x1C2DA) copies the table into a stack array (MOV ECX,7 / REP MOVSD /
- * MOVSW @ 0x1C2EF..0x1C2FD = 30 bytes), reads the byte of its 2nd parameter,
- * the spell id (MOVZX @ 0x1C34B), and passes it as the 4th argument of
- * fd2_tile_blit_24x24_solid_color (PUSH @ 0x1C34F).
- *
- * The value has no effect: fd2_tile_blit_24x24_solid_color reads only its
- * first three arguments and fills with the low byte of the 3rd one, the row
- * pitch 0x1C8, so every spell is drawn in colour 0xC8. The values look like
- * palette indices (0xC0 for most spells; 0x92 / 0x48 / 0xD8 for spells
- * 0x11..0x13, 0x23 for spell 0x16), but nothing in the program uses them
- * as such.
- *
- * Read-only.
- */
-const uint8 data_fd2_animation_status_overlay_flicker_color_template[30] = {
-    0xc0,0xc0,0xc0,0xc0,0xc0,0xc0,0xc0,0xc0,0xc0,0xc0,
-    0xc0,0xc0,0xc0,0xc0,0xc0,0xc0,0xc0,0x92,0x48,0xd8,
-    0xc0,0xc0,0x23,0xc0,0xc0,0xc0,0xc0,0xc0,0xc0,0xc0
-};
+/* 0x51F15-0x51F32 (30 bytes) is the initial value of
+ * fd2_animate_status_effect_overlay_flicker's local array color_template. */
 
 /* ----------------------------------------------------------------
  * data_fd2_animation_spell_overlay_blink_color_base_table @ 0x52006  (30 bytes, uint8[30])
