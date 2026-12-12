@@ -39,7 +39,7 @@
  * (0xC0 for most spells; 0x92, 0x48, 0xD8 for spells 0x11-0x13, 0x23
  * for spell 0x16), but nothing in the program uses them as such.
  * ---------------------------------------------------------------- */
-void fd2_animate_status_effect_overlay_flicker(uint32 caster_idx, uint32 spell_id,
+void fd2_animate_status_effect_overlay_flicker(uint32 caster_idx, uint32 /* enum spell_id */ spell_id,
                                                uint32 target_count,
                                                uint32 target_idx_array)
 {
