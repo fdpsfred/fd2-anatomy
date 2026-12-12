@@ -28,7 +28,8 @@ Layer 2 (rebuild_info/verification.md, gate 2 item 4): every affected function i
 computation function needs its spec rebuild_info/records/emulation/FUNC.md in this checkout, or is static
 review only with reason nocaller, or is deferred with --layer2-pending FUNC=CALLEE: a function of another
 unit whose emulation has to stub CALLEE (it reads files, waits for ticks, writes the VGA or plays sound);
-its own unit writes the spec. Anything else is refused after the comparison.
+its own unit writes the spec. Anything else is refused after the comparison. A computation function the
+unit reviewed needs its spec (or nocaller, or the deferral) on the fast path too: refused before the build.
 
 merge (one at a time, workspace/rewrite_run/merge.lock of the main checkout): checks the submission
 is the worktree's HEAD; when the mainline moved, rebases the branch on it, builds and compares again,
@@ -356,6 +357,15 @@ def submit(unit: str, repo: Path, mainline: str, behavior_fix: bool, static_only
     # only what the unit rewrote: a function of another unit that is merely affected (its data moved, or its
     # code changed with a callee's prototype) has no count equal to the original's until its own unit is done
     refuse_count_gaps(reviewed_functions(files))        # before the build
+    # layer 2 holds on the fast path too: a computation function the unit rewrote has its spec (and so ran
+    # layer 2), whatever the comparison will say; the affected ones are checked after the comparison
+    nocaller = {r["func"] for r in rows if r["reason"] == REASONS["nocaller"]}
+    owed, _ = layer2_gaps(repo, reviewed_functions(files), {r["func"] for r in pending}, nocaller)
+    if owed:
+        raise SystemExit("computation functions the unit reviewed without a layer 2 spec (rebuild_info/"
+                         f"verification.md, layer 2 holds on the fast path too): {', '.join(owed)}; write "
+                         f"{C.EMULATION_RECORDS}/<function>.md and run tools/emu/emu.py with it (a function the "
+                         "original never reaches: --static-only <function>=nocaller)")
     with C.timed(unit, "submit-english"):
         pending = english_pending(repo, reviewed_functions(files))
     if pending:
@@ -373,8 +383,7 @@ def submit(unit: str, repo: Path, mainline: str, behavior_fix: bool, static_only
         raise SystemExit(err)
     with C.timed(unit, "submit-compare"):
         cmp = compare(repo, base, str(BUILD_EXE), "submit")
-    owed, idle = layer2_gaps(repo, set(code_compare.affected_functions(cmp)), {r["func"] for r in pending},
-                             {r["func"] for r in rows if r["reason"] == REASONS["nocaller"]})
+    owed, idle = layer2_gaps(repo, set(code_compare.affected_functions(cmp)), {r["func"] for r in pending}, nocaller)
     if owed:
         raise SystemExit("affected computation functions without a layer 2 spec (rebuild_info/verification.md, "
                          f"gate 2 item 4): {', '.join(owed)}; write {C.EMULATION_RECORDS}/<function>.md and run "

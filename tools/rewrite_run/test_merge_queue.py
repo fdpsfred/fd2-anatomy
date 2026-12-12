@@ -596,7 +596,8 @@ class Queue(unittest.TestCase):
                     Q.submit("rr_test_x", u, MAIN_BRANCH, False, [], layer2_pending=[bad])
                 self.assertIn("--layer2-pending", str(cm.exception))
             names = sorted(p.stem for p in (u / Q.FUNCTION_RECORDS).glob("fd2_*.md"))
-            gap = next(f for f in names if Q.count_gaps(u, {f}, set()))
+            # (not a computation function: that refusal has its own step below)
+            gap = next(f for f in names if Q.count_gaps(u, {f}, set()) and not Q.computation(u, f))
             (u / Q.REVIEW_RECORDS / f"{gap}.md").write_text("# x\n", encoding="utf-8")
             C.git(u, "add", "-A")
             C.git(u, "commit", "-m", "rr test x review record")
@@ -620,6 +621,22 @@ class Queue(unittest.TestCase):
             self.assertIn("\u6e38\u6a19", str(cm.exception))
             self.assertFalse((u / "workspace" / "fd2_build").exists())
             C.git(u, "reset", "--hard", "HEAD~1")
+            # a computation function the unit reviewed that has no layer 2 spec: refused before any build,
+            # also when nothing else would make it an affected function (none left without a spec: nothing to try)
+            calc = [f for f in names if Q.computation(u, f) and not Q.has_emulation_spec(u, f)
+                    and not Q.count_gaps(u, {f}, set())]         # (a count gap is refused first)
+            if calc:
+                crec = u / Q.REVIEW_RECORDS / f"{calc[0]}.md"
+                crec.write_text((crec.read_text(encoding="utf-8") if crec.is_file() else "# x") + "\n",
+                                encoding="utf-8", newline="\n")
+                C.git(u, "add", "-A")
+                C.git(u, "commit", "-m", "rr test x computation")
+                with self.assertRaises(SystemExit) as cm:
+                    Q.submit("rr_test_x", u, MAIN_BRANCH, False, [f"{gap}=case"])
+                self.assertIn(calc[0], str(cm.exception))
+                self.assertIn("layer 2", str(cm.exception))
+                self.assertFalse((u / "workspace" / "fd2_build").exists())
+                C.git(u, "reset", "--hard", "HEAD~1")
             # the prototype of a function the unit reviewed does not have the definition's types: refused
             # before any build
             hdr = u / "src" / "include" / "ui_menu.h"
