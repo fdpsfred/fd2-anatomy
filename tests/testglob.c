@@ -1962,7 +1962,7 @@ void fd2_kill_runtime_chars_from_index_to_end(uint32 start_char_idx) {
  * integration (no unit test drives it), so these are plain no-op linker stubs.
  * Each is replaced when its real definition is emitted. Signatures match
  * the prototypes in src/include/. */
-char fd2_resolve_terrain_for_aoe_targets(int n_chars, uint8 *target_byte_array)
+uint32 fd2_resolve_terrain_for_aoe_targets(int n_chars, uint8 *target_byte_array)
     { return 0; }
 /* fd2_load_figani_sfx_bank: now emitted for real in src/audio/audio.c
  * (its former no-op linker stub was removed). */
