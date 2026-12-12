@@ -499,15 +499,14 @@ void fd2_wait_ticks_or_keypress_with_palette(uint32 max_ticks)
 {
     int start_tick;
     uint8 keypress;
-    int current_tick;
 
     start_tick = (int)(int16)BIOS_TICK_WORD;
     do {
         fd2_update_palette_cycle_anim();
         keypress = (uint8)fd2_check_keyboard_buffer_nonempty();
-        current_tick = (int)(int16)BIOS_TICK_WORD;
-        if (current_tick - start_tick >= (int)max_ticks
-            || current_tick < start_tick) {
+        /* The tick word is read again for each test (0x1E5EA, 0x1E5F8). */
+        if ((int)(int16)BIOS_TICK_WORD - start_tick >= (int)max_ticks
+            || (int)(int16)BIOS_TICK_WORD < start_tick) {
             keypress = 1;
         }
     } while (keypress == 0);
