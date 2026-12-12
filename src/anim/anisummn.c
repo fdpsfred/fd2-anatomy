@@ -13,32 +13,46 @@
 /* ----------------------------------------------------------------
  * fd2_tick_sprite_animation_step @ 0x2673F
  *
- * One tick of a generic frame-paced sprite animation. Blits the
- * current frame, bumps the hold tick, and advances to the next frame
- * once the tick reaches that frame's hold count. Wraparound / end of
- * animation is the caller's responsibility, not handled here.
+ * One tick of a frame-paced sprite animation: draws the current frame
+ * of the sheet, counts the call, and once the frame has been shown for
+ * its anim_frame.hold_count calls clears the count and moves on to the
+ * next frame. The frame index is not range-checked; ending or looping
+ * the animation is up to the caller.
  *
- * The last three args forward straight into fd2_blit_indexed_sprite:
- * dst_buf = dst buffer, dst_stride = dst stride, sheet_ptr =
- * sprite-sheet pointer (also the source of the per-frame metadata
- * read below).
+ * p_frame_idx  : current frame index (a byte), drawn and advanced here.
+ * p_hold_ticks : number of calls the current frame has been shown so
+ *                far (a byte, wraps at 8 bits).
+ * dst_buf, dst_stride : destination buffer base address and its row
+ *                pitch in bytes, passed straight to
+ *                fd2_blit_indexed_sprite.
+ * sheet        : the anim_sheet to draw from (an FDOTHER.DAT spell
+ *                effect sheet); also the source of the frame's
+ *                hold_count.
  *
- * Per-frame metadata layout within the sheet blob:
- *   +8 + idx*4   uint32 offset to this frame's metadata
- *   +off + 6     uint8  hold count (ticks to display this frame)
- *
- * Helper for fd2_tick_summon_spell_animation_state (@ 0x26528) only.
+ * Only caller: fd2_tick_summon_spell_animation_state (@ 0x26528),
+ * which passes data_fd2_battle_summon_spell_anim_frame_idx and
+ * data_fd2_battle_summon_spell_sprite_anim_tick_counter.
  * ---------------------------------------------------------------- */
-void fd2_tick_sprite_animation_step(uint8 *p_frame_idx, uint8 *p_tick,
-                                     int dst_buf, int dst_stride, uint32 sheet_ptr)
+void fd2_tick_sprite_animation_step(uint8 *p_frame_idx, uint8 *p_hold_ticks,
+                                    uint32 dst_buf, int32 dst_stride, const anim_sheet *sheet)
 {
-    uint32 frame_off;
+    const anim_frame *frame;
 
-    fd2_blit_indexed_sprite(sheet_ptr, (uint32)*p_frame_idx, dst_buf, dst_stride, RLE_PALETTE_OP_PASSTHROUGH);
-    frame_off = *(uint32 *)(sheet_ptr + (uint32)*p_frame_idx * 4 + 8);
-    (*p_tick)++;
-    if (*p_tick == *(uint8 *)(sheet_ptr + frame_off + 6)) {
-        *p_tick = 0;
+    fd2_blit_indexed_sprite((uint32)sheet, *p_frame_idx, dst_buf, dst_stride,
+                            RLE_PALETTE_OP_PASSTHROUGH);
+    /* frame = sheet + sheet->frame_offsets[*p_frame_idx]. Written as byte
+       arithmetic: indexing frame_offsets gives the same instructions with
+       the two pointer parameters in swapped registers, while the original
+       keeps p_frame_idx in ESI and p_hold_ticks in EBX (0x2674B, 0x2674F). */
+    frame = (const anim_frame *)((const uint8 *)sheet
+          + *(const int32 *)((const uint8 *)sheet + *p_frame_idx * (int)sizeof(int32)
+                             + offsetof(anim_sheet, frame_offsets)));
+    /* Increment inside the test, as the original orders it: frame moved to
+       EAX, then the count incremented and reread before hold_count
+       (0x2677E-0x26785). A separate (*p_hold_ticks)++ statement reads
+       hold_count first and keeps frame in EDX. */
+    if (++*p_hold_ticks == frame->hold_count) {
+        *p_hold_ticks = 0;
         (*p_frame_idx)++;
     }
 }
@@ -775,7 +789,7 @@ int fd2_tick_summon_spell_animation_state(
         fd2_tick_sprite_animation_step(
             &data_fd2_battle_summon_spell_anim_frame_idx,
             &data_fd2_battle_summon_spell_sprite_anim_tick_counter,
-            origin_y, row_stride, sprite_handle);
+            origin_y, row_stride, (const anim_sheet *)sprite_handle);
         return 0;
     }
 
@@ -792,7 +806,7 @@ int fd2_tick_summon_spell_animation_state(
             fd2_tick_sprite_animation_step(
                 &data_fd2_battle_summon_spell_anim_frame_idx,
                 &data_fd2_battle_summon_spell_sprite_anim_tick_counter,
-                origin_y, row_stride, sprite_handle);
+                origin_y, row_stride, (const anim_sheet *)sprite_handle);
         }
         if (data_fd2_battle_summon_spell_anim_frame_idx == 0x10)
             fd2_blit_indexed_sprite(

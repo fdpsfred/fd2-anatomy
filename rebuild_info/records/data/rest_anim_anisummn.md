@@ -40,7 +40,7 @@
 - 階段開始的回傳值（下一段的畫格數，見 `enum spell_cast_phase` 的說明）：B 0x26CB8 的 1、0x26CC7 的 0xC、0x26CDD 的 8，setup 0x261EA 的 0x1C。
 - C 0x271DF `CMP EBX,0x5`／JZ：EBX 是 0～4 的槽號（0x27224 在 5 時離開），比較永遠不成立。第 1 階段說它是槽數；這個比較在迴圈內沒有作用，看不出它代表的量（推論：原始碼可能是 `i != 5` 這類防呆，或與槽數無關的字面），保留字面 5，不寫成槽數常數。
 
-**4. `fd2_tick_sprite_animation_step` 的兩個 byte 指標。** 第 1 個參數（0x2674B `MOV ESI,[ESP+0xc]`）與第 2 個參數（0x2674F `MOV EBX,[ESP+0x10]`）各指向一個 byte，函式只以 `[ESI]`、`[EBX]` 存取（0x2675D、0x2676D、0x26790；0x26780、0x26782、0x2678D），沒有其他位移，不是 struct。唯一的呼叫者 `fd2_tick_summon_spell_animation_state` 傳入 `&data_fd2_battle_summon_spell_anim_frame_idx`（0x53F7E）與 `&data_fd2_battle_summon_spell_sprite_anim_tick_counter`（0x53F80），兩者中間隔著 0x53F7F，也不是一個 struct。src/ 寫法是 `*p_frame_idx` 與 `*p_tick`。同一函式讀精靈表的兩筆（0x2677B、0x26785）已由 consts_figani_resource 認領為 `anim_sheet.frame_offsets`、`anim_frame.hold_count`。
+**4. `fd2_tick_sprite_animation_step` 的兩個 byte 指標。** 第 1 個參數（0x2674B `MOV ESI,[ESP+0xc]`）與第 2 個參數（0x2674F `MOV EBX,[ESP+0x10]`）各指向一個 byte，函式只以 `[ESI]`、`[EBX]` 存取（0x2675D、0x2676D、0x26790；0x26780、0x26782、0x2678D），沒有其他位移，不是 struct。唯一的呼叫者 `fd2_tick_summon_spell_animation_state` 傳入 `&data_fd2_battle_summon_spell_anim_frame_idx`（0x53F7E）與 `&data_fd2_battle_summon_spell_sprite_anim_tick_counter`（0x53F80），兩者中間隔著 0x53F7F，也不是一個 struct。src/ 寫法是 `*p_frame_idx` 與 `*p_hold_ticks`。同一函式讀精靈表的兩筆（0x2677B、0x26785）已由 consts_figani_resource 認領為 `anim_sheet.frame_offsets`、`anim_frame.hold_count`。
 
 ## 型別、長度、邊界與依據
 
@@ -117,7 +117,7 @@ enum summon_anim_layout {
    - `fd2_tick_summon_spell_main_animation_state`：第 944-946 行 `y_offsets[12]`、`v_offsets[12]`、`spr_offsets[12]` → `[SUMMON_MAIN_ANIM_COLOR_COUNT]`；第 967 行 `i < 12` → `i < (int)SUMMON_MAIN_ANIM_COLOR_COUNT`；第 972、994 行 `i < 12` → `i < (int)SUMMON_MAIN_ANIM_SLOT_COUNT`；第 997 行 `frame < 0xB` → `frame < (int)SUMMON_MAIN_ANIM_FRAME_COUNT`；第 1032 行 `== 0xB &&` → `== (int)SUMMON_MAIN_ANIM_FRAME_COUNT &&`。
    - `fd2_tick_summon_spell_setup_pre_animation_8slot`：第 1087-1089 行 `vis[7]`、`y_off[7]`、`row_mul[7]` → `[SUMMON_PRE_ANIM_SLOT_COUNT]`；第 1105、1117、1140 行 `i < 7` → `i < (int)SUMMON_PRE_ANIM_SLOT_COUNT`；第 1126、1144 行 `< 0x10 &&` → `< (int)SUMMON_PRE_ANIM_FRAME_COUNT &&`。第 1106 行 `0x94`、第 1110 行 `i < 8`、第 1113 行 `0x1C`、第 1119 行 `3`、第 1155 行 `9` 不動。
    - `fd2_tick_summon_anim_variant_c_5slot_radial`：第 1274、1301、1342、1374 行 `i < 5` → `i < (int)SUMMON_VARIANT_C_SLOT_COUNT`；第 1352 行 `= 5;` → `= SUMMON_VARIANT_C_EXTRA_FIRST_SPRITE;`；第 1386 行 `== 10)` → `== (int)SUMMON_VARIANT_C_EXTRA_END_SPRITE)`。第 1256 行 `i < 3`、第 1397 行 `i != 5` 不動。
-5. `fd2_tick_sprite_animation_step`（第 32-44 行）不改：紀錄的寫法 `*p_frame_idx`、`*p_tick` 就是現有程式碼。
+5. `fd2_tick_sprite_animation_step`：紀錄的寫法是 `*p_frame_idx`、`*p_hold_ticks`。
 6. 這些 .c 都已 `#include "fd2.h"`（含 anim.h），不需新增 include。tests/ 沒有引用這些字面，不需改動。改完過關卡（應為 identical）。
 
 Ghidra：只有新 enum `summon_anim_layout`，由 `ghidra_apply.py` 依 header 在 `/fd2/anim` 建立；陣列宣告的長度值不變，對應的全域型別不變。沒有手動項目。
@@ -176,10 +176,10 @@ Ghidra：只有新 enum `summon_anim_layout`，由 `ghidra_apply.py` 依 header 
 | --- | --- | --- |
 | M:0002675d:R | *p_frame_idx | 第 1 個參數指向的 byte：目前畫格，當精靈索引傳給 fd2_blit_indexed_sprite |
 | M:0002676d:R | *p_frame_idx | 重讀目前畫格，索引 `anim_sheet.frame_offsets` |
-| M:00026780:R | *p_tick | 第 2 個參數指向的 byte：畫格已保持的呼叫次數，INC 的讀取 |
-| M:00026780:W | *p_tick | INC 的寫回 |
-| M:00026782:R | *p_tick | 讀回遞增後的次數，與 `anim_frame.hold_count` 比較 |
-| M:0002678d:W | *p_tick | 次數到了清 0 |
+| M:00026780:R | *p_hold_ticks | 第 2 個參數指向的 byte：畫格已保持的呼叫次數，INC 的讀取 |
+| M:00026780:W | *p_hold_ticks | INC 的寫回 |
+| M:00026782:R | *p_hold_ticks | 讀回遞增後的次數，與 `anim_frame.hold_count` 比較 |
+| M:0002678d:W | *p_hold_ticks | 次數到了清 0 |
 | M:00026790:R | *p_frame_idx | 換下一畫格，INC 的讀取 |
 | M:00026790:W | *p_frame_idx | INC 的寫回 |
 | I:000267fc:1 | (int)SUMMON_MAIN_ANIM_COLOR_COUNT | 敵方位移迴圈走的是每色位移表副本（0x267F7，以色彩索引取值 0x268CF），是色彩數 |
@@ -200,10 +200,10 @@ Ghidra：只有新 enum `summon_anim_layout`，由 `ghidra_apply.py` 依 header 
 | I:000262d2:1 | 9 | 通知呼叫者的畫格，保留字面 |
 | M:0002675d:R | *p_frame_idx | 第 1 個參數指向的 byte：目前畫格，當精靈索引傳給 fd2_blit_indexed_sprite |
 | M:0002676d:R | *p_frame_idx | 重讀目前畫格，索引 `anim_sheet.frame_offsets` |
-| M:00026780:R | *p_tick | 第 2 個參數指向的 byte：畫格已保持的呼叫次數，INC 的讀取 |
-| M:00026780:W | *p_tick | INC 的寫回 |
-| M:00026782:R | *p_tick | 讀回遞增後的次數，與 `anim_frame.hold_count` 比較 |
-| M:0002678d:W | *p_tick | 次數到了清 0 |
+| M:00026780:R | *p_hold_ticks | 第 2 個參數指向的 byte：畫格已保持的呼叫次數，INC 的讀取 |
+| M:00026780:W | *p_hold_ticks | INC 的寫回 |
+| M:00026782:R | *p_hold_ticks | 讀回遞增後的次數，與 `anim_frame.hold_count` 比較 |
+| M:0002678d:W | *p_hold_ticks | 次數到了清 0 |
 | M:00026790:R | *p_frame_idx | 換下一畫格，INC 的讀取 |
 | M:00026790:W | *p_frame_idx | INC 的寫回 |
 | I:000267fc:1 | (int)SUMMON_MAIN_ANIM_COLOR_COUNT | 敵方位移迴圈走的是每色位移表副本（0x267F7，以色彩索引取值 0x268CF），是色彩數 |

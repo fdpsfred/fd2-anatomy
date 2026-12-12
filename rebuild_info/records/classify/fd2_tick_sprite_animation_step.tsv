@@ -11,11 +11,11 @@ I:00026770:1	stride_part	精靈表位移表每項 4 byte 的移位量 2	0002676d
 S:00026773:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：精靈表的起點位址	0002676a,00026773	agent	ADD ESP,0x14 後 ESP 回到入口 −8，[ESP+0x1C] 即入口 +0x14；加上畫格索引×4 得位移表項的位址（再加 +0x8）	
 S:00026777:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：精靈表的起點位址	0002676a,00026777,0002677b	agent	ESP 為入口 −8，[ESP+0x1C] 即入口 +0x14；作為加上位移表值的基底，求出本畫格精靈資料塊的位址	
 M:0002677b:R	array_elem	`anim_sheet.frame_offsets`	00026770,00026773,00026777,0002677b,0002677e	agent	EAX = 精靈表 + 畫格索引×4，讀 [EAX+0x8]；與 fd2_blit_indexed_sprite 0x29375 讀的是同一張位移表，加上精靈表起點得精靈資料塊位址，放進 EAX 【中性寫法】參數 5 指向的精靈表 +0x8 起每項 4 byte 位移表的第「畫格索引」項（dword）：從精靈表起點到該精靈資料塊的 byte 位移	
-M:00026780:R	struct_field	`*p_tick`	0002674f,00026780	agent	INC byte 的讀取半：每呼叫一次（每個 tick）加 1 【中性寫法】參數 2 指向的 byte +0x0（uint8，本畫格已保持的 tick 數）	
-M:00026780:W	struct_field	`*p_tick`	0002674f,00026780	agent	INC byte 的寫回半：寫回加 1 後的計數，8 bit 環繞 【中性寫法】參數 2 指向的 byte +0x0（uint8，本畫格已保持的 tick 數）	
-M:00026782:R	struct_field	`*p_tick`	00026780,00026782,00026789	agent	MOVZX 讀回遞增後的計數，與本畫格精靈資料塊 +0x6 的保持數比較是否相等 【中性寫法】參數 2 指向的 byte +0x0（uint8，本畫格已保持的 tick 數）	
+M:00026780:R	struct_field	`*p_hold_ticks`	0002674f,00026780	agent	INC byte 的讀取半：每呼叫一次（每個 tick）加 1 【中性寫法】參數 2 指向的 byte +0x0（uint8，本畫格已保持的 tick 數）	
+M:00026780:W	struct_field	`*p_hold_ticks`	0002674f,00026780	agent	INC byte 的寫回半：寫回加 1 後的計數，8 bit 環繞 【中性寫法】參數 2 指向的 byte +0x0（uint8，本畫格已保持的 tick 數）	
+M:00026782:R	struct_field	`*p_hold_ticks`	00026780,00026782,00026789	agent	MOVZX 讀回遞增後的計數，與本畫格精靈資料塊 +0x6 的保持數比較是否相等 【中性寫法】參數 2 指向的 byte +0x0（uint8，本畫格已保持的 tick 數）	
 M:00026785:R	struct_field	`anim_frame.hold_count`	0002677b,0002677e,00026785,00026789,0002678b	agent	EAX 是 0x2677E 求出的精靈資料塊位址；MOVZX 讀 +0x6 的 byte，與遞增後的計數相等時換到下一畫格。fd2_blit_indexed_sprite 的紀錄記載同一資料塊 +0x0、+0x2 是繪製位移、+0x9 起是 RLE 圖像，+0x6 位於其間的標頭 【中性寫法】本畫格精靈資料塊（參數 5 的精靈表起點 + 位移表值）+0x6（uint8，本畫格要保持的 tick 數）	
-M:0002678d:W	struct_field	`*p_tick`	00026789,0002678b,0002678d	agent	計數等於保持數時把計數清 0，重新計算下一畫格的保持時間 【中性寫法】參數 2 指向的 byte +0x0（uint8，本畫格已保持的 tick 數）	
+M:0002678d:W	struct_field	`*p_hold_ticks`	00026789,0002678b,0002678d	agent	計數等於保持數時把計數清 0，重新計算下一畫格的保持時間 【中性寫法】參數 2 指向的 byte +0x0（uint8，本畫格已保持的 tick 數）	
 I:0002678d:1	plain_value	保持計數的重設值 0	0002678d	agent	0 的初始化：換畫格時計數歸零	
 M:00026790:R	struct_field	`*p_frame_idx`	0002678d,00026790	agent	INC byte 的讀取半：保持數到了才執行，換到下一畫格 【中性寫法】參數 1 指向的 byte +0x0（uint8，目前畫格索引）	
 M:00026790:W	struct_field	`*p_frame_idx`	0002678d,00026790	agent	INC byte 的寫回半：寫回下一畫格索引，不檢查上限，結束或循環由呼叫者處理 【中性寫法】參數 1 指向的 byte +0x0（uint8，目前畫格索引）	
