@@ -341,10 +341,10 @@ uint32 fd2_advance_rng_state(void);
    against let the callee change EAX, EBX, ECX and EDX (rebuild_info/original_compiler.md). */
 #pragma aux fd2_advance_rng_state modify [eax ebx ecx edx];
 void fd2_deduct_caster_mp(uint32 caster_idx, uint32 spell_id);
-int fd2_apply_hp_heal_and_award_xp(uint32 target_idx, uint32 base_heal);
+int fd2_apply_hp_heal_and_award_xp(uint32 target_idx, int base_heal);
 int fd2_apply_heal_spell_to_target(uint32 target_idx, uint32 spell_id);
 int fd2_apply_damage_and_award_xp(uint32 target_idx, uint32 base_damage);
-int fd2_apply_mp_heal_and_award_xp(uint32 target_idx, uint32 base_heal);
+int fd2_apply_mp_heal_and_award_xp(uint32 target_idx, int base_heal);
 void fd2_compute_combat_bubble_screen_pos(combat_bubble_pos *out_pos, uint32 char_idx);
 void fd2_calculate_combat_hit_outcome(uint32 attacker_idx, uint32 defender_idx, combat_hit_outcome *outcome);
 void fd2_flash_char_hit_sprite(uint32 workspace_buf, uint32 char_unit_id);

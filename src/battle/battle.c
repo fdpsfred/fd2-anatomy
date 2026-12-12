@@ -69,50 +69,58 @@ void fd2_deduct_caster_mp(uint32 caster_idx, uint32 spell_id)
 /* ----------------------------------------------------------------
  * fd2_apply_hp_heal_and_award_xp @ 0x1C916  (3 callers)
  *
- * Apply HP heal to rc[target_idx] and accumulate heal XP.
- *   heal     = base*9/10 + (rng%100 * base)/1000   (90%..100% of base)
- *   hp_after = min(hp_max, hp_before + heal)
- * Heal XP only for player side (portrait_id < 0x4B), credited to
- * data_fd2_battle_pending_xp_credit:
- *   level_mod = target level (status_flags_block[0]); +30 if job 9..24
- *   credit += level_mod * 40 * hp_gained / hp_max  (full heal -> max XP)
- * Returns the actual heal amount (consumed by callers for the heal
- * number display via fd2_show_damage_number).
+ * Restore HP to runtime_char[target_idx] and add the EXP the healer earns
+ * for it to data_fd2_battle_pending_xp_credit.
+ *
+ * The amount is 90% of base_heal plus a random 0..9.9% of it, all in
+ * signed integer division (one fd2_advance_rng_state draw):
+ *   amount = base_heal * 9 / 10 + (rng % 100) * base_heal / 1000
+ * HP becomes min(hp_current + amount, hp_max) (signed compare).
+ *
+ * The EXP is level * 40 scaled by the share of hp_max actually restored,
+ * so a full heal of an empty unit earns level * 40. level is the target's
+ * level, plus ADVANCED_JOB_LEVEL_BONUS when its job is an advanced job
+ * (above JOB_BASIC_LAST and below JOB_ADVANCED_END). The EXP is credited
+ * only when the target's form_id is below UNIT_ALLY_END; the level and
+ * job are read either way.
+ *
+ * Returns the amount before the hp_max cap, not the HP actually
+ * restored; the callers show it with fd2_show_damage_number.
  * ---------------------------------------------------------------- */
-int fd2_apply_hp_heal_and_award_xp(uint32 target_idx, uint32 base_heal)
+int fd2_apply_hp_heal_and_award_xp(uint32 target_idx, int base_heal)
 {
-    runtime_char *rc;
-    uint16 hp_before;
-    uint32 hp_max;
-    uint32 base_heal_90;
-    uint32 rng_val;
-    uint32 extra_heal;
-    uint32 hp_after;
-    uint32 hp_gained;
-    uint32 level_mod;
+    runtime_char *target;
+    int hp;
+    int hp_max;
+    int base_amount;
+    int roll;
+    int random_amount;
+    int hp_restored;
+    int level;
 
-    rc = data_fd2_battle_runtime_char_array_ptr;
-    hp_before = rc[target_idx].hp_current;
-    hp_max = (uint32)rc[target_idx].hp_max;
-    base_heal_90 = (int)(base_heal * 9) / 10;
-    rng_val = fd2_advance_rng_state();
-    extra_heal = (int)((int)(rng_val % 100) * (int)base_heal) / 1000;
-    hp_after = (uint32)hp_before + base_heal_90 + extra_heal;
-    if ((int)hp_max < (int)hp_after) {
-        hp_after = hp_max;
+    target = &data_fd2_battle_runtime_char_array_ptr[target_idx];
+    hp = target->hp_current;
+    hp_max = target->hp_max;
+    base_amount = base_heal * 9 / 10;
+    /* int, so that % 100 is a signed IDIV as in the original (0x1C96F) */
+    roll = (int)fd2_advance_rng_state();
+    random_amount = roll % 100 * base_heal / 1000;
+    hp = hp + base_amount + random_amount;
+    if (hp > hp_max) {
+        hp = hp_max;
     }
-    hp_gained = hp_after - (uint32)rc[target_idx].hp_current;
-    rc[target_idx].hp_current = (uint16)hp_after;
-    level_mod = (uint32)rc[target_idx].level;
-    if (((int)JOB_BASIC_LAST < rc[target_idx].job_id) && (rc[target_idx].job_id < (int)JOB_ADVANCED_END)) {
-        level_mod = level_mod + ADVANCED_JOB_LEVEL_BONUS;
+    /* hp_current is read again after the RNG call (0x1C990). */
+    hp_restored = hp - target->hp_current;
+    target->hp_current = (uint16)hp;
+
+    level = target->level;
+    if (target->job_id > (int)JOB_BASIC_LAST && target->job_id < (int)JOB_ADVANCED_END) {
+        level += ADVANCED_JOB_LEVEL_BONUS;
     }
-    if (rc[target_idx].form_id < (int)UNIT_ALLY_END) {
-        data_fd2_battle_pending_xp_credit =
-            data_fd2_battle_pending_xp_credit +
-            (int)(level_mod * 0x28 * hp_gained) / (int)hp_max;
+    if (target->form_id < (int)UNIT_ALLY_END) {
+        data_fd2_battle_pending_xp_credit += level * 40 * hp_restored / hp_max;
     }
-    return (int)(extra_heal + base_heal_90);
+    return random_amount + base_amount;
 }
 
 /* ----------------------------------------------------------------
@@ -593,48 +601,63 @@ void fd2_compute_combat_bubble_screen_pos(combat_bubble_pos *out_pos,
 /* ----------------------------------------------------------------
  * fd2_apply_mp_heal_and_award_xp @ 0x1C9DD  (1 caller)
  *
- * Apply MP heal to rc[target_idx] and accumulate heal XP. MP twin of
- * fd2_apply_hp_heal_and_award_xp with the same 90%..100% RNG formula:
- *   heal     = base*9/10 + (rng%100 * base)/1000
- *   mp_after = min(mp_max, mp_before + heal)
- * Heal XP only for player side (portrait_id < 0x4B), credited to
- * data_fd2_battle_pending_xp_credit:
- *   credit += level(status_flags_block[0]) * 40 * mp_gained / mp_max
- * Unlike the HP version there is NO +30 mid-tier job bonus on level.
- * Returns the actual heal amount; the sole caller
- * (fd2_apply_use_effect_dispatch effect code B "回MP") feeds it to
- * fd2_show_damage_number for the MP-restore number display.
+ * Restore MP to runtime_char[target_idx] and add the EXP the healer earns
+ * for it to data_fd2_battle_pending_xp_credit. The MP counterpart of
+ * fd2_apply_hp_heal_and_award_xp, with the same amount formula (one
+ * fd2_advance_rng_state draw, signed integer division):
+ *   amount = base_heal * 9 / 10 + (rng % 100) * base_heal / 1000
+ * MP becomes min(mp_current + amount, mp_max) (signed compare).
+ *
+ * The EXP is level * 40 scaled by the share of mp_max actually restored,
+ * credited only when the target's form_id is below UNIT_ALLY_END. Unlike
+ * the HP version the level gets no ADVANCED_JOB_LEVEL_BONUS, and it is
+ * read only when the EXP is credited.
+ *
+ * Returns the amount before the mp_max cap; the sole caller, the
+ * MP-restoring item effect of fd2_apply_use_effect_dispatch, shows it
+ * with fd2_show_damage_number.
+ *
+ * The compiler ends this function by jumping into the body of
+ * fd2_apply_hp_heal_and_award_xp to share its EXP division and return
+ * (0x1CA84 to 0x1C9C7, 0x1CA6D to 0x1C9D5): the two have the same frame,
+ * and the shared code divides by the same stack slot (here mp_max) and
+ * returns the same sum.
  * ---------------------------------------------------------------- */
-int fd2_apply_mp_heal_and_award_xp(uint32 target_idx, uint32 base_heal)
+int fd2_apply_mp_heal_and_award_xp(uint32 target_idx, int base_heal)
 {
-    runtime_char *rc;
-    uint16 mp_before;
-    uint32 mp_max;
-    uint32 base_heal_90;
-    uint32 rng_val;
-    uint32 extra_heal;
-    uint32 mp_after;
-    uint32 mp_gained;
+    runtime_char *target;
+    int mp;
+    int mp_max;
+    int base_amount;
+    int roll;
+    int random_amount;
+    int mp_restored;
+    int exp_gain;
 
-    rc = data_fd2_battle_runtime_char_array_ptr;
-    mp_before = rc[target_idx].mp_current;
-    mp_max = (uint32)rc[target_idx].mp_max;
-    base_heal_90 = (int)(base_heal * 9) / 10;
-    rng_val = fd2_advance_rng_state();
-    extra_heal = (int)((int)(rng_val % 100) * (int)base_heal) / 1000;
-    mp_after = (uint32)mp_before + base_heal_90 + extra_heal;
-    if ((int)mp_max < (int)mp_after) {
-        mp_after = mp_max;
+    target = &data_fd2_battle_runtime_char_array_ptr[target_idx];
+    mp = target->mp_current;
+    mp_max = target->mp_max;
+    base_amount = base_heal * 9 / 10;
+    /* int, so that % 100 is a signed IDIV as in the original (0x1CA37) */
+    roll = (int)fd2_advance_rng_state();
+    random_amount = roll % 100 * base_heal / 1000;
+    mp = mp + base_amount + random_amount;
+    if (mp > mp_max) {
+        mp = mp_max;
     }
-    mp_gained = mp_after - (uint32)rc[target_idx].mp_current;
-    rc[target_idx].mp_current = (uint16)mp_after;
-    if (rc[target_idx].form_id < (int)UNIT_ALLY_END) {
-        data_fd2_battle_pending_xp_credit =
-            data_fd2_battle_pending_xp_credit +
-            (int)((uint32)rc[target_idx].level
-                  * 0x28 * mp_gained) / (int)mp_max;
+    /* mp_current is read again after the RNG call (0x1CA58). */
+    mp_restored = mp - target->mp_current;
+    target->mp_current = (uint16)mp;
+
+    if (target->form_id < (int)UNIT_ALLY_END) {
+        /* Two statements: written as one expression the compiler keeps
+         * mp_max in a register instead of the stack slot the original
+         * divides by (0x1C9CC, reached from 0x1CA84). */
+        exp_gain = target->level * 40;
+        exp_gain = exp_gain * mp_restored / mp_max;
+        data_fd2_battle_pending_xp_credit += exp_gain;
     }
-    return (int)(extra_heal + base_heal_90);
+    return random_amount + base_amount;
 }
 
 /* ----------------------------------------------------------------
