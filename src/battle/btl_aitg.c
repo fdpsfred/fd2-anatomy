@@ -867,42 +867,38 @@ int fd2_ai_advance_to_nearest_team_target(uint32 char_idx,
 /* ----------------------------------------------------------------
  * fd2_resolve_terrain_for_aoe_targets @ 0x2B5E1  (2 callers)
  *
- * Resolve the terrain-attribute byte that should back an AoE spell's
- * cinematic, given n_chars target chars in target_idx_array (each
- * byte is a runtime_char index). Both callers use the returned byte
- * as the BG.DAT / TAI.DAT backdrop resource index for the targets'
- * side of the spell-cast animation.
+ * Pick the cinematic backdrop (BG.DAT / TAI.DAT resource index) for the
+ * target side of a spell-cast or special-attack cinematic, given
+ * target_count runtime_char indices in target_idx_array.
  *
- * Starts with the per-chapter override byte
- * (chapter_combat_cinematic_mode_per_chapter[current_chapter_id]),
- * then walks the target array backwards (last non-immune wins): for
- * each target, read its tile-attribute byte (buf[+6] = attr_ptr[+2])
- * and, when the target is not status-immune OR the running fallback
- * is still 0, adopt that tile byte. Immune targets keep a nonzero
- * chapter override.
+ * The result starts as the chapter's backdrop byte
+ * (data_fd2_chapter_combat_cinematic_mode_per_chapter[current chapter])
+ * and the targets are visited from the last to the first. A target that
+ * is not flying (fd2_check_char_is_flying) always replaces the result
+ * with the cinematic_terrain byte of the tile it stands on. A flying
+ * target replaces it only while the result is 0; otherwise the result
+ * is kept as it is, which is either the chapter byte or the tile byte
+ * of a target visited earlier. With target_count <= 0 the chapter byte
+ * is returned unchanged.
  * ---------------------------------------------------------------- */
-char fd2_resolve_terrain_for_aoe_targets(int n_chars,
-                                         uint8 *target_idx_array)
+uint32 fd2_resolve_terrain_for_aoe_targets(int target_count,
+                                           uint8 *target_idx_array)
 {
-    uint8 fallback;
-    uint8 *pChar;
-    int immune;
+    uint32 backdrop;
+    runtime_char *target;
     int i;
-    uint8 tile_attr_buf[8];
+    tile_info tile;
 
-    fallback = data_fd2_chapter_combat_cinematic_mode_per_chapter[
+    backdrop = (uint32)data_fd2_chapter_combat_cinematic_mode_per_chapter[
                    data_fd2_chapter_current_chapter_id];
-    for (i = n_chars - 1; i >= 0; i--) {
-        pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-              + (uint32)target_idx_array[i] * RUNTIME_CHAR_SIZE;
-        fd2_read_tile_attribute_at_pos((uint32)pChar[0],
-                                       (uint32)pChar[1],
-                                       (tile_info *)tile_attr_buf);
-        immune = fd2_check_char_is_flying(
-                     (uint32)target_idx_array[i]);
-        if (immune == 0 || fallback == 0) {
-            fallback = tile_attr_buf[6];
+    for (i = target_count - 1; i >= 0; i--) {
+        target = &data_fd2_battle_runtime_char_array_ptr[target_idx_array[i]];
+        fd2_read_tile_attribute_at_pos((uint32)target->pos_x,
+                                       (uint32)target->pos_y, &tile);
+        if (fd2_check_char_is_flying((uint32)target_idx_array[i]) == 0
+            || backdrop == 0) {
+            backdrop = (uint32)tile.attr.cinematic_terrain;
         }
     }
-    return (char)fallback;
+    return backdrop;
 }

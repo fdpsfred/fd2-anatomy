@@ -379,7 +379,7 @@ int fd2_ai_score_physical_attack(uint32 char_idx, uint32 team);
 int fd2_score_spell_candidate(uint32 spell_id, uint32 n_targets, uint32 target_array_ptr);
 
 /* ---- src/battle/btl_aitg.c ---- */
-char fd2_resolve_terrain_for_aoe_targets(int n_chars, uint8 *target_idx_array);
+uint32 fd2_resolve_terrain_for_aoe_targets(int target_count, uint8 *target_idx_array);
 int fd2_tally_chars_with_zero_at_field(int len, uint32 char_idx_arr, int field_offset, int weight);
 int fd2_find_tile_with_attribute_match(uint32 target_tag, uint32 out_pos);
 int fd2_collect_unmarked_tile_positions(uint32 out_buf);

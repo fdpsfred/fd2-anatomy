@@ -216,8 +216,8 @@ const uint8 /* enum facing */ data_fd2_chapter_ch18_end_scene_char_facing_table[
  *   fd2_play_full_combat_cinematic    @ 0x28B67 / 0x28BCF -- override the
  *       under-foot terrain tile for immune (flying/lifted) classes when this
  *       chapter entry is non-zero.
- *   fd2_resolve_terrain_for_aoe_targets @ 0x2B5FB -- fallback terrain attribute
- *       used when all AoE targets are flying/lifted-immune classes.
+ *   fd2_resolve_terrain_for_aoe_targets @ 0x2B5FB -- initial backdrop of the
+ *       target side; a flying target leaves a nonzero value in place.
  *   fd2_play_spell_cast_sequence      @ 0x2A8BE -- per-chapter BG.DAT backdrop
  *       index for the inline spell-cast cinematic.
  * Value 3 for chapters whose default override applies; 0 for chapters that
