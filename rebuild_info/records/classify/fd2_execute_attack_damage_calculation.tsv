@@ -61,7 +61,7 @@ I:0001ee29:1	named_const	`ITEM_SPECIAL_POISON`	0001ee29,0001ee2c,0001ee32-0001ee
 I:0001ee39:1	plain_value	除數 100：亂數取 0～99 的餘數（中毒骰）	0001ee32-0001ee47	agent	fd2_advance_rng_state 的回傳值有號除以 100，餘數與特效機率比較；100 是百分比換算	
 I:0001ee3e:1	compiler_idiom	有號除法前的符號擴展：SAR EDX,0x1F	0001ee37-0001ee41	agent	EDX 複製亂數後算術右移 31，組成 EDX:EAX 給 IDIV EBX	
 S:0001ee43:R	local_var	框架 −0x2C 的 int32 區域變數：武器特效機率（中毒機率）	0001ee41,0001ee43,0001ee47	agent	餘數 ≥ 機率（JGE）時不中毒，跳到 0x1EEBC	
-I:0001ee50:1	named_const	`(int)WEAPON_POISON_TURNS_SPREAD`	0001ee49-0001ee5d	agent	遊戲規則數值：第二次亂數有號除以 4 取餘數，與 0x1EE5A 的 +2 一起決定寫進防守方 +0x25 的中毒值範圍 【中性寫法】中毒值的取值個數 4：亂數 mod 4 加 2 得 2～5；src/ 寫成字面 4，沒有具名常數	
+I:0001ee50:1	named_const	`WEAPON_POISON_TURNS_SPREAD`	0001ee49-0001ee5d	agent	遊戲規則數值：第二次亂數有號除以 4 取餘數，與 0x1EE5A 的 +2 一起決定寫進防守方 +0x25 的中毒值範圍 【中性寫法】中毒值的取值個數 4：亂數 mod 4 加 2 得 2～5；src/ 寫成字面 4，沒有具名常數	
 I:0001ee55:1	compiler_idiom	有號除法前的符號擴展：SAR EDX,0x1F	0001ee4e-0001ee58	agent	組成 EDX:EAX 給 IDIV EBX	
 I:0001ee5a:1	named_const	`WEAPON_POISON_TURNS_MIN`	0001ee58,0001ee5a,0001ee5d	agent	遊戲規則數值：加到餘數上後以 byte 寫進防守方 +0x25 【中性寫法】中毒值的下限 2：亂數 mod 4 加 2 得 2～5；src/ 寫成字面 2，沒有具名常數	
 M:0001ee5d:W	struct_field	`runtime_char.status_turns[STATUS_POISON]`	0001ed06,0001ee49,0001ee5a,0001ee5d	agent	ESI 是防守方紀錄位址，跨過 0x1EE32、0x1EE49 的呼叫不變（Watcom 呼叫慣例保存 ESI）；這次寫入發生在命中骰之前，所以未命中時也會中毒 【中性寫法】`runtime_char` +0x25（uint8，`status_turns`[3]，中毒），元素為防守方：寫入中毒值 2～5	
@@ -131,8 +131,8 @@ M:0001efdb:R	struct_field	`runtime_char.form_id`	0001efdb,0001efdf,0001efe2,0001
 I:0001efdf:1	named_const	`UNIT_ID_BASE`	0001efdb,0001efdf,0001efe2	agent	CMP 後 JL（有號）跳到 0x1F041；與 0x1EFE4 的 SUB 0x44 是同一個分界 【中性寫法】角色編號的分界 0x44：小於它的單位不計算經驗值，0x44 起是以 `enemy_data` 表建立的單位；src/ 寫成 `> 0x43`，沒有具名常數	
 I:0001efe4:1	named_const	`UNIT_ID_BASE`	0001efe4,0001efe7,0001efe8	agent	差值以第 1 個參數推給 fd2_get_enemy_data_entry，依 callee 紀錄它是敵方資料索引 【中性寫法】角色編號的分界 0x44：減去它得到 `enemy_data` 表的索引；src/ 寫成字面 0x44，沒有具名常數	
 M:0001eff0:R	struct_field	`runtime_char.job_id`	0001eff0,0001eff4,0001eff7,0001eff9,0001effc	agent	職業編號在 9～0x18 之間（JLE 8 不算、JL 0x19 才算）時攻擊方等級加 0x1E 【中性寫法】`runtime_char` +0x20（uint8，`job_id`），元素為攻擊方	
-I:0001eff4:1	named_const	`(int)JOB_BASIC_LAST`	0001eff0,0001eff4,0001eff7	agent	有號 JLE 跳到 0x1EFFE 改檢查角色編號；職業 0x09～0x18 是劍聖到武聖（assets/jobs.md） 【中性寫法】職業編號 8（武者）：高階職業區間的下方邊界，大於它才可能加等級；src/ 寫成字面 8，沒有具名常數	
-I:0001eff9:1	named_const	`(int)JOB_ADVANCED_END`	0001eff9,0001effc	agent	有號 JL 跳到 0x1F007 加等級；不小於時落到 0x1EFFE 檢查角色編號 【中性寫法】職業編號 0x19（機兵）：高階職業區間的上方邊界（不含）；src/ 寫成字面 0x19，沒有具名常數	
+I:0001eff4:1	named_const	`JOB_BASIC_LAST`	0001eff0,0001eff4,0001eff7	agent	有號 JLE 跳到 0x1EFFE 改檢查角色編號；職業 0x09～0x18 是劍聖到武聖（assets/jobs.md） 【中性寫法】職業編號 8（武者）：高階職業區間的下方邊界，大於它才可能加等級；src/ 寫成字面 8，沒有具名常數	
+I:0001eff9:1	named_const	`JOB_ADVANCED_END`	0001eff9,0001effc	agent	有號 JL 跳到 0x1F007 加等級；不小於時落到 0x1EFFE 檢查角色編號 【中性寫法】職業編號 0x19（機兵）：高階職業區間的上方邊界（不含）；src/ 寫成字面 0x19，沒有具名常數	
 M:0001effe:R	struct_field	`runtime_char.char_id`	0001eff7,0001effc,0001effe,0001f002,0001f005	agent	職業不在區間時讀攻擊方 +0x08，等於 0x1C 時也加等級 【中性寫法】`runtime_char` +0x08（uint8，`char_id`），元素為攻擊方	
 I:0001f002:1	named_const	`CHAR_DAKSE`	0001effe,0001f002,0001f005	agent	JNZ 不等時跳過加等級；fd2_check_char_is_flying 也以 0x1C 判斷例外，但那裡比較的是 +0x07 【中性寫法】角色編號 0x1C：不論職業都加等級的特定角色；src/ 寫成字面 0x1C，沒有具名常數	
 I:0001f007:1	named_const	`ADVANCED_JOB_LEVEL_BONUS`	0001f007,0001f018,0001f022	agent	遊戲規則數值：加到 byte 等級上（ADD byte，結果取 8 位元）後當經驗值除數，讓高階角色得到較少經驗 【中性寫法】等級加成 0x1E（30）：高階職業或角色 0x1C 計算經驗值時的等級加值；src/ 寫成字面 0x1E，沒有具名常數	

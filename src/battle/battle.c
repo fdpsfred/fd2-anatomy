@@ -928,192 +928,166 @@ int fd2_check_can_default_attack_target(uint32 char_idx,
 /* ----------------------------------------------------------------
  * fd2_execute_attack_damage_calculation @ 0x1ECC7  (1 caller)
  *
- * CORE PHYSICAL COMBAT FORMULA. Resolves one physical hit of attacker
- * against defender: gathers stats, applies terrain modifiers, rolls
- * hit/crit/poison, computes and applies damage to defender HP, and
- * stages the kill XP credit. Returns defender's HP after the hit.
- * Sole caller: fd2_animate_combat_hit_with_hp_drain (combat animation).
+ * Resolve one physical attack of runtime_char[attacker_idx] on
+ * runtime_char[defender_idx] and apply it: lower the defender's
+ * hp_current, possibly poison the defender, set
+ * data_fd2_battle_last_hit_or_miss_flag (1 = miss, 0 = hit) and, when a
+ * player unit attacks an enemy_data unit, stage the EXP in
+ * data_fd2_battle_pending_xp_credit. Returns the defender's HP after the
+ * attack (unchanged on a miss). Caller:
+ * fd2_animate_combat_hit_with_hp_drain.
  *
- * Stats (runtime_char at +offset): AP +0x48, DP +0x4A, HP_cur +0x40,
- * HP_max +0x42, attacker HIT (offensive DX) +0x4C, defender EV
- * (evade, defensive DX) +0x4E, job_id +0x20, level +0x21, team +6,
- * portrait_id +7, char_id +8, poison-duration byte +0x25.
+ * Steps, in the original's order:
+ *   1. The weapon is the item_effect entry of the attacker's equipped
+ *      weapon. EQUIPPED_SLOT_NONE (no weapon) is passed on unchecked, so
+ *      fd2_get_inventory_slot_item_id reads runtime_char.reserved_09
+ *      (always 0) as the item id.
+ *   2. Terrain: for each side that is not flying, the stat (attacker ap,
+ *      defender dp) gains stat * modifier / 100, the modifier taken from
+ *      data_fd2_battle_tile_attr_ap_modifier_table or
+ *      data_fd2_battle_tile_attr_dp_modifier_table by the terrain_class
+ *      of the unit's tile.
+ *   3. The critical chance starts at the attacker job's entry in
+ *      data_fd2_battle_job_crit_rate_table (index job_id - 1; no unit
+ *      holds JOB_DRAGON, see fd2_calc_magic_damage). A weapon special:
+ *      ITEM_SPECIAL_CRIT_BONUS adds special_chance to it;
+ *      ITEM_SPECIAL_POISON draws the RNG and, when rng % 100 <
+ *      special_chance, sets the defender's status_turns[STATUS_POISON]
+ *      to 2..5 from a second draw and flashes the screen green twice.
+ *      Other specials do nothing here. The poison roll comes before the
+ *      hit roll, so a missed attack can still poison.
+ *   4. Hit roll: rng % 100 < hit - evade. On a hit the flag becomes 0,
+ *      then the critical roll rng % 100 < critical chance flashes the
+ *      screen white twice and halves the defender's dp. Damage =
+ *      (ap - dp) * 9 / 10, at least 0; when damage / 9 is not 0, a
+ *      third draw adds rng % (damage / 9). The defender's HP drops by
+ *      the damage, clamped at 0.
+ *   5. EXP, only for a TEAM_PLAYER attacker and a defender whose form_id
+ *      is UNIT_ID_BASE or above: exp_per_level of the defender's
+ *      enemy_data entry times the defender's level, divided by the
+ *      attacker's level, which has ADVANCED_JOB_LEVEL_BONUS added when
+ *      the attacker's job is an advanced job (above JOB_BASIC_LAST and
+ *      below JOB_ADVANCED_END) or the attacker is CHAR_DAKSE (8-bit sum).
+ *      When the defender survives, that is scaled by damage / hp_max.
  *
- * Step 1 - terrain: weapon = item-effect entry of the equipped weapon;
- *   weapon_class = entry->special_type (1 normal / 2 poison / 4 always-crit),
- *   weapon_elem = entry->special_chance (crit-bonus % for class 4, poison-hit %
- *   for class 2). For each side not status-immune, look up the tile at
- *   its (x,y); AP/DP += stat * pct_table[tile_attr_buf[5]] / 100, using
- *   the MV table @0x51A12 for AP and DEF table @0x51A2A for DP.
- * Step 2 - crit/poison setup: base_crit = job_crit_table[job_id-1].
- *   class 4: total_crit = base_crit + weapon_elem. class 2: roll RNG,
- *   and if rng%100 < weapon_elem, apply poison -- defender[+0x25] =
- *   rng%4 + 2 (duration 2..5, from a *second* RNG roll) + green flash.
- * Step 3 - hit roll: roll RNG; HIT iff rng%100 < (HIT - EV). On HIT set
- *   hit/miss flag = 0; roll RNG for crit: if rng%100 < total_crit, white
- *   flash and DP /= 2. damage = (AP-DP)*9/10, clamped >=0; if damage>=9,
- *   add jitter rng % (damage/9). defender HP_cur = max(0, HP_cur-damage).
- *   (MISS leaves the flag at its entry default 1 and damage 0.)
- * Step 4 - apply HP; XP credit (only when attacker.team == TEAM_PLAYER
- *   and defender is an enemy portrait >= 0x44): enemy = enemy-data entry
- *   [portrait-0x44]; mid-tier jobs (9..24) or char_id 0x1C add +0x1E to
- *   the attacker level used as divisor; pending_xp = enemy[9] * def_level
- *   / atk_level, then (if defender survived) scaled * damage / HP_max.
- *
- * NOTE: this C is the assembly-verified ground truth. The Ghidra
- * decompiler mis-folded the RNG return value into the crit variable in
- * four spots; the correct (assembly) predicates/values are: poison-hit
- * uses rng%100 < weapon_elem; poison duration is rng%4 + 2 (NOT
- * (rng/4)%4); the hit roll uses rng%100 < (HIT-EV); the crit roll uses
- * rng%100 < total_crit; and the damage jitter is rng % (damage/9). Each
- * RNG-consuming step calls fd2_advance_rng_state() exactly once.
+ * All divisions and remainders are signed, as in the original
+ * (SAR EDX,0x1F / IDIV). The RNG is drawn 1 to 5 times.
  * ---------------------------------------------------------------- */
 int fd2_execute_attack_damage_calculation(int attacker_idx, int defender_idx)
 {
-    runtime_char *rc_arr;
-    uint8 *pAttacker;
-    uint8 *pDefender;
-    uint32 attacker_AP;
-    uint32 defender_DP;
-    uint32 defender_HP_cur;
-    uint32 defender_HP_max;
-    uint32 attacker_DX;
-    uint32 defender_DX;
-    uint32 job_id_m1;
+    runtime_char *attacker;
+    runtime_char *defender;
+    const item_effect *weapon;
+    const enemy_data *enemy;
+    tile_info tile;
+    int attacker_ap;
+    int defender_dp;
+    int defender_hp;
+    int defender_hp_max;
+    int attacker_hit;
+    int defender_evade;
+    int job_idx;
     uint8 attacker_level;
     uint8 defender_level;
-    uint32 weapon_slot;
-    uint8 weapon_item_id;
-    const item_effect *weapon_entry;
-    uint8 weapon_class;
-    uint32 weapon_elem;
-    uint32 base_crit_pct;
-    uint32 total_crit_pct;
-    int dx_diff;
-    uint32 damage;
-    uint32 jitter_range;
-    int immunity;
-    uint8 tile_attr_buf[8];
-    uint8 tile_id;
-    const enemy_data *enemy_entry;
-    uint32 rng_val;
+    int special_type;
+    int special_chance;
+    int crit_pct;
+    int damage;
+    int jitter_range;
 
     damage = 0;
     data_fd2_battle_last_hit_or_miss_flag = 1;
 
-    rc_arr = data_fd2_battle_runtime_char_array_ptr;
-    pAttacker = (uint8 *)&rc_arr[attacker_idx];
-    pDefender = (uint8 *)&rc_arr[defender_idx];
+    /* The defender is the array pointer advanced in place, as at 0x1ECEF-0x1ED06
+     * (LEA EDI,[ESI+EAX] for the attacker, then ADD ESI,EAX); indexing the array
+     * for both computes the attacker's address in EDI instead. */
+    attacker = &data_fd2_battle_runtime_char_array_ptr[attacker_idx];
+    defender = data_fd2_battle_runtime_char_array_ptr;
+    defender += defender_idx;
+    attacker_ap = attacker->ap;
+    defender_dp = defender->dp;
+    defender_hp = defender->hp_current;
+    defender_hp_max = defender->hp_max;
+    attacker_hit = attacker->hit;
+    defender_evade = defender->evade;
+    job_idx = attacker->job_id - 1;
+    attacker_level = attacker->level;
+    defender_level = defender->level;
 
-    attacker_AP = (uint32)*(uint16 *)(pAttacker + 0x48);
-    defender_DP = (uint32)*(uint16 *)(pDefender + 0x4a);
-    defender_HP_cur = (uint32)*(uint16 *)(pDefender + 0x40);
-    defender_HP_max = (uint32)*(uint16 *)(pDefender + 0x42);
-    attacker_DX = (uint32)*(uint16 *)(pAttacker + 0x4c);
-    defender_DX = (uint32)*(uint16 *)(pDefender + 0x4e);
-    job_id_m1 = (uint32)*(uint8 *)(pAttacker + 0x20) - 1;
-    attacker_level = *(uint8 *)(pAttacker + 0x21);
-    defender_level = *(uint8 *)(pDefender + 0x21);
+    weapon = fd2_get_item_effect_entry(fd2_get_inventory_slot_item_id(attacker_idx,
+                 fd2_find_equipped_item_by_kind(attacker_idx, EQUIP_CLASS_WEAPON)));
+    special_type = weapon->special_type;
+    special_chance = weapon->special_chance;
 
-    weapon_slot = fd2_find_equipped_item_by_kind(attacker_idx, EQUIP_CLASS_WEAPON);
-    weapon_item_id = fd2_get_inventory_slot_item_id(attacker_idx, weapon_slot);
-    weapon_entry = fd2_get_item_effect_entry((uint32)weapon_item_id);
-    weapon_class = weapon_entry->special_type;
-    weapon_elem = (uint32)weapon_entry->special_chance;
-
-    immunity = fd2_check_char_is_flying(attacker_idx);
-    if (immunity == 0) {
-        fd2_read_tile_attribute_at_pos(
-            (uint32)pAttacker[0], (uint32)pAttacker[1], (tile_info *)tile_attr_buf);
-        tile_id = tile_attr_buf[5];
-        attacker_AP = attacker_AP +
-            (int)(data_fd2_battle_tile_attr_ap_modifier_table[tile_id]
-                  * attacker_AP) / 100;
+    if (fd2_check_char_is_flying(attacker_idx) == 0) {
+        fd2_read_tile_attribute_at_pos(attacker->pos_x, attacker->pos_y, &tile);
+        attacker_ap += data_fd2_battle_tile_attr_ap_modifier_table[tile.attr.terrain_class]
+                       * attacker_ap / 100;
     }
-    immunity = fd2_check_char_is_flying(defender_idx);
-    if (immunity == 0) {
-        fd2_read_tile_attribute_at_pos(
-            (uint32)pDefender[0], (uint32)pDefender[1], (tile_info *)tile_attr_buf);
-        tile_id = tile_attr_buf[5];
-        defender_DP = defender_DP +
-            (int)(data_fd2_battle_tile_attr_dp_modifier_table[tile_id]
-                  * defender_DP) / 100;
+    if (fd2_check_char_is_flying(defender_idx) == 0) {
+        fd2_read_tile_attribute_at_pos(defender->pos_x, defender->pos_y, &tile);
+        defender_dp += data_fd2_battle_tile_attr_dp_modifier_table[tile.attr.terrain_class]
+                       * defender_dp / 100;
     }
 
-    base_crit_pct = (uint32)data_fd2_battle_job_crit_rate_table[job_id_m1];
-    total_crit_pct = base_crit_pct;
-
-    if (weapon_class == ITEM_SPECIAL_CRIT_BONUS) {
-        total_crit_pct = base_crit_pct + weapon_elem;
-    }
-    else if (weapon_class == ITEM_SPECIAL_POISON) {
-        rng_val = fd2_advance_rng_state();
-        if ((int)(rng_val % 100) < (int)weapon_elem) {
-            rng_val = fd2_advance_rng_state();
-            *(uint8 *)(pDefender + 0x25) =
-                (uint8)((int)rng_val % (int)WEAPON_POISON_TURNS_SPREAD) + WEAPON_POISON_TURNS_MIN;
+    crit_pct = data_fd2_battle_job_crit_rate_table[job_idx];
+    if (special_type == ITEM_SPECIAL_CRIT_BONUS) {
+        crit_pct += special_chance;
+    } else if (special_type == ITEM_SPECIAL_POISON) {
+        if ((int)fd2_advance_rng_state() % 100 < special_chance) {
+            defender->status_turns[STATUS_POISON] =
+                (int)fd2_advance_rng_state() % WEAPON_POISON_TURNS_SPREAD + WEAPON_POISON_TURNS_MIN;
             fd2_set_full_vga_palette_to_color(1, 0x20, 0);
-            delay(0x14);
+            delay(20);
             fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, 0);
-            delay(0x28);
+            delay(40);
             fd2_set_full_vga_palette_to_color(1, 0x20, 0);
-            delay(0x14);
+            delay(20);
             fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, 0);
         }
     }
 
-    rng_val = fd2_advance_rng_state();
-    dx_diff = (int)attacker_DX - (int)defender_DX;
-    if ((int)(rng_val % 100) < dx_diff) {
+    if ((int)fd2_advance_rng_state() % 100 < attacker_hit - defender_evade) {
         data_fd2_battle_last_hit_or_miss_flag = 0;
-
-        rng_val = fd2_advance_rng_state();
-        if ((int)(rng_val % 100) < (int)total_crit_pct) {
+        if ((int)fd2_advance_rng_state() % 100 < crit_pct) {
             fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, VGA_DAC_COMPONENT_MAX);
-            delay(0x14);
+            delay(20);
             fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, 0);
-            delay(0x28);
+            delay(40);
             fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, VGA_DAC_COMPONENT_MAX);
-            delay(0x14);
+            delay(20);
             fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, 0);
-            defender_DP = (int)defender_DP / 2;
+            defender_dp /= 2;
         }
-
-        damage = (int)((int)(attacker_AP - defender_DP) * 9) / 10;
-        if ((int)damage < 0) {
+        damage = (attacker_ap - defender_dp) * 9 / 10;
+        if (damage < 0) {
             damage = 0;
         }
-        jitter_range = (int)damage / 9;
+        jitter_range = damage / 9;
         if (jitter_range != 0) {
-            rng_val = fd2_advance_rng_state();
-            damage = damage + (int)rng_val % (int)jitter_range;
+            damage += (int)fd2_advance_rng_state() % jitter_range;
         }
-
-        defender_HP_cur = defender_HP_cur - damage;
-        if ((int)defender_HP_cur < 0) {
-            defender_HP_cur = 0;
+        defender_hp -= damage;
+        if (defender_hp < 0) {
+            defender_hp = 0;
         }
     }
+    defender->hp_current = defender_hp;
 
-    *(uint16 *)(pDefender + 0x40) = (uint16)defender_HP_cur;
-
-    if (pAttacker[6] == TEAM_PLAYER && pDefender[7] > (int)UNIT_ID_BASE - 1) {
-        enemy_entry = fd2_get_enemy_data_entry(pDefender[7] - (int)UNIT_ID_BASE);
-        if ((pAttacker[0x20] > (int)JOB_BASIC_LAST && pAttacker[0x20] < (int)JOB_ADVANCED_END)
-            || pAttacker[8] == CHAR_DAKSE) {
-            attacker_level = attacker_level + ADVANCED_JOB_LEVEL_BONUS;
+    if (attacker->team == TEAM_PLAYER && defender->form_id >= UNIT_ID_BASE) {
+        enemy = fd2_get_enemy_data_entry(defender->form_id - UNIT_ID_BASE);
+        if ((attacker->job_id > JOB_BASIC_LAST && attacker->job_id < JOB_ADVANCED_END)
+            || attacker->char_id == CHAR_DAKSE) {
+            attacker_level += ADVANCED_JOB_LEVEL_BONUS;
         }
         data_fd2_battle_pending_xp_credit =
-            ((uint32)enemy_entry->exp_per_level * (uint32)defender_level)
-            / (uint32)attacker_level;
-        if (defender_HP_cur != 0) {
+            enemy->exp_per_level * defender_level / attacker_level;
+        if (defender_hp != 0) {
             data_fd2_battle_pending_xp_credit =
-                (int)(data_fd2_battle_pending_xp_credit * damage)
-                / (int)defender_HP_max;
+                data_fd2_battle_pending_xp_credit * damage / defender_hp_max;
         }
     }
-
-    return (int)defender_HP_cur;
+    return defender_hp;
 }
 
 /* ----------------------------------------------------------------
