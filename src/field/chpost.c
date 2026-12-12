@@ -159,15 +159,17 @@ void fd2_chapter_13_post_action(uint32 event_arg)
 /* ----------------------------------------------------------------
  * fd2_chapter_15_post_action @ 0x20822  (dispatched, 0 direct callers)
  *
- * Chapter 15 turn-cycle post-action handler. Reached via
- * data_fd2_chapter_post_action_handler_table[14] (table @ 0x51B19,
- * indexed by current_chapter_id). The dispatch site pushes one cdecl
- * arg (active char_idx) and cleans it; event_arg is unused by the body.
+ * Chapter 15 turn-cycle post-action handler. Reached only
+ * through data_fd2_chapter_post_action_handler_table[14] (entry @ 0x51B51),
+ * indexed by data_fd2_chapter_current_chapter_id. Every dispatch site
+ * pushes one cdecl argument and cleans it afterwards; the body never
+ * reads it.
  *
- * Runs the default win/lose check, then adds a lose-condition override:
- * if the single key NPC at runtime_char[0x40] is dead, set game_event_flag
- * (0x53ECC) to 1 (game over). (Chapter 15 has one escort NPC at slot 0x40
- * that must survive.)
+ * Runs the default win/lose check, then adds a chapter-specific defeat
+ * condition: if runtime_char[0x40] (塞可邦勒, the allied NPC who joins
+ * the party in fd2_chapter_15_end) is dead, data_fd2_battle_end_code is
+ * overwritten with BATTLE_END_DEFEAT. The slot number stays literal: it
+ * comes from the chapter's deployment order and has no reusable name.
  * ---------------------------------------------------------------- */
 void fd2_chapter_15_post_action(uint32 event_arg)
 {
