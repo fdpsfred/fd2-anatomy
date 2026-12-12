@@ -185,7 +185,7 @@ void fd2_chapter_15_post_action(uint32 event_arg)
 /* ----------------------------------------------------------------
  * fd2_chapter_16_post_action @ 0x2084A  (dispatched, 0 direct callers)
  *
- * Chapter 16「冰原之戰」turn-cycle post-action handler. Reached only
+ * Chapter 16 turn-cycle post-action handler. Reached only
  * through data_fd2_chapter_post_action_handler_table[15] (entry @ 0x51B55),
  * indexed by data_fd2_chapter_current_chapter_id. Every dispatch site
  * pushes one cdecl argument and cleans it afterwards; the body never
