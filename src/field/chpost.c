@@ -560,19 +560,23 @@ void fd2_chapter_25_post_action(uint32 event_arg)
 /* ----------------------------------------------------------------
  * fd2_chapter_26_post_action @ 0x20B3C  (dispatched, 0 direct callers)
  *
- * Chapter 26 turn-cycle post-action handler. Reached via
- * data_fd2_chapter_post_action_handler_table[25] (table @ 0x51B19,
- * indexed by current_chapter_id). The dispatch site pushes one cdecl
- * arg (active char_idx) and cleans it with ADD ESP,4; event_arg is
- * unused by the body.
+ * Chapter 26 turn-cycle post-action handler, reached only through
+ * data_fd2_chapter_post_action_handler_table[25] (entry @ 0x51B7D of the
+ * table @ 0x51B19, indexed by data_fd2_chapter_current_chapter_id). The
+ * dispatch site pushes one cdecl argument (0x1197A PUSH ESI) and cleans
+ * it with ADD ESP,4 (0x11982); the body never reads it.
  *
- * Runs the default win/lose check (fd2_check_battle_end_condition), then
- * adds a two-slot lose-condition override: if either protected char at
- * runtime_char[1] OR [2] is dead, set game_event_flag (0x53ECC) to 1
- * (LOSE). The OR short-circuits: [2] is only tested when [1] is alive.
- * Deadness is queried through fd2_check_char_is_dead (runtime_char[idx].flags
- * bit0); the body reads no bFlags inline. (Chapter 26 has two must-protect
- * NPCs at slots 1, 2.)
+ * Runs the default win/lose check, then adds two extra defeat
+ * conditions: if the ally in battle slot 1 or the ally in battle slot 2
+ * is dead, the battle end code is overwritten with BATTLE_END_DEFEAT.
+ * The OR short-circuits: slot 2 is only tested while slot 1 is alive.
+ *
+ * Battle slots 1 and 2 are indices into the battle runtime_char array,
+ * not character ids. Before this battle the party-confirm menu pins
+ * Yuni and then Azimegi to party slot 1 (0x31D28-0x31D39, two calls to
+ * fd2_pin_required_char_to_party_slot1, which shifts the other members
+ * down by one), so Azimegi ends in slot 1 and Yuni in slot 2. The slot
+ * numbers are fixed by those pins, so they stay literals.
  * ---------------------------------------------------------------- */
 void fd2_chapter_26_post_action(uint32 event_arg)
 {
@@ -580,6 +584,7 @@ void fd2_chapter_26_post_action(uint32 event_arg)
 
     fd2_check_battle_end_condition();
 
+    /* battle slot 1 = Azimegi, slot 2 = Yuni (see header) */
     if (fd2_check_char_is_dead(1) != 0 ||
         fd2_check_char_is_dead(2) != 0) {
         data_fd2_battle_end_code = BATTLE_END_DEFEAT;
