@@ -14127,32 +14127,22 @@ System=ui_menu (town chapter menu — Status/Give/Revive/Promote dispatch; both 
 and Promote (option 3) are church-style services with per-cost fees but different effects).
 
 === 000309ff [PLATE]
-fd2_build_dead_chars_list_for_revive(byte *out_list_buf) -> int (count of dead chars)  [__cdecl]
+fd2_build_dead_chars_list_for_revive @ 0x309FF  (1 caller)
 
-Build a list of party members who are CURRENTLY DEAD (eligible for revive-at-church).
-For each char idx in 0..menu_party_member_count-1: if fd2_check_char_is_dead(idx) returns
-1 (runtime_char[idx].bFlags & 1), append idx to out_list_buf.
+Collect the party members who are currently dead, i.e. the
+candidates of the church revive service. Walks the runtime_char
+slots 0 .. data_fd2_shared_menu_party_member_count - 1 and appends
+the slot number of every slot whose CHARFLAG_DEAD bit is set
+(fd2_check_char_is_dead) to out_list_buf, one byte per entry.
+Returns the number of entries written.
 
-Used by the CHURCH-REVIVE service (cost = char.level × per-job revive price; on commit:
-char.bFlags = 0 + HP_current = HP_max).
+Sole caller: fd2_run_revive_menu_main (call at 0x30DD5), which
+passes a 32-byte buffer in its own frame; nothing here bounds the
+writes beyond the party member count.
 
-Sole caller: fd2_run_revive_menu_main @ 0x30DD5 (mid-game town typeC option 2 = 復活).
-
-=== Algorithm ===
-
-  count = 0
-  for idx in 0..menu_party_member_count-1:
-    if fd2_check_char_is_dead(idx) == 1:        // runtime_char[idx].bFlags & 1 set
-      out_list_buf[count] = (byte)idx
-      count += 1
-  return count                                    // returned in EAX
-
-=== Globals touched ===
-
-[0x53A45]  runtime_char_array              Read via fd2_check_char_is_dead.
-[0x53BFB]  menu_party_member_count          Loop cap.
-
-System=ui_menu (dead-chars-list builder for the revive-at-church service).
+count is a one-byte local (byte store, byte INC, MOVZX on read), so
+the returned count wraps at 256, and each entry is the low byte of
+the slot number. The slot loop compares signed (JGE at 0x30A21).
 
 === 00030a47 [PLATE]
 fd2_render_promote_members_grid(uint candidate_count, uint surface_offset, uint highlight_idx, byte *candidate_idx_list) -> void  [__cdecl]

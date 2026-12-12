@@ -2458,8 +2458,8 @@
     var ESI:4 | /uint | menu_iter_or_pose
     var HASH:5f8855d317:1 | /byte | chapter_meta_byte
 000309ff | 0x48 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_build_dead_chars_list_for_revive(byte * out_list_buf)
-    var AL:1 | /byte | eligible
-    var EAX:4 | /uint | eligible_int
+    var EAX:4 | /undefined4 | is_dead
+    var EBX:4 | /int | slot
     var Stack[-0xc]:1 | /byte | count
 00030a47 | 0x1db | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_promote_members_grid(uint param_1, uint param_2, uint param_3, int char_count)
     var BL:1 | /byte | border_glyph
