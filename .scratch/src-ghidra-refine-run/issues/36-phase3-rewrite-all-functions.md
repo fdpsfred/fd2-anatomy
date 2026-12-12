@@ -130,3 +130,9 @@ Blocked by: 35
 - 使用者決定（2026-12-12）：問題帳本第 37 則採選項 1。過場類計算函式的模擬規格由它自己的單位寫；只是連帶受影響的單位以靜態 review 加整局差分送件，函式記進「待補第 2 層」清單，結案前清單必須清空。規定與送件工具還沒改，第 37 則仍是未修正。
 - [第 100 張](100-emu-cutscene-functions.md)（2026-12-12 完成）：`tools/emu` 的規格可以把 callee 換成替身、由工具配置記憶體、由工具載入真實的 DAT 資源，過場類的計算類函式因此跑得動（`fd2_execute_special_attack_skill` 試跑兩邊一致）。第 37 則還要做的是規定與送件工具：`verification.md` 第 2 項第 4 點寫明連帶受影響的單位怎麼送件、「待補第 2 層」清單與結案檢查。
 - 這個 session 在第三次因問題停下後不再啟動下一批（使用者的指示）。續跑前要先有第 37 則的決定並修正；`problems.py check` 目前因第 37 則未修正與 `fd2_calc_magic_damage` 待重看而 exit 1。
+- 問題帳本第 37 則的修正（2026-12-12，`6943fecd`、`82f13ff2`、`f505782f`；新的 session，這次修正算這個 session 因流程問題處理的第一次）：
+  - 規定（`verification.md` 第 2 項第 4 點）：連帶受影響、屬於別的單位、還沒有 `records/emulation/` 規格的計算類函式是過場類時（模擬它要靠替身：會呼叫到讀檔、配置記憶體、等 BIOS tick、寫 VGA 埠或播音效的 callee），這個單位不替它寫規格，以第 1 層加第 3 層送件，送件時以 `--layer2-pending <函式>=<要換成替身的 callee>` 登記。適用範圍只限過場類，與使用者的決定一致；不需要替身就跑得動的計算類函式照帳本第 29 則的規定當下寫規格。
+  - 清單：合併佇列把登記寫進 `rebuild_info/records/emulation/layer2_pending.tsv`（`func stub unit`），主線有了該函式的規格之後在下一次合併移除；`problems.py check` 在清單還有函式時失敗（第 37 張的驗收引用同一個檢查）。
+  - 送件的機械檢查：受影響的計算類函式每個都要有規格、登記或 `nocaller`；單位改寫的計算類函式走快速通道也要有規格並跑過第 2 層（「第 2 層不分路徑」）。後者補的是原本的缺口：第 2 層寫在完整路徑的關卡下，機器碼完全相同的改寫不會跑到，清單上的函式就沒有人補；本票的驗收條件本來就要求計算類函式做第 2 層。
+  - 已合併的 143 個單位逐一判斷，都不需要重看：73 個走快速通道（機器碼比對全部相同，沒有受影響函式）；70 個走完整路徑與 4 個試跑時合併的單位，可能連帶影響過的、沒有規格的計算類函式共 14 個，其中 `fd2_scatter_sprite_around_origin_with_random_offset` 原版到不了（已在「只做靜態 review」清單，理由「原版沒有呼叫者」），其餘 13 個自己的單位都還沒合併（`fd2_calc_magic_damage` 是待重看），各自改寫時送件工具會要求規格與第 2 層，比對的是當時的建置與原版，涵蓋先前別的單位造成的連帶改動。掃過全部 workflow 執行的 agent 紀錄，機器碼比對列出過這 14 個函式的只有 `fd2_show_damage_number`、`fd2_show_miss_indicator`、`fd2_load_save_and_init_engine`（都是 `fd2_play_spell_cast_sequence` 引用的資料區段改變）與提出問題的 `fd2_resolve_terrain_for_aoe_targets`；多數 agent 只印出比對結果的末幾行，所以這份掃描只是旁證，不是不需要重看的依據。
+  - `fd2_resolve_terrain_for_aoe_targets` 已留編排者的說明（接上主線後兩個呼叫者以 `--layer2-pending` 登記），由下一批接手。
