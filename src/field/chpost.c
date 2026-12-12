@@ -444,24 +444,25 @@ void fd2_chapter_21_post_action(uint32 event_arg)
 /* ----------------------------------------------------------------
  * fd2_chapter_22_27_28_post_action_shared @ 0x20A87  (dispatched, 0 direct callers)
  *
- * Shared turn-cycle post-action handler for chapters 22, 27 and 28.
- * Reached via data_fd2_chapter_post_action_handler_table[21] / [26] /
- * [27] (table @ 0x51B19, indexed by current_chapter_id) — all three
- * entries point here. The dispatch site invokes the handler with no
- * real arguments; event_arg is the Watcom __CHK-prologue artifact and
- * is unused by the body.
+ * Shared turn-cycle post-action handler for chapters 22, 27 and 28,
+ * reached only through data_fd2_chapter_post_action_handler_table[21],
+ * [26] and [27] (table @ 0x51B19, indexed by current_chapter_id); all
+ * three entries point here. The dispatch site pushes one cdecl argument
+ * (0x1197A PUSH ESI) and cleans it with ADD ESP,4 (0x11982); the body
+ * never reads it.
  *
- * Runs the default win/lose check (which already loses on the protagonist
- * runtime_char[0] dying), then adds a single-slot lose-condition override:
- * if the must-protect ally at runtime_char[1] is dead, set
- * data_fd2_chapter_event_or_battle_end_code (0x53ECC) to 1 (game over).
- * Deadness is queried through fd2_check_char_is_dead (runtime_char[idx].flags
- * bit0); the body reads no bFlags inline.
+ * Runs the default win/lose check, then adds one extra defeat condition:
+ * if the ally in battle slot 1 is dead, the battle end code is
+ * overwritten with BATTLE_END_DEFEAT.
  *
- * The three chapters share this handler because their lose condition has the
- * same structure (default check + one extra protected ally at slot 1), not
- * because slot 1 holds the same character: per the walkthrough the slot-1
- * ally is 希爾法 in chapter 22 but 悠妮 in chapters 27 and 28.
+ * Battle slot 1 is an index into the battle runtime_char array, not a
+ * character id (character id 1 is Hanno). Before these battles the
+ * party-confirm menu calls fd2_pin_required_char_to_party_slot1, which
+ * moves the chapter's required ally into party slot 1: Sylpha in
+ * chapter 22, Yuni in chapters 27 and 28. The three chapters share this
+ * handler because the check has the same shape, not because slot 1
+ * holds the same character. The slot number is fixed by that pin, so it
+ * stays a literal.
  * ---------------------------------------------------------------- */
 void fd2_chapter_22_27_28_post_action_shared(uint32 event_arg)
 {
@@ -469,6 +470,7 @@ void fd2_chapter_22_27_28_post_action_shared(uint32 event_arg)
 
     fd2_check_battle_end_condition();
 
+    /* battle slot 1 = the pinned required ally (see header) */
     if (fd2_check_char_is_dead(1) != 0) {
         data_fd2_battle_end_code = BATTLE_END_DEFEAT;
     }
