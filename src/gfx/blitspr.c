@@ -197,30 +197,25 @@ void fd2_blit_sheet_sprite_at_offset(uint32 dst, uint32 dst_pitch,
 /* ----------------------------------------------------------------
  * fd2_blit_indexed_sprite_rle @ 0x16886 (11 callers)
  *
- * Thin wrapper around fd2_rle_blit_sprite that picks sub-sprite
- * `sprite_idx` from a sprite-atlas sheet and RLE-blits it with
- * transparent passthrough at (0, 0) within dst.
+ * Draws sprite sprite_idx of a sprite sheet into the buffer dst, at its
+ * top left corner (0, 0), with fd2_rle_blit_sprite in
+ * RLE_PALETTE_OP_PASSTHROUGH mode: pixel bytes are copied unchanged and
+ * the stream's skip runs leave dst untouched (transparent pixels).
  *
- * The atlas's 4-byte-per-entry offset table starts at sheet + 6. Entry
- * sprite_idx gives the byte offset (from sheet) of that sprite's RLE
- * stream:
+ * The sheet starts with a 6-byte header followed by a table of int32
+ * byte offsets, one per sprite, each counted from the sheet start to
+ * that sprite's RLE image (width, height, command stream). sprite_idx is
+ * not range-checked.
  *
- *   sprite_addr = sheet + *(int32 *)(sheet + 6 + sprite_idx * 4);
+ * Callers place the sprite by passing a dst that already points at the
+ * target pixel (for example PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, x, y))
+ * together with that buffer's row pitch. They draw menu backgrounds,
+ * shop and inventory icons, status panels and number digits.
  *
- * The resolved stream is RLE-decoded and painted into dst at (0, 0)
- * with palette_op = 0xFFFFFFFF (-1), the transparent-passthrough mode.
- *
- * (The Ghidra-era name is misleading: this takes no xy coords; the RLE
- * blit always writes from (0, 0). The 4th param is sprite_idx, not an
- * x coordinate.)
- *
- * Used for compositing UI / battle-overlay icons that need RLE-decoded
- * transparency.
- *
- * Args (cdecl, 4x uint32 on stack):
- *   dst        -- destination base linear address
- *   dst_pitch  -- destination row stride
- *   sheet      -- sprite atlas base linear address
+ * Args (cdecl, four uint32 on the stack; the caller pops them):
+ *   dst        -- linear address of the destination's first pixel
+ *   dst_pitch  -- destination row pitch in bytes
+ *   sheet      -- linear address of the sprite sheet
  *   sprite_idx -- index into the sheet's offset table
  * ---------------------------------------------------------------- */
 void fd2_blit_indexed_sprite_rle(uint32 dst, uint32 dst_pitch,
