@@ -9758,30 +9758,27 @@ of the chapter prologue / battle init flow. Likely a small per-chapter state
 machine for tracking battle progression markers.
 
 === 0002673f [PLATE]
-fd2_tick_sprite_animation_step(byte *p_frame_idx, char *p_tick, int x, int y, int atlas) -> void  [__cdecl]
+fd2_tick_sprite_animation_step @ 0x2673F
 
-One tick of a generic frame-paced sprite animation. Helper used by the summon-spell
-state machine — called only by fd2_tick_summon_spell_animation_state @ 0x26528 (2 sites:
-0x2660E for state codes 1/7 player-side, 0x2667B for state codes 2/8 phase-C path).
+One tick of a frame-paced sprite animation: draws the current frame
+of the sheet, counts the call, and once the frame has been shown for
+its anim_frame.hold_count calls clears the count and moves on to the
+next frame. The frame index is not range-checked; ending or looping
+the animation is up to the caller.
 
-Algorithm:
-  1. fd2_blit_indexed_sprite(atlas, *p_frame_idx, x, y, -1)        // render current frame
-  2. frame_off  = *(uint32_t*)(atlas + (*p_frame_idx)*4 + 8)        // per-frame data offset from
-                                                                      atlas-relative table at +8
-  3. hold_time  = *(byte*)(atlas + frame_off + 6)                   // per-frame hold count (in ticks)
-  4. (*p_tick) += 1
-  5. if (*p_tick == hold_time):
-       *p_tick = 0
-       *p_frame_idx += 1                                            // advance to next frame
-                                                                    // wraparound / animation-end
-                                                                    // handled by the caller, not here
+p_frame_idx  : current frame index (a byte), drawn and advanced here.
+p_hold_ticks : number of calls the current frame has been shown so
+               far (a byte, wraps at 8 bits).
+dst_buf, dst_stride : destination buffer base address and its row
+               pitch in bytes, passed straight to
+               fd2_blit_indexed_sprite.
+sheet        : the anim_sheet to draw from (an FDOTHER.DAT spell
+               effect sheet); also the source of the frame's
+               hold_count.
 
-Atlas layout (inferred from access pattern):
-  +0x00..+0x07   header (unread by this fn)
-  +0x08 + idx*4  uint32 offset to per-frame metadata (within the same atlas blob)
-  +offset+0x06   byte hold-count (ticks to display this frame)
-
-System=battle (per-frame pacing primitive for the summon-spell sprite animation).
+Only caller: fd2_tick_summon_spell_animation_state (@ 0x26528),
+which passes data_fd2_battle_summon_spell_anim_frame_idx and
+data_fd2_battle_summon_spell_sprite_anim_tick_counter.
 
 === 00026795 [PLATE]
 fd2_tick_summon_spell_main_animation_state(int caster_unit_id, int sprite_param5, int origin_y, int row_stride, char state_code) -> int  [__cdecl]
