@@ -293,11 +293,12 @@ void fd2_ai_score_offensive_spell(uint32 caster_idx,
         caster_idx, (uint32)spell_list);
     if (n_spells == 0 || pCaster[0x27] != 0) return;
 
-    best_dmg = 0;
+    /* best_dmg is not initialised: the original first reads its stack
+     * slot on a tie at 0x15AEF and writes it only at 0x15B1A. */
     for (spell_i = 0; spell_i < n_spells; spell_i++) {
         spell_id = spell_list[spell_i];
         pSpell = fd2_get_spell_effect_entry((uint32)spell_id);
-        if ((uint32)pSpell->mp_cost > caster_mp) continue;
+        if ((int)pSpell->mp_cost > (int)caster_mp) continue;  /* signed JG, 0x15A41 */
 
         fd2_init_movement_range_floodfill(
             (uint32)pCostTbl, caster_x, caster_y,
