@@ -6654,14 +6654,27 @@ records are Sylpha and Roland, so they land in slots 0x10 and 0x11.
 The values are fixed by that chapter's data, so they stay literals.
 
 === 00020a87 [PLATE]
-fd2_chapter_22_27_28_post_action_shared -- Shared turn-cycle post-action handler for Chapters 22, 27, 28.
+fd2_chapter_22_27_28_post_action_shared @ 0x20A87  (dispatched, 0 direct callers)
 
-Dispatched via data_fd2_chapter_post_action_handler_table[21]/[26]/[27] @ 0x51B19 (all 3 point here; chapter ID = index + 1). event_arg is the Watcom __CHK-prologue artifact, unused by the body.
+Shared turn-cycle post-action handler for chapters 22, 27 and 28,
+reached only through data_fd2_chapter_post_action_handler_table[21],
+[26] and [27] (table @ 0x51B19, indexed by current_chapter_id); all
+three entries point here. The dispatch site pushes one cdecl argument
+(0x1197A PUSH ESI) and cleans it with ADD ESP,4 (0x11982); the body
+never reads it.
 
-Adds a lose condition on top of fd2_check_battle_end_condition (which already loses on protagonist runtime_char[0] death):
-  If runtime_char[1] (must-protect ally) is dead -> data_fd2_chapter_event_or_battle_end_code @ 0x53ECC = 1 (game over).
+Runs the default win/lose check, then adds one extra defeat condition:
+if the ally in battle slot 1 is dead, the battle end code is
+overwritten with BATTLE_END_DEFEAT.
 
-The three chapters share this handler because the lose-condition structure is identical (default check + one extra protected ally at slot 1), not because slot 1 holds the same character: per the walkthrough the slot-1 ally is 希爾法 in chapter 22 but 悠妮 in chapters 27/28.
+Battle slot 1 is an index into the battle runtime_char array, not a
+character id (character id 1 is Hanno). Before these battles the
+party-confirm menu calls fd2_pin_required_char_to_party_slot1, which
+moves the chapter's required ally into party slot 1: Sylpha in
+chapter 22, Yuni in chapters 27 and 28. The three chapters share this
+handler because the check has the same shape, not because slot 1
+holds the same character. The slot number is fixed by that pin, so it
+stays a literal.
 
 === 00020aaf [PLATE]
 fd2_chapter_23_post_action — Chapter 23 turn-cycle post-action handler.
