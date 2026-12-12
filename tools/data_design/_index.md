@@ -165,6 +165,7 @@ exit 0 已套用或無事可做；1 真正套用失敗、已回滾；2 有做不
 ```
 python tools/data_design/transcribe.py [--unit U] [--complete] [--out DIR]
 python tools/data_design/transcribe.py --write [--out DIR]
+python tools/data_design/transcribe.py --complete --settled
 ```
 
 轉錄把每筆被資料物件認領的逐筆歸類紀錄的 `target` 整筆換成 `## 紀錄對應` 的 src/ 寫法（放在反引號內，決定保留字面值的寫成 `` `8` ``），被換掉的中性寫法接在同一列 `note` 的最後，前面加上標記「【中性寫法】」（`note` 原本有內容時先空一格）。保留中性寫法的原因：它記著正式寫法沒有的事（存取的是陣列的第幾筆、怎麼擴展、值的意義），而類別不必被認領的紀錄（`array_elem`、`local_array_elem` 等）的 src/ 寫法只是它引用的那個名稱。`target` 已經是該寫法的紀錄整列不動；`note` 已有標記時只換 `target`、不再加一段（轉錄之後認領的寫法又改了的情形），所以對已轉錄的紀錄再轉錄一次不改任何 byte。
@@ -177,7 +178,7 @@ python tools/data_design/transcribe.py --write [--out DIR]
 
 只改 `target` 與 `note` 兩欄，其餘逐 byte 不變；`struct_field` 等其他類別寫法中的識別字由資料點名檢查 10 負責（轉錄後的 `target` 就是認領的寫法，所以 `--transcribed` 不必另外檢查它們）。退回（`-`）的列不轉錄。`--complete` 把 `--transcribed` 的規則套到每一筆 `named_const`，沒被認領的也會失敗。輸出 `transcribed.tsv`（`key record line func class old new`，已經是該寫法的紀錄 `old` 等於 `new`）與 `report.txt`（列出其中已經寫成該寫法的筆數）。`unit.py check` 的 final 檢查呼叫它，只報告屬於該單位的項目。
 
-`rebuild_info/records/` 的紀錄要維持 `python tools/data_design/transcribe.py --complete` 零失敗、報告的「already written so」等於轉錄筆數；認領的寫法有變動（例如詞彙補充請求改名）時，改完資料物件紀錄後執行 `--write`。
+`rebuild_info/records/` 的紀錄要維持 `python tools/data_design/transcribe.py --complete` 零失敗、報告的「already written so」等於轉錄筆數；認領的寫法有變動（例如詞彙補充請求改名）時，改完資料物件紀錄後執行 `--write`。`--settled` 把這個狀態做成檢查：有任何一筆被認領的紀錄 `target` 還不是認領的寫法時逐筆列出並以結束碼 1 結束（不能與 `--write` 併用）；第 3 階段的改寫者改了 src/ 的寫法之後以它確認逐筆歸類紀錄與 `## 紀錄對應` 兩邊一致（`rebuild_info/verification.md` 第 2 項）。
 
 ## renames.py
 

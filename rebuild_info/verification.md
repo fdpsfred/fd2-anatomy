@@ -273,6 +273,15 @@ python tools/rewrite_run/merge_queue.py submit --unit <U> [--behavior-fix] [--st
    python tools/rollcall/rollcall.py --overlap --transcribed
    ```
 
+   改寫改了常數或欄位在 src/ 的寫法時，逐筆歸類紀錄的 `target` 與認領它的資料物件紀錄的 `## 紀錄對應` 要改成同一個
+   寫法；紀錄文字中反引號內的識別字必須是 src/ 或 Ghidra 現有的名稱（`records/_index.md`）。下面兩個檢查結束碼 0 才算
+   通過，快速通道也要跑；第一個讀的是 HEAD 的紀錄，所以在紀錄 commit 之後執行。
+
+   ```
+   python tools/data_design/transcribe.py --complete --settled
+   python tools/data_design/renames.py
+   ```
+
 3. **第 3 層（整局差分）**：
 
    ```

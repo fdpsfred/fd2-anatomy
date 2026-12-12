@@ -268,6 +268,14 @@ def unit_failures(res: Result, unit: str) -> list[str]:
     return out
 
 
+def unsettled(rows: list[dict]) -> list[str]:
+    """One message per transcribed record whose target is not yet its claimed writing: the
+    records and the claim tables disagree (the src/ writing of a record was changed on one side
+    only), and --write would replace the target."""
+    return [f"{r['record']}: {r['key']} (line {r['line']}) claims {r['new']}, "
+            f"classify/{r['func']}.tsv has {r['old']}" for r in rows if r["old"] != r["new"]]
+
+
 def report(res: Result, rec_dir: Path, claims: int, complete: bool) -> None:
     def out(s: str = "") -> None:
         res.lines.append(s)
@@ -297,8 +305,13 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--write", action="store_true",
                     help="copy the transcribed classification files over rebuild_info/records/classify/ when "
                          "the dry run has no failure (implies --complete; not with --unit)")
+    ap.add_argument("--settled", action="store_true",
+                    help="fail when a claimed record's target is not already the claimed writing (the "
+                         "state rebuild_info/records/ is kept in once transcribed; not with --write)")
     ap.add_argument("--out", type=Path, help="output directory inside workspace/ (emptied first)")
     a = ap.parse_args(argv)
+    if a.write and a.settled:
+        ap.error("--settled checks that nothing is left to write: not with --write")
     if a.write and a.unit is not None:
         ap.error("--write transcribes the committed records: not with --unit")
     sys.path.insert(0, str(HERE))
@@ -322,6 +335,13 @@ def main(argv: list[str]) -> int:
         if a.write:
             print("nothing written to rebuild_info/records/: the dry run has failures")
         return 1
+    if a.settled:
+        left = unsettled(res.rows)
+        for x in left:
+            print("  FAIL " + x)
+        print(f"not settled {len(left)}")
+        if left:
+            return 1
     if a.write:
         names = write_back(rec / "classify", d / "records" / "classify", U.REPO / U.RECORDS_REL / "classify")
         print(f"wrote {len(names)} files of rebuild_info/records/classify/")

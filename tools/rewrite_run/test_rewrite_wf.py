@@ -63,16 +63,21 @@ class Dry(unittest.TestCase):
 
     def test_rewriter_is_given_the_roll_call_command_of_the_gate(self):
         # The bare `rollcall.py` reports records the gate allows (--overlap, --transcribed) as failures,
-        # so the prompt names the command itself: every rollcall.py command verification.md lists.
+        # so the prompt names the command itself: every rollcall.py command verification.md lists,
+        # and the two checks of the records that follow it (tools/data_design/).
         doc = (HERE.parents[1] / "rebuild_info" / "verification.md").read_text(encoding="utf-8")
         gate = sorted({ln.strip() for ln in doc.splitlines()
-                       if ln.strip().startswith("python tools/rollcall/rollcall.py")})
-        self.assertEqual(len(gate), 1, gate)
+                       if ln.strip().startswith(("python tools/rollcall/rollcall.py",
+                                                 "python tools/data_design/"))})
+        self.assertEqual(len(gate), 3, gate)
         o = run_wf(data(1), {"plan": "x", "concurrency": 1, "milestone": 0, "dry": {}})["r"]
         p = [pr for lb, pr in o["prompts"] if lb.startswith("改寫 ")]
         self.assertTrue(p)
         for pr in p:
-            self.assertIn("`%s`" % gate[0], pr)
+            for cmd in gate:
+                self.assertIn("`%s`" % cmd, pr)
+            # parallel rewriters share the session's scratch directory: outputs stay in the worktree
+            self.assertIn("一律寫在這個 worktree 的 workspace/ 底下", pr)
 
     def test_failed_rewrite_hands_its_reason_on(self):
         o = run_wf(data(2), {"plan": "x", "concurrency": 2, "milestone": 0, "dry": {"fail": ["u1"]}})["r"]

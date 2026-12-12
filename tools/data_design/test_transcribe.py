@@ -533,6 +533,17 @@ class Guards(Base):
         self.assertEqual(rc, 1)
         self.assertIn("FAIL no record data/no_such_unit_xyz.md", out)
 
+    def test_unsettled(self):
+        rows = [{"key": "I:00000001:1", "record": "data/a.md", "line": 7, "func": "fd2_f",
+                 "class": "named_const", "old": "`X`", "new": "`X`"},
+                {"key": "I:00000002:1", "record": "data/a.md", "line": 8, "func": "fd2_g",
+                 "class": "named_const", "old": "`Y - 1`", "new": "`Y`"}]
+        self.assertEqual(T.unsettled(rows[:1]), [])
+        self.assertEqual(T.unsettled(rows), ["data/a.md: I:00000002:1 (line 8) claims `Y`, "
+                                             "classify/fd2_g.tsv has `Y - 1`"])
+        with self.assertRaises(SystemExit):
+            quiet_main(["--write", "--settled"])
+
     def test_unwritable(self):
         for src in ("8", "0x13", "TEAM_PLAYER", "offsetof(runtime_char, hp_current)", "A | B", "~X", "a.b[c].d"):
             self.assertEqual(T.unwritable(src), "", src)
