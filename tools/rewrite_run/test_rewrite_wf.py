@@ -61,6 +61,19 @@ class Dry(unittest.TestCase):
             self.assertEqual({f"{r}_agent_{k}" for r in ("rewrite", "merge", "align") for k in ("work", "wait")},
                              set(o["times"][u]), o["times"][u])
 
+    def test_rewriter_is_given_the_roll_call_command_of_the_gate(self):
+        # The bare `rollcall.py` reports records the gate allows (--overlap, --transcribed) as failures,
+        # so the prompt names the command itself: every rollcall.py command verification.md lists.
+        doc = (HERE.parents[1] / "rebuild_info" / "verification.md").read_text(encoding="utf-8")
+        gate = sorted({ln.strip() for ln in doc.splitlines()
+                       if ln.strip().startswith("python tools/rollcall/rollcall.py")})
+        self.assertEqual(len(gate), 1, gate)
+        o = run_wf(data(1), {"plan": "x", "concurrency": 1, "milestone": 0, "dry": {}})["r"]
+        p = [pr for lb, pr in o["prompts"] if lb.startswith("改寫 ")]
+        self.assertTrue(p)
+        for pr in p:
+            self.assertIn("`%s`" % gate[0], pr)
+
     def test_failed_rewrite_hands_its_reason_on(self):
         o = run_wf(data(2), {"plan": "x", "concurrency": 2, "milestone": 0, "dry": {"fail": ["u1"]}})["r"]
         p = [pr for lb, pr in o["prompts"] if lb.startswith("改寫 ") and lb.endswith(" u1")]

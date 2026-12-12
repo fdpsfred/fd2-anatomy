@@ -147,7 +147,7 @@ ${COMMON}
 做法：
 1. 找差異：讀 asm、紀錄與 src/；有行為差異就修，獨立成附 asm 位址的「行為修正」commit。
 2. 可讀性改寫、英文標頭與註解、中性寫法換成正式名稱；處理工作包的每一項。新發現的痕跡候選寫回該函式 functions/<函式>.md 的「痕跡候選」一節。
-3. 依改寫後的 src/ 寫 rebuild_info/records/review/<函式>.md，rollcall 末行 failures 0。
+3. 依改寫後的 src/ 寫 rebuild_info/records/review/<函式>.md，\`python tools/rollcall/rollcall.py --overlap --transcribed\` 末行 failures 0（兩個選項都要加：不加時，資料定義修正後依規則保留的紀錄與轉錄後的寫法會被報成失敗，那不是問題）。
 4. 依 verification.md 的關卡驗證（機器碼比對決定快速通道或完整路徑；成員是手寫組語或時序敏感函式時，時序關卡不分路徑都要跑，計數規格與原版的計數通過才能送件）；建置後執行 \`python tools/compiler_id/signedness.py <成員函式>...\`，它列出與原版只差在條件跳躍有號／無號的地方（數值在 0x80000000 以上時行為不同；成因之一是 enum 常數與無號 32 位元值比大小，見 src_conventions.md），成員有列出的就依原版 asm 改正，屬於行為修正；模擬器一律經工具的名額（tools/dosbox_slots/）。自我回歸：golden 以 \`python tools/fd2_play/run_all.py --changes <compare.json> --cov\` 只跑進入受影響函式的場景，改動只在 \`FD2_REPLAY\` 區段或 tests/play/（harness、場景）時改跑全部場景（不給場景名稱的 \`run_all.py --cov\`）；單元測試要不要跑以 \`python tools/code_emit/unit_scope.py check <compare.json> --run\` 決定並執行。
 5. 全部 commit 後在 worktree 執行 \`python tools/rewrite_run/merge_queue.py submit --unit ${u.unit}\`（合併佇列交回過這個單位時，做完它在 workspace/rewrite_run/returned.json 要求的事再加 --gates-rerun；行為修正加 --behavior-fix，它的整局差分依 verification.md 以 cases.py select --fixed 加跑進入被修正函式的最短 12 個案例；改變的區塊沒被執行到的函式加 --static-only <函式>=case，原版沒有呼叫者的加 --static-only <函式>=nocaller），回傳 status=submitted 與 HEAD。
 工作量太大要中途停止：已做的 commit 在 worktree，回傳 status=partial。無法解決的問題回傳 status=failed。`
