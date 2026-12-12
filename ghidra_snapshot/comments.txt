@@ -4759,60 +4759,31 @@ caller's buffer has to hold every learned spell. Despite the name,
 neither MP nor silence is checked here; callers do that.
 
 === 0001c2da [PLATE]
-fd2_animate_status_effect_overlay_flicker(?, status_kind, target_count, char_idx_array) — 「狀態效果套用」全螢幕 flicker 動畫.
+fd2_animate_status_effect_overlay_flicker @ 0x1C2DA (11 callers)
 
-呼叫於 11 個 spell/item 效果套用點 (apply_use_effect_dispatch, cast_*_spell, status_inflict 等)，
-為玩家提供「狀態效果中招」的視覺回饋.
+Flicker the targets of a spell or item effect in one solid colour.
+caster_idx is not read. spell_id takes enum spell_id values.
+target_idx_array holds target_count bytes, each an index into the
+battle character array; target_count <= 0 draws nothing.
 
-Setup:
-  tmp_copy[0..32] = status_overlay_flicker_template @ 0x51F15  (8 status-effect 顏色表)
-  fd2_play_sfx_with_handle(sfx_play_handle_table, 1, 1)        // SFX 1 = status sound
-  backup_buf = malloc(0x25680)                                  // 153728B ≈ 2 螢幕
-  memmove(backup_buf, large_game_state_buffer, 0x25680)         // snapshot
+Plays sample 1 of the status effect sound bank once and saves the
+whole work area into a malloc'ed snapshot (the result is not checked).
+Every target whose tile is in the battle view, in the column left or
+right of it, in the row above it or in the two rows below it, gets its
+battle sprite (facing 0, the current animation phase, phase 3 holding
+frame 2) drawn as a solid silhouette into the work area, six pixel rows
+above its tile. The view is then copied to the screen ten times,
+alternating snapshot and work area with a one-tick wait after each,
+and the snapshot is copied once more and freed. The screen ends without
+the silhouettes, but they stay in the work area.
 
-Per-char status sprite overlay:
-  for iVar3 in 0..target_count:
-     char = runtime_char_array[char_idx_array[iVar3]]
-     pos_x, pos_y = char.bPos_x, char.bPos_y
-     // 視窗剔除
-     if (pos_x < battle_window_origin_x - 1
-         || pos_x > battle_window_origin_x + battle_view_window_max_x
-         || pos_y < battle_window_origin_y - 1
-         || pos_y > battle_window_origin_y + battle_view_window_max_y + 1): continue
-     // 12-frame status sprite (frame = pSprite_state[0]*0xC + chapter_palette_idx)
-     // 若 chapter_palette_idx == 3 強制 +2 (avoid clash)
-     frame_off = char.pSprite_state[0] * 0xC + chapter_palette_idx + (palette==3 ? 2 : 0)
-     fd2_tile_blit_24x24_solid_color(
-        portrait_sprite_cache + portrait_sprite_cache[frame_off*4],   // 24×24 status sprite
-        large_game_state_buffer + (pos_y - origin_y)*0x2AC0
-                                + (pos_x - origin_x)*0x18 + 0x75D8,    // dst screen position
-        456,
-        tmp_copy[status_kind])                                          // color (from template[status_kind])
-
-5-frame flicker (modified vs snapshot):
-  for iVar3 in 0..5:
-     fd2_blit_rectangle(0xA0504, 320, backup_buf + 0x8088, 456, 0x138, 0xC0)    // snapshot
-     fd2_wait_n_bios_ticks(1)
-     fd2_blit_rectangle(0xA0504, 320, large_game_state_buffer + 0x8088, ...)    // modified
-     fd2_wait_n_bios_ticks(1)
-  // 最後留在 snapshot frame
-  fd2_blit_rectangle(0xA0504, 320, backup_buf + 0x8088, 456, 0x138, 0xC0)
-  free(backup_buf)
-
-Shared internal landing label:
-  L_animate_status_effect_overlay_flicker_alt_1e2 @ 0x0001C4BC
-  指向 `CALL free; ADD ESP,4; RET` epilogue；
-  由 fd2_animate_spell_overlay_blink 以 tail-JMP 借用此 free+RET 序列.
-
-Globals:
-  large_game_state_buffer (0x53A49), runtime_char_array (0x53A45)
-  battle_window_origin_x/y (0x53AA9/AAD)
-  battle_view_window_max_x/y (0x51A87/A8B)
-  current_chapter_palette_idx (0x53C0B)
-  portrait_sprite_cache (0x53A61), sfx_play_handle_table (0x53B13)
-  status_overlay_flicker_template @ 0x51F15 — 32B (8×4B per status kind)
-
-System=battle (status-effect visual feedback).
+The silhouette colour is always 0xC8: fd2_tile_blit_24x24_solid_color
+fills with the low byte of its pitch argument WORK_AREA_PITCH (0x1C8).
+color_template holds one byte per spell id; the byte picked by spell_id
+is passed as its fourth argument, which it never reads, so the table
+has no effect on the screen. The values look like palette indices
+(0xC0 for most spells; 0x92, 0x48, 0xD8 for spells 0x11-0x13, 0x23
+for spell 0x16), but nothing in the program uses them as such.
 
 === 0001c4cc [PLATE]
 fd2_animate_spell_impact_per_target @ 0x1C4CC

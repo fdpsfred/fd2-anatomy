@@ -1108,18 +1108,20 @@
     var HASH:3fb2604571:4 | /fd2/common/runtime_char * | runtime_chars
     var HASH:5fc8c7e668:1 | /byte | known_bits
     var Stack[-0x14]:4 | /int | byte_idx
-0001c2da | 0x1f2 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_status_effect_overlay_flicker(uint caster_idx, uint status_kind, uint target_count, uint char_idx_array)
-    var EAX:4 | /uint | backup_buf
-    var EAX:4 | /uint | rt_char
-    var EAX:4 | /uint | src_or_iter
-    var EBX:4 | /uint | frame_off
-    var ECX:4 | /uint | iter
-    var ECX:4 | /uint | pos_y
-    var EDI:4 | /uint | stack_iter
-    var EDX:4 | /uint | pos_x
-    var Stack[-0x14]:4 | /uint | p_backup
-    var Stack[-0x18]:4 | /uint | char_screen_addr
-    var Stack[-0x38]:32 | /byte[32] | tmp_copy
+0001c2da | 0x1f2 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_status_effect_overlay_flicker(uint caster_idx, spell_id spell_id, uint target_count, uint target_idx_array)
+    var EAX:4 | /undefined4 | snapshot
+    var EAX:4 | /uint | target
+    var EBX:4 | /uint | frame
+    var EBX:4 | /undefined4 | frame_idx
+    var ECX:4 | /uint | init_count
+    var ECX:4 | /uint | tile_y
+    var EDI:4 | /uint | init_dst
+    var EDX:4 | /uint | tile_x
+    var ESI:4 | /undefined4 | init_src
+    var ESI:4 | /undefined4 | i
+    var Stack[-0x14]:4 | /uint | snapshot_slot
+    var Stack[-0x18]:4 | /uint | dst_addr
+    var Stack[-0x38]:32 | /byte[32] | color_template
 0001c4cc | 0x292 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_spell_impact_per_target(uint caster_idx, uint spell_id, uint target_count, uint target_idx_array)
     var EAX:4 | /undefined4 | saved
     var EAX:4 | /undefined4 | sprite_or_sfx_id
