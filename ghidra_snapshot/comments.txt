@@ -6504,12 +6504,23 @@ numbers stay literal: they come from the chapter's deployment order
 and have no reusable name.
 
 === 0002073d [PLATE]
-fd2_chapter_12_post_action — Chapter 12 turn-cycle post-action handler.
+fd2_chapter_12_post_action @ 0x2073D  (dispatched, 0 direct callers)
 
-Dispatched via per_chapter_post_action_handler[11] @ 0x51B19.
+Chapter 12 turn-cycle post-action handler, reached only through
+data_fd2_chapter_post_action_handler_table[11] (table @ 0x51B19,
+indexed by current_chapter_id). The dispatch site pushes one cdecl
+argument and cleans it with ADD ESP,4; the body never reads it.
 
-Adds lose condition on top of fd2_check_battle_end_condition:
-  If runtime_char[0xE] dead → game_event_flag @ 0x53ECC = 1.
+Runs the default win/lose check, then adds one extra defeat condition:
+if the allied NPC Miastod (character id 0x11) is dead, the battle end
+code is overwritten with BATTLE_END_DEFEAT.
+
+Battle slot 0xE is an index into the battle runtime_char array, not a
+character id (character id 0xE is Shan). Chapter 12's FDFIELD.DAT
+battle header gives 14 player slots (0..0xD); the deployment records
+are appended after them and fd2_chapter_12_init spawns group 1 first,
+whose first record is Miastod, so he lands in slot 0xE. The value is
+fixed by that chapter's data, so it stays a literal.
 
 === 00020765 [PLATE]
 fd2_chapter_13_post_action -- Chapter 13 turn-cycle post-action handler.
