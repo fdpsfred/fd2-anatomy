@@ -1177,64 +1177,65 @@ void fd2_animate_phase_banner_slide_in(uint32 banner_sprite_id)
 /* ----------------------------------------------------------------
  * fd2_animate_phase_banner_slide_out @ 0x1F30A (1 caller)
  *
- * "ENEMY TURN" / "PLAYER TURN" turn-phase banner slide-out animation.
- * Called by fd2_run_full_turn_cycle once a phase banner has finished
- * displaying (Phase D / Phase F). Paired with
- * fd2_animate_phase_banner_slide_in.
+ * Second half of the phase banner shown at the start of the enemy phase
+ * and of a new player turn: fd2_run_full_turn_cycle calls it after
+ * fd2_animate_phase_banner_slide_in and a short delay, with the same
+ * banner_sprite_id (UI_SPRITE_PHASE_BANNER_ENEMY or
+ * UI_SPRITE_PHASE_BANNER_PLAYER).
  *
- *   scratch = malloc(64000); memset(scratch, 0, 64000)   // black frame
+ * 1. Reveal (17 frames). A heap frame of SCREEN_SIZE bytes is cleared to
+ *    palette index 0. Each frame fd2_scroll_buffer_block_with_wrap draws
+ *    the work area into it as a mosaic of mosaic_size x mosaic_size blocks
+ *    (the work area still holds the screen fd2_animate_phase_banner_slide_in
+ *    copied there, at SCREEN_PITCH), the left banner part and
+ *    UI_SPRITE_PHASE_BANNER_RIGHT are drawn on top at the screen position
+ *    the joined banner has, palette entries
+ *    PHASE_BANNER_FADE_FIRST_INDEX..VGA_DAC_LAST_INDEX are set to the base
+ *    palette darkened by dim_amount, the frame is copied to the screen and
+ *    held for one BIOS tick. mosaic_size goes 17..1 and dim_amount 16..0,
+ *    so the scene comes back from coarse and dark to sharp at full
+ *    brightness, the reverse of the slide-in. The save buffer each sprite
+ *    blit returns is freed at once; the frame is freed after the loop.
  *
- * Phase 1 (palette fade-out, 17 frames, fade_iter 0x10..0 counting down):
- *   the source block is scrolled (scroll_offset 0x11 counting down) into
- *   the black scratch frame, the main banner sprite (banner_sprite_id) and
- *   the corner frame sprite (0x51) are blitted, the VGA palette is faded
- *   down (brightness 16..0), and the frame is pushed to 0xA0000 with a
- *   one-tick wait.
+ * 2. The battle view in the work area is composed again (tile map, then
+ *    every character), replacing the screen copy.
  *
- * Phase 2 (restore the battle scene): recomposite the battle tile map and
- *   overlay all chars back onto the working buffer.
+ * 3. Split (5 frames): fd2_render_phase_banner_frame draws the banner over
+ *    the battle view with the two parts moved 0, 25, 50, 75 and 100 bytes
+ *    apart.
  *
- * Phase 3 (5-frame slide-out): the two banner halves slide from centre out
- *   to the screen edges. x_offset = iVar1*0x19 = 0,0x19,0x32,0x4B,0x64.
- *
- * NOTE (Ghidra EAX-tracking bug): the decompiler collapsed the two
- * fd2_alloc_and_blit_indexed_sprite_chunk return values and the trailing
- * memmove return into a single reused temporary, and even hoisted the frees
- * into the wrong place. The assembly shows each blit returns its own freshly
- * malloc'd save buffer, each freed immediately after its blit (PUSH EAX;
- * CALL free); the memmove return is discarded; the scratch frame buffer is
- * freed once, after the fade loop. Encoded here to match the assembly.
+ * The reveal loop ends on dim_amount >= 0 (TEST EDI,EDI; JGE at 0x1F3D0).
  * ---------------------------------------------------------------- */
 void fd2_animate_phase_banner_slide_out(uint32 banner_sprite_id)
 {
-    uint8 *scratch_buf;
-    uint32 blit_buf;
-    int32 frame_iter;
-    uint32 scroll_offset;
-    uint32 fade_iter;
+    uint8 *frame_buf;
+    uint32 save_buf;
+    int32 split_frame;
+    uint32 mosaic_size;
+    int32 dim_amount;
 
-    scroll_offset = 0x11;
-    scratch_buf = (uint8 *)malloc(SCREEN_SIZE);
-    memset(scratch_buf, 0, SCREEN_SIZE);
+    mosaic_size = 0x11;
+    frame_buf = (uint8 *)malloc(SCREEN_SIZE);
+    memset(frame_buf, 0, SCREEN_SIZE);
 
-    for (fade_iter = 0x10; -1 < (int32)fade_iter; fade_iter--) {
-        fd2_scroll_buffer_block_with_wrap(scroll_offset, scratch_buf,
+    for (dim_amount = 0x10; dim_amount >= 0; dim_amount--) {
+        fd2_scroll_buffer_block_with_wrap(mosaic_size, frame_buf,
                                           (void *)data_fd2_graphics_work_area_ptr);
-        blit_buf = fd2_alloc_and_blit_indexed_sprite_chunk(
-            data_fd2_ui_anim_sprite_sheet_ptr, (uint32)scratch_buf, SCREEN_PITCH,
+        save_buf = fd2_alloc_and_blit_indexed_sprite_chunk(
+            data_fd2_ui_anim_sprite_sheet_ptr, (uint32)frame_buf, SCREEN_PITCH,
             0x59, 0x56, banner_sprite_id);
-        free((void *)blit_buf);
-        blit_buf = fd2_alloc_and_blit_indexed_sprite_chunk(
-            data_fd2_ui_anim_sprite_sheet_ptr, (uint32)scratch_buf, SCREEN_PITCH,
+        free((void *)save_buf);
+        save_buf = fd2_alloc_and_blit_indexed_sprite_chunk(
+            data_fd2_ui_anim_sprite_sheet_ptr, (uint32)frame_buf, SCREEN_PITCH,
             0xa9, 0x56, UI_SPRITE_PHASE_BANNER_RIGHT);
-        free((void *)blit_buf);
-        fd2_set_vga_palette_range(PHASE_BANNER_FADE_FIRST_INDEX, VGA_DAC_LAST_INDEX, fade_iter);
-        memmove((void *)SCREEN_BASE, scratch_buf, SCREEN_SIZE);
+        free((void *)save_buf);
+        fd2_set_vga_palette_range(PHASE_BANNER_FADE_FIRST_INDEX, VGA_DAC_LAST_INDEX, dim_amount);
+        memmove((void *)SCREEN_BASE, frame_buf, SCREEN_SIZE);
         fd2_wait_n_bios_ticks(1);
-        scroll_offset--;
+        mosaic_size--;
     }
 
-    free(scratch_buf);
+    free(frame_buf);
 
     fd2_composite_battle_tile_map(
         (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
@@ -1242,7 +1243,9 @@ void fd2_animate_phase_banner_slide_out(uint32 banner_sprite_id)
         data_fd2_battle_view_window_origin_y);
     fd2_composite_all_chars_overlay();
 
-    for (frame_iter = 0; frame_iter < 5; frame_iter++) {
-        fd2_render_phase_banner_frame(frame_iter * 0x19, banner_sprite_id);
+    /* Written as <= 4: the original compares with the last index
+     * (CMP ESI,4; JLE at 0x1F423), which < 5 does not produce. */
+    for (split_frame = 0; split_frame <= 4; split_frame++) {
+        fd2_render_phase_banner_frame(split_frame * 0x19, banner_sprite_id);
     }
 }
