@@ -6590,17 +6590,28 @@ numbers stay literal: they come from the chapter's deployment order and
 have no reusable name.
 
 === 00020926 [PLATE]
-fd2_chapter_19_post_action — Chapter 19 turn-cycle post-action handler.
+fd2_chapter_19_post_action @ 0x20926  (dispatched, 0 direct callers)
 
-Dispatched via per_chapter_post_action_handler[18] @ 0x51B19.
+Chapter 19 turn-cycle post-action handler, reached only through
+data_fd2_chapter_post_action_handler_table[18] (entry @ 0x51B61),
+indexed by data_fd2_chapter_current_chapter_id. Every dispatch site
+pushes one cdecl argument and cleans it with ADD ESP,4 (for example
+0x1197A PUSH ESI / 0x11982 ADD ESP,4); the body never reads it.
 
-Adds turn-gated lose condition on top of fd2_check_battle_end_condition:
-  If _save_metadata_block @ 0x53BEF > 6 (turn 7+)
-     AND runtime_char[0x40] dead:
-       game_event_flag @ 0x53ECC = 1 (LOSE).
+Runs the default win/lose check, then adds one extra defeat
+condition: from turn 7 on (data_fd2_battle_turn_counter > 6, a signed
+compare), if Banarosia in battle slot 0x40 is dead, the battle end
+code is overwritten with BATTLE_END_DEFEAT.
 
-Semantics: char[0x40] only needs protection from turn 7 onwards (before that
-it's either off-map or invulnerable scripted-state).
+Battle slot 0x40 is an index into the battle runtime_char array, not
+a character id. Chapter 19's FDFIELD.DAT battle setup has 16 party
+slots (0..0xF) followed by 48 spawn records of spawn group 0 (slots
+0x10..0x3F); the next record, the only one of spawn group 1, is
+Banarosia (CHAR_BANAROSIA). The chapter's turn-6 event
+fd2_chapter_event_handler_2e__ch19_reinforcement places group 1, so
+he lands in slot 0x40 and the slot is only filled from then on. Both
+the slot and the turn threshold are fixed by that chapter's data, so
+they stay literals.
 
 === 00020957 [PLATE]
 fd2_chapter_20_post_action — Chapter 20 turn-cycle post-action handler (largest non-default, ~250B).

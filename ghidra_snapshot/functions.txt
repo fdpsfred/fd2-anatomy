@@ -1541,6 +1541,7 @@
 000208cf | 0x57 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_18_post_action(uint event_arg)
     var EAX:4 | /undefined4 | is_dead
 00020926 | 0x31 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_19_post_action(uint event_arg)
+    var EAX:4 | /undefined4 | is_dead
 00020957 | 0xfa | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_20_post_action(uint chapter_id)
     var Stack[-0x8]:1 | /byte | var_8
 00020a51 | 0x36 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_21_post_action(uint event_arg)
