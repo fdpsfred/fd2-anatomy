@@ -1875,8 +1875,14 @@
 00026795 | 0x23e | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_tick_summon_spell_main_animation_state(int caster_unit_id, int sprite_param5, int origin_y, int row_stride, spell_cast_phase state_code)
     var Stack[-0x20]:4 | /uint | var_20
     var Stack[-0x2c]:4 | /uint | var_2c
-000269d3 | 0x22a | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_tick_summon_anim_variant_a_6slot(int caster_unit_id, int sprite_handle, int origin_y, int row_stride, spell_cast_phase state_code)
-    var Stack[-0x14]:4 | /uint | var_14
+000269d3 | 0x22a | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_tick_summon_anim_variant_a_6slot(uint caster_unit_id, uint sprite_sheet, uint dst_buf_base, uint row_stride, uchar phase)
+    var EAX:4 | /undefined4 | tmp
+    var EBP:4 | /undefined4 | done_flag
+    var ECX:4 | /undefined4 | copy_count
+    var EDI:4 | /undefined4 | copy_dst
+    var ESI:4 | /undefined4 | copy_src
+    var Stack[-0x14]:4 | /int | i
+    var Stack[-0x3c]:40 | /undefined1[40] | x_offset
 00026bfd | 0x23c | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_tick_summon_anim_variant_b_6slot(uint caster_idx, uint sprite_sheet, uint dst_origin, uint dst_pitch, spell_cast_phase phase)
     var EAX:4 | /undefined4 | phase_byte
     var EAX:4 | /undefined4 | scratch

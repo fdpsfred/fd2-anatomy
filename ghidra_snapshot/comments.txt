@@ -9934,87 +9934,55 @@ other state_code → return 0.
 System=battle (summon-spell main animation state machine, dispatch-table entry +3 of 10).
 
 === 000269d3 [PLATE]
-fd2_tick_summon_anim_variant_a_6slot(int caster_unit_id, int sprite_handle, int origin_y, int row_stride, char state_code) -> int  [__cdecl]
+fd2_tick_summon_anim_variant_a_6slot @ 0x269D3
 
-Variant-A 6-slot summon-spell animation state machine with RNG-based per-slot vertical
-jitter. Entry +0x10 (idx 4) of the 10-element summon-spell tick dispatch table at 0x523B9
-(referenced via DATA by fd2_play_spell_cast_sequence and fd2_animate_spell_hit_cinematic).
-No direct CALL xrefs; invoked indirectly via that table.
+Handler of entry 4 of data_fd2_battle_spell_cast_cinematic_phase_handler_table
+(no direct caller; fd2_play_spell_cast_sequence calls it through the table).
+Six slots (SUMMON_VARIANT_A_SLOT_COUNT) play a sprite of
+SUMMON_VARIANT_A_FRAME_COUNT frames over and over with staggered starts:
 
-Body 0x269D3..0x26BFC; full epilogue (ADD ESP,0x2C + POP EBP/EDI/ESI/EBX + RET) at 0x26BF5
-within this function. No external shared epilogue.
+  - frame_counter[i] (data_fd2_battle_summon_anim_variant_a_6slot_frame_counter_array)
+    is the slot's frame; negative means the slot has not started yet. The
+    slot draws while 0 <= frame < SUMMON_VARIANT_A_FRAME_COUNT and starts
+    again at frame 8.
+  - sprite_base[i] (..._sprite_base_array) is 0 or 7, drawn at random each
+    time the slot starts: the slot shows sprites 0..6 or 7..13 of the
+    sheet.
+  - x_offset_idx[i] (..._x_offset_idx_array) selects one of the ten x
+    offsets below. Slot i starts with offset i; on each restart the slot
+    takes the next value of the rotation counter
+    data_fd2_battle_summon_anim_variant_a_x_offset_rotation_counter
+    (mod SUMMON_VARIANT_A_X_OFFSET_COUNT).
 
-=== Local copy of offset table ===
+Slot i is drawn at dst_buf_base + x_offset[x_offset_idx[i]]: the offset is
+added to the destination address unscaled, so it moves the sprite along
+the row. When the caster is on TEAM_ENEMY every offset moves 0x8F pixels
+to the right.
 
-  Allocate 0x54 stack frame (PUSH 0x54 + CALL __CHK; PUSH EBX/ESI/EDI/EBP; SUB ESP,0x2C).
-  Copy 40 bytes (10 × u32) from [0x524A8 .. 0x524CF] → local_3c (per-color row-offset table).
+phase takes the values of enum spell_cast_phase; only the low byte of the
+pushed dword is read (0x26A2C). Return value:
+  CAST_PHASE_OPEN_BEGIN  : seeds the slots (frame -2*i, offset i, random
+                           sprite group), the rotation counter (to 6) and
+                           clears the terminate flag; returns 2, the frame
+                           count of the opening segment.
+  CAST_PHASE_HIT_BEGIN   : returns 0xC, the frame count of the hit segment.
+  CAST_PHASE_CLOSE_BEGIN : sets the terminate flag (slots no longer
+                           restart, so each runs out after its current
+                           pass); returns 8, the frame count of the
+                           closing segment.
+  CAST_PHASE_OPEN_FRONT, CAST_PHASE_HIT_FRONT, CAST_PHASE_CLOSE_FRONT :
+                           draws and advances every slot, plays sample 1
+                           of the summon-spell bank for a slot on frame 0,
+                           and restarts a slot that reaches frame 8; returns
+                           1 when some slot reaches frame 3 (for
+                           CAST_PHASE_HIT_FRONT that is the frame on which
+                           the damage lands), otherwise 0.
+  any other phase        : returns 0.
 
-=== Team adjustment ===
-
-  If runtime_char_array[caster_unit_id].bTeam == 0 (enemy team, per overview.md §runtime_char layout):
-    for i in 0..9: local_3c[i] += 0x8F        // shift Y-offset by 0x8F px
-
-=== State dispatch (state_code byte at [ESP+0x50]) ===
-
-state_code == 0  (INIT):
-  for i in 0..5:
-    data_fd2_battle_summon_anim_variant_a_6slot_frame_counter_array[i] = -2 * i    // staggered start
-    data_fd2_battle_summon_anim_variant_a_6slot_color_idx_array[i]     = i         // initial color
-    rng = fd2_advance_rng_state()                                                  // RNG-driven jitter
-    data_fd2_battle_summon_anim_variant_a_6slot_jitter_byte_array[i] = (rng % 2 ? 7 : 0)
-  data_fd2_battle_summon_anim_variant_a_color_rotation_counter = 6   // mod 10
-  data_fd2_battle_summon_anim_variant_a_terminate_flag         = 0
-  → return 2
-
-state_code == 3:
-  → return 0xC
-
-state_code == 6:
-  data_fd2_battle_summon_anim_variant_a_terminate_flag = 1
-  → return 8
-
-state_code in {2, 5, 8}  (TICK frame):
-  done_flag = 0
-  For i in 0..5:
-    frame  = data_fd2_battle_summon_anim_variant_a_6slot_frame_counter_array[i]
-    color  = data_fd2_battle_summon_anim_variant_a_6slot_color_idx_array[i]
-    jitter = data_fd2_battle_summon_anim_variant_a_6slot_jitter_byte_array[i]
-
-    if 0 <= frame < 7:
-      fd2_blit_indexed_sprite(sprite_handle, jitter + frame,
-                              origin_y + local_3c[color], row_stride, -1)
-
-    if frame == 0:
-      fd2_play_sfx_with_handle(data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 1, 1)
-
-    frame += 1
-    if frame == 3: done_flag = 1
-
-    if frame == 8 AND data_fd2_battle_summon_anim_variant_a_terminate_flag == 0:
-      data_fd2_battle_summon_anim_variant_a_color_rotation_counter =
-          (data_fd2_battle_summon_anim_variant_a_color_rotation_counter + 1) % 10
-      data_fd2_battle_summon_anim_variant_a_6slot_color_idx_array[i] =
-          data_fd2_battle_summon_anim_variant_a_color_rotation_counter
-      data_fd2_battle_summon_anim_variant_a_6slot_frame_counter_array[i] = 0
-      rng = fd2_advance_rng_state()
-      data_fd2_battle_summon_anim_variant_a_6slot_jitter_byte_array[i] = (rng%2 << 3) - (rng%2)
-
-  → return done_flag
-
-other state_code → return 0.
-
-=== Globals touched ===
-
-[0x53FE4]  data_fd2_battle_summon_anim_variant_a_6slot_frame_counter_array (int[6])  Per-slot frame counter (-2..7 → wrap 0).
-[0x53FFC]  data_fd2_battle_summon_anim_variant_a_6slot_color_idx_array (int[6])      Per-slot color index (0..9), rotates mod 10.
-[0x54014]  data_fd2_battle_summon_anim_variant_a_6slot_jitter_byte_array (byte[6])   Per-slot signed vertical jitter byte (0 or 7), RNG-driven.
-[0x5401A]  data_fd2_battle_summon_anim_variant_a_color_rotation_counter (byte)       10-modulo counter; advances when any slot wraps at frame 8.
-[0x5401B]  data_fd2_battle_summon_anim_variant_a_terminate_flag (byte)               Set by state 6; stops color rotation in TICK frames.
-[0x53A45]  data_fd2_battle_runtime_char_array_ptr                                    Read [caster].bTeam (0=enemy / 1=NPC ally / 2=player).
-[0x5411F]  data_fd2_audio_summon_spell_sfx_bank_buf_ptr                              SFX bank handle for chime triggers.
-[0x524A8]  data_fd2_battle_summon_anim_variant_a_10color_y_offset_table (int[10])    Per-color vertical row offsets (.rodata).
-
-System=battle (summon-spell variant-A 6-slot animation with RNG jitter, dispatch-table entry +4 of 10).
+The offsets are copied and the team shift applied before the phase is
+tested, so every phase pays for them although only the FRONT phases read
+them. fd2_tick_summon_anim_variant_b_6slot leaves through this function's
+epilogue in the original (JMP 0x26BF5 at 0x26E34).
 
 === 00026bfd [PLATE]
 fd2_tick_summon_anim_variant_b_6slot @ 0x26BFD
