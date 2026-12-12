@@ -1551,6 +1551,7 @@
 00020aaf | 0x65 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_23_post_action(uint event_arg)
     var EAX:4 | /undefined4 | is_dead
 00020b14 | 0x28 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_25_post_action(uint event_arg)
+    var EAX:4 | /undefined4 | is_dead
 00020b3c | 0x36 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_26_post_action(uint event_arg)
 00020b72 | 0x83 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_29_post_action(uint event_arg)
 00020bf5 | 0x7a | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_30_post_action(uint event_arg)

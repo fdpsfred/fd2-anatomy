@@ -6709,12 +6709,25 @@ spawn group 1, which fd2_chapter_23_init places next. All five values
 come from that chapter's data and stay literal.
 
 === 00020b14 [PLATE]
-fd2_chapter_25_post_action — Chapter 25 turn-cycle post-action handler.
+fd2_chapter_25_post_action @ 0x20B14  (dispatched, 0 direct callers)
 
-Dispatched via per_chapter_post_action_handler[24] @ 0x51B19.
+Chapter 25 turn-cycle post-action handler, reached only through
+data_fd2_chapter_post_action_handler_table[24] (table @ 0x51B19,
+indexed by current_chapter_id). The dispatch site pushes one cdecl
+argument (0x1197A PUSH ESI) and cleans it with ADD ESP,4 (0x11982);
+the body never reads it.
 
-Adds lose condition on top of fd2_check_battle_end_condition:
-  If runtime_char[0x10] dead → game_event_flag @ 0x53ECC = 1.
+Runs the default win/lose check, then adds one extra defeat condition:
+if Saint Kolas (character id 0x1A) is dead, the battle end code is
+overwritten with BATTLE_END_DEFEAT.
+
+Battle slot 0x10 is an index into the battle runtime_char array, not a
+character id (character id 0x10 is Kailas). Chapter
+25's FDFIELD.DAT battle header gives 16 player slots (0..0xF), so
+fd2_load_chapter_battle_data starts the free-slot count at 0x10 and
+then places spawn group 0, whose first record is Saint Kolas (player
+team, level 18); he lands in slot 0x10. The value is fixed by that
+chapter's data, so it stays a literal.
 
 === 00020b3c [PLATE]
 fd2_chapter_26_post_action — Chapter 26 turn-cycle post-action handler.
