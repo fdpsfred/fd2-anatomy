@@ -490,41 +490,38 @@ void fd2_render_number_red_when_full(uint32 dst_off, uint32 pitch,
 /* ----------------------------------------------------------------
  * fd2_render_hp_or_mp_bar_proportional @ 0x18795 (2 callers)
  *
- * Compute a proportional fill-segment count from (current / max) and
- * dispatch to fd2_render_horizontal_bar_segments to paint the bar.
+ * Draw an HP or MP bar at dst_off (pitch `pitch`) filled in proportion to
+ * current / max, through fd2_render_horizontal_bar_segments. sprite_base is
+ * UI_SPRITE_HP_BAR_START or UI_SPRITE_MP_BAR_START.
  *
- *   max == 0      -> return without drawing (div-by-zero guard; an absent
- *                    stat draws no bar at all).
- *   current == 0  -> segments = 0 (fully empty bar).
- *   else          -> segments = (current * 0x65) / max + 1.
+ *   max == 0      nothing is drawn, not even the empty bar.
+ *   current == 0  filled_count = 0: the empty bar.
+ *   otherwise     filled_count = current * (STAT_BAR_FULL_SEGMENTS - 1)
+ *                 / max + 1, a signed multiply and divide (IMUL, IDIV).
  *
- * 0x65 (= 101) is the maximum fillable segment count (reached when
- * current == max). The +1 guarantees a minimum 1-segment sliver for any
- * non-zero current, so "1 HP left" still shows a visible bar. The binary
- * does a SIGNED multiply+divide (IMUL / SAR EDX,0x1F / IDIV), so the
- * arithmetic is performed with signed 32-bit operands here to match.
+ * current == max gives filled_count = STAT_BAR_FULL_SEGMENTS, a full bar;
+ * the + 1 keeps at least one filled segment for any current from 1 up.
+ * current is not limited to max: a larger current gives more than
+ * STAT_BAR_FULL_SEGMENTS segments and the fill runs past the bar.
  *
- * Callers: fd2_render_full_char_stat_panel (HP sprite_base 0x17, MP 0x1A)
- * and fd2_render_mini_char_status_panel.
- *
- * Cdecl, 5 stack params; void return. The binary's __CHK(0x14) stack-probe
- * prologue is compiler-generated and omitted here.
+ * Callers: fd2_render_full_char_stat_panel and
+ * fd2_render_mini_char_status_panel, with the character's current and
+ * maximum HP or MP.
  * ---------------------------------------------------------------- */
 void fd2_render_hp_or_mp_bar_proportional(uint32 dst_off, uint32 pitch,
                                           uint32 sprite_base, uint32 current,
                                           uint32 max)
 {
-    uint32 segments;
+    uint32 filled_count;
 
-    if (max == 0) {
+    if (max == 0)
         return;
-    }
-    if (current == 0) {
-        segments = 0;
-    } else {
-        segments = (uint32)(((int32)current * (int)(STAT_BAR_FULL_SEGMENTS - 1)) / (int32)max) + 1;
-    }
-    fd2_render_horizontal_bar_segments(dst_off, pitch, segments, sprite_base);
+    if (current == 0)
+        filled_count = 0;
+    else
+        filled_count = (uint32)(((int32)current * (int)(STAT_BAR_FULL_SEGMENTS - 1))
+                                / (int32)max) + 1;
+    fd2_render_horizontal_bar_segments(dst_off, pitch, filled_count, sprite_base);
 }
 
 /* ----------------------------------------------------------------
