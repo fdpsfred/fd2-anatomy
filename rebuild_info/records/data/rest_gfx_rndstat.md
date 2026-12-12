@@ -21,7 +21,7 @@
 - 兩筆都依 param_memmove 與 params_gfx_rndstat 交給本單位的事項（見「## 後續事項」2、3）。
 
 **4. HP／MP 條空條的欄：沿用 `STAT_BAR_FULL_SEGMENTS`（gfx.h `enum stat_bar_geometry`，params_gfx_rndstat 定義、已套用）。** `fd2_render_horizontal_bar_segments`（0x17D6F）第 3 個參數為 0 時（0x17D8B `TEST EBP,EBP`、0x17D8D `JZ 0x17DD2`）：0x17DD7 `INC EBX`、0x17DD8 `LEA EAX,[EDI+EBX]`、0x17DDB `CMP EBX,0x65`、0x17DDE `JG 0x17DF4`，第 1～0x65 欄畫空段（0x17DE0 精靈 0x1D），EBX 到 0x66 時 0x17DF4 在第 0x66 欄畫右端蓋（精靈 0x1E）。0x65 是最後一個空段的欄 = 滿格段數減 1，寫成 `(int)(STAT_BAR_FULL_SEGMENTS - 1)`（有號 `JG`）。
-- 0x17DD2 `CMP EBX,0x66`／0x17DD5 `JZ 0x17E06`：只由 0x17D8D 到達，EBX 在 0x17D89 清為 0，迴圈回跳 0x17DF2 `JMP 0x17DD7` 不經過它，所以永遠不成立。src/ 的這個函式沒有任何 0x66 的字面（第 72-111 行），而 HEAD 的 src/ 建出的 FD2.EXE 與原版逐 byte 相同，所以這個比較是編譯器由第 86 行的迴圈產生的進入檢查（推論：是 9.5a 對 `for (;;)` 內 `empty_iter > 0x65` 的迴圈旋轉加上的進入判斷，未以編譯實驗驗證機制；「src/ 沒有對應的字面、由同一個迴圈產生」是確定的）。它的值就是右端蓋的欄 `STAT_BAR_FULL_SEGMENTS`，紀錄寫這個名稱，src/ 不需修改：把第 86 行的 0x65 換成等值的常數運算式不改變它。
+- 0x17DD2 `CMP EBX,0x66`／0x17DD5 `JZ 0x17E06`：只由 0x17D8D 到達，EBX 在 0x17D89 清為 0，迴圈回跳 0x17DF2 `JMP 0x17DD7` 不經過它，所以永遠不成立。它的值就是右端蓋的欄 `STAT_BAR_FULL_SEGMENTS`。WPP386 實測的寫法中，只有空條分支裡對第 3 個參數的 `filled_count != STAT_BAR_FULL_SEGMENTS` 產生這條比較（參數此時與 EBX 同為 0，編譯器比較 EBX）；單純的 `else` 或比較迴圈變數都不產生它。src/ 照這個寫法寫（`src/gfx/rndstat.c` 的 `fd2_render_horizontal_bar_segments`）。
 
 **5. 背包格數：沿用 `INVENTORY_SLOT_COUNT`（common.h `enum runtime_char_const`）。** `fd2_render_inventory_item_grid`（0x184C0）以 EBP 為原始格號，0x186E0 `INC EBP`、0x186E1 `CMP EBP,0x8`、0x186E4 `JGE 0x11452`（共用尾段返回），0x186EA-0x186F4 以 EBP×2 + 0xA 讀 `runtime_char.inventory[EBP]`，所以 8 是 `inventory` 陣列的長度。比較是有號的，寫成 `(int)INVENTORY_SLOT_COUNT`。
 

@@ -46,69 +46,59 @@ void fd2_paint_portrait_to_dialog_area(uint32 frame)
 /* ----------------------------------------------------------------
  * fd2_render_horizontal_bar_segments @ 0x17d6f (1 caller)
  *
- * Render a 1-pixel-segmented horizontal HP/MP bar at dst_offset.
- * Each segment sprite is 1 pixel wide; the bar advances one pixel
- * per segment.
+ * Draw an HP or MP bar of the status screens at dst_offset (pitch
+ * dst_pitch). Every segment is a one-pixel-wide sprite of the UI sheet
+ * (data_fd2_ui_anim_sprite_sheet_ptr), column `column` at dst_offset +
+ * column.
  *
- * filled_count == 0 -> fully empty bar:
- *   0x65 (101) empty-middle sprites (0x1D) at dst_offset+1 .. dst_offset+0x65,
- *   then empty right cap (0x1E) at dst_offset+0x66 (the offset the loop counter
- *   reaches; NOT dst_offset+filled_count, which would be +0 here).
+ * filled_count is the number of filled segments, from
+ * fd2_render_hp_or_mp_bar_proportional (STAT_BAR_FULL_SEGMENTS for a full
+ * value). sprite_base is the left end of the fill (UI_SPRITE_HP_BAR_START
+ * or UI_SPRITE_MP_BAR_START); + 1 is the middle, + 2 the right end.
  *
- * filled_count != 0 -> filled bar:
- *   left cap (sprite_base) at dst_offset,
- *   (filled_count-1) middle sprites (sprite_base+1) at dst_offset+1 ..,
- *   then right cap (sprite_base+2) at dst_offset+filled_count.
+ *   filled_count != 0  left end in column 0, middle in columns
+ *                      1 .. filled_count - 1, right end in column
+ *                      filled_count. The columns after it are not drawn.
+ *   filled_count == 0  UI_SPRITE_BAR_EMPTY in columns
+ *                      1 .. STAT_BAR_FULL_SEGMENTS - 1 and
+ *                      UI_SPRITE_BAR_EMPTY_END in column
+ *                      STAT_BAR_FULL_SEGMENTS; column 0 is not drawn.
  *
- * All segment sprites come from the shared UI/anim sprite sheet
- * (data_fd2_ui_anim_sprite_sheet_ptr). Sprite base indices: 0x17 = HP bar
- * (red, caps 0x17/middle 0x18/cap 0x19), 0x1A = MP bar (blue, 0x1A/0x1B/0x1C);
- * 0x1D/0x1E are the empty-bar middle/right-cap sprites used when filled_count
- * is 0. (Ghidra mislabels the 4th param as dst_buf; it is sprite_base.)
- *
- * Cdecl, 4 stack params; void return. Mirrors the binary's shared-final-blit
- * control flow: the offset of the trailing cap (cap_offset) is the value left
- * in EAX by the last LEA inside whichever branch ran.
+ * The filled middle loop has no upper bound: filled_count above
+ * STAT_BAR_FULL_SEGMENTS draws past the bar (the caller passes at most
+ * STAT_BAR_FULL_SEGMENTS while current <= max).
  * ---------------------------------------------------------------- */
 void fd2_render_horizontal_bar_segments(uint32 dst_offset, uint32 dst_pitch,
                                         uint32 filled_count, uint32 sprite_base)
 {
-    uint32 cap_offset;
-    uint32 empty_iter;
-    uint32 filled_iter;
-    uint32 final_sprite;
+    int32 column;
 
-    cap_offset = 0;
-    empty_iter = 0;
-    if (filled_count == 0) {
-        for (;;) {
-            empty_iter = empty_iter + 1;
-            cap_offset = dst_offset + empty_iter;
-            if ((int32)empty_iter > (int)(STAT_BAR_FULL_SEGMENTS - 1)) {
-                break;
-            }
-            fd2_blit_sheet_sprite_at_offset(cap_offset, dst_pitch,
-                                            data_fd2_ui_anim_sprite_sheet_ptr,
-                                            UI_SPRITE_BAR_EMPTY);
-        }
-        final_sprite = UI_SPRITE_BAR_EMPTY_END;
-    } else {
+    column = 0;
+    if (filled_count != 0) {
         fd2_blit_sheet_sprite_at_offset(dst_offset, dst_pitch,
                                         data_fd2_ui_anim_sprite_sheet_ptr,
                                         sprite_base);
-        for (filled_iter = 1;
-             cap_offset = dst_offset + filled_iter,
-                 (int32)filled_iter < (int32)filled_count;
-             filled_iter = filled_iter + 1) {
-            fd2_blit_sheet_sprite_at_offset(cap_offset, dst_pitch,
+        for (column = 1; column < (int32)filled_count; column++) {
+            fd2_blit_sheet_sprite_at_offset(dst_offset + column, dst_pitch,
                                             data_fd2_ui_anim_sprite_sheet_ptr,
                                             sprite_base + 1);
         }
-        final_sprite = sprite_base + 2;
+        fd2_blit_sheet_sprite_at_offset(dst_offset + column, dst_pitch,
+                                        data_fd2_ui_anim_sprite_sheet_ptr,
+                                        sprite_base + 2);
+    } else if (filled_count != STAT_BAR_FULL_SEGMENTS) {
+        /* Always true here (filled_count is 0), but the original tests it:
+           CMP EBX,0x66 / JZ at 0x17DD2 (the compiler compares column, which
+           is also 0). A plain else, or a test of column, emits no compare. */
+        while (++column <= STAT_BAR_FULL_SEGMENTS - 1) {
+            fd2_blit_sheet_sprite_at_offset(dst_offset + column, dst_pitch,
+                                            data_fd2_ui_anim_sprite_sheet_ptr,
+                                            UI_SPRITE_BAR_EMPTY);
+        }
+        fd2_blit_sheet_sprite_at_offset(dst_offset + column, dst_pitch,
+                                        data_fd2_ui_anim_sprite_sheet_ptr,
+                                        UI_SPRITE_BAR_EMPTY_END);
     }
-    fd2_blit_sheet_sprite_at_offset(cap_offset, dst_pitch,
-                                    data_fd2_ui_anim_sprite_sheet_ptr,
-                                    final_sprite);
 }
 
 /* ----------------------------------------------------------------
