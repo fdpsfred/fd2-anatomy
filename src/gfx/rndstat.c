@@ -897,59 +897,50 @@ void fd2_render_party_status_overview_content(uint32 dst_surface, uint32 stride)
 /* ----------------------------------------------------------------
  * fd2_render_title_menu_options @ 0x1ff79 (1 caller)
  *
- * Render the chapter-overview status "tabs" (up to 3 segments). Each
- * segment is one indexed sprite blitted at a fixed framebuffer row offset
- * on the mode13h surface 0xA0000, via fd2_blit_indexed_sprite_rle (pitch
- * 0x140).
+ * Draw the options of the title main menu straight onto the screen, one
+ * sprite of `sheet` per option. The only caller,
+ * fd2_title_attract_and_main_menu, passes the title main-menu sheet
+ * (FDOTHER_TITLE_MENU_SPRITES).
  *
- * Params:
- *   sheet         = source sprite sheet (caller's FDOTHER.DAT[7] clear-status
- *                   panel sprites)
- *   active_idx    = active segment index (0/1/2); pass any value outside
- *                   0..2 (e.g. -1) to render every segment INACTIVE — used by
- *                   the highlight-blink animation
- *   segment_count = total segment count (1, 2 or 3; matches the caller's
- *                   menu_options 1/2/3)
+ * option_count is the number of options shown (1, 2 or 3; the caller
+ * raises it from 1 by what it finds in the save file). Option 0 is always
+ * drawn; options 1 and 2 only when option_count is above 1 and 2 (signed
+ * compares, JLE at 0x1FFB0 and 0x1FFDF).
  *
- * Sprite index scheme (i = segment index): 2*i+1 = inactive, 2*i+2 = active.
- * The active segment is the one whose index equals active_idx.
- *   segment 0 @ 0xACD81  -> idx (active_idx==0 ? 2 : 1)
- *   segment 1 @ 0xAD8C1  -> idx (active_idx==1 ? 4 : 3)   [if count > 1]
- *   segment 2 @ 0xAE401  -> idx (active_idx==2 ? 6 : 5)   [if count > 2]
- * Row offsets are spaced 0xB40 apart (= 9 * 320 stride, ~9 scanlines/segment).
+ * selected_option is the option drawn selected: option i is drawn with
+ * sprite 2i + 1, or 2i + 2 when selected_option equals i. The caller passes
+ * TITLE_MENU_NO_HIGHLIGHT (no option matches) in turn with the chosen
+ * option to make it blink.
  *
- * Sole caller: fd2_title_attract_and_main_menu @ 0x1f894 (end-of-game menu).
- *
- * Cdecl, 3 stack params; void return. The active-segment test on active_idx
- * is an unsigned equality (== 0/1/2); the segment_count gates are signed
- * (> 1 / > 2), matching the binary's JNZ / JLE. The binary's __CHK(0x14)
- * stack-probe prologue is compiler-generated and omitted here.
+ *   option 0  TITLE_MENU_SPRITE_NEW_GAME          top left at column 129, row 164
+ *   option 1  TITLE_MENU_SPRITE_LOAD_SLOT         column 129, row 173
+ *   option 2  TITLE_MENU_SPRITE_LOAD_BATTLE_SAVE  column 129, row 182
  * ---------------------------------------------------------------- */
-void fd2_render_title_menu_options(uint32 sheet, uint32 active_idx,
-                                              uint32 segment_count)
+void fd2_render_title_menu_options(uint32 sheet, int32 selected_option,
+                                   int32 option_count)
 {
-    uint32 sprite_idx;
+    uint32 sprite;
 
-    sprite_idx = TITLE_MENU_SPRITE_NEW_GAME;
-    if (active_idx == 0) {
-        sprite_idx = TITLE_MENU_SPRITE_NEW_GAME_SELECTED;
+    sprite = TITLE_MENU_SPRITE_NEW_GAME;
+    if (selected_option == 0) {
+        sprite = TITLE_MENU_SPRITE_NEW_GAME_SELECTED;
     }
-    fd2_blit_indexed_sprite_rle(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 129, 164), SCREEN_PITCH, sheet, sprite_idx);
+    fd2_blit_indexed_sprite_rle(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 129, 164), SCREEN_PITCH, sheet, sprite);
 
-    if (1 < (int32)segment_count) {
-        sprite_idx = TITLE_MENU_SPRITE_LOAD_SLOT;
-        if (active_idx == 1) {
-            sprite_idx = TITLE_MENU_SPRITE_LOAD_SLOT_SELECTED;
+    if (option_count > 1) {
+        sprite = TITLE_MENU_SPRITE_LOAD_SLOT;
+        if (selected_option == 1) {
+            sprite = TITLE_MENU_SPRITE_LOAD_SLOT_SELECTED;
         }
-        fd2_blit_indexed_sprite_rle(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 129, 173), SCREEN_PITCH, sheet, sprite_idx);
+        fd2_blit_indexed_sprite_rle(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 129, 173), SCREEN_PITCH, sheet, sprite);
     }
 
-    if (2 < (int32)segment_count) {
-        sprite_idx = TITLE_MENU_SPRITE_LOAD_BATTLE_SAVE;
-        if (active_idx == 2) {
-            sprite_idx = TITLE_MENU_SPRITE_LOAD_BATTLE_SAVE_SELECTED;
+    if (option_count > 2) {
+        sprite = TITLE_MENU_SPRITE_LOAD_BATTLE_SAVE;
+        if (selected_option == 2) {
+            sprite = TITLE_MENU_SPRITE_LOAD_BATTLE_SAVE_SELECTED;
         }
-        fd2_blit_indexed_sprite_rle(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 129, 182), SCREEN_PITCH, sheet, sprite_idx);
+        fd2_blit_indexed_sprite_rle(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 129, 182), SCREEN_PITCH, sheet, sprite);
     }
 }
 
