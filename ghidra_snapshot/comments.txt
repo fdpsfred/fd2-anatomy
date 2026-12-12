@@ -5925,25 +5925,24 @@ up only when the target is strictly on that side, so a target on
 the same tile gives FACING_DOWN.
 
 === 0001f0dc [PLATE]
-fd2_check_can_counter_attack(attacker_idx, defender_idx) → 1 (can counter) | -1 (cannot).
+fd2_check_can_counter_attack @ 0x1F0DC  (6 callers)
 
-  if defender.bStatus_sleep_flag != 0: return -1                // 睡眠不可反擊
-  dx = abs(attacker.bPos_x - defender.bPos_x)
-  dy = abs(attacker.bPos_y - defender.bPos_y)
-  if (dx + dy != 1): return -1                                  // 必須相鄰
+Can runtime char `defender_idx` counter-attack runtime char
+`attacker_idx`? Returns 1 if yes, -1 otherwise.
 
-  weapon_slot = fd2_find_equipped_item_by_kind(defender_idx, 0)
-  if (weapon_slot == -1): return -1                             // 沒武器 → 不可反擊
-                                                                  // (與 default_attack 一致: 必須有武器)
-  pWeapon = fd2_get_item_effect_entry(slot_item_id)
-  if (pWeapon[+0xB] != 1): return -1                            // 武器 range != 1 (弓/長矛) 不可反擊
-  return 1                                                      // OK
+The defender can counter only when all of these hold:
+  - it is not paralyzed (status_turns[STATUS_PARALYSIS] == 0);
+  - the two units are orthogonally adjacent (Manhattan distance of
+    their tiles == MELEE_DISTANCE);
+  - it has an equipped weapon (fd2_find_equipped_item_by_kind with
+    EQUIP_CLASS_WEAPON does not return EQUIPPED_SLOT_NONE);
+  - that weapon's range_min equals MELEE_DISTANCE, i.e. the weapon
+    reaches an adjacent tile. A range_min of 0 also fails.
+attacker_idx serves only as the reference point of the adjacency
+test; the status and weapon checks read the defender.
 
-Returns: 1 = 可反擊 (近戰武器 + 不睡 + 相鄰), -1 = 不可反擊.
-
-Callers (6): fd2_execute_ai_physical_attack (×3 攻擊前判定), fd2_animate_combat_speech_bubbles,
-fd2_play_full_combat_cinematic (×2 cinematic 中判定).
-System=battle (counter-attack precondition).
+Cf. fd2_check_can_default_attack_target, which only rejects a
+range_min above MELEE_DISTANCE.
 
 === 0001f183 [PLATE]
 fd2_check_char_is_flying @ 0x1F183  (17 callers)

@@ -1398,13 +1398,14 @@
     var EAX:4 | /int | dist_y
     var EBX:4 | /fd2/common/runtime_char * | actor
     var ESI:4 | /fd2/common/runtime_char * | target
-0001f0dc | 0xa7 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_check_can_counter_attack(uint param_1, uint param_2)
-    var AL:1 | /byte | weapon_item_id
-    var EAX:4 | /uint | result_or_dx
-    var EAX:4 | /uint | abs_dy
-    var EAX:4 | /uint | pWeapon
-    var EBX:4 | /uint | pDefender
-    var HASH:27f4c014707:4 | /uint | pAttacker
+0001f0dc | 0xa7 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_check_can_counter_attack(uint attacker_idx, uint defender_idx)
+    var AL:1 | /byte | weapon_id
+    var EAX:4 | /uint | dx_dist
+    var EAX:4 | /uint | dy_dist
+    var EAX:4 | /undefined4 | weapon_slot
+    var EAX:4 | /uint | weapon_entry
+    var EBX:4 | /uint | defender
+    var HASH:27f4c014707:4 | /uint | attacker
 0001f183 | 0x49 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_check_char_is_flying(uint char_idx)
 0001f1cc | 0x13e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_phase_banner_slide_in(uint banner_sprite_id)
     var EAX:4 | /uint | pBuf_64k
