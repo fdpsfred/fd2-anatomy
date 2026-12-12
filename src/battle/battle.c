@@ -822,19 +822,22 @@ void fd2_recalculate_combat_stats(uint32 char_idx)
 /* ----------------------------------------------------------------
  * fd2_check_can_counter_attack @ 0x1F0DC  (6 callers)
  *
- * Can `defender_idx` counter-attack `attacker_idx`? Returns 1 if yes,
- * -1 on any failure.
+ * Can runtime char `defender_idx` counter-attack runtime char
+ * `attacker_idx`? Returns 1 if yes, -1 otherwise.
  *
- * The defender can counter only when: it is not paralyzed (status_paralysis_flag
- * == 0); the attacker is orthogonally adjacent (Manhattan distance of
- * their tiles == 1); it has an equipped weapon (kind 0 = physical);
- * and that weapon's min attack range (item_effect.range_min = R1) is exactly
- * 1, i.e. a true melee weapon. attacker_idx is used only as the
- * adjacency reference point; all weapon/status checks read the
- * defender.
+ * The defender can counter only when all of these hold:
+ *   - it is not paralyzed (status_turns[STATUS_PARALYSIS] == 0);
+ *   - the two units are orthogonally adjacent (Manhattan distance of
+ *     their tiles == MELEE_DISTANCE);
+ *   - it has an equipped weapon (fd2_find_equipped_item_by_kind with
+ *     EQUIP_CLASS_WEAPON does not return EQUIPPED_SLOT_NONE);
+ *   - that weapon's range_min equals MELEE_DISTANCE, i.e. the weapon
+ *     reaches an adjacent tile. A range_min of 0 also fails.
+ * attacker_idx serves only as the reference point of the adjacency
+ * test; the status and weapon checks read the defender.
  *
- * Cf. sibling fd2_check_can_default_attack_target, which rejects R1 > 1
- * (range 1 OK); here R1 must equal 1 (R1 == 0 also fails).
+ * Cf. fd2_check_can_default_attack_target, which only rejects a
+ * range_min above MELEE_DISTANCE.
  * ---------------------------------------------------------------- */
 int fd2_check_can_counter_attack(uint32 attacker_idx, uint32 defender_idx)
 {
@@ -843,7 +846,7 @@ int fd2_check_can_counter_attack(uint32 attacker_idx, uint32 defender_idx)
     uint32 dx_dist;
     uint32 dy_dist;
     uint32 weapon_slot;
-    uint8 weapon_id;
+    int weapon_id;
     const item_effect *weapon_entry;
 
     attacker = &data_fd2_battle_runtime_char_array_ptr[attacker_idx];
@@ -851,10 +854,8 @@ int fd2_check_can_counter_attack(uint32 attacker_idx, uint32 defender_idx)
     if (defender->status_turns[STATUS_PARALYSIS] != 0) {
         return -1;
     }
-    dx_dist = abs((int)(uint32)attacker->pos_x
-                - (int)(uint32)defender->pos_x);
-    dy_dist = abs((int)(uint32)attacker->pos_y
-                - (int)(uint32)defender->pos_y);
+    dx_dist = abs((int)attacker->pos_x - (int)defender->pos_x);
+    dy_dist = abs((int)attacker->pos_y - (int)defender->pos_y);
     if (dx_dist + dy_dist != MELEE_DISTANCE) {
         return -1;
     }
@@ -862,8 +863,10 @@ int fd2_check_can_counter_attack(uint32 attacker_idx, uint32 defender_idx)
     if (weapon_slot == EQUIPPED_SLOT_NONE) {
         return -1;
     }
+    /* The item id is passed on as the int the callee returns: the
+     * original pushes EAX without narrowing it (0x1F16D). */
     weapon_id = fd2_get_inventory_slot_item_id(defender_idx, weapon_slot);
-    weapon_entry = fd2_get_item_effect_entry((uint32)weapon_id);
+    weapon_entry = fd2_get_item_effect_entry(weapon_id);
     if (weapon_entry->range_min != (int)MELEE_DISTANCE) {
         return -1;
     }
