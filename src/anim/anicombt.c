@@ -1094,74 +1094,83 @@ uint32 fd2_animate_combat_speech_bubbles(uint32 attacker_idx, uint32 defender_id
 }
 
 /* ----------------------------------------------------------------
- * fd2_animate_phase_banner_slide_in @ 0x1F1CC (1 caller)
+ * fd2_animate_phase_banner_slide_in @ 0x1F1CC
  *
- * "ENEMY TURN" / "PLAYER TURN" turn-phase banner slide-in animation.
- * Called by fd2_run_full_turn_cycle at the start of Phase D (ENEMY,
- * banner_sprite_id 0x52) and Phase F (PLAYER, banner_sprite_id 0x50).
- * Paired with fd2_animate_phase_banner_slide_out.
+ * Shows the turn-phase banner at the start of the enemy phase and of
+ * the player phase. Its one caller, fd2_run_full_turn_cycle, calls it
+ * from two sites: 0x1A527 with UI_SPRITE_PHASE_BANNER_ENEMY and 0x1A5D1
+ * with UI_SPRITE_PHASE_BANNER_PLAYER. banner_sprite_id is the
+ * phase-specific left part of the banner; the right part is always
+ * UI_SPRITE_PHASE_BANNER_RIGHT. fd2_animate_phase_banner_slide_out takes
+ * the banner down again.
  *
- *   snapshot = malloc(64000); memmove(snapshot, 0xA0000, 64000)  // backup VGA
+ * 1. The screen is copied into a SCREEN_SIZE heap buffer (screen_buf).
+ * 2. Slide-in, 7 frames: fd2_render_phase_banner_frame draws the two
+ *    parts in the battle view of the work area and holds each frame for
+ *    one BIOS tick. They start 0x19 * 4 = 100 bytes apart and close in
+ *    by 0x19 per frame (100, 75, 50, 25, 0), followed by one frame at 1
+ *    and one at 0.
+ * 3. The screen copy is written to the start of the work area
+ *    (data_fd2_graphics_work_area_ptr) as a SCREEN_PITCH-wide image, and
+ *    screen_buf is cleared to palette index 0 to be reused as the frame
+ *    being composed.
+ * 4. Mosaic and fade, 16 frames (frame 0..15, block_size 1..16):
+ *    - fd2_scroll_buffer_block_with_wrap writes the battle view of the
+ *      work-area image into screen_buf as a mosaic: every block_size x
+ *      block_size square repeats its top left pixel, so the first frame
+ *      is an exact copy and each following one is coarser. The border
+ *      around the view stays 0.
+ *    - The joined banner is drawn on top at the screen position of
+ *      fd2_render_phase_banner_frame's offset-0 frame: its view row 0x52
+ *      and columns 0x55 and 0xA5 plus the view's screen origin
+ *      (BATTLE_VIEW_SCREEN_X, BATTLE_VIEW_SCREEN_Y) give row 0x56 and
+ *      columns 0x59 and 0xA9. The save buffers the blit returns are
+ *      freed unused, since the next frame rewrites the whole view.
+ *    - Palette entries PHASE_BANNER_FADE_FIRST_INDEX..VGA_DAC_LAST_INDEX
+ *      are set to the base palette darkened by frame, so everything but
+ *      the first 16 colours dims step by step.
+ *    - The frame is copied to the screen and held for one BIOS tick.
+ * 5. screen_buf is freed and pending keystrokes are discarded.
  *
- * Phase 1 (slide-in, 7 frames): the two banner halves slide from the
- *   screen edges toward centre. x_offset = 0x64,0x4B,0x32,0x19,0 (the
- *   frame_iter*0x19 countdown), then a 1 and a 0 settle frame.
- *
- *   memmove(large_game_state_buffer, snapshot, 64000)  // restore working buf
- *   memset(snapshot, 0, 64000)                          // reuse as black frame
- *
- * Phase 2 (palette fade-in, 16 frames): for brightness 0..15 the source
- *   block is scrolled (scroll_offset 1..16) into the snapshot, the main
- *   banner sprite (banner_sprite_id) and the corner frame sprite (0x51)
- *   are blitted, the VGA palette is faded up, and the frame is pushed to
- *   0xA0000 with a one-tick wait.
- *
- * NOTE (Ghidra EAX-tracking bug): the decompiler collapsed the two
- * fd2_alloc_and_blit_indexed_sprite_chunk return values and the trailing
- * memmove return into a single reused temporary. The assembly shows each
- * blit returns its own freshly malloc'd save buffer, each freed
- * immediately after its blit (PUSH EAX; CALL free); the memmove return is
- * discarded. Encoded as two separate save-buffer frees per frame.
+ * The screen ends dark and pixelated; fd2_animate_phase_banner_slide_out
+ * runs the mosaic and fade in reverse.
  * ---------------------------------------------------------------- */
 void fd2_animate_phase_banner_slide_in(uint32 banner_sprite_id)
 {
-    uint8 *snapshot_buf;
-    uint32 blit_buf;
-    uint32 frame_iter;
-    uint32 scroll_offset;
-    uint32 fade_iter;
+    uint8 *screen_buf;
+    int32 slide_step;
+    uint32 block_size;
+    int32 frame;
 
-    scroll_offset = 1;
-    snapshot_buf = (uint8 *)malloc(SCREEN_SIZE);
-    memmove(snapshot_buf, (void *)SCREEN_BASE, SCREEN_SIZE);
+    block_size = 1;
+    screen_buf = (uint8 *)malloc(SCREEN_SIZE);
+    memmove(screen_buf, (void *)SCREEN_BASE, SCREEN_SIZE);
 
-    for (frame_iter = 4; -1 < (int32)frame_iter; frame_iter--) {
-        fd2_render_phase_banner_frame(frame_iter * 0x19, banner_sprite_id);
+    for (slide_step = 4; slide_step >= 0; slide_step--) {
+        fd2_render_phase_banner_frame(slide_step * 0x19, banner_sprite_id);
     }
     fd2_render_phase_banner_frame(1, banner_sprite_id);
     fd2_render_phase_banner_frame(0, banner_sprite_id);
 
-    memmove((void *)data_fd2_graphics_work_area_ptr, snapshot_buf, SCREEN_SIZE);
-    memset(snapshot_buf, 0, SCREEN_SIZE);
+    memmove((void *)data_fd2_graphics_work_area_ptr, screen_buf, SCREEN_SIZE);
+    memset(screen_buf, 0, SCREEN_SIZE);
 
-    for (fade_iter = 0; (int32)fade_iter < 0x10; fade_iter++) {
-        fd2_scroll_buffer_block_with_wrap(scroll_offset, snapshot_buf,
+    for (frame = 0; frame < 0x10; frame++) {
+        fd2_scroll_buffer_block_with_wrap(block_size, screen_buf,
                                           (void *)data_fd2_graphics_work_area_ptr);
-        blit_buf = fd2_alloc_and_blit_indexed_sprite_chunk(
-            data_fd2_ui_anim_sprite_sheet_ptr, (uint32)snapshot_buf, SCREEN_PITCH,
-            0x59, 0x56, banner_sprite_id);
-        free((void *)blit_buf);
-        blit_buf = fd2_alloc_and_blit_indexed_sprite_chunk(
-            data_fd2_ui_anim_sprite_sheet_ptr, (uint32)snapshot_buf, SCREEN_PITCH,
-            0xa9, 0x56, UI_SPRITE_PHASE_BANNER_RIGHT);
-        free((void *)blit_buf);
-        fd2_set_vga_palette_range(PHASE_BANNER_FADE_FIRST_INDEX, VGA_DAC_LAST_INDEX, fade_iter);
-        memmove((void *)SCREEN_BASE, snapshot_buf, SCREEN_SIZE);
+        free((void *)fd2_alloc_and_blit_indexed_sprite_chunk(
+            data_fd2_ui_anim_sprite_sheet_ptr, (uint32)screen_buf, SCREEN_PITCH,
+            0x59, 0x56, banner_sprite_id));
+        free((void *)fd2_alloc_and_blit_indexed_sprite_chunk(
+            data_fd2_ui_anim_sprite_sheet_ptr, (uint32)screen_buf, SCREEN_PITCH,
+            0xa9, 0x56, UI_SPRITE_PHASE_BANNER_RIGHT));
+        fd2_set_vga_palette_range(PHASE_BANNER_FADE_FIRST_INDEX, VGA_DAC_LAST_INDEX, frame);
+        memmove((void *)SCREEN_BASE, screen_buf, SCREEN_SIZE);
         fd2_wait_n_bios_ticks(1);
-        scroll_offset++;
+        block_size++;
     }
 
-    free(snapshot_buf);
+    free(screen_buf);
     fd2_clear_keyboard_buffer();
 }
 
