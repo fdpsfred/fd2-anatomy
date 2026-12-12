@@ -491,25 +491,28 @@ int fd2_wait_for_input_dialog_with_blink(uint32 animated_cursor_mode)
 /* ----------------------------------------------------------------
  * fd2_wait_ticks_or_keypress_with_palette @ 0x1E5C0  (3 callers)
  *
- * Wait up to max_ticks BIOS ticks or until a key is pressed.
- * Keeps palette cycle animation running during the wait.
- * Clears keyboard buffer on exit.
+ * Wait until a key is pressed, max_ticks BIOS ticks have passed since
+ * entry, or the tick word drops below its value at entry (the 16-bit
+ * word wrapped or the count reset at midnight). The palette cycle
+ * animation keeps running each pass, and the keyboard buffer is cleared
+ * on exit. Ticks are compared as signed 16-bit values widened to int,
+ * as the binary does (MOVSX, JGE).
  * ---------------------------------------------------------------- */
 void fd2_wait_ticks_or_keypress_with_palette(uint32 max_ticks)
 {
     int start_tick;
-    uint8 keypress;
+    uint8 done;
 
     start_tick = (int)(int16)BIOS_TICK_WORD;
     do {
         fd2_update_palette_cycle_anim();
-        keypress = (uint8)fd2_check_keyboard_buffer_nonempty();
+        done = (uint8)fd2_check_keyboard_buffer_nonempty();
         /* The tick word is read again for each test (0x1E5EA, 0x1E5F8). */
         if ((int)(int16)BIOS_TICK_WORD - start_tick >= (int)max_ticks
             || (int)(int16)BIOS_TICK_WORD < start_tick) {
-            keypress = 1;
+            done = 1;
         }
-    } while (keypress == 0);
+    } while (done == 0);
     fd2_clear_keyboard_buffer();
 }
 
