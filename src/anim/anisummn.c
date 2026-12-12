@@ -264,7 +264,7 @@ int fd2_tick_summon_anim_variant_d_3slot(
             local_offsets[i] += 0x82;
     }
 
-    if (state_code == CAST_PHASE_OPEN_BEGIN) {
+    if ((uint8)state_code == CAST_PHASE_OPEN_BEGIN) {
         for (i = 0; i < (int)SUMMON_VARIANT_D_SLOT_COUNT; i++) {
             data_fd2_battle_summon_anim_variant_d_4slot_frame_counter_array[i]
                 = -3 * i;
@@ -278,13 +278,13 @@ int fd2_tick_summon_anim_variant_d_3slot(
             = 0;
         return 2;
     }
-    if (state_code == CAST_PHASE_HIT_BEGIN) return 0x20;
-    if (state_code == CAST_PHASE_CLOSE_BEGIN) {
+    if ((uint8)state_code == CAST_PHASE_HIT_BEGIN) return 0x20;
+    if ((uint8)state_code == CAST_PHASE_CLOSE_BEGIN) {
         data_fd2_battle_summon_anim_variant_d_terminate_flag = 1;
         return 0x10;
     }
 
-    if (state_code == CAST_PHASE_OPEN_FRONT || state_code == CAST_PHASE_HIT_FRONT || state_code == CAST_PHASE_CLOSE_FRONT) {
+    if ((uint8)state_code == CAST_PHASE_OPEN_FRONT || (uint8)state_code == CAST_PHASE_HIT_FRONT || (uint8)state_code == CAST_PHASE_CLOSE_FRONT) {
         data_fd2_battle_summon_anim_variant_d_odd_even_frame_toggle =
             (data_fd2_battle_summon_anim_variant_d_odd_even_frame_toggle
              + 1) % 2;
