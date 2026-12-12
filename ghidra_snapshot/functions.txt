@@ -733,13 +733,14 @@
     var HASH:7df42274fa5:4 | /uint | scancode
 00017898 | 0x13d | __cdecl | USER_DEFINED | 0x0 | - | - | char __cdecl fd2_wait_input_with_dialog_repaint(uint param_1, uint param_2)
     var EAX:4 | /uint | tick_or_buf
-000179d5 | 0xd4 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_repaint_settings_dialog_borders(uint menu_options, uint menu_state)
-    var EAX:4 | /uint | fb_base
-    var EDI:4 | /uint | cursor_x_px
-    var ESI:4 | /uint | corner_iter
-    var HASH:3ffdd0a9ad:4 | /uint | cursor_y
-    var Stack[-0x14]:4 | /uint | saved_fb_base
-    var Stack[-0x28]:20 | /byte[20] | corner_offs
+000179d5 | 0xd4 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_repaint_settings_dialog_borders(int * sprite_groups, int * disabled_flags)
+    var EAX:4 | /int | cursor_char_idx
+    var EAX:4 | /undefined4 | sprite
+    var EDI:4 | /undefined4 | cursor_col
+    var ESI:4 | /undefined4 | slot
+    var HASH:3ffdd0a9ad:4 | /undefined4 | cursor_screen_y
+    var HASH:3fff0c5c30:4 | /undefined4 | work_area
+    var Stack[-0x28]:16 | /int[4] | slot_offsets
 00017aa9 | 0x44 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_wait_n_bios_ticks(uint n_ticks)
     var EAX:4 | /uint | elapsed
 00017aed | 0x282 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_open_char_status_screen(uint char_idx)

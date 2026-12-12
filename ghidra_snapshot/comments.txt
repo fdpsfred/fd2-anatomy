@@ -2926,32 +2926,30 @@ Globals:
   BYTE_ARRAY_00053c17  — private tick reference for the oscillator's 3-tick divider.
 
 === 000179d5 [PLATE]
-fd2_repaint_settings_dialog_borders(menu_options, menu_state) -- repaint the 4 corner border sprites of a settings dialog. Called every frame from fd2_wait_input_with_dialog_repaint while the dialog idles.
+fd2_repaint_settings_dialog_borders @ 0x179D5  (1 caller:
+  fd2_wait_input_with_dialog_repaint)
 
-Body:
-  __CHK(0x38);
-  saved_char_idx = fd2_find_char_at_cursor_pos();             // remember char under cursor
-  panel_anchor   = data_fd2_large_game_state_buffer_ptr + 0x8088
-                   + data_fd2_battle_cursor_screen_x * 0x18
-                   + data_fd2_battle_cursor_screen_y * 0x2AC0;
+Draw the four option sprites of an open cross menu around the cursor tile.
+The caller redraws the battlefield view into the work area every frame
+while it waits for a key, then calls this to put the menu back on top.
 
-  // 4-corner offsets (match close_settings_dialog_with_slide initial state):
-  corner_offsets[0..3] = [-0x23A0, +0x378, +0x3A8, +0x2AC0];
+Each slot (enum menu_slot) has its sprite at a fixed offset from the top
+left pixel of the cursor tile (enum settings_dialog_corner_offset: above,
+left of, right of and below the tile). The sprite number in the menu
+dialog sprite sheet is sprite_groups[slot] * 3 + disabled_flags[slot] * 2:
+a group holds three sprites, the enabled option first and the disabled
+option third. The slot under the menu cursor (data_fd2_ui_menu_cursor_idx)
+adds the blink phase (0 or 1, data_fd2_dialog_blink_phase_oscillator,
+advanced by the caller), so it alternates between the first two sprites of
+its group. The unit standing on the cursor tile, if any, is drawn again
+over the sprites.
 
-  for c = 0..3:
-    sprite_id = menu_options[c] * 3 + menu_state[c] * 2;
-    if (c == data_fd2_ui_menu_cursor_idx):
-      sprite_id += data_fd2_dialog_blink_phase_oscillator;     // 0 or 1 -> alternates the selected corner between 2 sprite frames
-    sprite_addr = data_fd2_menu_dialog_state_handle
-                + *(int*)(data_fd2_menu_dialog_state_handle + sprite_id * 4);
-    fd2_blit_sprite_with_stride_setup(panel_anchor + corner_offsets[c], sprite_addr, 0x1C8);
+sprite_groups and disabled_flags are the int32[MENU_SLOT_COUNT] arrays of
+the cross menu, passed down from fd2_settings_menu_input_step through the
+caller; a disabled flag of 0 means the slot can be selected.
 
-  if (saved_char_idx != -1):
-    fd2_paint_char_sprite_at_world_pos(saved_char_idx);        // restamp char under cursor
-
-The +data_fd2_dialog_blink_phase_oscillator offset makes the selected corner cycle between sprite frame 0 and frame 1 (the oscillator is advanced every >3 BIOS ticks by the caller), producing the cursor highlight blink.
-
-menu_options is the *3 array (param_1); menu_state is the *2 array (param_2). void __cdecl.
+void __cdecl with the __CHK(0x38) stack-probe prologue; it ends in the
+epilogue shared with other functions at 0x13FCC.
 
 === 00017aa9 [PLATE]
 fd2_wait_n_bios_ticks @ 0x17AA9  (96 callers)
