@@ -111,6 +111,9 @@ class Ledger(unittest.TestCase):
         self.assertEqual(len(left), 2)
         self.assertIn("fd2_a", left[0])
         self.assertIn("u1", left[0])
+        # a checkout that turned the line ends into CRLF reads the same
+        (self.repo / C.LAYER2_PENDING).write_bytes(b"func\tstub\tunit\r\nfd2_a\tfd2_load\tu1\r\n")
+        self.assertEqual(C.read_layer2_pending(self.repo), [{"func": "fd2_a", "stub": "fd2_load", "unit": "u1"}])
         # a file that is not the list is an error, not an empty list
         (self.repo / C.LAYER2_PENDING).write_text("func\tunit\nfd2_a\tu1\n", encoding="utf-8")
         with self.assertRaises(SystemExit):

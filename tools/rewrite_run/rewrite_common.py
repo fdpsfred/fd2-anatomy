@@ -53,7 +53,7 @@ def read_layer2_pending(repo: Path) -> list[dict]:
     p = repo / LAYER2_PENDING
     if not p.is_file():
         return []
-    lines = [ln for ln in p.read_text(encoding="utf-8").split("\n") if ln]
+    lines = [ln for ln in p.read_text(encoding="utf-8").splitlines() if ln]       # a checkout may have made it CRLF
     if not lines or lines[0].split("\t") != LAYER2_COLS or any(len(ln.split("\t")) != len(LAYER2_COLS) for ln in lines):
         raise SystemExit(f"{p}: columns must be {' '.join(LAYER2_COLS)}")
     return [dict(zip(LAYER2_COLS, ln.split("\t"))) for ln in lines[1:]]
