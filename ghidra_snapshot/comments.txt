@@ -6535,12 +6535,21 @@ overwritten with BATTLE_END_DEFEAT. The slot number stays literal: it
 comes from the chapter's deployment order and has no reusable name.
 
 === 0002084a [PLATE]
-fd2_chapter_16_post_action — Chapter 16 turn-cycle post-action handler.
+fd2_chapter_16_post_action @ 0x2084A  (dispatched, 0 direct callers)
 
-Dispatched via per_chapter_post_action_handler[15] @ 0x51B19.
+Chapter 16 turn-cycle post-action handler. Reached only
+through data_fd2_chapter_post_action_handler_table[15] (entry @ 0x51B55),
+indexed by data_fd2_chapter_current_chapter_id. Every dispatch site
+pushes one cdecl argument and cleans it afterwards; the body never
+reads it.
 
-Adds lose condition on top of fd2_check_battle_end_condition:
-  If runtime_char[0x41] dead → game_event_flag @ 0x53ECC = 1.
+Runs the default win/lose check, then adds a chapter-specific defeat
+condition: if runtime_char[0x41] (蜜蒂, fighting as an allied NPC this
+chapter) is dead, data_fd2_battle_end_code is overwritten with
+BATTLE_END_DEFEAT. Slot 0x41 is a runtime_char index, not the char id
+CHAR_MITTI; it stays literal because it comes from the chapter's
+deployment order and has no reusable name. Same shape as chapter 15
+with slot 0x41 instead of 0x40.
 
 === 00020872 [PLATE]
 fd2_chapter_17_post_action — Chapter 17 turn-cycle post-action handler.

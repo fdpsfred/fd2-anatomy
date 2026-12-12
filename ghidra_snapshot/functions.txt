@@ -1536,6 +1536,7 @@
 00020822 | 0x28 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_15_post_action(uint event_arg)
     var EAX:4 | /undefined4 | is_dead
 0002084a | 0x28 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_16_post_action(uint event_arg)
+    var EAX:4 | /undefined4 | is_dead
 00020872 | 0x5d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_17_post_action(uint event_arg)
 000208cf | 0x57 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_18_post_action(uint event_arg)
     var EAX:4 | /undefined4 | is_dead
