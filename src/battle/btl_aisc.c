@@ -259,7 +259,9 @@ int fd2_score_item_candidate(uint32 item_id, uint32 n_targets,
  * whatever the stack slot held.
  *
  * When the unit has no spell or is silenced the cast tile buffer is
- * not freed.
+ * not freed. The buffer holds 200 tiles and
+ * fd2_collect_unmarked_tile_positions does not check the count
+ * (0x15A68): a fill that reaches more tiles writes past the block.
  *
  * Returns 0.
  * ---------------------------------------------------------------- */
