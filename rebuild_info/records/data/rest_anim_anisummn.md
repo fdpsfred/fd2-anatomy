@@ -65,7 +65,7 @@ followups.tsv 沒有分派給本單位的後續事項。已 commit 的設計紀�
 
 - 給第 36 張（逐函式改寫，`src/anim/anisummn.c`）：`fd2_tick_summon_anim_variant_c_5slot_radial` 第 1397 行 `else if (i != 5)`（0x271DF `CMP EBX,0x5`／0x271E2 JZ）的條件永遠成立（EBX 只有 0～4，0x27224），改寫時確認原版是否只是 `else`，保留指令一致為前提。依據：000271df, 00027224
 - 給第 36 張：`fd2_tick_summon_spell_setup_pre_animation_8slot` 與三張表 `data_fd2_battle_summon_spell_8slot_*` 名稱中的「8slot」與實際不符：函式畫 7 個槽、表各 7 項（0x261C4、0x26202、0x2627F `CMP EBX,0x7`），只有命中段開始的錯開寫 8 個計數（0x261E5）。改名要同步 Ghidra，由函式改寫或編排者決定。依據：000261c4, 000261e5
-- 給 object2_00052539（未 commit，0x52539 `data_fd2_animation_summon_variant_e_16slot_sprite_base_table`）：這張表以槽號索引（0x27557 `MOVZX EDX,byte ptr [ESP+EBX*1+0xc]`，EBX 是 0～15 的槽號），長度 16 就是本單位新增的 `SUMMON_VARIANT_E_SLOT_COUNT`；宣告的 `[16]`（`src/include/anim.h` 與定義處）可改成這個常數。本單位不改那兩行，以免與該單位的套用重疊。依據：00027557, 000274f0
+- 給 object2_00052539（未 commit，0x52539 `data_fd2_animation_summon_variant_e_16slot_sprite_base_table`）：這張表以槽號索引（0x27557 `MOVZX EDX,byte ptr [ESP+EBX*1+0xc]`，EBX 是 0～15 的槽號），長度 16 就是本單位新增的 `SUMMON_VARIANT_E_SLOT_COUNT`；宣告的 `[16]`（`src/include/anim.h` 與定義處）可改成這個常數。本單位不改那兩行，以免與該單位的套用重疊。此全域已由第 19 則刪除、改成 `fd2_tick_summon_anim_variant_e_16slot` 的區域陣列 `sprite_base` 的初值。依據：00027557, 000274f0
 - 給第 36 張：`fd2_tick_sprite_animation_step` 的第 2 個參數 `p_tick` 是畫格已保持的呼叫次數（0x26780-0x2678D，與 `anim_frame.hold_count` 比較），名稱可改成 `p_hold_ticks` 一類；本單位紀錄寫的是現名 `*p_tick`。依據：00026780, 0002678d
 
 ## 套用
@@ -103,7 +103,7 @@ enum summon_anim_layout {
    - `data_fd2_battle_summon_anim_variant_a_6slot_frame_counter_array[6]`、`..._a_6slot_x_offset_idx_array[6]`、`..._a_6slot_sprite_base_array[6]`（第 353-355 行）：`[6]` → `[SUMMON_VARIANT_A_SLOT_COUNT]`。
    - `data_fd2_battle_summon_anim_variant_b_6slot_frame_counter_array[6]`、`..._b_6slot_x_offset_idx_array[6]`、`..._b_6slot_sprite_base_array[6]`（第 359-361 行）：`[6]` → `[SUMMON_VARIANT_B_SLOT_COUNT]`。
    - `data_fd2_battle_summon_anim_variant_d_4slot_frame_counter_array[4]`、`..._d_4slot_x_offset_idx_array[4]`（第 365、366 行）：`[4]` → `[SUMMON_VARIANT_D_SLOT_COUNT]`。
-   - `data_fd2_battle_summon_anim_variant_e_16slot_frame_counter_array[16]`（第 372 行）：`[16]` → `[SUMMON_VARIANT_E_SLOT_COUNT]`。第 371 行 `data_fd2_animation_summon_variant_e_16slot_sprite_base_table[16]` 不動。
+   - `data_fd2_battle_summon_anim_variant_e_16slot_frame_counter_array[16]`（第 372 行）：`[16]` → `[SUMMON_VARIANT_E_SLOT_COUNT]`。第 371 行 `data_fd2_animation_summon_variant_e_16slot_sprite_base_table[16]` 不動（此全域已由第 19 則刪除、改成區域陣列 `sprite_base` 的初值）。
    - `data_fd2_battle_summon_anim_variant_c_5slot_x_coord_array[5]`、`..._c_5slot_y_coord_array[5]`、`..._c_5slot_frame_counter_array[5]`、`..._c_5slot_blit_counter_array[5]`（第 373-376 行）：`[5]` → `[SUMMON_VARIANT_C_SLOT_COUNT]`。第 379、380 行的 `data_fd2_animation_summon_variant_c_radial_5slot_*[5]` 以畫格索引，不動。
 3. 同一批全域的定義行同樣只換陣列長度（常數同第 2 項）：
    - `src/table/btltab.c` 第 554、572、610 行（三張 `data_fd2_battle_summon_spell_8slot_*` 表）：`[7]` → `[SUMMON_PRE_ANIM_SLOT_COUNT]`，初值不動。
