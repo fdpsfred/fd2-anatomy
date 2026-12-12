@@ -1,6 +1,6 @@
-4e1d6690626f9368ab35d04c605f7e304106348702cf00097b75d84520f5081c
+4ffc812425c882a00e81a3a9bf1a7f64fa038be145e9b88f21dc59f9e575b735
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
-# 合併佇列寫入：主線合併 fd2_close_dialog_panels_then_slide_out_to_cursor 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_close_dialog_panels_then_slide_out_to_cursor` 的 commit 與它送件的機器碼比對。
+# 合併佇列寫入：主線合併 fd2_wait_for_input_dialog_with_blink 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_wait_for_input_dialog_with_blink` 的 commit 與它送件的機器碼比對。
 # ADVANCED 2026-12-09 (second): the merged stage-3 units looked at again under WPP386. Seven
 #   functions rewritten toward the original's instructions, behaviour unchanged:
 #   fd2_ai_score_item_use (0x1567E), fd2_blit_animated_tile_at_pos (0x12AC6),
