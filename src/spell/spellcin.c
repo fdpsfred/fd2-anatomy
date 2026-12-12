@@ -969,9 +969,10 @@ void fd2_cast_screen_wide_spell_with_fade(uint32 epicenter_tile_x,
 /* ----------------------------------------------------------------
  * fd2_execute_special_attack_skill @ 0x276ec  (1 caller)
  *
- * Character-specific special attack technique (必殺技). Used for the
- * high-id combat-skill spell IDs: 0x18 (淒煌斬), 0x1C (熾炎刀, multi-hit
- * variant), 0x1D (音速刃), 0x1E (default fallback). Weapon-tied cinematic
+ * Character-specific special attack technique. Used for the high-id
+ * combat-skill spell IDs: 0x18 (破龍擊), 0x1C (淒煌斬, multi-hit variant),
+ * 0x1D (熾炎刀), and any other id as the default (the caller passes 0x1E
+ * 音速刃 and 0x1F). Weapon-tied cinematic
  * attacks with bigger-than-normal damage and a full character-vs-character
  * FIGANI animation overlay. Sole caller: fd2_play_spell_cast_sequence
  * @ 0x2A6BD (the special-spell branch of the cast-sequence dispatch).
