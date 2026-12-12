@@ -878,38 +878,42 @@ void fd2_render_combat_hp_bar_segments(uint32 dst_addr, uint32 stride,
 /* ----------------------------------------------------------------
  * fd2_render_combatant_hp_bar_proportional @ 0x1E7F6 (4 callers)
  *
- * Draw a proportional HP bar inside a combatant panel. Reads the
- * combatant's current/max HP, scales the bar fill to its HP fraction,
- * and forwards the filled-segment count to the shared segmented-bar
- * renderer (fd2_render_combat_hp_bar_segments).
+ * Draw the HP bar of one combatant's combat panel, filled in proportion
+ * to the combatant's current HP. dst_origin is the address of screen
+ * (0, 0) in the destination and stride its pitch: the callers pass the
+ * VGA screen (SCREEN_BASE, SCREEN_PITCH) or the work area
+ * (data_fd2_graphics_work_area_ptr + WORK_AREA_SCREEN_OFFSET,
+ * WORK_AREA_PITCH). char_idx indexes the runtime character array and
+ * panel_pos_ptr points at the combatant's combat_bubble_pos, the
+ * screen position of the panel's top left corner.
  *
- *   char = runtime_char_array[char_idx]
- *   if (char.hp_current == 0) return;            // dead -> draw nothing
- *                                                // (panel is normally hidden)
- *   segments = char.hp_current * 0x45 / char.hp_max + 1
- *              // 0x45 = 69 = max bar width; +1 keeps a >=1 head while alive
- *   bar_addr = dst_buf + anchor.x + 7            // x + 7 left inset
- *            + (anchor.y + 6) * stride           // y + 6 row offset
- *   fd2_render_combat_hp_bar_segments(bar_addr, stride, segments);
+ * A combatant whose hp_current is 0 gets no bar: the function returns
+ * without drawing. Otherwise the filled segment count is
  *
- * The HP scale/divide is the signed asm sequence (IMUL .,0x45 then
- * SAR/IDIV); hp_current is a zero-extended word, so the guard's signed
- * "<= 0" reduces to "== 0". anchor_xy_ptr points at a 2-int {x, y} pair
- * supplied by fd2_render_combat_combatant_panels (the panel position).
+ *   hp_current * (HP_BAR_FULL_SEGMENTS - 1) / hp_max + 1
  *
- * 0x45 = 69 (max bar width), 6 = HP-bar row within the panel, 7 = left
- * inset within the panel.
+ * which maps 1..hp_max to 1..HP_BAR_FULL_SEGMENTS: the + 1 keeps at
+ * least one filled segment while the combatant is alive, and full HP
+ * gives a full bar. The product and quotient are signed 32-bit (IMUL,
+ * SAR EDX,0x1F, IDIV at 0x1E827-0x1E82F); both HP fields are
+ * zero-extended words, so the original's signed "<= 0" test of
+ * hp_current (0x1E823) is the "== 0" written here. The bar starts
+ * COMBAT_PANEL_HP_BAR_X columns right of and COMBAT_PANEL_HP_BAR_Y rows
+ * below the panel corner and is drawn by
+ * fd2_render_combat_hp_bar_segments, which gets the same stride.
  *
- * 4 callers: fd2_execute_ai_physical_attack (x2),
- * fd2_render_combat_combatant_panels (x2 attacker + defender).
+ * No return value. Callers: fd2_execute_ai_physical_attack (target and,
+ * when it can counter, attacker, on the screen) and
+ * fd2_render_combat_combatant_panels (attacker and, when shown,
+ * defender, in the work area).
  * ---------------------------------------------------------------- */
-void fd2_render_combatant_hp_bar_proportional(uint32 dst_buf, uint32 stride,
-                                              uint32 char_idx, uint32 anchor_xy_ptr)
+void fd2_render_combatant_hp_bar_proportional(uint32 dst_origin, uint32 stride,
+                                              uint32 char_idx, uint32 panel_pos_ptr)
 {
     runtime_char *pchar;
-    const combat_bubble_pos *anchor;
+    const combat_bubble_pos *panel_pos;
     int32 hp_scaled;
-    int32 segments;
+    int32 filled_segments;
     uint32 bar_addr;
 
     pchar = &data_fd2_battle_runtime_char_array_ptr[char_idx];
@@ -917,14 +921,14 @@ void fd2_render_combatant_hp_bar_proportional(uint32 dst_buf, uint32 stride,
         return;
     }
 
-    anchor = (const combat_bubble_pos *)anchor_xy_ptr;
+    panel_pos = (const combat_bubble_pos *)panel_pos_ptr;
     hp_scaled = (int32)pchar->hp_current * (HP_BAR_FULL_SEGMENTS - 1);
-    segments = hp_scaled / (int32)pchar->hp_max + 1;
+    filled_segments = hp_scaled / (int32)pchar->hp_max + 1;
 
-    bar_addr = (uint32)((anchor->y + (int)COMBAT_PANEL_HP_BAR_Y) * (int32)stride) + dst_buf +
-               (uint32)anchor->x + COMBAT_PANEL_HP_BAR_X;
+    bar_addr = (uint32)((panel_pos->y + (int)COMBAT_PANEL_HP_BAR_Y) * (int32)stride) + dst_origin +
+               (uint32)panel_pos->x + COMBAT_PANEL_HP_BAR_X;
 
-    fd2_render_combat_hp_bar_segments(bar_addr, stride, (uint32)segments);
+    fd2_render_combat_hp_bar_segments(bar_addr, stride, (uint32)filled_segments);
 }
 
 /* ----------------------------------------------------------------
