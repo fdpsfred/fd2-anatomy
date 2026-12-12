@@ -3271,35 +3271,25 @@ The +1 ensures a minimum 1-segment bar for any non-zero current value (so "1 HP 
 Used by fd2_render_full_char_stat_panel for HP (sprite_base 0x17) and MP (sprite_base 0x1A) bars.
 
 === 000187d6 [PLATE]
-fd2_render_decimal_number_to_buffer(dst_buf, pitch, value, sprite_base_idx, digit_count) — render an integer as decimal digits via sprite blits, with overflow placeholders.
+fd2_render_decimal_number_to_buffer @ 0x187d6 (16 callers)
 
-Body:
-  __CHK(0x40);
-  if (value < 0):  value = 0;                          // negative → clamp to 0
+Draws value as digit_count zero-padded decimal digits from the UI sprite
+sheet (data_fd2_ui_anim_sprite_sheet_ptr) into the buffer at the linear
+address dst, whose rows are dst_pitch bytes apart. digit_set is the first
+sprite of a digit set (UI_SPRITE_DIGITS_WHITE, _GREEN, _YELLOW): the sprite
+of digit d is digit_set + d, and digit i is drawn
+i * DECIMAL_DIGIT_ADVANCE pixels right of dst.
 
-  // Overflow placeholders:
-  if (digit_count == 3  &&  value > 999):
-    fd2_blit_indexed_sprite_at_xy(dst_buf, pitch, _ui_and_anim_sprite_sheet, sprite_base_idx + 10);    // "MAX" sprite
-    return;
-  if (digit_count == 2  &&  value >= 100):
-    fd2_blit_indexed_sprite_at_xy(dst_buf, pitch, _ui_and_anim_sprite_sheet, 0x5D);                    // "99+" sprite (fixed, font-color-agnostic)
-    return;
-
-  // Normal path: sprintf to decimal_render_format_buffer-derived format and blit digits:
-  fmt = data_fd2_string_ui_render_decimal_format_template ("%0.5d") copied to a local buffer, byte +3 overwritten with ('0' + digit_count) → "%0.Nd".
-  sprintf(digit_buf, fmt, value);                       // e.g., "%0.3d" or "%0.2d" → zero-padded N digits
-
-  for i = 0..digit_count - 1:
-    blit_x = dst_buf + i * 6;                           // 6 pixels per digit
-    digit_sprite_idx = sprite_base_idx + (digit_buf[i] - '0');     // ASCII '0'..'9' → sprite_base..sprite_base+9
-    fd2_blit_indexed_sprite_at_xy(blit_x, pitch, _ui_and_anim_sprite_sheet, digit_sprite_idx);
-
-sprite_base_idx convention:
-  0x2A = white digits (general use)
-  0x77 = red digits (boosted/highlighted stat)
-  0x1F = red digits (HP/MP at full)
-
-Digit sprite layout: sheet[base..base+9] = '0'..'9' digit glyphs. sheet[base+10] = overflow "MAX" sprite (when digit_count=3 and overflow). sheet[0x5D] is a separate fixed "99+" sprite used only at digit_count=2 overflow regardless of color theme.
+A negative value is drawn as 0. A value that does not fit is drawn as a
+single sprite at dst instead:
+  digit_count 3, value above 999: the "???" of the digit set,
+    digit_set + UI_DIGIT_SET_OVERFLOW;
+  digit_count 2, value above 99: UI_SPRITE_TWO_DIGIT_OVERFLOW, the same
+    green "??" whatever digit_set is.
+Other digit counts have no overflow check. The digits are formatted with
+sprintf and the format "%0.Nd", N = digit_count: the template
+data_fd2_string_ui_render_decimal_format_template ("%0.5d") with its
+precision digit replaced. A digit_count of 0 or less draws nothing.
 
 === 00018890 [PLATE]
 fd2_player_action_menu_loop(char_idx) -> int (action result code)

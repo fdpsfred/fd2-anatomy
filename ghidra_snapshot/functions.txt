@@ -801,15 +801,16 @@
 0001875d | 0x38 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_number_red_when_full(uint dst_off, uint pitch, uint current, int max, int digits)
 00018795 | 0x41 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_hp_or_mp_bar_proportional(uint dst_off, uint pitch, uint sprite_base, byte * current, int max)
     var EDX:4 | /uint | ratio_remainder
-000187d6 | 0xba | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_decimal_number_to_buffer(byte * dst_buf, int pitch, int value, int sprite_base_idx, int digit_count)
+000187d6 | 0xba | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_decimal_number_to_buffer(uint dst, uint dst_pitch, int value, uint digit_set, int digit_count)
     var DF:1 | /byte | loop_dir_flag
     var EAX:4 | /uint | blit_x
+    var EBX:4 | /undefined4 | i
     var ECX:4 | /uint | tmp_ecx
     var EDX:4 | /uint | tmp_edx
     var HASH:3fa564171b:4 | /uint | digit_iter_or_sprite
     var Stack[-0x14]:4 | /uint | fmt_str_tail
     var Stack[-0x18]:4 | /uint | fmt_str
-    var Stack[-0x2c]:20 | /byte[20] | digit_buf
+    var Stack[-0x2c]:20 | /byte[20] | digits
 00018890 | 0x2f4 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_player_action_menu_loop(uint param_1)
     var AL:1 | /byte | path_step_count_byte
     var DF:1 | /byte | loop_dir_or_portrait
