@@ -67,21 +67,9 @@ const uint8 data_fd2_battle_summon_main_anim_12color_v_offset_table[SUMMON_MAIN_
 const uint8 data_fd2_battle_summon_main_anim_12color_sprite_offset_table[SUMMON_MAIN_ANIM_COLOR_COUNT] =
     { 0x16, 0, 0, 0, 0, 0, 0x0B, 0, 0x16, 0, 0, 0 };
 
-/* ----------------------------------------------------------------
- * data_fd2_battle_summon_anim_variant_a_x_offset_table @ 0x524A8
- * (int32[10])
- *
- * Horizontal pixel offset of a sprite of fd2_tick_summon_anim_variant_a_6slot
- * (@ 0x269D3), indexed by the slot's x-offset index (0x53FFC: the slot number
- * at first, then a counter that rotates mod 10 each time the slot restarts,
- * 0x26BA3-0x26BB8). The function copies the table to the stack
- * (0x269E6-0x269F2), adds 0x8F to every entry for the enemy team (0x26A1A) and
- * draws at dst + x_offset[idx] (0x26B0C-0x26B1A); the value is added to the
- * address without scaling.
- * Values (LE) = {30,50,70,40,80,100,70,30,60,90}.
- * ---------------------------------------------------------------- */
-const int32 data_fd2_battle_summon_anim_variant_a_x_offset_table[SUMMON_VARIANT_A_X_OFFSET_COUNT] =
-    { 30, 50, 70, 40, 80, 100, 70, 30, 60, 90 };
+/* The 40 bytes at 0x524A8-0x524CF are the initial values of a local array,
+ * not a global: x_offset of fd2_tick_summon_anim_variant_a_6slot, copied
+ * into its frame with REP MOVSD (0x269E6-0x269F2). */
 
 /* ----------------------------------------------------------------
  * data_fd2_battle_summon_anim_variant_b_x_offset_table @ 0x524D0
@@ -90,8 +78,8 @@ const int32 data_fd2_battle_summon_anim_variant_a_x_offset_table[SUMMON_VARIANT_
  * Horizontal pixel offset of a sprite of fd2_tick_summon_anim_variant_b_6slot
  * (@ 0x26BFD), indexed by the slot's x-offset index (0x54034: the slot number
  * at first, then a counter that rotates mod 10 each time the slot restarts,
- * 0x26D60-0x26D75); same data as the variant-A table @ 0x524A8 but a distinct
- * object. The function copies the table to the stack (0x26C10-0x26C1C), adds
+ * 0x26D60-0x26D75); same values as the initial values of the variant-A local
+ * array (0x524A8) but a distinct object. The function copies the table to the stack (0x26C10-0x26C1C), adds
  * 0x8F to every entry for the enemy team (0x26C44) and draws at
  * dst + x_offset[idx] (0x26DD1-0x26DDF); the value is added to the address
  * without scaling.
