@@ -185,16 +185,19 @@ void fd2_chapter_15_post_action(uint32 event_arg)
 /* ----------------------------------------------------------------
  * fd2_chapter_16_post_action @ 0x2084A  (dispatched, 0 direct callers)
  *
- * Chapter 16 turn-cycle post-action handler. Reached via
- * data_fd2_chapter_post_action_handler_table[15] (table @ 0x51B19,
- * indexed by current_chapter_id). The dispatch site pushes one cdecl
- * arg (active char_idx) and cleans it; event_arg is unused by the body.
+ * Chapter 16「冰原之戰」turn-cycle post-action handler. Reached only
+ * through data_fd2_chapter_post_action_handler_table[15] (entry @ 0x51B55),
+ * indexed by data_fd2_chapter_current_chapter_id. Every dispatch site
+ * pushes one cdecl argument and cleans it afterwards; the body never
+ * reads it.
  *
- * Runs the default win/lose check, then adds a lose-condition override:
- * if the single key NPC at runtime_char[0x41] is dead, set game_event_flag
- * (0x53ECC) to 1 (game over). (Chapter 16 has one escort NPC at slot 0x41
- * that must survive.) Structurally identical to chapter 15 with slot 0x41
- * instead of 0x40.
+ * Runs the default win/lose check, then adds a chapter-specific defeat
+ * condition: if runtime_char[0x41] (蜜蒂, fighting as an allied NPC this
+ * chapter) is dead, data_fd2_battle_end_code is overwritten with
+ * BATTLE_END_DEFEAT. Slot 0x41 is a runtime_char index, not the char id
+ * CHAR_MITTI; it stays literal because it comes from the chapter's
+ * deployment order and has no reusable name. Same shape as chapter 15
+ * with slot 0x41 instead of 0x40.
  * ---------------------------------------------------------------- */
 void fd2_chapter_16_post_action(uint32 event_arg)
 {
