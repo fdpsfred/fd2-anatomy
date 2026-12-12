@@ -459,123 +459,154 @@ int fd2_tick_summon_anim_variant_e_16slot(
  * X offset rotation counter for the variant-A 6-slot summon animation
  * @ 0x5401A
  *
- * Single unsigned byte holding a mod-10 counter that drives the
- * per-slot x offset index. The INIT state (state_code 0) seeds it to 6
- * before any read this run, so it is plain zero-bss runtime scratch;
- * the on-disk image is 0x00. During a frame-8 x offset rotation it is
- * incremented and reduced mod 10, then copied into the active slot's
- * x offset index. All access is byte-wide and unsigned (zero-extending
- * read). Used only by fd2_tick_summon_anim_variant_a_6slot.
+ * Single unsigned byte holding a mod-10 counter that hands out the
+ * per-slot x offset index. CAST_PHASE_OPEN_BEGIN seeds it to 6 before any
+ * read this run, so it is plain zero-bss runtime scratch; the on-disk
+ * image is 0x00. When a slot restarts at frame 8 it is incremented and
+ * reduced mod 10, then copied into that slot's x offset index. All
+ * access is byte-wide and unsigned (zero-extending read). Used only by
+ * fd2_tick_summon_anim_variant_a_6slot.
  * ---------------------------------------------------------------- */
 uint8 data_fd2_battle_summon_anim_variant_a_x_offset_rotation_counter;
 
 /* ----------------------------------------------------------------
  * Terminate flag for the variant-A 6-slot summon animation @ 0x5401B
  *
- * Single byte latch that suppresses the frame-8 color rotation once
- * the animation is told to wind down. The INIT state (state_code 0)
- * clears it before any read this run, so it is plain zero-bss runtime
- * scratch; the on-disk image is 0x00. The state-6 path sets it to 1.
- * During a tick frame it is read byte-wide to decide whether to keep
- * rotating colors. Used only by fd2_tick_summon_anim_variant_a_6slot.
+ * Single byte latch that stops the slots from restarting at frame 8
+ * once the animation is told to wind down. CAST_PHASE_OPEN_BEGIN clears
+ * it before any read this run, so it is plain zero-bss runtime scratch;
+ * the on-disk image is 0x00. CAST_PHASE_CLOSE_BEGIN sets it to 1. In the
+ * FRONT phases it is read byte-wide to decide whether a slot that
+ * reached frame 8 restarts. Used only by
+ * fd2_tick_summon_anim_variant_a_6slot.
  * ---------------------------------------------------------------- */
 uint8 data_fd2_battle_summon_anim_variant_a_terminate_flag;
 
 /* ----------------------------------------------------------------
  * fd2_tick_summon_anim_variant_a_6slot @ 0x269D3
  *
- * Variant-A 6-slot summon animation with RNG-based jitter.
- * Dispatch table #4. EAX tracking bug in decompiler corrected:
- * jitter uses fd2_advance_rng_state() return, not loop index.
+ * Handler of entry 4 of data_fd2_battle_spell_cast_cinematic_phase_handler_table
+ * (no direct caller; fd2_play_spell_cast_sequence calls it through the table).
+ * Six slots (SUMMON_VARIANT_A_SLOT_COUNT) play a sprite of
+ * SUMMON_VARIANT_A_FRAME_COUNT frames over and over with staggered starts:
+ *
+ *   - frame_counter[i] (data_fd2_battle_summon_anim_variant_a_6slot_frame_counter_array)
+ *     is the slot's frame; negative means the slot has not started yet. The
+ *     slot draws while 0 <= frame < SUMMON_VARIANT_A_FRAME_COUNT and starts
+ *     again at frame 8.
+ *   - sprite_base[i] (..._sprite_base_array) is 0 or 7, drawn at random each
+ *     time the slot starts: the slot shows sprites 0..6 or 7..13 of the
+ *     sheet.
+ *   - x_offset_idx[i] (..._x_offset_idx_array) selects one of the ten x
+ *     offsets below. Slot i starts with offset i; on each restart the slot
+ *     takes the next value of the rotation counter
+ *     data_fd2_battle_summon_anim_variant_a_x_offset_rotation_counter
+ *     (mod SUMMON_VARIANT_A_X_OFFSET_COUNT).
+ *
+ * Slot i is drawn at dst_buf_base + x_offset[x_offset_idx[i]]: the offset is
+ * added to the destination address unscaled, so it moves the sprite along
+ * the row. When the caster is on TEAM_ENEMY every offset moves 0x8F pixels
+ * to the right.
+ *
+ * phase takes the values of enum spell_cast_phase; only the low byte of the
+ * pushed dword is read (0x26A2C). Return value:
+ *   CAST_PHASE_OPEN_BEGIN  : seeds the slots (frame -2*i, offset i, random
+ *                            sprite group), the rotation counter (to 6) and
+ *                            clears the terminate flag; returns 2, the frame
+ *                            count of the opening segment.
+ *   CAST_PHASE_HIT_BEGIN   : returns 0xC, the frame count of the hit segment.
+ *   CAST_PHASE_CLOSE_BEGIN : sets the terminate flag (slots no longer
+ *                            restart, so each runs out after its current
+ *                            pass); returns 8, the frame count of the
+ *                            closing segment.
+ *   CAST_PHASE_OPEN_FRONT, CAST_PHASE_HIT_FRONT, CAST_PHASE_CLOSE_FRONT :
+ *                            draws and advances every slot, plays sample 1
+ *                            of the summon-spell bank for a slot on frame 0,
+ *                            and restarts a slot that reaches frame 8; returns
+ *                            1 when some slot reaches frame 3 (for
+ *                            CAST_PHASE_HIT_FRONT that is the frame on which
+ *                            the damage lands), otherwise 0.
+ *   any other phase        : returns 0.
+ *
+ * The offsets are copied and the team shift applied before the phase is
+ * tested, so every phase pays for them although only the FRONT phases read
+ * them. fd2_tick_summon_anim_variant_b_6slot leaves through this function's
+ * epilogue in the original (JMP 0x26BF5 at 0x26E34).
  * ---------------------------------------------------------------- */
 int fd2_tick_summon_anim_variant_a_6slot(
-    uint32 caster_unit_id, uint32 sprite_handle,
-    uint32 origin_y, uint32 row_stride, uint8 state_code)
+    uint32 caster_unit_id, uint32 sprite_sheet,
+    uint32 dst_buf_base, uint32 row_stride, uint8 phase)
 {
-    int32 local_offsets[SUMMON_VARIANT_A_X_OFFSET_COUNT];
+    /* done_flag is declared and cleared first: the original clears it
+     * (0x269E4) before copying the offsets. */
+    int done_flag = 0;
+    /* x offsets of the slots; the initial values are the ten dwords at
+     * 0x524A8 (copied 0x269E6-0x269F2) */
+    int32 x_offset[SUMMON_VARIANT_A_X_OFFSET_COUNT] =
+        { 30, 50, 70, 40, 80, 100, 70, 30, 60, 90 };
     int i;
-    int done_flag;
-    int frame;
-    int color;
-    uint32 rng_val;
-    int remainder;
-    uint8 *pChar;
 
-    done_flag = 0;
-    memcpy(local_offsets,
-           data_fd2_battle_summon_anim_variant_a_x_offset_table,
-           sizeof(data_fd2_battle_summon_anim_variant_a_x_offset_table));
-
-    pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-          + caster_unit_id * RUNTIME_CHAR_SIZE;
-    if (pChar[6] == 0) {
+    if (data_fd2_battle_runtime_char_array_ptr[caster_unit_id].team
+        == TEAM_ENEMY) {
         for (i = 0; i < (int)SUMMON_VARIANT_A_X_OFFSET_COUNT; i++)
-            local_offsets[i] += 0x8F;
+            x_offset[i] += 0x8F;   /* enemy caster: shift the slots right */
     }
 
-    if (state_code == CAST_PHASE_OPEN_BEGIN) {
+    if (phase == CAST_PHASE_OPEN_BEGIN) {
         for (i = 0; i < (int)SUMMON_VARIANT_A_SLOT_COUNT; i++) {
             data_fd2_battle_summon_anim_variant_a_6slot_frame_counter_array[i]
-                = -2 * i;
+                = -i * 2;   /* negate, then double: 0x26A3F-0x26A41 */
             data_fd2_battle_summon_anim_variant_a_6slot_x_offset_idx_array[i]
                 = i;
-            rng_val = fd2_advance_rng_state();
-            remainder = (int)(rng_val % 2);
             data_fd2_battle_summon_anim_variant_a_6slot_sprite_base_array[i]
-                = (uint8)((remainder << 3) - remainder);
+                = (int)fd2_advance_rng_state() % 2 * SUMMON_VARIANT_A_FRAME_COUNT;
         }
+        /* the loop's end value (SUMMON_VARIANT_A_SLOT_COUNT), stored from the
+         * loop counter (0x26A82-0x26A86): the first restart takes offset 7 */
         data_fd2_battle_summon_anim_variant_a_x_offset_rotation_counter
-            = 6;
+            = (uint8)i;
         data_fd2_battle_summon_anim_variant_a_terminate_flag = 0;
         return 2;
     }
-    if (state_code == CAST_PHASE_HIT_BEGIN) return 0xC;
-    if (state_code == CAST_PHASE_CLOSE_BEGIN) {
+    if (phase == CAST_PHASE_HIT_BEGIN)
+        return 0xC;
+    if (phase == CAST_PHASE_CLOSE_BEGIN) {
         data_fd2_battle_summon_anim_variant_a_terminate_flag = 1;
         return 8;
     }
-
-    if (state_code == CAST_PHASE_OPEN_FRONT || state_code == CAST_PHASE_HIT_FRONT || state_code == CAST_PHASE_CLOSE_FRONT) {
+    if (phase == CAST_PHASE_OPEN_FRONT || phase == CAST_PHASE_HIT_FRONT
+        || phase == CAST_PHASE_CLOSE_FRONT) {
         for (i = 0; i < (int)SUMMON_VARIANT_A_SLOT_COUNT; i++) {
-            frame =
-                data_fd2_battle_summon_anim_variant_a_6slot_frame_counter_array[i];
-            color =
-                data_fd2_battle_summon_anim_variant_a_6slot_x_offset_idx_array[i];
-
-            if (frame >= 0 && frame < (int)SUMMON_VARIANT_A_FRAME_COUNT) {
+            if (data_fd2_battle_summon_anim_variant_a_6slot_frame_counter_array[i] >= 0
+                && data_fd2_battle_summon_anim_variant_a_6slot_frame_counter_array[i]
+                    < (int)SUMMON_VARIANT_A_FRAME_COUNT)
                 fd2_blit_indexed_sprite(
-                    sprite_handle,
-                    (int)(uint32)data_fd2_battle_summon_anim_variant_a_6slot_sprite_base_array[i]
-                        + frame,
-                    (int)origin_y + local_offsets[color],
-                    (int)row_stride, RLE_PALETTE_OP_PASSTHROUGH);
-            }
-            if (frame == 0)
+                    sprite_sheet,
+                    data_fd2_battle_summon_anim_variant_a_6slot_sprite_base_array[i]
+                        + data_fd2_battle_summon_anim_variant_a_6slot_frame_counter_array[i],
+                    dst_buf_base
+                        + x_offset[data_fd2_battle_summon_anim_variant_a_6slot_x_offset_idx_array[i]],
+                    row_stride, RLE_PALETTE_OP_PASSTHROUGH);
+            if (data_fd2_battle_summon_anim_variant_a_6slot_frame_counter_array[i] == 0)
                 fd2_play_sfx_with_handle(
-                    (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
-                    1, 1);
+                    (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 1, 1);
 
             data_fd2_battle_summon_anim_variant_a_6slot_frame_counter_array[i]++;
-            if (data_fd2_battle_summon_anim_variant_a_6slot_frame_counter_array[i]
-                == 3)
+            if (data_fd2_battle_summon_anim_variant_a_6slot_frame_counter_array[i] == 3)
                 done_flag = 1;
 
-            if (data_fd2_battle_summon_anim_variant_a_6slot_frame_counter_array[i]
-                    == 8 &&
-                data_fd2_battle_summon_anim_variant_a_terminate_flag
-                    == 0) {
+            /* restart the slot with the next x offset and a new sprite group */
+            if (data_fd2_battle_summon_anim_variant_a_6slot_frame_counter_array[i] == 8
+                && data_fd2_battle_summon_anim_variant_a_terminate_flag == 0) {
                 data_fd2_battle_summon_anim_variant_a_x_offset_rotation_counter++;
                 data_fd2_battle_summon_anim_variant_a_x_offset_rotation_counter =
                     data_fd2_battle_summon_anim_variant_a_x_offset_rotation_counter
-                    % (int)SUMMON_VARIANT_A_X_OFFSET_COUNT;
-                data_fd2_battle_summon_anim_variant_a_6slot_x_offset_idx_array[i]
-                    = (int32)data_fd2_battle_summon_anim_variant_a_x_offset_rotation_counter;
-                data_fd2_battle_summon_anim_variant_a_6slot_frame_counter_array[i]
-                    = 0;
-                rng_val = fd2_advance_rng_state();
-                remainder = (int)(rng_val % 2);
+                    % SUMMON_VARIANT_A_X_OFFSET_COUNT;
+                data_fd2_battle_summon_anim_variant_a_6slot_x_offset_idx_array[i] =
+                    data_fd2_battle_summon_anim_variant_a_x_offset_rotation_counter;
+                data_fd2_battle_summon_anim_variant_a_6slot_frame_counter_array[i] = 0;
                 data_fd2_battle_summon_anim_variant_a_6slot_sprite_base_array[i]
-                    = (uint8)((remainder << 3) - remainder);
+                    = (int)fd2_advance_rng_state() % 2 * SUMMON_VARIANT_A_FRAME_COUNT;
             }
         }
         return done_flag;
