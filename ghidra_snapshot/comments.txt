@@ -4966,21 +4966,26 @@ Callers: fd2_apply_use_effect_dispatch (唯一 caller，MP 回復道具/魔法�
 System=battle (MP heal primitive).
 
 === 0001ca89 [PLATE]
-fd2_deduct_caster_mp(caster_idx, spell_id) -- subtract a spell's MP cost from the caster's current MP.
+fd2_deduct_caster_mp @ 0x1CA89
 
-  pSpell = fd2_get_spell_effect_entry(spell_id)
-  runtime_char_array[caster_idx].mp_current (+0x44) -= *(byte*)(pSpell + 5)   // entry +5 = MP cost
+Subtracts the MP cost of spell spell_id (the mp_cost of its
+data_fd2_battle_spell_effect_table entry) from the mp_current of
+runtime_char[caster_idx]. The spell entry is fetched before the
+caster's element is addressed.
 
-spell_effect_table row is 7 bytes (KB spell_entry):
-  +0 DA(s16) max damage/heal, +2 HT hit%, +3 DS distance, +4 RN range, +5 MP cost, +6 WH target side.
+There is no lower bound: when mp_cost exceeds mp_current the
+difference is stored modulo 0x10000. This function does not check
+that the caster can afford the spell, and not every caller does
+either (the teleport staff reaches fd2_cast_spell_17_teleport,
+0x2218A, without reading mp_current). Neither caster_idx nor
+spell_id is range checked.
 
-No clamp on mp_current; callers gate on MP affordability before invoking.
-Called on every successful cast path after the effect resolves (14 callers): cast_spell_11/12/13/17,
-play_figani_animation_loop, dispatch_variant_b_cast, cast_earthquake_spell, apply_status_effect_with_anim,
-cast_status_spell_via_d1b, execute_offensive_targeted_spell(_variant_b), execute_offensive_full_screen_flash_spell,
-execute_offensive_single_target_spell_id_9, execute_status_clear_holy_word_spell_id_25.
-
-System=battle (MP cost primitive).
+Called by the spell handlers and cast paths (14 callers), each at its
+own point of the cast: fd2_cast_spell_11_ap_boost before running the
+boost, fd2_execute_offensive_full_screen_flash_spell after the
+animations but before the damage. The spell id passed is not always
+the handler's own: fd2_cast_spell_11_ap_boost passes
+SPELL_MAGIC_ARMOR (0x226FE).
 
 === 0001cac7 [PLATE]
 fd2_animate_spell_full_screen_flash(?, spell_id, n_targets, target_array_ptr) -- 2-buffer 全螢幕交替閃光 strobe.

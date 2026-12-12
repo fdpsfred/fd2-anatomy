@@ -1169,8 +1169,8 @@
     var EDI:4 | /uint | mp_after
     var HASH:3f3417e6bd:4 | /uint | rt_chars
     var HASH:5fdd777e3f:2 | /ushort | mp_before
-0001ca89 | 0x3e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_deduct_caster_mp(uint param_1, uint param_2)
-    var EAX:4 | /uint | spell_entry
+0001ca89 | 0x3e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_deduct_caster_mp(uint caster_idx, uint spell_id)
+    var EAX:4 | /uint | spell
 0001cac7 | 0xcd | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_spell_full_screen_flash(uint caster_idx, uint spell_id, uint target_count, uint char_idx_array)
     var EAX:4 | /uint | buf_b
     var EAX:4 | /uint | src_ptr
