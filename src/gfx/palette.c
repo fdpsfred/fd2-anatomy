@@ -394,20 +394,26 @@ void fd2_interpolate_palette_range_toward_color(
 }
 
 /* ----------------------------------------------------------------
- * fd2_palette_overbright_settle_step_loop @ 0x25052  (1 caller)
+ * fd2_palette_overbright_settle_step_loop @ 0x25052
+ *   (6 call sites, all in fd2_chapter_27_end)
  *
- * Palette over-bright pulse-down. Walk intensity from start_intensity
- * down to 0 (inclusive), each step calling
- * fd2_set_vga_palette_range_with_add(0,0xFF,intensity) — which writes
- * min(base[i]+intensity,0x3F) to the full DAC range — then sleeping
- * step_delay_ms via CRT delay().
+ * White flash that settles back to the scene palette. Walks the
+ * brightness amount from start_intensity down to 0 (inclusive); each
+ * step writes the whole palette (0 .. VGA_DAC_LAST_INDEX) with
+ * fd2_set_vga_palette_range_with_add, which adds the amount to every
+ * component of the base palette and clamps the sum to
+ * VGA_DAC_COMPONENT_MAX, and then waits step_delay_ms milliseconds
+ * (delay).
  *
- * This is an ADDITIVE over-bright effect, NOT a fade to black:
- * intensity>=0x3F saturates every channel to full white; intensity=0
- * writes the BASE (normal scene) palette back, so the screen settles
- * to base, never to black. A single call is a white-flash decaying to
- * base. (The chapter-27 blackout is done separately afterward by
- * memset(0xA0000,0,64000) + fd2_play_palette_fade_to_black.)
+ * The amount is added, never subtracted: an amount of at least
+ * VGA_DAC_COMPONENT_MAX turns the whole screen white, and the last
+ * step (amount 0) writes the base palette unchanged, so the screen
+ * ends on the normal scene colours, not on black.
+ *
+ * Args (cdecl, both on the stack):
+ *   start_intensity - first brightness amount; compared signed, so a
+ *                     value of 0x80000000 or more runs no step
+ *   step_delay_ms   - delay after every step, including the last
  * ---------------------------------------------------------------- */
 void fd2_palette_overbright_settle_step_loop(uint32 start_intensity,
                                               uint32 step_delay_ms)
