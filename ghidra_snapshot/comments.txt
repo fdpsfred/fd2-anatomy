@@ -4377,26 +4377,21 @@ stride. Position = dst_surface + x + stride * y:
                 the defeat condition of chapter 16 (0x1B5AC-0x1B5C3).
 
 === 0001b5f1 [PLATE]
-fd2_count_active_chars_for_team_filter(team) — 計算指定隊伍中「主動可用」角色數.
+fd2_count_active_chars_for_team_filter @ 0x1B5F1 (1 caller)
 
-  count = 0
-  for i in 0..party_member_count:
-    if runtime_char_array[i].bTeam == team
-       and runtime_char_array[i].bPortrait_id != 0x79  // 排除隱藏 portrait (任務角色)
-       and runtime_char_array[i].bArchetype_flag != 10  // 排除 boss / 特殊單位
-       and fd2_check_char_is_dead(i) == 0:              // 活著
-       count++
-  return count
+Count the units of one team that are still on the field, for the
+headcounts of fd2_render_party_status_overview_content (called
+once each with TEAM_ENEMY, TEAM_PLAYER and TEAM_NPC).
 
-由 fd2_render_party_status_overview_content 用於顯示各隊存活人數 (team 0/1/2).
+team takes an enum team value and is compared with runtime_char.team.
+All used entries of the battle array are scanned; a unit is counted
+when its team matches, it is not UNIT_SWAMP_MONSTER, its race is not
+RACE_DRAGON, and fd2_check_char_is_dead returns 0 for it. Returns the
+number of units counted.
 
-Shared internal landing label:
-  L_count_active_chars_for_team_filter_alt_5c @ 0x0001B64D (= entry+0x5C)
-  指向 `MOV EAX,ESI; POP EDI; POP ESI; POP EBX; RET` 序列；
-  由 fd2_collect_dead_char_drops 與 fd2_collect_pending_death_drops 以 tail-JMP
-  借用此 POP/RET epilogue.
-
-System=battle / ui_menu (per-team alive count helper).
+Defined in front of fd2_collect_dead_char_drops, as in the original:
+the two functions after it leave their loops with a JGE into the
+shared return sequence at 0x1B64D (0x1B671, 0x1B6D5).
 
 === 0001b653 [PLATE]
 fd2_collect_dead_char_drops @ 0x1B653

@@ -1018,6 +1018,7 @@
     var HASH:3fad974f40:4 | /undefined4 | digits_arg
 0001b5f1 | 0x62 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_count_active_chars_for_team_filter(uint team)
     var AL:1 | /byte | is_dead
+    var EBX:4 | /undefined4 | i
     var ESI:4 | /uint | count
 0001b653 | 0x64 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_collect_dead_char_drops(uint out_buffer)
     var EBX:4 | /int | i
