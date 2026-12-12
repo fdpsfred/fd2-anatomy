@@ -2171,8 +2171,7 @@
     var HASH:3fcf62cbc9:4 | /uint | default_track
     var HASH:5f3436f2c8:1 | /byte | chapter_meta_byte
 0002d31b | 0x77 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_close_intro_dialog_with_slide_out(void)
-    var EAX:4 | /uint | panel_y
-    var EBX:4 | /uint | frame_iter
+    var EBX:4 | /int | frame
 0002d392 | 0x6d | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_load_chapter_shop_item_ids(uchar * out_buf)
     var EAX:4 | /uchar * | src
     var EBP:4 | /int | list_len

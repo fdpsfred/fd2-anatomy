@@ -12343,31 +12343,29 @@ cleanup:
 System=event (chapter intro orchestrator: optional story dialog -> 10-frame pose zoom-in -> per-state intro menu type B/C/main).
 
 === 0002d31b [PLATE]
-fd2_close_intro_dialog_with_slide_out(void) -> void  [__cdecl]
+fd2_close_intro_dialog_with_slide_out @ 0x2D31B (19 callers, 42 call sites)
 
-Closes a chapter-intro dialog with a 5-frame slide-down animation, restores the framebuffer
-from a backup buffer, and frees the 3 dialog workspace buffers. Same algorithmic shape as
-fd2_close_status_screen_with_slide_out @ 0x196CB but for the chapter-transition flow.
+Close the bottom dialog band of the town and chapter-intro screens
+(portrait dialogs, shop, save / load, party roster, revive, class
+promotion) by sliding it down off the screen, then put the screen
+back and release the three slide workspaces that the band's opener
+allocated (fd2_dialog_open_speaker_portrait, fd2_open_shop_dialog_panel,
+the roster / save-slot / promotion select loops and others).
 
-=== Sequence ===
+  1. Frames f = 1 .. DIALOG_SLIDE_OUT_FRAME_END - 1 (five frames): each
+     one calls fd2_slide_panel_down_step with the band's top row at
+     DIALOG_FRAME_BOTTOM_ROW + f * DIALOG_SLIDE_ROWS_PER_FRAME
+     (rows 0x7D, 0x8A, 0x97, 0xA4, 0xB1; the callee clips at the
+     bottom of the screen). Frame 0, the band at rest, is not drawn.
+  2. Copy the background snapshot back to VGA memory, one whole
+     screen.
+  3. Free the animation accumulator, the background snapshot and the
+     composed band image, in that order. The three pointers are not
+     cleared and keep the freed addresses.
 
-  __CHK(0x14)
-  For frame_iter in 1..5:
-    panel_y = 0x70 + frame_iter * 0xD                                       // 0x7D, 0x8A, 0x97, 0xA4, 0xB1
-    fd2_slide_panel_down_step(panel_y, render_workspace_a, render_workspace_c)
-
-  memmove(0xA0000, render_workspace_b @ [0x53C5F], 64000)                   // restore framebuffer
-  free(render_workspace_a @ [0x53C5B])
-  free(render_workspace_b @ [0x53C5F])
-  free(render_workspace_c @ [0x53C63])
-
-=== Globals touched ===
-
-[0x53C5B]  render_workspace_a    Dialog panel sprite/composite buffer (freed).
-[0x53C5F]  render_workspace_b    Framebuffer backup snapshot (used to restore, then freed).
-[0x53C63]  render_workspace_c    Dialog source resource buffer (freed).
-
-System=event (chapter-intro dialog cleanup with 5-frame slide-down + framebuffer restore).
+fd2_close_status_screen_with_slide_out @ 0x196CB slides with the same
+numbers but then recomposites the battle frame
+(fd2_composite_battle_frame); this one does not.
 
 === 0002d392 [PLATE]
 fd2_load_chapter_shop_item_ids @ 0x2D392  (1 caller)
