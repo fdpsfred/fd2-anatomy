@@ -773,160 +773,160 @@ int fd2_tick_summon_anim_variant_b_6slot(
 }
 
 /* ----------------------------------------------------------------
- * Animation phase byte for the generic single-target summon animation
- * @ 0x53F7E
+ * Current sprite index of fd2_tick_summon_spell_animation_state @ 0x53F7E
  *
- * Single byte holding the current sprite frame index of the
- * generic summon animation. The INIT state (state_code 0) clears it
- * before any read this run, so it is plain zero-bss runtime scratch;
- * the on-disk image is 0x00. Seeded/advanced across states (set to
- * 0x10 in state 3, 0xA in state 6, snapped 0xA->0xF in the state-1/2
- * late-fix paths, ramped 0x10..0x12 in state 5) and passed by address
- * to fd2_tick_sprite_animation_step as the frame index. All access is
- * byte-wide and unsigned. Used only by
- * fd2_tick_summon_spell_animation_state.
+ * Index into the handler's sprite sheet of the sprite drawn next. Cleared
+ * by CAST_PHASE_OPEN_BEGIN before any read, so it is zero-bss runtime
+ * state. CAST_PHASE_HIT_BEGIN sets 0x10 and CAST_PHASE_CLOSE_BEGIN 0xA;
+ * CAST_PHASE_OPEN_BACK and CAST_PHASE_OPEN_FRONT skip 0xA to 0xF;
+ * fd2_tick_sprite_animation_step advances it through its address, and
+ * CAST_PHASE_HIT_FRONT steps it 0x10, 0x11, back to 0x10. Byte-wide,
+ * unsigned. Used only by fd2_tick_summon_spell_animation_state.
  * ---------------------------------------------------------------- */
 uint8 data_fd2_battle_summon_spell_anim_frame_idx;
 
 /* ----------------------------------------------------------------
- * Auxiliary state byte (write-only) for the generic single-target
- * summon animation @ 0x53F7F
+ * Unread state byte of fd2_tick_summon_spell_animation_state @ 0x53F7F
  *
- * Single byte cleared to 0 by the INIT state (state_code 0) and never
- * read back by the animation logic, so it is plain zero-bss runtime
- * scratch; the on-disk image is 0x00. Retained as a distinct named
- * symbol so the INIT store keeps its original target address. Used
- * only by fd2_tick_summon_spell_animation_state.
+ * Cleared by CAST_PHASE_OPEN_BEGIN (0x2657C); no instruction reads it.
+ * Zero-bss runtime state.
  * ---------------------------------------------------------------- */
 uint8 data_fd2_battle_summon_spell_anim_aux_state_byte_unread;
 
 /* ----------------------------------------------------------------
- * Sprite animation tick counter for the generic single-target summon
- * animation @ 0x53F80
+ * Hold counter of fd2_tick_summon_spell_animation_state @ 0x53F80
  *
- * Single unsigned byte hold-counter paired with the phase byte. The
- * INIT state (state_code 0) clears it before any read this run, so it
- * is plain zero-bss runtime scratch; the on-disk image is 0x00. Passed
- * by address to fd2_tick_sprite_animation_step, which increments it
- * each tick and resets it to 0 (advancing the phase) when it reaches
- * the per-frame hold value. All access is byte-wide and unsigned.
- * Used only by fd2_tick_summon_spell_animation_state.
+ * Number of calls the current sprite has been shown, cleared by
+ * CAST_PHASE_OPEN_BEGIN before any read (zero-bss runtime state). Passed
+ * by address to fd2_tick_sprite_animation_step, which increments it each
+ * call and, when it reaches the sprite's anim_frame.hold_count, clears it
+ * and advances data_fd2_battle_summon_spell_anim_frame_idx. Byte-wide,
+ * unsigned. Used only by fd2_tick_summon_spell_animation_state.
  * ---------------------------------------------------------------- */
 uint8 data_fd2_battle_summon_spell_sprite_anim_tick_counter;
 
 /* ----------------------------------------------------------------
  * fd2_tick_summon_spell_animation_state @ 0x26528
  *
- * Generic single-target summon animation tick state machine.
- * Dispatch table entry #2 (at 0x523C1). is_enemy = caster's
- * runtime_char.bTeam == 0; it gates which states drive the
- * frame-paced sprite tick vs. a direct blit.
+ * Handler 2 of data_fd2_battle_spell_cast_cinematic_phase_handler_table,
+ * called by fd2_play_spell_cast_sequence once per phase call. One sprite
+ * animation of sprite_sheet, drawn at dst_origin, a linear address in a
+ * buffer of dst_stride bytes per row. The current sprite index is
+ * data_fd2_battle_summon_spell_anim_frame_idx; in the BACK and FRONT
+ * phases of the opening and closing segments it is advanced by
+ * fd2_tick_sprite_animation_step, which draws it and moves to the next
+ * sprite once the sprite's hold count is reached. Which of the two layers
+ * runs that step depends on the caster: the BACK phases for a caster not
+ * on TEAM_ENEMY, the FRONT phases for a TEAM_ENEMY caster.
  *
- * Per state_code (phase byte = current sprite frame index):
- *   0     : reset phase/aux/tick to 0; return 0x1D.
- *   3     : phase = 0x10; return 0xC.
- *   6     : SFX chime; phase = 0xA; return 0xA.
- *   1 / 7 : ally only -- on entry (state 1 && phase 0xA) snap
- *           phase to 0xF, then advance the paced sprite tick.
- *   2 / 8 : SFX click when phase == 7; enemy only runs the paced
- *           tick (with the same 0xA->0xF entry snap on state 2);
- *           when phase reaches 0x10 blit frame 0x10.
- *   4     : ally only -- blit frame 0xF one row above origin.
- *   5     : enemy adds a frame-0xF blit one row higher; always
- *           blit phase one row above origin, then phase++. At 0x11
- *           SFX + return 1 (done); at 0x12 wrap phase back to 0x10.
- *   other : return 0.
+ *   CAST_PHASE_OPEN_BEGIN : clear the sprite index, the unread state byte
+ *     and the hold counter; returns 0x1D (frames of the opening segment).
+ *   CAST_PHASE_HIT_BEGIN  : sprite index 0x10; returns 0xC (frames of the
+ *     hit segment).
+ *   CAST_PHASE_CLOSE_BEGIN: play sound 3 through fd2_play_sfx_with_handle,
+ *     sprite index 0xA; returns 0xA (frames of the closing segment).
+ *   CAST_PHASE_OPEN_BACK, CAST_PHASE_CLOSE_BACK, caster not on TEAM_ENEMY:
+ *     advance the animation one step; on CAST_PHASE_OPEN_BACK sprite 0xA
+ *     is skipped to 0xF first.
+ *   CAST_PHASE_OPEN_FRONT, CAST_PHASE_CLOSE_FRONT: play sound 1 while the
+ *     sprite index is 7; for a TEAM_ENEMY caster advance the animation one
+ *     step (on CAST_PHASE_OPEN_FRONT skipping sprite 0xA to 0xF first);
+ *     then draw sprite 0x10 at dst_origin while the index is 0x10.
+ *   CAST_PHASE_HIT_BACK, caster not on TEAM_ENEMY: draw sprite 0xF one
+ *     byte right of and one row above dst_origin.
+ *   CAST_PHASE_HIT_FRONT  : for a TEAM_ENEMY caster draw sprite 0xF one
+ *     byte left of and one row above dst_origin; then draw the current
+ *     sprite one byte right of and one row above dst_origin and move to the
+ *     next sprite. Reaching 0x11 plays sound 2 and returns 1 (the caller
+ *     lands the damage then); reaching 0x12 goes back to 0x10, so the hit
+ *     segment alternates sprites 0x10 and 0x11. Otherwise returns 0.
+ *   any other phase       : returns 0 (the BACK phases of a TEAM_ENEMY
+ *     caster included).
+ *
+ * phase takes enum spell_cast_phase values (callers pass 0..8 as a dword);
+ * it is declared uint8 because the original reads only its low byte, at
+ * every comparison from the argument slot (0x2656C, 0x265F0, 0x26618,
+ * 0x2665D, 0x266C3 MOVZX byte).
  * ---------------------------------------------------------------- */
 int fd2_tick_summon_spell_animation_state(
-    uint32 caster_unit_id, uint32 sprite_handle,
-    uint32 origin_y, uint32 row_stride, uint32 /* enum spell_cast_phase */ state_code)
+    uint32 caster_unit_id, uint32 sprite_sheet,
+    uint32 dst_origin, uint32 dst_stride, uint8 phase)
 {
-    int is_enemy;
+    /* tested as == 0 / != 0, read with MOVZX and TEST as the original does
+       (0x265DC, 0x26649, 0x266B0, 0x266CD); !caster_is_enemy compares the
+       byte in memory instead */
+    uint8 caster_is_enemy;
     int done_flag;
-    uint8 *pChar;
 
-    pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-          + caster_unit_id * RUNTIME_CHAR_SIZE;
-    is_enemy = (pChar[6] == 0) ? 1 : 0;
     done_flag = 0;
+    caster_is_enemy = 0;
+    if (data_fd2_battle_runtime_char_array_ptr[caster_unit_id].team == TEAM_ENEMY)
+        caster_is_enemy = 1;
 
-    if ((uint8)state_code == CAST_PHASE_OPEN_BEGIN) {
+    if (phase == CAST_PHASE_OPEN_BEGIN) {
         data_fd2_battle_summon_spell_anim_frame_idx = 0;
         data_fd2_battle_summon_spell_anim_aux_state_byte_unread = 0;
         data_fd2_battle_summon_spell_sprite_anim_tick_counter = 0;
         return 0x1D;
     }
-    if ((uint8)state_code == CAST_PHASE_HIT_BEGIN) {
+    if (phase == CAST_PHASE_HIT_BEGIN) {
         data_fd2_battle_summon_spell_anim_frame_idx = 0x10;
         return 0xC;
     }
-    if ((uint8)state_code == CAST_PHASE_CLOSE_BEGIN) {
-        fd2_play_sfx_with_handle(
-            (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 3, 1);
+    if (phase == CAST_PHASE_CLOSE_BEGIN) {
+        fd2_play_sfx_with_handle((uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 3, 1);
         data_fd2_battle_summon_spell_anim_frame_idx = 0xA;
         return 0xA;
     }
 
-    if (((uint8)state_code == CAST_PHASE_OPEN_BACK || (uint8)state_code == CAST_PHASE_CLOSE_BACK) && !is_enemy) {
+    if ((phase == CAST_PHASE_OPEN_BACK || phase == CAST_PHASE_CLOSE_BACK)
+        && caster_is_enemy == 0) {
         if (data_fd2_battle_summon_spell_anim_frame_idx == 0xA
-            && (uint8)state_code == CAST_PHASE_OPEN_BACK)
+            && phase == CAST_PHASE_OPEN_BACK)
             data_fd2_battle_summon_spell_anim_frame_idx = 0xF;
-        fd2_tick_sprite_animation_step(
-            &data_fd2_battle_summon_spell_anim_frame_idx,
-            &data_fd2_battle_summon_spell_sprite_anim_tick_counter,
-            origin_y, row_stride, (const anim_sheet *)sprite_handle);
+        fd2_tick_sprite_animation_step(&data_fd2_battle_summon_spell_anim_frame_idx,
+                                       &data_fd2_battle_summon_spell_sprite_anim_tick_counter,
+                                       dst_origin, (int32)dst_stride,
+                                       (const anim_sheet *)sprite_sheet);
         return 0;
     }
 
-    if ((uint8)state_code == CAST_PHASE_OPEN_FRONT || (uint8)state_code == CAST_PHASE_CLOSE_FRONT) {
+    if (phase == CAST_PHASE_OPEN_FRONT || phase == CAST_PHASE_CLOSE_FRONT) {
         if (data_fd2_battle_summon_spell_anim_frame_idx == 7)
-            fd2_play_sfx_with_handle(
-                (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
-                1, 1);
-        if (is_enemy) {
-            if (data_fd2_battle_summon_spell_anim_frame_idx
-                    == 0xA && (uint8)state_code == CAST_PHASE_OPEN_FRONT)
-                data_fd2_battle_summon_spell_anim_frame_idx
-                    = 0xF;
-            fd2_tick_sprite_animation_step(
-                &data_fd2_battle_summon_spell_anim_frame_idx,
-                &data_fd2_battle_summon_spell_sprite_anim_tick_counter,
-                origin_y, row_stride, (const anim_sheet *)sprite_handle);
+            fd2_play_sfx_with_handle((uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 1, 1);
+        if (caster_is_enemy != 0) {
+            if (data_fd2_battle_summon_spell_anim_frame_idx == 0xA
+                && phase == CAST_PHASE_OPEN_FRONT)
+                data_fd2_battle_summon_spell_anim_frame_idx = 0xF;
+            fd2_tick_sprite_animation_step(&data_fd2_battle_summon_spell_anim_frame_idx,
+                                           &data_fd2_battle_summon_spell_sprite_anim_tick_counter,
+                                           dst_origin, (int32)dst_stride,
+                                           (const anim_sheet *)sprite_sheet);
         }
         if (data_fd2_battle_summon_spell_anim_frame_idx == 0x10)
-            fd2_blit_indexed_sprite(
-                sprite_handle, 0x10, (int)origin_y,
-                (int)row_stride, RLE_PALETTE_OP_PASSTHROUGH);
+            fd2_blit_indexed_sprite(sprite_sheet, 0x10, dst_origin, (int32)dst_stride,
+                                    RLE_PALETTE_OP_PASSTHROUGH);
         return 0;
     }
 
-    if ((uint8)state_code == CAST_PHASE_HIT_BACK && !is_enemy) {
-        fd2_blit_indexed_sprite(
-            sprite_handle, 0xF,
-            (int)origin_y + 1 - (int)row_stride,
-            (int)row_stride, RLE_PALETTE_OP_PASSTHROUGH);
+    if (phase == CAST_PHASE_HIT_BACK && caster_is_enemy == 0) {
+        fd2_blit_indexed_sprite(sprite_sheet, 0xF, dst_origin + 1 - dst_stride,
+                                (int32)dst_stride, RLE_PALETTE_OP_PASSTHROUGH);
         return 0;
     }
 
-    if ((uint8)state_code == CAST_PHASE_HIT_FRONT) {
-        if (is_enemy)
-            fd2_blit_indexed_sprite(
-                sprite_handle, 0xF,
-                (int)origin_y - 1 - (int)row_stride,
-                (int)row_stride, RLE_PALETTE_OP_PASSTHROUGH);
-        fd2_blit_indexed_sprite(
-            sprite_handle,
-            (int)(uint32)data_fd2_battle_summon_spell_anim_frame_idx,
-            (int)origin_y + 1 - (int)row_stride,
-            (int)row_stride, RLE_PALETTE_OP_PASSTHROUGH);
+    if (phase == CAST_PHASE_HIT_FRONT) {
+        if (caster_is_enemy != 0)
+            fd2_blit_indexed_sprite(sprite_sheet, 0xF, dst_origin - 1 - dst_stride,
+                                    (int32)dst_stride, RLE_PALETTE_OP_PASSTHROUGH);
+        fd2_blit_indexed_sprite(sprite_sheet, data_fd2_battle_summon_spell_anim_frame_idx,
+                                dst_origin + 1 - dst_stride, (int32)dst_stride,
+                                RLE_PALETTE_OP_PASSTHROUGH);
         data_fd2_battle_summon_spell_anim_frame_idx++;
         if (data_fd2_battle_summon_spell_anim_frame_idx == 0x11) {
-            fd2_play_sfx_with_handle(
-                (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
-                2, 1);
+            fd2_play_sfx_with_handle((uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 2, 1);
             done_flag = 1;
-        } else if (data_fd2_battle_summon_spell_anim_frame_idx
-                   == 0x12) {
+        } else if (data_fd2_battle_summon_spell_anim_frame_idx == 0x12) {
             data_fd2_battle_summon_spell_anim_frame_idx = 0x10;
         }
         return done_flag;
