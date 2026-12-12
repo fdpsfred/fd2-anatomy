@@ -1063,7 +1063,10 @@ void fd2_render_battle_scene_with_portrait_grid_layout(
 {
     void  *dst;
     char   digits[4];
-    int32  i;
+    /* One byte on the frame for both loops (MOV byte ptr [ESP+4],0 /
+     * INC byte ptr / MOVZX, 0x340AC-0x3410B): an enemy_count above 255
+     * never ends the enemy loop. */
+    uint8  i;
 
     dst = malloc(SCREEN_SIZE);
     memmove(dst, (void *)src_framebuffer, SCREEN_SIZE);
