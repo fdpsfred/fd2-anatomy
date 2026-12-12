@@ -1365,10 +1365,10 @@
     var EAX:4 | /uint | col_addr
     var EBX:4 | /uint | col_empty_branch
     var EBX:4 | /uint | col
-0001e7f6 | 0x60 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_combatant_hp_bar_proportional(uint param_1, uint param_2, uint param_3, int render_buf_base)
+0001e7f6 | 0x60 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_combatant_hp_bar_proportional(uint dst_origin, uint stride, uint char_idx, uint panel_pos_ptr)
     var EAX:4 | /uint | bar_addr
-    var ECX:4 | /uint | HP_max
-    var EDX:4 | /uint | HP_scaled
+    var ECX:4 | /uint | hp_max
+    var EDX:4 | /uint | hp_scaled
 0001e856 | 0x136 | __cdecl | USER_DEFINED | 0x0 | - | - | uint __cdecl fd2_animate_combat_hit_with_hp_drain(uint param_1, uint param_2, uint param_3)
     var AL:1 | /byte | weapon_id
     var EAX:4 | /uint | slot_or_addr

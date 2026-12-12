@@ -5625,21 +5625,36 @@ fd2_render_combatant_hp_bar_proportional,
 fd2_animate_combat_hit_with_hp_drain.
 
 === 0001e7f6 [PLATE]
-fd2_render_combatant_hp_bar_proportional(dst_buf, stride, char_idx, anchor_xy_ptr) — 在 combatant panel 內畫比例 HP bar.
+fd2_render_combatant_hp_bar_proportional @ 0x1E7F6 (4 callers)
 
-  char = runtime_char_array[char_idx]
-  if (char.wHP_current == 0): return                           // 死亡不畫 (panel 通常已隱藏)
-  HP_scaled = char.wHP_current * 0x45                          // 0x45 = 69 = max bar width
-  segments = HP_scaled / char.wHP_max + 1                      // 比例填滿 segments (1..69+1)
-  bar_addr = dst_buf + anchor_xy_ptr[0]  // anchor.x
-            + (anchor_xy_ptr[1] + 6) * stride   // anchor.y + 6 row offset
-            + 7                                  // x +7 (left inset)
-  fd2_render_combat_hp_bar_segments(bar_addr, stride, segments)
+Draw the HP bar of one combatant's combat panel, filled in proportion
+to the combatant's current HP. dst_origin is the address of screen
+(0, 0) in the destination and stride its pitch: the callers pass the
+VGA screen (SCREEN_BASE, SCREEN_PITCH) or the work area
+(data_fd2_graphics_work_area_ptr + WORK_AREA_SCREEN_OFFSET,
+WORK_AREA_PITCH). char_idx indexes the runtime character array and
+panel_pos_ptr points at the combatant's combat_bubble_pos, the
+screen position of the panel's top left corner.
 
-anchor_xy_ptr = 4-int xy struct (x, y) — 來自 fd2_render_combat_combatant_panels 傳入的 panel position.
+A combatant whose hp_current is 0 gets no bar: the function returns
+without drawing. Otherwise the filled segment count is
 
-Callers (4): fd2_execute_ai_physical_attack (×2), fd2_render_combat_combatant_panels (×2 attacker + defender).
-System=battle (HP bar proportional wrapper).
+  hp_current * (HP_BAR_FULL_SEGMENTS - 1) / hp_max + 1
+
+which maps 1..hp_max to 1..HP_BAR_FULL_SEGMENTS: the + 1 keeps at
+least one filled segment while the combatant is alive, and full HP
+gives a full bar. The product and quotient are signed 32-bit (IMUL,
+SAR EDX,0x1F, IDIV at 0x1E827-0x1E82F); both HP fields are
+zero-extended words, so the original's signed "<= 0" test of
+hp_current (0x1E823) is the "== 0" written here. The bar starts
+COMBAT_PANEL_HP_BAR_X columns right of and COMBAT_PANEL_HP_BAR_Y rows
+below the panel corner and is drawn by
+fd2_render_combat_hp_bar_segments, which gets the same stride.
+
+No return value. Callers: fd2_execute_ai_physical_attack (target and,
+when it can counter, attacker, on the screen) and
+fd2_render_combat_combatant_panels (attacker and, when shown,
+defender, in the work area).
 
 === 0001e856 [PLATE]
 fd2_animate_combat_hit_with_hp_drain(attacker_idx, defender_idx, panel_xy_ptr) — 戰鬥單 hit 動畫 + HP bar 平滑 drain.
