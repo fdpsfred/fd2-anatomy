@@ -42,7 +42,7 @@ void fd2_chapter_02_post_action(uint32 event_arg)
 /* ----------------------------------------------------------------
  * fd2_chapter_10_post_action @ 0x20707  (dispatched, 0 direct callers)
  *
- * Chapter 10「洞窟中的激戰」turn-cycle post-action handler. Reached only
+ * Chapter 10 turn-cycle post-action handler. Reached only
  * through data_fd2_chapter_post_action_handler_table[9] (entry @ 0x51B3D),
  * indexed by data_fd2_chapter_current_chapter_id. Every dispatch site
  * pushes one cdecl argument and cleans it afterwards; the body never
