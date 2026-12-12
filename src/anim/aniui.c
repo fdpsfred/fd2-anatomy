@@ -10,66 +10,72 @@
 /* ----------------------------------------------------------------
  * fd2_tick_walk_step_footstep_sfx @ 0x2C9EC
  *
- * Per-frame footstep SFX dispatcher. Ticked once per frame inside the
- * 6-frame walk-step slide loop by all four directional walk_step
- * handlers and by fd2_cutscene_event_trigger (cutscene-driven walk
- * simulation). Picks a cadence (divisor + SFX id) for the walking unit,
- * plays the footstep SFX on each divisor-aligned frame, then advances
- * the cadence counter.
+ * Plays the footstep sound of a walking unit on every <period>-th call
+ * and advances the footstep cadence counter. Called once per frame of a
+ * walk step by the four walk-step handlers (fd2_walk_step_down / _left /
+ * _up / _right) and by fd2_cutscene_event_trigger for the first unit of
+ * a scripted walk group.
  *
- * Cadence selection (char_idx = walking unit index):
- *   - status-immune (flying/lifted): divisor 6, sfx 10.
- *   - else by per-job cadence class job_tbl[job_id - 1]
- *     (job_tbl copied from data_fd2_audio_footstep_sfx_per_job_cadence_class_table,
- *      29 bytes covering job ids 1..0x1C):
- *       class 0  -> divisor 6, sfx 9
- *       class 1  -> divisor 4, sfx 9
- *       other    -> divisor 9, sfx 11
- *   SFX fires when data_fd2_audio_walk_step_sfx_cadence_counter % divisor
- *   == 0; the counter is then incremented.
+ * walking_char_idx is the unit's index in the runtime_char array. The
+ * period and the sound effect (an index into the common sound bank
+ * data_fd2_audio_fdother_sfx_bank_buf_ptr) are chosen as follows:
+ *   - flying unit (fd2_check_char_is_flying != 0): period
+ *     FOOTSTEP_SFX_PERIOD_FLYING (6), COMMON_SFX_FOOTSTEP_FLYING;
+ *   - otherwise by the cadence class (enum footstep_cadence_class) of
+ *     the unit's job, cadence_class_by_job[job_id - 1]:
+ *       class 0     -> FOOTSTEP_SFX_PERIOD_CLASS_0 (6), COMMON_SFX_FOOTSTEP;
+ *       class 1     -> FOOTSTEP_SFX_PERIOD_CLASS_1 (4), COMMON_SFX_FOOTSTEP;
+ *       other (2/3) -> FOOTSTEP_SFX_PERIOD_OTHER (9), COMMON_SFX_FOOTSTEP_SLOW.
+ * The sound plays once when data_fd2_audio_walk_step_sfx_cadence_counter
+ * (a uint8 that wraps at 256 and is touched only here) is a multiple of
+ * the period; the counter is then incremented whether or not it played.
  *
- * Globals: reads runtime_char[char_idx].job_id and the per-job cadence
- * table; reads/writes data_fd2_audio_walk_step_sfx_cadence_counter (that
- * counter is touched ONLY here -- it has no external reader).
- *
- * NOTE: the "tutorial_progress" framing in the name is a misnomer; the
- * counter is a pure footstep cadence counter, not a tutorial milestone.
- * Rename candidate: fd2_tick_walk_step_footstep_sfx.
+ * cadence_class_by_job holds one class per job id 1..0x1D; its 29-byte
+ * initializer sits at 0x52618 and is copied onto the stack on entry
+ * (0x2C9FB-0x2CA09). A job_id of 0 would read the byte just below the
+ * array; no unit holds that job.
  * ---------------------------------------------------------------- */
 void fd2_tick_walk_step_footstep_sfx(uint32 walking_char_idx)
 {
-    uint8 job_tbl[32];
-    int divisor;
-    int sfx_id;
-    uint8 job_mod;
-    uint8 *pChar;
+    uint8 cadence_class_by_job[29] = {
+        1, 1, 2, 1, 0, 0, 1, 1, 1, 1, 2, 1, 0, 0, 3, 1,
+        1, 1, 3, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1
+    };
+    int cadence_class;
+    int period;
 
-    memcpy(job_tbl,
-           data_fd2_audio_footstep_sfx_per_job_cadence_class_table, sizeof(data_fd2_audio_footstep_sfx_per_job_cadence_class_table));
-
+    /* Each branch tests the counter against its own period: the original
+     * divides in every branch with a signed IDIV by the period kept in a
+     * stack local (0x2CA21-0x2CA2E, 0x2CA6C-0x2CA79, 0x2CAA4-0x2CAB1);
+     * the compiler merges the identical play calls (0x2CABD). */
     if (fd2_check_char_is_flying(walking_char_idx) != 0) {
-        divisor = FOOTSTEP_SFX_PERIOD_FLYING;
-        sfx_id = COMMON_SFX_FOOTSTEP_FLYING;
-    } else {
-        pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-              + walking_char_idx * RUNTIME_CHAR_SIZE;
-        job_mod = job_tbl[pChar[0x20] - 1];
-        if (job_mod == FOOTSTEP_CADENCE_CLASS_0) {
-            divisor = FOOTSTEP_SFX_PERIOD_CLASS_0;
-            sfx_id = COMMON_SFX_FOOTSTEP;
-        } else if (job_mod == FOOTSTEP_CADENCE_CLASS_1) {
-            divisor = FOOTSTEP_SFX_PERIOD_CLASS_1;
-            sfx_id = COMMON_SFX_FOOTSTEP;
-        } else {
-            divisor = FOOTSTEP_SFX_PERIOD_OTHER;
-            sfx_id = COMMON_SFX_FOOTSTEP_SLOW;
+        period = FOOTSTEP_SFX_PERIOD_FLYING;
+        if (data_fd2_audio_walk_step_sfx_cadence_counter % period == 0) {
+            fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr,
+                                     COMMON_SFX_FOOTSTEP_FLYING, 1);
         }
-    }
-
-    if ((uint32)data_fd2_audio_walk_step_sfx_cadence_counter %
-        (uint32)divisor == 0) {
-        fd2_play_sfx_with_handle(
-            (uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, sfx_id, 1);
+    } else {
+        cadence_class = cadence_class_by_job[
+            data_fd2_battle_runtime_char_array_ptr[walking_char_idx].job_id - 1];
+        if (cadence_class == FOOTSTEP_CADENCE_CLASS_0) {
+            period = FOOTSTEP_SFX_PERIOD_CLASS_0;
+            if (data_fd2_audio_walk_step_sfx_cadence_counter % period == 0) {
+                fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr,
+                                         COMMON_SFX_FOOTSTEP, 1);
+            }
+        } else if (cadence_class == FOOTSTEP_CADENCE_CLASS_1) {
+            period = FOOTSTEP_SFX_PERIOD_CLASS_1;
+            if (data_fd2_audio_walk_step_sfx_cadence_counter % period == 0) {
+                fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr,
+                                         COMMON_SFX_FOOTSTEP, 1);
+            }
+        } else {
+            period = FOOTSTEP_SFX_PERIOD_OTHER;
+            if (data_fd2_audio_walk_step_sfx_cadence_counter % period == 0) {
+                fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr,
+                                         COMMON_SFX_FOOTSTEP_SLOW, 1);
+            }
+        }
     }
     data_fd2_audio_walk_step_sfx_cadence_counter++;
 }
@@ -867,14 +873,14 @@ void fd2_animate_palette_flash_pulse_white(void)
 /* ----------------------------------------------------------------
  * data_fd2_audio_walk_step_sfx_cadence_counter @ 0x540FE  (.object2)
  *
- * Free-running per-step footstep-SFX cadence counter; the sole state of
- * fd2_tick_walk_step_footstep_sfx. Each walk step does
- * (counter % divisor) to gate a footstep SFX, then increments it. The
- * divisor (4/6/9) is chosen per job cadence class.
+ * Free-running footstep cadence counter; the sole state of
+ * fd2_tick_walk_step_footstep_sfx. Each call plays the footstep sound
+ * when counter % period == 0 (period 4, 6 or 9, chosen by the walker),
+ * then increments it.
  *
- * uint8 scalar, accessed exclusively as byte ptr (MOVZX = unsigned).
- * Zero-init (BSS); NOT const -- written by the increment each step.
- * Read/written ONLY here -- there is no tutorial-progress consumer
- * despite the "tutorial_progress" framing in the function name.
+ * uint8 scalar, accessed only as a byte (MOVZX = unsigned).
+ * Zero-init (BSS); not const -- written by the increment on each call.
+ * fd2_tick_walk_step_footstep_sfx is its only reader and writer
+ * (0x2CA1A, 0x2CA65, 0x2CA8C, 0x2CA9D, 0x2CACB).
  * ---------------------------------------------------------------- */
 uint8 data_fd2_audio_walk_step_sfx_cadence_counter;
