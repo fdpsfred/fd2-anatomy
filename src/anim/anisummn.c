@@ -395,16 +395,16 @@ int fd2_tick_summon_anim_variant_e_16slot(
            sizeof(data_fd2_animation_summon_variant_e_16slot_sprite_base_table));
     done_flag = 0;
 
-    if (state_code == CAST_PHASE_OPEN_BEGIN) {
+    if ((uint8)state_code == CAST_PHASE_OPEN_BEGIN) {
         for (i = 0; i < (int)SUMMON_VARIANT_E_SLOT_COUNT; i++)
             data_fd2_battle_summon_anim_variant_e_16slot_frame_counter_array[i]
                 = -2 * i;
         return 3;
     }
-    if (state_code == CAST_PHASE_HIT_BEGIN) return 0x22;
-    if (state_code == CAST_PHASE_CLOSE_BEGIN) return 2;
+    if ((uint8)state_code == CAST_PHASE_HIT_BEGIN) return 0x22;
+    if ((uint8)state_code == CAST_PHASE_CLOSE_BEGIN) return 2;
 
-    if (state_code == CAST_PHASE_OPEN_FRONT || state_code == CAST_PHASE_HIT_FRONT) {
+    if ((uint8)state_code == CAST_PHASE_OPEN_FRONT || (uint8)state_code == CAST_PHASE_HIT_FRONT) {
         for (i = 0; i < (int)SUMMON_VARIANT_E_SLOT_COUNT; i++) {
             frame =
                 data_fd2_battle_summon_anim_variant_e_16slot_frame_counter_array[i];
