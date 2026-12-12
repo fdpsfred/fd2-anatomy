@@ -379,6 +379,48 @@ void fd2_check_battle_end_default_handler(uint32 event_arg)
 }
 
 /* ----------------------------------------------------------------
+ * fd2_count_active_chars_for_team_filter @ 0x1B5F1 (1 caller)
+ *
+ * Count the units of one team that are still on the field, for the
+ * headcounts of fd2_render_party_status_overview_content (called
+ * once each with TEAM_ENEMY, TEAM_PLAYER and TEAM_NPC).
+ *
+ * team takes an enum team value and is compared with runtime_char.team.
+ * All used entries of the battle array are scanned; a unit is counted
+ * when its team matches, it is not UNIT_SWAMP_MONSTER, its race is not
+ * RACE_DRAGON, and fd2_check_char_is_dead returns 0 for it. Returns the
+ * number of units counted.
+ *
+ * Defined in front of fd2_collect_dead_char_drops, as in the original:
+ * the two functions after it leave their loops with a JGE into the
+ * shared return sequence at 0x1B64D (0x1B671, 0x1B6D5).
+ * ---------------------------------------------------------------- */
+int fd2_count_active_chars_for_team_filter(uint32 team)
+{
+    runtime_char *unit;
+    int count;
+    int i;
+
+    count = 0;
+    for (i = 0; i < data_fd2_battle_runtime_char_count; i++) {
+        unit = &data_fd2_battle_runtime_char_array_ptr[i];
+        if (unit->team != team) {
+            continue;
+        }
+        if (unit->form_id == UNIT_SWAMP_MONSTER) {
+            continue;
+        }
+        if (unit->race_id == RACE_DRAGON) {
+            continue;
+        }
+        if (!fd2_check_char_is_dead((uint32)i)) {
+            count++;
+        }
+    }
+    return count;
+}
+
+/* ----------------------------------------------------------------
  * fd2_collect_dead_char_drops @ 0x1B653
  *
  * Copy the drop record of every unit that has just been killed and
@@ -862,35 +904,6 @@ void fd2_process_battle_drop_entries(uint32 recipient_idx,
                 SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         }
     }
-}
-
-/* ----------------------------------------------------------------
- * fd2_count_active_chars_for_team_filter @ 0x1B5F1 (1 caller)
- *
- * Count "actively usable" chars on the given team: matching team,
- * portrait_id != 0x79 (exclude hidden/quest portrait),
- * archetype_flag != 10 (exclude boss / special unit), and alive.
- * Used by fd2_render_party_status_overview_content to show each
- * team's surviving headcount (team 0/1/2).
- * ---------------------------------------------------------------- */
-int fd2_count_active_chars_for_team_filter(uint32 team)
-{
-    int count;
-    int i;
-    runtime_char *pc;
-
-    count = 0;
-    for (i = 0; i < (int)data_fd2_battle_runtime_char_count; i++) {
-        pc = &data_fd2_battle_runtime_char_array_ptr[i];
-        if (pc->team == team &&
-            pc->form_id != UNIT_SWAMP_MONSTER &&
-            pc->race_id != RACE_DRAGON) {
-            if (!fd2_check_char_is_dead((uint32)i)) {
-                count++;
-            }
-        }
-    }
-    return count;
 }
 
 /* ----------------------------------------------------------------
