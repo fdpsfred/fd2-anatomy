@@ -50,6 +50,6 @@ I:0003411b:2	plain_value	我方頭像間的水平間距 0x19（25 像素）	0003
 S:0003411b:R	stack_param	第 7 個堆疊參數（入口 ESP +0x1C）：我方頭像列上要畫疊圖的格位索引	00034116,0003411b,00034123	agent	PUSH 0x84 後 ESP 為入口 −0x1C，[ESP+0x38] 即入口 +0x1C；乘 0x19 加 0x56 成為第 5 個參數（目的欄號）
 I:00034120:1	plain_value	我方頭像列的起始欄號 0x56	00034120,00034123	agent	目的欄號 = 第 7 個參數×0x19 + 0x56
 I:00034124:0	named_const	`SCREEN_PITCH`	00034124,00034132	agent	fd2_blit_24x24_tile_to_battle_grid_position 的第 4 個參數（目的緩衝區列距） 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數
-I:0003412a:0	plain_value	`CURSOR_SPRITE_BRACKETS`	0003412a,0003412c,00034132	agent	fd2_blit_24x24_tile_to_battle_grid_position 的第 2 個參數：`data_fd2_cursor_highlight_sprite_sheet_ptr` 所指圖集的第 0 個 tile（第 1 個參數在 0x3412C 由該全域推入） 【中性寫法】tile 索引 0
+I:0003412a:0	named_const	`CURSOR_SPRITE_BRACKETS`	0003412a,0003412c,00034132	agent	fd2_blit_24x24_tile_to_battle_grid_position 的第 2 個參數：`data_fd2_cursor_highlight_sprite_sheet_ptr` 所指圖集的第 0 個 tile（第 1 個參數在 0x3412C 由該全域推入） 【中性寫法】tile 索引 0
 I:0003413a:0	named_const	`SCREEN_SIZE`	0003413a,00034145	agent	memmove 的第 3 個參數（長度），把整個工作畫面複製到 VGA 畫面記憶體 【中性寫法】320×200 畫面緩衝區的 byte 數 0xFA00；src/ 寫成字面值 64000，沒有具名常數
 I:00034140:0	named_const	`SCREEN_BASE`	0003413f,00034140,00034145	agent	memmove 的第 1 個參數（目的），來源是工作畫面 EBX（0x3413F） 【中性寫法】VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數

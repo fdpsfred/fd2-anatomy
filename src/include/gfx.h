@@ -788,7 +788,7 @@ void fd2_render_party_roster_with_item_stat_preview(uint32 candidate_count, uint
 void fd2_render_promote_members_grid(uint32 candidate_count, uint32 surface_offset, uint32 highlight_idx, uint8 *candidate_idx_list);
 void fd2_render_promote_candidates_grid(uint32 candidate_count, uint32 surface_offset, uint32 highlight_idx, uint8 *candidate_idx_list, uint8 *promotion_target_list);
 void fd2_render_recruitment_select_screen(uint32 a, uint32 b, uint32 c, uint32 d);
-void fd2_render_battle_scene_with_portrait_grid_layout(uint32 tile_atlas_base, uint32 src_framebuffer, uint32 chapter_id, uint8 *player_char_id_array, int32 enemy_count, uint8 *enemy_id_array, int32 reserved_char_pos);
+void fd2_render_battle_scene_with_portrait_grid_layout(uint32 tile_atlas_base, uint32 src_framebuffer, uint32 chapter_id, uint8 *player_tiles, int32 enemy_count, uint8 *enemy_tiles, int32 cursor_slot);
 
 /* ---- src/gfx/rndscene.c ---- */
 void fd2_composite_then_animate_projectiles(void);

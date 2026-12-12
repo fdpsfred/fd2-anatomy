@@ -1022,82 +1022,79 @@ void fd2_render_recruitment_select_screen(uint32 panel_buf,
 }
 
 /* ----------------------------------------------------------------
- * fd2_render_battle_scene_with_portrait_grid_layout @ 0x34010  (0 callers)
+ * fd2_render_battle_scene_with_portrait_grid_layout @ 0x34010
  *
- * Composes the battle preview/intro screen into a private 64000-byte
- * working canvas, then commits it to VGA 0xA0000. Draws, in order:
- *   - the two-digit chapter number (tens + ones) as glyph tiles,
- *   - a row of 6 player-character portrait tiles,
- *   - a row of `enemy_count` enemy portrait tiles,
- *   - one reserved-position highlight overlay tile on the player row.
- * Every tile is drawn via fd2_blit_24x24_tile_to_battle_grid_position
- * (atlas_base, tile_id, dst_buf, row_stride=0x140, dst_x, dst_y).
+ * Compose a battle preview screen on a copy of the background
+ * src_framebuffer and show it. Every tile is a 24x24 RLE tile drawn
+ * with fd2_blit_24x24_tile_to_battle_grid_position into a private
+ * malloc'd SCREEN_SIZE canvas with pitch SCREEN_PITCH, in this order:
+ *   - the chapter number chapter_id printed with "%02d" (format string
+ *     at 0x502E8), each of its two digits d as tile
+ *     BATTLE_PREVIEW_DIGIT_TILE_BASE + d of tile_atlas_base, tens at
+ *     (0x96, 0x4B) and ones at (0xA2, 0x4B);
+ *   - the BATTLE_PREVIEW_PLAYER_TILE_COUNT tiles whose indices are the
+ *     bytes of player_tiles, tile i at (i * 0x19 + 0x56, 0x84);
+ *   - the enemy_count tiles whose indices are the bytes of enemy_tiles,
+ *     tile i at (i * 0x20 + 0x74, 0x61);
+ *   - the cursor brackets (CURSOR_SPRITE_BRACKETS of the sheet at
+ *     data_fd2_cursor_highlight_sprite_sheet_ptr) on player slot
+ *     cursor_slot, at (cursor_slot * 0x19 + 0x56, 0x84).
+ * The canvas is then copied to SCREEN_BASE and freed. Tile indices are
+ * not range-checked; nothing is returned.
  *
- * Sequence:
- *   1. dst = malloc(64000); memmove(dst, src_framebuffer, 64000) — copy
- *      the supplied background as the starting canvas.
- *   2. sprintf(scratch, "%02d", chapter_id) -> two ASCII digits; subtract
- *      '0' from each to get 0..9 nibbles.
- *   3. tens digit  -> tile (0x40 + digit) at (x=0x96, y=0x4B).
- *      ones digit  -> tile (0x40 + digit) at (x=0xA2, y=0x4B). 0xC px apart.
- *   4. for i in 0..5: player_char_id_array[i] tile at (i*0x19 + 0x56, 0x84).
- *   5. for i in 0..enemy_count-1: enemy_id_array[i] tile at
- *      (i*0x20 + 0x74, 0x61).
- *   6. highlight overlay: tile 0 from the runtime_battle_state atlas
- *      (atlas base = the pointer value at data_fd2_cursor_highlight_sprite_sheet_ptr)
- *      at the player-row slot reserved_char_pos: (pos*0x19 + 0x56, 0x84).
- *   7. memmove(0xA0000, dst, 64000); free(dst).
+ * Both loops count with a single byte, so an enemy_count above 255
+ * never ends the enemy loop (the index wraps). Only the first two
+ * characters "%02d" prints are drawn; a chapter_id that prints with more
+ * than three characters is written past the 4-byte digits buffer.
  *
- * The "%02d" format string lives at 0x502E8 in the binary; reproduced
- * here as a literal. chapter_id is the sprintf vararg.
- *
- * void __cdecl, 7 stack params. EBX/ESI/EDI/EBP are callee-saved; the
- * __CHK(0x34) stack-probe prologue is compiler-injected and omitted here.
- * No direct xref callers — invoked indirectly (battle preview / intro
- * dispatcher).
+ * The original has no caller: no CALL, jump or fixup refers to the
+ * entry 0x34010.
  * ---------------------------------------------------------------- */
 void fd2_render_battle_scene_with_portrait_grid_layout(
     uint32 tile_atlas_base, uint32 src_framebuffer, uint32 chapter_id,
-    uint8 *player_char_id_array, int32 enemy_count, uint8 *enemy_id_array,
-    int32 reserved_char_pos)
+    uint8 *player_tiles, int32 enemy_count, uint8 *enemy_tiles,
+    int32 cursor_slot)
 {
-    void  *dst;
+    void  *canvas;
     char   digits[4];
     /* One byte on the frame for both loops (MOV byte ptr [ESP+4],0 /
-     * INC byte ptr / MOVZX, 0x340AC-0x3410B): an enemy_count above 255
-     * never ends the enemy loop. */
+     * INC byte ptr / MOVZX, 0x340AC-0x3410B). */
     uint8  i;
 
-    dst = malloc(SCREEN_SIZE);
-    memmove(dst, (void *)src_framebuffer, SCREEN_SIZE);
+    canvas = malloc(SCREEN_SIZE);
+    memmove(canvas, (void *)src_framebuffer, SCREEN_SIZE);
 
+    /* Both digits are turned into values in place before the first is
+     * drawn (0x34071-0x3407B). */
     sprintf(digits, "%02d", chapter_id);
     digits[0] = (char)(digits[0] - '0');
     digits[1] = (char)(digits[1] - '0');
 
     fd2_blit_24x24_tile_to_battle_grid_position(
-        tile_atlas_base, (uint8)digits[0] + BATTLE_PREVIEW_DIGIT_TILE_BASE, (uint32)dst, SCREEN_PITCH, 0x96, 0x4b);
+        tile_atlas_base, (uint8)digits[0] + BATTLE_PREVIEW_DIGIT_TILE_BASE,
+        (uint32)canvas, SCREEN_PITCH, 0x96, 0x4b);
     fd2_blit_24x24_tile_to_battle_grid_position(
-        tile_atlas_base, (uint8)digits[1] + BATTLE_PREVIEW_DIGIT_TILE_BASE, (uint32)dst, SCREEN_PITCH, 0xa2, 0x4b);
+        tile_atlas_base, (uint8)digits[1] + BATTLE_PREVIEW_DIGIT_TILE_BASE,
+        (uint32)canvas, SCREEN_PITCH, 0xa2, 0x4b);
 
     for (i = 0; i < (int)BATTLE_PREVIEW_PLAYER_TILE_COUNT; i++) {
         fd2_blit_24x24_tile_to_battle_grid_position(
-            tile_atlas_base, (uint32)player_char_id_array[i], (uint32)dst,
+            tile_atlas_base, (uint32)player_tiles[i], (uint32)canvas,
             SCREEN_PITCH, i * 0x19 + 0x56, 0x84);
     }
 
     for (i = 0; i < enemy_count; i++) {
         fd2_blit_24x24_tile_to_battle_grid_position(
-            tile_atlas_base, (uint32)enemy_id_array[i], (uint32)dst,
+            tile_atlas_base, (uint32)enemy_tiles[i], (uint32)canvas,
             SCREEN_PITCH, i * 0x20 + 0x74, 0x61);
     }
 
     fd2_blit_24x24_tile_to_battle_grid_position(
-        data_fd2_cursor_highlight_sprite_sheet_ptr, CURSOR_SPRITE_BRACKETS, (uint32)dst, SCREEN_PITCH,
-        reserved_char_pos * 0x19 + 0x56, 0x84);
+        data_fd2_cursor_highlight_sprite_sheet_ptr, CURSOR_SPRITE_BRACKETS,
+        (uint32)canvas, SCREEN_PITCH, cursor_slot * 0x19 + 0x56, 0x84);
 
-    memmove((void *)SCREEN_BASE, dst, SCREEN_SIZE);
-    free(dst);
+    memmove((void *)SCREEN_BASE, canvas, SCREEN_SIZE);
+    free(canvas);
 }
 
 /* ----------------------------------------------------------------
