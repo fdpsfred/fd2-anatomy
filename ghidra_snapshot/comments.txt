@@ -4701,22 +4701,20 @@ fd2_equip_item_in_slot(char_idx, slot_idx) — 把 slot 標為已裝備，並自
 System=inventory (equip primitive).
 
 === 0001c1c3 [PLATE]
-fd2_check_job_can_equip_item(char_idx, item_id) — 職業/裝備相容性檢查.
+fd2_check_job_can_equip_item @ 0x1C1C3
 
-  allowed_types = fd2_get_job_allowed_items_table_entry(runtime_char_array[char_idx].bJob_id)
-                  // 回傳 6-byte permitted-types 陣列
-  item_entry    = fd2_get_item_effect_entry(item_id)
-  item_category = *item_entry        // entry +0 = item 類別 byte
+Whether the job of runtime_char[char_idx] may equip item item_id:
+returns 1 when the item's type is one of the JOB_ALLOWED_ITEM_TYPE_SLOTS
+item types listed in the job's row of
+data_fd2_battle_job_allowed_items_table, else 0. Byte 6 of the row
+(reserved_06) is not scanned. An empty slot holds 0xFF, which is no
+item type, so it never matches.
 
-  for type_iter in 0..6:
-     if item_category == allowed_types[type_iter]: return 1   // 命中 → 可裝備
-  return 0                                                    // 無命中 → 不可
+The job row is fetched before the item entry. Neither char_idx nor
+item_id is range checked.
 
-每個職業有最多 6 種可裝備類別 (參考 assets/jobs.md);
-item category byte 來自 assets/items.md 該道具 entry 第 0 byte.
-
-Callers: fd2_equip_unequip_inventory_menu (modal 確認時), fd2_run_buy_item_menu (購買前預檢).
-System=inventory (job-equip rule).
+Callers use the result as a boolean: fd2_equip_unequip_inventory_menu
+(0x1C068, TEST EAX,EAX) and fd2_run_buy_item_menu (0x2F128, CMP EAX,1).
 
 === 0001c220 [PLATE]
 fd2_give_item_to_first_player_char(item_id) — 把指定 item 加給「第一個 bTeam==2 (玩家方) 且背包有空 slot」的角色.

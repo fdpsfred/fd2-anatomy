@@ -1094,10 +1094,10 @@
     var AL:1 | /byte | item_id
     var EDX:4 | /uint | scan_iter
     var HASH:3fe0341945:4 | /uint | rt_chars
-0001c1c3 | 0x5d | __cdecl | USER_DEFINED | 0x0 | - | - | undefined4 __cdecl fd2_check_job_can_equip_item(uint char_idx, uint item_id)
+0001c1c3 | 0x5d | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_check_job_can_equip_item(uint char_idx, uint item_id)
     var EAX:4 | /uint | allowed_types
-    var EAX:4 | /uint | item_category
-    var EAX:4 | /uint | type_iter
+    var EAX:4 | /uint | item_entry
+    var EAX:4 | /uint | slot
 0001c220 | 0x49 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_give_item_to_first_player_char(uint param_1)
 0001c269 | 0x71 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_build_usable_spell_list(uint char_idx, uint out_buf)
     var EAX:4 | /int | bit_idx
