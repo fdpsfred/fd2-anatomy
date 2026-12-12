@@ -16,7 +16,7 @@
  * data_fd2_portrait_sprite_buf_ptr holds the speaker's portrait sprites; it
  * starts with a table of dword offsets, one per frame, each relative to the
  * start of the buffer. Callers draw frame 0 or 3;
- * fd2_portrait_blink_animation_step steps through frames 0-3.
+ * fd2_portrait_blink_animation_step paints frames 0, 1, 2 and 1 in turn.
  * fd2_text_dialog_typewriter_loop reads only the low byte of the frame 0
  * entry (0x19B9F); this function reads the whole dword (0x16579).
  *

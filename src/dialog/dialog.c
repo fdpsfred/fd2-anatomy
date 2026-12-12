@@ -303,36 +303,36 @@ uint32 fd2_display_dialog_scene(uint32 text_base, uint32 page_idx,
 /* ----------------------------------------------------------------
  * fd2_portrait_blink_animation_step @ 0x164E8 (1 caller)
  *
- * One step of the talking-portrait mouth animation, called once per
- * rendered glyph from fd2_display_dialog_scene's per-glyph loop while
- * blink_flag is set.
+ * One step of the talking-portrait mouth animation and of the text
+ * typewriter. fd2_display_dialog_scene calls it after every glyph and
+ * every embedded digit it draws, as long as no key has been pressed
+ * (blink_flag still set).
  *
- * A 2-call subtick divider gates the visible-frame update: on every
- * 2nd call the internal frame counter advances 0->1->2->3->0, and the
- * value 3 is collapsed to 1 so the painted frames cycle 0,1,2,1.
- * Each call also fires the typewriter "click" SFX and paces one BIOS
- * tick to set the text-type speed.
+ * The subtick counter lets the mouth move only on every
+ * PORTRAIT_BLINK_CALLS_PER_PHASE-th call. Then the phase advances
+ * 0 -> 1 -> 2 -> 3 -> 0 and the portrait is repainted with mouth frame
+ * 0, 1, 2 and 1 for those phases (phase 3 reuses frame 1). Every call plays the text tick SFX
+ * once and waits one BIOS tick, which sets the typing speed.
  * ---------------------------------------------------------------- */
 void fd2_portrait_blink_animation_step(void)
 {
-    uint32 paint_idx;
+    uint32 mouth_frame;
 
-    data_fd2_dialog_portrait_blink_subtick_counter =
-        data_fd2_dialog_portrait_blink_subtick_counter + 1;
+    data_fd2_dialog_portrait_blink_subtick_counter++;
     if (data_fd2_dialog_portrait_blink_subtick_counter == PORTRAIT_BLINK_CALLS_PER_PHASE) {
-        data_fd2_dialog_portrait_blink_frame_idx =
-            data_fd2_dialog_portrait_blink_frame_idx + 1;
+        data_fd2_dialog_portrait_blink_frame_idx++;
         if (data_fd2_dialog_portrait_blink_frame_idx == PORTRAIT_BLINK_PHASE_COUNT) {
             data_fd2_dialog_portrait_blink_frame_idx = 0;
         }
-        paint_idx = data_fd2_dialog_portrait_blink_frame_idx;
+        mouth_frame = data_fd2_dialog_portrait_blink_frame_idx;
         if (data_fd2_dialog_portrait_blink_frame_idx == PORTRAIT_BLINK_PHASE_COUNT - 1) {
-            paint_idx = 1;
+            mouth_frame = 1; /* the last phase shows frame 1 again */
         }
-        fd2_paint_portrait_to_dialog_area(paint_idx);
+        fd2_paint_portrait_to_dialog_area(mouth_frame);
         data_fd2_dialog_portrait_blink_subtick_counter = 0;
     }
-    fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_TEXT_TICK, 1);
+    fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_TEXT_TICK,
+                             1 /* play once */);
     fd2_wait_n_bios_ticks(1);
 }
 
