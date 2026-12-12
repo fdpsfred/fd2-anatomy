@@ -588,24 +588,23 @@ void fd2_chapter_event_handler_3b__ch26_ai_ctrl(uint32 stepper_idx)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_event_handler_3c__ch26_ai_ctrl @ 0x35675  (0 direct callers)
+ * fd2_chapter_event_handler_3c__ch26_ai_ctrl @ 0x35675
  *
- * Invoked via per-event handler table @ 0x51B91, dispatch idx 0x3C (table
- * entry @ 0x51C81). Triggered in chapter 26 as tile-step event_type 0x00
- * (ch26 tile-step slot 1). Category: char-conditional AI setup.
- * Dispatch-table signature is 1-arg cdecl (the stepping char id under the
- * tile-step ABI, read from [ESP+0x4]).
+ * Chapter 26 AI switch: when a non-enemy steps on the tile, give the
+ * runtime_char slots 0x17..0x18 and 0x35..0x38 (inclusive, 2 + 4 slots)
+ * the AI class AI_CLASS_ATTACK_SEEK_ADVANCE. Only the class nibble of
+ * ai_class is replaced; the AI_FLAG_* bits and the rest of each slot are
+ * left alone. An enemy stepper (team == TEAM_ENEMY) changes nothing.
  *
- * Effect: when the stepping char is a non-enemy (team != 0, i.e. npc or
- * player; an enemy stepper with team==0 is skipped), disarm AI control flag
- * (combat_aux_block[0xD] low nibble) for two char ranges — 0x17..0x18 and
- * 0x35..0x38 (2 + 4 = 6 chars). No dialog.
+ * Runs as ch26 tile-step slot 1, idx 0x3C of the per-event handler table
+ * at 0x51B91 (entry 0x51C81). stepping_char_id is the table's uniform
+ * argument: fd2_handle_tile_event_interaction pushes the runtime_char
+ * index of the char that stepped on the tile (0x19510).
  *
- * In the binary the SECOND call + cleanup + RET is a Class-3 shared tail at
- * 0x356AE: fd2_chapter_event_handler_50__ch30_ai_ctrl pushes its own 3 args
- * then JMPs here to borrow this call + ADD ESP,0xC + RET tail. That tail-merge
- * is a binary size optimisation; the functionally-exact source is simply two
- * complete calls.
+ * The second call's CALL, ADD ESP,0xC and RET (0x356AE) double as the
+ * tail of fd2_chapter_event_handler_50__ch30_ai_ctrl, which pushes its
+ * own arguments and JMPs there (0x35F6A); that is the compiler merging an
+ * identical tail, so both handlers are written as plain calls.
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_3c__ch26_ai_ctrl(uint32 stepping_char_id)
 {
