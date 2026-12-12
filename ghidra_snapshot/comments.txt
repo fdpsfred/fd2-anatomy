@@ -5901,47 +5901,46 @@ damage formulas, takes nothing from the three earth spells (碎岩術,
 and has its own footstep sound.
 
 === 0001f1cc [PLATE]
-fd2_animate_phase_banner_slide_in(banner_sprite_id) — 「ENEMY TURN / PLAYER TURN」 banner 滑入動畫.
+fd2_animate_phase_banner_slide_in @ 0x1F1CC
 
-  snapshot_buf = malloc(64000)
-  memmove(snapshot_buf, 0xA0000, 64000)            // backup VGA
+Shows the turn-phase banner at the start of the enemy phase and of
+the player phase. Its one caller, fd2_run_full_turn_cycle, calls it
+from two sites: 0x1A527 with UI_SPRITE_PHASE_BANNER_ENEMY and 0x1A5D1
+with UI_SPRITE_PHASE_BANNER_PLAYER. banner_sprite_id is the
+phase-specific left part of the banner; the right part is always
+UI_SPRITE_PHASE_BANNER_RIGHT. fd2_animate_phase_banner_slide_out takes
+the banner down again.
 
-Phase 1 (slide-in, 7 frames):
-  for frame_iter in 4..0 (倒數):
-     fd2_render_phase_banner_frame(frame_iter * 0x19, banner_sprite_id)
-                                                    // 兩個 sprite 半邊 (左右) 同步向中心滑入
-                                                    // x_offset = 0x64 → 0x4B → 0x32 → 0x19 → 0
-  fd2_render_phase_banner_frame(1, banner_sprite_id)
-  fd2_render_phase_banner_frame(0, banner_sprite_id)  // 最終定位
+1. The screen is copied into a SCREEN_SIZE heap buffer (screen_buf).
+2. Slide-in, 7 frames: fd2_render_phase_banner_frame draws the two
+   parts in the battle view of the work area and holds each frame for
+   one BIOS tick. They start 0x19 * 4 = 100 bytes apart and close in
+   by 0x19 per frame (100, 75, 50, 25, 0), followed by one frame at 1
+   and one at 0.
+3. The screen copy is written to the start of the work area
+   (data_fd2_graphics_work_area_ptr) as a SCREEN_PITCH-wide image, and
+   screen_buf is cleared to palette index 0 to be reused as the frame
+   being composed.
+4. Mosaic and fade, 16 frames (frame 0..15, block_size 1..16):
+   - fd2_scroll_buffer_block_with_wrap writes the battle view of the
+     work-area image into screen_buf as a mosaic: every block_size x
+     block_size square repeats its top left pixel, so the first frame
+     is an exact copy and each following one is coarser. The border
+     around the view stays 0.
+   - The joined banner is drawn on top at the screen position of
+     fd2_render_phase_banner_frame's offset-0 frame: its view row 0x52
+     and columns 0x55 and 0xA5 plus the view's screen origin
+     (BATTLE_VIEW_SCREEN_X, BATTLE_VIEW_SCREEN_Y) give row 0x56 and
+     columns 0x59 and 0xA9. The save buffers the blit returns are
+     freed unused, since the next frame rewrites the whole view.
+   - Palette entries PHASE_BANNER_FADE_FIRST_INDEX..VGA_DAC_LAST_INDEX
+     are set to the base palette darkened by frame, so everything but
+     the first 16 colours dims step by step.
+   - The frame is copied to the screen and held for one BIOS tick.
+5. screen_buf is freed and pending keystrokes are discarded.
 
-  memmove(large_game_state_buffer, snapshot_buf, 64000)     // 還原 working buffer
-  memset(snapshot_buf, 0, 64000)                              // snapshot_buf 重用為黑畫面
-
-Phase 2 (palette fade-in, 16 frames):
-  for uVar1 in 0..0x10:
-     fd2_scroll_buffer_block_with_wrap(scroll_offset, snapshot_buf, large_game_state_buffer)
-     fd2_alloc_and_blit_indexed_sprite_chunk(ui_and_anim_sprite_sheet, snapshot_buf, 320,
-                                             0x59, 0x56, banner_sprite_id)  // 主 banner sprite
-     free(ptr)
-     fd2_alloc_and_blit_indexed_sprite_chunk(ui_and_anim_sprite_sheet, snapshot_buf, 320,
-                                             0xA9, 0x56, 0x51)              // 角 frame sprite
-     free(ptr)
-     fd2_set_vga_palette_range(0x10, 0xFF, uVar1)   // 漸亮 brightness 0..15
-     memmove(0xA0000, snapshot_buf, 64000)
-     fd2_wait_n_bios_ticks(1)
-     scroll_offset++
-
-  free(snapshot_buf)
-  fd2_clear_keyboard_buffer
-
-banner_sprite_id 對應:
-  0x50 = "PLAYER TURN" banner
-  0x52 = "ENEMY TURN" banner
-  (NPC turn 不用此函式; Phase F 中由 fd2_animate_phase_banner_slide_in(0x50) 處理新 PLAYER TURN)
-
-由 fd2_run_full_turn_cycle 在 Phase D (ENEMY) 與 Phase F (PLAYER) 開始時呼叫.
-配對: fd2_animate_phase_banner_slide_out.
-System=battle (turn phase banner animator).
+The screen ends dark and pixelated; fd2_animate_phase_banner_slide_out
+runs the mosaic and fade in reverse.
 
 === 0001f30a [PLATE]
 fd2_animate_phase_banner_slide_out(banner_sprite_id) — 「ENEMY TURN / PLAYER TURN」 banner 滑出 + palette fade-out 動畫.
