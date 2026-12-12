@@ -1091,10 +1091,10 @@
     var EAX:4 | /undefined4 | result
     var EBX:4 | /undefined4 | frame
     var register:00000001:3 | /undefined3 | item_id_upper
-0001c142 | 0x81 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_equip_item_in_slot(int char_idx, int slot_idx)
+0001c142 | 0x81 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_equip_item_in_slot(uint char_idx, uint slot_idx)
     var AL:1 | /byte | item_id
-    var EDX:4 | /uint | scan_iter
-    var HASH:3fe0341945:4 | /uint | rt_chars
+    var EDX:4 | /uint | slot_iter
+    var HASH:3fe0341945:4 | /uint | rc
 0001c1c3 | 0x5d | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_check_job_can_equip_item(uint char_idx, uint item_id)
     var EAX:4 | /uint | allowed_types
     var EAX:4 | /uint | item_entry

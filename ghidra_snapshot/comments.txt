@@ -4691,21 +4691,23 @@ fd2_close_status_screen_with_slide_out), the screen is restored from
 the snapshot and the three slide buffers are freed.
 
 === 0001c142 [PLATE]
-fd2_equip_item_in_slot(char_idx, slot_idx) — 把 slot 標為已裝備，並自動 unequip 同類舊裝備.
+fd2_equip_item_in_slot @ 0x1C142  (2 callers)
 
-  item_id = fd2_get_inventory_slot_item_id(char_idx, slot_idx)
-  for scan_iter in 0..8:
-     if (pInventory_slots[scan_iter].bSlot_flag & 0x40) != 0:   // 該 slot 已裝備
-        // 「同類」= 兩者皆 < 0x80 (physical/武器) 或 兩者皆 >= 0x80 (magical/法書)
-        if ((item_id < 0x80 && slot[scan_iter].bItem_id < 0x80)
-            || (item_id >= 0x80 && slot[scan_iter].bItem_id >= 0x80)):
-           pInventory_slots[scan_iter].bSlot_flag = 0   // 卸下舊同類裝備
-  pInventory_slots[slot_idx].bSlot_flag = 0x40   // 標目標 slot 為已裝備
+Equip the item in inventory slot slot_idx of battle unit char_idx
+(data_fd2_battle_runtime_char_array_ptr; neither index is
+range-checked). A unit wears at most one item of each equip class,
+and the class depends only on the item id: ids below
+EQUIP_CLASS_ARMOR_FIRST_ITEM are the weapon class, ids from it on
+the armor class (0x80..0xBF are the armors, 0xC0..0xD6 the
+consumables and special items). The item table is not read, so the
+armors 0x7B, 0x7C and 0x7F fall in the weapon class.
 
-實作「一件武器 + 一件法書」互斥規則 (同類最多裝一件)。
-0x80 為 item_id 切分點 (見 assets/items.md): 0x00..0x7F=武器/防具/物品, 0x80..0xD6=法書/法術.
+Every equipped slot whose item is in the same class as the new one
+has its flags byte cleared (unequipped), the chosen slot included if
+it was already equipped; then the chosen slot's flags byte is set to
+SLOT_EQUIPPED. Whether that slot holds an item is not checked.
 
-System=inventory (equip primitive).
+Callers: fd2_equip_unequip_inventory_menu, fd2_run_buy_item_menu.
 
 === 0001c1c3 [PLATE]
 fd2_check_job_can_equip_item @ 0x1C1C3
