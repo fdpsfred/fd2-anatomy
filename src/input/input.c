@@ -303,13 +303,13 @@ void fd2_wait_input_with_status_panel_repaint(uint32 char_idx)
  * On key, reads via INT 16h and remaps keys (keypad Enter/Insert->Enter,
  * Delete->Esc); returns the resulting scancode.
  *
- * menu_state and pSlot_disable_arr are not used by this loop directly;
- * both are passed through to fd2_repaint_settings_dialog_borders, which
- * draws the cross-shape settings menu (pSlot_disable_arr = int[4] of
- * per-direction slot-disable flags).
+ * sprite_groups and disabled_flags are not used by this loop directly;
+ * both are the int32[MENU_SLOT_COUNT] arrays of the cross menu (option
+ * sprite group and disabled flag of each enum menu_slot) and are passed
+ * through to fd2_repaint_settings_dialog_borders, which draws the menu.
  * ---------------------------------------------------------------- */
-int fd2_wait_input_with_dialog_repaint(uint32 menu_state,
-                                        uint32 pSlot_disable_arr)
+int fd2_wait_input_with_dialog_repaint(uint32 sprite_groups,
+                                        uint32 disabled_flags)
 {
     while (fd2_check_keyboard_buffer_nonempty() == 0) {
         int tick_diff;
@@ -334,7 +334,7 @@ int fd2_wait_input_with_dialog_repaint(uint32 menu_state,
         fd2_render_terrain_info_hud_panel(
             (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH);
         fd2_repaint_settings_dialog_borders(
-            menu_state, pSlot_disable_arr);
+            (const int32 *)sprite_groups, (const int32 *)disabled_flags);
         fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
             (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
             WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);

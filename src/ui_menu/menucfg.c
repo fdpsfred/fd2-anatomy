@@ -99,8 +99,8 @@ void fd2_game_options_menu_loop(void)
  * Remembers the character under the cursor (for restamp), computes the panel
  * anchor inside the work buffer from the on-screen cursor cell, plays the open
  * chime, pre-renders the battle base scene + terrain HUD, then backs up the
- * dialog area. Over 4 frames the 4 corner offsets spread outward (TL/BR by
- * 0x8E8, TR/BL by 6 each), and on every frame the 4 corner sprites are blitted
+ * dialog area. Over 4 frames the 4 slot offsets spread outward (up/down by
+ * 0x8E8, left/right by 6 each), and on every frame the 4 corner sprites are blitted
  * at their current offsets, the saved char (if any) is restamped, and the
  * dialog region is flushed to screen.
  *
@@ -184,8 +184,8 @@ void fd2_open_settings_dialog_with_slide(int32 *menu_options, int32 *menu_state)
  * Plays the close chime, remembers the character under the cursor (for
  * restamp), computes the panel anchor inside the work buffer from the
  * on-screen cursor cell. The 4 corner offsets start at their outer extents
- * and converge inward each frame (TL/BR by 0x8E8, TR/BL by 6 each, opposite
- * sense to open). On every frame the dialog area is restored from backup, the
+ * and converge inward each frame (up/down by 0x8E8, left/right by 6 each,
+ * opposite sense to open). On every frame the dialog area is restored from backup, the
  * 4 corner sprites are blitted at their current offsets, the saved char (if
  * any) is restamped, and the dialog region is flushed to screen. After the
  * loop the dialog area is restored once more and the keyboard buffer is
@@ -343,58 +343,68 @@ int fd2_settings_menu_input_step(int32 *menu_options, int32 *menu_state)
  * fd2_repaint_settings_dialog_borders @ 0x179D5  (1 caller:
  *   fd2_wait_input_with_dialog_repaint)
  *
- * Repaint the 4 corner border sprites of a settings dialog. Called every
- * frame from the dialog idle/repaint loop.
+ * Draw the four option sprites of an open cross menu around the cursor tile.
+ * The caller redraws the battlefield view into the work area every frame
+ * while it waits for a key, then calls this to put the menu back on top.
  *
- * Remembers the character under the cursor (for restamp), computes the panel
- * anchor inside the work buffer from the on-screen cursor cell, then for each
- * of the 4 corners blits the corner sprite at its fixed offset (the same
- * offsets as the close-slide initial state). Per-corner sprite atlas index =
- * menu_options[c]*3 + menu_state[c]*2; the index selects a dword offset from
- * the dialog-state handle's offset table, and the sprite address is handle +
- * that offset. The currently-selected corner (c == data_fd2_ui_menu_cursor_idx)
- * adds the 0/1 blink-phase oscillator to its sprite index, alternating that
- * corner between two sprite frames to produce the cursor highlight animation.
- * Finally the saved char (if any) is restamped over the dialog.
+ * Each slot (enum menu_slot) has its sprite at a fixed offset from the top
+ * left pixel of the cursor tile (enum settings_dialog_corner_offset: above,
+ * left of, right of and below the tile). The sprite number in the menu
+ * dialog sprite sheet is sprite_groups[slot] * 3 + disabled_flags[slot] * 2:
+ * a group holds three sprites, the enabled option first and the disabled
+ * option third. The slot under the menu cursor (data_fd2_ui_menu_cursor_idx)
+ * adds the blink phase (0 or 1, data_fd2_dialog_blink_phase_oscillator,
+ * advanced by the caller), so it alternates between the first two sprites of
+ * its group. The unit standing on the cursor tile, if any, is drawn again
+ * over the sprites.
  *
- * menu_options is the *3 array (param_1); menu_state is the *2 array (param_2).
+ * sprite_groups and disabled_flags are the int32[MENU_SLOT_COUNT] arrays of
+ * the cross menu, passed down from fd2_settings_menu_input_step through the
+ * caller; a disabled flag of 0 means the slot can be selected.
  *
- * void __cdecl with the __CHK(0x38) stack-probe prologue.
+ * void __cdecl with the __CHK(0x38) stack-probe prologue; it ends in the
+ * epilogue shared with other functions at 0x13FCC.
  * ---------------------------------------------------------------- */
-void fd2_repaint_settings_dialog_borders(uint32 menu_options, uint32 menu_state)
+void fd2_repaint_settings_dialog_borders(const int32 *sprite_groups,
+                                         const int32 *disabled_flags)
 {
-    int32 corner_offsets[4];
-    int saved_char_idx;
-    uint32 panel_anchor;
-    int corner_iter;
-    int sprite_id;
-    uint32 sprite_addr;
+    int32 slot_offsets[MENU_SLOT_COUNT];
+    int cursor_char_idx;
+    uint8 *view_origin;
+    int cursor_col;
+    int cursor_row;
+    int slot;
+    int sprite;
+    uint8 *sprite_data;
+    int32 sprite_offset;
 
-    saved_char_idx = fd2_find_char_at_cursor_pos();
+    cursor_char_idx = fd2_find_char_at_cursor_pos();
 
-    panel_anchor = (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET +
-                   (uint32)(int)(data_fd2_battle_cursor_screen_x * TILE_SIZE) +
-                   data_fd2_battle_cursor_screen_y * (int)(TILE_SIZE * WORK_AREA_PITCH);
+    view_origin = data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET;
+    /* Top left pixel of the cursor tile in the view: byte column and pixel row. */
+    cursor_col = data_fd2_battle_cursor_screen_x * TILE_SIZE;
+    cursor_row = data_fd2_battle_cursor_screen_y * TILE_SIZE;
+    slot_offsets[MENU_SLOT_UP]    = SETTINGS_CORNER_OFFSET_UP;
+    slot_offsets[MENU_SLOT_LEFT]  = SETTINGS_CORNER_OFFSET_LEFT;
+    slot_offsets[MENU_SLOT_RIGHT] = SETTINGS_CORNER_OFFSET_RIGHT;
+    slot_offsets[MENU_SLOT_DOWN]  = SETTINGS_CORNER_OFFSET_DOWN;
 
-    corner_offsets[0] = SETTINGS_CORNER_OFFSET_UP;
-    corner_offsets[1] = SETTINGS_CORNER_OFFSET_LEFT;
-    corner_offsets[2] = SETTINGS_CORNER_OFFSET_RIGHT;
-    corner_offsets[3] = SETTINGS_CORNER_OFFSET_DOWN;
-
-    for (corner_iter = 0; corner_iter < (int)MENU_SLOT_COUNT; corner_iter++) {
-        sprite_id = *(int32 *)(menu_options + corner_iter * 4) * 3 +
-                    *(int32 *)(menu_state + corner_iter * 4) * 2;
-        if ((uint32)corner_iter == data_fd2_ui_menu_cursor_idx) {
-            sprite_id += data_fd2_dialog_blink_phase_oscillator;
+    for (slot = 0; slot < (int)MENU_SLOT_COUNT; slot++) {
+        sprite = sprite_groups[slot] * 3 + disabled_flags[slot] * 2;
+        if (slot == data_fd2_ui_menu_cursor_idx) {
+            sprite += data_fd2_dialog_blink_phase_oscillator;
         }
-        sprite_addr = (uint32)data_fd2_menu_dialog_box_sprite_sheet_ptr +
-            *(int32 *)((uint32)data_fd2_menu_dialog_box_sprite_sheet_ptr + sprite_id * 4);
-        fd2_blit_sprite_with_stride_setup(
-            panel_anchor + corner_offsets[corner_iter], sprite_addr, WORK_AREA_PITCH);
+        /* The sprite sheet starts with a table of dword offsets of its
+         * sprites from the start of the sheet. */
+        sprite_data = ((int32 *)data_fd2_menu_dialog_box_sprite_sheet_ptr)[sprite] +
+            data_fd2_menu_dialog_box_sprite_sheet_ptr;
+        sprite_offset = cursor_col + cursor_row * WORK_AREA_PITCH + slot_offsets[slot];
+        fd2_blit_sprite_with_stride_setup((uint32)(view_origin + sprite_offset),
+            (uint32)sprite_data, WORK_AREA_PITCH);
     }
 
-    if (saved_char_idx != CHAR_IDX_NONE) {
-        fd2_paint_char_sprite_at_world_pos(saved_char_idx);
+    if (cursor_char_idx != CHAR_IDX_NONE) {
+        fd2_paint_char_sprite_at_world_pos(cursor_char_idx);
     }
 }
 

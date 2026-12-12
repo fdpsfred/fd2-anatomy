@@ -419,7 +419,7 @@ void fd2_game_options_menu_loop(void);
 void fd2_select_first_enabled_menu_slot(int32 *menu_state);
 void fd2_maybe_load_speed_mode_sfx_bank(void);
 void fd2_maybe_free_speed_mode_sfx_bank(void);
-void fd2_repaint_settings_dialog_borders(uint32 menu_options, uint32 menu_state);
+void fd2_repaint_settings_dialog_borders(const int32 *sprite_groups, const int32 *disabled_flags);
 
 /* ---- src/ui_menu/menufld.c ---- */
 int /* enum field_command_result */ fd2_field_menu_status_save_load_quit_dispatch(void);
