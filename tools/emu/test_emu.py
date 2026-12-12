@@ -286,7 +286,16 @@ class CompareTest(unittest.TestCase):
         a = self.a
         seed = self.lin(a, emu.SEED)
         self.assertEqual(a.classify(seed), ("game", emu.SEED, 0))
-        self.assertEqual(a.classify(emu.RAM_SIZE + emu.BUF_STRIDE + 5), ("game", "buf1", 5))
+        # outside the snapshot's RAM only what the tool put there is game data: this spec has neither a
+        # buffer argument nor an allocating stub, so everything up there is a wild address, counted only
+        for wild in (emu.RAM_SIZE, emu.RAM_SIZE + emu.BUF_STRIDE + 5, emu.ARENA + 5, 0x28092810, 0xFFFFFFFF):
+            self.assertEqual(a.classify(wild), ("other", emu.WILD_NAME, 0), hex(wild))
+        bufs = side("orig", emu.Spec("f", args=[[0], "buf", "buf"], owners=self.spec.owners))
+        self.assertEqual(bufs.classify(emu.RAM_SIZE + emu.BUF_STRIDE + 5), ("game", "buf1", 5))
+        self.assertEqual(bufs.classify(emu.RAM_SIZE + 3 * emu.BUF_STRIDE - 1), ("game", "buf2", emu.BUF_STRIDE - 1))
+        self.assertEqual(bufs.classify(emu.RAM_SIZE + 5), ("other", emu.WILD_NAME, 0))        # argument 0 is a value
+        self.assertEqual(bufs.classify(emu.RAM_SIZE + 3 * emu.BUF_STRIDE), ("other", emu.WILD_NAME, 0))
+        self.assertEqual(bufs.classify(emu.ARENA + 5), ("other", emu.WILD_NAME, 0))
         blk = a.blocks[0]
         self.assertEqual(a.classify(blk[0] + 0x51), ("game", "*" + blk[2], 0x51))
         self.assertEqual(a.classify(a.lin("stack_low"))[0], "other")
@@ -344,8 +353,14 @@ class CompareTest(unittest.TestCase):
     def test_stubbed_calls_and_arena(self):
         a, b = self.a, self.b
         spec = emu.Spec("f", returns="void", stubs=[("malloc", "alloc", None), ("free", "plain", None)])
+        a, b = side("orig", spec), side("rebuild", spec)        # the arena is there for a spec that allocates
         self.assertEqual(a.classify(emu.ARENA + 5), ("game", emu.ARENA_NAME, 5))
-        self.assertEqual(a.classify(emu.ARENA - 1)[1], "buf%d" % (emu.MAX_BUFS - 1))
+        self.assertEqual(a.classify(emu.ARENA + emu.ARENA_SIZE - 1), ("game", emu.ARENA_NAME, emu.ARENA_SIZE - 1))
+        self.assertEqual(a.classify(emu.ARENA + emu.ARENA_SIZE), ("other", emu.WILD_NAME, 0))   # past the arena
+        self.assertEqual(a.classify(emu.ARENA - 1), ("other", emu.WILD_NAME, 0))                 # no buffer argument
+        # the extent is EmuRun.java's: it refuses a run that allocates more
+        java = (Path(emu.__file__).parent / "EmuRun.java").read_text(encoding="utf-8")
+        self.assertIn("ARENA_SIZE = 0x%XL;" % emu.ARENA_SIZE, java)
         K = "0,0,1"                 # a key of the sides' spec (its seed is read from it)
         row = lambda t, w=None, r=None: dict(self.row(w, r), t=t)
         ok = emu.compare(spec, a, b, {K: row("0,1*2")}, {K: row("0,1*2")}, {})
@@ -366,6 +381,26 @@ class CompareTest(unittest.TestCase):
         self.assertEqual(rep["unresolved"], {emu.ARENA_NAME: 1})
         self.assertEqual(emu.stub_trace(spec, ""), "-")
         self.assertEqual(emu.stub_trace(spec, "0,1,0", limit=2), "malloc, free ... (1 more)")
+
+    def test_wild_writes_are_counted_not_compared(self):
+        """A heap overrun of the original that ends in writes outside the snapshot's RAM (free() following a
+        clobbered block header to an address made of tile coordinates): both sides write a block address of
+        their own layout there. That is no game data; it is counted like any other heap byte."""
+        a, b = self.a, self.b
+        K = "0,0,1"
+        sa, sb = self.lin(a, emu.SEED), self.lin(b, emu.SEED)
+        wa = {sa: 1, 0x28092810: 0xE0, 0x28092811: 0xFC, 0x28092812: 0x19}
+        wb = {sb: 1, 0x28092810: 0xD0, 0x28092811: 0x1C, 0x28092812: 0x20}
+        rep = emu.compare(self.spec, a, b, {K: self.row(wa)}, {K: self.row(wb)}, {})
+        self.assertTrue(rep["ok"], rep)
+        self.assertEqual(rep["other_out"], {"orig": 3, "rebuild": 3})
+        # a game byte that differs next to them is still a mismatch
+        rep = emu.compare(self.spec, a, b, {K: self.row(wa)}, {K: self.row({**wb, sb: 2})}, {})
+        self.assertEqual(len(rep["behaviour_mismatch"]), 1)
+        # reads up there are counted too, never a live-in to check
+        rep = emu.compare(self.spec, a, b, {K: self.row({sa: 1}, {0x28092810: 5})}, {K: self.row({sb: 1})}, {})
+        self.assertTrue(rep["ok"], rep)
+        self.assertEqual(rep["other_in"], {"orig": 1, "rebuild": 0})
 
     def test_one_sided_preset_reads(self):
         """A byte the run itself set before it started (seed, patch) counts at that value."""

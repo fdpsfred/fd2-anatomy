@@ -94,7 +94,9 @@ CRT_ALIAS = {"stack_low": {"orig": "data_crt_stk_check_stack_limit", "rebuild": 
              "stack_top": {"orig": "data_crt_bootstrap_esp_at_entry", "rebuild": "_STACKTOP"}}
 ESP_MARGIN = 0x100              # entry ESP sits this far below the top of the stack
 ARENA = RAM_SIZE + 0x8000000    # blocks of the `alloc` and `dat` stubs (EmuRun.java), zero-filled
+ARENA_SIZE = 0x4000000          # the most one run may allocate (EmuRun.java ARENA_SIZE refuses more)
 ARENA_NAME = "arena"            # no game symbol is named so
+WILD_NAME = "wild"              # outside the snapshot's RAM and not a buffer or the arena of this spec
 MAX_BUFS = (ARENA - RAM_SIZE) // BUF_STRIDE
 DAT_DIR = REPO / "fd2_game_files"
 DAT_SIZE = "data_fd2_resource_last_loaded_resource_size"   # fd2_load_dat_resource leaves the size here
@@ -441,10 +443,17 @@ class Side:
         return c
 
     def _classify(self, lin: int) -> tuple:
-        if lin >= ARENA:
-            return "game", ARENA_NAME, lin - ARENA
         if lin >= RAM_SIZE:
-            return "game", "buf%d" % ((lin - RAM_SIZE) // BUF_STRIDE), (lin - RAM_SIZE) % BUF_STRIDE
+            # Outside the snapshot's RAM only what the tool put there for this spec is game data: the
+            # buffer of a `buf` argument, the arena when a stub allocates. Any other address is a wild
+            # one (the original's own overruns reach them: free() following a clobbered heap header);
+            # what lands there depends on the layout like any other heap byte, so it is only counted.
+            if ARENA <= lin < ARENA + ARENA_SIZE and any(k in ("alloc", "dat") for _, k, _ in self.spec.stubs):
+                return "game", ARENA_NAME, lin - ARENA
+            i = (lin - RAM_SIZE) // BUF_STRIDE
+            if lin < ARENA and i < len(self.spec.args) and self.spec.args[i] == "buf":
+                return "game", "buf%d" % i, (lin - RAM_SIZE) % BUF_STRIDE
+            return "other", WILD_NAME, 0
         st = self.layout.to_static(lin)
         if st is not None:
             if st[0] == 1:
