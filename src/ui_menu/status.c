@@ -1101,37 +1101,36 @@ void fd2_run_status_screen_member_menu(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_find_inventory_slot_with_item @ 0x31860  (5 callers)
+ * fd2_find_inventory_slot_with_item @ 0x31860
  *
- * Search runtime_char[char_idx]'s inventory for a slot holding item_id.
- * Iterates over the per-char usable slot count returned by
- * fd2_count_occupied_inventory_slots(char_idx); for each slot it reads the
- * slot's item id via fd2_get_inventory_slot_item_id(char_idx, slot) and
- * returns the first slot index whose item id equals item_id. Returns -1
- * when the usable count is 0 or no slot matches.
+ * Search the inventory of runtime_char[char_idx] for item_id. Only the
+ * first fd2_count_occupied_inventory_slots(char_idx) slots are read (one
+ * fd2_get_inventory_slot_item_id call per slot) and the SLOT_EMPTY flag
+ * is never tested, so the answer is exact only while the occupied slots
+ * are the first ones: otherwise an occupied slot past the count is
+ * missed and an empty slot inside it is matched on the id it still
+ * holds. Returns the first matching slot index, or
+ * INVENTORY_SLOT_NOT_FOUND when the char holds no item or none of the
+ * scanned slots matches.
  *
- * Used to detect whether a char carries a specific key item (promotion
- * key, plot item, the Sword that triggers the Lord-class path).
+ * The item id comes back zero-extended from one byte, so the 32-bit
+ * compare against item_id (0x31898) is a plain id test.
  *
- * Callers: fd2_run_class_promotion_menu_main,
- * fd2_build_promotion_candidates_with_targets, fd2_any_char_has_item,
- * fd2_chapter_21_end, fd2_chapter_event_handler_3d__ch26_wode_recruit.
- *
- * int __cdecl with the __CHK(0x1c) stack-probe prologue (compiler-
- * injected, not part of the source). fd2_get_inventory_slot_item_id
- * returns a zero-extended byte (MOVZX), so the full-EAX compare in the
- * asm is exactly a byte == item_id test.
+ * Callers use it as a "does this char carry the item" test (key items
+ * for class promotion, the 精靈契印 for 悠妮's summoner path, the
+ * chapter 21 collection items, the chapter 26 event item) and to find
+ * the slot to remove.
  * ---------------------------------------------------------------- */
 int fd2_find_inventory_slot_with_item(uint32 char_idx, uint32 item_id)
 {
-    int slot_count;
-    uint32 slot_iter;
+    int occupied_count;
+    int slot;
 
-    slot_count = fd2_count_occupied_inventory_slots(char_idx);
-    if (slot_count != 0) {
-        for (slot_iter = 0; (int)slot_iter < slot_count; slot_iter++) {
-            if (fd2_get_inventory_slot_item_id(char_idx, slot_iter) == item_id) {
-                return (int)slot_iter;
+    occupied_count = fd2_count_occupied_inventory_slots(char_idx);
+    if (occupied_count != 0) {
+        for (slot = 0; slot < occupied_count; slot++) {
+            if (fd2_get_inventory_slot_item_id(char_idx, slot) == item_id) {
+                return slot;
             }
         }
     }
