@@ -28,6 +28,7 @@ import shutil
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -636,6 +637,41 @@ class Queue(unittest.TestCase):
                 self.assertIn(calc[0], str(cm.exception))
                 self.assertIn("layer 2", str(cm.exception))
                 self.assertFalse((u / "workspace" / "fd2_build").exists())
+                # deferred instead: the deferral survives the checks before the build (the English check has
+                # nothing pending) and reaches the submission; build and comparison are stood in for
+                exe = u / Q.BUILD_EXE / "out" / "FD2.EXE"
+                exe.parent.mkdir(parents=True)
+                exe.write_bytes(b"x")
+
+                def cmp_of(different):
+                    return {"identical": False, "functions": {"different": different, "only_old": [], "only_new": [],
+                                                              "renamed": [], "affected_by_data": []},
+                            "data": {"different": [], "only_old": [], "only_new": [], "renamed": []}}
+                defer = [f"{calc[0]}=fd2_load_dat_resource"]
+                try:
+                    with mock.patch.object(Q, "build", lambda repo: ""), \
+                            mock.patch.object(Q, "compare", lambda *a: cmp_of([calc[0]])):
+                        sub = Q.submit("rr_test_x", u, MAIN_BRANCH, False, [f"{gap}=case"], layer2_pending=defer)
+                    self.assertEqual(sub["layer2_pending"], [{"func": calc[0], "stub": "fd2_load_dat_resource"}])
+                    self.assertEqual(json.loads((u / Q.SUBMISSION).read_text(encoding="utf-8"))["layer2_pending"],
+                                     sub["layer2_pending"])
+                    # affected and neither deferred nor specified: refused after the comparison; deferred
+                    # but not affected by this build: refused too
+                    with mock.patch.object(Q, "build", lambda repo: ""), \
+                            mock.patch.object(Q, "compare", lambda *a: cmp_of([calc[0], calc[-1]])):
+                        if len(calc) > 1:
+                            with self.assertRaises(SystemExit) as cm:
+                                Q.submit("rr_test_x", u, MAIN_BRANCH, False, [f"{gap}=case"], layer2_pending=defer)
+                            self.assertIn(calc[-1], str(cm.exception))
+                            self.assertNotIn(calc[0], str(cm.exception).split(";")[0])
+                    with mock.patch.object(Q, "build", lambda repo: ""), \
+                            mock.patch.object(Q, "compare", lambda *a: cmp_of([])):
+                        with self.assertRaises(SystemExit) as cm:
+                            Q.submit("rr_test_x", u, MAIN_BRANCH, False, [f"{gap}=case"], layer2_pending=defer)
+                        self.assertIn("does not affect", str(cm.exception))
+                finally:
+                    shutil.rmtree(u / "workspace" / "fd2_build")
+                    (u / Q.SUBMISSION).unlink(missing_ok=True)
                 C.git(u, "reset", "--hard", "HEAD~1")
             # the prototype of a function the unit reviewed does not have the definition's types: refused
             # before any build

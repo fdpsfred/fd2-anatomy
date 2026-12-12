@@ -334,7 +334,7 @@ def submit(unit: str, repo: Path, mainline: str, behavior_fix: bool, static_only
         if why not in REASONS or not FUNC.fullmatch(func):
             raise SystemExit(f"--static-only FUNC=case|nocaller: {s!r}")
         rows.append({"func": func, "reason": REASONS[why]})
-    pending = parse_layer2_pending(repo, unit, layer2_pending or [])
+    deferred = parse_layer2_pending(repo, unit, layer2_pending or [])
     head = C.git(repo, "rev-parse", "HEAD").stdout.strip()
     base = mainline_base(repo, mainline)
     if head == base:
@@ -360,7 +360,7 @@ def submit(unit: str, repo: Path, mainline: str, behavior_fix: bool, static_only
     # layer 2 holds on the fast path too: a computation function the unit rewrote has its spec (and so ran
     # layer 2), whatever the comparison will say; the affected ones are checked after the comparison
     nocaller = {r["func"] for r in rows if r["reason"] == REASONS["nocaller"]}
-    owed, _ = layer2_gaps(repo, reviewed_functions(files), {r["func"] for r in pending}, nocaller)
+    owed, _ = layer2_gaps(repo, reviewed_functions(files), {r["func"] for r in deferred}, nocaller)
     if owed:
         raise SystemExit("computation functions the unit reviewed without a layer 2 spec (rebuild_info/"
                          f"verification.md, layer 2 holds on the fast path too): {', '.join(owed)}; write "
@@ -383,7 +383,7 @@ def submit(unit: str, repo: Path, mainline: str, behavior_fix: bool, static_only
         raise SystemExit(err)
     with C.timed(unit, "submit-compare"):
         cmp = compare(repo, base, str(BUILD_EXE), "submit")
-    owed, idle = layer2_gaps(repo, set(code_compare.affected_functions(cmp)), {r["func"] for r in pending}, nocaller)
+    owed, idle = layer2_gaps(repo, set(code_compare.affected_functions(cmp)), {r["func"] for r in deferred}, nocaller)
     if owed:
         raise SystemExit("affected computation functions without a layer 2 spec (rebuild_info/verification.md, "
                          f"gate 2 item 4): {', '.join(owed)}; write {C.EMULATION_RECORDS}/<function>.md and run "
@@ -394,7 +394,7 @@ def submit(unit: str, repo: Path, mainline: str, behavior_fix: bool, static_only
     sub = {"unit": unit, "head": head, "base": base, "mainline": mainline, "behavior_fix": behavior_fix,
            "compare": cmp, "affected": sorted(code_compare.affected_functions(cmp)),
            "exe_sha256": sha256(repo / BUILD_EXE / "out" / "FD2.EXE"),
-           "headers": sorted(touched(files)), "static_only": rows, "layer2_pending": pending,
+           "headers": sorted(touched(files)), "static_only": rows, "layer2_pending": deferred,
            "gates_rerun": json.loads(returned.read_text(encoding="utf-8")) if returned.is_file() else None}
     p = repo / SUBMISSION
     p.parent.mkdir(parents=True, exist_ok=True)
