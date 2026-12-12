@@ -527,17 +527,23 @@ void fd2_chapter_23_post_action(uint32 event_arg)
 /* ----------------------------------------------------------------
  * fd2_chapter_25_post_action @ 0x20B14  (dispatched, 0 direct callers)
  *
- * Chapter 25 turn-cycle post-action handler. Reached via
+ * Chapter 25 turn-cycle post-action handler, reached only through
  * data_fd2_chapter_post_action_handler_table[24] (table @ 0x51B19,
- * indexed by current_chapter_id). The dispatch site invokes the handler
- * with no real arguments; event_arg is the Watcom __CHK-prologue artifact
- * and is unused by the body.
+ * indexed by current_chapter_id). The dispatch site pushes one cdecl
+ * argument (0x1197A PUSH ESI) and cleans it with ADD ESP,4 (0x11982);
+ * the body never reads it.
  *
- * Runs the default win/lose check (fd2_check_battle_end_condition), then
- * adds a single lose-condition override: if the protected char
- * runtime_char[0x10] is dead, set game_event_flag (0x53ECC) to 1 (LOSE).
- * Deadness is queried through fd2_check_char_is_dead (runtime_char[idx].flags
- * bit0); the body reads no bFlags inline.
+ * Runs the default win/lose check, then adds one extra defeat condition:
+ * if Saint Kolas (character id 0x1A) is dead, the battle end code is
+ * overwritten with BATTLE_END_DEFEAT.
+ *
+ * Battle slot 0x10 is an index into the battle runtime_char array, not a
+ * character id (character id 0x10 is Kailas). Chapter
+ * 25's FDFIELD.DAT battle header gives 16 player slots (0..0xF), so
+ * fd2_load_chapter_battle_data starts the free-slot count at 0x10 and
+ * then places spawn group 0, whose first record is Saint Kolas (player
+ * team, level 18); he lands in slot 0x10. The value is fixed by that
+ * chapter's data, so it stays a literal.
  * ---------------------------------------------------------------- */
 void fd2_chapter_25_post_action(uint32 event_arg)
 {
@@ -545,6 +551,7 @@ void fd2_chapter_25_post_action(uint32 event_arg)
 
     fd2_check_battle_end_condition();
 
+    /* battle slot 0x10 = Saint Kolas (see header) */
     if (fd2_check_char_is_dead(0x10) != 0) {
         data_fd2_battle_end_code = BATTLE_END_DEFEAT;
     }
