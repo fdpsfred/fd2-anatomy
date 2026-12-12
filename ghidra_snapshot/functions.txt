@@ -2133,13 +2133,14 @@
     var Stack[-0x18]:1 | /byte | var_18
 0002c9ec | 0xeb | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_tick_walk_step_footstep_sfx(uint walking_char_idx)
     var DF:1 | /byte | tmp_byte
+    var EAX:4 | /undefined4 | is_flying_or_sfx_id
     var EAX:4 | /uint | tick_div
     var ECX:4 | /uint | sfx_id_or_iter
     var EDI:4 | /uint | stack_dst
     var ESI:4 | /uint | src_dword_ptr
     var HASH:5ff842bbd6:1 | /undefined1 | table_byte
-    var Stack[-0x2c]:32 | /byte[32] | job_modifier_tbl
-    var Stack[-0xc]:4 | /uint | divisor
+    var Stack[-0x2c]:32 | /byte[32] | cadence_class_by_job
+    var Stack[-0xc]:4 | /uint | period
 0002cad7 | 0x49a | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_chapter_transition_menu(void)
     var BX:2 | /ushort | saved_tick
     var EAX:4 | /void * | fp
