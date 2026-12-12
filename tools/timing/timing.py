@@ -657,40 +657,7 @@ def allocation_marks(snap: Snap, funcs: list, rows: list) -> dict:
     return marks
 
 
-def ret_pop(ram: bytes, entry: int, lo: int, hi: int, name: str) -> int:
-    """Bytes a function pops off the stack itself (its RET n), from its code in RAM: every RET
-    reachable from the entry by direct control flow (inside the code object [lo, hi), CALLs not
-    entered; a JMP out of the function's own range is followed, since Watcom functions may end
-    in a jump to an epilogue shared with another function) must agree. A path that leaves by an
-    indirect JMP cannot be followed: the function is then refused."""
-    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
-    pops, todo, seen = set(), [entry], set()
-    while todo:
-        a = todo.pop()
-        while a not in seen:
-            if not lo <= a < hi:
-                raise ValueError("%s: control flow leaves the code object at 0x%X" % (name, a))
-            seen.add(a)
-            ins = next(md.disasm(ram[a:a + 16], a), None)
-            if ins is None:
-                raise ValueError("%s: undecodable instruction at 0x%X" % (name, a))
-            mn, b = ins.mnemonic, ins.bytes
-            if mn in ("ret", "retn"):
-                pops.add(struct.unpack_from("<H", b, 1)[0] if b[0] == 0xC2 else 0)
-                break
-            if mn in ("iret", "iretd", "retf", "hlt", "int3"):
-                break                               # this path does not return to the caller
-            if mn == "jmp":
-                if not ins.op_str.startswith("0x"):
-                    raise ValueError("%s: indirect jump at 0x%X" % (name, a))
-                a = int(ins.op_str, 16)
-                continue
-            if mn.startswith("j") or mn.startswith("loop"):
-                todo.append(int(ins.op_str, 16))
-            a += ins.size
-    if len(pops) != 1:
-        raise ValueError("%s: RETs pop %s bytes" % (name, sorted(pops) or "no RET:"))
-    return pops.pop()
+ret_pop = E.ret_pop     # bytes a function pops off the stack itself (its RET n)
 
 
 def track_items(items: list, snap: Snap) -> tuple:

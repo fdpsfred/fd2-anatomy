@@ -47,9 +47,11 @@ import argparse
 import bisect
 import concurrent.futures
 import gzip
+import hashlib
 import json
 import re
 import shutil
+import struct
 import sys
 import urllib.parse
 import urllib.request
@@ -91,6 +93,12 @@ GAME_PREFIX = "data_fd2_"
 CRT_ALIAS = {"stack_low": {"orig": "data_crt_stk_check_stack_limit", "rebuild": "_STACKLOW"},
              "stack_top": {"orig": "data_crt_bootstrap_esp_at_entry", "rebuild": "_STACKTOP"}}
 ESP_MARGIN = 0x100              # entry ESP sits this far below the top of the stack
+ARENA = RAM_SIZE + 0x8000000    # blocks of the `alloc` and `dat` stubs (EmuRun.java), zero-filled
+ARENA_NAME = "arena"            # no game symbol is named so
+MAX_BUFS = (ARENA - RAM_SIZE) // BUF_STRIDE
+DAT_DIR = REPO / "fd2_game_files"
+DAT_SIZE = "data_fd2_resource_last_loaded_resource_size"   # fd2_load_dat_resource leaves the size here
+STUB_KINDS = ("plain", "eax", "alloc", "dat")
 EXCEPTION_SECTION = "## 函式級模擬差分"
 # returns: how many low bits of EAX are the return value (value = all 32; void = none)
 RETURN_BITS = {"void": 0, "8": 8, "16": 16, "32": 32, "value": 32}
@@ -241,6 +249,7 @@ class Spec:
     patches: list = field(default_factory=list)     # (deref, name, off, bytes)
     owners: list = field(default_factory=list)
     pointers: set = field(default_factory=set)      # (NAME or *OWNER, off)
+    stubs: list = field(default_factory=list)       # (function, kind of STUB_KINDS, eax value or None)
     maxsteps: int = 2_000_000
 
 
@@ -305,6 +314,22 @@ def parse_spec(md: str, where: str) -> Spec:
                 ref, _, val = rest.partition("=")
                 deref, name, off = parse_ref(ref)
                 spec.patches.append((deref, name, off, bytes.fromhex(val)))
+            elif key == "stub":
+                f = rest.split()
+                if not 1 <= len(f) <= 2:
+                    raise ValueError("stub FUNCTION [eax=VALUE|alloc|dat]")
+                kind, value = (f[1] if len(f) == 2 else "plain"), None
+                if kind.startswith("eax="):
+                    m = BUF_NAME.match(kind[4:])
+                    value = ("buf", int(m.group(1))) if m else value_range(kind[4:])
+                    if not m and len(value) != 1:
+                        raise ValueError("stub FUNCTION eax=VALUE takes one value or bufN")
+                    kind, value = "eax", value if m else value[0]
+                elif kind not in ("plain", "alloc", "dat") or len(f) == 2 and kind == "plain":
+                    raise ValueError("stub FUNCTION [eax=VALUE|alloc|dat]")
+                if any(s[0] == f[0] for s in spec.stubs) or f[0] == spec.function:
+                    raise ValueError("%s is stubbed twice or is the function under test" % f[0])
+                spec.stubs.append((f[0], kind, value))
             elif key == "owner":
                 spec.owners.append(rest)
             elif key == "pointer":
@@ -318,6 +343,13 @@ def parse_spec(md: str, where: str) -> Spec:
             raise ValueError("%s: emu line %d: %s" % (where, n, e)) from None
     if spec is None or not spec.snapshots:
         raise ValueError("%s: needs function and snapshots" % where)
+    if len(spec.args) > MAX_BUFS:
+        raise ValueError("%s: more than %d arguments" % (where, MAX_BUFS))
+    for name, kind, value in spec.stubs:
+        if kind == "eax" and isinstance(value, tuple) and (
+                value[1] >= len(spec.args) or spec.args[value[1]] != "buf"):
+            raise ValueError("%s: stub %s eax=buf%d: bufN is the buffer of argument N (an `arg buf` "
+                             "line)" % (where, name, value[1]))
     for o, _ in spec.pointers:
         if o.startswith("*") and o[1:] not in spec.owners:
             raise ValueError("%s: pointer field in %s, which is not an owner" % (where, o))
@@ -409,6 +441,8 @@ class Side:
         return c
 
     def _classify(self, lin: int) -> tuple:
+        if lin >= ARENA:
+            return "game", ARENA_NAME, lin - ARENA
         if lin >= RAM_SIZE:
             return "game", "buf%d" % ((lin - RAM_SIZE) // BUF_STRIDE), (lin - RAM_SIZE) % BUF_STRIDE
         st = self.layout.to_static(lin)
@@ -444,6 +478,8 @@ class Side:
     def resolve(self, name: str, off: int):
         """Linear address of a game location NAME+off / *OWNER+off / bufN+off in this snapshot,
         or None when this side has no such name."""
+        if name == ARENA_NAME:
+            return ARENA + off
         if BUF_NAME.match(name):
             return RAM_SIZE + int(name[3:]) * BUF_STRIDE + off
         if name.startswith("*"):
@@ -486,9 +522,10 @@ class Side:
 
     def initial(self, name: str, off: int, preset: dict | None = None):
         """The value a run started with at a normalised game location, as the compare renders
-        it: the snapshot's byte, or what `preset` wrote there before the run."""
+        it: the snapshot's byte, or what `preset` wrote there before the run. None for the arena:
+        what a block held when the run read it (zero, or a loaded resource) is not known here."""
         lin = self.resolve(name, off)
-        if lin is None:
+        if lin is None or name == ARENA_NAME:
             return None
         preset = preset or {}
         at = lambda a: preset.get(a, self.byte(a))
@@ -529,6 +566,78 @@ def run_keys(spec: Spec) -> list:
             for k, v in combos for s in seeds]
 
 
+def ret_pop(ram: bytes, entry: int, lo: int, hi: int, name: str) -> int:
+    """Bytes a function pops off the stack itself (its RET n), from its code in RAM: every RET
+    reachable from the entry by direct control flow (inside the code object [lo, hi), CALLs not
+    entered; a JMP out of the function's own range is followed, since Watcom functions may end
+    in a jump to an epilogue shared with another function) must agree. A path that leaves by an
+    indirect JMP cannot be followed: the function is then refused."""
+    import capstone
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    pops, todo, seen = set(), [entry], set()
+    while todo:
+        a = todo.pop()
+        while a not in seen:
+            if not lo <= a < hi:
+                raise ValueError("%s: control flow leaves the code object at 0x%X" % (name, a))
+            seen.add(a)
+            ins = next(md.disasm(ram[a:a + 16], a), None)
+            if ins is None:
+                raise ValueError("%s: undecodable instruction at 0x%X" % (name, a))
+            mn, b = ins.mnemonic, ins.bytes
+            if mn in ("ret", "retn"):
+                pops.add(struct.unpack_from("<H", b, 1)[0] if b[0] == 0xC2 else 0)
+                break
+            if mn in ("iret", "iretd", "retf", "hlt", "int3"):
+                break                               # this path does not return to the caller
+            if mn == "jmp":
+                if not ins.op_str.startswith("0x"):
+                    raise ValueError("%s: indirect jump at 0x%X" % (name, a))
+                a = int(ins.op_str, 16)
+                continue
+            if mn.startswith("j") or mn.startswith("loop"):
+                todo.append(int(ins.op_str, 16))
+            a += ins.size
+    if len(pops) != 1:
+        raise ValueError("%s: RETs pop %s bytes" % (name, sorted(pops) or "no RET:"))
+    return pops.pop()
+
+
+def stub_lines(side: Side, spec: Spec, dat_dir: Path = None) -> list:
+    """The job lines of the spec's stubs on one side."""
+    lines = []
+    kinds = {k for _, k, _ in spec.stubs}
+    if kinds & {"alloc", "dat"}:
+        lines.append("arena %x" % ARENA)
+    if "dat" in kinds:
+        files = sorted(p for p in (dat_dir or DAT_DIR).iterdir() if p.suffix.upper() == ".DAT")
+        if not files:
+            raise ValueError("no DAT file in %s" % (dat_dir or DAT_DIR))
+        lines += ["dat %s %s" % (p.name.upper(), p.as_posix()) for p in files]
+    code = next(o for o in side.layout.objects if o.number == 1)
+    for i, (name, kind, value) in enumerate(spec.stubs):
+        a = side.lin(name)
+        pop = ret_pop(side.ram, a, code.runtime_base, code.runtime_base + code.size, name)
+        if kind == "eax":
+            kind = "eax=%x" % (RAM_SIZE + value[1] * BUF_STRIDE if isinstance(value, tuple) else value)
+        elif kind == "dat":
+            kind = "dat=%x" % side.lin(DAT_SIZE)
+        lines.append("stub %x %x %d %s" % (a, pop, i, kind))
+    return lines
+
+
+def dat_canonical(body: str) -> tuple:
+    """origout.run's view of a job: what identifies it names each DAT file by its content, not
+    by where this checkout keeps it."""
+    out = []
+    for line in body.splitlines():
+        f = line.split(" ", 2)
+        if f[0] == "dat":
+            line = "dat %s sha256=%s" % (f[1], hashlib.sha256(Path(f[2]).read_bytes()).hexdigest())
+        out.append(line)
+    return body, "\n".join(out) + "\n", lambda text: text
+
+
 def write_job(side: Side, spec: Spec, ram_path: Path, out: Path, job: Path,
               extra: list = ()) -> int:
     lo, hi = side.dword(side.lin("stack_low")), side.dword(side.lin("stack_top"))
@@ -540,6 +649,7 @@ def write_job(side: Side, spec: Spec, ram_path: Path, out: Path, job: Path,
              "entry %x" % side.lin(spec.function), "esp %x" % esp, "maxsteps %d" % spec.maxsteps,
              "norecord %x %x" % (lo, hi),
              "norecord %x %x" % (code.runtime_base, code.runtime_base + code.size)]
+    lines += stub_lines(side, spec)
     for lin, b in sorted(side.patch_bytes().items()):
         lines.append("common %x %02x" % (lin, b))
     for deref, name, off, val in extra:
@@ -570,10 +680,10 @@ def read_output(path: Path) -> dict:
     rows = {}
     for line in path.read_text(encoding="utf-8").splitlines():
         f = line.split("\t")
-        if len(f) != 6:
+        if len(f) != 7:
             raise ValueError("%s: bad line %r" % (path, line[:120]))
         rows[f[0]] = {"status": f[1], "eax": f[2], "steps": int(f[3]),
-                      "w": parse_stretches(f[4]), "r": parse_stretches(f[5])}
+                      "w": parse_stretches(f[4]), "r": parse_stretches(f[5]), "t": f[6]}
     return rows
 
 
@@ -613,6 +723,8 @@ def compare(spec: Spec, a: Side, b: Side, ra: dict, rb: dict, ignore: dict) -> d
         ret = int(x["eax"], 16) & mask
         if ret != int(y["eax"], 16) & mask:
             diffs.append("eax %s | %s" % (x["eax"], y["eax"]))
+        if x.get("t", "") != y.get("t", ""):
+            diffs.append("stubbed calls %s | %s" % tuple(stub_trace(spec, r.get("t", "")) for r in (x, y)))
         if xo != yo:
             diffs += ["out %s+%x: %s | %s" % (n, o, xo.get((n, o)), yo.get((n, o)))
                       for n, o in sorted(set(xo) | set(yo)) if xo.get((n, o)) != yo.get((n, o))][:8]
@@ -639,6 +751,14 @@ def compare(spec: Spec, a: Side, b: Side, ra: dict, rb: dict, ignore: dict) -> d
     rep["steps"] = {s: [min(v), max(v)] for s, v in steps.items() if v}
     rep["ok"] = not (rep["behaviour_mismatch"] or rep["input_inconsistent"] or rep["not_ok"])
     return rep
+
+
+def stub_trace(spec: Spec, t: str, limit: int = 12) -> str:
+    """EmuRun's call trace with the stubs' names, cut to its first `limit` items."""
+    items = [i for i in t.split(",") if i]
+    named = ["%s%s" % (spec.stubs[int(i.split("*")[0])][0], "*" + i.split("*")[1] if "*" in i else "")
+             for i in items[:limit]]
+    return ", ".join(named) + (" ... (%d more)" % (len(items) - limit) if len(items) > limit else "") or "-"
 
 
 def print_report(ch: int, rep: dict) -> None:
@@ -695,7 +815,7 @@ def run_function(spec: Spec, chs: list, snap_dir: Path = SNAP, out_dir: Path | N
             marker = "EmuRun runs=%d " % n
             if s == "orig":
                 how = O.run(HERE / "EmuRun.java", marker, OUT_NAMESPACE, snap_label(ch),
-                            side.ram, job, post_script, both=both)
+                            side.ram, job, post_script, canonical=dat_canonical, both=both)
             else:
                 O.run_script(post_script, HERE / "EmuRun.java", job, marker)
             raw[s] = read_output(out)

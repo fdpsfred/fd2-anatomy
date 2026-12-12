@@ -185,7 +185,21 @@ class SpecTest(unittest.TestCase):
                            "seed 0, 0xFFFF\n```", "t")
         self.assertEqual(s.args, [[0, 1, 2, 0xFFFFFFFE, 0xFFFFFFFF, 7]])
         self.assertEqual(s.seeds, [0, 0xFFFF])
-        for bad in ["```emu\nfunction f\nsnapshots 1\narg 0-2,2-3\n```",        # 2 twice
+        # stubs: a call that is not executed, with what it returns
+        s = emu.parse_spec("```emu\nfunction f\nsnapshots 1\narg buf\nstub a\nstub b eax=0x10\n"
+                           "stub c eax=buf0\nstub d alloc\nstub e dat\n```", "t")
+        self.assertEqual(s.stubs, [("a", "plain", None), ("b", "eax", 16), ("c", "eax", ("buf", 0)),
+                                   ("d", "alloc", None), ("e", "dat", None)])
+        for bad in ["```emu\nfunction f\nsnapshots 1\nstub\n```",
+                    "```emu\nfunction f\nsnapshots 1\nstub a plain\n```",
+                    "```emu\nfunction f\nsnapshots 1\nstub a eax\n```",
+                    "```emu\nfunction f\nsnapshots 1\nstub a eax=1-2\n```",
+                    "```emu\nfunction f\nsnapshots 1\nstub a eax=0x100000000\n```",
+                    "```emu\nfunction f\nsnapshots 1\nstub a eax=buf0\n```",      # no `arg buf`
+                    "```emu\nfunction f\nsnapshots 1\nstub a alloc 1\n```",
+                    "```emu\nfunction f\nsnapshots 1\nstub a\nstub a eax=1\n```",
+                    "```emu\nfunction f\nsnapshots 1\nstub f\n```",                # the function itself
+                    "```emu\nfunction f\nsnapshots 1\narg 0-2,2-3\n```",        # 2 twice
                     "```emu\nfunction f\nsnapshots 1\narg 0-2,\n```",
                     "```emu\nfunction f\nsnapshots 1\narg 0-0x100000000\n```",  # not 32 bits
                     "```emu\nfunction f\nsnapshots 1\narg -1\n```",
@@ -217,6 +231,24 @@ class SpecTest(unittest.TestCase):
         self.assertEqual([(k, v) for k, v, _ in emu.run_keys(s)],
                          [("1,0,-", [1, 0]), ("1,1,-", [1, 1]),
                           ("ffffffff,0,-", [0xFFFFFFFF, 0]), ("ffffffff,1,-", [0xFFFFFFFF, 1])])
+
+    def test_dat_files_are_identified_by_content(self):
+        # the original's kept output must not depend on where a checkout keeps the DAT files
+        with tempfile.TemporaryDirectory() as d:
+            a, b = Path(d) / "a", Path(d) / "b"
+            for x in (a, b):
+                x.mkdir()
+                (x / "X.DAT").write_bytes(b"content")
+            job = lambda x: "entry 1\ndat X.DAT %s\nstub 1 0 0 dat=2\n" % (x / "X.DAT").as_posix()
+            run_a, fp_a, restore = emu.dat_canonical(job(a))
+            self.assertEqual(run_a, job(a))                     # what runs keeps the path
+            self.assertEqual(restore("out"), "out")
+            self.assertNotIn(a.as_posix(), fp_a)
+            self.assertEqual(fp_a, emu.dat_canonical(job(b))[1])
+            (b / "X.DAT").write_bytes(b"changed")
+            self.assertNotEqual(fp_a, emu.dat_canonical(job(b))[1])
+        plain = "entry 1\ncommon 2 00\nrun 0,- 0\n"
+        self.assertEqual(emu.dat_canonical(plain)[1], plain)    # a job without stubs is unchanged
 
     def test_exceptions(self):
         self.assertIn("data_fd2_battle_pathfind_step_stack", emu.load_exceptions())
@@ -309,6 +341,32 @@ class CompareTest(unittest.TestCase):
         self.assertTrue(rep["ok"])
         self.assertEqual(rep["other_out"], {"orig": 0, "rebuild": 1})
 
+    def test_stubbed_calls_and_arena(self):
+        a, b = self.a, self.b
+        spec = emu.Spec("f", returns="void", stubs=[("malloc", "alloc", None), ("free", "plain", None)])
+        self.assertEqual(a.classify(emu.ARENA + 5), ("game", emu.ARENA_NAME, 5))
+        self.assertEqual(a.classify(emu.ARENA - 1)[1], "buf%d" % (emu.MAX_BUFS - 1))
+        K = "0,0,1"                 # a key of the sides' spec (its seed is read from it)
+        row = lambda t, w=None, r=None: dict(self.row(w, r), t=t)
+        ok = emu.compare(spec, a, b, {K: row("0,1*2")}, {K: row("0,1*2")}, {})
+        self.assertTrue(ok["ok"], ok)
+        rep = emu.compare(spec, a, b, {K: row("0,1*2")}, {K: row("0,1")}, {})   # one free less
+        self.assertEqual(len(rep["behaviour_mismatch"]), 1)
+        self.assertIn("malloc, free*2 | malloc, free", rep["behaviour_mismatch"][0][1][0])
+        rep = emu.compare(spec, a, b, {K: row("0,1")}, {K: row("1,0")}, {})     # another order
+        self.assertEqual(len(rep["behaviour_mismatch"]), 1)
+        # what a run writes into a block is compared; a block byte only one side read is not
+        # checkable (the block's content is not in the snapshot) and is counted
+        w = {emu.ARENA + 0x20: 7}
+        self.assertTrue(emu.compare(spec, a, b, {K: row("0", w)}, {K: row("0", w)}, {})["ok"])
+        rep = emu.compare(spec, a, b, {K: row("0", w)}, {K: row("0", {emu.ARENA + 0x20: 8})}, {})
+        self.assertEqual(len(rep["behaviour_mismatch"]), 1)
+        rep = emu.compare(spec, a, b, {K: row("0", r={emu.ARENA + 3: 9})}, {K: row("0")}, {})
+        self.assertTrue(rep["ok"], rep)
+        self.assertEqual(rep["unresolved"], {emu.ARENA_NAME: 1})
+        self.assertEqual(emu.stub_trace(spec, ""), "-")
+        self.assertEqual(emu.stub_trace(spec, "0,1,0", limit=2), "malloc, free ... (1 more)")
+
     def test_one_sided_preset_reads(self):
         """A byte the run itself set before it started (seed, patch) counts at that value."""
         spec = emu.parse_spec(MAGIC.replace("seed 0-1\n", "seed 0-1\npatch %s+0x2=7f\n" % RESIST),
@@ -396,6 +454,56 @@ class GhidraRunTest(unittest.TestCase):
         self.assertTrue(readers)
         self.assertTrue(bad)
         self.assertTrue(bad <= readers, (bad, readers))
+
+    def test_stubs_allocate_and_load_real_dat(self):
+        """fd2_load_chapter_background_layers in its chapter 18 branch: malloc, two
+        fd2_load_dat_resource of FDOTHER.DAT decoded by the real fd2_rle_blit_sprite, free. The
+        bytes the function read from the loaded blocks are the bytes of the real file, taken
+        here by this test's own reading of the archive."""
+        import struct
+        hdr = lambda name: int(emu.re.search(r"\b%s\s*=\s*(0x[0-9A-Fa-f]+|\d+)" % name, "".join(
+            p.read_text(encoding="utf-8") for p in (REPO / "src" / "include").glob("*.h"))).group(1), 0)
+        ch18, top = hdr("CH18"), hdr("FDOTHER_CH18_BG_TOP")
+        size = hdr("PARALLAX_BG_WIDTH_CH18_CH28") * hdr("PARALLAX_BG_HEIGHT_CH18")
+        text = ("```emu\nfunction fd2_load_chapter_background_layers\nreturns void\nsnapshots %d\n"
+                "patch data_fd2_chapter_current_chapter_id+0=%s\nstub malloc alloc\nstub free\n"
+                "stub fd2_load_dat_resource dat\nmaxsteps 40000000\n```"
+                % (CH, struct.pack("<I", ch18).hex()))
+        spec = emu.parse_spec(text, "t")
+        out = TEST / "out" / "stubs"
+        rep = emu.run_function(spec, [CH], SNAP, out, both=True)[CH]
+        self.assertTrue(rep["ok"], rep)
+        self.assertEqual(rep["status"], {"orig ok": 1, "rebuild ok": 1})
+        d = (REPO / "fd2_game_files" / "FDOTHER.DAT").read_bytes()
+        res = []
+        for i in (top, top + 1):
+            s, e = struct.unpack_from("<II", d, i * 4 + 6)
+            res.append(d[s:e])
+        al = lambda n: max(16, (n + 15) & ~15)
+        b1 = emu.ARENA + al(size)                   # after the malloc'ed picture
+        b2 = b1 + al(len(res[0]))
+        for name in emu.SIDES:
+            (row,) = emu.read_output(out / ("ch%02d.%s.tsv" % (CH, name))).values()
+            self.assertEqual(row["status"], "ok")
+            self.assertTrue(emu.stub_trace(spec, row["t"], 99).endswith(
+                "malloc, fd2_load_dat_resource*2, free"), row["t"])
+            read = {a: v for a, v in row["r"].items() if a >= emu.ARENA}
+            self.assertGreater(len(read), 1000)
+            for a, v in read.items():               # nothing but the two resources is read
+                blk, base = (res[0], b1) if a < b2 else (res[1], b2)
+                self.assertGreaterEqual(a, b1)
+                self.assertEqual(v, blk[a - base], "%s arena+%x" % (name, a - emu.ARENA))
+            self.assertIn(b1, read)
+            self.assertIn(b2, read)
+            wrote = [a for a in row["w"] if emu.ARENA <= a < b1]
+            self.assertGreater(len(wrote), 1000)                    # the decoded picture
+            lin = side(name, spec).lin(emu.DAT_SIZE)
+            self.assertEqual(bytes(row["w"][lin + k] for k in range(4)), struct.pack("<I", len(res[1])))
+        # the same job with no stubs cannot run: the real loader needs DOS
+        bare = emu.parse_spec(text.replace("stub fd2_load_dat_resource dat\n", ""), "t")
+        rep = emu.run_function(bare, [CH], SNAP, TEST / "out" / "nostub", both=True)[CH]
+        self.assertFalse(rep["ok"])
+        self.assertEqual(len(rep["not_ok"]), 1)
 
     def test_cached_original_equals_both(self):
         """Every tests/emu/ spec: with the original's output from the shared cache, the report
