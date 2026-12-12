@@ -101,8 +101,10 @@
 00011506 | 0xb0 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_save_runtime_char_to_template(void)
     var AL:1 | /byte | is_dead
     var EAX:4 | /uint | char_id
-    var EBX:4 | /uint | tmpl_ptr
-    var EDI:4 | /uint | rt_char
+    var EBP:4 | /int | unit_idx
+    var EBX:4 | /fd2/common/runtime_char * | roster_entry
+    var EDI:4 | /fd2/common/runtime_char * | unit
+    var ESI:4 | /int | roster_idx
 000115b6 | 0x231 | __cdecl | USER_DEFINED | 0x0 | - | - | target_select_result __cdecl fd2_wait_for_action_target_input(target_select_mode mode, uint n_options, byte * pTarget_array)
     var AL:1 | /byte | current_target_or_job
     var AL:1 | /byte | scancode_byte

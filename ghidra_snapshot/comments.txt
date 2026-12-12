@@ -432,29 +432,27 @@ Second entry L_set_runtime_char_evade_alt_4 at 0x114FF skips the evade store; fd
 src/ writes the store and the epilogue inside each entrant; see rebuild_info/records/ghidra/no_src.tsv.
 
 === 00011506 [PLATE]
-fd2_save_runtime_char_to_template — persist battle-runtime char state back into menu/template roster array at chapter end.
+fd2_save_runtime_char_to_template @ 0x11506 (24 callers)
 
-Body:
-  __CHK(0x20);
-  for rt_idx = 0; rt_idx < party_member_count; rt_idx++:
-    rt_char = &runtime_char_array[rt_idx];                  // 0x50-byte stride
-    for tmpl_idx = 0; tmpl_idx < menu_party_member_count; tmpl_idx++:
-      tmpl = menu_party_roster_buffer + tmpl_idx * 0x50;    // 0x53BF7 base ptr
-      if (rt_char[+8] /*char_id*/ == tmpl[+8]):           // match by char_id
-        // SPECIAL: never overwrite template entry for char 0 (索爾) if he's dead in battle
-        if (tmpl[+8] == 0 && fd2_check_char_is_dead(rt_idx)):
-          continue;
-        memmove(tmpl, rt_char, 0x50);                       // copy whole 0x50-byte struct
-        memset(tmpl + 0x22, 0, 6);                          // clear status_flags (poison/sleep/etc. don't persist)
-        tmpl[+5] (bFlags) &= 1;                             // preserve only dead-bit, drop other transient flags
-        if (tmpl[+5] != 1):                                 // if not dead, sync wHP_current <- wHP_max
-          tmpl[+0x40] (wHP_current) = tmpl[+0x42] (wHP_max);
-        tmpl[+0x44] (wMP_current) = tmpl[+0x46] (wMP_max);  // always restore full MP
-        fd2_recompute_runtime_char_total_stats(tmpl_idx);   // re-derive AP/DP/DX/Evade aggregates
+Writes the battlefield state of every unit back into the party
+roster at chapter end. Every unit in the battlefield array (all
+teams) is matched against every roster entry by char_id; for each
+match the whole runtime_char record is copied over the roster
+entry, then:
+  - every status_turns slot (AP/DP/DX boosts, poison, paralysis,
+    silence) is cleared;
+  - every flag except CHARFLAG_DEAD is cleared;
+  - hp_current is refilled to hp_max unless the unit is dead;
+  - mp_current is always refilled to mp_max;
+  - fd2_recompute_runtime_char_total_stats rederives the totals
+    of that roster entry.
 
-Special-case rationale: char 0 (索爾) dead in battle -> don't propagate (chapter end revives him or branches to game over). All other chars: copy as-is, status effects cleared, HP restored to max if alive, MP always restored.
+Exception: when the matched unit is 索爾 (CHAR_SOL) and he is dead
+on the battlefield (fd2_check_char_is_dead), his roster entry is
+left untouched.
 
-Called by every chapter_NN_end handler before chapter advance (one of the standard 3-call tail: save_template + init_growth_char + chapter_id++).
+Called by the chapter_NN_end handlers of chapters 1-5, 7, 10-21,
+23-27 and 29.
 
 === 0001153b [PLATE]
 AUTO-CREATED Phase F.
