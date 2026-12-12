@@ -1115,36 +1115,23 @@ void fd2_chapter_event_handler_19__ch7_first_time(uint32 event_arg)
 
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_1a__ch7_char_cond @ 0x3499B
- *   -- Chapter 7 tile-step event slot 0 (tile-step event_type 0x00),
- *     dispatched as idx 0x1A of the per-event handler table at 0x51B91.
  *
- * char-conditional, tile-step variant. Unlike the turn-event handlers in
- * this group (which ignore their dispatch arg), this tile-step handler
- * reads the dispatch arg as the id of the char who stepped onto the
- * trigger tile and gates on that char's team: the beat fires only when a
- * non-enemy (team != 0, i.e. an NPC or player unit) steps on the tile.
- * When it fires it disarms the per-event AI/dialog control flag (low 4
- * bits of combat_aux_block[0xD]) by writing 0 across chars 0x09..0x1B
- * (19 chars) and consumes tile-event slot 0x10. No dialog. The only
- * branch is the team gate; no RNG, no numeric computation, and no
- * CALL-return value is used.
+ * Chapter 7 tile event: when a unit not on TEAM_ENEMY steps on the
+ * trigger tile, set the AI class of runtime_char slots 9..0x1B (19
+ * slots) to AI_CLASS_ATTACK_SEEK_ADVANCE (class 0; the flag bits of
+ * ai_class are kept) and set entry 0x10 of the tile event fired-flag
+ * array. An enemy stepping on the tile does nothing.
  *
- * void __cdecl(uint stepping_char_id) per the tile-step dispatch hooks:
- * the stepping char id arrives as a single stack arg (the table at
- * 0x51B91 is uniform 1-arg cdecl, but tile-step slots pass the stepping
- * char id rather than the unread turn-event arg). EBX is not touched; the
- * __CHK(0x10) stack-probe prologue is compiler-injected and omitted here.
- *
- * The pointer global data_fd2_field_map_tile_event_consumed_flags_ptr
- * holds the base of the 0x20-byte tile-event consumed-flags block; this
- * handler consumes byte [0x10] of that block (the same slot whose
- * consumption gates the second-stage handler_19 @ 0x34924).
- *
- * Walkthrough SOT: chapters/chapter_07.md
+ * Runs as idx 0x1A of the per-event handler table at 0x51B91. On the
+ * tile-event path fd2_handle_tile_event_interaction passes the index of
+ * the runtime_char that stepped on the tile (PUSH EBP @ 0x19510); the
+ * turn-event path passes 0. The fired flag at index 0x10 of the tile
+ * event fired-flag array is what gates
+ * fd2_chapter_event_handler_19__ch7_first_time.
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_1a__ch7_char_cond(uint32 stepping_char_id)
 {
-    if (data_fd2_battle_runtime_char_array_ptr[stepping_char_id].team != 0) {
+    if (data_fd2_battle_runtime_char_array_ptr[stepping_char_id].team != TEAM_ENEMY) {
         fd2_set_combat_aux_block_byte_d_low4_for_char_range(9, 0x1B, AI_CLASS_ATTACK_SEEK_ADVANCE);
         *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x10) = 1;
     }
