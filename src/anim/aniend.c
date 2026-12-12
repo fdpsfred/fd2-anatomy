@@ -845,13 +845,13 @@ void fd2_play_final_chapter_30_ending(void)
         fd2_play_char_intro_zoom_anim((uint32)char_idx, 1, sprite_sheet, 0,
                                       (uint32)workspace, (uint32)bg_buf,
                                       bg_sprite);
-        fd2_step_figani_pose_animation(sprite_sheet, FIGANI_POSE_ANIM_REWIND, (uint32)workspace, SCREEN_PITCH);
+        fd2_step_figani_pose_animation((anim_sheet *)sprite_sheet, FIGANI_POSE_ANIM_REWIND, (uint32)workspace, SCREEN_PITCH);
 
         /* 20-tick figani pose hold */
         for (t = 0; t < 0x14; t++) {
             fd2_blit_rectangle((uint32)workspace, SCREEN_PITCH, (uint32)bg_buf,
                                SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
-            fd2_step_figani_pose_animation(sprite_sheet, RLE_PALETTE_OP_PASSTHROUGH,
+            fd2_step_figani_pose_animation((anim_sheet *)sprite_sheet, RLE_PALETTE_OP_PASSTHROUGH,
                                            (uint32)workspace, SCREEN_PITCH);
             fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)workspace,
                                SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
@@ -904,7 +904,7 @@ void fd2_play_final_chapter_30_ending(void)
                 (uint32)data_fd2_portrait_sprite_buf_ptr
                     + *(int32 *)(data_fd2_portrait_sprite_buf_ptr + frame_offset),
                 SCREEN_PITCH);
-            fd2_step_figani_pose_animation(sprite_sheet, RLE_PALETTE_OP_PASSTHROUGH,
+            fd2_step_figani_pose_animation((anim_sheet *)sprite_sheet, RLE_PALETTE_OP_PASSTHROUGH,
                                            (uint32)workspace, SCREEN_PITCH);
 
             /* 5-fragment dialog assembly */

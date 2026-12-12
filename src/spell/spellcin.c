@@ -1150,7 +1150,7 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
                 target_figani_arr[i], pAnimWorkBuf1, pAnimWorkBuf2,
                 pBg_resource);
         }
-        fd2_step_figani_pose_animation(target_figani_arr[i], FIGANI_POSE_ANIM_REWIND,
+        fd2_step_figani_pose_animation((anim_sheet *)target_figani_arr[i], FIGANI_POSE_ANIM_REWIND,
             pAnimWorkBuf2, SCREEN_PITCH);
 
         target_char =
@@ -1196,7 +1196,7 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
                 wrkbuf = pAnimWorkBuf2 + SCREEN_WIDTH;
                 fd2_blit_rectangle(wrkbuf, COMPOSITE_AREA_PITCH, pAnimWorkBuf1, SCREEN_PITCH,
                     SCREEN_WIDTH, SCREEN_HEIGHT);
-                fd2_step_figani_pose_animation(target_figani_arr[i],
+                fd2_step_figani_pose_animation((anim_sheet *)target_figani_arr[i],
                     palette_color_or_neg1,
                     wrkbuf - data_fd2_battle_special_attack_shake_x_offset_table
                                  [fade_steps],

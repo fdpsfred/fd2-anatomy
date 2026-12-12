@@ -1966,8 +1966,8 @@ uint32 fd2_resolve_terrain_for_aoe_targets(int n_chars, uint8 *target_byte_array
     { return 0; }
 /* fd2_load_figani_sfx_bank: now emitted for real in src/audio/audio.c
  * (its former no-op linker stub was removed). */
-void fd2_step_figani_pose_animation(uint32 figani_data, uint32 palette_op,
-    uint32 dst_buf, uint32 dst_stride) { }
+void fd2_step_figani_pose_animation(anim_sheet *pose_sheet, uint32 palette_op,
+    uint32 dst_buf, int32 dst_stride) { }
 /* fd2_animate_bg_zoom_transition_in: now emitted for real in
  * src/anim/anispell.c (its former no-op linker stub was removed). */
 void fd2_play_char_intro_zoom_anim(uint32 caster_idx, uint32 mode_flag,

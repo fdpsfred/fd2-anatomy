@@ -1199,73 +1199,64 @@ void fd2_play_figani_animation_loop(uint32 caster_idx, uint32 spell_id,
     }
 }
 
-/* FIGANI pose-loop sub-frame counter @ 0x540FC. Runtime state for
- * fd2_step_figani_pose_animation: current sub-frame within the active pose.
- * Zero-initialized; the stepper writes it (reset path stores 0) before any
- * read. Accessed only as a byte and read zero-extended -> unsigned 8-bit. */
+/* FIGANI pose-loop hold counter @ 0x540FC: number of
+ * fd2_step_figani_pose_animation calls the current pose has been drawn.
+ * Accessed only as a byte, read zero-extended. */
 uint8 data_fd2_graphics_figani_pose_anim_subframe_idx;
 
-/* FIGANI pose-loop pose counter @ 0x540FD. Runtime state for
- * fd2_step_figani_pose_animation: current pose index (0..figani[+0]-1),
- * used to index the per-pose metadata table at figani+8+idx*4. Zero-
- * initialized; the stepper writes it (INC and reset-store 0) and reads it
- * only as a byte, zero-extended -> unsigned 8-bit. */
+/* FIGANI pose-loop pose counter @ 0x540FD: frame index of the current pose
+ * in the sheet passed to fd2_step_figani_pose_animation (0 ..
+ * anim_sheet.frame_count - 1). Accessed only as a byte, read zero-extended. */
 uint8 data_fd2_graphics_figani_pose_anim_pose_idx;
 
 /* ----------------------------------------------------------------
- * fd2_step_figani_pose_animation @ 0x2B9A1  (3 callers)
+ * fd2_step_figani_pose_animation @ 0x2B9A1  (3 callers, 13 call sites
+ * 0x27BE2 .. 0x2C82F)
  *
- * Per-frame state stepper for a free-running FIGANI pose-loop. Maintains
- * two module-global byte counters that walk forward through pose x
- * sub-frame, blitting the current pose into dst_buf and auto-wrapping back
- * to the start of the loop once the last pose finishes.
+ * One step of a looping FIGANI pose animation. Each call draws the current
+ * pose of pose_sheet into dst_buf and counts the call against the pose's
+ * anim_frame.hold_count; once the pose has been drawn hold_count times the
+ * next pose is selected, and after the last pose (anim_sheet.frame_count)
+ * the loop starts again at pose 0. The pose and hold counters are the two
+ * module globals above, so they are shared by every sheet the callers pass.
  *
- * Globals:
- *   data_fd2_graphics_figani_pose_anim_pose_idx     [0x540FD] current pose index
- *   data_fd2_graphics_figani_pose_anim_subframe_idx [0x540FC] current sub-frame within pose
+ * palette_op == FIGANI_POSE_ANIM_REWIND (0) draws nothing and only resets
+ * both counters to the start of the loop; the callers do this before each
+ * cinematic phase. Any other value is passed unchanged to
+ * fd2_blit_indexed_sprite (enum rle_palette_op: RLE_PALETTE_OP_PASSTHROUGH,
+ * or an encoded tint / silhouette operation), so a silhouette in colour 0
+ * cannot be drawn through this function.
  *
- * FIGANI stream layout used here:
- *   byte +0                       = pose count (the wrap bound)
- *   int32 +8 + pose_idx*4         = byte offset (relative to the stream) to pose's metadata block
- *   pose_block +6                 = that pose's sub-frame count
+ * The hold counter is incremented before the compare with hold_count, both
+ * zero-extended to int: a hold_count of 0 or 1 shows the pose for one call.
  *
- * Algorithm:
- *   palette_op != 0:
- *     blit the current pose, then advance the sub-frame counter.
- *     while still inside the pose (sub_frame < pose.sub_count) -> return.
- *     otherwise advance the pose counter; if still inside the loop
- *     (pose_idx < pose_count) reset the sub-frame counter and return.
- *   palette_op == 0  OR  the pose counter ran past the last pose:
- *     reset both counters to 0 (rewind to the start of the loop). palette_op
- *     == 0 is an explicit "rewind" call used between cinematic phases.
+ * Args (cdecl, 4x on stack; void return, the caller pops them):
+ *   pose_sheet -- FIGANI.DAT pose sheet
+ *   palette_op -- FIGANI_POSE_ANIM_REWIND or the blit's palette operation
+ *   dst_buf    -- linear address the pose position is relative to
+ *   dst_stride -- destination row pitch in bytes
  *
- * palette_op is forwarded straight to fd2_blit_indexed_sprite as its blit
- * mode (0xFFFFFFFF = passthrough, > 0xFF = translucent, <= 0xFF = silhouette).
- *
- * Callers: fd2_execute_special_attack_skill @ 0x276EC,
- *   fd2_play_final_chapter_30_ending @ 0x2C405,
- *   fd2_play_spell_cast_sequence @ 0x2A6BD.
- * System = graphics (FIGANI pose-loop state machine; pose x sub-frame walk
- * with auto-reset).
+ * Callers: fd2_execute_special_attack_skill (0x27BE2, 0x27DEB),
+ *   fd2_play_spell_cast_sequence (0x2AC42, 0x2AC6E, 0x2AE60, 0x2AF6D,
+ *   0x2B0D5, 0x2B196, 0x2B3CA, 0x2B4A3),
+ *   fd2_play_final_chapter_30_ending (0x2C686, 0x2C6BF, 0x2C82F).
  * ---------------------------------------------------------------- */
-void fd2_step_figani_pose_animation(uint32 figani_data, uint32 palette_op,
-                                    uint32 dst_buf, uint32 dst_stride)
+void fd2_step_figani_pose_animation(anim_sheet *pose_sheet, uint32 palette_op,
+                                    uint32 dst_buf, int32 dst_stride)
 {
     if (palette_op != FIGANI_POSE_ANIM_REWIND) {
-        fd2_blit_indexed_sprite(figani_data,
+        fd2_blit_indexed_sprite((uint32)pose_sheet,
                                 data_fd2_graphics_figani_pose_anim_pose_idx,
-                                dst_buf, (int)dst_stride, palette_op);
-        data_fd2_graphics_figani_pose_anim_subframe_idx =
-            data_fd2_graphics_figani_pose_anim_subframe_idx + 1;
+                                dst_buf, dst_stride, palette_op);
+        data_fd2_graphics_figani_pose_anim_subframe_idx++;
         if (data_fd2_graphics_figani_pose_anim_subframe_idx <
-            *(uint8 *)(figani_data + 6 +
-                       *(int32 *)(figani_data + 8 +
-                                  (uint32)data_fd2_graphics_figani_pose_anim_pose_idx * 4))) {
+            ((anim_frame *)((uint8 *)pose_sheet
+                            + pose_sheet->frame_offsets[data_fd2_graphics_figani_pose_anim_pose_idx]))
+                ->hold_count) {
             return;
         }
-        data_fd2_graphics_figani_pose_anim_pose_idx =
-            data_fd2_graphics_figani_pose_anim_pose_idx + 1;
-        if (data_fd2_graphics_figani_pose_anim_pose_idx < *(uint8 *)figani_data) {
+        data_fd2_graphics_figani_pose_anim_pose_idx++;
+        if (data_fd2_graphics_figani_pose_anim_pose_idx < pose_sheet->frame_count) {
             data_fd2_graphics_figani_pose_anim_subframe_idx = 0;
             return;
         }
