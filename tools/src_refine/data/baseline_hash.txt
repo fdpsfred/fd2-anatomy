@@ -1,6 +1,6 @@
-4d56881ada630ba957c8fbe71733c1263592b2a532a1617191f49d4a4e4c3b29
+00a17f00b733cf54173698d026520890c196b8477c5afa6e7e9ae619585b97e6
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
-# 合併佇列寫入：主線合併 fd2_render_battle_scene_with_portrait_grid_layout 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_render_battle_scene_with_portrait_grid_layout` 的 commit 與它送件的機器碼比對。
+# 合併佇列寫入：主線合併 fd2_tick_summon_anim_variant_e_16slot 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_tick_summon_anim_variant_e_16slot` 的 commit 與它送件的機器碼比對。
 # ADVANCED 2026-12-09 (second): the merged stage-3 units looked at again under WPP386. Seven
 #   functions rewritten toward the original's instructions, behaviour unchanged:
 #   fd2_ai_score_item_use (0x1567E), fd2_blit_animated_tile_at_pos (0x12AC6),
