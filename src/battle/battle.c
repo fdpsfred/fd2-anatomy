@@ -873,17 +873,23 @@ int fd2_check_can_counter_attack(uint32 attacker_idx, uint32 defender_idx)
 /* ----------------------------------------------------------------
  * fd2_check_can_default_attack_target @ 0x1DEBE  (1 caller)
  *
- * Precheck: can runtime char `char_idx` make a default (melee) attack
- * on tile (tile_x, tile_y)? Returns 1 if yes, -1 on any failure.
+ * Can runtime char `char_idx`, standing where it is, make a melee
+ * attack on tile (tile_x, tile_y)? Returns 1 if yes, -1 otherwise.
  *
- * Excluded when: char is paralyzed (status_paralysis_flag); tile is not
- * orthogonally adjacent (Manhattan distance != 1); char has no equipped
- * weapon (kind 0 = physical); or the weapon's min attack range
- * (item_effect.range_min = R1) > 1, i.e. a bow/staff that cannot melee.
+ * The answer is no when the char is paralyzed
+ * (status_turns[STATUS_PARALYSIS] != 0), when the tile is not
+ * orthogonally adjacent (Manhattan distance != MELEE_DISTANCE), when
+ * the char has no equipped weapon (fd2_find_equipped_item_by_kind with
+ * EQUIP_CLASS_WEAPON returns EQUIPPED_SLOT_NONE; the -1 is returned
+ * as-is), or when the weapon's range_min exceeds MELEE_DISTANCE, i.e.
+ * a weapon that cannot reach an adjacent tile. A range_min of 0 passes
+ * (signed JG at 0x1DF4E), unlike fd2_check_can_counter_attack, which
+ * requires range_min == MELEE_DISTANCE.
  *
- * Caller fd2_ai_score_physical_attack passes (target_idx, cand_x,
- * cand_y) to test whether the AoE target could counter-attack the
- * attacker's candidate tile; a result of 1 grants the counter-bonus.
+ * The sole caller, fd2_ai_score_physical_attack, passes (target_idx,
+ * cand_x, cand_y): whether the target could strike back at the
+ * attacker's candidate tile. A result of 1 adds the retaliation term
+ * to that candidate's score.
  * ---------------------------------------------------------------- */
 int fd2_check_can_default_attack_target(uint32 char_idx,
                                          uint32 tile_x, uint32 tile_y)
@@ -892,15 +898,15 @@ int fd2_check_can_default_attack_target(uint32 char_idx,
     uint32 dx_dist;
     uint32 dy_dist;
     uint32 weapon_slot;
-    uint8 weapon_id;
+    int weapon_id;
     const item_effect *weapon_entry;
 
     rc = &data_fd2_battle_runtime_char_array_ptr[char_idx];
     if (rc->status_turns[STATUS_PARALYSIS] != 0) {
         return -1;
     }
-    dx_dist = abs((int)tile_x - (int)(uint32)rc->pos_x);
-    dy_dist = abs((int)tile_y - (int)(uint32)rc->pos_y);
+    dx_dist = abs((int)tile_x - (int)rc->pos_x);
+    dy_dist = abs((int)tile_y - (int)rc->pos_y);
     if (dx_dist + dy_dist != MELEE_DISTANCE) {
         return -1;
     }
@@ -909,7 +915,7 @@ int fd2_check_can_default_attack_target(uint32 char_idx,
         return -1;
     }
     weapon_id = fd2_get_inventory_slot_item_id(char_idx, weapon_slot);
-    weapon_entry = fd2_get_item_effect_entry((uint32)weapon_id);
+    weapon_entry = fd2_get_item_effect_entry(weapon_id);
     if (weapon_entry->range_min > (int)MELEE_DISTANCE) {
         return -1;
     }
