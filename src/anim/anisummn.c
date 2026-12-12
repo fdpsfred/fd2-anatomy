@@ -399,13 +399,16 @@ int32 data_fd2_battle_summon_anim_variant_e_16slot_frame_counter_array[SUMMON_VA
  *     nothing although CAST_PHASE_CLOSE_BEGIN asked for 2 frames).
  *
  * sprite_base is a local array with initial values, copied onto the frame
- * at entry in every phase (0x274C5-0x274D1 REP MOVSD from 0x52539). The
- * phase is compared as its low byte only (0x274D5 MOVZX byte); callers
- * pass 0..8.
+ * at entry in every phase (0x274C5-0x274D1 REP MOVSD from 0x52539).
+ * phase takes enum spell_cast_phase values (callers pass 0..8 as a dword);
+ * it is declared uint8 because the original reads only its low byte
+ * (0x274D5 MOVZX byte) and keeps dst_stride, not dst_origin, in EBP
+ * (0x274C1), which a uint32 phase compared through a (uint8) cast does not
+ * reproduce.
  * ---------------------------------------------------------------- */
 int fd2_tick_summon_anim_variant_e_16slot(
     uint32 caster_unit_id, uint32 sprite_sheet,
-    uint32 dst_origin, uint32 dst_stride, uint32 /* enum spell_cast_phase */ phase)
+    uint32 dst_origin, uint32 dst_stride, uint8 phase)
 {
     uint8 sprite_base[SUMMON_VARIANT_E_SLOT_COUNT] = {
         0, 8, 24, 16, 8, 0, 24, 16, 0, 8, 24, 16, 8, 0, 24, 16
@@ -416,16 +419,16 @@ int fd2_tick_summon_anim_variant_e_16slot(
     (void)caster_unit_id;
     done_flag = 0;
 
-    if ((uint8)phase == CAST_PHASE_OPEN_BEGIN) {
+    if (phase == CAST_PHASE_OPEN_BEGIN) {
         for (slot = 0; slot < (int)SUMMON_VARIANT_E_SLOT_COUNT; slot++) {
             /* negated first, then doubled (0x274E2-0x274E6 NEG, ADD) */
             data_fd2_battle_summon_anim_variant_e_16slot_frame_counter_array[slot] = -slot * 2;
         }
         return 3;
     }
-    if ((uint8)phase == CAST_PHASE_HIT_BEGIN) return 0x22;
-    if ((uint8)phase == CAST_PHASE_CLOSE_BEGIN) return 2;
-    if ((uint8)phase == CAST_PHASE_OPEN_FRONT || (uint8)phase == CAST_PHASE_HIT_FRONT) {
+    if (phase == CAST_PHASE_HIT_BEGIN) return 0x22;
+    if (phase == CAST_PHASE_CLOSE_BEGIN) return 2;
+    if (phase == CAST_PHASE_OPEN_FRONT || phase == CAST_PHASE_HIT_FRONT) {
         for (slot = 0; slot < (int)SUMMON_VARIANT_E_SLOT_COUNT; slot++) {
             if (data_fd2_battle_summon_anim_variant_e_16slot_frame_counter_array[slot] >= 0
                 && data_fd2_battle_summon_anim_variant_e_16slot_frame_counter_array[slot]
