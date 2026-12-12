@@ -643,14 +643,18 @@
     var EDI:4 | /undefined4 | left_column
     var EDX:4 | /undefined4 | right_cell
     var HASH:41fa07bd2fc:4 | /undefined4 | border_pitch
-00016b43 | 0x114 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_close_dialog_panels_then_slide_out_to_cursor(uint anim_handle, uint slot_offset)
-    var EAX:4 | /uint | panel_slot
-    var EAX:4 | /uint | src_y_px
-    var EBX:4 | /uint | scan_iter_or_src_x_px
-    var EBX:4 | /uint | anim_frame
-    var ECX:4 | /uint | interp_y
-    var EDI:4 | /uint | anim_total_frames
-    var EDX:4 | /uint | interp_x
+00016b43 | 0x114 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_close_dialog_panels_then_slide_out_to_cursor(uint open_box, uint box_row)
+    var EAX:4 | /fd2/gfx/saved_screen_block_header * * | layer_slot
+    var EAX:4 | /undefined4 | cursor_x_px
+    var EAX:4 | /int | cursor_y_px
+    var EAX:4 | /undefined4 | place_buffer
+    var EBX:4 | /int | layer
+    var EBX:4 | /int | step
+    var ECX:4 | /int | x
+    var EDI:4 | /int | steps
+    var EDX:4 | /int | y
+    var Stack[-0x14]:4 | /undefined4 | end_x
+    var Stack[-0x18]:4 | /undefined4 | end_y
 00016c57 | 0x1cd | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_wait_for_input_dialog_with_blink(uint param_1)
     var AL:1 | /byte | input_pending
     var EAX:4 | /uint | tmp_addr

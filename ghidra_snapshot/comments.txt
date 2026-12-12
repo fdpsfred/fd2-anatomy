@@ -2526,31 +2526,27 @@ fill of every interior cell. The first and last cells are drawn even
 when n_cols or n_rows is 1 and they coincide.
 
 === 00016b43 [PLATE]
-fd2_close_dialog_panels_then_slide_in_at(anim_handle, slot_offset) -- tear down the open dialog's 5 layered frame buffers, then optionally retract the panel back toward the battle cursor.
+fd2_close_dialog_panels_then_slide_out_to_cursor @ 0x16B43
 
-Params:
-  anim_handle  = restore handle from fd2_play_dialog_open_animation: pointer to the 5-entry layer save-buffer array (uint32*[5]).
-  slot_offset  = portrait slot offset the caller tracked for the open box (0 / 2 / 0x70); doubles as the panel's resting screen-Y for the retract slide.
+Close a dialog box opened by fd2_play_dialog_open_animation: take the
+frame down stage by stage, then fly the box marker back to the
+cursor tile.
 
-Phase 1: reverse-order cleanup of frame layers 4..1 (10ms pause between each):
-  for slot = 4; slot > 0; slot--:
-    fd2_cleanup_dialog_sprite_buffer(anim_handle[slot], 0xA0000, 0x140); delay(10);
-  then final cleanup of layer 0: fd2_cleanup_dialog_sprite_buffer(anim_handle[0], 0xA0000, 0x140);
+open_box is the value fd2_play_dialog_open_animation returned, the
+address of the DIALOG_FRAME_LAYER_COUNT buffers it saved the dialog
+band into before each frame stage. Layers 4 to 1 are restored to the
+screen and freed from the last to the second, 10 ms apart, then
+layer 0 without a pause, which gives back the screen as it was
+before the box opened.
 
-Phase 2 (only if slot_offset != 0): slide the dialog sprite from its resting position (screen X=5, Y=slot_offset) BACK to the battle cursor pixel (cursor_x*0x18+4, cursor_y*0x18+4), over total = cursor_screen_x + cursor_screen_y frames:
-  src_x = cursor_screen_x * 0x18; src_y = cursor_screen_y * 0x18;
-  for frame = 0..total:
-    interp_y(local) = 5 - ((5 - (src_x+4)) * frame)/total;            // -> screen X (5 -> cursor_x_px)
-    interp_x(local) = slot_offset - ((slot_offset - (src_y+4)) * frame)/total;  // -> screen Y (slot_offset -> cursor_y_px)
-    anim_handle[0] = fd2_blit_indexed_sprite_with_alloc(
-                       sprite_sheet + *(int16*)(sprite_sheet+6), 0xA0000, 0x140,
-                       sheet_base=interp_y(=X), sprite_idx=interp_x(=Y));   // mirror of open's arg pairing
-    delay(10);
-    fd2_cleanup_dialog_sprite_buffer(anim_handle[0], 0xA0000, 0x140);
-
-Exact directional inverse of fd2_play_dialog_open_animation's slide-in: open runs cursor -> (5, slot_offset); this runs (5, slot_offset) -> cursor, closing the frame layers in reverse-Z order over the same step count.
-
-Only caller: fd2_display_dialog_scene (5 sites, always close/retract the active portrait box when a -1/-0x11..-0x14 opcode tears down the current speaker portrait).
+box_row is the screen row of the box, the dst_origin the caller gave
+the open animation. When it is not 0, sprite 0 of the UI sheet is
+drawn in steps + 1 places on the line from (WIDE_PANEL_MARGIN,
+box_row) to the cursor tile's pixel, 10 ms each, steps being the
+cursor's screen column plus row: the open animation's flight in
+reverse. With box_row 0 or the cursor in the top left tile there is
+no flight. Entry 0 of open_box holds each place's save buffer, so it
+is left pointing at the last, already freed, one.
 
 === 00016c57 [PLATE]
 fd2_wait_for_input_dialog_with_blink(animated_cursor_mode) → char scancode — block until key while animating the "press any key" prompt at the end of a dialog page.
