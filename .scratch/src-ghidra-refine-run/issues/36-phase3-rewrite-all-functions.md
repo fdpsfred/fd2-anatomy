@@ -108,3 +108,9 @@ Blocked by: 35
   - 耗用：66 個 agent、6,830 萬 token（含快取讀取）、牆鐘 5,228 秒；26 個單位（含只補對齊的 6 個）平均約 260 萬，最高 590 萬，低於停下門檻 1,600 萬。
   - 修正的流程問題（問題帳本第 33 則，已合併單位不需要重看）：`src/include/field.h` 兩處欄位註解留著 0x51B91 改名之前的表名，改寫者不能改 header。註解改正；`ghidra_align` 新增 `stale-name`，報出 header 註解中已不存在的遊戲識別字。
   - 另一則單位範圍的回報（`tools/compiler_id/data/nearer_wcc.tsv` 中 `fd2_set_combat_aux_block_byte_d_low4_for_char_range` 那一列的成因可能是把別的函式的本體算進來）由獨立 worktree 的 agent 查證中。
+- 第七批（2026-12-12，Opus 5.5、medium，`limit` 50、`halt: strict`）：21 個新單位全部合併並對齊，之後因一則流程問題停止派工。累計已合併、已對齊各 105。
+  - 耗用：66 個 agent、1 億 3,920 萬 token（含快取讀取）、牆鐘 23,605 秒（其中里程碑 14,151 秒）；21 個單位平均約 650 萬，低於停下門檻 1,600 萬。超過 1,600 萬的單位有三個：`fd2_find_char_by_id_or_template` 2,270 萬（追計數不符到別的已合併函式）、`fd2_score_item_candidate` 1,980 萬、`fd2_recompute_runtime_char_total_stats` 1,840 萬。
+  - **第一次里程碑**（合併數到 105 時執行）：完整案例集 143 個案例全部與原版一致（判定 3,530／3,533 個檢查點），區塊涵蓋名單整份重新產生（`12ee0780`）。耗用 1 個 agent、360 萬 token、14,151 秒（約 3 小時 56 分）。
+  - 修正的流程問題（問題帳本第 34 則，已合併單位不需要重看）：已合併的 `fd2_check_char_is_dead` 少一個 `(int)` 轉型、每次呼叫少一條指令，當時的計數因同一次呼叫中另一個函式多一條而相等；後者改寫後才顯現，由那個單位一併改正。計數比總數是時序關卡本來要保證的量，缺的是文件沒寫這種情形由誰處理；`verification.md` 第 2 項第 5 點補上。要不要另加機械關卡在單位自己送件時就擋下這類寫法差別，留給使用者決定。
+  - 單位範圍的回報：`tools/compiler_id` 依公開符號切目的檔時，把排到別處的函式本體與跳躍表算進前一個函式；改成依控制流程分段（`8a1f29b8`），`nearer_wcc.tsv` 刪去歸屬錯誤的一列，`original_compiler.md` 受影響的數字重新產生。留下的四個事項寫成[第 99 張](99-compiler-id-leftovers.md)。
+- 這個 session 依使用者指示在第三次因問題停下後不再啟動下一批。續跑方式不變：設定署名、`plan.py`、以同樣的參數啟動 `rewrite.wf.js`；`problems.py check` 目前只剩 `fd2_calc_magic_damage` 待重看（第 29 則，還沒輪到派工）。
