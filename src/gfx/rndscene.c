@@ -466,73 +466,65 @@ void fd2_mark_opposing_unit_tiles(uint32 acting_team)
 /* ----------------------------------------------------------------
  * fd2_composite_chars_with_spell_effect_overlay @ 0x1CB94 (1 caller)
  *
- * Render the per-char layer of a spell-cast frame: chars that are in
- * the target/hit list get the spell-effect sprite (spark/glow) drawn
- * over them, every other alive char keeps its normal portrait. Used by
- * the full-screen flash animator, which double-buffers two variants
- * (fx_sprite_idx 0x4A vs 0x4B) to produce the strobe.
+ * Compose one image of the spell flash into dst_buf, a buffer laid out
+ * like the render work area (pitch WORK_AREA_PITCH): the battle tile map
+ * of the current view, then every alive char inside the view. A char
+ * whose runtime_char index is listed in target_array (n_targets bytes,
+ * one index each) is drawn as the spell-effect sprite fx_sprite_idx of
+ * the portrait sheet; every other char is drawn with its normal sprite.
+ * The only caller, fd2_animate_spell_full_screen_flash, composes the
+ * two images PORTRAIT_SHEET_SPELL_FLASH_A and _B into two buffers and
+ * then alternates them on screen.
  *
- * Steps (asm order):
- *   - Composite the battle tile map into dst_buf + 0x8088.
- *   - Resolve the effect sprite address from the portrait sheet:
- *       fx_sprite_addr = sheet + *(int32 *)(sheet + 6 + fx_sprite_idx*4)
- *   - For each party slot (skip dead, flags bit0):
- *       - Window-cull against the battle view window (origin +/- max,
- *         with the same +/-1 margins as the normal char paint).
- *       - char_screen_addr = dst_buf + 0x75D8
- *                          + (pos_y - origin_y) * 0x2AC0
- *                          + (pos_x - origin_x) * 0x18
- *       - Scan the target list (n_targets bytes at target_array). If
- *         char_idx appears (no early break -- the original scans the
- *         whole list), it is a hit.
- *       - Hit  -> fd2_blit_sprite_with_decoded_pixels(char_screen_addr,
- *                 fx_sprite_addr, 456).
- *       - Miss -> normal portrait via the sprite cache:
- *           frame = sprite_state[0]*0xC
- *                 + (chapter_palette==3 ? 2 : chapter_palette)
- *           src   = cache + *(int32 *)(cache + frame*4)
- *           fd2_tile_blit_24x24_passthrough(src, char_screen_addr, 456).
+ * The view cull is the one of the normal char paint: one tile of margin
+ * left and above, none to the right, two rows below (origin_y + height
+ * + 1 is still drawn). Sprites are drawn 6 pixel rows above the top of
+ * the char's tile, as in fd2_paint_char_sprite_at_world_pos.
  *
- * 0x8088/0x75D8 = char-layer bases in the render workspace,
- * 0x2AC0 = 10944 (one tile row), 0x18 = 24 (one tile col),
- * 0x1C8 = 456 (workspace pitch).
+ * The normal sprite is always facing 0 (no facing term in the index)
+ * and frame data_fd2_graphics_chapter_ambient_palette_anim_idx, with
+ * phase 3 holding frame 2. The target scan always runs to the end of
+ * the list; a listed index only sets the hit flag.
  *
- * The original tail-calls a shared epilogue (JMP 0x1317D); the C
- * equivalent is the loop simply running to completion.
+ * No return value. The original ends by jumping into a shared epilogue
+ * (JGE 0x1317D); here the loop just runs to completion.
  * ---------------------------------------------------------------- */
 void fd2_composite_chars_with_spell_effect_overlay(uint32 dst_buf, uint32 n_targets,
                                                    uint32 target_array, int fx_sprite_idx)
 {
     uint32 fx_sprite_addr;
-    uint32 char_idx;
+    uint32 char_screen_addr;
+    uint32 col_addr;         /* dst_buf + view offset + column offset */
+    int32 char_idx;
     runtime_char *pchar;
     int32 pos_x;
     int32 pos_y;
-    uint32 cache_idx;
-    uint32 char_screen_addr;
-    int hit;
-    uint32 scan_idx;
-    int32 frame_idx;
+    int32 sprite_idx;
+    uint8 hit;
+    int32 scan_idx;
     uint32 src_ptr;
 
-    fd2_composite_battle_tile_map(dst_buf + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
+    fd2_composite_battle_tile_map(dst_buf + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH,
+                                  BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
                                   data_fd2_battle_view_window_origin_x,
                                   data_fd2_battle_view_window_origin_y);
 
-    fx_sprite_addr =
-        (uint32)*(int32 *)(data_fd2_resource_portrait_sheet_ptr + 6 + fx_sprite_idx * 4) +
-        data_fd2_resource_portrait_sheet_ptr;
+    /* Entry fx_sprite_idx of the sheet's offset table at +6, added back
+     * to the sheet start. Indexing an int32 pointer gives the original's
+     * MOV EDX,[sheet] / MOV EAX,[EDX+EAX*4+6] / ADD EAX,EDX (0x1CBD4). */
+    fx_sprite_addr = ((int32 *)(data_fd2_resource_portrait_sheet_ptr + 6))[fx_sprite_idx] +
+                     data_fd2_resource_portrait_sheet_ptr;
 
-    for (char_idx = 0; (int32)char_idx < (int32)data_fd2_battle_runtime_char_count;
-         char_idx++) {
+    for (char_idx = 0; char_idx < data_fd2_battle_runtime_char_count; char_idx++) {
         pchar = &data_fd2_battle_runtime_char_array_ptr[char_idx];
-        if ((pchar->flags & CHARFLAG_DEAD) != 0) {
+        /* TEST byte ptr [EAX+5],1 (0x1CC3B) needs the (int) cast. */
+        if ((pchar->flags & (int)CHARFLAG_DEAD) != 0) {
             continue;
         }
 
-        pos_x = (int32)pchar->pos_x;
-        pos_y = (int32)pchar->pos_y;
-        cache_idx = (uint32)pchar->sprite_slot;
+        pos_x = pchar->pos_x;
+        pos_y = pchar->pos_y;
+        sprite_idx = pchar->sprite_slot;
 
         if (pos_x < (int32)(data_fd2_battle_view_window_origin_x - 1) ||
             pos_x > (int32)(data_fd2_battle_view_window_origin_x +
@@ -543,29 +535,34 @@ void fd2_composite_chars_with_spell_effect_overlay(uint32 dst_buf, uint32 n_targ
             continue;
         }
 
-        char_screen_addr =
-            (uint32)(pos_y - (int32)data_fd2_battle_view_window_origin_y) * 0x2ac0 +
-            dst_buf + (uint32)(pos_x - (int32)data_fd2_battle_view_window_origin_x) * TILE_SIZE +
-            (WORK_AREA_VIEW_OFFSET - 6 * WORK_AREA_PITCH);
+        /* Two statements, as the original keeps the column part in a
+         * stack slot before adding the row part (0x1CCA9, 0x1CCCB). */
+        col_addr = dst_buf + WORK_AREA_VIEW_OFFSET +
+                   (pos_x - data_fd2_battle_view_window_origin_x) * TILE_SIZE;
+        char_screen_addr = (pos_y - data_fd2_battle_view_window_origin_y) *
+                               (TILE_SIZE * WORK_AREA_PITCH) +
+                           col_addr - 6 * WORK_AREA_PITCH;
 
         hit = 0;
-        for (scan_idx = 0; (int32)scan_idx < (int32)n_targets; scan_idx++) {
+        for (scan_idx = 0; scan_idx < (int32)n_targets; scan_idx++) {
             if (*(uint8 *)(target_array + scan_idx) == char_idx) {
                 hit = 1;
             }
         }
 
-        if (hit) {
+        if (hit != 0) {
             fd2_blit_sprite_with_decoded_pixels(char_screen_addr, fx_sprite_addr, WORK_AREA_PITCH);
         } else {
-            frame_idx = (int32)cache_idx * 0xc;
+            /* FACING_COUNT facings of CHAR_SPRITE_FRAMES_PER_FACING
+             * frames per sprite; facing 0. */
+            sprite_idx *= FACING_COUNT * CHAR_SPRITE_FRAMES_PER_FACING;
             if (data_fd2_graphics_chapter_ambient_palette_anim_idx == CHAR_SPRITE_FRAMES_PER_FACING) {
-                frame_idx += 2;
+                sprite_idx += 2;
             } else {
-                frame_idx += (int32)data_fd2_graphics_chapter_ambient_palette_anim_idx;
+                sprite_idx += data_fd2_graphics_chapter_ambient_palette_anim_idx;
             }
             src_ptr = (uint32)data_fd2_portrait_sprite_cache +
-                      (uint32)*(int32 *)((uint32)data_fd2_portrait_sprite_cache + (uint32)frame_idx * 4);
+                      *(int32 *)(data_fd2_portrait_sprite_cache + sprite_idx * 4);
             fd2_tile_blit_24x24_passthrough(src_ptr, char_screen_addr, WORK_AREA_PITCH);
         }
     }

@@ -262,9 +262,10 @@ void fd2_animate_spell_impact_per_target(uint32 caster_idx, uint32 spell_id,
  *                      spell-effect overlay compositor
  *
  * Pipeline:
- *   1. composite variant 0x4A into the live back-buffer (white flash).
- *   2. malloc a 0x25680 secondary buffer; composite variant 0x4B into it
- *      (colour flash).
+ *   1. composite image A (spell-effect sprite 0x4A on each target) into
+ *      the live back-buffer.
+ *   2. malloc a 0x25680 secondary buffer; composite image B (sprite 0x4B
+ *      on each target) into it.
  *   3. four times: blit A (+0x8088) -> primary, delay 0x5A; blit B
  *      (+0x8088) -> primary, delay 0x5A. (8 blits total, ~720ms strobe.)
  *   4. restore the battle frame; free the secondary buffer.
@@ -283,11 +284,11 @@ void fd2_animate_spell_full_screen_flash(uint32 caster_idx, uint32 spell_id,
     (void)caster_idx;
     (void)spell_id;
 
-    /* variant-A (white flash) composite into the live back-buffer */
+    /* image A composite into the live back-buffer */
     fd2_composite_chars_with_spell_effect_overlay(
         (uint32)data_fd2_graphics_work_area_ptr, target_count, char_idx_array, PORTRAIT_SHEET_SPELL_FLASH_A);
 
-    /* variant-B (colour flash) composite into a fresh secondary buffer */
+    /* image B composite into a fresh secondary buffer */
     flash_buf = (uint8 *)malloc(WORK_AREA_SIZE);
     fd2_composite_chars_with_spell_effect_overlay(
         (uint32)flash_buf, target_count, char_idx_array, PORTRAIT_SHEET_SPELL_FLASH_B);
