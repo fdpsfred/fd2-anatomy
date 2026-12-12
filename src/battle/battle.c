@@ -126,19 +126,26 @@ int fd2_apply_hp_heal_and_award_xp(uint32 target_idx, int base_heal)
 /* ----------------------------------------------------------------
  * fd2_apply_heal_spell_to_target @ 0x1C8ED  (1 caller)
  *
- * Returns the heal amount (EAX). The body tail-propagates the inner
- * heal fn's EAX: asm 0x1c90c CALL fd2_apply_hp_heal_and_award_xp then
- * ADD ESP,8 / POP EBX / RET (none touch EAX), so the inner return
- * (extra_heal + base_heal_90) IS this fn's return. The sole caller
- * fd2_execute_variant_b_heal_cast consumes it: @0x21b77 CALL, @0x21b86
- * PUSH EAX -> fd2_show_damage_number(heal_amount, 0x69, target_id).
+ * Heal runtime_char[target_idx] with a healing spell: look up the
+ * spell's entry in the spell effect table and pass its healing power
+ * (the damage field) to fd2_apply_hp_heal_and_award_xp as base_heal.
+ *
+ *   target_idx   slot index of the unit being healed.
+ *   spell_id     the spell being cast.
+ *
+ * Returns what fd2_apply_hp_heal_and_award_xp returns: the heal amount
+ * before the hp_max cap. The only caller,
+ * fd2_execute_variant_b_heal_cast, shows it with fd2_show_damage_number.
  * ---------------------------------------------------------------- */
 int fd2_apply_heal_spell_to_target(uint32 target_idx, uint32 spell_id)
 {
-    const spell_effect *spell_entry;
-    spell_entry = fd2_get_spell_effect_entry(spell_id);
+    const spell_effect *spell;
+
+    spell = fd2_get_spell_effect_entry(spell_id);
+    /* The damage field is uint16, but this read sign-extends it, as in
+       the original (MOVSX EAX,word ptr [EAX]; 0x1C904). */
     return fd2_apply_hp_heal_and_award_xp(target_idx,
-                                          (uint32)(int)*(const int16 *)&spell_entry->damage);
+                                          *(const int16 *)&spell->damage);
 }
 
 /* ----------------------------------------------------------------

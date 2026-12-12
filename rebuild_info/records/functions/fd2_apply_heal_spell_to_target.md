@@ -5,7 +5,7 @@
 ## 參數
 - 第 1 個堆疊參數（入口 ESP +4，cdecl 堆疊呼叫、呼叫者以 ADD ESP,0x8 清除）：被治療單位在 `runtime_char` 陣列中的索引，原樣轉交 fd2_apply_hp_heal_and_award_xp 的第 1 個參數。依據：0001c908, 0001c90c, 00021b72, 00021b76, 00021b7c
 - 第 2 個堆疊參數（入口 ESP +8）：法術編號，交給 fd2_get_spell_effect_entry 取得法術效果表該筆，讀其 +0x00 治療力。依據：0001c8f8, 0001c8fc, 0001c904, 00021b6d
-- 回傳值 EAX：fd2_apply_hp_heal_and_award_xp 回傳的實際治療量，CALL 之後的 ADD ESP,8、POP EBX、RET 都不改 EAX；唯一呼叫者在 0x21B86 把它推給 fd2_show_damage_number。依據：0001c90c, 0001c911, 0001c914, 0001c915, 00021b86
+- 回傳值 EAX：fd2_apply_hp_heal_and_award_xp 回傳的治療量（未經 hp_max 截斷，見 0x1C9D5 的 LEA EAX,[EBX+EBP]），CALL 之後的 ADD ESP,8、POP EBX、RET 都不改 EAX；唯一呼叫者在 0x21B86 把它推給 fd2_show_damage_number。依據：0001c90c, 0001c911, 0001c914, 0001c915, 00021b86
 
 ## 手寫組語函式
 - 否：入口是 `PUSH 0x10` 加 `CALL __CHK` 的編譯器序言，保存 EBX 後以兩次 cdecl 呼叫與 ADD ESP 清除構成，是 Watcom 的一般編碼。依據：0001c8ed, 0001c8f2, 0001c8f7, 0001c901, 0001c911, 0001c914
