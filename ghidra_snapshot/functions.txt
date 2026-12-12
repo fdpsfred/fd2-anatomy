@@ -808,7 +808,8 @@
     var HASH:5f1cd6b53b:1 | /undefined1 | type
     var HASH:5f44d179de:1 | /undefined1 | flags
     var HASH:79f493cdb47:4 | /undefined4 | number_pos
-0001875d | 0x38 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_number_white_when_full(uint dst_off, uint pitch, uint current, int max, int digits)
+0001875d | 0x38 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_number_white_when_full(uint dst_off, uint pitch, uint current, uint max, uint digits)
+    var EAX:4 | /uint | digit_set
 00018795 | 0x41 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_hp_or_mp_bar_proportional(uint dst_off, uint pitch, uint sprite_base, uint current, uint max)
     var EAX:4 | /uint | filled_count
     var EDX:4 | /uint | ratio_remainder

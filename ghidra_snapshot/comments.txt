@@ -3255,14 +3255,23 @@ Per item:
     label position and no number.
 
 === 0001875d [PLATE]
-fd2_render_number_red_when_full(dst_buf, pitch, current, max, digit_count) — wrapper around fd2_render_decimal_number_to_buffer that picks the digit color based on equality of current and max.
+fd2_render_number_white_when_full @ 0x1875d (3 callers)
 
-Body:
-  __CHK(0x18);
-  color = (current == max) ? 0x1F : 0x2A;     // 0x1F = red glow, 0x2A = white
-  fd2_render_decimal_number_to_buffer(dst_buf, pitch, current, color, digit_count);
+Draw current as a `digits`-digit number at dst_off (pitch `pitch`)
+through fd2_render_decimal_number_to_buffer, in the white digit set
+(UI_SPRITE_DIGITS_WHITE) when current equals max and in the green digit
+set (UI_SPRITE_DIGITS_GREEN) otherwise. Colours are those of the
+FDOTHER.DAT[0] base palette. max is only compared, never drawn.
 
-Used by HP/MP digit renderers to indicate "full" status with red glow (current value matches maximum).
+Callers: fd2_render_full_char_stat_panel and
+fd2_render_mini_char_status_panel (HP and MP), and
+fd2_render_terrain_info_hud_panel (HP), with the character's current
+and maximum value and 3 digits, so a stat at its maximum shows white.
+fd2_render_full_char_stat_panel also draws each maximum against itself,
+which is therefore always white.
+
+Cdecl, 5 stack params; void return. The binary's __CHK(0x18) stack-probe
+prologue is compiler-generated and omitted here.
 
 === 00018795 [PLATE]
 fd2_render_hp_or_mp_bar_proportional @ 0x18795 (2 callers)
