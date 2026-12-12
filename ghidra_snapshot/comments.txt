@@ -6445,25 +6445,20 @@ CURSOR_OVERLAY_CURSOR_ONLY and the screen fades in. The turn counter
 starts at 1, and the keyboard buffer is cleared last.
 
 === 000206c5 [PLATE]
-fd2_chapter_02_post_action — Chapter 2「逆境之友」turn-cycle post-action handler.
+fd2_chapter_02_post_action @ 0x206C5  (dispatched, 0 direct callers)
 
-Dispatched via data_fd2_chapter_post_action_handler_table[1] (table base @ 0x51B19,
-indexed by current_chapter_id @ 0x53C03). Dispatch site pushes 1 cdecl arg (the active
-char_idx) then ADD ESP,4 — signature void __cdecl(uint32 event_arg); event_arg unused.
+Chapter 2 (Rhode Town) turn-cycle post-action handler. Reached via
+data_fd2_chapter_post_action_handler_table[1] (table @ 0x51B19,
+indexed by current_chapter_id). The dispatch sites push one cdecl
+arg and clean it with ADD ESP,4; event_arg is unused by the body.
 
-Runs the default fd2_check_battle_end_condition first, then adds a game-over override
-that triggers ONLY when every one of the 6 key NPCs at runtime_char[5..10] is dead:
-
-  for (i = 5; i <= 10; i++)
-      if ((runtime_char[i].flags & 0x01) == 0)   // any one still alive
-          return;                                 // -> no override, keep default flag
-  data_fd2_chapter_event_or_battle_end_code @ 0x53ECC = 1;  // all 6 dead -> game over
-
-i.e. the loop early-exits on the first surviving NPC; the game_event_flag is set to 1
-(game over) only after all of slots 5..10 have flags bit0 (dead) set. Losing one (or up
-to five) of these NPCs does NOT force game over via this handler. The strategy-guide
-"keep all villagers alive" objective is a separate end-of-chapter reward path (Strength
-Potion gift), not this lose check.
+Runs the default win/lose check, then adds a defeat override that
+fires only when all 6 villagers at runtime_char[5..0xA] are dead:
+the loop returns as soon as one of them is alive, leaving the end
+code from fd2_check_battle_end_condition intact. Only after every
+slot 5..0xA has CHARFLAG_DEAD set is data_fd2_battle_end_code
+overwritten with BATTLE_END_DEFEAT. The slot range is the same one
+fd2_chapter_02_end scans for the hidden reward.
 
 === 00020707 [PLATE]
 fd2_chapter_10_post_action @ 0x20707  (dispatched, 0 direct callers)
