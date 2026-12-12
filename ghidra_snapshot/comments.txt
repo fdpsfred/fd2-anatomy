@@ -3020,41 +3020,29 @@ Globals:
   _ui_and_anim_sprite_sheet @ 0x53A81 — sprite sheet base for status panel
 
 === 00017d6f [PLATE]
-fd2_render_horizontal_bar_segments(dst_buf_offset, dst_pitch, filled_count, sprite_base_idx) — render a 1-pixel-segmented horizontal HP/MP bar at dst_buf_offset.
+fd2_render_horizontal_bar_segments @ 0x17d6f (1 caller)
 
-(Ghidra param order mismatch — `dst_buf` is actually `sprite_base_idx`.)
+Draw an HP or MP bar of the status screens at dst_offset (pitch
+dst_pitch). Every segment is a one-pixel-wide sprite of the UI sheet
+(data_fd2_ui_anim_sprite_sheet_ptr), column `column` at dst_offset +
+column.
 
-Body:
-  __CHK(0x24);
+filled_count is the number of filled segments, from
+fd2_render_hp_or_mp_bar_proportional (STAT_BAR_FULL_SEGMENTS for a full
+value). sprite_base is the left end of the fill (UI_SPRITE_HP_BAR_START
+or UI_SPRITE_MP_BAR_START); + 1 is the middle, + 2 the right end.
 
-  if (filled_count == 0):
-    // Fully empty bar: 0x65 middle segments + 1 right cap
-    for i = 1..0x65:
-      fd2_blit_sheet_sprite_at_offset(dst_buf_offset + i, dst_pitch, _ui_and_anim_sprite_sheet, 0x1D);
-    final_sprite = 0x1E;                                                                            // empty right cap
-    // Empty-branch final cap is blitted at dst_buf_offset + 0x66 (NOT dst_buf_offset + filled_count == +0).
-    // The empty loop counter EBX runs 1..0x66; the LEA EAX,[EDI+EBX] at 0x17dc1-mirror (0x17dd8) leaves
-    // EAX = dst_buf_offset + 0x66 when EBX reaches 0x66 and the JG to the shared final blit is taken.
-    fd2_blit_sheet_sprite_at_offset(dst_buf_offset + 0x66, dst_pitch, _ui_and_anim_sprite_sheet, final_sprite);
-  else:
-    // Filled bar: left cap + (filled_count - 1) middle segments + right cap
-    fd2_blit_sheet_sprite_at_offset(dst_buf_offset, dst_pitch, _ui_and_anim_sprite_sheet, sprite_base_idx);
-    for i = 1..filled_count - 1:
-      fd2_blit_sheet_sprite_at_offset(dst_buf_offset + i, dst_pitch, _ui_and_anim_sprite_sheet, sprite_base_idx + 1);
-    final_sprite = sprite_base_idx + 2;                                                            // right cap (same color theme)
-    fd2_blit_sheet_sprite_at_offset(dst_buf_offset + filled_count, dst_pitch, _ui_and_anim_sprite_sheet, final_sprite);
+  filled_count != 0  left end in column 0, middle in columns
+                     1 .. filled_count - 1, right end in column
+                     filled_count. The columns after it are not drawn.
+  filled_count == 0  UI_SPRITE_BAR_EMPTY in columns
+                     1 .. STAT_BAR_FULL_SEGMENTS - 1 and
+                     UI_SPRITE_BAR_EMPTY_END in column
+                     STAT_BAR_FULL_SEGMENTS; column 0 is not drawn.
 
-The two branches converge on a single final-blit site (0x17df6). The trailing-cap offset is whatever the
-last LEA in the executed branch left in EAX:
-  - filled branch  -> dst_buf_offset + filled_count (LEA with EBX == filled_count after loop fall-through)
-  - empty  branch  -> dst_buf_offset + 0x66 (LEA with EBX == 0x66; the shared +filled_count formula does NOT apply here)
-
-Sprite base indices:
-  0x17 = HP bar (red theme): left cap 0x17, middle 0x18, right cap 0x19
-  0x1A = MP bar (blue theme): left cap 0x1A, middle 0x1B, right cap 0x1C
-  0x1D = empty middle, 0x1E = empty right cap (used when filled_count == 0)
-
-Each segment is 1 pixel wide (per-pixel positional advancement). Used by HP/MP bar rendering in fd2_render_full_char_stat_panel etc.
+The filled middle loop has no upper bound: filled_count above
+STAT_BAR_FULL_SEGMENTS draws past the bar (the caller passes at most
+STAT_BAR_FULL_SEGMENTS while current <= max).
 
 === 00017e0b [PLATE]
 fd2_open_status_screen_with_slide_in @ 0x17E0B

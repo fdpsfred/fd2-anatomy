@@ -750,9 +750,11 @@
     var EBX:4 | /uint | intro_iter
     var ECX:4 | /uint | tmp_ecx
     var EDX:4 | /uint | tmp_edx
-00017d6f | 0x9c | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_horizontal_bar_segments(uint dst_offset, uint dst_pitch, uint filled_count, byte * sprite_base)
-    var EBX:4 | /uint | empty_iter
-    var EBX:4 | /uint | filled_iter
+00017d6f | 0x9c | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_horizontal_bar_segments(uint dst_offset, uint dst_pitch, uint filled_count, uint sprite_base)
+    var EAX:4 | /uint | dst
+    var EBX:4 | /int | column
+    var EBX:4 | /int | filled_column
+    var EDX:4 | /uint | end_sprite
 00017e0b | 0xdd | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_open_status_screen_with_slide_in(uint char_idx)
     var EBX:4 | /undefined4 | frame
 00017ee8 | 0x7 | __cdecl | ANALYSIS | 0x0 | - | - | void __cdecl fd2_wrapper_clear_keyboard_buffer(void)
