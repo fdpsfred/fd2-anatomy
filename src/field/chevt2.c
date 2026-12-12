@@ -564,21 +564,25 @@ void fd2_chapter_event_handler_3a__ch26_pickup(uint32 stepping_char_id)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_event_handler_3b__ch26_ai_ctrl @ 0x35641  (0 direct callers)
+ * fd2_chapter_event_handler_3b__ch26_ai_ctrl @ 0x35641
  *
- * Invoked via per-event handler table @ 0x51B91, dispatch idx 0x3B (table
- * entry @ 0x51C7D). Triggered in chapter 26 as tile-step event_type 0x00
- * (ch26 tile-step slot 0). Category: char-conditional AI setup.
- * Dispatch-table signature is 1-arg cdecl (the stepping char id under the
- * tile-step ABI, read from [ESP+0x4]).
+ * Chapter 26 AI switch: when a non-enemy unit steps onto the trigger
+ * tile, give the 6 runtime_char slots 0x27..0x2C (inclusive) the AI
+ * class AI_CLASS_ATTACK_SEEK_ADVANCE. Only the class nibble of
+ * ai_class is replaced; the AI_FLAG_* bits and the rest of each slot
+ * are left alone. No dialog.
  *
- * Effect: when the stepping char is a non-enemy (team != 0, i.e. npc or
- * player; an enemy stepper with team==0 is skipped), disarm AI control flag
- * (combat_aux_block[0xD] low nibble) for the 6 chars 0x27..0x2C. No dialog.
+ * Runs as idx 0x3B of the per-event handler table at 0x51B91, which
+ * chapter 26 references from tile-step hook 0 (event_type 0, stepping
+ * onto the tile). stepper_idx is the runtime_char slot index of the
+ * unit that stepped on it: the battle loops and the player command
+ * path call the latched handler with the acting slot. An enemy
+ * stepper (team TEAM_ENEMY) does nothing; a player or NPC stepper
+ * triggers the switch, every time, since nothing consumes the hook.
  * ---------------------------------------------------------------- */
-void fd2_chapter_event_handler_3b__ch26_ai_ctrl(uint32 stepping_char_id)
+void fd2_chapter_event_handler_3b__ch26_ai_ctrl(uint32 stepper_idx)
 {
-    if (data_fd2_battle_runtime_char_array_ptr[stepping_char_id].team != TEAM_ENEMY) {
+    if (data_fd2_battle_runtime_char_array_ptr[stepper_idx].team != TEAM_ENEMY) {
         fd2_set_combat_aux_block_byte_d_low4_for_char_range(0x27, 0x2C, AI_CLASS_ATTACK_SEEK_ADVANCE);
     }
 }
