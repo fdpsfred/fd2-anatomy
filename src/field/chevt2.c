@@ -50,21 +50,21 @@ void fd2_chapter_event_handler_2f__ch21_turn_gated(uint32 event_arg)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_event_handler_30__ch21_ai_ctrl @ 0x351C6  (0 direct callers)
+ * fd2_chapter_event_handler_30__ch21_ai_ctrl @ 0x351C6
  *
- * Invoked via per-event handler table @ 0x51B91, dispatch idx 0x30.
- * Triggered in chapter 21 at turn-event slot 1 (turn 5, phase 0). Category:
- * AI setup. Dispatch-table signature is 1-arg cdecl (void fn(uint event_arg));
- * this handler does not read the arg.
+ * Chapter 21 AI switch: give the runtime_char slots 0x23..0x2A and
+ * 0x43..0x4A (inclusive, 8 + 8 slots) the AI class
+ * AI_CLASS_ATTACK_CHASE_CHAR. Only the class nibble of ai_class is
+ * replaced; the AI_FLAG_* bits and the rest of each slot are left alone.
  *
- * Effect: arm AI control flag 3 (combat_aux_block[0xD] low nibble) for two
- * NPC char ranges -- 0x23..0x2A and 0x43..0x4A (8 + 8 = 16 chars).
+ * Runs in chapter 21 as idx 0x30 of the per-event handler table at
+ * 0x51B91. event_arg is the table's uniform argument and is not read.
  *
- * In the binary the second call shares a borrowed tail: after pushing its
- * 3 args the handler does JMP 0x34F39, falling through into the
- * CALL fd2_set_combat_aux_block_byte_d_low4_for_char_range; ADD ESP,0xC; RET
- * tail of fd2_chapter_event_handler_12 @ 0x34F02. That tail-merge is a binary
- * size optimisation; the functionally-exact source is simply two calls.
+ * For the second call the original pushes the three arguments and JMPs
+ * (0x351E4) into the call-and-return tail of
+ * fd2_chapter_event_handler_12__ch15_dialog_with_state at 0x34F39
+ * (CALL, ADD ESP,0xC, RET); that is the compiler merging an identical
+ * tail, written here as a direct call.
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_30__ch21_ai_ctrl(uint32 event_arg)
 {
