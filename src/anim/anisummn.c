@@ -850,26 +850,26 @@ int fd2_tick_summon_spell_animation_state(
     is_enemy = (pChar[6] == 0) ? 1 : 0;
     done_flag = 0;
 
-    if (state_code == CAST_PHASE_OPEN_BEGIN) {
+    if ((uint8)state_code == CAST_PHASE_OPEN_BEGIN) {
         data_fd2_battle_summon_spell_anim_frame_idx = 0;
         data_fd2_battle_summon_spell_anim_aux_state_byte_unread = 0;
         data_fd2_battle_summon_spell_sprite_anim_tick_counter = 0;
         return 0x1D;
     }
-    if (state_code == CAST_PHASE_HIT_BEGIN) {
+    if ((uint8)state_code == CAST_PHASE_HIT_BEGIN) {
         data_fd2_battle_summon_spell_anim_frame_idx = 0x10;
         return 0xC;
     }
-    if (state_code == CAST_PHASE_CLOSE_BEGIN) {
+    if ((uint8)state_code == CAST_PHASE_CLOSE_BEGIN) {
         fd2_play_sfx_with_handle(
             (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 3, 1);
         data_fd2_battle_summon_spell_anim_frame_idx = 0xA;
         return 0xA;
     }
 
-    if ((state_code == CAST_PHASE_OPEN_BACK || state_code == CAST_PHASE_CLOSE_BACK) && !is_enemy) {
+    if (((uint8)state_code == CAST_PHASE_OPEN_BACK || (uint8)state_code == CAST_PHASE_CLOSE_BACK) && !is_enemy) {
         if (data_fd2_battle_summon_spell_anim_frame_idx == 0xA
-            && state_code == CAST_PHASE_OPEN_BACK)
+            && (uint8)state_code == CAST_PHASE_OPEN_BACK)
             data_fd2_battle_summon_spell_anim_frame_idx = 0xF;
         fd2_tick_sprite_animation_step(
             &data_fd2_battle_summon_spell_anim_frame_idx,
@@ -878,14 +878,14 @@ int fd2_tick_summon_spell_animation_state(
         return 0;
     }
 
-    if (state_code == CAST_PHASE_OPEN_FRONT || state_code == CAST_PHASE_CLOSE_FRONT) {
+    if ((uint8)state_code == CAST_PHASE_OPEN_FRONT || (uint8)state_code == CAST_PHASE_CLOSE_FRONT) {
         if (data_fd2_battle_summon_spell_anim_frame_idx == 7)
             fd2_play_sfx_with_handle(
                 (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
                 1, 1);
         if (is_enemy) {
             if (data_fd2_battle_summon_spell_anim_frame_idx
-                    == 0xA && state_code == CAST_PHASE_OPEN_FRONT)
+                    == 0xA && (uint8)state_code == CAST_PHASE_OPEN_FRONT)
                 data_fd2_battle_summon_spell_anim_frame_idx
                     = 0xF;
             fd2_tick_sprite_animation_step(
@@ -900,7 +900,7 @@ int fd2_tick_summon_spell_animation_state(
         return 0;
     }
 
-    if (state_code == CAST_PHASE_HIT_BACK && !is_enemy) {
+    if ((uint8)state_code == CAST_PHASE_HIT_BACK && !is_enemy) {
         fd2_blit_indexed_sprite(
             sprite_handle, 0xF,
             (int)origin_y + 1 - (int)row_stride,
@@ -908,7 +908,7 @@ int fd2_tick_summon_spell_animation_state(
         return 0;
     }
 
-    if (state_code == CAST_PHASE_HIT_FRONT) {
+    if ((uint8)state_code == CAST_PHASE_HIT_FRONT) {
         if (is_enemy)
             fd2_blit_indexed_sprite(
                 sprite_handle, 0xF,
