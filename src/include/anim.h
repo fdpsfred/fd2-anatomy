@@ -213,11 +213,10 @@ enum summon_anim_layout {
     SUMMON_VARIANT_E_FRAME_COUNT        = 8     /* frames of each sprite group (groups start at 0, 8, 16, 24) */
 };
 
-/* Cadence class of a job, the values of
- * data_fd2_audio_footstep_sfx_per_job_cadence_class_table (indexed by job id - 1)
- * as read by fd2_tick_walk_step_footstep_sfx. Classes 0 and 1 have their own
- * footstep period; every other value (the table also holds 2 and 3) uses
- * FOOTSTEP_SFX_PERIOD_OTHER. */
+/* Cadence class of a job, the values of fd2_tick_walk_step_footstep_sfx's
+ * local array cadence_class_by_job (indexed by job id - 1). Classes 0 and 1
+ * have their own footstep period; every other value (the array also holds 2
+ * and 3) uses FOOTSTEP_SFX_PERIOD_OTHER. */
 enum footstep_cadence_class {
     FOOTSTEP_CADENCE_CLASS_0 = 0,
     FOOTSTEP_CADENCE_CLASS_1 = 1
@@ -450,7 +449,6 @@ extern uint8 *data_fd2_audio_figani_sfx_bank_buf_ptr;                  /* 0x5411
 extern uint8  data_fd2_audio_walk_step_sfx_cadence_counter;             /* 0x540FE */
 extern uint8 *data_fd2_audio_figani_sfx_bank_defender_buf_ptr;          /* 0x5411B */
 
-extern const uint8  data_fd2_audio_footstep_sfx_per_job_cadence_class_table[29]; /* 0x52618  29B */
 /* The colour VGA DAC entry 0 is flashed to while a spell is cast: one table
  * per component, indexed by spell id. */
 extern const uint8 data_fd2_animation_spell_palette_flash_r_table[SPELL_COUNT]; /* 0x51AAD */

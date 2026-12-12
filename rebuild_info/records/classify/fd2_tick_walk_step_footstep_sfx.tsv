@@ -1,14 +1,14 @@
 key	class	target	basis	judge	note	range
-I:0002c9fb:1	compiler_idiom	REP MOVSD 的 dword 次數 7（整段複製 29 byte 的前 28 byte）	0002c9fb,0002ca07,0002ca09	agent	編譯器把 29 byte（等於 `data_fd2_audio_footstep_sfx_per_job_cadence_class_table` 的長度）的整段複製拆成 7 個 dword 加 1 條 MOVSB；原始碼的數值是長度 29，7 是拆分後的編碼產物	
-M:0002ca07:R	block_range	`data_fd2_audio_footstep_sfx_per_job_cadence_class_table`（0x52618，29 byte 的每職業腳步聲節奏類別表）+0x0 起整段 29 byte 的前 28 byte	0002c9fb,0002ca02,0002ca07,0002ca09	agent	MOV ESI,0x52618 後以 ECX=7 的 REP MOVSD 讀 28 byte，緊接 MOVSB 讀 +0x1C 的最後 1 byte，兩條合起來把整張表複製到框架；搬移本身不區分個別 byte（個別 byte 的意義在之後 0x2CA5C 以職業編號查表時才使用）	len=0x1d
-M:0002ca07:W	block_range	框架 −0x2C 起 29 byte 每職業節奏類別表複本的前 28 byte	0002c9f8,0002ca00,0002ca07,0002ca09	agent	SUB ESP,0x24 後 ESP 為入口 −0x2C，MOV EDI,ESP 以它當目的；REP MOVSD 寫 −0x2C～−0x11，MOVSB 寫 −0x10，合起來是 29 byte 的整段複製	len=0x1d
-M:0002ca09:R	block_range	`data_fd2_audio_footstep_sfx_per_job_cadence_class_table` 29 byte 整段複製的 +0x1C（最後 1 byte）	0002ca07,0002ca09	agent	REP MOVSD 後 ESI 為 0x52634；MOVSB 讀出最後 1 byte，是起點在 0x2CA07 的同一個 29 byte 區塊的後段，range 寫在起點那筆	
+I:0002c9fb:1	compiler_idiom	REP MOVSD 的 dword 次數 7（整段複製 29 byte 的前 28 byte）	0002c9fb,0002ca07,0002ca09	agent	編譯器把 29 byte（區域陣列 `cadence_class_by_job` 的長度 29；src/ 以陣列的大小表示）的整段複製拆成 7 個 dword 加 1 條 MOVSB；原始碼的數值是長度 29，7 是拆分後的編碼產物	
+M:0002ca07:R	block_range	資料區 0x52618 的 29 byte 節奏類別表（區域陣列 `cadence_class_by_job` 的初值）的前 28 byte（REP MOVSD；0x2CA09 讀最後 1 byte）	0002c9fb,0002ca02,0002ca07,0002ca09	agent	MOV ESI,0x52618 後以 ECX=7 的 REP MOVSD 讀 28 byte，緊接 MOVSB 讀 +0x1C 的最後 1 byte，兩條合起來把整張表複製到框架；搬移本身不區分個別 byte（個別 byte 的意義在之後 0x2CA5C 以職業編號查表時才使用）	len=0x1d
+M:0002ca07:W	block_range	框架 −0x2C 起 29 byte 每職業節奏類別表複本（區域陣列 `cadence_class_by_job`，29 byte，對齊成 32）的前 28 byte	0002c9f8,0002ca00,0002ca07,0002ca09	agent	SUB ESP,0x24 後 ESP 為入口 −0x2C，MOV EDI,ESP 以它當目的；REP MOVSD 寫 −0x2C～−0x11，MOVSB 寫 −0x10，合起來是 29 byte 的整段複製	len=0x1d
+M:0002ca09:R	block_range	同一個 29 byte 初值的 +0x1C（最後 1 byte）	0002ca07,0002ca09	agent	REP MOVSD 後 ESI 為 0x52634；MOVSB 讀出最後 1 byte，是起點在 0x2CA07 的同一個 29 byte 區塊的後段，range 寫在起點那筆	
 M:0002ca09:W	block_range	框架 −0x2C 起 29 byte 節奏類別表複本的 +0x1C（框架 −0x10）	0002ca07,0002ca09	agent	REP MOVSD 後 EDI 為框架 −0x10；MOVSB 寫入最後 1 byte，是起點在 0x2CA07 的同一個 29 byte 區塊的後段，range 寫在起點那筆	
 S:0002ca0a:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：走動單位在 `runtime_char` 陣列中的索引	0002c9f6,0002c9f7,0002c9f8,0002ca0a,0002ca0e	agent	兩個 PUSH 與 SUB ESP,0x24 後 ESP 為入口 −0x2C，[ESP+0x30] 即入口 +4；原樣推入當 fd2_check_char_is_flying 的第 1 個參數（單位索引），回傳非 0 時走免疫分支	
 I:0002ca21:1	named_const	`FOOTSTEP_SFX_PERIOD_FLYING`	0002ca16-0002ca2e,0002ca32,0002ca34	agent	遊戲規則數值：fd2_check_char_is_flying 回傳非 0 時把 6 存進框架 −0xC 的除數變數，以 IDIV 取 0x540FE 計數器除以 6 的餘數，餘數 0 才播放音效 0xA 【中性寫法】腳步聲節奏週期 6（免疫單位每 6 次呼叫播一次）；src/ 寫成字面值 6，沒有具名常數	
-S:0002ca21:W	local_var	框架 −0xC 的 int32 區域變數：節奏除數（src/ 的 divisor）	0002ca21,0002ca2e	agent	ESP 為入口 −0x2C，+0x20 得 −0xC；免疫分支寫入 6，隨即當 IDIV 的除數	
+S:0002ca21:W	local_var	框架 −0xC 的 int32 區域變數：節奏除數（src/ 的 period）	0002ca21,0002ca2e	agent	ESP 為入口 −0x2C，+0x20 得 −0xC；免疫分支寫入 6，隨即當 IDIV 的除數	
 I:0002ca2b:1	compiler_idiom	IDIV 前的 SAR 31 符號擴展	0002ca1a,0002ca29-0002ca2e	agent	EAX 是 MOVZX 讀出的 byte 計數器，SAR EDX,0x1f 把 EDX 設為 EAX 的符號位以組成 EDX:EAX 被除數；值永遠非負，EDX 為 0	
-S:0002ca2e:R	local_var	框架 −0xC 的 int32 區域變數：節奏除數（src/ 的 divisor）	0002ca21,0002ca2e,0002ca32,0002ca34	agent	免疫分支的 IDIV 除數，值是剛寫入的 6；餘數 EDX 為 0 才往下推參數呼叫 fd2_play_sfx_with_handle	
+S:0002ca2e:R	local_var	框架 −0xC 的 int32 區域變數：節奏除數（src/ 的 period）	0002ca21,0002ca2e,0002ca32,0002ca34	agent	免疫分支的 IDIV 除數，值是剛寫入的 6；餘數 EDX 為 0 才往下推參數呼叫 fd2_play_sfx_with_handle	
 I:0002ca3a:0	plain_value	播放次數 1（fd2_play_sfx_with_handle 的第 3 個參數）	0002ca3a,0002cabd,0002cac3	agent	依 fd2_play_sfx_with_handle 的紀錄，第 3 個參數原樣傳給 AIL_set_sample_loop_count 當播放次數；這裡是播一次	
 I:0002ca3c:0	named_const	`COMMON_SFX_FOOTSTEP_FLYING`	0002ca3c,0002ca3e,0002cabd,0002cac3	agent	遊戲 ID：JMP 到 0x2CABD 後再推入 0x53EEC 的音效庫指標，所以 0xA 是 fd2_play_sfx_with_handle 的第 2 個參數（音效索引） 【中性寫法】音效庫內的音效索引 0xA（免疫單位的腳步聲）；src/ 寫成字面值 10，沒有具名常數	
 S:0002ca43:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：走動單位在 `runtime_char` 陣列中的索引	0002ca18,0002ca43-0002ca57	agent	非免疫分支，ESP 仍是入口 −0x2C，[ESP+0x30] 即入口 +4；以 ×5 再 ×16 乘上 0x50 後加 0x53A45 的陣列基底指標，讀該單位的職業編號	
@@ -17,17 +17,17 @@ I:0002ca4e:1	stride_part	`runtime_char` 元素大小 0x50（`RUNTIME_CHAR_SIZE`�
 M:0002ca57:R	struct_field	`runtime_char.job_id`	0002ca43-0002ca57,0002ca5c	agent	EDX 是 0x53A45 的 `runtime_char` 陣列基底指標，EAX 是索引 ×0x50，固定位移 0x20 是職業編號欄位；讀出的值當節奏類別表的索引 【中性寫法】`runtime_char` +0x20（`job_id`，uint8，職業編號）	
 S:0002ca5c:R	local_array_elem	框架 −0x2C 起 29 byte 每職業節奏類別表複本的第 職業編號−1 個 byte（uint8，節奏類別 0～3）	0002ca00,0002ca07,0002ca09,0002ca57,0002ca5c,0002ca61,0002ca63,0002ca87,0002ca8a	agent	ESP 為入口 −0x2C，[ESP+EAX−1] 以職業編號減 1 為索引讀複本；讀出值 0 走週期 6／音效 9，1 走週期 4／音效 9，其他（表中有 2、3）走週期 9／音效 0xB；職業編號為 0 時讀到框架 −0x2D，在複本與 ESP 之外	
 I:0002ca6c:1	named_const	`FOOTSTEP_SFX_PERIOD_CLASS_0`	0002ca61-0002ca6c,0002ca79,0002ca7d,0002ca7f	agent	遊戲規則數值：節奏類別為 0 時把 6 存進框架 −0xC 的除數變數，IDIV 取 0x540FE 計數器的餘數，0 才播放音效 9 【中性寫法】腳步聲節奏週期 6（節奏類別 0 每 6 次呼叫播一次）；src/ 寫成字面值 6，沒有具名常數	
-S:0002ca6c:W	local_var	框架 −0xC 的 int32 區域變數：節奏除數（src/ 的 divisor）	0002ca6c,0002ca79	agent	ESP 為入口 −0x2C，+0x20 得 −0xC；類別 0 分支寫入 6，接著落到 0x2CA74 的共用除法	
+S:0002ca6c:W	local_var	框架 −0xC 的 int32 區域變數：節奏除數（src/ 的 period）	0002ca6c,0002ca79	agent	ESP 為入口 −0x2C，+0x20 得 −0xC；類別 0 分支寫入 6，接著落到 0x2CA74 的共用除法	
 I:0002ca76:1	compiler_idiom	IDIV 前的 SAR 31 符號擴展	0002ca65,0002ca74-0002ca79	agent	0x2CA74 起是類別 0 與類別 1 共用的除法段（0x2CA9B 跳進），EAX 是 MOVZX 讀出的 byte 計數器，SAR EDX,0x1f 組成 EDX:EAX 被除數，EDX 永遠為 0	
-S:0002ca79:R	local_var	框架 −0xC 的 int32 區域變數：節奏除數（src/ 的 divisor）	0002ca6c,0002ca79,0002ca93,0002ca9b	agent	共用除法段的 IDIV 除數：從 0x2CA6C 落下時是 6，從 0x2CA9B 跳進時是 4；餘數 0 才推入音效 9 呼叫 fd2_play_sfx_with_handle	
+S:0002ca79:R	local_var	框架 −0xC 的 int32 區域變數：節奏除數（src/ 的 period）	0002ca6c,0002ca79,0002ca93,0002ca9b	agent	共用除法段的 IDIV 除數：從 0x2CA6C 落下時是 6，從 0x2CA9B 跳進時是 4；餘數 0 才推入音效 9 呼叫 fd2_play_sfx_with_handle	
 I:0002ca81:0	plain_value	播放次數 1（fd2_play_sfx_with_handle 的第 3 個參數）	0002ca81,0002ca85,0002cabd,0002cac3	agent	依 fd2_play_sfx_with_handle 的紀錄，第 3 個參數原樣傳給 AIL_set_sample_loop_count 當播放次數；這裡是播一次	
 I:0002ca83:0	named_const	`COMMON_SFX_FOOTSTEP`	0002ca83,0002ca85,0002cabd,0002cac3	agent	遊戲 ID：JMP 到 0x2CABD 後再推入 0x53EEC 的音效庫指標，所以 9 是 fd2_play_sfx_with_handle 的第 2 個參數（音效索引）；週期 6 與週期 4 兩條路徑共用這裡 【中性寫法】音效庫內的音效索引 9（節奏類別 0 與 1 的腳步聲）；src/ 寫成字面值 9，沒有具名常數	
 I:0002ca87:1	named_const	`FOOTSTEP_CADENCE_CLASS_1`	0002ca5c,0002ca87,0002ca8a,0002ca93	agent	列舉值：EAX 是 0x2CA5C 從節奏類別表複本讀出的類別，等於 1 時走週期 4，否則走週期 9／音效 0xB；類別 0 在 0x2CA61 以 TEST 判斷 【中性寫法】節奏類別表的類別值 1（週期 4、音效 9）；src/ 寫成字面值 1，沒有具名常數	
 I:0002ca93:1	named_const	`FOOTSTEP_SFX_PERIOD_CLASS_1`	0002ca79,0002ca8a-0002ca9b	agent	遊戲規則數值：類別為 1 時把 4 存進框架 −0xC 的除數變數，跳到 0x2CA74 的共用除法，餘數 0 才播放音效 9 【中性寫法】腳步聲節奏週期 4（節奏類別 1 每 4 次呼叫播一次）；src/ 寫成字面值 4，沒有具名常數	
-S:0002ca93:W	local_var	框架 −0xC 的 int32 區域變數：節奏除數（src/ 的 divisor）	0002ca79,0002ca93,0002ca9b	agent	ESP 為入口 −0x2C，+0x20 得 −0xC；類別 1 分支寫入 4 後 JMP 到 0x2CA74，在 0x2CA79 當 IDIV 的除數	
+S:0002ca93:W	local_var	框架 −0xC 的 int32 區域變數：節奏除數（src/ 的 period）	0002ca79,0002ca93,0002ca9b	agent	ESP 為入口 −0x2C，+0x20 得 −0xC；類別 1 分支寫入 4 後 JMP 到 0x2CA74，在 0x2CA79 當 IDIV 的除數	
 I:0002caa4:1	named_const	`FOOTSTEP_SFX_PERIOD_OTHER`	0002ca8a,0002ca9d-0002cab1,0002cab5,0002cab7	agent	遊戲規則數值：類別不是 0 也不是 1 時把 9 存進框架 −0xC 的除數變數，IDIV 取 0x540FE 計數器的餘數，0 才播放音效 0xB 【中性寫法】腳步聲節奏週期 9（其他節奏類別每 9 次呼叫播一次）；src/ 寫成字面值 9，沒有具名常數	
-S:0002caa4:W	local_var	框架 −0xC 的 int32 區域變數：節奏除數（src/ 的 divisor）	0002caa4,0002cab1	agent	ESP 為入口 −0x2C，+0x20 得 −0xC；其他類別分支寫入 9，隨即當 IDIV 的除數	
+S:0002caa4:W	local_var	框架 −0xC 的 int32 區域變數：節奏除數（src/ 的 period）	0002caa4,0002cab1	agent	ESP 為入口 −0x2C，+0x20 得 −0xC；其他類別分支寫入 9，隨即當 IDIV 的除數	
 I:0002caae:1	compiler_idiom	IDIV 前的 SAR 31 符號擴展	0002ca9d,0002caac-0002cab1	agent	EAX 是 MOVZX 讀出的 byte 計數器，SAR EDX,0x1f 組成 EDX:EAX 被除數，EDX 永遠為 0	
-S:0002cab1:R	local_var	框架 −0xC 的 int32 區域變數：節奏除數（src/ 的 divisor）	0002caa4,0002cab1,0002cab5,0002cab7	agent	其他類別分支的 IDIV 除數，值是剛寫入的 9；餘數 0 才推入音效 0xB 呼叫 fd2_play_sfx_with_handle	
+S:0002cab1:R	local_var	框架 −0xC 的 int32 區域變數：節奏除數（src/ 的 period）	0002caa4,0002cab1,0002cab5,0002cab7	agent	其他類別分支的 IDIV 除數，值是剛寫入的 9；餘數 0 才推入音效 0xB 呼叫 fd2_play_sfx_with_handle	
 I:0002cab9:0	plain_value	播放次數 1（fd2_play_sfx_with_handle 的第 3 個參數）	0002cab9,0002cabd,0002cac3	agent	依 fd2_play_sfx_with_handle 的紀錄，第 3 個參數原樣傳給 AIL_set_sample_loop_count 當播放次數；這裡是播一次	
 I:0002cabb:0	named_const	`COMMON_SFX_FOOTSTEP_SLOW`	0002cabb,0002cabd,0002cac3	agent	遊戲 ID：緊接推入 0x53EEC 的音效庫指標，所以 0xB 是 fd2_play_sfx_with_handle 的第 2 個參數（音效索引） 【中性寫法】音效庫內的音效索引 0xB（其他節奏類別的腳步聲）；src/ 寫成字面值 11，沒有具名常數	

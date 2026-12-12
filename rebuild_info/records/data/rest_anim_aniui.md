@@ -22,7 +22,7 @@
 
 3. **腳步聲（`fd2_tick_walk_step_footstep_sfx` 0x2C9EC，3 筆）：週期沿用 object2_00053f42 的 `FOOTSTEP_SFX_PERIOD_FLYING`、`FOOTSTEP_SFX_PERIOD_OTHER`；節奏類別值 1 新增 `enum footstep_cadence_class` 的 `FOOTSTEP_CADENCE_CLASS_1`（同時訂 `FOOTSTEP_CADENCE_CLASS_0`）。**
    - 0x2CA21 `MOV dword ptr [ESP+0x20],0x6`：`fd2_check_char_is_flying` 回傳非 0（0x2CA16-0x2CA18）時的除數，0x2CA2E `IDIV` 取計數器 0x540FE 的餘數，0 才播 0xA 號音效（0x2CA3A-0x2CA3C）。0x2CAA4 的 9：類別不是 0 也不是 1 時的除數，餘數 0 才播 0xB 號（0x2CAB9-0x2CABB）。兩者正是 object2_00053f42 定的兩個週期（其「交出的事項」指定本單位沿用）。
-   - 0x2CA87 `CMP EAX,0x1`：EAX 是 0x2CA5C 從節奏類別表副本（0x52618 的 29 byte，`job_id − 1` 為索引）讀出的類別；0 在 0x2CA61 以 `TEST` 判斷，1 走週期 4，其他值走週期 9。讀表的內容（`read_memory` 0x52618）：值有 0、1、2、3 四種，2 與 3 在本函式中走同一條路徑。類別是一組值，依 `src_conventions.md` 寫成 enum 常數；名稱與已有的 `FOOTSTEP_SFX_PERIOD_CLASS_0`／`_CLASS_1` 對應。只為 0 與 1 訂成員：2、3 在全部程式中只有這個函式讀，沒有指令區分它們，enum 註解寫明「其他值走 `FOOTSTEP_SFX_PERIOD_OTHER`」。節奏類別表 `data_fd2_audio_footstep_sfx_per_job_cadence_class_table` 不加 `/* enum footstep_cadence_class */` 註明（表中有 enum 沒有列出的值 2、3），維持 object2_00052539 定的 `const uint8[29]`。0 的比較（0x2CA61，不是候選）一併改成 `FOOTSTEP_CADENCE_CLASS_0`，讓兩個分支用同一組名稱；比較 0 仍編成 `TEST`，程式碼不變。
+   - 0x2CA87 `CMP EAX,0x1`：EAX 是 0x2CA5C 從節奏類別表副本（0x52618 的 29 byte，`job_id − 1` 為索引）讀出的類別；0 在 0x2CA61 以 `TEST` 判斷，1 走週期 4，其他值走週期 9。讀表的內容（`read_memory` 0x52618）：值有 0、1、2、3 四種，2 與 3 在本函式中走同一條路徑。類別是一組值，依 `src_conventions.md` 寫成 enum 常數；名稱與已有的 `FOOTSTEP_SFX_PERIOD_CLASS_0`／`_CLASS_1` 對應。只為 0 與 1 訂成員：2、3 在全部程式中只有這個函式讀，沒有指令區分它們，enum 註解寫明「其他值走 `FOOTSTEP_SFX_PERIOD_OTHER`」。節奏類別表（區域陣列 `cadence_class_by_job`，`uint8[29]`，初值在 0x52618，請求第 13 則）不加 `/* enum footstep_cadence_class */` 註明（表中有 enum 沒有列出的值 2、3）。0 的比較（0x2CA61，不是候選）一併改成 `FOOTSTEP_CADENCE_CLASS_0`，讓兩個分支用同一組名稱；比較 0 仍編成 `TEST`，程式碼不變。
 
 4. **章節開場選單的翅膀（`fd2_animate_chapter_intro_dialog_wings` 0x2D669，6 筆）：色帶的頂列、左欄、列數沿用 param_memset 定的 `CHAPTER_INTRO_WING_BAND_TOP`、`_LEFT`、`_HEIGHT`；翅膀基準位移 0xD430 寫 `PIXEL_ADDR(0, SCREEN_PITCH, 240, 169)`；翅膀數 4 保留字面；翅膀精靈的起始索引 3 退回 consts_ui_sprite_index。**
    - 色帶：0x2D6B4 `LEA EDX,[ESI+0xa9]` 後乘 320（0x2D6BA-0x2D6C1）是列起點，0x2D6C8 `ADD EAX,0xc9` 是起始欄，0x2D6D7 `CMP ESI,0x14`／`JL` 跑 20 列，每列 memset 0x68 byte 的 0x4A（0x2D6B0-0x2D6CE）。param_memset 已在 `enum chapter_intro_wing_band` 訂出這三個值並交給本單位。
@@ -99,11 +99,10 @@ followups.tsv 沒有任何一則。已 commit 紀錄的「## 交出的事項」�
 2. `src/include/anim.h`：在 `/* Footstep sound of fd2_tick_walk_step_footstep_sfx: played once every` 這一行之前插入下面一段，段落結尾接一個空行（與下面的註解隔開）：
 
    ```c
-   /* Cadence class of a job, the values of
-    * data_fd2_audio_footstep_sfx_per_job_cadence_class_table (indexed by job id - 1)
-    * as read by fd2_tick_walk_step_footstep_sfx. Classes 0 and 1 have their own
-    * footstep period; every other value (the table also holds 2 and 3) uses
-    * FOOTSTEP_SFX_PERIOD_OTHER. */
+   /* Cadence class of a job, the values of fd2_tick_walk_step_footstep_sfx's
+    * local array cadence_class_by_job (indexed by job id - 1). Classes 0 and 1
+    * have their own footstep period; every other value (the array also holds 2
+    * and 3) uses FOOTSTEP_SFX_PERIOD_OTHER. */
    enum footstep_cadence_class {
        FOOTSTEP_CADENCE_CLASS_0 = 0,
        FOOTSTEP_CADENCE_CLASS_1 = 1
