@@ -6633,12 +6633,25 @@ Large multi-faction battle: 3 enemy groups, kill any to win; protect char[0]/cha
 and at least one NPC group from extinction.
 
 === 00020a51 [PLATE]
-fd2_chapter_21_post_action — Chapter 21 turn-cycle post-action handler.
+fd2_chapter_21_post_action @ 0x20A51  (dispatched, 0 direct callers)
 
-Dispatched via per_chapter_post_action_handler[20] @ 0x51B19.
+Chapter 21 turn-cycle post-action handler, reached only through
+data_fd2_chapter_post_action_handler_table[20] (table @ 0x51B19,
+indexed by current_chapter_id). The dispatch site pushes one cdecl
+argument and cleans it with ADD ESP,4 (0x1197A / 0x11982); the body
+never reads it.
 
-Adds lose condition on top of fd2_check_battle_end_condition:
-  If runtime_char[0x10] OR runtime_char[0x11] dead → game_event_flag @ 0x53ECC = 1.
+Runs the default win/lose check, then adds one extra defeat condition:
+if Sylpha (character id 0x18) or Roland (character id 0x17) is dead,
+the battle end code is overwritten with BATTLE_END_DEFEAT. The OR
+short-circuits: slot 0x11 is only tested when slot 0x10 is alive.
+
+Battle slots 0x10 and 0x11 are indices into the battle runtime_char
+array, not character ids. Chapter 21's FDFIELD.DAT battle header gives
+16 player slots (0..0xF); fd2_load_chapter_battle_data then spawns
+group 0 in record order into the following slots, and its first two
+records are Sylpha and Roland, so they land in slots 0x10 and 0x11.
+The values are fixed by that chapter's data, so they stay literals.
 
 === 00020a87 [PLATE]
 fd2_chapter_22_27_28_post_action_shared -- Shared turn-cycle post-action handler for Chapters 22, 27, 28.
