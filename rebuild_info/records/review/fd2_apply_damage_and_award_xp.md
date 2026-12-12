@@ -1,0 +1,16 @@
+# fd2_apply_damage_and_award_xp
+
+判斷者：agent
+
+| asm | src | 判斷 | 理由 |
+| --- | --- | --- | --- |
+| 0001c81f-0001c82d | src/battle/battle.c:139-146 | 行為相同 | 編譯器序言 `PUSH 0x20`、`CALL __CHK`（0x36CD7）的堆疊探測；`PUSH EBX/ESI/EDI/EBP` 保存被呼叫者保存的暫存器（EBX 因 fd2_advance_rng_state 的 `modify [eax ebx ecx edx]` 而保存）；`SUB ESP,0x8` 配置兩個槽：[ESP] 是 `hp_max`，[ESP+4] 是常數除數的暫存槽。重建版的序言、探測量與框架大小相同 |
+| 0001c830-0001c843 | src/battle/battle.c:148 | 行為相同 | `MOV EAX,[ESP+0x1C]` 讀第 1 個堆疊參數 `target_idx`（入口 ESP+4，cdecl）；`SHL 2`、`ADD`、`SHL 4` 乘 0x50（`sizeof(runtime_char)`），32 位元無號乘法；`MOV EAX,[0x53A45]`（fixup 指向 data_fd2_battle_runtime_char_array_ptr）、`ADD ESI,EAX` 得到 `target`，留在 ESI 到函式結束。不檢查索引範圍，src/ 也不檢查 |
+| 0001c845-0001c84d | src/battle/battle.c:149-150 | 行為相同 | `MOVZX EDI,word [ESI+0x40]` 零擴展讀 `hp_current` 進 `hp`（int，EDI）；`MOVZX EAX,word [ESI+0x42]`、`MOV [ESP],EAX` 零擴展讀 `hp_max` 存進框架槽。src/ 的 uint16 欄位指定給 int 同為零擴展 |
+| 0001c850-0001c867 | src/battle/battle.c:154 | 行為相同 | `MOV EAX,[ESP+0x20]` 讀第 2 個堆疊參數 `base_damage`（入口 ESP+8）；`SHL EDX,3`、`ADD EDX,EAX` 乘 9（32 位元，溢位截斷）；`MOV EBP,0xA`、`SAR EDX,0x1F`、`IDIV EBP` 有號除以 10（向零截斷），商存進 EBP 即 `min_damage`。src/ 的 `(int)(base_damage * 9) / 10` 同為 32 位元乘法後有號除法 |
+| 0001c869-0001c895 | src/battle/battle.c:155 | 行為相同 | `CALL 0x4E893`（fd2_advance_rng_state，無參數，抽一次亂數）；回傳值 `SAR EDX,0x1F`／`IDIV [ESP+4]`（槽中是 100）有號取餘數，src/ 把回傳值轉成 int 再 `% 100`，同為 `IDIV`；`IMUL EDX,[ESP+0x20]` 乘上 `base_damage`（32 位元有號乘法，低 32 位元與 src/ 的 `* (int)base_damage` 相同）；`SAR`／`IDIV [ESP+4]`（槽中改成 1000）有號除法；`ADD EBP,EAX` 得到 `damage`（EBP）。運算順序：9/10 那一段在呼叫之前算好，src/ 的 `min_damage` 是獨立的敘述，順序相同 |
+| 0001c897-0001c89f | src/battle/battle.c:157-161 | 行為相同 | `SUB EDI,EBP` 是 `hp -= damage`（32 位元）；`TEST EDI,EDI`、`JGE` 有號判斷小於 0 時 `XOR EDI,EDI` 歸 0，src/ 的 `hp < 0`（int）同為有號；`MOV word [ESI+0x40],DI` 寫回 `hp_current` 的低 16 位元，src/ 的 `(uint16)hp` 相同。`damage` 為負時 HP 變大、超過 0xFFFF 時截斷，兩邊相同 |
+| 0001c8a3-0001c8b9 | src/battle/battle.c:163-164 | 行為相同 | `MOVZX EAX,byte [ESI+0x7]` 零擴展讀 `form_id`；`CMP EAX,0x44`、`JL 0x14230` 有號比較，小於 `UNIT_ID_BASE` 時跳到共用尾段直接返回；src/ 的 `>= (int)UNIT_ID_BASE`（int 對 int）同為有號，編成同一條 `CMP`／`JL`。`SUB EAX,0x44`、`PUSH EAX`、`CALL 0x4E4FF`（fd2_get_enemy_data_entry）、`ADD ESP,4`：cdecl、呼叫者清除，參數是 `form_id - UNIT_ID_BASE`（0～0xBB） |
+| 0001c8bc-0001c8c7 | src/battle/battle.c:167 | 行為相同 | `MOVZX EDX,byte [EAX+9]` 零擴展讀 `enemy_data.exp_per_level`；`MOVZX EAX,byte [ESI+0x21]` 零擴展讀 `level`；`IMUL EDX,EAX` 相乘（最大 0xFF×0xFF，不溢位）；`MOV [ESP+0x20],EDX` 存進 `base_damage` 的參數槽，src/ 把 EXP 指定給 `base_damage`（之後不再讀基礎傷害），存放位置相同 |
+| 0001c8cb-0001c8da | src/battle/battle.c:168-170 | 行為相同 | `TEST EDI,EDI`、`JZ 0x1C8DE`：扣血後的 `hp` 為 0（打倒）時跳過縮放；否則 `IMUL EDX,EBP` 乘上 `damage`（32 位元有號），`SAR`／`IDIV [ESP]` 有號除以 `hp_max`，商寫回參數槽。src/ 的 `(int)base_damage * damage / hp_max` 是 int 乘法與有號除法，相同。`hp_max` 為 0 時兩邊都在同一條 `IDIV` 發生除以零 |
+| 0001c8de-0001c8e8 | src/battle/battle.c:171-173 | 行為相同 | `MOV EAX,[ESP+0x20]` 讀回 EXP、`ADD [0x53EC8],EAX`（fixup 指向 data_fd2_battle_pending_xp_credit）32 位元累加，src/ 的 `+= (int)base_damage` 相同；`JMP 0x14230` 進入 fd2_ai_seek_optimal_position（src/battle/btl_aitg.c）結尾的共用尾段：`MOV EAX,EBP` 回傳 `damage`，再經 0x10B46 的 `ADD ESP,8`、`POP EBP/EDI/ESI/EBX`、`RET` 返回（cdecl，不帶清除量）。兩個返回路徑（0x1C8AA 的 `JL` 與這裡）都回傳 `damage`。重建版因共用尾段的函式在另一個檔，改成自己的 `MOV EAX,EBP`、`ADD ESP,0x8`、四個 `POP`、`RET`，暫存器與堆疊的結果相同；除此之外重建版自入口到這裡的指令與原版逐條相同 |

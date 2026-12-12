@@ -136,51 +136,60 @@ int fd2_apply_heal_spell_to_target(uint32 target_idx, uint32 spell_id)
 /* ----------------------------------------------------------------
  * fd2_apply_damage_and_award_xp @ 0x1C81F  (3 callers)
  *
- * Apply HP damage and accumulate kill XP.  Returns actual damage.
- *   actual = base*9/10 + (rng%100 * base)/1000   (90%..100% of base)
- *   hp_current = max(0, hp_current - actual)
- * If target is an enemy (portrait_id >= 0x44): XP = enemy[+9](per-level EX)
- *   * level; on kill (hp_after==0) full XP, else scaled by actual/hp_max.
- *   Credited to data_fd2_battle_pending_xp_credit.
+ * Deal one hit of damage to a battle unit and credit the EXP it earns.
+ *
+ *   target_idx   slot index into data_fd2_battle_runtime_char_array_ptr
+ *                (the unit taking the damage).
+ *   base_damage  damage before the random spread.
+ *
+ * The damage dealt is base_damage * 9 / 10 plus
+ * (rng % 100) * base_damage / 1000, i.e. 90% to 99.9% of base_damage
+ * (all divisions signed, truncating toward zero; one RNG draw).
+ * hp_current loses that much and stops at 0.
+ *
+ * Only a unit built from enemy_data (form_id at or above UNIT_ID_BASE)
+ * gives EXP: its enemy_data.exp_per_level times its level when the hit
+ * brings it down to 0 HP, otherwise that value times the damage dealt
+ * over hp_max (signed). The EXP is added to
+ * data_fd2_battle_pending_xp_credit.
+ *
+ * Returns the damage dealt (before HP is floored at 0).
  * ---------------------------------------------------------------- */
 int fd2_apply_damage_and_award_xp(uint32 target_idx, uint32 base_damage)
 {
-    runtime_char *rc;
-    uint16 hp_current;
-    uint16 hp_max;
-    uint32 base_damage_90;
-    uint32 rng_val;
-    uint32 extra_damage;
-    int actual_damage;
-    uint32 hp_after;
+    runtime_char *target;
+    int hp;
+    int hp_max;
+    int min_damage;
+    int damage;
     const enemy_data *enemy_entry;
-    uint32 xp_value;
 
-    rc = data_fd2_battle_runtime_char_array_ptr;
-    hp_current = rc[target_idx].hp_current;
-    hp_max = rc[target_idx].hp_max;
-    base_damage_90 = (int)(base_damage * 9) / 10;
-    rng_val = fd2_advance_rng_state();
-    extra_damage = (int)((int)(rng_val % 100) * (int)base_damage) / 1000;
-    actual_damage = (int)(base_damage_90 + extra_damage);
-    hp_after = (uint32)hp_current - (uint32)actual_damage;
-    if ((int)hp_after < 0) {
-        hp_after = 0;
+    target = &data_fd2_battle_runtime_char_array_ptr[target_idx];
+    hp = target->hp_current;
+    hp_max = target->hp_max;
+    /* The 90% part and the total are two variables, as in the original
+       (0x1C867, 0x1C895: both kept in EBP, HP in EDI); writing
+       damage = ...; damage += ...; keeps HP on the stack instead. */
+    min_damage = (int)(base_damage * 9) / 10;
+    damage = min_damage + (int)fd2_advance_rng_state() % 100 * (int)base_damage / 1000;
+
+    hp -= damage;
+    if (hp < 0) {
+        hp = 0;
     }
-    rc[target_idx].hp_current = (uint16)hp_after;
-    if (rc[target_idx].form_id > (int)UNIT_ID_BASE - 1) {
-        enemy_entry = fd2_get_enemy_data_entry(
-            rc[target_idx].form_id - (int)UNIT_ID_BASE);
-        xp_value = (uint32)enemy_entry->exp_per_level
-                 * (uint32)rc[target_idx].level;
-        if (hp_after != 0) {
-            xp_value = (int)(xp_value * (uint32)actual_damage)
-                     / (int)(uint32)hp_max;
+    target->hp_current = (uint16)hp;
+
+    if (target->form_id >= (int)UNIT_ID_BASE) {
+        enemy_entry = fd2_get_enemy_data_entry(target->form_id - (int)UNIT_ID_BASE);
+        /* base_damage is not read again; the original keeps the EXP in its
+           stack slot (0x1C8C7, 0x1C8DA, 0x1C8DE). */
+        base_damage = enemy_entry->exp_per_level * target->level;
+        if (hp != 0) {
+            base_damage = (int)base_damage * damage / hp_max;
         }
-        data_fd2_battle_pending_xp_credit =
-            data_fd2_battle_pending_xp_credit + xp_value;
+        data_fd2_battle_pending_xp_credit += (int)base_damage;
     }
-    return actual_damage;
+    return damage;
 }
 
 /* ----------------------------------------------------------------
@@ -203,7 +212,7 @@ int fd2_apply_damage_and_award_xp(uint32 target_idx, uint32 base_damage)
  *      a flying defender takes nothing and no RNG draw is made.
  *   3. One RNG draw: the hit lands when (rng % 100) < hit_rate (signed).
  *   4. On a hit, fd2_apply_damage_and_award_xp randomises the base
- *      damage (90%..100%), lowers HP and credits kill XP.
+ *      damage (90%..99.9%), lowers HP and credits kill XP.
  *
  * Returns the damage actually applied, or 0 when an earth spell targets
  * a flying defender or the hit misses (callers show "miss" for 0).
