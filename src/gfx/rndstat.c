@@ -466,25 +466,29 @@ void fd2_render_inventory_item_grid(uint32 char_idx, int highlight_slot,
 /* ----------------------------------------------------------------
  * fd2_render_number_white_when_full @ 0x1875d (3 callers)
  *
- * Thin wrapper around fd2_render_decimal_number_to_buffer that picks the
- * digit color from the equality of current and max: when current == max
- * the value is drawn with the red "full" glow (color 0x1F), otherwise it
- * is drawn white (color 0x2A). The chosen color is forwarded as the color
- * (sprite-base) argument; current is passed through as the value to draw.
+ * Draw current as a `digits`-digit number at dst_off (pitch `pitch`)
+ * through fd2_render_decimal_number_to_buffer, in the white digit set
+ * (UI_SPRITE_DIGITS_WHITE) when current equals max and in the green digit
+ * set (UI_SPRITE_DIGITS_GREEN) otherwise. Colours are those of the
+ * FDOTHER.DAT[0] base palette. max is only compared, never drawn.
  *
- * Used by the HP/MP digit renderers to flag a "full" stat (current value
- * has reached its maximum) with the red glow.
+ * Callers: fd2_render_full_char_stat_panel and
+ * fd2_render_mini_char_status_panel (HP and MP), and
+ * fd2_render_terrain_info_hud_panel (HP), with the character's current
+ * and maximum value and 3 digits, so a stat at its maximum shows white.
+ * fd2_render_full_char_stat_panel also draws each maximum against itself,
+ * which is therefore always white.
  *
  * Cdecl, 5 stack params; void return. The binary's __CHK(0x18) stack-probe
  * prologue is compiler-generated and omitted here.
  * ---------------------------------------------------------------- */
 void fd2_render_number_white_when_full(uint32 dst_off, uint32 pitch,
-                                     uint32 current, uint32 max, uint32 digits)
+                                       uint32 current, uint32 max, uint32 digits)
 {
-    uint32 color;
+    uint32 digit_set;
 
-    color = (current == max) ? UI_SPRITE_DIGITS_WHITE : UI_SPRITE_DIGITS_GREEN;
-    fd2_render_decimal_number_to_buffer(dst_off, pitch, current, color, digits);
+    digit_set = (current == max) ? UI_SPRITE_DIGITS_WHITE : UI_SPRITE_DIGITS_GREEN;
+    fd2_render_decimal_number_to_buffer(dst_off, pitch, current, digit_set, digits);
 }
 
 /* ----------------------------------------------------------------
