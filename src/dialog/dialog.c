@@ -1138,47 +1138,44 @@ void fd2_scroll_text_screen_up_by_lines(uint32 lines)
 }
 
 /* ----------------------------------------------------------------
- * fd2_close_intro_dialog_with_slide_out @ 0x2D31B (19 callers)
+ * fd2_close_intro_dialog_with_slide_out @ 0x2D31B (19 callers, 42 call sites)
  *
- * Close a chapter-intro / menu dialog panel with a 5-frame slide-down
- * animation, restore the framebuffer from a backup snapshot, then free
- * the three dialog workspace buffers. Same algorithmic shape as
- * fd2_close_status_screen_with_slide_out @ 0x196CB, except this variant
- * does NOT recomposite a battle frame afterward (chapter-transition flow
- * rather than the in-battle status flow).
+ * Close the bottom dialog band of the town and chapter-intro screens
+ * (portrait dialogs, shop, save / load, party roster, revive, class
+ * promotion) by sliding it down off the screen, then put the screen
+ * back and release the three slide workspaces that the band's opener
+ * allocated (fd2_dialog_open_speaker_portrait, fd2_open_shop_dialog_panel,
+ * the roster / save-slot / promotion select loops and others).
  *
- * Pipeline:
- *   1. 5-frame slide-down (frame_iter 1..5): each frame drives
- *      fd2_slide_panel_down_step(frame_iter*0xD + 0x70, accumulator, target)
- *      (panel_y = 0x7D, 0x8A, 0x97, 0xA4, 0xB1).
- *   2. memmove(0xA0000, bg_snapshot, 64000) — restore the screen snapshot
- *      to mode-13h VRAM.
- *   3. free the three 64000-byte workspaces (a / b / c).
+ *   1. Frames f = 1 .. DIALOG_SLIDE_OUT_FRAME_END - 1 (five frames): each
+ *      one calls fd2_slide_panel_down_step with the band's top row at
+ *      DIALOG_FRAME_BOTTOM_ROW + f * DIALOG_SLIDE_ROWS_PER_FRAME
+ *      (rows 0x7D, 0x8A, 0x97, 0xA4, 0xB1; the callee clips at the
+ *      bottom of the screen). Frame 0, the band at rest, is not drawn.
+ *   2. Copy the background snapshot back to VGA memory, one whole
+ *      screen.
+ *   3. Free the animation accumulator, the background snapshot and the
+ *      composed band image, in that order. The three pointers are not
+ *      cleared and keep the freed addresses.
  *
- * Globals (allocated by the open counterpart, freed here):
- *   render_workspace_a @ 0x53C5B — per-frame animation accumulator
- *   render_workspace_b @ 0x53C5F — underlying framebuffer snapshot
- *   render_workspace_c @ 0x53C63 — composed dialog-panel target image
- *
- * void __cdecl with the compiler-injected __CHK(0x14) stack-probe prologue
- * (not part of the source). EBX is the loop counter (callee-saved); the
- * trailing POP EBX + RET is the shared epilogue.
+ * fd2_close_status_screen_with_slide_out @ 0x196CB slides with the same
+ * numbers but then recomposites the battle frame
+ * (fd2_composite_battle_frame); this one does not.
  * ---------------------------------------------------------------- */
 void fd2_close_intro_dialog_with_slide_out(void)
 {
-    uint32 frame_iter;
+    int32 frame;
 
-    for (frame_iter = 1; (int)frame_iter < (int)DIALOG_SLIDE_OUT_FRAME_END; frame_iter++) {
-        fd2_slide_panel_down_step(frame_iter * DIALOG_SLIDE_ROWS_PER_FRAME + DIALOG_FRAME_BOTTOM_ROW,
-            (uint32)data_fd2_ui_slide_anim_accumulator_buf_ptr,
-            (uint32)data_fd2_ui_slide_composed_target_buf_ptr);
+    for (frame = 1; frame < DIALOG_SLIDE_OUT_FRAME_END; frame++) {
+        fd2_slide_panel_down_step(frame * DIALOG_SLIDE_ROWS_PER_FRAME + DIALOG_FRAME_BOTTOM_ROW,
+                                  (uint32)data_fd2_ui_slide_anim_accumulator_buf_ptr,
+                                  (uint32)data_fd2_ui_slide_composed_target_buf_ptr);
     }
 
-    memmove((void *)SCREEN_BASE,
-            (void *)data_fd2_ui_slide_bg_snapshot_buf_ptr, SCREEN_SIZE);
-    free((void *)data_fd2_ui_slide_anim_accumulator_buf_ptr);
-    free((void *)data_fd2_ui_slide_bg_snapshot_buf_ptr);
-    free((void *)data_fd2_ui_slide_composed_target_buf_ptr);
+    memmove((void *)SCREEN_BASE, data_fd2_ui_slide_bg_snapshot_buf_ptr, SCREEN_SIZE);
+    free(data_fd2_ui_slide_anim_accumulator_buf_ptr);
+    free(data_fd2_ui_slide_bg_snapshot_buf_ptr);
+    free(data_fd2_ui_slide_composed_target_buf_ptr);
 }
 
 /* ----------------------------------------------------------------
