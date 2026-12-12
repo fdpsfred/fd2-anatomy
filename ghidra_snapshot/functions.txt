@@ -2565,11 +2565,12 @@
     var EAX:4 | /uint | row_idx_or_addr
     var EAX:4 | /uint | promo_entry
     var HASH:3f3d2b08e1:4 | /uint | rt_chars
-00031793 | 0xcd | __cdecl | USER_DEFINED | 0x0 | - | - | byte __cdecl fd2_build_promotion_candidates_with_targets(byte * out_chars, byte * out_targets)
-    var EAX:4 | /uint | found_slot
-    var EBX:4 | /uint | portrait_uint
-    var HASH:5fc49c1848:1 | /byte | portrait_id
-    var HASH:616d145c49:4 | /uint | tgt_byte_ptr
+00031793 | 0xcd | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_build_promotion_candidates_with_targets(uchar * out_chars, uchar * out_target_forms)
+    var EAX:4 | /uint | key_item_slot
+    var EAX:4 | /undefined4 | seal_slot
+    var EBX:4 | /uint | form_id
+    var HASH:5fc49c1848:1 | /byte | form_id_byte
+    var HASH:616d145c49:4 | /uint | target_form_ptr
     var Stack[-0x14]:1 | /byte | count
     var Stack[-0x18]:4 | /uint | char_idx
 00031860 | 0x4d | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_find_inventory_slot_with_item(uint char_idx, uint item_id)

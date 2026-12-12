@@ -14209,20 +14209,37 @@ Sequence:
 Stack frame 0x34 (__CHK). Single caller fd2_run_class_promotion_menu_main @ 0x31385.
 
 === 00031793 [PLATE]
-fd2_build_promotion_candidates_with_targets(byte *out_chars, byte *out_targets) -> byte count  [__cdecl]
+fd2_build_promotion_candidates_with_targets @ 0x31793  (1 caller)
 
-Build promotion-eligible candidate list with target classes. out_chars = char-idx output buffer (max 32 entries), out_targets = target-class output buffer (max 32 entries). Returns count (byte).
+Build the list of party members who can promote, together with the form
+(runtime_char.form_id, enum char_id) each one would promote to. Walks the
+party in order; a member is a candidate when its level is at least
+PROMOTION_MIN_LEVEL, its form is one of the basic forms
+0 .. PROMOTABLE_FORM_COUNT - 1 and it is not 蘭斯洛特 (CHAR_LANCELOT).
+For the n-th candidate:
+  out_chars[n]        = its runtime_char index;
+  out_target_forms[n] = form + PROMOTED_FORM_BASE (default promotion),
+    replaced by form + PROMOTED_FORM_KEY_ITEM_BASE when the member holds
+    the form's key item
+    (data_fd2_ui_per_basic_portrait_class_change_key_item_id_table[form]),
+    and for 悠妮 (CHAR_YUNI) replaced again by CHAR_YUNI_SUMMONER when she
+    holds 精靈契印 (ITEM_SPIRIT_PACT_SEAL).
+Forms whose key-item entry is 0xFF are searched for item 0xFF like any
+other id.
 
-Iterates char_iter [0, *(uint*)0x53BFB) (= total_char_count cap):
-  - Reads runtime_char_array[char_iter] (stride 0x50): bPortrait_id at +0x07, level at +0x21.
-  - Skip if level < 0x14 (level 20), bPortrait_id >= 0x12 (only basic classes 0..0x11), or bPortrait_id == 7 (蘭斯洛特/Lancelot - a fixed class with no promotion path, handled elsewhere).
-  - Else: out_chars[count] = char_iter; out_targets[count] = bPortrait_id + 0x20 (default tier-1 upgrade; e.g. base class 9 悠妮/Yuni -> 0x29 大法師/Archmage).
-  - If fd2_find_inventory_slot_with_item(char_iter, BYTE_ARRAY_000526A7[bPortrait_id]) != -1 (unit holds the matching class-change item): out_targets[count] = bPortrait_id + 0x32 (alt advanced-tier branch; e.g. portrait 9 + item 0x58 聖者之戒 -> 0x3B 聖者/Saint). Table @ 0x526a7 (byte[18]) = per-basic-portrait class-change item id; same table read in fd2_run_class_promotion_menu_main as [bPortrait_id].
-  - Special: if bPortrait_id == 9 (悠妮/Yuni) AND fd2_find_inventory_slot_with_item(char_iter, 0x5A 精靈契印 = Yuni's summoner class-change item): out_targets[count] = 0x34 (悠妮（召喚師）/Yuni Summoner branch).
-  - count++.
+Args (cdecl, 2x on stack; the caller pops them):
+  out_chars        -- byte buffer for the candidates' runtime_char indices
+  out_target_forms -- byte buffer for the candidates' target forms
+Neither buffer is bounds-checked: the number of entries is limited only
+by data_fd2_shared_menu_party_member_count (the caller's buffers hold 32).
+Returns the number of candidates, kept as a byte and returned
+zero-extended (0x31853).
 
-Stack frame 0x24 (__CHK). Locals: char_iter (dword) at ESP+0, count (byte) at ESP+4 (post-prologue).
-Single caller fd2_run_class_promotion_menu_main @ 0x3140A.
+The rejections are written as continue statements: the loop is laid out
+with the increment ahead of the test (0x317B8-0x317C6), which WPP386
+produces only for a for loop whose body contains continue.
+
+Caller: fd2_run_class_promotion_menu_main (0x3139E).
 
 === 00031860 [PLATE]
 fd2_find_inventory_slot_with_item @ 0x31860
