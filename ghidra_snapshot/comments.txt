@@ -15601,21 +15601,24 @@ Stack frame 0x34 (__CHK). Locals: var_18 (uint, sprintf scratch holding 2 ASCII 
 0 direct callers in xrefs — invoked indirectly (battle preview / intro dispatcher).
 
 === 0003415e [PLATE]
-24x24 tile blit helper: resolves a tile sprite pointer from an atlas table, computes the destination pixel address, and calls fd2_tile_blit_24x24_passthrough.
-Parameters (stack __cdecl, 6 args):
-  param_1: atlas_base — tile atlas base. Each tile entry is 4 bytes; reading at offset +6 from the entry gives the tile sprite offset within atlas.
-  param_2: tile_index — index into the atlas (multiplied by 4 for entry stride).
-  param_3: dst_buffer — destination framebuffer base.
-  param_4: dst_row_stride — destination row stride in bytes (typically 0x140 = 320).
-  param_5: dst_x — destination pixel x coordinate.
-  param_6: dst_y — destination pixel y coordinate.
-Body:
-  src = atlas_base + *(int*)(atlas_base + tile_index*4 + 6)    (read 4-byte sprite offset from atlas entry, add to atlas base).
-  dst = dst_buffer + dst_y * dst_row_stride + dst_x
-  fd2_tile_blit_24x24_passthrough(src, dst, dst_row_stride).
-  return.
-Stack frame 0x14 (__CHK).
-Callers: fd2_render_battle_scene_with_portrait_grid_layout @ 0x34010 (chapter-digit + player/enemy tile rows + reserved-pos highlight, 4 call sites).
+fd2_blit_24x24_tile_to_battle_grid_position @ 0x3415E
+
+Draw 24x24 RLE tile tile_index of a tile sheet at pixel (dst_x, dst_y)
+of the buffer dst_buffer, whose rows are dst_row_stride bytes apart.
+
+The sheet's table of 4-byte offsets starts at atlas_base + 6, one per
+tile, each counted from the sheet start to that tile's RLE stream. tile_index is
+not range-checked. The tile is drawn by
+fd2_tile_blit_24x24_passthrough, which copies its pixels unchanged and
+leaves transparent runs untouched; dst_row_stride is also its pitch.
+Nothing is returned.
+
+Its only caller, fd2_render_battle_scene_with_portrait_grid_layout,
+calls it from 5 call sites with dst_row_stride = SCREEN_PITCH: the
+tens and ones digits of the chapter number (0x34085, 0x340A4), the
+player tile row (0x340CB), the enemy tile row (0x340FF) and the
+reserved-position cursor brackets (0x34132). That caller itself has
+no caller in the original.
 
 === 0003419c [PLATE]
 fd2_set_combat_aux_block_byte_d_low4_for_char_range @ 0x3419C
