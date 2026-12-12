@@ -2510,16 +2510,28 @@ the HP / bar segments. The other 2 (fd2_render_shop_item_grid at
 data_fd2_ui_menu_screen_sprite_atlas_buf_ptr for the gold sprite.
 
 === 00016886 [PLATE]
-fd2_blit_indexed_sprite_at_xy(dst, dst_pitch, sheet, sprite_idx) — thin wrapper around fd2_rle_blit_sprite that picks sub-sprite `sprite_idx` from sheet (offset table at sheet + 6 + idx*4) and blits at (0, 0) within dst, transparent passthrough.
+fd2_blit_indexed_sprite_rle @ 0x16886 (11 callers)
 
-(Function name is misleading — does NOT take xy coords; the rle blit always writes from (0, 0). The Ghidra param "screen_x" is actually sprite_idx.)
+Draws sprite sprite_idx of a sprite sheet into the buffer dst, at its
+top left corner (0, 0), with fd2_rle_blit_sprite in
+RLE_PALETTE_OP_PASSTHROUGH mode: pixel bytes are copied unchanged and
+the stream's skip runs leave dst untouched (transparent pixels).
 
-Body:
-  __CHK(0x20);
-  sprite_addr = sheet + *(int*)(sheet + 6 + sprite_idx * 4);
-  fd2_rle_blit_sprite(sprite_addr, 0, 0, dst, dst_pitch, 0xFFFFFFFF);  // -1 = transparent passthrough
+The sheet starts with a 6-byte header followed by a table of int32
+byte offsets, one per sprite, each counted from the sheet start to
+that sprite's RLE image (width, height, command stream). sprite_idx is
+not range-checked.
 
-Used for compositing UI / battle-overlay icons that need RLE-decoded transparency.
+Callers place the sprite by passing a dst that already points at the
+target pixel (for example PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, x, y))
+together with that buffer's row pitch. They draw menu backgrounds,
+shop and inventory icons, status panels and number digits.
+
+Args (cdecl, four uint32 on the stack; the caller pops them):
+  dst        -- linear address of the destination's first pixel
+  dst_pitch  -- destination row pitch in bytes
+  sheet      -- linear address of the sprite sheet
+  sprite_idx -- index into the sheet's offset table
 
 === 000168b6 [PLATE]
 fd2_assemble_dialog_frame_layered @ 0x168B6

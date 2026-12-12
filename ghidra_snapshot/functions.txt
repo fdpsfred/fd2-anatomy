@@ -628,7 +628,7 @@
     var HASH:27fe78b96d2:2 | /undefined2 | screen_offset
 0001685c | 0x2a | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_sheet_sprite_at_offset(uint dst, uint dst_pitch, uint sheet, uint sprite_idx)
     var EDX:4 | /uint | sprite_addr
-00016886 | 0x30 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_indexed_sprite_rle(uint dst, uint dst_pitch, uint sheet, int sprite_idx)
+00016886 | 0x30 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_indexed_sprite_rle(uint dst, uint dst_pitch, uint sheet, uint sprite_idx)
 000168b6 | 0x28d | __cdecl | USER_DEFINED | 0x7fffffff | - | - | void __cdecl fd2_assemble_dialog_frame_layered(uint dst, uint pitch, uint col_offset, int row_offset, int n_cols, int n_rows)
     var EAX:4 | /undefined4 | inner_cols_or_row
     var EAX:4 | /undefined4 | cell_pitch
