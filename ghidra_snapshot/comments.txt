@@ -9222,27 +9222,26 @@ No char added — 機器人渥德 via FDFIELD event (此 end handler 只負責�
 Walkthrough SOT: assets/chapters/chapter_26.md
 
 === 00025052 [PLATE]
-fd2_palette_overbright_settle_step_loop(uint param_1=start_intensity, uint param_2=step_delay_ms) -> void  [__cdecl]
+fd2_palette_overbright_settle_step_loop @ 0x25052
+  (6 call sites, all in fd2_chapter_27_end)
 
-Palette over-bright pulse-down. Walks param_1 (start_intensity) down to 0 inclusive;
-per step calls
-  fd2_set_vga_palette_range_with_add(0, 0xFF, intensity)
-which writes min(base_palette[i]+intensity, 0x3F) to the full DAC range, then sleeps
-param_2 ms via the CRT delay() @ 0x375b2.
+White flash that settles back to the scene palette. Walks the
+brightness amount from start_intensity down to 0 (inclusive); each
+step writes the whole palette (0 .. VGA_DAC_LAST_INDEX) with
+fd2_set_vga_palette_range_with_add, which adds the amount to every
+component of the base palette and clamps the sum to
+VGA_DAC_COMPONENT_MAX, and then waits step_delay_ms milliseconds
+(delay).
 
-Loop count = param_1 + 1 (inclusive zero terminator). This is an ADDITIVE over-bright
-effect, NOT a fade to black:
-  intensity >= 0x3F  -> every channel saturates to 0x3F (full WHITE).
-  intensity == 0     -> writes the BASE palette back (the normal scene palette),
-                        i.e. the screen settles to base, never to black.
-So a single call produces a white-flash that decays to the base palette.
+The amount is added, never subtracted: an amount of at least
+VGA_DAC_COMPONENT_MAX turns the whole screen white, and the last
+step (amount 0) writes the base palette unchanged, so the screen
+ends on the normal scene colours, not on black.
 
-Caller (exclusive): fd2_chapter_27_end @ 0x250CC, invoked 6x in the GOOD-ending
-sequence. The actual chapter-27 blackout is done LATER, separately, by
-memset(0xA0000,0,64000) + fd2_play_palette_fade_to_black() (the real fade-to-black
-primitive is fd2_play_palette_fade_to_black @ 0x1F882, a different function).
-
-System=graphics (palette transition primitive, chapter-27 GOOD ending exclusive).
+Args (cdecl, both on the stack):
+  start_intensity - first brightness amount; compared signed, so a
+                    value of 0x80000000 or more runs no step
+  step_delay_ms   - delay after every step, including the last
 
 === 00025089 [PLATE]
 fd2_restore_all_chars_full_hp_mp @ 0x25089
