@@ -2549,66 +2549,41 @@ no flight. Entry 0 of open_box holds each place's save buffer, so it
 is left pointing at the last, already freed, one.
 
 === 00016c57 [PLATE]
-fd2_wait_for_input_dialog_with_blink(animated_cursor_mode) → char scancode — block until key while animating the "press any key" prompt at the end of a dialog page.
+fd2_wait_for_input_dialog_with_blink @ 0x16C57
 
-Body:
-  __CHK(0x34);
-  blink_state = 0;
-  arrow_sprite_idx = 0x12;
-  arrow_anim_div = 0;
+Waits for a key under a portrait dialog box, keeping the speaker
+portrait blinking and, when animated_cursor_mode is 1, animating the
+prompt arrow below the dialog text. The callers pass 0 or 1; any value
+other than 1 draws no arrow, the portrait blinks either way.
 
-  // Position picker — menu mode vs battle-mode:
-  blink_period = (_battle_tile_map == NULL) ? 0x4770 : 0x47A0;
-  pos_offset   = (dialog_portrait_mode == 0x728) ? 0xA0B4F : 0xA951F;
+The loop polls the BIOS keyboard buffer and calls
+fd2_update_palette_cycle_anim on every pass. It takes one animation
+step when the signed 16-bit difference between the current tick and
+the tick saved at the previous step is at least 2 (0x16D15):
 
-  // Initial random blink delay (anti-pattern uniformity):
-  saved_tick = _DAT_0000046C;
-  fd2_advance_rng_state();
-  blink_countdown = (rng_last_value % 30) + 2;
+ - Prompt arrow (mode 1 only): before the loop UI_SPRITE_PROMPT_ARROW
+   is drawn; every third step switches to the other of its
+   UI_PROMPT_ARROW_FRAME_COUNT frames (0x16D22). When a key arrives,
+   UI_SPRITE_FRAME_FILL is drawn 5 rows higher and covers the arrow.
+ - Eye blink: the countdown is fd2_advance_rng_state() %
+   PORTRAIT_EYE_OPEN_RANDOM_STEPS + PORTRAIT_EYE_OPEN_BASE_STEPS (2..31).
+   Each step takes the old value and decrements it; when the old value
+   was 0 the eyes-closed frame (portrait frame 3) is painted, so the
+   eyes stay open for countdown + 1 steps. The next step paints frame 0
+   again and draws a new countdown.
 
-  if (animated_cursor_mode == 1):
-    fd2_blit_sheet_sprite_at_offset(pos_offset + blink_period + 0x640, 0x140,
-                                     _ui_and_anim_sprite_sheet, 0x12);    // initial ▼ arrow
+Where the arrow goes: the text area starts at column 15, row 9 of the
+screen when the portrait is at DIALOG_PORTRAIT_POS_TOP, else at column
+95, row 119; inside it the arrow cell is at row 57, column 96 when
+data_fd2_battle_tile_map_ptr is non-zero (in-battle layout), else at
+column 48.
 
-  // Idle loop:
-  while (!fd2_check_keyboard_buffer_nonempty()):
-    fd2_update_palette_cycle_anim();
-    if ((short)(_DAT_0000046C - saved_tick) > 1):                          // tick advanced
-      // Arrow animation (every 3 ticks toggle between sprite 0x12 / 0x13):
-      if (animated_cursor_mode == 1):
-        arrow_anim_div++;
-        if (arrow_anim_div == 3):
-          arrow_anim_div = 0;
-          arrow_sprite_idx = (arrow_sprite_idx == 0x13) ? 0x12 : (arrow_sprite_idx + 1);
-          fd2_blit_sheet_sprite_at_offset(pos_offset + blink_period + 0x640, 0x140,
-                                           _ui_and_anim_sprite_sheet, arrow_sprite_idx);
+The key is then read with INT 16h AH=10h into data_fd2_input_int16_regs
+(ASCII in data_fd2_input_last_key_pressed, scancode in
+data_fd2_input_key_input_mode); keypad Enter and Insert become Enter
+and Delete becomes Esc.
 
-      // Portrait blink (countdown-based, sprite 3 ↔ 0):
-      if (blink_state == 0):
-        blink_countdown--;
-        if (blink_countdown == 0):
-          fd2_paint_portrait_to_dialog_area(3);                            // mouth open / blink
-          blink_state = 1;
-      else:
-        fd2_paint_portrait_to_dialog_area(0);                              // mouth closed
-        fd2_advance_rng_state();
-        blink_countdown = (rng_last_value % 30) + 2;                       // random 2..31 ticks until next blink
-        blink_state = 0;
-      saved_tick = _DAT_0000046C;
-
-  // Key arrived — finalize:
-  if (animated_cursor_mode == 1):
-    fd2_blit_sheet_sprite_at_offset(pos_offset + blink_period, 0x140,
-                                     _ui_and_anim_sprite_sheet, 0xD);     // commit final arrow
-
-  // BIOS keyboard read + scancode normalization:
-  key_input_mode = 0x10;
-  int386(0x16, &last_key_pressed, &last_key_pressed);
-  if (key_input_mode == 0xE0  ||  key_input_mode == 0x52):  key_input_mode = 0x1C;    // ext / numpad-Insert → Enter
-  if (key_input_mode == 0x53):                              key_input_mode = 0x01;    // Delete → Esc
-  return key_input_mode;
-
-"▼ Press Any Key" prompt logic at end of each dialog page. Random blink timing (RNG-based 2..31 tick interval) prevents uniform-feeling pacing.
+Returns the resulting scancode.
 
 === 00016e24 [PLATE]
 fd2_cinematic_scroll_text_up_for_special_scenes — scroll the dialog text area upward (5×3 + 4 = 19 lines total) when an active portrait is on screen (dialog_portrait_mode ∈ {0x728, 0x9017}).

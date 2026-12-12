@@ -655,20 +655,17 @@
     var EDX:4 | /int | y
     var Stack[-0x14]:4 | /undefined4 | end_x
     var Stack[-0x18]:4 | /undefined4 | end_y
-00016c57 | 0x1cd | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_wait_for_input_dialog_with_blink(uint param_1)
-    var AL:1 | /byte | input_pending
-    var EAX:4 | /uint | tmp_addr
-    var EAX:4 | /uint | blit_addr
-    var EAX:4 | /uint | blink_state_or_div
-    var EAX:4 | /uint | blink_countdown
-    var ECX:4 | /uint | tmp_ecx
-    var EDI:4 | /uint | arrow_anim_div
-    var EDX:4 | /uint | tmp_edx
+00016c57 | 0x1cd | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_wait_for_input_dialog_with_blink(uint animated_cursor_mode)
+    var EAX:4 | /uint | rng_val
+    var EAX:4 | /undefined4 | next_countdown
+    var EAX:4 | /undefined4 | new_rng_val
+    var EBP:4 | /int | eye_open_countdown
+    var EDI:4 | /uint | arrow_step_count
     var ESI:4 | /uint | arrow_sprite_idx
-    var Stack[-0x14]:1 | /byte | blink_state
-    var Stack[-0x18]:4 | /uint | saved_tick
-    var Stack[-0x1c]:4 | /uint | blink_period
-    var Stack[-0x20]:4 | /uint | pos_offset
+    var HASH:79f3280ffef:1 | /undefined1 | eyes_closed
+    var Stack[-0x18]:4 | /uint | last_step_tick
+    var Stack[-0x1c]:4 | /uint | arrow_cell_offset
+    var Stack[-0x20]:4 | /uint | text_area_base
 00016e24 | 0xe7 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_scroll_portrait_dialog_text_up_one_line(void)
     var EBX:4 | /uint | row_iter
     var EDI:4 | /uint | outer_iter
