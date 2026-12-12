@@ -418,7 +418,7 @@ void fd2_redraw_terrain_tiles_under_chars(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_paint_threat_overlay_for_team @ 0x145CD (5 callers)
+ * fd2_mark_opposing_unit_tiles @ 0x145CD (5 callers)
  *
  * Mark all alive chars of the selected team with an AoE "+" pattern
  * on the threat / AoE-coverage overlay layer (tile_map +6 bytes).
@@ -432,7 +432,7 @@ void fd2_redraw_terrain_tiles_under_chars(void)
  * Per party slot: skip dead (flags bit0), then apply the team filter;
  * pass the char's (pos_x, pos_y) to fd2_mark_unit_and_adjacent_tiles.
  * ---------------------------------------------------------------- */
-void fd2_paint_threat_overlay_for_team(uint32 team_selector)
+void fd2_mark_opposing_unit_tiles(uint32 team_selector)
 {
     uint32 i;
     runtime_char *pchar;

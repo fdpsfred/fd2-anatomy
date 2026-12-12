@@ -2,7 +2,7 @@
 
 `fd2_init_movement_range_floodfill`、`fd2_flood_fill_movement_range_recursive`、`fd2_flood_fill_neighbor_step`（`src/util/pathfnd.c`）從起點格把「到達時剩下的步數」寫進戰場 tile map 每一格的 `range_mark`。三個函式執行的指令只取決於：tile map 的寬高與每一格的內容（圖塊編號、`BATTLE_TILE_FLAG_UNIT`／`BATTLE_TILE_FLAG_UNIT_ADJACENT`、原有的 `range_mark`）、圖塊屬性表的地形類別、傳入的那一列移動消耗、起點座標與步數上限（0x4E0E8-0x4E15B 的邊界判斷與 0x4E170-0x4E19E 的查表與三個條件）。
 
-驅動照遊戲自己的順序（`fd2_player_action_menu_loop`：`fd2_paint_threat_overlay_for_team(1)` 之後以游標所在格呼叫填充；呼叫者在這之前都以 `fd2_battle_reset_tile_transient_state` 清過標記）：從 5 章的待命快照出發，每次先清標記、以 `fd2_paint_threat_overlay_for_team(1)` 標出擋路的單位，再從游標所在格填充。地圖、圖塊屬性表、單位位置與游標都是快照中的真實資料，消耗列是 `data_fd2_battle_movement_cost_table` 的真實列。六次填充：
+驅動照遊戲自己的順序（`fd2_player_action_menu_loop`：`fd2_mark_opposing_unit_tiles(1)` 之後以游標所在格呼叫填充；呼叫者在這之前都以 `fd2_battle_reset_tile_transient_state` 清過標記）：從 5 章的待命快照出發，每次先清標記、以 `fd2_mark_opposing_unit_tiles(1)` 標出擋路的單位，再從游標所在格填充。地圖、圖塊屬性表、單位位置與游標都是快照中的真實資料，消耗列是 `data_fd2_battle_movement_cost_table` 的真實列。六次填充：
 
 | 消耗列 | 步數 | 之前 | 涵蓋 |
 | --- | --- | --- | --- |
@@ -24,16 +24,16 @@
 ```timing
 snapshots idle 2,9,16,23,30
 call fd2_battle_reset_tile_transient_state *data_fd2_battle_tile_map_ptr
-call fd2_paint_threat_overlay_for_team 1
+call fd2_mark_opposing_unit_tiles 1
 call fd2_init_movement_range_floodfill &data_fd2_battle_movement_cost_table+0x14 *data_fd2_battle_cursor_world_x *data_fd2_battle_cursor_world_y 5 *data_fd2_battle_tile_map_ptr *data_fd2_tile_attribute_flags_buffer_ptr
 call fd2_battle_reset_tile_transient_state *data_fd2_battle_tile_map_ptr
-call fd2_paint_threat_overlay_for_team 1
+call fd2_mark_opposing_unit_tiles 1
 call fd2_init_movement_range_floodfill &data_fd2_battle_movement_cost_table+0x17C *data_fd2_battle_cursor_world_x *data_fd2_battle_cursor_world_y 7 *data_fd2_battle_tile_map_ptr *data_fd2_tile_attribute_flags_buffer_ptr
 call fd2_battle_reset_tile_transient_state *data_fd2_battle_tile_map_ptr
-call fd2_paint_threat_overlay_for_team 1
+call fd2_mark_opposing_unit_tiles 1
 call fd2_init_movement_range_floodfill &data_fd2_battle_movement_cost_table *data_fd2_battle_cursor_world_x *data_fd2_battle_cursor_world_y 4 *data_fd2_battle_tile_map_ptr *data_fd2_tile_attribute_flags_buffer_ptr
 call fd2_battle_reset_tile_transient_state *data_fd2_battle_tile_map_ptr
-call fd2_paint_threat_overlay_for_team 1
+call fd2_mark_opposing_unit_tiles 1
 call fd2_init_movement_range_floodfill &data_fd2_battle_movement_cost_table+0x64 *data_fd2_battle_cursor_world_x *data_fd2_battle_cursor_world_y 12 *data_fd2_battle_tile_map_ptr *data_fd2_tile_attribute_flags_buffer_ptr
 call fd2_init_movement_range_floodfill &data_fd2_battle_movement_cost_table+0x64 *data_fd2_battle_cursor_world_x *data_fd2_battle_cursor_world_y 6 *data_fd2_battle_tile_map_ptr *data_fd2_tile_attribute_flags_buffer_ptr
 call fd2_battle_reset_tile_transient_state *data_fd2_battle_tile_map_ptr

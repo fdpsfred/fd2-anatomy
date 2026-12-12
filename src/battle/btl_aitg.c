@@ -350,7 +350,7 @@ void fd2_mark_tile_unit_adjacent(uint32 x, uint32 y)
  * fd2_mark_tile_unit_adjacent (a path that enters it cannot go on).
  * The other bits of each flags byte are kept.
  *
- * fd2_paint_threat_overlay_for_team, the only caller, passes the
+ * fd2_mark_opposing_unit_tiles, the only caller, passes the
  * runtime_char pos_x and pos_y of each unit it marks, so the unit's own
  * tile is not range-checked.
  * ---------------------------------------------------------------- */
@@ -442,7 +442,7 @@ int fd2_ai_pass_turn_with_heal(uint32 char_idx)
  * 0 for a TEAM_ENEMY unit, non-zero otherwise (the AI passes the team
  * whose turn it is, TEAM_ENEMY or TEAM_NPC; the player's move order
  * passes 1). It is only passed on, to
- * fd2_paint_threat_overlay_for_team (the other side's units block the
+ * fd2_mark_opposing_unit_tiles (the other side's units block the
  * path) and to fd2_mark_char_occupant_tiles_for_team (the tiles of the
  * walker's own side cannot be the stopping tile).
  *
@@ -510,7 +510,7 @@ int fd2_ai_walk_to_target_tile(uint32 target_x, uint32 target_y,
     cost_table = fd2_get_movement_cost_table_for_job((int)cost_job);
     path = (uint8 *)malloc(AI_PATH_BUFFER_SIZE);
     candidates = (tile_pos *)malloc(AI_MOVE_RANGE_TILE_POS_BUFFER_SIZE);
-    fd2_paint_threat_overlay_for_team(team_selector);
+    fd2_mark_opposing_unit_tiles(team_selector);
 
     if (fd2_pathfind_to_destination(
             (uint32)cost_table, start_x, start_y, move_range,
@@ -528,7 +528,7 @@ int fd2_ai_walk_to_target_tile(uint32 target_x, uint32 target_y,
         if (count != PATHFIND_UNREACHABLE) {
             fd2_battle_reset_tile_transient_state(
                 (uint32)data_fd2_battle_tile_map_ptr);
-            fd2_paint_threat_overlay_for_team(team_selector);
+            fd2_mark_opposing_unit_tiles(team_selector);
             fd2_init_movement_range_floodfill(
                 (uint32)cost_table, start_x, start_y, move_range,
                 (uint32)data_fd2_battle_tile_map_ptr,
@@ -565,7 +565,7 @@ int fd2_ai_walk_to_target_tile(uint32 target_x, uint32 target_y,
 
     fd2_battle_reset_tile_transient_state(
         (uint32)data_fd2_battle_tile_map_ptr);
-    fd2_paint_threat_overlay_for_team(team_selector);
+    fd2_mark_opposing_unit_tiles(team_selector);
     fd2_init_movement_range_floodfill(
         (uint32)cost_table, start_x, start_y, move_range,
         (uint32)data_fd2_battle_tile_map_ptr,
@@ -598,7 +598,7 @@ int fd2_ai_walk_to_target_tile(uint32 target_x, uint32 target_y,
 
     fd2_battle_reset_tile_transient_state(
         (uint32)data_fd2_battle_tile_map_ptr);
-    fd2_paint_threat_overlay_for_team(team_selector);
+    fd2_mark_opposing_unit_tiles(team_selector);
     walked = fd2_pathfind_to_destination(
         (uint32)cost_table, start_x, start_y, move_range,
         (uint32)path, best_x, best_y, PATHFIND_MODE_PATH,
@@ -771,7 +771,7 @@ int fd2_ai_seek_optimal_position(uint32 char_idx, uint32 ctx)
 
     pMove_cost_table =
         fd2_get_movement_cost_table_for_job(movement_class);
-    fd2_paint_threat_overlay_for_team(ctx);
+    fd2_mark_opposing_unit_tiles(ctx);
     pathfind_result = fd2_pathfind_to_destination(
         (uint32)pMove_cost_table, src_x, src_y, AI_PATHFIND_EXTENDED_STEPS,
         (uint32)dst_xy, 0, 0, PATHFIND_MODE_LOCATE,

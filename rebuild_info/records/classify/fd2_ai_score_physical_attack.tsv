@@ -33,7 +33,7 @@ I:00014316:1	plain_value	第 2 個參數與 0 比較	00014316,0001431b	agent	為
 S:00014316:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：行動方的隊伍選擇旗標，只判斷是否為 0	00014316,0001431b,0001431d	agent	ESP 為入口 −0x64，+0x6C 得入口 +8；為 0 時框架 −0x48 設為 1	
 I:0001431d:1	named_const	`TEAM_FILTER_NOT_ENEMY`	0001431b,0001431d,00014430,00014448	agent	第 2 個參數為 0 時寫進框架 −0x48，在 0x14430 推入成為 fd2_compute_aoe_targets 的第 6 個參數；依其紀錄 1 選 team 非 0 的單位，是 0～3 的篩選代碼之一，不是布林 【中性寫法】fd2_compute_aoe_targets 第 6 個參數的隊伍篩選值 1（選 `team` 不為 0 的單位）；src/ 寫成字面 1	
 S:0001431d:W	local_var	框架 −0x48 的 int：傳給 fd2_compute_aoe_targets 的隊伍篩選值	0001431d,00014430	agent	ESP 為入口 −0x64，+0x1C 得 −0x48	
-S:00014325:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：行動方的隊伍選擇旗標	00014325,00014329	agent	ESP 為入口 −0x64，+0x6C 得入口 +8；推入成為 fd2_paint_threat_overlay_for_team 的第 1 個參數（隊伍選擇旗標，只看是否為 0）	
+S:00014325:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：行動方的隊伍選擇旗標	00014325,00014329	agent	ESP 為入口 −0x64，+0x6C 得入口 +8；推入成為 fd2_mark_opposing_unit_tiles 的第 1 個參數（隊伍選擇旗標，只看是否為 0）	
 S:0001433e:R	local_var	框架 −0x5C：行動角色的 y 座標（`runtime_char` +0x01）	00014331-0001433e,00014344	agent	三次 PUSH 後 ESP 為入口 −0x70，+0x14 得 −0x5C；第 3 個推入，成為 fd2_init_movement_range_floodfill 的第 3 個參數（起點 y）	
 S:0001434c:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：行動方的隊伍選擇旗標	00014349,0001434c,00014354	agent	ADD ESP,0x18 後 ESP 為入口 −0x64，+0x6C 得入口 +8；先推入，成為 fd2_mark_char_occupant_tiles_for_team 的第 2 個參數（隊伍選擇）	
 S:00014350:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：行動角色的 `runtime_char` 陣列索引	0001434c,00014350,00014354	agent	一次 PUSH 後 ESP 為入口 −0x68，+0x6C 得入口 +4；後推入，成為 fd2_mark_char_occupant_tiles_for_team 的第 1 個參數（要排除的角色索引）	

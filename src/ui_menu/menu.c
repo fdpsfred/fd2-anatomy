@@ -371,7 +371,7 @@ int fd2_player_action_menu_loop(uint32 char_idx)
     move_cost_table = fd2_get_movement_cost_table_for_job(movement_class);
     alloc_buf = malloc(range_remaining);
 
-    fd2_paint_threat_overlay_for_team(1);
+    fd2_mark_opposing_unit_tiles(1);
     fd2_init_movement_range_floodfill((uint32)move_cost_table,
         data_fd2_battle_cursor_world_x, data_fd2_battle_cursor_world_y,
         range_remaining, (uint32)data_fd2_battle_tile_map_ptr,
@@ -391,7 +391,7 @@ int fd2_player_action_menu_loop(uint32 char_idx)
         return 1;
     }
 
-    fd2_paint_threat_overlay_for_team(1);
+    fd2_mark_opposing_unit_tiles(1);
     path_step_count = fd2_pathfind_to_destination((uint32)move_cost_table,
         saved_x, saved_y, range_remaining, (uint32)alloc_buf,
         data_fd2_battle_cursor_world_x, data_fd2_battle_cursor_world_y, PATHFIND_MODE_PATH,

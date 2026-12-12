@@ -27,7 +27,7 @@
 
 **5. 角色精靈畫在格上方 6 列：沿用 `6 * WORK_AREA_PITCH` 的寫法，6 保留字面。** 0x12937 `ADD EBX,0x75d8` 是單一立即數 = `WORK_AREA_VIEW_OFFSET - 6 * WORK_AREA_PITCH`（base_work_area_geometry 交出事項）；`fd2_composite_chars_with_spell_effect_overlay` 0x1CCCF `SUB EAX,0xab0` 是 `6 * WORK_AREA_PITCH`（src/ 已寫成 `(WORK_AREA_VIEW_OFFSET - 6 * WORK_AREA_PITCH)`）；`fd2_paint_char_sprite_at_world_with_mode` 0x1DB08 `IMUL EDX,[ESP+0x1c],0x6` 是列距乘 6，0x1DB11 從目的基底減去。三處是同一個 6 列的上移；object2_00053a49（已審核）對 0x1C403、0x1CE97、0x1DC23 寫 `6 * WORK_AREA_PITCH`、6 保留字面，本單位照做，不另取名。
 
-**6. 角色旗標：沿用 `CHARFLAG_DEAD`、`CHARFLAG_ACTED`（common.h）。** `fd2_paint_threat_overlay_for_team` 0x145FB `TEST byte ptr [EBX+0x5],0x1`／JNZ 跳過，是 `runtime_char.flags` 的死亡位元；`fd2_paint_char_sprite_at_world_pos` 0x12945 `TEST byte ptr [ESP],0x80`（[ESP] 是 0x12841 讀的 +0x05）成立時改用灰階繪圖（0x12970 `CALL 0x4DE56`），是已行動旗標 `CHARFLAG_ACTED`。
+**6. 角色旗標：沿用 `CHARFLAG_DEAD`、`CHARFLAG_ACTED`（common.h）。** `fd2_mark_opposing_unit_tiles` 0x145FB `TEST byte ptr [EBX+0x5],0x1`／JNZ 跳過，是 `runtime_char.flags` 的死亡位元；`fd2_paint_char_sprite_at_world_pos` 0x12945 `TEST byte ptr [ESP],0x80`（[ESP] 是 0x12841 讀的 +0x05）成立時改用灰階繪圖（0x12970 `CALL 0x4DE56`），是已行動旗標 `CHARFLAG_ACTED`。
 
 **7. 戰場圖塊合成：沿用 `battle_tile_map`／`battle_tile` 的版面與 `BATTLE_TILE_ID_MASK`、`BATTLE_TILE_NOT_IN_RANGE`（battle.h），`tile_attribute_flag` 新增 `TILE_ATTR_ANIM_AMBIENT`，新增 `enum tile_anim_timing`。**
 
@@ -168,7 +168,7 @@ enum summon_aura_ring_layout {
 
 8. **src/gfx/rndscene.c**，`fd2_redraw_terrain_tiles_under_chars`：第 395 行 `            if (facing == 0) {` → `            if (facing == FACING_DOWN) {`；第 398 行 `                if (facing == 1) {` → `                if (facing == FACING_LEFT) {`；第 400 行 `                } else if (facing == 2) {` → `                } else if (facing == FACING_UP) {`。
 
-9. **src/gfx/rndscene.c**，`fd2_paint_threat_overlay_for_team`：第 439 行 `        if ((pchar->flags & 1) == 0) {` → `        if ((pchar->flags & CHARFLAG_DEAD) == 0) {`。
+9. **src/gfx/rndscene.c**，`fd2_mark_opposing_unit_tiles`：第 439 行 `        if ((pchar->flags & 1) == 0) {` → `        if ((pchar->flags & CHARFLAG_DEAD) == 0) {`。
 
 10. **src/gfx/rndscene.c**，`fd2_paint_char_sprite_at_world_with_mode`：第 648 行 `    if (facing == 0) {` → `    if (facing == FACING_DOWN) {`；第 650 行 `    } else if (facing == 1) {` → `    } else if (facing == FACING_LEFT) {`；第 651 行 `        x_offset = 0xfffffffc;          /* -4 */` → `        x_offset = -WALK_STEP_PIXELS_PER_FRAME;`；第 652 行 `    } else if (facing == 2) {` → `    } else if (facing == FACING_UP) {`；第 655 行 `        x_offset = 4;` → `        x_offset = WALK_STEP_PIXELS_PER_FRAME;`。第 649、653 行與第 672 行的 `dst_stride * 6` 不改。
 

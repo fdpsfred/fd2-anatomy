@@ -2,7 +2,7 @@
 
 `fd2_init_movement_range_floodfill`（`src/util/pathfnd.c`）從起點格把「到達時剩下的步數」寫進戰場 tile map 每一格的 `range_mark`，由 `fd2_flood_fill_movement_range_recursive` 與 `fd2_flood_fill_neighbor_step` 展開。輸入取自 CH02 顯示移動範圍的計時快照，都是遊戲的真實資料：
 
-- 緩衝區 0：戰場 tile map（27 × 21 格，4 + 27 × 21 × 4 = 0x8E0 bytes）。快照中有 10 格帶 `BATTLE_TILE_FLAG_UNIT`（`fd2_paint_threat_overlay_for_team(1)` 標出的單位所在格）、23 格帶 `BATTLE_TILE_FLAG_UNIT_ADJACENT`（它們的鄰格），遊戲自己剛做完的那次填充（職業 1 的消耗列，從 (20, 14) 起 4 步）留下 31 格標記。
+- 緩衝區 0：戰場 tile map（27 × 21 格，4 + 27 × 21 × 4 = 0x8E0 bytes）。快照中有 10 格帶 `BATTLE_TILE_FLAG_UNIT`（`fd2_mark_opposing_unit_tiles(1)` 標出的單位所在格）、23 格帶 `BATTLE_TILE_FLAG_UNIT_ADJACENT`（它們的鄰格），遊戲自己剛做完的那次填充（職業 1 的消耗列，從 (20, 14) 起 4 步）留下 31 格標記。
 - 緩衝區 1：圖塊屬性表開頭 0x400 bytes（256 個圖塊；這張地圖用到的圖塊編號最大是 185）。
 - 緩衝區 2：整張 `data_fd2_battle_movement_cost_table`（29 列 × 20 = 0x244 bytes），呼叫時以位移選一列。
 

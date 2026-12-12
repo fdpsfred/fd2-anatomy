@@ -4,7 +4,7 @@
 
 ## 參數
 - 第 1 個堆疊參數（入口 ESP +4，cdecl 堆疊呼叫、呼叫者以 `ADD ESP,0x8` 清除）：要移動的角色在 `runtime_char` 陣列中的索引，乘 0x50 取角色紀錄（`pos_x`、`pos_y`、`char_id`、`job_id`），並傳給 fd2_check_char_is_flying、fd2_pan_cursor_to_char 與 fd2_ai_walk_to_target_tile（第 3 個參數）。依據：00014134, 00014157, 000141ff, 0001420f, 00013b0c
-- 第 2 個堆疊參數（入口 ESP +8）：隊伍選擇旗標（呼叫者 fd2_enemy_turn_action_dispatcher 推入 EDI），原樣傳給 fd2_paint_threat_overlay_for_team 與 fd2_ai_walk_to_target_tile 的第 4 個參數，本函式不判斷它的值。依據：00013b05, 00014185, 0001420b
+- 第 2 個堆疊參數（入口 ESP +8）：隊伍選擇旗標（呼叫者 fd2_enemy_turn_action_dispatcher 推入 EDI），原樣傳給 fd2_mark_opposing_unit_tiles 與 fd2_ai_walk_to_target_tile 的第 4 個參數，本函式不判斷它的值。依據：00013b05, 00014185, 0001420b
 - 回傳值 EAX：fd2_ai_walk_to_target_tile 回傳非 0 時為 1；尋路回傳 0xFF、找到的格就是起點，或走動回傳 0 時為 0；呼叫者只以 TEST EAX,EAX 判斷。依據：000141cd, 000141f3, 00014221, 00014230, 00013b0f
 
 ## 手寫組語函式

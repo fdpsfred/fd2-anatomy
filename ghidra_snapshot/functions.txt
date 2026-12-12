@@ -393,7 +393,7 @@
     var Stack[-0x5c]:4 | /uint | attacker_pos_y
     var Stack[-0x5f]:1 | /byte | tile_id
     var Stack[-0x64]:4 | /uint | tile_attr_buffer
-000145cd | 0x58 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_paint_threat_overlay_for_team(uint team_selector)
+000145cd | 0x58 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_mark_opposing_unit_tiles(uint team_selector)
     var EBX:4 | /uint | pChar
     var EDX:4 | /uint | team
     var ESI:4 | /uint | char_iter

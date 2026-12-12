@@ -46,12 +46,12 @@ I:00010fdd:1（0x10FDD `MOV byte ptr [EDX+0x3C],0xff`）：team 不是 `TEAM_PLA
 
 ### 6. 戰場格旗標：沿用 rest_battle_btl_aitg 的 `enum battle_tile_flag`
 
-I:00010cf7:1（0x10CF7 `TEST byte ptr [EDI+EAX*1+0x6],0x40`／0x10CFC `JNZ`）：EDI =（row × 寬 + col）× 4，EAX = [0x53A51]（0x10CE4-0x10CF2），所以 +6 是 `battle_tile_map.tiles[row × 寬 + col].flags`（檔頭 4 byte + 格 +2）。設了 0x40 的格不當出場位置。這個位元由同一個函式前面的 fd2_paint_threat_overlay_for_team(0)、(1)（0x10CA3 `PUSH 0x0`／0x10CA5 `CALL 0x145CD`、0x10CAD `PUSH 0x1`／0x10CAF `CALL 0x145CD`）經 0x14625 以 0x146A1 `OR byte ptr [EAX],0x40` 標在兩隊角色所在的格；尋路讀取端 0x4E39A `TEST AL,0x40`／`JNZ 0x4E1A4` 拒絕進入、0x4E3B6 `TEST AL,0x40` 把它當搜尋目的。同一組旗標的 0x80 由 0x146CD `OR byte ptr [EAX],0x80` 標在角色的四個鄰格，0x4E3A2 `TEST AL,0x80`／0x4E3A6 `XOR CL,CL` 使進入後剩餘步數歸 0。
+I:00010cf7:1（0x10CF7 `TEST byte ptr [EDI+EAX*1+0x6],0x40`／0x10CFC `JNZ`）：EDI =（row × 寬 + col）× 4，EAX = [0x53A51]（0x10CE4-0x10CF2），所以 +6 是 `battle_tile_map.tiles[row × 寬 + col].flags`（檔頭 4 byte + 格 +2）。設了 0x40 的格不當出場位置。這個位元由同一個函式前面的 fd2_mark_opposing_unit_tiles(0)、(1)（0x10CA3 `PUSH 0x0`／0x10CA5 `CALL 0x145CD`、0x10CAD `PUSH 0x1`／0x10CAF `CALL 0x145CD`）經 0x14625 以 0x146A1 `OR byte ptr [EAX],0x40` 標在兩隊角色所在的格；尋路讀取端 0x4E39A `TEST AL,0x40`／`JNZ 0x4E1A4` 拒絕進入、0x4E3B6 `TEST AL,0x40` 把它當搜尋目的。同一組旗標的 0x80 由 0x146CD `OR byte ptr [EAX],0x80` 標在角色的四個鄰格，0x4E3A2 `TEST AL,0x80`／0x4E3A6 `XOR CL,CL` 使進入後剩餘步數歸 0。
 
-這與 rest_battle_btl_aitg 設計第 2 項對 0x40、0x80 的解讀相同（「格上有被標出的角色」、「與這種角色相鄰，進入後停止移動」）。rest_battle_btl_aitg 的交出事項請本單位讀 asm 確認誰在 0x10CF7 之前標了 0x40 再決定是否沿用：上面的 0x10CA3-0x10CAF 證實是 fd2_paint_threat_overlay_for_team 對兩隊各標一次，所以 0x10CF7 跳過的是任何一隊角色所在的格，意義正是 `BATTLE_TILE_FLAG_UNIT`。本單位沿用它的名稱，不另取一套；`enum battle_tile_flag` 由 rest_battle_btl_aitg 定義，rest_util_pathfnd 也用（0x4E39A、0x4E3A2、0x4E3B6）；rest_gfx_blittile（0x12BDA）與 rest_input_input（0x1173F）只用 `enum battle_tile_range_mark`。本單位在「套用」第 3 項逐字照抄 rest_battle_btl_aitg「## 套用」第 2 步那一段（區塊註解加 `enum battle_tile_flag`，段後空一行）與它的插入條件、錨點。rest_battle_btl_aitg 第 3 步另外插入的 `enum battle_tile_range_mark` 本單位用不到，不照抄（它由用到它的單位以「還沒有 `enum battle_tile_range_mark`」為條件各自插入，與本段的先後互不影響）：
+這與 rest_battle_btl_aitg 設計第 2 項對 0x40、0x80 的解讀相同（「格上有被標出的角色」、「與這種角色相鄰，進入後停止移動」）。rest_battle_btl_aitg 的交出事項請本單位讀 asm 確認誰在 0x10CF7 之前標了 0x40 再決定是否沿用：上面的 0x10CA3-0x10CAF 證實是 fd2_mark_opposing_unit_tiles 對兩隊各標一次，所以 0x10CF7 跳過的是任何一隊角色所在的格，意義正是 `BATTLE_TILE_FLAG_UNIT`。本單位沿用它的名稱，不另取一套；`enum battle_tile_flag` 由 rest_battle_btl_aitg 定義，rest_util_pathfnd 也用（0x4E39A、0x4E3A2、0x4E3B6）；rest_gfx_blittile（0x12BDA）與 rest_input_input（0x1173F）只用 `enum battle_tile_range_mark`。本單位在「套用」第 3 項逐字照抄 rest_battle_btl_aitg「## 套用」第 2 步那一段（區塊註解加 `enum battle_tile_flag`，段後空一行）與它的插入條件、錨點。rest_battle_btl_aitg 第 3 步另外插入的 `enum battle_tile_range_mark` 本單位用不到，不照抄（它由用到它的單位以「還沒有 `enum battle_tile_range_mark`」為條件各自插入，與本段的先後互不影響）：
 
 ```c
-/* Bits of battle_tile.flags set by fd2_paint_threat_overlay_for_team for
+/* Bits of battle_tile.flags set by fd2_mark_opposing_unit_tiles for
  * every living unit of the side it is given, and read by the path search
  * (fd2_pathfind_neighbor_step_with_tiebreak; PATHFIND_MODE_LOCATE reports
  * a reached BATTLE_TILE_FLAG_UNIT tile in fd2_pathfind_record_destination_xy).
@@ -93,7 +93,7 @@ followups.tsv 沒有第 1 階段留給本票的線索。其他紀錄交給本單
 6. inventory_slot.md「交出的事項」給 rest_battle_btl_init（0x10F11、0x10F1B、0x10F27、0x10F31、0x10F39、0x1134D、0x11357、0x11365、0x11391、0x11395 的背包格旗標）：成立，已由 inventory_slot 認領並套用；這些 key 不在本單位候選中。改成 `inventory[格號].flags` 的欄位寫法是逐函式改寫的事。
 7. object2_00053a5d.md「交出的事項」給持有 fd2_convert_battle_tiles_to_24px 紀錄的單位（0x139C2、0x13A2A 的 6 是 `sizeof(tile_sheet_header)`，0x240 是 `TILE_SIZE * TILE_SIZE`）：成立。0x139C2 `ADD EAX,0x6` 是配置長度中的檔頭，0x13A2A `ADD EAX,0x6` 是跳過檔頭，0x13A00 `LEA EAX,[EDI+0x6]` 同理；0x240 由 0x139BA-0x139BF 的 SHL 3／ADD／SHL 6 組成。本單位採用（設計第 1 部分、「套用」第 4 項 l–o）。同一則提到的 0x13A18 `+ 6 + i * 4`（來源位移表）是 M:00013a18:R（array_elem，object2_00053a5d 的候選），src/spell/spellcin.c、src/ui_menu/menufld.c 的 `* 0x240 + 6` 不在本單位範圍，本單位不動。
 8. object2_00053a4d.md「交出的事項」給持有格旗標紀錄的單位（`battle_tile.flags` 的 0x40、0x80）與 object2_00053a5d.md 同類的一則（0x40 是「格上有角色」、0x80 是「與角色相鄰，進入後停止移動」）：成立，依據 0x146A1、0x146CD、0x4E39A、0x4E3A2-0x4E3A6、0x4E3B6、0x10CF7。本單位沿用 rest_battle_btl_aitg 定義的 `enum battle_tile_flag`（設計第 6 部分），0x10CF7 寫 `BATTLE_TILE_FLAG_UNIT`。
-9. rest_battle_btl_aitg.md「交出的事項」給 rest_battle_btl_init（I:00010cf7:1，請本單位確認誰在 0x10CF7 之前標了 0x40 再決定是否沿用 `BATTLE_TILE_FLAG_UNIT`）：成立。0x10CA3 `PUSH 0x0`／0x10CA5 `CALL 0x145CD` 與 0x10CAD `PUSH 0x1`／0x10CAF `CALL 0x145CD` 在同一個函式中先對兩隊呼叫 fd2_paint_threat_overlay_for_team，後者經 0x14625 在角色所在格 0x146A1 `OR byte ptr [EAX],0x40`；0x10CF7 跳過的正是這些格。沿用 `BATTLE_TILE_FLAG_UNIT`，「套用」第 3 項逐字照抄該紀錄「## 套用」第 2 步那一段（只有 `enum battle_tile_flag`）與錨點。
+9. rest_battle_btl_aitg.md「交出的事項」給 rest_battle_btl_init（I:00010cf7:1，請本單位確認誰在 0x10CF7 之前標了 0x40 再決定是否沿用 `BATTLE_TILE_FLAG_UNIT`）：成立。0x10CA3 `PUSH 0x0`／0x10CA5 `CALL 0x145CD` 與 0x10CAD `PUSH 0x1`／0x10CAF `CALL 0x145CD` 在同一個函式中先對兩隊呼叫 fd2_mark_opposing_unit_tiles，後者經 0x14625 在角色所在格 0x146A1 `OR byte ptr [EAX],0x40`；0x10CF7 跳過的正是這些格。沿用 `BATTLE_TILE_FLAG_UNIT`，「套用」第 3 項逐字照抄該紀錄「## 套用」第 2 步那一段（只有 `enum battle_tile_flag`）與錨點。
 10. param_memmove.md「交出的事項」給 rest_battle_btl_init（D:00010f81:1，0x10F81 `LEA EAX,[ESI+0xd]`）：成立，寫 `offsetof(char_spawn_record, spells_known_bitmap)`。
 11. runtime_char.md「交出的事項」中派給本單位的 I:000113d1:1（0x113D1 `MOV byte ptr [ESI+0x31],0xFF`）：成立，沿用 `DROP_NONE`，不另取一套。
 
@@ -105,7 +105,7 @@ followups.tsv 沒有第 1 階段留給本票的線索。其他紀錄交給本單
 
 - 給編排者（共用定義）：本單位沿用 rest_battle_btl_aitg 新增的 `enum battle_tile_flag`，它已在 HEAD 的 src/include/battle.h 第 158～167 行，與本紀錄「## 套用」第 3 項的段落逐字相同，0x10CF7 寫 `BATTLE_TILE_FLAG_UNIT`。
 - 給編排者（記錄用，不需動作）：FD2.LE 的三處道具編號比較（0x10F06／0x10F0A、0x10F51／0x10F5D、0x11379／0x11383）是 MOVZX 後 `CMP r32,0xFF`，重建版由 `(int8)x == -1` 編成 movsx 後 `cmp eax,-1`，行為相同、編碼不同。本單位保留重建版的編碼；日後若要讓這三處的編碼貼近原版，屬於會改變 FD2.EXE 的工作，不在第 2 階段。
-- 給第 36 張（逐函式改寫）：src/battle/btl_init.c fd2_init_runtime_char_for_battle 的函式標頭第 48-52 行說「walkable+unoccupied tile (attr byte 6 bit 0x40 == 0)」與「tile_event_data_table at (char_field_idx*0x1A + 0x83)」：+6 是 `battle_tile_map.tiles[...].flags`（0x10CE4-0x10CF7），0x40 是 `BATTLE_TILE_FLAG_UNIT`（只標 fd2_paint_threat_overlay_for_team 標過的隊伍，不檢查地形能否通行），0x83 起是 `chapter_battle_setup.spawn_records`（0x10D6C-0x10D79）。標頭要與 Ghidra plate 一起改，本單位不動。
+- 給第 36 張（逐函式改寫）：src/battle/btl_init.c fd2_init_runtime_char_for_battle 的函式標頭第 48-52 行說「walkable+unoccupied tile (attr byte 6 bit 0x40 == 0)」與「tile_event_data_table at (char_field_idx*0x1A + 0x83)」：+6 是 `battle_tile_map.tiles[...].flags`（0x10CE4-0x10CF7），0x40 是 `BATTLE_TILE_FLAG_UNIT`（只標 fd2_mark_opposing_unit_tiles 標過的隊伍，不檢查地形能否通行），0x83 起是 `chapter_battle_setup.spawn_records`（0x10D6C-0x10D79）。標頭要與 Ghidra plate 一起改，本單位不動。
 
 ## 套用
 
@@ -137,7 +137,7 @@ enum exp_marker {
 3. （與 rest_battle_btl_aitg 等單位共用的定義）`src/include/battle.h`：檔中還沒有 `enum battle_tile_flag` 時，在 `/* Values of data_fd2_battle_tile_map_ptr that are not a tile map. */` 這一行之前插入下面這一段（段後空一行）；已有就確認逐字相同後跳過，不同就停下回報 blocked：
 
 ```c
-/* Bits of battle_tile.flags set by fd2_paint_threat_overlay_for_team for
+/* Bits of battle_tile.flags set by fd2_mark_opposing_unit_tiles for
  * every living unit of the side it is given, and read by the path search
  * (fd2_pathfind_neighbor_step_with_tiebreak; PATHFIND_MODE_LOCATE reports
  * a reached BATTLE_TILE_FLAG_UNIT tile in fd2_pathfind_record_destination_xy).

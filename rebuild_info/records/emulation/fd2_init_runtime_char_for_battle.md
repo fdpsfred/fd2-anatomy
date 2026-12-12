@@ -15,7 +15,7 @@
   - 隊伍依序是 0、1、2 循環：+0x3C 的 EX 在隊伍 2 時是 0、其餘是 0xFF（0x10FCE-0x10FDD）。
   - 道具欄：`item_ids[0]` 每 4 筆有一筆是 0xFF（0x10F0F 的 `JZ` 成立：`item_ids[1]` 移到第 0 格、第 1 格標成空格而不寫道具編號），其餘是表內的道具；`item_ids[1]` 一律是表內的道具（它在兩個分支都放進已裝備的格，fd2_recalculate_combat_stats 會以它查道具表，0xFF 會指到表外）；`item_ids[2..7]` 混合表內的道具與 0xFF（0x10F63 的 `JZ` 兩種結果），第 5 筆六格全是 0xFF、第 26 筆六格都有道具。已裝備的格所用的道具含武器與防具，`ap`、`dp`、`ht`、`ev` 各有非零值。
   - 其餘欄位（`ai_tile_event`、法術位元圖 4 byte、`ai_class`、`ai_param1`、`ai_param2`、`drop` 3 byte）每筆各不相同，看得出各自複製到哪個位移（0x10F7F-0x10FCB）；函式不讀的 +0x03、+0x14、+0x15、+0x19 也填了各不相同的值，寫進角色紀錄就是錯誤。
-- 其他讀到的遊戲資料用快照的值：`data_fd2_battle_runtime_char_count`（新角色的索引，0x10C69；CH02 是 21、CH26 是 57，都小於陣列容量 0x60）、已建立的單位的座標、旗標與隊伍（fd2_paint_threat_overlay_for_team 標記所在格）、tile map 與地圖寬高（0x10CCB、0x10CDC、0x10CE4-0x10CF7）、角色表、成長表、敵方資料表、道具表。
+- 其他讀到的遊戲資料用快照的值：`data_fd2_battle_runtime_char_count`（新角色的索引，0x10C69；CH02 是 21、CH26 是 57，都小於陣列容量 0x60）、已建立的單位的座標、旗標與隊伍（fd2_mark_opposing_unit_tiles 標記所在格）、tile map 與地圖寬高（0x10CCB、0x10CDC、0x10CE4-0x10CF7）、角色表、成長表、敵方資料表、道具表。
 - 亂數：函式與它呼叫的函式都不抽亂數，不設種子。
 - 起始快照：CH02 與 CH26 的戰場起點。CH02 是小地圖（27×21）、21 個單位；CH26 是大地圖（31×47）、57 個單位。
 - 堆積擁有者與指標欄位：`data_fd2_battle_runtime_char_array_ptr`（0x10C79 讀出當陣列基底，新角色的 0x50 byte 寫在它所指的區塊）、`data_fd2_tile_event_data_table_ptr`（0x10D71 讀出，出場紀錄所在的區塊）、`data_fd2_battle_tile_map_ptr`（0x10CF2、0x10D5E 讀出；格旗標的標記與清除寫在它所指的區塊）。三個全域本身是指標欄位（兩邊的堆積位址不同），它們所指的區塊中沒有指標欄位。

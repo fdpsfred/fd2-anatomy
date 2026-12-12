@@ -11,7 +11,7 @@ I:00014167:1	named_const	`JOB_DRAGON_KNIGHT`	00014163,00014165,00014167,0001417a
 M:0001416c:R	struct_field	`runtime_char.char_id`	0001416c,00014170	agent	EBX 仍是 0x14147 算出的角色紀錄位址（fd2_check_char_is_flying 只用 EAX、EDX，不動 EBX）；零擴展後與 0x1C 比較 【中性寫法】`runtime_char` +0x08 `char_id`（uint8）	
 I:00014170:1	named_const	`CHAR_DAKSE`	0001416c,00014170,00014173	agent	`char_id` 等於 0x1C 時把移動消耗列改成職業 1；與 fd2_ai_walk_to_target_tile 的同一判斷一致 【中性寫法】角色編號 0x1C（達克塞）；src/ 寫成字面 0x1C，沒有具名常數	
 I:00014175:1	named_const	`JOB_SWORDSMAN`	00014173,00014175,0001417a,0001417b	agent	在 0x13 的覆寫之後，`char_id` 為 0x1C 時覆蓋前面的選擇，以第 1 個參數傳給 fd2_get_movement_cost_table_for_job 【中性寫法】職業編號 1（劍士）：改用它的移動消耗列；src/ 寫成字面 1，沒有具名常數	
-S:00014185:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：隊伍選擇旗標，傳給 fd2_paint_threat_overlay_for_team	00014185,00014189,0001418e	agent	ESP 為入口 −0x18，+0x20 得入口 +8；依 callee 紀錄只判斷是否為 0，決定標記哪一方的存活角色	
+S:00014185:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：隊伍選擇旗標，傳給 fd2_mark_opposing_unit_tiles	00014185,00014189,0001418e	agent	ESP 為入口 −0x18，+0x20 得入口 +8；依 callee 紀錄只判斷是否為 0，決定標記哪一方的存活角色	
 I:0001419d:0	named_const	`PATHFIND_MODE_LOCATE`	0001419d,000141b0	agent	以第 8 個參數推入；callee 存進 `data_fd2_battle_pathfind_mode_flags`，模式 2 時 fd2_pathfind_neighbor_step_with_tiebreak 在 0x4E385 改呼叫 fd2_pathfind_record_destination_xy，把旗標 0x40 的可到達格座標寫到輸出緩衝區並把最佳長度設成 1（0x4E3B6-0x4E3C6）；模式值 0、1、2 是列舉值 【中性寫法】fd2_pathfind_to_destination 的鄰格步驟模式值 2（不檢查格旗標、記錄目的地座標的模式）；src/ 寫成字面 2，沒有具名常數	
 I:0001419f:0	plain_value	目的地 y 座標 0（第 7 個參數）	0001419f,000141b0	agent	以第 7 個參數推入；模式 2 時鄰格步驟不呼叫 fd2_pathfind_check_destination_save_path（0x4E385-0x4E396），目的地座標只在起點檢查（0x4E268）用到，這裡只是填位用的 0	
 I:000141a1:0	plain_value	目的地 x 座標 0（第 6 個參數）	000141a1,000141b0	agent	以第 6 個參數推入；同第 7 個參數，模式 2 下只是填位用的 0	
@@ -24,7 +24,7 @@ S:000141e7:R	local_array_elem	框架 −0x14 路徑輸出緩衝區的第 1 byte�
 S:000141f0:R	local_var	框架 −0x18：角色起點 y 座標	000141ec,000141ee,000141f0,000141f3	agent	ESP 為入口 −0x18，[ESP] 即 −0x18；x、y 都相同時跳到 0x14230 以 EBP（0）回傳，不移動	
 I:000141f5:1	named_const	`CURSOR_OVERLAY_NONE`	000141f5,00014203	agent	MOV dword ptr [0x51A83],0x0 直接寫入游標疊圖模式全域，接著平移游標到角色；其他函式的紀錄把同一個全域的值 0 歸為模式列舉中「無疊圖」的值 【中性寫法】`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	
 S:000141ff:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：角色索引，傳給 fd2_pan_cursor_to_char	000141ff,00014203,00014208	agent	ESP 為入口 −0x18，+0x1C 得入口 +4；依 callee 紀錄取該角色的 `pos_x`、`pos_y` 當作游標平移目標	
-S:0001420b:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：隊伍選擇旗標，以第 4 個參數傳給 fd2_ai_walk_to_target_tile	0001420b,00014215	agent	ESP 為入口 −0x18，+0x20 得入口 +8；最先推入即 callee 的第 4 個參數，依 callee 紀錄原樣傳給 fd2_paint_threat_overlay_for_team 等	
+S:0001420b:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：隊伍選擇旗標，以第 4 個參數傳給 fd2_ai_walk_to_target_tile	0001420b,00014215	agent	ESP 為入口 −0x18，+0x20 得入口 +8；最先推入即 callee 的第 4 個參數，依 callee 紀錄原樣傳給 fd2_mark_opposing_unit_tiles 等	
 S:0001420f:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：角色索引，以第 3 個參數傳給 fd2_ai_walk_to_target_tile	0001420b,0001420f,00014215	agent	前一個 PUSH 後 ESP 為入口 −0x1C，+0x20 得入口 +4；依 callee 紀錄是走動角色的 `runtime_char` 陣列索引	
 I:00014221:1	flag_value	回傳值 1（真）：已走到目標格	0001421d,0001421f,00014221,00014230	agent	fd2_ai_walk_to_target_tile 回傳非 0 時 EBP 設為 1，經 0x14230 MOV EAX,EBP 回傳；EBP 在 0x14132 以 XOR 初始化為 0；呼叫者 fd2_enemy_turn_action_dispatcher 只以 TEST EAX,EAX 判斷（0x13B0F）	
 I:00014226:1	named_const	`CURSOR_OVERLAY_CURSOR_ONLY`	00014226	agent	走動結束後恢復游標疊圖模式；其他函式的紀錄把同一個全域的值 1 歸為「只在游標格畫 sprite 0」的模式列舉值，不是布林 【中性寫法】`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 1（只在游標格畫 sprite 0）；src/ 寫成字面值 1	

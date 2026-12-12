@@ -17,7 +17,7 @@ I:00018902:1	named_const	`JOB_GLADIATOR`	000188fd,00018900,00018902,00018907,000
 S:00018912:R	local_var	框架 −0x24 的 dword：剩餘移動步數	00018912,00018916	agent	ESP 為入口 −0x3C，+0x18 得 −0x24；推入當 malloc（0x36D16）的大小，配置每步 1 byte 的路徑方向碼緩衝區
 S:0001891b:W	local_var	框架 −0x20 的 dword：malloc 回傳的路徑方向碼緩衝區指標	00018916,0001891b,000189b2,000189e7,00018a4d	agent	PUSH 後 ESP 為入口 −0x40，+0x20 得 −0x20；這個槽供 0x189E7 路徑搜尋（第 5 個參數）、0x18A4D 走路動畫（第 2 個參數）與 0x189B2 取消時的 free 使用；同一個指標另存一份在 −0x1C（0x18922），src/ 只有一個 alloc_buf 變數
 S:00018922:W	local_var	框架 −0x1C 的 dword：malloc 回傳的路徑方向碼緩衝區指標（第二份）	0001891f,00018922,00018a95,00018b14,00018b44,00018b6e	agent	ADD ESP,4 後 ESP 為入口 −0x3C，+0x20 得 −0x1C；EAX 仍是 malloc 回傳值；這個槽只在選單分派之後當 free 的參數（0x18A95、0x18B14、0x18B44、0x18B6E）
-I:00018926:0	flag_value	傳給 fd2_paint_threat_overlay_for_team 的隊伍選擇旗標 1（非 0：標記隊伍為 0 的存活角色）	00018926,00018928	agent	callee 只判斷參數是否為 0，非 0 時標記敵方角色
+I:00018926:0	flag_value	傳給 fd2_mark_opposing_unit_tiles 的隊伍選擇旗標 1（非 0：標記隊伍為 0 的存活角色）	00018926,00018928	agent	callee 只判斷參數是否為 0，非 0 時標記敵方角色
 S:0001893c:R	local_var	框架 −0x24 的 dword：剩餘移動步數	00018930,00018936,0001893c,0001894d	agent	兩次 PUSH 後 ESP 為入口 −0x44，+0x20 得 −0x24；成為 fd2_init_movement_range_floodfill 的第 4 個參數（移動步數上限）
 I:00018955:0	flag_value	傳給 fd2_mark_char_occupant_tiles_for_team 的隊伍選擇旗標 1（非 0：標記隊伍不為 0 的存活角色所在格）	00018955,00018957,00018958	agent	第 2 個參數；callee 只區分 0 與非 0，第 1 個參數是本角色索引（排除自己）
 S:00018965:W	local_var	框架 −0x14 的 dword：等待目標輸入前的游標 world X（角色出發格 x）	00018960,00018965,000189a6,000189f3,00018a22,00018abc,00018acd	agent	ESP 為入口 −0x3C，+0x28 得 −0x14；取消時平移游標回去、當路徑搜尋起點 x，以及撤回移動時寫回 `runtime_char` +0x00
@@ -31,7 +31,7 @@ S:0001899b:R	local_var	框架 −0x2C 的 dword：目標輸入的回傳值	00018
 S:000189a2:R	local_var	框架 −0x18 的 dword：出發格 y	000189a2,000189aa	agent	ESP 為入口 −0x3C，+0x24 得 −0x18；成為 fd2_pan_cursor_to_tile_animated 的第 2 個參數（目標 world Y）
 S:000189a6:R	local_var	框架 −0x14 的 dword：出發格 x	000189a6,000189aa	agent	PUSH 後 ESP 為入口 −0x40，+0x2C 得 −0x14；成為 fd2_pan_cursor_to_tile_animated 的第 1 個參數（目標 world X）
 S:000189b2:R	local_var	框架 −0x20 的 dword：路徑方向碼緩衝區指標	000189af,000189b2,000189b6	agent	ADD ESP,8 後 ESP 為入口 −0x3C，+0x1C 得 −0x20；推入當 free（0x37416）的參數，之後跳到 0x18B77 回傳 1
-I:000189c3:0	flag_value	傳給 fd2_paint_threat_overlay_for_team 的隊伍選擇旗標 1（非 0：標記隊伍為 0 的存活角色）	000189c3,000189c5	agent	路徑搜尋前重新標記敵方角色；callee 只判斷是否為 0
+I:000189c3:0	flag_value	傳給 fd2_mark_opposing_unit_tiles 的隊伍選擇旗標 1（非 0：標記隊伍為 0 的存活角色）	000189c3,000189c5	agent	路徑搜尋前重新標記敵方角色；callee 只判斷是否為 0
 I:000189d9:0	named_const	`PATHFIND_MODE_PATH`	000189d9,000189f8	agent	第 8 個參數；callee 把低 byte 存進 `data_fd2_battle_pathfind_mode_flags`，呼叫者推入 0、1、2 三種模式 【中性寫法】fd2_pathfind_to_destination 的鄰格步驟模式值 0（一般模式）；src/ 寫成字面 0，沒有具名常數
 S:000189e7:R	local_var	框架 −0x20 的 dword：路徑方向碼緩衝區指標	000189cd-000189e1,000189e7,000189f8	agent	五次 PUSH 後 ESP 為入口 −0x50，+0x30 得 −0x20；成為 fd2_pathfind_to_destination 的第 5 個參數（路徑輸出緩衝區）
 S:000189eb:R	local_var	框架 −0x24 的 dword：剩餘移動步數	000189eb,000189f8	agent	ESP 為入口 −0x54，+0x30 得 −0x24；成為 fd2_pathfind_to_destination 的第 4 個參數（可用移動步數）

@@ -18,7 +18,7 @@ I:00014be9:0	named_const	`AI_PATH_BUFFER_SIZE`	00014be9,00014beb	agent	以第 1 
 S:00014bf5:W	local_var	框架 −0x28：malloc(0x20) 配置的路徑方向緩衝區位址	00014beb,00014bf0,00014bf5	agent	ADD ESP,4 後 ESP 為入口 −0x44，+0x1C 得 −0x28；EDI 同時保留一份給前兩次尋路	
 I:00014bf9:0	named_const	`AI_MOVE_RANGE_TILE_POS_BUFFER_SIZE`	00014bf9,00014bfe	agent	以第 1 個參數傳給 malloc；緩衝區交給 fd2_collect_unmarked_tile_positions 寫入 【中性寫法】候選格座標緩衝區的大小 0x800 byte（每項 2 byte）；src/ 寫成字面 0x800，沒有具名常數	
 S:00014c06:W	local_var	框架 −0x2C：malloc(0x800) 配置的候選格座標緩衝區位址	00014bfe,00014c03,00014c06	agent	ESP 為入口 −0x44，+0x18 得 −0x2C	
-S:00014c0a:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：隊伍選擇旗標，原樣傳給 fd2_paint_threat_overlay_for_team 與 fd2_mark_char_occupant_tiles_for_team 的第 2 個參數	00014c0a,00014c0e	agent	ESP 為入口 −0x44，+0x54 得 +0x10；以第 1 個參數傳給 fd2_paint_threat_overlay_for_team	
+S:00014c0a:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：隊伍選擇旗標，原樣傳給 fd2_mark_opposing_unit_tiles 與 fd2_mark_char_occupant_tiles_for_team 的第 2 個參數	00014c0a,00014c0e	agent	ESP 為入口 −0x44，+0x54 得 +0x10；以第 1 個參數傳給 fd2_mark_opposing_unit_tiles	
 I:00014c22:0	named_const	`PATHFIND_MODE_PATH`	00014c22,00014c3a	agent	以第 8 個參數傳入；callee 存進 `data_fd2_battle_pathfind_mode_flags`，模式值 0、1、2 是列舉值 【中性寫法】fd2_pathfind_to_destination 的鄰格步驟模式值 0（一般模式）；src/ 寫成字面 0，沒有具名常數	
 S:00014c24:R	stack_param	第 2 個堆疊參数（入口 ESP +8）：目標格 y 座標	00014c16-00014c24,00014c3a	agent	三次 PUSH 後 ESP 為入口 −0x50，+0x58 得 +8；以第 7 個參數（目的地 y）傳給 fd2_pathfind_to_destination	
 S:00014c28:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：目標格 x 座標	00014c24,00014c28,00014c3a	agent	四次 PUSH 後 ESP 為入口 −0x54，+0x58 得 +4；以第 6 個參數（目的地 x）傳入	
@@ -34,7 +34,7 @@ S:00014c74:R	local_var	框架 −0x30：起點 y 座標（角色 `pos_y`）	0001
 S:00014c78:R	local_var	框架 −0x34：起點 x 座標（角色 `pos_x`）	00014c74,00014c78,00014c7c,00014c7d	agent	八次 PUSH 後 ESP 為入口 −0x64，+0x30 得 −0x34；以第 2 個參數傳入	
 S:00014c85:W	local_var	框架 −0x20：路徑步數／候選格數	00014c7d,00014c82,00014c85,00014d22	agent	ADD ESP,0x28 後 ESP 為入口 −0x44，+0x24 得 −0x20；這裡存長距離路徑的步數，0x14DA1 又存候選格數，兩個值的生存期不重疊；src/ 是同一個變數 count	
 I:00014c89:1	named_const	`PATHFIND_UNREACHABLE`	00014c85,00014c89,00014c8e	agent	長距離也找不到路徑時跳到 0x14D47，目標不變 【中性寫法】fd2_pathfind_to_destination 回傳的「找不到路徑」哨兵 0xFF；src/ 寫成字面 0xFF，沒有具名常數	
-S:00014ca2:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：隊伍選擇旗標，原樣傳給 fd2_paint_threat_overlay_for_team 與 fd2_mark_char_occupant_tiles_for_team 的第 2 個參數	00014c9f,00014ca2,00014ca6	agent	ESP 為入口 −0x44，+0x54 得 +0x10；以第 1 個參數傳給 fd2_paint_threat_overlay_for_team	
+S:00014ca2:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：隊伍選擇旗標，原樣傳給 fd2_mark_opposing_unit_tiles 與 fd2_mark_char_occupant_tiles_for_team 的第 2 個參數	00014c9f,00014ca2,00014ca6	agent	ESP 為入口 −0x44，+0x54 得 +0x10；以第 1 個參數傳給 fd2_mark_opposing_unit_tiles	
 S:00014cba:R	local_var	框架 −0x38：移動力（`runtime_char` +0x3B）	00014cae-00014cba,00014cc7	agent	兩次 PUSH 後 ESP 為入口 −0x4C，+0x14 得 −0x38；以第 4 個參數（移動步數上限）傳給 fd2_init_movement_range_floodfill	
 S:00014cbe:R	local_var	框架 −0x30：起點 y 座標（角色 `pos_y`）	00014cba,00014cbe,00014cc7	agent	三次 PUSH 後 ESP 為入口 −0x50，+0x20 得 −0x30；以第 3 個參數（起點 y）傳入	
 S:00014cc2:R	local_var	框架 −0x34：起點 x 座標（角色 `pos_x`）	00014cbe,00014cc2,00014cc6,00014cc7	agent	四次 PUSH 後 ESP 為入口 −0x54，+0x20 得 −0x34；以第 2 個參數（起點 x）傳入	
@@ -57,12 +57,12 @@ S:00014d37:R	local_var	框架 −0x1C：選定的 x 座標	00014d26,00014d37,000
 S:00014d3b:W	stack_param	第 1 個堆疊參數（入口 ESP +4）：目標格 x 座標（改寫為長距離路徑上最後一個可到達的格）	00014d37,00014d3b,00014da5,00014de5	agent	ESP 為入口 −0x44，+0x48 得 +4；寫回參數槽，之後的候選格挑選以它當目標	
 S:00014d3f:R	local_var	框架 −0x18：選定的 y 座標	00014d3f,00014d43	agent	ESP 為入口 −0x44，+0x2C 得 −0x18	
 S:00014d43:W	stack_param	第 2 個堆疊參数（入口 ESP +8）：目標格 y 座標（改寫為長距離路徑上最後一個可到達的格）	00014d3f,00014d43,00014dad,00014dfa	agent	ESP 為入口 −0x44，+0x4C 得 +8	
-S:00014d55:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：隊伍選擇旗標，原樣傳給 fd2_paint_threat_overlay_for_team 與 fd2_mark_char_occupant_tiles_for_team 的第 2 個參數	00014d52,00014d55,00014d59	agent	ESP 為入口 −0x44，+0x54 得 +0x10；以第 1 個參數傳給 fd2_paint_threat_overlay_for_team	
+S:00014d55:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：隊伍選擇旗標，原樣傳給 fd2_mark_opposing_unit_tiles 與 fd2_mark_char_occupant_tiles_for_team 的第 2 個參數	00014d52,00014d55,00014d59	agent	ESP 為入口 −0x44，+0x54 得 +0x10；以第 1 個參數傳給 fd2_mark_opposing_unit_tiles	
 S:00014d6d:R	local_var	框架 −0x38：移動力（`runtime_char` +0x3B）	00014d61-00014d6d,00014d7d	agent	兩次 PUSH 後 ESP 為入口 −0x4C，+0x14 得 −0x38；以第 4 個參數傳給 fd2_init_movement_range_floodfill	
 S:00014d71:R	local_var	框架 −0x30：起點 y 座標（角色 `pos_y`）	00014d6d,00014d71,00014d7d	agent	三次 PUSH 後 ESP 為入口 −0x50，+0x20 得 −0x30；以第 3 個參數傳入	
 S:00014d75:R	local_var	框架 −0x34：起點 x 座標（角色 `pos_x`）	00014d71,00014d75,00014d7d	agent	四次 PUSH 後 ESP 為入口 −0x54，+0x20 得 −0x34；以第 2 個參數傳入	
 S:00014d79:R	local_var	框架 −0x3C：移動消耗列位址（fd2_get_movement_cost_table_for_job 的回傳值）	00014d75,00014d79,00014d7d	agent	五次 PUSH 後 ESP 為入口 −0x58，+0x1C 得 −0x3C；以第 1 個參數（移動消耗列）傳入	
-S:00014d85:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：隊伍選擇旗標，原樣傳給 fd2_paint_threat_overlay_for_team 與 fd2_mark_char_occupant_tiles_for_team 的第 2 個參數	00014d82,00014d85,00014d8d	agent	ESP 為入口 −0x44，+0x54 得 +0x10；以第 2 個參數（隊伍選擇）傳給 fd2_mark_char_occupant_tiles_for_team	
+S:00014d85:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：隊伍選擇旗標，原樣傳給 fd2_mark_opposing_unit_tiles 與 fd2_mark_char_occupant_tiles_for_team 的第 2 個參數	00014d82,00014d85,00014d8d	agent	ESP 為入口 −0x44，+0x54 得 +0x10；以第 2 個參數（隊伍選擇）傳給 fd2_mark_char_occupant_tiles_for_team	
 S:00014d89:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：走動角色的 `runtime_char` 陣列索引	00014d85,00014d89,00014d8d	agent	PUSH 後 ESP 為入口 −0x48，+0x54 得 +0xC；以第 1 個參數（要排除的角色索引）傳入	
 S:00014d95:R	local_var	框架 −0x2C：malloc(0x800) 配置的候選格座標緩衝區位址	00014d92,00014d95,00014d99	agent	ESP 為入口 −0x44，+0x18 得 −0x2C；以第 1 個參數（輸出緩衝區）傳給 fd2_collect_unmarked_tile_positions	
 S:00014da1:W	local_var	框架 −0x20：路徑步數／候選格數	00014d99,00014d9e,00014da1,00014dca	agent	ESP 為入口 −0x44，+0x24 得 −0x20；存 callee 回傳的候選格數	
@@ -92,7 +92,7 @@ S:00014e46:W	local_var	框架 −0x1C：選定的 x 座標	00014e46	agent	ESP �
 S:00014e4a:W	local_var	框架 −0x18：選定的 y 座標	00014e4a	agent	ESP 為入口 −0x44，+0x2C 得 −0x18；寫入候選 y	
 S:00014e4e:W	local_var	框架 −0x14：目前最小的曼哈頓距離	00014e4e	agent	ESP 為入口 −0x44，+0x30 得 −0x14；寫入 EBP 的曼哈頓距離	
 S:00014e52:W	local_var	框架 −0x24：目前最小的 ||dx| − |dy||	00014e52	agent	ESP 為入口 −0x44，+0x20 得 −0x24；寫入 EDX 的決勝值	
-S:00014e69:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：隊伍選擇旗標，原樣傳給 fd2_paint_threat_overlay_for_team 與 fd2_mark_char_occupant_tiles_for_team 的第 2 個參數	00014e66,00014e69,00014e6d	agent	ESP 為入口 −0x44，+0x54 得 +0x10；以第 1 個參數傳給 fd2_paint_threat_overlay_for_team	
+S:00014e69:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：隊伍選擇旗標，原樣傳給 fd2_mark_opposing_unit_tiles 與 fd2_mark_char_occupant_tiles_for_team 的第 2 個參數	00014e66,00014e69,00014e6d	agent	ESP 為入口 −0x44，+0x54 得 +0x10；以第 1 個參數傳給 fd2_mark_opposing_unit_tiles	
 I:00014e81:0	named_const	`PATHFIND_MODE_PATH`	00014e81,00014e9f	agent	以第 8 個參數傳入；模式值是列舉值 【中性寫法】fd2_pathfind_to_destination 的鄰格步驟模式值 0（一般模式）；src/ 寫成字面 0，沒有具名常數	
 S:00014e83:R	local_var	框架 −0x18：選定的 y 座標	00014e75-00014e83,00014e9f	agent	三次 PUSH 後 ESP 為入口 −0x50，+0x38 得 −0x18；以第 7 個參數（目的地 y）傳入	
 S:00014e87:R	local_var	框架 −0x1C：選定的 x 座標	00014e83,00014e87,00014e9f	agent	四次 PUSH 後 ESP 為入口 −0x54，+0x38 得 −0x1C；以第 6 個參數（目的地 x）傳入	

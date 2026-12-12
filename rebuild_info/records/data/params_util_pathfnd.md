@@ -14,7 +14,7 @@
    參數本身不加 `/* enum pathfind_mode */`：這個 enum 已以 1 byte 註明在全域 0x6017A，`md` 參數是 4 byte（0x4E1E3 以 dword 讀出），同一個 enum 不能有兩種寬度（與 object3_00060000 交給本單位的指示相同）。
 
 2. **第 4 個參數（可用步數）的 0x1C，共 2 筆：新增 `enum ai_pathfind_budget` 的 `AI_PATHFIND_EXTENDED_STEPS = 0x1C`，放在 `src/include/battle.h`。** callee 在 0x4E1C3 `MOV EAX,[EBP+0x14]`、0x4E1C6 `MOV [0x60070],AL` 把它存成步數上限，0x4E24C-0x4E258 寫進起點格的 `range_mark` 當起始殘餘步數。兩個呼叫點都在 AI（`src/battle/btl_aitg.c`），都以這個固定值取代角色本身的剩餘移動力：
-   - 0x141A8 `PUSH 0x1c`：fd2_ai_seek_optimal_position 以模式 2 在 28 步內搜尋一個格旗標 0x40 的格（`fd2_paint_threat_overlay_for_team` 在 0x14189 剛標過的角色所在格），找到就在 0x14215 呼叫 fd2_ai_walk_to_target_tile 往該格走。
+   - 0x141A8 `PUSH 0x1c`：fd2_ai_seek_optimal_position 以模式 2 在 28 步內搜尋一個格旗標 0x40 的格（`fd2_mark_opposing_unit_tiles` 在 0x14189 剛標過的角色所在格），找到就在 0x14215 呼叫 fd2_ai_walk_to_target_tile 往該格走。
    - 0x14C72 `PUSH 0x1c`：fd2_ai_walk_to_target_tile 以角色剩餘移動力（0x14C2D 推入的區域變數）尋路失敗後，以 28 步重試，再沿得到的路徑找最遠的可停格當新目標（0x14C85-0x14C8E 以後）。
    兩處的值相同、用途相同（AI 讓尋路看得比自己的移動力遠），所以用同一個常數。它是 AI 的決策參數，不是尋路模組的性質（尋路函式對步數上限沒有任何特殊處理），所以放在 AI 所屬的 `battle.h`，不放 `util.h`。
    推論（沒有 asm 證據）：28 這個值可能是配合固定大小的緩衝區選的。方向路徑搜尋每深一層在 256 byte 的 `data_fd2_battle_pathfind_step_stack` 推入 8 byte 框架（0x4E27E-0x4E288），沒有深度檢查，深度只受殘餘步數限制；fd2_ai_walk_to_target_tile 的路徑輸出緩衝區是 `malloc(0x20)`。28 步加起點最多 29 層框架（232 byte），在兩者之內。asm 中沒有任何指令把 0x1C 與這兩個大小關聯，所以常數的值不寫成由它們算出的運算式，這個推論也不寫進註解。
@@ -38,7 +38,7 @@
 
 ## 交出的事項
 
-- 給第 36 張（逐函式改寫）：`src/battle/btl_aitg.c` fd2_ai_seek_optimal_position 的函式標頭（第 655～673 行，與 Ghidra plate 同文）寫「pathfinds to the highest-scoring reachable tile for the char's movement-cost class, then walks one step there」，與 asm 不符：0x14189 呼叫 `fd2_paint_threat_overlay_for_team`，0x1419D-0x141B0 以 `PATHFIND_MODE_LOCATE`、步數 `AI_PATHFIND_EXTENDED_STEPS`、目的地 (0, 0) 呼叫 fd2_pathfind_to_destination，取回格旗標 0x40 的格的 x、y（0x141E2、0x141E7），與目前位置不同時在 0x14215 呼叫 fd2_ai_walk_to_target_tile 往該格走；過程中沒有任何分數計算。改寫時更正標頭與 plate。依據 0x14189、0x1419D-0x141B0、0x141E2-0x14215、0x4E3B3-0x4E3C6。
+- 給第 36 張（逐函式改寫）：`src/battle/btl_aitg.c` fd2_ai_seek_optimal_position 的函式標頭（第 655～673 行，與 Ghidra plate 同文）寫「pathfinds to the highest-scoring reachable tile for the char's movement-cost class, then walks one step there」，與 asm 不符：0x14189 呼叫 `fd2_mark_opposing_unit_tiles`，0x1419D-0x141B0 以 `PATHFIND_MODE_LOCATE`、步數 `AI_PATHFIND_EXTENDED_STEPS`、目的地 (0, 0) 呼叫 fd2_pathfind_to_destination，取回格旗標 0x40 的格的 x、y（0x141E2、0x141E7），與目前位置不同時在 0x14215 呼叫 fd2_ai_walk_to_target_tile 往該格走；過程中沒有任何分數計算。改寫時更正標頭與 plate。依據 0x14189、0x1419D-0x141B0、0x141E2-0x14215、0x4E3B3-0x4E3C6。
 
 ## 套用
 

@@ -158,8 +158,9 @@ enum battle_tile_range_mark {
     BATTLE_TILE_NOT_IN_RANGE = 0xFF
 };
 
-/* Bits of battle_tile.flags set by fd2_paint_threat_overlay_for_team for
- * every living unit of the side it is given, and read by the path search
+/* Bits of battle_tile.flags set by fd2_mark_opposing_unit_tiles for
+ * every living unit opposing the side it is given (selector 0: units not
+ * on TEAM_ENEMY; nonzero: TEAM_ENEMY units), and read by the path search
  * (fd2_pathfind_neighbor_step_with_tiebreak; PATHFIND_MODE_LOCATE reports
  * a reached BATTLE_TILE_FLAG_UNIT tile in fd2_pathfind_record_destination_xy).
  * Cleared with the other battle marks by

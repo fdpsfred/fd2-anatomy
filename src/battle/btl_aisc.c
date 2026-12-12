@@ -585,7 +585,7 @@ int fd2_ai_score_physical_attack(uint32 caster_idx, uint32 ctx_flag)
     pTile_pos_buf = (uint32)malloc(AI_MOVE_RANGE_TILE_POS_BUFFER_SIZE);
     if (ctx_flag == 0) team_filter = TEAM_FILTER_NOT_ENEMY;
 
-    fd2_paint_threat_overlay_for_team(ctx_flag);
+    fd2_mark_opposing_unit_tiles(ctx_flag);
     fd2_init_movement_range_floodfill(
         (uint32)pMove_cost_table,
         (uint32)pCaster[0], (uint32)pCaster[1],

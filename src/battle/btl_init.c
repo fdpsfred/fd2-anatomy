@@ -55,7 +55,7 @@ void fd2_init_battle_state_for_chapter(void)
  * fd2_load_portrait_to_cache.
  *
  * Position. Every living unit already placed is marked on the tile map
- * first (fd2_paint_threat_overlay_for_team, once with each selector
+ * first (fd2_mark_opposing_unit_tiles, once with each selector
  * value; the marks are cleared again once the position is chosen).
  * While data_fd2_chapter_init_phase_flag is 0 the unit goes to the tile
  * without BATTLE_TILE_FLAG_UNIT that is nearest to the wanted position
@@ -130,8 +130,8 @@ void fd2_init_runtime_char_for_battle(uint32 spawn_idx, uint32 fdicon_fp)
     wanted_y = (uint8)wanted_pos->y;
 
     /* Selector 0 marks the units off TEAM_ENEMY, selector 1 those on it. */
-    fd2_paint_threat_overlay_for_team(0);
-    fd2_paint_threat_overlay_for_team(1);
+    fd2_mark_opposing_unit_tiles(0);
+    fd2_mark_opposing_unit_tiles(1);
 
     if (data_fd2_chapter_init_phase_flag == 0) {
         for (y = 0; y < data_fd2_battle_map_height_tiles; y++) {
