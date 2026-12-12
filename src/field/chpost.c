@@ -479,29 +479,34 @@ void fd2_chapter_22_27_28_post_action_shared(uint32 event_arg)
 /* ----------------------------------------------------------------
  * fd2_chapter_23_post_action @ 0x20AAF  (dispatched, 0 direct callers)
  *
- * Chapter 23 turn-cycle post-action handler. Reached via
- * data_fd2_chapter_post_action_handler_table[22] (table @ 0x51B19,
- * indexed by current_chapter_id). The dispatch site invokes the handler
- * with no real arguments; event_arg is the Watcom __CHK-prologue artifact
- * and is unused by the body.
+ * Chapter 23 turn-cycle post-action handler, reached only through
+ * data_fd2_chapter_post_action_handler_table[22] (entry @ 0x51B71 of the
+ * table @ 0x51B19, indexed by data_fd2_chapter_current_chapter_id). The
+ * dispatch site pushes one cdecl argument (0x1197A PUSH ESI) and cleans
+ * it with ADD ESP,4 (0x11982); the body never reads it.
  *
- * Like chapter 18, chapter 23 does NOT call the default
- * fd2_check_battle_end_condition — it implements the full win/lose decision
- * itself with two sequential, independent flag writes:
+ * Like chapter 18, it does not call the default
+ * fd2_check_battle_end_condition: the whole win/lose decision is made
+ * here with two independent writes to data_fd2_battle_end_code, in this
+ * order:
  *
- *   1. If any of the four protected chars runtime_char[0], [1], [0x10] or
- *      [0x11] is dead, set game_event_flag (0x53ECC) to 1 (LOSE). The OR
- *      short-circuits: the first dead char sets the flag and the remaining
- *      checks are skipped.
- *   2. If the boss NPC runtime_char[0x12] is dead, set game_event_flag to 2
- *      (WIN). This runs unconditionally after step 1, so a dead boss
- *      overrides a LOSE produced by step 1 (fall-through "win-overrides-loss":
- *      kill the boss before allies fall and the chapter is still won).
+ *   1. If battle slot 0, 1, 0x10 (Karis) or 0x11 (Rodman) is dead, write
+ *      BATTLE_END_DEFEAT. The || short-circuits exactly like the
+ *      original: each slot is checked only while the slots before it
+ *      are alive.
+ *   2. If battle slot 0x12 (the Mech Captain leading the enemy) is dead,
+ *      write BATTLE_END_VICTORY. This check always runs after step 1, so
+ *      when both hold in the same call the code left behind is
+ *      BATTLE_END_VICTORY.
  *
- * Deadness is queried through fd2_check_char_is_dead (runtime_char[idx].flags
- * bit0) for all five slots; the body reads no bFlags inline. Structurally this
- * is chapter 18's pattern with a four-term protected-core OR (adds slot 1) and
- * the boss at slot 0x12 instead of 0x34.
+ * The slot numbers are indices into the battle runtime_char array, not
+ * character ids. Slots 0 and 1 are the first two of the chapter's 16
+ * party slots, filled from the party roster in order. Slots 0x10 and
+ * 0x11 are spawn records 0 and 1 of the chapter's FDFIELD.DAT deployment
+ * data (spawn group 0, appended after the party slots when the battle
+ * data is loaded); slot 0x12 is spawn record 2, the first record of
+ * spawn group 1, which fd2_chapter_23_init places next. All five values
+ * come from that chapter's data and stay literal.
  * ---------------------------------------------------------------- */
 void fd2_chapter_23_post_action(uint32 event_arg)
 {
