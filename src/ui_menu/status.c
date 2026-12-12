@@ -990,52 +990,44 @@ void fd2_equip_unequip_inventory_menu(uint32 char_idx)
 /* ----------------------------------------------------------------
  * fd2_equip_item_in_slot @ 0x1C142  (2 callers)
  *
- * Mark inventory slot `slot_idx` of runtime_char[char_idx] as equipped,
- * first auto-unequipping any same-category item already equipped. This
- * enforces the "one weapon + one spellbook" rule (at most one equipped
- * item per category).
+ * Equip the item in inventory slot slot_idx of battle unit char_idx
+ * (data_fd2_battle_runtime_char_array_ptr; neither index is
+ * range-checked). A unit wears at most one item of each equip class,
+ * and the class depends only on the item id: ids below
+ * EQUIP_CLASS_ARMOR_FIRST_ITEM are the weapon class, ids from it on
+ * the armor class (0x80..0xBF are the armors, 0xC0..0xD6 the
+ * consumables and special items). The item table is not read, so the
+ * armors 0x7B, 0x7C and 0x7F fall in the weapon class.
  *
- * Each slot is 2 bytes (inventory_slots[i*2]=flag, [i*2+1]=item_id);
- * there are 8 slots (indices 0..7). Flag bit 0x40 = equipped.
- *
- * The category split point is item_id 0x80 (see assets/items.md):
- *   0x00..0x7F = weapons/armor/items (physical),
- *   0x80..0xD6 = spellbooks/spells (magical).
- * Two items are "same category" iff both < 0x80 or both >= 0x80.
- *
- * Algorithm:
- *   item_id = fd2_get_inventory_slot_item_id(char_idx, slot_idx)
- *   for each of the 8 slots: if it is equipped (flag & 0x40) and holds a
- *     same-category item, clear its flag (unequip).
- *   then mark slot_idx as equipped (flag = 0x40).
+ * Every equipped slot whose item is in the same class as the new one
+ * has its flags byte cleared (unequipped), the chosen slot included if
+ * it was already equipped; then the chosen slot's flags byte is set to
+ * SLOT_EQUIPPED. Whether that slot holds an item is not checked.
  *
  * Callers: fd2_equip_unequip_inventory_menu, fd2_run_buy_item_menu.
- *
- * void __cdecl with the __CHK(0x14) stack-probe prologue (compiler-
- * injected, omitted under -s). EBX holds the chosen item_id (callee-
- * saved); ESI is the runtime_char base pointer; the trailing POP ESI /
- * POP EBX / RET is the shared epilogue.
  * ---------------------------------------------------------------- */
 void fd2_equip_item_in_slot(uint32 char_idx, uint32 slot_idx)
 {
     runtime_char *rc;
-    uint8 item_id;
-    uint32 scan_iter;
+    inventory_slot *slot;
+    int item_id;
+    int slot_iter;
 
-    rc = data_fd2_battle_runtime_char_array_ptr;
+    rc = &data_fd2_battle_runtime_char_array_ptr[char_idx];
     item_id = fd2_get_inventory_slot_item_id(char_idx, slot_idx);
-
-    for (scan_iter = 0; (int)scan_iter < (int)INVENTORY_SLOT_COUNT; scan_iter++) {
-        if ((rc[char_idx].inventory[scan_iter].flags & SLOT_EQUIPPED) != 0
+    for (slot_iter = 0; slot_iter < (int)INVENTORY_SLOT_COUNT; slot_iter++) {
+        /* The slot address is taken whole before reading (0x1C17D-0x1C182). */
+        slot = (inventory_slot *)((uint8 *)rc + slot_iter * (int)sizeof(inventory_slot)
+                                  + offsetof(runtime_char, inventory));
+        if ((slot->flags & (int)SLOT_EQUIPPED)
             && ((item_id < (int)EQUIP_CLASS_ARMOR_FIRST_ITEM
-                 && rc[char_idx].inventory[scan_iter].item_id < (int)EQUIP_CLASS_ARMOR_FIRST_ITEM)
+                 && slot->item_id < (int)EQUIP_CLASS_ARMOR_FIRST_ITEM)
                 || (item_id >= (int)EQUIP_CLASS_ARMOR_FIRST_ITEM
-                    && rc[char_idx].inventory[scan_iter].item_id >= (int)EQUIP_CLASS_ARMOR_FIRST_ITEM))) {
-            rc[char_idx].inventory[scan_iter].flags = 0;
+                    && slot->item_id >= (int)EQUIP_CLASS_ARMOR_FIRST_ITEM))) {
+            slot->flags = 0;
         }
     }
-
-    rc[char_idx].inventory[slot_idx].flags = SLOT_EQUIPPED;
+    rc->inventory[slot_idx].flags = SLOT_EQUIPPED;
 }
 
 /* ----------------------------------------------------------------
