@@ -285,7 +285,7 @@ followups.tsv 沒有任何一則。已 commit 紀錄的「## 交出的事項」�
 | local:fd2_animate_scroll_up_in_shop_dialog:row | 0x4a | 1 | MENU_LIST_SCROLL_HEIGHT - MENU_LIST_SCROLL_STEP_ROWS | 0002e1d0, 0002e1d3 | 每趟搬移的列數；有號比較，src/ 寫成整個運算式的 (int) 轉型 |
 | local:fd2_animate_scroll_up_in_shop_dialog:row | 0xa8fca | 1 | PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, MENU_LIST_SCROLL_LEFT, MENU_LIST_SCROLL_TOP) | 0002e1c1, 0002e1c7 | 清單捲動區左上角，每趟上捲的目的 |
 | local:fd2_animate_shop_transaction_feedback:uVar2 | 0x3e | 1 | VGA_DAC_LEVEL_COUNT - 2 | 0002f5d3, 0002f5c1-0002f5c7, 0002f5f4-0002f5f9 | 減亮起點：步長 2 的加亮迴圈的最後一步 |
-| local:fd2_animate_shop_transaction_feedback:uVar2 | 0x40 | 1 | VGA_DAC_LEVEL_COUNT | 0002f5c4, 0002f5c7, 0002f5a7-0002f5af | 加亮的上界：分量級數；有號比較，src/ 寫 (int)VGA_DAC_LEVEL_COUNT |
+| local:fd2_animate_shop_transaction_feedback:uVar2 | 0x40 | 1 | VGA_DAC_LEVEL_COUNT | 0002f5c4, 0002f5c7, 0002f5a7-0002f5af | 加亮的上界：分量級數；有號比較，src/ 的亮度變數是 int，常數不必轉型 |
 | m:stack[] | 0x1 | 1 | FOOTSTEP_CADENCE_CLASS_1 | 0002ca5c, 0002ca87, 0002ca8a, 0002ca93 | 節奏類別 1（週期 FOOTSTEP_SFX_PERIOD_CLASS_1） |
 | m:stack[] | 0x9 | 1 | MONEY_DIGIT_HEIGHT | 0002d59e, 0002d5cf, 0002d5e7-0002d5f5 | 位數變動時的剩餘畫格數：捲過一個數字圖的高度 |
 | m:stack[] | 0xa | 1 | MONEY_DIGIT_HEIGHT + 1 | 0002d4e4-0002d4f2 | 捲動完成值：畫過 MONEY_DIGIT_HEIGHT 格之後的下一個值 |
@@ -356,7 +356,7 @@ followups.tsv 沒有任何一則。已 commit 紀錄的「## 交出的事項」�
 | I:0002e302:1 | PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, MENU_LIST_SCROLL_LEFT, MENU_LIST_SCROLL_TOP + MENU_LIST_SCROLL_LAST_STEP_ROWS) | 最後一趟下捲的目的：捲動區頂端下方 8 列 |
 | I:0002e32a:1 | PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, MENU_LIST_SCROLL_LEFT, MENU_LIST_SCROLL_TOP) | 清單捲動區左上角（第 115 列第 10 欄），下捲時清除區的起點 |
 | I:0002e339:1 | MENU_LIST_SCROLL_LAST_STEP_ROWS | 最後一趟捲動的列數（清除列數）；有號比較，src/ 寫 (int)MENU_LIST_SCROLL_LAST_STEP_ROWS |
-| I:0002f5c4:1 | VGA_DAC_LEVEL_COUNT | 加亮的上界：分量級數；有號比較，src/ 寫 (int)VGA_DAC_LEVEL_COUNT |
+| I:0002f5c4:1 | VGA_DAC_LEVEL_COUNT | 加亮的上界：分量級數；有號比較，src/ 的亮度變數是 int，常數不必轉型 |
 | I:0002f5d3:1 | VGA_DAC_LEVEL_COUNT - 2 | 減亮起點：步長 2 的加亮迴圈的最後一步 |
 | I:00035e84:1 | VGA_DAC_LEVEL_COUNT | 加亮的上界：分量級數；有號比較，src/ 寫 (int)VGA_DAC_LEVEL_COUNT |
 | I:00035e96:1 | VGA_DAC_COMPONENT_MAX - 1 | 減亮起點：加亮最後一步已寫過分量上限，從前一階開始 |

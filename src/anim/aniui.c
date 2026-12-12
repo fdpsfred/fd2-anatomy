@@ -523,54 +523,39 @@ void fd2_animate_scroll_down_in_shop_dialog(void)
 /* ----------------------------------------------------------------
  * fd2_animate_shop_transaction_feedback @ 0x2F4C6 (3 callers)
  *
- * Animation feedback for a successful gold transaction in one of the
- * shop-style menus (buy / sell / revive). Plays a per-chapter-type
- * sprite cycle and (for state 4 only) a cyan additive palette flash.
- * Dispatches on the per-chapter byte
- * data_fd2_chapter_intro_menu_cursor_state @ 0x5412B:
+ * Plays the facility's feedback animation after a successful purchase,
+ * sale or revival, chosen by the facility the town menu cursor is on
+ * (data_fd2_ui_town_menu_cursor, a dword):
  *
- *   state 1: 5-frame sprite cycle (atlas frames 0x17..0x1B at framebuffer
- *            0xA38E9), 2 BIOS ticks per frame.
- *   state 3: single-sprite splash (frame 0x17 at 0xA3154), held 8 ticks
- *            after a 1-tick pre-roll.
- *   state 4: paint mouth-CLOSED portrait (frame 3), wait 2 ticks, 9-frame
- *            sprite cycle (0x17..0x1F at 0xA2893, 2 ticks each), then a cyan
- *            additive palette flash — ramp brightness UP 0..0x3E by step 2
- *            (each step + a 4ms delay), wait 10 ticks, ramp DOWN 0x3E..0 by
- *            step 2 (mirror), then wait 5 ticks.
- *   state 5: 7-frame sprite cycle (0x17..0x1D at 0xA2383), 2 ticks per frame.
- *   state 2 / other: no animation.
+ *   TOWN_MENU_WEAPON_SHOP:  5 frames of the menu-screen sprite atlas from
+ *                           MENU_SCREEN_SPRITE_TRADE_ANIM_FIRST at (169, 45),
+ *                           2 BIOS ticks each.
+ *   TOWN_MENU_ITEM_SHOP:    wait 1 tick, draw the first frame at (148, 39) and
+ *                           hold it for 8 ticks.
+ *   TOWN_MENU_CHURCH:       switch the portrait to frame 3, wait 2 ticks, play
+ *                           9 frames at (147, 32) 2 ticks each, then flash the
+ *                           whole palette: add brightness 0, 2, ..., 0x3E with
+ *                           a 4 ms delay per step, wait 10 ticks, step back
+ *                           down 0x3E, ..., 0, and wait 5 ticks.
+ *   TOWN_MENU_MYSTERY_SHOP: 7 frames at (131, 28), 2 ticks each.
+ *   any other option:       no animation.
  *
- * After playing, states 1/3/4 restore via fd2_paint_portrait_to_dialog_area(0);
- * states 5 and 2/other skip that restore. Every path ends with
- * fd2_clear_keyboard_buffer().
+ * The weapon shop, item shop and church branches then repaint portrait
+ * frame 0; the mystery shop branch does not. Every path ends by flushing
+ * the keyboard buffer, so keys pressed during the animation are dropped.
  *
- * The frame blits go through fd2_blit_indexed_sprite_rle(dst, 0x140,
- * data_fd2_ui_menu_screen_sprite_atlas_buf_ptr @ 0x54147, frame_idx); the
- * destinations are fixed mode13h aperture addresses (real VGA RAM under
- * DOS/4GW). The palette flash drives the DAC via the real
- * fd2_set_vga_palette_range_with_add (port 0x3C8/0x3C9 writes). Invoked by
- * the buy / sell / revive menus after a successful gold transaction.
- *
- * Cdecl, no params, void return. The binary's __CHK(0x18) stack-probe
- * prologue is compiler-generated and omitted here.
- *
- * Callers:
- *   fd2_run_buy_item_menu     @ 0x2F0B0
- *   fd2_run_sell_item_menu    @ 0x2F642
- *   fd2_run_revive_menu_main  @ 0x30DC3
+ * The frames are drawn straight into VGA memory (mode 13h).
  * ---------------------------------------------------------------- */
 void fd2_animate_shop_transaction_feedback(void)
 {
     int frame;
-    uint32 brightness;
-    uint32 wait_ticks;
+    int brightness;
 
     if (data_fd2_ui_town_menu_cursor == TOWN_MENU_WEAPON_SHOP) {
         for (frame = 0; frame < 5; frame++) {
             fd2_blit_indexed_sprite_rle(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 169, 45), SCREEN_PITCH,
                 (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr,
-                (uint32)(frame + MENU_SCREEN_SPRITE_TRADE_ANIM_FIRST));
+                frame + MENU_SCREEN_SPRITE_TRADE_ANIM_FIRST);
             fd2_wait_n_bios_ticks(2);
         }
         fd2_paint_portrait_to_dialog_area(0);
@@ -578,8 +563,7 @@ void fd2_animate_shop_transaction_feedback(void)
         fd2_wait_n_bios_ticks(1);
         fd2_blit_indexed_sprite_rle(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 148, 39), SCREEN_PITCH,
             (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, MENU_SCREEN_SPRITE_TRADE_ANIM_FIRST);
-        wait_ticks = 8;
-        fd2_wait_n_bios_ticks(wait_ticks);
+        fd2_wait_n_bios_ticks(8);
         fd2_paint_portrait_to_dialog_area(0);
     } else if (data_fd2_ui_town_menu_cursor == TOWN_MENU_CHURCH) {
         fd2_paint_portrait_to_dialog_area(3);
@@ -587,26 +571,25 @@ void fd2_animate_shop_transaction_feedback(void)
         for (frame = 0; frame < 9; frame++) {
             fd2_blit_indexed_sprite_rle(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 147, 32), SCREEN_PITCH,
                 (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr,
-                (uint32)(frame + MENU_SCREEN_SPRITE_TRADE_ANIM_FIRST));
+                frame + MENU_SCREEN_SPRITE_TRADE_ANIM_FIRST);
             fd2_wait_n_bios_ticks(2);
         }
-        for (brightness = 0; (int32)brightness < (int)VGA_DAC_LEVEL_COUNT; brightness += 2) {
+        for (brightness = 0; brightness < VGA_DAC_LEVEL_COUNT; brightness += 2) {
             fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, brightness);
             delay(4);
         }
         fd2_wait_n_bios_ticks(10);
-        for (brightness = VGA_DAC_LEVEL_COUNT - 2; -1 < (int32)brightness; brightness -= 2) {
+        for (brightness = VGA_DAC_LEVEL_COUNT - 2; brightness >= 0; brightness -= 2) {
             fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, brightness);
             delay(4);
         }
-        wait_ticks = 5;
-        fd2_wait_n_bios_ticks(wait_ticks);
+        fd2_wait_n_bios_ticks(5);
         fd2_paint_portrait_to_dialog_area(0);
     } else if (data_fd2_ui_town_menu_cursor == TOWN_MENU_MYSTERY_SHOP) {
         for (frame = 0; frame < 7; frame++) {
             fd2_blit_indexed_sprite_rle(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 131, 28), SCREEN_PITCH,
                 (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr,
-                (uint32)(frame + MENU_SCREEN_SPRITE_TRADE_ANIM_FIRST));
+                frame + MENU_SCREEN_SPRITE_TRADE_ANIM_FIRST);
             fd2_wait_n_bios_ticks(2);
         }
     }
