@@ -321,29 +321,24 @@ void fd2_blit_scaled_chapter_pose(uint32 src_cx, uint32 src_cy,
 }
 
 /* ----------------------------------------------------------------
- * fd2_blit_24x24_tile_to_battle_grid_position @ 0x3415E (1 caller)
+ * fd2_blit_24x24_tile_to_battle_grid_position @ 0x3415E
  *
- * 24x24 tile blit helper for the battle preview/intro composer
- * (fd2_render_battle_scene_with_portrait_grid_layout @ 0x34010, 4 call
- * sites: chapter-digit pair, player tile row, enemy tile row, and the
- * reserved-position highlight). Resolves a tile sprite pointer from an
- * atlas table, computes the destination pixel address, and tail-calls
- * the passthrough blitter.
+ * Draw 24x24 RLE tile tile_index of a tile sheet at pixel (dst_x, dst_y)
+ * of the buffer dst_buffer, whose rows are dst_row_stride bytes apart.
  *
- * Atlas indexing (same offset-table form as the sibling blit helpers):
- *   src = atlas_base + *(int*)(atlas_base + tile_index*4 + 6)
- * Each atlas entry is 4 bytes; the 4-byte value at +6 from the entry is
- * the sprite's absolute byte offset within the atlas.
+ * The sheet's table of 4-byte offsets starts at atlas_base + 6, one per
+ * tile, each counted from the sheet start to that tile's RLE stream. tile_index is
+ * not range-checked. The tile is drawn by
+ * fd2_tile_blit_24x24_passthrough, which copies its pixels unchanged and
+ * leaves transparent runs untouched; dst_row_stride is also its pitch.
+ * Nothing is returned.
  *
- * Destination address (caller-supplied row stride, not the fixed 0x1C8
- * the window-relative helpers use):
- *   dst = dst_buffer + dst_y * dst_row_stride + dst_x
- *
- * The blit pitch forwarded to fd2_tile_blit_24x24_passthrough is the
- * same dst_row_stride (typically 0x140 = 320).
- *
- * Cdecl, 6 stack params; void return. The binary's __CHK(0x14)
- * stack-probe prologue is compiler-injected, not emitted here.
+ * Its only caller, fd2_render_battle_scene_with_portrait_grid_layout,
+ * calls it from 5 call sites with dst_row_stride = SCREEN_PITCH: the
+ * tens and ones digits of the chapter number (0x34085, 0x340A4), the
+ * player tile row (0x340CB), the enemy tile row (0x340FF) and the
+ * reserved-position cursor brackets (0x34132). That caller itself has
+ * no caller in the original.
  * ---------------------------------------------------------------- */
 void fd2_blit_24x24_tile_to_battle_grid_position(uint32 atlas_base,
                                                  uint32 tile_index,
@@ -351,12 +346,17 @@ void fd2_blit_24x24_tile_to_battle_grid_position(uint32 atlas_base,
                                                  uint32 dst_row_stride,
                                                  uint32 dst_x, uint32 dst_y)
 {
-    uint32 src;
+    uint32 tile_stream;
     uint32 dst;
 
-    src = atlas_base + *(int *)(atlas_base + tile_index * 4 + 6);
-    dst = dst_buffer + dst_y * dst_row_stride + dst_x;
-    fd2_tile_blit_24x24_passthrough(src, dst, dst_row_stride);
+    /* Offset-table entry address formed as atlas_base + tile_index * 4,
+     * then + 6 (SHL EAX,2 / ADD EAX,[atlas_base] / [EAX+6], 0x3416D). */
+    tile_stream = atlas_base + *(int32 *)(atlas_base + tile_index * 4 + 6);
+    /* Computed in its own statement after the lookup, as the original
+     * does (0x3417B-0x34188); inside the call's argument list it would be
+     * evaluated before the lookup. */
+    dst = PIXEL_ADDR(dst_buffer, dst_row_stride, dst_x, dst_y);
+    fd2_tile_blit_24x24_passthrough(tile_stream, dst, dst_row_stride);
 }
 
 /* ----------------------------------------------------------------
