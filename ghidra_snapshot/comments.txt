@@ -5564,34 +5564,37 @@ Algorithm:
 System=battle (combatant panels render).
 
 === 0001e739 [PLATE]
-fd2_render_combat_hp_bar_segments(dst_addr, stride, filled_count) — 戰鬥 VS panel 內 HP bar segments 繪製.
+fd2_render_combat_hp_bar_segments @ 0x1E739 (3 callers)
 
-  if (filled_count == 0):                          // 完全空 bar
-     for empty_iter in 0..0x45:                    // 69 個空中段
-        fd2_blit_sheet_sprite_at_offset(dst_addr + empty_iter, stride, ui_and_anim_sprite_sheet, 0x1D)
-     最後再畫 sprite 0x1E (右端 cap)
-  else (filled_count > 0):
-     blit sprite 0x17 at dst_addr                  // 左端 cap
-     for fill_iter in 1..filled_count:
-        blit sprite 0x18 at dst_addr + fill_iter    // 填滿中段
-     blit sprite 0x19 at dst_addr + fill_iter      // 右端 fill cap (緊接最後 fill)
-     if filled_count > 0x45: return                // 超出最大寬度
-     for empty middles from fill_iter+1 to 0x45:
-        blit sprite 0x1D                            // 空中段
-     blit sprite 0x1E at end                       // 最右端 cap
+Draw the HP bar of a combat panel column by column: every column is
+one 1-pixel-wide sprite of the UI/anim sprite sheet, blitted at
+dst_addr + column with fd2_blit_sheet_sprite_at_offset. stride is the
+destination pitch and is passed through unchanged. filled_count is the
+number of filled segments n; the callers scale HP so that full HP
+gives n = HP_BAR_FULL_SEGMENTS.
 
-Sprite 編碼:
-  0x17 = HP bar 左端 cap
-  0x18 = HP bar 填滿中段
-  0x19 = HP bar 右端 fill cap (緊接最後 filled segment)
-  0x1D = HP bar 空中段
-  0x1E = HP bar 右端 final cap
+  n > 0:  column 0          UI_SPRITE_HP_BAR_START
+          columns 1..n-1    UI_SPRITE_HP_BAR_MIDDLE
+          column n          UI_SPRITE_HP_BAR_END
+          if n >= HP_BAR_FULL_SEGMENTS, stop here (the bar is full);
+          columns n+1..0x45 UI_SPRITE_BAR_EMPTY
+          column 0x46       UI_SPRITE_BAR_EMPTY_END
 
-Bar max width = 0x45 (69) segments.
+  n <= 0: columns 0..0x44   UI_SPRITE_BAR_EMPTY
+          column 0x45       UI_SPRITE_BAR_EMPTY_END
 
-Callers (3): fd2_render_combat_combatant_panels, fd2_render_combatant_hp_bar_proportional,
+So a bar with n > 0 spans columns 0..HP_BAR_FULL_SEGMENTS, while the
+empty bar has no left end and ends one column earlier. n is compared
+signed, and the filled-middle loop has no upper bound: n above
+HP_BAR_FULL_SEGMENTS draws the fill past column 0x46.
+
+Both empty-segment loops end in the same right-end blit, at the
+column address the loop computed last (the original keeps it in EAX
+across the merge at 0x1E7DF).
+
+No return value. Callers: fd2_render_combat_combatant_panels,
+fd2_render_combatant_hp_bar_proportional,
 fd2_animate_combat_hit_with_hp_drain.
-System=battle (HP bar segment renderer).
 
 === 0001e7f6 [PLATE]
 fd2_render_combatant_hp_bar_proportional(dst_buf, stride, char_idx, anchor_xy_ptr) — 在 combatant panel 內畫比例 HP bar.

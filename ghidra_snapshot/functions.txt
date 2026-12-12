@@ -1349,12 +1349,10 @@
     var ECX:4 | /uint | tmp_ecx
     var EDX:4 | /uint | panel_y_offset
     var EDX:4 | /uint | tmp_edx
-0001e739 | 0xbd | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_combat_hp_bar_segments(uint param_1, uint param_2, uint param_3)
-    var EAX:4 | /uint | frame_or_tmp
-    var EAX:4 | /uint | pBlit_addr
-    var EBX:4 | /uint | empty_iter
-    var EBX:4 | /uint | fill_iter
-    var ECX:4 | /uint | tmp_ecx
+0001e739 | 0xbd | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_combat_hp_bar_segments(uint dst_addr, uint stride, uint filled_count)
+    var EAX:4 | /uint | col_addr
+    var EBX:4 | /uint | col_empty_branch
+    var EBX:4 | /uint | col
 0001e7f6 | 0x60 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_combatant_hp_bar_proportional(uint param_1, uint param_2, uint param_3, int render_buf_base)
     var EAX:4 | /uint | bar_addr
     var ECX:4 | /uint | HP_max
