@@ -1160,21 +1160,27 @@
     var Stack[-0x14]:4 | /undefined4 | idiv_divisor
     var Stack[-0x18]:4 | /undefined4 | hp_max_saved
 0001c8ed | 0x29 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_apply_heal_spell_to_target(uint target_idx, uint spell_id)
-0001c916 | 0xc7 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_apply_hp_heal_and_award_xp(uint target_idx, uint base_heal)
+0001c916 | 0xc7 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_apply_hp_heal_and_award_xp(uint target_idx, int base_heal)
     var EAX:4 | /uint | hp_max
-    var EAX:4 | /uint | base_heal_90
-    var EAX:4 | /uint | extra_heal
-    var EAX:4 | /uint | level_mod
-    var EDI:4 | /uint | hp_after
+    var EAX:4 | /uint | base_amount
+    var EAX:4 | /undefined4 | roll
+    var EAX:4 | /uint | random_amount
+    var EAX:4 | /uint | level
+    var EDI:4 | /uint | hp
     var HASH:3f95274c5f:4 | /uint | rt_chars
-    var HASH:5fa807ee21:2 | /ushort | hp_before
-0001c9dd | 0xac | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_apply_mp_heal_and_award_xp(uint target_idx, uint base_heal)
+    var HASH:5f1cdea2c3:2 | /undefined2 | hp_old
+    var HASH:5fa807ee21:2 | /ushort | hp_initial
+    var Stack[-0x14]:4 | /undefined4 | hp_max_slot
+0001c9dd | 0xac | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_apply_mp_heal_and_award_xp(uint target_idx, int base_heal)
     var EAX:4 | /uint | mp_max
-    var EAX:4 | /uint | base_heal_90
-    var EAX:4 | /uint | extra_heal
-    var EDI:4 | /uint | mp_after
+    var EAX:4 | /uint | base_amount
+    var EAX:4 | /undefined4 | roll
+    var EAX:4 | /uint | random_amount
+    var EDI:4 | /uint | mp
     var HASH:3f3417e6bd:4 | /uint | rt_chars
-    var HASH:5fdd777e3f:2 | /ushort | mp_before
+    var HASH:5fdd777e3f:2 | /ushort | mp_initial
+    var HASH:5fff84a8e3:2 | /undefined2 | mp_old
+    var Stack[-0x14]:4 | /undefined4 | mp_max_slot
 0001ca89 | 0x3e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_deduct_caster_mp(uint caster_idx, uint spell_id)
     var EAX:4 | /uint | spell
 0001cac7 | 0xcd | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_spell_full_screen_flash(uint caster_idx, uint spell_id, uint target_count, uint char_idx_array)

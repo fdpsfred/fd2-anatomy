@@ -4873,59 +4873,50 @@ fd2_apply_heal_spell_to_target(target_idx, spell_id) — 對目標套用 heal sp
 System=battle (heal spell wrapper, 2-line dispatcher)。
 
 === 0001c916 [PLATE]
-fd2_apply_hp_heal_and_award_xp(target_idx, base_heal) — 套用 HP 補血 + 治療 XP 累積.
+fd2_apply_hp_heal_and_award_xp @ 0x1C916  (3 callers)
 
-  HP_before = runtime_char_array[target_idx].wHP_current
-  HP_max    = runtime_char_array[target_idx].wHP_max
-  base_heal_90 = (base_heal * 9) / 10                              // 90% 底治
-  fd2_advance_rng_state()
-  extra_heal = ((rng_state % 100) * base_heal) / 1000              // +0..10% 隨機 (90~100%)
-  HP_after = min(HP_max, HP_before + base_heal_90 + extra_heal)
-  runtime_char_array[target_idx].wHP_current = HP_after
+Restore HP to runtime_char[target_idx] and add the EXP the healer earns
+for it to data_fd2_battle_pending_xp_credit.
 
-XP (治療 XP，僅 portrait_id < 0x4B 玩家方):
-  level_mod = pStatus_flags_block[0]    // level
-  if (bJob_id in [9..24]):              // 中階職業加成
-     level_mod += 0x1E
-  pending_xp_credit (0x53EC8) += (level_mod * 0x28 * HP_gained) / HP_max
-                  // HP_gained = HP_after - HP_before; 完整補滿才拿最多 XP
+The amount is 90% of base_heal plus a random 0..9.9% of it, all in
+signed integer division (one fd2_advance_rng_state draw):
+  amount = base_heal * 9 / 10 + (rng % 100) * base_heal / 1000
+HP becomes min(hp_current + amount, hp_max) (signed compare).
 
-return (extra_heal + base_heal_90)        // 實際治療量
+The EXP is level * 40 scaled by the share of hp_max actually restored,
+so a full heal of an empty unit earns level * 40. level is the target's
+level, plus ADVANCED_JOB_LEVEL_BONUS when its job is an advanced job
+(above JOB_BASIC_LAST and below JOB_ADVANCED_END). The EXP is credited
+only when the target's form_id is below UNIT_ALLY_END; the level and
+job are read either way.
 
-Shared internal landing labels:
-  L_apply_hp_heal_and_award_xp_alt_b1 @ 0x0001C9C7   // mid-body 出口計算 + epilogue
-  L_apply_hp_heal_and_award_xp_alt_bf @ 0x0001C9D5   // 直接走 LEA 計算 + JMP 0x22bbe
-  由 fd2_apply_mp_heal_and_award_xp 以 tail-JMP 借用此 sub-pattern (相同 XP/epilogue 邏輯).
-
-Body 結尾 tail-call `JMP 0x00022BBE` → fd2_composite_battle_frame_zero (shared epilogue).
-
-Callers (3): fd2_cast_group_hp_heal_spell, fd2_cast_status_cure_spell, fd2_apply_heal_spell_to_target.
-System=battle (HP heal primitive).
+Returns the amount before the hp_max cap, not the HP actually
+restored; the callers show it with fd2_show_damage_number.
 
 === 0001c9dd [PLATE]
-fd2_apply_mp_heal_and_award_xp(target_idx, base_heal) — 套用 MP 補充 + 治療 XP 累積.
+fd2_apply_mp_heal_and_award_xp @ 0x1C9DD  (1 caller)
 
-  MP_before = runtime_char_array[target_idx].wMP_current
-  MP_max    = runtime_char_array[target_idx].wMP_max
-  base_heal_90 = (base_heal * 9) / 10                              // 90% 底治
-  fd2_advance_rng_state()
-  extra_heal = ((rng_state % 100) * base_heal) / 1000              // +0..10% 隨機 (90~100%)
-  MP_after = min(MP_max, MP_before + base_heal_90 + extra_heal)
-  runtime_char_array[target_idx].wMP_current = MP_after
-  // MP_gained = MP_after - MP_before
+Restore MP to runtime_char[target_idx] and add the EXP the healer earns
+for it to data_fd2_battle_pending_xp_credit. The MP counterpart of
+fd2_apply_hp_heal_and_award_xp, with the same amount formula (one
+fd2_advance_rng_state draw, signed integer division):
+  amount = base_heal * 9 / 10 + (rng % 100) * base_heal / 1000
+MP becomes min(mp_current + amount, mp_max) (signed compare).
 
-XP (僅 portrait_id < 0x4B 玩家方):
-  partial_xp = MP_gained * pStatus_flags_block[0] * 0x28
-  // 注意: MP 版本 *沒有* HP 版本的「bJob_id ∈ [9..24] +0x1E 中階職業加成」
-  // 之後 tail-JMP 0x1C9C7 進入 fd2_apply_hp_heal_and_award_xp 共用 XP epilogue:
-  //   pending_xp_credit += partial_xp / MP_max   (這裡借用 HP_max 變數槽，傳的是 MP_max)
-return (base_heal_90 + extra_heal)
+The EXP is level * 40 scaled by the share of mp_max actually restored,
+credited only when the target's form_id is below UNIT_ALLY_END. Unlike
+the HP version the level gets no ADVANCED_JOB_LEVEL_BONUS, and it is
+read only when the EXP is credited.
 
-Body 結尾 tail-call `JMP 0x0001C9C7` = fd2_apply_hp_heal_and_award_xp 內部 label
-L_apply_hp_heal_and_award_xp_alt_b1 (mid-body 出口前的 XP/epilogue 序列).
+Returns the amount before the mp_max cap; the sole caller, the
+MP-restoring item effect of fd2_apply_use_effect_dispatch, shows it
+with fd2_show_damage_number.
 
-Callers: fd2_apply_use_effect_dispatch (唯一 caller，MP 回復道具/魔法觸發).
-System=battle (MP heal primitive).
+The compiler ends this function by jumping into the body of
+fd2_apply_hp_heal_and_award_xp to share its EXP division and return
+(0x1CA84 to 0x1C9C7, 0x1CA6D to 0x1C9D5): the two have the same frame,
+and the shared code divides by the same stack slot (here mp_max) and
+returns the same sum.
 
 === 0001ca89 [PLATE]
 fd2_deduct_caster_mp @ 0x1CA89
