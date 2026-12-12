@@ -1821,48 +1821,32 @@ BATTLE_TILE_NOT_IN_RANGE. Neither the cross nor the unit positions
 are checked against the map size.
 
 === 000149f8 [PLATE]
-fd2_scan_chars_along_line_with_team_filter(target_x, target_y, out_buf, start_x, start_y, step_count, team_filter) → int hit_count — walk a straight 4-cardinal-axis line from (start_x, start_y) toward (target_x, target_y) for up to step_count steps; collect char indices found at each step matching the team filter.
+fd2_scan_chars_along_line_with_team_filter @ 0x149F8
 
-(__cdecl, all 7 args via stack; Ghidra decomp param-naming jumbled because the function reads stack slots in physical order, not logical-arg order.)
+Walk step_count tiles in a straight line from (start_x, start_y)
+toward (target_x, target_y), the start tile itself not included,
+and write the runtime_char index of every unit found on a walked
+tile that passes the team filter into the byte array at out_buf.
+Returns how many indices were written.
 
-Body:
-  __CHK(0x20);
-  saved_cursor_x = cursor_world_x;    // back up cursor to restore at end
-  saved_cursor_y = cursor_world_y;
-  step_dx = 0;  step_dy = 0;  hit_count = 0;
+The line is vertical when start_x == target_x (down when start_y <=
+target_y, up otherwise) and horizontal otherwise (right when
+start_x <= target_x, left otherwise); it never goes diagonally. The
+walk always takes step_count steps; steps that land outside the map
+are skipped, and a step_count of zero or less walks nothing. All
+coordinate comparisons are signed.
 
-  // Direction decision — 4-cardinal only:
-  if (target_x == start_x):
-    step_dy = (target_y < start_y) ? -1 : +1;          // pure vertical
-  else if (target_x < start_x):
-    step_dx = -1;                                       // pure horizontal (left)
-  else:
-    step_dx = +1;                                       // pure horizontal (right)
+team_filter is two-valued, not an enum team_filter value: 0 collects
+the units whose team is not TEAM_ENEMY, any other value collects the
+TEAM_ENEMY units.
 
-  cursor_world_x = start_x;
-  cursor_world_y = start_y;
+The walk moves the battle cursor (fd2_find_char_at_cursor_pos looks
+at the cursor tile); the cursor is put back before returning.
 
-  for step = 0; step < step_count; step++:
-    cursor_world_x += step_dx;
-    cursor_world_y += step_dy;
-    if (cursor_world_x within [0, map_width_tiles)  &&  cursor_world_y within [0, map_height_tiles)):
-      char_idx = fd2_find_char_at_cursor_pos();
-      if (char_idx != -1):
-        char = &runtime_char[char_idx];
-        matches =
-            (team_filter == 0  &&  char->bTeam != 0)
-         || (team_filter != 0  &&  char->bTeam == 0);
-        if (matches):
-          out_buf[hit_count] = char_idx;
-          hit_count++;
-
-  // Restore cursor:
-  cursor_world_x = saved_cursor_x;
-  cursor_world_y = saved_cursor_y;
-
-  return hit_count;
-
-Used for line-spell / piercing-attack hit collection (e.g., Magic Arrow piercing through multiple chars in a line). Note: 4-cardinal only, no diagonal stepping.
+Callers: the AI's item use and item scoring, for items whose
+cast_range is RANGE_CODE_STRAIGHT_BASE or more, pass team_filter 0
+and step_count cast_range - RANGE_CODE_STRAIGHT_BASE;
+fd2_spell_selection_menu_main, for SPELL_SONIC_BLADE, passes 1.
 
 === 00014b16 [PLATE]
 fd2_collect_unmarked_tile_positions @ 0x14B16
