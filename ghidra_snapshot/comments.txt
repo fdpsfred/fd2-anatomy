@@ -10165,65 +10165,38 @@ entry (0x272CB-0x272D7 REP MOVSD from 0x52511). The phase is compared as
 its low byte only (0x27307 MOVZX byte); callers pass 0..8.
 
 === 000274b0 [PLATE]
-fd2_tick_summon_anim_variant_e_16slot(uint caster_unit_id, int sprite_handle, int origin_y, int row_stride, char state_code) -> int  [__cdecl]
+fd2_tick_summon_anim_variant_e_16slot @ 0x274B0
 
-Variant-E 16-slot summon-spell animation state machine — simplest of the family, no team
-adjustment, no color rotation, fixed sprite-base offsets. Entry +0x20 (idx 8) of the
-10-element summon-spell tick dispatch table at 0x523B9 (referenced via DATA by
-fd2_play_spell_cast_sequence and fd2_animate_spell_hit_cinematic). No direct CALL xrefs;
-invoked indirectly via that table.
+Handler 8 of data_fd2_battle_spell_cast_cinematic_phase_handler_table,
+called by fd2_play_spell_cast_sequence once per phase call. Sixteen
+sprite slots each play one SUMMON_VARIANT_E_FRAME_COUNT-frame group of
+sprite_sheet: sprite index = sprite_base[slot] + the slot's frame
+counter, the base picking group 0, 1, 2 or 3 (sprites 0, 8, 16, 24 on).
+Every slot draws at the same place, dst_origin being a linear address in
+a buffer of dst_stride bytes per row. caster_unit_id is not read.
 
-Body 0x274B0..0x275D5.
+  CAST_PHASE_OPEN_BEGIN : seed each slot's frame counter at -2 * slot, so
+    each slot starts 2 frames after the previous one; returns 3 (frames
+    of the opening segment).
+  CAST_PHASE_HIT_BEGIN  : returns 0x22 (frames of the hit segment).
+  CAST_PHASE_CLOSE_BEGIN: returns 2 (frames of the closing segment).
+  CAST_PHASE_OPEN_FRONT, CAST_PHASE_HIT_FRONT: for every slot, draw it
+    while 0 <= frame counter < SUMMON_VARIANT_E_FRAME_COUNT; at frame 0
+    play sound 1 through fd2_play_sfx_with_handle, at frame 4 sound 2
+    through fd2_play_sfx_sample_from_bank; then advance the frame counter.
+    Returns 1 if some slot reached frame 4 in this call (on
+    CAST_PHASE_HIT_FRONT the caller lands the damage then), otherwise 0.
+    Counters never restart: a slot past its last frame stays silent.
+  any other phase       : returns 0 (CAST_PHASE_CLOSE_FRONT draws
+    nothing although CAST_PHASE_CLOSE_BEGIN asked for 2 frames).
 
-=== Local copy of sprite-base table ===
-
-  Allocate 0x38 stack frame (PUSH 0x38 + CALL __CHK; SUB ESP,0x20).
-  Copy 16 bytes from [0x52539..0x52548] → abStack_20 (per-slot sprite-base byte array,
-  16 entries).
-
-=== State dispatch ===
-
-state_code == 0  (INIT):
-  for i in 0..15: DAT_000540BA[i] = -2 * i   // 16-slot frame counter (-0..-30 staggered by 2)
-  → return 3
-
-state_code == 3:
-  → return 0x22  (34-tick hold)
-
-state_code == 6:
-  → return 2    (no terminate-flag write — variant-E lacks the rotation+terminate logic)
-
-state_code in {2, 5}  (TICK frame — no odd/even gate, every tick advances all 16 slots):
-  done_flag = 0
-  For i in 0..15:
-    frame = DAT_000540BA[i]
-
-    // Blit if in visible range
-    if 0 <= frame < 8:
-      fd2_blit_indexed_sprite(sprite_handle,
-                              frame + abStack_20[i],          // sprite_id = frame + per-slot base
-                              origin_y,                        // no per-slot Y offset
-                              row_stride, -1)
-
-    // SFX triggers per-frame:
-    if frame == 0: fd2_play_sfx_with_handle(summon_sfx_bank @ [0x5411F], 1, 1)
-    if frame == 4: fd2_play_sfx_sample_from_bank(summon_sfx_bank, 2, 1)
-
-    DAT_000540BA[i] += 1
-    if DAT_000540BA[i] == 4: done_flag = 1
-
-  → return done_flag
-
-other state_code → return 0.
-
-=== Globals touched ===
-
-[0x540BA]  per_slot_frame_array[16]    16-slot frame counter (-30..7 → 8 wraps to "out of range").
-[0x5411F]  summon_sfx_bank              SFX bank handle.
-[0x52539]  per_slot_sprite_base_table   16-byte per-slot sprite-id base (.rodata).
-
-System=battle (summon-spell variant-E 16-slot simple animation, no rotation, no team adjust;
-dispatch-table entry +8 of 10).
+sprite_base is a local array with initial values, copied onto the frame
+at entry in every phase (0x274C5-0x274D1 REP MOVSD from 0x52539).
+phase takes enum spell_cast_phase values (callers pass 0..8 as a dword);
+it is declared uint8 because the original reads only its low byte
+(0x274D5 MOVZX byte) and keeps dst_stride, not dst_origin, in EBP
+(0x274C1), which a uint32 phase compared through a (uint8) cast does not
+reproduce.
 
 === 000275d6 [PLATE]
 fd2_tick_summon_spell_minor_animation_state(uint sprite_handle, uint sprite_atlas, int origin_y, int row_stride, char state_code) -> int  [__cdecl]
