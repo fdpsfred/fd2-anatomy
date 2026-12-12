@@ -1,6 +1,6 @@
-68b063c8b749545a2d81daf52b856bf87df53aa4556dd22b652f33187d3ea334
+e787f367716d24be091e3d5d84eef17965e664394e863a4c63b2b32932bda7a6
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
-# 合併佇列寫入：主線合併 fd2_render_phase_banner_frame 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_render_phase_banner_frame` 的 commit 與它送件的機器碼比對。
+# 合併佇列寫入：主線合併 fd2_wait_ticks_or_keypress_with_palette 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_wait_ticks_or_keypress_with_palette` 的 commit 與它送件的機器碼比對。
 # ADVANCED 2026-12-09 (second): the merged stage-3 units looked at again under WPP386. Seven
 #   functions rewritten toward the original's instructions, behaviour unchanged:
 #   fd2_ai_score_item_use (0x1567E), fd2_blit_animated_tile_at_pos (0x12AC6),
