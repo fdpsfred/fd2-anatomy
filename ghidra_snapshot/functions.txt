@@ -621,6 +621,7 @@
     var Stack[-0x24]:4 | /int | i
     var Stack[-0x34]:12 | /char[12] | digits
 000164e8 | 0x71 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_portrait_blink_animation_step(void)
+    var EAX:4 | /undefined4 | mouth_frame
 00016559 | 0x53 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_paint_portrait_to_dialog_area(uint frame)
     var EAX:4 | /uint | sprite
 000165ac | 0x2b0 | __cdecl | USER_DEFINED | 0x0 | - | - | uint __cdecl fd2_play_dialog_open_animation(uint pos_x, uint pos_y, uint dst_origin)

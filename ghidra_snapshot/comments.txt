@@ -2405,25 +2405,18 @@ gives box row 0, and fd2_play_dialog_open_animation then opens the
 box in place.
 
 === 000164e8 [PLATE]
-fd2_portrait_blink_animation_step — one step of the dialog-portrait mouth animation. Called from within fd2_display_dialog_scene's per-glyph render loop.
+fd2_portrait_blink_animation_step @ 0x164E8 (1 caller)
 
-Body:
-  __CHK(0x10);
-  portrait_blink_subtick_counter++;                                // 2-call subtick divider
-  if (portrait_blink_subtick_counter == 2):
-    portrait_blink_frame_idx = (portrait_blink_frame_idx + 1) % 4;  // 0 → 1 → 2 → 3 → 0
-    paint_idx = (portrait_blink_frame_idx == 3) ? 1 : portrait_blink_frame_idx;   // collapse 3 → 1
-    fd2_paint_portrait_to_dialog_area(paint_idx);                   // visible frames cycle 0,1,2,1
-    portrait_blink_subtick_counter = 0;
+One step of the talking-portrait mouth animation and of the text
+typewriter. fd2_display_dialog_scene calls it after every glyph and
+every embedded digit it draws, as long as no key has been pressed
+(blink_flag still set).
 
-  fd2_play_sfx_with_handle(fdother_resource_buffer, 2, 1);         // typewriter "click" SFX
-  fd2_wait_n_bios_ticks(1);                                         // 1-tick pacing for typewriter speed
-
-Private state globals (0x53A10 / 0x53A14):
-  portrait_blink_frame_idx        — internal frame counter 0..3 (visible: 0/1/2/1 cycle)
-  portrait_blink_subtick_counter  — 2-call divider for visible-frame updates
-
-Visible result: 4-call period (counter cycles 0/1/0/1 across 4 calls, frame_idx advances on every 2nd call). Talking-portrait mouth open/close ~once per 2 BIOS ticks while text types.
+The subtick counter lets the mouth move only on every
+PORTRAIT_BLINK_CALLS_PER_PHASE-th call. Then the phase advances
+0 -> 1 -> 2 -> 3 -> 0 and the portrait is repainted with mouth frame
+0, 1, 2 and 1 for those phases (phase 3 reuses frame 1). Every call plays the text tick SFX
+once and waits one BIOS tick, which sets the typing speed.
 
 === 00016559 [PLATE]
 fd2_paint_portrait_to_dialog_area @ 0x16559 (30 callers)
