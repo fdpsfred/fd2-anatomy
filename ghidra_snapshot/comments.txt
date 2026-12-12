@@ -3255,23 +3255,25 @@ Body:
 Used by HP/MP digit renderers to indicate "full" status with red glow (current value matches maximum).
 
 === 00018795 [PLATE]
-fd2_render_hp_or_mp_bar_proportional(dst_buf_offset, pitch, sprite_base, current, max) — compute proportional segment count from (current / max) and dispatch to fd2_render_horizontal_bar_segments.
+fd2_render_hp_or_mp_bar_proportional @ 0x18795 (2 callers)
 
-Body:
-  __CHK(0x14);
-  if (max == 0):
-    return;                                        // div-by-zero guard (absent stat → no bar drawn)
+Draw an HP or MP bar at dst_off (pitch `pitch`) filled in proportion to
+current / max, through fd2_render_horizontal_bar_segments. sprite_base is
+UI_SPRITE_HP_BAR_START or UI_SPRITE_MP_BAR_START.
 
-  if (current == 0):
-    segments = 0;                                  // fully empty bar
-  else:
-    segments = (current * 0x65) / max + 1;         // proportional fill count + 1 (so 1-pixel min for non-zero)
+  max == 0      nothing is drawn, not even the empty bar.
+  current == 0  filled_count = 0: the empty bar.
+  otherwise     filled_count = current * (STAT_BAR_FULL_SEGMENTS - 1)
+                / max + 1, a signed multiply and divide (IMUL, IDIV).
 
-  fd2_render_horizontal_bar_segments(dst_buf_offset, pitch, segments, sprite_base);
+current == max gives filled_count = STAT_BAR_FULL_SEGMENTS, a full bar;
+the + 1 keeps at least one filled segment for any current from 1 up.
+current is not limited to max: a larger current gives more than
+STAT_BAR_FULL_SEGMENTS segments and the fill runs past the bar.
 
-The +1 ensures a minimum 1-segment bar for any non-zero current value (so "1 HP left" still shows a visible sliver). 0x65 (= 101) is the max fillable segment count when current == max.
-
-Used by fd2_render_full_char_stat_panel for HP (sprite_base 0x17) and MP (sprite_base 0x1A) bars.
+Callers: fd2_render_full_char_stat_panel and
+fd2_render_mini_char_status_panel, with the character's current and
+maximum HP or MP.
 
 === 000187d6 [PLATE]
 fd2_render_decimal_number_to_buffer @ 0x187d6 (16 callers)
