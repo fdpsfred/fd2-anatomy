@@ -16401,15 +16401,21 @@ NOTE: the global read at 0x53BEF and compared to 2 is data_fd2_battle_turn_count
 Stack frame 0x28 (__CHK). No params used.
 
 === 000351c6 [PLATE]
-Chapter event handler — dispatch idx 0x30 from per-event handler table at 0x51B91. Triggered in chapter 21 at turn-event slot 1 (turn=0x05 phase=0x00 per consequence table). Category: AI setup.
-Body:
-  __CHK 0x10
-  fd2_set_combat_aux_block_byte_d_low4_for_char_range(0x23, 0x2A, 3)   -- inline call: AI flag 3 for chars 0x23..0x2A (8 chars)
-  PUSH 3 (flag); PUSH 0x4A (end); PUSH 0x43 (start)
-  JMP 0x34F39 -> shared tail (CALL fd2_set_combat_aux_block_byte_d_low4_for_char_range; ADD ESP, 0xC; RET) borrowed from fd2_chapter_event_handler_12 @ 0x34F02 (alt_37). Sets AI flag 3 for chars 0x43..0x4A (8 chars).
-Effect: ch21 — arm AI flag 3 for two char ranges (8 + 8 = 16 chars).
-Stack frame 0x10 (__CHK). No params.
-Class-3 shared tail consumer: borrows from alt_37 (full 3-arg PUSH chain pushed locally).
+fd2_chapter_event_handler_30__ch21_ai_ctrl @ 0x351C6
+
+Chapter 21 AI switch: give the runtime_char slots 0x23..0x2A and
+0x43..0x4A (inclusive, 8 + 8 slots) the AI class
+AI_CLASS_ATTACK_CHASE_CHAR. Only the class nibble of ai_class is
+replaced; the AI_FLAG_* bits and the rest of each slot are left alone.
+
+Runs in chapter 21 as idx 0x30 of the per-event handler table at
+0x51B91. event_arg is the table's uniform argument and is not read.
+
+For the second call the original pushes the three arguments and JMPs
+(0x351E4) into the call-and-return tail of
+fd2_chapter_event_handler_12__ch15_dialog_with_state at 0x34F39
+(CALL, ADD ESP,0xC, RET); that is the compiler merging an identical
+tail, written here as a direct call.
 
 === 000351e9 [PLATE]
 Chapter event handler — dispatch idx 0x31 from per-event handler table at 0x51B91. Triggered in chapter 22 at turns 3 and 7 (phase 0; ch22 turn-event slots 0 and 2). Category: turn-gated cinematic.
