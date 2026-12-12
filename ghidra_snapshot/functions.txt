@@ -1146,13 +1146,17 @@
     var HASH:5fd7993c09:2 | /short | spell_power
     var Stack[-0x10]:4 | /uint | hit_rate_saved
     var Stack[-0x80]:112 | /int[28] | resist_copy
-0001c81f | 0xce | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_apply_damage_and_award_xp(uint param_1, uint param_2)
-    var EAX:4 | /uint | actual_damage
-    var EAX:4 | /uint | pEnemy
-    var EDI:4 | /uint | damage_jitter_or_HP_after
-    var HASH:3fbb8eb090:4 | /uint | pCharArray
-    var HASH:5fa2d5d111:2 | /ushort | HP_current
-    var HASH:5ff23f8e27:2 | /ushort | HP_max
+0001c81f | 0xce | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_apply_damage_and_award_xp(uint target_idx, uint base_damage)
+    var EAX:4 | /int | min_damage
+    var EAX:4 | /undefined4 | rng_value
+    var EAX:4 | /fd2/table/enemy_data * | enemy_entry
+    var EBP:4 | /undefined4 | damage
+    var EDI:4 | /int | hp
+    var HASH:3fbb8eb090:4 | /uint | char_array
+    var HASH:5fa2d5d111:2 | /ushort | hp_current
+    var HASH:5ff23f8e27:2 | /ushort | hp_max
+    var Stack[-0x14]:4 | /undefined4 | idiv_divisor
+    var Stack[-0x18]:4 | /undefined4 | hp_max_saved
 0001c8ed | 0x29 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_apply_heal_spell_to_target(uint target_idx, uint spell_id)
 0001c916 | 0xc7 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_apply_hp_heal_and_award_xp(uint target_idx, uint base_heal)
     var EAX:4 | /uint | hp_max

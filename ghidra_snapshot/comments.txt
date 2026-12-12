@@ -4867,35 +4867,26 @@ index -1 is never formed. Jobs JOB_BLANK and JOB_UNKNOWN_1C do occur
 and read the table's last two entries.
 
 === 0001c81f [PLATE]
-fd2_apply_damage_and_award_xp(target_idx, base_damage) — 套用 HP 傷害 + 殺敵 XP 累積.
+fd2_apply_damage_and_award_xp @ 0x1C81F  (3 callers)
 
-  HP_current, HP_max = runtime_char_array[target_idx].wHP_current/max
-  actual_damage = (base_damage * 9) / 10                      // 90% 底傷
-  fd2_advance_rng_state()
-  actual_damage += (rng_state % 100) * base_damage / 1000     // +0..10% 隨機加成 (90~100%)
-  HP_after = max(0, HP_current - actual_damage)
-  runtime_char_array[target_idx].wHP_current = HP_after
+Deal one hit of damage to a battle unit and credit the EXP it earns.
 
-XP 累積 (僅當 target 是敵方，bPortrait_id >= 0x44):
-  pEnemy = fd2_get_enemy_data_entry(bPortrait_id - 0x44)
-  xp_value = pEnemy[+9] (enemy XP value) * pStatus_flags_block[0] (level)
-  if (HP_after != 0):                                          // 目標存活
-     xp_value = (xp_value * actual_damage) / HP_max            // 按傷害比例
-  // 若擊殺 (HP_after == 0) 用 full xp_value
-  pending_xp_credit (0x53EC8) += xp_value
-return actual_damage
+  target_idx   slot index into data_fd2_battle_runtime_char_array_ptr
+               (the unit taking the damage).
+  base_damage  damage before the random spread.
 
-bPortrait_id >= 0x44 是敵方 portrait id 起點 (assets/portraits.md 0x44..0xC0 為敵方;
-玩家方 0x00..0x43; 0xC1+ 為特殊).
+The damage dealt is base_damage * 9 / 10 plus
+(rng % 100) * base_damage / 1000, i.e. 90% to 99.9% of base_damage
+(all divisions signed, truncating toward zero; one RNG draw).
+hp_current loses that much and stops at 0.
 
-Body 結尾 `JMP 0x00014230`：跳入 fd2_ai_seek_optimal_position 尾段 (mid-body，
-非獨立 label) 共用其 `MOV EAX,EBP` 把 return value 載入 EAX (EBP=actual_damage，
-為兩函數共同的 return-value 暫存)，再 `JMP 0x00010b46` 進真正的 shared
-register-restore epilogue (ADD ESP,8; POP EBP/EDI/ESI/EBX; RET)。此為 Watcom
-tail-merge 共用尾碼，0x14230 本身不是 epilogue label。
+Only a unit built from enemy_data (form_id at or above UNIT_ID_BASE)
+gives EXP: its enemy_data.exp_per_level times its level when the hit
+brings it down to 0 HP, otherwise that value times the damage dealt
+over hp_max (signed). The EXP is added to
+data_fd2_battle_pending_xp_credit.
 
-Callers (3): fd2_calc_magic_damage (法術), fd2_cast_status_inflict_spell, fd2_execute_special_attack_skill.
-System=battle (damage application primitive).
+Returns the damage dealt (before HP is floored at 0).
 
 === 0001c8ed [PLATE]
 fd2_apply_heal_spell_to_target(target_idx, spell_id) — 對目標套用 heal spell。回傳 heal 數值 (EAX)。
