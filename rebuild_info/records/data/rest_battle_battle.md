@@ -366,11 +366,11 @@ Ghidra 的 `battle_tile_mask`、`equipped_slot_result`、`melee_rule`、`weapon_
 | I:0001ec74:1 | (int)FACING_UP | 面向小於向上（向下、向左）時氣泡放在角色上方（有號 JGE） |
 | I:0001ec91:1 | (int)SCREEN_WIDTH - 1 | 氣泡右緣與畫面最右一欄比較（有號 JLE） |
 | I:0001eca8:1 | (int)SCREEN_HEIGHT - 1 | 氣泡下緣與畫面最下一列比較（有號 JLE） |
-| I:0001ee50:1 | (int)WEAPON_POISON_TURNS_SPREAD | 武器中毒回合數的取值個數，亂數有號取餘數的除數 |
+| I:0001ee50:1 | WEAPON_POISON_TURNS_SPREAD | 武器中毒回合數的取值個數，亂數有號取餘數的除數 |
 | I:0001ee5a:1 | WEAPON_POISON_TURNS_MIN | 武器中毒回合數的下限，加在亂數 % 4 上寫進 status_turns[STATUS_POISON] |
 | I:0001efd6:1 | TEAM_PLAYER | 攻擊方是玩家方才計算經驗值 |
-| I:0001eff4:1 | (int)JOB_BASIC_LAST | 攻擊方 job_id 有號大於 8（進階職業下界），經驗值除數加等級 |
-| I:0001eff9:1 | (int)JOB_ADVANCED_END | 攻擊方 job_id 有號小於 0x19（進階職業上界，不含） |
+| I:0001eff4:1 | JOB_BASIC_LAST | 攻擊方 job_id 有號大於 8（進階職業下界），經驗值除數加等級 |
+| I:0001eff9:1 | JOB_ADVANCED_END | 攻擊方 job_id 有號小於 0x19（進階職業上界，不含） |
 | I:0001f002:1 | CHAR_DAKSE | 攻擊方 char_id 是達克塞時也加等級，與 0x2A239 相同 |
 | I:0001f148:1 | MELEE_DISTANCE | abs(X 差)+abs(Y 差) 必須等於 1：近身攻擊的距離 |
 | I:0001f15b:1 | EQUIPPED_SLOT_NONE | fd2_find_equipped_item_by_kind 找不到符合的已裝備格時的回傳值 −1 |

@@ -215,9 +215,9 @@ Ghidra：新 enum 由 `ghidra_apply.py` 依 header 建在 `/fd2/common`（`item_
 | I:00010c61:1 | 0xff | 保留字面：最近空格搜尋的距離初值（只接受 ≤ 它的距離），函式內區域變數的起始上限 |
 | I:00010cf7:1 | BATTLE_TILE_FLAG_UNIT | 格上有被標記的角色，不當出場位置 |
 | D:00010d79:1 | offsetof(chapter_battle_setup, spawn_records) | 區塊起點 + 索引 × 0x1A + 0x83 是第 char_field_idx 筆出場紀錄 |
-| I:00010f0a:1 | (int)(int8)ITEM_ID_EMPTY | item_ids[0] 沒有道具時 item_ids[1] 移到第 0 格；與 (int8) 轉型後的運算元比較，保留 HEAD 的 movsx 編碼 |
+| I:00010f0a:1 | ITEM_ID_EMPTY | item_ids[0] 沒有道具時 item_ids[1] 移到第 0 格 |
 | I:00010f4c:1 | (int)INVENTORY_SLOT_COUNT - 2 | 背包第 2～7 格的迴圈次數：8 格減前面個別處理的 2 格；有號比較（JGE） |
-| I:00010f5d:1 | (int)(int8)ITEM_ID_EMPTY | item_ids[2+i] 沒有道具時該背包格標成空格；與 (int8) 轉型後的運算元比較，保留 HEAD 的 movsx 編碼 |
+| I:00010f5d:1 | ITEM_ID_EMPTY | item_ids[2+i] 沒有道具時該背包格標成空格 |
 | D:00010f81:1 | offsetof(char_spawn_record, spells_known_bitmap) | memmove 的來源：出場紀錄 +0x0D 的法術位元圖 |
 | I:00010fd2:1 | TEAM_PLAYER | runtime_char.team 等於我方時 exp 清 0 |
 | I:00010fdd:1 | EXP_NON_PLAYER_UNIT | 非我方單位出場時的 runtime_char.exp |
