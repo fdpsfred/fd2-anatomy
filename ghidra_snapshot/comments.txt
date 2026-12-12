@@ -5518,23 +5518,14 @@ Callers (10):
 System=battle / progression (stat roll + display primitive).
 
 === 0001e5c0 [PLATE]
-fd2_wait_ticks_or_keypress_with_palette(max_ticks) — 最多等 max_ticks BIOS ticks 或任意鍵.
+fd2_wait_ticks_or_keypress_with_palette @ 0x1E5C0  (3 callers)
 
-  start_tick = [0x0000046C]                                // BIOS retrace counter
-  do {
-     fd2_update_palette_cycle_anim()                       // 持續驅動 palette 動畫
-     keypress = fd2_check_keyboard_buffer_nonempty()
-     if (current_tick - start_tick >= max_ticks || tick_wraparound):
-        keypress = true                                    // timeout
-  } while (!keypress)
-  fd2_clear_keyboard_buffer
-
-BIOS tick ~55ms. wraparound 處理: 0x46C 是 18.2 Hz counter，可能回繞.
-
-用途: 「按任意鍵繼續」timeout 短對話 (中毒受傷、狀態解除、level-up).
-Callers (3): fd2_tick_status_effects_and_show_messages (×2 中毒/解除), fd2_process_xp_and_level_up_for_char.
-
-System=ui_menu (timed wait primitive).
+Wait until a key is pressed, max_ticks BIOS ticks have passed since
+entry, or the tick word drops below its value at entry (the 16-bit
+word wrapped or the count reset at midnight). The palette cycle
+animation keeps running each pass, and the keyboard buffer is cleared
+on exit. Ticks are compared as signed 16-bit values widened to int,
+as the binary does (MOVSX, JGE).
 
 === 0001e611 [PLATE]
 fd2_render_combat_combatant_panels(xy_array_ptr, defender_idx, attacker_idx) — 戰鬥 VS panel (攻擊方 + 可選防禦方) HP bar 渲染.

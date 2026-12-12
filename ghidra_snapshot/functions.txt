@@ -1342,7 +1342,9 @@
     var ESI:4 | /uint | range
     var ESI:4 | /uint | rand_extra
     var HASH:5fb9dd5831:1 | /byte | min_gain
-0001e5c0 | 0x51 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_wait_ticks_or_keypress_with_palette(uint param_1)
+0001e5c0 | 0x51 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_wait_ticks_or_keypress_with_palette(uint max_ticks)
+    var DL:1 | /undefined1 | done
+    var EAX:4 | /undefined4 | kbd_nonempty
     var ESI:4 | /uint | start_tick
 0001e611 | 0x128 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_combat_combatant_panels(uint param_1, uint param_2, uint param_3)
     var EAX:4 | /uint | render_addr
