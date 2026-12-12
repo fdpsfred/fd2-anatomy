@@ -6721,12 +6721,25 @@ team, level 18); he lands in slot 0x10. The value is fixed by that
 chapter's data, so it stays a literal.
 
 === 00020b3c [PLATE]
-fd2_chapter_26_post_action — Chapter 26 turn-cycle post-action handler.
+fd2_chapter_26_post_action @ 0x20B3C  (dispatched, 0 direct callers)
 
-Dispatched via per_chapter_post_action_handler[25] @ 0x51B19.
+Chapter 26 turn-cycle post-action handler, reached only through
+data_fd2_chapter_post_action_handler_table[25] (entry @ 0x51B7D of the
+table @ 0x51B19, indexed by data_fd2_chapter_current_chapter_id). The
+dispatch site pushes one cdecl argument (0x1197A PUSH ESI) and cleans
+it with ADD ESP,4 (0x11982); the body never reads it.
 
-Adds lose condition on top of fd2_check_battle_end_condition:
-  If runtime_char[1] OR runtime_char[2] dead → game_event_flag @ 0x53ECC = 1.
+Runs the default win/lose check, then adds two extra defeat
+conditions: if the ally in battle slot 1 or the ally in battle slot 2
+is dead, the battle end code is overwritten with BATTLE_END_DEFEAT.
+The OR short-circuits: slot 2 is only tested while slot 1 is alive.
+
+Battle slots 1 and 2 are indices into the battle runtime_char array,
+not character ids. Before this battle the party-confirm menu pins
+Yuni and then Azimegi to party slot 1 (0x31D28-0x31D39, two calls to
+fd2_pin_required_char_to_party_slot1, which shifts the other members
+down by one), so Azimegi ends in slot 1 and Yuni in slot 2. The slot
+numbers are fixed by those pins, so they stay literals.
 
 === 00020b72 [PLATE]
 fd2_chapter_29_post_action — Chapter 29 turn-cycle post-action handler.
