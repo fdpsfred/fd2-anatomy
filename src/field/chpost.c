@@ -72,15 +72,21 @@ void fd2_chapter_10_post_action(uint32 event_arg)
 /* ----------------------------------------------------------------
  * fd2_chapter_12_post_action @ 0x2073D  (dispatched, 0 direct callers)
  *
- * Chapter 12 turn-cycle post-action handler. Reached via
+ * Chapter 12 turn-cycle post-action handler, reached only through
  * data_fd2_chapter_post_action_handler_table[11] (table @ 0x51B19,
  * indexed by current_chapter_id). The dispatch site pushes one cdecl
- * arg (active char_idx) and cleans it; event_arg is unused by the body.
+ * argument and cleans it with ADD ESP,4; the body never reads it.
  *
- * Runs the default win/lose check, then adds a lose-condition override:
- * if the single key NPC at runtime_char[0xE] is dead, set game_event_flag
- * (0x53ECC) to 1 (game over). (Chapter 12 has one escort NPC at slot 0xE
- * that must survive.)
+ * Runs the default win/lose check, then adds one extra defeat condition:
+ * if the allied NPC Miastod (character id 0x11) is dead, the battle end
+ * code is overwritten with BATTLE_END_DEFEAT.
+ *
+ * Battle slot 0xE is an index into the battle runtime_char array, not a
+ * character id (character id 0xE is Shan). Chapter 12's FDFIELD.DAT
+ * battle header gives 14 player slots (0..0xD); the deployment records
+ * are appended after them and fd2_chapter_12_init spawns group 1 first,
+ * whose first record is Miastod, so he lands in slot 0xE. The value is
+ * fixed by that chapter's data, so it stays a literal.
  * ---------------------------------------------------------------- */
 void fd2_chapter_12_post_action(uint32 event_arg)
 {
@@ -88,6 +94,7 @@ void fd2_chapter_12_post_action(uint32 event_arg)
 
     fd2_check_battle_end_condition();
 
+    /* battle slot 0xE = Miastod (see header) */
     if (fd2_check_char_is_dead(0xE) != 0) {
         data_fd2_battle_end_code = BATTLE_END_DEFEAT;
     }
