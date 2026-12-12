@@ -440,10 +440,10 @@ const uint8 data_fd2_battle_job_crit_rate_table[28] = {
  * CAST_PHASE_HIT_BACK / CAST_PHASE_HIT_FRONT). Read-only at runtime: no
  * writers (all xrefs are CALLs through the table).
  *
- * The constituent handlers' Ghidra prototypes differ cosmetically (slot 1
- * fd2_render_summon_aura_sprite_ring shows (int,int,int,int,char); the other
- * nine show (uint32 x5)) but the binary calling convention is uniform -- five
- * dword args pushed, int returned. Each initializer is cast to the table's
+ * The handlers' prototypes differ in the types of their arguments (a handler
+ * that reads only the low byte of the pushed phase dword, e.g. entry 4 at
+ * 0x26A2C, takes the phase as a uint8) but the binary calling convention is
+ * uniform -- five dword args pushed, int returned. Each initializer is cast to the table's
  * element type to match that proven ABI, exactly as the sibling
  * data_fd2_battle_spell_handler_table @ 0x51D01 does.
  *

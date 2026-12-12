@@ -490,7 +490,7 @@ uint8 data_fd2_battle_summon_anim_variant_a_terminate_flag;
  * ---------------------------------------------------------------- */
 int fd2_tick_summon_anim_variant_a_6slot(
     uint32 caster_unit_id, uint32 sprite_handle,
-    uint32 origin_y, uint32 row_stride, uint32 /* enum spell_cast_phase */ state_code)
+    uint32 origin_y, uint32 row_stride, uint8 state_code)
 {
     int32 local_offsets[SUMMON_VARIANT_A_X_OFFSET_COUNT];
     int i;
