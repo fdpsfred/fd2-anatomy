@@ -292,10 +292,10 @@ int fd2_scan_chars_along_line_with_team_filter(
         data_fd2_battle_cursor_world_x += step_dx;
         data_fd2_battle_cursor_world_y += step_dy;
         if ((int)data_fd2_battle_cursor_world_x >= 0 &&
-            data_fd2_battle_cursor_world_x <
+            (int)data_fd2_battle_cursor_world_x <
                 data_fd2_battle_map_width_tiles &&
             (int)data_fd2_battle_cursor_world_y >= 0 &&
-            data_fd2_battle_cursor_world_y <
+            (int)data_fd2_battle_cursor_world_y <
                 data_fd2_battle_map_height_tiles) {
             char_idx = fd2_find_char_at_cursor_pos();
             if (char_idx != CHAR_IDX_NONE) {
