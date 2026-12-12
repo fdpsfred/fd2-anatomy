@@ -2168,41 +2168,46 @@ in EAX. fd2_score_item_candidate enters with its summed score in EDI
 sprite_chunk enters with the malloc'd buffer in EDI (JMP 0x15f7f).
 
 === 0001598a [PLATE]
-fd2_ai_score_offensive_spell(caster_idx, ctx_flag) -> 0
+fd2_ai_score_offensive_spell @ 0x1598A
 
-Enemy AI: evaluate every castable offensive spell × every reachable target tile,
-write the best candidate's score + selection to:
-  ai_best_spell_target_x @ 0x53C27
-  ai_best_spell_target_y @ 0x53C2B
-  active_spell_id        @ 0x53C2F (= chosen spell id)
-  ai_best_spell_score    @ 0x53C23
+AI spell planner: scores every spell of one unit on every tile the
+spell can be cast at and keeps the best candidate in
+data_fd2_battle_ai_best_spell_score, _target_x, _target_y and _id.
+The paired executor is fd2_execute_ai_offensive_spell.
 
-Flow:
-  1. ai_best_spell_score = 0; pre-load job-0 movement cost table.
-  2. n_castable = fd2_build_usable_spell_list(caster, spell_id_list) — fills 12-byte buffer
-     with castable spell ids (filtered by spell.MP <= caster.wMP_current and other gates).
-  3. Gate: must have n_castable > 0 AND caster.pCombat_aux_block[0x27] == 0
-     (status flag; non-zero = silenced/cannot cast).
-  4. For each spell in spell_id_list:
-       pSpell = fd2_get_spell_effect_entry(spell_id)
-       if caster.wMP_current >= pSpell[5] (spell MP cost):
-         fd2_init_movement_range_floodfill at caster pos with range = pSpell[3] (spell range)
-         n_reachable = fd2_collect_unmarked_tile_positions(buf); obfuscate.
-         For each reachable tile (bVar2, bVar3):
-           aoe_arg = (ctx_flag==0) ? (pSpell[6]==0 ? 1 : 0) : pSpell[6]
-           n_targets = fd2_compute_aoe_targets(tile_x, tile_y, target_id_buf,
-                                                pSpell[4]=shape, 0, aoe_arg)
-           obfuscate.
-           If n_targets > 0:
-             score = fd2_score_spell_candidate(spell_id, n_targets, target_id_buf)
-             if (score > ai_best_spell_score) ||
-                (score == ai_best_spell_score && pSpell.base_dmg > best_so_far.base_dmg):
-               update C27/C2B/C2F (target+spell) + C23 (score) + best_dmg tiebreak.
-  5. free(buf); return 0.
+caster_idx: runtime_char index of the unit that would cast.
+team: the team of the acting side (enum team); only whether it is
+    TEAM_ENEMY matters. For TEAM_ENEMY the spell's target_side is
+    inverted (TEAM_FILTER_ENEMY becomes TEAM_FILTER_NOT_ENEMY, any
+    other value TEAM_FILTER_ENEMY); otherwise it is used as stored.
 
-Callers: fd2_attack_action_dispatch (spell branch), fd2_enemy_turn_action_dispatcher case 11,
-fd2_enemy_turn_phase_team0 (precompute pass).
-Paired executor: fd2_execute_ai_offensive_spell.
+The best score is reset to 0 first, so the other three globals keep
+their previous values unless a candidate replaces it. Nothing is
+scored when the unit has learned no spell or is silenced
+(status_turns[STATUS_SILENCE]); a spell whose mp_cost is above the
+unit's current MP is skipped.
+
+Cast tiles of a spell: the tiles a range fill over the 龍 movement
+cost row (every terrain costs 1) reaches within cast_range steps of
+the caster, the caster's own tile included. The whole cast_range byte
+is the step limit: unlike the item planner there is no straight-line
+case, so 音速刃 (cast_range 0x14) fills 20 steps.
+
+Targets of one cast tile: the units within the spell's area around
+the tile that pass the team filter. A tile with targets is scored by
+fd2_score_spell_candidate. A score above the best so far (signed)
+replaces it; an equal score replaces it when the spell's damage is
+above that of the spell that set the best (signed). That damage is
+not initialised: until a candidate has replaced the best, an equal
+score (0, when the first scored candidates score 0) is compared with
+whatever the stack slot held.
+
+When the unit has no spell or is silenced the cast tile buffer is
+not freed. The buffer holds 200 tiles and
+fd2_collect_unmarked_tile_positions does not check the count
+(0x15A68): a fill that reaches more tiles writes past the block.
+
+Returns 0.
 
 === 00015b77 [PLATE]
 fd2_score_spell_candidate @ 0x15B77

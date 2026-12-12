@@ -552,28 +552,27 @@
     var HASH:5f87d0315c:1 | /undefined1 | target_index
 00015983 | 0x7 | __cdecl | USER_DEFINED | 0x0 | customstorage | - | uint __cdecl fd2_score_item_candidate_tail_15983(uint return_value)
     storage return=EAX:4 return_value=EDI:4
-0001598a | 0x1ed | __cdecl | USER_DEFINED | 0x0 | - | - | undefined4 __cdecl fd2_ai_score_offensive_spell(uint caster_idx, uint ctx_flag)
-    var EAX:4 | /uint | tmp_y_ptr
-    var EAX:4 | /uint | pSpell
+0001598a | 0x1ed | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_ai_score_offensive_spell(uint caster_idx, uint team)
+    var EAX:4 | /byte * | move_cost_row
+    var EAX:4 | /uint | caster_y
+    var EAX:4 | /undefined4 | cast_tiles
+    var EAX:4 | /undefined4 | n_spells
+    var EAX:4 | /fd2/table/spell_effect * | spell
+    var EAX:4 | /undefined4 | n_cast_tiles
+    var EAX:4 | /int | n_targets
     var EAX:4 | /uint | score
-    var EAX:4 | /uint | pTile_pos
-    var EAX:4 | /uint | aoe_size_y
-    var EBP:4 | /uint | tile_iter
-    var EDI:4 | /uint | spell_iter
-    var ESI:4 | /uint | pCaster
-    var Stack[-0x14]:4 | /uint | candidate_x
-    var Stack[-0x18]:4 | /uint | n_aoe_targets
-    var Stack[-0x1c]:4 | /uint | candidate_y
-    var Stack[-0x20]:4 | /uint | best_spell_base_dmg
-    var Stack[-0x24]:4 | /uint | pTile_pos_buffer
-    var Stack[-0x28]:4 | /uint | n_reachable_tiles
-    var Stack[-0x2c]:4 | /uint | pMove_cost_table
-    var Stack[-0x30]:4 | /uint | caster_pos_x
-    var Stack[-0x34]:4 | /uint | caster_pos_y_2
-    var Stack[-0x38]:4 | /uint | n_castable_spells
-    var Stack[-0x3c]:4 | /uint | caster_MP
-    var Stack[-0x48]:12 | /byte[12] | spell_id_list
-    var Stack[-0x68]:32 | /byte[32] | target_id_buffer
+    var EAX:4 | /fd2/battle/tile_pos * | cast_tile
+    var EAX:4 | /uint | team_filter
+    var EBP:4 | /uint | tile_idx
+    var EDI:4 | /uint | spell_idx
+    var ESI:4 | /fd2/common/runtime_char * | caster
+    var HASH:5f08add7a4:1 | /undefined1 | cast_x
+    var HASH:5f6596d969:1 | /undefined1 | caster_x
+    var HASH:5f89b0b3e4:1 | /undefined1 | cast_y
+    var HASH:5fa9266cbc:2 | /undefined2 | caster_mp
+    var Stack[-0x20]:4 | /uint | best_damage
+    var Stack[-0x48]:12 | /byte[12] | spell_ids
+    var Stack[-0x68]:32 | /byte[32] | target_idx_array
 00015b77 | 0x22b | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_score_spell_candidate(uint spell_id, uint n_targets, uint target_array_ptr)
     var EAX:4 | /uint | spell_entry
     var EAX:4 | /uint | spell_damage
