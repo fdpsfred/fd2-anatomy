@@ -1269,10 +1269,11 @@
     var Stack[-0x8c]:120 | /byte[120] | dying_screen_pos_arr
 0001debe | 0x9a | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_check_can_default_attack_target(uint char_idx, uint tile_x, uint tile_y)
     var AL:1 | /byte | weapon_id
-    var EAX:4 | /uint | result_or_dx
-    var EAX:4 | /uint | abs_dy
-    var EAX:4 | /uint | pWeapon
-    var EBX:4 | /uint | pCaster
+    var EAX:4 | /uint | dx_dist
+    var EAX:4 | /uint | dy_dist
+    var EAX:4 | /undefined4 | weapon_slot
+    var EAX:4 | /fd2/table/item_effect * | weapon_entry
+    var EBX:4 | /fd2/common/runtime_char * | rc
 0001df58 | 0x183 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_spell_projectile_paths(void)
     var EAX:4 | /undefined4 | saved
     var ECX:4 | /undefined4 | copy_count_or_frame

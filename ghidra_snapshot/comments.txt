@@ -5455,27 +5455,25 @@ player_inline_action_menu_dispatch, spell_selection_menu_main,
 tick_status_effects_and_show_messages.
 
 === 0001debe [PLATE]
-fd2_check_can_default_attack_target(char_idx, tile_x, tile_y) — 預檢 char 是否可對指定 tile 發動「預設近戰攻擊」.
+fd2_check_can_default_attack_target @ 0x1DEBE  (1 caller)
 
-  if runtime_char_array[char_idx].bStatus_sleep_flag != 0: return -1    // 睡眠中
-  dx = abs(tile_x - char.bPos_x)
-  dy = abs(tile_y - char.bPos_y)
-  if (dx + dy != 1): return -1                                          // 必須相鄰 (Manhattan = 1)
+Can runtime char `char_idx`, standing where it is, make a melee
+attack on tile (tile_x, tile_y)? Returns 1 if yes, -1 otherwise.
 
-  weapon_slot = fd2_find_equipped_item_by_kind(char_idx, 0)              // 找武器 (kind 0 = physical)
-  if (weapon_slot == -1): return -1                                     // 沒武器 → 不可攻擊
-  weapon_id = fd2_get_inventory_slot_item_id(char_idx, weapon_slot)
-  pWeapon   = fd2_get_item_effect_entry(weapon_id)
-  if (pWeapon[+0xB] > 1): return -1                                     // 武器 range > 1 (法書/弓) → 不適用預設攻擊
-  return 1                                                              // OK
+The answer is no when the char is paralyzed
+(status_turns[STATUS_PARALYSIS] != 0), when the tile is not
+orthogonally adjacent (Manhattan distance != MELEE_DISTANCE), when
+the char has no equipped weapon (fd2_find_equipped_item_by_kind with
+EQUIP_CLASS_WEAPON returns EQUIPPED_SLOT_NONE; the -1 is returned
+as-is), or when the weapon's range_min exceeds MELEE_DISTANCE, i.e.
+a weapon that cannot reach an adjacent tile. A range_min of 0 passes
+(signed JG at 0x1DF4E), unlike fd2_check_can_counter_attack, which
+requires range_min == MELEE_DISTANCE.
 
-Returns: 1 = 可攻擊, -1 = 不可 (任何 failure).
-
-被預設攻擊排除的條件:
-  - 睡眠 / 沒武器 / 不相鄰 / 武器 range > 1 (legendary 弓箭 / 法書必須走法術選單)
-
-Caller: fd2_ai_score_physical_attack (AI 評估物理攻擊是否可行).
-System=battle (default attack precondition).
+The sole caller, fd2_ai_score_physical_attack, passes (target_idx,
+cand_x, cand_y): whether the target could strike back at the
+attacker's candidate tile. A result of 1 adds the retaliation term
+to that candidate's score.
 
 === 0001df58 [PLATE]
 fd2_animate_spell_projectile_paths @ 0x1DF58
