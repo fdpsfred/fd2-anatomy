@@ -285,43 +285,40 @@ void fd2_reorder_party_by_selection(const uint8 *selected)
 /* ----------------------------------------------------------------
  * fd2_pin_required_char_to_party_slot1 @ 0x321C8  (1 caller)
  *
- * Pins the character whose char_id == char_id into menu/template
- * roster slot 1 and shifts the remaining non-lord chars down to slots
- * 2..N-1. Slot 0 (the lord) is never touched.
+ * Moves the character whose char_id is char_id into slot 1 of the party
+ * roster (the runtime_char records in the buffer that
+ * data_fd2_shared_menu_party_roster_buffer_ptr points to) and shifts the
+ * other members after it, keeping their order. Slot 0 (the lord) stays
+ * where it is.
  *
- * It scans the active battle roster
- * (data_fd2_battle_runtime_char_array_ptr) over slots
- * [1, menu_party_member_count) for the entry whose char_id byte
- * (+0x08) matches char_id, recording match_idx (the loop runs to the
- * end with no early-out, so the LAST match wins; char_ids are unique in
- * practice so 0 or 1 match exists). It snapshots the template roster
- * (data_fd2_shared_menu_party_roster_buffer_ptr, 0x50-byte entries)
- * into a 0xA00-byte temp (0xA00/0x50 = 0x20 = 32 entries), copies the
- * matched snapshot entry into roster slot 1, then packs every other
- * snapshot entry [1..N-1] (skipping match_idx) into slots 2.. in order.
- * The temp is freed.
+ * The match is found in the battle runtime_char array, not in the
+ * roster: slots 1 .. member_count - 1 of
+ * data_fd2_battle_runtime_char_array_ptr are compared by char_id, and
+ * slot i there is the same character as roster slot i. The loop has no
+ * early exit, so the last match wins. With no match match_idx stays 0:
+ * slot 1 then receives a copy of the lord and every other member moves
+ * down one slot, so the last one falls off the member count.
  *
- * It then reloads the portrait sprite cache to match the new roster
- * order: free(data_fd2_portrait_sprite_cache); reopen FDICON.B24; reset
- * portrait_cache_count to 0; for each roster slot [0, member_count)
- * call fd2_load_portrait_to_cache(roster[slot].portrait_id (+0x07), fp);
- * fclose(fp).
+ * The whole roster buffer (ROSTER_CHAR_CAPACITY records) is copied into
+ * a heap snapshot first. The matched record goes to slot 1; then every
+ * snapshot record 1 .. member_count - 1 except the match is copied in
+ * order from slot 2 on. The snapshot is freed.
  *
- * char_id = required char_id (low byte; this is a char_id, NOT a
- * class/job id). The runtime roster slot i and template roster slot i
- * reference the same char, so the search index maps directly to the
- * reorder index.
+ * The roster order decides which sprite fills each slot of the
+ * FDICON.B24 sprite cache, so the cache is rebuilt: the old cache is
+ * freed, the count reset to 0, and fd2_load_portrait_to_cache loads the
+ * form_id of every roster slot 0 .. member_count - 1 in order. The
+ * fopen result is used without a NULL check.
  *
- * Caller: fd2_run_recruitment_or_branch_screen @ 0x31D2A / 0x31D34
- * (post-confirm, after the required-char-id check passes).
- *
- * Cdecl, 1 stack param; void return. The binary's __CHK(0x20) stack-
- * probe prologue is compiler-generated and omitted here. EBX/ESI are
- * callee-saved.
+ * char_id is a uint8: the caller pushes a dword, but the original reads
+ * only its low byte (0x321D7 MOV CL,byte ptr [ESP+0x14]). The only
+ * caller is fd2_run_recruitment_or_branch_screen (0x31D2A, 0x31D34):
+ * after the party is confirmed it pins the character the chapter
+ * requires (chapter 26 pins Yuni, then Azimegi).
  * ---------------------------------------------------------------- */
-void fd2_pin_required_char_to_party_slot1(uint32 char_id)
+void fd2_pin_required_char_to_party_slot1(uint8 /* enum char_id */ char_id)
 {
-    void *snapshot;
+    runtime_char *snapshot;
     int iter;
     FILE *fp;
     uint8 match_idx;
@@ -329,42 +326,47 @@ void fd2_pin_required_char_to_party_slot1(uint32 char_id)
 
     match_idx = 0;
     out_slot = 2;
-
-    for (iter = 1; iter < (int32)data_fd2_shared_menu_party_member_count;
-         iter++) {
-        if (data_fd2_battle_runtime_char_array_ptr[iter].char_id ==
-            (uint8)char_id) {
+    for (iter = 1; iter < data_fd2_shared_menu_party_member_count; iter++) {
+        if (data_fd2_battle_runtime_char_array_ptr[iter].char_id == char_id) {
             match_idx = (uint8)iter;
         }
     }
 
-    snapshot = malloc(ROSTER_CHAR_CAPACITY * RUNTIME_CHAR_SIZE);
-    memmove(snapshot,
-            (void *)data_fd2_shared_menu_party_roster_buffer_ptr,
+    snapshot = (runtime_char *)malloc(ROSTER_CHAR_CAPACITY * RUNTIME_CHAR_SIZE);
+    memmove(snapshot, (void *)data_fd2_shared_menu_party_roster_buffer_ptr,
             ROSTER_CHAR_CAPACITY * RUNTIME_CHAR_SIZE);
-    memmove((void *)(data_fd2_shared_menu_party_roster_buffer_ptr + RUNTIME_CHAR_SIZE),
-            (void *)((uint32)match_idx * 0x50 + (uint32)snapshot), RUNTIME_CHAR_SIZE);
 
-    for (iter = 1; iter < (int32)data_fd2_shared_menu_party_member_count;
-         iter++) {
-        if ((uint32)iter != match_idx) {
-            memmove((void *)((uint32)out_slot * 0x50 +
-                             data_fd2_shared_menu_party_roster_buffer_ptr),
-                    (void *)((uint32)iter * 0x50 + (uint32)snapshot), RUNTIME_CHAR_SIZE);
+    /* Both destinations are byte offsets from the roster pointer, read
+     * through its address as a uint8 *. With that form the packing loop
+     * computes out_slot * 0x50 in EDX and loads the pointer into EAX as
+     * the original does (0x3228B-0x3229A); writing either destination as
+     * a runtime_char * index or the uint32 value plus an offset computes
+     * in EAX and loads the pointer into EDX, or adds it from memory.
+     * Slot 1 is the pointer plus one record (0x3224E-0x32253). */
+    memmove(*(uint8 **)&data_fd2_shared_menu_party_roster_buffer_ptr + RUNTIME_CHAR_SIZE,
+            &snapshot[match_idx], RUNTIME_CHAR_SIZE);
+    for (iter = 1; iter < data_fd2_shared_menu_party_member_count; iter++) {
+        if (iter != match_idx) {
+            memmove(*(uint8 **)&data_fd2_shared_menu_party_roster_buffer_ptr
+                        + out_slot * RUNTIME_CHAR_SIZE,
+                    &snapshot[iter], RUNTIME_CHAR_SIZE);
             out_slot++;
         }
     }
 
     free(snapshot);
 
-    free((void *)data_fd2_portrait_sprite_cache);
+    free(data_fd2_portrait_sprite_cache);
     fp = fopen("FDICON.B24", "rb");
     data_fd2_resource_portrait_cache_count = 0;
-    for (iter = 0;
-         iter < (int32)data_fd2_shared_menu_party_member_count; iter++) {
+    /* form_id of roster slot iter, as a byte offset from the roster
+     * pointer with the field offset first: the original loads the pointer
+     * into ECX before computing iter * 0x50 (0x322E5-0x322F5); the other
+     * forms load it after the index or add it from memory. */
+    for (iter = 0; iter < data_fd2_shared_menu_party_member_count; iter++) {
         fd2_load_portrait_to_cache(
-            *(uint8 *)(data_fd2_shared_menu_party_roster_buffer_ptr +
-                       iter * 0x50 + 7),
+            *(*(uint8 **)&data_fd2_shared_menu_party_roster_buffer_ptr
+              + offsetof(runtime_char, form_id) + iter * RUNTIME_CHAR_SIZE),
             (uint32)fp);
     }
     fclose(fp);

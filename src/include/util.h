@@ -102,7 +102,7 @@ int fd2_find_template_char_by_id(uint32 char_id);
 char fd2_require_char_id_in_active_party(uint32 max_chars, uint32 req_char_id);
 int fd2_count_selected_chars(uint32 sel_state);
 void fd2_reorder_party_by_selection(const uint8 *selected);
-void fd2_pin_required_char_to_party_slot1(uint32 char_id);
+void fd2_pin_required_char_to_party_slot1(uint8 /* enum char_id */ char_id);
 void fd2_debug_print_ans_and_length(int value);
 void fd2_delay_400ms(void);
 
