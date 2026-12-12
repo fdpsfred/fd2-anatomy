@@ -1791,6 +1791,8 @@
     var Stack[-0x20]:4 | /uint | var_20
     var Stack[-0x34]:4 | /uint | var_34
 00024b14 | 0x39 | __cdecl | USER_DEFINED | 0x0 | - | - | party_item_result __cdecl fd2_any_char_has_item(int item_id)
+    var EAX:4 | /int | inventory_slot
+    var EBX:4 | /int | char_idx
 00024b4d | 0x91 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_screen_shake(uint param_1)
 00024bde | 0x40 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_find_template_char_by_id(uint char_id)
     var EDX:4 | /undefined4 | i

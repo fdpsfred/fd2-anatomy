@@ -8950,26 +8950,18 @@ Phase 2 (mid-end transition to second battlefield):
 Walkthrough SOT: assets/chapters/chapter_23.md
 
 === 00024b14 [PLATE]
-any_char_has_item — returns 1 if any character in runtime_char_array[0..15] holds the specified item_id, else -1.
+fd2_any_char_has_item @ 0x24B14  (3 callers)
 
-Params: param_1 = item_id to search for.
+Reports whether any of the character slots 0..15 carries item_id in
+its inventory. Calls fd2_find_inventory_slot_with_item(char_idx,
+item_id) for each slot in order and returns PARTY_HAS_ITEM (1) as soon
+as one search finds a slot; returns PARTY_LACKS_ITEM (-1) when all 16
+searches return INVENTORY_SLOT_NOT_FOUND.
 
-Body (CHK(0x14), 24 inst, 6 BB, body 0x24B14..0x24B4C with explicit RET):
-  for char_idx = 0..0xF (16 chars):
-    if (fd2_find_inventory_slot_with_item(char_idx, item_id) != -1):
-      return 1;                                                          // found at this char
-  return 0xFFFFFFFF;                                                       // not found anywhere
-
-Note: two distinct RETs in body — early return at success (EAX=1) at 0x24B44 RET, fallback return at 0x24B4C (EAX=-1).
-
-Callers (3 fns):
-  fd2_chapter_23_end @ 0x24754 — chapter 23 ending conditional (recruitment branch)
-  fd2_chapter_27_end @ 0x250CC — chapter 27 ending GOOD/BAD fork (天空之鑰 check)
-  fd2_chapter_27_init @ 0x33AF1 — chapter 27 init conditional dialog
-
-Used to detect plot-critical items in party inventory (e.g., 天空之鑰 / 0x64).
-
-System=battle/lifecycle (item-presence helper for story branches).
+item_id takes the values of enum item_id (annotated on its one-byte
+storage, so the int parameter carries no enum comment). All three
+callers ask for 天空之鑰 (ITEM_SKY_KEY) to pick a story branch:
+fd2_chapter_23_end, fd2_chapter_27_end and fd2_chapter_27_init.
 
 === 00024b4d [PLATE]
 fd2_animate_screen_shake -- animates a screen-shake effect for num_frames frames by alternating the blit source row (1-row vertical jitter).
