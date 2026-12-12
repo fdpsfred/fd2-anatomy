@@ -552,8 +552,8 @@ int fd2_tick_summon_anim_variant_a_6slot(
  * @ 0x54052
  *
  * Single byte mod-10 counter that drives the per-slot x offset index
- * during TICK frames, used by fd2_tick_summon_anim_variant_b_6slot.
- * On INIT (state_code 0) it is seeded to 6 (MOV [0x54052],AL at
+ * during the FRONT phases, used by fd2_tick_summon_anim_variant_b_6slot.
+ * On CAST_PHASE_OPEN_BEGIN it is seeded to 6 (MOV [0x54052],AL at
  * 0x26CAC, AL holds the loop counter value 6). During a frame-7 x offset
  * rotation it is incremented and reduced mod 10 (INC byte ptr
  * [0x54052] at 0x26D53; MOVZX EDX,byte ptr [0x54052] at 0x26D59 then
@@ -568,13 +568,14 @@ uint8 data_fd2_battle_summon_anim_variant_b_x_offset_rotation_counter;
  * Terminate flag for the variant-B 6-slot summon animation
  * @ 0x54053
  *
- * Single byte boolean gate that suppresses the frame-7 color rotation
+ * Single byte boolean gate that suppresses the frame-7 x offset rotation
  * once the animation is told to wind down, used by
- * fd2_tick_summon_anim_variant_b_6slot. On INIT (state_code 0) it is
- * cleared to 0 (MOV byte ptr [0x54053],0x0 at 0x26CB1). On state_code 6
- * it is set to 1 (MOV byte ptr [0x54053],0x1 at 0x26CD6). During a TICK
- * frame it is read to decide whether to keep rotating colors (MOVZX
- * EAX,byte ptr [0x54053] at 0x26D48, then TEST/JNZ). All access is
+ * fd2_tick_summon_anim_variant_b_6slot. On CAST_PHASE_OPEN_BEGIN it is
+ * cleared to 0 (MOV byte ptr [0x54053],0x0 at 0x26CB1). On
+ * CAST_PHASE_CLOSE_BEGIN it is set to 1 (MOV byte ptr [0x54053],0x1 at
+ * 0x26CD6). During a FRONT phase it is read to decide whether a slot that
+ * restarts takes the next x offset (MOVZX EAX,byte ptr [0x54053] at
+ * 0x26D48, then TEST/JNZ). All access is
  * byte-wide with a zero-extending read (MOVZX): element type is uint8.
  * Cleared at INIT before any read each animation run, so it is plain
  * zero-bss runtime state.
@@ -584,106 +585,122 @@ uint8 data_fd2_battle_summon_anim_variant_b_terminate_flag;
 /* ----------------------------------------------------------------
  * fd2_tick_summon_anim_variant_b_6slot @ 0x26BFD
  *
- * Variant-B 6-slot summon animation with RNG jitter (0 or 6).
- * Dispatch table #5. Similar to variant_a but different timings,
- * 2-bucket SFX, and jitter multiplier 6.
+ * Phase handler 5 of data_fd2_battle_spell_cast_cinematic_phase_handler_table:
+ * six slots, each playing one of two 6-frame sprite groups of sprite_sheet
+ * at a horizontal offset taken from
+ * data_fd2_battle_summon_anim_variant_b_x_offset_table.
+ *
+ * caster_idx  runtime_char index of the caster; for a TEAM_ENEMY caster
+ *             every x offset is moved 0x8F bytes to the right.
+ * sprite_sheet  sprite sheet of the spell effect.
+ * dst_origin  linear address of the drawing origin in the destination
+ *             buffer; a slot draws at dst_origin + x offset (the offset is
+ *             added without a row pitch, so it is a byte offset in a row).
+ * dst_pitch   row pitch of the destination buffer.
+ * phase       enum spell_cast_phase value; only its low byte is read.
+ *
+ * CAST_PHASE_OPEN_BEGIN seeds slot i with frame counter -2 * i, x offset
+ * index i and a random sprite group (sprite 0 or 6), sets the x offset
+ * rotation counter to 6 and clears the terminate flag; returns 1, the
+ * frame count of the opening segment. CAST_PHASE_HIT_BEGIN returns 0xC.
+ * CAST_PHASE_CLOSE_BEGIN sets the terminate flag and returns 8.
+ *
+ * On each FRONT phase every slot whose frame counter is 0..5 draws sprite
+ * (group start + frame counter); a slot at frame 0 starts a sound effect
+ * (slot 0 through fd2_play_sfx_with_handle, slot 3 through
+ * fd2_play_sfx_sample_from_bank, both sample 1 of the summon spell sound
+ * bank). Then the frame counter advances. A slot that reaches frame 7
+ * restarts at frame 0 with a new random sprite group and, unless the
+ * terminate flag is set, the next x offset index (rotation counter + 1,
+ * mod SUMMON_VARIANT_B_X_OFFSET_COUNT). Returns 1 when some slot reached
+ * frame 2 on this call, else 0. The BACK phases and other values return 0
+ * without touching any state.
+ *
+ * The original ends by jumping into the epilogue of
+ * fd2_tick_summon_anim_variant_a_6slot (0x26E34 JMP 0x26BF5), a tail the
+ * compiler merged.
  * ---------------------------------------------------------------- */
 int fd2_tick_summon_anim_variant_b_6slot(
-    uint32 caster_unit_id, uint32 sprite_handle,
-    uint32 origin_y, uint32 row_stride, uint32 /* enum spell_cast_phase */ state_code)
+    uint32 caster_idx, uint32 sprite_sheet,
+    uint32 dst_origin, uint32 dst_pitch, uint32 /* enum spell_cast_phase */ phase)
 {
-    int32 local_offsets[SUMMON_VARIANT_B_X_OFFSET_COUNT];
+    /* a struct so that the table is copied to the frame as a block
+     * (REP MOVSD at 0x26C1C) */
+    struct x_offset_copy { int32 offset[SUMMON_VARIANT_B_X_OFFSET_COUNT]; } x_offsets;
     int i;
-    int done_flag;
-    int frame;
-    int color;
-    uint32 rng_val;
-    uint8 *pChar;
+    int done;
 
-    done_flag = 0;
-    memcpy(local_offsets,
-           data_fd2_battle_summon_anim_variant_b_x_offset_table,
-           sizeof(data_fd2_battle_summon_anim_variant_b_x_offset_table));
+    done = 0;
+    x_offsets = *(const struct x_offset_copy *)data_fd2_battle_summon_anim_variant_b_x_offset_table;
 
-    pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-          + caster_unit_id * RUNTIME_CHAR_SIZE;
-    if (pChar[6] == 0) {
+    if (data_fd2_battle_runtime_char_array_ptr[caster_idx].team == TEAM_ENEMY) {
         for (i = 0; i < (int)SUMMON_VARIANT_B_X_OFFSET_COUNT; i++)
-            local_offsets[i] += 0x8F;
+            x_offsets.offset[i] += 0x8F;
     }
 
-    if (state_code == CAST_PHASE_OPEN_BEGIN) {
+    /* phase is compared as a byte: the original reads only the low byte of
+     * the argument (MOVZX at 0x26C56) */
+    if ((uint8)phase == CAST_PHASE_OPEN_BEGIN) {
         for (i = 0; i < (int)SUMMON_VARIANT_B_SLOT_COUNT; i++) {
-            data_fd2_battle_summon_anim_variant_b_6slot_frame_counter_array[i]
-                = -2 * i;
-            data_fd2_battle_summon_anim_variant_b_6slot_x_offset_idx_array[i]
-                = i;
-            rng_val = fd2_advance_rng_state();
-            data_fd2_battle_summon_anim_variant_b_6slot_sprite_base_array[i]
-                = (uint8)((rng_val % 2) * SUMMON_VARIANT_B_FRAME_COUNT);
+            data_fd2_battle_summon_anim_variant_b_6slot_frame_counter_array[i] = -i * 2;  /* NEG, ADD at 0x26C69 */
+            data_fd2_battle_summon_anim_variant_b_6slot_x_offset_idx_array[i] = i;
+            /* signed remainder (IDIV at 0x26C8E) */
+            data_fd2_battle_summon_anim_variant_b_6slot_sprite_base_array[i] =
+                (uint8)((int)fd2_advance_rng_state() % 2 * SUMMON_VARIANT_B_FRAME_COUNT);
         }
-        data_fd2_battle_summon_anim_variant_b_x_offset_rotation_counter
-            = 6;
+        /* i is SUMMON_VARIANT_B_SLOT_COUNT here: the rotation goes on after
+         * the slot numbers just given out (the original stores the loop
+         * counter, 0x26CA8) */
+        data_fd2_battle_summon_anim_variant_b_x_offset_rotation_counter = (uint8)i;
         data_fd2_battle_summon_anim_variant_b_terminate_flag = 0;
         return 1;
     }
-    if (state_code == CAST_PHASE_HIT_BEGIN) return 0xC;
-    if (state_code == CAST_PHASE_CLOSE_BEGIN) {
+    if ((uint8)phase == CAST_PHASE_HIT_BEGIN)
+        return 0xC;
+    if ((uint8)phase == CAST_PHASE_CLOSE_BEGIN) {
         data_fd2_battle_summon_anim_variant_b_terminate_flag = 1;
         return 8;
     }
-
-    if (state_code == CAST_PHASE_OPEN_FRONT || state_code == CAST_PHASE_HIT_FRONT || state_code == CAST_PHASE_CLOSE_FRONT) {
+    if ((uint8)phase == CAST_PHASE_OPEN_FRONT || (uint8)phase == CAST_PHASE_HIT_FRONT
+        || (uint8)phase == CAST_PHASE_CLOSE_FRONT) {
         for (i = 0; i < (int)SUMMON_VARIANT_B_SLOT_COUNT; i++) {
-            frame =
-                data_fd2_battle_summon_anim_variant_b_6slot_frame_counter_array[i];
-            color =
-                data_fd2_battle_summon_anim_variant_b_6slot_x_offset_idx_array[i];
-
-            if (frame >= 0 && frame < (int)SUMMON_VARIANT_B_FRAME_COUNT) {
+            if (data_fd2_battle_summon_anim_variant_b_6slot_frame_counter_array[i] >= 0
+                && data_fd2_battle_summon_anim_variant_b_6slot_frame_counter_array[i]
+                   < (int)SUMMON_VARIANT_B_FRAME_COUNT) {
                 fd2_blit_indexed_sprite(
-                    sprite_handle,
-                    (int)(uint32)data_fd2_battle_summon_anim_variant_b_6slot_sprite_base_array[i]
-                        + frame,
-                    (int)origin_y + local_offsets[color],
-                    (int)row_stride, RLE_PALETTE_OP_PASSTHROUGH);
+                    sprite_sheet,
+                    data_fd2_battle_summon_anim_variant_b_6slot_sprite_base_array[i]
+                        + data_fd2_battle_summon_anim_variant_b_6slot_frame_counter_array[i],
+                    dst_origin
+                        + x_offsets.offset[data_fd2_battle_summon_anim_variant_b_6slot_x_offset_idx_array[i]],
+                    dst_pitch, RLE_PALETTE_OP_PASSTHROUGH);
             }
-            if (frame == 0) {
+            if (data_fd2_battle_summon_anim_variant_b_6slot_frame_counter_array[i] == 0) {
                 if (i == 0)
                     fd2_play_sfx_with_handle(
-                        (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
-                        1, 1);
+                        (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 1, 1);
                 else if (i == 3)
                     fd2_play_sfx_sample_from_bank(
-                        (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
-                        1, 1);
+                        (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 1, 1);
             }
-
             data_fd2_battle_summon_anim_variant_b_6slot_frame_counter_array[i]++;
-            if (data_fd2_battle_summon_anim_variant_b_6slot_frame_counter_array[i]
-                == 2)
-                done_flag = 1;
-
-            if (data_fd2_battle_summon_anim_variant_b_6slot_frame_counter_array[i]
-                    == 7 &&
-                data_fd2_battle_summon_anim_variant_b_terminate_flag
-                    == 0) {
+            if (data_fd2_battle_summon_anim_variant_b_6slot_frame_counter_array[i] == 2)
+                done = 1;
+            if (data_fd2_battle_summon_anim_variant_b_6slot_frame_counter_array[i] == 7
+                && data_fd2_battle_summon_anim_variant_b_terminate_flag == 0) {
                 data_fd2_battle_summon_anim_variant_b_x_offset_rotation_counter++;
                 data_fd2_battle_summon_anim_variant_b_x_offset_rotation_counter =
                     data_fd2_battle_summon_anim_variant_b_x_offset_rotation_counter
-                    % (int)SUMMON_VARIANT_B_X_OFFSET_COUNT;
-                data_fd2_battle_summon_anim_variant_b_6slot_x_offset_idx_array[i]
-                    = (int32)data_fd2_battle_summon_anim_variant_b_x_offset_rotation_counter;
-                data_fd2_battle_summon_anim_variant_b_6slot_frame_counter_array[i]
-                    = 0;
-                rng_val = fd2_advance_rng_state();
-                data_fd2_battle_summon_anim_variant_b_6slot_sprite_base_array[i]
-                    = (uint8)((rng_val % 2) * SUMMON_VARIANT_B_FRAME_COUNT);
+                    % SUMMON_VARIANT_B_X_OFFSET_COUNT;
+                data_fd2_battle_summon_anim_variant_b_6slot_x_offset_idx_array[i] =
+                    data_fd2_battle_summon_anim_variant_b_x_offset_rotation_counter;
+                data_fd2_battle_summon_anim_variant_b_6slot_frame_counter_array[i] = 0;
+                data_fd2_battle_summon_anim_variant_b_6slot_sprite_base_array[i] =
+                    (uint8)((int)fd2_advance_rng_state() % 2 * SUMMON_VARIANT_B_FRAME_COUNT);
             }
         }
-        return done_flag;
+        return done;
     }
-
     return 0;
 }
 
