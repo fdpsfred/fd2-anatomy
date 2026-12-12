@@ -99,6 +99,67 @@ class Unit(unittest.TestCase):
         self.assertTrue(all(Q.counted(REPO, f) for f in real), sorted(f for f in real if not Q.counted(REPO, f)))
         self.assertEqual(Q.count_gaps(REPO, real | {"fd2_cursor_move_up"}, set()), [])
 
+    def test_layer2_pending(self):
+        # a small tree: judge records say which functions are computation functions, emulation/ which have a spec
+        r = TEST / "unit" / "tree2"
+        (r / Q.FUNCTION_RECORDS).mkdir(parents=True)
+        (r / C.EMULATION_RECORDS).mkdir(parents=True)
+        rec = "# {0}\n\n## 手寫組語函式\n- 否：x\n\n## 時序敏感\n- 否：y\n\n## 計算類函式\n- {1}：z\n"
+        for f, c in (("fd2_plain", "否"), ("fd2_calc", "是"), ("fd2_calc_spec", "是"), ("fd2_cutscene", "是"),
+                     ("fd2_cutscene2", "是"), ("fd2_unreached", "是")):
+            (r / Q.FUNCTION_RECORDS / f"{f}.md").write_text(rec.format(f, c), encoding="utf-8", newline="\n")
+        (r / C.EMULATION_RECORDS / "fd2_calc_spec.md").write_text("```emu\n```\n", encoding="utf-8")
+        self.assertTrue(Q.computation(r, "fd2_calc") and not Q.computation(r, "fd2_plain"))
+        self.assertFalse(Q.computation(r, "fd2_no_record"))
+        (r / Q.FUNCTION_RECORDS / "fd2_bad.md").write_text("## 計算類函式\n- 也許\n", encoding="utf-8")
+        with self.assertRaises(SystemExit):
+            Q.computation(r, "fd2_bad")
+        # the option: FUNC=CALLEE of a computation function without a spec that is not the unit itself
+        self.assertEqual(Q.parse_layer2_pending(r, "fd2_unit", ["fd2_cutscene=fd2_load_dat_resource"]),
+                         [{"func": "fd2_cutscene", "stub": "fd2_load_dat_resource"}])
+        for bad in ("fd2_cutscene", "fd2_cutscene=", "fd2_cutscene=x y", "x=fd2_wait",      # not FUNC=CALLEE
+                    "fd2_plain=fd2_wait",                                                  # no computation function
+                    "fd2_no_record=fd2_wait",
+                    "fd2_calc_spec=fd2_wait",                                              # has its spec: run it
+                    "fd2_unit=fd2_wait"):                                                  # the unit's own function
+            with self.assertRaises(SystemExit, msg=bad):
+                Q.parse_layer2_pending(r, "fd2_unit", [bad])
+        with self.assertRaises(SystemExit):
+            Q.parse_layer2_pending(r, "fd2_unit", ["fd2_cutscene=fd2_a", "fd2_cutscene=fd2_b"])
+        # what a submission still owes: affected computation functions with no spec, no deferral, not nocaller
+        aff = {"fd2_plain", "fd2_calc", "fd2_calc_spec", "fd2_cutscene", "fd2_unreached", "fd2_no_record"}
+        self.assertEqual(Q.layer2_gaps(r, aff, set(), set()), (["fd2_calc", "fd2_cutscene", "fd2_unreached"], []))
+        self.assertEqual(Q.layer2_gaps(r, aff, {"fd2_cutscene"}, {"fd2_unreached"}), (["fd2_calc"], []))
+        self.assertEqual(Q.layer2_gaps(r, aff - {"fd2_calc"}, {"fd2_cutscene", "fd2_cutscene2"}, {"fd2_unreached"}),
+                         ([], ["fd2_cutscene2"]))       # deferred, but this build does not affect it
+        # the list: units add what they deferred, a function already listed keeps its row
+        self.assertFalse(Q.update_layer2_pending(r, "ua", []))
+        self.assertFalse((r / C.LAYER2_PENDING).exists())
+        self.assertTrue(Q.update_layer2_pending(r, "ua", [{"func": "fd2_cutscene", "stub": "fd2_load"}]))
+        self.assertTrue(Q.update_layer2_pending(r, "ub", [{"func": "fd2_cutscene", "stub": "fd2_wait"},
+                                                           {"func": "fd2_cutscene2", "stub": "fd2_wait"}]))
+        self.assertEqual([(x["func"], x["stub"], x["unit"]) for x in C.read_layer2_pending(r)],
+                         [("fd2_cutscene", "fd2_load", "ua"), ("fd2_cutscene2", "fd2_wait", "ub")])
+        self.assertEqual((r / C.LAYER2_PENDING).read_text(encoding="utf-8").split("\n")[0], "func\tstub\tunit")
+        self.assertFalse(Q.update_layer2_pending(r, "uc", []))
+        # the function's own unit merged with its spec: off the list at that merge, whoever merges
+        (r / C.EMULATION_RECORDS / "fd2_cutscene.md").write_text("```emu\n```\n", encoding="utf-8")
+        self.assertTrue(Q.update_layer2_pending(r, "fd2_cutscene", []))
+        self.assertEqual([x["func"] for x in C.read_layer2_pending(r)], ["fd2_cutscene2"])
+        (r / C.EMULATION_RECORDS / "fd2_cutscene2.md").write_text("```emu\n```\n", encoding="utf-8")
+        self.assertTrue(Q.update_layer2_pending(r, "ud", []))
+        self.assertEqual(C.read_layer2_pending(r), [])
+        self.assertTrue((r / C.LAYER2_PENDING).is_file())
+        # the real records: every function with a spec is a computation function, and the real list reads
+        specs = sorted(p.stem for p in (REPO / C.EMULATION_RECORDS).glob("fd2_*.md"))
+        self.assertIn("fd2_recalculate_combat_stats", specs)
+        self.assertTrue(all(Q.computation(REPO, f) for f in specs), [f for f in specs if not Q.computation(REPO, f)])
+        self.assertTrue(Q.computation(REPO, "fd2_execute_special_attack_skill"))
+        self.assertFalse(Q.has_emulation_spec(REPO, "fd2_execute_special_attack_skill"))
+        for row in C.read_layer2_pending(REPO):
+            self.assertTrue(Q.computation(REPO, row["func"]), row)
+            self.assertFalse(Q.has_emulation_spec(REPO, row["func"]), row)
+
     def test_baseline_text_keeps_the_notes(self):
         """The merge queue changes the hash line and its own one note line; every other note of
         the real baseline_hash.txt stays, in order."""
@@ -529,6 +590,11 @@ class Queue(unittest.TestCase):
             # a timing sensitive function no count spec tracks: refused before any build, unless it is
             # listed as static review only (then the next refusal is the baseline's, below)
             C.git(u, "checkout", "--", "src")
+            # a deferred layer 2 that is no computation function, or has its spec: refused before any build
+            for bad in ("fd2_cursor_move_up=fd2_wait_for_vsync", "fd2_recalculate_combat_stats=fd2_wait_for_vsync"):
+                with self.assertRaises(SystemExit) as cm:
+                    Q.submit("rr_test_x", u, MAIN_BRANCH, False, [], layer2_pending=[bad])
+                self.assertIn("--layer2-pending", str(cm.exception))
             names = sorted(p.stem for p in (u / Q.FUNCTION_RECORDS).glob("fd2_*.md"))
             gap = next(f for f in names if Q.count_gaps(u, {f}, set()))
             (u / Q.REVIEW_RECORDS / f"{gap}.md").write_text("# x\n", encoding="utf-8")

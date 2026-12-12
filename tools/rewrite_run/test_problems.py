@@ -98,6 +98,24 @@ class Ledger(unittest.TestCase):
         self.assertEqual(self.done(), (["u1", "u2"], ["u1"]))
         self.assertEqual(P.check(self.repo), [])
 
+    def test_check_fails_while_layer2_is_owed(self):
+        # the close of stage 3: the list of owed layer 2 runs has to be empty (no file, or only the header)
+        self.assertEqual(P.check(self.repo), [])
+        (self.repo / C.EMULATION_RECORDS).mkdir(parents=True)
+        C.write_layer2_pending(self.repo, [])
+        self.assertEqual(P.check(self.repo), [])
+        C.write_layer2_pending(self.repo, [{"func": "fd2_b", "stub": "fd2_wait", "unit": "u2"},
+                                           {"func": "fd2_a", "stub": "fd2_load", "unit": "u1"}])
+        self.assertEqual([r["func"] for r in C.read_layer2_pending(self.repo)], ["fd2_a", "fd2_b"])
+        left = P.check(self.repo)
+        self.assertEqual(len(left), 2)
+        self.assertIn("fd2_a", left[0])
+        self.assertIn("u1", left[0])
+        # a file that is not the list is an error, not an empty list
+        (self.repo / C.LAYER2_PENDING).write_text("func\tunit\nfd2_a\tu1\n", encoding="utf-8")
+        with self.assertRaises(SystemExit):
+            P.check(self.repo)
+
     def test_two_problems_and_verified(self):
         self.merge("u1", self.first)
         self.align("u1")

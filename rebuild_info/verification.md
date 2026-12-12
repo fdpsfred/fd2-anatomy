@@ -240,10 +240,12 @@ python tools/code_compare/code_compare.py compare base workspace/fd2_build/exe
 - 改寫風格不因快速通道受限，可讀性優先。
 
 關卡都通過、全部 commit 之後送件。行為修正加 `--behavior-fix`；「只做靜態 review」的函式每個給一次 `--static-only`，理由
-`case` 是案例集沒有走到、`nocaller` 是原版沒有呼叫者：
+`case` 是案例集沒有走到、`nocaller` 是原版沒有呼叫者；第 2 層留給函式自己的單位的計算類函式每個給一次
+`--layer2-pending`（第 2 項第 4 點「待補第 2 層」）：
 
 ```
 python tools/rewrite_run/merge_queue.py submit --unit <U> [--behavior-fix] [--static-only <函式>=case|nocaller]...
+                                               [--layer2-pending <函式>=<要換成替身的 callee>]...
 ```
 
 #### 2. 完整路徑的關卡
@@ -305,6 +307,19 @@ python tools/rewrite_run/merge_queue.py submit --unit <U> [--behavior-fix] [--st
    判斷者依 asm 寫出來，與這次的改動一起 commit；`tests/emu/` 的規格是 `tools/emu/` 的驗收輸入，不當成關卡的規格，
    可以拿來當起點，輸入範圍仍要依 asm 核對。那個函式自己的單位改寫時沿用已有的規格，依改寫後的 src/ 與 asm 核對輸入
    範圍，不足就補。
+
+   **待補第 2 層**：上一段有一種例外。連帶受影響、屬於別的單位、還沒有規格的計算類函式是過場類時，這個單位不替它寫
+   規格、也不跑它的第 2 層，以第 1 層加第 3 層送件，送件時以 `--layer2-pending <函式>=<callee>` 登記。過場類的判準是
+   模擬它要靠替身（`tools/emu/_index.md`「規格」）：受測函式會呼叫到讀檔、配置記憶體、等 BIOS tick、寫 VGA 埠或播音效
+   的 callee，不換成替身就跑不到返回；`<callee>` 寫其中一個要換成替身的 callee，判斷者讀 asm 確認它在受測函式的呼叫
+   位址，記在這個單位為該函式更新的靜態 review 對照紀錄。不需要替身就跑得動的計算類函式不適用，照上一段當下寫規格。
+   登記的函式由合併佇列寫進 `rebuild_info/records/emulation/layer2_pending.tsv`（`func stub unit`）；規格由函式自己的
+   單位改寫時寫出並跑過第 2 層（單位自己的函式不能登記），主線有了它的 `records/emulation/<函式>.md` 之後，合併佇列
+   在下一次合併把它從清單移除。第 3 階段結案時清單必須是空的（`problems.py check`）。
+
+   送件工具在機器碼比對之後檢查：受影響的計算類函式每一個都要有 `records/emulation/<函式>.md`、或以 `--layer2-pending`
+   登記、或以 `--static-only <函式>=nocaller` 列出（原版到不了，沒有可比的執行），否則拒絕收件；登記了而這次建置
+   沒有影響到的函式也拒絕。
 
    以有號值接收的參數（asm 對它做有號除法、算術右移或有號比較），呼叫者可能傳入負值時，規格的 `arg` 要同時列出正值與
    負值（負值寫成 uint32，例如 `arg 0-1023,0xFFFFFC01-0xFFFFFFFF`）；只有靜態 review 不能代替這一層。
@@ -468,7 +483,7 @@ python tools/code_emit/build_test.py
   決定哪些單位可能受影響（不能以「在修正之前合併」整批套用，也不能整批排除），以 `revisit` 要求重看。
 - 被要求重看的單位回到未完成，重跑 `plan.py` 後由 workflow 派工：改寫者依工作包列出的問題重看，要改就照第 1～4b 項
   重新走一次；確認不需要改動時記下依據（`verified`）。
-- 第 3 階段結案時 `python tools/rewrite_run/problems.py check` 結束碼 0：帳本沒有未修正的問題，也沒有單位還待重看。
+- 第 3 階段結案時 `python tools/rewrite_run/problems.py check` 結束碼 0：帳本沒有未修正的問題，沒有單位還待重看，「待補第 2 層」清單（第 2 項第 4 點）也是空的。
 
 #### 7. 共用的限制
 

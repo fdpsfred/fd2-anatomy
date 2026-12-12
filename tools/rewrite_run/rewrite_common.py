@@ -40,6 +40,32 @@ ALIGN_DIRS = ("ghidra_snapshot", "rebuild_info/records/ghidra")
 FUNCTION_RECORDS = "rebuild_info/records/functions"
 
 
+# Computation functions whose layer 2 (function-level emulation differential) is still owed: a unit that only
+# affects such a function of another unit, and whose emulation needs stubs, submits without writing its spec
+# (rebuild_info/verification.md, gate 2 item 4); the merge queue lists it here and takes it off when the
+# mainline has its rebuild_info/records/emulation/<function>.md. Stage 3 closes with the list empty.
+EMULATION_RECORDS = "rebuild_info/records/emulation"
+LAYER2_PENDING = f"{EMULATION_RECORDS}/layer2_pending.tsv"
+LAYER2_COLS = ["func", "stub", "unit"]      # the function, one callee its emulation has to stub, who deferred it
+
+
+def read_layer2_pending(repo: Path) -> list[dict]:
+    p = repo / LAYER2_PENDING
+    if not p.is_file():
+        return []
+    lines = [ln for ln in p.read_text(encoding="utf-8").split("\n") if ln]
+    if not lines or lines[0].split("\t") != LAYER2_COLS or any(len(ln.split("\t")) != len(LAYER2_COLS) for ln in lines):
+        raise SystemExit(f"{p}: columns must be {' '.join(LAYER2_COLS)}")
+    return [dict(zip(LAYER2_COLS, ln.split("\t"))) for ln in lines[1:]]
+
+
+def write_layer2_pending(repo: Path, rows: list[dict]) -> None:
+    p = repo / LAYER2_PENDING
+    rows = sorted(rows, key=lambda r: r["func"])
+    p.write_text("\t".join(LAYER2_COLS) + "\n" + "".join("\t".join(r[c] for c in LAYER2_COLS) + "\n" for r in rows),
+                 encoding="utf-8", newline="\n")
+
+
 def align_commit_paths(members: list[str]) -> list[str]:
     return [*ALIGN_DIRS] + [f"{FUNCTION_RECORDS}/{m}.md" for m in members]
 

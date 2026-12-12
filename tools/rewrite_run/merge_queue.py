@@ -2,7 +2,8 @@
 
     python tools/rewrite_run/merge_queue.py worktree add    --unit U [--mainline main] [--path DIR]
     python tools/rewrite_run/merge_queue.py worktree remove --unit U [--force]
-    python tools/rewrite_run/merge_queue.py submit --unit U [--behavior-fix] [--static-only FUNC=REASON]... [--gates-rerun]
+    python tools/rewrite_run/merge_queue.py submit --unit U [--behavior-fix] [--static-only FUNC=REASON]...
+                                                   [--layer2-pending FUNC=CALLEE]... [--gates-rerun]
     python tools/rewrite_run/merge_queue.py merge  --unit U [--mainline main] [--main-dir DIR] [--worktree DIR]
     python tools/rewrite_run/merge_queue.py times  [--by unit|step]
     python tools/rewrite_run/merge_queue.py done   [--main-dir DIR] [--mainline main]
@@ -23,6 +24,11 @@ hand-written assembly or timing sensitive by its judge record and neither tracke
 tests/timing/ nor listed as static review only: the fast path runs no run-time gate, the counts
 would never have been compared with the original's. Refused too when the English check has a pending
 segment in src/ for a function the unit reviewed.
+Layer 2 (rebuild_info/verification.md, gate 2 item 4): every affected function its judge record calls a
+computation function needs its spec rebuild_info/records/emulation/FUNC.md in this checkout, or is static
+review only with reason nocaller, or is deferred with --layer2-pending FUNC=CALLEE: a function of another
+unit whose emulation has to stub CALLEE (it reads files, waits for ticks, writes the VGA or plays sound);
+its own unit writes the spec. Anything else is refused after the comparison.
 
 merge (one at a time, workspace/rewrite_run/merge.lock of the main checkout): checks the submission
 is the worktree's HEAD; when the mainline moved, rebases the branch on it, builds and compares again,
@@ -40,7 +46,9 @@ for merged):
   merged      fast-forward of the mainline; the worktree's block coverage results
               (tools/wgd/cases.py merge-lists) and golden results (tools/fd2_play/golden_cov.py
               merge) written into the lists, the static review only functions into
-              rebuild_info/records/review/static_only.tsv, the baseline
+              rebuild_info/records/review/static_only.tsv, the deferred layer 2 functions into
+              rebuild_info/records/emulation/layer2_pending.tsv (and off it every function the mainline
+              now has a spec for), the baseline
               (tools/src_refine/data/baseline_hash.txt, baseline_eq.json) set to the merged build,
               committed with the trailer Rewrite-Unit: U; the mainline build stored in the shared
               cache (it must be that baseline) and old ones pruned.
@@ -84,6 +92,7 @@ TIMING_SPECS = Path("tests") / "timing"
 FUNCTION_RECORDS = Path("rebuild_info") / "records" / "functions"
 REVIEW_RECORDS = Path("rebuild_info") / "records" / "review"
 COUNTED_SECTIONS = ("手寫組語函式", "時序敏感")     # functions/<f>.md sections: 是 means its calls are counted
+COMPUTE_SECTION = "計算類函式"                        # 是: layer 2 runs for it whenever it is affected
 
 
 def wt_root() -> Path:
@@ -215,6 +224,52 @@ def reviewed_functions(files: set[str]) -> set[str]:
     return out
 
 
+def computation(repo: Path, func: str) -> bool:
+    """Whether the judge's record of the function says it is a computation function. A function without
+    a record is not."""
+    p = repo / FUNCTION_RECORDS / f"{func}.md"
+    if not p.is_file():
+        return False
+    m = re.search(rf"^## {COMPUTE_SECTION}\n- (是|否)：", p.read_text(encoding="utf-8"), re.M)
+    if not m:
+        raise SystemExit(f"{p}: section {COMPUTE_SECTION} has no 是／否 item")
+    return m.group(1) == "是"
+
+
+def has_emulation_spec(repo: Path, func: str) -> bool:
+    return (repo / C.EMULATION_RECORDS / f"{func}.md").is_file()
+
+
+def parse_layer2_pending(repo: Path, unit: str, args: list[str]) -> list[dict]:
+    """--layer2-pending FUNC=CALLEE -> rows {func, stub}. Refused: FUNC is no computation function, is the
+    unit's own name (a unit writes the spec of what it rewrites), or has its spec already (then layer 2
+    runs now)."""
+    rows = []
+    for s in args:
+        func, _, stub = s.partition("=")
+        if not FUNC.fullmatch(func) or not FUNC.fullmatch(stub):
+            raise SystemExit(f"--layer2-pending FUNC=CALLEE (a callee its emulation has to stub): {s!r}")
+        if func == unit:
+            raise SystemExit(f"--layer2-pending {func}: the unit's own function; its unit writes "
+                             f"{C.EMULATION_RECORDS}/{func}.md and runs layer 2")
+        if not computation(repo, func):
+            raise SystemExit(f"--layer2-pending {func}: not a computation function by {FUNCTION_RECORDS.as_posix()}/")
+        if has_emulation_spec(repo, func):
+            raise SystemExit(f"--layer2-pending {func}: {C.EMULATION_RECORDS}/{func}.md exists: run layer 2 with it")
+        rows.append({"func": func, "stub": stub})
+    if len({r["func"] for r in rows}) != len(rows):
+        raise SystemExit("--layer2-pending names a function twice")
+    return rows
+
+
+def layer2_gaps(repo: Path, affected: set[str], pending: set[str], nocaller: set[str]) -> tuple[list[str], list[str]]:
+    """(affected computation functions with neither a spec, a deferral nor `nocaller`; deferred functions
+    the comparison does not show affected)."""
+    owed = sorted(f for f in affected if f not in pending and f not in nocaller
+                  and computation(repo, f) and not has_emulation_spec(repo, f))
+    return owed, sorted(pending - affected)
+
+
 def count_gaps(repo: Path, funcs: set[str], static: set[str]) -> list[str]:
     """Of funcs, the hand-written assembly and timing sensitive ones no count spec tracks and the
     submission does not list as static review only. The fast path asks for no run-time gate, so
@@ -262,9 +317,10 @@ def signature_problems(repo: Path, funcs: set[str]) -> list[str]:
 
 
 def submit(unit: str, repo: Path, mainline: str, behavior_fix: bool, static_only: list[str],
-           gates_rerun: bool = False) -> dict:
+           gates_rerun: bool = False, layer2_pending: list[str] | None = None) -> dict:
     """gates_rerun: the rewriter states that the gates the last merge asked for (RETURNED) ran on
-    this HEAD; required while that file is there, recorded in the submission."""
+    this HEAD; required while that file is there, recorded in the submission.
+    layer2_pending: FUNC=CALLEE of every computation function of another unit whose layer 2 is deferred."""
     if tracked_changes_outside_workspace(repo):
         raise SystemExit("commit everything before submitting:\n" + "\n".join(tracked_changes_outside_workspace(repo)))
     returned = repo / RETURNED
@@ -277,6 +333,7 @@ def submit(unit: str, repo: Path, mainline: str, behavior_fix: bool, static_only
         if why not in REASONS or not FUNC.fullmatch(func):
             raise SystemExit(f"--static-only FUNC=case|nocaller: {s!r}")
         rows.append({"func": func, "reason": REASONS[why]})
+    pending = parse_layer2_pending(repo, unit, layer2_pending or [])
     head = C.git(repo, "rev-parse", "HEAD").stdout.strip()
     base = mainline_base(repo, mainline)
     if head == base:
@@ -316,10 +373,19 @@ def submit(unit: str, repo: Path, mainline: str, behavior_fix: bool, static_only
         raise SystemExit(err)
     with C.timed(unit, "submit-compare"):
         cmp = compare(repo, base, str(BUILD_EXE), "submit")
+    owed, idle = layer2_gaps(repo, set(code_compare.affected_functions(cmp)), {r["func"] for r in pending},
+                             {r["func"] for r in rows if r["reason"] == REASONS["nocaller"]})
+    if owed:
+        raise SystemExit("affected computation functions without a layer 2 spec (rebuild_info/verification.md, "
+                         f"gate 2 item 4): {', '.join(owed)}; write {C.EMULATION_RECORDS}/<function>.md and run "
+                         "tools/emu/emu.py with it, or, for a function of another unit whose emulation needs stubs, "
+                         "defer it with --layer2-pending <function>=<callee to stub>")
+    if idle:
+        raise SystemExit(f"--layer2-pending names functions this build does not affect: {', '.join(idle)}")
     sub = {"unit": unit, "head": head, "base": base, "mainline": mainline, "behavior_fix": behavior_fix,
            "compare": cmp, "affected": sorted(code_compare.affected_functions(cmp)),
            "exe_sha256": sha256(repo / BUILD_EXE / "out" / "FD2.EXE"),
-           "headers": sorted(touched(files)), "static_only": rows,
+           "headers": sorted(touched(files)), "static_only": rows, "layer2_pending": pending,
            "gates_rerun": json.loads(returned.read_text(encoding="utf-8")) if returned.is_file() else None}
     p = repo / SUBMISSION
     p.parent.mkdir(parents=True, exist_ok=True)
@@ -469,7 +535,7 @@ def merge_locked(unit: str, mainline: str, main_dir: Path, wt: Path) -> tuple[st
            f"{'、'.join(written) or '名單與 baseline 沒有變動'}）\n\n{C.MERGE_TRAILER}: {unit}\n"
            f"{C.BASE_TRAILER}: {sub['base']}\n{C.PATH_TRAILER}: {merge_path(sub)}\n{attribution}")
     # a pathspec git does not know (the list file before any function went into it) is an error
-    paths = [x for x in ("tests/wgd/blocks", "tests/play/functions", STATIC_ONLY.as_posix(),
+    paths = [x for x in ("tests/wgd/blocks", "tests/play/functions", STATIC_ONLY.as_posix(), C.LAYER2_PENDING,
                          BASELINE_HASH.as_posix(), BASELINE_EQ.as_posix())
              if (main_dir / x).exists() or C.git(main_dir, "ls-files", "--", x).stdout.strip()]
     with C.locked(unit, "merge-commit-lock", main_dir / "workspace" / "rewrite_run" / "commit.lock"), \
@@ -563,7 +629,30 @@ def write_lists(unit: str, sub: dict, main_dir: Path, wt: Path) -> list[str]:
     if static:
         write_static_only(main_dir / STATIC_ONLY, unit, static)
         out.append("只做靜態 review 清單")
+    pending = [dict(r) for r in sub.get("layer2_pending") or []]       # a submission older than the list has none
+    for old, new in C.renames_since(main_dir, sub["base"]):
+        for r in pending:
+            for c in ("func", "stub"):
+                if r[c] == old:
+                    r[c] = new
+    if update_layer2_pending(main_dir, unit, pending):
+        out.append("待補第 2 層清單")
     return out
+
+
+def update_layer2_pending(main_dir: Path, unit: str, rows: list[dict]) -> bool:
+    """The list of owed layer 2 runs after a merge: the functions this unit deferred are added (one already
+    listed keeps its row), and every function the mainline has an emulation spec for is taken off: its own
+    unit wrote the spec and ran layer 2 with it. Whether the file changed."""
+    old = C.read_layer2_pending(main_dir)
+    have = {r["func"] for r in old}
+    new = [r for r in old + [{**r, "unit": unit} for r in rows if r["func"] not in have]
+           if not has_emulation_spec(main_dir, r["func"])]
+    new.sort(key=lambda r: r["func"])
+    if new == sorted(old, key=lambda r: r["func"]):
+        return False
+    C.write_layer2_pending(main_dir, new)
+    return True
 
 
 def read_static_only(p: Path) -> list[dict]:
@@ -601,6 +690,9 @@ def main(argv: list[str]) -> int:
     s.add_argument("--mainline", default="main")
     s.add_argument("--behavior-fix", action="store_true")
     s.add_argument("--static-only", action="append", default=[])
+    s.add_argument("--layer2-pending", action="append", default=[],
+                   help="FUNC=CALLEE: a computation function of another unit, affected here, whose emulation has "
+                        "to stub CALLEE; its layer 2 is left to its own unit")
     s.add_argument("--gates-rerun", action="store_true",
                    help="the gates the merge queue asked for (workspace/rewrite_run/returned.json) ran on this HEAD")
     m = sub.add_parser("merge")
@@ -632,7 +724,7 @@ def main(argv: list[str]) -> int:
             worktree_remove(a.unit, a.mainline, a.force)
         return 0
     if a.cmd == "submit":
-        sb = submit(a.unit, REPO, a.mainline, a.behavior_fix, a.static_only, a.gates_rerun)
+        sb = submit(a.unit, REPO, a.mainline, a.behavior_fix, a.static_only, a.gates_rerun, a.layer2_pending)
         print(f"submitted {sb['head'][:10]} on {sb['base'][:10]}: identical={sb['compare']['identical']}, "
               f"affected {len(sb['affected'])}")
         return 0

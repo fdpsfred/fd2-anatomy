@@ -29,7 +29,8 @@ queue and the Ghidra queue (rewrite_common.unit_states) until it is merged from 
 commit and aligned again, or `verified` (looked at again in a worktree, nothing to change: commits a
 `Revisit-Verified` trailer and the note in phase3_revisit_verified.tsv).
 
-check: exit 1 while a problem is open or a unit is still to be looked at again (the close of stage 3).
+check: exit 1 while a problem is open, a unit is still to be looked at again, or a computation function is
+still on the list of owed layer 2 runs (rewrite_common.LAYER2_PENDING): the close of stage 3.
 """
 from __future__ import annotations
 
@@ -214,7 +215,9 @@ def verified(repo: Path, unit: str, note: str) -> str:
 
 def check(repo: Path) -> list[str]:
     out = [f"open problem {r['n']}: {r['text']}" for r in read_ledger(repo) if r["status"] != "fixed"]
-    return out + [f"{u} is still to be looked at again (problems {', '.join(ns)})" for u, ns in pending(repo).items()]
+    out += [f"{u} is still to be looked at again (problems {', '.join(ns)})" for u, ns in pending(repo).items()]
+    return out + [f"layer 2 still owed for {r['func']} (deferred by {r['unit']}; {C.LAYER2_PENDING})"
+                  for r in C.read_layer2_pending(repo)]
 
 
 def main(argv: list[str]) -> int:
