@@ -6486,19 +6486,22 @@ to five) of these NPCs does NOT force game over via this handler. The strategy-g
 Potion gift), not this lose check.
 
 === 00020707 [PLATE]
-fd2_chapter_10_post_action @ 0x20707 -- Chapter 10 turn-cycle post-action handler.
+fd2_chapter_10_post_action @ 0x20707  (dispatched, 0 direct callers)
 
-Dispatched via data_fd2_chapter_post_action_handler_table[9] @ 0x51B19 (indexed by
-current_chapter_id). Dispatch site (fd2_game_main_loop) pushes one cdecl arg = active
-char_idx, then cleans the stack; event_arg is unused by the body.
+Chapter 10 turn-cycle post-action handler. Reached only
+through data_fd2_chapter_post_action_handler_table[9] (entry @ 0x51B3D),
+indexed by data_fd2_chapter_current_chapter_id. Every dispatch site
+pushes one cdecl argument and cleans it afterwards; the body never
+reads it.
 
-Runs the default win/lose check (fd2_check_battle_end_condition), then adds a
-lose-condition override: if either escort NPC at runtime_char[0x32] or [0x33] is dead,
-set data_fd2_chapter_event_or_battle_end_code @ 0x53ECC = 1 (game over). Deadness is
-queried through fd2_check_char_is_dead; the OR short-circuits so [0x33] is only tested
-when [0x32] is alive.
-
-(Chapter 10 has 2 escort NPCs at slots 0x32, 0x33 that must survive.)
+Runs the default win/lose check, then adds a chapter-specific defeat
+condition: if runtime_char[0x32] (卡納恩三世) or runtime_char[0x33]
+(索菲亞) is dead, data_fd2_battle_end_code is overwritten with
+BATTLE_END_DEFEAT. Both units are the NPCs that fd2_chapter_10_init
+starts paralyzed. The || short-circuits exactly like the original:
+slot 0x33 is checked only while slot 0x32 is alive. The two slot
+numbers stay literal: they come from the chapter's deployment order
+and have no reusable name.
 
 === 0002073d [PLATE]
 fd2_chapter_12_post_action — Chapter 12 turn-cycle post-action handler.
