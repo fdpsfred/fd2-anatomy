@@ -2571,10 +2571,12 @@
     var EBX:4 | /uint | iter
     var EBX:4 | /undefined4 | unselected_iter
     var ESI:4 | /uint | out_slot
-000321c8 | 0x153 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_pin_required_char_to_party_slot1(uint param_1)
-    var EAX:4 | /uint | tmp_copy
-    var EBX:4 | /uint | iter
-    var EBX:4 | /uint | src_iter
+000321c8 | 0x153 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_pin_required_char_to_party_slot1(char_id char_id)
+    var EAX:4 | /fd2/common/runtime_char * | snapshot
+    var EAX:4 | /void * | fp
+    var EBX:4 | /int | iter
+    var EBX:4 | /int | src_iter
+    var EBX:4 | /int | slot
     var Stack[-0x10]:1 | /byte | match_idx
     var Stack[-0xc]:1 | /byte | out_slot
 0003231b | 0x65a | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_01_init(void)
