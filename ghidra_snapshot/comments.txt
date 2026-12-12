@@ -4748,7 +4748,7 @@ Steps, in the original's order:
      a flying defender takes nothing and no RNG draw is made.
   3. One RNG draw: the hit lands when (rng % 100) < hit_rate (signed).
   4. On a hit, fd2_apply_damage_and_award_xp randomises the base
-     damage (90%..100%), lowers HP and credits kill XP.
+     damage (90%..99.9%), lowers HP and credits kill XP.
 
 Returns the damage actually applied, or 0 when an earth spell targets
 a flying defender or the hit misses (callers show "miss" for 0).
