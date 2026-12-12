@@ -244,26 +244,30 @@ void fd2_chapter_17_post_action(uint32 event_arg)
 /* ----------------------------------------------------------------
  * fd2_chapter_18_post_action @ 0x208CF  (dispatched, 0 direct callers)
  *
- * Chapter 18 turn-cycle post-action handler. Reached via
- * data_fd2_chapter_post_action_handler_table[17] (table @ 0x51B19,
- * indexed by current_chapter_id). The dispatch site pushes one cdecl arg
- * (active char_idx) and cleans it; event_arg is unused by the body.
+ * Chapter 18 (CH18, 遙遠的彼岸) turn-cycle post-action handler. Reached
+ * only through data_fd2_chapter_post_action_handler_table[17] (entry @
+ * 0x51B5D), indexed by data_fd2_chapter_current_chapter_id. Every dispatch
+ * site pushes one cdecl argument and cleans it afterwards; the body never
+ * reads it.
  *
- * Unlike every other handler in this file, chapter 18 does NOT call the
- * default fd2_check_battle_end_condition — it implements the full win/lose
- * decision itself with two sequential, independent flag writes:
+ * Unlike the other handlers in this file, it does not call the default
+ * fd2_check_battle_end_condition: the whole win/lose decision is made here
+ * with two independent writes to data_fd2_battle_end_code, in this order:
  *
- *   1. If any of the three protected chars runtime_char[0], [0x10] or [0x11]
- *      is dead, set game_event_flag (0x53ECC) to 1 (LOSE). The OR short-
- *      circuits: the first dead char sets the flag and the remaining checks
- *      are skipped.
- *   2. If the boss NPC runtime_char[0x34] is dead, set game_event_flag to 2
- *      (WIN). This runs unconditionally after step 1, so a dead boss
- *      overrides a LOSE produced by step 1 (fall-through "win-overrides-loss":
- *      kill the boss before allies fall and the chapter is still won).
+ *   1. If runtime_char[0] (索爾), runtime_char[0x10] (約拿) or
+ *      runtime_char[0x11] (蘭斯洛特) is dead, write BATTLE_END_DEFEAT.
+ *      The || short-circuits exactly like the original: each slot is
+ *      checked only while the slots before it are alive.
+ *   2. If runtime_char[0x34] (the 黑暗騎士 leading the enemy) is dead,
+ *      write BATTLE_END_VICTORY. This check always runs after step 1, so
+ *      when both hold in the same call the code left behind is
+ *      BATTLE_END_VICTORY.
  *
- * Deadness is queried through fd2_check_char_is_dead (runtime_char[idx].flags
- * bit0) for all four slots; the body reads no bFlags inline.
+ * Slots 0x10, 0x11 and 0x34 are spawn records 0, 1 and 0x24 of the
+ * chapter's deployment data: the battle-start spawn group is appended in
+ * record order after the chapter's 16 party slots. The four slot
+ * numbers stay literal: they come from the chapter's deployment order and
+ * have no reusable name.
  * ---------------------------------------------------------------- */
 void fd2_chapter_18_post_action(uint32 event_arg)
 {
