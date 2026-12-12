@@ -387,8 +387,9 @@ python tools/rewrite_run/merge_queue.py submit --unit <U> [--behavior-fix] [--st
      python tools/fd2_play/run_all.py --changes <compare.json> --cov
      ```
 
-   - 單元測試只在受影響函式與「受測函式及它們讀的表」有交集時跑，整個跑或整個不跑。印出 `RUN` 或 `SKIP`；結束碼 0
-     是通過或不必跑。
+   - 單元測試整個跑或整個不跑。受影響函式與「受測函式及它們讀的表」有交集，或這個 checkout 相對於所接的主線 commit
+     改了 `src/include/` 或 `tests/` 的測試建置輸入（header 的改動可能讓測試原始碼編譯不過，機器碼看不出來）時跑。
+     印出 `RUN` 或 `SKIP`；結束碼 0 是通過或不必跑。
 
      ```
      python tools/code_emit/unit_scope.py check <compare.json> --run

@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Tests of unit_scope.py.
 
-  Unit : identifiers outside comments and literals; the verdict on made-up compare results.
+  Unit : identifiers outside comments and literals; the verdict on made-up compare results; which
+         changed paths are inputs of the test build; the changed paths of a scratch git
+         repository (committed since the base, uncommitted, untracked) and the verdict with them.
   Head : the build of HEAD (tools/shared_cache mainline_build; built once if the cache has none).
          The scope is the game functions the suites name, closed over their calls; then real
          code_compare results of one change each: a byte of a tested function's code; a pointer of
@@ -17,7 +19,9 @@ from __future__ import annotations
 import json
 import shutil
 import struct
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -66,11 +70,72 @@ class Unit(unittest.TestCase):
         self.assertEqual((v["run"], v["unresolved"]), (True, ["fd2_gone"]))
 
 
+    def test_test_build_inputs(self):
+        suites = ["battle/btlrng.c", "save/savechk.c"]
+        paths = ["src/include/battle.h", "src/include/sub/x.h", "src/battle/battle.c",
+                 "tests/testglob.c", "tests/testmain.c", "tests/battle/btlrng.c",
+                 "tests/include/battlfix.h", "tests/build.bat", "tests/dosbox.conf",
+                 "tests/test.lnk", "tests/genbuild.py",
+                 "tests/timing/fd2_x.md", "tests/emu/fd2_y.md", "tests/play/a.c",
+                 "tests/_index.md", "rebuild_info/records/review/fd2_x.md", "tools/x.py"]
+        self.assertEqual(U.test_build_inputs(paths, suites),
+                         ["src/include/battle.h", "src/include/sub/x.h",
+                          "tests/battle/btlrng.c", "tests/build.bat", "tests/dosbox.conf",
+                          "tests/genbuild.py", "tests/include/battlfix.h", "tests/test.lnk",
+                          "tests/testglob.c", "tests/testmain.c"])
+        self.assertEqual(U.test_build_inputs(["src/battle/battle.c"], suites), [])
+
+    def test_changed_paths_and_verdict(self):
+        """A prototype change in a header that a stub of tests/testglob.c no longer matches moves
+        no tested function's machine code: the verdict must be RUN from the source change."""
+        def git(*a):
+            subprocess.run(["git", "-C", str(d)] + list(a), check=True, capture_output=True)
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            git("init", "-q", "-b", "main")
+            git("config", "user.email", "t@example.invalid")
+            git("config", "user.name", "t")
+            git("config", "core.autocrlf", "false")
+            for rel in ("src/include/battle.h", "src/include/anim.h", "src/battle/battle.c",
+                        "tests/testglob.c"):
+                (d / rel).parent.mkdir(parents=True, exist_ok=True)
+                (d / rel).write_text("char f(void);\n", encoding="utf-8")
+            git("add", "-A")
+            git("commit", "-q", "-m", "base")
+            self.assertEqual(U.changed_paths(d), [])
+            git("checkout", "-q", "-b", "rewrite/u")
+            (d / "src/include/battle.h").write_text("unsigned f(void);\n", encoding="utf-8")
+            (d / "src/battle/battle.c").write_text("unsigned f(void) { return 0; }\n",
+                                                  encoding="utf-8")
+            git("commit", "-q", "-am", "unit")                       # committed since the base
+            (d / "src/include/anim.h").write_text("int g(void);\n", encoding="utf-8")  # uncommitted
+            (d / "tests/include").mkdir()
+            (d / "tests/include/newfix.h").write_text("\n", encoding="utf-8")       # untracked
+            got = U.changed_paths(d)
+            self.assertEqual(got, ["src/battle/battle.c", "src/include/anim.h",
+                                   "src/include/battle.h", "tests/include/newfix.h"])
+            self.assertEqual(U.changed_paths(d, "HEAD"),
+                             ["src/include/anim.h", "tests/include/newfix.h"])
+            with self.assertRaises(U.CC.CompareError):
+                U.changed_paths(d, "no-such-commit")
+        sc = U.Scope(frozenset({"fd2_t"}), frozenset({"fd2_t"}), frozenset(), frozenset())
+        res = compare_result(f_different=["fd2_other"])
+        self.assertFalse(U.check(res, sc)["run"])
+        v = U.check(res, sc, U.test_build_inputs(got, []))
+        self.assertTrue(v["run"])
+        self.assertEqual(v["sources"], ["src/include/anim.h", "src/include/battle.h",
+                                        "tests/include/newfix.h"])
+        self.assertIn("  test build input changed: src/include/battle.h", U.verdict_lines(v))
+
+
 class Head(unittest.TestCase):
     def setUp(self):
-        p = mock.patch.object(U, "OUT", WS / "unit_scope.json")
-        p.start()
-        self.addCleanup(p.stop)
+        # the verdicts here are about the machine code alone: whatever the checkout has changed
+        # in the test build's inputs is left out
+        for name, val in (("OUT", WS / "unit_scope.json"), ("changed_paths", lambda *a: [])):
+            p = mock.patch.object(U, name, val)
+            p.start()
+            self.addCleanup(p.stop)
 
     @classmethod
     def setUpClass(cls):

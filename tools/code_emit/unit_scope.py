@@ -3,7 +3,8 @@
 
 build_test.py compiles all of src/ and every test file whatever --only says, so a subset saves no
 time: the unit tests run whole or not at all. They run when a code_compare result (compare.json,
-tools/code_compare/) touches their scope:
+tools/code_compare/) touches their scope, or when the checkout changed an input of the test build
+that the machine code does not show:
 
 - the tested functions: every game function (fd2_*, main) a test suite file names
   (tests/genbuild.py suite_files, comments and string literals left out), and every game function
@@ -19,9 +20,17 @@ when a differing, added or removed data segment is a table, or when a suite file
 data_fd2_ symbol that the newer build does not have (the test no longer matches the build: it
 was renamed or removed, so build_test.py must show it).
 
+The test build compiles the test sources against src/include/: tests/testglob.c defines stand-ins
+of game functions under the headers' prototypes, and the suites use the headers' types and
+constants. A header change can stop them compiling while no tested function's machine code moves
+(a prototype's return type, say). So the verdict is also RUN when the checkout differs from its
+base (--base, default the merge-base of HEAD and main; committed since, uncommitted or untracked)
+in any file under src/include/ or in a test build input under tests/: the suite files,
+testglob.c, testmain.c, tests/include/, build.bat, dosbox.conf, test.lnk, genbuild.py.
+
 Usage:
   python tools/code_emit/unit_scope.py scope BUILD            # the scope in a build (dir/commit)
-  python tools/code_emit/unit_scope.py check COMPARE.json [--run]
+  python tools/code_emit/unit_scope.py check COMPARE.json [--run] [--base COMMIT]
 check writes workspace/emit_drive/unit_scope.json and prints RUN or SKIP with the reasons; with
 --run it then runs build_test.py when the verdict is RUN. Exit: 0 (SKIP, or RUN and build_test.py
 passed or not asked to run), 1 (build_test.py failed), 2 (bad input).
@@ -94,6 +103,38 @@ def scope(B: CC.Build, files=None) -> Scope:
     return Scope(frozenset(named), frozenset(funcs), frozenset(tables), frozenset(unresolved))
 
 
+TEST_BUILD_FILES = ("testglob.c", "testmain.c", "build.bat", "dosbox.conf", "test.lnk",
+                    "genbuild.py")           # under tests/, besides the suite files and include/
+MAINLINE = "main"
+
+
+def changed_paths(repo: Path = REPO, base: str | None = None) -> list[str]:
+    """The paths in which the checkout differs from `base` (default: the merge-base of HEAD and
+    the mainline): committed since, uncommitted, or untracked and not ignored."""
+    def git(*args):
+        proc = subprocess.run(["git", "-C", str(repo), "-c", "core.quotepath=false"] + list(args),
+                              capture_output=True, text=True, encoding="utf-8")
+        if proc.returncode != 0:
+            raise CC.CompareError("git %s: %s" % (" ".join(args), proc.stderr.strip()))
+        return proc.stdout
+    if base is None:
+        base = git("merge-base", "HEAD", MAINLINE).strip()
+    else:
+        base = git("rev-parse", "--verify", "--quiet", base + "^{commit}").strip()
+    out = set(git("diff", "--name-only", base, "--").splitlines())
+    out |= set(git("ls-files", "--others", "--exclude-standard").splitlines())
+    return sorted(x for x in out if x)
+
+
+def test_build_inputs(paths, suite_rels) -> list[str]:
+    """Of repo-relative paths, the inputs of the test build that the machine code of FD2.EXE does
+    not show: everything under src/include/, and under tests/ the suite files (their paths
+    relative to tests/), tests/include/ and TEST_BUILD_FILES."""
+    under_tests = {"tests/" + r for r in suite_rels} | {"tests/" + n for n in TEST_BUILD_FILES}
+    return sorted(p for p in set(paths)
+                  if p.startswith(("src/include/", "tests/include/")) or p in under_tests)
+
+
 def newer_build(compare: dict) -> CC.Build:
     """The compare result's newer build; refused when the EXE is no longer the one compared."""
     new = compare["new"]
@@ -103,23 +144,24 @@ def newer_build(compare: dict) -> CC.Build:
     return B
 
 
-def check(compare: dict, sc: Scope) -> dict:
+def check(compare: dict, sc: Scope, sources=()) -> dict:
     """{'run': bool, 'functions': tested functions affected, 'tables': tables that differ,
-    'unresolved': suite names the build lacks}."""
+    'unresolved': suite names the build lacks, 'sources': changed test build inputs}."""
     d = compare["data"]
     changed_data = set(d["different"]) | set(d["only_new"]) | set(d["only_old"])
     hit_f = sorted(sc.functions & CC.affected_functions(compare))
     hit_t = sorted(sc.tables & changed_data)
     unres = sorted(sc.unresolved)
-    return {"run": bool(hit_f or hit_t or unres), "functions": hit_f, "tables": hit_t,
-            "unresolved": unres}
+    return {"run": bool(hit_f or hit_t or unres or sources), "functions": hit_f, "tables": hit_t,
+            "unresolved": unres, "sources": sorted(sources)}
 
 
 def verdict_lines(v: dict) -> list[str]:
-    L = ["RUN" if v["run"] else "SKIP (the change touches no tested function or table)"]
+    L = ["RUN" if v["run"] else "SKIP (the change touches no tested function, table or test build input)"]
     L += ["  tested function affected: %s" % n for n in v["functions"]]
     L += ["  table differs: %s" % n for n in v["tables"]]
     L += ["  named by a test, not in the build: %s" % n for n in v["unresolved"]]
+    L += ["  test build input changed: %s" % n for n in v["sources"]]
     return L
 
 
@@ -131,6 +173,8 @@ def main(argv=None) -> int:
     c = sub.add_parser("check", help="RUN or SKIP for a code_compare compare.json")
     c.add_argument("compare")
     c.add_argument("--run", action="store_true", help="run build_test.py when the verdict is RUN")
+    c.add_argument("--base", help="the commit the checkout's sources are compared with "
+                                  "(default: the merge-base of HEAD and %s)" % MAINLINE)
     a = ap.parse_args(argv)
     try:
         if a.cmd == "scope":
@@ -141,7 +185,9 @@ def main(argv=None) -> int:
                 print("\n".join("  " + x for x in sorted(xs)))
             return 0
         compare = json.loads(Path(a.compare).read_text(encoding="utf-8"))
-        v = check(compare, scope(newer_build(compare)))
+        sources = test_build_inputs(changed_paths(REPO, a.base),
+                                    [s["rel"] for s in genbuild.suite_files()])
+        v = check(compare, scope(newer_build(compare)), sources)
     except (CC.CompareError, OSError, ValueError, KeyError) as e:
         print("unit_scope: %s" % e, file=sys.stderr)
         return 2
