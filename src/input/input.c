@@ -355,88 +355,123 @@ int fd2_wait_input_with_dialog_repaint(uint32 menu_state,
 /* ----------------------------------------------------------------
  * fd2_wait_for_input_dialog_with_blink @ 0x16C57
  *
- * Wait for key while animating portrait blink (random 2..31 tick
- * interval) and optional ▼ arrow (toggles sprite 0x12/0x13 every
- * 3 ticks). Ends with INT 16h + scancode remap.
+ * Waits for a key under a portrait dialog box, keeping the speaker
+ * portrait blinking and, when animated_cursor_mode is 1, animating the
+ * prompt arrow below the dialog text. The callers pass 0 or 1; any value
+ * other than 1 draws no arrow, the portrait blinks either way.
+ *
+ * The loop polls the BIOS keyboard buffer and calls
+ * fd2_update_palette_cycle_anim on every pass. It takes one animation
+ * step when the signed 16-bit difference between the current tick and
+ * the tick saved at the previous step is at least 2 (0x16D15):
+ *
+ *  - Prompt arrow (mode 1 only): before the loop UI_SPRITE_PROMPT_ARROW
+ *    is drawn; every third step switches to the other of its
+ *    UI_PROMPT_ARROW_FRAME_COUNT frames (0x16D22). When a key arrives,
+ *    UI_SPRITE_FRAME_FILL is drawn 5 rows higher and covers the arrow.
+ *  - Eye blink: the countdown is fd2_advance_rng_state() %
+ *    PORTRAIT_EYE_OPEN_RANDOM_STEPS + PORTRAIT_EYE_OPEN_BASE_STEPS (2..31).
+ *    Each step takes the old value and decrements it; when the old value
+ *    was 0 the eyes-closed frame (portrait frame 3) is painted, so the
+ *    eyes stay open for countdown + 1 steps. The next step paints frame 0
+ *    again and draws a new countdown.
+ *
+ * Where the arrow goes: the text area starts at column 15, row 9 of the
+ * screen when the portrait is at DIALOG_PORTRAIT_POS_TOP, else at column
+ * 95, row 119; inside it the arrow cell is at row 57, column 96 when
+ * data_fd2_battle_tile_map_ptr is non-zero (in-battle layout), else at
+ * column 48.
+ *
+ * The key is then read with INT 16h AH=10h into data_fd2_input_int16_regs
+ * (ASCII in data_fd2_input_last_key_pressed, scancode in
+ * data_fd2_input_key_input_mode); keypad Enter and Insert become Enter
+ * and Delete becomes Esc.
+ *
+ * Returns the resulting scancode.
  * ---------------------------------------------------------------- */
 int fd2_wait_for_input_dialog_with_blink(uint32 animated_cursor_mode)
 {
-    uint8 blink_state;
+    uint8 eyes_closed;
     uint32 arrow_sprite_idx;
-    uint32 arrow_anim_div;
-    uint32 blink_period;
-    uint32 pos_offset;
-    uint32 saved_tick;
-    int blink_countdown;
+    uint32 arrow_step_count;
+    uint32 arrow_cell_offset;
+    uint32 text_area_base;
+    int16 last_step_tick;
+    uint16 current_tick;
+    int eye_open_countdown;
     uint32 rng_val;
-    int old_cd;
+    int old_countdown;
 
-    blink_state = 0;
+    eyes_closed = 0;
     arrow_sprite_idx = UI_SPRITE_PROMPT_ARROW;
-    arrow_anim_div = 0;
+    arrow_step_count = 0;
 
-    blink_period = 57 * SCREEN_PITCH + 96;
+    arrow_cell_offset = 57 * SCREEN_PITCH + 96;
     if (data_fd2_battle_tile_map_ptr == 0) {
-        blink_period = 57 * SCREEN_PITCH + 48;
+        arrow_cell_offset = 57 * SCREEN_PITCH + 48;
     }
 
-    saved_tick = (uint32)(uint16)BIOS_TICK_WORD;
+    last_step_tick = (int16)BIOS_TICK_WORD;
     rng_val = fd2_advance_rng_state();
-    blink_countdown = (int)(rng_val % (int)PORTRAIT_EYE_OPEN_RANDOM_STEPS) + PORTRAIT_EYE_OPEN_BASE_STEPS;
+    /* Signed remainder, as the original (0x16CA5 SAR EDX,0x1F, 0x16CA8
+       IDIV); the generator returns 0..0xFFFF, so the result is the same. */
+    eye_open_countdown = (int)rng_val % (int)PORTRAIT_EYE_OPEN_RANDOM_STEPS + PORTRAIT_EYE_OPEN_BASE_STEPS;
 
     if (data_fd2_dialog_active_portrait_blit_offset == DIALOG_PORTRAIT_POS_TOP) {
-        pos_offset = PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 15, 9);
+        text_area_base = PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 15, 9);
     } else {
-        pos_offset = PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119);
+        text_area_base = PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119);
     }
 
     if (animated_cursor_mode == 1) {
         fd2_blit_sheet_sprite_at_offset(
-            pos_offset + blink_period + 5 * SCREEN_PITCH, SCREEN_PITCH,
+            text_area_base + arrow_cell_offset + 5 * SCREEN_PITCH, SCREEN_PITCH,
             data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_PROMPT_ARROW);
     }
 
     while (fd2_check_keyboard_buffer_nonempty() == 0) {
         fd2_update_palette_cycle_anim();
-        if ((int)(int16)(uint16)BIOS_TICK_WORD
-            - (int)(int16)(uint16)saved_tick >= 2) {
+        /* Read into a local first: the original loads the word into AX
+           and sign-extends it with CWDE (0x16D0A-0x16D0D). */
+        current_tick = BIOS_TICK_WORD;
+        if ((int16)current_tick - last_step_tick >= 2) {
 
             if (animated_cursor_mode == 1) {
-                arrow_anim_div++;
-                if (arrow_anim_div == 3) {
-                    arrow_anim_div = 0;
+                arrow_step_count++;
+                if (arrow_step_count == 3) {
+                    arrow_step_count = 0;
                     arrow_sprite_idx++;
                     if (arrow_sprite_idx == UI_SPRITE_PROMPT_ARROW + UI_PROMPT_ARROW_FRAME_COUNT) {
                         arrow_sprite_idx = UI_SPRITE_PROMPT_ARROW;
                     }
                     fd2_blit_sheet_sprite_at_offset(
-                        pos_offset + blink_period + 5 * SCREEN_PITCH,
+                        text_area_base + arrow_cell_offset + 5 * SCREEN_PITCH,
                         SCREEN_PITCH,
                         data_fd2_ui_anim_sprite_sheet_ptr,
                         arrow_sprite_idx);
                 }
             }
 
-            if (blink_state != 0) {
+            if (eyes_closed != 0) {
                 fd2_paint_portrait_to_dialog_area(0);
                 rng_val = fd2_advance_rng_state();
-                blink_countdown = (int)(rng_val % (int)PORTRAIT_EYE_OPEN_RANDOM_STEPS) + PORTRAIT_EYE_OPEN_BASE_STEPS;
-                blink_state = 0;
+                eye_open_countdown = (int)rng_val % (int)PORTRAIT_EYE_OPEN_RANDOM_STEPS + PORTRAIT_EYE_OPEN_BASE_STEPS;
+                eyes_closed = 0;
             } else {
-                old_cd = blink_countdown;
-                blink_countdown--;
-                if (old_cd == 0) {
+                old_countdown = eye_open_countdown;
+                eye_open_countdown--;
+                if (old_countdown == 0) {
                     fd2_paint_portrait_to_dialog_area(3);
-                    blink_state = 1;
+                    eyes_closed = 1;
                 }
             }
-            saved_tick = (uint32)(uint16)BIOS_TICK_WORD;
+            last_step_tick = (int16)BIOS_TICK_WORD;
         }
     }
 
     if (animated_cursor_mode == 1) {
         fd2_blit_sheet_sprite_at_offset(
-            pos_offset + blink_period, SCREEN_PITCH,
+            text_area_base + arrow_cell_offset, SCREEN_PITCH,
             data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_FRAME_FILL);
     }
 
