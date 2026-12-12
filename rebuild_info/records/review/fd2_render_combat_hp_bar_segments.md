@@ -1,0 +1,15 @@
+# fd2_render_combat_hp_bar_segments
+
+判斷者：agent
+
+| asm | src | 判斷 | 理由 |
+| --- | --- | --- | --- |
+| 0001e739-0001e753 | src/gfx/rndscene.c:821-830 | 行為相同 | 編譯器序言 `PUSH 0x24`、`CALL __CHK`（0x36CD7）的堆疊探測，保存 EBX／ESI／EDI／EBP，沒有堆疊框架。cdecl 堆疊參數：`MOV EDI,[ESP+0x14]` 載入入口 +4 的 `dst_addr`、`MOV ESI,[ESP+0x18]` 載入入口 +8 的 `stride`、`MOV EBP,[ESP+0x1C]` 載入入口 +0xC 的 `filled_count`（src/ 存成 int32 的 `filled`，同一個暫存器），三者整個函式留在暫存器。`XOR EBX,EBX` 是 `col = 0`（int32，放在 EBX）。重建版的探測量與四條指令相同 |
+| 0001e755-0001e757 | src/gfx/rndscene.c:831 | 行為相同 | `TEST EBP,EBP`／`JLE 0x1E7C2` 是 `filled > 0` 的有號比較（`filled_count` 在 0x80000000 以上時走空條分支），不成立時跳到 `else` 的空條迴圈。重建版相同，填滿分支同樣排在跳躍之後 |
+| 0001e759-0001e770 | src/gfx/rndscene.c:832-835 | 行為相同 | 由右而左推入 `UI_SPRITE_HP_BAR_START`（0x17）、`[0x53A81]`（fixup 指向 data_fd2_ui_anim_sprite_sheet_ptr，dword）、`stride`（ESI）、`dst_addr`（EDI），`CALL 0x1685C` 呼叫 fd2_blit_sheet_sprite_at_offset（cdecl 4 個 dword 參數），`ADD ESP,0x10` 由呼叫者清除，回傳值不用。`MOV EBX,0x1` 是 `col = 1`，`JMP 0x1E785` 先跳到迴圈測試（`for` 的「遞增在測試之前」排列）。重建版相同 |
+| 0001e772-0001e78a | src/gfx/rndscene.c:835-839 | 行為相同 | 填滿中段迴圈：本體推入 `UI_SPRITE_HP_BAR_MIDDLE`（0x18）、精靈表指標、`stride`、`EAX`，呼叫 fd2_blit_sheet_sprite_at_offset 後清除 0x10；`INC EBX` 是 `col++`；`LEA EAX,[EDI+EBX*1]` 是 `dst_addr + col`（無號 32 位元加法，int32 的 `col` 轉成 uint32），`CMP EBX,EBP`／`JL` 是 `col < filled` 的有號比較。`filled` 為 1 時本體 0 次；沒有上限，`filled` 大於 `HP_BAR_FULL_SEGMENTS` 時畫到第 0x46 欄以外。離開時 `col` 等於 `filled`（`filled` ≥ 1），EAX 留著 `dst_addr + col`。重建版相同 |
+| 0001e78c-0001e79b | src/gfx/rndscene.c:840-842 | 行為相同 | 推入 `UI_SPRITE_HP_BAR_END`（0x19）、精靈表指標、`stride`、迴圈留下的 `EAX`（`dst_addr + col`），呼叫 fd2_blit_sheet_sprite_at_offset 後清除 0x10。src/ 重新寫出 `dst_addr + col`，編譯器沿用迴圈測試算好的 EAX。重建版相同 |
+| 0001e79e-0001e7a1 | src/gfx/rndscene.c:843-845 | 行為相同 | `CMP EBP,0x46`／`JGE 0x1E7F1` 是 `filled >= (int)HP_BAR_FULL_SEGMENTS` 的有號比較，成立時跳到結尾的 POP 與 RET，不畫空段與右端蓋。enum 常數轉成 int 與 int32 比較，跳躍是有號的。重建版相同 |
+| 0001e7a3-0001e7c0 | src/gfx/rndscene.c:846-860 | 行為相同 | 填滿分支的空段迴圈：`MOV EDX,EBX` 是 `prev_col = col`，`INC EBX` 是 `col++`，`LEA EAX,[EDI+EBX*1]` 是 `col_addr = dst_addr + col`，`CMP EDX,0x45`／`JGE 0x1E7DF` 是 `prev_col >= (int)HP_BAR_FULL_SEGMENTS - 1` 的有號比較，成立時帶著 EAX 跳到共用的右端蓋；否則推入 `UI_SPRITE_BAR_EMPTY`（0x1D）、精靈表指標、`stride`、`col_addr`，呼叫 fd2_blit_sheet_sprite_at_offset 後清除 0x10，`JMP 0x1E7A3` 跳回。進入時 `col` = `filled`（1～0x45），空段畫在第 `filled`+1～0x45 欄，離開時 `col_addr` = `dst_addr + 0x46`；`filled` = 0x45 時本體 0 次。重建版相同 |
+| 0001e7c2-0001e7dd | src/gfx/rndscene.c:861-872 | 行為相同 | 空條分支（`filled` ≤ 0，`col` 仍是 0x1E753 設的 0）：`LEA EAX,[EDI+EBX*1]` 是 `col_addr = dst_addr + col`，`CMP EBX,0x45`／`JGE 0x1E7DF` 是 `col >= (int)HP_BAR_FULL_SEGMENTS - 1` 的有號比較，成立時帶著 EAX 跳到共用的右端蓋；否則推入 `UI_SPRITE_BAR_EMPTY`（0x1D）、精靈表指標、`stride`、`col_addr`，呼叫 fd2_blit_sheet_sprite_at_offset 後清除 0x10，`INC EBX` 是 `col++`，`JMP 0x1E7C2` 跳回。本體固定 0x45 次（第 0～0x44 欄），離開時 `col_addr` = `dst_addr + 0x45`。重建版相同 |
+| 0001e7df-0001e7f5 | src/gfx/rndscene.c:873-876 | 行為相同 | 兩個空段迴圈共用的右端蓋：推入 `UI_SPRITE_BAR_EMPTY_END`（0x1E）、精靈表指標、`stride`、`EAX`（兩個分支最後算出的 `col_addr`），呼叫 fd2_blit_sheet_sprite_at_offset 後清除 0x10；`POP EBP`／`POP EDI`／`POP ESI`／`POP EBX` 後 `RET`（不帶 byte 數，cdecl 由呼叫者清除參數），沒有回傳值。重建版相同 |

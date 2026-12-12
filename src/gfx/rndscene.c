@@ -788,78 +788,89 @@ void fd2_render_combat_combatant_panels(uint32 xy_array_ptr, uint32 defender_idx
 /* ----------------------------------------------------------------
  * fd2_render_combat_hp_bar_segments @ 0x1E739 (3 callers)
  *
- * Draw the segmented HP bar inside a combat VS panel by blitting a
- * horizontal run of 1-pixel-wide sprite segments from the UI/anim
- * sprite sheet, advancing dst_addr by one byte per segment.
+ * Draw the HP bar of a combat panel column by column: every column is
+ * one 1-pixel-wide sprite of the UI/anim sprite sheet, blitted at
+ * dst_addr + column with fd2_blit_sheet_sprite_at_offset. stride is the
+ * destination pitch and is passed through unchanged. filled_count is the
+ * number of filled segments n; the callers scale HP so that full HP
+ * gives n = HP_BAR_FULL_SEGMENTS.
  *
- * filled_count is the number of "filled" head segments to draw:
+ *   n > 0:  column 0          UI_SPRITE_HP_BAR_START
+ *           columns 1..n-1    UI_SPRITE_HP_BAR_MIDDLE
+ *           column n          UI_SPRITE_HP_BAR_END
+ *           if n >= HP_BAR_FULL_SEGMENTS, stop here (the bar is full);
+ *           columns n+1..0x45 UI_SPRITE_BAR_EMPTY
+ *           column 0x46       UI_SPRITE_BAR_EMPTY_END
  *
- *   filled_count <= 0 (empty bar):
- *     for seg in 0..0x44:  blit sprite 0x1D (empty middle) at dst+seg
- *     then one sprite 0x1E (final right cap) at dst+0x45
+ *   n <= 0: columns 0..0x44   UI_SPRITE_BAR_EMPTY
+ *           column 0x45       UI_SPRITE_BAR_EMPTY_END
  *
- *   filled_count > 0:
- *     blit sprite 0x17 (left cap) at dst
- *     for seg in 1..filled_count-1:  blit sprite 0x18 (filled middle) at dst+seg
- *     blit sprite 0x19 (fill right cap) at dst+filled_count
- *     if filled_count > 0x45: return     (exceeds max width, no final cap)
- *     for the remaining middles up to seg 0x45: blit sprite 0x1D (empty middle)
- *     then one sprite 0x1E (final right cap)
+ * So a bar with n > 0 spans columns 0..HP_BAR_FULL_SEGMENTS, while the
+ * empty bar has no left end and ends one column earlier. n is compared
+ * signed, and the filled-middle loop has no upper bound: n above
+ * HP_BAR_FULL_SEGMENTS draws the fill past column 0x46.
  *
- * Both the empty-bar loop exit and the filled-bar empty-middle loop
- * break fall through to a single trailing sprite-0x1E blit whose dst
- * is the last computed dst_addr + segment index (asm: shared EAX held
+ * Both empty-segment loops end in the same right-end blit, at the
+ * column address the loop computed last (the original keeps it in EAX
  * across the merge at 0x1E7DF).
  *
- * Sprite encoding (UI/anim sheet, sprite_idx):
- *   0x17 left cap | 0x18 filled middle | 0x19 fill right cap
- *   0x1D empty middle | 0x1E final right cap
- * Bar max width = 0x45 (69) segments.
- *
- * Callers: fd2_render_combat_combatant_panels,
- *          fd2_render_combatant_hp_bar_proportional,
- *          fd2_animate_combat_hit_with_hp_drain.
+ * No return value. Callers: fd2_render_combat_combatant_panels,
+ * fd2_render_combatant_hp_bar_proportional,
+ * fd2_animate_combat_hit_with_hp_drain.
  * ---------------------------------------------------------------- */
 void fd2_render_combat_hp_bar_segments(uint32 dst_addr, uint32 stride,
                                        uint32 filled_count)
 {
-    uint32 seg_addr;
-    uint32 seg;
+    uint32 col_addr;         /* address of the column drawn next */
+    int32 filled;
+    int32 col;
+    int32 prev_col;
 
-    seg = 0;
-    if ((int32)filled_count < 1) {
-        for (; seg_addr = dst_addr + seg, (int32)seg < (int)HP_BAR_FULL_SEGMENTS - 1; seg = seg + 1) {
-            fd2_blit_sheet_sprite_at_offset(seg_addr, stride,
+    filled = (int32)filled_count;
+    col = 0;
+    if (filled > 0) {
+        fd2_blit_sheet_sprite_at_offset(dst_addr, stride,
+                                        data_fd2_ui_anim_sprite_sheet_ptr,
+                                        UI_SPRITE_HP_BAR_START);
+        for (col = 1; col < filled; col++) {
+            fd2_blit_sheet_sprite_at_offset(dst_addr + col, stride,
+                                            data_fd2_ui_anim_sprite_sheet_ptr,
+                                            UI_SPRITE_HP_BAR_MIDDLE);
+        }
+        fd2_blit_sheet_sprite_at_offset(dst_addr + col, stride,
+                                        data_fd2_ui_anim_sprite_sheet_ptr,
+                                        UI_SPRITE_HP_BAR_END);
+        if (filled >= (int)HP_BAR_FULL_SEGMENTS) {
+            return;
+        }
+        /* col starts at the column of the fill's right end; the empty
+         * segments follow it up to column HP_BAR_FULL_SEGMENTS - 1. The
+         * test on the column before the step keeps the original's
+         * MOV EDX,EBX / INC EBX / CMP EDX,0x45 (0x1E7A3). */
+        for (;;) {
+            prev_col = col;
+            col++;
+            col_addr = dst_addr + col;
+            if (prev_col >= (int)HP_BAR_FULL_SEGMENTS - 1) {
+                break;
+            }
+            fd2_blit_sheet_sprite_at_offset(col_addr, stride,
                                             data_fd2_ui_anim_sprite_sheet_ptr,
                                             UI_SPRITE_BAR_EMPTY);
         }
     } else {
-        fd2_blit_sheet_sprite_at_offset(dst_addr, stride,
-                                        data_fd2_ui_anim_sprite_sheet_ptr,
-                                        UI_SPRITE_HP_BAR_START);
-        for (seg = 1; (int32)seg < (int32)filled_count; seg = seg + 1) {
-            fd2_blit_sheet_sprite_at_offset(dst_addr + seg, stride,
-                                            data_fd2_ui_anim_sprite_sheet_ptr,
-                                            UI_SPRITE_HP_BAR_MIDDLE);
-        }
-        fd2_blit_sheet_sprite_at_offset(dst_addr + seg, stride,
-                                        data_fd2_ui_anim_sprite_sheet_ptr,
-                                        UI_SPRITE_HP_BAR_END);
-        if ((int)HP_BAR_FULL_SEGMENTS - 1 < (int32)filled_count) {
-            return;
-        }
         for (;;) {
-            seg_addr = dst_addr + seg + 1;
-            if ((int)HP_BAR_FULL_SEGMENTS - 2 < (int32)seg) {
+            col_addr = dst_addr + col;
+            if (col >= (int)HP_BAR_FULL_SEGMENTS - 1) {
                 break;
             }
-            fd2_blit_sheet_sprite_at_offset(seg_addr, stride,
+            fd2_blit_sheet_sprite_at_offset(col_addr, stride,
                                             data_fd2_ui_anim_sprite_sheet_ptr,
                                             UI_SPRITE_BAR_EMPTY);
-            seg = seg + 1;
+            col++;
         }
     }
-    fd2_blit_sheet_sprite_at_offset(seg_addr, stride,
+    fd2_blit_sheet_sprite_at_offset(col_addr, stride,
                                     data_fd2_ui_anim_sprite_sheet_ptr,
                                     UI_SPRITE_BAR_EMPTY_END);
 }
