@@ -6553,23 +6553,32 @@ Adds compound lose condition on top of fd2_check_battle_end_condition:
        display_dialog_scene(_current_chapter_text, page=2, ...) + game_event_flag = 1.
 
 === 000208cf [PLATE]
-fd2_chapter_18_post_action — Chapter 18 turn-cycle post-action handler.
+fd2_chapter_18_post_action @ 0x208CF  (dispatched, 0 direct callers)
 
-Dispatched via per_chapter_post_action_handler[17] @ 0x51B19.
+Chapter 18 (CH18, 遙遠的彼岸) turn-cycle post-action handler. Reached
+only through data_fd2_chapter_post_action_handler_table[17] (entry @
+0x51B5D), indexed by data_fd2_chapter_current_chapter_id. Every dispatch
+site pushes one cdecl argument and cleans it afterwards; the body never
+reads it.
 
-NOTE: This chapter does NOT call fd2_check_battle_end_condition — implements
-full win/lose logic itself.
+Unlike the other handlers in this file, it does not call the default
+fd2_check_battle_end_condition: the whole win/lose decision is made here
+with two independent writes to data_fd2_battle_end_code, in this order:
 
-Logic:
-  If runtime_char[0] OR runtime_char[0x10] OR runtime_char[0x11] dead:
-    game_event_flag @ 0x53ECC = 1 (LOSE).
-  If runtime_char[0x34] dead:
-    game_event_flag = 2 (WIN — overrides previous LOSE due to fall-through).
+  1. If runtime_char[0] (索爾), runtime_char[0x10] (約拿) or
+     runtime_char[0x11] (蘭斯洛特) is dead, write BATTLE_END_DEFEAT.
+     The || short-circuits exactly like the original: each slot is
+     checked only while the slots before it are alive.
+  2. If runtime_char[0x34] (the 黑暗騎士 leading the enemy) is dead,
+     write BATTLE_END_VICTORY. This check always runs after step 1, so
+     when both hold in the same call the code left behind is
+     BATTLE_END_VICTORY.
 
-Semantics: Chapter 18 objective is to kill char[0x34] (boss). The fall-through
-means killing boss = win regardless of NPC deaths; failing to protect
-chars[0/0x10/0x11] without killing boss = lose. The "win-overrides-loss" pattern
-is intentional FD2 design (kill the boss before allies fall, you still win).
+Slots 0x10, 0x11 and 0x34 are spawn records 0, 1 and 0x24 of the
+chapter's deployment data: the battle-start spawn group is appended in
+record order after the chapter's 16 party slots. The four slot
+numbers stay literal: they come from the chapter's deployment order and
+have no reusable name.
 
 === 00020926 [PLATE]
 fd2_chapter_19_post_action — Chapter 19 turn-cycle post-action handler.
