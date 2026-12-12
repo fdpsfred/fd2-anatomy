@@ -1,6 +1,6 @@
-d0499f6159e26a04c877936b7ee391a9731504df1e1fb38ab88a45ea875c7a96
+2e11a662986a6cc51a008810f25eb12a9054d1969e8a4c62f6d1cfd29fa359b6
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
-# 合併佇列寫入：主線合併 fd2_render_horizontal_bar_segments 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_render_horizontal_bar_segments` 的 commit 與它送件的機器碼比對。
+# 合併佇列寫入：主線合併 fd2_render_decimal_number_to_buffer 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_render_decimal_number_to_buffer` 的 commit 與它送件的機器碼比對。
 # ADVANCED 2026-12-09 (second): the merged stage-3 units looked at again under WPP386. Seven
 #   functions rewritten toward the original's instructions, behaviour unchanged:
 #   fd2_ai_score_item_use (0x1567E), fd2_blit_animated_tile_at_pos (0x12AC6),
