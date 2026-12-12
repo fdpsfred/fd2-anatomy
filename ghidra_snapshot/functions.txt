@@ -1099,7 +1099,9 @@
     var EAX:4 | /uint | allowed_types
     var EAX:4 | /uint | item_entry
     var EAX:4 | /uint | slot
-0001c220 | 0x49 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_give_item_to_first_player_char(uint param_1)
+0001c220 | 0x49 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_give_item_to_first_player_char(uint item_id)
+    var EAX:4 | /undefined4 | add_result
+    var EBX:4 | /undefined4 | char_idx
 0001c269 | 0x71 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_build_usable_spell_list(uint char_idx, uint out_buf)
     var EAX:4 | /int | bit_idx
     var EBX:4 | /int | spell_count

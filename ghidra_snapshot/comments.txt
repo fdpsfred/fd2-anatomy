@@ -4724,20 +4724,20 @@ Callers use the result as a boolean: fd2_equip_unequip_inventory_menu
 (0x1C068, TEST EAX,EAX) and fd2_run_buy_item_menu (0x2F128, CMP EAX,1).
 
 === 0001c220 [PLATE]
-fd2_give_item_to_first_player_char(item_id) — 把指定 item 加給「第一個 bTeam==2 (玩家方) 且背包有空 slot」的角色.
+fd2_give_item_to_first_player_char @ 0x1C220  (2 callers)
 
-  for char_idx in 0..party_member_count:
-    if runtime_char_array[char_idx].bTeam == 2:
-       if fd2_add_item_to_inventory(char_idx, item_id) != -1:   // 找到空 slot
-          return                                                 // 成功 → 退出
-    // 否則 (該玩家滿) 繼續找下一個
-  return     // 全玩家滿 → 靜默失敗
+Put item_id into the backpack of the first TEAM_PLAYER unit that still
+has an empty slot. Walks the runtime char array from index 0 to
+data_fd2_battle_runtime_char_count - 1, skips units of other teams,
+and returns as soon as fd2_add_item_to_inventory places the item
+(anything but INVENTORY_ADD_FULL). When every player unit's backpack
+is full the item is not given and nothing is shown.
 
-bTeam 編碼: 0=敵方, 1=NPC 中立, 2=玩家方.
-fd2_add_item_to_inventory 回傳 -1 = 背包全滿，1 = 成功加入.
+Callers: fd2_chapter_02_end (ITEM_POWER_POTION) and
+fd2_chapter_21_end (ITEM_SKY_KEY).
 
-Callers (2): fd2_chapter_02_end (劇情贈與), fd2_chapter_21_end (天空之鑰隱藏關鑰匙).
-System=inventory / chapter_event (劇情自動配給輔助函式).
+The array pointer is read from the global on every pass, not kept in
+a local: the original reloads it after each call (0x1C247).
 
 === 0001c269 [PLATE]
 fd2_build_usable_spell_list(char_idx, out_buf) @ 0x1c269
