@@ -441,80 +441,66 @@ uint32 fd2_play_dialog_open_animation(uint32 pos_x, uint32 pos_y, uint32 dst_ori
 }
 
 /* ----------------------------------------------------------------
- * fd2_close_dialog_panels_then_slide_out_to_cursor @ 0x16B43 (1 caller)
+ * fd2_close_dialog_panels_then_slide_out_to_cursor @ 0x16B43
  *
- * Tear down the open dialog's 5 layered frame buffers, then
- * optionally retract the panel back toward the battle cursor.
+ * Close a dialog box opened by fd2_play_dialog_open_animation: take the
+ * frame down stage by stage, then fly the box marker back to the
+ * cursor tile.
  *
- * anim_handle is the restore handle returned by
- * fd2_play_dialog_open_animation: a pointer to the 5-entry layer
- * save-buffer array. slot_offset is the portrait slot offset the
- * caller (fd2_display_dialog_scene) tracked for the open box (0 / 2 /
- * 0x70); it doubles as the panel's resting screen-Y column for the
- * retract slide.
+ * open_box is the value fd2_play_dialog_open_animation returned, the
+ * address of the DIALOG_FRAME_LAYER_COUNT buffers it saved the dialog
+ * band into before each frame stage. Layers 4 to 1 are restored to the
+ * screen and freed from the last to the second, 10 ms apart, then
+ * layer 0 without a pause, which gives back the screen as it was
+ * before the box opened.
  *
- * Phase 1: reverse-order cleanup of layers 4..1 (10ms pause between
- * each), then a final cleanup of layer 0.
- *
- * Phase 2 (only when slot_offset != 0): slide the dialog sprite from
- * its resting position (screen X=5, Y=slot_offset) back to the battle
- * cursor pixel (cursor_x*0x18+4, cursor_y*0x18+4) over
- * (cursor_x + cursor_y) frames, reusing layer slot 0 as a transient
- * save buffer for each frame.
- *
- * Exact directional inverse of the open animation's slide-in
- * (fd2_play_dialog_open_animation): that runs cursor -> (5,
- * slot_offset); this runs (5, slot_offset) -> cursor, and closes the
- * frame layers in reverse-Z order over the same step count.
- *
- * Note: the per-frame blit passes the local '5 - ...' interpolant as
- * sheet_base (arg4, screen X) and the local 'slot_offset - ...'
- * interpolant as sprite_idx (arg5, screen Y) -- the mirror of the
- * open animation's argument pairing.
+ * box_row is the screen row of the box, the dst_origin the caller gave
+ * the open animation. When it is not 0, sprite 0 of the UI sheet is
+ * drawn in steps + 1 places on the line from (WIDE_PANEL_MARGIN,
+ * box_row) to the cursor tile's pixel, 10 ms each, steps being the
+ * cursor's screen column plus row: the open animation's flight in
+ * reverse. With box_row 0 or the cursor in the top left tile there is
+ * no flight. Entry 0 of open_box holds each place's save buffer, so it
+ * is left pointing at the last, already freed, one.
  * ---------------------------------------------------------------- */
-void fd2_close_dialog_panels_then_slide_out_to_cursor(uint32 anim_handle,
-                                              uint32 slot_offset)
+void fd2_close_dialog_panels_then_slide_out_to_cursor(uint32 open_box, uint32 box_row)
 {
-    uint32 *layer_ptr_array;
-    int     slot;
-    int     src_x_px;
-    int     src_y_px;
-    int     total_frames;
-    int     frame;
-    int     interp_y;
-    int     interp_x;
-    uint32  sprite_addr;
-    uint8  *sheet;
+    saved_screen_block_header **layers;
+    int layer;
+    int end_x;
+    int end_y;
+    int steps;
+    int step;
+    int x;
+    int y;
+    uint32 sprite;
 
-    layer_ptr_array = (uint32 *)anim_handle;
+    layers = (saved_screen_block_header **)open_box;
 
-    for (slot = DIALOG_FRAME_LAYER_COUNT - 1; slot > 0; slot--) {
-        fd2_cleanup_dialog_sprite_buffer((saved_screen_block_header *)layer_ptr_array[slot], SCREEN_BASE, SCREEN_PITCH);
+    for (layer = DIALOG_FRAME_LAYER_COUNT - 1; layer > 0; layer--) {
+        fd2_cleanup_dialog_sprite_buffer(layers[layer], SCREEN_BASE, SCREEN_PITCH);
         delay(10);
     }
-    fd2_cleanup_dialog_sprite_buffer((saved_screen_block_header *)layer_ptr_array[0], SCREEN_BASE, SCREEN_PITCH);
+    /* layer is 0 here: indexing with it reuses the address the loop test
+       computed (0x16B7E-0x16B93). */
+    fd2_cleanup_dialog_sprite_buffer(layers[layer], SCREEN_BASE, SCREEN_PITCH);
 
-    if (slot_offset != 0) {
-        src_x_px     = (int)(data_fd2_battle_cursor_screen_x * TILE_SIZE);
-        src_y_px     = (int)(data_fd2_battle_cursor_screen_y * TILE_SIZE);
-        total_frames = (int)(data_fd2_battle_cursor_screen_x +
-                             data_fd2_battle_cursor_screen_y);
-        if (total_frames != 0) {
-            for (frame = 0; frame <= total_frames; frame++) {
-                interp_y = (int)WIDE_PANEL_MARGIN - (((int)WIDE_PANEL_MARGIN - (src_x_px + BATTLE_VIEW_SCREEN_X)) * frame) / total_frames;
-                interp_x = (int)slot_offset -
-                           (((int)slot_offset - (src_y_px + BATTLE_VIEW_SCREEN_Y)) * frame)
-                               / total_frames;
-                sheet = (uint8 *)data_fd2_ui_anim_sprite_sheet_ptr;
-                sprite_addr = data_fd2_ui_anim_sprite_sheet_ptr +
-                              (uint32)(*(int16 *)(sheet + 6));
-                layer_ptr_array[0] =
-                    (uint32)fd2_blit_indexed_sprite_with_alloc(
-                                sprite_addr, SCREEN_BASE, SCREEN_PITCH,
-                                (uint32)interp_y, (uint32)interp_x);
+    if (box_row != 0) {
+        /* The cursor tile's screen pixel, where the flight ends. */
+        end_x = (int)(data_fd2_battle_cursor_screen_x * TILE_SIZE + BATTLE_VIEW_SCREEN_X);
+        end_y = (int)(data_fd2_battle_cursor_screen_y * TILE_SIZE + BATTLE_VIEW_SCREEN_Y);
+        steps = (int)(data_fd2_battle_cursor_screen_x + data_fd2_battle_cursor_screen_y);
+        if (steps != 0) {
+            for (step = 0; step <= steps; step++) {
+                x = (int)WIDE_PANEL_MARGIN - ((int)WIDE_PANEL_MARGIN - end_x) * step / steps;
+                y = (int)box_row - ((int)box_row - end_y) * step / steps;
+                /* The sheet pointer is the left operand of the sum (0x16C0C-0x16C16). */
+                sprite = data_fd2_ui_anim_sprite_sheet_ptr;
+                sprite = sprite + *(int16 *)(sprite + sizeof(tile_sheet_header));    /* offset of sprite 0 */
+                layers[0] = fd2_blit_indexed_sprite_with_alloc(sprite, SCREEN_BASE, SCREEN_PITCH,
+                                                               (uint32)x, (uint32)y);
                 delay(10);
-                fd2_cleanup_dialog_sprite_buffer((saved_screen_block_header *)layer_ptr_array[0],
-                                                 SCREEN_BASE, SCREEN_PITCH);
+                fd2_cleanup_dialog_sprite_buffer(layers[0], SCREEN_BASE, SCREEN_PITCH);
             }
         }
     }

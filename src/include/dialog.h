@@ -293,7 +293,7 @@ uint32 fd2_display_dialog_scene(uint32 text_base, uint32 page_idx, uint32 render
 uint32 fd2_play_dialog_open_animation(uint32 pos_x, uint32 pos_y, uint32 dst_origin);
 void fd2_assemble_dialog_frame_layered(uint32 dst, uint32 pitch, uint32 col_offset, int row_offset, int n_cols, int n_rows);
 void fd2_scroll_portrait_dialog_text_up_one_line(void);
-void fd2_close_dialog_panels_then_slide_out_to_cursor(uint32 anim_handle, uint32 slot_offset);
+void fd2_close_dialog_panels_then_slide_out_to_cursor(uint32 open_box, uint32 box_row);
 void fd2_portrait_blink_animation_step(void);
 void fd2_show_portrait_dialog_with_input(uint32 portrait_id, uint32 text_idx);
 void fd2_cleanup_dialog_sprite_buffer(saved_screen_block_header *saved_block, uint32 dst,
