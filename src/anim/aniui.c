@@ -835,20 +835,21 @@ void fd2_cinematic_warp_char_to_tile(uint32 char_id, uint32 tile_x, uint32 tile_
 /* ----------------------------------------------------------------
  * fd2_animate_palette_flash_pulse_white @ 0x35E5A (7 callers)
  *
- * Pulse-white palette flash effect. The whole DAC (indices 0..0xFF) is
- * brightened toward white, held at peak, then faded back, via the real
- * fd2_set_vga_palette_range_with_add (port 0x3C8/0x3C9 writes).
+ * Pulse-white palette flash. Rewrites the whole DAC (indices
+ * 0..VGA_DAC_LAST_INDEX) from the base palette with a growing brightness
+ * amount until every component clamps at VGA_DAC_COMPONENT_MAX (white),
+ * holds there, then steps the amount back down to the base palette:
  *
- *   Fade UP:   brightness 0..0x3F  (64 steps, 8ms each = 512ms)
- *   Hold:      delay(400)  (400ms at peak brightness)
- *   Fade DOWN: brightness 0x3E..0  (63 steps, 8ms each = 504ms)
+ *   Fade up:   amount 0..VGA_DAC_COMPONENT_MAX     (64 steps, delay(8) each)
+ *   Hold:      delay(400)
+ *   Fade down: amount VGA_DAC_COMPONENT_MAX - 1..0 (63 steps, delay(8) each;
+ *              the peak was already written by the last fade-up step)
  *
- * Total duration ~1.4s. Used for dramatic endgame transitions;
- * all 7 call sites are in the ch29/ch30 endgame cinematics.
+ * About 1.4 s in total. All callers are ch29/ch30 endgame cinematics.
  *
- * Cdecl, no params, void return. EBX is the loop counter (callee-saved).
- * The binary's __CHK(0x14) stack-probe prologue is compiler-generated
- * and omitted here.
+ * Cdecl, no params, void return. Both loop counters live in EBX
+ * (signed compares: JL at 0x35E87, TEST/JGE at 0x35EB8). The binary's
+ * __CHK(0x14) stack-probe prologue is compiler-generated and omitted here.
  *
  * Callers:
  *   fd2_chapter_29_end                                 @ 0x25682, 0x25694, 0x256A6
@@ -857,15 +858,15 @@ void fd2_cinematic_warp_char_to_tile(uint32 char_id, uint32 tile_x, uint32 tile_
  * ---------------------------------------------------------------- */
 void fd2_animate_palette_flash_pulse_white(void)
 {
-    uint32 brightness;
+    int brightness;
 
-    for (brightness = 0; (int32)brightness < (int)VGA_DAC_LEVEL_COUNT; brightness++) {
-        fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, brightness);
+    for (brightness = 0; brightness < VGA_DAC_LEVEL_COUNT; brightness++) {
+        fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, (uint32)brightness);
         delay(8);
     }
     delay(400);
-    for (brightness = VGA_DAC_COMPONENT_MAX - 1; -1 < (int32)brightness; brightness--) {
-        fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, brightness);
+    for (brightness = VGA_DAC_COMPONENT_MAX - 1; brightness >= 0; brightness--) {
+        fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, (uint32)brightness);
         delay(8);
     }
 }
