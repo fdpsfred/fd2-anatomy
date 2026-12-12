@@ -16962,17 +16962,35 @@ sets data_fd2_battle_end_code to BATTLE_END_VICTORY once all three are
 nonzero (CMP byte ptr [EAX+0x14],0 @ 0x20B8D).
 
 === 00035ee6 [PLATE]
-Chapter event handler — dispatch idx 0x4F from per-event handler table at 0x51B91. Triggered in chapter 29 at turn-event slot 2 (turn=0xFF / phase=0). Category: RNG-driven state mutator + turn-event scheduler.
-Sequence:
-  _tile_event_data_table[+9] = turn_counter + 1                            -- schedule next turn event
-  iVar1 = fd2_advance_rng_state()                                          -- get next RNG value
-  base = tile_event_consumed_flags[0x15]                                   -- party_member_count - 3 (primed by handler_4C)
-  fd2_mark_char_acted_this_turn((iVar1 % 3) + base)                        -- skip-turn for char in last-3 slots, picked by RNG
-  fd2_mark_char_acted_this_turn(((iVar1 + 1) % 3) + base)                  -- and the next one (RNG+1 mod 3)
-  return.
-Effect: ch29 turn-FF — schedule next turn event, then RNG-driven skip 2 of the last 3 party members (the ones placed by handler_4C). Each turn this fires, RNG picks a different pair from the 3 candidates.
-The +9 store reads turn_counter as a single byte and increments it in 8-bit (MOV BL,[turn_counter] / INC BL) before the byte store; the (uint8) truncation reproduces that exactly. iVar1 is the return value of fd2_advance_rng_state captured in EBX (the decompiler's iVar1 = __CHK(...) is the EAX-tracking artifact; __CHK's return is unused). The % 3 is a signed IDIV, matching int % 3; the RNG value is 0..0xFFFF so the result is the same as unsigned.
-Stack frame 0x10 (__CHK). No params (1-arg cdecl dispatch ABI; arg unread).
+fd2_chapter_event_handler_4f__ch29_dyn_turn_event @ 0x35EE6
+  (1 caller: dispatch table @ 0x51B91, entry @ 0x51CCD)
+
+Entry 0x4F of data_fd2_chapter_event_handler_table. Chapter 29 holds it in
+turn_events[2] with phase TEAM_ENEMY and turn 0xFF, so it stays idle until
+fd2_chapter_event_handler_4c__ch29_major_cinematic writes the current turn
+into that turn byte; fd2_fire_chapter_turn_events_for_phase then calls it at
+the start of the enemy phase (after fd2_clear_all_chars_acted_flag) with
+event_arg 0 (PUSH 0 @ 0x1A858). Like every entry of the table it takes one
+cdecl argument; this handler does not read it.
+
+Effect: re-arm turn_events[2] for the next turn (turn counter + 1), so the
+handler runs at every enemy phase from then on, then draw one random number
+and mark two of three consecutive runtime_char slots as having acted this
+turn: start + rng % 3 and start + (rng + 1) % 3, where start is chapter
+event state byte 0x15. handler_4c sets that byte to
+data_fd2_battle_runtime_char_count - 3 right after placing spawn group 1,
+the three chapter 29 dragons (spawn records 0-2), so each enemy phase leaves
+one of the three dragons, picked at random, free to act. The 3 is the same
+count handler_4c subtracts (SUB AL,3 @ 0x35DDB).
+
+The turn byte is the low byte of the turn counter incremented in 8 bits
+(MOV BL,[0x53BEF] / INC BL @ 0x35EF4). The random number is a 16-bit value
+held in an int, so both % 3 are signed IDIVs (@ 0x35F23, 0x35F48) whose
+results equal the unsigned ones. Byte 0x15 is read again for the second
+call (@ 0x35F31-0x35F37) instead of being kept from the first read
+(@ 0x35F12), so each call reads it itself; it is written as the left
+operand of the sum because the original loads it before computing
+(rng + 1) % 3 (MOVZX ECX @ 0x35F37 before LEA EDX,[EBX+1] @ 0x35F3B).
 
 === 00035f5a [PLATE]
 fd2_chapter_event_handler_50__ch30_ai_ctrl @ 0x35F5A

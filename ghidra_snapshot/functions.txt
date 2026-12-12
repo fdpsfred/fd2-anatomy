@@ -2747,6 +2747,8 @@
 00035ebe | 0x14 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_4d__ch29_dragon_down_2(uint event_arg)
 00035ed2 | 0x14 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_4e__ch29_dragon_down_3(uint event_arg)
 00035ee6 | 0x74 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_4f__ch29_dyn_turn_event(uint event_arg)
+    var EAX:4 | /int | rng
+    var Stack[-0x8]:4 | /undefined4 | start_slot
 00035f5a | 0x15 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_50__ch30_ai_ctrl(uint stepping_char_id)
 00035f6f | 0x23 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_51__ch30_boss_defeat_pump(uint event_arg)
 00035f92 | 0xf6 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_52__ch30_major_cinematic(uint event_arg)
