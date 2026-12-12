@@ -486,29 +486,29 @@ int /* enum spell_menu_result */ fd2_spell_selection_menu_main(uint32 caster_idx
 /* ----------------------------------------------------------------
  * fd2_play_spell_palette_flash_with_sfx(spell_id) @ 0x1d6c8 (1 caller)
  *
- * Status-class spell cast effect: play the SFX that
- * fd2_load_status_effect_sfx loaded, then flash VGA DAC palette
- * index 0 four times in the spell's signature colour.
+ * Cast effect of a status-class spell (fd2_spell_selection_menu_main,
+ * between fd2_load_status_effect_sfx and the spell's handler): start
+ * sample 0 of the spell SFX bank that fd2_load_status_effect_sfx loaded,
+ * then flash VGA palette entry 0 SPELL_PALETTE_FLASH_COUNT times in the
+ * spell's flash colour.
  *
- * Each of the 4 iterations: set DAC write index to 0 (port 0x3C8),
- * write the spell's R/G/B from data_fd2_animation_spell_palette_flash_r_table,
- * _g_table and _b_table
- * (port 0x3C9 ×3), wait one BIOS tick, then reset DAC index 0 to
- * RGB(0,0,0) and wait one more tick.
+ * Each flash sets entry 0 to the spell's R/G/B (indexed by spell_id in
+ * data_fd2_animation_spell_palette_flash_r_table, _g_table, _b_table;
+ * no range check), waits one BIOS tick, sets entry 0 back to black and
+ * waits one more tick.  The sample is started once, before the loop.
  *
- * The three flash tables are adjacent 36-byte arrays (R at 0x51AAD, G at
- * 0x51AD1, B at 0x51AF5), each indexed by spell_id (0x00..0x23).
- *
- * Cdecl, 1 stack param; returns void. The binary's __CHK(0x18)
- * stack-probe prologue is compiler-injected and not part of the source.
+ * spell_id: spell number (0..SPELL_COUNT-1).
  * ---------------------------------------------------------------- */
 void fd2_play_spell_palette_flash_with_sfx(int spell_id)
 {
-    uint32 beep_iter;
+    int flash_iter;
 
+    /* Sample 0 of the spell SFX bank, played once; the bank's samples
+     * have no names of their own, so the index stays a literal. */
     fd2_play_sfx_with_handle(
         (uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 0, 1);
-    for (beep_iter = 0; (int)beep_iter < (int)SPELL_PALETTE_FLASH_COUNT; beep_iter++) {
+    for (flash_iter = 0; flash_iter < (int)SPELL_PALETTE_FLASH_COUNT; flash_iter++) {
+        /* Palette entry 0 in the spell's flash colour for one tick. */
         outp(VGA_DAC_WRITE_INDEX_PORT, 0);
         outp(VGA_DAC_DATA_PORT,
              data_fd2_animation_spell_palette_flash_r_table[spell_id]);
@@ -517,6 +517,7 @@ void fd2_play_spell_palette_flash_with_sfx(int spell_id)
         outp(VGA_DAC_DATA_PORT,
              data_fd2_animation_spell_palette_flash_b_table[spell_id]);
         fd2_wait_n_bios_ticks(1);
+        /* Back to black for one tick. */
         outp(VGA_DAC_WRITE_INDEX_PORT, 0);
         outp(VGA_DAC_DATA_PORT, 0);
         outp(VGA_DAC_DATA_PORT, 0);
