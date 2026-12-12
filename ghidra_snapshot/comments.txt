@@ -4131,10 +4131,30 @@ Globals:
 System=field_map / battle (terrain info HUD).
 
 === 0001aeb1 [PLATE]
-Renders a small "+/-NN" signed-modifier display:
-  - Positive value: blits sprite 0x83 (cyan + sign) then 2-digit number in red (0x1F)
-  - Negative value: blits sprite 0x84 (red − sign), abs() the value, then 2-digit number in red
-Used for terrain MV-cost / DEF-bonus indicators in the tile info HUD.
+fd2_render_signed_modifier_with_icon @ 0x1AEB1
+  (1 caller: fd2_render_terrain_info_hud_panel, call sites 0x1ADE4, 0x1AE02)
+
+Draw a signed modifier as a sign sprite followed by its magnitude in two
+digits. dst is the linear address of the display's top-left pixel and
+stride the destination row pitch in bytes.
+
+  modifier >= 0  sign sprite UI_SPRITE_SIGN_PLUS, value drawn as-is
+  modifier <  0  sign sprite UI_SPRITE_SIGN_MINUS; the modifier is
+                 replaced by abs(modifier), so only the magnitude is drawn
+
+The sign sprite comes from the UI sprite sheet's offset table (sheet + 6
++ index * 4) and is blitted at dst with RLE_PALETTE_OP_PASSTHROUGH. The
+magnitude is drawn 8 bytes to the right with the UI_SPRITE_DIGITS_WHITE
+digit set, 2 digits wide.
+
+The terrain info HUD calls it for the tile's attack and defense modifiers
+(data_fd2_battle_tile_attr_ap_modifier_table /
+data_fd2_battle_tile_attr_dp_modifier_table).
+
+Cdecl, 3 stack params; void return. The binary's __CHK(0x20) stack-probe
+prologue is compiler-generated and omitted here. The binary stores the
+abs() result back into the modifier's argument slot (0x1AED9) and pushes
+that slot as the value to draw (0x1AF04).
 
 === 0001af1e [PLATE]
 fd2_slide_panel_step_left_main(src_buffer, frame_idx) — Party Status Overview screen 左主面板 slide 動畫單格 frame.

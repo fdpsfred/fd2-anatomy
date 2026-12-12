@@ -984,7 +984,7 @@
     var Stack[-0x14]:4 | /uint | char_portrait_addr
     var Stack[-0x17]:1 | /byte | tile_attr2
     var Stack[-0x1c]:4 | /uint | tile_attr_word
-0001aeb1 | 0x6d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_signed_modifier_with_icon(uint param_1, uint param_2, uint param_3)
+0001aeb1 | 0x6d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_signed_modifier_with_icon(uint dst, uint stride, int modifier)
     var EBX:4 | /uint | sign_sprite_idx
 0001af1e | 0x7b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_slide_panel_step_left_main(byte * src_buffer, int frame_idx)
     var EAX:4 | /uint | src_x_or_row
