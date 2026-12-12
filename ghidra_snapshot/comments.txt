@@ -16905,17 +16905,25 @@ Effect: ch29 endgame — 4 priming calls advance stage 0->4 (each schedules next
 Stack frame 0x30 (__CHK). No params.
 
 === 00035e5a [PLATE]
-Pulse-white palette flash effect. The whole DAC (indices 0..0xFF) is brightened additively toward white, held at peak, then faded back, via the real fd2_set_vga_palette_range_with_add (port 0x3C8/0x3C9 writes).
+fd2_animate_palette_flash_pulse_white @ 0x35E5A (7 callers)
 
-  Fade UP:   brightness 0..0x3F  (64 steps, delay(8) each = 512ms)
-  Hold:      delay(400)   (400ms at peak brightness)
-  Fade DOWN: brightness 0x3E..0  (63 steps, delay(8) each = 504ms)
+Pulse-white palette flash. Rewrites the whole DAC (indices
+0..VGA_DAC_LAST_INDEX) from the base palette with a growing brightness
+amount until every component clamps at VGA_DAC_COMPONENT_MAX (white),
+holds there, then steps the amount back down to the base palette:
 
-Total duration ~1.4s. Used for dramatic endgame transitions; all 7 call sites are in the ch29/ch30 endgame cinematics.
+  Fade up:   amount 0..VGA_DAC_COMPONENT_MAX     (64 steps, delay(8) each)
+  Hold:      delay(400)
+  Fade down: amount VGA_DAC_COMPONENT_MAX - 1..0 (63 steps, delay(8) each;
+             the peak was already written by the last fade-up step)
 
-Cdecl, no params, void return. __CHK(0x14) stack-probe prologue is compiler-generated. EBX is the callee-saved loop counter.
+About 1.4 s in total. All callers are ch29/ch30 endgame cinematics.
 
-Callers (7):
+Cdecl, no params, void return. Both loop counters live in EBX
+(signed compares: JL at 0x35E87, TEST/JGE at 0x35EB8). The binary's
+__CHK(0x14) stack-probe prologue is compiler-generated and omitted here.
+
+Callers:
   fd2_chapter_29_end                                 @ 0x25682, 0x25694, 0x256A6
   fd2_chapter_30_init                                @ 0x33EFD
   fd2_chapter_event_handler_4c__ch29_major_cinematic @ 0x35DF4, 0x35E06, 0x35E1E
