@@ -695,7 +695,7 @@ void fd2_blit_palette_remap_with_sprite_mask(uint8 *dst, uint16 *sprite_mask, ui
    callers never keep a value in EBX across the call, so the prototype they were compiled
    against let the callee change EAX, EBX, ECX and EDX (rebuild_info/original_compiler.md). */
 #pragma aux fd2_blit_palette_remap_with_sprite_mask modify [eax ebx ecx edx];
-void fd2_blit_indexed_sprite(uint32 sheet_ptr, uint32 sprite_idx, uint32 dst_buf,
+void fd2_blit_indexed_sprite(uint32 sheet_ptr, uint32 frame_idx, uint32 dst_buf,
                              int32 dst_stride, uint32 palette_op);
 void fd2_scroll_buffer_block_with_wrap(uint32 wrap_param, void *dst_buf, void *src_buf);
 #pragma aux fd2_scroll_buffer_block_with_wrap modify [eax ebx ecx edx];

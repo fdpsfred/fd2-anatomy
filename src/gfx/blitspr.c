@@ -1922,51 +1922,35 @@ void fd2_blit_sprite_with_stride_setup(uint32 dst, uint32 sprite_hdr,
 }
 
 /* ----------------------------------------------------------------
- * fd2_blit_indexed_sprite @ 0x2935B (~30 callers)
+ * fd2_blit_indexed_sprite @ 0x2935B
  *
- * Indexed-sprite blit dispatcher: looks up sprite #sprite_idx in the
- * sheet's offset table and forwards the actual decode + paint to
- * fd2_rle_blit_sprite. Thin wrapper used throughout battle / event /
- * cinematic rendering.
+ * Draws frame frame_idx of an anim_sheet (a FIGANI.DAT pose sheet or an
+ * FDOTHER.DAT summon / spell-effect sheet) into a destination buffer. The
+ * frame block lies at sheet_ptr + frame_offsets[frame_idx] (the index is
+ * not range-checked); its anim_frame header gives the draw position and
+ * the RLE image (fd2_rle_blit_sprite format: width word, row-count word,
+ * command stream) follows the header. The image is drawn draw_x bytes
+ * right of and draw_y rows below dst_buf; dst_buf, dst_stride and
+ * palette_op are passed on unchanged. The header bytes +4..+8 are not
+ * read here.
  *
- * Sheet format:
- *   byte[0..7]  -- header (sprite count + flags, not read here)
- *   int[8..]    -- sprite offset table; entry i = byte offset (relative
- *                  to the sheet start) of sprite_i's data block.
- *   Sprite data block at that offset:
- *     ushort[0]  = width
- *     ushort[1]  = height
- *     byte[4..8] = (reserved; not read here)
- *     byte[9..]  = RLE-packed pixel stream (decoded by fd2_rle_blit_sprite)
- *
- *   sprite_data = sheet_ptr + *(int *)(sheet_ptr + 8 + sprite_idx * 4)
- *   fd2_rle_blit_sprite(sprite_data + 9,            // RLE stream
- *                       width  = *(ushort *)sprite_data,
- *                       height = *(ushort *)(sprite_data + 2),
- *                       dst_buf, dst_stride, palette_op)
- *
- * The width/height words are zero-extended (MOVZX) into the dst_x/dst_y
- * argument slots of fd2_rle_blit_sprite. palette_op is forwarded
- * unchanged (0xFFFFFFFF passthrough / >0xFF translucent / <=0xFF
- * silhouette; see fd2_rle_blit_sprite).
- *
- * Cdecl, 5 stack params; void return. The binary's __CHK(0x20)
- * stack-probe prologue is compiler-generated and omitted here.
- *
- * Args (cdecl, 5x on stack):
- *   sheet_ptr  -- sprite atlas base linear address
- *   sprite_idx -- index into the sheet's offset table
- *   dst_buf    -- destination base linear address
- *   dst_stride -- bytes to advance dst per row
- *   palette_op -- palette operation selector (passed through)
+ * Args (cdecl, 5x on stack; void return, the caller pops them):
+ *   sheet_ptr  -- address of the anim_sheet
+ *   frame_idx  -- frame number inside the sheet
+ *   dst_buf    -- linear address the frame position is relative to
+ *                 (screen or work buffer origin, possibly already offset
+ *                 by the caller)
+ *   dst_stride -- destination row pitch in bytes
+ *   palette_op -- RLE_PALETTE_OP_PASSTHROUGH or an encoded tint /
+ *                 silhouette operation (enum rle_palette_op)
  * ---------------------------------------------------------------- */
-void fd2_blit_indexed_sprite(uint32 sheet_ptr, uint32 sprite_idx, uint32 dst_buf,
+void fd2_blit_indexed_sprite(uint32 sheet_ptr, uint32 frame_idx, uint32 dst_buf,
                              int32 dst_stride, uint32 palette_op)
 {
-    uint32 sprite_data;
+    const anim_frame *frame;
 
-    sprite_data = sheet_ptr + *(int32 *)(sheet_ptr + 8 + sprite_idx * 4);
-    fd2_rle_blit_sprite(sprite_data + sizeof(anim_frame), (int32)*(uint16 *)sprite_data,
-                        (int32)*(uint16 *)(sprite_data + 2), dst_buf, dst_stride,
-                        palette_op);
+    frame = (const anim_frame *)(sheet_ptr
+                                 + ((const anim_sheet *)sheet_ptr)->frame_offsets[frame_idx]);
+    fd2_rle_blit_sprite((uint32)frame + sizeof(anim_frame), frame->draw_x, frame->draw_y,
+                        dst_buf, dst_stride, palette_op);
 }
