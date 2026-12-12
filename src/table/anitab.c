@@ -158,23 +158,8 @@ const uint8 data_fd2_animation_summon_variant_c_radial_5slot_byte_offsets[5] = {
     10, 8, 3, 0, 0
 };
 
-/* ----------------------------------------------------------------
- * data_fd2_animation_summon_variant_d_x_offsets @ 0x52511
- *   (40 bytes, int32[10])
- *
- * Horizontal pixel offset of a sprite of fd2_tick_summon_anim_variant_d_3slot
- * (@ 0x272B8), indexed by the slot's x-offset index (0x540A7: the slot number
- * at first, then a counter that rotates mod 10 each time the slot restarts,
- * 0x273F8-0x27415). The function copies the table to the stack
- * (0x272CB-0x272D7), adds 0x82 to every entry for the enemy team (0x272FA)
- * and draws at dst + x_offset[idx] (0x2744C-0x2745A),
- * where dst is its 3rd argument; the value is added to the address without
- * scaling. Signed (entry 1 is -10). No writers.
- * Values = {30, -10, 70, 20, 100, 130, 40, 80, 110, 60}.
- */
-const int32 data_fd2_animation_summon_variant_d_x_offsets[SUMMON_VARIANT_D_X_OFFSET_COUNT] = {
-    30, -10, 70, 20, 100, 130, 40, 80, 110, 60
-};
+/* 0x52511-0x52538 (40 bytes) is the initial value of
+ * fd2_tick_summon_anim_variant_d_3slot's local array x_offsets. */
 
 /* ----------------------------------------------------------------
  * data_fd2_animation_summon_variant_e_16slot_sprite_base_table @ 0x52539
