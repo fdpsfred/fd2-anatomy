@@ -1,6 +1,6 @@
-02ec7fa7497000c79759e86450b9dd2266cae65d2b3239455fe129ed72573d23
+ff86971d852fdca2704f0a7cf2b7efc067e16e18d1a832441627211c58bb0ab4
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
-# 合併佇列寫入：主線合併 fd2_calculate_combat_hit_outcome 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_calculate_combat_hit_outcome` 的 commit 與它送件的機器碼比對。
+# 合併佇列寫入：主線合併 fd2_pin_required_char_to_party_slot1 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_pin_required_char_to_party_slot1` 的 commit 與它送件的機器碼比對。
 # ADVANCED 2026-12-09 (second): the merged stage-3 units looked at again under WPP386. Seven
 #   functions rewritten toward the original's instructions, behaviour unchanged:
 #   fd2_ai_score_item_use (0x1567E), fd2_blit_animated_tile_at_pos (0x12AC6),
