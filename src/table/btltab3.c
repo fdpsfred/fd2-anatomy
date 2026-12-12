@@ -486,10 +486,10 @@ const uint8 data_fd2_battle_movement_cost_table[580] = {
  * Element type and 7-byte stride are proven by the accessor
  * fd2_get_job_allowed_items_table_entry @ 0x4E53E, which returns
  * &table[job_id*7], and its consumer fd2_check_job_can_equip_item @ 0x1C1C3:
- * it loads the row pointer, then scans offsets 0..5 with a single-byte read
- * "*(char *)(allowed_types + type_iter)" comparing each against the item's
- * category byte (type_iter 0..5, six slots: CMP EAX,6 / JGE). Single reader,
- * no writers -> read-only const.
+ * it loads the row pointer, then reads offsets 0..5 one byte at a time and
+ * compares each against the item's type (six slots, the loop leaves at
+ * index 6: CMP EAX,6 / JGE at 0x1C206). Single reader, no writers ->
+ * read-only const.
  *
  * job_id range is 0..0x1C (JOB_COUNT = 29 rows, one per job id). The table
  * ends exactly at 0x61955 where

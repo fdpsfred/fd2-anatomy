@@ -75,36 +75,33 @@ void fd2_compute_equipped_stats_with_item_preview(uint32 char_idx,
 }
 
 /* ----------------------------------------------------------------
- * fd2_check_job_can_equip_item @ 0x1C1C3  (2 callers)
+ * fd2_check_job_can_equip_item @ 0x1C1C3
  *
- * Job/equipment compatibility check. Returns 1 if char_idx's job
- * permits equipping item_id, else 0.
+ * Whether the job of runtime_char[char_idx] may equip item item_id:
+ * returns 1 when the item's type is one of the JOB_ALLOWED_ITEM_TYPE_SLOTS
+ * item types listed in the job's row of
+ * data_fd2_battle_job_allowed_items_table, else 0. Byte 6 of the row
+ * (reserved_06) is not scanned. An empty slot holds 0xFF, which is no
+ * item type, so it never matches.
  *
- *   allowed_types = fd2_get_job_allowed_items_table_entry(
- *                       runtime_char[char_idx].job_id)   // 7-byte list
- *   item_category = fd2_get_item_effect_entry(item_id)->type
- *   for i in 0..6: if item_category == allowed_types[i] return 1
- *   return 0
+ * The job row is fetched before the item entry. Neither char_idx nor
+ * item_id is range checked.
  *
- * Only the first 6 of the 7-byte allowed-items list are scanned
- * (loop bound is 6, matching asm CMP EAX,6 / JGE).
- *
- * Callers: fd2_equip_unequip_inventory_menu (modal confirm),
- * fd2_run_buy_item_menu (pre-purchase check).
- * int __cdecl with the __CHK(0x10) stack-probe prologue.
+ * Callers use the result as a boolean: fd2_equip_unequip_inventory_menu
+ * (0x1C068, TEST EAX,EAX) and fd2_run_buy_item_menu (0x2F128, CMP EAX,1).
  * ---------------------------------------------------------------- */
 int fd2_check_job_can_equip_item(uint32 char_idx, uint32 item_id)
 {
     uint8 *allowed_types;
-    uint8 item_category;
-    uint32 type_iter;
+    uint8  item_type;   /* enum item_type */
+    int    slot;
 
     allowed_types = fd2_get_job_allowed_items_table_entry(
         (int)data_fd2_battle_runtime_char_array_ptr[char_idx].job_id);
-    item_category = fd2_get_item_effect_entry(item_id)->type;
+    item_type = fd2_get_item_effect_entry(item_id)->type;
 
-    for (type_iter = 0; (int)type_iter < (int)JOB_ALLOWED_ITEM_TYPE_SLOTS; type_iter++) {
-        if (item_category == allowed_types[type_iter]) {
+    for (slot = 0; slot < (int)JOB_ALLOWED_ITEM_TYPE_SLOTS; slot++) {
+        if (item_type == allowed_types[slot]) {
             return 1;
         }
     }
