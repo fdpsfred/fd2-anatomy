@@ -5841,72 +5841,52 @@ The facing then picks the side, kept inside the 320x200 screen:
 The left-shift test checks 0x56 but shifts by 0x58.
 
 === 0001ecc7 [PLATE]
-fd2_execute_attack_damage_calculation(attacker_idx, defender_idx) -> defender_HP_current
--- 物理攻擊命中 / 抗性 / 傷害計算與套用 (CORE COMBAT FORMULA).
+fd2_execute_attack_damage_calculation @ 0x1ECC7  (1 caller)
 
-注意: 本 plate 描述的是 assembly-verified ground truth。Ghidra decompiler 在 4 處把 RNG 回傳值
-誤折進 crit 變數，下列敘述已修正為與 disasm 一致 (見各步驟標注)。每個耗用 RNG 的步驟都剛好
-呼叫 fd2_advance_rng_state() 一次。
+Resolve one physical attack of runtime_char[attacker_idx] on
+runtime_char[defender_idx] and apply it: lower the defender's
+hp_current, possibly poison the defender, set
+data_fd2_battle_last_hit_or_miss_flag (1 = miss, 0 = hit) and, when a
+player unit attacks an enemy_data unit, stage the EXP in
+data_fd2_battle_pending_xp_credit. Returns the defender's HP after the
+attack (unchanged on a miss). Caller:
+fd2_animate_combat_hit_with_hp_drain.
 
-Step 1 -- 取屬性 + 武器 + 地形修正:
-  attacker = runtime_char_array[attacker_idx]
-  defender = runtime_char_array[defender_idx]
-  AP          = attacker.wAP             (+0x48)
-  DP          = defender.wDP             (+0x4A)
-  attacker_DX = attacker.wDX_current     (+0x4C, offensive DX = HIT)
-  defender_DX = defender.wEvade          (+0x4E, defensive DX 即 evade rate EV, 不是 magic_resist)
-  HP_current  = defender.wHP_current     (+0x40)
-  HP_max      = defender.wHP_max         (+0x42)
-  pWeapon = fd2_get_item_effect_entry(attacker 武器 item_id)
-  weapon_class = pWeapon[+9]:  1=普通, 2=毒, 4=always-crit
-  weapon_elem  = pWeapon[+10]: class 4 = item crit bonus %, class 2 = 中毒命中率 %
+Steps, in the original's order:
+  1. The weapon is the item_effect entry of the attacker's equipped
+     weapon. EQUIPPED_SLOT_NONE (no weapon) is passed on unchecked, so
+     fd2_get_inventory_slot_item_id reads runtime_char.reserved_09
+     (always 0) as the item id.
+  2. Terrain: for each side that is not flying, the stat (attacker ap,
+     defender dp) gains stat * modifier / 100, the modifier taken from
+     data_fd2_battle_tile_attr_ap_modifier_table or
+     data_fd2_battle_tile_attr_dp_modifier_table by the terrain_class
+     of the unit's tile.
+  3. The critical chance starts at the attacker job's entry in
+     data_fd2_battle_job_crit_rate_table (index job_id - 1; no unit
+     holds JOB_DRAGON, see fd2_calc_magic_damage). A weapon special:
+     ITEM_SPECIAL_CRIT_BONUS adds special_chance to it;
+     ITEM_SPECIAL_POISON draws the RNG and, when rng % 100 <
+     special_chance, sets the defender's status_turns[STATUS_POISON]
+     to 2..5 from a second draw and flashes the screen green twice.
+     Other specials do nothing here. The poison roll comes before the
+     hit roll, so a missed attack can still poison.
+  4. Hit roll: rng % 100 < hit - evade. On a hit the flag becomes 0,
+     then the critical roll rng % 100 < critical chance flashes the
+     screen white twice and halves the defender's dp. Damage =
+     (ap - dp) * 9 / 10, at least 0; when damage / 9 is not 0, a
+     third draw adds rng % (damage / 9). The defender's HP drops by
+     the damage, clamped at 0.
+  5. EXP, only for a TEAM_PLAYER attacker and a defender whose form_id
+     is UNIT_ID_BASE or above: exp_per_level of the defender's
+     enemy_data entry times the defender's level, divided by the
+     attacker's level, which has ADVANCED_JOB_LEVEL_BONUS added when
+     the attacker's job is an advanced job (above JOB_BASIC_LAST and
+     below JOB_ADVANCED_END) or the attacker is CHAR_DAKSE (8-bit sum).
+     When the defender survives, that is scaled by damage / hp_max.
 
-  // 地形 bonus (僅 char 未免疫時套用); tile_attr 為 out-buffer, table index = tile_attr[+5]:
-  if !fd2_check_char_status_immunity(attacker_idx):
-     fd2_read_tile_attribute_at_pos(attacker.bPos_x, .bPos_y, &tile_attr)
-     AP += AP * AP_modifier_table @ 0x51A12 [tile_attr[5]] / 100
-  if !fd2_check_char_status_immunity(defender_idx):
-     fd2_read_tile_attribute_at_pos(defender.bPos_x, .bPos_y, &tile_attr)
-     DP += DP * DP_modifier_table @ 0x51A2A [tile_attr[5]] / 100   (與 fd2_render_terrain_info_hud_panel 同表)
-
-Step 2 -- Crit / 中毒準備:
-  base_crit_pct = job_crit_table @ 0x239B [bJob_id - 1]
-  weapon_class == 4 (always crit): total_crit = base_crit + weapon_elem; (item-given crit bonus)
-  weapon_class == 2 (毒武器): 一次 RNG; 若 rng%100 < weapon_elem (中毒命中率):
-     第二次 RNG; defender.pStatus_flags_block[4] (+0x25) = rng%4 + 2   // 毒延續時間 2..5
-        (assembly 真值; decompiler 誤寫成 2 + (rng/4)%4)
-     palette flash 2x (green flash) + delays
-
-Step 3 -- HIT ROLL:
-  fd2_advance_rng_state()                            // rng
-  dx_diff = attacker_DX - defender_DX
-  if (rng%100 < dx_diff):                            // 命中 (assembly: rng%100, 非 decompiler 的 base_crit%100)
-     last_attack_hit_flag (0x53C6B) = 0              // 0 = HIT
-     fd2_advance_rng_state()                         // rng
-     if (rng%100 < total_crit_pct):                  // 爆擊判定 (assembly: rng%100, 非 dx_diff%100)
-        // palette flash 2x (white flash) + delays
-        defender_DP /= 2                             // 爆擊: DP 減半 (有號)
-     damage = (AP - DP) * 9 / 10
-     if damage < 0: damage = 0
-     if (damage/9) != 0: fd2_advance_rng_state(); damage += rng % (damage/9)  // +jitter (assembly: rng%(damage/9))
-     HP_current = max(0, HP_current - damage)
-  // else: last_attack_hit_flag 保持 1 (MISS), damage = 0
-
-Step 4 -- 套用 + XP:
-  defender.wHP_current = (short)HP_current
-  if (attacker.bTeam == 2 (TEAM_PLAYER) && defender.bPortrait_id >= 0x44):    // 玩家殺敵
-     pEnemy = fd2_get_enemy_data_entry(defender.bPortrait_id - 0x44)
-     if (attacker.bJob_id in [9..24] || attacker.bChar_id == 0x1C):
-        attacker_level += 0x1E                                   // 中階職業加成 (除數用)
-     pending_xp_credit (0x53EC8) = pEnemy[+9] * defender_level / attacker_level
-     if (defender alive): pending_xp_credit = (pending_xp_credit * damage) / HP_max
-return HP_current
-
-last_attack_hit_flag 編碼: 0 = HIT, 1 = MISS (預設 1，命中時設 0；與 fd2_animate_attack_hit_sequence
-的「if (flag != 0) 強制 miss whoosh SFX」一致).
-
-Caller: fd2_animate_combat_hit_with_hp_drain (唯一 caller, combat 動畫核心).
-System=battle (CORE physical combat formula).
+All divisions and remainders are signed, as in the original
+(SAR EDX,0x1F / IDIV). The RNG is drawn 1 to 5 times.
 
 === 0001f04a [PLATE]
 fd2_face_char_toward_target @ 0x1F04A  (6 callers)

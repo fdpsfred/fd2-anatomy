@@ -1371,28 +1371,30 @@
     var EBX:4 | /fd2/common/runtime_char * | rc
 0001ecc7 | 0x383 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_execute_attack_damage_calculation(int attacker_idx, int defender_idx)
     var AL:1 | /byte | weapon_item_id
-    var EAX:4 | /uint | pWeapon_or_enemy
+    var EAX:4 | /undefined4 | slot_or_rng
+    var EAX:4 | /uint | weapon
     var EAX:4 | /uint | base_crit_pct
     var EAX:4 | /uint | base_crit_div_100
     var EAX:4 | /uint | crit_threshold
+    var EAX:4 | /undefined4 | enemy
     var EBP:4 | /uint | damage
-    var ESI:4 | /uint | pDefender
-    var HASH:27f936193c9:4 | /uint | pAttacker
-    var HASH:5fb342d005:1 | /byte | weapon_class
+    var ESI:4 | /uint | defender
+    var HASH:27f936193c9:4 | /uint | attacker
+    var HASH:5fb342d005:1 | /byte | special_type
     var Stack[-0x14]:1 | /byte | attacker_level
     var Stack[-0x18]:1 | /byte | defender_level
-    var Stack[-0x1c]:4 | /uint | defender_HP_current
-    var Stack[-0x20]:4 | /uint | defender_DP
-    var Stack[-0x24]:4 | /uint | attacker_AP
-    var Stack[-0x28]:4 | /uint | total_crit_pct
-    var Stack[-0x2c]:4 | /uint | weapon_elem
-    var Stack[-0x30]:4 | /uint | damage_jitter_div
-    var Stack[-0x34]:4 | /uint | defender_HP_max
-    var Stack[-0x38]:4 | /uint | attacker_DX
-    var Stack[-0x3c]:4 | /uint | defender_DX
-    var Stack[-0x40]:4 | /uint | job_id_minus_1
+    var Stack[-0x1c]:4 | /uint | defender_hp
+    var Stack[-0x20]:4 | /uint | defender_dp
+    var Stack[-0x24]:4 | /uint | attacker_ap
+    var Stack[-0x28]:4 | /uint | crit_pct
+    var Stack[-0x2c]:4 | /uint | special_chance
+    var Stack[-0x30]:4 | /uint | jitter_range
+    var Stack[-0x34]:4 | /uint | defender_hp_max
+    var Stack[-0x38]:4 | /uint | attacker_hit
+    var Stack[-0x3c]:4 | /uint | defender_evade
+    var Stack[-0x40]:4 | /uint | job_idx
     var Stack[-0x43]:1 | /byte | tile_id
-    var Stack[-0x48]:4 | /uint | tile_attr_buffer
+    var Stack[-0x48]:4 | /uint | tile
 0001f04a | 0x92 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_face_char_toward_target(uint actor_idx, uint target_idx)
     var EAX:4 | /int | dist_x
     var EAX:4 | /int | dist_y
