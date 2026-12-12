@@ -420,30 +420,45 @@ void fd2_redraw_terrain_tiles_under_chars(void)
 /* ----------------------------------------------------------------
  * fd2_mark_opposing_unit_tiles @ 0x145CD (5 callers)
  *
- * Mark all alive chars of the selected team with an AoE "+" pattern
- * on the threat / AoE-coverage overlay layer (tile_map +6 bytes).
- * Used during action target selection to preview which tiles the
- * enemy (or ally) units threaten.
+ * Mark the battle tiles of every living unit that opposes acting_team,
+ * so that the path search treats them as obstacles: for each such unit
+ * fd2_mark_unit_and_adjacent_tiles sets BATTLE_TILE_FLAG_UNIT on the
+ * tile it stands on and BATTLE_TILE_FLAG_UNIT_ADJACENT on the in-map
+ * tiles next to it (battle_tile.flags). Nothing is cleared here; the
+ * marks are cleared by fd2_battle_reset_tile_transient_state.
  *
- * Asymmetric team filter (matches the AI targeting convention):
- *   ctx == 0 -> mark chars with team != 0  (ally overlay)
- *   ctx != 0 -> mark chars with team == 0  (enemy overlay)
+ * acting_team takes enum team values but only its zero test matters:
+ *   TEAM_ENEMY (0) -> mark the units whose team is not TEAM_ENEMY
+ *   anything else  -> mark the TEAM_ENEMY units
+ * The AI passes the team whose turn it is (the player's move order
+ * passes 1); battle setup calls it once with 0 and once with 1 so that
+ * every unit's tile is marked before the spawn tiles are chosen.
  *
- * Per party slot: skip dead (flags bit0), then apply the team filter;
- * pass the char's (pos_x, pos_y) to fd2_mark_unit_and_adjacent_tiles.
+ * Units are visited in array order and dead units (CHARFLAG_DEAD) are
+ * skipped.
  * ---------------------------------------------------------------- */
-void fd2_mark_opposing_unit_tiles(uint32 team_selector)
+void fd2_mark_opposing_unit_tiles(uint32 acting_team)
 {
-    uint32 i;
-    runtime_char *pchar;
+    int32 i;
+    runtime_char *unit;
+    uint32 x;
+    uint32 y;
 
-    for (i = 0; (int32)i < (int32)data_fd2_battle_runtime_char_count; i++) {
-        pchar = &data_fd2_battle_runtime_char_array_ptr[i];
-        if ((pchar->flags & CHARFLAG_DEAD) == 0) {
-            if (((team_selector == 0) && (pchar->team != 0)) ||
-                ((team_selector != 0) && (pchar->team == 0))) {
-                fd2_mark_unit_and_adjacent_tiles(pchar->pos_x, pchar->pos_y);
-            }
+    /* The original walks a unit pointer alongside the index (0x145DE,
+     * 0x145E8 ADD EBX,0x50, then INC ESI) and reads the position before
+     * the dead test (0x145F4, 0x145F7); written the same way to keep its
+     * instructions. The dead test is TEST byte ptr [EBX+5],1 (0x145FB),
+     * which needs the (int) cast on the enum mask. */
+    unit = data_fd2_battle_runtime_char_array_ptr;
+    for (i = 0; i < data_fd2_battle_runtime_char_count; unit++, i++) {
+        x = unit->pos_x;
+        y = unit->pos_y;
+        if ((unit->flags & (int)CHARFLAG_DEAD) != 0) {
+            continue;
+        }
+        if ((acting_team == TEAM_ENEMY && unit->team != TEAM_ENEMY) ||
+            (acting_team != TEAM_ENEMY && unit->team == TEAM_ENEMY)) {
+            fd2_mark_unit_and_adjacent_tiles(x, y);
         }
     }
 }

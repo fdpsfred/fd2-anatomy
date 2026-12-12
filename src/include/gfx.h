@@ -801,7 +801,7 @@ void fd2_render_combatant_hp_bar_proportional(uint32 d, uint32 s, uint32 ci, uin
 void fd2_render_combat_hp_bar_segments(uint32 dst_addr, uint32 stride, uint32 filled_count);
 void fd2_render_combat_combatant_panels(uint32 xy_array_ptr, uint32 defender_idx, uint32 attacker_idx);
 void fd2_paint_char_sprite_at_world_with_mode(uint32 ws, uint32 stride, uint32 ci, uint32 /* enum char_sprite_paint_mode */ mode, uint32 color);
-void fd2_mark_opposing_unit_tiles(uint32 team_selector);
+void fd2_mark_opposing_unit_tiles(uint32 acting_team);
 void fd2_render_phase_banner_frame(uint32 x_offset, uint32 banner_sprite_id);
 void fd2_composite_battle_tile_map(uint32 dst_buf, uint32 dst_stride, uint32 n_cols, uint32 n_rows, uint32 win_origin_x, uint32 win_origin_y);
 void fd2_composite_chars_with_spell_effect_overlay(uint32 dst_buf, uint32 n_targets, uint32 target_array, int fx_sprite_idx);
