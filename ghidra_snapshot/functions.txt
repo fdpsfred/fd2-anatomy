@@ -798,7 +798,7 @@
     var HASH:5f1cd6b53b:1 | /undefined1 | type
     var HASH:5f44d179de:1 | /undefined1 | flags
     var HASH:79f493cdb47:4 | /undefined4 | number_pos
-0001875d | 0x38 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_number_red_when_full(uint dst_off, uint pitch, uint current, int max, int digits)
+0001875d | 0x38 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_number_white_when_full(uint dst_off, uint pitch, uint current, int max, int digits)
 00018795 | 0x41 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_hp_or_mp_bar_proportional(uint dst_off, uint pitch, uint sprite_base, byte * current, int max)
     var EDX:4 | /uint | ratio_remainder
 000187d6 | 0xba | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_decimal_number_to_buffer(uint dst, uint dst_pitch, int value, uint digit_set, int digit_count)

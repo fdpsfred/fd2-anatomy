@@ -4,7 +4,7 @@
 
 ## 參數
 - 第 1 個堆疊參數（入口 ESP +4，cdecl 堆疊呼叫，本函式不清除參數，經共用尾段以不帶位元組數的 RET 返回）：目的緩衝區中繪製原點的線性位址；面板左上角 = 參數 1 + 參數 2 × 0x9D + `data_fd2_ui_terrain_hud_panel_offset`。依據：0001ad04, 0001ad64-0001ad6c, 00013184
-- 第 2 個堆疊參數（入口 ESP +8）：目的緩衝區的列距（byte），乘以各元件的列號算出位移，並原樣作為 fd2_rle_blit_sprite 第 5 個參數、fd2_tile_blit_24x24_passthrough 第 3 個參數、fd2_render_signed_modifier_with_icon 與 fd2_render_number_red_when_full 第 2 個參數。依據：0001ad08, 0001ad7f, 0001adb5, 0001add8, 0001adf8, 0001ae74, 0001ae9a
+- 第 2 個堆疊參數（入口 ESP +8）：目的緩衝區的列距（byte），乘以各元件的列號算出位移，並原樣作為 fd2_rle_blit_sprite 第 5 個參數、fd2_tile_blit_24x24_passthrough 第 3 個參數、fd2_render_signed_modifier_with_icon 與 fd2_render_number_white_when_full 第 2 個參數。依據：0001ad08, 0001ad7f, 0001adb5, 0001add8, 0001adf8, 0001ae74, 0001ae9a
 - 沒有回傳值：每個返回路徑都跳到 fd2_walk_step_left 的共用尾段 0x1317D（ADD ESP,0xC、POP EBP、POP EDI、POP ESI、POP EBX、RET），EAX 只剩旗標、callee 回傳值或 callee 留下的值，沒有設定結果。依據：0001ad15, 0001ad24, 0001ae12, 0001ae31, 0001ae47, 0001aeac, 0001317d-00013184
 
 ## 手寫組語函式

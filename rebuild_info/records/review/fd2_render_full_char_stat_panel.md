@@ -9,7 +9,7 @@
 | 00017feb-00017ffe | src/gfx/rndstat.c:195-198 | 行為相同 | 四條 `MOVSX r32,word`：+0x40 `hp_current` 存 `[ESP+4]`、+0x42 `hp_max` 放 ESI、+0x44 `mp_current` 存 `[ESP]`、+0x46 `mp_max` 放 EBP；有號延伸，src/ 的 `(int16)` 轉型相同 |
 | 00018002-0001801a | src/gfx/rndstat.c:200-201 | 行為相同 | 推入 ESI（HP 上限）、HP 現值、0x17（`UI_SPRITE_HP_BAR_START`）、0x140、EDI + 0x2A06 呼叫 fd2_render_hp_or_mp_bar_proportional（0x18795，cdecl 五個參數） |
 | 0001801d-00018035 | src/gfx/rndstat.c:202-203 | 行為相同 | 推入 EBP（MP 上限）、MP 現值、0x1A（`UI_SPRITE_MP_BAR_START`）、0x140、EDI + 0x41C6 呼叫同一個函式 |
-| 00018038-00018050 | src/gfx/rndstat.c:206-207 | 行為相同 | 推入 3、ESI、HP 現值、0x140、EDI + 0x344B 呼叫 fd2_render_number_red_when_full（0x1875D，cdecl 五個參數） |
+| 00018038-00018050 | src/gfx/rndstat.c:206-207 | 行為相同 | 推入 3、ESI、HP 現值、0x140、EDI + 0x344B 呼叫 fd2_render_number_white_when_full（0x1875D，cdecl 五個參數） |
 | 00018053-00018068 | src/gfx/rndstat.c:208-209 | 行為相同 | 推入 3、ESI、ESI（上限與自己比）、0x140、EDI + 0x3465 |
 | 0001806b-00018083 | src/gfx/rndstat.c:210-211 | 行為相同 | 推入 3、EBP、MP 現值、0x140、EDI + 0x4ACB |
 | 00018086-0001809b | src/gfx/rndstat.c:212-213 | 行為相同 | 推入 3、EBP、EBP、0x140、EDI + 0x4AE5 |

@@ -21,7 +21,7 @@ I:0001b4d4:0	plain_value	顯示位數 3	0001b4d4,0001b4e8	agent	fd2_render_decim
 I:0001b4d6:0	named_const	`UI_SPRITE_DIGITS_GREEN`	0001b4d6,0001b4e8	agent	fd2_render_decimal_number_to_buffer 第 4 個參數；第 3 個參數是 0x53BEF 的回合數 【中性寫法】數字圖示在 UI 精靈表中的基底索引 0x2A（一般顏色的數字）	
 D:0001b4df:1	plain_value	回合數字的目的 x 0xBC	0001b4df,0001b4e5,0001b4e7	agent	fd2_render_decimal_number_to_buffer 第 1 個參數	
 I:0001b4f0:0	plain_value	`GOLD_DISPLAY_DIGITS`	0001b4f0,0001b50a	agent	fd2_render_decimal_number_to_buffer 第 5 個參數 【中性寫法】顯示位數 8	
-I:0001b4f2:0	named_const	`UI_SPRITE_DIGITS_WHITE`	0001b4f2,0001b50a	agent	fd2_render_decimal_number_to_buffer 第 4 個參數；第 3 個參數是 0x53BF3 的金錢 【中性寫法】數字圖示在 UI 精靈表中的基底索引 0x1F（另一種顏色的數字，與 fd2_render_number_red_when_full 的「等於上限」圖示相同）	
+I:0001b4f2:0	named_const	`UI_SPRITE_DIGITS_WHITE`	0001b4f2,0001b50a	agent	fd2_render_decimal_number_to_buffer 第 4 個參數；第 3 個參數是 0x53BF3 的金錢 【中性寫法】數字圖示在 UI 精靈表中的基底索引 0x1F（另一種顏色的數字，與 fd2_render_number_white_when_full 的「等於上限」圖示相同）	
 I:0001b4fb:2	plain_value	金錢數字的目的列號 0xB0	0001b4fb,0001b507	agent	列號 × 列距	
 D:0001b501:1	plain_value	金錢數字的目的 x 0x8C	0001b501,0001b507,0001b509	agent	fd2_render_decimal_number_to_buffer 第 1 個參數	
 I:0001b512:0	plain_value	顯示位數 2	0001b512,0001b52e	agent	fd2_render_decimal_number_to_buffer 第 5 個參數	

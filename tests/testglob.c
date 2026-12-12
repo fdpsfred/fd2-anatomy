@@ -934,7 +934,7 @@ int fd2_run_recruitment_or_branch_screen(void)
  * count and forwards to the real fd2_render_horizontal_bar_segments ->
  * fd2_blit_sheet_sprite_at_offset pipeline, so the bars are observed end-to-end
  * through the g_blitraw_* sprite log (no bar-specific spy needed). */
-/* fd2_render_number_red_when_full: now emitted in src/gfx/rndstat.c. It is a
+/* fd2_render_number_white_when_full: now emitted in src/gfx/rndstat.c. It is a
  * thin wrapper that forwards into the real fd2_render_decimal_number_to_buffer
  * with a red/white color chosen by current==max; the panel/redfull tests
  * observe its rendered digit glyphs through the g_rle_blit_log_* log. */

@@ -17,20 +17,20 @@ S:0001801e:R	local_var	框架 −0x18：目前 MP	0001801d,0001801e,00018030	age
 I:00018022:0	named_const	`UI_SPRITE_MP_BAR_START`	00018022,00018030	agent	fd2_render_hp_or_mp_bar_proportional 第 3 個參數 【中性寫法】MP 橫條填滿精靈的起始索引 0x1A	
 I:00018024:0	named_const	`SCREEN_PITCH`	00018024,00018030	agent	fd2_render_hp_or_mp_bar_proportional 第 2 個參數 【中性寫法】面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	
 D:00018029:1	plain_value	面板內 MP 橫條的位移 0x41C6（第 52 列、第 198 欄）	00018029,0001802f,00018030	agent	fd2_render_hp_or_mp_bar_proportional 第 1 個參數	
-I:00018038:0	plain_value	顯示位數 3	00018038,0001804b	agent	fd2_render_number_red_when_full 第 5 個參數	
-S:0001803b:R	local_var	框架 −0x14：目前 HP	0001803b,0001804b	agent	兩個 PUSH 後 ESP 為入口 −0x20，+0xC 得 −0x14；fd2_render_number_red_when_full 第 3 個參數，第 4 個是 HP 上限	
-I:0001803f:0	named_const	`SCREEN_PITCH`	0001803f,0001804b	agent	fd2_render_number_red_when_full 第 2 個參數 【中性寫法】面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	
-D:00018044:1	plain_value	面板內目前 HP 數字的位移 0x344B（第 41 列、第 267 欄）	00018044,0001804a,0001804b	agent	fd2_render_number_red_when_full 第 1 個參數	
-I:00018053:0	plain_value	顯示位數 3	00018053,00018063	agent	fd2_render_number_red_when_full 第 5 個參數；第 3、4 個參數都是 HP 上限，所以一定用紅色圖示	
-I:00018057:0	named_const	`SCREEN_PITCH`	00018057,00018063	agent	fd2_render_number_red_when_full 第 2 個參數 【中性寫法】面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	
-D:0001805c:1	plain_value	面板內 HP 上限數字的位移 0x3465（第 41 列、第 293 欄）	0001805c,00018062,00018063	agent	fd2_render_number_red_when_full 第 1 個參數	
-I:0001806b:0	plain_value	顯示位數 3	0001806b,0001807e	agent	fd2_render_number_red_when_full 第 5 個參數	
-S:0001806e:R	local_var	框架 −0x18：目前 MP	0001806e,0001807e	agent	兩個 PUSH 後 ESP 為入口 −0x20，+8 得 −0x18；fd2_render_number_red_when_full 第 3 個參數，第 4 個是 MP 上限	
-I:00018072:0	named_const	`SCREEN_PITCH`	00018072,0001807e	agent	fd2_render_number_red_when_full 第 2 個參數 【中性寫法】面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	
-D:00018077:1	plain_value	面板內目前 MP 數字的位移 0x4ACB（第 59 列、第 267 欄）	00018077,0001807d,0001807e	agent	fd2_render_number_red_when_full 第 1 個參數	
-I:00018086:0	plain_value	顯示位數 3	00018086,00018096	agent	fd2_render_number_red_when_full 第 5 個參數；第 3、4 個參數都是 MP 上限	
-I:0001808a:0	named_const	`SCREEN_PITCH`	0001808a,00018096	agent	fd2_render_number_red_when_full 第 2 個參數 【中性寫法】面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	
-D:0001808f:1	plain_value	面板內 MP 上限數字的位移 0x4AE5（第 59 列、第 293 欄）	0001808f,00018095,00018096	agent	fd2_render_number_red_when_full 第 1 個參數	
+I:00018038:0	plain_value	顯示位數 3	00018038,0001804b	agent	fd2_render_number_white_when_full 第 5 個參數	
+S:0001803b:R	local_var	框架 −0x14：目前 HP	0001803b,0001804b	agent	兩個 PUSH 後 ESP 為入口 −0x20，+0xC 得 −0x14；fd2_render_number_white_when_full 第 3 個參數，第 4 個是 HP 上限	
+I:0001803f:0	named_const	`SCREEN_PITCH`	0001803f,0001804b	agent	fd2_render_number_white_when_full 第 2 個參數 【中性寫法】面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	
+D:00018044:1	plain_value	面板內目前 HP 數字的位移 0x344B（第 41 列、第 267 欄）	00018044,0001804a,0001804b	agent	fd2_render_number_white_when_full 第 1 個參數	
+I:00018053:0	plain_value	顯示位數 3	00018053,00018063	agent	fd2_render_number_white_when_full 第 5 個參數；第 3、4 個參數都是 HP 上限，所以一定用紅色圖示	
+I:00018057:0	named_const	`SCREEN_PITCH`	00018057,00018063	agent	fd2_render_number_white_when_full 第 2 個參數 【中性寫法】面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	
+D:0001805c:1	plain_value	面板內 HP 上限數字的位移 0x3465（第 41 列、第 293 欄）	0001805c,00018062,00018063	agent	fd2_render_number_white_when_full 第 1 個參數	
+I:0001806b:0	plain_value	顯示位數 3	0001806b,0001807e	agent	fd2_render_number_white_when_full 第 5 個參數	
+S:0001806e:R	local_var	框架 −0x18：目前 MP	0001806e,0001807e	agent	兩個 PUSH 後 ESP 為入口 −0x20，+8 得 −0x18；fd2_render_number_white_when_full 第 3 個參數，第 4 個是 MP 上限	
+I:00018072:0	named_const	`SCREEN_PITCH`	00018072,0001807e	agent	fd2_render_number_white_when_full 第 2 個參數 【中性寫法】面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	
+D:00018077:1	plain_value	面板內目前 MP 數字的位移 0x4ACB（第 59 列、第 267 欄）	00018077,0001807d,0001807e	agent	fd2_render_number_white_when_full 第 1 個參數	
+I:00018086:0	plain_value	顯示位數 3	00018086,00018096	agent	fd2_render_number_white_when_full 第 5 個參數；第 3、4 個參數都是 MP 上限	
+I:0001808a:0	named_const	`SCREEN_PITCH`	0001808a,00018096	agent	fd2_render_number_white_when_full 第 2 個參數 【中性寫法】面板緩衝區的列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	
+D:0001808f:1	plain_value	面板內 MP 上限數字的位移 0x4AE5（第 59 列、第 293 欄）	0001808f,00018095,00018096	agent	fd2_render_number_white_when_full 第 1 個參數	
 I:0001809e:0	plain_value	顯示位數 2	0001809e,000180b3	agent	fd2_render_decimal_number_to_buffer 第 5 個參數	
 I:000180a0:0	named_const	`UI_SPRITE_DIGITS_GREEN`	000180a0,000180b3	agent	fd2_render_decimal_number_to_buffer 第 4 個參數 【中性寫法】數字圖示在 UI 精靈表中的基底索引 0x2A（一般顏色的數字）	
 M:000180a2:R	struct_field	`runtime_char.level`	000180a2,000180a6,000180b3	agent	fd2_render_decimal_number_to_buffer 第 3 個參數 【中性寫法】`data_fd2_battle_runtime_char_array_ptr` 陣列中第（參數 1）筆 `runtime_char` +0x21 `level`：等級	

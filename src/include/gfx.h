@@ -824,7 +824,7 @@ void fd2_render_title_menu_options(uint32 sheet, int32 selected_option, int32 op
 void fd2_render_terrain_info_hud_panel(uint32 buf, uint32 stride);
 void fd2_render_decimal_number_to_buffer(uint32 dst, uint32 dst_pitch, int32 value, uint32 digit_set, int32 digit_count);
 void fd2_render_hp_or_mp_bar_proportional(uint32 dst_off, uint32 pitch, uint32 sprite_base, uint32 current, uint32 max);
-void fd2_render_number_red_when_full(uint32 dst_off, uint32 pitch, uint32 current, uint32 max, uint32 digits);
+void fd2_render_number_white_when_full(uint32 dst_off, uint32 pitch, uint32 current, uint32 max, uint32 digits);
 void fd2_render_signed_modifier_with_icon(uint32 dst, uint32 stride, int32 modifier);
 
 #endif /* GFX_H */

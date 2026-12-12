@@ -1,4 +1,4 @@
-# fd2_render_number_red_when_full
+# fd2_render_number_white_when_full
 
 判斷者：agent
 

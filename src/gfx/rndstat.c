@@ -156,7 +156,7 @@ void fd2_render_status_screen_static_layout(uint32 char_idx, uint32 overlay_buff
  *
  *   +0x2A06  HP bar                  +0x41C6  MP bar
  *   +0x344B  HP, +0x3465 maximum HP  +0x4ACB  MP, +0x4AE5 maximum MP
- *            (fd2_render_number_red_when_full, 3 digits)
+ *            (fd2_render_number_white_when_full, 3 digits)
  *   +0x29DD  level   +0x379D  exp   +0x455D  move_range   (2 digits)
  *   +0x545D  ap      +0x635D  dp    (3 digits; the yellow digit set
  *            while status_turns[STATUS_AP_UP] / [STATUS_DP_UP] is not 0)
@@ -194,13 +194,13 @@ void fd2_render_full_char_stat_panel(uint32 char_idx, uint32 overlay_buffer)
                                          (uint32)mp_cur, (uint32)mp_max);
 
     /* the maximum is compared with itself, so it is always drawn as "full" */
-    fd2_render_number_red_when_full(overlay_buffer + 0x344b, SCREEN_PITCH,
+    fd2_render_number_white_when_full(overlay_buffer + 0x344b, SCREEN_PITCH,
                                     (uint32)hp_cur, (uint32)hp_max, 3);
-    fd2_render_number_red_when_full(overlay_buffer + 0x3465, SCREEN_PITCH,
+    fd2_render_number_white_when_full(overlay_buffer + 0x3465, SCREEN_PITCH,
                                     (uint32)hp_max, (uint32)hp_max, 3);
-    fd2_render_number_red_when_full(overlay_buffer + 0x4acb, SCREEN_PITCH,
+    fd2_render_number_white_when_full(overlay_buffer + 0x4acb, SCREEN_PITCH,
                                     (uint32)mp_cur, (uint32)mp_max, 3);
-    fd2_render_number_red_when_full(overlay_buffer + 0x4ae5, SCREEN_PITCH,
+    fd2_render_number_white_when_full(overlay_buffer + 0x4ae5, SCREEN_PITCH,
                                     (uint32)mp_max, (uint32)mp_max, 3);
 
     fd2_render_decimal_number_to_buffer(overlay_buffer + 0x29dd, SCREEN_PITCH,
@@ -464,7 +464,7 @@ void fd2_render_inventory_item_grid(uint32 char_idx, int highlight_slot,
 }
 
 /* ----------------------------------------------------------------
- * fd2_render_number_red_when_full @ 0x1875d (3 callers)
+ * fd2_render_number_white_when_full @ 0x1875d (3 callers)
  *
  * Thin wrapper around fd2_render_decimal_number_to_buffer that picks the
  * digit color from the equality of current and max: when current == max
@@ -478,7 +478,7 @@ void fd2_render_inventory_item_grid(uint32 char_idx, int highlight_slot,
  * Cdecl, 5 stack params; void return. The binary's __CHK(0x18) stack-probe
  * prologue is compiler-generated and omitted here.
  * ---------------------------------------------------------------- */
-void fd2_render_number_red_when_full(uint32 dst_off, uint32 pitch,
+void fd2_render_number_white_when_full(uint32 dst_off, uint32 pitch,
                                      uint32 current, uint32 max, uint32 digits)
 {
     uint32 color;
@@ -639,9 +639,9 @@ void fd2_render_mini_char_status_panel(uint32 buf, uint32 stride, uint32 char_id
     fd2_render_decimal_number_to_buffer(buf + 0x84 + stride * 4, stride,
                                         rc->level, UI_SPRITE_DIGITS_WHITE, 2);
 
-    fd2_render_number_red_when_full(stride * 0x15 + buf + 0x7e, stride,
+    fd2_render_number_white_when_full(stride * 0x15 + buf + 0x7e, stride,
                                     (uint32)hp_cur, (uint32)hp_max, 3);
-    fd2_render_number_red_when_full(stride * 0x1e + buf + 0x7e, stride,
+    fd2_render_number_white_when_full(stride * 0x1e + buf + 0x7e, stride,
                                     (uint32)mp_cur, (uint32)mp_max, 3);
 
     fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
@@ -767,7 +767,7 @@ void fd2_render_terrain_info_hud_panel(uint32 buf, uint32 stride)
                                 * 4);
     fd2_tile_blit_24x24_passthrough(portrait_src, panel_base + stride * 5 + 6,
                                     stride);
-    fd2_render_number_red_when_full(panel_base + stride * 0x15 + 9, stride,
+    fd2_render_number_white_when_full(panel_base + stride * 0x15 + 9, stride,
                                     (uint32)rc->hp_current,
                                     (uint32)rc->hp_max, 3);
 }

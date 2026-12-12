@@ -112,7 +112,7 @@ enum screen_geometry {
 | fd2_tile_blit_24x24_passthrough | 3 | 0x140 | SCREEN_PITCH | 2 |
 | fd2_tile_blit_24x24_dimmed_grayscale | 3 | 0x140 | SCREEN_PITCH | 1 |
 | fd2_blit_sprite_with_stride_setup | 3 | 0x140 | SCREEN_PITCH | 3 |
-| fd2_render_number_red_when_full | 2 | 0x140 | SCREEN_PITCH | 4 |
+| fd2_render_number_white_when_full | 2 | 0x140 | SCREEN_PITCH | 4 |
 | fd2_render_hp_or_mp_bar_proportional | 2 | 0x140 | SCREEN_PITCH | 2 |
 | fd2_render_combatant_hp_bar_proportional | 2 | 0x140 | SCREEN_PITCH | 2 |
 | fd2_render_combat_hp_bar_segments | 2 | 0x140 | SCREEN_PITCH | 1 |
@@ -189,7 +189,7 @@ Ghidra 的 enum `screen_geometry`（`/fd2/gfx`）由 `ghidra_apply.py` 依 heade
 | param:fd2_tile_blit_24x24_with_dialog_bg_fill#2 | 0x140 | 5 | SCREEN_PITCH | 0002dc27 | 第 3 個引數：目的列距 |
 | expr:INT_ADD | 0x140 | 4 | SCREEN_PITCH | 0001af82, 0001b097, 00022418, 0001f72c | 每處理完一列，列指標前進一個列距 |
 | param:fd2_blit_sprite_with_stride_setup#2 | 0x140 | 4 | SCREEN_PITCH | 0002da64 | 第 3 個引數：目的列距 |
-| param:fd2_render_number_red_when_full#1 | 0x140 | 4 | SCREEN_PITCH | 0001803f | 第 2 個引數：目的列距 |
+| param:fd2_render_number_white_when_full#1 | 0x140 | 4 | SCREEN_PITCH | 0001803f | 第 2 個引數：目的列距 |
 | param:fd2_rle_blit_with_palette_remap#4 | 0x140 | 4 | SCREEN_PITCH | 0002b35a, 0002b380 | 第 5 個引數：目的列距 |
 | param:?ind#3 | 0x140 | 3 | SCREEN_PITCH | 0002ac11, 0002b0a5, 0002b152 | 法術演出階段處理函式（經 0x523B9 的表間接呼叫）的第 4 個引數：目的列距；同一張表的其他呼叫（0x2AC7A 等）在這個位置傳 0x280 |
 | param:fd2_slide_panel_step_right_main#1 | 0x140 | 3 | SCREEN_WIDTH | 0001afd2, 0001afd9 | 面板右緣與畫面寬比較、畫面寬減目的欄；同組的 0x1B008 是列距，另列在個別決定 |

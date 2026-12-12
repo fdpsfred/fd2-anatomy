@@ -42,8 +42,8 @@ S:0001ae70:W	local_var	框架 −0x14：角色 sprite 的 RLE 串流位址	0001a
 I:0001ae77:1	compiler_idiom	列距 ×5 的乘法分解：SHL 2 得列距×4，再加列距得列距×5	0001ae75,0001ae77,0001ae7a,0001ae7c	agent	原始碼是 stride * 5（角色 sprite 畫在與地形圖示相同的面板第 5 列，畫面座標），2 與 4 沒有原始碼數值對應，是編譯器把乘 5 改寫成移位加法的產物
 I:0001ae7e:1	plain_value	角色 sprite 在面板內的 x 位移 6（byte）	0001ae7c,0001ae7e,0001ae81,0001ae86	agent	面板左上角 + 列距×5 + 6 以 PUSH EAX 成為 fd2_tile_blit_24x24_passthrough 的第 2 個參數，覆蓋先前畫的地形圖示；是面板內的畫面座標
 S:0001ae82:R	local_var	框架 −0x14：角色 sprite 的 RLE 串流位址	0001ae74,0001ae81,0001ae82,0001ae86	agent	推入 2 個後 ESP 為入口 −0x24，[ESP+0x10] 即框架 −0x14；推入成為 fd2_tile_blit_24x24_passthrough 的第 1 個參數（RLE 來源串流）
-M:0001ae8e:R	struct_field	`runtime_char.hp_current`	0001ae8e,0001ae99,0001aea4	agent	ESI 在 0x1AE86 的呼叫後仍是 runtime_char 位址（callee 保存 ESI）；讀進 EAX 後推入成為 fd2_render_number_red_when_full 的第 3 個參數（要顯示的整數值） 【中性寫法】`runtime_char` +0x40（uint16，`hp_current`），元素為游標格上的角色
-M:0001ae92:R	struct_field	`runtime_char.hp_max`	0001ae92,0001ae98,0001aea4	agent	讀進 EDX 後推入成為 fd2_render_number_red_when_full 的第 4 個參數（上限值，與目前值相等時改用另一組數字圖示） 【中性寫法】`runtime_char` +0x42（uint16，`hp_max`），元素為游標格上的角色
-I:0001ae96:0	plain_value	fd2_render_number_red_when_full 第 5 個參數：顯示位數 3	0001ae96,0001aea4	agent	5 個推入中的第 1 個，成為第 5 個參數（顯示位數）；是位數計數，src/ 寫成字面 3
+M:0001ae8e:R	struct_field	`runtime_char.hp_current`	0001ae8e,0001ae99,0001aea4	agent	ESI 在 0x1AE86 的呼叫後仍是 runtime_char 位址（callee 保存 ESI）；讀進 EAX 後推入成為 fd2_render_number_white_when_full 的第 3 個參數（要顯示的整數值） 【中性寫法】`runtime_char` +0x40（uint16，`hp_current`），元素為游標格上的角色
+M:0001ae92:R	struct_field	`runtime_char.hp_max`	0001ae92,0001ae98,0001aea4	agent	讀進 EDX 後推入成為 fd2_render_number_white_when_full 的第 4 個參數（上限值，與目前值相等時改用另一組數字圖示） 【中性寫法】`runtime_char` +0x42（uint16，`hp_max`），元素為游標格上的角色
+I:0001ae96:0	plain_value	fd2_render_number_white_when_full 第 5 個參數：顯示位數 3	0001ae96,0001aea4	agent	5 個推入中的第 1 個，成為第 5 個參數（顯示位數）；是位數計數，src/ 寫成字面 3
 I:0001ae9b:2	plain_value	HP 顯示在面板內的列號 0x15（第 21 列）	0001ae9b,0001ae9e	agent	IMUL EDI,EDI,0x15 以列距乘 0x15 加到面板左上角；是面板內的畫面座標
-I:0001aea0:1	plain_value	HP 顯示在面板內的 x 位移 9（byte）	0001ae9e,0001aea0,0001aea3,0001aea4	agent	面板左上角 + 列距×0x15 + 9 以 PUSH EBP 成為 fd2_render_number_red_when_full 的第 1 個參數（顯示起點）；是面板內的畫面座標
+I:0001aea0:1	plain_value	HP 顯示在面板內的 x 位移 9（byte）	0001ae9e,0001aea0,0001aea3,0001aea4	agent	面板左上角 + 列距×0x15 + 9 以 PUSH EBP 成為 fd2_render_number_white_when_full 的第 1 個參數（顯示起點）；是面板內的畫面座標

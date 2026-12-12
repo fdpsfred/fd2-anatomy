@@ -24,11 +24,11 @@
 
 ## 重大翻案
 
-- src/ 有幾處註解把第 4 個參數 0x1F／0x2A／0x77 當成「顏色」（`fd2_render_number_red_when_full` 的 "digit color"、`fd2_render_signed_modifier_with_icon` 的 "color 0x1F"、`fd2_render_promote_members_grid` 的 "orange colour 0x77"），參數也叫 `color`；其實它是 UI 精靈表中一組數字精靈的起始索引，函式把它加上數字後當精靈索引畫出（0x18862-0x18879），不是色盤索引。
+- src/ 有幾處註解把第 4 個參數 0x1F／0x2A／0x77 當成「顏色」（`fd2_render_number_white_when_full` 的 "digit color"、`fd2_render_signed_modifier_with_icon` 的 "color 0x1F"、`fd2_render_promote_members_grid` 的 "orange colour 0x77"），參數也叫 `color`；其實它是 UI 精靈表中一組數字精靈的起始索引，函式把它加上數字後當精靈索引畫出（0x18862-0x18879），不是色盤索引。
 
 ## 交出的事項
 
-- 給 `consts_ui_sprite_index`：本單位退回的 43 筆 UI 精靈表 [0x53A81] 索引——數字精靈組的基底 0x2A（27 筆）、0x1F（10 筆）、0x77（5 筆），以及 `fd2_render_decimal_number_to_buffer` 0x18813 的 +10（3 位數溢位圖相對基底的位置；三組各佔 11 張：0x1F～0x29、0x2A～0x34、0x77～0x81）。命名時一併把上一節所列 src/ 註解與參數名 `color` 改成精靈索引的說法（0x18767／0x18776 `fd2_render_number_red_when_full`、0x1AF02 `fd2_render_signed_modifier_with_icon`、0x30B54 `fd2_render_promote_members_grid`、0x180FD-0x18178 `fd2_render_full_char_stat_panel` 的 `color`／`dx_color`）。同函式 0x18838 的 0x5D（2 位數溢位圖）已由 `param_fd2_blit_indexed_sprite_rle` 退回同一單位。
+- 給 `consts_ui_sprite_index`：本單位退回的 43 筆 UI 精靈表 [0x53A81] 索引——數字精靈組的基底 0x2A（27 筆）、0x1F（10 筆）、0x77（5 筆），以及 `fd2_render_decimal_number_to_buffer` 0x18813 的 +10（3 位數溢位圖相對基底的位置；三組各佔 11 張：0x1F～0x29、0x2A～0x34、0x77～0x81）。命名時一併把上一節所列 src/ 註解與參數名 `color` 改成精靈索引的說法（0x18767／0x18776 `fd2_render_number_white_when_full`、0x1AF02 `fd2_render_signed_modifier_with_icon`、0x30B54 `fd2_render_promote_members_grid`、0x180FD-0x18178 `fd2_render_full_char_stat_panel` 的 `color`／`dx_color`）。同函式 0x18838 的 0x5D（2 位數溢位圖）已由 `param_fd2_blit_indexed_sprite_rle` 退回同一單位。
 - 給 `rest_anim_aniui`：`fd2_animate_money_increment`／`fd2_animate_money_decrement` 處理金錢位數的迴圈上限 8（例如 0x2D548、0x2D578、0x2D58C、0x2D5D9，以及 increment 中對應的位置）與本單位的 `GOLD_DISPLAY_DIGITS` 同義，請沿用；迴圈變數是 `int32`、原版是有號跳躍（`JL`／`JGE`）時要寫成 `(int)GOLD_DISPLAY_DIGITS`。
 
 ## 套用
