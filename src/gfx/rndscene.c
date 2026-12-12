@@ -930,67 +930,59 @@ void fd2_render_combatant_hp_bar_proportional(uint32 dst_buf, uint32 stride,
 /* ----------------------------------------------------------------
  * fd2_render_phase_banner_frame @ 0x1F42D (2 callers)
  *
- * Render one frame of the "PLAYER TURN" / "ENEMY TURN" phase banner: a
- * pair of sprites forming the two halves of the banner, painted into the
- * battle render workspace, then blitted to the mode13h primary surface.
+ * Draw one frame of the phase banner shown at the start of a player or
+ * enemy phase. The banner is two sprites from the UI animation sprite
+ * sheet: the phase-specific left part (banner_sprite_id, either
+ * UI_SPRITE_PHASE_BANNER_PLAYER or UI_SPRITE_PHASE_BANNER_ENEMY) and the
+ * shared right part UI_SPRITE_PHASE_BANNER_RIGHT. Both are drawn on row
+ * 0x52 of the battle view in the work area, the view is copied to the
+ * screen, the frame is held for one BIOS tick, and the work area pixels
+ * the two sprites covered are restored from their save buffers.
  *
- * Pipeline (asm order):
- *   left_buf  = fd2_alloc_and_blit_indexed_sprite_chunk(
- *                   ui_anim_sprite_sheet, ws, 456,
- *                   0x55 - x_offset, 0x52, banner_sprite_id);
- *                   // main banner sprite (left half / centre)
- *   right_buf = fd2_alloc_and_blit_indexed_sprite_chunk(
- *                   ui_anim_sprite_sheet, ws, 456,
- *                   x_offset + 0xA5, 0x52, 0x51);
- *                   // 0x51 = right-side frame corner sprite
- *   fd2_blit_rectangle(0xA0504, 320, ws, 456, 312, 192);
- *   fd2_wait_n_bios_ticks(1);
- *   fd2_cleanup_dialog_sprite_buffer(left_buf,  ws, 456);
- *   fd2_cleanup_dialog_sprite_buffer(right_buf, ws, 456);
+ * x_offset spreads the two parts apart: the left part starts at column
+ * 0x55 - x_offset and the right part at column 0xA5 + x_offset, so 0
+ * shows the joined banner and larger values move each part x_offset
+ * bytes outwards. fd2_animate_phase_banner_slide_in passes 100, 75, 50,
+ * 25, 0, then 1 and 0; fd2_animate_phase_banner_slide_out passes 0, 25,
+ * 50, 75, 100.
  *
- * x_offset slides 0 (settled) .. 0x64 (each half 100px off-centre) as the
- * banner animates in/out. banner_sprite_id: 0x50 = PLAYER TURN,
- * 0x52 = ENEMY TURN. The corner sprite 0x51 is fixed.
- *
- * Constants: ws = data_fd2_large_game_state_buffer_ptr + 0x8088 (render
- * workspace), 0x1C8 = 456 (workspace pitch), 0x52 = banner sprite row,
- * 0xA0504 = SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET (battle view at column 4 of row 4), 0x140 = 320 (primary stride),
- * 0x138 = 312 / 0xC0 = 192 (visible region).
- *
- * NOTE (Ghidra EAX-tracking bug): the decompiler attributed left_buf to
- * the __CHK stack-probe return and lost right_buf entirely (rendering it as
- * the workspace pointer). The assembly is unambiguous: MOV ESI,EAX after the
- * first chunk call (left_buf) and MOV EBX,EAX after the second (right_buf);
- * those two saved registers are exactly the saved_block args of the two
- * cleanup calls. The terminal JMP 0x184BA is a tail-jump into another
- * function's shared epilogue (ADD ESP,0xC; POP ESI; POP EBX; RET) that cleans
- * the last cleanup call's args and returns -- the C equivalent is simply the
- * second cleanup call followed by return.
- *
- * Called per frame by fd2_animate_phase_banner_slide_in /
- * fd2_animate_phase_banner_slide_out.
+ * The original reloads data_fd2_graphics_work_area_ptr before every call
+ * (0x1F44E, 0x1F47E, 0x1F4A8, 0x1F4D4, 0x1F4ED) instead of keeping the
+ * view address in a register, so each argument is written as its own
+ * expression. The view address is written as pointer arithmetic,
+ * (uint32)(ptr + WORK_AREA_VIEW_OFFSET): the integer form
+ * (uint32)ptr + WORK_AREA_VIEW_OFFSET computes the second sprite's column
+ * and view address in EBX, where the original uses EAX (0x1F46F-0x1F488).
+ * After the last restore it jumps to 0x184BA, the epilogue of
+ * fd2_render_status_screen_slide_frame (ADD ESP,0xC; POP ESI; POP EBX;
+ * RET), which matches this function's frame: a cross-function epilogue
+ * merge by the compiler, equivalent to returning here.
  * ---------------------------------------------------------------- */
 void fd2_render_phase_banner_frame(uint32 x_offset, uint32 banner_sprite_id)
 {
-    uint32 left_buf;
-    uint32 right_buf;
-    uint32 ws;
+    uint32 left_save_buf;
+    uint32 right_save_buf;
 
-    ws = (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET;
-
-    left_buf = fd2_alloc_and_blit_indexed_sprite_chunk(
-        data_fd2_ui_anim_sprite_sheet_ptr, ws, WORK_AREA_PITCH,
+    left_save_buf = fd2_alloc_and_blit_indexed_sprite_chunk(
+        data_fd2_ui_anim_sprite_sheet_ptr,
+        (uint32)(data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET), WORK_AREA_PITCH,
         0x55 - x_offset, 0x52, banner_sprite_id);
-    right_buf = fd2_alloc_and_blit_indexed_sprite_chunk(
-        data_fd2_ui_anim_sprite_sheet_ptr, ws, WORK_AREA_PITCH,
+    right_save_buf = fd2_alloc_and_blit_indexed_sprite_chunk(
+        data_fd2_ui_anim_sprite_sheet_ptr,
+        (uint32)(data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET), WORK_AREA_PITCH,
         x_offset + 0xa5, 0x52, UI_SPRITE_PHASE_BANNER_RIGHT);
 
-    fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH, ws, WORK_AREA_PITCH,
-                       BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
+    fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
+                       (uint32)(data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET),
+                       WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
     fd2_wait_n_bios_ticks(1);
 
-    fd2_cleanup_dialog_sprite_buffer((saved_screen_block_header *)left_buf, ws, WORK_AREA_PITCH);
-    fd2_cleanup_dialog_sprite_buffer((saved_screen_block_header *)right_buf, ws, WORK_AREA_PITCH);
+    fd2_cleanup_dialog_sprite_buffer((saved_screen_block_header *)left_save_buf,
+                                     (uint32)(data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET),
+                                     WORK_AREA_PITCH);
+    fd2_cleanup_dialog_sprite_buffer((saved_screen_block_header *)right_save_buf,
+                                     (uint32)(data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET),
+                                     WORK_AREA_PITCH);
 }
 
 /* ----------------------------------------------------------------
