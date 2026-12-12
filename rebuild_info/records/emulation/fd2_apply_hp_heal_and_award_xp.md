@@ -5,7 +5,7 @@
 ## 輸入
 
 - 第 1 個參數（單位索引）：0～20。函式只把它乘 0x50 加到 `data_fd2_battle_runtime_char_array_ptr`（0x1C927-0x1C93A），不檢查範圍；CH02 有 21 個單位、CH20 有 83 個。單位 0、8～20 用快照的值，單位 1～7 每次執行前以 `patch` 改寫（見下）。
-- 第 2 個參數（基礎治療量）：0～200。呼叫者傳法術效果表的有號 word（0x1C904）、常數 `STATUS_CURE_HEAL_BASE`（10）與群體治療法術的量；0～10 檢查 ×9÷10 的有號截斷（0x1C95C），11 起浮動量 (亂數 mod 100)×base÷1000（0x1C96F、0x1C980）才可能不是 0。規格的參數只能寫一段連續範圍，不含負值：負的基礎量沒有呼叫者會傳。
+- 第 2 個參數（基礎治療量，有號，0x1C95C、0x1C971、0x1C980）：0～200、0xFFF0～0xFFFF 與 −200～−1（以 uint32 傳入，0xFFFFFF38～0xFFFFFFFF）。呼叫者傳法術效果表的有號 word（fd2_apply_heal_spell_to_target 以 `MOVSX` 擴展，0x1C904，所以可能是負值）、常數 `STATUS_CURE_HEAL_BASE`（10），以及群體治療法術的量（道具的 `use_param` 以 `MOVZX` 擴展，最大 0xFFFF）。0～10 檢查 ×9÷10 的有號截斷（0x1C95C），11 起浮動量 (亂數 mod 100)×base÷1000（0x1C96F、0x1C980）才可能不是 0；0xFFF0～0xFFFF 檢查 word 上端的乘積與截斷；負值檢查三個有號除法向零截斷，以及 HP 減少時回復量為負、經驗值以負數縮放（0x1C9CC）。
 - 單位資料：函式讀 `hp_current`（0x1C93C、0x1C990）、`hp_max`（0x1C940）、`level`（0x1C99C）、`job_id`（0x1C9A0）、`form_id`（0x1C9B1），寫 `hp_current`（0x1C998）。改寫的單位涵蓋每個邊界：
   - 職業 8、9、0x18、0x19（0x1C9A4 的 `JLE` 與 0x1C9A9 的 `JGE`，有號）與 0x10、0；
   - 編號 0x4A、0x4B（0x1C9B5 的 `JGE`）、0、1、0x10、0xFF；
@@ -16,14 +16,14 @@
 - 起始快照：CH02 與 CH20 的戰場起點。
 - 堆積擁有者與指標欄位：`data_fd2_battle_runtime_char_array_ptr`（0x1C935 讀出後當陣列基底）。回傳值是治療量，三個呼叫者都拿來顯示數字，比 32 位元。
 
-每章 21 × 201 × 8 = 33768 次執行。
+每章 21 × 417 × 8 = 70056 次執行。
 
 ```emu
 function fd2_apply_hp_heal_and_award_xp
 returns value
 snapshots 2,20
 arg 0-20
-arg 0-200
+arg 0-200,0xFFF0-0xFFFF,0xFFFFFF38-0xFFFFFFFF
 seed 0-7
 owner data_fd2_battle_runtime_char_array_ptr
 pointer data_fd2_battle_runtime_char_array_ptr+0

@@ -5,7 +5,7 @@
 ## 輸入
 
 - 第 1 個參數（單位索引）：0～20。函式只把它乘 0x50 加到 `data_fd2_battle_runtime_char_array_ptr`（0x1C9EE-0x1CA02），不檢查範圍；CH02 有 21 個單位、CH20 有 83 個。
-- 第 2 個參數（基礎回復量）：0～200。唯一的呼叫者傳道具效果的參數（`fd2_apply_use_effect_dispatch`）；0～10 檢查 ×9÷10 的有號截斷（0x1CA24），11 起浮動量（0x1CA37、0x1CA48）才可能不是 0。負值沒有呼叫者會傳，規格的參數也只能寫一段連續範圍。
+- 第 2 個參數（基礎回復量，有號，0x1CA24、0x1CA39、0x1CA48）：0～200 與 0xFFF0～0xFFFF。唯一的呼叫者 `fd2_apply_use_effect_dispatch` 傳道具的 `use_param`，以 `MOVZX` 從 word 擴展，所以是 0～0xFFFF、不會是負值。0～10 檢查 ×9÷10 的有號截斷（0x1CA24），11 起浮動量（0x1CA37、0x1CA48）才可能不是 0；0xFFF0～0xFFFF 檢查 word 上端的乘積與截斷。
 - 單位資料：函式讀 `mp_current`（0x1CA04、0x1CA58）、`mp_max`（0x1CA08）、`form_id`（0x1CA66），編號小於 0x4B 時讀 `level`（0x1CA73），寫 `mp_current`（0x1CA62）。不讀職業。
   - 21 個單位的 `mp_current`、`mp_max` 全部改寫：最大 MP 為 0 的單位在編號小於 0x4B 時會除以零（0x1C9CC；唯一的呼叫者在 `mp_max` 為 0 時不呼叫，見 `fd2_apply_use_effect_dispatch`），不用 MP 的單位最大 MP 可能是 0，所以每個單位都給非零的最大 MP。值涵蓋 MP 0、已滿（回復量 0）、最大 MP 1（一定截斷）、目前 MP 大於最大 MP（回復量為負）、最大 MP 0xFFFF 與 0x8000。
   - 單位 1～4、6、7 另改寫編號（0x4A、0、0x4B、0x4A、0x10、0xFF，0x1CA6A 的 `JGE` 兩側）與等級（0xFF、1、50、20、30、10），職業給 9 或 0x19，確認 MP 版不加進階職業的等級加成。
@@ -14,14 +14,14 @@
 - 起始快照：CH02 與 CH20 的戰場起點。
 - 堆積擁有者與指標欄位：`data_fd2_battle_runtime_char_array_ptr`（0x1C9FC）。回傳值是回復量，呼叫者拿來顯示數字，比 32 位元。
 
-每章 21 × 201 × 8 = 33768 次執行。
+每章 21 × 217 × 8 = 36456 次執行。
 
 ```emu
 function fd2_apply_mp_heal_and_award_xp
 returns value
 snapshots 2,20
 arg 0-20
-arg 0-200
+arg 0-200,0xFFF0-0xFFFF
 seed 0-7
 owner data_fd2_battle_runtime_char_array_ptr
 pointer data_fd2_battle_runtime_char_array_ptr+0
