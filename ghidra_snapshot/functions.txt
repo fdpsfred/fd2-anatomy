@@ -2696,7 +2696,7 @@
 00034ff0 | 0x6f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_29__ch17_eye_gem_drop(uint stepping_char_id)
 0003505f | 0x32 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_2a__ch18_dialog(uint event_arg)
 00035091 | 0x13 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_2b__ch18_ai_ctrl(uint event_arg)
-000350a4 | 0x15 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_2c__ch19_ai_ctrl(int stepping_char_id)
+000350a4 | 0x15 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_2c__ch19_ai_ctrl(uint event_arg)
 000350b9 | 0x13 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_2d__ch19_ai_ctrl(uint event_arg)
 000350cc | 0x46 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_2e__ch19_reinforcement(uint event_arg)
 00035112 | 0xb4 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_2f__ch21_turn_gated(uint event_arg)
