@@ -16609,17 +16609,23 @@ stepper (team TEAM_ENEMY) does nothing; a player or NPC stepper
 triggers the switch, every time, since nothing consumes the hook.
 
 === 00035675 [PLATE]
-Chapter event handler -- dispatch idx 0x3C from per-event handler table at 0x51B91. Triggered in chapter 26 as tile-step event_type 0x00 (ch26 tile-step slot 1). Category: char-conditional AI setup.
-Sequence (tile-step ABI; in_stack_00000004 = stepping char_id):
-  if (runtime_char_array[stepping_char].bTeam != 0):
-    fd2_set_combat_aux_block_byte_d_low4_for_char_range(0x17, 0x18, 0)   -- disarm AI flag for chars 0x17..0x18 (2 chars)
-    PUSH 0; PUSH 0x38; PUSH 0x35
-    CALL fd2_set_combat_aux_block_byte_d_low4_for_char_range             -- disarm AI flag for chars 0x35..0x38 (4 chars)
-    ADD ESP, 0xC
-  RET.
-Effect: ch26 trigger tile -- when a NON-ENEMY (npc/player; bTeam != 0, team encoding 0=enemy 1=npc 2=player) steps, disarm AI of 2 char ranges (2 + 4 = 6 chars). No dialog. (The gate is team != 0 = non-enemy; a prior plate wording "when an enemy steps" had the polarity inverted.)
-Stack frame 0x10 (__CHK). No params.
-Class-3 SHARED TAIL at 0x356AE (L_chapter_event_handler_3c_alt_39, +0x39): the 2nd CALL fd2_set_combat_aux_block_byte_d_low4_for_char_range + ADD ESP, 0xC + RET. Consumer (1): fd2_chapter_event_handler_50__ch30_ai_ctrl -- pre-pushes its own 3 args then JMPs here for the call + cleanup + RET.
+fd2_chapter_event_handler_3c__ch26_ai_ctrl @ 0x35675
+
+Chapter 26 AI switch: when a non-enemy steps on the tile, give the
+runtime_char slots 0x17..0x18 and 0x35..0x38 (inclusive, 2 + 4 slots)
+the AI class AI_CLASS_ATTACK_SEEK_ADVANCE. Only the class nibble of
+ai_class is replaced; the AI_FLAG_* bits and the rest of each slot are
+left alone. An enemy stepper (team == TEAM_ENEMY) changes nothing.
+
+Runs as ch26 tile-step slot 1, idx 0x3C of the per-event handler table
+at 0x51B91 (entry 0x51C81). stepping_char_id is the table's uniform
+argument: fd2_handle_tile_event_interaction pushes the runtime_char
+index of the char that stepped on the tile (0x19510).
+
+The second call's CALL, ADD ESP,0xC and RET (0x356AE) double as the
+tail of fd2_chapter_event_handler_50__ch30_ai_ctrl, which pushes its
+own arguments and JMPs there (0x35F6A); that is the compiler merging an
+identical tail, so both handlers are written as plain calls.
 
 === 000356b7 [PLATE]
 Chapter event handler -- dispatch idx 0x3D from per-event handler table at 0x51B91. Triggered in chapter 26 as tile-step event_type 0x01 (ch26 tile-step slot 2). Category: char_recruit (item-gated permanent party recruit). Dispatch-table signature is 1-arg cdecl (the stepping char id under the tile-step ABI, read from [ESP+0x4]).
