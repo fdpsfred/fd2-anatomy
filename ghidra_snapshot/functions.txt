@@ -1232,7 +1232,7 @@
     var HASH:7df167b429a:4 | /uint | scancode
     var Stack[-0x18]:12 | /byte[12] | spell_id_list
 0001d6c8 | 0xd4 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_spell_palette_flash_with_sfx(int spell_id)
-    var ESI:4 | /uint | beep_iter
+    var ESI:4 | /int | flash_iter
 0001d79c | 0x6f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_grant_spell_to_char(uint char_idx, uint spell_id)
     var EAX:4 | /int | byte_idx
     var Stack[-0x10]:4 | /int | divisor

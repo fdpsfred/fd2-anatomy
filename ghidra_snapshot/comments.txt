@@ -5269,29 +5269,20 @@ SFX 0 來自 fdother_resource_buffer (0x53EEC) — UI move sound.
 System=ui_menu / battle (spell input handler).
 
 === 0001d6c8 [PLATE]
-fd2_play_spell_palette_flash_with_sfx(pattern_id) — 法術 cast 期間 VGA DAC palette index 0 閃光 + SFX.
+fd2_play_spell_palette_flash_with_sfx(spell_id) @ 0x1d6c8 (1 caller)
 
-  fd2_play_sfx_with_handle(sfx_play_handle_table, 0, 1)   // 播放 fd2_load_status_effect_sfx 載入的 SFX
-  for beep_iter in 0..4:                                    // 4 次閃爍
-     outp(0x3C8, 0)                                          // 設 DAC 寫入起點 index = 0
-     outp(0x3C9, BYTE_ARRAY_00051AAD[pattern_id +    0])    // R component
-     outp(0x3C9, BYTE_ARRAY_00051AAD[pattern_id + 0x24])    // G component
-     outp(0x3C9, BYTE_ARRAY_00051AAD[pattern_id + 0x48])    // B component
-     fd2_wait_n_bios_ticks(1)
-     outp(0x3C8, 0); outp(0x3C9,0); outp(0x3C9,0); outp(0x3C9,0)   // reset 至 RGB(0,0,0)
-     fd2_wait_n_bios_ticks(1)
+Cast effect of a status-class spell (fd2_spell_selection_menu_main,
+between fd2_load_status_effect_sfx and the spell's handler): start
+sample 0 of the spell SFX bank that fd2_load_status_effect_sfx loaded,
+then flash VGA palette entry 0 SPELL_PALETTE_FLASH_COUNT times in the
+spell's flash colour.
 
-3-byte palette table (RGB) 位於 0x51AAD..0x51AF8 (36 entries × 3 byte = 108 bytes,
-但分 3 段 R/G/B layout: 0x51AAD..D0=R, 0x51AD1..F4=G, 0x51AF5..518=B; 各 36 byte).
-pattern_id 為 spell_id (0..0x23) 對應 36 個 spell 的「閃光顏色」.
+Each flash sets entry 0 to the spell's R/G/B (indexed by spell_id in
+data_fd2_animation_spell_palette_flash_r_table, _g_table, _b_table;
+no range check), waits one BIOS tick, sets entry 0 back to black and
+waits one more tick.  The sample is started once, before the loop.
 
-由 fd2_spell_selection_menu_main 在狀態類 spell (9 <= spell_id <= 0x1B 且 != 0x18)
-施法時呼叫，配合 fd2_load_status_effect_sfx 載入的 SFX 播放閃光+音效.
-
-注意: 此函式之前被誤命名為 fd2_play_pc_speaker_beep_pattern (port 0x3C8/0x3C9 是 VGA DAC，
-非 PC speaker).
-
-System=battle (spell palette flash effect).
+spell_id: spell number (0..SPELL_COUNT-1).
 
 === 0001d79c [PLATE]
 fd2_grant_spell_to_char(char_idx, spell_id) @ 0x1d79c  (1 caller)
