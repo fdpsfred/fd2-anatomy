@@ -1724,21 +1724,24 @@ Alt-entry at +0x392 (0x145c9) labelled L_ai_score_physical_attack_alt_392: 2 cal
 — epilogue-only entry that just restores ESP+0x54 and pops.
 
 === 000145cd [PLATE]
-fd2_paint_threat_overlay_for_team(team_selector) — mark all alive chars of the selected team with an AoE-plus pattern on the threat overlay layer.
+fd2_mark_opposing_unit_tiles @ 0x145CD (5 callers)
 
-Body:
-  __CHK(0x18);
-  for char_idx = 0..party_member_count - 1:
-    char = &runtime_char[char_idx];
-    if !(char->bFlags & 1):                                       // not dead
-      // Asymmetric team filter (matches ai_advance_to_nearest_team_target convention):
-      // team_selector == 0 → mark chars with bTeam != 0  (the "ally" overlay)
-      // team_selector != 0 → mark chars with bTeam == 0  (the "enemy" overlay)
-      if ((team_selector == 0 && char->bTeam != 0)
-          || (team_selector != 0 && char->bTeam == 0)):
-        fd2_mark_aoe_plus_pattern_at(char->bPos_x, char->bPos_y);
+Mark the battle tiles of every living unit that opposes acting_team,
+so that the path search treats them as obstacles: for each such unit
+fd2_mark_unit_and_adjacent_tiles sets BATTLE_TILE_FLAG_UNIT on the
+tile it stands on and BATTLE_TILE_FLAG_UNIT_ADJACENT on the in-map
+tiles next to it (battle_tile.flags). Nothing is cleared here; the
+marks are cleared by fd2_battle_reset_tile_transient_state.
 
-Renders a threat / AoE-coverage overlay during action target selection — shows where enemies (or allies) can be hit by the current pick.
+acting_team takes enum team values but only its zero test matters:
+  TEAM_ENEMY (0) -> mark the units whose team is not TEAM_ENEMY
+  anything else  -> mark the TEAM_ENEMY units
+The AI passes the team whose turn it is (the player's move order
+passes 1); battle setup calls it once with 0 and once with 1 so that
+every unit's tile is marked before the spawn tiles are chosen.
+
+Units are visited in array order and dead units (CHARFLAG_DEAD) are
+skipped.
 
 === 00014625 [PLATE]
 fd2_mark_unit_and_adjacent_tiles @ 0x14625
