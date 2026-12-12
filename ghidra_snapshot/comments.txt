@@ -15341,27 +15341,33 @@ CL and DL (0x33FD7-0x33FDB, 0x33FF2, 0x33FF4) and adds them in DH
 store reuses that register as the index (0x33FFE).
 
 === 00034010 [PLATE]
-Composes the battle preview/intro screen: chapter-number text + player char tile row + enemy char tile row, with a reserved-position highlight tile.  Renders into a 64000-byte working framebuffer, then memcpy to VGA 0xA0000.
-Parameters (stack __cdecl):
-  param_1 (tile_atlas_base): tile atlas base address for character/digit tile lookups.
-  param_2 (src_framebuffer): source framebuffer (64000 bytes, copied as starting background).
-  param_3 (chapter_id): chapter number — passed as varargs to sprintf below.
-  param_4 (player_char_id_array): 6-byte array of player char IDs (or tile indices).
-  param_5 (enemy_count): number of enemy tiles to draw.
-  param_6 (enemy_id_array): N-byte array of enemy char IDs.
-  param_7 (reserved_char_pos): index 0..5 of player slot to highlight with runtime_battle_state tile.
-Body:
-  1. dst = malloc(64000); memmove(dst, src_framebuffer, 64000)  (working canvas).
-  2. sprintf(&var_18, BYTE_ARRAY_000502E8, chapter_id)  -> var_18[0..1] = ASCII digits (format string likely "%02d").
-     var_18[0] -= '0'; var_18[1] -= '0'  -> convert to 0..9 digits.
-  3. fd2_blit_24x24_tile_to_battle_grid_position(tile_atlas_base, var_18[0] + 0x40, dst, 0x140, 0x96, 0x4B)  -> tens digit at (x=0x96, y=0x4B). Tile id = 0x40 + digit.
-  4. fd2_blit_24x24_tile_to_battle_grid_position(tile_atlas_base, var_18[1] + 0x40, dst, 0x140, 0xA2, 0x4B)  -> ones digit at (x=0xA2, y=0x4B). Stride 0xC px between digits.
-  5. for i in 0..5: fd2_blit_24x24_tile_to_battle_grid_position(tile_atlas_base, player_char_id_array[i], dst, 0x140, i*0x19 + 0x56, 0x84). Player row, 25 px x-stride at y=0x84.
-  6. for i in 0..enemy_count-1: fd2_blit_24x24_tile_to_battle_grid_position(tile_atlas_base, enemy_id_array[i], dst, 0x140, i*0x20 + 0x74, 0x61). Enemy row, 32 px x-stride at y=0x61.
-  7. fd2_blit_24x24_tile_to_battle_grid_position(_runtime_battle_state_at_53A4D, 0, dst, 0x140, reserved_char_pos*0x19 + 0x56, 0x84)  -> highlight overlay tile from runtime_battle_state atlas (tile id 0) at player-row position param_7.
-  8. memmove(0xA0000, dst, 64000); free(dst).
-Stack frame 0x34 (__CHK). Locals: var_18 (uint, sprintf scratch holding 2 ASCII digits), var_14 (byte loop counter).
-0 direct callers in xrefs — invoked indirectly (battle preview / intro dispatcher).
+fd2_render_battle_scene_with_portrait_grid_layout @ 0x34010
+
+Compose a battle preview screen on a copy of the background
+src_framebuffer and show it. Every tile is a 24x24 RLE tile drawn
+with fd2_blit_24x24_tile_to_battle_grid_position into a private
+malloc'd SCREEN_SIZE canvas with pitch SCREEN_PITCH, in this order:
+  - the chapter number chapter_id printed with "%02d" (format string
+    at 0x502E8), each of its two digits d as tile
+    BATTLE_PREVIEW_DIGIT_TILE_BASE + d of tile_atlas_base, tens at
+    (0x96, 0x4B) and ones at (0xA2, 0x4B);
+  - the BATTLE_PREVIEW_PLAYER_TILE_COUNT tiles whose indices are the
+    bytes of player_tiles, tile i at (i * 0x19 + 0x56, 0x84);
+  - the enemy_count tiles whose indices are the bytes of enemy_tiles,
+    tile i at (i * 0x20 + 0x74, 0x61);
+  - the cursor brackets (CURSOR_SPRITE_BRACKETS of the sheet at
+    data_fd2_cursor_highlight_sprite_sheet_ptr) on player slot
+    cursor_slot, at (cursor_slot * 0x19 + 0x56, 0x84).
+The canvas is then copied to SCREEN_BASE and freed. Tile indices are
+not range-checked; nothing is returned.
+
+Both loops count with a single byte, so an enemy_count above 255
+never ends the enemy loop (the index wraps). Only the first two
+characters "%02d" prints are drawn; a chapter_id that prints with more
+than three characters is written past the 4-byte digits buffer.
+
+The original has no caller: no CALL, jump or fixup refers to the
+entry 0x34010.
 
 === 0003415e [PLATE]
 fd2_blit_24x24_tile_to_battle_grid_position @ 0x3415E
