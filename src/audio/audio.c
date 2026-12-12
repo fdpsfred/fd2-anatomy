@@ -115,21 +115,23 @@ void fd2_load_status_effect_sfx(void)
 /* ----------------------------------------------------------------
  * fd2_stop_and_free_status_effect_sfx @ 0x1d4f6 (5 callers)
  *
- * Teardown counterpart to fd2_load_status_effect_sfx: stop the
- * status-effect SFX and release the bank buffer. Despite the name,
- * this does NOT start playback -- passing sfx_id == -1 routes
- * fd2_play_sfx_with_handle to its stop-only branch (it issues
- * AIL_stop_sample on the shared sample slot and returns before the
- * playback code). The actual SFX playback for this bank happens
- * earlier in the cast sequence via fd2_play_spell_palette_flash_with_sfx
- * (which passes sfx_id 0). After stopping, free() releases the bank
- * loaded into data_fd2_audio_status_effect_sfx_handle_ptr.
+ * Teardown counterpart to fd2_load_status_effect_sfx: stop SFX
+ * sample slot 0 and free the bank held in
+ * data_fd2_audio_status_effect_sfx_handle_ptr. Callers: the spell
+ * selection menu, the use-effect dispatcher, the AI offensive spell,
+ * the summon cast, and fd2_chapter_25_init (which loaded its
+ * earthquake bank into the same pointer).
  *
- * Cdecl, void(void). The binary's __CHK(0x10) stack-probe prologue
- * is compiler-injected and not source. The final free() is emitted
- * by Watcom as a tail call (JMP into fd2_maybe_free_speed_mode_sfx_bank's
- * shared `CALL free; ADD ESP,4; RET` epilogue); it is reproduced here
- * as a plain free() at function end.
+ * Nothing is played: sfx_id SFX_STOP makes fd2_play_sfx_with_handle
+ * stop slot 0 and return (0x25AD5), so the loop count 1 is never
+ * read. The pointer is left holding the freed address; the next load
+ * clears and overwrites it.
+ *
+ * No parameters, no return value. In the original the free() tail is
+ * a JMP from 0x1D518 into fd2_maybe_free_speed_mode_sfx_bank's
+ * `CALL free; ADD ESP,4; RET` at 0x1A80A (shared epilogue merged by
+ * the compiler; that function lives in another file here, so the
+ * rebuild keeps its own epilogue).
  * ---------------------------------------------------------------- */
 void fd2_stop_and_free_status_effect_sfx(void)
 {
