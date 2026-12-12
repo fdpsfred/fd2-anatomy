@@ -5214,23 +5214,25 @@ fd2_cast_screen_wide_spell_with_fade (兩處).
 System=battle (status-effect SFX loader).
 
 === 0001d4f6 [PLATE]
-fd2_play_and_free_status_effect_sfx() -- 停止 status-effect SFX + 釋放 bank buffer (teardown).
+fd2_stop_and_free_status_effect_sfx @ 0x1d4f6 (5 callers)
 
-  fd2_play_sfx_with_handle(data_fd2_audio_status_effect_sfx_handle_ptr, 0xFFFFFFFF, 1)
-     // sfx_id == -1 走 stop-only branch: 只 AIL_stop_sample(shared sample slot
-     //   data_fd2_audio_sfx_sample_handle_0) 然後 return, 不會進 playback code.
-     //   名稱雖含 "play" 但實際不播放; 本 bank 的播放是更早由
-     //   fd2_play_spell_palette_flash_with_sfx (傳 sfx_id 0) 完成.
-  free(data_fd2_audio_status_effect_sfx_handle_ptr)  // 釋放 bank buffer
-  // tail-call `JMP 0x0001A80A`: 借用 fd2_maybe_free_speed_mode_sfx_bank 的
-  //   `CALL free; ADD ESP,4; RET` epilogue (Watcom 共用 epilogue tail-call).
+Teardown counterpart to fd2_load_status_effect_sfx: stop SFX
+sample slot 0 and free the bank held in
+data_fd2_audio_status_effect_sfx_handle_ptr. Callers: the spell
+selection menu, the use-effect dispatcher, the AI offensive spell,
+the summon cast, and fd2_chapter_25_init (which loaded its
+earthquake bank into the same pointer).
 
-由 fd2_load_status_effect_sfx 配對使用: load -> (play via palette_flash) -> stop_and_free.
-Callers (5): fd2_spell_selection_menu_main, fd2_execute_ai_offensive_spell,
-fd2_apply_use_effect_dispatch, fd2_execute_summon_spell_cast, fd2_chapter_25_init.
+Nothing is played: sfx_id SFX_STOP makes fd2_play_sfx_with_handle
+stop slot 0 and return (0x25AD5), so the loop count 1 is never
+read. The pointer is left holding the freed address; the next load
+clears and overwrites it.
 
-命名建議 (Stage 2 套用): fd2_stop_and_free_status_effect_sfx (sfx_id -1 = 停止非播放).
-System=battle (status-effect SFX stop+free).
+No parameters, no return value. In the original the free() tail is
+a JMP from 0x1D518 into fd2_maybe_free_speed_mode_sfx_bank's
+`CALL free; ADD ESP,4; RET` at 0x1A80A (shared epilogue merged by
+the compiler; that function lives in another file here, so the
+rebuild keeps its own epilogue).
 
 === 0001d51d [PLATE]
 fd2_spell_select_input_loop(caster_idx) — 法術選單單格輸入處理.
