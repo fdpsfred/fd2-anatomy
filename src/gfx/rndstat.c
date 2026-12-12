@@ -530,68 +530,57 @@ void fd2_render_hp_or_mp_bar_proportional(uint32 dst_off, uint32 pitch,
 /* ----------------------------------------------------------------
  * fd2_render_decimal_number_to_buffer @ 0x187d6 (16 callers)
  *
- * Render the integer `value` as `digit_count` decimal digits into the
- * pixel buffer at `dst`, blitting one digit glyph sprite per column
- * (6 pixels apart) from the UI/anim sprite sheet, with overflow
- * placeholder glyphs.
+ * Draws value as digit_count zero-padded decimal digits from the UI sprite
+ * sheet (data_fd2_ui_anim_sprite_sheet_ptr) into the buffer at the linear
+ * address dst, whose rows are dst_pitch bytes apart. digit_set is the first
+ * sprite of a digit set (UI_SPRITE_DIGITS_WHITE, _GREEN, _YELLOW): the sprite
+ * of digit d is digit_set + d, and digit i is drawn
+ * i * DECIMAL_DIGIT_ADVANCE pixels right of dst.
  *
- *   value < 0                       -> clamp to 0 (signed test on value).
- *   digit_count == 3 && value > 999 -> blit single "MAX" glyph
- *                                      (sprite_base_idx + 10), return.
- *   digit_count == 2 && value >= 100-> blit single fixed "99+" glyph
- *                                      (sprite 0x5D, color-agnostic), return.
- *   otherwise                       -> zero-padded decimal, one glyph/column.
- *
- * Normal path: the binary copies the 6-byte format template
- * data_fd2_string_ui_render_decimal_format_template ("%0.5d") to a local
- * buffer and overwrites byte[3] ('5') with ('0' + digit_count), yielding
- * "%0.Nd"; sprintf renders N zero-padded digits, then each ASCII digit
- * digit_buf[i] selects sprite sprite_base_idx + (digit_buf[i] - '0').
- *
- * sprite_base_idx convention:
- *   0x2A = white digits, 0x77 = red (boosted), 0x1F = red (HP/MP full).
- * Sheet layout: sheet[base..base+9] = '0'..'9'; sheet[base+10] = "MAX".
- *
- * Cdecl, 5 stack params; void return. The binary's __CHK(0x40)
- * stack-probe prologue is compiler-generated and omitted here.
+ * A negative value is drawn as 0. A value that does not fit is drawn as a
+ * single sprite at dst instead:
+ *   digit_count 3, value above 999: the "???" of the digit set,
+ *     digit_set + UI_DIGIT_SET_OVERFLOW;
+ *   digit_count 2, value above 99: UI_SPRITE_TWO_DIGIT_OVERFLOW, the same
+ *     green "??" whatever digit_set is.
+ * Other digit counts have no overflow check. The digits are formatted with
+ * sprintf and the format "%0.Nd", N = digit_count: the template
+ * data_fd2_string_ui_render_decimal_format_template ("%0.5d") with its
+ * precision digit replaced. A digit_count of 0 or less draws nothing.
  * ---------------------------------------------------------------- */
-void fd2_render_decimal_number_to_buffer(uint32 dst, uint32 stride,
-                                         uint32 value, uint32 sprite_base_idx,
-                                         uint32 digit_count)
+void fd2_render_decimal_number_to_buffer(uint32 dst, uint32 dst_pitch,
+                                         int32 value, uint32 digit_set,
+                                         int32 digit_count)
 {
-    char fmt[8];
-    char digit_buf[20];
+    /* A struct so that the 6 bytes of the template are copied as a block
+     * (MOVSD, MOVSW at 0x187F8). */
+    struct decimal_format { char text[6]; } format;
+    char digits[20];
     int32 i;
 
-    if ((int32)value < 0) {
+    format = *(const struct decimal_format *)data_fd2_string_ui_render_decimal_format_template;
+    if (value < 0) {
         value = 0;
     }
 
-    if (digit_count == 3 && (int32)value > 999) {
-        fd2_blit_indexed_sprite_rle(dst, stride,
-                                      data_fd2_ui_anim_sprite_sheet_ptr,
-                                      sprite_base_idx + UI_DIGIT_SET_OVERFLOW);
+    if (digit_count == 3 && value > 999) {
+        fd2_blit_indexed_sprite_rle(dst, dst_pitch, data_fd2_ui_anim_sprite_sheet_ptr,
+                                    digit_set + UI_DIGIT_SET_OVERFLOW);
         return;
     }
-    if (digit_count == 2 && (int32)value >= 100) {
-        fd2_blit_indexed_sprite_rle(dst, stride,
-                                      data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_TWO_DIGIT_OVERFLOW);
+    if (digit_count == 2 && value > 99) {
+        fd2_blit_indexed_sprite_rle(dst, dst_pitch, data_fd2_ui_anim_sprite_sheet_ptr,
+                                    UI_SPRITE_TWO_DIGIT_OVERFLOW);
         return;
     }
 
-    fmt[0] = data_fd2_string_ui_render_decimal_format_template[0];
-    fmt[1] = data_fd2_string_ui_render_decimal_format_template[1];
-    fmt[2] = data_fd2_string_ui_render_decimal_format_template[2];
-    fmt[3] = (char)('0' + digit_count);
-    fmt[4] = data_fd2_string_ui_render_decimal_format_template[4];
-    fmt[5] = data_fd2_string_ui_render_decimal_format_template[5];
-    sprintf(digit_buf, fmt, value);
+    format.text[3] = (char)('0' + digit_count);  /* the precision digit */
+    sprintf(digits, format.text, value);
 
-    for (i = 0; i < (int32)digit_count; i++) {
-        fd2_blit_indexed_sprite_rle(dst + (uint32)(i * (int)DECIMAL_DIGIT_ADVANCE), stride,
-                                      data_fd2_ui_anim_sprite_sheet_ptr,
-                                      sprite_base_idx +
-                                          (uint32)(uint8)digit_buf[i] - '0');
+    for (i = 0; i < digit_count; i++) {
+        fd2_blit_indexed_sprite_rle(dst + (uint32)(i * (int)DECIMAL_DIGIT_ADVANCE), dst_pitch,
+                                    data_fd2_ui_anim_sprite_sheet_ptr,
+                                    (uint8)digits[i] + digit_set - '0');
     }
 }
 
