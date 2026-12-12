@@ -8,7 +8,7 @@
 /* ----------------------------------------------------------------
  * fd2_chapter_02_post_action @ 0x206C5  (dispatched, 0 direct callers)
  *
- * Chapter 2「羅德鎮」turn-cycle post-action handler. Reached via
+ * Chapter 2 (Rhode Town) turn-cycle post-action handler. Reached via
  * data_fd2_chapter_post_action_handler_table[1] (table @ 0x51B19,
  * indexed by current_chapter_id). The dispatch sites push one cdecl
  * arg and clean it with ADD ESP,4; event_arg is unused by the body.
