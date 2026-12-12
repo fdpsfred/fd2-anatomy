@@ -492,7 +492,6 @@ extern int32  data_fd2_battle_summon_anim_variant_d_4slot_x_offset_idx_array[SUM
 extern uint8  data_fd2_battle_summon_anim_variant_d_x_offset_rotation_counter;      /* 0x540B7 */
 extern uint8  data_fd2_battle_summon_anim_variant_d_terminate_flag;              /* 0x540B8 */
 extern uint8  data_fd2_battle_summon_anim_variant_d_odd_even_frame_toggle;       /* 0x540B9 */
-extern const uint8 data_fd2_animation_summon_variant_e_16slot_sprite_base_table[SUMMON_VARIANT_E_SLOT_COUNT]; /* 0x52539 */
 extern int32  data_fd2_battle_summon_anim_variant_e_16slot_frame_counter_array[SUMMON_VARIANT_E_SLOT_COUNT]; /* 0x540BA */
 extern int32  data_fd2_battle_summon_anim_variant_c_5slot_x_coord_array[SUMMON_VARIANT_C_SLOT_COUNT];      /* 0x54054 */
 extern int32  data_fd2_battle_summon_anim_variant_c_5slot_y_coord_array[SUMMON_VARIANT_C_SLOT_COUNT];      /* 0x54068 */

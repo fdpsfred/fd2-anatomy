@@ -357,11 +357,11 @@ int fd2_tick_summon_anim_variant_d_3slot(
  * Per-slot frame counter array for the variant-E summon animation
  * @ 0x540BA
  *
- * Sixteen 32-bit signed entries (int[16]), one per sprite slot. The
- * INIT state (state_code 0) seeds each slot with a staggered negative
- * value (frame_counter[i] = -2*i, i.e. 0,-2,-4,..,-30) before any read
- * this run, so it is plain zero-bss runtime scratch; the on-disk image
- * is all 0x00. Treated signed: the tick blit phase tests
+ * Sixteen 32-bit signed entries (int[16]), one per sprite slot.
+ * CAST_PHASE_OPEN_BEGIN seeds each slot with a staggered negative value
+ * (frame_counter[i] = -2*i, i.e. 0,-2,-4,..,-30) before any read in a
+ * cast, so it is plain zero-bss runtime scratch; the on-disk image is
+ * all 0x00. Treated signed: the tick blit phase tests
  * 0 <= frame_counter[i] < 8 with a signed compare (CMP dword ptr
  * [EAX + 0x540BA],0x0 / JL at 0x2753E), and the value may be negative
  * while staggered slots ramp up. All access is dword-wide and 4-byte
@@ -375,56 +375,75 @@ int32 data_fd2_battle_summon_anim_variant_e_16slot_frame_counter_array[SUMMON_VA
 /* ----------------------------------------------------------------
  * fd2_tick_summon_anim_variant_e_16slot @ 0x274B0
  *
- * Variant-E 16-slot summon animation. Simplest variant -- no team
- * adjust, no color rotation, per-slot sprite base offsets.
- * Dispatch table #8 (entry +0x20 at 0x523B9; reached only via that
- * table by the spell-cast/hit dispatch loops, no direct callers).
+ * Handler 8 of data_fd2_battle_spell_cast_cinematic_phase_handler_table,
+ * called by fd2_play_spell_cast_sequence once per phase call. Sixteen
+ * sprite slots each play one SUMMON_VARIANT_E_FRAME_COUNT-frame group of
+ * sprite_sheet: sprite index = sprite_base[slot] + the slot's frame
+ * counter, the base picking group 0, 1, 2 or 3 (sprites 0, 8, 16, 24 on).
+ * Every slot draws at the same place, dst_origin being a linear address in
+ * a buffer of dst_stride bytes per row. caster_unit_id is not read.
+ *
+ *   CAST_PHASE_OPEN_BEGIN : seed each slot's frame counter at -2 * slot, so
+ *     each slot starts 2 frames after the previous one; returns 3 (frames
+ *     of the opening segment).
+ *   CAST_PHASE_HIT_BEGIN  : returns 0x22 (frames of the hit segment).
+ *   CAST_PHASE_CLOSE_BEGIN: returns 2 (frames of the closing segment).
+ *   CAST_PHASE_OPEN_FRONT, CAST_PHASE_HIT_FRONT: for every slot, draw it
+ *     while 0 <= frame counter < SUMMON_VARIANT_E_FRAME_COUNT; at frame 0
+ *     play sound 1 through fd2_play_sfx_with_handle, at frame 4 sound 2
+ *     through fd2_play_sfx_sample_from_bank; then advance the frame counter.
+ *     Returns 1 if some slot reached frame 4 in this call (on
+ *     CAST_PHASE_HIT_FRONT the caller lands the damage then), otherwise 0.
+ *     Counters never restart: a slot past its last frame stays silent.
+ *   any other phase       : returns 0 (CAST_PHASE_CLOSE_FRONT draws
+ *     nothing although CAST_PHASE_CLOSE_BEGIN asked for 2 frames).
+ *
+ * sprite_base is a local array with initial values, copied onto the frame
+ * at entry in every phase (0x274C5-0x274D1 REP MOVSD from 0x52539). The
+ * phase is compared as its low byte only (0x274D5 MOVZX byte); callers
+ * pass 0..8.
  * ---------------------------------------------------------------- */
 int fd2_tick_summon_anim_variant_e_16slot(
-    uint32 caster_unit_id, uint32 sprite_handle,
-    uint32 origin_y, uint32 row_stride, uint32 /* enum spell_cast_phase */ state_code)
+    uint32 caster_unit_id, uint32 sprite_sheet,
+    uint32 dst_origin, uint32 dst_stride, uint32 /* enum spell_cast_phase */ phase)
 {
-    uint8 sprite_bases[SUMMON_VARIANT_E_SLOT_COUNT];
-    int i;
+    uint8 sprite_base[SUMMON_VARIANT_E_SLOT_COUNT] = {
+        0, 8, 24, 16, 8, 0, 24, 16, 0, 8, 24, 16, 8, 0, 24, 16
+    };
     int done_flag;
-    int frame;
+    int slot;
 
     (void)caster_unit_id;
-    memcpy(sprite_bases,
-           data_fd2_animation_summon_variant_e_16slot_sprite_base_table,
-           sizeof(data_fd2_animation_summon_variant_e_16slot_sprite_base_table));
     done_flag = 0;
 
-    if ((uint8)state_code == CAST_PHASE_OPEN_BEGIN) {
-        for (i = 0; i < (int)SUMMON_VARIANT_E_SLOT_COUNT; i++)
-            data_fd2_battle_summon_anim_variant_e_16slot_frame_counter_array[i]
-                = -2 * i;
+    if ((uint8)phase == CAST_PHASE_OPEN_BEGIN) {
+        for (slot = 0; slot < (int)SUMMON_VARIANT_E_SLOT_COUNT; slot++) {
+            /* negated first, then doubled (0x274E2-0x274E6 NEG, ADD) */
+            data_fd2_battle_summon_anim_variant_e_16slot_frame_counter_array[slot] = -slot * 2;
+        }
         return 3;
     }
-    if ((uint8)state_code == CAST_PHASE_HIT_BEGIN) return 0x22;
-    if ((uint8)state_code == CAST_PHASE_CLOSE_BEGIN) return 2;
-
-    if ((uint8)state_code == CAST_PHASE_OPEN_FRONT || (uint8)state_code == CAST_PHASE_HIT_FRONT) {
-        for (i = 0; i < (int)SUMMON_VARIANT_E_SLOT_COUNT; i++) {
-            frame =
-                data_fd2_battle_summon_anim_variant_e_16slot_frame_counter_array[i];
-            if (frame >= 0 && frame < (int)SUMMON_VARIANT_E_FRAME_COUNT) {
+    if ((uint8)phase == CAST_PHASE_HIT_BEGIN) return 0x22;
+    if ((uint8)phase == CAST_PHASE_CLOSE_BEGIN) return 2;
+    if ((uint8)phase == CAST_PHASE_OPEN_FRONT || (uint8)phase == CAST_PHASE_HIT_FRONT) {
+        for (slot = 0; slot < (int)SUMMON_VARIANT_E_SLOT_COUNT; slot++) {
+            if (data_fd2_battle_summon_anim_variant_e_16slot_frame_counter_array[slot] >= 0
+                && data_fd2_battle_summon_anim_variant_e_16slot_frame_counter_array[slot]
+                   < (int)SUMMON_VARIANT_E_FRAME_COUNT) {
                 fd2_blit_indexed_sprite(
-                    sprite_handle,
-                    frame + (int)(uint32)sprite_bases[i],
-                    (int)origin_y, (int)row_stride, RLE_PALETTE_OP_PASSTHROUGH);
+                    sprite_sheet,
+                    sprite_base[slot]
+                        + data_fd2_battle_summon_anim_variant_e_16slot_frame_counter_array[slot],
+                    dst_origin, dst_stride, RLE_PALETTE_OP_PASSTHROUGH);
             }
-            if (frame == 0)
+            if (data_fd2_battle_summon_anim_variant_e_16slot_frame_counter_array[slot] == 0)
                 fd2_play_sfx_with_handle(
-                    (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
-                    1, 1);
-            if (frame == 4)
+                    (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 1, 1);
+            if (data_fd2_battle_summon_anim_variant_e_16slot_frame_counter_array[slot] == 4)
                 fd2_play_sfx_sample_from_bank(
-                    (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
-                    2, 1);
-            data_fd2_battle_summon_anim_variant_e_16slot_frame_counter_array[i]++;
-            if (data_fd2_battle_summon_anim_variant_e_16slot_frame_counter_array[i]
-                == 4)
+                    (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 2, 1);
+            data_fd2_battle_summon_anim_variant_e_16slot_frame_counter_array[slot]++;
+            if (data_fd2_battle_summon_anim_variant_e_16slot_frame_counter_array[slot] == 4)
                 done_flag = 1;
         }
         return done_flag;

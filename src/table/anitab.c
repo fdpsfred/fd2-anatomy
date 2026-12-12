@@ -161,32 +161,8 @@ const uint8 data_fd2_animation_summon_variant_c_radial_5slot_byte_offsets[5] = {
 /* 0x52511-0x52538 (40 bytes) is the initial value of
  * fd2_tick_summon_anim_variant_d_3slot's local array x_offsets. */
 
-/* ----------------------------------------------------------------
- * data_fd2_animation_summon_variant_e_16slot_sprite_base_table @ 0x52539
- *   (16 bytes, uint8[16])
- *
- * Summon-spell variant-E 16-slot animation per-slot sprite-id base table.
- * Sole reader fd2_tick_summon_anim_variant_e_16slot (@ 0x274B0, dispatch
- * entry #8 of the 10-entry summon-tick table) copies all 16 bytes into a
- * local stack buffer at the function prologue (0x274D1):
- *   MOV ECX,0x4 ; MOV ESI,0x52539 ; MOVSD.REP  -> 4 * 4 = 16 bytes
- * REP-MOVSD with ECX=4 proves the table is exactly 16 bytes. Each entry is
- * read back from the local copy with a 1-byte, zero-extended stride:
- *   MOVZX EDX,byte ptr [ESP + EBX*0x1 + 0xc]   ; base = table[slot]
- * and added to the slot's frame counter to form a sprite id:
- *   sprite_id = frame_counter[slot] + table[slot]
- * passed to fd2_blit_indexed_sprite. The MOVZX byte load with EBX*1 stride
- * confirms element type uint8 (unsigned, 1-byte). The table itself is never
- * written (single READ xref at 0x274D1 plus its base-address DATA xref at
- * 0x274CC; no writers); compiler rodata table.
- *
- * Bytes (LE): 00 08 18 10 08 00 18 10 00 08 18 10 08 00 18 10
- *   = {0, 8, 24, 16, 8, 0, 24, 16, 0, 8, 24, 16, 8, 0, 24, 16}.
- */
-const uint8 data_fd2_animation_summon_variant_e_16slot_sprite_base_table[SUMMON_VARIANT_E_SLOT_COUNT] = {
-    0x00, 0x08, 0x18, 0x10, 0x08, 0x00, 0x18, 0x10,
-    0x00, 0x08, 0x18, 0x10, 0x08, 0x00, 0x18, 0x10
-};
+/* 0x52539-0x52548 (16 bytes) is the initial value of
+ * fd2_tick_summon_anim_variant_e_16slot's local array sprite_base. */
 
 /* ----------------------------------------------------------------
  * data_fd2_animation_ani_decoder_frame_dispatch_table @ 0x5276A
