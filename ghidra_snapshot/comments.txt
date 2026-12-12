@@ -14499,7 +14499,25 @@ Stack frame 0x24 (__CHK). Locals: char_iter (dword) at ESP+0, count (byte) at ES
 Single caller fd2_run_class_promotion_menu_main @ 0x3140A.
 
 === 00031860 [PLATE]
-Searches char param_1's inventory for an item with id == param_2. Iterates up to fd2_count_usable_inventory_slots(char) slots (typically <= 8, but bounded by per-char usable count); calls fd2_get_inventory_slot_item_id(char, slot) on each; returns slot index on first match, -1 if not found. fd2_get_inventory_slot_item_id returns a zero-extended byte (MOVZX), so the full-EAX compare in the asm is exactly a byte == item_id test. Used to detect whether a char has a specific key item (promotion key, plot item, Sword for Lord-class trigger). Stack frame 0x1C (__CHK). Callers: fd2_run_class_promotion_menu_main, fd2_build_promotion_candidates_with_targets, fd2_any_char_has_item, fd2_chapter_21_end, fd2_chapter_event_handler_3d__ch26_pickup.
+fd2_find_inventory_slot_with_item @ 0x31860
+
+Search the inventory of runtime_char[char_idx] for item_id. Only the
+first fd2_count_occupied_inventory_slots(char_idx) slots are read (one
+fd2_get_inventory_slot_item_id call per slot) and the SLOT_EMPTY flag
+is never tested, so the answer is exact only while the occupied slots
+are the first ones: otherwise an occupied slot past the count is
+missed and an empty slot inside it is matched on the id it still
+holds. Returns the first matching slot index, or
+INVENTORY_SLOT_NOT_FOUND when the char holds no item or none of the
+scanned slots matches.
+
+The item id comes back zero-extended from one byte, so the 32-bit
+compare against item_id (0x31898) is a plain id test.
+
+Callers use it as a "does this char carry the item" test (key items
+for class promotion, the 精靈契印 for 悠妮's summoner path, the
+chapter 21 collection items, the chapter 26 event item) and to find
+the slot to remove.
 
 === 000318ad [PLATE]
 RECRUITMENT SCREEN / CHAPTER-BRANCH party-select dispatch. Used at chapter transitions where the player picks who comes along (10x3 grid).  No params; reads current_chapter_id; INT return; party order escapes via runtime_char_array (reorder) + party globals.

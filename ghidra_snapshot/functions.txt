@@ -2531,10 +2531,10 @@
     var HASH:616d145c49:4 | /uint | tgt_byte_ptr
     var Stack[-0x14]:1 | /byte | count
     var Stack[-0x18]:4 | /uint | char_idx
-00031860 | 0x4d | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_find_inventory_slot_with_item(int char_idx, int item_id)
-    var AL:1 | /byte | slot_item_id
-    var EAX:4 | /uint | slot_count
-    var HASH:7df76d56393:4 | /uint | slot_item_int
+00031860 | 0x4d | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_find_inventory_slot_with_item(uint char_idx, uint item_id)
+    var EAX:4 | /int | occupied_count
+    var EAX:4 | /int | slot_item_id
+    var EBX:4 | /int | slot
 000318ad | 0x511 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_run_recruitment_or_branch_screen(void)
     var AL:1 | /byte | scancode_or_match
     var EAX:4 | /uint | tmp_or_count
