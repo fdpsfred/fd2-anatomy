@@ -1181,7 +1181,7 @@ int32 data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[15];
  * ---------------------------------------------------------------- */
 int fd2_tick_summon_spell_setup_pre_animation_8slot(
     uint32 caster_unit_id, uint32 sprite_handle,
-    uint32 origin_y, uint32 row_stride, uint32 /* enum spell_cast_phase */ state_code)
+    uint32 origin_y, uint32 row_stride, uint8 state_code)
 {
     uint8 vis[SUMMON_PRE_ANIM_SLOT_COUNT];
     uint32 y_off[SUMMON_PRE_ANIM_SLOT_COUNT];
