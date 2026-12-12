@@ -1371,33 +1371,36 @@ void fd2_chapter_event_handler_4e__ch29_dragon_down_3(uint32 event_arg)
  * fd2_chapter_event_handler_4f__ch29_dyn_turn_event @ 0x35EE6
  *   (1 caller: dispatch table @ 0x51B91, entry @ 0x51CCD)
  *
- * Invoked via per-event handler table @ 0x51B91, dispatch idx 0x4F. Triggered
- * in chapter 29 at turn-event slot 2 (turn=0xFF / phase=0). Category: RNG-driven
- * state mutator + turn-event scheduler. Dispatch-table signature is 1-arg cdecl
- * (void fn(uint event_arg)); this handler does not read the arg.
+ * Entry 0x4F of data_fd2_chapter_event_handler_table. Chapter 29 holds it in
+ * turn_events[2] with phase TEAM_ENEMY and turn 0xFF, so it stays idle until
+ * fd2_chapter_event_handler_4c__ch29_major_cinematic writes the current turn
+ * into that turn byte; fd2_fire_chapter_turn_events_for_phase then calls it at
+ * the start of the enemy phase (after fd2_clear_all_chars_acted_flag) with
+ * event_arg 0 (PUSH 0 @ 0x1A858). Like every entry of the table it takes one
+ * cdecl argument; this handler does not read it.
  *
- * Effect: ch29 turn-FF — first arm the next turn-event by writing turn_counter + 1
- * into the turn-event hook table at tile_event_data_table[+9] (hook entry 2's turn
- * byte), so this scene re-fires one player turn ahead. Then pull the next RNG value
- * and, using base = tile_event_consumed_flags[0x15] (= party_member_count - 3,
- * primed by handler_4C), mark two of the last three party slots done for this turn:
- * (rng % 3) + base and ((rng + 1) % 3) + base. Each turn this fires, the RNG picks
- * a different pair from the 3 candidate slots placed by handler_4C.
+ * Effect: re-arm turn_events[2] for the next turn (turn counter + 1), so the
+ * handler runs at every enemy phase from then on, then draw one random number
+ * and mark two of three consecutive runtime_char slots as having acted this
+ * turn: start + rng % 3 and start + (rng + 1) % 3, where start is chapter
+ * event state byte 0x15. handler_4c sets that byte to
+ * data_fd2_battle_runtime_char_count - 3 right after placing spawn group 1,
+ * the three chapter 29 dragons (spawn records 0-2), so each enemy phase leaves
+ * one of the three dragons, picked at random, free to act. The 3 is the same
+ * count handler_4c subtracts (SUB AL,3 @ 0x35DDB).
  *
- * The +9 store reads turn_counter as a single byte and increments it in 8-bit
- * (MOV BL,[turn_counter] / INC BL) before the byte store; the (uint8) truncation
- * reproduces that 8-bit arithmetic exactly. The RNG value is the return of
- * fd2_advance_rng_state captured in EBX — the decompiler's iVar1 = __CHK(...) is
- * the EAX-tracking artifact (the stack-check thunk's return is unused). The % 3 is
- * a signed IDIV (matching int % 3); fd2_advance_rng_state returns a zero-extended
- * 16-bit value (0..0xFFFF), so the signed result equals the unsigned one. Stack
- * frame 0x10 (__CHK) is the Watcom stack-probe prologue and carries no
- * source-level semantics.
+ * The turn byte is the low byte of the turn counter incremented in 8 bits
+ * (MOV BL,[0x53BEF] / INC BL @ 0x35EF4). The random number is a 16-bit value
+ * held in an int, so both % 3 are signed IDIVs (@ 0x35F23, 0x35F48) whose
+ * results equal the unsigned ones. Byte 0x15 is read again for the second
+ * call (@ 0x35F31-0x35F37) instead of being kept from the first read
+ * (@ 0x35F12), so each call reads it itself; it is written as the left
+ * operand of the sum because the original loads it before computing
+ * (rng + 1) % 3 (MOVZX ECX @ 0x35F37 before LEA EDX,[EBX+1] @ 0x35F3B).
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_4f__ch29_dyn_turn_event(uint32 event_arg)
 {
     int rng;
-    uint32 base;
 
     (void)event_arg;
 
@@ -1405,10 +1408,10 @@ void fd2_chapter_event_handler_4f__ch29_dyn_turn_event(uint32 event_arg)
         (uint8)(data_fd2_battle_turn_counter + 1);
 
     rng = (int)fd2_advance_rng_state();
-    base = (uint32)*(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x15);
-
-    fd2_mark_char_acted_this_turn((uint32)(rng % 3) + base);
-    fd2_mark_char_acted_this_turn((uint32)((rng + 1) % 3) + base);
+    fd2_mark_char_acted_this_turn(
+        (uint32)(data_fd2_field_map_tile_event_consumed_flags_ptr[0x15] + rng % 3));
+    fd2_mark_char_acted_this_turn(
+        (uint32)(data_fd2_field_map_tile_event_consumed_flags_ptr[0x15] + (rng + 1) % 3));
 }
 
 /* ----------------------------------------------------------------
