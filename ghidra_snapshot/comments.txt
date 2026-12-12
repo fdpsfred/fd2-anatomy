@@ -11456,48 +11456,21 @@ Verified against disassembly 0x2AF40-0x2AF58.
 System=battle (master spell-cast animation orchestrator for AI offensive spells and player-menu cast).
 
 === 0002b5e1 [PLATE]
-fd2_resolve_terrain_for_aoe_targets(int n_chars, byte *target_byte_array) -> char  [__cdecl]
+fd2_resolve_terrain_for_aoe_targets @ 0x2B5E1  (2 callers)
 
-Resolves the terrain attribute byte that should apply to an AoE spell hitting n_chars
-target chars, accounting for status-immunity overrides per character. The returned byte
-is used by both callers as the BG.DAT / TAI.DAT cinematic-backdrop resource index for the
-targets' side of the spell-cast animation.
+Pick the cinematic backdrop (BG.DAT / TAI.DAT resource index) for the
+target side of a spell-cast or special-attack cinematic, given
+target_count runtime_char indices in target_idx_array.
 
-Callers (2 sites):
-  fd2_execute_special_attack_skill @ 0x276EC  -- used for spell_id 0x1C multi-target hit
-  fd2_play_spell_cast_sequence     @ 0x2A6BD  -- used for AoE spells in main cast sequence
-
-=== Algorithm ===
-
-  fallback = chapter_combat_cinematic_mode_per_chapter @ BYTE_ARRAY_00052363[current_chapter_id]
-  Walk targets backwards (last-wins): for i = n_chars-1 down to 0:
-    target_idx = target_byte_array[i]
-    Read tile_attr_byte (buf[+6] = attr_ptr[+2]) at runtime_char_array[target_idx].(bPos_x, bPos_y)
-    immune    = fd2_check_char_status_immunity(target_idx)
-                  // returns nonzero if job 0x13 OR archetype 4/5 (NOT portrait 0x1C)
-
-    if immune == 0 OR fallback == 0:
-      fallback = tile_attr_byte     // non-immune target's terrain overrides; or no chapter override
-    // else: keep current fallback (immune target with chapter override -> preserve chapter)
-
-  return fallback
-
-=== Net behaviour ===
-
-  - If at least one target is NOT immune: returns that non-immune target's tile attribute
-    (specifically the LAST non-immune one in the array, due to backwards iteration).
-  - If ALL targets are immune AND the chapter has an override: returns the chapter override.
-  - If ALL targets are immune AND the chapter override is 0: returns the last target's
-    tile attribute.
-
-=== Globals touched ===
-
-[0x53A45]  runtime_char_array                          Reads target positions.
-[0x53C03]  current_chapter_id                          Indexes the override table.
-[0x52363]  chapter_combat_cinematic_mode_per_chapter   Per-chapter override byte (used when all
-                                                          targets are flying/lifted-immune classes).
-
-System=battle (terrain-attribute resolver for AoE spell cinematic backdrop selection).
+The result starts as the chapter's backdrop byte
+(data_fd2_chapter_combat_cinematic_mode_per_chapter[current chapter])
+and the targets are visited from the last to the first. A target that
+is not flying (fd2_check_char_is_flying) always replaces the result
+with the cinematic_terrain byte of the tile it stands on. A flying
+target replaces it only while the result is 0; otherwise the result
+is kept as it is, which is either the chapter byte or the tile byte
+of a target visited earlier. With target_count <= 0 the chapter byte
+is returned unchanged.
 
 === 0002b659 [PLATE]
 fd2_play_figani_animation_loop(caster_idx, spell_id, caster_figani, target_figani,

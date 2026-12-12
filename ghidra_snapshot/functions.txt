@@ -2102,7 +2102,9 @@
     var Stack[-0xa8]:4 | /uint | spell_const_a
     var Stack[-0xb8]:16 | /byte[16] | palette_y_offsets
     var Stack[-0xc8]:16 | /byte[16] | palette_x_offsets
-0002b5e1 | 0x78 | __cdecl | USER_DEFINED | 0x0 | - | - | char __cdecl fd2_resolve_terrain_for_aoe_targets(int n_chars, int target_idx_array)
+0002b5e1 | 0x78 | __cdecl | USER_DEFINED | 0x0 | - | - | uint __cdecl fd2_resolve_terrain_for_aoe_targets(int target_count, uchar * target_idx_array)
+    var EAX:4 | /undefined4 | is_flying
+    var EDI:4 | /undefined4 | backdrop
     var Stack[-0xe]:1 | /byte | tile_attr_byte
 0002b659 | 0x348 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_figani_animation_loop(uint param_1, uint param_2, uint param_3, int caster_idx, int spell_id, byte * pCaster_figani, byte * pTarget_figani, uint * pWorkspace)
     var EAX:4 | /uint | type_or_team
