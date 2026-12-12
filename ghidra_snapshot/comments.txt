@@ -13223,51 +13223,30 @@ System=ui_menu (shop buy flow; orchestrates open -> select -> filter -> confirm 
 select -> inventory check -> buy + auto-equip + money anim).
 
 === 0002f4c6 [PLATE]
-fd2_animate_shop_transaction_feedback(void) -> void  [__cdecl]
+fd2_animate_shop_transaction_feedback @ 0x2F4C6 (3 callers)
 
-Animation feedback for a successful shop transaction. Plays a per-chapter-type sprite
-cycle and (for state 4 only) a cyan additive palette flash.
+Plays the facility's feedback animation after a successful purchase,
+sale or revival, chosen by the facility the town menu cursor is on
+(data_fd2_ui_town_menu_cursor, a dword):
 
-Branches on data_fd2_chapter_intro_menu_cursor_state @ [0x5412B]:
+  TOWN_MENU_WEAPON_SHOP:  5 frames of the menu-screen sprite atlas from
+                          MENU_SCREEN_SPRITE_TRADE_ANIM_FIRST at (169, 45),
+                          2 BIOS ticks each.
+  TOWN_MENU_ITEM_SHOP:    wait 1 tick, draw the first frame at (148, 39) and
+                          hold it for 8 ticks.
+  TOWN_MENU_CHURCH:       switch the portrait to frame 3, wait 2 ticks, play
+                          9 frames at (147, 32) 2 ticks each, then flash the
+                          whole palette: add brightness 0, 2, ..., 0x3E with
+                          a 4 ms delay per step, wait 10 ticks, step back
+                          down 0x3E, ..., 0, and wait 5 ticks.
+  TOWN_MENU_MYSTERY_SHOP: 7 frames at (131, 28), 2 ticks each.
+  any other option:       no animation.
 
-  state == 1:  5-frame sprite cycle (atlas sprites 0x17..0x1B at framebuffer 0xA38E9),
-              2 BIOS ticks per frame.
+The weapon shop, item shop and church branches then repaint portrait
+frame 0; the mystery shop branch does not. Every path ends by flushing
+the keyboard buffer, so keys pressed during the animation are dropped.
 
-  state == 3:  Single-sprite splash (atlas sprite 0x17 at 0xA3154), hold 8 ticks after
-              a 1-tick pre-roll.
-
-  state == 4:  fd2_paint_portrait_to_dialog_area(3)  // mouth-CLOSED sprite
-              fd2_wait_n_bios_ticks(2)
-              9-frame sprite cycle (0x17..0x1F at 0xA2893), 2 ticks per frame
-              Then cyan additive palette flash:
-                ramp UP   for intensity 0..0x3E by step 2 (each step + a 4ms delay)
-                fd2_wait_n_bios_ticks(10)
-                ramp DOWN for intensity 0x3E..0  (mirror)
-              fd2_wait_n_bios_ticks(5)
-
-  state == 5:  7-frame sprite cycle (atlas sprites 0x17..0x1D at 0xA2383), 2 ticks per frame.
-
-  state == 2 or others:  no animation.
-
-After playing, states 1/3/4 restore via fd2_paint_portrait_to_dialog_area(0); states 5
-and 2/other skip that restore. Every path ends with fd2_clear_keyboard_buffer().
-
-Frame blits go through fd2_blit_indexed_sprite_at_xy(dst, 0x140,
-data_fd2_ui_menu_screen_sprite_atlas_buf_ptr @ [0x54147], frame_idx). The destinations
-are fixed mode13h aperture addresses. The palette flash drives the DAC via the real
-fd2_set_vga_palette_range_with_add (port 0x3C8/0x3C9 writes).
-
-Callers (3): invoked after a successful gold transaction by the
-  fd2_run_buy_item_menu / fd2_run_sell_item_menu / fd2_run_revive_menu_main menus.
-
-=== Globals touched ===
-
-[0x5412B]  data_fd2_chapter_intro_menu_cursor_state   Per-chapter dispatch byte.
-[0x54147]  data_fd2_ui_menu_screen_sprite_atlas_buf_ptr   Sprite source for the
-           per-state animation frames.
-
-System=ui_menu (shop transaction success animation; chapter-type-specific sprite cycle +
-state-4 cyan flash glow effect).
+The frames are drawn straight into VGA memory (mode 13h).
 
 === 0002f642 [PLATE]
 fd2_run_sell_item_menu(void) -> void  [__cdecl]

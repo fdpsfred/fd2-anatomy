@@ -2392,8 +2392,12 @@
     var Stack[-0x48]:4 | /uint | stack_save_c
     var Stack[-0x68]:32 | /byte[32] | eligible_chars
 0002f4c6 | 0x17c | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_shop_transaction_feedback(void)
-    var EAX:4 | /uint | sprite_or_arg
-    var EBX:4 | /uint | iter_or_wait_ticks
+    var EAX:4 | /uint | sprite_index
+    var EBX:4 | /int | weapon_shop_frame
+    var EBX:4 | /int | church_frame
+    var EBX:4 | /undefined4 | brightness
+    var EBX:4 | /undefined4 | mystery_shop_frame
+    var HASH:3f937934a7:4 | /int | wait_ticks
 0002f642 | 0x241 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_run_sell_item_menu(void)
     var AL:1 | /byte | input_scancode
     var AL:1 | /byte | item_id
