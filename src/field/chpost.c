@@ -42,18 +42,20 @@ void fd2_chapter_02_post_action(uint32 event_arg)
 /* ----------------------------------------------------------------
  * fd2_chapter_10_post_action @ 0x20707  (dispatched, 0 direct callers)
  *
- * Chapter 10 turn-cycle post-action handler. Reached via
- * data_fd2_chapter_post_action_handler_table[9] (table @ 0x51B19,
- * indexed by current_chapter_id). The dispatch site pushes one cdecl
- * arg (active char_idx) and cleans it; event_arg is unused by the body.
+ * Chapter 10「洞窟中的激戰」turn-cycle post-action handler. Reached only
+ * through data_fd2_chapter_post_action_handler_table[9] (entry @ 0x51B3D),
+ * indexed by data_fd2_chapter_current_chapter_id. Every dispatch site
+ * pushes one cdecl argument and cleans it afterwards; the body never
+ * reads it.
  *
- * Runs the default win/lose check, then adds a lose-condition override:
- * if either escort NPC at runtime_char[0x32] or [0x33] is dead, set
- * game_event_flag (0x53ECC) to 1 (game over). Unlike chapter 2 this
- * handler calls fd2_check_char_is_dead for each slot rather than reading
- * bFlags inline; OR short-circuits so [0x33] is only tested when [0x32]
- * is alive. (Chapter 10 has 2 escort NPCs at slots 0x32, 0x33 that must
- * survive.)
+ * Runs the default win/lose check, then adds a chapter-specific defeat
+ * condition: if runtime_char[0x32] (卡納恩三世) or runtime_char[0x33]
+ * (索菲亞) is dead, data_fd2_battle_end_code is overwritten with
+ * BATTLE_END_DEFEAT. Both units are the NPCs that fd2_chapter_10_init
+ * starts paralyzed. The || short-circuits exactly like the original:
+ * slot 0x33 is checked only while slot 0x32 is alive. The two slot
+ * numbers stay literal: they come from the chapter's deployment order
+ * and have no reusable name.
  * ---------------------------------------------------------------- */
 void fd2_chapter_10_post_action(uint32 event_arg)
 {
@@ -61,11 +63,10 @@ void fd2_chapter_10_post_action(uint32 event_arg)
 
     fd2_check_battle_end_condition();
 
-    if (fd2_check_char_is_dead(0x32) == 0 &&
-        fd2_check_char_is_dead(0x33) == 0) {
-        return;
+    if (fd2_check_char_is_dead(0x32) != 0 ||
+        fd2_check_char_is_dead(0x33) != 0) {
+        data_fd2_battle_end_code = BATTLE_END_DEFEAT;
     }
-    data_fd2_battle_end_code = BATTLE_END_DEFEAT;
 }
 
 /* ----------------------------------------------------------------
