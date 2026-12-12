@@ -27,4 +27,4 @@
 | 00026bc8-00026bea | src/anim/anisummn.c:571-574 | 行為相同 | 與 0x26A55-0x26A71 相同：`CALL 0x4E893` 抽一次亂數，有號 `IDIV` 2 取餘數、×7（`SHL`／`SUB`），以 byte 寫進 sprite_base[i]；`JMP 0x26ADE` 回到迴圈的遞增。只有到 8 且旗標為 0 的槽抽亂數 |
 | 00026bef-00026bf1 | src/anim/anisummn.c:575 | 行為相同 | 迴圈結束，`MOV EAX,EBP` 回傳 `done_flag`（0 或 1），`JMP` 到共用的收尾 |
 | 00026bf3-00026bf3 | src/anim/anisummn.c:578 | 行為相同 | `XOR EAX,EAX` 回傳 0：不是 0、3、6、2、5、8 的階段 |
-| 00026bf5-00026bfc | src/anim/anisummn.c:579 | 行為相同 | `ADD ESP,0x2C`、依相反順序 `POP` 四個暫存器、`RET`（不帶位元組數，cdecl）。fd2_tick_summon_anim_variant_b_6slot 在 0x26E34 以 `JMP 0x26BF5` 共用這段收尾，是編譯器合併相同結尾的結果，src/ 兩個函式各寫自己的結尾；重建版這個函式的收尾指令相同 |
+| 00026bf5-00026bfc | src/anim/anisummn.c:579 | 行為相同 | `ADD ESP,0x2C`、依相反順序 `POP` 四個暫存器、`RET`（不帶位元組數，cdecl）。fd2_tick_summon_anim_variant_b_6slot 在 0x26E34 以 `JMP 0x26BF5` 共用這段收尾，是編譯器合併相同結尾的結果，src/ 兩個函式各寫自己的結尾；重建版這個函式的收尾指令相同，編譯器同樣把 fd2_tick_summon_anim_variant_b_6slot 的結尾合併成跳進這段的 `JMP` |
