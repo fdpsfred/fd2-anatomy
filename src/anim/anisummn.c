@@ -1162,12 +1162,13 @@ int fd2_tick_summon_spell_main_animation_state(
  * The 15-element size comes from two summon-spell handlers sharing this
  * one array over disjoint slot windows:
  *   - fd2_tick_summon_spell_setup_pre_animation_8slot uses slots 0..6:
- *     its states 4 and 5 walk slots 0..6. Its state_code 3 seeds
- *     frame_counter[i] = -2*i for i in 0..7, so the seed also writes
- *     slot 7, which belongs to the renderer.
+ *     its CAST_PHASE_HIT_BACK and CAST_PHASE_HIT_FRONT walk slots 0..6.
+ *     Its CAST_PHASE_HIT_BEGIN seeds frame_counter[i] = -2*i for i in
+ *     0..7, so the seed also writes slot 7, which belongs to the renderer.
  *   - fd2_render_summon_aura_sprite_ring (src/gfx/rndscene.c) uses slots
- *     7..14 via index [i+7] (i in 0..7): state_code 3 seeds
- *     frame_counter[i+7] = -2*i; state 5 advances and chimes those 8.
+ *     7..14 via index [i+7] (i in 0..7): CAST_PHASE_HIT_BEGIN seeds
+ *     frame_counter[i+7] = -2*i; CAST_PHASE_HIT_FRONT advances and chimes
+ *     those 8.
  * Only one of the two handlers runs in a cast, so the extra seed of
  * slot 7 is overwritten before the renderer reads it.
  * ---------------------------------------------------------------- */
@@ -1176,43 +1177,70 @@ int32 data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[15];
 /* ----------------------------------------------------------------
  * fd2_tick_summon_spell_setup_pre_animation_8slot @ 0x26152
  *
- * Stage-0 pre-animation 8-slot orbit setup. Dispatch table #0.
- * State 3=init stagger, 4=blit-if-visible, 5=advance+blit-if-hidden.
+ * Hit-segment handler of entry 0 of
+ * data_fd2_battle_spell_cast_cinematic_phase_handler_table (no direct
+ * caller; fd2_play_spell_cast_sequence and fd2_animate_spell_hit_cinematic
+ * call it through the table). Seven sprites, one per slot
+ * (SUMMON_PRE_ANIM_SLOT_COUNT), play the same SUMMON_PRE_ANIM_FRAME_COUNT
+ * frames with staggered starts; a slot draws sprite frame_counter[i] while
+ * 0 <= frame_counter[i] < SUMMON_PRE_ANIM_FRAME_COUNT. The frame counters
+ * are data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[0..6].
+ *
+ * Slot i is drawn at
+ *   dst_buf_base + x_off[i] + row_mul[i] * row_stride
+ * (x_off: pixels along the row; row_mul: rows, negative is up); when the
+ * caster is on TEAM_ENEMY every x offset moves 0x94 pixels to the right.
+ * back_layer[i] selects the layer of slot i: 1 draws it in
+ * CAST_PHASE_HIT_BACK (behind the sprites), 0 in CAST_PHASE_HIT_FRONT (in
+ * front of them). Slots 2 and 4 are the back-layer slots.
+ *
+ * phase takes the values of enum spell_cast_phase; only the low byte of
+ * the pushed dword is read (0x261C9). The other phases do nothing and
+ * return 0:
+ *   CAST_PHASE_HIT_BEGIN : frame_counter[i] = -2 * i for i in 0..7 (slot 7
+ *                          is not one of this handler's slots: it is the
+ *                          first ring slot of
+ *                          fd2_render_summon_aura_sprite_ring, which
+ *                          re-seeds it when it runs); returns 0x1C, the
+ *                          frame count of the hit segment.
+ *   CAST_PHASE_HIT_BACK  : draws the back-layer slots; plays the chime
+ *                          of a slot whose counter is 3. Returns 0.
+ *   CAST_PHASE_HIT_FRONT : draws the front-layer slots and advances every
+ *                          counter; returns 1 when a counter reaches 9
+ *                          (the damage frame), otherwise 0.
+ *
+ * The arrays are initialised and the team shift applied before the phase
+ * is tested, so every phase pays for them although only BACK and FRONT
+ * read them.
  * ---------------------------------------------------------------- */
 int fd2_tick_summon_spell_setup_pre_animation_8slot(
-    uint32 caster_unit_id, uint32 sprite_handle,
-    uint32 origin_y, uint32 row_stride, uint8 state_code)
+    uint32 caster_unit_id, uint32 sprite_sheet,
+    uint32 dst_buf_base, uint32 row_stride, uint8 phase)
 {
-    uint8 vis[SUMMON_PRE_ANIM_SLOT_COUNT];
-    uint32 y_off[SUMMON_PRE_ANIM_SLOT_COUNT];
-    int32 row_mul[SUMMON_PRE_ANIM_SLOT_COUNT];
+    /* done_flag is declared and cleared first: the original clears it
+     * (0x26167) before copying the slot tables. The three arrays' initial
+     * values are at 0x523E1, 0x523E8 and 0x52404 (copied 0x2616F-0x26198). */
+    int done_flag = 0;
+    uint8 back_layer[SUMMON_PRE_ANIM_SLOT_COUNT] = { 0, 0, 1, 0, 1, 0, 0 };
+    uint32 x_off[SUMMON_PRE_ANIM_SLOT_COUNT] = { 40, 70, 120, 80, 50, 100, 70 };
+    int32 row_mul[SUMMON_PRE_ANIM_SLOT_COUNT] = { 0, -10, -20, 0, -15, -5, 0 };
     int i;
-    int done_flag;
-    uint8 *pChar;
 
-    done_flag = 0;
-    memcpy(vis, data_fd2_battle_summon_spell_8slot_visibility_table,
-           sizeof(data_fd2_battle_summon_spell_8slot_visibility_table));
-    memcpy(y_off, data_fd2_battle_summon_spell_8slot_x_offset_table,
-           sizeof(data_fd2_battle_summon_spell_8slot_x_offset_table));
-    memcpy(row_mul, data_fd2_battle_summon_spell_8slot_row_multiplier_table,
-           sizeof(data_fd2_battle_summon_spell_8slot_row_multiplier_table));
-
-    pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-          + caster_unit_id * RUNTIME_CHAR_SIZE;
-    if (pChar[6] == 0) {
+    if (data_fd2_battle_runtime_char_array_ptr[caster_unit_id].team
+        == TEAM_ENEMY) {
         for (i = 0; i < (int)SUMMON_PRE_ANIM_SLOT_COUNT; i++)
-            y_off[i] += 0x94;
+            x_off[i] += 0x94;   /* enemy caster: shift the slots right */
     }
 
-    if (state_code == CAST_PHASE_HIT_BEGIN) {
+    if (phase == CAST_PHASE_HIT_BEGIN) {
+        /* staggered starts; also seeds slot 7, see the header */
         for (i = 0; i < 8; i++)
             data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[i]
-                = -2 * i;
+                = -i * 2;   /* negate, then double: 0x261D7-0x261DB */
         return 0x1C;
     }
 
-    if (state_code == CAST_PHASE_HIT_BACK) {
+    if (phase == CAST_PHASE_HIT_BACK) {
         for (i = 0; i < (int)SUMMON_PRE_ANIM_SLOT_COUNT; i++) {
             if (data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[i]
                 == 3)
@@ -1223,30 +1251,29 @@ int fd2_tick_summon_spell_setup_pre_animation_8slot(
                     >= 0 &&
                 data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[i]
                     < (int)SUMMON_PRE_ANIM_FRAME_COUNT &&
-                vis[i] == 1) {
+                back_layer[i] == 1) {
                 fd2_blit_indexed_sprite(
-                    sprite_handle,
+                    sprite_sheet,
                     data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[i],
-                    row_mul[i] * (int)row_stride
-                        + (int)origin_y + (int)y_off[i],
+                    (int)dst_buf_base + (int)x_off[i] + row_mul[i] * (int)row_stride,
+                    /* base + x first, then the row: 0x2624B-0x2625A */
                     (int)row_stride, RLE_PALETTE_OP_PASSTHROUGH);
             }
         }
         return 0;
     }
 
-    if (state_code == CAST_PHASE_HIT_FRONT) {
+    if (phase == CAST_PHASE_HIT_FRONT) {
         for (i = 0; i < (int)SUMMON_PRE_ANIM_SLOT_COUNT; i++) {
             if (data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[i]
                     >= 0 &&
                 data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[i]
                     < (int)SUMMON_PRE_ANIM_FRAME_COUNT &&
-                vis[i] == 0) {
+                back_layer[i] == 0) {
                 fd2_blit_indexed_sprite(
-                    sprite_handle,
+                    sprite_sheet,
                     data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[i],
-                    row_mul[i] * (int)row_stride
-                        + (int)origin_y + (int)y_off[i],
+                    (int)dst_buf_base + (int)x_off[i] + row_mul[i] * (int)row_stride,
                     (int)row_stride, RLE_PALETTE_OP_PASSTHROUGH);
             }
             data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[i]++;

@@ -461,9 +461,6 @@ extern uint8  data_fd2_graphics_figani_pose_anim_subframe_idx;           /* 0x54
 extern uint8  data_fd2_graphics_figani_pose_anim_pose_idx;               /* 0x540FD */
 extern uint8 *data_fd2_audio_summon_spell_sfx_bank_buf_ptr;             /* 0x5411F */
 extern int32  data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[15]; /* 0x53F42 */
-extern const uint8  data_fd2_battle_summon_spell_8slot_visibility_table[SUMMON_PRE_ANIM_SLOT_COUNT];            /* 0x523E1 */
-extern const uint32 data_fd2_battle_summon_spell_8slot_x_offset_table[SUMMON_PRE_ANIM_SLOT_COUNT];              /* 0x523E8 */
-extern const int32  data_fd2_battle_summon_spell_8slot_row_multiplier_table[SUMMON_PRE_ANIM_SLOT_COUNT];        /* 0x52404 */
 extern int32  data_fd2_battle_summon_main_anim_12slot_frame_counter_array[SUMMON_MAIN_ANIM_SLOT_COUNT];    /* 0x53F81 */
 extern int32  data_fd2_battle_summon_main_anim_12slot_color_idx_array[SUMMON_MAIN_ANIM_SLOT_COUNT];       /* 0x53FB1 */
 extern uint8  data_fd2_battle_summon_main_anim_color_rotation_counter;           /* 0x53FE1 */
@@ -596,7 +593,7 @@ int fd2_tick_summon_anim_variant_a_6slot(uint32 caster_unit_id, uint32 sprite_sh
 int fd2_tick_summon_anim_variant_b_6slot(uint32 ci, uint32 sh, uint32 oy, uint32 rs, uint32 /* enum spell_cast_phase */ sc);
 int fd2_tick_summon_spell_animation_state(uint32 caster_unit_id, uint32 sprite_sheet, uint32 dst_origin, uint32 dst_stride, uint8 phase);
 int fd2_tick_summon_spell_main_animation_state(uint32 ci, uint32 sh, uint32 oy, uint32 rs, uint32 /* enum spell_cast_phase */ sc);
-int fd2_tick_summon_spell_setup_pre_animation_8slot(uint32 ci, uint32 sh, uint32 oy, uint32 rs, uint8 sc);
+int fd2_tick_summon_spell_setup_pre_animation_8slot(uint32 caster_unit_id, uint32 sprite_sheet, uint32 dst_buf_base, uint32 row_stride, uint8 phase);
 int fd2_tick_summon_anim_variant_c_5slot_radial(uint32 ci, uint32 sh, uint32 oy, uint32 rs, uint32 /* enum spell_cast_phase */ sc);
 
 /* ---- src/anim/aniui.c ---- */

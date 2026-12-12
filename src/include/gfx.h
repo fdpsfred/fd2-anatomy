@@ -687,9 +687,6 @@ extern const char data_fd2_string_ui_render_decimal_format_template[6]; /* 0x51E
 
 extern uint32 data_fd2_resource_portrait_sheet_ptr;                     /* 0x53AD1 */
 
-extern const int32 data_fd2_battle_summon_aura_ring_8slot_x_offset_table[SUMMON_AURA_RING_SLOT_COUNT];     /* 0x52420 */
-extern const int32 data_fd2_battle_summon_aura_ring_8slot_row_multiplier_table[SUMMON_AURA_RING_SLOT_COUNT];    /* 0x52440 */
-
 /* ---- src/gfx/blitspr.c ---- */
 void fd2_blit_palette_remap_with_sprite_mask(uint8 *dst, uint16 *sprite_mask, uint32 stride, uint32 remap_table);
 /* Hand-assembly functions called from C (this line and the same lines below): the original's
@@ -795,7 +792,7 @@ void fd2_render_battle_scene_with_portrait_grid_layout(uint32 tile_atlas_base, u
 void fd2_composite_then_animate_projectiles(void);
 void fd2_composite_battle_frame(int skip_palette_cycle);
 void fd2_composite_battle_frame_zero(void);
-int fd2_render_summon_aura_sprite_ring(int caster_unit_id, int sprite_handle, int dst_buf_base, int row_stride, char state_code);
+int fd2_render_summon_aura_sprite_ring(int caster_unit_id, int sprite_sheet, int dst_buf_base, int row_stride, uint8 phase);
 void fd2_render_circle_anim_row(int cx, int cy, int r, int scale_num, int start_row, int end_row, uint8 *palette_remap_src);
 void fd2_render_filled_circle_band_anim(uint32 col_center, uint32 bottom_row, uint32 radius_factor, int top_row, int row_loop_end, int palette_remap_src);
 void fd2_render_combatant_hp_bar_proportional(uint32 d, uint32 s, uint32 ci, uint32 st);

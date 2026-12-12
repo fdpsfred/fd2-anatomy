@@ -2,12 +2,12 @@ key	class	target	basis	judge	note	range
 S:00026300:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目的緩衝區的列距（byte）	000262fd,00026300,000263b1,000263bc,0002640b,00026416,00026474,0002647f,000264be,000264c9	agent	PUSH 0x6C／CALL __CHK 返回後 ESP 回到入口，四次 PUSH 加 SUB ESP,0x44 後 ESP 為入口 −0x54，+0x64 得 +0x10；載入 EBP 後乘上每槽列數，並以第 4 個參數傳給 fd2_blit_indexed_sprite（該函式紀錄為目的緩衝區列距）	
 I:00026304:1	flag_value	完成旗標的初值 0（假）	00026304,00026502,000262e6	agent	框架 −0x14 的完成旗標先清為 0，只有狀態 5 在某槽計數遞增到 9 時於 0x26502 寫 1，經共用尾段 0x262E6 讀出當回傳值	
 S:00026304:W	local_var	框架 −0x14 的 int32 區域變數：完成旗標（狀態 5 的回傳值）	000262fd,00026304,00026502,000264eb,000262e6	agent	ESP 為入口 −0x54，+0x40 得 −0x14；狀態 5 結束時 0x264EB 跳到 fd2_tick_summon_spell_setup_pre_animation_8slot 的 0x262E6 讀出	
-I:0002630c:1	named_const	`sizeof(data_fd2_battle_summon_aura_ring_8slot_x_offset_table)`	0002630c,00026311,00026313,00026318	agent	等於表的長度：8 個 int32 共 0x20 byte 【中性寫法】環的槽數 8：`data_fd2_battle_summon_aura_ring_8slot_x_offset_table` 的項數（REP MOVSD 的 dword 次數）；src/ 寫成 memcpy 長度字面 32	
-M:00026318:R	block_range	0x52420（`data_fd2_battle_summon_aura_ring_8slot_x_offset_table`）起 8 項 int32 唯讀表整段：環上每槽的水平位移（−59、−39、0、39、55、39、0、−39）	0002630c,00026313,00026318	agent	整段複製，個別元素在複製中沒有各自意義	len=I:0002630c:1*4
+I:0002630c:1	named_const	`SUMMON_AURA_RING_SLOT_COUNT`	0002630c,00026311,00026313,00026318	agent	等於表的長度：8 個 int32 共 0x20 byte 【中性寫法】環的槽數 8：區域陣列 `x_off` 的項數（REP MOVSD 的 dword 次數）	
+M:00026318:R	block_range	0x52420 起 8 項 int32（區域陣列 `x_off` 的初值）整段：環上每槽的水平位移（−59、−39、0、39、55、39、0、−39）	0002630c,00026313,00026318	agent	整段複製，個別元素在複製中沒有各自意義	len=I:0002630c:1*4
 M:00026318:W	block_range	框架 −0x54 起 8 項 int32 每槽水平位移陣列整段	0002630c,00026311,00026318	agent	0x26311 MOV EDI,ESP：此時 ESP 為入口 −0x54，EDI 是複製目的	len=I:0002630c:1*4
-I:0002631a:1	named_const	`sizeof(data_fd2_battle_summon_aura_ring_8slot_row_multiplier_table)`	0002631a,0002631f,00026323,00026328	agent	等於表的長度：8 個 int32 共 0x20 byte 【中性寫法】環的槽數 8：`data_fd2_battle_summon_aura_ring_8slot_row_multiplier_table` 的項數（REP MOVSD 的 dword 次數）；src/ 寫成 memcpy 長度字面 32	
+I:0002631a:1	named_const	`SUMMON_AURA_RING_SLOT_COUNT`	0002631a,0002631f,00026323,00026328	agent	等於表的長度：8 個 int32 共 0x20 byte 【中性寫法】環的槽數 8：區域陣列 `row_mul` 的項數（REP MOVSD 的 dword 次數）	
 D:0002631f:1	local_array_elem	框架 −0x34 起 8 項 int32 每槽列數陣列的第 0 項（陣列位址）	0002631f,00026323,00026328	agent	ESP 為入口 −0x54，+0x20 得 −0x34；REP MOVSD 從 0x52440 複製 8 項的目的位址；陣列只在本函式內讀取，位址沒有傳出	
-M:00026328:R	block_range	0x52440（`data_fd2_battle_summon_aura_ring_8slot_row_multiplier_table`）起 8 項 int32 唯讀表整段：環上每槽的列數（−10、−24、−30、−24、−10、4、10、4）	0002631a,00026323,00026328	agent	整段複製，個別元素在複製中沒有各自意義；表值乘列距	len=I:0002631a:1*4
+M:00026328:R	block_range	0x52440 起 8 項 int32（區域陣列 `row_mul` 的初值）整段：環上每槽的列數（−10、−24、−30、−24、−10、4、10、4）	0002631a,00026323,00026328	agent	整段複製，個別元素在複製中沒有各自意義；表值乘列距	len=I:0002631a:1*4
 M:00026328:W	block_range	框架 −0x34 起 8 項 int32 每槽列數陣列整段	0002631a,0002631f,00026328	agent	同一段複製的寫入端	len=I:0002631a:1*4
 S:0002632a:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者在 `data_fd2_battle_runtime_char_array_ptr` 指向的 `runtime_char` 陣列中的索引	0002632a,0002632e-0002633e	agent	ESP 為入口 −0x54，+0x58 得 +4；乘 0x50 後加到 0x53A45 讀出的陣列基底，讀該元素的 +0x06	
 I:00026330:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：SHL 2 後加回原值得 ×5	0002632e,00026330,00026333,00026335	agent	與 0x26335 的 SHL 4 合成 ×0x50（`RUNTIME_CHAR_SIZE`）	

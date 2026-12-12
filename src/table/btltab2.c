@@ -8,21 +8,8 @@
 
 #include "fd2.h"
 
-/* ----------------------------------------------------------------
- * data_fd2_battle_summon_aura_ring_8slot_row_multiplier_table @ 0x52440
- * (int32[8])
- *
- * Per-slot row-stride multiplier for the 8 aura-ring sprites orbiting the
- * caster during the summon-spell cinematic; companion of the x-offset
- * table @ 0x52420. Consumed read-only by fd2_render_summon_aura_sprite_ring
- * (@ 0x262EF): each slot's vertical screen position is row_multiplier[slot] *
- * framebuffer_row_stride added to the ring origin, so the signed values pull
- * slots above (negative) and below (positive) center. Whole-dword indexing at
- * a 4-byte stride with signed entries fixes the int32[8] type (matches the
- * Ghidra int[8]). Values (LE) = {-10,-24,-30,-24,-10,4,10,4}.
- * ---------------------------------------------------------------- */
-const int32 data_fd2_battle_summon_aura_ring_8slot_row_multiplier_table[SUMMON_AURA_RING_SLOT_COUNT] =
-    { -10, -24, -30, -24, -10, 4, 10, 4 };
+/* 0x52440-0x5245F (32 bytes) is the initial value of
+ * fd2_render_summon_aura_sprite_ring's local array row_mul. */
 
 /* ----------------------------------------------------------------
  * data_fd2_battle_summon_main_anim_12color_x_offset_table @ 0x52460 (int32[12])

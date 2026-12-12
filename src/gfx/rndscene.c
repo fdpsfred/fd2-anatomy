@@ -1230,142 +1230,140 @@ void fd2_composite_battle_frame_zero(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_render_summon_aura_sprite_ring @ 0x262EF (0 direct callers)
+ * fd2_render_summon_aura_sprite_ring @ 0x262EF
  *
- * Renders the 8-directional summon-spell aura sprite ring around the
- * caster. Entry +1 (offset +0x04) of the 10-element summon-spell tick
- * dispatch table data_fd2_battle_spell_cast_cinematic_phase_handler_table
- * @ 0x523B9; invoked indirectly through that table, no direct CALL xref.
+ * Hit-segment handler of entry 1 of
+ * data_fd2_battle_spell_cast_cinematic_phase_handler_table (no direct
+ * caller; fd2_play_spell_cast_sequence and fd2_animate_spell_hit_cinematic
+ * call it through the table). A ring of SUMMON_AURA_RING_SLOT_COUNT
+ * sprites, one per slot, plays SUMMON_AURA_RING_FRAME_COUNT frames with
+ * staggered starts; the frame counter of ring slot i is
+ * data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[i + 7]
+ * (the array's slots 0..6 belong to
+ * fd2_tick_summon_spell_setup_pre_animation_8slot). A slot draws while
+ * 0 <= frame counter < SUMMON_AURA_RING_FRAME_COUNT.
  *
- * Prologue copies two 8-entry .rodata tables into local frame:
- *   data_fd2_battle_summon_aura_ring_8slot_x_offset_table   @ 0x52420
- *   data_fd2_battle_summon_aura_ring_8slot_row_multiplier_table @ 0x52440
+ * Ring position k is drawn at
+ *   dst_buf_base + 0x50 + x_off[k] + row_mul[k] * row_stride
+ * (0x50: the ring centre is 80 pixels right of dst_buf_base); when the
+ * caster is on TEAM_ENEMY every x offset moves 0x94 pixels to the right.
+ * Slots 0..3 draw their own frame at their own position; slots 4..7 draw
+ * the second sprite group (frame + SUMMON_AURA_RING_FRAME_COUNT) at the
+ * opposite position (i + 4) % SUMMON_AURA_RING_SLOT_COUNT.
  *
- * Per-slot phase counters live in the upper 8 slots [7..14] of the shared
- * 15-slot frame-counter array (asm indexes [EBX*4 + 0x53F5E], and
- * 0x53F5E - 0x53F42 = 0x1C = 7 int32s), i.e. counter[i + 7].
+ * phase takes the values of enum spell_cast_phase; only the low byte of
+ * the pushed dword is read (0x26358). The other phases do nothing and
+ * return 0:
+ *   CAST_PHASE_HIT_BEGIN : frame counter of slot i = -2 * i; returns 0x1F,
+ *                          the frame count of the hit segment.
+ *   CAST_PHASE_HIT_BACK  : draws slots 0..3, then slots 4..7. Returns 0.
+ *   CAST_PHASE_HIT_FRONT : the same with the two halves swapped (slots
+ *                          0..3 draw the second group at the opposite
+ *                          position, slots 4..7 their own frame at their
+ *                          own position), then advances every counter and
+ *                          plays the chime of a slot whose counter reaches
+ *                          5; returns 1 when a counter reaches 9 (the
+ *                          damage frame), otherwise 0.
  *
- * Team adjust: if caster's bTeam (runtime_char +6) == 0 (enemy), shift
- * every slot's baseline X by 0x94.
- *
- * state_code dispatch:
- *   3 (INIT)  : counter[i+7] = -2*i for i in 0..7 ; return 0x1F.
- *   4 (BLIT N->S): i in 0..3 blit unrotated frame=counter[i+7] at slot i;
- *                  i in 4..7 blit tail frame=counter[i+7]+0xF at slot
- *                  j=(i+4)%8 ; return 0.
- *   5 (BLIT S->N + ADVANCE, mirror of 4): i in 0..3 tail frame+0xF at
- *                  slot j=(i+4)%8 ; i in 4..7 unrotated frame at slot i ;
- *                  then advance every counter[i+7]: if ==9 set done; if
- *                  ==5 play per-slot chime SFX ; return done.
- *   other     : return 0.
- *
- * Params (caller fd2_play_spell_cast_sequence pushes, per phase):
- *   caster_unit_id : runtime_char index for the team-baseline test.
- *   sprite_handle  : sprite-sheet handle (blit sheet_ptr).
- *   dst_buf_base   : destination work-buffer base (caller passes the
- *                    0x2A300 frame-scratch buffer or that + an offset);
- *                    it is the blit dst_buf base, NOT a y coordinate
- *                    despite the name.
- *   row_stride     : destination row stride (0x140 / 0x280); also the
- *                    per-slot row multiplier.
- *   state_code     : phase/state dispatch code.
- *
- * Blit gate per slot: 0 <= counter < 0xF. The blit dst_buf is
- * row_mul[k]*row_stride + x_off[k] + 0x50 + dst_buf_base; row_stride is the
- * blit dst_stride and -1 is the palette_op.
- *
- * cc __cdecl (caller cleans 5 stack args; callees blit/sfx are __cdecl).
- * System=battle.
+ * The arrays are initialised and the team shift applied before the phase
+ * is tested, so every phase pays for them although only BACK and FRONT
+ * read them.
  * ---------------------------------------------------------------- */
-int fd2_render_summon_aura_sprite_ring(int caster_unit_id, int sprite_handle,
+int fd2_render_summon_aura_sprite_ring(int caster_unit_id, int sprite_sheet,
                                        int dst_buf_base, int row_stride,
-                                       char state_code)
+                                       uint8 phase)
 {
-    int x_off[SUMMON_AURA_RING_SLOT_COUNT];
-    int row_mul[SUMMON_AURA_RING_SLOT_COUNT];
+    /* done_flag is declared and cleared first: the original clears it
+     * (0x26304) before copying the ring tables. The two arrays' initial
+     * values are at 0x52420 and 0x52440 (copied 0x2630C-0x26328). */
+    int done_flag = 0;
+    int x_off[SUMMON_AURA_RING_SLOT_COUNT] = { -59, -39, 0, 39, 55, 39, 0, -39 };
+    int row_mul[SUMMON_AURA_RING_SLOT_COUNT] = { -10, -24, -30, -24, -10, 4, 10, 4 };
     int i;
     int j;
-    int done_flag;
-    uint8 *pCaster;
+    int pos;    /* offset of the drawn slot from dst_buf_base */
 
-    done_flag = 0;
-    memcpy(x_off, data_fd2_battle_summon_aura_ring_8slot_x_offset_table,
-           sizeof(data_fd2_battle_summon_aura_ring_8slot_x_offset_table));
-    memcpy(row_mul, data_fd2_battle_summon_aura_ring_8slot_row_multiplier_table,
-           sizeof(data_fd2_battle_summon_aura_ring_8slot_row_multiplier_table));
-
-    pCaster = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-            + caster_unit_id * RUNTIME_CHAR_SIZE;
-    if (pCaster[6] == 0) {
+    if (data_fd2_battle_runtime_char_array_ptr[caster_unit_id].team
+        == TEAM_ENEMY) {
         for (i = 0; i < (int)SUMMON_AURA_RING_SLOT_COUNT; i++) {
-            x_off[i] += 0x94;
+            x_off[i] += 0x94;   /* enemy caster: shift the ring right */
         }
     }
 
-    if (state_code == CAST_PHASE_HIT_BEGIN) {
+    if (phase == CAST_PHASE_HIT_BEGIN) {
         for (i = 0; i < (int)SUMMON_AURA_RING_SLOT_COUNT; i++) {
             data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[i + 7]
-                = -2 * i;
+                = -i * 2;   /* negate, then double: 0x26366-0x2636A */
         }
         return 0x1f;
     }
 
-    if (state_code == CAST_PHASE_HIT_BACK) {
+    if (phase == CAST_PHASE_HIT_BACK) {
+        /* slots 0..3: own frame, own position */
         for (i = 0; i < 4; i++) {
             if (data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[
                     i + 7] >= 0 &&
                 data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[
                     i + 7] < (int)SUMMON_AURA_RING_FRAME_COUNT) {
+                /* the offset is summed before the arguments are pushed,
+                 * dst_buf_base after them: 0x263AD-0x263C1 */
+                pos = row_mul[i] * row_stride + x_off[i] + 0x50;
                 fd2_blit_indexed_sprite(
-                    (uint32)sprite_handle,
+                    (uint32)sprite_sheet,
                     (uint32)data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[
                         i + 7],
-                    row_mul[i] * row_stride + x_off[i] + 0x50 + dst_buf_base,
+                    pos + dst_buf_base,
                     row_stride, RLE_PALETTE_OP_PASSTHROUGH);
             }
         }
+        /* slots 4..7: second group, opposite position */
         for (; i < (int)SUMMON_AURA_RING_SLOT_COUNT; i++) {
             if (data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[
                     i + 7] >= 0 &&
                 data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[
                     i + 7] < (int)SUMMON_AURA_RING_FRAME_COUNT) {
                 j = (i + 4) % (int)SUMMON_AURA_RING_SLOT_COUNT;
+                pos = row_mul[j] * row_stride + x_off[j] + 0x50;
                 fd2_blit_indexed_sprite(
-                    (uint32)sprite_handle,
+                    (uint32)sprite_sheet,
                     (uint32)(data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[
                         i + 7] + SUMMON_AURA_RING_FRAME_COUNT),
-                    row_mul[j] * row_stride + x_off[j] + 0x50 + dst_buf_base,
+                    pos + dst_buf_base,
                     row_stride, RLE_PALETTE_OP_PASSTHROUGH);
             }
         }
         return 0;
     }
 
-    if (state_code == CAST_PHASE_HIT_FRONT) {
+    if (phase == CAST_PHASE_HIT_FRONT) {
+        /* slots 0..3: second group, opposite position */
         for (i = 0; i < 4; i++) {
             if (data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[
                     i + 7] >= 0 &&
                 data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[
                     i + 7] < (int)SUMMON_AURA_RING_FRAME_COUNT) {
                 j = (i + 4) % (int)SUMMON_AURA_RING_SLOT_COUNT;
+                pos = row_mul[j] * row_stride + x_off[j] + 0x50;
                 fd2_blit_indexed_sprite(
-                    (uint32)sprite_handle,
+                    (uint32)sprite_sheet,
                     (uint32)(data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[
                         i + 7] + SUMMON_AURA_RING_FRAME_COUNT),
-                    row_mul[j] * row_stride + x_off[j] + 0x50 + dst_buf_base,
+                    pos + dst_buf_base,
                     row_stride, RLE_PALETTE_OP_PASSTHROUGH);
             }
         }
+        /* slots 4..7: own frame, own position */
         for (; i < (int)SUMMON_AURA_RING_SLOT_COUNT; i++) {
             if (data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[
                     i + 7] >= 0 &&
                 data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[
                     i + 7] < (int)SUMMON_AURA_RING_FRAME_COUNT) {
+                pos = row_mul[i] * row_stride + x_off[i] + 0x50;
                 fd2_blit_indexed_sprite(
-                    (uint32)sprite_handle,
+                    (uint32)sprite_sheet,
                     (uint32)data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[
                         i + 7],
-                    row_mul[i] * row_stride + x_off[i] + 0x50 + dst_buf_base,
+                    pos + dst_buf_base,
                     row_stride, RLE_PALETTE_OP_PASSTHROUGH);
             }
         }
