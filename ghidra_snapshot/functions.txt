@@ -1170,6 +1170,8 @@
     var Stack[-0x14]:4 | /undefined4 | idiv_divisor
     var Stack[-0x18]:4 | /undefined4 | hp_max_saved
 0001c8ed | 0x29 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_apply_heal_spell_to_target(uint target_idx, uint spell_id)
+    var EAX:4 | /undefined4 | spell
+    var EAX:4 | /undefined4 | heal_amount
 0001c916 | 0xc7 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_apply_hp_heal_and_award_xp(uint target_idx, int base_heal)
     var EAX:4 | /uint | hp_max
     var EAX:4 | /uint | base_amount

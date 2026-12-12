@@ -4785,17 +4785,18 @@ data_fd2_battle_pending_xp_credit.
 Returns the damage dealt (before HP is floored at 0).
 
 === 0001c8ed [PLATE]
-fd2_apply_heal_spell_to_target(target_idx, spell_id) — 對目標套用 heal spell。回傳 heal 數值 (EAX)。
+fd2_apply_heal_spell_to_target @ 0x1C8ED  (1 caller)
 
-  pSpell = fd2_get_spell_effect_entry(spell_id)
-  heal_amount = *(short*)pSpell                    // spell entry +0 = heal HP value
-  return fd2_apply_hp_heal_and_award_xp(target_idx, heal_amount)   // 回傳值 = inner 的 EAX
+Heal runtime_char[target_idx] with a healing spell: look up the
+spell's entry in the spell effect table and pass its healing power
+(the damage field) to fd2_apply_hp_heal_and_award_xp as base_heal.
 
-回傳契約: body 尾段 0x1c90c CALL fd2_apply_hp_heal_and_award_xp → ADD ESP,8 / POP EBX / RET，三者皆不改 EAX，故 inner 回傳 (extra_heal + base_heal_90) 即為本 fn 回傳。inner @0x1c916 以 0x1c9d5 LEA EAX,[EBX+EBP] (EBX=extra_heal, EBP=base_heal_90) 產生回傳。
+  target_idx   slot index of the unit being healed.
+  spell_id     the spell being cast.
 
-呼叫者: fd2_dispatch_variant_b_cast (唯一 caller，於變體 cast 派遣中觸發)。它在 0x21b77 CALL 後於 0x21b86 PUSH EAX 把回傳 heal_amount 餵給 fd2_show_damage_number(heal_amount, 0x69, target_id)。
-
-System=battle (heal spell wrapper, 2-line dispatcher)。
+Returns what fd2_apply_hp_heal_and_award_xp returns: the heal amount
+before the hp_max cap. The only caller,
+fd2_execute_variant_b_heal_cast, shows it with fd2_show_damage_number.
 
 === 0001c916 [PLATE]
 fd2_apply_hp_heal_and_award_xp @ 0x1C916  (3 callers)
