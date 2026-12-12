@@ -413,7 +413,7 @@ void fd2_chapter_event_handler_4c__ch29_major_cinematic(uint32 event_arg);
 void fd2_chapter_event_handler_4d__ch29_dragon_down_2(uint32 event_arg);
 void fd2_chapter_event_handler_4e__ch29_dragon_down_3(uint32 event_arg);
 void fd2_chapter_event_handler_4f__ch29_dyn_turn_event(uint32 event_arg);
-void fd2_chapter_event_handler_50__ch30_ai_ctrl(uint32 event_arg);
+void fd2_chapter_event_handler_50__ch30_ai_ctrl(uint32 stepping_char_id);
 void fd2_chapter_event_handler_51__ch30_boss_defeat_pump(uint32 event_arg);
 void fd2_chapter_event_handler_52__ch30_major_cinematic(uint32 event_arg);
 void fd2_chapter_event_handler_53__ch30_final_boss_defeat(uint32 event_arg);

@@ -1413,29 +1413,31 @@ void fd2_chapter_event_handler_4f__ch29_dyn_turn_event(uint32 event_arg)
 
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_50__ch30_ai_ctrl @ 0x35F5A
- *   (1 caller: dispatch table @ 0x51B91, entry @ 0x51CD1)
  *
- * Invoked via per-event handler table @ 0x51B91, dispatch idx 0x50. Triggered
- * in chapter 30. Category: AI setup. Dispatch-table signature is 1-arg cdecl
- * (void fn(uint event_arg)); this handler does not read the arg.
+ * Chapter 30 AI switch: give runtime_char slot 0x14 the AI class
+ * AI_CLASS_SCORED_ACTION.
+ * Only the class nibble of ai_class is replaced; the AI_FLAG_* bits and
+ * the rest of the slot are left alone. Whichever unit triggers it, the
+ * effect is the same; the argument is not read. The last stage of
+ * fd2_chapter_event_handler_52__ch30_major_cinematic gives the same slot
+ * the same class.
  *
- * Effect: ch30 — arm AI control flag 0xB (the low nibble of
- * runtime_char.combat_aux_block[0xD], absolute offset 0x34) for the single char
- * index 0x14 (the range 0x14..0x14 is one char). The high nibble of that byte is
- * preserved; only the low 4 bits are written.
+ * Runs as ch30 step_events[0] (tile event 1, trigger
+ * TILE_EVENT_TRIGGER_ACTION), idx 0x50 of the per-event handler table at
+ * 0x51B91 (entry 0x51CD1): fd2_check_tile_event_post_action latches it
+ * when a unit finishes an action standing on such a tile, and the battle
+ * action loop then calls it. stepping_char_id is the table's uniform
+ * argument: the runtime_char index of that unit.
  *
- * In the binary the call + cleanup + RET is a Class-3 shared tail at 0x356AE
- * hosted in fd2_chapter_event_handler_3c__ch26_ai_ctrl: after pushing its 3 args
- * (0x14, 0x14, 0xB) this handler does JMP 0x356AE, falling into the
- * CALL fd2_set_combat_aux_block_byte_d_low4_for_char_range; ADD ESP,0xC; RET tail
- * of that handler's second range call. That tail-merge is a binary size
- * optimisation; the functionally-exact source is a single self-contained call.
- * Stack frame 0x10 (__CHK) is the Watcom stack-probe prologue and carries no
- * source-level semantics.
+ * After pushing its three arguments the handler JMPs (0x35F6A) into the
+ * CALL, ADD ESP,0xC and RET at 0x356AE, the tail of
+ * fd2_chapter_event_handler_3c__ch26_ai_ctrl's second call; that is the
+ * compiler merging an identical tail, so the handler is written as a
+ * plain call.
  * ---------------------------------------------------------------- */
-void fd2_chapter_event_handler_50__ch30_ai_ctrl(uint32 event_arg)
+void fd2_chapter_event_handler_50__ch30_ai_ctrl(uint32 stepping_char_id)
 {
-    (void)event_arg;
+    (void)stepping_char_id;
 
     fd2_set_combat_aux_block_byte_d_low4_for_char_range(0x14, 0x14, AI_CLASS_SCORED_ACTION);
 }
