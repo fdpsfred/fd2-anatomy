@@ -29,22 +29,41 @@ uint32 fd2_advance_rng_state(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_deduct_caster_mp @ 0x1CA89  (14 callers)
+ * fd2_deduct_caster_mp @ 0x1CA89
  *
- * Subtract a spell's MP cost from the caster's current MP. Called on
- * every successful cast path after the effect resolves.
- *   rc[caster_idx].mp_current -= spell_entry[5]   (entry +5 = MP cost)
- * spell_entry is the 7-byte spell_effect_table row (see table.h /
- * KB spell_entry: +5 = MP cost). No clamp; MP is assumed sufficient
- * (callers gate on affordability before casting).
+ * Subtracts the MP cost of spell spell_id (the mp_cost of its
+ * data_fd2_battle_spell_effect_table entry) from the mp_current of
+ * runtime_char[caster_idx]. The spell entry is fetched before the
+ * caster's element is addressed.
+ *
+ * There is no lower bound: when mp_cost exceeds mp_current the
+ * difference is stored modulo 0x10000. This function does not check
+ * that the caster can afford the spell, and not every caller does
+ * either (the teleport staff reaches fd2_cast_spell_17_teleport,
+ * 0x2218A, without reading mp_current). Neither caster_idx nor
+ * spell_id is range checked.
+ *
+ * Called by the spell handlers and cast paths (14 callers), each at its
+ * own point of the cast: fd2_cast_spell_11_ap_boost before running the
+ * boost, fd2_execute_offensive_full_screen_flash_spell after the
+ * animations but before the damage. The spell id passed is not always
+ * the handler's own: fd2_cast_spell_11_ap_boost passes
+ * SPELL_MAGIC_ARMOR (0x226FE).
  * ---------------------------------------------------------------- */
 void fd2_deduct_caster_mp(uint32 caster_idx, uint32 spell_id)
 {
-    const spell_effect *spell_entry;
-    spell_entry = fd2_get_spell_effect_entry(spell_id);
-    data_fd2_battle_runtime_char_array_ptr[caster_idx].mp_current =
-        data_fd2_battle_runtime_char_array_ptr[caster_idx].mp_current
-        - (uint16)spell_entry->mp_cost;
+    const spell_effect *spell;
+    runtime_char       *caster;
+    uint32              mp;
+
+    spell  = fd2_get_spell_effect_entry(spell_id);
+    caster = &data_fd2_battle_runtime_char_array_ptr[caster_idx];
+    /* Subtracted in a 32-bit variable, as in the original (MOVZX both
+       operands, SUB EBX,EDX, store BX; 0x1CAB7-0x1CAC1); `-=` directly on
+       the field compiles to a 16-bit SUB on memory. */
+    mp = caster->mp_current;
+    mp -= spell->mp_cost;
+    caster->mp_current = (uint16)mp;
 }
 
 /* ----------------------------------------------------------------
