@@ -2717,7 +2717,7 @@
 000354fe | 0x143 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_3a__ch26_pickup(int stepping_char_id)
     var Stack[-0x14]:4 | /uint | var_14
     var Stack[-0x1a]:1 | /byte | var_1a
-00035641 | 0x34 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_3b__ch26_ai_ctrl(uint stepping_char_id)
+00035641 | 0x34 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_3b__ch26_ai_ctrl(uint stepper_idx)
 00035675 | 0x42 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_3c__ch26_ai_ctrl(uint stepping_char_id)
 000356b7 | 0x16b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_3d__ch26_wode_recruit(int stepping_char_id)
 00035822 | 0x76 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cinematic_chapter_portrait_dump_with_white_flash(uint target_tile_x, uint target_tile_y, uint portrait_set_id)

@@ -16592,13 +16592,21 @@ Effect: tile pickup — reads tile attr, looks up item id from 5-byte table at D
 Stack frame 0x44 (__CHK). 1 stack arg (stepping_char_id) per tile-step ABI; the 3 indirect callers via fd2_chapter_event_handler_table @ 0x51B91 all PUSH-1 + ADD ESP,4.
 
 === 00035641 [PLATE]
-Chapter event handler — dispatch idx 0x3B from per-event handler table at 0x51B91. Triggered in chapter 26 as tile-step event_type 0x00 (ch26 tile-step slot 0). Category: char-conditional AI setup.
-Sequence (tile-step ABI; in_stack_00000004 = stepping char_id):
-  if (runtime_char_array[stepping_char].team != 0):                 -- only fires when a non-enemy (npc/player, team != 0) steps on the tile (team==0 is enemy, which is skipped)
-    fd2_set_combat_aux_block_byte_d_low4_for_char_range(0x27, 0x2C, 0)  -- disarm AI flag for chars 0x27..0x2C (6 chars)
-  return.
-Effect: ch26 trigger tile — when a non-enemy char steps on it, disarm AI flag (combat_aux_block[0xD] low nibble) of 6 chars 0x27..0x2C. No dialog.
-Stack frame 0x10 (__CHK). No params.
+fd2_chapter_event_handler_3b__ch26_ai_ctrl @ 0x35641
+
+Chapter 26 AI switch: when a non-enemy unit steps onto the trigger
+tile, give the 6 runtime_char slots 0x27..0x2C (inclusive) the AI
+class AI_CLASS_ATTACK_SEEK_ADVANCE. Only the class nibble of
+ai_class is replaced; the AI_FLAG_* bits and the rest of each slot
+are left alone. No dialog.
+
+Runs as idx 0x3B of the per-event handler table at 0x51B91, which
+chapter 26 references from tile-step hook 0 (event_type 0, stepping
+onto the tile). stepper_idx is the runtime_char slot index of the
+unit that stepped on it: the battle loops and the player command
+path call the latched handler with the acting slot. An enemy
+stepper (team TEAM_ENEMY) does nothing; a player or NPC stepper
+triggers the switch, every time, since nothing consumes the hook.
 
 === 00035675 [PLATE]
 Chapter event handler -- dispatch idx 0x3C from per-event handler table at 0x51B91. Triggered in chapter 26 as tile-step event_type 0x00 (ch26 tile-step slot 1). Category: char-conditional AI setup.
