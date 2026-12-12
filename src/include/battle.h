@@ -418,7 +418,7 @@ void fd2_mark_char_as_dead(uint32 char_idx);
 void fd2_kill_runtime_chars_from_index_to_end(uint32 start_char_idx);
 void fd2_set_combat_aux_block_byte_d_low4_for_char_range(int start_idx, int end_idx, uint32 ai_class);
 void fd2_check_battle_end_condition(void);
-void fd2_check_battle_end_default_handler(uint32 event_arg);
+void fd2_check_battle_end_default_handler(uint32 char_idx);
 int fd2_collect_dead_char_drops(uint32 out_buffer);
 void fd2_run_full_turn_cycle(void);
 int fd2_collect_pending_death_drops(uint32 out_buffer);

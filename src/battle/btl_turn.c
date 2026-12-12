@@ -365,15 +365,18 @@ void fd2_check_battle_end_condition(void)
  * point their slot here; the other slots use chapter-specific handlers.
  *
  * Just runs the standard win/lose check via fd2_check_battle_end_condition.
- * event_arg is the shared dispatch argument (always 0 from the turn-cycle
- * callers); this default handler ignores it.
+ * char_idx is the argument every table entry receives: the index of the
+ * unit that just acted (fd2_game_main_loop @ 0x1197A and the NPC and
+ * enemy turn phases @ 0x1D89F, 0x1D96B, 0x1D9FB push it), or 0 after the
+ * poison tick of fd2_tick_status_effects_and_show_messages @ 0x1A94B.
+ * This default handler never reads it.
  *
- * In the original binary this is a distinct symbol that falls through
- * into fd2_check_battle_end_condition @ 0x205BE -- the only machine-code
- * difference is one extra Watcom __CHK(4) stack-frame probe, hence the
- * separate entry point modeled here as a thin wrapper.
+ * In the original binary this entry is only the stack probe
+ * (PUSH 0x4 / CALL __CHK @ 0x205B4) and then falls through into
+ * fd2_check_battle_end_condition @ 0x205BE without a RET of its own;
+ * a wrapper that calls fd2_check_battle_end_condition behaves the same.
  * ---------------------------------------------------------------- */
-void fd2_check_battle_end_default_handler(uint32 event_arg)
+void fd2_check_battle_end_default_handler(uint32 char_idx)
 {
     fd2_check_battle_end_condition();
 }
