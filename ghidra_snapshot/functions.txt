@@ -1885,8 +1885,14 @@
     var Stack[-0x38]:8 | /longlong | var_38
     var Stack[-0x40]:8 | /longlong | var_40
     var Stack[-0x54]:4 | /uint | var_54
-000272b8 | 0x1f8 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_tick_summon_anim_variant_d_3slot(int caster_unit_id, int sprite_handle, int origin_y, int row_stride, spell_cast_phase state_code)
-    var Stack[-0x38]:4 | /uint | var_38
+000272b8 | 0x1f8 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_tick_summon_anim_variant_d_3slot(uint caster_unit_id, uint sprite_sheet, uint dst_origin, uint dst_stride, spell_cast_phase phase)
+    var EAX:4 | /undefined4 | phase_low_byte
+    var EBP:4 | /undefined4 | done_flag
+    var ECX:4 | /undefined4 | slot
+    var EDI:4 | /undefined4 | x_offsets_copy_dst
+    var EDX:4 | /undefined4 | rotation_counter
+    var ESI:4 | /undefined4 | x_offsets_init_src
+    var Stack[-0x38]:40 | /int[10] | x_offsets
 000274b0 | 0x126 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_tick_summon_anim_variant_e_16slot(uint caster_unit_id, int sprite_handle, int origin_y, int row_stride, spell_cast_phase state_code)
 000275d6 | 0x116 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_tick_summon_spell_minor_animation_state(uint sprite_handle, int sprite_atlas, int origin_y, int row_stride, spell_cast_phase state_code)
 000276ec | 0x8dd | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_execute_special_attack_skill(uint caster_idx, uint spell_id, int n_targets, byte * target_idx_buf)

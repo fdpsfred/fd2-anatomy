@@ -10128,92 +10128,41 @@ other state_code -> return 0.
 System=battle (summon-spell variant-C 5-slot radial animation with sin/cos placement; HOSTS shared epilogue for 0x26152/0x262EF).
 
 === 000272b8 [PLATE]
-fd2_tick_summon_anim_variant_d_3slot(int caster_unit_id, int sprite_handle, int origin_y, int row_stride, char state_code) -> int  [__cdecl]
+fd2_tick_summon_anim_variant_d_3slot @ 0x272B8
 
-Variant-D 3-active-slot summon-spell animation state machine. Entry +0x1C (idx 7) of the
-10-element summon-spell tick dispatch table at 0x523B9 (referenced via DATA by
-fd2_play_spell_cast_sequence and fd2_animate_spell_hit_cinematic). No direct CALL xrefs;
-invoked indirectly via that table.
+Handler 7 of data_fd2_battle_spell_cast_cinematic_phase_handler_table,
+called by fd2_play_spell_cast_sequence once per phase call. Three sprite
+slots each play the SUMMON_VARIANT_D_FRAME_COUNT-frame animation of
+sprite_sheet (the frame counter is the sprite index) at
+dst_origin + x_offsets[slot's x offset index], dst_origin being a linear
+address in a buffer of dst_stride bytes per row; the x offset is added to
+the address unscaled, so it moves the sprite right by that many bytes.
+For a TEAM_ENEMY caster every x offset is 0x82 bytes further right.
 
-Body 0x272B8..0x274AF. Full local epilogue.
+  CAST_PHASE_OPEN_BEGIN : seed SUMMON_VARIANT_D_SLOT_COUNT slots (only the
+    first 3 are ever advanced): frame counter -3 * slot, so each slot
+    starts 3 frames after the previous one, and x offset index = slot. The
+    rotation counter starts at the slot count, the terminate flag and the
+    odd/even toggle at 0. Returns 2 (frames of the opening segment).
+  CAST_PHASE_HIT_BEGIN  : returns 0x20 (frames of the hit segment).
+  CAST_PHASE_CLOSE_BEGIN: sets the terminate flag, so slots stop
+    restarting; returns 0x10 (frames of the closing segment).
+  the three FRONT phases: flip the odd/even toggle, then for slots 0..2
+    draw the slot while 0 <= frame counter < SUMMON_VARIANT_D_FRAME_COUNT.
+    On every second call (toggle 0) the frame counter advances: at frame
+    1 slot 0 plays sound 1 through fd2_play_sfx_with_handle and slot 1
+    sound 1 through fd2_play_sfx_sample_from_bank (slot 2 is silent);
+    reaching frame 2 makes the call return 1 (on CAST_PHASE_HIT_FRONT the
+    caller lands the damage then); reaching frame 7 (frames 5 and 6 draw
+    nothing) restarts the slot at frame 0 with the next x offset index
+    (rotation counter + 1, mod SUMMON_VARIANT_D_X_OFFSET_COUNT), unless
+    the terminate flag is set. Returns 1 if some slot reached frame 2 in
+    this call, otherwise 0.
+  any other phase       : returns 0 without touching any state.
 
-=== Local copy of offset table ===
-
-  Allocate 0x50 stack frame (PUSH 0x50 + CALL __CHK; SUB ESP,0x38).
-  Copy 40 bytes (10 × u32) from [0x52511..0x52538] → var_38 (per-color row offsets).
-
-=== Team adjustment ===
-
-  If runtime_char_array[caster_unit_id].bTeam == 0 (enemy):
-    for i in 0..9: var_38[i] += 0x82
-
-=== State dispatch ===
-
-state_code == 0  (INIT — 4 sprite handles but only 3 used in tick):
-  for i in 0..3:                             // initializes 4 handles for variant-D
-    data_fd2_battle_summon_anim_variant_d_4slot_frame_counter_array[i] = -3 * i  // staggered -0,-3,-6,-9
-    data_fd2_battle_summon_anim_variant_d_4slot_color_idx_array[i]     = i        // initial color
-  data_fd2_battle_summon_anim_variant_d_color_rotation_counter = 4   // mod 10
-  data_fd2_battle_summon_anim_variant_d_terminate_flag         = 0
-  data_fd2_battle_summon_anim_variant_d_odd_even_frame_toggle  = 0
-  → return 2
-
-state_code == 3:
-  → return 0x20  (32-tick hold)
-
-state_code == 6:
-  data_fd2_battle_summon_anim_variant_d_terminate_flag = 1
-  → return 0x10  (16-tick hold)
-
-state_code in {2, 5, 8}  (TICK frame — 3 active slots, not 4):
-  data_fd2_battle_summon_anim_variant_d_odd_even_frame_toggle =
-      (data_fd2_battle_summon_anim_variant_d_odd_even_frame_toggle + 1) % 2
-
-  done_flag = 0
-  For i in 0..2:                              // ONLY 3 slots iterated (init covered 4 — slot 3 idle)
-    frame = data_fd2_battle_summon_anim_variant_d_4slot_frame_counter_array[i]
-    color = data_fd2_battle_summon_anim_variant_d_4slot_color_idx_array[i]
-
-    // Blit if in visible range
-    if 0 <= frame < 5:
-      fd2_blit_indexed_sprite(sprite_handle, frame, origin_y + var_38[color], row_stride, -1)
-
-    // Even-frame state updates only
-    if data_fd2_battle_summon_anim_variant_d_odd_even_frame_toggle == 0:
-      // Frame-1 chime — 2-bucket SFX:
-      if frame == 1:
-        if i == 0: fd2_play_sfx_with_handle(data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 1, 1)
-        if i == 1: fd2_play_sfx_sample_from_bank(data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 1, 1)
-        // slot 2 silent on frame 1
-
-      data_fd2_battle_summon_anim_variant_d_4slot_frame_counter_array[i] += 1
-
-      if frame == 2: done_flag = 1
-
-      // Frame-7 color rotation (unless terminate flag set)
-      if frame == 7 AND data_fd2_battle_summon_anim_variant_d_terminate_flag == 0:
-        data_fd2_battle_summon_anim_variant_d_color_rotation_counter =
-            (data_fd2_battle_summon_anim_variant_d_color_rotation_counter + 1) % 10
-        data_fd2_battle_summon_anim_variant_d_4slot_color_idx_array[i] =
-            data_fd2_battle_summon_anim_variant_d_color_rotation_counter
-        data_fd2_battle_summon_anim_variant_d_4slot_frame_counter_array[i] = 0
-
-  → return done_flag
-
-other state_code → return 0.
-
-=== Globals touched ===
-
-[0x54097]  data_fd2_battle_summon_anim_variant_d_4slot_frame_counter_array (int[4])   Per-slot frame counter; init writes 4, tick advances 3.
-[0x540A7]  data_fd2_battle_summon_anim_variant_d_4slot_color_idx_array (int[4])       Per-slot color index (0..9), cycles mod 10.
-[0x540B7]  data_fd2_battle_summon_anim_variant_d_color_rotation_counter (byte)        10-modulo counter.
-[0x540B8]  data_fd2_battle_summon_anim_variant_d_terminate_flag (byte)                Set by state 6.
-[0x540B9]  data_fd2_battle_summon_anim_variant_d_odd_even_frame_toggle (byte)         Modulo-2 toggle; gates frame advance.
-[0x53A45]  data_fd2_battle_runtime_char_array_ptr                                     Read [caster].bTeam.
-[0x5411F]  data_fd2_audio_summon_spell_sfx_bank_buf_ptr                               SFX bank handle.
-[0x52511]  per_color_row_offset_table (10×u32 .rodata).
-
-System=battle (summon-spell variant-D 3-active-slot animation, dispatch-table entry +7 of 10).
+x_offsets is a local array with initial values, copied onto the frame at
+entry (0x272CB-0x272D7 REP MOVSD from 0x52511). The phase is compared as
+its low byte only (0x27307 MOVZX byte); callers pass 0..8.
 
 === 000274b0 [PLATE]
 fd2_tick_summon_anim_variant_e_16slot(uint caster_unit_id, int sprite_handle, int origin_y, int row_stride, char state_code) -> int  [__cdecl]
