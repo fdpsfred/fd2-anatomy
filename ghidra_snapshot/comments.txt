@@ -4898,47 +4898,30 @@ Callers: fd2_apply_attack_spell_damage, fd2_execute_offensive_full_screen_flash_
 System=battle (full-screen flash animator).
 
 === 0001cb94 [PLATE]
-fd2_composite_chars_with_spell_effect_overlay(dst_buf, n_targets, target_array, fx_sprite_idx) — 將戰場 chars 與「法術命中特效」overlay 合成.
+fd2_composite_chars_with_spell_effect_overlay @ 0x1CB94 (1 caller)
 
-  fd2_composite_battle_tile_map(dst_buf + 0x8088, 456, 0xD, 8, origin_x, origin_y)
-  fx_sprite_addr = portrait_sheet + portrait_sheet[6 + fx_sprite_idx*4]  // 載入特效 sprite
+Compose one image of the spell flash into dst_buf, a buffer laid out
+like the render work area (pitch WORK_AREA_PITCH): the battle tile map
+of the current view, then every alive char inside the view. A char
+whose runtime_char index is listed in target_array (n_targets bytes,
+one index each) is drawn as the spell-effect sprite fx_sprite_idx of
+the portrait sheet; every other char is drawn with its normal sprite.
+The only caller, fd2_animate_spell_full_screen_flash, composes the
+two images PORTRAIT_SHEET_SPELL_FLASH_A and _B into two buffers and
+then alternates them on screen.
 
-  for char_idx in 0..party_member_count:
-     char = runtime_char_array[char_idx]
-     if (char.bFlags & 1): continue                  // 跳過已死亡
-     // 視窗剔除 (battle_view_window_max_x/y)
-     if (pos_x < origin_x - 1 || pos_x > origin_x + max_x
-         || pos_y < origin_y - 1 || pos_y > origin_y + max_y + 1): continue
+The view cull is the one of the normal char paint: one tile of margin
+left and above, none to the right, two rows below (origin_y + height
++ 1 is still drawn). Sprites are drawn 6 pixel rows above the top of
+the char's tile, as in fd2_paint_char_sprite_at_world_pos.
 
-     char_screen_addr = (pos_y - origin_y) * 0x2AC0
-                        + (pos_x - origin_x) * 0x18
-                        + dst_buf + 0x75D8
-     // 是否在命中名單中?
-     bVar1 = false
-     for i in 0..n_targets:
-        if target_array[i] == char_idx: bVar1 = true   // no break: 原始碼掃完整個 list
-     if bVar1:
-        fd2_blit_sprite_with_decoded_pixels(char_screen_addr, fx_sprite_addr, 456)
-        // 命中: 畫法術特效 (sparks/glow)
-     else:
-        frame_idx = char.pSprite_state[0] * 0xC + (chapter_palette==3 ? 2 : chapter_palette)
-        fd2_tile_blit_24x24_passthrough(
-           portrait_sprite_cache + portrait_sprite_cache[frame_idx*4],
-           char_screen_addr, 456)
-        // 未命中: 正常 portrait
-  // tail-call 至 fd2_walk_step_left shared epilogue (JMP 0x1317D)
+The normal sprite is always facing 0 (no facing term in the index)
+and frame data_fd2_graphics_chapter_ambient_palette_anim_idx, with
+phase 3 holding frame 2. The target scan always runs to the end of
+the list; a listed index only sets the hit flag.
 
-用途: 法術 cast 動畫 -- 被命中者畫 spark/glow，其餘 char 維持原貌.
-fx_sprite_idx 由 caller (fd2_animate_spell_full_screen_flash) 傳 0x4A 或 0x4B 變體切換.
-
-Globals:
-  portrait_sheet (0x53AD1), portrait_sprite_cache (0x53A61)
-  battle_window_origin_x/y (0x53AA9/AAD)
-  battle_view_window_max_x/y (0x51A87/A8B)
-  current_chapter_palette_idx (0x53C0B)
-  runtime_char_array (0x53A45), party_member_count (0x53BEB)
-
-System=battle (spell effect overlay compositor).
+No return value. The original ends by jumping into a shared epilogue
+(JGE 0x1317D); here the loop just runs to completion.
 
 === 0001cd17 [PLATE]
 fd2_animate_spell_overlay_blink(?, spell_id, n_targets, target_array_ptr) — 10-frame 「法術 mark 漸隱」覆蓋動畫.

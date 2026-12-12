@@ -1199,15 +1199,20 @@
     var EAX:4 | /uint | buf_b
     var EAX:4 | /uint | src_ptr
     var EBX:4 | /uint | iter
-0001cb94 | 0x183 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_composite_chars_with_spell_effect_overlay(uint param_1, uint param_2, uint param_3, int workspace)
+0001cb94 | 0x183 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_composite_chars_with_spell_effect_overlay(uint dst_buf, uint n_targets, uint target_array, int fx_sprite_idx)
     var EAX:4 | /uint | fx_sprite_addr
-    var EAX:4 | /uint | rt_char
+    var EAX:4 | /uint | pchar
     var EAX:4 | /uint | tmp_idx
     var EAX:4 | /uint | char_screen_addr
-    var EAX:4 | /uint | scan_iter_or_frame
-    var ECX:4 | /uint | hitlist_or_y_at_ecx
+    var EAX:4 | /uint | scan_idx
+    var EBX:4 | /undefined4 | sprite_idx
+    var ECX:4 | /uint | pos_y
     var EDX:4 | /uint | pos_x
     var ESI:4 | /uint | char_idx
+    var HASH:79f1297c146:1 | /undefined1 | hit
+    var Stack[-0x14]:4 | /undefined4 | col_addr
+    var Stack[-0x18]:4 | /undefined4 | char_screen_addr_slot
+    var Stack[-0x1c]:4 | /undefined4 | fx_sprite_addr_slot
 0001cd17 | 0x1d6 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_spell_overlay_blink(uint caster_idx, uint spell_id, uint target_count, uint char_idx_array)
     var DF:1 | /byte | tmp_byte
     var EAX:4 | /uint | snapshot
