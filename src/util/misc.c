@@ -31,18 +31,25 @@ void fd2_debug_print_ans_and_length(int value)
 /* ----------------------------------------------------------------
  * fd2_any_char_has_item @ 0x24B14  (3 callers)
  *
- * Returns 1 if any character in runtime_char_array[0..15] holds the
- * given item_id, else -1 (PARTY_LACKS_ITEM). Scans chars 0..15, calling
- * fd2_find_inventory_slot_with_item(char_idx, item_id) on each; on the
- * first char whose search returns a slot (!= -1) it returns 1 (PARTY_HAS_ITEM) at once,
- * otherwise -1 after all 16 chars miss. Used to detect plot-critical
- * items in party inventory (e.g. 天空之鑰 / ITEM_SKY_KEY) for story branches:
- * fd2_chapter_23_end, fd2_chapter_27_end, fd2_chapter_27_init.
+ * Reports whether any of the character slots 0..15 carries item_id in
+ * its inventory. Calls fd2_find_inventory_slot_with_item(char_idx,
+ * item_id) for each slot in order and returns PARTY_HAS_ITEM (1) as soon
+ * as one search finds a slot; returns PARTY_LACKS_ITEM (-1) when all 16
+ * searches return INVENTORY_SLOT_NOT_FOUND.
+ *
+ * item_id takes the values of enum item_id (annotated on its one-byte
+ * storage, so the int parameter carries no enum comment). All three
+ * callers ask for 天空之鑰 (ITEM_SKY_KEY) to pick a story branch:
+ * fd2_chapter_23_end, fd2_chapter_27_end and fd2_chapter_27_init.
  * ---------------------------------------------------------------- */
 int /* enum party_item_result */ fd2_any_char_has_item(int item_id)
 {
     int char_idx;
 
+    /* 0x10 (0x24B29) stays a literal: it is the party slot count of
+     * chapters 23 and 27, the only callers, written into the code. The
+     * party slot count comes from each chapter's deployment data (4..20),
+     * so it is not a fixed rule constant. */
     for (char_idx = 0; char_idx < 0x10; char_idx++) {
         if (fd2_find_inventory_slot_with_item(char_idx, item_id) != INVENTORY_SLOT_NOT_FOUND) {
             return PARTY_HAS_ITEM;
