@@ -15,82 +15,97 @@
 /* ----------------------------------------------------------------
  * fd2_animate_status_effect_overlay_flicker @ 0x1C2DA (11 callers)
  *
- * "Status effect applied" full-screen flicker animation. Draws a 24x24
- * status sprite over every targeted char that is inside the battle view
- * window, then flickers the modified battle frame against an unmodified
- * snapshot 5 times, finally leaving the snapshot on screen.
+ * Flicker the targets of a spell or item effect in one solid colour.
+ * caster_idx is not read. spell_id takes enum spell_id values.
+ * target_idx_array holds target_count bytes, each an index into the
+ * battle character array; target_count <= 0 draws nothing.
  *
- * Parameters (__cdecl, 4 args; caster_idx only forwarded to the stack check):
- *   caster_idx         unused by the body
- *   status_kind        selects the silhouette colour tmp_copy[status_kind]
- *   target_count       number of entries in char_idx_array
- *   char_idx_array     byte array of runtime-char indices to overlay
+ * Plays sample 1 of the status effect sound bank once and saves the
+ * whole work area into a malloc'ed snapshot (the result is not checked).
+ * Every target whose tile is in the battle view, in the column left or
+ * right of it, in the row above it or in the two rows below it, gets its
+ * battle sprite (facing 0, the current animation phase, phase 3 holding
+ * frame 2) drawn as a solid silhouette into the work area, six pixel rows
+ * above its tile. The view is then copied to the screen ten times,
+ * alternating snapshot and work area with a one-tick wait after each,
+ * and the snapshot is copied once more and freed. The screen ends without
+ * the silhouettes, but they stay in the work area.
  *
- * The colour table at 0x51F15 is copied into a 30-byte stack scratch
- * (7 dwords + 1 word in the original, matched here byte-for-byte) before
- * indexing by status_kind.
+ * The silhouette colour is always 0xC8: fd2_tile_blit_24x24_solid_color
+ * fills with the low byte of its pitch argument. The byte of
+ * data_fd2_animation_status_overlay_flicker_color_template picked by
+ * spell_id is passed as its fourth argument, which it never reads.
  * ---------------------------------------------------------------- */
-void fd2_animate_status_effect_overlay_flicker(uint32 caster_idx, uint32 status_kind,
+void fd2_animate_status_effect_overlay_flicker(uint32 caster_idx, uint32 spell_id,
                                                uint32 target_count,
-                                               uint32 char_idx_array)
+                                               uint32 target_idx_array)
 {
-    uint8 *backup_buf;
-    runtime_char *rt_char;
-    int iVar3;
-    uint32 pos_x;
-    uint32 pos_y;
-    uint32 frame_off;
-    uint32 frame_idx;
-    uint32 src_sprite;
+    uint8 *snapshot;
+    runtime_char *target;
+    int i;
+    uint32 tile_x;
+    uint32 tile_y;
+    uint32 frame;
+    uint32 sprite_src;
     uint32 dst_addr;
-    uint8 tmp_copy[32];
+    uint8 color_template[sizeof(data_fd2_animation_status_overlay_flicker_color_template)];
 
     (void)caster_idx;
 
-    /* snapshot the status-effect colour template (7 dwords + 1 word = 30B) */
-    memcpy(tmp_copy, data_fd2_animation_status_overlay_flicker_color_template, sizeof(data_fd2_animation_status_overlay_flicker_color_template));
+    memcpy(color_template, data_fd2_animation_status_overlay_flicker_color_template,
+           sizeof(data_fd2_animation_status_overlay_flicker_color_template));
 
     fd2_play_sfx_with_handle((uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 1, 1);
 
-    backup_buf = (uint8 *)malloc(WORK_AREA_SIZE);
-    memmove(backup_buf, (void *)data_fd2_graphics_work_area_ptr, WORK_AREA_SIZE);
+    snapshot = (uint8 *)malloc(WORK_AREA_SIZE);
+    memmove(snapshot, (void *)data_fd2_graphics_work_area_ptr, WORK_AREA_SIZE);
 
-    /* draw the per-char status sprite overlay onto the live back-buffer */
-    for (iVar3 = 0; iVar3 < (int)target_count; iVar3++) {
-        rt_char = (runtime_char *)((uint32)data_fd2_battle_runtime_char_array_ptr +
-                                   ((uint8 *)char_idx_array)[iVar3] * 0x50);
-        pos_x = rt_char->pos_x;
-        pos_y = rt_char->pos_y;
+    for (i = 0; i < (int)target_count; i++) {
+        target = (runtime_char *)((uint32)data_fd2_battle_runtime_char_array_ptr +
+                                  ((uint8 *)target_idx_array)[i] * RUNTIME_CHAR_SIZE);
+        tile_x = target->pos_x;
+        tile_y = target->pos_y;
+        /* The sprite slot is read before the view check and turned into
+         * the frame index in place, as in the original (0x1C38B, 0x1C409). */
+        frame = target->sprite_slot;
 
-        if (((int)pos_x < (int)(data_fd2_battle_view_window_origin_x - 1)) ||
-            ((int)pos_x > (int)(data_fd2_battle_view_window_origin_x +
-                                data_fd2_battle_view_window_width_tiles)) ||
-            ((int)pos_y < (int)(data_fd2_battle_view_window_origin_y - 1)) ||
-            ((int)pos_y > (int)(data_fd2_battle_view_window_origin_y +
-                                data_fd2_battle_view_window_height_tiles + 1))) {
+        if (((int)tile_x < (int)(data_fd2_battle_view_window_origin_x - 1)) ||
+            ((int)tile_x > (int)(data_fd2_battle_view_window_origin_x +
+                                 data_fd2_battle_view_window_width_tiles)) ||
+            ((int)tile_y < (int)(data_fd2_battle_view_window_origin_y - 1)) ||
+            ((int)tile_y > (int)(data_fd2_battle_view_window_origin_y +
+                                 data_fd2_battle_view_window_height_tiles + 1))) {
             continue;
         }
 
-        frame_off = (uint32)rt_char->sprite_slot * 0xc;
+        /* Six pixel rows above the target's tile in the view; the column
+         * part is added first, as in the original (0x1C3C2-0x1C403). */
+        dst_addr = (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET +
+                   (tile_x - data_fd2_battle_view_window_origin_x) * TILE_SIZE +
+                   (tile_y - data_fd2_battle_view_window_origin_y) * (TILE_SIZE * WORK_AREA_PITCH) -
+                   6 * WORK_AREA_PITCH;
+
+        /* 12 offset table entries per sprite: 4 facings of
+         * CHAR_SPRITE_FRAMES_PER_FACING frames; facing 0 is used. */
+        frame *= 0xc;
         if (data_fd2_graphics_chapter_ambient_palette_anim_idx == CHAR_SPRITE_FRAMES_PER_FACING) {
-            frame_idx = frame_off + 2;
+            frame += 2;
         } else {
-            frame_idx = frame_off + data_fd2_graphics_chapter_ambient_palette_anim_idx;
+            frame += data_fd2_graphics_chapter_ambient_palette_anim_idx;
         }
 
-        src_sprite = (uint32)data_fd2_portrait_sprite_cache +
-                     *(uint32 *)((uint32)data_fd2_portrait_sprite_cache + frame_idx * 4);
-        dst_addr = (uint32)data_fd2_graphics_work_area_ptr +
-                   (pos_y - data_fd2_battle_view_window_origin_y) * 0x2ac0 +
-                   (pos_x - data_fd2_battle_view_window_origin_x) * TILE_SIZE + (WORK_AREA_VIEW_OFFSET - 6 * WORK_AREA_PITCH);
+        /* Written as a byte offset from the cache so the base is loaded
+         * once (0x1C342-0x1C348). */
+        sprite_src = (uint32)data_fd2_portrait_sprite_cache +
+                     *(int32 *)((uint8 *)data_fd2_portrait_sprite_cache + frame * 4);
 
-        fd2_tile_blit_24x24_solid_color(src_sprite, dst_addr, WORK_AREA_PITCH,
-                                        tmp_copy[status_kind]);
+        fd2_tile_blit_24x24_solid_color(sprite_src, dst_addr, WORK_AREA_PITCH,
+                                        color_template[spell_id]);
     }
 
-    /* flicker the modified frame against the snapshot 5 times */
-    for (iVar3 = 0; iVar3 < 5; iVar3++) {
-        fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH, (uint32)backup_buf + WORK_AREA_VIEW_OFFSET,
+    for (i = 0; i < 5; i++) {
+        fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
+                           (uint32)snapshot + WORK_AREA_VIEW_OFFSET,
                            WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
         fd2_wait_n_bios_ticks(1);
         fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
@@ -99,10 +114,10 @@ void fd2_animate_status_effect_overlay_flicker(uint32 caster_idx, uint32 status_
         fd2_wait_n_bios_ticks(1);
     }
 
-    /* leave the unmodified snapshot on screen, then release it */
-    fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH, (uint32)backup_buf + WORK_AREA_VIEW_OFFSET,
+    fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
+                       (uint32)snapshot + WORK_AREA_VIEW_OFFSET,
                        WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
-    free(backup_buf);
+    free(snapshot);
 }
 
 /* ----------------------------------------------------------------
