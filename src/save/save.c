@@ -11,52 +11,56 @@
 /* ----------------------------------------------------------------
  * fd2_save_runtime_char_to_template @ 0x11506 (24 callers)
  *
- * Persist battle-runtime char state back into the menu/template
- * roster array at chapter end. For each runtime party member,
- * find the template entry with a matching char_id and copy the
- * whole 0x50-byte struct back, clearing transient status, dropping
- * non-dead flags, restoring HP (if alive) and MP, then re-deriving
- * aggregate stats.
+ * Writes the battlefield state of every unit back into the party
+ * roster at chapter end. Every unit in the battlefield array (all
+ * teams) is matched against every roster entry by char_id; for each
+ * match the whole runtime_char record is copied over the roster
+ * entry, then:
+ *   - every status_turns slot (AP/DP/DX boosts, poison, paralysis,
+ *     silence) is cleared;
+ *   - every flag except CHARFLAG_DEAD is cleared;
+ *   - hp_current is refilled to hp_max unless the unit is dead;
+ *   - mp_current is always refilled to mp_max;
+ *   - fd2_recompute_runtime_char_total_stats rederives the totals
+ *     of that roster entry.
  *
- * SPECIAL CASE: never overwrite the template entry for char 0
- * (索爾) if he died in battle — chapter end revives him or branches
- * to game over, so his battle-dead state must not propagate.
+ * Exception: when the matched unit is 索爾 (CHAR_SOL) and he is dead
+ * on the battlefield (fd2_check_char_is_dead), his roster entry is
+ * left untouched.
  *
- * Called by every chapter_NN_end handler as part of the standard
- * 3-call tail (save_template + init_growth_char + chapter_id++).
+ * Called by the chapter_NN_end handlers of chapters 1-5, 7, 10-21,
+ * 23-27 and 29.
  * ---------------------------------------------------------------- */
 void fd2_save_runtime_char_to_template(void)
 {
-    uint32 rt_idx;
-    uint32 tmpl_idx;
-    uint8 *rt_char;
-    uint8 *tmpl;
+    int unit_idx;
+    int roster_idx;
+    runtime_char *unit;
+    runtime_char *roster_entry;
 
-    for (rt_idx = 0; (int32)rt_idx < (int32)data_fd2_battle_runtime_char_count;
-         rt_idx++) {
-        rt_char = (uint8 *)(data_fd2_battle_runtime_char_array_ptr + rt_idx);
+    for (unit_idx = 0; unit_idx < data_fd2_battle_runtime_char_count; unit_idx++) {
+        unit = &data_fd2_battle_runtime_char_array_ptr[unit_idx];
 
-        for (tmpl_idx = 0;
-             (int32)tmpl_idx < (int32)data_fd2_shared_menu_party_member_count;
-             tmpl_idx++) {
-            tmpl = (uint8 *)(data_fd2_shared_menu_party_roster_buffer_ptr +
-                             tmpl_idx * 0x50);
+        for (roster_idx = 0; roster_idx < data_fd2_shared_menu_party_member_count;
+             roster_idx++) {
+            roster_entry =
+                &((runtime_char *)data_fd2_shared_menu_party_roster_buffer_ptr)[roster_idx];
 
-            if (rt_char[8] == tmpl[8]) {
-                if (tmpl[8] == 0) {
-                    if (fd2_check_char_is_dead(rt_idx) != 0) {
-                        continue;
-                    }
-                }
-                memmove((void *)tmpl, (void *)rt_char, RUNTIME_CHAR_SIZE);
-                memset((void *)(tmpl + offsetof(runtime_char, status_turns)), 0, 6);
-                tmpl[5] = (uint8)(tmpl[5] & CHARFLAG_DEAD);
-                if (tmpl[5] != CHARFLAG_DEAD) {
-                    *(uint16 *)(tmpl + 0x40) = *(uint16 *)(tmpl + 0x42);
-                }
-                *(uint16 *)(tmpl + 0x44) = *(uint16 *)(tmpl + 0x46);
-                fd2_recompute_runtime_char_total_stats(tmpl_idx);
+            if (unit->char_id != roster_entry->char_id) {
+                continue;
             }
+            if (roster_entry->char_id == CHAR_SOL
+                && fd2_check_char_is_dead((uint32)unit_idx) != 0) {
+                continue;
+            }
+            memmove(roster_entry, unit, RUNTIME_CHAR_SIZE);
+            memset(roster_entry->status_turns, 0, sizeof(roster_entry->status_turns));
+            roster_entry->flags &= CHARFLAG_DEAD;
+            if (roster_entry->flags != CHARFLAG_DEAD) {
+                roster_entry->hp_current = roster_entry->hp_max;
+            }
+            roster_entry->mp_current = roster_entry->mp_max;
+            fd2_recompute_runtime_char_total_stats((uint32)roster_idx);
         }
     }
 }
