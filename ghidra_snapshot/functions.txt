@@ -2020,6 +2020,8 @@
     var EAX:4 | /uint | ap_terrain_bonus
     var EAX:4 | /uint | rand_or_crit_chance
     var EAX:4 | /uint | rand_quotient
+    var EAX:4 | /undefined4 | rng
+    var EAX:4 | /undefined4 | enemy
     var EDI:4 | /uint | defender
     var HASH:27fd3cc8667:4 | /uint | attacker
     var HASH:5ff785ab36:1 | /byte | weapon_class

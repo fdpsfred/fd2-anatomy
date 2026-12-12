@@ -11202,100 +11202,59 @@ and second-strike loop tail; the player/ally branch uses zoom-in instead).
 System=graphics (combat-cinematic BG zoom-out scroll, 20-frame transition; companion to 0x29C90).
 
 === 00029f72 [PLATE]
-fd2_calculate_combat_hit_outcome(uint attacker_idx, uint defender_idx, uint outcome_out_ptr) -> void  [__cdecl]
+fd2_calculate_combat_hit_outcome @ 0x29F72  (1 caller)
 
-PRE-COMPUTE the outcome of a single combat hit and write the result into a 6-element uint
-struct at outcome_out_ptr. Pure pre-compute — does NOT modify the runtime char struct;
-caller fd2_execute_combat_hit_cinematic applies damage progressively during the
-per-frame loop.
+Work out one physical strike of runtime_char[attacker_idx] on
+runtime_char[defender_idx] in advance, for
+fd2_execute_combat_hit_cinematic to play out frame by frame, and
+write it to *outcome: miss_flag (1 = miss), crit_flag,
+poison_applied, double_hit_flag and damage_value; reserved_0c is
+only cleared. The same formulas as
+fd2_execute_attack_damage_calculation, but the defender's
+hp_current is not written back (the cinematic drains it) and there
+are no screen flashes (the cinematic shows them from the flags).
+The defender's status_turns[STATUS_POISON] and
+data_fd2_battle_pending_xp_credit are the only writes outside
+*outcome.
 
-Sole caller: fd2_execute_combat_hit_cinematic @ 0x2939D.
+Steps, in the original's order:
+  1. The weapon is the item_effect entry of the attacker's equipped
+     weapon. EQUIPPED_SLOT_NONE (no weapon) is passed on unchecked, so
+     fd2_get_inventory_slot_item_id reads runtime_char.reserved_09
+     (always 0) as the item id.
+  2. Terrain: for each side that is not flying, the stat (attacker ap,
+     defender dp) gains stat * modifier / 100, the modifier taken from
+     data_fd2_battle_tile_attr_ap_modifier_table or
+     data_fd2_battle_tile_attr_dp_modifier_table by the terrain_class
+     of the unit's tile.
+  3. The critical chance starts at the attacker job's entry in
+     data_fd2_battle_job_crit_rate_table (index job_id - 1; no unit
+     holds JOB_DRAGON, see fd2_calc_magic_damage). A weapon special:
+     ITEM_SPECIAL_CRIT_BONUS adds special_chance to it;
+     ITEM_SPECIAL_POISON draws the RNG and, when rng % 100 <
+     special_chance, sets the defender's status_turns[STATUS_POISON]
+     to 2..5 from a second draw and sets poison_applied;
+     ITEM_SPECIAL_DOUBLE_ATTACK sets double_hit_flag. The poison roll
+     comes before the hit roll, so a missed strike can still poison.
+  4. Hit roll: rng % 100 < hit - evade. On a hit miss_flag becomes 0,
+     then the critical roll rng % 100 < critical chance sets crit_flag
+     and halves the defender's dp. Damage = (ap - dp) * 9 / 10, at
+     least 0; when damage / 9 is not 0, another draw adds
+     rng % (damage / 9). The defender's HP after the strike (clamped
+     at 0) is only used to tell whether the strike defeats it.
+  5. EXP, only for a TEAM_PLAYER attacker and a defender whose form_id
+     is UNIT_ID_BASE or above: exp_per_level of the defender's
+     enemy_data entry times the defender's level, divided by the
+     attacker's level, which has ADVANCED_JOB_LEVEL_BONUS added when
+     the attacker's job is an advanced job (above JOB_BASIC_LAST and
+     below JOB_ADVANCED_END) or the attacker is CHAR_DAKSE (8-bit sum).
+     When the defender survives, that is scaled by damage / hp_max.
+     The result overwrites data_fd2_battle_pending_xp_credit.
 
-=== Output layout (outcome_out_ptr[0..0x14]) ===
-
-  +0x00  miss_flag        1 = miss (default), 0 = hit
-  +0x04  crit_flag        1 = critical hit (halves def_dp for damage calc)
-  +0x08  poison_applied   1 = weapon class 2 + chance roll passed (writes poison status into defender.bStatus_extra)
-  +0x0C  (unused / reserved)
-  +0x10  double_hit_flag  1 if weapon class 3 (caller plays two strikes)
-  +0x14  damage           final damage value (0 on miss)
-
-=== Stat reads from runtime_char_array[attacker / defender] ===
-
-  attacker.wAP        (+0x48)   atk power
-  defender.wDP        (+0x4A)   def power
-  defender.wHP_current(+0x40)
-  defender.wHP_max    (+0x42)
-  attacker.wHit       (+0x4C)   hit-rate stat
-  defender.wEvade     (+0x4E)
-  attacker.bJob_id    (+0x20)   for job_crit_table lookup
-  attacker.bLevel     (+0x21)
-  defender.bLevel     (+0x21)
-
-=== Terrain AP/DP bonuses (per-side, gated by status immunity) ===
-
-  If fd2_check_char_status_immunity(attacker_idx) == 0:                 // attacker not "ignore terrain"
-    Read tile attribute under attacker → tile_attr_byte
-    atk_ap += BYTE_ARRAY_00051A12[tile_attr_byte * 4] * atk_ap / 100    // % bonus
-
-  If fd2_check_char_status_immunity(defender_idx) == 0:
-    Read tile attribute under defender → tile_attr_byte
-    def_dp += BYTE_ARRAY_00051A12[tile_attr_byte * 4 + 0x18] * def_dp / 100
-                                                                         // DP bonus from defensive
-                                                                         // terrain (offset +0x18)
-
-=== Weapon-class branching ===
-
-  Read attacker's equipped weapon: slot = fd2_find_equipped_item_by_kind(attacker, 0),
-                                    wpn_id = fd2_get_inventory_slot_item_id(attacker, slot),
-                                    entry  = fd2_get_item_effect_entry(wpn_id)
-  weapon_class       = entry[+9]
-  wpn_special_chance = entry[+0xA]
-
-  Crit base: job_crit_table[attacker.bJob_id - 1]   @ [0x5239B]
-
-  weapon_class == 4 (高暴擊類): crit_total = base + wpn_special_chance
-  weapon_class == 2 (毒武器類): roll for poison via rand%100 < wpn_special_chance;
-                                   on success: defender.bStatus_extra (+0x25) = 2..5 (random kind);
-                                                outcome[+0x08] = 1
-  weapon_class == 3 (雙擊武器類): outcome[+0x10] = 1                     // caller plays 2 strikes
-  weapon_class == default:        crit_total = base only
-
-=== Hit/crit roll ===
-
-  rng = fd2_advance_rng_state()                                          // base hit roll
-  if (rng % 100 < atk_hit - def_evade):
-    outcome[+0x00] = 0                                                   // hit
-    rng2 = fd2_advance_rng_state()                                        // crit roll
-    if (rng2 % 100 < crit_total): def_dp /= 2; outcome[+0x04] = 1
-    damage = ((atk_ap - def_dp) * 9) / 10
-    if damage < 0: damage = 0
-    if damage / 9 != 0:
-      rng3 = fd2_advance_rng_state(); damage += rng3 % (damage / 9)      // ±~11% jitter
-    def_hp_after = max(0, def_hp_current - damage)                       // local only — NOT written back
-
-=== XP credit (attacker = player team 2, defender = enemy portrait ≥ 0x44) ===
-
-  if attacker.bTeam == 2 (player) AND defender.bPortrait >= 0x44 (= enemy unit):
-    enemy_entry = fd2_get_enemy_data_entry(defender.bPortrait - 0x44)
-    if attacker.bJob_id in [9..0x18] OR attacker.bClass_archetype (+0x08) == 0x1C:
-      atk_level += 0x1E                                                  // promoted class XP discount
-    pending_xp_credit ([0x53EC8]) = (def_level * enemy_entry[+9]) / atk_level
-    if def_hp_after != 0 (defender survived):
-      pending_xp_credit = pending_xp_credit * damage / def_hp_max         // partial-XP-on-non-kill
-
-=== Output write ===
-
-  outcome[+0x14] = damage
-
-=== Globals touched ===
-
-[0x53A45]  runtime_char_array     Reads attacker/defender stats; writes defender.bStatus_extra on poison.
-[0x51A12]  terrain_ap_dp_table     Per-terrain-byte bonus table; +0 = AP%, +0x18 = DP%.
-[0x5239B]  job_crit_table          Per-job-id base crit chance byte array.
-[0x53EC8]  pending_xp_credit       Accumulator for XP awarded when player kills enemy in this attack.
-
-System=battle (cinematic-version of execute_attack_damage_calculation; pre-computes the hit outcome for the cinematic to play out frame by frame).
+All divisions and remainders are signed, as in the original
+(SAR EDX,0x1F / IDIV). The RNG is drawn 1 to 5 times. The original
+returns with the damage left in EAX; its only caller does not read
+it.
 
 === 0002a289 [PLATE]
 fd2_flash_char_hit_sprite(uint workspace_buf, uint char_unit_id) -> void  [__cdecl]
