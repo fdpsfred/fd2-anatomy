@@ -7855,45 +7855,45 @@ data_fd2_battle_spell_handler_table, which is called at 0x1541F
 (fd2_spell_selection_menu_main).
 
 === 00022721 [PLATE]
-cast_ap_boost_spell — AP-boost spell effect. Iterates targets in target_id_array (count n_targets), animates impact + status overlay, then per-target applies wAP boost with stack-protection.
+fd2_cast_ap_boost_spell @ 0x22721
 
-Params: param_1=caster_idx, param_2=n_targets, param_3=target_id_array.
+Effect of 魔刃術 (SPELL_MAGIC_BLADE, attack up) on a group of targets.
+fd2_cast_spell_11_ap_boost calls it for the spell, the item effect
+USE_EFFECT_AP_UP of fd2_apply_use_effect_dispatch and the summon 破壞神
+(SPELL_DESTROYER) of fd2_execute_summon_spell_cast use it as well.
 
-Body (CHK(0x30), 81 inst, 10 BB):
-  fd2_animate_spell_impact_per_target(caster, 0x11, n_targets, p_targets);              // sprite 0x11 = sword/blade
-  fd2_animate_status_effect_overlay_flicker(caster, 0x11, n_targets, p_targets);
-  for iVar4 = 0..n_targets-1:
-    target_id = p_targets[iVar4];
-    level_mod = runtime_char_array[target_id].pStatus_flags_block[0];                    // status block byte +0x21
-    if (9 <= bJob_id <= 24): level_mod += 0x1E (30);                                      // intermediate-class bonus
-    if (pStatus_flags_block[1] == 0):                                                     // NOT already boosted
-      fd2_advance_rng_state();
-      pStatus_flags_block[1] = (rng%4) + 2;                                                // buff timer = 2..5 turns
-      delta = (int)(1 + wAP * *(double*) 0x50210);                                          // 0x50210 = AP-boost factor 0.15; __CHP truncates toward zero
-      fd2_show_damage_number(delta, 0x69='i', target_id);
-      wAP += delta;
-      pending_xp_credit += level_mod * 2;                                                  // XP credit (doubled for buff)
-    else (already boosted):
-      fd2_show_miss_indicator(target_id);                                                  // no-stack
-  fd2_composite_battle_frame(0);
-  fd2_animate_spell_projectile_paths();
-  return.
+  caster_unit_id   runtime_char index of the caster; only passed on to
+                   the two animation functions, which do not read it
+  num_targets      number of entries in target_id_array; the loop bound
+                   is signed, so 0 or a negative count treats no target
+  target_id_array  runtime_char index of each target, one byte each
 
-Shared-body / multi-entry pattern (NEW class 3 finding):
-  Sibling fd2_cast_dp_boost_spell @ 0x22866 has its own prologue + impact-anim setup but then conditional JMP at 0x228B8 -> 0x2281B (inside this fn's body) to share the per-target boost tail. The JMP target 0x2281B is the SHARED EPILOGUE start (PUSH 0; composite_battle_frame; animate_spell_projectile_paths; JMP 0x1317d shared POP/RET stub), NOT the loop body. Both AP and DP boost spells share this epilogue; the DP loop body is its own copy ending in JMP 0x228b3 (its own loop back-edge), then JGE 0x2281b into this shared epilogue.
-  See cast_dp_boost_spell @ 0x22866 plate for the JMP source.
-  Internal back-edge JMP @ 0x22816 -> 0x2276e (loop INC EBP) is this fn's own loop continue.
+Plays the impact and the status overlay animations of SPELL_MAGIC_BLADE,
+then for each target:
+  - the level used for experience is the target's level, plus
+    ADVANCED_JOB_LEVEL_BONUS when its job_id is an advanced job (above
+    JOB_BASIC_LAST and below JOB_ADVANCED_END);
+  - when status_turns[STATUS_AP_UP] is 0 the boost takes effect: one
+    draw of fd2_advance_rng_state sets the timer to draw % 4 + 2 (2 to 5
+    turns), the bonus is (int)(1.0 + ap * SPELL_AP_BOOST_FACTOR),
+    truncated toward zero, it is queued as a green floating number and
+    added to ap as a 16-bit sum (it wraps, there is no cap), and twice
+    the level is added to data_fd2_battle_pending_xp_credit;
+  - otherwise the boost does not stack: the MISS mark is queued, and
+    neither the timer nor the experience changes.
+Finally the battle frame is composited (the palette cycle advances) and
+fd2_animate_spell_projectile_paths plays the queued numbers and marks.
 
-Callers (3 fns):
-  fd2_apply_use_effect_dispatch @ 0x20C6F (effect code 0x10 = AP boost item)
-  fd2_cast_spell_11_stage_a @ 0x226EA (spell 0x11 dispatch)
-  fd2_execute_summon_spell_cast @ 0x27FC9 (summon spell combo)
+The target index is read from the array at each use instead of being
+kept in a local: the original keeps the address of the entry in EDI
+(0x227B2-0x227B6) and reads the byte again for each call (0x22762,
+0x227F1), and the level in the frame (0x22797); a local for the index
+moves the level into a register.
 
-Constants: *(double*) 0x50210 = data_fd2_battle_spell_ap_boost_factor_015 — AP boost multiplier 0.15 (IEEE754 0x3FC3333333333333).
-
-EAX-bug note: at 0x227bc CALL fd2_advance_rng_state, the EAX return is consumed by 0x227c1 MOV EDX,EAX / SAR EDX,0x1f / IDIV EBX(=4) -> remainder+2 stored to [ESI+0x22]. The Ghidra decompiler mis-attributes this modulo to the old flag value uVar3 (==0); the asm uses the RNG return. rng return is the 16-bit seed zero-extended (always 0..0xFFFF, non-negative), so signed % 4 yields 0..3 -> timer 2..5.
-
-System=battle (AP buff spell worker, shares epilogue with cast_dp_boost_spell).
+The original's loop exit (0x22773) leads into a tail that
+fd2_cast_dp_boost_spell shares (0x2281B), which ends with a JMP to the
+stack release at 0x1317D shared with other functions; the two functions
+here each have their own end.
 
 === 0002282f [PLATE]
 spell_id 0x12 (魔鎧術 / DP-defense boost) dispatch wrapper. Resets the AoE target counter,
@@ -7919,42 +7919,40 @@ Params: caster_unit_id, n_targets, target_id_array.
 System=battle (spell dispatch wrapper, delegates to DP boost worker).
 
 === 00022866 [PLATE]
-cast_dp_boost_spell — DP-boost spell effect (e.g., "Shield" / "Defense-Up"). Same algorithm as fd2_cast_ap_boost_spell @ 0x22721 with sprite 0x12 (shield) and pStatus_flags_block[2] timer slot, applying wDP boost.
+fd2_cast_dp_boost_spell @ 0x22866
 
-Params: param_1=caster_idx, param_2=n_targets, param_3=target_id_array.
+Effect of 魔鎧術 (SPELL_MAGIC_ARMOR, defense up) on a group of targets.
+fd2_cast_spell_12_dp_boost calls it for the spell, the item effect
+USE_EFFECT_DP_UP of fd2_apply_use_effect_dispatch and the summon 破壞神
+(SPELL_DESTROYER) of fd2_execute_summon_spell_cast use it as well.
 
-Body (CHK(0x30), 76 inst, 9 BB):
-  fd2_animate_spell_impact_per_target(caster, 0x12, n_targets, p_targets);              // sprite 0x12 = shield
-  fd2_animate_status_effect_overlay_flicker(caster, 0x12, n_targets, p_targets);
-  for iVar4 = 0..n_targets-1:
-    target_id = p_targets[iVar4];
-    level_mod = pStatus_flags_block[0];
-    if (9 <= bJob_id <= 24): level_mod += 0x1E;
-    if (pStatus_flags_block[2] == 0):                                                     // NOT already buffed (slot [2] for DP, [1] for AP)
-      fd2_advance_rng_state();
-      pStatus_flags_block[2] = (rng%4) + 2;                                                // buff timer 2..5 turns (rng = EAX return of fd2_advance_rng_state; Ghidra EAX-tracking bug prints old flag value)
-      delta = ROUND(1 + wDP * *(double*) 0x50218);                                          // 0x50218 = DP-boost factor
-      fd2_show_damage_number(delta, 0x69='i', target_id);
-      wDP += delta;
-      pending_xp_credit += level_mod * 2;
-    else:
-      fd2_show_miss_indicator(target_id);
-  fd2_composite_battle_frame(0);
-  fd2_animate_spell_projectile_paths();
-  return.
+  caster_unit_id   runtime_char index of the caster; only passed on to
+                   the two animation functions, which do not read it
+  num_targets      number of entries in target_id_array; the loop bound
+                   is signed, so 0 or a negative count treats no target
+  target_id_array  runtime_char index of each target, one byte each
 
-Shared-body / class 3 with 0x22721:
-  Conditional JMP at 0x228B8 → 0x2281B (inside fd2_cast_ap_boost_spell @ 0x22721's body) — shares the per-target boost loop tail epilogue (PUSH 0; fd2_composite_battle_frame; fd2_animate_spell_projectile_paths; JMP 0x1317d shared POP/RET stub). Both AP and DP boost spells use the same loop body structure but with different stat field (wAP @ +0x48 vs wDP @ +0x4A) and different status timer slot (pStatus_flags_block[1] vs [2]).
-  See cast_ap_boost_spell @ 0x22721 plate for shared-body anchor.
+The same steps as fd2_cast_ap_boost_spell with the animations of
+SPELL_MAGIC_ARMOR, the timer status_turns[STATUS_DP_UP], the factor
+SPELL_DP_BOOST_FACTOR and the stat dp:
+  - the level used for experience is the target's level, plus
+    ADVANCED_JOB_LEVEL_BONUS when its job_id is an advanced job (above
+    JOB_BASIC_LAST and below JOB_ADVANCED_END);
+  - when status_turns[STATUS_DP_UP] is 0 the boost takes effect: one
+    draw of fd2_advance_rng_state sets the timer to draw % 4 + 2 (2 to 5
+    turns), the bonus is (int)(1.0 + dp * SPELL_DP_BOOST_FACTOR),
+    truncated toward zero, it is queued as a green floating number and
+    added to dp as a 16-bit sum (it wraps, there is no cap), and twice
+    the level is added to data_fd2_battle_pending_xp_credit;
+  - otherwise the boost does not stack: the MISS mark is queued, and
+    neither the timer nor the experience changes.
+Finally the battle frame is composited (the palette cycle advances) and
+fd2_animate_spell_projectile_paths plays the queued numbers and marks.
 
-Callers (3 fns):
-  fd2_apply_use_effect_dispatch @ 0x20C6F (effect code 0xF = DP boost item)
-  fd2_cast_spell_12_stage_b @ 0x2282F (spell 0x12 dispatch)
-  fd2_execute_summon_spell_cast @ 0x27FC9 (summon spell combo)
-
-Constants: *(double*) 0x50218 — DP boost multiplier = 0.15 (IEEE754 0x3FC3333333333333), a distinct .rodata copy of the same 0.15 used by the AP variant @ 0x50210.
-
-System=battle (DP buff spell worker, shares tail epilogue with cast_ap_boost_spell).
+The target index is read from the array at each use for the reason
+given at fd2_cast_ap_boost_spell (0x228F7-0x228FB, 0x228A7, 0x22936).
+The original has no end of its own: the loop exit (0x228B8) jumps into
+the tail of fd2_cast_ap_boost_spell at 0x2281B.
 
 === 00022960 [PLATE]
 spell_id 0x13 (風行術 / speed boost) dispatch wrapper. Resets the AoE target counter, deducts caster MP via cost-table index 0x13, then delegates to fd2_cast_speed_boost_spell (the speed-boost worker @ 0x22997 which applies the speed buff).

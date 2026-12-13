@@ -1768,11 +1768,25 @@
     var EAX:4 | /uint | fb_ptr
     var EBX:4 | /uint | frame_iter
 000226ea | 0x37 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_spell_11_ap_boost(int caster, int target_count, uchar * target_indices)
-00022721 | 0x10e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_ap_boost_spell(uint caster_unit_id, uint num_targets, byte * target_id_array)
-    var Stack[-0x14]:4 | /uint | scratch_levelmod
+00022721 | 0x10e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_ap_boost_spell(int caster_unit_id, int num_targets, uchar * target_id_array)
+    var EAX:4 | /undefined4 | rng_draw
+    var EBP:4 | /undefined4 | iter
+    var HASH:3f8bb9135f:4 | /undefined4 | rc_array
+    var HASH:5f3b2d468a:1 | /undefined1 | target_idx
+    var ST1:10 | /undefined1[10] | bonus_fp
+    var Stack[-0x14]:4 | /uint | level_mod
+    var Stack[-0x18]:4 | /undefined4 | ap_fild_tmp
+    var Stack[-0x1c]:4 | /undefined4 | bonus
 0002282f | 0x37 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_spell_12_dp_boost(int caster_unit_id, int n_targets, byte * target_id_array)
-00022866 | 0xfa | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_dp_boost_spell(uint caster_unit_id, uint num_targets, uint target_id_array)
-    var Stack[-0x14]:4 | /uint | scratch_levelmod
+00022866 | 0xfa | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_dp_boost_spell(int caster_unit_id, int num_targets, uchar * target_id_array)
+    var EAX:4 | /undefined4 | rng_draw
+    var EBP:4 | /undefined4 | iter
+    var HASH:3fae4b2506:4 | /undefined4 | rc_array
+    var HASH:5f61768a8f:1 | /undefined1 | target_idx
+    var ST1:10 | /undefined1[10] | bonus_fp
+    var Stack[-0x14]:4 | /uint | level_mod
+    var Stack[-0x18]:4 | /undefined4 | dp_fild_tmp
+    var Stack[-0x1c]:4 | /undefined4 | bonus
 00022960 | 0x37 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_spell_13_speed_boost(uint caster_unit_id, uint num_targets, byte * target_id_array)
 00022997 | 0xee | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_speed_boost_spell(uint caster_idx, uint target_count, uint target_idx_array)
     var EAX:4 | /undefined4 | rng_value
