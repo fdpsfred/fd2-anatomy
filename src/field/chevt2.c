@@ -300,27 +300,22 @@ void fd2_cinematic_chapter_portrait_dump_with_white_flash(
 
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_35__ch23_mech_boss_defeat @ 0x35321
- *   (0 direct callers)
  *
- * LIVE (ch23) -- reached via the FDFIELD kill-drop path (not a turn-event /
- * tile-step hook, which is why earlier hook-only scans mislabeled it unref/cut).
- * ch23 char_spawn_record[2] = the mech boss (機甲隊長, enemy_data 48, char_id
- * 0x74, lv22; runtime slot 0x12) carries pickup_kind=2 param=0x35, so when the
- * boss falls fd2_process_battle_drop_entries dispatches consequence[0x35].
- * Category: dialog with state. Dispatch-table signature is 1-arg cdecl (void
- * fn(uint event_arg)); this handler does not read the arg.
+ * Chapter 23 mech captain defeat: show dialog page 5 of the chapter text
+ * (the mech captain, runtime_char slot 0x12, falls), then kill every
+ * runtime_char from slot 0x12 to the last used slot, so the remaining mech
+ * units go down together with their captain.
  *
- * Effect: show dialog page 5 (char 0x12 the mech "指令系統失效..任務中止.."),
- * then kill every runtime_char_array slot from index 0x12 to the end (sets
- * hp_current = 0 for slots 0x12..count-1, then plays the death animation once)
- * -- the whole mech squad shuts down (cinematic terminator-style mass kill).
+ * Runs as idx 0x35 of the per-event handler table at 0x51B91 through the
+ * kill-drop path: chapter 23 char_spawn_record[2] (the mech captain) has a
+ * DROP_EVENT drop with value 0x35, so fd2_process_battle_drop_entries calls
+ * this handler when the captain dies. event_arg is the drop recipient index
+ * passed by that caller and is not read.
  *
- * In the binary the kill call hosts a borrowed shared tail at 0x35354
- * (CALL fd2_kill_runtime_chars_from_index_to_end; ADD ESP,4; RET):
- * fd2_chapter_event_handler_53 does its own inline dialog then JMPs here
- * pre-pushing its own kill-from index to reuse this 0xC-byte cleanup tail.
- * That tail-merge is a binary size optimisation; the functionally-exact source
- * for this handler is simply the dialog call followed by the kill call.
+ * The original shares its last three instructions (0x35354: the call to
+ * fd2_kill_runtime_chars_from_index_to_end, ADD ESP,4, RET) with
+ * fd2_chapter_event_handler_53__ch30_final_boss_defeat, which pushes its
+ * own start slot and jumps there (0x360BB).
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_35__ch23_mech_boss_defeat(uint32 event_arg)
 {
