@@ -666,37 +666,35 @@ void fd2_chapter_14_end(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_15_end @ 0x239BD  (0 direct callers; dispatched via the
- *   chapter-end handler pointer table @ 0x51DE9, slot @ 0x51E21)
+ * fd2_chapter_15_end @ 0x239BD
  *
- * Chapter 15「拉卡湖的激戰」end handler. Shows a chapter-end dialog page whose
- * index depends on whether 凱麗 (char #0xC) is currently in the party:
- * fd2_check_party_has_char_id(0xC) returns 1 when present / 0 when absent, and
- * the page is ((al ^ 1) + 0xC) -> page 12 when 凱麗 is present, page 13 when
- * absent. It then persists the party's runtime-character state back to the
- * template store, recruits char #15 (賽可邦勒) via
- * fd2_init_runtime_char_from_base_growth, then advances the current-chapter id
- * by 1.
+ * Closing scene of chapter 15 (CH15, 拉卡湖的激戰). No parameters and no
+ * return value; reached only through entry CH15 of
+ * data_fd2_chapter_end_handler_table.
  *
- * In the binary the function ends with `PUSH 0xF; JMP 0x237C8`, a tail-jump
- * into the shared snippet @ 0x237C8 (CALL fd2_init_runtime_char_from_base_growth;
- * ADD ESP,4; JMP 0x231F2 — INC current_chapter_id; RET), reusing the tail of
- * fd2_chapter_11_end (the same snippet that closes fd2_chapter_13_end). It is
- * emitted here as a self-contained function (Layer 2 functional equivalence —
- * the jump-into-middle sharing is not preserved in source).
+ * Steps: dialog page 0xC of the chapter's own text when 凱麗 (CHAR_KELLY)
+ * is in the party, page 0xD when she is not (drawn straight to the
+ * screen, portrait blinking on); write the battlefield units back into
+ * the party roster; 塞可邦勒 (CHAR_SECOBANLE) joins; then advance the
+ * current chapter by one.
  *
- * Paired init handler: fd2_chapter_15_init @ 0x334D9.
- * Post-action handler: fd2_chapter_15_post_action @ 0x20822 (extra lose if
- *   char 0x40 (賽可邦勒) is dead).
- * Walkthrough: chapters/chapter_15.md.
+ * The page is picked arithmetically, as in the original: the party check
+ * returns 1 or 0, XOR 1 flips it, and the page base 0xC is added
+ * (0x239D1 XOR AL,1 / 0x239D3 ADD AL,0xC). The base 0xC is a page number
+ * of this chapter's text; that it equals CHAR_KELLY is a coincidence.
+ *
+ * The original has no epilogue of its own: after PUSH 0xF it jumps
+ * (0x23A05) into the tail of fd2_chapter_11_end at 0x237C8, which calls
+ * fd2_init_runtime_char_from_base_growth and then jumps to the shared
+ * `INC [0x53C03]; RET` at 0x231F2. Here the tail is written out in full.
  * ---------------------------------------------------------------- */
 void fd2_chapter_15_end(void)
 {
     uint8 page;
 
     page = (uint8)(((uint8)fd2_check_party_has_char_id(CHAR_KELLY) ^ 1) + 0xc);
-    fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, page, SCREEN_BASE, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
-                             DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+    fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, page, SCREEN_BASE, SCREEN_PITCH,
+                             DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     fd2_save_runtime_char_to_template();
     fd2_init_runtime_char_from_base_growth(CHAR_SECOBANLE);
     data_fd2_chapter_current_chapter_id = data_fd2_chapter_current_chapter_id + 1;
