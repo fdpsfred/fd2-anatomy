@@ -603,7 +603,7 @@ void fd2_animate_shop_transaction_feedback(void);
 void fd2_animate_scroll_up_in_shop_dialog(void);
 void fd2_animate_scroll_down_in_shop_dialog(void);
 void fd2_tick_walk_step_footstep_sfx(uint32 walking_char_idx);
-void fd2_animate_screen_shake(uint32 num_frames);
+void fd2_animate_screen_shake(int32 num_frames);
 void fd2_animate_money_increment(uint32 delta);
 void fd2_animate_money_decrement(uint32 delta);
 void fd2_animate_chapter_intro_dialog_wings(uint32 open_or_close);

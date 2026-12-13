@@ -1279,9 +1279,9 @@ void fd2_chapter_24_init(void)
  * earthquake SFX wave from FDOTHER.DAT (entry 0x58) into the shared
  * status-effect SFX handle, plays dialog page 1, wipes the large game-
  * state buffer, then runs four screen-shake cycles each prefixed with
- * the quake SFX: three normal-magnitude (0x14 frames) shakes separated
- * by 600ms holds, followed by a final 3x-magnitude (0x3C frames) shake
- * with no trailing hold. After the quake it plays dialog page 2, pans
+ * the quake SFX: three 0x14-frame shakes separated by 600ms holds,
+ * followed by a final 0x3C-frame shake (three times as long) with no
+ * trailing hold. After the quake it plays dialog page 2, pans
  * the camera to char 0, and frees the status-effect SFX. There is NO
  * char init and NO portrait load -- chapter 25 carries the party over
  * from the previous chapter.

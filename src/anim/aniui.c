@@ -83,31 +83,30 @@ void fd2_tick_walk_step_footstep_sfx(uint32 walking_char_idx)
 /* ----------------------------------------------------------------
  * fd2_animate_screen_shake @ 0x24B4D (3 callers)
  *
- * Animates a screen-shake effect for num_frames frames by alternating
- * the blit source row (a 1-row vertical jitter).
+ * Shakes the battle view up and down for num_frames frames.
  *
- * Snapshots the current battle scene once into the render workspace
- * (large_game_state_buffer + 0x8088) via a mode-9 tile-map composite,
- * then runs the finalizer composite, then loops num_frames times:
- * each frame blits the visible 312x192 region to the mode13h primary
- * at 0xA0504 from either the workspace base (even iterations) or one
- * row (0x1C8 bytes) further down (odd iterations), giving a perceived
- * up/down jitter, with a ~20ms delay() per frame.
+ * First draws the tile map into the work area at WORK_AREA_VIEW_OFFSET
+ * with one tile row more than the view shows (BATTLE_VIEW_ROWS + 1), so
+ * that a source one pixel row further down still lies inside drawn
+ * pixels, then composites and shows a full battle frame
+ * (fd2_composite_battle_frame with the palette cycle advanced). Each
+ * shake frame then copies the BATTLE_VIEW_WIDTH x BATTLE_VIEW_HEIGHT view
+ * from the work area to the screen, taking the source from the view's
+ * top row on even frames and from one row lower on odd frames, and waits
+ * 20 ms. num_frames <= 0 only redraws the frame (signed loop test at
+ * 0x24BD7).
  *
- * Used after big spells (earthquake / boss attacks) and chapter event
- * cinematics (earthquake intros).
- *
- * Callers:
- *   fd2_chapter_23_end  — chapter 23 ending shake
- *   fd2_chapter_25_init — chapter 25 init earthquake sfx + shake chain
- *   fd2_chapter_29_end  — chapter 29 climax shake
+ * Callers (chapter event scripts only):
+ *   fd2_chapter_23_end  -- 2 calls
+ *   fd2_chapter_25_init -- 4 calls
+ *   fd2_chapter_29_end  -- 9 calls
  *
  * Args (cdecl):
- *   num_frames — number of jitter frames to play
+ *   num_frames -- number of shake frames to play
  * ---------------------------------------------------------------- */
-void fd2_animate_screen_shake(uint32 num_frames)
+void fd2_animate_screen_shake(int32 num_frames)
 {
-    uint32 i;
+    int32 frame;
 
     fd2_composite_battle_tile_map(
         (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
@@ -116,12 +115,15 @@ void fd2_animate_screen_shake(uint32 num_frames)
         data_fd2_battle_view_window_origin_y);
     fd2_composite_battle_frame(0);
 
-    for (i = 0; (int32)i < (int32)num_frames; i++) {
+    for (frame = 0; frame < num_frames; frame++) {
+        /* Odd frames read one row lower. The row offset is written first
+         * and the view address in parentheses so that the product is
+         * computed first in EDX, as in the original (0x24BA2-0x24BB7). */
         fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
-            (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET +
-                (i & 1) * WORK_AREA_PITCH,
+            (frame & 1) * WORK_AREA_PITCH +
+                ((uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET),
             WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
-        delay(0x14);
+        delay(20);
     }
 }
 

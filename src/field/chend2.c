@@ -845,7 +845,7 @@ void fd2_chapter_28_end(void)
  * dialog pages 13/14/15, each round resetting battle_anim_phase to 0 first:
  *   round 1 (12->13): shake 0x14, 600ms, shake 0x14, 600ms, shake 0x14;
  *   round 2 (13->14): shake 0x14, 200ms, shake 0x14, 200ms, shake 0x14;
- *   round 3 (14->15): shake 0x14, 200ms, shake 0x14, 100ms, triple-strength
+ *   round 3 (14->15): shake 0x14, 200ms, shake 0x14, 100ms, double-length
  *     shake 0x28, 200ms, then three white palette-flash pulses with 300ms
  *     holds, then page 15.
  *
