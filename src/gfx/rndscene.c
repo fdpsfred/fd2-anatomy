@@ -70,47 +70,48 @@ uint32 data_fd2_graphics_forced_tile_anim_frame = (uint32)TILE_ANIM_FRAME_NOT_FO
 /* ----------------------------------------------------------------
  * fd2_composite_battle_frame @ 0x11CAC (61 callers)
  *
- * Battle screen frame finalizer. Composites tile map + character
- * sprites + UI overlays into the render workspace at
- * (data_fd2_large_game_state_buffer_ptr + 0x8088), then blits the
- * visible 312x192 region to the mode13h primary surface starting at
- * 0xA0504 (SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET: column 4 of row 4; stride 320).
+ * Compose one frame of the battle view and show it. The view window
+ * (BATTLE_VIEW_COLS x BATTLE_VIEW_ROWS tiles, BATTLE_VIEW_WIDTH x
+ * BATTLE_VIEW_HEIGHT pixels) is drawn into the work area at
+ * WORK_AREA_VIEW_OFFSET (pitch WORK_AREA_PITCH) in this order:
  *
- * Pipeline (asm order):
- *   fd2_tick_chapter_palette_animation();
- *   if (skip_palette_cycle == 0) fd2_update_palette_cycle_anim();
- *   fd2_composite_battle_tile_map(ws, 456, 13, 8, origin_x, origin_y);
- *   fd2_paint_cursor_overlay_pattern();
- *   fd2_composite_all_chars_overlay();
- *   fd2_render_terrain_info_hud_panel(ws, 456);
- *   fd2_blit_rectangle(0xA0504, 320, ws, 456, 312, 192);
+ *   1. advance the chapter palette animation; when skip_palette_cycle
+ *      is 0 also advance the palette cycle animation (non-zero lets the
+ *      caller hold the cycle still for this frame);
+ *   2. the tile map, scrolled to the view window origin;
+ *   3. the cursor and range overlay;
+ *   4. the characters;
+ *   5. the terrain info panel;
  *
- * Pixel constants:
- *   0x1C8 = 456 -- workspace pitch
- *   0x140 = 320 -- mode13h primary stride
- *   0x138 = 312 -- visible clipped width
- *   0xC0  = 192 -- visible clipped height
+ * then the window is copied to the VGA screen at
+ * SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET (row 4, column 4).
  *
- * skip_palette_cycle: 0 = advance palette cycle this frame;
- *   non-zero = skip (caller drives palette timing).
+ * The original shares the instructions of the final copy (0x11D2C-
+ * 0x11D3F: push SCREEN_PITCH and the screen address, call
+ * fd2_blit_rectangle, POP EBX, RET) with
+ * fd2_render_combat_combatant_panels, which jumps there (0x1E734).
  * ---------------------------------------------------------------- */
 void fd2_composite_battle_frame(int skip_palette_cycle)
 {
-    uint32 ws;
-
     fd2_tick_chapter_palette_animation();
     if (skip_palette_cycle == 0) {
         fd2_update_palette_cycle_anim();
     }
 
-    ws = (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET;
-    fd2_composite_battle_tile_map(ws, WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
+    /* The view window address is written out at each call: the original
+       reloads data_fd2_graphics_work_area_ptr for every call (0x11CDD,
+       0x11CFF, 0x11D21); a local copy would be computed once and kept in
+       EBX. */
+    fd2_composite_battle_tile_map((uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
+                                  WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
                                   data_fd2_battle_view_window_origin_x,
                                   data_fd2_battle_view_window_origin_y);
     fd2_paint_cursor_overlay_pattern();
     fd2_composite_all_chars_overlay();
-    fd2_render_terrain_info_hud_panel(ws, WORK_AREA_PITCH);
-    fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH, ws, WORK_AREA_PITCH,
+    fd2_render_terrain_info_hud_panel((uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
+                                      WORK_AREA_PITCH);
+    fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
+                       (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH,
                        BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
 }
 
@@ -700,88 +701,97 @@ void fd2_paint_char_sprite_at_world_with_mode(uint32 dst_buf, uint32 dst_stride,
 /* ----------------------------------------------------------------
  * fd2_render_combat_combatant_panels @ 0x1E611 (1 caller)
  *
- * Battle VS-panel renderer: rebuilds the battle backdrop, then draws
- * the attacker's portrait panel + HP bar, and (optionally) the
- * defender's panel + HP bar, finally blitting the composed 312x192
- * region to the mode13h primary surface.
+ * Redraw the battle view with the combat panels of both combatants of a
+ * quick (no cinematic) physical attack, then show it. The only caller,
+ * fd2_execute_ai_physical_attack, calls it before the defender's
+ * counter-attack (0x155FB).
  *
- * xy is a 4-int array:
- *   [0] = attacker_x;  [1] = attacker_y
- *   [2] = defender_x (-1 = no defender panel);  [3] = defender_y
+ * xy_array_ptr points to the two combat_bubble_pos entries filled by
+ * fd2_animate_combat_speech_bubbles: entry 0 is the defender's, entry 1
+ * the attacker's (its x is COMBAT_BUBBLE_POS_NONE when the defender
+ * cannot counter-attack). defender_idx and attacker_idx are the
+ * runtime_char indices shown in entry 0 and entry 1 (the caller passes
+ * data_fd2_battle_ai_best_physical_target_idx as defender_idx and the
+ * acting character as attacker_idx, 0x155F3-0x155FA).
  *
- * Pipeline (asm order):
- *   // 1. rebuild backdrop
- *   fd2_composite_battle_tile_map(ws + 0x8088, 456, 13, 8, origin_x, origin_y);
- *   fd2_composite_all_chars_overlay();
- *   // 2. attacker panel (sprite 0x30) + HP segments + proportional bar
- *   fd2_alloc_and_blit_indexed_sprite_chunk(portrait_sheet, ws + 0x8088, 456,
- *                                           attacker_x - 4, attacker_y - 4, 0x30);
- *   fd2_render_combat_hp_bar_segments(
- *       ws + 0x808B + (attacker_y+2)*456 + attacker_x, 456, 0x37);
- *   fd2_render_combatant_hp_bar_proportional(ws + 0x7964, 456, attacker_idx, &xy[0]);
- *   // 3. defender panel (only if xy[2] != -1)
- *   if (xy[2] != -1) {
- *       fd2_alloc_and_blit_indexed_sprite_chunk(portrait_sheet, ws + 0x8088, 456,
- *                                               defender_x - 4, defender_y - 4, 0x30);
- *       fd2_render_combatant_hp_bar_proportional(ws + 0x7964, 456, defender_idx, &xy[2]);
- *   }
- *   // 4. blit composed frame
- *   fd2_blit_rectangle(0xA0504, 320, ws + 0x8088, 456, 312, 192);
+ *   1. compose the tile map and the characters into the view window in
+ *      the work area (no palette animation, cursor overlay or terrain
+ *      panel, unlike fd2_composite_battle_frame);
+ *   2. the defender's panel: the panel frame sprite
+ *      PORTRAIT_SHEET_COMBAT_PANEL with its top left corner at the entry
+ *      0 anchor, an HP bar with 0x37 filled segments, then the HP bar
+ *      drawn from the defender's actual HP over it;
+ *   3. when entry 1 is used, the attacker's panel frame and HP bar from
+ *      its actual HP (no pre-drawn 0x37 bar);
+ *   4. copy the view window to the screen.
  *
- * The original tail-calls the shared blit epilogue inside
- * fd2_composite_battle_frame (JMP 0x11D2C, which pushes the 0xA0504/320
- * destination args and calls fd2_blit_rectangle); the C equivalent is
- * the explicit fd2_blit_rectangle call below.
+ * The anchors are screen coordinates: the panel frame is drawn through
+ * the view window origin (WORK_AREA_VIEW_OFFSET) at anchor minus
+ * BATTLE_VIEW_SCREEN_X/Y, and fd2_render_combatant_hp_bar_proportional
+ * gets the screen origin in the work area (WORK_AREA_SCREEN_OFFSET).
  *
- * Constants: 0x8088 = backdrop base, 0x808B = +3 into that, 0x7964 =
- * HP-bar-state base, 0x37 = 55 (HP-segment bar width), 0x30 = combatant
- * panel sprite, 0x1C8 = 456 (workspace pitch), 0x140 = 320 (primary
- * stride), 0x138 = 312 / 0xC0 = 192 (visible region).
+ * The 0x37-segment bar lands on the same pixels as the defender's actual
+ * HP bar (COMBAT_PANEL_HP_BAR_X/Y from the anchor), which redraws every
+ * column of it; it stays visible only when the defender's hp_current is 0,
+ * where fd2_render_combatant_hp_bar_proportional draws nothing
+ * (0x1E67A, 0x1E6BC, 0x1E81B-0x1E825).
  *
- * ws = data_fd2_large_game_state_buffer_ptr. Sole caller:
- * fd2_execute_ai_physical_attack (AI attack VS-panel display).
+ * The original ends by pushing the copy's source arguments and jumping
+ * into the final copy of fd2_composite_battle_frame (0x1E734 -> 0x11D2C),
+ * which pushes the screen address and pitch and calls fd2_blit_rectangle.
  * ---------------------------------------------------------------- */
-void fd2_render_combat_combatant_panels(uint32 xy_array_ptr, uint32 defender_idx,
-                                        uint32 attacker_idx)
+void fd2_render_combat_combatant_panels(uint32 xy_array_ptr, uint32 attacker_idx,
+                                        uint32 defender_idx)
 {
     const combat_bubble_pos *pos;
-    uint32 hp_seg_dst;
 
     pos = (const combat_bubble_pos *)xy_array_ptr;
 
-    fd2_composite_battle_tile_map((uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
+    fd2_composite_battle_tile_map((uint32)(data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET),
                                   WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
                                   data_fd2_battle_view_window_origin_x,
                                   data_fd2_battle_view_window_origin_y);
     fd2_composite_all_chars_overlay();
 
+    /* Defender's panel (entry 0). */
     fd2_alloc_and_blit_indexed_sprite_chunk(
         data_fd2_resource_portrait_sheet_ptr,
-        (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH,
+        (uint32)(data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET), WORK_AREA_PITCH,
         (uint32)(pos[0].x - BATTLE_VIEW_SCREEN_X), (uint32)(pos[0].y - BATTLE_VIEW_SCREEN_Y), PORTRAIT_SHEET_COMBAT_PANEL);
 
-    hp_seg_dst = (uint32)data_fd2_graphics_work_area_ptr +
-                 (WORK_AREA_VIEW_OFFSET + (COMBAT_PANEL_HP_BAR_X - BATTLE_VIEW_SCREEN_X)) +
-                 (uint32)((pos[0].y + (COMBAT_PANEL_HP_BAR_Y - BATTLE_VIEW_SCREEN_Y)) * WORK_AREA_PITCH) +
-                 (uint32)pos[0].x;
-    fd2_render_combat_hp_bar_segments(hp_seg_dst, WORK_AREA_PITCH, 0x37);
+    /* Pre-drawn bar with 0x37 filled segments, redrawn by the actual HP bar
+       below unless hp_current is 0 (0x1E67A). The work area addresses of
+       this function are byte pointer arithmetic, as the original computes
+       them: this one adds the row offset to the view origin and then the
+       column (IMUL EDX / MOV EAX / ADD EAX,EDX, 0x1E687-0x1E69B), and the
+       last one is computed in EBX after its constant arguments are pushed
+       (0x1E727), which keeps it out of the copy shared with
+       fd2_composite_battle_frame (integer arithmetic gives other
+       registers, and the last one would share the copy from its first
+       push). */
+    fd2_render_combat_hp_bar_segments(
+        (uint32)(data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET +
+                 (pos[0].y + (COMBAT_PANEL_HP_BAR_Y - BATTLE_VIEW_SCREEN_Y)) * WORK_AREA_PITCH +
+                 pos[0].x + (COMBAT_PANEL_HP_BAR_X - BATTLE_VIEW_SCREEN_X)),
+        WORK_AREA_PITCH, 0x37);
 
     fd2_render_combatant_hp_bar_proportional(
-        (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_SCREEN_OFFSET, WORK_AREA_PITCH,
-        attacker_idx, xy_array_ptr);
+        (uint32)(data_fd2_graphics_work_area_ptr + WORK_AREA_SCREEN_OFFSET), WORK_AREA_PITCH,
+        defender_idx, xy_array_ptr);
 
+    /* Attacker's panel (entry 1), when the defender can counter-attack. */
     if (pos[1].x != COMBAT_BUBBLE_POS_NONE) {
         fd2_alloc_and_blit_indexed_sprite_chunk(
             data_fd2_resource_portrait_sheet_ptr,
-            (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH,
+            (uint32)(data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET), WORK_AREA_PITCH,
             (uint32)(pos[1].x - BATTLE_VIEW_SCREEN_X), (uint32)(pos[1].y - BATTLE_VIEW_SCREEN_Y), PORTRAIT_SHEET_COMBAT_PANEL);
         fd2_render_combatant_hp_bar_proportional(
-            (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_SCREEN_OFFSET, WORK_AREA_PITCH,
-            defender_idx, xy_array_ptr + sizeof(combat_bubble_pos));
+            (uint32)(data_fd2_graphics_work_area_ptr + WORK_AREA_SCREEN_OFFSET), WORK_AREA_PITCH,
+            attacker_idx, xy_array_ptr + sizeof(combat_bubble_pos));
     }
 
     fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
-                       (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH,
+                       (uint32)(data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET), WORK_AREA_PITCH,
                        BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
 }
 

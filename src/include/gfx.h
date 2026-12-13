@@ -800,7 +800,7 @@ void fd2_render_circle_anim_row(int cx, int cy, int r, int scale_num, int start_
 void fd2_render_filled_circle_band_anim(uint32 col_center, uint32 bottom_row, uint32 radius_factor, int top_row, int row_loop_end, int palette_remap_src);
 void fd2_render_combatant_hp_bar_proportional(uint32 d, uint32 s, uint32 ci, uint32 st);
 void fd2_render_combat_hp_bar_segments(uint32 dst_addr, uint32 stride, uint32 filled_count);
-void fd2_render_combat_combatant_panels(uint32 xy_array_ptr, uint32 defender_idx, uint32 attacker_idx);
+void fd2_render_combat_combatant_panels(uint32 xy_array_ptr, uint32 attacker_idx, uint32 defender_idx);
 void fd2_paint_char_sprite_at_world_with_mode(uint32 ws, uint32 stride, uint32 ci, uint32 /* enum char_sprite_paint_mode */ mode, uint32 color);
 void fd2_mark_opposing_unit_tiles(uint32 acting_team);
 void fd2_render_phase_banner_frame(uint32 x_offset, uint32 banner_sprite_id);
