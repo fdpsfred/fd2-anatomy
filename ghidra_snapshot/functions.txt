@@ -897,7 +897,7 @@
 0001956b | 0x160 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_dialog_open_speaker_portrait(uint portrait_id)
     var EBX:4 | /undefined4 | frame
 000196cb | 0x81 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_close_status_screen_with_slide_out(void)
-    var EAX:4 | /uint | y_offset_or_addr
+    var EAX:4 | /uint | panel_top_row
     var EBX:4 | /uint | frame_iter
     var ECX:4 | /uint | tmp_ecx
     var EDX:4 | /uint | tmp_edx

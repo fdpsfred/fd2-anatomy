@@ -3610,18 +3610,32 @@ DIALOG_SLIDE_ROWS_PER_FRAME rows lower for each frame still to come,
 the last one at DIALOG_FRAME_BOTTOM_ROW.
 
 === 000196cb [PLATE]
-fd2_close_status_screen_with_slide_out() — 關閉 fd2_load_chapter_portrait 開啟的對話 / 狀態 panel.
+fd2_close_status_screen_with_slide_out @ 0x196CB
+  (10 callers, 24 call sites and one tail jump)
 
-Pipeline:
-  1. 5-frame slide-down: frame_iter 1..5
-     fd2_slide_panel_down_step(frame_iter*0xD + 0x70, render_workspace_a, render_workspace_c)
-  2. memmove(0xA0000, render_workspace_b, 64000) — 從 snapshot 復原 VGA mode13h
-  3. free render_workspace_a / b / c (0x00053C5B / C5F / C63)
-  4. fd2_composite_battle_frame(0) — 重畫 battle/field scene
+Close the bottom portrait dialog box of the battle field that
+fd2_dialog_open_speaker_portrait slid in: slide it down off the
+screen, put the screen back, release the three slide workspaces the
+opener allocated and recomposite the battle view.
 
-System=text_dialog (UI dialog close). 25 callers across field_command_menu,
-tile_event, save_load 確認, status messages, battle drop, XP level-up,
-chapter_event_handlers.
+  1. Frames f = 1 .. DIALOG_SLIDE_OUT_FRAME_END - 1 (five frames): each
+     one calls fd2_slide_panel_down_step with the box's top row at
+     DIALOG_FRAME_BOTTOM_ROW + f * DIALOG_SLIDE_ROWS_PER_FRAME
+     (rows 0x7D, 0x8A, 0x97, 0xA4, 0xB1; the callee clips at the
+     bottom of the screen). Frame 0, the box at rest, was the last
+     frame of the opener's slide in and is not drawn again.
+  2. Copy the background snapshot back to VGA memory, one whole
+     screen.
+  3. Free the animation accumulator, the background snapshot and the
+     composed box image, in that order. The three pointers are not
+     cleared and keep the freed addresses.
+  4. fd2_composite_battle_frame(0) redraws the battle view and
+     advances the palette cycle animation.
+
+Steps 1 to 3 are the same as fd2_close_intro_dialog_with_slide_out,
+which closes the same box on the town and chapter-intro screens.
+fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger reaches this
+function by a tail jump (0x35D03) instead of a call.
 
 === 0001974c [PLATE]
 fd2_slide_panel_down_step(y_offset, dst_workspace, src_buffer) — chapter-portrait dialog panel slide animation, single full frame.
