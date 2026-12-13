@@ -383,7 +383,7 @@ void fd2_apply_status_effect_with_anim(int caster_idx,
  * SPELL_CURE_PARALYSIS, after the MP cost) and fd2_apply_use_effect_dispatch
  * (items with USE_EFFECT_CURE_POISON and USE_EFFECT_CURE_PARALYSIS).
  * ---------------------------------------------------------------- */
-void fd2_cast_status_cure_spell(uint32 caster_idx, uint32 spell_id,
+void fd2_cast_status_cure_spell(uint32 caster_idx, uint32 /* enum spell_id */ spell_id,
                                 uint32 target_count, uint32 target_idx_array,
                                 uint32 status_byte_offset)
 {
