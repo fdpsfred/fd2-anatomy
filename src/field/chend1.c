@@ -501,12 +501,17 @@ void fd2_chapter_10_end(void)
  * recruits char #14 (珊) via fd2_init_runtime_char_from_base_growth, then
  * advances the current-chapter id by 1.
  *
- * In the binary the function ends with `PUSH 0xE; CALL
- * fd2_init_runtime_char_from_base_growth; ADD ESP,4; JMP 0x231F2`, a tail-jump
- * into the shared snippet @ 0x231F2 (INC current_chapter_id; RET). That same
- * shared snippet is reached by fd2_chapter_19_end as well; chapter 11 is
- * emitted here as a self-contained function (Layer 2 functional equivalence —
- * the jump-into-middle sharing is not preserved in source).
+ * Shared tails in the binary (written out in full here; the source does not
+ * express the jump-into-middle sharing):
+ *   - The function has no RET of its own. It ends with `JMP 0x231F2`
+ *     (0x237D0) into the body of fd2_chapter_04_end, whose last two
+ *     instructions (0x231F2 `INC [data_fd2_chapter_current_chapter_id]`,
+ *     0x231F8 `RET`) finish it. fd2_chapter_19_end (0x23E6F) jumps there too.
+ *   - Its own tail from 0x237C8 (`CALL fd2_init_runtime_char_from_base_growth;
+ *     ADD ESP,4; JMP 0x231F2`) is in turn the shared tail of
+ *     fd2_chapter_13_end (0x238D7), fd2_chapter_15_end (0x23A05) and
+ *     fd2_chapter_25_end (0x24E7B); each of them pushes its own char id first
+ *     and does not execute the `PUSH 0xE` at 0x237C6.
  *
  * Paired init handler: fd2_chapter_11_init @ 0x33367.
  * Post-action handler: fd2_check_battle_end_default_handler @ 0x205B4.
