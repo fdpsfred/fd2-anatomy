@@ -212,7 +212,7 @@ void fd2_cast_spell_12_dp_boost(
 {
     data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;
     fd2_deduct_caster_mp(caster, SPELL_MAGIC_ARMOR);
-    fd2_cast_dp_boost_spell(caster, n_tgt, (uint32)tgt_arr);
+    fd2_cast_dp_boost_spell(caster, n_tgt, tgt_arr);
 }
 
 /* spell_id 0x13 (speed boost, 風行術): reset the AoE target counter, deduct

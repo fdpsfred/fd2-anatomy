@@ -1505,7 +1505,7 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
             (uint8 *)target_id_array);
         data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;
         fd2_cast_dp_boost_spell((int)caster_idx, (int)n_targets,
-            (uint32)target_id_array);
+            (uint8 *)target_id_array);
         data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;
         fd2_cast_speed_boost_spell(caster_idx, n_targets,
             (uint32)target_id_array);

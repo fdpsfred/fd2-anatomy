@@ -30,7 +30,7 @@ M:000227d0:W	struct_field	`runtime_char.status_turns[STATUS_AP_UP]`	000227cd,000
 M:000227d3:R	struct_field	`runtime_char.ap`	000227d3,000227d7,000227db	agent	零擴展成 dword 存到框架 −0x18 供 FILD 轉成浮點數 【中性寫法】`runtime_char` +0x48 `ap`（uint16，攻擊力）
 S:000227d7:W	spill	框架 −0x18（dword）：攻擊力轉浮點數用的暫存	000227d7,000227db	agent	ESP 為入口 −0x1C，+4 得 −0x18；只為了讓 FILD 從記憶體載入整數，src/ 沒有對應變數（寫成 (double)target_rc->ap）
 S:000227db:R	spill	框架 −0x18（dword）：攻擊力轉浮點數用的暫存	000227db,000227df,000227e5,000227e7	agent	FILD 載入後乘以 0x50210 的 0.15、加 1.0
-S:000227ee:W	local_var	框架 −0x1C（dword）：攻擊力增加量（int）(1.0 + 攻擊力 ×0.15)	000227e9,000227ee	agent	ESP 為入口 −0x1C，[ESP] 即 −0x1C；0x377A4 的 __CHP 把 ST0 截斷取整後 FISTP 存入；src/ 的 delta
+S:000227ee:W	local_var	框架 −0x1C（dword）：攻擊力增加量（int）(1.0 + 攻擊力 ×0.15)	000227e9,000227ee	agent	ESP 為入口 −0x1C，[ESP] 即 −0x1C；0x377A4 的 __CHP 把 ST0 截斷取整後 FISTP 存入；src/ 的 bonus
 M:000227f1:R	array_elem	第 3 個參數指向的目標索引 byte 陣列第 EBP 項（目前目標的 `runtime_char` 索引）	000227b6,000227f1,000227f4,000227fb	agent	EDI 是陣列基底加迴圈索引；零擴展後最先推入，成為 fd2_show_damage_number 的第 3 個參數（依 callee 紀錄是目標的 runtime_char 索引）
 I:000227f5:0	named_const	`UI_SPRITE_FLOAT_DIGITS_GREEN`	000227f5,000227fb	agent	成為 fd2_show_damage_number 的第 2 個參數，依 callee 紀錄是數字 0 圖示在精靈表中的編號，每格精靈是它加上該位數字；src/ 註解寫成 glyph 'i'，與 callee 紀錄的意義不同 【中性寫法】數字 0 圖示的精靈編號 0x69：增益量用的數字精靈組；src/ 寫成字面值 0x69，沒有具名常數
 S:000227f7:R	local_var	框架 −0x1C（dword）：攻擊力增加量	000227f4,000227f5,000227f7,000227fb	agent	兩個 PUSH 後 ESP 為入口 −0x24，+8 得 −0x1C；成為 fd2_show_damage_number 的第 1 個參數（要顯示的數值）

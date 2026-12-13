@@ -93,7 +93,7 @@ consume_item:
             caster_idx, SPELL_PARALYZE, target_count, p_target_array, (offsetof(runtime_char, status_turns) + STATUS_PARALYSIS));
     } else if (effect_code == USE_EFFECT_DP_UP) {
         fd2_cast_dp_boost_spell(
-            caster_idx, target_count, p_target_array);
+            caster_idx, target_count, (uint8 *)p_target_array);
     } else if (effect_code == USE_EFFECT_AP_UP) {
         fd2_cast_ap_boost_spell(
             caster_idx, target_count, (uint8 *)p_target_array);
@@ -705,55 +705,50 @@ void fd2_execute_offensive_targeted_spell_variant_b(
 }
 
 /* ----------------------------------------------------------------
- * fd2_cast_ap_boost_spell @ 0x22721  (3 callers)
+ * fd2_cast_ap_boost_spell @ 0x22721
  *
- * AP-boost (Attack-Up) spell/item effect. Plays the per-target impact
- * + status-overlay-flicker animations (sprite/effect id 0x11), then for
- * each target in the byte array applies a one-shot AP buff guarded by a
- * stack-protection timer:
- *   level_mod = target.status_flags_block[0] (the unit's level byte),
- *               +30 if its job_id is an intermediate class (9..0x18);
- *   if status_flags_block[1] (the AP-buff timer) is 0 (not yet boosted):
- *     advance the shared RNG and set the timer to (rng % 4) + 2 turns,
- *     compute delta = (int)(1.0 + ap * 0.15) (Watcom truncates toward
- *     zero), draw it as a heal-style number (green digits, 0x69), add it
- *     to the unit's ap word, and credit level_mod*2 pending XP;
- *   otherwise the unit is already boosted -> draw the miss indicator
- *   (no stacking). Closes with the standard composite + projectile
- *   animation pass.
+ * Effect of 魔刃術 (SPELL_MAGIC_BLADE, attack up) on a group of targets.
+ * fd2_cast_spell_11_ap_boost calls it for the spell, the item effect
+ * USE_EFFECT_AP_UP of fd2_apply_use_effect_dispatch and the summon 破壞神
+ * (SPELL_DESTROYER) of fd2_execute_summon_spell_cast use it as well.
  *
- * EAX-bug correction: at asm 0x227bc CALL fd2_advance_rng_state the EAX
- * return feeds 0x227c1 MOV EDX,EAX / SAR EDX,0x1f / IDIV EBX(=4), so the
- * timer is (rng_return % 4) + 2. The Ghidra decompiler instead printed
- * (int)uVar3 % 4 using the old flag value (==0) — wrong source. The RNG
- * return is the 16-bit seed zero-extended (always 0..0xFFFF, so signed
- * % 4 stays 0..3), giving a 2..5 turn timer.
+ *   caster_unit_id   runtime_char index of the caster; only passed on to
+ *                    the two animation functions, which do not read it
+ *   num_targets      number of entries in target_id_array; the loop bound
+ *                    is signed, so 0 or a negative count treats no target
+ *   target_id_array  runtime_char index of each target, one byte each
  *
- * AP-boost factor 0.15 lives at 0x50210
- * (SPELL_AP_BOOST_FACTOR, IEEE754 0x3FC3333333333333);
- * the FILD/FMUL/FLD1/FADDP/__CHP/FISTP idiom at 0x227d3..0x227ee is the
- * Watcom (int) cast of (1.0 + ap*0.15) (__CHP @ 0x377a4 sets RC=truncate
- * then FRNDINTs).
+ * Plays the impact and the status overlay animations of SPELL_MAGIC_BLADE,
+ * then for each target:
+ *   - the level used for experience is the target's level, plus
+ *     ADVANCED_JOB_LEVEL_BONUS when its job_id is an advanced job (above
+ *     JOB_BASIC_LAST and below JOB_ADVANCED_END);
+ *   - when status_turns[STATUS_AP_UP] is 0 the boost takes effect: one
+ *     draw of fd2_advance_rng_state sets the timer to draw % 4 + 2 (2 to 5
+ *     turns), the bonus is (int)(1.0 + ap * SPELL_AP_BOOST_FACTOR),
+ *     truncated toward zero, it is queued as a green floating number and
+ *     added to ap as a 16-bit sum (it wraps, there is no cap), and twice
+ *     the level is added to data_fd2_battle_pending_xp_credit;
+ *   - otherwise the boost does not stack: the MISS mark is queued, and
+ *     neither the timer nor the experience changes.
+ * Finally the battle frame is composited (the palette cycle advances) and
+ * fd2_animate_spell_projectile_paths plays the queued numbers and marks.
  *
- * Pattern-A SHARED EPILOGUE: the loop-exit JGE 0x2281B leads into
- * PUSH 0 / fd2_composite_battle_frame / fd2_animate_spell_projectile_
- * paths / JMP 0x1317d (a RET-only POP stub shared across many battle
- * functions); emitted here as the two inlined calls + the implicit C
- * return. Sibling fd2_cast_dp_boost_spell @ 0x22866 (DP variant, id 0x12,
- * timer byte +0x23, dp word, factor 0x50218) tail-shares this same
- * epilogue via its own JGE 0x2281B; it is emitted separately with its
- * own equivalent epilogue (Layer-2 functional equivalence, the JMP
- * sharing is a compiler size optimization not reproduced in source).
+ * The target index is read from the array at each use instead of being
+ * kept in a local: the original keeps the address of the entry in EDI
+ * (0x227B2-0x227B6) and reads the byte again for each call (0x22762,
+ * 0x227F1), and the level in the frame (0x22797); a local for the index
+ * moves the level into a register.
  *
- * Callers: fd2_apply_use_effect_dispatch @ 0x20C6F (item effect 0x10),
- * fd2_cast_spell_11_ap_boost @ 0x226EA (spell 0x11), and
- * fd2_execute_summon_spell_cast @ 0x27FC9 (summon combo).
+ * The original's loop exit (0x22773) leads into a tail that
+ * fd2_cast_dp_boost_spell shares (0x2281B), which ends with a JMP to the
+ * stack release at 0x1317D shared with other functions; the two functions
+ * here each have their own end.
  * ---------------------------------------------------------------- */
 void fd2_cast_ap_boost_spell(int caster_unit_id, int num_targets,
                              uint8 *target_id_array)
 {
     int iter;
-    uint8 target_id;
     runtime_char *target_rc;
     uint32 level_mod;
 
@@ -765,26 +760,27 @@ void fd2_cast_ap_boost_spell(int caster_unit_id, int num_targets,
         (uint32)num_targets, (uint32)target_id_array);
 
     for (iter = 0; iter < num_targets; iter++) {
-        target_id = target_id_array[iter];
         target_rc = &data_fd2_battle_runtime_char_array_ptr[
-                        (uint32)target_id];
-        level_mod = (uint32)target_rc->level;
-        if (target_rc->job_id > (int)JOB_BASIC_LAST && target_rc->job_id < (int)JOB_ADVANCED_END) {
+                        target_id_array[iter]];
+        level_mod = target_rc->level;
+        if (target_rc->job_id > (int)JOB_BASIC_LAST &&
+            target_rc->job_id < (int)JOB_ADVANCED_END) {
             level_mod = level_mod + ADVANCED_JOB_LEVEL_BONUS;
         }
         if (target_rc->status_turns[STATUS_AP_UP] == 0) {
-            int delta;
+            int bonus;
             target_rc->status_turns[STATUS_AP_UP] =
                 (uint8)((int)fd2_advance_rng_state() % 4 + 2);
-            delta = (int)(1.0 + (double)target_rc->ap *
+            bonus = (int)(1.0 + (double)target_rc->ap *
                           SPELL_AP_BOOST_FACTOR);
-            fd2_show_damage_number((uint32)delta, UI_SPRITE_FLOAT_DIGITS_GREEN,
-                                    (uint32)target_id);
-            target_rc->ap = (uint16)(target_rc->ap + (int16)delta);
+            fd2_show_damage_number((uint32)bonus,
+                                   UI_SPRITE_FLOAT_DIGITS_GREEN,
+                                   target_id_array[iter]);
+            target_rc->ap = (uint16)(target_rc->ap + (int16)bonus);
             data_fd2_battle_pending_xp_credit =
                 data_fd2_battle_pending_xp_credit + level_mod * 2;
         } else {
-            fd2_show_miss_indicator((uint32)target_id);
+            fd2_show_miss_indicator(target_id_array[iter]);
         }
     }
 
@@ -794,92 +790,77 @@ void fd2_cast_ap_boost_spell(int caster_unit_id, int num_targets,
 
 
 /* ----------------------------------------------------------------
- * fd2_cast_dp_boost_spell @ 0x22866  (3 callers)
+ * fd2_cast_dp_boost_spell @ 0x22866
  *
- * DP-boost (Defense-Up / "Shield") spell/item effect. Byte-for-byte
- * sibling of fd2_cast_ap_boost_spell @ 0x22721: identical loop body but
- * with the shield effect id 0x12, the dp word (asm field +0x4a), and the
- * DP-buff timer status_flags_block[2] (asm field +0x23). Plays the
- * per-target impact + status-overlay-flicker animations (id 0x12), then
- * for each target in the byte array applies a one-shot DP buff guarded by
- * its stack-protection timer:
- *   level_mod = target.status_flags_block[0] (the unit's level byte),
- *               +30 if its job_id is an intermediate class (9..0x18);
- *   if status_flags_block[2] (the DP-buff timer) is 0 (not yet boosted):
- *     advance the shared RNG and set the timer to (rng % 4) + 2 turns,
- *     compute delta = (int)(1.0 + dp * 0.15) (Watcom truncates toward
- *     zero), draw it as a heal-style number (green digits, 0x69), add it
- *     to the unit's dp word, and credit level_mod*2 pending XP;
- *   otherwise the unit is already boosted -> draw the miss indicator
- *   (no stacking). Closes with the standard composite + projectile
- *   animation pass.
+ * Effect of 魔鎧術 (SPELL_MAGIC_ARMOR, defense up) on a group of targets.
+ * fd2_cast_spell_12_dp_boost calls it for the spell, the item effect
+ * USE_EFFECT_DP_UP of fd2_apply_use_effect_dispatch and the summon 破壞神
+ * (SPELL_DESTROYER) of fd2_execute_summon_spell_cast use it as well.
  *
- * EAX-bug correction: at asm 0x22901 CALL fd2_advance_rng_state the EAX
- * return feeds 0x22906 MOV EDX,EAX / SAR EDX,0x1f / IDIV EBX(=4), so the
- * timer is (rng_return % 4) + 2. The Ghidra decompiler instead printed
- * (int)uVar3 % 4 using the old flag value (==0) -- wrong source. The RNG
- * return is the 16-bit seed zero-extended (always 0..0xFFFF, so signed
- * % 4 stays 0..3), giving a 2..5 turn timer.
+ *   caster_unit_id   runtime_char index of the caster; only passed on to
+ *                    the two animation functions, which do not read it
+ *   num_targets      number of entries in target_id_array; the loop bound
+ *                    is signed, so 0 or a negative count treats no target
+ *   target_id_array  runtime_char index of each target, one byte each
  *
- * DP-boost factor 0.15 lives at 0x50218
- * (SPELL_DP_BOOST_FACTOR, IEEE754 0x3FC3333333333333,
- * the same 0.15 constant as the AP variant but a distinct .rodata copy);
- * the FILD/FMUL/FLD1/FADDP/__CHP/FISTP idiom at 0x22918..0x22933 is the
- * Watcom (int) cast of (1.0 + dp*0.15) (__CHP @ 0x377a4 sets RC=truncate
- * then FRNDINTs).
+ * The same steps as fd2_cast_ap_boost_spell with the animations of
+ * SPELL_MAGIC_ARMOR, the timer status_turns[STATUS_DP_UP], the factor
+ * SPELL_DP_BOOST_FACTOR and the stat dp:
+ *   - the level used for experience is the target's level, plus
+ *     ADVANCED_JOB_LEVEL_BONUS when its job_id is an advanced job (above
+ *     JOB_BASIC_LAST and below JOB_ADVANCED_END);
+ *   - when status_turns[STATUS_DP_UP] is 0 the boost takes effect: one
+ *     draw of fd2_advance_rng_state sets the timer to draw % 4 + 2 (2 to 5
+ *     turns), the bonus is (int)(1.0 + dp * SPELL_DP_BOOST_FACTOR),
+ *     truncated toward zero, it is queued as a green floating number and
+ *     added to dp as a 16-bit sum (it wraps, there is no cap), and twice
+ *     the level is added to data_fd2_battle_pending_xp_credit;
+ *   - otherwise the boost does not stack: the MISS mark is queued, and
+ *     neither the timer nor the experience changes.
+ * Finally the battle frame is composited (the palette cycle advances) and
+ * fd2_animate_spell_projectile_paths plays the queued numbers and marks.
  *
- * Pattern-B shared epilogue: the loop-exit JGE 0x2281B jumps into the
- * tail of fd2_cast_ap_boost_spell (PUSH 0 / fd2_composite_battle_frame /
- * fd2_animate_spell_projectile_paths / JMP 0x1317d shared POP stub),
- * which both casters share by a compiler size optimization. Re-emitted
- * here as the two inlined calls + the implicit C return (Layer-2
- * functional equivalence; the JMP sharing is not reproduced in source).
- *
- * The third parameter keeps the original uint address contract (Ghidra
- * uint param_3, call sites pass a uint32); the per-target byte index is
- * read as ((uint8 *)target_id_array)[iter], matching the asm
- * *(byte *)(param_3 + iVar4).
- *
- * Callers: fd2_apply_use_effect_dispatch @ 0x20C6F (item effect 0x0F),
- * fd2_cast_spell_12_dp_boost @ 0x2282F (spell 0x12), and
- * fd2_execute_summon_spell_cast @ 0x27FC9 (summon combo).
+ * The target index is read from the array at each use for the reason
+ * given at fd2_cast_ap_boost_spell (0x228F7-0x228FB, 0x228A7, 0x22936).
+ * The original has no end of its own: the loop exit (0x228B8) jumps into
+ * the tail of fd2_cast_ap_boost_spell at 0x2281B.
  * ---------------------------------------------------------------- */
 void fd2_cast_dp_boost_spell(int caster_unit_id, int num_targets,
-                             uint32 target_id_array)
+                             uint8 *target_id_array)
 {
     int iter;
-    uint8 target_id;
     runtime_char *target_rc;
     uint32 level_mod;
 
     fd2_animate_spell_impact_per_target(
         (uint32)caster_unit_id, SPELL_MAGIC_ARMOR,
-        (uint32)num_targets, target_id_array);
+        (uint32)num_targets, (uint32)target_id_array);
     fd2_animate_status_effect_overlay_flicker(
         (uint32)caster_unit_id, SPELL_MAGIC_ARMOR,
-        (uint32)num_targets, target_id_array);
+        (uint32)num_targets, (uint32)target_id_array);
 
     for (iter = 0; iter < num_targets; iter++) {
-        target_id = ((uint8 *)target_id_array)[iter];
         target_rc = &data_fd2_battle_runtime_char_array_ptr[
-                        (uint32)target_id];
-        level_mod = (uint32)target_rc->level;
-        if (target_rc->job_id > (int)JOB_BASIC_LAST && target_rc->job_id < (int)JOB_ADVANCED_END) {
+                        target_id_array[iter]];
+        level_mod = target_rc->level;
+        if (target_rc->job_id > (int)JOB_BASIC_LAST &&
+            target_rc->job_id < (int)JOB_ADVANCED_END) {
             level_mod = level_mod + ADVANCED_JOB_LEVEL_BONUS;
         }
         if (target_rc->status_turns[STATUS_DP_UP] == 0) {
-            int delta;
+            int bonus;
             target_rc->status_turns[STATUS_DP_UP] =
                 (uint8)((int)fd2_advance_rng_state() % 4 + 2);
-            delta = (int)(1.0 + (double)target_rc->dp *
+            bonus = (int)(1.0 + (double)target_rc->dp *
                           SPELL_DP_BOOST_FACTOR);
-            fd2_show_damage_number((uint32)delta, UI_SPRITE_FLOAT_DIGITS_GREEN,
-                                    (uint32)target_id);
-            target_rc->dp = (uint16)(target_rc->dp + (int16)delta);
+            fd2_show_damage_number((uint32)bonus,
+                                   UI_SPRITE_FLOAT_DIGITS_GREEN,
+                                   target_id_array[iter]);
+            target_rc->dp = (uint16)(target_rc->dp + (int16)bonus);
             data_fd2_battle_pending_xp_credit =
                 data_fd2_battle_pending_xp_credit + level_mod * 2;
         } else {
-            fd2_show_miss_indicator((uint32)target_id);
+            fd2_show_miss_indicator(target_id_array[iter]);
         }
     }
 

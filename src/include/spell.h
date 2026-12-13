@@ -185,7 +185,7 @@ void fd2_execute_offensive_single_target_spell_id_9(uint32 caster_idx, uint32 ta
 void fd2_apply_status_effect_with_anim(int, int, int, int, int);
 void fd2_cast_status_inflict_spell_wrapper(int, int, int, int, int);
 void fd2_cast_ap_boost_spell(int, int, uint8 *);
-void fd2_cast_dp_boost_spell(int, int, uint32);
+void fd2_cast_dp_boost_spell(int, int, uint8 *);
 void fd2_cast_speed_boost_spell(uint32, uint32, uint32);
 void fd2_execute_reactivate_spell_id_25(int, int, uint8 *);
 void fd2_apply_item_stat_modifier_with_anim(uint32, uint32, uint32, uint32, uint32, uint32, uint32);

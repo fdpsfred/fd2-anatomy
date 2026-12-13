@@ -30,7 +30,7 @@ M:00022915:W	struct_field	`runtime_char.status_turns[STATUS_DP_UP]`	00022912,000
 M:00022918:R	struct_field	`runtime_char.dp`	00022918,0002291c,00022920	agent	零擴展成 dword 存到框架 −0x18 供 FILD 轉成浮點數 【中性寫法】`runtime_char` +0x4A `dp`（uint16，防禦力）
 S:0002291c:W	spill	框架 −0x18（dword）：防禦力轉浮點數用的暫存	0002291c,00022920	agent	ESP 為入口 −0x1C，+4 得 −0x18；只為了讓 FILD 從記憶體載入整數，src/ 沒有對應變數
 S:00022920:R	spill	框架 −0x18（dword）：防禦力轉浮點數用的暫存	00022920,00022924,0002292a,0002292c	agent	FILD 載入後乘以 0x50218 的 0.15、加 1.0
-S:00022933:W	local_var	框架 −0x1C（dword）：防禦力增加量（int）(1.0 + 防禦力 ×0.15)	0002292e,00022933	agent	ESP 為入口 −0x1C，[ESP] 即 −0x1C；0x377A4 的 __CHP 把 ST0 截斷取整後 FISTP 存入；src/ 的 delta
+S:00022933:W	local_var	框架 −0x1C（dword）：防禦力增加量（int）(1.0 + 防禦力 ×0.15)	0002292e,00022933	agent	ESP 為入口 −0x1C，[ESP] 即 −0x1C；0x377A4 的 __CHP 把 ST0 截斷取整後 FISTP 存入；src/ 的 bonus
 M:00022936:R	array_elem	第 3 個參數指向的目標索引 byte 陣列第 EBP 項（目前目標的 `runtime_char` 索引）	000228fb,00022936,00022939,00022940	agent	EDI 是陣列基底加迴圈索引；零擴展後最先推入，成為 fd2_show_damage_number 的第 3 個參數（依 callee 紀錄是目標的 runtime_char 索引）
 I:0002293a:0	named_const	`UI_SPRITE_FLOAT_DIGITS_GREEN`	0002293a,00022940	agent	成為 fd2_show_damage_number 的第 2 個參數，依 callee 紀錄是數字 0 圖示在精靈表中的編號，每格精靈是它加上該位數字；src/ 註解寫成 glyph 'i'，與 callee 紀錄的意義不同 【中性寫法】數字 0 圖示的精靈編號 0x69：增益量用的數字精靈組；src/ 寫成字面值 0x69，沒有具名常數
 S:0002293c:R	local_var	框架 −0x1C（dword）：防禦力增加量	00022939,0002293a,0002293c,00022940	agent	兩個 PUSH 後 ESP 為入口 −0x24，+8 得 −0x1C；成為 fd2_show_damage_number 的第 1 個參數（要顯示的數值）
