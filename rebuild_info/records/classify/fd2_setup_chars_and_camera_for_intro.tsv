@@ -16,7 +16,7 @@ S:00023419:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）的低 byte�
 M:0002341d:W	struct_field	`runtime_char.facing`	00023419,0002341d,00023426,00023429	agent	兩條路徑在此會合：0x23419 的共用面向值，或 0x23426 從面向陣列讀出、經 0x23429 JMP 回來的 byte；寫完 JMP 0x233F0 進下一輪 【中性寫法】`runtime_char` +0x03（`facing`，uint8：面向）
 S:00023422:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：每角色面向 byte 陣列的位址	00023422,00023426	agent	參數大於等於 4 的路徑，載入 EBX 作為陣列基底（EBX 原本的元素位移值已不再需要）
 M:00023426:R	array_elem	第 3 個參數指向的 byte 陣列的第 idx 元素（idx 為迴圈中的角色索引）：該角色的面向	00023426,00023429,0002341d	agent	MOV BL,[EDX+EBX]，EBX 是第 3 個參數；讀到的 byte 跳回 0x2341D 寫進 `runtime_char` +0x03
-I:0002342b:1	plain_value	`INTRO_NO_EXTRA_CHAR`	0002342b,00023430	agent	CMP [ESP+0x28],0 後 JZ 0x2345B 略過額外角色；0 同時是角色索引 0，所以索引 0 的角色不能用這個參數擺放。src/ 寫成 `extra_char_idx != 0` 【中性寫法】與 0 比較：第 6 個參數不為 0 時才擺放額外角色
+I:0002342b:1	plain_value	`INTRO_NO_EXTRA_CHAR`	0002342b,00023430	agent	CMP [ESP+0x28],0 後 JZ 0x2345B 略過額外角色；0 同時是角色索引 0，所以索引 0 的角色不能用這個參數擺放。src/ 寫成 `extra_char != INTRO_NO_EXTRA_CHAR` 【中性寫法】與 0 比較：第 6 個參數不為 0 時才擺放額外角色
 S:0002342b:R	stack_param	第 6 個堆疊參數（入口 ESP +0x18）：額外擺放的 `runtime_char` 索引，0 表示沒有	0002342b,00023430	agent	[ESP+0x28] 即入口 +0x18（迴圈不改變 ESP）
 S:00023432:R	stack_param	第 6 個堆疊參數（入口 ESP +0x18）：額外擺放的 `runtime_char` 索引	00023432,00023436-00023445	agent	載入 EDX 後乘 0x50 加陣列基底，得該角色的 `runtime_char` 位址
 I:00023438:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL EAX,2 得 idx*4	00023436,00023438,0002343b	agent	ADD EDX,EAX 得 idx*5，再 SHL 4 成為 idx*0x50
