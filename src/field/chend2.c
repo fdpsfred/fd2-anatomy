@@ -2,27 +2,27 @@
  * chend2.c — chapter end handlers (group 2)
  *
  * fd2_chapter_20_end @ 0x23E74 (0 direct callers; dispatched via
- *                               data_fd2_chapter_end_handler_table[20])
+ *                               data_fd2_chapter_end_handler_table[19])
  * fd2_chapter_21_end @ 0x240FA (0 direct callers; dispatched via
- *                               data_fd2_chapter_end_handler_table[21])
+ *                               data_fd2_chapter_end_handler_table[20])
  * fd2_chapter_22_end @ 0x244B6 (0 direct callers; dispatched via
- *                               data_fd2_chapter_end_handler_table[22])
+ *                               data_fd2_chapter_end_handler_table[21])
  * fd2_chapter_23_end @ 0x24754 (0 direct callers; dispatched via
- *                               data_fd2_chapter_end_handler_table[23])
+ *                               data_fd2_chapter_end_handler_table[22])
  * fd2_chapter_24_end @ 0x24C1E (0 direct callers; dispatched via
- *                               data_fd2_chapter_end_handler_table[24])
+ *                               data_fd2_chapter_end_handler_table[23])
  * fd2_chapter_25_end @ 0x24DF2 (0 direct callers; dispatched via
- *                               data_fd2_chapter_end_handler_table[25])
+ *                               data_fd2_chapter_end_handler_table[24])
  * fd2_chapter_26_end @ 0x24E80 (0 direct callers; dispatched via
- *                               data_fd2_chapter_end_handler_table[26])
+ *                               data_fd2_chapter_end_handler_table[25])
  * fd2_chapter_27_end @ 0x250CC (0 direct callers; dispatched via
- *                               data_fd2_chapter_end_handler_table[27])
+ *                               data_fd2_chapter_end_handler_table[26])
  * fd2_chapter_28_end @ 0x25464 (0 direct callers; dispatched via
- *                               data_fd2_chapter_end_handler_table[28])
+ *                               data_fd2_chapter_end_handler_table[27])
  * fd2_chapter_29_end @ 0x2548C (0 direct callers; dispatched via
- *                               data_fd2_chapter_end_handler_table[29])
+ *                               data_fd2_chapter_end_handler_table[28])
  * fd2_chapter_30_end @ 0x25757 (0 direct callers; dispatched via
- *                               data_fd2_chapter_end_handler_table[30])
+ *                               data_fd2_chapter_end_handler_table[29])
  */
 
 #include <string.h>
@@ -808,22 +808,32 @@ void fd2_chapter_27_end(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_28_end @ 0x25464  -- Chapter 28「探索者」end handler
- * (0 direct callers, dispatched via data_fd2_chapter_end_handler_table[28]).
- * The simplest end handler (40 bytes).
+ * fd2_chapter_28_end @ 0x25464  (0 direct callers; dispatched via the
+ *   chapter-end handler pointer table @ 0x51DE9, slot [27] @ 0x51E55)
  *
- * Pushes the eight standard fd2_display_dialog_scene args (page 7) then
- * tail-jumps (JMP 0x231DF) into fd2_chapter_04_end's shared epilogue tail,
- * which pushes data_fd2_current_chapter_text_ptr, runs the dialog scene, saves the
- * runtime char templates, and advances current_chapter_id by one. No char
- * added, no cutscene -- pure dialog (page 7) + save + chapter advance.
+ * Chapter 28「探索者」end handler. Shows the chapter-end dialog page 7,
+ * persists the party's runtime-character state back to the template store,
+ * then advances the current-chapter id by 1. No character joins and no
+ * cutscene is staged.
  *
- * Walkthrough SOT: chapters/chapter_28.md
+ * Shared tail in the binary (written out in full here; the source does not
+ * express the jump-into-middle sharing): apart from the __CHK stack probe the
+ * function makes no call and has no RET of its own. After pushing arguments
+ * 9..2 it ends with `JMP 0x231DF` (0x25487) into the body of
+ * fd2_chapter_04_end, whose tail pushes argument 1
+ * (data_fd2_current_chapter_text_ptr), calls fd2_display_dialog_scene, calls
+ * fd2_save_runtime_char_to_template, increments
+ * data_fd2_chapter_current_chapter_id and returns. fd2_chapter_06_end
+ * (0x232E3) jumps to the same entry.
+ *
+ * Paired init handler: fd2_chapter_28_init @ 0x33C9D.
+ * Post-action handler: fd2_chapter_22_27_28_post_action_shared @ 0x20A87.
+ * Walkthrough: chapters/chapter_28.md.
  * ---------------------------------------------------------------- */
 void fd2_chapter_28_end(void)
 {
-    fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 7, SCREEN_BASE, SCREEN_PITCH,
-                             DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+    fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 7, SCREEN_BASE, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
+                             DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     fd2_save_runtime_char_to_template();
     data_fd2_chapter_current_chapter_id = data_fd2_chapter_current_chapter_id + 1;
 }
