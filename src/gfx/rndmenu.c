@@ -777,59 +777,51 @@ void fd2_render_promote_members_grid(uint32 candidate_count,
 /* ----------------------------------------------------------------
  * fd2_render_promote_candidates_grid @ 0x31019  (1 caller)
  *
- * Render the CLASS PROMOTION candidate grid — up to 3 visible chars in a
- * single column, each showing portrait + char name + current job + a "->"
- * promotion icon + the target post-promotion job. The target job comes from
- * the per-class promotion data table looked up via
- * fd2_get_class_promotion_data_entry (entry[0] = post-promotion job_id).
+ * Draws the member list of the class-promotion menu: one column of up to
+ * MENU_PORTRAIT_ROW_VISIBLE_CELLS rows, each showing a member's portrait,
+ * name and current job, the "promotes into" label and the job the member
+ * would get from the promotion. Sole caller: fd2_promote_member_select_loop
+ * @ 0x311DC, which draws it into its slide-in buffer and redraws it on the
+ * screen after every cursor move.
  *
- * Sole caller: fd2_promote_member_select_loop @ 0x311DC (the in-grid Up/Down
- * cursor loop), which passes the candidate count, the compose surface, the
- * highlight cursor index, the candidate index list, and the parallel
- * promotion-target class list.
+ * candidate_count members are listed in candidate_idx_list, a byte array
+ * of runtime_char indices; target_form_list is the parallel byte array of
+ * the forms the members would be promoted to. Row i shows entry
+ * data_fd2_ui_menu_scroll_offset + i of both lists. The row whose list
+ * position equals highlight_idx (the caller's cursor) gets its text in
+ * DIALOG_TEXT_SELECTED_FILL_COLOR. surface_offset is the top-left of the
+ * SCREEN_PITCH-wide target (screen or buffer).
  *
- * Blink-frame mapping:
- *   blink_frame = (subframe_counter == 3) ? 1 : counter   // 0,1,2,3->0,1,2,1
- *
- * Visible cap: draw_count = min(candidate_count, 3).
- *
- * Per char (iter = 0..draw_count-1):
- *   char_idx       = candidate_idx_list[scroll_offset + iter]
- *   row_off        = iter * 0x1A
- *   24x24 portrait bg-fill blit (blink variant):
- *     src = cache + cache[char_idx*0x30 + blink_frame*4]
- *     dst = (row_off+0x75)*0x140 + surface_offset + 0x0E
- *   fill_color = (scroll_offset + iter == highlight_idx) ? 0xC9 : 0xCD
- *   four FDTXT labels at text_col = surface_offset + (row_off+0x79)*0x140:
- *     char name  : page = char.char_id + 1,                      pos = +0x28
- *     current job: page = char.job_id  + 0x96,                   pos = +0x82
- *     "-> 轉職"  : page = 0x251,                                 pos = +0xAF
- *     target job : page = promo_entry[0] + 0x96,                 pos = +0xEF
- *       where promo_entry = fd2_get_class_promotion_data_entry(
- *                               promotion_target_list[scroll_offset + iter])
- *
- * void __cdecl. EBX/ESI/EDI/EBP callee-saved; the __CHK(0x48) stack-probe
- * prologue is compiler-injected and omitted here. The target-job page reads
- * the first byte of the looked-up 2-byte promotion entry; the EAX returned by
- * fd2_get_class_promotion_data_entry is the pointer dereferenced for that byte
- * (verified against the disassembly, not the EAX-tracking decompiler output).
+ * Row i has its top at y = 0x75 + i * MENU_LIST_ROW_HEIGHT:
+ *   - portrait at x = 0x0E, from the member's portrait cache slot (cache
+ *     slot = runtime_char index); the animation step 0,1,2,3 of
+ *     data_fd2_chapter_intro_dialog_subframe_anim_counter shows frames
+ *     0,1,2,1;
+ *   - four FDTXT pages on line y + 4:
+ *       name                char_id + 1                       x = 0x28
+ *       current job         job_id + GAME_TEXT_JOB_NAME_BASE  x = 0x82
+ *       "promotes into"     GAME_TEXT_PROMOTE_INTO            x = 0xAF
+ *       job after promotion class_promotion_data_entry.job_id
+ *                           + GAME_TEXT_JOB_NAME_BASE         x = 0xEF
+ *     where the entry is fd2_get_class_promotion_data_entry(target form).
  * ---------------------------------------------------------------- */
 void fd2_render_promote_candidates_grid(uint32 candidate_count,
                                         uint32 surface_offset,
                                         uint32 highlight_idx,
                                         uint8 *candidate_idx_list,
-                                        uint8 *promotion_target_list)
+                                        uint8 *target_form_list)
 {
     uint32 blink_frame;
     uint32 draw_count;
-    uint32 iter;
+    uint32 row;
     uint32 char_idx;
-    uint32 row_off;
+    uint32 row_y;
+    uint32 cache;
     uint32 portrait_src;
-    uint8  fill_color;
-    uint32 text_col;
-    uint8 *promo_entry;
-    runtime_char *rt_chars;
+    uint32 text_color;
+    uint32 text_line;           /* surface_offset + (row_y + 4) * pitch */
+    class_promotion_data_entry *promotion;
+    runtime_char *member;
 
     blink_frame = data_fd2_chapter_intro_dialog_subframe_anim_counter;
     if (data_fd2_chapter_intro_dialog_subframe_anim_counter == 3) {
@@ -841,45 +833,56 @@ void fd2_render_promote_candidates_grid(uint32 candidate_count,
         draw_count = MENU_PORTRAIT_ROW_VISIBLE_CELLS;
     }
 
-    for (iter = 0; (rt_chars = data_fd2_battle_runtime_char_array_ptr,
-                    (int32)iter < (int32)draw_count); iter++) {
+    for (row = 0; (int32)row < (int32)draw_count; row++) {
         char_idx = (uint32)candidate_idx_list[data_fd2_ui_menu_scroll_offset
-                                              + iter];
-        row_off = iter * MENU_LIST_ROW_HEIGHT;
+                                              + row];
+        member = &data_fd2_battle_runtime_char_array_ptr[char_idx];
+        row_y = row * MENU_LIST_ROW_HEIGHT + 0x75;
 
-        portrait_src = *(int32 *)((uint32)data_fd2_portrait_sprite_cache
-                                  + char_idx * 0x30 + blink_frame * 4)
-                     + (uint32)data_fd2_portrait_sprite_cache;
+        /* Offset-table entry blink_frame of cache slot char_idx
+         * (PORTRAIT_CACHE_SLOT_FRAME_COUNT entries of 4 bytes per slot).
+         * The cache start goes through a local: the original reads the
+         * global once (0x3117E) and adds the loaded offset to it last
+         * (0x3118B-0x3118E). */
+        cache = (uint32)data_fd2_portrait_sprite_cache;
+        portrait_src = cache
+                     + *(int32 *)(cache + char_idx * 0x30 + blink_frame * 4);
         fd2_tile_blit_24x24_with_dialog_bg_fill(
-            portrait_src,
-            (row_off + 0x75) * 0x140 + surface_offset + 0xe,
-            SCREEN_PITCH);
+            portrait_src, row_y * 0x140 + surface_offset + 0xe, SCREEN_PITCH);
 
-        fill_color = DIALOG_TEXT_FILL_COLOR;
-        if (data_fd2_ui_menu_scroll_offset + iter == highlight_idx) {
-            fill_color = DIALOG_TEXT_SELECTED_FILL_COLOR;
+        text_color = DIALOG_TEXT_FILL_COLOR;
+        if (data_fd2_ui_menu_scroll_offset + row == highlight_idx) {
+            text_color = DIALOG_TEXT_SELECTED_FILL_COLOR;
         }
 
-        text_col = surface_offset + (row_off + 0x79) * 0x140;
+        /* text_line is assigned inside the first call's arguments: the
+         * original computes it after pushing the arguments to its right
+         * (0x3106A-0x31081); a separate statement before the call moves
+         * the computation ahead of all the pushes. */
         fd2_display_dialog_scene(
             (uint32)data_fd2_all_game_text_ptr,
-            rt_chars[char_idx].char_id + 1,
-            text_col + 0x28, SCREEN_PITCH, fill_color, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
+            member->char_id + 1,
+            (text_line = surface_offset + (row_y + 4) * 0x140) + 0x28,
+            SCREEN_PITCH, text_color, DIALOG_TEXT_SHADOW_COLOR,
+            DIALOG_TEXT_BG_NONE, 0, 0);
         fd2_display_dialog_scene(
             (uint32)data_fd2_all_game_text_ptr,
-            rt_chars[char_idx].job_id + GAME_TEXT_JOB_NAME_BASE,
-            text_col + 0x82, SCREEN_PITCH, fill_color, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
+            member->job_id + GAME_TEXT_JOB_NAME_BASE,
+            text_line + 0x82, SCREEN_PITCH, text_color, DIALOG_TEXT_SHADOW_COLOR,
+            DIALOG_TEXT_BG_NONE, 0, 0);
         fd2_display_dialog_scene(
             (uint32)data_fd2_all_game_text_ptr,
             GAME_TEXT_PROMOTE_INTO,
-            text_col + 0xaf, SCREEN_PITCH, fill_color, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
+            text_line + 0xaf, SCREEN_PITCH, text_color, DIALOG_TEXT_SHADOW_COLOR,
+            DIALOG_TEXT_BG_NONE, 0, 0);
 
-        promo_entry = fd2_get_class_promotion_data_entry(
-            (int)promotion_target_list[data_fd2_ui_menu_scroll_offset + iter]);
+        promotion = (class_promotion_data_entry *)fd2_get_class_promotion_data_entry(
+            (int)target_form_list[data_fd2_ui_menu_scroll_offset + row]);
         fd2_display_dialog_scene(
             (uint32)data_fd2_all_game_text_ptr,
-            promo_entry[0] + GAME_TEXT_JOB_NAME_BASE,
-            text_col + 0xef, SCREEN_PITCH, fill_color, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
+            promotion->job_id + GAME_TEXT_JOB_NAME_BASE,
+            text_line + 0xef, SCREEN_PITCH, text_color, DIALOG_TEXT_SHADOW_COLOR,
+            DIALOG_TEXT_BG_NONE, 0, 0);
     }
 }
 
