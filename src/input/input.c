@@ -646,141 +646,155 @@ int fd2_wait_for_input_with_idle(void)
 /* ----------------------------------------------------------------
  * fd2_wait_for_action_target_input @ 0x115B6
  *
- * Interactive cursor input loop for selecting a target tile/char.
- * Returns  1 = target committed,  -1 = ESC cancelled.
+ * Lets the player move the battle cursor to pick the target tile of an
+ * action, and returns TARGET_RESULT_CONFIRMED when the confirm key (Enter
+ * or Space) accepts the cursor tile, TARGET_RESULT_CANCELLED on Esc. The
+ * cursor tile itself is the result: the caller reads
+ * data_fd2_battle_cursor_world_x and data_fd2_battle_cursor_world_y.
  *
- * Mode 4: commit if tile passable (skip chars-in-range check).
- * Mode 5: ENTER/SPACE always loops (never commits via this path).
- * Mode 6: commit only if NO living ally at cursor AND terrain
- *          passable; if a living ally IS found, keep looping.
- * Other:  commit if tile passable AND manhattan-range has targets.
+ * candidates holds n_candidates indices into the runtime char array (one
+ * byte each). When n_candidates is not 0 the cursor first pans to
+ * candidates[0], and Z or keypad 5 pans to the next candidate, wrapping
+ * around after the last. A unit whose form_id is UNIT_SWAMP_MONSTER is
+ * made current without moving the cursor. The arrow keys move the cursor
+ * one tile and play COMMON_SFX_CURSOR_MOVE.
+ *
+ * mode decides when the confirm key accepts the cursor tile; otherwise the
+ * key is ignored:
+ * - TEAM_FILTER_ENEMY .. TEAM_FILTER_PLAYER (0-3): the tile is inside the
+ *   marked range (its battle_tile.range_mark is not
+ *   BATTLE_TILE_NOT_IN_RANGE) and fd2_scan_chars_within_manhattan_range,
+ *   given mode as its team filter, counts at least one unit around it.
+ *   The scan reaches the effect area shown by
+ *   data_fd2_battle_cursor_overlay_mode: a mode above
+ *   CURSOR_OVERLAY_CURSOR_ONLY is CURSOR_OVERLAY_AREA_0 + area, so the
+ *   mode minus 1 is the area + 1, and the scan counts units closer than
+ *   that.
+ * - TARGET_SELECT_MARKED_TILE: the tile is inside the marked range.
+ * - TARGET_SELECT_CANCEL_ONLY: never; the player can only cancel.
+ * - TARGET_SELECT_TELEPORT_DEST: n_candidates is not a count but the index
+ *   of the unit being teleported, and there are no candidates. The tile
+ *   must hold no living unit other than that one (units of every team
+ *   count), and the unit must be able to enter its terrain: the movement
+ *   cost row of its job_id, of JOB_SWORDSMAN for CHAR_DAKSE, or of
+ *   JOB_DRAGON_KNIGHT for a flying unit (fd2_check_char_is_flying, checked
+ *   last), is not MOVEMENT_COST_IMPASSABLE for the tile's terrain class.
+ *   The marked range is not consulted.
  * ---------------------------------------------------------------- */
-int /* enum target_select_result */ fd2_wait_for_action_target_input(int /* enum target_select_mode */ mode, uint32 n_options,
-                                      uint8 *pTarget_array)
+int /* enum target_select_result */ fd2_wait_for_action_target_input(int /* enum target_select_mode */ mode, uint32 n_candidates,
+                                      uint8 *candidates)
 {
-    uint32 target_iter;
-    uint32 self_idx_in_mode6;
-    uint32 anim_phase_ref;
-    uint8 found_target_flag;
-    uint8 tile_buf[8];
-    uint8 current_char_idx;
+    uint32 candidate_idx;   /* ESI: fd2_wait_for_input_v2 compares its first tick with it (see that header) */
+    uint32 teleport_char_idx;
+    uint32 scan_range;
+    uint8 occupied;
+    tile_info tile;
+    uint32 char_idx;
     int scancode;
     uint8 job;
     uint8 *move_cost;
-    uint32 char_iter;
-    int hit_count;
+    uint32 i;
+    runtime_char *unit;
 
-    target_iter = 0;
+    candidate_idx = 0;
     if (mode == TARGET_SELECT_TELEPORT_DEST) {
-        self_idx_in_mode6 = n_options;
-        n_options = 0;
+        teleport_char_idx = n_candidates;
+        n_candidates = 0;
     }
 
-    anim_phase_ref = data_fd2_battle_cursor_overlay_mode;
-    if ((int)anim_phase_ref > (int)CURSOR_OVERLAY_CURSOR_ONLY) {
-        anim_phase_ref = anim_phase_ref - 1;
+    scan_range = data_fd2_battle_cursor_overlay_mode;
+    if ((int)scan_range > (int)CURSOR_OVERLAY_CURSOR_ONLY) {
+        scan_range = scan_range - 1;
     }
 
-    if (n_options == 0) goto wait_input;
-    current_char_idx = pTarget_array[0];
+    /* The pan sits before the key loop and the loop is entered at its test
+     * (0x115F0, 0x11624 JMP 0x117A9); Z and keypad 5 come back to it
+     * (0x11788 JMP 0x115FD). */
+    if (n_candidates == 0) goto wait_key;
+    char_idx = candidates[0];
 
-check_and_pan:
-    if (data_fd2_battle_runtime_char_array_ptr[
-            (uint32)current_char_idx].form_id != UNIT_SWAMP_MONSTER) {
-        fd2_pan_cursor_to_char((uint32)current_char_idx);
+pan_to_candidate:
+    if (data_fd2_battle_runtime_char_array_ptr[char_idx].form_id != UNIT_SWAMP_MONSTER) {
+        fd2_pan_cursor_to_char(char_idx);
     }
 
-wait_input:
-    for (;;) {
-        scancode = fd2_wait_for_input_v2();
-        if (scancode == SCANCODE_ESC) {
-            return TARGET_RESULT_CANCELLED;
-        }
+wait_key:
+    while ((scancode = fd2_wait_for_input_v2()) != SCANCODE_ESC) {
         if (scancode == SCANCODE_SPACE || scancode == SCANCODE_ENTER) {
             if (mode == TARGET_SELECT_TELEPORT_DEST) {
-                found_target_flag = 0;
-                for (char_iter = 0;
-                     (int)char_iter
-                         < (int)data_fd2_battle_runtime_char_count;
-                     char_iter++) {
-                    if (char_iter != self_idx_in_mode6
-                        && (uint32)data_fd2_battle_runtime_char_array_ptr
-                               [char_iter].pos_x
-                               == data_fd2_battle_cursor_world_x
-                        && (uint32)data_fd2_battle_runtime_char_array_ptr
-                               [char_iter].pos_y
-                               == data_fd2_battle_cursor_world_y
-                        && fd2_check_char_is_dead(char_iter) == 0) {
-                        found_target_flag = 1;
+                occupied = 0;
+                /* Every unit is checked, with no early exit; the unit's
+                 * address is taken before it is compared with the teleported
+                 * unit (0x11652-0x11668). */
+                for (i = 0; (int)i < (int)data_fd2_battle_runtime_char_count; i++) {
+                    unit = &data_fd2_battle_runtime_char_array_ptr[i];
+                    if (i == teleport_char_idx) continue;
+                    if ((uint32)unit->pos_x == data_fd2_battle_cursor_world_x
+                        && (uint32)unit->pos_y == data_fd2_battle_cursor_world_y
+                        && fd2_check_char_is_dead(i) == 0) {
+                        occupied = 1;
                     }
                 }
-                if (found_target_flag != 0) {
-                    continue;
-                }
-                job = data_fd2_battle_runtime_char_array_ptr[
-                          self_idx_in_mode6].job_id;
-                if (data_fd2_battle_runtime_char_array_ptr[
-                        self_idx_in_mode6].form_id == CHAR_DAKSE) {
-                    job = JOB_SWORDSMAN;
-                }
-                if (fd2_check_char_is_flying(
-                        self_idx_in_mode6) != 0) {
-                    job = JOB_DRAGON_KNIGHT;
-                }
-                move_cost = fd2_get_movement_cost_table_for_job(
-                                (uint32)job);
-                fd2_read_tile_attribute_at_pos(
-                    data_fd2_battle_cursor_world_x,
-                    data_fd2_battle_cursor_world_y,
-                    (tile_info *)tile_buf);
-                if (move_cost[tile_buf[5]] == MOVEMENT_COST_IMPASSABLE) {
-                    continue;
-                }
-                return TARGET_RESULT_CONFIRMED;
-            }
-            if (mode != TARGET_SELECT_CANCEL_ONLY
-                && *(uint8 *)((uint32)data_fd2_battle_tile_map_ptr
-                       + (data_fd2_battle_cursor_world_y
-                          * data_fd2_battle_map_width_tiles
-                          + data_fd2_battle_cursor_world_x) * 4
-                       + 7) != BATTLE_TILE_NOT_IN_RANGE) {
-                if (mode != TARGET_SELECT_MARKED_TILE) {
-                    hit_count =
-                        fd2_scan_chars_within_manhattan_range(
-                            data_fd2_battle_cursor_world_x,
-                            data_fd2_battle_cursor_world_y,
-                            anim_phase_ref, 0, mode);
-                    if (hit_count == 0) {
-                        continue;
+                if (occupied == 0) {
+                    job = data_fd2_battle_runtime_char_array_ptr[teleport_char_idx].job_id;
+                    if (data_fd2_battle_runtime_char_array_ptr[teleport_char_idx].form_id == CHAR_DAKSE) {
+                        job = JOB_SWORDSMAN;
+                    }
+                    if (fd2_check_char_is_flying(teleport_char_idx) != 0) {
+                        job = JOB_DRAGON_KNIGHT;
+                    }
+                    move_cost = fd2_get_movement_cost_table_for_job((uint32)job);
+                    fd2_read_tile_attribute_at_pos(
+                        data_fd2_battle_cursor_world_x,
+                        data_fd2_battle_cursor_world_y, &tile);
+                    if (move_cost[tile.attr.terrain_class] != MOVEMENT_COST_IMPASSABLE) {
+                        return TARGET_RESULT_CONFIRMED;
                     }
                 }
-                return TARGET_RESULT_CONFIRMED;
+            } else if (mode != TARGET_SELECT_CANCEL_ONLY
+                       && data_fd2_battle_tile_map_ptr->tiles[
+                              data_fd2_battle_cursor_world_y * data_fd2_battle_map_width_tiles
+                              + data_fd2_battle_cursor_world_x].range_mark != BATTLE_TILE_NOT_IN_RANGE) {
+                if (mode == TARGET_SELECT_MARKED_TILE
+                    || fd2_scan_chars_within_manhattan_range(
+                           data_fd2_battle_cursor_world_x,
+                           data_fd2_battle_cursor_world_y,
+                           scan_range, 0, mode) != 0) {
+                    return TARGET_RESULT_CONFIRMED;
+                }
             }
-            continue;
-        }
-        if ((scancode == SCANCODE_Z || scancode == SCANCODE_KEYPAD_5)
-            && n_options != 0) {
-            target_iter = target_iter + 1;
-            if (target_iter == n_options) {
-                target_iter ^= n_options;
+        } else if ((scancode == SCANCODE_Z || scancode == SCANCODE_KEYPAD_5)
+                   && n_candidates != 0) {
+            candidate_idx++;
+            if (candidate_idx == n_candidates) {
+                /* Wraps to 0 with an XOR (0x1177E XOR ESI,EBP). */
+                candidate_idx ^= n_candidates;
             }
-            current_char_idx = pTarget_array[target_iter];
-            goto check_and_pan;
-        }
-        if (scancode == SCANCODE_UP) {
+            char_idx = candidates[candidate_idx];
+            goto pan_to_candidate;
+        } else if (scancode == SCANCODE_UP) {
+            /* Each arrow branch plays the sound itself: the original has
+             * one copy of the call that the other three jump to (0x11797),
+             * and the loop has no continue, so its test is at the bottom
+             * (0x117A9). */
             fd2_cursor_move_up();
+            fd2_play_sfx_with_handle(
+                (uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
         } else if (scancode == SCANCODE_DOWN) {
             fd2_cursor_move_down();
+            fd2_play_sfx_with_handle(
+                (uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
         } else if (scancode == SCANCODE_LEFT) {
             fd2_cursor_move_left();
+            fd2_play_sfx_with_handle(
+                (uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
         } else if (scancode == SCANCODE_RIGHT) {
             fd2_cursor_move_right();
-        } else {
-            continue;
+            fd2_play_sfx_with_handle(
+                (uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
         }
-        fd2_play_sfx_with_handle(
-            (uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
     }
+    return TARGET_RESULT_CANCELLED;
 }
 
 /* ----------------------------------------------------------------

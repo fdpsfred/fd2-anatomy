@@ -93,7 +93,7 @@ int fd2_wait_for_input_with_idle(void);
 int fd2_wait_for_input_dialog_with_blink(uint32 animated_cursor_mode);
 void fd2_wait_ticks_or_keypress_with_palette(uint32 max_ticks);
 int fd2_wait_for_input_v2(void);
-int /* enum target_select_result */ fd2_wait_for_action_target_input(int /* enum target_select_mode */ mode, uint32 n_options, uint8 *pTarget_array);
+int /* enum target_select_result */ fd2_wait_for_action_target_input(int /* enum target_select_mode */ mode, uint32 n_candidates, uint8 *candidates);
 int fd2_wait_input_with_dialog_repaint(uint32 sprite_groups, uint32 disabled_flags);
 void fd2_wait_input_with_status_panel_repaint(uint32 char_idx);
 int fd2_wait_input_with_chapter_dialog_blink(uint32 /* enum menu_panel_mode */ mode);
