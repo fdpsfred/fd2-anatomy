@@ -14769,33 +14769,25 @@ cursor pan at 0x33140 in fd2_chapter_05_init (tails merged by the
 compiler; the source writes every handler in full).
 
 === 0003396a [PLATE]
-fd2_chapter_25_init -- Chapter 25 (火焰的審判) init handler; dispatched via data_fd2_chapter_init_handler_table (no direct callers). The only chapter init that stages an earthquake set-piece.
+fd2_chapter_25_init @ 0x3396A
 
-Body:
-  __CHK(0x28)                                  // Watcom frame-size probe, not source
-  fd2_init_battle_state_for_chapter();
-  data_fd2_audio_status_effect_sfx_handle_ptr = 0;
-  data_fd2_audio_status_effect_sfx_handle_ptr = fd2_load_dat_resource("FDOTHER.DAT", 0, 0x58);  // quake sfx wave
-  fd2_pan_cursor_and_window(5, 0);
-  fd2_display_dialog_scene(data_fd2_current_chapter_text, 1, ...);   // dialog page 1
-  memset(data_fd2_large_game_state_buffer, 0, 0x25680);
+Opening scene of chapter 25 (CH25, 火焰的審判), the only chapter whose
+opening stages a quake. No parameters and no return value; reached
+only through entry CH25 of data_fd2_chapter_init_handler_table.
 
-  // 3x normal-magnitude shakes (0x14 frames) w/ 600ms holds, then 1 final 3x-magnitude shake (0x3C), no hold:
-  fd2_play_sfx_with_handle(handle,1,1); fd2_animate_screen_shake(0x14); delay(600);   // x3
-  fd2_play_sfx_with_handle(handle,1,1); fd2_animate_screen_shake(0x3C);
+Steps: set up the battle state, load sound bank
+FDOTHER_EARTHQUAKE_SFX_BANK of FDOTHER.DAT into
+data_fd2_audio_status_effect_sfx_handle_ptr, move the view window to
+tile (5, 0), dialog page 1, clear the whole battle work area, then four
+quakes, each playing sound 1 of the bank once and shaking the view: three
+shakes of 0x14 frames, each followed by a 600 ms pause, and a last
+shake of 0x3C frames (three times as long) with no pause. Then dialog
+page 2, pan the cursor to character slot 0 and stop and free the sound
+bank. No characters are placed and no portraits are loaded here.
 
-  fd2_display_dialog_scene(data_fd2_current_chapter_text, 2, ...);   // dialog page 2
-  fd2_pan_cursor_to_char(0);
-  fd2_play_and_free_status_effect_sfx();       // emitted as tail-JMP 0x33AA9 -> 0x1D4F6
-
-No char init / no portrait load (party carries over). Sole consumed CALL-result is the load_dat_resource wave handle (-> handle global, MOV [0x53B13],EAX); dialog-scene returns discarded.
-
-Linked handlers:
-  End:         fd2_chapter_25_end @ 0x24DF2
-  Post-action: fd2_chapter_25_post_action @ 0x20B14 (extra lose if char[0x10] dead -- 聖寇拉斯).
-
-void __cdecl, no params, void return.
-Source: src/field/chinit.c | Walkthrough SOT: assets/chapters/chapter_25.md
+The handle is set to 0 before the load and the load is given no old
+buffer to free, so a bank still held there is not freed (0x33979,
+0x33985). The last call is a tail jump in the original (0x33AA9).
 
 === 00033aae [PLATE]
 fd2_chapter_26_init @ 0x33AAE
