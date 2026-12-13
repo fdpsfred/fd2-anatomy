@@ -829,46 +829,61 @@ int fd2_ai_seek_optimal_position(uint32 char_idx, uint32 ctx)
 /* ----------------------------------------------------------------
  * fd2_ai_advance_to_nearest_team_target @ 0x13E9C
  *
- * Find nearest char matching team filter and walk toward it.
- * Returns 1 if walk succeeded, 0 otherwise.
+ * Walk the unit char_idx toward the nearest unit of the other side:
+ * the AI's last resort when it has nothing to attack and no better
+ * tile to seek (fd2_enemy_turn_action_dispatcher).
+ *
+ * team_selector is the walker's side as fd2_ai_walk_to_target_tile
+ * takes it: 0 looks for units whose team is not TEAM_ENEMY, any other
+ * value for TEAM_ENEMY units. It is passed on to the walk unchanged.
+ *
+ * Every entry of the runtime char array is scanned, without a check
+ * of CHARFLAG_DEAD, and the one with the smallest Manhattan distance
+ * to the walker is the target; of equally near units the first
+ * scanned wins.
+ *
+ * Returns 0 when no unit matches or the target stands on the walker's
+ * own tile. Otherwise the cursor overlay is switched off, the cursor
+ * pans to the walker, fd2_ai_walk_to_target_tile walks it toward the
+ * target's tile, and the overlay is set back to
+ * CURSOR_OVERLAY_CURSOR_ONLY; the result is 1 when the walk returned
+ * non-zero, else 0.
  * ---------------------------------------------------------------- */
 int fd2_ai_advance_to_nearest_team_target(uint32 char_idx,
-                                           uint32 team)
+                                           uint32 team_selector)
 {
+    const runtime_char *unit;
     uint32 self_x;
     uint32 self_y;
-    uint32 best_dist;
+    int best_dist;
     uint32 best_x;
     uint32 best_y;
     int moved;
-    int scan;
-    uint8 *pScan;
-    int taxi;
-    int walk_result;
+    int i;
+    uint32 x;
+    uint32 y;
+    int dist;
 
     best_dist = 0xFFFF;
     best_x = 0xFFFFFFFF;
-    best_y = 0;
     moved = 0;
-    self_x = (uint32)((uint8 *)data_fd2_battle_runtime_char_array_ptr
-           + char_idx * RUNTIME_CHAR_SIZE)[0];
-    self_y = (uint32)((uint8 *)data_fd2_battle_runtime_char_array_ptr
-           + char_idx * RUNTIME_CHAR_SIZE)[1];
+    /* best_y is not set here: it is only read after best_x has been
+     * set, and the original leaves its slot unset (0x13EAD-0x13EBD). */
+    unit = &data_fd2_battle_runtime_char_array_ptr[char_idx];
+    self_x = unit->pos_x;
+    self_y = unit->pos_y;
 
-    for (scan = 0; scan < (int)data_fd2_battle_runtime_char_count;
-         scan++) {
-        pScan = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-              + scan * RUNTIME_CHAR_SIZE;
-        if ((team == 0 && pScan[6] != 0) ||
-            (team != 0 && pScan[6] == 0)) {
-            taxi = abs((int)self_x - (int)(uint32)pScan[0])
-                 + abs((int)self_y - (int)(uint32)pScan[1]);
-            if (taxi < (int)best_dist) {
-                best_x = (uint32)pScan[0];
-                best_y = (uint32)pScan[1];
-                best_dist = (uint32)taxi;
-            }
-        }
+    for (i = 0; i < data_fd2_battle_runtime_char_count; i++) {
+        unit = &data_fd2_battle_runtime_char_array_ptr[i];
+        if (!((team_selector == 0 && unit->team != TEAM_ENEMY) ||
+              (team_selector != 0 && unit->team == TEAM_ENEMY))) continue;
+        x = unit->pos_x;
+        y = unit->pos_y;
+        dist = abs((int)self_x - (int)x) + abs((int)self_y - (int)y);
+        if (dist >= best_dist) continue;
+        best_x = x;
+        best_y = y;
+        best_dist = dist;
     }
 
     if (best_x == 0xFFFFFFFF) return 0;
@@ -876,9 +891,8 @@ int fd2_ai_advance_to_nearest_team_target(uint32 char_idx,
 
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     fd2_pan_cursor_to_char(char_idx);
-    walk_result = fd2_ai_walk_to_target_tile(
-        best_x, best_y, char_idx, team);
-    if (walk_result != 0) moved = 1;
+    if (fd2_ai_walk_to_target_tile(best_x, best_y, char_idx, team_selector) != 0)
+        moved = 1;
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
     return moved;
 }

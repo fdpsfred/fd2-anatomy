@@ -391,7 +391,7 @@ int fd2_scan_chars_along_line_with_team_filter(
     uint32 start_x, uint32 start_y, uint32 step_count,
     uint32 team_filter);
 int fd2_ai_seek_optimal_position(uint32 char_idx, uint32 team);
-int fd2_ai_advance_to_nearest_team_target(uint32 char_idx, uint32 team);
+int fd2_ai_advance_to_nearest_team_target(uint32 char_idx, uint32 team_selector);
 int fd2_ai_pass_turn_with_heal(uint32 char_idx);
 int fd2_ai_walk_to_target_tile(uint32 target_x, uint32 target_y, uint32 char_idx, uint32 team_selector);
 int fd2_compute_aoe_targets(uint32 center_x, uint32 center_y, uint32 out_buf,
