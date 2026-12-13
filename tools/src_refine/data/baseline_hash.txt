@@ -1,6 +1,6 @@
-f524cc95d09ae4d138b66a0c7a8920597066985dd7b0b767e547d1dc441eee14
+a3d7a75f1f5f538107660f08861f816139846b6cf18d3a7c2143d421acb395b0
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
-# 合併佇列寫入：主線合併 fd2_render_save_slot_grid 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_render_save_slot_grid` 的 commit 與它送件的機器碼比對。
+# 合併佇列寫入：主線合併 fd2_chapter_event_handler_13__ch5_boss_defeat 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_chapter_event_handler_13__ch5_boss_defeat` 的 commit 與它送件的機器碼比對。
 # ADVANCED 2026-12-09 (second): the merged stage-3 units looked at again under WPP386. Seven
 #   functions rewritten toward the original's instructions, behaviour unchanged:
 #   fd2_ai_score_item_use (0x1567E), fd2_blit_animated_tile_at_pos (0x12AC6),
