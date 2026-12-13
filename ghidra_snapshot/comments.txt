@@ -1268,20 +1268,18 @@ int32. The stored value comes from a second read after the loop
 No arguments and no return value.
 
 === 00013488 [PLATE]
-fd2_walk_path_animation_loop(char_idx, path_buf, step_count) — animate a character walking along a pre-computed direction-byte path.
+fd2_walk_path_animation_loop @ 0x13488
 
-Body:
-  __CHK(0x18);
-  for i = 0; i < step_count; i++:
-    switch (path_buf[i]):
-      case 0: fd2_walk_step_down(char_idx);
-      case 1: fd2_walk_step_left(char_idx);
-      case 2: fd2_walk_step_up(char_idx);
-      case 3: fd2_walk_step_right(char_idx);
+Walks unit char_idx along a path of step_count direction bytes at
+path_buf, one fd2_walk_step_* call (one tile, fully animated) per
+byte. The bytes are enum facing codes written by the path search:
+FACING_DOWN steps down, FACING_LEFT left, FACING_UP up, and any other
+value (FACING_RIGHT, or anything above it) steps right.
 
-Each step is a 6-frame slide animation (~330ms at 18.2Hz). Used for player movement after tile-target selection + AI walk pathfinding output.
-
-All walk_step_* callees take char_idx as a stack argument (PUSH ESI + ADD ESP 4); ESI is just the cached char_idx in this caller's local frame.
+step_count is compared signed, so 0 or a negative count walks no
+steps. char_idx is passed unchanged to every step and is not range
+checked. Callers: fd2_ai_walk_to_target_tile and
+fd2_player_action_menu_loop. No return value.
 
 === 000134e4 [PLATE]
 fd2_clear_all_chars_facing @ 0x134E4

@@ -282,7 +282,7 @@
     var Stack[-0x18]:1 | /byte | saved_pos_x
     var Stack[-0x1c]:4 | /uint | frame_iter
 00013460 | 0x28 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_wait_one_bios_tick(void)
-00013488 | 0x5c | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_walk_path_animation_loop(uint param_1, uint param_2, uint param_3)
+00013488 | 0x5c | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_walk_path_animation_loop(uint char_idx, uint path_buf, uint step_count)
     var EAX:4 | /uint | step_dir
     var EBX:4 | /uint | step_iter
 000134e4 | 0x2e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_clear_all_chars_facing(void)
