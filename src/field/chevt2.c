@@ -1020,39 +1020,36 @@ void fd2_chapter_event_handler_46__ch28_dialog_with_state(uint32 event_arg)
  * fd2_chapter_event_handler_47__ch28_mech_defeat_seq @ 0x35B6B
  *   (0 direct callers; dispatch table @ 0x51B91, entry @ 0x51CAD)
  *
- * LIVE (ch28) -- reached via the FDFIELD kill-drop path (not a turn-event /
- * tile-step hook, which is why earlier hook-only scans mislabeled it unref/cut).
- * ch28 char_spawn_records[0..1] = the mech squad (機甲隊長, enemy_data 48,
- * char_id 0x74, lv33, x2) each carry pickup_kind=2 param=0x47, so each mech's
- * death dispatches consequence[0x47]. Category: state-machine mutator
- * (post-trigger). Dispatch-table signature is 1-arg cdecl
- * (void fn(uint event_arg)); this handler does not read the arg.
+ * Entry 0x47 of data_fd2_chapter_event_handler_table. Chapter 28 reaches
+ * it through a kill drop: the chapter's first two char spawn records are
+ * the two MECH_CAPTAINs (enemy_data 48, char_id 0x74), each with drop kind
+ * DROP_EVENT and param 0x47, so fd2_process_battle_drop_entries calls this
+ * handler each time one of them dies. The handler does not read its
+ * argument.
  *
- * Effect: priming counter at tile_event_consumed_flags[0x13]. Only on the 2nd+
- * invocation (when flags[0x13] is already non-zero) does it show dialog page 2
- * and then mass-kill every runtime_char slot from index 0x14 to the end; the
- * first invocation merely advances the counter 0 -> 1. In every case the byte
- * counter flags[0x13] is then incremented by 1 (8-bit INC byte ptr) so
- * consecutive calls accumulate.
+ * Byte 0x13 of the tile-event flags block counts these deaths. When the
+ * first captain dies the count is still 0 and the handler only raises it
+ * to 1. When the second one dies it shows dialog page 2 (the captain's
+ * "control system shutting down" line) and sets every runtime_char from
+ * slot 0x14 to the end to 0 HP. Chapter 28 starts with 20 party slots, so
+ * slot 0x14 is the first enemy and the whole enemy force falls. The count
+ * is raised by 1 on both paths.
  *
- * The gate byte is read as a single char (binary CMP byte ptr [flags+0x13],0)
- * and the post-advance is a byte increment (INC byte ptr [flags+0x13]); the
- * (uint8) truncation on the advance reproduces that 8-bit arithmetic exactly.
- * Stack frame 0x28 (__CHK) is the Watcom stack-probe prologue and carries no
- * source-level semantics.
+ * The count is a byte: the original tests it with CMP byte ptr [EAX+0x13],0
+ * (0x35B7A) and raises it with INC byte ptr [EAX+0x13] (0x35BB6). The test
+ * is written as a plain truth test because that form gives the byte CMP;
+ * "!= 0" gives MOVZX and TEST, with the same result.
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_47__ch28_mech_defeat_seq(uint32 event_arg)
 {
     (void)event_arg;
 
-    if (*(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x13) != 0) {
+    if (data_fd2_field_map_tile_event_consumed_flags_ptr[0x13]) {
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 2, SCREEN_BASE, SCREEN_PITCH,
                                  DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         fd2_kill_runtime_chars_from_index_to_end(0x14);
     }
-
-    *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x13) =
-        (uint8)(*(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x13) + 1);
+    data_fd2_field_map_tile_event_consumed_flags_ptr[0x13]++;
 }
 
 /* ----------------------------------------------------------------
