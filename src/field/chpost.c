@@ -103,7 +103,7 @@ void fd2_chapter_12_post_action(uint32 event_arg)
 /* ----------------------------------------------------------------
  * fd2_chapter_13_post_action @ 0x20765  (dispatched, 0 direct callers)
  *
- * Chapter 13 (Battle of Hasmir) turn-cycle post-action handler. Reached
+ * Chapter 13 (哈斯米爾之戰) turn-cycle post-action handler. Reached
  * only through data_fd2_chapter_post_action_handler_table[12] (entry
  * @ 0x51B49), indexed by data_fd2_chapter_current_chapter_id. Every
  * dispatch site pushes one cdecl argument and cleans it afterwards; the
@@ -113,10 +113,10 @@ void fd2_chapter_12_post_action(uint32 event_arg)
  * conditions. Each one overwrites data_fd2_battle_end_code with
  * BATTLE_END_DEFEAT and shows its own page of the chapter text:
  *
- *   1. All 12 allied elves in runtime_char slots 0xF..0x1A are dead:
+ *   1. All 12 allied 精靈 in runtime_char slots 0xF..0x1A are dead:
  *      page 10. The loop never exits early; it only records whether
  *      any of the 12 is still alive.
- *   2. The turn counter is above 5 and runtime_char slot 0x3B (Hawat,
+ *   2. The turn counter is above 5 and runtime_char slot 0x3B (哈瓦特,
  *      who arrives as a reinforcement at the end of the player's turn 4)
  *      is dead: page 2. The turn compare is signed (JLE @ 0x207DC),
  *      matching the int32 counter.
@@ -139,7 +139,7 @@ void fd2_chapter_13_post_action(uint32 event_arg)
 
     fd2_check_battle_end_condition();
 
-    /* elves: runtime_char slots 0xF..0x1A */
+    /* 精靈: runtime_char slots 0xF..0x1A */
     for (i = 0; i < 0xC; i++) {
         if (fd2_check_char_is_dead(i + 0xF) == 0) {
             any_elf_alive = 1;
@@ -152,7 +152,7 @@ void fd2_chapter_13_post_action(uint32 event_arg)
                                  DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     }
 
-    /* slot 0x3B = Hawat */
+    /* slot 0x3B = 哈瓦特 */
     if (data_fd2_battle_turn_counter > 5 && fd2_check_char_is_dead(0x3B) != 0) {
         data_fd2_battle_end_code = BATTLE_END_DEFEAT;
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 2, SCREEN_BASE, SCREEN_PITCH,
