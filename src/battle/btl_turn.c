@@ -912,30 +912,33 @@ void fd2_process_battle_drop_entries(uint32 recipient_idx,
 /* ----------------------------------------------------------------
  * fd2_roll_stat_gain_and_show_message @ 0x1E529 (2 callers)
  *
- * Level-up / promotion single-stat gain roll + on-screen message.
- * Callers: fd2_process_xp_and_level_up_for_char (x5 stat slots),
- * fd2_execute_class_promotion_with_dialog (x5 promotion bonuses).
+ * Roll the gain of one stat for a level-up or a promotion, and when the
+ * gain is not 0 show its message and add it to the stat. The 2 calling
+ * functions call it once per stat (10 call sites): AP, DP, DX, max HP and
+ * max MP, each with the matching stat_growth_range of the
+ * character_growth record and the matching message page:
+ *   fd2_process_xp_and_level_up_for_char   (0x1E45F-0x1E4C7, per level)
+ *   fd2_execute_class_promotion_with_dialog (0x31699-0x316F1)
  *
- * growth_pair is a 2-byte char_growth_entry stat field: byte[0] = min
- * gain, byte[1] = max gain + 1. So the rolled gain spans [min, max]:
- *   min_gain   = growth_pair[0]
- *   range      = growth_pair[1] - growth_pair[0]   (= max+1 - min)
- *   rand_extra = (range != 0) ? fd2_advance_rng_state() % range : 0
- *   gain (data_fd2_dialog_last_action_value_param) = min_gain + rand_extra
+ * gain = growth_pair->min + (fd2_advance_rng_state() % range), where
+ * range = growth_pair->max - growth_pair->min; the roll is skipped (no RNG
+ * draw) when range is 0. Both bytes are zero-extended and the remainder is
+ * a signed IDIV, so the gain lies in [min, max - 1]. The gain is stored in
+ * data_fd2_dialog_last_action_value_param, which the message page prints
+ * through DIALOG_OP_EMBED_NUMBER.
  *
- * Only when gain != 0 is the message shown and the gain applied:
- *   - row_idx 3 is the 4th (bottom) row; scroll up one and use row 2.
- *   - render the FDTXT page dialog_text_id at row_idx * 0x17C0 + 0xA951F.
- *   - *(int16 *)stat_ptr += gain (low 16 bits).
- *   - row_idx++ (advance to the next message row).
- * Returns the next row index (unchanged when gain == 0).
- *
- * NOTE (Ghidra EAX-tracking bug): the decompiler dropped the
- * fd2_advance_rng_state() return value and rendered the modulo dividend
- * as growth_pair. The assembly (CALL 0x4E893 then MOV EDX,EAX; SAR;
- * IDIV ESI) shows the dividend is the RNG result. Encoded as such.
+ * When the gain is not 0:
+ *   - row_idx PORTRAIT_DIALOG_TEXT_LAST_LINE (the bottom one of the four
+ *     text lines) scrolls the portrait dialog text up one line and writes
+ *     on the line above it instead;
+ *   - the FDTXT entry 0 page dialog_text_id is drawn on text line row_idx
+ *     of the right portrait dialog box;
+ *   - *stat_ptr += gain (16-bit add);
+ *   - row_idx advances to the next line.
+ * Returns the line for the next message (row_idx unchanged when the gain
+ * is 0).
  * ---------------------------------------------------------------- */
-int fd2_roll_stat_gain_and_show_message(short *stat_ptr, const stat_growth_range *growth_pair,
+int fd2_roll_stat_gain_and_show_message(int16 *stat_ptr, const stat_growth_range *growth_pair,
                                         uint32 dialog_text_id, int row_idx)
 {
     int min_gain;
@@ -950,21 +953,23 @@ int fd2_roll_stat_gain_and_show_message(short *stat_ptr, const stat_growth_range
         rand_extra = (int)fd2_advance_rng_state() % range;
     }
     gain = min_gain + rand_extra;
-    data_fd2_dialog_last_action_value_param = (uint32)gain;
+    data_fd2_dialog_last_action_value_param = gain;
 
     if (gain != 0) {
         if (row_idx == PORTRAIT_DIALOG_TEXT_LAST_LINE) {
-            row_idx = 2;
+            row_idx = PORTRAIT_DIALOG_TEXT_LAST_LINE - 1;
             fd2_scroll_portrait_dialog_text_up_one_line();
         }
         fd2_clear_keyboard_buffer();
         fd2_display_dialog_scene(
             (uint32)data_fd2_all_game_text_ptr, dialog_text_id,
-            (uint32)row_idx * 0x17C0 + PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119),
+            (uint32)row_idx * (DIALOG_LINE_HEIGHT * SCREEN_PITCH)
+                + PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119),
             SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
             DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-        *(int16 *)stat_ptr = (int16)(*(int16 *)stat_ptr +
-            (int16)data_fd2_dialog_last_action_value_param);
+        /* The gain is read back from the global, not from the local
+         * (0x1E5AB MOV AX,[0x53AE1]). */
+        *stat_ptr = (int16)(*stat_ptr + (int16)data_fd2_dialog_last_action_value_param);
         row_idx++;
     }
     return row_idx;
