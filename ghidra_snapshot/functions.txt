@@ -706,18 +706,15 @@
     var Stack[-0x1c]:16 | /byte[16] | menu_state
     var Stack[-0x2c]:16 | /byte[16] | menu_options
 0001728c | 0x15b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_game_options_menu_loop(void)
-    var DF:1 | /byte | loop_dir_flag
-    var EAX:4 | /uint | pSrc_or_aux
-    var ECX:4 | /uint | input_or_iter
-    var ECX:4 | /uint | tmp_ecx
-    var EDI:4 | /uint | pDst
-    var EDX:4 | /uint | tmp_edx
-    var ESI:4 | /uint | pSrc_state
-    var Stack[-0x10]:4 | /uint | menu_slot_3_other
-    var Stack[-0x14]:4 | /uint | menu_slot_2_speed
-    var Stack[-0x18]:4 | /uint | menu_slot_1_SE
-    var Stack[-0x1c]:4 | /uint | menu_slot_0_BGM
-    var Stack[-0x2c]:16 | /byte[16] | menu_state
+    var EAX:4 | /fd2/ui_menu/menu_select_result | input_result
+    var ECX:4 | /int | groups_count
+    var ECX:4 | /undefined4 | disabled_count_or_volume
+    var EDI:4 | /undefined4 | groups_dst
+    var EDI:4 | /int *32 | disabled_dst
+    var ESI:4 | /undefined4 | groups_src
+    var ESI:4 | /int *32 | disabled_src
+    var Stack[-0x1c]:16 | /int[4] | sprite_groups
+    var Stack[-0x2c]:16 | /int[4] | slot_disabled
 000173e7 | 0x35 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_select_first_enabled_menu_slot(int * menu_state)
 0001741c | 0x18d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_open_settings_dialog_with_slide(uint menu_options, uint menu_state)
     var EAX:4 | /uint | tmp_ecx
