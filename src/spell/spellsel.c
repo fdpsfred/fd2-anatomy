@@ -101,69 +101,79 @@ void fd2_grant_spell_to_char(uint32 char_idx, uint32 spell_id)
 
 /* ----------------------------------------------------------------
  * fd2_draw_spell_selection_list(caster_idx, highlighted_idx, render_buf)
- *   @ 0x1ceed
+ *   @ 0x1ceed  (3 callers)
  *
- * Draw the battle spell-picker as a 4-column list into render_buf.
- * fd2_build_usable_spell_list enumerates the caster's learned spell ids
- * into a local array, and each one is laid out into a grid cell:
+ * Draw the spell list of a character into render_buf (pitch
+ * SCREEN_PITCH): every learned spell, in ascending spell id order, gets
+ * one cell with its name, the MP label and its MP cost.
  *
- *   row_pixel       = (spell_iter % 4) * 0x16          (4 spells per row)
- *   col_addr_offset = render_buf + (spell_iter / 4) * 100 + 0x12
- *   color           = (spell_iter == highlighted_idx) ? 0xC9 : 0xCD
- *                     (highlighted: yellow / normal: red)
+ * caster_idx      = index into the runtime_char array; the spells are
+ *                   listed by fd2_build_usable_spell_list.
+ * highlighted_idx = list index of the cell whose name is drawn in
+ *                   DIALOG_TEXT_SELECTED_FILL_COLOR; every other name is
+ *                   DIALOG_TEXT_FILL_COLOR. SPELL_LIST_NO_HIGHLIGHT
+ *                   matches no cell.
+ * render_buf      = address the cell positions are added to.
  *
- * Per cell three things are drawn:
- *   - spell name text: page id = spell_id + 0x1B9 into _all_game_text,
- *     at (row_pixel + 0x67) * 320 + col_addr_offset, glyph fill colour = color.
- *   - MP icon sprite 0x5C from the ui/anim sheet, at
- *     col_addr_offset + 0x32 + (row_pixel + 0x6C) * 320.
- *   - MP cost as a 2-digit number, read from the spell effect record
- *     (*(byte*)(pSpell + 5)), at col_addr_offset + 0x49 + (row_pixel +
- *     0x6C) * 320.
+ * Layout: cells fill a column top to bottom, 4 per column, and the
+ * columns continue to the right. Cell n lies in column n / 4 at
+ * x = 0x12 + column * 100 and in row n % 4 with its name at
+ * y = 0x67 + row * 0x16; the MP label (UI sprite UI_SPRITE_SPELL_LIST_MP
+ * from data_fd2_ui_anim_sprite_sheet_ptr) is drawn 5 rows lower at
+ * x + 0x32, and spell_effect.mp_cost as 2 green digits at x + 0x49.
+ * Nothing limits the number of columns.
  *
- * "usable" is a conventional name: build_usable_spell_list lists only
- * learned spells; whether MP is sufficient (selectable vs greyed) is
- * checked live by fd2_spell_select_input_loop.
+ * The list shows learned spells only: whether the caster has enough MP is
+ * checked by fd2_spell_select_input_loop when a spell is picked.
  *
- * The spell_iter / 4 and % 4 are signed divisions in the binary; spell_iter
- * is a non-negative loop counter so the (int) casts only pin the codegen.
+ * spell_ids has room for 32 ids, and fd2_build_usable_spell_list does not
+ * limit how many it writes.
  *
- * Cdecl, 3 stack params; void return. The binary's __CHK(0x5C) stack-probe
- * prologue is compiler-generated and omitted here.
+ * Cdecl, 3 stack params; returns void.
  * ---------------------------------------------------------------- */
 void fd2_draw_spell_selection_list(uint32 caster_idx, uint32 highlighted_idx,
                                    uint32 render_buf)
 {
-    uint8  spell_id_list[32];
+    uint8  spell_ids[32];
     int    spell_count;
-    int    spell_iter;
-    uint32 row_pixel;
+    int    cell;
+    int    cell_x;
+    int    name_y;
+    uint32 mp_row;
     uint32 color;
-    uint32 col_addr_offset;
-    uint32 row_y;
-    const spell_effect *pSpell;
+    const spell_effect *effect;
 
-    spell_count = fd2_build_usable_spell_list(caster_idx, (uint32)spell_id_list);
+    spell_count = fd2_build_usable_spell_list(caster_idx, (uint32)spell_ids);
 
-    for (spell_iter = 0; spell_iter < spell_count; spell_iter = spell_iter + 1) {
-        row_pixel = (spell_iter % 4) * 0x16;
-        color = ((uint32)spell_iter == highlighted_idx) ? DIALOG_TEXT_SELECTED_FILL_COLOR
-                                                         : DIALOG_TEXT_FILL_COLOR;
-        col_addr_offset = render_buf + (spell_iter / 4) * 100 + 0x12;
+    for (cell = 0; cell < spell_count; cell++) {
+        /* cell is an int, so the column and row come from a signed division
+         * and remainder (0x1CFAE-0x1CFCF). */
+        cell_x = (cell / 4) * 100 + 0x12;
+        name_y = (cell % 4) * 0x16 + 0x67;
+        /* Default first, then override: the original loads 0xCD before the
+         * comparison and 0xC9 only when it matches (0x1CFD7-0x1CFE6). */
+        color = DIALOG_TEXT_FILL_COLOR;
+        if ((uint32)cell == highlighted_idx) {
+            color = DIALOG_TEXT_SELECTED_FILL_COLOR;
+        }
 
+        /* render_buf + cell_x is written out in every call instead of being
+         * kept in a variable: the original adds it inside the loop body
+         * (0x1CF26-0x1CF2A) and keeps cell_x itself in EBX. */
         fd2_display_dialog_scene(
-            (uint32)data_fd2_all_game_text_ptr, spell_id_list[spell_iter] + GAME_TEXT_SPELL_NAME_BASE,
-            (row_pixel + 0x67) * 0x140 + col_addr_offset, SCREEN_PITCH, color,
+            (uint32)data_fd2_all_game_text_ptr, spell_ids[cell] + GAME_TEXT_SPELL_NAME_BASE,
+            name_y * SCREEN_PITCH + (render_buf + cell_x), SCREEN_PITCH, color,
             DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
 
-        row_y = (row_pixel + 0x6c) * 0x140;
-        fd2_blit_sheet_sprite_at_offset(col_addr_offset + 0x32 + row_y, SCREEN_PITCH,
+        mp_row = (name_y + 5) * SCREEN_PITCH;
+        fd2_blit_sheet_sprite_at_offset(render_buf + cell_x + 0x32 + mp_row, SCREEN_PITCH,
                                         data_fd2_ui_anim_sprite_sheet_ptr,
                                         UI_SPRITE_SPELL_LIST_MP);
 
-        pSpell = fd2_get_spell_effect_entry((int)spell_id_list[spell_iter]);
-        fd2_render_decimal_number_to_buffer(col_addr_offset + 0x49 + row_y,
-                                            SCREEN_PITCH, (uint32)pSpell->mp_cost, UI_SPRITE_DIGITS_GREEN, 2);
+        effect = fd2_get_spell_effect_entry((int)spell_ids[cell]);
+        fd2_render_decimal_number_to_buffer(render_buf + cell_x + 0x49 + mp_row, SCREEN_PITCH,
+                                            (uint32)effect->mp_cost,
+                                            UI_SPRITE_DIGITS_GREEN, 2);
     }
 }
 
