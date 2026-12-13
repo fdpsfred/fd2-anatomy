@@ -212,10 +212,30 @@ void fd2_cursor_move_left(void)
 /* ----------------------------------------------------------------
  * fd2_pan_cursor_to_tile_animated @ 0x12CEA  (15 callers)
  *
- * Animated pan: step cursor one tile per frame, X first then Y.
+ * Moves the battle cursor tile by tile to map tile (target_x, target_y)
+ * so the player sees it travel there. fd2_pan_cursor_to_char, the
+ * player's action and command menus, the AI item and spell actions,
+ * the teleport spell, dialog openings and chapter cutscenes call it.
+ *
+ * The frame is composited once first. Then the cursor steps along the
+ * X axis until its map column is target_x, and after that along the Y
+ * axis until its map row is target_y; each step is one call of
+ * fd2_cursor_move_left / _right / _up / _down, which scroll the view
+ * when the cursor nears its edge. After each step the function waits
+ * one BIOS tick unless the cursor overlay mode is CURSOR_OVERLAY_NONE
+ * or CURSOR_OVERLAY_CLEAR_MARK, and clears the keyboard buffer, so
+ * keys pressed during the pan are dropped. The overlay mode is read
+ * again after every step.
+ *
+ * The targets are compared signed with the cursor's map position and
+ * are not clamped to the map. The cursor moves stop at the map edge,
+ * so with a target outside the map the loop would not end.
+ *
+ * No return value.
  * ---------------------------------------------------------------- */
 void fd2_pan_cursor_to_tile_animated(int target_x, int target_y)
 {
+    /* 0: the palette cycle animation advances with this frame. */
     fd2_composite_battle_frame(0);
     while (target_x != (int)data_fd2_battle_cursor_world_x) {
         if (target_x < (int)data_fd2_battle_cursor_world_x) {
