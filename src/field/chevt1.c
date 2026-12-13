@@ -409,44 +409,31 @@ void fd2_chapter_event_handler_07__ch13_dialog_with_state(uint32 event_arg)
 
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_08__ch13_first_time @ 0x34DCD
- *   — Chapter 13 tile-step event slot 0 (tile-step event_type 0x01),
- *     dispatched as idx 0x08 of the per-event handler table at 0x51B91.
  *
- * first-time-gated tile-step item pickup. The dispatch arg is the id of
- * the char who stepped onto the trigger tile; the beat fires only when the
- * lord (char 0) steps on it, the lord's inventory is not full, and the
- * trigger has not yet been consumed. When all three gates pass it gives the
- * lord item id 0x59, shows dialog page 0xB, and consumes the trigger so it
- * runs at most once. The three gates are: stepping_char_id == 0,
- * fd2_count_occupied_inventory_slots(0) != INVENTORY_SLOT_COUNT (the count of the lord's used
- * slots — 8 means full), and tile-event slot [0x10] == 0. No RNG, no numeric
- * computation; the only CALL-return value used is the slot count.
+ * Chapter 13 hidden item (勇者徽章, the walkthrough's tile (24, 5)): when
+ * the unit in runtime_char slot 0 ends up on the event tile, its
+ * inventory still has a free slot and the event has not run yet, give it
+ * ITEM_HERO_BADGE, show dialog page 0xB and set byte 0x10 of the
+ * tile-event flags block to 1, so the item is given only once. In every
+ * other case nothing happens and the event stays available.
  *
- * void __cdecl(uint stepping_char_id) per the tile-step dispatch hooks: the
- * stepping char id arrives as a single stack arg (the table at 0x51B91 is
- * uniform 1-arg cdecl, but tile-step slots pass the stepping char id rather
- * than the unread turn-event arg). EBX is not touched; the __CHK(0x28)
- * stack-probe prologue is compiler-injected and omitted here. Inside the
- * char-0 gate stepping_char_id is provably 0, so it is the value passed to
- * both inventory calls (matching the original's PUSH of the stack arg).
- *
- * The pointer global data_fd2_field_map_tile_event_consumed_flags_ptr holds
- * the base of the 0x20-byte tile-event consumed-flags block; this handler's
- * trigger is byte [0x10] of that block (read as the gate, written 1 to
- * consume).
- *
- * Walkthrough SOT: chapters/chapter_13.md
+ * Runs as idx 0x08 of the per-event handler table at 0x51B91 when a unit
+ * finishes its step or action on a tile whose step_events entry names
+ * this handler (fd2_check_tile_event_post_action). The callers pass the
+ * acting unit's runtime_char slot index; char_idx is that slot index, not
+ * a char_id, and slot 0 is compared by index only. The original pushes
+ * the argument itself (0x34DDE, 0x34DFE), so both inventory calls take
+ * char_idx rather than a literal 0.
  * ---------------------------------------------------------------- */
-void fd2_chapter_event_handler_08__ch13_first_time(uint32 stepping_char_id)
+void fd2_chapter_event_handler_08__ch13_first_time(uint32 char_idx)
 {
-    if (stepping_char_id == 0) {
-        if (fd2_count_occupied_inventory_slots(stepping_char_id) != INVENTORY_SLOT_COUNT &&
-            *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x10) == 0) {
-            fd2_add_item_to_inventory(stepping_char_id, ITEM_HERO_BADGE);
-            fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0xB, SCREEN_BASE, SCREEN_PITCH,
-                                     DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-            *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x10) = 1;
-        }
+    if (char_idx == 0 &&
+        fd2_count_occupied_inventory_slots(char_idx) != INVENTORY_SLOT_COUNT &&
+        data_fd2_field_map_tile_event_consumed_flags_ptr[0x10] == 0) {
+        fd2_add_item_to_inventory(char_idx, ITEM_HERO_BADGE);
+        fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0xB, SCREEN_BASE, SCREEN_PITCH,
+                                 DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+        data_fd2_field_map_tile_event_consumed_flags_ptr[0x10] = 1;
     }
 }
 
