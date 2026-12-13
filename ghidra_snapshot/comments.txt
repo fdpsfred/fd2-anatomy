@@ -13636,75 +13636,33 @@ the returned count wraps at 256, and each entry is the low byte of
 the slot number. The slot loop compares signed (JGE at 0x30A21).
 
 === 00030a47 [PLATE]
-fd2_render_promote_members_grid(uint candidate_count, uint surface_offset, uint highlight_idx, byte *candidate_idx_list) -> void  [__cdecl]
+fd2_render_promote_members_grid @ 0x30A47  (1 caller)
 
-Render the church-revive candidate grid -- up to 3 visible chars showing portrait + char
-name + archetype + job + per-job revive price (5-digit decimal).
+Draws the member list of the church's revive panel: one column of up
+to MENU_PORTRAIT_ROW_VISIBLE_CELLS rows, each showing a fallen
+member's portrait, name, race and job and the revive price with a coin
+before it. Sole caller: fd2_revive_member_select_loop @ 0x30C22, which
+draws it into its slide-in buffer and redraws it on the screen after
+every cursor move. Class promotion draws its own list with
+fd2_render_promote_candidates_grid @ 0x31019.
 
-Caller: fd2_revive_member_select_loop @ 0x30C22 (the in-grid Up/Down cursor loop of the
-church-revive picker). Used ONLY by the church-revive flow; class promotion has its own grid
-fd2_render_promote_candidates_grid @ 0x31019 (shows the post-promotion target job, not a price).
+candidate_count members are listed in candidate_idx_list, a byte array
+of runtime_char indices; row i shows entry data_fd2_ui_menu_scroll_offset
++ i. The row whose list position equals highlight_idx (the caller's
+cursor) gets its text in DIALOG_TEXT_SELECTED_FILL_COLOR. surface_offset
+is the top-left of the SCREEN_PITCH-wide target (screen or buffer).
 
-=== Blink-frame mapping ===
-
-  blink_frame = (chapter_dialog_subframe_counter @ [0x54153] == 3) ? 1 : counter
-                                                                        // 0,1,2,3 -> 0,1,2,1
-
-=== Visible cap ===
-
-  draw_count = min(3, candidate_count)                                  // 3-visible viewport
-
-=== Per-visible char render (iter = 0..draw_count-1) ===
-
-  char_idx = candidate_idx_list[current_menu_scroll_offset + iter]
-  row_y_off = iter * 0x1A
-
-  // Portrait (24x24 with bg fill):
-  fd2_tile_blit_24x24_with_dialog_bg_fill(
-      _portrait_sprite_cache @ [0x53A61] + portrait_offset_table[char_idx*0x30 + blink_frame*4],
-      surface_offset + 0x0E + (row_y_off + 0x75) * 0x140,
-      0x140)
-
-  // Selection highlight glyph:
-  border_glyph = (current_menu_scroll_offset + iter == highlight_idx) ? 0xC9 : 0xCD
-
-  // Three FDTXT-driven labels (char name, archetype, job):
-  text_col_x = surface_offset + (row_y_off + 0x79) * 0x140
-  fd2_display_dialog_scene(_all_game_text, char.bChar_id + 1,
-                            text_col_x + 0x28, 0x140, border_glyph, 0x4C, 0, 0, 0)
-                                                                       // FDTXT idx = char_id + 1
-  fd2_display_dialog_scene(_all_game_text, char.bArchetype_flag + 0x8C,
-                            text_col_x + 0x82, 0x140, border_glyph, 0x4C, 0, 0, 0)
-                                                                       // FDTXT archetype name
-  fd2_display_dialog_scene(_all_game_text, char.bJob_id + 0x96,
-                            text_col_x + 0xAF, 0x140, border_glyph, 0x4C, 0, 0, 0)
-                                                                       // FDTXT job name
-
-  // Price + gold icon:
-  price_y = surface_offset + (row_y_off + 0x7D) * 0x140
-  fd2_blit_sheet_sprite_at_offset(price_y + 0xDC, 0x140, chapter_intro_sprite_atlas, 0x0F)
-                                                                       // coin icon
-  price = char.bLevel * cost_table[(char.bJob_id - 1)]                 // wPrice = level x per-job cost
-  fd2_render_decimal_number_to_buffer(price_y + 0xE4, 0x140, price, 0x77, 5)
-                                                                       // orange 5-digit
-
-  Asm form @ 0x30B5A: DEC of bJob_id, then MOVSX word ptr [(bJob_id-1)*2 + 0x5266B].
-  The confirm / charge path fd2_run_revive_menu_main @ 0x30EE1 computes the SAME price from
-  the SAME effective address, but with the -1 folded into the displacement
-  ([bJob_id*2 + 0x52669], where 0x52669 == cost_table - 2). The listed price and the charged
-  price are therefore identical by construction -- see that fn's plate for why the folded
-  base must not be transcribed as an index into the preceding symbol.
-
-=== Globals touched ===
-
-[0x53A45]  runtime_char_array              Reads bJob_id / bLevel / bChar_id / bArchetype_flag.
-[0x53A61]  _portrait_sprite_cache          Source of 24x24 portraits with blink variants.
-[0x53A7D]  _all_game_text                  FDTXT.DAT base for char/archetype/job names.
-[0x54147]  chapter_intro_sprite_atlas       Source of money icon sprite.
-[0x54153]  chapter_dialog_subframe_counter  Blink-frame cycler.
-[0x5266B]  per_job_revive_or_promote_cost_table  int16 cost-multiplier per job-id (1..0x1A).
-
-System=ui_menu (church-revive candidate grid renderer; per-job-priced, 3-visible viewport).
+Row i has its top at y = 0x75 + i * MENU_LIST_ROW_HEIGHT:
+  - portrait at x = 0x0E, from the member's portrait cache slot (cache
+    slot = runtime_char index); the animation step 0,1,2,3 of
+    data_fd2_chapter_intro_dialog_subframe_anim_counter shows frames
+    0,1,2,1;
+  - on line y + 4: name (FDTXT page char_id + 1) at x = 0x28, race at
+    x = 0x82, job at x = 0xAF;
+  - on line y + 8: coin sprite MENU_SCREEN_SPRITE_GOLD at x = 0xDC and
+    the price, 5 yellow digits, at x = 0xE4. The price is level times
+    the job's entry of data_fd2_ui_per_job_revive_or_promote_cost_table,
+    the same price fd2_run_revive_menu_main charges.
 
 === 00030c22 [PLATE]
 fd2_promote_members_select_loop(uint candidate_count, byte *candidate_idx_list) -> int  [__cdecl]

@@ -2659,16 +2659,20 @@
     var EAX:4 | /undefined4 | is_dead
     var EBX:4 | /int | slot
     var Stack[-0xc]:1 | /byte | count
-00030a47 | 0x1db | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_promote_members_grid(uint param_1, uint param_2, uint param_3, int char_count)
-    var BL:1 | /byte | border_glyph
-    var EAX:4 | /uint | sprite_id
-    var EAX:4 | /uint | row_off_or_price
-    var EBP:4 | /uint | col_off
+00030a47 | 0x1db | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_promote_members_grid(uint candidate_count, uint surface_offset, uint highlight_idx, uchar * candidate_idx_list)
+    var BL:1 | /byte | text_color
+    var EAX:4 | /uint | name_page
+    var EAX:4 | /uint | row_offset
+    var EBP:4 | /uint | text_line
+    var EBX:4 | /undefined4 | price_line
     var EBX:4 | /uint | char_idx
-    var EDI:4 | /uint | iter
+    var EDI:4 | /uint | row
     var HASH:3f6ffad202:4 | /uint | rt_chars
     var HASH:5f65b09710:1 | /byte | job_id
     var HASH:5fe4adf350:1 | /byte | level
+    var Stack[-0x14]:4 | /undefined4 | row_top
+    var Stack[-0x18]:4 | /undefined4 | job_cost_idx
+    var Stack[-0x1c]:4 | /undefined4 | level_factor
     var Stack[-0x20]:4 | /uint | blink_frame
     var Stack[-0x24]:4 | /uint | draw_count
 00030c22 | 0x1a1 | __cdecl | USER_DEFINED | 0x0 | - | - | menu_select_result __cdecl fd2_revive_member_select_loop(uint candidate_count, byte * candidate_idx_list)
