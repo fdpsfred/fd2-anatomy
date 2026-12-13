@@ -15323,13 +15323,23 @@ dispatch consequence[0x13](killer_idx).
 Stack frame 0x30 (__CHK). arg = killer_idx (unused by body).
 
 === 000347b1 [PLATE]
-Chapter event handler — dispatch idx 0x14 from per-event handler table at 0x51B91. Triggered in chapter 6 at turn 5 / phase 2 (ch6 turn-event slot 0). Category: dialog only.
-Sequence:
-  PUSH 1; PUSH 0x13; PUSH 0x4A; PUSH 0x4C; PUSH 0xCD; PUSH 0x140; PUSH 0xA0000; PUSH page=1
-  JMP 0x3452F -> shared tail (text-push + CALL fd2_display_dialog_scene + cleanup + RET) borrowed from fd2_chapter_event_handler_09 @ 0x344C2 (alt_6D).
-Effect: ch6 turn-5 — dialog page 1 (no other side effects).
-Stack frame 0x28 (__CHK). No params.
-Class-3 shared tail consumer: borrows display_dialog tail from fd2_chapter_event_handler_09 @ 0x3452F.
+fd2_chapter_event_handler_14__ch6_dialog @ 0x347B1
+
+Chapter 6 turn event (turn 5, start of the player turn): show dialog
+page 1 and nothing else. No branches, no state written, and the call's
+return value is not used.
+
+Runs as idx 0x14 of the per-event handler table at 0x51B91, which
+calls every handler with one argument; this handler never reads it.
+Dialog pages are pages of the chapter's own text, drawn straight to
+the screen.
+
+In the original the function ends at 0x347D4: after pushing the last
+eight arguments of the dialog call it jumps to 0x3452F in
+fd2_chapter_event_handler_09__ch3_char_cond, which pushes the text
+pointer, makes the call, removes the nine arguments and returns. The
+compiler merges the identical tails of the handlers of this file; the
+source writes every handler in full.
 
 === 000347d9 [PLATE]
 fd2_chapter_event_handler_15__ch6_char_cond @ 0x347D9
