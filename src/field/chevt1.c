@@ -721,32 +721,31 @@ void fd2_chapter_event_handler_11__ch5_dialog_with_state(uint32 event_arg)
 
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_12__ch15_dialog_with_state @ 0x34F02
- *   — Chapter 15 turn-event slot 1 (triggered at turn 9 / phase 0),
- *     dispatched as idx 0x12 of the per-event handler table at 0x51B91.
  *
- * ch15 turn-9 beat: dialog page 8 is shown, then the per-event AI/dialog
- * control flag (low 4 bits of combat_aux_block[0xD]) is disarmed by
- * writing 0 across chars 0x10..0x22 (19 chars). A straight-line, no-branch
- * sequence with no RNG, no numeric computation, and no CALL-return value
- * used (fd2_display_dialog_scene's uint32 return is discarded).
+ * Chapter 15 turn-9 event: show dialog page 8 of the chapter text, then
+ * give the 19 runtime_char slots 0x10..0x22 (inclusive) the AI class
+ * AI_CLASS_ATTACK_SEEK_ADVANCE. Only the class nibble of ai_class is
+ * replaced; the AI_FLAG_* bits and the rest of each slot are left alone.
+ * The return value of fd2_display_dialog_scene is not used.
  *
- * void __cdecl(uint event_arg) per the dispatch table at 0x51B91
- * (1-arg uniform cdecl); the body never reads the arg. EBX is not
- * touched; the __CHK(0x28) stack-probe prologue is compiler-injected
- * and omitted here.
+ * Runs on chapter 15 turn 9, phase 0, as idx 0x12 of the per-event
+ * handler table at 0x51B91. event_arg is the table's uniform argument
+ * and is not read.
  *
- * In the original binary this function also HOSTS two class-3 shared
- * tails that other handlers JMP into to reuse this AI-range call:
- *   @ 0x34F37 (PUSH 0x10; CALL fd2_set_combat_aux_block_byte_d_low4_for_
- *     char_range; ADD ESP,0xC; RET) — shared by handlers 0x2B (ch18),
- *     0x2D (ch19), 0x54 (ch27), which pre-push the type and end args.
- *   @ 0x34F39 (CALL ...; ADD ESP,0xC; RET) — shared by handlers 0x2C
- *     (ch19) and 0x30 (ch21), which pre-push all three args themselves.
- * Those tails are an in-binary layout artifact of code-folding and are
- * reproduced here only as this function's own inline call; the consuming
- * handlers emit their own equivalent calls for Layer-2 equivalence.
+ * The compiler merged the tail of this function with identical tails of
+ * other handlers, which JMP into it:
+ *   0x34F37 (PUSH 0x10 start index, CALL, ADD ESP,0xC, RET):
+ *     fd2_chapter_event_handler_2b__ch18_ai_ctrl,
+ *     fd2_chapter_event_handler_2d__ch19_ai_ctrl and
+ *     fd2_chapter_event_handler_54__ch27_ai_ctrl, which push the AI class
+ *     and end index first;
+ *   0x34F39 (CALL, ADD ESP,0xC, RET):
+ *     fd2_chapter_event_handler_2c__ch19_ai_ctrl and
+ *     fd2_chapter_event_handler_30__ch21_ai_ctrl, which push all three
+ *     arguments first.
+ * Each of those handlers is written here with its own direct call.
  *
- * Walkthrough SOT: chapters/chapter_15.md
+ * Walkthrough: chapters/chapter_15.md
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_12__ch15_dialog_with_state(uint32 event_arg)
 {
@@ -1889,31 +1888,23 @@ void fd2_chapter_event_handler_2a__ch18_dialog(uint32 event_arg)
 
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_2b__ch18_ai_ctrl @ 0x35091
- *   -- Chapter 18 turn-event slot 0 (triggered at turn 3 / phase 0),
- *     dispatched as idx 0x2B of the per-event handler table at 0x51B91.
  *
- * ch18 turn-3 AI-control beat: set the per-event AI/dialog control flag
- * (low 4 bits of combat_aux_block[0xD]) to 3 for the single runtime-char
- * slot 0x10 (the range [0x10, 0x10] is inclusive and one char wide):
- *   fd2_set_combat_aux_block_byte_d_low4_for_char_range(0x10, 0x10, 3);
+ * Chapter 18 AI switch: give the single runtime_char slot 0x10 (the
+ * inclusive range 0x10..0x10) the AI class AI_CLASS_ATTACK_CHASE_CHAR.
+ * Only the class nibble of ai_class is replaced; the AI_FLAG_* bits and
+ * the rest of the slot are left alone.
  *
- * No dialog, no RNG, no numeric computation, no CALL-return value used;
- * straight-line single call.
+ * Runs on chapter 18 turn 3, phase 0, as idx 0x2B of the per-event
+ * handler table at 0x51B91. event_arg is the table's uniform argument
+ * and is not read.
  *
- * void __cdecl(uint event_arg) per the dispatch table at 0x51B91 (1-arg
- * uniform cdecl); the body never reads the arg. EBX is not touched; the
- * __CHK(0x10) stack-probe prologue is compiler-injected and omitted here.
+ * The original pushes the AI class and the end index and JMPs (0x3509F)
+ * into the tail of fd2_chapter_event_handler_12__ch15_dialog_with_state
+ * at 0x34F37, which pushes the start index 0x10, makes the call and
+ * returns; that is the compiler merging an identical tail, written here
+ * as a direct call.
  *
- * In the original binary this handler pre-pushes the flag (3) and end
- * (0x10) args, then JMPs (0x3509F -> 0x34F37) into the class-3 shared tail
- * hosted by fd2_chapter_event_handler_12__ch15_dialog_with_state @ 0x34F02
- * (the tail "PUSH 0x10 start; CALL fd2_set_combat_aux_block_byte_d_low4_
- * for_char_range; ADD ESP,0xC; RET" fixes the start arg at 0x10). That
- * borrowed tail is an in-binary code-folding artifact; its effect -- the
- * single-char AI-flag write -- is reproduced here as the inline call for
- * Layer-2 equivalence.
- *
- * Walkthrough SOT: chapters/chapter_18.md
+ * Walkthrough: chapters/chapter_18.md
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_2b__ch18_ai_ctrl(uint32 event_arg)
 {
@@ -1948,31 +1939,23 @@ void fd2_chapter_event_handler_2c__ch19_ai_ctrl(uint32 event_arg)
 
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_2d__ch19_ai_ctrl @ 0x350B9
- *   -- Chapter 19 turn-event handler, dispatched as idx 0x2D of the
- *     per-event handler table at 0x51B91.
  *
- * ch19 AI-control beat: set the per-event AI/dialog control flag
- * (low 4 bits of combat_aux_block[0xD]) to 3 for the runtime-char
- * range [0x10, 0x1F] inclusive (16 chars):
- *   fd2_set_combat_aux_block_byte_d_low4_for_char_range(0x10, 0x1F, 3);
+ * Chapter 19 AI switch: give the 16 runtime_char slots 0x10..0x1F
+ * (inclusive) the AI class AI_CLASS_ATTACK_CHASE_CHAR. Only the class
+ * nibble of ai_class is replaced; the AI_FLAG_* bits and the rest of
+ * each slot are left alone.
  *
- * No dialog, no RNG, no numeric computation, no CALL-return value used;
- * straight-line single call.
+ * Runs on chapter 19 turn 10, phase 2, as idx 0x2D of the per-event
+ * handler table at 0x51B91. event_arg is the table's uniform argument
+ * and is not read.
  *
- * void __cdecl(uint event_arg) per the dispatch table at 0x51B91 (1-arg
- * uniform cdecl); the body never reads the arg. EBX is not touched; the
- * __CHK(0x10) stack-probe prologue is compiler-injected and omitted here.
+ * The original pushes the AI class and the end index and JMPs (0x350C7)
+ * into the tail of fd2_chapter_event_handler_12__ch15_dialog_with_state
+ * at 0x34F37, which pushes the start index 0x10, makes the call and
+ * returns; that is the compiler merging an identical tail, written here
+ * as a direct call.
  *
- * In the original binary this handler pre-pushes the flag (3) and end
- * (0x1F) args, then JMPs (0x350C7 -> 0x34F37) into the class-3 shared tail
- * hosted by fd2_chapter_event_handler_12__ch15_dialog_with_state @ 0x34F02
- * (the tail "PUSH 0x10 start; CALL fd2_set_combat_aux_block_byte_d_low4_
- * for_char_range; ADD ESP,0xC; RET" fixes the start arg at 0x10). That
- * borrowed tail is an in-binary code-folding artifact; its effect -- the
- * AI-flag range write -- is reproduced here as the inline call for Layer-2
- * equivalence.
- *
- * Walkthrough SOT: chapters/chapter_19.md
+ * Walkthrough: chapters/chapter_19.md
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_2d__ch19_ai_ctrl(uint32 event_arg)
 {

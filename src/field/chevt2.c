@@ -1578,29 +1578,22 @@ void fd2_chapter_event_handler_53__ch30_final_boss_defeat(uint32 event_arg)
  * fd2_chapter_event_handler_54__ch27_ai_ctrl @ 0x360C0
  *   (0 direct callers; dispatch table @ 0x51B91, entry @ 0x51CE1)
  *
- * Invoked via per-event handler table @ 0x51B91, dispatch idx 0x54. Triggered
- * in chapter 27. Category: AI setup. Dispatch-table signature is 1-arg cdecl
- * (void fn(uint event_arg)); this handler does not read the arg.
+ * Chapter 27 AI switch: give every used runtime_char slot from 0x10 up to
+ * the last one (data_fd2_battle_runtime_char_count - 1, inclusive) the AI
+ * class AI_CLASS_ATTACK_SEEK_ADVANCE. Only the class nibble of ai_class
+ * is replaced; the AI_FLAG_* bits and the rest of each slot are left
+ * alone. The count covers the slots of all teams; when it is 0x10 or
+ * less the end index is below the start and the callee's signed
+ * comparison runs no iteration.
  *
- * Effect: ch27 — disarm AI control flag (clear the low nibble of
- * runtime_char.combat_aux_block[0xD], absolute offset 0x34, to 0) for the
- * inclusive char range 0x10 .. (party_member_count - 1). The high nibble of
- * each byte is preserved; only the low 4 bits are written. The range END is
- * DYNAMIC: it is the last party slot, so the number of chars affected scales
- * with the current party size. When party_member_count is 0 the end index
- * computes to (uint)-1 = 0xFFFFFFFF, which is below the start 0x10 under the
- * callee's signed inclusive comparison, so the range is empty and no char is
- * touched.
+ * Runs in chapter 27 as idx 0x54 of the per-event handler table at
+ * 0x51B91. event_arg is the table's uniform argument and is not read.
  *
- * In the binary this handler pushes its value arg (0) and its dynamic end arg
- * (party_member_count - 1) then does JMP 0x34F37 — the Class-3 shared tail
- * hosted in fd2_chapter_event_handler_12 (PUSH 0x10 start; CALL
- * fd2_set_combat_aux_block_byte_d_low4_for_char_range; ADD ESP,0xC; RET) — to
- * borrow that fixed start=0x10 push plus the call+cleanup+RET tail instead of
- * emitting its own. That tail-merge is a binary size optimisation; the
- * functionally-exact source is a single self-contained call. Stack frame 0x10
- * (__CHK) is the Watcom stack-probe prologue and carries no source-level
- * semantics.
+ * The original pushes the AI class and the end index and JMPs (0x360D3)
+ * into the tail of fd2_chapter_event_handler_12__ch15_dialog_with_state
+ * at 0x34F37, which pushes the start index 0x10, makes the call and
+ * returns; that is the compiler merging an identical tail, written here
+ * as a direct call.
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_54__ch27_ai_ctrl(uint32 event_arg)
 {
