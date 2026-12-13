@@ -212,140 +212,135 @@ void fd2_render_chapter_intro_overlay(void)
 /* ----------------------------------------------------------------
  * fd2_render_shop_item_grid @ 0x2DC55  (2 callers)
  *
- * Render the SHOP item grid — up to 6 visible items in a 2-column ×
- * 3-row layout, with item name, category icon, primary stat
- * (AP/DP/HP/MP) and price (full, or 3/4-discounted in sell mode).
+ * Draws one page of a shop item list: up to MENU_GRID_VISIBLE_CELLS
+ * cells, MENU_GRID_COLUMNS per row. Each cell shows the category box,
+ * the item name, its main value with the value icon and the price with
+ * the coin icon. Callers: fd2_shop_menu_input_loop and
+ * fd2_open_shop_dialog_panel.
  *
- * Callers: fd2_open_shop_dialog_panel @ 0x2E0BD and
- * fd2_shop_menu_input_loop @ 0x2DF6B (the buy / sell / give / equip
- * shop-style flows).
+ * item_count     number of items in item_id_array (signed compares).
+ * item_id_array  item ids of the whole list; the page starts at
+ *                data_fd2_ui_menu_scroll_offset.
+ * highlight_slot list index whose name is drawn in the selected colour.
+ * surface_offset base of the 320-byte-pitch destination (0xA0000 or a
+ *                composition buffer).
+ * sell_mode_flag only its low byte is read: when non-zero the shown
+ *                price is the selling price, price * 3 / 4.
  *
- * Visible-count cap:
- *   draw_count = item_count
- *   if (item_count > 6) { draw_count = 6;
- *       if (item_count < scroll_offset + 6) draw_count = 5; }   // tail-clamp
+ * A full page holds 6 cells; when the page would run past the end of a
+ * list longer than 6, only 5 are drawn.
  *
- * Per item (iter = 0..draw_count-1):
- *   item_id    = item_id_array[scroll_offset + iter]
- *   item_entry = fd2_get_item_effect_entry(item_id)
- *   col_x      = (iter % 2) * 0x94 + 10                          // L/R column
- *   row_off    = (iter / 2) * 0x1A                               // row spacing
- *   kind       = item_entry->type
- *   category icon = kind<0x15 ? 0x3B (weapon) : kind<0x20 ? 0x3C (armor)
- *                                                          : 0x3D (other)
- *   fill_color    = (scroll_offset + iter == highlight_slot) ? 0xC9 : 0xCD
- *   name = FDTXT dialog scene, page = item_id + 0xB5
- *   primary stat icon + 3-digit value:
- *     kind<0x15            -> AP icon 0x40, value = entry->ap (int16)
- *     kind<0x20            -> DP icon 0x41, value = entry->dp (int16)
- *     kind==0x20,use_effect==5 -> HP icon 0x42, value = entry->use_param (int16)
- *     kind==0x20,use_effect==B -> MP icon 0x43, value = entry->use_param (int16)
- *     else                 -> "—" placeholder sprite 0x29, no number
- *   price (5-digit): coin icon 0x0F (from menu atlas), price = entry->price
- *     if sell_mode_flag: price = price * 3 / 4                    // 75%
+ * Cell geometry (cell index n): column x = n % 2 * 0x94 + 10, top row
+ * y = n / 2 * MENU_LIST_ROW_HEIGHT + 0x77.
  *
- * void __cdecl. EBX/ESI/EDI/EBP callee-saved; the __CHK(0x54)
- * stack-probe prologue is compiler-injected and omitted here.
- * The (price*3)/4 sell discount is a signed divide-by-4; price is a
- * zero-extended uint16 (always positive) so >>2 == /4.
+ * Main value by item type: below ITEM_TYPE_ARMOR_FIRST (weapons) the AP
+ * bonus, below ITEM_TYPE_CONSUMABLE (armor) the DP bonus; a consumable
+ * with USE_EFFECT_HEAL_HP or USE_EFFECT_RESTORE_MP shows use_param with
+ * the HP or MP icon; anything else gets the UI_SPRITE_VALUE_UNKNOWN
+ * mark and no number.
  * ---------------------------------------------------------------- */
 void fd2_render_shop_item_grid(uint32 item_count, uint8 *item_id_array,
                                uint32 highlight_slot, int32 surface_offset,
                                int32 sell_mode_flag)
 {
-    uint32 draw_count;
-    uint32 iter;
-    uint32 item_id;
+    int32 draw_count;
+    int32 cell;
+    int32 item_id;
     const item_effect *item_entry;
-    uint8  kind;
-    int32  col_x;
-    uint32 row_off;
-    uint32 category_icon;
-    uint8  fill_color;
-    int32  name_x;
-    uint32 primary_x;
-    uint8 *primary_y_dst;
-    int32  stat_value;
-    uint32 price;
+    int32 col_x;
+    int32 row_y;
+    int32 type;
+    uint32 category_box;
+    int32 fill_color;
+    int32 value_x;
+    int32 value_icon_x;
+    int32 value_icon_dst;
+    int32 value_dst;
+    int32 price;
 
     draw_count = item_count;
-    if (((int32)item_count > (int)MENU_GRID_VISIBLE_CELLS)
-        && (draw_count = MENU_GRID_VISIBLE_CELLS,
-            (int32)item_count < (int32)data_fd2_ui_menu_scroll_offset + (int)MENU_GRID_VISIBLE_CELLS)) {
-        draw_count = MENU_GRID_VISIBLE_CELLS - 1;
+    if ((int32)item_count > (int)MENU_GRID_VISIBLE_CELLS) {
+        draw_count = MENU_GRID_VISIBLE_CELLS;
+        if (data_fd2_ui_menu_scroll_offset + (int)MENU_GRID_VISIBLE_CELLS > (int32)item_count) {
+            draw_count = MENU_GRID_VISIBLE_CELLS - 1;
+        }
     }
 
-    for (iter = 0; (int32)iter < (int32)draw_count; iter++) {
-        item_id = (uint32)item_id_array[data_fd2_ui_menu_scroll_offset + iter];
+    for (cell = 0; cell < draw_count; cell++) {
+        item_id = item_id_array[data_fd2_ui_menu_scroll_offset + cell];
         item_entry = fd2_get_item_effect_entry(item_id);
-        col_x = ((int32)iter % (int)MENU_GRID_COLUMNS) * 0x94 + 10;
-        row_off = ((int32)iter / (int)MENU_GRID_COLUMNS) * (int)MENU_LIST_ROW_HEIGHT;
+        col_x = cell % (int)MENU_GRID_COLUMNS * 0x94 + 10;
+        row_y = cell / (int)MENU_GRID_COLUMNS * (int)MENU_LIST_ROW_HEIGHT + 0x77;
 
-        kind = item_entry->type;
-        if (kind < (int)ITEM_TYPE_ARMOR_FIRST) {
-            category_icon = UI_SPRITE_ITEM_BOX_WEAPON;
-        } else if (kind < (int)ITEM_TYPE_CONSUMABLE) {
-            category_icon = UI_SPRITE_ITEM_BOX_ARMOR;
+        if (item_entry->type < (int)ITEM_TYPE_ARMOR_FIRST) {
+            category_box = UI_SPRITE_ITEM_BOX_WEAPON;
+        } else if (item_entry->type < (int)ITEM_TYPE_CONSUMABLE) {
+            category_box = UI_SPRITE_ITEM_BOX_ARMOR;
         } else {
-            category_icon = UI_SPRITE_ITEM_BOX_OTHER;
+            category_box = UI_SPRITE_ITEM_BOX_OTHER;
         }
-        fd2_blit_sheet_sprite_at_offset(
-            (row_off + 0x77) * 0x140 + surface_offset + col_x,
-            SCREEN_PITCH, data_fd2_ui_anim_sprite_sheet_ptr, category_icon);
+        fd2_blit_sheet_sprite_at_offset(surface_offset + col_x + row_y * SCREEN_PITCH,
+                                        SCREEN_PITCH, data_fd2_ui_anim_sprite_sheet_ptr,
+                                        category_box);
 
         fill_color = DIALOG_TEXT_FILL_COLOR;
-        if (data_fd2_ui_menu_scroll_offset + iter == highlight_slot) {
+        if (data_fd2_ui_menu_scroll_offset + cell == highlight_slot) {
             fill_color = DIALOG_TEXT_SELECTED_FILL_COLOR;
         }
-        name_x = surface_offset + col_x;
-        fd2_display_dialog_scene(
-            (uint32)data_fd2_all_game_text_ptr, item_id + GAME_TEXT_ITEM_NAME_BASE,
-            name_x + 0x1c + (row_off + 0x7a) * 0x140,
-            SCREEN_PITCH, fill_color, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
+        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
+                                 item_id + GAME_TEXT_ITEM_NAME_BASE,
+                                 surface_offset + col_x + 0x1C + (row_y + 3) * SCREEN_PITCH,
+                                 SCREEN_PITCH, fill_color, DIALOG_TEXT_SHADOW_COLOR,
+                                 DIALOG_TEXT_BG_NONE, 0, 0);
 
-        kind = item_entry->type;
-        primary_y_dst = (uint8 *)(name_x + 0x76 + (row_off + 0x79) * 0x140);
-        primary_x = (row_off + 0x79) * 0x140 + name_x + 0x5f;
-        if (kind < (int)ITEM_TYPE_ARMOR_FIRST) {
-            fd2_blit_sheet_sprite_at_offset(
-                primary_x, SCREEN_PITCH, data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_ICON_AP);
-            stat_value = item_entry->ap;
-            fd2_render_decimal_number_to_buffer(
-                (uint32)primary_y_dst, SCREEN_PITCH, stat_value, UI_SPRITE_DIGITS_GREEN, 3);
-        } else if (kind < (int)ITEM_TYPE_CONSUMABLE) {
-            fd2_blit_sheet_sprite_at_offset(
-                primary_x, SCREEN_PITCH, data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_ICON_DP);
-            stat_value = item_entry->dp;
-            fd2_render_decimal_number_to_buffer(
-                (uint32)primary_y_dst, SCREEN_PITCH, stat_value, UI_SPRITE_DIGITS_GREEN, 3);
-        } else if (kind == ITEM_TYPE_CONSUMABLE && item_entry->use_effect == USE_EFFECT_HEAL_HP) {
-            fd2_blit_sheet_sprite_at_offset(
-                primary_x, SCREEN_PITCH, data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_ICON_HP);
-            stat_value = item_entry->use_param;
-            fd2_render_decimal_number_to_buffer(
-                (uint32)primary_y_dst, SCREEN_PITCH, stat_value, UI_SPRITE_DIGITS_GREEN, 3);
-        } else if (item_entry->type == ITEM_TYPE_CONSUMABLE && item_entry->use_effect == USE_EFFECT_RESTORE_MP) {
-            fd2_blit_sheet_sprite_at_offset(
-                primary_x, SCREEN_PITCH, data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_ICON_MP);
-            stat_value = item_entry->use_param;
-            fd2_render_decimal_number_to_buffer(
-                (uint32)primary_y_dst, SCREEN_PITCH, stat_value, UI_SPRITE_DIGITS_GREEN, 3);
+        /* The two x positions get their own temporaries as in the
+         * original (0x2DD35-0x2DD45, frame 0x1C). */
+        type = item_entry->type;
+        value_x = surface_offset + col_x + 0x76;
+        value_icon_x = surface_offset + col_x + 0x5F;
+        value_dst = value_x + (row_y + 2) * SCREEN_PITCH;
+        value_icon_dst = value_icon_x + (row_y + 2) * SCREEN_PITCH;
+        if (type < (int)ITEM_TYPE_ARMOR_FIRST) {
+            fd2_blit_sheet_sprite_at_offset(value_icon_dst, SCREEN_PITCH,
+                                            data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_ICON_AP);
+            fd2_render_decimal_number_to_buffer(value_dst, SCREEN_PITCH, item_entry->ap,
+                                                UI_SPRITE_DIGITS_GREEN, 3);
+        } else if (type < (int)ITEM_TYPE_CONSUMABLE) {
+            fd2_blit_sheet_sprite_at_offset(value_icon_dst, SCREEN_PITCH,
+                                            data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_ICON_DP);
+            fd2_render_decimal_number_to_buffer(value_dst, SCREEN_PITCH, item_entry->dp,
+                                                UI_SPRITE_DIGITS_GREEN, 3);
+        } else if (type == ITEM_TYPE_CONSUMABLE && item_entry->use_effect == USE_EFFECT_HEAL_HP) {
+            fd2_blit_sheet_sprite_at_offset(value_icon_dst, SCREEN_PITCH,
+                                            data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_ICON_HP);
+            fd2_render_decimal_number_to_buffer(value_dst, SCREEN_PITCH, item_entry->use_param,
+                                                UI_SPRITE_DIGITS_GREEN, 3);
+        } else if (item_entry->type == ITEM_TYPE_CONSUMABLE
+                   && item_entry->use_effect == USE_EFFECT_RESTORE_MP) {
+            /* The original reads type again (0x2DDEF) and recomputes both
+             * destinations here (0x2DE0D-0x2DE55) instead of using the two
+             * computed above. */
+            fd2_blit_sheet_sprite_at_offset(surface_offset + col_x + 0x5F + (row_y + 2) * SCREEN_PITCH,
+                                            SCREEN_PITCH, data_fd2_ui_anim_sprite_sheet_ptr,
+                                            UI_SPRITE_ICON_MP);
+            fd2_render_decimal_number_to_buffer(surface_offset + col_x + 0x76 + (row_y + 2) * SCREEN_PITCH,
+                                                SCREEN_PITCH, item_entry->use_param,
+                                                UI_SPRITE_DIGITS_GREEN, 3);
         } else {
-            fd2_blit_indexed_sprite_rle(
-                (row_off + 0x7b) * 0x140 + surface_offset + col_x + 0x5f,
-                SCREEN_PITCH, data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_VALUE_UNKNOWN);
+            fd2_blit_indexed_sprite_rle(surface_offset + col_x + 0x5F + (row_y + 4) * SCREEN_PITCH,
+                                        SCREEN_PITCH, data_fd2_ui_anim_sprite_sheet_ptr,
+                                        UI_SPRITE_VALUE_UNKNOWN);
         }
 
-        fd2_blit_sheet_sprite_at_offset(
-            (row_off + 0x83) * 0x140 + surface_offset + col_x + 0x5f,
-            SCREEN_PITCH, (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, MENU_SCREEN_SPRITE_GOLD);
-        price = (uint32)item_entry->price;
-        if ((sell_mode_flag & 0xff) != 0) {
-            price = (int32)(price * 3) >> 2;
+        fd2_blit_sheet_sprite_at_offset(surface_offset + col_x + 0x5F + (row_y + 0xC) * SCREEN_PITCH,
+                                        SCREEN_PITCH, (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr,
+                                        MENU_SCREEN_SPRITE_GOLD);
+        price = item_entry->price;
+        if ((uint8)sell_mode_flag != 0) {      /* low byte only (0x2DEBB) */
+            price = price * 3 / 4;
         }
-        fd2_render_decimal_number_to_buffer(
-            col_x + surface_offset + 0x68 + (row_off + 0x83) * 0x140,
-            SCREEN_PITCH, price, UI_SPRITE_DIGITS_YELLOW, 5);
+        fd2_render_decimal_number_to_buffer(col_x + surface_offset + 0x68 + (row_y + 0xC) * SCREEN_PITCH,
+                                            SCREEN_PITCH, price, UI_SPRITE_DIGITS_YELLOW, 5);
     }
 }
 
