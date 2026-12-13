@@ -6,24 +6,22 @@
 #include <string.h>
 
 /* ----------------------------------------------------------------
- * fd2_chapter_01_end @ 0x22EF6  (0 direct callers; dispatched via the
- *   chapter-end handler pointer table @ 0x51DE9)
+ * fd2_chapter_01_end @ 0x22EF6
  *
- * Chapter 1「初試身手」end handler. Shows the chapter-end dialog page 9,
- * persists the party's runtime-character state back to the template store,
- * then sets the current-chapter id to the literal 1 (the next chapter the
- * engine will load). Unlike its INC-pattern siblings this handler writes the
- * id directly. No char is recruited here -- 戰士哈諾 joins via an in-battle
- * FDFIELD event, not this handler.
+ * Closing scene of chapter 1 (CH01, 孤島). No parameters and no return
+ * value; reached only through entry CH01 of
+ * data_fd2_chapter_end_handler_table.
  *
- * Paired init handler: fd2_chapter_01_init @ 0x3231B.
- * Post-action handler: fd2_check_battle_end_default_handler @ 0x205B4.
- * Walkthrough: chapters/chapter_01.md.
+ * Steps: dialog page 9 of the chapter's own text (drawn straight to the
+ * screen, portrait blinking on), write the battlefield units back into
+ * the party roster, then set the current chapter to CH02 so the engine
+ * loads chapter 2 next. The chapter id is stored outright rather than
+ * incremented. No character joins here.
  * ---------------------------------------------------------------- */
 void fd2_chapter_01_end(void)
 {
-    fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 9, SCREEN_BASE, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
-                             DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+    fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 9, SCREEN_BASE, SCREEN_PITCH,
+                             DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     fd2_save_runtime_char_to_template();
     data_fd2_chapter_current_chapter_id = CH02;
 }
