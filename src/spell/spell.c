@@ -259,7 +259,7 @@ void fd2_cast_spell_15_dispatch(
 
 /* spell_id 0x16 (封咒術, seal): dispatch-table entry @ 0x22BE1
  * (table[0x16] @ 0x51D59). Forwards to the shared status-inflict worker
- * fd2_cast_status_inflict_spell_wrapper with effect/sprite id 0x27. In the original
+ * fd2_cast_status_inflict_spell_wrapper with status byte offset 0x27. In the original
  * binary this body also hosts the {push caster + call worker + cleanup} shared
  * tail (@ 0x22BF7) that the 0x1A and 0x1B siblings jump into after pushing
  * their own spell/effect ids. Distinct from the 0x14/0x15 status-cure family,
@@ -274,9 +274,9 @@ void fd2_cast_spell_16_dispatch(
 /* spell_id 0x1A (毒擊術, poison-strike): dispatch-table entry @ 0x22CBF
  * (table[0x1A] @ 0x51D69). Same family as the 0x16 entry above -- forwards to
  * the shared status-inflict worker fd2_cast_status_inflict_spell_wrapper, here with
- * effect/sprite id 0x25. In the original binary this entry tail-jumps into the
+ * status byte offset 0x25. In the original binary this entry tail-jumps into the
  * 0x16 body (@ 0x22BF7) to reuse its {push caster + call worker + cleanup}
- * tail. Sibling: the 0x1B entry below (spell 0x1B with effect 0x26). */
+ * tail. Sibling: the 0x1B entry below (spell 0x1B with offset 0x26). */
 void fd2_cast_spell_1a_dispatch(
     int caster, int n_tgt, int tgt_arr)
 {
@@ -287,10 +287,10 @@ void fd2_cast_spell_1a_dispatch(
 /* spell_id 0x1B (麻痹術, paralysis): dispatch-table entry @ 0x22E41
  * (table[0x1B] @ 0x51D6D). Same family as the 0x16/0x1A entries above --
  * forwards to the shared status-inflict worker fd2_cast_status_inflict_spell_wrapper,
- * here with effect/sprite id 0x26. In the original binary this entry
+ * here with status byte offset 0x26. In the original binary this entry
  * tail-jumps into the 0x16 body (@ 0x22BF7) to reuse its {push caster + call
  * worker + cleanup} tail. Sibling of the 0x1A entry above (spell 0x1A with
- * effect 0x25). */
+ * offset 0x25). */
 void fd2_cast_spell_1b_dispatch(
     int caster, int n_tgt, int tgt_arr)
 {

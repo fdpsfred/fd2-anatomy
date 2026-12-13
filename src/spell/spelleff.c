@@ -1021,7 +1021,8 @@ void fd2_execute_reactivate_spell_id_25(int caster_idx, int target_count,
  * projectile pass (its body tail at 0x22A7B re-enters the shared pass).
  *
  * The 4th param is the target-id byte-array pointer and the 5th is the
- * status sprite/byte offset; both are forwarded verbatim to the worker.
+ * byte offset of the status turn counter in runtime_char; both are
+ * forwarded verbatim to the worker.
  * Ghidra mislabels the 4th formal as caster_idx; it is the target array
  * pointer per the sole caller (asm 0x22CDA..0x22D1A, RET).
  *
@@ -1040,91 +1041,92 @@ void fd2_cast_status_inflict_spell_wrapper(int caster_idx,
 
 
 /* ----------------------------------------------------------------
- * fd2_cast_status_inflict_spell @ 0x22D1B  (3 callers)
+ * fd2_cast_status_inflict_spell @ 0x22D1B
  *
- * STATUS-INFLICT spell worker (sleep / silence / freeze / paralyze on
- * opponents). Plays the per-target impact + status-overlay-flicker
- * animations, then for each target in the byte array attempts to inflict
- * a status: the affliction lands only if the target does not already
- * carry that status (the status byte at struct offset
- * status_byte_offset is 0),
- * its job_id is not a boss/immune class (0x19 or 0x1A), and a ~50% RNG
- * roll (STATUS_INFLICT_CHANCE_PERCENT) succeeds. On a hit it deals a flat 10-HP bonus damage (drawn with
- * the white digits, 0x5E), sets the status byte to a (rng%4)+2 turn timer, and
- * credits status_flags_block[0]*8 pending XP (the 8x multiplier is the
- * highest reward tier). On any miss it draws the miss indicator. Closes
- * with fd2_composite_battle_frame(0) followed by a conditional
- * fd2_animate_spell_projectile_paths() when the AoE/fx queue index is
- * non-zero.
+ * Effect of the status-inflicting spells SPELL_POISON_STRIKE (毒擊術),
+ * SPELL_SILENCE (封咒術) and SPELL_PARALYZE (麻庳術), the item effects
+ * USE_EFFECT_SILENCE and USE_EFFECT_PARALYZE, and the SPELL_DARK_WRAITH
+ * summon. Plays the impact and status-overlay animations for spell_id,
+ * then for each target tries to inflict the status whose turn counter
+ * sits status_offset bytes into the target's runtime_char. The status
+ * lands only when all of these hold:
+ *   - the target does not have it yet (the counter is 0);
+ *   - the target's job is neither JOB_MECH nor JOB_UNKNOWN;
+ *   - one RNG draw gives signed rng % 100 below
+ *     STATUS_INFLICT_CHANCE_PERCENT (0x22DBA-0x22DCE).
+ * When it lands, the target takes fd2_apply_damage_and_award_xp damage
+ * with base STATUS_INFLICT_DAMAGE_BASE (shown in the white damage
+ * digits), a second RNG draw sets the counter to 2..5 turns (signed
+ * rng % 4 + 2, 0x22DED-0x22E01), and 8 * level pending XP is credited.
+ * Otherwise the miss indicator is shown; a target that already has the
+ * status or has an immune job draws no RNG.
  *
- * The status byte is addressed by the raw struct byte offset
- * status_byte_offset (callers pass 0x26 = status_paralysis_flag for spell
- * 0x1B / 麻痺術, and 0x27 = combat_aux_block[0] for spell 0x16 / 封咒術),
- * so it is read and written as ((uint8 *)target_rc)[status_byte_offset],
- * matching the asm byte ptr [target_rc + status_byte_offset] (Ghidra
- * prints this as the artificial sprite_state[status_byte_offset-2];
- * sprite_state sits at +0x02 so that index resolves to the same
- * +status_byte_offset byte).
+ * status_offset is a byte offset into runtime_char, not a status_slot
+ * index: callers pass offsetof(runtime_char, status_turns) plus
+ * STATUS_POISON, STATUS_PARALYSIS or STATUS_SILENCE (0x25, 0x26, 0x27).
+ * The original adds it to the record address (0x22D9F-0x22DA3) and
+ * keeps the result for both the test and the write, so the counter is
+ * reached through status_turn = (uint8 *)target + status_offset.
  *
- * The 4th param is the target-id byte-array pointer (Ghidra mislabels it
- * caster_idx); each entry is read as ((uint8 *)target_id_array)[iter],
- * matching the asm MOVZX from *(byte *)(p_targets + iter).
+ * caster_idx is never read here and spell_id only picks the animations:
+ * both are only passed on to the two animation functions.
  *
- * EAX-bug corrections (two RNG sites): at asm 0x22DBA CALL
- * fd2_advance_rng_state the EAX return feeds 0x22DBF MOV EDX,EAX /
- * SAR EDX,0x1F / IDIV EBX(=100), so the success roll is
- * (rng_return % 100); and at 0x22DED the EAX return feeds the same
- * idiom with IDIV EBX(=4) so the timer is (rng_return % 4) + 2. The
- * Ghidra decompiler instead reused uVar4 (the job_id, then the
- * fd2_apply_damage_and_award_xp return) for both modulos -- wrong source.
- * The RNG return is the 16-bit seed zero-extended (always 0..0xFFFF), so
- * the signed modulos stay non-negative.
+ * The original ends by jumping into fd2_cast_speed_boost_spell at
+ * 0x22A7B (its fd2_animate_spell_projectile_paths call) when
+ * data_fd2_battle_spell_aoe_count_and_fx_queue_idx is not 0, and
+ * otherwise straight to the shared POP/RET tail at 0x22BBE (inside
+ * fd2_composite_battle_frame_zero); both are compiler tail merging,
+ * written here as an ordinary end of function.
  *
- * Pattern-A shared epilogue / cross-fn body sharing: after the loop the
- * asm runs fd2_composite_battle_frame(0) then, when the AoE/fx queue
- * index is non-zero, JMPs (0x22E3C) into the body of
- * fd2_cast_speed_boost_spell @ 0x22997 at 0x22A7B to reuse its
- * fd2_animate_spell_projectile_paths() call + the shared POP/RET stub at
- * 0x22BBE; the AoE==0 case JMPs straight to 0x22BBE. Emitted here as the
- * two inlined calls under the explicit AoE guard plus the implicit C
- * return (Layer-2 functional equivalence; the JMP body-sharing is a
- * compiler size optimization not reproduced in source).
- *
- * Callers: fd2_apply_use_effect_dispatch @ 0x20C6F (item effects 0x0E /
- * 麻痺術 and 0x16 / 封咒術), fd2_cast_status_inflict_spell_wrapper @ 0x22CDA
- * (wrapper delegate), and fd2_execute_summon_spell_cast @ 0x27FC9
- * (summon combo).
+ * Callers: fd2_apply_use_effect_dispatch (0x20E87),
+ * fd2_cast_status_inflict_spell_wrapper (0x22D12),
+ * fd2_execute_summon_spell_cast (0x28664, 0x28686, 0x286A8).
  * ---------------------------------------------------------------- */
-void fd2_cast_status_inflict_spell(uint32 caster_unit_id, uint32 spell_id,
-                                   uint32 num_targets, uint32 target_id_array,
-                                   uint32 status_byte_offset)
+void fd2_cast_status_inflict_spell(uint32 caster_idx, uint32 spell_id,
+                                   uint32 target_count,
+                                   uint32 target_idx_array,
+                                   uint32 status_offset)
 {
-    int iter;
-    uint8 target_id;
-    runtime_char *target_rc;
+    int i;
+    runtime_char *target;
+    uint8 job_id;
+    uint8 *status_turn;
     int damage;
 
     fd2_animate_spell_impact_per_target(
-        caster_unit_id, spell_id, num_targets, target_id_array);
+        caster_idx, spell_id, target_count, target_idx_array);
     fd2_animate_status_effect_overlay_flicker(
-        caster_unit_id, spell_id, num_targets, target_id_array);
+        caster_idx, spell_id, target_count, target_idx_array);
 
-    for (iter = 0; iter < (int)num_targets; iter++) {
-        target_id = ((uint8 *)target_id_array)[iter];
-        target_rc = &data_fd2_battle_runtime_char_array_ptr[
-                        (uint32)target_id];
-        if (((uint8 *)target_rc)[status_byte_offset] == 0 &&
-            target_rc->job_id != JOB_MECH && target_rc->job_id != JOB_UNKNOWN &&
-            (int)fd2_advance_rng_state() % 100 < (int)STATUS_INFLICT_CHANCE_PERCENT) {
-            damage = fd2_apply_damage_and_award_xp((uint32)target_id, STATUS_INFLICT_DAMAGE_BASE);
-            fd2_show_damage_number((uint32)damage, UI_SPRITE_FLOAT_DIGITS_WHITE, (uint32)target_id);
-            ((uint8 *)target_rc)[status_byte_offset] =
-                (uint8)((int)fd2_advance_rng_state() % 4 + 2);
-            data_fd2_battle_pending_xp_credit =
-                data_fd2_battle_pending_xp_credit +
-                target_rc->level * 8;
+    /* The target index is read from the array again for each call
+     * (0x22DD2, 0x22DDE, 0x22D65, 0x22E1D) instead of being kept in a
+     * local, and job_id is a uint8 local read before the status test
+     * (0x22D9C, 0x22DAD): written that way to match the original. */
+    for (i = 0; i < (int)target_count; i++) {
+        target = &data_fd2_battle_runtime_char_array_ptr[
+            ((const uint8 *)target_idx_array)[i]];
+        job_id = target->job_id;
+        status_turn = (uint8 *)target + status_offset;
+        if (*status_turn == 0 && job_id != JOB_MECH && job_id != JOB_UNKNOWN) {
+            if ((int)fd2_advance_rng_state() % 100
+                < (int)STATUS_INFLICT_CHANCE_PERCENT) {
+                damage = fd2_apply_damage_and_award_xp(
+                    ((const uint8 *)target_idx_array)[i],
+                    STATUS_INFLICT_DAMAGE_BASE);
+                fd2_show_damage_number((uint32)damage,
+                                       UI_SPRITE_FLOAT_DIGITS_WHITE,
+                                       ((const uint8 *)target_idx_array)[i]);
+                *status_turn = (uint8)((int)fd2_advance_rng_state() % 4 + 2);
+                data_fd2_battle_pending_xp_credit =
+                    data_fd2_battle_pending_xp_credit + target->level * 8;
+            } else {
+                /* failed roll: 0x22D65 */
+                fd2_show_miss_indicator(((const uint8 *)target_idx_array)[i]);
+            }
         } else {
-            fd2_show_miss_indicator((uint32)target_id);
+            /* already afflicted or immune job: 0x22E16, merged by the
+             * compiler into the call above */
+            fd2_show_miss_indicator(((const uint8 *)target_idx_array)[i]);
         }
     }
 

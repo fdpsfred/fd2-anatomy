@@ -29,7 +29,7 @@ I:00022dcb:1	named_const	`STATUS_INFLICT_CHANCE_PERCENT`	00022dcb,00022dce	agent
 I:00022dd0:0	named_const	`STATUS_INFLICT_DAMAGE_BASE`	00022dd0,00022dd6	agent	最先推入，成為 fd2_apply_damage_and_award_xp 的第 2 個參數（依 callee 紀錄是基礎傷害值，實際傷害 = base×9/10 + (亂數 mod 100)×base/1000，此處恆為 9）；遊戲規則數值 【中性寫法】狀態法術附帶的基礎傷害 0xA（10）；src/ 寫成字面值 10，沒有具名常數
 M:00022dd2:R	array_elem	參數 4 所指目標索引 byte 陣列的第「迴圈索引」項（目標的 `runtime_char` 索引）	00022dd2,00022dd5,00022dd6	agent	ESI 仍是 0x22D85 算出的陣列項位址；MOVZX 讀出後推入成為 fd2_apply_damage_and_award_xp 的第 1 個參數（依 callee 紀錄是受傷單位的 runtime_char 索引）
 M:00022dde:R	array_elem	參數 4 所指目標索引 byte 陣列的第「迴圈索引」項（目標的 `runtime_char` 索引）	00022dde,00022de1,00022de5	agent	最先推入，成為 fd2_show_damage_number 的第 3 個參數（依 callee 紀錄是目標角色的 runtime_char 索引）；第 1 個參數是 0x22DE4 推入的 EAX，即 fd2_apply_damage_and_award_xp 回傳的實際傷害
-I:00022de2:0	named_const	`UI_SPRITE_FLOAT_DIGITS_WHITE`	00022de2,00022de5	agent	成為 fd2_show_damage_number 的第 2 個參數，依 callee 紀錄是數字 0 圖示在精靈表中的編號，每格精靈是它加上該位數字；src/ 註解寫成 glyph '^'，與 callee 紀錄的意義不同 【中性寫法】數字 0 圖示的精靈編號 0x5E：傷害用的數字精靈組；src/ 寫成字面值 0x5e，沒有具名常數
+I:00022de2:0	named_const	`UI_SPRITE_FLOAT_DIGITS_WHITE`	00022de2,00022de5	agent	成為 fd2_show_damage_number 的第 2 個參數，依 callee 紀錄是數字 0 圖示在精靈表中的編號，每格精靈是它加上該位數字 【中性寫法】數字 0 圖示的精靈編號 0x5E：傷害用的數字精靈組；src/ 寫成字面值 0x5e，沒有具名常數
 I:00022df4:1	plain_value	除數 4：亂數取 0～3 的餘數，狀態計時回合數 = 餘數 +2	00022ded-00022dfc	agent	fd2_advance_rng_state 的回傳值 MOV EDX,EAX、SAR、IDIV EBX 有號除以 4；與 fd2_cast_ap_boost_spell 0x227C3 的同一公式
 I:00022df9:1	compiler_idiom	有號除法前的符號擴展 SAR 31	00022df2-00022dfc	agent	EDX 由亂數值算術右移 31，組成 EDX:EAX 給 IDIV
 I:00022dfe:1	plain_value	狀態計時回合數的下限 2：亂數餘數 0～3 加 2 得 2～5 回合	00022dfe,00022e01	agent	ADD EDX,2 後以 DL 寫進參數 5 選定的狀態 byte

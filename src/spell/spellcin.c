@@ -1288,7 +1288,7 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
  *      0x20 — attack-spell damage (spell 0x20).
  *      0x21 — clear per-target status bytes [+0x25..+0x27] then group HP heal 800.
  *      0x22 — AP + DP + speed boost (queue idx reset between each).
- *      0x23 — three status-inflict casts (spell 0x1A/0x16/0x1B, sprite 0x25/0x27/0x26).
+ *      0x23 — three status-inflict casts (spell 0x1A/0x16/0x1B, status byte offset 0x25/0x27/0x26).
  *
  * Cdecl, 4 stack params; void return. The binary's __CHK(0x6c) stack-probe
  * prologue is compiler-injected and not part of the source. Self-contained
