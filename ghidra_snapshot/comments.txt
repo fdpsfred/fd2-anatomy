@@ -11634,122 +11634,51 @@ Fixed sequence, no branches:
      clear the keyboard buffer.
 
 === 0002c405 [PLATE]
-fd2_play_final_chapter_30_ending — chapter 30 終局每位玩家角色 portrait + epilogue 獨白序列。
+fd2_play_final_chapter_30_ending @ 0x2C405  (1 caller)
 
-Caller: fd2_play_game_ending_cinematic @ 0x2BCE5 (在 20-char credit roll 之前呼叫).
+Sole caller: fd2_play_game_ending_cinematic @ 0x2BCE5 (call site 0x2C18F,
+just before the 20-character credit roll).
 
-Body:
-  __CHK(0x5C);
-  fd2_load_chapter_battle_data(0x1E);            // load chapter 30 battle data (idx 0x1E)
-  dialog_portrait_mode = 0xC88;
+Final chapter-30 ending: the farewell narration, then one card for every
+party member with the pose show, the portrait, the name, the job and the
+character's epilogue.
+  - Loads the CH30_ENDING_MAP battle data and sets the dialog portrait
+    blit offset to row 10, column 8.
+  - Draws text page ENDING_TEXT_FAREWELL_NARRATION into a 700-row
+    workspace and scrolls it up one row per tick for 500 ticks. The
+    palette darkens by 1 every 5 ticks during the first 200 ticks (down
+    to 0) and brightens by 1 every 5 ticks after tick 300.
+  - Draws the FDOTHER_CH30_ENDING_BACKDROP image into the backdrop buffer
+    and starts BGM_TRACK_FINAL_ENDING.
+  - Walks the party from the last member down to index 0. Indexes 0 and
+    1 show each other's character, so the card of party slot 0 comes
+    last. For every card:
+      * loads the idle and attack FIGANI.DAT sheets of the member's form,
+        plays the intro zoom, holds the idle pose for 20 ticks, then plays
+        the first part of the attack sheet with each frame's hold_count;
+      * copies the backdrop, loads the DATO.DAT portrait and draws the
+        portrait frame;
+      * runs 220 ticks (440 for the last card, loop index 0). Every tick
+        redraws the card: the portrait (eyes closed while the blink
+        countdown is below 2), the idle pose, the name and job labels and
+        values, and the epilogue page char_id + ENDING_TEXT_CHAR_EPILOGUE_BASE.
+        From tick 220 on the epilogue is replaced by ENDING_TEXT_FINAL_CODA,
+        so only the last card shows it;
+      * fades to black.
+  - A key press during a card sets the loop index to 1 without ending
+    the card. The next card is then the last one (index 0), so the key
+    skips every card in between; pressed during the last card it shows
+    the last card once more.
 
-  workspace_a = malloc(0x36B00);  memset(workspace_a, 0, 0x36B00);
-  fd2_display_dialog_scene(_current_chapter_text, 0x2C, workspace_a+0x12C30, ...);   // chapter 30 開場文字
+Resources: TAI.DAT[TAI_EMPTY] (name banner of the intro zoom: draws
+nothing), FDOTHER.DAT[FDOTHER_CH30_ENDING_BACKDROP],
+FIGANI.DAT[form_id * FIGANI_SHEETS_PER_FORM + FIGANI_SHEET_IDLE / _ATTACK],
+DATO.DAT[form_id].
 
-  // 500-iter palette breathing animation (200 fade-down to brightness 0x28→0, 300+ fade-up):
-  brightness = 0x28;
-  for i = 0; i < 500; i++:
-    fd2_set_vga_palette_range(0, 0xFF, brightness);
-    fd2_blit_rectangle(0xA0000, 0x140, workspace_a + i*0x140, 0x140, 0x140, 0xC8);
-    if (i < 200  &&  brightness != 0  &&  i%5 == 0): brightness--;
-    if (i > 300  &&  i%5 == 0):                       brightness++;
-    fd2_wait_n_bios_ticks(1);
-  free(workspace_a);
-
-  workspace_a = malloc(0x1F400);
-  bg_buf      = malloc(64000);
-  scratch     = malloc(64000);
-
-  // Load chapter-30 background:
-  bg_sprite   = fd2_load_dat_resource("TAI.DAT", 3);    // (chapter 30 specific bg, name pointer @ 0x52393)
-  rle_stream  = fd2_load_dat_resource("FDOTHER.DAT", 0x38);
-  fd2_rle_blit_sprite(rle_stream, 0, 0, bg_buf, 0x140, -1);
-  free(rle_stream);
-  fd2_set_bgm_track_with_fade(4, 0);              // ending BGM 4
-
-  // Reverse-iterate menu party (most-recently-recruited first):
-  for char_idx = menu_party_member_count - 1; char_idx >= 0; char_idx--:
-    // 0/1 swap so 索爾 (slot 0) and 悠妮 (slot 1) display order swaps:
-    bSwap = (char_idx == 0) ? 1 : (char_idx == 1) ? 0 : char_idx;
-    portrait_id = runtime_char[bSwap].bPortrait_id;
-    figani_idx  = portrait_id * 3;
-
-    // Load FIGANI.DAT entries (name pointer @ 0x52388): pose data + sprite sheet
-    pose_data    = fd2_load_dat_resource("FIGANI.DAT", figani_idx + 1);
-    sprite_sheet = fd2_load_dat_resource("FIGANI.DAT", figani_idx);
-
-    fd2_play_char_intro_zoom_anim(char_idx, 1, sprite_sheet, 0, workspace_a, bg_buf, bg_sprite);
-    fd2_step_figani_pose_animation(sprite_sheet, 0, workspace_a, 0x140);
-
-    // 20-tick figani pose hold:
-    for t = 0; t < 0x14; t++:
-      fd2_blit_rectangle(workspace_a, 0x140, bg_buf, 0x140, 0x140, 0xC8);
-      fd2_step_figani_pose_animation(sprite_sheet, -1, workspace_a, 0x140);
-      fd2_blit_rectangle(0xA0000, 0x140, workspace_a, 0x140, 0x140, 0xC8);
-      fd2_wait_n_bios_ticks(1);
-
-    // Pose-step loop using pose_data header (pose_data[2] = step count, pose_data[step+6] = tick delay):
-    for s = 0; s < pose_data[2]; s++:
-      step_offset = pose_data[s + 2];
-      fd2_blit_rectangle(workspace_a, 0x140, bg_buf, 0x140, 0x140, 0xC8);
-      fd2_blit_indexed_sprite(pose_data, s, workspace_a, 0x140, -1);
-      fd2_blit_rectangle(0xA0000, 0x140, workspace_a, 0x140, 0x140, 0xC8);
-      fd2_wait_n_bios_ticks(pose_data[step_offset + 6]);
-
-    memmove(scratch, bg_buf, 64000);
-    _portrait_sprite_buffer = fd2_load_dat_resource("DATO.DAT", portrait_id);   // name pointer @ 0x51A70
-    fd2_assemble_dialog_frame_layered(scratch, 0x140, 5, 7, 5, 5);
-
-    // 索爾 (last in loop, char_idx==0) gets longer monologue (0x1B8 ticks), others 0xDC:
-    tick_count = (char_idx == 0) ? 0x1B8 : 0xDC;
-
-    // Per-tick: render frame + RNG-driven mouth jitter + 5-fragment dialog assembly:
-    for t = 0; t < tick_count; t++:
-      fd2_blit_rectangle(workspace_a, 0x140, scratch, 0x140, 0x140, 0xC8);
-      if (jitter_counter == 0):
-        fd2_advance_rng_state();
-        jitter_counter = (rng_seed & 0x1F) + 0x28;   // EAX-bug: jitter from RNG return (AL), not DATO buf
-      else:
-        jitter_counter--;
-      portrait_frame_offset = (jitter_counter < 2) ? 0xC : 0;
-      fd2_dialog_sprite_blit_normal(workspace_a + dialog_portrait_mode,
-                                    _portrait_sprite_buffer + _portrait_sprite_buffer[portrait_frame_offset], 0x140);
-      fd2_step_figani_pose_animation(sprite_sheet, -1, workspace_a, 0x140);
-
-      // 5-fragment dialog assembly:
-      fd2_display_dialog_scene(_current_chapter_text, 10,  workspace_a + 0x16E9, ...);    // header text
-      fd2_display_dialog_scene(_all_game_text, char_id + 1, workspace_a + 0x171B, ...);    // char name
-      fd2_display_dialog_scene(_current_chapter_text, 11,  workspace_a + 0x2FE9, ...);    // separator text
-      fd2_display_dialog_scene(_all_game_text, job_id + 0x96, workspace_a + 0x301B, ...);  // job name
-      epilogue_idx = (t < 0xDC) ? (char_id + 0xC) : 0x2D;                                  // first 220 ticks: per-char epilogue; rest: ending closer
-      fd2_display_dialog_scene(_current_chapter_text, epilogue_idx, workspace_a + 0x7D08, ...);
-
-      fd2_blit_rectangle(0xA0000, 0x140, workspace_a, 0x140, 0x140, 0xC8);
-      fd2_wait_n_bios_ticks(1);
-
-      // Key press → skip to next char (set t to end):
-      if (fd2_check_keyboard_buffer_nonempty()):
-        char_idx = 1;  // sentinel: forces loop to exit after this char
-        fd2_clear_keyboard_buffer();
-
-    fd2_play_palette_fade_to_black();
-
-  free(bg_buf); free(scratch); free(pose_data); free(bg_sprite); free(workspace_a);
-
-Resources:
-  DAT row for chapter 30 battle data (idx 0x1E)
-  TAI.DAT idx 3 (name ptr @ 0x52393) — chapter 30 ending bg
-  FDOTHER.DAT  idx 0x38 — RLE base image overlay
-  FIGANI.DAT idx (portrait*3) + (portrait*3+1) — per-char animation sprite + pose data
-  DATO.DAT portrait_id — large portrait sprite
-  BGM track 4 — ending BGM
-
-Per-char epilogue text:
-  current_chapter_text[10/11]              — header/separator
-  current_chapter_text[char_id + 0xC]      — per-char epilogue passage (first ~220 ticks)
-  current_chapter_text[0x2D]               — ending closer text (after tick 0xDC)
-  all_game_text[char_id + 1]               — char display name
-  all_game_text[job_id + 0x96]             — job display name
+The idle sheet of the last card is never freed (0x2C9AE-0x2C9E4 free
+the other buffers only). The original ends with JMP 0x28A64 into the
+epilogue of fd2_play_figani_char_intro_animation, which has the same
+frame and saved registers; this function has its own epilogue.
 
 === 0002c9ec [PLATE]
 fd2_tick_walk_step_footstep_sfx @ 0x2C9EC
