@@ -15332,15 +15332,25 @@ Stack frame 0x28 (__CHK). No params.
 Class-3 shared tail consumer: borrows display_dialog tail from fd2_chapter_event_handler_09 @ 0x3452F.
 
 === 000347d9 [PLATE]
-Chapter event handler -- dispatch idx 0x15 from per-event handler table at 0x51B91. Triggered in chapter 6 at turn 10 / phase 2 (ch6 turn-event slot 1). Category: char-conditional.
-Sequence:
-  if (fd2_check_char_is_dead(8) == 0)         // runtime_char_array slot 8 still alive -- fd2_check_char_is_dead indexes the battle slot, NOT a global char_id; which char occupies ch6 slot 8 is deployment-dependent
-    PUSH 1; PUSH 0x13; PUSH 0x4A; PUSH 0x4C; PUSH 0xCD; PUSH 0x140; PUSH 0xA0000; PUSH page=2; PUSH text
-    CALL fd2_display_dialog_scene; ADD ESP, 0x24
-  RET
-Effect: ch6 turn-10 conditional -- if the ch6 slot-8 unit is alive then dialog page 2.
-Stack frame 0x28 (__CHK). No params.
-Class-3 SHARED TAIL at 0x347F1 (L_chapter_event_handler_15_alt_18, +0x18): full 9-PUSH PUSH 1..page=2..text + CALL display_dialog + cleanup + RET. Consumer: fd2_chapter_event_handler_32 (ch22 Sara recruit, also displays page=2 via this shared tail).
+fd2_chapter_event_handler_15__ch6_char_cond @ 0x347D9
+
+Chapter 6 turn event (turn 10, start of the player turn): if the unit
+in runtime_char slot 8 is still alive, show dialog page 2; if it is
+dead, do nothing. The only branch is the zero test of
+fd2_check_char_is_dead's return value.
+
+Runs as idx 0x15 of the per-event handler table at 0x51B91, which
+calls every handler with one argument; this handler never reads it.
+8 is a battle slot, not a char id. Page 2 opens with the unit of slot
+8 speaking (the royal-army squad captain whose defeat runs handler
+0x17), so the page is skipped once he has fallen.
+
+In the original the dialog call at 0x347F1..0x34818 (push the nine
+arguments, call, remove them, return) is also the tail of
+fd2_chapter_event_handler_32__ch22_sara_recruit, which jumps to
+0x347F1 from 0x35295 to show the page 2 of its own chapter. The
+compiler merges the identical tails of the handlers; the source
+writes every handler in full.
 
 === 00034819 [PLATE]
 Chapter event handler -- dispatch idx 0x16 from per-event handler table at 0x51B91. Triggered in chapter 6 at turn 15 / phase 2 (ch6 turn-event slot 2). Category: char-conditional.
@@ -15864,15 +15874,27 @@ Stack frame 0x28 (__CHK). Dispatch-table signature is 1-arg cdecl (void fn(uint 
 In the binary the dialog call and the early return share the borrowed out-of-line tail of fd2_chapter_event_handler_42__ch28_dialog_with_state @ 0x359C8: turn!=3 takes JNZ 0x35A2E (the shared RET), turn==3 pushes its 9 args then JMP 0x35A20 (the shared PUSH current_chapter_text; CALL fd2_display_dialog_scene; ADD ESP,0x24; RET). That tail-merge is a binary size optimisation; the functionally-exact source is one self-contained dialog call.
 
 === 00035261 [PLATE]
-Chapter event handler -- dispatch idx 0x32 from per-event handler table at 0x51B91. Triggered in chapter 22 at turn 5 / phase 2 (ch22 turn-event slot 1). Category: char_recruit (permanent party join).
-Sequence:
-  fd2_load_chapter_portraits_and_dump_tmp(2)            -- portrait set 2
-  fd2_pan_cursor_and_window(0x10, 0x2A)
-  fd2_wait_n_bios_ticks(8)                              -- hold
-  fd2_init_runtime_char_from_base_growth(0x14)          -- PERMANENTLY recruit char_id 0x14 into the menu-party roster (writes data_fd2_shared_menu_party_roster + menu_party_member_count++)
-  JMP 0x347F1 -> shared page=2 dialog tail borrowed from fd2_chapter_event_handler_15 @ 0x347D9.
-Effect: ch22 turn-5 recruit -- char_id 0x14 = the joining ally 莎拉 (Sara, class 龍騎士). She escapes the prison cell at the start of turn 5 and joins the party permanently. NOT an enemy reinforcement wave: init_runtime_char_from_base_growth adds a permanent player-class roster member (same recruit mechanism as handler_3D 渥德, distinct from the AI-activation reinforcement handlers 0x06/0x1F/0x2E).
-Stack frame 0x28 (__CHK). No params (dispatch-table cdecl void fn(uint event_arg); the arg is not read).
+fd2_chapter_event_handler_32__ch22_sara_recruit @ 0x35261
+
+Chapter 22 turn event (turn 5, start of the player turn): Sara joins
+the party. Create the characters of spawn group 2, pan the view window
+to (0x10, 0x2A), wait 8 BIOS ticks, add CHAR_SARA to the party roster,
+then show dialog page 2. No branches and no return value; no call's
+return value is used.
+
+Runs as idx 0x32 of the per-event handler table at 0x51B91, which
+calls every handler with one argument; this handler never reads it.
+Spawn group 2 of chapter 22 is a single record, Sara as a player unit,
+so the first call puts her on the map. fd2_init_runtime_char_from_base_growth
+appends her roster record (base stats plus growth for her starting
+level) and increments the party member count, so she stays in the
+party after the chapter. Page 2 is her conversation with the party.
+
+In the original the function ends at 0x35295 with a jump to 0x347F1
+in fd2_chapter_event_handler_15__ch6_char_cond, which pushes the nine
+arguments of the page 2 dialog call, makes the call, removes them and
+returns. The compiler merges the identical tails of the handlers; the
+source writes every handler in full.
 
 === 0003529a [PLATE]
 Chapter event handler idx 0x33 @ table 0x51B91.  LIVE (ch22) -- reached via the

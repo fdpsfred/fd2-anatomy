@@ -2886,6 +2886,7 @@
 00034716 | 0x9b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_13__ch5_boss_defeat(uint event_arg)
 000347b1 | 0x28 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_14__ch6_dialog(uint event_arg)
 000347d9 | 0x40 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_15__ch6_char_cond(uint event_arg)
+    var EAX:4 | /undefined4 | is_dead
 00034819 | 0x2b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_16__ch6_char_cond(uint event_arg)
 00034844 | 0xb8 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_17__ch6_captain_defeat(uint event_arg)
 000348fc | 0xa | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_18__ch7_captain_defeat(uint event_arg)
