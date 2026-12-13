@@ -361,14 +361,20 @@
     var ESI:4 | /uint | hp_max
     var HASH:3fe58195fd:4 | /uint | char_array
     var HASH:5f8acfcb59:2 | /ushort | hp_current
-00014121 | 0x116 | __cdecl | USER_DEFINED | 0x0 | - | - | bool __cdecl fd2_ai_seek_optimal_position(uint char_idx, uint ctx)
-    var AL:1 | /byte | path_step_count_byte
-    var EAX:4 | /uint | result_or_step_count
-    var EAX:4 | /uint | pMove_cost_table
-    var EBX:4 | /uint | pChar
-    var ESI:4 | /uint | movement_class
-    var Stack[-0x14]:4 | /uint | dst_x
+00014121 | 0x116 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_ai_seek_optimal_position(uint char_idx, uint team_selector)
+    var AL:1 | /byte | search_result_low
+    var EAX:4 | /int | is_flying
+    var EAX:4 | /byte * | cost_table
+    var EAX:4 | /int | walk_result
+    var EBP:4 | /int | moved
+    var EBX:4 | /fd2/common/runtime_char * | unit
+    var ESI:4 | /uint | cost_job
+    var HASH:5f86d7839d:1 | /byte | start_y
+    var HASH:5fd1fb466a:1 | /byte | start_x
+    var Stack[-0x14]:2 | /byte[2] | dst_xy
+    var Stack[-0x18]:4 | /undefined4 | start_y_spill
     var ZF:1 | /byte | did_move
+    var register:00000001:3 | /undefined3 | search_result_high
 00014237 | 0x396 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_ai_score_physical_attack(uint caster_idx, uint team)
     var EAX:4 | /uint | slot
     var EAX:4 | /int | item_id
