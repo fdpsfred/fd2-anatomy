@@ -663,37 +663,39 @@ void fd2_chapter_29_post_action(uint32 event_arg)
 /* ----------------------------------------------------------------
  * fd2_chapter_30_post_action @ 0x20BF5  (dispatched, 0 direct callers)
  *
- * Chapter 30 (final battle) turn-cycle post-action handler. Reached via
- * data_fd2_chapter_post_action_handler_table[29] (table @ 0x51B19,
- * indexed by current_chapter_id). The dispatch site invokes the handler
- * with no real arguments; event_arg is the Watcom __CHK-prologue artifact
- * and is unused by the body.
+ * Chapter 30 turn-cycle post-action handler, reached only through
+ * data_fd2_chapter_post_action_handler_table[29] (entry @ 0x51B8D of the
+ * table @ 0x51B19, indexed by data_fd2_chapter_current_chapter_id). The
+ * dispatch site pushes one cdecl argument (0x1197A PUSH ESI) and cleans
+ * it with ADD ESP,4 (0x11982); the body never reads it.
  *
- * Like chapters 18/23/29, chapter 30 does NOT call the default
- * fd2_check_battle_end_condition — it implements the full win/lose decision
- * itself with three sequential, independent flag writes to game_event_flag
- * (0x53ECC), in this exact order (later writes override earlier):
+ * It does not call fd2_check_battle_end_condition: the chapter's own
+ * three checks decide the battle end code, each independent of the
+ * others and run in this order, so a later write overwrites an earlier
+ * one:
  *
- *   1. WIN: if the final boss (空魔神) runtime_char[0x14] is dead, set the
- *      flag to 2.
- *   2. LOSE: if the protagonist (索爾) runtime_char[0] is dead, set the flag
- *      to 1. This runs after step 1, so a protagonist death overrides a WIN.
- *   3. LOSE + dialog: if the second main (悠妮) runtime_char[1] is dead, show
- *      data_fd2_current_chapter_text_ptr page 7 (the special "lost ally" ending text) and
- *      set the flag to 1. Runs after steps 1-2.
+ *   1. the Sky Fiend (battle slot 0x14) is dead -> BATTLE_END_VICTORY;
+ *   2. Sol (battle slot 0) is dead -> BATTLE_END_DEFEAT;
+ *   3. Yuni (battle slot 1) is dead -> show page 7 of the chapter text,
+ *      then BATTLE_END_DEFEAT.
  *
- * Because the WIN stage is written FIRST and the two LOSE stages run after,
- * a protagonist/ally death OVERRIDES a boss-kill WIN (lose-overrides-win,
- * the inverse of chapters 18/23 which write WIN last). Deadness is queried
- * through fd2_check_char_is_dead (runtime_char[idx].flags bit0) for all three
- * slots; the body reads no bFlags inline. The dialog call uses the chapter's
- * standard glyph geometry (render base 0xA0000, pitch 0x140, glyph params
- * 0xCD/0x4C/0x4A, height 0x13) with blink_flag = 1.
+ * A defeat therefore wins over a victory found in the same call. With
+ * no condition met the end code keeps its previous value.
+ *
+ * The slot numbers are indices into the battle runtime_char array, not
+ * character ids. Chapter 30's FDFIELD.DAT battle header gives 20 party
+ * slots (0..0x13), so spawn record 0, the Sky Fiend (character id
+ * UNIT_SKY_FIEND), lands in slot 0x14. Slot 0 is the lord, Sol. Before
+ * this battle the party-confirm menu pins Yuni to party slot 1
+ * (fd2_pin_required_char_to_party_slot1, for every chapter after 26).
+ * All three values come from that chapter's data and stay literal; so
+ * does page 7, Yuni's last words.
  * ---------------------------------------------------------------- */
 void fd2_chapter_30_post_action(uint32 event_arg)
 {
     (void)event_arg;
 
+    /* battle slot 0x14 = Sky Fiend, slot 0 = Sol, slot 1 = Yuni (see header) */
     if (fd2_check_char_is_dead(0x14) != 0) {
         data_fd2_battle_end_code = BATTLE_END_VICTORY;
     }
