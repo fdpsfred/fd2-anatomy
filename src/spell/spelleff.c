@@ -889,90 +889,70 @@ void fd2_cast_dp_boost_spell(int caster_unit_id, int num_targets,
 
 
 /* ----------------------------------------------------------------
- * fd2_cast_speed_boost_spell @ 0x22997  (3 callers)
+ * fd2_cast_speed_boost_spell @ 0x22997
  *
- * Speed-boost ("Haste" / 風行術) spell/item effect. Same family as
- * fd2_cast_ap_boost_spell / fd2_cast_dp_boost_spell but uses the
- * speed effect id 0x13 and the dx-buff timer status_flags_block[3]
- * (asm field +0x24). Plays the per-target impact + status-overlay-
- * flicker animations (id 0x13), then for each target in the byte
- * array applies a one-shot speed buff guarded by its stack-protection
- * timer:
- *   level_mod = target.status_flags_block[0] (the unit's level byte),
- *               +30 if its job_id is an intermediate class (9..0x18);
- *   if status_flags_block[3] (the dx-buff timer) is 0 (not yet
- *   boosted):
- *     advance the shared RNG and set the timer to (rng % 4) + 2 turns,
- *     add a fixed +15 to dx_current (speed) and +15 to stat4_current
- *     (evade), draw the +15 as a heal-style number (green digits, 0x69),
- *     and credit level_mod*2 pending XP;
- *   otherwise the unit is already boosted -> draw the miss indicator
- *   (no stacking). Closes with the standard composite + projectile
- *   animation pass.
+ * Effect of SPELL_HASTE (風行術), the item effect USE_EFFECT_DX_UP and the
+ * SPELL_DESTROYER summon. Plays the impact and status-overlay animations
+ * for SPELL_HASTE, then for each target that does not have the speed buff
+ * yet (status_turns[STATUS_DX_UP] == 0):
+ *   - sets status_turns[STATUS_DX_UP] to 2..5 turns (one RNG draw:
+ *     signed rng % 4 + 2, 0x22A30-0x22A44);
+ *   - adds STATUS_DX_UP_BONUS to hit and evade (16-bit wrap, no cap);
+ *   - shows STATUS_DX_UP_BONUS in the green buff digits;
+ *   - credits 2 * xp_level pending XP, where xp_level is the target's
+ *     level plus ADVANCED_JOB_LEVEL_BONUS for an advanced job.
+ * A target that already has the buff draws no RNG and shows the miss
+ * indicator instead, so the buff never stacks.
  *
- * Unlike the AP/DP variants there is no FPU scaling: the buff is a
- * flat +15 to both dx_current and stat4_current (asm 0x22A47/0x22A4C
- * ADD word ptr [...],0xf), and the displayed number is the same
- * constant 0xF.
+ * Unlike fd2_cast_ap_boost_spell / fd2_cast_dp_boost_spell the bonus is
+ * a constant, not a fraction of the stat.
  *
- * EAX-bug correction: at asm 0x22A30 CALL fd2_advance_rng_state the
- * EAX return feeds 0x22A35 MOV EDX,EAX / SAR EDX,0x1f / IDIV EBX(=4),
- * so the timer is (rng_return % 4) + 2. The Ghidra decompiler instead
- * printed (longlong)iVar4 % 4 using the __CHK probe return -- wrong
- * source. The RNG return is the 16-bit seed zero-extended (always
- * 0..0xFFFF, so signed % 4 stays 0..3), giving a 2..5 turn timer.
+ * caster_idx is never read here: it is only passed on to the two
+ * animation functions, which ignore it.
  *
- * Pattern-A shared epilogue: the loop-exit JGE 0x22A71 leads into
- * PUSH 0 / fd2_composite_battle_frame / fd2_animate_spell_projectile_
- * paths / JMP 0x22BBE (a shared POP/RET stub also reached by sibling
- * casters); emitted here as the two inlined calls + the implicit C
- * return (Layer-2 functional equivalence; the JMP sharing is a
- * compiler size optimization not reproduced in source). The
- * status-inflict spell fd2_cast_status_inflict_spell @ 0x22D1B
- * additionally JMPs into this body's tail (0x22A7B) to share the
- * projectile pass; it is emitted as its own separate function.
+ * The original ends by jumping to the shared POP/RET tail at 0x22BBE
+ * (inside fd2_composite_battle_frame_zero), and
+ * fd2_cast_status_inflict_spell jumps into this body at 0x22A7B to reuse
+ * the fd2_animate_spell_projectile_paths call; both are compiler tail
+ * merging, written here as an ordinary end of function.
  *
- * The third parameter keeps the original uint address contract
- * (Ghidra uint param_3, call sites pass a uint32); the per-target
- * byte index is read as ((uint8 *)target_id_array)[iter], matching
- * the asm *(byte *)(param_3 + iVar5).
- *
- * Callers: fd2_apply_use_effect_dispatch @ 0x20C6F (item effect 0x0C),
- * fd2_cast_spell_13_speed_boost @ 0x22960 (spell 0x13), and
- * fd2_execute_summon_spell_cast @ 0x27FC9 (summon combo).
+ * Callers: fd2_apply_use_effect_dispatch (0x20E65),
+ * fd2_cast_spell_13_speed_boost (0x2298E), fd2_execute_summon_spell_cast
+ * (0x28643).
  * ---------------------------------------------------------------- */
-void fd2_cast_speed_boost_spell(uint32 caster_unit_id, uint32 num_targets,
-                                uint32 target_id_array)
+void fd2_cast_speed_boost_spell(uint32 caster_idx, uint32 target_count,
+                                uint32 target_idx_array)
 {
-    int iter;
-    uint8 target_id;
-    runtime_char *target_rc;
-    uint32 level_mod;
+    int i;
+    uint8 target_idx;
+    runtime_char *target;
+    uint32 xp_level;
 
     fd2_animate_spell_impact_per_target(
-        caster_unit_id, SPELL_HASTE, num_targets, target_id_array);
+        caster_idx, SPELL_HASTE, target_count, target_idx_array);
     fd2_animate_status_effect_overlay_flicker(
-        caster_unit_id, SPELL_HASTE, num_targets, target_id_array);
+        caster_idx, SPELL_HASTE, target_count, target_idx_array);
 
-    for (iter = 0; iter < (int)num_targets; iter++) {
-        target_id = ((uint8 *)target_id_array)[iter];
-        target_rc = &data_fd2_battle_runtime_char_array_ptr[
-                        (uint32)target_id];
-        level_mod = (uint32)target_rc->level;
-        if (target_rc->job_id > (int)JOB_BASIC_LAST && target_rc->job_id < (int)JOB_ADVANCED_END) {
-            level_mod = level_mod + ADVANCED_JOB_LEVEL_BONUS;
+    for (i = 0; i < (int)target_count; i++) {
+        target_idx = ((const uint8 *)target_idx_array)[i];
+        target = &data_fd2_battle_runtime_char_array_ptr[(uint32)target_idx];
+        xp_level = (uint32)target->level;
+        if (target->job_id > (int)JOB_BASIC_LAST
+            && target->job_id < (int)JOB_ADVANCED_END) {
+            xp_level = xp_level + ADVANCED_JOB_LEVEL_BONUS;
         }
-        if (target_rc->status_turns[STATUS_DX_UP] == 0) {
-            target_rc->status_turns[STATUS_DX_UP] =
+        if (target->status_turns[STATUS_DX_UP] == 0) {
+            target->status_turns[STATUS_DX_UP] =
                 (uint8)((int)fd2_advance_rng_state() % 4 + 2);
-            target_rc->hit = (uint16)(target_rc->hit + STATUS_DX_UP_BONUS);
-            target_rc->evade =
-                (uint16)(target_rc->evade + STATUS_DX_UP_BONUS);
-            fd2_show_damage_number(STATUS_DX_UP_BONUS, UI_SPRITE_FLOAT_DIGITS_GREEN, (uint32)target_id);
+            target->hit = (uint16)(target->hit + STATUS_DX_UP_BONUS);
+            target->evade = (uint16)(target->evade + STATUS_DX_UP_BONUS);
+            fd2_show_damage_number(STATUS_DX_UP_BONUS,
+                                   UI_SPRITE_FLOAT_DIGITS_GREEN,
+                                   (uint32)target_idx);
             data_fd2_battle_pending_xp_credit =
-                data_fd2_battle_pending_xp_credit + level_mod * 2;
+                data_fd2_battle_pending_xp_credit + xp_level * 2;
         } else {
-            fd2_show_miss_indicator((uint32)target_id);
+            fd2_show_miss_indicator((uint32)target_idx);
         }
     }
 
