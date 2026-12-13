@@ -438,47 +438,37 @@ void fd2_render_party_roster_grid(uint32 highlight_idx, uint32 surface_offset)
 /* ----------------------------------------------------------------
  * fd2_render_party_roster_with_item_stat_preview @ 0x2EBE0  (1 caller)
  *
- * Render the class-filtered party-roster grid with an item-stat
- * PREVIEW — up to 3 visible chars in a single column, each showing the
- * current AP/DP/DX/Stat4 stat block side-by-side with the stats they
- * would have if they equipped the candidate item. Each preview value is
- * colour-coded against the current value via fd2_pick_stat_compare_color.
+ * Draws the member list of the buy menu's "who gets the bought item"
+ * panel: one column of up to MENU_PORTRAIT_ROW_VISIBLE_CELLS rows, each
+ * showing a member's portrait and name and, for attack, defense, hit and
+ * evasion, the current value next to the value the member would have
+ * with the item equipped. Sole caller: fd2_party_roster_class_select_loop
+ * @ 0x2E8CF, which draws it into its slide-in buffer and redraws it on
+ * the screen after every cursor move.
  *
- * Sole caller: fd2_party_roster_class_select_loop @ 0x2E8CF (the buy-item
- * "give the bought gear to someone" stat-preview flow).
+ * candidate_count members are listed in candidate_array_ptr, a byte array
+ * of runtime_char indices; row i shows entry data_fd2_ui_menu_scroll_offset
+ * + i. The row whose list position equals highlight_idx (the caller's
+ * cursor) gets its name in DIALOG_TEXT_SELECTED_FILL_COLOR. surface_offset
+ * is the top-left of the SCREEN_PITCH-wide target (screen or buffer).
  *
- * Blink-frame mapping (portrait blink cycler):
- *   blink_frame = (subframe_counter == 3) ? 1 : counter
+ * Row i has its top at y = 0x75 + i * MENU_LIST_ROW_HEIGHT:
+ *   - portrait at x = 0x0E, from the member's portrait cache slot (cache
+ *     slot = runtime_char index); the animation step 0,1,2,3 of
+ *     data_fd2_chapter_intro_dialog_subframe_anim_counter shows frames
+ *     0,1,2,1;
+ *   - name (FDTXT page char_id + 1) at (0x28, y + 4);
+ *   - attack and hit on line y + 3, defense and evasion on line y + 0xC.
+ *     Each stat is a label sprite, the current value (3 digits), an arrow
+ *     sprite one row lower and the preview value (3 digits), at x offsets
+ *     0x7A, 0x89, 0x9D, 0xA5 (attack, defense) and 0xC4, 0xD6, 0xEA, 0xF2
+ *     (hit, evasion). fd2_pick_stat_compare_color picks one digit set
+ *     for both numbers of a stat: white unchanged, green up, yellow down.
  *
- * Visible-count cap: draw_count = min(candidate_count, 3).
- *
- * Per char (iter = 0..draw_count-1):
- *   char_idx = candidate_array[scroll_offset + iter]
- *   preview  = fd2_compute_equipped_stats_with_item_preview(char_idx,
- *                  item_id, &preview)            // [AP, DP, DX, Stat4]
- *   row_y    = iter * 0x1A + 0x75                 // 3-row spacing
- *   24x24 portrait bg-fill blit (blink variant):
- *     src = cache + cache[char_idx*0x30 + blink_frame*4]
- *     dst = row_y*0x140 + surface_offset + 0x0E
- *   fill_color = (scroll_offset + iter == highlight_idx) ? 0xC9 : 0xCD
- *   char name via dialog scene (FDTXT page = char.char_id + 1):
- *     dst = (row_y+4)*0x140 + surface_offset + 0x28
- *   four stat pairs (current value + preview value, sharing one compare
- *   colour each), with a unit-icon sprite blit per value:
- *     AP    : current icon atlas[+0x4E], preview icon atlas[+0x5E]
- *     DP    : current icon atlas[+0x52], preview icon atlas[+0x5E]
- *     DX    : current icon atlas[+0x56], preview icon atlas[+0x5E]
- *     Stat4 : current icon atlas[+0x5A], preview icon atlas[+0x5E]
- *   AP/DX share row bases (row_y+3) for the value digits and (row_y+4)
- *   for the preview-icon column; DP/Stat4 share (row_y+0xC) / (row_y+0xD).
- *
- * This renderer does NOT display the item name (that text id is computed
- * and stashed by the caller chain, not here).
- *
- * void __cdecl. EBX/ESI/EDI/EBP callee-saved; the __CHK(0x70) stack-probe
- * prologue is compiler-injected and omitted here. The current stats are
- * zero-extended uint16 fields; the preview stats are the int32 outputs of
- * the compute helper.
+ * The label and arrow sprites come from the menu-screen atlas
+ * data_fd2_ui_menu_screen_sprite_atlas_buf_ptr through its offset table
+ * at +6 (4 bytes per sprite): sprite 0x12 attack (+0x4E), 0x13 defense
+ * (+0x52), 0x14 hit (+0x56), 0x15 evasion (+0x5A), 0x16 arrow (+0x5E).
  * ---------------------------------------------------------------- */
 void fd2_render_party_roster_with_item_stat_preview(uint32 candidate_count,
                                                     uint32 candidate_array_ptr,
@@ -486,23 +476,23 @@ void fd2_render_party_roster_with_item_stat_preview(uint32 candidate_count,
                                                     int32 highlight_idx,
                                                     int32 surface_offset)
 {
-    uint32 preview[4];          /* [0]=AP [1]=DP [2]=DX [3]=Stat4 */
+    equip_preview_stats preview;
     uint32 blink_frame;
     uint32 draw_count;
-    uint32 iter;
+    uint32 row;
     uint32 char_idx;
     uint32 cur_ap;
     uint32 cur_dp;
-    uint32 cur_dx;
-    uint32 cur_stat4;
+    uint32 cur_hit;
+    uint32 cur_evade;
     uint32 row_y;
     uint32 portrait_src;
-    uint8  fill_color;
-    uint32 row_base3;           /* surface + (row_y+3)*0x140  */
-    uint32 row_base4;           /* surface + (row_y+4)*0x140  */
-    uint32 row_base12;          /* surface + (row_y+0xC)*0x140 */
-    uint32 row_base13;          /* surface + (row_y+0xD)*0x140 */
-    uint32 color;
+    uint8  name_color;
+    uint32 upper_line;          /* surface_offset + (row_y + 3) * pitch: attack, hit */
+    uint32 name_line;           /* row_y + 4: name; arrows of the upper line */
+    uint32 lower_line;          /* row_y + 0xC: defense, evasion */
+    uint32 lower_arrow_line;    /* row_y + 0xD: arrows of the lower line */
+    uint32 digit_set;           /* ui_sprite value: first digit sprite of the set */
     uint32 atlas;
     runtime_char *rt_chars;
 
@@ -516,86 +506,87 @@ void fd2_render_party_roster_with_item_stat_preview(uint32 candidate_count,
         draw_count = MENU_PORTRAIT_ROW_VISIBLE_CELLS;
     }
 
-    for (iter = 0; (int32)iter < (int32)draw_count; iter++) {
-        char_idx = (uint32)*(uint8 *)(data_fd2_ui_menu_scroll_offset + iter
+    for (row = 0; (int32)row < (int32)draw_count; row++) {
+        char_idx = (uint32)*(uint8 *)(data_fd2_ui_menu_scroll_offset + row
                                       + candidate_array_ptr);
 
-        fd2_compute_equipped_stats_with_item_preview(
-            char_idx, item_id, (equip_preview_stats *)preview);
+        fd2_compute_equipped_stats_with_item_preview(char_idx, item_id, &preview);
 
         rt_chars = data_fd2_battle_runtime_char_array_ptr;
         cur_ap    = (uint32)rt_chars[char_idx].ap;
         cur_dp    = (uint32)rt_chars[char_idx].dp;
-        cur_dx    = (uint32)rt_chars[char_idx].hit;
-        cur_stat4 = (uint32)rt_chars[char_idx].evade;
-        row_y = iter * MENU_LIST_ROW_HEIGHT + 0x75;
+        cur_hit   = (uint32)rt_chars[char_idx].hit;
+        cur_evade = (uint32)rt_chars[char_idx].evade;
+        row_y = row * MENU_LIST_ROW_HEIGHT + 0x75;
 
+        /* Offset-table entry blink_frame of cache slot char_idx
+         * (PORTRAIT_CACHE_SLOT_FRAME_COUNT entries of 4 bytes per slot). */
         portrait_src = *(int32 *)((uint32)data_fd2_portrait_sprite_cache
                                   + char_idx * 0x30 + blink_frame * 4)
                      + (uint32)data_fd2_portrait_sprite_cache;
         fd2_tile_blit_24x24_with_dialog_bg_fill(
             portrait_src, row_y * 0x140 + surface_offset + 0xe, SCREEN_PITCH);
 
-        fill_color = DIALOG_TEXT_FILL_COLOR;
-        if ((int32)(data_fd2_ui_menu_scroll_offset + iter) == highlight_idx) {
-            fill_color = DIALOG_TEXT_SELECTED_FILL_COLOR;
+        name_color = DIALOG_TEXT_FILL_COLOR;
+        if ((int32)(data_fd2_ui_menu_scroll_offset + row) == highlight_idx) {
+            name_color = DIALOG_TEXT_SELECTED_FILL_COLOR;
         }
 
-        row_base3  = surface_offset + (row_y + 3) * 0x140;
-        row_base4  = surface_offset + (row_y + 4) * 0x140;
-        row_base12 = surface_offset + (row_y + 0xc) * 0x140;
-        row_base13 = surface_offset + (row_y + 0xd) * 0x140;
+        upper_line       = surface_offset + (row_y + 3) * 0x140;
+        name_line        = surface_offset + (row_y + 4) * 0x140;
+        lower_line       = surface_offset + (row_y + 0xc) * 0x140;
+        lower_arrow_line = surface_offset + (row_y + 0xd) * 0x140;
 
         atlas = (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr;
         fd2_display_dialog_scene(
             (uint32)data_fd2_all_game_text_ptr,
             rt_chars[char_idx].char_id + 1,
-            row_base4 + 0x28, SCREEN_PITCH, fill_color, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
+            name_line + 0x28, SCREEN_PITCH, name_color, DIALOG_TEXT_SHADOW_COLOR,
+            DIALOG_TEXT_BG_NONE, 0, 0);
 
-        /* --- AP --- */
-        color = fd2_pick_stat_compare_color((int32)cur_ap, (int32)preview[0]);
+        /* Attack: label sprite 0x12. */
+        digit_set = fd2_pick_stat_compare_color((int32)cur_ap, preview.ap);
         fd2_dialog_sprite_blit_normal(
-            row_base3 + 0x7a, atlas + *(int32 *)(atlas + 0x4e), SCREEN_PITCH);
+            upper_line + 0x7a, atlas + *(int32 *)(atlas + 0x4e), SCREEN_PITCH);
         fd2_render_decimal_number_to_buffer(
-            row_base3 + 0x89, SCREEN_PITCH, cur_ap, color, 3);
+            upper_line + 0x89, SCREEN_PITCH, cur_ap, digit_set, 3);
         fd2_dialog_sprite_blit_normal(
-            row_base4 + 0x9d, atlas + *(int32 *)(atlas + 0x5e), SCREEN_PITCH);
+            name_line + 0x9d, atlas + *(int32 *)(atlas + 0x5e), SCREEN_PITCH);
         fd2_render_decimal_number_to_buffer(
-            row_base3 + 0xa5, SCREEN_PITCH, preview[0], color, 3);
+            upper_line + 0xa5, SCREEN_PITCH, preview.ap, digit_set, 3);
 
-        /* --- DP --- */
-        color = fd2_pick_stat_compare_color((int32)cur_dp, (int32)preview[1]);
+        /* Defense: label sprite 0x13. */
+        digit_set = fd2_pick_stat_compare_color((int32)cur_dp, preview.dp);
         fd2_dialog_sprite_blit_normal(
-            row_base12 + 0x7a, atlas + *(int32 *)(atlas + 0x52), SCREEN_PITCH);
+            lower_line + 0x7a, atlas + *(int32 *)(atlas + 0x52), SCREEN_PITCH);
         fd2_render_decimal_number_to_buffer(
-            row_base12 + 0x89, SCREEN_PITCH, cur_dp, color, 3);
+            lower_line + 0x89, SCREEN_PITCH, cur_dp, digit_set, 3);
         fd2_dialog_sprite_blit_normal(
-            row_base13 + 0x9d, atlas + *(int32 *)(atlas + 0x5e), SCREEN_PITCH);
+            lower_arrow_line + 0x9d, atlas + *(int32 *)(atlas + 0x5e), SCREEN_PITCH);
         fd2_render_decimal_number_to_buffer(
-            row_base12 + 0xa5, SCREEN_PITCH, preview[1], color, 3);
+            lower_line + 0xa5, SCREEN_PITCH, preview.dp, digit_set, 3);
 
-        /* --- DX --- */
-        color = fd2_pick_stat_compare_color((int32)cur_dx, (int32)preview[2]);
+        /* Hit: label sprite 0x14. */
+        digit_set = fd2_pick_stat_compare_color((int32)cur_hit, preview.hit);
         fd2_dialog_sprite_blit_normal(
-            row_base3 + 0xc4, atlas + *(int32 *)(atlas + 0x56), SCREEN_PITCH);
+            upper_line + 0xc4, atlas + *(int32 *)(atlas + 0x56), SCREEN_PITCH);
         fd2_render_decimal_number_to_buffer(
-            row_base3 + 0xd6, SCREEN_PITCH, cur_dx, color, 3);
+            upper_line + 0xd6, SCREEN_PITCH, cur_hit, digit_set, 3);
         fd2_dialog_sprite_blit_normal(
-            row_base4 + 0xea, atlas + *(int32 *)(atlas + 0x5e), SCREEN_PITCH);
+            name_line + 0xea, atlas + *(int32 *)(atlas + 0x5e), SCREEN_PITCH);
         fd2_render_decimal_number_to_buffer(
-            row_base3 + 0xf2, SCREEN_PITCH, preview[2], color, 3);
+            upper_line + 0xf2, SCREEN_PITCH, preview.hit, digit_set, 3);
 
-        /* --- Stat4 --- */
-        color = fd2_pick_stat_compare_color((int32)cur_stat4,
-                                            (int32)preview[3]);
+        /* Evasion: label sprite 0x15. */
+        digit_set = fd2_pick_stat_compare_color((int32)cur_evade, preview.evade);
         fd2_dialog_sprite_blit_normal(
-            row_base12 + 0xc4, atlas + *(int32 *)(atlas + 0x5a), SCREEN_PITCH);
+            lower_line + 0xc4, atlas + *(int32 *)(atlas + 0x5a), SCREEN_PITCH);
         fd2_render_decimal_number_to_buffer(
-            row_base12 + 0xd6, SCREEN_PITCH, cur_stat4, color, 3);
+            lower_line + 0xd6, SCREEN_PITCH, cur_evade, digit_set, 3);
         fd2_dialog_sprite_blit_normal(
-            row_base13 + 0xea, atlas + *(int32 *)(atlas + 0x5e), SCREEN_PITCH);
+            lower_arrow_line + 0xea, atlas + *(int32 *)(atlas + 0x5e), SCREEN_PITCH);
         fd2_render_decimal_number_to_buffer(
-            row_base12 + 0xf2, SCREEN_PITCH, preview[3], color, 3);
+            lower_line + 0xf2, SCREEN_PITCH, preview.evade, digit_set, 3);
     }
 }
 
