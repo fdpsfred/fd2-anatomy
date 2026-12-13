@@ -60,6 +60,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
@@ -144,6 +145,52 @@ def worktree_remove(unit: str, mainline: str, force: bool) -> None:
 
 # ---------------------------------------------------------------------------------------------
 # build and compare
+
+def under_path(command: str, path: Path) -> bool:
+    """Whether a process command line names `path` or something under it (either slash, any case; a
+    longer sibling name, <path>_2, is not under it)."""
+    want = str(path).replace("/", "\\").rstrip("\\").lower()
+    text = command.replace("/", "\\").lower()
+    i = text.find(want)
+    while i >= 0:
+        nxt = text[i + len(want):i + len(want) + 1]
+        if nxt == "" or not (nxt.isalnum() or nxt in "_-."):
+            return True
+        i = text.find(want, i + 1)
+    return False
+
+
+def processes_in(rows: list[tuple[int, str]], path: Path, own: set[int]) -> list[tuple[int, str]]:
+    """Of (pid, command line), the processes whose command line names the worktree, the asking process
+    and its ancestors (own) left out."""
+    return [(pid, cmd) for pid, cmd in rows if pid not in own and cmd and under_path(cmd, path)]
+
+
+def running_processes() -> tuple[list[tuple[int, str]], dict[int, int]]:
+    """Every process as (pid, command line), and pid -> parent pid (Win32_Process)."""
+    r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command",
+                        "Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,CommandLine"
+                        " | ConvertTo-Json -Compress"], capture_output=True, text=True, encoding="utf-8",
+                       errors="replace")
+    if r.returncode != 0:
+        raise SystemExit(f"cannot list the processes: {r.stderr.strip()[-500:]}")
+    data = json.loads(r.stdout)
+    data = data if isinstance(data, list) else [data]
+    return ([(int(d["ProcessId"]), d.get("CommandLine") or "") for d in data],
+            {int(d["ProcessId"]): int(d.get("ParentProcessId") or 0) for d in data})
+
+
+def worktree_procs(unit: str, path: Path | None) -> list[tuple[int, str]]:
+    """The processes still running in the unit's worktree: a gate a rewriter started in a process of its
+    own (a build, a unit test, DOSBox-X) outlives the rewriter and holds files open, so a rebase or a
+    checkout there fails midway and the gate goes on building a tree that is being changed."""
+    rows, parent = running_processes()
+    own, pid = set(), os.getpid()
+    while pid and pid not in own:
+        own.add(pid)
+        pid = parent.get(pid, 0)
+    return processes_in(rows, (path or wt_root() / unit).resolve(), own)
+
 
 def build(repo: Path) -> str:
     """Builds the checkout; returns "" or the failure."""
@@ -689,7 +736,7 @@ def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     w = sub.add_parser("worktree")
-    w.add_argument("action", choices=("add", "remove"))
+    w.add_argument("action", choices=("add", "remove", "procs"))
     w.add_argument("--unit", required=True)
     w.add_argument("--mainline", default="main")
     w.add_argument("--path", type=Path)
@@ -729,6 +776,12 @@ def main(argv: list[str]) -> int:
     if a.cmd == "worktree":
         if a.action == "add":
             print(worktree_add(a.unit, a.mainline, a.path))
+        elif a.action == "procs":
+            left = worktree_procs(a.unit, a.path)
+            for pid, cmd in left:
+                print(f"{pid}\t{cmd[:300]}")
+            print(f"processes in the worktree {len(left)}")
+            return 1 if left else 0
         else:
             worktree_remove(a.unit, a.mainline, a.force)
         return 0

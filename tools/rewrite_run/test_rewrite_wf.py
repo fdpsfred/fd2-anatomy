@@ -78,6 +78,9 @@ class Dry(unittest.TestCase):
                 self.assertIn("`%s`" % cmd, pr)
             # parallel rewriters share the session's scratch directory: outputs stay in the worktree
             self.assertIn("一律寫在這個 worktree 的 workspace/ 底下", pr)
+            # a gate started in a process of its own outlives a rewriter that stops: checked before the
+            # worktree is rebased and before the rewriter returns
+            self.assertIn("`python tools/rewrite_run/merge_queue.py worktree procs --unit u1`", pr)
 
     def test_failed_rewrite_hands_its_reason_on(self):
         o = run_wf(data(2), {"plan": "x", "concurrency": 2, "milestone": 0, "dry": {"fail": ["u1"]}})["r"]

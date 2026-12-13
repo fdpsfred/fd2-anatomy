@@ -136,7 +136,7 @@ function rewritePrompt(u) {
   return `你是 FD2 逆向工程專案第 3 階段「逐函式改寫」的改寫者（第 ${u.ticket} 張），負責單位 \`${u.unit}\`（順序 ${u.n}/${N}），成員：${u.members.map(m => '`' + m + '`').join('、')}。
 ${note ? `\n**這次是續做**：${note}\n` : ''}${REVISIT[u.unit] ? `\n**這次是重看**：這個單位已改寫並合併過；問題帳本第 ${REVISIT[u.unit].join('、')} 則修正後，它被認定可能受影響。依工作包「要重看的問題」一節逐則重看：要改就改正並重新走關卡與送件；確認不需要任何改動時不送件，回傳 status=verified，message 寫明每一則的依據。\n` : ''}
 ${COMMON}
-- 只在自己的 worktree 工作：沒有就執行 \`python tools/rewrite_run/merge_queue.py worktree add --unit ${u.unit}\`（印出路徑），之後所有改動、建置、測試、commit 都在那裡。不碰主工作目錄。worktree 已經存在時，先把它接上主線最新的 commit（\`git rebase main\`），工具與關卡文件才是最新的。
+- 只在自己的 worktree 工作：沒有就執行 \`python tools/rewrite_run/merge_queue.py worktree add --unit ${u.unit}\`（印出路徑），之後所有改動、建置、測試、commit 都在那裡。不碰主工作目錄。worktree 已經存在時，先在主工作目錄執行 \`python tools/rewrite_run/merge_queue.py worktree procs --unit ${u.unit}\`：它列出命令列指到這個 worktree、還在執行的行程（前一位改寫者以獨立 process 啟動的建置或測試會在他停止後繼續跑，鎖住檔案，這時 rebase 會在中途失敗、留下混著主線檔案的工作目錄）；結束碼不是 0 就等那些行程自己結束再查一次，不要強制結束。結束碼 0 之後把 worktree 接上主線最新的 commit（\`git rebase main\`），工具與關卡文件才是最新的。回傳任何 status 之前同樣以這個指令確認結束碼 0：自己啟動的行程都結束了才回傳。
 - 不改 Ghidra：這一步只用唯讀的 MCP 呼叫；Ghidra 的修改在合併後由 Ghidra 對齊佇列做。
 - 不自行新增或改動全域詞彙（header 的型別、欄位、常數、全域名稱）：需要時把請求全文放在回傳的 request，回傳 status=request 後停下（這個單位會暫停，審核通過後再派你續做）。
 

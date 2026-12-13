@@ -46,6 +46,23 @@ MAIN_BRANCH2 = "rr-test-main2"        # test_mainline_moves_during_merge: a main
 
 
 class Unit(unittest.TestCase):
+    def test_processes_in_a_worktree(self):
+        wt = Path(r"C:\Users\u\Documents\fd2-anatomy-wt\fd2_x")
+        rows = [(10, r'cmd /v:on /c "cd /d C:\Users\u\Documents\fd2-anatomy-wt\fd2_x && python tools/a.py"'),
+                (11, "python tools/a.py"),                                     # names no path
+                (12, r"dosbox-x.exe -conf c:/users/u/documents/FD2-anatomy-wt/fd2_x/workspace/run.conf"),
+                (13, r"python C:\Users\u\Documents\fd2-anatomy-wt\fd2_x_2\tools\a.py"),   # a sibling
+                (14, r"python C:\Users\u\Documents\fd2-anatomy\tools\a.py"),             # main checkout
+                (15, r"git -C C:\Users\u\Documents\fd2-anatomy-wt\fd2_x status"),
+                (16, "")]
+        self.assertEqual([p for p, _ in Q.processes_in(rows, wt, set())], [10, 12, 15])
+        self.assertEqual([p for p, _ in Q.processes_in(rows, wt, {15})], [10, 12])     # the asker itself
+        # the real list: this test's own process chain names no worktree, and is left out anyway
+        rows, parent = Q.running_processes()
+        self.assertIn(os.getpid(), {p for p, _ in rows})
+        self.assertIn(os.getpid(), parent)
+        self.assertEqual(Q.worktree_procs("no_such_unit_of_this_test", None), [])
+
     def setUp(self):
         shutil.rmtree(TEST / "unit", ignore_errors=True)
         (TEST / "unit").mkdir(parents=True)
