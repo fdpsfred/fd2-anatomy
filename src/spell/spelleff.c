@@ -157,32 +157,54 @@ consume_item:
 }
 
 /* ----------------------------------------------------------------
- * fd2_apply_item_stat_modifier_with_anim @ 0x21082
+ * fd2_apply_item_stat_modifier_with_anim @ 0x21082  (6 call sites)
  *
- * Permanent stat-up (scrolls): animate impact, bump the stat word
- * at field_offset in the target's runtime_char, then consume item.
- * Only first target in array receives the stat change.
+ * Permanent stat raise of an item USE effect. Called only by
+ * fd2_apply_use_effect_dispatch for USE_EFFECT_RAISE_AP / _DP / _DX /
+ * _HP_MAX / _MP_MAX / _MOVE_RANGE, with field_offset the offsetof of
+ * base_ap, base_dp, base_dx, hp_max, mp_max or move_range and
+ * stat_delta the item's use_param.
+ *
+ * The item has no animation of its own: spell_id names the spell whose
+ * show it borrows (SPELL_MAGIC_BLADE, SPELL_MAGIC_ARMOR, SPELL_HASTE or
+ * SPELL_HEAL). It plays that spell's per-target impact and the
+ * silhouette flicker over all target_count targets, then adds the low
+ * 16 bits of stat_delta to the 16-bit word at field_offset of the
+ * first target only, with no cap. For move_range (one byte) the word
+ * also covers exp; the caller saves and restores exp around the call.
+ * The whole stat_delta is shown above the first target in the white
+ * floating digits, the frame is composited and the floating numbers
+ * played, and the item is removed from slot inv_slot of caster_idx.
+ *
+ * fd2_recalculate_combat_stats re-derives the totals of caster_idx, not
+ * of the target whose field was raised (0x210FC); when the two differ,
+ * the target's hit, evade and AP/DP totals stay as they were until
+ * something else recomputes them.
  * ---------------------------------------------------------------- */
 void fd2_apply_item_stat_modifier_with_anim(
     uint32 caster_idx, uint32 stat_delta, uint32 field_offset,
     uint32 inv_slot, uint32 target_count,
-    uint32 p_target_array, uint32 anim_idx)
+    uint32 p_target_array, uint32 spell_id)
 {
     uint8 target_id;
-    uint32 rc_addr;
+    uint32 target_rc;
 
     fd2_animate_spell_impact_per_target(
-        caster_idx, anim_idx, target_count, p_target_array);
+        caster_idx, spell_id, target_count, p_target_array);
     fd2_animate_status_effect_overlay_flicker(
-        caster_idx, anim_idx, target_count, p_target_array);
+        caster_idx, spell_id, target_count, p_target_array);
 
     target_id = *(uint8 *)p_target_array;
-    rc_addr = (uint32)&data_fd2_battle_runtime_char_array_ptr[
-                  (uint32)target_id];
-    *(int16 *)(rc_addr + field_offset) =
-        *(int16 *)(rc_addr + field_offset) + (int16)stat_delta;
+    target_rc = (uint32)&data_fd2_battle_runtime_char_array_ptr[
+                    (uint32)target_id];
+    /* Spelled out instead of +=, which compiles to a longer sequence
+     * than the original's address setup and ADD word ptr [EAX],DX
+     * (0x210BB-0x210D8). */
+    *(int16 *)(target_rc + field_offset) =
+        *(int16 *)(target_rc + field_offset) + (int16)stat_delta;
 
-    fd2_show_damage_number(stat_delta, UI_SPRITE_FLOAT_DIGITS_WHITE, (uint32)target_id);
+    fd2_show_damage_number(stat_delta, UI_SPRITE_FLOAT_DIGITS_WHITE,
+                           (uint32)target_id);
     fd2_composite_battle_frame(0);
     fd2_animate_spell_projectile_paths();
     fd2_recalculate_combat_stats(caster_idx);
