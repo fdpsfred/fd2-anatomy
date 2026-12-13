@@ -530,10 +530,12 @@ void fd2_play_figani_animation_loop(uint32 caster_idx, uint32 spell_id,
                                     uint32 bg_layer_a, uint32 bg_layer_b);
 void fd2_step_figani_pose_animation(anim_sheet *pose_sheet, uint32 palette_op,
                                     uint32 dst_buf, int32 dst_stride);
-void fd2_animate_spell_hit_cinematic(uint32 attacker_idx, uint32 dispatch_sprite_atlas,
-                                     uint32 spell_sprite_atlas, int caster_sprite_atlas,
-                                     uint32 base_workspace_offset, uint32 bg_workbuf,
-                                     int hit_effect_sprite, int spell_type_idx);
+void fd2_animate_spell_hit_cinematic(uint32 caster_idx, uint32 spell_effect_sheet,
+                                     anim_sheet *cast_pose_sheet,
+                                     anim_sheet *target_idle_sheet,
+                                     uint32 view, uint32 backbuf,
+                                     anim_sheet *next_target_idle_sheet,
+                                     uint32 /* enum spell_id */ spell_id);
 
 /* ---- src/anim/anicombt.c ---- */
 void fd2_animate_spell_impact_per_target(uint32 caster_idx, uint32 /* enum spell_id */ spell_id, uint32 target_count, uint32 target_idx_array);

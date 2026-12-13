@@ -1980,9 +1980,9 @@ void fd2_play_figani_animation_loop(uint32 caster_idx, uint32 spell_id,
  * That orchestrator is a real-file + VGA cinematic deferred to Phase 9 (no unit
  * test drives it), so these are plain no-op linker stubs. Replaced when their
  * real definitions are emitted. Signatures match the prototypes in src/include/. */
-void fd2_animate_spell_hit_cinematic(uint32 caster_idx, uint32 caster_sprite,
-    uint32 caster_figani_b, int target_figani_cur, uint32 work_buf,
-    uint32 backbuf, int target_figani_next, int spell_id) { }
+void fd2_animate_spell_hit_cinematic(uint32 caster_idx, uint32 spell_effect_sheet,
+    anim_sheet *cast_pose_sheet, anim_sheet *target_idle_sheet, uint32 view,
+    uint32 backbuf, anim_sheet *next_target_idle_sheet, uint32 spell_id) { }
 /* Fake for the remaining unemitted party-wide item-query callee of the
  * chapter-init handlers (fd2_any_char_has_item -> src/util/misc.c; consumed by
  * fd2_chapter_27_init's Sky-Key bonus-page gate). Returns 1 if any char carries

@@ -803,9 +803,11 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
         }
 
         if (target_count - 1 != target_iter) {
-            fd2_animate_spell_hit_cinematic(caster_idx, team_caster_sprite, caster_figani_b,
-                                            figani_buf[target_iter], (uint32)work,
-                                            (uint32)backbuf, figani_buf[target_iter + 1],
+            fd2_animate_spell_hit_cinematic(caster_idx, team_caster_sprite,
+                                            (anim_sheet *)caster_figani_b,
+                                            (anim_sheet *)figani_buf[target_iter], (uint32)work,
+                                            (uint32)backbuf,
+                                            (anim_sheet *)figani_buf[target_iter + 1],
                                             spell_id);
             fd2_flash_char_hit_sprite((uint32)backbuf,
                                       (uint32)target_ids[target_iter + 1]);
