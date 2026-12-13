@@ -327,26 +327,27 @@ void fd2_chapter_event_handler_35__ch23_mech_boss_defeat(uint32 event_arg)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_event_handler_36__ch24_cinematic @ 0x3535D  (0 direct callers)
+ * fd2_chapter_event_handler_36__ch24_cinematic @ 0x3535D
  *
- * Invoked via per-event handler table @ 0x51B91, dispatch idx 0x36. Triggered
- * in chapter 24 at turns 2, 4, 7, 10 (all phase 0; ch24 turn-event slots 0-3).
- * Category: cinematic, no dialog. Dispatch-table signature is 1-arg cdecl
- * (void fn(uint event_arg)); this handler does not read the arg.
+ * Chapter 24 reinforcements: place the units of the spawn group equal
+ * to the current turn, then pan the view to (0, 4), (0, 0x16),
+ * (0x1A, 0x18) and (0x1A, 2), waiting 400 ms after each pan. No
+ * dialog is shown.
  *
- * Effect: ch24 establishing shot — load the portrait set indexed directly by
- * data_fd2_battle_turn_counter (the RAW counter, NOT the signed /2 used by the
- * ch21/ch22 handlers; the set rotates per turn), then sweep the camera around
- * the four map corners with a 400ms hold at each: top-left (0, 4), bottom-left
- * (0, 0x16), bottom-right (0x1A, 0x18), top-right (0x1A, 2). No dialog.
+ * Runs as idx 0x36 of the per-event handler table at 0x51B91. Chapter
+ * 24 binds it to turns 2, 4, 7 and 10, phase 0. A turn event fires only
+ * when its turn equals data_fd2_battle_turn_counter, so the spawn group
+ * passed here is the turn number: the chapter 24 spawn records of
+ * groups 2, 4, 7 and 10 (8, 12, 16 and 20 units) arrive on those
+ * turns. event_arg is the table's uniform argument and is not read.
  *
- * In the binary the final pan + 400ms hold + RET is a Class-3 shared tail at
- * 0x353C4: fd2_chapter_event_handler_39__ch26_cinematic performs its own
- * initial pans then JMPs here for the last pan-and-delay-and-RET. Additionally
- * the 4th delay block (PUSH 0x190; CALL delay; ADD ESP,4; RET) at 0x353CC is
- * registered as a separate callable fd2_delay_400ms. Both are
- * binary size optimisations; the functionally-exact source for this handler is
- * the portrait load followed by all four pan + 400ms-hold pairs.
+ * The original has no instruction of its own for the last wait: after
+ * the fourth pan (ADD ESP,8 at 0x353C9) it falls through into the body
+ * of fd2_delay_400ms at 0x353CC (PUSH 0x190 / CALL delay / ADD ESP,4 /
+ * RET), which also serves as this function's return. The fourth pan
+ * from 0x353C4 on is in turn entered by JMP from
+ * fd2_chapter_event_handler_39__ch26_cinematic. All four waits are
+ * written as direct delay calls here.
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_36__ch24_cinematic(uint32 event_arg)
 {
@@ -361,7 +362,7 @@ void fd2_chapter_event_handler_36__ch24_cinematic(uint32 event_arg)
     fd2_pan_cursor_and_window(0x1A, 0x18);
     delay(400);
     fd2_pan_cursor_and_window(0x1A, 2);
-    delay(400);
+    delay(400);   /* 0x353CC: falls through into fd2_delay_400ms */
 }
 
 /* ----------------------------------------------------------------
