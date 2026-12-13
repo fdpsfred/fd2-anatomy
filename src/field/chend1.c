@@ -496,7 +496,7 @@ void fd2_chapter_10_end(void)
  * fd2_chapter_11_end @ 0x23790  (0 direct callers; dispatched via the
  *   chapter-end handler pointer table @ 0x51DE9, slot @ 0x51E11)
  *
- * Chapter 11「幻之森林」end handler. Shows the chapter-end dialog page 3,
+ * Chapter 11 (CH11, 幻之森林) end handler. Shows the chapter-end dialog page 3,
  * persists the party's runtime-character state back to the template store,
  * recruits char #14 (珊) via fd2_init_runtime_char_from_base_growth, then
  * advances the current-chapter id by 1.
