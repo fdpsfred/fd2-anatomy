@@ -143,7 +143,7 @@ uint32 fd2_check_party_has_char_id(uint32 char_id)
  *
  * Checks that the character req_char_id is among the members picked on
  * the recruitment screen. Returns 1 when it is; otherwise shows the
- * error dialog "本章〈name〉必須出場！" and returns 0.
+ * error dialog "<name> must deploy in this chapter" and returns 0.
  *
  * The scan reads records 1 .. max_chars through
  * data_fd2_battle_runtime_char_array_ptr. Before calling the
