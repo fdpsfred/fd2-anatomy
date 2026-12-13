@@ -74,7 +74,10 @@
  *     (0 direct callers; dispatched as idx 0x18 of the per-event
  *      handler table at 0x51B91)
  * fd2_show_chapter_intro_text_dialog_mode_3 @ 0x34906
- *     (1 caller: fd2_chapter_event_handler_16__ch6_char_cond @ 0x34819)
+ *     (entered by a tail JMP from fd2_chapter_event_handler_16__ch6_char_cond
+ *      @ 0x3483F, and by fall-through from the __CHK prologue of
+ *      fd2_chapter_event_handler_18__ch7_captain_defeat @ 0x34901, which
+ *      fd2_chapter_event_handler_22__ch10_boss_defeat also JMPs into)
  * fd2_chapter_event_handler_19__ch7_first_time @ 0x34924
  *     (0 direct callers; dispatched as idx 0x19 of the per-event
  *      handler table at 0x51B91)
@@ -1008,26 +1011,34 @@ void fd2_chapter_event_handler_18__ch7_captain_defeat(uint32 event_arg)
 
 /* ----------------------------------------------------------------
  * fd2_show_chapter_intro_text_dialog_mode_3 @ 0x34906
- *   — Named helper that shows data_fd2_current_chapter_text_ptr dialog page 3 with
- *     the standard dialog geometry. Its sole caller is
- *     fd2_chapter_event_handler_16__ch6_char_cond @ 0x34819, which
- *     tail-JMPs here (0x3483F -> 0x34906) when the runtime_char_array slot-8
- *     unit is still alive at chapter 6 turn 15.
+ *   -- Shows page 3 of the current chapter text (data_fd2_current_chapter_text_ptr)
+ *     with the standard dialog layout used by every chapter event handler.
  *
- * void __cdecl(void); no stack frame and no __CHK probe. EBX is not
- * touched. The body is a pure 8-PUSH chain (page=3 plus the fixed
- * dialog geometry) followed by a JMP (0x3491F -> 0x34C0F) into the
- * shared tail of fd2_show_chapter_dialog_with_portrait_set_1 (PUSH
- * data_fd2_current_chapter_text_ptr; CALL fd2_display_dialog_scene; ADD ESP,0x24;
- * RET). The borrowed tail supplies the 9th argument
- * (data_fd2_current_chapter_text_ptr) and performs the cdecl 0x24-byte (9-arg)
- * cleanup; reproduced here as the inline call for Layer-2 equivalence.
+ * Entry paths in the original (no CALL reaches it):
+ *   - fd2_chapter_event_handler_16__ch6_char_cond tail-JMPs here
+ *     (0x3483F -> 0x34906) after reloading portrait set 1;
+ *   - fd2_chapter_event_handler_18__ch7_captain_defeat (0x348FC) falls into
+ *     0x34906 after its PUSH 0x28 / CALL __CHK prologue;
+ *   - fd2_chapter_event_handler_22__ch10_boss_defeat pushes 0x28 and JMPs
+ *     to 0x34901 (that CALL __CHK), so it also runs this body.
+ * In every path ESP on arrival equals the handler's own entry ESP, and the
+ * final RET returns to the handler's caller. The C callers call this
+ * function (handler 16) or repeat the same dialog call inline (handlers 18
+ * and 22).
  *
- * Magic numbers (matching every dialog call in this group):
- *   0xA0000 VGA framebuffer base, 0x140 (=320) row stride,
- *   glyph colours DIALOG_TEXT_FILL_COLOR (0xCD) fill, DIALOG_TEXT_SHADOW_COLOR (0x4C) drop shadow
- *   and DIALOG_TEXT_BG_COLOR (0x4A) background, line height DIALOG_LINE_HEIGHT (0x13 = 19 rows),
- *   1 blink_flag.
+ * void __cdecl(void); no stack frame, no __CHK probe of its own, no
+ * register is saved or read. The body pushes the 8 constant arguments and
+ * JMPs (0x3491F -> 0x34C0F) into the shared tail of
+ * fd2_show_chapter_dialog_with_portrait_set_1, which pushes the 1st
+ * argument (data_fd2_current_chapter_text_ptr), calls
+ * fd2_display_dialog_scene, removes the 9 arguments (ADD ESP,0x24) and
+ * returns. The single C call below is that whole sequence.
+ *
+ * Arguments of fd2_display_dialog_scene: page 3, output start SCREEN_BASE
+ * and row pitch SCREEN_PITCH, glyph fill / shadow / background palette
+ * indices DIALOG_TEXT_FILL_COLOR / DIALOG_TEXT_SHADOW_COLOR /
+ * DIALOG_TEXT_BG_COLOR, line height DIALOG_LINE_HEIGHT in pixel rows, and
+ * blink flag 1 (step the portrait blink animation per printed character).
  *
  * Walkthrough SOT: chapters/chapter_06.md
  * ---------------------------------------------------------------- */
