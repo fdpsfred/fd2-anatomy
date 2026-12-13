@@ -45,8 +45,11 @@ story 章，intro 主選單提供武器店 / 道具店，另有以隱藏熱鍵�
 
 - **失敗條件**：主角索爾陣亡即戰敗，由 `fd2_check_battle_end_default_handler`（default
   post-action handler）判定；本章無自訂勝負條件。
-- **每回合騎兵援軍**：城門守軍由 FDFIELD turn-event hook（event_code `0x1B`，handler
-  `0x000349D9`）在 turn 2-7 的 enemy_turn_intro 各觸發一次，但該 handler 是**過場 cinematic**（pan 到城門 (8,2) + 依 `data_fd2_battle_turn_counter` 換肖像 + delay），**不負責 spawn**。援軍單位（共 6 波、每波 2 名敵騎兵）由 turn-gated FDFIELD char_spawn records 生成。
+- **每回合援軍**：FDFIELD turn-event hook（event_code `0x1B`，handler
+  `fd2_chapter_event_handler_1b__ch8_cinematic @ 0x000349D9`）在 turn 2-7 的 phase 0 各觸發一次：
+  視窗平移到 (8,2)、等 100 ms，以 `data_fd2_battle_turn_counter` 當出場群組呼叫
+  `fd2_load_chapter_portraits_and_dump_tmp`，放上出場群組等於當回合數的出場紀錄，再等 100 ms。
+  本章出場群組 2..7 各有 2 筆紀錄，所以第 N 回合出現群組 N 的 2 名援軍，共 6 波。
   此援軍鏈全由 FDFIELD turn-event hooks 驅動，不經 post-action handler。
 - **章末加入洛娜**：End handler 末段呼叫 `fd2_init_runtime_char_from_base_growth(5)`，
   將洛娜（char_id 5）加入隊伍。
@@ -96,7 +99,7 @@ End handler 末段 `fd2_init_runtime_char_from_base_growth(5)` → 洛娜加入�
 ### Post-action handler
 
 `data_fd2_chapter_post_action_handler_table[7]` 指向 `fd2_check_battle_end_default_handler`，
-無自訂勝負條件。每回合敵騎兵援軍 6 波由 FDFIELD turn-event hooks 處理，**不是**
+無自訂勝負條件。每回合援軍 6 波由 FDFIELD turn-event hooks 處理，**不是**
 post-action handler。
 
 ### End handler events
@@ -125,12 +128,12 @@ turn-event hooks 共 7/16 active（其餘 9 為 sentinel）：
 
 | turn | phase | event_code | handler 位址 | 語意 |
 |---|---|---|---|---|
-| 2 | 0 (enemy_turn_intro) | 0x1B | `0x000349D9` | per-turn cinematic（pan (8,2) + 依 turn_counter 換肖像；turn 2-7 phase 0 各 fire 一次。援軍單位由 turn-gated spawn records 生成，非此 handler） |
-| 3 | 0 (enemy_turn_intro) | 0x1B | `0x000349D9` | per-turn cinematic |
-| 4 | 0 (enemy_turn_intro) | 0x1B | `0x000349D9` | per-turn cinematic |
-| 5 | 0 (enemy_turn_intro) | 0x1B | `0x000349D9` | per-turn cinematic |
-| 6 | 0 (enemy_turn_intro) | 0x1B | `0x000349D9` | per-turn cinematic |
-| 7 | 0 (enemy_turn_intro) | 0x1B | `0x000349D9` | per-turn cinematic |
+| 2 | 0 (enemy_turn_intro) | 0x1B | `0x000349D9` | 平移到 (8,2)，放上出場群組 2（出場群組＝當回合數） |
+| 3 | 0 (enemy_turn_intro) | 0x1B | `0x000349D9` | 同上，出場群組 3 |
+| 4 | 0 (enemy_turn_intro) | 0x1B | `0x000349D9` | 同上，出場群組 4 |
+| 5 | 0 (enemy_turn_intro) | 0x1B | `0x000349D9` | 同上，出場群組 5 |
+| 6 | 0 (enemy_turn_intro) | 0x1B | `0x000349D9` | 同上，出場群組 6 |
+| 7 | 0 (enemy_turn_intro) | 0x1B | `0x000349D9` | 同上，出場群組 7 |
 | 15 | 0 (enemy_turn_intro) | 0x1C | `0x00034A0E` | ai_setup; ch8_ai_ctrl |
 
 ## 對話
