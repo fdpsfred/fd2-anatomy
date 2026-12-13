@@ -199,7 +199,8 @@ void fd2_setup_chars_and_camera_for_intro(uint32 pX_byte_array,
         pChar = data_fd2_battle_runtime_char_array_ptr + char_idx;
         pChar->pos_x = *(uint8 *)(char_idx + pX_byte_array);
         pChar->pos_y = *(uint8 *)(char_idx + pY_byte_array);
-        if (sprite_facing_fixed_or_array < FACING_COUNT) {
+        /* (int) keeps the compare unsigned: 0x23412 CMP / 0x23417 JNC */
+        if (sprite_facing_fixed_or_array < (int)FACING_COUNT) {
             facing = (uint8)sprite_facing_fixed_or_array;
         } else {
             facing = *(uint8 *)(char_idx + sprite_facing_fixed_or_array);
