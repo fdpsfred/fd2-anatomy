@@ -433,8 +433,16 @@ void fd2_walk_step_right(uint32 char_idx)
 /* ----------------------------------------------------------------
  * fd2_walk_path_animation_loop @ 0x13488
  *
- * Animate character walking along a direction-byte path.
- * Each byte: 0=down, 1=left, 2=up, 3=right.
+ * Walks unit char_idx along a path of step_count direction bytes at
+ * path_buf, one fd2_walk_step_* call (one tile, fully animated) per
+ * byte. The bytes are enum facing codes written by the path search:
+ * FACING_DOWN steps down, FACING_LEFT left, FACING_UP up, and any other
+ * value (FACING_RIGHT, or anything above it) steps right.
+ *
+ * step_count is compared signed, so 0 or a negative count walks no
+ * steps. char_idx is passed unchanged to every step and is not range
+ * checked. Callers: fd2_ai_walk_to_target_tile and
+ * fd2_player_action_menu_loop. No return value.
  * ---------------------------------------------------------------- */
 void fd2_walk_path_animation_loop(uint32 char_idx, uint32 path_buf,
                                    uint32 step_count)
@@ -443,6 +451,9 @@ void fd2_walk_path_animation_loop(uint32 char_idx, uint32 path_buf,
     uint32 step_dir;
 
     for (step_iter = 0; step_iter < (int)step_count; step_iter++) {
+        /* Address arithmetic on the uint32 parameter, as the original reads
+         * MOVZX EAX,[EBX+EBP] (0x134AF); a separate const uint8 * local
+         * compiles to different instructions. */
         step_dir = (uint32)*(uint8 *)(path_buf + step_iter);
         if (step_dir == FACING_DOWN) {
             fd2_walk_step_down(char_idx);
