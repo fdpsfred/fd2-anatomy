@@ -760,70 +760,88 @@ int fd2_compute_aoe_targets(uint32 center_x, uint32 center_y,
 /* ----------------------------------------------------------------
  * fd2_ai_seek_optimal_position @ 0x14121
  *
- * AI "move toward best cell" fallback. Paints the team threat
- * overlay, pathfinds to the highest-scoring reachable tile for the
- * char's movement-cost class, then walks one step there.
+ * Walk the unit char_idx toward a unit of the other side that a search
+ * of AI_PATHFIND_EXTENDED_STEPS steps over its movement costs reaches.
+ * The AI uses it when the unit found nothing to attack
+ * (fd2_enemy_turn_action_dispatcher).
  *
- * Movement-cost class = runtime_char[char_idx][0x20] (job-based),
- * with two overrides:
- *   - status-immunity set    -> class 0x13 (flying / unrestricted)
- *   - identity byte 8 == 0x1C -> class 1   (cheap movement)
+ * team_selector is the walker's side as fd2_ai_walk_to_target_tile
+ * takes it: 0 for a TEAM_ENEMY unit, non-zero otherwise. It is only
+ * passed on, to fd2_mark_opposing_unit_tiles and the walk.
  *
- * Returns 1 if it walked, 0 if the target is unreachable (pathfind
- * 0xFF) or the char is already at the optimum.
+ * The movement cost row is chosen as in fd2_ai_walk_to_target_tile:
+ * that of the unit's job, of 龍騎士 for a flying unit, and of 劍士 for
+ * 達克塞 whatever the first two say.
  *
- * Called by fd2_enemy_turn_action_dispatcher AI classes 1/3/5/11 as
- * the "scoring/attack failed, move instead" branch.
+ * fd2_mark_opposing_unit_tiles sets BATTLE_TILE_FLAG_UNIT on the tile
+ * of every living unit of the other side. fd2_pathfind_to_destination
+ * then runs in PATHFIND_MODE_LOCATE: the steps do not check the tile
+ * flags, and every step onto a tile with BATTLE_TILE_FLAG_UNIT writes
+ * that tile's x, y to dst_xy and makes the result 1. The tile kept
+ * is the last one so reached in search order, which in general is not
+ * the nearest; nothing is scored. The destination (0, 0) passed to the
+ * search is only compared with the start tile.
+ *
+ * Returns 0 when the search returns PATHFIND_UNREACHABLE (no such tile
+ * within reach) or the tile found is the unit's own. Otherwise the
+ * cursor overlay is switched off, the cursor pans to the unit,
+ * fd2_ai_walk_to_target_tile walks it toward the tile found, and the
+ * overlay is set back to CURSOR_OVERLAY_CURSOR_ONLY; the result is 1
+ * when the walk returned non-zero, else 0.
+ *
+ * A unit standing on (0, 0) matches the destination at the start, so
+ * the search returns 0 even when no tile is found; dst_xy is then
+ * read without having been written.
  * ---------------------------------------------------------------- */
-int fd2_ai_seek_optimal_position(uint32 char_idx, uint32 ctx)
+int fd2_ai_seek_optimal_position(uint32 char_idx, uint32 team_selector)
 {
-    uint8 *pChar;
-    uint32 src_x;
-    uint32 src_y;
-    uint32 movement_class;
-    uint8 *pMove_cost_table;
-    uint8 dst_xy[4];
+    const runtime_char *unit;
+    uint32 start_x;
+    uint32 start_y;
+    uint32 cost_job;
+    uint8 *cost_table;
+    uint8 dst_xy[2];
     uint32 dst_x;
     uint32 dst_y;
-    int pathfind_result;
-    int walk_result;
-    int did_move;
+    int moved;
 
-    did_move = 0;
-    pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-          + char_idx * RUNTIME_CHAR_SIZE;
-    src_x = (uint32)pChar[0];
-    src_y = (uint32)pChar[1];
-    movement_class = (uint32)pChar[0x20];
+    moved = 0;
+    unit = &data_fd2_battle_runtime_char_array_ptr[char_idx];
+    start_x = unit->pos_x;
+    start_y = unit->pos_y;
+    cost_job = unit->job_id;
+    if (fd2_check_char_is_flying(char_idx) != 0) {
+        cost_job = JOB_DRAGON_KNIGHT;
+    }
+    if (unit->char_id == CHAR_DAKSE) {
+        cost_job = JOB_SWORDSMAN;
+    }
 
-    if (fd2_check_char_is_flying(char_idx) != 0)
-        movement_class = JOB_DRAGON_KNIGHT;
-    if (pChar[8] == CHAR_DAKSE)
-        movement_class = JOB_SWORDSMAN;
+    cost_table = fd2_get_movement_cost_table_for_job((int)cost_job);
+    fd2_mark_opposing_unit_tiles(team_selector);
+    if (fd2_pathfind_to_destination(
+            (uint32)cost_table, start_x, start_y, AI_PATHFIND_EXTENDED_STEPS,
+            (uint32)dst_xy, 0, 0, PATHFIND_MODE_LOCATE,
+            (uint32)data_fd2_battle_tile_map_ptr,
+            (uint32)data_fd2_tile_attribute_flags_buffer_ptr)
+        == PATHFIND_UNREACHABLE) {
+        fd2_battle_reset_tile_transient_state(
+            (uint32)data_fd2_battle_tile_map_ptr);
+        return 0;
+    }
+    fd2_battle_reset_tile_transient_state(
+        (uint32)data_fd2_battle_tile_map_ptr);
 
-    pMove_cost_table =
-        fd2_get_movement_cost_table_for_job(movement_class);
-    fd2_mark_opposing_unit_tiles(ctx);
-    pathfind_result = fd2_pathfind_to_destination(
-        (uint32)pMove_cost_table, src_x, src_y, AI_PATHFIND_EXTENDED_STEPS,
-        (uint32)dst_xy, 0, 0, PATHFIND_MODE_LOCATE,
-        (uint32)data_fd2_battle_tile_map_ptr,
-        (uint32)data_fd2_tile_attribute_flags_buffer_ptr);
-    fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
-
-    if (pathfind_result == PATHFIND_UNREACHABLE) return 0;
-
-    dst_x = (uint32)dst_xy[0];
-    dst_y = (uint32)dst_xy[1];
-    if (dst_x == src_x && dst_y == src_y) return did_move;
+    dst_x = dst_xy[0];
+    dst_y = dst_xy[1];
+    if (dst_x == start_x && dst_y == start_y) return moved;
 
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     fd2_pan_cursor_to_char(char_idx);
-    walk_result = fd2_ai_walk_to_target_tile(
-        dst_x, dst_y, char_idx, ctx);
-    if (walk_result != 0) did_move = 1;
+    if (fd2_ai_walk_to_target_tile(dst_x, dst_y, char_idx, team_selector) != 0)
+        moved = 1;
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
-    return did_move;
+    return moved;
 }
 
 /* ----------------------------------------------------------------

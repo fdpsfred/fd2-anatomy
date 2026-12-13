@@ -183,9 +183,10 @@ uint8 *data_fd2_battle_pathfind_path_output_buffer_ptr;
  * 8-bit unsigned by fd2_pathfind_check_destination_save_path: the depth-vs-best
  * guard is an unsigned compare (CMP AH,byte ptr [0x60078]; JA at 0x4E417), and
  * on pass the current depth is stored as the new best (MOV byte ptr
- * [0x60078],AH at 0x4E41F). Also force-set to 1 by
- * fd2_pathfind_record_destination_xy on a mode-2 one-step destination commit
- * (MOV byte ptr [0x60078],1 at 0x4E3C6). Scalar, not an array. Write-before-read:
+ * [0x60078],AH at 0x4E41F). Also set to 1 by
+ * fd2_pathfind_record_destination_xy when a mode-2 step reaches a
+ * BATTLE_TILE_FLAG_UNIT tile (MOV byte ptr [0x60078],1 at 0x4E3C6); that 1 is
+ * not a depth, it only marks the search result as found. Scalar, not an array. Write-before-read:
  * the orchestrator overwrites it with 0xFF before any reader runs, so the load
  * value is never observed.
  */
@@ -952,12 +953,15 @@ int fd2_pathfind_neighbor_step_with_tiebreak(uint8 x, uint8 y, uint8 remaining_c
  * fd2_pathfind_record_destination_xy @ 0x4E3B3 (1 caller: the mode-2 commit
  * branch of fd2_pathfind_neighbor_step_with_tiebreak @ 0x4E330)
  *
- * Mode-2 destination snapshot: when an in-flight step commits on a tile that is
- * flagged as a destination (the tile's flags byte at [-1] has bit 0x40 set),
- * records the neighbour's (x, y) into the path output buffer and marks the path
- * as "destination reached in one step" (best_path_length = 1). Reached only in
- * mode 2 (ignore-obstacles + dst-record), where the neighbour step skips the
- * passability gate, so a 0x40 tile is committed here rather than rejected.
+ * Mode-2 tile report: when an in-flight step commits on a tile whose flags byte
+ * at [-1] has BATTLE_TILE_FLAG_UNIT (set before the search by
+ * fd2_mark_opposing_unit_tiles on the tile of every unit of the other side, in
+ * fd2_ai_seek_optimal_position), records the neighbour's (x, y) into the path
+ * output buffer and sets best_path_length to 1. The 1 is not a step count: it
+ * only makes the search result differ from PATHFIND_UNREACHABLE, which the
+ * caller tests. A later report overwrites an earlier one. Reached only in mode 2
+ * (PATHFIND_MODE_LOCATE), where the neighbour step skips the passability gate,
+ * so a BATTLE_TILE_FLAG_UNIT tile is committed here rather than rejected.
  *
  * In FD2.LE this is a register-passing leaf with no stack frame: the neighbour
  * coordinates ride in DL/DH and the tile's marker pointer in EBX (it reads the

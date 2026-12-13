@@ -20,6 +20,7 @@
 - 函式本體的 0x14230（`MOV EAX,EBP` 加 JMP 共用尾段）也被 fd2_apply_damage_and_award_xp 以 ESP 為入口 −0x18 跳入（0x1C8AA 的 JL 與 0x1C8E8 的 JMP），當作共用的回傳尾段。依據：00014230, 00014232
 - 兩個出口都以 JMP 跳到 fd2_noop_stub_b43 的第二入口 0x10B46 做堆疊還原與返回。依據：000141cf, 00014232
 - 推給 fd2_pathfind_to_destination 的目的地座標 (0, 0) 在模式 2 下只用於起點檢查（0x4E268），鄰格步驟改走 fd2_pathfind_record_destination_xy，找到的格是 0x1C 步內最後一個被記錄、格旗標有 0x40 的可到達格。依據：0001419d-000141a1, 000141b0
+- 角色站在 (0, 0) 時，fd2_pathfind_to_destination 的起點檢查（0x4E268 呼叫 0x4E401）與目的地 (0, 0) 相符，把最佳長度設成 0；之後沒有找到格旗標 0x40 的格時回傳 0 而不是 0xFF，框架 −0x14 的輸出緩衝區沒有被寫過，本函式在 0x141E2、0x141E7 讀到未設定的堆疊內容當目的地。依據：0001419f-000141a1, 000141b8, 000141e2, 000141e7, 0004e261, 0004e268
 
 ## 只以位址傳出的堆疊實體
 - 框架 −0x14 起 4 byte（`SUB ESP,0x8` 配置區域的後 4 byte）的路徑輸出緩衝區：位址以第 5 個參數傳給 fd2_pathfind_to_destination（0x141A3 `LEA EAX,[ESP+0x18]`），模式 2 下由 fd2_pathfind_record_destination_xy 寫入 +0 x、+1 y，本函式在 0x141E2、0x141E7 讀回當目的地座標。依據：0001412f, 000141a3, 000141a7, 000141b0, 000141e2, 000141e7
