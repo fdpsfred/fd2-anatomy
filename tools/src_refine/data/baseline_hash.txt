@@ -1,6 +1,6 @@
-f4c62b05860a44fe8e29281e1396f0ed33a981b226f564834301c0f1fb740f9d
+374f47df975e60c471c1075f58a3c912444973365d902c4a0e7a68cf98a3a592
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
-# 合併佇列寫入：主線合併 fd2_animate_screen_shake 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_animate_screen_shake` 的 commit 與它送件的機器碼比對。
+# 合併佇列寫入：主線合併 fd2_ai_seek_optimal_position 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_ai_seek_optimal_position` 的 commit 與它送件的機器碼比對。
 # ADVANCED 2026-12-09 (second): the merged stage-3 units looked at again under WPP386. Seven
 #   functions rewritten toward the original's instructions, behaviour unchanged:
 #   fd2_ai_score_item_use (0x1567E), fd2_blit_animated_tile_at_pos (0x12AC6),
