@@ -11401,38 +11401,31 @@ this function's prologue.
 Caller: fd2_play_spell_cast_sequence (0x2B059).
 
 === 0002bc9a [PLATE]
-fd2_load_figani_sfx_bank(uint figani_data) -> int *  [__cdecl]
+fd2_load_figani_sfx_bank @ 0x2BC9A
 
-Look up the FDOTHER.DAT entry id referenced by a FIGANI header's SFX-bank byte, and load
-that resource as the SFX bank for the animation. Returns the loaded buffer pointer, or 0
-if FIGANI has no SFX bank reference.
+Load the SFX bank of a FIGANI.DAT pose sheet. The sheet's
+sfx_bank_id (1-based, 0 = no bank) is translated through the local
+array fdother_index into an FDOTHER.DAT resource index
+(FDOTHER_FIGANI_SFX_BANK_1..6), and that resource is loaded into a
+fresh heap buffer.
+Returns the buffer, or 0 when pose_sheet is NULL or its sfx_bank_id
+is 0. The caller stores the result in
+data_fd2_audio_figani_sfx_bank_buf_ptr (or the defender-side
+data_fd2_audio_figani_sfx_bank_defender_buf_ptr), plays the per-frame
+sounds from it and frees it after the cinematic.
 
-=== Algorithm ===
+The initial value of fdother_index is the 6 bytes at 0x525D6, copied
+into the frame on entry (MOVSD + MOVSW at 0x2BCB6-0x2BCB7; the array
+occupies 8 bytes of the frame). The index has no bound check:
+sfx_bank_id 7 or 8 reads the two unwritten frame bytes after the array,
+larger ids read the stack beyond it.
 
-  if (figani_data == 0)              return 0
-  sfx_id_byte = figani_data[+4]      // header SFX-bank reference byte
-  if (sfx_id_byte == 0)              return 0
+Args (cdecl, 1x on stack; the caller pops it):
+  pose_sheet -- FIGANI.DAT pose sheet, or NULL
 
-  // Translate id_byte through a 6-byte lookup table. The prologue copies the 6 bytes of
-  // data_fd2_audio_figani_sfx_bank_fdother_index_lut (0x525D6 = {30 31 32 33 34 35}) onto
-  // the stack (MOVSD+MOVSW into the 8-byte SUB ESP local) and indexes it 1-based:
-  //   fdother_idx = lut[sfx_id_byte - 1]
-  // (disasm: MOVZX EAX,[ESP + sfx_id_byte - 1]). The fetched byte is the FDOTHER.DAT entry
-  // index for the actual SFX bank.
-
-  fdother_idx = lut[sfx_id_byte - 1]
-  sfx_bank    = fd2_load_dat_resource("FDOTHER.DAT", 0, fdother_idx)
-  return sfx_bank
-
-=== Callers (3 sites) ===
-
-  fd2_execute_special_attack_skill   @ 0x276EC — stored in figani_sfx_bank_buf_ptr @ [0x54117]
-  fd2_play_figani_char_intro_animation @ 0x28784 — stored in same global
-  fd2_play_full_combat_cinematic     @ 0x28A6C — stored in same global
-
-System=audio (FIGANI -> FDOTHER.DAT SFX-bank loader; the bank stays resident across the
-cinematic and is freed by the caller). The __CHK(0x20) stack-probe and the unused ESI/EDI
-register reservation are compiler-injected.
+Callers: fd2_execute_special_attack_skill (0x27A24),
+  fd2_play_figani_char_intro_animation (0x288CF),
+  fd2_play_full_combat_cinematic (0x28E42 attacker, 0x28E53 defender).
 
 === 0002bce5 [PLATE]
 fd2_play_game_ending_cinematic — 遊戲結局 cinematic 主流程。

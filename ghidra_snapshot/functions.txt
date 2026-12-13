@@ -2290,9 +2290,9 @@
     var HASH:79fdb0d1753:4 | /uint | back_copy_dst
     var Stack[-0x14]:1 | /byte | jitter_row
     var Stack[-0x18]:4 | /int | slide_dir
-0002bc9a | 0x4b | __cdecl | USER_DEFINED | 0x0 | - | - | undefined4 * __cdecl fd2_load_figani_sfx_bank(uint param_1)
-    var EDX:4 | /uint | sfx_bank
-    var Stack[-0xc]:4 | /uint | id_lut
+0002bc9a | 0x4b | __cdecl | USER_DEFINED | 0x0 | - | - | uchar * __cdecl fd2_load_figani_sfx_bank(anim_sheet * pose_sheet)
+    var EDX:4 | /byte * | sfx_bank
+    var Stack[-0x10]:6 | /byte[6] | fdother_index
 0002bce5 | 0x6b6 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_game_ending_cinematic(void)
     var Stack[-0x14]:4 | /uint | var_14
     var Stack[-0x18]:4 | /uint | var_18
