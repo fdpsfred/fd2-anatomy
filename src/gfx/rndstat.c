@@ -656,58 +656,59 @@ void fd2_render_mini_char_status_panel(uint32 buf, uint32 stride, uint32 char_id
 /* ----------------------------------------------------------------
  * fd2_render_terrain_info_hud_panel @ 0x1ACF3 (4 callers)
  *
- * Corner "terrain info" HUD panel. Drawn on every battle-UI repaint by
- * fd2_composite_battle_frame and the settings-dialog / wait-input repaint
- * paths; shows the tile under the cursor (terrain icon, MV / DEF modifiers)
- * and, if a unit stands there, that unit's portrait + HP.
+ * Draw the terrain info panel of the battle view into the buffer whose
+ * drawing origin is buf and whose row pitch is stride. The panel shows the
+ * tile under the cursor (tile image, attack and defence modifiers of its
+ * terrain class) and, when a unit stands there, the unit's map sprite and
+ * HP. Called by fd2_composite_battle_frame,
+ * fd2_open_settings_dialog_with_slide, fd2_wait_input_with_dialog_repaint
+ * and fd2_wait_input_with_status_panel_repaint.
  *
- * Gate: both HUD-enable flags must be set, else the panel is not drawn:
- *   data_fd2_ui_terrain_hud_user_enabled (0x51AAB)
- *   data_fd2_ui_play_active_flag         (0x51AAC)
+ * Nothing is drawn unless both data_fd2_ui_terrain_hud_user_enabled (the
+ * player's option) and data_fd2_ui_play_active_flag are set.
  *
- * Auto-positioning (keeps the panel from covering the cursor); the chosen
- * column is latched in data_fd2_ui_terrain_hud_panel_offset:
- *   cursor_screen_y > 5  && cursor_screen_x < 3  -> right column (0xF2)
- *   cursor_screen_y > 5  && cursor_screen_x > 9  -> left  column (1)
- *   otherwise -> keep the previous latched column.
+ * Placement (enum terrain_hud_cursor_zone): the panel stays where it was
+ * (data_fd2_ui_terrain_hud_panel_offset) unless the cursor is below tile
+ * row TERRAIN_HUD_CLEAR_ROW_LAST and
+ *   left of column TERRAIN_HUD_LEFT_PANEL_COLS -> TERRAIN_HUD_PANEL_X_RIGHT
+ *   right of TERRAIN_HUD_RIGHT_PANEL_CLEAR_COL_LAST -> TERRAIN_HUD_PANEL_X_LEFT
+ * The panel's top-left pixel is buf + stride * 0x9D + that x offset.
  *
- * panel_base = buf + stride * 0x9D + latched_offset.
+ * Contents, relative to the panel's top-left pixel (x in bytes, y in rows):
+ *   (0, 0)      backdrop: UI sprite 0x82 (data_fd2_ui_anim_sprite_sheet_ptr)
+ *   (6, 5)      image of the cursor tile's tile id, from the tile sheet
+ *               data_fd2_battle_scene_tile_gfx_ptr (24x24)
+ *   (0x2B, 8)   attack modifier of the tile's terrain class
+ *               (data_fd2_battle_tile_attr_ap_modifier_table)
+ *   (0x2B, 0x13) defence modifier (data_fd2_battle_tile_attr_dp_modifier_table)
+ * The modifiers are drawn by fd2_render_signed_modifier_with_icon.
  *
- * Layout @ panel_base:
- *   +0                  panel backdrop  (fd2_rle_blit_sprite)
- *                       src = anim sprite sheet + *(sheet + 0x20E)
- *   +stride*5 +6        24x24 terrain icon for the cursor tile
- *   +stride*8 +0x2B     MV  modifier glyph (signed)
- *   +stride*0x13 +0x2B  DEF modifier glyph (signed)
- *
- * The cursor tile's attribute word and its second attribute byte are read
- * into an 8-byte local via fd2_read_tile_attribute_at_pos:
- *   word[0] -> data_fd2_battle_scene_tile_gfx_ptr row index (terrain icon source)
- *   byte[5] -> index into the MV / DEF per-tile modifier tables
- *
- * If a non-hidden unit stands under the cursor
- *   (portrait_id != 0x79, and not an archetype-10 enemy):
- *     frame_mod = chapter ambient palette idx; if == 3 -> 1
- *     portrait src = portrait cache + *(cache + (frame_mod + cache_idx*0xC)*4)
- *     overwrite the terrain icon at +stride*5 +6 with the portrait
- *     HP / HP_max as 3 digits at +stride*0x15 +9 (red glow when full)
+ * Unit under the cursor (fd2_find_char_at_cursor_pos): skipped when there is
+ * none, when its form_id is UNIT_SWAMP_MONSTER, or when it is a RACE_DRAGON
+ * unit of TEAM_NPC. Otherwise its facing-0 map sprite is drawn over the tile
+ * image at (6, 5): sprite_slot * 0xC + the frame from
+ * data_fd2_graphics_chapter_ambient_palette_anim_idx, whose count
+ * CHAR_SPRITE_FRAMES_PER_FACING is shown as frame 1 (frames cycle
+ * 0, 1, 2, 1), looked up in the offset table at the start of
+ * data_fd2_portrait_sprite_cache. hp_current and hp_max follow as 3 digits
+ * at (9, 0x15) through fd2_render_number_white_when_full.
  *
  * Cdecl, 2 stack params; void return. The binary's __CHK(0x38) stack-probe
- * prologue is compiler-generated and omitted here; its RET is reached via a
- * JMP into a shared register-restore epilogue (behaviourally a plain return).
+ * prologue is compiler-generated and omitted here; every return jumps to
+ * the register-restore epilogue it shares with fd2_walk_step_left (0x1317D).
  * ---------------------------------------------------------------- */
 void fd2_render_terrain_info_hud_panel(uint32 buf, uint32 stride)
 {
-    uint8         tile_attr[8];
-    uint16        tile_attr_word;
-    uint8         tile_attr2;
-    uint32        panel_base;
-    uint32        sprite_src;
-    uint32        icon_src;
+    tile_info     tile;
+    uint32        backdrop_src;
+    uint32        tile_image_src;
     int           char_idx;
     runtime_char *rc;
-    uint32        frame_mod;
-    uint32        portrait_src;
+    uint32        sprite_idx;
+    uint32        frame;
+    uint32        char_sprite_src;
+    uint32        hp_max; /* declared before hp: hp_current lands in EAX (0x1AE8E) */
+    uint32        hp;
 
     if (data_fd2_ui_terrain_hud_user_enabled == 0
         || data_fd2_ui_play_active_flag == 0) {
@@ -722,32 +723,35 @@ void fd2_render_terrain_info_hud_panel(uint32 buf, uint32 stride)
         data_fd2_ui_terrain_hud_panel_offset = TERRAIN_HUD_PANEL_X_LEFT;
     }
 
-    panel_base = buf + stride * 0x9d
-               + data_fd2_ui_terrain_hud_panel_offset;
+    /* From here on buf addresses the panel's top-left pixel. Advancing the
+     * parameter itself keeps it in EBP from the entry (0x1AD04, 0x1AD6A). */
+    buf = buf + stride * 0x9d + data_fd2_ui_terrain_hud_panel_offset;
 
-    sprite_src = data_fd2_ui_anim_sprite_sheet_ptr
-               + *(int32 *)(data_fd2_ui_anim_sprite_sheet_ptr + 0x20e);
-    fd2_rle_blit_sprite(sprite_src, 0, 0, panel_base, (int32)stride,
+    /* UI sprite 0x82 from the sheet's offset table (0x1AD77: sheet + 0x20E). */
+    backdrop_src = data_fd2_ui_anim_sprite_sheet_ptr
+                 + *(int32 *)(data_fd2_ui_anim_sprite_sheet_ptr + 6 + 0x82 * 4);
+    fd2_rle_blit_sprite(backdrop_src, 0, 0, buf, (int32)stride,
                         RLE_PALETTE_OP_PASSTHROUGH);
 
     fd2_read_tile_attribute_at_pos(data_fd2_battle_cursor_world_x,
-                                   data_fd2_battle_cursor_world_y,
-                                   (tile_info *)tile_attr);
-    tile_attr_word = *(uint16 *)tile_attr;
-    tile_attr2 = tile_attr[5];
+                                   data_fd2_battle_cursor_world_y, &tile);
 
-    icon_src = (uint32)data_fd2_battle_scene_tile_gfx_ptr
-             + *(int32 *)((uint32)data_fd2_battle_scene_tile_gfx_ptr
-                          + (uint32)tile_attr_word * 4 + 6);
-    fd2_tile_blit_24x24_passthrough(icon_src, panel_base + stride * 5 + 6,
+    /* Entry tile_id of the tile sheet's offset table. The tile id goes through
+     * tile_image_src and the sheet is read once as a byte pointer, as the
+     * original does (0x1ADA5-0x1ADB3). */
+    tile_image_src = tile.tile_id;
+    tile_image_src = (uint32)((uint8 *)data_fd2_battle_scene_tile_gfx_ptr
+                   + *(int32 *)((uint8 *)data_fd2_battle_scene_tile_gfx_ptr
+                                + tile_image_src * 4 + 6));
+    fd2_tile_blit_24x24_passthrough(tile_image_src, buf + stride * 5 + 6,
                                     stride);
 
     fd2_render_signed_modifier_with_icon(
-        panel_base + stride * 8 + 0x2b, stride,
-        (int32)data_fd2_battle_tile_attr_ap_modifier_table[tile_attr2]);
+        buf + stride * 8 + 0x2b, stride,
+        data_fd2_battle_tile_attr_ap_modifier_table[tile.attr.terrain_class]);
     fd2_render_signed_modifier_with_icon(
-        panel_base + stride * 0x13 + 0x2b, stride,
-        (int32)data_fd2_battle_tile_attr_dp_modifier_table[tile_attr2]);
+        buf + stride * 0x13 + 0x2b, stride,
+        data_fd2_battle_tile_attr_dp_modifier_table[tile.attr.terrain_class]);
 
     char_idx = fd2_find_char_at_cursor_pos();
     if (char_idx == CHAR_IDX_NONE) {
@@ -761,19 +765,24 @@ void fd2_render_terrain_info_hud_panel(uint32 buf, uint32 stride)
         return;
     }
 
-    frame_mod = data_fd2_graphics_chapter_ambient_palette_anim_idx;
-    if (frame_mod == CHAR_SPRITE_FRAMES_PER_FACING) {
-        frame_mod = 1;
+    /* 0xC offset-table entries per sprite slot (4 facings x 3 frames); the
+     * slot is scaled before the frame is picked (0x1AE4D-0x1AE63). */
+    sprite_idx = rc->sprite_slot;
+    sprite_idx *= 0xc;
+    frame = data_fd2_graphics_chapter_ambient_palette_anim_idx;
+    if (frame == CHAR_SPRITE_FRAMES_PER_FACING) {
+        frame = 1;
     }
-    portrait_src = (uint32)data_fd2_portrait_sprite_cache
-                 + *(int32 *)((uint32)data_fd2_portrait_sprite_cache
-                              + (frame_mod + (uint32)rc->sprite_slot * 0xc)
-                                * 4);
-    fd2_tile_blit_24x24_passthrough(portrait_src, panel_base + stride * 5 + 6,
+    char_sprite_src = (uint32)(data_fd2_portrait_sprite_cache
+                    + *(int32 *)(data_fd2_portrait_sprite_cache
+                                 + (frame + sprite_idx) * 4));
+    fd2_tile_blit_24x24_passthrough(char_sprite_src, buf + stride * 5 + 6,
                                     stride);
-    fd2_render_number_white_when_full(panel_base + stride * 0x15 + 9, stride,
-                                    (uint32)rc->hp_current,
-                                    (uint32)rc->hp_max, 3);
+    /* Both HP values are loaded before the first push (0x1AE8E-0x1AE96). */
+    hp = rc->hp_current;
+    hp_max = rc->hp_max;
+    fd2_render_number_white_when_full(buf + stride * 0x15 + 9, stride,
+                                      hp, hp_max, 3);
 }
 
 /* ----------------------------------------------------------------
