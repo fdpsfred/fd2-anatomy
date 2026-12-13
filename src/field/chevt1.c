@@ -521,41 +521,35 @@ void fd2_chapter_event_handler_0b__ch4_dialog(uint32 event_arg)
 
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_0c__ch4_orc_flee @ 0x34594
- *   -- Dispatch idx 0x0C of the per-event handler table at 0x51B91.
  *
- * LIVE (ch4) -- reached via the FDFIELD kill-drop path (not a
- * turn-event / tile-step hook, which is why earlier hook-only scans
- * mislabeled it unref/cut). Each of the 4 半獸人 (enemy_data 34,
- * char_id 0x66, ch4 char_spawn_records[17..20]) carries pickup_kind=2
- * param=0x0C, so when any orc falls fd2_process_battle_drop_entries
- * dispatches consequence[0x0C].
+ * Chapter 4 獸人 retreat: the first time one of the 獸人 falls, the
+ * runtime_char slots 0x18..0x1B get AI_CLASS_ESCAPE_AT_TILE, so the
+ * survivors walk to their (ai_param1, ai_param2) tile and leave the
+ * map there, and dialog page 3 is shown (a 獸人 crying that it is too
+ * scary and they quit). Byte 0x10 of the tile-event flags block is the
+ * one-time gate: the body runs only while it is 0 and sets it to 1 at
+ * the end, so every later 獸人 death does nothing.
  *
- * First-time-gated beat: the body runs only while
- * tile_event_consumed_flags[0x10] is still 0, and consuming the flag
- * (set to 1) at the end makes every later orc death a no-op. It arms
- * AI mode 7 (charge_dash) on the orc group -- the low nibble of
- * combat_aux_block[0xD] becomes 7 for chars 0x18..0x1B (the same orcs,
- * per their page-2 portraits) -- and shows dialog page 3 (0x66
- * "好可怕！不玩了！", the orcs losing their nerve and quitting).
- *
- * void __cdecl(uint event_arg) per the dispatch table at 0x51B91
- * (1-arg uniform cdecl); the body never reads the arg. EBX is not
- * touched; the __CHK(0x28) stack-probe prologue is compiler-injected
- * and omitted here.
- *
- * The pointer global data_fd2_field_map_tile_event_consumed_flags_ptr
- * holds the base of the 0x20-byte tile-event consumed-flags block; the
- * gate flag is byte [0x10] of that block.
+ * Reached through the kill-drop path, not a turn or tile-step hook:
+ * chapter 4 spawn records 17..20 are the four 獸人 (char_id 0x66,
+ * spawn group 2), each with a DROP_EVENT drop of param 0x0C, so
+ * fd2_process_battle_drop_entries runs idx 0x0C of the per-event
+ * handler table at 0x51B91 (entry 0x51BC1) when one of them dies.
+ * Spawn group 2 is placed at turn 4 by
+ * fd2_chapter_event_handler_0b__ch4_dialog, after the 7 party slots
+ * and the 17 group-1 units placed by fd2_chapter_04_init, which puts
+ * the 獸人 in slots 0x18..0x1B. event_arg is the table's uniform
+ * argument and is not read.
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_0c__ch4_orc_flee(uint32 event_arg)
 {
     (void)event_arg;
 
-    if (*(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x10) == 0) {
+    if (data_fd2_field_map_tile_event_consumed_flags_ptr[0x10] == 0) {
         fd2_set_combat_aux_block_byte_d_low4_for_char_range(0x18, 0x1B, AI_CLASS_ESCAPE_AT_TILE);
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 3, SCREEN_BASE, SCREEN_PITCH,
                                  DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-        *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x10) = 1;
+        data_fd2_field_map_tile_event_consumed_flags_ptr[0x10] = 1;
     }
 }
 
