@@ -24,7 +24,7 @@
 | 31 | 黑暗殺手 | LV14 | ×8 | default_attacker |
 | 40 | 魔鬼 | LV13 | ×12 | default_attacker |
 
-魔鬼 (enemy_data 40 LV13 ×12) 於第 3、7 回合敵方回合各在地圖左下／右下角 spawn 3 隻，第 5 回合另有一波 reinforcement（波次時序見 §FDFIELD event script）。
+魔鬼 (enemy_data 40 LV13 ×12) 於第 3、7 回合敵方回合各在地圖左下／右下角 spawn 3 隻（波次時序見 §FDFIELD event script）。第 5 回合的事件不是援軍，而是莎拉出場並加入隊伍。
 
 ## 寶物
 
@@ -118,7 +118,7 @@ FDFIELD entry idx **64** (= chapter_id × 3 + 1, chapter_id=21)，entry size 195
 | turn | phase | event_code | handler 位址 | 語意 |
 |---|---|---|---|---|
 | 3 | 0 (enemy_turn_intro) | 0x31 | `0x000351E9` | 三角魔鬼 spawn (t3/t7 phase 0 reinforcement) |
-| 5 | 2 (new_player_turn_intro) | 0x32 | `0x00035261` | reinforcement_spawner |
+| 5 | 2 (new_player_turn_intro) | 0x32 | `0x00035261` | 莎拉加入（載入出場群組 2 = 莎拉的我方單位、`fd2_init_runtime_char_from_base_growth(0x14)` 加入名冊、page 2） |
 | 7 | 0 (enemy_turn_intro) | 0x31 | `0x000351E9` | 三角魔鬼 spawn |
 
 ## 對話

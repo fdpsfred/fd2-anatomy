@@ -856,30 +856,24 @@ void fd2_chapter_event_handler_14__ch6_dialog(uint32 event_arg)
 
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_15__ch6_char_cond @ 0x347D9
- *   — Chapter 6 turn-event slot 1 (triggered at turn 10 / phase 2),
- *     dispatched as idx 0x15 of the per-event handler table at 0x51B91.
  *
- * char-conditional beat: gated on the runtime_char_array slot-8 unit still
- * being alive (flags bit0 clear -- fd2_check_char_is_dead(8) indexes the battle
- * slot, NOT a global char_id; which char occupies ch6 slot 8 is deployment-
- * dependent). If alive, dialog page 2 is shown; if that unit is already dead the
- * beat is skipped. The only branch is the alive gate
- * driven by the fd2_check_char_is_dead return value — no RNG, no numeric
- * computation, and the call's return value is used only as a zero test.
+ * Chapter 6 turn event (turn 10, start of the player turn): if the unit
+ * in runtime_char slot 8 is still alive, show dialog page 2; if it is
+ * dead, do nothing. The only branch is the zero test of
+ * fd2_check_char_is_dead's return value.
  *
- * void __cdecl(uint event_arg) per the dispatch table at 0x51B91
- * (1-arg uniform cdecl); the body never reads the arg. EBX is not
- * touched; the __CHK(0x28) stack-probe prologue is compiler-injected
- * and omitted here.
+ * Runs as idx 0x15 of the per-event handler table at 0x51B91, which
+ * calls every handler with one argument; this handler never reads it.
+ * 8 is a battle slot, not a char id. Page 2 opens with the unit of slot
+ * 8 speaking (the royal-army squad captain whose defeat runs handler
+ * 0x17), so the page is skipped once he has fallen.
  *
- * In the original binary the trailing dialog call is the head of a
- * shared tail at 0x347F1 (PUSH page=2 .. PUSH data_fd2_current_chapter_text_ptr;
- * CALL fd2_display_dialog_scene; ADD ESP,0x24; RET) that
- * fd2_chapter_event_handler_32 (ch22 reinforcement) JMPs into for its
- * own page-2 dialog; reproduced here as the inline call for Layer-2
- * equivalence.
- *
- * Walkthrough SOT: chapters/chapter_06.md
+ * In the original the dialog call at 0x347F1..0x34818 (push the nine
+ * arguments, call, remove them, return) is also the tail of
+ * fd2_chapter_event_handler_32__ch22_sara_recruit, which jumps to
+ * 0x347F1 from 0x35295 to show the page 2 of its own chapter. The
+ * compiler merges the identical tails of the handlers; the source
+ * writes every handler in full.
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_15__ch6_char_cond(uint32 event_arg)
 {

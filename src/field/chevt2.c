@@ -114,29 +114,27 @@ void fd2_chapter_event_handler_31__ch22_turn_gated(uint32 event_arg)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_event_handler_32__ch22_sara_recruit @ 0x35261  (0 direct callers)
+ * fd2_chapter_event_handler_32__ch22_sara_recruit @ 0x35261
  *
- * Invoked via per-event handler table @ 0x51B91, dispatch idx 0x32.
- * Triggered in chapter 22 at turn 5 / phase 2 (ch22 turn-event slot 1).
- * Category: char_recruit (permanent party join). Dispatch-table signature is
- * 1-arg cdecl (void fn(uint event_arg)); this handler does not read the arg.
+ * Chapter 22 turn event (turn 5, start of the player turn): Sara joins
+ * the party. Create the characters of spawn group 2, pan the view window
+ * to (0x10, 0x2A), wait 8 BIOS ticks, add CHAR_SARA to the party roster,
+ * then show dialog page 2. No branches and no return value; no call's
+ * return value is used.
  *
- * Effect: ch22 turn-5 recruit -- load portrait set 2, a single-corner pan to
- * window origin (0x10, 0x2A), an 8-tick hold, permanently recruit char id 0x14
- * into the menu-party roster via fd2_init_runtime_char_from_base_growth (which
- * writes the shared menu-party roster and increments menu_party_member_count),
- * then unconditionally show dialog page 2. Char 0x14 = the joining ally 莎拉
- * (Sara, 龍騎士); the chapter-22 guide notes she escapes the prison cell at the
- * start of turn 5 and joins the party. This is a permanent player-class recruit
- * (same mechanism as handler_3D 渥德), NOT an enemy reinforcement wave.
+ * Runs as idx 0x32 of the per-event handler table at 0x51B91, which
+ * calls every handler with one argument; this handler never reads it.
+ * Spawn group 2 of chapter 22 is a single record, Sara as a player unit,
+ * so the first call puts her on the map. fd2_init_runtime_char_from_base_growth
+ * appends her roster record (base stats plus growth for her starting
+ * level) and increments the party member count, so she stays in the
+ * party after the chapter. Page 2 is her conversation with the party.
  *
- * In the binary the dialog call shares a borrowed tail: after the spawn the
- * handler does JMP 0x347F1, falling into the
- * PUSH 1/0x13/0x4A/0x4C/0xCD/0x140/0xA0000/2; PUSH data_fd2_current_chapter_text_ptr;
- * CALL fd2_display_dialog_scene; ADD ESP,0x24; RET tail of
- * fd2_chapter_event_handler_15 @ 0x347D9 (the page=2 dialog body). That
- * tail-merge is a binary size optimisation; the functionally-exact source is a
- * single self-contained dialog call.
+ * In the original the function ends at 0x35295 with a jump to 0x347F1
+ * in fd2_chapter_event_handler_15__ch6_char_cond, which pushes the nine
+ * arguments of the page 2 dialog call, makes the call, removes them and
+ * returns. The compiler merges the identical tails of the handlers; the
+ * source writes every handler in full.
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_32__ch22_sara_recruit(uint32 event_arg)
 {
