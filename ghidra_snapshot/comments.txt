@@ -5943,37 +5943,36 @@ The screen ends dark and pixelated; fd2_animate_phase_banner_slide_out
 runs the mosaic and fade in reverse.
 
 === 0001f30a [PLATE]
-fd2_animate_phase_banner_slide_out(banner_sprite_id) — 「ENEMY TURN / PLAYER TURN」 banner 滑出 + palette fade-out 動畫.
+fd2_animate_phase_banner_slide_out @ 0x1F30A (1 caller)
 
-  scratch_buf = malloc(64000); memset(scratch_buf, 0, 64000)   // 黑畫面
+Second half of the phase banner shown at the start of the enemy phase
+and of a new player turn: fd2_run_full_turn_cycle calls it after
+fd2_animate_phase_banner_slide_in and a short delay, with the same
+banner_sprite_id (UI_SPRITE_PHASE_BANNER_ENEMY or
+UI_SPRITE_PHASE_BANNER_PLAYER).
 
-Phase 1 (palette fade-out, 17 frames, fade_iter 0x10 → 0):
-  for fade_iter in 0x10..0 (倒數):
-     fd2_scroll_buffer_block_with_wrap(scroll_offset, scratch_buf, large_game_state_buffer)
-     fd2_alloc_and_blit_indexed_sprite_chunk(ui_and_anim_sprite_sheet, scratch_buf, 320,
-                                             0x59, 0x56, banner_sprite_id)
-     fd2_alloc_and_blit_indexed_sprite_chunk(ui_and_anim_sprite_sheet, scratch_buf, 320,
-                                             0xA9, 0x56, 0x51)
-     fd2_set_vga_palette_range(0x10, 0xFF, fade_iter)    // 漸暗 brightness 16..0
-     memmove(0xA0000, scratch_buf, 64000)
-     fd2_wait_n_bios_ticks(1)
-     scroll_offset--
-  free(scratch_buf)
+1. Reveal (17 frames). A heap frame of SCREEN_SIZE bytes is cleared to
+   palette index 0. Each frame fd2_scroll_buffer_block_with_wrap draws
+   the work area into it as a mosaic of mosaic_size x mosaic_size blocks
+   (the work area still holds the screen fd2_animate_phase_banner_slide_in
+   copied there, at SCREEN_PITCH), the left banner part and
+   UI_SPRITE_PHASE_BANNER_RIGHT are drawn on top at the screen position
+   the joined banner has, palette entries
+   PHASE_BANNER_FADE_FIRST_INDEX..VGA_DAC_LAST_INDEX are set to the base
+   palette darkened by dim_amount, the frame is copied to the screen and
+   held for one BIOS tick. mosaic_size goes 17..1 and dim_amount 16..0,
+   so the scene comes back from coarse and dark to sharp at full
+   brightness, the reverse of the slide-in. The save buffer each sprite
+   blit returns is freed at once; the frame is freed after the loop.
 
-Phase 2 (恢復 battle 畫面):
-  fd2_composite_battle_tile_map(large_game_state_buffer + 0x8088, 456, 0xD, 8, origin_x, origin_y)
-  fd2_composite_all_chars_overlay
+2. The battle view in the work area is composed again (tile map, then
+   every character), replacing the screen copy.
 
-Phase 3 (5-frame slide-out, banner 半邊向兩邊滑出):
-  for iVar1 in 0..5:
-     fd2_render_phase_banner_frame(iVar1 * 0x19, banner_sprite_id)
-                                                          // x_offset = 0 → 0x19 → 0x32 → 0x4B → 0x64
+3. Split (5 frames): fd2_render_phase_banner_frame draws the banner over
+   the battle view with the two parts moved 0, 25, 50, 75 and 100 bytes
+   apart.
 
-回到 battle 場景，battle 畫面已恢復.
-配對: fd2_animate_phase_banner_slide_in.
-
-由 fd2_run_full_turn_cycle 在 Phase D / Phase F banner 顯示完後呼叫.
-System=battle (turn phase banner slide-out animator).
+The reveal loop ends on dim_amount >= 0 (TEST EDI,EDI; JGE at 0x1F3D0).
 
 === 0001f42d [PLATE]
 fd2_render_phase_banner_frame @ 0x1F42D (2 callers)

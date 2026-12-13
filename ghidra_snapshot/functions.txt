@@ -1450,10 +1450,13 @@
     var EBP:4 | /uint | block_size
     var EBX:4 | /int | slide_step
     var EDI:4 | /int | frame
-0001f30a | 0x123 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_phase_banner_slide_out(uint param_1)
-    var EAX:4 | /uint | scratch_buf
-    var EBP:4 | /uint | scroll_off
-    var EDI:4 | /uint | fade_iter_or_step
+0001f30a | 0x123 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_phase_banner_slide_out(uint banner_sprite_id)
+    var EAX:4 | /byte * | frame_buf
+    var EAX:4 | /uint | left_save_buf
+    var EAX:4 | /uint | right_save_buf
+    var EBP:4 | /uint | mosaic_size
+    var EDI:4 | /int | dim_amount
+    var ESI:4 | /undefined4 | split_frame
 0001f42d | 0xd6 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_phase_banner_frame(uint x_offset, uint banner_sprite_id)
     var EAX:4 | /uint | left_save_buf_ret
     var EAX:4 | /uint | left_save_buf
