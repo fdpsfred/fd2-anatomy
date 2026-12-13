@@ -6858,42 +6858,29 @@ Finale (LAB_00021046):
 System=battle.
 
 === 00021082 [PLATE]
-apply_item_stat_modifier_with_anim — applies a permanent stat-up effect (HP/MP/AP/DP/DX/movement scrolls) to one target with full impact animation, then consumes the item.
+fd2_apply_item_stat_modifier_with_anim @ 0x21082  (6 call sites)
 
-Sole caller: fd2_apply_use_effect_dispatch @ 0x20C6F (effects 0x08, 0x09, 0x0A, 0x11, 0x12, 0x13).
+Permanent stat raise of an item USE effect. Called only by
+fd2_apply_use_effect_dispatch for USE_EFFECT_RAISE_AP / _DP / _DX /
+_HP_MAX / _MP_MAX / _MOVE_RANGE, with field_offset the offsetof of
+base_ap, base_dp, base_dx, hp_max, mp_max or move_range and
+stat_delta the item's use_param.
 
-Param semantics (Ghidra auto-named vars are misleading; below is actual usage):
-  param_1 = caster runtime_char index (passed to animation fns + recalc + inventory remove)
-  param_2 = signed-short stat delta (value to ADD)
-  param_3 = struct field offset within runtime_char (which stat to bump)
-  consumer_idx (param_4) = inventory slot index to consume after apply
-  stat_delta (param_5) [misnamed in sig] = target_count (passed to anim fns only)
-  stat_field_offset (param_6) [misnamed in sig] = pointer to target byte array; *param_6 = target runtime_char idx
-  inventory_slot (param_7) [misnamed in sig] = anim idx (0x11/0x12/0x13/0x0D — passed to animate_spell_impact_per_target as the "spell sprite" id)
+The item has no animation of its own: spell_id names the spell whose
+show it borrows (SPELL_MAGIC_BLADE, SPELL_MAGIC_ARMOR, SPELL_HASTE or
+SPELL_HEAL). It plays that spell's per-target impact and the
+silhouette flicker over all target_count targets, then adds the low
+16 bits of stat_delta to the 16-bit word at field_offset of the
+first target only, with no cap. For move_range (one byte) the word
+also covers exp; the caller saves and restores exp around the call.
+The whole stat_delta is shown above the first target in the white
+floating digits, the frame is composited and the floating numbers
+played, and the item is removed from slot inv_slot of caster_idx.
 
-Caller offsets seen (from apply_use_effect_dispatch dispatch):
-  effect 0x08 (永久+力量)     → param_3 = 0x37 → wAP_total,         anim_idx = 0x11
-  effect 0x09 (永久+耐力)     → param_3 = 0x39 → wDP_total,         anim_idx = 0x12
-  effect 0x0A (永久+速度)     → param_3 = 0x3E → wDX_total,         anim_idx = 0x13
-  effect 0x11 (永久+HP)        → param_3 = 0x42 → wHP_max,           anim_idx = 0x0D
-  effect 0x12 (永久+MP)        → param_3 = 0x46 → wMP_max,           anim_idx = 0x0D
-  effect 0x13 (永久+移動力)    → param_3 = 0x3B,                     anim_idx = 0x13
-                                 (caller restores bMovement_order @ +0x3C afterwards — non-permanent)
-
-Body (45 inst, single BB, cyc=1):
-  CHK(0x18)
-  fd2_animate_spell_impact_per_target(param_1, anim_idx, target_count, p_target_array)
-  fd2_animate_status_effect_overlay_flicker(param_1, anim_idx, target_count, p_target_array)
-  runtime_char_array[*p_target_array][(byte*) + param_3] += (short)param_2     // SINGLE-TARGET write (only [0] of p_target_array)
-  fd2_show_damage_number(param_2, 0x5E='^', *p_target_array)                    // caret = stat-boost sprite
-  fd2_composite_battle_frame(0)
-  fd2_animate_spell_projectile_paths()
-  fd2_recalculate_combat_stats(param_1)                                          // re-sum caster's derived stats
-  fd2_remove_inventory_slot_at(param_1, consumer_idx)                            // consume the item
-
-Single-target semantics: only the FIRST target in p_target_array receives the stat bump; target_count and the full target list are passed only to the impact-animation functions for visual coverage.
-
-System=battle (item-use stat-modifier helper).
+fd2_recalculate_combat_stats re-derives the totals of caster_idx, not
+of the target whose field was raised (0x210FC); when the two differ,
+the target's hit, evade and AP/DP totals stay as they were until
+something else recomputes them.
 
 === 0002111a [PLATE]
 apply_attack_spell_damage(param_1=caster_idx, param_2=target_count, param_3=p_target_ids, spell_id) — apply attack-spell damage to multiple targets with full impact + flash animations.

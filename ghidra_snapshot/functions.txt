@@ -1630,7 +1630,8 @@
     var Stack[-0x14]:4 | /uint | effect_param
     var Stack[-0x18]:4 | /uint | saved_movement_order
     var Stack[-0x7c]:100 | /byte[100] | drops_buffer
-00021082 | 0x98 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_apply_item_stat_modifier_with_anim(uint caster_idx, uint stat_delta, uint field_offset, int inv_slot, uint target_count, int p_target_array, int anim_idx)
+00021082 | 0x98 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_apply_item_stat_modifier_with_anim(uint caster_idx, uint stat_delta, uint field_offset, uint inv_slot, uint target_count, uint p_target_array, uint spell_id)
+    var EAX:4 | /undefined4 | p_stat_field
 0002111a | 0x76 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_apply_attack_spell_damage(int caster_idx, int target_count, byte * p_target_ids, int spell_id)
     var EAX:4 | /uint | result_or_target
     var ESI:4 | /uint | target_iter
