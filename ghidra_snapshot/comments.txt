@@ -8269,32 +8269,27 @@ Params: caster_unit_id, n_targets, target_id_array.
 System=battle (status-spell dispatch with shared-tail).
 
 === 00022e5c [PLATE]
-fd2_play_game_over_sequence -- game-over sprite sequence (protagonist death).
+fd2_play_game_over_sequence @ 0x22E5C  (1 caller)
 
-Sole caller: main @ 0x25BF4 (call site 0x25DE5), entered when
-data_fd2_chapter_event_or_battle_end_code == 1. fd2_check_battle_end_condition
-sets that code to 1 when the protagonist (runtime_char[0], 索爾) is dead -- the
-player LOST -- and to 2 on victory. So this fires on DEFEAT (not on chapter
-clear); after it returns, main clears the event code and falls through to the
-return-to-main-menu path. The victory path (end_code == 2) instead runs the
-chapter end handler + transition to the next chapter.
+Plays the game-over screen after a lost battle. The sole caller is main
+(call site 0x25BF4), when data_fd2_battle_end_code is BATTLE_END_DEFEAT:
+the protagonist (Sol, entry 0 of the runtime char array) died
+(fd2_check_battle_end_condition), or a chapter's post-action handler
+declared defeat. main then resets the end code and goes back to the
+title menu.
 
-Body (CHK(0x1c), 45 inst, single BB, explicit RET):
-  fd2_set_bgm_track_with_fade(-1, 1);                    // stop BGM with fade
-  fd2_wait_n_bios_ticks(1);
-  fd2_play_palette_fade_to_black();
-  spr = fd2_load_dat_resource("FDOTHER.DAT", 0x4F);      // game-over sprite sheet
-  memset(0xA0000, 0, 64000);
-  fd2_blit_indexed_sprite(spr, 0, 0xA0000, 0x140, -1);   // blit frame 0
-  fd2_play_palette_fade_in();
-  fd2_wait_n_bios_ticks(9);                              // 9-tick hold
-  fd2_blit_indexed_sprite(spr, 1, 0xA0000, 0x140, -1);   // blit frame 1
-  fd2_wait_n_bios_ticks(0x24);                           // 36-tick hold
-  free(spr);                                             // tail-jumps shared free-wrapper epilogue (PUSH EBX; JMP 0x15E94)
+Sequence:
+  - fade the BGM out and wait 1 BIOS tick
+  - fade the palette to black, load the game-over sprite sheet
+    (FDOTHER.DAT resource FDOTHER_GAME_OVER_SPRITES)
+  - clear the screen, draw sprite 0, fade the palette back in,
+    hold 9 ticks
+  - draw sprite 1 over sprite 0 (no clear in between), hold 36 ticks
+  - free the sprite sheet
 
-Resources: FDOTHER.DAT[0x4F] -- game-over sprite sheet (2 frames).
-
-System=lifecycle (game-over UX).
+The original ends with PUSH EBX / JMP 0x15E94, reusing the free() call and
+epilogue of fd2_cleanup_dialog_sprite_buffer (0x22EF0-0x22EF1); the plain
+free() call below does the same.
 
 === 00022ef6 [PLATE]
 fd2_chapter_01_end — Chapter 1「初試身手」end handler.

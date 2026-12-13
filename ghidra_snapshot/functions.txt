@@ -1809,9 +1809,7 @@
     var Stack[-0x14]:4 | /uint | target_iter
 00022e41 | 0x1b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_spell_1b_dispatch(int caster_unit_id, int num_targets, int target_id_array)
 00022e5c | 0x9a | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_game_over_sequence(void)
-    var EAX:4 | /uint | frame_ctx
-    var EAX:4 | /uint | pFanfare_sprite
-    var EAX:4 | /uint | memset_ret
+    var EAX:4 | /uint | sprite_sheet
 00022ef6 | 0x41 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_01_end(void)
 00022f37 | 0x1bb | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_02_end(void)
 000230f2 | 0xca | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_03_end(void)
