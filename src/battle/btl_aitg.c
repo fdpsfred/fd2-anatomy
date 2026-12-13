@@ -392,28 +392,38 @@ void fd2_mark_unit_and_adjacent_tiles(uint32 x, uint32 y)
 /* ----------------------------------------------------------------
  * fd2_ai_pass_turn_with_heal @ 0x13FD4
  *
- * "Pass turn" / Rest action, shared by AI characters (enemy-turn
- * dispatcher fall-through) and the player's Wait command. If HP < max
- * and the char is not poisoned (status[0x25]) and not paralyzed
- * (status[0x26]), heal 20% of max HP (clamped to max) with a brief
- * glow animation + recovery SFX. Returns 1 if healed, 0 otherwise.
- * Note: FD2 has no "sleep" ailment; the 0x26 flag is paralysis (麻痹).
+ * Rest: the unit char_idx ends its turn without acting. Used by the
+ * AI turn dispatcher when a unit has nothing better to do and by the
+ * player's Wait command.
+ *
+ * A unit that is hurt (hp_current != hp_max) and neither poisoned nor
+ * paralysed (status_turns[STATUS_POISON] and
+ * status_turns[STATUS_PARALYSIS] both 0) recovers hp_max / 5 HP,
+ * capped at hp_max. The recovery is shown by panning the view to the
+ * unit, playing COMMON_SFX_HEAL and flashing its sprite as a
+ * silhouette for one BIOS tick. The cursor overlay is turned off
+ * (CURSOR_OVERLAY_NONE) for the animation and set to
+ * CURSOR_OVERLAY_CURSOR_ONLY afterwards.
+ *
+ * Returns 1 when HP was recovered, 0 when nothing happened. None of the
+ * callers in the original reads the result (0x13BCA, 0x13C14, 0x13C89,
+ * 0x13D5D, 0x13E57, 0x19087).
  * ---------------------------------------------------------------- */
 int fd2_ai_pass_turn_with_heal(uint32 char_idx)
 {
-    uint8 *pChar;
-    uint32 hp_current;
-    uint32 hp_max;
-    uint32 ws_buf;
+    runtime_char *unit;
+    int hp_current;
+    int hp_max;
 
-    pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-          + char_idx * RUNTIME_CHAR_SIZE;
-    hp_current = (uint32)*(uint16 *)(pChar + 0x40);
-    hp_max = (uint32)*(uint16 *)(pChar + 0x42);
+    unit = &data_fd2_battle_runtime_char_array_ptr[char_idx];
+    hp_current = unit->hp_current;
+    hp_max = unit->hp_max;
 
-    if (hp_current == hp_max) return 0;
-    if (pChar[0x25] != 0) return 0;
-    if (pChar[0x26] != 0) return 0;
+    if (hp_current == hp_max ||
+        unit->status_turns[STATUS_POISON] != 0 ||
+        unit->status_turns[STATUS_PARALYSIS] != 0) {
+        return 0;
+    }
 
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     fd2_pan_cursor_to_char(char_idx);
@@ -421,24 +431,33 @@ int fd2_ai_pass_turn_with_heal(uint32 char_idx)
     fd2_play_sfx_with_handle(
         (uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_HEAL, 1);
 
-    ws_buf = (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET;
+    /* The view address is written out at every call: the original
+     * reloads data_fd2_graphics_work_area_ptr each time (0x14055,
+     * 0x14077, 0x140AB, 0x140CD). The colour 0xFD is not used by the
+     * silhouette blit. */
     fd2_paint_char_sprite_at_world_with_mode(
-        ws_buf, WORK_AREA_PITCH, char_idx, CHAR_SPRITE_PAINT_SILHOUETTE, 0xfd);
-    fd2_blit_rectangle(
-        SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH, ws_buf, WORK_AREA_PITCH,
-        BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
+        (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
+        WORK_AREA_PITCH, char_idx, CHAR_SPRITE_PAINT_SILHOUETTE, 0xFD);
+    fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
+                       (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
+                       WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
     fd2_wait_n_bios_ticks(1);
 
     fd2_paint_char_sprite_at_world_with_mode(
-        ws_buf, WORK_AREA_PITCH, char_idx, CHAR_SPRITE_PAINT_NORMAL, 0);
-    fd2_blit_rectangle(
-        SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH, ws_buf, WORK_AREA_PITCH,
-        BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
+        (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
+        WORK_AREA_PITCH, char_idx, CHAR_SPRITE_PAINT_NORMAL, 0);
+    fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
+                       (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
+                       WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
     fd2_wait_n_bios_ticks(1);
 
-    hp_current = hp_current + hp_max / 5;
-    if (hp_current > hp_max) hp_current = hp_max;
-    *(uint16 *)(pChar + 0x40) = (uint16)hp_current;
+    /* Signed arithmetic, as in the original (IDIV at 0x14100, JLE at
+     * 0x14106); both values are zero-extended words. */
+    hp_current += hp_max / 5;
+    if (hp_current > hp_max) {
+        hp_current = hp_max;
+    }
+    unit->hp_current = (uint16)hp_current;
 
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
     return 1;
