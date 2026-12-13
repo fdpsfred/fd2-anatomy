@@ -8410,47 +8410,39 @@ Post-action: fd2_check_battle_end_default_handler @ 0x205B4.
 Walkthrough: assets/chapters/chapter_07.md.
 
 === 000233c6 [PLATE]
-setup_chars_and_camera_for_intro — 章節 intro 階段：設置 chars 位置 + 鏡頭 + battle_anim_phase 重置.
+fd2_setup_chars_and_camera_for_intro @ 0x233C6  (15 callers)
 
-Body (CHK(0x18), 67 inst, 10 BB):
-  Watcom prologue: PUSH EBX/ESI/EDI/EBP.
-  fd2_play_palette_fade_to_black();                                    // hide scene
-  fd2_clear_all_chars_acted_flag();
-  for arg_stack_4..arg_stack_8 (char range, inclusive):                  // primary char placement loop
-    target = &runtime_char_array[char_idx];
-    target->bPos_x = byte_array_param_1[char_idx];
-    target->bPos_y = byte_array_param_2[char_idx];
-    sprite_facing = (param_3 < 4) ? (byte)param_3 : byte_array_param_3[char_idx];
-    target->pSprite_state[1] = sprite_facing;
-  if (arg_stack_c != 0):                                                 // optional additional char placement
-    target = &runtime_char_array[arg_stack_c];
-    target->bPos_x = (byte)arg_stack_10;  target->bPos_y = (byte)arg_stack_14;
-    target->pSprite_state[1] = (byte)arg_stack_18;
-  battle_anim_phase = 0;
-  battle_window_origin_x = arg_stack_1c;  battle_window_origin_y = arg_stack_20;
-  cursor_world_x = arg_stack_1c;  cursor_world_y = arg_stack_20;
-  cursor_screen_x = 0;  cursor_screen_y = 0;
-  fd2_composite_battle_frame(1);
-  fd2_play_palette_fade_in();                                           // reveal new arrangement
-  delay(200);
-  JMP 0x22BBE                                                            // tail-jump to shared epilogue (POP EBP/EDI/ESI/EBX + RET)
+Stages a chapter-end scene: hidden behind a fade to black, it moves a
+range of runtime chars (and optionally one extra char) to scripted map
+positions and facings, points the battle camera and cursor at a new
+origin, composites one frame of the new arrangement, fades back in and
+holds for 200 ms.
 
-SHARED-EPILOGUE class 3: body ends with JMP 0x22BBE → fd2_composite_battle_frame_zero's shared cleanup at 0x22BBE (one of 22 functions reusing that epilogue stub). NO explicit RET in this function.
+Steps, in the original's order:
+  1. Fade the palette to black and clear every char's acted flag.
+  2. For each runtime char index first_char..last_char (inclusive, signed
+     loop; none when first_char > last_char), copy that index's byte from
+     pos_x_table and pos_y_table into pos_x / pos_y and set its facing.
+     facing_or_table below FACING_COUNT (unsigned compare) is one
+     enum facing value shared by every char; any other value is the
+     address of a per-char facing byte table indexed the same way.
+  3. If extra_char is not INTRO_NO_EXTRA_CHAR, give that runtime char
+     the low bytes of extra_x / extra_y / extra_facing (an enum facing
+     value). Char index 0 therefore cannot be placed this way.
+  4. Turn the cursor overlay off, set the view window origin and the
+     cursor world position both to (origin_x, origin_y) and the cursor
+     screen offset to (0, 0).
+  5. Composite one frame with the palette cycle animation skipped
+     (flag 1), fade the palette in and wait 200 ms (delay).
 
-Params (Ghidra-named, 11 total):
-  param_1 = pX_byte_array (char positions X bytes)
-  param_2 = pY_byte_array
-  param_3 = sprite_facing_fixed_or_array_addr (< 4 is fixed value, ≥ 4 is array address)
-  arg_stack_4 / arg_stack_8 = char index loop range [start..end] inclusive
-  arg_stack_c = additional char index (or 0 to skip)
-  arg_stack_10 / arg_stack_14 / arg_stack_18 = additional char X/Y/facing
-  arg_stack_1c / arg_stack_20 = battle window/cursor origin X/Y
+pos_x_table, pos_y_table and a table-form facing_or_table are byte
+tables indexed directly by runtime char index; the callers (the end
+handlers of chapters 3, 5, 7, 8, 12, 14, 16, 17, 18, 21, 22, 23, 26, 27
+and 30) pass on-stack copies of their scene tables. No return value.
 
-Callers: 15 chapter end handlers (chapter 03/05/07/08/12/14/16/17/18/21/22/23/26/27/30 end).
-
-註：章節 cutscene → battle 過渡常用，把 char 放到指定戰場座標並 reset 鏡頭。先 fade-out 隱藏 char 移動過程，重布完成後 composite 一次再 fade-in 顯示新場景。
-
-System=battle (chapter intro char + camera setup helper).
+The original ends with a JMP into the shared epilogue of
+fd2_composite_battle_frame_zero (0x22BBE: ADD ESP,4 popping the delay
+argument, then the register restore and RET); here it is a plain return.
 
 === 000234bb [PLATE]
 fd2_chapter_08_end — Chapter 8「王城前的戰鬥」end handler.
