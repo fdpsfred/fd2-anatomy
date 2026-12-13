@@ -46,8 +46,10 @@ Total placeholder (3-byte): 144 entries (= 11 frame_a + 14 frame_b + 119 frame_c
 +0x02  u16 LE  pose_count (caster 迴圈上界) (`fd2_play_figani_animation_loop` 讀低 byte 當
                                              pose 迴圈上界，通常 == +0)
 +0x04  u16 LE  sfx_bank_id                 (低 byte 由 `fd2_load_figani_sfx_bank` 1-based
-                                             索引 `data_fd2_audio_figani_sfx_bank_fdother_index_lut
-                                             @ 0x525D6` (byte[6] = {30..35}) 得 FDOTHER entry idx)
+                                             索引區域陣列 `fdother_index[6]`（初值 @ 0x525D6
+                                             = {30..35}，Ghidra 標籤
+                                             `data_fd2_audio_figani_sfx_bank_fdother_index_lut`）
+                                             得 FDOTHER entry idx)
 +0x06  u16 LE  reserved
 +0x08  u32 LE × pose_count    pose_offsets (each pointing to pose payload)
 +payload                                    per-pose data

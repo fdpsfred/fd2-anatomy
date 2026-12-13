@@ -97,17 +97,22 @@ def main():
 
     # The idx-dispatch tables that feed FDOTHER indices (from fdother.md), read
     # their actual initialiser values straight out of the .c sources.
-    tbl_names = [
-        "data_fd2_audio_figani_sfx_bank_fdother_index_lut",
-    ]
     tbl_vals = {}
-    for f in glob.glob(str(REPO / "src" / "table" / "*.c")):
-        txt = Path(f).read_text(encoding="utf-8", errors="replace")
-        for name in tbl_names:
-            m = re.search(re.escape(name) + r"\s*\[[^\]]*\]\s*=\s*\{([^}]*)\}", txt)
-            if m:
-                vals = [int(x, 0) for x in re.findall(r"0x[0-9a-fA-F]+|\d+", m.group(1))]
-                tbl_vals[name] = vals
+    # the FIGANI SFX bank indices are the initial value of a local array of
+    # fd2_load_figani_sfx_bank (the original keeps them at 0x525D6); the
+    # initialisers are enum fdother_resource constants, resolved through rsrc.h
+    txt = (REPO / "src" / "audio" / "audio.c").read_text(encoding="utf-8", errors="replace")
+    m = re.search(r"uint8\s+fdother_index\[6\]\s*=\s*\{([^}]*)\}", txt)
+    if m:
+        enum = fdother_enum()
+        names = [x.strip() for x in m.group(1).split(",") if x.strip()]
+        unknown = [n for n in names if n not in enum]
+        if unknown:
+            print("   !! fdother_index initialisers not in enum fdother_resource:", unknown)
+        else:
+            tbl_vals["fd2_load_figani_sfx_bank:fdother_index"] = [enum[n] for n in names]
+    else:
+        print("   !! fdother_index not found in src/audio/audio.c")
     # the summon SFX bank indices are the initial value of a local array of
     # fd2_execute_summon_spell_cast (the original keeps them at 0x5255B)
     txt = (REPO / "src" / "spell" / "spellcin.c").read_text(encoding="utf-8", errors="replace")
@@ -137,9 +142,6 @@ def main():
     for name, vals in tbl_vals.items():
         print(f"   {name} = {[hex(v) for v in vals]}")
         all_tbl |= set(vals)
-    missing = [n for n in tbl_names if n not in tbl_vals]
-    if missing:
-        print("   !! tables not found in src/table:", missing)
 
     # Function-local const tables that feed an FDOTHER load index (invisible to a
     # binary immediate-search: copied .rodata->stack, byte-indexed by spell_id).

@@ -90,7 +90,6 @@ extern void  *data_fd2_audio_sfx_sample_handle_0;                      /* 0x53EE
 extern void  *data_fd2_audio_sfx_sample_handle_1;                      /* 0x53EE8 */
 extern uint8 *data_fd2_audio_fdother_sfx_bank_buf_ptr;                  /* 0x53EEC */
 extern uint8 *data_fd2_audio_status_effect_sfx_handle_ptr;              /* 0x53B13 */
-extern const uint8  data_fd2_audio_figani_sfx_bank_fdother_index_lut[6];      /* 0x525D6  6B; 1-based id->FDOTHER idx */
 
 /* ---- src/audio/audio.c ---- */
 void fd2_load_status_effect_sfx(void);

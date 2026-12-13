@@ -44,20 +44,8 @@ const uint8 data_fd2_audio_per_chapter_enemy_turn_bgm_track[30] = {
     0x0c, 0x06, 0x08, 0x0c, 0x06, 0x01, 0x08, 0x01, 0x01, 0x08
 };
 
-/* ----------------------------------------------------------------
- * data_fd2_audio_figani_sfx_bank_fdother_index_lut @ 0x525D6  (6 bytes)
- *
- * Translates a FIGANI.DAT pose sheet's anim_sheet.sfx_bank_id into an
- * FDOTHER.DAT entry index. fd2_load_figani_sfx_bank copies the 6
- * bytes onto an 8-byte stack local (MOVSD+MOVSW) and indexes it 1-based:
- *   fdother_idx = lut[sfx_bank_id - 1]
- * then loads that FDOTHER.DAT entry as the animation's SFX bank.
- * Accessor: MOVZX EAX, byte ptr [ESP + sfx_bank_id*1 - 1]  -> uint8, unsigned,
- * stride 1. Read-only (only ever copied out, never written).
- * ---------------------------------------------------------------- */
-const uint8 data_fd2_audio_figani_sfx_bank_fdother_index_lut[6] = {
-    0x30, 0x31, 0x32, 0x33, 0x34, 0x35
-};
+/* 0x525D6-0x525DB (6 bytes) is the initial value of
+ * fd2_load_figani_sfx_bank's local array fdother_index. */
 
 /* 0x52618-0x52634 (29 bytes) is the initial value of
  * fd2_tick_walk_step_footstep_sfx's local array cadence_class_by_job. */

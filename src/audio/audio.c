@@ -273,9 +273,9 @@ void fd2_play_sfx_sample_from_bank(uint32 bank_ptr, uint32 sfx_id,
  *
  * Load the SFX bank of a FIGANI.DAT pose sheet. The sheet's
  * sfx_bank_id (1-based, 0 = no bank) is translated through the local
- * array fdother_index into an FDOTHER.DAT resource index (0x30-0x35, the
- * six FIGANI SFX banks), and that resource is loaded into a fresh heap
- * buffer.
+ * array fdother_index into an FDOTHER.DAT resource index
+ * (FDOTHER_FIGANI_SFX_BANK_1..6), and that resource is loaded into a
+ * fresh heap buffer.
  * Returns the buffer, or 0 when pose_sheet is NULL or its sfx_bank_id
  * is 0. The caller stores the result in
  * data_fd2_audio_figani_sfx_bank_buf_ptr (or the defender-side
@@ -300,7 +300,11 @@ uint8 *fd2_load_figani_sfx_bank(anim_sheet *pose_sheet)
     /* Declared first with its initial value: the original clears EDX
      * before the array copy (0x2BCAD). */
     uint8 *sfx_bank = 0;
-    uint8  fdother_index[6] = { 0x30, 0x31, 0x32, 0x33, 0x34, 0x35 };
+    uint8  fdother_index[6] = {
+        FDOTHER_FIGANI_SFX_BANK_1, FDOTHER_FIGANI_SFX_BANK_2,
+        FDOTHER_FIGANI_SFX_BANK_3, FDOTHER_FIGANI_SFX_BANK_4,
+        FDOTHER_FIGANI_SFX_BANK_5, FDOTHER_FIGANI_SFX_BANK_6
+    };
 
     /* sfx_bank_id tested without "!= 0": CMP byte ptr [EAX+0x4],0
      * (0x2BCBD). */

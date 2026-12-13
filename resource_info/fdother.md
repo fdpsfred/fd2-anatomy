@@ -106,16 +106,16 @@ ending 序列 loop `for(i=0..4) load("FDOTHER", i+0x45)` → FDOTHER idx **0x45.
 ## Table/LUT-driven idx（immediate-search 掃不到）
 
 dead 判定不能只掃「callsite 50 instruction 內的 immediate」——那會漏掉用查表分派的
-載入。共有 6 張 idx 表把 FDOTHER entry index 餵給 `fd2_load_dat_resource`：2 張全域表、
-召喚函式 `fd2_execute_summon_spell_cast` 的 1 張 function-local 表，外加施法 cinematic
-`fd2_play_spell_cast_sequence @ 0x2A6BD` 內的 3 張 function-local `const`
-表（原版由 .rodata 拷到 stack 後 byte-index），表內 idx 皆 live：
+載入。共有 6 張 idx 表把 FDOTHER entry index 餵給 `fd2_load_dat_resource`，都是
+function-local 陣列（原版由資料區拷到 stack 後 byte-index）：`fd2_chapter_transition_menu`、
+召喚函式 `fd2_execute_summon_spell_cast`、`fd2_load_figani_sfx_bank` 各 1 張，外加施法
+cinematic `fd2_play_spell_cast_sequence @ 0x2A6BD` 內的 3 張，表內 idx 皆 live：
 
 | 表 | 內容 idx | dispatcher | 索引方式 / 用途 |
 |---|---|---|---|
-| `data_fd2_chapter_intro_panel_resource_idx_per_metadata_category_table @ 0x526D7` | 0x0B / 0x3D / 0x3E | `fd2_chapter_transition_menu @ 0x2CAD7` | `table[bCategory]`（0/1/2）story 章 intro panel |
+| `town_picture_resource[3]`（function-local，初值 @ 0x526D7，Ghidra 標籤 `data_fd2_chapter_intro_panel_resource_idx_per_metadata_category_table`） | 0x0B / 0x3D / 0x3E | `fd2_chapter_transition_menu @ 0x2CAD7` | `table[bCategory]`（0/1/2）story 章 intro panel |
 | `sfx_bank_index[4]`（function-local，初值 @ 0x5255B） | 0x5B / 0x5C / 0x5D / 0x5E | `fd2_execute_summon_spell_cast @ 0x27FC9` | `table[spell_id-0x20]`（spell 0x20..0x23）召喚系 SFX bank |
-| `data_fd2_audio_figani_sfx_bank_fdother_index_lut @ 0x525D6` | 0x30..0x35 | `fd2_load_figani_sfx_bank @ 0x2BC9A`（3 caller）| `lut[sfx_id_byte-1]` FIGANI 動畫 SFX bank |
+| `fdother_index[6]`（`fd2_load_figani_sfx_bank` 的區域陣列，初值 @ 0x525D6，Ghidra 標籤 `data_fd2_audio_figani_sfx_bank_fdother_index_lut`） | 0x30..0x35 | `fd2_load_figani_sfx_bank @ 0x2BC9A`（3 caller）| `table[sfx_bank_id-1]` FIGANI 動畫 SFX bank |
 | `intro_sfx_bank[10]`（function-local） | 0x52..0x5A | `fd2_play_spell_cast_sequence @ 0x2A6BD` | `table[spell_id]`（spell 0..9）施法前奏 SFX bank |
 | `player_team_sprite_id[9]`（function-local） | 含 0x12/0x13/0x1A/0x27/0x16/0x18/0x20/**0x25**/0x1C | 同上（`caster->team != 0`） | `table[spell_id]` 我方施法者底座 sprite |
 | `enemy_team_sprite_id[10]`（function-local） | 含 0x14/0x15/0x1B/**0x2B**/0x17/0x19/0x21/**0x26**/0x1E/**0x2C** | 同上（`caster->team == 0`） | `table[spell_id]` 敵方施法者底座 sprite |
