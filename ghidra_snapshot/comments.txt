@@ -11411,70 +11411,52 @@ Callers: fd2_execute_special_attack_skill (0x27BE2, 0x27DEB),
   fd2_play_final_chapter_30_ending (0x2C686, 0x2C6BF, 0x2C82F).
 
 === 0002ba22 [PLATE]
-fd2_animate_spell_hit_cinematic(uint attacker_idx, uint dispatch_sprite_atlas, uint spell_sprite_atlas, int caster_sprite_atlas, uint base_workspace_offset, byte *bg_workbuf, int hit_effect_sprite, int spell_type_idx) -> void  [__cdecl]
+fd2_animate_spell_hit_cinematic @ 0x2BA22  (1 caller)
 
-SPELL HIT animation cinematic sub-loop — 4-frame zoom-in (caster overlay) + 5-frame
-zoom-out (hit-effect overlay) per cast. Used by fd2_play_spell_cast_sequence @ 0x2A6BD
-(sole caller) for the actual hit-impact phase between consecutive AoE targets.
+Hand-over between two targets of a basic spell: a 9-frame close-up in
+which the current target's idle pose slides away by 0x23 bytes per frame
+(frames 1..4) and the next target's idle pose slides back to the start
+(frames 4..0), with the caster's last cast pose and the spell's effect
+layers drawn on every frame. fd2_play_spell_cast_sequence calls it after
+the hit frames of every target except the last one.
 
-=== Setup ===
+Each frame:
+  1. copies the 320x200 background (backbuf, pitch SCREEN_PITCH) into the
+     composite area at the view origin (row 29, column SCREEN_WIDTH of
+     the area). For SPELL_DIVINE_THUNDER and SPELL_SKYFIRE the copy
+     alternates between view and one row higher (a vertical jitter); the
+     toggle is not reset between the two loops;
+  2. lets the spell's handler in
+     data_fd2_battle_spell_cast_cinematic_phase_handler_table draw its
+     CAST_PHASE_HIT_BACK layer (its return value is not read);
+  3. draws the last frame of cast_pose_sheet at the view origin;
+  4. draws frame 0 of the sliding idle sheet at view origin + frame * 0x23 * dir
+     bytes, where dir is +1 for a TEAM_ENEMY caster and -1 otherwise;
+  5. lets the handler draw its CAST_PHASE_HIT_FRONT layer (return value
+     not read either);
+  6. copies the 320x200 view to the VGA screen and waits one BIOS tick.
 
-  workspace_ptr = base_workspace_offset + 0x49C0                       // composite scratch base
-  team_dir_sign = (runtime_char_array[attacker_idx].team == 0) ? +1 : -1
-                                                                      // enemy attackers (team 0):
-                                                                      // sprite slides in from right;
-                                                                      // player: left
-  flicker_toggle = 0                                                  // shared across BOTH phases
-  pose_count = *(byte *)spell_sprite_atlas                            // total poses in spell anim
+Args (cdecl, 8x on stack; void return, the caller pops them):
+  caster_idx             -- index of the caster in the runtime_char array;
+                            also the handler's 1st argument
+  spell_effect_sheet     -- FDOTHER.DAT effect sprite sheet of the spell,
+                            only passed to the handler
+  cast_pose_sheet        -- the caster's FIGANI.DAT cast pose sheet
+  target_idle_sheet      -- FIGANI.DAT idle pose sheet of the current
+                            target, slid in the first loop
+  view                   -- base of the COMPOSITE_AREA_PITCH composite area;
+                            moved to the view origin on entry
+  backbuf                -- 320x200 background buffer
+  next_target_idle_sheet -- FIGANI.DAT idle pose sheet of the next
+                            target, slid in the second loop
+  spell_id               -- the cast spell (0x00..0x09), index of the
+                            handler table
 
-=== Phase 1 — zoom-IN with caster overlay (frame = 1..4) ===
+The two loops leave through the epilogue of
+fd2_play_class_promotion_cinematic (0x2BC31 -> 0x2A5C8), which matches
+this function's prologue.
 
-  For frame in 1..4:
-    if spell_type_idx in {3, 7}  (electric / lightning):
-      flicker_toggle ^= 1
-      flicker_dst = workspace_ptr - flicker_toggle * 0x280             // +/- 1-row flicker offset
-    else:
-      flicker_dst = workspace_ptr
-
-    fd2_blit_rectangle(flicker_dst, 0x280, bg_workbuf, 0x140, 0x140, 0xC8)
-                                                                       // background composite
-
-    // PALETTE-FLASH / TICK DISPATCH — 5-arg indirect call, int return IGNORED:
-    data_fd2_battle_spell_cast_cinematic_phase_handler_table[spell_type_idx](
-        attacker_idx, dispatch_sprite_atlas, workspace_ptr, 0x280, 4)
-    // The 10-entry summon-spell tick table @ 0x523B9; each entry is
-    //   int (*)(sprite_handle, sprite_atlas, dst, stride, phase_code).
-    // attacker_idx -> sprite_handle (unused by most entries), dispatch_sprite_atlas
-    // -> sprite_atlas. The returned frame count is discarded here (cinematic frame
-    // count is fixed 4+5). NOTE: the Ghidra decompiler DROPS the five pushed args
-    // and the return for this indirect call; the assembly (PUSH x5 ; ADD ESP,0x14)
-    // is authoritative.
-
-    fd2_blit_indexed_sprite(spell_sprite_atlas, pose_count-1, workspace_ptr, 0x280, -1)
-                                                                       // top-half spell pose
-    fd2_blit_indexed_sprite(caster_sprite_atlas, 0,
-                            frame * 0x23 * team_dir_sign + workspace_ptr, 0x280, -1)
-                                                                       // caster sliding in 0x23 px/frame
-    data_fd2_battle_spell_cast_cinematic_phase_handler_table[spell_type_idx](
-        attacker_idx, dispatch_sprite_atlas, workspace_ptr, 0x280, 5)  // post-blit palette flash
-    fd2_blit_rectangle(0xA0000, 0x140, workspace_ptr, 0x280, 0x140, 0xC8)  // push to VGA
-    fd2_wait_n_bios_ticks(1)
-
-=== Phase 2 — zoom-OUT with hit-effect overlay (frame = 4..0) ===
-
-  Same structure as Phase 1 but frame counts DOWN (4,3,2,1,0) and the second
-  sprite blit uses hit_effect_sprite instead of caster_sprite_atlas. The 5-frame
-  slide-out reverses Phase 1's slide-in. flicker_toggle continues from Phase 1.
-
-=== Globals touched ===
-
-[0x53A45]  runtime_char_array              Read [attacker].team for direction sign.
-[0x523B9]  spell_cast_cinematic_phase_handler_table  10x int(*)(u32,u32,u32,u32,u32) fn-ptr
-                                              table; dispatched here (index spell_type_idx)
-                                              twice per frame (phase codes 4 then 5) for
-                                              spell-element palette flash / tick.
-
-System=battle (spell-hit cinematic 9-frame zoom; per-element palette flash via 0x523B9 fn-ptr table).
+Caller: fd2_play_spell_cast_sequence (0x2B059).
 
 === 0002bc9a [PLATE]
 fd2_load_figani_sfx_bank(uint figani_data) -> int *  [__cdecl]

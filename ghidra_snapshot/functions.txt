@@ -2176,9 +2176,15 @@
     var Stack[-0x20]:4 | /uint | pose_iter
     var Stack[-0x2c]:4 | /uint | remap_idx
 0002b9a1 | 0x81 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_step_figani_pose_animation(anim_sheet * pose_sheet, uint palette_op, uint dst_buf, int dst_stride)
-0002ba22 | 0x278 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_spell_hit_cinematic(uint param_1, uint param_2, uint param_3, int caster_idx, uint spell_id_arg, byte * pSpell_anim_stream, int pHit_sprite, int pWorkbuf)
-    var Stack[-0x14]:1 | /byte | flicker_toggle
-    var Stack[-0x18]:4 | /uint | team_dir_sign
+0002ba22 | 0x278 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_spell_hit_cinematic(uint caster_idx, uint spell_effect_sheet, anim_sheet * cast_pose_sheet, anim_sheet * target_idle_sheet, uint view, uint backbuf, anim_sheet * next_target_idle_sheet, spell_id spell_id)
+    var EAX:4 | /int | last_pose_idx
+    var EBX:4 | /uint | view_origin
+    var ESI:4 | /int | frame
+    var ESI:4 | /int | back_frame
+    var HASH:79f55b978e1:4 | /uint | away_copy_dst
+    var HASH:79fdb0d1753:4 | /uint | back_copy_dst
+    var Stack[-0x14]:1 | /byte | jitter_row
+    var Stack[-0x18]:4 | /int | slide_dir
 0002bc9a | 0x4b | __cdecl | USER_DEFINED | 0x0 | - | - | undefined4 * __cdecl fd2_load_figani_sfx_bank(uint param_1)
     var EDX:4 | /uint | sfx_bank
     var Stack[-0xc]:4 | /uint | id_lut
