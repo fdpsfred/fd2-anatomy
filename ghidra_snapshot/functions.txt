@@ -735,10 +735,8 @@
     var EDX:4 | /uint | tmp_edx
     var Stack[-0x14]:4 | /uint | frame_iter
     var Stack[-0x28]:20 | /byte[20] | corner_offsets
-000177fc | 0x9c | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_settings_menu_input_step(uint menu_options, int * menu_state)
-    var AL:1 | /byte | scancode_byte
-    var EAX:4 | /uint | frame_ctx
-    var HASH:7df42274fa5:4 | /uint | scancode
+000177fc | 0x9c | __cdecl | USER_DEFINED | 0x0 | - | - | menu_select_result __cdecl fd2_settings_menu_input_step(int * sprite_groups, int * disabled_flags)
+    var EAX:4 | /undefined4 | scancode
 00017898 | 0x13d | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_wait_input_with_dialog_repaint(uint sprite_groups, uint disabled_flags)
     var EAX:4 | /uint | tick_or_buf
     var EAX:4 | /undefined4 | key_available
