@@ -185,10 +185,10 @@ int /* enum inventory_add_result */ fd2_add_item_to_inventory(uint32 char_idx, u
  *
  * Slide the status screen of battle unit char_idx onto the screen.
  *
- * Three SCREEN_SIZE buffers are allocated and left for the function
- * that slides the screen out again and frees them
- * (fd2_close_status_screen_with_slide_out and the menus that close it
- * themselves): data_fd2_ui_slide_anim_accumulator_buf_ptr is the work
+ * Three SCREEN_SIZE buffers are allocated and left for the caller,
+ * which slides the screen out again and frees them itself
+ * (fd2_open_char_status_screen, fd2_inventory_selection_modal_dispatch,
+ * fd2_equip_unequip_inventory_menu): data_fd2_ui_slide_anim_accumulator_buf_ptr is the work
  * buffer of the slide, data_fd2_ui_slide_bg_snapshot_buf_ptr keeps the
  * screen as it was, and data_fd2_ui_slide_composed_target_buf_ptr
  * holds that screen with the status layout
@@ -355,44 +355,47 @@ void fd2_open_char_status_screen(uint32 char_idx)
 }
 
 /* ----------------------------------------------------------------
- * fd2_close_status_screen_with_slide_out @ 0x196CB  (10 callers)
+ * fd2_close_status_screen_with_slide_out @ 0x196CB
+ *   (10 callers, 24 call sites and one tail jump)
  *
- * Close the dialog/status panel opened by the status/portrait routines;
- * counterpart of fd2_open_status_screen_with_slide_in.
+ * Close the bottom portrait dialog box of the battle field that
+ * fd2_dialog_open_speaker_portrait slid in: slide it down off the
+ * screen, put the screen back, release the three slide workspaces the
+ * opener allocated and recomposite the battle view.
  *
- * Pipeline:
- *   1. 5-frame slide-down (frame_iter 1..5): each frame drives
- *      fd2_slide_panel_down_step(frame_iter*0xD + 0x70, accumulator, target)
- *      which slides the panel rows out and blits to mode-13h VRAM.
- *   2. memmove(0xA0000, bg_snapshot, 64000) — restore the underlying
- *      screen snapshot to VRAM.
- *   3. free the three 64000-byte workspaces (a / b / c).
- *   4. fd2_composite_battle_frame(0) — recomposite the battle/field scene.
+ *   1. Frames f = 1 .. DIALOG_SLIDE_OUT_FRAME_END - 1 (five frames): each
+ *      one calls fd2_slide_panel_down_step with the box's top row at
+ *      DIALOG_FRAME_BOTTOM_ROW + f * DIALOG_SLIDE_ROWS_PER_FRAME
+ *      (rows 0x7D, 0x8A, 0x97, 0xA4, 0xB1; the callee clips at the
+ *      bottom of the screen). Frame 0, the box at rest, was the last
+ *      frame of the opener's slide in and is not drawn again.
+ *   2. Copy the background snapshot back to VGA memory, one whole
+ *      screen.
+ *   3. Free the animation accumulator, the background snapshot and the
+ *      composed box image, in that order. The three pointers are not
+ *      cleared and keep the freed addresses.
+ *   4. fd2_composite_battle_frame(0) redraws the battle view and
+ *      advances the palette cycle animation.
  *
- * Globals (allocated by the open counterpart, freed here):
- *   render_workspace_a @ 0x53C5B — per-frame animation accumulator
- *   render_workspace_b @ 0x53C5F — underlying screen snapshot
- *   render_workspace_c @ 0x53C63 — composed status-panel target image
- *
- * void __cdecl with the __CHK(0x14) stack-probe prologue (compiler-injected,
- * not part of the source). EBX is the loop counter (callee-saved); the
- * trailing POP EBX + RET is the shared epilogue.
+ * Steps 1 to 3 are the same as fd2_close_intro_dialog_with_slide_out,
+ * which closes the same box on the town and chapter-intro screens.
+ * fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger reaches this
+ * function by a tail jump (0x35D03) instead of a call.
  * ---------------------------------------------------------------- */
 void fd2_close_status_screen_with_slide_out(void)
 {
-    uint32 frame_iter;
+    int32 frame_iter;
 
-    for (frame_iter = 1; (int)frame_iter < (int)DIALOG_SLIDE_OUT_FRAME_END; frame_iter++) {
+    for (frame_iter = 1; frame_iter < DIALOG_SLIDE_OUT_FRAME_END; frame_iter++) {
         fd2_slide_panel_down_step(frame_iter * DIALOG_SLIDE_ROWS_PER_FRAME + DIALOG_FRAME_BOTTOM_ROW,
             (uint32)data_fd2_ui_slide_anim_accumulator_buf_ptr,
             (uint32)data_fd2_ui_slide_composed_target_buf_ptr);
     }
 
-    memmove((void *)SCREEN_BASE,
-            (void *)data_fd2_ui_slide_bg_snapshot_buf_ptr, SCREEN_SIZE);
-    free((void *)data_fd2_ui_slide_anim_accumulator_buf_ptr);
-    free((void *)data_fd2_ui_slide_bg_snapshot_buf_ptr);
-    free((void *)data_fd2_ui_slide_composed_target_buf_ptr);
+    memmove((void *)SCREEN_BASE, data_fd2_ui_slide_bg_snapshot_buf_ptr, SCREEN_SIZE);
+    free(data_fd2_ui_slide_anim_accumulator_buf_ptr);
+    free(data_fd2_ui_slide_bg_snapshot_buf_ptr);
+    free(data_fd2_ui_slide_composed_target_buf_ptr);
 
     fd2_composite_battle_frame(0);
 }
@@ -930,8 +933,8 @@ int fd2_inventory_grid_input_step(uint32 char_idx, uint32 usable_only)
  *
  * On leaving, the status screen slides out
  * (fd2_render_status_screen_slide_frame, frames 0 to
- * STATUS_SLIDE_FRAME_COUNT - 1, without the sounds of
- * fd2_close_status_screen_with_slide_out), the screen is restored from
+ * STATUS_SLIDE_FRAME_COUNT - 1, without the sounds that
+ * fd2_open_char_status_screen plays in its slide out), the screen is restored from
  * the snapshot and the three slide buffers are freed.
  * ---------------------------------------------------------------- */
 void fd2_equip_unequip_inventory_menu(uint32 char_idx)
