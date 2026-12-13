@@ -541,37 +541,33 @@ void fd2_wait_ticks_or_keypress_with_palette(uint32 max_ticks)
 /* ----------------------------------------------------------------
  * fd2_wait_for_input_v2 @ 0x12DAC
  *
- * Block until keyboard input, with palette-cycle anim + battle-frame
- * redraw per BIOS tick. Same INT 16h + scancode remap as
- * fd2_wait_for_input_with_idle.
+ * Waits for a key on the battle map and returns its scan code (enum
+ * bios_scancode, zero-extended to int).
  *
- * Tick state: the binary keeps last_tick in the ESI register, which it
- * PUSH/POP-saves, so no state is propagated back to the caller. ESI is
- * NOT initialized inside this routine — on entry last_tick is whatever
- * the caller left in ESI (the sole caller, fd2_wait_for_action_target_input,
- * holds target_iter there: an arbitrary option index 0..n_options-1).
- * Unlike fd2_wait_for_input_with_idle (which persists tick state across
- * calls via globals 0x539F0/0x539F2), v2 tracks the redraw tick per-call.
- * The seed only affects whether the FIRST idle iteration redraws before
- * the first BIOS-tick change; both the binary's junk seed and our 0 almost
- * always differ from the free-running tick, so iteration 1 redraws either
- * way. See the declaration note below for the equivalence divergence.
+ * While the BIOS keyboard buffer is empty, every pass of the polling loop
+ * advances the palette-cycle animation and, when the BIOS timer tick differs
+ * from the tick of the last redraw, redraws the battle frame with
+ * fd2_composite_battle_frame. Unlike fd2_wait_for_input_with_idle, the tick
+ * of the last redraw is a local (ESI in the original), so it does not
+ * survive the call.
+ *
+ * last_tick is not assigned before the first comparison: the original
+ * pushes ESI and compares the tick with it (0x12DB7, 0x12DCE) before it
+ * first writes it (0x12DE1), so the first pass compares with whatever the
+ * caller left in ESI. The only caller, fd2_wait_for_action_target_input,
+ * keeps its option index there; the rebuild compiles to the same register
+ * use on both sides. When that index equals the tick, the first redraw
+ * waits for the next tick.
+ *
+ * Once a key is waiting it is read with INT 16h AH=10h through the shared
+ * REGS block data_fd2_input_int16_regs, and the scan code the BIOS leaves in
+ * AH is folded: keypad Enter and Insert become Enter, Delete becomes Esc.
+ * The folded code also stays in the AH byte of the REGS block.
  * ---------------------------------------------------------------- */
 int fd2_wait_for_input_v2(void)
 {
-    /*
-     * The binary seeds last_tick from the incoming ESI register (= caller
-     * target_iter); we use 0. This is unportable to express exactly (reading
-     * a caller's register), and 0 is the correct portable rendering. It only
-     * changes the iteration-1 redraw decision: fd2_composite_battle_frame(0)
-     * advances chapter/cycle palette-anim counters (display state only), and
-     * the divergence is bounded to at most one redraw on the FIRST loop pass
-     * before the first BIOS-tick change — it converges immediately and never
-     * affects the return value, game state, RNG, or save data.
-     */
-    int last_tick;
+    int last_tick;    /* not assigned before the loop: the original compares with the caller's ESI (0x12DCE) */
 
-    last_tick = 0;
     while (fd2_check_keyboard_buffer_nonempty() == 0) {
         fd2_update_palette_cycle_anim();
         if (last_tick != (int)(int16)BIOS_TICK_WORD) {
