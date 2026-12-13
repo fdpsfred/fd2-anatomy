@@ -1868,11 +1868,24 @@
     var EAX:4 | /uint | slot_result
     var ECX:4 | /uint | tmp_ecx
     var EDX:4 | /uint | tmp_edx
-00026152 | 0x19d | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_tick_summon_spell_setup_pre_animation_8slot(int caster_unit_id, int sprite_handle, int origin_y, int row_stride, spell_cast_phase state_code)
-    var Stack[-0x14]:4 | /uint | var_14
-    var Stack[-0x1c]:4 | /uint | var_1c
-    var Stack[-0x38]:4 | /uint | var_38
-000262ef | 0x239 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_render_summon_aura_sprite_ring(int caster_unit_id, int sprite_handle, int dst_buf_base, int row_stride, char state_code)
+00026152 | 0x19d | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_tick_summon_spell_setup_pre_animation_8slot(uint caster_unit_id, uint sprite_sheet, uint dst_buf_base, uint row_stride, uchar phase)
+    var ECX:4 | /undefined4 | i
+    var EDI:4 | /undefined4 | x_off_dst
+    var EDI:4 | /undefined4 | row_mul_dst
+    var ESI:4 | /undefined4 | x_off_src
+    var ESI:4 | /undefined4 | row_mul_src
+    var Stack[-0x14]:4 | /int | done_flag
+    var Stack[-0x1c]:7 | /uchar[7] | back_layer
+    var Stack[-0x38]:28 | /uint[7] | x_off
+    var Stack[-0x54]:28 | /int[7] | row_mul
+000262ef | 0x239 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_render_summon_aura_sprite_ring(int caster_unit_id, int sprite_sheet, int dst_buf_base, int row_stride, uchar phase)
+    var ECX:4 | /undefined4 | i
+    var EDI:4 | /undefined4 | copy_dst
+    var EDX:4 | /undefined4 | j
+    var ESI:4 | /undefined4 | copy_src
+    var Stack[-0x14]:4 | /int | done_flag
+    var Stack[-0x34]:32 | /int[8] | row_mul
+    var Stack[-0x54]:32 | /int[8] | x_off
 00026528 | 0x217 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_tick_summon_spell_animation_state(uint caster_unit_id, uint sprite_sheet, uint dst_origin, uint dst_stride, uchar phase)
     var HASH:3fe0ad50fd:4 | /uint | sprite_idx
     var ZF:1 | /bool | caster_is_enemy

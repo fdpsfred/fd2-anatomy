@@ -9580,157 +9580,83 @@ System=lifecycle (main-menu dispatcher; consumes ending-menu return code -> NEW 
 fallback engine reload).
 
 === 00026152 [PLATE]
-fd2_tick_summon_spell_setup_pre_animation_8slot(int caster_unit_id, int sprite_handle, int origin_y, int row_stride, char state_code) -> int  [__cdecl]
+fd2_tick_summon_spell_setup_pre_animation_8slot @ 0x26152
 
-First entry (offset +0) in the 10-element summon-spell tick dispatch table at 0x523B9
-(referenced via DATA xref by fd2_play_spell_cast_sequence and fd2_animate_spell_hit_cinematic).
-No direct CALL xrefs; invoked indirectly through that table.
+Hit-segment handler of entry 0 of
+data_fd2_battle_spell_cast_cinematic_phase_handler_table (no direct
+caller; fd2_play_spell_cast_sequence and fd2_animate_spell_hit_cinematic
+call it through the table). Seven sprites, one per slot
+(SUMMON_PRE_ANIM_SLOT_COUNT), play the same SUMMON_PRE_ANIM_FRAME_COUNT
+frames with staggered starts; a slot draws sprite frame_counter[i] while
+0 <= frame_counter[i] < SUMMON_PRE_ANIM_FRAME_COUNT. The frame counters
+are data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[0..6].
 
-Stage-0 "pre-animation" 8-slot orbit setup for summon-spell cast — initialises the
-DAT_00053F42[8] frame counter array, plays per-slot ringing SFX, and blits the slot
-sprites into a circular ring around the caster.
+Slot i is drawn at
+  dst_buf_base + x_off[i] + row_mul[i] * row_stride
+(x_off: pixels along the row; row_mul: rows, negative is up); when the
+caster is on TEAM_ENEMY every x offset moves 0x94 pixels to the right.
+back_layer[i] selects the layer of slot i: 1 draws it in
+CAST_PHASE_HIT_BACK (behind the sprites), 0 in CAST_PHASE_HIT_FRONT (in
+front of them). Slots 2 and 4 are the back-layer slots.
 
-=== Local copy of sprite display tables (prologue, 0x26152..0x26199) ===
+phase takes the values of enum spell_cast_phase; only the low byte of
+the pushed dword is read (0x261C9). The other phases do nothing and
+return 0:
+  CAST_PHASE_HIT_BEGIN : frame_counter[i] = -2 * i for i in 0..7 (slot 7
+                         is not one of this handler's slots: it is the
+                         first ring slot of
+                         fd2_render_summon_aura_sprite_ring, which
+                         re-seeds it when it runs); returns 0x1C, the
+                         frame count of the hit segment.
+  CAST_PHASE_HIT_BACK  : draws the back-layer slots; plays the chime
+                         of a slot whose counter is 3. Returns 0.
+  CAST_PHASE_HIT_FRONT : draws the front-layer slots and advances every
+                         counter; returns 1 when a counter reaches 9
+                         (the damage frame), otherwise 0.
 
-  Allocate 0x6C stack frame (PUSH 0x6C + CALL __CHK; PUSH EBX/ESI/EDI/EBP; SUB ESP,0x44).
-  Copy from .rodata into stack frame:
-    [0x523E1 .. 0x523E7]  (7B) → local_38  (per-slot Y-offset base array, 7 entries)
-    [0x523E8 .. 0x52403]  (7×4B) → local_1c (per-slot horizontal offsets, 7 entries)
-    [0x52404 .. 0x5241F]  (7×4B) → local_54 (per-slot vertical multipliers, 7 entries)
-
-=== Team adjustment (0x2619A..0x261C7) ===
-
-  If runtime_char_array[caster_unit_id].bTeam == 0 (enemy team, per overview.md §runtime_char layout):
-    for i in 0..6: local_38[i] += 0x94          // shift baseline Y by 0x94 px
-
-=== State dispatch (state_code byte at +0x68 from ESP, i.e. 5th arg) ===
-
-state_code == 3 (INIT):
-  for i in 0..7: DAT_00053F42[i] = -2 * i      // stagger 8 slots in time: slot 0 starts now,
-                                                  slot 1 starts in 2 ticks, ..., slot 7 in 14 ticks
-  → return 0x1C (next-state tick wait)
-
-state_code == 4 (BLIT-IF-VISIBLE):
-  for i in 0..6:
-    if DAT_00053F42[i] == 3:
-      fd2_play_sfx_with_handle(summon_sfx_bank @ [0x5411F], 1, 1)   // chime on slot trigger
-    if (0 <= DAT_00053F42[i] < 0x10) AND local_1c[i] == 1:           // visibility gate
-      fd2_blit_indexed_sprite(
-        sprite_handle,
-        DAT_00053F42[i],                                              // animation frame index
-        local_54[i] * row_stride + origin_y + local_38[i],            // y-coord
-        row_stride,
-        -1)
-  → return 0
-
-state_code == 5 (ADVANCE FRAME + BLIT-IF-HIDDEN):
-  done_flag = 0
-  for i in 0..6:
-    if (0 <= DAT_00053F42[i] < 0x10) AND local_1c[i] == 0:           // inverse gate vs state 4
-      fd2_blit_indexed_sprite(sprite_handle, DAT_00053F42[i], y_calc, row_stride, -1)
-    DAT_00053F42[i] += 1
-    if DAT_00053F42[i] == 9: done_flag = 1                            // mid-frame signal
-  → return done_flag
-
-other state_code → fall through to shared epilogue → return EAX as set (0 in fall-through path).
-
-=== Shared epilogue (tail-jump pattern, class-3 shared_prologue inverse) ===
-
-JMP 0x270F9 — tail-jump into the epilogue chunk inside fd2_tick_summon_anim_variant_c_5slot_radial
-(Body 0x26E39..0x272B7). The Watcom compiler shares the cleanup sequence
-  ADD ESP,0x44 + POP EBP + POP EDI + POP ESI + POP EBX + RET
-between this function and variant_c (same 0x44 + 4-reg stack-frame layout).
-
-=== Globals touched ===
-
-[0x53F42]  per_slot_frame_array[8]    Frame counter array; -2*i init by state 3, ++ by state 5.
-[0x53A45]  runtime_char_array         Read [caster_idx].bTeam for enemy / NPC-ally / player branching.
-[0x5411F]  summon_sfx_bank             SFX bank handle for the chime-on-trigger.
-[0x523E1]  slot_visibility_byte_table  7-byte enable mask (0 = hidden in state 4, visible in state 5).
-[0x523E8]  slot_y_offset_table         7×u32 per-slot vertical offsets.
-[0x52404]  slot_row_multiplier_table   7×u32 per-slot row multipliers.
-
-System=battle (summon-spell stage-0 pre-animation, 8-slot orbit, dispatch-table entry +0 of 10).
+The arrays are initialised and the team shift applied before the phase
+is tested, so every phase pays for them although only BACK and FRONT
+read them.
 
 === 000262ef [PLATE]
-fd2_render_summon_aura_sprite_ring(int caster_unit_id, int sprite_handle, int origin_y, int row_stride, char state_code) -> int  [__cdecl]
+fd2_render_summon_aura_sprite_ring @ 0x262EF
 
-Renders the 8-directional summon-spell aura sprite ring around the caster.
+Hit-segment handler of entry 1 of
+data_fd2_battle_spell_cast_cinematic_phase_handler_table (no direct
+caller; fd2_play_spell_cast_sequence and fd2_animate_spell_hit_cinematic
+call it through the table). A ring of SUMMON_AURA_RING_SLOT_COUNT
+sprites, one per slot, plays SUMMON_AURA_RING_FRAME_COUNT frames with
+staggered starts; the frame counter of ring slot i is
+data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[i + 7]
+(the array's slots 0..6 belong to
+fd2_tick_summon_spell_setup_pre_animation_8slot). A slot draws while
+0 <= frame counter < SUMMON_AURA_RING_FRAME_COUNT.
 
-Entry +0x04 of the 10-element summon-spell tick dispatch table at 0x523B9
-(referenced via DATA xref by fd2_play_spell_cast_sequence and fd2_animate_spell_hit_cinematic).
-No direct CALL xrefs; invoked indirectly through that table.
+Ring position k is drawn at
+  dst_buf_base + 0x50 + x_off[k] + row_mul[k] * row_stride
+(0x50: the ring centre is 80 pixels right of dst_buf_base); when the
+caster is on TEAM_ENEMY every x offset moves 0x94 pixels to the right.
+Slots 0..3 draw their own frame at their own position; slots 4..7 draw
+the second sprite group (frame + SUMMON_AURA_RING_FRAME_COUNT) at the
+opposite position (i + 4) % SUMMON_AURA_RING_SLOT_COUNT.
 
-=== Local copy of position tables (prologue) ===
+phase takes the values of enum spell_cast_phase; only the low byte of
+the pushed dword is read (0x26358). The other phases do nothing and
+return 0:
+  CAST_PHASE_HIT_BEGIN : frame counter of slot i = -2 * i; returns 0x1F,
+                         the frame count of the hit segment.
+  CAST_PHASE_HIT_BACK  : draws slots 0..3, then slots 4..7. Returns 0.
+  CAST_PHASE_HIT_FRONT : the same with the two halves swapped (slots
+                         0..3 draw the second group at the opposite
+                         position, slots 4..7 their own frame at their
+                         own position), then advances every counter and
+                         plays the chime of a slot whose counter reaches
+                         5; returns 1 when a counter reaches 9 (the
+                         damage frame), otherwise 0.
 
-  Allocate 0x6C stack frame (PUSH 0x6C + CALL __CHK; PUSH EBX/ESI/EDI/EBP; SUB ESP,0x44).
-  Copy 32 bytes from .rodata:
-    [0x52420 .. 0x5243F]  8×u32 → local_54   (per-slot horizontal x-offset, 8 entries)
-    [0x52440 .. 0x5245F]  8×u32 → local_34   (per-slot vertical row multiplier, 8 entries)
-
-=== Team adjustment ===
-
-  If runtime_char_array[caster_unit_id].bTeam == 0 (enemy team, per overview.md §runtime_char layout):
-    for i in 0..7: local_54[i] += 0x94            // shift baseline X by 0x94
-
-=== State dispatch (state_code byte at +0x68 from ESP) ===
-
-state_code == 3 (INIT):
-  for i in 0..7: DAT_00053F5E[i] = -2 * i         // stagger 8 slots 2 ticks apart
-  → return 0x1F (next-state tick wait, 31 ticks)
-
-state_code == 4 (BLIT phase, north-then-south):
-  for i in 0..3:                                  // top half — sprites 0..F unrotated
-    if 0 <= DAT_00053F5E[i] < 0xF:
-      fd2_blit_indexed_sprite(sprite_handle,
-        DAT_00053F5E[i],                          // frame index = phase counter
-        local_34[i] * row_stride + local_54[i] + 0x50 + origin_y,
-        row_stride, -1)
-  for i in 4..7:                                  // bottom half — sprite+0xF tail-set, position swapped
-    if 0 <= DAT_00053F5E[i] < 0xF:
-      j = (i + 4) % 8                             // pair top/bottom by 180° rotation
-      fd2_blit_indexed_sprite(sprite_handle,
-        DAT_00053F5E[i] + 0xF,                    // tail-half sprite index
-        local_34[j] * row_stride + local_54[j] + 0x50 + origin_y,
-        row_stride, -1)
-
-state_code == 5 (BLIT phase + ADVANCE, south-then-north mirror of state 4):
-  for i in 0..3:                                  // top half — now uses tail-set + j swap
-    if 0 <= DAT_00053F5E[i] < 0xF:
-      j = (i + 4) % 8
-      fd2_blit_indexed_sprite(sprite_handle, DAT_00053F5E[i] + 0xF,
-                              local_34[j]*row_stride + local_54[j] + 0x50 + origin_y,
-                              row_stride, -1)
-  for i in 4..7:                                  // bottom half — sprite unrotated
-    if 0 <= DAT_00053F5E[i] < 0xF:
-      fd2_blit_indexed_sprite(sprite_handle, DAT_00053F5E[i],
-                              local_34[i]*row_stride + local_54[i] + 0x50 + origin_y,
-                              row_stride, -1)
-  for i in 0..7:                                  // advance per-slot phase counter
-    DAT_00053F5E[i] += 1
-    if DAT_00053F5E[i] == 9: done_flag = 1        // mid-cycle "done" signal
-    if DAT_00053F5E[i] == 5:                      // chime trigger
-      fd2_play_sfx_with_handle(summon_sfx_bank @ [0x5411F], 1, 1)
-  → return done_flag
-
-other state_code → fall through to shared epilogue → return 0.
-
-=== Shared epilogue ===
-
-JMP 0x270F9 — tail-jump into the shared cleanup chunk inside
-fd2_tick_summon_anim_variant_c_5slot_radial (Body 0x26E39..0x272B7). Watcom shares
-ADD ESP,0x44 + POP EBP/EDI/ESI/EBX + RET across multiple functions with the same
-0x44 + 4-reg frame.
-
-=== Globals touched ===
-
-[0x53F5E]  per_slot_aura_phase_array[8]   Per-slot frame counter array; -2*i init by state 3, ++ by state 5.
-[0x53A45]  runtime_char_array              Read [caster].bTeam for enemy/ally/player branch.
-[0x5411F]  summon_sfx_bank                  SFX bank handle for the per-slot chime.
-[0x52420]  slot_x_offset_table              8×u32 horizontal offsets (.rodata).
-[0x52440]  slot_row_multiplier_table        8×u32 row multipliers (.rodata).
-
-System=battle (summon-spell aura ring renderer, dispatch-table entry +1 of 10).
+The arrays are initialised and the team shift applied before the phase
+is tested, so every phase pays for them although only BACK and FRONT
+read them.
 
 === 00026528 [PLATE]
 fd2_tick_summon_spell_animation_state @ 0x26528
