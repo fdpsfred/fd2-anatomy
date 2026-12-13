@@ -541,7 +541,9 @@ void fd2_chapter_11_end(void)
  * current-chapter id by 1.
  *
  * In the binary the function ends with `JMP 0x239B1`, a tail-jump into the
- * shared `INC [0x53c03]; RET` snippet that closes fd2_chapter_13_end. It is
+ * epilogue of fd2_chapter_14_end (INC [0x53C03]; ADD ESP,0x30; POP EDI;
+ * POP ESI; RET — both functions share the same 0x30-byte frame and saved
+ * ESI/EDI). It is
  * emitted here as a self-contained function (Layer 2 functional equivalence —
  * the jump-into-middle sharing is not preserved in source).
  *
@@ -580,26 +582,23 @@ void fd2_chapter_12_end(void)
 
 /* ----------------------------------------------------------------
  * fd2_chapter_13_end @ 0x2389F  (0 direct callers; dispatched via the
- *   chapter-end handler pointer table @ 0x51DE9)
+ *   chapter-end handler pointer table @ 0x51DE9, slot @ 0x51E19)
  *
- * Chapter 13「哈斯米爾之戰」end handler. Shows the chapter-end dialog page 9,
- * persists the party's runtime-character state back to the template store,
- * recruits char #3 (哈瓦特) via fd2_init_runtime_char_from_base_growth, then
- * advances the current-chapter id by 1.
+ * Chapter 13「哈斯米爾之戰」end handler. Shows page 9 of the chapter text,
+ * saves the party's runtime chars back to the template store, recruits
+ * CHAR_HAWAT (哈瓦特) and advances the current chapter id by 1. 哈瓦特 joins
+ * whether or not he appeared on the battlefield.
  *
- * In the binary the function ends with `PUSH 3; JMP 0x237C8`, a tail-jump into
- * the shared snippet @ 0x237C8 (CALL fd2_init_runtime_char_from_base_growth;
- * ADD ESP,4; JMP 0x231F2 — INC current_chapter_id; RET), reusing the tail of
- * fd2_chapter_11_end. It is emitted here as a self-contained function (Layer 2
- * functional equivalence — the jump-into-middle sharing is not preserved in
- * source).
- *
- * Note: the walkthrough's「哈瓦諾」is a typo for 哈瓦特 (char 3).
+ * The original body ends with PUSH 3 / JMP 0x237C8: it borrows the tail of
+ * fd2_chapter_11_end (CALL fd2_init_runtime_char_from_base_growth;
+ * ADD ESP,4; JMP 0x231F2), which in turn ends in the INC [0x53C03] / RET of
+ * fd2_chapter_04_end. The plain calls below do the same work in the same
+ * order.
  *
  * Paired init handler: fd2_chapter_13_init @ 0x3346B.
- * Post-action handler: fd2_chapter_13_post_action @ 0x20765 (non-default lose
- *   checks: (1) chars[0xF..0x1A] 12 NPC all dead -> lose + dialog page 10;
- *   (2) save_metadata > 5 AND char[0x3B] dead -> lose + dialog page 2).
+ * Post-action handler: fd2_chapter_13_post_action @ 0x20765 (extra defeat
+ *   when all 12 allied elves in slots 0xF..0x1A are dead, or when the turn
+ *   counter is above 5 and slot 0x3B (哈瓦特) is dead).
  * Walkthrough: chapters/chapter_13.md.
  * ---------------------------------------------------------------- */
 void fd2_chapter_13_end(void)
