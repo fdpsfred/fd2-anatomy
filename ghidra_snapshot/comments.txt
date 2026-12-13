@@ -4900,35 +4900,35 @@ the handler's own: fd2_cast_spell_11_ap_boost passes
 SPELL_MAGIC_ARMOR (0x226FE).
 
 === 0001cac7 [PLATE]
-fd2_animate_spell_full_screen_flash(?, spell_id, n_targets, target_array_ptr) -- 2-buffer 全螢幕交替閃光 strobe.
+fd2_animate_spell_full_screen_flash @ 0x1CAC7 (2 callers)
 
-高階攻擊魔法的「全域 glow」前置效果，於 animate_spell_impact_per_target 之前播放.
-param_1 與 spell_id 僅供 __CHK stack check 使用，body 不讀 (閃光 variant 固定).
+Flash animation of the spell targets over the whole battle view. Both
+callers (fd2_apply_attack_spell_damage and
+fd2_execute_offensive_full_screen_flash_spell) play it right after
+fd2_animate_spell_impact_per_target and before the damage is applied.
 
-Algorithm:
-  1. fd2_composite_chars_with_spell_effect_overlay(large_game_state_buffer,
-                                                   n_targets, target_array_ptr, 0x4A)
-     // 變體 A (白閃) 渲染進 live back-buffer (傳 base 指標，非 base+0x8088)
-  2. buf_b = malloc(0x25680)                  // 153728B ≈ 2 螢幕 secondary buffer
-  3. fd2_composite_chars_with_spell_effect_overlay(buf_b, n_targets, target_array_ptr, 0x4B)
-     // 變體 B (彩閃) 渲染進 buf_b
-  4. for iter in 0..4:                        // 4 次交替 = 8 個 blit
-        blit_rectangle(0xA0504, 320, large_game_state_buffer + 0x8088, 456, 0x138, 0xC0)  // A
-        delay(0x5A)                     // ~90ms 延遲
-        blit_rectangle(0xA0504, 320, buf_b + 0x8088, 456, 0x138, 0xC0)                   // B
-        delay(0x5A)
-  5. fd2_composite_battle_frame(0)            // 還原 battle 畫面
-  6. free(buf_b)
-  7. tail-call JMP 0x00014B72 → fd2_collect_unmarked_tile_positions mid-body 共用 epilogue
-     (PUSH ESI for free 後由 epilogue 的 ADD ESP,4 清掉)；反編譯內聯成單純 return.
+Two images of the battle view are composited first: the tile map and
+every char in the view, with each listed target drawn as spell-effect
+sprite PORTRAIT_SHEET_SPELL_FLASH_A in the first image and
+PORTRAIT_SHEET_SPELL_FLASH_B in the second. The first image goes into
+the render work area, the second into a work-area-sized buffer taken
+from malloc. The two are then copied to the battle view on the VGA
+screen in turn, 4 rounds of A then B, each shown for 90 ms. Finally
+the battle frame is composited and shown again (which also replaces
+image A in the work area) and the second buffer is freed.
 
-變體 0x4A/0x4B 由 fd2_composite_chars_with_spell_effect_overlay 區分: 白閃 vs 彩閃，
-交替產生「閃爍/strobe」效果. 總時長 ~ 0x5A × 8 = ~720ms.
+Parameters (__cdecl, 4 stack args; the body never reads the first two,
+the callers still push them):
+  caster_idx         runtime_char index of the caster; not read
+  spell_id           spell id; not read (both images are fixed)
+  target_count       number of entries in target_idx_array
+  target_idx_array   address of the target list, one runtime_char
+                     index per byte
 
-用途: 召喚系/全屏 spell + ID 9 single_target 等戲劇性效果.
-Callers: fd2_apply_attack_spell_damage, fd2_execute_offensive_full_screen_flash_spell.
-
-System=battle (full-screen flash animator).
+No return value. The original ends with PUSH ESI, CALL free and a JMP
+to the epilogue it shares with fd2_collect_unmarked_tile_positions
+(0x14B72), whose ADD ESP,4 drops free's argument; here it is a plain
+free() at the end of the function.
 
 === 0001cb94 [PLATE]
 fd2_composite_chars_with_spell_effect_overlay @ 0x1CB94 (1 caller)

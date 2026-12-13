@@ -1206,10 +1206,11 @@
     var Stack[-0x14]:4 | /undefined4 | mp_max_slot
 0001ca89 | 0x3e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_deduct_caster_mp(uint caster_idx, uint spell_id)
     var EAX:4 | /uint | spell
-0001cac7 | 0xcd | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_spell_full_screen_flash(uint caster_idx, uint spell_id, uint target_count, uint char_idx_array)
+0001cac7 | 0xcd | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_spell_full_screen_flash(uint caster_idx, uint spell_id, uint target_count, uint target_idx_array)
     var EAX:4 | /uint | buf_b
+    var EAX:4 | /undefined4 | image_b
     var EAX:4 | /uint | src_ptr
-    var EBX:4 | /uint | iter
+    var EBX:4 | /uint | cycle
 0001cb94 | 0x183 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_composite_chars_with_spell_effect_overlay(uint dst_buf, uint n_targets, uint target_array, int fx_sprite_idx)
     var EAX:4 | /uint | fx_sprite_addr
     var EAX:4 | /uint | pchar
