@@ -2482,26 +2482,28 @@
     var Stack[-0x18]:4 | /uint | draw_count
     var Stack[-0x1c]:4 | /uint | blink_frame
 0002ebe0 | 0x3af | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_party_roster_with_item_stat_preview(uint candidate_count, uint candidate_array_ptr, uint item_id, int highlight_idx, int surface_offset)
-    var AL:1 | /byte | border_glyph
-    var EAX:4 | /uint | tmp_arg_or_color
+    var AL:1 | /byte | name_color
+    var EAX:4 | /uint | name_text_page
     var EAX:4 | /uint | dialog_ret
-    var EAX:4 | /uint | row_off_or_color
-    var EBP:4 | /uint | iter
-    var EDI:4 | /uint | char_idx_or_addr
-    var ESI:4 | /uint | row_addr_a
+    var EAX:4 | /uint | digit_set_ap
+    var EAX:4 | /undefined4 | digit_set_evade
+    var EBP:4 | /uint | row
+    var EDI:4 | /uint | char_idx
+    var EDI:4 | /undefined4 | lower_line
+    var ESI:4 | /uint | upper_line
     var HASH:3f3c3c0c5e:4 | /uint | rt_chars
     var Stack[-0x14]:4 | /uint | row_y
-    var Stack[-0x18]:4 | /uint | current_dx
-    var Stack[-0x1c]:4 | /uint | current_stat4
-    var Stack[-0x20]:4 | /uint | current_ap
-    var Stack[-0x24]:4 | /uint | current_dp
+    var Stack[-0x18]:4 | /uint | cur_hit
+    var Stack[-0x1c]:4 | /uint | cur_evade
+    var Stack[-0x20]:4 | /uint | cur_ap
+    var Stack[-0x24]:4 | /uint | cur_dp
     var Stack[-0x28]:4 | /uint | blink_frame
     var Stack[-0x2c]:4 | /uint | draw_count
-    var Stack[-0x30]:4 | /uint | color_dp
-    var Stack[-0x34]:4 | /uint | row_addr_dp_post
-    var Stack[-0x38]:4 | /uint | row_addr_class
-    var Stack[-0x3c]:4 | /uint | preview_stat4
-    var Stack[-0x40]:4 | /uint | preview_dx
+    var Stack[-0x30]:4 | /uint | digit_set
+    var Stack[-0x34]:4 | /uint | lower_arrow_line
+    var Stack[-0x38]:4 | /uint | name_line
+    var Stack[-0x3c]:4 | /uint | preview_evade
+    var Stack[-0x40]:4 | /uint | preview_hit
     var Stack[-0x44]:4 | /uint | preview_dp
     var Stack[-0x48]:4 | /uint | preview_ap
 0002ef8f | 0x28 | __cdecl | USER_DEFINED | 0x0 | - | - | uint __cdecl fd2_pick_stat_compare_color(int current_stat, int preview_stat)

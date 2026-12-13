@@ -12825,61 +12825,39 @@ highlight.
 System=ui_menu (party roster grid renderer; 6-item viewport with portrait+name+selection highlight).
 
 === 0002ebe0 [PLATE]
-fd2_render_party_roster_with_item_stat_preview(uint candidate_count, uint candidate_array_ptr, uint item_id, uint highlight_idx, int surface_offset) -> void  [__cdecl]
+fd2_render_party_roster_with_item_stat_preview @ 0x2EBE0  (1 caller)
 
-Renders the party-roster grid with item-stat PREVIEW — shows up to 3 chars at a time with
-their current stats AND the stats they'd have if they equipped the candidate item, in a
-side-by-side compare layout.
+Draws the member list of the buy menu's "who gets the bought item"
+panel: one column of up to MENU_PORTRAIT_ROW_VISIBLE_CELLS rows, each
+showing a member's portrait and name and, for attack, defense, hit and
+evasion, the current value next to the value the member would have
+with the item equipped. Sole caller: fd2_party_roster_class_select_loop
+@ 0x2E8CF, which draws it into its slide-in buffer and redraws it on
+the screen after every cursor move.
 
-Sole caller: fd2_party_roster_class_select_loop @ 0x2E8CF (which is itself the candidate
-list of fd2_run_buy_item_menu's stat-preview branch when buying equippable gear).
+candidate_count members are listed in candidate_array_ptr, a byte array
+of runtime_char indices; row i shows entry data_fd2_ui_menu_scroll_offset
++ i. The row whose list position equals highlight_idx (the caller's
+cursor) gets its name in DIALOG_TEXT_SELECTED_FILL_COLOR. surface_offset
+is the top-left of the SCREEN_PITCH-wide target (screen or buffer).
 
-Args:
-  candidate_count     number of equip-capable chars (loop count, capped to 3 visible rows)
-  candidate_array_ptr  base of the candidate char-id byte array; row i char =
-                       *(byte*)(candidate_array_ptr + current_menu_scroll_offset + i)
-  item_id              the candidate item id; forwarded verbatim to
-                       fd2_compute_equipped_stats_with_item_preview (which resolves it to an
-                       item-effect entry for the preview stats)
-  highlight_idx        the selected row (gets the 0xC9 border glyph)
-  surface_offset       destination surface base (workspace_c or 0xA0000)
+Row i has its top at y = 0x75 + i * MENU_LIST_ROW_HEIGHT:
+  - portrait at x = 0x0E, from the member's portrait cache slot (cache
+    slot = runtime_char index); the animation step 0,1,2,3 of
+    data_fd2_chapter_intro_dialog_subframe_anim_counter shows frames
+    0,1,2,1;
+  - name (FDTXT page char_id + 1) at (0x28, y + 4);
+  - attack and hit on line y + 3, defense and evasion on line y + 0xC.
+    Each stat is a label sprite, the current value (3 digits), an arrow
+    sprite one row lower and the preview value (3 digits), at x offsets
+    0x7A, 0x89, 0x9D, 0xA5 (attack, defense) and 0xC4, 0xD6, 0xEA, 0xF2
+    (hit, evasion). fd2_pick_stat_compare_color picks one digit set
+    for both numbers of a stat: white unchanged, green up, yellow down.
 
-=== Per-char render (iter = 0..min(candidate_count,3)-1) ===
-
-  For each visible char i:
-    char_idx = *(byte*)(candidate_array_ptr + current_menu_scroll_offset + i)
-    row_y    = (i * 0x1A + 0x75)                                  // 3-row × 0x1A spacing
-
-    // PREVIEW stats — computed first:
-    fd2_compute_equipped_stats_with_item_preview(char_idx, item_id, &preview)
-
-    // Portrait + selection highlight:
-    fd2_tile_blit_24x24_with_dialog_bg_fill(portrait_sprite_cache + ..., row_y*0x140 + surface + 0x0E, 0x140)
-    border_glyph = (current_menu_scroll_offset + i == highlight_idx) ? 0xC9 : 0xCD
-
-    // Char name (via _all_game_text idx = char.bChar_id + 1):
-    fd2_display_dialog_scene(_all_game_text, char.bChar_id + 1, ..., border_glyph, ...)
-
-    // Current stat block + PREVIEW stat block, side by side; each preview value colored by
-    // comparison via fd2_pick_stat_compare_color(current, preview):
-    //   AP, DP, DX, Stat4 — render_decimal each (width 3), with a unit-icon sprite blit
-    //   (atlas[+0x4E/+0x52/+0x56/+0x5A] current-stat icons, atlas[+0x5E] the preview arrow).
-
-  Note: this renderer does NOT display the item name. The item-name text id (item_id + 0xB5)
-  is computed in the CALLER (fd2_run_buy_item_menu @ 0x2F20F) and stashed in the global
-  data_fd2_dialog_last_action_sprite_id_param [0x53AD9]; it is not derived from item_id here.
-
-=== Globals touched ===
-
-[0x53A45]  runtime_char_array            Reads char.bChar_id and current stats.
-[0x53A61]  _portrait_sprite_cache        Source of 24×24 portraits.
-[0x53A7D]  _all_game_text                 FDTXT.DAT base for char name.
-[0x54147]  chapter_intro_sprite_atlas      Source of stat-icon / arrow sprites.
-[0x5412F]  current_menu_scroll_offset      3-item viewport top.
-[0x54153]  chapter_dialog_subframe_counter  Portrait blink-frame cycler.
-
-System=ui_menu (item-buy stat-preview roster renderer; 3-visible × side-by-side current vs
-preview columns; color-coded compare via fd2_pick_stat_compare_color).
+The label and arrow sprites come from the menu-screen atlas
+data_fd2_ui_menu_screen_sprite_atlas_buf_ptr through its offset table
+at +6 (4 bytes per sprite): sprite 0x12 attack (+0x4E), 0x13 defense
+(+0x52), 0x14 hit (+0x56), 0x15 evasion (+0x5A), 0x16 arrow (+0x5E).
 
 === 0002ef8f [PLATE]
 fd2_pick_stat_compare_color @ 0x2EF8F  (1 caller)
