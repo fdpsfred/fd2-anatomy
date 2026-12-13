@@ -1862,6 +1862,7 @@
     var Stack[-0x18]:4 | /uint | var_18
     var Stack[-0x28]:4 | /uint | var_28
 000239bd | 0x4d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_15_end(void)
+    var EAX:4 | /undefined4 | kelly_in_party
 00023a0a | 0x155 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_16_end(void)
     var Stack[-0x10]:1 | /byte | var_10
     var Stack[-0x14]:1 | /byte | var_14

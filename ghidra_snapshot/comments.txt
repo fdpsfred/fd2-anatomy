@@ -8608,23 +8608,27 @@ Body (225B):
 Walkthrough SOT: assets/chapters/chapter_14.md
 
 === 000239bd [PLATE]
-fd2_chapter_15_end — Chapter 15「拉卡湖的激戰」end handler.
+fd2_chapter_15_end @ 0x239BD
 
-Linked handlers:
-  Init:        fd2_chapter_15_init @ 0x334D9
-  Post-action: fd2_chapter_15_post_action @ 0x20822 (額外 lose if char[0x40] dead — 賽可邦勒)
+Closing scene of chapter 15 (CH15, 拉卡湖的激戰). No parameters and no
+return value; reached only through entry CH15 of
+data_fd2_chapter_end_handler_table.
 
-Body (77B, 20 inst):
-  __CHK(0x28);
-  AL = fd2_check_party_has_char_id(0xC);  // 1 if 凱麗 in party else 0
-  page = (AL XOR 1) + 0xC;                // 12 if 凱麗 present, 13 otherwise
-  fd2_display_dialog_scene(_current_chapter_text, page, ...);
-  fd2_save_runtime_char_to_template();
-  PUSH 0xF ; JMP L_chapter_11_end_alt_38 (0x237C8) — shared tail:
-    fd2_init_runtime_char_from_base_growth(0xF)  // char 15 = 賽可邦勒
-    JMP 0x231F2 — INC current_chapter_id ; RET.
+Steps: dialog page 0xC of the chapter's own text when 凱麗 (CHAR_KELLY)
+is in the party, page 0xD when she is not (drawn straight to the
+screen, portrait blinking on); write the battlefield units back into
+the party roster; 塞可邦勒 (CHAR_SECOBANLE) joins; then advance the
+current chapter by one.
 
-Walkthrough SOT: assets/chapters/chapter_15.md
+The page is picked arithmetically, as in the original: the party check
+returns 1 or 0, XOR 1 flips it, and the page base 0xC is added
+(0x239D1 XOR AL,1 / 0x239D3 ADD AL,0xC). The base 0xC is a page number
+of this chapter's text; that it equals CHAR_KELLY is a coincidence.
+
+The original has no epilogue of its own: after PUSH 0xF it jumps
+(0x23A05) into the tail of fd2_chapter_11_end at 0x237C8, which calls
+fd2_init_runtime_char_from_base_growth and then jumps to the shared
+`INC [0x53C03]; RET` at 0x231F2. Here the tail is written out in full.
 
 === 00023a0a [PLATE]
 fd2_chapter_16_end — Chapter 16「冰原之戰」end handler.
