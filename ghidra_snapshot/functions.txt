@@ -2292,7 +2292,7 @@
     var Stack[-0x24]:4 | /uint | var_24
     var Stack[-0x28]:4 | /uint | var_28
     var Stack[-0x50]:4 | /uint | var_50
-0002c39b | 0x6a | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_show_portrait_dialog_with_input(uint param_1, uint param_2)
+0002c39b | 0x6a | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_show_portrait_dialog_with_input(uint portrait_id, uint page_idx)
 0002c405 | 0x5e7 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_final_chapter_30_ending(void)
     var Stack[-0x18]:1 | /byte | var_18
 0002c9ec | 0xeb | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_tick_walk_step_footstep_sfx(uint walking_char_idx)

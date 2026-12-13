@@ -11607,36 +11607,28 @@ Tables (each 5×1B):
   ending_cinematic_scripted_outcome_table      — pre-scripted bTeam flags per duel
 
 === 0002c39b [PLATE]
-fd2_show_portrait_dialog_with_input(uint portrait_id, uint text_idx) -> void  [__cdecl]
+fd2_show_portrait_dialog_with_input @ 0x2C39B (1 caller)
 
-Display a portrait + dialog scene and block on user input. Used by
-fd2_play_game_ending_cinematic @ 0x2BCE5 (sole caller) for the per-character ending
-epilogue dialogs.
+Show one speaker dialog of the game ending and wait for a key. The
+sole caller is fd2_play_game_ending_cinematic, which uses it for the
+closing conversations of the ending.
 
-=== Sequence ===
+  portrait_id  DATO.DAT portrait of the speaker, passed unchanged to
+               fd2_dialog_open_speaker_portrait.
+  page_idx     page of the current chapter text
+               (data_fd2_current_chapter_text_ptr), passed unchanged
+               to fd2_display_dialog_scene.
 
-  fd2_clear_keyboard_buffer()
-  fd2_load_chapter_portrait(portrait_id)                                // loads from FDICON/DATO
-  fd2_clear_keyboard_buffer()
-  fd2_display_dialog_scene(_current_chapter_text @ [0x53A79],
-                            text_idx,                                   // dialog entry index
-                            0xA9514,                                    // dialog framebuffer addr
-                            0x140,                                      // row stride
-                            0xCD,                                       // height
-                            0x4C,                                       // ?
-                            'J' (0x4A),                                  // ?
-                            0x13,                                       // ?
-                            1)                                          // ?
-  fd2_paint_portrait_to_dialog_area(0)
-  fd2_wait_for_input_dialog_with_blink(0)                                // blocking cursor blink
-  fd2_close_intro_dialog_with_slide_out()
-  fd2_clear_keyboard_buffer()
-
-=== Globals touched ===
-
-[0x53A79]  _current_chapter_text     Pointer to the active FDTXT entry block (chapter dialog source).
-
-System=text_dialog (portrait + dialog show + input wait; cinematic dialog primitive for ending epilogue).
+Fixed sequence, no branches:
+  1. Clear the keyboard buffer, open the speaker box with the
+     portrait, clear the keyboard buffer again.
+  2. Draw the page into the box on screen with blink_flag 1: the
+     portrait animates between glyphs, which paces the text until a
+     key is pressed.
+  3. Paint portrait frame 0 back and wait for a key without the
+     animated cursor; the returned scan code is not used.
+  4. Slide the box out (fd2_close_intro_dialog_with_slide_out) and
+     clear the keyboard buffer.
 
 === 0002c405 [PLATE]
 fd2_play_final_chapter_30_ending — chapter 30 終局每位玩家角色 portrait + epilogue 獨白序列。
