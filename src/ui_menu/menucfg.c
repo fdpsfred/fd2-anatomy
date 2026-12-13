@@ -285,32 +285,35 @@ void fd2_select_first_enabled_menu_slot(int32 *menu_state)
  *   fd2_game_options_menu_loop, fd2_item_command_menu_dispatch,
  *   fd2_player_inline_action_menu_dispatch)
  *
- * Single input-step for a 4-direction (cross-shape) settings menu.
+ * Handle one key press of an open cross menu (four option sprites around
+ * the cursor tile, one per enum menu_slot). The callers call it until the
+ * result is not MENU_SELECT_PENDING.
  *
- * Waits for one keystroke via fd2_wait_input_with_dialog_repaint (which keeps
- * the slide-in dialog repainting / palette cycling while idle), then maps the
- * scancode:
- *   0x01 Esc                -> return -1 (cancelled)
- *   0x39 Space / 0x1C Enter -> return  1 (committed)
- *   0x48 Up    -> if menu_state[0] == 0: cursor = 0;  return 0
- *   0x50 Down  -> if menu_state[3] == 0: cursor = 3;  return 0
- *   0x4B Left  -> if menu_state[1] == 0: cursor = 1;  return 0
- *   0x4D Right -> if menu_state[2] == 0: cursor = 2;  return 0
- *   anything else / disabled slot -> return 0 (no-op)
+ * Waits for a key with fd2_wait_input_with_dialog_repaint, which keeps the
+ * battlefield and the menu drawn while it waits and folds Delete into Esc
+ * and Insert and keypad Enter into Enter. Then:
+ *  - Esc returns MENU_SELECT_CANCELLED;
+ *  - Space or Enter returns MENU_SELECT_CONFIRMED; the chosen slot is the
+ *    one in data_fd2_ui_menu_cursor_idx;
+ *  - an arrow key moves the menu cursor to the slot in that direction
+ *    (data_fd2_ui_menu_cursor_idx = MENU_SLOT_UP / LEFT / RIGHT / DOWN)
+ *    unless that slot is disabled, and returns MENU_SELECT_PENDING;
+ *  - any other key returns MENU_SELECT_PENDING.
  *
- * menu_state is the int[4] slot-disable array indexed by direction
- * (Up/Left/Right/Down = slot 0/1/2/3); 0 = enabled, non-zero = disabled.
- * The committed cursor index is stored in data_fd2_ui_menu_cursor_idx.
- * menu_options is forwarded unmodified to fd2_wait_input_with_dialog_repaint.
+ * sprite_groups and disabled_flags are the int32[MENU_SLOT_COUNT] arrays of
+ * the cross menu (option sprite group and disabled flag of each slot; a
+ * disabled flag of 0 means the slot can be selected). Both are passed on to
+ * fd2_wait_input_with_dialog_repaint for drawing; only disabled_flags is
+ * read here.
  *
  * int __cdecl with the __CHK(0x10) stack-probe prologue.
  * ---------------------------------------------------------------- */
-int fd2_settings_menu_input_step(int32 *menu_options, int32 *menu_state)
+int fd2_settings_menu_input_step(int32 *sprite_groups, int32 *disabled_flags)
 {
     int scancode;
 
-    scancode = fd2_wait_input_with_dialog_repaint((uint32)menu_options,
-        (uint32)menu_state);
+    scancode = fd2_wait_input_with_dialog_repaint((uint32)sprite_groups,
+        (uint32)disabled_flags);
 
     if (scancode == SCANCODE_ESC) {
         return MENU_SELECT_CANCELLED;
@@ -320,19 +323,19 @@ int fd2_settings_menu_input_step(int32 *menu_options, int32 *menu_state)
     }
 
     if (scancode == SCANCODE_UP) {
-        if (menu_state[0] == 0) {
+        if (disabled_flags[MENU_SLOT_UP] == 0) {
             data_fd2_ui_menu_cursor_idx = MENU_SLOT_UP;
         }
     } else if (scancode == SCANCODE_DOWN) {
-        if (menu_state[3] == 0) {
+        if (disabled_flags[MENU_SLOT_DOWN] == 0) {
             data_fd2_ui_menu_cursor_idx = MENU_SLOT_DOWN;
         }
     } else if (scancode == SCANCODE_LEFT) {
-        if (menu_state[1] == 0) {
+        if (disabled_flags[MENU_SLOT_LEFT] == 0) {
             data_fd2_ui_menu_cursor_idx = MENU_SLOT_LEFT;
         }
     } else if (scancode == SCANCODE_RIGHT) {
-        if (menu_state[2] == 0) {
+        if (disabled_flags[MENU_SLOT_RIGHT] == 0) {
             data_fd2_ui_menu_cursor_idx = MENU_SLOT_RIGHT;
         }
     }
