@@ -588,32 +588,37 @@ void fd2_render_decimal_number_to_buffer(uint32 dst, uint32 dst_pitch,
 /* ----------------------------------------------------------------
  * fd2_render_mini_char_status_panel @ 0x18c6d (2 callers)
  *
- * Render the small "info" overlay panel for runtime_char[char_idx] into
- * buf (a `stride`-pitch surface): a background sprite, the HP and MP
- * proportional bars, the HP/MP current numbers (red glow when at max),
- * a 2-digit sleep/status indicator, and the character name label.
+ * Draw the small status panel of runtime_char[char_idx] with its top-left
+ * pixel at buf, in a buffer whose row pitch is stride: the panel backdrop,
+ * the HP and MP bars, the level, the current HP and MP and the character
+ * name.
  *
- * Layout (offsets from buf, using stride = pitch):
+ * Contents, relative to buf (x in bytes, y in rows):
+ *   (0, 0)        backdrop: entry 0x16 of the offset table that starts at
+ *                 +6 of the UI sprite sheet data_fd2_ui_anim_sprite_sheet_ptr
+ *                 (+0x5E), drawn by fd2_dialog_sprite_blit_normal
+ *   (0x15, 0x16)  HP bar (UI_SPRITE_HP_BAR_START) and
+ *   (0x15, 0x1F)  MP bar (UI_SPRITE_MP_BAR_START), filled in proportion to
+ *                 current / max by fd2_render_hp_or_mp_bar_proportional
+ *   (0x84, 4)     level, 2 digits in the white digit set
+ *                 (UI_SPRITE_DIGITS_WHITE)
+ *   (0x7E, 0x15)  current HP and
+ *   (0x7E, 0x1E)  current MP, 3 digits each through
+ *                 fd2_render_number_white_when_full: white at the maximum,
+ *                 green below it
+ *   (5, 4)        character name, FDTXT.DAT page char_id + 1 of
+ *                 data_fd2_all_game_text_ptr, in the game text colours
  *
- *   +0                     background sprite (sheet + *(int*)(sheet+0x5E))
- *   +stride*0x16 + 0x15    HP bar (sprite base 0x17)
- *   +stride*0x1F + 0x15    MP bar (sprite base 0x1A)
- *   +stride*4    + 0x84    status_flags_block[0] (sleep indicator)
- *                          2-digit, red 0x1F font
- *   +stride*0x15 + 0x7E    HP current 3-digit (red when at max)
- *   +stride*0x1E + 0x7E    MP current 3-digit (red when at max)
- *   +stride*4    + 5       char name label (char_id + 1 into all_game_text)
+ * hp_current, hp_max, mp_current and mp_max are read once at entry and
+ * sign-extended (MOVSX); level and char_id are zero-extended.
  *
- * HP/MP word fields are read once up front and sign-extended (int16 ->
- * int32) before any dispatch, matching the binary's MOVSX reads. The
- * sleep indicator byte and char_id byte are zero-extended.
- *
- * Callers: fd2_wait_input_with_status_panel_repaint (target-select HP/MP
- * readout) and fd2_flash_char_hit_sprite.
+ * Callers: fd2_wait_input_with_status_panel_repaint (the panel of the
+ * selected unit while waiting for input) and fd2_flash_char_hit_sprite (the
+ * panel of a unit that is hit).
  *
  * Cdecl, 3 stack params; void return. The binary's __CHK(0x44) stack-probe
- * prologue is compiler-generated and omitted here; its RET is reached via a
- * JMP into a shared register-restore epilogue, behaviourally a plain return.
+ * prologue is compiler-generated and omitted here; its return jumps to the
+ * register-restore epilogue it shares with fd2_walk_step_left (0x1317D).
  * ---------------------------------------------------------------- */
 void fd2_render_mini_char_status_panel(uint32 buf, uint32 stride, uint32 char_idx)
 {
@@ -622,7 +627,7 @@ void fd2_render_mini_char_status_panel(uint32 buf, uint32 stride, uint32 char_id
     int32         hp_max;
     int32         mp_cur;
     int32         mp_max;
-    uint32        bg_sprite;
+    uint32        backdrop_src;
 
     rc = &data_fd2_battle_runtime_char_array_ptr[char_idx];
 
@@ -631,26 +636,36 @@ void fd2_render_mini_char_status_panel(uint32 buf, uint32 stride, uint32 char_id
     mp_cur = (int32)(int16)rc->mp_current;
     mp_max = (int32)(int16)rc->mp_max;
 
-    bg_sprite = data_fd2_ui_anim_sprite_sheet_ptr
-                + *(int32 *)(data_fd2_ui_anim_sprite_sheet_ptr + 0x5e);
-    fd2_dialog_sprite_blit_normal(buf, bg_sprite, stride);
+    /* Offset-table entry 0x16 at +6 + 0x16 * 4 = +0x5E (0x18CB8). */
+    backdrop_src = data_fd2_ui_anim_sprite_sheet_ptr
+                   + *(int32 *)(data_fd2_ui_anim_sprite_sheet_ptr + 0x5e);
+    fd2_dialog_sprite_blit_normal(buf, backdrop_src, stride);
 
-    fd2_render_hp_or_mp_bar_proportional(stride * 0x16 + buf + 0x15, stride, UI_SPRITE_HP_BAR_START,
+    /* The pixel addresses are written as sums in the order the binary adds
+     * them, not as PIXEL_ADDR(buf, stride, x, y): that form gives a different
+     * instruction sequence. The x offsets 0x15 (bars) and 0x7E (numbers) are
+     * added to buf once and reused for both rows (EBX at 0x18CD8, EBP at
+     * 0x18D34), and stride * 4 is computed once for the level and the name
+     * (EBX at 0x18D0E). */
+    fd2_render_hp_or_mp_bar_proportional(stride * 0x16 + buf + 0x15, stride,
+                                         UI_SPRITE_HP_BAR_START,
                                          (uint32)hp_cur, (uint32)hp_max);
-    fd2_render_hp_or_mp_bar_proportional(stride * 0x1f + buf + 0x15, stride, UI_SPRITE_MP_BAR_START,
+    fd2_render_hp_or_mp_bar_proportional(stride * 0x1f + buf + 0x15, stride,
+                                         UI_SPRITE_MP_BAR_START,
                                          (uint32)mp_cur, (uint32)mp_max);
 
     fd2_render_decimal_number_to_buffer(buf + 0x84 + stride * 4, stride,
                                         rc->level, UI_SPRITE_DIGITS_WHITE, 2);
 
     fd2_render_number_white_when_full(stride * 0x15 + buf + 0x7e, stride,
-                                    (uint32)hp_cur, (uint32)hp_max, 3);
+                                      (uint32)hp_cur, (uint32)hp_max, 3);
     fd2_render_number_white_when_full(stride * 0x1e + buf + 0x7e, stride,
-                                    (uint32)mp_cur, (uint32)mp_max, 3);
+                                      (uint32)mp_cur, (uint32)mp_max, 3);
 
     fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
                              (uint32)rc->char_id + 1, buf + 5 + stride * 4,
-                             stride, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
+                             stride, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR,
+                             DIALOG_TEXT_BG_NONE, 0, 0);
 }
 
 /* ----------------------------------------------------------------
