@@ -8526,25 +8526,29 @@ Linked handlers:
 Walkthrough SOT: assets/chapters/chapter_10.md
 
 === 00023790 [PLATE]
-fd2_chapter_11_end — Chapter 11「幻之森林」end handler.
+fd2_chapter_11_end @ 0x23790  (0 direct callers; dispatched via the
+  chapter-end handler pointer table @ 0x51DE9, slot @ 0x51E11)
 
-Linked handlers:
-  Init:        fd2_chapter_11_init @ 0x33367
-  Post-action: (none — default fd2_check_battle_end_default_handler @ 0x205B4)
+Chapter 11 (CH11, 幻之森林) end handler. Shows the chapter-end dialog page 3,
+persists the party's runtime-character state back to the template store,
+recruits char #14 (珊) via fd2_init_runtime_char_from_base_growth, then
+advances the current-chapter id by 1.
 
-Body (69B, 18 inst):
-  __CHK(0x28);
-  fd2_display_dialog_scene(_current_chapter_text, 3, 0xA0000, 0x140, 0xCD, 0x4C, 0x4A, 0x13, 1);
-  fd2_save_runtime_char_to_template();
-  PUSH 0xE ; goto L_chapter_11_end_alt_38;
+Shared tails in the binary (written out in full here; the source does not
+express the jump-into-middle sharing):
+  - The function has no RET of its own. It ends with `JMP 0x231F2`
+    (0x237D0) into the body of fd2_chapter_04_end, whose last two
+    instructions (0x231F2 `INC [data_fd2_chapter_current_chapter_id]`,
+    0x231F8 `RET`) finish it. fd2_chapter_19_end (0x23E6F) jumps there too.
+  - Its own tail from 0x237C8 (`CALL fd2_init_runtime_char_from_base_growth;
+    ADD ESP,4; JMP 0x231F2`) is in turn the shared tail of
+    fd2_chapter_13_end (0x238D7), fd2_chapter_15_end (0x23A05) and
+    fd2_chapter_25_end (0x24E7B); each of them pushes its own char id first
+    and does not execute the `PUSH 0xE` at 0x237C6.
 
-  L_chapter_11_end_alt_38 (0x237C8) — shared tail entered also from chapter_13_end, chapter_15_end, chapter_25_end (each pushes their own char_id first):
-    fd2_init_runtime_char_from_base_growth(char_id);
-    JMP 0x231F2 — shared snippet `INC current_chapter_id ; RET`.
-
-  Net for chapter 11: adds char 14 (珊) and advances current_chapter_id.
-
-Walkthrough SOT: assets/chapters/chapter_11.md
+Paired init handler: fd2_chapter_11_init @ 0x33367.
+Post-action handler: fd2_check_battle_end_default_handler @ 0x205B4.
+Walkthrough: chapters/chapter_11.md.
 
 === 000237d5 [PLATE]
 fd2_chapter_12_end — Chapter 12「北山道」end handler.
