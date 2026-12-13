@@ -1439,34 +1439,29 @@ void fd2_chapter_event_handler_21__ch10_dialog_with_state(uint32 event_arg)
 
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_22__ch10_boss_defeat @ 0x34C6C
- *   -- Dispatch idx 0x22 of the per-event handler table at 0x51B91.
+ *   (0 direct callers; dispatch table @ 0x51B91, entry @ 0x51C19)
  *
- * LIVE (ch10) -- reached via the FDFIELD kill-drop path (not a turn-event /
- * tile-step hook, which is why earlier hook-only scans mislabeled it
- * unref/cut). ch10 char_spawn_record[0] = the boss (enemy_data 54, char_id
- * 0x7A) carries pickup_kind=2 param=0x22, so when the boss falls
- * fd2_process_battle_drop_entries dispatches consequence[0x22]. Its single
- * beat is the minimal dialog-only call: a straight-line, no-branch sequence
- * that just shows dialog page 3 (char 0x0B, the dying boss: "我居然被你們..
- * 打敗了..主人救救我", revealing the 黃金徽章 plot) and returns. Its effect is
- * identical to fd2_chapter_event_handler_18__ch7_captain_defeat @ 0x348FC
- * (same shared body, rendered against ch10's chapter text).
+ * Entry 0x22 of data_fd2_chapter_event_handler_table. Chapter 10 reaches
+ * it through a kill drop, not through a turn-event or step-event hook:
+ * the chapter 10 char spawn record 0, EARTH_FIEND (enemy_data 54,
+ * char_id 0x7A, the cave boss), carries drop kind DROP_EVENT with param
+ * 0x22, so fd2_process_battle_drop_entries calls this handler when
+ * EARTH_FIEND dies. The handler does not read its argument.
  *
- * void __cdecl(uint event_arg) per the dispatch table at 0x51B91
- * (1-arg uniform cdecl); the body never reads the arg. EBX is not
- * touched; the __CHK(0x28) stack-probe prologue is compiler-injected
- * and omitted here.
+ * Effect: show dialog page 3 (EARTH_FIEND's defeat lines, where he lets
+ * slip that the GOLD_BADGE is the key of the flying chariot) and
+ * nothing else. No branches, no state written, and the call's return
+ * value is not used.
  *
- * In the original binary this handler is a 7-byte Class-3 shared-body
- * consumer: its entire body is "PUSH 0x28; JMP 0x34901", borrowing the
- * shared entry of fd2_chapter_event_handler_18 @ 0x34901 (the CALL __CHK
- * instruction). It thereby reuses handler_18's __CHK probe, the 8-PUSH
- * chain (page=3 plus the fixed dialog geometry) at 0x34906, and the
- * JMP (0x3491F -> 0x34C0F) into the shared tail of
- * fd2_spawn_group_1_and_show_dialog_page_1 (PUSH data_fd2_current_chapter_text_ptr;
- * CALL fd2_display_dialog_scene; ADD ESP,0x24; RET) unchanged. The whole
- * borrowed body's effect is reproduced here as the inline page-3 dialog
- * call for Layer-2 equivalence.
+ * In the original the whole function is "PUSH 0x28; JMP 0x34901": it
+ * pushes its own stack-check size and jumps to the CALL __CHK of
+ * fd2_chapter_event_handler_18__ch7_captain_defeat, then runs that
+ * handler's body unchanged -- the page-3 argument pushes at 0x34906
+ * (fd2_show_chapter_intro_text_dialog_mode_3) and the jump at 0x3491F to
+ * the tail 0x34C0F of fd2_spawn_group_1_and_show_dialog_page_1, which
+ * pushes the text pointer, makes the call, removes the nine arguments
+ * and returns. The compiler merges handlers with identical bodies; the
+ * source writes every handler in full.
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_22__ch10_boss_defeat(uint32 event_arg)
 {
