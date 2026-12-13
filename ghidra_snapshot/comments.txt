@@ -1340,31 +1340,24 @@ sleep pathology, so the earlier "asleep" name was a misnomer. Called periodicall
 enemy/NPC phase.
 
 === 000135dd [PLATE]
-fd2_pan_cursor_and_window(target_origin_x, target_origin_y) — animated camera pan: scroll the battle window AND cursor together until window_origin reaches the target position.
+fd2_pan_cursor_and_window @ 0x135DD  (98 callers)
 
-Body:
-  __CHK(0x14);
-  battle_anim_phase = 0;
+Scrolls the battle view one tile per frame until the view window
+origin is (target_origin_x, target_origin_y). Chapter scripts and
+cutscenes call it to show a fixed part of the map.
 
-  // X-axis pan:
-  while (battle_window_origin_x != target_origin_x):
-    if (target_origin_x < battle_window_origin_x):
-      cursor_world_x--; battle_window_origin_x--;
-    else:
-      cursor_world_x++; battle_window_origin_x++;
-    fd2_composite_battle_frame(0);
-    fd2_clear_keyboard_buffer();
+The cursor overlay is turned off first (CURSOR_OVERLAY_NONE), so the
+frames of the pan draw no overlay on the cursor tile. The X axis is
+panned first, then the Y axis. Each step moves the view origin and
+the cursor's map position by the same tile, so the cursor keeps its
+place in the view while the map scrolls under it; then the frame is
+composited and the keyboard buffer is cleared, so keys pressed
+during the pan are dropped.
 
-  // Y-axis pan:
-  while (battle_window_origin_y != target_origin_y):
-    if (target_origin_y < battle_window_origin_y):
-      cursor_world_y--; battle_window_origin_y--;
-    else:
-      cursor_world_y++; battle_window_origin_y++;
-    fd2_composite_battle_frame(0);
-    fd2_clear_keyboard_buffer();
+The targets are compared signed with the view origin and are not
+clamped to the map: the callers pass origins inside the map.
 
-Used for camera focus that scrolls the viewport (chapter intros, cutscenes, focusing on distant chars). The cursor moves in lockstep with the window so it remains at the same screen position.
+No return value.
 
 === 0001366a [PLATE]
 fd2_cutscene_event_trigger(event_id) — interpret a per-chapter cutscene byte-script to drive char walk-animation sequences.
