@@ -7209,34 +7209,27 @@ Params: caster_unit_id, num_targets, target_id_array.
 System=battle (spell dispatch with shared-tail).
 
 === 000214ad [PLATE]
-execute_offensive_single_target_spell_id_9 — spell_id=9 dedicated SINGLE-TARGET worker. No per-target loop; only target_id_array[0] is damaged. Called directly from spell dispatch table.
+fd2_execute_offensive_single_target_spell_id_9 @ 0x214AD  (no callers)
 
-Params (3 total):
-  caster_unit_id = caster runtime_char idx
-  spell_arg (Ghidra var name) = actually n_targets (passed to impact-animation as the 3rd arg for full-target sprite coverage even though only target[0] is hit)
-  target_id_array = byte[] of target ids (only [0] consumed)
+The handler of 咒殺術 (SPELL_DEATH_CURSE): entry 9 of
+data_fd2_battle_spell_handler_table, which is its only reference.
 
-Body (CHK(0x18), 39 inst, body 0x214AD..0x21526, ends with explicit RET):
-  PUSH EBX; EBX = target_id_array (param_3);
-  spell_aoe_target_count = 0;
-  fd2_animate_spell_impact_per_target(caster_unit_id, 9, spell_arg, target_id_array);
-  fd2_deduct_caster_mp(caster_unit_id, 9);
-  damage = fd2_calc_magic_damage(target_id_array[0], 9);
-  if (damage == 0): fd2_show_miss_indicator(target_id_array[0]);
-  else:             fd2_show_damage_number(damage, 0x5E='^', target_id_array[0]);
-  fd2_composite_battle_frame(0);
-  fd2_animate_spell_projectile_paths();
-  POP EBX; RET;
+  caster_idx         runtime_char index of the caster.
+  target_count       number of entries in the target array; only passed
+                     on to the impact animation.
+  target_idx_array   byte array of target runtime_char indices.
 
-Differences vs 0x21227 (blink-overlay worker):
-  - smaller CHK frame (0x18 vs 0x24); only EBX saved
-  - NO animate_spell_overlay_blink call (single-hit spell doesn't get the blink overlay)
-  - NO per-target loop; only target_id_array[0] hit
-  - Explicit RET (NOT a JGE-tail-jump like 0x21227 / 0x213B7) — calls composite_battle_frame + animate_spell_projectile_paths inline rather than via fd2_composite_then_animate_projectiles
+Clears data_fd2_battle_spell_aoe_count_and_fx_queue_idx, plays the impact
+animation of SPELL_DEATH_CURSE on every selected target and deducts its
+MP, then lets fd2_calc_magic_damage roll the damage on the first target
+only: a return of 0 shows the miss indicator, any other value is shown as
+a number in the white digits. Ends by composing the battle frame and
+running the queued spell projectile paths.
 
-Caller: directly via spell dispatch table @ 0x51D25 [DATA] (entry index 9 = 0x51D01 + 0x24). No thunk — the spell_id literal 9 is baked into the function body itself.
-
-System=battle (single-target spell worker).
+The spell's area radius is 0, so the target array holds one unit. Unlike
+fd2_execute_offensive_targeted_spell it has no second (blink) animation
+and no target loop, and it returns with its own RET (0x21526) instead of
+the shared tail at 0x21190.
 
 === 00021527 [PLATE]
 cast_spell_0a_basic — minimal wrapper for spell_id 0xA (10). Also serves as shared-tail anchor for spell ids 0xB / 0xC sibling thunks.

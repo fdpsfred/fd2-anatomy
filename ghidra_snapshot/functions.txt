@@ -1664,7 +1664,8 @@
 00021462 | 0x19 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_spell_handler_id_6_via_full_screen_flash(int caster_unit_id, int num_targets, byte * target_id_array)
 0002147b | 0x19 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_spell_handler_id_7_via_full_screen_flash(int caster_unit_id, int num_targets, byte * target_id_array)
 00021494 | 0x19 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_spell_handler_id_8_via_targeted_blink(int caster_unit_id, int num_targets, byte * target_id_array)
-000214ad | 0x7a | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_execute_offensive_single_target_spell_id_9(int caster_unit_id, int n_targets, byte * target_id_array)
+000214ad | 0x7a | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_execute_offensive_single_target_spell_id_9(uint caster_idx, uint target_count, uchar * target_idx_array)
+    var EAX:4 | /undefined4 | damage
 00021527 | 0x21 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_cast_spell_0a_basic(int caster_unit_id, int num_targets, byte * target_id_array)
 00021548 | 0x317 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_earthquake_spell_with_screen_shake(uint caster_unit_id, uint spell_id, uint num_targets, byte * target_id_array)
     var Stack[-0x14]:4 | /uint * | orig_battle_scene_snapshot
