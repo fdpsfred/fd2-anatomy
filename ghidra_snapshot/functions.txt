@@ -348,12 +348,13 @@
     var Stack[-0x18]:4 | /uint | best_x
     var Stack[-0x24]:4 | /uint | best_y
     var ZF:1 | /byte | moved
-00013fd4 | 0x14d | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_ai_pass_turn_with_heal(int char_idx)
-    var EAX:4 | /uint | HP_after_or_zero
-    var EAX:4 | /uint | scratch_buf_addr
-    var ESI:4 | /uint | HP_max
-    var HASH:3fe58195fd:4 | /uint | pCharArray
-    var HASH:5f8acfcb59:2 | /ushort | HP_current
+00013fd4 | 0x14d | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_ai_pass_turn_with_heal(uint char_idx)
+    var EAX:4 | /uint | paralysis_turns
+    var EAX:4 | /uint | view_addr
+    var EDI:4 | /undefined4 | hp_healed
+    var ESI:4 | /uint | hp_max
+    var HASH:3fe58195fd:4 | /uint | char_array
+    var HASH:5f8acfcb59:2 | /ushort | hp_current
 00014121 | 0x116 | __cdecl | USER_DEFINED | 0x0 | - | - | bool __cdecl fd2_ai_seek_optimal_position(uint char_idx, uint ctx)
     var AL:1 | /byte | path_step_count_byte
     var EAX:4 | /uint | result_or_step_count

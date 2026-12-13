@@ -1589,40 +1589,24 @@ Body:
 Used by fd2_enemy_turn_action_dispatcher via the LAB_00013b05 fall-through block: AI case 0 (default attacker, after attack_action_dispatch and ai_seek_optimal_position both fail), case 3 (targeted approach, when find_char_by_id_or_template fails), and case 5 (item-pickup variant, when no pickable tile is found).
 
 === 00013fd4 [PLATE]
-fd2_ai_pass_turn_with_heal(char_idx) -> 1 if heal happened, else 0
+fd2_ai_pass_turn_with_heal @ 0x13FD4
 
-"Pass turn" / Rest action: shared by AI characters (enemy_turn dispatcher fall-through
-when no scoring action chosen) and the player's Wait command. When a character
-can't / doesn't act, this regenerates HP and plays a brief recovery animation.
+Rest: the unit char_idx ends its turn without acting. Used by the
+AI turn dispatcher when a unit has nothing better to do and by the
+player's Wait command.
 
-Gating (all required for heal):
-  wHP_current != wHP_max
-  pStatus_flags_block[4] == 0   (not poisoned)
-  bStatus_paralysis_flag == 0   (offset 0x26 == 麻痹/paralysis; FD2 has no sleep ailment)
+A unit that is hurt (hp_current != hp_max) and neither poisoned nor
+paralysed (status_turns[STATUS_POISON] and
+status_turns[STATUS_PARALYSIS] both 0) recovers hp_max / 5 HP,
+capped at hp_max. The recovery is shown by panning the view to the
+unit, playing COMMON_SFX_HEAL and flashing its sprite as a
+silhouette for one BIOS tick. The cursor overlay is turned off
+(CURSOR_OVERLAY_NONE) for the animation and set to
+CURSOR_OVERLAY_CURSOR_ONLY afterwards.
 
-If gating allowed:
-  1. battle_anim_phase = 0 (start animation phase).
-  2. fd2_pan_cursor_to_char(char_idx) -- pan camera to the char.
-  3. fd2_wait_n_bios_ticks(1).
-  4. fd2_play_sfx_with_handle(fdother_resource_buffer, 4, 1) -- recovery SFX (idx 4).
-  5. fd2_paint_char_sprite_at_world_with_mode(ws, 0x1c8, char, 2, 0xfd) +
-     fd2_blit_rectangle to mode13h primary -- "glow" overlay frame (mode 2 = highlight, color 0xfd).
-     wait 1 tick.
-  6. fd2_paint_char_sprite_at_world_with_mode(ws, 0x1c8, char, 0, 0) +
-     fd2_blit_rectangle -- normal sprite frame to mode13h primary.
-     wait 1 tick.
-  7. wHP_current += wHP_max / 5 -- clamped to wHP_max (+20% of max HP per pass-turn).
-  8. battle_anim_phase = 1 (animation phase ack).
-  9. Return 1 (heal occurred).
-
-Else return 0 (no heal -- character still passes turn but no anim/heal).
-
-Callers: fd2_enemy_turn_action_dispatcher case-1, case-3, case-5, case-7, case-11
-when no scoring action chosen, and fd2_player_inline_action_menu_dispatch when
-the player picks Wait without having moved this turn.
-
-Game-design insight: this is why "starve them out" rarely works against
-heavily-armored bosses -- every passed turn restores 20% of their HP.
+Returns 1 when HP was recovered, 0 when nothing happened. None of the
+callers in the original reads the result (0x13BCA, 0x13C14, 0x13C89,
+0x13D5D, 0x13E57, 0x19087).
 
 === 00014121 [PLATE]
 fd2_ai_seek_optimal_position(char_idx, ctx) -> bool moved
