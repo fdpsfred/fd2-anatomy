@@ -8290,17 +8290,17 @@ epilogue of fd2_cleanup_dialog_sprite_buffer (0x22EF0-0x22EF1); the plain
 free() call below does the same.
 
 === 00022ef6 [PLATE]
-fd2_chapter_01_end — Chapter 1「初試身手」end handler.
+fd2_chapter_01_end @ 0x22EF6
 
-Body (65B):
-  fd2_display_dialog_scene(_current_chapter_text, 9, 0xA0000, 0x140, 0xcd,
-                           0x4c, 0x4a, 0x13, 1) — show chapter-end dialog page 9.
-  fd2_save_runtime_char_to_template() — persist character state to template.
-  current_chapter_id @ 0x53C03 = 1 — advance to chapter 1 → next chapter id.
+Closing scene of chapter 1 (CH01, 孤島). No parameters and no return
+value; reached only through entry CH01 of
+data_fd2_chapter_end_handler_table.
 
-Paired init handler: fd2_chapter_01_init @ 0x3231B.
-Post-action handler: fd2_check_battle_end_default_handler @ 0x205B4 (no custom check).
-Walkthrough: assets/chapters/chapter_01.md.
+Steps: dialog page 9 of the chapter's own text (drawn straight to the
+screen, portrait blinking on), write the battlefield units back into
+the party roster, then set the current chapter to CH02 so the engine
+loads chapter 2 next. The chapter id is stored outright rather than
+incremented. No character joins here.
 
 === 00022f37 [PLATE]
 fd2_chapter_02_end — Chapter 2「羅德鎮」end handler.
