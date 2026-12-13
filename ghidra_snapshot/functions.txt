@@ -1590,6 +1590,8 @@
 0002084a | 0x28 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_16_post_action(uint event_arg)
     var EAX:4 | /undefined4 | is_dead
 00020872 | 0x5d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_17_post_action(uint event_arg)
+    var EAX:4 | /undefined4 | mitti_in_party
+    var EAX:4 | /undefined4 | guest_mitti_dead
 000208cf | 0x57 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_18_post_action(uint event_arg)
     var EAX:4 | /undefined4 | is_dead
 00020926 | 0x31 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_19_post_action(uint event_arg)
