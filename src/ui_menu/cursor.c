@@ -109,42 +109,57 @@ void fd2_cursor_move_down(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_cursor_move_right @ 0x11BFA  (3 callers)
+ * fd2_cursor_move_right @ 0x11BFA
  *
- * Right-arrow (scancode 0x4D) battle cursor handler; horizontal mirror
- * of fd2_cursor_move_down. Moves the cursor one tile right unless already
- * at the map right edge (world_x == map_width_tiles - 1, no-op). When the
- * cursor sits in the left part of the viewport (screen_x < 0xB) or the view
- * is already scrolled to its rightmost position (window_origin_x ==
- * map_width_tiles - 0xD, the 13-tile-wide viewport's max scroll), it steps
- * the cursor right one screen column; otherwise it scrolls the view right
- * instead of moving the cursor on screen. Composites a fresh frame except
- * in the plain inner-step case while no battle animation is running
- * (anim_phase == 0), where the main loop redraws on its next tick.
+ * Moves the battle cursor one tile right. fd2_game_main_loop and
+ * fd2_wait_for_action_target_input call it for the Right arrow key, and
+ * fd2_pan_cursor_to_tile_animated calls it once per tile of a pan.
+ *
+ * On the last map column the cursor stays where it is and the frame is
+ * only composited again. Otherwise the cursor's map column goes right by
+ * one, in one of two ways:
+ *   - the cursor is within BATTLE_CURSOR_SCROLL_MARGIN columns of the
+ *     right edge of the view and the view is not yet at the right edge
+ *     of the map: the view scrolls right one column, the cursor keeps
+ *     its column in the view, and the frame is composited;
+ *   - otherwise the cursor moves right one column in the view. The frame
+ *     is composited at once only while a cursor overlay is shown
+ *     (data_fd2_battle_cursor_overlay_mode is not CURSOR_OVERLAY_NONE);
+ *     without an overlay the function returns without drawing.
+ *
+ * The cursor's column in the view is compared signed, so a negative
+ * column moves right in the view. It has no upper bound here: with the
+ * view at the right edge of the map it is incremented together with the
+ * map column.
+ *
+ * No arguments, no return value.
  * ---------------------------------------------------------------- */
 void fd2_cursor_move_right(void)
 {
-    uint32 x_limit;
-    x_limit = data_fd2_battle_map_width_tiles - 1;
-    if (x_limit != data_fd2_battle_cursor_world_x) {
-        if ((data_fd2_battle_cursor_screen_x < (int)(BATTLE_VIEW_COLS - BATTLE_CURSOR_SCROLL_MARGIN))
-            || (data_fd2_battle_map_width_tiles - BATTLE_VIEW_COLS
-                == data_fd2_battle_view_window_origin_x)) {
-            data_fd2_battle_cursor_world_x =
-                data_fd2_battle_cursor_world_x + 1;
-            data_fd2_battle_cursor_screen_x =
-                data_fd2_battle_cursor_screen_x + 1;
+    uint32 last_col;
+
+    last_col = data_fd2_battle_map_width_tiles - 1;
+    if (last_col != data_fd2_battle_cursor_world_x) {
+        /* The test and the order of the two branches follow the
+         * original (0x11C12-0x11C4C): "> ... - 1" is CMP 0xA / JLE,
+         * and the scrolling branch comes first. */
+        if ((data_fd2_battle_cursor_screen_x
+                > (int)(BATTLE_VIEW_COLS - BATTLE_CURSOR_SCROLL_MARGIN - 1))
+            && (data_fd2_battle_map_width_tiles - BATTLE_VIEW_COLS
+                != data_fd2_battle_view_window_origin_x)) {
+            /* Near the right edge with room to scroll: move the view. */
+            data_fd2_battle_cursor_world_x++;
+            data_fd2_battle_view_window_origin_x++;
+        }
+        else {
+            data_fd2_battle_cursor_world_x++;
+            data_fd2_battle_cursor_screen_x++;
             if (data_fd2_battle_cursor_overlay_mode == CURSOR_OVERLAY_NONE) {
                 return;
             }
         }
-        else {
-            data_fd2_battle_cursor_world_x =
-                data_fd2_battle_cursor_world_x + 1;
-            data_fd2_battle_view_window_origin_x =
-                data_fd2_battle_view_window_origin_x + 1;
-        }
     }
+    /* 0: the palette cycle animation advances with this frame. */
     fd2_composite_battle_frame(0);
 }
 
