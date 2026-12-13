@@ -675,7 +675,8 @@ void fd2_render_mini_char_status_panel(uint32 buf, uint32 stride, uint32 char_id
  * The panel's top-left pixel is buf + stride * 0x9D + that x offset.
  *
  * Contents, relative to the panel's top-left pixel (x in bytes, y in rows):
- *   (0, 0)      backdrop: UI sprite 0x82 (data_fd2_ui_anim_sprite_sheet_ptr)
+ *   (0, 0)      backdrop: UI_SPRITE_TERRAIN_HUD_PANEL from the UI sprite
+ *               sheet data_fd2_ui_anim_sprite_sheet_ptr
  *   (6, 5)      image of the cursor tile's tile id, from the tile sheet
  *               data_fd2_battle_scene_tile_gfx_ptr (24x24)
  *   (0x2B, 8)   attack modifier of the tile's terrain class
@@ -727,9 +728,11 @@ void fd2_render_terrain_info_hud_panel(uint32 buf, uint32 stride)
      * parameter itself keeps it in EBP from the entry (0x1AD04, 0x1AD6A). */
     buf = buf + stride * 0x9d + data_fd2_ui_terrain_hud_panel_offset;
 
-    /* UI sprite 0x82 from the sheet's offset table (0x1AD77: sheet + 0x20E). */
+    /* Entry UI_SPRITE_TERRAIN_HUD_PANEL of the sheet's offset table
+     * (0x1AD77: sheet + 0x20E). */
     backdrop_src = data_fd2_ui_anim_sprite_sheet_ptr
-                 + *(int32 *)(data_fd2_ui_anim_sprite_sheet_ptr + 6 + 0x82 * 4);
+                 + *(int32 *)(data_fd2_ui_anim_sprite_sheet_ptr + 6
+                              + UI_SPRITE_TERRAIN_HUD_PANEL * 4);
     fd2_rle_blit_sprite(backdrop_src, 0, 0, buf, (int32)stride,
                         RLE_PALETTE_OP_PASSTHROUGH);
 
