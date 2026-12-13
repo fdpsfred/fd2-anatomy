@@ -825,26 +825,22 @@ void fd2_chapter_event_handler_13__ch5_boss_defeat(uint32 event_arg)
 
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_14__ch6_dialog @ 0x347B1
- *   — Chapter 6 turn-event slot 0 (triggered at turn 5 / phase 2),
- *     dispatched as idx 0x14 of the per-event handler table at 0x51B91.
  *
- * The minimal dialog-only beat: no portrait reload, no camera pan, no
- * state writes — a single straight-line dialog call with no RNG, no
- * numeric computation, and no CALL-return value used. Dialog page 1 is
- * shown; nothing else happens.
+ * Chapter 6 turn event (turn 5, start of the player turn): show dialog
+ * page 1 and nothing else. No branches, no state written, and the call's
+ * return value is not used.
  *
- * void __cdecl(uint event_arg) per the dispatch table at 0x51B91
- * (1-arg uniform cdecl); the body never reads the arg. EBX is not
- * touched; the __CHK(0x28) stack-probe prologue is compiler-injected
- * and omitted here.
+ * Runs as idx 0x14 of the per-event handler table at 0x51B91, which
+ * calls every handler with one argument; this handler never reads it.
+ * Dialog pages are pages of the chapter's own text, drawn straight to
+ * the screen.
  *
- * In the original binary this handler prepares its own 8 PUSHes (page=1
- * plus the fixed dialog geometry) and then JMPs into handler_09's shared
- * tail at 0x3452F (PUSH data_fd2_current_chapter_text_ptr; CALL fd2_display_dialog_scene;
- * ADD ESP,0x24; RET); reproduced here as the inline call for Layer-2
- * equivalence.
- *
- * Walkthrough SOT: chapters/chapter_06.md
+ * In the original the function ends at 0x347D4: after pushing the last
+ * eight arguments of the dialog call it jumps to 0x3452F in
+ * fd2_chapter_event_handler_09__ch3_char_cond, which pushes the text
+ * pointer, makes the call, removes the nine arguments and returns. The
+ * compiler merges the identical tails of the handlers of this file; the
+ * source writes every handler in full.
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_14__ch6_dialog(uint32 event_arg)
 {
