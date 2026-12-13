@@ -417,26 +417,30 @@ void fd2_repaint_settings_dialog_borders(const int32 *sprite_groups,
  * fd2_maybe_load_speed_mode_sfx_bank @ 0x1A7BD  (1 caller:
  *   fd2_run_full_turn_cycle)
  *
- * Fast-mode gate: load the speed-mode attack-hit SFX sample bank.
+ * Loads the fast-mode attack-hit SFX bank before an AI team's turn.
  *
- * When the player has set data_fd2_ui_game_speed_flag to 1 (fast mode) in the
- * settings menu, weapon attack-hit sounds are drawn from the SFX sample bank
- * at FDOTHER.DAT index 0x40. The bank pointer is first cleared to NULL, then
- * assigned the freshly loaded resource. When fast mode is off the pointer
- * stays NULL and the default SFX bank is used.
+ * When data_fd2_ui_game_speed_flag is non-zero (fast mode, toggled in the
+ * game options menu), loads FDOTHER.DAT resource
+ * FDOTHER_SPEED_MODE_HIT_SFX_BANK into a new buffer and stores it in
+ * data_fd2_audio_speed_mode_attack_sfx_bank_buf_ptr. Nothing is freed
+ * first (second argument 0). fd2_animate_attack_hit_sequence plays its hit
+ * sounds from this bank. When the flag is zero nothing happens and the
+ * pointer keeps its previous value.
  *
- * Called at the entry of the NPC turn (Phase C) and the ENEMY turn (Phase E)
- * in fd2_run_full_turn_cycle; released on exit by
- * fd2_maybe_free_speed_mode_sfx_bank.
+ * The only caller is fd2_run_full_turn_cycle, before the NPC turn and
+ * before the ENEMY turn; fd2_maybe_free_speed_mode_sfx_bank frees the
+ * bank after each of those turns.
  *
- * void __cdecl with the __CHK(0x10) stack-probe prologue.
+ * No parameters, no return value.
  * ---------------------------------------------------------------- */
 void fd2_maybe_load_speed_mode_sfx_bank(void)
 {
     if (data_fd2_ui_game_speed_flag != 0) {
+        /* 0x1A7D0: the original clears the pointer before the load
+         * overwrites it; the cleared value is never read. */
         data_fd2_audio_speed_mode_attack_sfx_bank_buf_ptr = 0;
-        data_fd2_audio_speed_mode_attack_sfx_bank_buf_ptr = (uint8 *)(fd2_load_dat_resource(
-            (uint32)data_fd2_string_resource_filename_fdother_dat, 0, FDOTHER_SPEED_MODE_HIT_SFX_BANK));
+        data_fd2_audio_speed_mode_attack_sfx_bank_buf_ptr = (uint8 *)fd2_load_dat_resource(
+            (uint32)data_fd2_string_resource_filename_fdother_dat, 0, FDOTHER_SPEED_MODE_HIT_SFX_BANK);
     }
 }
 
