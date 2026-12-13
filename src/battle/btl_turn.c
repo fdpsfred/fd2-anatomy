@@ -1082,24 +1082,28 @@ void fd2_process_xp_and_level_up_for_char(uint32 char_idx)
 /* ----------------------------------------------------------------
  * fd2_kill_runtime_chars_from_index_to_end @ 0x35BBA (4 callers)
  *
- * Sets hp_current = 0 for every runtime_char_array entry from
- * start_char_idx (inclusive) to party_member_count-1, then plays the
- * death animation once.
+ * Story-event mass kill: sets hp_current = 0 for every runtime_char from
+ * start_char_idx up to the last used battle slot
+ * (data_fd2_battle_runtime_char_count - 1, all teams), then lets
+ * fd2_play_death_animation_and_mark_dead animate and mark every char
+ * whose HP is now 0. The comparison is signed (JL at 0x35BE9), so a
+ * start index at or past the used-slot count clears nothing.
  *
- * Usage: game-over / story-event mass kill of trailing party slots
- * (e.g. wiping enemy reinforcement squads at chapter transitions).
+ * Callers pass a chapter-specific literal slot (0x10, 0x12, 0x14); in
+ * chapters 27, 28 and 30 it is the first slot after the party, so the
+ * event wipes every non-party unit.
  * Callers: fd2_chapter_29_end @ 0x2548C,
  *   fd2_chapter_event_handler_35__ch23_mech_boss_defeat @ 0x35321,
  *   fd2_chapter_event_handler_40__ch27_mech_defeat_seq @ 0x358EA,
  *   fd2_chapter_event_handler_47__ch28_mech_defeat_seq @ 0x35B6B.
  * ---------------------------------------------------------------- */
-void fd2_kill_runtime_chars_from_index_to_end(uint32 start_char_idx)
+void fd2_kill_runtime_chars_from_index_to_end(int32 start_char_idx)
 {
-    uint32 i;
+    int32 char_idx;
 
-    for (i = start_char_idx;
-         (int)i < (int)data_fd2_battle_runtime_char_count; i++) {
-        data_fd2_battle_runtime_char_array_ptr[i].hp_current = 0;
+    for (char_idx = start_char_idx;
+         char_idx < data_fd2_battle_runtime_char_count; char_idx++) {
+        data_fd2_battle_runtime_char_array_ptr[char_idx].hp_current = 0;
     }
     fd2_play_death_animation_and_mark_dead();
 }

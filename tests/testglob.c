@@ -981,7 +981,7 @@ void fd2_animate_palette_flash_pulse_white(void)
 /* Recording stub for the still-unemitted callee
  * fd2_kill_runtime_chars_from_index_to_end (routing target battle/btl_turn.c,
  * not yet emitted). The real function zeroes hp_current for runtime_char slots
- * [start_char_idx .. party_member_count) and then plays the death animation;
+ * [start_char_idx .. data_fd2_battle_runtime_char_count) and then plays the death animation;
  * that loop is the callee's own behavior and is covered when 0x35BBA is emitted
  * into btl_turn.c. Recording each call's start index + call count lets
  * fd2_chapter_event_handler_35's test pin THIS handler's contract: a single
@@ -1935,7 +1935,7 @@ void fd2_play_game_ending_cinematic(void) {
 /* ---- fd2_chapter_29_end (field/chend2.c) not-yet-emitted callees ----
  * fd2_kill_runtime_chars_from_index_to_end (0x35BBA -> field, pending) — the
  * real function wipes hp_current=0 for every runtime_char from start_char_idx
- * to party_member_count-1, then plays a death animation. Its own HP-wipe
+ * to data_fd2_battle_runtime_char_count-1, then plays a death animation. Its own HP-wipe
  * behavior is owned by that function's future emit + test; here a recorder
  * double captures the start index so chapter 29's "kill from slot 0x14" call
  * is observable without faking the wipe (which would risk diverging from the
@@ -1948,7 +1948,7 @@ void fd2_play_game_ending_cinematic(void) {
  * Remove these doubles when the real functions are emitted. */
 int    g_ce_kill_from_calls = 0;
 uint32 g_ce_kill_from_last_idx = 0;
-void fd2_kill_runtime_chars_from_index_to_end(uint32 start_char_idx) {
+void fd2_kill_runtime_chars_from_index_to_end(int32 start_char_idx) {
     g_ce_kill_from_calls++;
     g_ce_kill_from_last_idx = start_char_idx;
     if (g_kill_from_calls < 4) {

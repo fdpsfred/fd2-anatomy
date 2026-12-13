@@ -416,7 +416,7 @@ void fd2_mark_char_acted_this_turn(uint32 char_idx);
 void fd2_check_all_player_acted_or_incapacitated(void);
 void fd2_check_tile_event_post_action(uint32 x, uint32 y, uint32 trigger);
 void fd2_mark_char_as_dead(uint32 char_idx);
-void fd2_kill_runtime_chars_from_index_to_end(uint32 start_char_idx);
+void fd2_kill_runtime_chars_from_index_to_end(int32 start_char_idx);
 void fd2_set_combat_aux_block_byte_d_low4_for_char_range(int start_idx, int end_idx, uint32 ai_class);
 void fd2_check_battle_end_condition(void);
 void fd2_check_battle_end_default_handler(uint32 char_idx);
