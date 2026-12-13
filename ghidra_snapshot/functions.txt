@@ -2425,17 +2425,29 @@
     var EDX:4 | /uint | rpanel_addr_or_sign
     var ESI:4 | /uint | icon_iter
     var HASH:79f9b9c82de:4 | /uint | src_addr
-0002dc55 | 0x316 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_shop_item_grid(uint item_count, uint item_id_array, uint highlight_slot, int surface_offset, int sell_mode_flag)
-    var AL:1 | /byte | border_glyph
-    var EAX:4 | /uint | y_or_addr
-    var EAX:4 | /uint | col_off
-    var EAX:4 | /uint | item_id_or_cat
+0002dc55 | 0x316 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_shop_item_grid(uint item_count, uchar * item_id_array, uint highlight_slot, int surface_offset, int sell_mode_flag)
+    var AL:1 | /byte | fill_color
+    var EAX:4 | /uint | row_y_offset
+    var EAX:4 | /undefined4 | cell_x_or_value
+    var EAX:4 | /undefined4 | value_row_offset
+    var EAX:4 | /undefined4 | icon_dst_or_price
+    var EAX:4 | /uint | price_dst
+    var EAX:4 | /uint | item_id
     var EAX:4 | /uint | item_entry
-    var EAX:4 | /uint | row_off
-    var EAX:4 | /uint | icon_or_addr
-    var ECX:4 | /uint | y_or_blit_off
-    var ESI:4 | /uint | iter
+    var EAX:4 | /uint | row_y_rel
+    var EAX:4 | /uint | category_box
+    var ECX:4 | /uint | box_dst
+    var ECX:4 | /undefined4 | value_dst
+    var ESI:4 | /uint | cell
+    var HASH:27f54a3237e:4 | /undefined4 | col_x
+    var HASH:5f867a6306:1 | /undefined1 | type
+    var Stack[-0x14]:4 | /undefined4 | saved_value_dst
+    var Stack[-0x18]:4 | /undefined4 | saved_item_id
+    var Stack[-0x1c]:4 | /undefined4 | value_x
+    var Stack[-0x20]:4 | /undefined4 | value_icon_x
     var Stack[-0x24]:4 | /uint | draw_count
+    var Stack[-0x28]:4 | /undefined4 | value_row
+    var Stack[-0x2c]:4 | /undefined4 | cell_x_dst
 0002df6b | 0x152 | __cdecl | USER_DEFINED | 0x0 | - | - | menu_select_result __cdecl fd2_shop_menu_input_loop(uint item_count, uint item_id_array, uint sell_mode_flag)
     var AL:1 | /byte | scancode
     var EAX:4 | /uint | scancode_int
