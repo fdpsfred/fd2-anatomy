@@ -530,146 +530,129 @@ void fd2_play_variant_b_slide_pre_effect(int radius, int radius_step)
 /* ----------------------------------------------------------------
  * fd2_animate_warp_teleport_char @ 0x22253  (4 callers)
  *
- * CHARACTER WARP / TELEPORT animation. Moves a unit from its current cursor
- * position to a destination tile, with the full three-stage warp visual:
- * source-side portal-open + collapse, a row-by-row "pop in" at the
- * destination, and a destination-side expand. Used by spell 0x17 (dual warp)
- * and by story-chapter cinematics.
+ * Warp animation of one battle unit at one tile, with the position change in
+ * the middle: the portal opens at the tile, the unit collapses into a
+ * shrinking circle, its runtime_char position is overwritten, and the tile is
+ * then uncovered row by row and the circle expands again. Callers:
+ * fd2_cast_spell_17_teleport (TELEPORT, twice: once at the target's tile with
+ * BATTLE_POS_OFF_MAP as the new position, once at the destination tile with
+ * the destination as the new position), fd2_cinematic_warp_char_to_tile,
+ * fd2_chapter_27_end and fd2_chapter_29_end.
  *
  * Params (cdecl, 5 stack args; void return):
- *   char_slot    — runtime_char_array index of the unit being warped (its
- *                  pos_x/pos_y are overwritten with the new tile after the
- *                  source-side collapse).
- *   new_pos_x    — destination tile X written into runtime_char[char_slot].pos_x
- *   new_pos_y    — destination tile Y written into runtime_char[char_slot].pos_y
- *   dst_tile_x   — destination tile X for the framebuffer math (subtracted from
- *                  the battle view-window origin X). (Ghidra auto-name
- *                  "char_idx" is misleading.)
- *   dst_tile_y   — destination tile Y for the framebuffer math (subtracted from
- *                  the battle view-window origin Y). (Ghidra auto-name "dst_x"
- *                  is misleading.)
+ *   char_slot    index into data_fd2_battle_runtime_char_array_ptr of the
+ *                unit whose pos_x/pos_y are overwritten.
+ *   new_pos_x    new pos_x (low byte stored).
+ *   new_pos_y    new pos_y (low byte stored).
+ *   anim_tile_x  battle map tile where the animation plays; passed to the
+ *   anim_tile_y  three warp steps and used for the row copy.
  *
- * Sequence:
- *   warp_sfx_buf = fd2_load_dat_resource("FDOTHER.DAT", 0x51);   // warp SFX bank
- *   snapshot     = malloc(0x25680);                              // 150KB backdrop backup
- *   fd2_composite_battle_tile_map(snapshot + 0x8088, ...);       // snapshot the scene
- *   fd2_animate_warp_portal_open_at(dst_tile_x, dst_tile_y, snapshot);
- *   warp_in_sprite = portrait_sheet + *(int*)(portrait_sheet + 0x1F6);
- *   src_x = cursor_screen_x*0x18 + 0xC;  src_y = cursor_screen_y*0x18 + 0xF;
- *   same_pos = (new_pos_x == dst_tile_x && new_pos_y == dst_tile_y);
- *   fd2_play_sfx_with_handle(warp_sfx_buf, same_pos, 1);
- *   radius = fd2_animate_warp_out_collapse(dst_tile_x, dst_tile_y, snapshot,
- *                                          src_x, src_y, warp_in_sprite);
- *   rt_char->pos_x = new_pos_x;  rt_char->pos_y = new_pos_y;     // ACTUAL TELEPORT
- *   memmove(large_game_state_buffer, snapshot, 0x25680);         // restore backdrop
- *   fd2_render_filled_circle_band_anim(src_x, src_y, 0xB, 0, 0xC0, radius);
+ * The SFX bank FDOTHER.DAT[FDOTHER_WARP_SFX_BANK] holds two samples: sample
+ * 1 is played when the new position equals the animation tile (the unit
+ * arrives here), sample 0 otherwise (the unit leaves).
  *
- *   // "Pop in" copy: 24-byte rows from the working surface to the mode-13h
- *   // framebuffer at the destination tile. row_count is 0x18, or 0x12 (and the
- *   // src/dst start rows shift) when the destination sits on the view-window
- *   // top edge (dst_tile_y == origin_y).
- *   for i in 0..row_count-1:
- *     memmove(fb_dst_row, src_row, 0x18);
- *     fb_dst_row += 0x140;  src_row += 0x1C8;  delay(10);
+ * The circle centre is the battle cursor's screen tile, not the animation
+ * tile: (cursor_screen_x * TILE_SIZE + 0xC, cursor_screen_y * TILE_SIZE + 0xF)
+ * in battle view pixels. The sprite fd2_animate_warp_out_collapse blits at
+ * the tile before the collapse is the last frame of the portal animation
+ * (sprite WARP_PORTAL_FIRST_SPRITE + WARP_PORTAL_FRAME_COUNT - 1 of the
+ * portrait sheet, offset table at +6). fd2_animate_warp_out_collapse returns
+ * the address of the 256-byte palette remap table of its last frame; it is
+ * used for the redraw after the move. fd2_animate_warp_in_expand does not
+ * read its arguments 1, 2, 6 and 7.
  *
- *   fd2_animate_warp_in_expand(dst_tile_x, dst_tile_y, snapshot, src_x, src_y,
- *                              warp_in_sprite, radius);
- *   free(snapshot);  free(warp_sfx_buf);
+ * Row copy: TILE_SIZE rows of TILE_SIZE bytes go from the work area to the
+ * screen, one row per delay(10), starting 6 pixel rows above the tile top;
+ * when the tile is on the top row of the view the 6 rows above it are not
+ * shown, so the copy starts at the tile top with TILE_SIZE - 6 rows.
  *
- * Framebuffer math (verified against the assembly @0x22390..0x22406):
- *   row_off  = (dst_tile_x - origin_x) * 0x18;
- *   src_base = large_game_state_buffer + (dst_tile_y - origin_y)*0x2AC0 + row_off + 0x8088;
- *   fb_dst   = 0x9FD84 + row_off + (dst_tile_y - origin_y)*0x1E00;
- *   default (not top edge): row_count=0x18, src_row = src_base - 0xAB0;
- *   top edge:               row_count=0x12, src_row = src_base, fb_dst += 0x780.
- *
- * Resources: FDOTHER.DAT[0x51] (warp SFX bank).
- *
- * Cdecl, 5 stack params; void return. The binary's __CHK(0x4C) stack-probe
- * prologue is compiler-injected and not part of the source. There is no
- * explicit RET: the normal path tail-JMPs into the shared epilogue at 0x18888
- * (the ADD ESP,0x1C / POP EBP/EDI/ESI/EBX / RET tail of
- * fd2_render_decimal_number_to_buffer @ 0x187D6 — an identical Watcom epilogue
- * shared between two adjacent same-frame functions). Emitted here as a plain
- * return; the compiler regenerates the matching epilogue.
+ * The original has no RET: it jumps to the shared epilogue at 0x18888
+ * (ADD ESP,0x1C / POP EBP,EDI,ESI,EBX / RET, inside
+ * fd2_render_decimal_number_to_buffer); a compiler tail merge, written here
+ * as a plain return.
  * ---------------------------------------------------------------- */
 void fd2_animate_warp_teleport_char(uint32 char_slot, uint32 new_pos_x,
-                                    uint32 new_pos_y, uint32 dst_tile_x,
-                                    uint32 dst_tile_y)
+                                    uint32 new_pos_y, uint32 anim_tile_x,
+                                    uint32 anim_tile_y)
 {
-    uint32 warp_sfx_buf;
+    uint32 sfx_bank;
     uint32 snapshot;
-    uint32 src_x;
-    uint32 src_y;
-    uint32 same_pos;
-    uint32 warp_in_sprite;
-    int radius;
+    uint32 circle_x;
+    uint32 circle_y;
+    uint8 sfx_sample;
+    uint32 portal_sprite;
+    int palette_remap;
     runtime_char *rt_char;
-    uint32 row_off;
-    uint32 src_base;
-    uint32 fb_dst_row;
-    uint32 src_row;
-    int row_count;
+    uint32 col_off;
+    uint32 screen_row;
+    uint32 work_row;
+    uint8 row_count;
     int i;
 
-    warp_sfx_buf = fd2_load_dat_resource(
+    /* sfx_sample and row_count are uint8 because the original keeps them in
+     * byte stack slots read with MOVZX (0x22321, 0x2242D); sfx_sample is
+     * cleared before anything else (0x22264). */
+    sfx_sample = 0;
+    sfx_bank = fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdother_dat, 0, FDOTHER_WARP_SFX_BANK);
     snapshot = (uint32)malloc(WORK_AREA_SIZE);
-    fd2_composite_battle_tile_map(snapshot + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
+    fd2_composite_battle_tile_map(snapshot + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH,
+        BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
         data_fd2_battle_view_window_origin_x,
         data_fd2_battle_view_window_origin_y);
 
     rt_char = &data_fd2_battle_runtime_char_array_ptr[char_slot];
-    fd2_animate_warp_portal_open_at(dst_tile_x, dst_tile_y, snapshot);
+    fd2_animate_warp_portal_open_at(anim_tile_x, anim_tile_y, snapshot);
 
-    warp_in_sprite =
-        *(uint32 *)(data_fd2_resource_portrait_sheet_ptr + 0x1f6) +
+    portal_sprite =
+        *(uint32 *)(data_fd2_resource_portrait_sheet_ptr + 6 +
+                    (WARP_PORTAL_FIRST_SPRITE + WARP_PORTAL_FRAME_COUNT - 1) * 4) +
         data_fd2_resource_portrait_sheet_ptr;
-    src_x = data_fd2_battle_cursor_screen_x * TILE_SIZE + 0xc;
-    src_y = data_fd2_battle_cursor_screen_y * TILE_SIZE + 0xf;
+    circle_x = data_fd2_battle_cursor_screen_x * TILE_SIZE + 0xc;
+    circle_y = data_fd2_battle_cursor_screen_y * TILE_SIZE + 0xf;
 
-    same_pos = 0;
-    if (new_pos_x == dst_tile_x && new_pos_y == dst_tile_y) {
-        same_pos = 1;
+    if (new_pos_x == anim_tile_x && new_pos_y == anim_tile_y) {
+        sfx_sample = 1;
     }
-    fd2_play_sfx_with_handle(warp_sfx_buf, (int)same_pos, 1);
+    fd2_play_sfx_with_handle(sfx_bank, sfx_sample, 1);
 
-    radius = fd2_animate_warp_out_collapse((int)dst_tile_x, (int)dst_tile_y,
-        (void *)snapshot, src_x, src_y, (int)warp_in_sprite);
+    palette_remap = fd2_animate_warp_out_collapse((int)anim_tile_x, (int)anim_tile_y,
+        (void *)snapshot, circle_x, circle_y, (int)portal_sprite);
 
     rt_char->pos_x = (uint8)new_pos_x;
     rt_char->pos_y = (uint8)new_pos_y;
 
-    memmove((void *)data_fd2_graphics_work_area_ptr,
-        (void *)snapshot, WORK_AREA_SIZE);
-    fd2_render_filled_circle_band_anim(src_x, src_y, WARP_CIRCLE_RADIUS, 0, BATTLE_VIEW_HEIGHT, radius);
+    memmove((void *)data_fd2_graphics_work_area_ptr, (void *)snapshot, WORK_AREA_SIZE);
+    fd2_render_filled_circle_band_anim(circle_x, circle_y, WARP_CIRCLE_RADIUS, 0,
+        BATTLE_VIEW_HEIGHT, palette_remap);
 
-    row_off = (dst_tile_x - data_fd2_battle_view_window_origin_x) * TILE_SIZE;
-    src_base = (uint32)data_fd2_graphics_work_area_ptr +
-        (dst_tile_y - data_fd2_battle_view_window_origin_y) * 0x2ac0 +
-        row_off + WORK_AREA_VIEW_OFFSET;
-    fb_dst_row = row_off + (SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET - 6 * SCREEN_PITCH) +
-        (dst_tile_y - data_fd2_battle_view_window_origin_y) * 0x1e00;
+    /* Both copies start 6 pixel rows above the tile top (0x223CC, 0x223DC).
+     * The work area start is written as (pointer + offset) + column so that
+     * it is summed before the tile-row product, as at 0x2239D-0x223CA. */
+    col_off = (anim_tile_x - data_fd2_battle_view_window_origin_x) * TILE_SIZE;
+    work_row = (anim_tile_y - data_fd2_battle_view_window_origin_y) * (TILE_SIZE * WORK_AREA_PITCH) +
+        ((uint32)(data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET) + col_off) -
+        6 * WORK_AREA_PITCH;
+    screen_row = col_off + (SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET - 6 * SCREEN_PITCH) +
+        (anim_tile_y - data_fd2_battle_view_window_origin_y) * (TILE_SIZE * SCREEN_PITCH);
     row_count = TILE_SIZE;
-    src_row = src_base - 6 * WORK_AREA_PITCH;
-    if (dst_tile_y == data_fd2_battle_view_window_origin_y) {
+    if (anim_tile_y == data_fd2_battle_view_window_origin_y) {
         row_count = TILE_SIZE - 6;
-        fb_dst_row = fb_dst_row + 6 * SCREEN_PITCH;
-        src_row = src_base;
+        work_row += 6 * WORK_AREA_PITCH;
+        screen_row += 6 * SCREEN_PITCH;
     }
 
     for (i = 0; i < row_count; i++) {
-        memmove((void *)fb_dst_row, (void *)src_row, TILE_SIZE);
-        fb_dst_row = fb_dst_row + SCREEN_PITCH;
-        src_row = src_row + WORK_AREA_PITCH;
+        memmove((void *)screen_row, (void *)work_row, TILE_SIZE);
+        screen_row += SCREEN_PITCH;
+        work_row += WORK_AREA_PITCH;
         delay(10);
     }
 
-    fd2_animate_warp_in_expand(dst_tile_x, dst_tile_y, snapshot,
-        src_x, src_y, (uint32 *)warp_in_sprite, radius);
+    fd2_animate_warp_in_expand(anim_tile_x, anim_tile_y, snapshot,
+        circle_x, circle_y, (uint32 *)portal_sprite, palette_remap);
     free((void *)snapshot);
-    free((void *)warp_sfx_buf);
-    return;
+    free((void *)sfx_bank);
 }
 
 /* ----------------------------------------------------------------
