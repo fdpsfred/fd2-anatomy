@@ -14650,26 +14650,24 @@ cutscene call and runs the rest, page 2 included (tails merged by the
 compiler; the source writes every handler in full).
 
 === 00033674 [PLATE]
-fd2_chapter_19_20_21_init_shared — Chapters 19/20/21 共用 init handler. FD2 唯一三章共用 init (10B 純 thunk).
+fd2_chapter_19_20_21_init_shared @ 0x33674
 
-Linked handlers:
-  Ends:           fd2_chapter_19_end @ 0x23E39, fd2_chapter_20_end @ 0x23E74, fd2_chapter_21_end @ 0x240FA.
-  Post-actions:
-    ch19: fd2_chapter_19_post_action @ 0x20926 — gated lose if save_metadata > 6 AND char[0x40] dead (巴拿羅西亞).
-    ch20: fd2_chapter_20_post_action @ 0x20957 — 最大 non-default (250B) 3-stage NPC group/single/合併 win.
-    ch21: fd2_chapter_21_post_action @ 0x20A51 — 額外 lose if char[0x10] OR char[0x11] dead (羅蘭/希爾法).
+Opening scene shared by chapters 19, 20 and 21 (CH19, 黑暗中的狙擊;
+CH20, 死亡般的沈寂; CH21, 亞述森林). No parameters and no return value;
+reached only through entries CH19, CH20 and CH21 of
+data_fd2_chapter_init_handler_table -- the only entry of that table
+shared by more than one chapter.
 
-Body (10B):
-  PUSH 0x28;
-  JMP 0x33470 (= L_chapter_13_init_alt_5) — shares the tail:
-    CALL __CHK(0x28);
-    fd2_init_battle_state_for_chapter();
-    fd2_display_dialog_scene(_current_chapter_text, 0, ...);
-    fd2_pan_cursor_to_char(0).
+Steps: set up the battle state, dialog page 0 and pan the cursor to
+character slot 0 -- the same body as fd2_chapter_13_init.
 
-三章共用 init = 三章開場識別碼相同 (battle_id 由 current_chapter_id 分支於 init_battle_state_for_chapter 內部處理). 所有 chapter-specific 行為位於各自 post_action / end handler.
+Dialog pages are pages of the chapter's own text, drawn straight to the
+screen.
 
-Walkthroughs: assets/chapters/chapter_19.md, chapter_20.md, chapter_21.md
+In the original the function is only PUSH 0x28 (the stack-probe size)
+and JMP 0x33470, the CALL __CHK inside fd2_chapter_13_init, so it runs
+that function's whole body (tails merged by the compiler; the source
+writes every handler in full).
 
 === 0003367e [PLATE]
 fd2_chapter_22_init -- Chapter 22「遠古呼喚」init handler.
