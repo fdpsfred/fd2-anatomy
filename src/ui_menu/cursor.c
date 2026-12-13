@@ -262,48 +262,47 @@ void fd2_pan_cursor_to_char(uint32 char_idx)
 /* ----------------------------------------------------------------
  * fd2_pan_cursor_and_window @ 0x135DD  (98 callers)
  *
- * Animated camera pan: scroll the viewport window AND the cursor together,
- * one tile per frame, until window_origin reaches (target_ox, target_oy).
- * Resets anim_phase to 0, then pans the X axis to target_ox first and the
- * Y axis to target_oy second; each step composites a fresh frame and drains
- * the keyboard buffer. The cursor's WORLD position is moved in lockstep with
- * the window origin (same delta each step), so the cursor stays at the same
- * SCREEN position while the world scrolls beneath it. Used for cutscene /
- * chapter-intro camera focus that scrolls to a fixed viewport origin.
+ * Scrolls the battle view one tile per frame until the view window
+ * origin is (target_origin_x, target_origin_y). Chapter scripts and
+ * cutscenes call it to show a fixed part of the map.
+ *
+ * The cursor overlay is turned off first (CURSOR_OVERLAY_NONE), so the
+ * frames of the pan draw no overlay on the cursor tile. The X axis is
+ * panned first, then the Y axis. Each step moves the view origin and
+ * the cursor's map position by the same tile, so the cursor keeps its
+ * place in the view while the map scrolls under it; then the frame is
+ * composited and the keyboard buffer is cleared, so keys pressed
+ * during the pan are dropped.
+ *
+ * The targets are compared signed with the view origin and are not
+ * clamped to the map: the callers pass origins inside the map.
+ *
+ * No return value.
  * ---------------------------------------------------------------- */
-void fd2_pan_cursor_and_window(uint32 target_ox, uint32 target_oy)
+void fd2_pan_cursor_and_window(int target_origin_x, int target_origin_y)
 {
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
-    while (target_ox != data_fd2_battle_view_window_origin_x) {
-        if ((int)target_ox
-            < (int)data_fd2_battle_view_window_origin_x) {
-            data_fd2_battle_cursor_world_x =
-                data_fd2_battle_cursor_world_x - 1;
-            data_fd2_battle_view_window_origin_x =
-                data_fd2_battle_view_window_origin_x - 1;
+    while (target_origin_x != (int)data_fd2_battle_view_window_origin_x) {
+        if (target_origin_x < (int)data_fd2_battle_view_window_origin_x) {
+            data_fd2_battle_cursor_world_x--;
+            data_fd2_battle_view_window_origin_x--;
         }
         else {
-            data_fd2_battle_cursor_world_x =
-                data_fd2_battle_cursor_world_x + 1;
-            data_fd2_battle_view_window_origin_x =
-                data_fd2_battle_view_window_origin_x + 1;
+            data_fd2_battle_cursor_world_x++;
+            data_fd2_battle_view_window_origin_x++;
         }
+        /* 0: the palette cycle animation advances with this frame. */
         fd2_composite_battle_frame(0);
         fd2_clear_keyboard_buffer();
     }
-    while (target_oy != data_fd2_battle_view_window_origin_y) {
-        if ((int)target_oy
-            < (int)data_fd2_battle_view_window_origin_y) {
-            data_fd2_battle_cursor_world_y =
-                data_fd2_battle_cursor_world_y - 1;
-            data_fd2_battle_view_window_origin_y =
-                data_fd2_battle_view_window_origin_y - 1;
+    while (target_origin_y != (int)data_fd2_battle_view_window_origin_y) {
+        if (target_origin_y < (int)data_fd2_battle_view_window_origin_y) {
+            data_fd2_battle_cursor_world_y--;
+            data_fd2_battle_view_window_origin_y--;
         }
         else {
-            data_fd2_battle_cursor_world_y =
-                data_fd2_battle_cursor_world_y + 1;
-            data_fd2_battle_view_window_origin_y =
-                data_fd2_battle_view_window_origin_y + 1;
+            data_fd2_battle_cursor_world_y++;
+            data_fd2_battle_view_window_origin_y++;
         }
         fd2_composite_battle_frame(0);
         fd2_clear_keyboard_buffer();

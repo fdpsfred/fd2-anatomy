@@ -402,7 +402,7 @@ void fd2_cursor_move_right(void);
 void fd2_cursor_move_left(void);
 void fd2_pan_cursor_to_tile_animated(int target_x, int target_y);
 void fd2_pan_cursor_to_char(uint32 char_idx);
-void fd2_pan_cursor_and_window(uint32 target_ox, uint32 target_oy);
+void fd2_pan_cursor_and_window(int target_origin_x, int target_origin_y);
 
 /* ---- src/ui_menu/menu.c ---- */
 int /* enum play_loop_result */ fd2_game_main_loop(void);
