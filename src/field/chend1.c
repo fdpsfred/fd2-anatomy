@@ -584,7 +584,7 @@ void fd2_chapter_12_end(void)
  * fd2_chapter_13_end @ 0x2389F  (0 direct callers; dispatched via the
  *   chapter-end handler pointer table @ 0x51DE9, slot @ 0x51E19)
  *
- * Chapter 13「哈斯米爾之戰」end handler. Shows page 9 of the chapter text,
+ * Chapter 13 (哈斯米爾之戰) end handler. Shows page 9 of the chapter text,
  * saves the party's runtime chars back to the template store, recruits
  * CHAR_HAWAT (哈瓦特) and advances the current chapter id by 1. 哈瓦特 joins
  * whether or not he appeared on the battlefield.
