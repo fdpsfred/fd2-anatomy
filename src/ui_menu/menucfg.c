@@ -308,7 +308,7 @@ void fd2_select_first_enabled_menu_slot(int32 *menu_state)
  *
  * int __cdecl with the __CHK(0x10) stack-probe prologue.
  * ---------------------------------------------------------------- */
-int fd2_settings_menu_input_step(int32 *sprite_groups, int32 *disabled_flags)
+int /* enum menu_select_result */ fd2_settings_menu_input_step(int32 *sprite_groups, int32 *disabled_flags)
 {
     int scancode;
 
