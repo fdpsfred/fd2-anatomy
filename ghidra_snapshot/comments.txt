@@ -15270,14 +15270,25 @@ Stack frame 0x28 (__CHK). No params.
 Class-3 shared tail consumer: borrows full display_dialog setup-and-tail (with hardcoded page=4) from fd2_chapter_event_handler_09 @ 0x34516 (alt_54).
 
 === 00034696 [PLATE]
-Chapter event handler — dispatch idx 0x10 from per-event handler table at 0x51B91. Triggered in chapter 5 at turn 7 / phase 0 (ch5 turn-event slot 2). Category: dialog only.
-Sequence:
-  fd2_load_chapter_portraits_and_dump_tmp(3)         -- portrait set 3
-  PUSH 1; PUSH 0x13; PUSH 0x4A; PUSH 0x4C; PUSH 0xCD; PUSH 0x140; PUSH 0xA0000; PUSH page=5
-  JMP 0x3452F -> shared tail (text-push + CALL fd2_display_dialog_scene + cleanup + RET) borrowed from fd2_chapter_event_handler_09 @ 0x344C2 (alt_6D).
-Effect: ch5 turn-7 — portrait set 3 + dialog page 5.
-Stack frame 0x28 (__CHK). No params.
-Class-3 shared tail consumer: borrows display_dialog tail from fd2_chapter_event_handler_09 @ 0x3452F.
+fd2_chapter_event_handler_10__ch5_dialog @ 0x34696
+  — Chapter 5 turn-event slot 2 (triggered at turn 7 / phase 0),
+    dispatched as idx 0x10 of the per-event handler table at 0x51B91.
+
+A straight-line beat with no branches: the characters of spawn
+group 3 (spawn records whose spawn_group byte is 3, see
+fd2_load_chapter_portraits_and_dump_tmp) enter the battlefield, then
+dialog page 5 is shown. Neither call's return value is used.
+
+The handler table calls every entry as cdecl with one argument; this
+handler never reads it.
+
+The original pushes the last 8 dialog arguments itself and then JMPs
+into the call tail that the compiler shares with
+fd2_chapter_event_handler_09__ch3_char_cond (0x3452F: push the text
+pointer, CALL fd2_display_dialog_scene, ADD ESP,0x24, RET); the C
+below is the plain call that the compiler merges into that tail.
+
+Walkthrough: chapters/chapter_05.md
 
 === 000346c8 [PLATE]
 Chapter event handler — dispatch idx 0x11 from per-event handler table at 0x51B91. Triggered in chapter 5 at turn 8 / phase 0 (ch5 turn-event slot 3). Category: dialog with state.
