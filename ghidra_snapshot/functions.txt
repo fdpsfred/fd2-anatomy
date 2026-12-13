@@ -2321,9 +2321,11 @@
     var Stack[-0x1c]:4 | /uint | town_picture_old_buf
 0002cf71 | 0x122 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_chapter_intro_overlay(void)
     var EAX:4 | /uint | chapter_meta
-    var EAX:4 | /uint | frame_idx
-    var EAX:4 | /uint | table_off
-    var HASH:5fb9cc9074:1 | /byte | chapter_meta_byte
+    var EAX:4 | /uint | frame
+    var EAX:4 | /uint | pose_idx
+    var HASH:5fb9cc9074:1 | /byte | town_variant
+    var Stack[-0x8]:1 | /undefined1 | town_variant_spill
+    var Stack[-0xc]:4 | /undefined4 | portrait_frame_ptr
 0002d093 | 0x288 | __cdecl | USER_DEFINED | 0x0 | - | - | undefined4 __cdecl fd2_chapter_transition_with_intro(void)
     var EAX:4 | /uint | chapter_meta
     var EAX:4 | /uint | tmp_or_meta
