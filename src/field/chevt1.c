@@ -1634,34 +1634,33 @@ void fd2_chapter_event_handler_25__ch12_orc_leader_defeat(uint32 event_arg)
 
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_0a__ch14_first_time @ 0x34E3B
- *   -- Dispatch idx 0x0A of the per-event handler table at 0x51B91.
  *
- * Triggered in chapter 14 as tile-step event_type 0x00 (ch14 tile-step
- * slot 0). First-time-gated: the body runs only while
- * tile_event_consumed_flags[0x10] is still 0, and consuming the flag
- * (set to 1) at the end makes every later call a no-op. Its single beat
- * disarms the AI flag on 56 chars -- the low nibble of combat_aux_block[0xD]
- * becomes 0 for chars 0x10..0x47 (the largest range in this group) -- and
- * then shows dialog page 1.
+ * Chapter 14 獸人 camp wake-up: the first time a unit walks onto the
+ * trigger tile, runtime_char slots 0x10..0x47 (the enemy slots after
+ * the 16 party slots) get AI_CLASS_ATTACK_SEEK_ADVANCE, and dialog
+ * page 1 is shown (the 獸人 notice someone approaching and wake the
+ * army). Every chapter 14 spawn record starts with AI_CLASS_SKIP_TURN,
+ * so until this event the resting army does nothing on its turns.
+ * Byte 0x10 of the tile-event flags block is the one-time gate: the body
+ * runs only while it is 0 and sets it to 1 at the end, so stepping on
+ * the tile again does nothing.
  *
- * void __cdecl(uint event_arg) per the dispatch table at 0x51B91
- * (1-arg uniform cdecl); the body never reads the arg. EBX is not
- * touched; the __CHK(0x28) stack-probe prologue is compiler-injected
- * and omitted here. fd2_display_dialog_scene's uint32 return is discarded.
- *
- * The pointer global data_fd2_field_map_tile_event_consumed_flags_ptr
- * holds the base of the 0x20-byte tile-event consumed-flags block; the
- * gate flag is byte [0x10] of that block.
+ * Reached as a tile-step event: chapter 14 step_events[0] (tile event
+ * number 1) has handler_idx 0x0A and trigger TILE_EVENT_TRIGGER_STEP_ON,
+ * so fd2_check_tile_event_post_action records 0x0A as the pending event
+ * handler and the battle action loop runs idx 0x0A of the per-event
+ * handler table at 0x51B91 after the unit's action. event_arg is the table's
+ * uniform argument and is not read.
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_0a__ch14_first_time(uint32 event_arg)
 {
     (void)event_arg;
 
-    if (*(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x10) == 0) {
-        fd2_set_combat_aux_block_byte_d_low4_for_char_range(0x10, 0x47, 0);
+    if (data_fd2_field_map_tile_event_consumed_flags_ptr[0x10] == 0) {
+        fd2_set_combat_aux_block_byte_d_low4_for_char_range(0x10, 0x47, AI_CLASS_ATTACK_SEEK_ADVANCE);
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 1, SCREEN_BASE, SCREEN_PITCH,
                                  DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-        *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x10) = 1;
+        data_fd2_field_map_tile_event_consumed_flags_ptr[0x10] = 1;
     }
 }
 
