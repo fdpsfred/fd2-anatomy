@@ -1947,23 +1947,25 @@ void fd2_chapter_event_handler_2d__ch19_ai_ctrl(uint32 event_arg)
 
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_2e__ch19_reinforcement @ 0x350CC
- *   -- Chapter 19 turn-event slot 1 (triggered at turn 6 / phase 1),
- *     dispatched as idx 0x2E of the per-event handler table at 0x51B91.
+ *   -- idx 0x2E of the per-event handler table at 0x51B91.
  *
- * ch19 turn-6 reinforcement beat: a straight-line, no-branch sequence
- * (no RNG, no numeric computation, no CALL-return value used):
- *   - reload portrait set 1 via fd2_load_chapter_portraits_and_dump_tmp(1);
- *   - show dialog page 1;
- *   - recruit char_id 0x1B as reinforcement via
- *     fd2_init_runtime_char_from_base_growth(0x1B) -- appends one template
- *     slot (team=2, char_id at +7/+8) to the menu-party roster and
- *     increments the member count.
+ * Chapter 19: Banarosia arrives as a reinforcement. The chapter's
+ * turn-event hook calls it at the end of the player's turn 6.
  *
- * void __cdecl(uint event_arg) per the dispatch table at 0x51B91 (1-arg
- * uniform cdecl); the body never reads the arg. EBX is not touched; the
- * __CHK(0x28) stack-probe prologue is compiler-injected and omitted here.
+ * A straight-line beat with no branches:
+ *   1. Place spawn group 1 on the battlefield. In chapter 19's FDFIELD.DAT
+ *      entry the only spawn record of group 1 is Banarosia, so he takes
+ *      battle slot 0x40 (see fd2_chapter_19_post_action).
+ *   2. Show dialog page 1 of the chapter text: Banarosia finds the
+ *      mercenary band, meets Kailas and joins the fight.
+ *   3. Add Banarosia (CHAR_BANAROSIA) to the party roster as a new member
+ *      built from his character_base and character_growth entries.
+ * None of the calls' return values is used.
  *
- * Walkthrough SOT: chapters/chapter_19.md
+ * The table calls every entry as cdecl with one argument; this handler
+ * does not read event_arg.
+ *
+ * Walkthrough: chapters/chapter_19.md
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_2e__ch19_reinforcement(uint32 event_arg)
 {
