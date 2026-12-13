@@ -566,18 +566,23 @@ void fd2_wait_ticks_or_keypress_with_palette(uint32 max_ticks)
  * ---------------------------------------------------------------- */
 int fd2_wait_for_input_v2(void)
 {
-    int last_tick;    /* not assigned before the loop: the original compares with the caller's ESI (0x12DCE) */
+    int last_tick;    /* not assigned before the loop, see the header (0x12DCE) */
 
     while (fd2_check_keyboard_buffer_nonempty() == 0) {
         fd2_update_palette_cycle_anim();
         if (last_tick != (int)(int16)BIOS_TICK_WORD) {
             fd2_composite_battle_frame(0);
+            /* Read again: a tick that passed during the redraw is not
+             * redrawn for (0x12DDC-0x12DE1). */
             last_tick = (int)(int16)BIOS_TICK_WORD;
         }
     }
+
     data_fd2_input_key_input_mode = BIOS_KBD_READ_EXTENDED_KEY;
-    int386(INT_BIOS_KEYBOARD, (union REGS *)&data_fd2_input_last_key_pressed,
-                 (union REGS *)&data_fd2_input_last_key_pressed);
+    int386(INT_BIOS_KEYBOARD, &data_fd2_input_int16_regs,
+           &data_fd2_input_int16_regs);
+
+    /* The scan code is now in the AH byte of the REGS block. */
     if (data_fd2_input_key_input_mode == SCANCODE_KEYPAD_ENTER
         || data_fd2_input_key_input_mode == SCANCODE_INSERT) {
         data_fd2_input_key_input_mode = SCANCODE_ENTER;
