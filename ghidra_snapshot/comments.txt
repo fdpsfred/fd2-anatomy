@@ -8563,25 +8563,25 @@ Body (214B):
 Walkthrough SOT: assets/chapters/chapter_12.md
 
 === 0002389f [PLATE]
-fd2_chapter_13_end — Chapter 13「哈斯米爾之戰」end handler.
+fd2_chapter_13_end @ 0x2389F  (0 direct callers; dispatched via the
+  chapter-end handler pointer table @ 0x51DE9, slot @ 0x51E19)
 
-Linked handlers:
-  Init:        fd2_chapter_13_init @ 0x3346B
-  Post-action: fd2_chapter_13_post_action @ 0x20765 — non-default：
-    (1) chars[0xF..0x1A] 12 NPC 全死 = lose + dialog page 10;
-    (2) save_metadata>5 AND char[0x3B] dead = lose + dialog page 2.
+Chapter 13 (哈斯米爾之戰) end handler. Shows page 9 of the chapter text,
+saves the party's runtime chars back to the template store, recruits
+CHAR_HAWAT (哈瓦特) and advances the current chapter id by 1. 哈瓦特 joins
+whether or not he appeared on the battlefield.
 
-Body (61B, 16 inst):
-  __CHK(0x28);
-  fd2_display_dialog_scene(_current_chapter_text, 9, ...);
-  fd2_save_runtime_char_to_template();
-  PUSH 3 ; JMP L_chapter_11_end_alt_38 (0x237C8) — shared tail:
-    fd2_init_runtime_char_from_base_growth(3)  // char 3 = 哈瓦特
-    JMP 0x231F2 — INC current_chapter_id ; RET.
+The original body ends with PUSH 3 / JMP 0x237C8: it borrows the tail of
+fd2_chapter_11_end (CALL fd2_init_runtime_char_from_base_growth;
+ADD ESP,4; JMP 0x231F2), which in turn ends in the INC [0x53C03] / RET of
+fd2_chapter_04_end. The plain calls below do the same work in the same
+order.
 
-  Note: 攻略筆誤「哈瓦諾」實為「哈瓦特」(char 3).
-
-Walkthrough SOT: assets/chapters/chapter_13.md
+Paired init handler: fd2_chapter_13_init @ 0x3346B.
+Post-action handler: fd2_chapter_13_post_action @ 0x20765 (extra defeat
+  when all 12 allied elves in slots 0xF..0x1A are dead, or when the turn
+  counter is above 5 and slot 0x3B (哈瓦特) is dead).
+Walkthrough: chapters/chapter_13.md.
 
 === 000238dc [PLATE]
 fd2_chapter_14_end — Chapter 14「平原的會戰」end handler. No char added — pure dialog + cutscene.
