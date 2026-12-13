@@ -134,7 +134,7 @@ enum chapter_end_flash {
     CHAPTER_END_FLASH_COLOR = 0xFF
 };
 
-/* fd2_setup_chars_and_camera_for_intro extra_char_idx value that places no
+/* fd2_setup_chars_and_camera_for_intro extra_char value that places no
  * extra char; char slot 0 therefore can never be the extra char. */
 enum intro_extra_char {
     INTRO_NO_EXTRA_CHAR = 0
@@ -477,11 +477,11 @@ void fd2_chapter_30_post_action(uint32 event_arg);
 
 /* ---- src/field/chtrans.c ---- */
 void fd2_cutscene_event_trigger(uint32 event_id);
-void fd2_setup_chars_and_camera_for_intro(uint32 pX_byte_array,
-                                          uint32 pY_byte_array,
-                                          uint32 sprite_facing_fixed_or_array,
-                                          int char_start, int char_end,
-                                          uint32 extra_char_idx,
+void fd2_setup_chars_and_camera_for_intro(uint32 pos_x_table,
+                                          uint32 pos_y_table,
+                                          uint32 facing_or_table,
+                                          int first_char, int last_char,
+                                          uint32 extra_char,
                                           int extra_x, int extra_y,
                                           int extra_facing,
                                           int origin_x, int origin_y);

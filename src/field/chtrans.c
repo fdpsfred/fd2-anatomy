@@ -151,68 +151,72 @@ void fd2_cutscene_event_trigger(uint32 event_id)
 /* ----------------------------------------------------------------
  * fd2_setup_chars_and_camera_for_intro @ 0x233C6  (15 callers)
  *
- * Chapter cutscene -> battle transition helper. Places a contiguous
- * range of runtime-chars (and one optional extra char) at fixed map
- * positions/facings, then resets the battle camera/cursor origin and
- * does one composite-with-fade reveal of the new arrangement.
+ * Stages a chapter-end scene: hidden behind a fade to black, it moves a
+ * range of runtime chars (and optionally one extra char) to scripted map
+ * positions and facings, points the battle camera and cursor at a new
+ * origin, composites one frame of the new arrangement, fades back in and
+ * holds for 200 ms.
  *
- * Fades to black first so the re-positioning is hidden, lays out the
- * chars, resets camera + anim phase, composites one frame, then fades
- * back in and holds for 200 ticks.
+ * Steps, in the original's order:
+ *   1. Fade the palette to black and clear every char's acted flag.
+ *   2. For each runtime char index first_char..last_char (inclusive, signed
+ *      loop; none when first_char > last_char), copy that index's byte from
+ *      pos_x_table and pos_y_table into pos_x / pos_y and set its facing.
+ *      facing_or_table below FACING_COUNT (unsigned compare) is one
+ *      enum facing value shared by every char; any other value is the
+ *      address of a per-char facing byte table indexed the same way.
+ *   3. If extra_char is not INTRO_NO_EXTRA_CHAR, give that runtime char
+ *      the low bytes of extra_x / extra_y / extra_facing (an enum facing
+ *      value). Char index 0 therefore cannot be placed this way.
+ *   4. Turn the cursor overlay off, set the view window origin and the
+ *      cursor world position both to (origin_x, origin_y) and the cursor
+ *      screen offset to (0, 0).
+ *   5. Composite one frame with the palette cycle animation skipped
+ *      (flag 1), fade the palette in and wait 200 ms (delay).
  *
- * Params (all 11 are cdecl stack slots, each a 4-byte push):
- *   pX_byte_array  = base of per-char X-position byte table
- *   pY_byte_array  = base of per-char Y-position byte table
- *   sprite_facing_fixed_or_array:
- *       value < FACING_COUNT  -> use that value as a fixed facing for every char
- *       value >= FACING_COUNT -> treat as base of a per-char facing byte table
- *   char_start / char_end = inclusive runtime_char index range to place
- *   extra_char_idx = one additional runtime_char index, or INTRO_NO_EXTRA_CHAR to skip
- *   extra_x / extra_y / extra_facing = position/facing for the extra char
- *       (low byte of each used)
- *   origin_x / origin_y = battle view-window + cursor world origin
+ * pos_x_table, pos_y_table and a table-form facing_or_table are byte
+ * tables indexed directly by runtime char index; the callers (the end
+ * handlers of chapters 3, 5, 7, 8, 12, 14, 16, 17, 18, 21, 22, 23, 26, 27
+ * and 30) pass on-stack copies of their scene tables. No return value.
  *
- * Callers: 15 chapter end handlers (ch 03/05/07/08/12/14/16/17/18/21/
- * 22/23/26/27/30 end).
- *
- * Body ends by tail-jumping into fd2_composite_battle_frame_zero's
- * shared epilogue (past its composite call, straight to the register
- * restore + RET); semantically a plain return after the fade-in/delay.
+ * The original ends with a JMP into the shared epilogue of
+ * fd2_composite_battle_frame_zero (0x22BBE: ADD ESP,4 popping the delay
+ * argument, then the register restore and RET); here it is a plain return.
  * ---------------------------------------------------------------- */
-void fd2_setup_chars_and_camera_for_intro(uint32 pX_byte_array,
-                                          uint32 pY_byte_array,
-                                          uint32 sprite_facing_fixed_or_array,
-                                          int char_start, int char_end,
-                                          uint32 extra_char_idx,
+void fd2_setup_chars_and_camera_for_intro(uint32 pos_x_table,
+                                          uint32 pos_y_table,
+                                          uint32 facing_or_table,
+                                          int first_char, int last_char,
+                                          uint32 extra_char,
                                           int extra_x, int extra_y,
                                           int extra_facing,
                                           int origin_x, int origin_y)
 {
-    runtime_char *pChar;
+    runtime_char *unit;
     uint8 facing;
     int char_idx;
 
     fd2_play_palette_fade_to_black();
     fd2_clear_all_chars_acted_flag();
 
-    for (char_idx = char_start; char_idx <= char_end; char_idx++) {
-        pChar = data_fd2_battle_runtime_char_array_ptr + char_idx;
-        pChar->pos_x = *(uint8 *)(char_idx + pX_byte_array);
-        pChar->pos_y = *(uint8 *)(char_idx + pY_byte_array);
+    for (char_idx = first_char; char_idx <= last_char; char_idx++) {
+        unit = data_fd2_battle_runtime_char_array_ptr + char_idx;
+        unit->pos_x = ((uint8 *)pos_x_table)[char_idx];
+        unit->pos_y = ((uint8 *)pos_y_table)[char_idx];
         /* (int) keeps the compare unsigned: 0x23412 CMP / 0x23417 JNC */
-        if (sprite_facing_fixed_or_array < (int)FACING_COUNT) {
-            facing = (uint8)sprite_facing_fixed_or_array;
+        if (facing_or_table < (int)FACING_COUNT) {
+            facing = (uint8)facing_or_table;
         } else {
-            facing = *(uint8 *)(char_idx + sprite_facing_fixed_or_array);
+            facing = ((uint8 *)facing_or_table)[char_idx];
         }
-        pChar->facing = facing;
+        unit->facing = facing;
     }
 
-    if (extra_char_idx != INTRO_NO_EXTRA_CHAR) {
-        pChar = data_fd2_battle_runtime_char_array_ptr + extra_char_idx;
-        pChar->pos_x = (uint8)extra_x;
-        pChar->pos_y = (uint8)extra_y;
-        pChar->facing = (uint8)extra_facing;
+    if (extra_char != INTRO_NO_EXTRA_CHAR) {
+        unit = data_fd2_battle_runtime_char_array_ptr + extra_char;
+        unit->pos_x = (uint8)extra_x;
+        unit->pos_y = (uint8)extra_y;
+        unit->facing = (uint8)extra_facing;
     }
 
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
