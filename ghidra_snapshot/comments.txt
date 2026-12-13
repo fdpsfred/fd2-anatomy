@@ -7717,50 +7717,48 @@ fd2_execute_ai_offensive_spell (0x1541F) and fd2_spell_selection_menu_main
 (0x1D479).
 
 === 00022253 [PLATE]
-animate_warp_teleport_char -- CHARACTER WARP / TELEPORT animation. Moves a character from its current cursor pos to a destination tile, with full warp visual sequence.
+fd2_animate_warp_teleport_char @ 0x22253  (4 callers)
 
-Params (Ghidra auto-named -- misleading; actual semantics from decomp + body math + callers):
-  param_1                  = char_slot (slot into runtime_char_array used as struct base for position write)
-  param_2                  = new bPos_x (target tile X) -- written into runtime_char_array[char_slot].bPos_x
-  param_3                  = new bPos_y (target tile Y) -- written into runtime_char_array[char_slot].bPos_y
-  char_idx (param_4) [Ghidra-name MISLEADING] = destination tile X for framebuffer math (subtracted from battle_window_origin_x)
-  dst_x   (param_5) [Ghidra-name MISLEADING]  = destination tile Y for framebuffer math (subtracted from battle_window_origin_y)
+Warp animation of one battle unit at one tile, with the position change in
+the middle: the portal opens at the tile, the unit collapses into a
+shrinking circle, its runtime_char position is overwritten, and the tile is
+then uncovered row by row and the circle expands again. Callers:
+fd2_cast_spell_17_teleport (TELEPORT, twice: once at the target's tile with
+BATTLE_POS_OFF_MAP as the new position, once at the destination tile with
+the destination as the new position), fd2_cinematic_warp_char_to_tile,
+fd2_chapter_27_end and fd2_chapter_29_end.
 
-Body (CHK(0x4c), 154 inst, 9 BB):
-  warp_sfx_buf = fd2_load_dat_resource("FDOTHER.DAT", 0x51);                          // warp SFX bank
-  snapshot     = malloc(0x25680);                                                       // 150KB backup buffer
-  fd2_composite_battle_tile_map(snapshot + 0x8088, 0x1C8, 0xD, 8, battle_window_origin_x, battle_window_origin_y);
-  rt_char = runtime_char_array + char_slot;
-  fd2_animate_warp_portal_open_at(dst_tile_x, dst_tile_y, snapshot);                    // 11-frame portal opens at source
-  warp_in_sprite = portrait_sheet + portrait_sheet[0x1F6];                                // warp-in sprite
-  src_x = cursor_screen_x * 0x18 + 0xC;
-  src_y = cursor_screen_y * 0x18 + 0xF;
-  same_pos = (new_pos_x == dst_tile_x && new_pos_y == dst_tile_y);                      // same-tile detection
-  fd2_play_sfx_with_handle(warp_sfx_buf, same_pos ? 1 : 0, 1);
-  radius = fd2_animate_warp_out_collapse();                                              // char vanishes into portal
-  rt_char->bPos_x = new_pos_x;  rt_char->bPos_y = new_pos_y;                            // ACTUAL TELEPORT (write new pos)
-  memmove(_large_game_state_buffer, snapshot, 0x25680);                                   // restore backdrop
-  fd2_render_filled_circle_band_anim(src_x, src_y, 0xB, 0, 0xC0, radius);                // band anim at source
+Params (cdecl, 5 stack args; void return):
+  char_slot    index into data_fd2_battle_runtime_char_array_ptr of the
+               unit whose pos_x/pos_y are overwritten.
+  new_pos_x    new pos_x (low byte stored).
+  new_pos_y    new pos_y (low byte stored).
+  anim_tile_x  battle map tile where the animation plays; passed to the
+  anim_tile_y  three warp steps and used for the row copy.
 
-  // "Pop in" copy: 24-byte rows from working surface to mode13h framebuffer at destination
-  for iVar2 = 0..row_count-1 (row_count = 0x18, or 0x12 if at viewport edge):
-    memmove(fb_dst_row, src_row, 0x18);
-    fb_dst_row += 0x140;  src_row += 0x1C8;
-    delay(10);
+The SFX bank FDOTHER.DAT[FDOTHER_WARP_SFX_BANK] holds two samples: sample
+1 is played when the new position equals the animation tile (the unit
+arrives here), sample 0 otherwise (the unit leaves).
 
-  fd2_animate_warp_in_expand(dst_tile_x, dst_tile_y, snapshot, src_x, src_y, warp_in_sprite, radius);
-  free(snapshot);  free(warp_sfx_buf);
-  return (tail-JMP into shared epilogue @ 0x18888).
+The circle centre is the battle cursor's screen tile, not the animation
+tile: (cursor_screen_x * TILE_SIZE + 0xC, cursor_screen_y * TILE_SIZE + 0xF)
+in battle view pixels. The sprite fd2_animate_warp_out_collapse blits at
+the tile before the collapse is the last frame of the portal animation
+(sprite WARP_PORTAL_FIRST_SPRITE + WARP_PORTAL_FRAME_COUNT - 1 of the
+portrait sheet, offset table at +6). fd2_animate_warp_out_collapse returns
+the address of the 256-byte palette remap table of its last frame; it is
+used for the redraw after the move. fd2_animate_warp_in_expand does not
+read its arguments 1, 2, 6 and 7.
 
-Callers (4 fns):
-  fd2_cast_spell_17_complex @ 0x2218A (2 sites -- spell 0x17 dual-warp)
-  fd2_chapter_27_end @ 0x250CC (story warp at chapter end)
-  fd2_chapter_29_end @ 0x2548C (story warp at chapter end)
-  fd2_cinematic_warp_char_to_tile @ 0x33F78 (cinematic helper)
+Row copy: TILE_SIZE rows of TILE_SIZE bytes go from the work area to the
+screen, one row per delay(10), starting 6 pixel rows above the tile top;
+when the tile is on the top row of the view the 6 rows above it are not
+shown, so the copy starts at the tile top with TILE_SIZE - 6 rows.
 
-Resources: FDOTHER.DAT[0x51] (warp SFX bank).
-
-System=battle (character warp/teleport visual primitive, used by both spell 0x17 and story-chapter cinematics).
+The original has no RET: it jumps to the shared epilogue at 0x18888
+(ADD ESP,0x1C / POP EBP,EDI,ESI,EBX / RET, inside
+fd2_render_decimal_number_to_buffer); a compiler tail merge, written here
+as a plain return.
 
 === 00022470 [PLATE]
 animate_warp_portal_open_at — 11-frame warp portal OPEN animation at battle tile (param_1, param_2).
