@@ -15212,20 +15212,26 @@ compiler merges the identical tails of the handlers of this file; the
 source writes every handler in full.
 
 === 00034594 [PLATE]
-Chapter event handler idx 0x0C @ table 0x51B91.  LIVE (ch4) -- reached via the
-FDFIELD kill-drop path (not a turn-event/tile-step hook; hook-only scans
-mislabeled it unref/cut): each of the 4 半獸人 (enemy_data 34, char_id 0x66,
-ch4 char_spawn_records[17..20]) carries pickup_kind=2 param=0x0C, so when any
-orc falls, fd2_collect_pending_death_drops + fd2_process_battle_drop_entries
-dispatch consequence[0x0C](killer_idx).
+fd2_chapter_event_handler_0c__ch4_orc_flee @ 0x34594
 
-First-time gated on tile_event_consumed_flags[0x10]:
-  fd2_set_combat_aux_block_byte_d_low4_for_char_range(0x18, 0x1B, 7)
-        -- set AI mode 7 (charge_dash) for the orc group at runtime slots 0x18..0x1B
-  fd2_display_dialog_scene(current_chapter_text, page 3, ...)
-        -- 0x66 "好可怕！不玩了！" (the orcs lose their nerve and quit)
-  tile_event_consumed_flags[0x10] = 1   (once-only)
-Stack frame 0x28 (__CHK). arg = killer_idx (unused by body).
+Chapter 4 獸人 retreat: the first time one of the 獸人 falls, the
+runtime_char slots 0x18..0x1B get AI_CLASS_ESCAPE_AT_TILE, so the
+survivors walk to their (ai_param1, ai_param2) tile and leave the
+map there, and dialog page 3 is shown (a 獸人 crying that it is too
+scary and they quit). Byte 0x10 of the tile-event flags block is the
+one-time gate: the body runs only while it is 0 and sets it to 1 at
+the end, so every later 獸人 death does nothing.
+
+Reached through the kill-drop path, not a turn or tile-step hook:
+chapter 4 spawn records 17..20 are the four 獸人 (char_id 0x66,
+spawn group 2), each with a DROP_EVENT drop of param 0x0C, so
+fd2_process_battle_drop_entries runs idx 0x0C of the per-event
+handler table at 0x51B91 (entry 0x51BC1) when one of them dies.
+Spawn group 2 is placed at turn 4 by
+fd2_chapter_event_handler_0b__ch4_dialog, after the 7 party slots
+and the 17 group-1 units placed by fd2_chapter_04_init, which puts
+the 獸人 in slots 0x18..0x1B. event_arg is the table's uniform
+argument and is not read.
 
 === 000345ea [PLATE]
 fd2_chapter_event_handler_0e__ch5_dialog_with_state @ 0x345EA
