@@ -62,6 +62,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -123,10 +124,19 @@ def tracked_changes(repo: Path) -> list[str]:
 # ---------------------------------------------------------------------------------------------
 # worktrees
 
+MIN_FREE = 10 << 30     # bytes free on the worktrees' disk below which no unit is started
+
+
 def worktree_add(unit: str, mainline: str, path: Path | None) -> Path:
     if not C.classify_unit.UNIT_NAME.match(unit):
         raise SystemExit(f"bad unit name {unit!r}")
     path = (path or wt_root() / unit).resolve()
+    # a disk that fills up mid-run breaks every unit at once (builds, git, the queues' records): a unit
+    # is not started on one that is nearly full
+    free = shutil.disk_usage(REPO).free
+    if free < MIN_FREE:
+        raise SystemExit(f"{free >> 20} MB free on the disk of {REPO}: under {MIN_FREE >> 30} GB no worktree is "
+                         f"added; free space first")
     tip = C.git(REPO, "rev-parse", mainline).stdout.strip()
     C.git(REPO, "worktree", "add", "-b", branch(unit), str(path), tip)
     return path
@@ -457,14 +467,31 @@ def tracked_changes_outside_workspace(repo: Path) -> list[str]:
 # ---------------------------------------------------------------------------------------------
 # merge
 
+def rebase_onto(wt: Path, target: str) -> list[str] | None:
+    """Rebases the worktree's branch onto `target`: None when done; the note of a conflict when the rebase
+    stopped on files both sides changed (aborted, the branch is as it was). A rebase that fails any other
+    way (git could not write: a full disk, a locked file) is no conflict: the state it left is dropped and
+    the merge ends with the error, so nothing goes back to the rewriter as his to resolve."""
+    r = C.git(wt, "rebase", target, check=False)
+    if r.returncode == 0:
+        return None
+    unmerged = C.git(wt, "diff", "--name-only", "--diff-filter=U", check=False).stdout.split()
+    if C.git(wt, "rebase", "--abort", check=False).returncode:
+        C.git(wt, "rebase", "--quit", check=False)          # a state too broken to abort: drop it
+    note = r.stdout[-800:] + r.stderr[-800:]
+    if not unmerged:
+        raise SystemExit(f"git rebase {target[:10]} failed and no file is in conflict (not a conflict of the "
+                         f"unit's changes; the branch is left as it was):\n{note}")
+    return [note]
+
+
 def rebase_build_compare(unit: str, sub: dict, wt: Path, base0: str, tip: str) -> tuple[str, list[str]] | None:
     """The branch onto `tip`, built and compared: None when it may merge, else what goes back to the rewriter
     (conflict, build, or full_path / rerun with returned.json written)."""
     with C.timed(unit, "merge-rebase"):
-        r = C.git(wt, "rebase", tip, check=False)
-        if r.returncode:
-            C.git(wt, "rebase", "--abort", check=False)
-            return "conflict", [r.stdout[-800:] + r.stderr[-800:]]
+        note = rebase_onto(wt, tip)
+        if note:
+            return "conflict", note
     with C.timed(unit, "merge-build"):
         err = build(wt)
     if err:
@@ -558,10 +585,9 @@ def merge_locked(unit: str, mainline: str, main_dir: Path, wt: Path) -> tuple[st
                         tip = now
                         continue
                     with C.timed(unit, "merge-rebase-align"):
-                        r = C.git(wt, "rebase", now, check=False)
-                        if r.returncode:
-                            C.git(wt, "rebase", "--abort", check=False)
-                            return "conflict", [r.stdout[-800:] + r.stderr[-800:]]
+                        note = rebase_onto(wt, now)
+                        if note:
+                            return "conflict", note
                     head = C.git(wt, "rev-parse", "HEAD").stdout.strip()
                     notes.append(f"moved over the Ghidra queue's {now[:10]} (no build input changed)")
                     tip = on = now

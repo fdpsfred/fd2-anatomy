@@ -46,6 +46,61 @@ MAIN_BRANCH2 = "rr-test-main2"        # test_mainline_moves_during_merge: a main
 
 
 class Unit(unittest.TestCase):
+    def test_no_worktree_on_a_nearly_full_disk(self):
+        usage = mock.Mock(free=Q.MIN_FREE - 1)
+        with mock.patch.object(Q.shutil, "disk_usage", return_value=usage), \
+                mock.patch.object(Q.C, "git") as git:
+            with self.assertRaises(SystemExit) as e:
+                Q.worktree_add("fd2_some_unit", "main", None)
+        self.assertIn("free space first", str(e.exception))
+        git.assert_not_called()                              # refused before anything is created
+
+    def test_rebase_tells_a_conflict_from_a_failure(self):
+        import subprocess
+        import tempfile
+
+        def git(d, *a):
+            return subprocess.run(["git", "-C", str(d)] + list(a), check=True, capture_output=True, text=True)
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            git(d, "init", "-q", "-b", "main")
+            for k, v in (("user.email", "t@example.invalid"), ("user.name", "t"), ("core.autocrlf", "false")):
+                git(d, "config", k, v)
+            (d / "a.txt").write_text("base\n", encoding="utf-8")
+            (d / "b.txt").write_text("base\n", encoding="utf-8")
+            git(d, "add", "-A")
+            git(d, "commit", "-q", "-m", "base")
+            git(d, "checkout", "-q", "-b", "unit")
+            (d / "a.txt").write_text("unit\n", encoding="utf-8")
+            git(d, "commit", "-q", "-am", "unit")
+            head = git(d, "rev-parse", "HEAD").stdout.strip()
+            git(d, "checkout", "-q", "main")
+            (d / "b.txt").write_text("main\n", encoding="utf-8")
+            git(d, "commit", "-q", "-am", "main: another file")
+            clean = git(d, "rev-parse", "HEAD").stdout.strip()
+            (d / "a.txt").write_text("main\n", encoding="utf-8")
+            git(d, "commit", "-q", "-am", "main: the same file")
+            clash = git(d, "rev-parse", "HEAD").stdout.strip()
+            git(d, "checkout", "-q", "unit")
+            gd = d / ".git"
+            # git cannot start (a state directory it cannot use is in the way, as a full disk leaves it):
+            # not a conflict, the merge ends with the error, the leftover state is dropped
+            (gd / "rebase-merge").mkdir()
+            with self.assertRaises(SystemExit) as e:
+                Q.rebase_onto(d, clean)
+            self.assertIn("no file is in conflict", str(e.exception))
+            self.assertFalse((gd / "rebase-merge").exists())
+            self.assertEqual(git(d, "rev-parse", "HEAD").stdout.strip(), head)
+            # both sides changed a.txt: a conflict, aborted, the branch as it was
+            note = Q.rebase_onto(d, clash)
+            self.assertTrue(note and "a.txt" in note[0], note)
+            self.assertFalse((gd / "rebase-merge").exists())
+            self.assertEqual(git(d, "rev-parse", "HEAD").stdout.strip(), head)
+            self.assertEqual(git(d, "status", "--short").stdout, "")
+            # no overlap: rebased
+            self.assertIsNone(Q.rebase_onto(d, clean))
+            self.assertEqual(git(d, "rev-parse", "HEAD~1").stdout.strip(), clean)
+
     def test_processes_in_a_worktree(self):
         wt = Path(r"C:\Users\u\Documents\fd2-anatomy-wt\fd2_x")
         rows = [(10, r'cmd /v:on /c "cd /d C:\Users\u\Documents\fd2-anatomy-wt\fd2_x && python tools/a.py"'),
