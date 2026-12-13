@@ -1,24 +1,24 @@
 key	class	target	basis	judge	note	range
 D:00021559:1	local_array_elem	框架 −0x34 起 3 個 int32 的 x 偏移陣列第 0 項（陣列位址）	00021556,00021559,00021562	agent	SUB ESP,0x40 後 ESP 為入口 −0x50，+0x1C 得 −0x34；EDI 作為 MOVSD 的目的，接下來 3 個 MOVSD 從 0x52096 複製 3 個 dword，0x216CB 以 [ESP+ESI*4+0x28]（此時 ESP 為入口 −0x5C）逐畫格讀回	
-M:00021562:R	array_elem	`data_fd2_animation_earthquake_screen_shake_params_table` 第 0 項（int32，值 0x80）：慢速抖動第 0 格的來源 x 定點偏移（+1 個來源像素）	0002155d,00021562	agent	ESI = 0x52096（表起點），第一個 MOVSD 讀 +0 的 dword；複製到框架 −0x34 後在 0x216CB 加到 fd2_blit_scaled_tile_map_view 的第 1 個參數（畫面中心來源 x 定點座標，0x80 = 一個來源像素）	
+M:00021562:R	array_elem	資料區 0x52096 起的第 0 項（區域陣列 `src_x_offsets` 第 0 項的初值，int32，值 0x80）：慢速抖動第 0 格的來源 x 定點偏移（+1 個來源像素）	0002155d,00021562	agent	ESI = 0x52096（x 偏移組的起點），第一個 MOVSD 讀 +0 的 dword；複製到框架 −0x34 後在 0x216CB 加到 fd2_blit_scaled_tile_map_view 的第 1 個參數（畫面中心來源 x 定點座標，0x80 = 一個來源像素）	
 M:00021562:W	local_array_elem	框架 −0x34 起 x 偏移陣列第 0 項（−0x34）：第 0 格的來源 x 定點偏移	00021559,00021562,000216cb	agent	EDI 由 0x21559 指向 −0x34；0x216CB 在 ESI=0 時讀回	
-M:00021563:R	array_elem	`data_fd2_animation_earthquake_screen_shake_params_table` 第 1 項（int32，值 0）：第 1 格的來源 x 定點偏移	00021562,00021563	agent	第一個 MOVSD 後 ESI = 0x5209A，讀表的 +4	
+M:00021563:R	array_elem	資料區 0x52096 起的第 1 項（區域陣列 `src_x_offsets` 第 1 項的初值，int32，值 0）：第 1 格的來源 x 定點偏移	00021562,00021563	agent	第一個 MOVSD 後 ESI = 0x5209A，讀 x 偏移組的 +4	
 M:00021563:W	local_array_elem	x 偏移陣列第 1 項（−0x30）：第 1 格的來源 x 定點偏移	00021562,00021563,000216cb	agent	第一個 MOVSD 後 EDI 為入口 −0x30；0x216CB 在 ESI=1 時讀回	
-M:00021564:R	array_elem	`data_fd2_animation_earthquake_screen_shake_params_table` 第 2 項（int32，值 −0x80）：第 2 格的來源 x 定點偏移（−1 個來源像素）	00021563,00021564	agent	ESI = 0x5209E，讀表的 +8，值 0xFFFFFF80	
+M:00021564:R	array_elem	資料區 0x52096 起的第 2 項（區域陣列 `src_x_offsets` 第 2 項的初值，int32，值 −0x80）：第 2 格的來源 x 定點偏移（−1 個來源像素）	00021563,00021564	agent	ESI = 0x5209E，讀 x 偏移組的 +8，值 0xFFFFFF80	
 M:00021564:W	local_array_elem	x 偏移陣列第 2 項（−0x2C）：第 2 格的來源 x 定點偏移	00021563,00021564,000216cb	agent	EDI 為入口 −0x2C；0x216CB 在 ESI=2 時讀回	
 D:00021565:1	local_array_elem	框架 −0x28 起 3 個 int32 的 y 偏移陣列第 0 項（陣列位址）	00021565,0002156e	agent	ESP 仍為入口 −0x50，+0x28 得 −0x28；EDI 作為 MOVSD 的目的，接下來 3 個 MOVSD 從 0x520A2 複製，0x216A4 以 [ESP+ESI*4+0x30]（此時 ESP 為入口 −0x58）讀回	
-M:0002156e:R	array_elem	`data_fd2_animation_earthquake_screen_shake_params_table` 第 3 項（int32，值 0x80）：第 0 格的來源 y 定點偏移（+1 個來源像素）	00021569,0002156e	agent	ESI = 0x520A2（表 +0xC），MOVSD 讀第 3 項；複製到框架 −0x28 後在 0x216A4 加到 fd2_blit_scaled_tile_map_view 的第 2 個參數（畫面中心來源 y 定點座標）	
+M:0002156e:R	array_elem	資料區 0x520A2 起的第 0 項（區域陣列 `src_y_offsets` 第 0 項的初值，int32，值 0x80）：第 0 格的來源 y 定點偏移（+1 個來源像素）	00021569,0002156e	agent	ESI = 0x520A2（y 偏移組的起點，0x21569 重新載入），MOVSD 讀 +0；複製到框架 −0x28 後在 0x216A4 加到 fd2_blit_scaled_tile_map_view 的第 2 個參數（畫面中心來源 y 定點座標）	
 M:0002156e:W	local_array_elem	框架 −0x28 起 y 偏移陣列第 0 項（−0x28）：第 0 格的來源 y 定點偏移	00021565,0002156e,000216a4	agent	EDI 由 0x21565 指向 −0x28；0x216A4 在 ESI=0 時讀回	
-M:0002156f:R	array_elem	`data_fd2_animation_earthquake_screen_shake_params_table` 第 4 項（int32，值 0）：第 1 格的來源 y 定點偏移	0002156e,0002156f	agent	ESI = 0x520A6，讀表第 4 項	
+M:0002156f:R	array_elem	資料區 0x520A2 起的第 1 項（區域陣列 `src_y_offsets` 第 1 項的初值，int32，值 0）：第 1 格的來源 y 定點偏移	0002156e,0002156f	agent	ESI = 0x520A6，讀 y 偏移組的 +4	
 M:0002156f:W	local_array_elem	y 偏移陣列第 1 項（−0x24）：第 1 格的來源 y 定點偏移	0002156e,0002156f,000216a4	agent	EDI 為入口 −0x24；0x216A4 在 ESI=1 時讀回	
-M:00021570:R	array_elem	`data_fd2_animation_earthquake_screen_shake_params_table` 第 5 項（int32，值 0x80）：第 2 格的來源 y 定點偏移	0002156f,00021570	agent	ESI = 0x520AA，讀表第 5 項	
+M:00021570:R	array_elem	資料區 0x520A2 起的第 2 項（區域陣列 `src_y_offsets` 第 2 項的初值，int32，值 0x80）：第 2 格的來源 y 定點偏移	0002156f,00021570	agent	ESI = 0x520AA，讀 y 偏移組的 +8	
 M:00021570:W	local_array_elem	y 偏移陣列第 2 項（−0x20）：第 2 格的來源 y 定點偏移	0002156f,00021570,000216a4	agent	EDI 為入口 −0x20；0x216A4 在 ESI=2 時讀回	
 D:00021571:1	local_array_elem	框架 −0x40 起 3 個 int32 的縮放步長陣列第 0 項（陣列位址）	00021571,0002157a	agent	ESP 為入口 −0x50，+0x10 得 −0x40；EDI 作為 MOVSD 的目的，接下來 3 個 MOVSD 從 0x520AE 複製，0x2167E 以 [ESP+ESI*4+0x14]（此時 ESP 為入口 −0x54）讀回	
-M:0002157a:R	array_elem	`data_fd2_animation_earthquake_screen_shake_params_table` 第 6 項（int32，值 0x83）：第 0 格的來源步長（略大於 1:1，畫面略為縮小）	00021575,0002157a	agent	ESI = 0x520AE（表 +0x18），MOVSD 讀第 6 項；複製到框架 −0x40 後在 0x2167E 成為 fd2_blit_scaled_tile_map_view 的第 3 個參數（每輸出像素的來源定點步長，0x80 為 1:1，越小放得越大）	
+M:0002157a:R	array_elem	資料區 0x520AE 起的第 0 項（區域陣列 `src_steps` 第 0 項的初值，int32，值 0x83）：第 0 格的來源步長（略大於 1:1，畫面略為縮小）	00021575,0002157a	agent	ESI = 0x520AE（步長組的起點，0x21575 重新載入），MOVSD 讀 +0；複製到框架 −0x40 後在 0x2167E 成為 fd2_blit_scaled_tile_map_view 的第 3 個參數（每輸出像素的來源定點步長，0x80 為 1:1，越小放得越大）	
 M:0002157a:W	local_array_elem	框架 −0x40 起縮放步長陣列第 0 項（−0x40）：第 0 格的來源步長	00021571,0002157a,0002167e	agent	EDI 由 0x21571 指向 −0x40；0x2167E 在 ESI=0 時讀回	
-M:0002157b:R	array_elem	`data_fd2_animation_earthquake_screen_shake_params_table` 第 7 項（int32，值 0x80）：第 1 格的來源步長（1:1）	0002157a,0002157b	agent	ESI = 0x520B2，讀表第 7 項	
+M:0002157b:R	array_elem	資料區 0x520AE 起的第 1 項（區域陣列 `src_steps` 第 1 項的初值，int32，值 0x80）：第 1 格的來源步長（1:1）	0002157a,0002157b	agent	ESI = 0x520B2，讀步長組的 +4	
 M:0002157b:W	local_array_elem	縮放步長陣列第 1 項（−0x3C）：第 1 格的來源步長	0002157a,0002157b,0002167e	agent	EDI 為入口 −0x3C；0x2167E 在 ESI=1 時讀回	
-M:0002157c:R	array_elem	`data_fd2_animation_earthquake_screen_shake_params_table` 第 8 項（int32，值 0x7D）：第 2 格的來源步長（略小於 1:1，畫面略為放大）	0002157b,0002157c	agent	ESI = 0x520B6，讀表第 8 項	
+M:0002157c:R	array_elem	資料區 0x520AE 起的第 2 項（區域陣列 `src_steps` 第 2 項的初值，int32，值 0x7D）：第 2 格的來源步長（略小於 1:1，畫面略為放大）	0002157b,0002157c	agent	ESI = 0x520B6，讀步長組的 +8	
 M:0002157c:W	local_array_elem	縮放步長陣列第 2 項（−0x38）：第 2 格的來源步長	0002157b,0002157c,0002167e	agent	EDI 為入口 −0x38；0x2167E 在 ESI=2 時讀回	
 S:00021582:W	local_var	框架 −0x14 的 dword：呼叫前 `data_fd2_battle_scene_tile_gfx_ptr`（0x53A5D）的原值（原本的戰場圖塊資料指標）	0002157d,00021582,000217f3,000217f7	agent	ESP 為入口 −0x50，+0x3C 得 −0x14；存入 0x53A5D 原值後 0x21586 呼叫 fd2_convert_battle_tiles_to_24px 並在 0x2158B 把新圖塊庫寫回 0x53A5D，結束時 0x217F3 讀回並在 0x217F7 還原全域	
 I:00021590:1	plain_value	0 的初始化：把 `data_fd2_battle_spell_aoe_count_and_fx_queue_idx`（0x53EC4）的效果佇列長度清為 0	00021590,00021811,0002183e,00021852	agent	佇列由之後的 fd2_show_damage_number／fd2_show_miss_indicator 逐目標加入，最後由 fd2_animate_spell_projectile_paths 依 0x53EC4 的佇列長度播放（該函式紀錄）	

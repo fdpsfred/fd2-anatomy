@@ -28,132 +28,136 @@
 #include <math.h>
 
 /* ----------------------------------------------------------------
- * fd2_cast_earthquake_spell_with_screen_shake @ 0x21548  (1 caller)
+ * fd2_cast_earthquake_spell_with_screen_shake @ 0x21548
  *
- * 地震 spell worker: full-screen shake + scaled tile-map redraw +
- * SFX burst + per-target magic damage. Reached from spell ids 0xA/0xB/0xC
- * via fd2_cast_spell_0a_basic @ 0x21527 (shared tail).
+ * Shared worker of 碎岩術, 地震術 and 裂地術 (spell ids 0xA-0xC; the
+ * handler of 0xA calls it, those of 0xB and 0xC play a pre-cast effect
+ * first and join that call): deducts the caster's MP, shakes the battle
+ * view, then applies the spell to every target.
  *
- * Shake params live in data_fd2_animation_earthquake_screen_shake_params_table
- * (int[9] @ 0x52096), laid out column-major as 3 X-offsets [0..2],
- * 3 Y-offsets [3..5], 3 scales [6..8]. The binary copies these onto
- * the stack; here we index the global directly (Layer-2 equivalent).
+ * While the shake runs, the battle scene tile sheet is replaced by an
+ * unpacked 24px copy (fd2_convert_battle_tiles_to_24px), and a tile
+ * pointer table (SCALED_TILE_TABLE_SIZE bytes) is filled with the image
+ * of every map tile. work_areas holds four frame buffers: the original
+ * work area, two newly allocated work-area sized buffers and the first
+ * of those again. Each of the EARTHQUAKE_SLOW_SHAKE_FRAME_COUNT slow
+ * frames draws the map scaled into a screen-sized buffer
+ * (fd2_blit_scaled_tile_map_view centred on the middle of the battle
+ * view, moved by src_x_offsets / src_y_offsets, with source step
+ * src_steps; SCALED_BLIT_FP_PIXEL is 1:1), copies the battle view of it
+ * into work_areas[frame] and draws the living characters there. The
+ * fast tremor then copies the battle view of
+ * work_areas[frame % EARTHQUAKE_TREMOR_CYCLE] to the screen for 0x3C
+ * frames, 10 ms apart, and plays sample 0xD of the status effect SFX
+ * bank on every 6th frame before frame 0x2B.
  *
- * buf_table[4] mirrors the binary's overlapping stack-array used as the
- * frame-blit source: {orig large_game_state_buffer, buf_1, buf_3, buf_1}.
- * The original frees buf_1/buf_3 once and never frees the 0x4000 tile-table
- * buffer (an original leak, preserved verbatim).
+ * The screen-sized buffer, the two extra buffers and the unpacked tile
+ * sheet are freed, the original work area and tile sheet are put back
+ * and the battle frame is composed again. Each target then gets
+ * fd2_calc_magic_damage: a result of 0 shows the miss indicator, any
+ * other the damage number. The queued effects are played by
+ * fd2_animate_spell_projectile_paths after the frame is composed once
+ * more.
  *
- * Cdecl, 4 stack params. The binary's __CHK(0x6c) stack-probe prologue is
- * compiler-injected and not part of the source. Explicit RET at 0x2185E.
+ * If one of the three buffers cannot be allocated, the game prints
+ * "Out of memory at Earth Quack !!" and exits. The tile pointer table
+ * is neither checked nor freed.
+ *
+ * The initial values of the local arrays src_x_offsets, src_y_offsets
+ * and src_steps are at 0x52096, 0x520A2 and 0x520AE.
  * ---------------------------------------------------------------- */
 void fd2_cast_earthquake_spell_with_screen_shake(
-    uint32 caster_unit_id, uint32 spell_id,
-    uint32 num_targets, uint8 *target_id_array)
+    uint32 caster_idx, uint32 spell_id,
+    uint32 target_count, uint8 *target_idx_array)
 {
-    const int32 *shake_params;
-    uint32 orig_battle_scene_snapshot;
-    uint32 orig_large_game_state_buffer;
-    void *buf0;
-    uint32 *buf_1_alloc;
-    uint32 *buf_3_alloc;
-    void *tile_table;
-    uint32 buf_table[EARTHQUAKE_TREMOR_CYCLE];
-    uint16 tile_attr_buf[4];
-    uint32 x;
-    uint32 y;
+    int32 src_x_offsets[EARTHQUAKE_SLOW_SHAKE_FRAME_COUNT] = { 0x80, 0, -0x80 };
+    int32 src_y_offsets[EARTHQUAKE_SLOW_SHAKE_FRAME_COUNT] = { 0x80, 0, 0x80 };
+    int32 src_steps[EARTHQUAKE_SLOW_SHAKE_FRAME_COUNT] = { 0x83, 0x80, 0x7D };
+    void *saved_tile_gfx;
+    uint8 *screen;
+    uint32 work_areas[EARTHQUAKE_TREMOR_CYCLE];
+    uint32 *tile_table;
+    tile_info tile;
+    /* The original keeps two counters for all six loops (0x2161A-0x21806):
+       i for the map rows, the characters, the tremor frames and the targets,
+       j for the map columns and the slow frames. */
     int i;
-    int chr;
-    int target_idx;
-    uint8 target_id;
+    int j;
     int damage;
 
-    shake_params = data_fd2_animation_earthquake_screen_shake_params_table;
-
-    orig_battle_scene_snapshot = (uint32)data_fd2_battle_scene_tile_gfx_ptr;
+    saved_tile_gfx = data_fd2_battle_scene_tile_gfx_ptr;
     data_fd2_battle_scene_tile_gfx_ptr = fd2_convert_battle_tiles_to_24px();
     data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;
-    fd2_deduct_caster_mp(caster_unit_id, spell_id);
+    fd2_deduct_caster_mp(caster_idx, spell_id);
 
-    buf0 = malloc(SCREEN_SIZE);
-    if (buf0 == (void *)0) goto out_of_memory;
-    buf_1_alloc = (uint32 *)malloc(WORK_AREA_SIZE);
-    if (buf_1_alloc == (uint32 *)0) goto out_of_memory;
-    buf_3_alloc = (uint32 *)malloc(WORK_AREA_SIZE);
-    if (buf_3_alloc == (uint32 *)0) goto out_of_memory;
+    if ((screen = (uint8 *)malloc(SCREEN_SIZE)) == NULL
+        || (work_areas[1] = (uint32)malloc(WORK_AREA_SIZE)) == 0
+        || (work_areas[2] = (uint32)malloc(WORK_AREA_SIZE)) == 0) {
+        printf("Out of memory at Earth Quack !!\n");
+        exit(0);
+    }
+    work_areas[0] = (uint32)data_fd2_graphics_work_area_ptr;
+    work_areas[3] = work_areas[1];
 
-    orig_large_game_state_buffer = (uint32)data_fd2_graphics_work_area_ptr;
-    buf_table[0] = orig_large_game_state_buffer;
-    buf_table[1] = (uint32)buf_1_alloc;
-    buf_table[2] = (uint32)buf_3_alloc;
-    buf_table[3] = (uint32)buf_1_alloc;
-    tile_table = malloc(SCALED_TILE_TABLE_SIZE);
-
-    for (y = 0; (int)y < (int)data_fd2_battle_map_height_tiles; y++) {
-        for (x = 0; (int)x < (int)data_fd2_battle_map_width_tiles; x++) {
-            fd2_read_tile_attribute_at_pos(x, y, (tile_info *)tile_attr_buf);
-            *(uint32 *)((char *)tile_table + (y * SCALED_TILE_TABLE_COLS + x) * 4) =
-                (uint32)data_fd2_battle_scene_tile_gfx_ptr + (uint32)tile_attr_buf[0] * (TILE_SIZE * TILE_SIZE) + sizeof(tile_sheet_header);
+    tile_table = (uint32 *)malloc(SCALED_TILE_TABLE_SIZE);
+    for (i = 0; i < data_fd2_battle_map_height_tiles; i++) {
+        for (j = 0; j < data_fd2_battle_map_width_tiles; j++) {
+            fd2_read_tile_attribute_at_pos(j, i, &tile);
+            tile_table[i * SCALED_TILE_TABLE_COLS + j] = (uint32)data_fd2_battle_scene_tile_gfx_ptr
+                + sizeof(tile_sheet_header) + tile.tile_id * (TILE_SIZE * TILE_SIZE);
         }
     }
 
-    /* slow shake: 3 large-displacement frames */
-    for (i = 0; i < (int)EARTHQUAKE_SLOW_SHAKE_FRAME_COUNT; i++) {
-        data_fd2_graphics_work_area_ptr = (uint8 *)buf0;
+    for (j = 0; j < (int)EARTHQUAKE_SLOW_SHAKE_FRAME_COUNT; j++) {
+        data_fd2_graphics_work_area_ptr = screen;
+        /* The view origin is written before the half view size: the original
+           computes it first (0x21682-0x216A2, 0x216A9-0x216C9). */
         fd2_blit_scaled_tile_map_view(
-            data_fd2_battle_view_window_width_tiles * 0x600 +
-                data_fd2_battle_view_window_origin_x * 0xc00 +
-                (uint32)shake_params[i],
-            data_fd2_battle_view_window_height_tiles * 0x600 +
-                data_fd2_battle_view_window_origin_y * 0xc00 +
-                (uint32)shake_params[i + 3],
-            (uint32)shake_params[i + 6], (uint32)tile_table);
-        fd2_blit_rectangle(buf_table[i] + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH,
-            (uint32)data_fd2_graphics_work_area_ptr + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
-        data_fd2_graphics_work_area_ptr = (uint8 *)buf_table[i];
-        for (chr = 0; chr < (int)data_fd2_battle_runtime_char_count; chr++) {
-            if ((data_fd2_battle_runtime_char_array_ptr[chr].flags & CHARFLAG_DEAD) == 0) {
-                fd2_paint_char_sprite_at_world_pos((uint32)chr);
+            data_fd2_battle_view_window_origin_x * SCALED_BLIT_FP_TILE
+                + data_fd2_battle_view_window_width_tiles * (SCALED_BLIT_FP_TILE / 2) + src_x_offsets[j],
+            data_fd2_battle_view_window_origin_y * SCALED_BLIT_FP_TILE
+                + data_fd2_battle_view_window_height_tiles * (SCALED_BLIT_FP_TILE / 2) + src_y_offsets[j],
+            src_steps[j], (uint32)tile_table);
+        fd2_blit_rectangle(work_areas[j] + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH,
+            (uint32)data_fd2_graphics_work_area_ptr + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
+            BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
+        data_fd2_graphics_work_area_ptr = (uint8 *)work_areas[j];
+        for (i = 0; i < data_fd2_battle_runtime_char_count; i++) {
+            if (!(data_fd2_battle_runtime_char_array_ptr[i].flags & (int)CHARFLAG_DEAD)) {
+                fd2_paint_char_sprite_at_world_pos(i);
             }
         }
     }
 
-    /* fast tremor: 60 frames, SFX every 6th up to frame 0x2B */
     for (i = 0; i < 0x3c; i++) {
         if (i < 0x2b && i % 6 == 0) {
-            fd2_play_sfx_with_handle(
-                (uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 0xd, 1);
+            fd2_play_sfx_with_handle((uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 0xd, 1);
         }
-        fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH, buf_table[i % (int)EARTHQUAKE_TREMOR_CYCLE] + WORK_AREA_VIEW_OFFSET,
-            WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
+        fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
+            work_areas[i % (int)EARTHQUAKE_TREMOR_CYCLE] + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH,
+            BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
         delay(10);
     }
 
-    free(buf0);
-    free(buf_1_alloc);
-    free(buf_3_alloc);
-    data_fd2_graphics_work_area_ptr = (uint8 *)orig_large_game_state_buffer;
-    free((void *)data_fd2_battle_scene_tile_gfx_ptr);
-    data_fd2_battle_scene_tile_gfx_ptr = (void *)orig_battle_scene_snapshot;
+    free(screen);
+    free((void *)work_areas[1]);
+    free((void *)work_areas[2]);
+    data_fd2_graphics_work_area_ptr = (uint8 *)work_areas[0];
+    free(data_fd2_battle_scene_tile_gfx_ptr);
+    data_fd2_battle_scene_tile_gfx_ptr = saved_tile_gfx;
     fd2_composite_battle_frame(0);
 
-    for (target_idx = 0; target_idx < (int)num_targets; target_idx++) {
-        target_id = target_id_array[target_idx];
-        damage = fd2_calc_magic_damage((uint32)target_id, spell_id);
+    for (i = 0; i < (int)target_count; i++) {
+        damage = fd2_calc_magic_damage(target_idx_array[i], spell_id);
         if (damage == 0) {
-            fd2_show_miss_indicator((uint32)target_id);
+            fd2_show_miss_indicator(target_idx_array[i]);
         } else {
-            fd2_show_damage_number((uint32)damage, UI_SPRITE_FLOAT_DIGITS_WHITE, (uint32)target_id);
+            fd2_show_damage_number(damage, UI_SPRITE_FLOAT_DIGITS_WHITE, target_idx_array[i]);
         }
     }
 
     fd2_composite_battle_frame(0);
     fd2_animate_spell_projectile_paths();
-    return;
-
-out_of_memory:
-    printf("Out of memory at Earth Quack !!\n");
-    exit(0);
 }
 
 /* ----------------------------------------------------------------

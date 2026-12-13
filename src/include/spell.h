@@ -50,10 +50,10 @@ enum warp_portal_open_anim {
 };
 
 /* Screen shake of fd2_cast_earthquake_spell_with_screen_shake. The slow shake
- * draws EARTHQUAKE_SLOW_SHAKE_FRAME_COUNT frames, one per entry of each of the
- * three 3-entry parts of data_fd2_animation_earthquake_screen_shake_params_table;
- * the fast tremor then cycles through the EARTHQUAKE_TREMOR_CYCLE entries of
- * its table of frame buffers. */
+ * draws EARTHQUAKE_SLOW_SHAKE_FRAME_COUNT frames, one per entry of each of its
+ * three local arrays src_x_offsets, src_y_offsets and src_steps; the fast
+ * tremor then cycles through the EARTHQUAKE_TREMOR_CYCLE entries of its table
+ * of frame buffers. */
 enum earthquake_shake_anim {
     EARTHQUAKE_SLOW_SHAKE_FRAME_COUNT = 3,
     EARTHQUAKE_TREMOR_CYCLE           = 4
@@ -131,7 +131,6 @@ extern uint32 data_fd2_battle_teleport_dest_world_x;                    /* 0x51C
 extern uint32 data_fd2_battle_teleport_dest_world_y;                    /* 0x51CFD */
 extern int32 data_fd2_battle_spell_aoe_count_and_fx_queue_idx;          /* 0x53EC4 */
 
-extern const int32 data_fd2_animation_earthquake_screen_shake_params_table[9]; /* 0x52096  3 X-off + 3 Y-off + 3 scale */
 extern const uint8 data_fd2_battle_special_attack_shake_x_offset_table[6];   /* 0x52549  per-sub-frame X-offset cache */
 
 extern void (*const data_fd2_battle_spell_handler_table[28])(uint32, uint32, uint8 *); /* 0x51D01 */

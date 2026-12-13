@@ -64,44 +64,9 @@ const uint8 data_fd2_animation_spell_overlay_blink_color_base_table[30] = {
     0x08,0x10,0x10,0x10,0x08,0x08
 };
 
-/* ----------------------------------------------------------------
- * data_fd2_animation_earthquake_screen_shake_params_table @ 0x52096  (36 bytes, int32[9])
- *
- * Earthquake (地震術) spell full-screen-shake parameter table. 9 signed 32-bit
- * values laid out column-major as three parallel 3-entry sets, one entry per
- * slow-shake frame (3 frames):
- *   X-offset[0..2] -> entries [0],[1],[2]  = { 128,   0, -128 }
- *   Y-offset[0..2] -> entries [3],[4],[5]  = { 128,   0,  128 }
- *   scale  [0..2]  -> entries [6],[7],[8]  = { 131, 128,  125 }
- *
- * Sole reader fd2_cast_earthquake_spell_with_screen_shake (@ 0x21548) copies
- * the three sets onto the stack as three separate 3-dword arrays (each copy
- * reloads ESI with the address of its own set), then consumes them per
- * slow-shake frame i (0..2):
- *   0002155d  MOV ESI,0x52096 ; MOVSD x3   ; entries [0..2] -> X-offset slots
- *   00021569  MOV ESI,0x520a2 ; MOVSD x3   ; entries [3..5] -> Y-offset slots
- *   00021575  MOV ESI,0x520ae ; MOVSD x3   ; entries [6..8] -> scale slots
- *   ...
- *   0002167e  PUSH dword ptr [ESP+ESI*4+0x14]   ; scale[i]   -> blit arg3
- *   000216a4  ADD EAX,dword ptr [ESP+ESI*4+0x30] ; +Y-offset[i] -> blit arg2
- *   000216cb  ADD EAX,dword ptr [ESP+ESI*4+0x28] ; +X-offset[i] -> blit arg1
- * Every access is a 4-byte (dword) load/move; the values are passed as the
- * x/y screen-shake displacements and the magnification arg of
- * fd2_blit_scaled_tile_map_view. The presence of -128 (entry[2]) proves the
- * element type is SIGNED 32-bit int. The next labeled symbol begins at
- * 0x520ba, confirming the 36-byte (9 x 4) extent.
- *
- * (Layer-2 consumer src/spell/spellcin.c indexes the global directly as
- * shake_params[i] / [i+3] / [i+6] rather than copying to stack -- equivalent.)
- *
- * Read-only (single READ xref + the base-address DATA xref, no writers);
- * compiler rodata table.
- */
-const int32 data_fd2_animation_earthquake_screen_shake_params_table[9] = {
-    128,   0, -128,   /* X-offset per slow-shake frame */
-    128,   0,  128,   /* Y-offset per slow-shake frame */
-    131, 128,  125    /* scale    per slow-shake frame */
-};
+/* 0x52096-0x520B9 (36 bytes) are the initial values of the three local
+ * arrays src_x_offsets, src_y_offsets and src_steps of
+ * fd2_cast_earthquake_spell_with_screen_shake. */
 
 /* ----------------------------------------------------------------
  * data_fd2_animation_summon_variant_c_radial_5slot_offsets @ 0x524F8
