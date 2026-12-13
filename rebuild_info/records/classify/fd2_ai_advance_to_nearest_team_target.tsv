@@ -26,7 +26,7 @@ S:00013f31:R	local_var	框架 −0x20：行動角色的 x 座標	00013f31,00013f
 S:00013f42:R	local_var	框架 −0x1C：行動角色的 y 座標	00013f3f,00013f42,00013f46,00013f49	agent	ADD ESP,4 後 ESP 回到入口 −0x28，+0xC 得 −0x1C；減去目標 y 後傳給 abs	
 S:00013f53:R	local_var	框架 −0x14：目前最近的曼哈頓距離	00013f4e,00013f51,00013f53,00013f57	agent	ESP 為入口 −0x28，+0x14 得 −0x14；|dx|+|dy| 以有號 JGE 比較，不小於就跳回迴圈，所以同距離時保留先掃到的單位	
 S:00013f59:W	local_var	框架 −0x18：最近目標的 x 座標	00013f59	agent	ESP 為入口 −0x28，+0x10 得 −0x18；寫入目前單位的 x	
-S:00013f5d:W	local_var	框架 −0x24：最近目標的 y 座標（src/ `best_y`）	00013f5d	agent	ESP 為入口 −0x28，+4 得 −0x24；寫入目前單位的 y。這個槽在迴圈前沒有初始化指令（src/ 的 best_y = 0 在 asm 沒有對應），只有在目標 x 已不是 −1 時才被讀	
+S:00013f5d:W	local_var	框架 −0x24：最近目標的 y 座標（src/ `best_y`）	00013f5d	agent	ESP 為入口 −0x28，+4 得 −0x24；寫入目前單位的 y。這個槽在迴圈前沒有初始化指令（src/ 的 best_y 同樣不設初值），只有在目標 x 已不是 −1 時才被讀	
 S:00013f61:W	local_var	框架 −0x14：目前最近的曼哈頓距離	00013f51,00013f61	agent	ESP 為入口 −0x28，+0x14 得 −0x14；寫入新的最小距離	
 I:00013f67:1	named_const	`0xFFFFFFFF`	00013f67,00013f6c,00013f6e,00013f70	agent	與 0x13EB5 的初始值相同；相等時 EAX 清 0 跳到 0x13FCC 回傳 0 【中性寫法】目標 x 的「尚未找到」哨兵 −1（0xFFFFFFFF）；src/ 寫成字面 0xFFFFFFFF，沒有具名常數	
 S:00013f67:R	local_var	框架 −0x18：最近目標的 x 座標	00013f67	agent	迴圈結束後 ESP 為入口 −0x28，+0x10 得 −0x18	

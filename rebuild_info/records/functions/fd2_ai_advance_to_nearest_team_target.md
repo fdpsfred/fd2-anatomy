@@ -17,7 +17,7 @@
 - 否：只以 abs 算曼哈頓距離並挑選最小者（同距離保留先掃到的單位），不計算遊戲數值；接著呼叫游標平移與走動動畫，以整局差分驗證。依據：00013f35-00013f57, 00013f94, 00013fac
 
 ## 痕跡候選
-- 框架 −0x24（最近目標的 y 座標）在迴圈前沒有初始化指令，只在找到目標時於 0x13F5D 寫入；src/ 的 `best_y = 0` 在 asm 沒有對應。依據：00013ead-00013ebd, 00013f5d
+- 框架 −0x24（最近目標的 y 座標）在迴圈前沒有初始化指令，只在找到目標時於 0x13F5D 寫入；src/ 的 `best_y` 同樣不設初值。依據：00013ead-00013ebd, 00013f5d
 - 本函式的尾段 0x13FCC 被 fd2_open_settings_dialog_with_slide、fd2_close_settings_dialog_with_slide、fd2_repaint_settings_dialog_borders、fd2_dialog_yes_no_prompt_loop 共用（它們的框架同為入口 −0x28）。依據：00013fcc
 
 ## 只以位址傳出的堆疊實體
