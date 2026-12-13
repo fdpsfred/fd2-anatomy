@@ -1,6 +1,6 @@
-81e26e76376573093a2242856d202d092d2f7c0480348dc1e655c2ad16bce3d1
+d72214124036409debe581e13be8ae560f9d3d2c9e24b303cec529efa6291084
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
-# 合併佇列寫入：主線合併 fd2_ai_pass_turn_with_heal 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_ai_pass_turn_with_heal` 的 commit 與它送件的機器碼比對。
+# 合併佇列寫入：主線合併 fd2_wait_for_action_target_input 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_wait_for_action_target_input` 的 commit 與它送件的機器碼比對。
 # ADVANCED 2026-12-09 (second): the merged stage-3 units looked at again under WPP386. Seven
 #   functions rewritten toward the original's instructions, behaviour unchanged:
 #   fd2_ai_score_item_use (0x1567E), fd2_blit_animated_tile_at_pos (0x12AC6),
