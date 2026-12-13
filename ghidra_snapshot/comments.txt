@@ -6444,26 +6444,30 @@ whose first record is Miastod, so he lands in slot 0xE. The value is
 fixed by that chapter's data, so it stays a literal.
 
 === 00020765 [PLATE]
-fd2_chapter_13_post_action -- Chapter 13 turn-cycle post-action handler.
+fd2_chapter_13_post_action @ 0x20765  (dispatched, 0 direct callers)
 
-Dispatched via data_fd2_chapter_post_action_handler_table[12] (table @ 0x51B19,
-indexed by current_chapter_id). The dispatch site passes an unused cdecl arg;
-event_arg is the Watcom __CHK-prologue artifact and is unused by the body.
+Chapter 13 (哈斯米爾之戰) turn-cycle post-action handler. Reached
+only through data_fd2_chapter_post_action_handler_table[12] (entry
+@ 0x51B49), indexed by data_fd2_chapter_current_chapter_id. Every
+dispatch site pushes one cdecl argument and cleans it afterwards; the
+body never reads it.
 
-The most complex non-default handler: runs the default win/lose check
-(fd2_check_battle_end_condition), then adds two independent lose conditions,
-each setting data_fd2_chapter_event_or_battle_end_code (0x53ECC) = 1 AND
-playing a chapter dialog page:
-  1. If every one of the 12 slots runtime_char[0xF..0x1A] is dead (loop does
-     NOT early-exit; sets a "some slot alive" flag the instant any reports
-     alive and runs to completion), show data_fd2_current_chapter_text (0x53A79)
-     page 10.
-  2. If data_fd2_battle_turn_counter (0x53BEF) > 5 (signed) AND the boss-ish
-     NPC runtime_char[0x3B] is dead, show data_fd2_current_chapter_text page 2.
+Runs the default win/lose check, then adds two chapter-specific defeat
+conditions. Each one overwrites data_fd2_battle_end_code with
+BATTLE_END_DEFEAT and shows its own page of the chapter text:
 
-Deadness is queried via fd2_check_char_is_dead (runtime_char[idx].flags bit0).
-Both dialog calls use the chapter's standard glyph geometry (render base
-0xA0000, pitch 0x140, glyph params 0xCD/0x4C/0x4A, height 0x13, blink_flag 1).
+  1. All 12 allied 精靈 in runtime_char slots 0xF..0x1A are dead:
+     page 10. The loop never exits early; it only records whether
+     any of the 12 is still alive.
+  2. The turn counter is above 5 and runtime_char slot 0x3B (哈瓦特,
+     who arrives as a reinforcement at the end of the player's turn 4)
+     is dead: page 2. The turn compare is signed (JLE @ 0x207DC),
+     matching the int32 counter.
+
+Both conditions are checked on every call, so when both hold, both
+pages are shown. The slot numbers, the slot count and the turn
+threshold come from the chapter's deployment data and story, so they
+stay literal (see chapters/chapter_13.md).
 
 === 00020822 [PLATE]
 fd2_chapter_15_post_action @ 0x20822  (dispatched, 0 direct callers)

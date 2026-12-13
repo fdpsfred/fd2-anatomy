@@ -1584,6 +1584,9 @@
 0002073d | 0x28 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_12_post_action(uint event_arg)
     var EAX:4 | /undefined4 | is_dead
 00020765 | 0xbd | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_13_post_action(uint event_arg)
+    var EAX:4 | /undefined4 | is_dead
+    var EBX:4 | /undefined4 | i
+    var HASH:79f2f92a9fa:1 | /undefined1 | any_elf_alive
     var Stack[-0x8]:1 | /byte | var_8
 00020822 | 0x28 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_15_post_action(uint event_arg)
     var EAX:4 | /undefined4 | is_dead
