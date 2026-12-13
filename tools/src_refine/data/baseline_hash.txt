@@ -1,6 +1,6 @@
-d72214124036409debe581e13be8ae560f9d3d2c9e24b303cec529efa6291084
+1d651ddb9ec8e812e9c2c9ee0566e2cd8fe9fdb9b011ef6872b4458fc789f19b
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
-# 合併佇列寫入：主線合併 fd2_wait_for_action_target_input 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_wait_for_action_target_input` 的 commit 與它送件的機器碼比對。
+# 合併佇列寫入：主線合併 fd2_tick_summon_spell_setup_pre_animation_8slot 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_tick_summon_spell_setup_pre_animation_8slot` 的 commit 與它送件的機器碼比對。
 # ADVANCED 2026-12-09 (second): the merged stage-3 units looked at again under WPP386. Seven
 #   functions rewritten toward the original's instructions, behaviour unchanged:
 #   fd2_ai_score_item_use (0x1567E), fd2_blit_animated_tile_at_pos (0x12AC6),
