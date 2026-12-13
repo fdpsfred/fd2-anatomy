@@ -149,38 +149,48 @@ void fd2_cursor_move_right(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_cursor_move_left @ 0x11C59  (3 callers)
+ * fd2_cursor_move_left @ 0x11C59
  *
- * Left-arrow (scancode 0x4B) battle cursor handler; horizontal mirror
- * of fd2_cursor_move_up. Moves the cursor one tile left unless already
- * at the map left edge (world_x == 0, no-op). Near the left viewport
- * edge (screen_x < 2) with room to scroll (window_origin_x != 0) it
- * scrolls the view left instead of moving the cursor on screen;
- * otherwise it steps the cursor left one screen column. Composites a
- * fresh frame except in the plain inner-step case while no battle
- * animation is running (anim_phase == 0), where the main loop redraws
- * on its next tick.
+ * Moves the battle cursor one tile left. fd2_game_main_loop and
+ * fd2_wait_for_action_target_input call it for the Left arrow key, and
+ * fd2_pan_cursor_to_tile_animated calls it once per tile of a pan.
+ *
+ * On map column 0 the cursor stays where it is and the frame is only
+ * composited again. Otherwise the cursor's map column goes left by
+ * one, in one of two ways:
+ *   - the cursor is within BATTLE_CURSOR_SCROLL_MARGIN columns of the
+ *     left edge of the view and the view is not yet at the left edge
+ *     of the map: the view scrolls left one column, the cursor keeps
+ *     its column in the view, and the frame is composited;
+ *   - otherwise the cursor moves left one column in the view. The
+ *     frame is composited at once only while a cursor overlay is shown
+ *     (data_fd2_battle_cursor_overlay_mode is not CURSOR_OVERLAY_NONE);
+ *     without an overlay the function returns without drawing.
+ *
+ * The cursor's column in the view is compared signed and has no lower
+ * bound here: with the view at the left edge of the map it is
+ * decremented together with the map column.
+ *
+ * No arguments, no return value.
  * ---------------------------------------------------------------- */
 void fd2_cursor_move_left(void)
 {
     if (data_fd2_battle_cursor_world_x != 0) {
         if ((data_fd2_battle_cursor_screen_x < (int)BATTLE_CURSOR_SCROLL_MARGIN)
             && (data_fd2_battle_view_window_origin_x != 0)) {
-            data_fd2_battle_cursor_world_x =
-                data_fd2_battle_cursor_world_x - 1;
-            data_fd2_battle_view_window_origin_x =
-                data_fd2_battle_view_window_origin_x - 1;
+            /* Near the left edge with room to scroll: move the view. */
+            data_fd2_battle_cursor_world_x--;
+            data_fd2_battle_view_window_origin_x--;
         }
         else {
-            data_fd2_battle_cursor_world_x =
-                data_fd2_battle_cursor_world_x - 1;
-            data_fd2_battle_cursor_screen_x =
-                data_fd2_battle_cursor_screen_x - 1;
+            data_fd2_battle_cursor_world_x--;
+            data_fd2_battle_cursor_screen_x--;
             if (data_fd2_battle_cursor_overlay_mode == CURSOR_OVERLAY_NONE) {
                 return;
             }
         }
     }
+    /* 0: the palette cycle animation advances with this frame. */
     fd2_composite_battle_frame(0);
 }
 
