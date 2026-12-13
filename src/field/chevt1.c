@@ -598,26 +598,22 @@ void fd2_chapter_event_handler_0d__ch15_dialog_with_state(uint32 event_arg)
 
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_0e__ch5_dialog_with_state @ 0x345EA
- *   — Chapter 5 turn-event slot 0 (triggered at turn 3 / phase 0),
- *     dispatched as idx 0x0E of the per-event handler table at 0x51B91.
  *
- * ch5 turn-3 beat: disarm the per-event AI/dialog control flag (low 4
- * bits of combat_aux_block[0xD]) by writing 0 across two character
- * ranges — chars 0x25..0x28 (4 chars) and chars 0x0D..0x18 (12 chars)
- * — then show dialog page 3.
+ * Chapter 5 AI switch and dialog: give the runtime_char slots 0x25..0x28
+ * (4 slots) and then 0x0D..0x18 (12 slots), both inclusive, the AI class
+ * AI_CLASS_ATTACK_SEEK_ADVANCE, then show dialog page 3 of the chapter
+ * text. Only the class nibble of ai_class is replaced; the AI_FLAG_* bits
+ * and the rest of each slot are left alone.
  *
- * void __cdecl(uint event_arg) per the dispatch table at 0x51B91
- * (1-arg uniform cdecl); the body never reads the arg. EBX is not
- * touched; the __CHK(0x28) stack-probe prologue is compiler-injected
- * and omitted here.
+ * Runs on chapter 5 turn 3, phase 0, as idx 0x0E of the per-event
+ * handler table at 0x51B91. event_arg is the table's uniform argument
+ * and is not read.
  *
- * In the original binary this handler prepares its own 8 PUSHes (page=3
- * plus the fixed dialog geometry) and then JMPs into handler_09's shared
- * tail at 0x3452F (PUSH data_fd2_current_chapter_text_ptr; CALL fd2_display_dialog_scene;
- * ADD ESP,0x24; RET); reproduced here as the inline call for Layer-2
- * equivalence.
- *
- * Walkthrough SOT: chapters/chapter_05.md
+ * The original pushes the last eight dialog arguments and JMPs (0x34629)
+ * into the tail of fd2_chapter_event_handler_09__ch3_char_cond at
+ * 0x3452F (PUSH data_fd2_current_chapter_text_ptr, CALL
+ * fd2_display_dialog_scene, ADD ESP,0x24, RET); that is the compiler
+ * merging an identical tail, written here as a direct call.
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_0e__ch5_dialog_with_state(uint32 event_arg)
 {
