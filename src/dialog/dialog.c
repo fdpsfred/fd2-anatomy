@@ -1167,32 +1167,33 @@ void fd2_close_intro_dialog_with_slide_out(void)
 /* ----------------------------------------------------------------
  * fd2_show_portrait_dialog_with_input @ 0x2C39B (1 caller)
  *
- * Display a portrait + dialog scene and block on user input. Used by
- * fd2_play_game_ending_cinematic (sole caller) for the per-character
- * ending epilogue dialogs.
+ * Show one speaker dialog of the game ending and wait for a key. The
+ * sole caller is fd2_play_game_ending_cinematic, which uses it for the
+ * closing conversations of the ending.
  *
- * Sequence (fixed, no branches):
- *   fd2_clear_keyboard_buffer()
- *   fd2_dialog_open_speaker_portrait(portrait_id)        // loads from DATO.DAT
- *   fd2_clear_keyboard_buffer()
- *   fd2_display_dialog_scene(data_fd2_current_chapter_text_ptr, text_idx,
- *                            0xA9514, 0x140, 0xCD, 0x4C, 0x4A, 0x13, 1)
- *   fd2_paint_portrait_to_dialog_area(0)
- *   fd2_wait_for_input_dialog_with_blink(0)        // blocking cursor blink
- *   fd2_close_intro_dialog_with_slide_out()
- *   fd2_clear_keyboard_buffer()
+ *   portrait_id  DATO.DAT portrait of the speaker, passed unchanged to
+ *                fd2_dialog_open_speaker_portrait.
+ *   page_idx     page of the current chapter text
+ *                (data_fd2_current_chapter_text_ptr), passed unchanged
+ *                to fd2_display_dialog_scene.
  *
- * data_fd2_current_chapter_text_ptr (0x53A79) is the active FDTXT dialog source block.
- * The display-scene return value is discarded. Cdecl, 2 stack params;
- * void return. The binary's __CHK(0x2c) stack-probe prologue is
- * compiler-injected, not emitted here.
+ * Fixed sequence, no branches:
+ *   1. Clear the keyboard buffer, open the speaker box with the
+ *      portrait, clear the keyboard buffer again.
+ *   2. Draw the page into the box on screen with blink_flag 1: the
+ *      portrait animates between glyphs, which paces the text until a
+ *      key is pressed.
+ *   3. Paint portrait frame 0 back and wait for a key without the
+ *      animated cursor; the returned scan code is not used.
+ *   4. Slide the box out (fd2_close_intro_dialog_with_slide_out) and
+ *      clear the keyboard buffer.
  * ---------------------------------------------------------------- */
-void fd2_show_portrait_dialog_with_input(uint32 portrait_id, uint32 text_idx)
+void fd2_show_portrait_dialog_with_input(uint32 portrait_id, uint32 page_idx)
 {
     fd2_clear_keyboard_buffer();
     fd2_dialog_open_speaker_portrait(portrait_id);
     fd2_clear_keyboard_buffer();
-    fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, text_idx,
+    fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, page_idx,
                              PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 84, 119), SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     fd2_paint_portrait_to_dialog_area(0);
