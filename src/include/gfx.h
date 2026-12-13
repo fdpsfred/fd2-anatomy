@@ -411,6 +411,7 @@ enum ui_sprite {
     UI_SPRITE_FLOAT_MISS_I              = 0x75, /* floating "MISS" mark: 'I' (5x7) */
     UI_SPRITE_FLOAT_MISS_S              = 0x76, /* floating "MISS" mark: 'S' (6x7), used for both the third and the fourth glyph */
     UI_SPRITE_DIGITS_YELLOW             = 0x77, /* yellow digit set: 0x77..0x80, "???" 0x81 */
+    UI_SPRITE_TERRAIN_HUD_PANEL         = 0x82, /* backdrop of the terrain info panel (fd2_render_terrain_info_hud_panel) */
     UI_SPRITE_SIGN_PLUS                 = 0x83, /* "+" before a non-negative modifier */
     UI_SPRITE_SIGN_MINUS                = 0x84, /* "-" before a negative modifier */
     UI_SPRITE_OVERVIEW_CHAPTER_TURN     = 0x85, /* party overview: header behind the chapter and turn numbers */
