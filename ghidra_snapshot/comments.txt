@@ -9769,22 +9769,47 @@ ADD ESP,0x44 + POP EBP/EDI/ESI/EBX + RET across multiple functions with the same
 System=battle (summon-spell aura ring renderer, dispatch-table entry +1 of 10).
 
 === 00026528 [PLATE]
-fd2_tick_summon_spell_animation_state(int caster_unit_id, int sprite_handle, int origin_y, int row_stride, char state_code) -> int  [__cdecl]
+fd2_tick_summon_spell_animation_state @ 0x26528
 
-Generic single-target summon-spell animation state machine. Dispatch table entry #2.
+Handler 2 of data_fd2_battle_spell_cast_cinematic_phase_handler_table,
+called by fd2_play_spell_cast_sequence once per phase call. One sprite
+animation of sprite_sheet, drawn at dst_origin, a linear address in a
+buffer of dst_stride bytes per row. The current sprite index is
+data_fd2_battle_summon_spell_anim_frame_idx; in the BACK and FRONT
+phases of the opening and closing segments it is advanced by
+fd2_tick_sprite_animation_step, which draws it and moves to the next
+sprite once the sprite's hold count is reached. Which of the two layers
+runs that step depends on the caster: the BACK phases for a caster not
+on TEAM_ENEMY, the FRONT phases for a TEAM_ENEMY caster.
 
-State dispatch:
-  0: reset phase/aux/tick to 0 → return 0x1D
-  3: phase = 0x10 → return 0xC
-  6: SFX chime + phase = 0xA → return 0xA
-  {1,7} AND NOT is_enemy: late-fix (phase==0xA && state==1 → phase=0xF), tick_sprite_anim_step → return 0
-  {2,8}: SFX if phase==7; if is_enemy: late-fix + tick_sprite; phase==0x10 → blit 0x10 → return 0
-  4 AND NOT is_enemy: blit 0xF at (origin_y+1-row_stride) → return 0
-  5: if is_enemy: blit 0xF at (origin_y-1-row_stride); blit phase at (origin_y+1-row_stride);
-     phase++; if==0x11: SFX + return 1 (done); if==0x12: phase=0x10 → return 0
-  other: return 0
+  CAST_PHASE_OPEN_BEGIN : clear the sprite index, the unread state byte
+    and the hold counter; returns 0x1D (frames of the opening segment).
+  CAST_PHASE_HIT_BEGIN  : sprite index 0x10; returns 0xC (frames of the
+    hit segment).
+  CAST_PHASE_CLOSE_BEGIN: play sound 3 through fd2_play_sfx_with_handle,
+    sprite index 0xA; returns 0xA (frames of the closing segment).
+  CAST_PHASE_OPEN_BACK, CAST_PHASE_CLOSE_BACK, caster not on TEAM_ENEMY:
+    advance the animation one step; on CAST_PHASE_OPEN_BACK sprite 0xA
+    is skipped to 0xF first.
+  CAST_PHASE_OPEN_FRONT, CAST_PHASE_CLOSE_FRONT: play sound 1 while the
+    sprite index is 7; for a TEAM_ENEMY caster advance the animation one
+    step (on CAST_PHASE_OPEN_FRONT skipping sprite 0xA to 0xF first);
+    then draw sprite 0x10 at dst_origin while the index is 0x10.
+  CAST_PHASE_HIT_BACK, caster not on TEAM_ENEMY: draw sprite 0xF one
+    byte right of and one row above dst_origin.
+  CAST_PHASE_HIT_FRONT  : for a TEAM_ENEMY caster draw sprite 0xF one
+    byte left of and one row above dst_origin; then draw the current
+    sprite one byte right of and one row above dst_origin and move to the
+    next sprite. Reaching 0x11 plays sound 2 and returns 1 (the caller
+    lands the damage then); reaching 0x12 goes back to 0x10, so the hit
+    segment alternates sprites 0x10 and 0x11. Otherwise returns 0.
+  any other phase       : returns 0 (the BACK phases of a TEAM_ENEMY
+    caster included).
 
-Globals: phase_byte (0x53F7E), aux_unread (0x53F7F), tick_counter (0x53F80).
+phase takes enum spell_cast_phase values (callers pass 0..8 as a dword);
+it is declared uint8 because the original reads only its low byte, at
+every comparison from the argument slot (0x2656C, 0x265F0, 0x26618,
+0x2665D, 0x266C3 MOVZX byte).
 
 === 00026575 [PLATE]
 init_chapter_misc_state_block() -> 0x1D (constant)
