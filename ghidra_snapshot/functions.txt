@@ -336,20 +336,24 @@
     var HASH:5fa4370fe3:2 | /ushort | pickup_param
     var HASH:5fc857c00c:1 | /byte | pickup_kind
     var Stack[-0x14]:4 | /uint | pickup_tile_x
-00013e9c | 0x138 | __cdecl | USER_DEFINED | 0x0 | - | - | bool __cdecl fd2_ai_advance_to_nearest_team_target(uint param_1, uint param_2)
+00013e9c | 0x138 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_ai_advance_to_nearest_team_target(uint char_idx, uint team_selector)
     var EAX:4 | /uint | self_y
     var EAX:4 | /uint | rt_char
     var EAX:4 | /uint | dx_abs
     var EAX:4 | /uint | dy_abs
     var EAX:4 | /uint | moved_flag
+    var EAX:4 | /undefined4 | walk_result
     var EBX:4 | /uint | self_x
     var EBX:4 | /uint | scan_iter
     var HASH:5f1eaace71:1 | /byte | tgt_x
     var HASH:5f61a1edb1:1 | /byte | tgt_y
     var Stack[-0x14]:4 | /uint | best_dist
     var Stack[-0x18]:4 | /uint | best_x
+    var Stack[-0x1c]:4 | /undefined4 | self_y_slot
+    var Stack[-0x20]:4 | /undefined4 | self_x_slot
     var Stack[-0x24]:4 | /uint | best_y
-    var ZF:1 | /byte | moved
+    var Stack[-0x28]:4 | /int | moved
+    var ZF:1 | /byte | walked
 00013fd4 | 0x14d | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_ai_pass_turn_with_heal(uint char_idx)
     var EAX:4 | /uint | paralysis_turns
     var EAX:4 | /uint | view_addr

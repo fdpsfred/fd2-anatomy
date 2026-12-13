@@ -1530,38 +1530,27 @@ Common postlude (LAB_00013E5A):
 Callers: fd2_run_full_turn_cycle via enemy_turn_phase_team0 / npc_turn_phase_team1.
 
 === 00013e9c [PLATE]
-fd2_ai_advance_to_nearest_team_target(char_idx, target_team_selector) -> bool moved -- AI movement helper: find nearest char of selected team and walk char_idx toward it.
+fd2_ai_advance_to_nearest_team_target @ 0x13E9C
 
-Body:
-  __CHK(0x3C);
-  self_x = runtime_char[char_idx].bPos_x;  self_y = runtime_char[char_idx].bPos_y;
-  best_dist = 0xFFFF;  best_x = -1;
+Walk the unit char_idx toward the nearest unit of the other side:
+the AI's last resort when it has nothing to attack and no better
+tile to seek (fd2_enemy_turn_action_dispatcher).
 
-  // Team-filter: asymmetric selector
-  //   target_team_selector == 0 -> pick chars with bTeam != 0  (= any non-zero team)
-  //   target_team_selector != 0 -> pick chars with bTeam == 0  (= team 0 only)
-  for scan = 0; scan < party_member_count; scan++:
-    char = &runtime_char[scan];
-    matches_filter = (target_team_selector == 0  &&  char->bTeam != 0)
-                  || (target_team_selector != 0  &&  char->bTeam == 0);
-    if matches_filter:
-      taxi = abs(self_x - char->bPos_x) + abs(self_y - char->bPos_y);
-      if (taxi < best_dist):
-        best_dist = taxi;  best_x = char->bPos_x;  best_y = char->bPos_y;
+team_selector is the walker's side as fd2_ai_walk_to_target_tile
+takes it: 0 looks for units whose team is not TEAM_ENEMY, any other
+value for TEAM_ENEMY units. It is passed on to the walk unchanged.
 
-  if (best_x == -1):
-    return false;                                  // no target found
+Every entry of the runtime char array is scanned, without a check
+of CHARFLAG_DEAD, and the one with the smallest Manhattan distance
+to the walker is the target; of equally near units the first
+scanned wins.
 
-  if (best_x == self_x  &&  best_y == self_y):
-    return false;                                  // already at target position (no move)
-
-  battle_anim_phase = 0;
-  fd2_pan_cursor_to_char(char_idx);
-  fd2_ai_walk_to_target_tile();                    // AI pathfinder walk loop
-  battle_anim_phase = 1;
-  return true;
-
-Used by fd2_enemy_turn_action_dispatcher via the LAB_00013b05 fall-through block: AI case 0 (default attacker, after attack_action_dispatch and ai_seek_optimal_position both fail), case 3 (targeted approach, when find_char_by_id_or_template fails), and case 5 (item-pickup variant, when no pickable tile is found).
+Returns 0 when no unit matches or the target stands on the walker's
+own tile. Otherwise the cursor overlay is switched off, the cursor
+pans to the walker, fd2_ai_walk_to_target_tile walks it toward the
+target's tile, and the overlay is set back to
+CURSOR_OVERLAY_CURSOR_ONLY; the result is 1 when the walk returned
+non-zero, else 0.
 
 === 00013fd4 [PLATE]
 fd2_ai_pass_turn_with_heal @ 0x13FD4
