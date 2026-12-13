@@ -15191,14 +15191,25 @@ chapter scripts pass slot numbers that follow the deployment order of
 the chapter's battle data. Counterpart of fd2_mark_char_as_dead.
 
 === 00034565 [PLATE]
-Chapter event handler — dispatch idx 0x0B from per-event handler table at 0x51B91. Triggered in chapter 4 at turn 4 / phase 1 (ch4 turn-event slot 0). Category: dialog only.
-Sequence:
-  fd2_load_chapter_portraits_and_dump_tmp(2)         -- portrait set 2
-  PUSH 1; PUSH 0x13; PUSH 0x4A; PUSH 0x4C; PUSH 0xCD; PUSH 0x140; PUSH 0xA0000; PUSH page=2
-  JMP 0x3452F -> shared tail (text-push + CALL fd2_display_dialog_scene + cleanup + RET) borrowed from fd2_chapter_event_handler_09 @ 0x344C2 (alt_6D).
-Effect: ch4 turn-4 — portrait set 2 + dialog page 2.
-Stack frame 0x28 (__CHK). No params.
-Class-3 shared tail consumer: borrows display_dialog tail from fd2_chapter_event_handler_09 @ 0x3452F.
+fd2_chapter_event_handler_0b__ch4_dialog @ 0x34565
+
+Chapter 4 turn event (turn 4, end of the player turn): create the
+characters of spawn group 2, then show dialog page 2. No branches and
+no return value; neither call's return value is used.
+
+Runs as idx 0x0B of the per-event handler table at 0x51B91, which
+calls every handler with one argument; this handler never reads it.
+A spawn group is the set of the chapter's spawn records carrying that
+group number; dialog pages are pages of the chapter's own text, drawn
+straight to the screen. Page 2 is spoken by runtime_char slots
+0x18..0x1B.
+
+In the original the function ends at 0x34592: after pushing the last
+eight arguments of the dialog call it jumps to 0x3452F in
+fd2_chapter_event_handler_09__ch3_char_cond, which pushes the text
+pointer, makes the call, removes the nine arguments and returns. The
+compiler merges the identical tails of the handlers of this file; the
+source writes every handler in full.
 
 === 00034594 [PLATE]
 Chapter event handler idx 0x0C @ table 0x51B91.  LIVE (ch4) -- reached via the
