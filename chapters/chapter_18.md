@@ -23,7 +23,7 @@
 | 17 | 黑暗騎士 | LV10 | ×1 | aggressive_physical |
 | 27 | 大祭師 | LV8 | ×2 | default_attacker |
 
-單隻的 LV10 黑暗騎士 (17) 即死亡骷髏傭兵團 boss（runtime char[0x34]），擊殺即勝（見 §特殊機制）。第 8 回合敵援軍從地圖後方登場，與橋上部隊左右夾擊。
+單隻的 LV10 黑暗騎士 (17) 即死亡骷髏傭兵團 boss（runtime char[0x34]），擊殺即勝（見 §特殊機制）。第 8 回合敵援軍（出場群組 1 的 22 名：突擊騎兵 ×8、鎧甲武士 ×6、狙擊手 ×4、大祭師 ×2、魔鬼 ×2）從地圖後方登場，與橋上部隊左右夾擊。
 
 友軍 NPC（team 1，戰場自走）：
 
@@ -57,7 +57,7 @@ story 章，intro 主選單提供武器店 / 道具店，另有以隱藏熱鍵�
 - **勝利條件**：擊殺黑暗騎士 boss（runtime slot char[0x34]）。FD2 首個「擊殺指定 boss = win」設計。
 - **失敗條件**：索爾（char[0]）、約拿（char[0x10]）、蘭斯洛特（char[0x11]）任一死亡即敗。
 - 勝負完全由 `fd2_chapter_18_post_action` 自行實作，bypass default post-action handler（不走通用的全滅判定）。
-- **第 8 回合敵援軍**：FDFIELD turn-event hook 於 turn 8 enemy_turn_intro（event 0x2A）觸發援軍出現對白，敵軍從後方與橋上部隊左右夾擊。
+- **第 8 回合敵援軍**：FDFIELD turn-event hook 於 turn 8 enemy_turn_intro 執行 event 0x2A：放上出場群組 1 的援軍，接著播 page 6 對白，敵軍從後方與橋上部隊左右夾擊。
 
 ## Handler 流程
 
@@ -135,7 +135,7 @@ FDFIELD tile_event entry idx **52**（= chapter_id × 3 + 1，chapter_id = 17）
 | turn | phase | event_code | handler 位址 | 語意 |
 |---|---|---|---|---|
 | 3 | 0 (enemy_turn_intro) | 0x2B | `0x00035091` | ai_setup |
-| 8 | 0 (enemy_turn_intro) | 0x2A | `0x0003505F` | dialog_only (敵援軍出現) |
+| 8 | 0 (enemy_turn_intro) | 0x2A | `0x0003505F` | 放上出場群組 1（敵援軍 22 名），播 page 6 |
 
 ## 對話
 
