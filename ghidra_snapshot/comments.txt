@@ -6878,76 +6878,90 @@ the target's hit, evade and AP/DP totals stay as they were until
 something else recomputes them.
 
 === 0002111a [PLATE]
-apply_attack_spell_damage(param_1=caster_idx, param_2=target_count, param_3=p_target_ids, spell_id) — apply attack-spell damage to multiple targets with full impact + flash animations.
+fd2_apply_attack_spell_damage @ 0x2111A  (2 callers)
 
-Callers (2):
-  fd2_apply_use_effect_dispatch  @ 0x20C6F (effect code 0x15 — attack spell variant)
-  fd2_execute_summon_spell_cast  @ 0x27FC9 (called from summon-spell finale)
+Magic damage of spell spell_id on a group of targets, with the two-frame
+flash animation and without any MP cost.
 
-Body (44 inst):
-  CHK(0x24)
-  fd2_animate_spell_impact_per_target(caster_idx, spell_id, target_count, p_target_ids);
-  fd2_animate_spell_full_screen_flash(caster_idx, spell_id, target_count, p_target_ids);
-  for (target_iter = 0; target_iter < target_count; target_iter++):
-    target_id = p_target_ids[target_iter];
-    damage    = fd2_calc_magic_damage(target_id, spell_id);  // returns damage amount; 0 = miss
-    if (damage == 0):
-      fd2_show_miss_indicator(target_id);
-    else:
-      fd2_show_damage_number(damage, 0x5E='^', target_id);   // ^ = damage prefix marker
-  fd2_composite_battle_frame(0);
-  fd2_animate_spell_projectile_paths();
-  return;
+  caster_idx         runtime_char index of the caster; only passed on to
+                     the two animations.
+  target_count       number of entries in the target array; the loop
+                     compares it signed (0x2116C JGE).
+  target_idx_array   address of the byte array of target runtime_char
+                     indices.
+  spell_id           spell whose animations and damage are used.
 
-Note: fd2_calc_magic_damage internally applies the HP decrement; this function only handles the visual presentation (impact + flash + per-target damage/miss number + composite + projectile-trail).
+Plays the impact animation and the flash animation of the spell, then
+for every target lets fd2_calc_magic_damage roll the damage and subtract
+it from HP: a return of 0 shows the miss indicator, any other value is
+shown as a number in the white digits. Ends by composing the battle frame
+and running the queued spell projectile paths. The function itself reads
+or writes no game state; it does not clear
+data_fd2_battle_spell_aoe_count_and_fx_queue_idx and does not deduct MP.
 
-System=battle (spell damage application).
+The tail (compose the frame, run the projectile paths, restore the
+registers and return) is the one at 0x21190 that the other spell workers
+of this group jump into.
+
+Callers: fd2_apply_use_effect_dispatch (0x2100B, item use effect
+USE_EFFECT_FLASH_SPELL_DAMAGE, spell_id = the item's use parameter) and
+fd2_execute_summon_spell_cast (0x28594, spell_id = SPELL_SERAPH: the
+damage of the 熾天使 summon).
 
 === 00021190 [PLATE]
-composite_then_animate_projectiles — entered via tail-JMP from spell-handler parents to run the spell-finale (composite frame + animate projectiles) and then pop the parent's saved registers + return.
+fd2_composite_then_animate_projectiles @ 0x21190  (no CALL; 6 jump-in entries)
 
-Body (0x21190..0x2119f):
-  fd2_composite_battle_frame(0);
-  fd2_animate_spell_projectile_paths();
-Shared epilogue (0x211a0..0x211a3):
-  POP EBP / POP EDI / POP ESI / POP EBX / RET
+Shared tail of six spell workers with the same frame (EBX, ESI, EDI, EBP
+saved, no stack locals). It is not a C function of its own: it runs on the
+frame of the function that jumped in and returns to that function's caller.
 
-Takes no args (Watcom signature param_count=0). All entry points are tail-JMP, not CALL — parent pushed EBX/ESI/EDI/EBP in its own prologue and tail-jumps here to share both the finale code AND the register restore. Direct CALL would crash because the POPs would unwind the caller's regs that were never pushed.
+  0x21190  PUSH 0 / CALL fd2_composite_battle_frame / ADD ESP,4
+  0x2119A  CALL fd2_animate_spell_projectile_paths
+  0x2119F  POP EBP / POP EDI / POP ESI / POP EBX / RET
 
-Tail-JMP entry sites (6):
-  0x2116c (JGE) fd2_apply_attack_spell_damage
-  0x21204 (JMP) fd2_cast_group_hp_heal_spell
-  0x2128e (JGE) fd2_execute_offensive_targeted_spell
-  0x21320 (JGE) fd2_execute_offensive_targeted_spell_variant_b
-  0x2141e (JGE) fd2_execute_offensive_full_screen_flash_spell
-  0x21b94 (JMP) fd2_dispatch_variant_b_cast
+No parameters and no return value (EAX is what
+fd2_animate_spell_projectile_paths leaves there).
 
-System=battle (spell-finale + shared epilogue helper).
+Entered from:
+  0x2116C JGE  fd2_apply_attack_spell_damage
+  0x21204 JMP  fd2_cast_group_hp_heal_spell
+  0x2128E JGE  fd2_execute_offensive_targeted_spell
+  0x21320 JGE  fd2_execute_offensive_targeted_spell_variant_b
+  0x2141E JGE  fd2_execute_offensive_full_screen_flash_spell
+  0x21B94 JMP  fd2_execute_variant_b_heal_cast
+
+src/ has no definition: each entering function writes the two calls as its
+own ending (rebuild_info/records/ghidra/no_src.tsv).
 
 === 000211a4 [PLATE]
-Group HP heal spell effect.
+fd2_cast_group_hp_heal_spell @ 0x211A4  (2 callers)
 
-Params (Ghidra-named):
-  caster_idx (param_1) = caster runtime_char idx
-  n_targets  (param_2) = target count
-  targets    (param_3) = byte array of target char indices
-  heal_base  (param_4) = base heal amount
+HP recovery of base_heal on a group of targets, shown with the animations
+of 治療術 (SPELL_HEAL) and without any MP cost.
 
-Body:
-  CHK(0x24)
-  fd2_animate_spell_impact_per_target(caster_idx, 0xD, n_targets, targets);       // 0xD = heal sparkles sprite id
-  fd2_animate_status_effect_overlay_flicker(caster_idx, 0xD, n_targets, targets);
-  for (iter = 0; iter < n_targets; iter++):
-    heal_amount = fd2_apply_hp_heal_and_award_xp(targets[iter], heal_base);       // applies HP delta + XP credit
-    fd2_show_damage_number(heal_amount, 0x69='i', targets[iter]);                  // 'i' = heal indicator sprite
-  fd2_composite_then_animate_projectiles();   // shared finale wrapper
-  return;
+  caster_idx         runtime_char index of the caster; only passed on to
+                     the two animations.
+  target_count       number of entries in the target array; the loop
+                     compares it signed (0x21202 JL).
+  target_idx_array   address of the byte array of target runtime_char
+                     indices.
+  base_heal          base amount passed to fd2_apply_hp_heal_and_award_xp
+                     for every target.
 
-Callers (2):
-  fd2_apply_use_effect_dispatch  @ 0x20C6F (effects 5/D — HP heal items / spells)
-  fd2_execute_summon_spell_cast  @ 0x27FC9 (summon-spell branch that includes heal)
+Plays the impact animation and the status overlay flicker of SPELL_HEAL
+(the spell id selects the animation; this function has no spell of its
+own), then for every target lets fd2_apply_hp_heal_and_award_xp heal it
+and credit the EXP, and shows the amount it returns (the heal before the
+hp_max cap) as a number in the green digits. Ends by composing the
+battle frame and running the queued spell projectile paths. It does not
+clear data_fd2_battle_spell_aoe_count_and_fx_queue_idx.
 
-Used by Cure / Heal-line spells affecting multiple targets. System=battle.
+The tail is the shared one at 0x21190 (0x21204 JMP).
+
+Callers: fd2_apply_use_effect_dispatch (0x20CE0, item use effects
+USE_EFFECT_HEAL_HP and USE_EFFECT_HEAL_HP_KEEP_ITEM, base_heal = the
+item's use parameter) and fd2_execute_summon_spell_cast (0x285ED,
+base_heal = SUMMON_SYLPH_HEAL_BASE: the recovery of the 風妖精 summon).
 
 === 00021206 [PLATE]
 spell_handler_id_0_via_targeted_blink — dispatch thunk for spell_id=0, also serves as shared-tail entry for spell_id 1/2/3/8 sibling thunks.
@@ -6977,65 +6991,49 @@ Params: caster_unit_id, num_targets, target_id_array (byte[]).
 System=battle (spell dispatch with shared-tail).
 
 === 00021227 [PLATE]
-execute_offensive_targeted_spell — generic offensive spell worker using BLINK-OVERLAY animation variant.
+fd2_execute_offensive_targeted_spell @ 0x21227  (1 caller)
 
-Body (CHK(0x24), 50 inst, body ends at 0x212B7):
-  Watcom prologue: PUSH EBX/ESI/EDI/EBP, MOV EDI=spell_id ([ESP+0x18]), MOV EBP=n_targets ([ESP+0x1c])
-  spell_aoe_target_count = 0;
-  fd2_animate_spell_impact_per_target(caster, spell_id, n_targets, p_targets);
-  fd2_animate_spell_overlay_blink(caster, spell_id, n_targets, p_targets);
-  fd2_deduct_caster_mp(caster, spell_id);
-  for (iVar3 = 0; iVar3 < n_targets; iVar3++):
-    target_id = p_targets[iVar3];
-    damage = fd2_calc_magic_damage(target_id, spell_id);
-    if (damage == 0): fd2_show_miss_indicator(target_id);
-    else:             fd2_show_damage_number(damage, 0x5E='^', target_id);
-  // loop exit at 0x2128E JGE → tail-jumps to fd2_composite_then_animate_projectiles @ 0x21190
-  // (which calls composite_battle_frame(0) + animate_spell_projectile_paths + RET).
-  // This function has NO explicit RET — exit path is the JGE-to-tail-jump.
+Casting of an attack spell whose targets blink in the spell's tint
+(火炎術, 烈炎術, 炎龍術, 天火術, 聖光彈).
 
-Params (Ghidra-named): param_1=caster, param_2=spell_id, param_3=n_targets, caster_unit_id=p_targets (byte ptr).
-  Note: 4th Ghidra var "caster_unit_id" is misleading — actually the target id array pointer (caller pushes the byte-array pointer there).
+  caster_idx         runtime_char index of the caster.
+  spell_id           the spell cast.
+  target_count       number of entries in the target array; the loop
+                     compares it signed (0x2128E JGE).
+  target_idx_array   address of the byte array of target runtime_char
+                     indices.
 
-Sibling worker: fd2_execute_offensive_full_screen_flash_spell @ 0x213B7 (identical algo with overlay_blink → full_screen_flash swap).
+Clears data_fd2_battle_spell_aoe_count_and_fx_queue_idx (the queue of
+effects fd2_animate_spell_projectile_paths plays at the end), plays the
+impact and blink animations of the spell, deducts the spell's MP from
+the caster, then for every target lets fd2_calc_magic_damage roll the
+damage and subtract it from HP: a return of 0 shows the miss indicator,
+any other value is shown as a number in the white digits. Ends by
+composing the battle frame and running the queued projectile paths.
 
-Direct caller (only one — see xrefs): fd2_spell_handler_id_0_via_targeted_blink @ 0x21206 (CALL @ 0x2121E).
-Sibling thunks 0x2134B (id=1) / 0x21364 (id=2) / 0x2137D (id=3) / 0x21494 (id=8) do NOT call this fn directly — they JMP into 0x21206's body at 0x2121A (sharing 0x21206's PUSH-arg-4 + CALL 0x21227 + cleanup + RET tail). See 0x21206 plate for the multi-entry / shared-tail structure.
+The tail is the shared one at 0x21190 (0x2128E JGE).
+fd2_execute_offensive_targeted_spell_variant_b is a second copy of this
+function, and fd2_execute_offensive_full_screen_flash_spell differs only
+in the second animation.
 
-System=battle (spell worker).
+Caller: fd2_spell_handler_id_0_via_targeted_blink (0x2121E), the handler
+of SPELL_FIRE, whose code the handlers of SPELL_BLAZE,
+SPELL_FLAME_DRAGON, SPELL_SKYFIRE and SPELL_HOLY_BOLT jump into after
+pushing their own spell id.
 
 === 000212b9 [PLATE]
-fd2_execute_offensive_targeted_spell_variant_b @ 0x212B9 (0 callers).
+fd2_execute_offensive_targeted_spell_variant_b @ 0x212B9  (no callers)
 
-DEAD CODE / orphan clone of fd2_execute_offensive_targeted_spell @ 0x21227.
-The two function bodies are byte-identical (all 6 basic-block hashes match);
-0x212B9 has no callers and no xrefs, and is NOT in the 24-entry spell dispatch
-table @ 0x51D01 (only 0x21227 is the live blink-overlay worker). Watcom emitted
-this second physical copy (duplicate translation unit / dead source kept by the
-linker), so a faithful rebuild must keep both copies present at distinct
-addresses. The "_variant_b" suffix denotes a second placement, not a semantic
-variant: identical algorithm, identical operands.
+A second copy of fd2_execute_offensive_targeted_spell: the instructions
+are the same one for one, only 0x92 bytes further on. Nothing calls it
+and its address is in no table (no reference to 0x212B9 in the program),
+so it never runs. The source writes the function out again in full
+(original_compiler.md: two functions with the same content, each written
+once); the "variant_b" in its name means the second copy, not a
+different behaviour.
 
-Body (CHK(0x24), 50 inst, ends at 0x21349; no explicit RET -- exit via JGE
-0x21320 into the Pattern-A shared epilogue @ 0x21190):
-  data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;
-  fd2_animate_spell_impact_per_target(caster, spell_id, n_targets, p_targets);
-  fd2_animate_spell_overlay_blink(caster, spell_id, n_targets, p_targets);
-  fd2_deduct_caster_mp(caster, spell_id);
-  for (iter = 0; iter < n_targets; iter++):
-    damage = fd2_calc_magic_damage(p_targets[iter], spell_id);
-    if (damage == 0) fd2_show_miss_indicator(target_id);
-    else             fd2_show_damage_number(damage, 0x5E, target_id);
-  // JGE-tail-jump to 0x21190 = fd2_composite_battle_frame(0) +
-  //                            fd2_animate_spell_projectile_paths()
-
-damage is the per-target return of fd2_calc_magic_damage: asm 0x21331 CALL
-leaves it in EAX, 0x21336 ADD ESP,8 / 0x21314 PUSH EAX forward it straight into
-fd2_show_damage_number (no EAX clobber between TEST and PUSH), so the inner
-return IS the displayed number.
-
-Params: caster, spell_id, n_targets, p_targets (target-id byte array).
-System=battle (dead clone of blink-overlay spell worker @ 0x21227).
+Parameters and steps as in fd2_execute_offensive_targeted_spell; the
+tail is the shared one at 0x21190 (0x21320 JGE).
 
 === 0002134b [PLATE]
 spell_handler_id_1_via_targeted_blink — dispatch entry for spell_id=1, body shares the tail of 0x21206.
@@ -7122,30 +7120,35 @@ Params: caster_unit_id, num_targets, target_id_array (byte[]).
 System=battle (spell dispatch with shared-tail).
 
 === 000213b7 [PLATE]
-execute_offensive_full_screen_flash_spell — generic offensive spell worker using FULL-SCREEN-FLASH animation variant.
+fd2_execute_offensive_full_screen_flash_spell @ 0x213B7  (1 caller)
 
-Body (CHK(0x24), 50 inst, body ends at 0x21447):
-  Watcom prologue: PUSH EBX/ESI/EDI/EBP, MOV EDI=spell_id ([ESP+0x18]), MOV EBP=n_targets ([ESP+0x1c])
-  spell_aoe_target_count = 0;
-  fd2_animate_spell_impact_per_target(caster, spell_id, n_targets, p_targets);
-  fd2_animate_spell_full_screen_flash(caster, spell_id, n_targets, p_targets);
-  fd2_deduct_caster_mp(caster, spell_id);
-  for (iVar3 = 0; iVar3 < n_targets; iVar3++):
-    damage = fd2_calc_magic_damage(p_targets[iVar3], spell_id);
-    if damage == 0: fd2_show_miss_indicator(p_targets[iVar3]);
-    else: fd2_show_damage_number(damage, 0x5E='^', p_targets[iVar3]);
-  // loop exit at 0x2141E JGE → tail-jumps to fd2_composite_then_animate_projectiles @ 0x21190
-  // (which calls composite_battle_frame(0) + animate_spell_projectile_paths + RET).
-  // This function has NO explicit RET — exit path is the JGE-to-tail-jump.
+Casting of an attack spell that shows the two-frame flash animation
+(電擊術, 落雷術, 轟雷術, 神雷術).
 
-Params (Ghidra-named): param_1=caster, param_2=spell_id, param_3=n_targets, caster_unit_id=p_targets (byte ptr).
-  Note: 4th Ghidra var "caster_unit_id" is misleading — actually the target id array pointer.
+  caster_idx         runtime_char index of the caster.
+  spell_id           the spell cast.
+  target_count       number of entries in the target array; the loop
+                     compares it signed (0x2141E JGE).
+  target_idx_array   address of the byte array of target runtime_char
+                     indices.
 
-Sibling worker: fd2_execute_offensive_targeted_spell @ 0x21227 (identical algo with full_screen_flash → overlay_blink swap).
+Clears data_fd2_battle_spell_aoe_count_and_fx_queue_idx (the queue of
+effects fd2_animate_spell_projectile_paths plays at the end), plays the
+impact and flash animations of the spell, deducts the spell's MP from
+the caster, then for every target lets fd2_calc_magic_damage roll the
+damage and subtract it from HP: a return of 0 shows the miss indicator,
+any other value is shown as a number in the white digits. Ends by
+composing the battle frame and running the queued projectile paths.
 
-Direct caller (only one — see xrefs): fd2_spell_handler_id_4_via_full_screen_flash @ 0x21396 (CALL @ 0x213AE). Sibling thunks 0x21449 (id=5) / 0x21462 (id=6) / 0x2147B (id=7) do NOT call this fn directly — they JMP into 0x21396's body at 0x213AA (sharing the PUSH-arg-4 + CALL 0x213B7 + cleanup + RET tail). See 0x21396 plate for the multi-entry / shared-tail structure.
+The same steps as fd2_execute_offensive_targeted_spell except the second
+animation (fd2_animate_spell_full_screen_flash instead of
+fd2_animate_spell_overlay_blink). The tail is the shared one at 0x21190
+(0x2141E JGE).
 
-System=battle (spell worker).
+Caller: fd2_spell_handler_id_4_via_full_screen_flash (0x213AE), the
+handler of SPELL_SHOCK, whose code the handlers of SPELL_THUNDERBOLT,
+SPELL_THUNDERCLAP and SPELL_DIVINE_THUNDER jump into after pushing their
+own spell id.
 
 === 00021449 [PLATE]
 spell_handler_id_5_via_full_screen_flash — dispatch entry for spell_id=5, body shares the tail of 0x21396.
@@ -7449,30 +7452,33 @@ Params: caster_unit_id, num_targets, target_id_array.
 System=battle (spell dispatch with shared-tail, variant-B path).
 
 === 00021b18 [PLATE]
-dispatch_variant_b_cast — variant-B spell executor (heal-style worker). Used by cast_spell_0d_variant_b @ 0x21AD9 family (ids 0xD/0xE/0xF/0x10 reach this fn via 0x21AD9's shared-tail).
+fd2_execute_variant_b_heal_cast @ 0x21B18  (1 caller)
 
-Body (CHK(0x24), 43 inst, 4 BB, body 0x21B18..0x21B94):
-  Watcom prologue: PUSH EBX/ESI/EDI/EBP, MOV EDI=spell_id (param_2 via [ESP+0x18]), MOV EBP=n_targets (param_3 via [ESP+0x1c]); p_targets (param_4) base is reloaded into EBX inside the per-target loop (0x21B6E MOV EBX,[ESP+0x24]).
-  spell_aoe_target_count = 0;
-  fd2_animate_spell_impact_per_target(caster, spell_id, n_targets, p_targets);     // per-target impact animation
-  fd2_animate_status_effect_overlay_flicker(caster, spell_id, n_targets, p_targets);  // 2nd-pass status overlay (NOT blink — distinct from offensive worker @ 0x21227)
-  fd2_deduct_caster_mp(caster, spell_id);
-  for (ESI = 0; ESI < n_targets; ESI++):
-    target_id = p_targets[ESI];                                                     // EBX=p_targets reloaded here; EAX=p_targets[ESI]
-    heal_amount = fd2_apply_heal_spell_to_target(target_id, spell_id);              // arg2=EDI=spell_id; returns heal amount
-    fd2_show_damage_number(heal_amount, 0x69='i', target_id);                        // 'i' = heal/info indicator
-  // exit at 0x21B94 JMP 0x21190 → tail-jumps to fd2_composite_then_animate_projectiles
-  // (which calls composite_battle_frame(0) + animate_spell_projectile_paths + RET).
-  // NO explicit RET in this fn.
+Casting of an HP recovery spell (治療術, 回復術, 再生術, 神恩術).
 
-Params (caller sig): param_1=caster, param_2=spell_id, param_3=n_targets, param_4=p_targets. (Ghidra auto-named the 4th local "caster_idx" — that name is misleading; it is the p_targets pointer.) Register binding: EDI=spell_id, EBP=n_targets, EBX(loop)=p_targets base.
+  caster_idx         runtime_char index of the caster.
+  spell_id           the spell cast.
+  target_count       number of entries in the target array; the loop
+                     compares it signed (0x21B92 JL).
+  target_idx_array   address of the byte array of target runtime_char
+                     indices.
 
-Variant-B pattern: shared by spell_id 0xD / 0xE / 0xF / 0x10 (all paired with fd2_play_variant_b_slide_pre_effect for the pre-cast animation). Distinct from offensive A-variant @ 0x21227 which uses fd2_calc_magic_damage instead of fd2_apply_heal_spell_to_target.
+Clears data_fd2_battle_spell_aoe_count_and_fx_queue_idx (the queue of
+effects fd2_animate_spell_projectile_paths plays at the end), plays the
+impact animation and the status overlay flicker of the spell, deducts
+the spell's MP from the caster, then for every target lets
+fd2_apply_heal_spell_to_target heal it by the spell's recovery power and
+shows the amount it returns (the heal before the hp_max cap) as a number
+in the green digits. Ends by composing the battle frame and running the
+queued projectile paths.
 
-Direct caller (xrefs): fd2_cast_spell_0d_variant_b @ 0x21AD9 (CALL @ 0x21B0F).
-Sibling thunks 0x21B99 (id=0xE) / 0x2211C (id=0xF) / 0x22153 (id=0x10) reach via 0x21AD9's shared-tail at 0x21B0B.
+The original ends with a JMP (0x21B94) into the tail at 0x21190 that the
+spell workers of src/spell/spelleff.c share; written here as this
+function's own two calls.
 
-System=battle (spell worker, variant-B / heal path).
+Caller: fd2_cast_spell_0d_variant_b (0x21B0F), the handler of SPELL_HEAL,
+whose code the handlers of SPELL_RECOVER, SPELL_REGENERATE and
+SPELL_DIVINE_GRACE jump into after pushing their own spell id.
 
 === 00021b99 [PLATE]
 cast_spell_0e_variant_b — dispatch entry for spell_id 0xE (14), shares the tail of 0x21AD9.
