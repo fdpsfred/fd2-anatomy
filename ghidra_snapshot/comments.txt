@@ -1110,33 +1110,30 @@ Body:
 Used by UI flows that focus camera on a char: attack target preview, status query, AI turn focus.
 
 === 00012dac [PLATE]
-fd2_wait_for_input_v2 → char scancode — block until keyboard input, with palette-cycle anim + battle-frame redraw per BIOS tick.
+fd2_wait_for_input_v2 @ 0x12DAC
 
-Body:
-  __CHK(0x18);
+Waits for a key on the battle map and returns its scan code (enum
+bios_scancode, zero-extended to int).
 
-  // Idle loop with anim tick:
-  while (!fd2_check_keyboard_buffer_nonempty()):
-    fd2_update_palette_cycle_anim();
-    if (_DAT_0000046C != last_tick):                          // BIOS tick changed
-      fd2_composite_battle_frame(0);                           // redraw
-      last_tick = _DAT_0000046C;
+While the BIOS keyboard buffer is empty, every pass of the polling loop
+advances the palette-cycle animation and, when the BIOS timer tick differs
+from the tick of the last redraw, redraws the battle frame with
+fd2_composite_battle_frame. Unlike fd2_wait_for_input_with_idle, the tick
+of the last redraw is a local (ESI in the original), so it does not
+survive the call.
 
-  // Read raw scancode via BIOS int 0x16 fn 0x10 (any-key wait, extended scancodes):
-  key_input_mode = 0x10;
-  int386(0x16, &last_key_pressed, &last_key_pressed);
+last_tick is not assigned before the first comparison: the original
+pushes ESI and compares the tick with it (0x12DB7, 0x12DCE) before it
+first writes it (0x12DE1), so the first pass compares with whatever the
+caller left in ESI. The only caller, fd2_wait_for_action_target_input,
+keeps its option index there; the rebuild compiles to the same register
+use on both sides. When that index equals the tick, the first redraw
+waits for the next tick.
 
-  // Scancode normalisation:
-  if (key_input_mode == 0xE0  ||  key_input_mode == 0x52):
-    key_input_mode = 0x1C;                                     // PgUp / numpad-Insert → Enter
-  if (key_input_mode == 0x53):
-    key_input_mode = 0x01;                                     // Delete → Esc
-
-  return key_input_mode;
-
-Tick-state local (last_tick) is held in ESI but is SEEDED from the INCOMING ESI on entry (= the sole caller's target_iter, an arbitrary option index 0..n_options-1), NOT a preserved tick. ESI is PUSH/POP-saved (00012db7 PUSH ESI / 00012e35 POP ESI), so the updated tick is restored to its entry value on RET and nothing is propagated back to the caller. Unlike fd2_wait_for_input_with_idle @ 00011aa8 (which persists tick state across calls via globals 0x539F0/0x539F2), v2 tracks the redraw tick per-call. The seed value only affects whether fd2_composite_battle_frame(0) fires on the first idle-loop iteration before the first BIOS-tick change — display + palette-anim only (advances chapter/cycle palette counters), self-syncs to the real tick thereafter; no effect on return value, game state, RNG, or save data.
-
-Caller: fd2_wait_for_action_target_input.
+Once a key is waiting it is read with INT 16h AH=10h through the shared
+REGS block data_fd2_input_int16_regs, and the scan code the BIOS leaves in
+AH is folded: keypad Enter and Insert become Enter, Delete becomes Esc.
+The folded code also stays in the AH byte of the REGS block.
 
 === 00012e38 [PLATE]
 fd2_read_tile_attribute_at_pos @ 0x12E38

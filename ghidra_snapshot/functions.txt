@@ -221,8 +221,9 @@
     var ESI:4 | /int | roster_idx
 00012cea | 0x91 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_pan_cursor_to_tile_animated(int target_x, int target_y)
 00012d7b | 0x31 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_pan_cursor_to_char(uint param_1)
-00012dac | 0x8c | __cdecl | USER_DEFINED | 0x0 | - | - | char __cdecl fd2_wait_for_input_v2(void)
+00012dac | 0x8c | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_wait_for_input_v2(void)
     var EAX:4 | /uint | tick_or_ret
+    var EAX:4 | /undefined4 | key_waiting
     var ESI:4 | /uint | last_tick
 00012e38 | 0x72 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_read_tile_attribute_at_pos(uint x, uint y, tile_info * info)
     var BX:2 | /ushort | tile_id
