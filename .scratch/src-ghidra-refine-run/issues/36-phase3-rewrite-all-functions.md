@@ -150,3 +150,12 @@ Blocked by: 35
     - 問題帳本第 40 則（`5b5eb930`、`b264c7f5`）：`unit_scope.py` 只依機器碼比對判定單元測試要不要跑。`fd2_resolve_terrain_for_aoe_targets` 的單位把原型的回傳型別改成 `uint32`，`tests/testglob.c` 的同名替身仍是 `char`，測試建置編譯不過，而判定是 `SKIP`，主線的單元測試建置從那次合併起就壞了。替身已改正；判定加一條：checkout 相對於 base 改了 `src/include/` 或 `tests/` 的測試建置輸入時也是 `RUN`。修正後主線 `build_test.py` 30 個通過、0 個失敗，已合併單位不需要重看。
     - 問題帳本第 41 則（`617ce582`、`866ad9db`）：關卡沒有檢查逐筆歸類紀錄的 `target` 與資料物件紀錄「## 紀錄對應」是否一致，也沒有執行 `renames.py`。三個已合併單位改寫後留下六筆不一致（classify 與 src/ 相符，資料物件紀錄是舊寫法），詞彙補充請求套用時執行 `transcribe.py --write` 會把它們改回去；另有一則 classify 註記引用已不存在的區域變數名。七處都已在主線改正；`transcribe.py` 加 `--settled`，`verification.md` 第 2 項與改寫者的提示要求 `transcribe.py --complete --settled` 與 `renames.py` 結束碼 0。已合併單位不需要重看（主線 9374 筆全部一致，兩種點名 0 失敗）。
     - 問題帳本第 42 則（`866ad9db`）：平行的改寫者把關卡的輸出寫到 session 共用的 scratchpad，同名的 log 互相覆寫（實例：`variant_d` 的 `wgd.log` 被 `variant_a` 覆寫）。改寫者的提示規定輸出寫在自己 worktree 的 `workspace/`；`variant_a` 的說明要求它重跑整局差分與 golden。掃描各批的 agent 紀錄，十四批中十一批有兩個以上的 agent 用過同一個 scratchpad 檔名（是否同時不得而知）。已合併單位不要求重看是編排者的判斷：建置與機器碼比對由送件與合併佇列重做，點名在主線重跑為 0 失敗，整局差分與 golden 若有被讀錯的結果，會在合併數 200 的里程碑（完整案例集與全部 golden 場景）顯現；里程碑失敗時依它指出的函式要求重看。
+- 使用者決定（2026-12-13）：
+  - 同意「第 2 層不分路徑」（`verification.md` 第 2 項第 4 點，`f505782f`）：單位自己改寫的計算類函式走快速通道時也要有 `records/emulation/` 規格並跑過第 2 層。
+  - 接受 `tools/emu` 對只有一邊寫到快照 RAM 之外野位址的情形只計數、不判定失敗（帳本第 39 則的修正）；之後有單位出現兩邊計數不同的實例時，再決定要不要改成判定失敗。
+  - 帳本第 42 則不另外在主線跑完整案例集，由合併數 200 的里程碑涵蓋。
+- 第十四批（2026-12-13～14，Opus 5.5、medium，`limit` 50、`halt: strict`）：派滿 50 個單位，全部合併並對齊，沒有流程問題、沒有放棄的單位，累計已合併、已對齊各 221。接手了上一批停在 worktree 的五個單位；三個單位提出詞彙補充請求並經審核。沒有單位停在 worktree。
+  - 里程碑（合併數 207 時執行，`03f66a34`）：區塊涵蓋率版與正式建置各跑完整案例集 143 個，判定過的檢查點全部與原版一致；golden 五個場景全部通過；單元測試 30 個通過、0 個失敗。帳本第 42 則擔心的情形（已合併單位讀到別的單位的整局差分或 golden 結果）在前 207 個單位上沒有留下行為差異。
+  - 耗用：196 個 agent、3 億 7,570 萬 token（含快取讀取）、牆鐘 45,656 秒；50 個單位平均約 740 萬，低於停下門檻 1,600 萬。超過 1,600 萬的單位有五個：`fd2_tick_summon_spell_setup_pre_animation_8slot` 3,030 萬、`fd2_apply_attack_spell_damage` 2,090 萬、`fd2_ai_score_physical_attack` 1,860 萬、`fd2_tick_summon_anim_variant_a_6slot` 1,690 萬、`fd2_tick_summon_spell_animation_state` 1,660 萬。
+  - 一則只關係單位的回報（問題帳本第 43 則，未修正）：`fd2_close_status_screen_with_slide_out` 的改寫者指出函式名與 asm 不符（關閉的是下方肖像對話框，不是狀態畫面），沒有提出詞彙補充請求。已要求這個單位重看：下一批的改寫者依 asm 確認後提出請求，由審核者決定。
+  - 依第 35 張的放量規則，派滿 50 個而沒有停下，下一批改用 `limit` 100、`halt: repeat`。
