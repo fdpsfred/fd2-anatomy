@@ -2640,14 +2640,16 @@
     var EBX:4 | /uint | pSlot_addr
     var ECX:4 | /uint | tmp_ecx
     var EDX:4 | /uint | tmp_edx
-00030437 | 0x119 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_save_slot_grid(uint param_1, uint param_2, uint param_3)
-    var DI:1 | /byte | border_glyph
-    var EAX:4 | /uint | chapter_id_byte
-    var EAX:4 | /uint | chap_intro_sprite
-    var EBP:4 | /uint | row_off_or_sprite
+00030437 | 0x119 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_save_slot_grid(uint highlight_slot, uint surface_offset, uchar * sav_decrypted_buf)
+    var DI:1 | /byte | fill_color
+    var EAX:4 | /uint | chapter_id
+    var EAX:4 | /uint | title_page
+    var EBP:4 | /uint | row_pos
+    var EBP:4 | /undefined4 | text_pos
     var EBX:4 | /uint | slot_iter
-    var ESI:4 | /uint | slot_addr_or_sprite
-    var HASH:79fcc408473:4 | /uint | name_dst_buf
+    var ESI:4 | /uint | slot
+    var HASH:3fda9ff397:4 | /undefined4 | text_page
+    var HASH:79fcc408473:4 | /uint | slot_row_off
 00030550 | 0x1df | __cdecl | USER_DEFINED | 0x0 | - | - | menu_select_result __cdecl fd2_save_slot_selector_ui(uint param_1, uint param_2)
     var AL:1 | /byte | input_byte
     var EAX:4 | /uint | pBuf_alloc

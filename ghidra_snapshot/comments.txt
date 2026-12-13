@@ -13392,64 +13392,30 @@ fd2_save_current_state_to_slot @ 0x30012. Called by fd2_run_chapter_intro_menu_t
 System=save_load (FD2.SAV slot → live globals + portrait-cache rebuild + chapter-meta refresh).
 
 === 00030437 [PLATE]
-fd2_render_save_slot_grid(uint highlight_slot, uint surface_offset, byte *sav_decrypted_buf) -> void  [__cdecl]
+fd2_render_save_slot_grid @ 0x30437  (1 caller)
 
-Render the 4-slot SAVE-SLOT grid — per-slot "Slot N" header + chapter title (or "EMPTY"
-sentinel) with selection highlight. Reads the decrypted FD2.SAV buffer to determine each
-slot's chapter id.
+Draws the SAVE_SLOT_COUNT rows of the save / load slot picker. Sole
+caller: fd2_save_slot_selector_ui @ 0x30550, from two call sites: once
+into its compose buffer when the picker opens (0x305FD) and once onto
+the screen (SCREEN_BASE) after every cursor move (0x306CF).
 
-Used by fd2_save_slot_selector_ui @ 0x30550 (slot picker for both save and load flows).
+highlight_slot is the caller's cursor: that row is drawn with glyph
+fill DIALOG_TEXT_SELECTED_FILL_COLOR, the others with
+DIALOG_TEXT_FILL_COLOR. surface_offset is the top-left of the
+SCREEN_PITCH-wide target. sav_decrypted_buf is the decrypted FD2.SAV
+buffer; row n reads the chapter byte of slot record n
+(save_slot_record at SAVE_SLOT_AREA_OFFSET + n * SAVE_SLOT_SIZE).
 
-=== Per-slot render (slot_iter = 0..3) ===
-
-  highlight_glyph = (slot_iter == highlight_slot) ? 0xC9 : 0xCD
-  display_slot_number @ [0x53AE1] = slot_iter + 1                  // 1-indexed display
-  row_off = surface_offset + (slot_iter * 0x13 + 0x77) * 0x140
-
-  // "Slot N" header (sprite id 0x225 from FDTXT):
-  fd2_display_dialog_scene(_all_game_text, 0x225, row_off + 0x0A,
-                            0x140, highlight_glyph, 0x4C, 0, 0, 0)
-
-  // Read chapter id stored in this slot:
-  slot_chapter_id = sav_decrypted_buf[0x312B + slot_iter * 0xA28 + 0xA00]
-                                                                   // 0x312B = SAV header size
-                                                                   // 0xA28 = per-slot stride
-                                                                   // +0xA00 = chapter byte offset
-
-  if slot_chapter_id == 0xFF:                                       // empty slot sentinel
-    // shared tail renders "EMPTY" sprite (sprite 0x202) at row_off + 0x58:
-    fd2_display_dialog_scene(_all_game_text, 0x202, row_off + 0x58,
-                              0x140, highlight_glyph, 0x4C, 0, 0, 0)
-  else:
-    // chapter intro icon (sprite id = chapter_id + 0x202) at row_off + 0x28:
-    fd2_display_dialog_scene(_all_game_text, slot_chapter_id + 0x202, row_off + 0x28,
-                              0x140, highlight_glyph, 0x4C, 0, 0, 0)
-    // shared tail renders chapter title (sprite id = chapter_id + 0x226) at row_off + 0x82:
-    fd2_display_dialog_scene(_all_game_text, slot_chapter_id + 0x226, row_off + 0x82,
-                              0x140, highlight_glyph, 0x4C, 0, 0, 0)
-
-=== Globals touched ===
-
-[0x53AE1]  display_slot_number    Reset per-iteration; consumed by the dialog text formatter (slot
-                                    number rendered into the header text via the literal-number op).
-[0x53A7D]  _all_game_text          FDTXT.DAT source for "Slot N" + chapter title strings.
-
-=== Save-slot binary layout (per slot, 0xA28 bytes) ===
-
-  +0x000 .. +0x9FF   per-slot map_terrain_buffer dump (0xA00 bytes)
-  +0xA00             bChapter (0xFF = empty)
-  +0xA01             bMember_count
-  +0xA02 .. +0xA05   uint32 Party gold
-  +0xA06             tile_anim_lookup_table[0x14]
-  +0xA07             game_speed_flag
-  +0xA08             bgm_enabled_flag
-  +0xA09             sfx_enabled_flag
-  +0xA0A .. +0xA27   reserved
-
-  4 slots × 0xA28 = 0x28A0 bytes; SAV header = 0x312B; total = 0x59CB.
-
-System=ui_menu (save-slot grid renderer; reads decrypted SAV to show per-slot chapter
-or EMPTY sentinel; companion to slot selector at 0x30550).
+Row n has its top at y = 0x77 + n * 0x13 and shows, all in FDTXT
+entry 0 (data_fd2_all_game_text_ptr):
+  - the slot number n + 1 at x = 0x0A: page GAME_TEXT_SAVE_SLOT_NUMBER
+    prints data_fd2_dialog_last_action_value_param through
+    DIALOG_OP_EMBED_NUMBER;
+  - an empty slot (chapter byte SAVE_SLOT_EMPTY): the text
+    GAME_TEXT_NO_SAVE_RECORD at x = 0x58;
+  - otherwise the chapter title (page chapter_id +
+    GAME_TEXT_CHAPTER_TITLE_BASE) at x = 0x28 and the place name (page
+    chapter_id + GAME_TEXT_CHAPTER_SUBTITLE_BASE) at x = 0x82.
 
 === 00030550 [PLATE]
 fd2_save_slot_selector_ui(byte *sav_decrypted_buf, uint manual_mode) -> int  [__cdecl]
