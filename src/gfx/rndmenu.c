@@ -687,43 +687,31 @@ void fd2_render_save_slot_grid(uint32 highlight_slot, uint32 surface_offset,
 /* ----------------------------------------------------------------
  * fd2_render_promote_members_grid @ 0x30A47  (1 caller)
  *
- * Render the church-revive candidate grid -- up to 3 visible chars in
- * a single column, each showing portrait + char name + archetype + job +
- * a per-job revive price (5-digit decimal). Used ONLY by the church-revive
- * picker; class promotion has its own grid fd2_render_promote_candidates_grid
- * @ 0x31019 (which shows the post-promotion target job instead of a price).
+ * Draws the member list of the church's revive panel: one column of up
+ * to MENU_PORTRAIT_ROW_VISIBLE_CELLS rows, each showing a fallen
+ * member's portrait, name, race and job and the revive price with a coin
+ * before it. Sole caller: fd2_revive_member_select_loop @ 0x30C22, which
+ * draws it into its slide-in buffer and redraws it on the screen after
+ * every cursor move. Class promotion draws its own list with
+ * fd2_render_promote_candidates_grid @ 0x31019.
  *
- * Sole caller: fd2_revive_member_select_loop @ 0x30C22 (the in-grid
- * Up/Down cursor loop of the church-revive picker), which passes the
- * candidate count, the compose surface, the highlight cursor index, and
- * the candidate index list.
+ * candidate_count members are listed in candidate_idx_list, a byte array
+ * of runtime_char indices; row i shows entry data_fd2_ui_menu_scroll_offset
+ * + i. The row whose list position equals highlight_idx (the caller's
+ * cursor) gets its text in DIALOG_TEXT_SELECTED_FILL_COLOR. surface_offset
+ * is the top-left of the SCREEN_PITCH-wide target (screen or buffer).
  *
- * Blink-frame mapping:
- *   blink_frame = (subframe_counter == 3) ? 1 : counter   // 0,1,2,3->0,1,2,1
- *
- * Visible cap: draw_count = min(candidate_count, 3).
- *
- * Per char (iter = 0..draw_count-1):
- *   char_idx = candidate_idx_list[scroll_offset + iter]
- *   row_off  = iter * 0x1A
- *   24x24 portrait bg-fill blit (blink variant):
- *     src = cache + cache[char_idx*0x30 + blink_frame*4]
- *     dst = (row_off+0x75)*0x140 + surface_offset + 0x0E
- *   fill_color = (scroll_offset + iter == highlight_idx) ? 0xC9 : 0xCD
- *   three FDTXT labels at text_col = surface_offset + (row_off+0x79)*0x140:
- *     char name : page = char.char_id        + 1,    pos = text_col + 0x28
- *     archetype : page = char.archetype_flag + 0x8C, pos = text_col + 0x82
- *     job name  : page = char.job_id         + 0x96, pos = text_col + 0xAF
- *   price + gold icon at price_y = surface_offset + (row_off+0x7D)*0x140:
- *     coin icon sprite 0x0F (menu atlas) at price_y + 0xDC
- *     price = char.level * cost_table[char.job_id - 1]   // int16 cost mult
- *     5-digit orange (colour 0x77) at price_y + 0xE4
- *
- * void __cdecl. EBX/ESI/EDI/EBP callee-saved; the __CHK(0x4C) stack-probe
- * prologue is compiler-injected and omitted here. The cost-table read is a
- * sign-extended int16 (MOVSX) indexed by job_id-1; the price multiply is a
- * signed int * level (the table values are all positive, so the low 32 bits
- * match an unsigned multiply either way).
+ * Row i has its top at y = 0x75 + i * MENU_LIST_ROW_HEIGHT:
+ *   - portrait at x = 0x0E, from the member's portrait cache slot (cache
+ *     slot = runtime_char index); the animation step 0,1,2,3 of
+ *     data_fd2_chapter_intro_dialog_subframe_anim_counter shows frames
+ *     0,1,2,1;
+ *   - on line y + 4: name (FDTXT page char_id + 1) at x = 0x28, race at
+ *     x = 0x82, job at x = 0xAF;
+ *   - on line y + 8: coin sprite MENU_SCREEN_SPRITE_GOLD at x = 0xDC and
+ *     the price, 5 yellow digits, at x = 0xE4. The price is level times
+ *     the job's entry of data_fd2_ui_per_job_revive_or_promote_cost_table,
+ *     the same price fd2_run_revive_menu_main charges.
  * ---------------------------------------------------------------- */
 void fd2_render_promote_members_grid(uint32 candidate_count,
                                      uint32 surface_offset,
@@ -732,15 +720,15 @@ void fd2_render_promote_members_grid(uint32 candidate_count,
 {
     uint32 blink_frame;
     uint32 draw_count;
-    uint32 iter;
+    uint32 row;
     uint32 char_idx;
     uint8  job_id;
     uint8  level;
-    uint32 row_off;
+    uint32 row_offset;          /* row * MENU_LIST_ROW_HEIGHT; the row top is 0x75 below */
     uint32 portrait_src;
-    uint8  fill_color;
-    uint32 text_col;
-    uint32 price_y;
+    uint8  text_color;
+    uint32 text_line;           /* row top + 4: name, race, job */
+    uint32 price_line;          /* row top + 8: coin and price */
     runtime_char *rt_chars;
 
     blink_frame = data_fd2_chapter_intro_dialog_subframe_anim_counter;
@@ -753,47 +741,56 @@ void fd2_render_promote_members_grid(uint32 candidate_count,
         draw_count = MENU_PORTRAIT_ROW_VISIBLE_CELLS;
     }
 
-    for (iter = 0; (rt_chars = data_fd2_battle_runtime_char_array_ptr,
-                    (int32)iter < (int32)draw_count); iter++) {
+    /* The runtime_char array pointer is read in the loop condition:
+     * reading it at the top of the body compiles differently, this form
+     * matches the original at 0x30B7D-0x30BA4. */
+    for (row = 0; (rt_chars = data_fd2_battle_runtime_char_array_ptr,
+                   (int32)row < (int32)draw_count); row++) {
         char_idx = (uint32)candidate_idx_list[data_fd2_ui_menu_scroll_offset
-                                              + iter];
+                                              + row];
         job_id = rt_chars[char_idx].job_id;
         level  = rt_chars[char_idx].level;
-        row_off = iter * MENU_LIST_ROW_HEIGHT;
+        row_offset = row * MENU_LIST_ROW_HEIGHT;
 
+        /* Offset-table entry blink_frame of cache slot char_idx
+         * (PORTRAIT_CACHE_SLOT_FRAME_COUNT entries of 4 bytes per slot). */
         portrait_src = *(int32 *)((uint32)data_fd2_portrait_sprite_cache
                                   + char_idx * 0x30 + blink_frame * 4)
                      + (uint32)data_fd2_portrait_sprite_cache;
         fd2_tile_blit_24x24_with_dialog_bg_fill(
             portrait_src,
-            (row_off + 0x75) * 0x140 + surface_offset + 0xe,
+            (row_offset + 0x75) * 0x140 + surface_offset + 0xe,
             SCREEN_PITCH);
 
-        fill_color = DIALOG_TEXT_FILL_COLOR;
-        if (data_fd2_ui_menu_scroll_offset + iter == highlight_idx) {
-            fill_color = DIALOG_TEXT_SELECTED_FILL_COLOR;
+        text_color = DIALOG_TEXT_FILL_COLOR;
+        if (data_fd2_ui_menu_scroll_offset + row == highlight_idx) {
+            text_color = DIALOG_TEXT_SELECTED_FILL_COLOR;
         }
 
-        text_col = surface_offset + (row_off + 0x79) * 0x140;
+        text_line = surface_offset + (row_offset + 0x79) * 0x140;
         fd2_display_dialog_scene(
             (uint32)data_fd2_all_game_text_ptr,
             rt_chars[char_idx].char_id + 1,
-            text_col + 0x28, SCREEN_PITCH, fill_color, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
+            text_line + 0x28, SCREEN_PITCH, text_color, DIALOG_TEXT_SHADOW_COLOR,
+            DIALOG_TEXT_BG_NONE, 0, 0);
         fd2_display_dialog_scene(
             (uint32)data_fd2_all_game_text_ptr,
             rt_chars[char_idx].race_id + GAME_TEXT_RACE_NAME_BASE,
-            text_col + 0x82, SCREEN_PITCH, fill_color, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
+            text_line + 0x82, SCREEN_PITCH, text_color, DIALOG_TEXT_SHADOW_COLOR,
+            DIALOG_TEXT_BG_NONE, 0, 0);
         fd2_display_dialog_scene(
             (uint32)data_fd2_all_game_text_ptr,
             rt_chars[char_idx].job_id + GAME_TEXT_JOB_NAME_BASE,
-            text_col + 0xaf, SCREEN_PITCH, fill_color, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
+            text_line + 0xaf, SCREEN_PITCH, text_color, DIALOG_TEXT_SHADOW_COLOR,
+            DIALOG_TEXT_BG_NONE, 0, 0);
 
-        price_y = surface_offset + (row_off + 0x7d) * 0x140;
+        price_line = surface_offset + (row_offset + 0x7d) * 0x140;
         fd2_blit_sheet_sprite_at_offset(
-            price_y + 0xdc, SCREEN_PITCH,
+            price_line + 0xdc, SCREEN_PITCH,
             (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, MENU_SCREEN_SPRITE_GOLD);
+        /* Job ids start at 1, the price table at job 1. */
         fd2_render_decimal_number_to_buffer(
-            price_y + 0xe4, SCREEN_PITCH,
+            price_line + 0xe4, SCREEN_PITCH,
             (int32)data_fd2_ui_per_job_revive_or_promote_cost_table[job_id - 1]
                 * (uint32)level,
             UI_SPRITE_DIGITS_YELLOW, 5);

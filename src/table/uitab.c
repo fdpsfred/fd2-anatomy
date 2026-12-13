@@ -94,7 +94,7 @@ const int32 data_fd2_ui_tactical_overview_team_colors_table[3] = { 0x20, 0x50, 0
  * Both readers compute the same price:
  *     price = char.bLevel * cost_table[char.bJob_id - 1]
  *   fd2_render_promote_members_grid @ 0x30A47 -- the price listed per
- *     candidate in the revive grid; renders it as an orange 5-digit decimal
+ *     candidate in the revive grid; renders it as 5 yellow digits
  *     beside a coin icon. Encodes the base directly: [job_id*2 + 0x5266B]
  *     with a separate DEC of job_id.
  *   fd2_run_revive_menu_main @ 0x30DC3 -- the price quoted in the "pay X

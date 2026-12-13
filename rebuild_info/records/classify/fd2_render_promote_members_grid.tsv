@@ -45,7 +45,7 @@ I:00030b3a:1	stride_part	畫面列距 0x140 的乘法分解：×5 後 SHL 6 得 
 S:00030b3d:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目的畫面或工作區的基底位址	00030b3d,00030b41	agent	3 次推入後 ESP 為入口 −0x30，+0x38 即入口 +8；加上列位移得 EBX = 價格列起點	
 D:00030b43:1	plain_value	金幣圖示的欄位移 0xDC（220 像素）	00030b43,00030b49,00030b4a	agent	畫面座標；LEA 結果以第 1 個參數（目的位址）傳給 fd2_blit_sheet_sprite_at_offset	
 I:00030b52:0	plain_value	fd2_render_decimal_number_to_buffer 第 5 個參數（顯示位數），值 5	00030b52,00030b74,00030b79	agent	5 次推入中第 1 個推入即第 5 個參數，0x30B79 ADD ESP,0x14 清除；位數 5 不走 callee 的 2／3 位溢位分支	
-I:00030b54:0	named_const	`UI_SPRITE_DIGITS_YELLOW`	00030b54,00030b74	agent	依 callee 紀錄第 4 個參數是 '0' 圖示的精靈索引，不是色盤索引；src/ 註解把 0x77 寫成顏色（orange colour 0x77），與 callee 紀錄不符 【中性寫法】fd2_render_decimal_number_to_buffer 第 4 個參數：數字圖示在 UI 精靈表中的基底索引 0x77（另一種顏色的數字）；src/ 寫成字面值 0x77，沒有具名常數	
+I:00030b54:0	named_const	`UI_SPRITE_DIGITS_YELLOW`	00030b54,00030b74	agent	依 callee 紀錄第 4 個參數是 '0' 圖示的精靈索引（黃色數字組 0x77～0x80），不是色盤索引 【中性寫法】fd2_render_decimal_number_to_buffer 第 4 個參數：數字圖示在 UI 精靈表中的基底索引 0x77（另一種顏色的數字）；src/ 寫成字面值 0x77，沒有具名常數	
 S:00030b56:R	local_var	框架 −0x18 的區域變數：`job_id` − 1（價格表索引）	00030b52-00030b54,00030b56,00030b5a	agent	2 次推入後 ESP 為入口 −0x2C，+0x14 即 −0x18；以倍率 2 索引價格表	
 M:00030b5a:R	array_elem	`data_fd2_ui_per_job_revive_or_promote_cost_table` 第 `job_id` − 1 項（int16，每級價格）	00030b56,00030b5a,00030b62,00030b67	agent	MOVSX 有號擴展；乘以等級後以第 3 個參數（要顯示的整數）傳給 fd2_render_decimal_number_to_buffer	
 S:00030b62:R	local_var	框架 −0x1C 的區域變數：角色等級（`runtime_char` +0x21 `level`）	00030b62,00030b67	agent	ESP 為入口 −0x2C，+0x10 即 −0x1C；有號 IMUL：價格 = 等級 × 每級價格	
@@ -74,6 +74,6 @@ I:00030be9:1	stride_part	畫面列距 0x140 的乘法分解：SHL 2 加回原值
 I:00030bee:1	stride_part	畫面列距 0x140 的乘法分解：×5 後 SHL 6 得 ×0x140	00030bee,00030bf1	agent	肖像列 × 320	
 S:00030bf1:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目的畫面或工作區的基底位址	00030bf1,00030bf5,00030bf8	agent	1 次推入後 ESP 為入口 −0x28，+0x30 即入口 +8；加上列位移與欄位移後以第 2 個參數（圖塊左上角位址）傳給 fd2_tile_blit_24x24_with_dialog_bg_fill	
 I:00030bf5:1	plain_value	肖像的欄位移 0xE（14 像素）	00030bf5,00030bf8	agent	畫面座標	
-I:00030c02:1	named_const	`DIALOG_TEXT_FILL_COLOR`	00030c02,00030c0e,00030c12,00030a90,00030acd,00030afa	agent	格的清單位置不等於本函式第 3 個堆疊參數（0x30C0E 的 [ESP+0x30]，此時 ESP 為入口 −0x24，即入口 +0xC）時保持 0xCD，跳回 0x30A88 後三次以 PUSH EBX 推入；src/ 把這個值的變數命名為 border_glyph，但依 callee 紀錄它是字形本體色盤索引 【中性寫法】fd2_display_dialog_scene 第 5 個參數（字形本體色盤索引）：0xCD，非選取格的文字顏色；src/ 寫成字面值 0xcd，沒有具名常數	
+I:00030c02:1	named_const	`DIALOG_TEXT_FILL_COLOR`	00030c02,00030c0e,00030c12,00030a90,00030acd,00030afa	agent	格的清單位置不等於本函式第 3 個堆疊參數（0x30C0E 的 [ESP+0x30]，此時 ESP 為入口 −0x24，即入口 +0xC）時保持 0xCD，跳回 0x30A88 後三次以 PUSH EBX 推入；依 callee 紀錄它是字形本體色盤索引（src/ 的 `text_color`） 【中性寫法】fd2_display_dialog_scene 第 5 個參數（字形本體色盤索引）：0xCD，非選取格的文字顏色；src/ 寫成字面值 0xcd，沒有具名常數	
 S:00030c0e:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：以選取色顯示的清單位置（呼叫者傳選單游標 [0x53C57]）	00030c07-00030c0e,00030c12,00030cdb	agent	ESP 為入口 −0x24，+0x30 即入口 +0xC；與 `data_fd2_ui_menu_scroll_offset` + 格索引比較，相等時文字改用 0xC9	
 I:00030c18:1	named_const	`DIALOG_TEXT_SELECTED_FILL_COLOR`	00030c0e,00030c18,00030c1d,00030a90	agent	清單位置等於本函式第 3 個堆疊參數（0x30C0E 的 [ESP+0x30]，入口 +0xC）時改成 0xC9，跳回 0x30A88 後以 0x30A90 PUSH EBX 推入，位於 0x140（第 4 個）之前，是 fd2_display_dialog_scene 的第 5 個參數 【中性寫法】fd2_display_dialog_scene 第 5 個參數（字形本體色盤索引）：0xC9，選取格的文字顏色；src/ 寫成字面值 0xc9，沒有具名常數	
