@@ -13,7 +13,7 @@
 | 000100a7-000100bb | src/life/main.c:362-363 | 行為相同 | 推入 0x59CB、EBP 呼叫 fd2_save_compute_checksum（0x4DBB9）；`CMP EAX,[EBP+0x59C7]`（`SAVE_FILE_CHECKSUM_OFFSET`，32 位元）、`JE 0x1010A`：相等就跳過錯誤對話 |
 | 000100bd-000100c4 | src/life/main.c:364 | 行為相同 | 推入 0x4B（`UNIT_UNUSED_4B`）呼叫 fd2_dialog_open_speaker_portrait（0x1956B） |
 | 000100c7-000100ee | src/life/main.c:365-368 | 行為相同 | 由右到左推入 1、0x13（`DIALOG_LINE_HEIGHT`）、0x4A（`DIALOG_TEXT_BG_COLOR`）、0x4C（`DIALOG_TEXT_SHADOW_COLOR`）、0xCD（`DIALOG_TEXT_FILL_COLOR`）、0x140（`SCREEN_PITCH`）、0xA9F23（`SCREEN_BASE` + 127 × 0x140 + 99）、0x1B4（`GAME_TEXT_BATTLE_SAVE_CORRUPTED`）、0x53A7D `data_fd2_all_game_text_ptr` 的值，呼叫 fd2_display_dialog_scene（0x15F84，cdecl 九個參數），回傳值不用 |
-| 000100f1-00010105 | src/life/main.c:369-371 | 行為相同 | 各推入 0 呼叫 fd2_paint_portrait_to_dialog_area（0x16559）、fd2_wait_for_input_dialog_with_blink（0x16C57）；呼叫 fd2_close_status_screen_with_slide_out（0x196CB）。之後照常往下載入 |
+| 000100f1-00010105 | src/life/main.c:369-371 | 行為相同 | 各推入 0 呼叫 fd2_paint_portrait_to_dialog_area（0x16559）、fd2_wait_for_input_dialog_with_blink（0x16C57）；呼叫 fd2_close_battle_dialog_with_slide_out（0x196CB）。之後照常往下載入 |
 | 0001010a-0001010a | src/life/main.c:374 | 行為相同 | 呼叫 fd2_play_palette_fade_to_black（0x1F882，沒有參數） |
 | 0001010f-00010126 | src/life/main.c:375-376 | 行為相同 | 推入 0xA00（`ROSTER_CHAR_CAPACITY` × `RUNTIME_CHAR_SIZE`）、EBP+0x8A3（`save_battle_state.roster`）、0x53BF7 `data_fd2_shared_menu_party_roster_buffer_ptr` 的值呼叫 memmove（0x373C4） |
 | 00010129-0001013e | src/life/main.c:377-380 | 行為相同 | 推入 0（`FDOTHER_BASE_PALETTE`）、0x53A65 `data_fd2_vga_palette_data_ptr` 的值、檔名 0x51A4D FDOTHER.DAT 呼叫 fd2_load_dat_resource（0x111BA），結果寫回 0x53A65 |

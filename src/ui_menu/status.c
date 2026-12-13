@@ -355,7 +355,7 @@ void fd2_open_char_status_screen(uint32 char_idx)
 }
 
 /* ----------------------------------------------------------------
- * fd2_close_status_screen_with_slide_out @ 0x196CB
+ * fd2_close_battle_dialog_with_slide_out @ 0x196CB
  *   (10 callers, 24 call sites and one tail jump)
  *
  * Close the bottom portrait dialog box of the battle field that
@@ -382,7 +382,7 @@ void fd2_open_char_status_screen(uint32 char_idx)
  * fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger reaches this
  * function by a tail jump (0x35D03) instead of a call.
  * ---------------------------------------------------------------- */
-void fd2_close_status_screen_with_slide_out(void)
+void fd2_close_battle_dialog_with_slide_out(void)
 {
     int32 frame_iter;
 

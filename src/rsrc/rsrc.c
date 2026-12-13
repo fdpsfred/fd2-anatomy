@@ -530,7 +530,7 @@ void fd2_load_chapter_portraits_and_dump_tmp(uint32 spawn_group)
  *
  * Three SCREEN_SIZE buffers are allocated and left for the function
  * that slides the box out again and frees them
- * (fd2_close_status_screen_with_slide_out,
+ * (fd2_close_battle_dialog_with_slide_out,
  * fd2_close_intro_dialog_with_slide_out):
  * data_fd2_ui_slide_anim_accumulator_buf_ptr is the work buffer of the
  * slide, data_fd2_ui_slide_bg_snapshot_buf_ptr keeps the screen as it

@@ -1144,7 +1144,7 @@ void fd2_scroll_text_screen_up_by_lines(uint32 lines)
  *      composed band image, in that order. The three pointers are not
  *      cleared and keep the freed addresses.
  *
- * fd2_close_status_screen_with_slide_out @ 0x196CB slides with the same
+ * fd2_close_battle_dialog_with_slide_out @ 0x196CB slides with the same
  * numbers but then recomposites the battle frame
  * (fd2_composite_battle_frame); this one does not.
  * ---------------------------------------------------------------- */

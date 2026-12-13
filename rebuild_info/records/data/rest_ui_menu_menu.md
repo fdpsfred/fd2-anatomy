@@ -123,7 +123,7 @@ enum inline_action_result {
      兩個 `return 0;` → `return FIELD_COMMAND_REOPEN;`。
    - 第 164～168 行：
      ```
-         fd2_close_status_screen_with_slide_out();
+         fd2_close_battle_dialog_with_slide_out();
          return 1;
      }
 

@@ -96,7 +96,7 @@ int /* enum field_command_result */ fd2_field_command_menu_loop(void)
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146),
                 SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
             delay(200);
-            fd2_close_status_screen_with_slide_out();
+            fd2_close_battle_dialog_with_slide_out();
             cursor_world_x = data_fd2_battle_cursor_world_x;
             cursor_world_y = data_fd2_battle_cursor_world_y;
             data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
@@ -149,7 +149,7 @@ int /* enum field_command_result */ fd2_field_command_menu_loop(void)
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146),
                 SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
             delay(200);
-            fd2_close_status_screen_with_slide_out();
+            fd2_close_battle_dialog_with_slide_out();
             data_fd2_ui_play_active_flag = 0;
             fd2_run_full_turn_cycle();
             data_fd2_ui_play_active_flag = 1;
@@ -161,7 +161,7 @@ int /* enum field_command_result */ fd2_field_command_menu_loop(void)
         PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146), SCREEN_PITCH,
         DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     delay(200);
-    fd2_close_status_screen_with_slide_out();
+    fd2_close_battle_dialog_with_slide_out();
     return FIELD_COMMAND_CLOSED;
 }
 

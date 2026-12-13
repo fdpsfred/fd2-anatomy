@@ -4,7 +4,7 @@
 
 ## 參數
 - 第 1 個堆疊參數（入口 ESP +4，cdecl 堆疊呼叫、呼叫者清除）：踩到格事件的角色索引（`runtime_char` 陣列索引），用來讀該角色的 `form_id`，並傳給 fd2_count_occupied_inventory_slots 與 fd2_add_item_to_inventory 當角色索引。依據：0003551e, 00035531, 0003553f, 0003560c
-- 沒有回傳值的用途：兩個分支最後都在 0x3563A 清除框架後 RET，EAX 是 fd2_close_status_screen_with_slide_out 或 fd2_tick_tile_event_animations 留下的值。依據：0003558e, 00035593, 00035635, 0003563a, 00035640
+- 沒有回傳值的用途：兩個分支最後都在 0x3563A 清除框架後 RET，EAX 是 fd2_close_battle_dialog_with_slide_out 或 fd2_tick_tile_event_animations 留下的值。依據：0003558e, 00035593, 00035635, 0003563a, 00035640
 
 ## 手寫組語函式
 - 否：入口是 `PUSH 0x44` 加 `CALL __CHK` 的編譯器序言，接著保存 EBX／ESI／EDI、SUB ESP 配置框架，區域陣列初始化用 MOVSD＋MOVSB 是編譯器的結構複製寫法，其餘是一般 cdecl 呼叫與 ADD ESP 清除。依據：000354fe, 00035503, 0003550b, 00035517, 00035518

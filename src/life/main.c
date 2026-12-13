@@ -369,7 +369,7 @@ void fd2_load_save_and_init_engine(void)
                                  DIALOG_LINE_HEIGHT, 1);
         fd2_paint_portrait_to_dialog_area(0);
         fd2_wait_for_input_dialog_with_blink(0);
-        fd2_close_status_screen_with_slide_out();
+        fd2_close_battle_dialog_with_slide_out();
     }
 
     fd2_play_palette_fade_to_black();

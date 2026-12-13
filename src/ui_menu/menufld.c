@@ -76,7 +76,7 @@ void fd2_handle_tile_event_interaction(uint32 char_idx)
             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146),
             SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         delay(200);
-        fd2_close_status_screen_with_slide_out();
+        fd2_close_battle_dialog_with_slide_out();
         return;
     }
 
@@ -104,7 +104,7 @@ void fd2_handle_tile_event_interaction(uint32 char_idx)
             /* inventory full -> swap UI */
             fd2_paint_portrait_to_dialog_area(0);
             fd2_wait_for_input_dialog_with_blink(0);
-            fd2_close_status_screen_with_slide_out();
+            fd2_close_battle_dialog_with_slide_out();
             delay(100);
             fd2_dialog_open_speaker_portrait((uint32)
                 data_fd2_battle_runtime_char_array_ptr[char_idx].form_id);
@@ -115,7 +115,7 @@ void fd2_handle_tile_event_interaction(uint32 char_idx)
             typewriter_result = fd2_dialog_yes_no_prompt_loop();
             fd2_animate_dialog_page_advance_collapse();
             if ((typewriter_result == DIALOG_PROMPT_CONFIRMED) && (data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_YES)) {
-                fd2_close_status_screen_with_slide_out();
+                fd2_close_battle_dialog_with_slide_out();
                 swap_result = fd2_inventory_selection_modal_dispatch(char_idx, 0);
                 if (swap_result != 0) {
                     swapped_out_id = fd2_get_inventory_slot_item_id(char_idx,
@@ -137,7 +137,7 @@ void fd2_handle_tile_event_interaction(uint32 char_idx)
                         SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
                     fd2_paint_portrait_to_dialog_area(0);
                     fd2_wait_for_input_dialog_with_blink(0);
-                    fd2_close_status_screen_with_slide_out();
+                    fd2_close_battle_dialog_with_slide_out();
                     return;
                 }
                 delay(100);
@@ -153,7 +153,7 @@ void fd2_handle_tile_event_interaction(uint32 char_idx)
                     SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
             }
             delay(200);
-            fd2_close_status_screen_with_slide_out();
+            fd2_close_battle_dialog_with_slide_out();
             return;
         }
         /* inventory not full */
@@ -161,7 +161,7 @@ void fd2_handle_tile_event_interaction(uint32 char_idx)
             = 1;
         fd2_paint_portrait_to_dialog_area(0);
         fd2_wait_for_input_dialog_with_blink(0);
-        fd2_close_status_screen_with_slide_out();
+        fd2_close_battle_dialog_with_slide_out();
         fd2_tick_tile_event_animations();
         return;
     }
@@ -169,7 +169,7 @@ void fd2_handle_tile_event_interaction(uint32 char_idx)
     if (event_type != DROP_GOLD) {
         /* EVENT: chapter-scripted post-action dispatch */
         delay(200);
-        fd2_close_status_screen_with_slide_out();
+        fd2_close_battle_dialog_with_slide_out();
         data_fd2_chapter_event_handler_table[event_value](char_idx);
         return;
     }
@@ -191,7 +191,7 @@ void fd2_handle_tile_event_interaction(uint32 char_idx)
         PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146), SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     fd2_paint_portrait_to_dialog_area(0);
     fd2_wait_for_input_dialog_with_blink(0);
-    fd2_close_status_screen_with_slide_out();
+    fd2_close_battle_dialog_with_slide_out();
     data_fd2_shared_party_total_gold =
         data_fd2_shared_party_total_gold + data_fd2_dialog_last_action_value_param;
     *(uint8 *)(tile_y_idx + (uint32)data_fd2_field_map_tile_event_consumed_flags_ptr) = 1;
@@ -372,7 +372,7 @@ int /* enum field_command_result */ fd2_field_menu_status_save_load_quit_dispatc
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146),
                 SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
             delay(200);
-            fd2_close_status_screen_with_slide_out();
+            fd2_close_battle_dialog_with_slide_out();
             fd2_set_bgm_track_with_fade(BGM_TRACK_STOP, 0);
             fd2_load_save_and_init_engine();
             fd2_clear_keyboard_buffer();
@@ -395,7 +395,7 @@ int /* enum field_command_result */ fd2_field_menu_status_save_load_quit_dispatc
                 SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
             fd2_set_bgm_track_with_fade(BGM_TRACK_STOP, 1);
             delay(200);
-            fd2_close_status_screen_with_slide_out();
+            fd2_close_battle_dialog_with_slide_out();
             return FIELD_COMMAND_LEAVE_BATTLEFIELD;
         }
         /* QUIT-NO tail-jumps into the caller's shared "cancelled" epilogue
@@ -405,14 +405,14 @@ int /* enum field_command_result */ fd2_field_menu_status_save_load_quit_dispatc
             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146),
             SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         delay(200);
-        fd2_close_status_screen_with_slide_out();
+        fd2_close_battle_dialog_with_slide_out();
         return FIELD_COMMAND_CLOSED;
     }
 
     fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, result_text_id,
         PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146), SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     delay(200);
-    fd2_close_status_screen_with_slide_out();
+    fd2_close_battle_dialog_with_slide_out();
     fd2_clear_keyboard_buffer();
     return FIELD_COMMAND_CLOSED;
 }

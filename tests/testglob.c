@@ -776,7 +776,7 @@ void fd2_animate_spell_projectile_paths(void) { }
  * linked for real; its blit-offset branch + DATO.DAT load are driven by the
  * test_lcp_* cases in tests/rsrc/rsrc.c (observed via the g_dlg_blit_mirrored
  * capture spy + an independent DATO.DAT parse). */
-/* fd2_close_status_screen_with_slide_out: now emitted in src/ui_menu/status.c
+/* fd2_close_battle_dialog_with_slide_out: now emitted in src/ui_menu/status.c
  * and linked for real; the test_close_status_screen_slide_out_runs_full_
  * teardown case in tests/ui_menu/status.c drives the real function (observed
  * via g_composite_call_count for the trailing recomposite). */

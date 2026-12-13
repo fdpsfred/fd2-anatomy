@@ -1,4 +1,4 @@
-# fd2_close_status_screen_with_slide_out
+# fd2_close_battle_dialog_with_slide_out
 
 判斷者：agent
 

@@ -21,7 +21,7 @@
 
 **7. 狀態畫面滑入／滑出：沿用 anim.h `STATUS_SLIDE_FRAME_COUNT`（rest_spell_spellsel 定義，已在 HEAD）。** 滑入初值 0x17EA3 `MOV EBX,0xb` 與第一格的音效判斷 0x17ECA `CMP EBX,0xb` 寫 `STATUS_SLIDE_FRAME_COUNT - 1`；滑出迴圈 0x17D0E（`JG`）、0x1B98A、0x1C0F9（`JLE`）的 `CMP EBX,0xb` 是 src/ 的 `< 0xc`，寫 `(int)STATUS_SLIDE_FRAME_COUNT`。
 
-**8. 對話框列帶滑出：沿用 dialog.h `enum dialog_slide_out` 與 `DIALOG_FRAME_BOTTOM_ROW`（rest_dialog_dialog 定義，已在 HEAD）。** `fd2_close_status_screen_with_slide_out`（0x196CB）的 0x196D6 `MOV EBX,0x1`、0x196E9 `IMUL EAX,EBX,0xd`、0x196EC `ADD EAX,0x70`、0x196F9 `CMP EBX,0x6`／`JL` 與 `fd2_close_intro_dialog_with_slide_out` 逐條相同（dialog.c 第 1198～1199 行），寫法照抄。
+**8. 對話框列帶滑出：沿用 dialog.h `enum dialog_slide_out` 與 `DIALOG_FRAME_BOTTOM_ROW`（rest_dialog_dialog 定義，已在 HEAD）。** `fd2_close_battle_dialog_with_slide_out`（0x196CB）的 0x196D6 `MOV EBX,0x1`、0x196E9 `IMUL EAX,EBX,0xd`、0x196EC `ADD EAX,0x70`、0x196F9 `CMP EBX,0x6`／`JL` 與 `fd2_close_intro_dialog_with_slide_out` 逐條相同（dialog.c 第 1198～1199 行），寫法照抄。
 
 **9. 背包格數：沿用 common.h `INVENTORY_SLOT_COUNT`。** 五個迴圈的 `CMP reg,0x8`／`JGE`（0x1BBB2、0x2F030、0x1B8CE、0x1C178、0x1BA1F）都從 0 起逐格掃 `runtime_char.inventory`（+0xA，每格 2 byte），寫 `(int)INVENTORY_SLOT_COUNT`。
 
@@ -240,9 +240,9 @@ ASSERT_SIZE(equip_preview_stats, 0x10);
 | ret:fd2_inventory_grid_input_step | 0xffffffff | 3 | INVENTORY_SELECT_CANCELLED | 0001bb78, 0001bb7d, 0001b9d1, 0001c044 | 背包格選取按 Esc 取消 |
 | local:fd2_open_status_screen_with_slide_in:frame_iter | 0xb | 2 | STATUS_SLIDE_FRAME_COUNT - 1 | 00017ea3, 00017ec6, 00017eca | 狀態畫面滑入的起始畫格 |
 | local:fd2_add_item_to_inventory:slot_iter | 0x8 | 1 | INVENTORY_SLOT_COUNT | 0001bbad, 0001bbb2, 0001bbb5 | 背包格數，有號比較寫成 (int)INVENTORY_SLOT_COUNT |
-| local:fd2_close_status_screen_with_slide_out:frame_iter | 0x6 | 1 | DIALOG_SLIDE_OUT_FRAME_END | 000196d6, 000196f9, 000196fc | 對話框列帶滑出的畫格上界，與 dialog.c 同一寫法 |
-| local:fd2_close_status_screen_with_slide_out:frame_iter | 0xd | 1 | DIALOG_SLIDE_ROWS_PER_FRAME | 000196e9 | 對話框列帶每格下移列數 |
-| local:fd2_close_status_screen_with_slide_out:frame_iter | 0x70 | 1 | DIALOG_FRAME_BOTTOM_ROW | 000196ec | 對話框列帶在畫面下方的頂列 |
+| local:fd2_close_battle_dialog_with_slide_out:frame_iter | 0x6 | 1 | DIALOG_SLIDE_OUT_FRAME_END | 000196d6, 000196f9, 000196fc | 對話框列帶滑出的畫格上界，與 dialog.c 同一寫法 |
+| local:fd2_close_battle_dialog_with_slide_out:frame_iter | 0xd | 1 | DIALOG_SLIDE_ROWS_PER_FRAME | 000196e9 | 對話框列帶每格下移列數 |
+| local:fd2_close_battle_dialog_with_slide_out:frame_iter | 0x70 | 1 | DIALOG_FRAME_BOTTOM_ROW | 000196ec | 對話框列帶在畫面下方的頂列 |
 | local:fd2_compute_equipped_stats_with_item_preview:slot_iter | 0x8 | 1 | INVENTORY_SLOT_COUNT | 0002f02b, 0002f030, 0002f033 | 背包格數 |
 | local:fd2_count_occupied_inventory_slots:slot_iter | 0x8 | 1 | INVENTORY_SLOT_COUNT | 0001b8c9, 0001b8ce, 0001b8d1 | 背包格數 |
 | local:fd2_equip_item_in_slot:scan_iter | 0x8 | 1 | INVENTORY_SLOT_COUNT | 0001c173, 0001c178, 0001c17b | 背包格數 |

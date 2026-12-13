@@ -541,7 +541,7 @@ void fd2_chapter_event_handler_3a__ch26_pickup(uint32 stepping_char_id)
                                  SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         fd2_paint_portrait_to_dialog_area(0);
         fd2_wait_for_input_dialog_with_blink(0);
-        fd2_close_status_screen_with_slide_out();
+        fd2_close_battle_dialog_with_slide_out();
     } else {
         fd2_read_tile_attribute_at_pos(data_fd2_battle_cursor_world_x,
                                        data_fd2_battle_cursor_world_y,
@@ -555,7 +555,7 @@ void fd2_chapter_event_handler_3a__ch26_pickup(uint32 stepping_char_id)
         fd2_paint_portrait_to_dialog_area(0);
         fd2_wait_for_input_dialog_with_blink(0);
         fd2_add_item_to_inventory(stepping_char_id, (uint32)item_id_table[tile_attr]);
-        fd2_close_status_screen_with_slide_out();
+        fd2_close_battle_dialog_with_slide_out();
         for (i = 0; i < 5; i = i + 1) {
             *(uint8 *)((uint32)data_fd2_field_map_tile_event_consumed_flags_ptr + i) = 1;
         }
@@ -661,7 +661,7 @@ void fd2_chapter_event_handler_3d__ch26_wode_recruit(uint32 stepping_char_id)
                                  DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         fd2_paint_portrait_to_dialog_area(0);
         fd2_wait_for_input_dialog_with_blink(0);
-        fd2_close_status_screen_with_slide_out();
+        fd2_close_battle_dialog_with_slide_out();
         return;
     }
 
@@ -670,7 +670,7 @@ void fd2_chapter_event_handler_3d__ch26_wode_recruit(uint32 stepping_char_id)
                              PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119), SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     fd2_wait_for_input_dialog_with_blink(0);
-    fd2_close_status_screen_with_slide_out();
+    fd2_close_battle_dialog_with_slide_out();
 
     sprite_atlas = fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdother_dat, 0, FDOTHER_WARD_JOIN_ANIM);
@@ -1212,7 +1212,7 @@ void fd2_chapter_event_handler_4a__ch29_dyn_turn_event(uint32 event_arg)
  *       tile_event_data_table[+3] = (uint8)turn_counter     -- arm turn-event hook
  *                                                              entry 0 this turn
  *
- * The wrong-char path tail-calls fd2_close_status_screen_with_slide_out via
+ * The wrong-char path tail-calls fd2_close_battle_dialog_with_slide_out via
  * JMP 0x196CB (borrowing its body instead of a CALL/RET pair); that is a binary
  * size optimisation, so the functionally-exact source is a plain call followed by
  * return. The turn counter feeding both data-table stores is read as a single byte
@@ -1233,7 +1233,7 @@ void fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger(uint32 stepping_cha
                                      DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
             fd2_paint_portrait_to_dialog_area(0);
             fd2_wait_for_input_dialog_with_blink(0);
-            fd2_close_status_screen_with_slide_out();
+            fd2_close_battle_dialog_with_slide_out();
             return;
         }
 

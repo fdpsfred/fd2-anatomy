@@ -59,7 +59,7 @@ void fd2_tick_status_effects_and_show_messages(uint32 team)
                 SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
             fd2_clear_keyboard_buffer();
             fd2_wait_ticks_or_keypress_with_palette(10);
-            fd2_close_status_screen_with_slide_out();
+            fd2_close_battle_dialog_with_slide_out();
         }
     }
 
@@ -91,7 +91,7 @@ void fd2_tick_status_effects_and_show_messages(uint32 team)
                         fd2_clear_keyboard_buffer();
                         fd2_wait_ticks_or_keypress_with_palette(
                             10);
-                        fd2_close_status_screen_with_slide_out();
+                        fd2_close_battle_dialog_with_slide_out();
                         fd2_recalculate_combat_stats((uint32)i);
                     }
                 }
@@ -838,7 +838,7 @@ void fd2_process_battle_drop_entries(uint32 recipient_idx,
             if (add_result == INVENTORY_ADD_FULL) {
                 fd2_paint_portrait_to_dialog_area(0);
                 fd2_wait_for_input_dialog_with_blink(0);
-                fd2_close_status_screen_with_slide_out();
+                fd2_close_battle_dialog_with_slide_out();
                 delay(100);
                 fd2_dialog_open_speaker_portrait(
                     (uint32)pCharArray[recipient_idx].form_id);
@@ -851,7 +851,7 @@ void fd2_process_battle_drop_entries(uint32 recipient_idx,
                 fd2_animate_dialog_page_advance_collapse();
                 if (typewriter_result == DIALOG_PROMPT_CONFIRMED &&
                     data_fd2_ui_menu_cursor_idx == 0) {
-                    fd2_close_status_screen_with_slide_out();
+                    fd2_close_battle_dialog_with_slide_out();
                     if (fd2_inventory_selection_modal_dispatch(
                             recipient_idx, 0) != 0) {
                         fd2_get_inventory_slot_item_id(
@@ -880,7 +880,7 @@ void fd2_process_battle_drop_entries(uint32 recipient_idx,
                 fd2_paint_portrait_to_dialog_area(0);
                 fd2_wait_for_input_dialog_with_blink(0);
             }
-            fd2_close_status_screen_with_slide_out();
+            fd2_close_battle_dialog_with_slide_out();
         } else if (entry_type == DROP_GOLD) {
             if (pCharArray[recipient_idx].team != TEAM_PLAYER) {
                 return;
@@ -894,7 +894,7 @@ void fd2_process_battle_drop_entries(uint32 recipient_idx,
                 SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
             fd2_paint_portrait_to_dialog_area(0);
             fd2_wait_for_input_dialog_with_blink(0);
-            fd2_close_status_screen_with_slide_out();
+            fd2_close_battle_dialog_with_slide_out();
             data_fd2_shared_party_total_gold +=
                 data_fd2_dialog_last_action_value_param;
         } else if (entry_type == DROP_EVENT) {
@@ -1079,7 +1079,7 @@ void fd2_process_xp_and_level_up_for_char(uint32 char_idx)
     }
 
     fd2_wait_ticks_or_keypress_with_palette(0xB);
-    fd2_close_status_screen_with_slide_out();
+    fd2_close_battle_dialog_with_slide_out();
     pCharArray[char_idx].exp = (uint8)remaining_xp;
     data_fd2_battle_pending_xp_credit = 0;
 }
