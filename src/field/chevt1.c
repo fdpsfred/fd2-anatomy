@@ -1448,33 +1448,17 @@ void fd2_chapter_event_handler_05__ch13_thunk(uint32 event_arg)
 
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_21__ch10_dialog_with_state @ 0x34C1E
- *   — Chapter 10 turn-event slot 1 (triggered at the end of turn 20).
  *
- * ch10 turn-20 beat (walkthrough: 第二十回合結束時，敵軍開始攻擊國王和
- * 索菲亞): dialog page 2 is shown, then the AI-class byte
- * (combat_aux_block[0xD]) of the two protected NPC units 0x0C and 0x0D
- * is cleared to 0. Zeroing the AI-class flips both units out of their
- * passive guard behaviour so the enemy host begins attacking them on
- * the following turns. A straight-line, no-branch sequence with no
- * camera pan, no cutscene trigger, no RNG, no numeric computation, and
- * no CALL-return value used.
+ * Chapter 10 dialog and AI switch: show dialog page 2 of the chapter text
+ * (the boss orders the captive king killed), then give runtime_char slots
+ * 0x0C and 0x0D the AI class AI_CLASS_ATTACK_SEEK_ADVANCE. Unlike
+ * fd2_set_combat_aux_block_byte_d_low4_for_char_range, each store writes
+ * the whole ai_class byte, so the AI_FLAG_* bits of both slots are
+ * cleared as well.
  *
- * void __cdecl(uint event_arg) per the dispatch table at 0x51B91
- * (1-arg uniform cdecl); the body never reads the arg. EBX is not
- * touched; the __CHK(0x28) stack-probe prologue is compiler-injected
- * and omitted here.
- *
- * The two state writes are byte stores at struct offset 0x34
- * (combat_aux_block[0xD]) of runtime_char_array[0x0C] (base +0x3C0)
- * and runtime_char_array[0x0D] (base +0x410).
- *
- * Magic numbers (matching every dialog call in this group):
- *   0xA0000 VGA framebuffer base, 0x140 (=320) row stride,
- *   glyph colours DIALOG_TEXT_FILL_COLOR (0xCD) fill, DIALOG_TEXT_SHADOW_COLOR (0x4C) drop shadow
- *   and DIALOG_TEXT_BG_COLOR (0x4A) background, line height DIALOG_LINE_HEIGHT (0x13 = 19 rows),
- *   1 blink_flag.
- *
- * Walkthrough SOT: chapters/chapter_10.md
+ * Runs on chapter 10 turn 20, phase 0, as idx 0x21 of the per-event
+ * handler table at 0x51B91. event_arg is the table's uniform argument
+ * and is not read.
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_21__ch10_dialog_with_state(uint32 event_arg)
 {
