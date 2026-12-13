@@ -1760,8 +1760,12 @@
 00022866 | 0xfa | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_dp_boost_spell(uint caster_unit_id, uint num_targets, uint target_id_array)
     var Stack[-0x14]:4 | /uint | scratch_levelmod
 00022960 | 0x37 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_spell_13_speed_boost(uint caster_unit_id, uint num_targets, byte * target_id_array)
-00022997 | 0xee | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_speed_boost_spell(uint param_1, uint param_2, uint param_3)
-    var Stack[-0x14]:4 | /uint | scratch_levelmod
+00022997 | 0xee | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_speed_boost_spell(uint caster_idx, uint target_count, uint target_idx_array)
+    var EAX:4 | /undefined4 | rng_value
+    var EBP:4 | /undefined4 | i
+    var HASH:3fdc4fffb2:4 | /undefined4 | runtime_chars
+    var HASH:5fee9e56de:1 | /undefined1 | target_idx
+    var Stack[-0x14]:4 | /uint | xp_level
 00022a85 | 0x23 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_spell_14_dispatch(int caster_unit_id, int n_targets, byte * target_id_array)
 00022aa8 | 0x4e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_apply_status_effect_with_anim(uint param_1, uint param_2, uint param_3, int caster_idx, int spell_id)
     var DF:1 | /byte | loop_dir_flag

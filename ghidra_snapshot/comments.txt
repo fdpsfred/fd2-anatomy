@@ -7983,40 +7983,36 @@ Params: caster_unit_id, n_targets, target_id_array.
 System=battle (spell dispatch wrapper, delegates to speed boost worker).
 
 === 00022997 [PLATE]
-cast_speed_boost_spell — SPEED-BOOST spell effect (e.g., "Haste"). Same template as cast_ap/dp_boost_spell with sprite 0x13 and pStatus_flags_block[3] timer slot.
+fd2_cast_speed_boost_spell @ 0x22997
 
-Params: param_1=caster_idx, param_2=n_targets, param_3=target_id_array.
+Effect of SPELL_HASTE (風行術), the item effect USE_EFFECT_DX_UP and the
+SPELL_DESTROYER summon. Plays the impact and status-overlay animations
+for SPELL_HASTE, then for each target that does not have the speed buff
+yet (status_turns[STATUS_DX_UP] == 0):
+  - sets status_turns[STATUS_DX_UP] to 2..5 turns (one RNG draw:
+    signed rng % 4 + 2, 0x22A30-0x22A44);
+  - adds STATUS_DX_UP_BONUS to hit and evade (16-bit wrap, no cap);
+  - shows STATUS_DX_UP_BONUS in the green buff digits;
+  - credits 2 * xp_level pending XP, where xp_level is the target's
+    level plus ADVANCED_JOB_LEVEL_BONUS for an advanced job.
+A target that already has the buff draws no RNG and shows the miss
+indicator instead, so the buff never stacks.
 
-Body (CHK(0x28), 73 inst, 11 BB):
-  fd2_animate_spell_impact_per_target(caster, 0x13, n_targets, p_targets);
-  fd2_animate_status_effect_overlay_flicker(caster, 0x13, n_targets, p_targets);
-  for iVar5 = 0..n_targets-1:
-    target_id = p_targets[iVar5];
-    level_mod = pStatus_flags_block[0];
-    if (9 <= bJob_id <= 24): level_mod += 0x1E;
-    if (pStatus_flags_block[3] == 0):                                                   // NOT already speed-buffed
-      fd2_advance_rng_state();
-      pStatus_flags_block[3] = (rng%4) + 2;                                              // buff timer 2..5 turns
-      wDX_current += 0xF;                                                                // +15 DX (speed)
-      wEvade     += 0xF;                                                                 // +15 evade
-      fd2_show_damage_number(0xF, 0x69='i', target_id);
-      pending_xp_credit += level_mod * 2;
-    else:
-      fd2_show_miss_indicator(target_id);
-  fd2_composite_battle_frame(0);
-  fd2_animate_spell_projectile_paths();
-  return.
+Unlike fd2_cast_ap_boost_spell / fd2_cast_dp_boost_spell the bonus is
+a constant, not a fraction of the stat.
 
-Body alt-entry / class 3 (shared tail epilogue):
-  This fn owns the per-target apply loop, the post-loop tail, and the shared POP/RET epilogue. Its per-target loop runs 0x229EF..0x22A6C (condition test 0x229E5 CMP EBP,[ESP+0x1c] / 0x229E9 JGE 0x22A71 exit; back-edge 0x22A6C JMP 0x229E4). The TAIL begins at 0x22A71 (PAST the loop): 0x22A71 PUSH 0 / 0x22A73 CALL fd2_composite_battle_frame / 0x22A7B CALL fd2_animate_spell_projectile_paths / 0x22A80 JMP 0x22BBE (shared POP/RET epilogue).
-  fd2_cast_status_inflict_spell @ 0x22D1B does NOT share this per-target apply loop — it has its OWN complete per-target loop (0x22D65..0x22E11). After its loop + fd2_composite_battle_frame(0), when its AoE/fx index is non-zero it UNCONDITIONALLY JMPs (from 0x22E3C) into THIS fn's TAIL at 0x22A7B (offset +0xE4 from this 0x22997 entry, PAST this fn's per-target loop which exits at 0x22A71) solely to reuse this fn's fd2_animate_spell_projectile_paths() CALL @ 0x22A7B, which then falls through to JMP 0x22BBE into the shared epilogue. What is shared is the projectile-paths tail + POP/RET epilogue, NOT a per-target apply loop. Confirmed by xref: get_xrefs_to(0x22A7B) = only From 0x22E3C (inflict). See cast_status_inflict_spell plate @ 0x22D1B.
+caster_idx is never read here: it is only passed on to the two
+animation functions, which ignore it.
 
-Callers (3 fns):
-  fd2_apply_use_effect_dispatch @ 0x20C6F (effect code 0xC = speed boost spell / 風行術)
-  fd2_cast_spell_13_stage_c @ 0x22960 (spell 0x13 dispatch)
-  fd2_execute_summon_spell_cast @ 0x27FC9 (summon combo)
+The original ends by jumping to the shared POP/RET tail at 0x22BBE
+(inside fd2_composite_battle_frame_zero), and
+fd2_cast_status_inflict_spell jumps into this body at 0x22A7B to reuse
+the fd2_animate_spell_projectile_paths call; both are compiler tail
+merging, written here as an ordinary end of function.
 
-System=battle (speed buff spell worker, projectile-paths tail + epilogue shared with cast_status_inflict_spell).
+Callers: fd2_apply_use_effect_dispatch (0x20E65),
+fd2_cast_spell_13_speed_boost (0x2298E), fd2_execute_summon_spell_cast
+(0x28643).
 
 === 00022a85 [PLATE]
 cast_spell_14_dispatch_aa8 — dispatch entry for spell_id 0x14 (20), also shared-tail anchor for spell_id 0x15.
