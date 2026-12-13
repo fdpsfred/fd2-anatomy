@@ -143,9 +143,8 @@
     var EAX:4 | /uint | x_limit
 00011c59 | 0x53 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cursor_move_left(void)
     var EAX:4 | /uint | frame_ctx
-00011cac | 0x94 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_composite_battle_frame(uint param_1)
-    var EAX:4 | /uint | frame_ctx
-    var EAX:4 | /uint | workspace_addr
+00011cac | 0x94 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_composite_battle_frame(int skip_palette_cycle)
+    var EAX:4 | /uint | view_window_addr
 00011d40 | 0xb2 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_set_vga_palette_range(uint start_idx, uint end_idx, uint brightness_subtract)
     var EAX:4 | /uint | level_r
     var EAX:4 | /undefined4 | level_gb
@@ -1359,11 +1358,9 @@
     var DL:1 | /undefined1 | done
     var EAX:4 | /undefined4 | kbd_nonempty
     var ESI:4 | /uint | start_tick
-0001e611 | 0x128 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_combat_combatant_panels(uint param_1, uint param_2, uint param_3)
-    var EAX:4 | /uint | render_addr
-    var ECX:4 | /uint | tmp_ecx
-    var EDX:4 | /uint | panel_y_offset
-    var EDX:4 | /uint | tmp_edx
+0001e611 | 0x128 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_combat_combatant_panels(uint xy_array_ptr, uint attacker_idx, uint defender_idx)
+    var EAX:4 | /uint | view_window_addr
+    var EDX:4 | /uint | hp_bar_row_offset
 0001e739 | 0xbd | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_combat_hp_bar_segments(uint dst_addr, uint stride, uint filled_count)
     var EAX:4 | /uint | col_addr
     var EBX:4 | /uint | col_empty_branch

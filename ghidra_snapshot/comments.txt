@@ -698,41 +698,28 @@ Body:
 Composite-redraw gating: skipped only when inner-step AND no battle animation.
 
 === 00011cac [PLATE]
-fd2_composite_battle_frame(skip_palette_cycle) -> void
+fd2_composite_battle_frame @ 0x11CAC (61 callers)
 
-Battle screen frame finalizer. Composites tile map + character sprites + UI overlays
-into the render workspace at (_large_game_state_buffer + 0x8088), then blits to
-mode13h primary surface (0xA0504 = first visible pixel after the HUD strip).
+Compose one frame of the battle view and show it. The view window
+(BATTLE_VIEW_COLS x BATTLE_VIEW_ROWS tiles, BATTLE_VIEW_WIDTH x
+BATTLE_VIEW_HEIGHT pixels) is drawn into the work area at
+WORK_AREA_VIEW_OFFSET (pitch WORK_AREA_PITCH) in this order:
 
-Pipeline (in asm order):
-  fd2_tick_chapter_palette_animation()         — advance chapter-tied palette anim counter.
-  if skip_palette_cycle == 0:
-    fd2_update_palette_cycle_anim()            — apply cyclic palette rotation (water/torch etc.).
-  fd2_composite_battle_tile_map(ws, 0x1c8, 0xd, 8, battle_window_origin_x, battle_window_origin_y)
-                                               — paint 13-tile-wide x 8-tile-tall tilemap into ws.
-  fd2_paint_cursor_overlay_pattern()           — composite tile-cursor highlight overlay.
-  fd2_composite_all_chars_overlay()            — composite all live character/enemy sprites.
-  fd2_render_terrain_info_hud_panel(ws, 0x1c8) — paint terrain info HUD panel.
-  fd2_blit_rectangle(0xa0504, 0x140, ws, 0x1c8, 0x138, 0xc0)
-                                               — blit composite (312x192) to mode13h primary (stride 320).
+  1. advance the chapter palette animation; when skip_palette_cycle
+     is 0 also advance the palette cycle animation (non-zero lets the
+     caller hold the cycle still for this frame);
+  2. the tile map, scrolled to the view window origin;
+  3. the cursor and range overlay;
+  4. the characters;
+  5. the terrain info panel;
 
-Workspace layout: ws = _large_game_state_buffer + 0x8088 (render back-buffer). The blit reads
-from ws directly (src = ws), not from an offset region.
+then the window is copied to the VGA screen at
+SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET (row 4, column 4).
 
-Pixel constants:
-  0x1c8 = 456 — workspace pitch (wider than visible to accommodate scrolling padding)
-  0x140 = 320 — mode13h primary stride
-  0x138 = 312 — visible clipped width
-  0xc0  = 192 — visible clipped height
-
-param_1 (skip_palette_cycle): 0 = advance palette cycle this frame; non-zero = skip cycle advance
-(used inside animation loops where the caller controls palette timing).
-
-Called as frame finalizer by 61 callers across battle UI / AI / animation / chapter init+end paths
-— one of the hottest functions in battle code.
-
-Alt-entry at +0x80 (0x11d2c) labelled L_composite_battle_frame_alt_80 = render_combat_combatant_panels
-(1 caller, jumps directly into the blit-only tail).
+The original shares the instructions of the final copy (0x11D2C-
+0x11D3F: push SCREEN_PITCH and the screen address, call
+fd2_blit_rectangle, POP EBX, RET) with
+fd2_render_combat_combatant_panels, which jumps there (0x1E734).
 
 === 00011d40 [PLATE]
 fd2_set_vga_palette_range @ 0x11D40
@@ -5562,31 +5549,46 @@ on exit. Ticks are compared as signed 16-bit values widened to int,
 as the binary does (MOVSX, JGE).
 
 === 0001e611 [PLATE]
-fd2_render_combat_combatant_panels(xy_array_ptr, defender_idx, attacker_idx) — 戰鬥 VS panel (攻擊方 + 可選防禦方) HP bar 渲染.
+fd2_render_combat_combatant_panels @ 0x1E611 (1 caller)
 
-xy_array_ptr 為 4-int array:
-  [0] = attacker_x;  [1] = attacker_y
-  [2] = defender_x (-1 = no defender panel);  [3] = defender_y
+Redraw the battle view with the combat panels of both combatants of a
+quick (no cinematic) physical attack, then show it. The only caller,
+fd2_execute_ai_physical_attack, calls it before the defender's
+counter-attack (0x155FB).
 
-Algorithm:
-  // 1. 重建底圖
-  fd2_composite_battle_tile_map(buf + 0x8088, 456, 0xD, 8, origin_x, origin_y)
-  fd2_composite_all_chars_overlay
-  // 2. 攻擊方 panel
-  fd2_alloc_and_blit_indexed_sprite_chunk(portrait_sheet, buf + 0x8088, 456,
-                                          attacker_x - 4, attacker_y - 4, 0x30)  // sprite 0x30 = 攻擊方 panel
-  fd2_render_combat_hp_bar_segments(buf + (attacker_y+2)*0x1C8 + attacker_x + 0x808B, 456, 0x37)
-                                          // 攻擊方 HP segments (0x37 segments width)
-  fd2_render_combatant_hp_bar_proportional(buf + 0x7964, 456, attacker_idx, xy_array_ptr+0)
-  // 3. 防禦方 panel (若 defender_x != -1)
-  if (xy_array_ptr[2] != -1):
-     fd2_alloc_and_blit_indexed_sprite_chunk(..., defender_x - 4, defender_y - 4, 0x30)
-     fd2_render_combatant_hp_bar_proportional(buf + 0x7964, 456, defender_idx, xy_array_ptr+8)
-  // 4. blit to framebuffer
-  fd2_blit_rectangle(0xA0504, 320, buf + 0x8088, 456, 0x138, 0xC0)
+xy_array_ptr points to the two combat_bubble_pos entries filled by
+fd2_animate_combat_speech_bubbles: entry 0 is the defender's, entry 1
+the attacker's (its x is COMBAT_BUBBLE_POS_NONE when the defender
+cannot counter-attack). defender_idx and attacker_idx are the
+runtime_char indices shown in entry 0 and entry 1 (the caller passes
+data_fd2_battle_ai_best_physical_target_idx as defender_idx and the
+acting character as attacker_idx, 0x155F3-0x155FA).
 
-呼叫於 fd2_execute_ai_physical_attack (唯一 caller), AI 攻擊期間顯示戰鬥 VS panel.
-System=battle (combatant panels render).
+  1. compose the tile map and the characters into the view window in
+     the work area (no palette animation, cursor overlay or terrain
+     panel, unlike fd2_composite_battle_frame);
+  2. the defender's panel: the panel frame sprite
+     PORTRAIT_SHEET_COMBAT_PANEL with its top left corner at the entry
+     0 anchor, an HP bar with 0x37 filled segments, then the HP bar
+     drawn from the defender's actual HP over it;
+  3. when entry 1 is used, the attacker's panel frame and HP bar from
+     its actual HP (no pre-drawn 0x37 bar);
+  4. copy the view window to the screen.
+
+The anchors are screen coordinates: the panel frame is drawn through
+the view window origin (WORK_AREA_VIEW_OFFSET) at anchor minus
+BATTLE_VIEW_SCREEN_X/Y, and fd2_render_combatant_hp_bar_proportional
+gets the screen origin in the work area (WORK_AREA_SCREEN_OFFSET).
+
+The 0x37-segment bar lands on the same pixels as the defender's actual
+HP bar (COMBAT_PANEL_HP_BAR_X/Y from the anchor), which redraws every
+column of it; it stays visible only when the defender's hp_current is 0,
+where fd2_render_combatant_hp_bar_proportional draws nothing
+(0x1E67A, 0x1E6BC, 0x1E81B-0x1E825).
+
+The original ends by pushing the copy's source arguments and jumping
+into the final copy of fd2_composite_battle_frame (0x1E734 -> 0x11D2C),
+which pushes the screen address and pitch and calls fd2_blit_rectangle.
 
 === 0001e739 [PLATE]
 fd2_render_combat_hp_bar_segments @ 0x1E739 (3 callers)
