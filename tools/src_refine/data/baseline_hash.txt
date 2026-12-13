@@ -1,6 +1,6 @@
-94cd57d972f063ded2fbdeb970a7bc279a2913ac331a228873959156f419d6af
+eb007a1d068e3aa26febaa199c3c84fc62c046c58320aa1d423b72ca945d467b
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
-# 合併佇列寫入：主線合併 fd2_cast_earthquake_spell_with_screen_shake 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_cast_earthquake_spell_with_screen_shake` 的 commit 與它送件的機器碼比對。
+# 合併佇列寫入：主線合併 fd2_execute_reactivate_spell_id_25 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_execute_reactivate_spell_id_25` 的 commit 與它送件的機器碼比對。
 # ADVANCED 2026-12-09 (second): the merged stage-3 units looked at again under WPP386. Seven
 #   functions rewritten toward the original's instructions, behaviour unchanged:
 #   fd2_ai_score_item_use (0x1567E), fd2_blit_animated_tile_at_pos (0x12AC6),
