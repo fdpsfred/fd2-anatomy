@@ -1174,28 +1174,30 @@ void fd2_chapter_event_handler_1c__ch8_ai_ctrl(uint32 event_arg)
 
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_1d__ch8_captain_defeat @ 0x34A3C
- *   -- Dispatch idx 0x1D of the per-event handler table at 0x51B91.
+ *   -- idx 0x1D of the per-event handler table at 0x51B91.
  *
- * LIVE (ch8) -- reached via the FDFIELD kill-drop path (not a turn-event /
- * tile-step hook, which is why earlier hook-only scans mislabeled it
- * unref/cut). ch8 char_spawn_record[0] = the garrison captain (駐軍隊長,
- * elite 突擊騎兵, enemy_data 15, char_id 0x53, lv15) carries pickup_kind=2
- * param=0x1D, so when the captain falls fd2_process_battle_drop_entries
- * dispatches consequence[0x1D]. Two-beat handler: show dialog page 2 (the
- * captain's dying apology to the princess "公主殿下..屬下也是遵命行事.."),
- * then tail-chain to fd2_chapter_event_handler_1c__ch8_ai_ctrl (the ch8
- * AI-control beat that clears the low 7 bits of combat_aux_block[0xD] for
- * the 18 runtime-char slots 0x0A..0x1B -- the garrison stands down).
+ * Chapter 8: runs when the garrison captain falls. No turn-event or
+ * tile-step hook names idx 0x1D; the trigger is a kill drop. Spawn
+ * record 0 of the chapter 8 FDFIELD entry (the captain of the royal
+ * garrison: enemy_data 15, char_id 0x53 UNIT_ASSAULT_CAVALRY, level 15)
+ * carries drop kind 2 (event) with value 0x1D, so after the kill
+ * fd2_process_battle_drop_entries calls table[0x1D] with the index of
+ * the character that receives the drop (the killer) as event_arg.
  *
- * void __cdecl(uint event_arg) per the dispatch table at 0x51B91
- * (1-arg uniform cdecl). EBX is not touched; the __CHK(0x28)
- * stack-probe prologue is compiler-injected and omitted here.
+ * A straight-line beat with no branches:
+ *   1. Show dialog page 2 of the chapter text: the captain's dying words,
+ *      begging the princess's pardon because he only followed orders.
+ *   2. Run fd2_chapter_event_handler_1c__ch8_ai_ctrl, which resets the
+ *      ai_class of runtime_char slots 10..0x1B, the same switch that
+ *      chapter 8 otherwise makes on turn 15.
+ * Neither call's return value is used.
  *
- * Unlike the sibling dialog handlers (which discard event_arg), this
- * one forwards event_arg unchanged to handler_1c: the original tail is
- * PUSH dword ptr [ESP+4]; CALL fd2_chapter_event_handler_1c; ADD ESP,4;
- * RET. (handler_1c ignores the value, but the pass-through is kept for
- * byte-faithful equivalence.)
+ * The table calls every entry as cdecl with one argument. This handler
+ * does not interpret event_arg; it only passes it on unchanged as
+ * handler_1c's argument (PUSH dword ptr [ESP+4] @ 0x34A6D), and
+ * handler_1c does not read it.
+ *
+ * Walkthrough: chapters/chapter_08.md
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_1d__ch8_captain_defeat(uint32 event_arg)
 {
