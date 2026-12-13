@@ -342,80 +342,82 @@ void fd2_chapter_19_post_action(uint32 event_arg)
 /* ----------------------------------------------------------------
  * fd2_chapter_20_post_action @ 0x20957  (dispatched, 0 direct callers)
  *
- * Chapter 20 turn-cycle post-action handler — the largest non-default
- * handler in this file. Reached via
- * data_fd2_chapter_post_action_handler_table[19] (table @ 0x51B19,
- * indexed by current_chapter_id). The dispatch site invokes the handler
- * with no real arguments; event_arg is the Watcom __CHK-prologue artifact
- * and is unused by the body.
+ * Chapter 20 (死亡般的沈寂) turn-cycle post-action handler. Reached
+ * only through data_fd2_chapter_post_action_handler_table[19] (entry
+ * @ 0x51B65), indexed by data_fd2_chapter_current_chapter_id. Every
+ * dispatch site pushes one cdecl argument and cleans it afterwards; the
+ * body never reads it.
  *
- * A large multi-faction battle: three protected sides and three enemy
- * groups. Runs the default win/lose check, then layers three independent
- * stages on top, each writing game_event_flag (0x53ECC):
+ * Runs the default win/lose check, then three chapter-specific checks in
+ * this order, each of which may overwrite data_fd2_battle_end_code:
  *
- *   Stage 1 — NPC group extinction (LOSE + dialog). Scan the 8-slot NPC
- *     group runtime_char[0x35..0x3C] (loop i in 0x26..0x2D, slot i + 0xF).
- *     The loop does NOT early-exit; it sets a "some slot still alive" flag
- *     the instant any slot reports alive (fd2_check_char_is_dead == 0) and
- *     runs to completion. If every slot is dead, set the flag to 1 (game
- *     over) and show data_fd2_current_chapter_text_ptr page 10. Flag is written before
- *     the dialog call.
+ *   1. All 8 allied 精靈 in runtime_char slots 0x35..0x3C are dead:
+ *      BATTLE_END_DEFEAT, then chapter text page 10. The loop never exits
+ *      early; it only records whether any of the 8 is still alive.
+ *   2. Slot 0 (索爾) or slot 0x34 (謝多, fighting as an allied NPC) is
+ *      dead: BATTLE_END_DEFEAT. The || short-circuits: slot 0x34 is only
+ *      checked while slot 0 is alive.
+ *   3. Every enemy in slots 0x24..0x33 and 0x3D..0x52 is dead:
+ *      BATTLE_END_VICTORY. One alive flag covers both loops. It runs
+ *      last, so when it holds it replaces a defeat code written by the
+ *      steps before it.
  *
- *   Stage 2 — key-char extinction (LOSE). If the hero runtime_char[0] OR
- *     the boss-ally runtime_char[0x34] is dead, set the flag to 1. The OR
- *     short-circuits: [0x34] is only tested when [0] is alive.
- *
- *   Stage 3 — enemy wipe (WIN). Reset the "alive" flag, then scan two
- *     enemy ranges as a union: runtime_char[0x24..0x33] (loop i in
- *     0x15..0x24) and runtime_char[0x3D..0x52] (loop i in 0x2E..0x43),
- *     each slot i + 0xF. Neither loop early-exits. If no slot in either
- *     range is alive (all three enemy groups wiped), set the flag to 2
- *     (WIN). Because stage 3 runs after stages 1-2, a full enemy wipe
- *     overrides a LOSE produced earlier (win-overrides-loss).
- *
- * Deadness is queried through fd2_check_char_is_dead (runtime_char[idx].flags
- * bit0) for every slot; the body reads no bFlags inline. The dialog call uses
- * the chapter's standard glyph geometry (render base 0xA0000, pitch 0x140,
- * glyph params 0xCD/0x4C/0x4A, height 0x13) with blink_flag = 1.
+ * The chapter's FDFIELD.DAT battle setup has 16 party slots (0..0xF);
+ * the spawn records follow in record order: 20 沼澤怪物 (0x10..0x23),
+ * 黑暗殺手 and 武術家 (0x24..0x33), 謝多 (0x34), the 8 精靈 (0x35..0x3C),
+ * the remaining enemies (0x3D..0x52) and 達克塞 (0x53). The victory
+ * check therefore leaves out the 沼澤怪物 and 達克塞. Each loop counts an
+ * index from a start value and passes index + 0xF as the slot, the way
+ * the original does (LEA EAX,[EBX+0xF] @ 0x2097B, 0x20A01, 0x20A24). The
+ * slot numbers come from the chapter's deployment data, so they stay
+ * literal (see chapters/chapter_20.md).
  * ---------------------------------------------------------------- */
 void fd2_chapter_20_post_action(uint32 event_arg)
 {
     int i;
-    int some_alive;
+    /* uint8: the original keeps this flag as a byte on the stack
+     * (MOV byte [ESP],0 @ 0x20965, MOVZX @ 0x20991); an int goes to ESI. */
+    uint8 any_alive;
 
     (void)event_arg;
 
+    /* cleared before the default check, as at 0x20965 */
+    any_alive = 0;
+
     fd2_check_battle_end_condition();
 
-    some_alive = 0;
+    /* 精靈: slots 0x35..0x3C */
     for (i = 0x26; i < 0x2E; i++) {
         if (fd2_check_char_is_dead(i + 0xF) == 0) {
-            some_alive = 1;
+            any_alive = 1;
         }
     }
-    if (some_alive == 0) {
+    if (any_alive == 0) {
         data_fd2_battle_end_code = BATTLE_END_DEFEAT;
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 10, SCREEN_BASE, SCREEN_PITCH,
                                  DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     }
 
+    /* slot 0 = 索爾, slot 0x34 = 謝多 */
     if (fd2_check_char_is_dead(0) != 0 ||
         fd2_check_char_is_dead(0x34) != 0) {
         data_fd2_battle_end_code = BATTLE_END_DEFEAT;
     }
 
-    some_alive = 0;
+    any_alive = 0;
+    /* enemies: slots 0x24..0x33 */
     for (i = 0x15; i < 0x25; i++) {
         if (fd2_check_char_is_dead(i + 0xF) == 0) {
-            some_alive = 1;
+            any_alive = 1;
         }
     }
+    /* enemies: slots 0x3D..0x52 */
     for (i = 0x2E; i < 0x44; i++) {
         if (fd2_check_char_is_dead(i + 0xF) == 0) {
-            some_alive = 1;
+            any_alive = 1;
         }
     }
-    if (some_alive == 0) {
+    if (any_alive == 0) {
         data_fd2_battle_end_code = BATTLE_END_VICTORY;
     }
 }

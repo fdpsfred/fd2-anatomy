@@ -1,12 +1,12 @@
 key	class	target	basis	judge	note	range
 I:00020965:1	flag_value	框架 −8 的 byte 區域變數（0x35～0x3C 號角色中是否有人存活）的初值 0（假）	00020961,00020962,00020965,00020991-00020997	agent	第一個迴圈前先假定全部死亡；只有 0x2098B 在某角色存活時改寫成 1，0x20991 讀回為 0 才寫敗北結束碼並顯示對話
-S:00020965:W	local_var	框架 −8 的 byte 區域變數：目前檢查的角色群組中是否至少有一人存活（src/ 的 `some_alive`）	00020961,00020962,00020965	agent	PUSH EBX 後 ESP 為入口 −4，SUB ESP,0x4 後 [ESP] 為入口 −8；以 byte 寫入 0；src/ 宣告成 int，asm 只用 1 byte；同一變數在 0x209F0 重設後供第三段兩個迴圈共用
+S:00020965:W	local_var	框架 −8 的 byte 區域變數：目前檢查的角色群組中是否至少有一人存活（src/ 的 uint8 `any_alive`）	00020961,00020962,00020965	agent	PUSH EBX 後 ESP 為入口 −4，SUB ESP,0x4 後 [ESP] 為入口 −8；以 byte 寫入 0；src/ 宣告成 uint8（宣告成 int 時編譯器改放 ESI，不再是堆疊上的 byte）；同一變數在 0x209F0 重設後供第三段兩個迴圈共用
 I:0002096e:1	named_const	`0x26`	0002096e,00020973,00020976,0002097b	agent	EBX 從 0x26 起，0x2097B LEA EAX,[EBX+0xF] 得角色編號後傳給 `fd2_check_char_is_dead`；與 0x20976 的上限 0x2E 一起決定受檢查的角色編號範圍 0x35～0x3C，屬劇情指定的角色群組 【中性寫法】第一個迴圈索引的起點 0x26（加 0xF 後是 `runtime_char` 陣列索引 0x35，第 20 章受保護的 8 個角色群組的第一個編號），src/ 寫成字面 0x26
 I:00020976:1	named_const	`0x2E`	00020975,00020976,00020979	agent	CMP EBX,0x2E／JGE 0x20991 結束迴圈；0x20975 INC EBX 後回到這裡；與起點 0x26 一起決定 8 個受檢查角色，屬劇情指定的角色群組範圍 【中性寫法】第一個迴圈索引的上限 0x2E（不含；加 0xF 後是角色編號 0x3D，群組最後一個編號是 0x3C），src/ 寫成字面 0x2E
 D:0002097b:1	named_const	`0xF`	0002097b-0002097f	agent	LEA EAX,[EBX+0xF] 後推入，以第 1 個參數傳給 `fd2_check_char_is_dead`（其紀錄：參數是 `runtime_char` 陣列索引）；三個迴圈都以同一偏移換算角色編號，與第 13 章 0x20786 的 0xF 同值 【中性寫法】迴圈索引到 `runtime_char` 陣列索引（角色編號）的偏移 0xF，src/ 寫成 i + 0xF
 I:0002098b:1	flag_value	框架 −8 的 byte 區域變數（是否有人存活）設為 1（真）	0002097f-0002098f	agent	`fd2_check_char_is_dead` 回傳 0（存活）時 0x20989 JNZ 不成立，落到這裡設旗標；迴圈不提前結束，0x2098F 跳回 0x20975 繼續
-S:0002098b:W	local_var	框架 −8 的 byte 區域變數：目前檢查的角色群組中是否至少有一人存活（src/ 的 `some_alive`）	00020962,00020984,0002098b	agent	迴圈內 ESP 仍為入口 −8（0x20984 ADD ESP,0x4 已清掉推入的參數），[ESP] 即同一個變數
-S:00020991:R	local_var	框架 −8 的 byte 區域變數：目前檢查的角色群組中是否至少有一人存活（src/ 的 `some_alive`）	00020962,00020991-00020997	agent	第一個迴圈結束後 MOVZX 讀回並 TEST；非 0 時 0x20997 JNZ 跳到 0x209CA，跳過敗北結束碼與對話
+S:0002098b:W	local_var	框架 −8 的 byte 區域變數：目前檢查的角色群組中是否至少有一人存活（src/ 的 uint8 `any_alive`）	00020962,00020984,0002098b	agent	迴圈內 ESP 仍為入口 −8（0x20984 ADD ESP,0x4 已清掉推入的參數），[ESP] 即同一個變數
+S:00020991:R	local_var	框架 −8 的 byte 區域變數：目前檢查的角色群組中是否至少有一人存活（src/ 的 uint8 `any_alive`）	00020962,00020991-00020997	agent	第一個迴圈結束後 MOVZX 讀回並 TEST；非 0 時 0x20997 JNZ 跳到 0x209CA，跳過敗北結束碼與對話
 I:00020999:1	named_const	`BATTLE_END_DEFEAT`	00020969,00020991-00020999	agent	角色 0x35～0x3C 全部死亡時寫入，覆蓋 0x20969 呼叫的 `fd2_check_battle_end_condition` 寫入的結束碼；在對話呼叫 0x209C2 之前寫入；與該函式 0x206B9 寫的主角死亡結束碼 1 同值，同屬 0、1、2 一組結束碼列舉值 【中性寫法】`data_fd2_battle_end_code` 的戰鬥結束碼 1：遊戲結束（敗北），src/ 寫成字面 1
 I:000209a3:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字輸出時呼叫 fd2_portrait_blink_animation_step 的肖像眨眼旗標），值 1（真）	000209a3,000209c2	agent	9 次 PUSH 中第一個推入，所以是第 9 個參數；callee 紀錄寫明此參數是眨眼動畫旗標
 I:000209a5:0	named_const	`DIALOG_LINE_HEIGHT`	000209a5,000209c2	agent	fd2_display_dialog_scene 第 8 個參數（每行文字的高度，換行位移 = 列距 × 行高 × 行數）；畫面幾何，與其他章節的對話呼叫相同 【中性寫法】對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數
@@ -20,16 +20,16 @@ I:000209ca:0	named_const	`0x0`	000209ca-000209d6	agent	以第 1 個參數傳給 
 I:000209d8:0	named_const	`0x34`	000209d4-000209e4	agent	只有角色 0 存活（0x209D4 TEST EAX,EAX 為 0）時才走到；以第 1 個參數傳給 `fd2_check_char_is_dead`，回傳 0（存活）時 0x209E4 JZ 跳到 0x209F0 跳過寫入，回傳非 0 則落到 0x209E6 寫結束碼 1；屬遊戲劇情指定的角色編號 【中性寫法】`runtime_char` 陣列索引（角色編號）0x34：第 20 章必須存活的角色之一，src/ 寫成字面 0x34
 I:000209e6:1	named_const	`BATTLE_END_DEFEAT`	000209d6,000209e4,000209e6	agent	角色 0 或 0x34 死亡時寫入（0x209D6 JNZ 與 0x209E4 JZ 不成立的落下兩條路徑）；與 0x20999 同值，同屬 0、1、2 一組結束碼列舉值 【中性寫法】`data_fd2_battle_end_code` 的戰鬥結束碼 1：遊戲結束（敗北），src/ 寫成字面 1
 I:000209f0:1	flag_value	框架 −8 的 byte 區域變數（第三段兩個角色群組中是否有人存活）重設為 0（假）	000209f0,00020a3a-00020a40	agent	第三段兩個迴圈前先假定全部死亡；只有 0x20A11、0x20A34 在某角色存活時改寫成 1，0x20A3A 讀回為 0 才寫勝利結束碼
-S:000209f0:W	local_var	框架 −8 的 byte 區域變數：目前檢查的角色群組中是否至少有一人存活（src/ 的 `some_alive`）	00020962,000209d1,000209df,000209f0	agent	兩條進入路徑（0x209E4 JZ 跳入、0x209E6 落下）在此 ESP 都是入口 −8（0x209D1、0x209DF 的 ADD ESP,0x4 已清掉參數），[ESP] 即同一個變數
+S:000209f0:W	local_var	框架 −8 的 byte 區域變數：目前檢查的角色群組中是否至少有一人存活（src/ 的 uint8 `any_alive`）	00020962,000209d1,000209df,000209f0	agent	兩條進入路徑（0x209E4 JZ 跳入、0x209E6 落下）在此 ESP 都是入口 −8（0x209D1、0x209DF 的 ADD ESP,0x4 已清掉參數），[ESP] 即同一個變數
 I:000209f4:1	named_const	`0x15`	000209f4,000209f9,000209fc,00020a01	agent	EBX 從 0x15 起，0x20A01 LEA EAX,[EBX+0xF] 得角色編號後傳給 `fd2_check_char_is_dead`；與上限 0x25 一起決定受檢查的角色編號 0x24～0x33，屬劇情指定的角色群組 【中性寫法】第二個迴圈索引的起點 0x15（加 0xF 後是 `runtime_char` 陣列索引 0x24，第 20 章敵方第一群的第一個編號），src/ 寫成字面 0x15
 I:000209fc:1	named_const	`0x25`	000209fb,000209fc,000209ff	agent	CMP EBX,0x25／JGE 0x20A17 結束迴圈；0x209FB INC EBX 後回到這裡；屬劇情指定的角色群組範圍 【中性寫法】第二個迴圈索引的上限 0x25（不含；加 0xF 後是角色編號 0x34，群組最後一個編號是 0x33），src/ 寫成字面 0x25
 D:00020a01:1	named_const	`0xF`	00020a01-00020a05	agent	LEA EAX,[EBX+0xF] 後推入，以第 1 個參數傳給 `fd2_check_char_is_dead`；與 0x2097B 同一偏移 【中性寫法】迴圈索引到 `runtime_char` 陣列索引（角色編號）的偏移 0xF，src/ 寫成 i + 0xF
 I:00020a11:1	flag_value	框架 −8 的 byte 區域變數（是否有人存活）設為 1（真）	00020a05-00020a15	agent	`fd2_check_char_is_dead` 回傳 0（存活）時 0x20A0F JNZ 不成立，落到這裡設旗標；迴圈不提前結束，0x20A15 跳回 0x209FB 繼續
-S:00020a11:W	local_var	框架 −8 的 byte 區域變數：目前檢查的角色群組中是否至少有一人存活（src/ 的 `some_alive`）	00020962,00020a0a,00020a11	agent	迴圈內 ESP 仍為入口 −8（0x20A0A ADD ESP,0x4 已清掉推入的參數），[ESP] 即同一個變數
+S:00020a11:W	local_var	框架 −8 的 byte 區域變數：目前檢查的角色群組中是否至少有一人存活（src/ 的 uint8 `any_alive`）	00020962,00020a0a,00020a11	agent	迴圈內 ESP 仍為入口 −8（0x20A0A ADD ESP,0x4 已清掉推入的參數），[ESP] 即同一個變數
 I:00020a17:1	named_const	`0x2E`	00020a17,00020a1c,00020a1f,00020a24	agent	第二個迴圈結束（0x209FF JGE）後執行，旗標不重設，與第二個迴圈共用；EBX 從 0x2E 起，0x20A24 LEA EAX,[EBX+0xF] 得角色編號；與上限 0x44 一起決定受檢查的角色編號 0x3D～0x52 【中性寫法】第三個迴圈索引的起點 0x2E（加 0xF 後是 `runtime_char` 陣列索引 0x3D，第 20 章敵方第二段的第一個編號），src/ 寫成字面 0x2E
 I:00020a1f:1	named_const	`0x44`	00020a1e,00020a1f,00020a22	agent	CMP EBX,0x44／JGE 0x20A3A 結束迴圈；0x20A1E INC EBX 後回到這裡；屬劇情指定的角色群組範圍 【中性寫法】第三個迴圈索引的上限 0x44（不含；加 0xF 後是角色編號 0x53，最後一個編號是 0x52），src/ 寫成字面 0x44
 D:00020a24:1	named_const	`0xF`	00020a24-00020a28	agent	LEA EAX,[EBX+0xF] 後推入，以第 1 個參數傳給 `fd2_check_char_is_dead`；與 0x2097B 同一偏移 【中性寫法】迴圈索引到 `runtime_char` 陣列索引（角色編號）的偏移 0xF，src/ 寫成 i + 0xF
 I:00020a34:1	flag_value	框架 −8 的 byte 區域變數（是否有人存活）設為 1（真）	00020a28-00020a38	agent	`fd2_check_char_is_dead` 回傳 0（存活）時 0x20A32 JNZ 不成立，落到這裡設旗標；迴圈不提前結束，0x20A38 跳回 0x20A1E 繼續
-S:00020a34:W	local_var	框架 −8 的 byte 區域變數：目前檢查的角色群組中是否至少有一人存活（src/ 的 `some_alive`）	00020962,00020a2d,00020a34	agent	迴圈內 ESP 仍為入口 −8（0x20A2D ADD ESP,0x4 已清掉推入的參數），[ESP] 即同一個變數
-S:00020a3a:R	local_var	框架 −8 的 byte 區域變數：目前檢查的角色群組中是否至少有一人存活（src/ 的 `some_alive`）	00020962,00020a3a-00020a40	agent	第三個迴圈結束後 MOVZX 讀回並 TEST；非 0 時 0x20A40 JNZ 跳到 0x20A4C，跳過勝利結束碼
+S:00020a34:W	local_var	框架 −8 的 byte 區域變數：目前檢查的角色群組中是否至少有一人存活（src/ 的 uint8 `any_alive`）	00020962,00020a2d,00020a34	agent	迴圈內 ESP 仍為入口 −8（0x20A2D ADD ESP,0x4 已清掉推入的參數），[ESP] 即同一個變數
+S:00020a3a:R	local_var	框架 −8 的 byte 區域變數：目前檢查的角色群組中是否至少有一人存活（src/ 的 uint8 `any_alive`）	00020962,00020a3a-00020a40	agent	第三個迴圈結束後 MOVZX 讀回並 TEST；非 0 時 0x20A40 JNZ 跳到 0x20A4C，跳過勝利結束碼
 I:00020a42:1	named_const	`BATTLE_END_VICTORY`	00020a3a-00020a42	agent	角色 0x24～0x33 與 0x3D～0x52 全部死亡時寫入；在 0x20999、0x209E6 的寫入之後執行，所以同一次呼叫中敗北與勝利條件都成立時最後留下的是 2；與 `fd2_check_battle_end_condition` 在 0x205C9 寫的勝利結束碼 2 同值，同屬 0、1、2 一組結束碼列舉值 【中性寫法】`data_fd2_battle_end_code` 的戰鬥結束碼 2：勝利，src/ 寫成字面 2
