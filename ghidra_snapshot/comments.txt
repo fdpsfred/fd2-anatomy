@@ -16566,16 +16566,22 @@ State machine gated on tile_event_consumed_flags[0x13] (2-mech-kill sequence):
 Stack frame 0x28 (__CHK). arg = killer_idx (unused by body).
 
 === 00035bba [PLATE]
-Sets wHP_current = 0 for every runtime_char_array entry from param_1 to party_member_count-1, then plays the death animation once.
-Parameters (stack __cdecl): param_1 = start_char_idx (inclusive). void return.
-Body:
-  for (i = param_1; i < party_member_count; i++):
-    runtime_char_array[i].wHP_current = 0
-  fd2_play_death_animation_and_mark_dead()
-  return.
-Stack frame 8 (__CHK).
-Usage: game-over / story-event mass kill of trailing party slots (e.g. wiping enemy reinforcement squads at chapter transitions).
-Callers (4): fd2_chapter_29_end @ 0x2548C, fd2_chapter_event_handler_35__unref_dialog_with_state @ 0x35321, fd2_chapter_event_handler_40__unref_dyn_turn_event @ 0x358EA, fd2_chapter_event_handler_47__unref_dyn_turn_event @ 0x35B6B.
+fd2_kill_runtime_chars_from_index_to_end @ 0x35BBA (4 callers)
+
+Story-event mass kill: sets hp_current = 0 for every runtime_char from
+start_char_idx up to the last used battle slot
+(data_fd2_battle_runtime_char_count - 1, all teams), then lets
+fd2_play_death_animation_and_mark_dead animate and mark every char
+whose HP is now 0. The comparison is signed (JL at 0x35BE9), so a
+start index at or past the used-slot count clears nothing.
+
+Callers pass a chapter-specific literal slot (0x10, 0x12, 0x14); in
+chapters 27, 28 and 30 it is the first slot after the party, so the
+event wipes every non-party unit.
+Callers: fd2_chapter_29_end @ 0x2548C,
+  fd2_chapter_event_handler_35__ch23_mech_boss_defeat @ 0x35321,
+  fd2_chapter_event_handler_40__ch27_mech_defeat_seq @ 0x358EA,
+  fd2_chapter_event_handler_47__ch28_mech_defeat_seq @ 0x35B6B.
 
 === 00035bf2 [PLATE]
 Chapter event handler idx 0x48 @ table 0x51B91.  LIVE (ch29) -- reached via the
