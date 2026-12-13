@@ -1176,43 +1176,36 @@ void fd2_chapter_event_handler_4a__ch29_dyn_turn_event(uint32 event_arg)
 
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger @ 0x35C79
- *   (0 direct callers; dispatch table @ 0x51B91, entry @ 0x51CBD)
+ *   — Chapter 29 tile-step event, dispatched as idx 0x4B of the
+ *     per-event handler table at 0x51B91 (entry 0x51CBD).
  *
- * Invoked via per-event handler table @ 0x51B91, dispatch idx 0x4B. Triggered in
- * chapter 29 as tile-step event_type 0x01 (ch29 tile-step slot 1). Category:
- * state_machine_mutator -- the character-gated ch29 endgame-sequence LAUNCHER (it
- * renders no cinematic itself; the actual endgame cinematics are the armed
- * handlers 0x4A/0x4C). Dispatch-table signature is 1-arg cdecl (the stepping char
- * id under the tile-step ABI, read from [ESP+0x4]).
+ * Starts the chapter 29 endgame when Yuni (CHAR_YUNI) steps on the
+ * event tile; it draws no cinematic itself. The handler table calls
+ * every entry as cdecl with one argument; on the tile-step path it is
+ * the stepping character's index into the runtime character array.
  *
- * Gate: fire only when a non-enemy steps (runtime_char_array[stepping_char].team
- * != 0; team encoding 0=enemy 1=npc 2=player, same gate as handler_45) AND this
- * slot is still unconsumed (tile_event_consumed_flags[0x11] == 0). Inside the gate
- * the handler branches on the stepper's char_id (the designated trigger character
- * is char_id 9 = 悠妮/Yuni, who must reach the stone tablet):
- *   - char_id != 9 (WRONG character): show the "you're not the one" dialog
- *     (in-frame page 0, render target 0xA951F), paint the portrait, wait for input,
- *     slide the status screen back out, and return WITHOUT consuming the slot (so
- *     another character can re-trigger it).
- *   - char_id == 9 (悠妮/Yuni, the trigger character): launch the endgame sequence --
- *     show the full-screen page-1 dialog (render target 0xA0000), then perform four
- *     state mutations that arm the turn-event chain:
- *       tile_event_consumed_flags[0x11] = 1                 -- consume this slot
- *       tile_event_data_table[+6] = (uint8)(turn_counter+1) -- arm turn-event hook
- *                                                              entry 1 next turn
- *       tile_event_consumed_flags[0x10] = 4                 -- prime handler_4A's
- *                                                              8-stage counter to 4
- *       tile_event_data_table[+3] = (uint8)turn_counter     -- arm turn-event hook
- *                                                              entry 0 this turn
+ * Nothing happens when an enemy steps on the tile, or once tile event
+ * flag 0x11 is no longer 0. Otherwise:
+ *   - any character but Yuni: open that character's speaker portrait
+ *     box, show dialog page 0 inside it, put the portrait back to
+ *     frame 0, wait for a key and slide the box out. Flag 0x11 stays 0,
+ *     so the tile fires again for the next character.
+ *   - Yuni: show the full-screen dialog page 1, then
+ *       flag 0x11 = 1          -- closes this tile, and is the start
+ *                                 value of the stage counter that
+ *                                 fd2_chapter_event_handler_4c__ch29_major_cinematic
+ *                                 counts up to 4
+ *       turn event 1 at turn_counter + 1 (handler 0x4C, next turn)
+ *       flag 0x10 = 4          -- spawn group that
+ *                                 fd2_chapter_event_handler_4a__ch29_dyn_turn_event
+ *                                 brings in next (it counts 4 .. 7)
+ *       turn event 0 at turn_counter (handler 0x4A, this turn)
+ *     Both turn bytes are 8-bit: the original reads the low byte of the
+ *     turn counter and increments it with INC DL (0x35D38-0x35D3E).
  *
- * The wrong-char path tail-calls fd2_close_battle_dialog_with_slide_out via
- * JMP 0x196CB (borrowing its body instead of a CALL/RET pair); that is a binary
- * size optimisation, so the functionally-exact source is a plain call followed by
- * return. The turn counter feeding both data-table stores is read as a single byte
- * (MOV DL,[turn_counter]); the +6 store increments it in 8-bit (INC DL) while the
- * +3 store writes it verbatim, so the (uint8) truncations reproduce that exactly.
- * Stack frame 0x28 (__CHK) is the Watcom stack-probe prologue and carries no
- * source-level semantics.
+ * The original ends the non-Yuni path with JMP 0x196CB into
+ * fd2_close_battle_dialog_with_slide_out (0x35D03); the C below is the
+ * plain call and return that the compiler turns into that tail jump.
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger(uint32 stepping_char_id)
 {
@@ -1232,10 +1225,10 @@ void fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger(uint32 stepping_cha
 
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 1, SCREEN_BASE, SCREEN_PITCH,
                                  DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-        *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x11) = 1;
+        *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x11) = 1; /* handler 0x4C stage 1 */
         data_fd2_tile_event_data_table_ptr->turn_events[1].turn =
             (uint8)(data_fd2_battle_turn_counter + 1);
-        *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x10) = 4;
+        *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x10) = 4; /* spawn group 4 */
         data_fd2_tile_event_data_table_ptr->turn_events[0].turn =
             (uint8)data_fd2_battle_turn_counter;
     }
@@ -1252,12 +1245,13 @@ void fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger(uint32 stepping_cha
  *
  * Effect: ch29 endgame multi-stage cinematic driven by a stage counter in
  * tile_event_consumed_flags[0x11] (read zero-extended).
- *   stage != 4 (the priming phase, stages 0..3): mark the acting char done for
+ *   stage != 4 (the priming phase, stages 1..3): mark the acting char done for
  *     this turn, advance the stage byte (consumed_flags[0x11]++), and schedule
  *     the next turn-event by writing turn_counter + 1 into the turn-event hook
  *     table at tile_event_data_table[+6] (hook entry 1's turn byte). Each of the
- *     first four invocations runs this priming path, advancing the stage 0 -> 4.
- *   stage == 4 (the 5th invocation): trigger the main cinematic — show the
+ *     first three invocations runs this priming path, advancing the stage 1 -> 4
+ *     (handler 0x4B starts it at 1, 0x35D34).
+ *   stage == 4 (the 4th invocation): trigger the main cinematic — show the
  *     full-screen page-2 dialog, swap to portrait set 1, prime a downstream
  *     handler's slot by writing party_member_count - 3 into
  *     consumed_flags[0x15], schedule slot +9 by writing turn_counter into
