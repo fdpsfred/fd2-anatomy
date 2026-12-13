@@ -959,7 +959,6 @@
     var ESI:4 | /uint | char_iter_or_anim
     var HASH:79fc7d9afc6:1 | /byte | any_to_heal
 0001a7bd | 0x34 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_maybe_load_speed_mode_sfx_bank(void)
-    var EAX:4 | /uint | frame_ctx
 0001a7f1 | 0x22 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_maybe_free_speed_mode_sfx_bank(void)
 0001a813 | 0x53 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_fire_chapter_turn_events_for_phase(uint param_1)
     var EAX:4 | /uint | entry_addr

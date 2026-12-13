@@ -3843,19 +3843,24 @@ Globals:
 System=battle (turn cycle orchestration).
 
 === 0001a7bd [PLATE]
-fd2_maybe_load_speed_mode_sfx_bank() -- fast-mode gate: 載入 speed-mode 攻擊命中 SFX sample bank.
+fd2_maybe_load_speed_mode_sfx_bank @ 0x1A7BD  (1 caller:
+  fd2_run_full_turn_cycle)
 
-if (game_speed_flag != 0):   // flag @ 0x53AF9
-   data_fd2_audio_speed_mode_attack_sfx_bank_buf_ptr (0x53B0F) = NULL
-     = fd2_load_dat_resource("FDOTHER.DAT", 0, 0x40)
+Loads the fast-mode attack-hit SFX bank before an AI team's turn.
 
-當玩家於 settings 將 game_speed_flag 設為 1 (fast mode) 時，武器攻擊命中音效改抽自
-FDOTHER.DAT index 0x40 這個 SFX sample bank；fast mode 關閉時指標保持 NULL，改用預設
-SFX bank (data_fd2_audio_fdother_sfx_bank_buf_ptr = FDOTHER.DAT[0x1F]).
+When data_fd2_ui_game_speed_flag is non-zero (fast mode, toggled in the
+game options menu), loads FDOTHER.DAT resource
+FDOTHER_SPEED_MODE_HIT_SFX_BANK into a new buffer and stores it in
+data_fd2_audio_speed_mode_attack_sfx_bank_buf_ptr. Nothing is freed
+first (second argument 0). fd2_animate_attack_hit_sequence plays its hit
+sounds from this bank. When the flag is zero nothing happens and the
+pointer keeps its previous value.
 
-唯一 reader: fd2_animate_attack_hit_sequence 把它當 sfx_table_base 傳給 fd2_play_sfx_with_handle.
-呼叫於 fd2_run_full_turn_cycle 的 NPC turn (Phase C) 與 ENEMY turn (Phase E) 入口；
-退出由 fd2_maybe_free_speed_mode_sfx_bank 釋放. System=audio (speed-mode SFX bank swap).
+The only caller is fd2_run_full_turn_cycle, before the NPC turn and
+before the ENEMY turn; fd2_maybe_free_speed_mode_sfx_bank frees the
+bank after each of those turns.
+
+No parameters, no return value.
 
 === 0001a7f1 [PLATE]
 fd2_maybe_free_speed_mode_sfx_bank @ 0x1A7F1
