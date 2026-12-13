@@ -6581,23 +6581,37 @@ the slot and the turn threshold are fixed by that chapter's data, so
 they stay literals.
 
 === 00020957 [PLATE]
-fd2_chapter_20_post_action — Chapter 20 turn-cycle post-action handler (largest non-default, ~250B).
+fd2_chapter_20_post_action @ 0x20957  (dispatched, 0 direct callers)
 
-Dispatched via per_chapter_post_action_handler[19] @ 0x51B19.
+Chapter 20 (死亡般的沈寂) turn-cycle post-action handler. Reached
+only through data_fd2_chapter_post_action_handler_table[19] (entry
+@ 0x51B65), indexed by data_fd2_chapter_current_chapter_id. Every
+dispatch site pushes one cdecl argument and cleans it afterwards; the
+body never reads it.
 
-Multi-stage logic on top of fd2_check_battle_end_condition:
+Runs the default win/lose check, then three chapter-specific checks in
+this order, each of which may overwrite data_fd2_battle_end_code:
 
-  Stage 1: Loop iVar3 in 0x26..0x2D, check runtime_char[iVar3 + 0xF]
-    (= runtime_char[0x35..0x3C], 8-slot NPC group):
-    If ALL dead → display_dialog_scene(_current_chapter_text, 10, ...) + game_event_flag = 1.
+  1. All 8 allied 精靈 in runtime_char slots 0x35..0x3C are dead:
+     BATTLE_END_DEFEAT, then chapter text page 10. The loop never exits
+     early; it only records whether any of the 8 is still alive.
+  2. Slot 0 (索爾) or slot 0x34 (謝多, fighting as an allied NPC) is
+     dead: BATTLE_END_DEFEAT. The || short-circuits: slot 0x34 is only
+     checked while slot 0 is alive.
+  3. Every enemy in slots 0x24..0x33 and 0x3D..0x52 is dead:
+     BATTLE_END_VICTORY. One alive flag covers both loops. It runs
+     last, so when it holds it replaces a defeat code written by the
+     steps before it.
 
-  Stage 2: If runtime_char[0] OR runtime_char[0x34] dead → game_event_flag = 1.
-
-  Stage 3: Loop iVar3 in 0x15..0x24 (chars[0x24..0x33]) UNION 0x2E..0x43 (chars[0x3D..0x52]):
-    If ALL dead → game_event_flag = 2 (WIN).
-
-Large multi-faction battle: 3 enemy groups, kill any to win; protect char[0]/char[0x34]
-and at least one NPC group from extinction.
+The chapter's FDFIELD.DAT battle setup has 16 party slots (0..0xF);
+the spawn records follow in record order: 20 沼澤怪物 (0x10..0x23),
+黑暗殺手 and 武術家 (0x24..0x33), 謝多 (0x34), the 8 精靈 (0x35..0x3C),
+the remaining enemies (0x3D..0x52) and 達克塞 (0x53). The victory
+check therefore leaves out the 沼澤怪物 and 達克塞. Each loop counts an
+index from a start value and passes index + 0xF as the slot, the way
+the original does (LEA EAX,[EBX+0xF] @ 0x2097B, 0x20A01, 0x20A24). The
+slot numbers come from the chapter's deployment data, so they stay
+literal (see chapters/chapter_20.md).
 
 === 00020a51 [PLATE]
 fd2_chapter_21_post_action @ 0x20A51  (dispatched, 0 direct callers)
