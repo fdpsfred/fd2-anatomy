@@ -14593,23 +14593,22 @@ Shared alt-entry:
 Walkthrough SOT: assets/chapters/chapter_15.md
 
 === 000335a0 [PLATE]
-fd2_chapter_16_init — Chapter 16「冰原之戰」init handler. Pure thunk into chapter_13_init shared body.
+fd2_chapter_16_init @ 0x335A0
 
-Linked handlers:
-  End:         fd2_chapter_16_end @ 0x23A0A
-  Post-action: fd2_chapter_16_post_action @ 0x2084A (額外 lose if char[0x41] dead — 蜜蒂).
+Opening scene of chapter 16 (CH16, 冰原之戰). No parameters and no return
+value; reached only through entry CH16 of
+data_fd2_chapter_init_handler_table.
 
-Body (10B):
-  PUSH 0x28;
-  JMP 0x33470 (= L_chapter_13_init_alt_5, fd2_chapter_13_init + 5) — shares the tail:
-    CALL __CHK(0x28);
-    fd2_init_battle_state_for_chapter();
-    fd2_display_dialog_scene(_current_chapter_text, 0, ...);
-    fd2_pan_cursor_to_char(0).
+Steps: set up the battle state, dialog page 0 and pan the cursor to
+character slot 0 -- the same body as fd2_chapter_13_init.
 
-(蜜蒂 conditional recruit logic 在 chapter_16_end — HP_max≥320 + save_metadata<19 + chars[0x42..0x49] dead ≤ 4.)
+Dialog pages are pages of the chapter's own text, drawn straight to the
+screen.
 
-Walkthrough SOT: assets/chapters/chapter_16.md
+In the original the function is only PUSH 0x28 (the stack-probe size)
+and JMP 0x33470, the CALL __CHK inside fd2_chapter_13_init, so it runs
+that function's whole body (tails merged by the compiler; the source
+writes every handler in full).
 
 === 000335aa [PLATE]
 fd2_chapter_17_init — Chapter 17「血與冰之刃」init handler. Conditional portrait load on 蜜蒂 absence.
