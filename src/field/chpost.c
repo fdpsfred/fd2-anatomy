@@ -103,56 +103,60 @@ void fd2_chapter_12_post_action(uint32 event_arg)
 /* ----------------------------------------------------------------
  * fd2_chapter_13_post_action @ 0x20765  (dispatched, 0 direct callers)
  *
- * Chapter 13 turn-cycle post-action handler. Reached via
- * data_fd2_chapter_post_action_handler_table[12] (table @ 0x51B19,
- * indexed by current_chapter_id). The dispatch site pushes one cdecl
- * arg (active char_idx) and cleans it; event_arg is unused by the body.
+ * Chapter 13 (Battle of Hasmir) turn-cycle post-action handler. Reached
+ * only through data_fd2_chapter_post_action_handler_table[12] (entry
+ * @ 0x51B49), indexed by data_fd2_chapter_current_chapter_id. Every
+ * dispatch site pushes one cdecl argument and cleans it afterwards; the
+ * body never reads it.
  *
- * The most complex non-default handler: it runs the default win/lose
- * check, then adds two independent lose conditions, each of which sets
- * game_event_flag (0x53ECC) to 1 AND plays a chapter dialog page:
+ * Runs the default win/lose check, then adds two chapter-specific defeat
+ * conditions. Each one overwrites data_fd2_battle_end_code with
+ * BATTLE_END_DEFEAT and shows its own page of the chapter text:
  *
- *   1. If every one of the 12 NPC/enemy slots runtime_char[0xF..0x1A] is
- *      dead, show data_fd2_current_chapter_text_ptr page 10. The loop does NOT early
- *      exit; it sets a "some slot still alive" flag the instant any slot
- *      reports alive (fd2_check_char_is_dead == 0) and runs to completion,
- *      so the condition fires only when no slot in the range is alive.
- *   2. If the turn counter (0x53BEF) is greater than 5 AND the boss-ish
- *      NPC at runtime_char[0x3B] is dead, show data_fd2_current_chapter_text_ptr page 2.
+ *   1. All 12 allied elves in runtime_char slots 0xF..0x1A are dead:
+ *      page 10. The loop never exits early; it only records whether
+ *      any of the 12 is still alive.
+ *   2. The turn counter is above 5 and runtime_char slot 0x3B (Hawat,
+ *      who arrives as a reinforcement at the end of the player's turn 4)
+ *      is dead: page 2. The turn compare is signed (JLE @ 0x207DC),
+ *      matching the int32 counter.
  *
- * The dialog calls use the chapter's standard glyph geometry (render base
- * 0xA0000, pitch 0x140, glyph params 0xCD/0x4C/0x4A, height 0x13) with
- * blink_flag = 1.
+ * Both conditions are checked on every call, so when both hold, both
+ * pages are shown. The slot numbers, the slot count and the turn
+ * threshold come from the chapter's deployment data and story, so they
+ * stay literal (see chapters/chapter_13.md).
  * ---------------------------------------------------------------- */
 void fd2_chapter_13_post_action(uint32 event_arg)
 {
     int i;
-    int some_npc_alive;
+    /* uint8: the original keeps this flag as a byte on the stack
+     * (MOV byte [ESP],0 @ 0x20773, MOVZX @ 0x2079C); an int goes to ESI. */
+    uint8 any_elf_alive;
 
     (void)event_arg;
 
-    some_npc_alive = 0;
+    any_elf_alive = 0;
 
     fd2_check_battle_end_condition();
 
+    /* elves: runtime_char slots 0xF..0x1A */
     for (i = 0; i < 0xC; i++) {
         if (fd2_check_char_is_dead(i + 0xF) == 0) {
-            some_npc_alive = 1;
+            any_elf_alive = 1;
         }
     }
 
-    if (some_npc_alive == 0) {
+    if (any_elf_alive == 0) {
         data_fd2_battle_end_code = BATTLE_END_DEFEAT;
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 10, SCREEN_BASE, SCREEN_PITCH,
                                  DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     }
 
-    if (data_fd2_battle_turn_counter > 5) {
-        if (fd2_check_char_is_dead(0x3B) != 0) {
-            data_fd2_battle_end_code = BATTLE_END_DEFEAT;
-            fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 2, SCREEN_BASE, SCREEN_PITCH,
-                                     DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-        }
+    /* slot 0x3B = Hawat */
+    if (data_fd2_battle_turn_counter > 5 && fd2_check_char_is_dead(0x3B) != 0) {
+        data_fd2_battle_end_code = BATTLE_END_DEFEAT;
+        fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 2, SCREEN_BASE, SCREEN_PITCH,
+                                 DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     }
 }
 
