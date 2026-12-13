@@ -17,7 +17,7 @@ I:00034765:1	named_const	`0x25`	00034765,00034768,0003472a	agent	CMP EBX,0x25 �
 I:00034777:1	flag_value	框架 −8 的「範圍內有存活角色」旗標寫入的值 1（真）	00034773,00034775,00034777,00034781	agent	fd2_check_char_is_dead 回傳 0（`flags` 位元 0 為 0，未死亡）時 0x34775 JNZ 不跳，寫入 1；迴圈不提前結束，0x3477B 跳回 0x34764 繼續掃描	
 S:00034777:W	local_var	框架 −8 的 1 byte 區域變數：範圍內是否還有存活角色的旗標（src/ 的 any_alive）	00034770,00034777	agent	CALL 後 0x34770 ADD ESP,0x4 清掉參數，ESP 回到入口 −8，[ESP] 是 0x34724 寫入的同一個 byte	
 S:0003477d:R	local_var	框架 −8 的 1 byte 區域變數：範圍內是否還有存活角色的旗標（src/ 的 any_alive）	00034768,0003477d,00034781,00034784	agent	迴圈結束（0x34768 JGE）後 ESP 為入口 −8，MOVZX 讀出 byte 與 1 比較決定是否顯示第二段對話	
-I:00034781:1	flag_value	與「範圍內有存活角色」旗標比較的真值 1	00034781,00034784,00034786	agent	旗標只會是 0 或 1（0x34724、0x34777），CMP EAX,0x1 與 JNZ 0x347AC 等於判斷旗標為真；src/ 寫成 any_alive != 0，因旗標只有 0／1 兩個值，行為相同；成立時 0x34786 PUSH EAX 把這個 1 當 fd2_display_dialog_scene 的第 9 個參數（眨眼旗標）推入	
+I:00034781:1	flag_value	與「範圍內有存活角色」旗標比較的真值 1	00034781,00034784,00034786	agent	旗標只會是 0 或 1（0x34724、0x34777），CMP EAX,0x1 與 JNZ 0x347AC 等於判斷旗標為真；src/ 依原版寫成 any_alive == 1（寫成 != 0 會編成 TEST EAX,EAX 並另推 PUSH 1）；成立時 0x34786 PUSH EAX 把這個 1 當 fd2_display_dialog_scene 的第 9 個參數（眨眼旗標）推入	
 I:00034787:0	named_const	`DIALOG_LINE_HEIGHT`	00034786,00034787,000347a4	agent	0x34786 PUSH EAX（值 1）之後第 2 個推入，CALL 0x347A4 時位於 [ESP+0x1C]，即 fd2_display_dialog_scene 第 8 個參數（每行文字的高度）；畫面幾何 【中性寫法】對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	
 I:00034789:0	named_const	`DIALOG_TEXT_BG_COLOR`	00034789,000347a4	agent	fd2_display_dialog_scene 第 7 個參數（字形背景的色盤索引） 【中性寫法】對話文字的背景填色調色盤索引 0x4A；src/ 寫成字面值 0x4A，沒有具名常數	
 I:0003478b:0	named_const	`DIALOG_TEXT_SHADOW_COLOR`	0003478b,000347a4	agent	fd2_display_dialog_scene 第 6 個參數（字形陰影的色盤索引） 【中性寫法】對話文字字形陰影的調色盤索引 0x4C；src/ 寫成字面值 0x4C，沒有具名常數	
