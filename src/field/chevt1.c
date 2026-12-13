@@ -545,24 +545,23 @@ void fd2_chapter_event_handler_0c__ch4_orc_flee(uint32 event_arg)
 
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_0d__ch15_dialog_with_state @ 0x34E90
- *   — Chapter 15 turn-event slot 0 (triggered at turn 4 / phase 1),
- *     dispatched as idx 0x0D of the per-event handler table at 0x51B91.
  *
- * ch15 turn-4 beat: dialog page 6 is shown first, then the boss group
- * (runtime-char slots 0x40..0x49, 10 chars) is armed for AI mode 3 in
- * two steps — every slot's AI param byte combat_aux_block[0xE] is preset
- * to 0, then the low nibble of combat_aux_block[0xD] is set to 3 across
- * the same range — and finally the per-event AI/dialog control flag (low
- * 4 bits of combat_aux_block[0xD]) is disarmed by writing 0 across chars
- * 0x23..0x31 (15 mid-tier chars). A straight-line, no-branch sequence
- * with no RNG, no numeric computation, and no CALL-return value used.
+ * Chapter 15 AI switch with dialog: show dialog page 6, then make the
+ * runtime_char slots 0x40..0x49 (10 slots) follow 索爾 and the slots
+ * 0x23..0x31 (15 slots) attack and advance, both ranges inclusive.
  *
- * void __cdecl(uint event_arg) per the dispatch table at 0x51B91
- * (1-arg uniform cdecl); the body never reads the arg. EBX is
- * callee-saved; the __CHK(0x2C) stack-probe prologue is compiler-injected
- * and omitted here. fd2_display_dialog_scene's uint32 return is discarded.
+ * For slots 0x40..0x49 ai_param1 is set to CHAR_SOL first and then the
+ * class nibble of ai_class to AI_CLASS_ATTACK_CHASE_CHAR, so each of
+ * them attacks when it can and otherwise walks towards the character
+ * with char_id 索爾. Slot 0x40 is also the slot whose death loses the
+ * chapter (fd2_chapter_15_post_action). Slots 0x23..0x31 then get
+ * AI_CLASS_ATTACK_SEEK_ADVANCE. Only the class nibble of ai_class is
+ * replaced; the AI_FLAG_* bits and the rest of each slot are left
+ * alone.
  *
- * Walkthrough SOT: chapters/chapter_15.md
+ * Runs on chapter 15 turn 4 at the end of the player turn, as idx 0x0D
+ * of the per-event handler table at 0x51B91. event_arg is the table's
+ * uniform argument and is not read.
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_0d__ch15_dialog_with_state(uint32 event_arg)
 {
@@ -573,7 +572,7 @@ void fd2_chapter_event_handler_0d__ch15_dialog_with_state(uint32 event_arg)
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 6, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
 
-    for (i = 0x40; i < 0x4A; i++) {
+    for (i = 0x40; i <= 0x49; i++) {
         data_fd2_battle_runtime_char_array_ptr[i].ai_param1 = CHAR_SOL;
     }
     fd2_set_combat_aux_block_byte_d_low4_for_char_range(0x40, 0x49, AI_CLASS_ATTACK_CHASE_CHAR);
