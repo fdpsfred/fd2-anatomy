@@ -811,9 +811,9 @@ void fd2_chapter_27_end(void)
  * fd2_chapter_28_end @ 0x25464  (0 direct callers; dispatched via the
  *   chapter-end handler pointer table @ 0x51DE9, slot [27] @ 0x51E55)
  *
- * Chapter 28「探索者」end handler. Shows the chapter-end dialog page 7,
- * persists the party's runtime-character state back to the template store,
- * then advances the current-chapter id by 1. No character joins and no
+ * Chapter 28 (CH28, The Seeker) end handler. Shows the chapter-end dialog
+ * page 7, persists the party's runtime-character state back to the template
+ * store, then advances the current-chapter id by 1. No character joins and no
  * cutscene is staged.
  *
  * Shared tail in the binary (written out in full here; the source does not
