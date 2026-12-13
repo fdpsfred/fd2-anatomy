@@ -182,7 +182,7 @@ void fd2_cast_spell_17_teleport(uint32, uint32, uint32);
 void fd2_execute_offensive_targeted_spell(uint32 caster_idx, uint32 /* enum spell_id */ spell_id, int32 target_count, uint32 target_idx_array);
 void fd2_execute_offensive_targeted_spell_variant_b(uint32 caster_idx, uint32 /* enum spell_id */ spell_id, int32 target_count, uint32 target_idx_array);
 void fd2_execute_offensive_full_screen_flash_spell(uint32 caster_idx, uint32 /* enum spell_id */ spell_id, int32 target_count, uint32 target_idx_array);
-void fd2_execute_offensive_single_target_spell_id_9(int, int, uint8 *);
+void fd2_execute_offensive_single_target_spell_id_9(uint32 caster_idx, uint32 target_count, uint8 *target_idx_array);
 void fd2_apply_status_effect_with_anim(int, int, int, int, int);
 void fd2_cast_status_inflict_spell_wrapper(int, int, int, int, int);
 void fd2_cast_ap_boost_spell(int, int, uint8 *);

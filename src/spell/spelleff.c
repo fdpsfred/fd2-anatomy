@@ -614,49 +614,46 @@ void fd2_execute_offensive_targeted_spell(uint32 caster_idx,
 }
 
 /* ----------------------------------------------------------------
- * fd2_execute_offensive_single_target_spell_id_9 @ 0x214AD (0 callers)
+ * fd2_execute_offensive_single_target_spell_id_9 @ 0x214AD  (no callers)
  *
- * Reached only through the spell dispatch table @ 0x51D01 (entry index
- * 9 = 0x51D01 + 0x24); no direct callers. spell_id literal 9 is baked
- * into the body. Dedicated SINGLE-TARGET offensive worker for spell 9
- * (咒殺術, an attack spell whose AoE radius is 0, so by design it can
- * only strike one unit). Unlike the looping siblings (0x21227 / 0x213B7)
- * it hits only target_id_array[0], has no per-target loop, plays NO
- * second (blink/flash) animation, and ends with its own explicit RET
- * instead of borrowing the 0x21190 shared epilogue.
+ * The handler of 咒殺術 (SPELL_DEATH_CURSE): entry 9 of
+ * data_fd2_battle_spell_handler_table, which is its only reference.
  *
- * Resets the AoE/fx-queue counter, plays the per-target impact
- * animation (the 2nd parameter is the selected-target count, forwarded
- * as the impact animation's 3rd arg = n_targets so the sprite covers
- * every selected target even though only target[0] is damaged), deducts
- * the caster's MP for spell 9, then applies magic damage to target[0]:
- * a miss (damage 0) shows the miss indicator, otherwise the damage
- * number is drawn in the white digits (0x5E). Finishes by compositing the
- * battle frame and animating the projectile paths.
+ *   caster_idx         runtime_char index of the caster.
+ *   target_count       number of entries in the target array; only passed
+ *                      on to the impact animation.
+ *   target_idx_array   byte array of target runtime_char indices.
  *
- * damage is the return of fd2_calc_magic_damage: asm 0x214ED CALL leaves
- * it in EAX; on the hit path only 0x21507 MOVZX EBX / 0x2150B PUSH 0x5E
- * intervene before 0x2150D PUSH EAX (no EAX clobber between the TEST at
- * 0x214F5 and the PUSH), so the inner return IS the displayed number.
+ * Clears data_fd2_battle_spell_aoe_count_and_fx_queue_idx, plays the impact
+ * animation of SPELL_DEATH_CURSE on every selected target and deducts its
+ * MP, then lets fd2_calc_magic_damage roll the damage on the first target
+ * only: a return of 0 shows the miss indicator, any other value is shown as
+ * a number in the white digits. Ends by composing the battle frame and
+ * running the queued spell projectile paths.
+ *
+ * The spell's area radius is 0, so the target array holds one unit. Unlike
+ * fd2_execute_offensive_targeted_spell it has no second (blink) animation
+ * and no target loop, and it returns with its own RET (0x21526) instead of
+ * the shared tail at 0x21190.
  * ---------------------------------------------------------------- */
-void fd2_execute_offensive_single_target_spell_id_9(
-    int caster_unit_id, int n_targets, uint8 *target_id_array)
+void fd2_execute_offensive_single_target_spell_id_9(uint32 caster_idx, uint32 target_count,
+                                                    uint8 *target_idx_array)
 {
-    uint32 damage;
+    int damage;
 
     data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;
 
-    fd2_animate_spell_impact_per_target(
-        (uint32)caster_unit_id, SPELL_DEATH_CURSE, (uint32)n_targets,
-        (uint32)target_id_array);
-    fd2_deduct_caster_mp((uint32)caster_unit_id, SPELL_DEATH_CURSE);
+    fd2_animate_spell_impact_per_target(caster_idx, SPELL_DEATH_CURSE, target_count,
+                                        (uint32)target_idx_array);
+    fd2_deduct_caster_mp(caster_idx, SPELL_DEATH_CURSE);
 
-    damage = (uint32)fd2_calc_magic_damage(
-                 (uint32)*target_id_array, SPELL_DEATH_CURSE);
+    /* Every use reads the target index from the array again (0x214E9,
+     * 0x214F9, 0x21507). */
+    damage = fd2_calc_magic_damage(target_idx_array[0], SPELL_DEATH_CURSE);
     if (damage == 0) {
-        fd2_show_miss_indicator((uint32)*target_id_array);
+        fd2_show_miss_indicator(target_idx_array[0]);
     } else {
-        fd2_show_damage_number(damage, UI_SPRITE_FLOAT_DIGITS_WHITE, (uint32)*target_id_array);
+        fd2_show_damage_number(damage, UI_SPRITE_FLOAT_DIGITS_WHITE, target_idx_array[0]);
     }
 
     fd2_composite_battle_frame(0);
