@@ -213,21 +213,29 @@ void fd2_chapter_16_post_action(uint32 event_arg)
 /* ----------------------------------------------------------------
  * fd2_chapter_17_post_action @ 0x20872  (dispatched, 0 direct callers)
  *
- * Chapter 17 turn-cycle post-action handler. Reached via
- * data_fd2_chapter_post_action_handler_table[16] (table @ 0x51B19,
- * indexed by current_chapter_id). The dispatch site pushes one cdecl
- * arg (active char_idx) and cleans it; event_arg is unused by the body.
+ * Chapter 17 turn-cycle post-action handler. Reached only through
+ * data_fd2_chapter_post_action_handler_table[16] (entry @ 0x51B59),
+ * indexed by data_fd2_chapter_current_chapter_id. Every dispatch site
+ * pushes one cdecl argument and cleans it afterwards; the body never
+ * reads it.
  *
- * Runs the default win/lose check, then adds a compound lose condition:
- * if the party no longer contains the char with char_id 0x12 (蜜蒂,
- * tested against the template/snapshot roster via
- * fd2_check_party_has_char_id) AND the NPC at runtime_char[0x34] is dead,
- * set game_event_flag (0x53ECC) to 1 (game over) and show
- * data_fd2_current_chapter_text_ptr page 2. Both conditions must hold: the char-id
- * check short-circuits (when 蜜蒂 is still present the dead-check and
- * dialog are skipped entirely). The dialog call uses the chapter's
- * standard glyph geometry (render base 0xA0000, pitch 0x140, glyph params
- * 0xCD/0x4C/0x4A, height 0x13) with blink_flag = 1.
+ * Runs the default win/lose check, then adds one defeat condition that
+ * only applies when 蜜蒂 (CHAR_MITTI) did not join the party in
+ * chapter 16: if the party roster has no CHAR_MITTI and battle slot 0x34
+ * is dead, dialog page 2 of the chapter text is shown and
+ * data_fd2_battle_end_code is overwritten with BATTLE_END_DEFEAT (the
+ * dialog comes first, then the write). The roster check comes first and
+ * short-circuits: while 蜜蒂 is in the party, slot 0x34 is not looked at.
+ *
+ * Battle slot 0x34 is an index into the battle runtime_char array, not a
+ * character id. Chapter 17's FDFIELD.DAT battle setup has 16 party
+ * slots (0..0xF) followed by 36 spawn records of spawn group 0 (slots
+ * 0x10..0x33); the next record, the only one of spawn group 1, is 蜜蒂
+ * (char id CHAR_MITTI) on the player side. fd2_chapter_17_init places
+ * group 1 only when the roster has no CHAR_MITTI, so in exactly that
+ * case she lands in slot 0x34 and fights as a guest; otherwise the slot
+ * belongs to a later spawn group. The slot and the dialog page are fixed
+ * by that chapter's data, so they stay literals.
  * ---------------------------------------------------------------- */
 void fd2_chapter_17_post_action(uint32 event_arg)
 {
@@ -236,6 +244,7 @@ void fd2_chapter_17_post_action(uint32 event_arg)
     fd2_check_battle_end_condition();
 
     if (fd2_check_party_has_char_id(CHAR_MITTI) == 0) {
+        /* battle slot 0x34 = guest 蜜蒂 (see header) */
         if (fd2_check_char_is_dead(0x34) != 0) {
             fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 2, SCREEN_BASE, SCREEN_PITCH,
                                      DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
