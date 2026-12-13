@@ -962,68 +962,63 @@ void fd2_cast_speed_boost_spell(uint32 caster_idx, uint32 target_count,
 
 
 /* ----------------------------------------------------------------
- * fd2_execute_reactivate_spell_id_25 @ 0x22C04  (0 callers;
- * dispatched via the spell table @ 0x51D01, entry index 0x19 = 25,
- * data xref at 0x51D65)
+ * fd2_execute_reactivate_spell_id_25 @ 0x22C04
  *
- * Worker for spell id 0x19 (25) = 行動術 ("act again"): lets a unit that has
- * already acted this turn act again. The runtime_char "acted" state is
- * flags bit-7 (flags & 0x80); the spell hits a unit only if it has acted,
- * and grants the re-action by clearing that bit. Resets the AoE/fx queue
- * index, deducts the caster's MP for spell 0x19, then plays the per-target
- * impact + status-overlay-flicker animations (id 0x19). For each target in
- * the byte array:
- *   if flags bit-7 is NOT set -> the unit has not acted yet, nothing to
- *   re-enable, draw the miss indicator;
- *   otherwise clear bit-7 (flags &= 0x7F) so the unit may act again, take
- *   status_value = status_flags_block[0] (the unit's level byte), add +30
- *   if its job_id is an intermediate class (9..0x18), and credit
- *   status_value*8 pending XP (the 8x multiplier is the highest reward tier,
- *   shared with the status-inflict worker; vs 4x cure / 2x buff). Closes
- *   with fd2_composite_battle_frame(0) followed by a conditional
- *   fd2_animate_spell_projectile_paths() when the AoE/fx queue index is
- *   non-zero.
+ * Effect of SPELL_REACTIVATE (行動術): lets a unit that has already acted
+ * this turn act again. Empties the floating damage queue
+ * (data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0), deducts the caster's
+ * MP for SPELL_REACTIVATE, and plays the impact and status-overlay
+ * animations for SPELL_REACTIVATE. Then for each target:
+ *   - a target without CHARFLAG_ACTED in flags has nothing to re-enable
+ *     and gets the miss indicator;
+ *   - otherwise CHARFLAG_ACTED is cleared, so the unit may act again, and
+ *     8 * xp_level pending XP is credited, where xp_level is the target's
+ *     level plus ADVANCED_JOB_LEVEL_BONUS for an advanced job.
+ * The spell draws no RNG. After compositing the battle frame,
+ * fd2_animate_spell_projectile_paths draws the queued miss marks; it runs
+ * only when the queue is not empty (fd2_show_miss_indicator queues nothing
+ * for a unit outside the battle view).
  *
- * Naming note: the current symbol calls this "status_clear_holy_word", which
- * is a misnomer -- 0x19 is 行動術 (re-activate), not the heal spell 神恩術;
- * the bit it clears is specifically the "acted" bit. Pending Stage-2 rename
- * to fd2_execute_reactivate_spell_id_25.
+ * caster_idx is read only by fd2_deduct_caster_mp; the two animation
+ * functions ignore it.
  *
- * The third parameter is a byte array of target unit ids (Ghidra
- * byte *target_id_array); each entry is read as target_id_array[iter],
- * matching the asm MOVZX from *(byte *)(ESI + iter).
+ * No direct callers: reached only through entry SPELL_REACTIVATE of the
+ * spell handler table in src/table/btltab.c (data xref at 0x51D65).
  * ---------------------------------------------------------------- */
-void fd2_execute_reactivate_spell_id_25(int caster_unit_id,
-    int num_targets, uint8 *target_id_array)
+void fd2_execute_reactivate_spell_id_25(int caster_idx, int target_count,
+                                        uint8 *target_idx_array)
 {
-    int iter;
-    uint8 target_id;
-    runtime_char *target_rc;
-    uint32 status_value;
+    int i;
+    uint32 target_idx;
+    runtime_char *target;
+    uint32 xp_level;
 
     data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;
-    fd2_deduct_caster_mp((uint32)caster_unit_id, SPELL_REACTIVATE);
+    fd2_deduct_caster_mp((uint32)caster_idx, SPELL_REACTIVATE);
     fd2_animate_spell_impact_per_target(
-        (uint32)caster_unit_id, SPELL_REACTIVATE,
-        (uint32)num_targets, (uint32)target_id_array);
+        (uint32)caster_idx, SPELL_REACTIVATE,
+        (uint32)target_count, (uint32)target_idx_array);
     fd2_animate_status_effect_overlay_flicker(
-        (uint32)caster_unit_id, SPELL_REACTIVATE,
-        (uint32)num_targets, (uint32)target_id_array);
+        (uint32)caster_idx, SPELL_REACTIVATE,
+        (uint32)target_count, (uint32)target_idx_array);
 
-    for (iter = 0; iter < num_targets; iter++) {
-        target_id = target_id_array[iter];
-        target_rc = &data_fd2_battle_runtime_char_array_ptr[
-                        (uint32)target_id];
-        if ((target_rc->flags & CHARFLAG_ACTED) == 0) {
-            fd2_show_miss_indicator((uint32)target_id);
-        } else {
-            target_rc->flags = (uint8)(target_rc->flags & ~CHARFLAG_ACTED);
-            status_value = (uint32)target_rc->level;
-            if (target_rc->job_id > (int)JOB_BASIC_LAST && target_rc->job_id < (int)JOB_ADVANCED_END) {
-                status_value = status_value + ADVANCED_JOB_LEVEL_BONUS;
+    /* target_idx is a uint32 so the byte is read with one MOVZX (0x22C63);
+     * the (int) mask gives TEST byte (0x22C79), and the miss branch is the
+     * else side because the original places it out of line (0x22C55). */
+    for (i = 0; i < target_count; i++) {
+        target_idx = target_idx_array[i];
+        target = &data_fd2_battle_runtime_char_array_ptr[target_idx];
+        if (target->flags & (int)CHARFLAG_ACTED) {
+            target->flags = (uint8)(target->flags & ~CHARFLAG_ACTED);
+            xp_level = (uint32)target->level;
+            if (target->job_id > (int)JOB_BASIC_LAST
+                && target->job_id < (int)JOB_ADVANCED_END) {
+                xp_level = xp_level + ADVANCED_JOB_LEVEL_BONUS;
             }
             data_fd2_battle_pending_xp_credit =
-                data_fd2_battle_pending_xp_credit + status_value * 8;
+                data_fd2_battle_pending_xp_credit + xp_level * 8;
+        } else {
+            fd2_show_miss_indicator(target_idx);
         }
     }
 
