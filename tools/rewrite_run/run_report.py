@@ -115,11 +115,14 @@ def read_run(tdir: Path) -> tuple[list[dict], list[str]]:
             started[o["agentId"]] = o
         elif o.get("type") == "result":
             results[o["agentId"]] = o.get("result")
-    agents = []
+    agents, empty = [], []
     for aid, s in started.items():
         p = tdir / f"agent-{aid}.jsonl"
         if not p.is_file():
             raise ValueError(f"{tdir}: journal names agent {aid} without a transcript")
+        if p.stat().st_size == 0:           # nothing was written (a full disk): no time, no tokens to report
+            empty.append(f"{p.name} {s['label']}: empty transcript")
+            continue
         role, unit = parse_label(s["label"])
         r = results.get(aid)
         if isinstance(r, str):
@@ -132,9 +135,9 @@ def read_run(tdir: Path) -> tuple[list[dict], list[str]]:
                        **read_agent(p)})
     agents.sort(key=lambda a: a["start"])
     named = {f"agent-{a}.jsonl" for a in started}
-    others = []
+    others = empty
     for p in sorted(tdir.rglob("agent-*.jsonl")):
-        if p.name not in named:
+        if p.name not in named and p.stat().st_size:
             x = read_agent(p)
             others.append(f"{p.relative_to(tdir)} {sum(x[k] for k in TOKENS)} tokens")
     return agents, others

@@ -164,3 +164,11 @@ Blocked by: 35
   - 修正的流程問題，這個 session 因流程問題處理的第二次：問題帳本第 44 則（`72d778e4`，已合併單位不需要重看）。改寫者以獨立 process 啟動的關卡在他中途停止後繼續執行並鎖住 worktree 的檔案，接手的改寫者 rebase 在中途失敗。`merge_queue.py worktree procs` 列出命令列指到 worktree 的行程；改寫者的提示要求 rebase 之前與回傳之前結束碼 0。
   - 第二則回報不是流程問題：`src/field/chend2.c` 的函式標頭把 `data_fd2_chapter_end_handler_table` 的索引寫成章號（多 1；表從 0 起算，`src/table/chtab.c`）。`fd2_chapter_28_end` 已更正自己的標頭與檔頭清單；第 23～27、29、30 章的七個函式各留了編排者的說明，由它們的單位改寫標頭時更正。
   - 一則只關係單位的回報：`fd2_chapter_01_end` 的改寫者指出第 1 章章名在 `chapters/` 是「初試身手」、在 `assets/proper_nouns.md` 是「孤島」，src/ 已依對照表改寫。兩套章名的關係不屬於這張票，寫成 [101-chapter-title-two-namings.md](101-chapter-title-two-namings.md)（`needs-triage`）。
+- 第十六批（2026-12-13，Opus 5.5、medium，`limit` 100、`halt: repeat`）：執行中 C: 磁碟寫滿，所有單位的建置、git 與兩條佇列同時失敗而停下。這一批合併 30 個、對齊 16 個，累計已合併 269、已對齊 255（14 個已合併而還沒對齊，下一次啟動直接排進 Ghidra 對齊佇列）。還沒合併而留在 worktree 的單位 16 個，其中 10 個已送件、合併因 git 寫不進去而失敗；每個都留了編排者的說明（接上主線、重跑關卡、重新送件；沒被審核的詞彙補充請求重新提出）。`fd2_chapter_event_handler_13__ch5_boss_defeat` 的 `ghidra_sync.py apply` 被截斷，Ghidra 可能留有這個單位未存檔的修改，下一次啟動先對齊它。
+  - 耗用：101 個有紀錄的 agent、2 億 170 萬 token（含快取讀取）、牆鐘 10,296 秒；46 個單位平均約 438 萬。5 個 agent 的紀錄檔是 0 byte（磁碟滿時寫不進去），不在統計內。
+  - 處理，這個 session 因流程問題處理的第三次（問題帳本第 45 則，`a2629105`，已合併單位不需要重看）：
+    - 空間：專案的暫存區 `workspace/` 佔 35 GB。經使用者同意刪除 `workspace/classify_run`（13.9 GB）、`workspace/data_design`（10.2 GB）與已對齊單位的 `workspace/rewrite_run/ghidra_sync/` 目錄（258 個），C: 的剩餘空間回到 33 GB。`workspace/data_design` 的事實快取由工具下次使用時向 Ghidra 重新收集。
+    - 主線沒有損壞：沒有殘留的 `index.lock`、沒有未 commit 的改動、`git fsck` 無錯。九個 worktree 停在 rebase 中途，分支都還是送件時的 HEAD，已清掉殘留的 rebase 狀態。
+    - 工具：`merge_queue.py merge` 原本把任何失敗的 rebase 回報成 `conflict` 交回改寫者；現在只有停在兩邊都改過的檔才是 `conflict`，其餘失敗清掉殘留狀態後以錯誤結束。repo 所在磁碟剩不到 10 GB 時 `worktree add` 拒絕，不再開始新的單位。`run_report.py` 遇到 0 byte 的 agent 紀錄不再中斷，另外列出。
+    - 沒有查出磁碟是被哪一項寫滿的：專案自己的用量約 45 GB（暫存區、worktree、agent 紀錄），其餘是使用者的檔案；每個單位留下的東西是 `ghidra_sync/` 的一個目錄（約 13 MB）與 agent 紀錄。
+- 這個 session 因流程問題處理了三次（第 40～42 則、第 44 則、第 45 則），依使用者的指示不再啟動下一批。續跑方式不變：設定署名、`plan.py`、以 `limit` 100、`halt: repeat` 啟動 `rewrite.wf.js`。`problems.py check` 目前 exit 1，原因只有「待補第 2 層」清單上的兩個函式（預期中）。
