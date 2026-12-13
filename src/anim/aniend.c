@@ -332,39 +332,44 @@ int /* enum title_menu_choice */ fd2_title_attract_and_main_menu(void)
 /* ----------------------------------------------------------------
  * fd2_play_game_over_sequence @ 0x22E5C  (1 caller)
  *
- * Sole caller: main @ 0x25BF4, entered when
- * data_fd2_chapter_event_or_battle_end_code == 1 -- the protagonist
- * (索爾 = runtime_char[0]) died, i.e. the player LOST
- * (fd2_check_battle_end_condition sets 1 on protagonist death, 2 on victory).
- * Plays a short 2-frame game-over sprite sequence; main then clears the event
- * code and returns to the main menu (end_code == 2 is the victory path instead).
+ * Plays the game-over screen after a lost battle. The sole caller is main
+ * (call site 0x25BF4), when data_fd2_battle_end_code is BATTLE_END_DEFEAT:
+ * the protagonist (Sol, entry 0 of the runtime char array) died
+ * (fd2_check_battle_end_condition), or a chapter's post-action handler
+ * declared defeat. main then resets the end code and goes back to the
+ * title menu.
  *
  * Sequence:
- *   - stop BGM with fade
- *   - fade screen to black, load FDOTHER.DAT[0x4F] game-over sprite sheet
- *   - clear framebuffer, blit frame 0, fade in, hold 9 ticks
- *   - blit frame 1, hold 36 ticks
+ *   - fade the BGM out and wait 1 BIOS tick
+ *   - fade the palette to black, load the game-over sprite sheet
+ *     (FDOTHER.DAT resource FDOTHER_GAME_OVER_SPRITES)
+ *   - clear the screen, draw sprite 0, fade the palette back in,
+ *     hold 9 ticks
+ *   - draw sprite 1 over sprite 0 (no clear in between), hold 36 ticks
  *   - free the sprite sheet
  *
- * The tail free() compiles (via the original) into a jump into the shared
- * free-wrapper epilogue; the plain call below is the functional equivalent.
+ * The original ends with PUSH EBX / JMP 0x15E94, reusing the free() call and
+ * epilogue of fd2_cleanup_dialog_sprite_buffer (0x22EF0-0x22EF1); the plain
+ * free() call below does the same.
  * ---------------------------------------------------------------- */
 void fd2_play_game_over_sequence(void)
 {
-    uint32 gameover_sprite;
+    uint32 sprite_sheet;
 
+    /* The loop count 1 is unused: BGM_TRACK_STOP takes the fade-out branch
+     * of fd2_set_bgm_track_with_fade (0x259A1) before the count is read. */
     fd2_set_bgm_track_with_fade(BGM_TRACK_STOP, 1);
     fd2_wait_n_bios_ticks(1);
     fd2_play_palette_fade_to_black();
-    gameover_sprite = fd2_load_dat_resource(
+    sprite_sheet = fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdother_dat, 0, FDOTHER_GAME_OVER_SPRITES);
     memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
-    fd2_blit_indexed_sprite(gameover_sprite, 0, SCREEN_BASE, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+    fd2_blit_indexed_sprite(sprite_sheet, 0, SCREEN_BASE, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
     fd2_play_palette_fade_in();
     fd2_wait_n_bios_ticks(9);
-    fd2_blit_indexed_sprite(gameover_sprite, 1, SCREEN_BASE, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
-    fd2_wait_n_bios_ticks(0x24);
-    free((void *)gameover_sprite);
+    fd2_blit_indexed_sprite(sprite_sheet, 1, SCREEN_BASE, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+    fd2_wait_n_bios_ticks(36);
+    free((void *)sprite_sheet);
 }
 
 /* ----------------------------------------------------------------
