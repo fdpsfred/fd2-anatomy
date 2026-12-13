@@ -1361,7 +1361,8 @@
     var HASH:5fd4140a5d:1 | /byte | portrait_id
     var Stack[-0x18]:4 | /uint | remaining_xp
     var ZF:1 | /byte | at_level_cap
-0001e529 | 0x97 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_roll_stat_gain_and_show_message(uint param_1, stat_growth_range * param_2, uint param_3, short * stat_ptr)
+0001e529 | 0x97 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_roll_stat_gain_and_show_message(short * stat_ptr, stat_growth_range * growth_pair, uint dialog_text_id, int row_idx)
+    var EAX:4 | /undefined4 | rng_value
     var EAX:4 | /uint | rand_quotient
     var EDX:4 | /uint | dialog_addr_or_rand
     var ESI:4 | /uint | range

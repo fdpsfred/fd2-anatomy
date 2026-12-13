@@ -5482,38 +5482,33 @@ Callers: fd2_game_main_loop, fd2_execute_ai_physical_attack.
 System=battle / progression (XP/level-up handler).
 
 === 0001e529 [PLATE]
-fd2_roll_stat_gain_and_show_message(stat_ptr, growth_pair_ptr, dialog_text_id, row_idx) — level-up / promotion 單 stat 加成 roll + 顯示訊息.
+fd2_roll_stat_gain_and_show_message @ 0x1E529 (2 callers)
 
-  growth_pair = char_growth_entry 內某 stat 的 2-byte 欄位: byte[0]=最小成長, byte[1]=最大成長+1 -> roll 出的 gain 落在 [min, max].
-  min_gain   = *(byte*)growth_pair_ptr
-  range      = *(byte*)(growth_pair_ptr + 1) - min_gain         // = (max+1) - min
-  rand_extra = (range != 0) ? (fd2_advance_rng_state() result % range) : 0
-  last_action_value_for_dialog (0x53AE1) = min_gain + rand_extra
+Roll the gain of one stat for a level-up or a promotion, and when the
+gain is not 0 show its message and add it to the stat. The 2 calling
+functions call it once per stat (10 call sites): AP, DP, DX, max HP and
+max MP, each with the matching stat_growth_range of the
+character_growth record and the matching message page:
+  fd2_process_xp_and_level_up_for_char   (0x1E45F-0x1E4C7, per level)
+  fd2_execute_class_promotion_with_dialog (0x31699-0x316F1)
 
-  if (last_action_value_for_dialog != 0):                      // 有加成才顯示
-     if (row_idx == 3):                                         // 4-row 上限，需 scroll 上一格
-        row_idx = 2
-        fd2_cinematic_scroll_text_up_for_special_scenes()
-     clear_keyboard_buffer
-     fd2_display_dialog_scene(all_game_text, dialog_text_id,
-                              row_idx * 0x17C0 + 0xA951F,      // 每 row 偏移 0x17C0 byte
-                              320, 0xCD, 0x4C, 'J', 0x13, 1)
-     *(short*)stat_ptr += last_action_value_for_dialog          // 套用加成
-     row_idx++
+gain = growth_pair->min + (fd2_advance_rng_state() % range), where
+range = growth_pair->max - growth_pair->min; the roll is skipped (no RNG
+draw) when range is 0. Both bytes are zero-extended and the remainder is
+a signed IDIV, so the gain lies in [min, max - 1]. The gain is stored in
+data_fd2_dialog_last_action_value_param, which the message page prints
+through DIALOG_OP_EMBED_NUMBER.
 
-  return row_idx       // 下一 row index
-
-NOTE (Ghidra EAX-tracking bug): decompiler 掉了 fd2_advance_rng_state() 的回傳值，把 modulo 被除數誤渲染成 growth_pair。asm (CALL 0x4E893; MOV EDX,EAX; SAR; IDIV ESI) 顯示被除數是 RNG result。
-
-Shared internal landing label:
-  L_roll_stat_gain_and_show_message_alt_90 @ 0x0001E5B9 (entry+0x90)
-  指向 epilogue 序列；由 fd2_animate_warp_out_collapse 以 tail-JMP 借用此 epilogue.
-
-Callers (10):
-  fd2_process_xp_and_level_up_for_char (×5, 5 stat slots)
-  fd2_execute_class_promotion_with_dialog (×5, 晉升時加成)
-
-System=battle / progression (stat roll + display primitive).
+When the gain is not 0:
+  - row_idx PORTRAIT_DIALOG_TEXT_LAST_LINE (the bottom one of the four
+    text lines) scrolls the portrait dialog text up one line and writes
+    on the line above it instead;
+  - the FDTXT entry 0 page dialog_text_id is drawn on text line row_idx
+    of the right portrait dialog box;
+  - *stat_ptr += gain (16-bit add);
+  - row_idx advances to the next line.
+Returns the line for the next message (row_idx unchanged when the gain
+is 0).
 
 === 0001e5c0 [PLATE]
 fd2_wait_ticks_or_keypress_with_palette @ 0x1E5C0  (3 callers)
