@@ -118,60 +118,64 @@ uint8 *data_fd2_audio_figani_sfx_bank_defender_buf_ptr;
 /* ----------------------------------------------------------------
  * fd2_display_cinematic_image_with_fade @ 0x1F73F  (1 caller)
  *
- * Two-stage cinematic image display with palette transitions, used by the
- * title-screen attract / credit-roll sequence.
+ * Two-stage full-screen image display with palette fades, used by the title
+ * attract scroll sequence.
  *
- * Stage 1 -- full-screen FDOTHER.DAT image:
- *   fade current screen to black, clear the 64000-byte framebuffer at
- *   0xA0000, load FDOTHER.DAT[palette_idx] palette into
- *   data_fd2_vga_palette_data_ptr, load FDOTHER.DAT[image1_idx] sprite,
- *   RLE-blit it full-screen (320 stride) to 0xA0000, fade in to reveal
- *   the blit, hold for 1 + 6 BIOS ticks (~385ms), then fade to black.
+ * Stage 1 -- a full-screen FDOTHER.DAT image:
+ *   fade the current screen to black, clear the whole VGA screen to color
+ *   0, load palette FDOTHER.DAT[palette_idx] into
+ *   data_fd2_vga_palette_data_ptr (the old palette buffer is freed by the
+ *   loader), load the RLE image FDOTHER.DAT[image1_idx] into a new buffer,
+ *   draw it without color remapping at the top-left of the screen, fade in, hold for
+ *   1 + 6 BIOS ticks (about 385 ms), then fade to black again.
  *
- * Stage 2 -- reveal one screenful out of the caller's scroll panel:
- *   load FDOTHER.DAT[0x65] (final-clear notice) palette, then blit a full
- *   320x200 window from (src_buf + row_idx*320) with src stride 320 into
- *   0xA0000, and fade in to reveal it. The window is the caller's panel
- *   buffer scrolled to start row row_idx.
+ * Stage 2 -- one screenful of the caller's scroll panel:
+ *   load the scroll-panel palette FDOTHER_ATTRACT_SCROLL_PALETTE, copy a
+ *   SCREEN_WIDTH x SCREEN_HEIGHT window starting at row row_idx of the
+ *   panel buffer (both pitches SCREEN_PITCH) to the screen, and fade in.
  *
- * Params: image1_idx = stage-1 image idx (FDOTHER.DAT entry),
- *   palette_idx = stage-1 palette idx,
- *   src_buf = stage-2 SOURCE BUFFER BASE pointer -- the caller's malloc'd
- *     scroll-panel buffer, NOT an x offset,
- *   row_idx = stage-2 source start row (multiplied by the 320 stride to
- *     index into src_buf, i.e. the panel scroll position).
+ * Params:
+ *   image1_idx  - stage-1 RLE image entry of FDOTHER.DAT.
+ *   palette_idx - stage-1 palette entry of FDOTHER.DAT.
+ *   src_buf     - base address of the caller's 320-pitch scroll-panel
+ *                 buffer.
+ *   row_idx     - first panel row shown in stage 2 (the panel scroll
+ *                 position).
  *
- * Sole caller: fd2_title_attract_and_main_menu @ 0x1FBAF (two scroll-loop
- *   sites: row 0x1C2 with image 0x64 / palette 99, and row 0x0A with image
- *   0x4B / palette 0x4C).
+ * The stage-1 image buffer is never freed and its pointer is not kept
+ * (0x1F78A-0x1F7A3).
+ *
+ * Sole caller: fd2_title_attract_and_main_menu (two scroll-row sites:
+ *   row 0x1C2 with FDOTHER_ATTRACT_OPENING_IMAGE, and row 0x0A with
+ *   FDOTHER_ATTRACT_CLOSING_IMAGE).
  * ---------------------------------------------------------------- */
 void fd2_display_cinematic_image_with_fade(uint32 image1_idx, uint32 palette_idx,
                                            uint32 src_buf, int32 row_idx)
 {
-    uint32 image_data;
-    uint32 stage2_src;
+    uint32 image_buf;
 
+    /* Stage 1: full-screen image. */
     fd2_play_palette_fade_to_black();
     memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
-    data_fd2_vga_palette_data_ptr =
-        (vga_dac_color *)fd2_load_dat_resource(
-            (uint32)data_fd2_string_resource_filename_fdother_dat,
-            (uint32)data_fd2_vga_palette_data_ptr, palette_idx);
-    image_data =
-        fd2_load_dat_resource(
-            (uint32)data_fd2_string_resource_filename_fdother_dat,
-            0, image1_idx);
-    fd2_rle_blit_sprite(image_data, 0, 0, SCREEN_BASE, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+    data_fd2_vga_palette_data_ptr = (vga_dac_color *)fd2_load_dat_resource(
+        (uint32)data_fd2_string_resource_filename_fdother_dat,
+        (uint32)data_fd2_vga_palette_data_ptr, palette_idx);
+    image_buf = fd2_load_dat_resource(
+        (uint32)data_fd2_string_resource_filename_fdother_dat, 0, image1_idx);
+    fd2_rle_blit_sprite(image_buf, 0, 0, SCREEN_BASE, SCREEN_PITCH,
+                        RLE_PALETTE_OP_PASSTHROUGH);
     fd2_play_palette_fade_in();
     fd2_wait_n_bios_ticks(1);
     fd2_wait_n_bios_ticks(6);
     fd2_play_palette_fade_to_black();
-    data_fd2_vga_palette_data_ptr =
-        (vga_dac_color *)fd2_load_dat_resource(
-            (uint32)data_fd2_string_resource_filename_fdother_dat,
-            (uint32)data_fd2_vga_palette_data_ptr, FDOTHER_ATTRACT_SCROLL_PALETTE);
-    stage2_src = (uint32)row_idx * 0x140 + src_buf;
-    fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, stage2_src, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
+
+    /* Stage 2: one screenful of the scroll panel, starting at row_idx. */
+    data_fd2_vga_palette_data_ptr = (vga_dac_color *)fd2_load_dat_resource(
+        (uint32)data_fd2_string_resource_filename_fdother_dat,
+        (uint32)data_fd2_vga_palette_data_ptr, FDOTHER_ATTRACT_SCROLL_PALETTE);
+    fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH,
+                       (uint32)row_idx * SCREEN_PITCH + src_buf, SCREEN_PITCH,
+                       SCREEN_WIDTH, SCREEN_HEIGHT);
     fd2_play_palette_fade_in();
 }
 
