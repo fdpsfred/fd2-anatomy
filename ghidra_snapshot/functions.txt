@@ -1251,14 +1251,16 @@
     var Stack[-0x18]:4 | /uint | snapshot_kept
     var Stack[-0x38]:32 | /byte[32] | spell_overlay_byte_tbl
 0001ceed | 0x103 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_draw_spell_selection_list(uint caster_idx, uint highlighted_idx, uint render_buf)
+    var EAX:4 | /int | spell_count
     var EAX:4 | /uint | blit_addr
-    var EAX:4 | /uint | pSpell
-    var EBP:4 | /uint | row_y
-    var EDI:4 | /uint | col_addr_offset
+    var EAX:4 | /uint | effect
+    var EAX:4 | /fd2/dialog/dialog_text_color | color
+    var EBP:4 | /uint | mp_row
+    var EDI:4 | /uint | cell_addr
     var EDX:4 | /uint | row_pixel
-    var ESI:4 | /uint | spell_iter
-    var Stack[-0x14]:4 | /uint | spell_count
-    var Stack[-0x34]:32 | /byte[32] | spell_id_list
+    var ESI:4 | /uint | cell
+    var Stack[-0x14]:4 | /uint | spell_count_slot
+    var Stack[-0x34]:32 | /byte[32] | spell_ids
 0001cff0 | 0x4db | __cdecl | USER_DEFINED | 0x0 | - | - | spell_menu_result __cdecl fd2_spell_selection_menu_main(uint caster_idx)
     var EAX:4 | /uint | pBuf_alloc
     var EAX:4 | /uint | pSpell

@@ -4944,29 +4944,36 @@ Cleanup:
 System=battle (spell overlay blink animator).
 
 === 0001ceed [PLATE]
-fd2_draw_spell_selection_list(caster_idx, highlighted_idx, render_buf) — 繪製 4-column 法術選單清單.
+fd2_draw_spell_selection_list(caster_idx, highlighted_idx, render_buf)
+  @ 0x1ceed  (3 callers)
 
-  spell_count = fd2_build_usable_spell_list(caster_idx, spell_id_list)
-  for spell_iter in 0..spell_count:
-     row_pixel = (spell_iter % 4) * 0x16          // 4 spells per row
-     color = (spell_iter == highlighted_idx) ? 0xC9 : 0xCD  // 高亮: 黃 / 一般: 紅
-     col_addr_offset = render_buf + (spell_iter / 4) * 100 + 0x12
-     fd2_display_dialog_scene(all_game_text, spell_id_list[spell_iter] + 0x1B9 /*spell_name text id*/,
-                              (row_pixel + 0x67) * 320 + col_addr_offset,
-                              320, color, 0x4C, 0, 0, 0)
-     fd2_blit_sheet_sprite_at_offset(col_addr_offset + 0x32 + (row_pixel + 0x6C)*320,
-                                     320, ui_and_anim_sprite_sheet, 0x5C)  // sprite 0x5C = MP icon
-     pSpell = fd2_get_spell_effect_entry(spell_id_list[spell_iter])
-     fd2_render_decimal_number_to_buffer(col_addr_offset + 0x49 + (row_pixel + 0x6C)*320,
-                                         320, *(byte*)(pSpell + 5) /*MP cost*/, 0x2A, 2)
+Draw the spell list of a character into render_buf (pitch
+SCREEN_PITCH): every learned spell, in ascending spell id order, gets
+one cell with its name, the MP label and its MP cost.
 
-每個 cell 顯示: 法術名 (text id = base 0x1B9 + spell_id) + MP icon + MP cost (2-digit).
-注意: 函式名 "usable" 為慣稱，實際 build_usable_spell_list 只列已習得 spell，
-      MP 是否夠用由 spell_select_input_loop 即時檢查 (高亮可選 vs 灰).
+caster_idx      = index into the runtime_char array; the spells are
+                  listed by fd2_build_usable_spell_list.
+highlighted_idx = list index of the cell whose name is drawn in
+                  DIALOG_TEXT_SELECTED_FILL_COLOR; every other name is
+                  DIALOG_TEXT_FILL_COLOR. SPELL_LIST_NO_HIGHLIGHT
+                  matches no cell.
+render_buf      = address the cell positions are added to.
 
-Callers (3): fd2_open_char_status_screen, fd2_spell_selection_menu_main,
-fd2_spell_select_input_loop.
-System=ui_menu (battle spell picker draw).
+Layout: cells fill a column top to bottom, 4 per column, and the
+columns continue to the right. Cell n lies in column n / 4 at
+x = 0x12 + column * 100 and in row n % 4 with its name at
+y = 0x67 + row * 0x16; the MP label (UI sprite UI_SPRITE_SPELL_LIST_MP
+from data_fd2_ui_anim_sprite_sheet_ptr) is drawn 5 rows lower at
+x + 0x32, and spell_effect.mp_cost as 2 green digits at x + 0x49.
+Nothing limits the number of columns.
+
+The list shows learned spells only: whether the caster has enough MP is
+checked by fd2_spell_select_input_loop when a spell is picked.
+
+spell_ids has room for 32 ids, and fd2_build_usable_spell_list does not
+limit how many it writes.
+
+Cdecl, 3 stack params; returns void.
 
 === 0001cff0 [PLATE]
 fd2_spell_selection_menu_main(caster_idx) — 戰鬥內法術選單 modal (主入口).
