@@ -268,15 +268,21 @@ void fd2_pan_cursor_to_tile_animated(int target_x, int target_y)
 /* ----------------------------------------------------------------
  * fd2_pan_cursor_to_char @ 0x12D7B  (28 callers)
  *
- * Convenience: pan to runtime_char[char_idx]'s tile position.
+ * Moves the battle cursor tile by tile to the map tile of the
+ * battlefield character in slot char_idx of the runtime_char array,
+ * through fd2_pan_cursor_to_tile_animated. Turn start, the AI
+ * actions, spell selection and effects, the status and command menus
+ * and the chapter openings call it to show a character to the player.
+ *
+ * char_idx is not checked against the character count.
+ *
+ * No return value.
  * ---------------------------------------------------------------- */
 void fd2_pan_cursor_to_char(uint32 char_idx)
 {
-    fd2_pan_cursor_to_tile_animated(
-        (int)(uint32)
-            data_fd2_battle_runtime_char_array_ptr[char_idx].pos_x,
-        (int)(uint32)
-            data_fd2_battle_runtime_char_array_ptr[char_idx].pos_y);
+    runtime_char *ch = &data_fd2_battle_runtime_char_array_ptr[char_idx];
+
+    fd2_pan_cursor_to_tile_animated((int)ch->pos_x, (int)ch->pos_y);
 }
 
 /* ----------------------------------------------------------------
