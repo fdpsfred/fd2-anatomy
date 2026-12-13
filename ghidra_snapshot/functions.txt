@@ -220,7 +220,7 @@
     var ESI:4 | /int | idx
     var ESI:4 | /int | roster_idx
 00012cea | 0x91 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_pan_cursor_to_tile_animated(int target_x, int target_y)
-00012d7b | 0x31 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_pan_cursor_to_char(uint param_1)
+00012d7b | 0x31 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_pan_cursor_to_char(uint char_idx)
 00012dac | 0x8c | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_wait_for_input_v2(void)
     var EAX:4 | /uint | tick_or_ret
     var EAX:4 | /undefined4 | key_waiting

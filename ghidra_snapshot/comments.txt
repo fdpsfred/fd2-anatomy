@@ -1106,13 +1106,17 @@ so with a target outside the map the loop would not end.
 No return value.
 
 === 00012d7b [PLATE]
-fd2_pan_cursor_to_char(char_idx) — convenience wrapper: pan camera to runtime_char[char_idx]'s tile.
+fd2_pan_cursor_to_char @ 0x12D7B  (28 callers)
 
-Body:
-  __CHK(0xC);
-  fd2_pan_cursor_to_tile_animated(runtime_char[char_idx].bPos_x, runtime_char[char_idx].bPos_y);
+Moves the battle cursor tile by tile to the map tile of the
+battlefield character in slot char_idx of the runtime_char array,
+through fd2_pan_cursor_to_tile_animated. Turn start, the AI
+actions, spell selection and effects, the status and command menus
+and the chapter openings call it to show a character to the player.
 
-Used by UI flows that focus camera on a char: attack target preview, status query, AI turn focus.
+char_idx is not checked against the character count.
+
+No return value.
 
 === 00012dac [PLATE]
 fd2_wait_for_input_v2 @ 0x12DAC
