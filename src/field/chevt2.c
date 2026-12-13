@@ -196,13 +196,13 @@ void fd2_chapter_event_handler_33__ch22_teleport_staff_drop(uint32 stepping_char
  * former '_ai_ctrl' label was a false positive. Dispatch-table signature is
  * 1-arg cdecl (void fn(uint event_arg)); this handler does not read the arg.
  *
- * Effect: ch23 turn cinematic — two portrait white-flash cutscenes per call (a
- * 2-portrait pair) at fixed tile positions (2, 0xB) and (0x1A, 0xB), with the
- * portrait id derived from the current turn counter. The id is computed in 8-bit
- * (AL) arithmetic: ((uint8)turn - 0x0E) * 2 for the first portrait and the same
+ * Effect: ch23 turn cinematic — two white-flash spawn cutscenes per call at
+ * fixed tile positions (2, 0xB) and (0x1A, 0xB), with the spawn group derived
+ * from the current turn counter. The group is computed in 8-bit (AL)
+ * arithmetic: ((uint8)turn - 0x0E) * 2 for the first cutscene and the same
  * value + 1 for the second, both truncated to a byte. As the counter advances
- * (0xE -> 0xF -> 0x10 -> 0x11), each call uses a different pair (0/1, 2/3, 4/5,
- * 6/7).
+ * (0xE -> 0xF -> 0x10 -> 0x11), each call spawns a different pair of groups
+ * (0/1, 2/3, 4/5, 6/7).
  *
  * In the binary the SECOND call shares a borrowed tail: after pushing its 3 args
  * the handler falls through (no JMP — its body ends at 0x35317) into the
@@ -240,61 +240,69 @@ void fd2_chapter_event_handler_34__ch23_portrait_cutscene(uint32 event_arg)
  * @ 0x358C7, which pushes its 3 args (0xF, 0x1B, 2) and JMPs here so it can
  * borrow this thunk's 0xC-byte cleanup tail instead of emitting its own. It
  * carries no independent game semantics — it just passes the 3 args straight
- * through to the cinematic helper (target_tile_x, target_tile_y, chapter_id).
+ * through to the cinematic helper (target_tile_x, target_tile_y, spawn_group;
+ * the third is the spawn group the helper hands to
+ * fd2_load_chapter_portraits_and_dump_tmp, not a chapter number).
  *
  * The functionally-exact source is a plain cdecl forwarding wrapper; Watcom
  * lowers the wrapper to the same push-args / call / cleanup / ret shape.
  * ---------------------------------------------------------------- */
 void fd2_wrap_cinematic_chapter_portrait_dump_with_white_flash(
-    uint32 target_tile_x, uint32 target_tile_y, uint32 chapter_id)
+    uint32 target_tile_x, uint32 target_tile_y, uint32 spawn_group)
 {
     fd2_cinematic_chapter_portrait_dump_with_white_flash(
-        target_tile_x, target_tile_y, chapter_id);
+        target_tile_x, target_tile_y, spawn_group);
 }
 
 /* ----------------------------------------------------------------
  * fd2_cinematic_chapter_portrait_dump_with_white_flash @ 0x35822
- *   (11 callers: chapter 28/29 init, chapter event handlers 34/3f/40/42/44/
- *    46/48/4a, and the transparent thunk above)
+ *   (16 call sites in 11 functions: fd2_chapter_28_init, fd2_chapter_29_init,
+ *    chapter event handlers 34/3f/40/42/44/46/48/4a, and the forwarding
+ *    wrapper above)
  *
- * Chapter portrait cinematic with a white-flash transition. Pans the cursor /
- * window to the target tile, swaps the portrait set (portrait_set_id truncated to its
- * low byte), then plays a brief pure-white screen flash (palette +0xFF then +0)
- * to mask the portrait change.
+ * Spawn cutscene with a white flash: pans the battle view so its window
+ * origin reaches (target_origin_x, target_origin_y), creates the battlefield
+ * characters of one spawn group, then flashes the whole palette white and
+ * back before redrawing the battlefield with the new characters on it.
  *
- * The third arg is forwarded (low byte only) to
- * fd2_load_chapter_portraits_and_dump_tmp as its target_race_id --
- * a portrait-group / race selector that picks which characters in the current
- * chapter's portrait set get (re)loaded. Callers pass small group indices
- * (portrait-pair ids 0/1, 2/3, ... or group ids 1..5), never chapter ids 1..30.
+ * Parameters:
+ *   target_origin_x, target_origin_y -- tile coordinates the view window origin
+ *       pans to; passed through unchanged to fd2_pan_cursor_and_window.
+ *   spawn_group -- only its low byte is used (MOVZX at 0x3583C). It is handed
+ *       to fd2_load_chapter_portraits_and_dump_tmp, which creates every
+ *       character whose spawn record has this spawn_group. Callers pass small
+ *       group numbers (0..8), not chapter numbers.
  *
- * Sequence (functionally-exact):
- *   fd2_pan_cursor_and_window(target_tile_x, target_tile_y)
- *   fd2_load_chapter_portraits_and_dump_tmp(portrait_set_id & 0xFF)
- *   delay(300)                            -- hold the new portrait
- *   fd2_set_vga_palette_range_with_add(0, 0xFF, 0xFF)   -- +0xFF = pure white
- *   delay(200)                            -- white screen
- *   fd2_set_vga_palette_range_with_add(0, 0xFF, 0)      -- restore palette
- *   fd2_composite_battle_frame(0)
- *   fd2_delay_400ms()                    -- 400ms recovery hold
+ * Steps:
+ *   1. pan the view to the target origin;
+ *   2. create the spawn group's characters;
+ *   3. wait 300 ms;
+ *   4. write the whole palette brightened by 0xFF: far above the 6-bit
+ *      component maximum, so every component clamps to VGA_DAC_COMPONENT_MAX
+ *      and the screen turns white;
+ *   5. wait 200 ms with the screen white;
+ *   6. write the whole palette back without brightening (base colours);
+ *   7. redraw the battlefield frame, advancing the palette cycle animation;
+ *   8. wait 400 ms.
  *
- * The portrait_set_id arg arrives as a full 32-bit stack word; the binary applies a
- * MOVZX of its low byte (param_3 & 0xFF) before forwarding it to the portrait
- * loader. In the binary the final delay is reached by JMP into
- * fd2_delay_400ms @ 0x353CC (a tail-call that borrows that
- * function's PUSH 0x190 / CALL delay / cleanup / RET); the
- * functionally-exact source is a plain call followed by return.
+ * No return value. The original enters step 8 by JMP 0x353CC at 0x35893 into
+ * fd2_delay_400ms, whose RET returns to this function's caller; the source
+ * writes it as an ordinary call.
  * ---------------------------------------------------------------- */
 void fd2_cinematic_chapter_portrait_dump_with_white_flash(
-    uint32 target_tile_x, uint32 target_tile_y, uint32 portrait_set_id)
+    int target_origin_x, int target_origin_y, uint32 spawn_group)
 {
-    fd2_pan_cursor_and_window(target_tile_x, target_tile_y);
-    fd2_load_chapter_portraits_and_dump_tmp(portrait_set_id & 0xFF);
+    fd2_pan_cursor_and_window(target_origin_x, target_origin_y);
+    /* The cast reproduces MOVZX EAX,byte [ESP+0xC] (0x3583C); "& 0xFF"
+     * compiles to MOV/AND instead. */
+    fd2_load_chapter_portraits_and_dump_tmp((uint8)spawn_group);
     delay(300);
+    /* Brightness 0xFF: any amount of at least VGA_DAC_COMPONENT_MAX turns the
+     * palette white; the original uses the byte maximum (0x35857). */
     fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, 0xFF);
     delay(200);
     fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, 0);
-    fd2_composite_battle_frame(0);
+    fd2_composite_battle_frame(0); /* 0: do not skip the palette cycle step */
     fd2_delay_400ms();
 }
 
@@ -726,9 +734,9 @@ void fd2_chapter_event_handler_3e__ch27_dyn_turn_event(uint32 event_arg)
  * distinct from camera-pan cinematics). Dispatch-table signature is 1-arg cdecl
  * (void fn(uint event_arg)); this handler does not read the arg.
  *
- * Effect: ch27 turn-FF marker — a 2-portrait reveal. The first portrait white-
- * flash cutscene is shown at tile (3, 0x1B) with chapter id 1, the second at
- * tile (0xF, 0x1B) with chapter id 2.
+ * Effect: ch27 turn-FF marker — two spawn cutscenes. The first white-flash
+ * cutscene is shown at tile (3, 0x1B) and spawns group 1, the second at
+ * tile (0xF, 0x1B) spawns group 2.
  *
  * In the binary the second cutscene is reached by pushing its 3 args (0xF,
  * 0x1B, 2) and tail-JMPing into fd2_wrap_cinematic_chapter_portrait_dump_with_
@@ -760,8 +768,9 @@ void fd2_chapter_event_handler_3f__ch27_portrait_cutscene(uint32 event_arg)
  * (void fn(uint event_arg)); this handler does not read the arg.
  *
  * The stage byte is read zero-extended (binary MOVZX EAX, byte ptr [flags+0x10]):
- *   stage 1: show dialog page 1, then a 3-portrait white-flash cutscene reveal at
- *            tiles (9, 0x2C)/id 3, (0, 9)/id 4, (0x11, 9)/id 5, then flip
+ *   stage 1: show dialog page 1, then three white-flash spawn cutscenes at
+ *            tiles (9, 0x2C)/spawn group 3, (0, 9)/spawn group 4,
+ *            (0x11, 9)/spawn group 5, then flip
  *            data_fd2_battle_anim_phase to 1.
  *   stage 2: show dialog page 2, then mass-kill every runtime_char slot from
  *            index 0x10 to the end.
@@ -847,8 +856,8 @@ void fd2_chapter_event_handler_41__ch28_dyn_turn_event(uint32 event_arg)
  * former '_with_state' suffix was wrong). Dispatch-table signature is 1-arg
  * cdecl (void fn(uint event_arg)); this handler does not read the arg.
  *
- * Effect: ch28 turn-FF marker scene — show dialog page 3, play one chapter
- * portrait white-flash cutscene at tile (0x11, 0x12) with chapter id 1, then
+ * Effect: ch28 turn-FF marker scene — show dialog page 3, play one white-flash
+ * spawn cutscene at tile (0x11, 0x12) for spawn group 1, then
  * show dialog page 6. The two dialog pages bracket the portrait reveal.
  *
  * This function additionally HOSTS three Class-3 shared tails borrowed by other
@@ -918,8 +927,8 @@ void fd2_chapter_event_handler_43__ch28_arm_turn_event(uint32 event_arg)
  * dialog with state. Dispatch-table signature is 1-arg cdecl
  * (void fn(uint event_arg)); this handler does not read the arg.
  *
- * Effect: ch28 turn-FF marker scene — show dialog page 4, play one chapter
- * portrait white-flash cutscene at tile (0xE, 7) with chapter id 2, then show
+ * Effect: ch28 turn-FF marker scene — show dialog page 4, play one white-flash
+ * spawn cutscene at tile (0xE, 7) for spawn group 2, then show
  * dialog page 6, and finally set event state byte 0x12
  * (tile_event_consumed_flags[0x12] = 1). This handler never reads that byte;
  * fd2_chapter_event_handler_45__ch28_dyn_turn_event checks it at 0x35AE7 as
@@ -990,8 +999,8 @@ void fd2_chapter_event_handler_45__ch28_dyn_turn_event(uint32 char_idx)
  *
  * Effect: ch28 turn-FF marker scene -- disarm AI control flag 0 (combat_aux
  * block[0xD] low nibble = 0) for the NPC range 0x29..0x2D (5 chars), show dialog
- * page 5, play a three-portrait white-flash cutscene chain (chapter ids 3, 4, 5
- * at tiles (8,7) / (4,7) / (0,7)), then show dialog page 6.
+ * page 5, play a chain of three white-flash spawn cutscenes (spawn groups 3, 4,
+ * 5 at tiles (8,7) / (4,7) / (0,7)), then show dialog page 6.
  *
  * In the binary the 3rd cutscene call and the page-6 dialog share a borrowed
  * tail: after pushing its own cinematic args (0, 7, 5) this handler does
@@ -1064,9 +1073,9 @@ void fd2_chapter_event_handler_47__ch28_mech_defeat_seq(uint32 event_arg)
  * 2-portrait cinematic pair. Dispatch-table signature is 1-arg cdecl
  * (void fn(uint event_arg)); this handler does not read the arg.
  *
- * Effect: a 2-portrait reveal at row y=0x23 — the first portrait white-flash
- * cutscene is shown at tile (4, 0x23) with chapter id 2, the second at tile
- * (0xE, 0x23) with chapter id 3, then data_fd2_battle_anim_phase is flipped to 1.
+ * Effect: two spawn cutscenes at row y=0x23 — the first white-flash cutscene
+ * is shown at tile (4, 0x23) for spawn group 2, the second at tile (0xE, 0x23)
+ * for spawn group 3, then data_fd2_battle_anim_phase is flipped to 1.
  * No dialog. The "ai_ctrl" name is the loose dispatch-table-neighborhood label;
  * the handler is really a portrait cinematic with no AI flag changes.
  *
@@ -1129,11 +1138,10 @@ void fd2_chapter_event_handler_49__ch29_dragon_down_1(uint32 event_arg)
  * signature is 1-arg cdecl (void fn(uint event_arg)); this handler does not read
  * the arg.
  *
- * Effect: ch29 8-stage rotating portrait cinematic. The stage counter lives in
+ * Effect: ch29 8-stage spawn cinematic. The stage counter lives in
  * tile_event_consumed_flags[0x10] (read zero-extended via MOVZX). Each call shows
- * one chapter portrait white-flash cutscene at the fixed tile (0xA, 0x1D) with
- * chapter id = the current stage value, so stages 0..7 reveal a rotating set of
- * portraits. While the stage is not yet the final one (stage != 7), it arms the
+ * one white-flash spawn cutscene at the fixed tile (0xA, 0x1D) whose spawn group
+ * is the current stage value, so stages 0..7 spawn groups 0..7 in turn. While the stage is not yet the final one (stage != 7), it arms the
  * next turn-event one player turn ahead by writing turn_counter + 1 into the
  * turn-event hook table at tile_event_data_table[+3] (hook entry 0's turn byte);
  * on the final stage that scheduling is skipped so the rotation stops. In every

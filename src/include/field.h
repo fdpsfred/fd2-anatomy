@@ -423,8 +423,8 @@ void fd2_chapter_event_handler_56__unref_sentinel(uint32 event_arg);
 void fd2_chapter_event_handler_57__unref_sentinel(uint32 event_arg);
 void fd2_chapter_event_handler_58__unref_sentinel(uint32 event_arg);
 void fd2_chapter_event_handler_59__unref_sentinel(uint32 event_arg);
-void fd2_cinematic_chapter_portrait_dump_with_white_flash(uint32 target_tile_x, uint32 target_tile_y, uint32 portrait_set_id);
-void fd2_wrap_cinematic_chapter_portrait_dump_with_white_flash(uint32 target_tile_x, uint32 target_tile_y, uint32 chapter_id);
+void fd2_cinematic_chapter_portrait_dump_with_white_flash(int target_origin_x, int target_origin_y, uint32 spawn_group);
+void fd2_wrap_cinematic_chapter_portrait_dump_with_white_flash(uint32 target_tile_x, uint32 target_tile_y, uint32 spawn_group);
 
 /* ---- src/field/chinit.c ---- */
 void fd2_chapter_01_init(void);

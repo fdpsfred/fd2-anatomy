@@ -1400,7 +1400,8 @@ void fd2_chapter_27_init(void)
  * driven as a phase fork around the two portrait dumps: it is reset
  * to 0 right after the dialog page, then the two
  * fd2_cinematic_chapter_portrait_dump_with_white_flash calls run
- * (set 0 white-flash slot 6, then set 7 white-flash slot 7), then it
+ * (view window to (0, 0x10) spawning group 6, then to (7, 0x10)
+ * spawning group 7), then it
  * is set to 1 before the final camera-to-char pan.
  *
  * void __cdecl, no real params, void return. The leading __CHK(0x2C)
