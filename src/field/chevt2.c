@@ -74,32 +74,36 @@ void fd2_chapter_event_handler_30__ch21_ai_ctrl(uint32 event_arg)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_event_handler_31__ch22_turn_gated @ 0x351E9  (0 direct callers)
+ * fd2_chapter_event_handler_31__ch22_turn_gated @ 0x351E9
+ *   -- Chapter 22 devil reinforcements, dispatched as idx 0x31 of the
+ *      per-event handler table at 0x51B91.
  *
- * Invoked via per-event handler table @ 0x51B91, dispatch idx 0x31.
- * Triggered in chapter 22 at turns 3 and 7 (both phase 0; ch22 turn-event
- * slots 0 and 2). Category: turn-gated cinematic. Dispatch-table signature is
- * 1-arg cdecl (void fn(uint event_arg)); this handler does not read the arg.
+ * Chapter 22 turn events 0 and 2 run this handler at the start of the
+ * enemy turn (phase 0) of turns 3 and 7. It brings in spawn group
+ * data_fd2_battle_turn_counter / 2 (signed division): group 1 on turn 3
+ * and group 3 on turn 7, six devils each. The view window then pans to
+ * (0x20, 0x23) and back to (0, 0x23), waiting 8 BIOS ticks after each
+ * pan, and on turn 3 only, dialog page 1 is shown.
  *
- * Effect: ch22 turn-gated — load portrait set indexed by turn_counter/2
- * (data_fd2_battle_turn_counter, signed /2, rotates per call), a 2-corner pan
- * across row y=0x23 (right edge x=0x20 then left edge x=0) with an 8-tick
- * pause after each, finally show dialog page 1 only when the counter equals 3.
+ * The handler table calls every entry as cdecl with one argument; this
+ * handler never reads it.
  *
- * In the binary the dialog call and the early return share a borrowed tail:
- * when turn != 3 the handler does JNZ into the shared RET, and when turn == 3
- * it pushes its 9 args then JMP 0x35A20 — falling into the
- * PUSH data_fd2_current_chapter_text_ptr; CALL fd2_display_dialog_scene; ADD ESP,0x24; RET
- * tail of fd2_chapter_event_handler_42__ch28_dialog_only @ 0x359C8.
- * That tail-merge is a binary size optimisation; the functionally-exact source
- * is a single self-contained dialog call.
+ * The original shares its tail with
+ * fd2_chapter_event_handler_42__ch28_dialog_only: when the turn is not 3
+ * it JNZs to that function's RET (0x3523D -> 0x35A2E); otherwise it
+ * pushes eight dialog arguments and JMPs to 0x35A20, which pushes
+ * data_fd2_current_chapter_text_ptr, calls fd2_display_dialog_scene and
+ * returns. That is the compiler merging an identical tail, written here
+ * as a direct call.
+ *
+ * Walkthrough: chapters/chapter_22.md
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_31__ch22_turn_gated(uint32 event_arg)
 {
     (void)event_arg;
 
     fd2_load_chapter_portraits_and_dump_tmp(
-        (uint32)((int)data_fd2_battle_turn_counter / 2));
+        (uint32)(data_fd2_battle_turn_counter / 2)); /* spawn group */
 
     fd2_pan_cursor_and_window(0x20, 0x23);
     fd2_wait_n_bios_ticks(8);
