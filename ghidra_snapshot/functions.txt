@@ -987,8 +987,9 @@
     var HASH:5fd13b014f:2 | /ushort | entry_value
     var HASH:7df94f288e1:4 | /uint | tmp_ecx
     var HASH:7ff817eda74:1 | /byte | item_id_byte
-0001acf3 | 0x1be | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_terrain_info_hud_panel(uint param_1, uint param_2)
+0001acf3 | 0x1be | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_terrain_info_hud_panel(uint buf, uint stride)
     var EAX:4 | /uint | char_or_off
+    var EAX:4 | /undefined4 | char_idx
     var EAX:4 | /uint | frame_mod
     var EBP:4 | /uint | panel_base
     var HASH:3fb4c126db:4 | /uint | rt_chars

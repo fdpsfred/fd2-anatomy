@@ -4095,57 +4095,49 @@ fd2_execute_ai_physical_attack, fd2_spell_selection_menu_main, fd2_apply_use_eff
 System=battle (drop reward sequence).
 
 === 0001acf3 [PLATE]
-fd2_render_terrain_info_hud_panel(panel_dst_base, render_stride) — 角落「地形資訊」HUD 面板渲染.
+fd2_render_terrain_info_hud_panel @ 0x1ACF3 (4 callers)
 
-呼叫於 fd2_composite_battle_frame 與 fd2_open_settings_dialog_with_slide / wait_input_with_*
-等 repaint 路徑，每次重畫 battle UI 時繪製 cursor 所指 tile 的資訊.
+Draw the terrain info panel of the battle view into the buffer whose
+drawing origin is buf and whose row pitch is stride. The panel shows the
+tile under the cursor (tile image, attack and defence modifiers of its
+terrain class) and, when a unit stands there, the unit's map sprite and
+HP. Called by fd2_composite_battle_frame,
+fd2_open_settings_dialog_with_slide, fd2_wait_input_with_dialog_repaint
+and fd2_wait_input_with_status_panel_repaint.
 
-Gate: tile_anim_lookup_table[0x14] != 0 (HUD enable flag, 0x51AAB)
-   && tile_anim_lookup_table[0x15] != 0 (進階 HUD flag, 0x51AAC)
+Nothing is drawn unless both data_fd2_ui_terrain_hud_user_enabled (the
+player's option) and data_fd2_ui_play_active_flag are set.
 
-Auto-positioning (避免擋住 cursor):
-  cursor_screen_y > 5  && cursor_screen_x < 3  → 面板靠右 (panel_offset 0x519D0[0x3C] = 0xF2)
-  cursor_screen_y > 5  && cursor_screen_x > 9  → 面板靠左 (panel_offset = 1)
-  其他 → 維持上次 panel_offset
+Placement (enum terrain_hud_cursor_zone): the panel stays where it was
+(data_fd2_ui_terrain_hud_panel_offset) unless the cursor is below tile
+row TERRAIN_HUD_CLEAR_ROW_LAST and
+  left of column TERRAIN_HUD_LEFT_PANEL_COLS -> TERRAIN_HUD_PANEL_X_RIGHT
+  right of TERRAIN_HUD_RIGHT_PANEL_CLEAR_COL_LAST -> TERRAIN_HUD_PANEL_X_LEFT
+The panel's top-left pixel is buf + stride * 0x9D + that x offset.
 
-panel_base = panel_dst_base + render_stride * 0x9D + panel_offset
+Contents, relative to the panel's top-left pixel (x in bytes, y in rows):
+  (0, 0)      backdrop: UI_SPRITE_TERRAIN_HUD_PANEL from the UI sprite
+              sheet data_fd2_ui_anim_sprite_sheet_ptr
+  (6, 5)      image of the cursor tile's tile id, from the tile sheet
+              data_fd2_battle_scene_tile_gfx_ptr (24x24)
+  (0x2B, 8)   attack modifier of the tile's terrain class
+              (data_fd2_battle_tile_attr_ap_modifier_table)
+  (0x2B, 0x13) defence modifier (data_fd2_battle_tile_attr_dp_modifier_table)
+The modifiers are drawn by fd2_render_signed_modifier_with_icon.
 
-Layout @ panel_base:
-  +0                          fd2_rle_blit_sprite — 面板底圖
-                              來源 = ui_and_anim_sprite_sheet + [+0x20E] (sprite chunk pointer)
-  +stride*5 +6   24×24 terrain icon
-     fd2_tile_blit_24x24_passthrough(
-       battle_scene_snapshot + battle_scene_snapshot[6 + tile_attr_word*4],
-       panel_base + stride*5 + 6, stride)
-  +stride*8 +0x2B    MV 修正值
-     fd2_render_signed_modifier_with_icon(addr, stride, MV_modifier_table[tile_attr2])
-     MV_modifier_table @ 0x00051A12 (per-tile-attr 移動成本表)
-  +stride*0x13 +0x2B DEF 修正值
-     fd2_render_signed_modifier_with_icon(addr, stride, DEF_modifier_table[tile_attr2])
-     DEF_modifier_table @ 0x00051A2A (per-tile-attr 防禦加成表)
+Unit under the cursor (fd2_find_char_at_cursor_pos): skipped when there is
+none, when its form_id is UNIT_SWAMP_MONSTER, or when it is a RACE_DRAGON
+unit of TEAM_NPC. Otherwise its facing-0 map sprite is drawn over the tile
+image at (6, 5): sprite_slot * 0xC + the frame from
+data_fd2_graphics_chapter_ambient_palette_anim_idx, whose count
+CHAR_SPRITE_FRAMES_PER_FACING is shown as frame 1 (frames cycle
+0, 1, 2, 1), looked up in the offset table at the start of
+data_fd2_portrait_sprite_cache. hp_current and hp_max follow as 3 digits
+at (9, 0x15) through fd2_render_number_white_when_full.
 
-If fd2_find_char_at_cursor_pos 命中且
-   bPortrait_id != 0x79 (隱形 portrait 排除)
-   && !(bArchetype_flag == 10 && bTeam == 1)  (排除「敵方第 10 type 角色」例如 boss 隱資訊):
-     frame_mod = current_chapter_palette_idx; if (3) → frame_mod = 1
-     char_portrait_addr = portrait_sprite_cache (0x53A61)
-                         + portrait_sprite_cache[frame_mod + pSprite_state[0]*0xC]
-     fd2_tile_blit_24x24_passthrough(char_portrait, panel_base+stride*5+6, stride)
-     fd2_render_number_red_when_full(panel_base + stride*0x15 + 9, stride,
-                                     wHP_current, wHP_max, 3)
-     // HP/HP_max 3-digit 顯示，wHP_current==wHP_max 時用紅色
-
-Body 結尾 tail-call `JMP 0x0001317d` → mid-body of fd2_walk_step_left 共用 epilogue.
-
-Globals:
-  tile_anim_lookup_table @ 0x00051AAB (HUD enable + 24 settings bytes)
-  cursor_world_x/y (0x53AB1/0x53AB5), cursor_screen_x/y (0x53AB9/0x53ABD)
-  ui_and_anim_sprite_sheet (0x53A81), battle_scene_snapshot (0x53A5D)
-  runtime_char_array (0x53A45), portrait_sprite_cache (0x53A61)
-  current_chapter_palette_idx (0x53C0B)
-  panel_offset state @ 0x519D0[0x3C] (4 bytes, only [0x3C] used)
-
-System=field_map / battle (terrain info HUD).
+Cdecl, 2 stack params; void return. The binary's __CHK(0x38) stack-probe
+prologue is compiler-generated and omitted here; every return jumps to
+the register-restore epilogue it shares with fd2_walk_step_left (0x1317D).
 
 === 0001aeb1 [PLATE]
 fd2_render_signed_modifier_with_icon @ 0x1AEB1
