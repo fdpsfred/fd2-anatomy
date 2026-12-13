@@ -1082,23 +1082,28 @@ then set to the record of the matching character:
   roster has none either.
 
 === 00012cea [PLATE]
-pan_cursor_to_tile_animated(target_x, target_y) -> void
+fd2_pan_cursor_to_tile_animated @ 0x12CEA  (15 callers)
 
-Animated cursor pan from current cursor position (cursor_world_x,
-cursor_world_y) to (target_x, target_y). Steps cursor one tile per frame
-along x-axis first, then y-axis, redrawing each step.
+Moves the battle cursor tile by tile to map tile (target_x, target_y)
+so the player sees it travel there. fd2_pan_cursor_to_char, the
+player's action and command menus, the AI item and spell actions,
+the teleport spell, dialog openings and chapter cutscenes call it.
 
-  composite_battle_frame(0)
-  while cursor_world_x != target_x:
-    if target < cursor: cursor_move_left()
-    else:               cursor_move_right()
-    if battle_anim_phase != 0 and != 6: wait_n_bios_ticks(1)  // pulse
-    clear_keyboard_buffer()
-  same loop for y axis using cursor_move_up/down.
+The frame is composited once first. Then the cursor steps along the
+X axis until its map column is target_x, and after that along the Y
+axis until its map row is target_y; each step is one call of
+fd2_cursor_move_left / _right / _up / _down, which scroll the view
+when the cursor nears its edge. After each step the function waits
+one BIOS tick unless the cursor overlay mode is CURSOR_OVERLAY_NONE
+or CURSOR_OVERLAY_CLEAR_MARK, and clears the keyboard buffer, so
+keys pressed during the pan are dropped. The overlay mode is read
+again after every step.
 
-Used for "camera focus" sequences (highlighting attack target / showing
-where AI will move). Animation skipped during certain animation phases
-to avoid double-pulsing.
+The targets are compared signed with the cursor's map position and
+are not clamped to the map. The cursor moves stop at the map edge,
+so with a target outside the map the loop would not end.
+
+No return value.
 
 === 00012d7b [PLATE]
 fd2_pan_cursor_to_char(char_idx) — convenience wrapper: pan camera to runtime_char[char_idx]'s tile.
