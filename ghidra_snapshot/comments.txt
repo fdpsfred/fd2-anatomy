@@ -8147,35 +8147,28 @@ Params: caster_unit_id, n_targets, target_id_array.
 System=battle (status-spell dispatch with shared-tail, d1b-worker variant).
 
 === 00022c04 [PLATE]
-fd2_execute_status_clear_holy_word_spell_id_25 -- spell id 0x19 (25) = 行動術 ("act again"): lets a unit that has already acted this turn act again. The "acted" state is runtime_char flags bit-7 (flags & 0x80); the spell hits a target only if it has acted, and grants the re-action by clearing that bit.
+fd2_execute_reactivate_spell_id_25 @ 0x22C04
 
-NAMING: current symbol "status_clear_holy_word" is a misnomer -- 0x19 is 行動術 (re-activate), NOT the heal spell 神恩術. Pending Stage-2 rename to fd2_execute_reactivate_spell_id_25.
+Effect of SPELL_REACTIVATE (行動術): lets a unit that has already acted
+this turn act again. Empties the floating damage queue
+(data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0), deducts the caster's
+MP for SPELL_REACTIVATE, and plays the impact and status-overlay
+animations for SPELL_REACTIVATE. Then for each target:
+  - a target without CHARFLAG_ACTED in flags has nothing to re-enable
+    and gets the miss indicator;
+  - otherwise CHARFLAG_ACTED is cleared, so the unit may act again, and
+    8 * xp_level pending XP is credited, where xp_level is the target's
+    level plus ADVANCED_JOB_LEVEL_BONUS for an advanced job.
+The spell draws no RNG. After compositing the battle frame,
+fd2_animate_spell_projectile_paths draws the queued miss marks; it runs
+only when the queue is not empty (fd2_show_miss_indicator queues nothing
+for a unit outside the battle view).
 
-Params: caster_unit_id, num_targets, target_id_array (byte[]).
+caster_idx is read only by fd2_deduct_caster_mp; the two animation
+functions ignore it.
 
-Body (CHK(0x20), 62 inst, 12 BB, explicit RET at 0x22CBE):
-  spell_aoe_target_count = 0;
-  fd2_deduct_caster_mp(caster_unit_id, 0x19);
-  fd2_animate_spell_impact_per_target(caster_unit_id, 0x19, num_targets, target_id_array);
-  fd2_animate_status_effect_overlay_flicker(caster_unit_id, 0x19, num_targets, target_id_array);
-  for iVar5 = 0..num_targets-1:
-    target_id = target_id_array[iVar5];
-    target = &runtime_char_array[target_id];
-    if ((target->bFlags & 0x80) == 0):                               // unit has NOT acted -> nothing to re-enable
-      fd2_show_miss_indicator(target_id);
-    else:
-      target->bFlags &= 0x7F;                                          // clear "acted" bit -> unit may act again
-      status_value = target->pStatus_flags_block[0];                   // level byte
-      if (9 <= target->bJob_id <= 24): status_value += 0x1E;          // intermediate-class XP bonus
-      pending_xp_credit += status_value * 8;                            // XP credit 8x (highest tier)
-  fd2_composite_battle_frame(0);
-  if (spell_aoe_target_count != 0):
-    fd2_animate_spell_projectile_paths();
-  return.
-
-Xref: 0x51D65 [DATA] = spell dispatch table @ 0x51D01 + 0x64 (entry index 0x19 = 25).
-
-System=battle (行動術 re-activate spell worker; XP multiplier 8x).
+No direct callers: reached only through entry SPELL_REACTIVATE of the
+spell handler table in src/table/btltab.c (data xref at 0x51D65).
 
 === 00022cbf [PLATE]
 spell_handler_id_26_via_status_d1b_effect_25 — dispatch entry for spell_id 0x1A (26), shares the tail of 0x22BE1.
