@@ -1,6 +1,6 @@
-661b0da0d81f384b791370fa655be007382c17db6b17a01e2dd6f70e835d9211
+7f96919f2b7b15daf54a07c02aac841c06d6277520fe47d2db10fc4b73b49256
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
-# 合併佇列寫入：主線合併 fd2_cursor_move_right 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_cursor_move_right` 的 commit 與它送件的機器碼比對。
+# 合併佇列寫入：主線合併 fd2_wait_for_input_v2 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_wait_for_input_v2` 的 commit 與它送件的機器碼比對。
 # ADVANCED 2026-12-09 (second): the merged stage-3 units looked at again under WPP386. Seven
 #   functions rewritten toward the original's instructions, behaviour unchanged:
 #   fd2_ai_score_item_use (0x1567E), fd2_blit_animated_tile_at_pos (0x12AC6),
