@@ -652,27 +652,30 @@ the bottom of the map it is incremented together with the map row.
 No arguments, no return value.
 
 === 00011bfa [PLATE]
-fd2_cursor_move_right — → scancode (0x4D) handler. X-axis mirror of cursor_move_down.
+fd2_cursor_move_right @ 0x11BFA
 
-Body:
-  __CHK(8);
-  if (cursor_world_x != map_width_tiles - 1):                 // at right edge: no-op
-    if (cursor_screen_x < 0xB  ||  battle_window_origin_x == map_width_tiles - 0xD):
-      // Inner step: cursor moves on screen without scrolling
-      cursor_world_x++;
-      cursor_screen_x++;
-      if (battle_anim_phase == 0):
-        return;
-      fd2_composite_battle_frame(0);
-    else:
-      // Scroll: cursor stays put on screen, world+window advance right
-      cursor_world_x++;
-      battle_window_origin_x++;
-      fd2_composite_battle_frame(0);
-  else:
-    fd2_composite_battle_frame(0);
+Moves the battle cursor one tile right. fd2_game_main_loop and
+fd2_wait_for_action_target_input call it for the Right arrow key, and
+fd2_pan_cursor_to_tile_animated calls it once per tile of a pan.
 
-Viewport width: 0xD = 13 tiles wide (0xD-tile window). When cursor_screen_x < 0xB (cursor in left 11 columns of viewport) OR window already at max scroll (origin == width-0xD), inner-step. Otherwise scroll.
+On the last map column the cursor stays where it is and the frame is
+only composited again. Otherwise the cursor's map column goes right by
+one, in one of two ways:
+  - the cursor is within BATTLE_CURSOR_SCROLL_MARGIN columns of the
+    right edge of the view and the view is not yet at the right edge
+    of the map: the view scrolls right one column, the cursor keeps
+    its column in the view, and the frame is composited;
+  - otherwise the cursor moves right one column in the view. The frame
+    is composited at once only while a cursor overlay is shown
+    (data_fd2_battle_cursor_overlay_mode is not CURSOR_OVERLAY_NONE);
+    without an overlay the function returns without drawing.
+
+The cursor's column in the view is compared signed, so a negative
+column moves right in the view. It has no upper bound here: with the
+view at the right edge of the map it is incremented together with the
+map column.
+
+No arguments, no return value.
 
 === 00011c59 [PLATE]
 fd2_cursor_move_left @ 0x11C59

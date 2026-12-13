@@ -140,7 +140,7 @@
 00011b9b | 0x5f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cursor_move_down(void)
     var EAX:4 | /uint | last_row
 00011bfa | 0x5f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cursor_move_right(void)
-    var EAX:4 | /uint | x_limit
+    var EAX:4 | /uint | last_col
 00011c59 | 0x53 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cursor_move_left(void)
 00011cac | 0x94 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_composite_battle_frame(int skip_palette_cycle)
     var EAX:4 | /uint | view_window_addr
