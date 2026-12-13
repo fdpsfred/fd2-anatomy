@@ -1655,31 +1655,29 @@ void fd2_chapter_event_handler_0a__ch14_first_time(uint32 event_arg)
  *   — Chapter 15 turn-event slot 2 (triggered at turn 7 / phase 0),
  *     dispatched as idx 0x26 of the per-event handler table at 0x51B91.
  *
- * ch15 turn-7 dialog-only beat: reload portrait set 1, then show dialog
- * page 10 (0xA). A straight-line, no-branch sequence with no camera pan,
- * no cutscene trigger, no state writes beyond the portrait reload, no RNG,
- * no numeric computation, and no CALL-return value used. Its effect is the
- * page-10 twin of fd2_show_chapter_dialog_with_portrait_set_1 @ 0x34BE7
- * (which shows page 1).
+ * A straight-line beat with no branches: the characters of spawn
+ * group 1 (spawn records whose spawn_group byte is 1, see
+ * fd2_load_chapter_portraits_and_dump_tmp) enter the battlefield, then
+ * dialog page 10 (0xA) is shown. Neither call's return value is used.
+ * It is the page-10 twin of fd2_show_chapter_dialog_with_portrait_set_1
+ * @ 0x34BE7, which shows page 1 after the same spawn.
  *
- * void __cdecl(uint event_arg) per the dispatch table at 0x51B91
- * (1-arg uniform cdecl); the body never reads the arg. EBX is not
- * touched; the __CHK(0x28) stack-probe prologue is compiler-injected
- * and omitted here.
+ * The handler table calls every entry as cdecl with one argument; this
+ * handler never reads it.
  *
- * In the original binary this handler prepares its own 8 PUSHes (page=0xA
- * plus the fixed dialog geometry) and then JMPs (0x34F6F -> 0x34C0F) into
- * the shared tail of fd2_show_chapter_dialog_with_portrait_set_1 (PUSH
- * data_fd2_current_chapter_text_ptr; CALL fd2_display_dialog_scene; ADD ESP,0x24; RET);
- * reproduced here as the inline call for Layer-2 equivalence.
+ * The original pushes the last 8 dialog arguments itself and then JMPs
+ * into the call tail of fd2_show_chapter_dialog_with_portrait_set_1
+ * (0x34C0F: push the text pointer, CALL fd2_display_dialog_scene,
+ * ADD ESP,0x24, RET); the C below is the plain call that the compiler
+ * merges into that tail.
  *
- * Walkthrough SOT: chapters/chapter_15.md
+ * Walkthrough: chapters/chapter_15.md
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_26__ch15_dialog(uint32 event_arg)
 {
     (void)event_arg;
 
-    fd2_load_chapter_portraits_and_dump_tmp(1);
+    fd2_load_chapter_portraits_and_dump_tmp(1); /* spawn group 1 */
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0xA, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
 }
