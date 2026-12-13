@@ -159,3 +159,8 @@ Blocked by: 35
   - 耗用：196 個 agent、3 億 7,570 萬 token（含快取讀取）、牆鐘 45,656 秒；50 個單位平均約 740 萬，低於停下門檻 1,600 萬。超過 1,600 萬的單位有五個：`fd2_tick_summon_spell_setup_pre_animation_8slot` 3,030 萬、`fd2_apply_attack_spell_damage` 2,090 萬、`fd2_ai_score_physical_attack` 1,860 萬、`fd2_tick_summon_anim_variant_a_6slot` 1,690 萬、`fd2_tick_summon_spell_animation_state` 1,660 萬。
   - 一則只關係單位的回報（問題帳本第 43 則，未修正）：`fd2_close_status_screen_with_slide_out` 的改寫者指出函式名與 asm 不符（關閉的是下方肖像對話框，不是狀態畫面），沒有提出詞彙補充請求。已要求這個單位重看：下一批的改寫者依 asm 確認後提出請求，由審核者決定。
   - 依第 35 張的放量規則，派滿 50 個而沒有停下，下一批改用 `limit` 100、`halt: repeat`。
+- 第十五批（2026-12-13，Opus 5.5、medium，`limit` 100、`halt: repeat`）：派出 21 個單位後因第二則範圍是 `process` 的回報停止派工；18 個合併並對齊，累計已合併、已對齊各 239。重看的 `fd2_close_status_screen_with_slide_out` 記為不需要改動（帳本第 43 則：函式名的問題已由詞彙補充請求第 23 則處理，改名 `fd2_close_battle_dialog_with_slide_out`）。停在 worktree 的兩個由下一批接手：`fd2_cast_status_cure_spell`、`fd2_load_figani_sfx_bank`（提出詞彙補充請求後停止派工，請求還沒審核）。
+  - 耗用：75 個 agent、1 億 5,820 萬 token（含快取讀取）、牆鐘 10,948 秒；21 個單位平均約 750 萬，低於停下門檻 1,600 萬。超過 1,600 萬的單位有兩個：`fd2_cast_earthquake_spell_with_screen_shake` 2,240 萬、`fd2_cast_status_cure_spell` 1,820 萬。
+  - 修正的流程問題，這個 session 因流程問題處理的第二次：問題帳本第 44 則（`72d778e4`，已合併單位不需要重看）。改寫者以獨立 process 啟動的關卡在他中途停止後繼續執行並鎖住 worktree 的檔案，接手的改寫者 rebase 在中途失敗。`merge_queue.py worktree procs` 列出命令列指到 worktree 的行程；改寫者的提示要求 rebase 之前與回傳之前結束碼 0。
+  - 第二則回報不是流程問題：`src/field/chend2.c` 的函式標頭把 `data_fd2_chapter_end_handler_table` 的索引寫成章號（多 1；表從 0 起算，`src/table/chtab.c`）。`fd2_chapter_28_end` 已更正自己的標頭與檔頭清單；第 23～27、29、30 章的七個函式各留了編排者的說明，由它們的單位改寫標頭時更正。
+  - 一則只關係單位的回報：`fd2_chapter_01_end` 的改寫者指出第 1 章章名在 `chapters/` 是「初試身手」、在 `assets/proper_nouns.md` 是「孤島」，src/ 已依對照表改寫。兩套章名的關係不屬於這張票，寫成 [101-chapter-title-two-namings.md](101-chapter-title-two-namings.md)（`needs-triage`）。
