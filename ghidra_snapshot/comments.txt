@@ -675,27 +675,29 @@ Body:
 Viewport width: 0xD = 13 tiles wide (0xD-tile window). When cursor_screen_x < 0xB (cursor in left 11 columns of viewport) OR window already at max scroll (origin == width-0xD), inner-step. Otherwise scroll.
 
 === 00011c59 [PLATE]
-fd2_cursor_move_left — ← scancode (0x4B) handler. X-axis mirror of cursor_move_up.
+fd2_cursor_move_left @ 0x11C59
 
-Body:
-  __CHK(8);
-  if (cursor_world_x != 0):                                   // at left edge: no-op
-    if (cursor_screen_x < 2  &&  battle_window_origin_x != 0):
-      // Scroll branch: world+window shift left, cursor stays at screen position
-      cursor_world_x--;
-      battle_window_origin_x--;
-      fd2_composite_battle_frame(0);
-    else:
-      // Inner step: cursor moves left on screen without scrolling
-      cursor_world_x--;
-      cursor_screen_x--;
-      if (battle_anim_phase == 0):
-        return;
-      fd2_composite_battle_frame(0);
-  else:
-    fd2_composite_battle_frame(0);                            // left-edge no-op but still refresh
+Moves the battle cursor one tile left. fd2_game_main_loop and
+fd2_wait_for_action_target_input call it for the Left arrow key, and
+fd2_pan_cursor_to_tile_animated calls it once per tile of a pan.
 
-Composite-redraw gating: skipped only when inner-step AND no battle animation.
+On map column 0 the cursor stays where it is and the frame is only
+composited again. Otherwise the cursor's map column goes left by
+one, in one of two ways:
+  - the cursor is within BATTLE_CURSOR_SCROLL_MARGIN columns of the
+    left edge of the view and the view is not yet at the left edge
+    of the map: the view scrolls left one column, the cursor keeps
+    its column in the view, and the frame is composited;
+  - otherwise the cursor moves left one column in the view. The
+    frame is composited at once only while a cursor overlay is shown
+    (data_fd2_battle_cursor_overlay_mode is not CURSOR_OVERLAY_NONE);
+    without an overlay the function returns without drawing.
+
+The cursor's column in the view is compared signed and has no lower
+bound here: with the view at the left edge of the map it is
+decremented together with the map column.
+
+No arguments, no return value.
 
 === 00011cac [PLATE]
 fd2_composite_battle_frame @ 0x11CAC (61 callers)
