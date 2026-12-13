@@ -79,6 +79,12 @@ enum fdother_resource {
     FDOTHER_SPELL_DEATH_CURSE_ENEMY_SPRITES = 0x2C, /* 咒殺術 effect sprites, caster team == TEAM_ENEMY */
     FDOTHER_WARD_JOIN_ANIM                = 0x2D, /* sprite sheet of the 渥德 joining scene */
     FDOTHER_CH28_BG_TOP                   = 0x2E, /* top half of the CH28 background; the next index is the bottom half */
+    FDOTHER_FIGANI_SFX_BANK_1             = 0x30, /* SFX sample bank of FIGANI.DAT pose sheets with anim_sheet.sfx_bank_id 1, loaded by fd2_load_figani_sfx_bank */
+    FDOTHER_FIGANI_SFX_BANK_2             = 0x31, /* SFX sample bank of FIGANI.DAT pose sheets with anim_sheet.sfx_bank_id 2, loaded by fd2_load_figani_sfx_bank */
+    FDOTHER_FIGANI_SFX_BANK_3             = 0x32, /* SFX sample bank of FIGANI.DAT pose sheets with anim_sheet.sfx_bank_id 3, loaded by fd2_load_figani_sfx_bank */
+    FDOTHER_FIGANI_SFX_BANK_4             = 0x33, /* SFX sample bank of FIGANI.DAT pose sheets with anim_sheet.sfx_bank_id 4, loaded by fd2_load_figani_sfx_bank */
+    FDOTHER_FIGANI_SFX_BANK_5             = 0x34, /* SFX sample bank of FIGANI.DAT pose sheets with anim_sheet.sfx_bank_id 5, loaded by fd2_load_figani_sfx_bank */
+    FDOTHER_FIGANI_SFX_BANK_6             = 0x35, /* SFX sample bank of FIGANI.DAT pose sheets with anim_sheet.sfx_bank_id 6, loaded by fd2_load_figani_sfx_bank */
     FDOTHER_ENDING_SPRITES                = 0x36, /* sprite sheet of fd2_play_game_ending_cinematic */
     FDOTHER_CH29_BG                       = 0x37, /* chapter background of CH29 and CH30 */
     FDOTHER_CH30_ENDING_BACKDROP          = 0x38, /* full-screen image of fd2_play_final_chapter_30_ending */
