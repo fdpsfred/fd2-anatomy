@@ -1278,41 +1278,39 @@ void fd2_chapter_event_handler_1e__ch9_laiting_defeat(uint32 event_arg)
 
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_1f__ch9_reinforcement @ 0x34B5D
- *   — Chapter-9 reinforcement-spawner cinematic, dispatched as idx
- *     0x1F of the per-event handler table at 0x51B91.
+ *   -- Chapter 9 reinforcement wave, dispatched as idx 0x1F of the
+ *      per-event handler table at 0x51B91.
  *
- * Activated by chapter 9 turn-event slots 0+1 (the race_id 0+1 batch
- * reinforcements). The batch counter is byte [0x10] of the tile-event
- * consumed-flags block: the current value selects which portrait batch
- * is loaded (and dumped to FD2.TMP), then the counter is advanced so the
- * next invocation loads the following batch. After loading, the camera
- * performs a 4-corner scan (TL -> TR -> BR -> BL) holding ~200ms at each
- * corner, revealing the spawn arrivals at the four map corners. No dialog
- * and no cutscene trigger — a pure visual transition.
+ * Chapter 9 turn-event entries 0 and 1 point here; both start dormant
+ * (turn 0xFF) and are armed by fd2_chapter_event_handler_1e__ch9_laiting_defeat
+ * for the next two turns, after it sets the wave counter to 2.
  *
- * void __cdecl(uint event_arg) per the dispatch table at 0x51B91
- * (1-arg uniform cdecl); the body never reads the arg. EBX is not
- * touched; the __CHK(0xC) stack-probe prologue is compiler-injected
- * and omitted here.
+ * The wave counter is byte [0x10] of the per-chapter event state block
+ * (data_fd2_field_map_tile_event_consumed_flags_ptr). Its current value is
+ * the spawn group handed to fd2_load_chapter_portraits_and_dump_tmp, then
+ * it is incremented so the next call brings in the following group. The
+ * view then pans to the four corners of the map in the order top-left,
+ * top-right, bottom-right, bottom-left (window origins in tiles; 0xC and
+ * 0xB are the right and bottom origins on the chapter 9 map), holding
+ * 200 ms at each. No dialog and no state change besides the counter.
  *
- * The pointer global data_fd2_field_map_tile_event_consumed_flags_ptr
- * holds the base of the 0x20-byte tile-event consumed-flags block; the
- * batch counter is byte [0x10] of that block.
+ * The body never reads event_arg (uniform 1-arg cdecl of the dispatch
+ * table). The original reloads the pointer global after the call and
+ * increments the byte in place (INC byte [EAX+0x10] at 0x34B82).
  *
- * In the original binary the final ~200ms hold is the head of a shared
- * tail at 0x353D1 (CALL delay; ADD ESP,4; RET) that this
- * handler reaches via "PUSH 0xC8; JMP 0x353D1"; reproduced here as the
- * inline call for Layer-2 equivalence.
+ * The last delay(200) is reached in the original by PUSH 0xC8 and
+ * JMP 0x353D1, the CALL delay / ADD ESP,4 / RET tail inside
+ * fd2_delay_400ms; src/ writes it as an ordinary call.
  *
- * Walkthrough SOT: chapters/chapter_09.md
+ * Walkthrough: chapters/chapter_09.md
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_1f__ch9_reinforcement(uint32 event_arg)
 {
     (void)event_arg;
 
     fd2_load_chapter_portraits_and_dump_tmp(
-        *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x10));
-    (*(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x10))++;
+        data_fd2_field_map_tile_event_consumed_flags_ptr[0x10]);
+    data_fd2_field_map_tile_event_consumed_flags_ptr[0x10]++;
 
     fd2_pan_cursor_and_window(0, 0);
     delay(200);
