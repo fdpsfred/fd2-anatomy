@@ -447,32 +447,28 @@ void fd2_chapter_event_handler_38__ch25_dialog_with_state(uint32 event_arg)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_event_handler_39__ch26_cinematic @ 0x354DD  (0 direct callers)
+ * fd2_chapter_event_handler_39__ch26_cinematic @ 0x354DD
  *
- * Invoked via per-event handler table @ 0x51B91, dispatch idx 0x39 (table
- * entry @ 0x51C75). Triggered in chapter 26 across turn-event slots 0-7+
- * (turns 2/4/6/8/A/C/F/0x10, all phase 0). Category: cinematic, no dialog.
- * Dispatch-table signature is 1-arg cdecl (void fn(uint event_arg)); this
- * handler does not read the arg.
+ * Chapter 26 reinforcements: place the units of the spawn group equal to
+ * the current turn, pan the view to (9, 0), and wait 400 ms.
  *
- * Effect: ch26 establishing-shot stub — load the portrait set indexed directly
- * by data_fd2_battle_turn_counter (the RAW counter, same as the ch24 handler,
- * NOT the signed /2 used by the ch21/ch22 handlers; the set rotates per turn),
- * pan the camera/window to (9, 0), and hold 400ms.
+ * Runs as idx 0x39 of the per-event handler table at 0x51B91 (entry
+ * 0x51C75). Chapter 26 binds it to turns 2, 4, 6, 8, 10, 12, 15, 16 and
+ * 17, all phase 0. A turn event fires only when its turn equals
+ * data_fd2_battle_turn_counter, so the spawn group passed here is the
+ * turn number. event_arg is the table's uniform argument and is not read.
  *
- * In the binary the final pan + 400ms hold + RET is a Class-3 shared tail at
- * 0x353C4 hosted in fd2_chapter_event_handler_36__ch24_cinematic: after pushing
- * its pan args (Y=0, X=9) this handler does JMP 0x353C4, falling into the
- * CALL fd2_pan_cursor_and_window; ADD ESP,8; PUSH 0x190; CALL delay;
- * ADD ESP,4; RET tail. That tail-merge is a binary size optimisation; the
- * functionally-exact source is the portrait load followed by one pan + 400ms hold.
+ * The original pushes the pan arguments and does JMP 0x353C4 into the
+ * last pan call of fd2_chapter_event_handler_36__ch24_cinematic, which
+ * falls through into fd2_delay_400ms and returns from there; the pan and
+ * the wait are written as direct calls here.
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_39__ch26_cinematic(uint32 event_arg)
 {
     (void)event_arg;
 
     fd2_load_chapter_portraits_and_dump_tmp(data_fd2_battle_turn_counter);
-    fd2_pan_cursor_and_window(9, 0);
+    fd2_pan_cursor_and_window(9, 0);   /* 0x354F5: PUSH 0; PUSH 9; JMP 0x353C4 (shared tail) */
     delay(400);
 }
 
