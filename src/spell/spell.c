@@ -233,9 +233,10 @@ void fd2_cast_spell_13_speed_boost(
 
 /* spell_id 0x14 (解毒術, cure-poison): dispatch-table entry @ 0x22A85
  * (table[0x14] @ 0x51D51). Forwards to the shared status-cure worker with
- * effect animation/sprite id 0x25. Shares its {push caster + call + cleanup}
- * tail with the 0x15 sibling: that sibling jumps into this body at 0x22A9B
- * after pushing its own sprite id 0x26 / spell id 0x15. */
+ * status byte offset 0x25 (runtime_char status_turns[STATUS_POISON]). Shares
+ * its {push caster + call + cleanup} tail with the 0x15 sibling: that sibling
+ * jumps into this body at 0x22A9B after pushing its own offset 0x26 / spell
+ * id 0x15. */
 void fd2_cast_spell_14_dispatch(
     int caster, int n_tgt, uint8 *tgt_arr)
 {
@@ -245,9 +246,10 @@ void fd2_cast_spell_14_dispatch(
 
 /* spell_id 0x15 (祛麻術, cure-paralysis): dispatch-table entry @ 0x22BC6
  * (table[0x15] @ 0x51D55). Mirrors the 0x14 sibling, forwarding to the same
- * shared status-cure worker but with effect animation/sprite id 0x26 (vs 0x14's
- * 0x25). In the original binary this entry tail-jumps into the 0x14 body to
- * reuse its {push caster + call worker + cleanup} tail. */
+ * shared status-cure worker but with status byte offset 0x26 (runtime_char
+ * status_turns[STATUS_PARALYSIS]; 0x14 passes 0x25). In the original binary
+ * this entry tail-jumps into the 0x14 body to reuse its {push caster + call
+ * worker + cleanup} tail. */
 void fd2_cast_spell_15_dispatch(
     int caster, int n_tgt, uint8 *tgt_arr)
 {

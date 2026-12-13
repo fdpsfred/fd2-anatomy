@@ -191,7 +191,7 @@ void fd2_execute_reactivate_spell_id_25(int, int, uint8 *);
 void fd2_apply_item_stat_modifier_with_anim(uint32, uint32, uint32, uint32, uint32, uint32, uint32);
 void fd2_apply_attack_spell_damage(uint32 caster_idx, int32 target_count, uint32 target_idx_array, uint32 /* enum spell_id */ spell_id);
 void fd2_cast_group_hp_heal_spell(uint32 caster_idx, int32 target_count, uint32 target_idx_array, int base_heal);
-void fd2_cast_status_cure_spell(uint32, uint32, uint32, uint32, uint32);
+void fd2_cast_status_cure_spell(uint32 caster_idx, uint32 /* enum spell_id */ spell_id, uint32 target_count, uint32 target_idx_array, uint32 status_byte_offset);
 void fd2_cast_status_inflict_spell(uint32, uint32, uint32, uint32, uint32);
 void fd2_apply_use_effect_dispatch(uint32 ci, uint32 sl, uint32 n, uint32 buf);
 

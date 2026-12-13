@@ -353,73 +353,72 @@ void fd2_apply_status_effect_with_anim(int caster_idx,
 /* ----------------------------------------------------------------
  * fd2_cast_status_cure_spell @ 0x22AF6  (2 callers)
  *
- * STATUS-CURE spell worker (Antidote / De-Paralyze family). Plays the
- * per-target impact + status-overlay-flicker animations, then for each
- * target in the byte array checks the status byte at the raw runtime_char
- * byte offset `sprite_id` (item effect 6 / antidote passes 0x25 = the
- * poison byte at pStatus_flags_block[4]; effect 7 / de-paralyze passes
- * 0x26 = bStatus_sleep_flag; sprite_id is a struct byte offset, not a
- * fixed status enum): if the byte is 0 the unit has no such status ->
- * draw the miss indicator; otherwise heal +10 HP via
- * fd2_apply_hp_heal_and_award_xp, draw the heal
- * number (green digits, 0x69), clear the status byte, and credit level_mod*4
- * pending XP (cure XP is 4x level_mod vs 2x for the AP/DP/speed buffs).
- * Closes with fd2_composite_battle_frame(0) + its own POP/RET epilogue.
+ * Shared worker of the status-cure spells and items: plays the impact and
+ * status-overlay animations on every target, then cures one status per
+ * target and queues the results.
  *
- * level_mod = target.status_flags_block[0] (the unit's level byte), +30 if
- * its job_id is an intermediate class (9..0x18). It is computed for every
- * target (asm 0x22B64..0x22B76, before the status-byte test) but only used
- * on the cure path; the pre-test computation is preserved here for fidelity.
+ *   caster_idx          runtime_char index of the caster; only forwarded to
+ *                       the two animation functions.
+ *   spell_id            spell whose animations are played (SPELL_CURE_POISON
+ *                       or SPELL_CURE_PARALYSIS).
+ *   target_count        number of targets; the loop compares it signed.
+ *   target_idx_array    address of the byte array of target runtime_char
+ *                       indices.
+ *   status_byte_offset  offset inside runtime_char of the status byte to cure:
+ *                       offsetof(runtime_char, status_turns) + STATUS_POISON
+ *                       or + STATUS_PARALYSIS. The callers pick the field,
+ *                       so it stays a base + offset access.
  *
- * The status byte is addressed as a raw offset from the runtime_char base
- * (asm 0x22B79 MOV ESI,[sprite_id] / 0x22B7D ADD ESI,&rc[tid] /
- * 0x22B7F MOVZX [ESI]); the Ghidra decompiler renders it through its own
- * struct as pSprite_state[sprite_id-2], which is the same byte. Emitted
- * here as a byte pointer arithmetic from &runtime_char[target_id].
+ * For each target the EXP level (level, plus ADVANCED_JOB_LEVEL_BONUS for an
+ * advanced job) is computed first, before the status byte is tested, even
+ * though only a cure uses it. A target whose status byte is 0 gets the miss
+ * indicator. Otherwise the target is healed by
+ * fd2_apply_hp_heal_and_award_xp(target, STATUS_CURE_HEAL_BASE): its formula
+ * turns the base of 10 into 9 HP, and HP stays capped at hp_max. The healed
+ * amount it returns is queued in green digits, the status byte is cleared and
+ * EXP level * 4 is added to data_fd2_battle_pending_xp_credit.
+ * Ends with fd2_composite_battle_frame(0).
  *
- * heal is the per-target return of fd2_apply_hp_heal_and_award_xp: asm
- * 0x22B92 CALL leaves it in EAX, and only 0x22B9A MOVZX EBX intervenes
- * (writes EBX, not EAX) before 0x22BA0 PUSH EAX, so the inner return is
- * forwarded straight into fd2_show_damage_number as the displayed number.
- *
- * Callers: fd2_apply_status_effect_with_anim @ 0x22AA8 (delegates after MP
- * deduct, spells 0x14/0x15), and fd2_apply_use_effect_dispatch @ 0x20C6F
- * (item effects 6 / antidote and 7 / de-paralyze).
+ * Callers: fd2_apply_status_effect_with_anim (spells SPELL_CURE_POISON and
+ * SPELL_CURE_PARALYSIS, after the MP cost) and fd2_apply_use_effect_dispatch
+ * (items with USE_EFFECT_CURE_POISON and USE_EFFECT_CURE_PARALYSIS).
  * ---------------------------------------------------------------- */
-void fd2_cast_status_cure_spell(uint32 caster, uint32 spell_id,
-                                uint32 n_targets, uint32 p_targets,
-                                uint32 sprite_id)
+void fd2_cast_status_cure_spell(uint32 caster_idx, uint32 spell_id,
+                                uint32 target_count, uint32 target_idx_array,
+                                uint32 status_byte_offset)
 {
-    int iter;
-    uint8 target_id;
-    runtime_char *target_rc;
+    int i;
+    runtime_char *target;
+    uint32 exp_level;
     uint8 *status_byte;
-    uint32 level_mod;
-    uint32 heal;
+    int heal;
 
     fd2_animate_spell_impact_per_target(
-        caster, spell_id, n_targets, p_targets);
+        caster_idx, spell_id, target_count, target_idx_array);
     fd2_animate_status_effect_overlay_flicker(
-        caster, spell_id, n_targets, p_targets);
+        caster_idx, spell_id, target_count, target_idx_array);
 
-    for (iter = 0; iter < (int)n_targets; iter++) {
-        target_id = ((uint8 *)p_targets)[iter];
-        target_rc = &data_fd2_battle_runtime_char_array_ptr[
-                        (uint32)target_id];
-        level_mod = (uint32)target_rc->level;
-        if (target_rc->job_id > (int)JOB_BASIC_LAST && target_rc->job_id < (int)JOB_ADVANCED_END) {
-            level_mod = level_mod + ADVANCED_JOB_LEVEL_BONUS;
+    /* The target index is not kept in a local: each use reads the array
+     * element again (0x22B4F, 0x22B8E, 0x22B9A, 0x22B38). */
+    for (i = 0; i < (int)target_count; i++) {
+        target = &data_fd2_battle_runtime_char_array_ptr[
+                     ((const uint8 *)target_idx_array)[i]];
+        exp_level = target->level;
+        if (target->job_id > JOB_BASIC_LAST && target->job_id < JOB_ADVANCED_END) {
+            exp_level += ADVANCED_JOB_LEVEL_BONUS;
         }
-        status_byte = (uint8 *)target_rc + sprite_id;
-        if (*status_byte == 0) {
-            fd2_show_miss_indicator((uint32)target_id);
-        } else {
-            heal = (uint32)fd2_apply_hp_heal_and_award_xp(
-                       (uint32)target_id, STATUS_CURE_HEAL_BASE);
-            fd2_show_damage_number(heal, UI_SPRITE_FLOAT_DIGITS_GREEN, (uint32)target_id);
+        status_byte = (uint8 *)target + status_byte_offset;
+        /* Cure written first: the original jumps away to the miss branch,
+         * which it places before the loop increment (0x22B8A JZ 0x22B38). */
+        if (*status_byte != 0) {
+            heal = fd2_apply_hp_heal_and_award_xp(
+                ((const uint8 *)target_idx_array)[i], STATUS_CURE_HEAL_BASE);
+            fd2_show_damage_number(heal, UI_SPRITE_FLOAT_DIGITS_GREEN,
+                                   ((const uint8 *)target_idx_array)[i]);
             *status_byte = 0;
-            data_fd2_battle_pending_xp_credit =
-                data_fd2_battle_pending_xp_credit + level_mod * 4;
+            data_fd2_battle_pending_xp_credit += exp_level * 4;
+        } else {
+            fd2_show_miss_indicator(((const uint8 *)target_idx_array)[i]);
         }
     }
 
@@ -472,7 +471,7 @@ void fd2_cast_spell_17_teleport(uint32 caster, uint32 target_count,
 
     target = &data_fd2_battle_runtime_char_array_ptr[*(uint8 *)p_target_byte];
     exp_level = (uint32)target->level;
-    if (target->job_id > (int)JOB_BASIC_LAST && target->job_id < (int)JOB_ADVANCED_END) {
+    if (target->job_id > JOB_BASIC_LAST && target->job_id < JOB_ADVANCED_END) {
         exp_level = exp_level + ADVANCED_JOB_LEVEL_BONUS;
     }
     data_fd2_battle_pending_xp_credit =

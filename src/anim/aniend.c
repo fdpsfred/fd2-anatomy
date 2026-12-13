@@ -375,51 +375,46 @@ void fd2_play_game_over_sequence(void)
 /* ----------------------------------------------------------------
  * fd2_play_chapter_21_hidden_stage_unlock_cinematic @ 0x24336  (1 caller)
  *
- * Chapter-21 hidden-stage UNLOCK cinematic (not a chapter intro: it runs at
- * chapter-21 END, after the player is granted item 100 = sky key / 天空之鑰).
+ * Cinematic of the chapter-21 hidden stage unlock. Its only caller,
+ * fd2_chapter_21_end, plays it after giving the party ITEM_SKY_KEY and
+ * showing dialog pages 7..9.
  *
- * Sole caller: fd2_chapter_21_end @ 0x240FA (call site 0x242C9), reached only
- * after the chapter-21 hidden-stage 6-item collection unlock (items 0xD1..0xD6).
- * Plays a 101-frame (0x65) sprite slideshow off FDOTHER.DAT[0x22], with a
- * mid-show white flash between the two frame phases.
+ *   - pan the view window to tile (0xE, 8);
+ *   - malloc a SCREEN_SIZE backdrop and copy the visible screen into it;
+ *     load the sprite sheet FDOTHER_HIDDEN_STAGE_UNLOCK_ANIM and draw its
+ *     sprite 0 onto the backdrop;
+ *   - first phase, sprites 1..0x44: each frame copies the backdrop into
+ *     data_fd2_graphics_work_area_ptr, draws the sprite there, copies the
+ *     result to the screen, advances the palette cycle, waits 3 BIOS ticks
+ *     and drains the keyboard buffer;
+ *   - plays ANI_HIDDEN_STAGE_UNLOCK, flashes the whole palette white
+ *     (VGA_DAC_COMPONENT_MAX added) for 100 ms, restores it and waits 500 ms;
+ *   - second phase, sprites 0x45..0x64: the same frames without the palette
+ *     cycle;
+ *   - frees the backdrop and the sheet and recomposes the battle frame.
  *
- * Sequence:
- *   - pan cursor/window to (0xE, 8)
- *   - malloc a 64000-byte workspace, snapshot the live VGA framebuffer into it
- *   - load FDOTHER.DAT[0x22] sprite sheet, blit base frame 0 into the workspace
- *   - Phase 1 (frames 1..0x44, with palette cycling each frame):
- *       copy workspace -> large_game_state_buffer, blit frame, copy to 0xA0000,
- *       advance palette cycle, hold 3 ticks, drain keyboard
- *   - play ANI sequence 0; flash white (palette +0x3F, hold 100), restore
- *     (palette +0, hold 500)
- *   - Phase 2 (frames 0x45..0x64, no palette cycling): same blit/copy, hold 3
- *     ticks, drain keyboard
- *   - free workspace + sprite sheet, then composite battle frame 0
- *
- * The large_game_state_buffer global holds a scratch address used as the blit
- * scratch (read/written as a raw far buffer, like 0xA0000). The tail call to
- * fd2_composite_battle_frame_zero compiles (in the original) into a JMP that
- * replaces the epilogue; the plain call below is the functional equivalent.
+ * The original ends with a JMP to 0x22BB7, the end of
+ * fd2_cast_status_cure_spell (the shared fd2_composite_battle_frame(0) and
+ * register restore); here the function has its own end.
  * ---------------------------------------------------------------- */
 void fd2_play_chapter_21_hidden_stage_unlock_cinematic(void)
 {
-    void *workspace;
+    void *backdrop;
     uint32 sheet;
-    uint32 sprite_idx;
+    int sprite_idx;
 
     fd2_pan_cursor_and_window(0xE, 8);
-    workspace = malloc(SCREEN_SIZE);
-    memmove(workspace, (void *)SCREEN_BASE, SCREEN_SIZE);
+    backdrop = malloc(SCREEN_SIZE);
+    memmove(backdrop, (void *)SCREEN_BASE, SCREEN_SIZE);
     sheet = fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdother_dat, 0, FDOTHER_HIDDEN_STAGE_UNLOCK_ANIM);
-    fd2_blit_indexed_sprite(sheet, 0, (int)workspace, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+    fd2_blit_indexed_sprite(sheet, 0, (uint32)backdrop, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
 
-    /* Phase 1 — frames 1..0x44 with palette cycling */
-    for (sprite_idx = 1; (int)sprite_idx < 0x45; sprite_idx++) {
-        memmove((void *)data_fd2_graphics_work_area_ptr, workspace, SCREEN_SIZE);
-        fd2_blit_indexed_sprite(sheet, sprite_idx,
-                                (int)data_fd2_graphics_work_area_ptr, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
-        memmove((void *)SCREEN_BASE, (void *)data_fd2_graphics_work_area_ptr, SCREEN_SIZE);
+    for (sprite_idx = 1; sprite_idx < 0x45; sprite_idx++) {
+        memmove(data_fd2_graphics_work_area_ptr, backdrop, SCREEN_SIZE);
+        fd2_blit_indexed_sprite(sheet, sprite_idx, (uint32)data_fd2_graphics_work_area_ptr,
+                                SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+        memmove((void *)SCREEN_BASE, data_fd2_graphics_work_area_ptr, SCREEN_SIZE);
         fd2_update_palette_cycle_anim();
         fd2_wait_n_bios_ticks(3);
         fd2_clear_keyboard_buffer();
@@ -431,19 +426,20 @@ void fd2_play_chapter_21_hidden_stage_unlock_cinematic(void)
     fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, 0);
     delay(500);
 
-    /* Phase 2 — frames 0x45..0x64 without palette cycling */
-    for (; (int)sprite_idx < 0x65; sprite_idx++) {
-        memmove((void *)data_fd2_graphics_work_area_ptr, workspace, SCREEN_SIZE);
-        fd2_blit_indexed_sprite(sheet, sprite_idx,
-                                (int)data_fd2_graphics_work_area_ptr, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
-        memmove((void *)SCREEN_BASE, (void *)data_fd2_graphics_work_area_ptr, SCREEN_SIZE);
+    /* sprite_idx continues from 0x45 (0x24445 JMPs to the test without
+     * reloading ESI). */
+    for (; sprite_idx < 0x65; sprite_idx++) {
+        memmove(data_fd2_graphics_work_area_ptr, backdrop, SCREEN_SIZE);
+        fd2_blit_indexed_sprite(sheet, sprite_idx, (uint32)data_fd2_graphics_work_area_ptr,
+                                SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+        memmove((void *)SCREEN_BASE, data_fd2_graphics_work_area_ptr, SCREEN_SIZE);
         fd2_wait_n_bios_ticks(3);
         fd2_clear_keyboard_buffer();
     }
 
-    free(workspace);
+    free(backdrop);
     free((void *)sheet);
-    fd2_composite_battle_frame_zero();
+    fd2_composite_battle_frame(0);
 }
 
 /* ----------------------------------------------------------------
