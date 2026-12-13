@@ -6,34 +6,33 @@
 #include <stdlib.h>     /* free (FDOTHER.DAT cinematic sprite teardown) */
 
 /* ----------------------------------------------------------------
- * fd2_chapter_event_handler_2f__ch21_turn_gated @ 0x35112  (0 direct callers)
+ * fd2_chapter_event_handler_2f__ch21_turn_gated @ 0x35112
+ *   -- Chapter 21 corner reinforcements, dispatched as idx 0x2F of the
+ *      per-event handler table at 0x51B91.
  *
- * Invoked via per-event handler table @ 0x51B91, dispatch idx 0x2F.
- * Triggered in chapter 21 at turns 2, 4, 6, 8 (all phase 0; ch21 turn-event
- * slots 0, 2, 3, 4). Category: turn-gated cinematic.
+ * Chapter 21 turn events 0, 2, 3 and 4 run this handler on turns 2, 4, 6
+ * and 8, all in phase 0 (start of the enemy phase, after the player's
+ * turn ends). Each call:
+ *   - Brings in spawn group data_fd2_battle_turn_counter / 2 (signed
+ *     division), so the four calls place groups 1, 2, 3 and 4.
+ *   - Waits 1 tick, then pans the window to the four map corners in the
+ *     order (0,0), (0x1C,0), (0x1C,0x20), (0,0x20), holding 8 ticks at
+ *     each, so the player sees where the new units appeared.
+ *   - Only on turn 2 (the first call) shows dialog page 3.
  *
- * Dispatch-table signature is 1-arg cdecl (void fn(uint event_arg)); this
- * handler does not read the arg.
+ * The handler table calls every entry as cdecl with one argument; this
+ * handler never reads it.
  *
- * Effect: ch21 every-2-turns reinforcement scan (matches the guide: a devil
- * appears at each of the four map corners at the end of the player's 2nd/4th/
- * 6th/8th turns) — load portrait set indexed by turn_counter/2
- * (data_fd2_battle_turn_counter, signed /2, rotates per call), 4-corner camera
- * sweep with 8-tick pauses, finally show dialog page 3 only on the turn-2 call
- * (when the counter equals 2, the first of the four firings).
- *
- * The global at 0x53BEF is the battle turn counter (written by the turn loop /
- * battle-state init, read by the turn-event dispatcher), not a save-metadata
- * field; SAR/SUB/SAR lowers the signed /2.
+ * Walkthrough: chapters/chapter_21.md
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_2f__ch21_turn_gated(uint32 event_arg)
 {
     (void)event_arg;
 
-    fd2_load_chapter_portraits_and_dump_tmp(
-        (uint32)((int)data_fd2_battle_turn_counter / 2));
+    fd2_load_chapter_portraits_and_dump_tmp((uint32)(data_fd2_battle_turn_counter / 2)); /* spawn group */
     fd2_wait_n_bios_ticks(1);
 
+    /* Corner sweep: top-left, top-right, bottom-right, bottom-left. */
     fd2_pan_cursor_and_window(0, 0);
     fd2_wait_n_bios_ticks(8);
     fd2_pan_cursor_and_window(0x1C, 0);
