@@ -67,7 +67,7 @@ target FIGANI 作為包覆的伴隨 pose：
 | 位址 | 名稱 | 用途 |
 |---|---|---|
 | `0x1C4CC` | `fd2_animate_spell_impact_per_target` | 最常用的命中動畫：逐 frame、逐 target 貼精靈幀 |
-| `0x1CAC7` | `fd2_animate_spell_full_screen_flash` | 雙緩衝白（變體 0x4A）／彩（0x4B）交替 strobe，4 cycle × 2 blit，每 blit 延遲 0x5A ms，總長約 720ms |
+| `0x1CAC7` | `fd2_animate_spell_full_screen_flash` | 先合成兩張戰場視窗畫面（目標改畫成精靈 0x4A 的一張在工作區、0x4B 的一張在 malloc 的緩衝區），再交替複製到畫面 4 輪，每張停 90 ms，總長約 720 ms |
 | `0x1CD17` | `fd2_animate_spell_overlay_blink` | 10-frame 逐目標 tint 漸隱（alpha 由 7 遞減到 0）|
 
 `fd2_animate_spell_impact_per_target` 由三張平行 byte-table 驅動（spell_id 0..35 索引）：

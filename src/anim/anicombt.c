@@ -247,65 +247,70 @@ void fd2_animate_spell_impact_per_target(uint32 caster_idx, uint32 spell_id,
 /* ----------------------------------------------------------------
  * fd2_animate_spell_full_screen_flash @ 0x1CAC7 (2 callers)
  *
- * Two-buffer full-screen strobe flash. The "global glow" lead-in effect
- * for high-tier offensive spells, played before the per-target impact
- * animation. Renders two full-screen composites (a white-flash variant
- * and a colour-flash variant) into two separate buffers, then alternates
- * blitting them to the primary surface four times to produce a strobe.
+ * Flash animation of the spell targets over the whole battle view. Both
+ * callers (fd2_apply_attack_spell_damage and
+ * fd2_execute_offensive_full_screen_flash_spell) play it right after
+ * fd2_animate_spell_impact_per_target and before the damage is applied.
  *
- * Parameters (__cdecl, 4 args; caster_idx and spell_id are only consumed by
- * the stack check, not by the body):
- *   caster_idx         unused by the body
- *   spell_id           unused by the body (the flash variant is fixed)
- *   target_count       number of entries in char_idx_array
- *   char_idx_array     byte array of runtime-char indices forwarded to the
- *                      spell-effect overlay compositor
+ * Two images of the battle view are composited first: the tile map and
+ * every char in the view, with each listed target drawn as spell-effect
+ * sprite PORTRAIT_SHEET_SPELL_FLASH_A in the first image and
+ * PORTRAIT_SHEET_SPELL_FLASH_B in the second. The first image goes into
+ * the render work area, the second into a work-area-sized buffer taken
+ * from malloc. The two are then copied to the battle view on the VGA
+ * screen in turn, 4 rounds of A then B, each shown for 90 ms. Finally
+ * the battle frame is composited and shown again (which also replaces
+ * image A in the work area) and the second buffer is freed.
  *
- * Pipeline:
- *   1. composite image A (spell-effect sprite 0x4A on each target) into
- *      the live back-buffer.
- *   2. malloc a 0x25680 secondary buffer; composite image B (sprite 0x4B
- *      on each target) into it.
- *   3. four times: blit A (+0x8088) -> primary, delay 0x5A; blit B
- *      (+0x8088) -> primary, delay 0x5A. (8 blits total, ~720ms strobe.)
- *   4. restore the battle frame; free the secondary buffer.
+ * Parameters (__cdecl, 4 stack args; the body never reads the first two,
+ * the callers still push them):
+ *   caster_idx         runtime_char index of the caster; not read
+ *   spell_id           spell id; not read (both images are fixed)
+ *   target_count       number of entries in target_idx_array
+ *   target_idx_array   address of the target list, one runtime_char
+ *                      index per byte
  *
- * The original tail-jumps into a shared epilogue (the secondary-buffer
- * pointer pushed for free() is discarded by that epilogue's ADD ESP,4);
- * this is reproduced here as a plain free() at function end.
+ * No return value. The original ends with PUSH ESI, CALL free and a JMP
+ * to the epilogue it shares with fd2_collect_unmarked_tile_positions
+ * (0x14B72), whose ADD ESP,4 drops free's argument; here it is a plain
+ * free() at the end of the function.
  * ---------------------------------------------------------------- */
 void fd2_animate_spell_full_screen_flash(uint32 caster_idx, uint32 spell_id,
                                          uint32 target_count,
-                                         uint32 char_idx_array)
+                                         uint32 target_idx_array)
 {
-    uint8 *flash_buf;
-    int iter;
+    uint8 *image_b;
+    int cycle;
 
     (void)caster_idx;
     (void)spell_id;
 
-    /* image A composite into the live back-buffer */
+    /* Image A into the render work area. */
     fd2_composite_chars_with_spell_effect_overlay(
-        (uint32)data_fd2_graphics_work_area_ptr, target_count, char_idx_array, PORTRAIT_SHEET_SPELL_FLASH_A);
+        (uint32)data_fd2_graphics_work_area_ptr, target_count,
+        target_idx_array, PORTRAIT_SHEET_SPELL_FLASH_A);
 
-    /* image B composite into a fresh secondary buffer */
-    flash_buf = (uint8 *)malloc(WORK_AREA_SIZE);
+    /* Image B into a second buffer with the same layout. */
+    image_b = (uint8 *)malloc(WORK_AREA_SIZE);
     fd2_composite_chars_with_spell_effect_overlay(
-        (uint32)flash_buf, target_count, char_idx_array, PORTRAIT_SHEET_SPELL_FLASH_B);
+        (uint32)image_b, target_count, target_idx_array,
+        PORTRAIT_SHEET_SPELL_FLASH_B);
 
-    /* strobe: alternate A/B four times (8 blits, 8 delays) */
-    for (iter = 0; iter < 4; iter++) {
+    /* 4 rounds: show A for 90 ms, then B for 90 ms. */
+    for (cycle = 0; cycle < 4; cycle++) {
         fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
                            (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
                            WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
-        delay(0x5a);
-        fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH, (uint32)flash_buf + WORK_AREA_VIEW_OFFSET,
+        delay(90);
+        fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
+                           (uint32)image_b + WORK_AREA_VIEW_OFFSET,
                            WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
-        delay(0x5a);
+        delay(90);
     }
 
+    /* Redraw the battle view (palette cycle advanced) over image A. */
     fd2_composite_battle_frame(0);
-    free(flash_buf);
+    free(image_b);
 }
 
 /* ----------------------------------------------------------------
