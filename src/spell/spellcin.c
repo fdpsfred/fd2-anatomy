@@ -208,58 +208,56 @@ void fd2_play_rising_pre_cast_effect(int caster_idx, int radius, int radius_step
 }
 
 /* ----------------------------------------------------------------
- * fd2_execute_variant_b_heal_cast @ 0x21b18  (1 caller)
+ * fd2_execute_variant_b_heal_cast @ 0x21B18  (1 caller)
  *
- * Variant-B spell executor (heal-style worker). Reached from spell ids
- * 0xD / 0xE / 0xF / 0x10 via fd2_cast_spell_0d_variant_b @ 0x21AD9's
- * shared tail. Distinct from the offensive A-variant @ 0x21227 in that it
- * applies fd2_apply_heal_spell_to_target (returns a heal amount) rather
- * than fd2_calc_magic_damage.
+ * Casting of an HP recovery spell (治療術, 回復術, 再生術, 神恩術).
  *
- * Sequence:
- *   reset the AoE fx-queue counter, run the per-target impact animation,
- *   run the 2nd-pass status-effect overlay flicker, deduct the caster's MP,
- *   then for each target apply the heal and show the healed amount with the
- *   green digits (0x69). Finishes via the shared spell-finale
- *   helper (composite frame + projectile-path animation).
+ *   caster_idx         runtime_char index of the caster.
+ *   spell_id           the spell cast.
+ *   target_count       number of entries in the target array; the loop
+ *                      compares it signed (0x21B92 JL).
+ *   target_idx_array   address of the byte array of target runtime_char
+ *                      indices.
  *
- * Params (cdecl, 4 stack args, the proto types the 4th as int):
- *   caster      — caster unit id            (EDI binds spell_id, EBP n_targets)
- *   spell_id    — spell id (0xD..0x10)
- *   n_targets   — target count
- *   p_targets   — pointer to the uint8 target-id array (reloaded into EBX in
- *                 the per-target loop; Ghidra's auto-name "caster_idx" is
- *                 misleading — it is the target-array base).
+ * Clears data_fd2_battle_spell_aoe_count_and_fx_queue_idx (the queue of
+ * effects fd2_animate_spell_projectile_paths plays at the end), plays the
+ * impact animation and the status overlay flicker of the spell, deducts
+ * the spell's MP from the caster, then for every target lets
+ * fd2_apply_heal_spell_to_target heal it by the spell's recovery power and
+ * shows the amount it returns (the heal before the hp_max cap) as a number
+ * in the green digits. Ends by composing the battle frame and running the
+ * queued projectile paths.
  *
- * The binary's __CHK(0x24) stack-probe prologue is compiler-injected and not
- * part of the source. There is no explicit RET: the normal path tail-JMPs to
- * fd2_composite_then_animate_projectiles @ 0x21190 (which shares both the
- * finale code and the parent's register restore); emitted here as a plain
- * call to that helper followed by the compiler-generated return.
+ * The original ends with a JMP (0x21B94) into the tail at 0x21190 that the
+ * spell workers of src/spell/spelleff.c share; written here as this
+ * function's own two calls.
+ *
+ * Caller: fd2_cast_spell_0d_variant_b (0x21B0F), the handler of SPELL_HEAL,
+ * whose code the handlers of SPELL_RECOVER, SPELL_REGENERATE and
+ * SPELL_DIVINE_GRACE jump into after pushing their own spell id.
  * ---------------------------------------------------------------- */
-void fd2_execute_variant_b_heal_cast(int caster, int spell_id, int n_targets,
-                                 int p_targets)
+void fd2_execute_variant_b_heal_cast(uint32 caster_idx, uint32 /* enum spell_id */ spell_id,
+                                     int32 target_count, uint32 target_idx_array)
 {
-    int target_idx;
-    uint8 target_id;
-    int heal_amount;
+    int32 i;
+    int healed;
 
     data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;
-    fd2_animate_spell_impact_per_target((uint32)caster, (uint32)spell_id,
-        (uint32)n_targets, (uint32)p_targets);
-    fd2_animate_status_effect_overlay_flicker((uint32)caster, (uint32)spell_id,
-        (uint32)n_targets, (uint32)p_targets);
-    fd2_deduct_caster_mp((uint32)caster, (uint32)spell_id);
 
-    for (target_idx = 0; target_idx < n_targets; target_idx++) {
-        target_id = ((uint8 *)p_targets)[target_idx];
-        heal_amount = fd2_apply_heal_spell_to_target((uint32)target_id,
-            (uint32)spell_id);
-        fd2_show_damage_number((uint32)heal_amount, UI_SPRITE_FLOAT_DIGITS_GREEN, (uint32)target_id);
+    fd2_animate_spell_impact_per_target(caster_idx, spell_id, target_count, target_idx_array);
+    fd2_animate_status_effect_overlay_flicker(caster_idx, spell_id, target_count,
+                                              target_idx_array);
+    fd2_deduct_caster_mp(caster_idx, spell_id);
+
+    /* Both uses read the target index from the array (0x21B72, 0x21B7F). */
+    for (i = 0; i < target_count; i++) {
+        healed = fd2_apply_heal_spell_to_target(((const uint8 *)target_idx_array)[i], spell_id);
+        fd2_show_damage_number(healed, UI_SPRITE_FLOAT_DIGITS_GREEN,
+                               ((const uint8 *)target_idx_array)[i]);
     }
 
-    fd2_composite_then_animate_projectiles();
-    return;
+    fd2_composite_battle_frame(0);
+    fd2_animate_spell_projectile_paths();
 }
 
 /* ----------------------------------------------------------------

@@ -789,7 +789,6 @@ void fd2_render_recruitment_select_screen(uint32 a, uint32 b, uint32 c, uint32 d
 void fd2_render_battle_scene_with_portrait_grid_layout(uint32 tile_atlas_base, uint32 src_framebuffer, uint32 chapter_id, uint8 *player_tiles, int32 enemy_count, uint8 *enemy_tiles, int32 cursor_slot);
 
 /* ---- src/gfx/rndscene.c ---- */
-void fd2_composite_then_animate_projectiles(void);
 void fd2_composite_battle_frame(int skip_palette_cycle);
 void fd2_composite_battle_frame_zero(void);
 int fd2_render_summon_aura_sprite_ring(int caster_unit_id, int sprite_sheet, int dst_buf_base, int row_stride, uint8 phase);

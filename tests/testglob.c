@@ -761,11 +761,8 @@ uint32 g_blitraw_log_sprite[512];
 /* fd2_show_miss_indicator is now a real emitted function
  * (src/anim/anicombt.c); its former no-op stub here was removed. */
 /* fd2_animate_spell_projectile_paths is emitted for real in src/anim/anicombt.c
- * (p4); the no-op stub below is the test-build fallback (superseded at link).
- * fd2_composite_then_animate_projectiles: shared spell-finale + epilogue helper
- * @ 0x21190, routed to gfx/rndscene.c. Stub here so callers link. */
+ * (p4); the no-op stub below is the test-build fallback (superseded at link). */
 void fd2_animate_spell_projectile_paths(void) { }
-void fd2_composite_then_animate_projectiles(void) { }
 /* fd2_remove_inventory_slot_at: now emitted for real in src/ui_menu/status.c.
  * Its old spy global g_remove_inventory_calls is gone; spell/spelleff.c now
  * observes the real slot-consume by checking slot[7].flag == 0x80. */

@@ -164,7 +164,7 @@ void fd2_cast_spell_1b_dispatch(int, int, int);
 
 /* ---- src/spell/spellcin.c ---- */
 void fd2_cast_earthquake_spell_with_screen_shake(uint32, uint32, uint32, uint8 *);
-void fd2_execute_variant_b_heal_cast(int, int, int, int);
+void fd2_execute_variant_b_heal_cast(uint32 caster_idx, uint32 /* enum spell_id */ spell_id, int32 target_count, uint32 target_idx_array);
 void fd2_cast_screen_wide_spell_with_fade(uint32 epicenter_tile_x, uint32 epicenter_tile_y, uint32 starting_radius, int radius_increment);
 void fd2_play_rising_pre_cast_effect(int caster_idx, int radius, int radius_step);
 void fd2_play_variant_b_slide_pre_effect(int radius, int radius_step);
@@ -179,9 +179,9 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id, uint32 n_
 
 /* ---- src/spell/spelleff.c ---- */
 void fd2_cast_spell_17_teleport(uint32, uint32, uint32);
-void fd2_execute_offensive_targeted_spell(int, int, int, int);
-void fd2_execute_offensive_targeted_spell_variant_b(int, int, int, int);
-void fd2_execute_offensive_full_screen_flash_spell(int, int, int, int);
+void fd2_execute_offensive_targeted_spell(uint32 caster_idx, uint32 /* enum spell_id */ spell_id, int32 target_count, uint32 target_idx_array);
+void fd2_execute_offensive_targeted_spell_variant_b(uint32 caster_idx, uint32 /* enum spell_id */ spell_id, int32 target_count, uint32 target_idx_array);
+void fd2_execute_offensive_full_screen_flash_spell(uint32 caster_idx, uint32 /* enum spell_id */ spell_id, int32 target_count, uint32 target_idx_array);
 void fd2_execute_offensive_single_target_spell_id_9(int, int, uint8 *);
 void fd2_apply_status_effect_with_anim(int, int, int, int, int);
 void fd2_cast_status_inflict_spell_wrapper(int, int, int, int, int);
@@ -190,8 +190,8 @@ void fd2_cast_dp_boost_spell(int, int, uint32);
 void fd2_cast_speed_boost_spell(uint32, uint32, uint32);
 void fd2_execute_reactivate_spell_id_25(int, int, uint8 *);
 void fd2_apply_item_stat_modifier_with_anim(uint32, uint32, uint32, uint32, uint32, uint32, uint32);
-void fd2_apply_attack_spell_damage(uint32, uint32, uint32, uint32);
-void fd2_cast_group_hp_heal_spell(uint32, uint32, uint32, uint32);
+void fd2_apply_attack_spell_damage(uint32 caster_idx, int32 target_count, uint32 target_idx_array, uint32 /* enum spell_id */ spell_id);
+void fd2_cast_group_hp_heal_spell(uint32 caster_idx, int32 target_count, uint32 target_idx_array, int base_heal);
 void fd2_cast_status_cure_spell(uint32, uint32, uint32, uint32, uint32);
 void fd2_cast_status_inflict_spell(uint32, uint32, uint32, uint32, uint32);
 void fd2_apply_use_effect_dispatch(uint32 ci, uint32 sl, uint32 n, uint32 buf);

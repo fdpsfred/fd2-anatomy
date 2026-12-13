@@ -214,107 +214,115 @@ void fd2_apply_item_stat_modifier_with_anim(
 /* ----------------------------------------------------------------
  * fd2_apply_attack_spell_damage @ 0x2111A  (2 callers)
  *
- * Attack-spell damage applier with full impact + full-screen-flash
- * animations. Plays the per-target impact animation and the full-screen
- * flash (both keyed by the spell id in arg 4), then for every target in
- * the byte array calls fd2_calc_magic_damage(target_id, spell_id): a 0
- * return is a miss (draw the miss indicator), otherwise draw the damage
- * number in the white digits (0x5E). Closes with fd2_composite_battle_frame(0)
- * + fd2_animate_spell_projectile_paths().
+ * Magic damage of spell spell_id on a group of targets, with the two-frame
+ * flash animation and without any MP cost.
  *
- * fd2_calc_magic_damage applies the HP decrement internally; this
- * function only drives the visual presentation (impact + flash + per-
- * target number + composite + projectile trail) and never touches HP.
+ *   caster_idx         runtime_char index of the caster; only passed on to
+ *                      the two animations.
+ *   target_count       number of entries in the target array; the loop
+ *                      compares it signed (0x2116C JGE).
+ *   target_idx_array   address of the byte array of target runtime_char
+ *                      indices.
+ *   spell_id           spell whose animations and damage are used.
  *
- * Arg 4 is a spell id (used for the animations and the damage calc), not
- * an item field: caller fd2_apply_use_effect_dispatch @ 0x20C6F passes
- * the item's effect_param (item effect 0x15 = the attack-spell variant),
- * and caller fd2_execute_summon_spell_cast @ 0x27FC9 passes literal 0x20
- * (the 熾天使 summon finale).
+ * Plays the impact animation and the flash animation of the spell, then
+ * for every target lets fd2_calc_magic_damage roll the damage and subtract
+ * it from HP: a return of 0 shows the miss indicator, any other value is
+ * shown as a number in the white digits. Ends by composing the battle frame
+ * and running the queued spell projectile paths. The function itself reads
+ * or writes no game state; it does not clear
+ * data_fd2_battle_spell_aoe_count_and_fx_queue_idx and does not deduct MP.
+ *
+ * The tail (compose the frame, run the projectile paths, restore the
+ * registers and return) is the one at 0x21190 that the other spell workers
+ * of this group jump into.
+ *
+ * Callers: fd2_apply_use_effect_dispatch (0x2100B, item use effect
+ * USE_EFFECT_FLASH_SPELL_DAMAGE, spell_id = the item's use parameter) and
+ * fd2_execute_summon_spell_cast (0x28594, spell_id = SPELL_SERAPH: the
+ * damage of the 熾天使 summon).
  * ---------------------------------------------------------------- */
-void fd2_apply_attack_spell_damage(uint32 caster_idx,
-                                    uint32 target_count,
-                                    uint32 p_target_array,
-                                    uint32 effect_param)
+void fd2_apply_attack_spell_damage(uint32 caster_idx, int32 target_count,
+                                   uint32 target_idx_array,
+                                   uint32 /* enum spell_id */ spell_id)
 {
-    uint32 i;
-    uint8 target_id;
-    int dmg;
+    int32 i;
+    int damage;
 
-    fd2_animate_spell_impact_per_target(
-        caster_idx, effect_param, target_count, p_target_array);
-    fd2_animate_spell_full_screen_flash(
-        caster_idx, effect_param, target_count, p_target_array);
+    fd2_animate_spell_impact_per_target(caster_idx, spell_id, target_count, target_idx_array);
+    fd2_animate_spell_full_screen_flash(caster_idx, spell_id, target_count, target_idx_array);
 
-    for (i = 0; (int)i < (int)target_count; i++) {
-        target_id = *((uint8 *)p_target_array + i);
-        dmg = fd2_calc_magic_damage((uint32)target_id, effect_param);
-        if (dmg != 0) {
-            fd2_show_damage_number((uint32)dmg, UI_SPRITE_FLOAT_DIGITS_WHITE,
-                                    (uint32)target_id);
+    /* Every use reads the target index from the array again (0x21172,
+     * 0x21158, 0x21182). The miss branch is written first: the hit block is
+     * the one placed before the loop increment (0x21180 JNZ 0x21158). */
+    for (i = 0; i < target_count; i++) {
+        damage = fd2_calc_magic_damage(((const uint8 *)target_idx_array)[i], spell_id);
+        if (damage == 0) {
+            fd2_show_miss_indicator(((const uint8 *)target_idx_array)[i]);
         } else {
-            fd2_show_miss_indicator((uint32)target_id);
+            fd2_show_damage_number(damage, UI_SPRITE_FLOAT_DIGITS_WHITE,
+                                   ((const uint8 *)target_idx_array)[i]);
         }
     }
+
     fd2_composite_battle_frame(0);
     fd2_animate_spell_projectile_paths();
 }
 
 /* ----------------------------------------------------------------
- * fd2_execute_offensive_full_screen_flash_spell @ 0x213B7 (1 caller)
+ * fd2_execute_offensive_full_screen_flash_spell @ 0x213B7  (1 caller)
  *
- * Generic offensive spell worker using the FULL-SCREEN-FLASH
- * animation variant (spell ids 4-7). Byte-for-byte the same algorithm
- * as fd2_execute_offensive_targeted_spell @ 0x21227, the only
- * difference being the second animation call: overlay_blink there vs
- * full_screen_flash here. Resets the AoE/fx-queue counter, plays the
- * per-target impact + full-screen-flash animations, deducts the
- * caster's MP for spell_id, then applies magic damage to every target
- * in the byte array: a miss (damage 0) shows the miss indicator,
- * otherwise the damage number is drawn in the white digits (0x5E).
+ * Casting of an attack spell that shows the two-frame flash animation
+ * (電擊術, 落雷術, 轟雷術, 神雷術).
  *
- * Pattern-A SHARED EPILOGUE: the loop-exit JGE 0x2141E falls into
- * fd2_composite_then_animate_projectiles @ 0x21190, whose body is
- * fd2_composite_battle_frame(0) then fd2_animate_spell_projectile_
- * paths() (inlined here; the wrapper is a shared-epilogue fragment,
- * not a standalone C function). The function has no explicit RET of
- * its own -- it borrows 0x21190's POP/RET epilogue.
+ *   caster_idx         runtime_char index of the caster.
+ *   spell_id           the spell cast.
+ *   target_count       number of entries in the target array; the loop
+ *                      compares it signed (0x2141E JGE).
+ *   target_idx_array   address of the byte array of target runtime_char
+ *                      indices.
  *
- * damage is the per-target return of fd2_calc_magic_damage: asm
- * 0x2142F CALL leaves it in EAX, 0x21434 ADD ESP,8 / 0x21412 PUSH EAX
- * forward it straight into fd2_show_damage_number (no EAX clobber
- * between TEST and PUSH), so the inner return IS the displayed number.
+ * Clears data_fd2_battle_spell_aoe_count_and_fx_queue_idx (the queue of
+ * effects fd2_animate_spell_projectile_paths plays at the end), plays the
+ * impact and flash animations of the spell, deducts the spell's MP from
+ * the caster, then for every target lets fd2_calc_magic_damage roll the
+ * damage and subtract it from HP: a return of 0 shows the miss indicator,
+ * any other value is shown as a number in the white digits. Ends by
+ * composing the battle frame and running the queued projectile paths.
  *
- * Sole caller: fd2_spell_handler_id_4_via_full_screen_flash @ 0x21396
- * (spell_id literal 4); ids 5/6/7 reach it via that handler's
- * shared-tail. Sibling worker: fd2_execute_offensive_targeted_spell @
- * 0x21227 (identical algo with full_screen_flash -> overlay_blink).
+ * The same steps as fd2_execute_offensive_targeted_spell except the second
+ * animation (fd2_animate_spell_full_screen_flash instead of
+ * fd2_animate_spell_overlay_blink). The tail is the shared one at 0x21190
+ * (0x2141E JGE).
+ *
+ * Caller: fd2_spell_handler_id_4_via_full_screen_flash (0x213AE), the
+ * handler of SPELL_SHOCK, whose code the handlers of SPELL_THUNDERBOLT,
+ * SPELL_THUNDERCLAP and SPELL_DIVINE_THUNDER jump into after pushing their
+ * own spell id.
  * ---------------------------------------------------------------- */
 void fd2_execute_offensive_full_screen_flash_spell(
-    int caster, int spell_id, int n_targets, int p_targets)
+    uint32 caster_idx, uint32 /* enum spell_id */ spell_id,
+    int32 target_count, uint32 target_idx_array)
 {
-    int iter;
-    uint8 target_id;
-    uint32 damage;
+    int32 i;
+    int damage;
 
     data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;
 
-    fd2_animate_spell_impact_per_target(
-        (uint32)caster, (uint32)spell_id,
-        (uint32)n_targets, (uint32)p_targets);
-    fd2_animate_spell_full_screen_flash(
-        (uint32)caster, (uint32)spell_id,
-        (uint32)n_targets, (uint32)p_targets);
-    fd2_deduct_caster_mp((uint32)caster, (uint32)spell_id);
+    fd2_animate_spell_impact_per_target(caster_idx, spell_id, target_count, target_idx_array);
+    fd2_animate_spell_full_screen_flash(caster_idx, spell_id, target_count, target_idx_array);
+    fd2_deduct_caster_mp(caster_idx, spell_id);
 
-    for (iter = 0; iter < n_targets; iter++) {
-        target_id = *((uint8 *)p_targets + iter);
-        damage = (uint32)fd2_calc_magic_damage(
-                     (uint32)target_id, (uint32)spell_id);
-        if (damage != 0) {
-            fd2_show_damage_number(damage, UI_SPRITE_FLOAT_DIGITS_WHITE, (uint32)target_id);
+    /* Every use reads the target index from the array again (0x2142B,
+     * 0x2140C, 0x2143B). The miss branch is written first: the hit block is
+     * the one placed before the loop increment (0x21439 JNZ 0x2140C). */
+    for (i = 0; i < target_count; i++) {
+        damage = fd2_calc_magic_damage(((const uint8 *)target_idx_array)[i], spell_id);
+        if (damage == 0) {
+            fd2_show_miss_indicator(((const uint8 *)target_idx_array)[i]);
         } else {
-            fd2_show_miss_indicator((uint32)target_id);
+            fd2_show_damage_number(damage, UI_SPRITE_FLOAT_DIGITS_WHITE,
+                                   ((const uint8 *)target_idx_array)[i]);
         }
     }
 
@@ -496,38 +504,48 @@ void fd2_cast_spell_17_teleport(uint32 caster, uint32 target_count,
 /* ----------------------------------------------------------------
  * fd2_cast_group_hp_heal_spell @ 0x211A4  (2 callers)
  *
- * Group HP-heal spell effect (Cure / Heal-line, multi-target).
- * Plays the heal sparkles (sprite id 0x0D) impact + overlay flicker,
- * then heals every target in the byte array (HP delta + XP credit via
- * fd2_apply_hp_heal_and_award_xp) and shows the heal indicator number
- * (green digits, 0x69) over each. Ends with a Pattern-A SHARED EPILOGUE: the
- * loop-exit JMP 0x21190 falls into fd2_composite_then_animate_
- * projectiles, whose body is fd2_composite_battle_frame(0) then
- * fd2_animate_spell_projectile_paths() (inlined here; the wrapper is a
- * shared-epilogue fragment, not a standalone C function).
+ * HP recovery of base_heal on a group of targets, shown with the animations
+ * of 治療術 (SPELL_HEAL) and without any MP cost.
  *
- * heal_amount is the per-target return of fd2_apply_hp_heal_and_award_
- * xp: asm 0x211E7 CALL leaves it in EAX, 0x211EC ADD ESP,8 / 0x211F6
- * PUSH EAX forward it straight into fd2_show_damage_number (no EAX
- * clobber between), so the inner return IS the displayed number.
+ *   caster_idx         runtime_char index of the caster; only passed on to
+ *                      the two animations.
+ *   target_count       number of entries in the target array; the loop
+ *                      compares it signed (0x21202 JL).
+ *   target_idx_array   address of the byte array of target runtime_char
+ *                      indices.
+ *   base_heal          base amount passed to fd2_apply_hp_heal_and_award_xp
+ *                      for every target.
+ *
+ * Plays the impact animation and the status overlay flicker of SPELL_HEAL
+ * (the spell id selects the animation; this function has no spell of its
+ * own), then for every target lets fd2_apply_hp_heal_and_award_xp heal it
+ * and credit the EXP, and shows the amount it returns (the heal before the
+ * hp_max cap) as a number in the green digits. Ends by composing the
+ * battle frame and running the queued spell projectile paths. It does not
+ * clear data_fd2_battle_spell_aoe_count_and_fx_queue_idx.
+ *
+ * The tail is the shared one at 0x21190 (0x21204 JMP).
+ *
+ * Callers: fd2_apply_use_effect_dispatch (0x20CE0, item use effects
+ * USE_EFFECT_HEAL_HP and USE_EFFECT_HEAL_HP_KEEP_ITEM, base_heal = the
+ * item's use parameter) and fd2_execute_summon_spell_cast (0x285ED,
+ * base_heal = SUMMON_SYLPH_HEAL_BASE: the recovery of the 風妖精 summon).
  * ---------------------------------------------------------------- */
-void fd2_cast_group_hp_heal_spell(uint32 caster_idx, uint32 n_targets,
-                                   uint32 targets, uint32 heal_base)
+void fd2_cast_group_hp_heal_spell(uint32 caster_idx, int32 target_count,
+                                  uint32 target_idx_array, int base_heal)
 {
-    uint32 iter;
-    uint8 target_id;
-    uint32 heal_amount;
+    int32 i;
+    int healed;
 
-    fd2_animate_spell_impact_per_target(
-        caster_idx, SPELL_HEAL, n_targets, targets);
-    fd2_animate_status_effect_overlay_flicker(
-        caster_idx, SPELL_HEAL, n_targets, targets);
+    fd2_animate_spell_impact_per_target(caster_idx, SPELL_HEAL, target_count, target_idx_array);
+    fd2_animate_status_effect_overlay_flicker(caster_idx, SPELL_HEAL, target_count,
+                                              target_idx_array);
 
-    for (iter = 0; (int)iter < (int)n_targets; iter++) {
-        target_id = *((uint8 *)targets + iter);
-        heal_amount = (uint32)fd2_apply_hp_heal_and_award_xp(
-                          (uint32)target_id, heal_base);
-        fd2_show_damage_number(heal_amount, UI_SPRITE_FLOAT_DIGITS_GREEN, (uint32)target_id);
+    /* Both uses read the target index from the array (0x211E2, 0x211EF). */
+    for (i = 0; i < target_count; i++) {
+        healed = fd2_apply_hp_heal_and_award_xp(((const uint8 *)target_idx_array)[i], base_heal);
+        fd2_show_damage_number(healed, UI_SPRITE_FLOAT_DIGITS_GREEN,
+                               ((const uint8 *)target_idx_array)[i]);
     }
 
     fd2_composite_battle_frame(0);
@@ -537,53 +555,57 @@ void fd2_cast_group_hp_heal_spell(uint32 caster_idx, uint32 n_targets,
 /* ----------------------------------------------------------------
  * fd2_execute_offensive_targeted_spell @ 0x21227  (1 caller)
  *
- * Generic offensive targeted-spell worker using the BLINK-OVERLAY
- * animation variant. Resets the AoE/fx-queue counter, plays the
- * per-target impact + overlay-blink animations, deducts the caster's
- * MP for spell_id, then applies magic damage to every target in the
- * byte array: a miss (damage 0) shows the miss indicator, otherwise
- * the damage number is drawn in the white digits (0x5E).
+ * Casting of an attack spell whose targets blink in the spell's tint
+ * (火炎術, 烈炎術, 炎龍術, 天火術, 聖光彈).
  *
- * Pattern-A SHARED EPILOGUE: the loop-exit JGE 0x2128E falls into
- * fd2_composite_then_animate_projectiles @ 0x21190, whose body is
- * fd2_composite_battle_frame(0) then fd2_animate_spell_projectile_
- * paths() (inlined here; the wrapper is a shared-epilogue fragment,
- * not a standalone C function). The function has no explicit RET of
- * its own — it borrows 0x21190's POP/RET epilogue.
+ *   caster_idx         runtime_char index of the caster.
+ *   spell_id           the spell cast.
+ *   target_count       number of entries in the target array; the loop
+ *                      compares it signed (0x2128E JGE).
+ *   target_idx_array   address of the byte array of target runtime_char
+ *                      indices.
  *
- * damage is the per-target return of fd2_calc_magic_damage: asm
- * 0x2129F CALL leaves it in EAX, 0x212A4 ADD ESP,8 / 0x21282 PUSH EAX
- * forward it straight into fd2_show_damage_number (no EAX clobber
- * between TEST and PUSH), so the inner return IS the displayed number.
+ * Clears data_fd2_battle_spell_aoe_count_and_fx_queue_idx (the queue of
+ * effects fd2_animate_spell_projectile_paths plays at the end), plays the
+ * impact and blink animations of the spell, deducts the spell's MP from
+ * the caster, then for every target lets fd2_calc_magic_damage roll the
+ * damage and subtract it from HP: a return of 0 shows the miss indicator,
+ * any other value is shown as a number in the white digits. Ends by
+ * composing the battle frame and running the queued projectile paths.
  *
- * Sibling worker: fd2_execute_offensive_full_screen_flash_spell @
- * 0x213B7 (identical algo with overlay_blink -> full_screen_flash).
+ * The tail is the shared one at 0x21190 (0x2128E JGE).
+ * fd2_execute_offensive_targeted_spell_variant_b is a second copy of this
+ * function, and fd2_execute_offensive_full_screen_flash_spell differs only
+ * in the second animation.
+ *
+ * Caller: fd2_spell_handler_id_0_via_targeted_blink (0x2121E), the handler
+ * of SPELL_FIRE, whose code the handlers of SPELL_BLAZE,
+ * SPELL_FLAME_DRAGON, SPELL_SKYFIRE and SPELL_HOLY_BOLT jump into after
+ * pushing their own spell id.
  * ---------------------------------------------------------------- */
-void fd2_execute_offensive_targeted_spell(int caster, int spell_id,
-                                           int n_targets, int p_targets)
+void fd2_execute_offensive_targeted_spell(uint32 caster_idx,
+                                          uint32 /* enum spell_id */ spell_id,
+                                          int32 target_count, uint32 target_idx_array)
 {
-    int iter;
-    uint8 target_id;
-    uint32 damage;
+    int32 i;
+    int damage;
 
     data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;
 
-    fd2_animate_spell_impact_per_target(
-        (uint32)caster, (uint32)spell_id,
-        (uint32)n_targets, (uint32)p_targets);
-    fd2_animate_spell_overlay_blink(
-        (uint32)caster, (uint32)spell_id,
-        (uint32)n_targets, (uint32)p_targets);
-    fd2_deduct_caster_mp((uint32)caster, (uint32)spell_id);
+    fd2_animate_spell_impact_per_target(caster_idx, spell_id, target_count, target_idx_array);
+    fd2_animate_spell_overlay_blink(caster_idx, spell_id, target_count, target_idx_array);
+    fd2_deduct_caster_mp(caster_idx, spell_id);
 
-    for (iter = 0; iter < n_targets; iter++) {
-        target_id = *((uint8 *)p_targets + iter);
-        damage = (uint32)fd2_calc_magic_damage(
-                     (uint32)target_id, (uint32)spell_id);
-        if (damage != 0) {
-            fd2_show_damage_number(damage, UI_SPRITE_FLOAT_DIGITS_WHITE, (uint32)target_id);
+    /* Every use reads the target index from the array again (0x2129B,
+     * 0x2127C, 0x212AB). The miss branch is written first: the hit block is
+     * the one placed before the loop increment (0x212A9 JNZ 0x2127C). */
+    for (i = 0; i < target_count; i++) {
+        damage = fd2_calc_magic_damage(((const uint8 *)target_idx_array)[i], spell_id);
+        if (damage == 0) {
+            fd2_show_miss_indicator(((const uint8 *)target_idx_array)[i]);
         } else {
-            fd2_show_miss_indicator((uint32)target_id);
+            fd2_show_damage_number(damage, UI_SPRITE_FLOAT_DIGITS_WHITE,
+                                   ((const uint8 *)target_idx_array)[i]);
         }
     }
 
@@ -642,56 +664,42 @@ void fd2_execute_offensive_single_target_spell_id_9(
 }
 
 /* ----------------------------------------------------------------
- * fd2_execute_offensive_targeted_spell_variant_b @ 0x212B9 (0 callers)
+ * fd2_execute_offensive_targeted_spell_variant_b @ 0x212B9  (no callers)
  *
- * DEAD CODE / orphan clone of fd2_execute_offensive_targeted_spell @
- * 0x21227. The two function bodies are byte-identical (all 6 basic-block
- * hashes match); 0x212B9 has no callers and no xrefs, and is NOT in the
- * 24-entry spell dispatch table @ 0x51D01 (only 0x21227 is the live
- * blink-overlay worker). Open Watcom emitted this second physical copy
- * (duplicate translation unit / dead source kept by the linker), so a
- * faithful rebuild must keep both copies present at distinct addresses.
- * The "_variant_b" suffix denotes a second placement, not a semantic
- * variant: identical algorithm, identical operands.
+ * A second copy of fd2_execute_offensive_targeted_spell: the instructions
+ * are the same one for one, only 0x92 bytes further on. Nothing calls it
+ * and its address is in no table (no reference to 0x212B9 in the program),
+ * so it never runs. The source writes the function out again in full
+ * (original_compiler.md: two functions with the same content, each written
+ * once); the "variant_b" in its name means the second copy, not a
+ * different behaviour.
  *
- * Body is identical to fd2_execute_offensive_targeted_spell: reset the
- * AoE/fx-queue counter, play per-target impact + overlay-blink anims,
- * deduct caster MP, then apply magic damage per target (miss indicator
- * when damage 0, else damage number in the white digits, 0x5E). The loop-exit
- * JGE 0x21320 falls into the Pattern-A SHARED EPILOGUE @ 0x21190
- * (fd2_composite_battle_frame(0) then fd2_animate_spell_projectile_
- * paths(), inlined here) — no explicit RET of its own.
- *
- * damage is the per-target return of fd2_calc_magic_damage: asm
- * 0x21331 CALL leaves it in EAX, 0x21336 ADD ESP,8 / 0x21314 PUSH EAX
- * forward it straight into fd2_show_damage_number (no EAX clobber
- * between TEST and PUSH), so the inner return IS the displayed number.
+ * Parameters and steps as in fd2_execute_offensive_targeted_spell; the
+ * tail is the shared one at 0x21190 (0x21320 JGE).
  * ---------------------------------------------------------------- */
 void fd2_execute_offensive_targeted_spell_variant_b(
-    int caster, int spell_id, int n_targets, int p_targets)
+    uint32 caster_idx, uint32 /* enum spell_id */ spell_id,
+    int32 target_count, uint32 target_idx_array)
 {
-    int iter;
-    uint8 target_id;
-    uint32 damage;
+    int32 i;
+    int damage;
 
     data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;
 
-    fd2_animate_spell_impact_per_target(
-        (uint32)caster, (uint32)spell_id,
-        (uint32)n_targets, (uint32)p_targets);
-    fd2_animate_spell_overlay_blink(
-        (uint32)caster, (uint32)spell_id,
-        (uint32)n_targets, (uint32)p_targets);
-    fd2_deduct_caster_mp((uint32)caster, (uint32)spell_id);
+    fd2_animate_spell_impact_per_target(caster_idx, spell_id, target_count, target_idx_array);
+    fd2_animate_spell_overlay_blink(caster_idx, spell_id, target_count, target_idx_array);
+    fd2_deduct_caster_mp(caster_idx, spell_id);
 
-    for (iter = 0; iter < n_targets; iter++) {
-        target_id = *((uint8 *)p_targets + iter);
-        damage = (uint32)fd2_calc_magic_damage(
-                     (uint32)target_id, (uint32)spell_id);
-        if (damage != 0) {
-            fd2_show_damage_number(damage, UI_SPRITE_FLOAT_DIGITS_WHITE, (uint32)target_id);
+    /* Every use reads the target index from the array again (0x2132D,
+     * 0x2130E, 0x2133D). The miss branch is written first: the hit block is
+     * the one placed before the loop increment (0x2133B JNZ 0x2130E). */
+    for (i = 0; i < target_count; i++) {
+        damage = fd2_calc_magic_damage(((const uint8 *)target_idx_array)[i], spell_id);
+        if (damage == 0) {
+            fd2_show_miss_indicator(((const uint8 *)target_idx_array)[i]);
         } else {
-            fd2_show_miss_indicator((uint32)target_id);
+            fd2_show_damage_number(damage, UI_SPRITE_FLOAT_DIGITS_WHITE,
+                                   ((const uint8 *)target_idx_array)[i]);
         }
     }
 
