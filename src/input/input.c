@@ -295,34 +295,55 @@ void fd2_wait_input_with_status_panel_repaint(uint32 char_idx)
 }
 
 /* ----------------------------------------------------------------
- * fd2_wait_input_with_dialog_repaint @ 0x17898  (1 caller)
+ * fd2_wait_input_with_dialog_repaint @ 0x17898  (1 caller:
+ *   fd2_settings_menu_input_step)
  *
- * Wait for key while repainting dialog background + borders.
- * Includes blink oscillator (0/1 toggle every >3 ticks, or on tick
- * rollover) and full tile-map + chars + HUD composite each frame.
- * On key, reads via INT 16h and remaps keys (keypad Enter/Insert->Enter,
- * Delete->Esc); returns the resulting scancode.
+ * Waits for a key while a cross menu (four option sprites around the
+ * cursor tile) is open over the battlefield, keeping the battlefield
+ * animated and the option under the menu cursor blinking.
  *
- * sprite_groups and disabled_flags are not used by this loop directly;
- * both are the int32[MENU_SLOT_COUNT] arrays of the cross menu (option
- * sprite group and disabled flag of each enum menu_slot) and are passed
- * through to fd2_repaint_settings_dialog_borders, which draws the menu.
+ * Every pass of the polling loop, until the BIOS keyboard buffer holds a
+ * key, does the following:
+ *  - advances the palette cycle (fd2_update_palette_cycle_anim);
+ *  - advances the blink phase data_fd2_dialog_blink_phase_oscillator,
+ *    which alternates between 0 and 1, when the current tick minus the
+ *    tick latched at the previous step is above 3, or negative after the
+ *    tick word wrapped (signed compare, 0x178CE-0x178D5). The tick word is
+ *    sign-extended; the latch is taken from a second read of the tick
+ *    (0x178F5), not from the read the difference was made with;
+ *  - advances the chapter palette animation, then redraws the whole
+ *    battlefield view in the work area (tile map, units, terrain info
+ *    panel, and the menu sprites with fd2_repaint_settings_dialog_borders)
+ *    and copies the view to the screen.
+ * There is no frame pacing: the view is redrawn on every pass.
+ *
+ * The key is then read with INT 16h AH=10h into data_fd2_input_int16_regs
+ * (scancode in data_fd2_input_key_input_mode); keypad Enter and Insert
+ * become Enter and Delete becomes Esc.
+ *
+ * sprite_groups and disabled_flags are not used here: both are the
+ * int32[MENU_SLOT_COUNT] arrays of the cross menu (option sprite group and
+ * disabled flag of each enum menu_slot) and are passed through to
+ * fd2_repaint_settings_dialog_borders, which draws the menu.
+ *
+ * Returns the resulting scancode (enum bios_scancode).
  * ---------------------------------------------------------------- */
 int fd2_wait_input_with_dialog_repaint(uint32 sprite_groups,
                                         uint32 disabled_flags)
 {
     while (fd2_check_keyboard_buffer_nonempty() == 0) {
-        int tick_diff;
+        int ticks_since_step;
+
         fd2_update_palette_cycle_anim();
-        tick_diff = (int)(int16)(uint16)BIOS_TICK_WORD
-                  - (int)data_fd2_dialog_blink_phase_oscillator_tick_latch;
-        if (tick_diff > 3 || tick_diff < 0) {
+        ticks_since_step = (int)(int16)BIOS_TICK_WORD
+            - (int)data_fd2_dialog_blink_phase_oscillator_tick_latch;
+        if (ticks_since_step > 3 || ticks_since_step < 0) {
             data_fd2_dialog_blink_phase_oscillator++;
             if (data_fd2_dialog_blink_phase_oscillator == 2) {
                 data_fd2_dialog_blink_phase_oscillator = 0;
             }
             data_fd2_dialog_blink_phase_oscillator_tick_latch =
-                (uint32)(int16)(uint16)BIOS_TICK_WORD;
+                (uint32)(int16)BIOS_TICK_WORD;
         }
         fd2_tick_chapter_palette_animation();
         fd2_composite_battle_tile_map(
@@ -332,7 +353,8 @@ int fd2_wait_input_with_dialog_repaint(uint32 sprite_groups,
             data_fd2_battle_view_window_origin_y);
         fd2_composite_all_chars_overlay();
         fd2_render_terrain_info_hud_panel(
-            (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH);
+            (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
+            WORK_AREA_PITCH);
         fd2_repaint_settings_dialog_borders(
             (const int32 *)sprite_groups, (const int32 *)disabled_flags);
         fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
@@ -340,8 +362,8 @@ int fd2_wait_input_with_dialog_repaint(uint32 sprite_groups,
             WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
     }
     data_fd2_input_key_input_mode = BIOS_KBD_READ_EXTENDED_KEY;
-    int386(INT_BIOS_KEYBOARD, (union REGS *)&data_fd2_input_last_key_pressed,
-                 (union REGS *)&data_fd2_input_last_key_pressed);
+    int386(INT_BIOS_KEYBOARD, &data_fd2_input_int16_regs,
+           &data_fd2_input_int16_regs);
     if (data_fd2_input_key_input_mode == SCANCODE_KEYPAD_ENTER
         || data_fd2_input_key_input_mode == SCANCODE_INSERT) {
         data_fd2_input_key_input_mode = SCANCODE_ENTER;
@@ -349,7 +371,7 @@ int fd2_wait_input_with_dialog_repaint(uint32 sprite_groups,
     if (data_fd2_input_key_input_mode == SCANCODE_DELETE) {
         data_fd2_input_key_input_mode = SCANCODE_ESC;
     }
-    return (int)(uint32)data_fd2_input_key_input_mode;
+    return (int)data_fd2_input_key_input_mode;
 }
 
 /* ----------------------------------------------------------------
