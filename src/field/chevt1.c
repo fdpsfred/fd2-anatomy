@@ -1208,45 +1208,38 @@ void fd2_chapter_event_handler_1d__ch8_captain_defeat(uint32 event_arg)
 
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_1e__ch9_laiting_defeat @ 0x34A7A
- *   -- Dispatch idx 0x1E of the per-event handler table at 0x51B91.
+ *   -- Chapter 9 boss-defeat beat, dispatched as idx 0x1E of the
+ *      per-event handler table at 0x51B91.
  *
- * LIVE (ch9) -- reached via the FDFIELD kill-drop path (not a turn-event /
- * tile-step hook, which is why earlier hook-only scans mislabeled it
- * unref/cut). ch9 char_spawn_record[0] = 萊汀 (the boss, 禁衛軍隊長,
- * enemy_data 50, char_id 0x76, lv18) carries pickup_kind=2 param=0x1E, so
- * when 萊汀 falls fd2_process_battle_drop_entries dispatches consequence[0x1E].
- * This is the 萊汀-defeat turning-point cinematic (revive as ally + plot
- * reveal + reinforcement kickoff), a char spawn with dynamic turn-event
- * scheduling:
- *   - Clear the AI/sub-state byte (combat_aux_block[0xD]) for the 22
- *     runtime-char slots 0x0C..0x21.
- *   - Schedule two future turn events relative to the current battle
- *     turn counter: the trigger-turn byte of table entry +3 is set to
- *     turn_counter+1 and that of entry +6 to turn_counter+2 (entries
- *     begin at byte offset +3 with a 3-byte stride inside the table
- *     pointed to by data_fd2_tile_event_data_table_ptr).
- *   - Spawn / configure runtime-char slot 0x0B on the NPC/ally side
- *     (team=1; 0=enemy 1=npc 2=player) as 萊汀 (char_id 6, portrait_id 6):
- *     clear its flags byte (revive if dead), set combat_aux_block[0x0A]=0xFF,
- *     combat_aux_block[0x0D]=0x80 (AI byte with the locked bit 7 set), and
- *     hp_current=1 (spawn at 1 HP).
- *   - Show dialog page 2, reload portrait set 1, show dialog page 3.
- *   - Reset pending XP (data_fd2_battle_pending_xp_credit = 0).
- *   - Set byte [0x10] of the tile-event consumed-flags block to 2: in
- *     chapter 9 that byte is the reinforcement portrait-set counter read
- *     by fd2_chapter_event_handler_1f__ch9_reinforcement (this handler
- *     already loaded portrait set 1, so set 2 is the next batch).
+ * Reached through the death-drop path: chapter 9 spawn record 0 is the
+ * enemy 萊汀 (char_id 0x76) with drop.kind DROP_EVENT and drop.param
+ * 0x1E, so when he falls fd2_process_battle_drop_entries runs this
+ * handler. 萊汀 rejoins as an ally and the enemy reinforcements arrive.
+ * A straight-line sequence apart from one loop:
+ *   - Set ai_class to AI_CLASS_ATTACK_SEEK_ADVANCE (whole byte, flag bits
+ *     cleared) for runtime-char slots 0xC..0x21.
+ *   - Schedule chapter turn events 0 and 1 for turn_counter + 1 and
+ *     turn_counter + 2 (both run fd2_chapter_event_handler_1f__ch9_reinforcement).
+ *   - Turn runtime-char slot 0xB into the allied 萊汀 (char_id and form_id
+ *     CHAR_LAITEN, team TEAM_NPC): clear all flags (CHARFLAG_DEAD
+ *     included), no death drop, ai_class AI_CLASS_ATTACK_SEEK_ADVANCE with
+ *     AI_FLAG_HEAL_ITEM_PRIORITY, hp_current 1 (hp_max untouched).
+ *   - Show dialog page 2, bring in spawn group 1 (the first reinforcement
+ *     batch), show dialog page 3.
+ *   - Clear data_fd2_battle_pending_xp_credit, so the killing blow earns
+ *     no XP.
+ *   - Store 2 in byte 0x10 of the tile-event consumed-flags array; in
+ *     chapter 9 that byte is the spawn group the next
+ *     fd2_chapter_event_handler_1f__ch9_reinforcement call brings in.
  *
- * The only branch is the AI-clear loop; no RNG, no numeric computation,
- * and no CALL-return value is used.
+ * The handler table calls every entry as cdecl with one argument; this
+ * handler never reads it.
  *
- * void __cdecl(uint event_arg) per the dispatch table at 0x51B91 (1-arg
- * uniform cdecl); the body never reads the arg. EBX is callee-saved; the
- * __CHK(0x2C) stack-probe prologue is compiler-injected and omitted here.
+ * The scheduled turns are 8-bit: the original reads the low byte of
+ * data_fd2_battle_turn_counter and adds in DL (0x34AA7 MOV DL,[..];
+ * INC DL and 0x34AB7 MOV DL,[..]; ADD DL,2), hence the (uint8) casts.
  *
- * The byte read from data_fd2_battle_turn_counter for the two scheduled
- * turns is a byte read + byte increment in the original (MOV DL,[..];
- * INC DL / ADD DL,2), reproduced here as a (uint8) truncating cast.
+ * Walkthrough: chapters/chapter_09.md
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_1e__ch9_laiting_defeat(uint32 event_arg)
 {
@@ -1275,12 +1268,12 @@ void fd2_chapter_event_handler_1e__ch9_laiting_defeat(uint32 event_arg)
 
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 2, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-    fd2_load_chapter_portraits_and_dump_tmp(1);
+    fd2_load_chapter_portraits_and_dump_tmp(1); /* spawn group 1 */
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 3, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
 
     data_fd2_battle_pending_xp_credit = 0;
-    *((uint8 *)data_fd2_field_map_tile_event_consumed_flags_ptr + 0x10) = 2;
+    data_fd2_field_map_tile_event_consumed_flags_ptr[0x10] = 2; /* next reinforcement spawn group */
 }
 
 /* ----------------------------------------------------------------
