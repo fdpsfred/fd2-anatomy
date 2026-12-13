@@ -6714,22 +6714,37 @@ down by one), so Azimegi ends in slot 1 and Yuni in slot 2. The slot
 numbers are fixed by those pins, so they stay literals.
 
 === 00020b72 [PLATE]
-fd2_chapter_29_post_action — Chapter 29 turn-cycle post-action handler.
+fd2_chapter_29_post_action @ 0x20B72  (dispatched, 0 direct callers)
 
-Dispatched via per_chapter_post_action_handler[28] @ 0x51B19.
+Chapter 29 turn-cycle post-action handler, reached only through
+data_fd2_chapter_post_action_handler_table[28] (entry @ 0x51B89 of the
+table @ 0x51B19, indexed by data_fd2_chapter_current_chapter_id). The
+dispatch site pushes one cdecl argument (0x1197A PUSH ESI) and cleans
+it with ADD ESP,4 (0x11982); the body never reads it.
 
-NOTE: This chapter does NOT call fd2_check_battle_end_condition.
-NOTE: Uses tile_event_consumed_flags (map event trigger flags) not just char deaths.
+Like chapters 18 and 23, it does not call the default
+fd2_check_battle_end_condition: the whole win/lose decision is made
+here with three independent writes to data_fd2_battle_end_code, in
+this order:
 
-Logic (3-way):
-  If tile_event_consumed_flags[0x12, 0x13, 0x14] ALL set (3 events triggered):
-    game_event_flag @ 0x53ECC = 2 (WIN).
-  If runtime_char[0] dead: game_event_flag = 1 (LOSE).
-  If runtime_char[1] dead:
-    display_dialog_scene(_current_chapter_text, page=9, ...) + game_event_flag = 1 (LOSE with dialog).
+  1. If chapter event state bytes 0x12, 0x13 and 0x14 are all nonzero,
+     write BATTLE_END_VICTORY. The drop events of the three chapter 29
+     dragons set these bytes (handlers 0x49, 0x4D and 0x4E), so this
+     means all three dragons are down. The && short-circuits like the
+     original: the first zero byte skips the rest.
+  2. If battle slot 0 (the protagonist) is dead, write
+     BATTLE_END_DEFEAT.
+  3. If battle slot 1 is dead, show page 9 of the chapter text and
+     write BATTLE_END_DEFEAT.
 
-Chapter 29 is event-trigger driven: visit 3 map locations / activate 3 altars to win,
-while protecting chars[0] and [1].
+Steps 2 and 3 run after step 1, so a defeat written there replaces a
+victory written in the same call.
+
+The slot numbers are indices into the battle runtime_char array, not
+character ids. Before this battle the party-confirm menu calls
+fd2_pin_required_char_to_party_slot1 with Yuni (every chapter after
+chapter 26), so slot 1 holds Yuni. The event byte indices, slot numbers
+and page number are fixed by the chapter's data, so they stay literals.
 
 === 00020bf5 [PLATE]
 fd2_chapter_30_post_action - Chapter 30 (final battle) turn-cycle post-action handler.
