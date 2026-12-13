@@ -21,18 +21,8 @@
  */
 const int32 data_fd2_ui_field_command_menu_options_template[4] = { 7, 5, 6, 4 };
 
-/* ----------------------------------------------------------------
- * data_fd2_ui_game_options_menu_slots_template @ 0x51EAF  (16 bytes)
- *
- * Game options menu base sprite groups, one per dialog corner: 4 x int32 entries
- * { 0x12, 0x14, 0x16, 0x18 } (BGM / SE / Speed / Other).
- * fd2_game_options_menu_loop copies all four 32-bit words into a local
- * menu_slot_0..3 buffer with an int* / stride-4 loop (REP MOVSD, count 4),
- * then adds 0 or 1 to each slot per the current toggle state to pick the
- * ON/OFF (or Slow/Fast) sprite group. Read-only; the source array is never
- * written -- only the local copies are mutated.
- */
-const int32 data_fd2_ui_game_options_menu_slots_template[4] = { OPTIONS_SPRITE_GROUP_BGM_ON, OPTIONS_SPRITE_GROUP_SFX_ON, OPTIONS_SPRITE_GROUP_SPEED_NORMAL, OPTIONS_SPRITE_GROUP_TERRAIN_HUD_ON };
+/* 0x51EAF-0x51EBE (16 bytes) is the initial value of
+ * fd2_game_options_menu_loop's local array sprite_groups. */
 
 /* ----------------------------------------------------------------
  * data_fd2_ui_inline_action_menu_template @ 0x51ED5  (16 bytes)
@@ -213,23 +203,8 @@ const int32 data_fd2_ui_chapter_intro_dialog_corner_offset_table_b[4] = { -39, -
  */
 const int32 data_fd2_ui_field_command_menu_state_template[MENU_SLOT_COUNT] = { 0, 0, 0, 0 };
 
-/* ----------------------------------------------------------------
- * data_fd2_ui_game_options_menu_state_template @ 0x53F02  (16 bytes)
- *
- * Per-option enable/disable flag state for the game-options (settings) menu,
- * paired with data_fd2_ui_game_options_menu_slots_template @ 0x51EAF.
- * MENU_SLOT_COUNT int32 entries, all 0 (= all four options BGM / SE / Speed / Other are
- * always selectable). The sole reader fd2_game_options_menu_loop (@ 0x1728C)
- * copies all four 32-bit words into a local menu_state[16] buffer with a
- * count-4 REP MOVSD (MOV ECX,4; MOV ESI,0x53F02; REP MOVSD -> 32-bit
- * elements), then hands that buffer to fd2_open_settings_dialog_with_slide /
- * fd2_settings_menu_input_step, which read the per-option flags on the local
- * copy (EBX[0/4/8/0xc]) to skip greyed-out options during navigation. The
- * global source array is never written -> statically all zero. Element type
- * int32[4] matches the dword copy stride and the sibling *_menu_state_template
- * family (e.g. data_fd2_ui_field_command_menu_state_template @ 0x53EF2).
- */
-const int32 data_fd2_ui_game_options_menu_state_template[MENU_SLOT_COUNT] = { 0, 0, 0, 0 };
+/* 0x53F02-0x53F11 (16 bytes) is the initial value of
+ * fd2_game_options_menu_loop's local array slot_disabled. */
 
 /* ----------------------------------------------------------------
  * data_fd2_ui_player_action_menu_state_template @ 0x53F12  (16 bytes)
@@ -249,7 +224,7 @@ const int32 data_fd2_ui_game_options_menu_state_template[MENU_SLOT_COUNT] = { 0,
  * The global source array is never written -> statically all zero. Element type
  * int32[4] is confirmed by both the dword copy stride and the consumer's int*
  * indexing, and matches the sibling *_menu_state_template family (e.g.
- * data_fd2_ui_game_options_menu_state_template @ 0x53F02).
+ * data_fd2_ui_field_command_menu_state_template @ 0x53EF2).
  */
 const int32 data_fd2_ui_player_action_menu_state_template[MENU_SLOT_COUNT] = { 0, 0, 0, 0 };
 

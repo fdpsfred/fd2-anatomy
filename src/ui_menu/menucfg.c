@@ -8,81 +8,83 @@
 /* ----------------------------------------------------------------
  * fd2_game_options_menu_loop @ 0x1728C  (1 caller: fd2_field_command_menu_loop)
  *
- * Game options / settings menu loop (BGM / SE / Speed / Other toggles).
+ * Game options menu: a four-slot cross dialog whose slots toggle background
+ * music (up), sound effects (left), game speed (right) and the terrain info
+ * panel (down).
  *
- * Copies the 16-byte slots template @ 0x51EAF into menu_options[0..3] and
- * the 16-byte (all-zero) state template @ 0x53F02 into menu_state[0..3],
- * then zeroes the menu cursor. Each iteration rebuilds the 4 text-token
- * labels from the current toggle states, opens the slide-in dialog, polls
- * fd2_settings_menu_input_step until it returns non-zero (0 = navigating,
- * 1 = selection, -1 = cancel), then closes the dialog. On cancel: return.
- * On selection: dispatch on the cursor index —
- *   0 -> toggle BGM enable; AIL_set_sequence_volume fades the BGM sequence
- *        to 0x7F (on) or 0 (off) over 1000 ms.
- *   2 -> toggle game-speed flag.
- *   3 -> toggle terrain-HUD user-enabled flag.
- *   else -> toggle SFX enable (explicit 0/1 store, matching the disassembly).
- * Then re-render with updated labels and continue.
+ * Each slot shows one sprite group of the menu dialog sprite sheet; the
+ * sprite of a slot is group * 3 + disabled * 2. sprite_groups and
+ * slot_disabled start from the 16-byte templates at 0x51EAF and 0x53F02
+ * (copied with REP MOVSD). No option is ever disabled here, and every pass
+ * of the loop recomputes all four groups from the current toggles before
+ * the dialog opens (the next group shows the other state), so the copied
+ * sprite groups are never read.
  *
- * void __cdecl with the __CHK(0x3c) stack-probe prologue.
+ * Every pass opens the dialog with its slide-in animation, polls
+ * fd2_settings_menu_input_step until the player confirms or cancels, and
+ * closes it again. Cancel returns; confirm toggles the option under the
+ * cursor and shows the dialog again. Turning background music on or off
+ * fades the BGM sequence to full volume or to silence over 1000 ms.
+ *
+ * void __cdecl with the __CHK(0x3c) stack-probe prologue. The original
+ * returns through the shared epilogue of fd2_field_command_menu_loop
+ * (JZ 0x16FDD at 0x17355).
  * ---------------------------------------------------------------- */
 void fd2_game_options_menu_loop(void)
 {
-    int32 menu_options[4];
-    int32 menu_state[MENU_SLOT_COUNT];
+    int32 sprite_groups[MENU_SLOT_COUNT] = {
+        OPTIONS_SPRITE_GROUP_BGM_ON, OPTIONS_SPRITE_GROUP_SFX_ON,
+        OPTIONS_SPRITE_GROUP_SPEED_NORMAL, OPTIONS_SPRITE_GROUP_TERRAIN_HUD_ON
+    };
+    int32 slot_disabled[MENU_SLOT_COUNT] = { 0, 0, 0, 0 };
     int input_result;
-    int new_volume;
-
-    menu_options[0] = data_fd2_ui_game_options_menu_slots_template[0];
-    menu_options[1] = data_fd2_ui_game_options_menu_slots_template[1];
-    menu_options[2] = data_fd2_ui_game_options_menu_slots_template[2];
-    menu_options[3] = data_fd2_ui_game_options_menu_slots_template[3];
-
-    menu_state[0] = data_fd2_ui_game_options_menu_state_template[0];
-    menu_state[1] = data_fd2_ui_game_options_menu_state_template[1];
-    menu_state[2] = data_fd2_ui_game_options_menu_state_template[2];
-    menu_state[3] = data_fd2_ui_game_options_menu_state_template[3];
+    int bgm_group;
 
     data_fd2_ui_menu_cursor_idx = 0;
 
     while (1) {
-        menu_options[0] = OPTIONS_SPRITE_GROUP_BGM_ON + (data_fd2_audio_bgm_enabled_flag == 0);
-        menu_options[1] = OPTIONS_SPRITE_GROUP_SFX_ON + (data_fd2_audio_sfx_enabled_flag == 0);
-        menu_options[2] = OPTIONS_SPRITE_GROUP_SPEED_NORMAL + (data_fd2_ui_game_speed_flag != 0);
-        menu_options[3] = OPTIONS_SPRITE_GROUP_TERRAIN_HUD_ON + (data_fd2_ui_terrain_hud_user_enabled == 0);
+        /* Through a local, as the original keeps every group in EAX
+         * (0x172C4-0x172D6); written straight into the array it lands in EBX. */
+        bgm_group = OPTIONS_SPRITE_GROUP_BGM_ON
+            + (data_fd2_audio_bgm_enabled_flag == 0);
+        sprite_groups[MENU_SLOT_UP] = bgm_group;
+        sprite_groups[MENU_SLOT_LEFT] = OPTIONS_SPRITE_GROUP_SFX_ON
+            + (data_fd2_audio_sfx_enabled_flag == 0);
+        sprite_groups[MENU_SLOT_RIGHT] = OPTIONS_SPRITE_GROUP_SPEED_NORMAL
+            + (data_fd2_ui_game_speed_flag != 0);
+        sprite_groups[MENU_SLOT_DOWN] = OPTIONS_SPRITE_GROUP_TERRAIN_HUD_ON
+            + (data_fd2_ui_terrain_hud_user_enabled == 0);
 
-        fd2_open_settings_dialog_with_slide(menu_options, menu_state);
+        fd2_open_settings_dialog_with_slide(sprite_groups, slot_disabled);
         do {
-            input_result = fd2_settings_menu_input_step(menu_options,
-                menu_state);
+            input_result = fd2_settings_menu_input_step(sprite_groups,
+                slot_disabled);
         } while (input_result == MENU_SELECT_PENDING);
-        fd2_close_settings_dialog_with_slide(menu_options, menu_state);
+        fd2_close_settings_dialog_with_slide(sprite_groups, slot_disabled);
 
         if (input_result == MENU_SELECT_CANCELLED) {
             return;
         }
 
         if (data_fd2_ui_menu_cursor_idx == 0) {
-            data_fd2_audio_bgm_enabled_flag =
-                (data_fd2_audio_bgm_enabled_flag == 0);
-            if (data_fd2_audio_bgm_enabled_flag) {
-                new_volume = BGM_VOLUME_FULL;
+            data_fd2_audio_bgm_enabled_flag = !data_fd2_audio_bgm_enabled_flag;
+            /* Two calls, as the original pushes the zero flag for the
+             * silent volume and 0x7F on the other path (0x17376-0x1739A). */
+            if (data_fd2_audio_bgm_enabled_flag == 0) {
+                AIL_set_sequence_volume(data_fd2_audio_bgm_sequence_handle,
+                    0, 1000);
             } else {
-                new_volume = 0;
+                AIL_set_sequence_volume(data_fd2_audio_bgm_sequence_handle,
+                    BGM_VOLUME_FULL, 1000);
             }
-            AIL_set_sequence_volume(data_fd2_audio_bgm_sequence_handle,
-                new_volume, 1000);
         } else if (data_fd2_ui_menu_cursor_idx == MENU_SLOT_RIGHT) {
-            data_fd2_ui_game_speed_flag = data_fd2_ui_game_speed_flag ^ 1;
+            data_fd2_ui_game_speed_flag ^= 1;
         } else if (data_fd2_ui_menu_cursor_idx == MENU_SLOT_DOWN) {
-            data_fd2_ui_terrain_hud_user_enabled =
-                data_fd2_ui_terrain_hud_user_enabled ^ 1;
+            data_fd2_ui_terrain_hud_user_enabled ^= 1;
+        } else if (data_fd2_audio_sfx_enabled_flag) { /* CMP byte, 0 @ 0x173C6 */
+            data_fd2_audio_sfx_enabled_flag = 0;
         } else {
-            if (data_fd2_audio_sfx_enabled_flag == 0) {
-                data_fd2_audio_sfx_enabled_flag = 1;
-            } else {
-                data_fd2_audio_sfx_enabled_flag = 0;
-            }
+            data_fd2_audio_sfx_enabled_flag = 1;
         }
     }
 }
@@ -324,7 +326,7 @@ int /* enum menu_select_result */ fd2_settings_menu_input_step(int32 *sprite_gro
 
     if (scancode == SCANCODE_UP) {
         if (disabled_flags[MENU_SLOT_UP] == 0) {
-            data_fd2_ui_menu_cursor_idx = MENU_SLOT_UP;
+            data_fd2_ui_menu_cursor_idx = 0;
         }
     } else if (scancode == SCANCODE_DOWN) {
         if (disabled_flags[MENU_SLOT_DOWN] == 0) {
