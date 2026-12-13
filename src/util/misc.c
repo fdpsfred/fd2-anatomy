@@ -141,42 +141,54 @@ uint32 fd2_check_party_has_char_id(uint32 char_id)
 /* ----------------------------------------------------------------
  * fd2_require_char_id_in_active_party @ 0x31DBE  (2 callers)
  *
- * Verifies a required char_id is in the active battle party
- * (runtime_char_array slots 1..max_chars). If missing, shows a
- * "you need [char-name]" portrait error dialog and returns 0; if
- * present, returns 1 with no dialog.
+ * Checks that the character req_char_id is among the members picked on
+ * the recruitment screen. Returns 1 when it is; otherwise shows the
+ * error dialog "本章〈name〉必須出場！" and returns 0.
  *
- * max_chars = active-party iteration cap (caller passes 0x0F or
- * 0x13). req_char_id = required char_id (low byte). The scan checks
- * slots [1..max_chars]: slot 0 is the lord (always present, not
- * checked); slots 1..max_chars are the player-selected party from
- * the recruitment screen.
+ * The scan reads records 1 .. max_chars through
+ * data_fd2_battle_runtime_char_array_ptr. Before calling the
+ * recruitment screen, fd2_chapter_transition_menu and
+ * fd2_chapter_transition_with_intro point that
+ * pointer at the party roster buffer, and fd2_reorder_party_by_selection
+ * has just moved the picked members to roster entries 1 .. max_chars,
+ * so the scan covers exactly the picked members. Entry 0 (the lord) is
+ * never picked and is not scanned. max_chars is the number of members
+ * to pick (RECRUIT_SELECT_COUNT or RECRUIT_SELECT_COUNT_CH28),
+ * compared as a signed value; only the low byte of req_char_id is
+ * compared with each record's char_id. The loop does not stop at the
+ * first match.
  *
- * On a miss it loads chapter portrait 0x4B, sets the dynamic per-char
- * portrait slot to (req_char_id & 0xFF) + 1, renders the "you need
- * [name]" dialog scene, raises the battle-tile-map input guard,
- * waits for an input dialog with blink, lowers the guard, then slides
- * the dialog out.
+ * On a miss:
+ *   - opens the dialog with the system speaker's portrait
+ *     (UNIT_UNUSED_4B);
+ *   - stores (req_char_id & 0xFF) + 1 in
+ *     data_fd2_dialog_last_action_text_id_param: the [SUB_DIALOG_A]
+ *     code of text page GAME_TEXT_CHAR_MUST_DEPLOY inserts that page,
+ *     and page char_id + 1 is the character's name;
+ *   - shows the page in the right-hand portrait dialog text area;
+ *   - paints portrait frame 0;
+ *   - waits for a key with data_fd2_battle_tile_map_ptr set to
+ *     BATTLE_TILE_MAP_DIALOG_ONLY, then sets it to 0 rather than
+ *     restoring the value it had (0x31E54 / 0x31E68); the chapter
+ *     transition code that opens the recruitment screen has already
+ *     freed the tile map and set the pointer to 0;
+ *   - slides the dialog out.
  *
- * Distinct from fd2_check_party_has_char_id @ 0x33499 (template/menu
- * scope, no side effect); this one checks the active battle scope and
- * emits an error dialog.
+ * fd2_check_party_has_char_id @ 0x33499 answers a similar question for
+ * the whole roster, with no dialog.
  *
- * Caller: fd2_run_recruitment_or_branch_screen @ 0x31CC2 / 0x31CFF
- * (required-class gate after commit).
- *
- * Cdecl, 2 stack params; char return. The binary's __CHK(0x30)
- * stack-probe prologue is compiler-generated and omitted here. EBX is
- * callee-saved.
+ * Caller: fd2_run_recruitment_or_branch_screen (calls at 0x31CB9 and
+ * 0x31CCA), once the selection is confirmed; it asks for the chapter's
+ * required member.
  * ---------------------------------------------------------------- */
 char fd2_require_char_id_in_active_party(uint32 max_chars, uint32 req_char_id)
 {
     uint8 found;
-    int iter;
+    int i;
 
     found = 0;
-    for (iter = 0; iter < (int32)max_chars; iter++) {
-        if (data_fd2_battle_runtime_char_array_ptr[iter + 1].char_id ==
+    for (i = 0; i < (int32)max_chars; i++) {
+        if (data_fd2_battle_runtime_char_array_ptr[i + 1].char_id ==
             (uint8)req_char_id) {
             found = 1;
         }
