@@ -8,37 +8,6 @@
 #include "fd2.h"
 
 /* ----------------------------------------------------------------
- * fd2_render_chapter_intro_overlay @ 0x2CF71  (1 caller)
- *
- * Renders the chapter-intro overlay (panel + chapter title text +
- * portrait icon) into the large game-state working buffer, then
- * commits the visible region to the VGA framebuffer. Used during the
- * chapter transition / pre-chapter intro screen.
- *
- * Sole caller: fd2_chapter_transition_menu @ 0x2CAD7.
- *
- * Sequence:
- *   1. Look up the current chapter's intro metadata record; its first
- *      byte (chapter category) drives the portrait pose-table index.
- *   2. memmove the battle-scene snapshot into the working surface.
- *   3. Blit the intro panel sprite at working-surface offset 0x1A20C.
- *   4. Render the chapter title text at offset 0x1ACC4 (FDTXT page
- *      = chapter_intro_menu_cursor_state + 0x1EF).
- *   5. Blit the chapter-intro character portrait icon. The animation
- *      frame index is remapped 3 -> 1; the destination is keyed off two
- *      per-chapter pose-byte tables indexed by
- *      chapter_category * 6 + chapter_intro_menu_cursor_state. One table
- *      (data_fd2_chapter_intro_portrait_pose_y_row_table) is multiplied
- *      by the 0x1C8 row pitch -> the row (Y) contribution; the other
- *      (data_fd2_chapter_intro_portrait_pose_x_column_table) is added
- *      directly -> the within-row (X) contribution.
- *   6. Commit the visible 312x192 region from working-surface +0x8088
- *      to the VGA primary at 0xA0504.
- *
- * void __cdecl, no params. EBX is callee-saved; the __CHK(0x34)
- * stack-probe prologue is compiler-injected and omitted here.
- * ---------------------------------------------------------------- */
-/* ----------------------------------------------------------------
  * fd2_render_chapter_intro_dialog_panels @ 0x2D9FE  (1 caller)
  *
  * Render the chapter-intro dialog panels (background frame + animated
@@ -168,42 +137,71 @@ void fd2_render_chapter_intro_dialog_panels(uint32 corner_offs_ptr, uint32 /* en
     }
 }
 
+/* ----------------------------------------------------------------
+ * fd2_render_chapter_intro_overlay @ 0x2CF71  (1 caller)
+ *
+ * Redraws one frame of the town screen shown between chapters and
+ * pushes it to the VGA screen. Sole caller: fd2_chapter_transition_menu
+ * @ 0x2CAD7, which draws a frame before the fade-in, on every pass of its
+ * key loop and on every animation step.
+ *
+ *   1. Restore the whole work area from the town picture the caller
+ *      composed in data_fd2_battle_scene_tile_gfx_ptr.
+ *   2. Draw the menu panel sprite (FDOTHER.DAT entry 10) at screen
+ *      (248,166).
+ *   3. Draw the sign of the selected facility, FDTXT page
+ *      GAME_TEXT_TOWN_SIGN_BASE + data_fd2_ui_town_menu_cursor, at
+ *      screen (256,172).
+ *   4. Draw the portrait in cache slot 0 (party roster member 0, loaded
+ *      first by the caller) at the spot of the selected facility. The
+ *      animation step 0,1,2,3 shows frames 0,1,2,1. The spot inside the
+ *      battle view is entry town_variant * 6 + cursor of the two pose
+ *      tables: x_column is the byte column, y_row the row.
+ *   5. Push the battle view of the work area to the screen at (4,4).
+ * ---------------------------------------------------------------- */
 void fd2_render_chapter_intro_overlay(void)
 {
-    uint8 *chapter_meta;
-    uint32 frame_idx;
-    uint32 table_off;
-    uint8  chapter_meta_byte;
+    const chapter_intro_metadata_entry *chapter_meta;
+    uint8  town_variant;
+    uint32 frame;
+    uint32 pose_idx;
 
-    chapter_meta = fd2_get_chapter_intro_metadata_entry(
-                       data_fd2_chapter_current_chapter_id);
-    chapter_meta_byte = *chapter_meta;
+    chapter_meta = (const chapter_intro_metadata_entry *)
+        fd2_get_chapter_intro_metadata_entry(data_fd2_chapter_current_chapter_id);
+    town_variant = chapter_meta->category;
 
     memmove((void *)data_fd2_graphics_work_area_ptr,
             (void *)data_fd2_battle_scene_tile_gfx_ptr, WORK_AREA_SIZE);
 
-    fd2_dialog_sprite_blit_normal((uint32)data_fd2_graphics_work_area_ptr + PIXEL_ADDR(WORK_AREA_SCREEN_OFFSET, WORK_AREA_PITCH, 248, 166),
-                                  (uint32)data_fd2_chapter_intro_menu_overlay_buf_ptr,
-                                  WORK_AREA_PITCH);
+    fd2_dialog_sprite_blit_normal(
+        (uint32)data_fd2_graphics_work_area_ptr
+            + PIXEL_ADDR(WORK_AREA_SCREEN_OFFSET, WORK_AREA_PITCH, 248, 166),
+        (uint32)data_fd2_chapter_intro_menu_overlay_buf_ptr,
+        WORK_AREA_PITCH);
 
-    fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
-                             data_fd2_ui_town_menu_cursor + GAME_TEXT_TOWN_SIGN_BASE,
-                             (uint32)data_fd2_graphics_work_area_ptr + PIXEL_ADDR(WORK_AREA_SCREEN_OFFSET, WORK_AREA_PITCH, 256, 172),
-                             WORK_AREA_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 0);
+    fd2_display_dialog_scene(
+        (uint32)data_fd2_all_game_text_ptr,
+        data_fd2_ui_town_menu_cursor + GAME_TEXT_TOWN_SIGN_BASE,
+        (uint32)data_fd2_graphics_work_area_ptr
+            + PIXEL_ADDR(WORK_AREA_SCREEN_OFFSET, WORK_AREA_PITCH, 256, 172),
+        WORK_AREA_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR,
+        DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 0);
 
-    frame_idx = data_fd2_chapter_intro_dialog_anim_frame_idx;
+    frame = data_fd2_chapter_intro_dialog_anim_frame_idx;
     if (data_fd2_chapter_intro_dialog_anim_frame_idx == 3) {
-        frame_idx = 1;
+        frame = 1;
     }
 
-    table_off = (uint32)chapter_meta_byte * 6
-              + data_fd2_ui_town_menu_cursor;
+    /* Each town variant has one pose per town_menu_option. */
+    pose_idx = (uint32)town_variant * 6 + data_fd2_ui_town_menu_cursor;
 
     fd2_tile_blit_24x24_passthrough(
-        *(int32 *)((uint32)data_fd2_portrait_sprite_cache + frame_idx * 4) + (uint32)data_fd2_portrait_sprite_cache,
+        *(int32 *)((uint32)data_fd2_portrait_sprite_cache + frame * 4)
+            + (uint32)data_fd2_portrait_sprite_cache,
         (uint32)data_fd2_graphics_work_area_ptr
-            + (uint32)data_fd2_chapter_intro_portrait_pose_y_row_table[table_off] * WORK_AREA_PITCH
-            + data_fd2_chapter_intro_portrait_pose_x_column_table[table_off] + WORK_AREA_VIEW_OFFSET,
+            + (uint32)data_fd2_chapter_intro_portrait_pose_y_row_table[pose_idx] * WORK_AREA_PITCH
+            + data_fd2_chapter_intro_portrait_pose_x_column_table[pose_idx]
+            + WORK_AREA_VIEW_OFFSET,
         WORK_AREA_PITCH);
 
     fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,

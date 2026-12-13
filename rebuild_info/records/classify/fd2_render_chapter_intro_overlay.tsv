@@ -1,6 +1,6 @@
 key	class	target	basis	judge	note	range
 M:0002cf8d:R	struct_field	`chapter_intro_metadata_entry.category`	0002cf7f,0002cf85,0002cf8d	agent	依 fd2_get_chapter_intro_metadata_entry 紀錄，EAX 是推入 `data_fd2_chapter_current_chapter_id` 後回傳的該章 0x1F byte 那筆位址；以 byte 讀 +0，0x2CF8F 存進框架，0x2D023 取回乘 6 選座標表的列 【中性寫法】`data_fd2_chapter_intro_metadata_table` 中目前章節那筆 +0（byte）：開場外觀類別（0／1／2）	
-S:0002cf8f:W	local_var	框架 −8（byte）：目前章節開場外觀類別（src/ 的 chapter_meta_byte）	0002cf7b,0002cf7c,0002cf8f	agent	PUSH EBX 與 SUB ESP,0x8 後 ESP 為入口 −0xC，+4 得 −8；存 0x2CF8D 讀出的 metadata +0，0x2D023 讀回	
+S:0002cf8f:W	local_var	框架 −8（byte）：目前章節開場外觀類別（src/ 的 town_variant）	0002cf7b,0002cf7c,0002cf8f	agent	PUSH EBX 與 SUB ESP,0x8 後 ESP 為入口 −0xC，+4 得 −8；存 0x2CF8D 讀出的 metadata +0，0x2D023 讀回	
 I:0002cf93:0	named_const	`WORK_AREA_SIZE`	0002cf93-0002cfa4	agent	memmove 第 3 個參數 n：把 [0x53A5D]（`data_fd2_battle_scene_tile_gfx_ptr`，第 2 個參數 src）整塊複製到 [0x53A49]（`data_fd2_graphics_work_area_ptr`，第 1 個參數 dst），每次重畫都先還原整個工作區 【中性寫法】戰場工作區的總 byte 數 0x25680（列距 0x1C8 × 0x150 列）；src/ 寫成字面值 0x25680，沒有具名常數	
 I:0002cfac:0	named_const	`WORK_AREA_PITCH`	0002cfac,0002cfc2	agent	畫面幾何：最先推入，成為 fd2_dialog_sprite_blit_normal 的第 3 個參數（目的緩衝區列距） 【中性寫法】工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1c8，沒有具名常數	
 I:0002cfbc:1	named_const	`PIXEL_ADDR(WORK_AREA_SCREEN_OFFSET, WORK_AREA_PITCH, 248, 166)`	0002cfb7,0002cfbc,0002cfc1,0002cfc2	agent	畫面幾何：EAX = [0x53A49] + 0x1A20C，推入成為 fd2_dialog_sprite_blit_normal 的第 1 個參數（目的第一列左上角）；第 2 個參數是 [0x5413B]（`data_fd2_chapter_intro_menu_overlay_buf_ptr`）的面板精靈；畫面座標依 0x2D076／0x2D081 把工作區 0x8088 起推到 VGA 0xA0504 換算 【中性寫法】工作區中開場選單面板精靈的目的位移 0x1A20C（工作區第 234 列第 316 byte，0xEA×0x1C8 + 0x13C；推到畫面後是 (248,166)）；src/ 寫成字面值 0x1a20c，沒有具名常數	
@@ -17,8 +17,8 @@ I:0002d00b:1	plain_value	肖像畫格索引 1（畫格值 3 改用的畫格）	0
 M:0002d016:R	array_elem	`data_fd2_portrait_sprite_cache` 指向的快取開頭位移表（每項 4 byte，從快取起點到該精靈 RLE 串流的 byte 位移），第「畫格」項（快取槽 0 的第 0～2 格）	0002d010,0002d016,0002d019,0002d01b	agent	EDX 是 0x2D010 讀出的快取起點，EAX 是畫格索引；ADD EDX 後成為精靈資料位址，存到框架 −0xC，0x2D056 推入成為 fd2_tile_blit_24x24_passthrough 的第 1 個參數（RLE 來源串流）	
 S:0002d01b:W	spill	框架 −0xC：肖像精靈 RLE 串流位址的暫存（src/ 直接寫在呼叫式內，沒有對應變數）	0002d01b,0002d056	agent	ESP 為入口 −0xC；存 0x2D019 算出的位址，推入兩個參數後在 0x2D056 以 [ESP+8] 取回推入	
 I:0002d01e:0	named_const	`WORK_AREA_PITCH`	0002d01e,0002d05a	agent	畫面幾何：最先推入，成為 fd2_tile_blit_24x24_passthrough 的第 3 個參數（目的緩衝區列距） 【中性寫法】工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1c8，沒有具名常數	
-S:0002d023:R	local_var	框架 −8（byte）：目前章節開場外觀類別（src/ 的 chapter_meta_byte）	0002d01e,0002d023	agent	PUSH 0x1C8 後 ESP 為入口 −0x10，+8 得 −8；讀回 0x2CF8F 存的 metadata +0，零擴展後乘 6	
-I:0002d028:2	stride_part	開場肖像座標表每列 6 項（類別 × 6 + 游標）的乘數	0002d023,0002d028,0002d02b	agent	EAX = 類別 × 6 + [0x5412B]（`data_fd2_ui_town_menu_cursor`），當兩張 18 byte 座標表的平面索引；src/ 寫成 chapter_meta_byte * 6	
+S:0002d023:R	local_var	框架 −8（byte）：目前章節開場外觀類別（src/ 的 town_variant）	0002d01e,0002d023	agent	PUSH 0x1C8 後 ESP 為入口 −0x10，+8 得 −8；讀回 0x2CF8F 存的 metadata +0，零擴展後乘 6	
+I:0002d028:2	stride_part	開場肖像座標表每列 6 項（類別 × 6 + 游標）的乘數	0002d023,0002d028,0002d02b	agent	EAX = 類別 × 6 + [0x5412B]（`data_fd2_ui_town_menu_cursor`），當兩張 18 byte 座標表的平面索引；src/ 寫成 town_variant * 6	
 M:0002d031:R	array_elem	`data_fd2_chapter_intro_portrait_pose_x_column_table` 第「類別 × 6 + 游標」項（byte）：肖像在戰場視窗內的欄位移	0002d02b,0002d031,0002d044,0002d053,0002d055	agent	零擴展後直接加到 [0x53A49] + 0x8088 上（欄方向），再加上列位移成為 fd2_tile_blit_24x24_passthrough 的第 2 個參數（目的左上角）	
 I:0002d03e:1	named_const	`WORK_AREA_VIEW_OFFSET`	0002d038,0002d03e,0002d044	agent	畫面幾何：EBX = [0x53A49] + 0x8088，是肖像目的位址的基底 【中性寫法】工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	
 M:0002d046:R	array_elem	`data_fd2_chapter_intro_portrait_pose_y_row_table` 第「類別 × 6 + 游標」項（byte）：肖像在戰場視窗內的列位移	0002d046,0002d04d,0002d053	agent	EAX 仍是 0x2D02B 的平面索引；零擴展後乘列距 0x1C8 加到目的位址上	
