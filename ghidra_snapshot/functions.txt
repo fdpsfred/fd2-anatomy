@@ -1807,7 +1807,13 @@
     var ESI:4 | /uint | target_iter
     var Stack[-0x18]:4 | /uint | ret_addr_marker
     var Stack[-0x30]:24 | /byte[24] | jitter_offsets
-00022af6 | 0xc1 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_status_cure_spell(uint param_1, uint param_2, uint param_3, uint caster_idx, int sprite_id)
+00022af6 | 0xc1 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_status_cure_spell(uint caster_idx, spell_id spell_id, uint target_count, uint target_idx_array, uint status_byte_offset)
+    var EAX:4 | /int | heal
+    var EBP:4 | /undefined4 | exp_level
+    var EBX:4 | /undefined4 | target_idx_entry
+    var EDI:4 | /undefined4 | i
+    var ESI:4 | /undefined4 | status_byte
+    var HASH:5f42523ad6:1 | /undefined1 | target_char_idx
 00022bb7 | 0xf | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_composite_battle_frame_zero(void)
 00022bc6 | 0x1b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_spell_15_dispatch(int caster_unit_id, int n_targets, byte * target_id_array)
 00022be1 | 0x23 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_spell_16_dispatch(int caster_unit_id, int n_targets, byte * target_id_array)
@@ -1882,6 +1888,9 @@
     var Stack[-0x30]:4 | /uint | var_30
     var Stack[-0x4c]:4 | /uint | var_4c
 00024336 | 0x180 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_chapter_21_hidden_stage_unlock_cinematic(void)
+    var EAX:4 | /undefined4 | backdrop
+    var EAX:4 | /uint | sheet
+    var ESI:4 | /int | sprite_idx
 000244b6 | 0x162 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_22_end(void)
     var Stack[-0x18]:4 | /uint | var_18
     var Stack[-0x28]:4 | /uint | var_28

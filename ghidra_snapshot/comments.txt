@@ -8047,33 +8047,37 @@ Xref: 0x51D51 [DATA] (via 0x22A85 dispatch entry).
 System=battle (status-effect spell dispatch wrapper).
 
 === 00022af6 [PLATE]
-cast_status_cure_spell — STATUS-CURE spell effect. For each target in p_targets, if the target has a specific status flag set, clear it and award +10 HP heal. Used for Antidote / Refresh / De-Sleep type spells.
+fd2_cast_status_cure_spell @ 0x22AF6  (2 callers)
 
-Params (5, Ghidra-named): param_1=caster, param_2=spell_id, param_3=n_targets, caster_idx (4th — actually p_targets ptr per usage), sprite_id (5th — status field offset).
+Shared worker of the status-cure spells and items: plays the impact and
+status-overlay animations on every target, then cures one status per
+target and queues the results.
 
-Body (CHK(0x24), 64 inst, 9 BB):
-  fd2_animate_spell_impact_per_target(caster, spell_id, n_targets, p_targets);
-  fd2_animate_status_effect_overlay_flicker(caster, spell_id, n_targets, p_targets);
-  for iVar6 = 0..n_targets-1:
-    target_id = p_targets[iVar6];
-    level_mod = pStatus_flags_block[0];  if (9 <= bJob_id <= 24): level_mod += 0x1E;
-    if (runtime_char[target_id].pSprite_state[sprite_id - 2] == 0):  // NO status to cure
-      fd2_show_miss_indicator(target_id);
-    else:
-      heal = fd2_apply_hp_heal_and_award_xp(target_id, 10);  // bonus +10 HP heal
-      fd2_show_damage_number(heal, 0x69='i', target_id);
-      runtime_char[target_id].pSprite_state[sprite_id - 2] = 0;  // clear status flag
-      pending_xp_credit += level_mod * 4;  // cure XP credit is 4x level_mod (vs 2x for buffs)
-  fd2_composite_battle_frame(0);
-  return.
+  caster_idx          runtime_char index of the caster; only forwarded to
+                      the two animation functions.
+  spell_id            spell whose animations are played (SPELL_CURE_POISON
+                      or SPELL_CURE_PARALYSIS).
+  target_count        number of targets; the loop compares it signed.
+  target_idx_array    address of the byte array of target runtime_char
+                      indices.
+  status_byte_offset  offset inside runtime_char of the status byte to cure:
+                      offsetof(runtime_char, status_turns) + STATUS_POISON
+                      or + STATUS_PARALYSIS. The callers pick the field,
+                      so it stays a base + offset access.
 
-Note: `pSprite_state[sprite_id - 2]` accesses runtime_char at offset +0x02 + (sprite_id - 2) bytes. The struct field at this offset is labeled `pSprite_state` in current Ghidra struct def, but its actual semantics here is status-flag field (Ghidra struct may be slightly misnamed for this region). Common usage: sprite_id values 0x25/0x26/0x27/etc. index status flag bytes for poison/sleep/paralysis/etc.
+For each target the EXP level (level, plus ADVANCED_JOB_LEVEL_BONUS for an
+advanced job) is computed first, before the status byte is tested, even
+though only a cure uses it. A target whose status byte is 0 gets the miss
+indicator. Otherwise the target is healed by
+fd2_apply_hp_heal_and_award_xp(target, STATUS_CURE_HEAL_BASE): its formula
+turns the base of 10 into 9 HP, and HP stays capped at hp_max. The healed
+amount it returns is queued in green digits, the status byte is cleared and
+EXP level * 4 is added to data_fd2_battle_pending_xp_credit.
+Ends with fd2_composite_battle_frame(0).
 
-Callers (2):
-  fd2_apply_status_effect_with_anim @ 0x22AA8 (delegates after MP deduct)
-  fd2_apply_use_effect_dispatch @ 0x20C6F (effects 6 / 解毒 and 7 / 解麻痺)
-
-System=battle (status-cure spell worker, also handles negative-status apply via sprite_id parameterization).
+Callers: fd2_apply_status_effect_with_anim (spells SPELL_CURE_POISON and
+SPELL_CURE_PARALYSIS, after the MP cost) and fd2_apply_use_effect_dispatch
+(items with USE_EFFECT_CURE_POISON and USE_EFFECT_CURE_PARALYSIS).
 
 === 00022bb7 [PLATE]
 composite_battle_frame_zero — small wrapper that calls fd2_composite_battle_frame(0), AND serves as a widely-shared epilogue stub at +7 offset for many functions with matching prologue (4 register saves).
@@ -8828,41 +8832,29 @@ Body (572B):
 Walkthrough SOT: assets/chapters/chapter_21.md
 
 === 00024336 [PLATE]
-fd2_play_chapter_intro_sprite_slideshow — chapter 21 隱藏關 unlock cinematic slideshow (0x65 frames = 101 sprites).
+fd2_play_chapter_21_hidden_stage_unlock_cinematic @ 0x24336  (1 caller)
 
-Caller: fd2_chapter_21_end @ 0x240FA (call site 0x242C9), only after the 6-item collection unlock (items 0xD1..0xD6) that grants the sky key (item 100), and after dialog pages 7/8/9.
+Cinematic of the chapter-21 hidden stage unlock. Its only caller,
+fd2_chapter_21_end, plays it after giving the party ITEM_SKY_KEY and
+showing dialog pages 7..9.
 
-Body:
-  __CHK(0x28);
-  fd2_pan_cursor_and_window(0xE, 8);
-  workspace = malloc(64000);
-  memmove(workspace, 0xA0000, 64000);                          // backup VGA framebuffer
-  sheet = fd2_load_dat_resource("FDOTHER.DAT", 0x22);           // sprite sheet
-  fd2_blit_indexed_sprite(sheet, 0, workspace, 0x140, -1);     // base frame
+  - pan the view window to tile (0xE, 8);
+  - malloc a SCREEN_SIZE backdrop and copy the visible screen into it;
+    load the sprite sheet FDOTHER_HIDDEN_STAGE_UNLOCK_ANIM and draw its
+    sprite 0 onto the backdrop;
+  - first phase, sprites 1..0x44: each frame copies the backdrop into
+    data_fd2_graphics_work_area_ptr, draws the sprite there, copies the
+    result to the screen, advances the palette cycle, waits 3 BIOS ticks
+    and drains the keyboard buffer;
+  - plays ANI_HIDDEN_STAGE_UNLOCK, flashes the whole palette white
+    (VGA_DAC_COMPONENT_MAX added) for 100 ms, restores it and waits 500 ms;
+  - second phase, sprites 0x45..0x64: the same frames without the palette
+    cycle;
+  - frees the backdrop and the sheet and recomposes the battle frame.
 
-  // Phase 1: sprite_idx 1..0x44 with palette cycle
-  for sprite_idx = 1; sprite_idx < 0x45; sprite_idx++:
-    memmove(data_fd2_large_game_state_buffer_ptr, workspace, 64000);
-    fd2_blit_indexed_sprite(sheet, sprite_idx, data_fd2_large_game_state_buffer_ptr, 0x140, -1);
-    memmove(0xA0000, data_fd2_large_game_state_buffer_ptr, 64000);
-    fd2_update_palette_cycle_anim();
-    fd2_wait_n_bios_ticks(3); fd2_clear_keyboard_buffer();
-
-  fd2_play_ani_file_animation_sequence(0, 0xF, 0);              // .ANI file animation
-  fd2_set_vga_palette_range_with_add(0, 0xFF, 0x3F);             // flash white
-  delay(100);
-  fd2_set_vga_palette_range_with_add(0, 0xFF, 0);                // restore
-  delay(500);
-
-  // Phase 2: sprite_idx 0x45..0x64 without palette cycle
-  for sprite_idx = 0x45; sprite_idx < 0x65; sprite_idx++:
-    memmove(data_fd2_large_game_state_buffer_ptr, workspace, 64000);
-    fd2_blit_indexed_sprite(sheet, sprite_idx, data_fd2_large_game_state_buffer_ptr, 0x140, -1);
-    memmove(0xA0000, data_fd2_large_game_state_buffer_ptr, 64000);
-    fd2_wait_n_bios_ticks(3); fd2_clear_keyboard_buffer();
-
-  free(workspace); free(sheet);
-  fd2_composite_battle_frame_zero();
+The original ends with a JMP to 0x22BB7, the end of
+fd2_cast_status_cure_spell (the shared fd2_composite_battle_frame(0) and
+register restore); here the function has its own end.
 
 === 000244b6 [PLATE]
 fd2_chapter_22_end — Chapter 22「遠古呼喚」end handler.
