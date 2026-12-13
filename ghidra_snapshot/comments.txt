@@ -8206,45 +8206,46 @@ Sole caller: fd2_cast_spell_16_dispatch_cda @ 0x22BE1 (direct CALL @ 0x22BFB). S
 System=battle (status-spell wrapper, d1b-variant).
 
 === 00022d1b [PLATE]
-cast_status_inflict_spell — STATUS-INFLICT spell (sleep / silence / freeze / paralyze on opponents). For each target, RNG-rolls a success check against level, and on success applies small HP damage + sets a status flag with a 2..5-turn timer.
+fd2_cast_status_inflict_spell @ 0x22D1B
 
-Params (5, Ghidra-named): param_1=caster, param_2=spell_id, param_3=n_targets, caster_idx (4th — actually p_targets ptr), sprite_id (5th — status field offset).
+Effect of the status-inflicting spells SPELL_POISON_STRIKE (毒擊術),
+SPELL_SILENCE (封咒術) and SPELL_PARALYZE (麻庳術), the item effects
+USE_EFFECT_SILENCE and USE_EFFECT_PARALYZE, and the SPELL_DARK_WRAITH
+summon. Plays the impact and status-overlay animations for spell_id,
+then for each target tries to inflict the status whose turn counter
+sits status_offset bytes into the target's runtime_char. The status
+lands only when all of these hold:
+  - the target does not have it yet (the counter is 0);
+  - the target's job is neither JOB_MECH nor JOB_UNKNOWN;
+  - one RNG draw gives signed rng % 100 below
+    STATUS_INFLICT_CHANCE_PERCENT (0x22DBA-0x22DCE).
+When it lands, the target takes fd2_apply_damage_and_award_xp damage
+with base STATUS_INFLICT_DAMAGE_BASE (shown in the white damage
+digits), a second RNG draw sets the counter to 2..5 turns (signed
+rng % 4 + 2, 0x22DED-0x22E01), and 8 * level pending XP is credited.
+Otherwise the miss indicator is shown; a target that already has the
+status or has an immune job draws no RNG.
 
-Body (CHK(0x28), 88 inst, 13 BB):
-  fd2_animate_spell_impact_per_target(caster, spell_id, n_targets, p_targets);
-  fd2_animate_status_effect_overlay_flicker(caster, spell_id, n_targets, p_targets);
-  for target_iter = 0..n_targets-1:
-    target_id = p_targets[target_iter];
-    target = &runtime_char_array[target_id];
-    if (target->pSprite_state[sprite_id - 2] == 0):                                       // not already afflicted
-      job_id = target->bJob_id;
-      if (job_id == 0x19 || job_id == 0x1A): goto MISS;                                    // boss / immune class
-      fd2_advance_rng_state();
-      if ((rng_state % 100) > 0x31):                                                       // ~50% miss chance (rng > 49)
-        goto MISS;
-      damage = fd2_apply_damage_and_award_xp(target_id, 10);                               // small bonus damage (10 HP)
-      fd2_show_damage_number(damage, 0x5E='^', target_id);
-      fd2_advance_rng_state();
-      target->pSprite_state[sprite_id - 2] = (rng_state % 4) + 2;                          // status timer 2..5 turns
-      pending_xp_credit += target->pStatus_flags_block[0] * 8;                              // XP credit 8x (highest reward)
-    else MISS:
-      fd2_show_miss_indicator(target_id);
+status_offset is a byte offset into runtime_char, not a status_slot
+index: callers pass offsetof(runtime_char, status_turns) plus
+STATUS_POISON, STATUS_PARALYSIS or STATUS_SILENCE (0x25, 0x26, 0x27).
+The original adds it to the record address (0x22D9F-0x22DA3) and
+keeps the result for both the test and the write, so the counter is
+reached through status_turn = (uint8 *)target + status_offset.
 
-  fd2_composite_battle_frame(0);
-  if (spell_aoe_target_count != 0):
-    fd2_animate_spell_projectile_paths();
+caster_idx is never read here and spell_id only picks the animations:
+both are only passed on to the two animation functions.
 
-Note: Like cast_status_cure_spell, the `pSprite_state[sprite_id - 2]` accesses status flag bytes at runtime_char +0x02 + (sprite_id - 2). Ghidra's struct labels this region pSprite_state but its actual semantics is status flags / sprite state.
+The original ends by jumping into fd2_cast_speed_boost_spell at
+0x22A7B (its fd2_animate_spell_projectile_paths call) when
+data_fd2_battle_spell_aoe_count_and_fx_queue_idx is not 0, and
+otherwise straight to the shared POP/RET tail at 0x22BBE (inside
+fd2_composite_battle_frame_zero); both are compiler tail merging,
+written here as an ordinary end of function.
 
-Body alt-entry / class 3 (shared tail epilogue):
-  This fn does NOT have its own projectile-paths CALL or POP/RET; it reaches them via fd2_cast_speed_boost_spell @ 0x22997. After the loop + fd2_composite_battle_frame(0): at 0x22E36 the AoE==0 case (CMP spell_aoe_target_count,0 / JZ) jumps straight to the shared POP/RET epilogue at 0x22BBE; otherwise at 0x22E3C this fn UNCONDITIONALLY JMPs into speed_boost's tail at 0x22A7B (offset +0xE4 from speed_boost's 0x22997 entry, PAST speed_boost's per-target loop which exits at 0x22A71) to reuse its fd2_animate_spell_projectile_paths() CALL @ 0x22A7B, which then falls through to JMP 0x22BBE (0x22A80) into the same shared epilogue. Confirmed by xrefs: get_xrefs_to(0x22A7B) = only From 0x22E3C in this fn; get_xrefs_to(0x22D78) = none (nothing jumps into this fn's body). What is shared is the projectile-paths tail + POP/RET epilogue, NOT a per-target apply loop. See speed_boost plate @ 0x22997.
-
-Callers (3 fns):
-  fd2_apply_use_effect_dispatch @ 0x20C6F (effects E / 麻痺術 and 0x16 / 封咒術)
-  fd2_cast_status_spell_via_d1b @ 0x22CDA (wrapper delegate)
-  fd2_execute_summon_spell_cast @ 0x27FC9 (summon combo)
-
-System=battle (status-affliction spell worker).
+Callers: fd2_apply_use_effect_dispatch (0x20E87),
+fd2_cast_status_inflict_spell_wrapper (0x22D12),
+fd2_execute_summon_spell_cast (0x28664, 0x28686, 0x286A8).
 
 === 00022e41 [PLATE]
 spell_handler_id_27_via_status_d1b_effect_26 — dispatch entry for spell_id 0x1B (27), shares the tail of 0x22BE1.

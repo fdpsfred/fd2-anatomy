@@ -1819,8 +1819,13 @@
     var HASH:5f3b538f3b:1 | /undefined1 | target_job_id
 00022cbf | 0x1b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_spell_1a_dispatch(int caster_unit_id, int num_targets, int target_id_array)
 00022cda | 0x41 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_status_inflict_spell_wrapper(uint caster_idx, uint status_spell_id, uint target_count, int p_target_array, int status_byte_offset)
-00022d1b | 0x126 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_status_inflict_spell(uint caster_unit_id, uint spell_id, uint num_targets, uint target_id_array, int status_byte_offset)
-    var Stack[-0x14]:4 | /uint | target_iter
+00022d1b | 0x126 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_status_inflict_spell(uint caster_idx, uint spell_id, uint target_count, uint target_idx_array, uint status_offset)
+    var EAX:4 | /undefined4 | call_result
+    var EBP:4 | /undefined4 | status_turn
+    var ESI:4 | /undefined4 | target_idx_ptr
+    var HASH:3f3de7d165:4 | /undefined4 | char_array
+    var HASH:5f04e3a62f:1 | /undefined1 | target_idx
+    var Stack[-0x14]:4 | /int | i
 00022e41 | 0x1b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_spell_1b_dispatch(int caster_unit_id, int num_targets, int target_id_array)
 00022e5c | 0x9a | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_game_over_sequence(void)
     var EAX:4 | /uint | sprite_sheet
