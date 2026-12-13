@@ -91,17 +91,28 @@ void fd2_set_bgm_track_with_fade(uint32 /* enum bgm_track */ track_id,
 }
 
 /* ----------------------------------------------------------------
- * fd2_load_status_effect_sfx @ 0x1d4cb (6 callers)
+ * fd2_load_status_effect_sfx @ 0x1D4CB (5 callers, 6 call sites)
  *
- * Load the status-effect / spell SFX sample bank (FDOTHER.DAT
- * entry 0x50) into data_fd2_audio_status_effect_sfx_handle_ptr.
- * fd2_play_sfx_with_handle plays from this base; the matching
- * fd2_stop_and_free_status_effect_sfx releases it after the
- * animation finishes.
+ * Loads the spell-effect SFX bank (FDOTHER.DAT resource
+ * FDOTHER_SPELL_SFX_BANK) and keeps it in
+ * data_fd2_audio_status_effect_sfx_handle_ptr, the bank the spell
+ * animations pass to fd2_play_sfx_with_handle;
+ * fd2_stop_and_free_status_effect_sfx frees it again.
  *
- * Cdecl, void(void). The handle is cleared to 0 first, then set
- * to the loader's return value. The binary's __CHK(0x10)
- * stack-probe prologue is compiler-injected and not source.
+ * Callers: fd2_spell_selection_menu_main, fd2_apply_use_effect_dispatch,
+ * fd2_execute_ai_offensive_spell, fd2_cast_screen_wide_spell_with_fade
+ * (twice) and fd2_execute_summon_spell_cast.
+ *
+ * The pointer is cleared to 0 before the call and then overwritten with
+ * the loader's result; nothing reads the 0 in between (0x1D4D5,
+ * 0x1D4F0), but the store is kept because the original has it. The old
+ * buffer argument is a literal 0, not the pointer's current value, so a
+ * bank still loaded is not freed by this call: callers that load twice
+ * without freeing leave the first buffer allocated (0x1D4E1). A failed
+ * load ends the program inside fd2_load_dat_resource.
+ *
+ * No parameters. The original leaves the loaded pointer in EAX, but no
+ * caller reads it, so the rebuild returns void.
  * ---------------------------------------------------------------- */
 void fd2_load_status_effect_sfx(void)
 {
