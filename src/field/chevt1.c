@@ -491,25 +491,24 @@ void fd2_chapter_event_handler_09__ch3_char_cond(uint32 event_arg)
 
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_0b__ch4_dialog @ 0x34565
- *   — Chapter 4 turn-event slot 0 (triggered at turn 4 / phase 1),
- *     dispatched as idx 0x0B of the per-event handler table at 0x51B91.
  *
- * The simplest dialog-only beat in the group: a straight-line, no-branch
- * sequence with no RNG, no numeric computation, and no CALL-return value
- * used. Portrait set 2 reloads, then dialog page 2 is shown.
+ * Chapter 4 turn event (turn 4, end of the player turn): create the
+ * characters of spawn group 2, then show dialog page 2. No branches and
+ * no return value; neither call's return value is used.
  *
- * void __cdecl(uint event_arg) per the dispatch table at 0x51B91
- * (1-arg uniform cdecl); the body never reads the arg. EBX is not
- * touched; the __CHK(0x28) stack-probe prologue is compiler-injected
- * and omitted here.
+ * Runs as idx 0x0B of the per-event handler table at 0x51B91, which
+ * calls every handler with one argument; this handler never reads it.
+ * A spawn group is the set of the chapter's spawn records carrying that
+ * group number; dialog pages are pages of the chapter's own text, drawn
+ * straight to the screen. Page 2 is spoken by runtime_char slots
+ * 0x18..0x1B.
  *
- * In the original binary this handler prepares its own 8 PUSHes (page=2
- * plus the fixed dialog geometry) and then JMPs into handler_09's shared
- * tail at 0x3452F (PUSH data_fd2_current_chapter_text_ptr; CALL fd2_display_dialog_scene;
- * ADD ESP,0x24; RET); reproduced here as the inline call for Layer-2
- * equivalence.
- *
- * Walkthrough SOT: chapters/chapter_04.md
+ * In the original the function ends at 0x34592: after pushing the last
+ * eight arguments of the dialog call it jumps to 0x3452F in
+ * fd2_chapter_event_handler_09__ch3_char_cond, which pushes the text
+ * pointer, makes the call, removes the nine arguments and returns. The
+ * compiler merges the identical tails of the handlers of this file; the
+ * source writes every handler in full.
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_0b__ch4_dialog(uint32 event_arg)
 {
