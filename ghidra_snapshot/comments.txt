@@ -7261,51 +7261,43 @@ Params: caster_unit_id, num_targets, target_id_array.
 System=battle (spell dispatch with shared-tail).
 
 === 00021548 [PLATE]
-cast_earthquake_spell_with_screen_shake — 地震 spell (全螢幕震動 + tile-map offset + SFX 連發 + per-target damage).
+fd2_cast_earthquake_spell_with_screen_shake @ 0x21548
 
-Body (CHK(0x6c), 249 inst, 31 BB):
-  Watcom prologue: PUSH EBX/ESI/EDI/EBP + large stack frame
-  Copy 9 × 4B earthquake_shake_params @ 0x52096 onto stack (split into shake_offset_arr[24] for X-offsets and tile_offset_y_arr[3] for Y-offsets).
-  Snapshot _battle_scene_snapshot pointer; fd2_convert_battle_tiles_to_24px();
-  spell_aoe_target_count = 0; fd2_deduct_caster_mp(caster, spell_id);
-  Allocate 4 work buffers (64000B + 0x25680 + 0x25680 + 0x4000); on any malloc fail → printf("Out of memory at Earth Quack !!\n") + exit().
-  Build tile_table[map_height_tiles × 0x40] of base+attr*0x240+6 addresses from _battle_scene_snapshot.
+Shared worker of 碎岩術, 地震術 and 裂地術 (spell ids 0xA-0xC; the
+handler of 0xA calls it, those of 0xB and 0xC play a pre-cast effect
+first and join that call): deducts the caster's MP, shakes the battle
+view, then applies the spell to every target.
 
-  Slow shake (3 iterations, large displacement):
-    for i in 0..2:
-      _large_game_state_buffer = ptr_buf
-      fd2_blit_scaled_tile_map_view(view_window_max_x*0x600 + window_origin_x*0xC00 + shake_X[i],
-                                     view_window_max_y*0x600 + window_origin_y*0xC00 + shake_Y[i],
-                                     scale[i], tile_table)
-      fd2_blit_rectangle(buf_alloc[i] + 0x8088, 0x1C8, large_game_state_buffer + 0x504, 0x140, 0x138, 0xC0)
-      _large_game_state_buffer = buf_alloc[i]
-      for chr in 0..party_member_count-1: if !(runtime_char_array[chr].bFlags & 1) fd2_paint_char_sprite_at_world_pos(chr)
+While the shake runs, the battle scene tile sheet is replaced by an
+unpacked 24px copy (fd2_convert_battle_tiles_to_24px), and a tile
+pointer table (SCALED_TILE_TABLE_SIZE bytes) is filled with the image
+of every map tile. work_areas holds four frame buffers: the original
+work area, two newly allocated work-area sized buffers and the first
+of those again. Each of the EARTHQUAKE_SLOW_SHAKE_FRAME_COUNT slow
+frames draws the map scaled into a screen-sized buffer
+(fd2_blit_scaled_tile_map_view centred on the middle of the battle
+view, moved by src_x_offsets / src_y_offsets, with source step
+src_steps; SCALED_BLIT_FP_PIXEL is 1:1), copies the battle view of it
+into work_areas[frame] and draws the living characters there. The
+fast tremor then copies the battle view of
+work_areas[frame % EARTHQUAKE_TREMOR_CYCLE] to the screen for 0x3C
+frames, 10 ms apart, and plays sample 0xD of the status effect SFX
+bank on every 6th frame before frame 0x2B.
 
-  Fast tremor (60 iterations, SFX every 6th frame up to frame 0x2B):
-    for i in 0..0x3B:
-      if (i < 0x2B && i % 6 == 0): fd2_play_sfx_with_handle(sfx_play_handle_table, 0xD, 1);
-      fd2_blit_rectangle(0xA0504, 0x140, buf_alloc[i%4] + 0x8088, 0x1C8, 0x138, 0xC0);
-      delay(10);
+The screen-sized buffer, the two extra buffers and the unpacked tile
+sheet are freed, the original work area and tile sheet are put back
+and the battle frame is composed again. Each target then gets
+fd2_calc_magic_damage: a result of 0 shows the miss indicator, any
+other the damage number. The queued effects are played by
+fd2_animate_spell_projectile_paths after the frame is composed once
+more.
 
-  Cleanup:
-    free 4 buffers; restore _large_game_state_buffer + _battle_scene_snapshot pointers;
-    fd2_composite_battle_frame(0);
+If one of the three buffers cannot be allocated, the game prints
+"Out of memory at Earth Quack !!" and exits. The tile pointer table
+is neither checked nor freed.
 
-  Per-target damage application (loop over p_targets[0..n_targets-1]):
-    damage = fd2_calc_magic_damage(target_id, spell_id);
-    if damage == 0: fd2_show_miss_indicator(target_id);
-    else:           fd2_show_damage_number(damage, 0x5E='^', target_id);
-
-  Finale: fd2_composite_battle_frame(0); fd2_animate_spell_projectile_paths(); explicit RET at 0x2185E.
-
-Params (cdecl, 4 stack args): caster_unit_id, spell_id, num_targets, target_id_array.
-
-Tables: earthquake_shake_params @ 0x52096 (9 × 4B = 3 sets of {X-offset, Y-offset, scale}).
-
-Direct caller (xrefs): fd2_cast_spell_0a_basic @ 0x21527 (CALL @ 0x2153F).
-Indirect: fd2_cast_spell_0b_with_prefx @ 0x2185F and fd2_cast_spell_0c_with_prefx @ 0x21A9E reach this fn via shared-tail at 0x21527 (JMP into 0x2153B). See 0x21527 plate for shared-tail anchor.
-
-System=battle (earthquake spell worker).
+The initial values of the local arrays src_x_offsets, src_y_offsets
+and src_steps are at 0x52096, 0x520A2 and 0x520AE.
 
 === 0002185f [PLATE]
 cast_spell_0b_with_prefx — dispatch entry for spell_id 0xB (11), shares the tail of 0x21527.

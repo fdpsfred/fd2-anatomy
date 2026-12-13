@@ -1667,15 +1667,20 @@
 000214ad | 0x7a | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_execute_offensive_single_target_spell_id_9(uint caster_idx, uint target_count, uchar * target_idx_array)
     var EAX:4 | /undefined4 | damage
 00021527 | 0x21 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_cast_spell_0a_basic(int caster_unit_id, int num_targets, byte * target_id_array)
-00021548 | 0x317 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_earthquake_spell_with_screen_shake(uint caster_unit_id, uint spell_id, uint num_targets, byte * target_id_array)
-    var Stack[-0x14]:4 | /uint * | orig_battle_scene_snapshot
-    var Stack[-0x1c]:8 | /ushort[4] | tile_attr_buf
-    var Stack[-0x28]:12 | /int[3] | tile_offset_y_arr
-    var Stack[-0x40]:24 | /byte[24] | shake_offset_arr
-    var Stack[-0x44]:4 | /uint * | buf_2_alloc
-    var Stack[-0x48]:4 | /uint * | buf_3_alloc
-    var Stack[-0x4c]:4 | /uint * | buf_1_alloc
-    var Stack[-0x50]:4 | /uint | orig_large_game_state_buffer
+00021548 | 0x317 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_earthquake_spell_with_screen_shake(uint caster_idx, uint spell_id, uint target_count, uchar * target_idx_array)
+    var EAX:4 | /undefined4 | screen
+    var EAX:4 | /undefined4 | tile_table
+    var EBX:4 | /undefined4 | i_or_damage
+    var ESI:4 | /undefined4 | j
+    var ESI:4 | /undefined4 | frame_or_target
+    var ESI:4 | /undefined4 | target_idx_ptr
+    var HASH:3fe4a9f663:4 | /undefined4 | saved_tile_gfx
+    var Stack[-0x14]:4 | /void * | saved_tile_gfx_slot
+    var Stack[-0x1c]:8 | /fd2/battle/tile_info | tile
+    var Stack[-0x28]:12 | /int[3] | src_y_offsets
+    var Stack[-0x34]:12 | /int[3] | src_x_offsets
+    var Stack[-0x40]:12 | /int[3] | src_steps
+    var Stack[-0x50]:16 | /uint[4] | work_areas
 0002185f | 0x3b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_spell_0b_with_prefx(int caster_unit_id, int num_targets, byte * target_id_array)
 0002189a | 0x113 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_rising_pre_cast_effect(int caster_idx, int radius, int radius_step)
     var EAX:4 | /undefined4 | tile_y
