@@ -1497,7 +1497,7 @@
     var ESI:4 | /uint | row
 0001f73f | 0xdf | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_display_cinematic_image_with_fade(uint image1_idx, uint palette_idx, uint src_buf, int row_idx)
     var EAX:4 | /uint | fb_ret
-    var EAX:4 | /uint | image_data
+    var EAX:4 | /uint | image_buf
     var EAX:4 | /uint | stage2_src
 0001f81e | 0x86 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_load_and_fade_in_cinematic_image(ani_animation anim_idx, uint per_frame_delay, uint palette_idx)
     var EBX:4 | /undefined4 | subtract

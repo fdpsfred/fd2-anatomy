@@ -6022,22 +6022,38 @@ The sole caller, fd2_open_tactical_overview_zoom, passes its zoom level
 tactical overview are 3 x 3 or 2 x 2 pixels.
 
 === 0001f73f [PLATE]
-Two-stage cinematic image display with palette transitions.
-Stage 1 -- Loads + shows full-screen image:
-  fd2_play_palette_fade_to_black (drop current screen to black), clear 64000B framebuffer at 0xA0000,
-  load FDOTHER.DAT[param_2] palette into _vga_palette_data, load FDOTHER.DAT[param_1] sprite,
-  rle_blit_sprite to 0xA0000 (full-screen 320-stride), fd2_play_palette_fade_in (ramp from black
-  to full to reveal the blit), wait 1 + 6 BIOS ticks (~7*55ms = ~385ms hold at full brightness),
-  fade to black again.
-Stage 2 -- Loads FDOTHER.DAT[0x65] palette into _vga_palette_data, then fd2_blit_rectangle copies a
-  320x200 (one full screen) window from (param_3 + image_idx*320) with src stride 320 to 0xA0000,
-  fd2_play_palette_fade_in reveals it.
-Param layout: param_1=stage1 image idx (FDOTHER.DAT entry), param_2=stage1 palette idx,
-  param_3=stage2 SOURCE BUFFER BASE POINTER (the caller's malloc'd scroll-panel buffer; NOT an x
-  offset despite any earlier label), image_idx=stage2 start row (multiplied by 320 stride to index
-  into param_3). The blit thus shows the caller's panel scrolled to image_idx.
-Sole caller: fd2_title_attract_and_main_menu, called at 0x1fbaf (two scroll-loop sites:
-  image_idx==0x1C2 with image 0x64/pal 99, and image_idx==0x0A with image 0x4B/pal 0x4C).
+fd2_display_cinematic_image_with_fade @ 0x1F73F  (1 caller)
+
+Two-stage full-screen image display with palette fades, used by the title
+attract scroll sequence.
+
+Stage 1 -- a full-screen FDOTHER.DAT image:
+  fade the current screen to black, clear the whole VGA screen to color
+  0, load palette FDOTHER.DAT[palette_idx] into
+  data_fd2_vga_palette_data_ptr (the old palette buffer is freed by the
+  loader), load the RLE image FDOTHER.DAT[image1_idx] into a new buffer,
+  draw it without color remapping at the top-left of the screen, fade in, hold for
+  1 + 6 BIOS ticks (about 385 ms), then fade to black again.
+
+Stage 2 -- one screenful of the caller's scroll panel:
+  load the scroll-panel palette FDOTHER_ATTRACT_SCROLL_PALETTE, copy a
+  SCREEN_WIDTH x SCREEN_HEIGHT window starting at row row_idx of the
+  panel buffer (both pitches SCREEN_PITCH) to the screen, and fade in.
+
+Params:
+  image1_idx  - stage-1 RLE image entry of FDOTHER.DAT.
+  palette_idx - stage-1 palette entry of FDOTHER.DAT.
+  src_buf     - base address of the caller's 320-pitch scroll-panel
+                buffer.
+  row_idx     - first panel row shown in stage 2 (the panel scroll
+                position).
+
+The stage-1 image buffer is never freed and its pointer is not kept
+(0x1F78A-0x1F7A3).
+
+Sole caller: fd2_title_attract_and_main_menu (two scroll-row sites:
+  row 0x1C2 with FDOTHER_ATTRACT_OPENING_IMAGE, and row 0x0A with
+  FDOTHER_ATTRACT_CLOSING_IMAGE).
 
 === 0001f81e [PLATE]
 fd2_load_and_fade_in_cinematic_image @ 0x1F81E
