@@ -588,94 +588,76 @@ void fd2_render_party_roster_with_item_stat_preview(uint32 candidate_count,
 /* ----------------------------------------------------------------
  * fd2_render_save_slot_grid @ 0x30437  (1 caller)
  *
- * Render the 4-slot SAVE-SLOT grid — per slot a "Slot N" header plus a
- * chapter intro-icon + chapter title (or a single "EMPTY" sentinel
- * sprite), with the selected slot drawn in the selected text colour.
- * Reads the decrypted FD2.SAV buffer to obtain each slot's stored
- * chapter id.
+ * Draws the SAVE_SLOT_COUNT rows of the save / load slot picker. Sole
+ * caller: fd2_save_slot_selector_ui @ 0x30550, from two call sites: once
+ * into its compose buffer when the picker opens (0x305FD) and once onto
+ * the screen (SCREEN_BASE) after every cursor move (0x306CF).
  *
- * Sole caller: fd2_save_slot_selector_ui @ 0x30550 (the slot picker
- * shared by both the save and load flows), which passes the current
- * cursor index, the compose target surface, and the decrypted SAV buf.
+ * highlight_slot is the caller's cursor: that row is drawn with glyph
+ * fill DIALOG_TEXT_SELECTED_FILL_COLOR, the others with
+ * DIALOG_TEXT_FILL_COLOR. surface_offset is the top-left of the
+ * SCREEN_PITCH-wide target. sav_decrypted_buf is the decrypted FD2.SAV
+ * buffer; row n reads the chapter byte of slot record n
+ * (save_slot_record at SAVE_SLOT_AREA_OFFSET + n * SAVE_SLOT_SIZE).
  *
- * Per slot (slot_iter = 0..3):
- *   slot_base    = sav_decrypted_buf + 0x312B + slot_iter*0xA28
- *   fill_color = (slot_iter == highlight_slot) ? 0xC9 : 0xCD
- *   display_slot_number @ [0x53AE1] = slot_iter + 1   // 1-indexed, used
- *                                                     // by the dialog VM
- *                                                     // literal-number op
- *   row_off      = surface_offset + (slot_iter*0x13 + 0x77)*0x140
- *
- *   // "Slot N" header (FDTXT page 0x225):
- *   fd2_display_dialog_scene(all_game_text, 0x225, row_off + 0x0A,
- *                            0x140, fill_color, 0x4C, 0, 0, 0)
- *
- *   chapter_id = slot_base[0xA00]                     // 0xFF = empty slot
- *   if (chapter_id != 0xFF):
- *     // chapter intro icon (page = chapter_id + 0x202):
- *     fd2_display_dialog_scene(all_game_text, chapter_id + 0x202,
- *                              row_off + 0x28, 0x140, fill_color,
- *                              0x4C, 0, 0, 0)
- *     // shared tail renders the chapter title (page = chapter_id + 0x226)
- *     // at row_off + 0x82
- *   else:
- *     // shared tail renders "EMPTY" sprite (page 0x202) at row_off + 0x58
- *
- *   // shared tail call:
- *   fd2_display_dialog_scene(all_game_text, tail_page, tail_pos,
- *                            0x140, fill_color, 0x4C, 0, 0, 0)
- *
- * Save-slot binary layout (per slot, 0xA28 bytes); the chapter byte sits
- * at +0xA00 after the 0xA00-byte per-slot map_terrain dump. SAV header =
- * 0x312B, 4 slots x 0xA28.
- *
- * void __cdecl. EBX/ESI/EDI/EBP callee-saved; the __CHK(0x38) stack-probe
- * prologue is compiler-injected and omitted here. tail_page/tail_pos are
- * the shared third dialog call: in the chapter branch they are the title;
- * in the empty branch they are the "EMPTY" sentinel.
+ * Row n has its top at y = 0x77 + n * 0x13 and shows, all in FDTXT
+ * entry 0 (data_fd2_all_game_text_ptr):
+ *   - the slot number n + 1 at x = 0x0A: page GAME_TEXT_SAVE_SLOT_NUMBER
+ *     prints data_fd2_dialog_last_action_value_param through
+ *     DIALOG_OP_EMBED_NUMBER;
+ *   - an empty slot (chapter byte SAVE_SLOT_EMPTY): the text
+ *     GAME_TEXT_NO_SAVE_RECORD at x = 0x58;
+ *   - otherwise the chapter title (page chapter_id +
+ *     GAME_TEXT_CHAPTER_TITLE_BASE) at x = 0x28 and the place name (page
+ *     chapter_id + GAME_TEXT_CHAPTER_SUBTITLE_BASE) at x = 0x82.
  * ---------------------------------------------------------------- */
 void fd2_render_save_slot_grid(uint32 highlight_slot, uint32 surface_offset,
                                uint8 *sav_decrypted_buf)
 {
     uint32 slot_iter;
-    uint8 *slot_base;
-    uint8  fill_color;
-    uint32 row_off;
+    save_slot_record *slot;
+    uint32 fill_color;
+    uint32 slot_row_off;
+    uint32 row_pos;
     uint32 chapter_id;
-    uint32 tail_page;
-    uint32 tail_pos;
 
     for (slot_iter = 0; (int32)slot_iter < (int)SAVE_SLOT_COUNT; slot_iter++) {
-        slot_base = sav_decrypted_buf + SAVE_SLOT_AREA_OFFSET + slot_iter * SAVE_SLOT_SIZE;
+        slot = (save_slot_record *)(sav_decrypted_buf + SAVE_SLOT_AREA_OFFSET
+                                    + slot_iter * SAVE_SLOT_SIZE);
 
         if (slot_iter == highlight_slot) {
             fill_color = DIALOG_TEXT_SELECTED_FILL_COLOR;
         } else {
             fill_color = DIALOG_TEXT_FILL_COLOR;
         }
+        slot_row_off = slot_iter * 0x13;  /* before the value store, as at 0x30451 */
         data_fd2_dialog_last_action_value_param = slot_iter + 1;
 
-        row_off = surface_offset + (slot_iter * 0x13 + 0x77) * 0x140;
-
+        /* row_pos is assigned inside the argument list: the original
+         * computes it after pushing the later arguments (0x3046B). */
         fd2_display_dialog_scene(
-            (uint32)data_fd2_all_game_text_ptr, GAME_TEXT_SAVE_SLOT_NUMBER, row_off + 0xa,
+            (uint32)data_fd2_all_game_text_ptr, GAME_TEXT_SAVE_SLOT_NUMBER,
+            (row_pos = surface_offset + (slot_row_off + 0x77) * SCREEN_PITCH) + 0xa,
             SCREEN_PITCH, fill_color, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
 
-        chapter_id = (uint32)slot_base[offsetof(save_slot_record, chapter_id)];
+        chapter_id = (uint32)slot->chapter_id;
         if (chapter_id == SAVE_SLOT_EMPTY) {
-            tail_pos = row_off + 0x58;
-            tail_page = GAME_TEXT_NO_SAVE_RECORD;
+            fd2_display_dialog_scene(
+                (uint32)data_fd2_all_game_text_ptr, GAME_TEXT_NO_SAVE_RECORD, row_pos + 0x58,
+                SCREEN_PITCH, fill_color, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
         } else {
             fd2_display_dialog_scene(
                 (uint32)data_fd2_all_game_text_ptr, chapter_id + GAME_TEXT_CHAPTER_TITLE_BASE,
-                row_off + 0x28, SCREEN_PITCH, fill_color, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
-            tail_pos = row_off + 0x82;
-            tail_page = chapter_id + GAME_TEXT_CHAPTER_SUBTITLE_BASE;
+                row_pos + 0x28, SCREEN_PITCH, fill_color, DIALOG_TEXT_SHADOW_COLOR,
+                DIALOG_TEXT_BG_NONE, 0, 0);
+            /* The original reads the chapter byte again after the call
+             * (0x3053E) instead of reusing chapter_id. */
+            fd2_display_dialog_scene(
+                (uint32)data_fd2_all_game_text_ptr,
+                (uint32)slot->chapter_id + GAME_TEXT_CHAPTER_SUBTITLE_BASE,
+                row_pos + 0x82, SCREEN_PITCH, fill_color, DIALOG_TEXT_SHADOW_COLOR,
+                DIALOG_TEXT_BG_NONE, 0, 0);
         }
-
-        fd2_display_dialog_scene(
-            (uint32)data_fd2_all_game_text_ptr, tail_page, tail_pos,
-            SCREEN_PITCH, fill_color, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_NONE, 0, 0);
     }
 }
 
