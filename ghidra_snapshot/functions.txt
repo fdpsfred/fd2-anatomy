@@ -850,13 +850,16 @@
     var EAX:4 | /uint | fb_or_tick
     var EDI:4 | /uint | panel_off
     var ESI:4 | /uint | last_tick
-00018c6d | 0x11f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_mini_char_status_panel(uint param_1, uint param_2, uint param_3)
+00018c6d | 0x11f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_mini_char_status_panel(uint buf, uint stride, uint char_idx)
     var EAX:4 | /uint | bg_sprite_addr
     var HASH:3f2291acf5:4 | /uint | rt_chars
     var HASH:5f6f49b96b:2 | /ushort | hp_cur
     var HASH:5f7118f4df:2 | /ushort | mp_max
     var HASH:5fa77b9cc4:2 | /ushort | mp_cur
     var HASH:5fe9c08e46:2 | /ushort | hp_max
+    var Stack[-0x14]:4 | /undefined4 | hp_max_spill
+    var Stack[-0x18]:4 | /undefined4 | mp_cur_spill
+    var Stack[-0x1c]:4 | /undefined4 | mp_max_spill
 00018d8c | 0x320 | __cdecl | USER_DEFINED | 0x0 | - | - | inline_action_result __cdecl fd2_player_inline_action_menu_dispatch(int char_idx, int * pSlot_disable_arr, int have_moved)
     var AL:1 | /byte | weapon_id
     var DF:1 | /byte | loop_dir_flag
