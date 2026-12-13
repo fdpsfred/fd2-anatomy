@@ -105,24 +105,26 @@
     var EBX:4 | /fd2/common/runtime_char * | roster_entry
     var EDI:4 | /fd2/common/runtime_char * | unit
     var ESI:4 | /int | roster_idx
-000115b6 | 0x231 | __cdecl | USER_DEFINED | 0x0 | - | - | target_select_result __cdecl fd2_wait_for_action_target_input(target_select_mode mode, uint n_options, byte * pTarget_array)
-    var AL:1 | /byte | current_target_or_job
-    var AL:1 | /byte | scancode_byte
+000115b6 | 0x231 | __cdecl | USER_DEFINED | 0x0 | - | - | target_select_result __cdecl fd2_wait_for_action_target_input(target_select_mode mode, uint n_candidates, uchar * candidates)
+    var AL:1 | /byte | job_byte
+    var AL:1 | /byte | scancode
+    var BL:1 | /fd2/common/job_id | job
     var EAX:4 | /uint | scancode_or_pos
-    var EAX:4 | /uint | tmp_y
-    var EAX:4 | /uint | immunity
-    var EAX:4 | /uint | pMove_cost_table
-    var EBX:4 | /uint | char_iter
+    var EAX:4 | /uint | unit_pos_y
+    var EAX:4 | /uint | is_flying
+    var EAX:4 | /byte * | move_cost
+    var EBX:4 | /uint | i
     var ECX:4 | /uint | tmp_ecx
     var EDX:4 | /uint | tmp_edx_char_ptr
     var EDX:4 | /uint | edx_dump
-    var ESI:4 | /uint | target_iter
-    var Stack[-0x14]:1 | /byte | found_target_flag
-    var Stack[-0x18]:4 | /uint | self_idx_in_mode6
-    var Stack[-0x1c]:4 | /uint | anim_phase_ref
-    var Stack[-0x1f]:1 | /byte | tile_attr_byte
-    var Stack[-0x24]:4 | /uint | tile_attr_buf
-    var ZF:1 | /byte | target_invalid
+    var ESI:4 | /uint | candidate_idx
+    var HASH:5fe16ce0a6:1 | /byte | char_idx
+    var HASH:79f866e04d1:1 | /bool | occupied
+    var Stack[-0x14]:1 | /bool | occupied_slot
+    var Stack[-0x18]:4 | /uint | teleport_char_idx
+    var Stack[-0x1c]:4 | /uint | scan_range
+    var Stack[-0x24]:8 | /fd2/battle/tile_info | tile
+    var ZF:1 | /byte | rejected
 000117e7 | 0x2c1 | __cdecl | USER_DEFINED | 0x0 | - | - | play_loop_result __cdecl fd2_game_main_loop(void)
     var AL:1 | /byte | scancode_byte
     var EAX:4 | /uint | frame_or_tmp
