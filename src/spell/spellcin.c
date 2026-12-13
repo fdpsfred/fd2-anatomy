@@ -1107,7 +1107,7 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
         (uint32)data_fd2_string_resource_filename_figani_dat,
         pCaster_figani_b, portrait_x3 + FIGANI_SHEET_CAST);
     data_fd2_audio_figani_sfx_bank_buf_ptr =
-        (uint8 *)(fd2_load_figani_sfx_bank(pCaster_figani_b));
+        fd2_load_figani_sfx_bank((anim_sheet *)pCaster_figani_b);
 
     fd2_play_palette_fade_to_black();
 

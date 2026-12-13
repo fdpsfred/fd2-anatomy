@@ -269,42 +269,45 @@ void fd2_play_sfx_sample_from_bank(uint32 bank_ptr, uint32 sfx_id,
 }
 
 /* ----------------------------------------------------------------
- * fd2_load_figani_sfx_bank @ 0x2bc9a (3 callers)
+ * fd2_load_figani_sfx_bank @ 0x2BC9A
  *
- * Translate a FIGANI header's SFX-bank reference byte (figani_data[+4])
- * into an FDOTHER.DAT entry index, then load that entry as the
- * animation's SFX bank. Returns the loaded buffer pointer, or 0 when
- * figani_data is NULL or has no SFX-bank reference (byte == 0).
+ * Load the SFX bank of a FIGANI.DAT pose sheet. The sheet's
+ * sfx_bank_id (1-based, 0 = no bank) is translated through the local
+ * array fdother_index into an FDOTHER.DAT resource index (0x30-0x35, the
+ * six FIGANI SFX banks), and that resource is loaded into a fresh heap
+ * buffer.
+ * Returns the buffer, or 0 when pose_sheet is NULL or its sfx_bank_id
+ * is 0. The caller stores the result in
+ * data_fd2_audio_figani_sfx_bank_buf_ptr (or the defender-side
+ * data_fd2_audio_figani_sfx_bank_defender_buf_ptr), plays the per-frame
+ * sounds from it and frees it after the cinematic.
  *
- * Translation table: the binary copies the 6-byte
- * data_fd2_audio_figani_sfx_bank_fdother_index_lut (0x525D6) onto the
- * stack (MOVSD+MOVSW into an 8-byte local) and indexes it 1-based:
- *   fdother_idx = lut[sfx_id_byte - 1]
- * Reproduced verbatim here via an 8-byte local + memcpy of 6 bytes so
- * the bounded-buffer / 1-based-index behaviour is preserved exactly.
+ * The initial value of fdother_index is the 6 bytes at 0x525D6, copied
+ * into the frame on entry (MOVSD + MOVSW at 0x2BCB6-0x2BCB7; the array
+ * occupies 8 bytes of the frame). The index has no bound check:
+ * sfx_bank_id 7 or 8 reads the two unwritten frame bytes after the array,
+ * larger ids read the stack beyond it.
  *
- * Cdecl, uint32(uint32). The binary's __CHK(0x20) stack-probe prologue
- * and the unused PUSH/POP ESI/EDI register reservation are
- * compiler-injected and not source. The return pointer is stored by
- * each caller into data_fd2_audio_figani_sfx_bank_buf_ptr (0x54117)
- * and freed by the caller after the cinematic.
+ * Args (cdecl, 1x on stack; the caller pops it):
+ *   pose_sheet -- FIGANI.DAT pose sheet, or NULL
+ *
+ * Callers: fd2_execute_special_attack_skill (0x27A24),
+ *   fd2_play_figani_char_intro_animation (0x288CF),
+ *   fd2_play_full_combat_cinematic (0x28E42 attacker, 0x28E53 defender).
  * ---------------------------------------------------------------- */
-uint32 fd2_load_figani_sfx_bank(uint32 figani_data)
+uint8 *fd2_load_figani_sfx_bank(anim_sheet *pose_sheet)
 {
-    uint8  idx_lut[8];
-    uint8  sfx_id_byte;
-    uint32 sfx_bank;
+    /* Declared first with its initial value: the original clears EDX
+     * before the array copy (0x2BCAD). */
+    uint8 *sfx_bank = 0;
+    uint8  fdother_index[6] = { 0x30, 0x31, 0x32, 0x33, 0x34, 0x35 };
 
-    memcpy(idx_lut,
-           data_fd2_audio_figani_sfx_bank_fdother_index_lut, sizeof(data_fd2_audio_figani_sfx_bank_fdother_index_lut));
-
-    sfx_bank = 0;
-    if (figani_data != 0 && *(uint8 *)(figani_data + 4) != 0) {
-        sfx_id_byte = *(uint8 *)(figani_data + 4);
-        sfx_bank = (uint32)fd2_load_dat_resource(
-            (uint32)data_fd2_string_resource_filename_fdother_dat,
-            0,
-            (uint32)idx_lut[sfx_id_byte - 1]);
+    /* sfx_bank_id tested without "!= 0": CMP byte ptr [EAX+0x4],0
+     * (0x2BCBD). */
+    if (pose_sheet != 0 && pose_sheet->sfx_bank_id) {
+        sfx_bank = (uint8 *)fd2_load_dat_resource(
+            (uint32)data_fd2_string_resource_filename_fdother_dat, 0,
+            fdother_index[pose_sheet->sfx_bank_id - 1]);
     }
     return sfx_bank;
 }

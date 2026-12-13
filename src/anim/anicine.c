@@ -256,7 +256,7 @@ void fd2_play_figani_char_intro_animation(uint32 char_idx)
     fd2_flash_char_hit_sprite((uint32)dst, char_idx);
     fd2_rle_blit_sprite((uint32)data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr,
                         0, 0x32, (uint32)dst, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
-    data_fd2_audio_figani_sfx_bank_buf_ptr = (uint8 *)(fd2_load_figani_sfx_bank(figani_buf));
+    data_fd2_audio_figani_sfx_bank_buf_ptr = fd2_load_figani_sfx_bank((anim_sheet *)figani_buf);
     fd2_play_char_intro_zoom_anim(char_idx, 1, ptr_01, ptr_01, (uint32)ptr,
                                   (uint32)dst, ptr_00);
     for (frame_iter = 0;
@@ -520,9 +520,9 @@ void fd2_play_full_combat_cinematic(uint32 attacker_idx, uint32 defender_idx)
 
     if (data_fd2_battle_scripted_cinematic_mode_or_terrain_idx == 0) {
         data_fd2_audio_figani_sfx_bank_buf_ptr =
-            (uint8 *)(fd2_load_figani_sfx_bank(att_anim_figani));
+            fd2_load_figani_sfx_bank((anim_sheet *)att_anim_figani);
         data_fd2_audio_figani_sfx_bank_defender_buf_ptr =
-            (uint8 *)(fd2_load_figani_sfx_bank(def_anim_figani));
+            fd2_load_figani_sfx_bank((anim_sheet *)def_anim_figani);
     }
     fd2_play_char_intro_zoom_anim(attacker_idx, split_screen_flag, att_silhouette,
                                   def_silhouette, (uint32)workbuf, (uint32)dst,
