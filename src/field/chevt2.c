@@ -483,60 +483,53 @@ void fd2_chapter_event_handler_39__ch26_cinematic(uint32 event_arg)
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_3a__ch26_pickup @ 0x354FE  (no direct call; via table)
  *
- * Invoked via per-event handler table @ 0x51B91, dispatch idx 0x3A (table entry
- * @ 0x51C79). A ch26 tile-pickup tile (kind>=2, consequence 0x3A) reaches this slot via the
- * tile-pickup event dispatch (data_fd2_battle_ai_post_action_consequence_table
- * [event_value]) in menufld.c -- live ch26 "choose 1 of 5 class-best weapons". Category: item pickup at cursor tile.
- * Dispatch-table signature is 1-arg cdecl (the stepping char id under the
- * tile-step ABI); this handler uses it as the pickup recipient.
+ * Chapter 26 weapon chests (choose 1 of 5): give the unit the weapon of
+ * the chest under the cursor and mark all five chests as opened. The
+ * five weapons are the local array item_ids, indexed by the chest tile's
+ * tile event number; the original copies its 5 initial bytes from
+ * 0x5274E to the frame on entry (0x3550E-0x35518) and reads only the copy.
  *
- * Effect: tile-pickup -- copy the inline 5-byte item-id lookup table (from
- * 0x5274E: { 0x1D, 0x2B, 0x33, 0x3D, 0x47 }, indexed by tile terrain class)
- * into a local, clear the keyboard buffer, load the stepping char's portrait.
- * The 5 ids are the five class-best ultimate weapons -- 0x1D 戰神戟 (knight),
- * 0x2B 魔神斧 (warrior), 0x33 風神弓 (archer), 0x3D 光之杖 (priest),
- * 0x47 魔龍爪 (samurai) -- so terrain class picks which line's ultimate weapon
- * the tile hands out.
- * If the char's inventory is full (8 usable slots) show the "inventory full"
- * dialog page 0x1E0 and slide the status screen back out. Otherwise read the
- * cursor tile's attribute, take its terrain-class byte as the table index,
- * publish the picked-up item's name page (table[idx] + GAME_TEXT_ITEM_NAME_BASE) for the dialog, show
- * the "you got [item]" dialog page 0x1A6, grant the item, slide the status
- * screen out, mark all 5 tile-event slots consumed (broad lockout), and tick
- * the tile-event animations.
+ * Runs as idx 0x3A of the per-event handler table at 0x51B91 (entry
+ * 0x51C79). fd2_handle_tile_event_interaction calls it after the player
+ * agrees to open a chest whose pickup entry is a chapter event and the
+ * prompt dialog has been closed; char_idx is the runtime_char slot index
+ * of the unit that opened it, and the chest is the tile under the
+ * battle cursor.
  *
- * Unlike the chapter-dialog handlers in this file this one renders against
- * data_fd2_all_game_text_ptr with the 0xA9F23 render buffer (a different text
- * scope from data_fd2_current_chapter_text_ptr), matching the shop / battle item dialogs.
+ * With a full inventory (INVENTORY_SLOT_COUNT occupied slots) the unit
+ * only says GAME_TEXT_BAG_FULL and the chest stays closed. Otherwise the
+ * handler reads the cursor tile, puts the item's name page
+ * (item id + GAME_TEXT_ITEM_NAME_BASE) in
+ * data_fd2_dialog_last_action_text_id_param for the embedded page of
+ * GAME_TEXT_CHEST_ITEM_FOUND, shows that page, adds the item, sets
+ * bytes 0..4 of the tile-event flags block to 1 so that none of the
+ * five chests can be opened again, and redraws the tile event
+ * animations. The dialogs use data_fd2_all_game_text_ptr and the
+ * speaker-portrait text origin, like the other chest dialogs.
  *
- * The tile-attribute read fills an 8-byte buffer; the index byte is the low
- * byte of the +2 ushort terrain_class field (0..0x1F). The lookup table is only
- * 5 entries, so only terrain classes 0..4 select a defined item; the binary
- * reads the raw frame slot for any larger index (see emit_issues 000354fe).
+ * item_ids has 5 entries and the tile event number (0..0x1F) is
+ * not range-checked: the original indexes its stack copy (0x355B6,
+ * 0x35606) with whatever the tile holds, so a tile event above 4 reads
+ * the frame bytes after the copy. The chapter 26 chests are tile events
+ * 0..4, the five entries of item_ids.
  * ---------------------------------------------------------------- */
 const uint8 data_fd2_chapter_event_handler_3a_pickup_item_id_table_inline[5] =
     { 0x1D, 0x2B, 0x33, 0x3D, 0x47 };
 
-void fd2_chapter_event_handler_3a__ch26_pickup(uint32 stepping_char_id)
+void fd2_chapter_event_handler_3a__ch26_pickup(uint32 char_idx)
 {
-    unsigned char item_id_table[5];
-    uint8 tile_read_buf[8];
-    uint8 tile_attr;
-    int usable_slots;
+    uint8 item_ids[5] = {
+        ITEM_WAR_GOD_HALBERD, ITEM_FIEND_AXE, ITEM_WIND_GOD_BOW, ITEM_LIGHT_STAFF, ITEM_DEMON_DRAGON_CLAW
+    };
+    tile_info tile;
+    uint8 tile_event;
     uint8 i;
-
-    item_id_table[0] = data_fd2_chapter_event_handler_3a_pickup_item_id_table_inline[0];
-    item_id_table[1] = data_fd2_chapter_event_handler_3a_pickup_item_id_table_inline[1];
-    item_id_table[2] = data_fd2_chapter_event_handler_3a_pickup_item_id_table_inline[2];
-    item_id_table[3] = data_fd2_chapter_event_handler_3a_pickup_item_id_table_inline[3];
-    item_id_table[4] = data_fd2_chapter_event_handler_3a_pickup_item_id_table_inline[4];
 
     fd2_clear_keyboard_buffer();
     fd2_dialog_open_speaker_portrait(
-        (uint32)data_fd2_battle_runtime_char_array_ptr[stepping_char_id].form_id);
+        (uint32)data_fd2_battle_runtime_char_array_ptr[char_idx].form_id);
 
-    usable_slots = fd2_count_occupied_inventory_slots(stepping_char_id);
-    if (usable_slots == INVENTORY_SLOT_COUNT) {
+    if (fd2_count_occupied_inventory_slots(char_idx) == INVENTORY_SLOT_COUNT) {
         fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_BAG_FULL,
                                  PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
                                  SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
@@ -545,20 +538,19 @@ void fd2_chapter_event_handler_3a__ch26_pickup(uint32 stepping_char_id)
         fd2_close_battle_dialog_with_slide_out();
     } else {
         fd2_read_tile_attribute_at_pos(data_fd2_battle_cursor_world_x,
-                                       data_fd2_battle_cursor_world_y,
-                                       (tile_info *)tile_read_buf);
-        tile_attr = tile_read_buf[2];
+                                       data_fd2_battle_cursor_world_y, &tile);
+        tile_event = (uint8)tile.tile_event;
         data_fd2_dialog_last_action_text_id_param =
-            (uint32)item_id_table[tile_attr] + GAME_TEXT_ITEM_NAME_BASE;
+            (uint32)item_ids[tile_event] + GAME_TEXT_ITEM_NAME_BASE;
         fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_CHEST_ITEM_FOUND,
                                  PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
                                  SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         fd2_paint_portrait_to_dialog_area(0);
         fd2_wait_for_input_dialog_with_blink(0);
-        fd2_add_item_to_inventory(stepping_char_id, (uint32)item_id_table[tile_attr]);
+        fd2_add_item_to_inventory(char_idx, (uint32)item_ids[tile_event]);
         fd2_close_battle_dialog_with_slide_out();
-        for (i = 0; i < 5; i = i + 1) {
-            *(uint8 *)((uint32)data_fd2_field_map_tile_event_consumed_flags_ptr + i) = 1;
+        for (i = 0; i < 5; i++) {
+            data_fd2_field_map_tile_event_consumed_flags_ptr[i] = 1;
         }
         fd2_tick_tile_event_animations();
     }
