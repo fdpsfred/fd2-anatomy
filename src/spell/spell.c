@@ -109,34 +109,56 @@ void fd2_spell_handler_id_8_via_targeted_blink(
         caster_idx, SPELL_HOLY_BOLT, target_count, (uint32)target_idx_array);
 }
 
-/* === Full screen flash family (id 4-7) === */
-
+/* ----------------------------------------------------------------
+ * Full screen flash family @ 0x21396, 0x21449, 0x21462, 0x2147B
+ *
+ * Handlers of spells 4-7 (電擊術, 落雷術, 轟雷術, 神雷術): each passes its
+ * own spell id to fd2_execute_offensive_full_screen_flash_spell, which
+ * plays the impact and flash animations, deducts the MP and applies the
+ * magic damage to every target.
+ *
+ *   caster          runtime_char index of the caster.
+ *   target_count    number of targets.
+ *   target_indices  byte array of the targets' runtime_char indices.
+ *
+ * The four bodies differ only in the spell id. The compiler merged their
+ * common tail: the handlers of SPELL_THUNDERBOLT (0x2145D),
+ * SPELL_THUNDERCLAP (0x21476) and SPELL_DIVINE_THUNDER (0x2148F) push the
+ * target array, the target count and their spell id, then jump to 0x213AA
+ * in the SPELL_SHOCK handler, which pushes the caster, makes the call and
+ * returns.
+ *
+ * No direct caller: reached only through entries 4-7 of
+ * data_fd2_battle_spell_handler_table, which is called at 0x1541F
+ * (fd2_execute_ai_offensive_spell) and 0x1D479
+ * (fd2_spell_selection_menu_main).
+ * ---------------------------------------------------------------- */
 void fd2_spell_handler_id_4_via_full_screen_flash(
-    int caster, int n_tgt, uint8 *tgt_arr)
+    int caster, int target_count, uint8 *target_indices)
 {
     fd2_execute_offensive_full_screen_flash_spell(
-        caster, SPELL_SHOCK, n_tgt, (int)tgt_arr);
+        caster, SPELL_SHOCK, target_count, (uint32)target_indices);
 }
 
 void fd2_spell_handler_id_5_via_full_screen_flash(
-    int caster, int n_tgt, uint8 *tgt_arr)
+    int caster, int target_count, uint8 *target_indices)
 {
     fd2_execute_offensive_full_screen_flash_spell(
-        caster, SPELL_THUNDERBOLT, n_tgt, (int)tgt_arr);
+        caster, SPELL_THUNDERBOLT, target_count, (uint32)target_indices);
 }
 
 void fd2_spell_handler_id_6_via_full_screen_flash(
-    int caster, int n_tgt, uint8 *tgt_arr)
+    int caster, int target_count, uint8 *target_indices)
 {
     fd2_execute_offensive_full_screen_flash_spell(
-        caster, SPELL_THUNDERCLAP, n_tgt, (int)tgt_arr);
+        caster, SPELL_THUNDERCLAP, target_count, (uint32)target_indices);
 }
 
 void fd2_spell_handler_id_7_via_full_screen_flash(
-    int caster, int n_tgt, uint8 *tgt_arr)
+    int caster, int target_count, uint8 *target_indices)
 {
     fd2_execute_offensive_full_screen_flash_spell(
-        caster, SPELL_DIVINE_THUNDER, n_tgt, (int)tgt_arr);
+        caster, SPELL_DIVINE_THUNDER, target_count, (uint32)target_indices);
 }
 
 /* === Earthquake family (id 0xA-0xC) === */
