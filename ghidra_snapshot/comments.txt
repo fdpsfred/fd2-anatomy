@@ -15929,14 +15929,26 @@ as a direct call.
 Walkthrough: chapters/chapter_19.md
 
 === 000350cc [PLATE]
-Chapter event handler — dispatch idx 0x2E from per-event handler table at 0x51B91. Triggered in chapter 19 at turn 6 / phase 1 (ch19 turn-event slot 1). Category: reinforcement spawner.
-Sequence:
-  fd2_load_chapter_portraits_and_dump_tmp(1)            -- portrait set 1
-  fd2_display_dialog_scene(_current_chapter_text, page=1, ...)
-  fd2_init_runtime_char_from_base_growth(0x1B)          -- spawn char_id 0x1B
-  return.
-Effect: ch19 turn-6 — portrait set 1 + dialog page 1 + spawn char_id 0x1B as reinforcement.
-Stack frame 0x28 (__CHK). No params.
+fd2_chapter_event_handler_2e__ch19_reinforcement @ 0x350CC
+  -- idx 0x2E of the per-event handler table at 0x51B91.
+
+Chapter 19: Banarosia arrives as a reinforcement. The chapter's
+turn-event hook calls it at the end of the player's turn 6.
+
+A straight-line beat with no branches:
+  1. Place spawn group 1 on the battlefield. In chapter 19's FDFIELD.DAT
+     entry the only spawn record of group 1 is Banarosia, so he takes
+     battle slot 0x40 (see fd2_chapter_19_post_action).
+  2. Show dialog page 1 of the chapter text: Banarosia finds the
+     mercenary band, meets Kailas and joins the fight.
+  3. Add Banarosia (CHAR_BANAROSIA) to the party roster as a new member
+     built from his character_base and character_growth entries.
+None of the calls' return values is used.
+
+The table calls every entry as cdecl with one argument; this handler
+does not read event_arg.
+
+Walkthrough: chapters/chapter_19.md
 
 === 00035112 [PLATE]
 Chapter event handler -- dispatch idx 0x2F from per-event handler table @ 0x51B91 (table entry @ 0x51C4D). Triggered in chapter 21 at turns 2, 4, 6, 8 (all phase 0; ch21 turn-event slots 0, 2, 3, 4). Category: turn-gated cinematic.
