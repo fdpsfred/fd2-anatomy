@@ -8398,23 +8398,30 @@ Post-action handler: fd2_check_battle_end_default_handler @ 0x205B4.
 Walkthrough: chapters/chapter_11.md.
 
 === 000237d5 [PLATE]
-fd2_chapter_12_end — Chapter 12「北山道」end handler.
+fd2_chapter_12_end @ 0x237D5
 
-Linked handlers:
-  Init:        fd2_chapter_12_init @ 0x333F5
-  Post-action: fd2_chapter_12_post_action @ 0x2073D (額外 lose if char[0xE] dead — 米亞斯多德)
+Closing scene of chapter 12 (CH12, 北山道). No parameters and no return
+value; reached only through entry CH12 of
+data_fd2_chapter_end_handler_table.
 
-Body (214B):
-  Copy 14-byte tables chapter_12_end_scene_pos_x_table @ 0x52129 / pos_y_table @ 0x52137 / facing_table @ 0x52145 onto stack.
-  fd2_setup_chars_and_camera_for_intro(pos_x, pos_y, facing, 0, 0xD, 0xE, 10, 2, 0, 4, 0);
-  fd2_display_dialog_scene(_current_chapter_text, 3, ...);
-  fd2_cutscene_event_trigger(0x2D);
-  fd2_display_dialog_scene(_current_chapter_text, 4, ...);
-  fd2_save_runtime_char_to_template();
-  fd2_init_runtime_char_from_base_growth(0x11)  // char 17 = 米亞斯多德
-  current_chapter_id += 1.
+Steps:
+  - copy the chapter's three end-scene tables (X, Y and facing of
+    battlefield slots 0..0xD) onto the stack and stage the scene with
+    fd2_setup_chars_and_camera_for_intro: slots 0..0xD from the tables,
+    slot 0xE at tile (0xA, 2) facing down, view window and cursor at
+    (4, 0);
+  - dialog page 3 of the chapter's own text, cutscene event 0x2D, then
+    dialog page 4 (both pages drawn straight to the screen, portrait
+    blinking on);
+  - write the battlefield units back into the party roster;
+  - 米亞斯多德 (CHAR_MIASTOD) joins;
+  - advance the current chapter by one.
 
-Walkthrough SOT: assets/chapters/chapter_12.md
+The original has no epilogue of its own: it ends with `JMP 0x239B1`
+(0x2389A) into the body of fd2_chapter_14_end, whose INC of the chapter
+id, `ADD ESP,0x30`, POP EDI, POP ESI and RET finish it; both functions
+save ESI and EDI and reserve the same 0x30-byte frame (tails merged by
+the compiler). The source writes that tail out here.
 
 === 0002389f [PLATE]
 fd2_chapter_13_end @ 0x2389F  (0 direct callers; dispatched via the
