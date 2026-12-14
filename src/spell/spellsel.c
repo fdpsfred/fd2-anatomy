@@ -180,97 +180,101 @@ void fd2_draw_spell_selection_list(uint32 caster_idx, uint32 highlighted_idx,
 /* ----------------------------------------------------------------
  * fd2_spell_select_input_loop(caster_idx) @ 0x1d51d  (1 caller)
  *
- * One frame of battle spell-picker selection input, called repeatedly by
- * fd2_spell_selection_menu_main until it returns non-zero. Redraw the list
- * with the cursor highlighted, get the learned-spell count, wait for a key,
- * then dispatch on the scancode:
+ * One key of the battle spell list. Draws the caster's spell list straight
+ * to the screen with the cell under data_fd2_ui_menu_cursor_idx highlighted,
+ * waits for a key (fd2_wait_for_input_dialog_with_blink, no prompt arrow)
+ * and acts on its scancode. fd2_spell_selection_menu_main calls it again
+ * while it returns SPELL_SELECT_PENDING.
  *
- *   0x48 Up:    cursor != 0 -> cursor--; else cursor = spell_count - 1 (wrap).
- *               SFX, return 0.
- *   0x50 Down:  cursor != spell_count-1 -> cursor++; else cursor = 0 (wrap).
- *               SFX, return 0.
- *   0x4B Left:  cursor >= 4 -> cursor -= 4, SFX, return 0; else no move.
- *   0x4D Right: cursor < spell_count-4 -> cursor += 4, SFX, return 0; else
- *               no move.
- *   0x1C/0x39 Enter/Space: rebuild the full id list; if the picked spell's
- *               MP cost (spell record +5) <= caster.mp_current return 1
- *               (commit at current_menu_cursor_idx), else stay (return 0).
- *   0x01 Esc:   return -1.
- *   other:      return 0.
+ * caster_idx = index into the runtime_char array.
  *
- * The cursor lives in the shared data_fd2_ui_menu_cursor_idx (0x53C57); the
- * caster's runtime_char is data_fd2_battle_runtime_char_array_ptr[caster_idx]
- * (stride 0x50, mp_current @ +0x44). The Left/Right "no move" branches and
- * Up/Down wrap both fall to the shared return 0. The post-CALL MP-cost read
- * (*(byte*)(pSpell+5)) and the SHL-by-3-then-mul layout follow the machine
- * code; spell_count-1 / spell_count-4 are precomputed (EBX/EDI/EBX-4 in the
- * binary) and re-expressed here as plain expressions.
+ * The list is laid out 4 cells per column (fd2_draw_spell_selection_list),
+ * so Left/Right move the cursor by 4. Every cursor move plays
+ * COMMON_SFX_CURSOR_MOVE from the shared SFX bank:
  *
- * Cdecl, 1 stack param; returns int (1 commit / 0 stay / -1 cancel). The
- * binary's __CHK(0x28) stack-probe prologue is compiler-injected and not part
- * of the source; the body's tail `JMP 0x16f04` is Watcom's shared epilogue.
+ *   SCANCODE_UP:    cursor - 1; from the first cell it wraps to the last.
+ *   SCANCODE_DOWN:  cursor + 1; from the last cell it wraps to the first.
+ *   SCANCODE_LEFT:  cursor - 4 when cursor >= 4, else nothing.
+ *   SCANCODE_RIGHT: cursor + 4 when cursor < spell_count - 4, else nothing.
+ *   SCANCODE_ENTER, SCANCODE_SPACE: SPELL_SELECT_CONFIRMED when the caster's
+ *                   mp_current is at least the mp_cost of the spell under
+ *                   the cursor; otherwise nothing.
+ *   SCANCODE_ESC:   SPELL_SELECT_CANCELLED.
+ *
+ * Every other case returns SPELL_SELECT_PENDING. The comparisons are signed.
+ * Nothing checks that the caster knows a spell (with spell_count 0, Up
+ * from the first cell sets the cursor to -1) or that the cursor indexes
+ * inside spell_ids. spell_ids has room for 12 ids, and
+ * fd2_build_usable_spell_list does not limit how many it writes.
+ *
+ * Cdecl, 1 stack param; returns enum spell_select_result.
  * ---------------------------------------------------------------- */
 int /* enum spell_select_result */ fd2_spell_select_input_loop(uint32 caster_idx)
 {
-    runtime_char *pCharArray;
-    uint8  spell_id_list[12];
-    uint32 spell_count;
-    uint32 scancode;
-    uint16 caster_MP;
-    const spell_effect *pSpell;
+    uint8 spell_ids[12];
+    runtime_char *caster;
+    int spell_count;
+    int scancode;
+    int caster_mp;
+    const spell_effect *effect;
 
     fd2_draw_spell_selection_list(caster_idx, data_fd2_ui_menu_cursor_idx,
                                   SCREEN_BASE);
-    pCharArray = data_fd2_battle_runtime_char_array_ptr;
-    spell_count = (uint32)fd2_build_usable_spell_list(caster_idx, 0);
-    scancode = (uint32)(uint8)fd2_wait_for_input_dialog_with_blink(0);
+    caster = &data_fd2_battle_runtime_char_array_ptr[caster_idx];
+    spell_count = fd2_build_usable_spell_list(caster_idx, 0);
+    scancode = fd2_wait_for_input_dialog_with_blink(0);
 
+    /* Up and Down write the wrap first, each case with its own return:
+     * the original falls through into the wrap and jumps away to the
+     * one-cell step (0x1D580, 0x1D5C9). Written as if/else, the step
+     * comes first. */
     if (scancode == SCANCODE_UP) {
-        if (data_fd2_ui_menu_cursor_idx != 0) {
+        if (data_fd2_ui_menu_cursor_idx == 0) {
             fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr,
                                      COMMON_SFX_CURSOR_MOVE, 1);
-            data_fd2_ui_menu_cursor_idx = data_fd2_ui_menu_cursor_idx - 1;
+            data_fd2_ui_menu_cursor_idx = spell_count - 1;
             return SPELL_SELECT_PENDING;
         }
-        fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
-        data_fd2_ui_menu_cursor_idx = spell_count - 1;
-    }
-    else if (scancode == SCANCODE_DOWN) {
-        if (spell_count - 1 != data_fd2_ui_menu_cursor_idx) {
+        fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr,
+                                 COMMON_SFX_CURSOR_MOVE, 1);
+        data_fd2_ui_menu_cursor_idx--;
+        return SPELL_SELECT_PENDING;
+    } else if (scancode == SCANCODE_DOWN) {
+        if (spell_count - 1 == data_fd2_ui_menu_cursor_idx) {
             fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr,
                                      COMMON_SFX_CURSOR_MOVE, 1);
-            data_fd2_ui_menu_cursor_idx = data_fd2_ui_menu_cursor_idx + 1;
+            data_fd2_ui_menu_cursor_idx = 0;
             return SPELL_SELECT_PENDING;
         }
-        fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
-        data_fd2_ui_menu_cursor_idx = 0;
-    }
-    else if (scancode == SCANCODE_LEFT) {
-        if (3 < (int)data_fd2_ui_menu_cursor_idx) {
+        fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr,
+                                 COMMON_SFX_CURSOR_MOVE, 1);
+        data_fd2_ui_menu_cursor_idx++;
+        return SPELL_SELECT_PENDING;
+    } else if (scancode == SCANCODE_LEFT) {
+        if (data_fd2_ui_menu_cursor_idx >= 4) {
             fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr,
                                      COMMON_SFX_CURSOR_MOVE, 1);
-            data_fd2_ui_menu_cursor_idx = data_fd2_ui_menu_cursor_idx - 4;
+            data_fd2_ui_menu_cursor_idx -= 4;
             return SPELL_SELECT_PENDING;
         }
-    }
-    else if (scancode == SCANCODE_RIGHT) {
-        if ((int)data_fd2_ui_menu_cursor_idx < (int)(spell_count - 4)) {
+    } else if (scancode == SCANCODE_RIGHT) {
+        if (spell_count - 4 > data_fd2_ui_menu_cursor_idx) {
             fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr,
                                      COMMON_SFX_CURSOR_MOVE, 1);
-            data_fd2_ui_menu_cursor_idx = data_fd2_ui_menu_cursor_idx + 4;
+            data_fd2_ui_menu_cursor_idx += 4;
             return SPELL_SELECT_PENDING;
         }
-    }
-    else if (scancode == SCANCODE_ENTER || scancode == SCANCODE_SPACE) {
-        fd2_build_usable_spell_list(caster_idx, (uint32)spell_id_list);
-        caster_MP = pCharArray[caster_idx].mp_current;
-        pSpell = fd2_get_spell_effect_entry(
-            (int)spell_id_list[data_fd2_ui_menu_cursor_idx]);
-        if (pSpell->mp_cost <= caster_MP) {
+    } else if (scancode == SCANCODE_ENTER || scancode == SCANCODE_SPACE) {
+        fd2_build_usable_spell_list(caster_idx, (uint32)spell_ids);
+        /* The MP is read before the spell's entry is looked up
+         * (0x1D68A). */
+        caster_mp = caster->mp_current;
+        effect = fd2_get_spell_effect_entry(
+            (int)spell_ids[data_fd2_ui_menu_cursor_idx]);
+        if (caster_mp >= effect->mp_cost) {
             return SPELL_SELECT_CONFIRMED;
         }
-    }
-    else if (scancode == SCANCODE_ESC) {
+    } else if (scancode == SCANCODE_ESC) {
         return SPELL_SELECT_CANCELLED;
     }
 
