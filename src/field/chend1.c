@@ -225,24 +225,23 @@ void fd2_chapter_05_end(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_06_end @ 0x23296  (0 direct callers; dispatched via the
- *   chapter-end handler pointer table @ 0x51DE9)
+ * fd2_chapter_06_end @ 0x23296
  *
- * Chapter 6「普里茲港」end handler. Recruits char #13 (弓兵貝克威) via
- * fd2_init_runtime_char_from_base_growth, refreshes the portrait cache for
- * race 3, pans the camera/window to (5, 0xE), fires cutscene event 0x1B,
- * shows the chapter-end dialog page 6, persists the party's runtime-char
- * state to the template store, then advances the current-chapter id by 1.
+ * Closing scene of chapter 6 (CH06, 普里茲港). No parameters and no
+ * return value; reached only through entry CH06 of
+ * data_fd2_chapter_end_handler_table.
  *
- * In the binary the function ends with a tail-jump into the shared tail of
- * fd2_chapter_04_end @ 0x231DF (PUSH data_fd2_current_chapter_text_ptr; dialog; cleanup;
- * save; INC chapter id; RET). It is emitted here as a self-contained
- * function (Layer 2 functional equivalence -- the jump-into-middle sharing is
- * not preserved in source).
+ * Steps: 貝克威 (CHAR_BECKWITH) joins the party; spawn the chapter's
+ * spawn group 3 onto the battlefield (the spawn records whose group byte
+ * is 3); pan the view window to (5, 0xE); play cutscene script 0x1B;
+ * dialog page 6 of the chapter's own text (drawn straight to the screen,
+ * portrait blinking on); write the battlefield units back into the party
+ * roster; advance the current chapter by one.
  *
- * Paired init handler: fd2_chapter_06_init @ 0x3314B.
- * Post-action handler: fd2_check_battle_end_default_handler @ 0x205B4.
- * Walkthrough: chapters/chapter_06.md.
+ * The original pushes the dialog arguments and then jumps (0x232E3) into
+ * the tail of fd2_chapter_04_end at 0x231DF, which pushes the text
+ * pointer, shows the dialog, saves the roster and increments the chapter
+ * id (tails merged by the compiler; the source writes the steps here).
  * ---------------------------------------------------------------- */
 void fd2_chapter_06_end(void)
 {
