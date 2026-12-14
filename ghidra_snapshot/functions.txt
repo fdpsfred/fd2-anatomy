@@ -1845,6 +1845,8 @@
     var EAX:4 | /uint | sprite_sheet
 00022ef6 | 0x41 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_01_end(void)
 00022f37 | 0x1bb | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_02_end(void)
+    var EDX:4 | /undefined4 | i
+    var HASH:79ffe633b48:1 | /undefined1 | villager_dead
 000230f2 | 0xca | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_03_end(void)
     var EAX:4 | /undefined4 | is_dead
     var Stack[-0x10]:7 | /byte[7] | pos_x

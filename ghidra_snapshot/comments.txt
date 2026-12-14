@@ -8097,23 +8097,34 @@ loads chapter 2 next. The chapter id is stored outright rather than
 incremented. No character joins here.
 
 === 00022f37 [PLATE]
-fd2_chapter_02_end — Chapter 2「羅德鎮」end handler.
+fd2_chapter_02_end @ 0x22F37
 
-Body (443B):
-  Check chars[5..0xA] (6 villagers): if any dead, show dialog page 7 (fail message);
-    else show dialog page 6 + fd2_give_item_to_first_player_char(0xC6 = 力量藥水 AP+9).
-  fd2_pan_cursor_and_window(0xE, 2); fd2_load_chapter_portraits_and_dump_tmp(4);
-    delay 100ms; fd2_cutscene_event_trigger(0xE).
-  Dialog page 8; battle_anim_phase = 0; delay 200ms;
-    cutscene_event_trigger(0xF); dialog page 9; battle_anim_phase = 0; delay 200ms;
-    pan_cursor_and_window(0xE, 1); delay; cutscene_event_trigger(0x10); delay;
-    dialog page 10.
-  fd2_init_runtime_char_from_base_growth(8) — recruit char #8 (弓兵希莉亞).
-  fd2_save_runtime_char_to_template(); current_chapter_id @ 0x53C03 = 2.
+Closing scene of chapter 2 (CH02, 羅德鎮). No parameters and no return
+value; reached only through entry CH02 of
+data_fd2_chapter_end_handler_table.
 
-Paired init: fd2_chapter_02_init @ 0x32D18.
-Post-action: fd2_chapter_02_post_action @ 0x206C5 (require all 6 villagers alive).
-Walkthrough: assets/chapters/chapter_02.md.
+Steps:
+  - check runtime chars 5..0xA, the six allied villagers of this
+    battlefield, for the dead flag; the scan does not stop at the first
+    dead one;
+  - all alive: dialog page 6, then the first player char receives a
+    力量藥水 (ITEM_POWER_POTION); someone dead: dialog page 7 only;
+  - pan the view window to (0xE, 2); the characters of spawn group 4
+    (spawn records whose spawn_group byte is 4, see
+    fd2_load_chapter_portraits_and_dump_tmp) enter the battlefield;
+    wait 100 ms and play cutscene event 0xE;
+  - dialog page 8, then cutscene event 0xF after a 200 ms wait;
+  - dialog page 9, pan the view window up to (0xE, 1) and play
+    cutscene event 0x10, with 200 ms waits around the pan and the
+    event;
+  - dialog page 10, then 希莉亞 (CHAR_CELIA) joins;
+  - write the battlefield units back into the party roster and set the
+    current chapter to CH03. The chapter id is stored outright rather
+    than incremented.
+
+Dialog pages are pages of the chapter's own text, drawn straight to the
+screen with the portrait blinking. After pages 8 and 9 the cursor
+overlay is switched off before the cutscene event runs.
 
 === 000230f2 [PLATE]
 fd2_chapter_03_end @ 0x230F2
