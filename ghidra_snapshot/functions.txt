@@ -1813,7 +1813,7 @@
     var HASH:3fdc4fffb2:4 | /undefined4 | runtime_chars
     var HASH:5fee9e56de:1 | /undefined1 | target_idx
     var Stack[-0x14]:4 | /uint | xp_level
-00022a85 | 0x23 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_spell_14_dispatch(int caster_unit_id, int n_targets, byte * target_id_array)
+00022a85 | 0x23 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_spell_14_dispatch(uint caster, uint target_count, uchar * target_indices)
 00022aa8 | 0x4e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_apply_status_effect_with_anim(uint caster_idx, spell_id spell_id, uint target_count, uint target_idx_array, uint status_byte_offset)
 00022af6 | 0xc1 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_status_cure_spell(uint caster_idx, spell_id spell_id, uint target_count, uint target_idx_array, uint status_byte_offset)
     var EAX:4 | /int | heal
@@ -1823,7 +1823,7 @@
     var ESI:4 | /undefined4 | status_byte
     var HASH:5f42523ad6:1 | /undefined1 | target_char_idx
 00022bb7 | 0xf | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_composite_battle_frame_zero(void)
-00022bc6 | 0x1b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_spell_15_dispatch(int caster_unit_id, int n_targets, byte * target_id_array)
+00022bc6 | 0x1b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_spell_15_dispatch(uint caster, uint target_count, uchar * target_indices)
 00022be1 | 0x23 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_spell_16_dispatch(int caster_unit_id, int n_targets, byte * target_id_array)
 00022c04 | 0xbb | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_execute_reactivate_spell_id_25(int caster_idx, int target_count, uchar * target_idx_array)
     var EBX:4 | /undefined4 | i

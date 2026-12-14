@@ -7788,26 +7788,25 @@ fd2_cast_spell_13_speed_boost (0x2298E), fd2_execute_summon_spell_cast
 (0x28643).
 
 === 00022a85 [PLATE]
-cast_spell_14_dispatch_aa8 — dispatch entry for spell_id 0x14 (20), also shared-tail anchor for spell_id 0x15.
+fd2_cast_spell_14_dispatch @ 0x22A85
 
-Body (10 inst, 0x22A85..0x22AA7):
-  PUSH 0x18; CALL __CHK
-  PUSH 0x25                                                       // sprite_id literal = 0x25
-  PUSH [ESP+0x10]                                                  // target_id_array
-  PUSH [ESP+0x10]                                                  // n_targets
-  PUSH 0x14                                                        // spell_id literal = 0x14
-  0x22A9B: PUSH [ESP+0x14]                                         // caster_unit_id ← ALT-ENTRY LABEL (sibling JMPs here)
-  CALL fd2_apply_status_effect_with_anim @ 0x22AA8
-  ADD ESP, 0x14
-  RET
+Handler of spell 0x14 (SPELL_CURE_POISON, 解毒術): cures poison on the
+targets.
 
-Multi-entry / shared-tail (class 3):
-  Sibling fd2_cast_spell_15_dispatch_aa8 @ 0x22BC6 JMPs at 0x22BDC to 0x22A9B (after pushing its own sprite_id=0x26 and spell_id=0x15). Both entries share the {PUSH caster + CALL 0x22AA8 + cleanup + RET} tail.
+  caster          runtime_char index of the caster.
+  target_count    number of targets.
+  target_indices  byte array of the targets' runtime_char indices.
 
-Xref: 0x51D51 [DATA] = spell dispatch table @ 0x51D01 + 0x50 (entry index 0x14).
+Hands everything to fd2_apply_status_effect_with_anim, together with its
+own spell id and the offset of the poison status byte inside runtime_char
+(status_turns[STATUS_POISON], 0x25).
 
-Params: caster_unit_id, n_targets, target_id_array.
-System=battle (spell dispatch with shared-tail).
+The original's tail from 0x22A9B (push the caster, call, drop the five
+arguments, return) is shared with fd2_cast_spell_15_dispatch, which jumps
+into it.
+
+No direct caller: reached only through entry 0x14 of
+data_fd2_battle_spell_handler_table.
 
 === 00022aa8 [PLATE]
 fd2_apply_status_effect_with_anim @ 0x22AA8
@@ -7888,24 +7887,23 @@ This is one of the most heavily-shared epilogue stubs in the FD2 binary, an extr
 System=infrastructure (composite-then-epilogue stub).
 
 === 00022bc6 [PLATE]
-cast_spell_15_dispatch_aa8 — dispatch entry for spell_id 0x15 (21), shares the tail of 0x22A85.
+fd2_cast_spell_15_dispatch @ 0x22BC6
 
-Body (7 inst, 0x22BC6..0x22BDC):
-  PUSH 0x18; CALL __CHK
-  PUSH 0x26                                       // sprite_id literal = 0x26 (vs 0x14's 0x25)
-  PUSH [ESP+0x10]                                  // target_id_array
-  PUSH [ESP+0x10]                                  // n_targets
-  PUSH 0x15                                        // spell_id literal = 0x15
-  JMP 0x22A9B                                      // tail-jump into 0x22A85's shared-tail (PUSH caster + CALL apply_status_effect_with_anim + cleanup + RET)
+Handler of spell 0x15 (SPELL_CURE_PARALYSIS, 袪麻術): cures paralysis on
+the targets.
 
-Net effect: fd2_apply_status_effect_with_anim(caster_unit_id, 0x15, n_targets, target_id_array, 0x26).
+  caster          runtime_char index of the caster.
+  target_count    number of targets.
+  target_indices  byte array of the targets' runtime_char indices.
 
-See fd2_cast_spell_14_dispatch_aa8 @ 0x22A85 plate for shared-tail anchor.
+Same as fd2_cast_spell_14_dispatch with its own spell id and the offset of
+the paralysis status byte (status_turns[STATUS_PARALYSIS], 0x26). The
+original pushes the offset, the array, the count and the spell id, then
+jumps (0x22BDC) into the shared tail of fd2_cast_spell_14_dispatch
+(0x22A9B), which pushes the caster and makes the call.
 
-Xref: 0x51D55 [DATA] = spell dispatch table entry index 0x15.
-
-Params: caster_unit_id, n_targets, target_id_array.
-System=battle (spell dispatch with shared-tail).
+No direct caller: reached only through entry 0x15 of
+data_fd2_battle_spell_handler_table.
 
 === 00022be1 [PLATE]
 cast_spell_16_dispatch_cda — dispatch entry for spell_id 0x16 (22), also shared-tail anchor for sibling spell-handler thunks.
