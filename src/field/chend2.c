@@ -842,7 +842,7 @@ void fd2_chapter_28_end(void)
  * fd2_chapter_29_end @ 0x2548C  (0 direct callers; dispatched via the
  *   chapter-end handler pointer table @ 0x51DE9, slot [28] @ 0x51E59)
  *
- * Chapter 29 (CH29「無邊的黑暗之中」) end handler: a straight-line cutscene
+ * Chapter 29 (CH29, In the Boundless Darkness) end handler: a straight-line cutscene
  * (no branch, no character joins) that unmasks 空魔神.
  *
  * It shows dialog page 10, zeroes the HP of every runtime_char from slot 0x14
