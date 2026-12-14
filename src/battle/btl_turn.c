@@ -978,109 +978,134 @@ int fd2_roll_stat_gain_and_show_message(int16 *stat_ptr, const stat_growth_range
 /* ----------------------------------------------------------------
  * fd2_process_xp_and_level_up_for_char @ 0x1E292 (2 callers)
  *
- * Apply accumulated XP, run level-up animation and spell learning for
- * one unit. Callers: fd2_game_main_loop, fd2_execute_ai_physical_attack.
+ * Credit the EXP of the last action (data_fd2_battle_pending_xp_credit)
+ * to one unit, showing the EXP message in the right portrait dialog box
+ * and, for every 100 EXP, a level-up with its stat gains and the spells
+ * learned at the new level. Callers: fd2_game_main_loop,
+ * fd2_execute_ai_physical_attack.
  *
- * Gate (any one skips): pending_xp_credit == 0, flags bit0 (dead), or
- * already at level cap (portrait 0x1E/0x1F hero -> 99; others -> 0x28).
+ * Nothing happens (the pending credit is left as it is) when the credit
+ * is 0, the unit is dead, or the unit is already at its level limit:
+ * LEVEL_MAX_GAIA_WARD for the forms CHAR_GAIA and CHAR_WARD, LEVEL_MAX for
+ * every other form.
  *
- * remaining_xp = pending_xp_credit + carry-over exp_carry.
- * Per level-up: level++, roll 5 stat slots, learn spells whose required
- * level matches, recalc stats, subtract 100. A per-call cap forces an
- * early exit at level 30 (normal) or 99 (hero), discarding leftover XP.
- * On exit exp_carry keeps the (possibly zeroed) remainder and
- * pending_xp_credit is cleared.
+ * The EXP to spend is the credit plus runtime_char.exp. While it is at
+ * least EXP_PER_LEVEL (signed compare) the unit gains a level: the level-up
+ * message, one roll for each of AP, DP, DX, max HP and max MP
+ * (fd2_roll_stat_gain_and_show_message, the messages start on text line
+ * 2), every spell of the form's spell_learning_entry whose level equals
+ * the new level, and fd2_recalculate_combat_stats; then EXP_PER_LEVEL is
+ * spent. A level-up that lands on LEVEL_XP_DISCARD (any form), or on
+ * LEVEL_MAX_GAIA_WARD for CHAR_GAIA and CHAR_WARD, drops the EXP left
+ * over, which ends the loop. So this function never takes a unit past
+ * level LEVEL_XP_DISCARD from below it; a unit already above it (up to
+ * LEVEL_MAX - 1) still enters and keeps gaining levels.
+ *
+ * Finally the low byte of the EXP left over is stored in runtime_char.exp
+ * and the pending credit is cleared.
  * ---------------------------------------------------------------- */
 void fd2_process_xp_and_level_up_for_char(uint32 char_idx)
 {
-    runtime_char *pCharArray;
-    const character_growth *pGrowth;
-    uint8 *pSpellLearn;
-    uint8 portrait_id;
-    int remaining_xp;
-    int row;
-    uint32 spell_pair_iter;
+    runtime_char *unit;
+    const character_growth *growth;
+    int level;
+    int form_id;
+    int exp_left;
+    int row_idx;
+    const uint8 *learning;
+    int pair_idx;
     uint32 spell_id;
-    uint8 at_level_cap;
 
-    pCharArray = data_fd2_battle_runtime_char_array_ptr;
-    row = 2;
-    portrait_id = pCharArray[char_idx].form_id;
+    /* Text lines 0 and 1 hold the EXP and level-up messages; the stat and
+     * spell messages start on line 2. */
+    row_idx = 2;
+    unit = &data_fd2_battle_runtime_char_array_ptr[char_idx];
+    level = unit->level;
+    form_id = unit->form_id;
 
-    if (data_fd2_battle_pending_xp_credit == 0 ||
-        (pCharArray[char_idx].flags & CHARFLAG_DEAD) != 0) {
+    if (data_fd2_battle_pending_xp_credit == 0) {
         return;
     }
-
-    if (portrait_id == CHAR_GAIA || portrait_id == CHAR_WARD) {
-        at_level_cap = (pCharArray[char_idx].level == LEVEL_MAX_GAIA_WARD);
+    if (unit->flags & (int)CHARFLAG_DEAD) {
+        return;
+    }
+    /* Nested if/else: one compare per arm and a shared JZ (0x1E2E0-0x1E2F2). */
+    if (form_id == CHAR_GAIA || form_id == CHAR_WARD) {
+        if (level == LEVEL_MAX_GAIA_WARD) {
+            return;
+        }
     } else {
-        at_level_cap = (pCharArray[char_idx].level == LEVEL_MAX);
-    }
-    if (at_level_cap) {
-        return;
+        if (level == LEVEL_MAX) {
+            return;
+        }
     }
 
-    pGrowth = fd2_get_char_growth_entry((int)pCharArray[char_idx].form_id);
-    remaining_xp = (int)(data_fd2_battle_pending_xp_credit
-                       + (uint32)pCharArray[char_idx].exp);
+    growth = fd2_get_char_growth_entry((int)unit->form_id);
+    exp_left = data_fd2_battle_pending_xp_credit + (int)unit->exp;
     data_fd2_dialog_last_action_value_param = data_fd2_battle_pending_xp_credit;
     fd2_clear_keyboard_buffer();
-    fd2_dialog_open_speaker_portrait((uint32)pCharArray[char_idx].form_id);
+    fd2_dialog_open_speaker_portrait((uint32)unit->form_id);
     fd2_display_dialog_scene(
         (uint32)data_fd2_all_game_text_ptr, GAME_TEXT_EXP_GAINED, PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119),
         SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     fd2_paint_portrait_to_dialog_area(0);
 
-    while (remaining_xp > (int)EXP_PER_LEVEL - 1) {
+    while (exp_left >= EXP_PER_LEVEL) {
         fd2_clear_keyboard_buffer();
-        pCharArray[char_idx].level =
-            (uint8)(pCharArray[char_idx].level + 1);
+        unit->level++;
         fd2_display_dialog_scene(
             (uint32)data_fd2_all_game_text_ptr, GAME_TEXT_LEVEL_UP,
             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 138),
             SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-        row = fd2_roll_stat_gain_and_show_message(
-            &pCharArray[char_idx].base_ap, &pGrowth->ap, GAME_TEXT_AP_INCREASED, row);
-        row = fd2_roll_stat_gain_and_show_message(
-            &pCharArray[char_idx].base_dp, &pGrowth->dp, GAME_TEXT_DP_INCREASED, row);
-        row = fd2_roll_stat_gain_and_show_message(
-            &pCharArray[char_idx].base_dx, &pGrowth->dx, GAME_TEXT_DX_INCREASED, row);
-        row = fd2_roll_stat_gain_and_show_message(
-            (short *)&pCharArray[char_idx].hp_max, &pGrowth->hp, GAME_TEXT_HP_MAX_INCREASED, row);
-        row = fd2_roll_stat_gain_and_show_message(
-            (short *)&pCharArray[char_idx].mp_max, &pGrowth->mp, GAME_TEXT_MP_MAX_INCREASED, row);
+        row_idx = fd2_roll_stat_gain_and_show_message(
+            &unit->base_ap, &growth->ap, GAME_TEXT_AP_INCREASED, row_idx);
+        row_idx = fd2_roll_stat_gain_and_show_message(
+            &unit->base_dp, &growth->dp, GAME_TEXT_DP_INCREASED, row_idx);
+        row_idx = fd2_roll_stat_gain_and_show_message(
+            &unit->base_dx, &growth->dx, GAME_TEXT_DX_INCREASED, row_idx);
+        row_idx = fd2_roll_stat_gain_and_show_message(
+            (int16 *)&unit->hp_max, &growth->hp, GAME_TEXT_HP_MAX_INCREASED, row_idx);
+        row_idx = fd2_roll_stat_gain_and_show_message(
+            (int16 *)&unit->mp_max, &growth->mp, GAME_TEXT_MP_MAX_INCREASED, row_idx);
 
-        if (pGrowth->spell_learning_idx != SPELL_LEARNING_IDX_NONE) {
-            pSpellLearn = fd2_get_spell_learning_entry((int)pGrowth->spell_learning_idx);
-            for (spell_pair_iter = 0; (int)spell_pair_iter < (int)SPELL_LEARNING_PAIR_COUNT;
-                 spell_pair_iter++) {
-                if ((uint32)pCharArray[char_idx].level ==
-                    pSpellLearn[spell_pair_iter * 2]) {
-                    spell_id = pSpellLearn[spell_pair_iter * 2 + 1];
-                    data_fd2_dialog_last_action_text_id_param =
-                        spell_id + GAME_TEXT_SPELL_NAME_BASE;
-                    fd2_grant_spell_to_char(char_idx, spell_id);
-                    fd2_display_dialog_scene(
-                        (uint32)data_fd2_all_game_text_ptr, GAME_TEXT_SPELL_LEARNED,
-                        (uint32)row * 0x17C0 + PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119),
-                        SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+        if (growth->spell_learning_idx != SPELL_LEARNING_IDX_NONE) {
+            /* The spell_learning_entry is read as bytes: pair pair_idx is
+             * learning[pair_idx * 2] (spell_learning_pair.level) and
+             * learning[pair_idx * 2 + 1] (.spell_id), each indexed
+             * MOV EAX,EBX / [EDI+EAX*2] (0x1E374, 0x1E382); the pairs[]
+             * member computes the pair address once instead. */
+            learning = fd2_get_spell_learning_entry((int)growth->spell_learning_idx);
+            for (pair_idx = 0; pair_idx < SPELL_LEARNING_PAIR_COUNT; pair_idx++) {
+                /* continue: the increment sits before the test (0x1E36E). */
+                if (unit->level != learning[pair_idx * 2]) {
+                    continue;
                 }
+                spell_id = learning[pair_idx * 2 + 1];
+                data_fd2_dialog_last_action_text_id_param = spell_id + GAME_TEXT_SPELL_NAME_BASE;
+                fd2_grant_spell_to_char(char_idx, spell_id);
+                fd2_display_dialog_scene(
+                    (uint32)data_fd2_all_game_text_ptr, GAME_TEXT_SPELL_LEARNED,
+                    (uint32)row_idx * (DIALOG_LINE_HEIGHT * SCREEN_PITCH)
+                        + PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119),
+                    SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
             }
         }
 
         fd2_recalculate_combat_stats(char_idx);
-        remaining_xp = remaining_xp - (int)EXP_PER_LEVEL;
-        if (((portrait_id == CHAR_GAIA || portrait_id == CHAR_WARD) &&
-             pCharArray[char_idx].level == LEVEL_MAX_GAIA_WARD) ||
-            pCharArray[char_idx].level == LEVEL_XP_DISCARD) {
-            remaining_xp = 0;
+        level = unit->level;
+        exp_left -= EXP_PER_LEVEL;
+        /* Two assignments: the else-if arm sits after the loop and jumps
+         * to the first one (0x1E4F6-0x1E4FF). */
+        if ((form_id == CHAR_GAIA || form_id == CHAR_WARD) && level == LEVEL_MAX_GAIA_WARD) {
+            exp_left = 0;
+        } else if (level == LEVEL_XP_DISCARD) {
+            exp_left = 0;
         }
     }
 
-    fd2_wait_ticks_or_keypress_with_palette(0xB);
+    fd2_wait_ticks_or_keypress_with_palette(0xB);    /* up to 11 BIOS ticks */
     fd2_close_battle_dialog_with_slide_out();
-    pCharArray[char_idx].exp = (uint8)remaining_xp;
+    unit->exp = (uint8)exp_left;
     data_fd2_battle_pending_xp_credit = 0;
 }
 
