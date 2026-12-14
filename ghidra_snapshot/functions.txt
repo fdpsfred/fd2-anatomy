@@ -2941,7 +2941,7 @@
 0003529a | 0x48 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_33__ch22_teleport_staff_drop(uint stepping_char_id)
 000352e2 | 0x36 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_34__ch23_portrait_cutscene(uint event_arg)
 00035318 | 0x9 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_wrap_cinematic_chapter_portrait_dump_with_white_flash(int arg1, int arg2, int arg3)
-00035321 | 0x3c | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_35__ch23_mech_boss_defeat(int event_arg)
+00035321 | 0x3c | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_35__ch23_mech_boss_defeat(uint event_arg)
 0003535d | 0x6f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_36__ch24_cinematic(uint event_arg)
 000353cc | 0xe | __cdecl | ANALYSIS | 0x0 | - | - | void __cdecl fd2_delay_400ms(void)
 000353da | 0xad | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_37__ch25_first_time(uint event_arg)

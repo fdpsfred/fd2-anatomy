@@ -16165,23 +16165,23 @@ No __CHK, no own stack frame. The wrapper exists as a layer-insertion (used as t
 Caller (1): fd2_chapter_event_handler_3f__ch27_portrait_cutscene tail-JMPs here after pushing 3 args (0x2, 0x1B, 0xF).
 
 === 00035321 [PLATE]
-Chapter event handler idx 0x35 @ table 0x51B91.  LIVE (ch23) -- reached via the
-FDFIELD kill-drop path (not a turn-event/tile-step hook; hook-only scans
-mislabeled it unref/cut): ch23 char_spawn_record[2] = the mech boss (機甲隊長,
-enemy_data 48, char_id 0x74, lv22; runtime slot 0x12) carries pickup_kind=2
-param=0x35, so when the boss falls fd2_collect_pending_death_drops +
-fd2_process_battle_drop_entries dispatch consequence[0x35](killer_idx).
+fd2_chapter_event_handler_35__ch23_mech_boss_defeat @ 0x35321
 
-Mech-boss-defeat / squad-shutdown beat:
-  fd2_display_dialog_scene(current_chapter_text, page 5, ...)
-    -- char 0x12 the mech "嗶，指令系統失效..任務中止..指令傳輸關閉.."
-  fd2_kill_runtime_chars_from_index_to_end(0x12)
-    -- mass-kill runtime slots 0x12..end (the whole mech squad shuts down)
-Stack frame 0x28 (__CHK). arg = killer_idx (unused by body).
+Chapter 23 mech captain defeat: show dialog page 5 of the chapter text
+(the mech captain, runtime_char slot 0x12, falls), then kill every
+runtime_char from slot 0x12 to the last used slot, so the remaining mech
+units go down together with their captain.
 
-Class-3 SHARED TAIL at 0x35354 (+0x33): CALL fd2_kill_runtime_chars_from_index_to_end;
-ADD ESP,4; RET. Consumer (1): fd2_chapter_event_handler_53 (ch30) -- does its own
-dialog inline then JMPs here pre-pushing its own kill-from index.
+Runs as idx 0x35 of the per-event handler table at 0x51B91 through the
+kill-drop path: chapter 23 char_spawn_record[2] (the mech captain) has a
+DROP_EVENT drop with value 0x35, so fd2_process_battle_drop_entries calls
+this handler when the captain dies. event_arg is the drop recipient index
+passed by that caller and is not read.
+
+The original shares its last three instructions (0x35354: the call to
+fd2_kill_runtime_chars_from_index_to_end, ADD ESP,4, RET) with
+fd2_chapter_event_handler_53__ch30_final_boss_defeat, which pushes its
+own start slot and jumps there (0x360BB).
 
 === 0003535d [PLATE]
 Chapter event handler — dispatch idx 0x36 from per-event handler table at 0x51B91. Triggered in chapter 24 at turns 2, 4, 7, 10 (all phase 0; ch24 turn-event slots 0-3). Category: cinematic, no dialog.
