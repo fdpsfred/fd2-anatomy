@@ -16308,16 +16308,29 @@ Only the low byte of data_fd2_battle_turn_counter is read and stored
 keeps that byte move.
 
 === 00035a48 [PLATE]
-Chapter event handler — dispatch idx 0x44 from per-event handler table at 0x51B91. Triggered in chapter 28 at turn-event slot 1 (turn=0xFF sentinel). Category: dialog with state.
-Sequence:
-  display_dialog_scene(_current_chapter_text, page=4, ...)             -- inline dialog page 4
-  fd2_cinematic_chapter_portrait_dump_with_white_flash(0xE, 7, 2)      -- portrait at tile (0xE, 7), chapter 2
-  display_dialog_scene(_current_chapter_text, page=6, ...)             -- inline dialog page 6
-  MOV EAX, [_tile_event_consumed_flags]; MOV byte [EAX + 0x12], 1      -- consume slot 0x12
-  RET.
-Effect: ch28 sentinel — 2-page dialog with portrait cinematic in between (pages 4 and 6, cinematic at tile (0xE,7) for chapter 2), then consume slot 0x12.
-Stack frame 0x28 (__CHK). No params.
-Class-3 SHARED TAIL at 0x35AAE (L_chapter_event_handler_44_alt_66, +0x66): "MOV EAX, [tile_event_consumed_flags]; MOV byte [EAX + 0x12], 1; RET" tail. Consumer (1): fd2_chapter_event_handler_49__unref_sentinel.
+fd2_chapter_event_handler_44__ch28_dialog_with_state @ 0x35A48
+  (0 direct callers; dispatch table @ 0x51B91, entry @ 0x51CA1)
+
+Entry 0x44 of data_fd2_chapter_event_handler_table. Chapter 28 ships
+turn_events[1] with turn 0xFF, handler 0x44 and phase 0, so the entry stays
+idle until fd2_chapter_event_handler_43__ch28_arm_turn_event (the drop event
+of spawn record 8) writes the current turn into it; the next phase-0 pass of
+fd2_fire_chapter_turn_events_for_phase then calls this handler. Like every
+entry of the table it takes one cdecl argument; this handler does not read
+it.
+
+Effect: show dialog page 4, play the white-flash cutscene that pans to tile
+(0xE, 7) and brings in spawn group 2 (six enemy reinforcements, spawn
+records 14-19), show dialog page 6, then set chapter event state byte 0x12
+to 1. This handler never reads that byte: it records that the scene has
+played, and fd2_chapter_event_handler_45__ch28_dyn_turn_event requires it
+(CMP byte ptr [EAX+0x12],0 @ 0x35AE7) before it schedules turn event 2.
+
+The byte store (0x35AAE-0x35AB7: MOV EAX,[0x53AD5] / MOV byte ptr
+[EAX+0x12],1 / RET) is also the tail of
+fd2_chapter_event_handler_49__ch29_dragon_down_1, which jumps into it at
+0x35C2D. The compiler merged the identical instruction sequences; each
+function's source writes the store itself.
 
 === 00035ab8 [PLATE]
 fd2_chapter_event_handler_45__ch28_dyn_turn_event @ 0x35AB8
@@ -16443,20 +16456,26 @@ Class-3 SHARED ENTRY POINTS (verified via xrefs):
 Emitted in src as a plain void setter (data_fd2_battle_anim_phase = 1); the ADD ESP,0xC arg cleanup is subsumed by the C calling convention.
 
 === 00035c23 [PLATE]
-Chapter event handler idx 0x49 @ table 0x51B91.  LIVE (ch29) -- reached via the
-FDFIELD kill-drop path (not a turn-event/tile-step hook; hook-only scans
-mislabeled it unref/cut): ch29 char_spawn_record[0] = a defense-core dragon
-(enemy_data 36, char_id 0x68, lv30) carries pickup_kind=2 param=0x49, so when
-the dragon falls fd2_collect_pending_death_drops + fd2_process_battle_drop_entries
-dispatch consequence[0x49](killer_idx).
+fd2_chapter_event_handler_49__ch29_dragon_down_1 @ 0x35C23
+  (0 direct callers; dispatch table @ 0x51B91, entry @ 0x51CB5)
 
-Body (10-byte stub): sets tile_event_consumed_flags[0x12] = 1 -- marks this
-dragon destroyed (one of the ch29 3-dragon objective progress flags 0x12/0x13/0x14,
-set by handlers 0x49/0x4D/0x4E). No other side effects. Stack frame 4 (__CHK).
-arg = killer_idx (unused by body).
+Chapter 29 drop event. The chapter 29 battle setup gives spawn record 0
+(UNIT_FIRE_DRAGON 火龍, level 30) the drop {DROP_EVENT, 0x49}, so when that
+unit is defeated fd2_process_battle_drop_entries calls this handler through
+the handler table with the recipient's battle slot as event_arg. Like every
+entry of the table it takes one cdecl argument; this handler does not read
+it.
 
-Borrows the consume-slot-0x12 tail (JMP 0x35AAE) from
-fd2_chapter_event_handler_44 @ 0x35A48 (alt_66).
+Effect: set chapter event state byte 0x12 to 1. Bytes 0x12, 0x13 and 0x14
+are set by the drop events of the three chapter 29 dragons (handlers 0x49,
+0x4D and 0x4E); fd2_chapter_29_post_action ends the battle in victory once
+all three are non-zero (CMP byte ptr [EAX+0x12],0 @ 0x20B81).
+
+The original body is PUSH 4 / CALL __CHK / JMP 0x35AAE: it jumps into the
+tail of fd2_chapter_event_handler_44__ch28_dialog_with_state, which performs
+the same store (MOV EAX,[0x53AD5] / MOV byte ptr [EAX+0x12],1 / RET). The
+compiler merged the identical instruction sequences; the source writes the
+store itself.
 
 === 00035c32 [PLATE]
 fd2_chapter_event_handler_4a__ch29_dyn_turn_event @ 0x35C32
