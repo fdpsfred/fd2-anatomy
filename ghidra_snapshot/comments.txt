@@ -6964,31 +6964,20 @@ item's use parameter) and fd2_execute_summon_spell_cast (0x285ED,
 base_heal = SUMMON_SYLPH_HEAL_BASE: the recovery of the 風妖精 summon).
 
 === 00021206 [PLATE]
-spell_handler_id_0_via_targeted_blink — dispatch thunk for spell_id=0, also serves as shared-tail entry for spell_id 1/2/3/8 sibling thunks.
+fd2_spell_handler_id_0_via_targeted_blink @ 0x21206
 
-Body (10 inst):
-  0x21206: PUSH 0x14
-  0x2120B: CALL CHK
-  0x21210: PUSH [ESP+0xc]                   // num_targets
-  0x21214: PUSH [ESP+0xc]                   // 2nd arg push (target_id_array)
-  0x21218: PUSH 0x0                          // spell_id literal = 0
-  0x2121A: PUSH [ESP+0x10]                   // caster_unit_id  ← ALT-ENTRY LABEL (siblings JMP here)
-  0x2121E: CALL fd2_execute_offensive_targeted_spell @ 0x21227
-  0x21223: ADD ESP, 0x10
-  0x21226: RET
+Handler of SPELL_FIRE (火炎術) in data_fd2_battle_spell_handler_table:
+passes the caster, the target count and the target array on to
+fd2_execute_offensive_targeted_spell together with SPELL_FIRE.
 
-Multi-entry / shared-tail pattern:
-  Sibling thunks (different spell_id literal, each ending with `JMP 0x2121A` to share the PUSH-caster + CALL-worker + RET tail of this fn):
-    id 1 (0x01) → fd2_spell_handler_id_1_via_targeted_blink @ 0x2134B → PUSH 0x14 + CHK + 2 PUSHes + PUSH 0x1 + JMP 0x2121A
-    id 2 (0x02) → fd2_spell_handler_id_2_via_targeted_blink @ 0x21364 → ... PUSH 0x2 + JMP 0x2121A
-    id 3 (0x03) → fd2_spell_handler_id_3_via_targeted_blink @ 0x2137D → ... PUSH 0x3 + JMP 0x2121A
-    id 8 (0x08) → fd2_spell_handler_id_8_via_targeted_blink @ 0x21494 → ... PUSH 0x8 + JMP 0x2121A
-  All 5 entries (0x21206 + 4 siblings) share the {PUSH caster + CALL 0x21227 + cleanup + RET} tail.
+  caster_idx         runtime_char index of the caster.
+  target_count       number of entries in the target array.
+  target_idx_array   byte array of target runtime_char indices.
 
-Hardcoded spell_id=0; this entry is reached via the spell function-pointer table at 0x51D01.
-
-Params: caster_unit_id, num_targets, target_id_array (byte[]).
-System=battle (spell dispatch with shared-tail).
+The handlers of SPELL_BLAZE, SPELL_FLAME_DRAGON, SPELL_SKYFIRE and
+SPELL_HOLY_BOLT push their own spell id and jump into this function's
+call at 0x2121A (a tail the compiler merged; each of them is written out
+in full here).
 
 === 00021227 [PLATE]
 fd2_execute_offensive_targeted_spell @ 0x21227  (1 caller)
@@ -7036,61 +7025,32 @@ Parameters and steps as in fd2_execute_offensive_targeted_spell; the
 tail is the shared one at 0x21190 (0x21320 JGE).
 
 === 0002134b [PLATE]
-spell_handler_id_1_via_targeted_blink — dispatch entry for spell_id=1, body shares the tail of 0x21206.
+fd2_spell_handler_id_1_via_targeted_blink @ 0x2134B
 
-Body (6 inst, 0x2134B..0x2135F):
-  PUSH 0x14
-  CALL __CHK
-  PUSH [ESP+0xc]                   // 2nd-pushed arg
-  PUSH [ESP+0xc]                   // first arg push (target_id_array)
-  PUSH 0x1                          // spell_id literal = 1
-  JMP 0x2121A                       // tail-jump into 0x21206's body at PUSH caster + CALL worker + cleanup + RET
-
-After the JMP, execution lands in fd2_spell_handler_id_0_via_targeted_blink's tail (PUSH caster + CALL fd2_execute_offensive_targeted_spell @ 0x21227 + ADD ESP, 0x10 + RET). Net effect:
-  fd2_execute_offensive_targeted_spell(caster_unit_id, 1, num_targets, target_id_array);
-
-Sibling entries (same shape, different spell_id literal, all JMP 0x2121A):
-  id 0 → fd2_spell_handler_id_0_via_targeted_blink @ 0x21206 (the shared-tail anchor)
-  id 2 → fd2_spell_handler_id_2_via_targeted_blink @ 0x21364
-  id 3 → fd2_spell_handler_id_3_via_targeted_blink @ 0x2137D
-  id 8 → fd2_spell_handler_id_8_via_targeted_blink @ 0x21494
-
-Xref: 0x51D05 [DATA] = spell dispatch table @ 0x51D01 + 4 (entry index 1).
-
-Params: caster_unit_id, num_targets, target_id_array (byte[]).
-System=battle (spell dispatch with shared-tail).
+Handler of SPELL_BLAZE (烈炎術) in data_fd2_battle_spell_handler_table:
+passes the caster, the target count and the target array on to
+fd2_execute_offensive_targeted_spell together with SPELL_BLAZE.
+Parameters as fd2_spell_handler_id_0_via_targeted_blink, whose call at
+0x2121A it jumps into (0x2135F).
 
 === 00021364 [PLATE]
-spell_handler_id_2_via_targeted_blink — dispatch entry for spell_id=2, body shares the tail of 0x21206.
+fd2_spell_handler_id_2_via_targeted_blink @ 0x21364
 
-Body (6 inst, 0x21364..0x21378):
-  PUSH 0x14; CALL __CHK; PUSH [ESP+0xc]; PUSH [ESP+0xc]; PUSH 0x2; JMP 0x2121A
-
-The JMP lands in fd2_spell_handler_id_0_via_targeted_blink's tail (PUSH caster + CALL fd2_execute_offensive_targeted_spell @ 0x21227 + ADD ESP, 0x10 + RET). Net effect:
-  fd2_execute_offensive_targeted_spell(caster_unit_id, 2, num_targets, target_id_array);
-
-Sibling entries (all JMP 0x2121A with different spell_id literal): see fd2_spell_handler_id_0_via_targeted_blink @ 0x21206 plate for shared-tail anchor and full sibling list (ids 0/1/2/3/8).
-
-Xref: 0x51D09 [DATA] = spell dispatch table @ 0x51D01 + 8 (entry index 2).
-
-Params: caster_unit_id, num_targets, target_id_array.
-System=battle (spell dispatch with shared-tail).
+Handler of SPELL_FLAME_DRAGON (炎龍術) in
+data_fd2_battle_spell_handler_table: passes the caster, the target count
+and the target array on to fd2_execute_offensive_targeted_spell together
+with SPELL_FLAME_DRAGON. Parameters as
+fd2_spell_handler_id_0_via_targeted_blink, whose call at 0x2121A it
+jumps into (0x21378).
 
 === 0002137d [PLATE]
-spell_handler_id_3_via_targeted_blink — dispatch entry for spell_id=3, body shares the tail of 0x21206.
+fd2_spell_handler_id_3_via_targeted_blink @ 0x2137D
 
-Body (6 inst, 0x2137D..0x21391):
-  PUSH 0x14; CALL __CHK; PUSH [ESP+0xc]; PUSH [ESP+0xc]; PUSH 0x3; JMP 0x2121A
-
-The JMP lands in fd2_spell_handler_id_0_via_targeted_blink's tail (PUSH caster + CALL fd2_execute_offensive_targeted_spell @ 0x21227 + cleanup + RET). Net effect:
-  fd2_execute_offensive_targeted_spell(caster_unit_id, 3, num_targets, target_id_array);
-
-See fd2_spell_handler_id_0_via_targeted_blink @ 0x21206 plate for shared-tail anchor and full sibling list.
-
-Xref: 0x51D0D [DATA] = spell dispatch table @ 0x51D01 + 0xC (entry index 3).
-
-Params: caster_unit_id, num_targets, target_id_array.
-System=battle (spell dispatch with shared-tail).
+Handler of SPELL_SKYFIRE (天火術) in data_fd2_battle_spell_handler_table:
+passes the caster, the target count and the target array on to
+fd2_execute_offensive_targeted_spell together with SPELL_SKYFIRE.
+Parameters as fd2_spell_handler_id_0_via_targeted_blink, whose call at
+0x2121A it jumps into (0x21391).
 
 === 00021396 [PLATE]
 spell_handler_id_4_via_full_screen_flash — dispatch thunk for spell_id=4, also the shared-tail anchor for spell ids 5/6/7 sibling thunks.
@@ -7193,20 +7153,14 @@ Params: caster_unit_id, num_targets, target_id_array.
 System=battle (spell dispatch with shared-tail).
 
 === 00021494 [PLATE]
-spell_handler_id_8_via_targeted_blink — dispatch entry for spell_id=8, body shares the tail of 0x21206.
+fd2_spell_handler_id_8_via_targeted_blink @ 0x21494
 
-Body (6 inst, 0x21494..0x214A8):
-  PUSH 0x14; CALL __CHK; PUSH [ESP+0xc]; PUSH [ESP+0xc]; PUSH 0x8; JMP 0x2121A
-
-The JMP lands in fd2_spell_handler_id_0_via_targeted_blink's tail (PUSH caster + CALL fd2_execute_offensive_targeted_spell @ 0x21227 + cleanup + RET). Net effect:
-  fd2_execute_offensive_targeted_spell(caster_unit_id, 8, num_targets, target_id_array);
-
-See fd2_spell_handler_id_0_via_targeted_blink @ 0x21206 plate for shared-tail anchor (sibling list: ids 0/1/2/3/8 — id 8 reuses the same blink-overlay worker as ids 0-3 despite being numerically separated by the flash family 4-7).
-
-Xref: 0x51D21 [DATA] = spell dispatch table @ 0x51D01 + 0x20 (entry index 8).
-
-Params: caster_unit_id, num_targets, target_id_array.
-System=battle (spell dispatch with shared-tail).
+Handler of SPELL_HOLY_BOLT (聖光彈) in
+data_fd2_battle_spell_handler_table: passes the caster, the target count
+and the target array on to fd2_execute_offensive_targeted_spell together
+with SPELL_HOLY_BOLT. Parameters as
+fd2_spell_handler_id_0_via_targeted_blink, whose call at 0x2121A it
+jumps into (0x214A8).
 
 === 000214ad [PLATE]
 fd2_execute_offensive_single_target_spell_id_9 @ 0x214AD  (no callers)

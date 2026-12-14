@@ -1643,7 +1643,7 @@
     var EAX:4 | /uint | heal_amount
     var EAX:4 | /undefined4 | healed
     var ESI:4 | /uint | i
-00021206 | 0x21 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_spell_handler_id_0_via_targeted_blink(int caster_unit_id, int num_targets, byte * target_id_array)
+00021206 | 0x21 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_spell_handler_id_0_via_targeted_blink(uint caster_idx, int target_count, uchar * target_idx_array)
 00021227 | 0x92 | __cdecl | USER_DEFINED | 0x7fffffff | - | - | void __cdecl fd2_execute_offensive_targeted_spell(uint caster_idx, spell_id spell_id, int target_count, uint target_idx_array)
     var EAX:4 | /undefined4 | damage
     var EBX:4 | /undefined4 | p_target_idx
@@ -1652,9 +1652,9 @@
     var EAX:4 | /undefined4 | damage
     var EBX:4 | /undefined4 | p_target_idx
     var ESI:4 | /undefined4 | i
-0002134b | 0x19 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_spell_handler_id_1_via_targeted_blink(int caster_unit_id, int num_targets, byte * target_id_array)
-00021364 | 0x19 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_spell_handler_id_2_via_targeted_blink(int caster_unit_id, int num_targets, byte * target_id_array)
-0002137d | 0x19 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_spell_handler_id_3_via_targeted_blink(int caster_unit_id, int num_targets, byte * target_id_array)
+0002134b | 0x19 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_spell_handler_id_1_via_targeted_blink(uint caster_idx, int target_count, uchar * target_idx_array)
+00021364 | 0x19 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_spell_handler_id_2_via_targeted_blink(uint caster_idx, int target_count, uchar * target_idx_array)
+0002137d | 0x19 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_spell_handler_id_3_via_targeted_blink(uint caster_idx, int target_count, uchar * target_idx_array)
 00021396 | 0x21 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_spell_handler_id_4_via_full_screen_flash(int caster_unit_id, int num_targets, byte * target_id_array)
 000213b7 | 0x92 | __cdecl | USER_DEFINED | 0x7fffffff | - | - | void __cdecl fd2_execute_offensive_full_screen_flash_spell(uint caster_idx, spell_id spell_id, int target_count, uint target_idx_array)
     var EAX:4 | /undefined4 | damage
@@ -1663,7 +1663,7 @@
 00021449 | 0x19 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_spell_handler_id_5_via_full_screen_flash(int caster_unit_id, int num_targets, byte * target_id_array)
 00021462 | 0x19 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_spell_handler_id_6_via_full_screen_flash(int caster_unit_id, int num_targets, byte * target_id_array)
 0002147b | 0x19 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_spell_handler_id_7_via_full_screen_flash(int caster_unit_id, int num_targets, byte * target_id_array)
-00021494 | 0x19 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_spell_handler_id_8_via_targeted_blink(int caster_unit_id, int num_targets, byte * target_id_array)
+00021494 | 0x19 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_spell_handler_id_8_via_targeted_blink(uint caster_idx, int target_count, uchar * target_idx_array)
 000214ad | 0x7a | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_execute_offensive_single_target_spell_id_9(uint caster_idx, uint target_count, uchar * target_idx_array)
     var EAX:4 | /undefined4 | damage
 00021527 | 0x21 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_cast_spell_0a_basic(int caster_unit_id, int num_targets, byte * target_id_array)
