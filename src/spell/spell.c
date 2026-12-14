@@ -163,36 +163,92 @@ void fd2_spell_handler_id_7_via_full_screen_flash(
 
 /* === Earthquake family (id 0xA-0xC) === */
 
+/* ----------------------------------------------------------------
+ * fd2_cast_spell_0a_basic @ 0x21527
+ *
+ * Handler of spell 0xA (SPELL_STONE_BREAK, 碎岩術): hands everything to
+ * the worker shared with 0xB and 0xC, with no pre-cast effect.
+ *
+ *   caster          runtime_char index of the caster.
+ *   target_count    number of targets.
+ *   target_indices  byte array of the targets' runtime_char indices.
+ *
+ * Calls fd2_cast_earthquake_spell_with_screen_shake(caster,
+ * SPELL_STONE_BREAK, target_count, target_indices), which deducts the MP,
+ * shakes the battle view and applies the spell to the targets.
+ *
+ * In the original the handlers of 0xB and 0xC push their own spell id
+ * and the same three arguments, then jump into this call (0x2153B); the
+ * rebuild gives each handler its own call.
+ *
+ * No direct caller: reached only through entry 0xA of
+ * data_fd2_battle_spell_handler_table, which is called at 0x1541F
+ * (fd2_execute_ai_offensive_spell) and 0x1D479
+ * (fd2_spell_selection_menu_main).
+ * ---------------------------------------------------------------- */
 void fd2_cast_spell_0a_basic(
-    int caster, int n_tgt, uint8 *tgt_arr)
+    int caster, int target_count, uint8 *target_indices)
 {
     fd2_cast_earthquake_spell_with_screen_shake(
-        caster, SPELL_STONE_BREAK, n_tgt, tgt_arr);
+        caster, SPELL_STONE_BREAK, target_count, target_indices);
 }
 
-/* spell_id 0xB: like 0xA but adds a pre-effect before the earthquake worker --
- * generic cast SFX (id 2) + rising pre-cast effect (initial=0xF, step=0xA). @ 0x2185F */
+/* ----------------------------------------------------------------
+ * fd2_cast_spell_0b_with_prefx @ 0x2185F
+ *
+ * Handler of spell 0xB (SPELL_EARTHQUAKE, 地震術): a pre-cast effect,
+ * then the worker shared with 0xA and 0xC.
+ *
+ *   caster          runtime_char index of the caster.
+ *   target_count    number of targets.
+ *   target_indices  byte array of the targets' runtime_char indices.
+ *
+ * Steps: play sample 2 of the status effect SFX bank once, play the
+ * widening light around the caster (radius 0xF, growing by 0xA per frame),
+ * then call fd2_cast_earthquake_spell_with_screen_shake(caster,
+ * SPELL_EARTHQUAKE, target_count, target_indices).
+ *
+ * In the original that last call is the one of fd2_cast_spell_0a_basic:
+ * this handler pushes its arguments and jumps to 0x2153B (JMP at 0x21895).
+ *
+ * No direct caller: reached only through entry 0xB of
+ * data_fd2_battle_spell_handler_table (see fd2_cast_spell_0a_basic).
+ * ---------------------------------------------------------------- */
 void fd2_cast_spell_0b_with_prefx(
-    int caster, int n_tgt, uint8 *tgt_arr)
+    int caster, int target_count, uint8 *target_indices)
 {
     fd2_play_sfx_with_handle(
         (uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 2, 1);
-    fd2_play_rising_pre_cast_effect(caster, 0xf, 10);
+    fd2_play_rising_pre_cast_effect(caster, 0xf, 0xa);
     fd2_cast_earthquake_spell_with_screen_shake(
-        caster, SPELL_EARTHQUAKE, n_tgt, tgt_arr);
+        caster, SPELL_EARTHQUAKE, target_count, target_indices);
 }
 
-/* spell_id 0xC: like 0xB but adds a pre-effect before the earthquake worker --
- * generic cast SFX (id 2) + rising pre-cast effect (initial=0x1E, step=0x10,
- * faster/higher than 0xB's {0xF, 0xA}). @ 0x21A9E */
+/* ----------------------------------------------------------------
+ * fd2_cast_spell_0c_with_prefx @ 0x21A9E
+ *
+ * Handler of spell 0xC (SPELL_FISSURE, 裂地術): the same as
+ * fd2_cast_spell_0b_with_prefx with a larger light (radius 0x1E, growing
+ * by 0x10 per frame) and spell id SPELL_FISSURE.
+ *
+ *   caster          runtime_char index of the caster.
+ *   target_count    number of targets.
+ *   target_indices  byte array of the targets' runtime_char indices.
+ *
+ * In the original the last call is the one of fd2_cast_spell_0a_basic:
+ * this handler pushes its arguments and jumps to 0x2153B (JMP at 0x21AD4).
+ *
+ * No direct caller: reached only through entry 0xC of
+ * data_fd2_battle_spell_handler_table (see fd2_cast_spell_0a_basic).
+ * ---------------------------------------------------------------- */
 void fd2_cast_spell_0c_with_prefx(
-    int caster, int n_tgt, uint8 *tgt_arr)
+    int caster, int target_count, uint8 *target_indices)
 {
     fd2_play_sfx_with_handle(
         (uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 2, 1);
     fd2_play_rising_pre_cast_effect(caster, 0x1e, 0x10);
     fd2_cast_earthquake_spell_with_screen_shake(
-        caster, SPELL_FISSURE, n_tgt, tgt_arr);
+        caster, SPELL_FISSURE, target_count, target_indices);
 }
 
 /* === Variant-B heal/buff family (id 0xD-0x10) ===
