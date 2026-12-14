@@ -838,34 +838,32 @@ void fd2_chapter_event_handler_41__ch28_dyn_turn_event(uint32 event_arg)
 
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_42__ch28_dialog_only @ 0x359C8
- *   (1 caller: dispatch table @ 0x51B91, entry @ 0x51C99)
+ *   (0 direct callers; data_fd2_chapter_event_handler_table @ 0x51B91,
+ *    entry 0x42 @ 0x51C99)
  *
- * Invoked via per-event handler table @ 0x51B91, dispatch idx 0x42. Triggered
- * in chapter 28 at turn-event slot 0 (turn=0xFF sentinel marker; dynamically
- * armed by ch28 tile-step handler 0x41). Category: dialog_only -- no persistent
- * state mutation (unlike sibling handler_44 which ends with flags[0x12]=1; the
- * former '_with_state' suffix was wrong). Dispatch-table signature is 1-arg
- * cdecl (void fn(uint event_arg)); this handler does not read the arg.
+ * Chapter 28 first enemy reinforcement wave. Chapter 28 ships
+ * turn_events[0] with handler 0x42, phase TEAM_ENEMY and turn 0xFF, so it
+ * never fires on its own. When a unit first steps onto tile event 1,
+ * fd2_chapter_event_handler_41__ch28_dyn_turn_event copies the current turn
+ * into that turn byte, and fd2_fire_chapter_turn_events_for_phase calls this
+ * handler when the enemy phase of that turn starts. Like every entry of the
+ * table it takes one cdecl argument; this handler does not read it.
  *
- * Effect: ch28 turn-FF marker scene — show dialog page 3, play one white-flash
- * spawn cutscene at tile (0x11, 0x12) for spawn group 1, then
- * show dialog page 6. The two dialog pages bracket the portrait reveal.
+ * Effect: show dialog page 3 of the chapter text, pan to tile (0x11, 0x12)
+ * and bring in the units of spawn group 1 with a white flash
+ * (fd2_cinematic_chapter_portrait_dump_with_white_flash; the third argument
+ * selects the char_spawn_record.spawn_group value to spawn), then show
+ * dialog page 6. Nothing marks the scene as played: turn_events[0] is
+ * armed only once because handler 0x41 sets tile event state byte 0x10.
  *
- * This function additionally HOSTS three Class-3 shared tails borrowed by other
- * handlers (all confirmed by xref; binary size optimisations that do not affect
- * this handler's own functionally-exact source):
- *   - alt_37 @ 0x359FF (the cutscene + page-6 dialog + cleanup + RET tail) is
- *     tail-JMPed into by fd2_chapter_event_handler_46 (from 0x35B66) after it
- *     pre-pushes its own cinematic args (0, 7, 5);
- *   - alt_58 @ 0x35A20 (the PUSH data_fd2_current_chapter_text_ptr; CALL display_dialog;
- *     ADD ESP,0x24; RET tail) is tail-JMPed into by
- *     fd2_chapter_event_handler_31__ch22_turn_gated (from 0x3525C) on its
- *     turn==3 branch after it pre-pushes its own 8 page-1 dialog args;
- *   - alt_66 @ 0x35A2E (the lone RET) is the JNZ early-out target of the same
- *     handler_31 (from 0x3523D) on its turn!=3 path.
- * Those consumers are emitted self-contained (handler_31 already in this file);
- * the borrowed tails are pure code sharing, so this handler's source is just the
- * straight-line three-call sequence below.
+ * The original shares the code from 0x359FF on (the spawn call, its
+ * ADD ESP,0xC, the page 6 dialog and RET) with
+ * fd2_chapter_event_handler_46__ch28_dialog_with_state, which pushes its
+ * own spawn arguments and jumps there (JMP 0x359FF at 0x35B66).
+ * fd2_chapter_event_handler_31__ch22_turn_gated also borrows the last
+ * dialog call (JMP 0x35A20 at 0x3525C, after pushing its own eight dialog
+ * arguments) and the lone RET (JNZ 0x35A2E at 0x3523D). Each function is
+ * written here as its own complete call sequence.
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_42__ch28_dialog_only(uint32 event_arg)
 {
@@ -981,26 +979,35 @@ void fd2_chapter_event_handler_45__ch28_dyn_turn_event(uint32 char_idx)
 
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_46__ch28_dialog_with_state @ 0x35B05
- *   (1 caller: dispatch table @ 0x51B91, entry @ 0x51CA9)
+ *   (0 direct callers; data_fd2_chapter_event_handler_table @ 0x51B91,
+ *    entry 0x46 @ 0x51CA9)
  *
- * Invoked via per-event handler table @ 0x51B91, dispatch idx 0x46. Triggered
- * in chapter 28 at turn-event slot 2 (turn=0xFF sentinel marker). Category:
- * dialog with state. Dispatch-table signature is 1-arg cdecl
- * (void fn(uint event_arg)); this handler does not read the arg.
+ * Chapter 28 third enemy reinforcement wave. Chapter 28 ships
+ * turn_events[2] with handler 0x46, phase TEAM_ENEMY and turn 0xFF.
+ * fd2_chapter_event_handler_45__ch28_dyn_turn_event copies the current
+ * turn into that turn byte once a non-enemy unit steps onto tile event 2
+ * after the second wave has arrived, and
+ * fd2_fire_chapter_turn_events_for_phase calls this handler when the enemy
+ * phase of that turn starts. Like every entry of the table it takes one
+ * cdecl argument; this handler does not read it.
  *
- * Effect: ch28 turn-FF marker scene -- disarm AI control flag 0 (combat_aux
- * block[0xD] low nibble = 0) for the NPC range 0x29..0x2D (5 chars), show dialog
- * page 5, play a chain of three white-flash spawn cutscenes (spawn groups 3, 4,
- * 5 at tiles (8,7) / (4,7) / (0,7)), then show dialog page 6.
+ * Effect, in order:
+ *   - runtime_char slots 0x29 to 0x2D (inclusive) get AI class
+ *     AI_CLASS_ATTACK_SEEK_ADVANCE; the AI flag bits of the same byte are
+ *     kept (fd2_set_combat_aux_block_byte_d_low4_for_char_range);
+ *   - show dialog page 5 of the chapter text;
+ *   - bring in spawn groups 3, 4 and 5 with a white flash each, panning to
+ *     tiles (8, 7), (4, 7) and (0, 7)
+ *     (fd2_cinematic_chapter_portrait_dump_with_white_flash; the third
+ *     argument selects the char_spawn_record.spawn_group value to spawn);
+ *   - show dialog page 6.
+ * Nothing marks the scene as played: turn_events[2] is armed only once
+ * because handler 0x45 sets tile event state byte 0x11.
  *
- * In the binary the 3rd cutscene call and the page-6 dialog share a borrowed
- * tail: after pushing its own cinematic args (0, 7, 5) this handler does
- * JMP 0x359FF, falling through into the
- * CALL fd2_cinematic_chapter_portrait_dump_with_white_flash; ADD ESP,0xC;
- * <page-6 dialog>; cleanup; RET tail (alt_37) of
- * fd2_chapter_event_handler_42__ch28_dialog_only @ 0x359C8. That
- * tail-merge is a binary size optimisation; the functionally-exact source is the
- * straight-line call sequence below.
+ * The original pushes the arguments of the third spawn call (0, 7, 5) and
+ * jumps into fd2_chapter_event_handler_42__ch28_dialog_only (JMP 0x359FF
+ * at 0x35B66), whose code from there on (the spawn call, ADD ESP,0xC, the
+ * page 6 dialog and RET) is the same as the rest of this function.
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_46__ch28_dialog_with_state(uint32 event_arg)
 {
