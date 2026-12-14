@@ -8338,39 +8338,37 @@ last three steps (tails merged by the compiler); the source writes that
 tail out here.
 
 === 000235f9 [PLATE]
-fd2_chapter_10_end — Chapter 10「洞窟中的激戰」end handler.
+fd2_chapter_10_end @ 0x235F9  (0 direct callers; dispatched via the
+  chapter-end handler pointer table @ 0x51DE9, slot @ 0x51E0D)
 
-Plays the end cutscene that restores and repositions the party after the cave
-rescue:
-  fd2_play_palette_fade_to_black(); fd2_clear_all_chars_acted_flag();
-  Copy 11-byte X/Y scene tables data_fd2_chapter_ch10_end_scene_char_pos_x_table
-  @ 0x52113 / _pos_y_table @ 0x5211E onto stack.
-  loop i=0..0xA: runtime_char[i].{pos_x,pos_y} = tables[i]; sprite_state[1]=2.
-  Revive/reposition the NPCs that started the battle asleep/disabled:
-    char 0x32 (索菲亞) -> (15,35) status_sleep_flag=0;
-    char 0x33 (卡納恩三世) -> (14,35) status_sleep_flag=0;
-    char 0x34 -> (16,35) flags=0; char 5 flags=0.
-  battle_anim_phase=0; view_window_origin / cursor_world @ (9,34);
-  cursor_screen @ (0,0).
-  fd2_composite_battle_frame(1); fd2_play_palette_fade_in(); delay(200).
-  fd2_display_dialog_scene(current_chapter_text, 4, ...); battle_anim_phase=0;
-  fd2_cutscene_event_trigger(0x25);
-  fd2_display_dialog_scene(current_chapter_text, 5, ...);
-  fd2_save_runtime_char_to_template();
-  fd2_init_runtime_char_from_base_growth(0xB)  // char 11 = 索菲亞 (recruit)
-  fd2_init_runtime_char_from_base_growth(6)    // char 6  = 萊汀 (stats reset)
-  current_chapter_id += 1.
+Chapter 10 (CH10, 洞窟中的激戰) end handler. No parameters and no return value.
 
-Dispatched via the chapter-end handler pointer table @ 0x51DE9 (xref from
-0x51E0D); no direct callers.
+Steps:
+  - Copy the chapter's two 11-byte end-scene tables (X and Y of
+    battlefield slots 0..0xA, @ 0x52113 / 0x5211E) onto the stack.
+  - Fade the palette to black and clear every unit's acted flag.
+  - Place slots 0..0xA at the tiles from the tables, each facing up
+    (FACING_UP).
+  - Slot 0x32 (卡納恩三世, CANAAN_III) to tile (0xF, 0x23) and slot 0x33
+    (索菲亞, SOPHIA) to tile (0xE, 0x23), both with their paralysis
+    turns cleared (fd2_chapter_10_init starts them at 100); slot 0x34 to
+    tile (0x10, 0x23) with all its flags cleared; slot 5 with all its
+    flags cleared.
+  - Turn the cursor overlay off, put the view window origin and the
+    cursor at tile (9, 0x22) (cursor on the window's top-left cell),
+    composite one battle frame without the palette cycle, fade the
+    palette back in and wait 200 ms.
+  - Dialog page 4 of the chapter's own text (drawn straight to the
+    screen, portrait blinking on), cursor overlay off again, cutscene
+    0x25, dialog page 5.
+  - Write the battlefield units back into the party roster, then 索菲亞
+    (CHAR_SOPHIA) and 萊汀 (CHAR_LAITEN) join; advance the current
+    chapter by one.
 
-Linked handlers:
-  Init:        fd2_chapter_10_init @ 0x3332B (sets chars 0x32/0x33 sleep flag
-               = 100 so they start the battle asleep)
-  Post-action: fd2_chapter_10_post_action @ 0x20707 (extra lose if char 0x32
-               OR char 0x33 dead — 索菲亞/卡納恩三世)
-
-Walkthrough SOT: assets/chapters/chapter_10.md
+Paired init handler: fd2_chapter_10_init @ 0x3332B.
+Post-action handler: fd2_chapter_10_post_action @ 0x20707 (extra defeat
+  when slot 0x32 or slot 0x33 is dead).
+Walkthrough: chapters/chapter_10.md.
 
 === 00023790 [PLATE]
 fd2_chapter_11_end @ 0x23790  (0 direct callers; dispatched via the
