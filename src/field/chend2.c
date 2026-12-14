@@ -392,12 +392,11 @@ void fd2_chapter_22_end(void)
 /* ----------------------------------------------------------------
  * Chapter-23 end-scene character tables (FD2.LE data @ 0x522A3 /
  * 0x522B4 / 0x522C5). Private read-only tables referenced only by
- * fd2_chapter_23_end. Each is a 17-byte array; the Watcom prologue copies
- * them onto stack scratch as four dwords plus a trailing byte (17-byte
- * extent) before passing pointers into fd2_setup_chars_and_camera_for_intro,
- * which reads the bytes indexed by char slot. pos_x @ 0x522A3 is arg1, pos_y
- * @ 0x522B4 is arg2, facing @ 0x522C5 is arg3. The facing table is uniform
- * FACING_DOWN except the trailing byte (FACING_UP).
+ * fd2_chapter_23_end, which copies each 17-byte table onto the stack as
+ * one block and passes the copies to fd2_setup_chars_and_camera_for_intro
+ * as the per-slot X, Y and facing of runtime chars 0..0x10. Every slot
+ * faces FACING_DOWN except slot 0x10 (卡里斯 on this battlefield), which
+ * faces FACING_UP.
  * ---------------------------------------------------------------- */
 const uint8 data_fd2_chapter_ch23_end_scene_char_pos_x_table[17] = {
     0x14, 0x14, 0x12, 0x13, 0x14, 0x15, 0x16, 0x12,
@@ -416,82 +415,106 @@ const uint8 /* enum facing */ data_fd2_chapter_ch23_end_scene_char_facing_table[
 };
 
 /* ----------------------------------------------------------------
- * fd2_chapter_23_end @ 0x24754  — Chapter 23「向天空之旅」end handler
- * (largest end handler at 960 bytes; 0 direct callers, dispatched via
- * data_fd2_chapter_end_handler_table[23]).
+ * fd2_chapter_23_end @ 0x24754
  *
- * Phase 1 (conditional joins + cutscenes): copies the three 17-byte
- * end-scene tables onto the stack and places the cast / re-aims the camera
- * via fd2_setup_chars_and_camera_for_intro, then runs three story-branch
- * decisions, saves the runtime char templates, and advances
- * current_chapter_id:
- *   - 天空之鑰 (item 100) NOT held -> dialog page 9, cutscene 0x47;
- *     otherwise dialog page 8 and recruit 卡里斯 (char 0x16).
- *   - 蜜蒂 (char_id 0x12) present in the template roster -> dialog page 10,
- *     cutscene 0x48, mark runtime char slot 0x11 (the 羅德曼 slot) dead,
- *     dialog page 11.
- *   - 蜜蒂 absent and the battle ended within 15 turns (turn_counter < 15)
- *     -> dialog page 13 and recruit 羅德曼 (char 0x13); otherwise dialog
- *     page 12, cutscene 0x48, mark runtime char slot 0x11 (the 羅德曼
- *     slot) dead.
+ * Closing scene of chapter 23 (CH23, 向天空之旅). No parameters and no
+ * return value; reached only through entry CH23 of
+ * data_fd2_chapter_end_handler_table. It also opens the chapter's second
+ * battlefield (the CH24 map), so the chapter number has already moved on
+ * when its last dialog pages are shown.
  *
- * Phase 2 (mid-end transition to the second battlefield): three dialog
- * pages (14/15/16) interleaved with rising pre-cast effects, two screen
- * shakes, and 400-tick holds, a palette fade-in loop, then it reloads the
- * battlefield resources (FDFIELD.DAT[0x45] tile map, FDSHAP.DAT[0x2E] scene
- * snapshot, FDSHAP.DAT[0x2F] tile-attribute flags), obfuscates the tile map,
- * reloads the chapter background layers, performs two cursor/window pans
- * around cutscene event 0x49 (fired three times), and shows final page 17.
+ * Steps:
+ *   - copy the three scene tables (per-slot X, Y and facing of runtime
+ *     chars 0..0x10) onto the stack and stage the scene: chars 0..0x10
+ *     from the copies; runtime char 0x11, the slot 羅德曼 fights in on
+ *     this battlefield, at (0x15, 0x15) facing FACING_UP; view window and
+ *     cursor at (0xE, 0xE);
+ *   - 卡里斯: if some party member holds the 天空之鑰 (ITEM_SKY_KEY),
+ *     dialog page 8 and 卡里斯 (CHAR_KARIS) joins; otherwise dialog
+ *     page 9, cursor overlay off and cutscene event 0x47;
+ *   - 羅德曼:
+ *       蜜蒂 (CHAR_MITTI) in the party roster: dialog page 0xA, cursor
+ *       overlay off, cutscene event 0x48, runtime char 0x11 marked dead,
+ *       dialog page 0xB;
+ *       otherwise, data_fd2_battle_turn_counter at or above
+ *       CH23_RODMAN_RECRUIT_TURN_LIMIT: dialog page 0xC, cursor overlay
+ *       off, cutscene event 0x48, runtime char 0x11 marked dead;
+ *       otherwise: dialog page 0xD and 羅德曼 (CHAR_RODMAN) joins;
+ *   - write the battlefield units back into the party roster and advance
+ *     the current chapter by one (the original increments it between
+ *     pushing the arguments of the next dialog call and the call);
+ *   - take-off of the flying rock: dialog pages 0xE, 0xF and 0x10, each
+ *     followed by a 400 ms wait and a rising pre-cast effect centred on
+ *     runtime char 1 (希爾法); the first two effects (radius 0xF, step
+ *     10) are each followed by a 30-frame screen shake, the third uses
+ *     radius 0x1E, step 0x10;
+ *   - brighten the whole palette towards white: brightness 0, 2, ..
+ *     VGA_DAC_LEVEL_COUNT - 2, waiting 4 ms after each step;
+ *   - load the second battlefield: the CH24 tile map from FDFIELD.DAT and
+ *     the tile sheet and tile attributes of tile set 0x17 (the one CH24
+ *     uses) from FDSHAP.DAT, each replacing the buffer it is given; clear
+ *     the transient state of the new map and load the chapter's
+ *     background layers;
+ *   - pan the cursor and view window to (0xE, 0x1D), restore the palette
+ *     (brightness 0), cutscene event 0x49, pan to (0xE, 0xE), cutscene
+ *     event 0x49 twice more, dialog page 0x11.
  *
- * Walkthrough SOT: chapters/chapter_23.md
+ * Dialog pages are pages of the chapter's own text, drawn straight to the
+ * screen with the portrait blinking.
  * ---------------------------------------------------------------- */
 void fd2_chapter_23_end(void)
 {
-    uint8 pos_x[17];
-    uint8 pos_y[17];
-    uint8 facing[17];
-    uint32 v;
-    int i;
+    /* Each table is copied as one 17-byte block (MOV ECX,4 / REP MOVSD /
+     * MOVSB at 0x24764, 0x24775 and 0x24786). */
+    struct scene_column { uint8 slot[sizeof(data_fd2_chapter_ch23_end_scene_char_pos_x_table)]; };
+    uint8 pos_x[sizeof(data_fd2_chapter_ch23_end_scene_char_pos_x_table)];
+    uint8 pos_y[sizeof(data_fd2_chapter_ch23_end_scene_char_pos_y_table)];
+    uint8 facing[sizeof(data_fd2_chapter_ch23_end_scene_char_facing_table)];
+    int brightness;
 
-    for (i = 0; i < 17; i++) {
-        pos_x[i] = data_fd2_chapter_ch23_end_scene_char_pos_x_table[i];
-        pos_y[i] = data_fd2_chapter_ch23_end_scene_char_pos_y_table[i];
-        facing[i] = data_fd2_chapter_ch23_end_scene_char_facing_table[i];
-    }
+    *(struct scene_column *)pos_x = *(const struct scene_column *)data_fd2_chapter_ch23_end_scene_char_pos_x_table;
+    *(struct scene_column *)pos_y = *(const struct scene_column *)data_fd2_chapter_ch23_end_scene_char_pos_y_table;
+    *(struct scene_column *)facing = *(const struct scene_column *)data_fd2_chapter_ch23_end_scene_char_facing_table;
 
-    fd2_setup_chars_and_camera_for_intro((uint32)pos_x, (uint32)pos_y,
-                                         (uint32)facing, 0, 0x10, 0x11, 0x15,
-                                         0x15, FACING_UP, 0xE, 0xE);
+    fd2_setup_chars_and_camera_for_intro((uint32)pos_x, (uint32)pos_y, (uint32)facing,
+                                         0, 0x10, 0x11, 0x15, 0x15, FACING_UP, 0xE, 0xE);
 
-    if (fd2_any_char_has_item(ITEM_SKY_KEY) == PARTY_LACKS_ITEM) {
-        fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 9, SCREEN_BASE, SCREEN_PITCH,
-                                 DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-        data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
-        fd2_cutscene_event_trigger(0x47);
-    } else {
+    /* The joining path comes first, as in the original (0x247C9 JZ jumps
+     * to the other path at 0x247FB). */
+    if (fd2_any_char_has_item(ITEM_SKY_KEY) != PARTY_LACKS_ITEM) {
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 8, SCREEN_BASE, SCREEN_PITCH,
                                  DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         fd2_init_runtime_char_from_base_growth(CHAR_KARIS);
     }
+    else {
+        fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 9, SCREEN_BASE, SCREEN_PITCH,
+                                 DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+        data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
+        fd2_cutscene_event_trigger(0x47);
+    }
 
     if (fd2_find_template_char_by_id(CHAR_MITTI) != 0) {
-        fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 10, SCREEN_BASE, SCREEN_PITCH,
+        fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0xA, SCREEN_BASE, SCREEN_PITCH,
                                  DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
         fd2_cutscene_event_trigger(0x48);
         fd2_mark_char_as_dead(0x11);
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0xB, SCREEN_BASE, SCREEN_PITCH,
                                  DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-    } else if ((int32)data_fd2_battle_turn_counter < (int)CH23_RODMAN_RECRUIT_TURN_LIMIT) {
-        fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0xD, SCREEN_BASE, SCREEN_PITCH,
-                                 DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-        fd2_init_runtime_char_from_base_growth(CHAR_RODMAN);
-    } else {
+    }
+    /* The no-join path comes first, as in the original (0x248BC JL jumps
+     * to the joining path at 0x24902); signed compare. */
+    else if (data_fd2_battle_turn_counter >= (int)CH23_RODMAN_RECRUIT_TURN_LIMIT) {
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0xC, SCREEN_BASE, SCREEN_PITCH,
                                  DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
         fd2_cutscene_event_trigger(0x48);
         fd2_mark_char_as_dead(0x11);
+    }
+    else {
+        fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0xD, SCREEN_BASE, SCREEN_PITCH,
+                                 DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+        fd2_init_runtime_char_from_base_growth(CHAR_RODMAN);
     }
 
     fd2_save_runtime_char_to_template();
@@ -512,12 +535,13 @@ void fd2_chapter_23_end(void)
     delay(400);
     fd2_play_rising_pre_cast_effect(1, 0x1E, 0x10);
 
-    for (v = 0; (int32)v < (int)VGA_DAC_LEVEL_COUNT; v += 2) {
-        fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, v);
+    /* signed compare as in the original (0x24A3C JL) */
+    for (brightness = 0; brightness < (int)VGA_DAC_LEVEL_COUNT; brightness += 2) {
+        fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, brightness);
         delay(4);
     }
 
-    /* swap in the CH24 map; 0x17 is the tile set of CH24 (its chapter_battle_setup.tile_set_id) */
+    /* 0x17 is the tile set of CH24 (its chapter_battle_setup.tile_set_id) */
     data_fd2_battle_tile_map_ptr = (battle_tile_map *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdfield_dat,
         (uint32)data_fd2_battle_tile_map_ptr, CH24 * FDFIELD_RESOURCES_PER_CHAPTER + FDFIELD_TILE_MAP);
@@ -529,6 +553,7 @@ void fd2_chapter_23_end(void)
         (uint32)data_fd2_tile_attribute_flags_buffer_ptr, 0x17 * FDSHAP_RESOURCES_PER_TILE_SET + FDSHAP_TILE_ATTRIBUTES);
     fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
     fd2_load_chapter_background_layers();
+
     fd2_pan_cursor_and_window(0xE, 0x1D);
     fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, 0);
     fd2_cutscene_event_trigger(0x49);
