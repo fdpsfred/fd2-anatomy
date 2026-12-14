@@ -630,12 +630,11 @@ void fd2_chapter_25_end(void)
 }
 
 /* ----------------------------------------------------------------
- * Chapter-26 end-scene character tables (FD2.LE data @ 0x522D6 /
- * 0x522E6 / 0x522F6). Private read-only tables referenced only by
- * fd2_chapter_26_end; the Watcom prologue copies each 16-byte table onto
- * stack scratch as four dwords before fd2_setup_chars_and_camera_for_intro
- * indexes them by char slot. The facing table is uniform FACING_UP except slots 0
- * and 2 which face FACING_DOWN.
+ * Chapter-26 end-scene tables (FD2.LE data @ 0x522D6 / 0x522E6 /
+ * 0x522F6), read only by fd2_chapter_26_end, which copies each one onto
+ * the stack before fd2_setup_chars_and_camera_for_intro places
+ * battlefield slots 0..0xF from them. Every slot faces up except slots 0
+ * and 2, which face down.
  * ---------------------------------------------------------------- */
 const uint8 data_fd2_chapter_ch26_end_scene_char_pos_x_table[16] = {
     0x0E, 0x0F, 0x0F, 0x0E, 0x10, 0x0E, 0x0F, 0x10,
@@ -651,67 +650,79 @@ const uint8 /* enum facing */ data_fd2_chapter_ch26_end_scene_char_facing_table[
 };
 
 /* ----------------------------------------------------------------
- * fd2_chapter_26_end @ 0x24E80  -- Chapter 26「未知的迴廊」end handler
- * (0 direct callers, dispatched via data_fd2_chapter_end_handler_table[26]).
+ * fd2_chapter_26_end @ 0x24E80
  *
- * Copies the three 16-byte end-scene tables onto the stack, then force-
- * positions any party char in slots 0x10..party_member_count whose portrait
- * id is 0x1F (機器人渥德) at world tile (0x10, 6) before placing the cast and
- * re-aiming the camera via fd2_setup_chars_and_camera_for_intro. It then runs
- * five post-battle dialog pages interleaved with cutscene events 0x4D..0x50.
- * Two of the pages depend on whether 渥德 joined: byte 0xC of the event state
- * buffer is 1 once fd2_chapter_event_handler_3d__ch26_ward_recruit has added
- * him (0x357DB) and 0 otherwise, so the first dialog shows page 5 or 6
- * (byte + 5) and the third page 8 or 9 (byte + 8); pages 7, 10 and 11 are
- * fixed. Finishes by saving the runtime char templates and advancing
- * current_chapter_id by one. No char is added here; this handler only
- * positions 渥德.
+ * Closing scene of chapter 26 (CH26, The Unknown Corridor). No parameters
+ * and no return value; reached only through entry CH26 of
+ * data_fd2_chapter_end_handler_table.
  *
- * Walkthrough SOT: chapters/chapter_26.md
+ * Steps:
+ *   - copy the chapter's three end-scene tables onto the stack;
+ *   - move every unit in battlefield slots 0x10 up to
+ *     data_fd2_battle_runtime_char_count (signed compare) whose form_id is
+ *     CHAR_WARD (渥德) to tile (0x10, 6); the scan does not stop at the
+ *     first match;
+ *   - place slots 0..0xF from the scene tables with no extra unit, then
+ *     put the view window and cursor at (9, 5);
+ *   - dialog page 5 + byte 0xC of the chapter's event state bytes, cutscene
+ *     event 0x4D, page 7, event 0x4E, page 8 + the same byte, event 0x4F,
+ *     page 0xA, event 0x50, page 0xB (all dialog pages of the chapter's own
+ *     text, drawn straight to the screen, portrait blinking on);
+ *   - write the battlefield units back into the party roster and advance
+ *     the current chapter by one.
+ *
+ * Byte 0xC is set to 1 when 渥德 joins
+ * (fd2_chapter_event_handler_3d__ch26_ward_recruit, 0x357DB) and is
+ * cleared when the chapter starts, so the first and third pages are 5 or
+ * 6 and 8 or 9. The cursor overlay is cleared (CURSOR_OVERLAY_NONE) after
+ * each of the first four pages, before the cutscene event that follows.
  * ---------------------------------------------------------------- */
 void fd2_chapter_26_end(void)
 {
+    /* Each 16-byte table is copied as one block (REP MOVSD with ECX=4 at
+     * 0x24E9E, 0x24EAE and 0x24EBC), so the copies are struct assignments
+     * into byte arrays. */
+    struct scene_column { uint8 slot[16]; };
     uint8 pos_x[16];
     uint8 pos_y[16];
     uint8 facing[16];
     runtime_char *pChar;
     int i;
 
-    for (i = 0; i < 16; i++) {
-        pos_x[i] = data_fd2_chapter_ch26_end_scene_char_pos_x_table[i];
-        pos_y[i] = data_fd2_chapter_ch26_end_scene_char_pos_y_table[i];
-        facing[i] = data_fd2_chapter_ch26_end_scene_char_facing_table[i];
-    }
+    *(struct scene_column *)pos_x = *(const struct scene_column *)data_fd2_chapter_ch26_end_scene_char_pos_x_table;
+    *(struct scene_column *)pos_y = *(const struct scene_column *)data_fd2_chapter_ch26_end_scene_char_pos_y_table;
+    *(struct scene_column *)facing = *(const struct scene_column *)data_fd2_chapter_ch26_end_scene_char_facing_table;
 
+    /* slots 0x10 and up: the units the scene tables do not place */
     for (i = 0x10; i < data_fd2_battle_runtime_char_count; i++) {
-        pChar = data_fd2_battle_runtime_char_array_ptr + i;
+        pChar = &data_fd2_battle_runtime_char_array_ptr[i];
         if (pChar->form_id == CHAR_WARD) {
             pChar->pos_x = 0x10;
             pChar->pos_y = 6;
         }
     }
 
-    fd2_setup_chars_and_camera_for_intro((uint32)pos_x, (uint32)pos_y,
-                                         (uint32)facing, 0, 0xF, INTRO_NO_EXTRA_CHAR, 0, 0, FACING_DOWN,
-                                         9, 5);
+    /* extra unit x / y / facing are unused without an extra unit */
+    fd2_setup_chars_and_camera_for_intro((uint32)pos_x, (uint32)pos_y, (uint32)facing,
+                                         0, 0xF, INTRO_NO_EXTRA_CHAR, 0, 0, FACING_DOWN, 9, 5);
 
-    fd2_display_dialog_scene(
-        (uint32)data_fd2_current_chapter_text_ptr,
-        (uint32)*(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0xC) + 5,
-        SCREEN_BASE, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+    fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr,
+                             (uint32)data_fd2_field_map_tile_event_consumed_flags_ptr[0xC] + 5,
+                             SCREEN_BASE, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR,
+                             DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     fd2_cutscene_event_trigger(0x4D);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 7, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     fd2_cutscene_event_trigger(0x4E);
-    fd2_display_dialog_scene(
-        (uint32)data_fd2_current_chapter_text_ptr,
-        (uint32)*(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0xC) + 8,
-        SCREEN_BASE, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+    fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr,
+                             (uint32)data_fd2_field_map_tile_event_consumed_flags_ptr[0xC] + 8,
+                             SCREEN_BASE, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR,
+                             DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     fd2_cutscene_event_trigger(0x4F);
-    fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 10, SCREEN_BASE, SCREEN_PITCH,
+    fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0xA, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     fd2_cutscene_event_trigger(0x50);
