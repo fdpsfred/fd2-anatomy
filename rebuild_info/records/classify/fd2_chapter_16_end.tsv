@@ -1,11 +1,11 @@
 key	class	target	basis	judge	note	range
 I:00023a1a:1	flag_value	「陣亡部下超過 4 人」旗標（框架 −0x10 的 byte）的初值 0（假）	00023a1a,00023a90,00023aa3-00023aab	agent	入口後先清成 0，只在 0x23A90 寫成 1，0x23AA3 讀出與 1 比較決定是否走不招募路徑；只當真假值使用
 S:00023a1a:W	local_var	框架 −0x10 的 byte 區域變數：陣亡部下超過 4 人的旗標	00023a14-00023a17,00023a1a	agent	PUSH EBX、ESI、EDI 與 SUB ESP,0x28 後 ESP 為入口 −0x34，ESP+0x24 即框架 −0x10；寫入初值 0
-I:00023a1f:1	compiler_idiom	整段複製 16 byte X 座標表的 REP MOVSD dword 數 4（4×4 byte）	00023a1f,00023a24,00023a28,00023a2d	agent	src/ 以 16 次的逐 byte 迴圈複製 `data_fd2_chapter_ch16_end_scene_char_pos_x_table`（16 byte），編譯器編成 ECX=4 的 REP MOVSD；4 是編譯器把 16 byte 拆成 dword 的產物，沒有原始碼數值對應
+I:00023a1f:1	compiler_idiom	整段複製 16 byte X 座標表的 REP MOVSD dword 數 4（4×4 byte）	00023a1f,00023a24,00023a28,00023a2d	agent	src/ 以 16 byte 的 struct 指派整段複製 `data_fd2_chapter_ch16_end_scene_char_pos_x_table`（長度取 sizeof），編譯器編成 ECX=4 的 REP MOVSD；4 是編譯器把 16 byte 拆成 dword 的產物，沒有原始碼數值對應
 D:00023a24:1	local_array_elem	框架 −0x24 起 16 byte 每角色 X 座標陣列（−0x24～−0x15）的起點位址，當複製目的	00023a17,00023a24,00023a2d	agent	ESP 為入口 −0x34，ESP+0x10 即框架 −0x24；EDI 是 0x23A2D REP MOVSD 的寫入端
 M:00023a2d:R	block_range	`data_fd2_chapter_ch16_end_scene_char_pos_x_table`（0x52183 的 16 byte 表）+0x0 起整段 16 byte	00023a1f,00023a28,00023a2d	agent	MOV ESI,0x52183 後 REP MOVSD 以 ECX=4 讀 4 個 dword；區域陣列初始化的整段搬移，個別 byte 在搬移中沒有各自意義（之後陣列位址整個傳給 fd2_setup_chars_and_camera_for_intro，由它以角色索引取元素）	len=I:00023a1f:1*4
 M:00023a2d:W	block_range	框架 −0x24 起 16 byte X 座標陣列副本（−0x24～−0x15）	00023a1f,00023a24,00023a2d	agent	同一條 REP MOVSD 的寫入端，ES:EDI 從框架 −0x24 開始寫 16 byte	len=I:00023a1f:1*4
-I:00023a2f:1	compiler_idiom	整段複製 16 byte Y 座標表的 REP MOVSD dword 數 4（4×4 byte）	00023a2f,00023a34,00023a36,00023a3b	agent	src/ 以 16 次的逐 byte 迴圈複製 `data_fd2_chapter_ch16_end_scene_char_pos_y_table`（16 byte），編譯器編成 ECX=4 的 REP MOVSD；4 是拆成 dword 的產物
+I:00023a2f:1	compiler_idiom	整段複製 16 byte Y 座標表的 REP MOVSD dword 數 4（4×4 byte）	00023a2f,00023a34,00023a36,00023a3b	agent	src/ 以 16 byte 的 struct 指派整段複製 `data_fd2_chapter_ch16_end_scene_char_pos_y_table`（長度取 sizeof），編譯器編成 ECX=4 的 REP MOVSD；4 是拆成 dword 的產物
 M:00023a3b:R	block_range	`data_fd2_chapter_ch16_end_scene_char_pos_y_table`（0x52193 的 16 byte 表）+0x0 起整段 16 byte	00023a2f,00023a36,00023a3b	agent	MOV ESI,0x52193 後 REP MOVSD 以 ECX=4 讀 4 個 dword；區域陣列初始化的整段搬移，個別 byte 沒有各自意義（之後陣列位址傳給 fd2_setup_chars_and_camera_for_intro 當每角色 Y 座標陣列）	len=I:00023a2f:1*4
 M:00023a3b:W	block_range	框架 −0x34 起 16 byte 每角色 Y 座標陣列副本（−0x34～−0x25）	00023a2f,00023a34,00023a3b	agent	0x23A34 MOV EDI,ESP 時 ESP 為入口 −0x34，EDI 指向框架 −0x34；同一條 REP MOVSD 的寫入端寫 16 byte	len=I:00023a2f:1*4
 I:00023a3d:1	plain_value	陣亡部下計數（框架 −0x14 的 byte）的初值 0	00023a3d,00023a80,00023a86	agent	計數的歸零；迴圈中每有一個死亡的角色就 INC，結束後與 4 比較
@@ -29,7 +29,7 @@ S:00023a86:R	local_var	框架 −0x14 的 byte 區域變數：死亡人數計數
 I:00023a8b:1	named_const	`CH16_MITTI_RECRUIT_MAX_DEAD`	00023a8b,00023a8e,00023a90	agent	CMP EAX,0x4 後 JLE 跳過設定旗標，人數大於 4 時 0x23A90 把旗標設為 1；遊戲規則數值 【中性寫法】招募條件的死亡人數上限 4：部下死亡超過 4 人時不招募；src/ 寫成字面值 4，沒有具名常數
 I:00023a90:1	flag_value	「陣亡部下超過 4 人」旗標的真值 1	00023a90,00023aa3-00023aab	agent	寫進框架 −0x10，0x23AA8 與 1 比較，相等時 JZ 跳到不招募的對話
 S:00023a90:W	local_var	框架 −0x10 的 byte 區域變數：陣亡部下超過 4 人的旗標	00023a90	agent	ESP 為入口 −0x34，ESP+0x24 即框架 −0x10
-I:00023a9a:1	named_const	`CH16_MITTI_RECRUIT_MAX_TURN`	00023a9a,00023aa1	agent	CMP dword [0x53BEF],0x12 後 JG（有號）跳到 0x23ABD 不招募的對話；劇情指定的回合數（遊戲規則數值）。src/ 以 (int32) 轉型與 0x13 做小於比較，與 asm 的有號大於 0x12 等價 【中性寫法】招募蜜蒂的回合門檻 0x12：`data_fd2_battle_turn_counter` 大於 0x12 時不招募；src/ 寫成 `data_fd2_battle_turn_counter` < 0x13，沒有具名常數
+I:00023a9a:1	named_const	`CH16_MITTI_RECRUIT_MAX_TURN`	00023a9a,00023aa1	agent	CMP dword [0x53BEF],0x12 後 JG（有號）跳到 0x23ABD 不招募的對話；劇情指定的回合數（遊戲規則數值）。src/ 寫成 `data_fd2_battle_turn_counter` > (int)`CH16_MITTI_RECRUIT_MAX_TURN`，有號比較與 asm 相同 【中性寫法】招募蜜蒂的回合門檻 0x12：`data_fd2_battle_turn_counter` 大於 0x12 時不招募；src/ 寫成 `data_fd2_battle_turn_counter` < 0x13，沒有具名常數
 S:00023aa3:R	local_var	框架 −0x10 的 byte 區域變數：陣亡部下超過 4 人的旗標	00023aa3,00023aa8,00023aab	agent	MOVZX 讀出與 1 比較，為 1 時 JZ 跳到不招募的對話
 I:00023aa8:1	flag_value	與「陣亡部下超過 4 人」旗標比較的真值 1	00023aa3,00023aa8,00023aab	agent	CMP EAX,0x1 後 JZ 0x23ABD；旗標只寫 0 或 1，這裡當真值比較
 M:00023ab2:R	struct_field	`runtime_char.hp_max`	00023aad,00023ab2,00023ab6,00023abb	agent	0x23AAD 讀出陣列起點後直接以 +0x42 讀 word 並零擴展，與 0x140 比較，大於等於時 JGE 走招募路徑 【中性寫法】`runtime_char` +0x42 `hp_max`（uint16），元素是 `data_fd2_battle_runtime_char_array_ptr` 指向的陣列第 0 個角色

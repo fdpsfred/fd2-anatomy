@@ -896,83 +896,82 @@ void fd2_chapter_18_end(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_16_end @ 0x23A0A  (0 direct callers; dispatched via the
- *   chapter-end handler pointer table @ 0x51DE9, slot @ 0x51E25)
+ * fd2_chapter_16_end @ 0x23A0A
  *
- * Chapter 16「冰原之戰」end handler. Unconditionally copies two 16-byte scene
- * position tables (post-battle X / Y @ 0x52183 / 0x52193) into on-stack placement
- * blocks and stages the post-battle scene via fd2_setup_chars_and_camera_for_intro
- * — the facing argument is the inline fixed value 0 (< 4), so every placed char
- * faces direction 0 and there is no facing table (chars 0..0xF, plus an extra char
- * 0x41 (蜜蒂) placed at (0x1C,0x1E) facing 2, camera origin (0x16,0x19)).
+ * Closing scene of chapter 16 (CH16, 冰原之戰). No parameters and no
+ * return value; reached only through entry CH16 of
+ * data_fd2_chapter_end_handler_table.
  *
- * It then counts how many of the 8 cave-NPC subordinates chars[0x42..0x49] died:
- * for i in 0..7, fd2_check_char_is_dead(i + 0x42) increments a dead counter, and
- * dead_exceeds_4 := (dead_count > 4) ? 1 : 0. It persists the party's runtime-char
- * state to the template store, then takes the 蜜蒂 recruit branch:
- *   if save_metadata (turn counter) < 19  AND  dead_exceeds_4 == 0  AND
- *      runtime_char[0] (索爾) hp_max >= 320:
- *     shows the recruit dialog page 4, then recruits char #18 (蜜蒂, id 0x12) via
- *     fd2_init_runtime_char_from_base_growth.
- *   else: shows dialog page 2, resets battle_anim_phase, fires cutscene event 0x31,
- *     shows dialog page 3 — no recruit.
- * It then advances the current-chapter id by 1.
+ * Steps:
+ *   - copy the two scene tables (per-char X and Y of runtime chars
+ *     0..0xF) onto the stack and stage the scene: chars 0..0xF from the
+ *     copies, all facing FACING_DOWN (a facing value below FACING_COUNT
+ *     instead of a table); runtime char 0x41, the slot 蜜蒂 fights in on
+ *     this battlefield, at (0x1C, 0x1E) facing FACING_UP; view window and
+ *     cursor at (0x16, 0x19);
+ *   - count the dead among runtime chars 0x42..0x49, the eight
+ *     subordinates of this battlefield (the count does not stop early);
+ *   - write the battlefield units back into the party roster;
+ *   - 蜜蒂 (CHAR_MITTI) joins only if all three hold:
+ *       data_fd2_battle_turn_counter <= CH16_MITTI_RECRUIT_MAX_TURN,
+ *       dead subordinates <= CH16_MITTI_RECRUIT_MAX_DEAD,
+ *       hp_max of runtime char 0 >= CH16_MITTI_RECRUIT_MIN_HP_MAX;
+ *     joining: dialog page 4, then she joins;
+ *     otherwise: dialog page 2, cursor overlay off, cutscene event 0x31,
+ *     dialog page 3; nobody joins;
+ *   - advance the current chapter by one.
  *
- * 蜜蒂三條件招募: chars[0].hp_max >= 320  +  turn counter <= 18 (< 19)  +
- * chars[0x42..0x49] 8 subordinates dead <= 4.
- *
- * The position tables are read unconditionally into the stack blocks (matching the
- * binary). In the binary this function is self-contained (no fall-through / no
- * jump-into-middle sharing).
- *
- * Paired init handler: fd2_chapter_16_init @ 0x335A0.
- * Post-action handler: fd2_chapter_16_post_action @ 0x2084A (extra lose if char
- *   0x41 (蜜蒂) is dead).
- * Walkthrough: chapters/chapter_16.md.
+ * Dialog pages are pages of the chapter's own text, drawn straight to the
+ * screen with the portrait blinking. The conditions are tested in the
+ * order above and the first one that fails skips the rest.
  * ---------------------------------------------------------------- */
 void fd2_chapter_16_end(void)
 {
-    uint8 scene_block_x[16];
-    uint8 scene_block_y[16];
+    /* Each table is copied as one 16-byte block (MOV ECX,4 / REP MOVSD at
+     * 0x23A1F and 0x23A2F). */
+    struct scene_column { uint8 slot[sizeof(data_fd2_chapter_ch16_end_scene_char_pos_x_table)]; };
+    uint8 pos_x[sizeof(data_fd2_chapter_ch16_end_scene_char_pos_x_table)];
+    uint8 pos_y[sizeof(data_fd2_chapter_ch16_end_scene_char_pos_y_table)];
     uint8 dead_count;
-    uint8 dead_exceeds_4;
+    uint8 too_many_dead;
     int   i;
 
-    dead_exceeds_4 = 0;
-    for (i = 0; i < 16; i++) {
-        scene_block_x[i] = data_fd2_chapter_ch16_end_scene_char_pos_x_table[i];
-        scene_block_y[i] = data_fd2_chapter_ch16_end_scene_char_pos_y_table[i];
-    }
+    too_many_dead = 0;
+    *(struct scene_column *)pos_x = *(const struct scene_column *)data_fd2_chapter_ch16_end_scene_char_pos_x_table;
+    *(struct scene_column *)pos_y = *(const struct scene_column *)data_fd2_chapter_ch16_end_scene_char_pos_y_table;
 
     dead_count = 0;
-    fd2_setup_chars_and_camera_for_intro(
-        (uint32)scene_block_x, (uint32)scene_block_y, FACING_DOWN, 0, 0xf, 0x41, 0x1c, 0x1e,
-        FACING_UP, 0x16, 0x19);
+    fd2_setup_chars_and_camera_for_intro((uint32)pos_x, (uint32)pos_y, FACING_DOWN,
+                                         0, 0xf, 0x41, 0x1c, 0x1e, FACING_UP, 0x16, 0x19);
 
-    for (i = 0; i < 8; i++) {
+    for (i = 0; i < 8; i = i + 1) {
         if (fd2_check_char_is_dead(i + 0x42) != 0) {
             dead_count = dead_count + 1;
         }
     }
+    /* (int): signed compare as in the original (0x23A8E JLE) */
     if (dead_count > (int)CH16_MITTI_RECRUIT_MAX_DEAD) {
-        dead_exceeds_4 = 1;
+        too_many_dead = 1;
     }
 
     fd2_save_runtime_char_to_template();
 
-    if ((int32)data_fd2_battle_turn_counter < (int)CH16_MITTI_RECRUIT_MAX_TURN + 1 && dead_exceeds_4 != 1 &&
-        data_fd2_battle_runtime_char_array_ptr->hp_max >= (int)CH16_MITTI_RECRUIT_MIN_HP_MAX) {
-        fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 4, SCREEN_BASE, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
-                                 DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-        fd2_init_runtime_char_from_base_growth(CHAR_MITTI);
-    }
-    else {
-        fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 2, SCREEN_BASE, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
-                                 DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+    /* The no-join path comes first, as in the original (0x23ABB JGE jumps
+     * to the join path at 0x23B21); (int) keeps both compares signed
+     * (0x23AA1 JG, 0x23ABB JGE). */
+    if (data_fd2_battle_turn_counter > (int)CH16_MITTI_RECRUIT_MAX_TURN || too_many_dead == 1 ||
+        data_fd2_battle_runtime_char_array_ptr[0].hp_max < (int)CH16_MITTI_RECRUIT_MIN_HP_MAX) {
+        fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 2, SCREEN_BASE, SCREEN_PITCH,
+                                 DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
         fd2_cutscene_event_trigger(0x31);
-        fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 3, SCREEN_BASE, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
-                                 DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+        fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 3, SCREEN_BASE, SCREEN_PITCH,
+                                 DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+    }
+    else {
+        fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 4, SCREEN_BASE, SCREEN_PITCH,
+                                 DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+        fd2_init_runtime_char_from_base_growth(CHAR_MITTI);
     }
 
     data_fd2_chapter_current_chapter_id = data_fd2_chapter_current_chapter_id + 1;
