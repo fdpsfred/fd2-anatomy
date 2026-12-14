@@ -13744,90 +13744,47 @@ after the party is confirmed it pins the character the chapter
 requires (chapter 26 pins Yuni, then Azimegi).
 
 === 0003231b [PLATE]
-fd2_chapter_01_init — Chapter 1「初試身手」init handler. 30 章中唯一含 prologue 的 init — prologue 分 Phase A-D 四段.
+fd2_chapter_01_init @ 0x3231B
 
-Linked handlers:
-  End:         fd2_chapter_01_end @ 0x22EF6
-  Post-action: (default — fd2_check_battle_end_default_handler @ 0x205B4)
+Opening scene of chapter 1 (CH01, 孤島), the only chapter whose
+opening plays a prologue on two maps of their own before the chapter's
+battle map. No parameters and no return value; reached only through
+entry CH01 of data_fd2_chapter_init_handler_table.
 
-Body:
+Prologue map CH01_PROLOGUE_MAP_A: set data_fd2_chapter_current_chapter_id
+and set up the battle state, move the view window to tile (3, 0x22),
+cutscene 0x63, walk the unit in battle slot 2 up 15 tiles, dialog page
+0, walk it up 13 more tiles, dialog page 1, fade the music out, cutscene
+0x64 with the fade to black armed. Then move the view window to (0, 0x2B),
+play track BGM_TRACK_TOWN looping, fade the screen in, and alternate
+cutscenes 0x65-0x68 with dialog pages 2-5; cutscene 0x69 fades to black.
 
-Phase A — current_chapter_id = 0x20 (prologue map 1):
-  fd2_init_battle_state_for_chapter();
-  fd2_pan_cursor_and_window(3, 0x22);
-  fd2_cutscene_event_trigger(0x63);
-  loop 15× fd2_walk_step_up(2);
-  fd2_display_dialog_scene(_current_chapter_text, 0, ...); battle_anim_phase=0;
-  loop 13× fd2_walk_step_up(2);
-  fd2_display_dialog_scene(_current_chapter_text, 1, ...); battle_anim_phase=0;
-  fd2_set_bgm_track_with_fade(-1, 0);                          // stop BGM
-  cutscene_event_state = 1; fd2_cutscene_event_trigger(0x64); cutscene_event_state = 0;
+Prologue map CH01_PROLOGUE_MAP_B: set the chapter and the battle state up
+again, move the view window to (5, 0x2A), spawn group 1, then cutscenes
+0x5A-0x61 and dialog pages 0-9 in turn, with spawn group 3 and a move to
+(4, 0x29) before page 3, and battle slot 2 marked dead and spawn group 5
+placed before page 5. After page 9 the music fades out and cutscene 0x62
+fades to black.
 
-Phase B — current_chapter_id remains 0x20 → 0x1F transitions via cutscene:
-  fd2_pan_cursor_and_window(0, 0x2B);
-  fd2_set_bgm_track_with_fade(0xB, 0);                         // BGM 11
-  fd2_play_palette_fade_in();                                  // reveal next scene from black
-  fd2_cutscene_event_trigger(0x65); dialog 2; battle_anim_phase=0;
-  fd2_cutscene_event_trigger(0x66); dialog 3; battle_anim_phase=0;
-  fd2_cutscene_event_trigger(0x67); dialog 4; battle_anim_phase=0;
-  fd2_cutscene_event_trigger(0x68); dialog 5;
-  cutscene_event_state = 1; battle_anim_phase=0;
-  fd2_cutscene_event_trigger(0x69);
-  cutscene_event_state = 0;
+Chapter 1 (CH01): add CHAR_SOL, CHAR_YUNI, CHAR_ARES and CHAR_GAIA to the
+party roster, set up the battle state, move the view window to (4, 0xC),
+cutscene 0, wait 200 ms, dialog page 0, wait 200 ms, move the view to
+(0, 0) and play the appearance of spawn group 1, cutscene 1, move the view
+to (0, 0xF) and play the appearance of spawn group 2, cutscene 2, dialog
+page 1, wait 200 ms, cutscene 5, mark battle slot 9 dead, draw one battle
+frame, wait 100 ms, dialog page 2, clear every unit's facing, pan the
+cursor to battle slot 0 and set the party's gold to 0.
 
-Phase C — current_chapter_id = 0x1F (prologue map 2):
-  fd2_init_battle_state_for_chapter();
-  battle_anim_phase=0; fd2_pan_cursor_and_window(5, 0x2A);
-  fd2_load_chapter_portraits_and_dump_tmp(1);
-  fd2_cutscene_event_trigger(0x5A); dialog 0; battle_anim_phase=0;
-  fd2_cutscene_event_trigger(0x5B); dialog 1; battle_anim_phase=0;
-  fd2_cutscene_event_trigger(0x5C); dialog 2; battle_anim_phase=0;
-  fd2_load_chapter_portraits_and_dump_tmp(3);
-  fd2_pan_cursor_and_window(4, 0x29);
-  dialog 3; battle_anim_phase=0;
-  fd2_cutscene_event_trigger(0x5D); dialog 4; battle_anim_phase=0;
-  fd2_mark_char_as_dead(2);                                    // chapter-local NPC death
-  fd2_load_chapter_portraits_and_dump_tmp(5);
-  dialog 5; battle_anim_phase=0;
-  fd2_cutscene_event_trigger(0x5E); dialog 6; battle_anim_phase=0;
-  fd2_cutscene_event_trigger(0x5F); dialog 7; battle_anim_phase=0;
-  fd2_cutscene_event_trigger(0x60); dialog 8; battle_anim_phase=0;
-  fd2_cutscene_event_trigger(0x61); dialog 9;
-  fd2_set_bgm_track_with_fade(-1, 0);                          // stop BGM
-  battle_anim_phase=0; cutscene_event_state = 1;
-  fd2_cutscene_event_trigger(0x62);
-  cutscene_event_state = 0;
+Dialog pages are pages of the current chapter's text, drawn straight to
+the screen; cutscene numbers select a cutscene script; a spawn group is
+the set of the chapter's spawn records carrying that group number. The
+cursor overlay is turned off after every dialog page but the last one and
+after the second and third battle state set-ups.
+data_fd2_chapter_cutscene_event_state is 1 only around cutscenes 0x64,
+0x69 and 0x62, which makes them end in a fade to black.
 
-Phase D — current_chapter_id = 0 (chapter 1 main battle starts):
-  fd2_init_runtime_char_from_base_growth(0);     // char 0  = 索爾
-  fd2_init_runtime_char_from_base_growth(9);     // char 9  = 悠妮 (chapter-only)
-  fd2_init_runtime_char_from_base_growth(4);     // char 4  = 亞雷斯
-  fd2_init_runtime_char_from_base_growth(0x1E);  // char 30 = 蓋亞
-  fd2_init_battle_state_for_chapter();
-  battle_anim_phase=0; fd2_pan_cursor_and_window(4, 0xC);
-  fd2_cutscene_event_trigger(0); delay(200);
-  dialog 0; battle_anim_phase=0; delay(200);
-  fd2_pan_cursor_and_window(0, 0);
-  fd2_animate_party_addition_with_appear_effect(1);
-  fd2_cutscene_event_trigger(1);
-  fd2_pan_cursor_and_window(0, 0xF);
-  fd2_animate_party_addition_with_appear_effect(2);
-  fd2_cutscene_event_trigger(2);
-  dialog 1; battle_anim_phase=0; delay(200);
-  fd2_cutscene_event_trigger(5);
-  fd2_mark_char_as_dead(9);                                    // 悠妮 chapter-local death
-  fd2_composite_battle_frame(0); delay(100);
-  dialog 2;
-  fd2_clear_all_chars_facing();
-  fd2_pan_cursor_to_char(0);
-  party_total_gold = 0.
-
-Cutscene events (in order): 0x63, 0x64, 0x65-0x69, 0x5A-0x62 (chained), 0, 1, 2, 5.
-Chars initialized:  0 (索爾), 9 (悠妮), 4 (亞雷斯), 30 (蓋亞).
-Chars marked dead:  2, 9 (chapter-local NPC slots).
-Portrait sets loaded: 1, 3, 5.
-
-Walkthrough SOT: assets/chapters/chapter_01.md
+The walk counter is a byte in the original (XOR BL,BL / INC BL /
+MOVZX EAX,BL at 0x3234B-0x3235B and 0x32394-0x323A4).
 
 === 00032320 [PLATE]
 AUTO-CREATED Phase F.

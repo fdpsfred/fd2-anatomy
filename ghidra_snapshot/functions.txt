@@ -2893,7 +2893,8 @@
     var Stack[-0x10]:1 | /byte | match_idx
     var Stack[-0xc]:1 | /byte | out_slot
 0003231b | 0x65a | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_01_init(void)
-    var BL:1 | /byte | walk_iter
+    var BL:1 | /undefined1 | step
+    var BL:1 | /byte | step_b
     var EAX:4 | /uint | dialog_ret
 00032975 | 0x24 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_mark_char_as_dead(uint char_idx)
 00032999 | 0x37f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_party_addition_with_appear_effect(uint param_1)
