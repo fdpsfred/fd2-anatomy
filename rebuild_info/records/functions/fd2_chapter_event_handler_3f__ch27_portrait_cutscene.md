@@ -4,7 +4,7 @@
 
 ## 參數
 - 第 1 個堆疊參數（入口 ESP +4，事件 handler 表的 1 參數 cdecl 介面）：本函式不讀它；本體只推入常數，沒有任何 [ESP+n] 讀取。依據：000358c7-000358e5
-- 沒有回傳值：0x358E5 JMP 進 fd2_wrap_cinematic_chapter_portrait_dump_with_white_flash，由它的 0x3531D ADD ESP,0xc 與 0x35320 RET 直接返回呼叫者，本函式沒有設定 EAX。依據：000358e5, 0003531d, 00035320
+- 沒有回傳值：0x358E5 JMP 進與 fd2_chapter_event_handler_34__ch23_portrait_cutscene 共用的尾段 0x35318，由尾段的 0x3531D ADD ESP,0xc 與 0x35320 RET 直接返回呼叫者，本函式沒有設定 EAX。依據：000358e5, 0003531d, 00035320
 
 ## 手寫組語函式
 - 否：入口是 `PUSH 0x10` 加 `CALL __CHK` 的編譯器序言，其餘是 cdecl 呼叫與 `ADD ESP` 清除；第二次呼叫推好參數後 JMP 進共用的 CALL／清除／RET 尾段是編譯器合併相同尾段的產物。依據：000358c7, 000358cc, 000358dc, 000358e5

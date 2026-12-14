@@ -4,7 +4,7 @@
 
 ## 參數
 - 第 1 個堆疊參數（入口 ESP +4，事件 handler 表的 1 參數 cdecl 介面）：本函式不讀它；本體只讀 `data_fd2_battle_turn_counter` 與推入常數，沒有任何 [ESP+n] 讀取。依據：000352e2-00035316
-- 沒有回傳值：本體在 0x35316 推完第二組參數後落入 fd2_wrap_cinematic_chapter_portrait_dump_with_white_flash 的 0x35318 CALL、0x3531D ADD ESP,0xc、0x35320 RET 返回呼叫者，本函式沒有設定 EAX。依據：00035316, 00035318, 00035320
+- 沒有回傳值：本體在 0x35316 推完第二組參數後落入與 fd2_chapter_event_handler_3f__ch27_portrait_cutscene 共用的尾段：0x35318 CALL、0x3531D ADD ESP,0xc、0x35320 RET 返回呼叫者，本函式沒有設定 EAX。依據：00035316, 00035318, 00035320
 
 ## 手寫組語函式
 - 否：入口是 `PUSH 0x10` 加 `CALL __CHK` 的編譯器序言，其餘是 cdecl 呼叫與 `ADD ESP` 清除；第二次呼叫落入 0x35318 共用的 CALL／清除／RET 尾段是編譯器合併相同尾段的產物。依據：000352e2, 000352e7, 00035302, 00035318

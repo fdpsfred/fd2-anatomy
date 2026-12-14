@@ -210,9 +210,10 @@ void fd2_chapter_event_handler_33__ch22_teleport_staff_drop(uint32 stepping_char
  *
  * In the original the second call has no CALL of its own: after pushing
  * its three arguments (0x35316) the body runs straight into the
- * CALL / ADD ESP,0xC / RET at 0x35318, which is
- * fd2_wrap_cinematic_chapter_portrait_dump_with_white_flash. That is the
- * compiler merging an identical tail, written here as a direct call.
+ * CALL / ADD ESP,0xC / RET at 0x35318, a tail it shares with
+ * fd2_chapter_event_handler_3f__ch27_portrait_cutscene. That tail is the
+ * compiler merging the two handlers' identical endings, not a function of
+ * its own, so the source writes a direct call here.
  *
  * Walkthrough: chapters/chapter_23.md
  * ---------------------------------------------------------------- */
@@ -230,38 +231,10 @@ void fd2_chapter_event_handler_34__ch23_portrait_cutscene(uint32 event_arg)
 }
 
 /* ----------------------------------------------------------------
- * fd2_wrap_cinematic_chapter_portrait_dump_with_white_flash @ 0x35318
- *
- * Calls fd2_cinematic_chapter_portrait_dump_with_white_flash with the same
- * three arguments: the tile coordinates the view window origin pans to
- * and the spawn group to bring in (only its low byte is used; it is not a
- * chapter number).
- *
- * In the original this is not a function of its own but the shared tail
- * of two chapter event handlers, three instructions with no prologue:
- * CALL 0x35822, ADD ESP,0xC, RET. Both handlers push the three arguments
- * of their second cutscene and then enter it:
- *   - fd2_chapter_event_handler_34__ch23_portrait_cutscene runs straight
- *     into it after its last PUSH at 0x35316;
- *   - fd2_chapter_event_handler_3f__ch27_portrait_cutscene jumps to it
- *     (JMP at 0x358E5).
- * The RET then returns to the handler's caller. Nothing CALLs 0x35318.
- * The compiler made this tail by merging the handlers' identical endings;
- * the source writes it as a forwarding function that
- * fd2_chapter_event_handler_3f__ch27_portrait_cutscene calls.
- * ---------------------------------------------------------------- */
-void fd2_wrap_cinematic_chapter_portrait_dump_with_white_flash(
-    int target_origin_x, int target_origin_y, uint32 spawn_group)
-{
-    fd2_cinematic_chapter_portrait_dump_with_white_flash(
-        target_origin_x, target_origin_y, spawn_group);
-}
-
-/* ----------------------------------------------------------------
  * fd2_cinematic_chapter_portrait_dump_with_white_flash @ 0x35822
- *   (16 call sites in 11 functions: fd2_chapter_28_init, fd2_chapter_29_init,
- *    chapter event handlers 34/3f/40/42/44/46/48/4a, and the forwarding
- *    wrapper above)
+ *   (15 call sites in 10 functions: fd2_chapter_28_init, fd2_chapter_29_init,
+ *    chapter event handlers 34/3f/40/42/44/46/48/4a; one more CALL at
+ *    0x35318 is the tail that handlers 34 and 3f share)
  *
  * Spawn cutscene with a white flash: pans the battle view so its window
  * origin reaches (target_origin_x, target_origin_y), creates the battlefield
@@ -733,16 +706,16 @@ void fd2_chapter_event_handler_3e__ch27_dyn_turn_event(uint32 event_arg)
  *
  * In the original the second call pushes its three arguments and jumps
  * (JMP at 0x358E5) to the CALL / ADD ESP,0xC / RET tail at 0x35318 that it
- * shares with fd2_chapter_event_handler_34__ch23_portrait_cutscene; the
- * source writes that tail as
- * fd2_wrap_cinematic_chapter_portrait_dump_with_white_flash and calls it.
+ * shares with fd2_chapter_event_handler_34__ch23_portrait_cutscene. That
+ * tail is the compiler merging the two handlers' identical endings, not a
+ * function of its own, so the source writes a direct call here.
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_3f__ch27_portrait_cutscene(uint32 event_arg)
 {
     (void)event_arg;
 
     fd2_cinematic_chapter_portrait_dump_with_white_flash(3, 0x1B, 1);
-    fd2_wrap_cinematic_chapter_portrait_dump_with_white_flash(0xF, 0x1B, 2);
+    fd2_cinematic_chapter_portrait_dump_with_white_flash(0xF, 0x1B, 2);
 }
 
 /* ----------------------------------------------------------------

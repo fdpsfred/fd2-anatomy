@@ -11,7 +11,7 @@
 
 - `fd2_chapter_28_init`：0x33D8F `PUSH 0x6`→0x33D95 CALL；0x33D9D `PUSH 0x7`→0x33DA3 CALL。
 - `fd2_chapter_29_init`：0x33E10 `PUSH 0x8`→0x33E16 CALL。
-- `fd2_chapter_event_handler_3f__ch27_portrait_cutscene`：0x358D1 `PUSH 0x1`→0x358D7 CALL；0x358DF `PUSH 0x2` 推完三個值後 0x358E5 `JMP 0x35318`，進 `fd2_wrap_cinematic_chapter_portrait_dump_with_white_flash` 的 0x35318 `CALL 0x35822`（該函式本體只有 CALL／`ADD ESP,0xc`／RET），參數位置不變。
+- `fd2_chapter_event_handler_3f__ch27_portrait_cutscene`：0x358D1 `PUSH 0x1`→0x358D7 CALL；0x358DF `PUSH 0x2` 推完三個值後 0x358E5 `JMP 0x35318`，進與 `fd2_chapter_event_handler_34__ch23_portrait_cutscene` 共用的尾段 0x35318 `CALL 0x35822`（尾段只有 CALL／`ADD ESP,0xc`／RET，不是獨立函式，src/ 沒有定義），參數位置不變。
 - `fd2_chapter_event_handler_40__ch27_mech_defeat_seq`：0x35927 `PUSH 0x3`、0x35935 `PUSH 0x4`、0x35943 `PUSH 0x5`，分別在 0x3592D、0x3593B、0x35949 CALL。
 - `fd2_chapter_event_handler_42__ch28_dialog_only`：0x359F9 `PUSH 0x1`→0x359FF CALL。
 - `fd2_chapter_event_handler_44__ch28_dialog_with_state`：0x35A79 `PUSH 0x2`→0x35A7F CALL。
@@ -39,11 +39,11 @@ followups.tsv 沒有任何一則。已 commit 的設計紀錄的「## 交出的�
 
 ## 重大翻案
 
-- src/ 把 `fd2_cinematic_chapter_portrait_dump_with_white_flash` 的第 3 個參數叫「頭像組編號」（`portrait_set_id`），它的轉傳 wrapper 叫它「章節編號」（`chapter_id`），其實兩者都是「出場群組」：callee 只把它的低 byte 交給 `fd2_load_chapter_portraits_and_dump_tmp`，用來挑出出場紀錄 +0x15 等於這個數字的角色（0x3583C-0x35842、0x10BE4-0x10BEA）。
+- src/ 把 `fd2_cinematic_chapter_portrait_dump_with_white_flash` 的第 3 個參數叫「頭像組編號」（`portrait_set_id`），其實它是「出場群組」：callee 只把它的低 byte 交給 `fd2_load_chapter_portraits_and_dump_tmp`，用來挑出出場紀錄 +0x15 等於這個數字的角色（0x3583C-0x35842、0x10BE4-0x10BEA）。
 
 ## 交出的事項
 
-- 給第 36 張（逐函式改寫）：`src/field/chevt2.c` 的 `fd2_wrap_cinematic_chapter_portrait_dump_with_white_flash`（0x35318）參數 `chapter_id` 與標頭 249 行的 `chapter_id` 說法，以及 `fd2_cinematic_chapter_portrait_dump_with_white_flash`（0x35822）參數 `portrait_set_id` 與標頭 267、287 行的 portrait set 說法，改成出場群組（spawn group）；依據 0x3583C-0x35842、0x10BE4-0x10BEA。標頭 271-278 行已由 `param_fd2_load_chapter_portraits_and_dump_tmp` 交給同一張票。
+- 給第 36 張（逐函式改寫）：`src/field/chevt2.c` 的 `fd2_cinematic_chapter_portrait_dump_with_white_flash`（0x35822）參數 `portrait_set_id` 與標頭 267、287 行的 portrait set 說法，改成出場群組（spawn group）；依據 0x3583C-0x35842、0x10BE4-0x10BEA。標頭 271-278 行已由 `param_fd2_load_chapter_portraits_and_dump_tmp` 交給同一張票。
 
 ## 套用
 
