@@ -52,8 +52,8 @@ uint32 fd2_pick_stat_compare_color(int current_stat, int preview_stat)
  * Cursor navigation + row-paged scroll for the buy / sell / give-item
  * screens, laid out as a 2-column grid showing 6 items (3 rows) at a
  * time. Per iteration it reads one scancode through the real
- * fd2_wait_input_with_chapter_dialog_blink(1) (mode 1 = 2-panel layout)
- * and dispatches:
+ * fd2_wait_input_with_chapter_dialog_blink(MENU_PANEL_SCROLL_ARROWS) (the
+ * panel animates the scroll arrows) and dispatches:
  *   Right (0x4D): if cursor != item_count-1, cursor += 1
  *   Left  (0x4B): if cursor != 0,            cursor -= 1
  *   Up    (0x48): if cursor > 1,             cursor -= 2  (row up)

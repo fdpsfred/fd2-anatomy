@@ -191,34 +191,83 @@ int fd2_wait_input_with_recruitment_repaint(uint32 panel_buf,
 /* ----------------------------------------------------------------
  * fd2_wait_input_with_chapter_dialog_blink @ 0x2D85F
  *
- * Wait for key while cycling chapter-intro dialog panels (4 frames)
- * and portrait blink. If mode==0, also blits corner indicator sprites.
- * Returns scancode after INT 16h + remap.
+ * Waits for a key in the town menus (chapter-intro menu, shop, party
+ * roster, revive and promote lists), keeping the menu panel animated and
+ * the speaker portrait blinking.
+ *
+ * mode (enum menu_panel_mode) is passed unchanged to
+ * fd2_render_chapter_intro_dialog_panels, which draws the animated part of
+ * the panel; only MENU_PANEL_CORNER_CURSOR is also tested here. The
+ * callers pass MENU_PANEL_CORNER_CURSOR (fd2_chapter_intro_menu_input_loop),
+ * MENU_PANEL_SCROLL_ARROWS (fd2_shop_menu_input_loop),
+ * MENU_PANEL_ROSTER_GRID (fd2_party_roster_single_select_loop) or
+ * MENU_PANEL_PORTRAIT_ROW (fd2_party_roster_class_select_loop,
+ * fd2_revive_member_select_loop, fd2_promote_member_select_loop).
+ *
+ * Before the loop:
+ *  - the four option offsets of data_fd2_ui_chapter_intro_dialog_corner_offset_table_b
+ *    (-39, -13, 13, 39: byte offsets from column 240, row 169 of the
+ *    screen) are copied onto the stack; the panel renderer gets the
+ *    address of the copy;
+ *  - the first eye countdown is fd2_advance_rng_state() %
+ *    CHAPTER_EYE_FIRST_OPEN_RANDOM_STEPS + CHAPTER_EYE_FIRST_OPEN_BASE_STEPS
+ *    (8..57);
+ *  - the panel animation frame data_fd2_chapter_intro_dialog_anim_frame_idx
+ *    is set to 2 and the panel is drawn once;
+ *  - with MENU_PANEL_CORNER_CURSOR the four option sprites are drawn:
+ *    option i at its offset with sprite MENU_SCREEN_SPRITE_CORNER_FIRST +
+ *    2i of the menu-screen atlas, the option under
+ *    data_fd2_ui_menu_cursor_idx with the next (lit) sprite.
+ *
+ * The loop polls the BIOS keyboard buffer. It takes one animation step
+ * when the signed 16-bit difference between the current tick and the
+ * tick saved at the previous step is at least 2, or when the current tick
+ * is below the saved one (the word wrapped, 0x2D913-0x2D91A):
+ *  - the panel frame advances through 0..3 and the panel is redrawn;
+ *  - eye blink: each step takes the old countdown and decrements it; when
+ *    the old value was 0 the eyes-closed frame (portrait frame 3) is
+ *    painted. The next step paints frame 0 again and draws a new
+ *    countdown, fd2_advance_rng_state() % PORTRAIT_EYE_OPEN_RANDOM_STEPS +
+ *    PORTRAIT_EYE_OPEN_BASE_STEPS (2..31);
+ *  - the current tick is saved.
+ *
+ * The key is then read with INT 16h AH=10h into data_fd2_input_int16_regs
+ * (scancode in data_fd2_input_key_input_mode); keypad Enter and Insert
+ * become Enter and Delete becomes Esc.
+ *
+ * Returns the resulting scancode (enum bios_scancode).
  * ---------------------------------------------------------------- */
 int fd2_wait_input_with_chapter_dialog_blink(uint32 /* enum menu_panel_mode */ mode)
 {
-    uint32 corner_offs[4];
-    uint32 saved_tick;
-    int blink_countdown;
-    uint8 blinking_flag;
-    uint32 rng_val;
-    int i;  /* signed: the corner loop ends with CMP ESI,4 / JGE (0x2D8ED) */
-    int elapsed;
-    int cur_tick;
+    /* The table is copied as one 16-byte block (MOV ECX,4 / REP MOVSD at
+     * 0x2D875-0x2D881), so the copy is a struct assignment. */
+    struct option_offsets { int32 offset[4]; };
+    int32 option_offset[4];
+    int16 last_step_tick;
+    uint8 eyes_closed;
+    int eye_open_countdown;
+    uint32 option_row_base;
+    int i;
     uint32 sprite_idx;
+    uint32 sprite;
+    int current_tick;
+    int ticks_since_step;
+    int old_countdown;
 
-    blinking_flag = 0;
-    corner_offs[0] = data_fd2_ui_chapter_intro_dialog_corner_offset_table_b[0];
-    corner_offs[1] = data_fd2_ui_chapter_intro_dialog_corner_offset_table_b[1];
-    corner_offs[2] = data_fd2_ui_chapter_intro_dialog_corner_offset_table_b[2];
-    corner_offs[3] = data_fd2_ui_chapter_intro_dialog_corner_offset_table_b[3];
+    eyes_closed = 0;
+    *(struct option_offsets *)option_offset =
+        *(const struct option_offsets *)data_fd2_ui_chapter_intro_dialog_corner_offset_table_b;
 
-    saved_tick = (uint32)(uint16)BIOS_TICK_WORD;
-    rng_val = fd2_advance_rng_state();
-    blink_countdown = (int)(rng_val % (int)CHAPTER_EYE_FIRST_OPEN_RANDOM_STEPS) + CHAPTER_EYE_FIRST_OPEN_BASE_STEPS;
+    last_step_tick = (int16)BIOS_TICK_WORD;
+    /* Signed remainder, as the original (0x2D89B SAR EDX,0x1F, 0x2D89E
+       IDIV); the generator returns 0..0xFFFF, so the result is the same. */
+    eye_open_countdown = (int)fd2_advance_rng_state() % (int)CHAPTER_EYE_FIRST_OPEN_RANDOM_STEPS
+        + CHAPTER_EYE_FIRST_OPEN_BASE_STEPS;
+    /* Kept in a local: the original loads it into EBP once (0x2D8A3). */
+    option_row_base = PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 240, 169);
 
     data_fd2_chapter_intro_dialog_anim_frame_idx = 2;
-    fd2_render_chapter_intro_dialog_panels((uint32)corner_offs, mode);
+    fd2_render_chapter_intro_dialog_panels((uint32)option_offset, mode);
 
     if (mode == MENU_PANEL_CORNER_CURSOR) {
         for (i = 0; i < 4; i++) {
@@ -226,47 +275,51 @@ int fd2_wait_input_with_chapter_dialog_blink(uint32 /* enum menu_panel_mode */ m
             if (i == data_fd2_ui_menu_cursor_idx) {
                 sprite_idx++;
             }
+            /* Computed before the call: the original adds the atlas entry
+               before it pushes SCREEN_PITCH (0x2D8CE-0x2D8D7). */
+            sprite = (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr
+                + *(uint32 *)(data_fd2_ui_menu_screen_sprite_atlas_buf_ptr
+                              + 6 + sprite_idx * 4);
             fd2_blit_sprite_with_stride_setup(
-                corner_offs[i] + PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 240, 169),
-                (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr
-                    + *(uint32 *)(data_fd2_ui_menu_screen_sprite_atlas_buf_ptr
-                                  + 6 + sprite_idx * 4),
-                SCREEN_PITCH);
+                option_offset[i] + option_row_base, sprite, SCREEN_PITCH);
         }
     }
 
     do {
-        cur_tick = (int)(int16)(uint16)BIOS_TICK_WORD;
-        elapsed = cur_tick - (int)(int16)(uint16)saved_tick;
-        if (elapsed >= 2 || cur_tick < (int)(int16)(uint16)saved_tick) {
+        /* The original reads the word with MOV AX / CWDE (0x2D906-0x2D909);
+           this form reads it with one MOVSX and keeps the original's
+           registers. Reading it into a uint16 or int16 local first gives
+           MOV AX but then the current tick goes to EDX and the saved one
+           to EAX, the other way round from the original. */
+        current_tick = (int16)BIOS_TICK_WORD;
+        ticks_since_step = current_tick - last_step_tick;
+        if (ticks_since_step >= 2 || current_tick < last_step_tick) {
             data_fd2_chapter_intro_dialog_anim_frame_idx++;
             if (data_fd2_chapter_intro_dialog_anim_frame_idx == 4) {
                 data_fd2_chapter_intro_dialog_anim_frame_idx = 0;
             }
-            fd2_render_chapter_intro_dialog_panels(
-                (uint32)corner_offs, mode);
+            fd2_render_chapter_intro_dialog_panels((uint32)option_offset, mode);
 
-            if (blinking_flag != 0) {
+            if (eyes_closed != 0) {
                 fd2_paint_portrait_to_dialog_area(0);
-                rng_val = fd2_advance_rng_state();
-                blink_countdown = (int)(rng_val % (int)PORTRAIT_EYE_OPEN_RANDOM_STEPS) + PORTRAIT_EYE_OPEN_BASE_STEPS;
-                blinking_flag = 0;
+                eye_open_countdown = (int)fd2_advance_rng_state() % (int)PORTRAIT_EYE_OPEN_RANDOM_STEPS
+                    + PORTRAIT_EYE_OPEN_BASE_STEPS;
+                eyes_closed = 0;
             } else {
-                int old_cd;
-                old_cd = blink_countdown;
-                blink_countdown--;
-                if (old_cd == 0) {
+                old_countdown = eye_open_countdown;
+                eye_open_countdown--;
+                if (old_countdown == 0) {
                     fd2_paint_portrait_to_dialog_area(3);
-                    blinking_flag = 1;
+                    eyes_closed = 1;
                 }
             }
-            saved_tick = (uint32)(uint16)BIOS_TICK_WORD;
+            last_step_tick = (int16)BIOS_TICK_WORD;
         }
     } while (fd2_check_keyboard_buffer_nonempty() == 0);
 
     data_fd2_input_key_input_mode = BIOS_KBD_READ_EXTENDED_KEY;
-    int386(INT_BIOS_KEYBOARD, (union REGS *)&data_fd2_input_last_key_pressed,
-                 (union REGS *)&data_fd2_input_last_key_pressed);
+    int386(INT_BIOS_KEYBOARD, &data_fd2_input_int16_regs,
+           &data_fd2_input_int16_regs);
     if (data_fd2_input_key_input_mode == SCANCODE_KEYPAD_ENTER
         || data_fd2_input_key_input_mode == SCANCODE_INSERT) {
         data_fd2_input_key_input_mode = SCANCODE_ENTER;
@@ -274,7 +327,7 @@ int fd2_wait_input_with_chapter_dialog_blink(uint32 /* enum menu_panel_mode */ m
     if (data_fd2_input_key_input_mode == SCANCODE_DELETE) {
         data_fd2_input_key_input_mode = SCANCODE_ESC;
     }
-    return (int)(uint32)data_fd2_input_key_input_mode;
+    return (int)data_fd2_input_key_input_mode;
 }
 
 /* ----------------------------------------------------------------
