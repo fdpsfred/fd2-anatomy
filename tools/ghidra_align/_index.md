@@ -22,7 +22,7 @@ python tools/ghidra_align/ghidra_align.py --src-only [--only A,B]   # 只做不�
 
 - 每次執行先清空輸出目錄，再讓 Ghidra 重新收集，不沿用暫存區任何既有資料。輸出目錄必須在 `workspace/` 底下，否則拋例外。
 - 經 HTTP 呼叫 `run_ghidra_script`，目標程式放在 query string；回應的 `Program:` 行不是 FD2.LE、或 script 沒有完成，都拋例外。
-- `--src-only` 只讀 src/，不連 Ghidra、不寫輸出目錄：列出 `proto-type` 與 `enum-width`（每筆一行，最後一行是筆數；有差異結束碼 1）。加 `--only` 時只看清單中的函式（src/ 沒有定義的名稱沒有東西可比），不加時另列型別層級的 `enum-width` 與 `stale-name`。第 3 階段的送件以它檢查單位改寫的函式。
+- `--src-only` 只讀 src/，不連 Ghidra、不寫輸出目錄：列出 `proto-type`、`enum-width`，以及函式的標頭不是正好一份的 `header-missing`（沒有）與 `src-ambiguous`（不只一份）（每筆一行，最後一行是筆數；有差異結束碼 1）。加 `--only` 時只看清單中的函式（src/ 沒有定義的名稱沒有東西可比），不加時另列型別層級的 `enum-width` 與 `stale-name`。第 3 階段的送件以它檢查單位改寫的函式。
 - `--only` 的部分執行只比對清單中的函式，不比對型別、常數與全域，也不檢查清單外函式的紀錄是否過期；清單中有不是遊戲函式的名稱就拋例外。型別與全域的事實不論函式清單都完整收集。
 - 報告分兩段印出每種差異的筆數：函式層級（筆數與函式數）、型別常數與全域（筆數與名稱數）。`report.tsv` 每筆差異一列：`scope name where kind detail`，`scope` 是 `func`、`type`（型別、enum、常數）或 `global`；`where` 是函式入口、標籤位址、src/ 的 `檔案:行` 或 Ghidra 型別路徑。
 
@@ -66,7 +66,7 @@ python tools/ghidra_align/ghidra_align.py --src-only [--only A,B]   # 只做不�
 | `param-count`／`param-name` | 參數數量、名稱與 src/ 不同 |
 | `return-undefined`／`param-undefined` | Ghidra 的型別是 `undefined`（含指向 `undefined` 的指標，以及沒有指向型別的 `pointer`） |
 | `param-auto-name` | 參數名是 `param_N` 或來源為 DEFAULT |
-| `header-missing` | src/ 定義沒有標頭 |
+| `header-missing` | src/ 定義沒有標頭（以函式名稱開頭的註解；幾個函式共用的一段註解不是其中任何一個的標頭） |
 | `plate` | plate 不等於標頭，也不等於「標頭、空一行、`Callers:`、每個 Ghidra 呼叫者一行（兩個空白開頭、依名稱排序）」；比對前兩邊都去掉行尾空白與結尾空行，報告列出第一個不同的行 |
 | `register-live-in` | 反編譯結果有 `in_<暫存器>`／`unaff_<暫存器>`：讀了沒有宣告成參數的暫存器（漏建的 register 參數） |
 | `stack-live-in` | 反編譯結果有 `in_stack_`：讀了宣告的參數以外的堆疊位置 |
@@ -136,11 +136,11 @@ python tools/ghidra_align/test_ghidra_align.py
 需要 Ghidra 開著 FD2.LE。輸出寫到 `workspace/ghidra_align/test/`，每次先清空，只讀自己剛寫入的資料：
 
 - 同一狀態收集兩次逐 byte 相同；檔案是 UTF-8、只有 LF、結尾有換行。
-- 收集到的遊戲函式、入口、呼叫慣例、參數名、可變參數、plate、Error bookmark 與 `ghidra_snapshot/` 的快照逐一相同；flow override 與呼叫參考的位址都是指令起點，`CALL_RETURN` 的 `JMP` 指向函式入口時有對應的呼叫參考；部分收集與完整收集的同一函式事實相同；反編譯結果的每個變數名稱都是識別字（反編譯器印成常數的 token 不列）；內建型別（`byte`、`uchar`、`schar`、`char`、`bool`、`undefined4`、指標、沒有指向型別的 `pointer`、typedef、陣列等）的描述逐一符合規則。
+- 收集到的遊戲函式、入口、呼叫慣例、參數名、可變參數、plate、Error bookmark 與 `ghidra_snapshot/` 的快照逐一相同；flow override 與呼叫參考的位址都是指令起點，`CALL_RETURN` 的 `JMP` 指向函式入口時有對應的呼叫參考，條件式跳躍上的 `CALL_RETURN`（條件式尾呼叫）則沒有（Ghidra 只讓反編譯器依 override 呈現，流程型別與參考仍是條件式跳躍，所以那個函式不算目標的呼叫者）；部分收集與完整收集的同一函式事實相同；反編譯結果的每個變數名稱都是識別字（反編譯器印成常數的 token 不列）；內建型別（`byte`、`uchar`、`schar`、`char`、`bool`、`undefined4`、指標、沒有指向型別的 `pointer`、typedef、陣列等）的描述逐一符合規則。
 - src/ 的定義與另一套獨立的正規式掃描逐名逐數相同；標頭第一行寫有 `@ 0x<位址>` 的都等於 Ghidra 同名函式的入口；預設呼叫慣例來自建置旗標 `-3s`。
 - 真實報告沒有紀錄錯誤、只用已定義的 kind、`no-src` 的函式加上 `no_src.tsv` 記錄的函式就是 Ghidra 有而獨立掃描沒有的、`flow-override` 筆數等於收集到的 override 數減去 `flow_overrides.tsv` 記錄保留的。
 - 在真實事實的複本上把 `fd2_tick_status_effects_and_show_messages` 改成完全對齊（模擬的 Ghidra 修改）後零差異；再逐項注入：plate 不同、缺 plate、附正確與錯誤的呼叫者清單、呼叫慣例、custom storage、可變參數、回傳型別與 `undefined`、Ghidra 端 typedef 不影響、參數名、`param_N`、參數型別與 `undefined`、參數數量、自動名稱與衍生名稱、已提交的名稱、register 與堆疊輸入、資料庫的預設名稱、反編譯錯誤、沒有理由與有理由的 override、Error bookmark（部分執行只報清單內的）；src/ 複本上的缺定義、`no_src.tsv` 紀錄、沒有標頭、enum 註解（Ghidra 為整數、同名同大小的 enum、大小不同、名稱不同）、Ghidra 有 enum 而 src/ 沒有註解、只帶 `modify`（含註解）、帶 `parm`、繼承別的慣例的 `#pragma aux`、定義與原型上的呼叫慣例關鍵字與兩處不同、兩份定義原型不同與相同、解不出的型別；以及每一種紀錄錯誤、CRLF 換行的紀錄檔、部分執行時不檢查清單外的紀錄。每種都只出現預期的 kind 或紀錄錯誤。
 - 型別與全域的真實事實：Ghidra 的 struct、union 與 enum（路徑、大小、欄位位移長度名稱、enum 值）與 `ghidra_snapshot/data_types.txt` 逐一相同（快照中 `    # ` 開頭的行是型別的描述，不是 enum 成員；負的 enum 值以 Java `long` 的 64 位元二補數十六進位寫出）；`data_fd2_` 標籤的位址與 primary 與 `labels.txt` 相同，標籤處資料的狀態與長度與 `data.txt` 的範圍一致；src/ 的全域與獨立的正規式掃描相同；`src/include/` 全域宣告註解寫的位址都等於 Ghidra 同名標籤的位址；每個 struct 與 union（src/ 的型別清單也含 enum，enum 沒有版面）的欄位位移等於定義它的檔案中欄位註解的 `+位移`，標頭註解以「`<型別名>  (N bytes`」寫出大小時等於 N（同一段標頭可能也寫出別的型別的大小）；Ghidra 已有的同名 struct 與 union 的欄位位移與長度與 src/ 版面相同；預設 packing 等於建置旗標的 `-zp<n>`。真實報告只用已定義的 kind，`global-no-src`／`global-no-ghidra`／`type-missing` 等於獨立算出的集合；報 `define-int` 的都是另外掃描找到的 object-like `#define`，本體只由整數字面值、括號與 `+ - * << >> | & ~ ^` 組成的都以 Python 算出的值報出（ADR 0002 把整數常數寫成 enum 常數，這種 `#define` 不要求數量）。
 - 在真實事實與 src/ 的複本上逐項注入：完全對齊的 struct 零差異；category、重複、缺少、種類、大小、少欄位、多欄位、欄位名與空名、欄位型別與長度、Ghidra typedef 不影響；header 拆分（型別從 `src/include/table.h` 移到 `src/include/spell.h`，category `/fd2/spell` 零差異、`/fd2/table` 報 category）；同名檔案；pack(1) 以外的版面與 bitfield；`/fd2` 下與 `/` 下的 Ghidra 獨有型別；Ghidra typedef 與 function definition；enum 對齊、同一個常數名在兩個 enum、成員缺少多出與值不同（含 1 byte 與 2 byte 下的 -1）、欄位為不同大小或名稱的 enum 與純整數、未定義的 enum 註解、enum 型別的全域；`define-int` 的各種本體；全域的型別（含 Ghidra typedef）、沒有資料、在資料中段、重複、src/ 沒有、Ghidra 沒有、別名巨集、`extern []` 與定義的大小、`extern` 與定義不同；部分執行沒有型別差異。enum 欄位的注入對象是執行時從 `runtime_char` 找出的、還沒有 enum 註明的 1 byte 整數欄位，enum 全域的注入對象是執行時找出的、在 header 以 `extern uint32` 宣告一次並在 `.c` 定義一次的全域，不寫死會隨設計進度改變的名稱。
-- 只讀 src/ 的檢查在小檔案上：原型的型別或 enum 註解與定義不同、可變參數不同時報 `proto-type`，參數名稱不同不報，部分執行只報清單中的函式；同一個 enum 標在 1 byte 欄位與 4 byte 參數時，定義與原型各報一筆 `enum-width`、型別層級一筆，只標在一種寬度的 enum（欄位與指標參數、全域與回傳值）不報，拿掉寬的註解後零差異。真實的 src/：沒有任何 enum 標在兩種寬度上，讀到的原型都屬於有定義的遊戲函式。`stale-name` 在自建的小 tree 上：header 的區塊註解與行註解中不存在的名稱各報一筆（行號是名稱所在的行），程式碼或 `#define` 中有的名稱、測試建置定義的名稱、樣式寫法、`.c` 檔註解中的名稱都不報；真實的 header 零筆。
+- 只讀 src/ 的檢查在小檔案上：沒有標頭、只有一段不以自己名稱開頭的共用註解的函式報 `header-missing`，兩份定義都有標頭的報 `src-ambiguous`，只有一份有標頭的不報，`--src-only --only` 只列清單中的函式；原型的型別或 enum 註解與定義不同、可變參數不同時報 `proto-type`，參數名稱不同不報，部分執行只報清單中的函式；同一個 enum 標在 1 byte 欄位與 4 byte 參數時，定義與原型各報一筆 `enum-width`、型別層級一筆，只標在一種寬度的 enum（欄位與指標參數、全域與回傳值）不報，拿掉寬的註解後零差異。真實的 src/：沒有任何 enum 標在兩種寬度上，讀到的原型都屬於有定義的遊戲函式。`stale-name` 在自建的小 tree 上：header 的區塊註解與行註解中不存在的名稱各報一筆（行號是名稱所在的行），程式碼或 `#define` 中有的名稱、測試建置定義的名稱、樣式寫法、`.c` 檔註解中的名稱都不報；真實的 header 零筆。
 - C 解析在小檔案上：沒有本體的巨集前後的宣告照常解析、有本體的巨集不略過；各種型別與 typedef 鏈、`void` 參數、可變參數、沒有名稱的參數、函式指標參數、enum 註解、標頭的辨認與內文規則（雙實作只有第一份有標頭、不跨越上一個定義、名稱要完全相同）、函式本體之後的 typedef、不是定義的大括號、呼叫慣例關鍵字、原型的呼叫慣例、`struct tag` 對應 typedef 名、同名不同的 typedef、`#pragma aux` 子句判定與型別比對規則（含陣列、簽章與 bitfield）；declarator（指標陣列、陣列指標、函式指標陣列與其參數、多個 declarator、初始值與字串決定的陣列大小、`struct tag {…} 變數`、`union REGS`）、enum 註解歸屬（同一行分號後、宣告之內、前一行不算）、pack(1) 與 push／pop 的版面（巢狀 struct 陣列、union）、無法計算的版面、enum 值（巨集、轉型、字元、`sizeof`、引用同一 enum 先前的成員、算不出的值；兩個 enum 互相引用對方的成員時，三種求值順序得到相同的值，互相引用成圈的成員算不出）、常數運算式（優先序、向零截斷、轉型、八進位、遞迴與多值巨集）、typedef 位置與 `#pragma pack` 的狀態。

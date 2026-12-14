@@ -234,7 +234,8 @@ python tools/code_compare/code_compare.py compare base workspace/fd2_build/exe
   也不在這次送件的「只做靜態 review」清單上的，拒絕收件。單位改寫的函式在 src/ 有英文檢查的待處理段落時同樣拒絕
   （Ghidra 那一邊由第 4b 項的 `finish` 檢查）。單位改寫的函式的原型與定義型別不同（含 `/* enum X */`），或把 enum 標在
   與 src/ 別處不同的寬度上時也拒絕（`ghidra_align.py --src-only`；`src_conventions.md`「一個 enum 只註明在一種寬度上」）：
-  這種宣告在 Ghidra 對齊不了。只是連帶受影響、屬於別的單位的函式不在此列：已有計數規格的
+  這種宣告在 Ghidra 對齊不了。單位改寫的函式沒有自己的標頭（以函式名稱開頭的註解；幾個函式共用一段註解時每個都沒有）
+  或標頭不只一份時同樣拒絕：plate 就是那一份標頭。只是連帶受影響、屬於別的單位的函式不在此列：已有計數規格的
   照第 2 項第 5 點重跑，還沒改寫的由它自己的單位負責。
 - **完整路徑**：機器碼有任何不同（結束碼 1），或這個 commit 是行為修正。一律跑第 2 項全部；判斷者不能憑閱讀差異（例如
   只是暫存器配置或指令順序不同）認定無害而跳過。比對無法判斷（結束碼 2）時修好輸入再比，不能當成相同。
@@ -463,6 +464,8 @@ python tools/rewrite_run/merge_queue.py worktree remove --unit <U>
   有差異就由對齊的改寫者一併處理。
 - `finish` 在 `ghidra_align.py --only` 與英文檢查（`english_check.py --only`）都零差異、沒有 error bookmark 時才存檔、匯出
   快照並 commit（`Ghidra-Unit: <U>` trailer）。一個單位做完才換下一個。
+- 對齊不改 src/、tests/ 或其他會進建置的檔：合併佇列同時在主工作目錄建置，src/ 的改動一律經改寫者的 worktree 與
+  合併佇列。src/ 本身要改才對得齊時，那是送件該擋下的缺口：依第 6 項回報並失敗，不在主工作目錄改。
 - 一個單位要兩條佇列都通過才算完成。
 
 #### 5. 里程碑

@@ -329,6 +329,39 @@ class Dry(unittest.TestCase):
         self.assertEqual(o["calls"]["align:u1"], 2)
         self.assertEqual(o["aligned"], 3)
 
+    def test_reviewer_looks_for_every_statement_of_an_overturned_meaning(self):
+        # An overturned meaning is also written where nothing calls or uses the name: in the headers and
+        # comments of other functions. The reviewer searches for the wording, not only for the uses, and
+        # names every unit that owns one, whatever its state.
+        o = run_wf(data(2), {"plan": "x", "concurrency": 1, "milestone": 0, "dry": {"request": ["u1"]}})["r"]
+        p = [pr for lb, pr in o["prompts"] if lb.startswith("審核請求 ")]
+        self.assertTrue(p)
+        for pr in p:
+            self.assertIn("src/ 全部的標頭與註解", pr)
+            self.assertIn("不只呼叫點與使用點", pr)
+            self.assertIn("不論改寫、合併了沒有", pr)
+            self.assertIn("problems.py revisit", pr)
+
+    def test_revisit_prompt_fits_a_unit_that_was_never_merged(self):
+        # a ledger problem may name a unit that is still to be rewritten: it is rewritten as usual and may
+        # not answer that nothing is to change
+        d = data(2, merged=("u2",), aligned=("u2",), revisit={"u1": ["7"]})
+        o = run_wf(d, {"plan": "x", "concurrency": 1, "milestone": 0, "dry": {}})["r"]
+        p = [pr for lb, pr in o["prompts"] if lb.startswith("改寫 ") and lb.endswith(" u1")]
+        self.assertTrue(p)
+        self.assertIn("問題帳本第 7 則", p[0])
+        self.assertIn("還沒合併過的單位照常改寫", p[0])
+
+    def test_alignment_does_not_change_src(self):
+        # the merge queue builds in the main checkout and src/ only changes through it: an alignment that
+        # needs src/ changed reports it and fails
+        o = run_wf(data(1), {"plan": "x", "concurrency": 1, "milestone": 0, "dry": {}})["r"]
+        p = [pr for lb, pr in o["prompts"] if lb.startswith("Ghidra 對齊 ")]
+        self.assertTrue(p)
+        for pr in p:
+            self.assertIn("不改 src/", pr)
+            self.assertIn("status=failed", pr)
+
 
 if __name__ == "__main__":
     unittest.main()

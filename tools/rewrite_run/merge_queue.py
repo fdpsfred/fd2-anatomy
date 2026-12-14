@@ -361,7 +361,8 @@ def english_pending(repo: Path, funcs: set[str]) -> list[str]:
 def signature_problems(repo: Path, funcs: set[str]) -> list[str]:
     """What src/ alone shows wrong about the declarations of these functions (tools/ghidra_align/
     --src-only): a prototype whose types or enum comments are not the definition's, an enum comment on an
-    integer of another width than the rest of src/ annotates that enum on. The Ghidra queue cannot align
+    integer of another width than the rest of src/ annotates that enum on, no header of its own (or more
+    than one) to be its plate. The Ghidra queue cannot align
     such a function (a Ghidra enum has one size), so it is refused here, before the build. Raises
     SystemExit when the check itself cannot run."""
     names = sorted(funcs)
@@ -431,9 +432,11 @@ def submit(unit: str, repo: Path, mainline: str, behavior_fix: bool, static_only
     with C.timed(unit, "submit-signatures"):
         wrong = signature_problems(repo, reviewed_functions(files))
     if wrong:
-        raise SystemExit("declarations of the unit's functions that the Ghidra queue cannot align "
+        raise SystemExit("declarations and headers of the unit's functions that the Ghidra queue cannot align "
                          "(rebuild_info/src_conventions.md: an enum is annotated on one width only, prototype "
-                         "and definition have the same types and enum comments):\n" + "\n".join(wrong))
+                         "and definition have the same types and enum comments; every function has exactly one "
+                         "header of its own, a comment that begins with its name, which becomes its plate):\n"
+                         + "\n".join(wrong))
     with C.timed(unit, "submit-build"):
         err = build(repo)
     if err:

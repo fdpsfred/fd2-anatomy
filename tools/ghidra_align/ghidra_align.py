@@ -1989,6 +1989,25 @@ def compare_src_signatures(src: Src, names) -> list[Diff]:
     return diffs
 
 
+def compare_src_headers(src: Src, names) -> list[Diff]:
+    """What src/ alone shows about the headers of the functions in names (None: every game
+    function): the plate of a function is the one header of its definitions, so none
+    (`header-missing`: for instance several functions under one shared comment, which begins with
+    the name of none of them) or more than one (`src-ambiguous`, as the comparison with Ghidra
+    reports it) leaves the Ghidra queue without a plate to write. Found here, the function's own unit writes the header before it is merged."""
+    diffs: list[Diff] = []
+    for name in sorted(src.defs if names is None else set(names) & set(src.defs)):
+        defs = src.defs[name]
+        heads = [s for s in defs if s.header is not None]
+        if not heads:
+            diffs.append(Diff(name, f"{defs[0].path}:{defs[0].line}", "header-missing",
+                              "no definition has a header that begins with the function name"))
+        elif len(heads) > 1:
+            diffs.append(Diff(name, f"{heads[1].path}:{heads[1].line}", "src-ambiguous",
+                              "headers at " + ", ".join(f"{h.path}:{h.line}" for h in heads)))
+    return diffs
+
+
 GAME_NAME = re.compile(r"\b(?:data_fd2|fd2)_\w+")
 TESTS = REPO / "tests"
 
@@ -2146,10 +2165,12 @@ def run(out_dir: Path, only: list[str] | None, show_all: bool) -> int:
 
 
 def run_src_only(only: list[str] | None, src_root: Path = SRC) -> int:
-    """The checks that need src/ alone (no Ghidra): compare_src_signatures of the functions in
-    only (None: all), and with no --only compare_enum_widths and stale_header_names as well. One line per difference."""
+    """The checks that need src/ alone (no Ghidra): compare_src_signatures and compare_src_headers
+    of the functions in only (None: all), and with no --only compare_enum_widths and
+    stale_header_names as well. One line per difference."""
     src = parse_src(src_root)
     diffs = compare_src_signatures(src, only)     # a name src/ does not define has nothing to compare
+    diffs += compare_src_headers(src, only)
     if only is None:
         diffs += compare_enum_widths(src)
         diffs += stale_header_names(src_root)

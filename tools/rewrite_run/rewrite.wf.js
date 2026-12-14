@@ -134,7 +134,7 @@ const COMMON = `規則：
 function rewritePrompt(u) {
   const note = notes.get(u.unit)
   return `你是 FD2 逆向工程專案第 3 階段「逐函式改寫」的改寫者（第 ${u.ticket} 張），負責單位 \`${u.unit}\`（順序 ${u.n}/${N}），成員：${u.members.map(m => '`' + m + '`').join('、')}。
-${note ? `\n**這次是續做**：${note}\n` : ''}${REVISIT[u.unit] ? `\n**這次是重看**：這個單位已改寫並合併過；問題帳本第 ${REVISIT[u.unit].join('、')} 則修正後，它被認定可能受影響。依工作包「要重看的問題」一節逐則重看：要改就改正並重新走關卡與送件；確認不需要任何改動時不送件，回傳 status=verified，message 寫明每一則的依據。\n` : ''}
+${note ? `\n**這次是續做**：${note}\n` : ''}${REVISIT[u.unit] ? `\n**問題帳本點名了這個單位**：問題帳本第 ${REVISIT[u.unit].join('、')} 則認定它可能受影響，內容在工作包「要重看的問題」一節。已合併過的單位（\`git log --oneline --grep "Rewrite-Unit: ${u.unit}$" main\` 有結果）是重看：逐則重看，要改就改正並重新走關卡與送件；確認不需要任何改動時不送件，回傳 status=verified，message 寫明每一則的依據。還沒合併過的單位照常改寫，改寫時一併處理這幾則，照常送件，不能回傳 verified。\n` : ''}
 ${COMMON}
 - 只在自己的 worktree 工作：沒有就執行 \`python tools/rewrite_run/merge_queue.py worktree add --unit ${u.unit}\`（印出路徑），之後所有改動、建置、測試、commit 都在那裡。不碰主工作目錄。worktree 已經存在時，先在主工作目錄執行 \`python tools/rewrite_run/merge_queue.py worktree procs --unit ${u.unit}\`：它列出命令列指到這個 worktree、還在執行的行程（前一位改寫者以獨立 process 啟動的建置或測試會在他停止後繼續跑，鎖住檔案，這時 rebase 會在中途失敗、留下混著主線檔案的工作目錄）；結束碼不是 0 就等那些行程自己結束再查一次，不要強制結束。結束碼 0 之後把 worktree 接上主線最新的 commit（\`git rebase main\`），工具與關卡文件才是最新的。回傳任何 status 之前同樣以這個指令確認結束碼 0：自己啟動的行程都結束了才回傳。
 - 不改 Ghidra：這一步只用唯讀的 MCP 呼叫；Ghidra 的修改在合併後由 Ghidra 對齊佇列做。
@@ -172,6 +172,7 @@ function alignPrompt(u, n) {
 2. 你處理剩下的項目（以 MCP；先讀 ghidra-usage skill）：反編譯結果中的區域變數名稱、漏建的 register 參數、flow override 的去留（保留的寫進 rebuild_info/records/ghidra/flow_overrides.tsv 附理由）、沒有 src/ 定義而確定的寫進 no_src.tsv。修改後檢查 error bookmark（list_bookmarks category "Bad Instruction"，有就修好並移除）並對照 rebuild_info/equivalence/watcom_abi.md 檢查呼叫慣例。
 3. \`python tools/rewrite_run/ghidra_sync.py finish --unit ${u.unit} --members ${u.members.join(',')} --n ${n} --total ${N} --summary "<一行摘要>"\`：零差異才存檔、匯出快照並 commit。
 4. \`python tools/rewrite_run/merge_queue.py worktree remove --unit ${u.unit}\`。
+對齊只改 Ghidra 與 rebuild_info/records/ghidra/、成員的 functions/<函式>.md，不改 src/、tests/ 或其他會進建置的檔：合併佇列同時在主工作目錄建置，src/ 的改動一律經改寫者的 worktree 與合併佇列。src/ 本身要改才對得齊時（例如 LEFT 列出成員沒有自己的標頭、標頭不只一份、參數沒有名稱）不要自己改：那是送件關卡該擋下的，以 problems.py report（scope process）記下，回傳 status=failed。
 回傳 status=done 與 commit。${COMMON}`
 }
 
@@ -182,7 +183,7 @@ ${r.text}
 
 ${COMMON}
 - 依 rebuild_info/records/_index.md「requests/」一節把請求寫成 rebuild_info/records/requests/<下一個編號>-<主題>.md（編號接在現有最大編號後），獨立讀 asm 審核。
-- 通過：在主工作目錄改 header（與資料物件紀錄）；改名以 \`python tools/rewrite_run/rename.py 舊名 新名\` 轉錄到 src/、紀錄、名單與 Ghidra（你在 Ghidra 對齊佇列的時段內，同一時間只有你改 Ghidra），建置與 rollcall 通過後存檔 Ghidra、以 tools/ghidra_snapshot/ 匯出快照，連同請求紀錄與 rename.py 寫的改名紀錄（.scratch/src-ghidra-refine-run/phase3_renames.tsv）一起 commit。改了名的遊戲函式逐一放進回傳的 renames（每項「舊名 新名」）：單位的名稱不跟著改，但派工用的成員名單要跟上。意義被推翻時列出受影響且已改寫的單位放進 redo，並在 message 給使用者白話摘要；這些單位（不論合併了沒有）要記進問題帳本，兩條佇列才會讓它再走一次：\`python tools/rewrite_run/problems.py add --text "<翻案的內容與依據>" --found ${r.unit}\`（印出編號 N），再 \`python tools/rewrite_run/problems.py fix --n N --commit <你改 header 的 commit>\` 與 \`python tools/rewrite_run/problems.py revisit --n N --units <單位,單位>\`。
+- 通過：在主工作目錄改 header（與資料物件紀錄）；改名以 \`python tools/rewrite_run/rename.py 舊名 新名\` 轉錄到 src/、紀錄、名單與 Ghidra（你在 Ghidra 對齊佇列的時段內，同一時間只有你改 Ghidra），建置與 rollcall 通過後存檔 Ghidra、以 tools/ghidra_snapshot/ 匯出快照，連同請求紀錄與 rename.py 寫的改名紀錄（.scratch/src-ghidra-refine-run/phase3_renames.tsv）一起 commit。改了名的遊戲函式逐一放進回傳的 renames（每項「舊名 新名」）：單位的名稱不跟著改，但派工用的成員名單要跟上。意義被推翻時（一個名稱、參數、欄位或常數先前的說法被 asm 證明是錯的），受影響的不只呼叫點與使用點：別的函式的標頭與註解也會沿用舊說法。以 Grep 搜尋 src/ 全部的標頭與註解、rebuild_info/records/ 與知識庫中沿用舊說法的每一處（舊說法的每一種寫法都搜，不只被改掉的那個識別字），逐一讀過，確認說的是同一件事才算。知識庫與不屬於任何函式的檔由你在這次的 commit 改正；屬於某個函式的（它的標頭、函式內的註解、它的紀錄）歸那個函式的單位。這些單位不論改寫、合併了沒有，全部放進 redo，並在 message 給使用者白話摘要；全部記進問題帳本，已完成的單位兩條佇列才會讓它再走一次，還沒改寫的單位工作包才帶得到：\`python tools/rewrite_run/problems.py add --text "<翻案的內容與依據，以及每一處的檔名、行號與所屬函式>" --found ${r.unit}\`（印出編號 N），再 \`python tools/rewrite_run/problems.py fix --n N --commit <你改 header 的 commit>\` 與 \`python tools/rewrite_run/problems.py revisit --n N --units <單位,單位>\`。
 - 退回：在請求紀錄寫明理由並 commit。
 回傳 status=approved 或 rejected。`
 }

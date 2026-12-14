@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import bisect
 import collections
+import contextlib
+import io
 import re
 import shutil
 import sys
@@ -133,12 +135,18 @@ class RealFacts(unittest.TestCase):
         for r in rows:
             self.assertIn(int(r["site"], 16), self.instrs, r)
             self.assertIn(r["entry"], names)
-        # a CALL_RETURN override turns its JMP into a call reference to the jump target
+        # a CALL_RETURN override turns its JMP into a call reference to the jump target; on a conditional
+        # jump (a conditional tail call) Ghidra keeps the flow type and the reference a CONDITIONAL_JUMP
+        # (only the decompiler follows the override), so that site is no call reference
         for g in self.funcs.values():
             for o in g.overrides:
                 target = re.search(r"0x([0-9a-f]+)$", o["text"])
                 if target and f"{int(target.group(1), 16):08x}" in names:
-                    self.assertTrue(any(r["site"] == o["instr"] for r in rows), o)
+                    called = any(r["site"] == o["instr"] for r in rows)
+                    if o["text"].startswith("JMP "):
+                        self.assertTrue(called, o)
+                    else:
+                        self.assertFalse(called, o)
 
     def test_error_bookmarks_match_snapshot(self):
         snap = set()
@@ -722,6 +730,38 @@ class SrcParsing(unittest.TestCase):
         self.assertEqual({x.scope for x in d}, {"func"})
         # a partial run reports its functions only; a name without definition has nothing to compare
         self.assertEqual([x.name for x in ga.compare_src_signatures(s, {"fd2_ret", "fd2_gone"})], ["fd2_ret"])
+
+    def test_one_header_per_function(self):
+        # src/ alone: a function the Ghidra queue has no plate for (no header of its own), or more than one
+        s = self.parse("/* fd2_one @ 0x10 */\nvoid fd2_one(void)\n{\n}\n"
+                       "/* the two handlers below share this comment */\nvoid fd2_none(void)\n{\n}\n"
+                       "void fd2_bare(void)\n{\n}\n"
+                       "#ifdef X\n/* fd2_two @ 0x20 */\nvoid fd2_two(void)\n{\n}\n#else\n"
+                       "/* fd2_two, portable */\nvoid fd2_two(void)\n{\n}\n#endif\n"
+                       "#ifdef X\n/* fd2_alt @ 0x30 */\nvoid fd2_alt(void)\n{\n}\n#else\n"
+                       "void fd2_alt(void)\n{\n}\n#endif\n")
+        d = ga.compare_src_headers(s, None)
+        self.assertEqual([(x.name, x.kind, x.scope) for x in d],
+                         [("fd2_bare", "header-missing", "func"), ("fd2_none", "header-missing", "func"),
+                          ("fd2_two", "src-ambiguous", "func")])
+        self.assertTrue(all("a.c:" in x.where for x in d), d)
+        for x in d:
+            self.assertIn(x.kind, ga.KIND_ORDER)
+        # a partial run reports its functions only; a name without definition has nothing to compare
+        self.assertEqual([x.name for x in ga.compare_src_headers(s, {"fd2_one", "fd2_two", "fd2_gone"})],
+                         ["fd2_two"])
+        # the --src-only run lists them for the functions it is asked about, and only for those
+        root = TEST / f"c_{self._testMethodName}"
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rc = ga.run_src_only(["fd2_none", "fd2_one"], root)
+        self.assertEqual(rc, 1)
+        lines = out.getvalue().splitlines()
+        self.assertEqual(lines[-1], "src-only differences: 1")
+        self.assertIn(" fd2_none header-missing ", lines[0])
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(ga.run_src_only(["fd2_one", "fd2_alt"], root), 0)
 
     def test_enum_on_one_width(self):
         hdr = ("enum e { E0 };\nenum f { F0 };\nenum g { G0 };\n"

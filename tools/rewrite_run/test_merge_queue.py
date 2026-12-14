@@ -760,6 +760,21 @@ class Queue(unittest.TestCase):
             self.assertIn(plain, str(cm.exception))
             self.assertFalse((u / "workspace" / "fd2_build").exists())
             C.git(u, "reset", "--hard", "HEAD~1")
+            # a function the unit reviewed has no header of its own (a comment shared by several functions
+            # begins with the name of none): the Ghidra queue would have no plate for it; refused before any build
+            text = src.read_text(encoding="utf-8")
+            own = " * " + plain + " @ "
+            self.assertEqual(text.count(own), 1)
+            src.write_text(text.replace(own, " * The cursor handlers below: " + plain + " @ "), encoding="utf-8",
+                           newline="\n")
+            rec.write_text(rec.read_text(encoding="utf-8") + "\n", encoding="utf-8", newline="\n")
+            C.git(u, "commit", "-am", "rr test x shared header")
+            with self.assertRaises(SystemExit) as cm:
+                Q.submit("rr_test_x", u, MAIN_BRANCH, False, [f"{gap}=case"])
+            self.assertIn("header-missing", str(cm.exception))
+            self.assertIn(plain, str(cm.exception))
+            self.assertFalse((u / "workspace" / "fd2_build").exists())
+            C.git(u, "reset", "--hard", "HEAD~1")
             # a unit that writes the baseline itself (the merge queue does), before any build
             p = u / Q.BASELINE_HASH
             p.write_text("0" * 64 + p.read_text(encoding="utf-8")[64:], encoding="utf-8")
