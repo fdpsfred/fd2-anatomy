@@ -304,107 +304,91 @@ int /* enum menu_select_result */ fd2_promote_member_select_loop(int char_count,
 /* ----------------------------------------------------------------
  * fd2_execute_class_promotion_with_dialog @ 0x31602  (1 caller)
  *
- * Class-promotion finalization with stat-gain dialogs. char_idx =
- * index into the runtime_char array. Sole caller:
- * fd2_run_class_promotion_menu_main @ 0x31385 (after the candidate has
- * been picked, confirmed, the required item consumed, the promotion
- * fanfare/cinematic played, and job_id/portrait_id written back).
+ * Finish a class promotion: show the "the job changed to <job>" dialog,
+ * roll and show the stat gains of the new form, add the promotion's
+ * movement bonus, then restart the member at level 1 with full HP/MP.
+ * char_idx is the member's runtime_char index. Sole caller:
+ * fd2_run_class_promotion_menu_main (0x315E7), which has already
+ * consumed the key item, played the promotion cinematic and written the
+ * new job_id (+0x20) and form_id (+0x07) into the record.
  *
  * Sequence:
- *   1. growth = fd2_get_char_growth_entry(rt_chars[idx].portrait_id) ->
- *      pointer to this (new) class's growth table row (5 (min,max) byte
- *      pairs: AP, DP, DX, HP, MP).
- *   2. Reload the speaker portrait and set the dialog substitution sprite
- *      id = rt_chars[idx].job_id + 0x96 ("becomes [class]" portrait).
- *   3. Show the "becomes [class]" dialog (FDTXT page 0x253) + paint the
- *      portrait + clear keyboard.
- *   4. Five fd2_roll_stat_gain_and_show_message rolls, one per stat. Each
- *      takes the stat's 16-bit raw slot, the matching (min,max) growth
- *      pair, the per-stat message page (0x1EA..0x1EE), and a 4-row dialog
- *      cursor that it returns advanced (so the messages stack down the
- *      box); the cursor is threaded call-to-call. The final return is the
- *      row index reused as the spell-dialog vertical offset base.
- *        +0x37 (combat_aux[0x10], AP raw)  growth+0  page 0x1EA
- *        +0x39 (combat_aux[0x12], DP raw)  growth+2  page 0x1EB
- *        +0x3E (ai_target_and_dx[1], DX raw) growth+4 page 0x1EC
- *        +0x42 (hp_max)                    growth+6  page 0x1ED
- *        +0x46 (mp_max)                    growth+8  page 0x1EE
- *   5. promo_entry = fd2_get_class_promotion_data_entry(rt_chars[idx].
- *      portrait_id). If promo_entry[1] != 0 (this class grants a movement
- *      bonus on promotion): stash it as the dialog value, show the
- *      "movement +[N]" dialog (page 0x254) at row*0x17C0 + base, wait for a
- *      keypress, then add it to combat_aux[0x14] (the MV movement budget).
- *   6. fd2_recalculate_combat_stats(idx) (re-derive AP/DP/DX/EV from the
- *      new raw stats + equipment) then slide the dialog out.
- *   7. Reset to a fresh level-1 state for the new class: status_flags[0]
- *      (level) = 1, exp_carry = 0 (XP-carry reset), and full-restore
- *      HP/MP (current = max).
- *   8. Clear the keyboard buffer.
+ *   1. growth = fd2_get_char_growth_entry(form_id): the character_growth
+ *      record of the new form (0x31625-0x3162F).
+ *   2. Open the speaker portrait of the new form, set the embedded page
+ *      data_fd2_dialog_last_action_text_id_param to the job-name page
+ *      job_id + GAME_TEXT_JOB_NAME_BASE, show GAME_TEXT_JOB_CHANGED on
+ *      line 0 of the right-portrait dialog and paint the portrait.
+ *   3. Five fd2_roll_stat_gain_and_show_message calls, one per stat:
+ *        base_ap  &growth->ap  GAME_TEXT_AP_INCREASED
+ *        base_dp  &growth->dp  GAME_TEXT_DP_INCREASED
+ *        base_dx  &growth->dx  GAME_TEXT_DX_INCREASED
+ *        hp_max   &growth->hp  GAME_TEXT_HP_MAX_INCREASED
+ *        mp_max   &growth->mp  GAME_TEXT_MP_MAX_INCREASED
+ *      The first message goes on line 1; each call returns the line of
+ *      the next message, which is passed to the following call. The last
+ *      return value is the line of the movement message below.
+ *   4. promotion = fd2_get_class_promotion_data_entry(form_id). When its
+ *      mv_bonus is not 0: store it in data_fd2_dialog_last_action_value_param,
+ *      show GAME_TEXT_MOVE_INCREASED on that line, wait for a key, and add
+ *      the low byte of data_fd2_dialog_last_action_value_param (not the
+ *      table entry again, 0x31759) to move_range.
+ *   5. fd2_recalculate_combat_stats re-derives AP/DP/hit/evade from the
+ *      new base stats, then the dialog slides out.
+ *   6. level = 1, exp = 0, hp_current = hp_max, mp_current = mp_max, and
+ *      the keyboard buffer is cleared.
  *
- * void __cdecl with the __CHK(0x34) stack-probe prologue (compiler-
- * injected, not part of the source). EDI caches the growth pointer, then
- * is reused for the threaded stat-roll cursor; ESI holds &rt_chars[idx];
- * the trailing POP EDI,ESI,EBX / RET is the function's own epilogue.
- *
- * EAX-tracking note (verified against the asm): the five
- * fd2_roll_stat_gain_and_show_message calls each PUSH their EAX result
- * straight into the next call's 4th arg (the threaded cursor), and the
- * last one is MOV EDI,EAX (reused as the spell-dialog row base), so all
- * five return values are genuinely consumed. fd2_get_class_promotion_
- * data_entry returns a pointer immediately dereferenced (MOVZX EAX,
- * byte ptr [EAX+1]); the TEST EAX,EAX is the real has-a-spell test.
+ * The key code returned by fd2_wait_for_input_dialog_with_blink is not
+ * used (0x31759 overwrites AL).
  * ---------------------------------------------------------------- */
 void fd2_execute_class_promotion_with_dialog(uint32 char_idx)
 {
     const character_growth *growth;
-    int row;
-    uint8 *promo_entry;
-    runtime_char *rt_chars;
+    const class_promotion_data_entry *promotion;
+    int line;
+    runtime_char *unit;
 
-    rt_chars = data_fd2_battle_runtime_char_array_ptr;
-    growth = fd2_get_char_growth_entry((int)rt_chars[char_idx].form_id);
+    unit = &data_fd2_battle_runtime_char_array_ptr[char_idx];
+    growth = fd2_get_char_growth_entry((int)unit->form_id);
     fd2_clear_keyboard_buffer();
-    fd2_dialog_open_speaker_portrait((uint32)rt_chars[char_idx].form_id);
+    fd2_dialog_open_speaker_portrait((uint32)unit->form_id);
     data_fd2_dialog_last_action_text_id_param =
-        (uint32)rt_chars[char_idx].job_id + GAME_TEXT_JOB_NAME_BASE;
+        (uint32)unit->job_id + GAME_TEXT_JOB_NAME_BASE;
     fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_JOB_CHANGED,
         PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119),
         SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     fd2_paint_portrait_to_dialog_area(0);
     fd2_clear_keyboard_buffer();
 
-    row = fd2_roll_stat_gain_and_show_message(
-        &rt_chars[char_idx].base_ap,
-        &growth->ap, GAME_TEXT_AP_INCREASED, 1);
-    row = fd2_roll_stat_gain_and_show_message(
-        &rt_chars[char_idx].base_dp,
-        &growth->dp, GAME_TEXT_DP_INCREASED, row);
-    row = fd2_roll_stat_gain_and_show_message(
-        &rt_chars[char_idx].base_dx,
-        &growth->dx, GAME_TEXT_DX_INCREASED, row);
-    row = fd2_roll_stat_gain_and_show_message(
-        (short *)&rt_chars[char_idx].hp_max, &growth->hp, GAME_TEXT_HP_MAX_INCREASED, row);
-    row = fd2_roll_stat_gain_and_show_message(
-        (short *)&rt_chars[char_idx].mp_max, &growth->mp, GAME_TEXT_MP_MAX_INCREASED, row);
+    line = fd2_roll_stat_gain_and_show_message(
+        &unit->base_ap, &growth->ap, GAME_TEXT_AP_INCREASED, 1);
+    line = fd2_roll_stat_gain_and_show_message(
+        &unit->base_dp, &growth->dp, GAME_TEXT_DP_INCREASED, line);
+    line = fd2_roll_stat_gain_and_show_message(
+        &unit->base_dx, &growth->dx, GAME_TEXT_DX_INCREASED, line);
+    line = fd2_roll_stat_gain_and_show_message(
+        (int16 *)&unit->hp_max, &growth->hp, GAME_TEXT_HP_MAX_INCREASED, line);
+    line = fd2_roll_stat_gain_and_show_message(
+        (int16 *)&unit->mp_max, &growth->mp, GAME_TEXT_MP_MAX_INCREASED, line);
 
-    promo_entry = fd2_get_class_promotion_data_entry(
-        (int)rt_chars[char_idx].form_id);
-    if (promo_entry[1] != 0) {
-        data_fd2_dialog_last_action_value_param = (uint32)promo_entry[1];
+    promotion = (const class_promotion_data_entry *)fd2_get_class_promotion_data_entry(
+        (int)unit->form_id);
+    if (promotion->mv_bonus != 0) {
+        data_fd2_dialog_last_action_value_param = (int32)promotion->mv_bonus;
         fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_MOVE_INCREASED,
-            (uint32)(row * 0x17c0 + PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119)), SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+            (uint32)(line * (DIALOG_LINE_HEIGHT * SCREEN_PITCH)
+                     + PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119)),
+            SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         fd2_wait_for_input_dialog_with_blink(0);
-        rt_chars[char_idx].move_range = (uint8)
-            (rt_chars[char_idx].move_range +
-             (int8)data_fd2_dialog_last_action_value_param);
+        unit->move_range += (uint8)data_fd2_dialog_last_action_value_param;
     }
 
     fd2_recalculate_combat_stats(char_idx);
     fd2_close_intro_dialog_with_slide_out();
-    rt_chars[char_idx].level = 1;
-    rt_chars[char_idx].exp = 0;
-    rt_chars[char_idx].hp_current = rt_chars[char_idx].hp_max;
-    rt_chars[char_idx].mp_current = rt_chars[char_idx].mp_max;
+    unit->level = 1;
+    unit->exp = 0;
+    unit->hp_current = unit->hp_max;
+    unit->mp_current = unit->mp_max;
     fd2_clear_keyboard_buffer();
 }
 
