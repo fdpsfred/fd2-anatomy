@@ -1867,7 +1867,8 @@
     var BL:1 | /undefined1 | facing
     var EAX:4 | /undefined4 | unit
 000234bb | 0x101 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_08_end(void)
-    var Stack[-0x14]:4 | /uint | var_14
+    var Stack[-0x14]:10 | /byte[10] | pos_x
+    var Stack[-0x20]:10 | /byte[10] | pos_y
 000235bc | 0x3d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_09_end(void)
 000235f9 | 0x197 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_10_end(void)
     var Stack[-0x18]:4 | /uint | var_18

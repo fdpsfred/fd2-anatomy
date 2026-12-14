@@ -8276,21 +8276,34 @@ fd2_composite_battle_frame_zero (0x22BBE: ADD ESP,4 popping the delay
 argument, then the register restore and RET); here it is a plain return.
 
 === 000234bb [PLATE]
-fd2_chapter_08_end — Chapter 8「王城前的戰鬥」end handler.
+fd2_chapter_08_end @ 0x234BB
 
-Body (140B):
-  Copy chapter_08_end scene tables (2×10 bytes @ 0x520FF/0x52109; facing inline).
-  fd2_setup_chars_and_camera_for_intro(x, y, 2, 0, 9, 0x1C, 0xE, 0x10, 0, 8, 0xE).
-  Dialog page 3; battle_anim_phase = 0; cutscene_event_trigger(0x21);
-    dialog page 4; cutscene_event_state @ 0x53AFB = 1; battle_anim_phase = 0;
-    cutscene_event_trigger(0x22); cutscene_event_state = 0.
-  fd2_set_vga_palette_range(0, 0xff, 0x40); memset(0xA0000, 0, 64000) — fade-to-black.
-  fd2_init_runtime_char_from_base_growth(5) — recruit char #5 (騎士洛娜).
-  fd2_save_runtime_char_to_template(); current_chapter_id += 1.
+Closing scene of chapter 8 (CH08, 王城前的戰鬥). No parameters and no
+return value; reached only through entry CH08 of
+data_fd2_chapter_end_handler_table.
 
-Paired init: fd2_chapter_08_init @ 0x33219.
-Post-action: fd2_check_battle_end_default_handler @ 0x205B4.
-Walkthrough: assets/chapters/chapter_08.md.
+Steps: copy the chapter's two end-scene tables (X and Y of runtime chars
+0..9) onto the stack and stage the scene with
+fd2_setup_chars_and_camera_for_intro: chars 0..9 from the copies, all
+facing FACING_UP (there is no facing table: a value below FACING_COUNT
+is taken as one facing for every char), char 0x1C at tile (0xE, 0x10)
+facing FACING_DOWN, view window and cursor at (8, 0xE). Then:
+  dialog page 3, cursor overlay off, cutscene 0x21;
+  dialog page 4, cursor overlay off, cutscene 0x22 with the step-by-step
+  darkening switched on (data_fd2_chapter_cutscene_event_state starts
+  at 1 and is cleared afterwards);
+  black out the palette and clear the screen;
+  洛娜 (CHAR_LORNA) joins, write the battlefield units back into the
+  party roster, advance the current chapter by one.
+
+Dialog pages are pages of the chapter's own text, drawn straight to the
+screen with the portrait blinking.
+
+In the original the function ends at 0x235B7: it pushes CHAR_LORNA and
+jumps to 0x2327D in fd2_chapter_05_end, which makes the join call, saves
+the roster, increments the chapter id and returns (tails merged by the
+compiler; both functions have the same frame; the source writes the
+tail here).
 
 === 00023547 [PLATE]
 AUTO-CREATED Phase F.
