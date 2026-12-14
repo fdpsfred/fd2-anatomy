@@ -8140,23 +8140,29 @@ Post-action: fd2_chapter_02_post_action @ 0x206C5 (require all 6 villagers alive
 Walkthrough: assets/chapters/chapter_02.md.
 
 === 000230f2 [PLATE]
-fd2_chapter_03_end — Chapter 3「往塞拉村途中」end handler.
+fd2_chapter_03_end @ 0x230F2
 
-Body (214B):
-  Copy chapter_03_end_scene_pos_x/y/facing_table (3×7 bytes @ 0x520BA/0x520C1/0x520C8)
-    into stack scene-setup blocks.
-  fd2_save_runtime_char_to_template() — persist before scene mods.
-  If runtime_char[6] alive (chapter survivor):
-    fd2_setup_chars_and_camera_for_intro(...) — stage scene.
-    Dialog page 7 (recruit dialog).
-    fd2_init_runtime_char_from_base_growth(2) — recruit char #2 (劍士鐵諾).
-  Else:
-    Dialog page 6 (no recruit, less interaction).
-  current_chapter_id @ 0x53C03 += 1 — advance.
+Closing scene of chapter 3 (CH03, 往塞拉村途中). No parameters and no
+return value; reached only through entry CH03 of
+data_fd2_chapter_end_handler_table.
 
-Paired init: fd2_chapter_03_init @ 0x32E8C.
-Post-action: fd2_check_battle_end_default_handler @ 0x205B4 (no custom).
-Walkthrough: assets/chapters/chapter_03.md.
+Steps: copy the three scene tables (per-char X, Y and facing of runtime
+chars 0..6) onto the stack, write the battlefield units back into the
+party roster, then branch on runtime char 6, the companion this chapter
+has to keep alive:
+  alive: stage the scene (chars 0..6 from the copies, no extra char, view
+    window and cursor at (2, 0)), dialog page 7, and recruit 鐵諾
+    (CHAR_TINO) into the party;
+  dead:  dialog page 6 only, nobody joins.
+Either way the current chapter id then advances by one.
+
+Dialog pages are pages of the chapter's own text, drawn straight to the
+screen with the portrait blinking.
+
+The tables are copied before the branch, so the dead path copies them
+too without using them. Both paths of the original end with a JMP to
+0x2328A in fd2_chapter_05_end, which increments the chapter id and
+returns (tails merged by the compiler; the source writes the step here).
 
 === 000231bc [PLATE]
 fd2_chapter_04_end — Chapter 4「塞拉村前」end handler.

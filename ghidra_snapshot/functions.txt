@@ -1846,9 +1846,10 @@
 00022ef6 | 0x41 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_01_end(void)
 00022f37 | 0x1bb | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_02_end(void)
 000230f2 | 0xca | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_03_end(void)
-    var Stack[-0x10]:4 | /uint | recruit_block_a
-    var Stack[-0x18]:4 | /uint | recruit_block_b
-    var Stack[-0x20]:4 | /uint | recruit_block_c
+    var EAX:4 | /undefined4 | is_dead
+    var Stack[-0x10]:7 | /byte[7] | pos_x
+    var Stack[-0x18]:7 | /byte[7] | pos_y
+    var Stack[-0x20]:7 | /fd2/common/facing[7] | facing
 000231bc | 0x3d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_04_end(void)
 000231f9 | 0x9d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_05_end(void)
     var Stack[-0x10]:4 | /uint | var_10
