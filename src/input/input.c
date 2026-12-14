@@ -202,7 +202,7 @@ int fd2_wait_input_with_chapter_dialog_blink(uint32 /* enum menu_panel_mode */ m
     int blink_countdown;
     uint8 blinking_flag;
     uint32 rng_val;
-    uint32 i;
+    int i;  /* signed: the corner loop ends with CMP ESI,4 / JGE (0x2D8ED) */
     int elapsed;
     int cur_tick;
     uint32 sprite_idx;
