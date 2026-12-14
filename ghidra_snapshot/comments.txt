@@ -15856,14 +15856,20 @@ Stack frame 0x34 (__CHK). The page-4 dialog + cleanup tail is borrowed (JMP 0x34
 from fd2_chapter_event_handler_27__ch15_eye_gem_drop (alt_43).
 
 === 0003505f [PLATE]
-Chapter event handler — dispatch idx 0x2A from per-event handler table at 0x51B91. Triggered in chapter 18 at turn 8 / phase 0 (ch18 turn-event slot 1). Category: dialog only.
-Sequence:
-  fd2_load_chapter_portraits_and_dump_tmp(1)           -- portrait set 1
-  PUSH 1; PUSH 0x13; PUSH 0x4A; PUSH 0x4C; PUSH 0xCD; PUSH 0x140; PUSH 0xA0000; PUSH page=6
-  JMP 0x34C0F -> shared tail (text-push + CALL display_dialog + cleanup + RET) borrowed from fd2_show_chapter_dialog_with_portrait_set_1 @ 0x34BE7 (alt_28).
-Effect: ch18 turn-8 — portrait set 1 + dialog page 6.
-Stack frame 0x28 (__CHK). No params.
-Class-3 shared tail consumer: borrows display_dialog tail from fd2_show_chapter_dialog_with_portrait_set_1 @ 0x34C0F (alt_28).
+fd2_chapter_event_handler_2a__ch18_dialog @ 0x3505F
+
+Chapter 18 reinforcements: place the units of spawn group 1 (a wave of
+22 enemies) and show dialog page 6.
+
+Runs as idx 0x2A of the per-event handler table at 0x51B91. Chapter 18
+binds it to turn 8, phase 0. event_arg is the table's uniform argument
+and is not read.
+
+The original pushes the eight page-6 dialog arguments and then
+JMP 0x34C0F into the PUSH [data_fd2_current_chapter_text_ptr] /
+CALL fd2_display_dialog_scene / ADD ESP,0x24 / RET tail of
+fd2_spawn_group_1_and_show_dialog_page_1, so the dialog is written
+as a direct call here.
 
 === 00035091 [PLATE]
 fd2_chapter_event_handler_2b__ch18_ai_ctrl @ 0x35091
