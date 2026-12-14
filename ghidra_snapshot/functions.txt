@@ -2775,10 +2775,12 @@
     var EAX:4 | /uint | dialog_ret
     var EDX:4 | /uint | i
     var HASH:79fbd0fd047:1 | /byte | found
-00031e80 | 0x184 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_recruitment_select_screen(uint param_1, uint param_2, uint param_3, uint * backup_buf)
+00031e80 | 0x184 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_recruitment_select_screen(uint panel_buf, int required_count, uint sel_state, int cursor_idx)
     var EAX:4 | /uint | addr_or_count_or_anim
+    var EAX:4 | /undefined4 | frame
     var EAX:4 | /uint | addr_or_iter
     var EDX:4 | /uint | char_off
+    var ESI:4 | /undefined4 | cell
 00032004 | 0xca | __cdecl | USER_DEFINED | 0x0 | - | - | char __cdecl fd2_wait_input_with_recruitment_repaint(uint param_1, uint param_2, uint param_3, uint * backup_buf)
     var EAX:4 | /uint | tick_or_iter
 000320ce | 0x2e | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_count_selected_chars(uint sel_state)

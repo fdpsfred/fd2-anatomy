@@ -13955,25 +13955,39 @@ Caller: fd2_run_recruitment_or_branch_screen (calls at 0x31CB9 and
 required member.
 
 === 00031e80 [PLATE]
-Renders one frame of the recruitment select screen: backdrop restore + counter digits + per-portrait grid (animated palette) + cursor highlight + cursor-char stat panel.  param_4 = backup panel buffer (caller pvVar2 from fd2_run_recruitment_or_branch_screen), param_5 = max_chars (0x0F or 0x13), param_6 = selection_state byte array, param_7 = cursor_idx (passed as uint* but used as int integer index).
-Body:
-  - memmove(render_workspace_c, param_4, 64000): restore base panel to working buffer.
-  - fd2_render_decimal_number_to_buffer(render_workspace_c+0x2BFD, 0x140, max_chars, 0x1F, 2): top label "max" digits.
-  - fd2_count_selected_chars(selection_state) (called twice, only 2nd return used): compute count.
-  - fd2_render_decimal_number_to_buffer(render_workspace_c+0x5B7D, 0x140, max_chars - count, 0x2A, 2): bottom "remaining" digits.
-  - fd2_tick_chapter_palette_animation; read current_chapter_palette_idx (collapse idx 3 -> 1, so 4 phases map to 3 frame slots).
-  - fd2_render_full_char_stat_panel(cursor + 1, render_workspace_c): cursor character's stat panel (right side).
-  - Cursor highlight: fd2_tile_blit_24x24_passthrough(highlight_sprite, render_workspace_c + (cursor%10)*0x1C + 0x17 + ((cursor/10)*0x1E + 0x68)*0x140, 0x140). highlight_sprite = _runtime_battle_state_at_53A4D + *(int*)(_runtime_battle_state_at_53A4D + 6).
-  - For iter in [0, menu_party_member_count - 1):
-      char_off = (iter%10)*0x1C + 0x17 + ((iter/10)*0x1E + 100)*0x140  (column 28-px wide, row 30-px tall, base y=100)
-      rle_stream = _portrait_sprite_cache + *(int*)(_portrait_sprite_cache + (iter*0xC + palette_idx + 0xC)*4)  (12 entries per char x 4-byte ptrs; +0xC offset skips lord/leader)
-      if selection_state[iter] == 0:
-          fd2_tile_blit_24x24_dimmed_grayscale(rle_stream, render_workspace_c + char_off, 0x140)  (un-selected, grayed)
-      else:
-          fd2_tile_blit_24x24_passthrough(rle_stream, render_workspace_c + char_off + 0x3C0, 0x140)  (selected, drawn 3 rows = 0x3C0/0x140 below base = "pressed" effect)
-  - Returns void (frame composed in render_workspace_c; caller memmoves to VGA 0xA0000).
-Stack frame 0x28 (__CHK).
-Callers (2): fd2_run_recruitment_or_branch_screen @ 0x318AD (initial render at panel setup, re-render every input tick, and outro loop), fd2_wait_input_with_recruitment_repaint @ 0x32004 (throttled per-BIOS-tick repaint inside its while-loop while blocking for a key).
+fd2_render_recruitment_select_screen @ 0x31E80
+
+Composes one frame of the recruitment / chapter-branch party-select
+screen into the composed-target working surface
+(data_fd2_ui_slide_composed_target_buf_ptr, SCREEN_SIZE bytes); the
+callers then copy the surface to the screen.
+
+  panel_buf      - prebuilt base panel (header banner and grid frame),
+                   SCREEN_SIZE bytes, copied over the surface first.
+  required_count - members that must be picked (RECRUIT_SELECT_COUNT
+                   or RECRUIT_SELECT_COUNT_CH28).
+  sel_state      - one byte per grid cell, nonzero when that member is
+                   picked.
+  cursor_idx     - grid cell under the cursor (signed: divided with
+                   IDIV, and cell i shows runtime char i + 1).
+
+Frame composition:
+  1. Restore the base panel.
+  2. required_count as 2 digits; below it, required_count minus the
+     picked count. fd2_count_selected_chars is called twice and only
+     the second result is used.
+  3. Advance the chapter ambient palette animation and take its phase
+     0..3 as the portrait frame, with 3 shown as 1 (frames 0,1,2,1).
+  4. Stat panel of the cursor's member (runtime char cursor_idx + 1).
+  5. Cursor brackets (CURSOR_SPRITE_BRACKETS of the cursor sprite
+     sheet) at the cursor's cell.
+  6. Cells 0 .. data_fd2_shared_menu_party_member_count - 2: the
+     portrait of cache slot cell + 1 at the current frame; a picked
+     member drawn in full colour 3 rows lower, the others dimmed to
+     grayscale.
+
+Callers (3): fd2_run_recruitment_or_branch_screen @ 0x319CC, 0x31B16;
+             fd2_wait_input_with_recruitment_repaint @ 0x3204C.
 
 === 00032004 [PLATE]
 Wait-for-input loop for the recruitment screen with throttled repaint.  param_4-7 = passthrough to fd2_render_recruitment_select_screen (panel buf / max_chars / selection_state / cursor_idx).  Returns key_input_mode (normalized scancode).
