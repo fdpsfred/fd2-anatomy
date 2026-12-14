@@ -1316,7 +1316,7 @@ void fd2_chapter_event_handler_1f__ch9_reinforcement(uint32 event_arg)
  *   -- Event handler 0x20 (dispatch table 0x51B91, entry at 0x51C11):
  *      chapter 10 turn event, end of the player's turn 5.
  *
- * Reinforcements (援軍) arrive: places the units of spawn group 1, then
+ * Reinforcements arrive: places the units of spawn group 1, then
  * shows page 1 of the current chapter text. Straight-line code; event_arg
  * is never read and neither call's return value is used.
  *
