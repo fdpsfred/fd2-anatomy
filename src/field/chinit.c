@@ -7,47 +7,64 @@
 #include <string.h>
 
 /* ----------------------------------------------------------------
- * fd2_chapter_01_init @ 0x3231B  (dispatched, 0 direct callers)
+ * fd2_chapter_01_init @ 0x3231B
  *
- * Chapter 1「初試身手」init handler. The only chapter init that
- * contains a full prologue; it plays four staged scenes by walking
- * current_chapter_id backward through three prologue map ids
- * (0x20 -> 0x1F -> 0) before the chapter-1 main battle begins.
+ * Opening scene of chapter 1 (CH01, 初試身手), the only chapter whose
+ * opening plays a prologue on two maps of their own before the chapter's
+ * battle map. No parameters and no return value; reached only through
+ * entry CH01 of data_fd2_chapter_init_handler_table.
  *
- * Phase A (map 0x20): walk-up cutscene + 2 dialog pages, stop BGM,
- *   then a state=1 cutscene transition (0x63, 0x64).
- * Phase B (still 0x20): pan camera, BGM 11, fade-in, then dialog
- *   pages 2..5 chained with cutscenes 0x65..0x69.
- * Phase C (map 0x1F): re-init battle state, load portrait sets 1/3/5,
- *   dialog pages 0..9 chained with cutscenes 0x5A..0x62, mark NPC
- *   slot 2 dead, stop BGM, state=1 cutscene 0x62.
- * Phase D (map 0): init runtime chars 0/9/4/0x1E, two party-addition
- *   appear animations with cutscenes 0/1/2, mark NPC slot 9 dead,
- *   composite a battle frame, final dialog, clear facings, pan to
- *   char 0, zero party gold.
+ * Prologue map CH01_PROLOGUE_MAP_A: set data_fd2_chapter_current_chapter_id
+ * and set up the battle state, move the view window to tile (3, 0x22),
+ * cutscene 0x63, walk the unit in battle slot 2 up 15 tiles, dialog page
+ * 0, walk it up 13 more tiles, dialog page 1, fade the music out, cutscene
+ * 0x64 with the fade to black armed. Then move the view window to (0, 0x2B),
+ * play track BGM_TRACK_TOWN looping, fade the screen in, and alternate
+ * cutscenes 0x65-0x68 with dialog pages 2-5; cutscene 0x69 fades to black.
  *
- * void __cdecl, no real params, void return. The leading
- * __CHK(0x2C) stack-probe is the Watcom-injected frame-size check
- * and is not part of the source body.
+ * Prologue map CH01_PROLOGUE_MAP_B: set the chapter and the battle state up
+ * again, move the view window to (5, 0x2A), spawn group 1, then cutscenes
+ * 0x5A-0x61 and dialog pages 0-9 in turn, with spawn group 3 and a move to
+ * (4, 0x29) before page 3, and battle slot 2 marked dead and spawn group 5
+ * placed before page 5. After page 9 the music fades out and cutscene 0x62
+ * fades to black.
  *
- * Walkthrough SOT: chapters/chapter_01.md
+ * Chapter 1 (CH01): add CHAR_SOL, CHAR_YUNI, CHAR_ARES and CHAR_GAIA to the
+ * party roster, set up the battle state, move the view window to (4, 0xC),
+ * cutscene 0, wait 200 ms, dialog page 0, wait 200 ms, move the view to
+ * (0, 0) and play the appearance of spawn group 1, cutscene 1, move the view
+ * to (0, 0xF) and play the appearance of spawn group 2, cutscene 2, dialog
+ * page 1, wait 200 ms, cutscene 5, mark battle slot 9 dead, draw one battle
+ * frame, wait 100 ms, dialog page 2, clear every unit's facing, pan the
+ * cursor to battle slot 0 and set the party's gold to 0.
+ *
+ * Dialog pages are pages of the current chapter's text, drawn straight to
+ * the screen; cutscene numbers select a cutscene script; a spawn group is
+ * the set of the chapter's spawn records carrying that group number. The
+ * cursor overlay is turned off after every dialog page but the last one and
+ * after the second and third battle state set-ups.
+ * data_fd2_chapter_cutscene_event_state is 1 only around cutscenes 0x64,
+ * 0x69 and 0x62, which makes them end in a fade to black.
+ *
+ * The walk counter is a byte in the original (XOR BL,BL / INC BL /
+ * MOVZX EAX,BL at 0x3234B-0x3235B and 0x32394-0x323A4).
  * ---------------------------------------------------------------- */
 void fd2_chapter_01_init(void)
 {
-    int i;
+    uint8 step;
 
-    /* Phase A — current_chapter_id = 0x20 (prologue map 1) */
+    /* prologue map A */
     data_fd2_chapter_current_chapter_id = CH01_PROLOGUE_MAP_A;
     fd2_init_battle_state_for_chapter();
     fd2_pan_cursor_and_window(3, 0x22);
     fd2_cutscene_event_trigger(0x63);
-    for (i = 0; i < 0xf; i++) {
+    for (step = 0; step < 0xf; step++) {
         fd2_walk_step_up(2);
     }
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
-    for (i = 0; i < 0xd; i++) {
+    for (step = 0; step < 0xd; step++) {
         fd2_walk_step_up(2);
     }
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 1, SCREEN_BASE, SCREEN_PITCH,
@@ -58,7 +75,6 @@ void fd2_chapter_01_init(void)
     fd2_cutscene_event_trigger(0x64);
     data_fd2_chapter_cutscene_event_state = 0;
 
-    /* Phase B — still map 0x20; cutscene-driven transition to 0x1F */
     fd2_pan_cursor_and_window(0, 0x2b);
     fd2_set_bgm_track_with_fade(BGM_TRACK_TOWN, BGM_LOOP_FOREVER);
     fd2_play_palette_fade_in();
@@ -82,7 +98,7 @@ void fd2_chapter_01_init(void)
     fd2_cutscene_event_trigger(0x69);
     data_fd2_chapter_cutscene_event_state = 0;
 
-    /* Phase C — current_chapter_id = 0x1F (prologue map 2) */
+    /* prologue map B */
     data_fd2_chapter_current_chapter_id = CH01_PROLOGUE_MAP_B;
     fd2_init_battle_state_for_chapter();
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
@@ -135,7 +151,7 @@ void fd2_chapter_01_init(void)
     fd2_cutscene_event_trigger(0x62);
     data_fd2_chapter_cutscene_event_state = 0;
 
-    /* Phase D — current_chapter_id = 0 (chapter 1 main battle) */
+    /* chapter 1 */
     data_fd2_chapter_current_chapter_id = CH01;
     fd2_init_runtime_char_from_base_growth(CHAR_SOL);
     fd2_init_runtime_char_from_base_growth(CHAR_YUNI);
