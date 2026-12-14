@@ -2704,7 +2704,7 @@
     var EAX:4 | /uint | typewriter_ret
     var HASH:3f4b692f69:4 | /uint | rt_chars
     var Stack[-0x28]:32 | /byte[32] | candidate_chars
-00031019 | 0x1c3 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_promote_candidates_grid(uint candidate_count, uint surface_offset, uint highlight_idx, int candidate_idx_list, int promotion_target_list)
+00031019 | 0x1c3 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_promote_candidates_grid(uint candidate_count, uint surface_offset, uint highlight_idx, uchar * candidate_idx_list, uchar * target_form_list)
     var BP:1 | /byte | border_glyph
     var EAX:4 | /uint | sprite_id
     var EAX:4 | /uint | promo_entry
@@ -2712,8 +2712,10 @@
     var EDX:4 | /uint | row_off
     var ESI:4 | /uint | iter
     var HASH:3fb9861d43:4 | /uint | rt_chars
+    var Stack[-0x14]:4 | /undefined4 | row_y
     var Stack[-0x18]:4 | /uint | blink_frame
     var Stack[-0x1c]:4 | /uint | draw_count
+    var Stack[-0x20]:4 | /undefined4 | text_line
 000311dc | 0x1a9 | __cdecl | USER_DEFINED | 0x0 | - | - | menu_select_result __cdecl fd2_promote_member_select_loop(int char_count, void * char_list_ptr, void * target_class_list_ptr)
     var AL:1 | /byte | scancode
     var EAX:4 | /uint | alloc_buf
