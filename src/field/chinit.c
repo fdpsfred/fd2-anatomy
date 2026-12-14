@@ -172,44 +172,40 @@ void fd2_chapter_01_init(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_02_init @ 0x32D18  (dispatched, 0 direct callers)
+ * fd2_chapter_02_init @ 0x32D18
  *
- * Chapter 2「羅德鎮」init handler. A flat chapter-prologue
- * orchestrator: it plays four dialog pages chained with four
- * cutscenes (event ids 0x9/0xA/0xB/0xC), loads portrait sets 1/2,
- * composites one battle frame, and pans the camera, before handing
- * the chapter off to the player. There is NO char init — chapter 2
- * starts with party-only carry-over from chapter 1.
+ * Opening scene of chapter 2 (CH02, 羅德鎮). No parameters and no return
+ * value; reached only through entry CH02 of
+ * data_fd2_chapter_init_handler_table.
  *
- * The middle of the run sets data_fd2_chapter_init_phase_flag = 1
- * around the second portrait load (set 2) and clears it afterward;
- * data_fd2_battle_anim_phase is reset to 0 after each of the first
- * three dialog pages (page 3 has no reset — it is the tail before
- * the final camera pan).
+ * Steps: set up the battle state, move the view window to tile (0xD, 0xB),
+ * cutscene 9, wait 50 ms, dialog page 0, wait 200 ms, cutscene 0xA, wait
+ * 200 ms, dialog page 1, wait 200 ms, create the characters of spawn group
+ * 1, compose one battle frame (palette cycle advanced), wait 200 ms,
+ * cutscene 0xB, dialog page 2, clear every character's facing, move the
+ * view window to (6, 0xC), create the characters of spawn group 2 with
+ * data_fd2_chapter_init_phase_flag set to 1 for the duration of that call,
+ * cutscene 0xC, clear every character's facing again, dialog page 3 and
+ * pan the cursor to character slot 0. The cursor overlay is turned off
+ * after pages 0, 1 and 2 and is not turned back on here.
  *
- * void __cdecl, no real params, void return. The leading
- * __CHK(0x28) stack-probe is the Watcom-injected frame-size check
- * and is not part of the source body.
+ * Dialog pages are pages of the chapter's own text, drawn straight to the
+ * screen; cutscene numbers select a cutscene script; a spawn group is the
+ * set of the chapter's spawn records carrying that group number.
  *
- * In the binary the page-3 dialog call + the final
- * fd2_pan_cursor_to_char(0) are emitted as a tail-JMP into the
- * shared epilogues of fd2_chapter_07_init (@0x33206) and
- * fd2_chapter_05_init (@0x33140); the straight-line form here is
- * the functionally-equivalent (Layer 2) reconstruction.
- *
- * Linked handlers:
- *   End:         fd2_chapter_02_end @ 0x22F37
- *   Post-action: fd2_chapter_02_post_action @ 0x206C5
- *                (extra lose if any of chars[5..10] dead — 6 villagers)
- *
- * Walkthrough SOT: chapters/chapter_02.md
+ * In the original the function ends at 0x32E87: after pushing the last
+ * eight arguments of the page 3 dialog call it jumps to 0x33206 in
+ * fd2_chapter_07_init, which pushes the text pointer, makes the call and
+ * goes on to 0x33140 in fd2_chapter_05_init, the cursor pan and return.
+ * The compiler merges the identical tails of the handlers of this file;
+ * the source writes every handler in full.
  * ---------------------------------------------------------------- */
 void fd2_chapter_02_init(void)
 {
     fd2_init_battle_state_for_chapter();
     fd2_pan_cursor_and_window(0xd, 0xb);
     fd2_cutscene_event_trigger(9);
-    delay(0x32);
+    delay(50);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
