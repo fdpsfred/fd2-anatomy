@@ -20,34 +20,93 @@
 
 /* === Targeted blink family (id 0-3, 8) === */
 
+/* ----------------------------------------------------------------
+ * fd2_spell_handler_id_0_via_targeted_blink @ 0x21206
+ *
+ * Handler of SPELL_FIRE (火炎術) in data_fd2_battle_spell_handler_table:
+ * passes the caster, the target count and the target array on to
+ * fd2_execute_offensive_targeted_spell together with SPELL_FIRE.
+ *
+ *   caster_idx         runtime_char index of the caster.
+ *   target_count       number of entries in the target array.
+ *   target_idx_array   byte array of target runtime_char indices.
+ *
+ * The handlers of SPELL_BLAZE, SPELL_FLAME_DRAGON, SPELL_SKYFIRE and
+ * SPELL_HOLY_BOLT push their own spell id and jump into this function's
+ * call at 0x2121A (a tail the compiler merged; each of them is written out
+ * in full here).
+ * ---------------------------------------------------------------- */
 void fd2_spell_handler_id_0_via_targeted_blink(
-    int caster, int n_tgt, uint8 *tgt_arr)
+    uint32 caster_idx, int32 target_count, uint8 *target_idx_array)
 {
-    fd2_execute_offensive_targeted_spell(caster, SPELL_FIRE, n_tgt, (int)tgt_arr);
+    fd2_execute_offensive_targeted_spell(
+        caster_idx, SPELL_FIRE, target_count, (uint32)target_idx_array);
 }
 
+/* ----------------------------------------------------------------
+ * fd2_spell_handler_id_1_via_targeted_blink @ 0x2134B
+ *
+ * Handler of SPELL_BLAZE (烈炎術) in data_fd2_battle_spell_handler_table:
+ * passes the caster, the target count and the target array on to
+ * fd2_execute_offensive_targeted_spell together with SPELL_BLAZE.
+ * Parameters as fd2_spell_handler_id_0_via_targeted_blink, whose call at
+ * 0x2121A it jumps into (0x2135F).
+ * ---------------------------------------------------------------- */
 void fd2_spell_handler_id_1_via_targeted_blink(
-    int caster, int n_tgt, uint8 *tgt_arr)
+    uint32 caster_idx, int32 target_count, uint8 *target_idx_array)
 {
-    fd2_execute_offensive_targeted_spell(caster, SPELL_BLAZE, n_tgt, (int)tgt_arr);
+    fd2_execute_offensive_targeted_spell(
+        caster_idx, SPELL_BLAZE, target_count, (uint32)target_idx_array);
 }
 
+/* ----------------------------------------------------------------
+ * fd2_spell_handler_id_2_via_targeted_blink @ 0x21364
+ *
+ * Handler of SPELL_FLAME_DRAGON (炎龍術) in
+ * data_fd2_battle_spell_handler_table: passes the caster, the target count
+ * and the target array on to fd2_execute_offensive_targeted_spell together
+ * with SPELL_FLAME_DRAGON. Parameters as
+ * fd2_spell_handler_id_0_via_targeted_blink, whose call at 0x2121A it
+ * jumps into (0x21378).
+ * ---------------------------------------------------------------- */
 void fd2_spell_handler_id_2_via_targeted_blink(
-    int caster, int n_tgt, uint8 *tgt_arr)
+    uint32 caster_idx, int32 target_count, uint8 *target_idx_array)
 {
-    fd2_execute_offensive_targeted_spell(caster, SPELL_FLAME_DRAGON, n_tgt, (int)tgt_arr);
+    fd2_execute_offensive_targeted_spell(
+        caster_idx, SPELL_FLAME_DRAGON, target_count, (uint32)target_idx_array);
 }
 
+/* ----------------------------------------------------------------
+ * fd2_spell_handler_id_3_via_targeted_blink @ 0x2137D
+ *
+ * Handler of SPELL_SKYFIRE (天火術) in data_fd2_battle_spell_handler_table:
+ * passes the caster, the target count and the target array on to
+ * fd2_execute_offensive_targeted_spell together with SPELL_SKYFIRE.
+ * Parameters as fd2_spell_handler_id_0_via_targeted_blink, whose call at
+ * 0x2121A it jumps into (0x21391).
+ * ---------------------------------------------------------------- */
 void fd2_spell_handler_id_3_via_targeted_blink(
-    int caster, int n_tgt, uint8 *tgt_arr)
+    uint32 caster_idx, int32 target_count, uint8 *target_idx_array)
 {
-    fd2_execute_offensive_targeted_spell(caster, SPELL_SKYFIRE, n_tgt, (int)tgt_arr);
+    fd2_execute_offensive_targeted_spell(
+        caster_idx, SPELL_SKYFIRE, target_count, (uint32)target_idx_array);
 }
 
+/* ----------------------------------------------------------------
+ * fd2_spell_handler_id_8_via_targeted_blink @ 0x21494
+ *
+ * Handler of SPELL_HOLY_BOLT (聖光彈) in
+ * data_fd2_battle_spell_handler_table: passes the caster, the target count
+ * and the target array on to fd2_execute_offensive_targeted_spell together
+ * with SPELL_HOLY_BOLT. Parameters as
+ * fd2_spell_handler_id_0_via_targeted_blink, whose call at 0x2121A it
+ * jumps into (0x214A8).
+ * ---------------------------------------------------------------- */
 void fd2_spell_handler_id_8_via_targeted_blink(
-    int caster, int n_tgt, uint8 *tgt_arr)
+    uint32 caster_idx, int32 target_count, uint8 *target_idx_array)
 {
-    fd2_execute_offensive_targeted_spell(caster, SPELL_HOLY_BOLT, n_tgt, (int)tgt_arr);
+    fd2_execute_offensive_targeted_spell(
+        caster_idx, SPELL_HOLY_BOLT, target_count, (uint32)target_idx_array);
 }
 
 /* === Full screen flash family (id 4-7) === */

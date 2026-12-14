@@ -136,15 +136,15 @@ extern const uint8 data_fd2_battle_special_attack_shake_x_offset_table[6];   /* 
 extern void (*const data_fd2_battle_spell_handler_table[28])(uint32, uint32, uint8 *); /* 0x51D01 */
 
 /* ---- src/spell/spell.c ---- */
-void fd2_spell_handler_id_0_via_targeted_blink(int, int, uint8 *);
-void fd2_spell_handler_id_1_via_targeted_blink(int, int, uint8 *);
-void fd2_spell_handler_id_2_via_targeted_blink(int, int, uint8 *);
-void fd2_spell_handler_id_3_via_targeted_blink(int, int, uint8 *);
+void fd2_spell_handler_id_0_via_targeted_blink(uint32 caster_idx, int32 target_count, uint8 *target_idx_array);
+void fd2_spell_handler_id_1_via_targeted_blink(uint32 caster_idx, int32 target_count, uint8 *target_idx_array);
+void fd2_spell_handler_id_2_via_targeted_blink(uint32 caster_idx, int32 target_count, uint8 *target_idx_array);
+void fd2_spell_handler_id_3_via_targeted_blink(uint32 caster_idx, int32 target_count, uint8 *target_idx_array);
 void fd2_spell_handler_id_4_via_full_screen_flash(int, int, uint8 *);
 void fd2_spell_handler_id_5_via_full_screen_flash(int, int, uint8 *);
 void fd2_spell_handler_id_6_via_full_screen_flash(int, int, uint8 *);
 void fd2_spell_handler_id_7_via_full_screen_flash(int, int, uint8 *);
-void fd2_spell_handler_id_8_via_targeted_blink(int, int, uint8 *);
+void fd2_spell_handler_id_8_via_targeted_blink(uint32 caster_idx, int32 target_count, uint8 *target_idx_array);
 void fd2_cast_spell_0a_basic(int, int, uint8 *);
 void fd2_cast_spell_0b_with_prefx(int, int, uint8 *);
 void fd2_cast_spell_0c_with_prefx(int, int, uint8 *);
