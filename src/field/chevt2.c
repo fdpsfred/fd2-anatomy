@@ -1239,38 +1239,39 @@ void fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger(uint32 stepping_cha
 
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_4c__ch29_major_cinematic @ 0x35D60
- *   (0 direct callers; dispatch table @ 0x51B91, entry @ 0x51CC1)
+ *   (0 direct callers; data_fd2_chapter_event_handler_table @ 0x51B91,
+ *    entry 0x4C @ 0x51CC1)
  *
- * Invoked via per-event handler table @ 0x51B91, dispatch idx 0x4C. Triggered
- * in chapter 29 at turn-event slot 1 (turn=0xFF / phase=2). Category: endgame
- * multi-stage cinematic. Dispatch-table signature is 1-arg cdecl
- * (void fn(uint event_arg)); this handler does not read the arg.
+ * Entry 0x4C of data_fd2_chapter_event_handler_table. Chapter 29 holds it
+ * in turn_events[1] with phase TEAM_PLAYER and turn 0xFF, so it stays idle
+ * until fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger (悠妮
+ * reaching the control panel) sets chapter event state byte 0x11 to 1 and
+ * writes the next turn into that turn byte; fd2_fire_chapter_turn_events_for_phase
+ * then calls it at the start of the player phase. Like every entry of the
+ * table it takes one cdecl argument; this handler does not read it.
  *
- * Effect: ch29 endgame multi-stage cinematic driven by a stage counter in
- * tile_event_consumed_flags[0x11] (read zero-extended).
- *   stage != 4 (the priming phase, stages 1..3): mark the acting char done for
- *     this turn, advance the stage byte (consumed_flags[0x11]++), and schedule
- *     the next turn-event by writing turn_counter + 1 into the turn-event hook
- *     table at tile_event_data_table[+6] (hook entry 1's turn byte). Each of the
- *     first three invocations runs this priming path, advancing the stage 1 -> 4
- *     (handler 0x4B starts it at 1, 0x35D34).
- *   stage == 4 (the 4th invocation): trigger the main cinematic — show the
- *     full-screen page-2 dialog, swap to portrait set 1, prime a downstream
- *     handler's slot by writing party_member_count - 3 into
- *     consumed_flags[0x15], schedule slot +9 by writing turn_counter into
- *     tile_event_data_table[+9] (hook entry 2's turn byte), play two white-flash
- *     pulses (400ms between them), then loop pages 3..6 each preceded by a
- *     white-flash pulse.
+ * Byte 0x11 counts the waiting turns. While it is not 4 the handler marks
+ * runtime_char slot 1 (a fixed slot, not the acting unit) as having acted,
+ * increments the byte and re-arms turn_events[1] for the next turn. Starting
+ * from the 1 written by handler 0x4B this runs three times (1 -> 2 -> 3 -> 4),
+ * so the fourth call finds 4 and plays the cinematic instead:
+ *   - chapter text page 2 (the terminal refuses 悠妮's commands);
+ *   - spawn group 1: the three dragons of chapter 29, spawn records 0-2,
+ *     which become the last three used runtime_char slots;
+ *   - byte 0x15 = data_fd2_battle_runtime_char_count - 3, the first of those
+ *     three slots, read by fd2_chapter_event_handler_4f__ch29_dyn_turn_event
+ *     to pick among the dragons (the same 3 as its % 3);
+ *   - turn_events[2] (handler 0x4F, phase TEAM_ENEMY) armed for the current
+ *     turn, so the dragon picker starts in this turn's enemy phase;
+ *   - two white flash pulses 400 ms apart, then pages 3 to 6, each after
+ *     another white flash pulse.
+ * The cinematic path does not re-arm turn_events[1], so the handler does
+ * not run again.
  *
- * The turn counter feeding the data-table stores is read as a single byte: the
- * priming +6 store increments it in 8-bit (MOV AL,[turn_counter] / INC AL) while
- * the cinematic +9 store writes it verbatim; the party_member_count - 3 store
- * is likewise 8-bit (MOV AL,[party_member_count] / SUB AL,3). The (uint8)
- * truncations on store reproduce that 8-bit arithmetic exactly. The page loop
- * variable lives in a 1-byte stack slot, runs values 3,4,5,6 (binary inits it
- * to 3, jumps to the signed JLE 6 test, so 3..6 inclusive). Stack frame 0x30
- * (__CHK) is the Watcom stack-probe prologue and carries no source-level
- * semantics.
+ * Both turn bytes and byte 0x15 are computed in 8 bits from the low byte
+ * of the counter (MOV AL / INC AL @ 0x35D90, MOV AL / SUB AL,3 @ 0x35DD6).
+ *
+ * Walkthrough: chapters/chapter_29.md
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_4c__ch29_major_cinematic(uint32 event_arg)
 {
@@ -1278,10 +1279,9 @@ void fd2_chapter_event_handler_4c__ch29_major_cinematic(uint32 event_arg)
 
     (void)event_arg;
 
-    if (*(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x11) != 4) {
-        fd2_mark_char_acted_this_turn(1);
-        *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x11) =
-            (uint8)(*(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x11) + 1);
+    if (data_fd2_field_map_tile_event_consumed_flags_ptr[0x11] != 4) {
+        fd2_mark_char_acted_this_turn(1); /* runtime_char slot 1 */
+        data_fd2_field_map_tile_event_consumed_flags_ptr[0x11]++;
         data_fd2_tile_event_data_table_ptr->turn_events[1].turn =
             (uint8)(data_fd2_battle_turn_counter + 1);
         return;
@@ -1289,10 +1289,11 @@ void fd2_chapter_event_handler_4c__ch29_major_cinematic(uint32 event_arg)
 
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 2, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-    fd2_load_chapter_portraits_and_dump_tmp(1);
+    fd2_load_chapter_portraits_and_dump_tmp(1); /* spawn group 1: the three dragons */
 
-    *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x15) =
-        (uint8)((uint8)data_fd2_battle_runtime_char_count - 3);
+    /* first of the last three runtime_char slots, i.e. the dragons just placed */
+    data_fd2_field_map_tile_event_consumed_flags_ptr[0x15] =
+        (uint8)(data_fd2_battle_runtime_char_count - 3);
     data_fd2_tile_event_data_table_ptr->turn_events[2].turn =
         (uint8)data_fd2_battle_turn_counter;
 
@@ -1301,9 +1302,13 @@ void fd2_chapter_event_handler_4c__ch29_major_cinematic(uint32 event_arg)
     fd2_animate_palette_flash_pulse_white();
     delay(400);
 
-    for (page = 3; page < 7; page = page + 1) {
+    /* pages 3..6; <= 6 rather than < 7: CMP EBX,6 / JLE @ 0x35E50 */
+    for (page = 3; page <= 6; page++) {
         fd2_animate_palette_flash_pulse_white();
-        fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, (uint32)page, SCREEN_BASE,
+        /* (int)page: the original keeps page in a stack byte and pushes the
+         * widened value of the loop test (MOVZX EBX @ 0x35E4C, PUSH EBX @ 0x35E3A);
+         * without the cast page goes to BL and is widened again for the call */
+        fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, (int)page, SCREEN_BASE,
                                  SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     }
 }
