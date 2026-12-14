@@ -2749,10 +2749,11 @@
     var Stack[-0x34]:32 | /byte[32] | candidate_chars
     var Stack[-0x54]:32 | /byte[32] | target_classes
 00031602 | 0x191 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_execute_class_promotion_with_dialog(uint char_idx)
-    var EAX:4 | /uint | growth_table
+    var EAX:4 | /uint | growth
     var EAX:4 | /uint | dialog_ret
-    var EAX:4 | /uint | row_idx_or_addr
-    var EAX:4 | /uint | promo_entry
+    var EAX:4 | /uint | line_after_ap
+    var EAX:4 | /undefined4 | line
+    var EAX:4 | /uint | promotion
     var HASH:3f3d2b08e1:4 | /uint | rt_chars
 00031793 | 0xcd | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_build_promotion_candidates_with_targets(uchar * out_chars, uchar * out_target_forms)
     var EAX:4 | /uint | key_item_slot

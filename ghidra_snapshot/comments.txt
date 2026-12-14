@@ -13596,27 +13596,44 @@ Locals: candidate_chars[32] + target_classes[32] (parallel char_idx -> target_cl
 Emit: src/ui_menu/promote.c. fd2_build_promotion_candidates_with_targets returns its byte count zero-extended (callee epilogue MOVZX EAX,[count]); the TEST EAX,EAX here is a true count==0 test and the value is forwarded as a plain count.
 
 === 00031602 [PLATE]
-Class promotion finalization with stat-gain dialogs.  param_1 = char idx.
+fd2_execute_class_promotion_with_dialog @ 0x31602  (1 caller)
+
+Finish a class promotion: show the "the job changed to <job>" dialog,
+roll and show the stat gains of the new form, add the promotion's
+movement bonus, then restart the member at level 1 with full HP/MP.
+char_idx is the member's runtime_char index. Sole caller:
+fd2_run_class_promotion_menu_main (0x315E7), which has already
+consumed the key item, played the promotion cinematic and written the
+new job_id (+0x20) and form_id (+0x07) into the record.
+
 Sequence:
-  1. fd2_get_char_growth_entry(rt_chars[idx].bPortrait_id) -> growth_table base pointer.
-  2. fd2_load_chapter_portrait(rt_chars[idx].bPortrait_id); last_action_sprite_id = rt_chars[idx].bJob_id + 0x96.
-  3. fd2_display_dialog_scene(_all_game_text, 0x253, 0xA951F, ...) "becomes [class]" + paint portrait + clear kb.
-  4. 5x fd2_roll_stat_gain_and_show_message:
-       (pCombat_aux_block + 0x10, growth+0, sprite 0x1EA)   AP
-       (pCombat_aux_block + 0x12, growth+2, sprite 0x1EB)   DP
-       (pAi_target_and_DX_block + 1, growth+4, sprite 0x1EC) DX
-       (&wHP_max, growth+6, sprite 0x1ED)                    HP_max
-       (&wMP_max, growth+8, sprite 0x1EE)                    MP_max
-     Each returns updated stat (chained through psVar1/iVar2). Last return iVar2 used as sprite offset base for spell dialog.
-  5. fd2_get_class_promotion_data_entry(rt_chars[idx].bPortrait_id) -> promo_entry; if promo_entry[1] != 0 (class has a learned spell):
-       last_action_value_for_dialog = promo_entry[1];
-       fd2_display_dialog_scene(_all_game_text, 0x254, iVar2*0x17C0 + 0xA951F, ...);
-       fd2_wait_for_input_dialog_with_blink(0);
-       rt_chars[idx].pCombat_aux_block[0x14] += (signed char)promo_entry[1];   // learned spell-id append
-  6. fd2_recalculate_combat_stats(idx); fd2_close_intro_dialog_with_slide_out().
-  7. Reset to fresh state: pStatus_flags_block[0] = 1 (level reset to 1 for new class), bMovement_order = 0 (XP carry reset), wHP_current = wHP_max, wMP_current = wMP_max.
-  8. fd2_clear_keyboard_buffer().
-Stack frame 0x34 (__CHK). Single caller fd2_run_class_promotion_menu_main @ 0x31385.
+  1. growth = fd2_get_char_growth_entry(form_id): the character_growth
+     record of the new form (0x31625-0x3162F).
+  2. Open the speaker portrait of the new form, set the embedded page
+     data_fd2_dialog_last_action_text_id_param to the job-name page
+     job_id + GAME_TEXT_JOB_NAME_BASE, show GAME_TEXT_JOB_CHANGED on
+     line 0 of the right-portrait dialog and paint the portrait.
+  3. Five fd2_roll_stat_gain_and_show_message calls, one per stat:
+       base_ap  &growth->ap  GAME_TEXT_AP_INCREASED
+       base_dp  &growth->dp  GAME_TEXT_DP_INCREASED
+       base_dx  &growth->dx  GAME_TEXT_DX_INCREASED
+       hp_max   &growth->hp  GAME_TEXT_HP_MAX_INCREASED
+       mp_max   &growth->mp  GAME_TEXT_MP_MAX_INCREASED
+     The first message goes on line 1; each call returns the line of
+     the next message, which is passed to the following call. The last
+     return value is the line of the movement message below.
+  4. promotion = fd2_get_class_promotion_data_entry(form_id). When its
+     mv_bonus is not 0: store it in data_fd2_dialog_last_action_value_param,
+     show GAME_TEXT_MOVE_INCREASED on that line, wait for a key, and add
+     the low byte of data_fd2_dialog_last_action_value_param (not the
+     table entry again, 0x31759) to move_range.
+  5. fd2_recalculate_combat_stats re-derives AP/DP/hit/evade from the
+     new base stats, then the dialog slides out.
+  6. level = 1, exp = 0, hp_current = hp_max, mp_current = mp_max, and
+     the keyboard buffer is cleared.
+
+The key code returned by fd2_wait_for_input_dialog_with_blink is not
+used (0x31759 overwrites AL).
 
 === 00031793 [PLATE]
 fd2_build_promotion_candidates_with_targets @ 0x31793  (1 caller)
