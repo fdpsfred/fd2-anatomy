@@ -11896,81 +11896,53 @@ Callers (3 sites): all 3 chapter-intro menu types — main / typeB / typeC.
 System=ui_menu (4-way Left/Right chapter intro cursor input loop).
 
 === 0002d85f [PLATE]
-fd2_wait_input_with_chapter_dialog_blink(uint mode) -> char  [__cdecl]
+fd2_wait_input_with_chapter_dialog_blink @ 0x2D85F
 
-Wait-for-keyboard-input loop with chapter-dialog panel cycling + portrait mouth-blink
-animation. Returns the input scancode (after normalization), blocking until a key is
-pressed.
+Waits for a key in the town menus (chapter-intro menu, shop, party
+roster, revive and promote lists), keeping the menu panel animated and
+the speaker portrait blinking.
 
-=== Setup ===
+mode (enum menu_panel_mode) is passed unchanged to
+fd2_render_chapter_intro_dialog_panels, which draws the animated part of
+the panel; only MENU_PANEL_CORNER_CURSOR is also tested here. The
+callers pass MENU_PANEL_CORNER_CURSOR (fd2_chapter_intro_menu_input_loop),
+MENU_PANEL_SCROLL_ARROWS (fd2_shop_menu_input_loop),
+MENU_PANEL_ROSTER_GRID (fd2_party_roster_single_select_loop) or
+MENU_PANEL_PORTRAIT_ROW (fd2_party_roster_class_select_loop,
+fd2_revive_member_select_loop, fd2_promote_member_select_loop).
 
-  // Copy 16-byte tutorial_dialog_intro_constants_b @ [0x526EA] into stack-local corner_offs:
-  for i in 0..3: corner_offs[i] = *(int *)(0x526EA + i*4)
+Before the loop:
+ - the four option offsets of data_fd2_ui_chapter_intro_dialog_corner_offset_table_b
+   (-39, -13, 13, 39: byte offsets from column 240, row 169 of the
+   screen) are copied onto the stack; the panel renderer gets the
+   address of the copy;
+ - the first eye countdown is fd2_advance_rng_state() %
+   CHAPTER_EYE_FIRST_OPEN_RANDOM_STEPS + CHAPTER_EYE_FIRST_OPEN_BASE_STEPS
+   (8..57);
+ - the panel animation frame data_fd2_chapter_intro_dialog_anim_frame_idx
+   is set to 2 and the panel is drawn once;
+ - with MENU_PANEL_CORNER_CURSOR the four option sprites are drawn:
+   option i at its offset with sprite MENU_SCREEN_SPRITE_CORNER_FIRST +
+   2i of the menu-screen atlas, the option under
+   data_fd2_ui_menu_cursor_idx with the next (lit) sprite.
 
-  last_tick   = BIOS tick @ [0x46C]
-  rng         = fd2_advance_rng_state()
-  next_blink  = rng % 0x32 + 8                                    // random initial blink delay 8..0x39
-  chapter_dialog_frame_idx @ [0x54133] = 2                         // start at panel frame 2 of 4
+The loop polls the BIOS keyboard buffer. It takes one animation step
+when the signed 16-bit difference between the current tick and the
+tick saved at the previous step is at least 2, or when the current tick
+is below the saved one (the word wrapped, 0x2D913-0x2D91A):
+ - the panel frame advances through 0..3 and the panel is redrawn;
+ - eye blink: each step takes the old countdown and decrements it; when
+   the old value was 0 the eyes-closed frame (portrait frame 3) is
+   painted. The next step paints frame 0 again and draws a new
+   countdown, fd2_advance_rng_state() % PORTRAIT_EYE_OPEN_RANDOM_STEPS +
+   PORTRAIT_EYE_OPEN_BASE_STEPS (2..31);
+ - the current tick is saved.
 
-  fd2_render_chapter_intro_dialog_panels(corner_offs, mode)        // initial render
+The key is then read with INT 16h AH=10h into data_fd2_input_int16_regs
+(scancode in data_fd2_input_key_input_mode); keypad Enter and Insert
+become Enter and Delete becomes Esc.
 
-  // If mode == 0: paint 4 corner sprites at fixed positions (cursor indicator):
-  if mode == 0:
-    For i in 0..3:
-      idx = (i == current_menu_cursor_idx) ? (i*2 + 4) : (i*2 + 3)  // hi-lit vs normal sprite
-      fd2_blit_sprite_with_stride_setup(
-          corner_offs[i] + 0xAD430,
-          chapter_intro_sprite_atlas + atlas[+6 + idx*4],
-          0x140)
-
-=== Per-frame loop (blocks until key pressed) ===
-
-  blinking_flag = 0
-
-  do:
-    cur_tick = (short)BIOS tick @ [0x46C]
-    // Frame-rate gate: only advance on actual BIOS tick advance ≥ 1 (handles BIOS wrap-around)
-    if (cur_tick - last_tick >= 2) OR (cur_tick < last_tick):
-      chapter_dialog_frame_idx = (chapter_dialog_frame_idx + 1) % 4
-      fd2_render_chapter_intro_dialog_panels(corner_offs, mode)
-
-      if blinking_flag == 0:                                       // currently NOT blinking
-        next_blink -= 1
-        if next_blink == 0:                                         // time to start blink
-          fd2_paint_portrait_to_dialog_area(3)                       // mouth-CLOSED sprite
-          blinking_flag = 1
-      else:                                                          // mid-blink, complete it
-        fd2_paint_portrait_to_dialog_area(0)                          // mouth-OPEN sprite
-        rng = fd2_advance_rng_state()
-        next_blink = rng % 0x1E + 2                                   // next random blink delay 2..0x1F
-        blinking_flag = 0
-
-      last_tick = (uint)BIOS tick
-
-    if fd2_check_keyboard_buffer_nonempty(): break
-
-=== Read scancode ===
-
-  key_input_mode @ [0x53A8E] = 0x10                                // int 0x16 fn 0x10 = read scancode
-  int386(0x16, &last_key_pressed, &last_key_pressed)
-
-  // Normalization (treat extended/numpad/letter keys as Enter or Esc):
-  if key_input_mode == 0xE0 OR key_input_mode == 'R':  key_input_mode = 0x1C   // → Enter
-  if key_input_mode == 'S':                             key_input_mode = 0x01   // → Esc
-
-  return key_input_mode
-
-=== Globals touched ===
-
-[0x54133]  chapter_dialog_frame_idx     Panel frame cycler (0..3).
-[0x53C57]  current_menu_cursor_idx       Cursor index for highlight selection.
-[0x54147]  chapter_intro_sprite_atlas     Source of corner indicator sprites.
-[0x53A8D]  last_key_pressed               Filled by int386(0x16); read as scancode + ASCII.
-[0x53A8E]  key_input_mode                  Set to 0x10 before int 0x16; receives scancode.
-[0x526EA]  tutorial_dialog_intro_constants_b  4×u32 corner offsets (.rodata).
-[0x46C]    BIOS_tick_low                   Read for frame pacing.
-
-System=ui_menu (chapter intro dialog input wait loop with portrait blink animation; BIOS-tick paced).
+Returns the resulting scancode (enum bios_scancode).
 
 === 0002d9fe [PLATE]
 fd2_render_chapter_intro_dialog_panels(uint corner_anchors, uint mode) -> void  [__cdecl]

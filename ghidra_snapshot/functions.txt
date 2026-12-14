@@ -2487,17 +2487,21 @@
     var AL:1 | /byte | scancode
     var EAX:4 | /uint | scancode_int
     var EBX:4 | /uint | result
-0002d85f | 0x19f | __cdecl | USER_DEFINED | 0x0 | - | - | char __cdecl fd2_wait_input_with_chapter_dialog_blink(menu_panel_mode mode)
-    var DF:1 | /byte | tmp_byte
-    var EAX:4 | /uint | tick_or_rand
-    var ECX:4 | /uint | blink_countdown
-    var EDI:4 | /uint | stack_dst
-    var EDI:4 | /uint | next_blink
-    var ESI:4 | /uint | lut_src
-    var ESI:4 | /uint | iter_or_tick
-    var Stack[-0x14]:1 | /byte | blinking_flag
-    var Stack[-0x18]:4 | /uint | last_tick
-    var Stack[-0x28]:16 | /byte[16] | corner_offs
+0002d85f | 0x19f | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_wait_input_with_chapter_dialog_blink(menu_panel_mode mode)
+    var EAX:4 | /uint | first_open_rng
+    var EAX:4 | /uint | reopen_rng
+    var EAX:4 | /int | key_ready
+    var ECX:4 | /int | copy_count
+    var EDI:4 | /int * | copy_dst
+    var EDI:4 | /int | eye_open_countdown
+    var EDI:4 | /int | next_countdown
+    var EDX:4 | /int | sprite_idx
+    var ESI:4 | /int * | copy_src
+    var ESI:4 | /int | i
+    var HASH:79f2ca80b83:1 | /bool | eyes_closed
+    var HASH:79fc5c556e9:2 | /short | last_step_tick
+    var Stack[-0x28]:16 | /int[4] | option_offset
+    var ZF:1 | /undefined1 | old_countdown_zero
 0002d9fe | 0x257 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_chapter_intro_dialog_panels(uint param_1, menu_panel_mode param_2)
     var EAX:4 | /uint | lpanel_addr_or_idx
     var EBP:4 | /uint | icon_count
