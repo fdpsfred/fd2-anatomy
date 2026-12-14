@@ -2793,8 +2793,9 @@
     var EAX:4 | /uint | addr_or_iter
     var EDX:4 | /uint | char_off
     var ESI:4 | /undefined4 | cell
-00032004 | 0xca | __cdecl | USER_DEFINED | 0x0 | - | - | char __cdecl fd2_wait_input_with_recruitment_repaint(uint param_1, uint param_2, uint param_3, uint * backup_buf)
+00032004 | 0xca | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_wait_input_with_recruitment_repaint(uint panel_buf, int required_count, uint sel_state, int cursor_idx)
     var EAX:4 | /uint | tick_or_iter
+    var EAX:4 | /undefined4 | key_ready
 000320ce | 0x2e | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_count_selected_chars(uint sel_state)
     var EAX:4 | /int | i
     var EBX:4 | /int | count

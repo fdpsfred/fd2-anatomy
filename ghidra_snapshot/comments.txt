@@ -13792,24 +13792,36 @@ Callers (3): fd2_run_recruitment_or_branch_screen @ 0x319CC, 0x31B16;
              fd2_wait_input_with_recruitment_repaint @ 0x3204C.
 
 === 00032004 [PLATE]
-Wait-for-input loop for the recruitment screen with throttled repaint.  param_4-7 = passthrough to fd2_render_recruitment_select_screen (panel buf / max_chars / selection_state / cursor_idx).  Returns key_input_mode (normalized scancode).
-Body:
-  - Loop until fd2_check_keyboard_buffer_nonempty returns non-zero (any key queued):
-      if _DAT_0000046C (BIOS tick @ 0x40:0x6C) != recruitment_repaint_tick:
-        recruitment_repaint_tick = current tick;
-        fd2_render_recruitment_select_screen(param_4, param_5, param_6, param_7);
-        memmove(0xA0000, render_workspace_c, 64000)  (paint to VGA).
-  - Once a key is queued:
-      key_input_mode = 0x10 (INT16h subfunction "read key with ASCII+scancode");
-      int386(0x16, &last_key_pressed, &last_key_pressed) -> reads scancode into last_key_pressed and key_input_mode (high byte = scancode, low byte = ASCII via int386 register-mapping convention used in FD2).
-      Normalize:
-        key_input_mode == 0xE0 (extended-key prefix, often Numpad-0) -> 0x1C (Enter)
-        OR key_input_mode == 'R'                                    -> 0x1C (Enter)
-        OR last_key_pressed == ' '                                  -> 0x1C (Enter)
-        key_input_mode == 'S' -> 0x01 (Esc)
-      Return key_input_mode (byte).
-Stack frame 0x24 (__CHK).
-Single caller fd2_run_recruitment_or_branch_screen (call site @ 0x31a29, inside its per-input do/while loop).
+fd2_wait_input_with_recruitment_repaint @ 0x32004  (1 caller:
+  fd2_run_recruitment_or_branch_screen)
+
+Waits for a key on the recruitment screen, where the player picks the
+party members, keeping the portraits animated.
+
+Until the BIOS keyboard buffer holds a key, every pass of the polling
+loop compares the BIOS tick word with
+data_fd2_ui_recruitment_screen_repaint_tick_latch. When they differ it
+latches the tick, redraws the screen with
+fd2_render_recruitment_select_screen into
+data_fd2_ui_slide_composed_target_buf_ptr and copies that frame to the
+screen, so the screen is redrawn at most once per tick. The tick word
+is sign-extended for both the compare and the latch, and the latch is
+taken from a second read of the tick (0x32040), not from the read the
+compare was made with.
+
+The key is then read with INT 16h AH=10h into data_fd2_input_int16_regs
+(scancode in data_fd2_input_key_input_mode, ASCII code in
+data_fd2_input_last_key_pressed). Keypad Enter, Insert and the space bar
+(tested by its ASCII code ' ', 0x320A3) become Enter; Delete becomes Esc.
+
+The four arguments are not used here; they are passed through unchanged
+to fd2_render_recruitment_select_screen:
+  panel_buf      - 64000-byte buffer holding the prepared panel.
+  required_count - number of members to pick.
+  sel_state      - one byte per grid cell, nonzero when picked.
+  cursor_idx     - grid cell under the cursor.
+
+Returns the resulting scancode (enum bios_scancode).
 
 === 000320ce [PLATE]
 fd2_count_selected_chars @ 0x320CE  (2 callers)
