@@ -193,61 +193,77 @@ const uint8 /* enum facing */ data_fd2_chapter_ch21_end_scene_char_facing_table[
 };
 
 /* ----------------------------------------------------------------
- * fd2_chapter_21_end @ 0x240FA  — Chapter 21「亞述森林」end handler.
+ * fd2_chapter_21_end @ 0x240FA
  *
- * Copies the three 25-byte end-scene tables onto the stack, places the
- * party / NPC cast and re-aims the camera via
- * fd2_setup_chars_and_camera_for_intro, then runs the post-battle dialog
- * (page 5). Counts how many of the six collectible items 0xD1..0xD6
- * (黃金徽章 + 5 顆眼) the party currently holds across inventory slots
- * 0..15. If all six are held it consumes them, awards item 100 (天空之鑰,
- * the hidden-stage key), plays the extended cutscene (pages 7/8/9 with
- * events 0x3F/0x40 and the intro sprite slideshow) and shows final page
- * 10; otherwise it shows page 6. Finishes by re-initialising 希爾法 (0x18)
- * and 羅蘭 (0x17) from base+growth, saving the runtime char templates, and
- * advancing current_chapter_id.
+ * Closing scene of chapter 21 (CH21, 亞述森林). No parameters and no
+ * return value; reached only through entry CH21 of
+ * data_fd2_chapter_end_handler_table.
  *
- * Walkthrough SOT: chapters/chapter_21.md
+ * Steps:
+ *   - copy the three scene tables (per-char X, Y and facing of runtime
+ *     chars 0..0x18) onto the stack and stage the scene: chars 0..0x18
+ *     from the copies; runtime char 0x19 at (0x17, 0xE) facing
+ *     FACING_LEFT; view window and cursor at (0xE, 0xA);
+ *   - dialog page 5;
+ *   - count the hits of the six collectibles ITEM_GOLD_BADGE..
+ *     ITEM_FIRE_EYE (黃金徽章 and the five eyes) in runtime chars
+ *     0..0xF: every (item, char) pair whose backpack holds the item adds
+ *     one, so the count is the number of such pairs, not the number of
+ *     different items held;
+ *   - exactly six hits: for every (item, char) pair remove the first
+ *     slot holding the item (a char holding the same item twice keeps
+ *     one), give ITEM_SKY_KEY (天空之鑰) to the first player unit with
+ *     room, dialog page 7, cursor overlay off, cutscene event 0x3F,
+ *     dialog page 8, cursor overlay off, cutscene event 0x40, dialog
+ *     page 9, the hidden stage unlock cinematic, dialog page 10;
+ *     any other count: dialog page 6;
+ *   - 希爾法 (CHAR_SYLPHA) and 羅蘭 (CHAR_ROLAND) join, the battlefield
+ *     units are written back into the party roster and the current
+ *     chapter advances by one.
+ *
+ * Dialog pages are pages of the chapter's own text, drawn straight to the
+ * screen with the portrait blinking.
  * ---------------------------------------------------------------- */
 void fd2_chapter_21_end(void)
 {
-    uint8 pos_x[25];
-    uint8 pos_y[25];
-    uint8 facing[25];
-    int collected;
-    int slot_idx;
+    /* Each table is copied as one 25-byte block (MOV ECX,6 / REP MOVSD /
+     * MOVSB at 0x2410A, 0x2411B and 0x2412C). */
+    struct scene_column { uint8 slot[sizeof(data_fd2_chapter_ch21_end_scene_char_pos_x_table)]; };
+    uint8 pos_x[sizeof(data_fd2_chapter_ch21_end_scene_char_pos_x_table)];
+    uint8 pos_y[sizeof(data_fd2_chapter_ch21_end_scene_char_pos_y_table)];
+    uint8 facing[sizeof(data_fd2_chapter_ch21_end_scene_char_facing_table)];
+    int   hits;
+    int   item_slot;
     uint8 item_id;
-    uint8 slot;
-    uint32 final_page;
-    int i;
+    uint8 char_idx;
 
-    for (i = 0; i < 25; i++) {
-        pos_x[i] = data_fd2_chapter_ch21_end_scene_char_pos_x_table[i];
-        pos_y[i] = data_fd2_chapter_ch21_end_scene_char_pos_y_table[i];
-        facing[i] = data_fd2_chapter_ch21_end_scene_char_facing_table[i];
-    }
+    *(struct scene_column *)pos_x = *(const struct scene_column *)data_fd2_chapter_ch21_end_scene_char_pos_x_table;
+    *(struct scene_column *)pos_y = *(const struct scene_column *)data_fd2_chapter_ch21_end_scene_char_pos_y_table;
+    *(struct scene_column *)facing = *(const struct scene_column *)data_fd2_chapter_ch21_end_scene_char_facing_table;
 
-    collected = 0;
-    fd2_setup_chars_and_camera_for_intro((uint32)pos_x, (uint32)pos_y,
-                                         (uint32)facing, 0, 0x18, 0x19,
-                                         0x17, 0xE, FACING_LEFT, 0xE, 10);
+    hits = 0;
+    fd2_setup_chars_and_camera_for_intro((uint32)pos_x, (uint32)pos_y, (uint32)facing,
+                                         0, 0x18, 0x19, 0x17, 0xE, FACING_LEFT, 0xE, 0xA);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 5, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
 
+    /* char_idx is passed as (int): the value the loop test loaded is then
+     * pushed as is (0x241AC-0x241BC, 0x241F8-0x24217); without the cast it
+     * is loaded again for the call. */
     for (item_id = ITEM_GOLD_BADGE; item_id < (int)(ITEM_FIRE_EYE + 1); item_id++) {
-        for (slot = 0; slot < 0x10; slot++) {
-            if (fd2_find_inventory_slot_with_item(slot, item_id) != INVENTORY_SLOT_NOT_FOUND) {
-                collected++;
+        for (char_idx = 0; char_idx < 0x10; char_idx++) {
+            if (fd2_find_inventory_slot_with_item((int)char_idx, item_id) != INVENTORY_SLOT_NOT_FOUND) {
+                hits++;
             }
         }
     }
 
-    if (collected == ITEM_FIRE_EYE - ITEM_GOLD_BADGE + 1) {
+    if (hits == ITEM_FIRE_EYE - ITEM_GOLD_BADGE + 1) {
         for (item_id = ITEM_GOLD_BADGE; item_id < (int)(ITEM_FIRE_EYE + 1); item_id++) {
-            for (slot = 0; slot < 0x10; slot++) {
-                slot_idx = fd2_find_inventory_slot_with_item(slot, item_id);
-                if (slot_idx != INVENTORY_SLOT_NOT_FOUND) {
-                    fd2_remove_inventory_slot_at(slot, slot_idx);
+            for (char_idx = 0; char_idx < 0x10; char_idx++) {
+                item_slot = fd2_find_inventory_slot_with_item((int)char_idx, item_id);
+                if (item_slot != INVENTORY_SLOT_NOT_FOUND) {
+                    fd2_remove_inventory_slot_at((int)char_idx, item_slot);
                 }
             }
         }
@@ -263,13 +279,14 @@ void fd2_chapter_21_end(void)
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 9, SCREEN_BASE, SCREEN_PITCH,
                                  DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         fd2_play_chapter_21_hidden_stage_unlock_cinematic();
-        final_page = 10;
-    } else {
-        final_page = 6;
+        fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 10, SCREEN_BASE, SCREEN_PITCH,
+                                 DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+    }
+    else {
+        fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 6, SCREEN_BASE, SCREEN_PITCH,
+                                 DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     }
 
-    fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, final_page, SCREEN_BASE, SCREEN_PITCH,
-                             DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     fd2_init_runtime_char_from_base_growth(CHAR_SYLPHA);
     fd2_init_runtime_char_from_base_growth(CHAR_ROLAND);
     fd2_save_runtime_char_to_template();
