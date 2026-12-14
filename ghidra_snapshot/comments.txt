@@ -15757,16 +15757,24 @@ handler table at 0x51B91 after the unit's action. event_arg is the table's
 uniform argument and is not read.
 
 === 00034e90 [PLATE]
-Chapter event handler — dispatch idx 0x0D from per-event handler table at 0x51B91. Triggered in chapter 15 at turn 4 / phase 1 (ch15 turn-event slot 0). Category: dialog with state.
-Sequence:
-  fd2_display_dialog_scene(_current_chapter_text, page=6, ...)
-  for (iVar1 = 0x40; iVar1 < 0x4A; iVar1++):
-    runtime_char_array[iVar1].pCombat_aux_block[0xE] = 0       -- clear AI param byte +0xE for chars 0x40..0x49 (10 chars)
-  fd2_set_combat_aux_block_byte_d_low4_for_char_range(0x40, 0x49, 3)   -- set AI flag = 3 for chars 0x40..0x49
-  fd2_set_combat_aux_block_byte_d_low4_for_char_range(0x23, 0x31, 0)   -- clear AI flag for chars 0x23..0x31 (15 chars)
-  return.
-Effect: ch15 turn-4 — dialog page 6, then arm AI mode 3 for boss range 0x40..0x49 (with AI param +0xE preset to 0), and disarm AI flag of 15 mid-tier chars.
-Stack frame 0x2C (__CHK). No params.
+fd2_chapter_event_handler_0d__ch15_dialog_with_state @ 0x34E90
+
+Chapter 15 AI switch with dialog: show dialog page 6, then make the
+runtime_char slots 0x40..0x49 (10 slots) follow 索爾 and the slots
+0x23..0x31 (15 slots) attack and advance, both ranges inclusive.
+
+For slots 0x40..0x49 ai_param1 is set to CHAR_SOL first and then the
+class nibble of ai_class to AI_CLASS_ATTACK_CHASE_CHAR, so each of
+them attacks when it can and otherwise walks towards the character
+with char_id 索爾. Slot 0x40 is also the slot whose death loses the
+chapter (fd2_chapter_15_post_action). Slots 0x23..0x31 then get
+AI_CLASS_ATTACK_SEEK_ADVANCE. Only the class nibble of ai_class is
+replaced; the AI_FLAG_* bits and the rest of each slot are left
+alone.
+
+Runs on chapter 15 turn 4 at the end of the player turn, as idx 0x0D
+of the per-event handler table at 0x51B91. event_arg is the table's
+uniform argument and is not read.
 
 === 00034f02 [PLATE]
 fd2_chapter_event_handler_12__ch15_dialog_with_state @ 0x34F02

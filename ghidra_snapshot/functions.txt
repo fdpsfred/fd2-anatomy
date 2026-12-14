@@ -2922,6 +2922,7 @@
     var EAX:4 | /undefined4 | occupied_slot_count
 00034e3b | 0x55 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_0a__ch14_first_time(uint event_arg)
 00034e90 | 0x72 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_0d__ch15_dialog_with_state(uint event_arg)
+    var EDX:4 | /undefined4 | i
 00034f02 | 0x40 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_12__ch15_dialog_with_state(uint event_arg)
 00034f42 | 0x32 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_26__ch15_dialog(uint event_arg)
 00034f74 | 0x57 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_27__ch15_eye_gem_drop(int stepping_char_id)
