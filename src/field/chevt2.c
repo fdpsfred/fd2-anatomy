@@ -1141,8 +1141,8 @@ void fd2_chapter_event_handler_49__ch29_dragon_down_1(uint32 event_arg)
  * Effect: ch29 8-stage spawn cinematic. The stage counter lives in
  * tile_event_consumed_flags[0x10] (read zero-extended via MOVZX). Each call shows
  * one white-flash spawn cutscene at the fixed tile (0xA, 0x1D) whose spawn group
- * is the current stage value, so stages 0..7 spawn groups 0..7 in turn. While the stage is not yet the final one (stage != 7), it arms the
- * next turn-event one player turn ahead by writing turn_counter + 1 into the
+ * is the current stage value, so stages 0..7 spawn groups 0..7 in turn. While
+ * the stage is not yet the final one (stage != 7), it arms the next turn-event one player turn ahead by writing turn_counter + 1 into the
  * turn-event hook table at tile_event_data_table[+3] (hook entry 0's turn byte);
  * on the final stage that scheduling is skipped so the rotation stops. In every
  * case the stage byte is then incremented by 1 (8-bit INC byte ptr) so
