@@ -657,50 +657,54 @@ void fd2_chapter_13_end(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_14_end @ 0x238DC  (0 direct callers; dispatched via the
- *   chapter-end handler pointer table @ 0x51DE9, slot @ 0x51E1D)
+ * fd2_chapter_14_end @ 0x238DC
  *
- * Chapter 14「平原的會戰」end handler. No char is recruited — it is a pure
- * scene + dialog + cutscene closer. It unconditionally copies three 16-byte
- * scene tables (post-battle X / Y / facing @ 0x52153 / 0x52163 / 0x52173) into
- * on-stack placement blocks, refreshes the portrait cache for race 1, then
- * stages the post-battle scene via fd2_setup_chars_and_camera_for_intro (place
- * chars 0..0xF, no extra char (extra idx 0 at (0,0) facing 0), camera origin
- * (0xC,10)). It then plays the cutscene: shows dialog page 2, resets
- * battle_anim_phase, fires cutscene event 0x2F, shows dialog page 3, persists
- * the party's runtime-char state to the template store, then advances the
- * current-chapter id by 1.
+ * Closing scene of chapter 14 (CH14, 平原的會戰). No parameters and no
+ * return value; reached only through entry CH14 of
+ * data_fd2_chapter_end_handler_table. No char joins here.
  *
- * In the binary the function body carries two mid-function entry points reused
- * by other chapter-end handlers as tail-jump targets:
- *   0x239AC <- fd2_chapter_22_end (save; INC chapter id; ADD ESP,0x30;
- *              POP EDI; POP ESI; RET)
- *   0x239B1 <- fd2_chapter_12_end (INC chapter id; ADD ESP,0x30; POP EDI;
- *              POP ESI; RET)
- * Chapter 14 is emitted here as a self-contained function (Layer 2 functional
- * equivalence — the jump-into-middle sharing is not preserved in source).
+ * Steps:
+ *   - copy the three 16-byte end-scene tables (X, Y and facing per char
+ *     slot) into the frame;
+ *   - the characters of spawn group 1 (spawn records whose spawn_group
+ *     byte is 1, see fd2_load_chapter_portraits_and_dump_tmp) enter the
+ *     battlefield;
+ *   - place chars 0..0xF from the copied tables with no extra char, and
+ *     move the view window and the world cursor to (0xC, 0xA)
+ *     (fd2_setup_chars_and_camera_for_intro);
+ *   - dialog page 2, switch the cursor overlay off, play cutscene event
+ *     0x2F, then dialog page 3;
+ *   - write the battlefield units back into the party roster and advance
+ *     the current chapter by one.
  *
- * Paired init handler: fd2_chapter_14_init @ 0x3347C.
- * Post-action handler: fd2_check_battle_end_default_handler @ 0x205B4.
- * Walkthrough: chapters/chapter_14.md.
+ * Dialog pages are pages of the chapter's own text, drawn straight to the
+ * screen with the portrait blinking.
+ *
+ * The original's last instructions are entered by other chapter-end
+ * handlers: fd2_chapter_22_end jumps to 0x239AC (save the roster, advance
+ * the chapter) and fd2_chapter_12_end to 0x239B1 (INC chapter id;
+ * ADD ESP,0x30; POP EDI; POP ESI; RET), both with the same 0x30-byte frame
+ * and saved ESI/EDI. Those functions are written out in full.
  * ---------------------------------------------------------------- */
 void fd2_chapter_14_end(void)
 {
-    uint8 scene_block_x[16];
-    uint8 scene_block_y[16];
-    uint8 scene_block_facing[16];
-    int i;
+    /* Each table is copied as one 16-byte block (MOV ECX,4 / REP MOVSD at
+     * 0x238EB-0x23917), so the copies are struct assignments into byte
+     * arrays; an element loop compiles to a byte loop. X is at ESP+0x20,
+     * Y at ESP+0x10 and facing at ESP; structure-typed locals would put X
+     * and Y the other way round. */
+    struct scene_column { uint8 slot[sizeof(data_fd2_chapter_ch14_end_scene_char_pos_x_table)]; };
+    uint8 pos_x[sizeof(data_fd2_chapter_ch14_end_scene_char_pos_x_table)];
+    uint8 pos_y[sizeof(data_fd2_chapter_ch14_end_scene_char_pos_y_table)];
+    uint8 facing[sizeof(data_fd2_chapter_ch14_end_scene_char_facing_table)];
 
-    for (i = 0; i < 16; i++) {
-        scene_block_x[i] = data_fd2_chapter_ch14_end_scene_char_pos_x_table[i];
-        scene_block_y[i] = data_fd2_chapter_ch14_end_scene_char_pos_y_table[i];
-        scene_block_facing[i] = data_fd2_chapter_ch14_end_scene_char_facing_table[i];
-    }
+    *(struct scene_column *)pos_x = *(const struct scene_column *)data_fd2_chapter_ch14_end_scene_char_pos_x_table;
+    *(struct scene_column *)pos_y = *(const struct scene_column *)data_fd2_chapter_ch14_end_scene_char_pos_y_table;
+    *(struct scene_column *)facing = *(const struct scene_column *)data_fd2_chapter_ch14_end_scene_char_facing_table;
 
     fd2_load_chapter_portraits_and_dump_tmp(1);
-    fd2_setup_chars_and_camera_for_intro(
-        (uint32)scene_block_x, (uint32)scene_block_y, (uint32)scene_block_facing,
-        0, 0xf, INTRO_NO_EXTRA_CHAR, 0, 0, FACING_DOWN, 0xc, 10);
+    fd2_setup_chars_and_camera_for_intro((uint32)pos_x, (uint32)pos_y, (uint32)facing,
+                                         0, 0xf, INTRO_NO_EXTRA_CHAR, 0, 0, FACING_DOWN, 0xc, 0xa);
 
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 2, SCREEN_BASE, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
                              DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);

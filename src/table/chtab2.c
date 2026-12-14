@@ -45,7 +45,7 @@ const uint8 /* enum facing */ data_fd2_chapter_ch12_end_scene_char_facing_table[
  * scene. fd2_chapter_14_end copies all 16 bytes onto the stack (MOVSD x4)
  * and passes the block as the pos_x argument to
  * fd2_setup_chars_and_camera_for_intro, which indexes it [char_idx] reading
- * one byte per char and stores it into runtime_char.bPos_x for chars 0..0xF.
+ * one byte per char and stores it into runtime_char.pos_x for chars 0..0xF.
  * Read-only; accessed as a flat uint8[16] (one byte per char, stride 1).
  * ---------------------------------------------------------------- */
 const uint8 data_fd2_chapter_ch14_end_scene_char_pos_x_table[16] = {
@@ -59,7 +59,7 @@ const uint8 data_fd2_chapter_ch14_end_scene_char_pos_x_table[16] = {
  * scene. fd2_chapter_14_end copies all 16 bytes onto the stack (MOVSD x4)
  * and passes the block as the pos_y argument to
  * fd2_setup_chars_and_camera_for_intro, which indexes it [char_idx] reading
- * one byte per char and stores it into runtime_char.bPos_y for chars 0..0xF.
+ * one byte per char and stores it into runtime_char.pos_y for chars 0..0xF.
  * Read-only; accessed as a flat uint8[16] (one byte per char, stride 1).
  * ---------------------------------------------------------------- */
 const uint8 data_fd2_chapter_ch14_end_scene_char_pos_y_table[16] = {
@@ -90,7 +90,7 @@ const uint8 /* enum facing */ data_fd2_chapter_ch14_end_scene_char_facing_table[
  * scene. fd2_chapter_16_end copies all 16 bytes onto the stack (MOVSD x4)
  * and passes the block as the pos_x argument to
  * fd2_setup_chars_and_camera_for_intro, which indexes it [char_idx] reading
- * one byte per char and stores it into runtime_char.bPos_x for chars 0..0xF.
+ * one byte per char and stores it into runtime_char.pos_x for chars 0..0xF.
  * Read-only; accessed as a flat uint8[16] (one byte per char, stride 1). The
  * adjacent pos_y_table follows at 0x52193, bounding this table at 16 bytes.
  * ---------------------------------------------------------------- */
@@ -106,7 +106,7 @@ const uint8 data_fd2_chapter_ch16_end_scene_char_pos_x_table[16] = {
  * and passes the block as the pos_y argument to
  * fd2_setup_chars_and_camera_for_intro, which indexes it [char_idx] reading
  * one byte per char (prVar1->bPos_y = *(byte *)(char_idx + pos_y_base)) and
- * stores it into runtime_char.bPos_y for chars 0..0xF. Read-only; accessed
+ * stores it into runtime_char.pos_y for chars 0..0xF. Read-only; accessed
  * as a flat uint8[16] (one byte per char, stride 1). The next symbol (chapter
  * 17 pos_x_table) follows at 0x521A3, bounding this table at 16 bytes.
  * Chapter 16 has no facing table (the handler passes the inline fixed facing
@@ -124,7 +124,7 @@ const uint8 data_fd2_chapter_ch16_end_scene_char_pos_y_table[16] = {
  * and passes the block as the pos_x argument to
  * fd2_setup_chars_and_camera_for_intro, which indexes it [char_idx] reading
  * one byte per char (prVar1->bPos_x = *(byte *)(char_idx + pos_x_base)) and
- * stores it into runtime_char.bPos_x for chars 0..0xF. Read-only; accessed
+ * stores it into runtime_char.pos_x for chars 0..0xF. Read-only; accessed
  * as a flat uint8[16] (one byte per char, stride 1). The adjacent pos_y_table
  * follows at 0x521B3 (MOVSD source in the handler), bounding this table at 16
  * bytes.
@@ -141,7 +141,7 @@ const uint8 data_fd2_chapter_ch17_end_scene_char_pos_x_table[16] = {
  * and passes the block as the pos_y argument to
  * fd2_setup_chars_and_camera_for_intro, which indexes it [char_idx] reading
  * one byte per char (prVar1->bPos_y = *(byte *)(char_idx + pos_y_base)) and
- * stores it into runtime_char.bPos_y for chars 0..0xF. Read-only; accessed
+ * stores it into runtime_char.pos_y for chars 0..0xF. Read-only; accessed
  * as a flat uint8[16] (one byte per char, stride 1). Immediately follows the
  * pos_x_table at 0x521A3 (the two adjacent MOVSD sources in the handler).
  * ---------------------------------------------------------------- */
