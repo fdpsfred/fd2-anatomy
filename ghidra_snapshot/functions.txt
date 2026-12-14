@@ -2345,20 +2345,21 @@
     var EAX:4 | /undefined4 | is_flying
     var EDI:4 | /undefined4 | backdrop
     var Stack[-0xe]:1 | /byte | tile_attr_byte
-0002b659 | 0x348 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_figani_animation_loop(uint param_1, uint param_2, uint param_3, int caster_idx, int spell_id, byte * pCaster_figani, byte * pTarget_figani, uint * pWorkspace)
-    var EAX:4 | /uint | type_or_team
-    var EAX:4 | /uint | remap_table_addr
+0002b659 | 0x348 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_figani_animation_loop(uint caster_idx, uint spell_id, anim_sheet * caster_figani, anim_sheet * target_figani, uint workspace, uint dst_buf, uint bg_layer_a, uint bg_layer_b)
+    var EAX:4 | /uint | remap_table_value
     var EBX:4 | /uint | subframe_iter
-    var ECX:4 | /uint | tmp_ecx
-    var EDX:4 | /uint | pPose_entry
-    var EDX:4 | /uint | subframe_count_or_team
-    var EDX:4 | /uint | pPose_or_caster_data
-    var HASH:3f83de07f1:4 | /uint | pCharArray
+    var HASH:3f83de07f1:4 | /fd2/common/runtime_char * | char_array
+    var HASH:5f67e9cf77:4 | /int | pose_offset
+    var HASH:79f2f24ec9d:4 | /uint | blit_frame_idx
+    var HASH:79fa9b09e33:4 | /fd2/anim/anim_sheet * | blit_sheet
     var Stack[-0x14]:1 | /byte | subframe_in_target
     var Stack[-0x18]:1 | /byte | target_pose_idx
     var Stack[-0x1c]:4 | /uint | palette_write_countdown
     var Stack[-0x20]:4 | /uint | pose_iter
+    var Stack[-0x24]:4 | /fd2/anim/anim_frame * | pose_entry
+    var Stack[-0x28]:4 | /fd2/common/runtime_char * | caster
     var Stack[-0x2c]:4 | /uint | remap_idx
+    var Stack[-0x30]:4 | /uint | remap_table
 0002b9a1 | 0x81 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_step_figani_pose_animation(anim_sheet * pose_sheet, uint palette_op, uint dst_buf, int dst_stride)
 0002ba22 | 0x278 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_spell_hit_cinematic(uint caster_idx, uint spell_effect_sheet, anim_sheet * cast_pose_sheet, anim_sheet * target_idle_sheet, uint view, uint backbuf, anim_sheet * next_target_idle_sheet, spell_id spell_id)
     var EAX:4 | /int | last_pose_idx
