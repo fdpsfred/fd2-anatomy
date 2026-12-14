@@ -15959,22 +15959,61 @@ Stack frame 0x34 (__CHK). The page-3 dialog + cleanup tail is borrowed (JMP 0x34
 from fd2_chapter_event_handler_27__ch15_eye_gem_drop (alt_43).
 
 === 000352e2 [PLATE]
-Chapter event handler -- dispatch idx 0x34 from per-event handler table at 0x51B91. Triggered in chapter 23 at turns 13, 15, 18, 22 (all phase 0; ch23 turn-event slots 0-3). Category: portrait_cinematic (portrait white-flash cutscene; no dialog, no AI-mode write).
-Effect: ch23 reinforcement-portrait cutscene -- two portrait white-flash reveals per call at fixed tile positions (2, 0xB) and (0x1A, 0xB). Portrait id derived from the turn counter in 8-bit AL arithmetic: first = (uint8)((turn - 0x0E) * 2), second = same + 1. As the counter advances (0xE -> 0xF -> 0x10 -> 0x11) each call uses a different pair (0/1, 2/3, 4/5, 6/7). Matches the ch23 guide note: reinforcements appear at upper-left and upper-right of the enemy base at end of turns.
-The former '_ai_ctrl' name/category was a false label: the body writes no AI-mode field and shows no dialog. Structural twin of handler_48 @ 0x35BF2 (ch29_portrait_cutscene), which invokes the identical fd2_cinematic_chapter_portrait_dump_with_white_flash callee. (The codebase reserves cinematic/cinematic_no_dialog for camera-pan establishing shots and portrait_cutscene/portrait_cinematic for white-flash portrait reveals.)
-In the binary the SECOND call shares a borrowed tail (falls through into the CALL/ADD ESP,0xC/RET tail hosted in fd2_wrap_cinematic_chapter_portrait_dump_with_white_flash @ 0x35318); the functionally-exact source is two complete calls. Stack frame 0x10 (__CHK). No params (arg unused).
+fd2_chapter_event_handler_34__ch23_portrait_cutscene @ 0x352E2
+  -- Chapter 23 mech reinforcements, dispatched as idx 0x34 of the
+     per-event handler table at 0x51B91.
+
+Runs two white-flash spawn cutscenes: the first pans the view window to
+(2, 0xB) and brings in spawn group (turn - 0xE) * 2, the second pans to
+(0x1A, 0xB) and brings in the next group, (turn - 0xE) * 2 + 1. Both
+groups are computed in 8 bits from the low byte of
+data_fd2_battle_turn_counter (0x352EC-0x352F5, 0x35305-0x35310), so a
+turn below 0xE wraps around to a group near 0xFF.
+
+Chapter 23 turn events 0-3 run this handler at the start of the enemy
+turn (phase 0) of turns 13, 15, 18 and 22. The groups that gives are
+0xFE/0xFF, 2/3, 8/9 and 0x10/0x11. Chapter 23's spawn records use
+groups 0-9 only, so turn 15 brings in 6 + 6 enemies and turn 18
+brings in 4 + 4, while the calls on turns 13 and 22 pan and flash
+without creating anyone; groups 4-7 are never brought in.
+
+The handler table calls every entry as cdecl with one argument; this
+handler never reads it.
+
+In the original the second call has no CALL of its own: after pushing
+its three arguments (0x35316) the body runs straight into the
+CALL / ADD ESP,0xC / RET at 0x35318, a tail it shares with
+fd2_chapter_event_handler_3f__ch27_portrait_cutscene. That tail is the
+compiler merging the two handlers' identical endings, not a function of
+its own, so the source writes a direct call here.
+
+Walkthrough: chapters/chapter_23.md
 
 === 00035318 [PLATE]
-Transparent thunk that forwards 3 stack args (12 bytes) to fd2_cinematic_chapter_portrait_dump_with_white_flash @ 0x35822 and cleans them on return.
+Shared tail of fd2_chapter_event_handler_34__ch23_portrait_cutscene and
+fd2_chapter_event_handler_3f__ch27_portrait_cutscene, not a function of its own.
 
 Body:
   CALL fd2_cinematic_chapter_portrait_dump_with_white_flash
   ADD ESP, 0xC
   RET
 
-No __CHK, no own stack frame. The wrapper exists as a layer-insertion (used as tail-JMP target from fd2_chapter_event_handler_3f__ch27_portrait_cutscene @ 0x358e5).
+The compiler merged the two handlers' identical endings into this tail.
+handler_34 runs into it after pushing its second set of arguments
+(0x35316); handler_3f enters it with JMP 0x35318 (0x358E5). Nothing CALLs
+0x35318, so there is no return address of its own on entry: the three
+arguments the entering handler pushed sit at [ESP+0], [ESP+4], [ESP+8],
+and [ESP+0xC] is the handler's own return address. The ADD ESP,0xC drops
+the arguments and the RET returns straight to the handler's caller.
 
-Caller (1): fd2_chapter_event_handler_3f__ch27_portrait_cutscene tail-JMPs here after pushing 3 args (0x2, 0x1B, 0xF).
+Parameters (custom storage, as the entering handler pushed them):
+  target_origin_x: int - Stack[0x0], view window pan target X (tiles)
+  target_origin_y: int - Stack[0x4], view window pan target Y (tiles)
+  spawn_group: uint - Stack[0x8], spawn group value (callee reads the low byte)
+
+src/ has no definition: each handler calls
+fd2_cinematic_chapter_portrait_dump_with_white_flash directly
+(rebuild_info/records/ghidra/no_src.tsv).
 
 === 00035321 [PLATE]
 fd2_chapter_event_handler_35__ch23_mech_boss_defeat @ 0x35321
@@ -16233,9 +16272,28 @@ The original reads only the low byte of the turn counter and adds 1 in
 the byte store reproduces.
 
 === 000358c7 [PLATE]
-Chapter event handler -- dispatch idx 0x3F from per-event handler table at 0x51B91 (entry @ 0x51C8D). Triggered in chapter 27 at turn-event slot 0 (turn=0xFF sentinel, dynamically armed by ch27 tile-step handler 0x3E). Category: portrait_cinematic (2-portrait white-flash cutscene; no dialog, no AI-mode write).
-Effect: ch27 2-portrait reveal -- first white-flash cutscene at tile (3, 0x1B) with portrait-group id 1, second at (0xF, 0x1B) with id 2, via fd2_cinematic_chapter_portrait_dump_with_white_flash (2nd call through the wrap thunk @ 0x35318, borrowing its 0xC-byte cleanup tail).
-The former '_ai_ctrl'/'_cinematic' names were imprecise: the body writes no AI-mode field, and this is specifically a portrait white-flash reveal, not a camera-pan cinematic. Structural twin of handler_34 (ch23_portrait_cutscene) and handler_48 (ch29_portrait_cutscene), which use the identical callee. The codebase reserves cinematic/cinematic_no_dialog for camera-pan establishing shots (0x36/0x39) and portrait_cutscene/portrait_cinematic for white-flash portrait reveals. Stack frame 0x10 (__CHK). No params (arg unused).
+fd2_chapter_event_handler_3f__ch27_portrait_cutscene @ 0x358C7
+  -- Chapter 27 reinforcements, dispatched as idx 0x3F of the per-event
+     handler table at 0x51B91.
+
+Runs two white-flash spawn cutscenes: the first pans the view window to
+(3, 0x1B) and brings in spawn group 1, the second pans to (0xF, 0x1B)
+and brings in spawn group 2.
+
+Chapter 27 lists this handler as turn event 0, phase 0 (start of the
+enemy turn), with turn 0xFF, which data_fd2_battle_turn_counter never
+reaches. fd2_chapter_event_handler_3e__ch27_dyn_turn_event sets that
+turn to the next turn the first time a unit steps onto tile event 1,
+so the cutscene runs at the start of the following enemy turn.
+
+The handler table calls every entry as cdecl with one argument; this
+handler never reads it.
+
+In the original the second call pushes its three arguments and jumps
+(JMP at 0x358E5) to the CALL / ADD ESP,0xC / RET tail at 0x35318 that it
+shares with fd2_chapter_event_handler_34__ch23_portrait_cutscene. That
+tail is the compiler merging the two handlers' identical endings, not a
+function of its own, so the source writes a direct call here.
 
 === 000358ea [PLATE]
 fd2_chapter_event_handler_40__ch27_mech_defeat_seq @ 0x358EA
