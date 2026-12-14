@@ -16842,19 +16842,26 @@ Effect: ch30 turn-FF stage machine — pages 2-6 progress dialog, warps a boss-l
 Stack frame 0x28 (__CHK). No params.
 
 === 00036088 [PLATE]
-Chapter event handler idx 0x53 @ table 0x51B91.  LIVE (ch30) -- reached via the
-FDFIELD kill-drop path (not a turn-event/tile-step hook; hook-only scans
-mislabeled it unref/cut): ch30 char_spawn_record[0] = the final boss (enemy_data
-58, char_id 0x7E, lv40) carries pickup_kind=2 param=0x53, so when the final boss
-falls fd2_collect_pending_death_drops + fd2_process_battle_drop_entries dispatch
-consequence[0x53](killer_idx).
+fd2_chapter_event_handler_53__ch30_final_boss_defeat @ 0x36088
+  (0 direct callers; dispatch table @ 0x51B91, entry @ 0x51CDD)
 
-Final-boss-defeat beat:
-  fd2_display_dialog_scene(current_chapter_text, page 8, ...)
-  fd2_kill_runtime_chars_from_index_to_end(0x14)  -- clear the remaining field
-Stack frame 0x28 (__CHK). arg = killer_idx (unused by body). The kill-call +
-cleanup tail is borrowed (JMP 0x35354) from
-fd2_chapter_event_handler_35__ch23_mech_boss_defeat (alt_33).
+Entry 0x53 of data_fd2_chapter_event_handler_table. Chapter 30 reaches
+it through a kill drop, not through a turn-event or step-event hook: the
+chapter 30 char spawn record 0 is SKY_FIEND (char_id 0x7E, level 40, the
+final boss) and carries drop kind DROP_EVENT with param 0x53, so
+fd2_process_battle_drop_entries calls this handler when SKY_FIEND dies.
+The handler does not read its argument.
+
+Effect: show dialog page 8, then kill every runtime_char from slot 0x14
+to the last used slot. Chapter 30 has 20 party slots (0..0x13), so 0x14
+is SKY_FIEND's own slot and the call wipes every non-party unit still on
+the field. Same shape as fd2_chapter_event_handler_35__ch23_mech_boss_defeat
+with page 8 instead of 5 and start slot 0x14 instead of 0x12.
+
+The original pushes 0x14 and JMPs (0x360BB) into the tail of
+fd2_chapter_event_handler_35__ch23_mech_boss_defeat at 0x35354, which
+makes the kill call, pops the argument and returns; that is the compiler
+merging an identical tail, written here as a direct call.
 
 === 000360c0 [PLATE]
 fd2_chapter_event_handler_54__ch27_ai_ctrl @ 0x360C0
