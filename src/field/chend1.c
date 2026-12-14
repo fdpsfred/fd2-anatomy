@@ -749,74 +749,78 @@ void fd2_chapter_15_end(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_17_end @ 0x23B5F  (0 direct callers; dispatched via the
- *   chapter-end handler pointer table @ 0x51DE9)
+ * fd2_chapter_17_end @ 0x23B5F
  *
- * Chapter 17「血與冰之刃」end handler. Unconditionally copies two 16-byte scene
- * position tables (post-battle X / Y @ 0x521A3 / 0x521B3) into on-stack placement
- * blocks and persists the party's runtime-char state to the template store. It
- * then branches on whether 蜜蒂 (char #0x12) is currently in the party
- * (fd2_check_party_has_char_id(0x12)):
- *   蜜蒂未加入 (returns 0): stages the post-battle scene via
- *     fd2_setup_chars_and_camera_for_intro -- the facing argument is the inline
- *     fixed value 0 (< 4), so every placed char faces direction 0 and there is no
- *     facing table (chars 0..0xF, plus an extra char 0x34 placed at (0x17,0x17)
- *     facing 2, camera origin (0x11,0x11)). Shows the 蜜蒂 farewell dialog page 7,
- *     resets battle_anim_phase, fires cutscene event 0x32, pans the camera/window
- *     to (0x11,0xE), refreshes the portrait cache for race 3, and selects next
- *     cutscene event 0x33.
- *   蜜蒂已加入 (returns non-zero): shows dialog page 5, resets battle_anim_phase,
- *     pans the camera/window to (0x11,0xE), refreshes the portrait cache for race
- *     3, and selects next cutscene event 0x34.
- * It then fires the selected cutscene event, shows dialog page 6, fires cutscene
- * event 0x35, shows dialog page 8, recruits char #16 (凱拉斯, id 0x10) via
- * fd2_init_runtime_char_from_base_growth, then advances the current-chapter id by 1.
+ * Closing scene of chapter 17 (CH17, 血與冰之刃). No parameters and no
+ * return value; reached only through entry CH17 of
+ * data_fd2_chapter_end_handler_table.
  *
- * The position tables are read unconditionally into the stack blocks (matching the
- * binary), but the blocks are only consumed on the 蜜蒂未加入 branch. In the binary
- * this function is self-contained (no fall-through / no jump-into-middle sharing).
+ * Steps:
+ *   - copy the chapter's two end-scene tables (X and Y of runtime chars
+ *     0..0xF) onto the stack and write the battlefield units back into the
+ *     party roster;
+ *   - 蜜蒂 (CHAR_MITTI) in the party: dialog page 5, cursor overlay off, pan
+ *     the view window to (0x11, 0xE), bring in spawn group 3 of the
+ *     chapter's spawn records, cutscene event 0x34;
+ *   - 蜜蒂 not in the party: stage the scene with
+ *     fd2_setup_chars_and_camera_for_intro: chars 0..0xF from the copies,
+ *     all facing FACING_DOWN (there is no facing table: a value below
+ *     FACING_COUNT is taken as one facing for every char), char 0x34 at
+ *     tile (0x17, 0x17) facing FACING_UP, view window and cursor at
+ *     (0x11, 0x11); then dialog page 7, cursor overlay off, cutscene event
+ *     0x32, pan the view window to (0x11, 0xE), bring in spawn group 3,
+ *     cutscene event 0x33;
+ *   - both paths: dialog page 6, cutscene event 0x35, dialog page 8, then
+ *     凱拉斯 (CHAR_KAILAS) joins and the current chapter advances by one.
  *
- * Paired init handler: fd2_chapter_17_init @ 0x335AA.
- * Post-action handler: fd2_chapter_17_post_action @ 0x20872 (gated lose: 蜜蒂
- *   (char 0x12) 未加入 AND char[0x34] dead -> dialog page 2 + lose).
- * Walkthrough: chapters/chapter_17.md.
+ * Dialog pages are pages of the chapter's own text, drawn straight to the
+ * screen with the portrait blinking. The tables are copied on both paths
+ * but only the 蜜蒂-not-in-party path reads the copies.
+ *
+ * In the original the two paths push their own cutscene event number and
+ * share one CALL fd2_cutscene_event_trigger at 0x23C5F (the in-party path
+ * jumps there from 0x23BE8; tails merged by the compiler); the source
+ * writes the call in each path. The facing and range-start arguments of
+ * the setup call are pushed from EAX (0x23BF8, 0x23BF9), which holds the 0
+ * just tested by the 0x23B9D JZ.
  * ---------------------------------------------------------------- */
 void fd2_chapter_17_end(void)
 {
-    uint8 scene_block_x[16];
-    uint8 scene_block_y[16];
-    uint32 next_cutscene;
-    int i;
+    /* Each table is copied as one 16-byte block (MOV ECX,4 / REP MOVSD at
+     * 0x23B7C, 0x23B8A), so the copies are struct assignments into byte
+     * arrays; X is at ESP+0x10 (0x23B73) and Y at ESP (0x23B83). */
+    struct scene_column { uint8 slot[16]; };
+    uint8 pos_x[16];
+    uint8 pos_y[16];
 
-    for (i = 0; i < 16; i++) {
-        scene_block_x[i] = data_fd2_chapter_ch17_end_scene_char_pos_x_table[i];
-        scene_block_y[i] = data_fd2_chapter_ch17_end_scene_char_pos_y_table[i];
-    }
+    *(struct scene_column *)pos_x = *(const struct scene_column *)data_fd2_chapter_ch17_end_scene_char_pos_x_table;
+    *(struct scene_column *)pos_y = *(const struct scene_column *)data_fd2_chapter_ch17_end_scene_char_pos_y_table;
 
     fd2_save_runtime_char_to_template();
 
-    if (fd2_check_party_has_char_id(CHAR_MITTI) == 0) {
-        fd2_setup_chars_and_camera_for_intro(
-            (uint32)scene_block_x, (uint32)scene_block_y, FACING_DOWN, 0, 0xf, 0x34, 0x17,
-            0x17, FACING_UP, 0x11, 0x11);
+    /* the 蜜蒂-in-party path falls through, as in the original (0x23B9D JZ) */
+    if (fd2_check_party_has_char_id(CHAR_MITTI) != 0) {
+        fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 5, SCREEN_BASE, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
+                                 DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+        data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
+        fd2_pan_cursor_and_window(0x11, 0xe);
+        fd2_load_chapter_portraits_and_dump_tmp(3);
+        fd2_cutscene_event_trigger(0x34);
+    }
+    else {
+        /* 0x34: the runtime char slot added to the scene, the same slot
+         * fd2_chapter_17_post_action checks for death (0x2088F) */
+        fd2_setup_chars_and_camera_for_intro((uint32)pos_x, (uint32)pos_y, FACING_DOWN,
+                                             0, 0xf, 0x34, 0x17, 0x17, FACING_UP, 0x11, 0x11);
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 7, SCREEN_BASE, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
                                  DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
         fd2_cutscene_event_trigger(0x32);
         fd2_pan_cursor_and_window(0x11, 0xe);
         fd2_load_chapter_portraits_and_dump_tmp(3);
-        next_cutscene = 0x33;
-    }
-    else {
-        fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 5, SCREEN_BASE, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
-                                 DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-        data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
-        fd2_pan_cursor_and_window(0x11, 0xe);
-        fd2_load_chapter_portraits_and_dump_tmp(3);
-        next_cutscene = 0x34;
+        fd2_cutscene_event_trigger(0x33);
     }
 
-    fd2_cutscene_event_trigger(next_cutscene);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 6, SCREEN_BASE, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
                              DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     fd2_cutscene_event_trigger(0x35);
