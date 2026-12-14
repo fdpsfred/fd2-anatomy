@@ -178,7 +178,7 @@ src/ 修改只是把字面值換成值相同的常數、改兩個原型的註明
 | ret:fd2_wait_input_with_chapter_dialog_blink | 0x50 | 2 | SCANCODE_DOWN | 0002d9ef, 00030d68, 0003132a | ↓ 掃描碼 |
 | ret:fd2_wait_input_with_recruitment_repaint | 0x4d | 2 | SCANCODE_RIGHT | 000320c2, 00031a58, 00031aa2 | → 掃描碼；0x31A58 是 Enter 後改成 → 鍵的指定 |
 | expr:INT_SUB | 0x3 | 1 | MENU_PORTRAIT_ROW_VISIBLE_CELLS | 00031340-0003134e, 00031350, 000312d5 | 肖像列一頁 3 格；src/ 寫 > (int)MENU_PORTRAIT_ROW_VISIBLE_CELLS - 1 |
-| expr:INT_XOR\|local:fd2_run_recruitment_or_branch_screen:cursor_idx\|m:g:data_fd2_shared_menu_party_member_count | 0x9 | 1 | RECRUIT_GRID_COLUMNS - 1 | 00031acb, 00031ace, 00031ae2 | 招募格子第一列最後一格；有號 JLE，src/ 寫 cursor_idx > (int)RECRUIT_GRID_COLUMNS - 1 |
+| expr:INT_XOR\|local:fd2_run_recruitment_or_branch_screen:cursor_idx\|m:g:data_fd2_shared_menu_party_member_count | 0x9 | 1 | RECRUIT_GRID_COLUMNS - 1 | 00031acb, 00031ace, 00031ae2 | 招募格子第一列最後一格；有號 JLE，src/ 寫 cursor_idx > RECRUIT_GRID_COLUMNS - 1 |
 | local:fd2_promote_member_select_loop:frame_iter | 0x5 | 1 | 5 | 000312ae, 000312d0-000312d3 | 滑入畫格初值，保留字面（不是 DIALOG_SLIDE_OUT_FRAME_END） |
 | local:fd2_promote_member_select_loop:frame_iter | 0xd | 1 | DIALOG_SLIDE_ROWS_PER_FRAME | 000312c1, 000312c4, 000312c8 | 滑入面板每格移動 13 列 |
 | local:fd2_promote_member_select_loop:frame_iter | 0x70 | 1 | DIALOG_FRAME_BOTTOM_ROW | 000312c4, 000312c8, 00031286 | 滑入面板最後停留的頂列 |
@@ -189,9 +189,9 @@ src/ 修改只是把字面值換成值相同的常數、改兩個原型的註明
 | local:fd2_revive_member_select_loop:result | 0xffffffff | 1 | MENU_SELECT_CANCELLED | 00030db1, 00030db6, 00030dbe, 0002d3f8 | 選取迴圈的取消結果 |
 | local:fd2_run_recruitment_or_branch_screen:result_flag | 0xffffffff | 1 | MENU_SELECT_CANCELLED | 00031a38, 00031b36, 00031bce | 招募選取以 Esc 取消 |
 | local:fd2_run_recruitment_or_branch_screen:result_flag\|ret:fd2_require_char_id_in_active_party | 0x1 | 1 | MENU_SELECT_CONFIRMED | 00031cc1, 00031cd2, 00031cd4, 00031cd7, 00031db2 | 選取仍成立（迴圈的確定，或必要角色檢查找到的 1） |
-| local:fd2_run_recruitment_or_branch_screen:uVar3 | 0xb | 1 | (int)STATUS_SLIDE_FRAME_COUNT | 00031b3e, 00031b5d, 00031b5e, 00031b61 | 滑出迴圈 0～0xB：原版 CMP 0xB／JG 即小於畫格數 0xC，src/ 保持 HEAD 的 `<` 形式 |
+| local:fd2_run_recruitment_or_branch_screen:uVar3 | 0xb | 1 | STATUS_SLIDE_FRAME_COUNT - 1 | 00031b3e, 00031b5d, 00031b5e, 00031b61 | 滑出迴圈 0～0xB：原版 CMP 0xB／JG 是與最後畫格索引比較，src/ 寫 i <= STATUS_SLIDE_FRAME_COUNT - 1 |
 | m:b:param:fd2_build_promotion_candidates_with_targets#1+0x0[] | 0x34 | 1 | CHAR_YUNI_SUMMONER | 00031829, 0003183c, 00031846 | 悠妮持精靈契印時的目標形態 |
-| m:g:data_fd2_shared_menu_party_member_count | 0xb | 1 | RECRUIT_GRID_COLUMNS + 1 | 00031aea-00031af4, 00031b08 | 下移界限：人數 − 1 − 每列格數；src/ 寫 - ((int)RECRUIT_GRID_COLUMNS + 1) |
+| m:g:data_fd2_shared_menu_party_member_count | 0xb | 1 | RECRUIT_GRID_COLUMNS + 1 | 00031aea-00031af4, 00031b08 | 下移界限：人數 − 1 − 每列格數；src/ 寫 - (RECRUIT_GRID_COLUMNS + 1) |
 | m:stack[] | 0x34 | 1 | CHAR_YUNI_SUMMONER | 0003150f, 00031514, 00031516 | 目標形態是悠妮的召喚師時消耗精靈契印 |
 | ret:fd2_promote_member_select_loop | 0xffffffff | 1 | MENU_SELECT_CANCELLED | 00031463, 00031468, 00031472, 00031475 | 名單選取取消 |
 | ret:fd2_revive_member_select_loop | 0xffffffff | 1 | MENU_SELECT_CANCELLED | 00030e90, 00030e95, 00030e9f, 00030ea2 | 名單選取取消 |
@@ -257,12 +257,12 @@ src/ 修改只是把字面值換成值相同的常數、改兩個原型的註明
 | I:00031a7c:1 | SCANCODE_LEFT | ← 掃描碼 |
 | I:00031aa2:1 | SCANCODE_RIGHT | → 掃描碼；0x31A58 是 Enter 後改成 → 鍵的指定 |
 | I:00031ac6:1 | SCANCODE_UP | ↑ 掃描碼 |
-| I:00031acb:1 | RECRUIT_GRID_COLUMNS - 1 | 招募格子第一列最後一格；有號 JLE，src/ 寫 cursor_idx > (int)RECRUIT_GRID_COLUMNS - 1 |
+| I:00031acb:1 | RECRUIT_GRID_COLUMNS - 1 | 招募格子第一列最後一格；有號 JLE，src/ 寫 cursor_idx > RECRUIT_GRID_COLUMNS - 1 |
 | I:00031ae2:1 | RECRUIT_GRID_COLUMNS | 招募格子每列格數：上移、下移一列 |
 | I:00031ae5:1 | SCANCODE_DOWN | ↓ 掃描碼 |
-| I:00031aef:1 | RECRUIT_GRID_COLUMNS + 1 | 下移界限：人數 − 1 − 每列格數；src/ 寫 - ((int)RECRUIT_GRID_COLUMNS + 1) |
+| I:00031aef:1 | RECRUIT_GRID_COLUMNS + 1 | 下移界限：人數 − 1 − 每列格數；src/ 寫 - (RECRUIT_GRID_COLUMNS + 1) |
 | I:00031b08:1 | RECRUIT_GRID_COLUMNS | 招募格子每列格數：上移、下移一列 |
-| I:00031b5e:1 | (int)STATUS_SLIDE_FRAME_COUNT | 滑出迴圈 0～0xB：原版 CMP 0xB／JG 即小於畫格數 0xC，src/ 保持 HEAD 的 `<` 形式 |
+| I:00031b5e:1 | STATUS_SLIDE_FRAME_COUNT - 1 | 滑出迴圈 0～0xB：原版 CMP 0xB／JG 是與最後畫格索引比較，src/ 寫 i <= STATUS_SLIDE_FRAME_COUNT - 1 |
 | I:00031bce:1 | MENU_SELECT_CONFIRMED | 招募選取確定 |
 | I:00031cd4:1 | MENU_SELECT_CONFIRMED | 選取仍成立（迴圈的確定，或必要角色檢查找到的 1） |
 | I:00031da4:1 | DIALOG_PROMPT_CANCELLED | 是非提示框以取消鍵結束 |

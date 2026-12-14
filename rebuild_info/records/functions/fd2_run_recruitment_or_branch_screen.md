@@ -18,6 +18,7 @@
 ## 痕跡候選
 - 第 3 次 malloc 的面板緩衝區指標同時存進框架 −0x1C 與 −0x14；−0x1C 只在 0x31953～0x319C8 的面板準備與初次繪製讀取，之後選單迴圈與 free 都改讀 −0x14。依據：00031913, 0003191a, 000319c8, 00031a25, 00031bb4
 - 框架為選取狀態陣列保留 0x20 byte（−0x3C～−0x1D），memset 只清前 0x1E byte，後 2 byte 沒有被讀寫。依據：000318bb, 000318c7, 000318cf
+- memset 只清選取狀態陣列的前 0x1E 格，但游標可達 `data_fd2_shared_menu_party_member_count` − 2，名冊滿 `ROSTER_CHAR_CAPACITY`（0x20）人時第 0x1E 格會被 0x31A54 切換、被 fd2_count_selected_chars 與 fd2_reorder_party_by_selection 讀取，而它沒有被清除，初值是框架中殘留的內容。依據：000318c7, 00031a54, 00031a99, 00031a9f
 - 本體 0x31DB9 起的 POP EBP／EDI／ESI／EBX／RET 也是 fd2_render_recruitment_select_screen 0x31F86 的 JGE 目標，該函式以這段共用尾段返回。依據：00031db9, 00031f86
 
 ## 只以位址傳出的堆疊實體

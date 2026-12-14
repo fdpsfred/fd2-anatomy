@@ -631,119 +631,80 @@ void fd2_run_class_promotion_menu_main(void)
 /* ----------------------------------------------------------------
  * fd2_run_recruitment_or_branch_screen @ 0x318AD  (2 callers)
  *
- * RECRUITMENT SCREEN / CHAPTER-BRANCH party-select dispatch, shown at
- * chapter transitions where the player picks who joins the next battle
- * (10x3 selectable grid). No params; reads current_chapter_id; returns
- * 1 when a full party was committed and all required-char gates passed,
- * else 0 (ESC / declined / failed gate). Party order escapes via
- * runtime_char_array (reorder) + the menu roster globals.
+ * Recruitment screen: the player picks exactly RECRUIT_SELECT_COUNT
+ * members (RECRUIT_SELECT_COUNT_CH28 from CH28 on) for the next battle
+ * out of roster entries 1 .. data_fd2_shared_menu_party_member_count - 1,
+ * shown as a grid of RECRUIT_GRID_COLUMNS cells per row; cell i is roster
+ * entry i + 1, and roster entry 0 is not on the grid. Returns 1 when the
+ * pick is accepted and the player answers yes to "enter the
+ * battlefield?", else 0; both callers (fd2_chapter_transition_menu,
+ * fd2_chapter_transition_with_intro) open the screen again on 0.
  *
- * Both callers (fd2_chapter_transition_menu @ 0x2CCD6 and
- * fd2_chapter_transition_with_intro @ 0x2D16B) consume the return value
- * with TEST EAX,EAX / JZ <loop>: a 0 result re-runs the screen (you
- * cannot ESC out of a mandatory recruitment), a 1 proceeds. The ESC
- * path sets the internal result_flag to -1 inside the input loop, but
- * the post-commit gate (LAB at 0x31CD4: CMP result_flag,1 / JNZ ->
- * XOR EDI,EDI) collapses every non-1 value to 0 before the final
- * MOV EAX,EDI / RET, so the only observable returns are 0 and 1.
- *
- * Flow:
- *   - max_chars = current_chapter_id > 0x1A ? 0x13 : 0x0F.
- *   - memset(selection_state[32], 0, 0x1E) (32-byte local cap; only the
- *     first 30 entries are cleared/used).
- *   - malloc 4x 64000-byte mode-13h buffers: render_workspace_a (0x53C5B),
- *     render_workspace_b (0x53C5F), panel_buf (local), render_workspace_c
- *     (0x53C63). Snapshot VGA 0xA0000 -> b -> panel_buf (twin: b restores,
- *     panel_buf is the foreground panel).
- *   - Blit the recruitment panel layers into panel_buf: atlas-offset +0x56
- *     (header banner) -> +0x91C, atlas-offset +0x5A (grid frame) -> +0x7585
- *     (both via fd2_dialog_sprite_blit_normal), sprite_id 0x89 -> +0x8C5
- *     (fd2_blit_indexed_sprite_rle). Initial render.
- *   - Intro slide-in: iter 0xB..0 (12 frames) via
- *     fd2_render_status_screen_slide_frame; SFX 5 at iter==0xB and iter==5.
- *   - Input loop (do/while result_flag == 0):
- *       fd2_wait_input_with_recruitment_repaint -> scancode (full EAX,
- *       returned MOVZX byte; the asm compares it as int via EBX so the
- *       byte/CONCAT31 narrowing in the raw decompiler is an artifact).
- *       The scancode tests are independent ifs (matching the asm's chained
- *       CMP EBX), NOT a switch: 0x1C Enter intentionally rewrites scancode
- *       to 0x4D so the right-arrow auto-advance also fires.
- *         0x01 ESC   : result_flag = -1.
- *         0x1C Enter : SFX 7 (fd2_play_sfx_sample_from_bank),
- *                      selection_state[cursor] ^= 1, scancode := 0x4D; if
- *                      fd2_count_selected_chars == max_chars then
- *                      result_flag = 1, then
- *                      fd2_reorder_party_by_selection.
- *         0x4B Left  : SFX 0, cursor--; if underflow (==0xffffffff) ->
- *                      menu_party_member_count - 2.
- *         0x4D Right : SFX 0, cursor++; if == menu_party_member_count - 1
- *                      -> cursor ^= (count - 1) (i.e. 0).
- *         0x48 Up && cursor > 9   : SFX 0, cursor -= 10.
- *         0x50 Down && cursor < count - 11 : SFX 0, cursor += 10.
- *       Re-render then memmove panel_buf(via render_workspace_c) -> 0xA0000.
- *   - Outro slide-out: iter 0..0xB (12 frames); SFX 6 at iter==0 and
- *     iter==7. Restore VGA via render_workspace_b -> 0xA0000. Free all 4.
- *   - Required-char gate (only if result_flag == 1): free portrait cache,
- *     fopen FDICON.B24, reset portrait_cache_count, reload every party
- *     portrait, fclose. Then by current_chapter_id resolve a required
- *     char_id and call fd2_require_char_id_in_active_party(max_chars, id),
- *     storing its 0/1 result into result_flag:
- *         0x10 && fd2_check_party_has_char_id(0x12) -> id 0x12
- *         0x11 / 0x13 / >=0x1A                       -> id 9
- *         0x12                                       -> id 0x10
- *         0x14                                       -> id 0x15
- *         0x15 / 0x16                                -> id 0x18
- *         0x19 && fd2_require_char_id_in_active_party(max_chars,9) -> id 0x1D
- *         (other chapters: no gate, result_flag stays 1)
- *       If the gate fails, result_flag becomes 0 and the function returns 0.
- *   - Pin + confirm (result_flag == 1 only): re-resolve the same chapter
- *     table (chapter 0x19 additionally pins char 9 first), call
- *     fd2_pin_required_char_to_party_slot1(id). Load portrait 0x4B, show
- *     the "ready to fight?" dialog (FDTXT 0x292) + paint portrait, set the
- *     battle_tile_map guard = 1, clear keyboard, run the typewriter loop,
- *     guard = 0, page-advance collapse, slide the dialog out. Final return:
- *     1 only if the typewriter was not cancelled (!= -1) AND the YES row
- *     (cursor_idx == 0) was chosen; otherwise 0.
- *
- * int __cdecl with the __CHK(0x64) stack-probe prologue (compiler-
- * injected, not part of the source). EBP caches max_chars, ESI the cursor
- * index, EDI the result_flag (also the return value), EBX the slide-frame
- * counter; the trailing ADD ESP / POP EBP,EDI,ESI,EBX / RET is the
- * function's own epilogue.
- *
- * GHIDRA SIGNATURE FIX: the decompiler modelled this as `void` with the
- * return value dropped, but both callers TEST EAX after the call, so it is
- * int-returning. Corrected the Ghidra prototype + plate accordingly.
- *
- * EAX-tracking notes (verified against the asm):
- *   - fd2_wait_input_with_recruitment_repaint -> MOV EBX,EAX, scancode is
- *     the genuine full-word (zero-extended byte) return.
- *   - fd2_count_selected_chars -> CMP EAX,EBP (count vs max_chars).
- *   - fd2_check_party_has_char_id -> TEST EAX,EAX (real has-char test).
- *   - fd2_require_char_id_in_active_party -> MOV EDI,EAX (0/1 into result_flag).
- *   - fd2_dialog_yes_no_prompt_loop -> MOV EBX,EAX (typewriter_ret).
+ *   - selection_state holds one byte per cell, 1 while that member is
+ *     picked. Only its first 0x1E cells are cleared, but a full roster of
+ *     ROSTER_CHAR_CAPACITY members also uses cell 0x1E.
+ *   - Allocates four SCREEN_SIZE buffers: the three slide buffers
+ *     (data_fd2_ui_slide_anim_accumulator_buf_ptr,
+ *     data_fd2_ui_slide_bg_snapshot_buf_ptr,
+ *     data_fd2_ui_slide_composed_target_buf_ptr) and the panel buffer.
+ *     Copies the screen to the background snapshot and the snapshot to the
+ *     panel buffer, draws sprites 0x14 and 0x15 of
+ *     data_fd2_ui_anim_sprite_sheet_ptr (offset-table entries at +0x56 and
+ *     +0x5A) and UI_SPRITE_RECRUIT_LEFT_PANEL onto the panel buffer, and
+ *     renders the grid over it with fd2_render_recruitment_select_screen.
+ *   - Slides the panel in: frames STATUS_SLIDE_FRAME_COUNT - 1 down to 0,
+ *     COMMON_SFX_PANEL_SLIDE_IN at the first frame and at frame 5.
+ *   - Reads keys while the result is MENU_SELECT_PENDING. Each key test is
+ *     a separate if, so Enter also moves the cursor as Right does:
+ *       Esc   - result MENU_SELECT_CANCELLED.
+ *       Enter - COMMON_SFX_SELECT and toggles the cell under the cursor;
+ *               once fd2_count_selected_chars reaches the pick count,
+ *               result MENU_SELECT_CONFIRMED and
+ *               fd2_reorder_party_by_selection moves the picked members to
+ *               roster entries 1 .. pick count.
+ *       Left, Right - one cell, wrapping between the first and the last.
+ *       Up    - one row up unless on the first row.
+ *       Down  - one row down while that row has a cell below the cursor.
+ *     Every move plays COMMON_SFX_CURSOR_MOVE. The grid is rendered again
+ *     and copied to the screen after every key.
+ *   - Slides the panel out (frames 0 .. STATUS_SLIDE_FRAME_COUNT - 1,
+ *     COMMON_SFX_PANEL_SLIDE_OUT at frames 0 and 7), restores the screen
+ *     from the background snapshot and frees the four buffers.
+ *   - On MENU_SELECT_CONFIRMED, reloads the portrait cache from FDICON.B24
+ *     in the new roster order and checks the chapter's required members
+ *     among the picked ones with fd2_require_char_id_in_active_party,
+ *     which shows an error dialog and returns 0 when one is missing:
+ *       CH17 with 蜜蒂 in the roster: CHAR_MITTI;
+ *       CH18, CH20 and from CH27 on: CHAR_YUNI;
+ *       CH19: CHAR_KAILAS;  CH21: CHAR_JONAH;  CH22, CH23: CHAR_SYLPHA;
+ *       CH26: CHAR_YUNI, then CHAR_AZIMEGI;  other chapters: none.
+ *   - When the checks pass, fd2_pin_required_char_to_party_slot1 moves the
+ *     required member to roster entry 1 (CH26 pins 悠妮 and then 亞齊梅吉,
+ *     who ends in entry 1; CH17 and CH19 pin nobody), and a yes/no dialog
+ *     asks GAME_TEXT_ENTER_BATTLEFIELD_CONFIRM. While it waits,
+ *     data_fd2_battle_tile_map_ptr is BATTLE_TILE_MAP_DIALOG_ONLY;
+ *     afterwards it is set to 0, the value both callers leave it at. The
+ *     answer is yes when the prompt was not cancelled and
+ *     data_fd2_ui_menu_cursor_idx is 0 (the yes option).
  * ---------------------------------------------------------------- */
 int fd2_run_recruitment_or_branch_screen(void)
 {
     uint8 selection_state[32];
     void *panel_buf;
+    uint32 sprite;
     int max_chars;
     int cursor_idx;
     int result_flag;
-    int iter;
     int scancode;
-    int count;
-    int found;
     int typewriter_ret;
     int i;
-    uint32 required_id;
     FILE *fp;
 
     max_chars = RECRUIT_SELECT_COUNT;
     result_flag = MENU_SELECT_PENDING;
     cursor_idx = 0;
     memset(selection_state, 0, 0x1e);
-    if ((int)data_fd2_chapter_current_chapter_id > (int)CH27) {
+    if (data_fd2_chapter_current_chapter_id > CH27) {
         max_chars = RECRUIT_SELECT_COUNT_CH28;
     }
 
@@ -756,28 +717,32 @@ int fd2_run_recruitment_or_branch_screen(void)
             (void *)SCREEN_BASE, SCREEN_SIZE);
     memmove(panel_buf, (void *)data_fd2_ui_slide_bg_snapshot_buf_ptr, SCREEN_SIZE);
 
+    /* sprites 0x14 and 0x15: the entries at +0x56 and +0x5A of the
+     * sheet's offset table (6-byte header, then 4 bytes per sprite). The
+     * sprite address is computed before the pitch is pushed (0x3195F,
+     * 0x3197F), which a separate statement gives. */
+    sprite = data_fd2_ui_anim_sprite_sheet_ptr;
+    sprite += *(int32 *)(sprite + 0x56);
     fd2_dialog_sprite_blit_normal(
         (uint32)panel_buf + PIXEL_ADDR(0, SCREEN_PITCH, 0x5c, 7),
-        data_fd2_ui_anim_sprite_sheet_ptr +
-            *(int *)(data_fd2_ui_anim_sprite_sheet_ptr + 0x56),
-        SCREEN_PITCH);
+        sprite, SCREEN_PITCH);
+    sprite = data_fd2_ui_anim_sprite_sheet_ptr;
+    sprite += *(int32 *)(sprite + 0x5a);
     fd2_dialog_sprite_blit_normal(
         (uint32)panel_buf + PIXEL_ADDR(0, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x5E),
-        data_fd2_ui_anim_sprite_sheet_ptr +
-            *(int *)(data_fd2_ui_anim_sprite_sheet_ptr + 0x5a),
-        SCREEN_PITCH);
+        sprite, SCREEN_PITCH);
     fd2_blit_indexed_sprite_rle((uint32)panel_buf + PIXEL_ADDR(0, SCREEN_PITCH, 5, 7), SCREEN_PITCH,
         data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_RECRUIT_LEFT_PANEL);
 
-    fd2_render_recruitment_select_screen((uint32)panel_buf, (uint32)max_chars,
-        (uint32)selection_state, 0);
+    fd2_render_recruitment_select_screen((uint32)panel_buf, max_chars,
+        (uint32)selection_state, cursor_idx);
 
-    for (iter = STATUS_SLIDE_FRAME_COUNT - 1; iter >= 0; iter--) {
-        if (iter == STATUS_SLIDE_FRAME_COUNT - 1 || iter == 5) {
+    for (i = STATUS_SLIDE_FRAME_COUNT - 1; i >= 0; i--) {
+        if (i == STATUS_SLIDE_FRAME_COUNT - 1 || i == 5) {
             fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr,
                 COMMON_SFX_PANEL_SLIDE_IN, 1);
         }
-        fd2_render_status_screen_slide_frame((uint32)iter,
+        fd2_render_status_screen_slide_frame((uint32)i,
             (uint32)data_fd2_ui_slide_anim_accumulator_buf_ptr,
             (uint32)data_fd2_ui_slide_composed_target_buf_ptr,
             (int)data_fd2_ui_slide_bg_snapshot_buf_ptr);
@@ -786,7 +751,7 @@ int fd2_run_recruitment_or_branch_screen(void)
     fd2_clear_keyboard_buffer();
     do {
         scancode = fd2_wait_input_with_recruitment_repaint((uint32)panel_buf,
-            (uint32)max_chars, (uint32)selection_state, (uint32)cursor_idx);
+            max_chars, (uint32)selection_state, cursor_idx);
         if (scancode == SCANCODE_ESC) {
             result_flag = MENU_SELECT_CANCELLED;
         }
@@ -795,8 +760,7 @@ int fd2_run_recruitment_or_branch_screen(void)
                 (uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_SELECT, 1);
             selection_state[cursor_idx] = selection_state[cursor_idx] ^ 1;
             scancode = SCANCODE_RIGHT;
-            count = fd2_count_selected_chars((uint32)selection_state);
-            if (count == max_chars) {
+            if (fd2_count_selected_chars((uint32)selection_state) == max_chars) {
                 result_flag = MENU_SELECT_CONFIRMED;
                 fd2_reorder_party_by_selection(selection_state);
             }
@@ -806,42 +770,45 @@ int fd2_run_recruitment_or_branch_screen(void)
                 COMMON_SFX_CURSOR_MOVE, 1);
             cursor_idx--;
             if (cursor_idx == -1) {
-                cursor_idx = (int)data_fd2_shared_menu_party_member_count - 2;
+                /* the last cell: roster entry member_count - 1 */
+                cursor_idx = data_fd2_shared_menu_party_member_count - 2;
             }
         }
         if (scancode == SCANCODE_RIGHT) {
             fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr,
                 COMMON_SFX_CURSOR_MOVE, 1);
             cursor_idx++;
-            if (cursor_idx ==
-                    (int)(data_fd2_shared_menu_party_member_count - 1)) {
-                cursor_idx = cursor_idx ^
-                    (int)(data_fd2_shared_menu_party_member_count - 1);
+            /* past the last cell: x ^ x clears the cursor to cell 0 (0x31AC4) */
+            if (cursor_idx == data_fd2_shared_menu_party_member_count - 1) {
+                cursor_idx = cursor_idx ^ (data_fd2_shared_menu_party_member_count - 1);
             }
         }
-        if (scancode == SCANCODE_UP && cursor_idx > (int)RECRUIT_GRID_COLUMNS - 1) {
+        if (scancode == SCANCODE_UP && cursor_idx > RECRUIT_GRID_COLUMNS - 1) {
             fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr,
                 COMMON_SFX_CURSOR_MOVE, 1);
             cursor_idx -= RECRUIT_GRID_COLUMNS;
         }
+        /* cursor_idx + RECRUIT_GRID_COLUMNS stays below the cell count
+         * member_count - 1 */
         if (scancode == SCANCODE_DOWN &&
-            cursor_idx < (int)data_fd2_shared_menu_party_member_count - ((int)RECRUIT_GRID_COLUMNS + 1)) {
+            cursor_idx < data_fd2_shared_menu_party_member_count - (RECRUIT_GRID_COLUMNS + 1)) {
             fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr,
                 COMMON_SFX_CURSOR_MOVE, 1);
             cursor_idx += RECRUIT_GRID_COLUMNS;
         }
         fd2_render_recruitment_select_screen((uint32)panel_buf,
-            (uint32)max_chars, (uint32)selection_state, (uint32)cursor_idx);
+            max_chars, (uint32)selection_state, cursor_idx);
         memmove((void *)SCREEN_BASE,
             (void *)data_fd2_ui_slide_composed_target_buf_ptr, SCREEN_SIZE);
     } while (result_flag == MENU_SELECT_PENDING);
 
-    for (iter = 0; iter < (int)STATUS_SLIDE_FRAME_COUNT; iter++) {
-        if (iter == 0 || iter == 7) {
+    /* tested against the last frame: CMP 0xB / JG (0x31B5E) */
+    for (i = 0; i <= STATUS_SLIDE_FRAME_COUNT - 1; i++) {
+        if (i == 0 || i == 7) {
             fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr,
                 COMMON_SFX_PANEL_SLIDE_OUT, 1);
         }
-        fd2_render_status_screen_slide_frame((uint32)iter,
+        fd2_render_status_screen_slide_frame((uint32)i,
             (uint32)data_fd2_ui_slide_anim_accumulator_buf_ptr,
             (uint32)data_fd2_ui_slide_composed_target_buf_ptr,
             (int)data_fd2_ui_slide_bg_snapshot_buf_ptr);
@@ -854,111 +821,83 @@ int fd2_run_recruitment_or_branch_screen(void)
     free((void *)data_fd2_ui_slide_composed_target_buf_ptr);
 
     if (result_flag == MENU_SELECT_CONFIRMED) {
+        /* the portrait cache follows the roster order */
         free((void *)data_fd2_portrait_sprite_cache);
         fp = fopen("FDICON.B24", "rb");
         data_fd2_resource_portrait_cache_count = 0;
-        for (i = 0; i < (int)data_fd2_shared_menu_party_member_count; i++) {
+        for (i = 0; i < data_fd2_shared_menu_party_member_count; i++) {
             fd2_load_portrait_to_cache(
-                (uint32)*(uint8 *)(data_fd2_shared_menu_party_roster_buffer_ptr
-                                   + 7 + i * 0x50),
+                ((runtime_char *)data_fd2_shared_menu_party_roster_buffer_ptr)[i].form_id,
                 (uint32)fp);
         }
         fclose(fp);
 
-        required_id = 0;
         if (data_fd2_chapter_current_chapter_id == CH17 &&
             fd2_check_party_has_char_id(CHAR_MITTI) != 0) {
-            required_id = CHAR_MITTI;
-            found = fd2_require_char_id_in_active_party((uint32)max_chars,
-                required_id);
-            result_flag = found;
+            result_flag = fd2_require_char_id_in_active_party((uint32)max_chars, CHAR_MITTI);
         }
         else if (data_fd2_chapter_current_chapter_id == CH18 ||
                  data_fd2_chapter_current_chapter_id == CH20 ||
-                 (uint32)data_fd2_chapter_current_chapter_id > CH26) {
-            required_id = CHAR_YUNI;
-            found = fd2_require_char_id_in_active_party((uint32)max_chars,
-                required_id);
-            result_flag = found;
+                 data_fd2_chapter_current_chapter_id > CH26) {
+            result_flag = fd2_require_char_id_in_active_party((uint32)max_chars, CHAR_YUNI);
         }
         else if (data_fd2_chapter_current_chapter_id == CH19) {
-            required_id = CHAR_KAILAS;
-            found = fd2_require_char_id_in_active_party((uint32)max_chars,
-                required_id);
-            result_flag = found;
+            result_flag = fd2_require_char_id_in_active_party((uint32)max_chars, CHAR_KAILAS);
         }
         else if (data_fd2_chapter_current_chapter_id == CH21) {
-            required_id = CHAR_JONAH;
-            found = fd2_require_char_id_in_active_party((uint32)max_chars,
-                required_id);
-            result_flag = found;
+            result_flag = fd2_require_char_id_in_active_party((uint32)max_chars, CHAR_JONAH);
         }
         else if (data_fd2_chapter_current_chapter_id == CH22 ||
                  data_fd2_chapter_current_chapter_id == CH23) {
-            required_id = CHAR_SYLPHA;
-            found = fd2_require_char_id_in_active_party((uint32)max_chars,
-                required_id);
-            result_flag = found;
+            result_flag = fd2_require_char_id_in_active_party((uint32)max_chars, CHAR_SYLPHA);
         }
         else if (data_fd2_chapter_current_chapter_id == CH26) {
-            found = fd2_require_char_id_in_active_party((uint32)max_chars, CHAR_YUNI);
-            result_flag = 0;
-            if (found != 0) {
-                required_id = CHAR_AZIMEGI;
-                found = fd2_require_char_id_in_active_party((uint32)max_chars,
-                    required_id);
-                result_flag = found;
+            result_flag = fd2_require_char_id_in_active_party((uint32)max_chars, CHAR_YUNI);
+            if (result_flag != 0) {
+                result_flag = fd2_require_char_id_in_active_party((uint32)max_chars,
+                    CHAR_AZIMEGI);
             }
         }
     }
 
-    /* LAB_00031CD4: every non-1 result_flag (0 declined, -1 ESC, or a failed
-     * required-char gate) is collapsed to 0 here (asm XOR EDI,EDI before the
-     * shared MOV EAX,EDI / RET). Only result_flag == 1 continues to pin+confirm. */
-    if (result_flag != MENU_SELECT_CONFIRMED) {
-        return 0;
-    }
+    if (result_flag == MENU_SELECT_CONFIRMED) {
+        if (data_fd2_chapter_current_chapter_id == CH18 ||
+            data_fd2_chapter_current_chapter_id == CH20 ||
+            data_fd2_chapter_current_chapter_id > CH26) {
+            fd2_pin_required_char_to_party_slot1(CHAR_YUNI);
+        }
+        else if (data_fd2_chapter_current_chapter_id == CH21) {
+            fd2_pin_required_char_to_party_slot1(CHAR_JONAH);
+        }
+        else if (data_fd2_chapter_current_chapter_id == CH22 ||
+                 data_fd2_chapter_current_chapter_id == CH23) {
+            fd2_pin_required_char_to_party_slot1(CHAR_SYLPHA);
+        }
+        else if (data_fd2_chapter_current_chapter_id == CH26) {
+            fd2_pin_required_char_to_party_slot1(CHAR_YUNI);
+            fd2_pin_required_char_to_party_slot1(CHAR_AZIMEGI);
+        }
 
-    if (data_fd2_chapter_current_chapter_id == CH18 ||
-        data_fd2_chapter_current_chapter_id == CH20 ||
-        (uint32)data_fd2_chapter_current_chapter_id > CH26) {
-        required_id = CHAR_YUNI;
-    }
-    else if (data_fd2_chapter_current_chapter_id == CH21) {
-        required_id = CHAR_JONAH;
-    }
-    else if (data_fd2_chapter_current_chapter_id == CH22 ||
-             data_fd2_chapter_current_chapter_id == CH23) {
-        required_id = CHAR_SYLPHA;
+        fd2_dialog_open_speaker_portrait(UNIT_UNUSED_4B);
+        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_ENTER_BATTLEFIELD_CONFIRM,
+            PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119),
+            SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+        fd2_paint_portrait_to_dialog_area(0);
+        data_fd2_battle_tile_map_ptr = (battle_tile_map *)BATTLE_TILE_MAP_DIALOG_ONLY;
+        fd2_clear_keyboard_buffer();
+        typewriter_ret = fd2_dialog_yes_no_prompt_loop();
+        data_fd2_battle_tile_map_ptr = 0;
+        fd2_animate_dialog_page_advance_collapse();
+        fd2_close_intro_dialog_with_slide_out();
+        if (typewriter_ret == DIALOG_PROMPT_CANCELLED || data_fd2_ui_menu_cursor_idx != 0) {
+            result_flag = 0;
+        }
     }
     else {
-        if (data_fd2_chapter_current_chapter_id != CH26) {
-            goto after_pin;
-        }
-        fd2_pin_required_char_to_party_slot1(CHAR_YUNI);
-        required_id = CHAR_AZIMEGI;
+        /* Esc, or a required member missing */
+        result_flag = 0;
     }
-    fd2_pin_required_char_to_party_slot1(required_id);
-
-after_pin:
-    fd2_dialog_open_speaker_portrait(UNIT_UNUSED_4B);
-    fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_ENTER_BATTLEFIELD_CONFIRM,
-        PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119),
-        SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-    fd2_paint_portrait_to_dialog_area(0);
-    data_fd2_battle_tile_map_ptr = (battle_tile_map *)BATTLE_TILE_MAP_DIALOG_ONLY;
-    fd2_clear_keyboard_buffer();
-    typewriter_ret = fd2_dialog_yes_no_prompt_loop();
-    data_fd2_battle_tile_map_ptr = 0;
-    fd2_animate_dialog_page_advance_collapse();
-    fd2_close_intro_dialog_with_slide_out();
-    if (typewriter_ret == DIALOG_PROMPT_CANCELLED) {
-        return 0;
-    }
-    if (data_fd2_ui_menu_cursor_idx != 0) {
-        return 0;
-    }
-    return 1;
+    return result_flag;
 }
 
 void fd2_run_revive_menu_main(void)
