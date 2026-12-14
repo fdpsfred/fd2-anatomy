@@ -15595,29 +15595,67 @@ fd2_delay_400ms; src/ writes it as an ordinary call.
 Walkthrough: chapters/chapter_09.md
 
 === 00034be2 [PLATE]
-Chapter event handler — dispatch idx 0x20 from per-event handler table at 0x51B91. Triggered in chapter 10 at turn 5 / phase 1 (ch10 turn-event slot 0). Category: dialog only.
-Body (5-byte stub):
-  PUSH 0x28
-  -- fall through to 0x34BE7 (no JMP; the very next instruction at 0x34BE7 is the body of fd2_show_chapter_dialog_with_portrait_set_1)
-Effect: pushes __CHK arg 0x28 and falls into fd2_show_chapter_dialog_with_portrait_set_1, which does: CALL __CHK; fd2_load_chapter_portraits_and_dump_tmp(1); dialog page 1 via shared text-push + CALL display_dialog tail at 0x34C0F.
-Class-3 shared body: this is a 5-byte adapter stub. The host fd2_show_chapter_dialog_with_portrait_set_1 @ 0x34BE7 starts with CALL __CHK and expects each caller to PUSH 0x28 first; handler_20 uses fall-through, handler_05 @ 0x34D68 uses JMP — both are valid entry patterns.
-Stack frame 0x28 (provided to __CHK via fall-through). No params.
+fd2_chapter_event_handler_20__ch10_dialog @ 0x34BE2
+  -- Event handler 0x20 (dispatch table 0x51B91, entry at 0x51C11):
+     chapter 10 turn event, end of the player's turn 5.
+
+Reinforcements arrive: places the units of spawn group 1, then
+shows page 1 of the current chapter text. Straight-line code; event_arg
+is never read and neither call's return value is used.
+
+In the original this entry is only the 5-byte PUSH 0x28 of the __CHK
+stack-probe prologue; it falls into 0x34BE7, whose CALL __CHK consumes
+the 0x28 and which is the body Ghidra names
+fd2_spawn_group_1_and_show_dialog_page_1 (0x34BEC PUSH 1 /
+CALL fd2_load_chapter_portraits_and_dump_tmp, then the dialog call
+pushed from 0x34BF6 and made at 0x34C15). The final RET (0x34C1D)
+returns straight to this handler's caller. The same two calls are
+written here directly.
+
+Arguments of fd2_display_dialog_scene: page 1, output start SCREEN_BASE
+and row pitch SCREEN_PITCH, glyph fill / shadow / background palette
+indices DIALOG_TEXT_FILL_COLOR / DIALOG_TEXT_SHADOW_COLOR /
+DIALOG_TEXT_BG_COLOR, line height DIALOG_LINE_HEIGHT in pixel rows, and
+blink flag 1 (step the portrait blink animation per printed character).
+
+Walkthrough SOT: chapters/chapter_10.md
 
 === 00034be7 [PLATE]
-Loads portrait set 1 and shows _current_chapter_text page 1 via fd2_display_dialog_scene.  No params; expects caller to push __CHK arg 0x28 before entry (function starts directly with CALL __CHK, not PUSH 0x28).
-Body:
-  CALL __CHK             -- caller-pushed 0x28 is the frame size
-  fd2_load_chapter_portraits_and_dump_tmp(1)            -- portrait set 1
-  PUSH 1; PUSH 0x13; PUSH 0x4A; PUSH 0x4C; PUSH 0xCD; PUSH 0x140; PUSH 0xA0000; PUSH page=1; PUSH [_current_chapter_text]
-  CALL fd2_display_dialog_scene
-  ADD ESP, 0x24
-  RET.
-Class-3 SHARED ENTRY POINTS hosted in this function (each consumed by other handlers):
-  alt_F  @ 0x34BF6 (+0x0F): start of 8-arg PUSH chain (PUSH 1..PUSH page=1..PUSH text). Consumer: fd2_chapter_event_handler_28 @ 0x34FCB (JMP into alt_F at 0x34FEB) (page=1 share).
-  alt_28 @ 0x34C0F (+0x28): "PUSH [_current_chapter_text]; CALL display_dialog; ADD ESP, 0x24; RET" tail. Consumers (4): fd2_show_chapter_intro_text_dialog_mode_3 (page=3), fd2_chapter_event_handler_07 (ch13), fd2_chapter_event_handler_26 (ch15), +1 more.
-  alt_36 @ 0x34C1D (+0x36): the RET instruction. Consumer: fd2_chapter_event_handler_16 (ch6) — uses as "ret-only" path-join.
-Distinct from fd2_show_chapter_intro_text_dialog_mode_3 @ 0x34906 (mode=3 / page=3 variant; no portrait load, shares alt_28 tail).
-Entry callers: fd2_chapter_event_handler_05 @ 0x34D68 (PUSH 0x28; JMP 0x34BE7), fd2_chapter_event_handler_20 @ 0x34BE2 (PUSH 0x28; fall-through to 0x34BE7).
+fd2_spawn_group_1_and_show_dialog_page_1 @ 0x34BE7
+  -- Places the units of spawn group 1, then shows page 1 of the current
+     chapter text (data_fd2_current_chapter_text_ptr).
+
+void __cdecl(void); no stack frame, no register is saved or read, and
+the return value of neither call is used. The original body starts at
+the CALL __CHK of a stack-probe prologue (omitted here): every path in
+pushes the 0x28 probe size first, and after __CHK removes it ESP equals
+the entering handler's own entry ESP, so the final RET returns to that
+handler's caller.
+
+No CALL reaches 0x34BE7. Entry paths in the original:
+  - fd2_chapter_event_handler_20__ch10_dialog (0x34BE2, PUSH 0x28)
+    falls into it; the C version of that handler repeats the two calls;
+  - fd2_chapter_event_handler_05__ch13_thunk pushes 0x28 and JMPs here
+    (0x34D6D); the C version of that handler calls this function.
+Other handlers jump into the middle of the body:
+  - 0x34BF6, the first argument push of the dialog call, skipping the
+    spawn: fd2_chapter_event_handler_28__ch17_dialog_with_state (0x34FEB);
+  - 0x34C0F, the push of data_fd2_current_chapter_text_ptr followed by
+    the call, ADD ESP,0x24 and RET: fd2_show_chapter_intro_text_dialog_mode_3
+    (0x3491F), fd2_chapter_event_handler_07__ch13_dialog_with_state
+    (0x34DC8), fd2_chapter_event_handler_26__ch15_dialog (0x34F6F) and
+    fd2_chapter_event_handler_2a__ch18_dialog (0x3508C);
+  - 0x34C1D, the bare RET: fd2_chapter_event_handler_16__ch6_char_cond
+    (0x3482F).
+Each of those handlers writes its own calls in C.
+
+Arguments of fd2_display_dialog_scene: page 1, output start SCREEN_BASE
+and row pitch SCREEN_PITCH, glyph fill / shadow / background palette
+indices DIALOG_TEXT_FILL_COLOR / DIALOG_TEXT_SHADOW_COLOR /
+DIALOG_TEXT_BG_COLOR, line height DIALOG_LINE_HEIGHT in pixel rows, and
+blink flag 1 (step the portrait blink animation per printed character).
+
+Walkthrough SOT: chapters/chapter_13.md
 
 === 00034c1e [PLATE]
 fd2_chapter_event_handler_21__ch10_dialog_with_state @ 0x34C1E
@@ -15695,13 +15733,20 @@ Stack frame 0x28 (__CHK). arg = killer_idx (unused by body).
 (米亞斯多德's recruitment is a separate fixed ch12 end-handler event, not this slot.)
 
 === 00034d68 [PLATE]
-Chapter event handler — dispatch idx 0x05 from per-event handler table at 0x51B91. Triggered in chapter 13 (ch13). Category: thunk to portrait+dialog helper.
-Body (7-byte stub):
-  PUSH 0x28
-  JMP 0x34BE7   -> body of fd2_show_chapter_dialog_with_portrait_set_1 @ 0x34BE7 (portrait set 1 + dialog page 1).
-Effect: ch13 — invokes fd2_show_chapter_dialog_with_portrait_set_1 (portrait set 1 + display dialog page 1).
-Class-3 shared body consumer: borrows entire fd2_show_chapter_dialog_with_portrait_set_1 via JMP.
-Stack frame 0x28 (provided to __CHK in the host).
+fd2_chapter_event_handler_05__ch13_thunk @ 0x34D68
+  -- Event handler 0x05 (dispatch table 0x51B91, entry at 0x51BA5):
+     chapter 13 (哈斯米爾之戰) turn event, end of the player's turn 4.
+
+Places the units of spawn group 1, then shows page 1 of the current
+chapter text; event_arg is never read. Same effect as handler 0x20.
+
+In the original the whole handler is PUSH 0x28 (the __CHK stack-probe
+size) and JMP 0x34BE7 (0x34D6D) to the CALL __CHK that starts
+fd2_spawn_group_1_and_show_dialog_page_1; that body's RET returns
+straight to this handler's caller. The probe is omitted here, so the C
+version is a plain call of that function.
+
+Walkthrough SOT: chapters/chapter_13.md
 
 === 00034d72 [PLATE]
 Chapter event handler — dispatch idx 0x07 from per-event handler table at 0x51B91. Triggered in chapter 13 at turn 9 / phase 0 (ch13 turn-event slot 1). Category: dialog with state.
@@ -15851,14 +15896,29 @@ Class-3 SHARED TAILS hosted here:
     fd2_chapter_event_handler_37 (ch25 first-time).
 
 === 00034fcb [PLATE]
-Chapter event handler — dispatch idx 0x28 from per-event handler table at 0x51B91. Triggered in chapter 17 at turn 4 / phase 1 (ch17 turn-event slot 0). Category: dialog with state.
-Sequence:
-  fd2_load_chapter_portraits_and_dump_tmp(2)            -- portrait set 2
-  fd2_pan_cursor_and_window(0x11, 0x25)
-  JMP 0x34BF6 -> shared body (8-arg PUSH chain with page=1 + text-push + CALL display_dialog + cleanup + RET) borrowed from fd2_show_chapter_dialog_with_portrait_set_1 @ 0x34BE7 (alt_F).
-Effect: ch17 turn-4 — portrait set 2 + pan + dialog page 1.
-Stack frame 0x28 (__CHK). No params.
-Class-3 shared body consumer: borrows 8-PUSH+text-push+CALL display_dialog body (with hardcoded page=1) from fd2_show_chapter_dialog_with_portrait_set_1 @ 0x34BF6 (alt_F).
+fd2_chapter_event_handler_28__ch17_dialog_with_state @ 0x34FCB
+  -- Event handler 0x28 (dispatch table 0x51B91, entry at 0x51C31):
+     chapter 17 turn event, end of the player's turn 4.
+
+Places the units of spawn group 2, pans the battle view so its origin
+moves to tile (0x11, 0x25), then shows page 1 of the current chapter
+text. Straight-line code; event_arg is never read and no call's return
+value is used. The __CHK(0x28) stack-probe prologue (0x34FCB) is
+omitted.
+
+In the original the dialog call is not in this handler: after the pan
+it JMPs (0x34FEB) with ESP back at its entry value to 0x34BF6 inside
+fd2_spawn_group_1_and_show_dialog_page_1, past that body's spawn of
+group 1, and runs its argument pushes, the call at 0x34C15 and the RET.
+The C version writes that dialog call here.
+
+Arguments of fd2_display_dialog_scene: page 1, output start SCREEN_BASE
+and row pitch SCREEN_PITCH, glyph fill / shadow / background palette
+indices DIALOG_TEXT_FILL_COLOR / DIALOG_TEXT_SHADOW_COLOR /
+DIALOG_TEXT_BG_COLOR, line height DIALOG_LINE_HEIGHT in pixel rows, and
+blink flag 1 (step the portrait blink animation per printed character).
+
+Walkthrough SOT: chapters/chapter_17.md
 
 === 00034ff0 [PLATE]
 Chapter event handler idx 0x29 @ table 0x51B91.  LIVE (ch17) -- reached via the
