@@ -598,13 +598,13 @@ const uint8 /* enum facing */ data_fd2_chapter_ch26_end_scene_char_facing_table[
  * id is 0x1F (機器人渥德) at world tile (0x10, 6) before placing the cast and
  * re-aiming the camera via fd2_setup_chars_and_camera_for_intro. It then runs
  * five post-battle dialog pages interleaved with cutscene events 0x4D..0x50.
- * Two of the pages are chosen dynamically from which of the five 寶箱 (treasure
- * boxes) the party opened, recorded in tile_event_consumed_flags[0xC] (value
- * 0..4): the first dialog uses page (flag + 5) and the third uses page
- * (flag + 8); pages 7, 10 and 11 are fixed. Finishes by saving the runtime
- * char templates and advancing current_chapter_id by one. No char is added in
- * the handler -- 機器人渥德 joins via an FDFIELD event; this handler only
- * positions it.
+ * Two of the pages depend on whether 渥德 joined: byte 0xC of the event state
+ * buffer is 1 once fd2_chapter_event_handler_3d__ch26_ward_recruit has added
+ * him (0x357DB) and 0 otherwise, so the first dialog shows page 5 or 6
+ * (byte + 5) and the third page 8 or 9 (byte + 8); pages 7, 10 and 11 are
+ * fixed. Finishes by saving the runtime char templates and advancing
+ * current_chapter_id by one. No char is added here; this handler only
+ * positions 渥德.
  *
  * Walkthrough SOT: chapters/chapter_26.md
  * ---------------------------------------------------------------- */

@@ -616,47 +616,44 @@ void fd2_chapter_event_handler_3c__ch26_ai_ctrl(uint32 stepping_char_id)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_event_handler_3d__ch26_ward_recruit @ 0x356B7  (0 direct callers)
+ * fd2_chapter_event_handler_3d__ch26_ward_recruit @ 0x356B7  (no direct call; via table)
  *
- * Invoked via per-event handler table @ 0x51B91, dispatch idx 0x3D. Triggered
- * in chapter 26 as tile-step event_type 0x01 (ch26 tile-step slot 2). Category:
- * char_recruit (item-gated permanent party recruit). The former '_pickup' name
- * was inverted: the handler CONSUMES key item 0xD0 and recruits char 0x1F (渥德);
- * it does not pick anything up, and it collided with the genuine ch26 item-pickup
- * handler 0x3A. Dispatch-table signature is 1-arg cdecl (the stepping char id
- * under the tile-step ABI, read from [ESP+0x4]).
+ * Chapter 26: 渥德 joins the party when a unit carrying ITEM_CONTROL_CORE
+ * finishes an action standing on the event tile.
  *
- * First-time only (tile_event_consumed_flags[0xC] == 0): load the stepping
- * char's portrait, then check whether that char is carrying key item 0xD0.
- *   - NOT carrying it: show the "you don't have it" dialog (page 2), paint the
- *     portrait, wait for input, slide the status screen back out, and return
- *     WITHOUT consuming the tile event (it may be retried later).
- *   - Carrying it: consume the item (remove its inventory slot), show dialog
- *     page 3, wait, slide out, then play the 59-frame FDOTHER.DAT[0x2D] cinematic
- *     (blit each frame to the 0xABCE4 VGA target, 2 BIOS ticks per frame), free
- *     the sprite, mark the tile event consumed (flags[0xC] = 1), tick the
- *     tile-event animations, reload the chapter portraits, spawn the joining
- *     char id 0x1F from base+growth, and show the full-screen dialog page 4.
+ * Runs as ch26 step_events[2] (tile event 3, trigger
+ * TILE_EVENT_TRIGGER_ACTION), idx 0x3D of the per-event handler table at
+ * 0x51B91 (entry 0x51C85): fd2_check_tile_event_post_action latches it and
+ * the action loop then calls it. stepping_char_id is the table's uniform
+ * argument, the runtime_char index of the unit that acted.
  *
- * The dialog render target differs by page: 0xA951F for the in-frame portrait
- * dialogs (pages 2, 3) and 0xA0000 for the final full-screen page 4. The blit
- * loop runs over [0, 0x3B) = 59 frames.
+ * Byte 0xC of the event state buffer (data_fd2_field_map_tile_event_consumed_flags_ptr)
+ * records that 渥德 has joined: nothing happens once it is set, and
+ * fd2_chapter_26_end adds it to its two chosen dialog pages.
+ *
+ * The unit's speaker portrait opens first. Without ITEM_CONTROL_CORE it
+ * shows chapter page 2 and returns without setting the byte, so the event
+ * can fire again. With the item it removes that inventory slot, shows
+ * page 3, then plays the joining scene: the 0x3B sprites of
+ * FDOTHER_WARD_JOIN_ANIM drawn in turn, 2 BIOS ticks apart. Afterwards it
+ * sets the byte, places spawn group 1, adds CHAR_WARD to the roster and
+ * shows page 4 over the whole screen.
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_3d__ch26_ward_recruit(uint32 stepping_char_id)
 {
-    uint32 slot;
-    uint32 sprite_atlas;
-    uint32 frame_idx;
+    int slot;
+    uint32 join_anim;
+    int frame;
 
-    if (*(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0xC) != 0) {
+    if (data_fd2_field_map_tile_event_consumed_flags_ptr[0xC] != 0) {
         return;
     }
 
     fd2_dialog_open_speaker_portrait(
         (uint32)data_fd2_battle_runtime_char_array_ptr[stepping_char_id].form_id);
 
-    slot = (uint32)fd2_find_inventory_slot_with_item(stepping_char_id, ITEM_CONTROL_CORE);
-    if (slot == (uint32)INVENTORY_SLOT_NOT_FOUND) {
+    slot = fd2_find_inventory_slot_with_item(stepping_char_id, ITEM_CONTROL_CORE);
+    if (slot == INVENTORY_SLOT_NOT_FOUND) {
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 2,
                                  PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119), SCREEN_PITCH,
                                  DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
@@ -673,15 +670,16 @@ void fd2_chapter_event_handler_3d__ch26_ward_recruit(uint32 stepping_char_id)
     fd2_wait_for_input_dialog_with_blink(0);
     fd2_close_battle_dialog_with_slide_out();
 
-    sprite_atlas = fd2_load_dat_resource(
+    join_anim = fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdother_dat, 0, FDOTHER_WARD_JOIN_ANIM);
-    for (frame_idx = 0; (int)frame_idx < 0x3B; frame_idx = frame_idx + 1) {
-        fd2_blit_indexed_sprite(sprite_atlas, frame_idx, PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 0x24, 0x97), SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+    for (frame = 0; frame < 0x3B; frame++) {
+        fd2_blit_indexed_sprite(join_anim, frame, PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 0x24, 0x97),
+                                SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
         fd2_wait_n_bios_ticks(2);
     }
-    free((void *)sprite_atlas);
+    free((void *)join_anim);
 
-    *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0xC) = 1;
+    data_fd2_field_map_tile_event_consumed_flags_ptr[0xC] = 1;
     fd2_tick_tile_event_animations();
     fd2_load_chapter_portraits_and_dump_tmp(1);
     fd2_init_runtime_char_from_base_growth(CHAR_WARD);
