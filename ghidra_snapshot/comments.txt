@@ -15279,23 +15279,29 @@ Stack frame 0x28 (__CHK). No params.
 Class-3 shared tail consumer: 2nd dialog page borrowed from fd2_chapter_event_handler_04 @ 0x343FA (alt_18).
 
 === 00034716 [PLATE]
-Chapter event handler idx 0x13 @ table 0x51B91.  LIVE (ch5) -- reached via the
-FDFIELD kill-drop path (not a turn-event/tile-step hook; hook-only scans
-mislabeled it unref/cut): ch5 char_spawn_record[5] = 卡特那 (the boss,
-enemy_data 49, char_id 0x75, lv8) carries pickup_kind=2 param=0x13, so when
-卡特那 falls fd2_collect_pending_death_drops + fd2_process_battle_drop_entries
-dispatch consequence[0x13](killer_idx).
+fd2_chapter_event_handler_13__ch5_boss_defeat @ 0x34716
+  (0 direct callers; dispatch table @ 0x51B91, entry @ 0x51BDD)
 
-卡特那-defeat / bandit-rout beat:
-  fd2_set_combat_aux_block_byte_d_low4_for_char_range(7, 0x24, 7)
-        -- set AI mode 7 (charge_dash) for chars 0x07..0x24 (the enemy ranks rout)
-  fd2_display_dialog_scene(current_chapter_text, page 8, ...)
-        -- 0x75 "..我居然就這樣被一群小鬼打敗了，我不甘心" (卡特那's defeat line)
-  scan chars 0x07..0x24; if ANY still alive:
-    fd2_display_dialog_scene(current_chapter_text, page 0xB, ...)
-        -- 0x60 "糟啦！首領被打倒了！快逃啊！" (a bandit calls the retreat)
-  (the alive-scan loop walks all 30 chars with no early break)
-Stack frame 0x30 (__CHK). arg = killer_idx (unused by body).
+Entry 0x13 of data_fd2_chapter_event_handler_table. Chapter 5 reaches it
+through a kill drop, not through a turn-event or step-event hook: the
+chapter 5 char spawn record of KATNA (enemy_data 49, char_id 0x75, the
+bandit leader) carries drop kind DROP_EVENT with param 0x13, so
+fd2_process_battle_drop_entries calls this handler when KATNA dies. The
+handler does not read its argument.
+
+Effect: set the AI class of runtime_char slots 7..0x24 to
+AI_CLASS_ESCAPE_AT_TILE (the bandits run for their exit tile), show
+dialog page 8 (KATNA's defeat line), then check the same slots; if any of
+them is still alive, show dialog page 0xB (a bandit calling the retreat).
+
+The alive scan has no early exit: it visits every slot and sets the flag
+again for each live one, as the original does (0x34764-0x3477B).
+
+The flag is tested as == 1 (CMP EAX,0x1 @ 0x34781), and the second
+dialog call passes the flag register itself as its last argument
+(PUSH EAX @ 0x34786); writing the test as != 0 gives TEST EAX,EAX and a
+separate PUSH 1. The flag only ever holds 0 or 1, so both forms behave
+the same.
 
 === 000347b1 [PLATE]
 fd2_chapter_event_handler_14__ch6_dialog @ 0x347B1
