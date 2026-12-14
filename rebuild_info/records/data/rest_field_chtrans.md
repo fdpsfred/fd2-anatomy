@@ -242,7 +242,7 @@ src/ 的修改只新增 enum、把字面值換成同值的常數或常數運算�
 | --- | --- | --- |
 | D:00013692:1 | CUTSCENE_SCRIPT_HEADER_SIZE | 0x13692 LEA EBP,[EAX+0x1]：越過腳本開頭的群組數 byte（0x13687 讀它） |
 | I:000136a7:1 | CUTSCENE_PAIR_SIZE | 0x136A7 ADD EBP,0x2：讀過一對的角色索引（0x1369A）與方向（0x136A1）後前進一對 |
-| I:000136bc:1 | CUTSCENE_GROUP_NO_WALK | 群組模式 byte 的位元 7：成立時不走格 |
+| I:000136bc:1 | (int)CUTSCENE_GROUP_NO_WALK | 群組模式 byte 的位元 7：成立時不走格 |
 | I:000136c7:1 | CUTSCENE_GROUP_FRAMES_MASK | 群組模式 byte 的低 7 位元：0 是抬高重畫，否則是轉向後的停留畫格數 |
 | D:00013730:1 | CUTSCENE_LIFT_ROWS * WORK_AREA_PITCH | 0x13730 LEA EBX,[EDI-0x1560]：抬高重畫時被點名的角色往上畫 12 列（12 × 0x1C8），0x13736 寫回工作區指標、0x13753 還原；處理 object2_00053a49 與 base_work_area_geometry 交來的事項 |
 | I:00013857:1 | CUTSCENE_GROUP_HEADER_SIZE | 群組標頭（模式 byte、對數）的長度 |

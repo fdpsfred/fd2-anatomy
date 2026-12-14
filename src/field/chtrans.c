@@ -11,136 +11,160 @@
 /* ----------------------------------------------------------------
  * fd2_cutscene_event_trigger @ 0x1366A  (51 callers)
  *
- * Interpret a per-chapter cutscene byte-script (selected by event_id)
- * to drive runtime-char walk-animation sequences.
+ * Plays the cutscene script event_id (fd2_get_cutscene_event_script): a
+ * sequence of groups that walk, turn or lift runtime chars of the battle.
+ * No return value; ends by compositing one frame with the palette cycle
+ * animation skipped.
  *
- * Script byte-stream:
- *   [n_groups: u8]
- *   per group:
- *     [walk_count_or_flags: u8]  bit7 = special mode; low7 = walk-step count
- *     [step_count: u8]           number of chars moving simultaneously (<= 32)
- *     [pairs * step_count]:      byte char_idx, byte dir
- *       dir: 0 = south (+y), 1 = west (-x), 2 = north (-y), 3 = east (+x)
+ * Script bytes (enum cutscene_script_layout):
+ *   group count;
+ *   per group: a mode byte (enum cutscene_group_mode), a pair count, then
+ *   that many pairs of a runtime_char index and a facing (enum facing).
+ * The pairs are copied to two 32-entry frame arrays without checking the
+ * count, so a count above 32 would overwrite other locals; the scripts have
+ * at most 29 pairs in a group.
  *
- * Three modes by bit7 of walk_count_or_flags:
- *   bit7 == 0           : normal 6-frame walk, low7 repeats, commits position.
- *   bit7 == 1, low7 == 0: sprite-refresh blit pass.
- *   bit7 == 1, low7 != 0: facing-only / camera hold for low7 composites.
+ * Mode byte, bit 7 set (no walking), low 7 bits:
+ *   0: one lifted redraw. Wait 1 BIOS tick, draw the tile map into the work
+ *      area, paint every living runtime char, the chars named by the pairs
+ *      turned to their facing and CUTSCENE_LIFT_ROWS rows higher, redraw
+ *      the terrain over them, copy the battle view to the screen, wait 2
+ *      ticks and composite a normal frame.
+ *   n: turn the named chars, then hold n frames (composite, 1 tick each).
+ * Mode byte, bit 7 clear: the named chars walk mode tiles together. Each
+ * tile takes WALK_STEP_FRAME_COUNT walk phases of 1 tick; every phase
+ * plays the footstep of the first pair's char (read even when the count is
+ * 0) and sets the facing and walk phase of every named char. A facing of
+ * FACING_DOWN, FACING_LEFT or FACING_RIGHT moves the char one tile that
+ * way after the last phase; any other value moves it up.
+ *
+ * While data_fd2_chapter_cutscene_event_state is neither 0 nor
+ * VGA_DAC_LEVEL_COUNT, each walk phase raises it by 1 and applies it as
+ * the brightness subtracted from the whole palette, so the screen darkens
+ * by one level per phase and stays black from VGA_DAC_LEVEL_COUNT on.
+ * The keyboard buffer is drained after every frame.
+ *
+ * The original ends in the epilogue it shares with
+ * fd2_title_attract_and_main_menu (0x13994).
  * ---------------------------------------------------------------- */
 void fd2_cutscene_event_trigger(uint32 event_id)
 {
-    uint8 *script_ptr;
-    uint8 *pPair;
-    uint8 n_groups;
-    uint8 walk_count_or_flags;
-    uint8 step_count;
-    uint8 group_iter;
-    uint8 walk_repeat_iter;
-    uint8 frame_iter;
-    uint8 step_iter;
-    uint8 dir;
-    uint8 step_chars[32];
-    uint8 step_dirs[32];
-    runtime_char *pChar;
-    int member_iter;
-    int saved_buf;
+    uint8 *script;
+    uint8 *cursor;
+    uint8 *saved_work_area;
+    runtime_char *unit;
+    int member;
+    int facing;
+    uint8 group_count;
+    uint8 group;
+    uint8 mode;
+    uint8 pair_count;
+    uint8 pair;
+    uint8 tile;
+    uint8 phase;
+    uint8 pair_facings[32];
+    uint8 pair_chars[32];
 
-    script_ptr = fd2_get_cutscene_event_script((int)event_id);
-    n_groups = script_ptr[0];
-    pPair = script_ptr + CUTSCENE_SCRIPT_HEADER_SIZE;
-
-    for (group_iter = 0; group_iter < n_groups; group_iter++) {
-        walk_count_or_flags = pPair[0];
-        step_count = pPair[1];
-        pPair += CUTSCENE_GROUP_HEADER_SIZE;
-
-        for (step_iter = 0; step_iter < step_count; step_iter++) {
-            step_chars[step_iter] = pPair[0];
-            step_dirs[step_iter] = pPair[1];
-            pPair += CUTSCENE_PAIR_SIZE;
+    script = fd2_get_cutscene_event_script((int)event_id);
+    group_count = script[0];
+    for (group = 0, cursor = script + CUTSCENE_SCRIPT_HEADER_SIZE;
+         group < group_count; group++) {
+        mode = cursor[0];
+        pair_count = cursor[1];
+        cursor += CUTSCENE_GROUP_HEADER_SIZE;
+        for (pair = 0; pair < pair_count; pair++) {
+            pair_chars[pair] = cursor[0];
+            pair_facings[pair] = cursor[1];
+            cursor += CUTSCENE_PAIR_SIZE;
         }
 
-        if ((walk_count_or_flags & CUTSCENE_GROUP_NO_WALK) == 0) {
-            for (walk_repeat_iter = 0; walk_repeat_iter < walk_count_or_flags;
-                 walk_repeat_iter++) {
-                for (frame_iter = 1; frame_iter < (int)(WALK_STEP_FRAME_COUNT + 1); frame_iter++) {
-                    fd2_tick_walk_step_footstep_sfx((uint32)step_chars[0]);
-                    for (step_iter = 0; step_iter < step_count; step_iter++) {
-                        pChar = data_fd2_battle_runtime_char_array_ptr +
-                                step_chars[step_iter];
-                        pChar->facing = step_dirs[step_iter];
-                        pChar->walk_phase = frame_iter;
+        if (mode & (int)CUTSCENE_GROUP_NO_WALK) {
+            mode &= CUTSCENE_GROUP_FRAMES_MASK;
+            if (mode == 0) {
+                /* Lifted redraw. */
+                fd2_wait_n_bios_ticks(1);
+                fd2_composite_battle_tile_map(
+                    (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
+                    WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
+                    data_fd2_battle_view_window_origin_x,
+                    data_fd2_battle_view_window_origin_y);
+                saved_work_area = data_fd2_graphics_work_area_ptr;
+                for (member = 0; member < data_fd2_battle_runtime_char_count; member++) {
+                    /* Two statements: &array[member] changes the register
+                     * use of this and the later pair loops (0x13762-0x13774,
+                     * 0x137CE-0x137FA). */
+                    unit = data_fd2_battle_runtime_char_array_ptr;
+                    unit += member;
+                    for (pair = 0; pair < pair_count; pair++) {
+                        if (member == pair_chars[pair]) {
+                            /* The painter draws relative to the work area
+                             * pointer: moving it up lifts the char. */
+                            data_fd2_graphics_work_area_ptr =
+                                saved_work_area - CUTSCENE_LIFT_ROWS * WORK_AREA_PITCH;
+                            unit->facing = pair_facings[pair];
+                        }
                     }
-                    if (data_fd2_chapter_cutscene_event_state == 0 ||
-                        data_fd2_chapter_cutscene_event_state == VGA_DAC_LEVEL_COUNT) {
-                        fd2_composite_battle_frame(0);
-                    } else {
+                    if (!(unit->flags & (int)CHARFLAG_DEAD)) {
+                        fd2_paint_char_sprite_at_world_pos((uint32)member);
+                    }
+                    data_fd2_graphics_work_area_ptr = saved_work_area;
+                }
+                fd2_redraw_terrain_tiles_under_chars();
+                fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
+                    (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
+                    WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
+                fd2_wait_n_bios_ticks(2);
+                fd2_composite_battle_frame(0);
+                fd2_clear_keyboard_buffer();
+            } else {
+                /* Turn, then hold mode frames. */
+                for (pair = 0; pair < pair_count; pair++) {
+                    data_fd2_battle_runtime_char_array_ptr[pair_chars[pair]].facing =
+                        pair_facings[pair];
+                }
+                for (pair = 0; pair < mode; pair++) {
+                    fd2_composite_battle_frame(0);
+                    fd2_wait_n_bios_ticks(1);
+                    fd2_clear_keyboard_buffer();
+                }
+            }
+        } else {
+            /* Walk mode tiles. */
+            for (tile = 0; tile < mode; tile++) {
+                for (phase = 1; phase < (int)(WALK_STEP_FRAME_COUNT + 1); phase++) {
+                    fd2_tick_walk_step_footstep_sfx((uint32)pair_chars[0]);
+                    for (pair = 0; pair < pair_count; pair++) {
+                        unit = &data_fd2_battle_runtime_char_array_ptr[pair_chars[pair]];
+                        unit->facing = pair_facings[pair];
+                        unit->walk_phase = phase;
+                    }
+                    /* Darkening block first, as in the original (0x138B8-0x138EF). */
+                    if (data_fd2_chapter_cutscene_event_state != 0
+                        && data_fd2_chapter_cutscene_event_state != VGA_DAC_LEVEL_COUNT) {
                         data_fd2_chapter_cutscene_event_state++;
                         fd2_composite_battle_frame(1);
                         fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX,
-                            data_fd2_chapter_cutscene_event_state);
+                                                  data_fd2_chapter_cutscene_event_state);
+                    } else {
+                        fd2_composite_battle_frame(0);
                     }
                     fd2_wait_n_bios_ticks(1);
                     fd2_clear_keyboard_buffer();
                 }
-                for (step_iter = 0; step_iter < step_count; step_iter++) {
-                    pChar = data_fd2_battle_runtime_char_array_ptr +
-                            step_chars[step_iter];
-                    dir = step_dirs[step_iter];
-                    if (dir == FACING_DOWN) {
-                        pChar->pos_y++;
-                    } else if (dir == FACING_LEFT) {
-                        pChar->pos_x--;
-                    } else if (dir == FACING_RIGHT) {
-                        pChar->pos_x++;
+                for (pair = 0; pair < pair_count; pair++) {
+                    unit = &data_fd2_battle_runtime_char_array_ptr[pair_chars[pair]];
+                    facing = pair_facings[pair];
+                    if (facing == FACING_DOWN) {
+                        unit->pos_y++;
+                    } else if (facing == FACING_LEFT) {
+                        unit->pos_x--;
+                    } else if (facing == FACING_RIGHT) {
+                        unit->pos_x++;
                     } else {
-                        pChar->pos_y--;
+                        unit->pos_y--;
                     }
-                    pChar->walk_phase = 0;
+                    unit->walk_phase = 0;
                 }
-            }
-        } else if ((walk_count_or_flags & CUTSCENE_GROUP_FRAMES_MASK) == 0) {
-            fd2_wait_n_bios_ticks(1);
-            fd2_composite_battle_tile_map(
-                (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
-                WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
-                data_fd2_battle_view_window_origin_x,
-                data_fd2_battle_view_window_origin_y);
-            saved_buf = (int)data_fd2_graphics_work_area_ptr;
-            for (member_iter = 0;
-                 member_iter < (int)data_fd2_battle_runtime_char_count;
-                 member_iter++) {
-                data_fd2_graphics_work_area_ptr = (uint8 *)saved_buf;
-                pChar = data_fd2_battle_runtime_char_array_ptr + member_iter;
-                for (step_iter = 0; step_iter < step_count; step_iter++) {
-                    if ((uint32)member_iter == step_chars[step_iter]) {
-                        data_fd2_graphics_work_area_ptr =
-                            (uint8 *)(saved_buf - CUTSCENE_LIFT_ROWS * WORK_AREA_PITCH);
-                        pChar->facing = step_dirs[step_iter];
-                    }
-                }
-                if ((pChar->flags & CHARFLAG_DEAD) == 0) {
-                    fd2_paint_char_sprite_at_world_pos((uint32)member_iter);
-                }
-                data_fd2_graphics_work_area_ptr = (uint8 *)saved_buf;
-            }
-            fd2_redraw_terrain_tiles_under_chars();
-            fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
-                (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
-                WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
-            fd2_wait_n_bios_ticks(2);
-            fd2_composite_battle_frame(0);
-            fd2_clear_keyboard_buffer();
-        } else {
-            for (step_iter = 0; step_iter < step_count; step_iter++) {
-                data_fd2_battle_runtime_char_array_ptr[step_chars[step_iter]]
-                    .facing = step_dirs[step_iter];
-            }
-            for (step_iter = 0; step_iter < (int)(walk_count_or_flags & CUTSCENE_GROUP_FRAMES_MASK);
-                 step_iter++) {
-                fd2_composite_battle_frame(0);
-                fd2_wait_n_bios_ticks(1);
-                fd2_clear_keyboard_buffer();
             }
         }
     }

@@ -1,11 +1,6 @@
 /*
- * aniend.c — GAME CLEAR ending cutscene + post-game clear-record menu.
- *
- * The post-victory lifecycle screen: plays the multi-phase ending cinematic
- * (title splash, mid ANI, vertical credit scroll with scripted SFX/palette
- * swaps, red fade-out), reveals the clear-status panel, reads FD2.SAV to
- * decide whether the menu has 2 or 3 options, then runs the up/down/commit
- * menu loop and returns the chosen index.
+ * aniend.c -- title attract sequence and main menu, game-over screen,
+ * chapter-21 hidden stage unlock cinematic and the game ending.
  */
 
 #include "fd2.h"
@@ -17,91 +12,106 @@
 /* ----------------------------------------------------------------
  * fd2_title_attract_and_main_menu @ 0x1F894  (1 caller)
  *
- * Title-screen attract cinematic + main menu. Despite the "ending" art it
- * draws from, this is the top-level menu screen, not a post-clear-only path.
+ * Plays the title attract sequence, then runs the title main menu and
+ * returns the chosen option, a value of enum title_menu_choice. The only
+ * caller, fd2_main_menu_dispatcher (0x25EC8), calls it each time the game
+ * returns to the title.
  *
- * Sole caller: fd2_main_menu_dispatcher @ 0x25EBB, called
- * UNCONDITIONALLY at the top of the dispatcher (call site 0x25EC8) on every
- * return to the top level. Its EAX return selects the dispatcher branch:
- *   0 -> NEW GAME ; 1 -> CONTINUE (save-slot loader) ; 2 -> continue an
- *   already-completed game (full engine reload). The 3rd option only appears
- *   when FD2.SAV holds a finished save (Phase 8).
+ * Steps, in the original's order:
+ *   1. Copy data_fd2_animation_title_attract_flash_trigger_rows to the
+ *      frame and load the sound bank FDOTHER_TITLE_SFX_BANK.
+ *   2. Title splash: draw FDOTHER_TITLE_SPLASH_IMAGE under a black palette,
+ *      fade in, hold 31 BIOS ticks, fade to black.
+ *   3. ANI_TITLE_ATTRACT with FDOTHER_ATTRACT_ANI_PALETTE; a key ends it.
+ *   4. Stack the ATTRACT_SCROLL_SEGMENT_COUNT images from
+ *      FDOTHER_ATTRACT_SCROLL_SEGMENTS on into one panel buffer and give
+ *      data_fd2_battle_runtime_char_array_ptr a new two-entry block (freed
+ *      first when set; not used here).
+ *   5. Scroll the panel one row per 30 ms from ATTRACT_SCROLL_START_ROW up
+ *      to row 0 (1 s more at row 0); the first row fades in. At six rows a
+ *      cinematic is inserted: ANI.DAT animations at rows 0x19, 0x14A, 0xD2
+ *      and 0x6E, after which the current screenful is drawn again and the
+ *      scroll palette fades back in, and full-screen images at rows 0x1C2
+ *      and 0xA. At each row of the trigger table it plays sound 0 and
+ *      swaps in FDOTHER_ATTRACT_FLASH_PALETTE, switching back to
+ *      FDOTHER_ATTRACT_SCROLL_PALETTE ATTRACT_FLASH_HOLD_ROWS rows later.
+ *      A key ends the scroll.
+ *   6. Blend the palette into solid red (0x3F, 0, 0), free the panel and
+ *      the image buffer.
+ *   7. Menu panel: play ANI_TITLE_MENU_REVEAL, then draw sprite 0 of
+ *      FDOTHER_TITLE_MENU_SPRITES under a white palette (sound 3) and blend
+ *      the palette from pale blue-white (0x38, 0x3C, 0x3F) back to its own
+ *      colours.
+ *   8. Option count: 1 (TITLE_MENU_NEW_GAME). When FD2.SAV opens and its
+ *      checksum is right, 2 (TITLE_MENU_LOAD_SLOT), and 3
+ *      (TITLE_MENU_LOAD_BATTLE_SAVE) when the chapter_id of its battle save
+ *      (the state written by the field menu save command) is not
+ *      SAVE_SLOT_EMPTY.
+ *   9. Menu loop (INT 16h, waits for a key): Up and Down move the
+ *      selection with wrap-around (sound 2); Enter, Space, keypad Enter or
+ *      Insert confirm it (sound 1).
+ *  10. Blink the confirmed option 4 times, fade to black, clear the screen,
+ *      stop the sound bank and free the buffers.
+ * The buffers of steps 4 and 8 are used without checking malloc's result.
  *
- * Phases (see plate @ 0x1F894 for full per-address breakdown):
- *   1  Setup: copy ending_music_trigger_frames[15] to stack.
- *   2  Title splash: FDOTHER.DAT[0x4A] sprite + [0x4C] palette, fade in/out.
- *   3  Mid ANI: ANI sequence 3, palette FDOTHER.DAT[0x63].
- *   4  Build 234KB scroll panel from FDOTHER.DAT[0x45..0x49] (5 segments).
- *   5  Scroll credits down from row 0x217..0; scripted cinematic inserts +
- *      music_trigger_frames-driven SFX/palette swaps; early-skip on keypress.
- *   6  Red-tint fade to black.
- *   7  Clear-status panel: FDOTHER.DAT[7] sprite + [8] palette, zoom-in ANI.
- *   8  FD2.SAV read: decrypt + checksum; if ok menu_options=2, and if
- *      current_chapter_id (save[0x30C5]) != 0xFF then menu_options=3.
- *   9  Menu loop: INT 16h key read; up/down move cursor (wrap), Enter/Space/
- *      0xE0/0x52 commit.
- *  10  Commit highlight blink (4x).
- *  11  Cleanup; tail-jumps the shared epilogue -> returns active_idx_var.
- *
- * Returns: final menu selection (0..menu_options-1).
- *
- * NOTE: the decompiler tracks the [0x53A65] global (data_fd2_vga_palette_data_ptr)
- * as a stale local ("frame_buf"); every such site is the palette-data global,
- * which is both passed as the load buffer and assigned the load result.
+ * The original ends in the epilogue it shares with
+ * fd2_cutscene_event_trigger (JMP 0x13994).
  * ---------------------------------------------------------------- */
 int /* enum title_menu_choice */ fd2_title_attract_and_main_menu(void)
 {
+    /* Frame copy of the trigger table. Copied as a structure so that it
+     * is one REP MOVSD of 15 dwords as in the original (0x1F8C8-0x1F8D4);
+     * memcpy is a call, an element loop a loop. */
+    typedef struct {
+        int32 rows[sizeof(data_fd2_animation_title_attract_flash_trigger_rows) / sizeof(int32)];
+    } flash_row_table;
+    FILE *fp;
     uint8 *sfx_bank;
-    uint8 *scroll_segment_buf;   /* title sprite reused as 5-segment loader buf */
-    uint8 *panel_buf;            /* 234KB assembled vertical-scroll image       */
-    uint8 *ptr_00;               /* clear-status panel sprite sheet             */
+    uint8 *image;           /* title splash image, then each scroll segment */
+    uint8 *menu_sprites;
+    uint8 *panel;
+    uint8 *row_addr;        /* first byte of the scroll row i in the panel */
     uint8 *save_buf;
-    int music_trigger_frames[sizeof(data_fd2_animation_title_attract_flash_trigger_rows) / sizeof(int32)];
-    int menu_options;
-    int exit_flag;
-    int active_idx_var;
-    int next_idx;
+    save_battle_scalars *battle_save;
+    /* Segment index, scroll row, palette blend and blink count in turn:
+     * the original keeps all four in ESI (0x1FA1A, 0x1FA85, 0x1FC66,
+     * 0x1FD52, 0x1FEF0); separate variables move the scroll row to EBX. */
     int i;
-    int iVar4;
-    int uVar5;
-    uint32 row_offset;
-    uint32 checksum;
-    uint32 anim_idx;
-    uint32 ms_per_frame;
-    uint32 palette_idx_arg;
-    uint32 img_a;
-    uint32 img_b;
-    uint8 music_step;
-    uint8 music_idx;
-    int k;
+    int option_count;
+    int confirmed;
+    int selected;
+    int last_option;
+    int scan_code;
+    int flash_rows_elapsed;
+    uint8 next_flash;
+    flash_row_table flash;
 
-    menu_options = 1;
-    exit_flag = 0;
-    music_step = ATTRACT_FLASH_HOLD_ROWS + 1;   /* no flash in progress */
-    music_idx = 0;
-    active_idx_var = 0;
+    option_count = 1;
+    confirmed = 0;
+    selected = 0;
+    menu_sprites = 0;
+    flash_rows_elapsed = ATTRACT_FLASH_HOLD_ROWS + 1;   /* no flash in progress */
+    next_flash = 0;
+    flash = *(const flash_row_table *)data_fd2_animation_title_attract_flash_trigger_rows;
 
-    for (k = 0; k < (int)(sizeof(data_fd2_animation_title_attract_flash_trigger_rows) / sizeof(int32)); k++) {
-        music_trigger_frames[k] = data_fd2_animation_title_attract_flash_trigger_rows[k];
-    }
-
-    /* Phase 2 -- title splash */
     sfx_bank = (uint8 *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdother_dat, 0, FDOTHER_TITLE_SFX_BANK);
+
+    /* Title splash. */
     memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
     data_fd2_vga_palette_data_ptr = (vga_dac_color *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdother_dat,
         (uint32)data_fd2_vga_palette_data_ptr, FDOTHER_TITLE_SPLASH_PALETTE);
     fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, VGA_DAC_LEVEL_COUNT);
-    scroll_segment_buf = (uint8 *)fd2_load_dat_resource(
+    image = (uint8 *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdother_dat, 0, FDOTHER_TITLE_SPLASH_IMAGE);
-    fd2_rle_blit_sprite((uint32)scroll_segment_buf, 0, 0, SCREEN_BASE, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+    fd2_rle_blit_sprite((uint32)image, 0, 0, SCREEN_BASE, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
     fd2_play_palette_fade_in();
     fd2_wait_n_bios_ticks(1);
     fd2_wait_n_bios_ticks(0x1E);
     fd2_play_palette_fade_to_black();
 
-    /* Phase 3 -- mid ANI */
+    /* Attract animation. */
     data_fd2_vga_palette_data_ptr = (vga_dac_color *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdother_dat,
         (uint32)data_fd2_vga_palette_data_ptr, FDOTHER_ATTRACT_ANI_PALETTE);
@@ -110,20 +120,20 @@ int /* enum title_menu_choice */ fd2_title_attract_and_main_menu(void)
     fd2_play_ani_file_animation_sequence(ANI_TITLE_ATTRACT, 0x5A, 1);
     fd2_play_palette_fade_to_black();
 
-    /* Phase 4 -- build scrollable panel */
+    /* Scroll panel. */
     memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
     data_fd2_vga_palette_data_ptr = (vga_dac_color *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdother_dat,
         (uint32)data_fd2_vga_palette_data_ptr, FDOTHER_ATTRACT_SCROLL_PALETTE);
     fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, VGA_DAC_LEVEL_COUNT);
-    panel_buf = (uint8 *)malloc(ATTRACT_SCROLL_SEGMENT_COUNT * ATTRACT_SCROLL_SEGMENT_ROWS * SCREEN_PITCH);
-    memset(panel_buf, 0, ATTRACT_SCROLL_SEGMENT_COUNT * ATTRACT_SCROLL_SEGMENT_ROWS * SCREEN_PITCH);
-    for (iVar4 = 0; iVar4 < (int)ATTRACT_SCROLL_SEGMENT_COUNT; iVar4++) {
-        scroll_segment_buf = (uint8 *)fd2_load_dat_resource(
+    panel = (uint8 *)malloc(ATTRACT_SCROLL_SEGMENT_COUNT * ATTRACT_SCROLL_SEGMENT_ROWS * SCREEN_PITCH);
+    memset(panel, 0, ATTRACT_SCROLL_SEGMENT_COUNT * ATTRACT_SCROLL_SEGMENT_ROWS * SCREEN_PITCH);
+    for (i = 0; i < (int)ATTRACT_SCROLL_SEGMENT_COUNT; i++) {
+        image = (uint8 *)fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdother_dat,
-            (uint32)scroll_segment_buf, iVar4 + FDOTHER_ATTRACT_SCROLL_SEGMENTS);
-        fd2_rle_blit_sprite((uint32)scroll_segment_buf, 0, iVar4 * ATTRACT_SCROLL_SEGMENT_ROWS,
-                            (uint32)panel_buf, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+            (uint32)image, i + FDOTHER_ATTRACT_SCROLL_SEGMENTS);
+        fd2_rle_blit_sprite((uint32)image, 0, i * ATTRACT_SCROLL_SEGMENT_ROWS,
+                            (uint32)panel, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
     }
     fd2_clear_keyboard_buffer();
     if (data_fd2_battle_runtime_char_array_ptr != (runtime_char *)0) {
@@ -131,95 +141,77 @@ int /* enum title_menu_choice */ fd2_title_attract_and_main_menu(void)
     }
     data_fd2_battle_runtime_char_array_ptr = (runtime_char *)malloc(2 * RUNTIME_CHAR_SIZE);
 
-    /* Phase 5 -- scrolling-credit countdown */
-    for (iVar4 = ATTRACT_SCROLL_START_ROW; iVar4 >= 0; iVar4--) {
-        fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH,
-                           (uint32)panel_buf + (uint32)(iVar4 * 0x140),
+    /* Scroll. */
+    for (i = ATTRACT_SCROLL_START_ROW; i >= 0; i--) {
+        fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)(panel + i * SCREEN_PITCH),
                            SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
-        if (iVar4 == ATTRACT_SCROLL_START_ROW) {
+        if (i == ATTRACT_SCROLL_START_ROW) {
             fd2_play_palette_fade_in();
         }
-        row_offset = (uint32)(iVar4 * 0x140);
-        if (iVar4 == 0x19) {
-            palette_idx_arg = FDOTHER_BASE_PALETTE;
-            ms_per_frame = 0xF;
-            anim_idx = ANI_HIDDEN_STAGE_UNLOCK;
-            fd2_load_and_fade_in_cinematic_image(anim_idx, ms_per_frame, palette_idx_arg);
-            fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)panel_buf + row_offset,
+        row_addr = panel + i * SCREEN_PITCH;
+        if (i == 0x19) {
+            fd2_load_and_fade_in_cinematic_image(ANI_HIDDEN_STAGE_UNLOCK, 0xF, FDOTHER_BASE_PALETTE);
+            fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)row_addr,
                                SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
             data_fd2_vga_palette_data_ptr = (vga_dac_color *)fd2_load_dat_resource(
                 (uint32)data_fd2_string_resource_filename_fdother_dat,
                 (uint32)data_fd2_vga_palette_data_ptr, FDOTHER_ATTRACT_SCROLL_PALETTE);
             fd2_play_palette_fade_in();
-        } else {
-            if (iVar4 == 0x14A) {
-                fd2_play_palette_fade_to_black();
-                fd2_load_and_fade_in_cinematic_image(ANI_ATTRACT_INSERT_1_PART_1, 0x5A, FDOTHER_ATTRACT_ANI_PALETTE);
-                palette_idx_arg = FDOTHER_BASE_PALETTE;
-                ms_per_frame = 0x32;
-                anim_idx = ANI_ATTRACT_INSERT_1_PART_2;
-                fd2_load_and_fade_in_cinematic_image(anim_idx, ms_per_frame, palette_idx_arg);
-                fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)panel_buf + row_offset,
-                                   SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
-                data_fd2_vga_palette_data_ptr = (vga_dac_color *)fd2_load_dat_resource(
-                    (uint32)data_fd2_string_resource_filename_fdother_dat,
-                    (uint32)data_fd2_vga_palette_data_ptr, FDOTHER_ATTRACT_SCROLL_PALETTE);
-                fd2_play_palette_fade_in();
-            } else if (iVar4 == 0xD2) {
-                fd2_play_palette_fade_to_black();
-                fd2_load_and_fade_in_cinematic_image(ANI_ATTRACT_INSERT_2_PART_1, 0x5A, FDOTHER_ATTRACT_ANI_PALETTE);
-                palette_idx_arg = FDOTHER_BASE_PALETTE;
-                ms_per_frame = 0x32;
-                anim_idx = ANI_ATTRACT_INSERT_2_PART_2;
-                fd2_load_and_fade_in_cinematic_image(anim_idx, ms_per_frame, palette_idx_arg);
-                fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)panel_buf + row_offset,
-                                   SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
-                data_fd2_vga_palette_data_ptr = (vga_dac_color *)fd2_load_dat_resource(
-                    (uint32)data_fd2_string_resource_filename_fdother_dat,
-                    (uint32)data_fd2_vga_palette_data_ptr, FDOTHER_ATTRACT_SCROLL_PALETTE);
-                fd2_play_palette_fade_in();
-            } else if (iVar4 == 0x6E) {
-                fd2_play_palette_fade_to_black();
-                palette_idx_arg = FDOTHER_ATTRACT_ANI_PALETTE;
-                ms_per_frame = 0x5A;
-                anim_idx = ANI_ATTRACT_INSERT_3;
-                fd2_load_and_fade_in_cinematic_image(anim_idx, ms_per_frame, palette_idx_arg);
-                fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)panel_buf + row_offset,
-                                   SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
-                data_fd2_vga_palette_data_ptr = (vga_dac_color *)fd2_load_dat_resource(
-                    (uint32)data_fd2_string_resource_filename_fdother_dat,
-                    (uint32)data_fd2_vga_palette_data_ptr, FDOTHER_ATTRACT_SCROLL_PALETTE);
-                fd2_play_palette_fade_in();
-            } else if (iVar4 == 0x1C2) {
-                img_b = FDOTHER_ATTRACT_ANI_PALETTE;
-                img_a = FDOTHER_ATTRACT_OPENING_IMAGE;
-                fd2_display_cinematic_image_with_fade(img_a, img_b,
-                                                      (uint32)panel_buf, iVar4);
-            } else if (iVar4 == 10) {
-                img_b = FDOTHER_TITLE_SPLASH_PALETTE;
-                img_a = FDOTHER_ATTRACT_CLOSING_IMAGE;
-                fd2_display_cinematic_image_with_fade(img_a, img_b,
-                                                      (uint32)panel_buf, iVar4);
-            }
+        } else if (i == 0x14A) {
+            fd2_play_palette_fade_to_black();
+            fd2_load_and_fade_in_cinematic_image(ANI_ATTRACT_INSERT_1_PART_1, 0x5A, FDOTHER_ATTRACT_ANI_PALETTE);
+            fd2_load_and_fade_in_cinematic_image(ANI_ATTRACT_INSERT_1_PART_2, 0x32, FDOTHER_BASE_PALETTE);
+            fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)row_addr,
+                               SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
+            data_fd2_vga_palette_data_ptr = (vga_dac_color *)fd2_load_dat_resource(
+                (uint32)data_fd2_string_resource_filename_fdother_dat,
+                (uint32)data_fd2_vga_palette_data_ptr, FDOTHER_ATTRACT_SCROLL_PALETTE);
+            fd2_play_palette_fade_in();
+        } else if (i == 0xD2) {
+            fd2_play_palette_fade_to_black();
+            fd2_load_and_fade_in_cinematic_image(ANI_ATTRACT_INSERT_2_PART_1, 0x5A, FDOTHER_ATTRACT_ANI_PALETTE);
+            fd2_load_and_fade_in_cinematic_image(ANI_ATTRACT_INSERT_2_PART_2, 0x32, FDOTHER_BASE_PALETTE);
+            fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)row_addr,
+                               SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
+            data_fd2_vga_palette_data_ptr = (vga_dac_color *)fd2_load_dat_resource(
+                (uint32)data_fd2_string_resource_filename_fdother_dat,
+                (uint32)data_fd2_vga_palette_data_ptr, FDOTHER_ATTRACT_SCROLL_PALETTE);
+            fd2_play_palette_fade_in();
+        } else if (i == 0x6E) {
+            fd2_play_palette_fade_to_black();
+            fd2_load_and_fade_in_cinematic_image(ANI_ATTRACT_INSERT_3, 0x5A, FDOTHER_ATTRACT_ANI_PALETTE);
+            fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)row_addr,
+                               SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
+            data_fd2_vga_palette_data_ptr = (vga_dac_color *)fd2_load_dat_resource(
+                (uint32)data_fd2_string_resource_filename_fdother_dat,
+                (uint32)data_fd2_vga_palette_data_ptr, FDOTHER_ATTRACT_SCROLL_PALETTE);
+            fd2_play_palette_fade_in();
+        } else if (i == 0x1C2) {
+            fd2_display_cinematic_image_with_fade(FDOTHER_ATTRACT_OPENING_IMAGE,
+                FDOTHER_ATTRACT_ANI_PALETTE, (uint32)panel, i);
+        } else if (i == 0xA) {
+            fd2_display_cinematic_image_with_fade(FDOTHER_ATTRACT_CLOSING_IMAGE,
+                FDOTHER_TITLE_SPLASH_PALETTE, (uint32)panel, i);
         }
-        if (iVar4 == music_trigger_frames[music_idx]) {
-            music_step = 0;
+
+        if (i == flash.rows[next_flash]) {
+            flash_rows_elapsed = 0;
             fd2_play_sfx_with_handle((uint32)sfx_bank, 0, 1);
             data_fd2_vga_palette_data_ptr = (vga_dac_color *)fd2_load_dat_resource(
                 (uint32)data_fd2_string_resource_filename_fdother_dat,
                 (uint32)data_fd2_vga_palette_data_ptr, FDOTHER_ATTRACT_FLASH_PALETTE);
             fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, 0);
-            music_idx = music_idx + 1;
+            next_flash++;
         }
-        if (music_step == ATTRACT_FLASH_HOLD_ROWS) {
+        if (flash_rows_elapsed == ATTRACT_FLASH_HOLD_ROWS) {
             data_fd2_vga_palette_data_ptr = (vga_dac_color *)fd2_load_dat_resource(
                 (uint32)data_fd2_string_resource_filename_fdother_dat,
                 (uint32)data_fd2_vga_palette_data_ptr, FDOTHER_ATTRACT_SCROLL_PALETTE);
             fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, 0);
         }
-        music_step = music_step + 1;
+        flash_rows_elapsed++;
         delay(0x1E);
-        if (iVar4 == 0) {
+        if (i == 0) {
             delay(1000);
         }
         if (fd2_check_keyboard_buffer_nonempty() != 0) {
@@ -227,19 +219,20 @@ int /* enum title_menu_choice */ fd2_title_attract_and_main_menu(void)
         }
     }
 
-    /* Phase 6 -- wash the screen from the scroll palette into solid red */
-    for (uVar5 = PALETTE_BLEND_FULL; uVar5 >= 0; uVar5--) {
-        fd2_interpolate_palette_range_toward_color(0, VGA_DAC_LAST_INDEX, (uint32)uVar5, 0x3F, 0, 0);
+    /* Blend into solid red. */
+    for (i = PALETTE_BLEND_FULL; i >= 0; i--) {
+        fd2_interpolate_palette_range_toward_color(0, VGA_DAC_LAST_INDEX, (uint32)i, 0x3F, 0, 0);
         delay(8);
     }
     delay(100);
     fd2_clear_keyboard_buffer();
-    free(panel_buf);
-    free(scroll_segment_buf);
+    free(panel);
+    free(image);
 
-    /* Phase 7 -- clear-status panel reveal */
-    ptr_00 = (uint8 *)fd2_load_dat_resource(
-        (uint32)data_fd2_string_resource_filename_fdother_dat, 0, FDOTHER_TITLE_MENU_SPRITES);
+    /* Menu panel. */
+    menu_sprites = (uint8 *)fd2_load_dat_resource(
+        (uint32)data_fd2_string_resource_filename_fdother_dat, (uint32)menu_sprites,
+        FDOTHER_TITLE_MENU_SPRITES);
     data_fd2_vga_palette_data_ptr = (vga_dac_color *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdother_dat,
         (uint32)data_fd2_vga_palette_data_ptr, FDOTHER_TITLE_MENU_PALETTE);
@@ -248,85 +241,82 @@ int /* enum title_menu_choice */ fd2_title_attract_and_main_menu(void)
     fd2_play_ani_file_animation_sequence(ANI_TITLE_MENU_REVEAL, 0xF, 1);
     fd2_play_sfx_sample_from_bank((uint32)sfx_bank, 3, 1);
     fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, VGA_DAC_LEVEL_COUNT);
-    fd2_blit_indexed_sprite_rle(SCREEN_BASE, SCREEN_PITCH, (uint32)ptr_00, 0);
-    for (uVar5 = 0; uVar5 < (int)PALETTE_BLEND_FULL + 1; uVar5++) {
-        fd2_interpolate_palette_range_toward_color(0, VGA_DAC_LAST_INDEX, (uint32)uVar5, 0x38, 0x3C, 0x3F);
+    fd2_blit_indexed_sprite_rle(SCREEN_BASE, SCREEN_PITCH, (uint32)menu_sprites, 0);
+    for (i = 0; i <= (int)PALETTE_BLEND_FULL; i++) {
+        fd2_interpolate_palette_range_toward_color(0, VGA_DAC_LAST_INDEX, (uint32)i, 0x38, 0x3C, 0x3F);
         delay(8);
     }
     fd2_clear_keyboard_buffer();
 
-    /* Phase 8 -- FD2.SAV read for completion check */
-    save_buf = (uint8 *)fopen("FD2.SAV", "rb");
-    if (save_buf != (uint8 *)0) {
-        FILE *fp;
-        fp = (FILE *)save_buf;
+    /* Option count from FD2.SAV. */
+    fp = fopen("FD2.SAV", "rb");
+    if (fp != (FILE *)0) {
         save_buf = (uint8 *)malloc(SAVE_FILE_SIZE);
         fread(save_buf, 1, SAVE_FILE_SIZE, fp);
         fclose(fp);
         fd2_save_crypt_buffer((uint32)save_buf, SAVE_FILE_SIZE);
-        checksum = fd2_save_compute_checksum((uint32)save_buf, SAVE_FILE_SIZE);
-        if (checksum == *(uint32 *)(save_buf + SAVE_FILE_CHECKSUM_OFFSET)) {
-            menu_options = 2;
-            /* chapter byte of the field-menu state block; SAVE_SLOT_EMPTY when never written */
-            if (((save_battle_state *)save_buf)->scalars.chapter_id != SAVE_SLOT_EMPTY) {
-                menu_options = 3;
+        battle_save = &((save_battle_state *)save_buf)->scalars;
+        if (fd2_save_compute_checksum((uint32)save_buf, SAVE_FILE_SIZE)
+            == *(uint32 *)(save_buf + SAVE_FILE_CHECKSUM_OFFSET)) {
+            option_count = 2;
+            if (battle_save->chapter_id != SAVE_SLOT_EMPTY) {
+                option_count = 3;
             }
         }
         free(save_buf);
     }
 
-    /* Phase 9 -- 3/2-option menu loop.
-       active_idx_var (the EBP state register) is mutated in place by each
-       arrow branch; the commit branch sets exit_flag. The middle arg
-       0xFFFFFFFF passed in Phase 10 is the "no highlight" sentinel. */
-    fd2_render_title_menu_options((uint32)ptr_00, 0, menu_options);
-    while (exit_flag == 0) {
-        fd2_render_title_menu_options((uint32)ptr_00, active_idx_var, menu_options);
+    /* Menu loop. */
+    fd2_render_title_menu_options((uint32)menu_sprites, selected, option_count);
+    while (confirmed == 0) {
+        fd2_render_title_menu_options((uint32)menu_sprites, selected, option_count);
 #ifdef FD2_REPLAY
         fd2_replay_pump();   /* non-polling read: ensure a scripted key is ready */
 #endif
         data_fd2_input_key_input_mode = BIOS_KBD_READ_EXTENDED_KEY;
         int386(INT_BIOS_KEYBOARD, (union REGS *)&data_fd2_input_last_key_pressed,
-                     (union REGS *)&data_fd2_input_last_key_pressed);
-        next_idx = menu_options - 1;
-        if (data_fd2_input_key_input_mode == SCANCODE_UP) {
+               (union REGS *)&data_fd2_input_last_key_pressed);
+        /* INT 16h returns the scan code in AH (data_fd2_input_key_input_mode)
+         * and the ASCII code in AL (data_fd2_input_last_key_pressed). */
+        scan_code = data_fd2_input_key_input_mode;
+        last_option = option_count - 1;
+        if (scan_code == SCANCODE_UP) {
             fd2_play_sfx_with_handle((uint32)sfx_bank, 2, 1);
-            if (active_idx_var != 0) {
-                active_idx_var = active_idx_var - 1;
+            if (selected == 0) {
+                selected = last_option;
             } else {
-                active_idx_var = next_idx;
+                selected--;
             }
-        } else if (data_fd2_input_key_input_mode == SCANCODE_DOWN) {
+        } else if (scan_code == SCANCODE_DOWN) {
             fd2_play_sfx_with_handle((uint32)sfx_bank, 2, 1);
-            if (active_idx_var == next_idx) {
-                active_idx_var = active_idx_var ^ next_idx;
+            if (selected == last_option) {
+                selected ^= last_option;   /* 0: XOR EBP,EBX at 0x1FEA8 */
             } else {
-                active_idx_var = active_idx_var + 1;
+                selected++;
             }
         } else if (data_fd2_input_last_key_pressed == '\r'
                    || data_fd2_input_last_key_pressed == ' '
-                   || data_fd2_input_key_input_mode == SCANCODE_KEYPAD_ENTER
-                   || data_fd2_input_key_input_mode == SCANCODE_INSERT) {
+                   || scan_code == SCANCODE_KEYPAD_ENTER
+                   || scan_code == SCANCODE_INSERT) {
             fd2_play_sfx_with_handle((uint32)sfx_bank, 1, 1);
-            exit_flag = 1;
+            confirmed = 1;
         }
     }
 
-    /* Phase 10 -- commit highlight blink */
+    /* Blink the confirmed option. */
     for (i = 0; i < 4; i++) {
-        fd2_render_title_menu_options((uint32)ptr_00, TITLE_MENU_NO_HIGHLIGHT, menu_options);
+        fd2_render_title_menu_options((uint32)menu_sprites, TITLE_MENU_NO_HIGHLIGHT, option_count);
         delay(0x50);
-        fd2_render_title_menu_options((uint32)ptr_00, active_idx_var, menu_options);
+        fd2_render_title_menu_options((uint32)menu_sprites, selected, option_count);
         delay(0x50);
     }
 
-    /* Phase 11 -- cleanup + tail */
     fd2_play_palette_fade_to_black();
     memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
-    free(ptr_00);
+    free(menu_sprites);
     fd2_play_sfx_with_handle((uint32)sfx_bank, SFX_STOP, 1);
     free(sfx_bank);
-    return active_idx_var;
+    return selected;
 }
 
 /* ----------------------------------------------------------------
@@ -717,9 +707,9 @@ void fd2_play_game_ending_cinematic(void)
  * party member with the pose show, the portrait, the name, the job and the
  * character's epilogue.
  *   - Loads the CH30_ENDING_MAP battle data and sets the dialog portrait
- *     blit offset to row 10, column 8.
- *   - Draws text page ENDING_TEXT_FAREWELL_NARRATION into a 700-row
- *     workspace and scrolls it up one row per tick for 500 ticks. The
+ *     blit offset to i 10, column 8.
+ *   - Draws text page ENDING_TEXT_FAREWELL_NARRATION into a 700-i
+ *     workspace and scrolls it up one i per tick for 500 ticks. The
  *     palette darkens by 1 every 5 ticks during the first 200 ticks (down
  *     to 0) and brightens by 1 every 5 ticks after tick 300.
  *   - Draws the FDOTHER_CH30_ENDING_BACKDROP image into the backdrop buffer

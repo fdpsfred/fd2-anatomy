@@ -1592,7 +1592,7 @@ enum facing {
 | I:0001359e:1 | TEAM_PLAYER |  |
 | M:000135a3:R | runtime_char.status_turns[STATUS_PARALYSIS] |  |
 | M:0001373f:W | runtime_char.facing |  |
-| I:00013744:1 | CHARFLAG_DEAD |  |
+| I:00013744:1 | (int)CHARFLAG_DEAD |  |
 | M:00013744:R | runtime_char.flags |  |
 | M:000137e6:W | runtime_char.facing |  |
 | M:0001389a:W | runtime_char.facing |  |
