@@ -1796,7 +1796,7 @@
     var Stack[-0x14]:4 | /uint | level_mod
     var Stack[-0x18]:4 | /undefined4 | ap_fild_tmp
     var Stack[-0x1c]:4 | /undefined4 | bonus
-0002282f | 0x37 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_spell_12_dp_boost(int caster_unit_id, int n_targets, byte * target_id_array)
+0002282f | 0x37 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_spell_12_dp_boost(int caster, int target_count, uchar * target_indices)
 00022866 | 0xfa | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_dp_boost_spell(int caster_unit_id, int num_targets, uchar * target_id_array)
     var EAX:4 | /undefined4 | rng_draw
     var EBP:4 | /undefined4 | iter
