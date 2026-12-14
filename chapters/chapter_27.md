@@ -117,7 +117,7 @@
 - `fd2_display_dialog_scene(page=0xC)`（穿插在第 1 次與第 2 次 overbright 之間）
 - 其餘 5 次 `fd2_palette_overbright_settle_step_loop`：(0x50,4)+500ms / (0x50,3)+250ms / (0x50,2)+100ms / (0x50,2)+50ms / (0x50,2)（additive over-bright 白閃後 settle 回 base palette，非黑屏；真正黑屏在下一行的 memset 0）
 - `fd2_cast_screen_wide_spell_with_fade`（大範圍）
-- 500ms wait + `memset(0xA0000, 0xFF, 64000)`（白屏）+ `fd2_play_palette_fade_to_black` + `memset(0xA0000, 0, 64000)`（黑屏）
+- 500ms wait + `memset(0xA0000, 0xFF, 64000)`（整個畫面填成色盤第 0xFF 格）+ `fd2_play_palette_fade_to_black` + `memset(0xA0000, 0, 64000)`（黑屏）
 - `fd2_save_runtime_char_to_template` + `current_chapter_id += 1`
 - `fd2_restore_all_chars_full_hp_mp`
 - `return` ← 正常 return 進入 chapter 28

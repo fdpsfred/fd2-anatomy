@@ -362,6 +362,21 @@ class Dry(unittest.TestCase):
             self.assertIn("不改 src/", pr)
             self.assertIn("status=failed", pr)
 
+    def test_header_change_that_cannot_stand_alone_goes_through_the_unit(self):
+        # Removing the prototype of a function src/ still defines fails the mainline build, and a header
+        # change that changes code has gates to pass: the reviewer only commits the request record, which
+        # authorizes the unit to make the change in its worktree, and the rewriter may then change the header.
+        o = run_wf(data(2), {"plan": "x", "concurrency": 1, "milestone": 0, "dry": {"request": ["u1"]}})["r"]
+        review = [pr for lb, pr in o["prompts"] if lb.startswith("審核請求 ")]
+        rewrite = [pr for lb, pr in o["prompts"] if lb.startswith("改寫 ")]
+        self.assertTrue(review and rewrite)
+        for pr in review:
+            self.assertIn("不能單獨在主線成立", pr)
+            self.assertIn("授權提出的單位在自己的 worktree", pr)
+        for pr in rewrite:
+            self.assertIn("已通過的請求紀錄", pr)
+            self.assertIn("明文授權", pr)
+
 
 if __name__ == "__main__":
     unittest.main()

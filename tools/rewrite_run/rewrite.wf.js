@@ -138,7 +138,7 @@ ${note ? `\n**這次是續做**：${note}\n` : ''}${REVISIT[u.unit] ? `\n**問�
 ${COMMON}
 - 只在自己的 worktree 工作：沒有就執行 \`python tools/rewrite_run/merge_queue.py worktree add --unit ${u.unit}\`（印出路徑），之後所有改動、建置、測試、commit 都在那裡。不碰主工作目錄。worktree 已經存在時，先在主工作目錄執行 \`python tools/rewrite_run/merge_queue.py worktree procs --unit ${u.unit}\`：它列出命令列指到這個 worktree、還在執行的行程（前一位改寫者以獨立 process 啟動的建置或測試會在他停止後繼續跑，鎖住檔案，這時 rebase 會在中途失敗、留下混著主線檔案的工作目錄）；結束碼不是 0 就等那些行程自己結束再查一次，不要強制結束。結束碼 0 之後把 worktree 接上主線最新的 commit（\`git rebase main\`），工具與關卡文件才是最新的。回傳任何 status 之前同樣以這個指令確認結束碼 0：自己啟動的行程都結束了才回傳。
 - 不改 Ghidra：這一步只用唯讀的 MCP 呼叫；Ghidra 的修改在合併後由 Ghidra 對齊佇列做。
-- 不自行新增或改動全域詞彙（header 的型別、欄位、常數、全域名稱）：需要時把請求全文放在回傳的 request，回傳 status=request 後停下（這個單位會暫停，審核通過後再派你續做）。
+- 不自行新增或改動全域詞彙（header 的型別、欄位、常數、全域名稱、函式原型）：需要時把請求全文放在回傳的 request，回傳 status=request 後停下（這個單位會暫停，審核通過後再派你續做）。例外只有一種：已通過的請求紀錄（rebuild_info/records/requests/）明文授權這個單位在 worktree 一併做的 header 改動，照紀錄列出的範圍做，與連帶的 src/ 改動一起走關卡。
 
 先讀：工作包 ${PK}/${u.unit}.md（後續事項、殘留提醒、第 1 階段 note、專有名詞出現位置、資料物件設計紀錄）、rebuild_info/verification.md「改動 src/ 後的驗證關卡」、.scratch/src-ghidra-refine/issues/10-execution-orchestration.md 第 7 節、rebuild_info/records/_index.md 的 review/ 一節、成員的 rebuild_info/records/functions/ 與 classify/ 紀錄、rebuild_info/original_compiler.md「原版的指令對應的寫法」、rebuild_info/src_conventions.md「列舉、旗標與常數」。
 
@@ -183,7 +183,7 @@ ${r.text}
 
 ${COMMON}
 - 依 rebuild_info/records/_index.md「requests/」一節把請求寫成 rebuild_info/records/requests/<下一個編號>-<主題>.md（編號接在現有最大編號後），獨立讀 asm 審核。
-- 通過：在主工作目錄改 header（與資料物件紀錄）；改名以 \`python tools/rewrite_run/rename.py 舊名 新名\` 轉錄到 src/、紀錄、名單與 Ghidra（你在 Ghidra 對齊佇列的時段內，同一時間只有你改 Ghidra），建置與 rollcall 通過後存檔 Ghidra、以 tools/ghidra_snapshot/ 匯出快照，連同請求紀錄與 rename.py 寫的改名紀錄（.scratch/src-ghidra-refine-run/phase3_renames.tsv）一起 commit。改了名的遊戲函式逐一放進回傳的 renames（每項「舊名 新名」）：單位的名稱不跟著改，但派工用的成員名單要跟上。意義被推翻時（一個名稱、參數、欄位或常數先前的說法被 asm 證明是錯的），受影響的不只呼叫點與使用點：別的函式的標頭與註解也會沿用舊說法。以 Grep 搜尋 src/ 全部的標頭與註解、rebuild_info/records/ 與知識庫中沿用舊說法的每一處（舊說法的每一種寫法都搜，不只被改掉的那個識別字），逐一讀過，確認說的是同一件事才算。知識庫與不屬於任何函式的檔由你在這次的 commit 改正；屬於某個函式的（它的標頭、函式內的註解、它的紀錄）歸那個函式的單位。這些單位不論改寫、合併了沒有，全部放進 redo，並在 message 給使用者白話摘要；全部記進問題帳本，已完成的單位兩條佇列才會讓它再走一次，還沒改寫的單位工作包才帶得到：\`python tools/rewrite_run/problems.py add --text "<翻案的內容與依據，以及每一處的檔名、行號與所屬函式>" --found ${r.unit}\`（印出編號 N），再 \`python tools/rewrite_run/problems.py fix --n N --commit <你改 header 的 commit>\` 與 \`python tools/rewrite_run/problems.py revisit --n N --units <單位,單位>\`。
+- 通過：在主工作目錄改 header（與資料物件紀錄）。header 的改動不能單獨在主線成立時（單獨改會讓建置失敗，例如刪除一個 src/ 仍有定義的函式原型；或它會改到 code／data、要走關卡）不在主線改：只寫請求紀錄並 commit，在紀錄中逐項列出授權提出的單位在自己的 worktree 一併做的 header 與 src/ 改動，message 也寫明；改名以 \`python tools/rewrite_run/rename.py 舊名 新名\` 轉錄到 src/、紀錄、名單與 Ghidra（你在 Ghidra 對齊佇列的時段內，同一時間只有你改 Ghidra），建置與 rollcall 通過後存檔 Ghidra、以 tools/ghidra_snapshot/ 匯出快照，連同請求紀錄與 rename.py 寫的改名紀錄（.scratch/src-ghidra-refine-run/phase3_renames.tsv）一起 commit。改了名的遊戲函式逐一放進回傳的 renames（每項「舊名 新名」）：單位的名稱不跟著改，但派工用的成員名單要跟上。意義被推翻時（一個名稱、參數、欄位或常數先前的說法被 asm 證明是錯的），受影響的不只呼叫點與使用點：別的函式的標頭與註解也會沿用舊說法。以 Grep 搜尋 src/ 全部的標頭與註解、rebuild_info/records/ 與知識庫中沿用舊說法的每一處（舊說法的每一種寫法都搜，不只被改掉的那個識別字），逐一讀過，確認說的是同一件事才算。知識庫與不屬於任何函式的檔由你在這次的 commit 改正；屬於某個函式的（它的標頭、函式內的註解、它的紀錄）歸那個函式的單位。這些單位不論改寫、合併了沒有，全部放進 redo，並在 message 給使用者白話摘要；全部記進問題帳本，已完成的單位兩條佇列才會讓它再走一次，還沒改寫的單位工作包才帶得到：\`python tools/rewrite_run/problems.py add --text "<翻案的內容與依據，以及每一處的檔名、行號與所屬函式>" --found ${r.unit}\`（印出編號 N），再 \`python tools/rewrite_run/problems.py fix --n N --commit <你改 header 的 commit>\` 與 \`python tools/rewrite_run/problems.py revisit --n N --units <單位,單位>\`。
 - 退回：在請求紀錄寫明理由並 commit。
 回傳 status=approved 或 rejected。`
 }

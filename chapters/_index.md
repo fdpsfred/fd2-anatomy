@@ -35,7 +35,7 @@ index（非 char_id），實際對應角色隨章而異，詳見各章檔與下�
 | 19 | `fd2_chapter_19_20_21_init_shared @ 0x33674`（三章共用） | `fd2_chapter_19_end @ 0x23E39` | `fd2_chapter_19_post_action @ 0x20926`（gated lose char[0x40]） |
 | 20 | （共用 init） | `fd2_chapter_20_end @ 0x23E74`（646 B） | `fd2_chapter_20_post_action @ 0x20957`（多陣營：殲滅敵組 = 勝、char[0]/[0x34] 或 NPC 組全滅 = 敗） |
 | 21 | （共用 init） | `fd2_chapter_21_end @ 0x240FA`（572 B） | `fd2_chapter_21_post_action @ 0x20A51`（char[0x10]/[0x11]） |
-| 22 | `fd2_chapter_22_init @ 0x3367E` | `fd2_chapter_22_end @ 0x244B6`（白屏 fade-to-black） | `fd2_chapter_22_27_28_post_action_shared @ 0x20A87`（char[1]） |
+| 22 | `fd2_chapter_22_init @ 0x3367E` | `fd2_chapter_22_end @ 0x244B6`（全螢幕填色後 fade-to-black） | `fd2_chapter_22_27_28_post_action_shared @ 0x20A87`（char[1]） |
 | 23 | `fd2_chapter_23_init @ 0x336A0`（548 B，最大） | `fd2_chapter_23_end @ 0x24754`（960 B，最大；Phase 2 mid-handler reload FDFIELD.DAT 0x45 切第二戰場） | `fd2_chapter_23_post_action @ 0x20AAF`（保護 0/1/0x10/0x11 + 殺 boss[0x12] = 勝） |
 | 24 | `fd2_chapter_24_init @ 0x338C4` | `fd2_chapter_24_end @ 0x24C1E`（text-scroll cinematic） | default |
 | 25 | `fd2_chapter_25_init @ 0x3396A` | `fd2_chapter_25_end @ 0x24DF2` | `fd2_chapter_25_post_action @ 0x20B14`（char[0x10]） |
@@ -76,7 +76,7 @@ index（非 char_id），實際對應角色隨章而異，詳見各章檔與下�
 | 19 | 黑暗中的狙擊 | FDFIELD +0x40（巴拿羅西亞 turn-6） | 三章共用 init（ch19/20/21） |
 | 20 | 死亡般的沈寂 | end +25 +28（謝多 + 達克塞條件） | 達克塞：15 回合內結束（`data_fd2_battle_turn_counter < 16`） |
 | 21 | 亞述森林 | end +24 +23（希爾法 + 羅蘭） | 🔑 6 件收集 → item 100 天空之鑰 |
-| 22 | 遠古的呼喚 | FDFIELD（莎拉） | 白屏 fade-to-black 收尾（30 章唯一） |
+| 22 | 遠古的呼喚 | FDFIELD（莎拉） | 全螢幕填色後 fade-to-black 收尾（第 27 章好結局路徑有同樣的序列） |
 | 23 | 向天空之旅 | end +22（卡里斯，天空之鑰） +19（羅德曼條件） | 最大 init+end；章內 mid-handler reload 進第二戰場 |
 | 24 | 在天空的彼方 | （無） | init 4-stage camera；end text-scroll cinematic（30 章唯一） |
 | 25 | 火焰的審判 | end +26 +29（聖寇拉斯 + 亞齊梅吉） | init 4 連震 cutscene；亞齊梅吉在 save 後 init（不進 template） |
