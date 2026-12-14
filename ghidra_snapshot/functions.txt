@@ -1806,7 +1806,7 @@
     var Stack[-0x14]:4 | /uint | level_mod
     var Stack[-0x18]:4 | /undefined4 | dp_fild_tmp
     var Stack[-0x1c]:4 | /undefined4 | bonus
-00022960 | 0x37 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_spell_13_speed_boost(uint caster_unit_id, uint num_targets, byte * target_id_array)
+00022960 | 0x37 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_spell_13_speed_boost(uint caster, uint target_count, uchar * target_indices)
 00022997 | 0xee | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_speed_boost_spell(uint caster_idx, uint target_count, uint target_idx_array)
     var EAX:4 | /undefined4 | rng_value
     var EBP:4 | /undefined4 | i

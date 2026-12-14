@@ -7762,20 +7762,25 @@ The original has no end of its own: the loop exit (0x228B8) jumps into
 the tail of fd2_cast_ap_boost_spell at 0x2281B.
 
 === 00022960 [PLATE]
-spell_id 0x13 (風行術 / speed boost) dispatch wrapper. Resets the AoE target counter, deducts caster MP via cost-table index 0x13, then delegates to fd2_cast_speed_boost_spell (the speed-boost worker @ 0x22997 which applies the speed buff).
+fd2_cast_spell_13_speed_boost @ 0x22960
 
-Body (CHK(0x10), 13 inst, body 0x22960..0x22996 with explicit RET):
-  data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;
-  fd2_deduct_caster_mp(caster, 0x13);
-  fd2_cast_speed_boost_spell(caster, n_targets, target_id_array);
-  return;
+Handler of spell 0x13 (SPELL_HASTE, 風行術): deducts the MP from the
+caster and runs the hit/evade boost on the targets.
 
-Family: spell 0x11 (魔刃術, AP boost) / 0x12 (魔鎧術, DP boost) / 0x13 (風行術, speed boost, this one) are three DISTINCT buff spells, each delegating to its own stat-boost worker (NOT three "stages" of one spell -- the prior "stage_a/b/c" naming is structural-pattern only, misleading). Note: the 0x11/0x12 wrappers both charge MP via cost index 0x12, but this one charges via its own spell id 0x13.
+  caster          runtime_char index of the caster.
+  target_count    number of targets.
+  target_indices  byte array of the targets' runtime_char indices.
 
-Xref: 0x51D4D [DATA] = spell dispatch table @ 0x51D01 + 0x4C (entry index 0x13).
+Steps: empty the floating damage number queue (the boost appends one entry
+per target), deduct the MP from the caster (no check that the caster has
+enough), then hand all three arguments unchanged to
+fd2_cast_speed_boost_spell, which does everything else.
 
-Params: caster_unit_id, n_targets, target_id_array.
-System=battle (spell dispatch wrapper, delegates to speed boost worker).
+Unlike the 0x11 and 0x12 handlers, which both pass SPELL_MAGIC_ARMOR, this
+one passes its own spell id to fd2_deduct_caster_mp (PUSH 0x13 at 0x22974).
+
+No direct caller: reached only through entry 0x13 of
+data_fd2_battle_spell_handler_table.
 
 === 00022997 [PLATE]
 fd2_cast_speed_boost_spell @ 0x22997
