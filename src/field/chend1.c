@@ -177,40 +177,46 @@ void fd2_chapter_04_end(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_05_end @ 0x231F9  (0 direct callers; dispatched via the
- *   chapter-end handler pointer table @ 0x51DE9, slot @ 0x51DF9)
+ * fd2_chapter_05_end @ 0x231F9
  *
- * Chapter 5「塞拉村」end handler. Stages the recruit scene by copying the
- * chapter-5 end scene position tables (X / Y / facing, 7 bytes each @
- * 0x520CF / 0x520D6 / 0x520DD) into three on-stack char-placement blocks and
- * handing them to fd2_setup_chars_and_camera_for_intro (place chars 0..6,
- * extra char 0x29 at (0xC,8) facing 0, camera origin (6,4)). It then shows
- * the recruit dialog page 9, recruits char #10 (僧侶瑪琳) via
- * fd2_init_runtime_char_from_base_growth, persists the party's runtime-char
- * state to the template store, then advances the current-chapter id by 1.
+ * Closing scene of chapter 5 (CH05, 塞拉村). No parameters and no return
+ * value; reached only through entry CH05 of
+ * data_fd2_chapter_end_handler_table.
  *
- * Paired init handler: fd2_chapter_05_init @ 0x33049.
- * Post-action handler: fd2_check_battle_end_default_handler @ 0x205B4.
- * Walkthrough: chapters/chapter_05.md.
+ * Steps: copy the chapter's three end-scene tables (X, Y and facing of
+ * battlefield slots 0..6) onto the stack and stage the scene with
+ * fd2_setup_chars_and_camera_for_intro: slots 0..6 from the tables, slot
+ * 0x29 at tile (0xC, 8) facing down, view window and cursor at (6, 4).
+ * Then dialog page 9 of the chapter's own text (drawn straight to the
+ * screen, portrait blinking on); 瑪琳 (CHAR_MARIN) joins; write the
+ * battlefield units back into the party roster; advance the current
+ * chapter by one.
+ *
+ * Two tails of the original are shared by other chapter-end handlers,
+ * which jump into them: fd2_chapter_08_end (0x235B7) pushes its own char
+ * id and enters at the join call (0x2327D), and fd2_chapter_03_end
+ * (0x23160, 0x231B7) enters at the chapter increment (0x2328A). Each of
+ * those functions writes its tail out in full.
  * ---------------------------------------------------------------- */
 void fd2_chapter_05_end(void)
 {
-    uint8 recruit_block_a[7];
-    uint8 recruit_block_b[7];
-    uint8 recruit_block_c[7];
-    int i;
+    /* Each table is copied as one 7-byte block (MOVSD, MOVSW, MOVSB at
+     * 0x23211, 0x2321E, 0x23229), so the copies are struct assignments
+     * into byte arrays; struct locals instead of the arrays put the X and
+     * Y copies at each other's frame offsets (X is at ESP+0x10, 0x23208). */
+    struct scene_column { uint8 slot[7]; };
+    uint8 pos_x[7];
+    uint8 pos_y[7];
+    uint8 facing[7];
 
-    for (i = 0; i < 7; i++) {
-        recruit_block_a[i] = data_fd2_chapter_ch05_end_scene_char_pos_x_table[i];
-        recruit_block_b[i] = data_fd2_chapter_ch05_end_scene_char_pos_y_table[i];
-        recruit_block_c[i] = data_fd2_chapter_ch05_end_scene_char_facing_table[i];
-    }
+    *(struct scene_column *)pos_x = *(const struct scene_column *)data_fd2_chapter_ch05_end_scene_char_pos_x_table;
+    *(struct scene_column *)pos_y = *(const struct scene_column *)data_fd2_chapter_ch05_end_scene_char_pos_y_table;
+    *(struct scene_column *)facing = *(const struct scene_column *)data_fd2_chapter_ch05_end_scene_char_facing_table;
 
-    fd2_setup_chars_and_camera_for_intro(
-        (uint32)recruit_block_a, (uint32)recruit_block_b,
-        (uint32)recruit_block_c, 0, 6, 0x29, 0xc, 8, FACING_DOWN, 6, 4);
-    fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 9, SCREEN_BASE, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
-                             DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+    fd2_setup_chars_and_camera_for_intro((uint32)pos_x, (uint32)pos_y, (uint32)facing,
+                                         0, 6, 0x29, 0xc, 8, FACING_DOWN, 6, 4);
+    fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 9, SCREEN_BASE, SCREEN_PITCH,
+                             DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     fd2_init_runtime_char_from_base_growth(CHAR_MARIN);
     fd2_save_runtime_char_to_template();
     data_fd2_chapter_current_chapter_id = data_fd2_chapter_current_chapter_id + 1;
