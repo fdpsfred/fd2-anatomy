@@ -370,16 +370,33 @@ void fd2_cast_spell_11_ap_boost(
     fd2_cast_ap_boost_spell(caster, target_count, target_indices);
 }
 
-/* spell_id 0x12 (DP/defense boost, 魔鎧術): reset the AoE target counter, deduct
- * caster MP using cost-table index 0x12, then delegate to the DP-boost worker.
- * @ 0x2282F. Mirrors the 0x11 AP-boost wrapper; the DP-boost worker is shared
- * with the item-use path and the 破壞神 summon spell. */
+/* ----------------------------------------------------------------
+ * fd2_cast_spell_12_dp_boost @ 0x2282F
+ *
+ * Handler of spell 0x12 (SPELL_MAGIC_ARMOR, 魔鎧術): deducts the MP from the
+ * caster and runs the DP boost on the targets.
+ *
+ *   caster          runtime_char index of the caster.
+ *   target_count    number of targets.
+ *   target_indices  byte array of the targets' runtime_char indices.
+ *
+ * Steps: empty the floating damage number queue (the boost appends one entry
+ * per target), deduct the MP of this handler's own spell from the caster (no
+ * check that the caster has enough), then hand all three arguments unchanged
+ * to fd2_cast_dp_boost_spell, which does everything else. The same worker
+ * also serves the item effect USE_EFFECT_DP_UP and the summon 破壞神.
+ *
+ * No direct caller: reached only through entry 0x12 of
+ * data_fd2_battle_spell_handler_table (0x51D49), which is called at 0x1541F
+ * (fd2_execute_ai_offensive_spell) and 0x1D479
+ * (fd2_spell_selection_menu_main).
+ * ---------------------------------------------------------------- */
 void fd2_cast_spell_12_dp_boost(
-    int caster, int n_tgt, uint8 *tgt_arr)
+    int caster, int target_count, uint8 *target_indices)
 {
     data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;
     fd2_deduct_caster_mp(caster, SPELL_MAGIC_ARMOR);
-    fd2_cast_dp_boost_spell(caster, n_tgt, tgt_arr);
+    fd2_cast_dp_boost_spell(caster, target_count, target_indices);
 }
 
 /* spell_id 0x13 (speed boost, 風行術): reset the AoE target counter, deduct
