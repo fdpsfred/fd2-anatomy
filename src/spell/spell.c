@@ -497,32 +497,65 @@ void fd2_cast_spell_13_speed_boost(
     fd2_cast_speed_boost_spell(caster, target_count, (uint32)target_indices);
 }
 
-/* === Status effect family (id 0x14-0x15) === */
+/* === Status cure family (id 0x14-0x15) === */
 
-/* spell_id 0x14 (解毒術, cure-poison): dispatch-table entry @ 0x22A85
- * (table[0x14] @ 0x51D51). Forwards to the shared status-cure worker with
- * status byte offset 0x25 (runtime_char status_turns[STATUS_POISON]). Shares
- * its {push caster + call + cleanup} tail with the 0x15 sibling: that sibling
- * jumps into this body at 0x22A9B after pushing its own offset 0x26 / spell
- * id 0x15. */
+/* ----------------------------------------------------------------
+ * fd2_cast_spell_14_dispatch @ 0x22A85
+ *
+ * Handler of spell 0x14 (SPELL_CURE_POISON, 解毒術): cures poison on the
+ * targets.
+ *
+ *   caster          runtime_char index of the caster.
+ *   target_count    number of targets.
+ *   target_indices  byte array of the targets' runtime_char indices.
+ *
+ * Hands everything to fd2_apply_status_effect_with_anim, together with its
+ * own spell id and the offset of the poison status byte inside runtime_char
+ * (status_turns[STATUS_POISON], 0x25).
+ *
+ * The original's tail from 0x22A9B (push the caster, call, drop the five
+ * arguments, return) is shared with fd2_cast_spell_15_dispatch, which jumps
+ * into it.
+ *
+ * No direct caller: reached only through entry 0x14 of
+ * data_fd2_battle_spell_handler_table.
+ * ---------------------------------------------------------------- */
 void fd2_cast_spell_14_dispatch(
-    int caster, int n_tgt, uint8 *tgt_arr)
+    uint32 caster, uint32 target_count, uint8 *target_indices)
 {
-    fd2_apply_status_effect_with_anim(
-        caster, SPELL_CURE_POISON, n_tgt, (int)tgt_arr, (offsetof(runtime_char, status_turns) + STATUS_POISON));
+    /* fd2_apply_status_effect_with_anim takes the array address as a uint32;
+     * the original pushes the same dword unchanged (0x22A91). */
+    fd2_apply_status_effect_with_anim(caster, SPELL_CURE_POISON, target_count,
+        (uint32)target_indices,
+        (offsetof(runtime_char, status_turns) + STATUS_POISON));
 }
 
-/* spell_id 0x15 (祛麻術, cure-paralysis): dispatch-table entry @ 0x22BC6
- * (table[0x15] @ 0x51D55). Mirrors the 0x14 sibling, forwarding to the same
- * shared status-cure worker but with status byte offset 0x26 (runtime_char
- * status_turns[STATUS_PARALYSIS]; 0x14 passes 0x25). In the original binary
- * this entry tail-jumps into the 0x14 body to reuse its {push caster + call
- * worker + cleanup} tail. */
+/* ----------------------------------------------------------------
+ * fd2_cast_spell_15_dispatch @ 0x22BC6
+ *
+ * Handler of spell 0x15 (SPELL_CURE_PARALYSIS, 袪麻術): cures paralysis on
+ * the targets.
+ *
+ *   caster          runtime_char index of the caster.
+ *   target_count    number of targets.
+ *   target_indices  byte array of the targets' runtime_char indices.
+ *
+ * Same as fd2_cast_spell_14_dispatch with its own spell id and the offset of
+ * the paralysis status byte (status_turns[STATUS_PARALYSIS], 0x26). The
+ * original pushes the offset, the array, the count and the spell id, then
+ * jumps (0x22BDC) into the shared tail of fd2_cast_spell_14_dispatch
+ * (0x22A9B), which pushes the caster and makes the call.
+ *
+ * No direct caller: reached only through entry 0x15 of
+ * data_fd2_battle_spell_handler_table.
+ * ---------------------------------------------------------------- */
 void fd2_cast_spell_15_dispatch(
-    int caster, int n_tgt, uint8 *tgt_arr)
+    uint32 caster, uint32 target_count, uint8 *target_indices)
 {
-    fd2_apply_status_effect_with_anim(
-        caster, SPELL_CURE_PARALYSIS, n_tgt, (int)tgt_arr, (offsetof(runtime_char, status_turns) + STATUS_PARALYSIS));
+    /* The array address is passed on as a uint32, unchanged (0x22BD2). */
+    fd2_apply_status_effect_with_anim(caster, SPELL_CURE_PARALYSIS,
+        target_count, (uint32)target_indices,
+        (offsetof(runtime_char, status_turns) + STATUS_PARALYSIS));
 }
 
 /* === Status d1b family (id 0x16, 0x1A, 0x1B) === */
