@@ -426,7 +426,7 @@ ch28/29/30 以同型 state-machine-mutator handler 控制變身序列、final bo
 | 0x3A | `0x354FE` | `fd2_chapter_event_handler_3a__ch26_pickup` | item_pickup | ch26 | 5 |
 | 0x3B | `0x35641` | `fd2_chapter_event_handler_3b__ch26_ai_ctrl` | ai_setup | ch26 | 1 |
 | 0x3C | `0x35675` | `fd2_chapter_event_handler_3c__ch26_ai_ctrl` | ai_setup | ch26 | 1 |
-| 0x3D | `0x356B7` | `fd2_chapter_event_handler_3d__ch26_wode_recruit` | char_recruit | ch26 | 1 |
+| 0x3D | `0x356B7` | `fd2_chapter_event_handler_3d__ch26_ward_recruit` | char_recruit | ch26 | 1 |
 | 0x3E | `0x35898` | `fd2_chapter_event_handler_3e__ch27_dyn_turn_event` | state_machine_mutator | ch27 | 1 |
 | 0x3F | `0x358C7` | `fd2_chapter_event_handler_3f__ch27_portrait_cutscene` | portrait_cinematic | ch27 | 1 |
 | 0x40 | `0x358EA` | `fd2_chapter_event_handler_40__ch27_mech_defeat_seq` | state_machine_mutator | ch27 | 3 |

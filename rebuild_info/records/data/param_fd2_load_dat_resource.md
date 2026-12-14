@@ -43,7 +43,7 @@ fd2_load_dat_resource（0x111BA）第 3 個參數是 LLLLLL 封裝檔中的資�
 | `FDOTHER_CH22_BG_TOP` | 0x23 | CH22（chapter_id 0x15）兩層背景的上半，0x24 是下半：0x1070B `MOV BL,0x23` |
 | `FDOTHER_CH23_BG_TOP` | 0x28 | CH23（chapter_id 0x16）兩層背景的上半，0x29 是下半：0x10722 `MOV BL,0x28` |
 | `FDOTHER_CH24_BG` | 0x2A | CH24（chapter_id 0x17）的文字捲動背景：0x107D4 `CMP [0x53c03],0x17`，0x107EF-0x10804 載入後 0x1081B 畫進 0x53AFF 的緩衝區，0x1083D 呼叫 fd2_scroll_text_screen_up_by_lines |
-| `FDOTHER_WARD_JOIN_ANIM` | 0x2D | 渥德加入演出的精靈表：fd2_chapter_event_handler_3d__ch26_wode_recruit 0x35790-0x357A1 存 ESI，0x357B4-0x357B5 逐張交給 fd2_blit_indexed_sprite |
+| `FDOTHER_WARD_JOIN_ANIM` | 0x2D | 渥德加入演出的精靈表：fd2_chapter_event_handler_3d__ch26_ward_recruit 0x35790-0x357A1 存 ESI，0x357B4-0x357B5 逐張交給 fd2_blit_indexed_sprite |
 | `FDOTHER_CH28_BG_TOP` | 0x2E | CH28（chapter_id 0x1B）兩層背景的上半，0x2F 是下半：0x10734 `MOV BL,0x2e` |
 | `FDOTHER_ENDING_SPRITES` | 0x36 | fd2_play_game_ending_cinematic 的精靈表：0x2BD76-0x2BD89 存 EDI 與 EBP，之後交給 fd2_blit_indexed_sprite |
 | `FDOTHER_CH29_BG` | 0x37 | 章節背景，單張：chapter_id 0x1C、0x1D（CH29、CH30）時 0x1085C 推入，0x1085E-0x10871 載入到 0x53AFF |
@@ -71,7 +71,7 @@ fd2_load_dat_resource（0x111BA）第 3 個參數是 LLLLLL 封裝檔中的資�
 
 - 章節背景以 CH 編號命名（`GLOSSARY.md`「章號」：chapter_id 從 0 起算，比章號小 1）：0x106AE-0x1085A 比較的是 `data_fd2_chapter_current_chapter_id`（0x53C03）。同一張背景給多章用時以最小的章號命名，其餘寫在註解。
 - 第 1 階段說 0x10 是「兩層背景上半層的預設資源」；asm 中 BL 只在兩層背景路徑（chapter_id 0x11、0x15、0x16、0x1B）被讀，其中三章各自改寫，所以 0x10 實際只是 CH18 的上半層，名稱用 `FDOTHER_CH18_BG_TOP`。
-- fd2_play_chapter_21_hidden_stage_unlock_cinematic 與 fd2_chapter_event_handler_3d__ch26_wode_recruit 函式名中的數字是第幾章本單位沒有核對，常數名不帶章號：`FDOTHER_HIDDEN_STAGE_UNLOCK_ANIM`、`FDOTHER_WARD_JOIN_ANIM`（渥德依 `assets/proper_nouns.md` 是 `WARD`）。
+- fd2_play_chapter_21_hidden_stage_unlock_cinematic 與 fd2_chapter_event_handler_3d__ch26_ward_recruit 函式名中的數字是第幾章本單位沒有核對，常數名不帶章號：`FDOTHER_HIDDEN_STAGE_UNLOCK_ANIM`、`FDOTHER_WARD_JOIN_ANIM`（渥德依 `assets/proper_nouns.md` 是 `WARD`）。
 - 0x0C、0x1D、0x3F 是同一個選單依開場選單狀態換用的三張圖集；狀態 3 與 5 在遊戲中是哪一間店，asm 只有狀態值的比較，所以名稱以狀態值區分。
 - 0x58 有兩種用途（CH25 開場的地震音效、神雷術施法時的音效庫），名稱依 fd2_chapter_25_init 取 `FDOTHER_EARTHQUAKE_SFX_BANK`（已套用），另一用途寫在註解；法術音效庫表第 7 項直接寫這個常數，不另取一個同值的名稱。
 
@@ -191,7 +191,7 @@ followups.tsv 沒有線索。其他單位交給本單位的事項：
 - 給 rest_anim_aniend：fd2_title_attract_and_main_menu 以 `iVar4 + 0x45` 載入捲動長圖的五段（src/anim/aniend.c，FDOTHER.DAT 0x45～0x49），0x45 可加成 `enum fdother_resource` 的成員；fd2_play_final_chapter_30_ending 標頭把 TAI.DAT[3] 稱為 backdrop sprite（見「重大翻案」，0x2C584），改寫函式時更正。
 - 給 FDOTHER 編號表的持有單位：`data_fd2_battle_summon_spell_sfx_bank_index_table`（0x5255B）的元素是 FDOTHER.DAT 的資源編號，可用 `enum fdother_resource` 註明並補成員。
 - 給知識庫翻新：`resource_info/tai.md` 第 3 筆的用途、`resource_info/fdother.md`「其他 (default) 0x10」一列、0x07／0x0D 的用途描述（主選單面板、戰前選單與存讀檔圖集，見本紀錄的表）依本紀錄更正。
-- 給命名一致性檢查：fd2_chapter_event_handler_3d__ch26_wode_recruit 函式名的 wode 依 `assets/proper_nouns.md` 應為 ward（0x35790）。
+- 給命名一致性檢查：0x356B7 的函式名原本寫成 wode，依 `assets/proper_nouns.md` 應為 ward（0x35790），已由詞彙補充請求第 28 則改名為 `fd2_chapter_event_handler_3d__ch26_ward_recruit`。
 
 ## 套用
 

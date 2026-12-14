@@ -30,7 +30,7 @@ character	1B	BANAROSIA		自訂拼寫
 character	1C	DAKSE	src: Dakuse (btltab.c); rebuild_info/equivalence/rules.md: Dakuse	自訂拼寫
 character	1D	AZIMEGI		自訂拼寫；名表正名亞齊梅吉（對白另作亞奇梅吉）
 character	1E	GAIA		西方原名
-character	1F	WARD	src: wode (fd2_ch26 handler)	西方原名
+character	1F	WARD		西方原名
 unit	44	SOLDIER_ALLY		只以友軍出場（ch1,5,16,17）；與 4C 同名
 unit	45	CAVALRY_ALLY	KB: 王國正規軍 (assets/enemies.md)	遊戲名稱為騎兵，KB 名稱不在遊戲中；與 52 同名
 unit	46	MERCENARY_ALLY		只以友軍出場（ch6）；與 4F 同名

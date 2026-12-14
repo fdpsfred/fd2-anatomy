@@ -1,4 +1,4 @@
-# fd2_chapter_event_handler_3d__ch26_wode_recruit
+# fd2_chapter_event_handler_3d__ch26_ward_recruit
 
 判斷者：agent
 

@@ -45,7 +45,7 @@
 | 0x1C | 達克塞 | `DAKSE` | src: Dakuse (btltab.c); rebuild_info/equivalence/rules.md: Dakuse | 自訂拼寫 |
 | 0x1D | 亞齊梅吉 | `AZIMEGI` |  | 自訂拼寫；名表正名亞齊梅吉（對白另作亞奇梅吉） |
 | 0x1E | 蓋亞 | `GAIA` |  | 西方原名 |
-| 0x1F | 渥德 | `WARD` | src: wode (fd2_ch26 handler) | 西方原名 |
+| 0x1F | 渥德 | `WARD` |  | 西方原名 |
 
 ## 敵我軍單位（char_id 0x44–0x87）
 

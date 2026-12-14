@@ -616,7 +616,7 @@ void fd2_chapter_event_handler_3c__ch26_ai_ctrl(uint32 stepping_char_id)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_event_handler_3d__ch26_wode_recruit @ 0x356B7  (0 direct callers)
+ * fd2_chapter_event_handler_3d__ch26_ward_recruit @ 0x356B7  (0 direct callers)
  *
  * Invoked via per-event handler table @ 0x51B91, dispatch idx 0x3D. Triggered
  * in chapter 26 as tile-step event_type 0x01 (ch26 tile-step slot 2). Category:
@@ -642,7 +642,7 @@ void fd2_chapter_event_handler_3c__ch26_ai_ctrl(uint32 stepping_char_id)
  * dialogs (pages 2, 3) and 0xA0000 for the final full-screen page 4. The blit
  * loop runs over [0, 0x3B) = 59 frames.
  * ---------------------------------------------------------------- */
-void fd2_chapter_event_handler_3d__ch26_wode_recruit(uint32 stepping_char_id)
+void fd2_chapter_event_handler_3d__ch26_ward_recruit(uint32 stepping_char_id)
 {
     uint32 slot;
     uint32 sprite_atlas;

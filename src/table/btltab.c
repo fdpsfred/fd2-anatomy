@@ -229,7 +229,7 @@ void (*const data_fd2_chapter_event_handler_table[90])(uint32) = {
     fd2_chapter_event_handler_3a__ch26_pickup,
     fd2_chapter_event_handler_3b__ch26_ai_ctrl,
     fd2_chapter_event_handler_3c__ch26_ai_ctrl,
-    fd2_chapter_event_handler_3d__ch26_wode_recruit,
+    fd2_chapter_event_handler_3d__ch26_ward_recruit,
     fd2_chapter_event_handler_3e__ch27_dyn_turn_event,
     fd2_chapter_event_handler_3f__ch27_portrait_cutscene,
     fd2_chapter_event_handler_40__ch27_mech_defeat_seq,

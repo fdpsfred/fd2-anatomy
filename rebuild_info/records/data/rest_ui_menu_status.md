@@ -13,7 +13,7 @@
 
 **3. 放入背包的結果（新增 `enum inventory_add_result`，ui_menu.h）。** `fd2_add_item_to_inventory`（0x1BB8C）放入時 0x1BBCE `MOV EAX,0x1`，8 格都不是空格時 0x1BBB5 `JGE 0x1bbd5`、0x1BBD5 `MOV EAX,0xffffffff`。呼叫者都以 −1 判斷背包已滿：0x1C261（`fd2_give_item_to_first_player_char`）、0x1BF3B（`fd2_item_command_menu_dispatch` 給予）、0x1ACD4（`fd2_process_battle_drop_entries`）、0x19241（menufld.c 的地上道具拾取）。成員 `INVENTORY_ADD_FULL = -1`、`INVENTORY_ADD_DONE = 1`。
 
-**4. 背包中找不到道具（新增 `enum inventory_slot_search`，ui_menu.h）。** `fd2_find_inventory_slot_with_item`（0x31860）找到時回傳格索引 0～7，非空格數為 0（0x31883 `JZ`）或前 count 格都不相符（0x3188C `JGE`）時 0x318A3 `MOV EAX,0xffffffff`。呼叫者以 −1 判斷：0x241C5、0x24211（`fd2_chapter_21_end`）、0x35705（`fd2_chapter_event_handler_3d__ch26_wode_recruit`）。回傳值大多是格索引，所以原型不註明 enum，只有一個成員 `INVENTORY_SLOT_NOT_FOUND = -1`。
+**4. 背包中找不到道具（新增 `enum inventory_slot_search`，ui_menu.h）。** `fd2_find_inventory_slot_with_item`（0x31860）找到時回傳格索引 0～7，非空格數為 0（0x31883 `JZ`）或前 count 格都不相符（0x3188C `JGE`）時 0x318A3 `MOV EAX,0xffffffff`。呼叫者以 −1 判斷：0x241C5、0x24211（`fd2_chapter_21_end`）、0x35705（`fd2_chapter_event_handler_3d__ch26_ward_recruit`）。回傳值大多是格索引，所以原型不註明 enum，只有一個成員 `INVENTORY_SLOT_NOT_FOUND = -1`。
 
 **5. 隊伍狀態總覽的滑動畫格（新增 `enum party_overview_slide_frame`，ui_menu.h）。** `fd2_open_party_status_overview_screen`（0x1B1E7）滑入時 EBX 從 0 起每格 INC，0x1B2E9 `CMP EBX,0xc`／0x1B2EC `JL 0x1b294`；滑出時 0x1B38E `MOV EBX,0xb` 倒數到 0。畫格傳給 `fd2_slide_panel_step_*`（例如 aniwalk.c `fd2_slide_panel_step_right_main` 以 `frame_idx > 4` 判斷停住），與 `fd2_render_status_screen_slide_frame` 的 12 格（anim.h `STATUS_SLIDE_FRAME_COUNT`）是不同的動畫，所以另取 `PARTY_OVERVIEW_SLIDE_FRAME_COUNT = 0xC`；滑入條件寫 `< PARTY_OVERVIEW_SLIDE_FRAME_COUNT`、滑出初值寫 `PARTY_OVERVIEW_SLIDE_FRAME_COUNT - 1`。
 

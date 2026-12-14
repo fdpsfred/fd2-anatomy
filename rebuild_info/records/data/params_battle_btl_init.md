@@ -43,7 +43,7 @@ callee 對這個參數的使用（0x112A5 起）：0x112CE `PUSH dword ptr [ESP+
 | 0x1C | `CHAR_DAKSE` | 0x240BC fd2_chapter_20_end |
 | 0x1D | `CHAR_AZIMEGI` | 0x24E79 fd2_chapter_25_end（JMP 0x237C8） |
 | 0x1E | `CHAR_GAIA` | 0x32813 fd2_chapter_01_init |
-| 0x1F | `CHAR_WARD` | 0x357EE fd2_chapter_event_handler_3d__ch26_wode_recruit |
+| 0x1F | `CHAR_WARD` | 0x357EE fd2_chapter_event_handler_3d__ch26_ward_recruit |
 
 值 0x18（希爾法，0x24310 fd2_chapter_21_end）已由 consts_char_id 認領並套用（src/field/chend2.c 已寫 `CHAR_SYLPHA`），不在本單位的候選中。這樣 32 個角色編號中，透過這個函式加入名冊的就是全部 32 人。
 
@@ -109,7 +109,7 @@ src/ 修改只把字面值換成 `enum char_id` 的常數名，不新增定義�
    - fd2_chapter_event_handler_2e__ch19_reinforcement 第 2143 行 `fd2_init_runtime_char_from_base_growth(0x1B);` → `fd2_init_runtime_char_from_base_growth(CHAR_BANAROSIA);`（第 2126 行函式標頭中的同一段文字不動，見「交出的事項」）
 5. `src/field/chevt2.c`：
    - fd2_chapter_event_handler_32__ch22_sara_recruit 第 148 行 `fd2_init_runtime_char_from_base_growth(0x14);` → `fd2_init_runtime_char_from_base_growth(CHAR_SARA);`
-   - fd2_chapter_event_handler_3d__ch26_wode_recruit 第 698 行 `fd2_init_runtime_char_from_base_growth(0x1F);` → `fd2_init_runtime_char_from_base_growth(CHAR_WARD);`
+   - fd2_chapter_event_handler_3d__ch26_ward_recruit 第 698 行 `fd2_init_runtime_char_from_base_growth(0x1F);` → `fd2_init_runtime_char_from_base_growth(CHAR_WARD);`
 6. 不改的地方：src/battle/btl_init.c 與 src/include/battle.h 的函式宣告（參數維持 `uint32 char_id`）；src/field/chevt1.c 第 2126 行的函式標頭。
 7. tests/ 沒有呼叫這個函式，不需要改。FD2.EXE 預期逐 byte 不變，以 `apply.py gate` 判定（應為 identical）；任何一項使 FD2.EXE 改變時，還原那一項並回報，不自行改寫。
 
