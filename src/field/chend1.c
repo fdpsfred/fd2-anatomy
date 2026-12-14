@@ -440,7 +440,7 @@ void fd2_chapter_09_end(void)
  * fd2_chapter_10_end @ 0x235F9  (0 direct callers; dispatched via the
  *   chapter-end handler pointer table @ 0x51DE9, slot @ 0x51E0D)
  *
- * Chapter 10「洞窟中的激戰」end handler. No parameters and no return value.
+ * Chapter 10 (CH10, 洞窟中的激戰) end handler. No parameters and no return value.
  *
  * Steps:
  *   - Copy the chapter's two 11-byte end-scene tables (X and Y of
