@@ -263,86 +263,104 @@ void fd2_battle_reset_tile_transient_state(uint32 tile_map)
 /* ----------------------------------------------------------------
  * fd2_save_current_state_to_slot @ 0x30012 (2 callers)
  *
- * Write the current game-state globals into a user-selected slot of
- * FD2.SAV, with checksum and crypto-buffer transform. __cdecl, one
- * arg: use_dialog_blink_wait, whose low byte is passed on as the slot
- * selector's key-reading mode (0x30090): 0 makes the selector read keys
- * itself with INT 16h, non-zero makes it wait through
- * fd2_wait_for_input_dialog_with_blink. void return. Called by
- * fd2_run_chapter_intro_menu_typeB with 1 (0x2FD92 pushes EAX, which
- * is 1 there) and by fd2_chapter_transition_menu with 0 (0x2CCB4).
+ * The save command: lets the player pick one of the SAVE_SLOT_COUNT
+ * slots of FD2.SAV and writes the current party roster and scalar game
+ * state into it, as many times as the player wants. __cdecl, void
+ * return. One stack argument, use_dialog_blink_wait: only its low byte
+ * is used (MOVZX at 0x30090), passed on unchanged as the slot selector's
+ * key-reading mode (0: the selector reads keys itself with INT 16h;
+ * non-zero: it waits through fd2_wait_for_input_dialog_with_blink).
+ * fd2_chapter_transition_menu passes 0 (0x2CCB4);
+ * fd2_run_chapter_intro_menu_typeB pushes EAX at 0x2FD92, which is 1
+ * there: it passed CMP EAX,1 at 0x2FD6E and equals
+ * data_fd2_ui_menu_cursor_idx (TAVERN_OPTION_SAVE) by the compare at
+ * 0x2FD8A; the C source passes the literal 1.
  *
  * Flow:
- *   1. malloc(0x59CB); read FD2.SAV ("rb"): on fopen failure fill the
- *      buffer with 0xFF, else fread + decrypt + close.
- *   2. cursor_idx = 0, then loop: ask the slot selector (returns 1 on
- *      commit, -1 on cancel; the chosen 0..3 slot is left in
- *      cursor_idx). On cancel the body is skipped.
- *   3. slot_base = pBuf + cursor_idx * 0xA28 + 0x312B; the scalar
- *      header lives at slot_base + 0xA00.
- *   4. memmove the 0xA00-byte template/menu roster into the slot, then
- *      store the 7 scalar fields (chapter id / member count / gold u32
- *      / terrain-hud / game speed / bgm / sfx flags).
- *   5. fopen("wb"); recompute checksum into pBuf[0x59C7..0x59CA];
- *      re-encrypt; fwrite the whole buffer; close; decrypt again so the
- *      in-memory buffer stays plaintext for a possible next iteration.
- *   6. When per_chapter_category[current_chapter_id] == 0 (story
- *      chapter) show the "saved" confirmation dialog + blink wait.
- *   7. Always close the intro dialog; repeat the loop until the user
- *      cancels (-1); then free the buffer.
- *
- * NOTE: cursor_idx is reset to 0 once before the loop; the selector
- * leaves the user's chosen slot there, so each iteration writes the
- * slot the selector last navigated to.
+ *   1. Allocate a SAVE_FILE_SIZE buffer (the result is not checked) and
+ *      read FD2.SAV into it, decrypting it in place
+ *      (fd2_save_crypt_buffer). When the file cannot be opened the whole
+ *      buffer is filled with SAVE_SLOT_EMPTY, so every slot shows as
+ *      empty.
+ *   2. Reset data_fd2_ui_menu_cursor_idx to slot 0 once, then loop:
+ *      fd2_save_slot_selector_ui leaves the chosen slot in
+ *      data_fd2_ui_menu_cursor_idx and returns MENU_SELECT_CONFIRMED, or
+ *      MENU_SELECT_CANCELLED on Esc. The next round starts on the slot
+ *      chosen last.
+ *   3. On a confirmed slot: copy the whole party roster into the slot
+ *      record, store the chapter id, member count, gold and the four
+ *      option flags after it (the rest of the record is not written),
+ *      then open FD2.SAV for writing (the result is not checked), store
+ *      the checksum of the plaintext at SAVE_FILE_CHECKSUM_OFFSET,
+ *      encrypt, write the whole buffer, close, and decrypt again so the
+ *      buffer is plaintext for the next round.
+ *   4. In a story chapter (category byte 0 in
+ *      data_fd2_chapter_per_chapter_category_table) close the selector
+ *      panel and show the "saved" message (GAME_TEXT_RECORD_SAVED) with
+ *      the camp speaker's portrait, waiting for a key.
+ *   5. Every round ends with fd2_close_intro_dialog_with_slide_out; the
+ *      loop repeats until the selector returns MENU_SELECT_CANCELLED,
+ *      then the buffer is freed.
  * ---------------------------------------------------------------- */
 void fd2_save_current_state_to_slot(uint32 use_dialog_blink_wait)
 {
-    uint8 *pBuf;
+    uint8 *save_buf;
     FILE *fp;
-    uint32 slot_result;
-    save_slot_record *slot_base;
-    uint32 checksum;
+    int /* enum menu_select_result */ slot_result;
+    uint8 *slot;   /* the chosen save_slot_record, then its chapter_id */
 
-    pBuf = (uint8 *)malloc(SAVE_FILE_SIZE);
+    save_buf = (uint8 *)malloc(SAVE_FILE_SIZE);
     fp = fopen("FD2.SAV", "rb");
-    if (fp == NULL) {
-        memset(pBuf, SAVE_SLOT_EMPTY, SAVE_FILE_SIZE);
-    } else {
-        fread(pBuf, 1, SAVE_FILE_SIZE, fp);
-        fd2_save_crypt_buffer((uint32)pBuf, SAVE_FILE_SIZE);
+    /* 0x30047: the read comes first and JZ jumps to the memset after it. */
+    if (fp != NULL) {
+        fread(save_buf, 1, SAVE_FILE_SIZE, fp);
+        fd2_save_crypt_buffer((uint32)save_buf, SAVE_FILE_SIZE);
         fclose(fp);
+    } else {
+        memset(save_buf, SAVE_SLOT_EMPTY, SAVE_FILE_SIZE);
     }
 
     data_fd2_ui_menu_cursor_idx = 0;
     do {
-        slot_result = (uint32)fd2_save_slot_selector_ui((uint32)pBuf,
-                                                        use_dialog_blink_wait & 0xff);
+        slot_result = fd2_save_slot_selector_ui((uint32)save_buf,
+                                                (uint8)use_dialog_blink_wait);
         if (slot_result != MENU_SELECT_CANCELLED) {
-            slot_base = (save_slot_record *)(pBuf + data_fd2_ui_menu_cursor_idx * SAVE_SLOT_SIZE + SAVE_SLOT_AREA_OFFSET);
-            memmove((void *)slot_base->roster,
-                    (void *)data_fd2_shared_menu_party_roster_buffer_ptr,
+            /* 0x300AA-0x300C6: the product first, then LEA of the area start. */
+            slot = data_fd2_ui_menu_cursor_idx * SAVE_SLOT_SIZE
+                   + (save_buf + SAVE_SLOT_AREA_OFFSET);
+            memmove(slot, (void *)data_fd2_shared_menu_party_roster_buffer_ptr,
                     ROSTER_CHAR_CAPACITY * RUNTIME_CHAR_SIZE);
-            slot_base->chapter_id = (uint8)data_fd2_chapter_current_chapter_id;
-            slot_base->party_member_count = (uint8)data_fd2_shared_menu_party_member_count;
-            slot_base->party_gold = data_fd2_shared_party_total_gold;
-            slot_base->terrain_hud_user_enabled = data_fd2_ui_terrain_hud_user_enabled;
-            slot_base->game_speed_flag = data_fd2_ui_game_speed_flag;
-            slot_base->bgm_enabled_flag = data_fd2_audio_bgm_enabled_flag;
-            slot_base->sfx_enabled_flag = data_fd2_audio_sfx_enabled_flag;
+            /* 0x300DC: the original advances the slot pointer itself past the
+               roster to chapter_id (ADD EBX,0xA00) and stores the scalar fields
+               of save_slot_record relative to that. */
+            slot += offsetof(save_slot_record, chapter_id);
+            slot[0] = (uint8)data_fd2_chapter_current_chapter_id;
+            slot[offsetof(save_slot_record, party_member_count) - offsetof(save_slot_record, chapter_id)] =
+                (uint8)data_fd2_shared_menu_party_member_count;
+            *(int32 *)(slot + offsetof(save_slot_record, party_gold) - offsetof(save_slot_record, chapter_id)) =
+                data_fd2_shared_party_total_gold;
+            slot[offsetof(save_slot_record, terrain_hud_user_enabled) - offsetof(save_slot_record, chapter_id)] =
+                data_fd2_ui_terrain_hud_user_enabled;
+            slot[offsetof(save_slot_record, game_speed_flag) - offsetof(save_slot_record, chapter_id)] =
+                data_fd2_ui_game_speed_flag;
+            slot[offsetof(save_slot_record, bgm_enabled_flag) - offsetof(save_slot_record, chapter_id)] =
+                data_fd2_audio_bgm_enabled_flag;
+            slot[offsetof(save_slot_record, sfx_enabled_flag) - offsetof(save_slot_record, chapter_id)] =
+                data_fd2_audio_sfx_enabled_flag;
 
             fp = fopen("FD2.SAV", "wb");
-            checksum = fd2_save_compute_checksum((uint32)pBuf, SAVE_FILE_SIZE);
-            *(uint32 *)(pBuf + SAVE_FILE_CHECKSUM_OFFSET) = checksum;
-            fd2_save_crypt_buffer((uint32)pBuf, SAVE_FILE_SIZE);
-            fwrite(pBuf, 1, SAVE_FILE_SIZE, fp);
+            *(uint32 *)(save_buf + SAVE_FILE_CHECKSUM_OFFSET) =
+                fd2_save_compute_checksum((uint32)save_buf, SAVE_FILE_SIZE);
+            fd2_save_crypt_buffer((uint32)save_buf, SAVE_FILE_SIZE);
+            fwrite(save_buf, 1, SAVE_FILE_SIZE, fp);
             fclose(fp);
-            fd2_save_crypt_buffer((uint32)pBuf, SAVE_FILE_SIZE);
+            fd2_save_crypt_buffer((uint32)save_buf, SAVE_FILE_SIZE);
 
-            if (data_fd2_chapter_per_chapter_category_table
-                    [data_fd2_chapter_current_chapter_id] == 0) {
+            /* 0x3017C: CMP byte [..],0 is the !x form; category 0 is a story chapter. */
+            if (!data_fd2_chapter_per_chapter_category_table[data_fd2_chapter_current_chapter_id]) {
                 fd2_close_intro_dialog_with_slide_out();
                 fd2_dialog_open_speaker_portrait(
-                    (uint32)data_fd2_chapter_intro_menu_speaker_portrait_id_table[0]);
+                    data_fd2_chapter_intro_menu_speaker_portrait_id_table[0]);
                 fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_RECORD_SAVED,
                     PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
                     SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
@@ -353,7 +371,7 @@ void fd2_save_current_state_to_slot(uint32 use_dialog_blink_wait)
         fd2_close_intro_dialog_with_slide_out();
     } while (slot_result != MENU_SELECT_CANCELLED);
 
-    free(pBuf);
+    free(save_buf);
 }
 
 /* ----------------------------------------------------------------
