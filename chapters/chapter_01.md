@@ -131,11 +131,11 @@ init handler 依 `current_chapter_id` 三次寫入（0x20 / 0x1F / 0）切三個
 `fd2_init_battle_state_for_chapter` 切到第二段 prologue 地圖，FDTXT 切到 entry 32：
 
 - `fd2_pan_cursor_and_window(5, 0x2A)`
-- `fd2_load_chapter_portraits_and_dump_tmp(1)` 載肖像 set 1
+- `fd2_load_chapter_portraits_and_dump_tmp(1)` 讓出場群組 1 進場
 - cutscene events `0x5A..0x61` 配 dialog pages `0..9`
-- 中段 `fd2_load_chapter_portraits_and_dump_tmp(3)` 換肖像、`fd2_pan_cursor_and_window(4, 0x29)`
+- 中段 `fd2_load_chapter_portraits_and_dump_tmp(3)` 讓出場群組 3 進場、`fd2_pan_cursor_and_window(4, 0x29)`
 - 中段 `fd2_mark_char_as_dead(2)` 移除 cutscene 角色
-- 末段 `fd2_load_chapter_portraits_and_dump_tmp(5)` 換肖像 set
+- 末段 `fd2_load_chapter_portraits_and_dump_tmp(5)` 讓出場群組 5 進場
 - `fd2_set_bgm_track_with_fade(-1, 0)` 停 BGM
 - `cutscene_event_state=1`；`fd2_cutscene_event_trigger(0x62)` 結束 intro
 

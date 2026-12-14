@@ -35799,26 +35799,29 @@ System: resource (portrait cache buffer offset within chapter data).
 emit_action: emit_c_const_zero (4-byte BSS-style writable state; zero-init).
 
 === 00053be3 [PLATE]
-data_fd2_resource_portrait_cache_alloc_offset @ 0x53BE3 (uint32, zero-init BSS scalar)
-
-Per-chapter count of field-character spawn records (chapter NPC/enemy/recruit
-definitions). Value = tile_event_data_table[2] (3rd byte of the loaded FDFIELD.DAT
-tile-event header); written zero-extended (MOVZX byte -> MOV dword) by:
-  fd2_load_chapter_battle_data    @ 0x10991
-  fd2_load_save_and_init_engine   @ 0x10291
-
-Consumed at 32-bit width in two roles:
-  - Loop bound: fd2_load_chapter_portraits_and_dump_tmp @ 0x10BCC scans tile-event
-    records 0..count (stride 0x1A, race byte at +0x98) and spawns each matching-race
-    entry via fd2_init_runtime_char_for_battle.
-  - Position-table index base: fd2_load_chapter_battle_data @ 0x10A5B does
-    IMUL count,6 to seed the field-position pointer (load_buffer + count*6 + 2);
-    player-party positions begin after these N field-character position records.
-
-NAME IS A MISNOMER: not a portrait sprite-cache value. The real portrait-cache fill
-counter is the sibling data_fd2_resource_portrait_cache_count @ 0x53BDF. '_offset' is
-also misleading -- this is a record count, not a byte offset.
-(src/life/main.c is the source of truth for this symbol.)
+data_fd2_resource_field_char_record_count @ 0x53BE3 -- per-chapter count of
+field-character spawn records (the chapter's NPC/enemy definitions). Taken from
+the third byte of the loaded FDFIELD.DAT tile-event table (tile_event_data_table[2]).
+Distinct from the portrait sprite cache: the actual portrait-cache fill
+counter is the separate sibling data_fd2_resource_portrait_cache_count
+@ 0x53BDF (driven by fd2_load_portrait_to_cache).
+Stored as a 32-bit scalar (uint32). Both writers widen a zero-extended byte into
+the full dword slot:
+  fd2_load_chapter_battle_data @ 0x10991  MOVZX EAX,byte ptr [EAX+2]; MOV [0x53BE3],EAX
+  fd2_load_save_and_init_engine @ 0x10291 (same MOVZX byte -> MOV dword) i.e.
+  data_fd2_resource_field_char_record_count = (uint32)tile_event_data_table[2];
+so the value is an unsigned record count. It is consumed at 32-bit width in two
+dual roles:
+  - As a loop bound: fd2_load_chapter_portraits_and_dump_tmp @ 0x10BCC scans the
+    tile-event records (stride 0x1A, spawn group byte at +0x98) for indices 0..count and
+    spawns each entry of the requested spawn group via fd2_init_runtime_char_for_battle.
+  - As a position-table index base: fd2_load_chapter_battle_data @ 0x10A5B does
+    IMUL EAX,dword ptr [0x53BE3],0x6 to seed the field-position pointer
+    (char_spawn_pos_table + count*6 + 2); player-party positions begin
+    after these N field-character position records.
+Every access is a full dword load/store of a small positive count. Zero-initialized
+in the image; the first use on every path is the load-time write, so this is a
+zero-init (BSS) scalar.
 
 === 00053be7 [PRE]
 data_fd2_resource_portrait_cache_total_size: dword @ 0x53BE7

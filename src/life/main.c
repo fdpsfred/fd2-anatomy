@@ -626,8 +626,8 @@ uint8 data_fd2_ui_game_speed_flag;
  * so the value is an unsigned record count. It is consumed at 32-bit width in two
  * dual roles:
  *   - As a loop bound: fd2_load_chapter_portraits_and_dump_tmp @ 0x10BCC scans the
- *     tile-event records (stride 0x1A, race byte at +0x98) for indices 0..count and
- *     spawns each matching-race entry via fd2_init_runtime_char_for_battle.
+ *     tile-event records (stride 0x1A, spawn group byte at +0x98) for indices 0..count and
+ *     spawns each entry of the requested spawn group via fd2_init_runtime_char_for_battle.
  *   - As a position-table index base: fd2_load_chapter_battle_data @ 0x10A5B does
  *     IMUL EAX,dword ptr [0x53BE3],0x6 to seed the field-position pointer
  *     (char_spawn_pos_table + count*6 + 2); player-party positions begin

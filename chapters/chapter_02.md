@@ -72,10 +72,10 @@ story 章，intro 主選單提供武器店 / 道具店，另有以隱藏熱鍵�
 - `fd2_pan_cursor_and_window(0xD, 0xB)` 移到場景
 - `fd2_cutscene_event_trigger(9)` + `fd2_display_dialog_scene(page=0)` 第一段對話
 - `fd2_cutscene_event_trigger(0xA)` + `fd2_display_dialog_scene(page=1)`
-- `fd2_load_chapter_portraits_and_dump_tmp(race_id=1)` 載肖像 set 1
+- `fd2_load_chapter_portraits_and_dump_tmp(1)` 讓出場群組 1 進場
 - `fd2_cutscene_event_trigger(0xB)` + `fd2_display_dialog_scene(page=2)`
 - `fd2_pan_cursor_and_window(6, 0xC)` 鏡頭移
-- `chapter_init_phase_flag = 1` (transient) + `fd2_load_chapter_portraits_and_dump_tmp(race_id=2)` 換肖像
+- `chapter_init_phase_flag = 1` (transient) + `fd2_load_chapter_portraits_and_dump_tmp(2)` 讓出場群組 2 進場
 - `fd2_cutscene_event_trigger(0xC)` + `fd2_display_dialog_scene(page=3)`
 - `fd2_pan_cursor_to_char(0)` 鏡頭聚焦索爾，戰鬥開始
 

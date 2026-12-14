@@ -104,7 +104,7 @@ End handler 開頭 `fd2_init_runtime_char_from_base_growth(0xD)` → 貝克威�
 `fd2_chapter_06_end @ 0x00023296` (82 B)：
 
 1. `fd2_init_runtime_char_from_base_growth(0xD)` — char 13 = 貝克威加入
-2. `fd2_load_chapter_portraits_and_dump_tmp(race_id=3)` 載入加入時的肖像
+2. `fd2_load_chapter_portraits_and_dump_tmp(3)` 讓出場群組 3 進場
 3. `fd2_pan_cursor_and_window(5, 0xE)` + `fd2_cutscene_event_trigger(0x1B)`
 4. `fd2_display_dialog_scene(page=6)`
 5. `fd2_save_runtime_char_to_template` + `current_chapter_id += 1`

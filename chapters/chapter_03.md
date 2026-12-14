@@ -66,7 +66,7 @@ story 章，intro 主選單提供武器店 / 道具店，另有以隱藏熱鍵�
 
 - `fd2_pan_cursor_and_window(3, 0x11)` 場景
 - `fd2_display_dialog_scene(page=0)`
-- `fd2_cutscene_event_trigger(0x12)` + `fd2_load_chapter_portraits_and_dump_tmp(race_id=1)`
+- `fd2_cutscene_event_trigger(0x12)` + `fd2_load_chapter_portraits_and_dump_tmp(1)`（出場群組 1 進場）
 - `fd2_pan_cursor_and_window(3, 6)` + `fd2_cutscene_event_trigger(0x11)`
 - `fd2_display_dialog_scene(page=1)` + `fd2_cutscene_event_trigger(0x13)`
 - `fd2_display_dialog_scene(page=2)` + `fd2_pan_cursor_and_window(3, 0x11)`

@@ -55,7 +55,7 @@ story 章，intro 主選單提供武器店 / 道具店，另有以隱藏熱鍵�
 
 ## 特殊機制
 
-- **蜜蒂條件式出戰**：init handler 以 `fd2_check_party_has_char_id(0x12)` 檢查隊伍是否已含蜜蒂 (char_id 0x12)。若無，呼叫 `fd2_load_chapter_portraits_and_dump_tmp(1)` 載入她的肖像，使她以 NPC (char[0x34]) 形式出戰。
+- **蜜蒂條件式出戰**：init handler 以 `fd2_check_party_has_char_id(0x12)` 檢查隊伍是否已含蜜蒂 (char_id 0x12)。若無，呼叫 `fd2_load_chapter_portraits_and_dump_tmp(1)` 讓出場群組 1 進場，使她以 NPC (char[0x34]) 形式出戰。
 - **失敗條件**：索爾死亡（default lose）。若蜜蒂未在上一章招募成功，`fd2_chapter_17_post_action` 增加一條 lose 判定：NPC 蜜蒂 (char[0x34]) 死亡也算敗。
 - **章末告別分支**：end handler 依 `fd2_check_party_has_char_id(0x12)` 分歧。若蜜蒂未入隊，走 page 7 + cutscene 0x32/0x33（蜜蒂告別）路徑；若蜜蒂已入隊，走 page 5（無告別）+ cutscene 0x34。兩路徑合流後（先觸發各自 event_id：無蜜蒂 0x33 / 有蜜蒂 0x34）共播 page 6 + cutscene 0x35 + page 8，並讓凱拉斯 (char_id 0x10) 加入。
 
@@ -79,7 +79,7 @@ Conditional：依隊上是否有蜜蒂 (char_id 0x12) 而分支載入其肖像�
 fd2_init_battle_state_for_chapter
 iVar3 = fd2_check_party_has_char_id(0x12)   // 蜜蒂?
 if (iVar3 == 0) {
-    fd2_load_chapter_portraits_and_dump_tmp(1)   // 隊伍無蜜蒂 → 載她的肖像 (NPC 出戰用)
+    fd2_load_chapter_portraits_and_dump_tmp(1)   // 隊伍無蜜蒂 → 出場群組 1 進場 (她以 NPC 出戰)
 }
 fd2_display_dialog_scene(page=0)
 fd2_pan_cursor_to_char(0)

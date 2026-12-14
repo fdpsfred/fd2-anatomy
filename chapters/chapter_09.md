@@ -47,7 +47,7 @@ story 章，intro 主選單提供武器店 / 道具店，另有以隱藏熱鍵�
 ## 特殊機制
 
 - **Init 強制面朝 north**：`fd2_chapter_09_init` 進入對話前，迴圈把前 11 個 char（`runtime_char_array[0..0xA]`）的 sprite facing 全設為 2 (north)，作為章首 cutscene 排隊的視覺效果。
-- **萊汀被打敗援軍出場（reinforcement state machine）**：攻略「萊汀被打敗時敵方騎兵援軍立即出現在上方」由 FDFIELD turn-event hook 觸發，落到 `fd2_chapter_event_handler_1f__ch9_reinforcement @ 0x34B5D`。此 handler 每次被觸發時，讀當前 `tile_event_consumed_flags[0x10]` 當 race_id 餵給 `fd2_load_chapter_portraits_and_dump_tmp` 載入對應波次援軍，接著把該 flag 遞增 1，形成一個從 race_id = 0 起算、逐波推進的援軍 state machine。起始值 `tile_event_consumed_flags[0x10] = 0` 由 `fd2_init_battle_state_for_chapter @ 0x205DA` 內的 `memset(tile_event_consumed_flags, 0, 0x20)` 統一清 0（全章共用），`fd2_chapter_09_init` 本身不對此 flag 設值。
+- **萊汀被打敗援軍出場（reinforcement state machine）**：攻略「萊汀被打敗時敵方騎兵援軍立即出現在上方」由 FDFIELD turn-event hook 觸發，落到 `fd2_chapter_event_handler_1f__ch9_reinforcement @ 0x34B5D`。此 handler 每次被觸發時，讀當前 `tile_event_consumed_flags[0x10]` 當出場群組交給 `fd2_load_chapter_portraits_and_dump_tmp`，讓該群組的援軍進場，接著把該 flag 遞增 1，形成一個從出場群組 0 起算、逐波推進的援軍 state machine。起始值 `tile_event_consumed_flags[0x10] = 0` 由 `fd2_init_battle_state_for_chapter @ 0x205DA` 內的 `memset(tile_event_consumed_flags, 0, 0x20)` 統一清 0（全章共用），`fd2_chapter_09_init` 本身不對此 flag 設值。
 - **勝負條件**：default — 全敵死 = 勝、索爾（char_id 0）死 = 負。
 
 ## Handler 流程

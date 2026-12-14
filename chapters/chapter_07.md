@@ -72,7 +72,7 @@ story 章，intro 主選單提供武器店 / 道具店，另有以隱藏熱鍵�
 `fd2_init_battle_state_for_chapter` 後依序：
 
 - `fd2_display_dialog_scene(page=0)`
-- `chapter_init_phase_flag = 1`; `fd2_load_chapter_portraits_and_dump_tmp(race_id=1)`; `chapter_init_phase_flag = 0`
+- `chapter_init_phase_flag = 1`; `fd2_load_chapter_portraits_and_dump_tmp(1)`（出場群組 1 進場）; `chapter_init_phase_flag = 0`
 - `fd2_pan_cursor_and_window(8, 1)` + `fd2_cutscene_event_trigger(0x1C)`
 - `fd2_pan_cursor_and_window(8, 0)` + `fd2_cutscene_event_trigger(0x1D)`
 - `fd2_display_dialog_scene(page=1)` + `fd2_pan_cursor_to_char(0)`

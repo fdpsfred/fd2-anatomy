@@ -118,7 +118,7 @@ FDFIELD entry idx **70**（= chapter_id × 3 + 1，chapter_id = 23），entry si
 
 | turn | phase | event_code | handler 位址 | 語意 |
 |---|---|---|---|---|
-| 2 | 0 (enemy_turn_intro) | 0x36 | `0x0003535D` | cinematic 4-角落 establishing pan（載入該回合 portrait set + 鏡頭掃過 4 角落各停 400ms，無對白、不生成單位；援軍實由 char_spawn race_id/portrait-set filter 生成，見 §敵人配置） |
+| 2 | 0 (enemy_turn_intro) | 0x36 | `0x0003535D` | cinematic 4-角落 establishing pan（以當回合數為出場群組呼叫 `fd2_load_chapter_portraits_and_dump_tmp`，讓出場群組等於回合數的出場紀錄進場，鏡頭掃過 4 角落各停 400ms，無對白；見 §敵人配置） |
 | 4 | 0 (enemy_turn_intro) | 0x36 | `0x0003535D` | cinematic 4-角落 establishing pan（同上，不生成單位） |
 | 7 | 0 (enemy_turn_intro) | 0x36 | `0x0003535D` | cinematic 4-角落 establishing pan（同上，不生成單位） |
 | 10 | 0 (enemy_turn_intro) | 0x36 | `0x0003535D` | cinematic 4-角落 establishing pan（同上，不生成單位） |
