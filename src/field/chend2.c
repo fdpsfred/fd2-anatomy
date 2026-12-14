@@ -298,38 +298,57 @@ const uint8 /* enum facing */ data_fd2_chapter_ch22_end_scene_char_facing_table[
 };
 
 /* ----------------------------------------------------------------
- * fd2_chapter_22_end @ 0x244B6  — Chapter 22「遠古呼喚」end handler.
+ * fd2_chapter_22_end @ 0x244B6
  *
- * Copies the three 16-byte end-scene tables onto the stack, places chars
- * 0..15 plus the additional NPC slot 0x48 and re-aims the camera via
- * fd2_setup_chars_and_camera_for_intro, then runs the post-battle dialog
- * (pages 4/5/6) interleaved with cutscene events 0x41/0x42 and two
- * cursor/window pans. The FD2-unique white→black fade ending follows:
- * fd2_cast_screen_wide_spell_with_fade centred on the cursor, a 500-tick
- * hold, a white-screen flash (memset 0xA0000 to 0xFF), a palette fade to
- * black, then a black-screen clear (memset 0xA0000 to 0). Finishes by
- * saving the runtime char templates and advancing current_chapter_id (the
- * tail shares fd2_chapter_14_end's epilogue snippet @ 0x239AC). No char is
- * added in the handler — 龍騎士莎拉 joins via an FDFIELD event.
+ * Closing scene of chapter 22 (CH22, 遠古的呼喚). No parameters and no
+ * return value; reached only through entry CH22 of
+ * data_fd2_chapter_end_handler_table.
  *
- * Walkthrough SOT: chapters/chapter_22.md
+ * Steps:
+ *   - copy the chapter's three end-scene tables (X, Y and facing of
+ *     battlefield slots 0..0xF) onto the stack and stage the scene with
+ *     fd2_setup_chars_and_camera_for_intro: slots 0..0xF from the copies,
+ *     slot 0x48 at tile (0x16, 0x19) facing up, view window and cursor
+ *     at (0x10, 0x12);
+ *   - dialog page 4, cutscene event 0x41, dialog page 5;
+ *   - pan the cursor and view window to (0x10, 0x10), cutscene event
+ *     0x42, dialog page 6, pan the cursor and view window to (0x10, 0xE);
+ *   - fd2_cast_screen_wide_spell_with_fade centred on the cursor's screen
+ *     column and three rows below its screen row (first radius 10,
+ *     growing by 8 per frame);
+ *   - wait 500 ms, fill the whole screen with palette index
+ *     CHAPTER_END_FLASH_COLOR, fade the palette to black, then clear the
+ *     screen to index 0;
+ *   - write the battlefield units back into the party roster;
+ *   - advance the current chapter by one.
+ *
+ * Dialog pages are pages of the chapter's own text, drawn straight to the
+ * screen with the portrait blinking. Nobody joins here; 莎拉 joins during
+ * the battle (fd2_chapter_event_handler_32__ch22_sara_recruit).
+ *
+ * The original has no epilogue of its own: it ends with `JMP 0x239AC`
+ * (0x24613) into the body of fd2_chapter_14_end, whose CALL of
+ * fd2_save_runtime_char_to_template, INC of the chapter id,
+ * `ADD ESP,0x30`, POP EDI, POP ESI and RET finish it; both functions save
+ * ESI and EDI and reserve the same 0x30-byte frame (tails merged by the
+ * compiler). The source writes that tail out here.
  * ---------------------------------------------------------------- */
 void fd2_chapter_22_end(void)
 {
-    uint8 pos_x[16];
-    uint8 pos_y[16];
-    uint8 facing[16];
-    int i;
+    /* Each table is copied as one 16-byte block (MOV ECX,4 / REP MOVSD at
+     * 0x244C5, 0x244D5 and 0x244E5), so the copies are struct assignments
+     * into byte arrays. */
+    struct scene_column { uint8 slot[sizeof(data_fd2_chapter_ch22_end_scene_char_pos_x_table)]; };
+    uint8 pos_x[sizeof(data_fd2_chapter_ch22_end_scene_char_pos_x_table)];
+    uint8 pos_y[sizeof(data_fd2_chapter_ch22_end_scene_char_pos_y_table)];
+    uint8 facing[sizeof(data_fd2_chapter_ch22_end_scene_char_facing_table)];
 
-    for (i = 0; i < 16; i++) {
-        pos_x[i] = data_fd2_chapter_ch22_end_scene_char_pos_x_table[i];
-        pos_y[i] = data_fd2_chapter_ch22_end_scene_char_pos_y_table[i];
-        facing[i] = data_fd2_chapter_ch22_end_scene_char_facing_table[i];
-    }
+    *(struct scene_column *)pos_x = *(const struct scene_column *)data_fd2_chapter_ch22_end_scene_char_pos_x_table;
+    *(struct scene_column *)pos_y = *(const struct scene_column *)data_fd2_chapter_ch22_end_scene_char_pos_y_table;
+    *(struct scene_column *)facing = *(const struct scene_column *)data_fd2_chapter_ch22_end_scene_char_facing_table;
 
-    fd2_setup_chars_and_camera_for_intro((uint32)pos_x, (uint32)pos_y,
-                                         (uint32)facing, 0, 0xF, 0x48, 0x16,
-                                         0x19, FACING_UP, 0x10, 0x12);
+    fd2_setup_chars_and_camera_for_intro((uint32)pos_x, (uint32)pos_y, (uint32)facing,
+                                         0, 0xf, 0x48, 0x16, 0x19, FACING_UP, 0x10, 0x12);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 4, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     fd2_cutscene_event_trigger(0x41);
