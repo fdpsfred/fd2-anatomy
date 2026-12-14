@@ -16140,11 +16140,28 @@ own arguments and JMPs there (0x35F6A); that is the compiler merging an
 identical tail, so both handlers are written as plain calls.
 
 === 000356b7 [PLATE]
-Chapter event handler -- dispatch idx 0x3D from per-event handler table at 0x51B91. Triggered in chapter 26 as tile-step event_type 0x01 (ch26 tile-step slot 2). Category: char_recruit (item-gated permanent party recruit). Dispatch-table signature is 1-arg cdecl (the stepping char id under the tile-step ABI, read from [ESP+0x4]).
-First-time only (tile_event_consumed_flags[0xC] == 0): load the stepping char's portrait, then check whether that char is carrying key item 0xD0 (control hub / 控制中樞).
-  - NOT carrying it: show the 'you don't have it' dialog (page 2), paint portrait, wait for input, slide the status screen back out, and return WITHOUT consuming the tile event (retryable).
-  - Carrying it: CONSUME item 0xD0 (fd2_remove_inventory_slot_at), show dialog page 3, wait, slide out, play the 59-frame FDOTHER.DAT[0x2D] cinematic (blit each frame to 0xABCE4, 2 BIOS ticks/frame), mark flags[0xC]=1, reload chapter portraits, then PERMANENTLY recruit char id 0x1F (渥德, 機甲兵) via fd2_init_runtime_char_from_base_growth (writes the menu-party roster + menu_party_member_count++), and show full-screen dialog page 4.
-The former '_pickup' name was INVERTED: the handler CONSUMES item 0xD0 and recruits a character; it does not pick anything up. It also collided with the genuine ch26 item-pickup handler 0x3A. Same permanent-recruit mechanism as handler_32 (莎拉/Sara). flags[0xC] is the binary 渥德-recruited flag read by fd2_chapter_26_end. Stack frame 0x30 (__CHK).
+fd2_chapter_event_handler_3d__ch26_ward_recruit @ 0x356B7  (no direct call; via table)
+
+Chapter 26: 渥德 joins the party when a unit carrying ITEM_CONTROL_CORE
+finishes an action standing on the event tile.
+
+Runs as ch26 step_events[2] (tile event 3, trigger
+TILE_EVENT_TRIGGER_ACTION), idx 0x3D of the per-event handler table at
+0x51B91 (entry 0x51C85): fd2_check_tile_event_post_action latches it and
+the action loop then calls it. stepping_char_id is the table's uniform
+argument, the runtime_char index of the unit that acted.
+
+Byte 0xC of the event state buffer (data_fd2_field_map_tile_event_consumed_flags_ptr)
+records that 渥德 has joined: nothing happens once it is set, and
+fd2_chapter_26_end adds it to its two chosen dialog pages.
+
+The unit's speaker portrait opens first. Without ITEM_CONTROL_CORE it
+shows chapter page 2 and returns without setting the byte, so the event
+can fire again. With the item it removes that inventory slot, shows
+page 3, then plays the joining scene: the 0x3B sprites of
+FDOTHER_WARD_JOIN_ANIM drawn in turn, 2 BIOS ticks apart. Afterwards it
+sets the byte, places spawn group 1, adds CHAR_WARD to the roster and
+shows page 4 over the whole screen.
 
 === 00035822 [PLATE]
 fd2_cinematic_chapter_portrait_dump_with_white_flash @ 0x35822

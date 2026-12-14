@@ -2971,7 +2971,10 @@
     var Stack[-0x1a]:1 | /byte | var_1a
 00035641 | 0x34 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_3b__ch26_ai_ctrl(uint stepper_idx)
 00035675 | 0x42 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_3c__ch26_ai_ctrl(uint stepping_char_id)
-000356b7 | 0x16b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_3d__ch26_ward_recruit(int stepping_char_id)
+000356b7 | 0x16b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_3d__ch26_ward_recruit(uint stepping_char_id)
+    var EAX:4 | /int | slot
+    var EAX:4 | /uint | join_anim
+    var EBX:4 | /int | frame
 00035822 | 0x76 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cinematic_chapter_portrait_dump_with_white_flash(int target_origin_x, int target_origin_y, uint spawn_group)
 00035898 | 0x2f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_3e__ch27_dyn_turn_event(uint event_arg)
 000358c7 | 0x23 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_3f__ch27_portrait_cutscene(uint event_arg)
