@@ -2847,20 +2847,26 @@
     var EBX:4 | /int | slot
 000318ad | 0x511 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_run_recruitment_or_branch_screen(void)
     var AL:1 | /byte | scancode_or_match
+    var AL:1 | /undefined1 | require_ok
     var EAX:4 | /uint | tmp_or_count
-    var EAX:4 | /uint | ptr_or_arg
+    var EAX:4 | /undefined4 | panel_buf_or_fp
+    var EAX:4 | /undefined4 | i_or_char_id
+    var EAX:4 | /uint | require_yuni_ok
     var EAX:4 | /uint | dialog_ret
     var EAX:4 | /uint | typewriter_ret
     var EBP:4 | /uint | max_chars
     var EBX:4 | /uint | iter
     var EBX:4 | /uint | scancode
+    var EBX:4 | /undefined4 | i
     var EDI:4 | /uint | result_flag
     var ESI:4 | /uint | cursor_idx
     var HASH:3f8800801b:1 | /byte | required_class
-    var Stack[-0x14]:4 | /uint | panel_buf_kept
-    var Stack[-0x18]:4 | /uint | fdicon_handle
-    var Stack[-0x1c]:4 | /uint | panel_buf
+    var HASH:3fa59d750a:1 | /undefined1 | pin_char_id
+    var Stack[-0x14]:4 | /void * | panel_buf_kept
+    var Stack[-0x18]:4 | /void * | fp
+    var Stack[-0x1c]:4 | /void * | panel_buf
     var Stack[-0x3c]:32 | /byte[32] | selection_state
+    var register:00000001:3 | /undefined3 | require_ok_hi
 00031dbe | 0xc2 | __cdecl | USER_DEFINED | 0x0 | - | - | char __cdecl fd2_require_char_id_in_active_party(uint max_chars, uint req_char_id)
     var AL:1 | /byte | input_scancode
     var EAX:4 | /uint | dialog_ret

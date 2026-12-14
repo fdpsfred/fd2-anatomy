@@ -13518,45 +13518,63 @@ chapter 21 collection items, the chapter 26 event item) and to find
 the slot to remove.
 
 === 000318ad [PLATE]
-RECRUITMENT SCREEN / CHAPTER-BRANCH party-select dispatch. Used at chapter transitions where the player picks who comes along (10x3 grid).  No params; reads current_chapter_id; INT return; party order escapes via runtime_char_array (reorder) + party globals.
-RETURN VALUE (int, in EAX): 1 = a full party was committed AND every required-char gate passed AND the final confirm was YES; otherwise 0. ESC inside the input loop sets the internal result_flag to -1, but the post-loop gate (LAB_31cd4: CMP result_flag,1 / JNZ -> XOR EDI,EDI) collapses every non-1 value (0 / -1 / failed gate) to 0 before the shared MOV EAX,EDI / RET. Both callers consume it (TEST EAX,EAX / JZ <loop>): 0 re-runs the mandatory screen, 1 proceeds.
-GHIDRA SIGNATURE FIX: previously decompiled as `void` with the return dropped; corrected to int after confirming both call sites TEST EAX after the call.
-Setup:
-  - max_chars = current_chapter_id > 0x1A ? 0x13 : 0x0F
-  - memset(selection_state[32], 0, 0x1E) (only first 30 bytes initialised; 32-byte local cap)
-  - malloc 4x 64000-byte buffers: render_workspace_a (0x53C5B), render_workspace_b (0x53C5F), panel_buf (local), render_workspace_c (0x53C63)
-  - memmove VGA 0xA0000 -> b -> panel_buf (twin snapshot for restore + foreground panel)
-  - Blit recruitment panel layers into panel_buf: atlas-offset +0x56 (header banner) -> panel_buf+0x91C, atlas-offset +0x5A (grid frame) -> panel_buf+0x7585, sprite_id 0x89 -> panel_buf+0x8C5 via fd2_blit_indexed_sprite_at_xy
-  - Initial render via fd2_render_recruitment_select_screen
-Intro slide-in: iter 0xB..0 (12 frames), fd2_play_status_screen_outro_step; SFX 5 (fd2_play_sfx_with_handle) at iter==0xB and iter==5.
-Input loop (do/while result_flag == 0). Scancode is the full EAX (fd2_wait_input_with_recruitment_repaint returns a MOVZX byte; the asm compares it via EBX as int, so the raw decompiler's byte/CONCAT31 narrowing is an artifact). The scancode tests are independent ifs (chained CMP EBX), NOT a switch; 0x1C Enter rewrites scancode to 0x4D so the right-arrow auto-advance also fires:
-  - 0x01 ESC: result_flag = -1
-  - 0x1C Enter: SFX 7 (fd2_play_sfx_sample_from_bank), selection_state[cursor] ^= 1, scancode := 0x4D. If fd2_count_selected_chars == max_chars: result_flag = 1, fd2_reorder_party_by_selection.
-  - 0x4B Left: SFX 0, cursor--; if underflow (== -1) -> wrap to menu_party_member_count - 2
-  - 0x4D Right: SFX 0, cursor++; if reach menu_party_member_count - 1 -> cursor XOR= (count-1) (wrap)
-  - 0x48 Up && cursor >= 10: SFX 0, cursor -= 10
-  - 0x50 Down && cursor < count - 11: SFX 0, cursor += 10
-  - Re-render via fd2_render_recruitment_select_screen; memmove render_workspace_c -> 0xA0000 (paint)
-Outro slide-out: iter 0..0xB (12 frames), fd2_play_status_screen_outro_step; SFX 6 at iter==0 and iter==7. Restore VGA via memmove render_workspace_b -> 0xA0000. Free all 4 buffers.
-Required-char gate (only if result_flag == 1):
-  Free _portrait_sprite_cache, fopen FDICON.B24, reset portrait_cache_count, reload all party member portraits via fd2_load_portrait_to_cache(map_terrain_buffer[7 + i*0x50]) loop, fclose.
-  Required-char_id table by current_chapter_id (uVar3 -> fd2_require_char_id_in_active_party(max_chars, char_id), result stored into result_flag):
-    0x10 && fd2_check_party_has_char_id(0x12) -> char_id 0x12
-    0x11 / 0x13 / >=0x1A -> char_id 9
-    0x12 -> char_id 0x10
-    0x14 -> char_id 0x15
-    0x15 / 0x16 -> char_id 0x18
-    0x19 && fd2_require_char_id_in_active_party(max_chars, 9) -> char_id 0x1D
-    (other chapters incl 0x10-with-no-0x12 -> no required-char check; result_flag stays 1)
-  If the chosen gate returns 0: result_flag becomes 0, the function returns 0 (LAB_31cd4).
-Pin + confirm phase (result_flag == 1 only):
-  Re-resolve uVar3 via the same chapter table (chapter 0x19 path additionally calls fd2_pin_required_char_to_party_slot1(9) before the main pin; chapters 0x10 and 0x12 have NO pin entry and skip straight to the dialog), call fd2_pin_required_char_to_party_slot1(uVar3).
-  fd2_load_chapter_portrait(0x4B), fd2_display_dialog_scene(_all_game_text, 0x292, 0xA951F, ...) "ready to fight?" prompt + paint portrait, set _battle_tile_map = 1 (guard flag), fd2_clear_keyboard_buffer, fd2_text_dialog_typewriter_loop, _battle_tile_map = 0, fd2_animate_dialog_page_advance_collapse, fd2_close_intro_dialog_with_slide_out. Final return: 1 iff typewriter_ret != -1 AND cursor_idx (data_fd2_ui_menu_cursor_idx) == 0 (YES row); else 0.
-Stack frame 100 (__CHK 0x64).
-Callers (2): fd2_chapter_transition_menu @ 0x2CCD6, fd2_chapter_transition_with_intro @ 0x2D16B.
-EAX-tracking (verified vs asm): wait_input -> MOV EBX,EAX (full scancode); count_selected -> CMP EAX,EBP; check_party_has_char_id -> TEST EAX,EAX; require_char_id_in_active_party -> MOV EDI,EAX (0/1 into result_flag); typewriter_loop -> MOV EBX,EAX.
-NOTE: previous plate claimed an alt-entry at +0x50C — verified false (offset lands inside epilogue POP block of this function; 0x31DBE is the start of the unrelated next function fd2_require_char_id_in_active_party).
-Emitted: src/ui_menu/promote.c.
+fd2_run_recruitment_or_branch_screen @ 0x318AD  (2 callers)
+
+Recruitment screen: the player picks exactly RECRUIT_SELECT_COUNT
+members (RECRUIT_SELECT_COUNT_CH28 from CH28 on) for the next battle
+out of roster entries 1 .. data_fd2_shared_menu_party_member_count - 1,
+shown as a grid of RECRUIT_GRID_COLUMNS cells per row; cell i is roster
+entry i + 1, and roster entry 0 is not on the grid. Returns 1 when the
+pick is accepted and the player answers yes to "enter the
+battlefield?", else 0; both callers (fd2_chapter_transition_menu,
+fd2_chapter_transition_with_intro) open the screen again on 0.
+
+  - selection_state holds one byte per cell, 1 while that member is
+    picked. Only its first 0x1E cells are cleared, but a full roster of
+    ROSTER_CHAR_CAPACITY members also uses cell 0x1E.
+  - Allocates four SCREEN_SIZE buffers: the three slide buffers
+    (data_fd2_ui_slide_anim_accumulator_buf_ptr,
+    data_fd2_ui_slide_bg_snapshot_buf_ptr,
+    data_fd2_ui_slide_composed_target_buf_ptr) and the panel buffer.
+    Copies the screen to the background snapshot and the snapshot to the
+    panel buffer, draws sprites 0x14 and 0x15 of
+    data_fd2_ui_anim_sprite_sheet_ptr (offset-table entries at +0x56 and
+    +0x5A) and UI_SPRITE_RECRUIT_LEFT_PANEL onto the panel buffer, and
+    renders the grid over it with fd2_render_recruitment_select_screen.
+  - Slides the panel in: frames STATUS_SLIDE_FRAME_COUNT - 1 down to 0,
+    COMMON_SFX_PANEL_SLIDE_IN at the first frame and at frame 5.
+  - Reads keys while the result is MENU_SELECT_PENDING. Each key test is
+    a separate if, so Enter also moves the cursor as Right does:
+      Esc   - result MENU_SELECT_CANCELLED.
+      Enter - COMMON_SFX_SELECT and toggles the cell under the cursor;
+              once fd2_count_selected_chars reaches the pick count,
+              result MENU_SELECT_CONFIRMED and
+              fd2_reorder_party_by_selection moves the picked members to
+              roster entries 1 .. pick count.
+      Left, Right - one cell, wrapping between the first and the last.
+      Up    - one row up unless on the first row.
+      Down  - one row down while that row has a cell below the cursor.
+    Every move plays COMMON_SFX_CURSOR_MOVE. The grid is rendered again
+    and copied to the screen after every key.
+  - Slides the panel out (frames 0 .. STATUS_SLIDE_FRAME_COUNT - 1,
+    COMMON_SFX_PANEL_SLIDE_OUT at frames 0 and 7), restores the screen
+    from the background snapshot and frees the four buffers.
+  - On MENU_SELECT_CONFIRMED, reloads the portrait cache from FDICON.B24
+    in the new roster order and checks the chapter's required members
+    among the picked ones with fd2_require_char_id_in_active_party,
+    which shows an error dialog and returns 0 when one is missing:
+      CH17 with 蜜蒂 in the roster: CHAR_MITTI;
+      CH18, CH20 and from CH27 on: CHAR_YUNI;
+      CH19: CHAR_KAILAS;  CH21: CHAR_JONAH;  CH22, CH23: CHAR_SYLPHA;
+      CH26: CHAR_YUNI, then CHAR_AZIMEGI;  other chapters: none.
+  - When the checks pass, fd2_pin_required_char_to_party_slot1 moves the
+    required member to roster entry 1 (CH26 pins 悠妮 and then 亞齊梅吉,
+    who ends in entry 1; CH17 and CH19 pin nobody), and a yes/no dialog
+    asks GAME_TEXT_ENTER_BATTLEFIELD_CONFIRM. While it waits,
+    data_fd2_battle_tile_map_ptr is BATTLE_TILE_MAP_DIALOG_ONLY;
+    afterwards it is set to 0, the value both callers leave it at. The
+    answer is yes when the prompt was not cancelled and
+    data_fd2_ui_menu_cursor_idx is 0 (the yes option).
 
 === 00031dbe [PLATE]
 fd2_require_char_id_in_active_party @ 0x31DBE  (2 callers)
