@@ -55,7 +55,7 @@ index（非 char_id），實際對應角色隨章而異，詳見各章檔與下�
 
 | 章 | 章名 | binary 加入角色 (char_id) | 特殊機制亮點 |
 |---|---|---|---|
-| 01 | 初試身手 | 0/9/4/30（索爾/悠妮預/亞雷斯/蓋亞）、1（哈諾 turn-3） | 30 章唯一 prologue（Phase A–D 四段）；哈瓦特暴走 |
+| 01 | 孤島 | 0/9/4/30（索爾/悠妮預/亞雷斯/蓋亞）、1（哈諾 turn-3） | 30 章唯一 prologue（Phase A–D 四段）；哈瓦特暴走 |
 | 02 | 羅德鎮 | end +8（希莉亞） | 6 村民全活 → item 0xC6 力量藥水 |
 | 03 | 往塞拉村途中 | end +2（鐵諾，char[6] 存活條件） | 條件式招募 |
 | 04 | 塞拉村前 | （無） | 過場章 |
@@ -76,7 +76,7 @@ index（非 char_id），實際對應角色隨章而異，詳見各章檔與下�
 | 19 | 黑暗中的狙擊 | FDFIELD +0x40（巴拿羅西亞 turn-6） | 三章共用 init（ch19/20/21） |
 | 20 | 死亡般的沈寂 | end +25 +28（謝多 + 達克塞條件） | 達克塞：15 回合內結束（`data_fd2_battle_turn_counter < 16`） |
 | 21 | 亞述森林 | end +24 +23（希爾法 + 羅蘭） | 🔑 6 件收集 → item 100 天空之鑰 |
-| 22 | 遠古呼喚 | FDFIELD（莎拉） | 白屏 fade-to-black 收尾（30 章唯一） |
+| 22 | 遠古的呼喚 | FDFIELD（莎拉） | 白屏 fade-to-black 收尾（30 章唯一） |
 | 23 | 向天空之旅 | end +22（卡里斯，天空之鑰） +19（羅德曼條件） | 最大 init+end；章內 mid-handler reload 進第二戰場 |
 | 24 | 在天空的彼方 | （無） | init 4-stage camera；end text-scroll cinematic（30 章唯一） |
 | 25 | 火焰的審判 | end +26 +29（聖寇拉斯 + 亞齊梅吉） | init 4 連震 cutscene；亞齊梅吉在 save 後 init（不進 template） |
@@ -84,11 +84,29 @@ index（非 char_id），實際對應角色隨章而異，詳見各章檔與下�
 | 27 | 命運的交會點 | （無） | 🔑 GOOD/BAD ENDING FORK（`fd2_any_char_has_item(100)`） |
 | 28 | 探索者 | （無） | 全清隊 + revive；3× cutscene 0x55 |
 | 29 | 無邊的黑暗之中 | （無） | 30 章唯一 tile_event win；char[0x14] 變身 |
-| 30 | 傳說的終章－結局 | （無） | 🏆 GOOD ENDING + staff roll（epilogue map + `fd2_play_game_ending_cinematic`） |
+| 30 | 傳說的終章 | （無） | 🏆 GOOD ENDING + staff roll（epilogue map + `fd2_play_game_ending_cinematic`） |
 
 譯名說明：char 15 名表正名「塞可邦勒」（對白變體「賽可邦勒」）、char 28「達克塞」、char 29 名表正名
 「亞齊梅吉」（對白變體「亞奇梅吉」）；各章 roster/機制欄採名表正名，對白 transcript 維持原文變體。
 完整異名對照與正名依據見 `assets/names.md`。
+
+### 章名的出處
+
+章名一律用遊戲檔的寫法：`FDTXT.DAT` entry 0 第 `chapter_id + 0x226` 頁的場景副標，30 章全表見
+`assets/proper_nouns.md`「章節」。遊戲只在存檔格顯示它（`fd2_render_save_slot_grid`），排在第
+`chapter_id + 0x202` 頁的章號標題「第Ｎ章」右邊。
+
+攻略本的章名有三章與遊戲檔不同，其餘 27 章相同。這三個攻略本寫法在 `FDTXT.DAT` 全部 34 個 entry
+的字模序列中都找不到，全部遊戲檔也沒有它們的 Big5 位元組：
+
+| 章 | 遊戲檔（章名） | 攻略本 |
+|---|---|---|
+| 1  | 孤島 | 初試身手 |
+| 22 | 遠古的呼喚 | 遠古呼喚 |
+| 30 | 傳說的終章 | 傳說的終章－結局 |
+
+`.claude/skills/fd2-knowledge/` 的章節資料是攻略本的轉錄，標題與內文都照攻略原文，所以這三章在那裡
+是攻略本的章名；寫進 src/、Ghidra 與知識庫的章名以本表的遊戲檔寫法為準。
 
 ## 跨章節隱藏機制鏈
 

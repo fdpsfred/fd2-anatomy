@@ -413,7 +413,7 @@ class Live(unittest.TestCase):
     def test_known_variants(self):
         """Writings the cells list in one spelling are found in their other spellings."""
         found = {(r[0], r[1], r[8]) for r in self.rows[1:]}
-        for form, piece in [("orc leader", "orc_leader"), ("Sky Key", "Sky-Key"),
+        for form, piece in [("orc leader", "orc_leader"), ("Sky Key", "sky_key_result"),
                             ("heal", "Heal"), ("Sol", "_sol_")]:
             with self.subTest(piece=piece):
                 self.assertTrue(any(f == form and c == "variant" and piece in ctx

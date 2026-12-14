@@ -387,7 +387,7 @@ spell	20	SERAPH		召喚
 spell	21	SYLPH		召喚
 spell	22	DESTROYER		召喚
 spell	23	DARK_WRAITH		召喚；鬼 譯 wraith，FIEND 專屬 魔神
-chapter	00	CH01		Lonely Island
+chapter	00	CH01	src: 初試身手 (chinit.c)	Lonely Island；攻略本的章名是初試身手
 chapter	01	CH02		Rhode Town
 chapter	02	CH03		On the Way to Sera Village
 chapter	03	CH04		Before Sera Village
@@ -408,7 +408,7 @@ chapter	11	CH18	src: Distant Shore (chtab2.c)	The Distant Shore；沿用 src
 chapter	12	CH19		Sniping in the Dark
 chapter	13	CH20		Deathly Silence
 chapter	14	CH21		Assyria Forest
-chapter	15	CH22		Call of the Ancients
+chapter	15	CH22	src: 遠古呼喚 (chinit.c, chend2.c)	Call of the Ancients；攻略本的章名是遠古呼喚
 chapter	16	CH23		Journey to the Sky
 chapter	17	CH24		Beyond the Sky
 chapter	18	CH25		Judgment of Flame
@@ -416,7 +416,7 @@ chapter	19	CH26		The Unknown Corridor
 chapter	1A	CH27		Crossroads of Fate
 chapter	1B	CH28		The Seeker
 chapter	1C	CH29		In the Boundless Darkness
-chapter	1D	CH30		Final Chapter of the Legend
+chapter	1D	CH30	src: 傳說的終章－結局 (chend2.c)	Final Chapter of the Legend；攻略本的章名是傳說的終章－結局
 place	馬拉大陸	MALA_CONTINENT		自訂拼寫 + 類別字意譯；ch1,2,17,22,29,30、結局
 place	亞克斯王國	AKES_KINGDOM		自訂拼寫 + 類別字意譯；ch1,2,6,8、結局；王城 = AKES_ROYAL_CASTLE
 place	羅特帝亞王國	ROTEDIA_KINGDOM		自訂拼寫；結局
