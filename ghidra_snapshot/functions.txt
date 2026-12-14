@@ -2662,11 +2662,11 @@
     var ESI:4 | /uint | slot
     var HASH:3fda9ff397:4 | /undefined4 | text_page
     var HASH:79fcc408473:4 | /uint | slot_row_off
-00030550 | 0x1df | __cdecl | USER_DEFINED | 0x0 | - | - | menu_select_result __cdecl fd2_save_slot_selector_ui(uint param_1, uint param_2)
-    var AL:1 | /byte | input_byte
+00030550 | 0x1df | __cdecl | USER_DEFINED | 0x0 | - | - | menu_select_result __cdecl fd2_save_slot_selector_ui(uint sav_decrypted_buf, uint use_dialog_blink_wait)
+    var AL:1 | /byte | scancode_byte
     var EAX:4 | /uint | pBuf_alloc
-    var EAX:4 | /uint | scancode_or_addr
-    var EBX:4 | /uint | intro_iter
+    var EAX:4 | /uint | scancode
+    var EBX:4 | /uint | frame
     var ECX:4 | /uint | tmp_ecx
     var EDX:4 | /uint | tmp_edx
     var ESI:4 | /uint | result

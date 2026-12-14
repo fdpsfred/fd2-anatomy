@@ -13193,81 +13193,46 @@ entry 0 (data_fd2_all_game_text_ptr):
     chapter_id + GAME_TEXT_CHAPTER_SUBTITLE_BASE) at x = 0x82.
 
 === 00030550 [PLATE]
-fd2_save_slot_selector_ui(byte *sav_decrypted_buf, uint manual_mode) -> int  [__cdecl]
+fd2_save_slot_selector_ui @ 0x30550 (3 callers)
 
-4-slot save file picker UI. Allocates 3 x 64KB workspace buffers, paints initial slot
-grid with slide-down reveal, then runs an Up/Down navigation loop until commit / cancel.
+The four-slot save / load picker. __cdecl, two arguments:
+  sav_decrypted_buf      the decrypted FD2.SAV image; only passed on to
+                         fd2_render_save_slot_grid, which reads each
+                         slot's chapter byte from it.
+  use_dialog_blink_wait  how keys are read. 0: this function reads
+                         them itself with INT 16h AH=10h (keypad Enter
+                         and Insert become Enter, Delete becomes Esc).
+                         Non-zero: fd2_wait_for_input_dialog_with_blink(0)
+                         reads them, which keeps the speaker portrait
+                         blinking and draws no prompt arrow.
+The title menu's continue (fd2_main_menu_dispatcher, 0x26016) and the
+town menu's save (fd2_save_current_state_to_slot called with 0) pass 0;
+the chapter intro menu's save and load pass 1 (0x2FD92, 0x30271).
 
-Returns:
-  1   = user committed slot (current_menu_cursor_idx is the result)
-  -1  = user cancelled
+Returns MENU_SELECT_CONFIRMED on Enter or Space, with the chosen slot
+(0..SAVE_SLOT_COUNT - 1) left in data_fd2_ui_menu_cursor_idx, and
+MENU_SELECT_CANCELLED on Esc. The cursor starts wherever the caller
+left data_fd2_ui_menu_cursor_idx.
 
-Callers (3 sites):
-  fd2_main_menu_continue_dispatcher @ 0x25EBB - CONTINUE main-menu branch (manual_mode=0)
-  fd2_save_current_state_to_slot    @ 0x30012 - save action (manual_mode = prompt_flag & 0xFF)
-  fd2_load_state_from_selected_slot @ 0x301F4 - load action (manual_mode=1)
+Opening: allocates the three SCREEN_SIZE slide buffers, snapshots the
+screen into data_fd2_ui_slide_bg_snapshot_buf_ptr, copies it to
+data_fd2_ui_slide_composed_target_buf_ptr, draws the panel frame
+sprite (atlas offset-table entry at +0x46) and the slot rows into that
+copy, plays COMMON_SFX_PANEL_SLIDE_IN and slides the panel in over six
+frames (frames 5 down to 0, top row frame * 13 + 0x70).
 
-=== Setup ===
+Loop: Down / Up move the cursor unless it is on the last / first slot,
+play COMMON_SFX_SELECT and redraw the rows straight onto SCREEN_BASE
+(the composed copy is not updated). Other keys are ignored.
 
-  __CHK(0x20)
-  render_workspace_a @ [0x53C5B] = malloc(64000)
-  render_workspace_b @ [0x53C5F] = malloc(64000)
-  render_workspace_c @ [0x53C63] = malloc(64000)
-  memmove(render_workspace_b, 0xA0000, 64000)                       // framebuffer backup
-  memmove(render_workspace_c, render_workspace_b, 64000)             // clone
-  fd2_dialog_sprite_blit_normal(workspace_c + 0x8C05,
-                                  chapter_intro_sprite_atlas + atlas[+0x46], 0x140)
-                                                                     // panel header sprite
-  fd2_render_save_slot_grid(current_menu_cursor_idx, workspace_c, sav_decrypted_buf)
-  fd2_play_sfx_with_handle(fdother_sfx_bank, 5, 1)                   // SFX 5 = panel-open chime
+The three slide buffers are not freed here; the caller's
+fd2_close_intro_dialog_with_slide_out slides the panel out with them
+and frees them.
 
-  For frame_iter in 5..0 descending:
-    fd2_slide_panel_down_step(0x70 + frame_iter * 0xD,
-                                render_workspace_a, render_workspace_c)
-                                                                     // 6-frame slide-down reveal
-
-=== Input loop ===
-
-  do:
-    if manual_mode == 0:
-      key_input_mode @ [0x53A8E] = 0x10
-      int386(0x16, &last_key_pressed, &last_key_pressed)             // BIOS int 16h
-      if key_input_mode in {0xE0, 0x52}: key_input_mode = 0x1C       // extended/numpad -> Enter
-      if key_input_mode == 0x53:         key_input_mode = 0x01       // numpad Del      -> Esc
-      scancode = key_input_mode
-    else:
-      scancode = fd2_wait_for_input_dialog_with_blink(0)             // poll-and-blink
-
-    switch scancode:
-      case 0x48 (Up):
-        if cursor != 0:
-          SFX 7; cursor -= 1
-          fd2_render_save_slot_grid(cursor, 0xA0000, sav_decrypted_buf)
-
-      case 0x50 (Down):
-        if cursor != 3:
-          SFX 7; cursor += 1
-          fd2_render_save_slot_grid(cursor, 0xA0000, sav_decrypted_buf)
-
-      case 0x1C (Enter) | 0x39 (Space):  result = 1   -> return 1     // commit
-      case 0x01 (Esc):                   result = -1  -> return -1    // cancel
-    // (scancodes 0x52/0xE0 already folded to 0x1C above; 0x53 folded to 0x01)
-
-  while (result == 0)
-
-  // Note: workspace buffers a/b/c are freed by the caller via
-  // fd2_close_intro_dialog_with_slide_out @ 0x2D31B (same 3-buffer state shared).
-
-=== Globals touched ===
-
-[0x53C5B/5F/63]  render_workspace_a/b/c    3-buffer state (alloc here, free by close fn).
-[0x53C57]  current_menu_cursor_idx           Slot index 0..3 (read for highlight, written by Up/Down).
-[0x53A8D]  last_key_pressed                  Filled by int 0x16 in manual mode.
-[0x53A8E]  key_input_mode                    Set to 0x10 before int 0x16.
-[0x53EEC]  fdother_resource_buffer            SFX bank (SFX 5 = panel-open chime at setup; SFX 7 = cursor-move on Up/Down).
-
-System=ui_menu (save-slot picker with 6-frame slide-down + Up/Down navigation; 4-slot bounded;
-input either direct-BIOS or polling depending on context).
+The original has no epilogue of its own: on leaving the loop it JMPs
+(0x3072A) into the shared tail of fd2_load_chapter_shop_item_ids at
+0x2D3F8 (MOV EAX,ESI / POP EBP,EDI,ESI,EBX / RET), which is in another
+source file here, so this function returns normally.
 
 === 0003072f [PLATE]
 fd2_run_chapter_intro_menu_typeC(void) -> uint  [__cdecl]
