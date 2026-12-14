@@ -7906,31 +7906,28 @@ No direct caller: reached only through entry 0x15 of
 data_fd2_battle_spell_handler_table.
 
 === 00022be1 [PLATE]
-cast_spell_16_dispatch_cda — dispatch entry for spell_id 0x16 (22), also shared-tail anchor for sibling spell-handler thunks.
+fd2_cast_spell_16_dispatch @ 0x22BE1
 
-Body (10 inst, 0x22BE1..0x22C03):
-  PUSH 0x18; CALL __CHK
-  PUSH 0x27                                       // sprite_id literal = 0x27
-  PUSH [ESP+0x10]                                  // target_id_array
-  PUSH [ESP+0x10]                                  // n_targets
-  PUSH 0x16                                        // spell_id literal = 0x16
-  0x22BF7: PUSH [ESP+0x14]                         // caster_unit_id ← ALT-ENTRY LABEL (siblings JMP here)
-  CALL fd2_cast_status_spell_via_d1b @ 0x22CDA
-  ADD ESP, 0x14
-  RET
+Handler of spell 0x16 (SPELL_SILENCE, 封咒術): tries to seal the
+targets' spells.
 
-Multi-entry / shared-tail (class 3):
-  Sibling thunks JMP 0x22BF7 after their own preludes:
-    fd2_spell_handler_id_26_via_status_d1b_effect_25 @ 0x22CBF
-    fd2_spell_handler_id_27_via_status_d1b_effect_26 @ 0x22E41
-  Both share the {PUSH caster + CALL 0x22CDA + cleanup + RET} tail.
+  caster          runtime_char index of the caster.
+  target_count    number of targets.
+  target_indices  byte array of the targets' runtime_char indices.
 
-Distinct from cast_spell_14/15_dispatch_aa8 family — uses a different worker (0x22CDA = fd2_cast_status_spell_via_d1b rather than 0x22AA8 = fd2_apply_status_effect_with_anim).
+Hands the three arguments unchanged to
+fd2_cast_status_inflict_spell_wrapper, together with its own spell id
+and the offset of the silence turn counter inside runtime_char
+(status_turns[STATUS_SILENCE], 0x27); the wrapper deducts the MP and
+does everything else.
 
-Xref: 0x51D59 [DATA] = spell dispatch table @ 0x51D01 + 0x58 (entry index 0x16).
+In the original the last push and the call (0x22BF7-0x22C03) are a
+tail shared with fd2_cast_spell_1a_dispatch and
+fd2_cast_spell_1b_dispatch, which jump into it after pushing their own
+values.
 
-Params: caster_unit_id, n_targets, target_id_array.
-System=battle (status-spell dispatch with shared-tail, d1b-worker variant).
+No direct caller: reached only through entry 0x16 of
+data_fd2_battle_spell_handler_table.
 
 === 00022c04 [PLATE]
 fd2_execute_reactivate_spell_id_25 @ 0x22C04
@@ -7957,24 +7954,23 @@ No direct callers: reached only through entry SPELL_REACTIVATE of the
 spell handler table in src/table/btltab.c (data xref at 0x51D65).
 
 === 00022cbf [PLATE]
-spell_handler_id_26_via_status_d1b_effect_25 — dispatch entry for spell_id 0x1A (26), shares the tail of 0x22BE1.
+fd2_cast_spell_1a_dispatch @ 0x22CBF
 
-Body (7 inst, 0x22CBF..0x22CD5):
-  PUSH 0x18; CALL __CHK
-  PUSH 0x25                                       // effect_id literal = 0x25
-  PUSH [ESP+0x10]                                  // target_id_array
-  PUSH [ESP+0x10]                                  // n_targets
-  PUSH 0x1A                                        // spell_id literal = 0x1A
-  JMP 0x22BF7                                      // tail-jump into 0x22BE1's shared-tail (PUSH caster + CALL cast_status_spell_via_d1b + cleanup + RET)
+Handler of spell 0x1A (SPELL_POISON_STRIKE, 毒擊術): tries to poison
+the targets.
 
-Net effect: fd2_cast_status_spell_via_d1b(caster_unit_id, 0x1A, n_targets, target_id_array, 0x25).
+  caster          runtime_char index of the caster.
+  target_count    number of targets.
+  target_indices  byte array of the targets' runtime_char indices.
 
-Sibling: fd2_spell_handler_id_27_via_status_d1b_effect_26 @ 0x22E41 (spell_id 0x1B with effect_id 0x26). See 0x22BE1 plate for shared-tail anchor.
+Same as fd2_cast_spell_16_dispatch, with its own spell id and the
+offset of the poison turn counter (status_turns[STATUS_POISON], 0x25).
+In the original it pushes those and the two arguments, then jumps to
+the shared tail of fd2_cast_spell_16_dispatch at 0x22BF7 (0x22CD5),
+which pushes the caster and makes the call.
 
-Xref: 0x51D69 [DATA] = spell dispatch table entry index 0x1A.
-
-Params: caster_unit_id, n_targets, target_id_array.
-System=battle (status-spell dispatch with shared-tail).
+No direct caller: reached only through entry 0x1A of
+data_fd2_battle_spell_handler_table.
 
 === 00022cda [PLATE]
 fd2_cast_status_inflict_spell_wrapper @ 0x22CDA
@@ -8046,24 +8042,23 @@ fd2_cast_status_inflict_spell_wrapper (0x22D12),
 fd2_execute_summon_spell_cast (0x28664, 0x28686, 0x286A8).
 
 === 00022e41 [PLATE]
-spell_handler_id_27_via_status_d1b_effect_26 — dispatch entry for spell_id 0x1B (27), shares the tail of 0x22BE1.
+fd2_cast_spell_1b_dispatch @ 0x22E41
 
-Body (7 inst, 0x22E41..0x22E57):
-  PUSH 0x18; CALL __CHK
-  PUSH 0x26                                       // effect_id literal = 0x26
-  PUSH [ESP+0x10]                                  // target_id_array
-  PUSH [ESP+0x10]                                  // n_targets
-  PUSH 0x1B                                        // spell_id literal = 0x1B
-  JMP 0x22BF7                                      // tail-jump into 0x22BE1's shared-tail
+Handler of spell 0x1B (SPELL_PARALYZE, 麻庳術): tries to paralyze the
+targets.
 
-Net effect: fd2_cast_status_spell_via_d1b(caster_unit_id, 0x1B, n_targets, target_id_array, 0x26).
+  caster          runtime_char index of the caster.
+  target_count    number of targets.
+  target_indices  byte array of the targets' runtime_char indices.
 
-Sibling: fd2_spell_handler_id_26_via_status_d1b_effect_25 @ 0x22CBF (spell_id 0x1A with effect_id 0x25). See 0x22BE1 plate for shared-tail anchor.
+Same as fd2_cast_spell_16_dispatch, with its own spell id and the
+offset of the paralysis turn counter (status_turns[STATUS_PARALYSIS],
+0x26). In the original it pushes those and the two arguments, then
+jumps to the shared tail of fd2_cast_spell_16_dispatch at 0x22BF7
+(0x22E57), which pushes the caster and makes the call.
 
-Xref: 0x51D6D [DATA] = spell dispatch table entry index 0x1B.
-
-Params: caster_unit_id, n_targets, target_id_array.
-System=battle (status-spell dispatch with shared-tail).
+No direct caller: reached only through entry 0x1B of
+data_fd2_battle_spell_handler_table.
 
 === 00022e5c [PLATE]
 fd2_play_game_over_sequence @ 0x22E5C  (1 caller)
