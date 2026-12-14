@@ -29,13 +29,11 @@
 #include "fd2.h"
 
 /* ----------------------------------------------------------------
- * Chapter-20 end-scene character position tables (FD2.LE data @
- * 0x521F6 / 0x52206 / 0x52216 / 0x5221F). Private read-only tables
- * referenced only by fd2_chapter_20_end; the Watcom source materialized
- * them as const arrays that the prologue copies into stack scratch before
- * the placement loops index them.
- *   scene1 (chars 0..15)   : 16-byte x + 16-byte y
- *   scene2 (chars 0x34..0x3C): 9-byte x + 9-byte y
+ * Chapter-20 end-scene position tables (FD2.LE data @ 0x521F6 /
+ * 0x52206 / 0x52216 / 0x5221F), read only by fd2_chapter_20_end, which
+ * copies each one onto the stack before placing the units:
+ *   scene 1, battlefield slots 0..0xF    : 16-byte X + 16-byte Y
+ *   scene 2, battlefield slots 0x34..0x3C: 9-byte X + 9-byte Y
  * ---------------------------------------------------------------- */
 const uint8 data_fd2_chapter_ch20_end_scene1_char_pos_x_table[16] = {
     0x21, 0x21, 0x21, 0x22, 0x22, 0x22, 0x23, 0x23,
@@ -53,19 +51,42 @@ const uint8 data_fd2_chapter_ch20_end_scene2_char_pos_y_table[9] = {
 };
 
 /* ----------------------------------------------------------------
- * fd2_chapter_20_end @ 0x23E74  — Chapter 20「死亡般的沈寂」end handler.
+ * fd2_chapter_20_end @ 0x23E74
  *
- * Large cutscene transition: fade out, place the surviving party (slots
- * 0..15) and the NPC/scene-2 cast (slots 0x34..0x3C) at scripted world
- * positions, re-aim the camera, fade in, then run the post-battle dialog
- * sequence. Always recruits 謝多 (char 0x19); if the battle was won within
- * 15 turns (turn_counter < 16) it also plays the extended 達可賽 scene and
- * recruits 達可賽 (char 0x1C). Finishes by advancing current_chapter_id.
+ * Closing scene of chapter 20 (CH20, Deathly Silence). No parameters and
+ * no return value; reached only through entry CH20 of
+ * data_fd2_chapter_end_handler_table.
  *
- * Walkthrough SOT: chapters/chapter_20.md
+ * Steps:
+ *   - copy the chapter's four end-scene tables onto the stack, fade the
+ *     palette to black and clear every unit's acted flag;
+ *   - put battlefield slots 0..0xF (the party) on the scene-1 tiles facing
+ *     left, and slots 0x34..0x3C (謝多 and the eight 精靈) on the scene-2
+ *     tiles facing right;
+ *   - no cursor overlay, view window and cursor at (0x1A, 0x1F), redraw
+ *     the battlefield, fade in and hold 200 ms;
+ *   - dialog page 0xB, cutscene event 0x3B, dialog page 0xC (all dialog
+ *     pages of the chapter's own text, drawn straight to the screen,
+ *     portrait blinking on);
+ *   - 謝多 (CHAR_SHEDO) joins, then the battlefield units are written back
+ *     into the party roster;
+ *   - when data_fd2_battle_turn_counter is at most
+ *     CH20_DAKSE_RECRUIT_MAX_TURN (signed compare): load spawn group 1 of
+ *     the chapter, cutscene event 0x3C, page 0xE, event 0x3D, page 0xF,
+ *     event 0x3E, page 0x10, then 達克塞 (CHAR_DAKSE) joins;
+ *   - dialog page 0xD on both paths, then advance the current chapter by
+ *     one.
+ *
+ * The cursor overlay is cleared (CURSOR_OVERLAY_NONE) after pages 0xB,
+ * 0xC, 0xE and 0xF, before the cutscene event or recruit that follows.
  * ---------------------------------------------------------------- */
 void fd2_chapter_20_end(void)
 {
+    /* Each table is copied as one block (16 bytes: REP MOVSD with ECX=4 at
+     * 0x23E84 and 0x23E92; 9 bytes: MOVSD x2, MOVSB at 0x23EA2 and
+     * 0x23EAE), so the copies are struct assignments into byte arrays. */
+    struct scene1_column { uint8 slot[16]; };
+    struct scene2_column { uint8 slot[9]; };
     uint8 scene1_x[16];
     uint8 scene1_y[16];
     uint8 scene2_x[9];
@@ -73,26 +94,25 @@ void fd2_chapter_20_end(void)
     runtime_char *pChar;
     int i;
 
-    for (i = 0; i < 16; i++) {
-        scene1_x[i] = data_fd2_chapter_ch20_end_scene1_char_pos_x_table[i];
-        scene1_y[i] = data_fd2_chapter_ch20_end_scene1_char_pos_y_table[i];
-    }
-    for (i = 0; i < 9; i++) {
-        scene2_x[i] = data_fd2_chapter_ch20_end_scene2_char_pos_x_table[i];
-        scene2_y[i] = data_fd2_chapter_ch20_end_scene2_char_pos_y_table[i];
-    }
+    *(struct scene1_column *)scene1_x = *(const struct scene1_column *)data_fd2_chapter_ch20_end_scene1_char_pos_x_table;
+    *(struct scene1_column *)scene1_y = *(const struct scene1_column *)data_fd2_chapter_ch20_end_scene1_char_pos_y_table;
+    *(struct scene2_column *)scene2_x = *(const struct scene2_column *)data_fd2_chapter_ch20_end_scene2_char_pos_x_table;
+    *(struct scene2_column *)scene2_y = *(const struct scene2_column *)data_fd2_chapter_ch20_end_scene2_char_pos_y_table;
 
     fd2_play_palette_fade_to_black();
     fd2_clear_all_chars_acted_flag();
 
     for (i = 0; i < (int)sizeof(data_fd2_chapter_ch20_end_scene1_char_pos_x_table); i++) {
-        pChar = data_fd2_battle_runtime_char_array_ptr + i;
+        pChar = &data_fd2_battle_runtime_char_array_ptr[i];
         pChar->pos_x = scene1_x[i];
         pChar->pos_y = scene1_y[i];
         pChar->facing = FACING_LEFT;
     }
+    /* slot 0x34 is 謝多, 0x35..0x3C the eight 精靈 that
+     * fd2_chapter_20_post_action requires to keep one alive; the slot is
+     * computed as one index (LEA EBX,[EAX+0x34] at 0x23EF5) */
     for (i = 0; i < (int)sizeof(data_fd2_chapter_ch20_end_scene2_char_pos_x_table); i++) {
-        pChar = data_fd2_battle_runtime_char_array_ptr + i + 0x34;
+        pChar = &data_fd2_battle_runtime_char_array_ptr[i + 0x34];
         pChar->pos_x = scene2_x[i];
         pChar->pos_y = scene2_y[i];
         pChar->facing = FACING_RIGHT;
@@ -120,7 +140,9 @@ void fd2_chapter_20_end(void)
     fd2_init_runtime_char_from_base_growth(CHAR_SHEDO);
     fd2_save_runtime_char_to_template();
 
-    if ((int32)data_fd2_battle_turn_counter < (int)CH20_DAKSE_RECRUIT_MAX_TURN + 1) {
+    /* CMP [turn counter],0xF / JG at 0x23FFE: the bound is the inclusive
+     * maximum itself */
+    if ((int32)data_fd2_battle_turn_counter <= (int)CH20_DAKSE_RECRUIT_MAX_TURN) {
         fd2_load_chapter_portraits_and_dump_tmp(1);
         fd2_cutscene_event_trigger(0x3C);
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0xE, SCREEN_BASE, SCREEN_PITCH,

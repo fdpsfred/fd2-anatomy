@@ -32,7 +32,7 @@
 
 ## 型別、長度、邊界與依據
 
-- 兩處比較在原版都是有號跳躍（0x24005 JG、0x248BC JL），src/ 的常數都寫成 `(int)常數`；這個 `(int)` 不影響指令（src_conventions.md「enum 常數在兩種用法要寫成 `(int)常數`」）。第 20 章寫成 `< (int)CH20_DAKSE_RECRUIT_MAX_TURN + 1`，與 `src/field/chend1.c` 0x23A9A 那一處（`< (int)CH16_MITTI_RECRUIT_MAX_TURN + 1`）同一形式，常數運算式的值是 0x10。
+- 兩處比較在原版都是有號跳躍（0x24005 JG、0x248BC JL），src/ 的常數都寫成 `(int)常數`；這個 `(int)` 不影響指令（src_conventions.md「enum 常數在兩種用法要寫成 `(int)常數`」）。第 20 章寫成 `<= (int)CH20_DAKSE_RECRUIT_MAX_TURN`：原版比較的常數就是上限本身（0x23FFE `CMP ...,0xF`、0x24005 `JG`），寫成 `< 上限 + 1` 會編成 `CMP ...,0x10`／`JGE`（original_compiler.md「原版的指令對應的寫法」）。
 - 邊界：第 20 章回合數 ≤ 15 招募（15 成立）；第 23 章回合數 < 15 招募（15 不成立）。`data_fd2_battle_turn_counter` 以 dword 有號比較（0x23FFE、0x248B5 都是 `CMP dword ptr`），src/ 已有 `(int32)` 轉型。
 - 加亮迴圈：0x24A3C、0x25701 是有號 JL，src/ 的 `(int32)v < 0x40` 改成 `(int32)v < (int)VGA_DAC_LEVEL_COUNT`。第 23 章每圈加 2，亮度增量 0、2、…、0x3E 共 32 步；第 29 章每圈加 1，0～0x3F 共 64 步。減亮迴圈：0x3E～0（含）共 63 步。
 - 沒有任何儲存位置以這兩個新 enum 取值（回合數是數量），不加 `/* enum */` 註明；Ghidra 端由腳本把 `ch20_dakse_recruit_rule`、`ch23_rodman_recruit_rule` 建在 `/fd2/field`，大小取放得下的最小值。
@@ -110,7 +110,7 @@ enum ch23_rodman_recruit_rule {
 | --- | --- | --- | --- | --- | --- |
 | local:fd2_chapter_21_end:var_14 | 0xd1 | 2 | - | 0002418a, 000241b6-000241bd, 000241d6, 00024202-00024209 | → consts_item_id：道具編號 0xD1 黃金徽章（GOLD_BADGE），收集道具範圍的起點；道具編號的列舉由該單位定義 |
 | local:fd2_chapter_21_end:var_14 | 0xd7 | 2 | - | 0002419a-0002419f, 000241e6-000241eb | → consts_item_id：收集道具範圍 0xD1～0xD6（火之眼 FIRE_EYE）的上界（不含），由道具編號導出；建議 ITEM_FIRE_EYE + 1 |
-| m:g:data_fd2_battle_turn_counter | 0xf | 2 | CH20_DAKSE_RECRUIT_MAX_TURN | 00023ffe, 00024005 | 第 20 章招募達克塞的回合上限（含 15），有號比較，src/ 寫 (int)CH20_DAKSE_RECRUIT_MAX_TURN + 1；I:000248b5:1 見個別決定 |
+| m:g:data_fd2_battle_turn_counter | 0xf | 2 | CH20_DAKSE_RECRUIT_MAX_TURN | 00023ffe, 00024005 | 第 20 章招募達克塞的回合上限（含 15），有號比較，src/ 寫 <= (int)CH20_DAKSE_RECRUIT_MAX_TURN，與原版 0x23FFE 比較的常數 0xF、0x24005 的 JG 相同；I:000248b5:1 見個別決定 |
 | ret:fd2_any_char_has_item | 0xffffffff | 2 | - | 000247c6-000247c9, 0002518e-00025191 | → rest_util_misc：fd2_any_char_has_item「沒有角色持有該道具」的回傳值 −1，由定義這個回傳值（0x24B45）的函式所在單位命名 |
 | ret:fd2_find_inventory_slot_with_item | 0xffffffff | 2 | - | 000241c5-000241c8, 00024211-00024214 | → rest_ui_menu_status：fd2_find_inventory_slot_with_item「背包中找不到該道具」的回傳值 −1，由定義這個回傳值（0x318A3）的函式所在單位命名 |
 | local:fd2_chapter_21_end:iVar2 | 0x6 | 1 | - | 0002413b, 000241ca, 000241cd-000241d0 | → consts_item_id：收集道具範圍 0xD1～0xD6 的道具數，由道具編號範圍導出；建議 ITEM_FIRE_EYE - ITEM_GOLD_BADGE + 1 |
@@ -131,7 +131,7 @@ enum ch23_rodman_recruit_rule {
 
 | key | src/ 寫法 | 說明 |
 | --- | --- | --- |
-| I:00023ffe:1 | CH20_DAKSE_RECRUIT_MAX_TURN | 第 20 章招募達克塞的回合上限（含 15），有號比較，src/ 寫 (int)CH20_DAKSE_RECRUIT_MAX_TURN + 1；I:000248b5:1 見個別決定 |
+| I:00023ffe:1 | CH20_DAKSE_RECRUIT_MAX_TURN | 第 20 章招募達克塞的回合上限（含 15），有號比較，src/ 寫 <= (int)CH20_DAKSE_RECRUIT_MAX_TURN，與原版 0x23FFE 比較的常數 0xF、0x24005 的 JG 相同；I:000248b5:1 見個別決定 |
 | I:0002418a:1 | - | → consts_item_id：道具編號 0xD1 黃金徽章（GOLD_BADGE），收集道具範圍的起點；道具編號的列舉由該單位定義 |
 | I:0002419a:1 | - | → consts_item_id：收集道具範圍 0xD1～0xD6（火之眼 FIRE_EYE）的上界（不含），由道具編號導出；建議 ITEM_FIRE_EYE + 1 |
 | I:000241c5:1 | - | → rest_ui_menu_status：fd2_find_inventory_slot_with_item「背包中找不到該道具」的回傳值 −1，由定義這個回傳值（0x318A3）的函式所在單位命名 |
