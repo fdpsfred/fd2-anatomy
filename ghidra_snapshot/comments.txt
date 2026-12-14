@@ -8216,22 +8216,29 @@ Post-action: fd2_check_battle_end_default_handler @ 0x205B4.
 Walkthrough: assets/chapters/chapter_06.md.
 
 === 000232e8 [PLATE]
-fd2_chapter_07_end — Chapter 7「往王城的途中」end handler.
+fd2_chapter_07_end @ 0x232E8
 
-Body (222B):
-  Copy chapter_07_end scene tables (3×9 bytes @ 0x520E4/0x520ED/0x520F6).
-  fd2_save_runtime_char_to_template().
-  Dual-conditional recruit: if tile_event_consumed_flags[0x11] == 1
-                            AND runtime_char[0x2B] alive:
-    fd2_setup_chars_and_camera_for_intro(x,y,facing, 0, 8, 0x2B, 0xC, 7, 2, 6, 2).
-    Dialog page 4.
-    fd2_init_runtime_char_from_base_growth(0xC) — recruit char #12 (武者凱麗).
-  Else: dialog page 5 (no recruit).
-  current_chapter_id += 1.
+Closing scene of chapter 7 (CH07, 往王城的途中). No parameters and no
+return value; reached only through entry CH07 of
+data_fd2_chapter_end_handler_table.
 
-Paired init: fd2_chapter_07_init @ 0x33169.
-Post-action: fd2_check_battle_end_default_handler @ 0x205B4.
-Walkthrough: assets/chapters/chapter_07.md.
+Steps: copy the three scene tables (per-char X, Y and facing of runtime
+chars 0..8) onto the stack, write the battlefield units back into the
+party roster, then decide whether 凱麗 joins. She joins only if both hold:
+  - byte 0x11 of the tile-event consumed-flags block is 1: the chapter-7
+    event fd2_chapter_event_handler_19__ch7_first_time ran during the
+    battle (it sets that byte);
+  - runtime char 0x2B, the slot 凱麗 occupies on the chapter-7
+    battlefield, is still alive.
+Joining: stage the scene (chars 0..8 from the copies, plus char 0x2B at
+(0xC, 7) facing FACING_UP, view window and cursor at (6, 2)), dialog
+page 4, and recruit 凱麗 (CHAR_KELLY) into the party. Otherwise dialog
+page 5 only, nobody joins. Either way the current chapter id then
+advances by one.
+
+Dialog pages are pages of the chapter's own text, drawn straight to the
+screen with the portrait blinking. The tables are copied before the
+branch, so the no-join path copies them too without using them.
 
 === 000233c6 [PLATE]
 fd2_setup_chars_and_camera_for_intro @ 0x233C6  (15 callers)

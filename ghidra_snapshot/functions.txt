@@ -1857,9 +1857,10 @@
     var Stack[-0x20]:4 | /uint | var_20
 00023296 | 0x52 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_06_end(void)
 000232e8 | 0xde | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_07_end(void)
-    var Stack[-0x14]:4 | /uint | var_14
-    var Stack[-0x20]:4 | /uint | var_20
-    var Stack[-0x2c]:4 | /uint | var_2c
+    var EAX:4 | /undefined4 | is_dead
+    var Stack[-0x14]:9 | /byte[9] | pos_x
+    var Stack[-0x20]:9 | /byte[9] | pos_y
+    var Stack[-0x2c]:9 | /fd2/common/facing[9] | facing
 000233c6 | 0xf5 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_setup_chars_and_camera_for_intro(uint pos_x_table, uint pos_y_table, uint facing_or_table, int first_char, int last_char, uint extra_char, int extra_x, int extra_y, int extra_facing, int origin_x, int origin_y)
     var BL:1 | /undefined1 | facing
     var EAX:4 | /undefined4 | unit
