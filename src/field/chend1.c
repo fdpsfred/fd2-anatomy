@@ -558,47 +558,49 @@ void fd2_chapter_11_end(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_12_end @ 0x237D5  (0 direct callers; dispatched via the
- *   chapter-end handler pointer table @ 0x51DE9, slot @ 0x51E15)
+ * fd2_chapter_12_end @ 0x237D5
  *
- * Chapter 12「北山道」end handler. Unconditionally copies three 14-byte scene
- * tables (recruit-scene X / Y / facing @ 0x52129 / 0x52137 / 0x52145) into
- * on-stack placement blocks and stages the post-battle scene via
- * fd2_setup_chars_and_camera_for_intro (place chars 0..0xD, extra char 0xE at
- * (0xA,2) facing 0, camera origin (4,0)). It then plays the cutscene: shows
- * dialog page 3, fires cutscene event 0x2D, shows dialog page 4, persists the
- * party's runtime-char state to the template store, recruits char #17
- * (米亞斯多德) via fd2_init_runtime_char_from_base_growth, then advances the
- * current-chapter id by 1.
+ * Closing scene of chapter 12 (CH12, 北山道). No parameters and no return
+ * value; reached only through entry CH12 of
+ * data_fd2_chapter_end_handler_table.
  *
- * In the binary the function ends with `JMP 0x239B1`, a tail-jump into the
- * epilogue of fd2_chapter_14_end (INC [0x53C03]; ADD ESP,0x30; POP EDI;
- * POP ESI; RET — both functions share the same 0x30-byte frame and saved
- * ESI/EDI). It is
- * emitted here as a self-contained function (Layer 2 functional equivalence —
- * the jump-into-middle sharing is not preserved in source).
+ * Steps:
+ *   - copy the chapter's three end-scene tables (X, Y and facing of
+ *     battlefield slots 0..0xD) onto the stack and stage the scene with
+ *     fd2_setup_chars_and_camera_for_intro: slots 0..0xD from the tables,
+ *     slot 0xE at tile (0xA, 2) facing down, view window and cursor at
+ *     (4, 0);
+ *   - dialog page 3 of the chapter's own text, cutscene event 0x2D, then
+ *     dialog page 4 (both pages drawn straight to the screen, portrait
+ *     blinking on);
+ *   - write the battlefield units back into the party roster;
+ *   - 米亞斯多德 (CHAR_MIASTOD) joins;
+ *   - advance the current chapter by one.
  *
- * Paired init handler: fd2_chapter_12_init @ 0x333F5.
- * Post-action handler: fd2_chapter_12_post_action @ 0x2073D (extra lose if
- *   char 0xE (米亞斯多德) is dead).
- * Walkthrough: chapters/chapter_12.md.
+ * The original has no epilogue of its own: it ends with `JMP 0x239B1`
+ * (0x2389A) into the body of fd2_chapter_14_end, whose INC of the chapter
+ * id, `ADD ESP,0x30`, POP EDI, POP ESI and RET finish it; both functions
+ * save ESI and EDI and reserve the same 0x30-byte frame (tails merged by
+ * the compiler). The source writes that tail out here.
  * ---------------------------------------------------------------- */
 void fd2_chapter_12_end(void)
 {
-    uint8 scene_block_x[14];
-    uint8 scene_block_y[14];
-    uint8 scene_block_facing[14];
-    int i;
+    /* Each table is copied as one 14-byte block (MOVSD x3, MOVSW at
+     * 0x237ED, 0x237FB, 0x23807), so the copies are struct assignments
+     * into byte arrays. */
+    struct scene_column { uint8 slot[14]; };
+    uint8 pos_x[14];
+    uint8 pos_y[14];
+    uint8 facing[14];
 
-    for (i = 0; i < 14; i++) {
-        scene_block_x[i] = data_fd2_chapter_ch12_end_scene_char_pos_x_table[i];
-        scene_block_y[i] = data_fd2_chapter_ch12_end_scene_char_pos_y_table[i];
-        scene_block_facing[i] = data_fd2_chapter_ch12_end_scene_char_facing_table[i];
-    }
+    *(struct scene_column *)pos_x = *(const struct scene_column *)data_fd2_chapter_ch12_end_scene_char_pos_x_table;
+    *(struct scene_column *)pos_y = *(const struct scene_column *)data_fd2_chapter_ch12_end_scene_char_pos_y_table;
+    *(struct scene_column *)facing = *(const struct scene_column *)data_fd2_chapter_ch12_end_scene_char_facing_table;
 
-    fd2_setup_chars_and_camera_for_intro(
-        (uint32)scene_block_x, (uint32)scene_block_y, (uint32)scene_block_facing,
-        0, 0xd, 0xe, 0xa, 2, FACING_DOWN, 4, 0);
+    /* slot 0xE: 米亞斯多德, the unit fd2_chapter_12_post_action requires
+     * to stay alive */
+    fd2_setup_chars_and_camera_for_intro((uint32)pos_x, (uint32)pos_y, (uint32)facing,
+                                         0, 0xd, 0xe, 0xa, 2, FACING_DOWN, 4, 0);
 
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 3, SCREEN_BASE, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
                              DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
@@ -658,8 +660,10 @@ void fd2_chapter_13_end(void)
  *
  * In the binary the function body carries two mid-function entry points reused
  * by other chapter-end handlers as tail-jump targets:
- *   0x239AC <- fd2_chapter_22_end (save; INC chapter id; RET)
- *   0x239B1 <- fd2_chapter_12_end (INC chapter id; RET)
+ *   0x239AC <- fd2_chapter_22_end (save; INC chapter id; ADD ESP,0x30;
+ *              POP EDI; POP ESI; RET)
+ *   0x239B1 <- fd2_chapter_12_end (INC chapter id; ADD ESP,0x30; POP EDI;
+ *              POP ESI; RET)
  * Chapter 14 is emitted here as a self-contained function (Layer 2 functional
  * equivalence — the jump-into-middle sharing is not preserved in source).
  *
