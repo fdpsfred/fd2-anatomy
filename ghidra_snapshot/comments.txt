@@ -8704,37 +8704,40 @@ fd2_cast_status_cure_spell (the shared fd2_composite_battle_frame(0) and
 register restore); here the function has its own end.
 
 === 000244b6 [PLATE]
-fd2_chapter_22_end — Chapter 22「遠古呼喚」end handler.
+fd2_chapter_22_end @ 0x244B6
 
-Linked handlers:
-  Init:        fd2_chapter_22_init @ 0x3367E
-  Post-action: fd2_chapter_22_post_action @ 0x20A87 (shared with ch27/28) — 額外 lose if char[1] dead (希爾法).
+Closing scene of chapter 22 (CH22, 遠古的呼喚). No parameters and no
+return value; reached only through entry CH22 of
+data_fd2_chapter_end_handler_table.
 
-Body (354B):
-  Copy 16-byte chapter_22_end_scene_pos_x/y/facing tables onto stack (4 chars × 4B).
-  fd2_setup_chars_and_camera_for_intro(pos_x, pos_y, facing, 0, 0xF, 0x48, 0x16, 0x19, 2, 0x10, 0x12);
-  fd2_display_dialog_scene(_current_chapter_text, 4, ...);
-  fd2_cutscene_event_trigger(0x41);
-  fd2_display_dialog_scene(_current_chapter_text, 5, ...);
-  fd2_pan_cursor_and_window(0x10, 0x10);
-  fd2_cutscene_event_trigger(0x42);
-  fd2_display_dialog_scene(_current_chapter_text, 6, ...);
-  fd2_pan_cursor_and_window(0x10, 0xE);
+Steps:
+  - copy the chapter's three end-scene tables (X, Y and facing of
+    battlefield slots 0..0xF) onto the stack and stage the scene with
+    fd2_setup_chars_and_camera_for_intro: slots 0..0xF from the copies,
+    slot 0x48 at tile (0x16, 0x19) facing up, view window and cursor
+    at (0x10, 0x12);
+  - dialog page 4, cutscene event 0x41, dialog page 5;
+  - pan the cursor and view window to (0x10, 0x10), cutscene event
+    0x42, dialog page 6, pan the cursor and view window to (0x10, 0xE);
+  - fd2_cast_screen_wide_spell_with_fade centred on the cursor's screen
+    column and three rows below its screen row (first radius 10,
+    growing by 8 per frame);
+  - wait 500 ms, fill the whole screen with palette index
+    CHAPTER_END_FLASH_COLOR, fade the palette to black, then clear the
+    screen to index 0;
+  - write the battlefield units back into the party roster;
+  - advance the current chapter by one.
 
-  // FD2-unique white→black fade ending (cast_screen_wide_spell + 白屏 + palette fade + 黑屏):
-  fd2_cast_screen_wide_spell_with_fade(cursor_screen_x, cursor_screen_y + 3, 10, 8);
-  delay(500);
-  memset(0xA0000, 0xFF, 64000);                    // white screen
-  fd2_play_palette_fade_to_black();
-  memset(0xA0000, 0,    64000);                    // black screen
+Dialog pages are pages of the chapter's own text, drawn straight to the
+screen with the portrait blinking. Nobody joins here; 莎拉 joins during
+the battle (fd2_chapter_event_handler_32__ch22_sara_recruit).
 
-  Tail enters L_chapter_14_end_alt_d0 (0x239AC) shared snippet:
-    fd2_save_runtime_char_to_template();
-    INC current_chapter_id ; RET.
-
-No char added in handler — 龍騎士莎拉 via FDFIELD event.
-
-Walkthrough SOT: assets/chapters/chapter_22.md
+The original has no epilogue of its own: it ends with `JMP 0x239AC`
+(0x24613) into the body of fd2_chapter_14_end, whose CALL of
+fd2_save_runtime_char_to_template, INC of the chapter id,
+`ADD ESP,0x30`, POP EDI, POP ESI and RET finish it; both functions save
+ESI and EDI and reserve the same 0x30-byte frame (tails merged by the
+compiler). The source writes that tail out here.
 
 === 00024618 [PLATE]
 fd2_cast_screen_wide_spell_with_fade -- BOSS / END-CHAPTER screen-wide spell visual: a full-screen radial shockwave that expands over 9 frames, a long hold, then a palette flash fade-in. Used by ULTIMATE / DRAGON-BREATH style spells and chapter init/end cinematics (ch 22/23/27/28/30).

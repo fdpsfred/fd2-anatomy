@@ -1931,8 +1931,13 @@
     var EAX:4 | /uint | sheet
     var ESI:4 | /int | sprite_idx
 000244b6 | 0x162 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_22_end(void)
-    var Stack[-0x18]:4 | /uint | var_18
-    var Stack[-0x28]:4 | /uint | var_28
+    var ECX:4 | /undefined4 | dwords_left
+    var EDI:4 | /undefined4 | copy_dst
+    var ESI:4 | /undefined4 | copy_ptr
+    var ESI:4 | /undefined4 | facing_src
+    var Stack[-0x18]:16 | /byte[16] | pos_x
+    var Stack[-0x28]:16 | /byte[16] | pos_y
+    var Stack[-0x38]:16 | /byte[16] | facing
 00024618 | 0x13c | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_screen_wide_spell_with_fade(uint epicenter_tile_x, uint epicenter_tile_y, uint radius, int radius_increment)
 00024754 | 0x3c0 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_23_end(void)
     var Stack[-0x20]:4 | /uint | var_20
