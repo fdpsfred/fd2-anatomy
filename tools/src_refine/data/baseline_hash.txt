@@ -1,6 +1,6 @@
-b549e46889e39608e3cd55efd140fe0767278ebb7a78cda7d1263bc7186b9165
+a2d2b87fc33047141b75c701c2cf4f689574cc46d143499ec11fe472e791726a
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
-# 合併佇列寫入：主線合併 fd2_execute_class_promotion_with_dialog 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_execute_class_promotion_with_dialog` 的 commit 與它送件的機器碼比對。
+# 合併佇列寫入：主線合併 fd2_open_shop_dialog_panel 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_open_shop_dialog_panel` 的 commit 與它送件的機器碼比對。
 # ADVANCED 2026-12-09 (second): the merged stage-3 units looked at again under WPP386. Seven
 #   functions rewritten toward the original's instructions, behaviour unchanged:
 #   fd2_ai_score_item_use (0x1567E), fd2_blit_animated_tile_at_pos (0x12AC6),
