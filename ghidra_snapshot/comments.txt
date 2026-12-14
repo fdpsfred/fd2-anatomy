@@ -9137,65 +9137,38 @@ Post-action handler: fd2_chapter_22_27_28_post_action_shared @ 0x20A87.
 Walkthrough: chapters/chapter_28.md.
 
 === 0002548c [PLATE]
-fd2_chapter_29_end — Chapter 29「無邊的黑暗之中」end handler.
+fd2_chapter_29_end @ 0x2548C  (0 direct callers; dispatched via the
+  chapter-end handler pointer table @ 0x51DE9, slot [28] @ 0x51E59)
 
-Linked handlers:
-  Init:        fd2_chapter_29_init @ 0x33DBA
-  Post-action: fd2_chapter_29_post_action @ 0x20B72 — bypass default:
-    tile_event_consumed_flags[0x12, 0x13, 0x14] ALL set → win.
+Chapter 29 (CH29, In the Boundless Darkness) end handler: a straight-line cutscene
+(no branch, no character joins) that unmasks 空魔神.
 
-Dispatched via data_fd2_chapter_end_handler_table[29] (no direct callers).
+It shows dialog page 10, zeroes the HP of every runtime_char from slot 0x14
+to the last one (fd2_kill_runtime_chars_from_index_to_end), then turns slot
+0x14 into 空魔神 by writing UNIT_SKY_FIEND to both its form_id and its
+char_id. It shows page 11, loads spawn group 9 of the chapter roster
+(fd2_load_chapter_portraits_and_dump_tmp), pans the cursor/window to (9,8),
+moves the cursor to tile (0xF,10), plays the warp animation that places the
+last runtime_char (index runtime_char_count - 1) on tile (0xF,10), and shows
+page 12.
 
-Body (straight-line, no branch, no char added):
-  __CHK(0x2C);   // Watcom stack-probe intrinsic
-  fd2_display_dialog_scene(_current_chapter_text, 10, ...);
-  fd2_kill_runtime_chars_from_index_to_end(0x14);            // wipe char[0x14..] active slots
-  runtime_char[0x14].portrait_id = 0x7E;                     // 變身
-  runtime_char[0x14].char_id     = 0x7E;
-  fd2_display_dialog_scene(_current_chapter_text, 11, ...);
-  fd2_load_chapter_portraits_and_dump_tmp(9);
-  fd2_pan_cursor_and_window(9, 8);
-  fd2_pan_cursor_to_tile_animated(0xF, 10);
-  fd2_animate_warp_teleport_char(party_member_count - 1, 0xF, 10, 0xF, 10);   // last char appear
-  fd2_display_dialog_scene(_current_chapter_text, 12, ...);
-  battle_anim_phase = 0;
+Then three rounds of screen shaking, each one after a dialog page and after
+clearing the cursor overlay (CURSOR_OVERLAY_NONE); the shake argument is a
+frame count:
+  after page 12: shake 20 frames, 600 ms, shake 20, 600 ms, shake 20, page 13;
+  after page 13: shake 20, 200 ms, shake 20, 200 ms, shake 20, page 14;
+  after page 14: shake 20, 200 ms, shake 20, 100 ms, shake 40, 200 ms, then
+    three white palette-flash pulses each followed by 300 ms, page 15.
 
-  // Earthquake round 1 (between dialog 12->13):
-  fd2_animate_screen_shake(0x14); delay(600);
-  fd2_animate_screen_shake(0x14); delay(600);
-  fd2_animate_screen_shake(0x14);
-  fd2_display_dialog_scene(_current_chapter_text, 13, ...); battle_anim_phase = 0;
+Finishes by brightening the whole palette to white in 64 steps (brightness
+add 0..0x3F, 4 ms per step), clearing the screen to index 0, holding 800 ms,
+and bringing the palette back in 63 steps (brightness add 0x3E..0, 4 ms per
+step); then saves the runtime chars back to the templates and advances the
+current-chapter id by 1.
 
-  // Earthquake round 2 (between dialog 13->14):
-  fd2_animate_screen_shake(0x14); delay(200);
-  fd2_animate_screen_shake(0x14); delay(200);
-  fd2_animate_screen_shake(0x14);
-  fd2_display_dialog_scene(_current_chapter_text, 14, ...); battle_anim_phase = 0;
-
-  // Earthquake round 3 with climax (between dialog 14->15):
-  fd2_animate_screen_shake(0x14); delay(200);
-  fd2_animate_screen_shake(0x14); delay(100);
-  fd2_animate_screen_shake(0x28);                                              // 3x normal shake
-  delay(200);
-  fd2_animate_palette_flash_pulse_white(); delay(300);
-  fd2_animate_palette_flash_pulse_white(); delay(300);
-  fd2_animate_palette_flash_pulse_white(); delay(300);
-  fd2_display_dialog_scene(_current_chapter_text, 15, ...);
-
-  // 64-step palette fade-out → black 800ms → 63-step palette fade-in:
-  for v = 0; v < 0x40; v++:
-    fd2_set_vga_palette_range_with_add(0, 0xFF, v); delay(4);
-  memset(0xA0000, 0, 64000);
-  delay(800);
-  for v = 0x3E; v >= 0; v--:
-    fd2_set_vga_palette_range_with_add(0, 0xFF, v); delay(4);
-
-  fd2_save_runtime_char_to_template();
-  current_chapter_id += 1.
-
-No char added; chapter 29 是戲劇化結局過場 (9 連震 + 3 道閃白 + 黑屏轉場 + 第 0x14 角色變身).
-
-Walkthrough SOT: assets/chapters/chapter_29.md
+Paired init handler: fd2_chapter_29_init @ 0x33DBA.
+Post-action handler: fd2_chapter_29_post_action @ 0x20B72.
+Walkthrough: chapters/chapter_29.md.
 
 === 0002564f [PLATE]
 AUTO-CREATED Phase F.

@@ -1930,6 +1930,8 @@
     var Stack[-0x20]:4 | /uint | var_20
 00025464 | 0x28 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_28_end(void)
 0002548c | 0x2cb | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_29_end(void)
+    var EBX:4 | /undefined4 | brightness
+    var HASH:3fd31e640f:4 | /undefined4 | runtime_chars
 00025757 | 0x220 | __cdecl | USER_DEFINED | 0x7fffffff | - | - | void __cdecl fd2_chapter_30_end(void)
     var Stack[-0x20]:4 | /uint | var_20
     var Stack[-0x34]:4 | /uint | var_34
