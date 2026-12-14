@@ -2916,7 +2916,8 @@
 00034ccc | 0x9c | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_25__ch12_orc_leader_defeat(uint event_arg)
 00034d68 | 0xa | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_05__ch13_thunk(uint event_arg)
 00034d72 | 0x5b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_07__ch13_dialog_with_state(uint event_arg)
-00034dcd | 0x6e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_08__ch13_first_time(int stepping_char_id)
+00034dcd | 0x6e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_08__ch13_first_time(uint char_idx)
+    var EAX:4 | /undefined4 | occupied_slot_count
 00034e3b | 0x55 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_0a__ch14_first_time(uint event_arg)
 00034e90 | 0x72 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_0d__ch15_dialog_with_state(uint event_arg)
 00034f02 | 0x40 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_12__ch15_dialog_with_state(uint event_arg)

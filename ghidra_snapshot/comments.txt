@@ -15705,17 +15705,22 @@ Stack frame 0x28 (__CHK). No params.
 Class-3 shared tail consumer: borrows display_dialog tail from fd2_show_chapter_dialog_with_portrait_set_1 @ 0x34C0F (alt_28).
 
 === 00034dcd [PLATE]
-Chapter event handler — dispatch idx 0x08 from per-event handler table at 0x51B91. Triggered in chapter 13 as tile-step event_type 0x01 (ch13 tile-step slot 0). Category: first-time gated tile-step item pickup.
-Sequence (tile-step calling convention; stepping_char_id in event_arg):
-  if (stepping_char_id == 0):                          -- only triggers when char 0 (lord) steps on the tile
-    iVar1 = fd2_count_usable_inventory_slots(0)         -- char 0's used slot count
-    if (iVar1 != 8 AND tile_event_consumed_flags[0x10] == 0):    -- inventory not full and trigger not yet consumed
-      fd2_add_item_to_inventory(0, 0x59)                -- give item id 0x59 to char 0
-      fd2_display_dialog_scene(_current_chapter_text, page=0xB, ...)
-      tile_event_consumed_flags[0x10] = 1               -- consume trigger
-  return.
-Effect: ch13 tile pickup — only when lord (char 0) steps on it, lord's inventory not full, and event not yet fired: give lord item 0x59, show dialog page 0xB, consume.
-Stack frame 0x28 (__CHK). 1 param (stepping_char_id) per dispatch table 0x51B91 1-arg cdecl uniform signature.
+fd2_chapter_event_handler_08__ch13_first_time @ 0x34DCD
+
+Chapter 13 hidden item (勇者徽章, the walkthrough's tile (24, 5)): when
+the unit in runtime_char slot 0 ends up on the event tile, its
+inventory still has a free slot and the event has not run yet, give it
+ITEM_HERO_BADGE, show dialog page 0xB and set byte 0x10 of the
+tile-event flags block to 1, so the item is given only once. In every
+other case nothing happens and the event stays available.
+
+Runs as idx 0x08 of the per-event handler table at 0x51B91 when a unit
+finishes its step or action on a tile whose step_events entry names
+this handler (fd2_check_tile_event_post_action). The callers pass the
+acting unit's runtime_char slot index; char_idx is that slot index, not
+a char_id, and slot 0 is compared by index only. The original pushes
+the argument itself (0x34DDE, 0x34DFE), so both inventory calls take
+char_idx rather than a literal 0.
 
 === 00034e3b [PLATE]
 Chapter event handler — dispatch idx 0x0A from per-event handler table at 0x51B91. Triggered in chapter 14 as tile-step event_type 0x00 (ch14 tile-step slot 0). Category: first-time gated.
