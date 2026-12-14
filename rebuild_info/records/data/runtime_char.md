@@ -1331,9 +1331,9 @@ enum facing {
 | M:00032c53:R | runtime_char.flags |  |
 | M:00032c8f:R | runtime_char.flags |  |
 | M:000332a1:W | runtime_char.facing |  |
-| I:0003334b:1 | data_fd2_battle_runtime_char_array_ptr[0x32] | 常數索引與元素大小折成的位移；索引保留字面 |
+| I:0003334b:1 | data_fd2_battle_runtime_char_array_ptr + 0x32 | 常數索引與元素大小折成的位移；索引保留字面 |
 | M:00033350:W | runtime_char.status_turns[STATUS_PARALYSIS] |  |
-| I:00033359:1 | data_fd2_battle_runtime_char_array_ptr[0x33] | 常數索引與元素大小折成的位移；索引保留字面 |
+| I:00033359:1 | data_fd2_battle_runtime_char_array_ptr + 0x33 | 常數索引與元素大小折成的位移；索引保留字面 |
 | I:0003335e:1 | 100 | 保留字面：同 I:00033350:1 |
 | M:0003335e:W | runtime_char.status_turns[STATUS_PARALYSIS] |  |
 | M:000334c5:R | runtime_char.char_id |  |
@@ -2539,10 +2539,10 @@ enum facing {
 | M:000332a1:W | runtime_char.facing |  |
 | I:000332a7:1 | 0xB | 保留字面：第 9 章開場設成朝上的角色槽 0～0xA 的上限（0x332A1 寫 +0x03）。11 是第 9 章出場資料檔頭 +1 的我方角色槽數（FDFIELD.DAT 的值；我方角色槽數不是固定常數：0x1098B 把該章出場資料檔頭 +1 載入 0x53BE7，0x10AD9 以它當我方填入迴圈的上限），是該章劇情寫死的數，不設全域常數 |
 | I:0003331a:0 | 0x0 | 保留字面：戰場陣列的第 0 個角色槽（0x10A6D-0x10A7B 從名冊第 0 筆複製而來；推論：就是主角），是陣列索引 0，沒有可重用的名稱 |
-| I:0003334b:1 | data_fd2_battle_runtime_char_array_ptr[0x32] | 常數索引與元素大小折成的位移；索引保留字面 |
+| I:0003334b:1 | data_fd2_battle_runtime_char_array_ptr + 0x32 | 常數索引與元素大小折成的位移；索引保留字面 |
 | I:00033350:1 | 100 | 保留字面：第 10 章劇情把麻痺回合數設成 100，是劇情指定值，沒有可重用的名稱 |
 | M:00033350:W | runtime_char.status_turns[STATUS_PARALYSIS] |  |
-| I:00033359:1 | data_fd2_battle_runtime_char_array_ptr[0x33] | 常數索引與元素大小折成的位移；索引保留字面 |
+| I:00033359:1 | data_fd2_battle_runtime_char_array_ptr + 0x33 | 常數索引與元素大小折成的位移；索引保留字面 |
 | I:0003335e:1 | 100 | 保留字面：同 I:00033350:1 |
 | M:0003335e:W | runtime_char.status_turns[STATUS_PARALYSIS] |  |
 | M:000334c5:R | runtime_char.char_id |  |

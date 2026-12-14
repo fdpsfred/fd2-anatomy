@@ -397,36 +397,25 @@ void fd2_chapter_05_init(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_06_init @ 0x3314B  (dispatched, 0 direct callers)
+ * fd2_chapter_06_init @ 0x3314B
  *
- * Chapter 6「普里茲港」init handler. The minimal chapter init: it
- * re-inits battle state, plays exactly one dialog page (page 0), and
- * pans the camera to char 0. There is NO cutscene, NO portrait load,
- * NO char init, and NO camera-pan-and-window prelude — chapter 6
- * carries the party over from chapter 5.
+ * Opening scene of chapter 6 (CH06, 普里茲港). No parameters and no return
+ * value; reached only through entry CH06 of
+ * data_fd2_chapter_init_handler_table.
  *
- * data_fd2_battle_anim_phase is reset to 0 once, before the single
- * dialog page (mirroring the entry-block MOV at 0x3315A which precedes
- * the dialog call), and there is no clear-facing before the final pan.
+ * Steps: set up the battle state, turn the cursor overlay off, dialog page
+ * 0 and pan the cursor to character slot 0. The characters' facing is not
+ * cleared.
  *
- * void __cdecl, no real params, void return. The leading __CHK(0x28)
- * stack-probe is the Watcom-injected frame-size check and is not part
- * of the source body.
+ * Dialog pages are pages of the chapter's own text, drawn straight to the
+ * screen.
  *
- * In the binary this function physically contains only its entry block
- * (init battle state + battle_anim_phase=0) and then tail-JMPs through
- * three shared alt-entries: 0x3344D (page-0 dialog-arg push, owned by
- * fd2_chapter_12_init) -> 0x33206 (the fd2_display_dialog_scene call,
- * owned by fd2_chapter_07_init) -> 0x33140 (the fd2_pan_cursor_to_char(0)
- * + RET tail, owned by fd2_chapter_05_init). The straight-line form here
- * is the functionally-equivalent (Layer 2) reconstruction.
- *
- * Linked handlers:
- *   End:         fd2_chapter_06_end @ 0x23296
- *   Post-action: (default — fd2_check_battle_end_default_handler
- *                @ 0x205B4)
- *
- * Walkthrough SOT: chapters/chapter_06.md
+ * In the original the function ends at 0x33164 with a jump to 0x3344D in
+ * fd2_chapter_12_init, which pushes the first eight arguments of the page
+ * 0 dialog call and goes on through 0x33206 in fd2_chapter_07_init (the
+ * text pointer and the call) to the cursor pan at 0x33140 in
+ * fd2_chapter_05_init (tails merged by the compiler; the source writes
+ * every handler in full).
  * ---------------------------------------------------------------- */
 void fd2_chapter_06_init(void)
 {
@@ -557,52 +546,43 @@ void fd2_chapter_09_init(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_10_init @ 0x3332B  (dispatched, 0 direct callers)
+ * fd2_chapter_10_init @ 0x3332B
  *
- * Chapter 10「洞窟中的激戰」init handler. The first chapter init to
- * seed per-unit status: it re-inits battle state, pans the camera,
- * sets two NPC units to the paralysis state (0x26), plays one dialog
- * page (page 0), and pans the camera to char 0. There is NO cutscene,
- * NO portrait load, and NO char init — chapter 10 carries the party
- * over from chapter 9.
+ * Opening scene of chapter 10 (CH10, 洞窟中的激戰). No parameters and no
+ * return value; reached only through entry CH10 of
+ * data_fd2_chapter_init_handler_table.
  *
- * The two paralysis writes set runtime_char[0x32] (卡納恩三世 / Kanaan III)
- * and runtime_char[0x33] (索菲亞 / Sophia) status_paralysis_flag
- * (struct offset +0x26) = 100 — both NPCs start the battle paralyzed.
- * (Identity confirmed from FDTXT entry 10 page 4/5: char 0x32 is the
- * captured King Kanaan III, char 0x33 is the priestess Sophia.)
- * In the disassembly each write is base[0x53A45] + idx*0x50 + 0x26
- * (0xFA0 = 0x32*0x50, 0xFF0 = 0x33*0x50). There is no
- * data_fd2_battle_anim_phase reset on the code path and no
- * clear-facing before the final pan.
+ * Steps: set up the battle state, move the view window to tile (0xA, 0),
+ * set the paralysis turns of battlefield slots 0x32 (卡納恩三世) and 0x33
+ * (索菲亞) to 100, dialog page 0 and pan the cursor to character slot 0.
+ * The cursor overlay mode is not written and the characters' facing is
+ * not cleared.
  *
- * void __cdecl, no real params, void return. The leading __CHK(0x28)
- * stack-probe is the Watcom-injected frame-size check and is not part
- * of the source body.
+ * 100 is far beyond the 2 to 5 turns a paralysis spell gives, so both
+ * captives stay paralysed for the whole battle; fd2_chapter_10_end clears
+ * the two counters again. Dialog pages are pages of the chapter's own
+ * text, drawn straight to the screen.
  *
- * In the binary the page-0 dialog call + the final
- * fd2_pan_cursor_to_char(0) are emitted as a tail-JMP into the same
- * shared chain used by fd2_chapter_06_init: 0x3344D (page-0 dialog-arg
- * push, owned by fd2_chapter_12_init) -> 0x33206 (the
- * fd2_display_dialog_scene call, in fd2_chapter_07_init) -> 0x33140
- * (the fd2_pan_cursor_to_char(0) + RET, owned by fd2_chapter_05_init,
- * entered directly without a clear-facing). The straight-line form
- * here is the functionally-equivalent (Layer 2) reconstruction.
- *
- * Linked handlers:
- *   End:         fd2_chapter_10_end @ 0x235F9
- *   Post-action: fd2_chapter_10_post_action @ 0x20707
- *                (extra lose if char[0x32] OR char[0x33] dead —
- *                 卡納恩三世/索菲亞)
- *
- * Walkthrough SOT: chapters/chapter_10.md
+ * In the original the function ends at 0x33362 with a jump to 0x3344D in
+ * fd2_chapter_12_init, which pushes the first eight arguments of the page
+ * 0 dialog call and goes on through 0x33206 in fd2_chapter_07_init (the
+ * text pointer and the call) to the cursor pan at 0x33140 in
+ * fd2_chapter_05_init (tails merged by the compiler; the source writes
+ * every handler in full).
  * ---------------------------------------------------------------- */
 void fd2_chapter_10_init(void)
 {
+    runtime_char *unit;
+
     fd2_init_battle_state_for_chapter();
     fd2_pan_cursor_and_window(0xa, 0);
-    data_fd2_battle_runtime_char_array_ptr[0x32].status_turns[STATUS_PARALYSIS] = 100;
-    data_fd2_battle_runtime_char_array_ptr[0x33].status_turns[STATUS_PARALYSIS] = 100;
+
+    /* Each slot's address is computed first and the counter written
+     * through it (0x33346-0x33350, 0x33354-0x3335E). */
+    unit = data_fd2_battle_runtime_char_array_ptr + 0x32;
+    unit->status_turns[STATUS_PARALYSIS] = 100;
+    unit = data_fd2_battle_runtime_char_array_ptr + 0x33;
+    unit->status_turns[STATUS_PARALYSIS] = 100;
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     fd2_pan_cursor_to_char(0);
@@ -649,47 +629,32 @@ void fd2_chapter_11_init(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_12_init @ 0x333F5  (dispatched, 0 direct callers)
+ * fd2_chapter_12_init @ 0x333F5
  *
- * Chapter 12「北山道」init handler. A flat chapter-prologue
- * orchestrator that is CUTSCENE-FIRST (unlike chapters 02..11, which
- * lead with a dialog page): it loads portrait set 1, plays two
- * cutscenes (event ids 0x28 / 0x29) each preceded by a camera pan,
- * clears all facings, then plays a single dialog page (page 0) before
- * the final camera-to-char pan. There is NO char init — chapter 12
- * carries the party over from chapter 11.
+ * Opening scene of chapter 12 (CH12, 北山道). No parameters and no return
+ * value; reached only through entry CH12 of
+ * data_fd2_chapter_init_handler_table.
  *
- * data_fd2_chapter_init_phase_flag is set to 1 around the portrait
- * load (set 1) and cleared afterward. There is NO
- * data_fd2_battle_anim_phase reset anywhere on this handler's code
- * path (no MOV [0x51A83],0): page 0 is the sole, tail dialog page.
- * Note the clear-facing happens BEFORE the dialog page here (between
- * cutscene 0x29 and the dialog), not after it.
+ * Steps: set up the battle state, move the view window to tile (4, 4),
+ * create the characters of spawn group 1 with
+ * data_fd2_chapter_init_phase_flag set to 1 for the duration of that call,
+ * cutscene 0x28, move the view window to (0xB, 0x28), cutscene 0x29, clear
+ * every character's facing, dialog page 0 and pan the cursor to character
+ * slot 0. The cursor overlay mode is not written.
  *
- * void __cdecl, no real params, void return. The leading __CHK(0x28)
- * stack-probe is the Watcom-injected frame-size check and is not part
- * of the source body.
+ * Dialog pages are pages of the chapter's own text, drawn straight to the
+ * screen; cutscene numbers select a cutscene script; a spawn group is the
+ * set of the chapter's spawn records carrying that group number.
  *
- * In the binary the page-0 dialog call + the final
- * fd2_pan_cursor_to_char(0) are emitted as a tail-JMP from this
- * handler's own dialog-arg push (0x3344D) into the shared epilogue at
- * 0x33206 (owned by fd2_chapter_07_init: PUSH data_fd2_current_chapter_text_ptr;
- * CALL fd2_display_dialog_scene; then JMP 0x33140, owned by
- * fd2_chapter_05_init: pan_cursor_to_char(0); RET — entered directly
- * without a clear-facing, hence the clear-facing sits earlier here).
- * The straight-line form here is the functionally-equivalent (Layer 2)
- * reconstruction. This function itself OWNS two shared alt-entry
- * points that other chapter inits tail-JMP into:
- *   0x33440 (cutscene-0x29 CALL onward) — chapter_22_init.
- *   0x3344D (page-0 dialog-arg push onward) — the shared page-0
- *           dialog tail used by chapters 06 / 10 / 13 / 14 / 17.
- *
- * Linked handlers:
- *   End:         fd2_chapter_12_end @ 0x237D5
- *   Post-action: fd2_chapter_12_post_action @ 0x2073D
- *                (extra lose if char[0xE] dead — 米亞斯多德)
- *
- * Walkthrough SOT: chapters/chapter_12.md
+ * In the original the function ends at 0x33466: after pushing the first
+ * eight arguments of the page 0 dialog call it jumps to 0x33206 in
+ * fd2_chapter_07_init, which pushes the text pointer, makes the call and
+ * goes on to the cursor pan at 0x33140 in fd2_chapter_05_init (tails
+ * merged by the compiler; the source writes every handler in full). Other
+ * handlers jump into this one at two places: 0x33440, the call of the
+ * cutscene (fd2_chapter_22_init, with its own cutscene number pushed), and
+ * 0x3344D, the arguments of the page 0 dialog call (fd2_chapter_06_init,
+ * _10_, _13_, _14_ and _17_).
  * ---------------------------------------------------------------- */
 void fd2_chapter_12_init(void)
 {
@@ -708,43 +673,28 @@ void fd2_chapter_12_init(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_13_init @ 0x3346B  (dispatched, 0 direct callers)
+ * fd2_chapter_13_init @ 0x3346B
  *
- * Chapter 13「哈斯米爾之戰」init handler -- the smallest chapter init
- * in the game (17 bytes). It only re-inits battle state, plays a
- * single dialog page (page 0), and pans the camera to char 0. There
- * is NO cutscene, NO portrait load, NO char init, NO camera-pan-and-
- * window prelude, NO data_fd2_battle_anim_phase reset, and NO
- * clear-facing -- chapter 13 carries the party over from chapter 12.
+ * Opening scene of chapter 13 (CH13, 哈斯米爾之戰). No parameters and no
+ * return value; reached only through entry CH13 of
+ * data_fd2_chapter_init_handler_table.
  *
- * void __cdecl, no real params, void return. The leading __CHK(0x28)
- * stack-probe is the Watcom-injected frame-size check and is not part
- * of the source body.
+ * Steps: set up the battle state, dialog page 0 and pan the cursor to
+ * character slot 0. The cursor overlay mode is not written and the
+ * characters' facing is not cleared.
  *
- * In the binary this handler physically contains only its entry block
- * (init battle state) and then tail-JMPs through the same shared chain
- * used by fd2_chapter_06_init / fd2_chapter_10_init: 0x3344D (page-0
- * dialog-arg push, owned by fd2_chapter_12_init) -> 0x33206 (the
- * fd2_display_dialog_scene call, owned by fd2_chapter_07_init) ->
- * 0x33140 (the fd2_pan_cursor_to_char(0) + RET tail, owned by
- * fd2_chapter_05_init, entered directly without a clear-facing). The
- * straight-line form here is the functionally-equivalent (Layer 2)
- * reconstruction.
+ * Dialog pages are pages of the chapter's own text, drawn straight to the
+ * screen.
  *
- * Shared alt-entry:
- *   0x33470 (the CALL __CHK site, i.e. fd2_chapter_13_init + 5; the
- *   __CHK + init-battle-state + tail-JMP run from here) is itself
- *   tail-JMPed into by fd2_chapter_16_init and
- *   fd2_chapter_19_20_21_init_shared, each of which pushes its own
- *   frame-size arg before entering.
- *
- * Linked handlers:
- *   End:         fd2_chapter_13_end @ 0x2389F
- *   Post-action: fd2_chapter_13_post_action @ 0x20765 -- non-default:
- *     (1) chars[0xF..0x1A] (12 NPCs) all dead = lose + dialog page 10;
- *     (2) save_metadata > 5 AND char[0x3B] dead = lose + dialog page 2.
- *
- * Walkthrough SOT: chapters/chapter_13.md
+ * In the original the function ends at 0x3347A with a jump to 0x3344D in
+ * fd2_chapter_12_init, which pushes the first eight arguments of the page
+ * 0 dialog call and goes on through 0x33206 in fd2_chapter_07_init (the
+ * text pointer and the call) to the cursor pan at 0x33140 in
+ * fd2_chapter_05_init (tails merged by the compiler; the source writes
+ * every handler in full). fd2_chapter_16_init and
+ * fd2_chapter_19_20_21_init_shared, whose bodies are the same, push the
+ * stack-probe size and jump to 0x33470, the CALL __CHK here, and share
+ * the whole body.
  * ---------------------------------------------------------------- */
 void fd2_chapter_13_init(void)
 {
@@ -755,42 +705,25 @@ void fd2_chapter_13_init(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_14_init @ 0x3347C  (dispatched, 0 direct callers)
+ * fd2_chapter_14_init @ 0x3347C
  *
- * Chapter 14「平原的會戰」init handler. A minimal chapter init: it
- * re-inits battle state, pans the camera-and-window once
- * (target 0x14, 0x14), plays exactly one dialog page (page 0), and
- * pans the camera to char 0. There is NO cutscene, NO portrait load,
- * NO char init, and NO clear-facing — chapter 14 carries the party
- * over from chapter 13. The single camera-pan-and-window prelude is
- * the only thing that distinguishes it from the bare chapter 13.
+ * Opening scene of chapter 14 (CH14, 平原的會戰). No parameters and no
+ * return value; reached only through entry CH14 of
+ * data_fd2_chapter_init_handler_table.
  *
- * Unlike chapter 06, this handler never resets
- * data_fd2_battle_anim_phase (there is no MOV [0x51A83],0 on its code
- * path) — the entry block does init battle state + the one
- * pan_cursor_and_window, then tail-JMPs straight into the shared
- * dialog-arg-push chain, which sits after every anim_phase reset.
+ * Steps: set up the battle state, move the view window to tile (0x14,
+ * 0x14), dialog page 0 and pan the cursor to character slot 0. The cursor
+ * overlay mode is not written and the characters' facing is not cleared.
  *
- * void __cdecl, no real params, void return. The leading __CHK(0x28)
- * stack-probe is the Watcom-injected frame-size check and is not part
- * of the source body.
+ * Dialog pages are pages of the chapter's own text, drawn straight to the
+ * screen.
  *
- * In the binary the page-0 dialog call + the final
- * fd2_pan_cursor_to_char(0) are emitted as a tail-JMP through the same
- * shared chain used by fd2_chapter_06_init / fd2_chapter_10_init /
- * fd2_chapter_13_init: 0x3344D (page-0 dialog-arg push, owned by
- * fd2_chapter_12_init) -> 0x33206 (the fd2_display_dialog_scene call,
- * in fd2_chapter_07_init) -> 0x33140 (the fd2_pan_cursor_to_char(0) +
- * RET tail, owned by fd2_chapter_05_init, entered directly without a
- * clear-facing). The straight-line form here is the
- * functionally-equivalent (Layer 2) reconstruction.
- *
- * Linked handlers:
- *   End:         fd2_chapter_14_end @ 0x238DC
- *   Post-action: (default — fd2_check_battle_end_default_handler
- *                @ 0x205B4)
- *
- * Walkthrough SOT: chapters/chapter_14.md
+ * In the original the function ends at 0x33497 with a jump to 0x3344D in
+ * fd2_chapter_12_init, which pushes the first eight arguments of the page
+ * 0 dialog call and goes on through 0x33206 in fd2_chapter_07_init (the
+ * text pointer and the call) to the cursor pan at 0x33140 in
+ * fd2_chapter_05_init (tails merged by the compiler; the source writes
+ * every handler in full).
  * ---------------------------------------------------------------- */
 void fd2_chapter_14_init(void)
 {
@@ -875,44 +808,28 @@ void fd2_chapter_16_init(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_17_init @ 0x335AA  (dispatched, 0 direct callers)
+ * fd2_chapter_17_init @ 0x335AA
  *
- * Chapter 17「血與冰之刃」init handler. A near-minimal chapter init
- * distinguished only by a DATA-DEPENDENT portrait load: it re-inits
- * battle state, conditionally loads portrait set 1 ONLY when 蜜蒂
- * (char id 0x12) is NOT currently in the party, plays a single dialog
- * page (page 0), and pans the camera to char 0. There is NO cutscene,
- * NO char init, NO camera-pan-and-window prelude, NO
- * data_fd2_battle_anim_phase reset, and NO clear-facing -- chapter 17
- * carries the party over from the previous chapter.
+ * Opening scene of chapter 17 (CH17, 血與冰之刃). No parameters and no
+ * return value; reached only through entry CH17 of
+ * data_fd2_chapter_init_handler_table.
  *
- * The portrait load is gated by fd2_check_party_has_char_id(0x12): the
- * disassembly is TEST EAX,EAX; JNZ (skip the load) -- so the load runs
- * only on the return == 0 (蜜蒂 absent) branch. The TEST EAX,EAX
- * consumes the genuine return value of the CALL (not a Ghidra
- * EAX-tracking artifact).
+ * Steps: set up the battle state; when 蜜蒂 (CHAR_MITTI) is not in the
+ * party roster, create the characters of spawn group 1; then dialog page 0
+ * and pan the cursor to character slot 0. The cursor overlay mode is not
+ * written and the characters' facing is not cleared.
  *
- * void __cdecl, no real params, void return. The leading __CHK(0x28)
- * stack-probe is the Watcom-injected frame-size check and is not part
- * of the source body.
+ * Dialog pages are pages of the chapter's own text, drawn straight to the
+ * screen; a spawn group is the set of the chapter's spawn records carrying
+ * that group number.
  *
- * In the binary this handler physically contains only its entry block
- * (init battle state + the gated portrait load); both the load-taken
- * and load-skipped paths converge on a tail-JMP into the same shared
- * page-0 dialog chain used by chapters 06/10/13/14/16: 0x3344D (page-0
- * dialog-arg push, owned by fd2_chapter_12_init) -> 0x33206 (the
- * fd2_display_dialog_scene call, in fd2_chapter_07_init) -> 0x33140
- * (the fd2_pan_cursor_to_char(0) + RET tail, owned by
- * fd2_chapter_05_init, entered directly without a clear-facing). The
- * straight-line form here is the functionally-equivalent (Layer 2)
- * reconstruction.
- *
- * Linked handlers:
- *   End:         fd2_chapter_17_end @ 0x23B5F
- *   Post-action: fd2_chapter_17_post_action @ 0x20872 -- gated lose:
- *     蜜蒂(char 0x12) not joined AND char[0x34] dead -> page 2 + lose.
- *
- * Walkthrough SOT: chapters/chapter_17.md
+ * In the original both paths end with a jump to 0x3344D in
+ * fd2_chapter_12_init (0x335C5 when 蜜蒂 is in the roster, 0x335D5 after
+ * the spawn), which pushes the first eight arguments of the page 0 dialog
+ * call and goes on through 0x33206 in fd2_chapter_07_init (the text
+ * pointer and the call) to the cursor pan at 0x33140 in
+ * fd2_chapter_05_init (tails merged by the compiler; the source writes
+ * every handler in full).
  * ---------------------------------------------------------------- */
 void fd2_chapter_17_init(void)
 {
@@ -995,44 +912,24 @@ void fd2_chapter_19_20_21_init_shared(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_22_init @ 0x3367E  (dispatched, 0 direct callers)
+ * fd2_chapter_22_init @ 0x3367E
  *
- * Chapter 22「遠古呼喚」init handler. A minimal flat chapter-prologue
- * orchestrator: it re-inits battle state, pans the camera-and-window
- * once (target 0x10, 0x1C), plays a single cutscene (event id 0x43),
- * clears all facings, plays exactly one dialog page (page 0), and pans
- * the camera to char 0. There is NO portrait load and NO char init --
- * chapter 22 carries the party over from the previous chapter.
+ * Opening scene of chapter 22 (CH22, 遠古的呼喚). No parameters and no
+ * return value; reached only through entry CH22 of
+ * data_fd2_chapter_init_handler_table.
  *
- * Unlike chapter 06, this handler never resets
- * data_fd2_battle_anim_phase (there is no MOV [0x51A83],0 anywhere on
- * its code path) -- page 0 is the sole, tail dialog page. Note the
- * clear-facing happens BEFORE the dialog page here (between cutscene
- * 0x43 and the dialog), not after it.
+ * Steps: set up the battle state, move the view window to tile (0x10,
+ * 0x1C), cutscene 0x43, clear every character's facing, dialog page 0 and
+ * pan the cursor to character slot 0. The cursor overlay mode is not
+ * written.
  *
- * void __cdecl, no real params, void return. The leading __CHK(0x28)
- * stack-probe is the Watcom-injected frame-size check and is not part
- * of the source body.
+ * Dialog pages are pages of the chapter's own text, drawn straight to the
+ * screen; cutscene numbers select a cutscene script.
  *
- * In the binary this handler physically contains only its entry block
- * (init battle state + the one fd2_pan_cursor_and_window(0x10,0x1C))
- * and then pushes the cutscene-0x43 arg and tail-JMPs (0x3369B ->
- * 0x33440) into the shared body owned by fd2_chapter_12_init: the
- * cutscene-trigger CALL, then fd2_clear_all_chars_facing(), then the
- * shared page-0 dialog chain 0x3344D (page-0 dialog-arg push, owned by
- * fd2_chapter_12_init) -> 0x33206 (the fd2_display_dialog_scene call,
- * owned by fd2_chapter_07_init) -> 0x33140 (the fd2_pan_cursor_to_char(0)
- * + RET tail, owned by fd2_chapter_05_init, entered directly without a
- * clear-facing). The straight-line form here is the
- * functionally-equivalent (Layer 2) reconstruction.
- *
- * Linked handlers:
- *   End:         fd2_chapter_22_end @ 0x244B6
- *   Post-action: fd2_chapter_22_27_28_post_action_shared @ 0x20A87
- *                (shared with ch27/28) -- extra lose if runtime_char[1]
- *                dead (the slot-1 ally is 希爾法 in chapter 22).
- *
- * Walkthrough SOT: chapters/chapter_22.md
+ * In the original the function ends at 0x3369B: after pushing cutscene
+ * number 0x43 it jumps to 0x33440 in fd2_chapter_12_init, which makes the
+ * cutscene call, clears the facing and runs the rest, page 0 included
+ * (tails merged by the compiler; the source writes every handler in full).
  * ---------------------------------------------------------------- */
 void fd2_chapter_22_init(void)
 {
