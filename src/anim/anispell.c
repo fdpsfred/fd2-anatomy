@@ -114,13 +114,15 @@ void fd2_play_ani_file_animation_sequence(uint32 /* enum ani_animation */ anim_i
  * fd2_execute_special_attack_skill (per-target loop, non-0x1C path).
  *
  * Params (__cdecl):
- *   char_unit_id    runtime-char index of the unit (forwarded to the
- *                   hit-flash overlay)
+ *   char_unit_id    runtime-char index of the unit (forwarded to
+ *                   fd2_flash_char_hit_sprite, which paints its mini status
+ *                   panel)
  *   char_figani     FIGANI/sprite-sheet stream pointer for the unit pose,
- *                   blitted (frame 0) into the workspace (passed as
+ *                   blitted (frame 0) straight into the workspace (passed as
  *                   fd2_blit_indexed_sprite's sheet_ptr with idx 0).
- *   clear_buf       64000-byte (mode-13h sized) scratch the unit pose is
- *                   composed into before being blitted into workspace
+ *   clear_buf       64000-byte (mode-13h sized) scratch the terrain
+ *                   backdrop and the mini status panel are composed into
+ *                   before being blitted into the workspace
  *   workspace       128K (0x1F400) work buffer holding the scrolled BG
  *   terrain_bg      terrain/BG backdrop RLE stream rendered into clear_buf
  *                   under the unit (cf. the terrain_bg param of the
@@ -168,8 +170,9 @@ void fd2_animate_bg_zoom_transition_in(uint32 char_unit_id,
  *
  * BG zoom-out scroll transition for a combat cinematic -- the camera
  * pulls back from the unit, the mirror of fd2_animate_bg_zoom_transition_in.
- * Runs an outward scroll, repaints the unit (banner + terrain backdrop +
- * pose) into the lower row band of the work buffer, then a second outward
+ * Runs an outward scroll, repaints the unit (terrain backdrop + name banner
+ * + mini status panel + pose) into the right half of the work buffer
+ * (workspace + SCREEN_WIDTH at pitch COMPOSITE_AREA_PITCH), then a second outward
  * scroll with a rotated BG cycle, all over the 3-layer parallax BG cache
  * (data_fd2_battle_special_cinematic_bg_layers @ 0x5410B/0F/13) loaded by
  * the caller.
@@ -180,19 +183,22 @@ void fd2_animate_bg_zoom_transition_in(uint32 char_unit_id,
  *
  * Params (__cdecl). Param roles proven via the caller chain
  * fd2_play_full_combat_cinematic and the blit coordinates:
- *   char_unit_id        runtime-char index of the unit (forwarded to the
- *                       hit-flash overlay)
+ *   char_unit_id        runtime-char index of the unit (forwarded to
+ *                       fd2_flash_char_hit_sprite, which paints its mini
+ *                       status panel)
  *   char_figani         FIGANI/sprite-sheet stream pointer for the unit pose,
- *                       blitted (frame 0) into the lower band (passed as
- *                       fd2_blit_indexed_sprite's sheet_ptr with idx 0).
+ *                       blitted (frame 0) straight into the right half
+ *                       (passed as fd2_blit_indexed_sprite's sheet_ptr with
+ *                       idx 0; 0x29F02).
  *   name_banner_sprite  TAI.DAT name-banner RLE sprite, painted at
  *                       (0xA4,0x9D) into clear_buf.
- *   clear_buf           64000-byte (mode-13h sized) scratch the banner,
- *                       backdrop and unit are composed into before being
- *                       blitted into the workspace lower band
+ *   clear_buf           64000-byte (mode-13h sized) scratch the terrain
+ *                       backdrop, name banner and mini status panel
+ *                       (0x29ECB) are composed into before being blitted
+ *                       into the right half of the workspace
  *   workspace           128K (0x1F400) work buffer holding the scrolled BG;
- *                       the unit repaint targets workspace + 0x140 (lower
- *                       row band)
+ *                       the unit repaint targets workspace + 0x140, the
+ *                       right half at pitch COMPOSITE_AREA_PITCH (0x280)
  *   terrain_bg          BG.DAT spotlight terrain backdrop RLE sprite, painted
  *                       at (0,0x32) into clear_buf (the same backdrop as the
  *                       zoom-in counterpart's terrain_bg param).
@@ -223,7 +229,7 @@ void fd2_animate_bg_zoom_transition_out(uint32 char_unit_id,
                            COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
     }
 
-    /* Phase 2 — reset buffers + paint banner, terrain and defender */
+    /* Phase 2 — reset buffers + paint terrain, banner, status panel and unit */
     memset((void *)workspace, 0, COMPOSITE_AREA_SIZE);
     memset((void *)clear_buf, 0, SCREEN_SIZE);
     fd2_rle_blit_sprite(terrain_bg, 0, 0x32, clear_buf, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);

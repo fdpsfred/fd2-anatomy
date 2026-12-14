@@ -524,9 +524,27 @@ void fd2_calculate_combat_hit_outcome(uint32 attacker_idx,
 /* ----------------------------------------------------------------
  * fd2_flash_char_hit_sprite @ 0x2A289
  *
- * Paint a "character takes damage" flash overlay. Routes to the
- * correct screen position based on team (enemy→lower, ally→upper).
- * Chapter 24 / char 0x11 (Sumeti) overrides to enemy position.
+ * Paint the mini status panel of one unit into a 320-pitch (SCREEN_PITCH)
+ * buffer through fd2_render_mini_char_status_panel; the combat and spell
+ * cinematics call it to show the panels of the units taking part. Despite
+ * the name, nothing flashes here: the function only picks where the panel
+ * goes.
+ *
+ * Panel position (pixel offset added to workspace_buf):
+ *   team == TEAM_ENEMY     (0, 154), bottom-left
+ *   any other team         (171, 4), top-right
+ *   CH25 and unit slot 0x11: (0, 154) whatever its team. 0x11 is an index
+ *   into the runtime_char array, not a char_id; the slot is fixed by the
+ *   chapter's deployment data.
+ *
+ * Params (cdecl, 2 stack params; void return):
+ *   workspace_buf  linear address of the destination buffer, pitch
+ *                  SCREEN_PITCH
+ *   char_unit_id   runtime_char array index of the unit, also passed on to
+ *                  fd2_render_mini_char_status_panel
+ *
+ * The binary's __CHK(0x10) stack-probe prologue is compiler-generated and
+ * omitted here.
  * ---------------------------------------------------------------- */
 void fd2_flash_char_hit_sprite(uint32 workspace_buf,
                                 uint32 char_unit_id)
@@ -534,7 +552,7 @@ void fd2_flash_char_hit_sprite(uint32 workspace_buf,
     uint32 screen_off;
 
     if (data_fd2_battle_runtime_char_array_ptr[char_unit_id].team
-        == 0) {
+        == TEAM_ENEMY) {
         screen_off = PIXEL_ADDR(0, SCREEN_PITCH, 0, 154);
     } else {
         screen_off = PIXEL_ADDR(0, SCREEN_PITCH, 171, 4);
