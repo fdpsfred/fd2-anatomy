@@ -1537,27 +1537,23 @@ void fd2_chapter_event_handler_52__ch30_major_cinematic(uint32 event_arg)
  * fd2_chapter_event_handler_53__ch30_final_boss_defeat @ 0x36088
  *   (0 direct callers; dispatch table @ 0x51B91, entry @ 0x51CDD)
  *
- * LIVE (ch30) -- reached via the FDFIELD kill-drop path (not a turn-event /
- * tile-step hook, which is why earlier hook-only scans mislabeled it unref/cut).
- * ch30 char_spawn_record[0] = the final boss (enemy_data 58, char_id 0x7E, lv40)
- * carries pickup_kind=2 param=0x53, so when the final boss falls
- * fd2_process_battle_drop_entries dispatches consequence[0x53]. Category: dialog
- * with state. Dispatch-table signature is 1-arg cdecl (void fn(uint event_arg));
- * this handler does not read the arg.
+ * Entry 0x53 of data_fd2_chapter_event_handler_table. Chapter 30 reaches
+ * it through a kill drop, not through a turn-event or step-event hook: the
+ * chapter 30 char spawn record 0 is SKY_FIEND (char_id 0x7E, level 40, the
+ * final boss) and carries drop kind DROP_EVENT with param 0x53, so
+ * fd2_process_battle_drop_entries calls this handler when SKY_FIEND dies.
+ * The handler does not read its argument.
  *
- * Effect: show dialog page 8, then kill every runtime_char_array slot from index
- * 0x14 to the end (sets hp_current = 0 for slots 0x14..count-1, then plays the
- * death animation once) — a cinematic terminator-style mass kill. Differs from
- * handler_35 only in dialog page (8 vs 5) and kill-from index (0x14 vs 0x12).
+ * Effect: show dialog page 8, then kill every runtime_char from slot 0x14
+ * to the last used slot. Chapter 30 has 20 party slots (0..0x13), so 0x14
+ * is SKY_FIEND's own slot and the call wipes every non-party unit still on
+ * the field. Same shape as fd2_chapter_event_handler_35__ch23_mech_boss_defeat
+ * with page 8 instead of 5 and start slot 0x14 instead of 0x12.
  *
- * In the binary this handler emits its own inline dialog call then pushes its
- * kill-from index (0x14) and JMPs to 0x35354 — the Class-3 shared tail hosted in
- * fd2_chapter_event_handler_35 (CALL fd2_kill_runtime_chars_from_index_to_end;
- * ADD ESP,4; RET) — to borrow that 0xC-byte cleanup tail instead of emitting its
- * own. That tail-merge is a binary size optimisation; the functionally-exact
- * source is simply the dialog call followed by the kill call. Stack frame 0x28
- * (__CHK) is the Watcom stack-probe prologue and carries no source-level
- * semantics.
+ * The original pushes 0x14 and JMPs (0x360BB) into the tail of
+ * fd2_chapter_event_handler_35__ch23_mech_boss_defeat at 0x35354, which
+ * makes the kill call, pops the argument and returns; that is the compiler
+ * merging an identical tail, written here as a direct call.
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_53__ch30_final_boss_defeat(uint32 event_arg)
 {
