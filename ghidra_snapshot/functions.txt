@@ -2959,9 +2959,11 @@
 000353da | 0xad | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_37__ch25_first_time(uint event_arg)
 00035487 | 0x56 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_38__ch25_dialog_with_state(uint event_arg)
 000354dd | 0x21 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_39__ch26_cinematic(uint event_arg)
-000354fe | 0x143 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_3a__ch26_pickup(int stepping_char_id)
-    var Stack[-0x14]:4 | /uint | var_14
-    var Stack[-0x1a]:1 | /byte | var_1a
+000354fe | 0x143 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_3a__ch26_pickup(uint char_idx)
+    var BL:1 | /undefined1 | i
+    var EAX:4 | /undefined4 | occupied_slots
+    var Stack[-0x14]:5 | /byte[5] | item_ids
+    var Stack[-0x1c]:8 | /fd2/battle/tile_info | tile
 00035641 | 0x34 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_3b__ch26_ai_ctrl(uint stepper_idx)
 00035675 | 0x42 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_3c__ch26_ai_ctrl(uint stepping_char_id)
 000356b7 | 0x16b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_3d__ch26_ward_recruit(uint stepping_char_id)
