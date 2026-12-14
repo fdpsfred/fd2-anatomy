@@ -399,18 +399,35 @@ void fd2_cast_spell_12_dp_boost(
     fd2_cast_dp_boost_spell(caster, target_count, target_indices);
 }
 
-/* spell_id 0x13 (speed boost, 風行術): reset the AoE target counter, deduct
- * caster MP using cost-table index 0x13, then delegate to the speed-boost
- * worker. @ 0x22960. Sibling of the 0x11 AP-boost / 0x12 DP-boost wrappers --
- * these are three distinct buff spells, not three stages of one. Unlike the
- * 0x11/0x12 wrappers (which both charge MP via index 0x12), this one charges
- * via its own spell id 0x13. */
+/* ----------------------------------------------------------------
+ * fd2_cast_spell_13_speed_boost @ 0x22960
+ *
+ * Handler of spell 0x13 (SPELL_HASTE, 風行術): deducts the MP from the
+ * caster and runs the hit/evade boost on the targets.
+ *
+ *   caster          runtime_char index of the caster.
+ *   target_count    number of targets.
+ *   target_indices  byte array of the targets' runtime_char indices.
+ *
+ * Steps: empty the floating damage number queue (the boost appends one entry
+ * per target), deduct the MP from the caster (no check that the caster has
+ * enough), then hand all three arguments unchanged to
+ * fd2_cast_speed_boost_spell, which does everything else.
+ *
+ * Unlike the 0x11 and 0x12 handlers, which both pass SPELL_MAGIC_ARMOR, this
+ * one passes its own spell id to fd2_deduct_caster_mp (PUSH 0x13 at 0x22974).
+ *
+ * No direct caller: reached only through entry 0x13 of
+ * data_fd2_battle_spell_handler_table.
+ * ---------------------------------------------------------------- */
 void fd2_cast_spell_13_speed_boost(
-    uint32 caster, uint32 n_tgt, uint8 *tgt_arr)
+    uint32 caster, uint32 target_count, uint8 *target_indices)
 {
     data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;
     fd2_deduct_caster_mp(caster, SPELL_HASTE);
-    fd2_cast_speed_boost_spell(caster, n_tgt, (uint32)tgt_arr);
+    /* fd2_cast_speed_boost_spell takes the array address as a uint32; the
+     * original pushes the same dword unchanged (0x22982). */
+    fd2_cast_speed_boost_spell(caster, target_count, (uint32)target_indices);
 }
 
 /* === Status effect family (id 0x14-0x15) === */
