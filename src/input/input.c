@@ -127,31 +127,56 @@ void fd2_wait_n_bios_ticks(uint32 n_ticks)
 }
 
 /* ----------------------------------------------------------------
- * fd2_wait_input_with_recruitment_repaint @ 0x32004  (1 caller)
+ * fd2_wait_input_with_recruitment_repaint @ 0x32004  (1 caller:
+ *   fd2_run_recruitment_or_branch_screen)
  *
- * Wait for key with throttled recruitment screen repaint.
- * Extra remap: ASCII space (0x20) also maps to Enter (0x1C).
+ * Waits for a key on the recruitment screen, where the player picks the
+ * party members, keeping the portraits animated.
+ *
+ * Until the BIOS keyboard buffer holds a key, every pass of the polling
+ * loop compares the BIOS tick word with
+ * data_fd2_ui_recruitment_screen_repaint_tick_latch. When they differ it
+ * latches the tick, redraws the screen with
+ * fd2_render_recruitment_select_screen into
+ * data_fd2_ui_slide_composed_target_buf_ptr and copies that frame to the
+ * screen, so the screen is redrawn at most once per tick. The tick word
+ * is sign-extended for both the compare and the latch, and the latch is
+ * taken from a second read of the tick (0x32040), not from the read the
+ * compare was made with.
+ *
+ * The key is then read with INT 16h AH=10h into data_fd2_input_int16_regs
+ * (scancode in data_fd2_input_key_input_mode, ASCII code in
+ * data_fd2_input_last_key_pressed). Keypad Enter, Insert and the space bar
+ * (tested by its ASCII code ' ', 0x320A3) become Enter; Delete becomes Esc.
+ *
+ * The four arguments are not used here; they are passed through unchanged
+ * to fd2_render_recruitment_select_screen:
+ *   panel_buf      - 64000-byte buffer holding the prepared panel.
+ *   required_count - number of members to pick.
+ *   sel_state      - one byte per grid cell, nonzero when picked.
+ *   cursor_idx     - grid cell under the cursor.
+ *
+ * Returns the resulting scancode (enum bios_scancode).
  * ---------------------------------------------------------------- */
 int fd2_wait_input_with_recruitment_repaint(uint32 panel_buf,
-                                              uint32 max_chars,
-                                              uint32 sel_state,
-                                              uint32 cursor_idx)
+                                            int32 required_count,
+                                            uint32 sel_state,
+                                            int32 cursor_idx)
 {
     while (fd2_check_keyboard_buffer_nonempty() == 0) {
-        if ((int)(int16)BIOS_TICK_WORD
-            != (int)data_fd2_ui_recruitment_screen_repaint_tick_latch) {
+        if ((int32)(int16)BIOS_TICK_WORD
+            != data_fd2_ui_recruitment_screen_repaint_tick_latch) {
             data_fd2_ui_recruitment_screen_repaint_tick_latch =
-                (uint32)(int16)BIOS_TICK_WORD;
+                (int32)(int16)BIOS_TICK_WORD;
             fd2_render_recruitment_select_screen(
-                panel_buf, max_chars, sel_state, cursor_idx);
+                panel_buf, required_count, sel_state, cursor_idx);
             memmove((void *)SCREEN_BASE,
-                    (void *)data_fd2_ui_slide_composed_target_buf_ptr,
-                    SCREEN_SIZE);
+                    data_fd2_ui_slide_composed_target_buf_ptr, SCREEN_SIZE);
         }
     }
     data_fd2_input_key_input_mode = BIOS_KBD_READ_EXTENDED_KEY;
-    int386(INT_BIOS_KEYBOARD, (union REGS *)&data_fd2_input_last_key_pressed,
-                 (union REGS *)&data_fd2_input_last_key_pressed);
+    int386(INT_BIOS_KEYBOARD, &data_fd2_input_int16_regs,
+           &data_fd2_input_int16_regs);
     if (data_fd2_input_key_input_mode == SCANCODE_KEYPAD_ENTER
         || data_fd2_input_key_input_mode == SCANCODE_INSERT
         || data_fd2_input_last_key_pressed == ' ') {
@@ -160,7 +185,7 @@ int fd2_wait_input_with_recruitment_repaint(uint32 panel_buf,
     if (data_fd2_input_key_input_mode == SCANCODE_DELETE) {
         data_fd2_input_key_input_mode = SCANCODE_ESC;
     }
-    return (int)(uint32)data_fd2_input_key_input_mode;
+    return (int)data_fd2_input_key_input_mode;
 }
 
 /* ----------------------------------------------------------------
@@ -911,8 +936,8 @@ uint32 data_fd2_dialog_blink_phase_oscillator_tick_latch;
  * latch, so the screen refreshes at most once per BIOS tick.
  * Accessed only as a 32-bit dword at both sites (asm:
  * CMP EAX,dword ptr [0x54127] / MOV [0x54127],EAX with the tick sign-extended
- * via MOVSX from word [0x46C]); the C model compares with the latch cast to
- * (int) and stores the sign-extended word.
+ * via MOVSX from word [0x46C]); the C code compares and stores the
+ * sign-extended tick word.
  *
  * Single writer/reader fd2_wait_input_with_recruitment_repaint:
  *   - reads the latch each iteration to decide whether to repaint;
