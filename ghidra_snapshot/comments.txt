@@ -16184,18 +16184,27 @@ fd2_chapter_event_handler_53__ch30_final_boss_defeat, which pushes its
 own start slot and jumps there (0x360BB).
 
 === 0003535d [PLATE]
-Chapter event handler — dispatch idx 0x36 from per-event handler table at 0x51B91. Triggered in chapter 24 at turns 2, 4, 7, 10 (all phase 0; ch24 turn-event slots 0-3). Category: cinematic, no dialog.
-Sequence (establishing-shot 4-corner pan with 400ms holds):
-  fd2_load_chapter_portraits_and_dump_tmp(_save_metadata_block)   -- portrait set rotates per turn
-  fd2_pan_cursor_and_window(0, 4);     delay(400)   -- 4-corner pan starting top-left
-  fd2_pan_cursor_and_window(0, 0x16);  delay(400)   -- bottom-left
-  fd2_pan_cursor_and_window(0x1A, 0x18); delay(400) -- bottom-right
-  fd2_pan_cursor_and_window(0x1A, 2);  delay(400)   -- top-right
-  return.
-Effect: ch24 establishing shot — load portrait set indexed by save_metadata, then sweep camera around the 4 map corners with 400ms holds at each (no dialog).
-Stack frame 0xC (__CHK). No params.
-Class-3 SHARED TAIL at 0x353C4 (L_chapter_event_handler_36_alt_67, +0x67): the last pan-call CALL fd2_pan_cursor_and_window + the final PUSH 0x190 + CALL delay + ADD ESP, 4 + RET tail. Consumer (1): fd2_chapter_event_handler_39__ch26_cinematic — performs its own initial pans then JMPs here for the final pan-and-delay-and-RET.
-NOTE: the address 0x353CC (PUSH 0x190; CALL delay; ADD ESP, 4; RET) is registered as a SEPARATE function entry fd2_delay_400ms @ 0x353CC — handler_36's 4th delay block coincides with that callable. Any caller of fd2_delay_400ms effectively shares the 4-instruction tail of handler_36.
+fd2_chapter_event_handler_36__ch24_cinematic @ 0x3535D
+
+Chapter 24 reinforcements: place the units of the spawn group equal
+to the current turn, then pan the view to (0, 4), (0, 0x16),
+(0x1A, 0x18) and (0x1A, 2), waiting 400 ms after each pan. No
+dialog is shown.
+
+Runs as idx 0x36 of the per-event handler table at 0x51B91. Chapter
+24 binds it to turns 2, 4, 7 and 10, phase 0. A turn event fires only
+when its turn equals data_fd2_battle_turn_counter, so the spawn group
+passed here is the turn number: the chapter 24 spawn records of
+groups 2, 4, 7 and 10 (8, 12, 16 and 20 units) arrive on those
+turns. event_arg is the table's uniform argument and is not read.
+
+The original has no instruction of its own for the last wait: after
+the fourth pan (ADD ESP,8 at 0x353C9) it falls through into the body
+of fd2_delay_400ms at 0x353CC (PUSH 0x190 / CALL delay / ADD ESP,4 /
+RET), which also serves as this function's return. The fourth pan
+from 0x353C4 on is in turn entered by JMP from
+fd2_chapter_event_handler_39__ch26_cinematic. All four waits are
+written as direct delay calls here.
 
 === 000353cc [PLATE]
 fd2_delay_400ms @ 0x353CC
