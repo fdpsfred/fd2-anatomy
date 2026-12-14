@@ -8636,47 +8636,36 @@ The cursor overlay is cleared (CURSOR_OVERLAY_NONE) after pages 0xB,
 0xC, 0xE and 0xF, before the cutscene event or recruit that follows.
 
 === 000240fa [PLATE]
-fd2_chapter_21_end — Chapter 21「亞述森林」end handler.
+fd2_chapter_21_end @ 0x240FA
 
-Linked handlers:
-  Init:        fd2_chapter_21_init @ 0x33674 (shared with ch19/20)
-  Post-action: fd2_chapter_21_post_action @ 0x20A51 — 額外 lose if char[0x10] OR char[0x11] dead (羅蘭/希爾法).
+Closing scene of chapter 21 (CH21, 亞述森林). No parameters and no
+return value; reached only through entry CH21 of
+data_fd2_chapter_end_handler_table.
 
-Body (572B):
-  Copy 25-byte chapter_21_end_scene_pos_x_table / pos_y_table / facing_table (7 chars × 4B - last entry 1B) onto stack.
-  fd2_setup_chars_and_camera_for_intro(pos_x, pos_y, facing, 0, 0x18, 0x19, 0x17, 0xE, 1, 0xE, 10);
-  fd2_display_dialog_scene(_current_chapter_text, 5, ...);
+Steps:
+  - copy the three scene tables (per-char X, Y and facing of runtime
+    chars 0..0x18) onto the stack and stage the scene: chars 0..0x18
+    from the copies; runtime char 0x19 at (0x17, 0xE) facing
+    FACING_LEFT; view window and cursor at (0xE, 0xA);
+  - dialog page 5;
+  - count the hits of the six collectibles ITEM_GOLD_BADGE..
+    ITEM_FIRE_EYE (黃金徽章 and the five eyes) in runtime chars
+    0..0xF: every (item, char) pair whose backpack holds the item adds
+    one, so the count is the number of such pairs, not the number of
+    different items held;
+  - exactly six hits: for every (item, char) pair remove the first
+    slot holding the item (a char holding the same item twice keeps
+    one), give ITEM_SKY_KEY (天空之鑰) to the first player unit with
+    room, dialog page 7, cursor overlay off, cutscene event 0x3F,
+    dialog page 8, cursor overlay off, cutscene event 0x40, dialog
+    page 9, the hidden stage unlock cinematic, dialog page 10;
+    any other count: dialog page 6;
+  - 希爾法 (CHAR_SYLPHA) and 羅蘭 (CHAR_ROLAND) join, the battlefield
+    units are written back into the party roster and the current
+    chapter advances by one.
 
-  Count collected: collected = 0;
-  for item_id in 0xD1..0xD6 (黃金徽章 + 5 顆眼):
-    for inventory_slot in 0..15:
-      if (fd2_find_inventory_slot_with_item(slot, item_id) != -1): collected++;
-
-  if (collected == 6):           // ALL 6 items found
-    for item_id in 0xD1..0xD6:
-      for slot in 0..15:
-        idx = fd2_find_inventory_slot_with_item(slot, item_id);
-        if (idx != -1): fd2_remove_inventory_slot_at(slot, idx);
-    fd2_give_item_to_first_player_char(100);   // item 100 = 天空之鑰 (hidden-stage key)
-    fd2_display_dialog_scene(_current_chapter_text, 7, ...);
-    battle_anim_phase=0; fd2_cutscene_event_trigger(0x3F);
-    fd2_display_dialog_scene(_current_chapter_text, 8, ...);
-    battle_anim_phase=0; fd2_cutscene_event_trigger(0x40);
-    fd2_display_dialog_scene(_current_chapter_text, 9, ...);
-    fd2_play_chapter_intro_sprite_slideshow();
-    final_page = 10;
-  else:
-    final_page = 6;
-
-  fd2_display_dialog_scene(_current_chapter_text, final_page, ...);
-  fd2_init_runtime_char_from_base_growth(0x18);   // char 24 = 希爾法
-  fd2_init_runtime_char_from_base_growth(0x17);   // char 23 = 羅蘭
-  fd2_save_runtime_char_to_template();
-  current_chapter_id += 1.
-
-🔑 隱藏關機制: 6-item collection (item 0xD1..0xD6) 全部收齊 → give item 100 (天空之鑰) — 攻略本未明說.
-
-Walkthrough SOT: assets/chapters/chapter_21.md
+Dialog pages are pages of the chapter's own text, drawn straight to the
+screen with the portrait blinking.
 
 === 00024336 [PLATE]
 fd2_play_chapter_21_hidden_stage_unlock_cinematic @ 0x24336  (1 caller)

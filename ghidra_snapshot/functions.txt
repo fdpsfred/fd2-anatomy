@@ -1922,10 +1922,20 @@
     var Stack[-0x34]:16 | /byte[16] | scene1_y
     var Stack[-0x44]:16 | /byte[16] | scene1_x
 000240fa | 0x23c | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_21_end(void)
-    var Stack[-0x10]:1 | /byte | var_10
-    var Stack[-0x14]:1 | /byte | var_14
-    var Stack[-0x30]:4 | /uint | var_30
-    var Stack[-0x4c]:4 | /uint | var_4c
+    var EAX:4 | /int | found_slot
+    var EAX:4 | /int | item_slot
+    var EBX:4 | /int | hits
+    var EBX:4 | /undefined4 | char_idx_or_page
+    var ECX:4 | /undefined4 | dwords_left
+    var EDI:4 | /undefined4 | copy_dst
+    var EDI:4 | /undefined4 | facing_dst
+    var ESI:4 | /undefined4 | copy_src
+    var ESI:4 | /undefined4 | facing_src
+    var Stack[-0x10]:1 | /byte | char_idx
+    var Stack[-0x14]:1 | /byte | item_id
+    var Stack[-0x30]:25 | /byte[25] | pos_x
+    var Stack[-0x4c]:25 | /byte[25] | pos_y
+    var Stack[-0x68]:25 | /byte[25] | facing
 00024336 | 0x180 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_chapter_21_hidden_stage_unlock_cinematic(void)
     var EAX:4 | /undefined4 | backdrop
     var EAX:4 | /uint | sheet
