@@ -141,9 +141,8 @@ register 存活反推 cc 的前提）。因此 prologue 偵測「callee 在 fram
   88 個位址、85 個不同函式）。
 - 有 `MOV EBP,ESP` 的函式不一定一直以 EBP 當框架指標：5 個 blit 函式（如 `fd2_tile_blit_24x24_remap`）
   隨後以 `MOV EBP,[EBP+0x14]` 把 EBP 換成參數指標，之後的 `[EBP+reg]` 不是堆疊存取。
-- **帶著框架被進入的片段有 13 個**（下方「Shared epilogue / out-of-line tail」清單中的 11 個 fd2 片段，
-  加上模式 C 的 `fd2_spawn_group_1_and_show_dialog_page_1 @ 0x34be7` 與
-  `fd2_wrap_cinematic_chapter_portrait_dump_with_white_flash @ 0x35318`）：都沒有 CALL 指向它們、也沒有
+- **帶著框架被進入的片段有 13 個**（下方「Shared epilogue / out-of-line tail」清單中的 12 個 fd2 片段，
+  加上模式 C 的 `fd2_spawn_group_1_and_show_dialog_page_1 @ 0x34be7`）：都沒有 CALL 指向它們、也沒有
   fixup 存著它們的入口；從片段自己的入口走時 RET 前 ESP 不為 0，而每個進入者帶進來的 ESP 正好是那個值
   取負，從進入者看 RET 前都是 0。Ghidra 與獨立推算對片段內的運算元都以片段自己的入口正規化，要換算成
   進入者的框架；目前這 13 個片段內都沒有堆疊運算元。
@@ -287,6 +286,7 @@ comment 都帶「NOT a callable C function」警告；其中四個（`0x10b43` /
 | `0x11452` | `fd2_noop_stub_1452` | fd2 | ADD ESP 0x20 + POP EBP/EDI/ESI/EBX + RET（locals=0x20 + 4 saved regs） | `fd2_init_runtime_char_from_base_growth`（fall-through）+ `fd2_assemble_dialog_frame_layered` / `fd2_render_inventory_item_grid` / `fd2_animate_spell_projectile_paths`（JMP） |
 | `0x13994` | `fd2_noop_stub_13994` | fd2 | ADD ESP 0x5C + POP EBP/EDI/ESI/EBX + RET（locals=0x5C + 4 saved regs） | `fd2_cutscene_event_trigger`（fall-through）+ `fd2_title_attract_and_main_menu`（JMP） |
 | `0x35c15` | `fd2_set_battle_anim_phase_to_1` | fd2 | ADD ESP 0xc + MOV battle_anim_phase(0x51a83)=1 + RET | `fd2_chapter_event_handler_48__ch29_portrait_cutscene`（fall-through）+ `fd2_chapter_event_handler_52__ch30_major_cinematic`（2 個 JMP） |
+| `0x35318` | `fd2_wrap_cinematic_chapter_portrait_dump_with_white_flash` | fd2 | `CALL fd2_cinematic_chapter_portrait_dump_with_white_flash` + ADD ESP 0xc + RET（進入時 `[ESP+0]`、`[ESP+4]`、`[ESP+8]` 是進入者推好的三個參數，沒有片段自己的返回位址） | `fd2_chapter_event_handler_34__ch23_portrait_cutscene`（0x35316 後 fall-through）+ `fd2_chapter_event_handler_3f__ch27_portrait_cutscene`（0x358E5 JMP） |
 | `0x21190` | `fd2_composite_then_animate_projectiles` | fd2 | `fd2_composite_battle_frame(0)` + `CALL fd2_animate_spell_projectile_paths` + POP EBP/EDI/ESI/EBX + RET（locals=0 + 4 saved regs） | `fd2_apply_attack_spell_damage` / `fd2_execute_offensive_targeted_spell` / `fd2_execute_offensive_targeted_spell_variant_b` / `fd2_execute_offensive_full_screen_flash_spell`（條件跳躍）+ `fd2_cast_group_hp_heal_spell` / `fd2_execute_variant_b_heal_cast`（JMP） |
 | `0x22bb7` | `fd2_composite_battle_frame_zero` | fd2 | `fd2_composite_battle_frame(0)` + POP EBP/EDI/ESI/EBX + RET（locals=0 + 4 saved regs；`0x22bbe` 起的 `ADD ESP,4 / POP×4 / RET` 另有 12 個函式以 22 處跳躍進入） | `fd2_cast_status_cure_spell`（條件跳躍）+ `fd2_play_chapter_21_hidden_stage_unlock_cinematic`（JMP） |
 | `0x37f05` | `AIL_internal_log_decrement_nesting` | ail | ADD ESP 0xc + DEC nesting(0x54178) + POP EBP/EDI/ESI + RET | 多 source 透過 fall-through / tail-JMP |
