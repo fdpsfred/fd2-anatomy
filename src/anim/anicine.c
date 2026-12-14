@@ -1123,7 +1123,7 @@ void fd2_play_figani_animation_loop(uint32 caster_idx, uint32 spell_id,
 
         if (((spell_id == SPELL_DRAGON_BREAKER) ||
              (((int32)spell_id > (int)SPELL_PARALYZE) && ((int32)spell_id < (int)SPELL_UNUSED_1F))) &&
-            (*(int8 *)(pose_entry + 5) != 0)) {
+            (*(uint8 *)(pose_entry + 5) != 0)) {
             fd2_play_sfx_with_handle((uint32)data_fd2_audio_figani_sfx_bank_buf_ptr,
                                      *(uint8 *)(pose_entry + 5), 1);
         }
