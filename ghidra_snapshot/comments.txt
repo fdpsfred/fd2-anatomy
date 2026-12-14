@@ -16256,10 +16256,33 @@ Only the low byte of the turn counter is stored
 (MOV DL,[0x53BEF] / MOV [EAX+3],DL @ 0x359B5).
 
 === 000359c8 [PLATE]
-Chapter event handler -- dispatch idx 0x42 from per-event handler table at 0x51B91 (entry @ 0x51C99). Triggered in chapter 28 at turn-event slot 0 (turn=0xFF sentinel, dynamically armed by ch28 tile-step handler 0x41). Category: dialog_only (no persistent state mutation).
-Effect: ch28 turn-FF marker scene -- show dialog page 3, play one portrait white-flash cutscene at tile (0x11, 0x12) with chapter id 1, then show dialog page 6. The two dialog pages bracket the portrait reveal.
-The former '_with_state' suffix was wrong: this handler writes NO consume-flag, NO AI-mode field, NO spawn -- zero persistent state. It is structurally identical to sibling handler_44 EXCEPT handler_44 ends with tile_event_consumed_flags[0x12]=1 (which is why 0x44 correctly wears '_with_state'); 0x42 has no such write, so 'dialog_only'.
-This function additionally HOSTS three Class-3 shared tails borrowed by other handlers (alt_37 @ 0x359FF by handler_46; alt_58 @ 0x35A20 and alt_66 @ 0x35A2E by handler_31_ch22_turn_gated) -- pure code-sharing optimisations that do not affect this handler's own straight-line source. Stack frame 0x28 (__CHK).
+fd2_chapter_event_handler_42__ch28_dialog_only @ 0x359C8
+  (0 direct callers; data_fd2_chapter_event_handler_table @ 0x51B91,
+   entry 0x42 @ 0x51C99)
+
+Chapter 28 first enemy reinforcement wave. Chapter 28 ships
+turn_events[0] with handler 0x42, phase TEAM_ENEMY and turn 0xFF, so it
+never fires on its own. When a unit first steps onto tile event 1,
+fd2_chapter_event_handler_41__ch28_dyn_turn_event copies the current turn
+into that turn byte, and fd2_fire_chapter_turn_events_for_phase calls this
+handler when the enemy phase of that turn starts. Like every entry of the
+table it takes one cdecl argument; this handler does not read it.
+
+Effect: show dialog page 3 of the chapter text, pan to tile (0x11, 0x12)
+and bring in the units of spawn group 1 with a white flash
+(fd2_cinematic_chapter_portrait_dump_with_white_flash; the third argument
+selects the char_spawn_record.spawn_group value to spawn), then show
+dialog page 6. Nothing marks the scene as played: turn_events[0] is
+armed only once because handler 0x41 sets tile event state byte 0x10.
+
+The original shares the code from 0x359FF on (the spawn call, its
+ADD ESP,0xC, the page 6 dialog and RET) with
+fd2_chapter_event_handler_46__ch28_dialog_with_state, which pushes its
+own spawn arguments and jumps there (JMP 0x359FF at 0x35B66).
+fd2_chapter_event_handler_31__ch22_turn_gated also borrows the last
+dialog call (JMP 0x35A20 at 0x3525C, after pushing its own eight dialog
+arguments) and the lone RET (JNZ 0x35A2E at 0x3523D). Each function is
+written here as its own complete call sequence.
 
 === 00035a2f [PLATE]
 fd2_chapter_event_handler_43__ch28_arm_turn_event @ 0x35A2F
@@ -16319,18 +16342,36 @@ The turn counter is stored as its low byte (MOV DL,[0x53BEF] /
 MOV [EAX+9],DL @ 0x35AF2), with no +1.
 
 === 00035b05 [PLATE]
-Chapter event handler — dispatch idx 0x46 from per-event handler table at 0x51B91. Triggered in chapter 28 at turn-event slot 2 (turn=0xFF sentinel). Category: dialog with state.
-Sequence:
-  fd2_set_combat_aux_block_byte_d_low4_for_char_range(0x29, 0x2D, 0)   -- disarm AI flag for chars 0x29..0x2D (5 chars)
-  PUSH 1; PUSH 0x13; PUSH 0x4A; PUSH 0x4C; PUSH 0xCD; PUSH 0x140; PUSH 0xA0000; PUSH page=5; PUSH text
-  CALL fd2_display_dialog_scene; ADD ESP, 0x24                          -- inline dialog page 5
-  fd2_cinematic_chapter_portrait_dump_with_white_flash(8, 7, 3)
-  fd2_cinematic_chapter_portrait_dump_with_white_flash(4, 7, 4)
-  PUSH 5 (chapter); PUSH 7 (tile_y); PUSH 0 (tile_x)
-  JMP 0x359FF -> shared tail (CALL cinematic; ADD ESP, 0xC; 9-PUSH chain; CALL display_dialog page=6; cleanup; RET) borrowed from fd2_chapter_event_handler_42 @ 0x359C8 (alt_37).
-Effect: ch28 sentinel — disarm 5 chars' AI + dialog page 5 + 3-portrait cinematic chain (chapters 3, 4, 5 at tiles (8,7)/(4,7)/(0,7)) + dialog page 6. The 3rd portrait + final dialog are delegated via class-3 shared tail.
-Stack frame 0x28 (__CHK). No params.
-Class-3 shared tail consumer: borrows cinematic + 2nd dialog from fd2_chapter_event_handler_42 @ 0x359FF (alt_37).
+fd2_chapter_event_handler_46__ch28_dialog_with_state @ 0x35B05
+  (0 direct callers; data_fd2_chapter_event_handler_table @ 0x51B91,
+   entry 0x46 @ 0x51CA9)
+
+Chapter 28 third enemy reinforcement wave. Chapter 28 ships
+turn_events[2] with handler 0x46, phase TEAM_ENEMY and turn 0xFF.
+fd2_chapter_event_handler_45__ch28_dyn_turn_event copies the current
+turn into that turn byte once a non-enemy unit steps onto tile event 2
+after the second wave has arrived, and
+fd2_fire_chapter_turn_events_for_phase calls this handler when the enemy
+phase of that turn starts. Like every entry of the table it takes one
+cdecl argument; this handler does not read it.
+
+Effect, in order:
+  - runtime_char slots 0x29 to 0x2D (inclusive) get AI class
+    AI_CLASS_ATTACK_SEEK_ADVANCE; the AI flag bits of the same byte are
+    kept (fd2_set_combat_aux_block_byte_d_low4_for_char_range);
+  - show dialog page 5 of the chapter text;
+  - bring in spawn groups 3, 4 and 5 with a white flash each, panning to
+    tiles (8, 7), (4, 7) and (0, 7)
+    (fd2_cinematic_chapter_portrait_dump_with_white_flash; the third
+    argument selects the char_spawn_record.spawn_group value to spawn);
+  - show dialog page 6.
+Nothing marks the scene as played: turn_events[2] is armed only once
+because handler 0x45 sets tile event state byte 0x11.
+
+The original pushes the arguments of the third spawn call (0, 7, 5) and
+jumps into fd2_chapter_event_handler_42__ch28_dialog_only (JMP 0x359FF
+at 0x35B66), whose code from there on (the spawn call, ADD ESP,0xC, the
+page 6 dialog and RET) is the same as the rest of this function.
 
 === 00035b6b [PLATE]
 fd2_chapter_event_handler_47__ch28_mech_defeat_seq @ 0x35B6B
