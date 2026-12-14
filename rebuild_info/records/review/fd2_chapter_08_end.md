@@ -1,0 +1,18 @@
+# fd2_chapter_08_end
+
+判斷者：agent
+
+| asm | src | 判斷 | 理由 |
+| --- | --- | --- | --- |
+| 000234bb-000234c7 | src/field/chend1.c:344-351 | 行為相同 | `PUSH 0x50`／`CALL` 0x36CD7 __CHK 是編譯器的堆疊探測；`PUSH ESI`、`PUSH EDI` 保存字串搬移要用的兩個暫存器，`SUB ESP,0x18` 配置兩個 10 byte 區域陣列（各占 12 byte：`pos_y` 在 [ESP]、`pos_x` 在 [ESP+0xC]）。本體不讀入口 ESP 以上的位置與傳入的暫存器，與 `void (void)` 相符；經由 `data_fd2_chapter_end_handler_table` 的 CH08 項（0x51E05）間接呼叫，呼叫者不使用 EAX。重建版宣告兩個 byte 陣列，探測量、保存的暫存器與框架大小都與原版相同 |
+| 000234ca-000234d5 | src/field/chend1.c:353 | 行為相同 | `LEA EDI,[ESP+0xC]`、`MOV ESI,0x520FF`、`MOVSD`、`MOVSD`、`MOVSW`：`data_fd2_chapter_ch08_end_scene_char_pos_x_table` 的 10 byte 整段複製到 `pos_x`，不讀表外的 byte；src/ 以 10 byte 結構 `scene_column` 指定整段複製，重建版編成相同的指令，fixup 指向同一張表；搬移前不設 `ES`，與原版相同 |
+| 000234d7-000234e0 | src/field/chend1.c:354 | 行為相同 | `MOV EDI,ESP`、`MOV ESI,0x52109`、`MOVSD`、`MOVSD`、`MOVSW`：`data_fd2_chapter_ch08_end_scene_char_pos_y_table` 的 10 byte 複製到 `pos_y` |
+| 000234e2-00023503 | src/field/chend1.c:356-359 | 行為相同 | 由右至左推入 0xE（視窗原點與游標 Y）、8（X）、0 `FACING_DOWN`（額外角色面向）、0x10、0xE（額外角色 Y、X）、0x1C（額外角色槽位）、9（範圍終點，含）、0（範圍起點）、2 `FACING_UP`（第 3 個參數），再以 `LEA EAX,[ESP+0x24]`（9 次推入後指向入口 −0x20 的 `pos_y`）、`LEA EAX,[ESP+0x34]`（10 次推入後指向入口 −0x14 的 `pos_x`）推入兩個陣列位址；呼叫 0x233C6 fd2_setup_chars_and_camera_for_intro（cdecl 11 個參數），`ADD ESP,0x2C` 清除。第 3 個參數 2 小於 `FACING_COUNT`，callee 以無號比較把它當成所有擺放角色共用的面向，而不是面向陣列位址；第 6 個參數 0x1C 不是 `INTRO_NO_EXTRA_CHAR`，所以 callee 另把角色槽 0x1C 擺到 (0xE, 0x10)、面向 `FACING_DOWN`。0x1C、9、0 依資料物件紀錄保留字面值 |
+| 00023506-0002352a | src/field/chend1.c:361-362 | 行為相同 | 推入 1（肖像眨眼旗標）、0x13 `DIALOG_LINE_HEIGHT`、0x4A `DIALOG_TEXT_BG_COLOR`、0x4C `DIALOG_TEXT_SHADOW_COLOR`、0xCD `DIALOG_TEXT_FILL_COLOR`、0x140 `SCREEN_PITCH`、0xA0000 `SCREEN_BASE`、頁編號 3，最後以 32 位元讀取推入 [0x53A79] `data_fd2_current_chapter_text_ptr` 的值；呼叫 0x15F84 fd2_display_dialog_scene（cdecl 9 個參數），`ADD ESP,0x24` 清除，不使用回傳值 |
+| 0002352d-0002353e | src/field/chend1.c:363-364 | 行為相同 | `MOV dword [0x51A83],0`：`data_fd2_battle_cursor_overlay_mode` 以 32 位元寫入 `CURSOR_OVERLAY_NONE`（0）；接著 `PUSH 0x21`、`CALL` 0x1366A fd2_cutscene_event_trigger、`ADD ESP,4`（cdecl 1 個參數），過場事件編號依資料物件紀錄保留字面值 |
+| 00023541-00023565 | src/field/chend1.c:366-367 | 行為相同 | 與 00023506 那一段相同的 9 個參數，頁編號 4；呼叫 0x15F84 fd2_display_dialog_scene，`ADD ESP,0x24` 清除 |
+| 00023568-00023583 | src/field/chend1.c:368-372 | 行為相同 | `MOV dword [0x53AFB],1`：`data_fd2_chapter_cutscene_event_state`（`uint32`）設 1，打開過場事件逐步變暗（callee 在 0x138B8 起不為 0 且不等於 `VGA_DAC_LEVEL_COUNT` 時每個相位加 1 並當亮度減量）；`MOV dword [0x51A83],0` 再次寫入 `CURSOR_OVERLAY_NONE`；兩個寫入的先後與原版相同。`PUSH 0x22`、`CALL` 0x1366A fd2_cutscene_event_trigger、`ADD ESP,4` |
+| 00023586-00023586 | src/field/chend1.c:373 | 行為相同 | `MOV dword [0x53AFB],0`：過場事件返回後把 `data_fd2_chapter_cutscene_event_state` 歸 0，關閉變暗 |
+| 00023590-0002359e | src/field/chend1.c:375 | 行為相同 | 由右至左推入 0x40 `VGA_DAC_LEVEL_COUNT`（亮度減量，使每個 6 bit 分量都成為 0）、0xFF `VGA_DAC_LAST_INDEX`、0；呼叫 0x11D40 fd2_set_vga_palette_range（cdecl 3 個參數），`ADD ESP,0xC` 清除：整個色盤全黑 |
+| 000235a1-000235b2 | src/field/chend1.c:376 | 行為相同 | 推入 0xFA00 `SCREEN_SIZE`、0、0xA0000 `SCREEN_BASE`；呼叫 0x375C0 memset（3 個參數都由堆疊傳入），`ADD ESP,0xC` 清除，不使用回傳值：把整個 mode 13h 畫面清成色盤索引 0 |
+| 000235b5-000235b7 | src/field/chend1.c:378-380 | 行為相同 | `PUSH 5` `CHAR_LORNA`、`JMP 0x2327D` 進入 fd2_chapter_05_end 本體中的共用尾段（編譯器合併相同結尾）：`CALL` 0x112A5 fd2_init_runtime_char_from_base_growth、`ADD ESP,4`、`CALL` 0x11506 fd2_save_runtime_char_to_template、`INC dword [0x53C03]` 把 int32 的 `data_fd2_chapter_current_chapter_id` 加 1、`ADD ESP,0x18`、`POP EDI`、`POP ESI`、`RET` 不清參數。兩個函式的框架大小（0x18）與保存的暫存器相同，所以共用尾段釋放的正是本函式的框架。src/ 寫出這三步，重建版的編譯器同樣以 `PUSH 5`／`JMP` 進入 fd2_chapter_05_end 的同一段尾段，與原版相同 |

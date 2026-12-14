@@ -329,56 +329,61 @@ void fd2_chapter_07_end(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_08_end @ 0x234BB  (0 direct callers; dispatched via the
- *   chapter-end handler pointer table @ 0x51DE9, slot 7 @ 0x51E05)
+ * fd2_chapter_08_end @ 0x234BB
  *
- * Chapter 8「王城前的戰鬥」end handler. Unconditionally copies two 10-byte
- * scene position tables (recruit-scene X / Y @ 0x520FF / 0x52109) into on-stack
- * placement blocks and stages the recruit scene via
- * fd2_setup_chars_and_camera_for_intro — here the facing argument is the inline
- * fixed value 2 (< 4), so every placed char faces direction 2 and there is no
- * facing table (chars 0..9, plus an extra char 0x1C placed at (0xE,0x10) facing
- * 0, camera origin (8,0xE)). It then plays the post-battle cutscene:
- *   dialog page 3; battle_anim_phase = 0; cutscene event 0x21;
- *   dialog page 4; cutscene_event_state = 1; battle_anim_phase = 0;
- *   cutscene event 0x22; cutscene_event_state = 0.
- * It fades the screen to black (fd2_set_vga_palette_range(0,0xff,0x40) then
- * memset(0xA0000, 0, 64000)), recruits char #5 (騎士洛娜) via
- * fd2_init_runtime_char_from_base_growth, persists the party's runtime-char
- * state to the template store, then advances the current-chapter id by 1.
+ * Closing scene of chapter 8 (CH08, 王城前的戰鬥). No parameters and no
+ * return value; reached only through entry CH08 of
+ * data_fd2_chapter_end_handler_table.
  *
- * In the binary the function ends with `PUSH 5; JMP 0x2327D`, a tail-jump into
- * the shared tail of fd2_chapter_05_end @ 0x2327D (recruit char #5; save; INC
- * chapter id; cleanup; RET). It is emitted here as a self-contained function
- * (Layer 2 functional equivalence — the jump-into-middle sharing is not
- * preserved in source).
+ * Steps: copy the chapter's two end-scene tables (X and Y of runtime chars
+ * 0..9) onto the stack and stage the scene with
+ * fd2_setup_chars_and_camera_for_intro: chars 0..9 from the copies, all
+ * facing FACING_UP (there is no facing table: a value below FACING_COUNT
+ * is taken as one facing for every char), char 0x1C at tile (0xE, 0x10)
+ * facing FACING_DOWN, view window and cursor at (8, 0xE). Then:
+ *   dialog page 3, cursor overlay off, cutscene 0x21;
+ *   dialog page 4, cursor overlay off, cutscene 0x22 with the step-by-step
+ *   darkening switched on (data_fd2_chapter_cutscene_event_state starts
+ *   at 1 and is cleared afterwards);
+ *   black out the palette and clear the screen;
+ *   洛娜 (CHAR_LORNA) joins, write the battlefield units back into the
+ *   party roster, advance the current chapter by one.
  *
- * Paired init handler: fd2_chapter_08_init @ 0x33219.
- * Post-action handler: fd2_check_battle_end_default_handler @ 0x205B4.
- * Walkthrough: chapters/chapter_08.md.
+ * Dialog pages are pages of the chapter's own text, drawn straight to the
+ * screen with the portrait blinking.
+ *
+ * In the original the function ends at 0x235B7: it pushes CHAR_LORNA and
+ * jumps to 0x2327D in fd2_chapter_05_end, which makes the join call, saves
+ * the roster, increments the chapter id and returns (tails merged by the
+ * compiler; both functions have the same frame; the source writes the
+ * tail here).
  * ---------------------------------------------------------------- */
 void fd2_chapter_08_end(void)
 {
-    uint8 scene_block_x[10];
-    uint8 scene_block_y[10];
-    int i;
+    /* Each table is copied as one 10-byte block (MOVSD, MOVSD, MOVSW at
+     * 0x234D3, 0x234DE), so the copies are struct assignments into byte
+     * arrays; X is at ESP+0xC (0x234CA) and Y at ESP (0x234D7). */
+    struct scene_column { uint8 slot[10]; };
+    uint8 pos_x[10];
+    uint8 pos_y[10];
 
-    for (i = 0; i < 10; i++) {
-        scene_block_x[i] = data_fd2_chapter_ch08_end_scene_char_pos_x_table[i];
-        scene_block_y[i] = data_fd2_chapter_ch08_end_scene_char_pos_y_table[i];
-    }
+    *(struct scene_column *)pos_x = *(const struct scene_column *)data_fd2_chapter_ch08_end_scene_char_pos_x_table;
+    *(struct scene_column *)pos_y = *(const struct scene_column *)data_fd2_chapter_ch08_end_scene_char_pos_y_table;
 
-    fd2_setup_chars_and_camera_for_intro(
-        (uint32)scene_block_x, (uint32)scene_block_y, FACING_UP, 0, 9, 0x1c, 0xe, 0x10,
-        FACING_DOWN, 8, 0xe);
+    /* 0x1C: the runtime char slot added to the scene, fixed by the
+     * chapter's unit placement data. */
+    fd2_setup_chars_and_camera_for_intro((uint32)pos_x, (uint32)pos_y, FACING_UP,
+                                         0, 9, 0x1c, 0xe, 0x10, FACING_DOWN, 8, 0xe);
 
-    fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 3, SCREEN_BASE, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
-                             DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+    fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 3, SCREEN_BASE, SCREEN_PITCH,
+                             DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     fd2_cutscene_event_trigger(0x21);
 
-    fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 4, SCREEN_BASE, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
-                             DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+    fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 4, SCREEN_BASE, SCREEN_PITCH,
+                             DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+    /* nonzero: each walk phase of the cutscene raises it by one and
+     * subtracts it from the palette, darkening the screen step by step */
     data_fd2_chapter_cutscene_event_state = 1;
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     fd2_cutscene_event_trigger(0x22);
