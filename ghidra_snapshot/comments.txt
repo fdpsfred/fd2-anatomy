@@ -15395,20 +15395,37 @@ Class-3 SHARED ENTRY at 0x34901 (+0x5 = the CALL __CHK): fd2_chapter_event_handl
 page-3 dialog (rendered against its own chapter's text).
 
 === 00034906 [PLATE]
-Thunk: shows _current_chapter_text dialog page 3 via fd2_display_dialog_scene by reusing another function's tail.
-Body (no __CHK; pure 9-PUSH + JMP):
-  PUSH 1; PUSH 0x13; PUSH 0x4A; PUSH 0x4C; PUSH 0xCD; PUSH 0x140; PUSH 0xA0000; PUSH page=3
-  JMP 0x34C0F -> shared tail (PUSH [_current_chapter_text]; CALL fd2_display_dialog_scene; ADD ESP, 0x24; RET) borrowed from fd2_show_chapter_dialog_with_portrait_set_1 @ 0x34BE7.
-Stack frame: none. No params (display_dialog_scene reads all args from the pushed stack).
-Magic numbers:
-  - 0xA0000 = VGA framebuffer base
-  - 0x140 = 320 (row stride)
-  - 0xCD, 0x4C = dialog window position (X, Y)
-  - 0x4A = 'J' (charset / style code)
-  - 0x13 = 19 (max line count)
-  - 1 = wait-for-input flag
-Single caller: fd2_chapter_event_handler_16__ch6_char_cond @ 0x34819 (called when the ch6 runtime slot-8 unit is alive at ch6 turn 15).
-Class-3 shared tail consumer: borrows display_dialog tail from fd2_show_chapter_dialog_with_portrait_set_1 @ 0x34C0F.
+fd2_show_chapter_intro_text_dialog_mode_3 @ 0x34906
+  -- Shows page 3 of the current chapter text (data_fd2_current_chapter_text_ptr)
+    with the standard dialog layout used by every chapter event handler.
+
+Entry paths in the original (no CALL reaches it):
+  - fd2_chapter_event_handler_16__ch6_char_cond tail-JMPs here
+    (0x3483F -> 0x34906) after reloading portrait set 1;
+  - fd2_chapter_event_handler_18__ch7_captain_defeat (0x348FC) falls into
+    0x34906 after its PUSH 0x28 / CALL __CHK prologue;
+  - fd2_chapter_event_handler_22__ch10_boss_defeat pushes 0x28 and JMPs
+    to 0x34901 (that CALL __CHK), so it also runs this body.
+In every path ESP on arrival equals the handler's own entry ESP, and the
+final RET returns to the handler's caller. The C callers call this
+function (handler 16) or repeat the same dialog call inline (handlers 18
+and 22).
+
+void __cdecl(void); no stack frame, no __CHK probe of its own, no
+register is saved or read. The body pushes the 8 constant arguments and
+JMPs (0x3491F -> 0x34C0F) into the shared tail of
+fd2_spawn_group_1_and_show_dialog_page_1, which pushes the 1st
+argument (data_fd2_current_chapter_text_ptr), calls
+fd2_display_dialog_scene, removes the 9 arguments (ADD ESP,0x24) and
+returns. The single C call below is that whole sequence.
+
+Arguments of fd2_display_dialog_scene: page 3, output start SCREEN_BASE
+and row pitch SCREEN_PITCH, glyph fill / shadow / background palette
+indices DIALOG_TEXT_FILL_COLOR / DIALOG_TEXT_SHADOW_COLOR /
+DIALOG_TEXT_BG_COLOR, line height DIALOG_LINE_HEIGHT in pixel rows, and
+blink flag 1 (step the portrait blink animation per printed character).
+
+Walkthrough SOT: chapters/chapter_06.md
 
 === 00034924 [PLATE]
 Chapter event handler — dispatch idx 0x19 from per-event handler table at 0x51B91. Triggered in chapter 7 at turn 10 / phase 0 (ch7 turn-event slot 0). Category: first-time gated (second-stage variant).
