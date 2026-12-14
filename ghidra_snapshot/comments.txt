@@ -15951,23 +15951,24 @@ does not read event_arg.
 Walkthrough: chapters/chapter_19.md
 
 === 00035112 [PLATE]
-Chapter event handler -- dispatch idx 0x2F from per-event handler table @ 0x51B91 (table entry @ 0x51C4D). Triggered in chapter 21 at turns 2, 4, 6, 8 (all phase 0; ch21 turn-event slots 0, 2, 3, 4). Category: turn-gated cinematic.
-Strategy-guide match: ch21 spawns a devil at each of the four map corners at the end of the player's 2nd/4th/6th/8th turns.
-Dispatch-table signature is 1-arg cdecl (void fn(uint event_arg)); this handler does not read the arg (body uses globals only).
+fd2_chapter_event_handler_2f__ch21_turn_gated @ 0x35112
+  -- Chapter 21 corner reinforcements, dispatched as idx 0x2F of the
+     per-event handler table at 0x51B91.
 
-Sequence:
-  fd2_load_chapter_portraits_and_dump_tmp((int)data_fd2_battle_turn_counter / 2)  -- portrait set indexed by signed turn_counter/2 (0x53BEF; rotates per call)
-  fd2_wait_n_bios_ticks(1)
-  fd2_pan_cursor_and_window(0, 0);       fd2_wait_n_bios_ticks(8)   -- 4-corner camera sweep
-  fd2_pan_cursor_and_window(0x1C, 0);    fd2_wait_n_bios_ticks(8)
-  fd2_pan_cursor_and_window(0x1C, 0x20); fd2_wait_n_bios_ticks(8)
-  fd2_pan_cursor_and_window(0, 0x20);    fd2_wait_n_bios_ticks(8)
-  if (data_fd2_battle_turn_counter == 2):                            -- only on the turn-2 call
-    fd2_display_dialog_scene(data_fd2_current_chapter_text, page=3, 0xA0000, 0x140, 0xCD, 0x4C, 0x4A, 0x13, 1)
-  return.
+Chapter 21 turn events 0, 2, 3 and 4 run this handler on turns 2, 4, 6
+and 8, all in phase 0 (start of the enemy phase, after the player's
+turn ends). Each call:
+  - Brings in spawn group data_fd2_battle_turn_counter / 2 (signed
+    division), so the four calls place groups 1, 2, 3 and 4.
+  - Waits 1 tick, then pans the window to the four map corners in the
+    order (0,0), (0x1C,0), (0x1C,0x20), (0,0x20), holding 8 ticks at
+    each, so the player sees where the new units appeared.
+  - Only on turn 2 (the first call) shows dialog page 3.
 
-NOTE: the global read at 0x53BEF and compared to 2 is data_fd2_battle_turn_counter (the battle turn counter written by fd2_run_full_turn_cycle / fd2_init_battle_state_for_chapter and read by fd2_fire_chapter_turn_events_for_phase), NOT a save-metadata field. SAR EDX,0x1F / SUB / SAR EAX,1 is a signed divide-by-2.
-Stack frame 0x28 (__CHK). No params used.
+The handler table calls every entry as cdecl with one argument; this
+handler never reads it.
+
+Walkthrough: chapters/chapter_21.md
 
 === 000351c6 [PLATE]
 fd2_chapter_event_handler_30__ch21_ai_ctrl @ 0x351C6
