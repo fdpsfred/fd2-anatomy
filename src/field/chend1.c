@@ -249,50 +249,50 @@ void fd2_chapter_06_end(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_07_end @ 0x232E8  (0 direct callers; dispatched via the
- *   chapter-end handler pointer table @ 0x51DE9)
+ * fd2_chapter_07_end @ 0x232E8
  *
- * Chapter 7「往王城的途中」end handler. Unconditionally copies three 9-byte
- * scene tables (recruit-scene X / Y / facing @ 0x520E4 / 0x520ED / 0x520F6)
- * into on-stack placement blocks and persists the party (real
- * fd2_save_runtime_char_to_template), then takes a dual-conditional recruit:
- *   if tile_event_consumed_flags[0x11] == 1 AND runtime char #0x2B (凱麗
- *   herself) is alive (fd2_check_char_is_dead(0x2B) == 0):
- *     stages the scene via fd2_setup_chars_and_camera_for_intro (chars 0..8,
- *     plus extra char 0x2B placed at (0xC,7) facing 2, camera origin (6,2)),
- *     shows the recruit dialog page 4, then recruits char #12 (武者凱麗) via
- *     fd2_init_runtime_char_from_base_growth.
- *   else: shows the no-recruit dialog page 5 only -- no scene, no recruit.
- * It then advances the current-chapter id by 1.
+ * Closing scene of chapter 7 (CH07, 往王城的途中). No parameters and no
+ * return value; reached only through entry CH07 of
+ * data_fd2_chapter_end_handler_table.
  *
- * The position tables are read unconditionally into the stack blocks before
- * the branch (matching the binary), but the blocks are only consumed on the
- * recruit path.
+ * Steps: copy the three scene tables (per-char X, Y and facing of runtime
+ * chars 0..8) onto the stack, write the battlefield units back into the
+ * party roster, then decide whether 凱麗 joins. She joins only if both hold:
+ *   - byte 0x11 of the tile-event consumed-flags block is 1: the chapter-7
+ *     event fd2_chapter_event_handler_19__ch7_first_time ran during the
+ *     battle (it sets that byte);
+ *   - runtime char 0x2B, the slot 凱麗 occupies on the chapter-7
+ *     battlefield, is still alive.
+ * Joining: stage the scene (chars 0..8 from the copies, plus char 0x2B at
+ * (0xC, 7) facing FACING_UP, view window and cursor at (6, 2)), dialog
+ * page 4, and recruit 凱麗 (CHAR_KELLY) into the party. Otherwise dialog
+ * page 5 only, nobody joins. Either way the current chapter id then
+ * advances by one.
  *
- * Paired init handler: fd2_chapter_07_init @ 0x33169.
- * Post-action handler: fd2_check_battle_end_default_handler @ 0x205B4.
- * Walkthrough: chapters/chapter_07.md.
+ * Dialog pages are pages of the chapter's own text, drawn straight to the
+ * screen with the portrait blinking. The tables are copied before the
+ * branch, so the no-join path copies them too without using them.
  * ---------------------------------------------------------------- */
 void fd2_chapter_07_end(void)
 {
-    uint8 recruit_block_a[9];
-    uint8 recruit_block_b[9];
-    uint8 recruit_block_c[9];
-    int i;
+    /* One byte per runtime char 0..8; a struct so that each table is
+     * copied as a block (MOVSD, MOVSD, MOVSB at 0x23300-0x23318). */
+    struct ch07_scene_table { uint8 slot[9]; } pos_x, pos_y, facing;
 
-    for (i = 0; i < 9; i++) {
-        recruit_block_a[i] = data_fd2_chapter_ch07_end_scene_char_pos_x_table[i];
-        recruit_block_b[i] = data_fd2_chapter_ch07_end_scene_char_pos_y_table[i];
-        recruit_block_c[i] = data_fd2_chapter_ch07_end_scene_char_facing_table[i];
-    }
-
+    pos_x = *(const struct ch07_scene_table *)data_fd2_chapter_ch07_end_scene_char_pos_x_table;
+    pos_y = *(const struct ch07_scene_table *)data_fd2_chapter_ch07_end_scene_char_pos_y_table;
+    facing = *(const struct ch07_scene_table *)data_fd2_chapter_ch07_end_scene_char_facing_table;
     fd2_save_runtime_char_to_template();
 
-    if (*(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x11) == 1 &&
+    /* 0x2B: runtime char slot of 凱麗 on the chapter-7 battlefield, fixed by
+     * the chapter's unit placement data. */
+    if (data_fd2_field_map_tile_event_consumed_flags_ptr[0x11] == 1 &&
         fd2_check_char_is_dead(0x2b) == 0) {
+        /* The range start 0 is pushed from EAX (0x23348), which still holds
+         * the zero result of fd2_check_char_is_dead. */
         fd2_setup_chars_and_camera_for_intro(
-            (uint32)recruit_block_a, (uint32)recruit_block_b,
-            (uint32)recruit_block_c, 0, 8, 0x2b, 0xc, 7, FACING_UP, 6, 2);
+            (uint32)pos_x.slot, (uint32)pos_y.slot,
+            (uint32)facing.slot, 0, 8, 0x2b, 0xc, 7, FACING_UP, 6, 2);
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 4, SCREEN_BASE, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
                                  DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         fd2_init_runtime_char_from_base_growth(CHAR_KELLY);

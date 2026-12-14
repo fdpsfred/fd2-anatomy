@@ -345,9 +345,9 @@ const uint8 /* enum facing */ data_fd2_chapter_ch05_end_scene_char_facing_table[
  *     LEA  EDI,[ESP+0x18]
  *     MOVSD ; MOVSD ; MOVSB        ; copy 9 raw bytes onto stack scene block
  * => the table is block-copied (4+4+1 = 9 bytes) as a flat byte source into
- *    an on-stack character-placement block; each entry is consumed one byte
- *    at a time (var_14._0_1_ .. bStack_c). No struct stride, no wider element
- *    access, no sign extension. Values are small tile coords (9..15).
+ *    an on-stack character-placement block; the copy is then read one byte
+ *    per char slot. No struct stride, no wider element access, no sign
+ *    extension. Values are small tile coords (9..15).
  * => element type: uint8, 9 entries, read-only (single READ xref, no writer).
  *    The block is passed as the X-position argument to
  *    fd2_setup_chars_and_camera_for_intro @ 0x233C6.
@@ -370,9 +370,9 @@ const uint8 data_fd2_chapter_ch07_end_scene_char_pos_x_table[9] = {
  *     LEA  EDI,[ESP+0xC]
  *     MOVSD ; MOVSD ; MOVSB        ; copy 9 raw bytes onto stack scene block
  * => the table is block-copied (4+4+1 = 9 bytes) as a flat byte source into
- *    an on-stack character-placement block; each entry is consumed one byte
- *    at a time (var_20._0_1_ .. bStack_18). No struct stride, no wider element
- *    access, no sign extension. Values are small tile coords (4..7).
+ *    an on-stack character-placement block; the copy is then read one byte
+ *    per char slot. No struct stride, no wider element access, no sign
+ *    extension. Values are small tile coords (4..7).
  * => element type: uint8, 9 entries, read-only (single READ xref, no writer).
  *    The block is passed as the Y-position argument to
  *    fd2_setup_chars_and_camera_for_intro @ 0x233C6.
@@ -395,9 +395,9 @@ const uint8 data_fd2_chapter_ch07_end_scene_char_pos_y_table[9] = {
  *     MOV  EDI,ESP
  *     MOVSD ; MOVSD ; MOVSB        ; copy 9 raw bytes onto stack scene block
  * => the table is block-copied (4+4+1 = 9 bytes) as a flat byte source into
- *    an on-stack character-placement block; each entry is consumed one byte
- *    at a time (var_2c._0_1_ .. bStack_24). No struct stride, no wider element
- *    access, no sign extension. Values are enum facing.
+ *    an on-stack character-placement block; the copy is then read one byte
+ *    per char slot. No struct stride, no wider element access, no sign
+ *    extension. Values are enum facing.
  * => element type: uint8, 9 entries, read-only (single READ xref, no writer).
  *    The block is passed as the facing argument to
  *    fd2_setup_chars_and_camera_for_intro @ 0x233C6.
