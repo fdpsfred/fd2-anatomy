@@ -1,6 +1,6 @@
-41dae676ee9e6f3c8de2896bb4afb2f19d8313a35882c927fdbf4566d9c62c89
+c780ed99f87214bba21839fde3dbf83eb5692f30ff5aca53e841a2093561afe9
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
-# 合併佇列寫入：主線合併 fd2_chapter_event_handler_4c__ch29_major_cinematic 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_chapter_event_handler_4c__ch29_major_cinematic` 的 commit 與它送件的機器碼比對。
+# 合併佇列寫入：主線合併 fd2_chapter_29_end 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_chapter_29_end` 的 commit 與它送件的機器碼比對。
 # ADVANCED 2026-12-09 (second): the merged stage-3 units looked at again under WPP386. Seven
 #   functions rewritten toward the original's instructions, behaviour unchanged:
 #   fd2_ai_score_item_use (0x1567E), fd2_blit_animated_tile_at_pos (0x12AC6),
