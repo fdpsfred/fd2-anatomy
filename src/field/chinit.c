@@ -519,35 +519,23 @@ void fd2_chapter_08_init(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_09_init @ 0x3327D  (dispatched, 0 direct callers)
+ * fd2_chapter_09_init @ 0x3327D
  *
- * Chapter 9「騎士的抉擇」init handler. A flat chapter-prologue
- * orchestrator that turns the 11 on-field units to face north, plays
- * two dialog pages (pages 0/1) bracketing one cutscene (event id
- * 0x23), and pans the camera, before handing the chapter off to the
- * player. There is NO char init and NO portrait load — chapter 9
- * carries the party over from chapter 8.
+ * Opening scene of chapter 9 (CH09, 騎士的抉擇). No parameters and no return
+ * value; reached only through entry CH09 of
+ * data_fd2_chapter_init_handler_table.
  *
- * The leading loop walks runtime_char[0..10] and writes
- * sprite_state[1] (the facing field, struct offset +0x03) = 2 (north)
- * for all 11 units — the disassembly computes the element address as
- * base + i*0x50 + 3 (i*5 << 4). data_fd2_battle_anim_phase is reset to
- * 0 after page 0 only; page 1 is the tail before the final
- * camera-to-char pan and has no reset.
+ * Steps: set up the battle state, turn character slots 0 to 0xA to face
+ * up, move the view window to tile (6, 0), dialog page 0, turn the cursor
+ * overlay off, cutscene 0x23, dialog page 1, pan the cursor to character
+ * slot 0 and finally turn every character to face down again. The cursor
+ * overlay mode is written only after page 0.
  *
- * void __cdecl, no real params, void return. The leading __CHK(0x2C)
- * stack-probe is the Watcom-injected frame-size check and is not part
- * of the source body. The body is fully self-contained (no tail-JMP
- * into another chapter's epilogue and no alt-entry of its own); the
- * straight-line form here is the direct translation of the
- * disassembly @0x3327D.
+ * Dialog pages are pages of the chapter's own text, drawn straight to the
+ * screen; cutscene numbers select a cutscene script.
  *
- * Linked handlers:
- *   End:         fd2_chapter_09_end @ 0x235BC
- *   Post-action: (default — fd2_check_battle_end_default_handler
- *                @ 0x205B4)
- *
- * Walkthrough SOT: chapters/chapter_09.md
+ * The function is self-contained in the original: no jump into another
+ * handler's tail, and no other handler jumps into it.
  * ---------------------------------------------------------------- */
 void fd2_chapter_09_init(void)
 {
