@@ -16253,13 +16253,21 @@ Effect: ch25 turn-6 — pan to (6, 0x28), portrait set 1, cutscene 0x4A, dialog 
 Stack frame 0x28 (__CHK). No params.
 
 === 000354dd [PLATE]
-Chapter event handler -- dispatch idx 0x39 from per-event handler table at 0x51B91 (table entry @ 0x51C75). Triggered in chapter 26 across turn-event slots 0-7+ (turns 2/4/6/8/A/C/F/0x10, all phase 0). Category: cinematic, no dialog. Dispatch-table signature is 1-arg cdecl (void fn(uint event_arg)); this handler does not read the arg.
-Sequence:
-  fd2_load_chapter_portraits_and_dump_tmp(data_fd2_battle_turn_counter)   -- RAW turn counter (same as ch24 handler, NOT the signed /2 used by ch21/ch22); portrait set rotates per turn
-  PUSH 0 (Y); PUSH 9 (X)
-  JMP 0x353C4 -> shared tail (CALL fd2_pan_cursor_and_window; ADD ESP, 8; PUSH 0x190; CALL delay; ADD ESP, 4; RET) borrowed from fd2_chapter_event_handler_36__ch24_cinematic (host body 0x3535D-0x353CB).
-Effect: ch26 establishing-shot stub -- load turn-indexed portrait set + pan to (9, 0) + 400ms hold. Tail-merge is a binary size optimisation; the functionally-exact source is the portrait load followed by one pan + 400ms hold.
-Stack frame 0xC (__CHK). 1 cdecl param (unread).
+fd2_chapter_event_handler_39__ch26_cinematic @ 0x354DD
+
+Chapter 26 reinforcements: place the units of the spawn group equal to
+the current turn, pan the view to (9, 0), and wait 400 ms.
+
+Runs as idx 0x39 of the per-event handler table at 0x51B91 (entry
+0x51C75). Chapter 26 binds it to turns 2, 4, 6, 8, 10, 12, 15, 16 and
+17, all phase 0. A turn event fires only when its turn equals
+data_fd2_battle_turn_counter, so the spawn group passed here is the
+turn number. event_arg is the table's uniform argument and is not read.
+
+The original pushes the pan arguments and does JMP 0x353C4 into the
+last pan call of fd2_chapter_event_handler_36__ch24_cinematic, which
+falls through into fd2_delay_400ms and returns from there; the pan and
+the wait are written as direct calls here.
 
 === 000354fe [PLATE]
 Chapter event handler — dispatch idx 0x3A from per-event handler table at 0x51B91.  This is Chapter 26's 5-最強武器寶箱 (choose 1 of 5) treasure pickup, reached via ch26 FDFIELD tile-pickup consequence 0x3A on 5 tiles (tile[0..4]) -- dispatched ONLY through the handler table (no direct code xref -- reached only when a char steps on a ch26 box tile, dispatched via menufld.c's tile-pickup path data_fd2_battle_ai_post_action_consequence_table[0x3A] (this handler = slot 0x3A); LIVE ch26 content, not cut). The 5-byte item table @ 0x5274E = 5 AP-400 weapons [0x1D 戰神戟, 0x2B 魔神斧, 0x33 風神弓, 0x3D 光之杖, 0x47 魔龍爪]; the stepped-on tile's attribute selects which one, and picking any single tile then locks all 5 slots (flags[0..4]=1). Category: item pickup at cursor tile (uses _all_game_text not _current_chapter_text).
