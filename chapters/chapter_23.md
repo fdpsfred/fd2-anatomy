@@ -51,7 +51,7 @@
 - **跨章天空之鑰兌換鏈**：本章為「持鑰」的第一個分支點 (卡里斯加入)，下一個分支點在 ch27 (GOOD/BAD ending fork，進 ch28+)。天空之鑰 (item 100) 於 ch21 由 6 件物品集齊兌換取得。
 - **章內兩段戰鬥 (mid-handler FDFIELD reload)**：end handler Phase 1 判定加入並 `fd2_save_runtime_char_to_template` 後，`current_chapter_id` 由 22 遞增為 23；Phase 2 隨即以 `fd2_load_dat_resource("FDFIELD.DAT", 0x45)` (= ch24 tile_map) 與 `FDSHAP.DAT` 0x2E/0x2F 載入第二戰場，播放飛行岩起飛 cinematic。第二戰場沿用 Phase 1 已遞增的 chapter_id 23，handler 內不再二次遞增。ch23 是 30 章中唯一在章內 mid-handler reload FDFIELD 的章節 (詳 `resource_info/fdfield.md`)。
 - **勝負條件**：`fd2_chapter_23_post_action` bypass default — chars[0] 索爾 / chars[1] 希爾法 / chars[0x10] 卡里斯 / chars[0x11] 羅德曼 任一死 = 負；chars[0x12] 機甲隊長死 = 勝。
-- **援軍 reinforcement**：第 13、15、18、22 回合的 enemy_turn_intro (phase 0) 觸發 turn-event 0x34 (handler `0x000352E2`) 載入援軍。
+- **援軍 reinforcement**：第 13、15、18、22 回合的 enemy_turn_intro (phase 0) 觸發 turn-event 0x34 (`fd2_chapter_event_handler_34__ch23_portrait_cutscene`)，每次播放兩段白閃出場過場（鏡頭到 (2, 0xB) 與 (0x1A, 0xB)），出場群組 = (回合 − 0xE) × 2 與其 + 1（8 位元運算，0x352EC-0x35310）。四次依序算出群組 0xFE/0xFF、2/3、8/9、0x10/0x11，本章出場紀錄只有群組 0～9，所以實際只有第 15 回合（群組 2、3：LV19 機甲射手 ×6、機甲突擊兵 ×6）與第 18 回合（群組 8、9：LV25 機甲射手 ×8）有援軍；第 13、22 回合只有鏡頭與白閃，群組 4～7（LV21、LV23 各 12 名）永遠不會出場。
 
 ## Handler 流程
 
@@ -166,10 +166,10 @@ FDFIELD entry idx **67** (= chapter_id × 3 + 1，chapter_id = 22)，entry size 
 
 | turn | phase | event_code | handler 位址 | 語意 |
 |---|---|---|---|---|
-| 13 | 0 (enemy_turn_intro) | 0x34 | `0x000352E2` | 援軍 reinforcement (含 mid-handler chapter reload context) |
-| 15 | 0 (enemy_turn_intro) | 0x34 | `0x000352E2` | 援軍 reinforcement |
-| 18 | 0 (enemy_turn_intro) | 0x34 | `0x000352E2` | 援軍 reinforcement |
-| 22 | 0 (enemy_turn_intro) | 0x34 | `0x000352E2` | 援軍 reinforcement |
+| 13 | 0 (enemy_turn_intro) | 0x34 | `0x000352E2` | 出場群組 0xFE/0xFF：本章沒有這兩個群組，只有鏡頭與白閃 |
+| 15 | 0 (enemy_turn_intro) | 0x34 | `0x000352E2` | 援軍：出場群組 2、3 |
+| 18 | 0 (enemy_turn_intro) | 0x34 | `0x000352E2` | 援軍：出場群組 8、9 |
+| 22 | 0 (enemy_turn_intro) | 0x34 | `0x000352E2` | 出場群組 0x10/0x11：本章沒有這兩個群組，只有鏡頭與白閃 |
 
 ## 對話
 
