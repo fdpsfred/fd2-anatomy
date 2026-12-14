@@ -866,33 +866,26 @@ void fd2_chapter_event_handler_15__ch6_char_cond(uint32 event_arg)
 
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_16__ch6_char_cond @ 0x34819
- *   — Chapter 6 turn-event slot 2 (triggered at turn 15 / phase 2),
- *     dispatched as idx 0x16 of the per-event handler table at 0x51B91.
  *
- * char-conditional beat: gated on the runtime_char_array slot-8 unit still
- * being alive (flags bit0 clear -- fd2_check_char_is_dead(8) indexes the battle
- * slot, NOT a global char_id). If alive, portrait set 1 reloads and the chapter
- * intro dialog page 3 is shown; if that unit is already dead the beat is
- * skipped. The only branch is the alive gate driven by the
- * fd2_check_char_is_dead return value — no RNG, no numeric computation,
- * and the call's return value is used only as a zero test.
+ * Chapter 6 turn event (turn 15, start of the player turn): if the unit
+ * in runtime_char slot 8 is still alive, place spawn group 1 on the
+ * battlefield and show dialog page 3; if it is dead, do nothing. The only
+ * branch is the zero test of fd2_check_char_is_dead's return value.
  *
- * void __cdecl(uint event_arg) per the dispatch table at 0x51B91
- * (1-arg uniform cdecl); the body never reads the arg. EBX is not
- * touched; the __CHK(0x28) stack-probe prologue is compiler-injected
- * and omitted here.
+ * Runs as idx 0x16 of the per-event handler table at 0x51B91, which
+ * calls every handler with one argument; this handler never reads it.
+ * 8 is a battle slot, not a char id: the royal-army squad captain whose
+ * defeat runs handler 0x17. Page 3 has 萊汀 asking him what is going on
+ * and the captain answering, so the whole scene is skipped once he has
+ * fallen. 1 is a spawn_group value of chapter 6's spawn records; which
+ * units it brings in is set by the chapter data, not by this code.
  *
- * Unlike the other char-conditional handlers in this group, the
- * original does NOT inline the dialog call: it tail-JMPs (0x3483F ->
- * 0x34906) to the named helper fd2_show_chapter_intro_text_dialog_mode_3
- * @ 0x34906 (the only JMP into that helper; handlers 18 and 22 reach it
- * through the CALL __CHK at 0x34901 instead). The "dead"
- * branch (JNZ 0x34C1D) falls into a bare RET borrowed from the shared
- * tail of fd2_spawn_group_1_and_show_dialog_page_1, i.e. a plain
- * return; reproduced here as the call to the named helper for Layer-2
- * equivalence.
- *
- * Walkthrough SOT: chapters/chapter_06.md
+ * In the original the alive path ends with a JMP (0x3483F) to
+ * fd2_show_chapter_intro_text_dialog_mode_3 @ 0x34906 instead of a call,
+ * and the dead path jumps (0x3482F) to the bare RET at 0x34C1D in the
+ * tail of fd2_spawn_group_1_and_show_dialog_page_1. Both enter with ESP
+ * equal to this handler's entry ESP, so both return straight to the
+ * handler's caller; the source writes a call and a plain return.
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_16__ch6_char_cond(uint32 event_arg)
 {
