@@ -792,29 +792,28 @@ void fd2_animate_party_addition_with_appear_effect(uint32 target_race_id)
 }
 
 /* ----------------------------------------------------------------
- * fd2_cinematic_warp_char_to_tile @ 0x33F78 (2 callers)
+ * fd2_cinematic_warp_char_to_tile @ 0x33F78
  *
- * Cinematic warp: pans the camera/cursor to a tile, then plays the
- * warp-teleport char animation onto that tile.
+ * Chapter 30 cutscene step: a unit warps in onto a battle map tile.
+ * Scrolls the battle cursor to (tile_x, tile_y), then plays the warp
+ * animation (fd2_animate_warp_teleport_char, the same animation the
+ * TELEPORT spell uses) at that tile with the tile as the unit's new
+ * position too. Because the new position equals the animation tile,
+ * the warp plays its arrival sample and the unit appears there.
  *
- * fd2_animate_warp_teleport_char takes both source and destination
- * tile coords; here both are set to the same target tile, giving
- * "appear at target tile" semantics (no separate source pan).
+ * Callers (chapter 30 event scripts only): fd2_chapter_30_init and
+ * fd2_chapter_event_handler_52__ch30_major_cinematic.
  *
- * Cdecl, three params, void return. The binary's __CHK(0x18)
- * stack-probe prologue is compiler-generated and omitted here.
- *
- * Params: char_id = runtime_char_array index of the unit being warped,
- *         tile_x / tile_y = target tile coordinates.
- *
- * Callers:
- *   fd2_chapter_30_init                              @ 0x33E3C
- *   fd2_chapter_event_handler_52__ch30_major_cinematic @ 0x35F92
+ * Args (cdecl, void return):
+ *   char_slot -- index into data_fd2_battle_runtime_char_array_ptr of
+ *                the unit that warps in.
+ *   tile_x    -- battle map tile x of the destination.
+ *   tile_y    -- battle map tile y of the destination.
  * ---------------------------------------------------------------- */
-void fd2_cinematic_warp_char_to_tile(uint32 char_id, uint32 tile_x, uint32 tile_y)
+void fd2_cinematic_warp_char_to_tile(uint32 char_slot, uint32 tile_x, uint32 tile_y)
 {
     fd2_pan_cursor_to_tile_animated((int)tile_x, (int)tile_y);
-    fd2_animate_warp_teleport_char(char_id, tile_x, tile_y, tile_x, tile_y);
+    fd2_animate_warp_teleport_char(char_slot, tile_x, tile_y, tile_x, tile_y);
 }
 
 /* ----------------------------------------------------------------

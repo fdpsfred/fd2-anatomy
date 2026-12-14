@@ -598,7 +598,7 @@ int fd2_tick_summon_anim_variant_c_5slot_radial(uint32 ci, uint32 sh, uint32 oy,
 
 /* ---- src/anim/aniui.c ---- */
 void fd2_animate_palette_flash_pulse_white(void);
-void fd2_cinematic_warp_char_to_tile(uint32 char_id, uint32 tile_x, uint32 tile_y);
+void fd2_cinematic_warp_char_to_tile(uint32 char_slot, uint32 tile_x, uint32 tile_y);
 void fd2_animate_shop_transaction_feedback(void);
 void fd2_animate_scroll_up_in_shop_dialog(void);
 void fd2_animate_scroll_down_in_shop_dialog(void);
