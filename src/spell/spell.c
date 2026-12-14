@@ -9,7 +9,7 @@
  *   id 0-3,8:     fd2_execute_offensive_targeted_spell (blink overlay)
  *   id 4-7:       fd2_execute_offensive_full_screen_flash_spell
  *   id 0xA-0xC:   fd2_cast_earthquake_spell_with_screen_shake
- *   id 0xD-0x10:  fd2_execute_variant_b_heal_cast (heal/buff variant)
+ *   id 0xD-0x10:  fd2_execute_variant_b_heal_cast (HP recovery)
  *   id 0x11-0x13: stat boost wrappers (AP/DP/speed)
  *   id 0x14-0x15: fd2_apply_status_effect_with_anim
  *   id 0x16,0x1A-0x1B: fd2_cast_status_inflict_spell_wrapper
@@ -281,57 +281,124 @@ void fd2_cast_spell_0c_with_prefx(
         caster, SPELL_FISSURE, target_count, target_indices);
 }
 
-/* === Variant-B heal/buff family (id 0xD-0x10) ===
- * All four play status-effect SFX (id 0xB) + a slide pre-cast effect, then
- * dispatch via fd2_execute_variant_b_heal_cast (heal-style worker that applies
- * fd2_apply_heal_spell_to_target, not damage calc). They differ only by their
- * slide pre-effect params and spell_id literal. */
+/* === Variant-B HP recovery family (id 0xD-0x10) === */
 
-/* spell_id 0xD (heal/cure): status SFX (id 0xB) + slide pre-effect (1, 2),
- * then the variant-B heal dispatch. @ 0x21AD9 */
+/* ----------------------------------------------------------------
+ * fd2_cast_spell_0d_variant_b @ 0x21AD9
+ *
+ * Handler of spell 0xD (SPELL_HEAL, 治療術): a pre-cast effect, then the
+ * HP recovery worker shared with 0xE, 0xF and 0x10.
+ *
+ *   caster          runtime_char index of the caster.
+ *   target_count    number of targets.
+ *   target_indices  byte array of the targets' runtime_char indices.
+ *
+ * Steps: play sample 0xB of the status effect SFX bank once, play the
+ * light closing in on the cursor tile (radius 1, growing by 2 per frame),
+ * then call fd2_execute_variant_b_heal_cast(caster, SPELL_HEAL,
+ * target_count, target_indices), which deducts the MP and heals the
+ * targets.
+ *
+ * In the original the handlers of 0xE, 0xF and 0x10 push their own spell
+ * id and the same three arguments, then jump into this call (0x21B0B);
+ * the rebuild gives each handler its own call.
+ *
+ * No direct caller: reached only through entry 0xD of
+ * data_fd2_battle_spell_handler_table, which is called at 0x1541F
+ * (fd2_execute_ai_offensive_spell) and 0x1D479
+ * (fd2_spell_selection_menu_main).
+ * ---------------------------------------------------------------- */
 void fd2_cast_spell_0d_variant_b(
-    int caster, int n_tgt, uint8 *tgt_arr)
+    int caster, int target_count, uint8 *target_indices)
 {
     fd2_play_sfx_with_handle(
         (uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 0xb, 1);
     fd2_play_variant_b_slide_pre_effect(1, 2);
-    fd2_execute_variant_b_heal_cast(caster, SPELL_HEAL, n_tgt, (int)tgt_arr);
+    fd2_execute_variant_b_heal_cast(
+        caster, SPELL_HEAL, target_count, (uint32)target_indices);
 }
 
-/* spell_id 0xE: status SFX (id 0xB) + slide pre-effect (2, 4) (stronger than
- * 0xD's {1, 2}), then the variant-B heal dispatch. @ 0x21B99 */
+/* ----------------------------------------------------------------
+ * fd2_cast_spell_0e_variant_b @ 0x21B99
+ *
+ * Handler of spell 0xE (SPELL_RECOVER, 回復術): as
+ * fd2_cast_spell_0d_variant_b with the pre-cast light at radius 2,
+ * growing by 4 per frame, and SPELL_RECOVER.
+ *
+ *   caster          runtime_char index of the caster.
+ *   target_count    number of targets.
+ *   target_indices  byte array of the targets' runtime_char indices.
+ *
+ * In the original the last call is the one of fd2_cast_spell_0d_variant_b:
+ * this handler pushes its arguments and jumps to 0x21B0B (JMP at 0x21BCB).
+ *
+ * No direct caller: reached only through entry 0xE of
+ * data_fd2_battle_spell_handler_table (see fd2_cast_spell_0d_variant_b).
+ * ---------------------------------------------------------------- */
 void fd2_cast_spell_0e_variant_b(
-    int caster, int n_tgt, uint8 *tgt_arr)
+    int caster, int target_count, uint8 *target_indices)
 {
     fd2_play_sfx_with_handle(
         (uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 0xb, 1);
     fd2_play_variant_b_slide_pre_effect(2, 4);
-    fd2_execute_variant_b_heal_cast(caster, SPELL_RECOVER, n_tgt, (int)tgt_arr);
+    fd2_execute_variant_b_heal_cast(
+        caster, SPELL_RECOVER, target_count, (uint32)target_indices);
 }
 
-/* spell_id 0xF: status SFX (id 0xB) + slide pre-effect (8, 4), then the
- * variant-B heal dispatch. @ 0x2211C */
+/* ----------------------------------------------------------------
+ * fd2_cast_spell_0f_variant_b @ 0x2211C
+ *
+ * Handler of spell 0xF (SPELL_REGENERATE, 再生術): as
+ * fd2_cast_spell_0d_variant_b with the pre-cast light at radius 8,
+ * growing by 4 per frame, and SPELL_REGENERATE.
+ *
+ *   caster          runtime_char index of the caster.
+ *   target_count    number of targets.
+ *   target_indices  byte array of the targets' runtime_char indices.
+ *
+ * In the original the last call is the one of fd2_cast_spell_0d_variant_b:
+ * this handler pushes its arguments and jumps to 0x21B0B (JMP at 0x2214E).
+ *
+ * No direct caller: reached only through entry 0xF of
+ * data_fd2_battle_spell_handler_table (see fd2_cast_spell_0d_variant_b).
+ * ---------------------------------------------------------------- */
 void fd2_cast_spell_0f_variant_b(
-    uint32 caster, uint32 n_tgt, uint8 *tgt_arr)
+    int caster, int target_count, uint8 *target_indices)
 {
     fd2_play_sfx_with_handle(
         (uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 0xb, 1);
     fd2_play_variant_b_slide_pre_effect(8, 4);
-    fd2_execute_variant_b_heal_cast(caster, SPELL_REGENERATE, n_tgt, (int)tgt_arr);
+    fd2_execute_variant_b_heal_cast(
+        caster, SPELL_REGENERATE, target_count, (uint32)target_indices);
 }
 
-/* spell_id 0x10: status SFX (id 0xB) + slide pre-effect (6, 6), then the
- * variant-B heal dispatch. @ 0x22153. The dispatch table @ 0x51D01 maps this
- * handler to TWO slots -- entry 0x10 (primary) and entry 0x18 (duplicate, the
- * 淒煌斬 special-attack slot, which is normally driven by
- * fd2_execute_special_attack_skill, so 0x18 here is a fallback/placeholder). */
+/* ----------------------------------------------------------------
+ * fd2_cast_spell_10_variant_b @ 0x22153
+ *
+ * Handler of spell 0x10 (SPELL_DIVINE_GRACE, 神恩術): as
+ * fd2_cast_spell_0d_variant_b with the pre-cast light at radius 6,
+ * growing by 6 per frame, and SPELL_DIVINE_GRACE.
+ *
+ *   caster          runtime_char index of the caster.
+ *   target_count    number of targets.
+ *   target_indices  byte array of the targets' runtime_char indices.
+ *
+ * In the original the last call is the one of fd2_cast_spell_0d_variant_b:
+ * this handler pushes its arguments and jumps to 0x21B0B (JMP at 0x22185).
+ *
+ * No direct caller: reached only through data_fd2_battle_spell_handler_table
+ * (see fd2_cast_spell_0d_variant_b), which holds this handler in two
+ * entries: 0x10 and 0x18 (SPELL_DRAGON_BREAKER, 破龍擊). Dispatching spell
+ * 0x18 through the table therefore casts SPELL_DIVINE_GRACE.
+ * ---------------------------------------------------------------- */
 void fd2_cast_spell_10_variant_b(
-    uint32 caster, uint32 n_tgt, uint8 *tgt_arr)
+    int caster, int target_count, uint8 *target_indices)
 {
     fd2_play_sfx_with_handle(
         (uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 0xb, 1);
     fd2_play_variant_b_slide_pre_effect(6, 6);
-    fd2_execute_variant_b_heal_cast(caster, SPELL_DIVINE_GRACE, n_tgt, (int)tgt_arr);
+    fd2_execute_variant_b_heal_cast(
+        caster, SPELL_DIVINE_GRACE, target_count, (uint32)target_indices);
 }
 
 /* === Stat boost wrappers (id 0x11-0x13) === */
