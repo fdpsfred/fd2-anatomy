@@ -15134,21 +15134,33 @@ Signed compare on data_fd2_battle_turn_counter (0x53BEF). Stack frame 0x28
 (__CHK). arg = killer_idx (unused by body).
 
 === 000348fc [PLATE]
-Chapter event handler idx 0x18 @ table 0x51B91.  LIVE (ch7) -- reached via the
-FDFIELD kill-drop path (not a turn-event/tile-step hook; hook-only scans
-mislabeled it unref/cut): ch7 char_spawn_record[24] = the royal guard captain
-(elite 突擊騎兵, enemy_data 15, char_id 0x53, lv12) carries pickup_kind=2
-param=0x18, so when the captain falls fd2_collect_pending_death_drops +
-fd2_process_battle_drop_entries dispatch consequence[0x18](killer_idx).
+fd2_chapter_event_handler_18__ch7_captain_defeat @ 0x348FC
+  (0 direct callers; dispatch table @ 0x51B91, entry @ 0x51BF1)
 
-Body: fd2_display_dialog_scene(current_chapter_text, page 3, ...)
-        -- char 0x21 (the dying captain) "國王陛下，我不能再護衛您了..前些日子
-           到底是誰.." (realizes the party was framed / the misunderstanding).
-Dialog-only. Stack frame 0x28 (__CHK). arg = killer_idx (unused by body).
+Entry 0x18 of data_fd2_chapter_event_handler_table. Chapter 7 reaches
+it through a kill drop, not through a turn-event or step-event hook:
+the chapter 7 char spawn record 24, the captain of the royal guard
+(UNIT_ASSAULT_CAVALRY, enemy_data 15, char_id 0x53, level 12), carries
+drop kind DROP_EVENT with param 0x18, so
+fd2_process_battle_drop_entries calls this handler when he dies. The
+chapter places 9 party members first, so record 24 is runtime char
+0x21, the speaker of the dialog below. The handler does not read its
+argument.
 
-Class-3 SHARED ENTRY at 0x34901 (+0x5 = the CALL __CHK): fd2_chapter_event_handler_22
-@ 0x34C6C borrows the entire body ("PUSH 0x28; JMP 0x34901", 7 bytes) for its own
-page-3 dialog (rendered against its own chapter's text).
+Effect: show dialog page 3 (the dying captain begs the king's pardon,
+hears the party did not come to harm the king, and dies asking who
+did) and nothing else. No branches, no state written, and the call's
+return value is not used.
+
+In the original the body after the PUSH 0x28 / CALL __CHK prologue is
+not part of this function: the CALL at 0x34901 returns into 0x34906
+(fd2_show_chapter_intro_text_dialog_mode_3), which pushes the page-3
+arguments and JMPs at 0x3491F to the tail 0x34C0F of
+fd2_spawn_group_1_and_show_dialog_page_1; that tail pushes the text
+pointer, makes the call, removes the nine arguments and returns.
+fd2_chapter_event_handler_22__ch10_boss_defeat is "PUSH 0x28; JMP
+0x34901" and so runs this same sequence. The compiler merges handlers
+with identical bodies; the source writes every handler in full.
 
 === 00034906 [PLATE]
 fd2_show_chapter_intro_text_dialog_mode_3 @ 0x34906
