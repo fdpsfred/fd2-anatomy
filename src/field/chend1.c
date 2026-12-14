@@ -789,9 +789,9 @@ void fd2_chapter_17_end(void)
     /* Each table is copied as one 16-byte block (MOV ECX,4 / REP MOVSD at
      * 0x23B7C, 0x23B8A), so the copies are struct assignments into byte
      * arrays; X is at ESP+0x10 (0x23B73) and Y at ESP (0x23B83). */
-    struct scene_column { uint8 slot[16]; };
-    uint8 pos_x[16];
-    uint8 pos_y[16];
+    struct scene_column { uint8 slot[sizeof(data_fd2_chapter_ch17_end_scene_char_pos_x_table)]; };
+    uint8 pos_x[sizeof(data_fd2_chapter_ch17_end_scene_char_pos_x_table)];
+    uint8 pos_y[sizeof(data_fd2_chapter_ch17_end_scene_char_pos_y_table)];
 
     *(struct scene_column *)pos_x = *(const struct scene_column *)data_fd2_chapter_ch17_end_scene_char_pos_x_table;
     *(struct scene_column *)pos_y = *(const struct scene_column *)data_fd2_chapter_ch17_end_scene_char_pos_y_table;

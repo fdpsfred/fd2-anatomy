@@ -9,7 +9,7 @@
 
 本單位的 114 筆候選全部是這個參數的立即數：110 處 `CALL 0x1366A`（`get_xrefs_to` 0x1366A 列出的全部 110 個呼叫）前的 `PUSH imm8`，加上 4 處 `PUSH imm8` 之後以 `JMP` 跳去別處共用的 `CALL`：
 
-- 0x23BE6 `PUSH 0x34` → 0x23BE8 `JMP 0x23C5F`：同在 `fd2_chapter_17_end` 內，與 0x23C5D `PUSH 0x33` 共用 0x23C5F 的 `CALL`（src/ 寫成區域變數 `next_cutscene`：0x23B93 檢查蜜蒂在不在隊中，在的路徑是 0x34，不在的路徑經 0x23BEA 起的佈景、0x23C3D 的事件 0x32，再到 0x33）。
+- 0x23BE6 `PUSH 0x34` → 0x23BE8 `JMP 0x23C5F`：同在 `fd2_chapter_17_end` 內，與 0x23C5D `PUSH 0x33` 共用 0x23C5F 的 `CALL`（src/ 在兩條路徑各寫一次 `fd2_cutscene_event_trigger` 呼叫，由編譯器合併：0x23B93 檢查蜜蒂在不在隊中，在的路徑是 0x34，不在的路徑經 0x23BEA 起的佈景、0x23C3D 的事件 0x32，再到 0x33）。
 - 0x333EE `PUSH 0x27` → 0x333F0 `JMP 0x3310C`：從 `fd2_chapter_11_init`（0x33367-0x333F4）跳進 `fd2_chapter_05_init` 的 0x3310C `CALL`。
 - 0x3366D `PUSH 0x37` → 0x3366F `JMP 0x3310C`：從 `fd2_chapter_18_init`（0x335DA-0x33673）跳進同一個 `fd2_chapter_05_init` 的 0x3310C `CALL`。
 - 0x33699 `PUSH 0x43` → 0x3369B `JMP 0x33440`：從 `fd2_chapter_22_init`（0x3367E-0x3369F）跳進 `fd2_chapter_12_init` 的 0x33440 `CALL`。
@@ -44,7 +44,7 @@ followups.tsv 沒有任何一則。已 commit 的其他設計紀錄的「交出�
 
 ## 套用
 
-本設計不改 src/：114 筆候選維持 src/ 現在的字面值（`src/field/chinit.c`、`chend1.c`、`chend2.c`、`chevt1.c`、`chevt2.c` 的 `fd2_cutscene_event_trigger(...)` 呼叫與 `chend1.c` `fd2_chapter_17_end` 的 `next_cutscene = 0x33`／`0x34`），不新增 header 宣告。FD2.EXE 不變。
+本設計不改 src/：114 筆候選維持 src/ 現在的字面值（`src/field/chinit.c`、`chend1.c`、`chend2.c`、`chevt1.c`、`chevt2.c` 的 `fd2_cutscene_event_trigger(...)` 呼叫），不新增 header 宣告。FD2.EXE 不變。
 
 ### 手動
 
