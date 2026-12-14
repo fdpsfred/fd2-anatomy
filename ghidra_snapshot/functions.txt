@@ -1969,8 +1969,16 @@
 00024d22 | 0xd0 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_scroll_text_screen_up_by_lines(uint lines)
 00024df2 | 0x8e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_25_end(void)
 00024e80 | 0x1d2 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_26_end(void)
-    var Stack[-0x1c]:4 | /uint | var_1c
-    var Stack[-0x2c]:4 | /uint | var_2c
+    var EAX:4 | /undefined4 | pChar
+    var ECX:4 | /undefined4 | dwords_left
+    var EDI:4 | /undefined4 | copy_dst
+    var EDI:4 | /byte * | facing_dst
+    var EDX:4 | /int | i
+    var ESI:4 | /undefined4 | copy_src
+    var ESI:4 | /undefined4 | facing_src
+    var Stack[-0x1c]:16 | /byte[16] | pos_x
+    var Stack[-0x2c]:16 | /byte[16] | pos_y
+    var Stack[-0x3c]:16 | /byte[16] | facing
 00025052 | 0x37 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_palette_overbright_settle_step_loop(uint start_intensity, uint step_delay_ms)
 00025089 | 0x43 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_restore_all_chars_full_hp_mp(void)
     var BL:1 | /undefined1 | i

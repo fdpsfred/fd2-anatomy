@@ -8996,39 +8996,32 @@ Post-action handler: fd2_chapter_25_post_action @ 0x20B14.
 Walkthrough: chapters/chapter_25.md.
 
 === 00024e80 [PLATE]
-fd2_chapter_26_end — Chapter 26「未知的迴廊」end handler.
+fd2_chapter_26_end @ 0x24E80
 
-Linked handlers:
-  Init:        fd2_chapter_26_init @ 0x33AAE
-  Post-action: fd2_chapter_26_post_action @ 0x20B3C — 額外 lose if char[1] OR char[2] dead (悠妮/亞奇梅吉).
+Closing scene of chapter 26 (CH26, The Unknown Corridor). No parameters
+and no return value; reached only through entry CH26 of
+data_fd2_chapter_end_handler_table.
 
-Body (466B):
-  Copy 16-byte chapter_26_end_scene_pos_x/y/facing tables onto stack (4 chars).
-  // Force-position any party char with portrait_id 0x1F (機器人渥德) at (16, 6):
-  for i in 0x10..party_member_count:
-    if (runtime_char[i].bPortrait_id == 0x1F):
-      runtime_char[i].bPos_x = 0x10;  runtime_char[i].bPos_y = 6;
+Steps:
+  - copy the chapter's three end-scene tables onto the stack;
+  - move every unit in battlefield slots 0x10 up to
+    data_fd2_battle_runtime_char_count (signed compare) whose form_id is
+    CHAR_WARD (渥德) to tile (0x10, 6); the scan does not stop at the
+    first match;
+  - place slots 0..0xF from the scene tables with no extra unit, then
+    put the view window and cursor at (9, 5);
+  - dialog page 5 + byte 0xC of the chapter's event state bytes, cutscene
+    event 0x4D, page 7, event 0x4E, page 8 + the same byte, event 0x4F,
+    page 0xA, event 0x50, page 0xB (all dialog pages of the chapter's own
+    text, drawn straight to the screen, portrait blinking on);
+  - write the battlefield units back into the party roster and advance
+    the current chapter by one.
 
-  fd2_setup_chars_and_camera_for_intro(pos_x, pos_y, facing, 0, 0xF, 0, 0, 0, 0, 9, 5);
-
-  // Dynamic dialog page driven by tile_event_consumed_flags[0xC] = binary 渥德(char 0x1F) recruit flag (0/1):
-  // flag[0xC]+5 → page 5 (no 渥德) / 6 (渥德 recruited);  flag[0xC]+8 → page 8 / 9.  (5 treasure boxes = separate tile-pickup consequence 0x3A, unrelated to flag[0xC].)
-  fd2_display_dialog_scene(_current_chapter_text, tile_event_consumed_flags[0xC] + 5, ...);
-  battle_anim_phase=0; fd2_cutscene_event_trigger(0x4D);
-  fd2_display_dialog_scene(_current_chapter_text, 7, ...);
-  battle_anim_phase=0; fd2_cutscene_event_trigger(0x4E);
-  fd2_display_dialog_scene(_current_chapter_text, tile_event_consumed_flags[0xC] + 8, ...);
-  battle_anim_phase=0; fd2_cutscene_event_trigger(0x4F);
-  fd2_display_dialog_scene(_current_chapter_text, 10, ...);
-  battle_anim_phase=0; fd2_cutscene_event_trigger(0x50);
-  fd2_display_dialog_scene(_current_chapter_text, 11, ...);
-
-  fd2_save_runtime_char_to_template();
-  current_chapter_id += 1.
-
-No char added — 機器人渥德 via FDFIELD event (此 end handler 只負責定位).
-
-Walkthrough SOT: assets/chapters/chapter_26.md
+Byte 0xC is set to 1 when 渥德 joins
+(fd2_chapter_event_handler_3d__ch26_ward_recruit, 0x357DB) and is
+cleared when the chapter starts, so the first and third pages are 5 or
+6 and 8 or 9. The cursor overlay is cleared (CURSOR_OVERLAY_NONE) after
+each of the first four pages, before the cutscene event that follows.
 
 === 00025052 [PLATE]
 fd2_palette_overbright_settle_step_loop @ 0x25052
