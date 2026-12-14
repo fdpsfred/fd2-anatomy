@@ -8977,29 +8977,28 @@ Callers (4 sites):
 System=graphics (background-buffer cylinder scroll).
 
 === 00024df2 [PLATE]
-fd2_chapter_25_end — Chapter 25「火焰的審判」end handler.
+fd2_chapter_25_end @ 0x24DF2  (0 direct callers; dispatched via the
+  chapter-end handler pointer table @ 0x51DE9, slot [24] @ 0x51E49)
 
-Linked handlers:
-  Init:        fd2_chapter_25_init @ 0x3396A
-  Post-action: fd2_chapter_25_post_action @ 0x20B14 (額外 lose if char[0x10] dead — 聖寇拉斯).
+Chapter 25 (CH25, Judgment of Flame) end handler. Straight-line steps:
+dialog page 6, pan the view window to tile (4, 0x10), place the units of
+spawn group 2 on the battle map (fd2_load_chapter_portraits_and_dump_tmp),
+run cutscene event 0x4B, dialog page 7, add 聖寇拉斯 (CHAR_SAINT_KOLAS)
+to the roster, persist the runtime-character state back to the template
+store, add 亞齊梅吉 (CHAR_AZIMEGI) to the roster, then advance the
+current-chapter id by 1. 亞齊梅吉 is added after the template save
+(0x24E74, 0x24E79).
 
-Body (142B):
-  __CHK(0x28);
-  fd2_display_dialog_scene(_current_chapter_text, 6, ...);
-  fd2_pan_cursor_and_window(4, 0x10);
-  fd2_load_chapter_portraits_and_dump_tmp(2);
-  fd2_cutscene_event_trigger(0x4B);
-  fd2_display_dialog_scene(_current_chapter_text, 7, ...);
-  fd2_init_runtime_char_from_base_growth(0x1A);   // char 26 = 聖寇拉斯
-  fd2_save_runtime_char_to_template();             // ← 聖寇拉斯 persisted, 亞奇梅吉 NOT
+Shared tail in the binary (written out in full here; the source does not
+express the jump-into-middle sharing): the function has no RET of its own.
+After `PUSH 0x1D` it ends with `JMP 0x237C8` (0x24E7B) into the body of
+fd2_chapter_11_end, whose tail calls fd2_init_runtime_char_from_base_growth,
+clears the argument and jumps on to 0x231F2 in fd2_chapter_04_end
+(`INC [data_fd2_chapter_current_chapter_id]`, `RET`).
 
-  PUSH 0x1D ; JMP L_chapter_11_end_alt_38 (0x237C8) — shared tail:
-    fd2_init_runtime_char_from_base_growth(0x1D)   // char 29 = 亞奇梅吉
-    JMP 0x231F2 — INC current_chapter_id ; RET.
-
-Note: 亞奇梅吉 init 發生在 save 之後 → runtime 加入但不持久化至 template_chars (binary 設計如此 — 攻略本未提).
-
-Walkthrough SOT: assets/chapters/chapter_25.md
+Paired init handler: fd2_chapter_25_init @ 0x3396A.
+Post-action handler: fd2_chapter_25_post_action @ 0x20B14.
+Walkthrough: chapters/chapter_25.md.
 
 === 00024e80 [PLATE]
 fd2_chapter_26_end — Chapter 26「未知的迴廊」end handler.
