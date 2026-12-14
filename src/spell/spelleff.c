@@ -333,18 +333,34 @@ void fd2_execute_offensive_full_screen_flash_spell(
 /* ----------------------------------------------------------------
  * fd2_apply_status_effect_with_anim @ 0x22AA8
  *
- * Wrapper: reset aoe count, deduct MP, then delegate to
- * fd2_cast_status_cure_spell @ 0x22AF6. If any targets affected,
- * tail-calls fd2_animate_spell_projectile_paths.
+ * Shared body of the two status-cure spells, SPELL_CURE_POISON
+ * (fd2_cast_spell_14_dispatch) and SPELL_CURE_PARALYSIS
+ * (fd2_cast_spell_15_dispatch).
+ *
+ *   caster_idx          runtime_char index of the caster.
+ *   spell_id            the cure spell; picks the MP cost and the animations.
+ *   target_count        number of targets.
+ *   target_idx_array    address of the byte array of target runtime_char
+ *                       indices.
+ *   status_byte_offset  offset inside runtime_char of the status byte to cure
+ *                       (offsetof(runtime_char, status_turns) + STATUS_POISON
+ *                       or + STATUS_PARALYSIS).
+ *
+ * Empties the effect queue, deducts the spell's MP from the caster (no check
+ * that the caster has enough), and lets fd2_cast_status_cure_spell animate
+ * and cure the targets, which queues a number or a miss indicator per
+ * target. When the queue is not empty it is played by
+ * fd2_animate_spell_projectile_paths (a tail jump in the original, 0x22AEF).
+ * All parameters are only forwarded.
  * ---------------------------------------------------------------- */
-void fd2_apply_status_effect_with_anim(int caster_idx,
-    int status_spell_id, int target_count,
-    int p_target_array, int status_byte_offset)
+void fd2_apply_status_effect_with_anim(uint32 caster_idx,
+    uint32 /* enum spell_id */ spell_id, uint32 target_count,
+    uint32 target_idx_array, uint32 status_byte_offset)
 {
     data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;
-    fd2_deduct_caster_mp(caster_idx, status_spell_id);
-    fd2_cast_status_cure_spell(caster_idx, status_spell_id,
-        target_count, p_target_array, status_byte_offset);
+    fd2_deduct_caster_mp(caster_idx, spell_id);
+    fd2_cast_status_cure_spell(caster_idx, spell_id,
+        target_count, target_idx_array, status_byte_offset);
     if (data_fd2_battle_spell_aoe_count_and_fx_queue_idx != 0) {
         fd2_animate_spell_projectile_paths();
     }
