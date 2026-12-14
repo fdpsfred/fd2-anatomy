@@ -1685,7 +1685,7 @@
 00021494 | 0x19 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_spell_handler_id_8_via_targeted_blink(uint caster_idx, int target_count, uchar * target_idx_array)
 000214ad | 0x7a | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_execute_offensive_single_target_spell_id_9(uint caster_idx, uint target_count, uchar * target_idx_array)
     var EAX:4 | /undefined4 | damage
-00021527 | 0x21 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_cast_spell_0a_basic(int caster_unit_id, int num_targets, byte * target_id_array)
+00021527 | 0x21 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_spell_0a_basic(int caster, int target_count, uchar * target_indices)
 00021548 | 0x317 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_earthquake_spell_with_screen_shake(uint caster_idx, uint spell_id, uint target_count, uchar * target_idx_array)
     var EAX:4 | /undefined4 | screen
     var EAX:4 | /undefined4 | tile_table
@@ -1700,7 +1700,7 @@
     var Stack[-0x34]:12 | /int[3] | src_x_offsets
     var Stack[-0x40]:12 | /int[3] | src_steps
     var Stack[-0x50]:16 | /uint[4] | work_areas
-0002185f | 0x3b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_spell_0b_with_prefx(int caster_unit_id, int num_targets, byte * target_id_array)
+0002185f | 0x3b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_spell_0b_with_prefx(int caster, int target_count, uchar * target_indices)
 0002189a | 0x113 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_rising_pre_cast_effect(int caster_idx, int radius, int radius_step)
     var EAX:4 | /undefined4 | tile_y
     var EAX:4 | /undefined4 | snapshot
@@ -1713,7 +1713,7 @@
     var EBX:4 | /uint | right_off
     var HASH:6dfb46f5a46:8 | /longlong | rsq_minus_dy2
     var ST0:10 | /byte[10] | scaled_half
-00021a9e | 0x3b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_spell_0c_with_prefx(int caster_unit_id, int num_targets, int target_id_array)
+00021a9e | 0x3b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_spell_0c_with_prefx(int caster, int target_count, uchar * target_indices)
 00021ad9 | 0x3f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_spell_0d_variant_b(int caster_unit_id, int num_targets, byte * target_id_array)
 00021b18 | 0x81 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_execute_variant_b_heal_cast(uint caster_idx, spell_id spell_id, int target_count, uint target_idx_array)
     var EAX:4 | /uint | ret_or_target

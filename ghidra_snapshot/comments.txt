@@ -7053,33 +7053,27 @@ and no target loop, and it returns with its own RET (0x21526) instead of
 the shared tail at 0x21190.
 
 === 00021527 [PLATE]
-cast_spell_0a_basic — minimal wrapper for spell_id 0xA (10). Also serves as shared-tail anchor for spell ids 0xB / 0xC sibling thunks.
+fd2_cast_spell_0a_basic @ 0x21527
 
-Body (9 inst, 0x21527..0x21547):
-  0x21527: PUSH 0x14
-  0x2152C: CALL __CHK
-  0x21531: PUSH [ESP+0xc]              // target_id_array (arg4 to worker, pushed first; reads [E+0xc])
-  0x21535: PUSH [ESP+0xc]              // num_targets (arg3 to worker; after prior push ESP-4 so reads [E+8])
-  0x21539: PUSH 0xA                     // spell_id literal = 0xA (this entry's id)
-  0x2153B: PUSH [ESP+0x10]              // caster_unit_id (arg1)  ← ALT-ENTRY LABEL (siblings JMP here)
-  0x2153F: CALL fd2_cast_earthquake_spell_with_screen_shake @ 0x21548
-  0x21544: ADD ESP, 0x10
-  0x21547: RET
+Handler of spell 0xA (SPELL_STONE_BREAK, 碎岩術): hands everything to
+the worker shared with 0xB and 0xC, with no pre-cast effect.
 
-Stack/arg mapping: __CHK is RET 4 (pops the PUSH 0x14 frame-size arg), so on the four arg pushes ESP points at this fn's return address E with [E+4]=caster, [E+8]=num_targets, [E+0xc]=target_id_array. Pushes are reverse-of-cdecl-arg-order, yielding worker args (caster, 0xA, num_targets, target_id_array) = (caster_unit_id, spell_id, num_targets, target_id_array).
+  caster          runtime_char index of the caster.
+  target_count    number of targets.
+  target_indices  byte array of the targets' runtime_char indices.
 
-Multi-entry / shared-tail pattern:
-  Sibling thunks JMP 0x2153B AFTER pushing their own spell_id literal:
-    id 0xB → fd2_cast_spell_0b_with_prefx @ 0x2185F → play_sfx 2 + play_rising(0xF,0xA) + PUSH 2 args + PUSH 0xB + JMP 0x2153B
-    id 0xC → fd2_cast_spell_0c_with_prefx @ 0x21A9E → play_sfx 2 + play_rising(0x1E,0x10) + PUSH 2 args + PUSH 0xC + JMP 0x2153B
-  All 3 entries share the {PUSH caster + CALL 0x21548 + cleanup + RET} tail.
+Calls fd2_cast_earthquake_spell_with_screen_shake(caster,
+SPELL_STONE_BREAK, target_count, target_indices), which deducts the MP,
+shakes the battle view and applies the spell to the targets.
 
-Spell id 0xA path is minimal — no pre-effect SFX or animation; just delegates to the earthquake worker. Spell ids 0xB and 0xC add play_sfx_with_handle(SFX 2) + play_rising_pre_cast_effect (with different rise params) before joining the shared tail.
+In the original the handlers of 0xB and 0xC push their own spell id
+and the same three arguments, then jump into this call (0x2153B); the
+rebuild gives each handler its own call.
 
-Xref: 0x51D29 [DATA] = spell dispatch table @ 0x51D01 + 0x28 (entry index 0xA).
-
-Params: caster_unit_id, num_targets, target_id_array.
-System=battle (spell dispatch with shared-tail).
+No direct caller: reached only through entry 0xA of
+data_fd2_battle_spell_handler_table, which is called at 0x1541F
+(fd2_execute_ai_offensive_spell) and 0x1D479
+(fd2_spell_selection_menu_main).
 
 === 00021548 [PLATE]
 fd2_cast_earthquake_spell_with_screen_shake @ 0x21548
@@ -7121,26 +7115,25 @@ The initial values of the local arrays src_x_offsets, src_y_offsets
 and src_steps are at 0x52096, 0x520A2 and 0x520AE.
 
 === 0002185f [PLATE]
-cast_spell_0b_with_prefx — dispatch entry for spell_id 0xB (11), shares the tail of 0x21527.
+fd2_cast_spell_0b_with_prefx @ 0x2185F
 
-Body (16 inst, 0x2185F..0x21895):
-  PUSH 0x14; CALL __CHK
-  fd2_play_sfx_with_handle(sfx_play_handle_table, 2, 1);      // generic cast SFX (id 2)
-  fd2_play_rising_pre_cast_effect(caster, 0xF, 0xA);           // pre-effect: initial=0xF, step=0xA
-  PUSH [ESP+0xc]; PUSH [ESP+0xc]; PUSH 0xB                     // push 2 args + spell_id=0xB
-  JMP 0x2153B                                                   // tail-jump into 0x21527's shared-tail
+Handler of spell 0xB (SPELL_EARTHQUAKE, 地震術): a pre-cast effect,
+then the worker shared with 0xA and 0xC.
 
-The JMP lands in fd2_cast_spell_0a_basic's tail (PUSH caster + CALL fd2_cast_earthquake_spell_with_screen_shake + cleanup + RET). Net effect:
-  fd2_cast_earthquake_spell_with_screen_shake(caster_unit_id, 0xB, num_targets, target_id_array);
+  caster          runtime_char index of the caster.
+  target_count    number of targets.
+  target_indices  byte array of the targets' runtime_char indices.
 
-This function has NO explicit RET — exits via JMP-to-shared-tail.
+Steps: play sample 2 of the status effect SFX bank once, play the
+widening light around the caster (radius 0xF, growing by 0xA per frame),
+then call fd2_cast_earthquake_spell_with_screen_shake(caster,
+SPELL_EARTHQUAKE, target_count, target_indices).
 
-Sibling: fd2_cast_spell_0c_with_prefx @ 0x21A9E (same shape, pre-effect params {0x1E, 0x10} and spell_id 0xC). See 0x21527 plate for shared-tail anchor.
+In the original that last call is the one of fd2_cast_spell_0a_basic:
+this handler pushes its arguments and jumps to 0x2153B (JMP at 0x21895).
 
-Xref: 0x51D2D [DATA] = spell dispatch table @ 0x51D01 + 0x2C (entry index 0xB).
-
-Params: caster_unit_id, num_targets, target_id_array.
-System=battle (spell dispatch with shared-tail + pre-effect).
+No direct caller: reached only through entry 0xB of
+data_fd2_battle_spell_handler_table (see fd2_cast_spell_0a_basic).
 
 === 0002189a [PLATE]
 fd2_play_rising_pre_cast_effect @ 0x2189A
@@ -7199,26 +7192,21 @@ Callers (2 fns, 3 sites):
 System=graphics (filled-circle-band row primitive).
 
 === 00021a9e [PLATE]
-cast_spell_0c_with_prefx — dispatch entry for spell_id 0xC (12), shares the tail of 0x21527.
+fd2_cast_spell_0c_with_prefx @ 0x21A9E
 
-Body (16 inst, 0x21A9E..0x21AD4):
-  PUSH 0x14; CALL __CHK
-  fd2_play_sfx_with_handle(sfx_play_handle_table, 2, 1);      // generic cast SFX (id 2)
-  fd2_play_rising_pre_cast_effect(caster, 0x1E, 0x10);         // pre-effect: initial=0x1E (30), step=0x10 (16) — faster/higher than 0xB's {0xF, 0xA}
-  PUSH [ESP+0xc]; PUSH [ESP+0xc]; PUSH 0xC                     // push 2 args + spell_id=0xC
-  JMP 0x2153B                                                   // tail-jump into 0x21527's shared-tail
+Handler of spell 0xC (SPELL_FISSURE, 裂地術): the same as
+fd2_cast_spell_0b_with_prefx with a larger light (radius 0x1E, growing
+by 0x10 per frame) and spell id SPELL_FISSURE.
 
-The JMP lands in fd2_cast_spell_0a_basic's tail. Net effect:
-  fd2_cast_earthquake_spell_with_screen_shake(caster_unit_id, 0xC, num_targets, target_id_array);
+  caster          runtime_char index of the caster.
+  target_count    number of targets.
+  target_indices  byte array of the targets' runtime_char indices.
 
-This function has NO explicit RET — exits via JMP-to-shared-tail.
+In the original the last call is the one of fd2_cast_spell_0a_basic:
+this handler pushes its arguments and jumps to 0x2153B (JMP at 0x21AD4).
 
-Sibling: fd2_cast_spell_0b_with_prefx @ 0x2185F (same shape, pre-effect {0xF, 0xA} and spell_id 0xB). See 0x21527 plate for shared-tail anchor.
-
-Xref: 0x51D31 [DATA] = spell dispatch table @ 0x51D01 + 0x30 (entry index 0xC).
-
-Params: caster_unit_id, num_targets, target_id_array.
-System=battle (spell dispatch with shared-tail + pre-effect).
+No direct caller: reached only through entry 0xC of
+data_fd2_battle_spell_handler_table (see fd2_cast_spell_0a_basic).
 
 === 00021ad9 [PLATE]
 cast_spell_0d_variant_b — dispatch entry for spell_id 0xD (13). Also serves as shared-tail anchor for spell ids 0xE / 0xF / 0x10 sibling thunks.
