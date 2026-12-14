@@ -7,7 +7,7 @@
 - 沒有回傳值：最後一個呼叫是共用尾段 0x34C15 的 fd2_display_dialog_scene，之後只 ADD ESP,0x24、RET，EAX 是該 callee 留下的值，src/ 宣告為 void。依據：00034dc8, 00034c15, 00034c1a, 00034c1d
 
 ## 手寫組語函式
-- 否：入口是 `PUSH 0x28` 加 `CALL __CHK` 的編譯器序言，cdecl 呼叫各以 ADD ESP 清除；最後推入 8 個參數後在 ESP 入口 −0x20 時 JMP 進 fd2_show_chapter_dialog_with_portrait_set_1 的 0x34C0F 共用尾段（推第 1 個參數、CALL、`ADD ESP,0x24`、RET），是編譯器的尾段合併。依據：00034d72, 00034d77, 00034dc8, 00034c0f, 00034c1a, 00034c1d
+- 否：入口是 `PUSH 0x28` 加 `CALL __CHK` 的編譯器序言，cdecl 呼叫各以 ADD ESP 清除；最後推入 8 個參數後在 ESP 入口 −0x20 時 JMP 進 fd2_spawn_group_1_and_show_dialog_page_1 的 0x34C0F 共用尾段（推第 1 個參數、CALL、`ADD ESP,0x24`、RET），是編譯器的尾段合併。依據：00034d72, 00034d77, 00034dc8, 00034c0f, 00034c1a, 00034c1d
 
 ## 時序敏感
 - 否：本體是直線呼叫，沒有迴圈、等待或硬體存取；平移、角色建立、過場演出與逐字輸出的節奏都由 callee 決定，本體的指令數不影響可觀察時序。依據：00034d7c-00034dc8

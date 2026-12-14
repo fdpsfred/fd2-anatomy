@@ -122,7 +122,7 @@ FDFIELD entry idx **37**（= chapter_id × 3 + 1, chapter_id = 12），entry siz
 
 | turn | phase | event_code | handler 位址 | 語意 |
 |---|---|---|---|---|
-| 4 | 1 (end_of_player_turn) | 0x05 | `0x00034D68` | thunk → `fd2_show_chapter_dialog_with_portrait_set_1` @0x34BE7（load_chapter_portraits race=1 + dialog page 1） |
+| 4 | 1 (end_of_player_turn) | 0x05 | `0x00034D68` | thunk → `fd2_spawn_group_1_and_show_dialog_page_1` @0x34BE7（出場群組 1 進場 + 對話第 1 頁） |
 | 9 | 0 (enemy_turn_intro) | 0x07 | `0x00034D72` | dialog_with_state |
 
 ## 對話

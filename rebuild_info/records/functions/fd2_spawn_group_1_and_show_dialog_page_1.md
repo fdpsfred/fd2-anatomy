@@ -1,4 +1,4 @@
-# fd2_show_chapter_dialog_with_portrait_set_1
+# fd2_spawn_group_1_and_show_dialog_page_1
 
 判斷者：agent
 

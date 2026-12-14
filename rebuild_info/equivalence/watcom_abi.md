@@ -142,7 +142,7 @@ register 存活反推 cc 的前提）。因此 prologue 偵測「callee 在 fram
 - 有 `MOV EBP,ESP` 的函式不一定一直以 EBP 當框架指標：5 個 blit 函式（如 `fd2_tile_blit_24x24_remap`）
   隨後以 `MOV EBP,[EBP+0x14]` 把 EBP 換成參數指標，之後的 `[EBP+reg]` 不是堆疊存取。
 - **帶著框架被進入的片段有 13 個**（下方「Shared epilogue / out-of-line tail」清單中的 11 個 fd2 片段，
-  加上模式 C 的 `fd2_show_chapter_dialog_with_portrait_set_1 @ 0x34be7` 與
+  加上模式 C 的 `fd2_spawn_group_1_and_show_dialog_page_1 @ 0x34be7` 與
   `fd2_wrap_cinematic_chapter_portrait_dump_with_white_flash @ 0x35318`）：都沒有 CALL 指向它們、也沒有
   fixup 存著它們的入口；從片段自己的入口走時 RET 前 ESP 不為 0，而每個進入者帶進來的 ESP 正好是那個值
   取負，從進入者看 RET 前都是 0。Ghidra 與獨立推算對片段內的運算元都以片段自己的入口正規化，要換算成

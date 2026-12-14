@@ -479,7 +479,7 @@ ch28/29/30 以同型 state-machine-mutator handler 控制變身序列、final bo
 
    cut content 集中在 endgame（idx ≥ 0x4D 連續 5 個 sentinel 0x55..0x59 + 散布的
    0x49/0x4D/0x4E），顯示 dispatch 表預留了更多 endgame variant slot，發行版只用了部分。
-   idx 0x05（`ch13_thunk`）是 `fd2_show_chapter_dialog_with_portrait_set_1` @ 0x34BE7 的 thunk（`PUSH 0x28; JMP 0x34BE7`）。
+   idx 0x05（`ch13_thunk`）是 `fd2_spawn_group_1_and_show_dialog_page_1` @ 0x34BE7 的 thunk（`PUSH 0x28; JMP 0x34BE7`）。
 
 ## 跨章節隱藏機制鏈
 

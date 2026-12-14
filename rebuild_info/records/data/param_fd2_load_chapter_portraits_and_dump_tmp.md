@@ -36,7 +36,7 @@ followups.tsv 沒有任何一則。已 commit 的設計紀錄中指名本函式�
 
 ## 交出的事項
 
-- 給第 36 張（逐函式改寫）：呼叫端把群組值說成 portrait set 或 race 的註解要改成出場群組（spawn group），依據 0x10BE4-0x10BEA：`src/field/chevt1.c` 1163 行（`fd2_load_chapter_portraits_and_dump_tmp(turn_counter);      // reload portrait set`）與 2120 行（`reload portrait set 1`），`src/field/chevt2.c` 271-278 行（`as its target_race_id`、`portrait_set_id`，函式在 0x35842 轉傳參數），`src/field/chend2.c` 539 行（`with race 2`），`src/anim/aniui.c` `fd2_animate_party_addition_with_appear_effect` 標頭（593、607、653 行的 race-match 說法，參數 0x329FE 原樣轉傳到 0x32A02）與 `src/rsrc/rsrc.c` 本函式標頭 424-425 行（`race byte at +0x98`、`if race == target_race_id`）；其餘呼叫處函式名稱裡的 `portrait_set_1`（`fd2_show_chapter_dialog_with_portrait_set_1`，0x34BEC）也是同樣的誤稱，函式改名由第 36 張決定。
+- 給第 36 張（逐函式改寫）：呼叫端把群組值說成 portrait set 或 race 的註解要改成出場群組（spawn group），依據 0x10BE4-0x10BEA：`src/field/chevt1.c` 1163 行（`fd2_load_chapter_portraits_and_dump_tmp(turn_counter);      // reload portrait set`）與 2120 行（`reload portrait set 1`），`src/field/chevt2.c` 271-278 行（`as its target_race_id`、`portrait_set_id`，函式在 0x35842 轉傳參數），`src/field/chend2.c` 539 行（`with race 2`），`src/anim/aniui.c` `fd2_animate_party_addition_with_appear_effect` 標頭（593、607、653 行的 race-match 說法，參數 0x329FE 原樣轉傳到 0x32A02）與 `src/rsrc/rsrc.c` 本函式標頭 424-425 行（`race byte at +0x98`、`if race == target_race_id`）；0x34BEC 所在函式的名稱原本也把群組值說成 `portrait_set_1`，已由詞彙補充請求第 26 則改名為 `fd2_spawn_group_1_and_show_dialog_page_1`。
 
 ## 套用
 

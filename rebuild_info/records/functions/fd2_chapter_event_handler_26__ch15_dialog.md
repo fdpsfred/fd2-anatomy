@@ -7,7 +7,7 @@
 - 沒有回傳值的用途：0x34C15 呼叫 fd2_display_dialog_scene 後 EAX 未被改寫就 RET，呼叫者如 0x1A861、0x1AC21 呼叫後只清除堆疊。依據：00034c15, 00034c1d, 0001a861, 0001ac21
 
 ## 手寫組語函式
-- 否：入口是 `PUSH 0x28` 加 `CALL __CHK` 的編譯器序言，接著一般 cdecl 呼叫與 ADD ESP 清除，推完 8 個參數後 JMP 進 fd2_show_chapter_dialog_with_portrait_set_1 的共用尾段，是編譯器合併相同程式碼的產物。依據：00034f42, 00034f47, 00034f53, 00034f6f, 00034c0f-00034c1d
+- 否：入口是 `PUSH 0x28` 加 `CALL __CHK` 的編譯器序言，接著一般 cdecl 呼叫與 ADD ESP 清除，推完 8 個參數後 JMP 進 fd2_spawn_group_1_and_show_dialog_page_1 的共用尾段，是編譯器合併相同程式碼的產物。依據：00034f42, 00034f47, 00034f53, 00034f6f, 00034c0f-00034c1d
 
 ## 時序敏感
 - 否：只有兩次呼叫，沒有迴圈、沒有直接存取硬體；對話逐字輸出的節奏在 fd2_display_dialog_scene 內。依據：00034f42-00034f6f, 00034c15

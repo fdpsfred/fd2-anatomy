@@ -46,7 +46,7 @@ python tools/worklist/worklist.py --out DIR               # 輸出到 workspace/
 | `call` | 直接 `CALL` 到遊戲函式入口；caller 是本體含這條 `CALL` 的函式 |
 | `indirect` | 間接 `CALL` 的每個候選目標：`tools/frame/` 為這個呼叫找出的 fixup 段（`tables.tsv` 的 `first`..`last`）中每筆 fixup 存的程式碼位址。候選是整段 fixup，同一段裡相鄰的兩張表會互為候選，所以這是排序用的保守證據，不是實際會呼叫到的目標 |
 | `flow-to-entry` | 走訪從函式本體跳到或落入另一個遊戲函式的入口（`tools/frame/` `exits.tsv` 中目標是入口的邊）；caller 是走訪者 |
-| `entered-call` | 走訪跳進另一個函式本體後遇到的直接 `CALL`（`tools/frame/` `calls.tsv` 中 `walker` 與 `host` 不同的列）；caller 是走訪者，例如 `fd2_show_chapter_intro_text_dialog_mode_3` 跳進 `fd2_show_chapter_dialog_with_portrait_set_1` 的尾段，由尾段 0x34C15 呼叫 `fd2_display_dialog_scene` |
+| `entered-call` | 走訪跳進另一個函式本體後遇到的直接 `CALL`（`tools/frame/` `calls.tsv` 中 `walker` 與 `host` 不同的列）；caller 是走訪者，例如 `fd2_show_chapter_intro_text_dialog_mode_3` 跳進 `fd2_spawn_group_1_and_show_dialog_page_1` 的尾段，由尾段 0x34C15 呼叫 `fd2_display_dialog_scene` |
 | `entered-indirect` | 同上，遇到的是間接 `CALL`：caller 是走訪者，callee 是 `indirect` 的同一組候選 |
 
 跳進另一個函式中段的邊（共用尾段與共用結尾）本身不是呼叫，不當排序的邊：若把它當成「進入者在擁有者之後」，會把 134 個互不相干的函式串成一個環。這類邊列在兩邊單位的上下文與報告裡。但走訪在那段本體中遇到的 `CALL` 是走訪者發出的呼叫，判斷者要知道 callee 的參數意義，所以以 `entered-call`／`entered-indirect` 讓走訪者等 callee（不等擁有者）。

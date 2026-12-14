@@ -3,7 +3,7 @@
 判斷者：agent
 
 ## 參數
-- 第 1 個堆疊參數（入口 ESP +4，事件處理表 0x51B91 第 0x05 項（0x51BA5）的統一單參數 cdecl 呼叫）：事件參數，本函式與跳入的本體 fd2_show_chapter_dialog_with_portrait_set_1（0x34BE7-0x34C1D）都沒有讀取。依據：00034d68, 00034d6d, 00034be7-00034c1d
+- 第 1 個堆疊參數（入口 ESP +4，事件處理表 0x51B91 第 0x05 項（0x51BA5）的統一單參數 cdecl 呼叫）：事件參數，本函式與跳入的本體 fd2_spawn_group_1_and_show_dialog_page_1（0x34BE7-0x34C1D）都沒有讀取。依據：00034d68, 00034d6d, 00034be7-00034c1d
 
 ## 手寫組語函式
 - 否：`PUSH 0x28` 加 JMP 到另一處的 `CALL __CHK`，是編譯器把相同本體合併後留下的序言；跳入的本體是一般的 cdecl 呼叫與 ADD ESP 清除，RET 直接回到本函式的呼叫者。依據：00034d68, 00034d6d, 00034be7, 00034c1d

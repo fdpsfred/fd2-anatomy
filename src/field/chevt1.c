@@ -387,7 +387,7 @@ void fd2_chapter_event_handler_06__ch2_reinforcement(uint32 event_arg)
  *
  * In the original binary this handler prepares its own 8 PUSHes (page=8
  * plus the fixed dialog geometry) and then JMPs (0x34DC8 -> 0x34C0F) into
- * the shared tail of fd2_show_chapter_dialog_with_portrait_set_1 (PUSH
+ * the shared tail of fd2_spawn_group_1_and_show_dialog_page_1 (PUSH
  * data_fd2_current_chapter_text_ptr; CALL fd2_display_dialog_scene; ADD ESP,0x24; RET);
  * reproduced here as the inline call for Layer-2 equivalence.
  *
@@ -884,7 +884,7 @@ void fd2_chapter_event_handler_15__ch6_char_cond(uint32 event_arg)
  * 0x34906) to the named helper fd2_show_chapter_intro_text_dialog_mode_3
  * @ 0x34906, which is the sole consumer of that helper. The "dead"
  * branch (JNZ 0x34C1D) falls into a bare RET borrowed from the shared
- * tail of fd2_show_chapter_dialog_with_portrait_set_1, i.e. a plain
+ * tail of fd2_spawn_group_1_and_show_dialog_page_1, i.e. a plain
  * return; reproduced here as the call to the named helper for Layer-2
  * equivalence.
  *
@@ -979,7 +979,7 @@ void fd2_chapter_event_handler_17__ch6_captain_defeat(uint32 event_arg)
  *
  * In the original binary this handler prepares its own 8 PUSHes (page=3
  * plus the fixed dialog geometry) and then JMPs (0x3491F -> 0x34C0F) into
- * the shared tail of fd2_show_chapter_dialog_with_portrait_set_1 (PUSH
+ * the shared tail of fd2_spawn_group_1_and_show_dialog_page_1 (PUSH
  * data_fd2_current_chapter_text_ptr; CALL fd2_display_dialog_scene; ADD ESP,0x24; RET);
  * reproduced here as the inline call for Layer-2 equivalence. The handler
  * also exposes a Class-3 shared entry at 0x34901 (the CALL __CHK
@@ -1015,7 +1015,7 @@ void fd2_chapter_event_handler_18__ch7_captain_defeat(uint32 event_arg)
  * void __cdecl(void); no stack frame, no __CHK probe of its own, no
  * register is saved or read. The body pushes the 8 constant arguments and
  * JMPs (0x3491F -> 0x34C0F) into the shared tail of
- * fd2_show_chapter_dialog_with_portrait_set_1, which pushes the 1st
+ * fd2_spawn_group_1_and_show_dialog_page_1, which pushes the 1st
  * argument (data_fd2_current_chapter_text_ptr), calls
  * fd2_display_dialog_scene, removes the 9 arguments (ADD ESP,0x24) and
  * returns. The single C call below is that whole sequence.
@@ -1326,7 +1326,7 @@ void fd2_chapter_event_handler_1f__ch9_reinforcement(uint32 event_arg)
  *
  * In the original binary this handler is a 5-byte adapter stub
  * (PUSH 0x28) that falls through (no JMP; 0x34BE2 -> 0x34BE7) into the
- * shared body fd2_show_chapter_dialog_with_portrait_set_1 @ 0x34BE7,
+ * shared body fd2_spawn_group_1_and_show_dialog_page_1 @ 0x34BE7,
  * which begins with the CALL __CHK that consumes the pushed 0x28 frame
  * size, then runs fd2_load_chapter_portraits_and_dump_tmp(1) and the
  * page-1 dialog call before returning. That shared body has no params
@@ -1347,7 +1347,7 @@ void fd2_chapter_event_handler_20__ch10_dialog(uint32 event_arg)
 }
 
 /* ----------------------------------------------------------------
- * fd2_show_chapter_dialog_with_portrait_set_1 @ 0x34BE7
+ * fd2_spawn_group_1_and_show_dialog_page_1 @ 0x34BE7
  *   (1 caller: fd2_chapter_event_handler_05__ch13_thunk @ 0x34D68)
  *
  * Shared portrait+dialog body: reload portrait set 1, then show
@@ -1393,7 +1393,7 @@ void fd2_chapter_event_handler_20__ch10_dialog(uint32 event_arg)
  * Walkthrough SOT: chapters/chapter_10.md (ch10 reinforcement
  * arrival) and chapters/chapter_13.md (ch13).
  * ---------------------------------------------------------------- */
-void fd2_show_chapter_dialog_with_portrait_set_1(void)
+void fd2_spawn_group_1_and_show_dialog_page_1(void)
 {
     fd2_load_chapter_portraits_and_dump_tmp(1);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 1, SCREEN_BASE, SCREEN_PITCH,
@@ -1406,7 +1406,7 @@ void fd2_show_chapter_dialog_with_portrait_set_1(void)
  *
  * ch13 beat: reload portrait set 1, then show data_fd2_current_chapter_text_ptr
  * dialog page 1 with the standard dialog geometry — the exact effect
- * of fd2_show_chapter_dialog_with_portrait_set_1. A straight-line,
+ * of fd2_spawn_group_1_and_show_dialog_page_1. A straight-line,
  * no-branch sequence with no camera pan, no cutscene trigger, no state
  * writes, no RNG, no numeric computation, and no CALL-return value used.
  *
@@ -1416,7 +1416,7 @@ void fd2_show_chapter_dialog_with_portrait_set_1(void)
  *
  * In the original binary this handler is a 7-byte adapter stub
  * ("PUSH 0x28; JMP 0x34BE7") that tail-jumps into the shared body
- * fd2_show_chapter_dialog_with_portrait_set_1 @ 0x34BE7. The pushed
+ * fd2_spawn_group_1_and_show_dialog_page_1 @ 0x34BE7. The pushed
  * 0x28 is the __CHK stack-probe frame size that the shared body's
  * compiler-injected CALL __CHK prologue consumes on entry; that probe
  * is omitted here, so the thunk is emitted as a direct call to the
@@ -1429,7 +1429,7 @@ void fd2_chapter_event_handler_05__ch13_thunk(uint32 event_arg)
 {
     (void)event_arg;
 
-    fd2_show_chapter_dialog_with_portrait_set_1();
+    fd2_spawn_group_1_and_show_dialog_page_1();
 }
 
 /* ----------------------------------------------------------------
@@ -1482,7 +1482,7 @@ void fd2_chapter_event_handler_21__ch10_dialog_with_state(uint32 event_arg)
  * instruction). It thereby reuses handler_18's __CHK probe, the 8-PUSH
  * chain (page=3 plus the fixed dialog geometry) at 0x34906, and the
  * JMP (0x3491F -> 0x34C0F) into the shared tail of
- * fd2_show_chapter_dialog_with_portrait_set_1 (PUSH data_fd2_current_chapter_text_ptr;
+ * fd2_spawn_group_1_and_show_dialog_page_1 (PUSH data_fd2_current_chapter_text_ptr;
  * CALL fd2_display_dialog_scene; ADD ESP,0x24; RET) unchanged. The whole
  * borrowed body's effect is reproduced here as the inline page-3 dialog
  * call for Layer-2 equivalence.
@@ -1659,14 +1659,14 @@ void fd2_chapter_event_handler_0a__ch14_first_time(uint32 event_arg)
  * group 1 (spawn records whose spawn_group byte is 1, see
  * fd2_load_chapter_portraits_and_dump_tmp) enter the battlefield, then
  * dialog page 10 (0xA) is shown. Neither call's return value is used.
- * It is the page-10 twin of fd2_show_chapter_dialog_with_portrait_set_1
+ * It is the page-10 twin of fd2_spawn_group_1_and_show_dialog_page_1
  * @ 0x34BE7, which shows page 1 after the same spawn.
  *
  * The handler table calls every entry as cdecl with one argument; this
  * handler never reads it.
  *
  * The original pushes the last 8 dialog arguments itself and then JMPs
- * into the call tail of fd2_show_chapter_dialog_with_portrait_set_1
+ * into the call tail of fd2_spawn_group_1_and_show_dialog_page_1
  * (0x34C0F: push the text pointer, CALL fd2_display_dialog_scene,
  * ADD ESP,0x24, RET); the C below is the plain call that the compiler
  * merges into that tail.
@@ -1755,7 +1755,7 @@ void fd2_chapter_event_handler_27__ch15_eye_gem_drop(uint32 stepping_char_id)
  * In the original binary this handler runs its own prefix
  * (fd2_load_chapter_portraits_and_dump_tmp(2); fd2_pan_cursor_and_window(
  * 0x11, 0x25)) and then JMPs (0x34FEB -> 0x34BF6) into the +0x0F shared
- * entry point of fd2_show_chapter_dialog_with_portrait_set_1 @ 0x34BE7:
+ * entry point of fd2_spawn_group_1_and_show_dialog_page_1 @ 0x34BE7:
  * the start of its 8-PUSH chain (page=1 plus the fixed dialog geometry)
  * followed by the "PUSH data_fd2_current_chapter_text_ptr; CALL fd2_display_dialog_scene;
  * ADD ESP,0x24; RET" tail. The JMP skips that body's own portrait reload
@@ -1854,7 +1854,7 @@ void fd2_chapter_event_handler_29__ch17_eye_gem_drop(uint32 stepping_char_id)
  * The original pushes the eight page-6 dialog arguments and then
  * JMP 0x34C0F into the PUSH [data_fd2_current_chapter_text_ptr] /
  * CALL fd2_display_dialog_scene / ADD ESP,0x24 / RET tail of
- * fd2_show_chapter_dialog_with_portrait_set_1, so the dialog is written
+ * fd2_spawn_group_1_and_show_dialog_page_1, so the dialog is written
  * as a direct call here.
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_2a__ch18_dialog(uint32 event_arg)
