@@ -298,22 +298,29 @@
     var EDX:4 | /uint | char_iter
 000135dd | 0x8d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_pan_cursor_and_window(int target_origin_x, int target_origin_y)
 0001366a | 0x32a | __cdecl | USER_DEFINED | 0x7fffffff | - | - | void __cdecl fd2_cutscene_event_trigger(uint event_id)
-    var EAX:4 | /uint | script_ptr
-    var EAX:4 | /uint | loop_lim
-    var EAX:4 | /uint | rt_char
-    var EAX:4 | /uint | render_buf
-    var EBP:4 | /uint | step_ptr
-    var ESI:4 | /uint | iter_or_walk_idx
-    var HASH:5ff6b89b1e:1 | /byte | tmp_b
-    var Stack[-0x14]:1 | /byte | group_iter
-    var Stack[-0x18]:1 | /byte | walk_count_or_flags
-    var Stack[-0x1c]:1 | /byte | frame_iter
-    var Stack[-0x20]:1 | /byte | step_iter
-    var Stack[-0x24]:1 | /byte | n_groups
-    var Stack[-0x28]:1 | /byte | step_count
-    var Stack[-0x2c]:1 | /byte | walk_repeat_iter
-    var Stack[-0x4c]:32 | /byte[32] | step_chars
-    var Stack[-0x6c]:32 | /byte[32] | step_dirs
+    var EAX:4 | /uchar * | script
+    var EAX:4 | /uint | copy_index
+    var EAX:4 | /uint | view_dest
+    var EAX:4 | /uint | view_src
+    var EAX:4 | /undefined4 | unit
+    var EBP:4 | /uchar * | cursor
+    var EDX:4 | /undefined4 | pair_index
+    var ESI:4 | /int | member
+    var HASH:3f27a986c0:4 | /undefined4 | saved_work_area
+    var HASH:5f2017d540:1 | /undefined1 | group_count
+    var HASH:5f69d721be:1 | /undefined1 | mode
+    var HASH:5f6dc88ce5:1 | /undefined1 | facing
+    var HASH:5f7ad449ea:1 | /undefined1 | pair_count
+    var HASH:5ff6b89b1e:1 | /byte | pair_char
+    var Stack[-0x14]:1 | /byte | group
+    var Stack[-0x18]:1 | /byte | mode_slot
+    var Stack[-0x1c]:1 | /byte | phase
+    var Stack[-0x20]:1 | /byte | pair
+    var Stack[-0x24]:1 | /byte | group_count_slot
+    var Stack[-0x28]:1 | /byte | pair_count_slot
+    var Stack[-0x2c]:1 | /byte | tile
+    var Stack[-0x4c]:32 | /byte[32] | pair_chars
+    var Stack[-0x6c]:32 | /byte[32] | pair_facings
 00013994 | 0x8 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_noop_stub_13994(void)
 0001399c | 0xa8 | __cdecl | USER_DEFINED | 0x0 | - | - | void * __cdecl fd2_convert_battle_tiles_to_24px(void)
     var EAX:4 | /undefined4 | tile_count
@@ -1507,30 +1514,39 @@
 0001f882 | 0x12 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_palette_fade_to_black(void)
     var EBX:4 | /undefined4 | subtract
 0001f894 | 0x6e5 | __cdecl | USER_DEFINED | 0x0 | - | - | title_menu_choice __cdecl fd2_title_attract_and_main_menu(void)
-    var AL:1 | /byte | kbd_pending
-    var DF:1 | /byte | tmp_byte
-    var EAX:4 | /uint | tmp_ret
-    var EAX:4 | /uint | frame_buf
-    var EAX:4 | /uint | tmp_char_ptr
+    var AL:1 | /byte | key_pending
+    var DF:1 | /byte | direction_flag
+    var EAX:4 | /undefined4 | sfx_bank
+    var EAX:4 | /uint | load_result
+    var EAX:4 | /uint | splash_palette
+    var EAX:4 | /uint | splash_image
+    var EAX:4 | /undefined4 | panel_or_menu_sprites
     var EAX:4 | /uint | row_offset
-    var EAX:4 | /uint | src_or_buf
-    var EAX:4 | /uint | scancode
-    var EBP:4 | /uint | active_idx_var
-    var EBX:4 | /uint | next_idx
-    var ECX:4 | /uint | main_iter
-    var EDI:4 | /uint | stack_iter
-    var HASH:3f712e8aa2:4 | /uint | palette_idx_arg
-    var HASH:3f78c52ad8:4 | /uint | ani_idx
-    var HASH:3f7c30fae5:4 | /uint | ms_per_frame
-    var Stack[-0x14]:1 | /byte | music_idx
-    var Stack[-0x18]:4 | /uint | sfx_bank
-    var Stack[-0x1c]:4 | /uint | menu_options
-    var Stack[-0x20]:4 | /uint | music_step
-    var Stack[-0x24]:4 | /uint | title_buf
-    var Stack[-0x28]:4 | /uint | tmp_char_kept
-    var Stack[-0x2c]:4 | /uint | exit_flag
-    var Stack[-0x30]:4 | /uint | save_buf
-    var Stack[-0x6c]:60 | /byte[60] | music_trigger_frames
+    var EAX:4 | /uint | next_flash_index
+    var EAX:4 | /undefined4 | save_file
+    var EAX:4 | /undefined4 | save_buf
+    var EAX:4 | /uint | checksum
+    var EBP:4 | /uint | selected
+    var EBX:4 | /uint | last_option
+    var ECX:4 | /uint | copy_count
+    var EDI:4 | /uint | flash_dst
+    var ESI:4 | /undefined4 | flash_src
+    var ESI:4 | /undefined4 | i
+    var ESI:4 | /undefined4 | level_or_selected
+    var HASH:3f712e8aa2:4 | /uint | insert_palette
+    var HASH:3f78c52ad8:4 | /uint | insert_ani
+    var HASH:3f7c30fae5:4 | /uint | insert_ms_per_frame
+    var HASH:3f8d21f144:4 | /undefined4 | cinematic_palette
+    var HASH:79f000cc6ae:1 | /undefined1 | confirmed
+    var Stack[-0x14]:1 | /byte | next_flash
+    var Stack[-0x18]:4 | /uchar * | sfx_bank_slot
+    var Stack[-0x1c]:4 | /int | option_count
+    var Stack[-0x20]:4 | /int | flash_rows_elapsed
+    var Stack[-0x24]:4 | /uchar * | menu_sprites
+    var Stack[-0x28]:4 | /uchar * | image
+    var Stack[-0x2c]:4 | /int | confirmed_slot
+    var Stack[-0x30]:4 | /uchar * | save_buf_slot
+    var Stack[-0x6c]:60 | /int[15] | flash
 0001ff79 | 0x91 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_title_menu_options(uint sheet, int selected_option, int option_count)
     var EAX:4 | /uint | sprite
     var EAX:4 | /undefined4 | option_sprite
