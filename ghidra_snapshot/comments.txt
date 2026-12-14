@@ -16600,16 +16600,37 @@ Stack frame 0x10 (__CHK). No params.
 Class-3 shared tail consumer: borrows stage-advance tail from fd2_chapter_event_handler_40 @ 0x35992 (alt_A8).
 
 === 00035c79 [PLATE]
-Chapter event handler -- dispatch idx 0x4B from per-event handler table at 0x51B91 (entry @ 0x51CBD). Triggered in chapter 29 as tile-step event_type 0x01 (ch29 tile-step slot 1). Category: state_machine_mutator (character-gated endgame-sequence launcher; NOT a cinematic renderer -- it renders no cinematic frames).
-This is the ch29 endgame TRIGGER tile: when the designated character 悠妮 (Yuni, char_id 9) reaches the stone tablet and steps here, it launches the endgame turn-event sequence (the actual cinematics are rendered by the armed handlers 0x4A/0x4C).
-Gate: fire only when a non-enemy steps (runtime_char_array[stepping_char].team != 0; 0=enemy 1=npc 2=player) AND slot unconsumed (tile_event_consumed_flags[0x11] == 0). Then branch on char_id:
-  - char_id != 9 (WRONG character): show 'you're not the one' dialog (page 0, target 0xA951F), return WITHOUT consuming (another character may retry).
-  - char_id == 9 (悠妮/Yuni, the trigger character): show full-screen dialog page 1, then FOUR state mutations that launch the endgame:
-      tile_event_consumed_flags[0x11] = 1                 -- consume this slot
-      tile_event_data_table[+6] = (uint8)(turn_counter+1) -- arm turn-event hook entry 1 (next turn)
-      tile_event_consumed_flags[0x10] = 4                 -- prime handler_4A's 8-stage counter to 4
-      tile_event_data_table[+3] = (uint8)turn_counter     -- arm turn-event hook entry 0 (this turn)
-The former '_major_cinematic' name was wrong: 0x4B renders NO cinematic (it shows dialog + arms turn-events); it is the LAUNCHER, whereas the real ch29 endgame cinematics are handler_4C etc. Category matches the sibling turn-event armers 0x43/0x3E/0x41/0x45. Stack frame 0x28 (__CHK).
+fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger @ 0x35C79
+  — Chapter 29 tile-step event, dispatched as idx 0x4B of the
+    per-event handler table at 0x51B91 (entry 0x51CBD).
+
+Starts the chapter 29 endgame when Yuni (CHAR_YUNI) steps on the
+event tile; it draws no cinematic itself. The handler table calls
+every entry as cdecl with one argument; on the tile-step path it is
+the stepping character's index into the runtime character array.
+
+Nothing happens when an enemy steps on the tile, or once tile event
+flag 0x11 is no longer 0. Otherwise:
+  - any character but Yuni: open that character's speaker portrait
+    box, show dialog page 0 inside it, put the portrait back to
+    frame 0, wait for a key and slide the box out. Flag 0x11 stays 0,
+    so the tile fires again for the next character.
+  - Yuni: show the full-screen dialog page 1, then
+      flag 0x11 = 1          -- closes this tile, and is the start
+                                value of the stage counter that
+                                fd2_chapter_event_handler_4c__ch29_major_cinematic
+                                counts up to 4
+      turn event 1 at turn_counter + 1 (handler 0x4C, next turn)
+      flag 0x10 = 4          -- spawn group that
+                                fd2_chapter_event_handler_4a__ch29_dyn_turn_event
+                                brings in next (it counts 4 .. 7)
+      turn event 0 at turn_counter (handler 0x4A, this turn)
+    Both turn bytes are 8-bit: the original reads the low byte of the
+    turn counter and increments it with INC DL (0x35D38-0x35D3E).
+
+The original ends the non-Yuni path with JMP 0x196CB into
+fd2_close_battle_dialog_with_slide_out (0x35D03); the C below is the
+plain call and return that the compiler turns into that tail jump.
 
 === 00035d60 [PLATE]
 Chapter event handler — dispatch idx 0x4C from per-event handler table at 0x51B91. Triggered in chapter 29 at turn-event slot 1 (turn=0xFF / phase=2). Category: endgame multi-stage cinematic.
