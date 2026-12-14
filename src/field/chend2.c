@@ -683,7 +683,7 @@ void fd2_chapter_26_end(void)
         facing[i] = data_fd2_chapter_ch26_end_scene_char_facing_table[i];
     }
 
-    for (i = 0x10; (uint32)i < data_fd2_battle_runtime_char_count; i++) {
+    for (i = 0x10; i < data_fd2_battle_runtime_char_count; i++) {
         pChar = data_fd2_battle_runtime_char_array_ptr + i;
         if (pChar->form_id == CHAR_WARD) {
             pChar->pos_x = 0x10;
