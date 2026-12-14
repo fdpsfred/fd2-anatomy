@@ -2935,6 +2935,7 @@
 00033499 | 0x40 | __cdecl | USER_DEFINED | 0x0 | - | - | uint __cdecl fd2_check_party_has_char_id(uint char_id)
     var EDX:4 | /uint | i
 000334d9 | 0xc7 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_15_init(void)
+    var EAX:4 | /undefined4 | page_base
 000335a0 | 0xa | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_16_init(void)
 000335aa | 0x30 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_17_init(void)
 000335da | 0x9a | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_18_init(void)
@@ -2942,6 +2943,9 @@
     var EAX:4 | /uint | dialog_ret
 0003367e | 0x22 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_22_init(void)
 000336a0 | 0x224 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_23_init(void)
+    var EBX:4 | /undefined4 | i
+    var EBX:4 | /undefined4 | i_b
+    var HASH:3f6e368a30:4 | /undefined4 | chars
 000338c4 | 0xa6 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_24_init(void)
     var EAX:4 | /uint | dialog_ret
 0003396a | 0x144 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_25_init(void)
@@ -2951,10 +2955,8 @@
     var EAX:4 | /fd2/util/party_item_result | sky_key_result
     var EAX:4 | /uint | spell_y
 00033c9d | 0x11d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_28_init(void)
-    var EAX:4 | /uint | rt_char_or_arg
-    var EAX:4 | /uint | dialog_ret
-    var EBX:4 | /uint | iter_or_addr
-    var EBX:4 | /uint | char_iter
+    var EBX:4 | /uint | i
+    var EBX:4 | /uint | i_b
 00033dba | 0x82 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_29_init(void)
 00033e3c | 0x13c | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_30_init(void)
     var EAX:4 | /uint | dialog_ret
