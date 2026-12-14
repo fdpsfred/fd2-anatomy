@@ -1896,7 +1896,12 @@
     var Stack[-0x24]:16 | /byte[16] | pos_x
     var Stack[-0x34]:16 | /byte[16] | pos_y
 00023b5f | 0x176 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_17_end(void)
-    var Stack[-0x18]:4 | /uint | var_18
+    var EAX:4 | /undefined4 | result
+    var ECX:4 | /undefined4 | i
+    var EDI:4 | /undefined4 | dst
+    var ESI:4 | /undefined4 | src
+    var Stack[-0x18]:16 | /byte[16] | pos_x
+    var Stack[-0x28]:16 | /byte[16] | pos_y
 00023cd5 | 0x164 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_18_end(void)
     var Stack[-0x1c]:4 | /uint | var_1c
     var Stack[-0x30]:4 | /uint | var_30

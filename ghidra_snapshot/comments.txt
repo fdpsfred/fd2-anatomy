@@ -8520,39 +8520,40 @@ screen with the portrait blinking. The conditions are tested in the
 order above and the first one that fails skips the rest.
 
 === 00023b5f [PLATE]
-fd2_chapter_17_end — Chapter 17「血與冰之刃」end handler.
+fd2_chapter_17_end @ 0x23B5F
 
-Linked handlers:
-  Init:        fd2_chapter_17_init @ 0x335AA
-  Post-action: fd2_chapter_17_post_action @ 0x20872 — gated lose: 蜜蒂(char 0x12)未加入 AND char[0x34] dead → dialog page 2 + lose.
+Closing scene of chapter 17 (CH17, 血與冰之刃). No parameters and no
+return value; reached only through entry CH17 of
+data_fd2_chapter_end_handler_table.
 
-Body (374B):
-  Copy 16-byte tables chapter_17_end_scene_pos_x_table / pos_y_table onto stack (4 chars).
-  fd2_save_runtime_char_to_template();
+Steps:
+  - copy the chapter's two end-scene tables (X and Y of runtime chars
+    0..0xF) onto the stack and write the battlefield units back into the
+    party roster;
+  - 蜜蒂 (CHAR_MITTI) in the party: dialog page 5, cursor overlay off, pan
+    the view window to (0x11, 0xE), bring in spawn group 3 of the
+    chapter's spawn records, cutscene event 0x34;
+  - 蜜蒂 not in the party: stage the scene with
+    fd2_setup_chars_and_camera_for_intro: chars 0..0xF from the copies,
+    all facing FACING_DOWN (there is no facing table: a value below
+    FACING_COUNT is taken as one facing for every char), char 0x34 at
+    tile (0x17, 0x17) facing FACING_UP, view window and cursor at
+    (0x11, 0x11); then dialog page 7, cursor overlay off, cutscene event
+    0x32, pan the view window to (0x11, 0xE), bring in spawn group 3,
+    cutscene event 0x33;
+  - both paths: dialog page 6, cutscene event 0x35, dialog page 8, then
+    凱拉斯 (CHAR_KAILAS) joins and the current chapter advances by one.
 
-  if (!fd2_check_party_has_char_id(0x12)):   // 蜜蒂未加入
-    fd2_setup_chars_and_camera_for_intro(pos_x, pos_y, 0, 0, 0xF, 0x34, 0x17, 0x17, 2, 0x11, 0x11);
-    fd2_display_dialog_scene(_current_chapter_text, 7, ...);  // 蜜蒂告別 page
-    battle_anim_phase = 0;
-    fd2_cutscene_event_trigger(0x32);
-    fd2_pan_cursor_and_window(0x11, 0xE);
-    fd2_load_chapter_portraits_and_dump_tmp(3);
-    next_cutscene = 0x33;
-  else:                                       // 蜜蒂已加入
-    fd2_display_dialog_scene(_current_chapter_text, 5, ...);
-    battle_anim_phase = 0;
-    fd2_pan_cursor_and_window(0x11, 0xE);
-    fd2_load_chapter_portraits_and_dump_tmp(3);
-    next_cutscene = 0x34;
+Dialog pages are pages of the chapter's own text, drawn straight to the
+screen with the portrait blinking. The tables are copied on both paths
+but only the 蜜蒂-not-in-party path reads the copies.
 
-  fd2_cutscene_event_trigger(next_cutscene);
-  fd2_display_dialog_scene(_current_chapter_text, 6, ...);
-  fd2_cutscene_event_trigger(0x35);
-  fd2_display_dialog_scene(_current_chapter_text, 8, ...);
-  fd2_init_runtime_char_from_base_growth(0x10);   // char 16 = 凱拉斯
-  current_chapter_id += 1.
-
-Walkthrough SOT: assets/chapters/chapter_17.md
+In the original the two paths push their own cutscene event number and
+share one CALL fd2_cutscene_event_trigger at 0x23C5F (the in-party path
+jumps there from 0x23BE8; tails merged by the compiler); the source
+writes the call in each path. The facing and range-start arguments of
+the setup call are pushed from EAX (0x23BF8, 0x23BF9), which holds the 0
+just tested by the 0x23B9D JZ.
 
 === 00023cd5 [PLATE]
 fd2_chapter_18_end — Chapter 18「遙遠的彼岸」end handler.
