@@ -911,25 +911,26 @@ void fd2_chapter_event_handler_43__ch28_arm_turn_event(uint32 event_arg)
  * fd2_chapter_event_handler_44__ch28_dialog_with_state @ 0x35A48
  *   (0 direct callers; dispatch table @ 0x51B91, entry @ 0x51CA1)
  *
- * Invoked via per-event handler table @ 0x51B91, dispatch idx 0x44. Triggered
- * in chapter 28 at turn-event slot 1 (turn=0xFF sentinel marker). Category:
- * dialog with state. Dispatch-table signature is 1-arg cdecl
- * (void fn(uint event_arg)); this handler does not read the arg.
+ * Entry 0x44 of data_fd2_chapter_event_handler_table. Chapter 28 ships
+ * turn_events[1] with turn 0xFF, handler 0x44 and phase 0, so the entry stays
+ * idle until fd2_chapter_event_handler_43__ch28_arm_turn_event (the drop event
+ * of spawn record 8) writes the current turn into it; the next phase-0 pass of
+ * fd2_fire_chapter_turn_events_for_phase then calls this handler. Like every
+ * entry of the table it takes one cdecl argument; this handler does not read
+ * it.
  *
- * Effect: ch28 turn-FF marker scene — show dialog page 4, play one white-flash
- * spawn cutscene at tile (0xE, 7) for spawn group 2, then show
- * dialog page 6, and finally set event state byte 0x12
- * (tile_event_consumed_flags[0x12] = 1). This handler never reads that byte;
- * fd2_chapter_event_handler_45__ch28_dyn_turn_event checks it at 0x35AE7 as
- * the prerequisite for scheduling turn event 2. The two dialog pages bracket
- * the portrait reveal; the byte store is the only state mutation.
+ * Effect: show dialog page 4, play the white-flash cutscene that pans to tile
+ * (0xE, 7) and brings in spawn group 2 (six enemy reinforcements, spawn
+ * records 14-19), show dialog page 6, then set chapter event state byte 0x12
+ * to 1. This handler never reads that byte: it records that the scene has
+ * played, and fd2_chapter_event_handler_45__ch28_dyn_turn_event requires it
+ * (CMP byte ptr [EAX+0x12],0 @ 0x35AE7) before it schedules turn event 2.
  *
- * In the binary the final consume store is a Class-3 shared tail
- * (L_chapter_event_handler_44_alt_66 @ 0x35AAE: MOV EAX, [tile_event_consumed_flags];
- * MOV byte [EAX + 0x12], 1; RET) tail-borrowed by
- * fd2_chapter_event_handler_49__ch29_dragon_down_1. That tail-merge is a binary
- * size optimisation; the functionally-exact source is the straight-line
- * three-call sequence followed by the byte store below.
+ * The byte store (0x35AAE-0x35AB7: MOV EAX,[0x53AD5] / MOV byte ptr
+ * [EAX+0x12],1 / RET) is also the tail of
+ * fd2_chapter_event_handler_49__ch29_dragon_down_1, which jumps into it at
+ * 0x35C2D. The compiler merged the identical instruction sequences; each
+ * function's source writes the store itself.
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_44__ch28_dialog_with_state(uint32 event_arg)
 {
@@ -941,7 +942,7 @@ void fd2_chapter_event_handler_44__ch28_dialog_with_state(uint32 event_arg)
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 6, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
 
-    *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x12) = 1;
+    data_fd2_field_map_tile_event_consumed_flags_ptr[0x12] = 1;
 }
 
 /* ----------------------------------------------------------------
@@ -1097,33 +1098,29 @@ void fd2_chapter_event_handler_48__ch29_portrait_cutscene(uint32 event_arg)
  * fd2_chapter_event_handler_49__ch29_dragon_down_1 @ 0x35C23
  *   (0 direct callers; dispatch table @ 0x51B91, entry @ 0x51CB5)
  *
- * LIVE (ch29) -- reached via the FDFIELD kill-drop path (not a turn-event /
- * tile-step hook, which is why earlier hook-only scans mislabeled it unref/cut).
- * ch29 char_spawn_record[0] = a defense-core dragon (enemy_data 36, char_id 0x68,
- * lv30) carries pickup_kind=2 param=0x49, so when the dragon falls
- * fd2_process_battle_drop_entries dispatches consequence[0x49]. Dispatch-table
- * signature is 1-arg cdecl (void fn(uint event_arg)); this handler does not read
- * the arg.
+ * Chapter 29 drop event. The chapter 29 battle setup gives spawn record 0
+ * (UNIT_FIRE_DRAGON 火龍, level 30) the drop {DROP_EVENT, 0x49}, so when that
+ * unit is defeated fd2_process_battle_drop_entries calls this handler through
+ * the handler table with the recipient's battle slot as event_arg. Like every
+ * entry of the table it takes one cdecl argument; this handler does not read
+ * it.
  *
- * Effect: set tile_event_consumed_flags[0x12] = 1 (no other side effects) -- marks
- * this ch29 defense-core dragon destroyed (one of the 3-dragon objective progress
- * flags 0x12/0x13/0x14 set by handlers 0x49/0x4D/0x4E). It reuses the code tail
- * that stores flag[0x12], borrowed from ch28's handler_44 chain (a pure
- * code-folding artifact; the flag semantics here are ch29's dragon-progress marker).
+ * Effect: set chapter event state byte 0x12 to 1. Bytes 0x12, 0x13 and 0x14
+ * are set by the drop events of the three chapter 29 dragons (handlers 0x49,
+ * 0x4D and 0x4E); fd2_chapter_29_post_action ends the battle in victory once
+ * all three are non-zero (CMP byte ptr [EAX+0x12],0 @ 0x20B81).
  *
- * In the binary the handler is a 10-byte stub: PUSH 4; CALL __CHK; JMP 0x35AAE
- * into the Class-3 shared tail (MOV EAX, [tile_event_consumed_flags];
- * MOV byte [EAX + 0x12], 1; RET) hosted as alt_66 in
- * fd2_chapter_event_handler_44__ch28_dialog_with_state @ 0x35A48. That tail-merge
- * is a binary size optimisation; the functionally-exact source is the single byte
- * store below. Stack frame 4 (__CHK) is the Watcom stack-probe prologue and
- * carries no source-level semantics.
+ * The original body is PUSH 4 / CALL __CHK / JMP 0x35AAE: it jumps into the
+ * tail of fd2_chapter_event_handler_44__ch28_dialog_with_state, which performs
+ * the same store (MOV EAX,[0x53AD5] / MOV byte ptr [EAX+0x12],1 / RET). The
+ * compiler merged the identical instruction sequences; the source writes the
+ * store itself.
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_49__ch29_dragon_down_1(uint32 event_arg)
 {
     (void)event_arg;
 
-    *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x12) = 1;
+    data_fd2_field_map_tile_event_consumed_flags_ptr[0x12] = 1;
 }
 
 /* ----------------------------------------------------------------
