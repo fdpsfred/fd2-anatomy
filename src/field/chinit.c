@@ -9,7 +9,7 @@
 /* ----------------------------------------------------------------
  * fd2_chapter_01_init @ 0x3231B
  *
- * Opening scene of chapter 1 (CH01, 初試身手), the only chapter whose
+ * Opening scene of chapter 1 (CH01, 孤島), the only chapter whose
  * opening plays a prologue on two maps of their own before the chapter's
  * battle map. No parameters and no return value; reached only through
  * entry CH01 of data_fd2_chapter_init_handler_table.
