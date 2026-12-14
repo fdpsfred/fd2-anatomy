@@ -12159,54 +12159,27 @@ Callers (3 sites):
 System=ui_menu (shop / give-item navigation loop; 2-col grid with row-paged scroll).
 
 === 0002e0bd [PLATE]
-fd2_open_shop_dialog_panel(uint item_count, byte *item_id_array, uint sell_mode_flag) -> void  [__cdecl]
+fd2_open_shop_dialog_panel @ 0x2E0BD  (3 callers)
 
-Open the SHOP DIALOG panel with a 6-frame slide-down animation. Companion to
-fd2_close_intro_dialog_with_slide_out @ 0x2D31B (close-side counterpart).
+Slide the item panel of the buy, sell and give-item screens up from the
+bottom of the screen. fd2_run_buy_item_menu passes sell_mode_flag 0;
+fd2_run_sell_item_menu and fd2_run_give_item_menu pass 1, which makes
+fd2_render_shop_item_grid show 3/4 of each price.
 
-Callers (3 sites): fd2_run_buy_item_menu / fd2_run_sell_item_menu / fd2_run_give_item_menu.
+The three screen-sized buffers it allocates are the ones
+fd2_close_intro_dialog_with_slide_out uses and frees when the panel
+slides out again:
+  data_fd2_ui_slide_anim_accumulator_buf_ptr  frame being composed
+  data_fd2_ui_slide_bg_snapshot_buf_ptr       the screen before the panel
+  data_fd2_ui_slide_composed_target_buf_ptr   the screen with the panel
+The composed screen is the snapshot with the panel background (sprite
+0x10 of the menu-screen atlas) drawn at row 0x70, column
+WIDE_PANEL_MARGIN, and
+the item grid with the current cursor drawn over it. The slide takes 6
+frames with the panel top at rows 0xB1, 0xA4, 0x97, 0x8A, 0x7D and 0x70.
 
-=== Setup ===
-
-  __CHK(0x1C)
-
-  // Allocate 3 x 64KB workspace buffers:
-  data_fd2_ui_slide_anim_accumulator_buf_ptr @ [0x53C5B] = malloc(64000)
-  data_fd2_ui_slide_bg_snapshot_buf_ptr      @ [0x53C5F] = malloc(64000)
-  data_fd2_ui_slide_composed_target_buf_ptr  @ [0x53C63] = malloc(64000)
-
-  // Save the current framebuffer + clone into composed_target (the panel composite):
-  memmove(slide_bg_snapshot, 0xA0000, 64000)
-  memmove(slide_composed_target, slide_bg_snapshot, 64000)
-
-  // Paint shop-title sprite (atlas offset table entry [0x46]) into composed_target at off 0x8C05:
-  fd2_dialog_sprite_blit_normal(
-      slide_composed_target + 0x8C05,
-      data_fd2_ui_menu_screen_sprite_atlas_buf_ptr @ [0x54147]
-          + *(int *)(atlas + 0x46),
-      0x140)
-
-  // Render the item grid into composed_target (cursor read from data_fd2_ui_menu_cursor_idx):
-  fd2_render_shop_item_grid(item_count, item_id_array,
-                             data_fd2_ui_menu_cursor_idx @ [0x53C57],
-                             slide_composed_target, sell_mode_flag & 0xFF)
-
-=== 6-frame slide-down reveal (frame_iter = 5..0) ===
-
-  For frame_iter in 5..0 descending:
-    panel_y = 0x70 + frame_iter * 0xD                          // 0xB1, 0xA4, 0x97, 0x8A, 0x7D, 0x70
-    fd2_slide_panel_down_step(panel_y, slide_anim_accumulator, slide_composed_target)
-
-=== Globals touched ===
-
-[0x53C5B]  data_fd2_ui_slide_anim_accumulator_buf_ptr   Per-frame slide composite (allocated here, freed by close fn).
-[0x53C5F]  data_fd2_ui_slide_bg_snapshot_buf_ptr        Framebuffer backup before slide (used by close to restore).
-[0x53C63]  data_fd2_ui_slide_composed_target_buf_ptr    Full panel image (title + grid composited here).
-[0x53C57]  data_fd2_ui_menu_cursor_idx                  Read to initialize the highlight on first render.
-[0x54147]  data_fd2_ui_menu_screen_sprite_atlas_buf_ptr Source of the shop-title sprite.
-
-System=ui_menu (shop dialog open with 6-frame slide-down; 3-buffer state shared with the close
-counterpart at 0x2D31B).
+None of the malloc results is checked for NULL (0x2E0D5, 0x2E0E7,
+0x2E0F9).
 
 === 0002e19b [PLATE]
 fd2_animate_scroll_up_in_shop_dialog @ 0x2E19B (5 callers)

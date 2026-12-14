@@ -2465,10 +2465,10 @@
     var EAX:4 | /uint | scancode_int
     var EAX:4 | /uint | delta
     var EDI:4 | /uint | result
-0002e0bd | 0xde | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_open_shop_dialog_panel(uint param_1, uint param_2, uint param_3)
-    var EAX:4 | /uint | alloc_buf
+0002e0bd | 0xde | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_open_shop_dialog_panel(uint item_count, uchar * item_id_array, uint sell_mode_flag)
+    var EAX:4 | /uint | panel_sprite
     var EAX:4 | /uint | panel_y
-    var EBX:4 | /uint | frame_iter
+    var EBX:4 | /int | frame
 0002e19b | 0xd1 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_scroll_up_in_shop_dialog(void)
     var EBX:4 | /int | fill_row
     var EBX:4 | /int | row
