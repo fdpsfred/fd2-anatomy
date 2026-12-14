@@ -8490,35 +8490,34 @@ fd2_init_runtime_char_from_base_growth and then jumps to the shared
 `INC [0x53C03]; RET` at 0x231F2. Here the tail is written out in full.
 
 === 00023a0a [PLATE]
-fd2_chapter_16_end — Chapter 16「冰原之戰」end handler.
+fd2_chapter_16_end @ 0x23A0A
 
-Linked handlers:
-  Init:        fd2_chapter_16_init @ 0x335A0
-  Post-action: fd2_chapter_16_post_action @ 0x2084A (額外 lose if char[0x41] dead — 蜜蒂)
+Closing scene of chapter 16 (CH16, 冰原之戰). No parameters and no
+return value; reached only through entry CH16 of
+data_fd2_chapter_end_handler_table.
 
-Body (341B):
-  Copy 16-byte tables data_fd2_chapter_ch16_end_scene_char_pos_x_table @ 0x52183 / pos_y_table @ 0x52193 onto stack (16 chars; copied as 4 MOVSD dwords each).
-  fd2_setup_chars_and_camera_for_intro(pos_x, pos_y, 0, 0, 0xF, 0x41, 0x1C, 0x1E, 2, 0x16, 0x19);
+Steps:
+  - copy the two scene tables (per-char X and Y of runtime chars
+    0..0xF) onto the stack and stage the scene: chars 0..0xF from the
+    copies, all facing FACING_DOWN (a facing value below FACING_COUNT
+    instead of a table); runtime char 0x41, the slot 蜜蒂 fights in on
+    this battlefield, at (0x1C, 0x1E) facing FACING_UP; view window and
+    cursor at (0x16, 0x19);
+  - count the dead among runtime chars 0x42..0x49, the eight
+    subordinates of this battlefield (the count does not stop early);
+  - write the battlefield units back into the party roster;
+  - 蜜蒂 (CHAR_MITTI) joins only if all three hold:
+      data_fd2_battle_turn_counter <= CH16_MITTI_RECRUIT_MAX_TURN,
+      dead subordinates <= CH16_MITTI_RECRUIT_MAX_DEAD,
+      hp_max of runtime char 0 >= CH16_MITTI_RECRUIT_MIN_HP_MAX;
+    joining: dialog page 4, then she joins;
+    otherwise: dialog page 2, cursor overlay off, cutscene event 0x31,
+    dialog page 3; nobody joins;
+  - advance the current chapter by one.
 
-  Death count loop: for i in 0..7: if fd2_check_char_is_dead(i + 0x42): dead_count++.
-  dead_exceeds_4 = (dead_count > 4) ? 1 : 0.
-
-  fd2_save_runtime_char_to_template();
-
-  if (save_metadata < 19  &&  dead_exceeds_4 == 0  &&  runtime_char[0].wHP_max >= 320):
-    fd2_display_dialog_scene(_current_chapter_text, 4, ...);
-    fd2_init_runtime_char_from_base_growth(0x12);   // char 18 = 蜜蒂 (added)
-  else:
-    fd2_display_dialog_scene(_current_chapter_text, 2, ...);
-    battle_anim_phase = 0;
-    fd2_cutscene_event_trigger(0x31);
-    fd2_display_dialog_scene(_current_chapter_text, 3, ...);
-
-  current_chapter_id += 1.
-
-蜜蒂三條件招募: chars[0].HP_max ≥ 320  +  save_metadata < 19 (= ≤18 回合)  +  chars[0x42..0x49] 8 部下死 ≤ 4.
-
-Walkthrough SOT: assets/chapters/chapter_16.md
+Dialog pages are pages of the chapter's own text, drawn straight to the
+screen with the portrait blinking. The conditions are tested in the
+order above and the first one that fails skips the rest.
 
 === 00023b5f [PLATE]
 fd2_chapter_17_end — Chapter 17「血與冰之刃」end handler.

@@ -1887,9 +1887,14 @@
 000239bd | 0x4d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_15_end(void)
     var EAX:4 | /undefined4 | kelly_in_party
 00023a0a | 0x155 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_16_end(void)
-    var Stack[-0x10]:1 | /byte | var_10
-    var Stack[-0x14]:1 | /byte | var_14
-    var Stack[-0x24]:4 | /uint | var_24
+    var EAX:4 | /undefined4 | is_dead
+    var ECX:4 | /undefined4 | i
+    var EDI:4 | /undefined4 | dst
+    var ESI:4 | /undefined4 | src
+    var Stack[-0x10]:1 | /byte | too_many_dead
+    var Stack[-0x14]:1 | /byte | dead_count
+    var Stack[-0x24]:16 | /byte[16] | pos_x
+    var Stack[-0x34]:16 | /byte[16] | pos_y
 00023b5f | 0x176 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_17_end(void)
     var Stack[-0x18]:4 | /uint | var_18
 00023cd5 | 0x164 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_18_end(void)
