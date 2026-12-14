@@ -2925,6 +2925,7 @@
 00033219 | 0x64 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_08_init(void)
     var EAX:4 | /uint | dialog_ret
 0003327d | 0xae | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_09_init(void)
+    var EDX:4 | /undefined4 | i
 0003332b | 0x3c | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_10_init(void)
 00033367 | 0x8e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_11_init(void)
 000333f5 | 0x76 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_12_init(void)

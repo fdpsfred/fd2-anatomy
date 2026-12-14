@@ -14022,33 +14022,23 @@ to 0x3312D in fd2_chapter_05_init (tails merged by the compiler; the
 source writes every handler in full).
 
 === 0003327d [PLATE]
-fd2_chapter_09_init -- Chapter 9 "騎士的抉擇" init handler.
+fd2_chapter_09_init @ 0x3327D
 
-Flat chapter-prologue orchestrator: turns the 11 on-field units to face
-north, plays two dialog pages (0/1) bracketing one cutscene (event 0x23),
-and pans the camera. NO char init / NO portrait load -- chapter 9 carries
-the party over from chapter 8.
+Opening scene of chapter 9 (CH09, 騎士的抉擇). No parameters and no return
+value; reached only through entry CH09 of
+data_fd2_chapter_init_handler_table.
 
-Linked handlers:
-  End:         fd2_chapter_09_end @ 0x235BC
-  Post-action: (default -- fd2_check_battle_end_default_handler @ 0x205B4)
+Steps: set up the battle state, turn character slots 0 to 0xA to face
+up, move the view window to tile (6, 0), dialog page 0, turn the cursor
+overlay off, cutscene 0x23, dialog page 1, pan the cursor to character
+slot 0 and finally turn every character to face down again. The cursor
+overlay mode is written only after page 0.
 
-Body (174B):
-  __CHK(0x2C);                                       // Watcom frame-size probe (not source)
-  fd2_init_battle_state_for_chapter();
-  for i = 0; i < 0xB; i++:                            // 11 units face north
-    runtime_char[i].sprite_state[1] = 2;             // facing field, struct +0x03; addr = base + i*0x50 + 3
-  fd2_pan_cursor_and_window(6, 0);
-  fd2_display_dialog_scene(current_chapter_text, 0, ...); battle_anim_phase = 0;
-  fd2_cutscene_event_trigger(0x23);
-  fd2_display_dialog_scene(current_chapter_text, 1, ...);   // no anim_phase reset (tail page)
-  fd2_pan_cursor_to_char(0);
-  fd2_clear_all_chars_facing();
+Dialog pages are pages of the chapter's own text, drawn straight to the
+screen; cutscene numbers select a cutscene script.
 
-Body is fully self-contained (no tail-JMP into another chapter's epilogue,
-no alt-entry of its own).
-
-Walkthrough SOT: assets/chapters/chapter_09.md
+The function is self-contained in the original: no jump into another
+handler's tail, and no other handler jumps into it.
 
 === 0003332b [PLATE]
 fd2_chapter_10_init @ 0x3332B -- Chapter 10「洞窟中的激戰」init handler (dispatched via data_fd2_chapter_init_handler_table[9], 0 direct callers).
