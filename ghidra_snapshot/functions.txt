@@ -2938,6 +2938,7 @@
     var EAX:4 | /undefined4 | page_base
 000335a0 | 0xa | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_16_init(void)
 000335aa | 0x30 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_17_init(void)
+    var EAX:4 | /undefined4 | mitti_in_party
 000335da | 0x9a | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_18_init(void)
 00033674 | 0xa | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_19_20_21_init_shared(void)
     var EAX:4 | /uint | dialog_ret
