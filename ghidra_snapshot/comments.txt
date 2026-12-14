@@ -8192,23 +8192,26 @@ Alt-entries (3):
   +0x36 L_chapter_04_end_alt_36 (2 callers: chapter_11_end, chapter_19_end)
 
 === 000231f9 [PLATE]
-fd2_chapter_05_end — Chapter 5「塞拉村」end handler.
+fd2_chapter_05_end @ 0x231F9
 
-Body (157B):
-  Copy chapter_05_end_scene_pos_x/y/facing_table (3×7 bytes @ 0x520CF/0x520D6/0x520DD)
-    into stack scene-setup blocks.
-  fd2_setup_chars_and_camera_for_intro(x_block, y_block, facing_block, 0, 6, 0x29, 0xC, 8, 0, 6, 4).
-  Dialog page 9 (recruit dialog).
-  fd2_init_runtime_char_from_base_growth(10) — recruit char #10 (僧侶瑪琳).
-  fd2_save_runtime_char_to_template(); current_chapter_id += 1.
+Closing scene of chapter 5 (CH05, 塞拉村). No parameters and no return
+value; reached only through entry CH05 of
+data_fd2_chapter_end_handler_table.
 
-Paired init: fd2_chapter_05_init @ 0x33049.
-Post-action: fd2_check_battle_end_default_handler @ 0x205B4.
-Walkthrough: assets/chapters/chapter_05.md.
+Steps: copy the chapter's three end-scene tables (X, Y and facing of
+battlefield slots 0..6) onto the stack and stage the scene with
+fd2_setup_chars_and_camera_for_intro: slots 0..6 from the tables, slot
+0x29 at tile (0xC, 8) facing down, view window and cursor at (6, 4).
+Then dialog page 9 of the chapter's own text (drawn straight to the
+screen, portrait blinking on); 瑪琳 (CHAR_MARIN) joins; write the
+battlefield units back into the party roster; advance the current
+chapter by one.
 
-Alt-entries (2):
-  +0x84 L_chapter_05_end_alt_84 (1 caller: chapter_08_end)
-  +0x91 L_chapter_05_end_alt_91 (2 callers: chapter_03_end + 1)
+Two tails of the original are shared by other chapter-end handlers,
+which jump into them: fd2_chapter_08_end (0x235B7) pushes its own char
+id and enters at the join call (0x2327D), and fd2_chapter_03_end
+(0x23160, 0x231B7) enters at the chapter increment (0x2328A). Each of
+those functions writes its tail out in full.
 
 === 00023296 [PLATE]
 fd2_chapter_06_end — Chapter 6「普里茲港」end handler.
