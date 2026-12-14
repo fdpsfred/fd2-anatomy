@@ -2984,6 +2984,7 @@
 00035c32 | 0x47 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_4a__ch29_dyn_turn_event(uint event_arg)
 00035c79 | 0xe7 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger(uint stepping_char_id)
 00035d60 | 0xfa | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_4c__ch29_major_cinematic(uint event_arg)
+    var Stack[-0x8]:1 | /undefined1 | page
 00035e5a | 0x64 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_palette_flash_pulse_white(void)
     var EBX:4 | /int | brightness
     var EBX:4 | /int | brightness_down

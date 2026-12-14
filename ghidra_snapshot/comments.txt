@@ -16500,29 +16500,40 @@ fd2_close_battle_dialog_with_slide_out (0x35D03); the C below is the
 plain call and return that the compiler turns into that tail jump.
 
 === 00035d60 [PLATE]
-Chapter event handler — dispatch idx 0x4C from per-event handler table at 0x51B91. Triggered in chapter 29 at turn-event slot 1 (turn=0xFF / phase=2). Category: endgame multi-stage cinematic.
-Sequence:
-  stage = tile_event_consumed_flags[0x11]
-  if (stage != 4):                                                          -- stages 0-3: priming phase
-    fd2_mark_char_acted_this_turn(1)
-    tile_event_consumed_flags[0x11]++                                       -- advance stage
-    _tile_event_data_table[+6] = data_fd2_battle_turn_counter + 1           -- schedule next turn event
-    return
-  // stage == 4: trigger main cinematic
-  fd2_display_dialog_scene(_current_chapter_text, page=2, ...)
-  fd2_load_chapter_portraits_and_dump_tmp(1)                                -- portrait set 1
-  tile_event_consumed_flags[0x15] = party_member_count - 3                  -- prime another slot for downstream handler
-  _tile_event_data_table[+9] = data_fd2_battle_turn_counter                 -- schedule slot +9
-  fd2_animate_palette_flash_pulse_white                                     -- 1st white flash
-  delay(400)
-  fd2_animate_palette_flash_pulse_white                                     -- 2nd white flash
-  delay(400)
-  for (uStack_8 = 3; uStack_8 < 7; uStack_8++):                             -- 4 paired (flash, dialog) iterations
-    fd2_animate_palette_flash_pulse_white
-    fd2_display_dialog_scene(_current_chapter_text, page=uStack_8, ...)    -- pages 3, 4, 5, 6 in sequence
-  return.
-Effect: ch29 endgame — 4 priming calls advance stage 0->4 (each schedules next, marks char acted); on 5th call (stage==4) trigger 2-flash intro + 4-flash dialog loop (pages 3-6) + downstream scheduling.
-Stack frame 0x30 (__CHK). No params.
+fd2_chapter_event_handler_4c__ch29_major_cinematic @ 0x35D60
+  (0 direct callers; data_fd2_chapter_event_handler_table @ 0x51B91,
+   entry 0x4C @ 0x51CC1)
+
+Entry 0x4C of data_fd2_chapter_event_handler_table. Chapter 29 holds it
+in turn_events[1] with phase TEAM_PLAYER and turn 0xFF, so it stays idle
+until fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger (悠妮
+reaching the control panel) sets chapter event state byte 0x11 to 1 and
+writes the next turn into that turn byte; fd2_fire_chapter_turn_events_for_phase
+then calls it at the start of the player phase. Like every entry of the
+table it takes one cdecl argument; this handler does not read it.
+
+Byte 0x11 counts the waiting turns. While it is not 4 the handler marks
+runtime_char slot 1 (a fixed slot, not the acting unit) as having acted,
+increments the byte and re-arms turn_events[1] for the next turn. Starting
+from the 1 written by handler 0x4B this runs three times (1 -> 2 -> 3 -> 4),
+so the fourth call finds 4 and plays the cinematic instead:
+  - chapter text page 2 (the terminal refuses 悠妮's commands);
+  - spawn group 1: the three dragons of chapter 29, spawn records 0-2,
+    which become the last three used runtime_char slots;
+  - byte 0x15 = data_fd2_battle_runtime_char_count - 3, the first of those
+    three slots, read by fd2_chapter_event_handler_4f__ch29_dyn_turn_event
+    to pick among the dragons (the same 3 as its % 3);
+  - turn_events[2] (handler 0x4F, phase TEAM_ENEMY) armed for the current
+    turn, so the dragon picker starts in this turn's enemy phase;
+  - two white flash pulses 400 ms apart, then pages 3 to 6, each after
+    another white flash pulse.
+The cinematic path does not re-arm turn_events[1], so the handler does
+not run again.
+
+Both turn bytes and byte 0x15 are computed in 8 bits from the low byte
+of the counter (MOV AL / INC AL @ 0x35D90, MOV AL / SUB AL,3 @ 0x35DD6).
+
+Walkthrough: chapters/chapter_29.md
 
 === 00035e5a [PLATE]
 fd2_animate_palette_flash_pulse_white @ 0x35E5A (7 callers)
