@@ -27,43 +27,59 @@ void fd2_chapter_01_end(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_02_end @ 0x22F37  (0 direct callers; dispatched via the
- *   chapter-end handler pointer table @ 0x51DE9, slot 1)
+ * fd2_chapter_02_end @ 0x22F37
  *
- * Chapter 2「羅德鎮」end handler. Scans the 6 villager units
- * (chars[5..0xA]); if any is dead (flags bit0) it shows the failure
- * dialog page 7, otherwise it shows page 6 and grants 力量藥水 (item
- * 0xC6, AP+9) to the first player char. It then plays the post-battle
- * cutscene: pan window, load portraits, fire cutscene events 0xE/0xF/0x10
- * with dialog pages 8/9/10 interleaved (resetting battle_anim_phase and
- * delaying between beats), recruits char #8 (弓兵希莉亞), persists the
- * party's runtime state to the template store, then advances the
- * current-chapter id to 2.
+ * Closing scene of chapter 2 (CH02, 羅德鎮). No parameters and no return
+ * value; reached only through entry CH02 of
+ * data_fd2_chapter_end_handler_table.
  *
- * Paired init handler: fd2_chapter_02_init @ 0x32D18.
- * Post-action handler: fd2_chapter_02_post_action @ 0x206C5.
- * Walkthrough: chapters/chapter_02.md.
+ * Steps:
+ *   - check runtime chars 5..0xA, the six allied villagers of this
+ *     battlefield, for the dead flag; the scan does not stop at the first
+ *     dead one;
+ *   - all alive: dialog page 6, then the first player char receives a
+ *     力量藥水 (ITEM_POWER_POTION); someone dead: dialog page 7 only;
+ *   - pan the view window to (0xE, 2); the characters of spawn group 4
+ *     (spawn records whose spawn_group byte is 4, see
+ *     fd2_load_chapter_portraits_and_dump_tmp) enter the battlefield;
+ *     wait 100 ms and play cutscene event 0xE;
+ *   - dialog page 8, then cutscene event 0xF after a 200 ms wait;
+ *   - dialog page 9, pan the view window up to (0xE, 1) and play
+ *     cutscene event 0x10, with 200 ms waits around the pan and the
+ *     event;
+ *   - dialog page 10, then 希莉亞 (CHAR_CELIA) joins;
+ *   - write the battlefield units back into the party roster and set the
+ *     current chapter to CH03. The chapter id is stored outright rather
+ *     than incremented.
+ *
+ * Dialog pages are pages of the chapter's own text, drawn straight to the
+ * screen with the portrait blinking. After pages 8 and 9 the cursor
+ * overlay is switched off before the cutscene event runs.
  * ---------------------------------------------------------------- */
 void fd2_chapter_02_end(void)
 {
-    int villager_dead;
+    /* uint8 as in the original: the flag lives in CL (0x22F42, 0x22F68)
+     * and is widened before the test (0x22F6C MOVZX EAX,CL). */
+    uint8 villager_dead;
     int i;
 
     villager_dead = 0;
     for (i = 5; i < 0xb; i = i + 1) {
-        if ((data_fd2_battle_runtime_char_array_ptr[i].flags & CHARFLAG_DEAD) != 0) {
+        /* (int) keeps the mask a byte test (0x22F61 TEST byte [..],1) */
+        if ((data_fd2_battle_runtime_char_array_ptr[i].flags & (int)CHARFLAG_DEAD) != 0) {
             villager_dead = 1;
         }
     }
 
-    if (villager_dead) {
-        fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 7, SCREEN_BASE, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
-                                 DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-    }
-    else {
+    /* the all-alive path falls through, as in the original (0x22F71 JNZ) */
+    if (villager_dead == 0) {
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 6, SCREEN_BASE, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
                                  DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         fd2_give_item_to_first_player_char(ITEM_POWER_POTION);
+    }
+    else {
+        fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 7, SCREEN_BASE, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
+                                 DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     }
 
     fd2_pan_cursor_and_window(0xe, 2);
