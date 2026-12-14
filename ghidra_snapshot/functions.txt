@@ -1882,8 +1882,14 @@
     var Stack[-0x38]:14 | /byte[14] | facing
 0002389f | 0x3d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_13_end(void)
 000238dc | 0xe1 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_14_end(void)
-    var Stack[-0x18]:4 | /uint | var_18
-    var Stack[-0x28]:4 | /uint | var_28
+    var ECX:4 | /undefined4 | dwords_left
+    var EDI:4 | /undefined4 | copy_dst
+    var EDI:4 | /byte * | facing_dst
+    var ESI:4 | /undefined4 | copy_src
+    var ESI:4 | /undefined4 | facing_src
+    var Stack[-0x18]:16 | /byte[16] | pos_x
+    var Stack[-0x28]:16 | /byte[16] | pos_y
+    var Stack[-0x38]:16 | /byte[16] | facing
 000239bd | 0x4d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_15_end(void)
     var EAX:4 | /undefined4 | kelly_in_party
 00023a0a | 0x155 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_16_end(void)

@@ -8443,28 +8443,34 @@ Post-action handler: fd2_chapter_13_post_action @ 0x20765 (extra defeat
 Walkthrough: chapters/chapter_13.md.
 
 === 000238dc [PLATE]
-fd2_chapter_14_end — Chapter 14「平原的會戰」end handler. No char added — pure dialog + cutscene.
+fd2_chapter_14_end @ 0x238DC
 
-Linked handlers:
-  Init:        fd2_chapter_14_init @ 0x3347C
-  Post-action: (default — fd2_check_battle_end_default_handler @ 0x205B4)
+Closing scene of chapter 14 (CH14, 平原的會戰). No parameters and no
+return value; reached only through entry CH14 of
+data_fd2_chapter_end_handler_table. No char joins here.
 
-Body (225B):
-  Copy 16-byte tables data_fd2_chapter_ch14_end_scene_char_pos_x_table @ 0x52153 / data_fd2_chapter_ch14_end_scene_char_pos_y_table @ 0x52163 / data_fd2_chapter_ch14_end_scene_char_facing_table @ 0x52173 onto stack (4 chars × 4 bytes each).
-  fd2_load_chapter_portraits_and_dump_tmp(1);
-  fd2_setup_chars_and_camera_for_intro(pos_x, pos_y, facing, 0, 0xF, 0, 0, 0, 0, 0xC, 10);
-  fd2_display_dialog_scene(_current_chapter_text, 2, ...);
-  battle_anim_phase = 0;
-  fd2_cutscene_event_trigger(0x2F);
-  fd2_display_dialog_scene(_current_chapter_text, 3, ...);
+Steps:
+  - copy the three 16-byte end-scene tables (X, Y and facing per char
+    slot) into the frame;
+  - the characters of spawn group 1 (spawn records whose spawn_group
+    byte is 1, see fd2_load_chapter_portraits_and_dump_tmp) enter the
+    battlefield;
+  - place chars 0..0xF from the copied tables with no extra char, and
+    move the view window and the world cursor to (0xC, 0xA)
+    (fd2_setup_chars_and_camera_for_intro);
+  - dialog page 2, switch the cursor overlay off, play cutscene event
+    0x2F, then dialog page 3;
+  - write the battlefield units back into the party roster and advance
+    the current chapter by one.
 
-  L_chapter_14_end_alt_d0 (0x239AC) — alt-entry for chapter_22_end (tail starts here):
-    fd2_save_runtime_char_to_template();
+Dialog pages are pages of the chapter's own text, drawn straight to the
+screen with the portrait blinking.
 
-  L_chapter_14_end_alt_d5 (0x239B1) — alt-entry for chapter_12_end (tail starts here):
-    INC current_chapter_id ; RET.
-
-Walkthrough SOT: assets/chapters/chapter_14.md
+The original's last instructions are entered by other chapter-end
+handlers: fd2_chapter_22_end jumps to 0x239AC (save the roster, advance
+the chapter) and fd2_chapter_12_end to 0x239B1 (INC chapter id;
+ADD ESP,0x30; POP EDI; POP ESI; RET), both with the same 0x30-byte frame
+and saved ESI/EDI. Those functions are written out in full.
 
 === 000239bd [PLATE]
 fd2_chapter_15_end @ 0x239BD
