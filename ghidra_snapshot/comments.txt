@@ -8006,21 +8006,31 @@ Params: caster_unit_id, n_targets, target_id_array.
 System=battle (status-spell dispatch with shared-tail).
 
 === 00022cda [PLATE]
-cast_status_spell_via_d1b — thin wrapper for status-effect spells. Resets AoE counter, deducts caster MP, delegates to fd2_cast_status_inflict_spell @ 0x22D1B (the actual worker).
+fd2_cast_status_inflict_spell_wrapper @ 0x22CDA
 
-Params (5, Ghidra-named): param_1=caster, param_2=spell_id, param_3=n_targets, caster_idx (4th — actually p_targets ptr), spell_id (5th — sprite_id).
+Shared body of the three status-inflicting spells cast by a unit:
+SPELL_SILENCE (封咒術), SPELL_POISON_STRIKE (毒擊術) and SPELL_PARALYZE
+(麻庳術).
 
-Body (CHK(0x18), 15 inst, body 0x22CDA..0x22D1A with explicit RET):
-  spell_aoe_target_count = 0;
-  fd2_deduct_caster_mp(caster, spell_id);
-  fd2_cast_status_inflict_spell(caster, spell_id, n_targets, p_targets, sprite_id);
-  return;
+  caster_idx          runtime_char index of the caster.
+  spell_id            the spell; picks the MP cost and the animations.
+  target_count        number of targets.
+  target_idx_array    address of the byte array of target runtime_char
+                      indices.
+  status_byte_offset  offset inside runtime_char of the turn counter of
+                      the status to inflict
+                      (offsetof(runtime_char, status_turns) + STATUS_SILENCE,
+                      + STATUS_POISON or + STATUS_PARALYSIS).
 
-Sister wrapper to fd2_apply_status_effect_with_anim @ 0x22AA8 (which delegates to fd2_cast_status_cure_spell @ 0x22AF6). The "d1b" suffix in the name refers to the worker @ 0x22D1B.
+Empties the effect queue, deducts the spell's MP from the caster (no
+check that the caster has enough), and lets
+fd2_cast_status_inflict_spell animate and try to inflict the status on
+the targets; that function also plays the queued results, so nothing
+follows the call here. All parameters are only forwarded.
 
-Sole caller: fd2_cast_spell_16_dispatch_cda @ 0x22BE1 (direct CALL @ 0x22BFB). Sibling thunks 0x22CBF (id 0x1A) and 0x22E41 (id 0x1B) reach via 0x22BE1's shared-tail at 0x22BF7.
-
-System=battle (status-spell wrapper, d1b-variant).
+Caller: fd2_cast_spell_16_dispatch, whose call is shared by
+fd2_cast_spell_1a_dispatch and fd2_cast_spell_1b_dispatch in the
+original (they jump into it at 0x22BF7).
 
 === 00022d1b [PLATE]
 fd2_cast_status_inflict_spell @ 0x22D1B
