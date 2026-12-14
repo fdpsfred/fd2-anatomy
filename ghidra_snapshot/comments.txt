@@ -15783,14 +15783,27 @@ Each of those handlers is written here with its own direct call.
 Walkthrough: chapters/chapter_15.md
 
 === 00034f42 [PLATE]
-Chapter event handler — dispatch idx 0x26 from per-event handler table at 0x51B91. Triggered in chapter 15 at turn 7 / phase 0 (ch15 turn-event slot 2). Category: dialog only.
-Sequence:
-  fd2_load_chapter_portraits_and_dump_tmp(1)           -- portrait set 1
-  PUSH 1; PUSH 0x13; PUSH 0x4A; PUSH 0x4C; PUSH 0xCD; PUSH 0x140; PUSH 0xA0000; PUSH page=0xA
-  JMP 0x34C0F -> shared tail (text-push + CALL fd2_display_dialog_scene + cleanup + RET) borrowed from fd2_show_chapter_dialog_with_portrait_set_1 @ 0x34BE7 (alt_28).
-Effect: ch15 turn-7 — portrait set 1 + dialog page 10 (0xA).
-Stack frame 0x28 (__CHK). No params.
-Class-3 shared tail consumer: borrows display_dialog tail from fd2_show_chapter_dialog_with_portrait_set_1 @ 0x34C0F (alt_28).
+fd2_chapter_event_handler_26__ch15_dialog @ 0x34F42
+  — Chapter 15 turn-event slot 2 (triggered at turn 7 / phase 0),
+    dispatched as idx 0x26 of the per-event handler table at 0x51B91.
+
+A straight-line beat with no branches: the characters of spawn
+group 1 (spawn records whose spawn_group byte is 1, see
+fd2_load_chapter_portraits_and_dump_tmp) enter the battlefield, then
+dialog page 10 (0xA) is shown. Neither call's return value is used.
+It is the page-10 twin of fd2_spawn_group_1_and_show_dialog_page_1
+@ 0x34BE7, which shows page 1 after the same spawn.
+
+The handler table calls every entry as cdecl with one argument; this
+handler never reads it.
+
+The original pushes the last 8 dialog arguments itself and then JMPs
+into the call tail of fd2_spawn_group_1_and_show_dialog_page_1
+(0x34C0F: push the text pointer, CALL fd2_display_dialog_scene,
+ADD ESP,0x24, RET); the C below is the plain call that the compiler
+merges into that tail.
+
+Walkthrough: chapters/chapter_15.md
 
 === 00034f74 [PLATE]
 Chapter event handler idx 0x27 @ table 0x51B91.  LIVE (ch15) -- reached via the
