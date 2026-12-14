@@ -1122,8 +1122,8 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
     fd2_play_char_intro_zoom_anim(caster_idx, (uint32)(spell_id != SPELL_BLEAK_RADIANCE_SLASH),
         pCaster_figani_a, target_figani_arr[0], pAnimWorkBuf2, pAnimWorkBuf1,
         pTai_resource);
-    fd2_play_figani_animation_loop(caster_idx, spell_id, (uint8 *)pCaster_figani_b,
-        (uint8 *)target_figani_arr[0], pAnimWorkBuf2, pAnimWorkBuf1, pBg_layer_saved,
+    fd2_play_figani_animation_loop(caster_idx, spell_id, (anim_sheet *)pCaster_figani_b,
+        (anim_sheet *)target_figani_arr[0], pAnimWorkBuf2, pAnimWorkBuf1, pBg_layer_saved,
         pTai_resource);
 
     for (i = 0; i < n_targets; i++) {
@@ -1372,8 +1372,8 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
     /* Phase 1 — caster cast pose. */
     fd2_play_char_intro_zoom_anim(caster_idx, 1, pCaster_figani_a, 0,
         pWorkbuf_64k, (int)pCaster_figani, pTai_resource);
-    fd2_play_figani_animation_loop(caster_idx, spell_id, (uint8 *)pCaster_figani_b,
-        (uint8 *)pCaster_figani_b, pWorkbuf_64k, pCaster_figani, pBg_layer,
+    fd2_play_figani_animation_loop(caster_idx, spell_id, (anim_sheet *)pCaster_figani_b,
+        (anim_sheet *)pCaster_figani_b, pWorkbuf_64k, pCaster_figani, pBg_layer,
         pTai_resource);
     fd2_wait_n_bios_ticks(6);
 
