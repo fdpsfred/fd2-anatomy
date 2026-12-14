@@ -10797,39 +10797,29 @@ returns with the damage left in EAX; its only caller does not read
 it.
 
 === 0002a289 [PLATE]
-fd2_flash_char_hit_sprite(uint workspace_buf, uint char_unit_id) -> void  [__cdecl]
+fd2_flash_char_hit_sprite @ 0x2A289
 
-Quick "character-hit flash" overlay — paints a got-hit frame at the appropriate screen
-position based on character team and chapter, using fd2_render_mini_char_status_panel
-as the actual painter.
+Paint the mini status panel of one unit into a 320-pitch (SCREEN_PITCH)
+buffer through fd2_render_mini_char_status_panel; the combat and spell
+cinematics call it to show the panels of the units taking part. Despite
+the name, nothing flashes here: the function only picks where the panel
+goes.
 
-Called per damage-application frame in special-attack / FIGANI animations to show the
-"X is taking damage" flash on the receiving target.
+Panel position (pixel offset added to workspace_buf):
+  team == TEAM_ENEMY     (0, 154), bottom-left
+  any other team         (171, 4), top-right
+  CH25 and unit slot 0x11: (0, 154) whatever its team. 0x11 is an index
+  into the runtime_char array, not a char_id; the slot is fixed by the
+  chapter's deployment data.
 
-=== Position selection ===
+Params (cdecl, 2 stack params; void return):
+  workspace_buf  linear address of the destination buffer, pitch
+                 SCREEN_PITCH
+  char_unit_id   runtime_char array index of the unit, also passed on to
+                 fd2_render_mini_char_status_panel
 
-  default:
-    if runtime_char_array[char_unit_id].bTeam == 0 (enemy): screen_off = 0xC080
-    else (NPC ally / player):                                 screen_off = 0x05AB
-
-  Chapter-24-specific override (Sumeti @ char[0x11]):
-    if current_chapter_id == 0x18 AND char_unit_id == 0x11:   screen_off = 0xC080
-
-  // The 0xC080 / 0x05AB offsets are mode-13h byte offsets within a 0x140-stride buffer:
-  //   0xC080 / 0x140 = row 152 (lower-half / enemy panel)
-  //   0x05AB / 0x140 ≈ row 4   (upper-area / ally panel)
-
-=== Dispatch ===
-
-  fd2_render_mini_char_status_panel(workspace_buf + screen_off, 0x140, char_unit_id)
-                                                                   // row-stride 0x140, mode-13h
-
-=== Globals touched ===
-
-[0x53A45]  runtime_char_array     Reads [char].bTeam for team-based position.
-[0x53C03]  current_chapter_id     Read for ch24/char[0x11] override (Sumeti special handling).
-
-System=battle (per-frame "char takes damage" flash blit, screen-position router by team + chapter override).
+The binary's __CHK(0x10) stack-probe prologue is compiler-generated and
+omitted here.
 
 === 0002a2e8 [PLATE]
 fd2_play_spell_cast_cinematic(uint caster_char_idx, uint spell_id) -> void  [__cdecl]

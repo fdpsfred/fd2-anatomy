@@ -2217,7 +2217,7 @@
     var Stack[-0x44]:4 | /uint | def_hp_max
     var Stack[-0x47]:1 | /byte | tile_attr_byte
     var Stack[-0x4c]:4 | /uint | tile_attr_word
-0002a289 | 0x5f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_flash_char_hit_sprite(uint param_1, uint param_2)
+0002a289 | 0x5f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_flash_char_hit_sprite(uint workspace_buf, uint char_unit_id)
     var EAX:4 | /uint | screen_off
 0002a2e8 | 0x2e8 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_class_promotion_cinematic(uint promoting_char_idx, uint target_class_id)
 0002a5d0 | 0xed | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cycle_sprite_anim_with_bg_frames(anim_sheet * pose_sheet, uchar * composite, int frame_total)
