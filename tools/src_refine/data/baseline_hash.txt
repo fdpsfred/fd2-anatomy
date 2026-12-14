@@ -1,6 +1,6 @@
-afa49cfa1907f377ecc148582fe2eaae6068014f667fcd0caefa5e14ef4e55dd
+ab7e595389134f266fc661fb7216e4744a7e217f0e2e41582d4e6f8386bb7519
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
-# 合併佇列寫入：主線合併 fd2_play_figani_animation_loop 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_play_figani_animation_loop` 的 commit 與它送件的機器碼比對。
+# 合併佇列寫入：主線合併 fd2_wait_input_with_chapter_dialog_blink 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_wait_input_with_chapter_dialog_blink` 的 commit 與它送件的機器碼比對。
 # ADVANCED 2026-12-09 (second): the merged stage-3 units looked at again under WPP386. Seven
 #   functions rewritten toward the original's instructions, behaviour unchanged:
 #   fd2_ai_score_item_use (0x1567E), fd2_blit_animated_tile_at_pos (0x12AC6),
