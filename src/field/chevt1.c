@@ -885,7 +885,8 @@ void fd2_chapter_event_handler_15__ch6_char_cond(uint32 event_arg)
  * Unlike the other char-conditional handlers in this group, the
  * original does NOT inline the dialog call: it tail-JMPs (0x3483F ->
  * 0x34906) to the named helper fd2_show_chapter_intro_text_dialog_mode_3
- * @ 0x34906, which is the sole consumer of that helper. The "dead"
+ * @ 0x34906 (the only JMP into that helper; handlers 18 and 22 reach it
+ * through the CALL __CHK at 0x34901 instead). The "dead"
  * branch (JNZ 0x34C1D) falls into a bare RET borrowed from the shared
  * tail of fd2_spawn_group_1_and_show_dialog_page_1, i.e. a plain
  * return; reproduced here as the call to the named helper for Layer-2
@@ -962,33 +963,32 @@ void fd2_chapter_event_handler_17__ch6_captain_defeat(uint32 event_arg)
 
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_18__ch7_captain_defeat @ 0x348FC
- *   -- Dispatch idx 0x18 of the per-event handler table at 0x51B91.
+ *   (0 direct callers; dispatch table @ 0x51B91, entry @ 0x51BF1)
  *
- * LIVE (ch7) -- reached via the FDFIELD kill-drop path (not a turn-event /
- * tile-step hook, which is why earlier hook-only scans mislabeled it
- * unref/cut). ch7 char_spawn_record[24] = the royal guard captain (elite
- * 突擊騎兵, enemy_data 15, char_id 0x53, lv12) carries pickup_kind=2
- * param=0x18, so when the captain falls fd2_process_battle_drop_entries
- * dispatches consequence[0x18]. Its single beat is the minimal dialog-only
- * call: a straight-line, no-branch sequence with no portrait reload, no
- * camera pan, no state writes, no RNG -- it just shows dialog page 3 (char
- * 0x21, the dying captain: "國王陛下，我不能再護衛您了..前些日子到底是誰..",
- * realizing the party was framed) and returns.
+ * Entry 0x18 of data_fd2_chapter_event_handler_table. Chapter 7 reaches
+ * it through a kill drop, not through a turn-event or step-event hook:
+ * the chapter 7 char spawn record 24, the captain of the royal guard
+ * (UNIT_ASSAULT_CAVALRY, enemy_data 15, char_id 0x53, level 12), carries
+ * drop kind DROP_EVENT with param 0x18, so
+ * fd2_process_battle_drop_entries calls this handler when he dies. The
+ * chapter places 9 party members first, so record 24 is runtime char
+ * 0x21, the speaker of the dialog below. The handler does not read its
+ * argument.
  *
- * void __cdecl(uint event_arg) per the dispatch table at 0x51B91
- * (1-arg uniform cdecl); the body never reads the arg. EBX is not
- * touched; the __CHK(0x28) stack-probe prologue is compiler-injected
- * and omitted here.
+ * Effect: show dialog page 3 (the dying captain begs the king's pardon,
+ * hears the party did not come to harm the king, and dies asking who
+ * did) and nothing else. No branches, no state written, and the call's
+ * return value is not used.
  *
- * In the original binary this handler prepares its own 8 PUSHes (page=3
- * plus the fixed dialog geometry) and then JMPs (0x3491F -> 0x34C0F) into
- * the shared tail of fd2_spawn_group_1_and_show_dialog_page_1 (PUSH
- * data_fd2_current_chapter_text_ptr; CALL fd2_display_dialog_scene; ADD ESP,0x24; RET);
- * reproduced here as the inline call for Layer-2 equivalence. The handler
- * also exposes a Class-3 shared entry at 0x34901 (the CALL __CHK
- * instruction): fd2_chapter_event_handler_22 @ 0x34C6C borrows the entire
- * body via "PUSH 0x28; JMP 0x34901", reusing this __CHK + page-3 dialog
- * + RET unchanged.
+ * In the original the body after the PUSH 0x28 / CALL __CHK prologue is
+ * not part of this function: the CALL at 0x34901 returns into 0x34906
+ * (fd2_show_chapter_intro_text_dialog_mode_3), which pushes the page-3
+ * arguments and JMPs at 0x3491F to the tail 0x34C0F of
+ * fd2_spawn_group_1_and_show_dialog_page_1; that tail pushes the text
+ * pointer, makes the call, removes the nine arguments and returns.
+ * fd2_chapter_event_handler_22__ch10_boss_defeat is "PUSH 0x28; JMP
+ * 0x34901" and so runs this same sequence. The compiler merges handlers
+ * with identical bodies; the source writes every handler in full.
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_18__ch7_captain_defeat(uint32 event_arg)
 {
