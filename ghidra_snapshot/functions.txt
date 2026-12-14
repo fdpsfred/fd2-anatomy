@@ -2872,7 +2872,7 @@
 00033dba | 0x82 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_29_init(void)
 00033e3c | 0x13c | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_30_init(void)
     var EAX:4 | /uint | dialog_ret
-00033f78 | 0x37 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cinematic_warp_char_to_tile(uint param_1, uint param_2, uint param_3)
+00033f78 | 0x37 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cinematic_warp_char_to_tile(uint char_slot, uint tile_x, uint tile_y)
 00033faf | 0x12 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_set_chapter_init_done_flag(void)
 00033fc1 | 0x4f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_fill_palette_blink_pattern_6byte(int input_index, uint output_buffer_addr)
     var CL:1 | /undefined1 | bump

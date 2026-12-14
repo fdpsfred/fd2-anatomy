@@ -14672,15 +14672,23 @@ fd2_chapter_05_init, the facing clear, cursor pan and return (tails
 merged by the compiler; the source writes every handler in full).
 
 === 00033f78 [PLATE]
-Cinematic warp: pans the camera/cursor to a tile, then plays the warp-teleport char animation onto that tile.
-Body:
-  __CHK 0x18.
-  fd2_pan_cursor_to_tile_animated(param_2 = tile_x, param_3 = tile_y).
-  fd2_animate_warp_teleport_char(param_1 = char_id, param_2 = tile_x, param_3 = tile_y, param_2 = tile_x, param_3 = tile_y).
-  return.
-Params (stack __cdecl): param_1 = char_id (runtime_char_array index of the unit being warped), param_2 = target tile_x, param_3 = target tile_y. (animate_warp_teleport_char takes both src and dst tile coords; here both are set to the same target -> "appear at target tile" semantics, no source pan.)
-Stack frame 0x18 (__CHK).
-Used by chapter event handlers / cinematic cutscenes for "char teleports onto map" segments.
+fd2_cinematic_warp_char_to_tile @ 0x33F78
+
+Chapter 30 cutscene step: a unit warps in onto a battle map tile.
+Scrolls the battle cursor to (tile_x, tile_y), then plays the warp
+animation (fd2_animate_warp_teleport_char, the same animation the
+TELEPORT spell uses) at that tile with the tile as the unit's new
+position too. Because the new position equals the animation tile,
+the warp plays its arrival sample and the unit appears there.
+
+Callers (chapter 30 event scripts only): fd2_chapter_30_init and
+fd2_chapter_event_handler_52__ch30_major_cinematic.
+
+Args (cdecl, void return):
+  char_slot -- index into data_fd2_battle_runtime_char_array_ptr of
+               the unit that warps in.
+  tile_x    -- battle map tile x of the destination.
+  tile_y    -- battle map tile y of the destination.
 
 === 00033faf [PLATE]
 fd2_set_chapter_init_done_flag @ 0x33FAF
