@@ -1030,7 +1030,7 @@ void fd2_execute_reactivate_spell_id_25(int caster_idx, int target_count,
  *
  * Shared body of the three status-inflicting spells cast by a unit:
  * SPELL_SILENCE (封咒術), SPELL_POISON_STRIKE (毒擊術) and SPELL_PARALYZE
- * (麻痹術).
+ * (麻庳術).
  *
  *   caster_idx          runtime_char index of the caster.
  *   spell_id            the spell; picks the MP cost and the animations.
