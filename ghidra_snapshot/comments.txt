@@ -13014,70 +13014,47 @@ Flow:
      then the buffer is freed.
 
 === 000301f4 [PLATE]
-fd2_load_state_from_selected_slot(void) -> void  [__cdecl]
+fd2_load_state_from_selected_slot @ 0x301f4 (1 caller)
 
-Restore game state from a user-selected slot in FD2.SAV — inverse of
-fd2_save_current_state_to_slot @ 0x30012. Called by fd2_run_chapter_intro_menu_typeB
-@ 0x2FC85 (option 2 = ロード).
+The tavern's load option: lets the player pick an FD2.SAV slot and
+restores the game state stored in it, the inverse of
+fd2_save_current_state_to_slot. Takes no arguments and returns
+nothing. Its only caller is fd2_run_chapter_intro_menu_typeB, for
+TAVERN_OPTION_LOAD.
 
-=== Flow ===
+The whole save file is read into a SAVE_FILE_SIZE heap buffer and
+decrypted with fd2_save_crypt_buffer; when FD2.SAV cannot be opened
+the buffer is filled with SAVE_SLOT_EMPTY instead, so every slot
+reads as empty. The cursor starts on slot 0 and the slot selector
+(fd2_save_slot_selector_ui, reading keys through the blinking dialog
+wait) runs again after each pick; the selector's panel is closed
+with fd2_close_intro_dialog_with_slide_out right after every pick.
+For the picked slot (left in data_fd2_ui_menu_cursor_idx):
+  - empty slot (chapter_id == SAVE_SLOT_EMPTY): nothing is shown,
+    the selector runs again;
+  - the stored chapter has no chapter-intro (town) menu
+    (data_fd2_chapter_per_chapter_category_table nonzero): the
+    tavern keeper says GAME_TEXT_LOAD_NOT_IN_SHOP and the selector
+    runs again;
+  - otherwise the slot's roster is copied over the party roster
+    buffer and its scalar fields (chapter id, member count, gold,
+    terrain HUD switch, game speed, BGM and SFX switches) are copied
+    into their globals. The portrait sprite cache is freed and
+    rebuilt from FDICON.B24 with the form_id of every roster member
+    (the cache pointer is not cleared after free; the
+    fd2_load_portrait_to_cache call for the first member allocates
+    it again), the active chapter-intro metadata entry is fetched for
+    the loaded chapter, and the tavern keeper says
+    GAME_TEXT_RECORD_LOADED. slot_result is then set to
+    MENU_SELECT_CANCELLED so the loop ends.
+Either message closes the dialog with the slide-out before the loop
+test. Esc in the selector (MENU_SELECT_CANCELLED) ends the loop
+without restoring anything. The buffer is freed on exit.
 
-  1. malloc(0x59CB)
-     fopen("FD2.SAV", "rb"); fread(pBuf, 1, 0x59CB, fp); fclose(fp)
-     fd2_save_crypt_buffer(pBuf, 0x59CB)                          // decrypt
-     (on fopen failure: memset(pBuf, 0xFF, 0x59CB) instead)
-
-  2. fd2_save_slot_selector_ui(pBuf, input_mode=1)   // 1 = poll-and-blink input
-     → current_menu_cursor_idx @ [0x53C57] = chosen slot (0..3); returns -1 on cancel.
-     fd2_close_intro_dialog_with_slide_out() is called after every selector return.
-     On cancel (-1) the loop body is skipped and the loop exits.
-
-  3. slot_base = pBuf + current_menu_cursor_idx * 0xA28 + 0x312B
-
-  4. Slot gating (slot_base[+0xA00] = chapter byte):
-       empty (== 0xFF):            silently re-prompt (no dialog, no restore).
-       per_chapter_category != 0:  show error dialog (text 0x1DF) + blink wait, re-prompt.
-       per_chapter_category == 0:  restore (story chapter), then confirm dialog (text 0x1DE).
-
-  5. Restore state from slot (mirror of save layout @ 0x30012):
-     memmove(map_terrain_buffer @ [0x53BF7], slot_base, 0xA00)     // 0xA00-byte char roster
-     current_chapter_id @ [0x53C03] = slot_base[0xA00]
-     menu_party_member_count @ [0x53BFB] = slot_base[0xA01]
-     party_total_gold @ [0x53BF3] = *(uint *)(slot_base + 0xA02)
-     tile_anim_lookup_table[0x14] @ [0x51AAB] = slot_base[0xA06]
-     game_speed_flag @ [0x53AF9] = slot_base[0xA07]
-     bgm_enabled_flag @ [0x51E61] = slot_base[0xA08]
-     sfx_enabled_flag @ [0x51E62] = slot_base[0xA09]
-
-  6. If portrait_sprite_cache @ [0x53A61] != 0: free it.
-     Reload FDICON.B24 portrait resources (per-char portrait sheets).
-     portrait_cache_count @ [0x53BDF] = 0; rebuild per-character portrait cache by
-     iterating the loaded runtime char struct's [+7] field (bPortrait_id) —
-     fd2_load_portrait_to_cache per active char (loop bound = restored member_count).
-
-  7. Per-chapter init: fd2_get_chapter_intro_metadata_entry(current_chapter_id) populates
-     chapter_intro_active_metadata_entry_ptr @ [0x54137] for the now-active chapter.
-     slot_result is forced to -1 so the do-while loop exits after this restore.
-
-  8. fd2_load_chapter_portrait(intro speaker portrait id @ [0x52659][0])
-     fd2_display_dialog_scene + fd2_paint_portrait_to_dialog_area(0)
-       + fd2_wait_for_input_dialog_with_blink(0) + fd2_close_intro_dialog_with_slide_out()
-     free(pBuf) once the loop exits.
-
-=== Globals touched (writes) ===
-
-[0x53BF7]  map_terrain_buffer            Char roster restored from slot bytes 0..0x9FF.
-[0x53C03]  current_chapter_id            Restored from slot +0xA00.
-[0x53BFB]  menu_party_member_count        Restored from slot +0xA01.
-[0x53BF3]  party_total_gold               Restored from slot +0xA02..+0xA05.
-[0x51AAB]  tile_anim_lookup_table[0x14]   Restored from slot +0xA06.
-[0x53AF9]  game_speed_flag                Restored from slot +0xA07.
-[0x51E61]  bgm_enabled_flag                Restored from slot +0xA08.
-[0x51E62]  sfx_enabled_flag                Restored from slot +0xA09.
-[0x53BDF]  portrait_cache_count           Reset to 0 before per-char cache rebuild.
-[0x54137]  chapter_intro_active_metadata_entry_ptr  Refreshed for the restored chapter.
-
-System=save_load (FD2.SAV slot → live globals + portrait-cache rebuild + chapter-meta refresh).
+The two message paths are written as two complete call sequences;
+the compiler merges their common tail, so the original pushes only
+the text page on each path and jumps into the shared rest of the
+fd2_display_dialog_scene call at 0x303FA.
 
 === 00030437 [PLATE]
 fd2_render_save_slot_grid @ 0x30437  (1 caller)

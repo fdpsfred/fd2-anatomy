@@ -2718,14 +2718,18 @@
 000301f4 | 0x243 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_load_state_from_selected_slot(void)
     var AL:1 | /byte | input_byte
     var EAX:4 | /uint | pSave_buf
+    var EAX:4 | /undefined4 | pBuf
+    var EAX:4 | /undefined4 | fp
     var EAX:4 | /uint | tmp_or_dialog
     var EAX:4 | /uint | slot_result
     var EAX:4 | /uint | tmp_or_text_id
     var EAX:4 | /uint | portrait_or_byte
     var EAX:4 | /uint | fopen_handle
-    var EBX:4 | /uint | pSlot_addr
+    var EBX:4 | /uint | slot
+    var EBX:4 | /undefined4 | i
     var ECX:4 | /uint | tmp_ecx
     var EDX:4 | /uint | tmp_edx
+    var HASH:3f99e8d224:4 | /undefined4 | text_page
 00030437 | 0x119 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_save_slot_grid(uint highlight_slot, uint surface_offset, uchar * sav_decrypted_buf)
     var DI:1 | /byte | fill_color
     var EAX:4 | /uint | chapter_id
