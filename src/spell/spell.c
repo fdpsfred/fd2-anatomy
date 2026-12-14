@@ -110,25 +110,25 @@ void fd2_spell_handler_id_8_via_targeted_blink(
 }
 
 /* ----------------------------------------------------------------
- * Full screen flash family @ 0x21396, 0x21449, 0x21462, 0x2147B
+ * fd2_spell_handler_id_4_via_full_screen_flash @ 0x21396
  *
- * Handlers of spells 4-7 (電擊術, 落雷術, 轟雷術, 神雷術): each passes its
- * own spell id to fd2_execute_offensive_full_screen_flash_spell, which
- * plays the impact and flash animations, deducts the MP and applies the
- * magic damage to every target.
+ * Handler of SPELL_SHOCK (電擊術) in data_fd2_battle_spell_handler_table:
+ * passes its spell id to fd2_execute_offensive_full_screen_flash_spell,
+ * which plays the impact and flash animations, deducts the MP and applies
+ * the magic damage to every target.
  *
  *   caster          runtime_char index of the caster.
  *   target_count    number of targets.
  *   target_indices  byte array of the targets' runtime_char indices.
  *
- * The four bodies differ only in the spell id. The compiler merged their
- * common tail: the handlers of SPELL_THUNDERBOLT (0x2145D),
- * SPELL_THUNDERCLAP (0x21476) and SPELL_DIVINE_THUNDER (0x2148F) push the
- * target array, the target count and their spell id, then jump to 0x213AA
- * in the SPELL_SHOCK handler, which pushes the caster, makes the call and
- * returns.
+ * The handlers of SPELL_THUNDERBOLT, SPELL_THUNDERCLAP and
+ * SPELL_DIVINE_THUNDER differ only in the spell id. The compiler merged
+ * their common tail: they push the target array, the target count and
+ * their spell id, then jump to 0x213AA in this function, which pushes the
+ * caster, makes the call and returns (each of them is written out in full
+ * here).
  *
- * No direct caller: reached only through entries 4-7 of
+ * No direct caller: reached only through entry 4 of
  * data_fd2_battle_spell_handler_table, which is called at 0x1541F
  * (fd2_execute_ai_offensive_spell) and 0x1D479
  * (fd2_spell_selection_menu_main).
@@ -140,6 +140,16 @@ void fd2_spell_handler_id_4_via_full_screen_flash(
         caster, SPELL_SHOCK, target_count, (uint32)target_indices);
 }
 
+/* ----------------------------------------------------------------
+ * fd2_spell_handler_id_5_via_full_screen_flash @ 0x21449
+ *
+ * Handler of SPELL_THUNDERBOLT (落雷術) in
+ * data_fd2_battle_spell_handler_table: passes its spell id to
+ * fd2_execute_offensive_full_screen_flash_spell. Parameters and callers as
+ * fd2_spell_handler_id_4_via_full_screen_flash (entry 5 of the table),
+ * whose tail at 0x213AA (push of the caster, the call, return) it
+ * jumps to (0x2145D).
+ * ---------------------------------------------------------------- */
 void fd2_spell_handler_id_5_via_full_screen_flash(
     int caster, int target_count, uint8 *target_indices)
 {
@@ -147,6 +157,16 @@ void fd2_spell_handler_id_5_via_full_screen_flash(
         caster, SPELL_THUNDERBOLT, target_count, (uint32)target_indices);
 }
 
+/* ----------------------------------------------------------------
+ * fd2_spell_handler_id_6_via_full_screen_flash @ 0x21462
+ *
+ * Handler of SPELL_THUNDERCLAP (轟雷術) in
+ * data_fd2_battle_spell_handler_table: passes its spell id to
+ * fd2_execute_offensive_full_screen_flash_spell. Parameters and callers as
+ * fd2_spell_handler_id_4_via_full_screen_flash (entry 6 of the table),
+ * whose tail at 0x213AA (push of the caster, the call, return) it
+ * jumps to (0x21476).
+ * ---------------------------------------------------------------- */
 void fd2_spell_handler_id_6_via_full_screen_flash(
     int caster, int target_count, uint8 *target_indices)
 {
@@ -154,6 +174,16 @@ void fd2_spell_handler_id_6_via_full_screen_flash(
         caster, SPELL_THUNDERCLAP, target_count, (uint32)target_indices);
 }
 
+/* ----------------------------------------------------------------
+ * fd2_spell_handler_id_7_via_full_screen_flash @ 0x2147B
+ *
+ * Handler of SPELL_DIVINE_THUNDER (神雷術) in
+ * data_fd2_battle_spell_handler_table: passes its spell id to
+ * fd2_execute_offensive_full_screen_flash_spell. Parameters and callers as
+ * fd2_spell_handler_id_4_via_full_screen_flash (entry 7 of the table),
+ * whose tail at 0x213AA (push of the caster, the call, return) it
+ * jumps to (0x2148F).
+ * ---------------------------------------------------------------- */
 void fd2_spell_handler_id_7_via_full_screen_flash(
     int caster, int target_count, uint8 *target_indices)
 {

@@ -6935,31 +6935,28 @@ Parameters as fd2_spell_handler_id_0_via_targeted_blink, whose call at
 0x2121A it jumps into (0x21391).
 
 === 00021396 [PLATE]
-spell_handler_id_4_via_full_screen_flash — dispatch thunk for spell_id=4, also the shared-tail anchor for spell ids 5/6/7 sibling thunks.
+fd2_spell_handler_id_4_via_full_screen_flash @ 0x21396
 
-Body (9 inst):
-  0x21396: PUSH 0x14
-  0x2139B: CALL __CHK
-  0x213A0: PUSH [ESP+0xc]
-  0x213A4: PUSH [ESP+0xc]
-  0x213A8: PUSH 0x4                          // spell_id literal = 4
-  0x213AA: PUSH [ESP+0x10]                   // caster_unit_id  ← ALT-ENTRY LABEL (siblings JMP here)
-  0x213AE: CALL fd2_execute_offensive_full_screen_flash_spell @ 0x213B7
-  0x213B3: ADD ESP, 0x10
-  0x213B6: RET
+Handler of SPELL_SHOCK (電擊術) in data_fd2_battle_spell_handler_table:
+passes its spell id to fd2_execute_offensive_full_screen_flash_spell,
+which plays the impact and flash animations, deducts the MP and applies
+the magic damage to every target.
 
-Multi-entry / shared-tail pattern (mirrors the blink-overlay family @ 0x21206):
-  id 5 → fd2_spell_handler_id_5_via_full_screen_flash @ 0x21449 → PUSH 0x14 + CHK + 2 PUSHes + PUSH 0x5 + JMP 0x213AA
-  id 6 → fd2_spell_handler_id_6_via_full_screen_flash @ 0x21462 → ... PUSH 0x6 + JMP 0x213AA
-  id 7 → fd2_spell_handler_id_7_via_full_screen_flash @ 0x2147B → ... PUSH 0x7 + JMP 0x213AA
-  All 4 entries (0x21396 + 3 siblings) share the {PUSH caster + CALL 0x213B7 + cleanup + RET} tail.
+  caster          runtime_char index of the caster.
+  target_count    number of targets.
+  target_indices  byte array of the targets' runtime_char indices.
 
-Hardcoded spell_id=4; uses the full-screen-flash animation variant (vs blink-overlay used by id 0..3). Worker = fd2_execute_offensive_full_screen_flash_spell @ 0x213B7.
+The handlers of SPELL_THUNDERBOLT, SPELL_THUNDERCLAP and
+SPELL_DIVINE_THUNDER differ only in the spell id. The compiler merged
+their common tail: they push the target array, the target count and
+their spell id, then jump to 0x213AA in this function, which pushes the
+caster, makes the call and returns (each of them is written out in full
+here).
 
-Xref: 0x51D11 [DATA] = spell dispatch table @ 0x51D01 + 0x10 (entry index 4).
-
-Params: caster_unit_id, num_targets, target_id_array (byte[]).
-System=battle (spell dispatch with shared-tail).
+No direct caller: reached only through entry 4 of
+data_fd2_battle_spell_handler_table, which is called at 0x1541F
+(fd2_execute_ai_offensive_spell) and 0x1D479
+(fd2_spell_selection_menu_main).
 
 === 000213b7 [PLATE]
 fd2_execute_offensive_full_screen_flash_spell @ 0x213B7  (1 caller)
@@ -6993,46 +6990,34 @@ SPELL_THUNDERCLAP and SPELL_DIVINE_THUNDER jump into after pushing their
 own spell id.
 
 === 00021449 [PLATE]
-spell_handler_id_5_via_full_screen_flash — dispatch entry for spell_id=5, body shares the tail of 0x21396.
+fd2_spell_handler_id_5_via_full_screen_flash @ 0x21449
 
-Body (6 inst, 0x21449..0x2145D):
-  PUSH 0x14; CALL __CHK; PUSH [ESP+0xc]; PUSH [ESP+0xc]; PUSH 0x5; JMP 0x213AA
-
-The JMP lands in fd2_spell_handler_id_4_via_full_screen_flash's tail (PUSH caster + CALL fd2_execute_offensive_full_screen_flash_spell @ 0x213B7 + ADD ESP, 0x10 + RET). Net effect:
-  fd2_execute_offensive_full_screen_flash_spell(caster_unit_id, 5, num_targets, target_id_array);
-
-See fd2_spell_handler_id_4_via_full_screen_flash @ 0x21396 plate for shared-tail anchor and full sibling list (ids 4/5/6/7).
-
-Xref: 0x51D15 [DATA] = spell dispatch table @ 0x51D01 + 0x14 (entry index 5).
-
-Params: caster_unit_id, num_targets, target_id_array.
-System=battle (spell dispatch with shared-tail).
+Handler of SPELL_THUNDERBOLT (落雷術) in
+data_fd2_battle_spell_handler_table: passes its spell id to
+fd2_execute_offensive_full_screen_flash_spell. Parameters and callers as
+fd2_spell_handler_id_4_via_full_screen_flash (entry 5 of the table),
+whose tail at 0x213AA (push of the caster, the call, return) it
+jumps to (0x2145D).
 
 === 00021462 [PLATE]
-spell_handler_id_6_via_full_screen_flash — dispatch entry for spell_id=6, body shares the tail of 0x21396.
+fd2_spell_handler_id_6_via_full_screen_flash @ 0x21462
 
-Body (6 inst, 0x21462..0x21476):
-  PUSH 0x14; CALL __CHK; PUSH [ESP+0xc]; PUSH [ESP+0xc]; PUSH 0x6; JMP 0x213AA
-
-See fd2_spell_handler_id_4_via_full_screen_flash @ 0x21396 plate for shared-tail anchor and full sibling list. Net effect: fd2_execute_offensive_full_screen_flash_spell(caster_unit_id, 6, num_targets, target_id_array).
-
-Xref: 0x51D19 [DATA] = spell dispatch table entry index 6.
-
-Params: caster_unit_id, num_targets, target_id_array.
-System=battle (spell dispatch with shared-tail).
+Handler of SPELL_THUNDERCLAP (轟雷術) in
+data_fd2_battle_spell_handler_table: passes its spell id to
+fd2_execute_offensive_full_screen_flash_spell. Parameters and callers as
+fd2_spell_handler_id_4_via_full_screen_flash (entry 6 of the table),
+whose tail at 0x213AA (push of the caster, the call, return) it
+jumps to (0x21476).
 
 === 0002147b [PLATE]
-spell_handler_id_7_via_full_screen_flash — dispatch entry for spell_id=7, body shares the tail of 0x21396.
+fd2_spell_handler_id_7_via_full_screen_flash @ 0x2147B
 
-Body (6 inst, 0x2147B..0x2148F):
-  PUSH 0x14; CALL __CHK; PUSH [ESP+0xc]; PUSH [ESP+0xc]; PUSH 0x7; JMP 0x213AA
-
-See fd2_spell_handler_id_4_via_full_screen_flash @ 0x21396 plate for shared-tail anchor and full sibling list. Net effect: fd2_execute_offensive_full_screen_flash_spell(caster_unit_id, 7, num_targets, target_id_array).
-
-Xref: 0x51D1D [DATA] = spell dispatch table entry index 7.
-
-Params: caster_unit_id, num_targets, target_id_array.
-System=battle (spell dispatch with shared-tail).
+Handler of SPELL_DIVINE_THUNDER (神雷術) in
+data_fd2_battle_spell_handler_table: passes its spell id to
+fd2_execute_offensive_full_screen_flash_spell. Parameters and callers as
+fd2_spell_handler_id_4_via_full_screen_flash (entry 7 of the table),
+whose tail at 0x213AA (push of the caster, the call, return) it
+jumps to (0x2148F).
 
 === 00021494 [PLATE]
 fd2_spell_handler_id_8_via_targeted_blink @ 0x21494
