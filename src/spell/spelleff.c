@@ -1026,32 +1026,40 @@ void fd2_execute_reactivate_spell_id_25(int caster_idx, int target_count,
 
 
 /* ----------------------------------------------------------------
- * fd2_cast_status_inflict_spell_wrapper @ 0x22CDA  (1 caller)
+ * fd2_cast_status_inflict_spell_wrapper @ 0x22CDA
  *
- * Thin wrapper for status-effect (inflict) spells. Resets the AoE/fx
- * queue index, deducts the caster's MP for the spell, then delegates to
- * the worker fd2_cast_status_inflict_spell @ 0x22D1B and returns. Unlike
- * the sister wrapper fd2_apply_status_effect_with_anim @ 0x22AA8 there is
- * no post-delegate animate tail here -- the worker itself handles the
- * projectile pass (its body tail at 0x22A7B re-enters the shared pass).
+ * Shared body of the three status-inflicting spells cast by a unit:
+ * SPELL_SILENCE (封咒術), SPELL_POISON_STRIKE (毒擊術) and SPELL_PARALYZE
+ * (麻痹術).
  *
- * The 4th param is the target-id byte-array pointer and the 5th is the
- * byte offset of the status turn counter in runtime_char; both are
- * forwarded verbatim to the worker.
- * Ghidra mislabels the 4th formal as caster_idx; it is the target array
- * pointer per the sole caller (asm 0x22CDA..0x22D1A, RET).
+ *   caster_idx          runtime_char index of the caster.
+ *   spell_id            the spell; picks the MP cost and the animations.
+ *   target_count        number of targets.
+ *   target_idx_array    address of the byte array of target runtime_char
+ *                       indices.
+ *   status_byte_offset  offset inside runtime_char of the turn counter of
+ *                       the status to inflict
+ *                       (offsetof(runtime_char, status_turns) + STATUS_SILENCE,
+ *                       + STATUS_POISON or + STATUS_PARALYSIS).
  *
- * Sole caller: fd2_cast_spell_16_dispatch @ 0x22BE1 (spell id 0x16);
- * the sibling thunks for ids 0x1A/0x1B also reach it through that caller.
+ * Empties the effect queue, deducts the spell's MP from the caster (no
+ * check that the caster has enough), and lets
+ * fd2_cast_status_inflict_spell animate and try to inflict the status on
+ * the targets; that function also plays the queued results, so nothing
+ * follows the call here. All parameters are only forwarded.
+ *
+ * Caller: fd2_cast_spell_16_dispatch, whose call is shared by
+ * fd2_cast_spell_1a_dispatch and fd2_cast_spell_1b_dispatch in the
+ * original (they jump into it at 0x22BF7).
  * ---------------------------------------------------------------- */
-void fd2_cast_status_inflict_spell_wrapper(int caster_idx,
-    int status_spell_id, int target_count,
-    int p_target_array, int status_byte_offset)
+void fd2_cast_status_inflict_spell_wrapper(uint32 caster_idx,
+    uint32 /* enum spell_id */ spell_id, uint32 target_count,
+    uint32 target_idx_array, uint32 status_byte_offset)
 {
     data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;
-    fd2_deduct_caster_mp(caster_idx, status_spell_id);
-    fd2_cast_status_inflict_spell(caster_idx, status_spell_id,
-        target_count, p_target_array, status_byte_offset);
+    fd2_deduct_caster_mp(caster_idx, spell_id);
+    fd2_cast_status_inflict_spell(caster_idx, spell_id,
+        target_count, target_idx_array, status_byte_offset);
 }
 
 

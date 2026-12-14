@@ -465,7 +465,7 @@ void fd2_cast_spell_15_dispatch(
  * fd2_cast_status_inflict_spell_wrapper with status byte offset 0x27. In the original
  * binary this body also hosts the {push caster + call worker + cleanup} shared
  * tail (@ 0x22BF7) that the 0x1A and 0x1B siblings jump into after pushing
- * their own spell/effect ids. Distinct from the 0x14/0x15 status-cure family,
+ * their own spell ids and status byte offsets. Distinct from the 0x14/0x15 status-cure family,
  * which uses a different worker (0x22AA8). */
 void fd2_cast_spell_16_dispatch(
     int caster, int n_tgt, uint8 *tgt_arr)
