@@ -265,10 +265,12 @@ void fd2_battle_reset_tile_transient_state(uint32 tile_map)
  *
  * Write the current game-state globals into a user-selected slot of
  * FD2.SAV, with checksum and crypto-buffer transform. __cdecl, one
- * arg: prompt_flag (1 = explicit save menu, 0 = battle-chapter auto
- * save) forwarded as the slot-selector's "save mode". void return.
- * Called by fd2_run_chapter_intro_menu_typeB(1) and
- * fd2_chapter_transition_menu(0).
+ * arg: use_dialog_blink_wait, whose low byte is passed on as the slot
+ * selector's key-reading mode (0x30090): 0 makes the selector read keys
+ * itself with INT 16h, non-zero makes it wait through
+ * fd2_wait_for_input_dialog_with_blink. void return. Called by
+ * fd2_run_chapter_intro_menu_typeB with 1 (0x2FD92 pushes EAX, which
+ * is 1 there) and by fd2_chapter_transition_menu with 0 (0x2CCB4).
  *
  * Flow:
  *   1. malloc(0x59CB); read FD2.SAV ("rb"): on fopen failure fill the
@@ -293,7 +295,7 @@ void fd2_battle_reset_tile_transient_state(uint32 tile_map)
  * leaves the user's chosen slot there, so each iteration writes the
  * slot the selector last navigated to.
  * ---------------------------------------------------------------- */
-void fd2_save_current_state_to_slot(uint32 prompt_flag)
+void fd2_save_current_state_to_slot(uint32 use_dialog_blink_wait)
 {
     uint8 *pBuf;
     FILE *fp;
@@ -314,7 +316,7 @@ void fd2_save_current_state_to_slot(uint32 prompt_flag)
     data_fd2_ui_menu_cursor_idx = 0;
     do {
         slot_result = (uint32)fd2_save_slot_selector_ui((uint32)pBuf,
-                                                        prompt_flag & 0xff);
+                                                        use_dialog_blink_wait & 0xff);
         if (slot_result != MENU_SELECT_CANCELLED) {
             slot_base = (save_slot_record *)(pBuf + data_fd2_ui_menu_cursor_idx * SAVE_SLOT_SIZE + SAVE_SLOT_AREA_OFFSET);
             memmove((void *)slot_base->roster,
@@ -471,36 +473,51 @@ void fd2_load_state_from_selected_slot(void)
 /* ----------------------------------------------------------------
  * fd2_save_slot_selector_ui @ 0x30550 (3 callers)
  *
- * 4-slot save-file picker UI. __cdecl, two args:
- *   sav_decrypted_buf = plaintext FD2.SAV image (forwarded to the
- *                       grid renderer for per-slot summaries),
- *   manual_mode       = 0 -> read keys via direct BIOS int 16h;
- *                       nonzero -> poll-and-blink input helper.
- * Returns 1 on commit (chosen slot left in data_fd2_ui_menu_cursor_idx,
- * 0..3) and -1 on cancel.
+ * The four-slot save / load picker. __cdecl, two arguments:
+ *   sav_decrypted_buf      the decrypted FD2.SAV image; only passed on to
+ *                          fd2_render_save_slot_grid, which reads each
+ *                          slot's chapter byte from it.
+ *   use_dialog_blink_wait  how keys are read. 0: this function reads
+ *                          them itself with INT 16h AH=10h (keypad Enter
+ *                          and Insert become Enter, Delete becomes Esc).
+ *                          Non-zero: fd2_wait_for_input_dialog_with_blink(0)
+ *                          reads them, which keeps the speaker portrait
+ *                          blinking and draws no prompt arrow.
+ * The title menu's continue (fd2_main_menu_dispatcher, 0x26016) and the
+ * town menu's save (fd2_save_current_state_to_slot called with 0) pass 0;
+ * the chapter intro menu's save and load pass 1 (0x2FD92, 0x30271).
  *
- * Allocates 3 x 64000-byte workspace buffers, snapshots the live VGA
- * framebuffer (0xA0000) into b, clones it to c, blits the panel-header
- * sprite into c, paints the initial slot grid into c, then reveals the
- * panel with a 6-frame slide-down. After setup it runs an Up/Down
- * navigation loop until the user commits or cancels.
+ * Returns MENU_SELECT_CONFIRMED on Enter or Space, with the chosen slot
+ * (0..SAVE_SLOT_COUNT - 1) left in data_fd2_ui_menu_cursor_idx, and
+ * MENU_SELECT_CANCELLED on Esc. The cursor starts wherever the caller
+ * left data_fd2_ui_menu_cursor_idx.
  *
- * The workspace buffers a/b/c are NOT freed here — the caller frees
- * them via fd2_close_intro_dialog_with_slide_out (same 3-buffer state).
+ * Opening: allocates the three SCREEN_SIZE slide buffers, snapshots the
+ * screen into data_fd2_ui_slide_bg_snapshot_buf_ptr, copies it to
+ * data_fd2_ui_slide_composed_target_buf_ptr, draws the panel frame
+ * sprite (atlas offset-table entry at +0x46) and the slot rows into that
+ * copy, plays COMMON_SFX_PANEL_SLIDE_IN and slides the panel in over six
+ * frames (frames 5 down to 0, top row frame * 13 + 0x70).
  *
- * Callers: fd2_main_menu_dispatcher @ 0x25EBB,
- *          fd2_save_current_state_to_slot    @ 0x30012,
- *          fd2_load_state_from_selected_slot @ 0x301F4.
+ * Loop: Down / Up move the cursor unless it is on the last / first slot,
+ * play COMMON_SFX_SELECT and redraw the rows straight onto SCREEN_BASE
+ * (the composed copy is not updated). Other keys are ignored.
  *
- * NOTE: the binary tail-JMPs into a shared epilogue at 0x2D3F8 that
- * does MOV EAX,ESI / POP EBP,EDI,ESI,EBX / RET; ESI holds the result,
- * so this is functionally identical to "return result;".
+ * The three slide buffers are not freed here; the caller's
+ * fd2_close_intro_dialog_with_slide_out slides the panel out with them
+ * and frees them.
+ *
+ * The original has no epilogue of its own: on leaving the loop it JMPs
+ * (0x3072A) into the shared tail of fd2_load_chapter_shop_item_ids at
+ * 0x2D3F8 (MOV EAX,ESI / POP EBP,EDI,ESI,EBX / RET), which is in another
+ * source file here, so this function returns normally.
  * ---------------------------------------------------------------- */
-int /* enum menu_select_result */ fd2_save_slot_selector_ui(uint32 sav_decrypted_buf, uint32 manual_mode)
+int /* enum menu_select_result */ fd2_save_slot_selector_ui(uint32 sav_decrypted_buf, uint32 use_dialog_blink_wait)
 {
     uint32 scancode;
-    int32  intro_iter;
+    int32  frame;
     int    result;
+    uint32 panel_sprite;
 
     result = MENU_SELECT_PENDING;
     data_fd2_ui_slide_anim_accumulator_buf_ptr = (uint8 *)malloc(SCREEN_SIZE);
@@ -510,23 +527,30 @@ int /* enum menu_select_result */ fd2_save_slot_selector_ui(uint32 sav_decrypted
             (void *)SCREEN_BASE, SCREEN_SIZE);
     memmove((void *)data_fd2_ui_slide_composed_target_buf_ptr,
             (void *)data_fd2_ui_slide_bg_snapshot_buf_ptr, SCREEN_SIZE);
+    /* Kept in a local: the original computes the sprite address before
+       pushing the pitch argument (0x305CF-0x305DC); written inline in
+       the call, the pitch is pushed first. */
+    panel_sprite = (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr +
+        *(int32 *)(data_fd2_ui_menu_screen_sprite_atlas_buf_ptr + 0x46);
     fd2_dialog_sprite_blit_normal(
         (uint32)data_fd2_ui_slide_composed_target_buf_ptr + PIXEL_ADDR(0, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x70),
-        (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr +
-            *(uint32 *)(data_fd2_ui_menu_screen_sprite_atlas_buf_ptr + 0x46),
-        SCREEN_PITCH);
+        panel_sprite, SCREEN_PITCH);
     fd2_render_save_slot_grid(data_fd2_ui_menu_cursor_idx,
                               (uint32)data_fd2_ui_slide_composed_target_buf_ptr,
                               (uint8 *)sav_decrypted_buf);
     fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_PANEL_SLIDE_IN, 1);
-    for (intro_iter = DIALOG_SLIDE_OUT_FRAME_END - 1; intro_iter >= 0; intro_iter--) {
-        fd2_slide_panel_down_step((uint32)(intro_iter * DIALOG_SLIDE_ROWS_PER_FRAME + DIALOG_FRAME_BOTTOM_ROW),
+    for (frame = DIALOG_SLIDE_OUT_FRAME_END - 1; frame >= 0; frame--) {
+        fd2_slide_panel_down_step((uint32)(frame * DIALOG_SLIDE_ROWS_PER_FRAME + DIALOG_FRAME_BOTTOM_ROW),
                                   (uint32)data_fd2_ui_slide_anim_accumulator_buf_ptr,
                                   (uint32)data_fd2_ui_slide_composed_target_buf_ptr);
     }
 
     do {
-        if (manual_mode == 0) {
+        /* The helper path is written first: the original tests it first
+           and jumps over it to the INT 16h read (0x3063E-0x3064C). */
+        if (use_dialog_blink_wait != 0) {
+            scancode = fd2_wait_for_input_dialog_with_blink(0);
+        } else {
 #ifdef FD2_REPLAY
             fd2_replay_pump();   /* non-polling read: ensure a scripted key is ready */
 #endif
@@ -541,8 +565,6 @@ int /* enum menu_select_result */ fd2_save_slot_selector_ui(uint32 sav_decrypted
                 data_fd2_input_key_input_mode = SCANCODE_ESC;
             }
             scancode = (uint32)data_fd2_input_key_input_mode;
-        } else {
-            scancode = (uint32)(uint8)fd2_wait_for_input_dialog_with_blink(0);
         }
 
         if (scancode == SCANCODE_DOWN && data_fd2_ui_menu_cursor_idx != SAVE_SLOT_COUNT - 1) {

@@ -141,8 +141,8 @@ uint32 fd2_save_compute_checksum(uint32 buf, uint32 size);
 void fd2_save_runtime_char_to_template(void);
 void fd2_save_crypt_buffer(uint32 buf, uint32 size);
 #pragma aux fd2_save_crypt_buffer modify [eax ebx ecx edx];
-int /* enum menu_select_result */ fd2_save_slot_selector_ui(uint32 buf, uint32 mode);
-void fd2_save_current_state_to_slot(uint32 prompt_flag);
+int /* enum menu_select_result */ fd2_save_slot_selector_ui(uint32 sav_decrypted_buf, uint32 use_dialog_blink_wait);
+void fd2_save_current_state_to_slot(uint32 use_dialog_blink_wait);
 void fd2_load_state_from_selected_slot(void);
 
 #endif /* SAVE_H */
