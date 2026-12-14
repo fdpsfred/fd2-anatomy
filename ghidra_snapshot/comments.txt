@@ -16513,18 +16513,28 @@ Stack frame 0x28 (__CHK). No params.
 Class-3 shared tail consumer: borrows cinematic + 2nd dialog from fd2_chapter_event_handler_42 @ 0x359FF (alt_37).
 
 === 00035b6b [PLATE]
-Chapter event handler idx 0x47 @ table 0x51B91.  LIVE (ch28) -- reached via the
-FDFIELD kill-drop path (not a turn-event/tile-step hook; hook-only scans
-mislabeled it unref/cut): ch28 char_spawn_records[0..1] = the mech squad
-(機甲隊長, enemy_data 48, char_id 0x74, lv33, x2) each carry pickup_kind=2
-param=0x47, so each mech's death dispatches consequence[0x47](killer_idx).
+fd2_chapter_event_handler_47__ch28_mech_defeat_seq @ 0x35B6B
+  (0 direct callers; dispatch table @ 0x51B91, entry @ 0x51CAD)
 
-State machine gated on tile_event_consumed_flags[0x13] (2-mech-kill sequence):
-  first kill: flag==0 -> body skipped, flag advances to 1 (priming)
-  second+ kill: flag!=0 -> dialog page 2 + fd2_kill_runtime_chars_from_index_to_end(0x14)
-    (clear the remaining mech squad from slot 0x14)
-  always: tile_event_consumed_flags[0x13]++
-Stack frame 0x28 (__CHK). arg = killer_idx (unused by body).
+Entry 0x47 of data_fd2_chapter_event_handler_table. Chapter 28 reaches
+it through a kill drop: the chapter's first two char spawn records are
+the two MECH_CAPTAINs (enemy_data 48, char_id 0x74), each with drop kind
+DROP_EVENT and param 0x47, so fd2_process_battle_drop_entries calls this
+handler each time one of them dies. The handler does not read its
+argument.
+
+Byte 0x13 of the tile-event flags block counts these deaths. When the
+first captain dies the count is still 0 and the handler only raises it
+to 1. When the second one dies it shows dialog page 2 (the captain's
+"control system shutting down" line) and sets every runtime_char from
+slot 0x14 to the end to 0 HP. Chapter 28 starts with 20 party slots, so
+slot 0x14 is the first enemy and the whole enemy force falls. The count
+is raised by 1 on both paths.
+
+The count is a byte: the original tests it with CMP byte ptr [EAX+0x13],0
+(0x35B7A) and raises it with INC byte ptr [EAX+0x13] (0x35BB6). The test
+is written as a plain truth test because that form gives the byte CMP;
+"!= 0" gives MOVZX and TEST, with the same result.
 
 === 00035bba [PLATE]
 fd2_kill_runtime_chars_from_index_to_end @ 0x35BBA (4 callers)
