@@ -747,57 +747,57 @@ void fd2_chapter_event_handler_3f__ch27_portrait_cutscene(uint32 event_arg)
 
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_40__ch27_mech_defeat_seq @ 0x358EA
- *   (0 direct callers)
+ *   (0 direct callers; dispatch table @ 0x51B91, entry @ 0x51C91)
  *
- * LIVE (ch27) -- reached via the FDFIELD kill-drop path (not a turn-event /
- * tile-step hook, which is why earlier hook-only scans mislabeled it unref/cut).
- * ch27 char_spawn_records[8..10] = the mech squad (機甲隊長, enemy_data 48,
- * char_id 0x74, lv32, x3) each carry pickup_kind=2 param=0x40, so each mech's
- * death dispatches consequence[0x40] (table entry @ 0x51C91). Category:
- * multi-stage state-machine mutator that advances and dispatches on
- * tile_event_consumed_flags[0x10]. Dispatch-table signature is 1-arg cdecl
- * (void fn(uint event_arg)); this handler does not read the arg.
+ * Entry 0x40 of data_fd2_chapter_event_handler_table. Chapter 27 reaches
+ * it through a kill drop: char spawn records 8-10 of the chapter are the
+ * three mech captains (UNIT_MECH_CAPTAIN, level 32), each with drop kind
+ * DROP_EVENT and param 0x40, so fd2_process_battle_drop_entries calls this
+ * handler each time one of them dies. Like every entry of the table it
+ * takes one cdecl argument; this handler does not read it.
  *
- * The stage byte is read zero-extended (binary MOVZX EAX, byte ptr [flags+0x10]):
- *   stage 1: show dialog page 1, then three white-flash spawn cutscenes at
- *            tiles (9, 0x2C)/spawn group 3, (0, 9)/spawn group 4,
- *            (0x11, 9)/spawn group 5, then flip
- *            data_fd2_battle_anim_phase to 1.
- *   stage 2: show dialog page 2, then mass-kill every runtime_char slot from
- *            index 0x10 to the end.
- *   any other value (0, 3+): no-op besides the advance.
- * In every case the stage byte is then incremented by 1 (8-bit, INC byte ptr) so
- * consecutive calls dispatch in order.
+ * Byte 0x10 of the tile-event flags block counts these deaths. The
+ * handler reads the count before raising it:
+ *   1 (second captain): show dialog page 1, play three white-flash spawn
+ *     cutscenes (tile (9, 0x2C) for spawn group 3, (0, 9) for group 4,
+ *     (0x11, 9) for group 5), then set data_fd2_battle_cursor_overlay_mode
+ *     to CURSOR_OVERLAY_CURSOR_ONLY.
+ *   2 (third captain): show dialog page 2 and set every runtime_char from
+ *     slot 0x10 to the end to 0 HP. Chapter 27 starts with 16 party slots,
+ *     so slot 0x10 is the first enemy and the whole enemy force falls.
+ *   any other value (the first captain, count 0): nothing.
+ * The count is then raised by 1 on every path (INC byte ptr [EAX+0x10] at
+ * 0x35997).
  *
- * In the binary the final "advance and return" is a Class-3 shared tail at
- * 0x35992 (MOV EAX,[flags_ptr]; INC byte [EAX+0x10]; RET): both of this handler's
- * own non-stage-1/2 exits JMP to it, and fd2_chapter_event_handler_4a (ch29 dyn
- * turn event) tail-JMPs into it to borrow the same advance. That tail-merge is a
- * binary size optimisation; the functionally-exact source for this handler is the
- * if/else-if dispatch followed by the unconditional byte increment.
+ * In the original the count-1 path ends with JMP 0x35992 (0x3595B), a count
+ * other than 1 or 2 jumps there with JNZ (0x35960), and the count-2 path
+ * falls through into it at 0x35992 (MOV EAX,[0x53AD5]; INC byte ptr
+ * [EAX+0x10]; RET). fd2_chapter_event_handler_4a__ch29_dyn_turn_event also
+ * jumps into that tail (0x35C5E, 0x35C74) because its own ending is the same
+ * increment; the compiler shares the identical tail.
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_40__ch27_mech_defeat_seq(uint32 event_arg)
 {
-    uint8 stage;
+    int defeat_count;   /* int, not uint8: the original loads it with MOVZX EAX,byte ptr [EAX+0x10]
+                           (0x358F9); a uint8 local gives MOV AL / MOVZX EAX,AL */
 
     (void)event_arg;
 
-    stage = *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x10);
-    if (stage == 1) {
+    defeat_count = data_fd2_field_map_tile_event_consumed_flags_ptr[0x10];
+    if (defeat_count == 1) {
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 1, SCREEN_BASE, SCREEN_PITCH,
                                  DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         fd2_cinematic_chapter_portrait_dump_with_white_flash(9, 0x2C, 3);
         fd2_cinematic_chapter_portrait_dump_with_white_flash(0, 9, 4);
         fd2_cinematic_chapter_portrait_dump_with_white_flash(0x11, 9, 5);
         data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
-    } else if (stage == 2) {
+    } else if (defeat_count == 2) {
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 2, SCREEN_BASE, SCREEN_PITCH,
                                  DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         fd2_kill_runtime_chars_from_index_to_end(0x10);
     }
 
-    *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x10) =
-        (uint8)(*(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x10) + 1);
+    data_fd2_field_map_tile_event_consumed_flags_ptr[0x10]++;
 }
 
 /* ----------------------------------------------------------------
@@ -1125,53 +1125,46 @@ void fd2_chapter_event_handler_49__ch29_dragon_down_1(uint32 event_arg)
 
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_4a__ch29_dyn_turn_event @ 0x35C32
- *   (1 caller: dispatch table @ 0x51B91, entry @ 0x51CB9)
+ *   (0 direct callers; dispatch table @ 0x51B91, entry @ 0x51CB9)
  *
- * Invoked via per-event handler table @ 0x51B91, dispatch idx 0x4A. Triggered
- * in chapter 29 at turn-event slot 0 (turn=0xFF sentinel). Category: per-stage
- * state-machine mutator with conditional turn-event scheduler. Dispatch-table
- * signature is 1-arg cdecl (void fn(uint event_arg)); this handler does not read
- * the arg.
+ * Entry 0x4A of data_fd2_chapter_event_handler_table. Chapter 29 holds it in
+ * turn_events[0] with phase TEAM_ENEMY and turn 0xFF, so it stays idle until
+ * fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger sets byte 0x10 of
+ * the tile-event flags block to 4 and writes the current turn into that turn
+ * byte; fd2_fire_chapter_turn_events_for_phase then calls it in the enemy
+ * phase. Like every entry of the table it takes one cdecl argument; this
+ * handler does not read it.
  *
- * Effect: ch29 8-stage spawn cinematic. The stage counter lives in
- * tile_event_consumed_flags[0x10] (read zero-extended via MOVZX). Each call shows
- * one white-flash spawn cutscene at the fixed tile (0xA, 0x1D) whose spawn group
- * is the current stage value, so stages 0..7 spawn groups 0..7 in turn. While
- * the stage is not yet the final one (stage != 7), it arms the next turn-event one player turn ahead by writing turn_counter + 1 into the
- * turn-event hook table at tile_event_data_table[+3] (hook entry 0's turn byte);
- * on the final stage that scheduling is skipped so the rotation stops. In every
- * case the stage byte is then incremented by 1 (8-bit INC byte ptr) so
- * consecutive calls advance through the stages in order.
+ * Byte 0x10 holds the spawn group to bring in next. Each call plays one
+ * white-flash spawn cutscene at tile (0xA, 0x1D) for that group. Unless the
+ * group is 7, the last one, it then sets turn_events[0].turn to the next
+ * turn so the handler runs again in the next enemy phase. Finally the group
+ * is raised by 1 (INC byte ptr [EAX+0x10] at 0x35997). Starting from 4, the
+ * chapter brings in spawn groups 4, 5, 6 and 7, one group per turn.
  *
- * The turn counter is read as a single byte and incremented in 8-bit before the
- * byte store (MOV DL,[turn_counter] / INC DL / MOV [data_table+3],DL); the
- * (uint8) truncation on store reproduces that 8-bit arithmetic exactly.
+ * The original reads only the low byte of the turn counter and adds 1 in
+ * 8 bits (MOV DL,[0x53BEF] / INC DL at 0x35C64-0x35C6A), which the (uint8)
+ * cast of the byte store reproduces.
  *
- * In the binary the final "advance and return" is reached by JMP into the
- * Class-3 shared tail at 0x35992 (MOV EAX,[consumed_flags_ptr]; INC byte
- * [EAX+0x10]; RET) hosted in fd2_chapter_event_handler_40__ch27_mech_defeat_seq
- * @ 0x358EA: both branches of this handler tail-JMP there to borrow that
- * function's stage-advance tail instead of emitting their own. That tail-merge is
- * a binary size optimisation; the functionally-exact source is the conditional
- * scheduler below followed by the unconditional byte increment. Stack frame 0x10
- * (__CHK) is the Watcom stack-probe prologue and carries no source-level
- * semantics.
+ * In the original both exits (JZ at 0x35C5E for group 7, JMP at 0x35C74
+ * after scheduling) jump into the increment tail of
+ * fd2_chapter_event_handler_40__ch27_mech_defeat_seq at 0x35992
+ * (MOV EAX,[0x53AD5]; INC byte ptr [EAX+0x10]; RET): the compiler shares the
+ * identical tail.
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_4a__ch29_dyn_turn_event(uint32 event_arg)
 {
     (void)event_arg;
 
     fd2_cinematic_chapter_portrait_dump_with_white_flash(
-        0xA, 0x1D,
-        (uint32)*(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x10));
+        0xA, 0x1D, (uint32)data_fd2_field_map_tile_event_consumed_flags_ptr[0x10]);
 
-    if (*(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x10) != 7) {
+    if (data_fd2_field_map_tile_event_consumed_flags_ptr[0x10] != 7) {
         data_fd2_tile_event_data_table_ptr->turn_events[0].turn =
             (uint8)(data_fd2_battle_turn_counter + 1);
     }
 
-    *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x10) =
-        (uint8)(*(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x10) + 1);
+    data_fd2_field_map_tile_event_consumed_flags_ptr[0x10]++;
 }
 
 /* ----------------------------------------------------------------
