@@ -16340,25 +16340,39 @@ First-time only (tile_event_consumed_flags[0xC] == 0): load the stepping char's 
 The former '_pickup' name was INVERTED: the handler CONSUMES item 0xD0 and recruits a character; it does not pick anything up. It also collided with the genuine ch26 item-pickup handler 0x3A. Same permanent-recruit mechanism as handler_32 (莎拉/Sara). flags[0xC] is the binary 渥德-recruited flag read by fd2_chapter_26_end. Stack frame 0x30 (__CHK).
 
 === 00035822 [PLATE]
-Chapter portrait cinematic with white-flash transition. Pans the cursor/window to the target tile, swaps the portrait set, then plays a brief pure-white screen flash (palette +0xFF -> +0) to mask the portrait change. Used by chapter init paths and chapter event handlers to play portrait reveals.
+fd2_cinematic_chapter_portrait_dump_with_white_flash @ 0x35822
+  (16 call sites in 11 functions: fd2_chapter_28_init, fd2_chapter_29_init,
+   chapter event handlers 34/3f/40/42/44/46/48/4a, and the forwarding
+   wrapper above)
 
-Parameters (stack __cdecl, 3 args): param_1 = target_tile_x, param_2 = target_tile_y, param_3 = portrait-set / race selector (low byte). void return.
+Spawn cutscene with a white flash: pans the battle view so its window
+origin reaches (target_origin_x, target_origin_y), creates the battlefield
+characters of one spawn group, then flashes the whole palette white and
+back before redrawing the battlefield with the new characters on it.
 
-Despite older naming, param_3 is NOT a chapter number: it is forwarded (MOVZX low byte, param_3 & 0xFF) to fd2_load_chapter_portraits_and_dump_tmp as its target_race_id -- the race/portrait-group byte that picks which chars in the current chapter's portrait set get (re)loaded. Callers pass small group indices (portrait-pair ids 0/1,2/3,... or group ids 1..5), never chapter ids 1..30.
+Parameters:
+  target_origin_x, target_origin_y -- tile coordinates the view window origin
+      pans to; passed through unchanged to fd2_pan_cursor_and_window.
+  spawn_group -- only its low byte is used (MOVZX at 0x3583C). It is handed
+      to fd2_load_chapter_portraits_and_dump_tmp, which creates every
+      character whose spawn record has this spawn_group. Callers pass small
+      group numbers (0..8), not chapter numbers.
 
-Sequence:
-  fd2_pan_cursor_and_window(param_1, param_2)
-  fd2_load_chapter_portraits_and_dump_tmp(param_3 & 0xFF)
-  delay(300)                            -- hold the new portrait
-  fd2_set_vga_palette_range_with_add(0, 0xFF, 0xFF)   -- +0xFF on every entry = pure white flash
-  delay(200)                            -- white screen
-  fd2_set_vga_palette_range_with_add(0, 0xFF, 0)      -- restore palette
-  fd2_composite_battle_frame(0)
-  fd2_delay_400ms()                    -- 400ms recovery hold (reached by JMP 0x353CC tail-call)
-  return.
-Stack frame 0x10 (__CHK).
+Steps:
+  1. pan the view to the target origin;
+  2. create the spawn group's characters;
+  3. wait 300 ms;
+  4. write the whole palette brightened by 0xFF: far above the 6-bit
+     component maximum, so every component clamps to VGA_DAC_COMPONENT_MAX
+     and the screen turns white;
+  5. wait 200 ms with the screen white;
+  6. write the whole palette back without brightening (base colours);
+  7. redraw the battlefield frame, advancing the palette cycle animation;
+  8. wait 400 ms.
 
-Callers (11): fd2_chapter_28_init, fd2_chapter_29_init, chapter event handlers 34/3f/40/42/44/46/48/4a, and fd2_wrap_cinematic_chapter_portrait_dump_with_white_flash @ 0x35318 (transparent thunk).
+No return value. The original enters step 8 by JMP 0x353CC at 0x35893 into
+fd2_delay_400ms, whose RET returns to this function's caller; the source
+writes it as an ordinary call.
 
 === 00035898 [PLATE]
 fd2_chapter_event_handler_3e__ch27_dyn_turn_event @ 0x35898  (0 direct callers)
