@@ -377,115 +377,143 @@ void fd2_save_current_state_to_slot(uint32 use_dialog_blink_wait)
 /* ----------------------------------------------------------------
  * fd2_load_state_from_selected_slot @ 0x301f4 (1 caller)
  *
- * Restore game state from a user-selected FD2.SAV slot — inverse of
- * fd2_save_current_state_to_slot @ 0x30012. __cdecl, void return.
- * Called by fd2_run_chapter_intro_menu_typeB (option 2 = ロード).
+ * The tavern's load option: lets the player pick an FD2.SAV slot and
+ * restores the game state stored in it, the inverse of
+ * fd2_save_current_state_to_slot. Takes no arguments and returns
+ * nothing. Its only caller is fd2_run_chapter_intro_menu_typeB, for
+ * TAVERN_OPTION_LOAD.
  *
- * Flow:
- *   1. malloc(0x59CB); read FD2.SAV ("rb"): on fopen failure fill the
- *      buffer with 0xFF, else fread + decrypt + close.
- *   2. cursor_idx = 0, then loop: ask the slot selector (mode 1; the
- *      chosen 0..3 slot is left in cursor_idx; returns -1 on cancel).
- *      Always close the intro dialog after the selector. On cancel
- *      (-1) the body is skipped and the loop exits.
- *   3. slot_base = pBuf + cursor_idx * 0xA28 + 0x312B; the chapter
- *      header byte lives at slot_base + 0xA00.
- *   4. If the slot is empty (slot_base[0xA00] == 0xFF) silently
- *      re-prompt. Else if that chapter's category is non-zero (not a
- *      story chapter) show the error dialog (text 0x1DF) and re-prompt.
- *   5. On a loadable slot (category == 0): memmove the 0xA00-byte
- *      template/menu roster out of the slot, restore the 8 scalar
- *      fields (chapter id / member count / gold u32 / terrain-hud /
- *      game speed / bgm / sfx flags), free the old portrait sprite
- *      cache, reopen FDICON.B24 and rebuild the per-member portrait
- *      cache (roster[i].bPortrait_id at +7), refresh the active
- *      chapter intro metadata entry, set slot_result = -1 to end the
- *      loop, then show the "loaded" confirmation dialog (text 0x1DE)
- *      + blink wait.
- *   6. free the buffer.
+ * The whole save file is read into a SAVE_FILE_SIZE heap buffer and
+ * decrypted with fd2_save_crypt_buffer; when FD2.SAV cannot be opened
+ * the buffer is filled with SAVE_SLOT_EMPTY instead, so every slot
+ * reads as empty. The cursor starts on slot 0 and the slot selector
+ * (fd2_save_slot_selector_ui, reading keys through the blinking dialog
+ * wait) runs again after each pick; the selector's panel is closed
+ * with fd2_close_intro_dialog_with_slide_out right after every pick.
+ * For the picked slot (left in data_fd2_ui_menu_cursor_idx):
+ *   - empty slot (chapter_id == SAVE_SLOT_EMPTY): nothing is shown,
+ *     the selector runs again;
+ *   - the stored chapter has no chapter-intro (town) menu
+ *     (data_fd2_chapter_per_chapter_category_table nonzero): the
+ *     tavern keeper says GAME_TEXT_LOAD_NOT_IN_SHOP and the selector
+ *     runs again;
+ *   - otherwise the slot's roster is copied over the party roster
+ *     buffer and its scalar fields (chapter id, member count, gold,
+ *     terrain HUD switch, game speed, BGM and SFX switches) are copied
+ *     into their globals. The portrait sprite cache is freed and
+ *     rebuilt from FDICON.B24 with the form_id of every roster member
+ *     (the cache pointer is not cleared after free; the
+ *     fd2_load_portrait_to_cache call for the first member allocates
+ *     it again), the active chapter-intro metadata entry is fetched for
+ *     the loaded chapter, and the tavern keeper says
+ *     GAME_TEXT_RECORD_LOADED. slot_result is then set to
+ *     MENU_SELECT_CANCELLED so the loop ends.
+ * Either message closes the dialog with the slide-out before the loop
+ * test. Esc in the selector (MENU_SELECT_CANCELLED) ends the loop
+ * without restoring anything. The buffer is freed on exit.
  *
- * NOTE: cursor_idx is reset to 0 once before the loop; the selector
- * leaves the user's chosen slot there. slot_result doubles as the
- * loop sentinel — it is forced to -1 only after a successful restore,
- * so empty/non-story selections fall through and re-prompt.
+ * The two message paths are written as two complete call sequences;
+ * the compiler merges their common tail, so the original pushes only
+ * the text page on each path and jumps into the shared rest of the
+ * fd2_display_dialog_scene call at 0x303FA.
  * ---------------------------------------------------------------- */
 void fd2_load_state_from_selected_slot(void)
 {
     uint8 *pBuf;
     FILE *fp;
     uint32 slot_result;
-    save_slot_record *slot_base;
+    uint8 *slot;
     int32  i;
-    uint32 text_id;
+
+/* Offset of a slot record field from chapter_id, the first field after
+ * the roster: slot points at chapter_id once the roster is copied. */
+#define SLOT_STATE_OFFSET(field) \
+    (offsetof(save_slot_record, field) - offsetof(save_slot_record, chapter_id))
 
     pBuf = (uint8 *)malloc(SAVE_FILE_SIZE);
     fp = fopen("FD2.SAV", "rb");
-    if (fp == NULL) {
-        memset(pBuf, SAVE_SLOT_EMPTY, SAVE_FILE_SIZE);
-    } else {
+    /* The read path first, as in the original (0x30228 JZ to the memset
+     * at 0x30254). */
+    if (fp != NULL) {
         fread(pBuf, 1, SAVE_FILE_SIZE, fp);
         fd2_save_crypt_buffer((uint32)pBuf, SAVE_FILE_SIZE);
         fclose(fp);
+    } else {
+        memset(pBuf, SAVE_SLOT_EMPTY, SAVE_FILE_SIZE);
     }
 
     data_fd2_ui_menu_cursor_idx = 0;
     do {
         slot_result = (uint32)fd2_save_slot_selector_ui((uint32)pBuf, 1);
         fd2_close_intro_dialog_with_slide_out();
-        if (slot_result != MENU_SELECT_CANCELLED) {
-            slot_base = (save_slot_record *)(pBuf + data_fd2_ui_menu_cursor_idx * SAVE_SLOT_SIZE + SAVE_SLOT_AREA_OFFSET);
-            if (slot_base->chapter_id != SAVE_SLOT_EMPTY) {
-                if (data_fd2_chapter_per_chapter_category_table
-                        [slot_base->chapter_id] == 0) {
-                    memmove((void *)data_fd2_shared_menu_party_roster_buffer_ptr,
-                            (void *)slot_base->roster, ROSTER_CHAR_CAPACITY * RUNTIME_CHAR_SIZE);
-                    data_fd2_chapter_current_chapter_id = slot_base->chapter_id;
-                    data_fd2_shared_menu_party_member_count = slot_base->party_member_count;
-                    data_fd2_shared_party_total_gold =
-                        slot_base->party_gold;
-                    data_fd2_ui_terrain_hud_user_enabled = slot_base->terrain_hud_user_enabled;
-                    data_fd2_ui_game_speed_flag = slot_base->game_speed_flag;
-                    data_fd2_audio_bgm_enabled_flag = slot_base->bgm_enabled_flag;
-                    data_fd2_audio_sfx_enabled_flag = slot_base->sfx_enabled_flag;
-
-                    if (data_fd2_portrait_sprite_cache != 0) {
-                        free((void *)data_fd2_portrait_sprite_cache);
-                    }
-                    fp = fopen("FDICON.B24", "rb");
-                    data_fd2_resource_portrait_cache_count = 0;
-                    for (i = 0;
-                         i < (int32)data_fd2_shared_menu_party_member_count;
-                         i++) {
-                        fd2_load_portrait_to_cache(
-                            (uint32)*(uint8 *)(
-                                data_fd2_shared_menu_party_roster_buffer_ptr +
-                                i * 0x50 + 7),
-                            (uint32)fp);
-                    }
-                    fclose(fp);
-                    data_fd2_chapter_intro_active_metadata_entry_ptr =
-                        (const chapter_intro_metadata_entry *)fd2_get_chapter_intro_metadata_entry(
-                            data_fd2_chapter_current_chapter_id);
-                    slot_result = MENU_SELECT_CANCELLED;
-                    fd2_dialog_open_speaker_portrait(
-                        (uint32)data_fd2_chapter_intro_menu_speaker_portrait_id_table[0]);
-                    text_id = GAME_TEXT_RECORD_LOADED;
-                } else {
-                    fd2_dialog_open_speaker_portrait(
-                        (uint32)data_fd2_chapter_intro_menu_speaker_portrait_id_table[0]);
-                    text_id = GAME_TEXT_LOAD_NOT_IN_SHOP;
-                }
-                fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, text_id,
-                    PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
-                    SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-                fd2_paint_portrait_to_dialog_area(0);
-                fd2_wait_for_input_dialog_with_blink(0);
-                fd2_close_intro_dialog_with_slide_out();
-            }
+        if (slot_result == MENU_SELECT_CANCELLED) {
+            continue;
         }
+        /* The area offset is added to the buffer first and the slot offset
+         * after it (0x302A5 LEA EBX,[EDI+0x312B] / 0x302AB ADD EBX,EAX). */
+        slot = pBuf + SAVE_SLOT_AREA_OFFSET + data_fd2_ui_menu_cursor_idx * SAVE_SLOT_SIZE;
+        if (((save_slot_record *)slot)->chapter_id == SAVE_SLOT_EMPTY) {
+            continue;
+        }
+        /* Tested as a truth value: CMP byte [EAX+0x526B9],0 at 0x302BF. */
+        if (data_fd2_chapter_per_chapter_category_table[((save_slot_record *)slot)->chapter_id]) {
+            fd2_dialog_open_speaker_portrait(
+                (uint32)data_fd2_chapter_intro_menu_speaker_portrait_id_table[TOWN_MENU_TAVERN]);
+            fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_LOAD_NOT_IN_SHOP,
+                PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
+                SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+            fd2_paint_portrait_to_dialog_area(0);
+            fd2_wait_for_input_dialog_with_blink(0);
+            fd2_close_intro_dialog_with_slide_out();
+            continue;
+        }
+
+        memmove((void *)data_fd2_shared_menu_party_roster_buffer_ptr,
+                (void *)slot, ROSTER_CHAR_CAPACITY * RUNTIME_CHAR_SIZE);
+        /* slot itself is advanced past the roster and the fields are read
+         * relative to it (0x3030D ADD EBX,0xA00, then [EBX] .. [EBX+9]). */
+        slot += offsetof(save_slot_record, chapter_id);
+        data_fd2_chapter_current_chapter_id = slot[SLOT_STATE_OFFSET(chapter_id)];
+        data_fd2_shared_menu_party_member_count = slot[SLOT_STATE_OFFSET(party_member_count)];
+        data_fd2_shared_party_total_gold = *(int32 *)(slot + SLOT_STATE_OFFSET(party_gold));
+        data_fd2_ui_terrain_hud_user_enabled = slot[SLOT_STATE_OFFSET(terrain_hud_user_enabled)];
+        data_fd2_ui_game_speed_flag = slot[SLOT_STATE_OFFSET(game_speed_flag)];
+        data_fd2_audio_bgm_enabled_flag = slot[SLOT_STATE_OFFSET(bgm_enabled_flag)];
+        data_fd2_audio_sfx_enabled_flag = slot[SLOT_STATE_OFFSET(sfx_enabled_flag)];
+
+        if (data_fd2_portrait_sprite_cache != 0) {
+            free((void *)data_fd2_portrait_sprite_cache);
+        }
+        fp = fopen("FDICON.B24", "rb");
+        data_fd2_resource_portrait_cache_count = 0;
+        for (i = 0; i < data_fd2_shared_menu_party_member_count; i++) {
+            /* Byte-pointer arithmetic on the roster buffer: the original
+             * loads the pointer into ECX and reads [ECX+EAX+7] (0x30386,
+             * 0x30396); indexing it as a runtime_char array adds the
+             * global to EAX instead. */
+            fd2_load_portrait_to_cache(
+                *((uint8 *)data_fd2_shared_menu_party_roster_buffer_ptr
+                  + offsetof(runtime_char, form_id) + i * RUNTIME_CHAR_SIZE),
+                (uint32)fp);
+        }
+        fclose(fp);
+        data_fd2_chapter_intro_active_metadata_entry_ptr =
+            (const chapter_intro_metadata_entry *)fd2_get_chapter_intro_metadata_entry(
+                data_fd2_chapter_current_chapter_id);
+        slot_result = MENU_SELECT_CANCELLED;
+        fd2_dialog_open_speaker_portrait(
+            (uint32)data_fd2_chapter_intro_menu_speaker_portrait_id_table[TOWN_MENU_TAVERN]);
+        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_RECORD_LOADED,
+            PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
+            SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+        fd2_paint_portrait_to_dialog_area(0);
+        fd2_wait_for_input_dialog_with_blink(0);
+        fd2_close_intro_dialog_with_slide_out();
     } while (slot_result != MENU_SELECT_CANCELLED);
 
     free(pBuf);
+
+#undef SLOT_STATE_OFFSET
 }
 
 /* ----------------------------------------------------------------
