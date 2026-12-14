@@ -15606,14 +15606,18 @@ Distinct from fd2_show_chapter_intro_text_dialog_mode_3 @ 0x34906 (mode=3 / page
 Entry callers: fd2_chapter_event_handler_05 @ 0x34D68 (PUSH 0x28; JMP 0x34BE7), fd2_chapter_event_handler_20 @ 0x34BE2 (PUSH 0x28; fall-through to 0x34BE7).
 
 === 00034c1e [PLATE]
-Chapter event handler — dispatch idx 0x21 from per-event handler table at 0x51B91. Triggered in chapter 10 at turn 20 / phase 0 (ch10 turn-event slot 1). Category: dialog with state.
-Sequence:
-  fd2_display_dialog_scene(_current_chapter_text, page=2, 0xA0000, 0x140, 0xCD, ptr 0x4C, 0x4A, 0x13, 1)
-  runtime_char_array[0xC].pCombat_aux_block[0xD] = 0      -- clear all 8 bits of AI flag for char 0x0C (哈瓦特 region)
-  runtime_char_array[0xD].pCombat_aux_block[0xD] = 0      -- char 0x0D
-  return.
-Effect: ch10 turn-20 — dialog page 2 + full AI-flag clear for 2 specific chars (0x0C and 0x0D).
-Stack frame 0x28 (__CHK). No params.
+fd2_chapter_event_handler_21__ch10_dialog_with_state @ 0x34C1E
+
+Chapter 10 dialog and AI switch: show dialog page 2 of the chapter text
+(the boss orders the captive king killed), then give runtime_char slots
+0x0C and 0x0D the AI class AI_CLASS_ATTACK_SEEK_ADVANCE. Unlike
+fd2_set_combat_aux_block_byte_d_low4_for_char_range, each store writes
+the whole ai_class byte, so the AI_FLAG_* bits of both slots are
+cleared as well.
+
+Runs on chapter 10 turn 20, phase 0, as idx 0x21 of the per-event
+handler table at 0x51B91. event_arg is the table's uniform argument
+and is not read.
 
 === 00034c6c [PLATE]
 Chapter event handler idx 0x22 @ table 0x51B91.  LIVE (ch10) -- reached via the
