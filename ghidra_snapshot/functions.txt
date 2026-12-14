@@ -2910,6 +2910,7 @@
 000347d9 | 0x40 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_15__ch6_char_cond(uint event_arg)
     var EAX:4 | /undefined4 | is_dead
 00034819 | 0x2b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_16__ch6_char_cond(uint event_arg)
+    var EAX:4 | /undefined4 | is_dead
 00034844 | 0xb8 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_17__ch6_captain_defeat(uint event_arg)
 000348fc | 0xa | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_18__ch7_captain_defeat(uint event_arg)
 00034906 | 0x1e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_show_chapter_intro_text_dialog_mode_3(void)

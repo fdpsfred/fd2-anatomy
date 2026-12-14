@@ -15108,15 +15108,27 @@ compiler merges the identical tails of the handlers; the source
 writes every handler in full.
 
 === 00034819 [PLATE]
-Chapter event handler -- dispatch idx 0x16 from per-event handler table at 0x51B91. Triggered in chapter 6 at turn 15 / phase 2 (ch6 turn-event slot 2). Category: char-conditional.
-Sequence:
-  if (fd2_check_char_is_dead(8) == 0)         // runtime_char_array slot 8 still alive -- indexes the battle slot, NOT a global char_id
-    fd2_load_chapter_portraits_and_dump_tmp(1)
-    fd2_show_chapter_intro_text_dialog_mode_3()   // tail-call style: display dialog page 3 via fixed-mode helper at 0x34906
-  return.
-Effect: ch6 turn-15 conditional -- if the ch6 slot-8 unit is alive then portrait set 1 + mode-3 chapter intro dialog (page 3).
-Stack frame 0x28 (__CHK). No params.
-NOTE: This handler does NOT inline fd2_display_dialog_scene; instead delegates to the small helper fd2_show_chapter_intro_text_dialog_mode_3 @ 0x34906 which holds the fixed-page-3 dispatch.
+fd2_chapter_event_handler_16__ch6_char_cond @ 0x34819
+
+Chapter 6 turn event (turn 15, start of the player turn): if the unit
+in runtime_char slot 8 is still alive, place spawn group 1 on the
+battlefield and show dialog page 3; if it is dead, do nothing. The only
+branch is the zero test of fd2_check_char_is_dead's return value.
+
+Runs as idx 0x16 of the per-event handler table at 0x51B91, which
+calls every handler with one argument; this handler never reads it.
+8 is a battle slot, not a char id: the royal-army squad captain whose
+defeat runs handler 0x17. Page 3 has 萊汀 asking him what is going on
+and the captain answering, so the whole scene is skipped once he has
+fallen. 1 is a spawn_group value of chapter 6's spawn records; which
+units it brings in is set by the chapter data, not by this code.
+
+In the original the alive path ends with a JMP (0x3483F) to
+fd2_show_chapter_intro_text_dialog_mode_3 @ 0x34906 instead of a call,
+and the dead path jumps (0x3482F) to the bare RET at 0x34C1D in the
+tail of fd2_spawn_group_1_and_show_dialog_page_1. Both enter with ESP
+equal to this handler's entry ESP, so both return straight to the
+handler's caller; the source writes a call and a plain return.
 
 === 00034844 [PLATE]
 Chapter event handler idx 0x17 @ table 0x51B91.  LIVE (ch6) -- reached via the
