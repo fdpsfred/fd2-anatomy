@@ -470,15 +470,11 @@ const uint8 data_fd2_chapter_ch08_end_scene_char_pos_y_table[10] = {
  * runtime_char.facing for every placed char in the caller, so there is no
  * facing table. Read-only const table in .object2.
  *
- * Caller (fd2_chapter_10_end @ 0x235F9):
- *     local_24[0] = data_fd2_chapter_ch10_end_scene_char_pos_x_table[0];
- *     ... (indices 0..10 copied one byte at a time onto an on-stack block)
- *     local_24[10] = data_fd2_chapter_ch10_end_scene_char_pos_x_table[10];
- *     for (i = 0; i < 0xb; i++)
- *         runtime_char[i].bPos_x = local_24[i];   // single-byte field
- * => each entry is consumed one byte at a time and stored into the byte
- *    field runtime_char.bPos_x. No struct stride, no wider element access,
- *    no sign extension. Values are small tile coords (13..17).
+ * Caller (fd2_chapter_10_end @ 0x235F9): the whole table is copied as one
+ * 11-byte block onto the stack (0x2360B-0x23614: MOVSD, MOVSD, MOVSW,
+ * MOVSB), then entry i is stored into the byte field runtime_char.pos_x of
+ * slot i (0x23643-0x23646). No sign extension. Values are tile X
+ * coordinates (13..17).
  * => element type: uint8, 11 entries, read-only (single READ xref, no writer).
  * ---------------------------------------------------------------- */
 const uint8 data_fd2_chapter_ch10_end_scene_char_pos_x_table[11] = {
@@ -493,18 +489,11 @@ const uint8 data_fd2_chapter_ch10_end_scene_char_pos_x_table[11] = {
  * (洞窟中的激戰). Second of two parallel 11-byte tables (X @ 0x52113,
  * Y @ 0x5211E). Read-only const table in .object2.
  *
- * Caller (fd2_chapter_10_end @ 0x235F9):
- *     var_18._0_1_ = data_fd2_chapter_ch10_end_scene_char_pos_y_table[0];
- *     ... (indices 0..10 copied one byte at a time onto an on-stack block)
- *     bStack_e     = data_fd2_chapter_ch10_end_scene_char_pos_y_table[10];
- *     for (i = 0; i < 0xb; i++)
- *         runtime_char[i].bPos_y = ((byte *)&var_18)[i];   // single-byte field
- * asm @ 0x2361E: MOV ESI,0x5211E; MOVSD/MOVSD/MOVSW/MOVSB copies 11 bytes;
- *     MOV BL,byte ptr [ESP+EAX+0xc]; MOV byte ptr [EDX+1],BL
- *     (EDX+1 = runtime_char.bPos_y, a single byte field).
- * => each entry is consumed one byte at a time and stored into the byte
- *    field runtime_char.bPos_y. No struct stride, no wider element access,
- *    no sign extension. Values are small tile coords (38..40).
+ * Caller (fd2_chapter_10_end @ 0x235F9): the whole table is copied as one
+ * 11-byte block onto the stack (0x23619-0x23622: MOVSD, MOVSD, MOVSW,
+ * MOVSB), then entry i is stored into the byte field runtime_char.pos_y of
+ * slot i (0x23648-0x2364C). No sign extension. Values are tile Y
+ * coordinates (38..40).
  * => element type: uint8, 11 entries, read-only (single READ xref, no writer).
  * ---------------------------------------------------------------- */
 const uint8 data_fd2_chapter_ch10_end_scene_char_pos_y_table[11] = {

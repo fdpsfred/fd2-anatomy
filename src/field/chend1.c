@@ -438,65 +438,78 @@ void fd2_chapter_09_end(void)
 
 /* ----------------------------------------------------------------
  * fd2_chapter_10_end @ 0x235F9  (0 direct callers; dispatched via the
- *   chapter-end handler pointer table @ 0x51DE9)
+ *   chapter-end handler pointer table @ 0x51DE9, slot @ 0x51E0D)
  *
- * Chapter 10「洞窟中的激戰」end handler. Plays the end cutscene that
- * restores and repositions the party after the cave rescue:
- *   fades the screen to black, clears every char's acted flag, then copies
- *   the 11-byte X / Y scene position tables (@ 0x52113 / 0x5211E) onto the
- *   stack and places the 11 party units (chars 0..0xA) at those tiles, each
- *   with sprite_state[1] (facing) = 2.
- *   It then revives/repositions the rescued NPCs that started the battle
- *   paralyzed or disabled: char 0x32 (卡納恩三世) -> (15,35) paralysis flag cleared;
- *   char 0x33 (索菲亞) -> (14,35) paralysis flag cleared; char 0x34 -> (16,35)
- *   flags cleared; char 5 flags cleared.
- *   Resets battle_anim_phase, sets the view window origin and cursor-world to
- *   (9,34) and cursor-screen to (0,0), composites one battle frame, fades the
- *   palette back in, and delays 200 ticks.
- *   Shows the chapter-end dialog page 4, resets battle_anim_phase, fires
- *   cutscene event 0x25, shows dialog page 5, persists the party's runtime
- *   state to the template store, recruits char 11 (索菲亞) and char 6 (萊汀)
- *   via fd2_init_runtime_char_from_base_growth, then advances the
- *   current-chapter id by 1.
+ * Chapter 10「洞窟中的激戰」end handler. No parameters and no return value.
  *
- * Paired init handler: fd2_chapter_10_init @ 0x3332B (sets chars 0x32/0x33
- *   paralysis flag = 100 so they start the battle paralyzed).
- * Post-action handler: fd2_chapter_10_post_action @ 0x20707 (extra lose if
- *   char 0x32 OR char 0x33 is dead).
+ * Steps:
+ *   - Copy the chapter's two 11-byte end-scene tables (X and Y of
+ *     battlefield slots 0..0xA, @ 0x52113 / 0x5211E) onto the stack.
+ *   - Fade the palette to black and clear every unit's acted flag.
+ *   - Place slots 0..0xA at the tiles from the tables, each facing up
+ *     (FACING_UP).
+ *   - Slot 0x32 (卡納恩三世, CANAAN_III) to tile (0xF, 0x23) and slot 0x33
+ *     (索菲亞, SOPHIA) to tile (0xE, 0x23), both with their paralysis
+ *     turns cleared (fd2_chapter_10_init starts them at 100); slot 0x34 to
+ *     tile (0x10, 0x23) with all its flags cleared; slot 5 with all its
+ *     flags cleared.
+ *   - Turn the cursor overlay off, put the view window origin and the
+ *     cursor at tile (9, 0x22) (cursor on the window's top-left cell),
+ *     composite one battle frame without the palette cycle, fade the
+ *     palette back in and wait 200 ms.
+ *   - Dialog page 4 of the chapter's own text (drawn straight to the
+ *     screen, portrait blinking on), cursor overlay off again, cutscene
+ *     0x25, dialog page 5.
+ *   - Write the battlefield units back into the party roster, then 索菲亞
+ *     (CHAR_SOPHIA) and 萊汀 (CHAR_LAITEN) join; advance the current
+ *     chapter by one.
+ *
+ * Paired init handler: fd2_chapter_10_init @ 0x3332B.
+ * Post-action handler: fd2_chapter_10_post_action @ 0x20707 (extra defeat
+ *   when slot 0x32 or slot 0x33 is dead).
  * Walkthrough: chapters/chapter_10.md.
  * ---------------------------------------------------------------- */
 void fd2_chapter_10_end(void)
 {
-    uint8 scene_block_x[11];
-    uint8 scene_block_y[11];
-    runtime_char *party;
+    /* Each table is copied as one 11-byte block (MOVSD, MOVSD, MOVSW, MOVSB
+     * at 0x23610 and 0x2361E), so the copies are struct assignments into
+     * byte arrays. pos_y is declared first so that pos_x lands at [ESP]
+     * and pos_y at [ESP+0xC], as in the original (0x23609, 0x23615). */
+    struct scene_column { uint8 slot[sizeof(data_fd2_chapter_ch10_end_scene_char_pos_x_table)]; };
+    uint8 pos_y[sizeof(data_fd2_chapter_ch10_end_scene_char_pos_y_table)];
+    uint8 pos_x[sizeof(data_fd2_chapter_ch10_end_scene_char_pos_x_table)];
+    runtime_char *unit;
     int i;
 
-    for (i = 0; i < 11; i++) {
-        scene_block_x[i] = data_fd2_chapter_ch10_end_scene_char_pos_x_table[i];
-        scene_block_y[i] = data_fd2_chapter_ch10_end_scene_char_pos_y_table[i];
-    }
+    *(struct scene_column *)pos_x = *(const struct scene_column *)data_fd2_chapter_ch10_end_scene_char_pos_x_table;
+    *(struct scene_column *)pos_y = *(const struct scene_column *)data_fd2_chapter_ch10_end_scene_char_pos_y_table;
 
     fd2_play_palette_fade_to_black();
     fd2_clear_all_chars_acted_flag();
 
     for (i = 0; i < (int)sizeof(data_fd2_chapter_ch10_end_scene_char_pos_x_table); i++) {
-        party = data_fd2_battle_runtime_char_array_ptr + i;
-        party->pos_x = scene_block_x[i];
-        party->pos_y = scene_block_y[i];
-        party->facing = FACING_UP;
+        unit = data_fd2_battle_runtime_char_array_ptr + i;
+        unit->pos_x = pos_x[i];
+        unit->pos_y = pos_y[i];
+        unit->facing = FACING_UP;
     }
 
-    data_fd2_battle_runtime_char_array_ptr[0x32].pos_x = 0xf;
-    data_fd2_battle_runtime_char_array_ptr[0x32].pos_y = 0x23;
-    data_fd2_battle_runtime_char_array_ptr[0x32].status_turns[STATUS_PARALYSIS] = 0;
-    data_fd2_battle_runtime_char_array_ptr[0x33].pos_x = 0xe;
-    data_fd2_battle_runtime_char_array_ptr[0x33].pos_y = 0x23;
-    data_fd2_battle_runtime_char_array_ptr[0x33].status_turns[STATUS_PARALYSIS] = 0;
-    data_fd2_battle_runtime_char_array_ptr[0x34].pos_x = 0x10;
-    data_fd2_battle_runtime_char_array_ptr[0x34].pos_y = 0x23;
-    data_fd2_battle_runtime_char_array_ptr[0x34].flags = 0;
-    data_fd2_battle_runtime_char_array_ptr[5].flags = 0;
+    /* Each slot's address is computed once and its fields written through
+     * it (0x23659-0x2366A, 0x2366E-0x2367F, 0x23683-0x23694, 0x23698-0x236A2). */
+    unit = data_fd2_battle_runtime_char_array_ptr + 0x32;
+    unit->pos_x = 0xf;
+    unit->pos_y = 0x23;
+    unit->status_turns[STATUS_PARALYSIS] = 0;
+    unit = data_fd2_battle_runtime_char_array_ptr + 0x33;
+    unit->pos_x = 0xe;
+    unit->pos_y = 0x23;
+    unit->status_turns[STATUS_PARALYSIS] = 0;
+    unit = data_fd2_battle_runtime_char_array_ptr + 0x34;
+    unit->pos_x = 0x10;
+    unit->pos_y = 0x23;
+    unit->flags = 0;
+    unit = data_fd2_battle_runtime_char_array_ptr + 5;
+    unit->flags = 0;
 
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     data_fd2_battle_view_window_origin_x = 9;

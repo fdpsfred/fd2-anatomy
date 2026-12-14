@@ -372,9 +372,9 @@ enum facing {
 | m:g:data_fd2_battle_runtime_char_array_ptr | 0xb | 1 | offsetof(runtime_char, inventory) + offsetof(inventory_slot, item_id) | 0001b73f,0001b745-0001b74c |  |
 | m:g:data_fd2_battle_runtime_char_array_ptr | 0x25 | 1 | offsetof(runtime_char, status_turns[STATUS_POISON]) | 000285be-000285cd |  |
 | m:g:data_fd2_battle_runtime_char_array_ptr | 0x50 | 5 | RUNTIME_CHAR_SIZE | 00012c19,00012c23,00012c26 |  |
-| m:g:data_fd2_battle_runtime_char_array_ptr | 0xfa0 | 1 | data_fd2_battle_runtime_char_array_ptr[0x32] | 00023659,0002365e,00023663,00023666,0002366a | 常數索引與元素大小折成的位移；索引保留字面 |
-| m:g:data_fd2_battle_runtime_char_array_ptr | 0xff0 | 1 | data_fd2_battle_runtime_char_array_ptr[0x33] | 0002366e,00023673,00023678,0002367b,0002367f | 常數索引與元素大小折成的位移；索引保留字面 |
-| m:g:data_fd2_battle_runtime_char_array_ptr | 0x1040 | 1 | data_fd2_battle_runtime_char_array_ptr[0x34] | 00023683,00023688,0002368d,00023690,00023694 | 常數索引與元素大小折成的位移；索引保留字面 |
+| m:g:data_fd2_battle_runtime_char_array_ptr | 0xfa0 | 1 | data_fd2_battle_runtime_char_array_ptr + 0x32 | 00023659,0002365e,00023663,00023666,0002366a | 常數索引與元素大小折成的位移；索引保留字面 |
+| m:g:data_fd2_battle_runtime_char_array_ptr | 0xff0 | 1 | data_fd2_battle_runtime_char_array_ptr + 0x33 | 0002366e,00023673,00023678,0002367b,0002367f | 常數索引與元素大小折成的位移；索引保留字面 |
+| m:g:data_fd2_battle_runtime_char_array_ptr | 0x1040 | 1 | data_fd2_battle_runtime_char_array_ptr + 0x34 | 00023683,00023688,0002368d,00023690,00023694 | 常數索引與元素大小折成的位移；索引保留字面 |
 | m:g:data_fd2_battle_runtime_char_array_ptr\|ptr:f:runtime_char[] | 0x50 | 1 | RUNTIME_CHAR_SIZE | 00012c71,00012c85,00012c88 |  |
 | m:g:data_fd2_shared_menu_party_roster_buffer_ptr | 0x50 | 2 | RUNTIME_CHAR_SIZE | 00012cbb,00012cc5,00012cc8 |  |
 | param:fd2_animate_warp_teleport_char#0 | 0x1 | 1 | 0x1 | 0002541d,0002541f,00025407 | 保留字面：章節劇情指定的 runtime_char 陣列角色槽編號，由出場資料順序決定，沒有可重用的名稱 |
@@ -1143,7 +1143,7 @@ enum facing {
 | M:0002368d:W | runtime_char.pos_x |  |
 | M:00023690:W | runtime_char.pos_y |  |
 | M:00023694:W | runtime_char.flags |  |
-| I:0002369d:1 | data_fd2_battle_runtime_char_array_ptr[5] | 常數索引與元素大小折成的位移；索引保留字面 |
+| I:0002369d:1 | data_fd2_battle_runtime_char_array_ptr + 5 | 常數索引與元素大小折成的位移；索引保留字面 |
 | M:000236a2:W | runtime_char.flags |  |
 | D:00023a70:1 | 0x42 | 保留字面：第 16 章劇情指定的角色槽範圍起點 0x42，由出場資料順序決定，沒有可重用的名稱 |
 | M:00023ab2:R | runtime_char.hp_max |  |
@@ -2255,19 +2255,19 @@ enum facing {
 | M:0002364c:W | runtime_char.pos_y |  |
 | I:0002364f:1 | FACING_UP |  |
 | M:0002364f:W | runtime_char.facing |  |
-| I:0002365e:1 | data_fd2_battle_runtime_char_array_ptr[0x32] | 常數索引與元素大小折成的位移；索引保留字面 |
+| I:0002365e:1 | data_fd2_battle_runtime_char_array_ptr + 0x32 | 常數索引與元素大小折成的位移；索引保留字面 |
 | M:00023663:W | runtime_char.pos_x |  |
 | M:00023666:W | runtime_char.pos_y |  |
 | M:0002366a:W | runtime_char.status_turns[STATUS_PARALYSIS] |  |
-| I:00023673:1 | data_fd2_battle_runtime_char_array_ptr[0x33] | 常數索引與元素大小折成的位移；索引保留字面 |
+| I:00023673:1 | data_fd2_battle_runtime_char_array_ptr + 0x33 | 常數索引與元素大小折成的位移；索引保留字面 |
 | M:00023678:W | runtime_char.pos_x |  |
 | M:0002367b:W | runtime_char.pos_y |  |
 | M:0002367f:W | runtime_char.status_turns[STATUS_PARALYSIS] |  |
-| I:00023688:1 | data_fd2_battle_runtime_char_array_ptr[0x34] | 常數索引與元素大小折成的位移；索引保留字面 |
+| I:00023688:1 | data_fd2_battle_runtime_char_array_ptr + 0x34 | 常數索引與元素大小折成的位移；索引保留字面 |
 | M:0002368d:W | runtime_char.pos_x |  |
 | M:00023690:W | runtime_char.pos_y |  |
 | M:00023694:W | runtime_char.flags |  |
-| I:0002369d:1 | data_fd2_battle_runtime_char_array_ptr[5] | 常數索引與元素大小折成的位移；索引保留字面 |
+| I:0002369d:1 | data_fd2_battle_runtime_char_array_ptr + 5 | 常數索引與元素大小折成的位移；索引保留字面 |
 | M:000236a2:W | runtime_char.flags |  |
 | I:00023816:0 | 0xE | 保留字面：章節劇情指定的 runtime_char 陣列角色槽編號，由出場資料順序決定，沒有可重用的名稱 |
 | I:00023a4c:0 | 0x41 | 保留字面：章節劇情指定的 runtime_char 陣列角色槽編號，由出場資料順序決定，沒有可重用的名稱 |
