@@ -1814,18 +1814,7 @@
     var HASH:5fee9e56de:1 | /undefined1 | target_idx
     var Stack[-0x14]:4 | /uint | xp_level
 00022a85 | 0x23 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_spell_14_dispatch(int caster_unit_id, int n_targets, byte * target_id_array)
-00022aa8 | 0x4e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_apply_status_effect_with_anim(uint param_1, uint param_2, uint param_3, int caster_idx, int spell_id)
-    var DF:1 | /byte | loop_dir_flag
-    var EAX:4 | /uint | pSnap_buffer
-    var EAX:4 | /uint | pixel_addr
-    var EAX:4 | /uint | frame_or_tmp
-    var ECX:4 | /uint | loop_iter_outer
-    var ECX:4 | /uint | sprite_data_addr
-    var EDI:4 | /uint | pJitter_dst
-    var ESI:4 | /uint | pJitter_src
-    var ESI:4 | /uint | target_iter
-    var Stack[-0x18]:4 | /uint | ret_addr_marker
-    var Stack[-0x30]:24 | /byte[24] | jitter_offsets
+00022aa8 | 0x4e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_apply_status_effect_with_anim(uint caster_idx, spell_id spell_id, uint target_count, uint target_idx_array, uint status_byte_offset)
 00022af6 | 0xc1 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_status_cure_spell(uint caster_idx, spell_id spell_id, uint target_count, uint target_idx_array, uint status_byte_offset)
     var EAX:4 | /int | heal
     var EBP:4 | /undefined4 | exp_level

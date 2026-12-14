@@ -7837,26 +7837,27 @@ Params: caster_unit_id, n_targets, target_id_array.
 System=battle (spell dispatch with shared-tail).
 
 === 00022aa8 [PLATE]
-apply_status_effect_with_anim — thin wrapper that resets the AoE counter, deducts caster MP, delegates to fd2_cast_status_cure_spell (which does the actual status-effect application and 22-frame animation), then tail-jumps to projectile-paths animation if any targets were affected.
+fd2_apply_status_effect_with_anim @ 0x22AA8
 
-Params: 5 named (param_1=caster, param_2=spell_id, param_3=n_targets, caster_idx=p_targets, spell_id=sprite_id) — note Ghidra auto-names the 4th and 5th as caster_idx/spell_id but they actually carry p_targets and sprite_id semantically.
+Shared body of the two status-cure spells, SPELL_CURE_POISON
+(fd2_cast_spell_14_dispatch) and SPELL_CURE_PARALYSIS
+(fd2_cast_spell_15_dispatch).
 
-Body (CHK(0x18), 17 inst, body 0x22AA8..0x22AF5):
-  spell_aoe_target_count = 0;
-  fd2_deduct_caster_mp(caster, spell_id);
-  fd2_cast_status_cure_spell(caster, spell_id, n_targets, p_targets, sprite_id);   // delegates to worker @ 0x22AF6 (handles application + 22-frame status-icon shake animation; sets spell_aoe_target_count to count of affected)
-  if (spell_aoe_target_count != 0):
-    JMP fd2_animate_spell_projectile_paths @ 0x1DF58   // tail-jump (no RET)
-  else:
-    RET at 0x22AF5
+  caster_idx          runtime_char index of the caster.
+  spell_id            the cure spell; picks the MP cost and the animations.
+  target_count        number of targets.
+  target_idx_array    address of the byte array of target runtime_char
+                      indices.
+  status_byte_offset  offset inside runtime_char of the status byte to cure
+                      (offsetof(runtime_char, status_turns) + STATUS_POISON
+                      or + STATUS_PARALYSIS).
 
-The actual status-effect application logic (per-target flag set, jitter-offset animation, sprite-icon shake, ~44ms × 22 frames = ~1-second animation) is inside fd2_cast_status_cure_spell @ 0x22AF6 — see that function's plate. Ghidra's decomp inlines that body into this fn's pseudocode.
-
-Sole caller: fd2_cast_spell_14_dispatch_aa8 @ 0x22A85 (CALL @ 0x22A9F). Sibling fd2_cast_spell_15_dispatch_aa8 @ 0x22BC6 reaches this fn via 0x22A85's shared-tail.
-
-Xref: 0x51D51 [DATA] (via 0x22A85 dispatch entry).
-
-System=battle (status-effect spell dispatch wrapper).
+Empties the effect queue, deducts the spell's MP from the caster (no check
+that the caster has enough), and lets fd2_cast_status_cure_spell animate
+and cure the targets, which queues a number or a miss indicator per
+target. When the queue is not empty it is played by
+fd2_animate_spell_projectile_paths (a tail jump in the original, 0x22AEF).
+All parameters are only forwarded.
 
 === 00022af6 [PLATE]
 fd2_cast_status_cure_spell @ 0x22AF6  (2 callers)
