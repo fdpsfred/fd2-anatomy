@@ -148,25 +148,27 @@ void fd2_chapter_03_end(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_04_end @ 0x231BC  (0 direct callers; dispatched via the
- *   chapter-end handler pointer table @ 0x51DF5)
+ * fd2_chapter_04_end @ 0x231BC
  *
- * Chapter 4「塞拉村前」end handler. Shows the chapter-end dialog page 4,
- * persists the party's runtime-character state back to the template store,
- * then advances the current-chapter id by 1.
+ * Closing scene of chapter 4 (CH04, 塞拉村前). No parameters and no
+ * return value; reached only through entry CH04 of
+ * data_fd2_chapter_end_handler_table.
  *
- * The function body carries three mid-function entry points reused by other
- * chapter-end handlers, which JMP into the shared tail rather than calling:
- *   0x231C6 (+0xA)  <- fd2_chapter_09_end
- *   0x231DF (+0x23) <- fd2_chapter_06_end, fd2_chapter_28_end
- *   0x231F2 (+0x36) <- fd2_chapter_11_end, fd2_chapter_19_end
- * Those handlers replicate the relevant portion of this tail when emitted;
- * chapter 4 itself is emitted as a self-contained function (Layer 2 functional
- * equivalence -- the jump-into-middle sharing is not preserved in source).
+ * Steps: dialog page 4 of the chapter's own text (drawn straight to the
+ * screen, portrait blinking on), write the battlefield units back into
+ * the party roster, then advance the current chapter by one. Nobody
+ * joins here.
  *
- * Paired init handler: fd2_chapter_04_init @ 0x32FB2.
- * Post-action handler: fd2_check_battle_end_default_handler @ 0x205B4.
- * Walkthrough: chapters/chapter_04.md.
+ * Tails of this body are shared by other chapter-end handlers, which
+ * jump into it instead of repeating the code (tails merged by the
+ * compiler):
+ *   0x231C6 (dialog page 4 onward) <- fd2_chapter_09_end (0x235F4)
+ *   0x231DF (text pointer push onward, the caller has pushed the other
+ *            eight dialog arguments) <- fd2_chapter_06_end (0x232E3),
+ *            fd2_chapter_28_end (0x25487)
+ *   0x231F2 (chapter increment and RET) <- fd2_chapter_11_end (0x237D0),
+ *            fd2_chapter_19_end (0x23E6F)
+ * Each of those functions writes its tail out in full.
  * ---------------------------------------------------------------- */
 void fd2_chapter_04_end(void)
 {
@@ -376,28 +378,34 @@ void fd2_chapter_08_end(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_09_end @ 0x235BC  (0 direct callers; dispatched via the
- *   chapter-end handler pointer table @ 0x51DE9)
+ * fd2_chapter_09_end @ 0x235BC
  *
- * Chapter 9「騎士的抉擇」end handler. Revives runtime char #11 by clearing all
- * of its status flags (flags = 0; the char was previously disabled —
- * this re-enables it rather than recruiting a new member), pans the view window
- * to (6,1), refreshes the portrait cache for race 4, fires cutscene event 0x24,
- * shows the chapter-end dialog page 4, persists the party's runtime-character
- * state back to the template store, then advances the current-chapter id by 1.
+ * Closing scene of chapter 9 (CH09, 騎士的抉擇). No parameters and no
+ * return value; reached only through entry CH09 of
+ * data_fd2_chapter_end_handler_table.
  *
- * In the binary the function ends with `JMP 0x231C6`, a tail-jump into the
- * shared tail of fd2_chapter_04_end @ 0x231C6 (+0xA: PUSH data_fd2_current_chapter_text_ptr;
- * dialog page 4; cleanup; save; INC chapter id; RET). It is emitted here as a
- * self-contained function (Layer 2 functional equivalence — the jump-into-middle
- * sharing is not preserved in source).
+ * Steps:
+ *   - clear every flag of runtime char 0xB, CHARFLAG_DEAD included, so it
+ *     is alive again whatever happened to it in the battle; in chapter 9
+ *     that slot is 萊汀, an allied unit (TEAM_NPC) since
+ *     fd2_chapter_event_handler_1e__ch9_laiting_defeat turned him; this is
+ *     a status reset, not a recruitment;
+ *   - pan the view window to (6, 1);
+ *   - bring in spawn group 4 of the chapter's spawn records;
+ *   - play cutscene event 0x24;
+ *   - dialog page 4 of the chapter's own text (drawn straight to the
+ *     screen, portrait blinking on);
+ *   - write the battlefield units back into the party roster;
+ *   - advance the current chapter by one.
  *
- * Paired init handler: fd2_chapter_09_init @ 0x3327D.
- * Post-action handler: fd2_check_battle_end_default_handler @ 0x205B4.
- * Walkthrough: chapters/chapter_09.md.
+ * The original ends with `JMP 0x231C6` (0x235F4) into the body of
+ * fd2_chapter_04_end, which shows the same dialog page 4 and finishes the
+ * last three steps (tails merged by the compiler); the source writes that
+ * tail out here.
  * ---------------------------------------------------------------- */
 void fd2_chapter_09_end(void)
 {
+    /* slot 0xB: 萊汀, placed by the chapter's spawn records */
     data_fd2_battle_runtime_char_array_ptr[0xb].flags = 0;
     fd2_pan_cursor_and_window(6, 1);
     fd2_load_chapter_portraits_and_dump_tmp(4);
