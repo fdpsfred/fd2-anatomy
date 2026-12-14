@@ -172,3 +172,11 @@ Blocked by: 35
     - 工具：`merge_queue.py merge` 原本把任何失敗的 rebase 回報成 `conflict` 交回改寫者；現在只有停在兩邊都改過的檔才是 `conflict`，其餘失敗清掉殘留狀態後以錯誤結束。repo 所在磁碟剩不到 10 GB 時 `worktree add` 拒絕，不再開始新的單位。`run_report.py` 遇到 0 byte 的 agent 紀錄不再中斷，另外列出。
     - 沒有查出磁碟是被哪一項寫滿的：專案自己的用量約 45 GB（暫存區、worktree、agent 紀錄），其餘是使用者的檔案；每個單位留下的東西是 `ghidra_sync/` 的一個目錄（約 13 MB）與 agent 紀錄。
 - 這個 session 因流程問題處理了三次（第 40～42 則、第 44 則、第 45 則），依使用者的指示不再啟動下一批。續跑方式不變：設定署名、`plan.py`、以 `limit` 100、`halt: repeat` 啟動 `rewrite.wf.js`。`problems.py check` 目前 exit 1，原因只有「待補第 2 層」清單上的兩個函式（預期中）。
+- 第十七批（2026-12-14，新的 session，Opus 5.5、medium，`limit` 100、`halt: repeat`）：先補完第十六批磁碟寫滿時留下的工作，再派新的單位，之後因第二則範圍是 `process` 的回報停止派工。累計已合併、已對齊各 297。
+  - 補齊：14 個已合併而沒對齊的單位全部對齊（`fd2_chapter_event_handler_13__ch5_boss_defeat` 排在最前面重新對齊）；16 個還沒合併的單位由接手的改寫者接上主線、重跑關卡、重新送件，15 個合併並對齊，`fd2_chapter_event_handler_3a__ch26_pickup` 還在 worktree（詞彙補充請求第 27 則已通過，等下一位改寫者套用）。另有 13 個新單位合併並對齊。停在 worktree 的另外三個由下一批接手：`fd2_cast_spell_0d_variant_b`、`fd2_cast_status_inflict_spell_wrapper`、`fd2_chapter_05_end`。
+  - 詞彙補充請求三則都通過：第 26 則（0x34BE7 改名 `fd2_spawn_group_1_and_show_dialog_page_1`）、第 27 則（0x5274E 的道具表改成 `fd2_chapter_event_handler_3a__ch26_pickup` 的區域陣列初值）、第 28 則（`fd2_chapter_event_handler_3d__ch26_wode_recruit` 改名 `..._ward_recruit`）。第 26 則的審核者記了帳本第 46 則並要求 `fd2_show_chapter_intro_text_dialog_mode_3` 重看，該單位已改正、再合併並對齊。
+  - 耗用：121 個 agent、2 億 1,810 萬 token（含快取讀取）、牆鐘 9,969 秒；46 個單位（含只補對齊的 14 個）平均約 470 萬，低於停下門檻 1,600 萬。超過 1,600 萬的單位有兩個：`fd2_cutscene_event_trigger` 3,000 萬、`fd2_process_xp_and_level_up_for_char` 1,780 萬。
+  - 修正的流程問題，這個 session 因流程問題處理的第一次（一次停下、兩則，`48c591aa`、`1b3ef899`，已合併單位都不需要重看）：
+    - 問題帳本第 47 則：詞彙補充請求翻案時，審核者只點名一個受影響的單位，別的函式標頭中沿用舊說法（把 `fd2_load_chapter_portraits_and_dump_tmp` 的參數寫成頭像組或種族）的地方沒有找。審核者的提示改成翻案時搜尋 src/ 全部的標頭與註解、紀錄與知識庫，點名每個所屬單位；被帳本點名而還沒合併過的單位照常改寫。編排者逐一查過每個呼叫點與每一處舊說法：已合併單位的標頭都沒有舊說法，還有舊說法的 18 個單位都還沒合併、工作包已帶到出場群組。不屬於任何函式的地方由編排者改正：`chapters/` 十個章節文件、`data_fd2_resource_field_char_record_count` 在 src/ 的註解與 Ghidra 的 plate。
+    - 問題帳本第 48 則：`fd2_spell_handler_id_4_via_full_screen_flash` 的四個成員共用一段註解、沒有各自的標頭，送件沒有擋下，對齊者在主工作目錄改了 src/ 並 amend 進對齊的 commit。`ghidra_align.py --src-only` 另列標頭不是正好一份的函式，送件以它拒絕；對齊的提示規定不改 src/，要改才對得齊時回報並失敗。目前 src/ 沒有標頭的 11 個函式都屬於還沒合併的單位。
+    - 連帶修正 `test_ghidra_align.py` 的一個假設：條件式跳躍上的 `CALL_RETURN`（這一批 `fd2_apply_status_effect_with_anim` 在 0x22AEF 的條件式尾呼叫）在 Ghidra 中沒有呼叫參考。
