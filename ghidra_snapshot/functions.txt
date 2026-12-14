@@ -1354,19 +1354,22 @@
     var HASH:3ff89ca651:4 | /uint | queue_idx
     var Stack[-0x8]:4 | /byte[4] | sprite_ids
 0001e292 | 0x297 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_process_xp_and_level_up_for_char(uint char_idx)
-    var EAX:4 | /uint | pGrowth
-    var EAX:4 | /uint | tmp_or_spell_id
+    var EAX:4 | /fd2/table/character_growth * | growth
+    var EAX:4 | /uint | form_id_arg
     var EAX:4 | /uint | pDialog_or_spell_data
-    var EAX:4 | /uint | spell_render_buf_addr
-    var EAX:4 | /uint | pSpell_learning_entry
-    var EBP:4 | /uint | stat_iter
-    var EBX:4 | /uint | spell_pair_iter
+    var EAX:4 | /uint | text_dest
+    var EAX:4 | /undefined4 | next_row
+    var EAX:4 | /byte * | learning
+    var EBP:4 | /int | row_idx
+    var EBX:4 | /int | pair_idx
     var ECX:4 | /uint | tmp_ecx
-    var EDX:4 | /uint | tmp_edx_addr
+    var EDX:4 | /uint | unit_level
     var EDX:4 | /uint | tmp_edx
-    var HASH:3f02c7737d:4 | /uint | pCharArray
-    var HASH:5fd4140a5d:1 | /byte | portrait_id
-    var Stack[-0x18]:4 | /uint | remaining_xp
+    var HASH:3f02c7737d:4 | /fd2/common/runtime_char * | runtime_chars
+    var HASH:5fd4140a5d:1 | /byte | form_id
+    var Stack[-0x14]:4 | /undefined4 | growth_slot
+    var Stack[-0x18]:4 | /int | exp_left
+    var Stack[-0x1c]:4 | /undefined4 | form_id_slot
     var ZF:1 | /byte | at_level_cap
 0001e529 | 0x97 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_roll_stat_gain_and_show_message(short * stat_ptr, stat_growth_range * growth_pair, uint dialog_text_id, int row_idx)
     var EAX:4 | /undefined4 | rng_value

@@ -5414,55 +5414,33 @@ grows by FLOATING_DAMAGE_SPRITES_PER_ENTRY. The length is not checked
 against FLOATING_DAMAGE_QUEUE_CAPACITY.
 
 === 0001e292 [PLATE]
-fd2_process_xp_and_level_up_for_char(char_idx) — 處理累積 XP + level-up 動畫 + spell learn.
+fd2_process_xp_and_level_up_for_char @ 0x1E292 (2 callers)
 
-呼叫於 fd2_game_main_loop (每 frame? 或某點) 與 fd2_execute_ai_physical_attack (殺敵後立即結算).
+Credit the EXP of the last action (data_fd2_battle_pending_xp_credit)
+to one unit, showing the EXP message in the right portrait dialog box
+and, for every 100 EXP, a level-up with its stat gains and the spells
+learned at the new level. Callers: fd2_game_main_loop,
+fd2_execute_ai_physical_attack.
 
-Gate (任一觸發 skip):
-  pending_xp_credit (0x53EC8) == 0
-  runtime_char.bFlags & 1 (dead)
-  level cap: portrait 0x1E/0x1F (主角索爾系) → 99; 其他 → 0x28 (40)
+Nothing happens (the pending credit is left as it is) when the credit
+is 0, the unit is dead, or the unit is already at its level limit:
+LEVEL_MAX_GAIA_WARD for the forms CHAR_GAIA and CHAR_WARD, LEVEL_MAX for
+every other form.
 
-Setup:
-  pGrowth = fd2_get_char_growth_entry(bPortrait_id)
-  remaining_xp = pending_xp_credit + bMovement_order      // 加上前次 carry-over
-  last_action_value_for_dialog (0x53AE1) = pending_xp_credit  // 給 -6 LITERAL NUMBER 用
-  load_chapter_portrait + dialog 0x1E8 "獲得 N 經驗值" + paint
+The EXP to spend is the credit plus runtime_char.exp. While it is at
+least EXP_PER_LEVEL (signed compare) the unit gains a level: the level-up
+message, one roll for each of AP, DP, DX, max HP and max MP
+(fd2_roll_stat_gain_and_show_message, the messages start on text line
+2), every spell of the form's spell_learning_entry whose level equals
+the new level, and fd2_recalculate_combat_stats; then EXP_PER_LEVEL is
+spent. A level-up that lands on LEVEL_XP_DISCARD (any form), or on
+LEVEL_MAX_GAIA_WARD for CHAR_GAIA and CHAR_WARD, drops the EXP left
+over, which ends the loop. So this function never takes a unit past
+level LEVEL_XP_DISCARD from below it; a unit already above it (up to
+LEVEL_MAX - 1) still enters and keeps gaining levels.
 
-Per level-up loop (while remaining_xp >= 100):
-  clear_keyboard_buffer
-  pStatus_flags_block[0]++                                  // level++
-  dialog 0x1E9 "升級!"
-  // 5 個 stat slot 套用 growth:
-  fd2_roll_stat_gain_and_show_message(&pCombat_aux_block[0x10] /*AP*/, pGrowth+0, 0x1EA /*"力量"*/, ...)
-  fd2_roll_stat_gain_and_show_message(&pCombat_aux_block[0x12] /*DP*/, pGrowth+2, 0x1EB /*"體力"*/, ...)
-  fd2_roll_stat_gain_and_show_message(&pAi_target_and_DX_block[1] /*DX*/, pGrowth+4, 0x1EC /*"敏捷"*/, ...)
-  fd2_roll_stat_gain_and_show_message(&wHP_max, pGrowth+6, 0x1ED /*"HP"*/, ...)
-  fd2_roll_stat_gain_and_show_message(&wMP_max, pGrowth+8, 0x1EE /*"MP"*/, ...)
-  // Spell learn (若 growth[10] != 0xFF):
-  pSpell_learn = fd2_get_spell_learning_entry(pGrowth[10])
-  for spell_pair_iter in 0..6:
-     (req_level, spell_id) = pSpell_learn[pair_iter * 2 .. +1]
-     if (req_level == current_level):
-        last_action_sprite_id (0x53AD9) = spell_id + 0x1B9   // 法術名稱 text id
-        fd2_grant_spell_to_char(char_idx, spell_id)
-        dialog 0x24B "學會 X 法術" 在 stat_iter * 0x17C0 + 0xA951F 位置 (per-spell column offset)
-  fd2_recalculate_combat_stats(char_idx)
-  remaining_xp -= 100
-  // Per-call cap: 升到 level 30 即停止 (0x1E)，或主角升到 99 停止
-  if ((portrait in {0x1E, 0x1F} && level == 99) || level == 0x1E):
-     remaining_xp = 0     // 強制退出 loop (剩餘 XP discarded)
-
-注意 per-call cap (level 30 for normal, 99 for hero) 小於 absolute cap (40)，
-普通角色一次只能升到 30，需多次累積/呼叫才能逼近 40 上限.
-
-Cleanup:
-  fd2_wait_ticks_or_keypress_with_palette(0xB) + fd2_close_status_screen_with_slide_out
-  bMovement_order = (byte)remaining_xp   // 保留下次處理 (除非 hit cap 被歸 0)
-  pending_xp_credit = 0
-
-Callers: fd2_game_main_loop, fd2_execute_ai_physical_attack.
-System=battle / progression (XP/level-up handler).
+Finally the low byte of the EXP left over is stored in runtime_char.exp
+and the pending credit is cleared.
 
 === 0001e529 [PLATE]
 fd2_roll_stat_gain_and_show_message @ 0x1E529 (2 callers)
