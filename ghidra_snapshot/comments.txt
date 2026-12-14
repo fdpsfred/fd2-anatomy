@@ -15518,25 +15518,39 @@ handler_1c does not read it.
 Walkthrough: chapters/chapter_08.md
 
 === 00034a7a [PLATE]
-Chapter event handler idx 0x1E @ table 0x51B91.  LIVE (ch9) -- reached via the
-FDFIELD kill-drop path (not a turn-event/tile-step hook; hook-only scans
-mislabeled it unref/cut): ch9 char_spawn_record[0] = 萊汀 (the boss, 禁衛軍隊長,
-enemy_data 50, char_id 0x76, lv18) carries pickup_kind=2 param=0x1E, so when
-萊汀 falls fd2_collect_pending_death_drops + fd2_process_battle_drop_entries
-dispatch consequence[0x1E](killer_idx). This is the 萊汀-defeat turning-point
-cinematic.
+fd2_chapter_event_handler_1e__ch9_laiting_defeat @ 0x34A7A
+  -- Chapter 9 boss-defeat beat, dispatched as idx 0x1E of the
+     per-event handler table at 0x51B91.
 
-Effect:
-  - clear AI flag (combat_aux_block[0xD]=0) for chars 0x0C..0x21 (22 chars)
-  - schedule 2 turn events: tile_event_data_table[+3]=turn_counter+1,
-    [+6]=turn_counter+2 (arms the ch9 reinforcement state machine, handler 0x1F)
-  - revive/convert runtime slot 0x0B to an ally: bFlags=0 (un-dead), bTeam=1,
-    portrait_id=6, char_id=6 (= 萊汀 as his ally-side char), aux[0x0A]=0xFF,
-    aux[0x0D]=0x80 (locked AI), wHP_current=1 (spawns at 1 HP)
-  - dialog page 2 (萊汀 slot 0x0B: "公主殿下，您為何要帶這些人加害陛下"),
-    portrait set 1 reload, dialog page 3 (萊汀 explains 葛雷's assassination plot)
-  - pending_xp_credit = 0; tile_event_consumed_flags[0x10] = 2 (state-machine seed)
-Stack frame 0x2C (__CHK). arg = killer_idx (unused by body).
+Reached through the death-drop path: chapter 9 spawn record 0 is the
+enemy 萊汀 (char_id 0x76) with drop.kind DROP_EVENT and drop.param
+0x1E, so when he falls fd2_process_battle_drop_entries runs this
+handler. 萊汀 rejoins as an ally and the enemy reinforcements arrive.
+A straight-line sequence apart from one loop:
+  - Set ai_class to AI_CLASS_ATTACK_SEEK_ADVANCE (whole byte, flag bits
+    cleared) for runtime-char slots 0xC..0x21.
+  - Schedule chapter turn events 0 and 1 for turn_counter + 1 and
+    turn_counter + 2 (both run fd2_chapter_event_handler_1f__ch9_reinforcement).
+  - Turn runtime-char slot 0xB into the allied 萊汀 (char_id and form_id
+    CHAR_LAITEN, team TEAM_NPC): clear all flags (CHARFLAG_DEAD
+    included), no death drop, ai_class AI_CLASS_ATTACK_SEEK_ADVANCE with
+    AI_FLAG_HEAL_ITEM_PRIORITY, hp_current 1 (hp_max untouched).
+  - Show dialog page 2, bring in spawn group 1 (the first reinforcement
+    batch), show dialog page 3.
+  - Clear data_fd2_battle_pending_xp_credit, so the killing blow earns
+    no XP.
+  - Store 2 in byte 0x10 of the tile-event consumed-flags array; in
+    chapter 9 that byte is the spawn group the next
+    fd2_chapter_event_handler_1f__ch9_reinforcement call brings in.
+
+The handler table calls every entry as cdecl with one argument; this
+handler never reads it.
+
+The scheduled turns are 8-bit: the original reads the low byte of
+data_fd2_battle_turn_counter and adds in DL (0x34AA7 MOV DL,[..];
+INC DL and 0x34AB7 MOV DL,[..]; ADD DL,2), hence the (uint8) casts.
+
+Walkthrough: chapters/chapter_09.md
 
 === 00034b5d [PLATE]
 fd2_chapter_event_handler_1f__ch9_reinforcement -- Chapter-9 reinforcement-spawner cinematic.

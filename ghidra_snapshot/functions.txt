@@ -2904,6 +2904,8 @@
     var EDX:4 | /undefined4 | i
 00034a3c | 0x3e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_1d__ch8_captain_defeat(uint event_arg)
 00034a7a | 0xe3 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_1e__ch9_laiting_defeat(uint event_arg)
+    var EDX:4 | /undefined4 | i
+    var HASH:3f790091d6:4 | /undefined4 | p
 00034b5d | 0x85 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_1f__ch9_reinforcement(uint event_arg)
 00034be2 | 0x5 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_20__ch10_dialog(uint event_arg)
 00034be7 | 0x37 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_spawn_group_1_and_show_dialog_page_1(void)
