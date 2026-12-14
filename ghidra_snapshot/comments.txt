@@ -13021,73 +13021,46 @@ fd2_run_chapter_intro_menu_typeB @ 0x2FC85 and fd2_run_chapter_intro_menu_typeC 
 System=ui_menu (status screen member loop; reloads DATO.DAT portrait between members).
 
 === 00030012 [PLATE]
-fd2_save_current_state_to_slot(uint prompt_flag) -> void  [__cdecl]
+fd2_save_current_state_to_slot @ 0x30012 (2 callers)
 
-Write the current game-state globals into a user-selected slot of FD2.SAV, with checksum
-and crypto-buffer transform. prompt_flag (forwarded as the slot-selector's "save mode"):
-  1 = explicit save menu  (caller fd2_run_chapter_intro_menu_typeB, option 1)
-  0 = battle-chapter auto-save after a "Yes" prompt (caller fd2_chapter_transition_menu)
+The save command: lets the player pick one of the SAVE_SLOT_COUNT
+slots of FD2.SAV and writes the current party roster and scalar game
+state into it, as many times as the player wants. __cdecl, void
+return. One stack argument, use_dialog_blink_wait: only its low byte
+is used (MOVZX at 0x30090), passed on unchanged as the slot selector's
+key-reading mode (0: the selector reads keys itself with INT 16h;
+non-zero: it waits through fd2_wait_for_input_dialog_with_blink).
+fd2_chapter_transition_menu passes 0 (0x2CCB4);
+fd2_run_chapter_intro_menu_typeB pushes EAX at 0x2FD92, which is 1
+there: it passed CMP EAX,1 at 0x2FD6E and equals
+data_fd2_ui_menu_cursor_idx (TAVERN_OPTION_SAVE) by the compare at
+0x2FD8A; the C source passes the literal 1.
 
-=== Flow ===
-
-  1. malloc(0x59CB); fopen("FD2.SAV","rb"):
-       on fopen failure -> memset(pBuf, 0xFF, 0x59CB)
-       else fread + fd2_save_crypt_buffer(decrypt) + fclose
-
-  2. data_fd2_ui_menu_cursor_idx = 0, then a do/while loop:
-       slot_result = fd2_save_slot_selector_ui(pBuf, prompt_flag & 0xFF)
-         -> returns 1 on commit (chosen slot 0..3 left in cursor_idx), -1 on cancel
-       On cancel (-1) the write body is skipped.
-
-  3. slot_base = pBuf + cursor_idx * 0xA28 + 0x312B (scalar header at slot_base + 0xA00)
-
-  4. Write current state into the slot:
-       memmove(slot_base, data_fd2_shared_menu_party_roster_buffer_ptr, 0xA00)
-       slot_base[0xA00] = (byte)data_fd2_chapter_current_chapter_id
-       slot_base[0xA01] = (byte)data_fd2_shared_menu_party_member_count
-       *(uint*)(slot_base+0xA02) = data_fd2_shared_party_total_gold
-       slot_base[0xA06] = data_fd2_ui_terrain_hud_user_enabled
-       slot_base[0xA07] = data_fd2_ui_game_speed_flag
-       slot_base[0xA08] = data_fd2_audio_bgm_enabled_flag
-       slot_base[0xA09] = data_fd2_audio_sfx_enabled_flag
-
-  5. fopen("FD2.SAV","wb")
-     checksum = fd2_save_compute_checksum(pBuf, 0x59CB); *(uint*)(pBuf+0x59C7) = checksum
-     fd2_save_crypt_buffer(encrypt); fwrite(pBuf, 1, 0x59CB, fp); fclose
-     fd2_save_crypt_buffer(decrypt)   // keep in-memory buffer plaintext for a next iteration
-
-  6. If data_fd2_chapter_per_chapter_category_table[current_chapter_id] == 0 (story chapter):
-       close intro dialog, load speaker portrait, show "saved" confirmation dialog
-       (fd2_display_dialog_scene text 0x294) + paint portrait + wait-for-input-with-blink.
-
-  7. Always fd2_close_intro_dialog_with_slide_out(); repeat the loop until the user cancels
-     (slot_result == -1); then free(pBuf).
-
-=== Slot layout ===
-
-  Each slot = 0xA28 = 2600 bytes. 4 slots x 0xA28 = 0x28A0; file header up to 0x312B;
-  total file = 0x59CB = 22987 bytes (checksum u32 at +0x59C7).
-    +0x000..+0x9FF  saved menu/template char roster (0xA00 bytes)
-    +0xA00  bChapter        saved chapter id
-    +0xA01  bMember_count   saved menu_party_member_count
-    +0xA02..+0xA05  party gold (uint32)
-    +0xA06  terrain-HUD user-enabled flag
-    +0xA07  game speed flag
-    +0xA08  BGM enabled flag
-    +0xA09  SFX enabled flag
-
-=== Globals touched ===
-
-  reads:  data_fd2_shared_menu_party_roster_buffer_ptr, data_fd2_chapter_current_chapter_id,
-          data_fd2_shared_menu_party_member_count, data_fd2_shared_party_total_gold,
-          data_fd2_ui_terrain_hud_user_enabled, data_fd2_ui_game_speed_flag,
-          data_fd2_audio_bgm_enabled_flag, data_fd2_audio_sfx_enabled_flag,
-          data_fd2_chapter_per_chapter_category_table,
-          data_fd2_chapter_intro_menu_speaker_portrait_id_table, data_fd2_all_game_text_ptr
-  writes: data_fd2_ui_menu_cursor_idx (reset to 0; selector then updates it)
-
-System=save_load (current state -> FD2.SAV slot writer; reads full SAV, edits one slot,
-recomputes checksum, re-encrypts, writes back; loops until the user cancels).
+Flow:
+  1. Allocate a SAVE_FILE_SIZE buffer (the result is not checked) and
+     read FD2.SAV into it, decrypting it in place
+     (fd2_save_crypt_buffer). When the file cannot be opened the whole
+     buffer is filled with SAVE_SLOT_EMPTY, so every slot shows as
+     empty.
+  2. Reset data_fd2_ui_menu_cursor_idx to slot 0 once, then loop:
+     fd2_save_slot_selector_ui leaves the chosen slot in
+     data_fd2_ui_menu_cursor_idx and returns MENU_SELECT_CONFIRMED, or
+     MENU_SELECT_CANCELLED on Esc. The next round starts on the slot
+     chosen last.
+  3. On a confirmed slot: copy the whole party roster into the slot
+     record, store the chapter id, member count, gold and the four
+     option flags after it (the rest of the record is not written),
+     then open FD2.SAV for writing (the result is not checked), store
+     the checksum of the plaintext at SAVE_FILE_CHECKSUM_OFFSET,
+     encrypt, write the whole buffer, close, and decrypt again so the
+     buffer is plaintext for the next round.
+  4. In a story chapter (category byte 0 in
+     data_fd2_chapter_per_chapter_category_table) close the selector
+     panel and show the "saved" message (GAME_TEXT_RECORD_SAVED) with
+     the camp speaker's portrait, waiting for a key.
+  5. Every round ends with fd2_close_intro_dialog_with_slide_out; the
+     loop repeats until the selector returns MENU_SELECT_CANCELLED,
+     then the buffer is freed.
 
 === 000301f4 [PLATE]
 fd2_load_state_from_selected_slot(void) -> void  [__cdecl]

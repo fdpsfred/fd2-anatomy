@@ -2698,14 +2698,16 @@
     var EAX:4 | /uint | tmp_arg
     var EAX:4 | /uint | tmp_or_count
     var HASH:79fc8f98a0a:4 | /uint | saved_C67
-00030012 | 0x1e2 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_save_current_state_to_slot(uint prompt_flag)
+00030012 | 0x1e2 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_save_current_state_to_slot(uint use_dialog_blink_wait)
     var AL:1 | /byte | input_byte
     var EAX:4 | /uint | pSave_buf
-    var EAX:4 | /uint | fopen_handle
+    var EAX:4 | /undefined4 | save_buf
+    var EAX:4 | /void * | fp
     var EAX:4 | /uint | slot_result
     var EAX:4 | /uint | tmp_handle
-    var EAX:4 | /uint | checksum_or_chapter
-    var EBX:4 | /uint | pSlot_addr
+    var EAX:4 | /undefined4 | fp_write
+    var EAX:4 | /uint | checksum
+    var EBX:4 | /uint | slot
     var HASH:79f5b32eafc:4 | /uint | tmp_edx
     var HASH:79f906e3959:4 | /uint | tmp_ecx
 000301f4 | 0x243 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_load_state_from_selected_slot(void)
