@@ -489,8 +489,8 @@ void fd2_chapter_event_handler_39__ch26_cinematic(uint32 event_arg)
  * tile event number; the original copies its 5 initial bytes from
  * 0x5274E to the frame on entry (0x3550E-0x35518) and reads only the copy.
  *
- * Runs as idx 0x3A of the per-event handler table at 0x51B91 (entry
- * 0x51C79). fd2_handle_tile_event_interaction calls it after the player
+ * Entry 0x3A of data_fd2_chapter_event_handler_table (0x51C79).
+ * fd2_handle_tile_event_interaction calls it after the player
  * agrees to open a chest whose pickup entry is a chapter event and the
  * prompt dialog has been closed; char_idx is the runtime_char slot index
  * of the unit that opened it, and the chest is the tile under the
@@ -513,9 +513,6 @@ void fd2_chapter_event_handler_39__ch26_cinematic(uint32 event_arg)
  * the frame bytes after the copy. The chapter 26 chests are tile events
  * 0..4, the five entries of item_ids.
  * ---------------------------------------------------------------- */
-const uint8 data_fd2_chapter_event_handler_3a_pickup_item_id_table_inline[5] =
-    { 0x1D, 0x2B, 0x33, 0x3D, 0x47 };
-
 void fd2_chapter_event_handler_3a__ch26_pickup(uint32 char_idx)
 {
     uint8 item_ids[5] = {

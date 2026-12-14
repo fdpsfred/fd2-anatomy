@@ -282,10 +282,6 @@ extern const uint8 data_fd2_chapter_per_chapter_category_table[30];             
 extern uint8 *data_fd2_chapter_intro_menu_overlay_buf_ptr;              /* 0x5413B */
 extern const chapter_intro_metadata_entry *data_fd2_chapter_intro_active_metadata_entry_ptr; /* 0x54137  metadata entry of the current chapter's town */
 
-/* The 5 item ids chapter-event handler 0x3a picks from by terrain class;
- * read only by that handler. */
-extern const uint8 data_fd2_chapter_event_handler_3a_pickup_item_id_table_inline[5]; /* 0x5274E */
-
 extern uint8 *data_fd2_field_map_tile_event_consumed_flags_ptr;         /* 0x53AD5 */
 
 extern void (*const data_fd2_chapter_init_handler_table[30])(void);     /* 0x51D71 */
