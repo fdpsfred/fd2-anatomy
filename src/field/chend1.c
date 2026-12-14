@@ -831,69 +831,71 @@ void fd2_chapter_17_end(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_18_end @ 0x23CD5  (0 direct callers; dispatched via the
- *   chapter-end handler pointer table @ 0x51DE9)
+ * fd2_chapter_18_end @ 0x23CD5
  *
- * Chapter 18「遙遠的彼岸」end handler. Unconditionally copies three 17-byte
- * scene tables (post-battle X / Y / facing @ 0x521C3 / 0x521D4 / 0x521E5) into
- * on-stack placement blocks, persists the party's runtime-char state to the
- * template store, then stages the post-battle scene via
- * fd2_setup_chars_and_camera_for_intro (place chars 0..0x10, extra char 0x11
- * at (0x19,8) facing 1, camera origin (0x12,4)). It then plays the closing
- * cutscene, interleaving dialog pages with cutscene events:
- *   dialog page 7; battle_anim_phase = 0; cutscene event 0x38;
- *   dialog page 8; battle_anim_phase = 0; cutscene event 0x39;
- *   dialog page 9; battle_anim_phase = 0; cutscene event 0x3A;
- *   dialog page 10 (no trailing cutscene event).
- * It then recruits char #21 (約拿, id 0x15) and char #7 (蘭斯洛特, id 7) via
- * fd2_init_runtime_char_from_base_growth, then advances the current-chapter id
- * by 1.
+ * Closing scene of chapter 18 (CH18, 遙遠的彼岸). No parameters and no
+ * return value; reached only through entry CH18 of
+ * data_fd2_chapter_end_handler_table.
  *
- * Unlike most sibling handlers this one does not save the party at its tail —
- * fd2_save_runtime_char_to_template runs up front (before the scene setup),
- * matching the binary. In the binary this function is self-contained (no
- * fall-through / no jump-into-middle sharing).
+ * Steps:
+ *   - copy the chapter's three end-scene tables (X, Y and facing of
+ *     runtime chars 0..0x10) onto the stack;
+ *   - write the battlefield units back into the party roster (before the
+ *     scene, not at the end as in most chapter-end handlers);
+ *   - stage the scene with fd2_setup_chars_and_camera_for_intro: chars
+ *     0..0x10 from the copies, runtime char 0x11 at tile (0x19, 8)
+ *     facing FACING_LEFT, view window and cursor at (0x12, 4);
+ *   - dialog page 7, cursor overlay off, cutscene event 0x38;
+ *     dialog page 8, cursor overlay off, cutscene event 0x39;
+ *     dialog page 9, cursor overlay off, cutscene event 0x3A;
+ *     dialog page 10;
+ *   - 約拿 (CHAR_JONAH) and then 蘭斯洛特 (CHAR_LANCELOT) join;
+ *   - advance the current chapter by one.
  *
- * Paired init handler: fd2_chapter_18_init @ 0x335DA.
- * Post-action handler: fd2_chapter_18_post_action @ 0x208CF (non-default win/
- *   lose: chars[0, 0x10, 0x11] any dead -> lose; char[0x34] dead -> win).
- * Walkthrough: chapters/chapter_18.md.
+ * Dialog pages are pages of the chapter's own text, drawn straight to the
+ * screen with the portrait blinking. The roster is not written back again
+ * after the two joins.
  * ---------------------------------------------------------------- */
 void fd2_chapter_18_end(void)
 {
-    uint8 scene_block_x[17];
-    uint8 scene_block_y[17];
-    uint8 scene_block_facing[17];
-    int i;
+    /* Each table is copied as one 17-byte block (MOV ECX,4 / REP MOVSD /
+     * MOVSB at 0x23CE4, 0x23CF5, 0x23D06), so the copies are struct
+     * assignments into byte arrays; X is at ESP+0x28 (0x23CE9), Y at
+     * ESP+0x14 (0x23CFA) and facing at ESP (0x23D0B). */
+    struct scene_column { uint8 slot[sizeof(data_fd2_chapter_ch18_end_scene_char_pos_x_table)]; };
+    uint8 pos_x[sizeof(data_fd2_chapter_ch18_end_scene_char_pos_x_table)];
+    uint8 pos_y[sizeof(data_fd2_chapter_ch18_end_scene_char_pos_y_table)];
+    uint8 facing[sizeof(data_fd2_chapter_ch18_end_scene_char_facing_table)];
 
-    for (i = 0; i < 17; i++) {
-        scene_block_x[i] = data_fd2_chapter_ch18_end_scene_char_pos_x_table[i];
-        scene_block_y[i] = data_fd2_chapter_ch18_end_scene_char_pos_y_table[i];
-        scene_block_facing[i] = data_fd2_chapter_ch18_end_scene_char_facing_table[i];
-    }
+    *(struct scene_column *)pos_x = *(const struct scene_column *)data_fd2_chapter_ch18_end_scene_char_pos_x_table;
+    *(struct scene_column *)pos_y = *(const struct scene_column *)data_fd2_chapter_ch18_end_scene_char_pos_y_table;
+    *(struct scene_column *)facing = *(const struct scene_column *)data_fd2_chapter_ch18_end_scene_char_facing_table;
 
     fd2_save_runtime_char_to_template();
-    fd2_setup_chars_and_camera_for_intro(
-        (uint32)scene_block_x, (uint32)scene_block_y, (uint32)scene_block_facing,
-        0, 0x10, 0x11, 0x19, 8, FACING_LEFT, 0x12, 4);
 
-    fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 7, SCREEN_BASE, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
-                             DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+    /* 0x11: the runtime char slot added to the scene, fixed by the
+     * chapter's unit placement data (fd2_chapter_18_post_action checks the
+     * same slot). */
+    fd2_setup_chars_and_camera_for_intro((uint32)pos_x, (uint32)pos_y, (uint32)facing,
+                                         0, 0x10, 0x11, 0x19, 8, FACING_LEFT, 0x12, 4);
+
+    fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 7, SCREEN_BASE, SCREEN_PITCH,
+                             DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     fd2_cutscene_event_trigger(0x38);
 
-    fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 8, SCREEN_BASE, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
-                             DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+    fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 8, SCREEN_BASE, SCREEN_PITCH,
+                             DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     fd2_cutscene_event_trigger(0x39);
 
-    fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 9, SCREEN_BASE, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
-                             DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+    fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 9, SCREEN_BASE, SCREEN_PITCH,
+                             DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     fd2_cutscene_event_trigger(0x3a);
 
-    fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 10, SCREEN_BASE, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
-                             DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+    fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 10, SCREEN_BASE, SCREEN_PITCH,
+                             DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     fd2_init_runtime_char_from_base_growth(CHAR_JONAH);
     fd2_init_runtime_char_from_base_growth(CHAR_LANCELOT);
     data_fd2_chapter_current_chapter_id = data_fd2_chapter_current_chapter_id + 1;
