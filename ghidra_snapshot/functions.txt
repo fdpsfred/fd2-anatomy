@@ -1279,12 +1279,12 @@
 0001d51d | 0x1ab | __cdecl | USER_DEFINED | 0x0 | - | - | spell_select_result __cdecl fd2_spell_select_input_loop(uint caster_idx)
     var AL:1 | /byte | scancode_byte
     var EAX:4 | /uint | frame_ctx
-    var EAX:4 | /uint | spell_count
-    var EAX:4 | /uint | pSpell
-    var HASH:3f8e5740f3:4 | /uint | pCharArray
-    var HASH:5f899d8734:2 | /ushort | caster_MP
+    var EAX:4 | /int | spell_count
+    var EAX:4 | /fd2/table/spell_effect * | effect
+    var HASH:3f8e5740f3:4 | /fd2/common/runtime_char * | runtime_chars
+    var HASH:5f899d8734:2 | /ushort | caster_mp
     var HASH:7df167b429a:4 | /uint | scancode
-    var Stack[-0x18]:12 | /byte[12] | spell_id_list
+    var Stack[-0x18]:12 | /byte[12] | spell_ids
 0001d6c8 | 0xd4 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_spell_palette_flash_with_sfx(int spell_id)
     var ESI:4 | /int | flash_iter
 0001d79c | 0x6f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_grant_spell_to_char(uint char_idx, uint spell_id)

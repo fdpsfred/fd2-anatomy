@@ -5100,38 +5100,36 @@ the compiler; that function lives in another file here, so the
 rebuild keeps its own epilogue).
 
 === 0001d51d [PLATE]
-fd2_spell_select_input_loop(caster_idx) — 法術選單單格輸入處理.
+fd2_spell_select_input_loop(caster_idx) @ 0x1d51d  (1 caller)
 
-由 fd2_spell_selection_menu_main 重複呼叫直到回非 0.
+One key of the battle spell list. Draws the caster's spell list straight
+to the screen with the cell under data_fd2_ui_menu_cursor_idx highlighted,
+waits for a key (fd2_wait_for_input_dialog_with_blink, no prompt arrow)
+and acts on its scancode. fd2_spell_selection_menu_main calls it again
+while it returns SPELL_SELECT_PENDING.
 
-  fd2_draw_spell_selection_list(caster_idx, current_menu_cursor_idx, 0xA0000)  // 重畫帶 cursor
-  spell_count = fd2_build_usable_spell_list(caster_idx, NULL)                  // 只取數量
-  scancode = fd2_wait_for_input_dialog_with_blink(0)
+caster_idx = index into the runtime_char array.
 
-Scancode dispatch:
-  0x48 (Up):   cursor != 0 → cursor--, SFX 0, return 0
-               cursor == 0 → cursor = spell_count - 1 (wrap), SFX 0, fall to return 0
-  0x50 (Down): cursor != spell_count - 1 → cursor++, SFX 0, return 0
-               cursor == last → cursor = 0 (wrap), SFX 0, fall to return 0
-  0x4B (Left):  cursor >= 4 → cursor -= 4, SFX 0, return 0
-                else → return 0
-  0x4D (Right): cursor < spell_count - 4 → cursor += 4, SFX 0, return 0
-                else → return 0
-  0x1C / 0x39 (Enter / Space):
-                build_usable_spell_list 取完整列表
-                pSpell = fd2_get_spell_effect_entry(spell_id_list[cursor])
-                if (pSpell[+5] /*MP cost*/ <= caster.wMP_current):
-                   return 1     // commit (cursor 即 spell_id_list index)
-                else return 0   // MP 不足 → 不能選，留在 loop
-  0x01 (Esc):   return -1
-  其他:         return 0
+The list is laid out 4 cells per column (fd2_draw_spell_selection_list),
+so Left/Right move the cursor by 4. Every cursor move plays
+COMMON_SFX_CURSOR_MOVE from the shared SFX bank:
 
-caller (fd2_spell_selection_menu_main) 從 current_menu_cursor_idx 推回 spell_id_list[cursor] 取 spell.
+  SCANCODE_UP:    cursor - 1; from the first cell it wraps to the last.
+  SCANCODE_DOWN:  cursor + 1; from the last cell it wraps to the first.
+  SCANCODE_LEFT:  cursor - 4 when cursor >= 4, else nothing.
+  SCANCODE_RIGHT: cursor + 4 when cursor < spell_count - 4, else nothing.
+  SCANCODE_ENTER, SCANCODE_SPACE: SPELL_SELECT_CONFIRMED when the caster's
+                  mp_current is at least the mp_cost of the spell under
+                  the cursor; otherwise nothing.
+  SCANCODE_ESC:   SPELL_SELECT_CANCELLED.
 
-current_menu_cursor_idx (0x53C57) 為共用 menu cursor (save slot picker / spell picker / inventory grid 等).
-SFX 0 來自 fdother_resource_buffer (0x53EEC) — UI move sound.
+Every other case returns SPELL_SELECT_PENDING. The comparisons are signed.
+Nothing checks that the caster knows a spell (with spell_count 0, Up
+from the first cell sets the cursor to -1) or that the cursor indexes
+inside spell_ids. spell_ids has room for 12 ids, and
+fd2_build_usable_spell_list does not limit how many it writes.
 
-System=ui_menu / battle (spell input handler).
+Cdecl, 1 stack param; returns enum spell_select_result.
 
 === 0001d6c8 [PLATE]
 fd2_play_spell_palette_flash_with_sfx(spell_id) @ 0x1d6c8 (1 caller)
