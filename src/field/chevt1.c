@@ -1005,7 +1005,8 @@ void fd2_chapter_event_handler_18__ch7_captain_defeat(uint32 event_arg)
  *
  * Entry paths in the original (no CALL reaches it):
  *   - fd2_chapter_event_handler_16__ch6_char_cond tail-JMPs here
- *     (0x3483F -> 0x34906) after reloading portrait set 1;
+ *     (0x3483F -> 0x34906) after placing spawn group 1 on the battlefield
+ *     (fd2_load_chapter_portraits_and_dump_tmp(1) at 0x34837);
  *   - fd2_chapter_event_handler_18__ch7_captain_defeat (0x348FC) falls into
  *     0x34906 after its PUSH 0x28 / CALL __CHK prologue;
  *   - fd2_chapter_event_handler_22__ch10_boss_defeat pushes 0x28 and JMPs
