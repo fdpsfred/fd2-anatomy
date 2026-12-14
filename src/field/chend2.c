@@ -574,22 +574,28 @@ void fd2_chapter_24_end(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_25_end @ 0x24DF2  — Chapter 25「火焰的審判」end handler
- * (0 direct callers, dispatched via data_fd2_chapter_end_handler_table[25]).
+ * fd2_chapter_25_end @ 0x24DF2  (0 direct callers; dispatched via the
+ *   chapter-end handler pointer table @ 0x51DE9, slot [24] @ 0x51E49)
  *
- * Straight-line, no-branch dialog/cutscene handler (no RNG, no numeric
- * computation, no CALL-return value used). It shows dialog page 6, pans the
- * cursor/window to (4,0x10), reloads the chapter portrait set into the
- * FD2.TMP swap file (fd2_load_chapter_portraits_and_dump_tmp with race 2),
- * fires cutscene event 0x4B, shows dialog page 7, then re-initialises 聖寇拉斯
- * (char 0x1A) from base+growth and saves the runtime char templates — so
- * 聖寇拉斯 is persisted. It finishes through fd2_chapter_11_end's shared tail
- * snippet @ 0x237C8 (entered via a PUSH 0x1D ; JMP): re-initialise 亞奇梅吉
- * (char 0x1D) from base+growth and advance current_chapter_id. Because 亞奇梅吉
- * is initialised AFTER the save, it joins the runtime roster but is NOT
- * persisted into the template chars (binary design; the walkthrough omits it).
+ * Chapter 25 (CH25, Judgment of Flame) end handler. Straight-line steps:
+ * dialog page 6, pan the view window to tile (4, 0x10), place the units of
+ * spawn group 2 on the battle map (fd2_load_chapter_portraits_and_dump_tmp),
+ * run cutscene event 0x4B, dialog page 7, add 聖寇拉斯 (CHAR_SAINT_KOLAS)
+ * to the roster, persist the runtime-character state back to the template
+ * store, add 亞齊梅吉 (CHAR_AZIMEGI) to the roster, then advance the
+ * current-chapter id by 1. 亞齊梅吉 is added after the template save
+ * (0x24E74, 0x24E79).
  *
- * Walkthrough SOT: chapters/chapter_25.md
+ * Shared tail in the binary (written out in full here; the source does not
+ * express the jump-into-middle sharing): the function has no RET of its own.
+ * After `PUSH 0x1D` it ends with `JMP 0x237C8` (0x24E7B) into the body of
+ * fd2_chapter_11_end, whose tail calls fd2_init_runtime_char_from_base_growth,
+ * clears the argument and jumps on to 0x231F2 in fd2_chapter_04_end
+ * (`INC [data_fd2_chapter_current_chapter_id]`, `RET`).
+ *
+ * Paired init handler: fd2_chapter_25_init @ 0x3396A.
+ * Post-action handler: fd2_chapter_25_post_action @ 0x20B14.
+ * Walkthrough: chapters/chapter_25.md.
  * ---------------------------------------------------------------- */
 void fd2_chapter_25_end(void)
 {
@@ -602,9 +608,6 @@ void fd2_chapter_25_end(void)
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     fd2_init_runtime_char_from_base_growth(CHAR_SAINT_KOLAS);
     fd2_save_runtime_char_to_template();
-
-    /* shared tail @ 0x237C8 (fd2_chapter_11_end's epilogue snippet), entered
-     * via PUSH 0x1D ; JMP: recruit 亞奇梅吉 then advance the chapter id. */
     fd2_init_runtime_char_from_base_growth(CHAR_AZIMEGI);
     data_fd2_chapter_current_chapter_id = data_fd2_chapter_current_chapter_id + 1;
 }
