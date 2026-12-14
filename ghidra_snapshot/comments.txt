@@ -8787,61 +8787,52 @@ fd2_chapter_30_end @0x25757.
 Home: src/spell/spellcin.c. System=battle (boss/end-chapter screen-wide spell visual).
 
 === 00024754 [PLATE]
-fd2_chapter_23_end — Chapter 23「向天空之旅」end handler (largest end @ 960B).
+fd2_chapter_23_end @ 0x24754
 
-Linked handlers:
-  Init:        fd2_chapter_23_init @ 0x336A0
-  Post-action: fd2_chapter_23_post_action @ 0x20AAF — bypasses default:
-    chars[0, 1, 0x10, 0x11] any dead = lose;
-    char[0x12] dead = win (機甲隊長).
+Closing scene of chapter 23 (CH23, 向天空之旅). No parameters and no
+return value; reached only through entry CH23 of
+data_fd2_chapter_end_handler_table. It also opens the chapter's second
+battlefield (the CH24 map), so the chapter number has already moved on
+when its last dialog pages are shown.
 
-Body (960B) — two phases:
+Steps:
+  - copy the three scene tables (per-slot X, Y and facing of runtime
+    chars 0..0x10) onto the stack and stage the scene: chars 0..0x10
+    from the copies; runtime char 0x11, the slot 羅德曼 fights in on
+    this battlefield, at (0x15, 0x15) facing FACING_UP; view window and
+    cursor at (0xE, 0xE);
+  - 卡里斯: if some party member holds the 天空之鑰 (ITEM_SKY_KEY),
+    dialog page 8 and 卡里斯 (CHAR_KARIS) joins; otherwise dialog
+    page 9, cursor overlay off and cutscene event 0x47;
+  - 羅德曼:
+      蜜蒂 (CHAR_MITTI) in the party roster: dialog page 0xA, cursor
+      overlay off, cutscene event 0x48, runtime char 0x11 marked dead,
+      dialog page 0xB;
+      otherwise, data_fd2_battle_turn_counter at or above
+      CH23_RODMAN_RECRUIT_TURN_LIMIT: dialog page 0xC, cursor overlay
+      off, cutscene event 0x48, runtime char 0x11 marked dead;
+      otherwise: dialog page 0xD and 羅德曼 (CHAR_RODMAN) joins;
+  - write the battlefield units back into the party roster and advance
+    the current chapter by one (the original increments it between
+    pushing the arguments of the next dialog call and the call);
+  - take-off of the flying rock: dialog pages 0xE, 0xF and 0x10, each
+    followed by a 400 ms wait and a rising pre-cast effect centred on
+    runtime char 1 (希爾法); the first two effects (radius 0xF, step
+    10) are each followed by a 30-frame screen shake, the third uses
+    radius 0x1E, step 0x10;
+  - brighten the whole palette towards white: brightness 0, 2, ..
+    VGA_DAC_LEVEL_COUNT - 2, waiting 4 ms after each step;
+  - load the second battlefield: the CH24 tile map from FDFIELD.DAT and
+    the tile sheet and tile attributes of tile set 0x17 (the one CH24
+    uses) from FDSHAP.DAT, each replacing the buffer it is given; clear
+    the transient state of the new map and load the chapter's
+    background layers;
+  - pan the cursor and view window to (0xE, 0x1D), restore the palette
+    (brightness 0), cutscene event 0x49, pan to (0xE, 0xE), cutscene
+    event 0x49 twice more, dialog page 0x11.
 
-Phase 1 (conditional joins + cutscenes):
-  Copy 17-byte chapter_23_end_scene_pos_x/y/facing tables (5 chars).
-  fd2_setup_chars_and_camera_for_intro(pos_x, pos_y, facing, 0, 0x10, 0x11, 0x15, 0x15, 2, 0xE, 0xE);
-
-  // Conditional join 1: 天空之鑰 → 卡里斯
-  if (fd2_any_char_has_item(100) == -1):
-    dialog page 9; battle_anim_phase=0; cutscene 0x47;
-  else:
-    dialog page 8; fd2_init_runtime_char_from_base_growth(0x16);  // char 22 = 卡里斯
-
-  // Conditional join 2/3: 蜜蒂(0x12) presence + save_metadata
-  if (fd2_find_template_char_by_id(0x12) != 0):       // 蜜蒂 present
-    dialog page 10; battle_anim_phase=0; cutscene 0x48;
-    fd2_mark_char_as_dead(0x11);
-    dialog page 11;
-  else:                                               // 蜜蒂 absent
-    if (save_metadata < 15):                          // 15 回合內結束
-      dialog page 13; fd2_init_runtime_char_from_base_growth(0x13);  // char 19 = 羅德曼
-    else:
-      dialog page 12; battle_anim_phase=0; cutscene 0x48;
-      fd2_mark_char_as_dead(0x11);
-
-  fd2_save_runtime_char_to_template();
-  current_chapter_id += 1;
-
-Phase 2 (mid-end transition to second battlefield):
-  dialog page 14; delay 400; fd2_play_rising_pre_cast_effect(1, 0xF, 10); fd2_animate_screen_shake(0x1E);
-  dialog page 15; delay 400; fd2_play_rising_pre_cast_effect(1, 0xF, 10); fd2_animate_screen_shake(0x1E);
-  dialog page 16; delay 400; fd2_play_rising_pre_cast_effect(1, 0x1E, 0x10);
-  palette fade-in loop: for v = 0..0x3E step 2: fd2_set_vga_palette_range_with_add(0, 0xFF, v); delay 4;
-
-  _battle_tile_map             = fd2_load_dat_resource("FDFIELD.DAT", 0x45);
-  _battle_scene_snapshot       = fd2_load_dat_resource("FDSHAP.DAT",  0x2E);
-  _tile_attribute_flags_buffer = fd2_load_dat_resource("FDSHAP.DAT",  0x2F);
-  fd2_obfuscate_battle_tile_map(_battle_tile_map);
-  fd2_load_chapter_background_layers();
-  fd2_pan_cursor_and_window(0xE, 0x1D);
-  fd2_set_vga_palette_range_with_add(0, 0xFF, 0);
-  fd2_cutscene_event_trigger(0x49);
-  fd2_pan_cursor_and_window(0xE, 0xE);
-  fd2_cutscene_event_trigger(0x49);
-  fd2_cutscene_event_trigger(0x49);
-  dialog page 17;
-
-Walkthrough SOT: assets/chapters/chapter_23.md
+Dialog pages are pages of the chapter's own text, drawn straight to the
+screen with the portrait blinking.
 
 === 00024b14 [PLATE]
 fd2_any_char_has_item @ 0x24B14  (3 callers)

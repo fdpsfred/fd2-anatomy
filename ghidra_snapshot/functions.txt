@@ -1956,8 +1956,17 @@
     var Stack[-0x38]:16 | /byte[16] | facing
 00024618 | 0x13c | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_screen_wide_spell_with_fade(uint epicenter_tile_x, uint epicenter_tile_y, uint radius, int radius_increment)
 00024754 | 0x3c0 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_23_end(void)
-    var Stack[-0x20]:4 | /uint | var_20
-    var Stack[-0x34]:4 | /uint | var_34
+    var EAX:4 | /undefined4 | key_result
+    var EAX:4 | /int | has_mitti
+    var EBX:4 | /int | brightness
+    var ECX:4 | /undefined4 | dwords_left
+    var EDI:4 | /undefined4 | copy_dst
+    var EDI:4 | /undefined4 | facing_dst
+    var ESI:4 | /undefined4 | copy_src
+    var ESI:4 | /undefined4 | facing_src
+    var Stack[-0x20]:17 | /byte[17] | pos_x
+    var Stack[-0x34]:17 | /byte[17] | pos_y
+    var Stack[-0x48]:17 | /byte[17] | facing
 00024b14 | 0x39 | __cdecl | USER_DEFINED | 0x0 | - | - | party_item_result __cdecl fd2_any_char_has_item(int item_id)
     var EAX:4 | /int | inventory_slot
     var EBX:4 | /int | char_idx
