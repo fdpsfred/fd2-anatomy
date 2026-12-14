@@ -158,8 +158,8 @@ void fd2_cast_spell_13_speed_boost(uint32, uint32, uint8 *);
 void fd2_cast_spell_14_dispatch(uint32, uint32, uint8 *);
 void fd2_cast_spell_15_dispatch(uint32, uint32, uint8 *);
 void fd2_cast_spell_16_dispatch(int, int, uint8 *);
-void fd2_cast_spell_1a_dispatch(int, int, int);
-void fd2_cast_spell_1b_dispatch(int, int, int);
+void fd2_cast_spell_1a_dispatch(int, int, uint8 *);
+void fd2_cast_spell_1b_dispatch(int, int, uint8 *);
 
 /* ---- src/spell/spellcin.c ---- */
 void fd2_cast_earthquake_spell_with_screen_shake(uint32, uint32, uint32, uint8 *);

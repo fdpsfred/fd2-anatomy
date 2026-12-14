@@ -558,46 +558,93 @@ void fd2_cast_spell_15_dispatch(
         (offsetof(runtime_char, status_turns) + STATUS_PARALYSIS));
 }
 
-/* === Status d1b family (id 0x16, 0x1A, 0x1B) === */
+/* === Status-inflicting spells (id 0x16, 0x1A, 0x1B) === */
 
-/* spell_id 0x16 (封咒術, seal): dispatch-table entry @ 0x22BE1
- * (table[0x16] @ 0x51D59). Forwards to the shared status-inflict worker
- * fd2_cast_status_inflict_spell_wrapper with status byte offset 0x27. In the original
- * binary this body also hosts the {push caster + call worker + cleanup} shared
- * tail (@ 0x22BF7) that the 0x1A and 0x1B siblings jump into after pushing
- * their own spell ids and status byte offsets. Distinct from the 0x14/0x15 status-cure family,
- * which uses a different worker (0x22AA8). */
+/* ----------------------------------------------------------------
+ * fd2_cast_spell_16_dispatch @ 0x22BE1
+ *
+ * Handler of spell 0x16 (SPELL_SILENCE, 封咒術): tries to seal the
+ * targets' spells.
+ *
+ *   caster          runtime_char index of the caster.
+ *   target_count    number of targets.
+ *   target_indices  byte array of the targets' runtime_char indices.
+ *
+ * Hands the three arguments unchanged to
+ * fd2_cast_status_inflict_spell_wrapper, together with its own spell id
+ * and the offset of the silence turn counter inside runtime_char
+ * (status_turns[STATUS_SILENCE], 0x27); the wrapper deducts the MP and
+ * does everything else.
+ *
+ * In the original the last push and the call (0x22BF7-0x22C03) are a
+ * tail shared with fd2_cast_spell_1a_dispatch and
+ * fd2_cast_spell_1b_dispatch, which jump into it after pushing their own
+ * values.
+ *
+ * No direct caller: reached only through entry 0x16 of
+ * data_fd2_battle_spell_handler_table.
+ * ---------------------------------------------------------------- */
 void fd2_cast_spell_16_dispatch(
-    int caster, int n_tgt, uint8 *tgt_arr)
+    int caster, int target_count, uint8 *target_indices)
 {
-    fd2_cast_status_inflict_spell_wrapper(
-        caster, SPELL_SILENCE, n_tgt, (int)tgt_arr, (offsetof(runtime_char, status_turns) + STATUS_SILENCE));
+    /* The wrapper takes the array address as a uint32; the original pushes
+     * the same dword unchanged (0x22BED). */
+    fd2_cast_status_inflict_spell_wrapper(caster, SPELL_SILENCE,
+        target_count, (uint32)target_indices,
+        (offsetof(runtime_char, status_turns) + STATUS_SILENCE));
 }
 
-/* spell_id 0x1A (毒擊術, poison-strike): dispatch-table entry @ 0x22CBF
- * (table[0x1A] @ 0x51D69). Same family as the 0x16 entry above -- forwards to
- * the shared status-inflict worker fd2_cast_status_inflict_spell_wrapper, here with
- * status byte offset 0x25. In the original binary this entry tail-jumps into the
- * 0x16 body (@ 0x22BF7) to reuse its {push caster + call worker + cleanup}
- * tail. Sibling: the 0x1B entry below (spell 0x1B with offset 0x26). */
+/* ----------------------------------------------------------------
+ * fd2_cast_spell_1a_dispatch @ 0x22CBF
+ *
+ * Handler of spell 0x1A (SPELL_POISON_STRIKE, 毒擊術): tries to poison
+ * the targets.
+ *
+ *   caster          runtime_char index of the caster.
+ *   target_count    number of targets.
+ *   target_indices  byte array of the targets' runtime_char indices.
+ *
+ * Same as fd2_cast_spell_16_dispatch, with its own spell id and the
+ * offset of the poison turn counter (status_turns[STATUS_POISON], 0x25).
+ * In the original it pushes those and the two arguments, then jumps to
+ * the shared tail of fd2_cast_spell_16_dispatch at 0x22BF7 (0x22CD5),
+ * which pushes the caster and makes the call.
+ *
+ * No direct caller: reached only through entry 0x1A of
+ * data_fd2_battle_spell_handler_table.
+ * ---------------------------------------------------------------- */
 void fd2_cast_spell_1a_dispatch(
-    int caster, int n_tgt, int tgt_arr)
+    int caster, int target_count, uint8 *target_indices)
 {
-    fd2_cast_status_inflict_spell_wrapper(
-        caster, SPELL_POISON_STRIKE, n_tgt, tgt_arr, (offsetof(runtime_char, status_turns) + STATUS_POISON));
+    fd2_cast_status_inflict_spell_wrapper(caster, SPELL_POISON_STRIKE,
+        target_count, (uint32)target_indices,
+        (offsetof(runtime_char, status_turns) + STATUS_POISON));
 }
 
-/* spell_id 0x1B (麻痹術, paralysis): dispatch-table entry @ 0x22E41
- * (table[0x1B] @ 0x51D6D). Same family as the 0x16/0x1A entries above --
- * forwards to the shared status-inflict worker fd2_cast_status_inflict_spell_wrapper,
- * here with status byte offset 0x26. In the original binary this entry
- * tail-jumps into the 0x16 body (@ 0x22BF7) to reuse its {push caster + call
- * worker + cleanup} tail. Sibling of the 0x1A entry above (spell 0x1A with
- * offset 0x25). */
+/* ----------------------------------------------------------------
+ * fd2_cast_spell_1b_dispatch @ 0x22E41
+ *
+ * Handler of spell 0x1B (SPELL_PARALYZE, 麻庳術): tries to paralyze the
+ * targets.
+ *
+ *   caster          runtime_char index of the caster.
+ *   target_count    number of targets.
+ *   target_indices  byte array of the targets' runtime_char indices.
+ *
+ * Same as fd2_cast_spell_16_dispatch, with its own spell id and the
+ * offset of the paralysis turn counter (status_turns[STATUS_PARALYSIS],
+ * 0x26). In the original it pushes those and the two arguments, then
+ * jumps to the shared tail of fd2_cast_spell_16_dispatch at 0x22BF7
+ * (0x22E57), which pushes the caster and makes the call.
+ *
+ * No direct caller: reached only through entry 0x1B of
+ * data_fd2_battle_spell_handler_table.
+ * ---------------------------------------------------------------- */
 void fd2_cast_spell_1b_dispatch(
-    int caster, int n_tgt, int tgt_arr)
+    int caster, int target_count, uint8 *target_indices)
 {
-    fd2_cast_status_inflict_spell_wrapper(
-        caster, SPELL_PARALYZE, n_tgt, tgt_arr, (offsetof(runtime_char, status_turns) + STATUS_PARALYSIS));
+    fd2_cast_status_inflict_spell_wrapper(caster, SPELL_PARALYZE,
+        target_count, (uint32)target_indices,
+        (offsetof(runtime_char, status_turns) + STATUS_PARALYSIS));
 }
 
