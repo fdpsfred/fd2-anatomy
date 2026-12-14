@@ -15672,19 +15672,30 @@ handler table at 0x51B91. event_arg is the table's uniform argument
 and is not read.
 
 === 00034c6c [PLATE]
-Chapter event handler idx 0x22 @ table 0x51B91.  LIVE (ch10) -- reached via the
-FDFIELD kill-drop path (not a turn-event/tile-step hook; hook-only scans
-mislabeled it unref/cut): ch10 char_spawn_record[0] = the boss (enemy_data 54,
-char_id 0x7A) carries pickup_kind=2 param=0x22, so when the boss falls
-fd2_collect_pending_death_drops + fd2_process_battle_drop_entries dispatch
-consequence[0x22](killer_idx).
+fd2_chapter_event_handler_22__ch10_boss_defeat @ 0x34C6C
+  (0 direct callers; dispatch table @ 0x51B91, entry @ 0x51C19)
 
-Body (7-byte stub): PUSH 0x28; JMP 0x34901 -> borrows the shared body of
-fd2_chapter_event_handler_18__ch7_captain_defeat @ 0x34901 (CALL __CHK;
-fd2_display_dialog_scene page=3; RET). Effect: dialog page 3 only -- the ch10
-boss's defeat/interrogation line (char 0x0B "我居然被你們..打敗了..主人救救我";
-reveals the 黃金徽章 plot), rendered against ch10's chapter text.
-Stack frame 0x28 (via shared body). arg = killer_idx (unused by body).
+Entry 0x22 of data_fd2_chapter_event_handler_table. Chapter 10 reaches
+it through a kill drop, not through a turn-event or step-event hook:
+the chapter 10 char spawn record 0, EARTH_FIEND (enemy_data 54,
+char_id 0x7A, the cave boss), carries drop kind DROP_EVENT with param
+0x22, so fd2_process_battle_drop_entries calls this handler when
+EARTH_FIEND dies. The handler does not read its argument.
+
+Effect: show dialog page 3 (EARTH_FIEND's defeat lines, where he lets
+slip that the GOLD_BADGE is the key of the flying chariot) and
+nothing else. No branches, no state written, and the call's return
+value is not used.
+
+In the original the whole function is "PUSH 0x28; JMP 0x34901": it
+pushes its own stack-check size and jumps to the CALL __CHK of
+fd2_chapter_event_handler_18__ch7_captain_defeat, then runs that
+handler's body unchanged -- the page-3 argument pushes at 0x34906
+(fd2_show_chapter_intro_text_dialog_mode_3) and the jump at 0x3491F to
+the tail 0x34C0F of fd2_spawn_group_1_and_show_dialog_page_1, which
+pushes the text pointer, makes the call, removes the nine arguments
+and returns. The compiler merges handlers with identical bodies; the
+source writes every handler in full.
 
 === 00034c76 [PLATE]
 Chapter event handler — dispatch idx 0x23 from per-event handler table at 0x51B91. Triggered in chapter 12 at turn 1 / phase 0 (ch12 turn-event slot 0). Category: cinematic, no dialog.
