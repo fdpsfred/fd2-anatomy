@@ -1913,8 +1913,14 @@
     var Stack[-0x44]:17 | /byte[17] | facing
 00023e39 | 0x3b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_19_end(void)
 00023e74 | 0x286 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_20_end(void)
-    var Stack[-0x18]:4 | /uint | var_18
-    var Stack[-0x24]:4 | /uint | var_24
+    var ECX:4 | /undefined4 | i
+    var EDI:4 | /undefined4 | dst
+    var EDX:4 | /undefined4 | pChar
+    var ESI:4 | /undefined4 | src
+    var Stack[-0x18]:9 | /byte[9] | scene2_y
+    var Stack[-0x24]:9 | /byte[9] | scene2_x
+    var Stack[-0x34]:16 | /byte[16] | scene1_y
+    var Stack[-0x44]:16 | /byte[16] | scene1_x
 000240fa | 0x23c | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_21_end(void)
     var Stack[-0x10]:1 | /byte | var_10
     var Stack[-0x14]:1 | /byte | var_14

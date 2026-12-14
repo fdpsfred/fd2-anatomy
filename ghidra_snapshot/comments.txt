@@ -8606,41 +8606,34 @@ Post-action handler: fd2_chapter_19_post_action @ 0x20926 (extra defeat
 Walkthrough: chapters/chapter_19.md.
 
 === 00023e74 [PLATE]
-fd2_chapter_20_end — Chapter 20「死亡般的沈寂」end handler.
+fd2_chapter_20_end @ 0x23E74
 
-Linked handlers:
-  Init:        fd2_chapter_20_init @ 0x33674 (shared with ch19/21)
-  Post-action: fd2_chapter_20_post_action @ 0x20957 — 250B 3-stage 多 group 條件 (最大 non-default post-action).
+Closing scene of chapter 20 (CH20, Deathly Silence). No parameters and
+no return value; reached only through entry CH20 of
+data_fd2_chapter_end_handler_table.
 
-Body (646B, 大型轉場):
-  Copy 16-byte chapter_20_end_scene1_pos_x/y tables (chars 0..15) + 9-byte scene2 pos_x/y tables (chars 0x34..0x3C).
-  fd2_play_palette_fade_to_black(); fd2_clear_all_chars_acted_flag();
-  loop i=0..15: runtime_char[i].{bPos_x,bPos_y} = scene1[i]; pSprite_state[1] = 1;
-  loop i=0..8:  runtime_char[i+0x34].{bPos_x,bPos_y} = scene2[i]; pSprite_state[1] = 3;
-  battle_anim_phase=0;
-  battle_window_origin @ (0x1A, 0x1F);  cursor_world @ (0x1A, 0x1F);  cursor_screen @ (0,0).
-  fd2_composite_battle_frame(1); fd2_play_palette_fade_in(); delay(200);
+Steps:
+  - copy the chapter's four end-scene tables onto the stack, fade the
+    palette to black and clear every unit's acted flag;
+  - put battlefield slots 0..0xF (the party) on the scene-1 tiles facing
+    left, and slots 0x34..0x3C (謝多 and the eight 精靈) on the scene-2
+    tiles facing right;
+  - no cursor overlay, view window and cursor at (0x1A, 0x1F), redraw
+    the battlefield, fade in and hold 200 ms;
+  - dialog page 0xB, cutscene event 0x3B, dialog page 0xC (all dialog
+    pages of the chapter's own text, drawn straight to the screen,
+    portrait blinking on);
+  - 謝多 (CHAR_SHEDO) joins, then the battlefield units are written back
+    into the party roster;
+  - when data_fd2_battle_turn_counter is at most
+    CH20_DAKSE_RECRUIT_MAX_TURN (signed compare): load spawn group 1 of
+    the chapter, cutscene event 0x3C, page 0xE, event 0x3D, page 0xF,
+    event 0x3E, page 0x10, then 達克塞 (CHAR_DAKSE) joins;
+  - dialog page 0xD on both paths, then advance the current chapter by
+    one.
 
-  fd2_display_dialog_scene(_current_chapter_text, 0xB, ...);
-  battle_anim_phase=0; fd2_cutscene_event_trigger(0x3B);
-  fd2_display_dialog_scene(_current_chapter_text, 0xC, ...); battle_anim_phase=0;
-  fd2_init_runtime_char_from_base_growth(0x19);   // char 25 = 謝多 (always)
-  fd2_save_runtime_char_to_template();
-
-  if (data_fd2_battle_turn_counter < 16):    // 15 回合內結束 → 達可賽 conditional
-    fd2_load_chapter_portraits_and_dump_tmp(1);
-    fd2_cutscene_event_trigger(0x3C);
-    fd2_display_dialog_scene(_current_chapter_text, 0xE, ...); battle_anim_phase=0;
-    fd2_cutscene_event_trigger(0x3D);
-    fd2_display_dialog_scene(_current_chapter_text, 0xF, ...); battle_anim_phase=0;
-    fd2_cutscene_event_trigger(0x3E);
-    fd2_display_dialog_scene(_current_chapter_text, 0x10, ...);
-    fd2_init_runtime_char_from_base_growth(0x1C);   // char 28 = 達可賽
-
-  fd2_display_dialog_scene(_current_chapter_text, 0xD, ...);
-  current_chapter_id += 1.
-
-Walkthrough SOT: assets/chapters/chapter_20.md
+The cursor overlay is cleared (CURSOR_OVERLAY_NONE) after pages 0xB,
+0xC, 0xE and 0xF, before the cutscene event or recruit that follows.
 
 === 000240fa [PLATE]
 fd2_chapter_21_end — Chapter 21「亞述森林」end handler.
