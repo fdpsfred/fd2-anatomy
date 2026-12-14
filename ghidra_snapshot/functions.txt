@@ -1714,12 +1714,12 @@
     var HASH:6dfb46f5a46:8 | /longlong | rsq_minus_dy2
     var ST0:10 | /byte[10] | scaled_half
 00021a9e | 0x3b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_spell_0c_with_prefx(int caster, int target_count, uchar * target_indices)
-00021ad9 | 0x3f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_spell_0d_variant_b(int caster_unit_id, int num_targets, byte * target_id_array)
+00021ad9 | 0x3f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_spell_0d_variant_b(int caster, int target_count, uchar * target_indices)
 00021b18 | 0x81 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_execute_variant_b_heal_cast(uint caster_idx, spell_id spell_id, int target_count, uint target_idx_array)
     var EAX:4 | /uint | ret_or_target
     var EAX:4 | /undefined4 | healed
     var ESI:4 | /uint | i
-00021b99 | 0x37 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_spell_0e_variant_b(int caster_unit_id, int num_targets, int target_id_array)
+00021b99 | 0x37 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_spell_0e_variant_b(int caster, int target_count, uchar * target_indices)
 00021bd0 | 0x1e2 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_execute_aoe_spell_with_caster_portrait_radial_scatter(int origin_x, int origin_y, int portrait_idx, int scatter_range_max, int animation_frame_count, int max_active_sprites, uint * ptr_game_state_snapshot)
     var Stack[-0x11c]:100 | /short[50] | sprite_y_array
     var Stack[-0x14]:1 | /byte | outer_frame_idx
@@ -1747,8 +1747,8 @@
     var EDI:4 | /uint | row_ptr
     var EDX:4 | /uint | half_width
     var ST0:10 | /byte[10] | scaled_half
-0002211c | 0x37 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_spell_0f_variant_b(uint caster_unit_id, uint num_targets, byte * target_id_array)
-00022153 | 0x37 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_spell_10_variant_b(uint caster_unit_id, uint num_targets, byte * target_id_array)
+0002211c | 0x37 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_spell_0f_variant_b(int caster, int target_count, uchar * target_indices)
+00022153 | 0x37 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_spell_10_variant_b(int caster, int target_count, uchar * target_indices)
 0002218a | 0xc9 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_spell_17_teleport(uint caster, uint target_count, uint p_target_byte)
     var EAX:4 | /fd2/common/runtime_char * | target
     var EDX:4 | /uint | exp_level

@@ -7209,41 +7209,29 @@ No direct caller: reached only through entry 0xC of
 data_fd2_battle_spell_handler_table (see fd2_cast_spell_0a_basic).
 
 === 00021ad9 [PLATE]
-cast_spell_0d_variant_b — dispatch entry for spell_id 0xD (13). Also serves as shared-tail anchor for spell ids 0xE / 0xF / 0x10 sibling thunks.
+fd2_cast_spell_0d_variant_b @ 0x21AD9
 
-Body (18 inst, 0x21AD9..0x21B17):
-  0x21AD9: PUSH 0x14
-  0x21ADE: CALL __CHK
-  0x21AE3: PUSH 0x1                                       // SFX repeat count
-  0x21AE5: PUSH 0xB                                        // SFX id 0xB (distinct from spell 0xB/0xC family which use SFX 2)
-  0x21AE7: PUSH [0x53B13] (sfx_play_handle_table)
-  0x21AED: CALL fd2_play_sfx_with_handle
-  0x21AF2: ADD ESP, 0xC
-  0x21AF5: PUSH 0x2                                        // pre-effect param_2 = 2
-  0x21AF7: PUSH 0x1                                        // pre-effect param_1 = 1
-  0x21AF9: CALL fd2_play_variant_b_slide_pre_effect @ 0x21EB1
-  0x21AFE: ADD ESP, 0x8
-  0x21B01: PUSH [ESP+0xc]                                  // target_id_array
-  0x21B05: PUSH [ESP+0xc]                                  // num_targets
-  0x21B09: PUSH 0xD                                        // spell_id literal = 0xD (this entry's id)
-  0x21B0B: PUSH [ESP+0x10]                                 // caster_unit_id ← ALT-ENTRY LABEL (siblings JMP here)
-  0x21B0F: CALL fd2_dispatch_variant_b_cast @ 0x21B18
-  0x21B14: ADD ESP, 0x10
-  0x21B17: RET
+Handler of spell 0xD (SPELL_HEAL, 治療術): a pre-cast effect, then the
+HP recovery worker shared with 0xE, 0xF and 0x10.
 
-Multi-entry / shared-tail pattern:
-  Sibling thunks JMP 0x21B0B AFTER their own preludes (each with different SFX id + pre-effect params + spell_id literal):
-    id 0xE → fd2_cast_spell_0e_variant_b @ 0x21B99 → play_sfx 0xB + slide_pre_effect(2, 4) + PUSH 2 args + PUSH 0xE + JMP 0x21B0B (from 0x21BCB)
-    id 0xF → fd2_cast_spell_0f_variant_b @ 0x2211C → ... PUSH 0xF + JMP 0x21B0B (from 0x2214E)
-    id 0x10 → fd2_cast_spell_10_variant_b @ 0x22153 → ... PUSH 0x10 + JMP 0x21B0B (from 0x22185)
-  All 4 entries share the {PUSH caster + CALL 0x21B18 + cleanup + RET} tail.
+  caster          runtime_char index of the caster.
+  target_count    number of targets.
+  target_indices  byte array of the targets' runtime_char indices.
 
-Variant-B pattern: uses fd2_dispatch_variant_b_cast (heal-style worker, applies fd2_apply_heal_spell_to_target rather than fd2_calc_magic_damage). Distinct from the offensive-A family at 0x21206/0x21396.
+Steps: play sample 0xB of the status effect SFX bank once, play the
+light closing in on the cursor tile (radius 1, growing by 2 per frame),
+then call fd2_execute_variant_b_heal_cast(caster, SPELL_HEAL,
+target_count, target_indices), which deducts the MP and heals the
+targets.
 
-Xref: 0x51D35 [DATA] = spell dispatch table @ 0x51D01 + 0x34 (entry index 0xD).
+In the original the handlers of 0xE, 0xF and 0x10 push their own spell
+id and the same three arguments, then jump into this call (0x21B0B);
+the rebuild gives each handler its own call.
 
-Params: caster_unit_id, num_targets, target_id_array.
-System=battle (spell dispatch with shared-tail, variant-B path).
+No direct caller: reached only through entry 0xD of
+data_fd2_battle_spell_handler_table, which is called at 0x1541F
+(fd2_execute_ai_offensive_spell) and 0x1D479
+(fd2_spell_selection_menu_main).
 
 === 00021b18 [PLATE]
 fd2_execute_variant_b_heal_cast @ 0x21B18  (1 caller)
@@ -7275,26 +7263,21 @@ whose code the handlers of SPELL_RECOVER, SPELL_REGENERATE and
 SPELL_DIVINE_GRACE jump into after pushing their own spell id.
 
 === 00021b99 [PLATE]
-cast_spell_0e_variant_b — dispatch entry for spell_id 0xE (14), shares the tail of 0x21AD9.
+fd2_cast_spell_0e_variant_b @ 0x21B99
 
-Body (15 inst, 0x21B99..0x21BCB):
-  PUSH 0x14; CALL __CHK
-  fd2_play_sfx_with_handle(sfx_play_handle_table, 0xB, 1);
-  fd2_play_variant_b_slide_pre_effect(2, 4);            // pre-effect params {2, 4} (stronger than 0xD's {1, 2})
-  PUSH [ESP+0xc]; PUSH [ESP+0xc]; PUSH 0xE
-  JMP 0x21B0B                                            // tail-jump into 0x21AD9's shared-tail
+Handler of spell 0xE (SPELL_RECOVER, 回復術): as
+fd2_cast_spell_0d_variant_b with the pre-cast light at radius 2,
+growing by 4 per frame, and SPELL_RECOVER.
 
-The JMP lands in fd2_cast_spell_0d_variant_b's tail (PUSH caster + CALL fd2_dispatch_variant_b_cast @ 0x21B18 + cleanup + RET). Net effect:
-  fd2_dispatch_variant_b_cast(caster_unit_id, 0xE, num_targets, target_id_array);
+  caster          runtime_char index of the caster.
+  target_count    number of targets.
+  target_indices  byte array of the targets' runtime_char indices.
 
-This function has NO explicit RET — exits via JMP-to-shared-tail.
+In the original the last call is the one of fd2_cast_spell_0d_variant_b:
+this handler pushes its arguments and jumps to 0x21B0B (JMP at 0x21BCB).
 
-Sibling: 0x21AD9 (id 0xD, the shared-tail anchor with {1, 2} pre-fx) + 0x2211C (id 0xF) + 0x22153 (id 0x10). See 0x21AD9 plate for shared-tail anchor.
-
-Xref: 0x51D39 [DATA] = spell dispatch table entry index 0xE.
-
-Params: caster_unit_id, num_targets, target_id_array.
-System=battle (spell dispatch with shared-tail, variant-B path).
+No direct caller: reached only through entry 0xE of
+data_fd2_battle_spell_handler_table (see fd2_cast_spell_0d_variant_b).
 
 === 00021bd0 [PLATE]
 execute_aoe_spell_with_caster_portrait_radial_scatter — ORPHAN / UNREACHABLE — AoE 群體攻擊 with caster portrait + radial sprite scatter animation. Implemented but never invoked by any caller.
@@ -7439,50 +7422,40 @@ Callers (5 fns, 6 sites):
 System=battle (AoE filled-circle visual primitive).
 
 === 0002211c [PLATE]
-cast_spell_0f_variant_b — dispatch entry for spell_id 0xF (15), shares the tail of 0x21AD9.
+fd2_cast_spell_0f_variant_b @ 0x2211C
 
-Body (15 inst, 0x2211C..0x2214E):
-  PUSH 0x14; CALL __CHK
-  fd2_play_sfx_with_handle(sfx_play_handle_table, 0xB, 1);
-  fd2_play_variant_b_slide_pre_effect(8, 4);            // pre-effect params {8, 4}
-  PUSH [ESP+0xc]; PUSH [ESP+0xc]; PUSH 0xF
-  JMP 0x21B0B                                            // tail-jump into 0x21AD9's shared-tail
+Handler of spell 0xF (SPELL_REGENERATE, 再生術): as
+fd2_cast_spell_0d_variant_b with the pre-cast light at radius 8,
+growing by 4 per frame, and SPELL_REGENERATE.
 
-The JMP lands in fd2_cast_spell_0d_variant_b's tail. Net effect:
-  fd2_dispatch_variant_b_cast(caster_unit_id, 0xF, num_targets, target_id_array);
+  caster          runtime_char index of the caster.
+  target_count    number of targets.
+  target_indices  byte array of the targets' runtime_char indices.
 
-This function has NO explicit RET — exits via JMP-to-shared-tail.
+In the original the last call is the one of fd2_cast_spell_0d_variant_b:
+this handler pushes its arguments and jumps to 0x21B0B (JMP at 0x2214E).
 
-See fd2_cast_spell_0d_variant_b @ 0x21AD9 plate for shared-tail anchor (full sibling list: ids 0xD/0xE/0xF/0x10).
-
-Xref: 0x51D3D [DATA] = spell dispatch table @ 0x51D01 + 0x3C (entry index 0xF).
-
-Params: caster_unit_id, num_targets, target_id_array.
-System=battle (spell dispatch with shared-tail, variant-B path).
+No direct caller: reached only through entry 0xF of
+data_fd2_battle_spell_handler_table (see fd2_cast_spell_0d_variant_b).
 
 === 00022153 [PLATE]
-cast_spell_10_variant_b — dispatch entry for spell_id 0x10 (16), shares the tail of 0x21AD9. Also serves as the spell dispatch entry for slot index 0x18 (duplicate mapping in the dispatch table).
+fd2_cast_spell_10_variant_b @ 0x22153
 
-Body (15 inst, 0x22153..0x22185):
-  PUSH 0x14; CALL __CHK
-  fd2_play_sfx_with_handle(sfx_play_handle_table, 0xB, 1);
-  fd2_play_variant_b_slide_pre_effect(6, 6);            // pre-effect params {6, 6}
-  PUSH [ESP+0xc]; PUSH [ESP+0xc]; PUSH 0x10
-  JMP 0x21B0B                                            // tail-jump into 0x21AD9's shared-tail
+Handler of spell 0x10 (SPELL_DIVINE_GRACE, 神恩術): as
+fd2_cast_spell_0d_variant_b with the pre-cast light at radius 6,
+growing by 6 per frame, and SPELL_DIVINE_GRACE.
 
-The JMP lands in fd2_cast_spell_0d_variant_b's tail. Net effect:
-  fd2_dispatch_variant_b_cast(caster_unit_id, 0x10, num_targets, target_id_array);
+  caster          runtime_char index of the caster.
+  target_count    number of targets.
+  target_indices  byte array of the targets' runtime_char indices.
 
-This function has NO explicit RET — exits via JMP-to-shared-tail.
+In the original the last call is the one of fd2_cast_spell_0d_variant_b:
+this handler pushes its arguments and jumps to 0x21B0B (JMP at 0x22185).
 
-See fd2_cast_spell_0d_variant_b @ 0x21AD9 plate for shared-tail anchor (full sibling list).
-
-Xrefs (TWO data references — unique among variant-B entries):
-  0x51D41 [DATA] = spell dispatch table @ 0x51D01 + 0x40 (entry index 0x10) — primary mapping
-  0x51D61 [DATA] = spell dispatch table @ 0x51D01 + 0x60 (entry index 0x18) — DUPLICATE mapping (entries 0x10 and 0x18 both invoke this fn). Spell id 0x18 (= 24) routes here, suggesting cast_spell_17_complex (entry 0x17) and this duplicate (0x18) flank some other spell behavior; per game-side semantics spell id 0x18 is "淒煌斬" (special attack handler) which is normally executed via fd2_execute_special_attack_skill — the dispatch-table 0x18 slot routing to cast_spell_10_variant_b is a fallback / placeholder.
-
-Params: caster_unit_id, num_targets, target_id_array.
-System=battle (spell dispatch with shared-tail, variant-B path, dual dispatch entry).
+No direct caller: reached only through data_fd2_battle_spell_handler_table
+(see fd2_cast_spell_0d_variant_b), which holds this handler in two
+entries: 0x10 and 0x18 (SPELL_DRAGON_BREAKER, 破龍擊). Dispatching spell
+0x18 through the table therefore casts SPELL_DIVINE_GRACE.
 
 === 0002218a [PLATE]
 fd2_cast_spell_17_teleport @ 0x2218A
