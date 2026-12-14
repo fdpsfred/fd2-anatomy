@@ -204,7 +204,8 @@ const int32 data_fd2_animation_title_attract_flash_trigger_rows[15] = {
  *     MOVSD ; MOVSW ; MOVSB        ; copy 7 raw bytes onto stack scene block
  * => the table is block-copied (4+2+1 = 7 bytes) as a flat byte source into
  *    an on-stack character-placement block; each entry is consumed one byte
- *    at a time (recruit_block_a._0_1_ .. [6]). No struct stride, no wider
+ *    at a time (by fd2_setup_chars_and_camera_for_intro, per char slot).
+ *    No struct stride, no wider
  *    element access.
  * => element type: uint8, 7 entries, read-only (single READ xref, no writer).
  * ---------------------------------------------------------------- */
@@ -226,7 +227,8 @@ const uint8 data_fd2_chapter_ch03_end_scene_char_pos_x_table[7] = {
  *     MOVSD ; MOVSW ; MOVSB        ; copy 7 raw bytes onto stack scene block
  * => the table is block-copied (4+2+1 = 7 bytes) as a flat byte source into
  *    an on-stack character-placement block; each entry is consumed one byte
- *    at a time (recruit_block_b._0_1_ .. [6]). No struct stride, no wider
+ *    at a time (by fd2_setup_chars_and_camera_for_intro, per char slot).
+ *    No struct stride, no wider
  *    element access.
  * => element type: uint8, 7 entries, read-only (single READ xref, no writer).
  * ---------------------------------------------------------------- */
@@ -248,7 +250,8 @@ const uint8 data_fd2_chapter_ch03_end_scene_char_pos_y_table[7] = {
  *     MOVSD ; MOVSW ; MOVSB        ; copy 7 raw bytes onto stack scene block
  * => the table is block-copied (4+2+1 = 7 bytes) as a flat byte source into
  *    an on-stack character-placement block; each entry is consumed one byte
- *    at a time (recruit_block_c._0_1_ .. [6]). No struct stride, no wider
+ *    at a time (by fd2_setup_chars_and_camera_for_intro, per char slot).
+ *    No struct stride, no wider
  *    element access.
  * => element type: uint8, 7 entries, read-only (single READ xref, no writer).
  * ---------------------------------------------------------------- */

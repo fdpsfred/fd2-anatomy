@@ -94,57 +94,54 @@ void fd2_chapter_02_end(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_03_end @ 0x230F2  (0 direct callers; dispatched via the
- *   chapter-end handler pointer table @ 0x51DE9, slot 2)
+ * fd2_chapter_03_end @ 0x230F2
  *
- * Chapter 3「往塞拉村途中」end handler. Persists the party's runtime-char
- * state to the template store, then branches on whether chapter survivor
- * runtime char #6 is alive (fd2_check_char_is_dead(6) == 0):
- *   alive: stages the recruit scene by copying the chapter-3 end scene
- *     position tables (X / Y / facing, 7 bytes each @ 0x520BA / 0x520C1 /
- *     0x520C8) into three on-stack char-placement blocks and handing them to
- *     fd2_setup_chars_and_camera_for_intro (place chars 0..6, camera origin
- *     (2,0)), shows the recruit dialog page 7, then recruits char #2
- *     (劍士鐵諾) via fd2_init_runtime_char_from_base_growth.
- *   dead: shows the no-recruit dialog page 6 only.
- * It then advances the current-chapter id by 1.
+ * Closing scene of chapter 3 (CH03, 往塞拉村途中). No parameters and no
+ * return value; reached only through entry CH03 of
+ * data_fd2_chapter_end_handler_table.
  *
- * The position tables are read unconditionally into the stack blocks before
- * the branch (matching the binary), but the blocks are only consumed on the
- * alive path.
+ * Steps: copy the three scene tables (per-char X, Y and facing of runtime
+ * chars 0..6) onto the stack, write the battlefield units back into the
+ * party roster, then branch on runtime char 6, the companion this chapter
+ * has to keep alive:
+ *   alive: stage the scene (chars 0..6 from the copies, no extra char, view
+ *     window and cursor at (2, 0)), dialog page 7, and recruit 鐵諾
+ *     (CHAR_TINO) into the party;
+ *   dead:  dialog page 6 only, nobody joins.
+ * Either way the current chapter id then advances by one.
  *
- * Paired init handler: fd2_chapter_03_init @ 0x32E8C.
- * Post-action handler: fd2_check_battle_end_default_handler @ 0x205B4.
- * Walkthrough: chapters/chapter_03.md.
+ * Dialog pages are pages of the chapter's own text, drawn straight to the
+ * screen with the portrait blinking.
+ *
+ * The tables are copied before the branch, so the dead path copies them
+ * too without using them. Both paths of the original end with a JMP to
+ * 0x2328A in fd2_chapter_05_end, which increments the chapter id and
+ * returns (tails merged by the compiler; the source writes the step here).
  * ---------------------------------------------------------------- */
 void fd2_chapter_03_end(void)
 {
-    uint8 recruit_block_a[7];
-    uint8 recruit_block_b[7];
-    uint8 recruit_block_c[7];
-    uint8 char6_dead;
-    int i;
+    /* One byte per runtime char 0..6; a struct so that each table is
+     * copied as a block (MOVSD, MOVSW, MOVSB at 0x2310A-0x23125). */
+    struct ch03_scene_table { uint8 slot[7]; } pos_x, pos_y, facing;
 
-    for (i = 0; i < 7; i++) {
-        recruit_block_a[i] = data_fd2_chapter_ch03_end_scene_char_pos_x_table[i];
-        recruit_block_b[i] = data_fd2_chapter_ch03_end_scene_char_pos_y_table[i];
-        recruit_block_c[i] = data_fd2_chapter_ch03_end_scene_char_facing_table[i];
-    }
-
+    pos_x = *(const struct ch03_scene_table *)data_fd2_chapter_ch03_end_scene_char_pos_x_table;
+    pos_y = *(const struct ch03_scene_table *)data_fd2_chapter_ch03_end_scene_char_pos_y_table;
+    facing = *(const struct ch03_scene_table *)data_fd2_chapter_ch03_end_scene_char_facing_table;
     fd2_save_runtime_char_to_template();
-    char6_dead = (uint8)fd2_check_char_is_dead(6);
 
-    if (char6_dead == 0) {
-        fd2_setup_chars_and_camera_for_intro(
-            (uint32)recruit_block_a, (uint32)recruit_block_b,
-            (uint32)recruit_block_c, 0, 6, INTRO_NO_EXTRA_CHAR, 0, 0, FACING_DOWN, 2, char6_dead);
-        fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 7, SCREEN_BASE, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
-                                 DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-        fd2_init_runtime_char_from_base_growth(CHAR_TINO);
+    /* runtime char 6: the companion who joins (also the last scene slot);
+     * the dead path comes first, as in the original (0x23137 JZ) */
+    if (fd2_check_char_is_dead(6) != 0) {
+        fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 6, SCREEN_BASE, SCREEN_PITCH,
+                                 DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     }
     else {
-        fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 6, SCREEN_BASE, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
-                                 DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+        /* extra char x / y / facing are unused without an extra char */
+        fd2_setup_chars_and_camera_for_intro((uint32)pos_x.slot, (uint32)pos_y.slot, (uint32)facing.slot,
+                                             0, 6, INTRO_NO_EXTRA_CHAR, 0, 0, 0, 2, 0);
+        fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 7, SCREEN_BASE, SCREEN_PITCH,
+                                 DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+        fd2_init_runtime_char_from_base_growth(CHAR_TINO);
     }
 
     data_fd2_chapter_current_chapter_id = data_fd2_chapter_current_chapter_id + 1;
