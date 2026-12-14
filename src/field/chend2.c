@@ -839,36 +839,42 @@ void fd2_chapter_28_end(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_29_end @ 0x2548C  — Chapter 29「無邊的黑暗之中」end handler
- * (0 direct callers, dispatched via data_fd2_chapter_end_handler_table[29]).
+ * fd2_chapter_29_end @ 0x2548C  (0 direct callers; dispatched via the
+ *   chapter-end handler pointer table @ 0x51DE9, slot [28] @ 0x51E59)
  *
- * Straight-line dramatic cutscene (no branch, no char added). It shows dialog
- * page 10, wipes the HP of every runtime_char from slot 0x14 to the party tail
- * (fd2_kill_runtime_chars_from_index_to_end), then transmutes slot 0x14 into
- * its 變身 form by overwriting both its portrait_id and char_id with 0x7E. It
- * shows page 11, reloads the chapter portrait set into the FD2.TMP swap file
- * (race 9), pans the cursor/window to (9,8) and animates the cursor to tile
- * (0xF,10), warps the last party member (party_member_count - 1) onto tile
- * (0xF,10), and shows page 12.
+ * Chapter 29 (CH29「無邊的黑暗之中」) end handler: a straight-line cutscene
+ * (no branch, no character joins) that unmasks 空魔神.
  *
- * It then plays three rounds of earthquake screen-shake interleaved with
- * dialog pages 13/14/15, each round resetting battle_anim_phase to 0 first:
- *   round 1 (12->13): shake 0x14, 600ms, shake 0x14, 600ms, shake 0x14;
- *   round 2 (13->14): shake 0x14, 200ms, shake 0x14, 200ms, shake 0x14;
- *   round 3 (14->15): shake 0x14, 200ms, shake 0x14, 100ms, double-length
- *     shake 0x28, 200ms, then three white palette-flash pulses with 300ms
- *     holds, then page 15.
+ * It shows dialog page 10, zeroes the HP of every runtime_char from slot 0x14
+ * to the last one (fd2_kill_runtime_chars_from_index_to_end), then turns slot
+ * 0x14 into 空魔神 by writing UNIT_SKY_FIEND to both its form_id and its
+ * char_id. It shows page 11, loads spawn group 9 of the chapter roster
+ * (fd2_load_chapter_portraits_and_dump_tmp), pans the cursor/window to (9,8),
+ * moves the cursor to tile (0xF,10), plays the warp animation that places the
+ * last runtime_char (index runtime_char_count - 1) on tile (0xF,10), and shows
+ * page 12.
  *
- * Finishes with a 64-step palette fade-out (brightness 0->0x3F, 4ms/step), a
- * black-screen clear (memset 0xA0000 to 0) held 800ms, a 63-step palette
- * fade-in (brightness 0x3E->0, 4ms/step), then saves the runtime char
- * templates and advances current_chapter_id by one.
+ * Then three rounds of screen shaking, each one after a dialog page and after
+ * clearing the cursor overlay (CURSOR_OVERLAY_NONE); the shake argument is a
+ * frame count:
+ *   after page 12: shake 20 frames, 600 ms, shake 20, 600 ms, shake 20, page 13;
+ *   after page 13: shake 20, 200 ms, shake 20, 200 ms, shake 20, page 14;
+ *   after page 14: shake 20, 200 ms, shake 20, 100 ms, shake 40, 200 ms, then
+ *     three white palette-flash pulses each followed by 300 ms, page 15.
  *
- * Walkthrough SOT: chapters/chapter_29.md
+ * Finishes by brightening the whole palette to white in 64 steps (brightness
+ * add 0..0x3F, 4 ms per step), clearing the screen to index 0, holding 800 ms,
+ * and bringing the palette back in 63 steps (brightness add 0x3E..0, 4 ms per
+ * step); then saves the runtime chars back to the templates and advances the
+ * current-chapter id by 1.
+ *
+ * Paired init handler: fd2_chapter_29_init @ 0x33DBA.
+ * Post-action handler: fd2_chapter_29_post_action @ 0x20B72.
+ * Walkthrough: chapters/chapter_29.md.
  * ---------------------------------------------------------------- */
 void fd2_chapter_29_end(void)
 {
-    uint32 v;
+    int brightness;
 
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 10, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
@@ -880,35 +886,34 @@ void fd2_chapter_29_end(void)
     fd2_load_chapter_portraits_and_dump_tmp(9);
     fd2_pan_cursor_and_window(9, 8);
     fd2_pan_cursor_to_tile_animated(0xF, 10);
-    fd2_animate_warp_teleport_char(data_fd2_battle_runtime_char_count - 1,
-                                   0xF, 10, 0xF, 10);
+    fd2_animate_warp_teleport_char(data_fd2_battle_runtime_char_count - 1, 0xF, 10, 0xF, 10);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0xC, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-    data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
 
-    fd2_animate_screen_shake(0x14);
+    data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
+    fd2_animate_screen_shake(20);
     delay(600);
-    fd2_animate_screen_shake(0x14);
+    fd2_animate_screen_shake(20);
     delay(600);
-    fd2_animate_screen_shake(0x14);
+    fd2_animate_screen_shake(20);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0xD, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-    data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
 
-    fd2_animate_screen_shake(0x14);
+    data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
+    fd2_animate_screen_shake(20);
     delay(200);
-    fd2_animate_screen_shake(0x14);
+    fd2_animate_screen_shake(20);
     delay(200);
-    fd2_animate_screen_shake(0x14);
+    fd2_animate_screen_shake(20);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0xE, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-    data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
 
-    fd2_animate_screen_shake(0x14);
+    data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
+    fd2_animate_screen_shake(20);
     delay(200);
-    fd2_animate_screen_shake(0x14);
+    fd2_animate_screen_shake(20);
     delay(100);
-    fd2_animate_screen_shake(0x28);
+    fd2_animate_screen_shake(40);
     delay(200);
     fd2_animate_palette_flash_pulse_white();
     delay(300);
@@ -919,14 +924,14 @@ void fd2_chapter_29_end(void)
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0xF, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
 
-    for (v = 0; (int32)v < (int)VGA_DAC_LEVEL_COUNT; v++) {
-        fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, v);
+    for (brightness = 0; brightness < VGA_DAC_LEVEL_COUNT; brightness++) {
+        fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, (uint32)brightness);
         delay(4);
     }
     memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
     delay(800);
-    for (v = VGA_DAC_COMPONENT_MAX - 1; -1 < (int32)v; v--) {
-        fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, v);
+    for (brightness = VGA_DAC_COMPONENT_MAX - 1; brightness >= 0; brightness--) {
+        fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, (uint32)brightness);
         delay(4);
     }
 
