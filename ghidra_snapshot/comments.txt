@@ -15723,15 +15723,24 @@ the argument itself (0x34DDE, 0x34DFE), so both inventory calls take
 char_idx rather than a literal 0.
 
 === 00034e3b [PLATE]
-Chapter event handler — dispatch idx 0x0A from per-event handler table at 0x51B91. Triggered in chapter 14 as tile-step event_type 0x00 (ch14 tile-step slot 0). Category: first-time gated.
-Sequence:
-  if (tile_event_consumed_flags[0x10] == 0):
-    fd2_set_combat_aux_block_byte_d_low4_for_char_range(0x10, 0x47, 0)   -- AI flag = 0 for chars 0x10..0x47 (56 chars; the largest range in this group)
-    fd2_display_dialog_scene(_current_chapter_text, page=1, ...)
-    tile_event_consumed_flags[0x10] = 1                                   -- consume
-  return.
-Effect: ch14 trigger tile (first time only) — disarm AI flag of 56 chars (0x10-0x47) + dialog page 1 + consume.
-Stack frame 0x28 (__CHK). No params.
+fd2_chapter_event_handler_0a__ch14_first_time @ 0x34E3B
+
+Chapter 14 獸人 camp wake-up: the first time a unit walks onto the
+trigger tile, runtime_char slots 0x10..0x47 (the enemy slots after
+the 16 party slots) get AI_CLASS_ATTACK_SEEK_ADVANCE, and dialog
+page 1 is shown (the 獸人 notice someone approaching and wake the
+army). Every chapter 14 spawn record starts with AI_CLASS_SKIP_TURN,
+so until this event the resting army does nothing on its turns.
+Byte 0x10 of the tile-event flags block is the one-time gate: the body
+runs only while it is 0 and sets it to 1 at the end, so stepping on
+the tile again does nothing.
+
+Reached as a tile-step event: chapter 14 step_events[0] (tile event
+number 1) has handler_idx 0x0A and trigger TILE_EVENT_TRIGGER_STEP_ON,
+so fd2_check_tile_event_post_action records 0x0A as the pending event
+handler and the battle action loop runs idx 0x0A of the per-event
+handler table at 0x51B91 after the unit's action. event_arg is the table's
+uniform argument and is not read.
 
 === 00034e90 [PLATE]
 Chapter event handler — dispatch idx 0x0D from per-event handler table at 0x51B91. Triggered in chapter 15 at turn 4 / phase 1 (ch15 turn-event slot 0). Category: dialog with state.
