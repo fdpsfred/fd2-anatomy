@@ -8191,19 +8191,23 @@ id and enters at the join call (0x2327D), and fd2_chapter_03_end
 those functions writes its tail out in full.
 
 === 00023296 [PLATE]
-fd2_chapter_06_end — Chapter 6「普里茲港」end handler.
+fd2_chapter_06_end @ 0x23296
 
-Body (82B):
-  fd2_init_runtime_char_from_base_growth(0xD) — recruit char #13 (弓兵貝克威).
-  fd2_load_chapter_portraits_and_dump_tmp(3) — refresh portrait cache for race 3.
-  fd2_pan_cursor_and_window(5, 0xE) — focus camera.
-  fd2_cutscene_event_trigger(0x1B) — trigger cutscene event 0x1B.
-  Dialog page 6.
-  fd2_save_runtime_char_to_template(); current_chapter_id += 1.
+Closing scene of chapter 6 (CH06, 普里茲港). No parameters and no
+return value; reached only through entry CH06 of
+data_fd2_chapter_end_handler_table.
 
-Paired init: fd2_chapter_06_init @ 0x3314B.
-Post-action: fd2_check_battle_end_default_handler @ 0x205B4.
-Walkthrough: assets/chapters/chapter_06.md.
+Steps: 貝克威 (CHAR_BECKWITH) joins the party; spawn the chapter's
+spawn group 3 onto the battlefield (the spawn records whose group byte
+is 3); pan the view window to (5, 0xE); play cutscene script 0x1B;
+dialog page 6 of the chapter's own text (drawn straight to the screen,
+portrait blinking on); write the battlefield units back into the party
+roster; advance the current chapter by one.
+
+The original pushes the dialog arguments and then jumps (0x232E3) into
+the tail of fd2_chapter_04_end at 0x231DF, which pushes the text
+pointer, shows the dialog, saves the roster and increments the chapter
+id (tails merged by the compiler; the source writes the steps here).
 
 === 000232e8 [PLATE]
 fd2_chapter_07_end @ 0x232E8
