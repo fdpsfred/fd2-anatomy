@@ -2982,6 +2982,8 @@
 00034377 | 0x6b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_03__ch1_dialog_with_state(uint event_arg)
 000343e2 | 0x40 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_04__ch1_hawat_berserk(uint event_arg)
 00034422 | 0xa0 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_06__ch2_reinforcement(uint event_arg)
+    var EDX:4 | /undefined4 | i
+    var HASH:3f71ace560:4 | /undefined4 | runtime_chars
 000344c2 | 0x7c | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_09__ch3_char_cond(uint event_arg)
 0003453e | 0x27 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_check_char_is_dead(uint char_idx)
 00034565 | 0x2f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_0b__ch4_dialog(uint event_arg)
