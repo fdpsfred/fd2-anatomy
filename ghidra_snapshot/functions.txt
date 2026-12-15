@@ -2812,12 +2812,10 @@
     var Stack[-0x18]:4 | /uint | blink_frame
     var Stack[-0x1c]:4 | /uint | draw_count
     var Stack[-0x20]:4 | /undefined4 | text_line
-000311dc | 0x1a9 | __cdecl | USER_DEFINED | 0x0 | - | - | menu_select_result __cdecl fd2_promote_member_select_loop(int char_count, void * char_list_ptr, void * target_class_list_ptr)
-    var AL:1 | /byte | scancode
-    var EAX:4 | /uint | alloc_buf
-    var EAX:4 | /uint | scancode_int
-    var EBX:4 | /uint | frame_iter
-    var ESI:4 | /uint | result
+000311dc | 0x1a9 | __cdecl | USER_DEFINED | 0x0 | - | - | menu_select_result __cdecl fd2_promote_member_select_loop(int char_count, void * char_list_ptr, void * target_form_list)
+    var EAX:4 | /int | scancode
+    var EBX:4 | /int | frame_iter
+    var ESI:4 | /int | result
 00031385 | 0x27d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_run_class_promotion_menu_main(void)
     var AL:1 | /byte | candidate_count
     var AL:1 | /byte | input_scancode

@@ -13291,20 +13291,49 @@ Row i has its top at y = 0x75 + i * MENU_LIST_ROW_HEIGHT:
     where the entry is fd2_get_class_promotion_data_entry(target form).
 
 === 000311dc [PLATE]
-CLASS-PROMOTION member-select grid loop (singular; distinct from the church-revive picker fd2_promote_members_select_loop @ 0x30C22).
+fd2_promote_member_select_loop @ 0x311DC  (1 caller)
 
-int __cdecl fd2_promote_member_select_loop(int char_count, void *char_list_ptr, void *target_class_list_ptr)
-  char_count          = number of promotion candidates.
-  char_list_ptr       = per-candidate runtime_char index list (caller passes candidate_chars[]).
-  target_class_list_ptr = per-candidate post-promotion target-class id list (caller passes target_classes[]); fd2_render_promote_candidates_grid feeds each entry to fd2_get_class_promotion_data_entry to draw the "current job -> target job" arrow.
+Candidate picker of the class-promotion service. char_list_ptr holds
+char_count runtime_char slot numbers, one byte each, and
+target_form_list the parallel form each candidate would promote to
+(both built by fd2_build_promotion_candidates_with_targets). Sole
+caller: fd2_run_class_promotion_menu_main (call at 0x31463), which
+treats MENU_SELECT_CANCELLED as leaving the service and otherwise reads
+both lists at data_fd2_ui_menu_cursor_idx.
 
-Allocates 3x 64000-byte (mode 13h) render workspaces, snapshots VGA 0xA0000 -> bg_snapshot -> composed_target, blits the dialog frame at composed_target+0x8C05 via fd2_dialog_sprite_blit_normal, renders the candidate grid via the 5-arg fd2_render_promote_candidates_grid, then plays a 6-frame slide-down reveal (fd2_slide_panel_down_step). Input loop: Up(0x48)/Down(0x50) move cursor with 3-row auto-scroll (fd2_animate_scroll_down/up_in_shop_dialog at window edges), Enter(0x1C)/Space(0x39) -> return 1 (commit), ESC(0x01) -> return -1 (cancel). Buffers are NOT freed here; cleanup is the caller's job via fd2_close_intro_dialog_with_slide_out.
+Returns (enum menu_select_result):
+  MENU_SELECT_CONFIRMED  Enter or Space; the chosen list position is
+                         left in data_fd2_ui_menu_cursor_idx.
+  MENU_SELECT_CANCELLED  Esc.
 
-__CHK(0x28) stack-probe prologue (compiler-injected). ESI is the result accumulator, EBX the reveal-frame counter, EDI/EBP cache char_count/char_list_ptr. Tail-jumps to the shared epilogue at 0x2D3F8 (MOV EAX,ESI; POP EBP/EDI/ESI/EBX; RET), i.e. plain `return result`. fd2_wait_input_with_chapter_dialog_blink returns the scancode in full EAX (CMP EAX,imm, no byte truncation), so the CONCAT31 narrowing is a decompiler artifact.
+Opening: allocates the three SCREEN_SIZE slide buffers, snapshots the
+screen into data_fd2_ui_slide_bg_snapshot_buf_ptr, copies it to
+data_fd2_ui_slide_composed_target_buf_ptr, resets the cursor and the
+scroll offset, publishes the list and its length in
+data_fd2_ui_menu_candidate_array_ptr / data_fd2_ui_menu_list_item_count,
+draws the panel sprite (atlas offset-table entry at +0x46) and the
+candidate row (current form -> target form) into the composed copy,
+and slides the panel in over six frames (frames 5 down to 0, top row
+frame * 13 + 0x70).
 
-Globals: render workspaces 0x53C5B/5F/63 (data_fd2_ui_slide_anim_accumulator/bg_snapshot/composed_target_buf_ptr), 0x5412F (data_fd2_ui_menu_scroll_offset), 0x53C57 (data_fd2_ui_menu_cursor_idx), 0x54143 (data_fd2_ui_menu_candidate_array_ptr <- char_list_ptr), 0x5413F (data_fd2_ui_menu_visible_item_count <- char_count), 0x54147 (data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, read).
+Loop: fd2_wait_input_with_chapter_dialog_blink(MENU_PANEL_PORTRAIT_ROW)
+returns the scancode. Up / Down move the cursor unless it is on the
+first / last candidate; the row shows MENU_PORTRAIT_ROW_VISIBLE_CELLS
+cells, so a cursor that leaves the visible cells scrolls the list one
+cell with the matching scroll animation. The row is then redrawn
+straight onto SCREEN_BASE (the composed copy is not updated). Other
+keys are ignored. The bound tests are signed (JGE 0x31302, JLE
+0x31338, JL 0x3134E).
 
-Sole caller: fd2_run_class_promotion_menu_main @ 0x31385 (call site 0x31463).
+The three slide buffers are not freed here; the caller's
+fd2_close_intro_dialog_with_slide_out slides the panel out with them
+and frees them. This is fd2_revive_member_select_loop with the extra
+target-form list, drawn by fd2_render_promote_candidates_grid.
+
+The original has no epilogue of its own: on leaving the loop it JMPs
+(0x31380) into the shared tail of fd2_load_chapter_shop_item_ids at
+0x2D3F8 (MOV EAX,ESI / POP EBP,EDI,ESI,EBX / RET), which is in another
+source file here, so this function returns normally.
 
 === 00031385 [PLATE]
 CLASS PROMOTION main menu (church / promotion service). Outer loop:
