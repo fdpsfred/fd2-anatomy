@@ -1,6 +1,6 @@
-f350c232f53a1c3907c93a9c7849f9f5e4eff0647636cefa16a58074d2761262
+dfe82ae81543aa03f365abadb832719a8f90e3defdbe765bf3b817697c0379a4
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
-# 合併佇列寫入：主線合併 fd2_shop_menu_input_loop 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_shop_menu_input_loop` 的 commit 與它送件的機器碼比對。
+# 合併佇列寫入：主線合併 fd2_revive_member_select_loop 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_revive_member_select_loop` 的 commit 與它送件的機器碼比對。
 # ADVANCED 2026-12-09 (second): the merged stage-3 units looked at again under WPP386. Seven
 #   functions rewritten toward the original's instructions, behaviour unchanged:
 #   fd2_ai_score_item_use (0x1567E), fd2_blit_animated_tile_at_pos (0x12AC6),
