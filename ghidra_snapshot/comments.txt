@@ -15546,19 +15546,28 @@ version is a plain call of that function.
 Walkthrough SOT: chapters/chapter_13.md
 
 === 00034d72 [PLATE]
-Chapter event handler — dispatch idx 0x07 from per-event handler table at 0x51B91. Triggered in chapter 13 at turn 9 / phase 0 (ch13 turn-event slot 1). Category: dialog with state.
-Sequence:
-  fd2_pan_cursor_and_window(0x1B, 5)
-  chapter_init_phase_flag = 1
-  fd2_load_chapter_portraits_and_dump_tmp(2)            -- portrait set 2
-  chapter_init_phase_flag = 0
-  fd2_cutscene_event_trigger(0x2E)                      -- cutscene event 0x2E
-  fd2_clear_all_chars_facing
-  PUSH 1; PUSH 0x13; PUSH 0x4A; PUSH 0x4C; PUSH 0xCD; PUSH 0x140; PUSH 0xA0000; PUSH page=8
-  JMP 0x34C0F -> shared tail (text-push + CALL fd2_display_dialog_scene + cleanup + RET) borrowed from fd2_show_chapter_dialog_with_portrait_set_1 @ 0x34BE7 (alt_28).
-Effect: ch13 turn-9 — pan + portrait set 2 + cutscene 0x2E + clear facing + dialog page 8.
-Stack frame 0x28 (__CHK). No params.
-Class-3 shared tail consumer: borrows display_dialog tail from fd2_show_chapter_dialog_with_portrait_set_1 @ 0x34C0F (alt_28).
+fd2_chapter_event_handler_07__ch13_dialog_with_state @ 0x34D72
+
+Chapter 13 turn event (chapters/chapter_13.md lists it in the FDFIELD
+turn-event hooks of the chapter). Steps:
+  - pan the view window to (0x1B, 5);
+  - place the characters of spawn group 2 with
+    data_fd2_chapter_init_phase_flag set, so each one stands on its
+    spawn record's desired tile instead of the nearest free tile; the
+    flag is cleared again afterwards;
+  - play cutscene event 0x2E and clear every character's facing;
+  - show dialog page 8 of the chapter text, drawn straight to the
+    screen with the portrait blinking on.
+
+Runs as idx 0x07 of the per-event handler table at 0x51B91. event_arg
+is the table's uniform argument and is not read; no callee's return
+value is used.
+
+The original pushes the last eight dialog arguments and JMPs (0x34DC8)
+into the tail of fd2_spawn_group_1_and_show_dialog_page_1 at 0x34C0F
+(PUSH data_fd2_current_chapter_text_ptr, CALL fd2_display_dialog_scene,
+ADD ESP,0x24, RET); that is the compiler merging an identical tail,
+written here as a direct call.
 
 === 00034dcd [PLATE]
 fd2_chapter_event_handler_08__ch13_first_time @ 0x34DCD
