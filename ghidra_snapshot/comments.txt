@@ -12328,111 +12328,49 @@ are tested, also for slots that are not equipped. Nothing but
 *stats_out is written; the totals are stored as 32-bit values.
 
 === 0002f0b0 [PLATE]
-fd2_run_buy_item_menu(uint shop_item_count, byte *shop_item_id_array) -> void  [__cdecl]
+fd2_run_buy_item_menu @ 0x2F0B0  (1 caller: fd2_run_chapter_intro_menu_main)
 
-BUY-ITEM main loop. Top-level entry for the "buy" branch of the chapter-intro shop menu.
-Sole caller: fd2_run_chapter_intro_menu_main @ 0x2E341.
+The BUY option of a town shop. Each round opens the item grid of the shop
+(shop_item_count items, ids in shop_item_id_array; sell_mode_flag 0) at
+the saved cursor and scroll position, runs its cursor loop and saves the
+position again. Esc on the grid returns; picking an item walks the purchase:
 
-=== Setup (per-shop-tier dialog text-id tables) ===
+  1. The picked item's name page (id + GAME_TEXT_ITEM_NAME_BASE) and price
+     become the text parameters of the shop dialogs.
+  2. The candidates: every party member for a consumable, only the members
+     whose job can equip it for gear (type below ITEM_TYPE_CONSUMABLE).
+     Gear nobody can equip shows the "no one can equip" page and ends the
+     round.
+  3. The "buy for <price>?" yes/no prompt; cancel or No ends the round.
+  4. Gold below the price shows "not enough money" two lines lower in the
+     same dialog and ends the round (the gold test is signed, 0x2F2D1).
+  5. The recipient pick: the roster with the stat preview for gear, the
+     plain roster of the whole party for a consumable; cancel ends the
+     round.
+  6. A recipient with all INVENTORY_SLOT_COUNT slots taken gets the
+     "<name> cannot carry any more" page (name page = form_id + 1) and the
+     round ends; otherwise the item is added.
+  7. For gear, the "equip it now?" prompt; Yes equips the new last slot and
+     recomputes the combat stats.
+  8. The purchase animation and the gold count-down by the price.
 
-  Five short[6] dialog text-id tables, indexed by the shop-tier radio state
-  data_fd2_chapter_intro_menu_cursor_state @ [0x5412B] (0..5). Four are snapshotted
-  into stack-local copies up front (MOVSD block copies); the inventory-full table is
-  read straight from its global:
-    BYTE_ARRAY_000526FA  buy_for      -> "buy for whom?" confirmation
-    BYTE_ARRAY_00052706  no_money     -> "can't afford"
-    BYTE_ARRAY_00052712  no_equip     -> "no one can equip this"
-    BYTE_ARRAY_0005271E  auto_equip   -> "auto-equip the gear just bought?"
-    BYTE_ARRAY_0005265F  inventory_full -> "inventory is full" (read in-place, not copied)
-  Speaker portrait id per tier: BYTE_ARRAY_00052659[cursor_state] (byte[6]).
+Every dialog page is chosen by data_fd2_ui_town_menu_cursor (enum
+town_menu_option: weapon shop, item shop or mystery shop), and every
+dialog but "not enough money" first opens that shop's speaker portrait.
+Four page tables are local arrays whose initial values the original keeps
+at 0x526FA (buy for), 0x52706 (not enough money), 0x52712 (no one can
+equip) and 0x5271E (equip now), copied to the frame with MOVSD on entry
+(0x2F0C5-0x2F0F4); the "cannot carry" table at 0x5265F is a global read
+in place (0x2F3C1). The picked item id is read again from
+shop_item_id_array at each use, as in the original (0x2F117, 0x2F20B,
+0x2F21B, 0x2F31C, 0x2F3ED).
 
-=== Main loop ===
-
-  current_menu_cursor_idx @ [0x53C57] = saved cursor @ [0x5414B]
-  current_menu_scroll_offset @ [0x5412F] = saved scroll @ [0x5414F]
-
-  do:
-    fd2_open_shop_dialog_panel(item_count, item_array, sell_mode=0)        // open + render
-    sel = fd2_shop_menu_input_loop(item_count, item_array, sell_mode=0)
-    saved_cursor = current_menu_cursor_idx
-    saved_scroll = current_menu_scroll_offset
-    fd2_close_intro_dialog_with_slide_out()
-
-    if sel == -1: return                                                   // Esc on grid exits
-
-    item_id     = item_array[saved_cursor]
-    last_action_sprite_id @ [0x53AD9] = item_id + 0xB5                     // FDTXT item-name base
-    item_entry  = fd2_get_item_effect_entry(item_id)
-    price @ [0x53AE1] = *(u16 *)(item_entry + 0x13)
-
-    // Eligibility filter: scan menu party for chars who can equip (gear only)
-    candidate_count = 0
-    for ci in 0..menu_party_member_count:
-      if item_entry[+0] < 0x20:  // gear
-        if fd2_check_job_can_equip_item(ci, item_id) != 1: continue
-      eligible_chars[candidate_count++] = ci
-
-    if item_entry[+0] < 0x20 && candidate_count == 0:
-      show no_equip[cursor_state]; fd2_wait_for_input_dialog_with_blink(1); close; continue
-
-    saved_visible = visible_item_count @ [0x5413F]
-    visible_item_count = candidate_count;  candidate_array_ptr @ [0x54143] = eligible_chars
-
-    // "buy for whom?" yes/no via fd2_text_dialog_typewriter_loop
-    show buy_for[cursor_state]
-    if choice == -1 || current_menu_cursor_idx == 1: close; continue       // cancelled / "no"
-
-    if (int)party_total_gold < (int)price:                                 // SIGNED
-      show no_money[cursor_state]; close; continue
-
-    fd2_close_intro_dialog_with_slide_out()
-
-    // Recipient select:
-    if item is gear: sel = fd2_party_roster_class_select_loop(cnt, eligible, item_id) // stat-preview
-    else:            visible_item_count = menu_party_member_count;
-                     sel = fd2_party_roster_single_select_loop()
-    visible_item_count = saved_visible
-    close
-    if sel != 1: continue                                                  // not committed
-
-    recipient = eligible_chars[current_menu_cursor_idx]
-    if fd2_count_usable_inventory_slots(recipient) == 8:                   // inventory full
-      last_action_sprite_id = runtime_char[recipient].portrait_id + 1
-      show inventory_full[cursor_state]; close; continue
-
-    fd2_add_item_to_inventory(recipient, item_id)
-
-    if item is gear:
-      show auto_equip[cursor_state]  (yes/no)
-      if choice != -1 && current_menu_cursor_idx == 0:                     // "yes"
-        slot = fd2_count_usable_inventory_slots(recipient)
-        fd2_equip_item_in_slot(recipient, slot - 1)
-        fd2_recalculate_combat_stats(recipient)
-      close
-
-    fd2_animate_shop_transaction_feedback()
-    fd2_animate_money_decrement(price)                                     // visible gold drop
-
-  while (true)
-
-=== Globals touched ===
-
-[0x5414B]  saved_cursor               Persist cursor across re-opens.
-[0x5414F]  saved_scroll               Persist scroll across re-opens.
-[0x5413F]  visible_item_count          Roster rows the renderer paints (saved/restored per buy).
-[0x54143]  candidate_array_ptr         -> eligible_chars[] (the equip-capable char-id list).
-[0x53AD9]  last_action_sprite_id       Speaker/item sprite id for dialogs.
-[0x53AE1]  current_item_price          Stored price (affordability test / decrement anim).
-[0x5412B]  chapter_intro_menu_cursor_state  Shop-tier radio (0..5); indexes the dialog tables.
-[0x53BF3]  party_total_gold            Read (signed) for affordability.
-[0x53BFB]  menu_party_member_count      Roster size for the eligibility scan.
-[0x53A45]  runtime_char_array_ptr       runtime_char[recipient].portrait_id read on inventory-full.
-[0x53A7D]  all_game_text_ptr            Dialog-text base passed to fd2_display_dialog_scene.
-[0x52659]  speaker_portrait_id_table   byte[6], per tier.
-[0x5265F/0x526FA/0x52706/0x52712/0x5271E]  per-tier dialog text-id tables (short[6]).
-
-System=ui_menu (shop buy flow; orchestrates open -> select -> filter -> confirm -> recipient
-select -> inventory check -> buy + auto-equip + money anim).
+The candidate list (frame -0x68, 32 bytes) is published through
+data_fd2_ui_menu_candidate_array_ptr and data_fd2_ui_menu_list_item_count
+for the roster loops. The list count is put back only after the recipient
+pick (0x2F342): the cancel / No and "not enough money" paths leave it at
+the candidate count, and the pointer still points into the dead frame
+after the return.
 
 === 0002f4c6 [PLATE]
 fd2_animate_shop_transaction_feedback @ 0x2F4C6 (3 callers)

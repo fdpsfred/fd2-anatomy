@@ -2616,28 +2616,24 @@
     var Stack[-0x14]:4 | /uint | hit
     var Stack[-0x18]:4 | /uint | ap
     var Stack[-0x1c]:4 | /uint | evade
-0002f0b0 | 0x416 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_run_buy_item_menu(uint param_1, uint param_2)
-    var AL:1 | /byte | input_scancode
-    var DF:1 | /byte | tmp_byte
-    var EAX:4 | /uint | saved_count_or_eq
-    var EAX:4 | /uint | dialog_ret
-    var EAX:4 | /uint | tmp_or_count
-    var EAX:4 | /uint | item_entry
-    var EAX:4 | /uint | confirm_choice
-    var EAX:4 | /uint | cat_or_slot_idx
-    var EAX:4 | /uint | auto_equip_choice
-    var EDI:4 | /uint | buy_char_idx
-    var Stack[-0x1030]:4004 | /byte[4004] | frame_pad
-    var Stack[-0x14]:4 | /uint | scan_iter
-    var Stack[-0x20]:12 | /byte[12] | no_money_dialog_table
-    var Stack[-0x24]:4 | /uint | stack_save_b
-    var Stack[-0x2c]:8 | /longlong[1] | auto_equip_dialog_table
-    var Stack[-0x30]:4 | /uint | stack_save_d
-    var Stack[-0x38]:8 | /longlong | buy_for_dialog_table
-    var Stack[-0x3c]:4 | /uint | stack_save_a
-    var Stack[-0x44]:8 | /longlong | no_equip_dialog_table
-    var Stack[-0x48]:4 | /uint | stack_save_c
-    var Stack[-0x68]:32 | /byte[32] | eligible_chars
+0002f0b0 | 0x416 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_run_buy_item_menu(uint shop_item_count, uchar * shop_item_id_array)
+    var EAX:4 | /int | can_equip
+    var EAX:4 | /fd2/ui_menu/menu_select_result | menu_result
+    var EAX:4 | /fd2/table/item_effect * | item
+    var EAX:4 | /fd2/dialog/dialog_prompt_result | answer
+    var EAX:4 | /fd2/ui_menu/menu_select_result | roster_result
+    var EAX:4 | /int | slot_count
+    var EAX:4 | /fd2/dialog/dialog_prompt_result | equip_answer
+    var EAX:4 | /int | new_slot_count
+    var EDI:4 | /uint | buyer
+    var ESI:4 | /uint | candidate_count
+    var HASH:3f673b6bc7:4 | /int | kept
+    var Stack[-0x14]:4 | /int | char_idx
+    var Stack[-0x24]:12 | /short[6] | no_money_page
+    var Stack[-0x30]:12 | /short[6] | equip_now_page
+    var Stack[-0x3c]:12 | /short[6] | buy_for_page
+    var Stack[-0x48]:12 | /short[6] | no_equip_page
+    var Stack[-0x68]:32 | /uchar[32] | candidates
 0002f4c6 | 0x17c | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_shop_transaction_feedback(void)
     var EAX:4 | /uint | sprite_index
     var EBX:4 | /int | weapon_shop_frame
