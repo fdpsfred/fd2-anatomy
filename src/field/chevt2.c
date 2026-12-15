@@ -402,21 +402,29 @@ void fd2_chapter_event_handler_37__ch25_first_time(uint32 event_arg)
 
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_38__ch25_dialog_with_state @ 0x35487
- *   (0 direct callers)
  *
- * Invoked via per-event handler table @ 0x51B91, dispatch idx 0x38. Triggered
- * in chapter 25 at turn 6 / phase 1 (ch25 turn-event slot 0). Category: dialog
- * with state. Dispatch-table signature is 1-arg cdecl (void fn(uint event_arg));
- * this handler does not read the arg.
+ * Chapter 25 scene at the end of the player's turn 6: pan the view to
+ * (6, 0x28), place the units of spawn group 1, play cutscene event 0x4A,
+ * show page 5 of the current chapter text and reset every character's
+ * facing.
  *
- * Effect: ch25 turn-6 establishing scene — pan camera/window to (6, 0x28), load
- * portrait set 1, fire cutscene event 0x4A, show dialog page 5, then reset every
- * char's facing direction.
+ * Runs as idx 0x38 of the per-event handler table at 0x51B91 (entry
+ * 0x51C71); chapter 25 binds it to turn 6, phase 1 (turn-event slot 0).
+ * event_arg is the table's uniform argument and is not read. Straight-line
+ * code; no call's return value is used. The __CHK(0x28) stack-probe
+ * prologue (0x35487) is omitted.
  *
- * In the binary the handler ends with JMP 0x134E4 — a tail-call into
- * fd2_clear_all_chars_facing (borrowing that function's body instead of a
- * CALL/RET pair). That tail-merge is a binary size optimisation; the
- * functionally-exact source is a plain call followed by return.
+ * The spawn group selects the spawn records whose spawn_group byte (+0x15)
+ * equals 1 (fd2_load_chapter_portraits_and_dump_tmp, 0x10BE4-0x10BEA).
+ * Arguments of fd2_display_dialog_scene: page 5, output start SCREEN_BASE
+ * and row pitch SCREEN_PITCH, glyph fill / shadow / background palette
+ * indices DIALOG_TEXT_FILL_COLOR / DIALOG_TEXT_SHADOW_COLOR /
+ * DIALOG_TEXT_BG_COLOR, line height DIALOG_LINE_HEIGHT in pixel rows, and
+ * blink flag 1 (step the portrait blink animation per printed character).
+ *
+ * The original ends with JMP 0x134E4 into fd2_clear_all_chars_facing with
+ * ESP back at its entry value (tail call), so that function's RET returns
+ * to this handler's caller; it is written as a plain call here.
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_38__ch25_dialog_with_state(uint32 event_arg)
 {
