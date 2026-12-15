@@ -1045,26 +1045,24 @@ void fd2_chapter_event_handler_47__ch28_mech_defeat_seq(uint32 event_arg)
  * fd2_chapter_event_handler_48__ch29_portrait_cutscene @ 0x35BF2
  *   (0 direct callers; dispatch table @ 0x51B91, entry @ 0x51CB1)
  *
- * LIVE (ch29) -- reached via the FDFIELD kill-drop path (not a turn-event /
- * tile-step hook, which is why earlier hook-only scans mislabeled it unref/cut).
- * ch29 char_spawn_record[17] = a mech (機甲隊長, enemy_data 48, char_id 0x74,
- * lv34) carries pickup_kind=2 param=0x48, so when it falls
- * fd2_process_battle_drop_entries dispatches consequence[0x48]. Category:
- * 2-portrait cinematic pair. Dispatch-table signature is 1-arg cdecl
- * (void fn(uint event_arg)); this handler does not read the arg.
+ * Entry 0x48 of data_fd2_chapter_event_handler_table. Chapter 29 reaches
+ * it through a kill drop, not through a turn-event or step-event hook:
+ * the chapter 29 char spawn record 17 (UNIT_MECH_CAPTAIN 機甲隊長,
+ * enemy_data 48, level 34) carries drop kind DROP_EVENT with param 0x48,
+ * so fd2_process_battle_drop_entries calls this handler when it dies.
+ * The handler does not read its argument.
  *
- * Effect: two spawn cutscenes at row y=0x23 — the first white-flash cutscene
- * is shown at tile (4, 0x23) for spawn group 2, the second at tile (0xE, 0x23)
- * for spawn group 3, then data_fd2_battle_anim_phase is flipped to 1.
- * No dialog. The "ai_ctrl" name is the loose dispatch-table-neighborhood label;
- * the handler is really a portrait cinematic with no AI flag changes.
+ * Effect, with no branches and no dialog: two spawn cutscenes with a
+ * white flash (fd2_cinematic_chapter_portrait_dump_with_white_flash),
+ * the view panning to (4, 0x23) for spawn group 2 and then to (0xE, 0x23)
+ * for spawn group 3; then the cursor overlay is set back to
+ * CURSOR_OVERLAY_CURSOR_ONLY.
  *
- * In the binary the SECOND cutscene call falls through (no JMP — its body ends at
- * 0x35C14) into fd2_set_battle_anim_phase_to_1 @ 0x35C15, borrowing that
- * function's ADD ESP,0xC (the second call's arg cleanup) + MOV battle_anim_phase,1
- * + RET tail. That tail-merge is a binary size optimisation; the
- * functionally-exact source is the two complete calls followed by the
- * battle_anim_phase store below.
+ * In the original the body ends with the second CALL (0x35C10) and runs
+ * on into 0x35C15 (ADD ESP,0xC for that call's arguments; MOV
+ * [0x51A83],1; RET), the tail that handlers 17, 25, 48 and 52 share; that
+ * tail is not a function of its own, and the source writes the cursor
+ * overlay store here.
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_48__ch29_portrait_cutscene(uint32 event_arg)
 {
@@ -1446,65 +1444,67 @@ void fd2_chapter_event_handler_51__ch30_boss_defeat_pump(uint32 event_arg)
  * fd2_chapter_event_handler_52__ch30_major_cinematic @ 0x35F92
  *   (0 direct callers; dispatch table @ 0x51B91, entry @ 0x51CD9)
  *
- * Invoked via per-event handler table @ 0x51B91, dispatch idx 0x52. Triggered
- * in chapter 30 at turn-event slot 0 (turn 0xFF, phase 0). Category: ch30
- * final-boss multi-stage cinematic. Dispatch-table signature is 1-arg cdecl
- * (void fn(uint event_arg)); this handler does not read the arg.
+ * Entry 0x52 of data_fd2_chapter_event_handler_table, run by chapter 30
+ * turn event 0. Its turn byte starts at 0xFF, so it does not fire by
+ * itself; fd2_chapter_event_handler_51__ch30_boss_defeat_pump, run when
+ * one of the four bosses of spawn records 1..4 dies, increments the stage
+ * value (byte 0x10 of data_fd2_field_map_tile_event_consumed_flags_ptr)
+ * and schedules this handler for the next turn. The stage value is
+ * therefore 1..4 here. The handler does not read its argument.
  *
- * Stage counter = tile_event_consumed_flags[0x10] (0..4), advanced between
- * calls by the downstream scheduler. Each call:
- *   - pan camera to tile 0x10, show dialog page stage+2 (pages 2..6),
- *   - clear battle_anim_phase, pan camera to tile 0x10 again,
- *   - warp the boss-line char 0x18-stage onto tile (0x16,0x12)
- *     (descending boss idx 0x18..0x14 over the 5 stages).
- * Stages 0..3 additionally load portrait set `stage`, disarm the warped
- * boss's AI nibble (combat_aux_block[0xD] low4 = 0 for char 0x18-stage),
- * warp paired helper chars 0x19+2*stage onto (0x15,0x12) and 0x1A+2*stage
- * onto (0x17,0x12), then set battle_anim_phase = 1.
- * Final stage 4 instead arms AI mode 0xB for char 0x14, then sets
- * battle_anim_phase = 1.
+ * Effect, with stage = byte 0x10:
+ *   - pan the view to (0x10, 1) and show dialog page stage + 2;
+ *   - turn the cursor overlay off (CURSOR_OVERLAY_NONE), pan the view to
+ *     (0x10, 0xE) and warp runtime char slot 0x18 - stage onto tile
+ *     (0x16, 0x12);
+ *   - stages other than 4: place spawn group `stage`, give slot
+ *     0x18 - stage AI class AI_CLASS_ATTACK_SEEK_ADVANCE, and warp slots
+ *     stage * 2 + 0x19 and stage * 2 + 0x1A onto (0x15, 0x12) and
+ *     (0x17, 0x12);
+ *   - stage 4: give slot 0x14 (= 0x18 - 4, the one just warped) AI class
+ *     AI_CLASS_SCORED_ACTION instead;
+ *   - set the cursor overlay back to CURSOR_OVERLAY_CURSOR_ONLY.
+ * fd2_chapter_30_init warps slots 0x18, 0x19 and 0x1A onto the same three
+ * tiles, so each stage repeats that arrangement one slot set further on.
  *
- * In the binary the stage byte is re-read from memory at every use point
- * (MOV EAX,[ptr]/MOVZX EAX,byte ptr[EAX+0x10]); the inline byte loads below
- * reproduce that exactly. Both tail paths fall through to the shared
- * battle_anim_phase=1 epilogue at 0x35C15 (JMP), modelled here as a call to
- * fd2_set_battle_anim_phase_to_1 followed by return. Stack frame 0x28 (__CHK)
- * is the Watcom stack-probe prologue and carries no source-level semantics.
+ * The original loads the pointer and reads the stage byte again at every
+ * use, except that the spawn group argument reuses the value just compared
+ * with 4 (0x36012-0x3601B); the source keeps that one in `stage`. Both
+ * branches end with JMP 0x35C15 (ADD ESP,0xC for the last call's
+ * arguments; MOV [0x51A83],1; RET), the tail that handlers 17, 25, 48 and
+ * 52 share; that tail is not a function of its own, and the source writes
+ * the cursor overlay store here.
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_52__ch30_major_cinematic(uint32 event_arg)
 {
+    uint32 stage;
+
     (void)event_arg;
 
     fd2_pan_cursor_and_window(0x10, 1);
-    fd2_display_dialog_scene(
-        (uint32)data_fd2_current_chapter_text_ptr,
-        (uint32)(*(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x10) + 2),
-        SCREEN_BASE, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+    fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr,
+                             (uint32)(data_fd2_field_map_tile_event_consumed_flags_ptr[0x10] + 2),
+                             SCREEN_BASE, SCREEN_PITCH,
+                             DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     fd2_pan_cursor_and_window(0x10, 0xE);
-    fd2_cinematic_warp_char_to_tile(
-        0x18 - *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x10),
-        0x16, 0x12);
+    fd2_cinematic_warp_char_to_tile(0x18 - data_fd2_field_map_tile_event_consumed_flags_ptr[0x10], 0x16, 0x12);
 
-    if (*(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x10) != 4) {
-        uint32 ai_char;
-
-        fd2_load_chapter_portraits_and_dump_tmp(
-            (uint32)*(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x10));
-        ai_char = 0x18 - *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x10);
-        fd2_set_combat_aux_block_byte_d_low4_for_char_range(ai_char, ai_char, AI_CLASS_ATTACK_SEEK_ADVANCE);
-        fd2_cinematic_warp_char_to_tile(
-            (uint32)*(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x10) * 2 + 0x19,
-            0x15, 0x12);
-        fd2_cinematic_warp_char_to_tile(
-            (uint32)*(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x10) * 2 + 0x1A,
-            0x17, 0x12);
-        fd2_set_battle_anim_phase_to_1();
-        return;
+    stage = data_fd2_field_map_tile_event_consumed_flags_ptr[0x10];
+    if (stage != 4) {
+        fd2_load_chapter_portraits_and_dump_tmp(stage);
+        /* Both slot arguments compile to one read pushed twice (0x3602B-0x36037). */
+        fd2_set_combat_aux_block_byte_d_low4_for_char_range(0x18 - data_fd2_field_map_tile_event_consumed_flags_ptr[0x10],
+                                                            0x18 - data_fd2_field_map_tile_event_consumed_flags_ptr[0x10],
+                                                            AI_CLASS_ATTACK_SEEK_ADVANCE);
+        fd2_cinematic_warp_char_to_tile(data_fd2_field_map_tile_event_consumed_flags_ptr[0x10] * 2 + 0x19,
+                                        0x15, 0x12);
+        fd2_cinematic_warp_char_to_tile(data_fd2_field_map_tile_event_consumed_flags_ptr[0x10] * 2 + 0x1A,
+                                        0x17, 0x12);
+    } else {
+        fd2_set_combat_aux_block_byte_d_low4_for_char_range(0x14, 0x14, AI_CLASS_SCORED_ACTION);
     }
-
-    fd2_set_combat_aux_block_byte_d_low4_for_char_range(0x14, 0x14, AI_CLASS_SCORED_ACTION);
-    fd2_set_battle_anim_phase_to_1();
+    data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
 }
 
 /* ----------------------------------------------------------------

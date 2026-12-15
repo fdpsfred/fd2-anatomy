@@ -400,7 +400,6 @@ int fd2_scan_chars_within_manhattan_range(uint32 center_x, uint32 center_y, uint
 
 /* ---- src/battle/btl_init.c ---- */
 void fd2_set_chapter_init_done_flag(void);
-void fd2_set_battle_anim_phase_to_1(void);
 void fd2_clear_all_chars_facing(void);
 void fd2_clear_all_chars_acted_flag(void);
 void fd2_init_runtime_char_for_battle(uint32 spawn_idx, uint32 fdicon_fp);
