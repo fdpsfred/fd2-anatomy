@@ -86,7 +86,7 @@ M:00020f0f:R	array_elem	第 4 個參數指向的目標索引 byte 陣列第 0 �
 I:00020f15:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 2 把索引乘 4，再加回索引得 ×5	00020f13,00020f15,00020f18	agent	與 0x20F1A 的 SHL 4 合起來是 ×0x50，結果加到 0x53A45 的陣列基底	
 I:00020f1a:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 4 把 ×5 再乘 16 得 ×0x50	00020f18,00020f1a,00020f23	agent	接在 0x20F15 的 ×5 之後	
 M:00020f25:R	struct_field	`runtime_char.exp`	00020f23,00020f25,00020f29	agent	EBX 是第一個目標的紀錄；零擴展後存到框架 −0x18，呼叫後在 0x20F57 寫回；依 callee 紀錄 0x3B 的 16 bit ADD 會跨到 +0x3C，這裡保存還原讓經驗值餘數不受影響 【中性寫法】`runtime_char` +0x3C `exp`（uint8，經驗值餘數）	
-S:00020f29:W	local_var	框架 −0x18 的 dword：保存的第一個目標 `runtime_char` +0x3C `exp`	00020f25,00020f29,00020f53	agent	ESP 為入口 −0x7C，+0x64 得 −0x18；src/ 的 saved_exp_carry	
+S:00020f29:W	local_var	框架 −0x18 的 dword：保存的第一個目標 `runtime_char` +0x3C `exp`	00020f25,00020f29,00020f53	agent	ESP 為入口 −0x7C，+0x64 得 −0x18；src/ 的 saved_exp	
 I:00020f2d:0	named_const	`SPELL_HASTE`	00020f2d,00020f4b	agent	最先推入，成為 fd2_apply_item_stat_modifier_with_anim 的第 7 個參數（法術動畫編號）；遊戲 ID 【中性寫法】法術編號 0x13（風行術），當屬性增加演出的動畫編號；src/ 寫成字面值 0x13	
 S:00020f30:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標數	00020f2d,00020f2f,00020f30,00020f4b	agent	推入兩個值後 ESP 為入口 −0x84，+0x90 得入口 +0xC；成為 fd2_apply_item_stat_modifier_with_anim 的第 5 個參數（目標數）	
 S:00020f37:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：使用的道具所在背包格索引	00020f30,00020f37,00020f4b	agent	推入三個值後 ESP 為入口 −0x88，+0x90 得入口 +8；成為 fd2_apply_item_stat_modifier_with_anim 的第 4 個參數（要移除的背包格）	

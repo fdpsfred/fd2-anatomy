@@ -5,155 +5,186 @@
 #include "fd2.h"
 
 /* ----------------------------------------------------------------
- * fd2_apply_use_effect_dispatch @ 0x20C6F  (2 callers)
+ * fd2_apply_use_effect_dispatch @ 0x20C6F
  *
- * Top-level dispatcher for item/spell USE effects. Reads the item's
- * effect_code and dispatches to the appropriate handler. Effect codes
- * 5-0x18 are supported. Finalizes with XP reset + death/drop processing.
+ * Applies the use effect of the item in inventory slot inv_slot of
+ * unit caster_idx to the target_count units whose runtime_char
+ * indices are the bytes at p_target_array. The item's item_effect
+ * entry gives the effect code (use_effect, enum item_use_effect) and
+ * its parameter (use_param, zero-extended), which is an amount or a
+ * spell id depending on the code. A code outside 0x05-0x18 applies
+ * nothing; the closing steps below still run.
+ *
+ * Each code is handed to one effect function, except
+ * USE_EFFECT_RESTORE_MP and the magic damage codes
+ * (USE_EFFECT_SPELL_DAMAGE, USE_EFFECT_BEAM_SPELL_DAMAGE), whose
+ * per-target loop is here: a target with mp_max 0, or one that takes
+ * no damage, gets the miss indicator, the others a floating number.
+ * Both loops compare the index with target_count signed. The item is
+ * removed by USE_EFFECT_HEAL_HP, the two cures, USE_EFFECT_RESTORE_MP
+ * and the permanent stat raises (fd2_apply_item_stat_modifier_with_anim
+ * removes it itself); the other codes keep it.
+ *
+ * USE_EFFECT_RAISE_MOVE_RANGE adds param to the 16-bit word at
+ * move_range, which also overwrites exp; the exp byte of the first
+ * target is saved before and written back after.
+ *
+ * Afterwards it clears data_fd2_battle_pending_xp_credit, frees the
+ * status effect sounds, and plays the deaths and item drops the effect
+ * caused, with caster_idx as the receiver of the drops.
+ *
+ * Callers: fd2_item_command_menu_dispatch (the player's item command)
+ * and fd2_execute_ai_item_use (the AI's item action).
  * ---------------------------------------------------------------- */
 void fd2_apply_use_effect_dispatch(uint32 caster_idx, uint32 inv_slot,
                                     uint32 target_count,
                                     uint32 p_target_array)
 {
-    uint8 item_id;
-    const item_effect *item_entry;
+    const item_effect *entry;
     uint32 effect_param;
     uint8 effect_code;
     uint32 drops_buf[25];
-    uint32 pending_drops;
-    uint8 target_id;
-    uint8 saved_exp_carry;
+    int pending_drops;
+    runtime_char *first_target;
+    uint32 saved_exp;
+    int i;
 
     fd2_load_status_effect_sfx();
     data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;
-    item_id = fd2_get_inventory_slot_item_id(caster_idx, inv_slot);
-    item_entry = fd2_get_item_effect_entry((uint32)item_id);
-    effect_param = (uint32)(uint16)item_entry->use_param;
-    effect_code = item_entry->use_effect;
+    entry = fd2_get_item_effect_entry(
+        fd2_get_inventory_slot_item_id(caster_idx, (int)inv_slot));
+    effect_param = (uint16)entry->use_param;
+    effect_code = entry->use_effect;
 
-    if (effect_code == USE_EFFECT_HEAL_HP || effect_code == USE_EFFECT_HEAL_HP_KEEP_ITEM) {
-        fd2_cast_group_hp_heal_spell(
-            caster_idx, target_count, p_target_array, effect_param);
-        if (effect_code == USE_EFFECT_HEAL_HP) goto consume_item;
+    if (effect_code == USE_EFFECT_HEAL_HP
+            || effect_code == USE_EFFECT_HEAL_HP_KEEP_ITEM) {
+        fd2_cast_group_hp_heal_spell(caster_idx, (int32)target_count,
+                                     p_target_array, (int)effect_param);
+        if (effect_code == USE_EFFECT_HEAL_HP) {
+            fd2_remove_inventory_slot_at(caster_idx, inv_slot);
+        }
     } else if (effect_code == USE_EFFECT_CURE_POISON) {
-        fd2_cast_status_cure_spell(
-            caster_idx, SPELL_CURE_POISON, target_count, p_target_array, (offsetof(runtime_char, status_turns) + STATUS_POISON));
+        fd2_cast_status_cure_spell(caster_idx, SPELL_CURE_POISON,
+            target_count, p_target_array,
+            offsetof(runtime_char, status_turns) + STATUS_POISON);
         if (data_fd2_battle_spell_aoe_count_and_fx_queue_idx != 0) {
             fd2_animate_spell_projectile_paths();
         }
-consume_item:
         fd2_remove_inventory_slot_at(caster_idx, inv_slot);
     } else if (effect_code == USE_EFFECT_CURE_PARALYSIS) {
-        fd2_cast_status_cure_spell(
-            caster_idx, SPELL_CURE_PARALYSIS, target_count, p_target_array, (offsetof(runtime_char, status_turns) + STATUS_PARALYSIS));
+        fd2_cast_status_cure_spell(caster_idx, SPELL_CURE_PARALYSIS,
+            target_count, p_target_array,
+            offsetof(runtime_char, status_turns) + STATUS_PARALYSIS);
         if (data_fd2_battle_spell_aoe_count_and_fx_queue_idx != 0) {
             fd2_animate_spell_projectile_paths();
         }
-        goto consume_item;
+        fd2_remove_inventory_slot_at(caster_idx, inv_slot);
     } else if (effect_code == USE_EFFECT_RAISE_AP) {
-        fd2_apply_item_stat_modifier_with_anim(
-            caster_idx, effect_param, offsetof(runtime_char, base_ap), inv_slot,
+        fd2_apply_item_stat_modifier_with_anim(caster_idx, effect_param,
+            offsetof(runtime_char, base_ap), inv_slot,
             target_count, p_target_array, SPELL_MAGIC_BLADE);
     } else if (effect_code == USE_EFFECT_RAISE_DP) {
-        fd2_apply_item_stat_modifier_with_anim(
-            caster_idx, effect_param, offsetof(runtime_char, base_dp), inv_slot,
+        fd2_apply_item_stat_modifier_with_anim(caster_idx, effect_param,
+            offsetof(runtime_char, base_dp), inv_slot,
             target_count, p_target_array, SPELL_MAGIC_ARMOR);
     } else if (effect_code == USE_EFFECT_RAISE_DX) {
-        fd2_apply_item_stat_modifier_with_anim(
-            caster_idx, effect_param, offsetof(runtime_char, base_dx), inv_slot,
+        fd2_apply_item_stat_modifier_with_anim(caster_idx, effect_param,
+            offsetof(runtime_char, base_dx), inv_slot,
             target_count, p_target_array, SPELL_HASTE);
     } else if (effect_code == USE_EFFECT_RESTORE_MP) {
-        uint32 i;
-        fd2_animate_spell_impact_per_target(
-            caster_idx, SPELL_HEAL, target_count, p_target_array);
-        fd2_animate_status_effect_overlay_flicker(
-            caster_idx, SPELL_HEAL, target_count, p_target_array);
-        for (i = 0; (int)i < (int)target_count; i++) {
-            uint8 tid;
-            tid = *((uint8 *)p_target_array + i);
+        fd2_animate_spell_impact_per_target(caster_idx, SPELL_HEAL,
+            target_count, p_target_array);
+        fd2_animate_status_effect_overlay_flicker(caster_idx, SPELL_HEAL,
+            target_count, p_target_array);
+        /* The target byte is read again after each call (0x20DFF) and
+         * the miss branch is written first (JNZ at 0x20E35), as in the
+         * original; the (uint32) index keeps the byte in EAX (0x20E1B). */
+        for (i = 0; i < (int)target_count; i++) {
             if (data_fd2_battle_runtime_char_array_ptr[
-                    (uint32)tid].mp_max == 0) {
-                fd2_show_miss_indicator((uint32)tid);
+                    (uint32)((uint8 *)p_target_array)[i]].mp_max == 0) {
+                fd2_show_miss_indicator(((uint8 *)p_target_array)[i]);
             } else {
-                int heal;
-                heal = fd2_apply_mp_heal_and_award_xp(
-                           (uint32)tid, effect_param);
-                fd2_show_damage_number((uint32)heal, UI_SPRITE_FLOAT_DIGITS_GREEN,
-                                        (uint32)tid);
+                int restored;
+                restored = fd2_apply_mp_heal_and_award_xp(
+                    ((uint8 *)p_target_array)[i], (int)effect_param);
+                fd2_show_damage_number((uint32)restored,
+                    UI_SPRITE_FLOAT_DIGITS_GREEN, ((uint8 *)p_target_array)[i]);
             }
         }
         fd2_composite_battle_frame(0);
         fd2_animate_spell_projectile_paths();
-        goto consume_item;
+        fd2_remove_inventory_slot_at(caster_idx, inv_slot);
     } else if (effect_code == USE_EFFECT_DX_UP) {
-        fd2_cast_speed_boost_spell(
-            caster_idx, target_count, p_target_array);
+        fd2_cast_speed_boost_spell(caster_idx, target_count, p_target_array);
     } else if (effect_code == USE_EFFECT_PARALYZE) {
-        fd2_cast_status_inflict_spell(
-            caster_idx, SPELL_PARALYZE, target_count, p_target_array, (offsetof(runtime_char, status_turns) + STATUS_PARALYSIS));
+        fd2_cast_status_inflict_spell(caster_idx, SPELL_PARALYZE,
+            target_count, p_target_array,
+            offsetof(runtime_char, status_turns) + STATUS_PARALYSIS);
     } else if (effect_code == USE_EFFECT_DP_UP) {
-        fd2_cast_dp_boost_spell(
-            caster_idx, target_count, (uint8 *)p_target_array);
+        fd2_cast_dp_boost_spell((int)caster_idx, (int)target_count,
+                                (uint8 *)p_target_array);
     } else if (effect_code == USE_EFFECT_AP_UP) {
-        fd2_cast_ap_boost_spell(
-            caster_idx, target_count, (uint8 *)p_target_array);
+        fd2_cast_ap_boost_spell((int)caster_idx, (int)target_count,
+                                (uint8 *)p_target_array);
     } else if (effect_code == USE_EFFECT_RAISE_HP_MAX) {
-        fd2_apply_item_stat_modifier_with_anim(
-            caster_idx, effect_param, offsetof(runtime_char, hp_max), inv_slot,
+        fd2_apply_item_stat_modifier_with_anim(caster_idx, effect_param,
+            offsetof(runtime_char, hp_max), inv_slot,
             target_count, p_target_array, SPELL_HEAL);
     } else if (effect_code == USE_EFFECT_RAISE_MP_MAX) {
-        fd2_apply_item_stat_modifier_with_anim(
-            caster_idx, effect_param, offsetof(runtime_char, mp_max), inv_slot,
+        fd2_apply_item_stat_modifier_with_anim(caster_idx, effect_param,
+            offsetof(runtime_char, mp_max), inv_slot,
             target_count, p_target_array, SPELL_HEAL);
     } else if (effect_code == USE_EFFECT_RAISE_MOVE_RANGE) {
-        target_id = *(uint8 *)p_target_array;
-        /* Add effect_param to the MV budget (+0x3B). The helper does a
-         * 16-bit ADD at +0x3B, which also touches +0x3C (exp_carry), so
-         * snapshot and restore exp_carry to keep the XP carry intact. */
-        saved_exp_carry = data_fd2_battle_runtime_char_array_ptr[
-                       (uint32)target_id].exp;
-        fd2_apply_item_stat_modifier_with_anim(
-            caster_idx, effect_param, offsetof(runtime_char, move_range), inv_slot,
+        /* The raise is a 16-bit ADD at move_range that also rewrites
+         * exp; keep the first target's exp byte (0x20F25, 0x20F57). */
+        first_target =
+            &data_fd2_battle_runtime_char_array_ptr[*(uint8 *)p_target_array];
+        saved_exp = first_target->exp;
+        fd2_apply_item_stat_modifier_with_anim(caster_idx, effect_param,
+            offsetof(runtime_char, move_range), inv_slot,
             target_count, p_target_array, SPELL_HASTE);
-        data_fd2_battle_runtime_char_array_ptr[
-            (uint32)target_id].exp = saved_exp_carry;
-    } else if (effect_code == USE_EFFECT_SPELL_DAMAGE || effect_code == USE_EFFECT_BEAM_SPELL_DAMAGE) {
-        uint32 j;
-        fd2_animate_spell_impact_per_target(
-            caster_idx, effect_param, target_count, p_target_array);
-        fd2_animate_spell_overlay_blink(
-            caster_idx, effect_param, target_count, p_target_array);
-        for (j = 0; (int)j < (int)target_count; j++) {
-            uint8 tid2;
-            int dmg;
-            tid2 = *((uint8 *)p_target_array + j);
-            dmg = fd2_calc_magic_damage((uint32)tid2, effect_param);
-            if (dmg != 0) {
-                fd2_show_damage_number((uint32)dmg, UI_SPRITE_FLOAT_DIGITS_WHITE,
-                                        (uint32)tid2);
+        first_target->exp = (uint8)saved_exp;
+    } else if (effect_code == USE_EFFECT_SPELL_DAMAGE
+            || effect_code == USE_EFFECT_BEAM_SPELL_DAMAGE) {
+        fd2_animate_spell_impact_per_target(caster_idx, effect_param,
+            target_count, p_target_array);
+        fd2_animate_spell_overlay_blink(caster_idx, effect_param,
+            target_count, p_target_array);
+        /* Same shape as the MP loop: the target byte is read again
+         * after the call (0x20FA7, 0x20FD7), miss branch first (JNZ at
+         * 0x20FD5). */
+        for (i = 0; i < (int)target_count; i++) {
+            int damage;
+            damage = fd2_calc_magic_damage(((uint8 *)p_target_array)[i],
+                                           effect_param);
+            if (damage == 0) {
+                fd2_show_miss_indicator(((uint8 *)p_target_array)[i]);
             } else {
-                fd2_show_miss_indicator((uint32)tid2);
+                fd2_show_damage_number((uint32)damage,
+                    UI_SPRITE_FLOAT_DIGITS_WHITE, ((uint8 *)p_target_array)[i]);
             }
         }
         fd2_composite_battle_frame(0);
         fd2_animate_spell_projectile_paths();
     } else if (effect_code == USE_EFFECT_FLASH_SPELL_DAMAGE) {
-        fd2_apply_attack_spell_damage(
-            caster_idx, target_count, p_target_array, effect_param);
+        fd2_apply_attack_spell_damage(caster_idx, (int32)target_count,
+            p_target_array, effect_param);
     } else if (effect_code == USE_EFFECT_SILENCE) {
-        fd2_cast_status_inflict_spell(
-            caster_idx, SPELL_SILENCE, target_count, p_target_array, (offsetof(runtime_char, status_turns) + STATUS_SILENCE));
+        /* SPELL_SILENCE has the value of USE_EFFECT_SILENCE, so the
+         * compiler pushes the compared code still in EAX (0x21024). */
+        fd2_cast_status_inflict_spell(caster_idx, SPELL_SILENCE,
+            target_count, p_target_array,
+            offsetof(runtime_char, status_turns) + STATUS_SILENCE);
     } else if (effect_code == USE_EFFECT_TELEPORT) {
-        fd2_cast_spell_17_teleport(
-            caster_idx, target_count, p_target_array);
+        fd2_cast_spell_17_teleport(caster_idx, target_count, p_target_array);
     }
 
     data_fd2_battle_pending_xp_credit = 0;
     fd2_stop_and_free_status_effect_sfx();
     pending_drops = fd2_collect_pending_death_drops((uint32)drops_buf);
     fd2_play_death_animation_and_mark_dead();
-    fd2_process_battle_drop_entries(
-        caster_idx, pending_drops, (uint32)drops_buf);
+    fd2_process_battle_drop_entries(caster_idx, (uint32)pending_drops,
+                                    (uint32)drops_buf);
 }
 
 /* ----------------------------------------------------------------
