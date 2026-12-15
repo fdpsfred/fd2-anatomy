@@ -2793,19 +2793,21 @@
     var EBX:4 | /int | frame_iter
     var ESI:4 | /int | result
 00031385 | 0x27d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_run_class_promotion_menu_main(void)
-    var AL:1 | /byte | candidate_count
-    var AL:1 | /byte | input_scancode
-    var EAX:4 | /uint | tmp_or_idx
-    var EAX:4 | /uint | dialog_ret
-    var EAX:4 | /uint | input_or_iter
-    var EAX:4 | /uint | key_item_id
-    var EAX:4 | /uint | promo_entry
-    var EAX:4 | /uint | fdicon_handle
-    var EDI:4 | /uint | char_idx_var
-    var HASH:3f049b5cf2:4 | /uint | rt_chars
-    var Stack[-0x14]:4 | /uint | target_class
+    var EAX:4 | /int | candidate_count
+    var EAX:4 | /fd2/ui_menu/menu_select_result | select_result
+    var EAX:4 | /uint | target_form_value
+    var EAX:4 | /fd2/dialog/dialog_prompt_result | prompt_result
+    var EAX:4 | /uint | slot
+    var EAX:4 | /fd2/common/job_id * | promotion_entry
+    var EAX:4 | /void * | fp
+    var EDI:4 | /uint | char_idx
+    var ESI:4 | /int | i
+    var HASH:3f049b5cf2:4 | /fd2/common/runtime_char * | runtime_chars
+    var HASH:3f1e38042d:4 | /uint | key_item
+    var HASH:5f34330ee9:1 | /fd2/common/char_id | target_form_byte
+    var Stack[-0x14]:4 | /int | target_form
     var Stack[-0x34]:32 | /byte[32] | candidate_chars
-    var Stack[-0x54]:32 | /byte[32] | target_classes
+    var Stack[-0x54]:32 | /byte[32] | target_forms
 00031602 | 0x191 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_execute_class_promotion_with_dialog(uint char_idx)
     var EAX:4 | /uint | growth
     var EAX:4 | /uint | dialog_ret
