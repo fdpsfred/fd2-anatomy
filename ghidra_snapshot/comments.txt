@@ -12013,59 +12013,41 @@ the HP or MP icon; anything else gets the UI_SPRITE_VALUE_UNKNOWN
 mark and no number.
 
 === 0002df6b [PLATE]
-fd2_shop_menu_input_loop(uint item_count, byte *item_id_array, uint sell_mode_flag) -> int  [__cdecl]
+fd2_shop_menu_input_loop @ 0x2DF6B  (3 callers)
 
-SHOP MENU INPUT loop — handles cursor navigation + scroll within a 2-column grid of items
-for buy / sell / give-item screens. Returns:
-  1   = user committed (Enter / Space)
-  -1  = user cancelled (Esc)
+Item selection on the buy, sell and give-item screens. The items are
+laid out as a grid of MENU_GRID_COLUMNS columns, of which
+MENU_GRID_VISIBLE_CELLS cells (3 rows) are visible at a time;
+data_fd2_ui_menu_cursor_idx is the selected item and
+data_fd2_ui_menu_scroll_offset the first visible cell. The caller sets
+both and opens the panel with fd2_open_shop_dialog_panel first.
 
-Callers (3 sites):
-  fd2_run_buy_item_menu  @ 0x2F0B0
-  fd2_run_sell_item_menu @ 0x2F642
-  fd2_run_give_item_menu @ 0x2F8EA
+Each pass waits for one key with
+fd2_wait_input_with_chapter_dialog_blink(MENU_PANEL_SCROLL_ARROWS),
+which keeps the grid's scroll arrows animated, and handles it:
+  Right: unless on the last item, move to the next one.
+  Left:  unless on the first item, move to the previous one.
+  Up:    unless in the first row, move one row up.
+  Down:  if item_count - MENU_GRID_COLUMNS is above the cursor, move one
+         row down (the cursor never moves past the last item).
+  Enter or Space: return MENU_SELECT_CONFIRMED.
+  Esc:   return MENU_SELECT_CANCELLED.
+Other keys are ignored. A move plays COMMON_SFX_CURSOR_MOVE from the
+data_fd2_audio_fdother_sfx_bank_buf_ptr bank before moving. When the
+cursor ends up below the visible cells, the view scrolls down one row
+(fd2_animate_scroll_up_in_shop_dialog: the items slide up); when it
+ends up above them, the view scrolls up one row
+(fd2_animate_scroll_down_in_shop_dialog). The grid is then redrawn
+directly on the screen with fd2_render_shop_item_grid. The cursor stays
+in data_fd2_ui_menu_cursor_idx for the caller.
 
-=== Per-iteration ===
+item_id_array is only passed on to fd2_render_shop_item_grid, together
+with the low byte of sell_mode_flag (0 when buying, 1 when selling or
+giving: prices shown at 3/4).
 
-  scancode = fd2_wait_input_with_chapter_dialog_blink(1)              // mode 1 = 2-panel layout
-  switch scancode:
-    case 0x4D (Right):
-      if cursor != item_count - 1:
-        SFX 0; cursor += 1
-        if cursor - scroll_offset > 5: scroll_offset += 2; animate_scroll_up
-        re-render
-
-    case 0x4B (Left):
-      if cursor != 0:
-        SFX 0; cursor -= 1
-        if cursor < scroll_offset: scroll_offset -= 2; animate_scroll_down
-        re-render
-
-    case 0x48 (Up):
-      if cursor > 1:
-        SFX 0; cursor -= 2                                              // 2-column layout: row up
-        if cursor < scroll_offset: scroll_offset -= 2; animate_scroll_down
-        re-render
-
-    case 0x50 (Down):
-      if cursor < item_count - 2:
-        SFX 0; cursor += 2                                              // 2-column layout: row down
-        if cursor - scroll_offset > 5: scroll_offset += 2; animate_scroll_up
-        re-render
-
-    case 0x1C (Enter) | 0x39 (Space): return 1                          // commit
-    case 0x01 (Esc):                   return -1                         // cancel
-
-  re-render via fd2_render_shop_item_grid(item_count, item_id_array, cursor, 0xA0000, sell_mode_flag)
-  Repeat until commit/cancel.
-
-=== Globals touched ===
-
-[0x53C57]  current_menu_cursor_idx (renamed)   Absolute cursor 0..item_count-1.
-[0x5412F]  current_menu_scroll_offset           Top-row index in the 6-item viewport (steps of 2).
-[0x53EEC]  fdother_resource_buffer               FDOTHER.DAT[0x1F] SFX bank; SFX 0 = cursor-move chime.
-
-System=ui_menu (shop / give-item navigation loop; 2-col grid with row-paged scroll).
+All the cursor comparisons are signed (0x2DFC6 JL, 0x2E029 JGE,
+0x2E045 JL, 0x2E074 JLE). Stack call: the callers push three arguments
+and remove them with ADD ESP,0xC.
 
 === 0002e0bd [PLATE]
 fd2_open_shop_dialog_panel @ 0x2E0BD  (3 callers)

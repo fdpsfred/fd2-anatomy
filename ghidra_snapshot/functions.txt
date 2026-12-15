@@ -2540,11 +2540,9 @@
     var Stack[-0x24]:4 | /uint | draw_count
     var Stack[-0x28]:4 | /undefined4 | value_row
     var Stack[-0x2c]:4 | /undefined4 | cell_x_dst
-0002df6b | 0x152 | __cdecl | USER_DEFINED | 0x0 | - | - | menu_select_result __cdecl fd2_shop_menu_input_loop(uint item_count, uint item_id_array, uint sell_mode_flag)
-    var AL:1 | /byte | scancode
-    var EAX:4 | /uint | scancode_int
-    var EAX:4 | /uint | delta
-    var EDI:4 | /uint | result
+0002df6b | 0x152 | __cdecl | USER_DEFINED | 0x0 | - | - | menu_select_result __cdecl fd2_shop_menu_input_loop(uint item_count, uchar * item_id_array, uint sell_mode_flag)
+    var EAX:4 | /int | scancode
+    var EDI:4 | /int | result
 0002e0bd | 0xde | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_open_shop_dialog_panel(uint item_count, uchar * item_id_array, uint sell_mode_flag)
     var EAX:4 | /uint | panel_sprite
     var EAX:4 | /uint | panel_y
