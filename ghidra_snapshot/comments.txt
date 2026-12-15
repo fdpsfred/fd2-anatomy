@@ -14737,21 +14737,39 @@ Stack frame 0x2C (__CHK). No params.
 Class-3 shared tail consumer: borrows display_dialog tail from fd2_chapter_event_handler_01_alt_58 @ 0x3430D.
 
 === 00034377 [PLATE]
-Chapter event handler — dispatch idx 0x03 from per-event handler table at 0x51B91. Triggered in chapter 1 at turn 6 / phase 1 (ch1 turn-event slot 3).
-Sequence:
-  fd2_pan_cursor_and_window(0xB, 0xB)
-  chapter_init_phase_flag = 1                          -- gate portrait reload as "init phase"
-  fd2_load_chapter_portraits_and_dump_tmp(6)
-  chapter_init_phase_flag = 0
-  fd2_composite_battle_frame(1)
-  fd2_cutscene_event_trigger(6)
-  fd2_clear_all_chars_facing
-  fd2_clear_keyboard_buffer
-  PUSH page=6; PUSH 0xA0000; PUSH 0x140; PUSH 0xCD; PUSH 0x4C; PUSH 0x4A; PUSH 0x13; PUSH 1
-  JMP 0x3430D -> shared tail (text-push + CALL fd2_display_dialog_scene + cleanup + RET) borrowed from fd2_chapter_event_handler_01 @ 0x342B5.
-Effect: ch1 mid-turn beat — portrait set swap to 6 (bracketed by chapter_init_phase_flag), cutscene 6, dialog page 6.
-Stack frame 0x2C (__CHK). No params.
-Class-3 shared tail consumer: borrows display_dialog tail from fd2_chapter_event_handler_01_alt_58 @ 0x3430D.
+fd2_chapter_event_handler_03__ch1_dialog_with_state @ 0x34377
+  -- Event handler 0x03 (dispatch table 0x51B91, entry at 0x51B9D):
+     chapter 1 turn event, end of the player's turn 6 (phase 1).
+
+The 亞克斯王國 coast guard arrives: per the walkthrough, four coast
+guard soldiers come out of the top-right corner to help the party.
+The view pans to tile (0xB, 0xB), then
+spawn group 6 is placed: in the chapter 1 FDFIELD.DAT spawn records
+that group is records 19-22, four team-1 UNIT_SOLDIER_ALLY units.
+data_fd2_chapter_init_phase_flag is 1 only around that call, so each
+unit is placed on its record's desired tile without the free-tile
+scan of fd2_init_runtime_char_for_battle (0x10CB7). The battle frame
+is redrawn with the palette-cycle step skipped (argument 1), cutscene
+event 6 plays, every character's facing is cleared, the keyboard
+buffer is flushed, and page 6 of the current chapter text (the coast
+guard's offer of help) is shown.
+
+Arguments of fd2_display_dialog_scene: page 6, output start SCREEN_BASE
+and row pitch SCREEN_PITCH, glyph fill / shadow / background palette
+indices DIALOG_TEXT_FILL_COLOR / DIALOG_TEXT_SHADOW_COLOR /
+DIALOG_TEXT_BG_COLOR, line height DIALOG_LINE_HEIGHT in pixel rows, and
+blink flag 1 (step the portrait blink animation per printed character).
+
+event_arg is the table's uniform cdecl argument and is never read; no
+return value. The original saves EBX without using it; the __CHK(0x2C)
+stack-probe prologue is compiler-injected and omitted here. After
+pushing the last eight dialog arguments the original JMPs (0x343DD)
+into the tail of fd2_chapter_event_handler_01__ch1_dialog_with_state
+at 0x3430D (PUSH data_fd2_current_chapter_text_ptr, CALL
+fd2_display_dialog_scene, ADD ESP,0x24, POP EBX, RET); that is the
+compiler merging an identical tail, written here as a direct call.
+
+Walkthrough SOT: chapters/chapter_01.md
 
 === 000343e2 [PLATE]
 Chapter event handler idx 0x04 @ table 0x51B91.  LIVE (ch1) -- reached via the
