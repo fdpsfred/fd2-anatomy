@@ -771,17 +771,10 @@ int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
     rt_chars = data_fd2_battle_runtime_char_array_ptr;
     subframe_step = 0;
     defender_figani_iter = 0;
-    /* The binary leaves these two stack slots ([ESP+0x50] / [ESP+0x58])
-     * uninitialized on its degenerate paths (a zero-hit-frame attacker_figani,
-     * or scripted mode where the HP-initial load is skipped). Real FIGANI data
-     * always has hit frames, so on every reachable real-data path both are
-     * assigned in the frame loop before being read; the 0 init only removes the
-     * compiler's may-be-uninitialized warning and is behavior-identical there.
-     * In the scripted edge it yields a benign 0 (the scripted cinematic's
-     * defender HP is cosmetic; real combat resolution lives elsewhere) instead
-     * of UB stack garbage. */
-    defender_HP_initial = 0;
-    defender_HP_after = 0;
+    /* defender_HP_initial and defender_HP_after are not initialized, as in
+     * the original: in scripted mode the HP load (0x294A9-0x294B1) is skipped
+     * and 0x2973C reads the unwritten frame slot; with no hit pose the return
+     * value (0x29C81) is the unwritten slot. */
     for (i = 0; i < 6; i++) {
         shake_x_table[i] = data_fd2_battle_combat_hit_shake_x_offset_table[i];
     }
@@ -805,7 +798,8 @@ int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
     }
 
     /* EXTRA_HIT_CHANCE_PERCENT bonus-hit roll keys off the RNG return value (see header note). */
-    if (fd2_advance_rng_state() % 100 < (int)EXTRA_HIT_CHANCE_PERCENT) {
+    /* signed remainder and compare, as in the original (0x2946F-0x2947E) */
+    if ((int)fd2_advance_rng_state() % 100 < (int)EXTRA_HIT_CHANCE_PERCENT) {
         hit_count = 2;
     }
 
