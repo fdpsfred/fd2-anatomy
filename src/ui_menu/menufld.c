@@ -10,192 +10,185 @@
 #include "fd2.h"
 
 /* ----------------------------------------------------------------
- * fd2_handle_tile_event_interaction @ 0x190AC  (1 caller: fd2_player_inline_action_menu_dispatch)
+ * fd2_handle_tile_event_interaction @ 0x190AC
+ *   (1 caller: fd2_player_inline_action_menu_dispatch @ 0x1908B)
  *
- * Field-map treasure / gold / event-tile interaction handler. Invoked
- * when the player confirms on a cursor tile whose terrain attribute has
- * an event bit (0x20 / 0x60) set and which has not yet been consumed.
+ * Chest / buried-treasure interaction of the unit char_idx on the cursor
+ * tile. The tile's tile_attribute.flags must carry a pickup class
+ * (TILE_ATTR_PICKUP_MASK) and the tile event number must not be marked
+ * taken in data_fd2_field_map_tile_event_consumed_flags_ptr; otherwise the
+ * function returns at once.
  *
- *  1. Read the tile attribute at the cursor world position -> tile_y_idx,
- *     tile_attr byte.
- *  2. Gate: (tile_attr & 0x60)==0 -> return; consumed[tile_y_idx]!=0 -> return.
- *  3. Clear keyboard, load the actor's chapter portrait.
- *  4. Opening dialog: bit 0x20 -> text 0x1A5, else 0x1AC.
- *  5. Paint portrait, run typewriter loop; YES = (ret==1 && cursor_idx==0).
- *  6. YES: play SFX, read tile_event_data_table[tile_y_idx] 3-byte entry
- *     (type, value word). type 0 = ITEM (add to inventory, full-bag swap
- *     UI), type 1 = GOLD (add amount to party gold), type other = EVENT
- *     (chapter-scripted post-action dispatch via the consequence table,
- *     indexed by the value word). Tick tile animations afterward.
- *  7. NO: cancel dialog 0x19C, close.
+ * The unit's portrait asks "open the chest?" (TILE_ATTR_PICKUP_CHEST set)
+ * or "dig the treasure?". Unless the prompt is confirmed on the yes box,
+ * GAME_TEXT_CANCELLED is shown on the second line and nothing changes.
+ * Otherwise COMMON_SFX_TREASURE plays and the pickup record of the tile
+ * event number (chapter_battle_setup.pickups) decides:
+ *   - DROP_ITEM: the item goes into the unit's inventory and the event is
+ *     marked taken. With a full inventory the unit may swap one of its items
+ *     for it: the swapped-out item then becomes the record's param and the
+ *     event stays untaken, so the tile can be opened again; declining or
+ *     cancelling the selection puts the item back.
+ *   - DROP_GOLD: param is added to data_fd2_shared_party_total_gold and the
+ *     event is marked taken. With param 0 the "empty" page is shown and
+ *     data_fd2_dialog_last_action_value_param is not written, yet its old
+ *     value is still added to the gold (0x19432, 0x194E3).
+ *   - any other kind: param indexes data_fd2_chapter_event_handler_table,
+ *     whose handler gets char_idx (0x19510); the event is not marked taken
+ *     here and the index is not range-checked.
+ * Every path that marks the event taken redraws the tile-event animations.
+ *
+ * char_idx: index into data_fd2_battle_runtime_char_array_ptr.
  * ---------------------------------------------------------------- */
 void fd2_handle_tile_event_interaction(uint32 char_idx)
 {
-    uint8   attr_scratch[20];       /* tile-attribute out buffer: +2 row, +4 attr */
-    uint8   tile_attr_byte;
-    uint32  tile_y_idx;
-    uint32  tile_attr;
-    uint32  dialog_text_id;
-    int     typewriter_result;
-    uint8  *p_event_entry;
-    uint8   event_type;
-    uint32  event_value;
-    int     add_result;
-    int     swap_result;
-    uint8   swapped_out_id;
+    tile_info     cursor_tile;
+    int           tile_event;
+    uint32        attr_flags;
+    runtime_char *ch;
+    int           prompt_result;
+    uint32        pickup_param;
+    int           pickup_kind;
+    int           swap_result;
+    int           swapped_item_id;
 
     fd2_read_tile_attribute_at_pos(data_fd2_battle_cursor_world_x,
-        data_fd2_battle_cursor_world_y, (tile_info *)attr_scratch);
-    tile_y_idx = (uint32)(int)*(int16 *)(attr_scratch + 2);
-    tile_attr_byte = attr_scratch[4];
-    tile_attr = (uint32)tile_attr_byte;
-    if ((tile_attr_byte & TILE_ATTR_PICKUP_MASK) == 0)
+        data_fd2_battle_cursor_world_y, &cursor_tile);
+    /* 0x190D8 MOVSX: the event number is read as a signed word */
+    tile_event = (int16)cursor_tile.tile_event;
+    attr_flags = cursor_tile.attr.flags;
+    if ((attr_flags & TILE_ATTR_PICKUP_MASK) == 0)
         return;
-    if (*(int8 *)(tile_y_idx + (uint32)data_fd2_field_map_tile_event_consumed_flags_ptr)
-            != 0)
+    if (data_fd2_field_map_tile_event_consumed_flags_ptr[tile_event] != 0)
         return;
 
+    ch = &data_fd2_battle_runtime_char_array_ptr[char_idx];
     fd2_clear_keyboard_buffer();
-    fd2_dialog_open_speaker_portrait(
-        (uint32)data_fd2_battle_runtime_char_array_ptr[char_idx].form_id);
-
-    if ((tile_attr & TILE_ATTR_PICKUP_CHEST) == 0)
-        dialog_text_id = GAME_TEXT_TREASURE_DIG_PROMPT;
+    fd2_dialog_open_speaker_portrait(ch->form_id);
+    if (attr_flags & TILE_ATTR_PICKUP_CHEST)
+        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_CHEST_OPEN_PROMPT,
+            PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127), SCREEN_PITCH,
+            DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     else
-        dialog_text_id = GAME_TEXT_CHEST_OPEN_PROMPT;
-    fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, dialog_text_id,
-        PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127), SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_TREASURE_DIG_PROMPT,
+            PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127), SCREEN_PITCH,
+            DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     fd2_paint_portrait_to_dialog_area(0);
-    typewriter_result = fd2_dialog_yes_no_prompt_loop();
+    prompt_result = fd2_dialog_yes_no_prompt_loop();
     fd2_animate_dialog_page_advance_collapse();
 
-    if ((typewriter_result != DIALOG_PROMPT_CONFIRMED) || (data_fd2_ui_menu_cursor_idx != DIALOG_CHOICE_YES)) {
-        /* NO branch */
-        delay(100);
-        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_CANCELLED,
-            PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146),
-            SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-        delay(200);
-        fd2_close_battle_dialog_with_slide_out();
-        return;
-    }
-
-    /* YES branch */
-    fd2_play_sfx_sample_from_bank((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr,
-        COMMON_SFX_TREASURE, 1);
-    delay(300);
-    p_event_entry = (uint8 *)((uint32)data_fd2_tile_event_data_table_ptr
-                  + tile_y_idx * 3);
-    event_value = (uint32)*(uint16 *)(p_event_entry + 0x54);
-    event_type = p_event_entry[0x53];
-
-    if (event_type == DROP_ITEM) {
-        /* ITEM */
-        data_fd2_dialog_last_action_text_id_param = event_value + GAME_TEXT_ITEM_NAME_BASE;
-        if ((tile_attr & TILE_ATTR_PICKUP_CHEST) == 0)
-            dialog_text_id = GAME_TEXT_TREASURE_ITEM_FOUND;
-        else
-            dialog_text_id = GAME_TEXT_CHEST_ITEM_FOUND;
-        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, dialog_text_id,
-            PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146),
-            SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-        add_result = fd2_add_item_to_inventory(char_idx, event_value);
-        if (add_result == INVENTORY_ADD_FULL) {
-            /* inventory full -> swap UI */
+    if (prompt_result == DIALOG_PROMPT_CONFIRMED && data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_YES) {
+        fd2_play_sfx_sample_from_bank((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr,
+            COMMON_SFX_TREASURE, 1);
+        delay(300);
+        pickup_param = data_fd2_tile_event_data_table_ptr->pickups[tile_event].param;
+        pickup_kind = data_fd2_tile_event_data_table_ptr->pickups[tile_event].kind;
+        if (pickup_kind == DROP_ITEM) {
+            data_fd2_dialog_last_action_text_id_param = pickup_param + GAME_TEXT_ITEM_NAME_BASE;
+            if (attr_flags & TILE_ATTR_PICKUP_CHEST)
+                fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_CHEST_ITEM_FOUND,
+                    PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146), SCREEN_PITCH,
+                    DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+            else
+                fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_TREASURE_ITEM_FOUND,
+                    PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146), SCREEN_PITCH,
+                    DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+            if (fd2_add_item_to_inventory(char_idx, pickup_param) != INVENTORY_ADD_FULL) {
+                data_fd2_field_map_tile_event_consumed_flags_ptr[tile_event] = 1;
+                fd2_paint_portrait_to_dialog_area(0);
+                fd2_wait_for_input_dialog_with_blink(0);
+                fd2_close_battle_dialog_with_slide_out();
+                fd2_tick_tile_event_animations();
+            } else {
+                /* inventory full: offer to swap an item for it */
+                fd2_paint_portrait_to_dialog_area(0);
+                fd2_wait_for_input_dialog_with_blink(0);
+                fd2_close_battle_dialog_with_slide_out();
+                delay(100);
+                fd2_dialog_open_speaker_portrait(ch->form_id);
+                fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_BAG_FULL_SWAP_PROMPT,
+                    PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127), SCREEN_PITCH,
+                    DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+                fd2_paint_portrait_to_dialog_area(0);
+                prompt_result = fd2_dialog_yes_no_prompt_loop();
+                fd2_animate_dialog_page_advance_collapse();
+                if (prompt_result == DIALOG_PROMPT_CONFIRMED && data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_YES) {
+                    fd2_close_battle_dialog_with_slide_out();
+                    swap_result = fd2_inventory_selection_modal_dispatch(char_idx, 0);
+                    if (swap_result != 0) {
+                        swapped_item_id = fd2_get_inventory_slot_item_id(char_idx,
+                            data_fd2_ui_menu_cursor_idx);
+                        fd2_remove_inventory_slot_at(char_idx, data_fd2_ui_menu_cursor_idx);
+                        fd2_add_item_to_inventory(char_idx, pickup_param);
+                        /* the swapped-out item stays in the chest; the event is not marked taken */
+                        data_fd2_tile_event_data_table_ptr->pickups[tile_event].param = swapped_item_id;
+                        delay(100);
+                        fd2_dialog_open_speaker_portrait(ch->form_id);
+                        data_fd2_dialog_drop_swap_text_id_param = swapped_item_id + GAME_TEXT_ITEM_NAME_BASE;
+                        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_ITEM_SWAPPED,
+                            PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127), SCREEN_PITCH,
+                            DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+                        fd2_paint_portrait_to_dialog_area(0);
+                        fd2_wait_for_input_dialog_with_blink(0);
+                        fd2_close_battle_dialog_with_slide_out();
+                    } else {
+                        delay(100);
+                        fd2_dialog_open_speaker_portrait(ch->form_id);
+                        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_ITEM_PUT_BACK,
+                            PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127), SCREEN_PITCH,
+                            DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+                        delay(200);
+                        fd2_close_battle_dialog_with_slide_out();
+                    }
+                } else {
+                    fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_ITEM_PUT_BACK,
+                        PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146), SCREEN_PITCH,
+                        DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+                    delay(200);
+                    fd2_close_battle_dialog_with_slide_out();
+                }
+            }
+        } else if (pickup_kind == DROP_GOLD) {
+            if (pickup_param == 0) {
+                if (attr_flags & TILE_ATTR_PICKUP_CHEST)
+                    fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_CHEST_EMPTY,
+                        PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146), SCREEN_PITCH,
+                        DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+                else
+                    fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_TREASURE_EMPTY,
+                        PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146), SCREEN_PITCH,
+                        DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+            } else {
+                data_fd2_dialog_last_action_value_param = pickup_param;
+                if (attr_flags & TILE_ATTR_PICKUP_CHEST)
+                    fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_CHEST_GOLD_FOUND,
+                        PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146), SCREEN_PITCH,
+                        DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+                else
+                    fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_TREASURE_GOLD_FOUND,
+                        PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146), SCREEN_PITCH,
+                        DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+            }
             fd2_paint_portrait_to_dialog_area(0);
             fd2_wait_for_input_dialog_with_blink(0);
             fd2_close_battle_dialog_with_slide_out();
-            delay(100);
-            fd2_dialog_open_speaker_portrait((uint32)
-                data_fd2_battle_runtime_char_array_ptr[char_idx].form_id);
-            fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_BAG_FULL_SWAP_PROMPT,
-                PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
-                SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-            fd2_paint_portrait_to_dialog_area(0);
-            typewriter_result = fd2_dialog_yes_no_prompt_loop();
-            fd2_animate_dialog_page_advance_collapse();
-            if ((typewriter_result == DIALOG_PROMPT_CONFIRMED) && (data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_YES)) {
-                fd2_close_battle_dialog_with_slide_out();
-                swap_result = fd2_inventory_selection_modal_dispatch(char_idx, 0);
-                if (swap_result != 0) {
-                    swapped_out_id = fd2_get_inventory_slot_item_id(char_idx,
-                        data_fd2_ui_menu_cursor_idx);
-                    fd2_remove_inventory_slot_at(char_idx,
-                        data_fd2_ui_menu_cursor_idx);
-                    fd2_add_item_to_inventory(char_idx, event_value);
-                    *(int16 *)(tile_y_idx * 3
-                        + (uint32)data_fd2_tile_event_data_table_ptr + 0x54) =
-                        (int16)swapped_out_id;
-                    delay(100);
-                    fd2_dialog_open_speaker_portrait((uint32)
-                        data_fd2_battle_runtime_char_array_ptr[char_idx]
-                            .form_id);
-                    data_fd2_dialog_drop_swap_text_id_param =
-                        (uint32)swapped_out_id + GAME_TEXT_ITEM_NAME_BASE;
-                    fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_ITEM_SWAPPED,
-                        PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
-                        SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-                    fd2_paint_portrait_to_dialog_area(0);
-                    fd2_wait_for_input_dialog_with_blink(0);
-                    fd2_close_battle_dialog_with_slide_out();
-                    return;
-                }
-                delay(100);
-                fd2_dialog_open_speaker_portrait((uint32)
-                    data_fd2_battle_runtime_char_array_ptr[char_idx]
-                        .form_id);
-                fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_ITEM_PUT_BACK,
-                    PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
-                    SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-            } else {
-                fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_ITEM_PUT_BACK,
-                    PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146),
-                    SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-            }
+            /* with param 0 this adds the value left by an earlier pickup or drop */
+            data_fd2_shared_party_total_gold += data_fd2_dialog_last_action_value_param;
+            data_fd2_field_map_tile_event_consumed_flags_ptr[tile_event] = 1;
+            fd2_tick_tile_event_animations();
+        } else {
             delay(200);
             fd2_close_battle_dialog_with_slide_out();
-            return;
+            data_fd2_chapter_event_handler_table[pickup_param](char_idx);
         }
-        /* inventory not full */
-        *(uint8 *)(tile_y_idx + (uint32)data_fd2_field_map_tile_event_consumed_flags_ptr)
-            = 1;
-        fd2_paint_portrait_to_dialog_area(0);
-        fd2_wait_for_input_dialog_with_blink(0);
-        fd2_close_battle_dialog_with_slide_out();
-        fd2_tick_tile_event_animations();
-        return;
-    }
-
-    if (event_type != DROP_GOLD) {
-        /* EVENT: chapter-scripted post-action dispatch */
+    } else {
+        delay(100);
+        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_CANCELLED,
+            PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146), SCREEN_PITCH,
+            DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         delay(200);
         fd2_close_battle_dialog_with_slide_out();
-        data_fd2_chapter_event_handler_table[event_value](char_idx);
-        return;
     }
-
-    /* GOLD (event_type == 1) */
-    if (event_value == 0) {
-        if ((tile_attr & TILE_ATTR_PICKUP_CHEST) == 0)
-            dialog_text_id = GAME_TEXT_TREASURE_EMPTY;
-        else
-            dialog_text_id = GAME_TEXT_CHEST_EMPTY;
-    } else {
-        data_fd2_dialog_last_action_value_param = event_value;
-        if ((tile_attr & TILE_ATTR_PICKUP_CHEST) == 0)
-            dialog_text_id = GAME_TEXT_TREASURE_GOLD_FOUND;
-        else
-            dialog_text_id = GAME_TEXT_CHEST_GOLD_FOUND;
-    }
-    fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, dialog_text_id,
-        PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146), SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-    fd2_paint_portrait_to_dialog_area(0);
-    fd2_wait_for_input_dialog_with_blink(0);
-    fd2_close_battle_dialog_with_slide_out();
-    data_fd2_shared_party_total_gold =
-        data_fd2_shared_party_total_gold + data_fd2_dialog_last_action_value_param;
-    *(uint8 *)(tile_y_idx + (uint32)data_fd2_field_map_tile_event_consumed_flags_ptr) = 1;
-    fd2_tick_tile_event_animations();
 }
 
 /* ----------------------------------------------------------------
