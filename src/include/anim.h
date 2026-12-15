@@ -518,8 +518,8 @@ void fd2_display_cinematic_image_with_fade(uint32 image1_idx, uint32 palette_idx
                                            uint32 src_buf, int32 row_idx);
 void fd2_play_full_combat_cinematic(uint32 attacker_idx, uint32 defender_idx);
 int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
-    uint32 figani_anim, uint32 silhouette, uint32 workbuf, uint32 dst,
-    uint32 banner, uint32 sfx_bank);
+    anim_sheet *attacker_sheet, anim_sheet *defender_sheet, uint32 workspace,
+    uint32 backdrop, uint32 name_banner_sprite, uint32 sfx_bank);
 void fd2_play_figani_char_intro_animation(uint32 char_idx);
 void fd2_play_figani_animation_loop(uint32 caster_idx, uint32 spell_id,
                                     anim_sheet *caster_figani, anim_sheet *target_figani,

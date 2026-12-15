@@ -270,7 +270,7 @@ enum weapon_poison_rule {
 typedef struct {
     uint32 miss_flag;        /* +0x00  1 until the hit roll succeeds */
     uint32 crit_flag;        /* +0x04  1 = critical hit (white DAC flash) */
-    uint32 poison_applied;   /* +0x08  1 = the weapon poisoned the defender, rolled before the hit roll (magenta DAC flash) */
+    uint32 poison_applied;   /* +0x08  1 = the weapon poisoned the defender, rolled before the hit roll (green DAC flash) */
     uint32 reserved_0c;      /* +0x0C  always written 0 */
     uint32 double_hit_flag;  /* +0x10  1 = the weapon strikes twice */
     uint32 damage_value;     /* +0x14  HP damage, 0 on a miss; drained across the hit frames */

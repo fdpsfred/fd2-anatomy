@@ -86,14 +86,19 @@ uint8 *data_fd2_battle_special_cinematic_bg_layers[CINEMATIC_BG_LAYER_COUNT];
  *   FIGANI overlays each store this the same way:
  *   fd2_play_figani_char_intro_animation and
  *   fd2_play_full_combat_cinematic here, and
- *   fd2_execute_special_attack_skill (special-attack cinematic). Every
- *   writer assigns it the return of fd2_load_figani_sfx_bank(figani_buf)
- *   before any read, passes it by value to fd2_play_sfx_with_handle(bank,
- *   sfx_id, 1) on per-pose SFX hooks, then on cleanup calls
+ *   fd2_execute_special_attack_skill (special-attack cinematic). Each
+ *   writer assigns it the return of fd2_load_figani_sfx_bank(figani_buf),
+ *   passes it by value to fd2_play_sfx_with_handle(bank, sfx_id, 1) on
+ *   per-pose SFX hooks, then on cleanup calls
  *   fd2_play_sfx_with_handle(bank, -1, 1) to stop all SFX and frees it
- *   when non-NULL. Accessed as a full 32-bit pointer (MOV dword) at every
- *   site, never indexed locally; zero-initialized at rest (.bss),
- *   populated only at runtime.
+ *   when non-NULL. The pointer is not cleared after the free. In scripted
+ *   mode fd2_play_full_combat_cinematic skips the assignment (0x28E35-0x28E3C)
+ *   but still passes it to fd2_execute_combat_hit_cinematic (0x28E7E): the
+ *   value left by the last writer, already freed, or 0 when there was none.
+ *   fd2_play_sfx_with_handle returns before using the bank in scripted mode.
+ *   Accessed as a full 32-bit pointer (MOV dword) at every site, never
+ *   indexed locally; zero-initialized at rest (.bss), populated only at
+ *   runtime.
  * ---------------------------------------------------------------- */
 uint8 *data_fd2_audio_figani_sfx_bank_buf_ptr;
 
@@ -107,9 +112,11 @@ uint8 *data_fd2_audio_figani_sfx_bank_buf_ptr;
  *   only on the non-scripted path; the value is then passed by value to
  *   fd2_execute_combat_hit_cinematic for the swapped-role counter
  *   cinematic on BOTH the normal-counter and the scripted forced-counter
- *   paths (in scripted mode it was never assigned, so it passes NULL,
- *   which the muted scripted-mode audio path ignores). On cleanup it is
- *   freed when non-NULL. Accessed as a full 32-bit pointer (MOV dword) at
+ *   paths (0x28EC4, 0x28EFB). On cleanup it is freed when non-NULL
+ *   (0x290F3-0x29102) and not cleared, so in scripted mode the value passed
+ *   is the one a previous non-scripted cinematic left, already freed, or 0
+ *   when there was none; fd2_play_sfx_with_handle returns before using the
+ *   bank in scripted mode. Accessed as a full 32-bit pointer (MOV dword) at
  *   every site, never indexed; zero-initialized at rest (.bss), populated
  *   only at runtime.
  * ---------------------------------------------------------------- */
@@ -528,13 +535,13 @@ void fd2_play_full_combat_cinematic(uint32 attacker_idx, uint32 defender_idx)
                                   def_silhouette, (uint32)workbuf, (uint32)dst,
                                   banner_rle);
     if (fd2_execute_combat_hit_cinematic(
-            attacker_idx, defender_idx, att_anim_figani, def_silhouette,
+            attacker_idx, defender_idx, (anim_sheet *)att_anim_figani, (anim_sheet *)def_silhouette,
             (uint32)workbuf, (uint32)dst, banner_rle,
             (uint32)data_fd2_audio_figani_sfx_bank_buf_ptr) != 0) {
         if ((fd2_check_can_counter_attack(attacker_idx, defender_idx) == 1) &&
             (data_fd2_battle_scripted_cinematic_mode_or_terrain_idx == 0)) {
             fd2_execute_combat_hit_cinematic(
-                defender_idx, attacker_idx, def_anim_figani, att_silhouette,
+                defender_idx, attacker_idx, (anim_sheet *)def_anim_figani, (anim_sheet *)att_silhouette,
                 (uint32)workbuf, (uint32)dst, banner_rle,
                 (uint32)data_fd2_audio_figani_sfx_bank_defender_buf_ptr);
         }
@@ -542,7 +549,7 @@ void fd2_play_full_combat_cinematic(uint32 attacker_idx, uint32 defender_idx)
     if (data_fd2_battle_scripted_cinematic_mode_or_terrain_idx != 0) {
         data_fd2_battle_scripted_cinematic_mode_or_terrain_idx = 1;
         fd2_execute_combat_hit_cinematic(
-            defender_idx, attacker_idx, def_anim_figani, att_silhouette,
+            defender_idx, attacker_idx, (anim_sheet *)def_anim_figani, (anim_sheet *)att_silhouette,
             (uint32)workbuf, (uint32)dst, banner_rle,
             (uint32)data_fd2_audio_figani_sfx_bank_defender_buf_ptr);
     }
@@ -693,347 +700,341 @@ void fd2_play_char_intro_zoom_anim(uint32 char_unit_id, uint32 mode_flag,
 }
 
 /* ----------------------------------------------------------------
- * fd2_execute_combat_hit_cinematic @ 0x2939D  (1 caller)
+ * fd2_execute_combat_hit_cinematic @ 0x2939D  (1 caller, 3 call sites)
  *
- * COMBAT HIT EXECUTION inside the FIGANI cinematic. Drives the per-frame
- * composite of the attacker's strike, the target reaction, progressive
- * damage application, SFX, and the crit/poison palette flash. Called twice
- * per encounter by fd2_play_full_combat_cinematic @ 0x28A6C (attacker phase,
- * then counter-attack phase).
+ * One side's strikes in the full combat cinematic: plays the attacker's
+ * attack pose sheet beside the defender's looping pose sheet, drains the
+ * defender's hp_current across the hit poses, shakes the defender and
+ * flashes palette entry 0. fd2_play_full_combat_cinematic calls it for the
+ * attack (0x28E9A), for the defender's counter attack (0x28EE0) and, in
+ * scripted mode, for the forced counter attack (0x28F17).
  *
- * Per-encounter hit-count gate:
- *   hit_count defaults to 1. fd2_calculate_combat_hit_outcome fills the local
- *   outcome block (miss/crit/poison/reserved/double-hit/damage). In scripted
- *   mode (data_fd2_battle_scripted_cinematic_mode_or_terrain_idx != 0) the
- *   outcome is forced to all-zero. A 3% RNG roll, or the double-hit flag on
- *   the first pass, raises hit_count to 2.
+ * Setup: counts the hit poses of attacker_sheet (anim_frame.kind non-zero;
+ * at least 1, so that the HP drain never divides by 0) and plans one strike,
+ * or two when fd2_advance_rng_state() % 100 < EXTRA_HIT_CHANCE_PERCENT.
  *
- * Charge-in sub-animation (figani[+1] != 0): plays the attacker's approach
- * frames, then the background zoom transition. Branch on attacker.team:
- *   team != 0 (player/ally attacker) -> fd2_animate_bg_zoom_transition_in
- *                                       (top-half composite, workspace+0x140)
- *   team == 0 (enemy attacker)       -> fd2_animate_bg_zoom_transition_out
- *                                       (bottom-half composite, workspace)
+ * Each strike:
+ *   1. Outside scripted mode (data_fd2_battle_scripted_cinematic_mode_or_terrain_idx
+ *      == 0) takes the defender's hp_current as the HP before the strike and
+ *      fills a combat_hit_outcome with fd2_calculate_combat_hit_outcome; the
+ *      first outcome with double_hit_flag set adds one strike (once per
+ *      call). In scripted mode the outcome is all zero.
+ *   2. When attacker_sheet->lead_in_scene is non-zero: clears the workspace
+ *      and plays the first part (frames 0 .. first_part_frame_count - 1) as
+ *      a lead-in scene. Each frame starts its SFX, is drawn over the backdrop
+ *      in the right half of the workspace (left half for a TEAM_ENEMY
+ *      attacker), copied to the screen and held hold_count BIOS ticks. Then
+ *      the zoom transition to the defender with the spotlight background:
+ *      fd2_animate_bg_zoom_transition_in, or _out for a TEAM_ENEMY attacker.
+ *   3. Plays the remaining frames. On a hit pose: hits = hit poses shown so
+ *      far in this strike; the defender's hp_current becomes
+ *      hp_before - hits * damage_value / hit poses (signed, at least 0);
+ *      outside scripted mode the defender's hit sprite is flashed into the
+ *      backdrop; on a hit (miss_flag 0) the shake restarts and the defender
+ *      is drawn as a HIT_FLASH_SILHOUETTE_COLOR silhouette for one sub-frame.
+ *      A frame's SFX is started when sfx_index is non-zero; a hit pose that
+ *      missed starts SFX 0 of the bank instead.
+ *      Every frame lasts hold_count sub-frames of one BIOS tick: the backdrop
+ *      is copied into the workspace with rows HIT_SHAKE_AREA_PITCH apart,
+ *      the attacker frame and the defender's current pose are drawn in the
+ *      order ANIM_FRAME_FLAG_LAYER_ORDER selects, the defender displaced by
+ *      shake_x / shake_y of the shake step (right and down for a TEAM_ENEMY
+ *      attacker, left and up otherwise; never vertically when the sheet has
+ *      a lead-in scene), and the window is copied to the screen. The shake
+ *      step starts at 5 and drops by one per sub-frame to 0. The defender's
+ *      pose advances after its own hold_count sub-frames and wraps after
+ *      the last frame. During the last hit pose, when it is an
+ *      ANIM_FRAME_KIND_IMPACT pose, each sub-frame sets palette entry 0 to
+ *      green (1, 0x20, 0) for 20 ms when the defender was poisoned, and to
+ *      white for 20 ms followed by 40 ms of black on a critical hit.
+ *   4. In scripted mode with the flag equal to 1 (the forced counter
+ *      attack) returns 1 as soon as the last hit pose has been played.
+ *   5. No further strike when the defender's HP is 0. Otherwise, before
+ *      the next strike of a sheet whose lead_in_scene is 1, clears the
+ *      workspace, draws the defender's frame 0 over the backdrop in the
+ *      other half and runs the zoom transition back to the attacker with
+ *      the "B" split background.
  *
- * Per-frame inner loop: restore from framebuffer, composite attacker frame
- * and defender pose (the defender pose is shaken by the x/y shake tables,
- * indexed by a shake counter that resets to 5 on each landed hit and decays),
- * push to VGA. frame[+4]==1 marks a hit: HP is reduced progressively as
- * defender_HP_initial - hit_index*damage/total_hits (clamped >= 0). frame[+5]
- * is an SFX hook; frame[+7]&1 selects the slash-layer draw order. On the final
- * hit frame, poison flashes the DAC magenta and crit flashes it white.
+ * Returns the defender's HP after the last hit pose (0 = defeated); the
+ * caller only tests it for non-zero (0x28EA2). Two values are left as the
+ * original leaves them: in scripted mode the HP before the strike is never
+ * taken (0x294A0-0x294B1), so the drain starts from an unwritten frame slot
+ * (0x2973C) and writes the result to the defender; with no hit pose the
+ * returned HP is the unwritten slot (0x29C81).
  *
- * After all subframes for a strike, hit_count is decremented; while it stays
- * positive the attacker recoil + opposite-direction zoom replays for the
- * second strike. Returns the defender's final hp_current, used by the caller
- * to decide whether the defender died this cinematic. In scripted mode, once
- * the latched flag is 1 and the last hit landed, returns 1 early.
- *
- * Globals: data_fd2_battle_runtime_char_array_ptr [0x53A45] (reads
- * attacker.team, writes defender.hp_current); data_fd2_battle_scripted_
- * cinematic_mode_or_terrain_idx [0x540FF]; the combat-cinematic background
- * buffers; data_fd2_battle_combat_hit_shake_x/y_offset_table [0x5255F/0x52577].
- * DAC ports 0x3C8/0x3C9 drive the crit/poison palette flash.
- *
- * int __cdecl, 8 stack params. EBX/ESI/EDI/EBP callee-saved; __CHK(0xB8)
- * stack-probe prologue is compiler-injected.
- *
- * NOTE: the 3% bonus-hit roll uses fd2_advance_rng_state()'s return value
- * (Ghidra's decompiler mis-attributes it to defender_idx*0x50 via its EAX
- * tracking bug; the disassembly does MOV EDX,EAX right after the CALL).
+ * Args (cdecl, 8x on stack):
+ *   attacker_idx       -- runtime_char index of the attacker; its team picks
+ *                         the halves, the draw order and the shake direction
+ *   defender_idx       -- runtime_char index of the defender
+ *   attacker_sheet     -- the attacker's FIGANI.DAT attack pose sheet
+ *   defender_sheet     -- the defender's FIGANI.DAT idle pose sheet
+ *   workspace          -- linear address of the COMPOSITE_AREA_SIZE composite
+ *                         buffer
+ *   backdrop           -- linear address of the 320x200 background buffer
+ *                         (SCREEN_PITCH)
+ *   name_banner_sprite -- RLE image passed on to
+ *                         fd2_animate_bg_zoom_transition_out
+ *   sfx_bank           -- SFX bank of the attacker's sheet
+ *                         (fd2_play_sfx_with_handle)
  * ---------------------------------------------------------------- */
 int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
-    uint32 attacker_figani, uint32 defender_figani, uint32 workspace,
-    uint32 framebuffer, uint32 name_banner_sprite, uint32 sfx_bank)
+    anim_sheet *attacker_sheet, anim_sheet *defender_sheet, uint32 workspace,
+    uint32 backdrop, uint32 name_banner_sprite, uint32 sfx_bank)
 {
-    runtime_char *rt_chars;
-    int32  i;
-    int32  shake_x_table[6];
-    int32  shake_y_table[6];
-    combat_hit_outcome oc;
-    uint32 hit_count;
-    uint32 hits_consumed;
-    uint32 defender_HP_initial;
-    uint32 defender_HP_after;
-    uint32 total_hit_frames;
-    uint32 hit_count_so_far;
-    uint32 frame_iter;
-    uint32 subframe_iter;
-    int32  shake_idx;
-    uint32 sprite_palette_color;
-    uint32 defender_y_offset;
-    uint32 dst;
-    uint32 frame_entry;
-    uint8  defender_figani_iter;
-    uint8  subframe_step;
-    int    double_hit_consumed;
+    /* the two pose counters are cleared before the shake tables are copied
+     * (0x293B8-0x293C0, 0x293C8-0x293E4) */
+    uint8  defender_pose_ticks = 0;
+    uint8  defender_pose = 0;
+    int32  shake_x[6] = { 0, 4, 9, 14, 18, 14 };   /* initial values at 0x5255F */
+    int32  shake_y[6] = { 0, 2, 4, 6, 8, 10 };     /* initial values at 0x52577 */
+    int    shake_step;
+    uint32 defender_palette_op;
+    int32  strikes_left;
+    int32  hit_pose_count;
+    uint8  extra_strike_used;
+    int    pose;
+    anim_frame *frame;
+    runtime_char *attacker;
+    runtime_char *defender;
+    int32  hp_before;
+    int32  defender_hp;
+    int32  hits_shown;
+    combat_hit_outcome outcome;
+    int32  subframe;
+    int32  defender_dy;
 
-    rt_chars = data_fd2_battle_runtime_char_array_ptr;
-    subframe_step = 0;
-    defender_figani_iter = 0;
-    /* defender_HP_initial and defender_HP_after are not initialized, as in
-     * the original: in scripted mode the HP load (0x294A9-0x294B1) is skipped
-     * and 0x2973C reads the unwritten frame slot; with no hit pose the return
-     * value (0x29C81) is the unwritten slot. */
-    for (i = 0; i < 6; i++) {
-        shake_x_table[i] = data_fd2_battle_combat_hit_shake_x_offset_table[i];
-    }
-    for (i = 0; i < 6; i++) {
-        shake_y_table[i] = data_fd2_battle_combat_hit_shake_y_offset_table[i];
-    }
-    shake_idx = 0;
-    sprite_palette_color = RLE_PALETTE_OP_PASSTHROUGH;
-    hit_count = 1;
-    total_hit_frames = 0;
-    double_hit_consumed = 0;
-
-    for (i = 0; i < (int32)(uint32) * (uint8 *)attacker_figani; i++) {
-        if (*(int8 *)(*(int32 *)(attacker_figani + 8 + i * 4)
-                      + 4 + attacker_figani) != 0) {
-            total_hit_frames = total_hit_frames + 1;
+    shake_step = 0;
+    defender_palette_op = RLE_PALETTE_OP_PASSTHROUGH;
+    strikes_left = 1;
+    hit_pose_count = 0;
+    extra_strike_used = 0;
+    for (pose = 0; pose < attacker_sheet->frame_count; pose++) {
+        frame = (anim_frame *)((uint8 *)attacker_sheet + attacker_sheet->frame_offsets[pose]);
+        if (frame->kind != 0) {
+            hit_pose_count++;
         }
     }
-    if (total_hit_frames == 0) {
-        total_hit_frames = 1;
+    if (hit_pose_count == 0) {
+        hit_pose_count = 1;
     }
-
-    /* EXTRA_HIT_CHANCE_PERCENT bonus-hit roll keys off the RNG return value (see header note). */
+    attacker = &data_fd2_battle_runtime_char_array_ptr[attacker_idx];
+    defender = &data_fd2_battle_runtime_char_array_ptr[defender_idx];
     /* signed remainder and compare, as in the original (0x2946F-0x2947E) */
     if ((int)fd2_advance_rng_state() % 100 < (int)EXTRA_HIT_CHANCE_PERCENT) {
-        hit_count = 2;
+        strikes_left = 2;
     }
 
-    do {
-        hits_consumed = hit_count - 1;
-        if (hit_count == 0) {
-            return (int)defender_HP_after;
-        }
-        hit_count_so_far = 0;
+    while (strikes_left-- != 0) {
+        hits_shown = 0;
         if (data_fd2_battle_scripted_cinematic_mode_or_terrain_idx == 0) {
-            defender_HP_initial = (uint32)rt_chars[defender_idx].hp_current;
-            fd2_calculate_combat_hit_outcome(attacker_idx, defender_idx,
-                                             &oc);
-            if ((!double_hit_consumed) && (oc.double_hit_flag != 0)) {
-                double_hit_consumed = 1;
-                hits_consumed = hit_count;
+            hp_before = defender->hp_current;
+            fd2_calculate_combat_hit_outcome(attacker_idx, defender_idx, &outcome);
+            if (!extra_strike_used && outcome.double_hit_flag != 0) {
+                extra_strike_used = 1;
+                strikes_left++;
             }
         }
-        hit_count = hits_consumed;
-        frame_iter = 0;
+        pose = 0;
         if (data_fd2_battle_scripted_cinematic_mode_or_terrain_idx != 0) {
-            oc.miss_flag = 0;
-            oc.crit_flag = 0;
-            oc.poison_applied = 0;
-            oc.reserved_0c = 0;
-            oc.double_hit_flag = 0;
-            oc.damage_value = 0;
+            outcome.miss_flag = 0;
+            outcome.crit_flag = 0;
+            outcome.poison_applied = 0;
+            outcome.reserved_0c = 0;
+            outcome.double_hit_flag = 0;
+            outcome.damage_value = 0;
         }
 
-        if (*(int8 *)(attacker_figani + 1) != 0) {
+        if (attacker_sheet->lead_in_scene != 0) {
             memset((void *)workspace, 0, COMPOSITE_AREA_SIZE);
-            if (rt_chars[attacker_idx].team == 0) {
-                for (; (int32)frame_iter
-                       < (int32)(uint32) * (uint8 *)(attacker_figani + 2);
-                     frame_iter = frame_iter + 1) {
-                    frame_entry =
-                        *(int32 *)(attacker_figani + 8 + frame_iter * 4)
-                        + attacker_figani;
-                    if (*(int8 *)(frame_entry + 5) != 0) {
-                        fd2_play_sfx_with_handle(
-                            sfx_bank, *(uint8 *)(frame_entry + 5), 1);
+            /* "!= TEAM_ENEMY" first: the TEAM_ENEMY block comes second in
+             * the original (0x2953C-0x29542) */
+            if (attacker->team != TEAM_ENEMY) {
+                for (; pose < attacker_sheet->first_part_frame_count; pose++) {
+                    frame = (anim_frame *)((uint8 *)attacker_sheet
+                                           + attacker_sheet->frame_offsets[pose]);
+                    if (frame->sfx_index) { /* CMP byte ptr [EBX+0x5],0x0: 0x295D3 */
+                        fd2_play_sfx_with_handle(sfx_bank, frame->sfx_index, 1);
                     }
-                    fd2_blit_rectangle(workspace, COMPOSITE_AREA_PITCH, framebuffer, SCREEN_PITCH,
-                                       SCREEN_WIDTH, SCREEN_HEIGHT);
-                    fd2_blit_indexed_sprite(attacker_figani, frame_iter,
-                                            (int)workspace, COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
-                    fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, workspace, COMPOSITE_AREA_PITCH, SCREEN_WIDTH,
-                                       SCREEN_HEIGHT);
-                    fd2_wait_n_bios_ticks(*(uint8 *)(frame_entry + 6));
-                }
-                fd2_animate_bg_zoom_transition_out(
-                    defender_idx, defender_figani, name_banner_sprite,
-                    framebuffer, workspace,
-                    (uint32)data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr);
-            } else {
-                for (; (int32)frame_iter
-                       < (int32)(uint32) * (uint8 *)(attacker_figani + 2);
-                     frame_iter = frame_iter + 1) {
-                    frame_entry =
-                        *(int32 *)(attacker_figani + 8 + frame_iter * 4)
-                        + attacker_figani;
-                    if (*(int8 *)(frame_entry + 5) != 0) {
-                        fd2_play_sfx_with_handle(
-                            sfx_bank, *(uint8 *)(frame_entry + 5), 1);
-                    }
-                    dst = workspace + SCREEN_WIDTH;
-                    fd2_blit_rectangle(dst, COMPOSITE_AREA_PITCH, framebuffer, SCREEN_PITCH, SCREEN_WIDTH,
-                                       SCREEN_HEIGHT);
-                    fd2_blit_indexed_sprite(attacker_figani, frame_iter,
-                                            (int)dst, COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
-                    fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, dst, COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
-                    fd2_wait_n_bios_ticks(*(uint8 *)(frame_entry + 6));
+                    fd2_blit_rectangle(workspace + SCREEN_WIDTH, COMPOSITE_AREA_PITCH, backdrop,
+                                       SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
+                    fd2_blit_indexed_sprite((uint32)attacker_sheet, pose, workspace + SCREEN_WIDTH,
+                                            COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+                    fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, workspace + SCREEN_WIDTH,
+                                       COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
+                    fd2_wait_n_bios_ticks(frame->hold_count);
                 }
                 fd2_animate_bg_zoom_transition_in(
-                    defender_idx, defender_figani, framebuffer, workspace,
+                    defender_idx, (uint32)defender_sheet, backdrop, workspace,
+                    (uint32)data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr);
+            } else {
+                for (; pose < attacker_sheet->first_part_frame_count; pose++) {
+                    frame = (anim_frame *)((uint8 *)attacker_sheet
+                                           + attacker_sheet->frame_offsets[pose]);
+                    if (frame->sfx_index) {
+                        fd2_play_sfx_with_handle(sfx_bank, frame->sfx_index, 1);
+                    }
+                    fd2_blit_rectangle(workspace, COMPOSITE_AREA_PITCH, backdrop, SCREEN_PITCH,
+                                       SCREEN_WIDTH, SCREEN_HEIGHT);
+                    fd2_blit_indexed_sprite((uint32)attacker_sheet, pose, workspace,
+                                            COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+                    fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, workspace, COMPOSITE_AREA_PITCH,
+                                       SCREEN_WIDTH, SCREEN_HEIGHT);
+                    fd2_wait_n_bios_ticks(frame->hold_count);
+                }
+                fd2_animate_bg_zoom_transition_out(
+                    defender_idx, (uint32)defender_sheet, name_banner_sprite, backdrop, workspace,
                     (uint32)data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr);
             }
         }
 
-        for (; (int32)frame_iter < (int32)(uint32) * (uint8 *)attacker_figani;
-             frame_iter = frame_iter + 1) {
-            frame_entry = *(int32 *)(attacker_figani + 8 + frame_iter * 4)
-                          + attacker_figani;
-            if (*(int8 *)(frame_entry + 4) == 0) {
-                if (*(int8 *)(frame_entry + 5) != 0) {
-                    fd2_play_sfx_with_handle(
-                        sfx_bank, *(uint8 *)(frame_entry + 5), 1);
+        for (; pose < attacker_sheet->frame_count; pose++) {
+            frame = (anim_frame *)((uint8 *)attacker_sheet + attacker_sheet->frame_offsets[pose]);
+            if (frame->kind) { /* CMP byte ptr [EBX+0x4],0x0: 0x2971C */
+                hits_shown++;
+                defender_hp = hp_before - hits_shown * (int32)outcome.damage_value / hit_pose_count;
+                if (defender_hp < 0) {
+                    defender_hp = 0;
                 }
-            } else {
-                hit_count_so_far = hit_count_so_far + 1;
-                defender_HP_after =
-                    defender_HP_initial
-                    - (int32)(hit_count_so_far * oc.damage_value)
-                          / (int32)total_hit_frames;
-                if ((int32)defender_HP_after < 0) {
-                    defender_HP_after = 0;
+                defender->hp_current = (uint16)defender_hp;
+                if (data_fd2_battle_scripted_cinematic_mode_or_terrain_idx == 0) {
+                    fd2_flash_char_hit_sprite(backdrop, defender_idx);
                 }
-                rt_chars[defender_idx].hp_current = (uint16)defender_HP_after;
-                if (data_fd2_battle_scripted_cinematic_mode_or_terrain_idx
-                    == 0) {
-                    fd2_flash_char_hit_sprite(framebuffer, defender_idx);
-                }
-                if (oc.miss_flag == 0) {
-                    shake_idx = 5;
-                    sprite_palette_color = HIT_FLASH_SILHOUETTE_COLOR;
-                    if (*(int8 *)(frame_entry + 5) != 0) {
-                        fd2_play_sfx_with_handle(
-                            sfx_bank, *(uint8 *)(frame_entry + 5), 1);
+                if (outcome.miss_flag == 0) {
+                    shake_step = 5;
+                    defender_palette_op = HIT_FLASH_SILHOUETTE_COLOR;
+                    if (frame->sfx_index) {
+                        fd2_play_sfx_with_handle(sfx_bank, frame->sfx_index, 1);
                     }
-                } else if (*(int8 *)(frame_entry + 5) != 0) {
+                } else if (frame->sfx_index) {
                     fd2_play_sfx_with_handle(sfx_bank, 0, 1);
                 }
+            } else if (frame->sfx_index) {
+                fd2_play_sfx_with_handle(sfx_bank, frame->sfx_index, 1);
             }
 
-            for (subframe_iter = 0;
-                 (int32)subframe_iter
-                     < (int32)(uint32) * (uint8 *)(frame_entry + 6);
-                 subframe_iter = subframe_iter + 1) {
-                defender_y_offset = (uint32)shake_y_table[shake_idx];
-                if (*(int8 *)(attacker_figani + 1) != 0) {
-                    defender_y_offset = 0;
+            for (subframe = 0; subframe < frame->hold_count; subframe++) {
+                defender_dy = shake_y[shake_step];
+                if (attacker_sheet->lead_in_scene != 0) {
+                    defender_dy = 0;
                 }
-                dst = workspace + HIT_SHAKE_AREA_SCREEN_OFFSET;
-                fd2_blit_rectangle(dst, HIT_SHAKE_AREA_PITCH, framebuffer, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
-                if (rt_chars[attacker_idx].team == 0) {
-                    if ((*(uint8 *)(frame_entry + 7) & ANIM_FRAME_FLAG_LAYER_ORDER) == 0) {
-                        fd2_blit_indexed_sprite(attacker_figani, frame_iter,
-                                                (int)dst, HIT_SHAKE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+                fd2_blit_rectangle(workspace + HIT_SHAKE_AREA_SCREEN_OFFSET, HIT_SHAKE_AREA_PITCH,
+                                   backdrop, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
+                /* "!= TEAM_ENEMY" first: the original jumps to the TEAM_ENEMY
+                 * block (0x29A9D-0x29AA3) */
+                if (attacker->team != TEAM_ENEMY) {
+                    if (frame->flags & (int)ANIM_FRAME_FLAG_LAYER_ORDER) {
+                        fd2_blit_indexed_sprite((uint32)attacker_sheet, pose,
+                                                workspace + HIT_SHAKE_AREA_SCREEN_OFFSET,
+                                                HIT_SHAKE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
                     }
-                    fd2_blit_indexed_sprite(
-                        defender_figani, defender_figani_iter,
-                        (int)(workspace + HIT_SHAKE_AREA_SCREEN_OFFSET + (uint32)shake_x_table[shake_idx]
-                              + defender_y_offset * HIT_SHAKE_AREA_PITCH),
-                        HIT_SHAKE_AREA_PITCH, sprite_palette_color);
-                    if ((*(uint8 *)(frame_entry + 7) & ANIM_FRAME_FLAG_LAYER_ORDER) != 0) {
-                        fd2_blit_indexed_sprite(attacker_figani, frame_iter,
-                                                (int)(workspace + HIT_SHAKE_AREA_SCREEN_OFFSET), HIT_SHAKE_AREA_PITCH,
-                                                RLE_PALETTE_OP_PASSTHROUGH);
+                    fd2_blit_indexed_sprite((uint32)defender_sheet, defender_pose,
+                                            workspace + HIT_SHAKE_AREA_SCREEN_OFFSET
+                                                - shake_x[shake_step]
+                                                - defender_dy * HIT_SHAKE_AREA_PITCH,
+                                            HIT_SHAKE_AREA_PITCH, defender_palette_op);
+                    if (!(frame->flags & (int)ANIM_FRAME_FLAG_LAYER_ORDER)) {
+                        fd2_blit_indexed_sprite((uint32)attacker_sheet, pose,
+                                                workspace + HIT_SHAKE_AREA_SCREEN_OFFSET,
+                                                HIT_SHAKE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
                     }
                 } else {
-                    if ((*(uint8 *)(frame_entry + 7) & ANIM_FRAME_FLAG_LAYER_ORDER) != 0) {
-                        fd2_blit_indexed_sprite(attacker_figani, frame_iter,
-                                                (int)dst, HIT_SHAKE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+                    if (!(frame->flags & (int)ANIM_FRAME_FLAG_LAYER_ORDER)) {
+                        fd2_blit_indexed_sprite((uint32)attacker_sheet, pose,
+                                                workspace + HIT_SHAKE_AREA_SCREEN_OFFSET,
+                                                HIT_SHAKE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
                     }
-                    fd2_blit_indexed_sprite(
-                        defender_figani, defender_figani_iter,
-                        (int)((workspace + HIT_SHAKE_AREA_SCREEN_OFFSET
-                               - (uint32)shake_x_table[shake_idx])
-                              - defender_y_offset * HIT_SHAKE_AREA_PITCH),
-                        HIT_SHAKE_AREA_PITCH, sprite_palette_color);
-                    if ((*(uint8 *)(frame_entry + 7) & ANIM_FRAME_FLAG_LAYER_ORDER) == 0) {
-                        fd2_blit_indexed_sprite(attacker_figani, frame_iter,
-                                                (int)(workspace + HIT_SHAKE_AREA_SCREEN_OFFSET), HIT_SHAKE_AREA_PITCH,
-                                                RLE_PALETTE_OP_PASSTHROUGH);
+                    fd2_blit_indexed_sprite((uint32)defender_sheet, defender_pose,
+                                            workspace + HIT_SHAKE_AREA_SCREEN_OFFSET
+                                                + shake_x[shake_step]
+                                                + defender_dy * HIT_SHAKE_AREA_PITCH,
+                                            HIT_SHAKE_AREA_PITCH, defender_palette_op);
+                    if (frame->flags & (int)ANIM_FRAME_FLAG_LAYER_ORDER) {
+                        fd2_blit_indexed_sprite((uint32)attacker_sheet, pose,
+                                                workspace + HIT_SHAKE_AREA_SCREEN_OFFSET,
+                                                HIT_SHAKE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
                     }
                 }
-                fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, workspace + HIT_SHAKE_AREA_SCREEN_OFFSET, HIT_SHAKE_AREA_PITCH,
-                                   SCREEN_WIDTH, SCREEN_HEIGHT);
-                if ((*(int8 *)(frame_entry + 4) == ANIM_FRAME_KIND_IMPACT)
-                    && (hit_count_so_far == total_hit_frames)) {
-                    if (oc.poison_applied != 0) {
+                fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, workspace + HIT_SHAKE_AREA_SCREEN_OFFSET,
+                                   HIT_SHAKE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
+                if (frame->kind == ANIM_FRAME_KIND_IMPACT && hits_shown == hit_pose_count) {
+                    if (outcome.poison_applied != 0) {
+                        /* palette entry 0 green, then black */
                         outp(VGA_DAC_WRITE_INDEX_PORT, 0);
                         outp(VGA_DAC_DATA_PORT, 1);
                         outp(VGA_DAC_DATA_PORT, 0x20);
                         outp(VGA_DAC_DATA_PORT, 0);
-                        delay(0x14);
+                        delay(20);
                         outp(VGA_DAC_WRITE_INDEX_PORT, 0);
                         outp(VGA_DAC_DATA_PORT, 0);
                         outp(VGA_DAC_DATA_PORT, 0);
                         outp(VGA_DAC_DATA_PORT, 0);
                     }
-                    if (oc.crit_flag != 0) {
+                    if (outcome.crit_flag != 0) {
+                        /* palette entry 0 white, then black */
                         outp(VGA_DAC_WRITE_INDEX_PORT, 0);
                         outp(VGA_DAC_DATA_PORT, VGA_DAC_COMPONENT_MAX);
                         outp(VGA_DAC_DATA_PORT, VGA_DAC_COMPONENT_MAX);
                         outp(VGA_DAC_DATA_PORT, VGA_DAC_COMPONENT_MAX);
-                        delay(0x14);
+                        delay(20);
                         outp(VGA_DAC_WRITE_INDEX_PORT, 0);
                         outp(VGA_DAC_DATA_PORT, 0);
                         outp(VGA_DAC_DATA_PORT, 0);
                         outp(VGA_DAC_DATA_PORT, 0);
-                        delay(0x28);
+                        delay(40);
                     }
                 }
-                subframe_step = subframe_step + 1;
-                if (subframe_step
-                    == *(uint8 *)(defender_figani
-                                  + *(int32 *)((uint32)defender_figani_iter * 4
-                                               + defender_figani + 8)
-                                  + 6)) {
-                    subframe_step = 0;
-                    defender_figani_iter = defender_figani_iter + 1;
-                    if (defender_figani_iter == *(uint8 *)defender_figani) {
-                        defender_figani_iter = 0;
+                /* the frame_offsets entry is read by byte arithmetic from the
+                 * sheet start, and hold_count is read before the counter is
+                 * incremented (0x299C1-0x299F0) */
+                if (((anim_frame *)((uint8 *)defender_sheet
+                                    + *(int32 *)((uint8 *)defender_sheet + defender_pose * 4
+                                                 + offsetof(anim_sheet, frame_offsets))))->hold_count
+                    == ++defender_pose_ticks) {
+                    defender_pose_ticks = 0;
+                    if (++defender_pose == defender_sheet->frame_count) {
+                        defender_pose = 0;
                     }
                 }
-                if (shake_idx != 0) {
-                    shake_idx = shake_idx - 1;
+                if (shake_step != 0) {
+                    shake_step--;
                 }
-                sprite_palette_color = RLE_PALETTE_OP_PASSTHROUGH;
+                defender_palette_op = RLE_PALETTE_OP_PASSTHROUGH;
                 fd2_wait_n_bios_ticks(1);
             }
 
-            if ((data_fd2_battle_scripted_cinematic_mode_or_terrain_idx == 1)
-                && (hit_count_so_far == total_hit_frames)) {
+            if (data_fd2_battle_scripted_cinematic_mode_or_terrain_idx == 1
+                && hits_shown == hit_pose_count) {
                 return 1;
             }
         }
 
-        if (defender_HP_after == 0) {
-            hit_count = 0;
+        if (defender_hp == 0) {
+            strikes_left = 0;
         }
-        if ((hit_count != 0) && (*(int8 *)(attacker_figani + 1) == 1)) {
+        if (strikes_left != 0 && attacker_sheet->lead_in_scene == 1) {
             memset((void *)workspace, 0, COMPOSITE_AREA_SIZE);
-            if (rt_chars[attacker_idx].team == 0) {
-                fd2_blit_rectangle(workspace + SCREEN_WIDTH, COMPOSITE_AREA_PITCH, framebuffer, SCREEN_PITCH,
+            /* "!= TEAM_ENEMY" first: the original jumps to the TEAM_ENEMY
+             * block (0x29B8D-0x29B93) */
+            if (attacker->team != TEAM_ENEMY) {
+                fd2_blit_rectangle(workspace, COMPOSITE_AREA_PITCH, backdrop, SCREEN_PITCH,
                                    SCREEN_WIDTH, SCREEN_HEIGHT);
-                fd2_blit_indexed_sprite(defender_figani, 0,
-                                        (int)(workspace + SCREEN_WIDTH), COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
-                fd2_animate_bg_zoom_transition_in(
-                    attacker_idx, attacker_figani, framebuffer, workspace,
+                fd2_blit_indexed_sprite((uint32)defender_sheet, 0, workspace, COMPOSITE_AREA_PITCH,
+                                        RLE_PALETTE_OP_PASSTHROUGH);
+                fd2_animate_bg_zoom_transition_out(
+                    attacker_idx, (uint32)attacker_sheet, name_banner_sprite, backdrop, workspace,
                     (uint32)data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr);
             } else {
-                fd2_blit_rectangle(workspace, COMPOSITE_AREA_PITCH, framebuffer, SCREEN_PITCH, SCREEN_WIDTH,
-                                   SCREEN_HEIGHT);
-                fd2_blit_indexed_sprite(defender_figani, 0, (int)workspace,
+                fd2_blit_rectangle(workspace + SCREEN_WIDTH, COMPOSITE_AREA_PITCH, backdrop,
+                                   SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
+                fd2_blit_indexed_sprite((uint32)defender_sheet, 0, workspace + SCREEN_WIDTH,
                                         COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
-                fd2_animate_bg_zoom_transition_out(
-                    attacker_idx, attacker_figani, name_banner_sprite,
-                    framebuffer, workspace,
+                fd2_animate_bg_zoom_transition_in(
+                    attacker_idx, (uint32)attacker_sheet, backdrop, workspace,
                     (uint32)data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr);
             }
         }
-    } while (1);
+    }
+    return defender_hp;
 }
 
 /* ----------------------------------------------------------------
