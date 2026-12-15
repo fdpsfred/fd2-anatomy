@@ -153,28 +153,27 @@ void fd2_chapter_event_handler_32__ch22_sara_recruit(uint32 event_arg)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_event_handler_33__ch22_teleport_staff_drop @ 0x3529A  (0 direct callers)
+ * fd2_chapter_event_handler_33__ch22_teleport_staff_drop @ 0x3529A
  *
- * LIVE (ch22) -- reached via the FDFIELD kill-drop path (not a turn-event /
- * tile-step hook, which is why earlier hook-only scans mislabeled it unref/cut).
- * ch22 char_spawn_record[0] = the boss (enemy_data 56, char_id
- * 0x7C, lv15) carries pickup_kind=2 param=0x33, so when the boss falls
- * fd2_process_battle_drop_entries dispatches consequence[0x33]. Category:
- * battle drop + dialog. The dispatch arg is the recipient/killer char id; this
- * handler forwards it as the drop recipient.
+ * Chapter 22 drop event: give ITEM_TELEPORT_STAFF to the recipient, then
+ * show page 3 of the current chapter text.
  *
- * Effect: drop one battle item from a local one-entry drop_record array,
- * whose 3-byte initial value is at 0x52748 (byte type + ushort value; here
- * type=0 ITEM, value=0x0065 -> item id 101 = 傳送法杖 Teleport Staff), forwarding the recipient char id to
- * fd2_process_battle_drop_entries, then unconditionally show dialog page 3
- * (the boss's defeat + acquiring the staff to activate the teleport circle).
+ * Runs as idx 0x33 of the per-event handler table at 0x51B91 (the entry at
+ * 0x51C5D); there is no direct caller. A unit whose drop is DROP_EVENT
+ * with param 0x33 reaches it through fd2_process_battle_drop_entries,
+ * which passes the runtime_char index of the drop recipient as
+ * stepping_char_id (0x1AC19). This handler hands a one-entry drop_record
+ * array {DROP_ITEM, ITEM_TELEPORT_STAFF} to
+ * fd2_process_battle_drop_entries with that index as the recipient. That
+ * call shows nothing and returns at once when the recipient is not on
+ * TEAM_PLAYER; the dialog page is shown either way.
  *
- * In the binary the dialog call shares a borrowed tail: after pushing its 8
- * args (page=3) the handler does JMP 0x34FB7, falling into the
- * PUSH data_fd2_current_chapter_text_ptr; CALL fd2_display_dialog_scene; ADD ESP,0x24 tail
- * hosted in fd2_chapter_event_handler_27__ch15_eye_gem_drop @ 0x34F74. That tail-merge
- * is a binary size optimisation; the functionally-exact source is a single
- * self-contained dialog call.
+ * The drop array is a local whose initial value the original copies from
+ * 0x52748 with MOVSW + MOVSB. After pushing the page-3 arguments the
+ * original jumps (0x352DD) into the tail of
+ * fd2_chapter_event_handler_27__ch15_eye_gem_drop at 0x34FB7, which is in
+ * src/field/chevt1.c; this function has its own copy of those
+ * instructions.
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_33__ch22_teleport_staff_drop(uint32 stepping_char_id)
 {
@@ -350,49 +349,51 @@ void fd2_chapter_event_handler_36__ch24_cinematic(uint32 event_arg)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_event_handler_37__ch25_first_time @ 0x353DA  (0 direct callers)
+ * fd2_chapter_event_handler_37__ch25_first_time @ 0x353DA
  *
- * Invoked via per-event handler table @ 0x51B91, dispatch idx 0x37. Triggered
- * in chapter 25 as tile-step event_type 0x01 (ch25 tile-step slot 0). Category:
- * first-time gated tile-step combat trigger. Dispatch-table signature is 1-arg
- * cdecl (void fn(uint event_arg)); the arg is the stepping char id (read from
- * [ESP+0x10]).
+ * Chapter 25 tile event: the first time the unit at runtime_char index 0
+ * steps on it, unit 0x11 attacks it, and if unit 0x11 dies in that fight
+ * the event is used up and unit 0 receives the item drop
+ * ITEM_FLAME_DRAGON_SWORD.
  *
- * Effect: ch25 lord-only tile trigger. Set up a local one-entry drop_record
- * array from its 3-byte initial value at 0x5274B (type=0 ITEM, value=0x0B ->
- * item id 11 = 炎龍劍, the strongest blade). When the lord (char 0)
- * steps and the tile event has not yet been consumed (consumed_flags[0] == 0):
- * show dialog page 0, play the full combat cinematic against target char 0x11,
- * run the death animation, and only if char 0x11 was actually killed mark the
- * tile event consumed, tick tile-event animations, recomposite the battle frame,
- * and grant char 0 the battle drop. The pending XP credit is always cleared.
+ * Runs as idx 0x37 of the per-event handler table at 0x51B91 (the entry at
+ * 0x51C6D); there is no direct caller. event_arg is the table's uniform
+ * argument, here the runtime_char index of the stepping unit. Nothing
+ * happens unless it is 0 and byte 0 of the tile-event consumed flags
+ * (data_fd2_field_map_tile_event_consumed_flags_ptr) is still 0. Then:
+ *   - page 0 of the current chapter text is shown;
+ *   - fd2_play_full_combat_cinematic(0x11, event_arg) plays unit 0x11
+ *     attacking the stepping unit, followed by
+ *     fd2_play_death_animation_and_mark_dead;
+ *   - when fd2_check_char_is_dead(0x11) reports unit 0x11 dead, consumed
+ *     flag 0 is set to 1, the tile-event animations are stepped, the
+ *     battle frame is recomposited (fd2_composite_battle_frame(1)) and the
+ *     one-entry drop_record array is handed to
+ *     fd2_process_battle_drop_entries with the stepping unit as recipient.
+ * data_fd2_battle_pending_xp_credit is cleared on every path (0x35478).
  *
- * In the binary the handler ends with JMP 0x34FC5 — the cleanup-only Class-3
- * shared tail (ADD ESP,4; POP EDI; POP ESI; RET) hosted in
- * fd2_chapter_event_handler_27__ch15_eye_gem_drop. That tail-merge is a binary size
- * optimisation; the borrowed teardown is just this handler's own local-slot
- * cleanup and register restore, so the functionally-exact source is a plain
- * return.
+ * The drop array is a local whose initial value the original copies from
+ * 0x5274B ({DROP_ITEM, ITEM_FLAME_DRAGON_SWORD}) with MOVSW + MOVSB.
+ *
+ * The original ends with JMP 0x34FC5 into the ADD ESP,4 / POP EDI /
+ * POP ESI / RET tail of fd2_chapter_event_handler_27__ch15_eye_gem_drop,
+ * which is in src/field/chevt1.c; this function has its own copy of those
+ * instructions.
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_37__ch25_first_time(uint32 event_arg)
 {
     drop_record drop_entry[1] = { { DROP_ITEM, ITEM_FLAME_DRAGON_SWORD } };
 
-    if (event_arg == 0 &&
-        *(uint8 *)((uint32)data_fd2_field_map_tile_event_consumed_flags_ptr) == 0) {
+    /* if (!flag) gives the original CMP byte [EAX],0 (0x35403) */
+    if (event_arg == 0 && !data_fd2_field_map_tile_event_consumed_flags_ptr[0]) {
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0, SCREEN_BASE, SCREEN_PITCH,
                                  DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-        /* second arg is the stepping char id from [ESP+0x10] (= event_arg);
-         * inside this branch event_arg is provably 0, so the lord (char 0) is
-         * the defender_idx fighting attacker char 0x11. */
         fd2_play_full_combat_cinematic(0x11, event_arg);
         fd2_play_death_animation_and_mark_dead();
         if (fd2_check_char_is_dead(0x11) != 0) {
-            *(uint8 *)((uint32)data_fd2_field_map_tile_event_consumed_flags_ptr) = 1;
+            data_fd2_field_map_tile_event_consumed_flags_ptr[0] = 1;
             fd2_tick_tile_event_animations();
             fd2_composite_battle_frame(1);
-            /* drop recipient is the stepping char id from [ESP+0x18]
-             * (= event_arg), provably 0 here so the lord (char 0) gets it. */
             fd2_process_battle_drop_entries(event_arg, 1, (uint32)drop_entry);
         }
     }

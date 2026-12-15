@@ -769,142 +769,173 @@ void fd2_fire_chapter_turn_events_for_phase(uint32 phase)
 }
 
 /* ----------------------------------------------------------------
- * fd2_process_battle_drop_entries @ 0x1AA1D (9 callers)
+ * fd2_process_battle_drop_entries @ 0x1AA1D
  *
- * Battle kill-drop processing. Called after every kill by the
- * attack/spell/use paths to apply the 3-byte drop entries that
- * fd2_collect_dead_char_drops / fd2_collect_pending_death_drops
- * accumulated, to the recipient (typically the killer).
+ * Apply entry_count drop records to one unit. entry_array_ptr is the
+ * address of a drop_record array (byte kind, uint16 param; 3 bytes each)
+ * and recipient_idx is the runtime_char index of the unit that receives
+ * them. Callers pass the drops that fd2_collect_dead_char_drops or
+ * fd2_collect_pending_death_drops copied out of the units just killed,
+ * or, in the drop event handlers, a one-entry array of their own.
  *
- * Each entry: byte type + ushort value.
- *   type 0 ITEM:  gate team==2; last_action_sprite_id = value+0xB5,
- *                 dialog 0x1B0 "got X", add_item_to_inventory; on
- *                 -1 (bag full) run the discard/swap flow.
- *   type 1 GOLD:  gate team==2; dialog 0x1B3; party_total_gold += value.
- *   type 2 EVENT: delay 200 then call chapter event handler
- *                 table[value](recipient_idx). (no team gate)
- *   type 3 DIALOG: display scripted FDTXT dialog page `value`.
- *   other:        skip entry.
+ * Each record starts by clearing the keyboard buffer, then by kind:
+ *   DROP_ITEM   only for a recipient on TEAM_PLAYER: the name page of the
+ *               item (param + GAME_TEXT_ITEM_NAME_BASE) goes to
+ *               data_fd2_dialog_last_action_text_id_param, the portrait
+ *               dialog shows GAME_TEXT_DROP_ITEM_GOT and the item is added
+ *               with fd2_add_item_to_inventory. When the bag is full
+ *               (INVENTORY_ADD_FULL) the player is asked
+ *               GAME_TEXT_BAG_FULL_DISCARD_PROMPT; on "yes" an item picked
+ *               in fd2_inventory_selection_modal_dispatch is removed and
+ *               the dropped one is added in its place, otherwise
+ *               GAME_TEXT_ITEM_DISCARDED is shown and the drop is lost.
+ *   DROP_GOLD   only for a recipient on TEAM_PLAYER: param goes to
+ *               data_fd2_dialog_last_action_value_param, the portrait
+ *               dialog shows GAME_TEXT_DROP_GOLD_GOT and the amount is
+ *               added to data_fd2_shared_party_total_gold.
+ *   DROP_EVENT  after delay(200), chapter event handler `param` of
+ *               data_fd2_chapter_event_handler_table is called with
+ *               recipient_idx; the index is not range checked.
+ *   DROP_DIALOG page `param` of the current chapter text is shown.
+ *   other kinds are skipped.
+ * A DROP_ITEM or DROP_GOLD record for a recipient that is not on
+ * TEAM_PLAYER ends the whole function: the remaining records are not
+ * processed (0x1AC82, 0x1AB9C). entry_count is compared signed.
  *
- * The team!=2 gate on type 0/1 returns immediately (no remaining
- * entries processed); each handled entry falls through to the loop
- * increment. count==0 / non-player-team / loop-done all reach the
- * shared epilogue at 0x22BBE (== plain return here).
+ * In the bag-full flow the value returned by
+ * fd2_get_inventory_slot_item_id and by the second
+ * fd2_add_item_to_inventory call is not used (0x1AAF9, 0x1AB12).
  *
- * NOTE (Ghidra EAX/arg-tracking bug): the decompiler rendered the
- * type-2 handler-table call as 0-arg. The assembly (PUSH EDI before
- * CALL [EAX*4+0x51B91], ADD ESP,4) shows it passes recipient_idx.
- * Encoded as such.
+ * The original leaves through JMP 0x22BBE into the ADD ESP,4 / POP EBP /
+ * POP EDI / POP ESI / POP EBX / RET tail of a function in another file;
+ * this function has its own copy of those instructions. The bag-full
+ * flow writes delay(200) and the closing slide-out in both answers to the
+ * prompt and the closing slide-out also in the not-full case: that is the
+ * form that gives the original's merged tails (0x1AB4D, 0x1AB6A).
  * ---------------------------------------------------------------- */
 void fd2_process_battle_drop_entries(uint32 recipient_idx,
                                      uint32 entry_count,
                                      uint32 entry_array_ptr)
 {
-    runtime_char *pCharArray;
-    uint32 entry_iter;
-    uint8 *pEntry;
-    uint8 entry_type;
-    uint32 entry_value;
-    int add_result;
-    int typewriter_result;
-    uint32 swap_dialog_text;
+    runtime_char *recipient;
+    const drop_record *entry;
+    int entry_idx;
+    uint32 kind;
+    uint32 param;
+    int prompt_result;
 
-    pCharArray = data_fd2_battle_runtime_char_array_ptr;
     if (entry_count == 0) {
         return;
     }
+    recipient = &data_fd2_battle_runtime_char_array_ptr[recipient_idx];
 
-    for (entry_iter = 0; (int)entry_iter < (int)entry_count;
-         entry_iter++) {
+    for (entry_idx = 0; entry_idx < (int)entry_count; entry_idx++) {
         fd2_clear_keyboard_buffer();
-        pEntry = (uint8 *)entry_array_ptr + entry_iter * 3;
-        entry_value = (uint32)*(uint16 *)(pEntry + 1);
-        entry_type = pEntry[0];
+        entry = (const drop_record *)(entry_idx * (int)sizeof(drop_record) +
+                                      entry_array_ptr);
+        param = entry->param;
+        kind = entry->kind;
 
-        if (entry_type == DROP_ITEM) {
-            if (pCharArray[recipient_idx].team != TEAM_PLAYER) {
+        if (kind == DROP_ITEM) {
+            if (recipient->team != TEAM_PLAYER) {
                 return;
             }
             data_fd2_dialog_last_action_text_id_param =
-                entry_value + GAME_TEXT_ITEM_NAME_BASE;
-            fd2_dialog_open_speaker_portrait(
-                (uint32)pCharArray[recipient_idx].form_id);
+                param + GAME_TEXT_ITEM_NAME_BASE;
+            fd2_dialog_open_speaker_portrait((uint32)recipient->form_id);
             fd2_display_dialog_scene(
                 (uint32)data_fd2_all_game_text_ptr, GAME_TEXT_DROP_ITEM_GOT,
-                PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
-                SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-            add_result = fd2_add_item_to_inventory(
-                recipient_idx, entry_value);
-            if (add_result == INVENTORY_ADD_FULL) {
+                PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127), SCREEN_PITCH,
+                DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR,
+                DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+            if (fd2_add_item_to_inventory(recipient_idx, param) !=
+                INVENTORY_ADD_FULL) {
+                fd2_paint_portrait_to_dialog_area(0);
+                fd2_wait_for_input_dialog_with_blink(0);
+                fd2_close_battle_dialog_with_slide_out();
+            } else {
+                /* The bag is full: close the "got it" dialog and ask whether
+                 * to discard something to make room. */
                 fd2_paint_portrait_to_dialog_area(0);
                 fd2_wait_for_input_dialog_with_blink(0);
                 fd2_close_battle_dialog_with_slide_out();
                 delay(100);
-                fd2_dialog_open_speaker_portrait(
-                    (uint32)pCharArray[recipient_idx].form_id);
+                fd2_dialog_open_speaker_portrait((uint32)recipient->form_id);
                 fd2_display_dialog_scene(
-                    (uint32)data_fd2_all_game_text_ptr, GAME_TEXT_BAG_FULL_DISCARD_PROMPT,
-                    PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
-                    SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+                    (uint32)data_fd2_all_game_text_ptr,
+                    GAME_TEXT_BAG_FULL_DISCARD_PROMPT,
+                    PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127), SCREEN_PITCH,
+                    DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR,
+                    DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
                 fd2_paint_portrait_to_dialog_area(0);
-                typewriter_result = fd2_dialog_yes_no_prompt_loop();
+                prompt_result = fd2_dialog_yes_no_prompt_loop();
                 fd2_animate_dialog_page_advance_collapse();
-                if (typewriter_result == DIALOG_PROMPT_CONFIRMED &&
+                if (prompt_result == DIALOG_PROMPT_CONFIRMED &&
                     data_fd2_ui_menu_cursor_idx == 0) {
+                    /* First choice (discard): pick the item to throw away; the
+                     * dropped one takes its place. */
                     fd2_close_battle_dialog_with_slide_out();
-                    if (fd2_inventory_selection_modal_dispatch(
-                            recipient_idx, 0) != 0) {
+                    if (fd2_inventory_selection_modal_dispatch(recipient_idx, 0)
+                        != 0) {
                         fd2_get_inventory_slot_item_id(
-                            recipient_idx,
-                            data_fd2_ui_menu_cursor_idx);
+                            recipient_idx, data_fd2_ui_menu_cursor_idx);
                         fd2_remove_inventory_slot_at(
-                            recipient_idx,
-                            data_fd2_ui_menu_cursor_idx);
-                        fd2_add_item_to_inventory(
-                            recipient_idx, entry_value);
+                            recipient_idx, data_fd2_ui_menu_cursor_idx);
+                        fd2_add_item_to_inventory(recipient_idx, param);
                         continue;
                     }
+                    /* Cancelled in the bag: reopen the dialog and give the
+                     * dropped item up on its first text line. */
                     delay(100);
-                    fd2_dialog_open_speaker_portrait(
-                        (uint32)pCharArray[recipient_idx].form_id);
-                    swap_dialog_text = PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127);
+                    fd2_dialog_open_speaker_portrait((uint32)recipient->form_id);
+                    fd2_display_dialog_scene(
+                        (uint32)data_fd2_all_game_text_ptr,
+                        GAME_TEXT_ITEM_DISCARDED,
+                        PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
+                        SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
+                        DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR,
+                        DIALOG_LINE_HEIGHT, 1);
+                    delay(200);
+                    fd2_close_battle_dialog_with_slide_out();
                 } else {
-                    swap_dialog_text = PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146);
+                    /* Second choice or cancel: without reopening the dialog,
+                     * give the dropped item up on its second text line. */
+                    fd2_display_dialog_scene(
+                        (uint32)data_fd2_all_game_text_ptr,
+                        GAME_TEXT_ITEM_DISCARDED,
+                        PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99,
+                                   127 + DIALOG_LINE_HEIGHT),
+                        SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
+                        DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR,
+                        DIALOG_LINE_HEIGHT, 1);
+                    delay(200);
+                    fd2_close_battle_dialog_with_slide_out();
                 }
-                fd2_display_dialog_scene(
-                    (uint32)data_fd2_all_game_text_ptr, GAME_TEXT_ITEM_DISCARDED,
-                    swap_dialog_text, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR,
-                    DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-                delay(200);
-            } else {
-                fd2_paint_portrait_to_dialog_area(0);
-                fd2_wait_for_input_dialog_with_blink(0);
             }
-            fd2_close_battle_dialog_with_slide_out();
-        } else if (entry_type == DROP_GOLD) {
-            if (pCharArray[recipient_idx].team != TEAM_PLAYER) {
+        } else if (kind == DROP_GOLD) {
+            if (recipient->team != TEAM_PLAYER) {
                 return;
             }
-            fd2_dialog_open_speaker_portrait(
-                (uint32)pCharArray[recipient_idx].form_id);
-            data_fd2_dialog_last_action_value_param = entry_value;
+            fd2_dialog_open_speaker_portrait((uint32)recipient->form_id);
+            data_fd2_dialog_last_action_value_param = param;
             fd2_display_dialog_scene(
                 (uint32)data_fd2_all_game_text_ptr, GAME_TEXT_DROP_GOLD_GOT,
-                PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
-                SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+                PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127), SCREEN_PITCH,
+                DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR,
+                DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
             fd2_paint_portrait_to_dialog_area(0);
             fd2_wait_for_input_dialog_with_blink(0);
             fd2_close_battle_dialog_with_slide_out();
             data_fd2_shared_party_total_gold +=
                 data_fd2_dialog_last_action_value_param;
-        } else if (entry_type == DROP_EVENT) {
+        } else if (kind == DROP_EVENT) {
             delay(200);
-            data_fd2_chapter_event_handler_table
-                [entry_value](recipient_idx);
-        } else if (entry_type == DROP_DIALOG) {
+            data_fd2_chapter_event_handler_table[param](recipient_idx);
+        } else if (kind == DROP_DIALOG) {
             fd2_display_dialog_scene(
-                (uint32)data_fd2_current_chapter_text_ptr, entry_value, SCREEN_BASE,
-                SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+                (uint32)data_fd2_current_chapter_text_ptr, param, SCREEN_BASE,
+                SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR,
+                DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         }
     }
 }

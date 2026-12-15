@@ -1693,48 +1693,26 @@ void fd2_chapter_event_handler_26__ch15_dialog(uint32 event_arg)
 
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_27__ch15_eye_gem_drop @ 0x34F74
- *   -- Dispatch idx 0x27 of the per-event handler table at 0x51B91.
  *
- * LIVE (ch15) -- reached via the FDFIELD kill-drop path (not a turn-event /
- * tile-step hook, which is why earlier hook-only scans mislabeled it
- * unref/cut). ch15 char_spawn_record[58] = an orc (enemy_data 34, char_id
- * 0x66, lv19) carries pickup_kind=2 param=0x27, so when it falls
- * fd2_process_battle_drop_entries dispatches consequence[0x27]. It runs the
- * consequence ABI: the dispatch arg is the recipient/killer char id, and
- * that id is the recipient of the drop (the plot gem item 0xD3). Its single
- * beat sets up a local one-entry drop_record array from its 3-byte
- * initial value at 0x52742 ({0x00, 0xD3, 0x00}, i.e. DROP_ITEM / item id
- * 0xD3 光之眼), hands it to fd2_process_battle_drop_entries(recipient, 1,
- * drop_entry), then shows dialog page 0xB. A straight-line, no-branch
- * sequence with no RNG, no numeric computation, and no CALL-return value
- * used (both calls are void-context; the dialog's uint32 return is
- * discarded).
+ * Chapter 15 drop event: give ITEM_LIGHT_EYE to the recipient, then show
+ * page 0xB of the current chapter text.
  *
- * fd2_process_battle_drop_entries only opens the drop-reward dialog when
- * the recipient is on the player team (team == 2); for an enemy/NPC
- * recipient it returns after reading the entry, so the item dialog is
- * suppressed but the entry is still consumed.
+ * Runs as idx 0x27 of the per-event handler table at 0x51B91 (the entry at
+ * 0x51C2D); there is no direct caller. A unit whose drop is DROP_EVENT
+ * with param 0x27 reaches it through fd2_process_battle_drop_entries,
+ * which passes the runtime_char index of the drop recipient as
+ * stepping_char_id (0x1AC19). This handler hands a one-entry drop_record
+ * array {DROP_ITEM, ITEM_LIGHT_EYE} to fd2_process_battle_drop_entries
+ * with that index as the recipient. That call shows nothing and returns
+ * at once when the recipient is not on TEAM_PLAYER; the dialog page is
+ * shown either way.
  *
- * void __cdecl(uint stepping_char_id) per the tile-step dispatch hooks:
- * the stepping char id arrives as a single stack arg (the table at
- * 0x51B91 is uniform 1-arg cdecl, but tile-step slots pass the stepping
- * char id rather than the unread turn-event arg). EBX is not touched; the
- * __CHK(0x34) stack-probe prologue is compiler-injected and omitted here.
- *
- * The initial value of the local array is copied from 0x52742 into a
- * 4-byte stack slot (MOVSW + MOVSB over the 3 used bytes). The final page-0xB
- * dialog is emitted inline; the original ends with the cdecl cleanup +
- * register restore that this function also hosts as the shared tails
- * alt_43 (@ 0x34FB7) and alt_51 (@ 0x34FC5) borrowed by handlers 0x29 /
- * 0x33 / 0x37 — those tails are an in-binary code-folding artifact and
- * are reproduced only as this function's own inline call; the consuming
- * handlers emit their own equivalent calls for Layer-2 equivalence.
- *
- * Magic numbers (matching every dialog call in this group):
- *   0xA0000 VGA framebuffer base, 0x140 (=320) row stride,
- *   glyph colours DIALOG_TEXT_FILL_COLOR (0xCD) fill, DIALOG_TEXT_SHADOW_COLOR (0x4C) drop shadow
- *   and DIALOG_TEXT_BG_COLOR (0x4A) background, line height DIALOG_LINE_HEIGHT (0x13 = 19 rows),
- *   1 blink_flag.
+ * The drop array is a local whose initial value the original copies from
+ * 0x52742 with MOVSW + MOVSB. The instructions from 0x34FB7 (push the text
+ * pointer, call fd2_display_dialog_scene, release the frame and return)
+ * are also the tail that fd2_chapter_event_handler_29__ch17_eye_gem_drop
+ * jumps into. Handlers 0x33 and 0x37 (src/field/chevt2.c) jump into it
+ * at 0x34FB7 and 0x34FC5 in the original and have their own copies here.
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_27__ch15_eye_gem_drop(uint32 stepping_char_id)
 {
@@ -1782,51 +1760,25 @@ void fd2_chapter_event_handler_28__ch17_dialog_with_state(uint32 event_arg)
 
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_29__ch17_eye_gem_drop @ 0x34FF0
- *   -- Dispatch idx 0x29 of the per-event handler table at 0x51B91.
  *
- * LIVE (ch17) -- reached via the FDFIELD kill-drop path (not a turn-event /
- * tile-step hook, which is why earlier hook-only scans mislabeled it
- * unref/cut). ch17 char_spawn_record[0] = the 冰魔神 (ice-demon boss,
- * enemy_data 55, char_id 0x7B, lv10) carries pickup_kind=2 param=0x29, so
- * when the boss falls fd2_process_battle_drop_entries dispatches
- * consequence[0x29]. It runs the consequence ABI: the dispatch arg is the
- * recipient/killer char id, and that id is the recipient of the drop
- * (the plot gem item 0xD5 = 冰之眼). Its beat
- * sets up a local one-entry drop_record array from its 3-byte initial
- * value at 0x52745 ({0x00, 0xD5, 0x00}, i.e. DROP_ITEM / item id 0xD5, the
- * "enter hidden chapter" item), shows dialog page 3 (the 冰魔神's defeat
- * line), hands the array to fd2_process_battle_drop_entries(recipient, 1,
- * drop_entry), then shows dialog page 4. A straight-line, no-branch sequence with no RNG, no
- * numeric computation, and no CALL-return value used (all three calls are
- * void-context; each dialog's uint32 return is discarded).
+ * Chapter 17 drop event: show page 3 of the current chapter text, give
+ * ITEM_ICE_EYE to the recipient, then show page 4.
  *
- * fd2_process_battle_drop_entries only opens the drop-reward dialog when
- * the recipient is on the player team (team == 2); for an enemy/NPC
- * recipient it returns after reading the entry, so the item dialog is
- * suppressed but the entry is still consumed.
+ * Runs as idx 0x29 of the per-event handler table at 0x51B91 (the entry at
+ * 0x51C35); there is no direct caller. A unit whose drop is DROP_EVENT
+ * with param 0x29 reaches it through fd2_process_battle_drop_entries,
+ * which passes the runtime_char index of the drop recipient as
+ * stepping_char_id (0x1AC19). This handler hands a one-entry drop_record
+ * array {DROP_ITEM, ITEM_ICE_EYE} to fd2_process_battle_drop_entries with
+ * that index as the recipient. That call shows nothing and returns at
+ * once when the recipient is not on TEAM_PLAYER; both dialog pages are
+ * shown either way.
  *
- * void __cdecl(uint stepping_char_id) per the tile-step dispatch hooks:
- * the stepping char id arrives as a single stack arg (the table at
- * 0x51B91 is uniform 1-arg cdecl, but tile-step slots pass the stepping
- * char id rather than the unread turn-event arg). EBX is not touched; the
- * __CHK(0x34) stack-probe prologue is compiler-injected and omitted here.
- *
- * The initial value of the local array is copied from 0x52745 into a
- * 4-byte stack slot (MOVSW + MOVSB over the 3 used bytes). The page-3 dialog and the
- * drop call are emitted inline; the handler then pre-pushes its own 8 args
- * (page=4 plus the fixed dialog geometry) and JMPs (0x3505A -> 0x34FB7)
- * into the shared display_dialog tail alt_43 hosted in
- * fd2_chapter_event_handler_27 (PUSH data_fd2_current_chapter_text_ptr; CALL
- * fd2_display_dialog_scene; ADD ESP,0x24; ADD ESP,4; POP EDI; POP ESI;
- * RET). That borrowed tail is an in-binary code-folding artifact; its
- * effect — the page-4 dialog plus cdecl cleanup + register restore — is
- * reproduced here as the inline page-4 dialog call for Layer-2 equivalence.
- *
- * Magic numbers (matching every dialog call in this group):
- *   0xA0000 VGA framebuffer base, 0x140 (=320) row stride,
- *   glyph colours DIALOG_TEXT_FILL_COLOR (0xCD) fill, DIALOG_TEXT_SHADOW_COLOR (0x4C) drop shadow
- *   and DIALOG_TEXT_BG_COLOR (0x4A) background, line height DIALOG_LINE_HEIGHT (0x13 = 19 rows),
- *   1 blink_flag.
+ * The drop array is a local whose initial value the original copies from
+ * 0x52745 with MOVSW + MOVSB. After pushing the page-4 arguments the
+ * original jumps (0x3505A) into the tail of
+ * fd2_chapter_event_handler_27__ch15_eye_gem_drop at 0x34FB7; the compiler
+ * produces that jump from the call written out here.
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_29__ch17_eye_gem_drop(uint32 stepping_char_id)
 {
