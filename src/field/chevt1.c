@@ -420,29 +420,27 @@ void fd2_chapter_event_handler_06__ch2_reinforcement(uint32 event_arg)
 
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_07__ch13_dialog_with_state @ 0x34D72
- *   — Chapter 13 turn-event slot 1 (triggered at turn 9 / phase 0),
- *     dispatched as idx 0x07 of the per-event handler table at 0x51B91.
  *
- * ch13 turn-9 beat: the camera pans to world (0x1B, 5), portrait set 2
- * reloads — bracketed by setting data_fd2_chapter_init_phase_flag to 1
- * before the reload and back to 0 after, so the reload is treated as an
- * "init phase" load — cutscene event 0x2E plays, every character's facing
- * is reset, and dialog page 8 is shown. A straight-line, no-branch
- * sequence with no RNG, no numeric computation, and no CALL-return value
- * used.
+ * Chapter 13 turn event (chapters/chapter_13.md lists it in the FDFIELD
+ * turn-event hooks of the chapter). Steps:
+ *   - pan the view window to (0x1B, 5);
+ *   - place the characters of spawn group 2 with
+ *     data_fd2_chapter_init_phase_flag set, so each one stands on its
+ *     spawn record's desired tile instead of the nearest free tile; the
+ *     flag is cleared again afterwards;
+ *   - play cutscene event 0x2E and clear every character's facing;
+ *   - show dialog page 8 of the chapter text, drawn straight to the
+ *     screen with the portrait blinking on.
  *
- * void __cdecl(uint event_arg) per the dispatch table at 0x51B91
- * (1-arg uniform cdecl); the body never reads the arg. EBX is not
- * touched; the __CHK(0x28) stack-probe prologue is compiler-injected
- * and omitted here.
+ * Runs as idx 0x07 of the per-event handler table at 0x51B91. event_arg
+ * is the table's uniform argument and is not read; no callee's return
+ * value is used.
  *
- * In the original binary this handler prepares its own 8 PUSHes (page=8
- * plus the fixed dialog geometry) and then JMPs (0x34DC8 -> 0x34C0F) into
- * the shared tail of fd2_spawn_group_1_and_show_dialog_page_1 (PUSH
- * data_fd2_current_chapter_text_ptr; CALL fd2_display_dialog_scene; ADD ESP,0x24; RET);
- * reproduced here as the inline call for Layer-2 equivalence.
- *
- * Walkthrough SOT: chapters/chapter_13.md
+ * The original pushes the last eight dialog arguments and JMPs (0x34DC8)
+ * into the tail of fd2_spawn_group_1_and_show_dialog_page_1 at 0x34C0F
+ * (PUSH data_fd2_current_chapter_text_ptr, CALL fd2_display_dialog_scene,
+ * ADD ESP,0x24, RET); that is the compiler merging an identical tail,
+ * written here as a direct call.
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_07__ch13_dialog_with_state(uint32 event_arg)
 {
