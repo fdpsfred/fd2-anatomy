@@ -81,6 +81,17 @@ class Dry(unittest.TestCase):
             # a gate started in a process of its own outlives a rewriter that stops: checked before the
             # worktree is rebased and before the rewriter returns
             self.assertIn("`python tools/rewrite_run/merge_queue.py worktree procs --unit u1`", pr)
+            # what a rewriter otherwise writes for itself, or pays for on every later call: the tool
+            # that lists a function's instructions against the original, reading by range, one way of
+            # waiting, and the note the next rewriter of the unit starts from
+            self.assertIn("`python tools/compiler_id/fndiff.py <成員函式>...`", pr)
+            self.assertTrue((HERE.parent / "compiler_id" / "fndiff.py").is_file())
+            self.assertIn("只讀成員函式的範圍", pr)
+            self.assertIn("不另外載入 Monitor", pr)
+            self.assertIn("workspace/rewrite_run/handoff.md（整份重寫）", pr)
+            self.assertIn("表格之外不能有其他文字", pr)
+            # a first rewriter has no note to read
+            self.assertNotIn("前一位改寫者的交接筆記", pr)
 
     def test_failed_rewrite_hands_its_reason_on(self):
         o = run_wf(data(2), {"plan": "x", "concurrency": 2, "milestone": 0, "dry": {"fail": ["u1"]}})["r"]
@@ -105,6 +116,7 @@ class Dry(unittest.TestCase):
         p = [pr for lb, pr in o["prompts"] if lb.startswith("改寫 ") and lb.endswith(" u1")]
         self.assertNotIn("前一位改寫者中途停止", p[0])
         self.assertIn("前一位改寫者中途停止", p[1])
+        self.assertIn("workspace/rewrite_run/handoff.md 是前一位改寫者的交接筆記", p[1])
 
     def test_renamed_member_is_carried_into_later_dispatches(self):
         # u1 asks for a rename of its own member; u2 has that function as a member too

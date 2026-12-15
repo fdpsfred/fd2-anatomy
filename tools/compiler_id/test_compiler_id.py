@@ -32,6 +32,7 @@ import noprobe  # noqa: E402
 import omf  # noqa: E402
 import signatures  # noqa: E402
 import signedness  # noqa: E402
+import fndiff  # noqa: E402
 import units  # noqa: E402
 import strings_scan  # noqa: E402
 import survey  # noqa: E402
@@ -742,6 +743,42 @@ class JumpsAndUnits(unittest.TestCase):
         # an inserted instruction elsewhere does not hide the place
         self.assertEqual(signedness.places(["push ebx", "cmp eax, 4", "jae", "ret"], ["cmp eax, 4", "jge", "ret"]),
                          [("jae", "jge", "cmp eax, 4")])
+
+    def test_fndiff_stretches_and_report(self):
+        o = ["push ebx", "cmp eax, 4", "jbe", "mov eax, 1", "ret"]
+        self.assertEqual(fndiff.differing(fndiff.stretches(o, list(o))), 0)
+        b = ["push ebx", "cmp eax, 4", "jle", "xor eax, eax", "inc eax", "ret"]
+        ops = fndiff.stretches(o, b)
+        self.assertEqual([t for t in ops if t[0] != "equal"], [("replace", 2, 4, 2, 5)])
+        self.assertEqual(fndiff.differing(ops), 3)
+        # an instruction only one side has counts once
+        self.assertEqual(fndiff.differing(fndiff.stretches(o, o[1:])), 1)
+        self.assertEqual(fndiff.differing(fndiff.stretches(o[:-1], o)), 1)
+
+    def test_fndiff_on_the_original(self):
+        """A function of the original against itself has no differing stretch and --all lists every
+        instruction once; against another function, every instruction of both sides that is not in
+        an equal stretch is printed, the original's at its address, the other side's at its offset."""
+        orig = cid.Original()
+        a = orig.code("fd2_check_battle_end_condition")
+        b = orig.code("fd2_play_palette_fade_to_black")
+        same = fndiff.report("x", a, a)
+        self.assertEqual(same, ["x\toriginal %d insns\tbuild %d insns\tdiffering 0" % (len(a.norm()), len(a.norm()))])
+        whole = fndiff.report("x", a, a, True)
+        self.assertEqual(len(whole), len(a.norm()) + 1)
+        self.assertEqual(whole[0], "  = %05x %s" % (a.insns()[0].address, (a.insns()[0].mnemonic + " " + a.insns()[0].op_str).strip()))
+        diff = fndiff.report("x", a, b)
+        ops = fndiff.stretches(a.norm(), b.norm())
+        want_o = sum(i2 - i1 for t, i1, i2, j1, j2 in ops if t != "equal")
+        want_b = sum(j2 - j1 for t, i1, i2, j1, j2 in ops if t != "equal")
+        self.assertGreater(want_o, 0)
+        self.assertEqual(sum(1 for line in diff if line.startswith("  O ")), want_o)
+        self.assertEqual(sum(1 for line in diff if line.startswith("  B ")), want_b)
+        self.assertTrue(diff[-1].endswith("differing %d" % fndiff.differing(ops)))
+        first_o = next(line for line in diff if line.startswith("  O "))
+        self.assertTrue(orig.holds("fd2_check_battle_end_condition", int(first_o.split()[1], 16)))
+        first_b = next(line for line in diff if line.startswith("  B "))
+        self.assertLess(int(first_b.split()[1], 16), len(b.code))
 
     def test_clusters(self):
         found = {"a": [(0x100, 0x300)], "b": [(0x250, 0x120), (0x400, 0x400)], "c": [(0x500, 0x520)]}

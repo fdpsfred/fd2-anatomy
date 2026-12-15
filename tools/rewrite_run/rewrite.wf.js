@@ -135,7 +135,7 @@ const COMMON = `規則：
 function rewritePrompt(u) {
   const note = notes.get(u.unit)
   return `你是 FD2 逆向工程專案第 3 階段「逐函式改寫」的改寫者（第 ${u.ticket} 張），負責單位 \`${u.unit}\`（順序 ${u.n}/${N}），成員：${u.members.map(m => '`' + m + '`').join('、')}。
-${note ? `\n**這次是續做**：${note}\n` : ''}${REVISIT[u.unit] ? `\n**問題帳本點名了這個單位**：問題帳本第 ${REVISIT[u.unit].join('、')} 則認定它可能受影響，內容在工作包「要重看的問題」一節。已合併過的單位（\`git log --oneline --grep "Rewrite-Unit: ${u.unit}$" main\` 有結果）是重看：逐則重看，要改就改正並重新走關卡與送件；確認不需要任何改動時不送件，回傳 status=verified，message 寫明每一則的依據。還沒合併過的單位照常改寫，改寫時一併處理這幾則，照常送件，不能回傳 verified。\n` : ''}
+${note ? `\n**這次是續做**：${note} worktree 的 workspace/rewrite_run/handoff.md 是前一位改寫者的交接筆記，有就先讀：上面寫明試過的寫法不重做，有新的依據才再試。\n` : ''}${REVISIT[u.unit] ? `\n**問題帳本點名了這個單位**：問題帳本第 ${REVISIT[u.unit].join('、')} 則認定它可能受影響，內容在工作包「要重看的問題」一節。已合併過的單位（\`git log --oneline --grep "Rewrite-Unit: ${u.unit}$" main\` 有結果）是重看：逐則重看，要改就改正並重新走關卡與送件；確認不需要任何改動時不送件，回傳 status=verified，message 寫明每一則的依據。還沒合併過的單位照常改寫，改寫時一併處理這幾則，照常送件，不能回傳 verified。\n` : ''}
 ${COMMON}
 - 只在自己的 worktree 工作：沒有就執行 \`python tools/rewrite_run/merge_queue.py worktree add --unit ${u.unit}\`（印出路徑），之後所有改動、建置、測試、commit 都在那裡。不碰主工作目錄。worktree 已經存在時，先在主工作目錄執行 \`python tools/rewrite_run/merge_queue.py worktree procs --unit ${u.unit}\`：它列出命令列指到這個 worktree、還在執行的行程（前一位改寫者以獨立 process 啟動的建置或測試會在他停止後繼續跑，鎖住檔案，這時 rebase 會在中途失敗、留下混著主線檔案的工作目錄）；結束碼不是 0 就等那些行程自己結束再查一次，不要強制結束。結束碼 0 之後把 worktree 接上主線最新的 commit（\`git rebase main\`），工具與關卡文件才是最新的。回傳任何 status 之前同樣以這個指令確認結束碼 0：自己啟動的行程都結束了才回傳。
 - 不改 Ghidra：這一步只用唯讀的 MCP 呼叫；Ghidra 的修改在合併後由 Ghidra 對齊佇列做。
@@ -143,15 +143,18 @@ ${COMMON}
 
 先讀：工作包 ${PK}/${u.unit}.md（後續事項、殘留提醒、第 1 階段 note、專有名詞出現位置、資料物件設計紀錄）、rebuild_info/verification.md「改動 src/ 後的驗證關卡」、.scratch/src-ghidra-refine/issues/10-execution-orchestration.md 第 7 節、rebuild_info/records/_index.md 的 review/ 一節、成員的 rebuild_info/records/functions/ 與 classify/ 紀錄、rebuild_info/original_compiler.md「原版的指令對應的寫法」、rebuild_info/src_conventions.md「列舉、旗標與常數」。
 
-編譯器：遊戲檔與原版用同一個編譯器與旗標（WPP386），所以重建版的指令與原版不同的地方來自 src/ 的寫法，不是編譯器，不能當成要容忍的差別。行為相同的幾種寫法產生不同指令時照原版 asm 選（對照表在 original_compiler.md 那一節；enum 常數何時寫成 \`(int)常數\` 依 src_conventions.md），不照最直接的寫法寫的地方以註解附上原版的位址。只有 src/ail/dllload.c 由 C 編譯器 WCC386 編譯，它的對應在同一節的最後一張表。
+編譯器：遊戲檔與原版用同一個編譯器與旗標（WPP386），所以重建版的指令與原版不同的地方來自 src/ 的寫法，不是編譯器，不能當成要容忍的差別。行為相同的幾種寫法產生不同指令時照原版 asm 選（對照表在 original_compiler.md 那一節；enum 常數何時寫成 \`(int)常數\` 依 src_conventions.md），不照最直接的寫法寫的地方以註解附上原版的位址。建置後以 \`python tools/compiler_id/fndiff.py <成員函式>...\` 列出成員與原版不同的指令（原版附位址；\`--all\` 印出整個對齊），不必自己寫反組譯或逐函式比對的腳本。只有 src/ail/dllload.c 由 C 編譯器 WCC386 編譯，它的對應在同一節的最後一張表。
 
 做法：
 1. 找差異：讀 asm、紀錄與 src/；有行為差異就修，獨立成附 asm 位址的「行為修正」commit。
 2. 可讀性改寫、英文標頭與註解、中性寫法換成正式名稱；處理工作包的每一項。新發現的痕跡候選寫回該函式 functions/<函式>.md 的「痕跡候選」一節。
-3. 依改寫後的 src/ 寫 rebuild_info/records/review/<函式>.md，\`python tools/rollcall/rollcall.py --overlap --transcribed\` 末行 failures 0（兩個選項都要加：不加時，資料定義修正後依規則保留的紀錄與轉錄後的寫法會被報成失敗，那不是問題）。改了常數或欄位在 src/ 的寫法時，classify 的 target 與認領它的資料物件紀錄（rebuild_info/records/data/ 的「## 紀錄對應」）要改成同一個寫法，紀錄中反引號內的識別字必須是 src/ 或 Ghidra 現有的名稱。改了成員的參數或回傳型別（寬度、有無號、指標型別、enum 註解）時，以 Grep 在 rebuild_info/records/data/ 找出陳述它的型別或引用它原型的每一處（成員的名稱與被改的參數名稱都搜），改成與 src/ 一致的結論並附 asm 位址；紀錄 commit 之後執行 \`python tools/data_design/transcribe.py --complete --settled\` 與 \`python tools/data_design/renames.py\`，結束碼都要是 0。
+3. 依改寫後的 src/ 寫 rebuild_info/records/review/<函式>.md（標題、判斷者與表格之外不能有其他文字，關係整個函式的說明寫在第一段的理由欄），\`python tools/rollcall/rollcall.py --overlap --transcribed\` 末行 failures 0（兩個選項都要加：不加時，資料定義修正後依規則保留的紀錄與轉錄後的寫法會被報成失敗，那不是問題）。改了常數或欄位在 src/ 的寫法時，classify 的 target 與認領它的資料物件紀錄（rebuild_info/records/data/ 的「## 紀錄對應」）要改成同一個寫法，紀錄中反引號內的識別字必須是 src/ 或 Ghidra 現有的名稱。改了成員的參數或回傳型別（寬度、有無號、指標型別、enum 註解）時，以 Grep 在 rebuild_info/records/data/ 找出陳述它的型別或引用它原型的每一處（成員的名稱與被改的參數名稱都搜），改成與 src/ 一致的結論並附 asm 位址；紀錄 commit 之後執行 \`python tools/data_design/transcribe.py --complete --settled\` 與 \`python tools/data_design/renames.py\`，結束碼都要是 0。
 4. 依 verification.md 的關卡驗證（機器碼比對決定快速通道或完整路徑；成員是手寫組語或時序敏感函式時，時序關卡不分路徑都要跑，計數規格與原版的計數通過才能送件；成員是計算類函式時，第 2 層同樣不分路徑：要有 rebuild_info/records/emulation/<函式>.md 並以這次的建置跑過）；建置後執行 \`python tools/compiler_id/signedness.py <成員函式>...\`，它列出與原版只差在條件跳躍有號／無號的地方（數值在 0x80000000 以上時行為不同；成因之一是 enum 常數與無號 32 位元值比大小，見 src_conventions.md），成員有列出的就依原版 asm 改正，屬於行為修正；模擬器一律經工具的名額（tools/dosbox_slots/）。自我回歸：golden 以 \`python tools/fd2_play/run_all.py --changes <compare.json> --cov\` 只跑進入受影響函式的場景，改動只在 \`FD2_REPLAY\` 區段或 tests/play/（harness、場景）時改跑全部場景（不給場景名稱的 \`run_all.py --cov\`）；單元測試要不要跑以 \`python tools/code_emit/unit_scope.py check <compare.json> --run\` 決定並執行。
 5. 全部 commit 後在 worktree 執行 \`python tools/rewrite_run/merge_queue.py submit --unit ${u.unit}\`（合併佇列交回過這個單位時，做完它在 workspace/rewrite_run/returned.json 要求的事再加 --gates-rerun；行為修正加 --behavior-fix，它的整局差分依 verification.md 以 cases.py select --fixed 加跑進入被修正函式的最短 12 個案例；改變的區塊沒被執行到的函式加 --static-only <函式>=case，原版沒有呼叫者的加 --static-only <函式>=nocaller；連帶受影響、屬於別的單位、還沒有 rebuild_info/records/emulation/ 規格、模擬要靠替身的過場類計算類函式，依 verification.md 第 2 項第 4 點「待補第 2 層」加 --layer2-pending <函式>=<要換成替身的 callee>，不替它寫規格），回傳 status=submitted 與 HEAD。
 輸出：關卡與工具的輸出、log 與暫存檔一律寫在這個 worktree 的 workspace/ 底下，不寫到 session 的 scratchpad 或其他共用目錄：平行的改寫者共用那些目錄，同名的檔會互相覆寫，讀到的可能是別的單位的結果。
+節省 context：每一次工具呼叫都要重付到那時為止累積的全部內容，早期讀進來的大段文字會被之後每一次呼叫帶著。src/ 的檔只讀成員函式的範圍（先以 Grep 找行號），不整檔讀；文件只讀指名的那一節（先以 Grep 找標題的行號再給範圍）；工具的長輸出先寫到 workspace/ 的檔，再只看需要的部分。改追蹤的文字檔用 Edit 工具（repo 的檔有 CRLF 與 LF 兩種換行，以 python 做字串取代容易因換行不符而失敗）。
+等待：以獨立 process 啟動的建置或關卡，只用一個前景的 Bash 呼叫等它寫下結束標記（\`until grep -q "^exit=" <log>; do sleep 20; done\`，timeout 設 600000），逾時就再下同一個指令；不另外載入 Monitor、不同時用幾種等法，等待中不去看 log。
+交接筆記：回傳 submitted、verified 以外的 status（request、partial、failed、ghidra_down）之前，把現況寫進這個 worktree 的 workspace/rewrite_run/handoff.md（整份重寫）：已完成並 commit 的事、試過而沒有用的寫法與各自的結果（附原版位址）、還沒做的事、留在 workspace/ 可以沿用的腳本與輸出。接手的改寫者只看得到 commit 與這份筆記。
 工作量太大要中途停止：已做的 commit 在 worktree，回傳 status=partial。無法解決的問題回傳 status=failed。`
 }
 
