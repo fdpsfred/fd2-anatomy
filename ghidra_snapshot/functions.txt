@@ -1995,8 +1995,14 @@
     var BL:1 | /undefined1 | i
     var EAX:4 | /undefined4 | member
 000250cc | 0x398 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_27_end(void)
-    var Stack[-0x10]:1 | /byte | var_10
-    var Stack[-0x20]:4 | /uint | var_20
+    var BL:1 | /undefined1 | slot
+    var EAX:4 | /undefined4 | sky_key_result
+    var ECX:4 | /undefined4 | dwords_left
+    var EDI:4 | /undefined4 | copy_dst
+    var ESI:4 | /undefined4 | copy_src
+    var Stack[-0x10]:1 | /byte[1] | status_flicker_char_idx
+    var Stack[-0x20]:16 | /byte[16] | pos_y
+    var Stack[-0x30]:16 | /byte[16] | pos_x
 00025464 | 0x28 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_28_end(void)
 0002548c | 0x2cb | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_29_end(void)
     var EBX:4 | /undefined4 | brightness

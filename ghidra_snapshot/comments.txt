@@ -8961,63 +8961,42 @@ fd2_chapter_30_end, twice around advancing the chapter to the
 epilogue.
 
 === 000250cc [PLATE]
-fd2_chapter_27_end — Chapter 27「命運的交會點」end handler. 🔑 FD2 GOOD/BAD ENDING FORK.
+fd2_chapter_27_end @ 0x250CC  — end handler of chapter 27 (CH27, Crossroads of Fate)
+(0 direct callers; dispatched via data_fd2_chapter_end_handler_table[26],
+entry 0x51E51). No parameters, no return value. This is the fork between
+continuing the story and the game-over ending.
 
-Linked handlers:
-  Init:        fd2_chapter_27_init @ 0x33AF1
-  Post-action: fd2_chapter_27_post_action @ 0x20A87 (shared with ch22/28) — 額外 lose if char[1] dead (悠妮).
+Copies the two 16-byte end-scene tables onto the stack, initialises the
+local one-element char index array used by the flicker on the second path
+(value 1 = slot 1, 悠妮; initial image at 0x52326), clears the flags byte of
+runtime_char slots 0..0xF, then places slots 0..0xF and aims the camera at
+(9, 8) via fd2_setup_chars_and_camera_for_intro, shows dialog page 8 and
+plays cutscene event 0x52. It then forks on fd2_any_char_has_item(ITEM_SKY_KEY):
 
-Body (920B):
-  Copy 16-byte chapter_27_end_scene_pos_x_table / pos_y_table onto stack (4 chars).
-  var_10 = chapter_27_end_scene_vestigial_byte;
-  // Reset all 16 active-party-slot bFlags:
-  for i in 0..15: runtime_char[i].bFlags = 0;
+  Key held: dialog page 9, cutscene event 0x53, page 0xA, a cursor/window
+    pan to (9, 8), cutscene event 0x54, page 0xB, five over-bright palette
+    pulses (fd2_palette_overbright_settle_step_loop, start 0x50,
+    5/4/3/2/2 ms per step) with page 0xC after the first and
+    500/250/100/50 ms delays after the next four, a screen-wide spell centred
+    one row above the cursor, a 500 ms delay, the whole screen filled with
+    CHAPTER_END_FLASH_COLOR, a palette fade to black, the screen cleared to
+    0, then the runtime chars are saved to the templates, the chapter id is
+    advanced and all chars restored to full HP/MP. The binary returns
+    through a JMP into the epilogue of
+    fd2_render_party_status_overview_content (0x25343 -> 0x1B5EA, in
+    src/gfx/rndstat.c); here the function has its own epilogue.
 
-  fd2_setup_chars_and_camera_for_intro(pos_x, pos_y, 2, 0, 0xF, 0, 0, 0, 0, 9, 8);
-  fd2_display_dialog_scene(_current_chapter_text, 8, ...);
-  battle_anim_phase=0; fd2_cutscene_event_trigger(0x52);
+  Key not held: dialog page 0xD, cutscene event 0x54, page 0xE, cutscene
+    event 0x52, page 0xF, a status-effect overlay flicker on 悠妮 (spell id
+    SPELL_HASTE, target array = the one-element index array), 悠妮 warped
+    from her tile to BATTLE_POS_OFF_MAP, page 0x10, all chars restored to
+    full HP/MP, fd2_play_game_ending_cinematic, then an endless loop
+    (JMP to itself at 0x25462): the game ends here.
 
-  if (fd2_any_char_has_item(100) != -1):                          // GOOD PATH (天空之鑰)
-    fd2_display_dialog_scene(_current_chapter_text, 9, ...);
-    battle_anim_phase=0; fd2_cutscene_event_trigger(0x53);
-    fd2_display_dialog_scene(_current_chapter_text, 10, ...);
-    battle_anim_phase=0; fd2_pan_cursor_and_window(9, 8); fd2_cutscene_event_trigger(0x54);
-    fd2_display_dialog_scene(_current_chapter_text, 11, ...);
-    fd2_palette_overbright_settle_step_loop(0x50, 5);
-    fd2_display_dialog_scene(_current_chapter_text, 12, ...);
-    fd2_palette_overbright_settle_step_loop(0x50, 4); delay(500);
-    fd2_palette_overbright_settle_step_loop(0x50, 3); delay(250);
-    fd2_palette_overbright_settle_step_loop(0x50, 2); delay(100);
-    fd2_palette_overbright_settle_step_loop(0x50, 2); delay(50);
-    fd2_palette_overbright_settle_step_loop(0x50, 2);
-    fd2_cast_screen_wide_spell_with_fade(cursor_screen_x, cursor_screen_y - 1, 10, 10);
-    delay(500);
-    memset(0xA0000, 0xFF, 64000);                                  // white flash
-    fd2_play_palette_fade_to_black();
-    memset(0xA0000, 0, 64000);                                     // black
-    fd2_save_runtime_char_to_template();
-    current_chapter_id += 1;
-    fd2_restore_all_chars_full_hp_mp();
-    RETURN;                                                        // → continues to ch28
-  else:                                                            // BAD PATH (沒天空之鑰)
-    fd2_display_dialog_scene(_current_chapter_text, 13, ...);
-    battle_anim_phase=0; fd2_cutscene_event_trigger(0x54);
-    fd2_display_dialog_scene(_current_chapter_text, 14, ...);
-    battle_anim_phase=0; fd2_cutscene_event_trigger(0x52);
-    fd2_display_dialog_scene(_current_chapter_text, 15, ...);
-    battle_anim_phase=0;
-    fd2_animate_status_effect_overlay_flicker(0, 0x13, 1, &var_10);
-    fd2_animate_warp_teleport_char(1, 0xFF, 0xFF,
-                                   runtime_char[1].bPos_x, runtime_char[1].bPos_y);    // 悠妮 warp 走
-    fd2_display_dialog_scene(_current_chapter_text, 16, ...);
-    battle_anim_phase=0;
-    fd2_restore_all_chars_full_hp_mp();
-    fd2_play_game_ending_cinematic();
-    while (1) {}                                                   // INFINITE LOOP (game over hard-lock)
+The cursor overlay is cleared (CURSOR_OVERLAY_NONE) after every dialog
+page except 0xB and 0xC.
 
-對應攻略「沒天空之鑰悠妮獨自回黃金城無法玩」= binary 直接 game over cinematic + 鎖死.
-
-Walkthrough SOT: assets/chapters/chapter_27.md
+Walkthrough: chapters/chapter_27.md
 
 === 00025464 [PLATE]
 fd2_chapter_28_end @ 0x25464  (0 direct callers; dispatched via the
