@@ -1,6 +1,6 @@
-0b52df380be5e535534fbc7f6650962b07e40da314d35359216df474e5d94d5e
+d6acb4e32d09a531a7c5cb690a2f9c8de42950c58e52cf84d8bf55d569ae704d
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
-# 合併佇列寫入：主線合併 fd2_party_roster_class_select_loop 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_party_roster_class_select_loop` 的 commit 與它送件的機器碼比對。
+# 合併佇列寫入：主線合併 fd2_execute_special_attack_skill 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_execute_special_attack_skill` 的 commit 與它送件的機器碼比對。
 # ADVANCED 2026-12-09 (second): the merged stage-3 units looked at again under WPP386. Seven
 #   functions rewritten toward the original's instructions, behaviour unchanged:
 #   fd2_ai_score_item_use (0x1567E), fd2_blit_animated_tile_at_pos (0x12AC6),

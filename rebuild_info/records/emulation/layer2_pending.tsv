@@ -1,3 +1,2 @@
 func	stub	unit
-fd2_execute_special_attack_skill	fd2_load_dat_resource	fd2_resolve_terrain_for_aoe_targets
 fd2_play_spell_cast_sequence	fd2_load_dat_resource	fd2_resolve_terrain_for_aoe_targets
