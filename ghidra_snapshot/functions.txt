@@ -2763,14 +2763,12 @@
     var EBX:4 | /int | frame
     var ESI:4 | /int | result
 00030dc3 | 0x256 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_run_revive_menu_main(void)
-    var AL:1 | /byte | candidate_count_or_idx
-    var AL:1 | /byte | input_scancode
-    var EAX:4 | /uint | portrait_id
-    var EAX:4 | /uint | dialog_ret
-    var EAX:4 | /uint | input_or_addr
-    var EAX:4 | /uint | typewriter_ret
-    var HASH:3f4b692f69:4 | /uint | rt_chars
-    var Stack[-0x28]:32 | /byte[32] | candidate_chars
+    var EAX:4 | /int | dead_count
+    var EAX:4 | /int | select_result
+    var EAX:4 | /int | prompt_result
+    var HASH:3f4b692f69:4 | /fd2/common/runtime_char * | runtime_chars
+    var HASH:5f7814041c:1 | /byte | member_slot
+    var Stack[-0x28]:32 | /byte[32] | dead_slots
 00031019 | 0x1c3 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_promote_candidates_grid(uint candidate_count, uint surface_offset, uint highlight_idx, uchar * candidate_idx_list, uchar * target_form_list)
     var BP:1 | /byte | border_glyph
     var EAX:4 | /uint | sprite_id

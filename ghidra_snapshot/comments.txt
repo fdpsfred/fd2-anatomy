@@ -12889,98 +12889,36 @@ The original has no epilogue of its own: on leaving the loop it JMPs
 source file here, so this function returns normally.
 
 === 00030dc3 [PLATE]
-fd2_run_revive_menu_main(void) -> void  [__cdecl]
+fd2_run_revive_menu_main @ 0x30DC3  (1 caller)
 
-CHURCH REVIVE main menu loop — picks a dead party member, charges a per-level fee, then
-revives (clears bFlags + restores HP_current to HP_max). Called by
-fd2_run_chapter_intro_menu_typeC @ 0x3072F (option 2 = 復活 at the town chapter).
-The class-promotion menu is a separate fn, fd2_run_class_promotion_menu_main @ 0x31385.
+The church's revive service: lets the player pick a dead party
+member, charges a fee and brings the member back with full HP, and
+repeats until no one is dead or the player cancels. Sole caller:
+fd2_run_chapter_intro_menu_typeC (call at 0x308BD), as the church
+menu's CHURCH_OPTION_REVIVE.
 
-=== Outer loop ===
-
-  do:
-    candidate_list = local 32-byte stack array
-    fd2_build_dead_chars_list_for_revive(candidate_list) → count
-
-    if count == 0:                                                       // nobody dead
-      fd2_dialog_open_speaker_portrait(intro_menu_speaker_portrait_id_table[4])
-      Show "no one is dead" dialog (FDTXT idx 0x24C)
-      fd2_wait_for_input_dialog_with_blink(0); close; return
-
-    // Greeting:
-    fd2_dialog_open_speaker_portrait(intro_menu_speaker_portrait_id_table[4])
-    Show "revive whom?" prompt (FDTXT idx 0x24D)
-    fd2_wait_for_input_dialog_with_blink(1)
-    fd2_close_intro_dialog_with_slide_out()
-
-    // Pick candidate:
-    sel = fd2_revive_member_select_loop(count, candidate_list)            // 2-arg picker @ 0x30C22
-    fd2_close_intro_dialog_with_slide_out()
-    if sel == -1: return                                                 // Esc exits
-
-    chosen_idx = candidate_list[current_menu_cursor_idx]
-
-    // Compute revive price:
-    fd2_dialog_open_speaker_portrait(intro_menu_speaker_portrait_id_table[4])
-    last_action_sprite_id @ [0x53AD9] = runtime_char_array[chosen_idx].bChar_id + 1
-                                                                          // for dialog substitution
-    last_action_value_for_dialog @ [0x53AE1] =
-        char.bLevel × per_job_revive_or_promote_cost_table[char.bJob_id - 1]
-
-      *** FOLDED BASE — do not read this as an overflow of the previous symbol ***
-      The asm is MOVSX ESI, word ptr [bJob_id*2 + 0x52669] @ 0x30EE1. The -1 is folded
-      into the displacement: 0x52669 == data_fd2_ui_per_job_revive_or_promote_cost_table
-      (0x5266B) minus 2. Because 0x52669 lands inside the PRECEDING symbol
-      data_fd2_dialog_shop_inventory_full_dialog_text_id_table (0x5265F, short[6]),
-      Ghidra attributes the read there and renders it as [bJob_id + 5] — that attribution
-      is an artifact of the two symbols being adjacent in this image only.
-      The candidate-grid renderer fd2_render_promote_members_grid @ 0x30B5A reads the
-      SAME effective address via the unfolded form [bJob_id-1 *2 + 0x5266B], which is why
-      the listed price and the quoted/charged price always agree. Any rebuild that
-      transcribes this as an index into the neighbour breaks that agreement once the
-      linker separates the two symbols. See rebuild_info/equivalence/rules.md
-      ("跨符號讀取不變式") and rebuild_info/build_test/playtest_bugs.md class H.
-
-    // Confirm payment:
-    Show "pay X gold to revive?" dialog (FDTXT idx 0x24E)
-    typewriter_ret = fd2_text_dialog_typewriter_loop()
-    fd2_animate_dialog_page_advance_collapse()
-
-    if (typewriter_ret != -1) AND (current_menu_cursor_idx == 0):        // yes
-      if party_total_gold >= price:
-        fd2_animate_money_decrement(price)
-        runtime_char[chosen_idx].bFlags = 0                              // clear dead flag + status
-        runtime_char[chosen_idx].wHP_current = wHP_max                    // full restore
-        // Redraw money panel:
-        fd2_dialog_sprite_blit_normal(render_workspace_b + 0x76C5, ...)
-        fd2_render_decimal_number_to_buffer(... party_total_gold ..., 0x1F, 8)
-        fd2_close_intro_dialog_with_slide_out()
-        fd2_set_bgm_track_with_fade(0x11, 1)                              // revive fanfare
-        fd2_animate_shop_transaction_feedback()
-        fd2_set_bgm_track_with_fade(0x0B, 1)                              // back to ambient
-        continue outer loop
-      else:
-        Show "not enough gold" dialog (FDTXT idx 0x1F8)
-        fd2_wait_for_input_dialog_with_blink(1)
-
-    fd2_close_intro_dialog_with_slide_out()
-
-  while (true)
-
-=== Globals touched ===
-
-[0x53AD9]  last_action_sprite_id             Char-name sprite for the confirm dialog.
-[0x53AE1]  last_action_value_for_dialog      Computed revive price; also the amount charged.
-[0x53BF3]  party_total_gold                  Affordability check + decrement.
-[0x5266B]  per_job_revive_or_promote_cost_table   Per-job price multiplier, short[30], read
-                                             [bJob_id-1] through the folded base 0x52669.
-[0x52659]  chapter_intro_menu_speaker_portrait_id_table   Element [4] (@ 0x5265D) = town
-                                             chapter speaker portrait.
-[0x53A45]  runtime_char_array                Reads bChar_id/bLevel/bJob_id; writes bFlags=0 +
-                                             wHP_current.
-
-System=event (CHURCH revive menu loop — sole entry point for the per-job-priced character
-resurrection service in town chapters).
+Each round:
+  - Rebuild the list of dead members (runtime_char slot numbers) in a
+    32-byte local list. When it is empty, show
+    GAME_TEXT_NO_ONE_TO_REVIVE and return.
+  - Show GAME_TEXT_REVIVE_WHOM, then run fd2_revive_member_select_loop;
+    MENU_SELECT_CANCELLED returns.
+  - The fee is the member's level times the member's job entry of
+    data_fd2_ui_per_job_revive_or_promote_cost_table (index
+    job_id - 1), the same entry fd2_render_promote_members_grid
+    quotes. The asm folds the -1 into the base address
+    (MOVSX ESI, word ptr [EAX*2 + 0x52669] at 0x30EE1). The member's
+    name (char_id + 1) and the fee go into the two dialog parameter
+    globals that GAME_TEXT_REVIVE_COST_CONFIRM substitutes.
+  - fd2_dialog_yes_no_prompt_loop asks for confirmation. Unless it
+    was cancelled or the player chose the right box, the fee is
+    paid when the party gold is at least the fee (signed compare at
+    0x30F3E): the gold counts down, the member's whole flags byte is
+    cleared, HP is restored to hp_max, the money panel with the new
+    amount is redrawn into the slide background snapshot, and the
+    revive music (BGM_TRACK_REVIVE) plays over the transaction
+    animation before the town music returns. Otherwise
+    GAME_TEXT_NOT_ENOUGH_GOLD is shown below the confirmation lines.
 
 === 00031019 [PLATE]
 fd2_render_promote_candidates_grid @ 0x31019  (1 caller)
