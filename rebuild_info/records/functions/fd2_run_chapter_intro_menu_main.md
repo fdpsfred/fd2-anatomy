@@ -18,6 +18,7 @@
 ## 痕跡候選
 - 選單結果碼只以 AL 存進框架 −0x18 的 byte，之後以 MOVZX 讀回與 1 比較；fd2_chapter_intro_menu_input_loop 回傳的 −1 只以低 byte 0xFF 參與比較。依據：0002e4ca, 0002e4ff, 0002e5a2
 - 0x2E524 的 `CMP EAX,[0x53C57]` 借用 0x2E504 比較後留在 EAX 的值 1 判斷游標是否為 1（賣），沒有立即數。依據：0002e504, 0002e524
+- ESI 先後存 FDOTHER.DAT 資源編號、金錢面板精靈位址與問候頁編號三個不重疊的值；重建版要寫成同一個區域變數才配到同一個暫存器，分成三個變數時資源編號與精靈位址被放到堆疊框架。依據：0002e35c, 0002e393, 0002e3ed, 0002e3f7, 0002e426, 0002e465, 0002e488, 0002e566, 0002e589
 - 結尾以 `JMP 0x2D9F6` 進入 fd2_wait_input_with_chapter_dialog_blink 的尾段（ADD ESP,0x18、POP EBP/EDI/ESI/EBX、RET），兩者框架大小相同。依據：0002e6b3
 
 ## 只以位址傳出的堆疊實體
