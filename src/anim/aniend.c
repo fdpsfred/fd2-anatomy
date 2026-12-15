@@ -488,17 +488,17 @@ void fd2_play_game_ending_cinematic(void)
     uint32  credit_sprites = 0;     /* FDOTHER_ENDING_CREDITS_SPRITES */
     uint32  credit_palette = 0;     /* FDOTHER_ENDING_CREDITS_PALETTE */
     /* staff roll: portrait of runtime_char[0] per entry */
-    uint8   top_form[20] = {
+    uint8   top_form[ENDING_CREDIT_ROLL_ENTRY_COUNT] = {
         0x33, 0x6E, 0x13, 0x69, 0x36, 0x75, 0x1E, 0x7B, 0x27, 0x7F,
         0x40, 0x51, 0x34, 0x7D, 0x1A, 0x73, 0x29, 0x5B, 0x1F, 0x7E
     };
     /* staff roll: portrait of runtime_char[1] per entry */
-    uint8   bottom_form[20] = {
+    uint8   bottom_form[ENDING_CREDIT_ROLL_ENTRY_COUNT] = {
         0x67, 0x14, 0x53, 0x1C, 0x7C, 0x26, 0x5D, 0x22, 0x70, 0x2C,
         0x56, 0x35, 0x50, 0x37, 0x78, 0x24, 0x6A, 0x3C, 0x7A, 0x32
     };
     /* staff roll: data_fd2_battle_scripted_cinematic_mode_or_terrain_idx per entry */
-    uint8   duel_mode[20] = {
+    uint8   duel_mode[ENDING_CREDIT_ROLL_ENTRY_COUNT] = {
         0x04, 0x03, 0x33, 0x0E, 0x19, 0x12, 0x28, 0x35, 0x16, 0x18,
         0x1C, 0x11, 0x1E, 0x1F, 0x32, 0x21, 0x22, 0x34, 0x24, 0x2F
     };
@@ -646,7 +646,7 @@ void fd2_play_game_ending_cinematic(void)
 
     /* staff roll */
     saved_palette = data_fd2_vga_palette_data_ptr;
-    for (i = 0; i < (int)sizeof(top_form); i++) {
+    for (i = 0; i < ENDING_CREDIT_ROLL_ENTRY_COUNT; i++) {
         data_fd2_vga_palette_data_ptr = saved_palette;
 
         if (top_form[i] < (int)UNIT_ENEMY_ID_BASE) {

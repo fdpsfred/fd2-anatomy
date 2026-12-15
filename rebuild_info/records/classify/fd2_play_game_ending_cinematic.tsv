@@ -222,7 +222,7 @@ I:0002c2ef:0	plain_value	等待的 BIOS tick 數 0x4E（78）	0002c2ef,0002c2f1	
 I:0002c2fe:0	named_const	`SCREEN_SIZE`	0002c2fe,0002c30a	agent	memset 第 3 個參數（長度） 【中性寫法】VGA 畫面的總 byte 數 0xFA00（64000 = 320 × 200）；src/ 寫成字面值 64000，沒有具名常數	
 I:0002c303:0	plain_value	memset 的填入值 0	0002c303,0002c30a	agent	memset 第 2 個參數	
 I:0002c305:0	named_const	`SCREEN_BASE`	0002c305,0002c30a	agent	硬體位址：memset 第 1 個參數（目的） 【中性寫法】VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	
-I:0002c313:1	named_const	`(int)sizeof(top_form)`	0002c251,0002c312,0002c313,0002c316	agent	等於陣列長度：EBX 從 0 起，有號比較 EBX ≥ 0x14 時 JGE 到 0x2C33B 結束 【中性寫法】片尾名單的場數 0x14（20），等於三張每場決鬥表的長度；src/ 寫成字面值 0x14，沒有具名常數	
+I:0002c313:1	named_const	`ENDING_CREDIT_ROLL_ENTRY_COUNT`	0002c251,0002c312,0002c313,0002c316	agent	片尾名單的項數，等於三個區域陣列的長度與名單精靈的格數：EBX 從 0 起，有號比較 EBX ≥ 0x14 時 JGE 到 0x2C33B 結束	
 S:0002c31e:R	local_array_elem	框架 −0x3C 起上方（攻擊方）肖像編號表複本的第 EBX 項（byte）	0002c31e,0002c323	agent	零延伸後與 0x4C 比較決定攻擊方的 `team`	
 I:0002c323:1	named_const	`(int)UNIT_ENEMY_ID_BASE`	0002c323,0002c326,0002c332,0002c25e	agent	遊戲 ID 分界：有號比較 ≥ 0x4C 時 JGE 到 0x2C258 寫 0，否則 0x2C332 寫 2 【中性寫法】肖像編號分界 0x4C：小於它的單位設為 `TEAM_PLAYER`，否則 `TEAM_ENEMY`；src/ 寫成字面值 0x4C，沒有具名常數	
 M:0002c332:W	struct_field	`runtime_char.team`	0002c32c,0002c332	agent	ESI = `data_fd2_battle_runtime_char_array_ptr`；上方肖像編號 < 0x4C 時寫入 【中性寫法】`runtime_char` 陣列第 0 項 +0x06 `team`（攻擊方）	
