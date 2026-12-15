@@ -513,54 +513,69 @@ int fd2_chapter_transition_menu(void)
 /* ----------------------------------------------------------------
  * fd2_chapter_transition_with_intro @ 0x2D093  (1 caller)
  *
- * Inter-chapter dispatch with chapter-intro pose zoom-in. Sole caller:
- * fd2_chapter_transition_menu @ 0x2CAD7 (the story-chapter radio menu).
- * Returns 1 if the user committed the advance, 0 if cancelled.
+ * Opens the facility picked on the town menu between chapters. Sole
+ * caller: fd2_chapter_transition_menu, on Enter or space. The facility is
+ * data_fd2_ui_town_menu_cursor (enum town_menu_option). Returns nonzero
+ * when the town menu is over: for TOWN_MENU_EXIT, 1 once the player has
+ * agreed to go to the battlefield and 0 on a refusal; for the other
+ * facilities, the return value of the facility's menu.
  *
- * Setup: reads the chapter-intro metadata entry for the current chapter,
- * keeps its category byte, and stops the current BGM (track -1).
+ * Flow:
+ *   1. Read the chapter's town variant (chapter_intro_metadata_entry
+ *      .category; it picks the row of the pose tables) and fade the music
+ *      out (BGM_TRACK_STOP).
+ *   2. TOWN_MENU_EXIT only: ask GAME_TEXT_ENTER_BATTLEFIELD_PROMPT with the
+ *      UNIT_UNUSED_4B portrait. data_fd2_battle_tile_map_ptr is
+ *      BATTLE_TILE_MAP_DIALOG_ONLY while the dialog is up, so the dialog
+ *      takes the battle layout without redrawing a battle. A cancel key or
+ *      "no" returns 0. Past the party-size threshold of the chapter
+ *      (above RECRUIT_PARTY_THRESHOLD before CH28,
+ *      RECRUIT_PARTY_THRESHOLD_CH28 from CH28 on) the player first picks
+ *      the members for the battle on fd2_run_recruitment_or_branch_screen;
+ *      data_fd2_battle_runtime_char_array_ptr points at the town roster
+ *      while it runs and is cleared after it, and a 0 from it returns 0.
+ *   3. Point data_fd2_battle_runtime_char_array_ptr at the town roster
+ *      (the facility menus read the members through it), copy the town
+ *      screen into a SCREEN_SIZE snapshot and zoom it into the facility in
+ *      10 frames (frame 1 .. 10): fd2_blit_scaled_chapter_pose centred on
+ *      the facility's pose point moved frame/10 of the way from the screen
+ *      centre, with a source step of SCALED_BLIT_FP_PIXEL - frame * 9
+ *      (the picture grows each frame). Each frame is copied from
+ *      data_fd2_graphics_work_area_ptr to the screen and the palette is set
+ *      frame * 4 levels darker. Then the palette is set
+ *      VGA_DAC_LEVEL_COUNT levels darker, which is all black, and the
+ *      screen is cleared.
+ *   4. TOWN_MENU_TAVERN, TOWN_MENU_CHURCH and the shops start the music of
+ *      the facility and run its menu (the snapshot is the source of the
+ *      menu's exit zoom); afterwards BGM_TRACK_CHAPTER_INTRO is started
+ *      again. TOWN_MENU_EXIT runs no menu and returns the 1 of step 2.
+ *   5. Free the snapshot and clear data_fd2_battle_runtime_char_array_ptr.
  *
- * If transition_state == 2 (story-dialog branch): shows the portrait +
- * dialog scene, runs the typewriter loop, and tears the dialog down. A
- * typewriter result of -1 or a non-zero menu cursor cancels (return 0).
- * Otherwise, past a late-chapter/game-clear party-size threshold it splices
- * the menu roster into the runtime char ptr and runs the recruitment/branch
- * screen (cancel there also returns 0). On success result_code = 1.
- *
- * Common pose zoom-in (10 frames): splices the menu roster into the runtime
- * char ptr (so the intro menus can read char data), backs up the VGA frame
- * to a malloc'd 64000-byte buffer, then for i in 1..10 blits the scaled pose
- * toward its per-chapter target position (table index = transition_state +
- * category*6) with a shrinking scale, commits the per-frame composite to
- * VGA, and ramps palette brightness. Then it settles the palette at full
- * intensity and clears VGA.
- *
- * Post-anim menu dispatch on transition_state selects a BGM and an intro
- * menu (typeB / typeC / main); state 2 skips this (result already set by the
- * dialog branch). After the menu, the post-intro ambient BGM (track 10) is
- * started. Cleanup frees the pose backup, nulls the runtime char ptr splice,
- * and returns result_code.
- *
- * The "_pose_x_column_table" feeds the blit's X arg and "_pose_y_row_table"
- * feeds the Y arg (the per-frame coordinate math: (table[off]-bias)*i/10 is a
- * signed 32-bit divide, *0x80, +screen_base).
+ * The pose point is (x, y) = data_fd2_chapter_intro_portrait_pose_x_column_table
+ * and _y_row_table at [town_variant * 6 + data_fd2_ui_town_menu_cursor];
+ * the x offset is taken from 0x96 (the screen centre minus 10) and the
+ * y offset from SCREEN_HEIGHT / 2, both signed (IDIV at 0x2D1FD, 0x2D21D),
+ * and the result is in SCALED_BLIT_FP_PIXEL units around the screen
+ * centre. Frame: the town variant at ESP+0; EBP holds the result, EDI the
+ * snapshot, EBX the prompt result and then the zoom frame, ESI the
+ * divisor 10.
  * ---------------------------------------------------------------- */
 int fd2_chapter_transition_with_intro(void)
 {
-    uint8 *chapter_meta;
-    uint8 chapter_meta_byte;
-    int typewriter_result;
+    const chapter_intro_metadata_entry *chapter_meta;
+    uint8 town_variant;
+    int prompt_result;
     int recruit_result;
-    uint32 pose_bitmap;
-    int iVar2;
-    uint32 table_off;
-    int result_code;
+    uint32 snapshot_buf;
+    int frame;
+    int result;
 
-    result_code = 0;
-    chapter_meta = fd2_get_chapter_intro_metadata_entry(
-        (int)data_fd2_chapter_current_chapter_id);
-    chapter_meta_byte = chapter_meta[0];
-    fd2_set_bgm_track_with_fade(BGM_TRACK_STOP, 0);
+    result = 0;
+    chapter_meta = (const chapter_intro_metadata_entry *)
+        fd2_get_chapter_intro_metadata_entry(
+            (int)data_fd2_chapter_current_chapter_id);
+    town_variant = chapter_meta->category;
+    fd2_set_bgm_track_with_fade(BGM_TRACK_STOP, BGM_LOOP_FOREVER);
 
     if (data_fd2_ui_town_menu_cursor == TOWN_MENU_EXIT) {
         fd2_dialog_open_speaker_portrait(UNIT_UNUSED_4B);
@@ -569,76 +584,90 @@ int fd2_chapter_transition_with_intro(void)
                                  SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         data_fd2_battle_tile_map_ptr = (battle_tile_map *)BATTLE_TILE_MAP_DIALOG_ONLY;
         fd2_paint_portrait_to_dialog_area(0);
-        typewriter_result = (int)fd2_dialog_yes_no_prompt_loop();
+        prompt_result = (int)fd2_dialog_yes_no_prompt_loop();
         fd2_animate_dialog_page_advance_collapse();
         data_fd2_battle_tile_map_ptr = 0;
         fd2_close_intro_dialog_with_slide_out();
 
-        if (typewriter_result == DIALOG_PROMPT_CANCELLED || data_fd2_ui_menu_cursor_idx != DIALOG_CHOICE_YES) {
+        /* Written as in the original: the refusal is the else branch, its
+         * return 0 placed after the accepted path (0x2D189); result = 1 is
+         * written on both recruitment branches, which share one
+         * MOV EBP,1 (0x2D182) that the recruitment's JE 0x301EC skips;
+         * the second chapter test is "> CH27" (CMP 0x1A, JLE at 0x2D14F). */
+        if (prompt_result != DIALOG_PROMPT_CANCELLED
+            && data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_YES) {
+            if (((int)data_fd2_chapter_current_chapter_id < (int)CH28
+                 && (int)data_fd2_shared_menu_party_member_count > (int)RECRUIT_PARTY_THRESHOLD)
+                || ((int)data_fd2_chapter_current_chapter_id > (int)CH27
+                    && (int)data_fd2_shared_menu_party_member_count > (int)RECRUIT_PARTY_THRESHOLD_CH28)) {
+                data_fd2_battle_runtime_char_array_ptr =
+                    (runtime_char *)data_fd2_shared_menu_party_roster_buffer_ptr;
+                recruit_result = fd2_run_recruitment_or_branch_screen();
+                data_fd2_battle_runtime_char_array_ptr = (runtime_char *)0;
+                if (recruit_result != 0) {
+                    result = 1;
+                } else {
+                    return 0;
+                }
+            } else {
+                result = 1;
+            }
+        } else {
             return 0;
         }
-
-        if (((int)data_fd2_chapter_current_chapter_id < (int)CH28
-             && (int)data_fd2_shared_menu_party_member_count > (int)RECRUIT_PARTY_THRESHOLD)
-            || ((int)data_fd2_chapter_current_chapter_id >= (int)CH28
-                && (int)data_fd2_shared_menu_party_member_count > (int)RECRUIT_PARTY_THRESHOLD_CH28)) {
-            data_fd2_battle_runtime_char_array_ptr =
-                (runtime_char *)data_fd2_shared_menu_party_roster_buffer_ptr;
-            recruit_result = fd2_run_recruitment_or_branch_screen();
-            if (recruit_result == 0) {
-                data_fd2_battle_runtime_char_array_ptr = (runtime_char *)0;
-                return 0;
-            }
-        }
-        result_code = 1;
     }
 
     data_fd2_battle_runtime_char_array_ptr =
         (runtime_char *)data_fd2_shared_menu_party_roster_buffer_ptr;
-    pose_bitmap = (uint32)malloc(SCREEN_SIZE);
-    memmove((void *)pose_bitmap, (void *)SCREEN_BASE, SCREEN_SIZE);
+    snapshot_buf = (uint32)malloc(SCREEN_SIZE);
+    memmove((void *)snapshot_buf, (void *)SCREEN_BASE, SCREEN_SIZE);
 
-    for (iVar2 = 1; iVar2 < 0xb; iVar2++) {
-        table_off = data_fd2_ui_town_menu_cursor
-                  + (uint32)chapter_meta_byte * 6;
+    for (frame = 1; frame <= 10; frame++) {
+        /* The table index is written inside the arguments: the original
+         * computes it after pushing the step and the bitmap (0x2D1DB). */
         fd2_blit_scaled_chapter_pose(
             (uint32)(((int)(data_fd2_chapter_intro_portrait_pose_x_column_table[
-                                table_off] - 0x96) * iVar2 / 10) * SCALED_BLIT_FP_PIXEL
+                                data_fd2_ui_town_menu_cursor + (uint32)town_variant * 6]
+                            - 0x96) * frame / 10) * SCALED_BLIT_FP_PIXEL
                      + (SCREEN_WIDTH / 2) * SCALED_BLIT_FP_PIXEL),
             (uint32)(((int)(data_fd2_chapter_intro_portrait_pose_y_row_table[
-                                table_off] - SCREEN_HEIGHT / 2) * iVar2 / 10) * SCALED_BLIT_FP_PIXEL
+                                data_fd2_ui_town_menu_cursor + (uint32)town_variant * 6]
+                            - SCREEN_HEIGHT / 2) * frame / 10) * SCALED_BLIT_FP_PIXEL
                      + (SCREEN_HEIGHT / 2) * SCALED_BLIT_FP_PIXEL),
-            pose_bitmap,
-            (uint32)(SCALED_BLIT_FP_PIXEL - iVar2 * 9));
+            snapshot_buf,
+            (uint32)(SCALED_BLIT_FP_PIXEL - frame * 9));
         memmove((void *)SCREEN_BASE,
                 (void *)data_fd2_graphics_work_area_ptr, SCREEN_SIZE);
-        fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, (uint32)(iVar2 * 4));
+        fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, (uint32)(frame * 4));
     }
     fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, VGA_DAC_LEVEL_COUNT);
     memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
 
     if (data_fd2_ui_town_menu_cursor == TOWN_MENU_TAVERN) {
         fd2_set_bgm_track_with_fade(BGM_TRACK_BATTLE_PREP, BGM_LOOP_FOREVER);
-        result_code = fd2_run_chapter_intro_menu_typeB(pose_bitmap);
+        result = fd2_run_chapter_intro_menu_typeB(snapshot_buf);
     } else if (data_fd2_ui_town_menu_cursor == TOWN_MENU_CHURCH) {
         fd2_set_bgm_track_with_fade(BGM_TRACK_TOWN, BGM_LOOP_FOREVER);
-        result_code = fd2_run_chapter_intro_menu_typeC(pose_bitmap);
+        result = fd2_run_chapter_intro_menu_typeC(snapshot_buf);
     } else if (data_fd2_ui_town_menu_cursor == TOWN_MENU_EXIT) {
-        goto cleanup;
+        /* No menu and no music change: keep the 1 of the prompt. */
+        goto free_snapshot;
     } else {
-        if (data_fd2_ui_town_menu_cursor == TOWN_MENU_ITEM_SHOP) {
-            fd2_set_bgm_track_with_fade(BGM_TRACK_ITEM_SHOP, BGM_LOOP_FOREVER);
-        } else {
+        /* Item shop last: the original jumps over the BGM_TRACK_SHOP
+         * arguments to the item shop's (0x2D2D6). */
+        if (data_fd2_ui_town_menu_cursor != TOWN_MENU_ITEM_SHOP) {
             fd2_set_bgm_track_with_fade(BGM_TRACK_SHOP, BGM_LOOP_FOREVER);
+        } else {
+            fd2_set_bgm_track_with_fade(BGM_TRACK_ITEM_SHOP, BGM_LOOP_FOREVER);
         }
-        result_code = fd2_run_chapter_intro_menu_main(pose_bitmap);
+        result = fd2_run_chapter_intro_menu_main(snapshot_buf);
     }
     fd2_set_bgm_track_with_fade(BGM_TRACK_CHAPTER_INTRO, BGM_LOOP_FOREVER);
 
-cleanup:
-    free((void *)pose_bitmap);
+free_snapshot:
+    free((void *)snapshot_buf);
     data_fd2_battle_runtime_char_array_ptr = (runtime_char *)0;
-    return result_code;
+    return result;
 }
 
 /* ----------------------------------------------------------------
