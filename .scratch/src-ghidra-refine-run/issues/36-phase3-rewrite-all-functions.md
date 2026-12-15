@@ -207,3 +207,10 @@ Blocked by: 35
   - 知識庫範圍的回報 1 則，已抄進 `phase3_kb_followups.tsv`（第 4 則）；新的回報範圍在這一批沒有讓 workflow 停下。
 - 使用者指示（2026-12-15）：這個 session 的 context 累積較快，第二十一批處理完就停下，不啟動下一批。這個 session 因流程問題處理了兩次（第 52～53 則、第 54～55 則）。續跑方式不變：設定署名、`plan.py`、以 `limit` 100、`halt: repeat` 啟動 `rewrite.wf.js`；每次執行結束時多一步 `python tools/rewrite_run/problems.py kb`。`problems.py check` 目前 exit 1，原因是「待補第 2 層」清單上的兩個函式（預期中）。`test_merge_queue.py` 的 `Queue` 整套這個 session 仍沒有重跑（只跑了 `-k already_gone -k test_submit_refuses`）。
 - 使用者決定（2026-12-15）：取消「每單位平均超過 1,600 萬 token 就停下」的規則。理由：每個單位由新的 agent 處理，單位之間不累積；1,600 萬是以 Fable 在試跑時量到的 800 萬乘以 2，換成 Opus 5.5 後沒有重新校正，而且含快取讀取；整批平均也看不出單一單位空轉。單一單位失控由 workflow 的交接次數上限（6 次，超過就放棄並停止派工）擋下。之後每次執行結束時照舊在這裡記下耗用（agent 數、token、每單位平均、最高的幾個單位），明顯偏高的單位由編排者查 transcript 並寫明原因，不因耗用停止續跑。
+- 第二十一批四個高耗用單位的原因（2026-12-15，新 session；一個 agent 逐次呼叫讀過六位改寫者的 transcript，編排者核對了其中的數字與下列各項所指的工具與文件）：token 幾乎全是快取讀取，也就是「每次呼叫當時的 context × 呼叫次數」。每位改寫者讀完提示指定的文件與工作包後 context 約 10～12 萬，各呼叫 76～97 次，光這一層就是 800～1,000 萬；三個 500 條指令上下的大函式照原版 asm 選寫法時反覆建置（每個 8～9 次）是本來的工作量，約占三到四成。其餘是流程讓改寫者多做的事，已修正（`322ebe60`；不是 workflow 停下的流程問題，不計入修正次數，也不記帳本）：
+  - 四位第一手改寫者都先讀 `cid.py`、`asm_align.py` 或 `code_compare.py` 再各自寫一支逐函式對照原版指令的腳本。新增 `tools/compiler_id/fndiff.py`，提示寫出指令。
+  - 接手的改寫者只收到審核者對請求的說明，看不到前一位試過什麼：`fd2_execute_combat_hit_cinematic` 與 `fd2_execute_special_attack_skill` 的第二位都重讀工作包、關卡文件與 asm，並重做前一位已試過的宣告順序實驗（各 2～3 次建置）。提示規定沒有送件就停下之前寫 `workspace/rewrite_run/handoff.md`，續做時先讀。
+  - `fd2_execute_combat_hit_cinematic` 的第一位整檔讀 `src/anim/anicine.c` 與整份 classify 紀錄，第一次建置前 context 已 21.9 萬，被之後 70 多次呼叫帶著（約 580 萬），是它最高的個別原因。提示規定 src/ 只讀成員函式的範圍、文件只讀指名的一節、長輸出先寫檔。
+  - 等待關卡時同時用背景迴圈、Monitor 與前景迴圈（`fd2_execute_combat_hit_cinematic` 的第二位 16 次呼叫、約 358 萬）。提示規定只用一個前景的等待指令。
+  - review 紀錄表格之外的說明文字被點名拒絕後才改（兩位各失敗一次）：`records/_index.md` 與提示寫明表格之外不能有文字。以 python 做字串取代因 CRLF／LF 不符而失敗重做（三位）：提示規定用 Edit 工具。
+  - 沒有處理、屬於各單位自己的事：`fd2_chapter_event_handler_17__ch6_captain_defeat` 為了寫標頭查遊戲資料（約 333 萬，其中 `fdtxt_dialog_decoder` 連試四次失敗後改讀 chapters/）、誤用 `code_compare.py vs-original`（它只比資料符號）；`fd2_execute_summon_spell_cast` 一次建置失敗的錯誤訊息只在 `BUILD.OUT`，找了三次呼叫。`fd2_execute_special_attack_skill` 第二位的失敗就是帳本第 54 則。
