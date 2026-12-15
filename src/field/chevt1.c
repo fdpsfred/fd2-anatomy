@@ -150,19 +150,23 @@
 
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_00__ch1_dialog_with_state @ 0x341DB
- *   — Chapter 1 turn-event slot 0 (triggered at turn 3 / phase 1).
  *
- * ch1 prologue beat: 哈諾 (char_id 1) appears, the camera pans to
- * world (5, 8), cutscene event 7 plays followed by dialog page 0xB;
- * then the portrait set swaps (3 -> 7), cutscene event 8 plays
- * followed by dialog page 3, and every character's facing is reset.
+ * Chapter 1 arrival of 哈諾 (CHAR_HANNO). Steps:
+ *   - build 哈諾's runtime char from his base and growth entries, then
+ *     place the characters of spawn group 3 (spawn records whose
+ *     spawn_group byte is 3) on the battlefield;
+ *   - pan the view window to (5, 8), redraw the battle frame without the
+ *     palette-cycle step, wait 100 ms, play cutscene event 7, drop
+ *     pending keys and show dialog page 0xB of the chapter text (drawn
+ *     straight to the screen, portrait blinking on);
+ *   - cursor overlay off (CURSOR_OVERLAY_NONE);
+ *   - place spawn group 7, redraw the frame, wait 100 ms, play cutscene
+ *     event 8, drop pending keys and show dialog page 3;
+ *   - reset every character's facing.
  *
- * void __cdecl(uint event_arg) per the dispatch table at 0x51B91
- * (1-arg uniform cdecl); the body never reads the arg. EBX is
- * callee-saved; the __CHK(0x2C) stack-probe prologue is
- * compiler-injected and omitted here.
- *
- * Walkthrough SOT: chapters/chapter_01.md
+ * Runs on chapter 1 turn 3, phase 1, as idx 0x00 of the per-event
+ * handler table at 0x51B91. event_arg is the table's uniform argument
+ * and is not read; no callee's return value is used.
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_00__ch1_dialog_with_state(uint32 event_arg)
 {
