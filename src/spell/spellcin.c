@@ -298,7 +298,7 @@ void fd2_execute_variant_b_heal_cast(uint32 caster_idx, uint32 /* enum spell_id 
  * (int) cast of a double does; the low 16 bits are stored.
  *
  * Each RNG result is divided as a signed int, as the original does
- * (IDIV at 0x21DD0, 0x21DDC, 0x21DF2 and 0x21EA0).
+ * (IDIV at 0x21DD0, 0x21DDC, 0x21DF2 and 0x21E9F).
  * fd2_advance_rng_state returns the 16-bit seed zero-extended, so the
  * dividend is never negative. The slot is the low byte of sprite_idx,
  * read where each array is indexed.
