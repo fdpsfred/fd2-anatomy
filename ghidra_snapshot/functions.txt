@@ -2002,8 +2002,16 @@
     var EBX:4 | /undefined4 | brightness
     var HASH:3fd31e640f:4 | /undefined4 | runtime_chars
 00025757 | 0x220 | __cdecl | USER_DEFINED | 0x7fffffff | - | - | void __cdecl fd2_chapter_30_end(void)
-    var Stack[-0x20]:4 | /uint | var_20
-    var Stack[-0x34]:4 | /uint | var_34
+    var EBX:4 | /int | brightness
+    var EBX:4 | /int | frame
+    var ECX:4 | /undefined4 | dwords_left
+    var EDI:4 | /undefined4 | copy_dst
+    var EDI:4 | /undefined4 | facing_dst
+    var ESI:4 | /undefined4 | copy_src
+    var ESI:4 | /undefined4 | facing_src
+    var Stack[-0x20]:20 | /byte[20] | pos_x
+    var Stack[-0x34]:20 | /byte[20] | pos_y
+    var Stack[-0x48]:20 | /byte[20] | facing
 00025977 | 0x11f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_set_bgm_track_with_fade(bgm_track track_id, uint loop_count)
     var HASH:3f0dced50a:4 | /undefined4 | ramp_ms
     var HASH:3fefe1c6da:4 | /undefined4 | target_volume

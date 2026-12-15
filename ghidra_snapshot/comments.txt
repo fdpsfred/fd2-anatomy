@@ -9083,54 +9083,43 @@ Pool: game
 Pre-rename placeholder — Phase G renames + updates this comment.
 
 === 00025757 [PLATE]
-fd2_chapter_30_end — Chapter 30「傳說的終章－結局」end handler. 🏆 GOOD ENDING.
+fd2_chapter_30_end @ 0x25757  (0 direct callers; dispatched via
+  data_fd2_chapter_end_handler_table[29])
 
-Linked handlers:
-  Init:        fd2_chapter_30_init @ 0x33E3C
-  Post-action: fd2_chapter_30_post_action @ 0x20BF5 — bypass default:
-    char[0x14] dead = win (空魔神);
-    chars[0, 1] any dead = lose.
+Chapter 30 (CH30, Final Chapter of the Legend) end handler: the closing
+cutscene of the last chapter, followed by the game's ending. No
+parameters; it never returns.
 
-Body (544B):
-  Copy three 20-byte chapter_30_end_scene_pos_x/y/facing tables (1 byte per
-  char slot, slots 0..0x13; copied as 5 dwords each via MOVSD). The facing
-  table's slot-1 byte is 0x00, the other 19 are 0x02.
-  fd2_setup_chars_and_camera_for_intro(pos_x, pos_y, facing, 0, 0x13, 0, 0, 0, 0, 0x10, 0x12);
-  fd2_display_dialog_scene(_current_chapter_text, 9, ...);
-  battle_anim_phase=0; fd2_cutscene_event_trigger(0x58);
-  fd2_display_dialog_scene(_current_chapter_text, 10, ...);
-  fd2_pan_cursor_and_window(0x10, 0x12);
-  fd2_pan_cursor_to_tile_animated(0x16, 0x17);
+Steps:
+  - copy the three end-scene tables onto the stack and place battlefield
+    slots 0..0x13 on their tiles with their facings, no extra char, view
+    window and cursor at (0x10, 0x12)
+    (fd2_setup_chars_and_camera_for_intro);
+  - dialog page 9, cutscene event 0x58, dialog page 10;
+  - pan the cursor and window to (0x10, 0x12), move the cursor to tile
+    (0x16, 0x17) (slot 0's tile in the scene tables), and play the
+    screen-wide spell visual centred on the view cell one row below the
+    cursor (fd2_cast_screen_wide_spell_with_fade, starting radius 10,
+    radius step 8);
+  - restore every roster char to full HP/MP, advance the current chapter
+    to CH30_ENDING_MAP, restore again, clear the cursor overlay and load
+    the CH30_ENDING_MAP battle data;
+  - view window and cursor at world (0xB, 5), cursor in view cell (0, 0),
+    draw one frame without advancing the palette cycle, then bring the
+    palette back down in 63 steps (brightness add 0x3E..0, 4 ms per
+    step) and hold the battlefield for 40 frames of one BIOS tick each;
+  - dialog page 0 of the ending map's text, pan the cursor and window to
+    (0xB, 0xC), cutscene event 0x59, dialog page 1;
+  - play the ending cinematic (fd2_play_game_ending_cinematic), then spin
+    forever on a jump to itself (0x25975): the game ends here.
 
-  // Final boss death visual (screen-wide spell + HP restore):
-  fd2_cast_screen_wide_spell_with_fade(cursor_screen_x, cursor_screen_y + 1, 10, 8);
-  fd2_restore_all_chars_full_hp_mp();
-  current_chapter_id += 1;                       // = 30 (epilogue map chapter_id; fdfield idx 90/91/92)
-  fd2_restore_all_chars_full_hp_mp();
-  battle_anim_phase = 0;
-  fd2_load_chapter_battle_data(current_chapter_id);   // load chapter 30 epilogue map
+The cursor overlay is cleared (CURSOR_OVERLAY_NONE) after page 9, before
+loading the ending map, and after page 0 of the ending map. All dialog
+pages are drawn straight to the screen with portrait blinking on.
 
-  battle_window_origin @ (0xB, 5);  cursor_world @ (0xB, 5);  cursor_screen @ (0, 0).
-  fd2_composite_battle_frame(1);
-
-  // 64-step palette fade-in:
-  for v = 0x3E; v >= 0; v--:
-    fd2_set_vga_palette_range_with_add(0, 0xFF, v); delay(4);
-
-  // 40-frame composite hold:
-  for f = 0; f < 0x28; f++:
-    fd2_composite_battle_frame(0); fd2_wait_n_bios_ticks(1);
-
-  fd2_display_dialog_scene(_current_chapter_text, 0, ...);    // epilogue page 0
-  battle_anim_phase=0;
-  fd2_pan_cursor_and_window(0xB, 0xC);
-  fd2_cutscene_event_trigger(0x59);
-  fd2_display_dialog_scene(_current_chapter_text, 1, ...);    // epilogue page 1
-
-  fd2_play_game_ending_cinematic();              // 🏆 staff roll
-  while (1) {}                                    // INFINITE LOOP — game終結於此
-
-Walkthrough SOT: assets/chapters/chapter_30.md
+Paired init handler: fd2_chapter_30_init @ 0x33E3C.
+Post-action handler: fd2_chapter_30_post_action @ 0x20BF5.
+Walkthrough: chapters/chapter_30.md.
 
 === 00025977 [PLATE]
 fd2_set_bgm_track_with_fade @ 0x25977
