@@ -254,31 +254,41 @@ int fd2_execute_ai_physical_attack(uint32 attacker_idx,
 /* ----------------------------------------------------------------
  * fd2_execute_ai_offensive_spell @ 0x15311
  *
- * Execute the offensive spell chosen by the enemy AI. Reads the
- * ai_best_spell_* selection globals (id, target x/y, score) set by
- * fd2_ai_score_offensive_spell. Returns 0 (no-op) if the gate
- * ai_best_spell_score < 6, else 1 after casting.
+ * Carry out the offensive spell chosen for an enemy-side unit by
+ * fd2_ai_score_offensive_spell: the spell id, target tile and score are
+ * read from the data_fd2_battle_ai_best_spell_* globals. Returns 0
+ * without doing anything when the score is below
+ * AI_SCORE_ACTION_THRESHOLD, otherwise casts and returns 1 (neither
+ * caller reads the result).
  *
- * ctx_flag selects how the spell's AOE field pSpell[6] is read when
- * gathering targets: ctx_flag == 0 -> pass (pSpell[6] == 0) as the
- * AOE flag; otherwise pass pSpell[6] directly.
+ * team is the caster's side, used only for the team filter handed to
+ * fd2_compute_aoe_targets: non-zero passes the spell's target_side as
+ * is, zero passes its logical inverse. The effect entry and the filter
+ * are computed before the score check and are unused when it fails.
  *
- * Cast path split: spell id < 10 (basic offensive spells) with
- * game_speed_flag == 0 -> fd2_play_spell_cast_sequence; otherwise
- * dispatch through data_fd2_battle_spell_handler_table[id] (special
- * spells, or any spell when fast-speed is on), bracketed by the
- * status-effect SFX setup/teardown hooks. Then resolves deaths,
- * processes drops (target = ai_best_physical_target_idx, the value left
- * by the last fd2_ai_score_physical_attack run: in the
- * AI_CLASS_SCORED_ACTION path that function runs after this one, so the
- * value is from an earlier evaluation) and clears
- * pending_xp_credit / anim_phase.
+ * The cursor pans to the caster, the targets around the chosen tile are
+ * gathered, then the cursor pans to the tile with the overlay showing
+ * the spell's area. Spells below SPELL_STONE_BREAK at normal game speed
+ * play the full cast sequence; any other spell, or any spell at fast
+ * speed, calls its data_fd2_battle_spell_handler_table entry (indexed
+ * by the spell id without a range check) between loading and freeing
+ * the status-effect SFX. Deaths and item drops are resolved afterwards.
+ *
+ * The drop receiver is data_fd2_battle_ai_best_physical_target_idx, not
+ * the caster. On the AI_CLASS_SCORED_ACTION path of
+ * fd2_enemy_turn_action_dispatcher this function runs (0x13E1C) before
+ * fd2_ai_score_physical_attack (0x13E26), so the value is the one left
+ * by an earlier evaluation.
+ *
+ * drops_buf has room for 4 drop records (3 bytes each) as in the
+ * original frame (-0x1C, 0xC bytes, 0x1542E); fd2_collect_dead_char_drops
+ * writes one record per dead unit without a limit, so a fifth record
+ * overruns the frame exactly as in the original.
  * ---------------------------------------------------------------- */
-int fd2_execute_ai_offensive_spell(uint32 caster_idx,
-                                    uint32 ctx_flag)
+int fd2_execute_ai_offensive_spell(uint32 caster_idx, uint32 team)
 {
     const spell_effect *pSpell;
-    uint32 aoe_flag;
+    uint32 team_filter;
     int n_targets;
     uint8 target_buf[32];
     uint8 drops_buf[12];
@@ -286,54 +296,61 @@ int fd2_execute_ai_offensive_spell(uint32 caster_idx,
 
     pSpell = fd2_get_spell_effect_entry(
         data_fd2_battle_ai_best_spell_id);
-    if (ctx_flag == 0) {
-        aoe_flag = (pSpell->target_side == TEAM_FILTER_ENEMY) ? TEAM_FILTER_NOT_ENEMY : TEAM_FILTER_ENEMY;
+    if (team == 0) {
+        /* Logical inverse as if/else: MOV EDI,1 / XOR EDI,EDI as in the
+         * original (0x15340, 0x15347); a ?: expression compiles to SETE. */
+        if (pSpell->target_side == TEAM_FILTER_ENEMY)
+            team_filter = TEAM_FILTER_NOT_ENEMY;
+        else
+            team_filter = TEAM_FILTER_ENEMY;
     } else {
-        aoe_flag = (uint32)pSpell->target_side;
+        team_filter = (uint32)pSpell->target_side;
     }
 
-    if ((int)data_fd2_battle_ai_best_spell_score < (int)AI_SCORE_ACTION_THRESHOLD)
-        return 0;
+    /* Cast path first, return 0 last: the original jumps from the
+     * score check to a trailing XOR EAX,EAX (0x15356, 0x15485). */
+    if ((int)data_fd2_battle_ai_best_spell_score >= (int)AI_SCORE_ACTION_THRESHOLD) {
+        fd2_pan_cursor_to_char(caster_idx);
+        n_targets = fd2_compute_aoe_targets(
+            data_fd2_battle_ai_best_spell_target_x,
+            data_fd2_battle_ai_best_spell_target_y,
+            (uint32)target_buf, (uint32)pSpell->area, 0, team_filter);
 
-    fd2_pan_cursor_to_char(caster_idx);
-    n_targets = fd2_compute_aoe_targets(
-        data_fd2_battle_ai_best_spell_target_x,
-        data_fd2_battle_ai_best_spell_target_y,
-        (uint32)target_buf, (uint32)pSpell->area, 0, aoe_flag);
+        fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
+        delay(200);
+        data_fd2_battle_cursor_overlay_mode = (uint32)pSpell->area + CURSOR_OVERLAY_AREA_0;
+        fd2_pan_cursor_to_tile_animated(
+            (int)data_fd2_battle_ai_best_spell_target_x,
+            (int)data_fd2_battle_ai_best_spell_target_y);
+        data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
+        fd2_composite_battle_frame(0);
 
-    fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
-    delay(200);
-    data_fd2_battle_cursor_overlay_mode = (uint32)pSpell->area + CURSOR_OVERLAY_AREA_0;
-    fd2_pan_cursor_to_tile_animated(
-        (int)data_fd2_battle_ai_best_spell_target_x,
-        (int)data_fd2_battle_ai_best_spell_target_y);
-    data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
-    fd2_composite_battle_frame(0);
+        if ((int)data_fd2_battle_ai_best_spell_id < (int)SPELL_STONE_BREAK &&
+            data_fd2_ui_game_speed_flag == 0) {
+            fd2_play_spell_cast_sequence(
+                caster_idx,
+                data_fd2_battle_ai_best_spell_id,
+                (uint32)n_targets, (uint32)target_buf);
+        } else {
+            fd2_load_status_effect_sfx();
+            data_fd2_battle_spell_handler_table
+                [data_fd2_battle_ai_best_spell_id](
+                    caster_idx, (uint32)n_targets, target_buf);
+            fd2_stop_and_free_status_effect_sfx();
+        }
 
-    if ((int)data_fd2_battle_ai_best_spell_id < (int)SPELL_STONE_BREAK &&
-        data_fd2_ui_game_speed_flag == 0) {
-        fd2_play_spell_cast_sequence(
-            caster_idx,
-            data_fd2_battle_ai_best_spell_id,
-            (uint32)n_targets, (uint32)target_buf);
-    } else {
-        fd2_load_status_effect_sfx();
-        data_fd2_battle_spell_handler_table
-            [data_fd2_battle_ai_best_spell_id](
-                caster_idx, (uint32)n_targets, target_buf);
-        fd2_stop_and_free_status_effect_sfx();
+        n_drops = fd2_collect_dead_char_drops((uint32)drops_buf);
+        fd2_composite_battle_frame(0);
+        fd2_play_death_animation_and_mark_dead();
+        fd2_process_battle_drop_entries(
+            data_fd2_battle_ai_best_physical_target_idx,
+            (uint32)n_drops, (uint32)drops_buf);
+        fd2_composite_battle_frame(0);
+        data_fd2_battle_pending_xp_credit = 0;
+        data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
+        return 1;
     }
-
-    n_drops = fd2_collect_dead_char_drops((uint32)drops_buf);
-    fd2_composite_battle_frame(0);
-    fd2_play_death_animation_and_mark_dead();
-    fd2_process_battle_drop_entries(
-        data_fd2_battle_ai_best_physical_target_idx,
-        (uint32)n_drops, (uint32)drops_buf);
-    fd2_composite_battle_frame(0);
-    data_fd2_battle_pending_xp_credit = 0;
-    data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
-    return 1;
+    return 0;
 }
 
 /* ----------------------------------------------------------------
