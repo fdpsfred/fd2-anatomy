@@ -976,8 +976,8 @@ void fd2_chapter_event_handler_16__ch6_char_cond(uint32 event_arg)
  * asks who the party really are). The rest runs only while the battle
  * turn counter is below 0xF: spawn group 2 is placed, the view pans to
  * (5, 0x11), cutscene event 0x19 plays, dialog page 5 is shown (runtime
- * char 0x21, 史恩, finds the captain, who sends him to warn the border
- * guard), the view pans to (5, 0x11) again, cutscene event 0x1A plays,
+ * char 0x21, one of the captain's soldiers, finds him, and the captain
+ * sends him to warn the border guard), the view pans to (5, 0x11) again, cutscene event 0x1A plays,
  * slot 0x21 is marked dead (he leaves the field), and the cursor overlay
  * is set back to CURSOR_OVERLAY_CURSOR_ONLY.
  *
