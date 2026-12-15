@@ -2236,31 +2236,35 @@
     var HASH:27f8dbff0ec:4 | /uint | ws_offset
 0002935b | 0x42 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_indexed_sprite(uint sheet_ptr, uint frame_idx, uint dst_buf, int dst_stride, uint palette_op)
     var EDX:4 | /uint | frame
-0002939d | 0x8f3 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_execute_combat_hit_cinematic(uint attacker_idx, uint defender_idx, int attacker_figani, int defender_figani, int workspace, int framebuffer, int name_banner_sprite, int sfx_bank)
-    var Stack[-0x14]:1 | /byte | subframe_step
-    var Stack[-0x18]:1 | /undefined1 | first_double_hit_done
-    var Stack[-0x1c]:1 | /byte | defender_figani_iter
+0002939d | 0x8f3 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_execute_combat_hit_cinematic(uint attacker_idx, uint defender_idx, anim_sheet * attacker_sheet, anim_sheet * defender_sheet, uint workspace, uint backdrop, uint name_banner_sprite, uint sfx_bank)
+    var EAX:4 | /undefined4 | pose
+    var EAX:4 | /undefined4 | call_arg
+    var ECX:4 | /undefined4 | shake_step
+    var EDI:4 | /undefined4 | shake_dst
+    var EDI:4 | /undefined4 | frame_offset
+    var ESI:4 | /undefined4 | shake_src
+    var HASH:3f416e84a7:4 | /undefined4 | runtime_chars
+    var HASH:79fcf8b4695:1 | /undefined1 | extra_strike_used
+    var Stack[-0x14]:1 | /byte | defender_pose_ticks
+    var Stack[-0x18]:1 | /undefined1 | extra_strike_flag
+    var Stack[-0x1c]:1 | /byte | defender_pose
     var Stack[-0x20]:4 | /undefined4 | pBlit_dst
-    var Stack[-0x24]:4 | /uint | defender_y_offset
-    var Stack[-0x28]:4 | /uint | sprite_palette_color
-    var Stack[-0x2c]:4 | /uint | anim_subframe_iter
+    var Stack[-0x24]:4 | /uint | defender_dy
+    var Stack[-0x28]:4 | /uint | defender_palette_op
+    var Stack[-0x2c]:4 | /uint | subframe
     var Stack[-0x30]:4 | /undefined4 | pBlit_dst_team1
     var Stack[-0x34]:4 | /undefined4 | pBlit_dst_team0
-    var Stack[-0x38]:4 | /uint | hit_count_so_far
-    var Stack[-0x3c]:4 | /uint | total_hit_frames
-    var Stack[-0x40]:4 | /undefined4 | pAttacker
-    var Stack[-0x44]:4 | /uint | defender_HP_after
-    var Stack[-0x48]:4 | /undefined4 | pDefender
-    var Stack[-0x4c]:4 | /uint | defender_HP_initial
-    var Stack[-0x50]:4 | /uint | hits_remaining
+    var Stack[-0x38]:4 | /uint | hits_shown
+    var Stack[-0x3c]:4 | /uint | hit_pose_count
+    var Stack[-0x40]:4 | /undefined4 | attacker
+    var Stack[-0x44]:4 | /uint | defender_hp
+    var Stack[-0x48]:4 | /undefined4 | defender
+    var Stack[-0x4c]:4 | /uint | hp_before
+    var Stack[-0x50]:4 | /uint | strikes_left
     var Stack[-0x54]:4 | /undefined4 | pBlit_team1_alt
-    var Stack[-0x6c]:24 | /byte[24] | y_offset_table
-    var Stack[-0x70]:4 | /uint | damage_value
-    var Stack[-0x74]:4 | /uint | double_hit_flag
-    var Stack[-0x78]:4 | /uint | outcome_unused
-    var Stack[-0x7c]:4 | /uint | poison_applied
-    var Stack[-0x80]:4 | /uint | crit_flag
-    var Stack[-0x84]:4 | /uint | miss_flag
+    var Stack[-0x6c]:24 | /int[6] | shake_y
+    var Stack[-0x84]:24 | /fd2/battle/combat_hit_outcome | outcome
+    var Stack[-0x9c]:24 | /int[6] | shake_x
 00029c90 | 0x15d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_bg_zoom_transition_in(uint char_unit_id, uint char_figani, uint clear_buf, int workspace, int terrain_bg)
     var EAX:4 | /uint | memset_ret
     var EAX:4 | /uint | bg_variant_idx

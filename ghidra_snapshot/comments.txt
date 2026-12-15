@@ -10544,86 +10544,90 @@ Args (cdecl, 5x on stack; void return, the caller pops them):
                 silhouette operation (enum rle_palette_op)
 
 === 0002939d [PLATE]
-fd2_execute_combat_hit_cinematic(uint attacker_idx, uint defender_idx, int attacker_figani, int defender_figani, int workspace, int framebuffer, int name_banner_sprite, int sfx_bank) -> int  [__cdecl]
+fd2_execute_combat_hit_cinematic @ 0x2939D  (1 caller, 3 call sites)
 
-COMBAT HIT EXECUTION inside the FIGANI cinematic -- drives the per-frame composite of the
-attacker performing the strike, target reaction, damage application, and SFX/palette
-flash. Called twice per combat encounter by fd2_play_full_combat_cinematic @ 0x28A6C
-(once for the attacker phase, once for the counter-attack phase).
+One side's strikes in the full combat cinematic: plays the attacker's
+attack pose sheet beside the defender's looping pose sheet, drains the
+defender's hp_current across the hit poses, shakes the defender and
+flashes palette entry 0. fd2_play_full_combat_cinematic calls it for the
+attack (0x28E9A), for the defender's counter attack (0x28EE0) and, in
+scripted mode, for the forced counter attack (0x28F17).
 
-=== Per-encounter hit-count gate ===
+Setup: counts the hit poses of attacker_sheet (anim_frame.kind non-zero;
+at least 1, so that the HP drain never divides by 0) and plans one strike,
+or two when fd2_advance_rng_state() % 100 < EXTRA_HIT_CHANCE_PERCENT.
 
-  Compute initial hit_count = 1 by default.
-  fd2_calculate_combat_hit_outcome(attacker, defender, &outcome) fills a contiguous local
-  6-dword block:
-    outcome[0] = miss_flag (1 = miss, attack does nothing visually but plays whiff)
-    outcome[1] = crit_flag (1 = critical, white palette flash on impact)
-    outcome[2] = poison_applied (1 = poison, magenta palette flash on impact)
-    outcome[3] = (unused / reserved)
-    outcome[4] = double_hit_flag (1 = play two strikes back-to-back)
-    outcome[5] = damage_value
+Each strike:
+  1. Outside scripted mode (data_fd2_battle_scripted_cinematic_mode_or_terrain_idx
+     == 0) takes the defender's hp_current as the HP before the strike and
+     fills a combat_hit_outcome with fd2_calculate_combat_hit_outcome; the
+     first outcome with double_hit_flag set adds one strike (once per
+     call). In scripted mode the outcome is all zero.
+  2. When attacker_sheet->lead_in_scene is non-zero: clears the workspace
+     and plays the first part (frames 0 .. first_part_frame_count - 1) as
+     a lead-in scene. Each frame starts its SFX, is drawn over the backdrop
+     in the right half of the workspace (left half for a TEAM_ENEMY
+     attacker), copied to the screen and held hold_count BIOS ticks. Then
+     the zoom transition to the defender with the spotlight background:
+     fd2_animate_bg_zoom_transition_in, or _out for a TEAM_ENEMY attacker.
+  3. Plays the remaining frames. On a hit pose: hits = hit poses shown so
+     far in this strike; the defender's hp_current becomes
+     hp_before - hits * damage_value / hit poses (signed, at least 0);
+     outside scripted mode the defender's hit sprite is flashed into the
+     backdrop; on a hit (miss_flag 0) the shake restarts and the defender
+     is drawn as a HIT_FLASH_SILHOUETTE_COLOR silhouette for one sub-frame.
+     A frame's SFX is started when sfx_index is non-zero; a hit pose that
+     missed starts SFX 0 of the bank instead.
+     Every frame lasts hold_count sub-frames of one BIOS tick: the backdrop
+     is copied into the workspace with rows HIT_SHAKE_AREA_PITCH apart,
+     the attacker frame and the defender's current pose are drawn in the
+     order ANIM_FRAME_FLAG_LAYER_ORDER selects, the defender displaced by
+     shake_x / shake_y of the shake step (right and down for a TEAM_ENEMY
+     attacker, left and up otherwise; never vertically when the sheet has
+     a lead-in scene), and the window is copied to the screen. The shake
+     step starts at 5 and drops by one per sub-frame to 0. The defender's
+     pose advances after its own hold_count sub-frames and wraps after
+     the last frame. During the last hit pose, when it is an
+     ANIM_FRAME_KIND_IMPACT pose, each sub-frame sets palette entry 0 to
+     green (1, 0x20, 0) for 20 ms when the defender was poisoned, and to
+     white for 20 ms followed by 40 ms of black on a critical hit.
+  4. In scripted mode with the flag equal to 1 (the forced counter
+     attack) returns 1 as soon as the last hit pose has been played.
+  5. No further strike when the defender's HP is 0. Otherwise, before
+     the next strike of a sheet whose lead_in_scene is 1, clears the
+     workspace, draws the defender's frame 0 over the backdrop in the
+     other half and runs the zoom transition back to the attacker with
+     the "B" split background.
 
-  tutorial_mode_flag ([0x540FF]) != 0: forces the whole outcome block to zero (scripted demo).
+Returns the defender's HP after the last hit pose (0 = defeated); the
+caller only tests it for non-zero (0x28EA2). Two values are left as the
+original leaves them: in scripted mode the HP before the strike is never
+taken (0x294A0-0x294B1), so the drain starts from an unwritten frame slot
+(0x2973C) and writes the result to the defender; with no hit pose the
+returned HP is the unwritten slot (0x29C81).
 
-  RNG bonus: 3% chance (fd2_advance_rng_state() % 100 < 3) sets hit_count = 2.
-  If double_hit_flag on the first iteration: hit_count = 2.
-  (NB: the decompiler mis-attributes the modulo to defender_idx*0x50 via its EAX-tracking
-   bug; the disassembly does MOV EDX,EAX right after CALL fd2_advance_rng_state, so the
-   roll keys off the RNG return value.)
+shake_x / shake_y: the initial values are the 6 int32 each at 0x5255F
+({0,4,9,14,18,14}) and 0x52577 ({0,2,4,6,8,10}); the original copies both
+whole into the frame on entry (MOV ECX,6 + REP MOVSD, 0x293C8-0x293E4) and
+only reads the copies, indexed by the shake step 0..5 (0x2980F, 0x29AE3,
+0x29A4A). Both are signed pixel displacements: shake_x is added to or
+subtracted from the sprite address, shake_y is scaled by
+HIT_SHAKE_AREA_PITCH first.
 
-=== Charge-in sub-animation (attacker_figani[+1] != 0) ===
-
-  Restore from framebuffer, play the attacker approach frames, then the background zoom
-  transition. Branch on attacker.bTeam:
-    bTeam != 0 (player/ally attacker) -> fd2_animate_bg_zoom_transition_in   @ 0x29C90
-                                         (top-half composite at workspace+0x140)
-    bTeam == 0 (enemy attacker)       -> fd2_animate_bg_zoom_transition_out  @ 0x29DED
-                                         (bottom-half composite at workspace)
-
-=== Per-frame inner loop ===
-
-  For each frame entry in attacker_figani:
-    fd2_blit_rectangle restore from framebuffer (into workspace+0x3EA8).
-    fd2_blit_indexed_sprite of attacker frame + defender pose (from defender_figani),
-    the defender pose shaken by the x/y shake tables indexed by a shake counter that
-    resets to 5 on each landed hit and decays toward 0.
-    frame[+7] & 1 selects the attacker-vs-defender slash draw order.
-    If frame[+5] (SFX hook byte) != 0:
-      fd2_play_sfx_with_handle(sfx_bank, frame[+5], 1)  (on a miss, id forced to 0)
-    If frame[+4] == 1 (hit-marker):
-      Apply damage progressively: defender.wHP_current = HP_initial - hit_idx*damage/total_hits
-      fd2_flash_char_hit_sprite(framebuffer, defender_idx)  (skipped in scripted mode)
-
-=== Critical / poison palette flash ===
-
-  On the final hit frame (hit_count_so_far == total_hit_frames):
-    poison_applied -> outp 0x3C8/0x3C9 magenta (01,20,00), delay(0x14), then black.
-    crit_flag      -> outp 0x3C8/0x3C9 white (3F,3F,3F), delay(0x14), black,
-                      delay(0x28).
-  (VGA DAC index/data writes; no trailing delay after the poison black flush.)
-
-=== Loop tail ===
-
-  After the frame loop, if defender HP reached 0 force hit_count = 0. While hit_count stays
-  positive (and attacker_figani[+1] == 1) replay the attacker recoil + opposite-direction
-  zoom for the second strike; hit_count decrements one per do-loop iteration.
-
-=== Return ===
-
-  EAX = final defender.wHP_current after all hits applied (used by caller for "defender died
-  this cinematic" check). In scripted mode, once the flag is latched to 1 and the last hit
-  landed, returns 1 early.
-
-=== Globals touched ===
-
-[0x540FF]  tutorial_mode_flag / scripted_cinematic_mode  Gates randomness; non-zero forces scripted outcomes.
-[0x53A45]  runtime_char_array     Reads attacker.bTeam; writes defender.wHP_current progressively.
-[0x54107]  combat_cinematic_spotlight_bg_buf_ptr / [0x54103] split_bg_b_buf_ptr  Passed to the zoom transitions.
-[0x5255F]/[0x52577]  combat_hit_shake_x/y_offset_table  Per-subframe defender-sprite shake offsets.
-
-DAC ports 0x3C8/0x3C9: VGA palette index/data ports used for the crit/poison palette flash.
-
-System=battle (combat-hit cinematic execution; sole consumer of fd2_calculate_combat_hit_outcome).
+Args (cdecl, 8x on stack):
+  attacker_idx       -- runtime_char index of the attacker; its team picks
+                        the halves, the draw order and the shake direction
+  defender_idx       -- runtime_char index of the defender
+  attacker_sheet     -- the attacker's FIGANI.DAT attack pose sheet
+  defender_sheet     -- the defender's FIGANI.DAT idle pose sheet
+  workspace          -- linear address of the COMPOSITE_AREA_SIZE composite
+                        buffer
+  backdrop           -- linear address of the 320x200 background buffer
+                        (SCREEN_PITCH)
+  name_banner_sprite -- RLE image passed on to
+                        fd2_animate_bg_zoom_transition_out
+  sfx_bank           -- SFX bank of the attacker's sheet
+                        (fd2_play_sfx_with_handle)
 
 === 00029c90 [PLATE]
 fd2_animate_bg_zoom_transition_in(uint char_unit_id, uint char_sprite_idx, uint clear_buf, int workspace, int caster_figani) -> void  [__cdecl]
