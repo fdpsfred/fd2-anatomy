@@ -13121,66 +13121,45 @@ Row i has its top at y = 0x75 + i * MENU_LIST_ROW_HEIGHT:
     the same price fd2_run_revive_menu_main charges.
 
 === 00030c22 [PLATE]
-fd2_promote_members_select_loop(uint candidate_count, byte *candidate_idx_list) -> int  [__cdecl]
+fd2_revive_member_select_loop @ 0x30C22  (1 caller)
 
-Church-revive candidate selection loop -- sets up the panel, slides it down, runs the
-Up/Down navigation loop, returns whether the user committed. Exactly 1 caller:
-fd2_run_revive_menu_main @ 0x30E90 (the church-revive candidate picker). NOT shared with
-class promotion: the class-promotion menu fd2_run_class_promotion_menu_main @ 0x31385 uses
-a separate 3-arg fd2_promote_member_select_loop (singular) instead.
+Candidate picker of the church revive service. candidate_idx_list holds
+candidate_count runtime_char slot numbers, one byte each (the dead
+members collected by fd2_build_dead_chars_list_for_revive). Sole
+caller: fd2_run_revive_menu_main (call at 0x30E90), which treats
+MENU_SELECT_CANCELLED as leaving the service.
 
-Returns:
-  1   = user committed (Enter / Space)
-  -1  = user cancelled (Esc)
+Returns (enum menu_select_result):
+  MENU_SELECT_CONFIRMED  Enter or Space; the chosen list position is
+                         left in data_fd2_ui_menu_cursor_idx.
+  MENU_SELECT_CANCELLED  Esc.
 
-=== Setup ===
+Opening: allocates the three SCREEN_SIZE slide buffers, snapshots the
+screen into data_fd2_ui_slide_bg_snapshot_buf_ptr, copies it to
+data_fd2_ui_slide_composed_target_buf_ptr, resets the cursor and the
+scroll offset, publishes the list and its length in
+data_fd2_ui_menu_candidate_array_ptr / data_fd2_ui_menu_list_item_count,
+draws the panel sprite (atlas offset-table entry at +0x46) and the
+portrait row into the composed copy, and slides the panel in over six
+frames (frames 5 down to 0, top row frame * 13 + 0x70).
 
-  Allocate 3 x 64KB workspace buffers (shared with close fn 0x2D31B).
-  Snapshot framebuffer into slide_bg_snapshot, clone into slide_composed_target.
-  ui_menu_scroll_offset = 0; ui_menu_cursor_idx = 0
-  ui_menu_candidate_array_ptr @ [0x54143] = candidate_idx_list           // stash for re-render
-  ui_menu_visible_item_count @ [0x5413F] = candidate_count
+Loop: fd2_wait_input_with_chapter_dialog_blink(MENU_PANEL_PORTRAIT_ROW)
+returns the scancode. Up / Down move the cursor unless it is on the
+first / last candidate; the row shows MENU_PORTRAIT_ROW_VISIBLE_CELLS
+cells, so a cursor that leaves the visible cells scrolls the list one
+cell with the matching scroll animation. The row is then redrawn
+straight onto SCREEN_BASE. Other keys are ignored. The bound tests are
+signed (JGE 0x30D44, JLE 0x30D76, JL 0x30D8C).
 
-  fd2_dialog_sprite_blit_normal(slide_composed_target + 0x8C05,
-                                  ui_menu_screen_sprite_atlas + atlas[+0x46], 0x140)
-  fd2_render_promote_members_grid(candidate_count, slide_composed_target, 0, candidate_idx_list)
+The three slide buffers are not freed here; the caller's
+fd2_close_intro_dialog_with_slide_out slides the panel out with them
+and frees them. Unlike the class-promotion picker
+fd2_promote_member_select_loop, there is no target-class list.
 
-  // 6-frame slide-down reveal:
-  For frame_iter in 5..0 descending:
-    fd2_slide_panel_down_step(0x70 + frame_iter * 0xD, slide_anim_accumulator, slide_composed_target)
-
-=== Input loop ===
-
-  do:
-    scancode = fd2_wait_input_with_chapter_dialog_blink(2)   // mode 2 = grid + portrait blink
-    switch:
-      case 0x48 (Up):
-        if cursor != 0:
-          cursor -= 1
-          if cursor < scroll_offset: scroll_offset -= 1; animate_scroll_down
-          re-render fd2_render_promote_members_grid(candidate_count, 0xA0000, cursor, candidate_idx_list)
-
-      case 0x50 (Down):
-        if cursor != candidate_count - 1:
-          cursor += 1
-          if cursor - scroll_offset > 2: scroll_offset += 1; animate_scroll_up
-          re-render
-
-      case 0x1C (Enter) | 0x39 (Space):  return 1
-      case 0x01 (Esc):                    return -1
-
-  // Buffers are NOT freed here; cleanup is the caller's job via
-  // fd2_close_intro_dialog_with_slide_out @ 0x2D31B (shared 3-buffer state).
-
-=== Globals touched ===
-
-[0x53C57]  data_fd2_ui_menu_cursor_idx            Cursor 0..candidate_count-1.
-[0x5412F]  data_fd2_ui_menu_scroll_offset         3-item viewport top index (1-step scroll, not 2-step like shop).
-[0x53C5B/5F/63]  data_fd2_ui_slide_anim_accumulator / _bg_snapshot / _composed_target_buf_ptr  (3-buffer slide state).
-[0x54143]  data_fd2_ui_menu_candidate_array_ptr   Stashed candidate-idx list for re-render.
-[0x5413F]  data_fd2_ui_menu_visible_item_count    Stashed candidate count.
-
-System=ui_menu (church-revive candidate picker; 1-step Up/Down nav, 3-visible viewport).
+The original has no epilogue of its own: on leaving the loop it JMPs
+(0x30DBE) into the shared tail of fd2_load_chapter_shop_item_ids at
+0x2D3F8 (MOV EAX,ESI / POP EBP,EDI,ESI,EBX / RET), which is in another
+source file here, so this function returns normally.
 
 === 00030dc3 [PLATE]
 fd2_run_revive_menu_main(void) -> void  [__cdecl]
