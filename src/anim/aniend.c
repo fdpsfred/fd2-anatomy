@@ -433,267 +433,256 @@ void fd2_play_chapter_21_hidden_stage_unlock_cinematic(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_play_game_ending_cinematic @ 0x2BCE5  (2 callers)
+ * fd2_play_game_ending_cinematic @ 0x2BCE5
  *
- * Callers: fd2_chapter_27_end @ 0x250CC (BAD path — no sky key, 悠妮 alone
- *          game over, short ending) and fd2_chapter_30_end @ 0x25757 (GOOD
- *          path — final boss killed, full ending + 20-char credit roll).
+ * The game's ending cinematic: the ending title picture, the closing
+ * dialogs, the two characters walking toward each other, the final chapter-30
+ * farewell (fd2_play_final_chapter_30_ending), the staff roll of 20 scripted
+ * duels and the last ending picture.
  *
- * The whole branch structure pivots on current_chapter_id == 0x1A: the BAD
- * path takes the == 0x1A side of every dialog dispatch; the GOOD path takes
- * the else side and reaches the post-fd2_play_final_chapter_30_ending credit
- * roll (the BAD path's chapter_27_end never sets up the conditions to reach
- * here with a non-0x1A id... but the code itself runs the same tail either
- * way once invoked — faithfully reproduced).
+ * Callers: fd2_chapter_27_end (call at 0x2545D, the ending without 天空之鑰)
+ * and fd2_chapter_30_end (call at 0x25970). The three dialog blocks pick their
+ * pages and portraits by data_fd2_chapter_current_chapter_id == CH27
+ * (0x2BE44, 0x2BF1C, 0x2C080); everything else runs the same for both.
  *
- * Phases (see plate @ 0x2BCE5 for the full per-address breakdown):
- *   - copy the three 20-byte per-duel credit-roll tables to the stack
- *   - malloc a 320KB scroll workspace + a 64000-byte VGA backup
- *   - title frame (FDOTHER.DAT[0x36] frame 0), fade in, mid ANI seq 2
- *   - highlight frame 9 + fade-down, dialog dispatch 1
- *   - 3x full palette fade, sprite cycling 0x0C..0x6C, dialog dispatch 2
- *   - 0x28-iteration horizontal-scroll duel intro (var_14/var_18 offsets)
- *   - dialog dispatch 3
- *   - 200-iteration scroll with a trailing palette fade-out (rows >0x87)
- *   - fd2_play_final_chapter_30_ending()
- *   - BGM transition image (FDOTHER.DAT[0x3C]), credits BGM
- *   - 20-char credit roll: per duel, derive runtime_char[0]/[1] team+portrait
- *     from the top/bottom tables (TEAM_PLAYER if id < UNIT_ENEMY_ID_BASE, else TEAM_ENEMY) and the
- *     scripted-cinematic mode from the scripted table, run a scripted duel,
- *     then show the credit sprite frame and fade
- *   - final ending image (FDOTHER.DAT[0x3B])
+ * Steps:
+ *   - Draw frame 0 of the FDOTHER_ENDING_SPRITES sheet into a 64000-byte copy
+ *     of the screen (title_frame), fade to black, show it and fade in, then
+ *     play ANI_GAME_ENDING.
+ *   - Flash the palette to white, draw frame 9 on the screen and step the
+ *     added brightness from VGA_DAC_COMPONENT_MAX down to 0.
+ *   - First dialog block; three more brightness sweeps; frames 0xC..0x6C
+ *     drawn one after another; second dialog block.
+ *   - 0x28 frames of two characters walking toward each other in the
+ *     composite area, a 640-byte-pitch buffer whose middle 320 columns are
+ *     shown: frames 1..4 start at byte 0x122 and move left 4 bytes a frame
+ *     for the first 0x19 frames and 2 afterwards; frames 5..8 start at byte
+ *     0x50 and move right 2 bytes a frame.
+ *   - Third dialog block, then 200 frames of the two characters in place
+ *     (the composite area now used with the screen pitch) while the palette
+ *     darkens by one step a frame after frame 0x87.
+ *   - fd2_play_final_chapter_30_ending, the staff-roll intro picture with
+ *     BGM_TRACK_TITLE, and the staff roll: for each of the 20 entries put the
+ *     two portraits in runtime_char[0] and [1] (TEAM_PLAYER below
+ *     UNIT_ENEMY_ID_BASE, TEAM_ENEMY otherwise), set the scripted duel mode,
+ *     play the duel, then show the entry's FDOTHER_ENDING_CREDITS_SPRITES
+ *     frame with the FDOTHER_ENDING_CREDITS_PALETTE palette.
+ *   - The final ending picture, faded in.
  *
- * Resource handles in the credit roll, exactly as the machine code uses them
- * (note these run opposite to the obvious name->index reading): res_3a =
- * FDOTHER.DAT[0x3A] is the sprite atlas passed to fd2_blit_indexed_sprite,
- * while res_39 = FDOTHER.DAT[0x39] is assigned to the VGA palette-data global
- * (and is the one freed after the loop); res_3a is intentionally leaked, as
- * in the original. The EBP-saved data_fd2_vga_palette_data_ptr is restored at
- * the top of every credit-roll iteration (and once after the loop).
+ * The three 20-byte local arrays are the staff-roll entries; their initial
+ * values are the data at 0x525DC, 0x525F0 and 0x52604, copied to the frame
+ * with REP MOVSD on entry (0x2BD16-0x2BD42).
  *
- * data_fd2_vga_palette_data_ptr is the 0x53A65 global; the decompiler tracks
- * it as a stale local in places, but every such site is this palette-data
- * global.
+ * fd2_load_dat_resource frees its second argument before loading. The
+ * staff-roll intro picture and the credit palette are loaded with
+ * credit_sprites and credit_palette while both still hold their initial 0
+ * (0x2C1C0, 0x2C236); the intro picture is freed by the credit-sprite load
+ * (0x2C222) and the credit sprites by the final-picture load (0x2C359).
+ * Never freed: title_frame (allocated at 0x2BD58) and the
+ * FDOTHER_ENDING_SPRITES sheet (loaded at 0x2BD7F).
  * ---------------------------------------------------------------- */
 void fd2_play_game_ending_cinematic(void)
 {
-    uint8 *workspace;          /* 320KB scroll/compose workspace               */
-    void  *vga_backup;         /* 64000-byte snapshot of the title frame       */
-    uint8 *sheet;              /* FDOTHER.DAT[0x36] character-endings atlas     */
-    uint32 res_3a;             /* FDOTHER.DAT[0x3A] — credit-roll blit atlas    */
-    uint32 res_39;             /* FDOTHER.DAT[0x39] — assigned to palette ptr   */
-    uint32 res_3b;             /* FDOTHER.DAT[0x3B] — final ending image        */
-    uint32 res_3c;             /* FDOTHER.DAT[0x3C] — BGM-transition image      */
-    uint32 saved_palette_ptr;  /* EBP — saved data_fd2_vga_palette_data_ptr     */
-    uint8  top_tbl[20];        /* top-half portrait ids per duel                */
-    uint8  bottom_tbl[20];     /* bottom-half portrait ids per duel             */
-    uint8  scripted_tbl[20];   /* scripted_cinematic mode per duel              */
-    uint32 v;                  /* palette brightness sweep                      */
-    uint32 brightness_sub;     /* 200-loop fade-out accumulator                 */
-    uint32 sprite_idx;
-    uint32 portrait_id;
-    uint32 page_idx;
-    int32  off_down;           /* var_14 — descending sprite x offset           */
-    int32  off_up;             /* var_18 — ascending sprite x offset            */
-    int    i;
-    int    k;
+    int32   leftward_x  = 0x122;    /* composite-area byte offset of the walker in frames 1..4 */
+    int32   rightward_x = 0x50;     /* composite-area byte offset of the walker in frames 5..8 */
+    uint32  credit_sprites = 0;     /* FDOTHER_ENDING_CREDITS_SPRITES */
+    uint32  credit_palette = 0;     /* FDOTHER_ENDING_CREDITS_PALETTE */
+    /* staff roll: portrait of runtime_char[0] per entry */
+    uint8   top_form[20] = {
+        0x33, 0x6E, 0x13, 0x69, 0x36, 0x75, 0x1E, 0x7B, 0x27, 0x7F,
+        0x40, 0x51, 0x34, 0x7D, 0x1A, 0x73, 0x29, 0x5B, 0x1F, 0x7E
+    };
+    /* staff roll: portrait of runtime_char[1] per entry */
+    uint8   bottom_form[20] = {
+        0x67, 0x14, 0x53, 0x1C, 0x7C, 0x26, 0x5D, 0x22, 0x70, 0x2C,
+        0x56, 0x35, 0x50, 0x37, 0x78, 0x24, 0x6A, 0x3C, 0x7A, 0x32
+    };
+    /* staff roll: data_fd2_battle_scripted_cinematic_mode_or_terrain_idx per entry */
+    uint8   duel_mode[20] = {
+        0x04, 0x03, 0x33, 0x0E, 0x19, 0x12, 0x28, 0x35, 0x16, 0x18,
+        0x1C, 0x11, 0x1E, 0x1F, 0x32, 0x21, 0x22, 0x34, 0x24, 0x2F
+    };
+    uint8  *composite;              /* COMPOSITE_AREA_SIZE bytes                */
+    uint8  *title_frame;            /* SCREEN_SIZE-byte copy of the title frame */
+    uint32  sheet;                  /* FDOTHER_ENDING_SPRITES                   */
+    uint32  picture;                /* the staff-roll intro and final pictures  */
+    vga_dac_color *saved_palette;
+    /* one variable for the sweep count and the darkening amount: the original
+       keeps both in EDI (0x2BE9C, 0x2C0BF); two variables put them on the stack */
+    int     count;
+    int     i;
 
-    /* copy the three 20-byte per-duel tables to the stack */
-    for (k = 0; k < 20; k++) {
-        top_tbl[k] = data_fd2_chapter_ending_credit_roll_top_portrait_id_table[k];
-    }
-    for (k = 0; k < 20; k++) {
-        bottom_tbl[k] = data_fd2_chapter_ending_credit_roll_bottom_portrait_id_table[k];
-    }
-    for (k = 0; k < 20; k++) {
-        scripted_tbl[k] = data_fd2_chapter_ending_credit_roll_scripted_outcome_table[k];
-    }
+    composite   = (uint8 *)malloc(COMPOSITE_AREA_SIZE);
+    title_frame = (uint8 *)malloc(SCREEN_SIZE);
+    memset(title_frame, 0, SCREEN_SIZE);
 
-    off_down = 0x122;
-    off_up   = 0x50;
-
-    workspace  = (uint8 *)malloc(COMPOSITE_AREA_SIZE);
-    vga_backup = malloc(SCREEN_SIZE);
-    memset(vga_backup, 0, SCREEN_SIZE);
-
-    /* title frame, fade out/in, mid ANI */
-    sheet = (uint8 *)fd2_load_dat_resource(
+    /* title frame, fade in, ANI */
+    sheet = fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdother_dat, 0, FDOTHER_ENDING_SPRITES);
-    fd2_blit_indexed_sprite((uint32)sheet, 0, (int)vga_backup, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+    fd2_blit_indexed_sprite(sheet, 0, (uint32)title_frame, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
     fd2_play_palette_fade_to_black();
-    memmove((void *)SCREEN_BASE, vga_backup, SCREEN_SIZE);
+    memmove((void *)SCREEN_BASE, title_frame, SCREEN_SIZE);
     fd2_play_palette_fade_in();
     delay(1000);
     fd2_play_ani_file_animation_sequence(ANI_GAME_ENDING, 100, 0);
 
-    /* highlight frame 9 + fade-down */
+    /* white flash, frame 9, brightness back down */
     fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, VGA_DAC_COMPONENT_MAX);
-    memmove((void *)SCREEN_BASE, vga_backup, SCREEN_SIZE);
-    fd2_blit_indexed_sprite((uint32)sheet, 9, SCREEN_BASE, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
-    for (v = VGA_DAC_COMPONENT_MAX; (int)v >= 0; v--) {
-        fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, v);
+    memmove((void *)SCREEN_BASE, title_frame, SCREEN_SIZE);
+    fd2_blit_indexed_sprite(sheet, 9, SCREEN_BASE, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+    for (i = VGA_DAC_COMPONENT_MAX; i >= 0; i--) {
+        fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, i);
         delay(4);
     }
     delay(2000);
 
-    /* dialog dispatch 1 */
+    /* first dialog block: (portrait, page) */
     if (data_fd2_chapter_current_chapter_id == CH27) {
-        page_idx = 0x11;
-        portrait_id   = CHAR_ARES;
+        fd2_show_portrait_dialog_with_input(CHAR_ARES, 0x11);
     } else {
         fd2_show_portrait_dialog_with_input(CHAR_LORNA_HOLY_KNIGHT, 2);
         fd2_show_portrait_dialog_with_input(CHAR_JONAH, 3);
         fd2_show_portrait_dialog_with_input(CHAR_SAINT_KOLAS, 4);
         fd2_show_portrait_dialog_with_input(UNIT_THUNDER_DRAGON, 5);
-        page_idx = 6;
-        portrait_id   = CHAR_SOL_SWORD_MASTER;
+        fd2_show_portrait_dialog_with_input(CHAR_SOL_SWORD_MASTER, 6);
     }
-    fd2_show_portrait_dialog_with_input(portrait_id, page_idx);
     delay(500);
 
-    /* 3x full palette fade + 200ms hold */
-    for (i = 0; i < 3; i++) {
-        for (v = VGA_DAC_COMPONENT_MAX; (int)v >= 0; v--) {
-            fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, v);
+    /* three brightness sweeps */
+    for (count = 0; count < 3; count++) {
+        for (i = VGA_DAC_COMPONENT_MAX; i >= 0; i--) {
+            fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, i);
             delay(4);
         }
         delay(200);
     }
 
-    /* sprite cycling 0x0C..0x6C */
-    for (sprite_idx = 0xC; (int)sprite_idx < 0x6D; sprite_idx++) {
-        fd2_blit_indexed_sprite((uint32)sheet, sprite_idx, SCREEN_BASE, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+    /* frames 0xC..0x6C */
+    for (i = 0xC; i < 0x6D; i++) {
+        fd2_blit_indexed_sprite(sheet, i, SCREEN_BASE, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
         delay(0x14);
     }
-    memmove((void *)SCREEN_BASE, vga_backup, SCREEN_SIZE);
+    memmove((void *)SCREEN_BASE, title_frame, SCREEN_SIZE);
 
-    /* dialog dispatch 2 */
+    /* second dialog block */
     if (data_fd2_chapter_current_chapter_id == CH27) {
         fd2_show_portrait_dialog_with_input(CHAR_JONAH, 0x12);
         fd2_show_portrait_dialog_with_input(CHAR_SYLPHA, 0x13);
-        page_idx = 0x14;
-        portrait_id   = CHAR_SAINT_KOLAS;
+        fd2_show_portrait_dialog_with_input(CHAR_SAINT_KOLAS, 0x14);
     } else {
-        page_idx = 7;
-        portrait_id   = CHAR_BECKWITH_SNIPER;
+        fd2_show_portrait_dialog_with_input(CHAR_BECKWITH_SNIPER, 7);
     }
-    fd2_show_portrait_dialog_with_input(portrait_id, page_idx);
     delay(2000);
 
-    /* 0x28-iteration horizontal-scroll duel intro */
+    /* the two characters walk toward each other */
     for (i = 0; i < 0x28; i++) {
-        fd2_blit_rectangle((uint32)workspace + PIXEL_ADDR(0, COMPOSITE_AREA_PITCH, SCREEN_WIDTH / 2, 0), COMPOSITE_AREA_PITCH, (uint32)vga_backup,
-                           SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
-        fd2_blit_indexed_sprite((uint32)sheet, i % 4 + 1,
-                                off_down + (int)workspace, COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
-        fd2_blit_indexed_sprite((uint32)sheet, i % 4 + 5,
-                                off_up + (int)workspace, COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
-        off_up = off_up + 2;
+        fd2_blit_rectangle((uint32)composite + PIXEL_ADDR(0, COMPOSITE_AREA_PITCH, SCREEN_WIDTH / 2, 0), COMPOSITE_AREA_PITCH,
+                           (uint32)title_frame, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
+        fd2_blit_indexed_sprite(sheet, i % 4 + 1, leftward_x + (uint32)composite, COMPOSITE_AREA_PITCH,
+                                RLE_PALETTE_OP_PASSTHROUGH);
+        fd2_blit_indexed_sprite(sheet, i % 4 + 5, rightward_x + (uint32)composite, COMPOSITE_AREA_PITCH,
+                                RLE_PALETTE_OP_PASSTHROUGH);
+        rightward_x += 2;
+        leftward_x -= 2;
         if (i < 0x19) {
-            off_down = off_down - 4;
-        } else {
-            off_down = off_down - 2;
+            leftward_x -= 2;
         }
         delay(0x14);
-        fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)workspace + PIXEL_ADDR(0, COMPOSITE_AREA_PITCH, SCREEN_WIDTH / 2, 0),
+        fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)composite + PIXEL_ADDR(0, COMPOSITE_AREA_PITCH, SCREEN_WIDTH / 2, 0),
                            COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
     }
 
-    memmove(workspace, vga_backup, SCREEN_SIZE);
-    fd2_blit_indexed_sprite((uint32)sheet, 1, (int)workspace, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
-    fd2_blit_indexed_sprite((uint32)sheet, 5, (int)workspace, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
-    fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)workspace, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
+    memmove(composite, title_frame, SCREEN_SIZE);
+    fd2_blit_indexed_sprite(sheet, 1, (uint32)composite, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+    fd2_blit_indexed_sprite(sheet, 5, (uint32)composite, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+    fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)composite, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
 
-    /* dialog dispatch 3 */
+    /* third dialog block */
     if (data_fd2_chapter_current_chapter_id == CH27) {
         fd2_show_portrait_dialog_with_input(CHAR_SOL_SWORD_MASTER, 0x15);
         fd2_show_portrait_dialog_with_input(CHAR_ARES_HOLY_KNIGHT, 0x16);
-        page_idx = 0x17;
-        portrait_id   = CHAR_SOL_SWORD_MASTER;
+        fd2_show_portrait_dialog_with_input(CHAR_SOL_SWORD_MASTER, 0x17);
     } else {
         fd2_show_portrait_dialog_with_input(CHAR_SOL_SWORD_MASTER, 8);
-        page_idx = 9;
-        portrait_id   = CHAR_ARES_HOLY_KNIGHT;
+        fd2_show_portrait_dialog_with_input(CHAR_ARES_HOLY_KNIGHT, 9);
     }
-    fd2_show_portrait_dialog_with_input(portrait_id, page_idx);
 
-    /* 200-iteration scroll with trailing palette fade-out (rows > 0x87) */
-    brightness_sub = 0;
+    /* 200 frames in place; darken one step a frame after frame 0x87 */
+    count = 0;
     for (i = 0; i < 200; i++) {
-        memmove(workspace, vga_backup, SCREEN_SIZE);
-        fd2_blit_indexed_sprite((uint32)sheet, i % 4 + 1, (int)workspace, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
-        fd2_blit_indexed_sprite((uint32)sheet, i % 4 + 5, (int)workspace, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+        memmove(composite, title_frame, SCREEN_SIZE);
+        fd2_blit_indexed_sprite(sheet, i % 4 + 1, (uint32)composite, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+        fd2_blit_indexed_sprite(sheet, i % 4 + 5, (uint32)composite, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
         delay(0x14);
-        fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)workspace, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
+        fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)composite, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
         if (i > 0x87) {
-            brightness_sub = brightness_sub + 1;
+            count++;
         }
-        fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, brightness_sub);
+        fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, count);
     }
 
-    free(workspace);
+    free(composite);
     memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
 
     fd2_play_final_chapter_30_ending();
 
+    /* staff-roll intro picture and music */
     memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
     fd2_set_bgm_track_with_fade(BGM_TRACK_STOP, 1);
     fd2_wait_n_bios_ticks(0x32);
-    res_3c = fd2_load_dat_resource(
-        (uint32)data_fd2_string_resource_filename_fdother_dat, 0, FDOTHER_ENDING_CREDITS_INTRO_IMAGE);
-    fd2_rle_blit_sprite(res_3c, 0, 0, SCREEN_BASE, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+    picture = fd2_load_dat_resource(
+        (uint32)data_fd2_string_resource_filename_fdother_dat, credit_sprites, FDOTHER_ENDING_CREDITS_INTRO_IMAGE);
+    fd2_rle_blit_sprite(picture, 0, 0, SCREEN_BASE, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
     fd2_play_palette_fade_in();
     fd2_set_bgm_track_with_fade(BGM_TRACK_TITLE, BGM_LOOP_FOREVER);
     fd2_wait_n_bios_ticks(0x50);
     fd2_play_palette_fade_to_black();
     memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
 
-    res_3a = fd2_load_dat_resource(
-        (uint32)data_fd2_string_resource_filename_fdother_dat, res_3c, FDOTHER_ENDING_CREDITS_SPRITES);
-    /* the 0x39 load's buf arg is the still-zero res_39 slot, not res_3a
-       (matches the machine code's [ESP+0x40]==0 at this point) */
-    res_39 = fd2_load_dat_resource(
-        (uint32)data_fd2_string_resource_filename_fdother_dat, 0, FDOTHER_ENDING_CREDITS_PALETTE);
+    credit_sprites = fd2_load_dat_resource(
+        (uint32)data_fd2_string_resource_filename_fdother_dat, picture, FDOTHER_ENDING_CREDITS_SPRITES);
+    credit_palette = fd2_load_dat_resource(
+        (uint32)data_fd2_string_resource_filename_fdother_dat, credit_palette, FDOTHER_ENDING_CREDITS_PALETTE);
 
-    /* 20-char credit roll (good ending only reaches the post-final tail) */
-    saved_palette_ptr = (uint32)data_fd2_vga_palette_data_ptr;
-    for (v = 0; (int)v < (int)sizeof(data_fd2_chapter_ending_credit_roll_top_portrait_id_table); v++) {
-        data_fd2_vga_palette_data_ptr = (vga_dac_color *)saved_palette_ptr;
+    /* staff roll */
+    saved_palette = data_fd2_vga_palette_data_ptr;
+    for (i = 0; i < (int)sizeof(top_form); i++) {
+        data_fd2_vga_palette_data_ptr = saved_palette;
 
-        if (top_tbl[v] < (int)UNIT_ENEMY_ID_BASE) {
-            data_fd2_battle_runtime_char_array_ptr->team = TEAM_PLAYER;
+        if (top_form[i] < UNIT_ENEMY_ID_BASE) {
+            data_fd2_battle_runtime_char_array_ptr[0].team = TEAM_PLAYER;
         } else {
-            data_fd2_battle_runtime_char_array_ptr->team = TEAM_ENEMY;
+            data_fd2_battle_runtime_char_array_ptr[0].team = TEAM_ENEMY;
         }
-        data_fd2_battle_runtime_char_array_ptr->form_id = top_tbl[v];
+        data_fd2_battle_runtime_char_array_ptr[0].form_id = top_form[i];
 
-        if (bottom_tbl[v] < (int)UNIT_ENEMY_ID_BASE) {
+        if (bottom_form[i] < UNIT_ENEMY_ID_BASE) {
             data_fd2_battle_runtime_char_array_ptr[1].team = TEAM_PLAYER;
         } else {
             data_fd2_battle_runtime_char_array_ptr[1].team = TEAM_ENEMY;
         }
-        data_fd2_battle_runtime_char_array_ptr[1].form_id = bottom_tbl[v];
+        data_fd2_battle_runtime_char_array_ptr[1].form_id = bottom_form[i];
 
-        data_fd2_battle_scripted_cinematic_mode_or_terrain_idx = scripted_tbl[v];
+        data_fd2_battle_scripted_cinematic_mode_or_terrain_idx = duel_mode[i];
         fd2_play_full_combat_cinematic(0, 1);
 
-        data_fd2_vga_palette_data_ptr = (vga_dac_color *)res_39;
+        data_fd2_vga_palette_data_ptr = (vga_dac_color *)credit_palette;
         fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, 0);
         fd2_wait_n_bios_ticks(0x14);
-        fd2_blit_indexed_sprite(res_3a, v, SCREEN_BASE, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+        fd2_blit_indexed_sprite(credit_sprites, i, SCREEN_BASE, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
         fd2_wait_n_bios_ticks(0x4E);
         fd2_play_palette_fade_to_black();
         memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
     }
-    data_fd2_vga_palette_data_ptr = (vga_dac_color *)saved_palette_ptr;
+    data_fd2_vga_palette_data_ptr = saved_palette;
 
-    free((void *)res_39);
+    free((void *)credit_palette);
     fd2_wait_n_bios_ticks(0x32);
-    res_3b = fd2_load_dat_resource(
-        (uint32)data_fd2_string_resource_filename_fdother_dat, res_3a, FDOTHER_ENDING_FINAL_IMAGE);
-    fd2_rle_blit_sprite(res_3b, 0, 0, SCREEN_BASE, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+    picture = fd2_load_dat_resource(
+        (uint32)data_fd2_string_resource_filename_fdother_dat, credit_sprites, FDOTHER_ENDING_FINAL_IMAGE);
+    fd2_rle_blit_sprite(picture, 0, 0, SCREEN_BASE, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
     fd2_play_palette_fade_in();
-    free((void *)res_3b);
+    free((void *)picture);
 }
 
 
