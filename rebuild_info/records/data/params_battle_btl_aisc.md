@@ -33,14 +33,10 @@ followups.tsv 沒有任何一則。已 commit 的設計紀錄中指名本單位�
 
 ## 套用
 
-1. src/include/battle.h：把
-   `void fd2_ai_score_item_use(uint32 char_idx, uint32 mode);`
-   改成
-   `void fd2_ai_score_item_use(uint32 char_idx, uint32 team);`（不加 `/* enum team */`，理由見「## 型別、長度、邊界與依據」）
-2. src/battle/btl_aisc.c `fd2_ai_score_item_use` 的定義：把
-   `void fd2_ai_score_item_use(uint32 caster_idx, uint32 ctx_flag)`
-   改成
-   `void fd2_ai_score_item_use(uint32 caster_idx, uint32 team)`（同樣不加 `/* enum team */`），
+1. src/include/battle.h `fd2_ai_score_item_use` 的原型：第 2 個參數名 `mode` 改成 `team`，原型是
+   `int fd2_ai_score_item_use(uint32 caster_idx, uint32 team);`（不加 `/* enum team */`，理由見「## 型別、長度、邊界與依據」；回傳 0，0x15876 `XOR EAX,EAX`，沒有道具時經 0x156F0 `TEST EAX,EAX`／0x156F2 `JZ 0x00015878` 以 EAX = 0 返回）
+2. src/battle/btl_aisc.c `fd2_ai_score_item_use` 的定義：第 2 個參數名 `ctx_flag` 改成 `team`，定義是
+   `int fd2_ai_score_item_use(uint32 caster_idx, uint32 team)`（同樣不加 `/* enum team */`），
    並把函式內唯一使用處 `if (ctx_flag == 0) {` 改成 `if (team == TEAM_ENEMY) {`（0x15849 的比較；這是 I:00015849 的比較值，與 0x1D922 同一個隊伍值，寫成同一個常數）。函式內沒有其他 `ctx_flag`。
 3. src/battle/btl_ai.c `fd2_enemy_turn_phase_team0`：把 `fd2_ai_score_item_use(i, 0);` 改成 `fd2_ai_score_item_use(i, TEAM_ENEMY);`（0x1D922；檔中只有這一處 `fd2_ai_score_item_use(i, 0)`）。
 4. 法術編號 8 筆不改（退給 consts_spell_id）。

@@ -39,7 +39,7 @@
 
 本單位的 followups.tsv 沒有項目。以單位名稱 rest_gfx_blitspr 與本單位候選的 key、位址搜尋已提交紀錄的「交出的事項」，有下列各項：
 
-1. param_malloc（0x4E96F-0x4E992、0x15E9E）：兩處 malloc 的 8 寫 `sizeof(saved_screen_block_header)`——成立，讀過 0x15ECA-0x15ED4、0x15F42-0x15F4C 與 0x4E973-0x4E992，已採用（I:00015ed0:1、I:00015f48:1）。同一項建議把 fd2_save_screen_block_to_buffer 的 `out_buf`、fd2_restore_screen_block_from_buffer 的 `saved_block`、fd2_cleanup_dialog_sprite_buffer 的第 1 個參數與 fd2_blit_indexed_sprite_with_alloc 的回傳改成 `saved_screen_block_header *`：版面上成立（0x15EEC 把 malloc 的回傳以第 1 個參數交給 0x4E96F，0x15F07 回傳同一個指標），但 src/ 有約 30 處呼叫要跟著改，本單位不改簽章，交給逐函式改寫（「交出的事項」）。
+1. param_malloc（0x4E96F-0x4E992、0x15E9E）：兩處 malloc 的 8 寫 `sizeof(saved_screen_block_header)`——成立，讀過 0x15ECA-0x15ED4、0x15F42-0x15F4C 與 0x4E973-0x4E992，已採用（I:00015ed0:1、I:00015f48:1）。同一項建議把 fd2_save_screen_block_to_buffer 的 `out_buf`、fd2_restore_screen_block_from_buffer 的 `saved_block`、fd2_cleanup_dialog_sprite_buffer 的第 1 個參數與 fd2_blit_indexed_sprite_with_alloc 的回傳改成 `saved_screen_block_header *`：版面上成立（0x15EEC 把 malloc 的回傳以第 1 個參數交給 0x4E96F，0x15F07 回傳同一個指標）。src/ 中 fd2_blit_indexed_sprite_with_alloc 的回傳是 `saved_screen_block_header *`（0x15ED4 malloc、0x15EEC 交給 0x4E96F、0x15F07 `MOV EAX,ESI` 回傳），fd2_cleanup_dialog_sprite_buffer 的第 1 個參數是 `saved_screen_block_header *saved_block`（0x15E84 推給 0x4E92C、0x15E90 推給 free）；fd2_save_screen_block_to_buffer 的 `out_buf` 與 fd2_restore_screen_block_from_buffer 的 `saved_block` 是 `uint32`，本單位不改簽章，交給逐函式改寫（「交出的事項」）。
 2. param_memmove（0x2D642、0x2D65B、0x2D65F）：來源每列推進 6 寫 `MONEY_DIGIT_WIDTH`、列數 9 寫 `MONEY_DIGIT_HEIGHT`、0x2D642 的 × 6 也寫 `MONEY_DIGIT_WIDTH`——成立，讀過 0x2D636-0x2D662，三筆都採用。標頭「sprite stride within row」的說法不精確——成立，sprite_idx 是寬 6 的直條中的起始列（0x2D642 列號 × 列距 6），改寫標頭註解（「套用」第 5 項）。
 3. params_gfx_blitspr（0x4EB99）：4 byte 是背景資源的 uint16 寬、uint16 高檔頭，應與 I:0002d63f:1 一起寫成本單位定的標頭大小——成立，讀過 0x4EB96-0x4EBBB 與 0x2D63C-0x2D647，兩筆都寫 `sizeof(image_header)`。
 4. base_work_area_geometry（0x4E91E）：0xC0 是對話像素串流格式的常數，退回本單位——成立，寫 `RUN_PIXEL_LITERAL_MAX`（設計第 3 項）。
@@ -54,7 +54,7 @@
 
 ## 交出的事項
 
-- 給逐函式改寫（fd2_save_screen_block_to_buffer、fd2_restore_screen_block_from_buffer、fd2_cleanup_dialog_sprite_buffer、fd2_blit_indexed_sprite_with_alloc 的改寫者）：這四個函式傳遞的備份緩衝區都是 `saved_screen_block_header` 開頭的區塊（0x15ED4-0x15EED、0x15F07、0x4E973-0x4E992、0x4E930-0x4E946），參數與回傳可改成 `saved_screen_block_header *`；繪製函式的 `sprite_hdr`、`rle_stream`、`sprite_mask`、`src_buf` 參數（0x4E9C2、0x4E9FF、0x4EAEA、0x4E44E、0x4E643、0x4E589、0x4E862、0x4E8B6、0x4E8E8、0x4EB96）都指向 `image_header` 開頭的圖像，可改成 `image_header *`。本單位只在函式內轉型，不改簽章。
+- 給逐函式改寫（fd2_save_screen_block_to_buffer、fd2_restore_screen_block_from_buffer 的改寫者）：這兩個函式傳遞的備份緩衝區是 `saved_screen_block_header` 開頭的區塊（0x4E973-0x4E992、0x4E930-0x4E946），`out_buf`、`saved_block` 參數可改成 `saved_screen_block_header *`，與 src/ 中 fd2_blit_indexed_sprite_with_alloc 的回傳（0x15ED4-0x15EED、0x15F07）、fd2_cleanup_dialog_sprite_buffer 的第 1 個參數（0x15E84、0x15E90）一致；繪製函式的 `sprite_hdr`、`rle_stream`、`sprite_mask`、`src_buf` 參數（0x4E9C2、0x4E9FF、0x4EAEA、0x4E44E、0x4E643、0x4E589、0x4E862、0x4E8B6、0x4E8E8、0x4EB96）都指向 `image_header` 開頭的圖像，可改成 `image_header *`。本單位只在函式內轉型，不改簽章。
 - 給知識庫翻新（`resource_info/chinese_glyph_encoding.md` 與說明字形繪製的文件）：fd2_blit_glyph_1bpp_with_outline 永遠不畫字形編號 10（字模表的「A」），只填背景（0x4EA70-0x4EA9E）；FDTXT.DAT 的一般文字頁沒有使用代碼 10（只有第 0 筆第 0 頁的字形清單有），所以遊戲中看不到這個「A」以外的差別。
 
 ## 套用

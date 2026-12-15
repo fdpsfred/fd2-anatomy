@@ -25,7 +25,7 @@ groups.tsv 各組成員的第 1 階段說明都是「出場群組值 N」，只�
 - 群組值是 FDFIELD.DAT 各章出場資料中 +0x15 byte 的編號，意義依章而定（第 27 章的群組 3 與第 28 章的群組 3 是不同的角色），沒有跨章共通的具名集合；呼叫處的函式名稱已寫明章節與事件。
 - 另外兩處呼叫推入的是算出來的值，不是封閉的符號集合：`fd2_chapter_event_handler_34__ch23_portrait_cutscene`（0x352FD）與經 0x35310 `MOVZX EAX,AL`／0x35313 `PUSH EAX` 進 0x35318 的那次呼叫，都以回合數 [0x53BEF] 減 0xE 再乘 2（第二次再加 1）算出群組值（0x352EC-0x352F8、0x35305-0x35313）；`fd2_chapter_event_handler_4a__ch29_dyn_turn_event`（0x35C4A）也不是立即數。這幾處不是本單位的候選。
 
-callee 與 wrapper 在 src/ 的參數名 `portrait_set_id`、`chapter_id` 與 0x3583C-0x35842 的用途不符，改名屬於逐函式改寫，交給第 36 張（見「## 交出的事項」）。
+兩個函式在 src/ 的這個參數都叫 `spawn_group`、型別 `uint32`：`fd2_cinematic_chapter_portrait_dump_with_white_flash` 的第 3 個參數只取低 byte 轉推（0x3583C `MOVZX EAX,byte ptr [ESP+0xc]`，src/ 寫成 `(uint8)spawn_group`），`fd2_load_chapter_portraits_and_dump_tmp` 以 0x10B5B `MOV EDI,dword ptr [ESP+0x10]` 讀進 EDI，與 0x10BE4 讀出的出場紀錄 +0x15 做相等比較（0x10BE8 `CMP EAX,EDI`、0x10BEA `JNZ`）。
 
 ## 型別、長度、邊界與依據
 
@@ -39,11 +39,11 @@ followups.tsv 沒有任何一則。已 commit 的設計紀錄的「## 交出的�
 
 ## 重大翻案
 
-- src/ 把 `fd2_cinematic_chapter_portrait_dump_with_white_flash` 的第 3 個參數叫「頭像組編號」（`portrait_set_id`），其實它是「出場群組」：callee 只把它的低 byte 交給 `fd2_load_chapter_portraits_and_dump_tmp`，用來挑出出場紀錄 +0x15 等於這個數字的角色（0x3583C-0x35842、0x10BE4-0x10BEA）。
+- `fd2_cinematic_chapter_portrait_dump_with_white_flash` 的第 3 個參數不是頭像組編號，而是「出場群組」（src/ 叫 `spawn_group`）：callee 只把它的低 byte 交給 `fd2_load_chapter_portraits_and_dump_tmp`，用來挑出出場紀錄 +0x15 等於這個數字的角色（0x3583C-0x35842、0x10BE4-0x10BEA）。
 
 ## 交出的事項
 
-- 給第 36 張（逐函式改寫）：`src/field/chevt2.c` 的 `fd2_cinematic_chapter_portrait_dump_with_white_flash`（0x35822）參數 `portrait_set_id` 與標頭 267、287 行的 portrait set 說法，改成出場群組（spawn group）；依據 0x3583C-0x35842、0x10BE4-0x10BEA。標頭 271-278 行已由 `param_fd2_load_chapter_portraits_and_dump_tmp` 交給同一張票。
+- 給第 36 張（逐函式改寫）：`src/field/chevt2.c` 的 `fd2_cinematic_chapter_portrait_dump_with_white_flash`（0x35822）的第 3 個參數是出場群組（spawn group），src/ 的參數名是 `spawn_group`，函式標頭也以出場群組說明；依據 0x3583C-0x35842、0x10BE4-0x10BEA。
 
 ## 套用
 

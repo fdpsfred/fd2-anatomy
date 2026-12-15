@@ -26,7 +26,7 @@ fd2_execute_summon_spell_cast 在法術編號 0x21（風妖精，`SYLPH`）的�
 
 ## 型別、長度、邊界與依據
 
-- 本單位只新增一個 enum 常數，不改任何儲存型別、不加 `/* enum */` 註記。0x285DC 是 `PUSH imm32`（0x320 放不進 imm8），交給 `uint32 heal_base`；值是正數，被呼叫者 0x1C95C、0x1C971、0x1C980 的有號 `IDIV`／`IMUL` 不受號性影響。enum 常數換掉字面 `800` 後 Watcom 9.5a 產生同一個立即數，FD2.EXE 不變。
+- 本單位只新增一個 enum 常數，不改任何儲存型別、不加 `/* enum */` 註記。0x285DC 是 `PUSH imm32`（0x320 放不進 imm8），交給 fd2_cast_group_hp_heal_spell 的 `int base_heal`（0x211DE `PUSH dword ptr [ESP+0x20]` 原樣轉給 0x1C916，0x1C947 讀出後經 0x1C959 `SAR EDX,0x1f` 以有號 `IDIV` 運算）；值是正數，被呼叫者 0x1C95C、0x1C971、0x1C980 的有號 `IDIV`／`IMUL` 不受號性影響。enum 常數換掉字面 `800` 後 Watcom 9.5a 產生同一個立即數，FD2.EXE 不變。
 - `enum summon_spell_rule` 只有一個成員 0x320，ghidra_apply.py 依 header 建立；沒有參數、欄位或全域宣告成這個 enum，所以不涉及 Ghidra 端 enum 大小與參數大小的對應。
 
 ## 後續事項

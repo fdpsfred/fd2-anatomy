@@ -66,7 +66,7 @@ followups.tsv 沒有分派給本單位的後續事項。已 commit 的設計紀�
 - 給第 36 張（逐函式改寫，`src/anim/anisummn.c`）：`fd2_tick_summon_anim_variant_c_5slot_radial` 第 1397 行 `else if (i != 5)`（0x271DF `CMP EBX,0x5`／0x271E2 JZ）的條件永遠成立（EBX 只有 0～4，0x27224），改寫時確認原版是否只是 `else`，保留指令一致為前提。依據：000271df, 00027224
 - 給第 36 張：`fd2_tick_summon_spell_setup_pre_animation_8slot` 與三張表 `data_fd2_battle_summon_spell_8slot_*`（src/ 依第 16 則詞彙補充請求改成這個函式的區域陣列 `back_layer`、`x_off`、`row_mul` 的初值，名稱只留在 Ghidra 標籤）名稱中的「8slot」與實際不符：函式畫 7 個槽、表各 7 項（0x261C4、0x26202、0x2627F `CMP EBX,0x7`），只有命中段開始的錯開寫 8 個計數（0x261E5）。改名要同步 Ghidra，由函式改寫或編排者決定。依據：000261c4, 000261e5
 - 給 object2_00052539（未 commit，0x52539 `data_fd2_animation_summon_variant_e_16slot_sprite_base_table`）：這張表以槽號索引（0x27557 `MOVZX EDX,byte ptr [ESP+EBX*1+0xc]`，EBX 是 0～15 的槽號），長度 16 就是本單位新增的 `SUMMON_VARIANT_E_SLOT_COUNT`；宣告的 `[16]`（`src/include/anim.h` 與定義處）可改成這個常數。本單位不改那兩行，以免與該單位的套用重疊。此全域已由第 19 則刪除、改成 `fd2_tick_summon_anim_variant_e_16slot` 的區域陣列 `sprite_base` 的初值。依據：00027557, 000274f0
-- 給第 36 張：`fd2_tick_sprite_animation_step` 的第 2 個參數 `p_tick` 是畫格已保持的呼叫次數（0x26780-0x2678D，與 `anim_frame.hold_count` 比較），名稱可改成 `p_hold_ticks` 一類；本單位紀錄寫的是現名 `*p_tick`。依據：00026780, 0002678d
+- 給第 36 張：`fd2_tick_sprite_animation_step` 的第 2 個參數是畫格已保持的呼叫次數（0x26780 `INC byte ptr [EBX]`、0x26782 `MOVZX EDX,byte ptr [EBX]` 與 `anim_frame.hold_count` 比較、0x2678D `MOV byte ptr [EBX],0x0`），宣告成 `uint8 *p_hold_ticks`。依據：00026780, 00026782, 0002678d
 
 ## 套用
 

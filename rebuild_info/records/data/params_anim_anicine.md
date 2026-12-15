@@ -38,7 +38,7 @@
 ## 交出的事項
 
 - 給 `consts_spell_id`：`fd2_play_figani_animation_loop` 中拿 `spell_id`（ESI，0x2B66A 讀入）比較的 14 筆法術編號，本單位退回。0x2B690 的 8、0x2B695 的 0x20、0x2B69A 的 0x21 相等時把轉換表索引改成 0x13（0x2B69F）；0x2B6A9 `CMP ESI,0x3`／`JG` 與 0x2B6AE `CMP ESI,0x23`／`JNZ` 決定索引 0xF（0x2B6B3），其中 0x2B6AE 只在 ESI 有號 ≤ 3 時執行，不可能等於 0x23，條件恆假（痕跡候選）；0x2B70A 的 0x18 與 0x2B70F `JLE`／0x2B714 `JGE` 夾出的 0x1C～0x1E 決定是否播姿勢音效；0x2B766 `JL` 的 0xA 與 0x2B76B `JL` 的 0x20 決定是否畫施法背景（0～9 與 ≥ 0x20 畫）；0x2B7E0／0x2B977 `JL` 的 0xA 與 0x2B7E5／0x2B97C `JNZ` 的 0x1C 決定是否畫被包夾的角色。依據：0002b66a, 0002b690-0002b6b3, 0002b70a-0002b717, 0002b766-0002b76e, 0002b7e0-0002b7e8, 0002b977-0002b97f。
-- 給 `consts_spell_id`：`fd2_animate_spell_hit_cinematic` 中拿第 8 個參數（EDI，0x2BA37 讀入；呼叫端 0x2B02C 推入 `fd2_play_spell_cast_sequence` 的 `spell_id`，0x2A6D1）比較的 7 與 3（0x2BB27、0x2BB2C、0x2BC37、0x2BC3C），相等時切換抖動、背景上移 0 或 1 列複製（0x2BB57、0x2BC67），本單位退回。src/anim/anicine.c 中這個參數叫 `spell_type_idx`，改名為 `spell_id` 可在逐函式改寫時處理。依據：0002ba37, 0002b02c, 0002a6d1, 0002bb27-0002bb2f, 0002bc37-0002bc3f。
+- 給 `consts_spell_id`：`fd2_animate_spell_hit_cinematic` 中拿第 8 個參數（EDI，0x2BA37 讀入；呼叫端 0x2B02C 推入 `fd2_play_spell_cast_sequence` 的 `spell_id`，0x2A6D1）比較的 7 與 3（0x2BB27、0x2BB2C、0x2BC37、0x2BC3C），相等時切換抖動、背景上移 0 或 1 列複製（0x2BB57、0x2BC67），本單位退回。src/anim/anicine.c 中這個參數是 `uint32 /* enum spell_id */ spell_id`（0x2BA37 `MOV EDI,dword ptr [ESP+0x3c]` 讀 4 byte）。依據：0002ba37, 0002b02c, 0002a6d1, 0002bb27-0002bb2f, 0002bc37-0002bc3f。
 
 ## 套用
 
@@ -74,7 +74,7 @@ enum figani_pose_anim_op {
    - 字面值 `0xffffffff`／`0xFFFFFFFF` 改成 `RLE_PALETTE_OP_PASSTHROUGH`：`src/anim/anispell.c` 第 672、709、778、807、817 行；`src/anim/aniend.c` 第 853、906 行。共 7 處。
    - 行號若已移動，以「`fd2_step_figani_pose_animation(` 呼叫的第 2 個引數是字面值 `0` 或 `0xffffffff`／`0xFFFFFFFF`」定位，數量必須是 4 與 7。src/spell/spellcin.c 第 1238 行以變數 `palette_color_or_neg1` 傳入的呼叫，以及同檔第 1090、1250 行的 `palette_color_or_neg1 = 0xffffffff;` 不在本單位改。
 7. `src/anim/aniend.c` `fd2_title_attract_and_main_menu`：第 194 行 `img_b = 99;` 改成 `img_b = FDOTHER_ATTRACT_ANI_PALETTE;`；第 195 行 `img_a = 100;` 改成 `img_a = FDOTHER_ATTRACT_OPENING_IMAGE;`；第 199 行 `img_b = 0x4C;` 改成 `img_b = FDOTHER_TITLE_SPLASH_PALETTE;`；第 200 行 `img_a = 0x4B;` 改成 `img_a = FDOTHER_ATTRACT_CLOSING_IMAGE;`。
-8. 原型不動（`fd2_step_figani_pose_animation(uint32 figani_data, uint32 palette_op, uint32 dst_buf, uint32 dst_stride)`、`fd2_display_cinematic_image_with_fade`）。tests/ 沒有引用這些字面值的 src/ 寫法，不需修改。
+8. 原型不動（`fd2_step_figani_pose_animation(anim_sheet *pose_sheet, uint32 palette_op, uint32 dst_buf, int32 dst_stride)`：第 1 個參數在 0x2B9AC 載入 EBX，0x2B9E4、0x2BA12 讀它的位移表與 `frame_count`；第 4 個參數在 0x2B9C4 原樣推給 `fd2_blit_indexed_sprite` 的 `int32 dst_stride`；`fd2_display_cinematic_image_with_fade`）。tests/ 沒有引用這些字面值的 src/ 寫法，不需修改。
 9. 建置後 FD2.EXE 應與套用前逐 byte 相同（`apply.py gate` 應為 identical）。
 
 Ghidra：`ghidra_apply.py` 依 header 在 `/fd2/anim` 建立 `figani_pose_anim_op`，並依 `rsrc.h` 更新 `/fd2/rsrc` 的 `fdother_resource`；沒有標籤、全域或函式簽章要改。

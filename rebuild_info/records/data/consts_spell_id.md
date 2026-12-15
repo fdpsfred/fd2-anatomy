@@ -23,20 +23,20 @@
 | 0x1F 空槽 | 名稱頁空白（對照表） |
 | 0x20–0x23 召喚 | 0x2A7B3 `CMP EBP,0x20`／JL：不小於 0x20 的走 fd2_execute_summon_spell_cast；該函式 0x2836F `SUB AL,0x20` 得召喚索引 |
 
-範圍的分界值一律寫成分界上的那個法術編號（例如 `< SPELL_HEAL` 就是攻擊法術、`> SPELL_PARALYZE` 就是劍技以後），不另開分界列舉：每個分界值本身都是編號空間中的一個法術，比較寫成「與哪個法術比」最能對照 asm，而 Ghidra 的參數沒有註明本列舉，分界列舉也不會顯示在反編譯結果中。0x1F 只當劍技段的上界（`< SPELL_UNUSED_1F`，0x2B714）。
+範圍的分界值一律寫成分界上的那個法術編號（例如 `< SPELL_HEAL` 就是攻擊法術、`> SPELL_PARALYZE` 就是劍技以後），不另開分界列舉：每個分界值本身都是編號空間中的一個法術，比較寫成「與哪個法術比」最能對照 asm，分界列舉也不會顯示在反編譯結果中。0x1F 只當劍技段的上界（`< SPELL_UNUSED_1F`，0x2B714）。
 
 ### 各組的讀法（全部 130 筆讀過 asm）
 
 - **呼叫參數**：推入 `fd2_execute_offensive_targeted_spell`（0x21218、0x2135D、0x21376、0x2138F、0x214A6）、`fd2_execute_offensive_full_screen_flash_spell`（0x213A8、0x2145B、0x21474、0x2148D）、`fd2_cast_earthquake_spell_with_screen_shake`（0x21539、0x21893、0x21AD2）、`fd2_execute_variant_b_heal_cast`（0x21B09、0x21BC9、0x2214C、0x22183）、`fd2_deduct_caster_mp`（0x214D9、0x221A5、0x226FE、0x22843、0x22974、0x22C23）、`fd2_calc_magic_damage`（0x214E7）、`fd2_animate_spell_impact_per_target`（0x20DC4、0x211BC、0x214CB、0x2273A、0x2287F、0x229B0、0x22C33）、`fd2_animate_status_effect_overlay_flicker`（0x20DDD、0x211CC、0x22750、0x22895、0x229C6、0x22C43、0x253F6）、`fd2_apply_item_stat_modifier_with_anim`（0x20D57、0x20D84、0x20D9E、0x20ED5、0x20EF2、0x20F2D）、`fd2_cast_status_cure_spell`（0x20D05、0x20D4E）、`fd2_apply_status_effect_with_anim`（0x22A99、0x22BDA）、`fd2_cast_status_inflict_spell_wrapper`（0x22BF5、0x22CD3、0x22E55）、`fd2_cast_status_inflict_spell`（0x20E7E、0x2865E、0x28680、0x286A2）與 `fd2_apply_attack_spell_damage`（0x28586）的法術編號參數，全是 `PUSH imm8`。被呼叫端都把這個參數當法術編號：`fd2_deduct_caster_mp` 0x1CA94 推入 0x4E516 取法術效果表項，`fd2_calc_magic_damage` 0x1C797 同樣推入 0x4E516，`fd2_animate_spell_impact_per_target` 0x1C4DD 讀入 EBP 後索引 0x1C647／0x1C650 的每法術音效表並在 0x1C6B0-0x1C723 比較，`fd2_apply_item_stat_modifier_with_anim` 0x21092-0x210B3 把第 7 個參數原樣傳給 0x1C4CC 與 0x1C2DA 的第 2 個參數。
-- **`fd2_apply_item_stat_modifier_with_anim` 的第 7 個參數**：src/ 叫 `anim_idx`，實際是法術編號：提升 HP 上限、MP 上限的道具借用治療術的演出（0x20ED5、0x20EF2 推 0xD），提升移動力的借用風行術（0x20F2D 推 0x13），AP、DP、DX 提升借用魔刃術、魔鎧術、風行術（0x20D57、0x20D84、0x20D9E）。所以寫 `SPELL_HEAL` 等。
-- **`fd2_animate_status_effect_overlay_flicker` 的第 2 個參數**：src/ 叫 `status_kind`，每個呼叫端傳的都是同時傳給法術命中動畫的法術編號（params_anim_anicombt.md 的結論，0x20DC4/0x20DDD、0x2273A/0x22750、0x2287F/0x22895、0x229B0/0x229C6、0x22C33/0x22C43 成對出現）；fd2_chapter_27_end 0x253F6 推 0x13 是借用風行術的閃爍色。寫 `SPELL_` 常數。
+- **`fd2_apply_item_stat_modifier_with_anim` 的第 7 個參數**：`uint32 spell_id`，是法術編號（0x21096、0x210AB 以 `PUSH dword ptr [ESP+0x28]` 原樣推給兩個法術演出函式）：提升 HP 上限、MP 上限的道具借用治療術的演出（0x20ED5、0x20EF2 推 0xD），提升移動力的借用風行術（0x20F2D 推 0x13），AP、DP、DX 提升借用魔刃術、魔鎧術、風行術（0x20D57、0x20D84、0x20D9E）。所以寫 `SPELL_HEAL` 等。
+- **`fd2_animate_status_effect_overlay_flicker` 的第 2 個參數**：`uint32 /* enum spell_id */ spell_id`（0x1C2EB `MOV EBP,dword ptr [ESP+0x40]` 讀入，0x1C34B 當顏色表的索引），每個呼叫端傳的都是同時傳給法術命中動畫的法術編號（params_anim_anicombt.md 的結論，0x20DC4/0x20DDD、0x2273A/0x22750、0x2287F/0x22895、0x229B0/0x229C6、0x22C33/0x22C43 成對出現）；fd2_chapter_27_end 0x253F6 推 0x13 是借用風行術的閃爍色。寫 `SPELL_` 常數。
 - **扣 MP 的法術**：fd2_cast_spell_11_ap_boost 0x226FE 推的是 0x12（魔鎧術），不是自己的 0x11；asm 就是如此（0x226FE `PUSH 0x12`、0x22704 `CALL 0x1CA89`），src/ 的函式註解已寫明，所以寫 `SPELL_MAGIC_ARMOR`。
 - **比較**：`fd2_animate_spell_impact_per_target` 的 EBP（0x1C4DD `MOV EBP,[ESP+0x8c]`，第 2 個參數）、`fd2_calc_magic_damage` 的 [ESP+0x88]（第 2 個參數）、`fd2_score_spell_candidate` 的 [ESP+0x24]（第 1 個參數）、`fd2_execute_special_attack_skill` 的 [ESP+0xe4]（0x276FA `SUB ESP,0xcc` 之後的第 2 個參數）、`fd2_execute_summon_spell_cast` 的 [ESP+0x50]（0x27FD7 `SUB ESP,0x38` 之後的第 2 個參數）、`fd2_play_spell_cast_sequence` 的 EBP（0x2A6D1 `MOV EBP,[ESP+0x148]`）、`fd2_play_figani_animation_loop` 的 ESI（0x2B66A `MOV ESI,[ESP+0x38]`）、`fd2_animate_spell_hit_cinematic` 的 EDI（0x2BA37，第 8 個參數，呼叫端 0x2B02C 推入 fd2_play_spell_cast_sequence 的 EBP）、`fd2_spell_selection_menu_main` 由 0x1D19F／0x1D295／0x1D300／0x1D40C 以 MOVZX 從選單清單讀出的法術編號、`data_fd2_battle_ai_best_spell_id`（0x14FC8、0x153DE）。每一處的值都是與法術編號比較的法術編號或範圍分界。
 - **召喚索引**：0x2836F `SUB AL,0x20` 把法術編號減掉第一個召喚法術熾天使的編號，得到 0～3 的召喚索引（0x283E8-0x283F9 以它索引三張堆疊上的表），寫 `spell_id - SPELL_SERAPH`。
 
 ## 型別、長度、邊界與依據
 
-- `enum spell_id` 是整數常數，依 src_conventions.md 寫成 enum 常數；值域 0x00–0x23。本設計不在任何儲存（欄位、全域、參數、回傳）上加 `/* enum spell_id */`，版面與 Ghidra 的參數型別都不變；Ghidra 端的 enum 由 `ghidra_apply.py` 依 header 建立（取放得下的最小大小）。
+- `enum spell_id` 是整數常數，依 src_conventions.md 寫成 enum 常數；值域 0x00–0x23。法術編號參數在堆疊上佔 4 byte，被呼叫端以 dword 讀取（例如 0x1C2EB `MOV EBP,dword ptr [ESP+0x40]`、0x1C4DD `MOV EBP,dword ptr [ESP+0x8c]`、0x2BA37 `MOV EDI,dword ptr [ESP+0x3c]`）。src/ 中 `fd2_animate_spell_impact_per_target`、`fd2_animate_status_effect_overlay_flicker`、`fd2_animate_spell_hit_cinematic`、`fd2_execute_variant_b_heal_cast`、`fd2_execute_offensive_targeted_spell`、`fd2_execute_offensive_targeted_spell_variant_b`、`fd2_execute_offensive_full_screen_flash_spell`、`fd2_apply_status_effect_with_anim`、`fd2_cast_status_inflict_spell_wrapper`、`fd2_apply_attack_spell_damage`、`fd2_cast_status_cure_spell` 的 `spell_id` 宣告成 `uint32 /* enum spell_id */`；其餘法術編號參數（例如 `fd2_apply_item_stat_modifier_with_anim`、`fd2_deduct_caster_mp`、`fd2_calc_magic_damage`、`fd2_score_spell_candidate`、`fd2_play_figani_animation_loop`）與全域 `data_fd2_battle_ai_best_spell_id`（`int32`）不帶這個註解。Ghidra 端的 enum 由 `ghidra_apply.py` 依 header 建立。
 - **有號的關係比較**：原版是有號跳躍的關係比較（JL、JLE、JG、JGE）的地方，src/ 把法術編號以 `(int)`／`(int32)` 轉成有號，常數寫成 `(int)SPELL_…`，常數的 `(int)` 不影響指令（src_conventions.md「enum 常數在兩種用法要寫成 `(int)常數`」）：0x1C7C6、0x1C7D0、0x14FC8、0x153DE、0x15BA0、0x15BE1、0x15C21、0x15CB0、0x2A7B3、0x2A7E0、0x2A81F、0x2B6A9、0x2B70F、0x2B714、0x2B766、0x2B76B、0x2B7E0、0x2B977。src/spell/spellsel.c 第 479 行的 `spell_id` 是 `uint32`，`spell_id < SPELL_DEATH_CURSE`、`spell_id > SPELL_PARALYZE` 是無號比較，常數不加轉型。等值比較與函式引數也不加轉型。
 - src/anim/anicine.c 第 1129 行的 `((int32)spell_id > 31)` 在原版是 0x2B76B `CMP ESI,0x20`／`JL`（不小於 0x20 才畫施法背景，候選值 0x20 熾天使），改寫成 `((int32)spell_id >= (int)SPELL_SERAPH)`；若 gate 不是 identical，改用 `((int32)spell_id > (int)SPELL_SERAPH - 1)`（與 HEAD 的 `> 31` 完全同一運算式）。
 - 恆假的條件照原樣保留：0x2B6AE `CMP ESI,0x23`（只在 ESI ≤ 3 時執行，params_anim_anicine 已記為痕跡候選）、0x1D2A0 的 `JZ`（spellsel.c 第 430 行的 `|| spell_id == 0x17`，rest_spell_spellsel 已記）。
@@ -54,7 +54,7 @@ followups.tsv 沒有任何一則。
 4. object2_000514ca.md（0x1D414 的 9、0x1D41E 的 0x1B）：成立，寫 `SPELL_DEATH_CURSE`、`SPELL_PARALYZE`。同一紀錄給「consts_spell_id（或擁有法術數常數的單位）」的三張閃光色表長度 36：成立（見「型別、長度、邊界與依據」），本單位在 anim.h 改用 `SPELL_COUNT`，並為此 include `table.h`（套用第 2 項）。
 5. object2_000521b3.md（fd2_play_spell_cast_sequence 的比較與兩個呼叫者的分流條件）：成立，全部在本單位候選中，寫法見「## 決定」。
 6. object2_00053a81.md（法術編號的分界退回）：0x14FC8 的 0xB 與 0x153DE 的 0xA 是 `data_fd2_battle_ai_best_spell_id` 的有號比較（`JGE`），寫 `(int)SPELL_EARTHQUAKE`、`(int)SPELL_STONE_BREAK`。
-7. params_anim_anicine.md（fd2_play_figani_animation_loop 14 筆、fd2_animate_spell_hit_cinematic 4 筆）：成立，寫法見「## 決定」；0x2B6AE 恆假照原樣保留。參數名 `spell_type_idx` 的改名該紀錄已交給逐函式改寫。
+7. params_anim_anicine.md（fd2_play_figani_animation_loop 14 筆、fd2_animate_spell_hit_cinematic 4 筆）：成立，寫法見「## 決定」；0x2B6AE 恆假照原樣保留。`fd2_animate_spell_hit_cinematic` 的第 8 個參數是 `uint32 /* enum spell_id */ spell_id`（0x2BA37 `MOV EDI,dword ptr [ESP+0x3c]`）。
 8. params_anim_anicombt.md（24 筆）：成立。
 9. params_anim_anispell.md（13 筆）：成立。
 10. params_battle_battle.md（9 筆）：成立；0x226FE 推的是魔鎧術 0x12，寫 `SPELL_MAGIC_ARMOR`。
@@ -69,7 +69,7 @@ followups.tsv 沒有任何一則。
 ## 重大翻案
 
 - src/battle/battle.c `fd2_calc_magic_damage` 標頭說「Status spells (id 10-12) check immunity first」，其實 0x0A～0x0C 是碎岩術、地震術、裂地術三個攻擊法術，不是狀態法術；只有這三個在擲命中前先查目標是不是飛行單位（0x1C7C6-0x1C7EB）。
-- `fd2_apply_item_stat_modifier_with_anim` 的最後一個參數（src/ 叫 `anim_idx`）是法術編號：提升能力的道具借用法術的演出，HP／MP 上限借治療術、移動力借風行術（0x20ED5、0x20EF2、0x20F2D、0x21092-0x210B3）。
+- `fd2_apply_item_stat_modifier_with_anim` 的最後一個參數 `spell_id` 是法術編號：提升能力的道具借用法術的演出，HP／MP 上限借治療術、移動力借風行術（0x20ED5、0x20EF2、0x20F2D、0x21092-0x210B3）。
 
 ## 交出的事項
 

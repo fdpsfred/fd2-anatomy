@@ -34,7 +34,7 @@ fd2_read_tile_attribute_at_pos（0x12E38）在 0x12E46 把第 3 個參數載入 
 
 +4～+7 是整筆 `tile_attribute` 的複本，所以以內嵌的 `tile_attribute` 欄位宣告，不攤成 4 個 byte 欄位。呼叫者讀回的位置與意義與這個版面相符：+0 當 `data_fd2_battle_scene_tile_gfx_ptr` 位移表的索引（0x1ADA5），+4 測位元 0x60（0x1229E、0x13A64、0x190DD），+5 是地形類別、索引地形修正表（0x2A07B、0x2A0C0、0x1EDA2、0x143EC），+6 是戰鬥動畫背景（0x28BAD）。
 
-函式的參數維持 `uint32`：約 20 個呼叫點（11 個 .c 檔）都傳 `(uint32)` 轉型的 `uint8[8]` 區域陣列，屬於其他單位與逐函式改寫；本設計只在函式內以 `((tile_info *)out_buf)->欄位` 寫入，呼叫端的改寫交給第 36 張（見「交出的事項」）。
+函式的第 3 個參數宣告成 `tile_info *info`：0x12E46 `MOV EDX,dword ptr [ESP+0x14]` 載入後，0x12E76、0x12E79 以 word、0x12E90-0x12EA2 以 byte 經 EDX 寫入上表的欄位。約 20 個呼叫點（11 個 .c 檔）傳入 `tile_info` 區域變數的位址，或轉型成 `tile_info *` 的 8 byte 區域陣列。
 
 ### 3. 新常數（battle.h）
 

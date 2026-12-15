@@ -37,7 +37,7 @@ enum spell_list_highlight {
 
 ## 交出的事項
 
-- 給 rest_spell_spellsel：`src/include/spell.h` 的原型 `void fd2_draw_spell_selection_list(uint32 char_idx, uint32 spell_idx, uint32 overlay_buffer);` 的參數名與 `src/spell/spellsel.c` 的定義（`caster_idx`、`highlighted_idx`、`render_buf`）不一致；第 2 個參數不是法術 ID 也不是法術索引，而是選取格索引（0x1CFDC 與格索引 ESI 比較），改寫該檔時把原型參數名對齊定義。本單位不改原型。依據：0001cfdc, 0001cfe0
+- 給 rest_spell_spellsel：`fd2_draw_spell_selection_list` 的原型（`src/include/spell.h`）與定義（`src/spell/spellsel.c`）都是 `void fd2_draw_spell_selection_list(uint32 caster_idx, uint32 highlighted_idx, uint32 render_buf)`；第 2 個參數 `highlighted_idx` 不是法術 ID 也不是法術索引，而是選取格索引（0x1CFDC `CMP ESI,dword ptr [ESP+0x3c]` 與格索引 ESI 比較）。依據：0001cfdc, 0001cfe0
 
 ## 套用
 

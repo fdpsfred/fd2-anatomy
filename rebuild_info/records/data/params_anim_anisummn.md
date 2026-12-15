@@ -36,15 +36,15 @@
 
 同一個參數與 0 的比較（0x26571、0x26806、0x26A31、0x26C5B、0x26EB9、0x2730C、0x274DA、0x275E5，都是 `TEST EAX,EAX`，沒有立即數，不是候選紀錄）在 src/ 寫成 `state_code == 0`；同一個參數同一個 enum，套用時一併改成 `CAST_PHASE_OPEN_BEGIN`，避免同一函式中一半具名一半字面。`fd2_tick_summon_spell_setup_pre_animation_8slot` 不處理 0（0x261CE 直接比 3）。
 
-第 5 個參數依 object2_000521b3 的交出事項與 `rebuild_info/src_conventions.md`「`/* enum X */` 的位置」在 src/ 定義與 header 原型註明 `/* enum spell_cast_phase */`。
+第 5 個參數依 object2_000521b3 的交出事項與 `rebuild_info/src_conventions.md`「`/* enum X */` 的位置」在 src/ 定義與 header 原型註明 `/* enum spell_cast_phase */`；宣告成 `uint8 phase` 的四個函式不註明（見下一節）。
 
 ## 型別、長度、邊界與依據
 
 - 第 5 個參數的寬度依 asm 有兩面：呼叫端的堆疊槽是 4 byte，callee 只讀其中的低 byte。
   - 呼叫端：fd2_play_spell_cast_sequence 的十處呼叫都以 `PUSH imm`（0x2AC0F `PUSH 0x0`、0x2AC78 `PUSH 0x2`、0x2ACFD `PUSH 0x1`、0x2ADA3 `PUSH 0x4`、0x2AE97／0x2AF77 `PUSH 0x5`、0x2B0A3 `PUSH 0x3`、0x2B150 `PUSH 0x6`、0x2B1A0 `PUSH 0x8`、0x2B225 `PUSH 0x7`）推入一個 dword，經 `CALL dword ptr [EAX*0x4 + 0x523b9]` 呼叫後以 `ADD ESP,0x14` 清掉五個 dword（例如 0x2AC2C、0x2B0BF），所以參數占入口 +0x14 起的 4 byte 槽。
   - callee：九個函式讀這個參數的 21 處全是 `MOVZX EAX,byte ptr [ESP+..]`（「設計」第一張表的讀參數欄，逐處讀過：0x261C9、0x2656C、0x265F0、0x26618、0x2665D、0x266C3、0x26801、0x26A2C、0x26C56、0x26EB4、0x2705A、0x2706E、0x270B8、0x270E6、0x27145、0x27154、0x271C1、0x271CD、0x27307、0x274D5、0x275E0），沒有任何 dword 讀取，也沒有寫入。
-- src/ 的型別維持 `uint32`（4 byte）：處理函式表的元素型別是五個 `uint32` 參數（`src/include/anim.h` 的 `data_fd2_battle_spell_cast_cinematic_phase_handler_table`），與呼叫端推入的 dword 槽一致；值域 0～8，`uint32` 與只讀低 byte 的比較結果相同。改成 `uint8` 會改變 src/ 的 codegen，不在本設計範圍（見「## 交出的事項」）。例外：`fd2_tick_summon_anim_variant_e_16slot` 的第 5 個參數在逐函式改寫時宣告成 `uint8 phase`（定義與原型），不加 `/* enum spell_cast_phase */`（寬度與這個 enum 註明的 `uint32` 不同，依 `src_conventions.md` 改在函式標頭說明）：以 `uint32` 加 `(uint8)` 轉型比較時行為相同，但重建版把第 3 個參數而不是第 4 個參數放進 EBP，宣告成 `uint8` 後與原版 0x274C1、0x27550-0x27553 的暫存器配置相同、全函式指令逐條相同。比較值仍寫 `CAST_PHASE_*`。
-- enum 大小與 Ghidra 的參數：依 ADR 0002，Ghidra 的參數宣告成與 src/ 整數同大小的 enum，所以 `/fd2/anim/spell_cast_phase` 改成 4 byte，九個函式的第 5 個參數改成這個 4 byte 的 enum，storage 從 `Stack[0x14]:1` 變成 `Stack[0x14]:4`，正是呼叫端推入的 dword 槽，不與其他參數重疊（第 4 個參數是 `Stack[0x10]:4`）。Ghidra 現在九個函式都是 `__cdecl`，第 5 個參數名 `state_code`、storage `Stack[0x14]:1`，型別 `fd2_tick_summon_anim_variant_c_5slot_radial` 是 `byte`、其餘八個是 `char`（get_function_variables 逐個讀過）。
+- src/ 的型別維持 `uint32`（4 byte）：處理函式表的元素型別是五個 `uint32` 參數（`src/include/anim.h` 的 `data_fd2_battle_spell_cast_cinematic_phase_handler_table`），與呼叫端推入的 dword 槽一致；值域 0～8，`uint32` 與只讀低 byte 的比較結果相同。改成 `uint8` 會改變 src/ 的 codegen，不在本設計範圍（見「## 交出的事項」）。例外：`fd2_tick_summon_spell_setup_pre_animation_8slot`（0x261C9 `MOVZX EAX,byte ptr [ESP+0x68]`）、`fd2_tick_summon_spell_animation_state`（0x2656C、0x265F0、0x26618、0x2665D、0x266C3 `MOVZX EAX,byte ptr [ESP+0x28]`）、`fd2_tick_summon_anim_variant_a_6slot`（0x26A2C `MOVZX EAX,byte ptr [ESP+0x50]`）、`fd2_tick_summon_anim_variant_e_16slot`（0x274D5 `MOVZX EAX,byte ptr [ESP+0x34]`）四個函式的第 5 個參數宣告成 `uint8 phase`（定義與原型），不加 `/* enum spell_cast_phase */`（寬度與這個 enum 註明的 `uint32` 不同，依 `src_conventions.md` 改在函式標頭說明）。其中 `fd2_tick_summon_anim_variant_e_16slot` 以 `uint32` 加 `(uint8)` 轉型比較時行為相同，但重建版把第 3 個參數而不是第 4 個參數放進 EBP，宣告成 `uint8` 後與原版 0x274C1、0x27550-0x27553 的暫存器配置相同、全函式指令逐條相同。比較值仍寫 `CAST_PHASE_*`。
+- enum 大小與 Ghidra 的參數：依 ADR 0002，Ghidra 的參數宣告成與 src/ 整數同大小的 enum，所以 `/fd2/anim/spell_cast_phase` 是 4 byte，src/ 宣告成 `uint32` 的五個函式的第 5 個參數是這個 4 byte 的 enum，storage `Stack[0x14]:4`，正是呼叫端推入的 dword 槽，不與其他參數重疊（第 4 個參數是 `Stack[0x10]:4`）：`fd2_tick_summon_spell_main_animation_state`、`fd2_tick_summon_anim_variant_c_5slot_radial`、`fd2_tick_summon_spell_minor_animation_state` 是 `spell_cast_phase state_code`，`fd2_tick_summon_anim_variant_b_6slot`、`fd2_tick_summon_anim_variant_d_3slot` 是 `spell_cast_phase phase`。宣告成 `uint8 phase` 的四個函式在 Ghidra 是 `uchar phase`、storage `Stack[0x14]:1`（get_function_variables 逐個讀過）。
 - `ghidra_apply.py` 不做的兩件事都列在「### 手動」：enum 的定義在 header 中沒有變動，腳本不會改它的大小；腳本也不把參數改成不同大小的型別（1 byte → 4 byte 會以「parameter #4 state_code: char/byte is 1 bytes, enum:spell_cast_phase:4 is 4」拒絕）。手動做完後腳本的 signature 操作比對到型別已相同，是空操作。
 - 常數值不變（enum 常數的值與原字面值相同），比較指令仍是 `CMP EAX,imm8`；`TEST EAX,EAX` 對應的 `== 0` 換成值 0 的常數也不變。FD2.EXE 應逐 byte 不變。
 - 邊界：值域 0～8；各函式對 9 以上或沒有處理的值回傳 0（例如 0x26ACE 跳 0x26BF3、0x27117 跳 0x270F7、0x2766B 跳 0x276E9）。
@@ -61,8 +61,8 @@ followups.tsv 沒有分派給本單位的後續事項。已 commit 的設計紀�
 
 ## 交出的事項
 
-- 給 params_gfx_rndscene 與編排者（`enum spell_cast_phase` 的儲存寬度）：本單位以 `uint32` 註明九個處理函式的第 5 個參數，並把 Ghidra 的 `/fd2/anim/spell_cast_phase` 改成 4 byte。處理函式表第 1 項 `fd2_render_summon_aura_sprite_ring`（0x262EF，第 5 個參數在 0x2635D、0x26383 與 3、4 比較）在 src/ 的參數型別是 `char state_code`（`src/include/gfx.h`、src/gfx/rndscene.c）；若該單位以 `char` 註明同一個 enum，ghidra_apply.py 會報「annotated on integers of [1, 4] bytes」。請該單位沿用 4 byte 的寬度（例如只換常數、不註明，或由函式單位把參數改成與處理函式表一致的 `uint32`），或交編排者定案；本單位的套用不依賴該單位。
-- 給編排者（第 3 階段函式改寫，`.scratch/src-ghidra-refine-run/issues/36-phase3-rewrite-all-functions.md`）：九個函式在原版以 `MOVZX EAX,byte ptr [ESP+..]` 讀第 5 個參數（0x261C9、0x2656C、0x26801、0x26A2C、0x26C56、0x26EB4、0x27307、0x274D5、0x275E0 等 21 處），src/ 卻宣告成 `uint32 state_code`。推論（沒有對照重建版的指令）：原版原始碼的這個參數是 8 位元無號整數，src/ 的 `uint32` 在重建版應編成 dword 讀取，與原版指令不同、行為相同（值域 0～8）。要讓指令與原版一致，函式改寫時可把參數改成 `uint8`，同時決定處理函式表元素型別與 Ghidra 的 enum 大小（屆時 enum 改回 1 byte）；第 1 項 `fd2_render_summon_aura_sprite_ring` 在 src/ 已是 `char state_code`。本單位不改 codegen。
+- 給 params_gfx_rndscene 與編排者（`enum spell_cast_phase` 的儲存寬度）：本單位以 `uint32` 註明五個處理函式的第 5 個參數（另四個是不註明的 `uint8 phase`），並把 Ghidra 的 `/fd2/anim/spell_cast_phase` 改成 4 byte。處理函式表第 1 項 `fd2_render_summon_aura_sprite_ring`（0x262EF，第 5 個參數在 0x2635D、0x26383 與 3、4 比較）在 src/ 的參數型別是 `uint8 phase`（`src/include/gfx.h`、src/gfx/rndscene.c；0x26358 `MOVZX EAX,byte ptr [ESP+0x68]` 只讀低 byte）；若該單位以 `uint8` 註明同一個 enum，ghidra_apply.py 會報「annotated on integers of [1, 4] bytes」。請該單位沿用 4 byte 的寬度（例如只換常數、不註明，或由函式單位把參數改成與處理函式表一致的 `uint32`），或交編排者定案；本單位的套用不依賴該單位。
+- 給編排者（第 3 階段函式改寫，`.scratch/src-ghidra-refine-run/issues/36-phase3-rewrite-all-functions.md`）：九個函式在原版以 `MOVZX EAX,byte ptr [ESP+..]` 讀第 5 個參數（0x261C9、0x2656C、0x26801、0x26A2C、0x26C56、0x26EB4、0x27307、0x274D5、0x275E0 等 21 處），src/ 中 `fd2_tick_summon_spell_setup_pre_animation_8slot`、`fd2_tick_summon_spell_animation_state`、`fd2_tick_summon_anim_variant_a_6slot`、`fd2_tick_summon_anim_variant_e_16slot` 宣告成 `uint8 phase`，其餘五個（`fd2_tick_summon_spell_minor_animation_state`、`fd2_tick_summon_anim_variant_d_3slot`、`fd2_tick_summon_anim_variant_b_6slot`、`fd2_tick_summon_spell_main_animation_state`、`fd2_tick_summon_anim_variant_c_5slot_radial`）是 `uint32 /* enum spell_cast_phase */`。推論（沒有對照重建版的指令）：原版原始碼的這個參數是 8 位元無號整數。處理函式表元素型別與 Ghidra 的 enum 大小要與參數寬度一起決定；第 1 項 `fd2_render_summon_aura_sprite_ring` 在 src/ 是 `uint8 phase`（0x26358）。本單位不改 codegen。
 
 ## 套用
 
@@ -70,6 +70,7 @@ src/ 修改（只換常數名與加註解，FD2.EXE 應逐 byte 不變）。行�
 
 1. `src/include/anim.h` 的 `/* ---- src/anim/anisummn.c ---- */` 一段，九個原型的最後一個參數 `uint32 sc` 改成 `uint32 /* enum spell_cast_phase */ sc`（只改這九行的最後一個參數，其他參數不動）：
    - `fd2_tick_summon_spell_minor_animation_state`、`fd2_tick_summon_anim_variant_d_3slot`、`fd2_tick_summon_anim_variant_e_16slot`、`fd2_tick_summon_anim_variant_a_6slot`、`fd2_tick_summon_anim_variant_b_6slot`、`fd2_tick_summon_spell_animation_state`、`fd2_tick_summon_spell_main_animation_state`、`fd2_tick_summon_spell_setup_pre_animation_8slot`、`fd2_tick_summon_anim_variant_c_5slot_radial`。
+   - 其中 `fd2_tick_summon_spell_setup_pre_animation_8slot`、`fd2_tick_summon_spell_animation_state`、`fd2_tick_summon_anim_variant_a_6slot`、`fd2_tick_summon_anim_variant_e_16slot` 的最後一個參數是 `uint8 phase`，不加註明（第 2 步的定義同；依據見「型別、長度、邊界與依據」）。
 2. `src/anim/anisummn.c` 九個函式定義的最後一個參數 `uint32 state_code)` 改成 `uint32 /* enum spell_cast_phase */ state_code)`：第 73、232、356、442、579、743、942、1085、1231 行。
 3. `src/anim/anisummn.c` 九個函式本體中，`state_code` 與整數字面值的每個比較（`state_code == N` 與第 1355 行的 `state_code != 5`），把字面值 N 依下表換成常數；比較以外的程式碼與註解不動。函式中只有這些 `state_code` 的使用，全部都要換（共 71 處：63 處 1～8、8 處 0）：
 
@@ -98,23 +99,26 @@ src/ 修改（只換常數名與加註解，FD2.EXE 應逐 byte 不變）。行�
    - 換完後這九個函式本體中不能再有 `state_code` 與數字字面值的比較。
 4. src/anim/anisummn.c 已經 `#include "fd2.h"`（含 anim.h），不需新增 include。tests/ 沒有引用這些函式的階段字面值，不需改動。
 
-Ghidra：本單位的 Ghidra 修改全部是下面「### 手動」的 10 項（enum 改大小 1 項、九個函式的第 5 個參數各 1 項），`ghidra_apply.py` 做不到這兩種修改。順序：改完 src/、過關卡後，**先**依序做「### 手動」的 10 項，**再**執行 `ghidra_apply.py --unit params_anim_anisummn`；這時九個 signature 操作比對到參數已是 4 byte 的 `spell_cast_phase`，是空操作，腳本應以 exit 0 結束。若已先執行 `ghidra_apply.py` 而被拒絕（exit 2，什麼都沒改），做完手動項目後重跑即可；仍有做不到的項目就以 `--hand-done` 重跑（手動 10 項 ≥ 被略過的 9 項）。
+Ghidra：本單位的 Ghidra 修改全部是下面「### 手動」的 6 項（enum 改大小 1 項、src/ 宣告成 `uint32 /* enum spell_cast_phase */` 的五個函式的第 5 個參數各 1 項；宣告成 `uint8 phase` 的四個函式不改），`ghidra_apply.py` 做不到這兩種修改。順序：改完 src/、過關卡後，**先**依序做「### 手動」的 6 項，**再**執行 `ghidra_apply.py --unit params_anim_anisummn`；這時五個 signature 操作比對到參數已是 4 byte 的 `spell_cast_phase`，是空操作，腳本應以 exit 0 結束。若已先執行 `ghidra_apply.py` 而被拒絕（exit 2，什麼都沒改），做完手動項目後重跑即可；仍有做不到的項目就以 `--hand-done` 重跑（手動 6 項 ≥ 被略過的 5 項）。
 
 ### 手動
 
-- 第 1 項（必須在九個參數之前做）：把 Ghidra 的 `/fd2/anim/spell_cast_phase` 從 1 byte 改成 4 byte，成員名與值（0～8 的 9 個 `CAST_PHASE_*`）與成員註解、描述都不變。做法：以 run_script_inline 在一個 transaction 內取得 `currentProgram.getDataTypeManager().getDataType(new CategoryPath("/fd2/anim"), "spell_cast_phase")`，建立同名、同 category、長度 4 的 `EnumDataType`，逐一 `add(name, value, comment)` 複製原成員並複製描述，再以 `原型別.replaceWith(新型別)` 取代；完成後以 get_type_size 確認是 4 byte、get_enum_values 確認 9 個成員與值不變。這個 enum 在 Ghidra 中沒有被任何資料或簽章使用（`ghidra_snapshot/` 只有型別定義），改大小不影響其他項目。
+- 第 1 項（必須在五個參數之前做）：把 Ghidra 的 `/fd2/anim/spell_cast_phase` 從 1 byte 改成 4 byte，成員名與值（0～8 的 9 個 `CAST_PHASE_*`）與成員註解、描述都不變。做法：以 run_script_inline 在一個 transaction 內取得 `currentProgram.getDataTypeManager().getDataType(new CategoryPath("/fd2/anim"), "spell_cast_phase")`，建立同名、同 category、長度 4 的 `EnumDataType`，逐一 `add(name, value, comment)` 複製原成員並複製描述，再以 `原型別.replaceWith(新型別)` 取代；完成後以 get_type_size 確認是 4 byte、get_enum_values 確認 9 個成員與值不變。
 
-下面九項各改一個函式的第 5 個參數（ordinal 4，名稱 `state_code` 不變）：型別改成 `/fd2/anim/spell_cast_phase`（第 1 項之後是 4 byte），storage 從 `Stack[0x14]:1` 變成 `Stack[0x14]:4`。做法：set_parameter_type（函式位址、參數 `state_code`、型別 `spell_cast_phase`；名稱有重複時用完整路徑 `/fd2/anim/spell_cast_phase`）；改完以 get_function_variables 確認第 5 個參數是 `spell_cast_phase`、storage `Stack[0x14]:4`，前四個參數的名稱、型別與 storage（`Stack[0x4]:4`～`Stack[0x10]:4`）不變，並以 get_function_by_address 確認呼叫慣例仍是 `__cdecl`、回傳 `int`。若 storage 沒有跟著變成 `Stack[0x14]:4`（函式使用自訂 storage），以 set_variable_storage 把它設成 `Stack[0x14]:4`。
+下面五項各改一個函式的第 5 個參數（ordinal 4，名稱與 src/ 相同）：型別是 `/fd2/anim/spell_cast_phase`（第 1 項之後是 4 byte），storage 是 `Stack[0x14]:4`。做法：set_parameter_type（函式位址、第 5 個參數的名稱、型別 `spell_cast_phase`；名稱有重複時用完整路徑 `/fd2/anim/spell_cast_phase`）；改完以 get_function_variables 確認第 5 個參數是 `spell_cast_phase`、storage `Stack[0x14]:4`，前四個參數的名稱、型別與 storage（`Stack[0x4]:4`～`Stack[0x10]:4`）不變，並以 get_function_by_address 確認呼叫慣例仍是 `__cdecl`、回傳 `int`。若 storage 沒有跟著變成 `Stack[0x14]:4`（函式使用自訂 storage），以 set_variable_storage 把它設成 `Stack[0x14]:4`。
 
-- `fd2_tick_summon_spell_setup_pre_animation_8slot`（0x26152）：第 5 個參數 `char state_code` `Stack[0x14]:1` → `spell_cast_phase state_code` `Stack[0x14]:4`。
-- `fd2_tick_summon_spell_animation_state`（0x26528）：第 5 個參數 `char state_code` `Stack[0x14]:1` → `spell_cast_phase state_code` `Stack[0x14]:4`。
-- `fd2_tick_summon_spell_main_animation_state`（0x26795）：第 5 個參數 `char state_code` `Stack[0x14]:1` → `spell_cast_phase state_code` `Stack[0x14]:4`。
-- `fd2_tick_summon_anim_variant_a_6slot`（0x269D3）：第 5 個參數 `char state_code` `Stack[0x14]:1` → `spell_cast_phase state_code` `Stack[0x14]:4`。
-- `fd2_tick_summon_anim_variant_b_6slot`（0x26BFD）：第 5 個參數 `char state_code` `Stack[0x14]:1` → `spell_cast_phase state_code` `Stack[0x14]:4`。
-- `fd2_tick_summon_anim_variant_c_5slot_radial`（0x26E39）：第 5 個參數 `byte state_code` `Stack[0x14]:1` → `spell_cast_phase state_code` `Stack[0x14]:4`。
-- `fd2_tick_summon_anim_variant_d_3slot`（0x272B8）：第 5 個參數 `char state_code` `Stack[0x14]:1` → `spell_cast_phase state_code` `Stack[0x14]:4`。
-- `fd2_tick_summon_anim_variant_e_16slot`（0x274B0）：第 5 個參數 `char state_code` `Stack[0x14]:1` → `spell_cast_phase state_code` `Stack[0x14]:4`。
-- `fd2_tick_summon_spell_minor_animation_state`（0x275D6）：第 5 個參數 `char state_code` `Stack[0x14]:1` → `spell_cast_phase state_code` `Stack[0x14]:4`。
+- `fd2_tick_summon_spell_main_animation_state`（0x26795）：第 5 個參數是 `spell_cast_phase state_code` `Stack[0x14]:4`。
+- `fd2_tick_summon_anim_variant_b_6slot`（0x26BFD）：第 5 個參數是 `spell_cast_phase phase` `Stack[0x14]:4`。
+- `fd2_tick_summon_anim_variant_c_5slot_radial`（0x26E39）：第 5 個參數是 `spell_cast_phase state_code` `Stack[0x14]:4`。
+- `fd2_tick_summon_anim_variant_d_3slot`（0x272B8）：第 5 個參數是 `spell_cast_phase phase` `Stack[0x14]:4`。
+- `fd2_tick_summon_spell_minor_animation_state`（0x275D6）：第 5 個參數是 `spell_cast_phase state_code` `Stack[0x14]:4`。
+
+宣告成 `uint8 phase` 的四個函式不改：第 5 個參數在 Ghidra 是 `uchar phase` `Stack[0x14]:1`，與 src/ 的 `uint8 phase` 同寬。
+
+- `fd2_tick_summon_spell_setup_pre_animation_8slot`（0x26152）：0x261C9 `MOVZX EAX,byte ptr [ESP+0x68]`。
+- `fd2_tick_summon_spell_animation_state`（0x26528）：0x2656C `MOVZX EAX,byte ptr [ESP+0x28]`。
+- `fd2_tick_summon_anim_variant_a_6slot`（0x269D3）：0x26A2C `MOVZX EAX,byte ptr [ESP+0x50]`。
+- `fd2_tick_summon_anim_variant_e_16slot`（0x274B0）：0x274D5 `MOVZX EAX,byte ptr [ESP+0x34]`。
 
 ## Ghidra 標籤
 

@@ -52,7 +52,7 @@ x 必須小於 320，所以這兩個分解是唯一的。不另訂 enum：兩個
 
 - 新增與加入的都是整數常數，依 src_conventions 寫成 enum 常數。
 - `enum equip_class` 標在 fd2_find_equipped_item_by_kind 的參數上：`uint32 /* enum equip_class */ kind`（src/include/battle.h 原型與 src/battle/battle.c 定義）。參數寬度不變（4 byte 堆疊參數，0x1B87A 以 32 bit `TEST ECX,ECX` 測試）；號性與比較無關（只測是否為 0）。Ghidra 端由 `ghidra_apply.py` 依 header 在 `/fd2/common` 建立 4 byte 的 `equip_class` enum，並把 fd2_find_equipped_item_by_kind（0x1B83D）第 2 個參數的型別改成它（原型在 HEAD 與工作目錄間不同，`/* enum equip_class */` 參數套用 4 byte 的 enum 型別）；參數仍是 4 byte 堆疊參數，storage 與呼叫慣例不變。
-- `STATUS_INFLICT_DAMAGE_BASE`、`STATUS_CURE_HEAL_BASE` 只用在 `PUSH`（參數是 `uint32`），沒有任何儲存宣告成 `enum status_effect_rule`。被呼叫者以有號 `IMUL`／`IDIV` 計算（0x1C865、0x1C891、0x1C95C、0x1C980），10 是正數，號性不影響。
+- `STATUS_INFLICT_DAMAGE_BASE`、`STATUS_CURE_HEAL_BASE` 只用在 `PUSH`（參數是 fd2_apply_damage_and_award_xp 的 `uint32 base_damage` 與 fd2_apply_hp_heal_and_award_xp 的 `int base_heal`；後者在 0x1C947 讀出、乘 9 後以 0x1C959 `SAR EDX,0x1f`／0x1C95C `IDIV` 有號除以 10），沒有任何儲存宣告成 `enum status_effect_rule`。被呼叫者以有號 `IMUL`／`IDIV` 計算（0x1C865、0x1C891、0x1C95C、0x1C980），10 是正數，號性不影響。
 - `PIXEL_ADDR(0, SCREEN_PITCH, x, y)` 展開成 `(0) + (y) * (SCREEN_PITCH) + (x)`，存進 `uint32 screen_off`；`SCREEN_PITCH` 是 0x140 的 enum 常數，運算式摺成 0xC080／0x5AB，與字面值同一個立即數。
 - 本單位沒有 src/ 全域、沒有 Ghidra 資料項目，所以沒有「全域型別」一節。
 

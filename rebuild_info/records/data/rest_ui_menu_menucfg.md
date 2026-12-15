@@ -99,7 +99,7 @@ enum options_menu_sprite_group {
 };
 ```
 
-3. `src/include/ui_menu.h` 原型：`int fd2_settings_menu_input_step(int32 *menu_options, int32 *menu_state);` → `int /* enum menu_select_result */ fd2_settings_menu_input_step(int32 *menu_options, int32 *menu_state);`。
+3. `src/include/ui_menu.h` 原型：`int fd2_settings_menu_input_step(int32 *menu_options, int32 *menu_state);` → `int /* enum menu_select_result */ fd2_settings_menu_input_step(int32 *sprite_groups, int32 *disabled_flags);`（回傳在 EAX：0x1781D `MOV EAX,0xffffffff`、0x1782E `MOV EAX,0x1`、0x17894 `XOR EAX,EAX`）。
 4. `src/ui_menu/menucfg.c` `fd2_game_options_menu_loop`：
    - 第 48 行 `        menu_options[0] = 0x12 + (data_fd2_audio_bgm_enabled_flag == 0);` 的 `0x12` → `OPTIONS_SPRITE_GROUP_BGM_ON`（0x172D3）。
    - 第 49 行 `        menu_options[1] = 0x14 + (data_fd2_audio_sfx_enabled_flag == 0);` 的 `0x14` → `OPTIONS_SPRITE_GROUP_SFX_ON`（0x172E9）。
@@ -132,7 +132,7 @@ enum options_menu_sprite_group {
    - 第 321 行 `    } else if (scancode == 0x4b) {` → `    } else if (scancode == SCANCODE_LEFT) {`（0x17866）。
    - 第 325 行 `    } else if (scancode == 0x4d) {` → `    } else if (scancode == SCANCODE_RIGHT) {`（0x1787F）。
    - 第 330 行 `    return 0;`（本函式的最後一個敘述）→ `    return MENU_SELECT_PENDING;`（0x17894）。
-   - 第 299 行 `int fd2_settings_menu_input_step(int32 *menu_options, int32 *menu_state)`（定義）不改，註明只寫在 header 的原型。
+   - 定義與 header 的原型同樣註明：`int /* enum menu_select_result */ fd2_settings_menu_input_step(int32 *sprite_groups, int32 *disabled_flags)`（0x1781D、0x1782E、0x17894）。
 8. `src/ui_menu/menucfg.c` `fd2_repaint_settings_dialog_borders`：
    - 第 368 行 `                   data_fd2_battle_cursor_screen_y * 0x2AC0;` → `                   data_fd2_battle_cursor_screen_y * (int)(TILE_SIZE * WORK_AREA_PITCH);`（0x17A04、0x17A39）。
    - 第 370～373 行的 `-0x23A0`、`0x378`、`0x3A8`、`0x2AC0` → `SETTINGS_CORNER_OFFSET_UP`、`SETTINGS_CORNER_OFFSET_LEFT`、`SETTINGS_CORNER_OFFSET_RIGHT`、`SETTINGS_CORNER_OFFSET_DOWN`（0x17A0B、0x17A12、0x17A1A、0x17A22）。

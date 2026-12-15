@@ -42,7 +42,7 @@
 | 0x26383 `CMP EAX,0x4` | 4 | 0x2638C-0x26433 畫 8 個槽，不推進計數，回傳 0 | `CAST_PHASE_HIT_BACK` |
 | 0x26435 `CMP EAX,0x5` | 5 | 0x2643E 起畫另一種排列的 8 個槽，再遞增全部計數，回傳完成旗標 | `CAST_PHASE_HIT_FRONT` |
 
-行為與 enum 的說明一致（BEGIN 回傳畫格數、BACK 在施法者之前畫、FRONT 在之後畫並推進）。第 5 個參數在 src/ 是 `char state_code`，而 Ghidra 的 `spell_cast_phase` 已由 params_anim_anisummn 改成 4 byte；若註明 `/* enum spell_cast_phase */`，`ghidra_apply.py` 會因 1 byte 與 4 byte 不符而拒絕，改成 `uint32` 又會改變 0x26358 的 byte 讀取。所以本設計只把三個比較的字面換成常數名，不加註明，參數寬度交給第 36 張（見「## 交出的事項」）。
+行為與 enum 的說明一致（BEGIN 回傳畫格數、BACK 在施法者之前畫、FRONT 在之後畫並推進）。第 5 個參數在 src/ 是 `uint8 phase`（0x26358 只讀低 byte），而 Ghidra 的 `spell_cast_phase` 已由 params_anim_anisummn 改成 4 byte；若註明 `/* enum spell_cast_phase */`，`ghidra_apply.py` 會因 1 byte 與 4 byte 不符而拒絕，改成 `uint32` 又會改變 0x26358 的 byte 讀取。所以本設計只把三個比較的字面換成常數名，不加註明，函式標頭說明參數取 `enum spell_cast_phase` 的值（見「## 交出的事項」）。
 
 **退回：法術效果精靈的索引 0x4A、0x4B。** `fd2_animate_spell_full_screen_flash` 0x1CAD3 `PUSH 0x4A`、0x1CAFA `PUSH 0x4B` 是 `fd2_composite_chars_with_spell_effect_overlay` 的第 4 個參數：在 `data_fd2_resource_portrait_sheet_ptr` 精靈表的位移表中取項次（src/ 的 `sheet + 6 + fx_sprite_idx * 4`）。object2_00053a81（已審核）已把同一張表的精靈索引全部交給 consts_ui_sprite_index 統一命名，本單位照它退回，不另取名稱。
 
@@ -53,7 +53,7 @@
 - `SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET` 是兩個 int enum 常數的和 0xA0504，傳給 `uint32 dst_buf` 時隱式轉換，仍是 `PUSH 0xA0504`。
 - `sizeof(combat_bubble_pos)` = 8（anim.h 的 `ASSERT_SIZE(combat_bubble_pos, 8)`），`uint32 + size_t` 仍是無號加法，0x1E6F8 `ADD EBX,0x8` 不變。
 - `(int)HP_BAR_FULL_SEGMENTS - 1` 是 int 常數運算式，值 0x45，與原本的 `0x45 < (int32)filled_count` 完全相同。
-- `CAST_PHASE_*` 與 `char`（Watcom 預設無號）比較：`char` 提升成 int 與 3、4、5 比較，與原本的字面值相同。
+- `CAST_PHASE_*` 與 `uint8 phase` 比較：`phase` 零擴展成 int 與 3、4、5 比較（0x26358 `MOVZX`、0x2635D／0x26383／0x26435 `CMP EAX,imm8`），與原本的字面值相同。
 - 本單位沒有全域，「## 全域型別」一節省略。FD2.EXE 應逐 byte 不變。
 
 ## 後續事項
@@ -74,7 +74,7 @@
 - 給 rest_gfx_rndscene（`fd2_paint_char_sprite_at_world_with_mode`）：0x1DAA8 `MOV ECX,0xfffffffc`（I:0001daa8:1）與 0x1DABC `MOV ECX,0x4`（I:0001dabc:1）是每一行走相位的 4 像素（`runtime_char.walk_phase` 依序為 1～6，0x12F5F-0x12F7C），建議寫 `-WALK_STEP_PIXELS_PER_FRAME`、`WALK_STEP_PIXELS_PER_FRAME`（anim.h 已有，object2_00053a81 對 0x13067、0x13376 用同樣寫法）。本單位的 0x1DA9E `SHL ECX,0x2` 保留 `<< 2`。
 - 給 consts_ui_sprite_index：I:0001cad3:0、I:0001cafa:0（0x1CAD3 `PUSH 0x4A`、0x1CAFA `PUSH 0x4B`）是 `data_fd2_resource_portrait_sheet_ptr` 精靈表的項次，經 `fd2_composite_chars_with_spell_effect_overlay` 第 4 個參數傳入，src/anim/anicombt.c 第 279、284 行。
 - 給第 36 張（逐函式改寫）：
-  - `fd2_render_summon_aura_sprite_ring` 的第 5 個參數在 src/ 是 `char state_code`（`src/include/gfx.h`、src/gfx/rndscene.c），處理函式表的元素型別與其他九個處理函式是 `uint32`，Ghidra 的 `spell_cast_phase` 是 4 byte。原版以 `MOVZX EAX,byte ptr [ESP+0x68]` 讀它（0x26358）。函式改寫時決定參數型別（與 params_anim_anisummn 交給同一張票的九個處理函式一起），再加 `/* enum spell_cast_phase */`。
+  - `fd2_render_summon_aura_sprite_ring` 的第 5 個參數在 src/ 是 `uint8 phase`（`src/include/gfx.h`、src/gfx/rndscene.c；Ghidra 是 `uchar phase`），依原版 0x26358 `MOVZX EAX,byte ptr [ESP+0x68]` 只讀低 byte；處理函式表的元素型別是 `uint32`，Ghidra 的 `spell_cast_phase` 是 4 byte，寬度不同，所以不加 `/* enum spell_cast_phase */`，由函式標頭說明它取這個 enum 的值。
   - `src/gfx/rndscene.c` `fd2_render_combat_combatant_panels` 標頭第 722 行「0x37 = 55 (HP-segment bar width)」改成「填滿段數 55 的預先畫 HP 條，隨即被比例 HP 條覆蓋」的英文說明（0x1E67A、0x1E6BC）。
   - `fd2_paint_char_sprite_at_world_with_mode` 標頭第 599-602 行的 mode 0／2 改用 `enum char_sprite_paint_mode` 的名稱，並把第 578-583 行的「sub-pixel x_offset」改成「每一行走相位 WALK_STEP_PIXELS_PER_FRAME 像素的位移」（0x1DA96-0x1DABC、0x1DB21-0x1DB24）；`fd2_render_summon_aura_sprite_ring` 標頭第 1217-1225 行的 3／4／5 改用 `CAST_PHASE_*`。標頭是 plate 的正本，本設計不動它。
 

@@ -13,7 +13,7 @@
 
 ## 型別、長度、邊界與依據
 
-- fd2_any_char_has_item 回傳 `int`（src/include/util.h 第 80 行），0x33B47 是 32 位元的 `CMP EAX,-0x1`，比較的是整個 dword。
+- fd2_any_char_has_item 回傳 `int /* enum party_item_result */`（src/include/util.h 第 100 行；0x24B3D `MOV EAX,0x1` 回傳 `PARTY_HAS_ITEM`、0x24B45 `MOV EAX,0xffffffff` 回傳 `PARTY_LACKS_ITEM`），0x33B47 是 32 位元的 `CMP EAX,-0x1`，比較的是整個 dword。
 - 本單位不改 src/，沒有新的型別或常數。
 - 本單位沒有 src/ 全域，所以沒有「全域型別」一節。
 

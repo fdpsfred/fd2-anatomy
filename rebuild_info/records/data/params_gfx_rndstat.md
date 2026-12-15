@@ -33,7 +33,7 @@
 
 - 新增的三個 enum 都只有常數，沒有任何儲存或參數註明成它們，所以 `ghidra_apply.py` 以 Watcom 給 enum 的最小大小建立（三個都放得進 1 byte），不改任何參數型別。`enum status_panel_geometry` 已在 Ghidra（param_memmove 套用時建立），本單位不加成員。
 - 0x187AD 的乘法：原版是有號的 `IMUL`／`SAR`／`IDIV`（0x187AD-0x187B7）。src/ 寫成 `((int32)current * (int)(STAT_BAR_FULL_SEGMENTS - 1)) / (int32)max`；這個 `(int)` 不影響指令（`src_conventions.md`「enum 常數在兩種用法要寫成 `(int)常數`」）。
-- 兩個 −1 哨兵：`INVENTORY_GRID_NO_HIGHLIGHT` 的 enum 有負值成員；傳給 `int highlight_slot`，callee 只做相等比較（0x18543 `JNZ`），仍推入 −1（`PUSH -0x1`）。`TITLE_MENU_NO_HIGHLIGHT` 傳給 `uint32 active_idx`，轉成 0xFFFFFFFF，callee 只做相等比較（0x1FF8D、0x1FFBC、0x1FFEB `JNZ`），仍是 `PUSH -0x1`。
+- 兩個 −1 哨兵：`INVENTORY_GRID_NO_HIGHLIGHT` 的 enum 有負值成員；傳給 `int highlight_slot`，callee 只做相等比較（0x18543 `JNZ`），仍推入 −1（`PUSH -0x1`）。`TITLE_MENU_NO_HIGHLIGHT` 傳給 `int32 selected_option`，callee 對這個 dword 只做相等比較（0x1FF88、0x1FFB7、0x1FFE6 `CMP dword ptr [ESP+0x8],n` 後 0x1FF8D、0x1FFBC、0x1FFEB `JNZ`），仍是 `PUSH -0x1`。
 - `STATUS_PANEL_HEIGHT` 在 `row_count = y_offset + STATUS_PANEL_HEIGHT` 是 `uint32` 的加法（0x18332 `ADD EBP,0x56`），之後的比較已把兩邊轉成 `int32`（src/ 第 394 行），不需轉型。
 - `PIXEL_ADDR(0, SCREEN_PITCH, 0x5c, 7)` 展開成 `((0) + (7) * (SCREEN_PITCH) + (0x5c))` = 0x91C，加了括號的單一常數，`src_y_skip * 0x140 + src_buffer + 0x91C + row * 0x140` 的加法順序不變。
 - 本單位沒有全域，「## 全域型別」一節省略。
@@ -85,7 +85,7 @@ enum inventory_grid_highlight {
 ```
 
 ```c
-/* active_idx of fd2_render_title_menu_options: the title main menu
+/* selected_option of fd2_render_title_menu_options: the title main menu
  * option drawn selected, or this value to draw every option unselected (the
  * blink when an option is chosen). */
 enum title_menu_highlight {

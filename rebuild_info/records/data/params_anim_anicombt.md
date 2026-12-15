@@ -32,8 +32,8 @@ followups.tsv 沒有後續事項。其他單位交給本單位的事項：
 
 ## 重大翻案
 
-- `fd2_show_damage_number` 的第 2 個參數不是字元：src/ 函式標頭把它叫 `marker_char`，說 0x5E 是「'^'」、0x69 是「'i'」、還有「'_' suppress」；實際上它是 UI 精靈表中「數字 0」精靈的索引，每位數的精靈是它加上該位數字，函式內也沒有任何會讓 '_' 抑制顯示的判斷（0x1E1BD-0x1E1C7、0x1E03F-0x1E049）。
-- `fd2_animate_status_effect_overlay_flicker` 的第 2 個參數是法術編號，不是 src/ 參數名所說的「狀態種類」（`status_kind`）：每個呼叫端傳的都是同時傳給法術命中動畫的法術編號（0x20DC4/0x20DDD、0x2273A/0x22750、0x229B0/0x229C6、0x22C33/0x22C43）。
+- `fd2_show_damage_number` 的第 2 個參數不是字元，而是 UI 精靈表中「數字 0」精靈的索引（src/ 叫 `digit_zero_sprite`），每位數的精靈是它加上該位數字；0x5E、0x69 不是「'^'」、「'i'」，函式內也沒有任何會讓 '_' 抑制顯示的判斷（0x1E1BD-0x1E1C7、0x1E03F-0x1E049）。
+- `fd2_animate_status_effect_overlay_flicker` 的第 2 個參數是法術編號，不是狀態種類；src/ 宣告成 `uint32 /* enum spell_id */ spell_id`（0x1C2EB `MOV EBP,dword ptr [ESP+0x40]` 讀入，0x1C34B 以它索引每法術一 byte 的顏色表）。每個呼叫端傳的都是同時傳給法術命中動畫的法術編號（0x20DC4/0x20DDD、0x2273A/0x22750、0x229B0/0x229C6、0x22C33/0x22C43）。
 
 ## 交出的事項
 

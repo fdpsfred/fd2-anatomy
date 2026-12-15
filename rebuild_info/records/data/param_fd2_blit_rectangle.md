@@ -5,7 +5,7 @@
 
 ## 設計
 
-本單位是傳給 `fd2_blit_rectangle`（0x11EB0，`dst, dstride, src, sstride, w, h`）的常數中、尚未被其他單位認領的兩種值。兩種值都沿用已定義的名稱，不新增常數。
+本單位是傳給 `fd2_blit_rectangle`（0x11EB0，`dst, dst_pitch, src, src_pitch, row_bytes, row_count`；`row_count` 是 `int32`，0x11EE3 `CMP EBX,dword ptr [ESP + 0x28]` 接 0x11EE7 `JL` 有號比較）的常數中、尚未被其他單位認領的兩種值。兩種值都沿用已定義的名稱，不新增常數。
 
 1. **第 1 個參數 0xA0504（45 筆）：戰場視窗在 VGA 畫面上的左上角位址，寫成 `SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET`。** 45 筆逐一讀過推入序列，全部是同一個呼叫形式：依序推入 `0xC0`（高 192 列）、`0x138`（寬 312）、`0x1C8`（來源列距，工作區）、來源（工作區、快照或備份緩衝區加 0x8088，或其中再加位移）、`0x140`（目的列距）、`0xA0504`，接著 `CALL 0x00011EB0`。例如 0x11D12-0x11D36、0x14068-0x1408C、0x1C425-0x1C43F（來源是 `[ESP+0x24]+0x8088` 的快照）、0x1CB47-0x1CB67（來源 `ESI+0x8088`）、0x24B93-0x24BC4（來源再加 `(EBX&1)*0x1C8` 的震動位移）、0x12F31-0x12F52（來源加步行捲動位移 EBP）。所以 0xA0504 = 0xA0000 + 4 × 0x140 + 4，是 312×192 戰場視窗在畫面上的第 4 列第 4 欄，與 `gfx.h` 既有的 `BATTLE_VIEW_SCREEN_OFFSET`（`4 * SCREEN_PITCH + 4` = 0x504，「視窗在 320 寬緩衝區中的左上角」）加上 `SCREEN_BASE`（0xA0000）完全相同。來源端的 0x8088 已寫成 `WORK_AREA_VIEW_OFFSET`，目的端寫成 `SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET` 後兩端對稱。不採用 `PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 4, 4)`：第 4 列第 4 欄本身就是「戰場視窗的位置」，已有名稱 `BATTLE_VIEW_SCREEN_OFFSET`，再拆成 4、4 會讓同一個幾何事實有兩種寫法。
    - src/ 有 46 個 `fd2_blit_rectangle(0xA0504, ...)` 呼叫而紀錄是 45 筆：`src/gfx/rndscene.c` `fd2_render_combat_combatant_panels` 第 765 行的呼叫在原版沒有自己的指令，是跳到 `fd2_composite_battle_frame` 的共用尾段 0x11D2C 推入目的地與目的列距（0x11D2C-0x11D36，I:00011d31:0 已註明），所以兩個 C 呼叫共用同一筆紀錄，寫法相同。

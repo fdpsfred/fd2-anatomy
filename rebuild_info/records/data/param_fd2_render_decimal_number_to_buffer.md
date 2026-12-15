@@ -5,7 +5,7 @@
 
 ## 設計
 
-`fd2_render_decimal_number_to_buffer(dst, stride, value, sprite_base_idx, digit_count)`（0x187D6）把 `value` 以 `digit_count` 位十進位數字畫到 `dst`：每一位畫 UI 精靈表 `data_fd2_ui_anim_sprite_sheet_ptr`（[0x53A81]）中 `sprite_base_idx` 加該位數字的精靈（0x1885E-0x18879），3 位數溢位畫 `sprite_base_idx + 10`（0x1880F-0x18822），2 位數溢位畫固定的 0x5D（0x18838）。本單位的候選分成四類：
+`fd2_render_decimal_number_to_buffer(uint32 dst, uint32 dst_pitch, int32 value, uint32 digit_set, int32 digit_count)`（0x187D6）把 `value` 以 `digit_count` 位十進位數字畫到 `dst`：每一位畫 UI 精靈表 `data_fd2_ui_anim_sprite_sheet_ptr`（[0x53A81]）中 `digit_set` 加該位數字的精靈（0x1885E-0x18879），3 位數溢位畫 `digit_set + 10`（0x1880F-0x18822），2 位數溢位畫固定的 0x5D（0x18838）。`value` 與 `digit_count` 是有號的：0x187FB-0x187FD `TEST EAX,EAX`／`JGE` 把負的 `value` 歸 0，0x18808-0x1880D、0x18833-0x18836 以 `JLE` 比較 `value`，0x18882-0x18886 `CMP EBX,[ESP+0x40]`／`JL` 以 `digit_count` 為迴圈上限。本單位的候選分成四類：
 
 1. **第 4 個參數：數字精靈的基底索引 0x2A、0x1F、0x77（42 筆）與函式內的 +10（1 筆）**。這些都是 UI 精靈表 [0x53A81] 的精靈索引：0x18862 `ADD EAX,[ESP+0x3C]` 把第 4 個參數加到 ASCII 數字上，0x18866 減 0x30，0x1886A 推入 [0x53A81] 當精靈表，結果以精靈索引傳給 `fd2_blit_indexed_sprite_rle`（0x18879）。三組基底各佔 11 張精靈（'0'～'9' 與 3 位數溢位圖），+10 就是這個版面中溢位圖相對基底的位置。全部 43 筆成員的第 1 階段說明都是「數字 0 圖示在 UI 精靈表中的基底索引」（或其 +10 的版面距離），逐筆讀過推入位置（見「## 決定」的依據），沒有不同義的成員。精靈表索引已由 `consts_ui_sprite_index` 為每張精靈表統一命名（`param_fd2_blit_indexed_sprite_rle`、`param_fd2_blit_sheet_sprite_at_offset`、`object2_00053a81` 都把同一張表的索引退回那裡），所以這 43 筆整組退回 `consts_ui_sprite_index`，本單位不另取名。
 2. **第 1 個參數：VGA 畫面上的起點（4 筆）**。0xA726B = 0xA0000 + 91 × 0x140 + 171，是回合數字在畫面上的位置（0x104E9／0x1A668 推入回合數 [0x53BEF]，0x104F4／0x1A673 推入位址，0x104EF／0x1A66E 推入列距 0x140）；0xA7BD0 = 0xA0000 + 99 × 0x140 + 16，是金錢數字在畫面上的位置（0x2E409／0x307C8 推入金錢 [0x53BF3]，0x2E40F／0x307CE 推入列距 0x140）。依「畫面位址」規則寫成 `PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, x, y)`，與 `param_fd2_dialog_sprite_blit_normal` 的 0xA76C5（金錢面板）、`object2_00053a81` 的快照位移 `PIXEL_ADDR(0, SCREEN_PITCH, 16, 99)` 一致；座標只在這兩個位置使用，不另取名。
@@ -14,7 +14,7 @@
 
 ## 型別、長度、邊界與依據
 
-- `GOLD_DISPLAY_DIGITS`：enum 常數，值 8，屬於新的 `enum gold_display`。以 `PUSH 8`（0x2E405 等）傳給 `uint32 digit_count`；函式內 0x18801、0x1882C 以 `CMP [ESP+0x40],3`／`2` 比較相等，0x18882 以 `CMP EBX,[ESP+0x40]`、`JL` 比較迴圈，常數本身不出現在有號比較中，呼叫端不需轉型。
+- `GOLD_DISPLAY_DIGITS`：enum 常數，值 8，屬於新的 `enum gold_display`。以 `PUSH 8`（0x2E405 等）傳給 `int32 digit_count`；函式內 0x18801、0x1882C 以 `CMP [ESP+0x40],3`／`2` 比較相等，0x18882 以 `CMP EBX,[ESP+0x40]`、`JL` 比較迴圈，常數本身不出現在有號比較中，呼叫端不需轉型。
 - `PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 171, 91)` 與 `PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 16, 99)` 的引數全是常數，編譯期摺成 0xA726B、0xA7BD0，`PUSH imm32`（0x104F4、0x1A673、0x2E414、0x307D3）不變。
 - 本單位沒有全域，也沒有 struct。
 
