@@ -1,6 +1,7 @@
 """The instructions of game functions that differ between the original and the production build.
 
     python tools/compiler_id/fndiff.py [--obj DIR] [--all] name [name...]
+    python tools/compiler_id/fndiff.py --original name [name...]
 
 For each named game function of the original (ghidra_snapshot/functions.txt) that an object of the
 build (default workspace/fd2_build/exe/out/obj, what tools/fd2_build/build_fd2.py last built)
@@ -13,7 +14,8 @@ printed, the original's instructions first:
 then one line per function:
     function  original N insns  build M insns  differing K
 K is the larger side of each stretch, summed; 0 means the two normalised sequences are the same.
---all prints the whole alignment (equal stretches too, marked "=").
+--all prints the whole alignment (equal stretches too, marked "="). --original needs no build: it
+prints the original's instructions of each function ("  O <address> <instruction>") and nothing else.
 
 What it does not compare: where a jump or a call goes, and what a fixup field refers to (the
 normalisation drops them, as the two images are linked at different addresses). It only reports:
@@ -73,6 +75,11 @@ def report(name: str, orig: cid.Code, build: cid.Code, everything: bool = False)
     return out
 
 
+def original_listing(name: str, orig: cid.Code) -> list:
+    """The lines of --original for one function: its name, then every instruction at its address."""
+    return [name] + ["  O " + t for t in texts(orig, False)]
+
+
 def built_functions(obj_dir: Path) -> dict:
     built = {}
     for p in sorted(obj_dir.iterdir()):
@@ -87,10 +94,18 @@ def main() -> int:
     ap.add_argument("names", nargs="+")
     ap.add_argument("--obj", type=Path, default=OBJ)
     ap.add_argument("--all", action="store_true", help="print the equal stretches too")
+    ap.add_argument("--original", action="store_true", help="only the original's instructions; no build needed")
     a = ap.parse_args()
     orig = cid.Original()
-    built = built_functions(a.obj)
     known = set(orig.game_functions())
+    if a.original:
+        missing = sorted(n for n in a.names if n not in known)
+        if missing:
+            raise SystemExit("not a game function of the original: %s" % ", ".join(missing))
+        for name in a.names:
+            print("\n".join(original_listing(name, orig.code(name))))
+        return 0
+    built = built_functions(a.obj)
     missing = sorted(n for n in a.names if n not in known or n not in built)
     if missing:
         raise SystemExit("not a game function of the original, or not defined by an object of %s: %s"

@@ -13,8 +13,9 @@
 | `rename_log.py` | 改名紀錄：執行期間由請求改掉的名稱，單位名稱、worktree 的結果與點名依它對應；退出紀錄：不再是遊戲函式的單位（見「改名紀錄」） |
 | `problems.py` | 流程問題：agent 的回報、問題帳本、列出每個已合併單位當時所接的主線 commit、要求重看已完成的單位、記錄重看後不需要改動 |
 | `run_report.py` | 一次 workflow 執行之後：從它的 transcript 算出每個 agent 與每個單位的 token、工作時間與各種等待時間 |
+| `detached.py` | 以獨立的 process（不是呼叫者的子行程）執行一個指令並等它結束：輸出寫進 log、結尾一行 `exit=<結束碼>`，改寫者用它執行建置與關卡 |
 | `rewrite_common.py` | 共用：git、作業系統檔案鎖、trailer 與「已合併／已對齊」的判定、耗時紀錄 |
-| `test_plan.py`、`test_merge_queue.py`、`test_ghidra_sync.py`、`test_rename.py`、`test_rewrite_wf.py`、`test_run_report.py`、`test_problems.py`、`test_census.py` | 測試（見「測試」） |
+| `test_detached.py`、`test_plan.py`、`test_merge_queue.py`、`test_ghidra_sync.py`、`test_rename.py`、`test_rewrite_wf.py`、`test_run_report.py`、`test_problems.py`、`test_census.py` | 測試（見「測試」） |
 
 ## plan.py
 
@@ -142,6 +143,15 @@ python tools/rewrite_run/problems.py check
 - **不需要改動**：改寫者重看後確認不用改時，`verified --unit U --note 依據` 把依據記進 `.scratch/src-ghidra-refine-run/phase3_revisit_verified.tsv`（`n unit note`，每則待重看的問題一列），commit 帶 `Revisit-Verified: U`。
 - **結案檢查**：`check` 在帳本還有 `open` 的問題、還有單位待重看、或「待補第 2 層」清單（`rebuild_info/records/emulation/layer2_pending.tsv`）還有函式時列出並以 exit 1 結束；第 3 階段結案時要是 exit 0。
 
+## detached.py
+
+```
+python tools/rewrite_run/detached.py run  --log LOG [--timeout 秒] -- <指令> [參數...] [++ <指令> [參數...]]...
+python tools/rewrite_run/detached.py wait --log LOG [--timeout 秒]
+```
+
+需要 DOSBox-X、Watcom 或 Ghidra 的建置、關卡與測試要在獨立的 process 執行（不在 Claude Code 的行程底下）。`run` 清空 LOG，在目前的目錄以 `Win32_Process` 啟動指令（兩個輸出都進 LOG，結束時 LOG 的最後一行是 `exit=<結束碼>`），等到那一行出現，印出 LOG 的最後幾行並以指令的結束碼結束。以 `++` 隔開的幾個指令依序執行，前一個結束碼 0 才執行下一個。超過 `--timeout`（預設 540 秒，低於前景 shell 呼叫的 600 秒上限）還沒結束時以 124 結束，指令繼續執行，再以 `wait` 等；啟動的行程沒有寫下那一行就消失（cmd.exe 讀不懂指令）時以 125 結束。啟動的命令列含目前的目錄，所以從 worktree 啟動的指令在執行期間會被 `merge_queue.py worktree procs` 列出。
+
 ## rename.py
 
 ```
@@ -184,6 +194,7 @@ python tools/rewrite_run/test_run_report.py
 
 輸出都寫到 `workspace/rewrite_run/test/`，每次先清空。需要 DOSBox-X、Watcom 或 Ghidra 的測試以 WMI 開獨立的 process 執行。
 
+- `test_detached.py`（實際以 `Win32_Process` 啟動行程，約 12 秒）：結束碼只認 log 最後一個非空白行的 `exit=`；`run` 回傳指令的結束碼、log 有兩個輸出與結束標記、在呼叫者的目錄執行、路徑含空白也可以；再次 `run` 會清掉上一次的 log；逾時回傳 124 而指令繼續執行，`wait` 接著等到它結束；以 `++` 串接的指令依序執行、在第一個失敗的地方停下並回傳它的結束碼；含 cmd.exe 特殊字元的參數原樣傳到指令；cmd.exe 讀不懂的指令回傳 125、不等到逾時；沒有給指令或 `++` 旁邊是空的時拒絕。
 - `test_rewrite_wf.py`（V8，不需要其他東西）：審核者的提示寫明不能單獨在主線成立的 header 改動只寫請求紀錄、授權單位在 worktree 一併改，改寫者的提示允許照已通過的請求紀錄改 header；審核者的提示規定請求指定的寫法只用 header 中有的識別字、不指定 `sizeof(<區域陣列>)`；改寫者的提示規定 src/ 的寫法改了之後資料物件紀錄的內文也要改；審核者的提示要求翻案時搜尋 src/ 全部的標頭與註解並點名每個所屬單位；被帳本點名的單位的提示分開寫已合併過與還沒合併過的做法；對齊的提示規定不改 src/、要改才對得齊時失敗；改寫者的提示寫出 worktree 行程檢查的指令、逐函式對照原版指令的工具（`tools/compiler_id/fndiff.py`）、只讀函式範圍與單一等待方式的規定、review 紀錄表格之外不能有文字、沒有送件就停下時要寫的交接筆記（續做的提示才要求先讀它）、`verification.md` 的點名指令全文（含選項）與其後兩個紀錄檢查的指令（`tools/data_design/` 的 `transcribe.py --complete --settled`、`renames.py`），並規定輸出寫在自己 worktree 的 `workspace/`；全部單位完成、同時改寫不超過 `concurrency`、合併與對齊各最多一個；Ghidra 對齊很慢時合併照常進行；提出請求的單位暫停期間其他單位照常合併、審核後同一單位再派一次、暫停不占名額也不超過上限；`conflict`、`rerun`、`full_path` 各交回改寫者一次後合併；里程碑在合併數到達倍數時停下、當時沒有單位在改寫、之後繼續；續跑時已完成的單位不再派、已合併沒有對齊的只做對齊；改寫者與對齊者回報 Ghidra 卡死時，重啟都在沒有單位對齊時進行、卡住的對齊重派一次；審核翻案讓已完成的單位再改寫、合併、對齊一次，不是這次單位的名稱被略過；每個單位都記到各階段與兩條佇列的等待時間，提出請求的單位另有等審核的時間；永遠失敗的單位重派一次後放棄；對齊被放棄之後，這次執行不再有任何對齊與審核，排在後面的單位與提出請求的單位是 `stopped`，`repeat` 時同樣停下；中途停止的交接次數上限隨成員數放寬，超過才放棄；審核者回傳改名之後，提出者續做與之後的 Ghidra 對齊都用新的成員名、單位名稱不變；`tickets`、`only`、`limit` 的篩選；`strict` 時一則 `process` 範圍的回報就停止派工、進行中的單位照常完成、沒派的維持未開始，`repeat` 時第二則才停，不認得的 `halt` 被拒；單位被放棄也停止派工，停止後被合併佇列交回的單位是 `stopped` 不是放棄；待重看的單位回答不需要改動時只派改寫者與「重看確認」、不合併，有改動時照常走兩條佇列，不在待重看名單的單位回答 `verified` 會重派；在佇列中被翻案的單位走完佇列後再改寫、合併、對齊一次。
 - `test_merge_queue.py`：`Unit` 為磁碟快滿時不建 worktree、rebase 的結果（暫存的 git repository：git 起不來時不是衝突、以錯誤結束並清掉殘留狀態，兩邊改同一個檔時是衝突並回到原樣，沒有交集時接上）、worktree 中的行程（命令列以任一種斜線、任何大小寫指到 worktree 或它底下的才算，名稱較長的相鄰目錄、主工作目錄、沒有路徑的命令列不算，發問的行程除外；真實的行程清單含這個測試自己，不存在的 worktree 沒有行程）、計數規格的缺口（自建的小 tree：判斷為手寫組語或時序敏感而沒有規格追蹤的函式被列出，有規格追蹤、列為只做靜態 review、沒有判斷紀錄的不列，寫在規格正文、補拍規格或索引的 `track` 不算，判斷紀錄的段落不是「是／否」時報錯；真實的規格追蹤的函式都是要計數的函式）、baseline 註記的改寫（真實的 `baseline_hash.txt` 換掉雜湊後其餘註記逐行不變，合併佇列的註記行只有一行、記最後一次合併）、「只做靜態 review」清單的寫入（兩個單位互不覆蓋、同一函式以最新為準）、「待補第 2 層」（自建的小 tree：登記的格式，不是計算類、已有規格、單位自己的名稱、重複登記都被拒；受影響的計算類函式沒有規格、沒有登記、不是 `nocaller` 的被列出，登記了而沒有受影響的另外列出；清單由不同單位各自加列、已在清單的函式維持原來那一列、主線有了規格的函式在下一次合併移除、清空後檔案只剩欄名；真實的規格都屬於計算類函式、真實清單上的函式都是沒有規格的計算類函式）、header 與資料物件紀錄的判定、資料區段名稱、改名依序套到真實的區塊涵蓋結果、golden 結果與靜態 review 的函式名（連續兩次改名、被改掉的名稱再給別的函式）、耗時紀錄的寫入、拒絕與彙總、署名的設定與讀取（沒有設定時 `merge` 在讀送件之前就拒絕，不合格的行被拒而且不改已設定的內容）。`Queue` 在不進 main 的實驗主線分支（暫存的 worktree）上以四個暫存的單位 worktree 實際建置：第一個直接快轉、再合併一次不做任何事；第二個 rebase 到第一個之後、沒有交集而合併，兩個單位的區塊涵蓋名單與靜態 review 清單都留著、行為修正寫進訊息；這兩次合併的 commit 各帶自己建置的 baseline（`baseline_hash.txt` 第一個字等於共用快取另行建置該 commit 的 sha256、與合併前不同，`baseline_eq.json` 等於 `eqcheck` 對它算出的內容，主線 checkout 沒有留下未 commit 的改動）；第三個與第一個改同一個函式而回報 `rerun`、主線不動、舊送件失效、`returned.json` 列出交集的函式，不加 `--gates-rerun` 的重新送件被拒、加了才收件並記錄，之後合併；第四個改了第一個新讀取的資料、又改了第二個改過的函式，回報 `full_path` 並一併列出交集；每一步的耗時都記錄、可依單位彙總；送件在沒有 commit、有未 commit 的改動、理由或函式名不合法、登記「待補第 2 層」的函式不是計算類或已有規格、改寫了一個沒有模擬規格的計算類函式（建置之前就拒絕；改以「待補第 2 層」登記時，以替身的建置與比對走完送件：登記寫進送件紀錄，另一個受影響而沒登記的計算類函式、登記了而沒受影響的函式仍被拒）、改寫了一個沒有計數規格的時序敏感函式（建置之前就拒絕，列為只做靜態 review 才放行）、改寫的函式標頭有不是英文的文字、改寫的函式的原型與定義型別不同、改寫的函式沒有自己的標頭、單位自己改了 baseline 時拒絕；空的 commit 路徑清單被拒；每個合併 commit 的 `Rewrite-Base` 是送件時所接的主線 commit、`Rewrite-Path` 是走的路徑；已合併的單位被 `problems.py revisit` 要求重看後不再算已合併，它在新的主線上再送件可以再合併一次、合併後待重看清單清空。
 - `test_ghidra_sync.py`：`Ops` 另驗證「原本沒有差異的呼叫者」在同一次合併之內只記一次、單位再合併後重新記；`Live` 另驗證從 Ghidra 取得的呼叫者都是遊戲函式、不含成員自己。`Ops` 在自建的小 src/ 上驗證操作與表達不了的每種情形、試跑被拒的函式改列 `LEFT` 而其餘照寫（問題不是指向清單中的函式操作時維持拒絕）、型別描述的轉換與可否建立，以及真實 src/ 的 plate 等於標頭。`Live` 對執行中的 Ghidra：`probe` 寫入一個函式後，同一個 transaction 中收集的事實以 `ghidra_align` 比對，腳本的差異種類全部消失、剩下的差異原本就有、參數名與 src/ 相同，之後即時重收的事實與寫入前相同；最後一步故意失敗時整個回滾（再試跑仍是同樣的變更）；不存在的函式、型別、名稱與未知的操作都列為問題。測試前後匯出的快照逐 byte 相同。

@@ -143,7 +143,7 @@ ${COMMON}
 
 先讀：工作包 ${PK}/${u.unit}.md（後續事項、殘留提醒、第 1 階段 note、專有名詞出現位置、資料物件設計紀錄）、rebuild_info/verification.md「改動 src/ 後的驗證關卡」、.scratch/src-ghidra-refine/issues/10-execution-orchestration.md 第 7 節、rebuild_info/records/_index.md 的 review/ 一節、成員的 rebuild_info/records/functions/ 與 classify/ 紀錄、rebuild_info/original_compiler.md「原版的指令對應的寫法」、rebuild_info/src_conventions.md「列舉、旗標與常數」。
 
-編譯器：遊戲檔與原版用同一個編譯器與旗標（WPP386），所以重建版的指令與原版不同的地方來自 src/ 的寫法，不是編譯器，不能當成要容忍的差別。行為相同的幾種寫法產生不同指令時照原版 asm 選（對照表在 original_compiler.md 那一節；enum 常數何時寫成 \`(int)常數\` 依 src_conventions.md），不照最直接的寫法寫的地方以註解附上原版的位址。建置後以 \`python tools/compiler_id/fndiff.py <成員函式>...\` 列出成員與原版不同的指令（原版附位址；\`--all\` 印出整個對齊），不必自己寫反組譯或逐函式比對的腳本。只有 src/ail/dllload.c 由 C 編譯器 WCC386 編譯，它的對應在同一節的最後一張表。
+編譯器：遊戲檔與原版用同一個編譯器與旗標（WPP386），所以重建版的指令與原版不同的地方來自 src/ 的寫法，不是編譯器，不能當成要容忍的差別。行為相同的幾種寫法產生不同指令時照原版 asm 選（對照表在 original_compiler.md 那一節；enum 常數何時寫成 \`(int)常數\` 依 src_conventions.md），不照最直接的寫法寫的地方以註解附上原版的位址。建置後以 \`python tools/compiler_id/fndiff.py <成員函式>...\` 列出成員與原版不同的指令（原版附位址；\`--all\` 印出整個對齊，\`--original\` 不需要建置、只印原版的指令），不必自己寫反組譯或逐函式比對的腳本。只有 src/ail/dllload.c 由 C 編譯器 WCC386 編譯，它的對應在同一節的最後一張表。
 
 做法：
 1. 找差異：讀 asm、紀錄與 src/；有行為差異就修，獨立成附 asm 位址的「行為修正」commit。
@@ -153,7 +153,7 @@ ${COMMON}
 5. 全部 commit 後在 worktree 執行 \`python tools/rewrite_run/merge_queue.py submit --unit ${u.unit}\`（合併佇列交回過這個單位時，做完它在 workspace/rewrite_run/returned.json 要求的事再加 --gates-rerun；行為修正加 --behavior-fix，它的整局差分依 verification.md 以 cases.py select --fixed 加跑進入被修正函式的最短 12 個案例；改變的區塊沒被執行到的函式加 --static-only <函式>=case，原版沒有呼叫者的加 --static-only <函式>=nocaller；連帶受影響、屬於別的單位、還沒有 rebuild_info/records/emulation/ 規格、模擬要靠替身的過場類計算類函式，依 verification.md 第 2 項第 4 點「待補第 2 層」加 --layer2-pending <函式>=<要換成替身的 callee>，不替它寫規格），回傳 status=submitted 與 HEAD。
 輸出：關卡與工具的輸出、log 與暫存檔一律寫在這個 worktree 的 workspace/ 底下，不寫到 session 的 scratchpad 或其他共用目錄：平行的改寫者共用那些目錄，同名的檔會互相覆寫，讀到的可能是別的單位的結果。
 節省 context：每一次工具呼叫都要重付到那時為止累積的全部內容，早期讀進來的大段文字會被之後每一次呼叫帶著。src/ 的檔只讀成員函式的範圍（先以 Grep 找行號），不整檔讀；文件只讀指名的那一節（先以 Grep 找標題的行號再給範圍）；工具的長輸出先寫到 workspace/ 的檔，再只看需要的部分。改追蹤的文字檔用 Edit 工具（repo 的檔有 CRLF 與 LF 兩種換行，以 python 做字串取代容易因換行不符而失敗）。
-等待：以獨立 process 啟動的建置或關卡，只用一個前景的 Bash 呼叫等它寫下結束標記（\`until grep -q "^exit=" <log>; do sleep 20; done\`，timeout 設 600000），逾時就再下同一個指令；不另外載入 Monitor、不同時用幾種等法，等待中不去看 log。
+獨立 process 與等待：需要 DOSBox-X、Watcom 或 Ghidra 的建置、關卡與測試，一律在 worktree 中以 \`python tools/rewrite_run/detached.py run --log workspace/<名稱>.log -- <指令>\` 執行（Bash 的 timeout 設 600000）：它以獨立的 process 啟動指令、等它結束、印出 log 的最後幾行並以指令的結束碼結束，一次呼叫就完成啟動與等待，不必自己寫 WMI 或 PowerShell 的啟動器。結束碼 124 表示還在執行，改下 \`python tools/rewrite_run/detached.py wait --log <同一個 log>\` 繼續等；不另外載入 Monitor、不同時用幾種等法，等待中不去看 log。建置之後要接著看比對結果時，以 \`++\` 把兩個指令接在同一次呼叫（\`-- <建置指令> ++ python tools/compiler_id/fndiff.py <成員函式>\`：前一個結束碼 0 才執行下一個）。
 交接筆記：回傳 submitted、verified 以外的 status（request、partial、failed、ghidra_down）之前，把現況寫進這個 worktree 的 workspace/rewrite_run/handoff.md（整份重寫）：已完成並 commit 的事、試過而沒有用的寫法與各自的結果（附原版位址）、還沒做的事、留在 workspace/ 可以沿用的腳本與輸出。接手的改寫者只看得到 commit 與這份筆記。
 工作量太大要中途停止：已做的 commit 在 worktree，回傳 status=partial。無法解決的問題回傳 status=failed。`
 }

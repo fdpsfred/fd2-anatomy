@@ -88,6 +88,8 @@ class Dry(unittest.TestCase):
             self.assertTrue((HERE.parent / "compiler_id" / "fndiff.py").is_file())
             self.assertIn("只讀成員函式的範圍", pr)
             self.assertIn("不另外載入 Monitor", pr)
+            self.assertIn("`python tools/rewrite_run/detached.py run --log workspace/<名稱>.log -- <指令>`", pr)
+            self.assertTrue((HERE / "detached.py").is_file())
             self.assertIn("workspace/rewrite_run/handoff.md（整份重寫）", pr)
             self.assertIn("表格之外不能有其他文字", pr)
             # a spelling changed in src/ is changed in the body of the data record too, not only in its table
