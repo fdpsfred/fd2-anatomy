@@ -12494,47 +12494,30 @@ copies are read; the struct assignment gives that copy, memcpy would call
 the library function.
 
 === 0002f883 [PLATE]
-fd2_run_equip_member_menu(void) -> void  [__cdecl]
+fd2_run_equip_member_menu @ 0x2F883  (1 caller)
 
-EQUIP MEMBER menu — top-level entry for the "equip" branch of the chapter-intro shop menu.
-Loops: pick a party member → run the per-member equip/unequip inventory submenu → reload
-chapter portrait → repeat until Esc.
+The SHOP_OPTION_EQUIP service of the town menu: sole caller
+fd2_run_chapter_intro_menu_main. Repeats until the player presses Esc
+on the roster:
 
-Sole caller: fd2_run_chapter_intro_menu_main @ 0x2E341 (option idx 2 = 裝備).
+  1. Publishes the party size as data_fd2_ui_menu_list_item_count and
+     lets the player pick a member with
+     fd2_party_roster_single_select_loop; the chosen roster position is
+     left in data_fd2_ui_menu_cursor_idx.
+  2. fd2_close_intro_dialog_with_slide_out slides the roster panel out
+     whatever the result; MENU_SELECT_CANCELLED then leaves.
+  3. fd2_equip_unequip_inventory_menu runs the equip screen of that
+     member. It draws the status screen, whose
+     fd2_render_status_screen_static_layout overwrites
+     data_fd2_dialog_active_portrait_blit_offset (0x17EFA), so the value
+     is saved before the call and restored after it.
+  4. Reloads the town speaker's portrait from DATO.DAT into
+     data_fd2_portrait_sprite_buf_ptr (fd2_load_dat_resource frees the
+     old buffer): entry data_fd2_ui_town_menu_cursor of
+     data_fd2_chapter_intro_menu_speaker_portrait_id_table.
 
-=== Main loop ===
-
-  do:
-    chapter_intro_face_count @ [0x5413F] = menu_party_member_count @ [0x53BFB]
-                                                                       // present full roster
-
-    sel = fd2_party_roster_single_select_loop()
-    fd2_close_intro_dialog_with_slide_out()
-    saved_dialog_portrait_mode = dialog_portrait_mode @ [0x53C67]
-
-    if sel == -1: break                                                  // Esc exits the loop
-
-    fd2_equip_unequip_inventory_menu(current_menu_cursor_idx)            // 8-slot per-char equip UI
-    dialog_portrait_mode = saved_dialog_portrait_mode                    // restore mode after submenu
-
-    // Reload the speaker portrait from DATO.DAT path string 0x51A70 (80x80 portrait archive)
-    // (per_chapter_speaker_portrait[chapter_transition_state]):
-    _portrait_sprite_buffer @ [0x53A85] = fd2_load_dat_resource(
-        DATO.DAT, current, chapter_typeB_portrait_id @ [0x52659] + chapter_transition_state)
-
-  while (true)
-
-=== Globals touched ===
-
-[0x53C67]  dialog_portrait_mode        Saved/restored across the equip submenu.
-[0x53BFB]  menu_party_member_count      Read for face count.
-[0x5413F]  chapter_intro_face_count      Written: face count for the roster grid.
-[0x53C57]  current_menu_cursor_idx       Member selection.
-[0x53A85]  _portrait_sprite_buffer        Re-loaded after each member exit (from DATO.DAT @ 0x51A70).
-[0x52659]  chapter_typeB_portrait_id      Per-chapter portrait byte table.
-[0x5412B]  chapter_transition_state       Chapter byte indexer.
-
-System=ui_menu (equip member loop; reloads chapter portrait after each per-member equip session).
+The original has no epilogue of its own: on Esc it JZs (0x2F8A7) into
+the shared tail of fd2_run_sell_item_menu at 0x2F881 (POP EBX / RET).
 
 === 0002f8ea [PLATE]
 fd2_run_give_item_menu(void) -> void  [__cdecl]

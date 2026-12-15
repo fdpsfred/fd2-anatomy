@@ -2659,9 +2659,8 @@
     var Stack[-0x20]:12 | /short[6] | nothing_to_sell_pages
     var Stack[-0x2c]:12 | /short[6] | sell_for_pages
 0002f883 | 0x67 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_run_equip_member_menu(void)
-    var EAX:4 | /uint | select_ret
-    var EAX:4 | /uint | tmp_arg
-    var ECX:4 | /uint | saved_C67
+    var EAX:4 | /int | select_result
+    var HASH:3f4166073a:4 | /undefined4 | saved_blit_offset
 0002f8ea | 0x2b5 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_run_give_item_menu(void)
     var AL:1 | /byte | input_scancode
     var AL:1 | /byte | give_item_id
