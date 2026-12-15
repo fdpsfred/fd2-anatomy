@@ -341,29 +341,29 @@ void fd2_chapter_event_handler_03__ch1_dialog_with_state(uint32 event_arg)
 
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_04__ch1_hawat_berserk @ 0x343E2
- *   -- Dispatch idx 0x04 of the per-event handler table at 0x51B91.
  *
- * LIVE (ch1) -- reached via the FDFIELD kill-drop path (not a
- * turn-event / tile-step hook, which is why earlier hook-only scans
- * mislabeled it unref/cut). ch1 char_spawn_record[9] (哈諾, char_id
- * 0x01) carries pickup_kind=2 param=0x04, so when 哈諾 falls,
- * fd2_collect_pending_death_drops + fd2_process_battle_drop_entries
- * dispatch consequence[0x04]. This is the explicit trigger of the
- * 哈瓦特暴走 beat: it flips 哈瓦特 (runtime slot 0xD, the only other
- * team-2 FDFIELD unit) from player control to auto-NPC (team = 1),
- * then shows dialog page 7 (哈諾 retreat / 哈瓦特 rage).
+ * Chapter 1, 哈瓦特 goes berserk: runtime_char slot 0xD gets TEAM_NPC,
+ * so 哈瓦特 leaves the player's control and is moved by the AI, then
+ * dialog page 7 of the chapter text is shown (drawn straight to the
+ * screen, portrait blinking on).
  *
- * void __cdecl(uint event_arg) per the dispatch table at 0x51B91
- * (1-arg uniform cdecl); the body never reads the arg. EBX is not
- * touched; the __CHK(0x28) stack-probe prologue is compiler-injected
- * and omitted here.
+ * Reached through the kill-drop path, not a turn or tile-step hook:
+ * chapter 1 spawn record 9 (CHAR_HANNO, spawn group 3) carries a
+ * DROP_EVENT drop of param 4, so fd2_process_battle_drop_entries runs
+ * idx 0x04 of the per-event handler table at 0x51B91 (entry 0x51BA1)
+ * when 哈諾 dies. Slot 0xD is 哈瓦特: the 4 party slots come first,
+ * the chapter init places spawn groups 1 and 2 (slots 4..0xB), and at
+ * turn 3 fd2_chapter_event_handler_00__ch1_dialog_with_state places
+ * group 3 (哈諾, slot 0xC) and then group 7 (spawn record 8, CHAR_HAWAT,
+ * slot 0xD). event_arg is the table's uniform argument and is not read.
  *
- * In the original binary the dialog call is the head of a shared
- * tail at 0x343FA (PUSH page=7..PUSH data_fd2_current_chapter_text_ptr; CALL
- * fd2_display_dialog_scene; ADD ESP,0x24; RET) that
- * fd2_chapter_event_handler_11 @ 0x346C8 JMPs into for its own
- * page-7 dialog; reproduced here as the inline call for Layer-2
- * equivalence.
+ * The dialog call at 0x343FA..0x34421 (push the nine arguments, call,
+ * remove them, return) is also the tail of
+ * fd2_chapter_event_handler_11__ch5_dialog_with_state, which jumps to
+ * 0x343FA from 0x34711. The compiler merges the identical tails of the
+ * handlers; the source writes every handler in full.
+ *
+ * Walkthrough: chapters/chapter_01.md
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_04__ch1_hawat_berserk(uint32 event_arg)
 {
@@ -736,26 +736,32 @@ void fd2_chapter_event_handler_10__ch5_dialog(uint32 event_arg)
 
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_11__ch5_dialog_with_state @ 0x346C8
- *   — Chapter 5 turn-event slot 3 (triggered at turn 8 / phase 0),
- *     dispatched as idx 0x11 of the per-event handler table at 0x51B91.
  *
- * ch5 turn-8 beat: a straight-line, no-branch sequence (no RNG, no
- * numeric computation, and no CALL-return value used). It arms the
- * per-event AI/dialog control flag (low 4 bits of combat_aux_block[0xD])
- * to 7 across chars 0x30..0x33 (4 chars), shows dialog page 6, plays
- * cutscene event 0x18, then shows dialog page 7.
+ * Chapter 5 獸人 retreat: give the runtime_char slots 0x30..0x33
+ * (inclusive) the AI class AI_CLASS_ESCAPE_AT_TILE, so they walk to
+ * their (ai_param1, ai_param2) tile and leave the map there; then show
+ * dialog page 6 of the chapter text, play cutscene event 0x18 and show
+ * dialog page 7. Only the class nibble of ai_class is replaced; the
+ * AI_FLAG_* bits and the rest of each slot are left alone. No branches;
+ * no callee's return value is used.
  *
- * void __cdecl(uint event_arg) per the dispatch table at 0x51B91
- * (1-arg uniform cdecl); the body never reads the arg. EBX is not
- * touched; the __CHK(0x28) stack-probe prologue is compiler-injected
- * and omitted here.
+ * Slots 0x30..0x33 are the four UNIT_ORC units of spawn group 3
+ * (spawn records 41..44), which fd2_chapter_event_handler_10__ch5_dialog
+ * places at turn 7 after the 7 party slots, the 34 units of spawn
+ * group 0, the one unit of group 1 placed by fd2_chapter_05_init and
+ * the 6 units of group 2 placed at turn 4.
  *
- * In the original binary the trailing page-7 dialog call is reached by
- * a JMP into the shared tail of handler_04 at 0x343FA (PUSH page=7 ..
- * PUSH data_fd2_current_chapter_text_ptr; CALL fd2_display_dialog_scene; ADD ESP,0x24;
- * RET); reproduced here as the inline call for Layer-2 equivalence.
+ * Runs on chapter 5 turn 8, phase 0, as idx 0x11 of the per-event
+ * handler table at 0x51B91. event_arg is the table's uniform argument
+ * and is not read.
  *
- * Walkthrough SOT: chapters/chapter_05.md
+ * The original ends with a jump (0x34711) to 0x343FA in
+ * fd2_chapter_event_handler_04__ch1_hawat_berserk, which pushes the
+ * nine arguments of the page 7 dialog call, makes the call, removes
+ * them and returns; that is the compiler merging an identical tail,
+ * written here as a direct call.
+ *
+ * Walkthrough: chapters/chapter_05.md
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_11__ch5_dialog_with_state(uint32 event_arg)
 {
