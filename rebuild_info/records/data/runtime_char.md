@@ -1833,6 +1833,7 @@ enum facing {
 | M:0001a8b3:R | runtime_char.hp_max |  |
 | M:0001a8d0:W | runtime_char.hp_current |  |
 | M:0001a8f1:R | runtime_char.form_id |  |
+| I:0001a97f:1 | STATUS_SLOT_COUNT |  |
 | M:0001a984:R | runtime_char.team |  |
 | I:0001a98e:1 | CHARFLAG_DEAD |  |
 | M:0001a98e:R | runtime_char.flags |  |

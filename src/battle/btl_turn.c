@@ -8,94 +8,106 @@
 /* ----------------------------------------------------------------
  * fd2_tick_status_effects_and_show_messages @ 0x1A866
  *
- * End-of-turn status effect ticker for one team. Called from
- * fd2_run_full_turn_cycle at three points: team==1 (end of player
- * turn), team==0 (enemy turn intro), team==2 (new player turn).
- * Only alive chars whose bTeam == team are processed.
+ * Start-of-phase status tick for one team. team takes the enum team
+ * values; only living units whose team field equals it are processed.
+ * fd2_run_full_turn_cycle calls it once per phase, right after the
+ * chapter turn events of that phase.
  *
- * Pass 1 -- poison: if status byte at +0x25 is non-zero, deal
- *   damage = HP_max/10, clamp HP to >=0, stash damage in the dialog
- *   value placeholder (text 0x1E7 "poisoned for N HP"), pan/show/wait.
- * Between passes: fd2_play_death_animation_and_mark_dead() handles
- *   anyone the poison just killed, then the per-chapter post-action
- *   hook for the current chapter runs.
- * Pass 2 -- timer countdown: status bytes at +0x22..+0x27 (6 slots,
- *   poison's own slot +0x25 included). Each non-zero slot decrements;
- *   on reaching 0 show removal dialog (text 0x1E1+slot) and
- *   fd2_recalculate_combat_stats() to drop the expired modifier.
+ * Pass 1 (poison): each poisoned unit loses hp_max /
+ * STATUS_POISON_DAMAGE_DIVISOR HP, clamped at 0. The damage is the
+ * [NUMBER] of the GAME_TEXT_POISON_DAMAGE page, shown in the unit's
+ * portrait dialog after the camera pans to it.
  *
- * Note: HP_max/10 is an unsigned widen of a uint16, so the division
- * is non-negative -- equivalent to the original signed IDIV.
+ * Between the passes, fd2_play_death_animation_and_mark_dead handles
+ * the units the poison killed, then the current chapter's post-action
+ * handler runs.
+ *
+ * Pass 2 (countdown): every non-zero status_turns entry of each unit
+ * is decremented. An entry that reaches 0 shows the page
+ * GAME_TEXT_STATUS_ENDED_BASE + slot and recomputes the unit's combat
+ * stats so the expired buff is dropped. Poison is counted down here
+ * too, after its damage in pass 1. The team and death checks sit in
+ * the inner loop and are repeated for every slot.
  * ---------------------------------------------------------------- */
 void fd2_tick_status_effects_and_show_messages(uint32 team)
 {
-    int i;
-    uint8 *pChar;
-    uint32 hp_current;
-    uint32 damage;
-    int hp_after;
-    int timer_slot;
-    uint8 timer_val;
+    int char_idx;
+    runtime_char *rc;
+    int damage;
+    int hp;
+    int slot;
 
-    for (i = 0; i < (int)data_fd2_battle_runtime_char_count; i++) {
-        pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-              + i * RUNTIME_CHAR_SIZE;
-        if (pChar[0x25] != 0 &&
-            (uint32)pChar[6] == team &&
-            (pChar[5] & CHARFLAG_DEAD) == 0) {
-            hp_current = (uint32)*(uint16 *)(pChar + 0x40);
-            damage = (uint32)*(uint16 *)(pChar + 0x42) / STATUS_POISON_DAMAGE_DIVISOR;
-            data_fd2_dialog_last_action_value_param = damage;
-            hp_after = (int)hp_current - (int)damage;
-            if (hp_after < 0) hp_after = 0;
-            *(uint16 *)(pChar + 0x40) = (uint16)hp_after;
-            data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
-            fd2_pan_cursor_to_char((uint32)i);
-            data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
-            fd2_dialog_open_speaker_portrait((uint32)pChar[7]);
-            fd2_display_dialog_scene(
-                (uint32)data_fd2_all_game_text_ptr, GAME_TEXT_POISON_DAMAGE,
-                PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
-                SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-            fd2_clear_keyboard_buffer();
-            fd2_wait_ticks_or_keypress_with_palette(10);
-            fd2_close_battle_dialog_with_slide_out();
+    /* Both loops skip with continue: the original increments before the
+       loop test (0x1A878, 0x1A95B, 0x1A97E). */
+    for (char_idx = 0; char_idx < data_fd2_battle_runtime_char_count; char_idx++) {
+        rc = &data_fd2_battle_runtime_char_array_ptr[char_idx];
+        if (rc->status_turns[STATUS_POISON] == 0) {
+            continue;
         }
+        if (rc->team != team) {
+            continue;
+        }
+        /* (int) keeps the byte TEST of the original (0x1A8A9). */
+        if (rc->flags & (int)CHARFLAG_DEAD) {
+            continue;
+        }
+        hp = rc->hp_current;
+        /* Signed division as in the original (IDIV at 0x1A8C1). */
+        damage = (int)rc->hp_max / STATUS_POISON_DAMAGE_DIVISOR;
+        data_fd2_dialog_last_action_value_param = damage;
+        hp -= damage;
+        if (hp < 0) {
+            hp = 0;
+        }
+        rc->hp_current = (uint16)hp;
+        data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
+        fd2_pan_cursor_to_char((uint32)char_idx);
+        data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
+        fd2_dialog_open_speaker_portrait(rc->form_id);
+        fd2_display_dialog_scene(
+            (uint32)data_fd2_all_game_text_ptr, GAME_TEXT_POISON_DAMAGE,
+            PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
+            SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR,
+            DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+        fd2_clear_keyboard_buffer();
+        fd2_wait_ticks_or_keypress_with_palette(10);
+        fd2_close_battle_dialog_with_slide_out();
     }
 
     fd2_play_death_animation_and_mark_dead();
     data_fd2_chapter_post_action_handler_table
         [data_fd2_chapter_current_chapter_id](0);
 
-    for (i = 0; i < (int)data_fd2_battle_runtime_char_count; i++) {
-        pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-              + i * RUNTIME_CHAR_SIZE;
-        for (timer_slot = 0; timer_slot < 6; timer_slot++) {
-            if ((uint32)pChar[6] == team &&
-                (pChar[5] & CHARFLAG_DEAD) == 0) {
-                timer_val = pChar[0x22 + timer_slot];
-                if (timer_val != 0) {
-                    pChar[0x22 + timer_slot] = timer_val - 1;
-                    if (pChar[0x22 + timer_slot] == 0) {
-                        data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
-                        fd2_pan_cursor_to_char((uint32)i);
-                        data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
-                        fd2_dialog_open_speaker_portrait(
-                            (uint32)pChar[7]);
-                        fd2_display_dialog_scene(
-                            (uint32)data_fd2_all_game_text_ptr,
-                            (uint32)timer_slot + GAME_TEXT_STATUS_ENDED_BASE,
-                            PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
-                            SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR,
-                            DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-                        fd2_clear_keyboard_buffer();
-                        fd2_wait_ticks_or_keypress_with_palette(
-                            10);
-                        fd2_close_battle_dialog_with_slide_out();
-                        fd2_recalculate_combat_stats((uint32)i);
-                    }
-                }
+    for (char_idx = 0; char_idx < data_fd2_battle_runtime_char_count; char_idx++) {
+        rc = &data_fd2_battle_runtime_char_array_ptr[char_idx];
+        for (slot = 0; slot < STATUS_SLOT_COUNT; slot++) {
+            if (rc->team != team) {
+                continue;
             }
+            if (rc->flags & (int)CHARFLAG_DEAD) {
+                continue;
+            }
+            if (rc->status_turns[slot] == 0) {
+                continue;
+            }
+            rc->status_turns[slot]--;
+            if (rc->status_turns[slot] != 0) {
+                continue;
+            }
+            data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
+            fd2_pan_cursor_to_char((uint32)char_idx);
+            data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
+            fd2_dialog_open_speaker_portrait(rc->form_id);
+            fd2_display_dialog_scene(
+                (uint32)data_fd2_all_game_text_ptr,
+                GAME_TEXT_STATUS_ENDED_BASE + slot,
+                PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
+                SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR,
+                DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+            fd2_clear_keyboard_buffer();
+            fd2_wait_ticks_or_keypress_with_palette(10);
+            fd2_close_battle_dialog_with_slide_out();
+            fd2_recalculate_combat_stats((uint32)char_idx);
         }
     }
 }
