@@ -92,7 +92,7 @@
 | `pointer 名稱+位移`、`pointer *擁有者+位移` | 判斷者指定的 32 位元指標欄位 |
 | `stub 函式`、`stub 函式 eax=值`、`stub 函式 eax=bufN` | 替身：呼叫到這個函式時不執行、直接返回呼叫者，兩邊都換。自己清堆疊的函式（`RET n`）由工具從它的機器碼算出要清的量；有間接 `JMP` 而算不出來的函式拒絕。不寫 `eax=` 時 EAX 維持呼叫當時的值，所以呼叫者會用回傳值的函式要寫 `eax=`。經函式指標表間接呼叫到的函式一樣會被換掉 |
 | `stub 函式 alloc` | 配置記憶體的替身（`malloc`）：每次呼叫回傳一塊新的、內容為 0 的區塊，大小是第 1 個堆疊參數。區塊從配置區（RAM 之後 `0x8000000` 起）依呼叫順序排列，16 byte 對齊，每次執行重新開始 |
-| `stub 函式 dat` | 載入 DAT 資源的替身（`fd2_load_dat_resource`）：依第 1 個參數指到的檔名與第 3 個參數的資源編號，從 `fd2_game_files/` 的真實檔案取出資源（讀法同 `src/rsrc/rsrc.c`），放進配置區的新區塊並回傳，資源大小寫進 `data_fd2_resource_last_loaded_resource_size`。第 2 個參數（要先釋放的舊緩衝區）不處理 |
+| `stub 函式 dat` | 載入 DAT 資源的替身（`fd2_load_dat_resource`）：依第 1 個參數指到的檔名與第 3 個參數的資源編號，從遊戲檔目錄的真實檔案取出資源（目錄取 `tools/shared_cache/` 的 `game_dir()`：主工作目錄的 `fd2_game_files/`，在 linked worktree 中執行也是它）（讀法同 `src/rsrc/rsrc.c`），放進配置區的新區塊並回傳，資源大小寫進 `data_fd2_resource_last_loaded_resource_size`。第 2 個參數（要先釋放的舊緩衝區）不處理 |
 | `maxsteps N` | 每次執行的指令上限，預設 2000000 |
 
 過場類的計算類函式（讀檔、配置記憶體、等 BIOS tick、寫 VGA 埠、播音效）以替身執行：等待、畫面、音效與 `free` 換成 `stub`，`malloc` 換成 `alloc`，`fd2_load_dat_resource` 換成 `dat`；計算用到的 callee 照常執行。規格正文要寫明每個替身在受測函式中的呼叫位址，以及它的結果為什麼不影響要比對的東西。用了 `alloc` 或 `dat` 時 `free` 也要換成替身：配置區的區塊不是 Watcom 堆積的區塊。替身只換掉 callee：受測函式本體自己讀 BIOS tick 或 I/O 埠的迴圈換不掉，會以 `maxsteps` 或 `fault` 結束；直接用 `fopen`／`fread` 讀檔的 callee 只能整個換成 `stub`。

@@ -509,7 +509,7 @@ class GhidraRunTest(unittest.TestCase):
         rep = emu.run_function(spec, [CH], SNAP, out, both=True)[CH]
         self.assertTrue(rep["ok"], rep)
         self.assertEqual(rep["status"], {"orig ok": 1, "rebuild ok": 1})
-        d = (REPO / "fd2_game_files" / "FDOTHER.DAT").read_bytes()
+        d = (emu.shared_cache.game_dir() / "FDOTHER.DAT").read_bytes()
         res = []
         for i in (top, top + 1):
             s, e = struct.unpack_from("<II", d, i * 4 + 6)

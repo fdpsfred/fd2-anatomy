@@ -55,6 +55,15 @@ class Unit(unittest.TestCase):
         self.assertIn("free space first", str(e.exception))
         git.assert_not_called()                              # refused before anything is created
 
+    def test_removing_a_worktree_that_is_already_gone_is_not_an_unmerged_branch(self):
+        # the unit's branch and worktree were removed before (the step is run again): nothing is left to
+        # remove, which is no reason to tell the caller to force anything
+        unit = "rr_test_never_added"
+        self.assertNotEqual(C.git(REPO, "rev-parse", "--verify", "--quiet", "refs/heads/" + Q.branch(unit),
+                                  check=False).returncode, 0)
+        for force in (False, True):
+            Q.worktree_remove(unit, "main", force)
+
     def test_rebase_tells_a_conflict_from_a_failure(self):
         import subprocess
         import tempfile

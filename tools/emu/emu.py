@@ -74,6 +74,8 @@ sys.path.insert(0, str(REPO / "tools" / "state_snap"))
 import state_snap as SS  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "ghidra_slot"))
 import ghidra_slot  # noqa: E402
+sys.path.insert(0, str(REPO / "tools" / "shared_cache"))
+import shared_cache  # noqa: E402
 
 WORK = REPO / "workspace" / "emu"
 SNAP = WORK / "snap"
@@ -98,7 +100,6 @@ ARENA_SIZE = 0x4000000          # the most one run may allocate (EmuRun.java ARE
 ARENA_NAME = "arena"            # no game symbol is named so
 WILD_NAME = "wild"              # outside the snapshot's RAM and not a buffer or the arena of this spec
 MAX_BUFS = (ARENA - RAM_SIZE) // BUF_STRIDE
-DAT_DIR = REPO / "fd2_game_files"
 DAT_SIZE = "data_fd2_resource_last_loaded_resource_size"   # fd2_load_dat_resource leaves the size here
 STUB_KINDS = ("plain", "eax", "alloc", "dat")
 EXCEPTION_SECTION = "## 函式級模擬差分"
@@ -619,9 +620,11 @@ def stub_lines(side: Side, spec: Spec, dat_dir: Path = None) -> list:
     if kinds & {"alloc", "dat"}:
         lines.append("arena %x" % ARENA)
     if "dat" in kinds:
-        files = sorted(p for p in (dat_dir or DAT_DIR).iterdir() if p.suffix.upper() == ".DAT")
+        # the game files are not under version control: a linked worktree has none of its own
+        dat_dir = dat_dir or shared_cache.game_dir()
+        files = sorted(p for p in dat_dir.iterdir() if p.suffix.upper() == ".DAT")
         if not files:
-            raise ValueError("no DAT file in %s" % (dat_dir or DAT_DIR))
+            raise ValueError("no DAT file in %s" % dat_dir)
         lines += ["dat %s %s" % (p.name.upper(), p.as_posix()) for p in files]
     code = next(o for o in side.layout.objects if o.number == 1)
     for i, (name, kind, value) in enumerate(spec.stubs):

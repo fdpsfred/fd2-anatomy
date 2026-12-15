@@ -144,6 +144,10 @@ def worktree_add(unit: str, mainline: str, path: Path | None) -> Path:
 
 def worktree_remove(unit: str, mainline: str, force: bool) -> None:
     b = branch(unit)
+    if C.git(REPO, "rev-parse", "--verify", "--quiet", f"refs/heads/{b}", check=False).returncode != 0:
+        # no such branch, so no worktree on it either: it was removed before, nothing is left to do
+        print(f"{b} does not exist: nothing to remove")
+        return
     merged = C.git(REPO, "merge-base", "--is-ancestor", b, mainline, check=False).returncode == 0
     if not merged and not force:
         raise SystemExit(f"{b} is not merged into {mainline}: use --force to drop it")
