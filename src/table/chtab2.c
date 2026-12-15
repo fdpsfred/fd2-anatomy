@@ -228,62 +228,7 @@ const uint8 data_fd2_chapter_combat_cinematic_mode_per_chapter[30] = {
     3, 3, 3, 3, 3, 3, 3, 3, 0, 0, 0, 3, 0, 0
 };
 
-/* ----------------------------------------------------------------
- * data_fd2_chapter_ending_credit_roll_top_portrait_id_table @ 0x525DC  (20 bytes)
- *
- * Top-half portrait id for each of the 20 staff-roll duels played during the
- * game-clear ending cinematic. fd2_play_game_ending_cinematic copies all 20
- * bytes onto its stack with a MOVSD x5 block copy, then in the credit-roll
- * loop (char_idx 0..0x13) reads one byte per iteration:
- *   MOVZX ECX, byte ptr [stack + char_idx]    -- unsigned byte, stride 1
- *   CMP   ECX, 0x4C                            -- < 0x4C -> bTeam = 2, else 0
- *   MOV   runtime_char[0].bPortrait_id, CL     -- portrait id for the top fighter
- * Read-only; accessed as a flat uint8[20] (no element scaling). Values are
- * portrait ids; entries >= 0x4C place the top fighter on the enemy side.
- * ---------------------------------------------------------------- */
-const uint8 data_fd2_chapter_ending_credit_roll_top_portrait_id_table[20] = {
-    0x33, 0x6E, 0x13, 0x69, 0x36, 0x75, 0x1E, 0x7B, 0x27, 0x7F,
-    0x40, 0x51, 0x34, 0x7D, 0x1A, 0x73, 0x29, 0x5B, 0x1F, 0x7E
-};
-
-/* ----------------------------------------------------------------
- * data_fd2_chapter_ending_credit_roll_bottom_portrait_id_table @ 0x525F0  (20 bytes)
- *
- * Bottom-half portrait id for each of the 20 staff-roll duels played during the
- * game-clear ending cinematic. fd2_play_game_ending_cinematic copies all 20
- * bytes onto its stack with a MOVSD x5 block copy, then in the credit-roll
- * loop (char_idx 0..0x13) reads one byte per iteration:
- *   MOVZX reg, byte ptr [stack + char_idx]     -- unsigned byte, stride 1
- *   CMP   reg, 0x4C                             -- < 0x4C -> bTeam = 2, else 0
- *   MOV   runtime_char[1].bPortrait_id, reg     -- portrait id for the bottom fighter
- * Read-only; accessed as a flat uint8[20] (no element scaling). Values are
- * portrait ids; entries >= 0x4C place the bottom fighter on the enemy side.
- * The adjacent scripted_outcome_table follows at 0x52604, bounding this table
- * at 20 bytes.
- * ---------------------------------------------------------------- */
-const uint8 data_fd2_chapter_ending_credit_roll_bottom_portrait_id_table[20] = {
-    0x67, 0x14, 0x53, 0x1C, 0x7C, 0x26, 0x5D, 0x22, 0x70, 0x2C,
-    0x56, 0x35, 0x50, 0x37, 0x78, 0x24, 0x6A, 0x3C, 0x7A, 0x32
-};
-
-/* ----------------------------------------------------------------
- * data_fd2_chapter_ending_credit_roll_scripted_outcome_table @ 0x52604  (20 bytes)
- *
- * Scripted-cinematic mode/terrain index for each of the 20 staff-roll duels
- * played during the game-clear ending cinematic. fd2_play_game_ending_cinematic
- * copies all 20 bytes onto its stack with a MOVSD x5 block copy, then in the
- * credit-roll loop (char_idx 0..0x13) reads one byte per iteration:
- *   MOVZX ECX, byte ptr [stack + char_idx]            -- unsigned byte, stride 1
- *   MOV   data_fd2_battle_scripted_cinematic_mode_or_terrain_idx, ECX  (@0x540FF)
- *   CALL  fd2_play_full_combat_cinematic(0, 1)        -- runs the pre-scripted duel
- * Read-only; accessed as a flat uint8[20] (no element scaling). Each byte selects
- * the scripted mode/terrain the duel uses; the block copy as 5 dwords is a speed
- * optimization, the access is per-byte across all 20 entries.
- * ---------------------------------------------------------------- */
-const uint8 data_fd2_chapter_ending_credit_roll_scripted_outcome_table[20] = {
-    0x04, 0x03, 0x33, 0x0E, 0x19, 0x12, 0x28, 0x35, 0x16, 0x18,
-    0x1C, 0x11, 0x1E, 0x1F, 0x32, 0x21, 0x22, 0x34, 0x24, 0x2F
-};
+/* 0x525DC-0x52617 (60 bytes) is the initial value of fd2_play_game_ending_cinematic's local arrays top_form, bottom_form and duel_mode. */
 
 /* ----------------------------------------------------------------
  * data_fd2_chapter_intro_portrait_pose_x_column_table @ 0x52635  (18 bytes)

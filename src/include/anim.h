@@ -415,11 +415,6 @@ extern const uint8 data_fd2_chapter_combat_cinematic_mode_per_chapter[30];   /* 
 /* title attract scroll: rows at which a sound effect and a palette flash are triggered */
 extern const int32 data_fd2_animation_title_attract_flash_trigger_rows[15];    /* 0x5204E */
 
-/* game-clear credit-roll per-duel tables, 20 bytes each */
-extern const uint8 data_fd2_chapter_ending_credit_roll_top_portrait_id_table[20];    /* 0x525DC  top-half portrait ids */
-extern const uint8 data_fd2_chapter_ending_credit_roll_bottom_portrait_id_table[20]; /* 0x525F0  bottom-half portrait ids */
-extern const uint8 data_fd2_chapter_ending_credit_roll_scripted_outcome_table[20];   /* 0x52604  scripted_cinematic mode per duel */
-
 extern uint8  data_fd2_battle_floating_damage_sprite_id_queue[FLOATING_DAMAGE_QUEUE_CAPACITY];     /* 0x53C6C */
 extern uint8  data_fd2_battle_floating_damage_x_offset_queue[FLOATING_DAMAGE_QUEUE_CAPACITY];      /* 0x53D34 */
 extern uint8  data_fd2_battle_floating_damage_target_char_idx_queue[FLOATING_DAMAGE_QUEUE_CAPACITY]; /* 0x53DFC */

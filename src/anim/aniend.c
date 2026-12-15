@@ -649,14 +649,14 @@ void fd2_play_game_ending_cinematic(void)
     for (i = 0; i < (int)sizeof(top_form); i++) {
         data_fd2_vga_palette_data_ptr = saved_palette;
 
-        if (top_form[i] < UNIT_ENEMY_ID_BASE) {
+        if (top_form[i] < (int)UNIT_ENEMY_ID_BASE) {
             data_fd2_battle_runtime_char_array_ptr[0].team = TEAM_PLAYER;
         } else {
             data_fd2_battle_runtime_char_array_ptr[0].team = TEAM_ENEMY;
         }
         data_fd2_battle_runtime_char_array_ptr[0].form_id = top_form[i];
 
-        if (bottom_form[i] < UNIT_ENEMY_ID_BASE) {
+        if (bottom_form[i] < (int)UNIT_ENEMY_ID_BASE) {
             data_fd2_battle_runtime_char_array_ptr[1].team = TEAM_PLAYER;
         } else {
             data_fd2_battle_runtime_char_array_ptr[1].team = TEAM_ENEMY;
