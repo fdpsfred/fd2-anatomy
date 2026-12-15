@@ -12236,88 +12236,53 @@ System=ui_menu (chapter intro shop-style menu — buy/sell/equip/give + continue
 chapter-intro-menu variants — typeB and typeC handle state 0 / 4).
 
 === 0002e6b8 [PLATE]
-fd2_party_roster_single_select_loop(void) -> int  [__cdecl]
+fd2_party_roster_single_select_loop @ 0x2E6B8
 
-Party-roster member selection menu loop — opens a 2-column × 3-row party grid panel
-(allocates buffers, slides panel in, runs input loop, returns selection). Used to pick
-a character for buy/sell/equip/give/status screens.
+Party roster selection loop: slides in the 2-column x 3-row roster grid
+panel and lets the player pick one member. Returns a menu_select_result:
+  MENU_SELECT_CONFIRMED (1)  Enter or Space; the picked roster slot is
+                             left in data_fd2_ui_menu_cursor_idx
+  MENU_SELECT_CANCELLED (-1) Esc
 
-Callers (5 sites): buy / sell / equip / give / status menus.
+Callers (6 call sites in 5 functions): fd2_run_buy_item_menu @ 0x2F33B,
+fd2_run_sell_item_menu @ 0x2F714, fd2_run_equip_member_menu @ 0x2F898,
+fd2_run_give_item_menu @ 0x2F9F6 and 0x2FAD4,
+fd2_run_status_screen_member_menu @ 0x2FFBC. Each caller then calls
+fd2_close_intro_dialog_with_slide_out, which slides the panel out and
+frees the three slide buffers allocated here.
 
-Returns:
-  1   = user committed (Enter / Space)
-  -1  = user cancelled (Esc)
+Opening the panel:
+ - allocate the three SCREEN_SIZE slide buffers (accumulator, background
+   snapshot, composed target); the malloc results are not checked;
+ - copy the screen into the background snapshot and the snapshot into the
+   composed target, so the panel is composed over the current screen;
+ - reset the scroll offset and the cursor to the first slot;
+ - draw the roster panel sprite (offset table entry at atlas +0x46 of the
+   menu sprite atlas) into the composed target at row
+   DIALOG_FRAME_BOTTOM_ROW, column WIDE_PANEL_MARGIN, and render the grid
+   into it;
+ - slide the panel in over 6 frames, frame 5 down to 0, with its top row
+   at frame * DIALOG_SLIDE_ROWS_PER_FRAME + DIALOG_FRAME_BOTTOM_ROW.
 
-=== Setup ===
+Input loop (fd2_wait_input_with_chapter_dialog_blink in mode
+MENU_PANEL_ROSTER_GRID), until the result is no longer
+MENU_SELECT_PENDING:
+ - Right / Left move the cursor by one slot, Down / Up by one row of
+   MENU_GRID_COLUMNS slots, staying within the
+   data_fd2_shared_menu_party_member_count members; a key that cannot
+   move does nothing. A move plays the cursor sound, scrolls the view by
+   one row when the cursor leaves the MENU_GRID_VISIBLE_CELLS visible
+   slots (fd2_animate_scroll_up_in_shop_dialog past the bottom,
+   fd2_animate_scroll_down_in_shop_dialog above the top), and redraws the
+   grid on screen.
+ - Right and Down share the bottom-edge test (0x2E7CE), Left and Up the
+   top-edge test (0x2E82C); all four share the redraw (0x2E7EA). The
+   gotos below reproduce these shared tails.
+ - Enter / Space confirm, Esc cancels.
 
-  __CHK(0x18)
-  // 3 × 64KB workspace buffers (shared with close fn 0x2D31B):
-  render_workspace_a @ [0x53C5B] = malloc(64000)
-  render_workspace_b @ [0x53C5F] = malloc(64000)
-  render_workspace_c @ [0x53C63] = malloc(64000)
-
-  memmove(render_workspace_b, 0xA0000, 64000)              // framebuffer backup
-  memmove(render_workspace_c, render_workspace_b, 64000)   // clone for panel composite
-
-  current_menu_scroll_offset @ [0x5412F] = 0
-  current_menu_cursor_idx     @ [0x53C57] = 0
-
-  fd2_dialog_sprite_blit_normal(render_workspace_c + 0x8C05,
-                                  chapter_intro_sprite_atlas + atlas[+0x46], 0x140)
-  fd2_render_party_roster_grid(0, render_workspace_c)       // initial grid render
-
-  // 6-frame slide-down:
-  For frame_iter in 5..0 descending:
-    fd2_slide_panel_down_step(0x70 + frame_iter * 0xD, render_workspace_a, render_workspace_c)
-
-=== Input loop ===
-
-  do:
-    scancode = fd2_wait_input_with_chapter_dialog_blink(3)   // mode 3 = roster grid + cursor
-    switch scancode:
-      case 0x4D (Right):
-        if cursor != menu_party_member_count - 1:
-          SFX 0; cursor += 1
-          if cursor - scroll_offset > 5: scroll_offset += 2; animate_scroll_up
-          re-render fd2_render_party_roster_grid(cursor, 0xA0000)
-
-      case 0x4B (Left):
-        if cursor != 0:
-          SFX 0; cursor -= 1
-          if cursor < scroll_offset: scroll_offset -= 2; animate_scroll_down
-          re-render
-
-      case 0x48 (Up):
-        if cursor > 1:
-          SFX 0; cursor -= 2
-          if cursor < scroll_offset: scroll_offset -= 2; animate_scroll_down
-          re-render
-
-      case 0x50 (Down):
-        if cursor < menu_party_member_count - 2:
-          SFX 0; cursor += 2
-          if cursor - scroll_offset > 5: scroll_offset += 2; animate_scroll_up
-          re-render
-
-      case 0x1C (Enter) | 0x39 (Space):  return 1
-      case 0x01 (Esc):                    return -1
-
-  Repeat until commit / cancel.
-
-  Note: buffer cleanup is performed by the caller via fd2_close_intro_dialog_with_slide_out @ 0x2D31B
-  (this fn opens; companion closes — same 3-buffer state shared).
-
-=== Globals touched ===
-
-[0x53BFB]  menu_party_member_count           Cap for cursor max.
-[0x53C57]  current_menu_cursor_idx           Cursor 0..count-1.
-[0x5412F]  current_menu_scroll_offset         6-item viewport top index (steps of 2).
-[0x53C5B/5F/63]  render_workspace_a/b/c       Panel composite buffers (allocated here, freed by close fn).
-[0x53EEC]  fdother_resource_buffer             SFX bank.
-[0x54147]  chapter_intro_sprite_atlas          Source of panel header sprite.
-
-System=ui_menu (party-roster grid select; 6-item visible window with row-paged scroll;
-shared open/close 3-buffer state with shop dialog).
+The cursor, scroll offset and member count are int32, so the edge tests
+are signed (0x2E7DC JL, 0x2E837 JGE, 0x2E853 JL, 0x2E887 JLE); the Right
+and Left tests are equality tests.
 
 === 0002e8cf [PLATE]
 fd2_party_roster_class_select_loop(uint candidate_count, uint candidate_array_ptr, uint item_id) -> int  [__cdecl]
