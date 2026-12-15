@@ -15119,27 +15119,37 @@ equal to this handler's entry ESP, so both return straight to the
 handler's caller; the source writes a call and a plain return.
 
 === 00034844 [PLATE]
-Chapter event handler idx 0x17 @ table 0x51B91.  LIVE (ch6) -- reached via the
-FDFIELD kill-drop path (not a turn-event/tile-step hook; hook-only scans
-mislabeled it unref/cut): ch6 char_spawn_record[0] = the 王國軍 captain (隊長,
-enemy_data 9 精英戰士, char_id 0x4D, lv9; party_member_count 8 so record[0]
-spawns into runtime slot 8) carries pickup_kind=2 param=0x17, so when the captain
-falls fd2_collect_pending_death_drops + fd2_process_battle_drop_entries dispatch
-consequence[0x17](killer_idx).
+fd2_chapter_event_handler_17__ch6_captain_defeat @ 0x34844
+  (0 direct callers; dispatch table @ 0x51B91, entry @ 0x51BED)
 
-Captain-defeat cinematic:
-  fd2_set_combat_aux_block_byte_d_low4_for_char_range(0x08, 0x1C, 0)
-        -- reset AI mode to 0 for chars 0x08..0x1C (the royal army stands down)
-  fd2_display_dialog_scene(current_chapter_text, page 4, ...)
-        -- 0x08 captain "你們不是一般匪徒..到底有何目的"
-  if (battle_turn_counter < 0x0F):   -- only if the captain falls before turn 15
-    load portrait set 2; pan (5,0x11); cutscene 0x19;
-    fd2_display_dialog_scene(page 5)  -- 史恩(0x21) mourns, captain's last words
-    pan (5,0x11); cutscene 0x1A;
-    fd2_mark_char_as_dead(0x21)       -- 史恩 leaves the field (to report)
-    battle_anim_phase = 1
-Signed compare on data_fd2_battle_turn_counter (0x53BEF). Stack frame 0x28
-(__CHK). arg = killer_idx (unused by body).
+Entry 0x17 of data_fd2_chapter_event_handler_table. Chapter 6 reaches
+it through a kill drop, not through a turn-event or step-event hook:
+the chapter 6 char spawn record 0, the captain (UNIT_ELITE_WARRIOR,
+enemy_data 9, level 9), carries drop kind DROP_EVENT with param 0x17,
+so fd2_process_battle_drop_entries calls this handler when he dies.
+The chapter places 8 party members first, so record 0 is runtime char
+8, the speaker of the dialogs below. The handler does not read its
+argument.
+
+Effect: runtime char slots 8..0x1C get AI class
+AI_CLASS_ATTACK_SEEK_ADVANCE, and dialog page 4 is shown (the captain
+asks who the party really are). The rest runs only while the battle
+turn counter is below 0xF: spawn group 2 is placed, the view pans to
+(5, 0x11), cutscene event 0x19 plays, dialog page 5 is shown (runtime
+char 0x21, one of the captain's soldiers, finds him, and the captain
+sends him to warn the border guard), the view pans to (5, 0x11) again, cutscene event 0x1A plays,
+slot 0x21 is marked dead (he leaves the field), and the cursor overlay
+is set back to CURSOR_OVERLAY_CURSOR_ONLY.
+
+The turn gate is a signed compare (CMP [0x53BEF],0xF; JGE at 0x3488A).
+
+In the original the handler has no epilogue of its own: the gated
+branch ends with JMP 0x35C18 (MOV [0x51A83],1; RET) and the gate-fail
+path is JGE 0x35C22 (the RET). 0x35C15..0x35C22 is a tail that
+handlers 17, 25, 48 and 52 share (handlers 48 and 52 enter at 0x35C15,
+which first removes the three arguments of their last call); it is not
+a function of its own, and the source writes the cursor overlay store
+here.
 
 === 000348fc [PLATE]
 fd2_chapter_event_handler_18__ch7_captain_defeat @ 0x348FC
@@ -15512,22 +15522,29 @@ Called with the table's uniform cdecl event argument, which the body
 never reads.
 
 === 00034ccc [PLATE]
-Chapter event handler idx 0x25 @ table 0x51B91.  LIVE (ch12) -- reached via the
-FDFIELD kill-drop path (not a turn-event/tile-step hook; hook-only scans
-mislabeled it unref/cut): ch12 char_spawn_record[1] = the orc leader (獸人隊長,
-enemy_data 35, char_id 0x67, lv16) carries pickup_kind=2 param=0x25, so when the
-orc leader falls fd2_collect_pending_death_drops + fd2_process_battle_drop_entries
-dispatch consequence[0x25](killer_idx).
+fd2_chapter_event_handler_25__ch12_orc_leader_defeat @ 0x34CCC
+  (0 direct callers; dispatch table @ 0x51B91, entry @ 0x51C25)
 
-Orc-leader-defeat cinematic:
-  fd2_display_dialog_scene(current_chapter_text, page 1, ...)
-        -- char 0x0F the orc leader: "可惡..但是還沒有結束.."
-  Stage A: pan (0xF,0x22); load portrait set 3 (bracketed by chapter_init_phase_flag);
-           cutscene 0x2B; clear facing
-  Stage B: pan (0,0x1A); load portrait set 4 (bracketed); cutscene 0x2C; clear facing
-  battle_anim_phase = 1
-Stack frame 0x28 (__CHK). arg = killer_idx (unused by body).
-(米亞斯多德's recruitment is a separate fixed ch12 end-handler event, not this slot.)
+Entry 0x25 of data_fd2_chapter_event_handler_table. Chapter 12 reaches
+it through a kill drop, not through a turn-event or step-event hook:
+the chapter 12 char spawn record 1 (UNIT_ORC_CAPTAIN 獸人隊長,
+enemy_data 35, level 16) carries drop kind DROP_EVENT with param 0x25,
+so fd2_process_battle_drop_entries calls this handler when he dies.
+The handler does not read its argument.
+
+Effect, with no branches: dialog page 1 is shown (char 0x0F, the
+dying 獸人隊長: "it is not over yet"). Then twice: the view pans
+(first to (0xF, 0x22), then to (0, 0x1A)), a spawn group is placed
+(3, then 4) with data_fd2_chapter_init_phase_flag set to 1 only around
+that call, so each unit goes to its record's tile without the free-tile
+search of fd2_init_runtime_char_for_battle, a cutscene event plays
+(0x2B, then 0x2C) and every character's facing is cleared. Finally the
+cursor overlay is set back to CURSOR_OVERLAY_CURSOR_ONLY.
+
+In the original the handler ends with JMP 0x35C18 (MOV [0x51A83],1;
+RET), into the tail that handlers 17, 25, 48 and 52 share; that tail is
+not a function of its own, and the source writes the cursor overlay
+store here.
 
 === 00034d68 [PLATE]
 fd2_chapter_event_handler_05__ch13_thunk @ 0x34D68
@@ -16521,31 +16538,49 @@ Callers: fd2_chapter_29_end @ 0x2548C,
   fd2_chapter_event_handler_47__ch28_mech_defeat_seq @ 0x35B6B.
 
 === 00035bf2 [PLATE]
-Chapter event handler idx 0x48 @ table 0x51B91.  LIVE (ch29) -- reached via the
-FDFIELD kill-drop path (not a turn-event/tile-step hook; hook-only scans
-mislabeled it unref/cut): ch29 char_spawn_record[17] = a mech (機甲隊長,
-enemy_data 48, char_id 0x74, lv34) carries pickup_kind=2 param=0x48, so when it
-falls fd2_collect_pending_death_drops + fd2_process_battle_drop_entries dispatch
-consequence[0x48](killer_idx).
+fd2_chapter_event_handler_48__ch29_portrait_cutscene @ 0x35BF2
+  (0 direct callers; dispatch table @ 0x51B91, entry @ 0x51CB1)
 
-Portrait cutscene (no dialog, no AI change):
-  fd2_cinematic_chapter_portrait_dump_with_white_flash(4, 0x23, 2)   -- portrait set 2 at tile (4,0x23)
-  fd2_cinematic_chapter_portrait_dump_with_white_flash(0xE, 0x23, 3) -- portrait set 3 at tile (0xE,0x23)
-  battle_anim_phase = 1
-Stack frame 0x10 (__CHK). arg = killer_idx (unused by body).
+Entry 0x48 of data_fd2_chapter_event_handler_table. Chapter 29 reaches
+it through a kill drop, not through a turn-event or step-event hook:
+the chapter 29 char spawn record 17 (UNIT_MECH_CAPTAIN 機甲隊長,
+enemy_data 48, level 34) carries drop kind DROP_EVENT with param 0x48,
+so fd2_process_battle_drop_entries calls this handler when it dies.
+The handler does not read its argument.
+
+Effect, with no branches and no dialog: two spawn cutscenes with a
+white flash (fd2_cinematic_chapter_portrait_dump_with_white_flash),
+the view panning to (4, 0x23) for spawn group 2 and then to (0xE, 0x23)
+for spawn group 3; then the cursor overlay is set back to
+CURSOR_OVERLAY_CURSOR_ONLY.
+
+In the original the body ends with the second CALL (0x35C10) and runs
+on into 0x35C15 (ADD ESP,0xC for that call's arguments; MOV
+[0x51A83],1; RET), the tail that handlers 17, 25, 48 and 52 share; that
+tail is not a function of its own, and the source writes the cursor
+overlay store here.
 
 === 00035c15 [PLATE]
-Tail chunk: cleans 3 caller args from stack then sets battle_anim_phase = 1 and returns.  Used as a JMP target by other handlers (not really a callable function).
-Body:
-  ADD ESP, 0xC                  -- clean 3 args caller had pushed before deciding to flip battle_anim_phase
-  MOV [0x51A83], 1              -- battle_anim_phase = 1
-  RET
-Stack frame: none.
-Primary consumer (CALL @ 0x35C15, twice): fd2_chapter_event_handler_52__ch30_major_cinematic.
-Class-3 SHARED ENTRY POINTS (verified via xrefs):
-  alt_3 @ 0x35C18 (+0x3): "MOV battle_anim_phase, 1; RET" tail, no stack cleanup. Reached by UNCONDITIONAL_JUMP from fd2_chapter_event_handler_17 (@0x348F7) and fd2_chapter_event_handler_25 (@0x34D63).
-  alt_D @ 0x35C22 (+0xD): the RET instruction only. Reached by CONDITIONAL_JUMP from fd2_chapter_event_handler_17 (@0x3488A).
-Emitted in src as a plain void setter (data_fd2_battle_anim_phase = 1); the ADD ESP,0xC arg cleanup is subsumed by the C calling convention.
+fd2_set_battle_anim_phase_to_1 @ 0x35C15 -- shared tail chunk, NOT a callable C function.
+
+Disasm (3 inst, 14 B):
+  0x35C15:  ADD ESP,0xC
+  0x35C18:  MOV dword ptr [0x51A83],1   (data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY)
+  0x35C22:  RET
+
+It is the common end of four frameless chapter event handlers. RET returns
+to the entrant's caller, so calling it as a cdecl function would be wrong.
+Entrants:
+  - 0x35C15: fd2_chapter_event_handler_48__ch29_portrait_cutscene falls in
+    after CALL 0x35822 at 0x35C10; fd2_chapter_event_handler_52__ch30_major_cinematic
+    JMPs here at 0x36073 and 0x36083. Both still have the three arguments of
+    their last call on the stack, which ADD ESP,0xC removes.
+  - 0x35C18: fd2_chapter_event_handler_17__ch6_captain_defeat (JMP at 0x348F7)
+    and fd2_chapter_event_handler_25__ch12_orc_leader_defeat (JMP at 0x34D63).
+  - 0x35C22: fd2_chapter_event_handler_17__ch6_captain_defeat (JGE at 0x3488A).
+src/ has no definition: each entrant writes the cursor overlay store itself.
+The name is historical (0x51A83 is the cursor overlay mode, not an animation
+phase).
 
 === 00035c23 [PLATE]
 fd2_chapter_event_handler_49__ch29_dragon_down_1 @ 0x35C23
@@ -16804,28 +16839,39 @@ incremented in 8 bits before the byte store (MOV DL,[0x53BEF] / INC DL /
 MOV [EAX+3],DL @ 0x35F81-0x35F8E); the (uint8) cast keeps that byte store.
 
 === 00035f92 [PLATE]
-Chapter event handler — dispatch idx 0x52 from per-event handler table at 0x51B91. Triggered in chapter 30 at turn-event slot 0 (turn=0xFF / phase=0). Category: ch30 final-boss multi-stage cinematic.
-Sequence:
-  stage = tile_event_consumed_flags[0x10]                                     -- stage counter (0..4)
-  fd2_pan_cursor_and_window(0x10, 1)
-  fd2_display_dialog_scene(_current_chapter_text, page=stage+2, ...)         -- dialog pages 2, 3, 4, 5, 6
-  battle_anim_phase = 0
-  fd2_pan_cursor_and_window(0x10, 0xE)
-  fd2_cinematic_warp_char_to_tile(0x18 - stage, 0x16, 0x12)                  -- warp boss char (descending idx 0x18..0x14)
-  if (stage != 4):                                                            -- stages 0..3: spawn helpers
-    fd2_load_chapter_portraits_and_dump_tmp(stage)                            -- portrait set varies per stage
-    AI_char = 0x18 - stage
-    fd2_set_combat_aux_block_byte_d_low4_for_char_range(AI_char, AI_char, 0) -- disarm AI of warped boss
-    fd2_cinematic_warp_char_to_tile(stage*2 + 0x19, 0x15, 0x12)               -- warp pair char A
-    fd2_cinematic_warp_char_to_tile(stage*2 + 0x1A, 0x17, 0x12)               -- warp pair char B
-    fd2_set_battle_anim_phase_to_1
-    return
-  // stage == 4 (final): different AI setup
-  fd2_set_combat_aux_block_byte_d_low4_for_char_range(0x14, 0x14, 0xB)        -- arm AI flag 0xB for char 0x14
-  fd2_set_battle_anim_phase_to_1
-  return.
-Effect: ch30 turn-FF stage machine — pages 2-6 progress dialog, warps a boss-line of chars from 0x18 down to 0x14 (5 stages); stages 0-3 also spawn paired helper chars; final stage 4 arms char 0x14 with AI mode 0xB. Each call increments stage via downstream scheduler (handler_51?).
-Stack frame 0x28 (__CHK). No params.
+fd2_chapter_event_handler_52__ch30_major_cinematic @ 0x35F92
+  (0 direct callers; dispatch table @ 0x51B91, entry @ 0x51CD9)
+
+Entry 0x52 of data_fd2_chapter_event_handler_table, run by chapter 30
+turn event 0. Its turn byte starts at 0xFF, so it does not fire by
+itself; fd2_chapter_event_handler_51__ch30_boss_defeat_pump, run when
+one of the four bosses of spawn records 1..4 dies, increments the stage
+value (byte 0x10 of data_fd2_field_map_tile_event_consumed_flags_ptr)
+and schedules this handler for the next turn. The stage value is
+therefore 1..4 here. The handler does not read its argument.
+
+Effect, with stage = byte 0x10:
+  - pan the view to (0x10, 1) and show dialog page stage + 2;
+  - turn the cursor overlay off (CURSOR_OVERLAY_NONE), pan the view to
+    (0x10, 0xE) and warp runtime char slot 0x18 - stage onto tile
+    (0x16, 0x12);
+  - stages other than 4: place spawn group `stage`, give slot
+    0x18 - stage AI class AI_CLASS_ATTACK_SEEK_ADVANCE, and warp slots
+    stage * 2 + 0x19 and stage * 2 + 0x1A onto (0x15, 0x12) and
+    (0x17, 0x12);
+  - stage 4: give slot 0x14 (= 0x18 - 4, the one just warped) AI class
+    AI_CLASS_SCORED_ACTION instead;
+  - set the cursor overlay back to CURSOR_OVERLAY_CURSOR_ONLY.
+fd2_chapter_30_init warps slots 0x18, 0x19 and 0x1A onto the same three
+tiles, so each stage repeats that arrangement one slot set further on.
+
+The original loads the pointer and reads the stage byte again at every
+use, except that the spawn group argument reuses the value just compared
+with 4 (0x36012-0x3601B); the source keeps that one in `stage`. Both
+branches end with JMP 0x35C15 (ADD ESP,0xC for the last call's
+arguments; MOV [0x51A83],1; RET), the tail that handlers 17, 25, 48 and
+52 share; that tail is not a function of its own, and the source writes
+the cursor overlay store here.
 
 === 00036088 [PLATE]
 fd2_chapter_event_handler_53__ch30_final_boss_defeat @ 0x36088
