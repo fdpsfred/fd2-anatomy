@@ -31,7 +31,7 @@
 
 **12. 目標選取取消：沿用 input.h `TARGET_RESULT_CANCELLED`（rest_input_input 定義）。** `fd2_item_command_menu_dispatch` 中 0x1BDDE `MOV EDI,0xffffffff`（不是希爾法或 `mp_max` 不足時把結果改成取消）與 0x1BDE3、0x1BDFC、0x1BE32 `CMP EDI,-0x1`、0x1BF15 `CMP [ESP+0x54],-0x1`，EDI 與 [ESP+0x54] 都是 `fd2_wait_for_action_target_input`（0x115B6）的回傳值（0x1BD5C、0x1BDFA、0x1BEE0）。
 
-**13. 名單選取取消：沿用 ui_menu.h `MENU_SELECT_CANCELLED`（rest_ui_menu_chintro 定義）。** `fd2_run_status_screen_member_menu` 的 0x2FFD0 `CMP EBX,-0x1` 與 0x30009 `CMP ESI,-0x1`，EBX 與 ESI 都是 `fd2_party_roster_single_select_loop` 的回傳值（0x2FFC3 `MOV ESI,EAX`）；0x30009 的比較是編譯器把 src/ 第 1143 行同一個 `sel == -1` 複製到迴圈尾的結果（src/ 是 `for (;;)` 加 `break`，沒有第二個字面），同一個寫法。
+**13. 名單選取取消：沿用 ui_menu.h `MENU_SELECT_CANCELLED`（rest_ui_menu_chintro 定義）。** `fd2_run_status_screen_member_menu` 的 0x2FFD0 `CMP EBX,-0x1` 與 0x30009 `CMP ESI,-0x1`，EBX 與 ESI 都是 `fd2_party_roster_single_select_loop` 的回傳值（0x2FFC3 `MOV ESI,EAX`）；0x2FFD0 是 `do`-`while` 本體內的 `sel != MENU_SELECT_CANCELLED`，0x30009 是迴圈條件 `while (sel != MENU_SELECT_CANCELLED)`，兩處同一個寫法。
 
 **14. 裝備預覽的輸出區塊（新增 struct `equip_preview_stats`，ui_menu.h）。** `fd2_compute_equipped_stats_with_item_preview`（0x2EFB7）把四個 32 bit 合計寫進第 3 個參數指向的區塊：0x2F098 `MOV [EDX],EAX`（AP，框架 −0x18）、0x2F09A `MOV [EDX+0x4],EBP`（DP）、0x2F0A1 `MOV [EDX+0x8],EAX`（命中，框架 −0x14：`base_dx` 加道具 +3 的 `ht`）、0x2F0A8 `MOV [EDX+0xc],EAX`（閃避，框架 −0x1C：`base_dx` 加道具 +7 的 `ev`）；EDX 是 0x2F094 讀入的第 3 個參數。四個欄位意義各異，切成 `int32 ap`、`dp`、`hit`、`evade`，名稱沿用 `runtime_char` 的 `ap`、`dp`、`hit`、`evade`（唯一的呼叫者 rndmenu.c 第 528～531 行拿它們與這四個欄位比較）。參數改成 `equip_preview_stats *stats_out`；呼叫者的 `uint32 preview[4]` 不改宣告，只把傳入的轉型改成指標型別，避免改動呼叫者的堆疊版面。
 
@@ -281,7 +281,7 @@ ASSERT_SIZE(equip_preview_stats, 0x10);
 | M:0002f09a:W | equip_preview_stats.dp | 0x2F09A 寫 EBP 的 DP 合計 |
 | M:0002f0a1:W | equip_preview_stats.hit | 0x2F0A1 寫命中合計（base_dx 加道具 ht） |
 | M:0002f0a8:W | equip_preview_stats.evade | 0x2F0A8 寫閃避合計（base_dx 加道具 ev） |
-| I:00030009:1 | MENU_SELECT_CANCELLED | 0x30009 `CMP ESI,-0x1`：ESI 是同一個名單選取回傳值（0x2FFC3），編譯器把第 1143 行的比較複製到迴圈尾 |
+| I:00030009:1 | MENU_SELECT_CANCELLED | 0x30009 `CMP ESI,-0x1`：ESI 是同一個名單選取回傳值（0x2FFC3），`do`-`while` 的迴圈條件 |
 | I:0001bbce:1 | INVENTORY_ADD_DONE | 0x1BBCE `MOV EAX,0x1`：放入成功的回傳值；本設計把第 171 行的字面換成名稱 |
 | I:00019062:1 | ITEM_MENU_CANCELLED | 0x19062 `CMP EAX,-0x1`／0x19065 `JZ 0x18fac`：rest_ui_menu_menu 退回，callee 的結果碼 |
 | I:00019241:1 | INVENTORY_ADD_FULL | 0x19239 `CALL 0x1bb8c` 後 0x19241 `CMP EAX,-0x1`：rest_ui_menu_menufld 退回，背包已滿 |
@@ -351,6 +351,6 @@ ASSERT_SIZE(equip_preview_stats, 0x10);
 | M:0002f0a1:W | equip_preview_stats.hit | 0x2F0A1 寫命中合計（base_dx 加道具 ht） |
 | M:0002f0a8:W | equip_preview_stats.evade | 0x2F0A8 寫閃避合計（base_dx 加道具 ev） |
 | I:0002ffd0:1 | MENU_SELECT_CANCELLED | 名單選取按 Esc（rest_ui_menu_chintro 定義） |
-| I:00030009:1 | MENU_SELECT_CANCELLED | 0x30009 `CMP ESI,-0x1`：ESI 是同一個名單選取回傳值（0x2FFC3），編譯器把第 1143 行的比較複製到迴圈尾 |
+| I:00030009:1 | MENU_SELECT_CANCELLED | 0x30009 `CMP ESI,-0x1`：ESI 是同一個名單選取回傳值（0x2FFC3），`do`-`while` 的迴圈條件 |
 | I:000318a3:1 | INVENTORY_SLOT_NOT_FOUND | 背包中找不到道具的回傳值與呼叫者的比較 |
 | I:00035705:1 | INVENTORY_SLOT_NOT_FOUND | 背包中找不到道具的回傳值與呼叫者的比較 |
