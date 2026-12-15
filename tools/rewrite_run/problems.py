@@ -1,7 +1,8 @@
 """Problems of the stage-3 run: what agents report, the ledger, and looking at finished units again.
 
-    python tools/rewrite_run/problems.py report   --unit U --role R --scope unit|process --text T
+    python tools/rewrite_run/problems.py report   --unit U --role R --scope unit|process|kb --text T
     python tools/rewrite_run/problems.py reports
+    python tools/rewrite_run/problems.py kb
     python tools/rewrite_run/problems.py add      --text T [--found U]
     python tools/rewrite_run/problems.py fix      --n N --commit C
     python tools/rewrite_run/problems.py affected --fix C
@@ -12,7 +13,14 @@
 report: any agent, from any worktree: a problem of the process, a tool, a work package, a gate document or an
 earlier record (not the unit's own work) goes to reports.tsv in the shared cache (`time unit role scope text`;
 FD2_REWRITE_REPORTS overrides the place, for tests). scope `process` = it may hold for other units too.
-reports prints them. Nothing here decides what a report means.
+scope `kb` = a statement of the knowledge base (chapters/, resource_info/, program_info/, assets/, the tools
+that generate them) that is stale or contradicts the asm: no problem of the process, because the knowledge
+base stage checks every sentence; it is only handed on. reports prints them. Nothing here decides what a
+report means.
+
+kb: in the main checkout, copies the reports of scope kb that are not yet there into
+.scratch/src-ghidra-refine-run/phase3_kb_followups.tsv (`n time unit role text`), commits it and prints how
+many were new. The knowledge base stage reads that list; it does not keep stage 3 open.
 
 The ledger is .scratch/src-ghidra-refine-run/phase3_problems.tsv (`n status found fix revisit text`; status
 open or fixed; fix the commit that fixed it; revisit the units to look at again). Whoever settles a report
@@ -51,8 +59,10 @@ LEDGER = Path(".scratch/src-ghidra-refine-run/phase3_problems.tsv")
 VERIFIED = Path(".scratch/src-ghidra-refine-run/phase3_revisit_verified.tsv")
 LEDGER_COLS = ["n", "status", "found", "fix", "revisit", "text"]
 VERIFIED_COLS = ["n", "unit", "note"]
+KB = Path(".scratch/src-ghidra-refine-run/phase3_kb_followups.tsv")
+KB_COLS = ["n", "time", "unit", "role", "text"]
 REPORT_COLS = ["time", "unit", "role", "scope", "text"]
-SCOPES = ("unit", "process")
+SCOPES = ("unit", "process", "kb")
 PROBLEM_TRAILER = C.PROBLEM_TRAILER
 UNIT = re.compile(r"\w+")
 
@@ -124,7 +134,7 @@ def commit(repo: Path, msg: str, trailers: list[str]) -> str:
     attribution = C.attribution()
     with C.lock(repo / "workspace" / "rewrite_run" / "commit.lock"):
         C.commit_paths(repo, msg + "\n\n" + "\n".join(trailers + [attribution]),
-                       [x.as_posix() for x in (LEDGER, VERIFIED) if (repo / x).is_file()])
+                       [x.as_posix() for x in (LEDGER, VERIFIED, KB) if (repo / x).is_file()])
     return C.git(repo, "rev-parse", "HEAD").stdout.strip()
 
 
@@ -213,6 +223,27 @@ def verified(repo: Path, unit: str, note: str) -> str:
                   [f"{C.VERIFIED_TRAILER}: {unit}"])
 
 
+def read_kb(repo: Path = REPO) -> list[dict]:
+    p = repo / KB
+    return read_tsv(p, KB_COLS) if p.is_file() else []
+
+
+def kb(repo: Path) -> int:
+    """Copies the reports of scope kb that the tracked list does not hold yet; the number copied."""
+    C.attribution()
+    rows = read_kb(repo)
+    have = {(r["time"], r["unit"], r["role"], r["text"]) for r in rows}
+    new = [r for r in read_reports() if r["scope"] == "kb" and (r["time"], r["unit"], r["role"], r["text"]) not in have]
+    if not new:
+        return 0
+    n = max((int(r["n"]) for r in rows), default=0)
+    rows += [{"n": str(n + i), "time": r["time"], "unit": r["unit"], "role": r["role"], "text": r["text"]}
+             for i, r in enumerate(new, 1)]
+    write_tsv(repo / KB, KB_COLS, rows)
+    commit(repo, f".scratch: 第 3 階段交給知識庫翻新的發現 {len(new)} 則", [])
+    return len(new)
+
+
 def check(repo: Path) -> list[str]:
     out = [f"open problem {r['n']}: {r['text']}" for r in read_ledger(repo) if r["status"] != "fixed"]
     out += [f"{u} is still to be looked at again (problems {', '.join(ns)})" for u, ns in pending(repo).items()]
@@ -229,6 +260,7 @@ def main(argv: list[str]) -> int:
     p.add_argument("--scope", required=True)
     p.add_argument("--text", required=True)
     sub.add_parser("reports")
+    sub.add_parser("kb")
     p = sub.add_parser("add")
     p.add_argument("--text", required=True)
     p.add_argument("--found", default="")
@@ -250,6 +282,8 @@ def main(argv: list[str]) -> int:
     elif a.cmd == "reports":
         for r in read_reports():
             print("\t".join(r[c] for c in REPORT_COLS))
+    elif a.cmd == "kb":
+        print(kb(REPO))
     elif a.cmd == "add":
         print(add(REPO, a.text, a.found))
     elif a.cmd == "fix":

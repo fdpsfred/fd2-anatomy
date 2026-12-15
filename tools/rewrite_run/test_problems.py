@@ -300,6 +300,31 @@ class Ledger(unittest.TestCase):
         finally:
             del os.environ["FD2_REWRITE_REPORTS"]
 
+    def test_kb_reports_are_handed_to_the_knowledge_base_stage(self):
+        # a stale statement of the knowledge base is no problem of the process: it is reported with scope kb
+        # and `kb` copies it, once, into the tracked list the knowledge base stage reads
+        log = WORK / "reports.tsv"
+        os.environ["FD2_REWRITE_REPORTS"] = str(log)
+        try:
+            P.report("u1", "rewrite", "kb", "chapters/chapter_01.md line 228\tsays race=6; it is spawn group 6 (0x10BE4)")
+            P.report("u1", "rewrite", "process", "a tool problem")
+            self.assertEqual(P.kb(self.repo), 1)
+            rows = P.read_kb(self.repo)
+            self.assertEqual([(r["n"], r["unit"], r["role"], r["text"]) for r in rows],
+                             [("1", "u1", "rewrite", "chapters/chapter_01.md line 228 says race=6; it is spawn group 6 (0x10BE4)")])
+            self.assertEqual(C.git(self.repo, "status", "--porcelain").stdout.strip(), "")
+            body = C.git(self.repo, "log", "-1", "--format=%(trailers:only,unfold)").stdout.strip().split("\n")
+            self.assertEqual(body, ATTRIBUTION)
+            head = C.git(self.repo, "rev-parse", "HEAD").stdout.strip()
+            self.assertEqual(P.kb(self.repo), 0)                       # nothing new: no row, no commit
+            self.assertEqual(C.git(self.repo, "rev-parse", "HEAD").stdout.strip(), head)
+            P.report("u2", "review", "kb", "program_info/field.md names a parameter by its old meaning")
+            self.assertEqual(P.kb(self.repo), 1)
+            self.assertEqual([(r["n"], r["unit"]) for r in P.read_kb(self.repo)], [("1", "u1"), ("2", "u2")])
+            self.assertEqual(P.check(self.repo), [])                   # the list does not keep stage 3 open
+        finally:
+            del os.environ["FD2_REWRITE_REPORTS"]
+
 
 class Rules(unittest.TestCase):
     def test_merge_path(self):

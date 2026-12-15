@@ -275,7 +275,10 @@ python tools/rewrite_run/merge_queue.py submit --unit <U> [--behavior-fix] [--st
    ```
 
    改寫改了常數或欄位在 src/ 的寫法時，逐筆歸類紀錄的 `target` 與認領它的資料物件紀錄的 `## 紀錄對應` 要改成同一個
-   寫法；紀錄文字中反引號內的識別字必須是 src/ 或 Ghidra 現有的名稱（`records/_index.md`）。下面兩個檢查結束碼 0 才算
+   寫法；紀錄文字中反引號內的識別字必須是 src/ 或 Ghidra 現有的名稱（`records/_index.md`）。改寫改了函式的參數或回傳
+   型別（寬度、有無號、指標型別、enum 註解）時，資料物件紀錄中陳述它的型別或引用它原型的每一處（以函式名稱與被改的
+   參數名稱在 `rebuild_info/records/data/` 搜尋）要改成與 src/ 一致的結論並附 asm 位址；這一項沒有工具檢查，由改寫者
+   逐處讀過。下面兩個檢查結束碼 0 才算
    通過，快速通道也要跑；第一個讀的是 HEAD 的紀錄，所以在紀錄 commit 之後執行。
 
    ```
@@ -496,6 +499,11 @@ python tools/code_emit/build_test.py
 
 - 發現的 agent 以 `problems.py report` 記下並在回傳中說明；問題擋住工作時回報失敗，不繞過、不改做較少的事。workflow
   在有 agent 回報可能影響其他單位的問題、或有單位被放棄時停止派工，進行中與已送件的單位照常做完。
+- 知識庫（`chapters/`、`resource_info/`、`program_info/`、`assets/` 與產生它們的工具）中過時或與 asm 不符的說法不算
+  流程問題：知識庫翻新時每一句都會對照證據核對。發現的 agent 以 `problems.py report --scope kb` 記下，不因此停下；
+  編排者在每次執行結束時以 `problems.py kb` 把它們抄進 `.scratch/src-ghidra-refine-run/phase3_kb_followups.tsv`，
+  由知識庫翻新的各張票依所指的文件處理。句子說的正是 agent 這次處理的函式、而且已有 asm 依據時，可以在它自己的
+  commit 中改正。
 - 處理的人確認問題成立後記進問題帳本（`add`），從根本修正、補測試、commit，再記下修正的 commit（`fix`）。
 - 以 `problems.py affected --fix <commit>` 列出每個已合併單位當時所接的主線 commit 與走的路徑，判斷者依問題的內容逐一
   決定哪些單位可能受影響（不能以「在修正之前合併」整批套用，也不能整批排除），以 `revisit` 要求重看。

@@ -265,6 +265,20 @@ class Dry(unittest.TestCase):
         with self.assertRaises(AssertionError):
             run_wf(data(2), {"plan": "x", "halt": "never", "dry": {}})
 
+    def test_stale_knowledge_base_statements_are_not_process_problems(self):
+        # The knowledge base is checked sentence by sentence in stage 4: every agent is told to report a
+        # stale statement of it with scope kb, outside the returned problems, so it never halts the run.
+        # A rewriter is also told that the design records follow a changed prototype.
+        o = run_wf(data(2), {"plan": "x", "concurrency": 1, "milestone": 0, "dry": {"request": ["u1"]}})["r"]
+        roles = {lb.split(" ")[0] for lb, _ in o["prompts"]}
+        self.assertLessEqual({"改寫", "合併", "Ghidra", "審核請求"}, roles)
+        for lb, pr in o["prompts"]:
+            self.assertIn("--scope kb", pr, lb)
+            self.assertIn("不放進回傳的 problems", pr, lb)
+        for lb, pr in o["prompts"]:
+            if lb.startswith("改寫 "):
+                self.assertIn("改了成員的參數或回傳型別", pr, lb)
+
     def test_given_up_unit_halts_and_others_stop_without_failing(self):
         o = run_wf(data(6), {"plan": "x", "concurrency": 1, "milestone": 0, "dry": {"fail": ["u1"]}})["r"]
         self.assertEqual([f["unit"] for f in o["failed"]], ["u1"])
