@@ -14843,22 +14843,36 @@ the per-event handler table at 0x51B91. event_arg is the table's
 uniform argument and is not read; no callee's return value is used.
 
 === 000344c2 [PLATE]
-Chapter event handler — dispatch idx 0x09 from per-event handler table at 0x51B91. Triggered in chapter 3 at turn 3 / phase 2 (ch3 turn-event slot 0). Category: char-conditional.
-Sequence:
-  if (fd2_check_char_is_dead(6) == 0)   // runtime char #6 = ch3 ally swordsman 鐵諾 still alive
-    fd2_load_chapter_portraits_and_dump_tmp(2)
-    fd2_pan_cursor_and_window(3, 0)
-    delay(800)               -- ~800ms hold
-    fd2_pan_cursor_and_window(3, 0x11)
-    delay(200)
-    PUSH 1; PUSH 0x13; PUSH 0x4A; PUSH 0x4C; PUSH 0xCD; PUSH 0x140; PUSH 0xA0000; PUSH page=4; PUSH [data_fd2_current_chapter_text]
-    CALL fd2_display_dialog_scene; ADD ESP, 0x24
-  RET
-Effect: ch3 turn-3 conditional — if the protected ally 鐵諾 is alive then portrait set 2 + pan camera A->B + dialog page 4. (Surviving char #6 is recruited as permanent party char #2 by fd2_chapter_03_end, gating on the same fd2_check_char_is_dead(6) test; per chapter-3 walkthrough 鐵諾 = char id 02. The name 沃斯 used in an earlier note is unverified and not in the 32-char roster.)
-Stack frame 0x28 (__CHK). No params (uniform 1-arg cdecl; arg unread).
-Class-3 SHARED TAILS hosted in this function:
-  alt_54 @ 0x34516 (+0x54): full display_dialog_scene PUSH chain starting at "PUSH 1" with page=4 + text + CALL + cleanup + RET. Consumer: fd2_chapter_event_handler_0F (also page=4).
-  alt_6D @ 0x3452F (+0x6D): "PUSH [data_fd2_current_chapter_text]; CALL display_dialog; ADD ESP, 0x24; RET" tail. Consumers (4): fd2_chapter_event_handler_0B / 0E / 10 / 14 — each prepares its own 8 PUSHes (including its own page) and JMPs here for the text-push + CALL + cleanup.
+fd2_chapter_event_handler_09__ch3_char_cond @ 0x344C2
+
+Chapter 3 turn event that runs only while 鐵諾 is alive: if the unit
+in runtime_char slot 6 is not dead, place the characters of spawn
+group 2 (spawn records whose spawn_group byte is 2), pan the view
+window to (3, 0), wait 800 ms, pan it on to (3, 0x11), wait 200 ms and
+show dialog page 4 of the chapter text (drawn straight to the screen,
+portrait blinking on). If the unit is dead the whole event is skipped
+(0x344D8 JNZ to the RET).
+
+6 is a runtime_char slot index, not a char_id. Slot 6 is 鐵諾 in this
+battle: fd2_chapter_03_end tests the same slot with
+fd2_check_char_is_dead(6) and, when he survived, builds CHAR_TINO into
+the party.
+
+Runs on chapter 3 turn 3, phase 2 (start of the player turn), as idx
+0x09 of the per-event handler table at 0x51B91. event_arg is the
+table's uniform argument and is not read; only the return value of
+fd2_check_char_is_dead is used.
+
+The dialog call at 0x34516..0x3453D (push the nine arguments, call,
+remove them, return) is shared with other handlers by the compiler's
+tail merging: fd2_chapter_event_handler_0f__ch5_dialog_with_state
+jumps to 0x34516 with nothing pushed (it shows the same page 4), and
+fd2_chapter_event_handler_0b__ch4_dialog, _0e__ch5_dialog_with_state,
+_10__ch5_dialog and _14__ch6_dialog push their own last eight
+arguments and jump to 0x3452F, where the text pointer is pushed. The
+source writes every handler in full.
+
+Walkthrough: chapters/chapter_03.md
 
 === 0003453e [PLATE]
 fd2_check_char_is_dead @ 0x3453E  (33 callers)
@@ -14934,21 +14948,37 @@ fd2_display_dialog_scene, ADD ESP,0x24, RET); that is the compiler
 merging an identical tail, written here as a direct call.
 
 === 0003462e [PLATE]
-Chapter event handler — dispatch idx 0x0F from per-event handler table at 0x51B91. Triggered in chapter 5 at turn 4 / phase 1 (ch5 turn-event slot 1). Category: dialog with state.
-Sequence:
-  battle_anim_phase = 0
-  chapter_init_phase_flag = 1
-  fd2_load_chapter_portraits_and_dump_tmp(2)          -- portrait set 2
-  chapter_init_phase_flag = 0
-  fd2_pan_cursor_and_window(0xE, 0)
-  fd2_cutscene_event_trigger(0x17)                    -- cutscene event 0x17
-  fd2_clear_all_chars_facing
-  fd2_set_combat_aux_block_byte_d_low4_for_char_range(0x07, 0x0C, 0)   -- AI flag = 0 for chars 0x07..0x0C (6 chars)
-  fd2_set_combat_aux_block_byte_d_low4_for_char_range(0x21, 0x23, 0)   -- AI flag = 0 for chars 0x21..0x23 (3 chars)
-  JMP 0x34516 -> shared tail (full 9-PUSH PUSH 1..PUSH page=4..PUSH text + CALL fd2_display_dialog_scene + cleanup + RET) borrowed from fd2_chapter_event_handler_09 @ 0x344C2 (alt_54). Page is fixed at 4 in the shared tail.
-Effect: ch5 turn-4 — portrait set 2 (bracketed by init_phase_flag) + cutscene 0x17 + clear facing + disarm AI flag of 2 char ranges + dialog page 4.
-Stack frame 0x28 (__CHK). No params.
-Class-3 shared tail consumer: borrows full display_dialog setup-and-tail (with hardcoded page=4) from fd2_chapter_event_handler_09 @ 0x34516 (alt_54).
+fd2_chapter_event_handler_0f__ch5_dialog_with_state @ 0x3462E
+
+Chapter 5 turn event with reinforcements and an AI switch. Steps:
+  - cursor overlay off (CURSOR_OVERLAY_NONE);
+  - place the characters of spawn group 2 with
+    data_fd2_chapter_init_phase_flag set, so each one stands on its
+    spawn record's desired tile instead of the nearest free tile; the
+    flag is cleared again afterwards;
+  - pan the view window to (0xE, 0), play cutscene event 0x17 and reset
+    every character's facing;
+  - give the runtime_char slots 7..0xC (6 slots) and then 0x21..0x23
+    (3 slots), both inclusive, the AI class
+    AI_CLASS_ATTACK_SEEK_ADVANCE. Only the class nibble of ai_class is
+    replaced; the AI_FLAG_* bits and the rest of each slot are left
+    alone;
+  - show dialog page 4 of the chapter text (drawn straight to the
+    screen, portrait blinking on).
+
+Runs on chapter 5 turn 4, phase 1 (end of the player turn), as idx
+0x0F of the per-event handler table at 0x51B91. event_arg is the
+table's uniform argument and is not read; no callee's return value is
+used.
+
+The original pushes nothing for the dialog call itself: with the stack
+back at its entry level it JMPs (0x34691) to 0x34516 in
+fd2_chapter_event_handler_09__ch3_char_cond, whose tail pushes all
+nine arguments (page 4, the same page that handler shows), calls
+fd2_display_dialog_scene, removes them and returns. That is the
+compiler merging an identical tail, written here as a direct call.
+
+Walkthrough: chapters/chapter_05.md
 
 === 00034696 [PLATE]
 fd2_chapter_event_handler_10__ch5_dialog @ 0x34696
