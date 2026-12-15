@@ -784,54 +784,61 @@ const uint8 data_fd2_chapter_ch27_end_scene_char_pos_y_table[16] = {
 
 /* ----------------------------------------------------------------
  * fd2_chapter_27_end @ 0x250CC  — Chapter 27「命運的交會點」end handler
- * (0 direct callers, dispatched via data_fd2_chapter_end_handler_table[27]).
- * This is the FD2 GOOD/BAD ending fork.
+ * (0 direct callers; dispatched via data_fd2_chapter_end_handler_table[26],
+ * entry 0x51E51). No parameters, no return value. This is the fork between
+ * continuing the story and the game-over ending.
  *
- * Copies the two 16-byte end-scene tables onto the stack, sets up the local
- * one-element bad-path status-flicker char index array (initial value at
- * 0x52326 = slot 1, 悠妮), resets every active runtime_char's flags byte
- * (slots 0..15), then places the cast / re-aims the camera via
- * fd2_setup_chars_and_camera_for_intro and runs the opening dialog (page 8)
- * and cutscene event 0x52. The ending then forks on whether any party char
- * holds 天空之鑰 (item 100):
+ * Copies the two 16-byte end-scene tables onto the stack, initialises the
+ * local one-element char index array used by the flicker on the second path
+ * (value 1 = slot 1, 悠妮; initial image at 0x52326), clears the flags byte of
+ * runtime_char slots 0..0xF, then places slots 0..0xF and aims the camera at
+ * (9, 8) via fd2_setup_chars_and_camera_for_intro, shows dialog page 8 and
+ * plays cutscene event 0x52. It then forks on fd2_any_char_has_item(ITEM_SKY_KEY):
  *
- *   GOOD PATH (key held): dialog pages 9/10/11/12 interleaved with cutscene
- *     events 0x53/0x54 and a cursor/window pan, a sequence of additive
- *     over-bright palette pulses (fd2_palette_overbright_settle_step_loop)
- *     with shrinking 500/250/100/50-tick holds, a screen-wide spell cast
- *     centred on the cursor, a 500-tick hold, a white-screen flash
- *     (memset 0xA0000 to 0xFF), a palette fade to black, then a black-screen
- *     clear (memset 0xA0000 to 0). It finishes by saving the runtime char
- *     templates, advancing current_chapter_id, restoring all chars to full
- *     HP/MP, and returning (the tail shares the epilogue of
- *     fd2_render_party_status_overview_content @ 0x1B5EA) so play continues
- *     into chapter 28.
+ *   Key held: dialog page 9, cutscene event 0x53, page 0xA, a cursor/window
+ *     pan to (9, 8), cutscene event 0x54, page 0xB, five over-bright palette
+ *     pulses (fd2_palette_overbright_settle_step_loop, start 0x50,
+ *     5/4/3/2/2 ms per step) with page 0xC after the first and
+ *     500/250/100/50 ms delays after the next four, a screen-wide spell centred
+ *     one row above the cursor, a 500 ms delay, the whole screen filled with
+ *     CHAPTER_END_FLASH_COLOR, a palette fade to black, the screen cleared to
+ *     0, then the runtime chars are saved to the templates, the chapter id is
+ *     advanced and all chars restored to full HP/MP. The binary returns
+ *     through a JMP into the epilogue of
+ *     fd2_render_party_status_overview_content (0x25343 -> 0x1B5EA, in
+ *     src/gfx/rndstat.c); here the function has its own epilogue.
  *
- *   BAD PATH (key NOT held): dialog pages 13/14/15 interleaved with cutscene
- *     events 0x54/0x52, a status-effect overlay flicker on 悠妮
- *     (runtime_char[1], selected by the one-element char index array), then 悠妮
- *     is warped off the field
- *     (fd2_animate_warp_teleport_char from her current tile), final dialog
- *     page 16, all chars restored to full HP/MP, and the game-over cinematic
- *     (fd2_play_game_ending_cinematic). It then hard-locks in an infinite
- *     loop — the binary's "沒天空之鑰悠妮獨自回黃金城無法玩" game-over.
+ *   Key not held: dialog page 0xD, cutscene event 0x54, page 0xE, cutscene
+ *     event 0x52, page 0xF, a status-effect overlay flicker on 悠妮 (spell id
+ *     SPELL_HASTE, target array = the one-element index array), 悠妮 warped
+ *     from her tile to BATTLE_POS_OFF_MAP, page 0x10, all chars restored to
+ *     full HP/MP, fd2_play_game_ending_cinematic, then an endless loop
+ *     (JMP to itself at 0x25462): the game ends here.
  *
- * Walkthrough SOT: chapters/chapter_27.md
+ * The cursor overlay is cleared (CURSOR_OVERLAY_NONE) after every dialog
+ * page except 0xB and 0xC.
+ *
+ * Walkthrough: chapters/chapter_27.md
  * ---------------------------------------------------------------- */
 void fd2_chapter_27_end(void)
 {
+    /* Each table is copied as one block (REP MOVSD with ECX=4 at 0x250E8
+     * and 0x250F8), so the copies are struct assignments into byte arrays;
+     * the flicker index array is initialised after them (0x250FA), so it is
+     * declared after the copies. */
+    struct scene_column { uint8 slot[16]; };
     uint8 pos_x[16];
     uint8 pos_y[16];
+    uint8 slot;
+    runtime_char *departing_char;
+
+    *(struct scene_column *)pos_x = *(const struct scene_column *)data_fd2_chapter_ch27_end_scene_char_pos_x_table;
+    *(struct scene_column *)pos_y = *(const struct scene_column *)data_fd2_chapter_ch27_end_scene_char_pos_y_table;
     uint8 status_flicker_char_idx[1] = { 0x01 };
-    int i;
 
-    for (i = 0; i < 16; i++) {
-        pos_x[i] = data_fd2_chapter_ch27_end_scene_char_pos_x_table[i];
-        pos_y[i] = data_fd2_chapter_ch27_end_scene_char_pos_y_table[i];
-    }
-
-    for (i = 0; i < 16; i++) {
-        data_fd2_battle_runtime_char_array_ptr[i].flags = 0;
+    /* uint8 counter: XOR BL,BL / INC BL / MOVZX EAX,BL at 0x25103-0x2511D */
+    for (slot = 0; slot < 0x10; slot++) {
+        data_fd2_battle_runtime_char_array_ptr[slot].flags = 0;
     }
 
     fd2_setup_chars_and_camera_for_intro((uint32)pos_x, (uint32)pos_y, FACING_UP, 0,
@@ -846,7 +853,7 @@ void fd2_chapter_27_end(void)
                                  DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
         fd2_cutscene_event_trigger(0x53);
-        fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 10, SCREEN_BASE, SCREEN_PITCH,
+        fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0xA, SCREEN_BASE, SCREEN_PITCH,
                                  DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
         fd2_pan_cursor_and_window(9, 8);
@@ -891,10 +898,11 @@ void fd2_chapter_27_end(void)
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     fd2_animate_status_effect_overlay_flicker(0, SPELL_HASTE, 1,
                                               (uint32)status_flicker_char_idx);
-    fd2_animate_warp_teleport_char(
-        1, BATTLE_POS_OFF_MAP, BATTLE_POS_OFF_MAP,
-        (uint32)data_fd2_battle_runtime_char_array_ptr[1].pos_x,
-        (uint32)data_fd2_battle_runtime_char_array_ptr[1].pos_y);
+    /* slot 1 address computed once (ADD EAX,0x50 at 0x25407), then pos_y
+     * and pos_x read through it */
+    departing_char = &data_fd2_battle_runtime_char_array_ptr[1];
+    fd2_animate_warp_teleport_char(1, BATTLE_POS_OFF_MAP, BATTLE_POS_OFF_MAP,
+                                   (uint32)departing_char->pos_x, (uint32)departing_char->pos_y);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0x10, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
