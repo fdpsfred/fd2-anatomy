@@ -8,6 +8,6 @@ I:0001c089:0	named_const	`SCREEN_BASE`	0001c089,0001c094	agent	memmove 第 2 個
 I:0001c0b1:0	named_const	`INVENTORY_GRID_NO_HIGHLIGHT`	0001c0b1,0001c0b4	agent	fd2_render_inventory_item_grid 第 2 個參數；第 3 個參數是 0x53A49 的緩衝區 【中性寫法】不醒目顯示任何背包格的哨兵 −1	
 I:0001c0bc:0	named_const	`SCREEN_SIZE`	0001c0bc,0001c0cc	agent	memmove 第 3 個參數：把重畫好的緩衝區複製回畫面 【中性寫法】320×200 畫面的 byte 數 0xFA00	
 I:0001c0c7:0	named_const	`SCREEN_BASE`	0001c0c7,0001c0cc	agent	memmove 第 1 個參數（目的） 【中性寫法】VGA 模式 13h 畫面記憶體線性位址 0xA0000	
-I:0001c0f9:1	named_const	`STATUS_SLIDE_FRAME_COUNT`	0001c0d9,0001c0f8,0001c0f9,0001c0fc	agent	fd2_render_status_screen_slide_frame 接受 0～0xB；與 fd2_open_status_screen_with_slide_in 的倒數方向相反 【中性寫法】狀態畫面滑動動畫的最後畫格 0xB（滑出時從 0 數到 0xB）	
+I:0001c0f9:1	named_const	`STATUS_SLIDE_FRAME_COUNT - 1`	0001c0d9,0001c0f8,0001c0f9,0001c0fc	agent	fd2_render_status_screen_slide_frame 接受 0～0xB；與 fd2_open_status_screen_with_slide_in 的倒數方向相反 【中性寫法】狀態畫面滑動動畫的最後畫格 0xB（滑出時從 0 數到 0xB）	
 I:0001c0fe:0	named_const	`SCREEN_SIZE`	0001c0fe,0001c10e	agent	memmove 第 3 個參數：以 0x53C5F 的背景快照還原畫面 【中性寫法】320×200 畫面的 byte 數 0xFA00	
 I:0001c109:0	named_const	`SCREEN_BASE`	0001c109,0001c10e	agent	memmove 第 1 個參數（目的） 【中性寫法】VGA 模式 13h 畫面記憶體線性位址 0xA0000	

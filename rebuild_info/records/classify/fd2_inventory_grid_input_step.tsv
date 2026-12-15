@@ -22,12 +22,12 @@ I:0001baa5:1	plain_value	0：游標繞回第一格	0001baa5	agent	寫入 0x53C57
 I:0001bab4:0	plain_value	播放次數 1	0001bab4,0001babe	agent	fd2_play_sfx_with_handle 第 3 個參數	
 I:0001bab6:0	named_const	`COMMON_SFX_CURSOR_MOVE`	0001bab6,0001bab8,0001babe	agent	fd2_play_sfx_with_handle 第 2 個參數；之後游標加 1 並回傳 0 【中性寫法】0x53EEC 音效庫中的音效索引 0（游標移動音效）	
 I:0001bad2:1	named_const	`SCANCODE_LEFT`	0001bad2,0001bad5	agent	遊戲按鍵；游標往左一欄 【中性寫法】INT 16h 掃描碼 0x4B（←）	
-I:0001bad7:1	named_const	`3`	0001bad7,0001bade	agent	`data_fd2_ui_menu_cursor_idx`（0x53C57）背包游標的顯示序號 小於 4（有號）時不動；與 fd2_render_inventory_item_grid 的 4 格一欄相同 【中性寫法】背包格每欄 4 格：顯示序號 4 起在第二欄	
+I:0001bad7:1	named_const	`4`	0001bad7,0001bade	agent	`data_fd2_ui_menu_cursor_idx`（0x53C57）背包游標的顯示序號 小於 4（有號）時不動；與 fd2_render_inventory_item_grid 的 4 格一欄相同 【中性寫法】背包格每欄 4 格：顯示序號 4 起在第二欄	
 I:0001bae4:0	plain_value	播放次數 1	0001bae4,0001baee	agent	fd2_play_sfx_with_handle 第 3 個參數	
 I:0001bae6:0	named_const	`COMMON_SFX_CURSOR_MOVE`	0001bae6,0001bae8,0001baee	agent	fd2_play_sfx_with_handle 第 2 個參數 【中性寫法】0x53EEC 音效庫中的音效索引 0（游標移動音效）	
 I:0001baf8:1	named_const	`4`	0001baf8	agent	之後回傳 0 【中性寫法】背包格每欄 4 格：游標往左移一欄是減 4	
 I:0001bb03:1	named_const	`SCANCODE_RIGHT`	0001bb03,0001bb06	agent	遊戲按鍵；游標往右一欄 【中性寫法】INT 16h 掃描碼 0x4D（→）	
-I:0001bb08:1	named_const	`4`	0001bb08,0001bb0f	agent	`data_fd2_ui_menu_cursor_idx`（0x53C57）背包游標的顯示序號 大於 3（有號）時不動 【中性寫法】第一欄最後一個顯示序號 3（每欄 4 格）	
+I:0001bb08:1	named_const	`3`	0001bb08,0001bb0f	agent	`data_fd2_ui_menu_cursor_idx`（0x53C57）背包游標的顯示序號 大於 3（有號）時不動 【中性寫法】第一欄最後一個顯示序號 3（每欄 4 格）	
 I:0001bb15:1	named_const	`4`	0001bb15,0001bb18,0001bb1e	agent	游標小於（非空格數 −4）才有右邊的格可移 【中性寫法】背包格每欄 4 格：非空格數減 4	
 I:0001bb20:0	plain_value	播放次數 1	0001bb20,0001bb2a	agent	fd2_play_sfx_with_handle 第 3 個參數	
 I:0001bb22:0	named_const	`COMMON_SFX_CURSOR_MOVE`	0001bb22,0001bb24,0001bb2a	agent	fd2_play_sfx_with_handle 第 2 個參數 【中性寫法】0x53EEC 音效庫中的音效索引 0（游標移動音效）	
