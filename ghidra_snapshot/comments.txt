@@ -12675,45 +12675,28 @@ Returns: 1 when the player commits to start the battle (option 3), 0 otherwise.
 System=ui_menu (between-chapters menu for non-shop chapters; Status/Save/Load/Battle dispatch).
 
 === 0002ffa5 [PLATE]
-fd2_run_status_screen_member_menu(void) -> void  [__cdecl]
+fd2_run_status_screen_member_menu @ 0x2FFA5  (2 callers)
 
-Status-screen viewer loop for party members. Picks a member via the standard party-roster
-select, opens their status screen, and reloads the DATO.DAT portrait buffer between
-iterations. Loops until Esc.
+Status-screen viewer loop for party members. Each iteration picks a
+member via the standard party-roster select, opens that member's
+status screen, then puts the facility speaker back: the status screen
+(fd2_render_status_screen_static_layout) loads the member's portrait
+into data_fd2_portrait_sprite_buf_ptr and moves the portrait blit
+offset, so the saved offset is restored and the speaker's portrait
+(data_fd2_chapter_intro_menu_speaker_portrait_id_table[0]) is
+reloaded from DATO.DAT. Loops until Esc.
 
-Called from the chapter-intro menus (option 0 = 状態):
-fd2_run_chapter_intro_menu_typeB @ 0x2FC85 and fd2_run_chapter_intro_menu_typeC @ 0x3072F.
+Called from the tavern and church facility screens
+(TAVERN_OPTION_STATUS, CHURCH_OPTION_STATUS).
 
-=== Main loop ===
-
-  chapter_intro_face_count @ [0x5413F] = menu_party_member_count @ [0x53BFB]
-                                                                       // present full roster
-
-  do:
-    sel = fd2_party_roster_single_select_loop()
-    fd2_close_intro_dialog_with_slide_out()
-    saved_dialog_portrait_mode = dialog_portrait_mode @ [0x53C67]
-
-    if sel == -1: break                                                  // Esc exits
-
-    fd2_open_char_status_screen(current_menu_cursor_idx @ [0x53C57])
-    dialog_portrait_mode = saved_dialog_portrait_mode                    // restore mode
-
-    // Reload portrait resource from DATO.DAT (path 0x51A70) — refreshes the portrait sheet
-    // overwritten by the status screen:
-    fd2_load_dat_resource("DATO.DAT", current, chapter_typeB_portrait_id @ [0x52659])
-
-  while (true)
-
-=== Globals touched ===
-
-[0x53C67]  dialog_portrait_mode        Saved/restored across the status submenu.
-[0x53BFB]  menu_party_member_count      Read for face count.
-[0x5413F]  chapter_intro_face_count      Written: face count for the roster grid.
-[0x52659]  chapter_typeB_portrait_id     Index for DATO.DAT portrait reload.
-[0x53A85]  _portrait_sprite_buffer       Implicit destination of the DATO.DAT load.
-
-System=ui_menu (status screen member loop; reloads DATO.DAT portrait between members).
+The loop is written as a do-while that tests the selection twice, as
+the original does: the body is skipped when the roster select was
+cancelled (0x2FFD0, sel kept in EBX) and the loop condition tests the
+same value again (0x30009, a second copy in ESI). The second test can
+only fail on the cancelled path, so the loop ends exactly on Esc.
+The portrait blit offset is read after every selection but written
+back only after the status screen returns; on Esc the value read is
+unused (0x2FFCA, 0x2FFE3).
 
 === 00030012 [PLATE]
 fd2_save_current_state_to_slot @ 0x30012 (2 callers)

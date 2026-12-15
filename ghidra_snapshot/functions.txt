@@ -2689,10 +2689,8 @@
     var ESI:4 | /uint | iter_or_pose
     var HASH:5fa79fc2ea:1 | /byte | chapter_meta_byte
 0002ffa5 | 0x6d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_run_status_screen_member_menu(void)
-    var EAX:4 | /uint | select_ret
-    var EAX:4 | /uint | tmp_arg
-    var EAX:4 | /uint | tmp_or_count
-    var HASH:79fc8f98a0a:4 | /uint | saved_C67
+    var EAX:4 | /uint | sel
+    var HASH:3fb39bfd70:4 | /undefined4 | saved_blit_offset
 00030012 | 0x1e2 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_save_current_state_to_slot(uint use_dialog_blink_wait)
     var AL:1 | /byte | input_byte
     var EAX:4 | /uint | pSave_buf
