@@ -1236,227 +1236,227 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
 /* ----------------------------------------------------------------
  * fd2_execute_summon_spell_cast @ 0x27fc9  (1 caller)
  *
- * 召喚系 (summon) spell cinematic for spell ids 0x20 (熾天使), 0x21 (風妖精),
- * 0x22 (破壞神), 0x23 (暗邪鬼). A long multi-phase cinematic: caster cast pose,
- * a sprite slide-in / slide-out, a per-pose-frame summon animation with
- * per-summon SFX hooks, an optional strobe with palette-cycle FX, a palette
- * fade-in back to the battle scene, then a spell-id-specific gameplay effect.
+ * Cinematic and effect of the four summon spells: SPELL_SERAPH (熾天使),
+ * SPELL_SYLPH (風妖精), SPELL_DESTROYER (破壞神) and SPELL_DARK_WRAITH
+ * (暗邪鬼). The caller (fd2_play_spell_cast_sequence, 0x2A7B3-0x2A7D3)
+ * calls it for every spell_id from 0x20 up.
  *
- * Params (cdecl, 4 stack args; void return):
- *   caster_idx       — runtime_char_array index of the caster
- *   spell_id         — 0x20..0x23 (the four summon spells)
- *   n_targets        — target count
- *   target_id_array  — pointer to the uint8 target-id array (Ghidra's auto-name
- *                      "caster_idx" for this 4th param is MISLEADING: it is the
- *                      target-id array base, reloaded in the per-target loops).
+ *   caster_idx       runtime_char index of the caster.
+ *   spell_id         the summon spell, 0x20..0x23; spell_id - SPELL_SERAPH
+ *                    indexes the four per-summon tables below.
+ *   n_targets        number of targets (signed bound of the 風妖精 loop).
+ *   target_id_array  address of the byte array of target runtime_char
+ *                    indices.
  *
- * Per-summon palette + SFX-bank-index tables: four local 4-byte arrays
- * indexed by spell_id - 0x20, each set up from its initial value with one
- * dword move (0x27FDA-0x27FFA):
- *   palette_r      initial value @ 0x5254F = {3F,33,35,35}
- *   palette_g      initial value @ 0x52553 = {3F,39,00,3A}
- *   palette_b      initial value @ 0x52557 = {3F,3F,00,09}
- *   sfx_bank_index initial value @ 0x5255B = {5B,5C,5D,5E}
- *     (FDOTHER.DAT entry index of the per-summon SFX bank — the binary
- *      dword-loads it to [ESP+0x14] then byte-indexes it at 0x28141 by
- *      spell_id-0x20; the Ghidra plate's "anim length factor" label is wrong,
- *      the sfx_bank_index name is correct, verified MOVZX EAX,[ESP+EAX-0xc].)
+ * Per-summon tables, local 4-byte arrays initialised from read-only data
+ * (one dword move each, 0x27FDA-0x27FFA):
+ *   palette_r, palette_g, palette_b  target colour of the palette blends;
+ *   sfx_bank_index                   FDOTHER.DAT resource of the summon's
+ *                                    SFX bank (0x5B..0x5E).
  *
- * Resources (verified by address; the Ghidra plate's FDSHAP/FDOTHER labels are
- * MISLABELLED — the actual filename strings at these addresses are):
- *   TAI.DAT[0x52393]    → caster cast-pose figani (plate wrongly said FDSHAP)
- *   BG.DAT[0x52381]     → battle background
- *   FIGANI.DAT[0x52388] (idx caster.portrait_id*3 and +1) → caster pose A/B
- *                         (plate wrongly said FDOTHER)
- *   FDOTHER.DAT[0x51A4D] (idx spell_id+0x21) → summon sprite
- *   FDOTHER.DAT[0x51A4D] (idx sfx_bank_index[spell_id-0x20]) → SFX bank
- *   FDSHAP.DAT[0x51A65] (idx *tile_event_data*2) → data_fd2_battle_scene_tile_gfx_ptr
- *                         (plate wrongly said FDOTHER)
+ * Buffers:
+ *   tai_image, bg_image  TAI.DAT and BG.DAT resources picked by the
+ *                        cinematic_terrain byte of the caster's tile;
+ *   idle_sheet,          FIGANI.DAT sheets FIGANI_SHEET_IDLE and
+ *   attack_sheet         FIGANI_SHEET_ATTACK of the caster's form;
+ *   summon_sheet         FDOTHER.DAT resource
+ *                        spell_id + FDOTHER_SUMMON_SPRITE_SPELL_BIAS;
+ *   background           SCREEN_SIZE buffer: bg_image drawn at row 0x32,
+ *                        then the caster's hit flash;
+ *   composite            COMPOSITE_AREA_SIZE buffer; the slide phases use
+ *                        it as the 640-wide composite area, the summon
+ *                        phases only its first SCREEN_SIZE bytes as a
+ *                        320-wide screen copy.
  *
- * Phases (each blits to the mode-13h framebuffer at 0xA0000):
- *   1. Caster cast pose: intro-zoom + figani loop, then a 6-tick pre-cast hold.
- *   2. 8-frame slide-in of pose A (offset loop*0x14, 20px/frame).
- *   3. 9-frame slide-out of the summon sprite (offset iVar2*0x1E, 30px/frame).
- *   4. (0x21/0x22 only) one extra summon-sprite blit at base.
- *   5. Per-pose-frame loop (uVar3 1..summon.frame_count-1): blit summon frame
- *      uVar3, with per-summon SFX hooks at specific frames.
- *   6. (0x20/0x23 only) 11-frame strobe between the last two summon frames with
- *      a shrinking palette-interpolation toward the per-summon RGB.
- *   7. Reset to game state: free temp buffers, re-alloc the large game-state
- *      buffer + data_fd2_battle_scene_tile_gfx_ptr, then a 0x29-step palette fade-in.
- *   8. Gameplay effect dispatch by spell_id:
- *      0x20 — attack-spell damage (spell 0x20).
- *      0x21 — clear per-target status bytes [+0x25..+0x27] then group HP heal 800.
- *      0x22 — AP + DP + speed boost (queue idx reset between each).
- *      0x23 — three status-inflict casts (spell 0x1A/0x16/0x1B, status byte offset 0x25/0x27/0x26).
+ * Sequence:
+ *   1. Frees the battle work area and tile sheet, loads the buffers above,
+ *      draws the background, flashes the caster, fades to black.
+ *   2. Caster intro zoom, then the attack-sheet pose loop, then 6 ticks.
+ *   3. Idle sheet slides in, 0x14 bytes per frame, 8 frames of 1 tick.
+ *   4. Summon sheet frame 0 slides out, 0x1E bytes per frame, 9 frames.
+ *   5. 風妖精 and 破壞神 draw summon frame 0 into the background.
+ *   6. Summon frames 1 .. frame_count-1 over the background, 2 ticks each;
+ *      SFX hooks: 破壞神 frame 2 and 風妖精 frame 6 play sample 1,
+ *      暗邪鬼 and 熾天使 frame 1 play sample 2 of the summon's SFX bank.
+ *   7. 熾天使 and 暗邪鬼 only: 11 strobe frames alternating the last two
+ *      summon frames, sample 1 on even frames, the palette blended toward
+ *      the summon colour by PALETTE_BLEND_FULL - 4 * frame after each.
+ *   8. Frees the cinematic buffers, reallocates the work area, reloads the
+ *      battle tile sheet, sets the whole palette to the summon colour,
+ *      clears the screen, redraws the battle view and blends the palette
+ *      back over PALETTE_BLEND_FULL + 1 steps (delay 6 each); stops and
+ *      frees the SFX bank.
+ *   9. Effect, after emptying the effect queue and loading the status SFX:
+ *      熾天使 - fd2_apply_attack_spell_damage with SPELL_SERAPH;
+ *      風妖精 - clears the poison, paralysis and silence counters of every
+ *               target, then a group HP recovery with base
+ *               SUMMON_SYLPH_HEAL_BASE;
+ *      破壞神 - AP, DP and speed boost, emptying the queue between them;
+ *      暗邪鬼 - inflicts poison (SPELL_POISON_STRIKE), silence
+ *               (SPELL_SILENCE) and paralysis (SPELL_PARALYZE); the 5th
+ *               argument is the byte offset of the status counter in
+ *               runtime_char, emptying the queue between them.
  *
- * Cdecl, 4 stack params; void return. The binary's __CHK(0x6c) stack-probe
- * prologue is compiler-injected and not part of the source. Self-contained
- * epilogue with explicit RET at 0x286BC (ADD ESP,0x38 / POP EBP/EDI/ESI/EBX).
- *
- * KNOWN DECOMPILER NOTE: every CALL-then-EAX-use site here is a genuine return
- * capture (fd2_load_dat_resource / malloc pointers); verified against the
- * assembly — no spurious EAX-tracking artifact. Sole caller:
- * fd2_play_spell_cast_sequence @ 0x2A6BD via the spell handler table @ 0x51D01.
+ * data_fd2_audio_summon_spell_sfx_bank_buf_ptr is cleared before the bank
+ * is loaded (0x28133) and keeps pointing at the freed bank afterwards
+ * (0x28568).
  * ---------------------------------------------------------------- */
 void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
                                    uint32 n_targets, int target_id_array)
 {
-    uint8  palette_r[4]      = { 0x3F, 0x33, 0x35, 0x35 };
-    uint8  palette_g[4]      = { 0x3F, 0x39, 0x00, 0x3A };
-    uint8  palette_b[4]      = { 0x3F, 0x3F, 0x00, 0x09 };
-    uint8  sfx_bank_index[4] = { 0x5B, 0x5C, 0x5D, 0x5E };
-    runtime_char *caster_char;
-    uint8 tile_attr_buf[8];
-    uint8 tile_attr_byte;
-    uint32 pTai_resource;
-    uint32 pBg_layer;
-    uint32 pCaster_figani;
-    uint32 pWorkbuf_64k;
-    uint32 pCaster_figani_a;
-    uint32 pCaster_figani_b;
-    uint32 pSummon_sprite;
-    uint32 pSfx_bank;
-    uint32 figani_idx_x3;
-    uint8  summon_idx;
-    uint32 palette_offset;
-    int loop_iter;
-    int iVar2;
-    uint32 uVar3;
-    int strobe_iter;
-    int target_idx;
+    uint8 palette_r[4]      = { 0x3F, 0x33, 0x35, 0x35 };
+    uint8 palette_g[4]      = { 0x3F, 0x39, 0x00, 0x3A };
+    uint8 palette_b[4]      = { 0x3F, 0x3F, 0x00, 0x09 };
+    uint8 sfx_bank_index[4] = { 0x5B, 0x5C, 0x5D, 0x5E };
+    runtime_char *caster;
+    tile_info tile;
+    uint8 terrain;
+    uint32 tai_image;
+    uint32 bg_image;
+    uint32 background;
+    uint32 composite;
+    anim_sheet *idle_sheet;
+    anim_sheet *attack_sheet;
+    anim_sheet *summon_sheet;
+    uint32 sheet_idx;
+    uint8 summon_idx;
+    int frame;
+    int target;
+    runtime_char *target_char;
 
     free((void *)data_fd2_graphics_work_area_ptr);
     free((void *)data_fd2_battle_scene_tile_gfx_ptr);
     data_fd2_battle_scene_tile_gfx_ptr = 0;
 
-    caster_char = &data_fd2_battle_runtime_char_array_ptr[caster_idx];
-    /* tile_attr_buf is sized 8 to hold the full +0..+7 write fd2_read_tile_-
-     * attribute_at_pos performs (verified @0x12e76..0x12ea2); the 3rd tile
-     * attribute-flag byte at offset +6 is the background variant (read here
-     * as [ESP+0x6] @0x2804e), same convention as the sibling above. */
-    fd2_read_tile_attribute_at_pos((uint32)caster_char->pos_x,
-        (uint32)caster_char->pos_y, (tile_info *)tile_attr_buf);
-    tile_attr_byte = tile_attr_buf[6];
+    caster = &data_fd2_battle_runtime_char_array_ptr[caster_idx];
+    fd2_read_tile_attribute_at_pos((uint32)caster->pos_x,
+        (uint32)caster->pos_y, &tile);
+    terrain = tile.attr.cinematic_terrain;
 
-    pTai_resource = (uint32)fd2_load_dat_resource(
+    tai_image = fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_tai_dat, 0,
-        (uint32)tile_attr_byte);
-    pBg_layer = (uint32)fd2_load_dat_resource(
+        (uint32)terrain);
+    bg_image = fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_bg_dat, 0,
-        (uint32)tile_attr_byte);
+        (uint32)terrain);
 
-    pCaster_figani = (uint32)malloc(SCREEN_SIZE);
-    pWorkbuf_64k = (uint32)malloc(COMPOSITE_AREA_SIZE);
-    memset((void *)pCaster_figani, 0, SCREEN_SIZE);
-    fd2_rle_blit_sprite(pBg_layer, 0, 0x32, pCaster_figani, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
-    fd2_flash_char_hit_sprite(pCaster_figani, caster_idx);
+    background = (uint32)malloc(SCREEN_SIZE);
+    composite = (uint32)malloc(COMPOSITE_AREA_SIZE);
+    memset((void *)background, 0, SCREEN_SIZE);
+    fd2_rle_blit_sprite(bg_image, 0, 0x32, background, SCREEN_PITCH,
+        RLE_PALETTE_OP_PASSTHROUGH);
+    fd2_flash_char_hit_sprite(background, caster_idx);
     fd2_play_palette_fade_to_black();
 
-    figani_idx_x3 = (uint32)caster_char->form_id * FIGANI_SHEETS_PER_FORM;
-    pCaster_figani_a = (uint32)fd2_load_dat_resource(
+    sheet_idx = (uint32)caster->form_id * FIGANI_SHEETS_PER_FORM;
+    idle_sheet = (anim_sheet *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_figani_dat, 0,
-        figani_idx_x3);
-    pCaster_figani_b = (uint32)fd2_load_dat_resource(
+        sheet_idx);
+    attack_sheet = (anim_sheet *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_figani_dat, 0,
-        figani_idx_x3 + FIGANI_SHEET_ATTACK);
-    pSummon_sprite = (uint32)fd2_load_dat_resource(
+        sheet_idx + FIGANI_SHEET_ATTACK);
+    summon_sheet = (anim_sheet *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdother_dat, 0,
         spell_id + FDOTHER_SUMMON_SPRITE_SPELL_BIAS);
     data_fd2_audio_summon_spell_sfx_bank_buf_ptr = 0;
-    pSfx_bank = (uint32)fd2_load_dat_resource(
+    data_fd2_audio_summon_spell_sfx_bank_buf_ptr = (uint8 *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdother_dat, 0,
         (uint32)sfx_bank_index[spell_id - SPELL_SERAPH]);
-    data_fd2_audio_summon_spell_sfx_bank_buf_ptr = (uint8 *)(pSfx_bank);
 
-    /* Phase 1 — caster cast pose. */
-    fd2_play_char_intro_zoom_anim(caster_idx, 1, pCaster_figani_a, 0,
-        pWorkbuf_64k, (int)pCaster_figani, pTai_resource);
-    fd2_play_figani_animation_loop(caster_idx, spell_id, (anim_sheet *)pCaster_figani_b,
-        (anim_sheet *)pCaster_figani_b, pWorkbuf_64k, pCaster_figani, pBg_layer,
-        pTai_resource);
+    fd2_play_char_intro_zoom_anim(caster_idx, 1, (uint32)idle_sheet, 0,
+        composite, background, tai_image);
+    fd2_play_figani_animation_loop(caster_idx, spell_id, attack_sheet,
+        attack_sheet, composite, background, bg_image, tai_image);
     fd2_wait_n_bios_ticks(6);
 
-    /* Phase 2 — 8-frame slide-in of pose A. */
-    for (loop_iter = 0; loop_iter < 8; loop_iter++) {
-        fd2_blit_rectangle(pWorkbuf_64k, COMPOSITE_AREA_PITCH, pCaster_figani, SCREEN_PITCH,
-            SCREEN_WIDTH, SCREEN_HEIGHT);
-        fd2_blit_indexed_sprite(pCaster_figani_a, 0,
-            loop_iter * 0x14 + pWorkbuf_64k, COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
-        fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, pWorkbuf_64k, COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
+    /* Idle sheet slides in. */
+    for (frame = 0; frame < 8; frame++) {
+        fd2_blit_rectangle(composite, COMPOSITE_AREA_PITCH, background,
+            SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
+        fd2_blit_indexed_sprite((uint32)idle_sheet, 0,
+            frame * 0x14 + composite, COMPOSITE_AREA_PITCH,
+            RLE_PALETTE_OP_PASSTHROUGH);
+        fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, composite,
+            COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
         fd2_wait_n_bios_ticks(1);
     }
 
-    /* Phase 3 — 9-frame slide-out of the summon sprite. */
-    for (iVar2 = 8; iVar2 >= 0; iVar2--) {
-        fd2_blit_rectangle(pWorkbuf_64k, COMPOSITE_AREA_PITCH, pCaster_figani, SCREEN_PITCH,
-            SCREEN_WIDTH, SCREEN_HEIGHT);
-        fd2_blit_indexed_sprite(pSummon_sprite, 0,
-            iVar2 * 0x1e + pWorkbuf_64k, COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
-        fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, pWorkbuf_64k, COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
+    /* Summon frame 0 slides out. */
+    for (frame = 8; frame >= 0; frame--) {
+        fd2_blit_rectangle(composite, COMPOSITE_AREA_PITCH, background,
+            SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
+        fd2_blit_indexed_sprite((uint32)summon_sheet, 0,
+            frame * 0x1e + composite, COMPOSITE_AREA_PITCH,
+            RLE_PALETTE_OP_PASSTHROUGH);
+        fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, composite,
+            COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
         fd2_wait_n_bios_ticks(1);
     }
 
-    /* Phase 4 — single extra summon-sprite blit (0x21 / 0x22 only). */
     if (spell_id == SPELL_SYLPH || spell_id == SPELL_DESTROYER) {
-        fd2_blit_indexed_sprite(pSummon_sprite, 0, pCaster_figani, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+        fd2_blit_indexed_sprite((uint32)summon_sheet, 0, background,
+            SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
     }
 
-    /* Phase 5 — per-pose-frame summon animation with per-summon SFX hooks. */
-    for (uVar3 = 1; (int32)uVar3 < (int32)(uint32)*(uint8 *)pSummon_sprite;
-         uVar3++) {
-        memmove((void *)pWorkbuf_64k, (void *)pCaster_figani, SCREEN_SIZE);
-        fd2_blit_indexed_sprite(pSummon_sprite, uVar3, pWorkbuf_64k, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
-        fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, pWorkbuf_64k, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
-        if (spell_id == SPELL_DESTROYER && uVar3 == 2) {
+    /* Summon animation; composite is used as a 320-wide screen copy. */
+    for (frame = 1; frame < summon_sheet->frame_count; frame++) {
+        memmove((void *)composite, (void *)background, SCREEN_SIZE);
+        fd2_blit_indexed_sprite((uint32)summon_sheet, frame, composite,
+            SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+        fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, composite,
+            SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
+        if (spell_id == SPELL_DESTROYER && frame == 2) {
             fd2_play_sfx_with_handle(
                 (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 1, 1);
-        } else if (spell_id == SPELL_DARK_WRAITH && uVar3 == 1) {
+        } else if (spell_id == SPELL_DARK_WRAITH && frame == 1) {
             fd2_play_sfx_sample_from_bank(
-                (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 2, uVar3);
-        } else if (spell_id == SPELL_SYLPH && uVar3 == 6) {
+                (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 2,
+                frame);
+        } else if (spell_id == SPELL_SYLPH && frame == 6) {
             fd2_play_sfx_with_handle(
                 (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 1, 1);
-        } else if (spell_id == SPELL_SERAPH && uVar3 == 1) {
+        } else if (spell_id == SPELL_SERAPH && frame == 1) {
             fd2_play_sfx_sample_from_bank(
-                (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 2, uVar3);
+                (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 2,
+                frame);
         }
         fd2_wait_n_bios_ticks(2);
     }
 
     summon_idx = (uint8)(spell_id - SPELL_SERAPH);
 
-    /* Phase 6 — 11-frame strobe with palette interpolation (0x20 / 0x23 only). */
+    /* Strobe between the last two summon frames. The bound is written
+       <= 10 and the blend PALETTE_BLEND_FULL - frame * 4 as in the
+       original (0x2841C, 0x28404). */
     if (spell_id == SPELL_SERAPH || spell_id == SPELL_DARK_WRAITH) {
-        for (strobe_iter = 0; strobe_iter < 0xb; strobe_iter++) {
-            if (strobe_iter % 2 == 0) {
+        for (frame = 0; frame <= 10; frame++) {
+            if (frame % 2 == 0) {
                 fd2_play_sfx_with_handle(
-                    (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 1, 1);
+                    (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
+                    1, 1);
             }
-            memmove((void *)pWorkbuf_64k, (void *)pCaster_figani, SCREEN_SIZE);
-            fd2_blit_indexed_sprite(pSummon_sprite,
-                (uint32)(*(uint8 *)pSummon_sprite - 2) + (strobe_iter & 1),
-                pWorkbuf_64k, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
-            fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, pWorkbuf_64k, SCREEN_PITCH, SCREEN_WIDTH,
-                SCREEN_HEIGHT);
+            memmove((void *)composite, (void *)background, SCREEN_SIZE);
+            fd2_blit_indexed_sprite((uint32)summon_sheet,
+                (frame & 1) + (summon_sheet->frame_count - 2),
+                composite, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+            fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, composite,
+                SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
             fd2_wait_n_bios_ticks(2);
-            palette_offset = (uint32)summon_idx;
             fd2_interpolate_palette_range_toward_color(0, VGA_DAC_LAST_INDEX,
-                strobe_iter * -4 + PALETTE_BLEND_FULL,
-                (uint32)palette_r[palette_offset],
-                (uint32)palette_g[palette_offset],
-                (uint32)palette_b[palette_offset]);
+                PALETTE_BLEND_FULL - frame * 4,
+                (uint32)palette_r[summon_idx],
+                (uint32)palette_g[summon_idx],
+                (uint32)palette_b[summon_idx]);
         }
     }
 
-    /* Phase 7 — free temp buffers, re-alloc game state, palette fade-in. */
-    free((void *)pSummon_sprite);
-    free((void *)pBg_layer);
-    free((void *)pTai_resource);
-    free((void *)pCaster_figani);
-    free((void *)pWorkbuf_64k);
-    free((void *)pCaster_figani_a);
-    free((void *)pCaster_figani_b);
+    free((void *)summon_sheet);
+    free((void *)bg_image);
+    free((void *)tai_image);
+    free((void *)background);
+    free((void *)composite);
+    free((void *)idle_sheet);
+    free((void *)attack_sheet);
 
     data_fd2_graphics_work_area_ptr = (uint8 *)malloc(WORK_AREA_SIZE);
     data_fd2_battle_scene_tile_gfx_ptr = (void *)fd2_load_dat_resource(
@@ -1464,28 +1464,28 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
         (uint32)data_fd2_battle_scene_tile_gfx_ptr,
         (uint32)data_fd2_tile_event_data_table_ptr->tile_set_id * 2);
 
-    palette_offset = (uint32)summon_idx;
     fd2_interpolate_palette_range_toward_color(0, VGA_DAC_LAST_INDEX, 0,
-        (uint32)palette_r[palette_offset],
-        (uint32)palette_g[palette_offset],
-        (uint32)palette_b[palette_offset]);
+        (uint32)palette_r[summon_idx],
+        (uint32)palette_g[summon_idx],
+        (uint32)palette_b[summon_idx]);
     memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
     fd2_composite_battle_frame(1);
 
-    for (uVar3 = 0; (int32)uVar3 < (int)PALETTE_BLEND_FULL + 1; uVar3++) {
-        palette_offset = (uint32)summon_idx;
-        fd2_interpolate_palette_range_toward_color(0, VGA_DAC_LAST_INDEX, uVar3,
-            (uint32)palette_r[palette_offset],
-            (uint32)palette_g[palette_offset],
-            (uint32)palette_b[palette_offset]);
+    /* Blend back to the base palette; the bound is written <= as in the
+       original (0x2854B). */
+    for (frame = 0; frame <= PALETTE_BLEND_FULL; frame++) {
+        fd2_interpolate_palette_range_toward_color(0, VGA_DAC_LAST_INDEX,
+            frame,
+            (uint32)palette_r[summon_idx],
+            (uint32)palette_g[summon_idx],
+            (uint32)palette_b[summon_idx]);
         delay(6);
     }
 
-    fd2_play_sfx_with_handle((uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
-        SFX_STOP, 1);
-    free((void *)(uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr);
+    fd2_play_sfx_with_handle(
+        (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr, SFX_STOP, 1);
+    free((void *)data_fd2_audio_summon_spell_sfx_bank_buf_ptr);
 
-    /* Phase 8 — gameplay effect dispatch by spell_id. */
     data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;
     fd2_load_status_effect_sfx();
 
@@ -1493,10 +1493,14 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
         fd2_apply_attack_spell_damage(caster_idx, n_targets,
             (uint32)target_id_array, SPELL_SERAPH);
     } else if (spell_id == SPELL_SYLPH) {
-        for (target_idx = 0; target_idx < (int)n_targets; target_idx++) {
-            memset(&data_fd2_battle_runtime_char_array_ptr[
-                ((uint8 *)target_id_array)[target_idx]].status_turns[STATUS_POISON],
-                0, 3);
+        for (target = 0; target < (int)n_targets; target++) {
+            /* status_turns[STATUS_POISON .. STATUS_SLOT_COUNT - 1] of the
+               target; the index product is added before the member offset
+               as in the original (0x285B4-0x285C9). */
+            target_char = &data_fd2_battle_runtime_char_array_ptr[
+                ((uint8 *)target_id_array)[target]];
+            memset(&target_char->status_turns[STATUS_POISON], 0,
+                STATUS_SLOT_COUNT - STATUS_POISON);
         }
         fd2_cast_group_hp_heal_spell(caster_idx, n_targets,
             (uint32)target_id_array, SUMMON_SYLPH_HEAL_BASE);
@@ -1510,18 +1514,20 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
         fd2_cast_speed_boost_spell(caster_idx, n_targets,
             (uint32)target_id_array);
     } else if (spell_id == SPELL_DARK_WRAITH) {
-        fd2_cast_status_inflict_spell(caster_idx, SPELL_POISON_STRIKE, n_targets,
-            (uint32)target_id_array, (offsetof(runtime_char, status_turns) + STATUS_POISON));
+        fd2_cast_status_inflict_spell(caster_idx, SPELL_POISON_STRIKE,
+            n_targets, (uint32)target_id_array,
+            offsetof(runtime_char, status_turns) + STATUS_POISON);
         data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;
-        fd2_cast_status_inflict_spell(caster_idx, SPELL_SILENCE, n_targets,
-            (uint32)target_id_array, (offsetof(runtime_char, status_turns) + STATUS_SILENCE));
+        fd2_cast_status_inflict_spell(caster_idx, SPELL_SILENCE,
+            n_targets, (uint32)target_id_array,
+            offsetof(runtime_char, status_turns) + STATUS_SILENCE);
         data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;
-        fd2_cast_status_inflict_spell(caster_idx, SPELL_PARALYZE, n_targets,
-            (uint32)target_id_array, (offsetof(runtime_char, status_turns) + STATUS_PARALYSIS));
+        fd2_cast_status_inflict_spell(caster_idx, SPELL_PARALYZE,
+            n_targets, (uint32)target_id_array,
+            offsetof(runtime_char, status_turns) + STATUS_PARALYSIS);
     }
 
     fd2_stop_and_free_status_effect_sfx();
-    return;
 }
 
 /*
