@@ -10163,90 +10163,76 @@ cast-sequence dispatch).
 System=battle (special-attack cinematic execution, weapon-tied bigger-than-normal damage with multi-frame FIGANI overlay).
 
 === 00027fc9 [PLATE]
-fd2_execute_summon_spell_cast(caster_idx, spell_id, n_targets, target_id_array) -> void
+fd2_execute_summon_spell_cast @ 0x27fc9  (1 caller)
 
-Execute a 召喚系 (summon) spell -- for spell_id values 0x20 (熾天使),
-0x21 (風妖精), 0x22 (破壞神), 0x23 (暗邪鬼). Major cinematic spells
-with palette-cycle FX, multi-stage animation, and family-specific damage logic.
+Cinematic and effect of the four summon spells: SPELL_SERAPH (熾天使),
+SPELL_SYLPH (風妖精), SPELL_DESTROYER (破壞神) and SPELL_DARK_WRAITH
+(暗邪鬼). The caller (fd2_play_spell_cast_sequence, 0x2A7B3-0x2A7D3)
+calls it for every spell_id from 0x20 up.
 
-NOTE: param_4 (Ghidra auto-name "caster_idx") is the TARGET-ID ARRAY pointer,
-not a caster index (reloaded in the per-target loops).
+  caster_idx       runtime_char index of the caster.
+  spell_id         the summon spell, 0x20..0x23; spell_id - SPELL_SERAPH
+                   indexes the four per-summon tables below.
+  n_targets        number of targets (signed bound of the 風妖精 loop).
+  target_id_array  address of the byte array of target runtime_char
+                   indices.
 
-Per-summon 4-byte tables, indexed by spell_id - 0x20 (the binary copies each
-onto the stack as a dword and byte-indexes it):
-  data_fd2_battle_summon_spell_palette_r_table @ 0x5254F = {3F,33,35,35}
-  data_fd2_battle_summon_spell_palette_g_table @ 0x52553 = {3F,39,00,3A}
-  data_fd2_battle_summon_spell_palette_b_table @ 0x52557 = {3F,3F,00,09}
-  data_fd2_battle_summon_spell_sfx_bank_index_table @ 0x5255B = {5B,5C,5D,5E}
-    -- FDOTHER.DAT entry index of the per-summon SFX bank (read at 0x28141 as
-    table[spell_id-0x20], verified MOVZX EAX,byte ptr [ESP+EAX-0xc] where the
-    table base is the [ESP+0x14] dword).
+Per-summon tables, local 4-byte arrays initialised from read-only data
+(one dword move each, 0x27FDA-0x27FFA):
+  palette_r, palette_g, palette_b  target colour of the palette blends;
+  sfx_bank_index                   FDOTHER.DAT resource of the summon's
+                                   SFX bank (0x5B..0x5E).
 
-Setup:
-  free _large_game_state_buffer + _battle_scene_snapshot; _battle_scene_snapshot = NULL.
-  Read tile attribute at caster.pos; tile_attr_byte = out_buf[+6] (background variant).
-  Load resources (via fd2_load_dat_resource); filenames verified by string bytes:
-    "TAI.DAT"[0x52393]      -> caster cast-pose figani  (idx tile_attr_byte)
-    "BG.DAT"[0x52381]       -> battle background        (idx tile_attr_byte)
-    "FIGANI.DAT"[0x52388]   -> caster pose A/B (idx caster.portrait_id*3 and +1)
-    "FDOTHER.DAT"[0x51A4D]  -> summon sprite            (idx spell_id+0x21)
-    "FDOTHER.DAT"[0x51A4D]  -> summon SFX bank @ 0x5411F (idx sfx_bank_index_table[spell_id-0x20])
-  Allocate 64000-byte pCaster_figani + 0x1F400-byte pWorkbuf_64k.
-  memset(pCaster_figani, 0, 64000); fd2_rle_blit_sprite(BG -> pCaster_figani at 0x32).
-  fd2_flash_char_hit_sprite + fd2_play_palette_fade_to_black.
+Buffers:
+  tai_image, bg_image  TAI.DAT and BG.DAT resources picked by the
+                       cinematic_terrain byte of the caster's tile;
+  idle_sheet,          FIGANI.DAT sheets FIGANI_SHEET_IDLE and
+  attack_sheet         FIGANI_SHEET_ATTACK of the caster's form;
+  summon_sheet         FDOTHER.DAT resource
+                       spell_id + FDOTHER_SUMMON_SPRITE_SPELL_BIAS;
+  background           SCREEN_SIZE buffer: bg_image drawn at row 0x32,
+                       then the caster's hit flash;
+  composite            COMPOSITE_AREA_SIZE buffer; the slide phases use
+                       it as the 640-wide composite area, the summon
+                       phases only its first SCREEN_SIZE bytes as a
+                       320-wide screen copy.
+tai_image, bg_image and idle_sheet each sit in two frame slots in the
+original (0x28062/0x28069, 0x2807D/0x28084, 0x280F8/0x280FF): one for
+the drawing calls, one for free. The compiler makes both copies from
+the one variable.
 
-Animation phases (each blits to mode-13h framebuffer 0xA0000):
-  Phase 1 -- Caster cast pose:
-    fd2_play_char_intro_zoom_anim + fd2_play_figani_animation_loop.
-    fd2_wait_n_bios_ticks(6) -- long pre-cast pause.
+Sequence:
+  1. Frees the battle work area and tile sheet, loads the buffers above,
+     draws the background, flashes the caster, fades to black.
+  2. Caster intro zoom, then the attack-sheet pose loop, then 6 ticks.
+  3. Idle sheet slides in, 0x14 bytes per frame, 8 frames of 1 tick.
+  4. Summon sheet frame 0 slides out, 0x1E bytes per frame, 9 frames.
+  5. 風妖精 and 破壞神 draw summon frame 0 into the background.
+  6. Summon frames 1 .. frame_count-1 over the background, 2 ticks each;
+     SFX hooks: 破壞神 frame 2 and 風妖精 frame 6 play sample 1,
+     暗邪鬼 and 熾天使 frame 1 play sample 2 of the summon's SFX bank.
+  7. 熾天使 and 暗邪鬼 only: 11 strobe frames alternating the last two
+     summon frames, sample 1 on even frames, the palette blended toward
+     the summon colour by PALETTE_BLEND_FULL - 4 * frame after each.
+  8. Frees the cinematic buffers, reallocates the work area, reloads the
+     battle tile sheet, sets the whole palette to the summon colour,
+     clears the screen, redraws the battle view and blends the palette
+     back over PALETTE_BLEND_FULL + 1 steps (delay 6 each); stops and
+     frees the SFX bank.
+  9. Effect, after emptying the effect queue and loading the status SFX:
+     熾天使 - fd2_apply_attack_spell_damage with SPELL_SERAPH;
+     風妖精 - clears the poison, paralysis and silence counters of every
+              target, then a group HP recovery with base
+              SUMMON_SYLPH_HEAL_BASE;
+     破壞神 - AP, DP and speed boost, emptying the queue between them;
+     暗邪鬼 - inflicts poison (SPELL_POISON_STRIKE), silence
+              (SPELL_SILENCE) and paralysis (SPELL_PARALYZE); the 5th
+              argument is the byte offset of the status counter in
+              runtime_char, emptying the queue between them.
 
-  Phase 2 -- 8-frame slide-in (loop_iter 0..7):
-    blit_rectangle(workbuf <- caster_figani) + blit_indexed_sprite(pose_a at offset loop*0x14)
-    + blit_rectangle(0xa0000 <- workbuf) + wait 1 tick.
-
-  Phase 3 -- 9-frame slide-out (iVar2 8..0):
-    Same with summon_sprite at offset iVar2*0x1E (faster, 30px per frame).
-
-  Phase 4 (spell_id 0x21 / 0x22 only): single extra summon sprite blit at base.
-
-  Phase 5 -- Per-pose-frame loop (uVar3 1..summon.frame_count-1):
-    memmove(workbuf <- caster_figani); blit_indexed_sprite(pSummon, uVar3, workbuf);
-    blit_rectangle(0xa0000 <- workbuf).
-    Per-summon SFX hooks:
-      0x22 + uVar3==2 -> fd2_play_sfx_with_handle(summon_sfx_bank, 1, 1)
-      0x23 + uVar3==1 -> fd2_play_sfx_sample_from_bank(summon_sfx_bank, 2, uVar3)
-      0x21 + uVar3==6 -> fd2_play_sfx_with_handle(summon_sfx_bank, 1, 1)
-      0x20 + uVar3==1 -> fd2_play_sfx_sample_from_bank(summon_sfx_bank, 2, uVar3)
-    wait 2 ticks.
-
-  Phase 6 (spell_id 0x20 / 0x23 only) -- 11-frame strobe (strobe_iter 0..10):
-    Even frames: fd2_play_sfx_with_handle(summon_sfx_bank, 1, 1).
-    memmove(workbuf <- caster_figani);
-    blit_indexed_sprite(pSummon, (frame_count-2)+(strobe_iter&1), workbuf) +
-    blit_rectangle(0xa0000 <- workbuf) + wait 2 ticks.
-    fd2_interpolate_palette_range_toward_color(0, 0xff, 0x28 - strobe_iter*4, palette R/G/B).
-
-  Phase 7 -- Reset to game state + 0x29-frame palette fade-in:
-    free all temp buffers, malloc 0x25680 large_game_state_buffer,
-    load _battle_scene_snapshot ("FDSHAP.DAT"[0x51A65], idx *tile_event_data*2),
-    interpolate palette to 0, memset(0xa0000, 0, 64000); composite_battle_frame(1).
-    For uVar3 in 0..0x28: interpolate(0, 0xff, uVar3, RGB) + delay 6ms.
-    fd2_play_sfx_with_handle(summon_sfx_bank, -1, 1); free(summon_sfx_bank).
-
-  Phase 8 -- Effect dispatch by spell_id:
-    spell_aoe_target_count @ 0x53EC4 = 0; fd2_load_status_effect_sfx hook.
-    0x20 -- fd2_apply_attack_spell_damage(caster, n_targets, targets, 0x20).
-    0x21 -- memset(runtime_char[tid] + 0x25, 0, 3) per target (status bytes +0x25..+0x27) +
-           fd2_cast_group_hp_heal_spell(caster, n_targets, targets, 800).
-    0x22 -- fd2_cast_ap_boost_spell + fd2_cast_dp_boost_spell + fd2_cast_speed_boost_spell
-           (each resets spell_aoe_target_count = 0 between calls).
-    0x23 -- three fd2_cast_status_inflict_spell calls with spell ids 0x1A/0x16/0x1B and
-           sprite ids 0x25/0x27/0x26.
-    fd2_play_and_free_status_effect_sfx -- teardown.
-
-Cdecl, 4 stack params; void return. __CHK(0x6c) stack-probe prologue is
-compiler-injected. Self-contained epilogue, explicit RET at 0x286BC.
-Caller: fd2_play_spell_cast_sequence (only) via the spell handler table @ 0x51D01.
+data_fd2_audio_summon_spell_sfx_bank_buf_ptr is cleared before the bank
+is loaded (0x28133) and keeps pointing at the freed bank afterwards
+(0x28568).
 
 === 000286bd [PLATE]
 fd2_interpolate_palette_range_toward_color @ 0x286BD

@@ -2142,33 +2142,42 @@
     var Stack[-0x5e]:1 | /byte | tile_attr_byte
     var Stack[-0x64]:6 | /byte[6] | tile_attr_buf
     var Stack[-0xdc]:120 | /byte[120] | target_figani_arr
-00027fc9 | 0x6f4 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_execute_summon_spell_cast(uint param_1, uint param_2, uint param_3, int caster_idx)
-    var EAX:4 | /uint | pBg_layer
-    var EAX:4 | /uint | pWorkbuf_64k
+00027fc9 | 0x6f4 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_execute_summon_spell_cast(uint caster_idx, uint spell_id, uint n_targets, int target_id_array)
+    var AL:1 | /byte | summon_idx_value
+    var EAX:4 | /uint | tai_image_ret
+    var EAX:4 | /uint | bg_image_ret
+    var EAX:4 | /uint | background
+    var EAX:4 | /uint | composite
     var EAX:4 | /uint | memset_ret
-    var EAX:4 | /uint | pCaster_figani_b
-    var EAX:4 | /uint | pSummon_sprite
-    var EAX:4 | /uint | pSfx_bank
-    var EAX:4 | /uint | loop_max_or_tmp
-    var EAX:4 | /uint | palette_offset
-    var EBX:4 | /uint | loop_iter
-    var EBX:4 | /uint | strobe_iter
-    var EDI:4 | /uint | pCaster
-    var EDX:4 | /uint | blit_idx
+    var EAX:4 | /fd2/anim/anim_sheet * | idle_sheet_ret
+    var EAX:4 | /fd2/anim/anim_sheet * | attack_sheet
+    var EAX:4 | /fd2/anim/anim_sheet * | summon_sheet
+    var EAX:4 | /uint | sfx_bank
+    var EAX:4 | /uint | frame_count
+    var EAX:4 | /uint | summon_idx_strobe
+    var EAX:4 | /undefined4 | summon_idx_blend
+    var EBX:4 | /int | frame
+    var EBX:4 | /int | slide_frame
+    var EBX:4 | /int | summon_frame
+    var EBX:4 | /int | strobe_frame
+    var EBX:4 | /uint | blend_step
+    var EBX:4 | /int | target
+    var EDI:4 | /fd2/common/runtime_char * | caster
+    var EDX:4 | /uint | pair_base_frame
+    var HASH:41ffb1de94f:4 | /uint | sheet_idx
     var Stack[-0x14]:1 | /byte | summon_idx
-    var Stack[-0x18]:4 | /uint | pCaster_figani_a_saved
-    var Stack[-0x1c]:4 | /uint | pBg_layer_saved
-    var Stack[-0x20]:4 | /uint | pTai_saved
-    var Stack[-0x24]:4 | /uint | pBg_resource_saved
-    var Stack[-0x28]:4 | /uint | pCaster_figani_b_saved
-    var Stack[-0x2c]:4 | /uint | pTai_resource
-    var Stack[-0x30]:4 | /uint | pCaster_figani_a
-    var Stack[-0x34]:4 | /uint | anim_length_factor
-    var Stack[-0x38]:4 | /uint | palette_R
-    var Stack[-0x3c]:4 | /uint | palette_G
-    var Stack[-0x40]:4 | /uint | palette_B
-    var Stack[-0x42]:1 | /byte | tile_attr_byte
-    var Stack[-0x48]:6 | /byte[6] | tile_attr_buf
+    var Stack[-0x18]:4 | /fd2/anim/anim_sheet * | idle_sheet_copy
+    var Stack[-0x1c]:4 | /uint | bg_image
+    var Stack[-0x20]:4 | /uint | tai_image
+    var Stack[-0x24]:4 | /uint | bg_image_copy
+    var Stack[-0x28]:4 | /fd2/anim/anim_sheet * | attack_sheet_copy
+    var Stack[-0x2c]:4 | /uint | tai_image_copy
+    var Stack[-0x30]:4 | /fd2/anim/anim_sheet * | idle_sheet
+    var Stack[-0x34]:4 | /byte[4] | sfx_bank_index
+    var Stack[-0x38]:4 | /byte[4] | palette_r
+    var Stack[-0x3c]:4 | /byte[4] | palette_g
+    var Stack[-0x40]:4 | /byte[4] | palette_b
+    var Stack[-0x48]:8 | /fd2/battle/tile_info | tile
 000286bd | 0xc7 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_interpolate_palette_range_toward_color(uint start_idx, uint end_idx, uint blend, uint target_r, uint target_g, uint target_b)
     var HASH:41fff1d2f07:4 | /uint | rgb_off
 00028784 | 0x2e8 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_figani_char_intro_animation(uint char_idx)
