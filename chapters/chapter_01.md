@@ -223,8 +223,8 @@ header layout 見 `resource_info/fdfield.md`。
 | turn | phase | event_code | handler 位址 | 語意 |
 |---|---|---|---|---|
 | 3 | 1 (end_of_player_turn) | 0x00 | `0x000341DB` | 哈諾加入 (`fd2_init_runtime_char_from_base_growth(1)` + cutscene 7/8 + dialog 0xB, 3) |
-| 4 | 0 (enemy_turn_intro) | 0x01 | `0x000342B5` | party slot 4 reveal (cutscene 3 + dialog 4) — 哈瓦特 reveal |
-| 5 | 0 (enemy_turn_intro) | 0x02 | `0x0003431D` | party slot 5 reveal (cutscene 4 + dialog 5) — 援軍出場 |
+| 4 | 0 (enemy_turn_intro) | 0x01 | `0x000342B5` | 出場群組 4（spawn record 10–13，4 名盜賊 LV2）以出場動畫登場 + cutscene 3 + dialog 4 |
+| 5 | 0 (enemy_turn_intro) | 0x02 | `0x0003431D` | 出場群組 5（spawn record 14–18，盜賊頭目 LV3 與 4 名盜賊 LV2）以出場動畫登場 + cutscene 4 + dialog 5 |
 | 6 | 1 (end_of_player_turn) | 0x03 | `0x00034377` | portrait race=6 swap + cutscene 6 + dialog 6 — 場景過場 |
 
 ## 對話

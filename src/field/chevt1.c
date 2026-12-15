@@ -195,19 +195,33 @@ void fd2_chapter_event_handler_00__ch1_dialog_with_state(uint32 event_arg)
 
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_01__ch1_dialog_with_state @ 0x342B5
- *   — Chapter 1 turn-event slot 1 (triggered at turn 4 / phase 0).
  *
- * ch1 mid-turn beat: the camera pans to world (0xB, 0x10), party
- * slot 4 joins the field with the "new char appearance" explosion
- * animation, cutscene event 3 plays, every character's facing is
- * reset, and dialog page 4 is shown.
+ * Chapter 1 reinforcements, turn 4: pan the battle view so its origin
+ * moves to tile (0xB, 0x10), bring in the units of spawn group 4 with the
+ * appearance animation, flush the keyboard buffer, redraw the battle
+ * frame (argument 1: the palette-cycle animation is not advanced), play
+ * cutscene event 3, reset the facing of every character and show dialog
+ * page 4. A straight-line sequence; no call's return value is used.
  *
- * void __cdecl(uint event_arg) per the dispatch table at 0x51B91
- * (1-arg uniform cdecl); the body never reads the arg. EBX is
- * callee-saved; the __CHK(0x2C) stack-probe prologue is
- * compiler-injected and omitted here.
+ * Runs as idx 0x01 of the per-event handler table at 0x51B91: chapter 1
+ * turn_events[1] is (turn 4, idx 0x01, phase TEAM_ENEMY), so it fires
+ * at the start of the enemy phase of turn 4. event_arg is the table's
+ * uniform argument and is not read.
  *
- * Walkthrough SOT: chapters/chapter_01.md
+ * 4 is a spawn_group value, not a party slot: the callee forwards it to
+ * fd2_load_chapter_portraits_and_dump_tmp, which places the chapter's
+ * spawn records of that group. In chapter 1 these are records 10..13,
+ * four UNIT_THIEF enemies at level 2.
+ *
+ * The dialog call at 0x342F4..0x3431C (push the nine arguments, call,
+ * remove them, restore EBX, return) is also the tail of
+ * fd2_chapter_event_handler_02__ch1_dialog_with_state and
+ * fd2_chapter_event_handler_03__ch1_dialog_with_state, which push their
+ * own last eight arguments and jump to 0x3430D (from 0x34375 and
+ * 0x343DD). The compiler merges the identical tails of the handlers; the
+ * source writes every handler in full.
+ *
+ * Walkthrough: chapters/chapter_01.md
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_01__ch1_dialog_with_state(uint32 event_arg)
 {
