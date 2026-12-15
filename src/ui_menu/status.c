@@ -1066,41 +1066,44 @@ void fd2_give_item_to_first_player_char(uint32 item_id)
  *
  * Status-screen viewer loop for party members. Each iteration picks a
  * member via the standard party-roster select, opens that member's
- * status screen, then reloads the DATO.DAT portrait sheet (which the
- * status screen overwrote) before looping again. Loops until Esc.
+ * status screen, then puts the facility speaker back: the status screen
+ * (fd2_render_status_screen_static_layout) loads the member's portrait
+ * into data_fd2_portrait_sprite_buf_ptr and moves the portrait blit
+ * offset, so the saved offset is restored and the speaker's portrait
+ * (data_fd2_chapter_intro_menu_speaker_portrait_id_table[0]) is
+ * reloaded from DATO.DAT. Loops until Esc.
  *
- * Called from the chapter-intro menus (option 0 = 状態).
+ * Called from the tavern and church facility screens
+ * (TAVERN_OPTION_STATUS, CHURCH_OPTION_STATUS).
  *
- * void __cdecl with the __CHK(0x1c) stack-probe prologue (compiler-
- * injected, not part of the source). EBX and ESI both hold the
- * roster-select return value; EBX gates the in-body break and ESI the
- * loop-back test — both compare against -1, so the trailing
- * "while (sel != -1)" is the same value already broken on, i.e. an
- * infinite loop with an Esc break. EDI saves dialog_portrait_mode
- * across the status submenu; it is restored only on the non-Esc path.
- * The CALL fd2_load_dat_resource return value is stored back into
- * data_fd2_portrait_sprite_buf_ptr (genuine return use).
+ * The loop is written as a do-while that tests the selection twice, as
+ * the original does: the body is skipped when the roster select was
+ * cancelled (0x2FFD0, sel kept in EBX) and the loop condition tests the
+ * same value again (0x30009, a second copy in ESI). The second test can
+ * only fail on the cancelled path, so the loop ends exactly on Esc.
+ * The portrait blit offset is read after every selection but written
+ * back only after the status screen returns; on Esc the value read is
+ * unused (0x2FFCA, 0x2FFE3).
  * ---------------------------------------------------------------- */
 void fd2_run_status_screen_member_menu(void)
 {
     int sel;
-    uint32 saved_portrait_mode;
+    uint32 saved_blit_offset;
 
     data_fd2_ui_menu_list_item_count = data_fd2_shared_menu_party_member_count;
-    for (;;) {
+    do {
         sel = fd2_party_roster_single_select_loop();
         fd2_close_intro_dialog_with_slide_out();
-        saved_portrait_mode = data_fd2_dialog_active_portrait_blit_offset;
-        if (sel == MENU_SELECT_CANCELLED) {
-            break;
+        saved_blit_offset = data_fd2_dialog_active_portrait_blit_offset;
+        if (sel != MENU_SELECT_CANCELLED) {
+            fd2_open_char_status_screen(data_fd2_ui_menu_cursor_idx);
+            data_fd2_dialog_active_portrait_blit_offset = saved_blit_offset;
+            data_fd2_portrait_sprite_buf_ptr = (uint8 *)fd2_load_dat_resource(
+                (uint32)data_fd2_string_resource_filename_dato_dat,
+                (uint32)data_fd2_portrait_sprite_buf_ptr,
+                (uint32)data_fd2_chapter_intro_menu_speaker_portrait_id_table[0]);
         }
-        fd2_open_char_status_screen(data_fd2_ui_menu_cursor_idx);
-        data_fd2_dialog_active_portrait_blit_offset = saved_portrait_mode;
-        data_fd2_portrait_sprite_buf_ptr = (uint8 *)fd2_load_dat_resource(
-            (uint32)data_fd2_string_resource_filename_dato_dat,
-            (uint32)data_fd2_portrait_sprite_buf_ptr,
-            (uint32)data_fd2_chapter_intro_menu_speaker_portrait_id_table[0]);
-    }
+    } while (sel != MENU_SELECT_CANCELLED);
 }
 
 /* ----------------------------------------------------------------
