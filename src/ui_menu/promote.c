@@ -155,46 +155,6 @@ int /* enum menu_select_result */ fd2_revive_member_select_loop(uint32 candidate
 }
 
 /* ----------------------------------------------------------------
- * fd2_run_revive_menu_main @ 0x30DC3  (1 caller)
- *
- * CHURCH REVIVE main menu loop. Picks a dead party member, charges a
- * per-level fee, then revives them (clears bFlags + restores HP_current
- * to HP_max). Sole caller: fd2_run_chapter_intro_menu_typeC @ 0x3072F
- * (option 2 = 復活 at the town chapter).
- *
- * Outer loop:
- *   - Build list of dead chars; if none, show "no one is dead" (FDTXT
- *     0x24C) and return.
- *   - Greeting "revive whom?" (0x24D), then run the candidate picker.
- *     Esc (-1) exits.
- *   - Compute price = char.bLevel * per_job_revive_cost_table[job_id - 1]
- *     (@ 0x5266B) -- the SAME table and index the candidate-grid renderer
- *     fd2_render_promote_members_grid quotes from, so the confirmed /
- *     charged price always matches the listed one. The asm folds the -1
- *     into the base: MOVSX ESI, word ptr [job_id*2 + 0x52669], where
- *     0x52669 == cost_table - 2 lands inside the preceding int16[6]
- *     shop "inventory full" dialog-id table @ 0x5265F. That folded base
- *     is an encoding artifact, NOT an overflow read of the neighbour.
- *     Store dialog substitution params (sprite id = bChar_id + 1,
- *     value = price).
- *   - Confirm "pay X gold?" (0x24E). On yes (cursor 0) with enough
- *     gold: deduct, clear bFlags, full-restore HP, redraw money panel,
- *     play revive fanfare (BGM 0x11) then return to ambient (BGM 0x0B),
- *     loop again. Not enough gold -> show 0x1F8.
- *
- * void __cdecl with the __CHK(0x50) stack-probe prologue (compiler-
- * injected, not part of the source). EBX holds the dead-char count
- * (callee-saved), reused as the chosen runtime_char pointer once a
- * candidate is picked; ESI holds the typewriter result. The trailing
- * ADD ESP / POP ESI / POP EBX / RET is the function's own epilogue.
- *
- * The three return-value CALLs (build_dead_chars_list, the picker, and
- * the typewriter loop) each have an explicit MOV reg,EAX after them in
- * the assembly, so the return values are genuinely consumed (not the
- * Ghidra EAX-tracking artifact). count==0 branch passes that 0 count
- * straight through to the two dialog helpers.
- * ---------------------------------------------------------------- */
-/* ----------------------------------------------------------------
  * fd2_promote_member_select_loop @ 0x311DC  (1 caller)
  *
  * Candidate picker of the class-promotion service. char_list_ptr holds
@@ -893,20 +853,52 @@ int fd2_run_recruitment_or_branch_screen(void)
     return result_flag;
 }
 
+/* ----------------------------------------------------------------
+ * fd2_run_revive_menu_main @ 0x30DC3  (1 caller)
+ *
+ * The church's revive service: lets the player pick a dead party
+ * member, charges a fee and brings the member back with full HP, and
+ * repeats until no one is dead or the player cancels. Sole caller:
+ * fd2_run_chapter_intro_menu_typeC (call at 0x308BD), as the church
+ * menu's CHURCH_OPTION_REVIVE.
+ *
+ * Each round:
+ *   - Rebuild the list of dead members (runtime_char slot numbers) in a
+ *     32-byte local list. When it is empty, show
+ *     GAME_TEXT_NO_ONE_TO_REVIVE and return.
+ *   - Show GAME_TEXT_REVIVE_WHOM, then run fd2_revive_member_select_loop;
+ *     MENU_SELECT_CANCELLED returns.
+ *   - The fee is the member's level times the member's job entry of
+ *     data_fd2_ui_per_job_revive_or_promote_cost_table (index
+ *     job_id - 1), the same entry fd2_render_promote_members_grid
+ *     quotes. The asm folds the -1 into the base address
+ *     (MOVSX ESI, word ptr [EAX*2 + 0x52669] at 0x30EE1). The member's
+ *     name (char_id + 1) and the fee go into the two dialog parameter
+ *     globals that GAME_TEXT_REVIVE_COST_CONFIRM substitutes.
+ *   - fd2_dialog_yes_no_prompt_loop asks for confirmation. Unless it
+ *     was cancelled or the player chose the right box, the fee is
+ *     paid when the party gold is at least the fee (signed compare at
+ *     0x30F3E): the gold counts down, the member's whole flags byte is
+ *     cleared, HP is restored to hp_max, the money panel with the new
+ *     amount is redrawn into the slide background snapshot, and the
+ *     revive music (BGM_TRACK_REVIVE) plays over the transaction
+ *     animation before the town music returns. Otherwise
+ *     GAME_TEXT_NOT_ENOUGH_GOLD is shown below the confirmation lines.
+ * ---------------------------------------------------------------- */
 void fd2_run_revive_menu_main(void)
 {
     int dead_count;
-    int sel;
-    int typewriter_ret;
-    uint8 chosen_idx;
-    runtime_char *rc;
-    uint8 candidate_chars[32];
+    int select_result;
+    int prompt_result;
+    runtime_char *member;
+    uint32 money_panel_sprite;
+    uint8 dead_slots[32];
 
     do {
-        dead_count = fd2_build_dead_chars_list_for_revive(candidate_chars);
+        dead_count = fd2_build_dead_chars_list_for_revive(dead_slots);
         if (dead_count == 0) {
             fd2_dialog_open_speaker_portrait(
-                (uint32)data_fd2_chapter_intro_menu_speaker_portrait_id_table[4]);
+                (uint32)data_fd2_chapter_intro_menu_speaker_portrait_id_table[TOWN_MENU_CHURCH]);
             fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_NO_ONE_TO_REVIVE,
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
                 SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
@@ -917,7 +909,7 @@ void fd2_run_revive_menu_main(void)
         }
 
         fd2_dialog_open_speaker_portrait(
-            (uint32)data_fd2_chapter_intro_menu_speaker_portrait_id_table[4]);
+            (uint32)data_fd2_chapter_intro_menu_speaker_portrait_id_table[TOWN_MENU_CHURCH]);
         fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_REVIVE_WHOM,
             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
             SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
@@ -925,43 +917,48 @@ void fd2_run_revive_menu_main(void)
         fd2_wait_for_input_dialog_with_blink(1);
         fd2_close_intro_dialog_with_slide_out();
 
-        sel = fd2_revive_member_select_loop((uint32)dead_count,
-                                              candidate_chars);
+        select_result = fd2_revive_member_select_loop((uint32)dead_count, dead_slots);
         fd2_close_intro_dialog_with_slide_out();
-        if (sel == MENU_SELECT_CANCELLED) {
+        if (select_result == MENU_SELECT_CANCELLED) {
             return;
         }
 
         fd2_dialog_open_speaker_portrait(
-            (uint32)data_fd2_chapter_intro_menu_speaker_portrait_id_table[4]);
-        rc = data_fd2_battle_runtime_char_array_ptr;
-        chosen_idx = candidate_chars[data_fd2_ui_menu_cursor_idx];
-        data_fd2_dialog_last_action_text_id_param =
-            (uint32)rc[chosen_idx].char_id + 1;
+            (uint32)data_fd2_chapter_intro_menu_speaker_portrait_id_table[TOWN_MENU_CHURCH]);
+        member = &data_fd2_battle_runtime_char_array_ptr[dead_slots[data_fd2_ui_menu_cursor_idx]];
+        data_fd2_dialog_last_action_text_id_param = (uint32)member->char_id + 1;
         data_fd2_dialog_last_action_value_param =
-            (uint32)rc[chosen_idx].level *
-            (int32)data_fd2_ui_per_job_revive_or_promote_cost_table
-                [rc[chosen_idx].job_id - 1];
+            member->level * data_fd2_ui_per_job_revive_or_promote_cost_table[member->job_id - 1];
 
         fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_REVIVE_COST_CONFIRM,
             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
             SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-        typewriter_ret = fd2_dialog_yes_no_prompt_loop();
+        prompt_result = fd2_dialog_yes_no_prompt_loop();
         fd2_animate_dialog_page_advance_collapse();
 
-        if (typewriter_ret != DIALOG_PROMPT_CANCELLED && data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_YES) {
-            if ((int32)data_fd2_dialog_last_action_value_param <=
-                    (int32)data_fd2_shared_party_total_gold) {
-                fd2_animate_money_decrement(
-                    data_fd2_dialog_last_action_value_param);
-                rc[chosen_idx].flags = 0;
-                rc[chosen_idx].hp_current = rc[chosen_idx].hp_max;
+        if (prompt_result != DIALOG_PROMPT_CANCELLED && data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_YES) {
+            /* the short-gold branch first: the original falls into it and
+             * jumps over it to the payment (JGE at 0x30F44) */
+            if (data_fd2_shared_party_total_gold < data_fd2_dialog_last_action_value_param) {
+                /* below the two confirmation lines, same dialog box */
+                fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_NOT_ENOUGH_GOLD,
+                    PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 157),
+                    SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+                fd2_paint_portrait_to_dialog_area(0);
+                fd2_wait_for_input_dialog_with_blink(1);
+                fd2_close_intro_dialog_with_slide_out();
+            }
+            else {
+                fd2_animate_money_decrement(data_fd2_dialog_last_action_value_param);
+                member->flags = 0;
+                member->hp_current = member->hp_max;
+                /* money panel: entry 1 of the atlas's offset table at +6; computed
+                 * into a local so it is ready before the pushes (0x30FA8) */
+                money_panel_sprite = (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr +
+                    *(int32 *)(data_fd2_ui_menu_screen_sprite_atlas_buf_ptr + 10);
                 fd2_dialog_sprite_blit_normal(
                     (uint32)data_fd2_ui_slide_bg_snapshot_buf_ptr + PIXEL_ADDR(0, SCREEN_PITCH, 5, 95),
-                    (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr +
-                        *(int32 *)(data_fd2_ui_menu_screen_sprite_atlas_buf_ptr
-                                   + 10),
-                    SCREEN_PITCH);
+                    money_panel_sprite, SCREEN_PITCH);
                 fd2_render_decimal_number_to_buffer(
                     (uint32)data_fd2_ui_slide_bg_snapshot_buf_ptr + PIXEL_ADDR(0, SCREEN_PITCH, 16, 99), SCREEN_PITCH,
                     data_fd2_shared_party_total_gold, UI_SPRITE_DIGITS_WHITE, GOLD_DISPLAY_DIGITS);
@@ -969,15 +966,11 @@ void fd2_run_revive_menu_main(void)
                 fd2_set_bgm_track_with_fade(BGM_TRACK_REVIVE, 1);
                 fd2_animate_shop_transaction_feedback();
                 fd2_set_bgm_track_with_fade(BGM_TRACK_TOWN, 1);
-                continue;
             }
-            fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_NOT_ENOUGH_GOLD,
-                PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 157),
-                SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-            fd2_paint_portrait_to_dialog_area(0);
-            fd2_wait_for_input_dialog_with_blink(1);
         }
-        fd2_close_intro_dialog_with_slide_out();
+        else {
+            fd2_close_intro_dialog_with_slide_out();
+        }
     } while (1);
 }
 
