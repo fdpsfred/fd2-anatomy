@@ -1096,46 +1096,48 @@ void fd2_show_chapter_intro_text_dialog_mode_3(void)
 
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_19__ch7_first_time @ 0x34924
- *   -- Chapter 7 turn-event slot 0 (triggered at turn 10 / phase 0),
- *     dispatched as idx 0x19 of the per-event handler table at 0x51B91.
  *
- * A first-time-gated SECOND-STAGE beat: unlike the first-time handlers
- * whose gate fires while their slot is still 0, this one runs only AFTER
- * a prior event (tile-event slot 0x10) has been consumed (its byte set to
- * 1) -- i.e. it is the second half of a two-stage trigger. Once it fires it
- * consumes its OWN slot (byte [0x11] set to 1), so it runs at most once.
+ * Chapter 7 turn event: if the party has already stepped on the chapter's
+ * trigger tile, bring in 凱麗 and the royal guard chasing her and play
+ * their scene.
  *
- * When the gate passes its single beat is: portrait set 2 reloads --
- * bracketed by setting data_fd2_chapter_init_phase_flag to 1 before the
- * reload and back to 0 after, so the reload is treated as an "init phase"
- * load -- the camera pans to world (0x10, 10), cutscene event 0x1E plays,
- * dialog page 2 is shown, and finally tile-event slot 0x11 is consumed.
+ * Runs as idx 0x19 of the per-event handler table at 0x51B91; chapter 7
+ * binds it to turn 10, phase 0, and a turn event fires only when its turn
+ * equals data_fd2_battle_turn_counter. event_arg is the table's uniform
+ * argument and is not read.
  *
- * void __cdecl(uint event_arg) per the dispatch table at 0x51B91
- * (1-arg uniform cdecl); the body never reads the arg. EBX is not
- * touched; the __CHK(0x28) stack-probe prologue is compiler-injected
- * and omitted here.
+ * Gate: byte 0x10 of the tile event fired-flag array must be 1. The
+ * chapter 7 tile event fd2_chapter_event_handler_1a__ch7_char_cond sets it
+ * when a unit not on TEAM_ENEMY steps on the trigger tile. If the tile was
+ * not reached by turn 10 nothing happens.
  *
- * The pointer global data_fd2_field_map_tile_event_consumed_flags_ptr
- * holds the base of the 0x20-byte tile-event consumed-flags block; the
- * second-stage gate flag is byte [0x10] of that block and this handler's
- * own consumed flag is byte [0x11].
- *
- * Walkthrough SOT: chapters/chapter_07.md
+ * When the gate passes:
+ *   - place the units of spawn group 2 with data_fd2_chapter_init_phase_flag
+ *     set, so each unit appears on its record's own tile without the search
+ *     for a free tile (flag read at 0x10CB7), then clear the flag again.
+ *     Chapter 7 group 2 is spawn records 25..34: an assault cavalry captain
+ *     (runtime char 0x22, the pursuers' speaker in page 2), eight soldiers
+ *     and 凱麗 (team 1, runtime char 0x2B);
+ *   - pan the view window to (0x10, 10);
+ *   - play cutscene event 0x1E;
+ *   - show dialog page 2 (凱麗 confronts the royal guard chasing her and the
+ *     party decides to help her);
+ *   - set byte 0x11 of the fired-flag array to 1. fd2_chapter_07_end reads
+ *     it (0x23323): 凱麗 joins only if this scene ran and she survived.
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_19__ch7_first_time(uint32 event_arg)
 {
     (void)event_arg;
 
-    if (*(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x10) == 1) {
+    if (data_fd2_field_map_tile_event_consumed_flags_ptr[0x10] == 1) {
         data_fd2_chapter_init_phase_flag = 1;
-        fd2_load_chapter_portraits_and_dump_tmp(2);
+        fd2_load_chapter_portraits_and_dump_tmp(2);   /* spawn group 2 */
         data_fd2_chapter_init_phase_flag = 0;
         fd2_pan_cursor_and_window(0x10, 10);
         fd2_cutscene_event_trigger(0x1E);
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 2, SCREEN_BASE, SCREEN_PITCH,
                                  DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-        *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x11) = 1;
+        data_fd2_field_map_tile_event_consumed_flags_ptr[0x11] = 1;
     }
 }
 
