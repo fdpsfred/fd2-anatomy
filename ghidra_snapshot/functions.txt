@@ -2575,11 +2575,10 @@
     var EBX:4 | /int | frame_iter
     var ESI:4 | /int | result
 0002e8cf | 0x1c1 | __cdecl | USER_DEFINED | 0x0 | - | - | menu_select_result __cdecl fd2_party_roster_class_select_loop(uint candidate_count, uint candidate_array_ptr, uint item_id)
-    var AL:1 | /byte | scancode
-    var EAX:4 | /uint | alloc_buf
-    var EAX:4 | /uint | scancode_int
-    var EBX:4 | /uint | frame_iter
-    var ESI:4 | /uint | result
+    var EAX:4 | /uint | panel_sprite
+    var EAX:4 | /int | scancode
+    var EBX:4 | /int | frame_iter
+    var ESI:4 | /fd2/ui_menu/menu_select_result | result
 0002ea90 | 0x150 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_party_roster_grid(uint param_1, uint param_2)
     var AL:1 | /byte | border_glyph
     var EAX:4 | /uint | row_off

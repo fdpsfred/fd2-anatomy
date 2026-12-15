@@ -12235,69 +12235,48 @@ are signed (0x2E7DC JL, 0x2E837 JGE, 0x2E853 JL, 0x2E887 JLE); the Right
 and Left tests are equality tests.
 
 === 0002e8cf [PLATE]
-fd2_party_roster_class_select_loop(uint candidate_count, uint candidate_array_ptr, uint item_id) -> int  [__cdecl]
+fd2_party_roster_class_select_loop @ 0x2E8CF  (1 caller:
+  fd2_run_buy_item_menu @ 0x2F0B0)
 
-Class-filtered party-roster select loop — shows only chars who can equip a given item,
-with a stat-preview (what their stats would become if they equipped it). Up/Down 1-step
-navigation (no left/right; 3-visible window).
+Recipient picker for a piece of equipment bought in a shop. Slides in a
+one-column roster panel that lists only the candidate members (those who
+can equip the item), each row previewing the AP / DP / hit / evade the
+member would have with the item equipped, and lets the player move the
+cursor until a confirm or cancel key ends the loop. Returns an
+enum menu_select_result: MENU_SELECT_CONFIRMED for Enter or Space,
+MENU_SELECT_CANCELLED for Esc; the chosen row is left in
+data_fd2_ui_menu_cursor_idx (an index into the candidate array).
 
-Sole caller: fd2_run_buy_item_menu @ 0x2F0B0 (called from the "give the bought item to
-someone" sub-prompt).
+candidate_count is the number of candidates, candidate_array_ptr the
+address of the caller's candidate byte array (runtime character indices)
+and item_id the item being bought. All three are passed unchanged to
+fd2_render_party_roster_with_item_stat_preview on every redraw;
+candidate_count also bounds the cursor.
 
-Args (forwarded positionally to the renderer each draw):
-  candidate_count     number of equip-capable chars in the candidate list
-  candidate_array_ptr  pointer to the candidate char-id byte array (the caller's eligible_chars[])
-  item_id              the shop item id (FDTXT item-name base; resolved to an item-effect
-                       entry by the renderer's preview path)
+Setup: allocates the three shared screen-sized slide buffers
+(accumulator, background snapshot, composed target), snapshots the VGA
+screen into the background buffer and copies it into the composed
+target, resets the scroll offset and cursor to 0, draws the panel frame
+(sprite at atlas offset-table entry +0x46) and the first page of the
+roster into the composed target, and slides the panel in over six frames
+(panel top row DIALOG_FRAME_BOTTOM_ROW + frame * DIALOG_SLIDE_ROWS_PER_FRAME,
+frame 5 down to 0).
 
-Returns:
-  1   = user committed (Enter / Space)
-  -1  = user cancelled (Esc)
+Input loop (fd2_wait_input_with_chapter_dialog_blink in
+MENU_PANEL_PORTRAIT_ROW mode): Down moves the cursor one row unless it is
+on the last candidate, Up one row unless it is on the first; each move
+plays the cursor sound, scrolls the visible window of
+MENU_PORTRAIT_ROW_VISIBLE_CELLS rows by one row (with the shop dialog
+scroll animation) when the cursor leaves it, and redraws the roster
+straight to the screen. Enter / Space confirm, Esc cancels, every other
+key is ignored.
 
-=== Setup ===
-
-  Allocate 3 × 64KB workspace buffers (shared with close fn 0x2D31B).
-  Backup framebuffer, clone into workspace_c.
-  current_menu_scroll_offset = 0; current_menu_cursor_idx = 0
-  fd2_dialog_sprite_blit_normal(workspace_c + 0x8C05,
-                                  chapter_intro_sprite_atlas + atlas[+0x46], 0x140)
-  fd2_render_party_roster_with_item_stat_preview(candidate_count, candidate_array_ptr, item_id,
-                                                  0, workspace_c)
-  6-frame slide-down via fd2_slide_panel_down_step.
-
-=== Input loop ===
-
-  do:
-    scancode = fd2_wait_input_with_chapter_dialog_blink(2)   // mode 2 = stat-preview roster
-    switch:
-      case 0x50 (Down):
-        if cursor != candidate_count - 1:
-          SFX 0; cursor += 1
-          if cursor - scroll_offset > 2: scroll_offset += 1; animate_scroll_up
-          re-render fd2_render_party_roster_with_item_stat_preview
-
-      case 0x48 (Up):
-        if cursor != 0:
-          SFX 0; cursor -= 1
-          if cursor < scroll_offset: scroll_offset -= 1; animate_scroll_down
-          re-render
-
-      case 0x1C (Enter) | 0x39 (Space):  return 1
-      case 0x01 (Esc):                    return -1
-
-  Note: left/right are NOT handled (since this is a single-column 1-step nav, not the
-  2-col paged shop layout used by 0x2DF6B / 0x2E6B8).
-
-=== Globals touched ===
-
-[0x53C57]  current_menu_cursor_idx          Cursor 0..candidate_count-1.
-[0x5412F]  current_menu_scroll_offset        3-item viewport top index (steps of 1, not 2 — finer scroll).
-[0x53C5B/5F/63]  render_workspace_a/b/c       3-buffer state.
-[0x53EEC]  fdother_resource_buffer            SFX bank.
-[0x54147]  chapter_intro_sprite_atlas          Source of panel header sprite.
-
-System=ui_menu (class-filtered party roster with stat-preview; sole consumer of
-fd2_render_party_roster_with_item_stat_preview; finer 1-step scroll vs 2-step shop nav).
+The function does not free the three buffers: the caller closes the panel
+with fd2_close_intro_dialog_with_slide_out, which uses and frees them.
+The original ends with JMP 0x2D3F8 into the register-restore tail of
+fd2_load_chapter_shop_item_ids (MOV EAX,ESI; POP ...; RET); that shared
+tail is the compiler merging identical epilogues, so a plain return is
+written here.
 
 === 0002ea90 [PLATE]
 fd2_render_party_roster_grid(uint highlight_idx, uint surface_offset) -> void  [__cdecl]
