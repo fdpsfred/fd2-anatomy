@@ -197,50 +197,61 @@ int /* enum menu_select_result */ fd2_revive_member_select_loop(uint32 candidate
 /* ----------------------------------------------------------------
  * fd2_promote_member_select_loop @ 0x311DC  (1 caller)
  *
- * CLASS-PROMOTION member-select grid loop (singular — distinct from
- * the church-revive picker fd2_revive_member_select_loop @ 0x30C22).
- * Allocates three 64000-byte (mode 13h) render workspaces, snapshots
- * VRAM 0xA0000 -> workspace_b -> workspace_c, blits the dialog frame
- * at workspace_c+0x8C05, renders the candidate grid (current job ->
- * target job arrow), then plays a 6-frame slide-down reveal. The input
- * loop moves the cursor Up(0x48)/Down(0x50) with 3-row auto-scroll,
- * commits on Enter(0x1C)/Space(0x39) -> return 1, cancels on
- * ESC(0x01) -> return -1.
+ * Candidate picker of the class-promotion service. char_list_ptr holds
+ * char_count runtime_char slot numbers, one byte each, and
+ * target_form_list the parallel form each candidate would promote to
+ * (both built by fd2_build_promotion_candidates_with_targets). Sole
+ * caller: fd2_run_class_promotion_menu_main (call at 0x31463), which
+ * treats MENU_SELECT_CANCELLED as leaving the service and otherwise reads
+ * both lists at data_fd2_ui_menu_cursor_idx.
  *
- * Sole caller: fd2_run_class_promotion_menu_main @ 0x31385. Unlike the
- * revive picker, this one takes a THIRD param: the per-candidate
- * post-promotion target-class list (caller passes target_classes[]).
- * It renders via the 5-arg fd2_render_promote_candidates_grid, which
- * feeds each target class to fd2_get_class_promotion_data_entry to show
- * the post-promotion target job (the "current job -> target job" arrow)
- * per candidate.
+ * Returns (enum menu_select_result):
+ *   MENU_SELECT_CONFIRMED  Enter or Space; the chosen list position is
+ *                          left in data_fd2_ui_menu_cursor_idx.
+ *   MENU_SELECT_CANCELLED  Esc.
  *
- * int __cdecl with the __CHK(0x28) stack-probe prologue (compiler-
- * injected, not part of the source). ESI is the result accumulator
- * (callee-saved), EBX the reveal-frame counter, EDI/EBP cache the
- * char_count / char_list_ptr params. The function tail-jumps to a
- * shared MOV EAX,ESI / POP EBP,EDI,ESI,EBX / RET epilogue (the
- * trailing epilogue at 0x2D3F8), i.e. plain `return result`. The
- * buffers are NOT freed here; cleanup is the caller's job via
- * fd2_close_intro_dialog_with_slide_out.
+ * Opening: allocates the three SCREEN_SIZE slide buffers, snapshots the
+ * screen into data_fd2_ui_slide_bg_snapshot_buf_ptr, copies it to
+ * data_fd2_ui_slide_composed_target_buf_ptr, resets the cursor and the
+ * scroll offset, publishes the list and its length in
+ * data_fd2_ui_menu_candidate_array_ptr / data_fd2_ui_menu_list_item_count,
+ * draws the panel sprite (atlas offset-table entry at +0x46) and the
+ * candidate row (current form -> target form) into the composed copy,
+ * and slides the panel in over six frames (frames 5 down to 0, top row
+ * frame * 13 + 0x70).
  *
- * fd2_wait_input_with_chapter_dialog_blink returns the scancode in the
- * full EAX; the asm compares it directly as int (CMP EAX,imm, no byte
- * truncation), so no CONCAT31 narrowing is modelled.
+ * Loop: fd2_wait_input_with_chapter_dialog_blink(MENU_PANEL_PORTRAIT_ROW)
+ * returns the scancode. Up / Down move the cursor unless it is on the
+ * first / last candidate; the row shows MENU_PORTRAIT_ROW_VISIBLE_CELLS
+ * cells, so a cursor that leaves the visible cells scrolls the list one
+ * cell with the matching scroll animation. The row is then redrawn
+ * straight onto SCREEN_BASE (the composed copy is not updated). Other
+ * keys are ignored. The bound tests are signed (JGE 0x31302, JLE
+ * 0x31338, JL 0x3134E).
+ *
+ * The three slide buffers are not freed here; the caller's
+ * fd2_close_intro_dialog_with_slide_out slides the panel out with them
+ * and frees them. This is fd2_revive_member_select_loop with the extra
+ * target-form list, drawn by fd2_render_promote_candidates_grid.
+ *
+ * The original has no epilogue of its own: on leaving the loop it JMPs
+ * (0x31380) into the shared tail of fd2_load_chapter_shop_item_ids at
+ * 0x2D3F8 (MOV EAX,ESI / POP EBP,EDI,ESI,EBX / RET), which is in another
+ * source file here, so this function returns normally.
  * ---------------------------------------------------------------- */
 int /* enum menu_select_result */ fd2_promote_member_select_loop(int char_count, void *char_list_ptr,
-                                   void *target_class_list_ptr)
+                                   void *target_form_list)
 {
-    int result;
-    int frame_iter;
-    int scancode;
+    int    result;
+    int    frame_iter;
+    int    scancode;
+    uint32 panel_sprite;
 
     result = MENU_SELECT_PENDING;
 
     data_fd2_ui_slide_anim_accumulator_buf_ptr = (uint8 *)malloc(SCREEN_SIZE);
     data_fd2_ui_slide_bg_snapshot_buf_ptr = (uint8 *)malloc(SCREEN_SIZE);
     data_fd2_ui_slide_composed_target_buf_ptr = (uint8 *)malloc(SCREEN_SIZE);
-
     memmove((void *)data_fd2_ui_slide_bg_snapshot_buf_ptr,
             (void *)SCREEN_BASE, SCREEN_SIZE);
     memmove((void *)data_fd2_ui_slide_composed_target_buf_ptr,
@@ -249,23 +260,24 @@ int /* enum menu_select_result */ fd2_promote_member_select_loop(int char_count,
     data_fd2_ui_menu_scroll_offset = 0;
     data_fd2_ui_menu_cursor_idx = 0;
     data_fd2_ui_menu_candidate_array_ptr = (uint8 *)char_list_ptr;
-    data_fd2_ui_menu_list_item_count = (uint32)char_count;
+    data_fd2_ui_menu_list_item_count = char_count;
 
+    /* Kept in a local: the original computes the sprite address before
+       pushing the pitch argument (0x31273-0x31280); written inline in
+       the call, the pitch is pushed first. */
+    panel_sprite = (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr +
+        *(int32 *)(data_fd2_ui_menu_screen_sprite_atlas_buf_ptr + 0x46);
     fd2_dialog_sprite_blit_normal(
         (uint32)data_fd2_ui_slide_composed_target_buf_ptr + PIXEL_ADDR(0, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x70),
-        (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr +
-            *(int *)(data_fd2_ui_menu_screen_sprite_atlas_buf_ptr + 0x46),
-        SCREEN_PITCH);
-
-    fd2_render_promote_candidates_grid((uint32)char_count,
+        panel_sprite, SCREEN_PITCH);
+    fd2_render_promote_candidates_grid(char_count,
         (uint32)data_fd2_ui_slide_composed_target_buf_ptr,
         data_fd2_ui_menu_cursor_idx, (uint8 *)char_list_ptr,
-        (uint8 *)target_class_list_ptr);
-
+        (uint8 *)target_form_list);
     for (frame_iter = 5; frame_iter >= 0; frame_iter--) {
         fd2_slide_panel_down_step((uint32)(frame_iter * DIALOG_SLIDE_ROWS_PER_FRAME + DIALOG_FRAME_BOTTOM_ROW),
-            (uint32)data_fd2_ui_slide_anim_accumulator_buf_ptr,
-            (uint32)data_fd2_ui_slide_composed_target_buf_ptr);
+                                  (uint32)data_fd2_ui_slide_anim_accumulator_buf_ptr,
+                                  (uint32)data_fd2_ui_slide_composed_target_buf_ptr);
     }
 
     do {
@@ -273,33 +285,29 @@ int /* enum menu_select_result */ fd2_promote_member_select_loop(int char_count,
         if (scancode == SCANCODE_UP) {
             if (data_fd2_ui_menu_cursor_idx != 0) {
                 data_fd2_ui_menu_cursor_idx--;
-                if ((int)data_fd2_ui_menu_cursor_idx <
-                        (int)data_fd2_ui_menu_scroll_offset) {
+                if (data_fd2_ui_menu_cursor_idx < data_fd2_ui_menu_scroll_offset) {
                     data_fd2_ui_menu_scroll_offset--;
                     fd2_animate_scroll_down_in_shop_dialog();
                 }
-                fd2_render_promote_candidates_grid((uint32)char_count, SCREEN_BASE,
+                fd2_render_promote_candidates_grid(char_count, SCREEN_BASE,
                     data_fd2_ui_menu_cursor_idx, (uint8 *)char_list_ptr,
-                    (uint8 *)target_class_list_ptr);
+                    (uint8 *)target_form_list);
             }
-        }
-        else if (scancode == SCANCODE_DOWN) {
-            if ((int)data_fd2_ui_menu_cursor_idx < char_count - 1) {
+        } else if (scancode == SCANCODE_DOWN) {
+            if (data_fd2_ui_menu_cursor_idx < char_count - 1) {
                 data_fd2_ui_menu_cursor_idx++;
-                if ((int)(data_fd2_ui_menu_cursor_idx -
-                          data_fd2_ui_menu_scroll_offset) > (int)MENU_PORTRAIT_ROW_VISIBLE_CELLS - 1) {
+                if (data_fd2_ui_menu_cursor_idx - data_fd2_ui_menu_scroll_offset >=
+                        MENU_PORTRAIT_ROW_VISIBLE_CELLS) {
                     data_fd2_ui_menu_scroll_offset++;
                     fd2_animate_scroll_up_in_shop_dialog();
                 }
-                fd2_render_promote_candidates_grid((uint32)char_count, SCREEN_BASE,
+                fd2_render_promote_candidates_grid(char_count, SCREEN_BASE,
                     data_fd2_ui_menu_cursor_idx, (uint8 *)char_list_ptr,
-                    (uint8 *)target_class_list_ptr);
+                    (uint8 *)target_form_list);
             }
-        }
-        else if (scancode == SCANCODE_ENTER || scancode == SCANCODE_SPACE) {
+        } else if (scancode == SCANCODE_ENTER || scancode == SCANCODE_SPACE) {
             result = MENU_SELECT_CONFIRMED;
-        }
-        else if (scancode == SCANCODE_ESC) {
+        } else if (scancode == SCANCODE_ESC) {
             result = MENU_SELECT_CANCELLED;
         }
     } while (result == MENU_SELECT_PENDING);

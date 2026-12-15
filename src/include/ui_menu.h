@@ -432,7 +432,7 @@ int fd2_build_promotion_candidates_with_targets(uint8 *out_chars, uint8 *out_tar
 void fd2_execute_class_promotion_with_dialog(uint32 char_idx);
 int fd2_build_dead_chars_list_for_revive(uint8 *out_list_buf);
 int /* enum menu_select_result */ fd2_revive_member_select_loop(uint32 candidate_count, uint8 *candidate_idx_list);
-int /* enum menu_select_result */ fd2_promote_member_select_loop(int char_count, void *char_list_ptr, void *target_class_list_ptr);
+int /* enum menu_select_result */ fd2_promote_member_select_loop(int char_count, void *char_list_ptr, void *target_form_list);
 
 /* ---- src/ui_menu/shop.c ---- */
 void fd2_open_shop_dialog_panel(uint32 item_count, uint8 *item_id_array, uint32 sell_mode_flag);
