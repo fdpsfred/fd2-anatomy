@@ -243,8 +243,9 @@ void fd2_chapter_event_handler_01__ch1_dialog_with_state(uint32 event_arg)
  *      chapter 1 turn event, turn 5, phase 0 (the TEAM_ENEMY turn is
  *      about to start).
  *
- * The pirate reinforcements arrive at the lower left (walkthrough: 第五
- * 回合己方結束時，海盜頭目帶著四名屬下出現在左下角). In order:
+ * The pirate reinforcements arrive at the lower left (walkthrough: at the
+ * end of the player's turn 5 the pirate leader appears with four men in
+ * the lower-left corner). In order:
  *   - pan the view window to tile origin (0, 0x10), the left map edge;
  *   - place the units of spawn group 5 with the appear effect; in the
  *     chapter 1 spawn records that group is one THIEF_BOSS (char_id
