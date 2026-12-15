@@ -989,21 +989,16 @@
     var HASH:27fbd63b986:4 | /uint | pChar
     var HASH:3f1579ca52:4 | /uint | pCharArray
     var HASH:5fcaaba749:1 | /byte | timer_value
-0001aa1d | 0x2d6 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_process_battle_drop_entries(uint recipient_idx, uint entry_count, byte * entry_array_ptr)
-    var AL:1 | /byte | swap_confirmed
-    var AL:1 | /byte | swapped_out_id
-    var AL:1 | /byte | entry_type_or_input
-    var EAX:4 | /uint | tmp_or_portrait
-    var EAX:4 | /uint | pCurrent_entry
-    var EAX:4 | /uint | pDialog_or_text_arg
-    var EAX:4 | /uint | add_result
-    var EBP:4 | /uint | entry_iter
-    var EBX:4 | /uint | value_or_portrait
-    var EDX:4 | /uint | tmp_edx
-    var HASH:3f94cda327:4 | /uint | pCharArray
-    var HASH:5fd13b014f:2 | /ushort | entry_value
-    var HASH:7df94f288e1:4 | /uint | tmp_ecx
-    var HASH:7ff817eda74:1 | /byte | item_id_byte
+0001aa1d | 0x2d6 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_process_battle_drop_entries(uint recipient_idx, uint entry_count, uint entry_array_ptr)
+    var EAX:4 | /undefined4 | prompt_result
+    var EAX:4 | /undefined4 | select_result
+    var EAX:4 | /fd2/common/drop_record * | entry
+    var EAX:4 | /undefined4 | add_result
+    var EBP:4 | /int | entry_idx
+    var EBX:4 | /uint | param
+    var HASH:3f94cda327:4 | /fd2/common/runtime_char * | recipient
+    var HASH:3fbdb6e83f:4 | /undefined4 | discard_text_dest
+    var HASH:5f5af30791:1 | /undefined1 | kind
 0001acf3 | 0x1be | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_terrain_info_hud_panel(uint buf, uint stride)
     var EAX:4 | /uint | char_or_off
     var EAX:4 | /undefined4 | char_idx
@@ -1083,7 +1078,7 @@
     var EBX:4 | /int | count
 0001b8e7 | 0x4b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_remove_inventory_slot_at(uint char_idx, uint slot)
     var HASH:3f57e1638d:4 | /fd2/common/runtime_char * | runtime_chars
-0001b932 | 0xac | __cdecl | USER_DEFINED | 0x0 | - | - | bool __cdecl fd2_inventory_selection_modal_dispatch(uint param_1, uint param_2)
+0001b932 | 0xac | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_inventory_selection_modal_dispatch(uint param_1, uint param_2)
     var EAX:4 | /uint | frame_or_zero
     var EAX:4 | /uint | input_result
     var EAX:4 | /uint | input_result_saved
@@ -3013,9 +3008,11 @@
     var EDX:4 | /undefined4 | i
 00034f02 | 0x40 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_12__ch15_dialog_with_state(uint event_arg)
 00034f42 | 0x32 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_26__ch15_dialog(uint event_arg)
-00034f74 | 0x57 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_27__ch15_eye_gem_drop(int stepping_char_id)
+00034f74 | 0x57 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_27__ch15_eye_gem_drop(uint stepping_char_id)
+    var Stack[-0xc]:3 | /fd2/common/drop_record[1] | drop_entry
 00034fcb | 0x25 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_28__ch17_dialog_with_state(uint event_arg)
 00034ff0 | 0x6f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_29__ch17_eye_gem_drop(uint stepping_char_id)
+    var Stack[-0xc]:3 | /fd2/common/drop_record[1] | drop_entry
 0003505f | 0x32 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_2a__ch18_dialog(uint event_arg)
 00035091 | 0x13 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_2b__ch18_ai_ctrl(uint event_arg)
 000350a4 | 0x15 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_2c__ch19_ai_ctrl(uint event_arg)
@@ -3026,6 +3023,7 @@
 000351e9 | 0x78 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_31__ch22_turn_gated(uint event_arg)
 00035261 | 0x39 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_32__ch22_sara_recruit(uint event_arg)
 0003529a | 0x48 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_33__ch22_teleport_staff_drop(uint stepping_char_id)
+    var Stack[-0xc]:3 | /fd2/common/drop_record[1] | drop_entry
 000352e2 | 0x36 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_34__ch23_portrait_cutscene(uint event_arg)
 00035318 | 0x9 | __cdecl | USER_DEFINED | 0x0 | customstorage | - | void __cdecl fd2_wrap_cinematic_chapter_portrait_dump_with_white_flash(int target_origin_x, int target_origin_y, uint spawn_group)
     storage return=<UNASSIGNED> target_origin_x=Stack[0x0]:4 target_origin_y=Stack[0x4]:4 spawn_group=Stack[0x8]:4
@@ -3033,6 +3031,8 @@
 0003535d | 0x6f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_36__ch24_cinematic(uint event_arg)
 000353cc | 0xe | __cdecl | ANALYSIS | 0x0 | - | - | void __cdecl fd2_delay_400ms(void)
 000353da | 0xad | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_37__ch25_first_time(uint event_arg)
+    var EAX:4 | /undefined4 | is_dead
+    var Stack[-0xc]:3 | /fd2/common/drop_record[1] | drop_entry
 00035487 | 0x56 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_38__ch25_dialog_with_state(uint event_arg)
 000354dd | 0x21 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_39__ch26_cinematic(uint event_arg)
 000354fe | 0x143 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_3a__ch26_pickup(uint char_idx)

@@ -3959,71 +3959,49 @@ Globals:
 System=battle (status effect ticker).
 
 === 0001aa1d [PLATE]
-fd2_process_battle_drop_entries(recipient_idx, entry_count, entry_array_ptr) — 戰鬥擊殺掉落處理.
+fd2_process_battle_drop_entries @ 0x1AA1D
 
-由 attack/spell/use 路徑在每次擊殺後呼叫，把 fd2_collect_dead_char_drops /
-fd2_collect_pending_death_drops 累積的 3-byte entries 套用到 recipient
-(典型為擊殺者；entry 內容由章節 boss/敵人配置決定).
+Apply entry_count drop records to one unit. entry_array_ptr is the
+address of a drop_record array (byte kind, uint16 param; 3 bytes each)
+and recipient_idx is the runtime_char index of the unit that receives
+them. Callers pass the drops that fd2_collect_dead_char_drops or
+fd2_collect_pending_death_drops copied out of the units just killed,
+or, in the drop event handlers, a one-entry array of their own.
 
-Gate: type 0/1 需 recipient bTeam==2 (player 隊) 才開掉落 dialog；
-      非 player 隊直接 return (該 entry 與其後 entries 都不處理).
-      type 2/3 無 team gate.
+Each record starts by clearing the keyboard buffer, then by kind:
+  DROP_ITEM   only for a recipient on TEAM_PLAYER: the name page of the
+              item (param + GAME_TEXT_ITEM_NAME_BASE) goes to
+              data_fd2_dialog_last_action_text_id_param, the portrait
+              dialog shows GAME_TEXT_DROP_ITEM_GOT and the item is added
+              with fd2_add_item_to_inventory. When the bag is full
+              (INVENTORY_ADD_FULL) the player is asked
+              GAME_TEXT_BAG_FULL_DISCARD_PROMPT; on "yes" an item picked
+              in fd2_inventory_selection_modal_dispatch is removed and
+              the dropped one is added in its place, otherwise
+              GAME_TEXT_ITEM_DISCARDED is shown and the drop is lost.
+  DROP_GOLD   only for a recipient on TEAM_PLAYER: param goes to
+              data_fd2_dialog_last_action_value_param, the portrait
+              dialog shows GAME_TEXT_DROP_GOLD_GOT and the amount is
+              added to data_fd2_shared_party_total_gold.
+  DROP_EVENT  after delay(200), chapter event handler `param` of
+              data_fd2_chapter_event_handler_table is called with
+              recipient_idx; the index is not range checked.
+  DROP_DIALOG page `param` of the current chapter text is shown.
+  other kinds are skipped.
+A DROP_ITEM or DROP_GOLD record for a recipient that is not on
+TEAM_PLAYER ends the whole function: the remaining records are not
+processed (0x1AC82, 0x1AB9C). entry_count is compared signed.
 
-For each entry (3 bytes: byte type + ushort value):
+In the bag-full flow the value returned by
+fd2_get_inventory_slot_item_id and by the second
+fd2_add_item_to_inventory call is not used (0x1AAF9, 0x1AB12).
 
-  type 0 — ITEM 拾取:
-    last_action_sprite_id (0x53AD9) = value + 0xB5    // item-name dialog text id
-    fd2_load_chapter_portrait(recipient.bPortrait_id)
-    dialog 0x1B0 (0xA9F23 "你獲得 X，要嗎？")
-    fd2_add_item_to_inventory(recipient_idx, item_id):
-      正常 (背包未滿): paint + wait_input + close
-      -1 (背包滿) → swap 流程:
-         paint + wait_input + close + delay 100
-         dialog 0x1B1 "要丟掉哪個？"
-         fd2_text_dialog_typewriter_loop → ret 1 + cursor 0:
-            close + fd2_inventory_selection_modal_dispatch(recipient_idx, 0)
-            選中: get_inventory_slot_item_id + remove_inventory_slot_at + add_item_to_inventory
-                  → continue 下一 entry
-            取消: delay 100 + load portrait + dialog 0x1B2 (0xA9F23 "拿了")
-         其他: dialog 0x1B2 (0xAB6E3 "丟了")
-         delay 200 + close
-
-  type 1 — GOLD:
-    fd2_load_chapter_portrait + last_action_value_for_dialog (0x53AE1) = amount
-    dialog 0x1B3 "獲得 N 金幣"
-    paint + wait_input + close
-    party_total_gold (0x53BF3) += last_action_value_for_dialog
-
-  type 2 — BATTLE EVENT 觸發:
-    delay 200 + data_fd2_battle_ai_post_action_consequence_table[value](recipient_idx)
-    (與 fd2_handle_tile_event_interaction / fd2_fire_chapter_turn_events_for_phase 共用
-     之 chapter event handler 表 @ 0x51B91)
-
-  type 3 — SCRIPTED DIALOG:
-    fd2_display_dialog_scene(current_chapter_text /*FDTXT*/, value /*text_id*/,
-                             0xA0000, 320, ...)
-    (用於 boss 擊殺後 cutscene；text 來自當前章節 FDTXT)
-
-  其他 type: 略過該 entry，迴圈繼續.
-
-NOTE (Ghidra arg-tracking bug): decompiler 把 type-2 handler call 畫成 0-arg。
-asm (0x1AC19 PUSH EDI 後 CALL [EAX*4+0x51B91], ADD ESP,4) 顯示有傳 recipient_idx。
-src 已正確編碼 (table 簽章 void(*)(uint32))。
-
-count==0 / non-player-team / 處理完 entries 都到共用 epilogue 0x22BBE (== 此處 plain return).
-
-Globals:
-  data_fd2_battle_runtime_char_array_ptr (0x53A45)
-  data_fd2_dialog_last_action_sprite_id_param (0x53AD9)
-  data_fd2_dialog_last_action_value_param (0x53AE1)
-  data_fd2_shared_party_total_gold (0x53BF3)
-  data_fd2_ui_menu_cursor_idx (0x53C57)
-  data_fd2_battle_ai_post_action_consequence_table (0x51B91, 90 entries × void(*)(uint32))
-
-Callers (9): fd2_player_inline_action_menu_dispatch, fd2_execute_ai_offensive_spell,
-fd2_execute_ai_physical_attack, fd2_spell_selection_menu_main, fd2_apply_use_effect_dispatch,
-+ chapter_event_handlers (27/29/33 unref_drop, 37 ch25_first_time).
-System=battle (drop reward sequence).
+The original leaves through JMP 0x22BBE into the ADD ESP,4 / POP EBP /
+POP EDI / POP ESI / POP EBX / RET tail of a function in another file;
+this function has its own copy of those instructions. The bag-full
+flow writes delay(200) and the closing slide-out in both answers to the
+prompt and the closing slide-out also in the not-full case: that is the
+form that gives the original's merged tails (0x1AB4D, 0x1AB6A).
 
 === 0001acf3 [PLATE]
 fd2_render_terrain_info_hud_panel @ 0x1ACF3 (4 callers)
@@ -15393,27 +15371,27 @@ merges into that tail.
 Walkthrough: chapters/chapter_15.md
 
 === 00034f74 [PLATE]
-Chapter event handler idx 0x27 @ table 0x51B91.  LIVE (ch15) -- reached via the
-FDFIELD kill-drop path (not a turn-event/tile-step hook; hook-only scans
-mislabeled it unref/cut): ch15 char_spawn_record[58] = an orc (enemy_data 34,
-char_id 0x66, lv19) carries pickup_kind=2 param=0x27, so when it falls
-fd2_collect_pending_death_drops + fd2_process_battle_drop_entries dispatch
-consequence[0x27](killer_idx).
+fd2_chapter_event_handler_27__ch15_eye_gem_drop @ 0x34F74
 
-Plot-gem drop beat (consequence ABI; arg = killer/stepping char_id):
-  copy inline 3-byte drop entry data_fd2_chapter_event_handler_27_drop_entry_inline
-    (0x52742 = {00 D3 00} = type 0 item, item_id 0xD3 = 魔眼寶石/光之眼)
-  fd2_process_battle_drop_entries(char_id, 1, &entry)  -- grant item 0xD3
-  fd2_display_dialog_scene(current_chapter_text, page 0xB, ...)
-    -- 米亞斯多德 (0x11) "這不是「光之眼」寶石嗎？為何獸人族也在收集..", 0x0E names
-       it the 魔眼寶石 (plot reveal)
-Stack frame 0x34 (__CHK).
+Chapter 15 drop event: give ITEM_LIGHT_EYE to the recipient, then show
+page 0xB of the current chapter text.
 
-Class-3 SHARED TAILS hosted here:
-  alt_43 @ 0x34FB7 (+0x43): display-dialog + cleanup + RET; consumers
-    fd2_chapter_event_handler_29, _33 (both drop variants) JMP here.
-  alt_51 @ 0x34FC5 (+0x51): cleanup-only tail; consumer
-    fd2_chapter_event_handler_37 (ch25 first-time).
+Runs as idx 0x27 of the per-event handler table at 0x51B91 (the entry at
+0x51C2D); there is no direct caller. A unit whose drop is DROP_EVENT
+with param 0x27 reaches it through fd2_process_battle_drop_entries,
+which passes the runtime_char index of the drop recipient as
+stepping_char_id (0x1AC19). This handler hands a one-entry drop_record
+array {DROP_ITEM, ITEM_LIGHT_EYE} to fd2_process_battle_drop_entries
+with that index as the recipient. That call shows nothing and returns
+at once when the recipient is not on TEAM_PLAYER; the dialog page is
+shown either way.
+
+The drop array is a local whose initial value the original copies from
+0x52742 with MOVSW + MOVSB. The instructions from 0x34FB7 (push the text
+pointer, call fd2_display_dialog_scene, release the frame and return)
+are also the tail that fd2_chapter_event_handler_29__ch17_eye_gem_drop
+jumps into. Handlers 0x33 and 0x37 (src/field/chevt2.c) jump into it
+at 0x34FB7 and 0x34FC5 in the original and have their own copies here.
 
 === 00034fcb [PLATE]
 fd2_chapter_event_handler_28__ch17_dialog_with_state @ 0x34FCB
@@ -15441,21 +15419,26 @@ blink flag 1 (step the portrait blink animation per printed character).
 Walkthrough SOT: chapters/chapter_17.md
 
 === 00034ff0 [PLATE]
-Chapter event handler idx 0x29 @ table 0x51B91.  LIVE (ch17) -- reached via the
-FDFIELD kill-drop path (not a turn-event/tile-step hook; hook-only scans
-mislabeled it unref/cut): ch17 char_spawn_record[0] = the 冰魔神 (ice-demon boss,
-enemy_data 55, char_id 0x7B, lv10) carries pickup_kind=2 param=0x29, so when the
-boss falls fd2_collect_pending_death_drops + fd2_process_battle_drop_entries
-dispatch consequence[0x29](killer_idx).
+fd2_chapter_event_handler_29__ch17_eye_gem_drop @ 0x34FF0
 
-Boss-defeat + eye-gem drop (consequence ABI; arg = recipient/killer char_id):
-  fd2_display_dialog_scene(page 3) -- 冰魔神 (0x10) defeat line "為什麼..人類..打倒我"
-  copy inline 3-byte drop entry data_fd2_chapter_event_handler_29_drop_entry_inline
-    (0x52745 = {00 D5 00} = type 0 item, item_id 0xD5 = 冰之眼/魔眼寶石)
-  fd2_process_battle_drop_entries(char_id, 1, &entry)  -- grant item 0xD5
-  fd2_display_dialog_scene(page 4) -- the 冰之眼 gem plot reveal
-Stack frame 0x34 (__CHK). The page-4 dialog + cleanup tail is borrowed (JMP 0x34FB7)
-from fd2_chapter_event_handler_27__ch15_eye_gem_drop (alt_43).
+Chapter 17 drop event: show page 3 of the current chapter text, give
+ITEM_ICE_EYE to the recipient, then show page 4.
+
+Runs as idx 0x29 of the per-event handler table at 0x51B91 (the entry at
+0x51C35); there is no direct caller. A unit whose drop is DROP_EVENT
+with param 0x29 reaches it through fd2_process_battle_drop_entries,
+which passes the runtime_char index of the drop recipient as
+stepping_char_id (0x1AC19). This handler hands a one-entry drop_record
+array {DROP_ITEM, ITEM_ICE_EYE} to fd2_process_battle_drop_entries with
+that index as the recipient. That call shows nothing and returns at
+once when the recipient is not on TEAM_PLAYER; both dialog pages are
+shown either way.
+
+The drop array is a local whose initial value the original copies from
+0x52745 with MOVSW + MOVSB. After pushing the page-4 arguments the
+original jumps (0x3505A) into the tail of
+fd2_chapter_event_handler_27__ch15_eye_gem_drop at 0x34FB7; the compiler
+produces that jump from the call written out here.
 
 === 0003505f [PLATE]
 fd2_chapter_event_handler_2a__ch18_dialog @ 0x3505F
@@ -15638,21 +15621,27 @@ returns. The compiler merges the identical tails of the handlers; the
 source writes every handler in full.
 
 === 0003529a [PLATE]
-Chapter event handler idx 0x33 @ table 0x51B91.  LIVE (ch22) -- reached via the
-FDFIELD kill-drop path (not a turn-event/tile-step hook; hook-only scans
-mislabeled it unref/cut): ch22 char_spawn_record[0] = the boss (支配者的部下,
-enemy_data 56, char_id 0x7C, lv15) carries pickup_kind=2 param=0x33, so when the
-boss falls fd2_collect_pending_death_drops + fd2_process_battle_drop_entries
-dispatch consequence[0x33](killer_idx).
+fd2_chapter_event_handler_33__ch22_teleport_staff_drop @ 0x3529A
 
-Boss-defeat + teleport-staff drop (consequence ABI; arg = recipient/killer char_id):
-  copy inline 3-byte drop entry data_fd2_chapter_event_handler_33_drop_entry_inline
-    (0x52748 = {00 65 00} = type 0 item, item_id 0x65 = 傳送法杖 teleport staff)
-  fd2_process_battle_drop_entries(char_id, 1, &entry)  -- grant item 0x65
-  fd2_display_dialog_scene(page 3) -- boss defeat "主人.." + acquiring the staff to
-    activate the teleport circle to the enemy stronghold
-Stack frame 0x34 (__CHK). The page-3 dialog + cleanup tail is borrowed (JMP 0x34FB7)
-from fd2_chapter_event_handler_27__ch15_eye_gem_drop (alt_43).
+Chapter 22 drop event: give ITEM_TELEPORT_STAFF to the recipient, then
+show page 3 of the current chapter text.
+
+Runs as idx 0x33 of the per-event handler table at 0x51B91 (the entry at
+0x51C5D); there is no direct caller. A unit whose drop is DROP_EVENT
+with param 0x33 reaches it through fd2_process_battle_drop_entries,
+which passes the runtime_char index of the drop recipient as
+stepping_char_id (0x1AC19). This handler hands a one-entry drop_record
+array {DROP_ITEM, ITEM_TELEPORT_STAFF} to
+fd2_process_battle_drop_entries with that index as the recipient. That
+call shows nothing and returns at once when the recipient is not on
+TEAM_PLAYER; the dialog page is shown either way.
+
+The drop array is a local whose initial value the original copies from
+0x52748 with MOVSW + MOVSB. After pushing the page-3 arguments the
+original jumps (0x352DD) into the tail of
+fd2_chapter_event_handler_27__ch15_eye_gem_drop at 0x34FB7, which is in
+src/field/chevt1.c; this function has its own copy of those
+instructions.
 
 === 000352e2 [PLATE]
 fd2_chapter_event_handler_34__ch23_portrait_cutscene @ 0x352E2
@@ -15770,22 +15759,36 @@ No instruction in the original calls 0x353CC. It is entered three ways:
     (0x34BDD, after PUSH 0xC8), which src/ writes as inline delay calls.
 
 === 000353da [PLATE]
-Chapter event handler — dispatch idx 0x37 from per-event handler table at 0x51B91. Triggered in chapter 25 as tile-step event_type 0x01 (ch25 tile-step slot 0). Category: first-time gated tile-step combat trigger.
-Sequence (tile-step ABI; event_arg = stepping char_id):
-  uStack_c (3-byte local) = byte_table_at_0x5274B..0x5274D
-  if (event_arg == 0 AND tile_event_consumed_flags[0] == 0):
-    fd2_display_dialog_scene(_current_chapter_text, page=0, ...)
-    fd2_play_full_combat_cinematic(0x11, 0)              -- play combat cinematic vs target char 0x11
-    fd2_play_death_animation_and_mark_dead
-    if (fd2_check_char_is_dead(0x11)):                   -- combat must have killed char 0x11
-      tile_event_consumed_flags[0] = 1                    -- consume only on successful kill
-      fd2_tick_tile_event_animations
-      fd2_composite_battle_frame(1)
-      fd2_process_battle_drop_entries(0, 1, &uStack_c)   -- char 0 receives drop
-  pending_xp_credit = 0                                  -- reset XP unconditionally
-  return.
-Effect: ch25 lord-only tile trigger — first-time when lord (char 0) steps: dialog page 0, fight char 0x11, on kill mark consumed and give lord a battle drop (3-byte entry from DAT_0005274B); always clear pending XP.
-Stack frame 0x34 (__CHK). Signature: void __cdecl(uint event_arg) per dispatch table 0x51B91 (1-arg uniform cdecl); body reads event_arg as stepping char_id at [ESP+0x10].
+fd2_chapter_event_handler_37__ch25_first_time @ 0x353DA
+
+Chapter 25 tile event: the first time the unit at runtime_char index 0
+steps on it, unit 0x11 attacks it, and if unit 0x11 dies in that fight
+the event is used up and unit 0 receives the item drop
+ITEM_FLAME_DRAGON_SWORD.
+
+Runs as idx 0x37 of the per-event handler table at 0x51B91 (the entry at
+0x51C6D); there is no direct caller. event_arg is the table's uniform
+argument, here the runtime_char index of the stepping unit. Nothing
+happens unless it is 0 and byte 0 of the tile-event consumed flags
+(data_fd2_field_map_tile_event_consumed_flags_ptr) is still 0. Then:
+  - page 0 of the current chapter text is shown;
+  - fd2_play_full_combat_cinematic(0x11, event_arg) plays unit 0x11
+    attacking the stepping unit, followed by
+    fd2_play_death_animation_and_mark_dead;
+  - when fd2_check_char_is_dead(0x11) reports unit 0x11 dead, consumed
+    flag 0 is set to 1, the tile-event animations are stepped, the
+    battle frame is recomposited (fd2_composite_battle_frame(1)) and the
+    one-entry drop_record array is handed to
+    fd2_process_battle_drop_entries with the stepping unit as recipient.
+data_fd2_battle_pending_xp_credit is cleared on every path (0x35478).
+
+The drop array is a local whose initial value the original copies from
+0x5274B ({DROP_ITEM, ITEM_FLAME_DRAGON_SWORD}) with MOVSW + MOVSB.
+
+The original ends with JMP 0x34FC5 into the ADD ESP,4 / POP EDI /
+POP ESI / RET tail of fd2_chapter_event_handler_27__ch15_eye_gem_drop,
+which is in src/field/chevt1.c; this function has its own copy of those
+instructions.
 
 === 00035487 [PLATE]
 fd2_chapter_event_handler_38__ch25_dialog_with_state @ 0x35487
