@@ -663,7 +663,7 @@ void fd2_run_equip_member_menu(void)
 /* ----------------------------------------------------------------
  * fd2_run_give_item_menu @ 0x2F8EA
  *
- * The "give" (贈) option of the town menu: moves one item from one party
+ * The "give" option of the town menu: moves one item from one party
  * member (the giver) to another (the receiver). Called from
  * fd2_run_chapter_intro_menu_main (SHOP_OPTION_GIVE) and
  * fd2_run_chapter_intro_menu_typeC (CHURCH_OPTION_GIVE).
