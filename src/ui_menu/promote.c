@@ -42,49 +42,58 @@ int fd2_build_dead_chars_list_for_revive(uint8 *out_list_buf)
 }
 
 /* ----------------------------------------------------------------
- * fd2_revive_member_select_loop @ 0x30C22
- * (1 caller: fd2_run_revive_menu_main @ 0x30E90, the church-revive
- *  candidate picker)
+ * fd2_revive_member_select_loop @ 0x30C22  (1 caller)
  *
- * Church-revive candidate selection loop. Sets up the panel,
- * slides it down (6-frame reveal), runs the Up/Down navigation loop,
- * and returns the user's choice. NOT shared with class promotion:
- * the class-promotion menu fd2_run_class_promotion_menu_main uses a
- * separate 3-arg fd2_promote_member_select_loop (singular) instead.
+ * Candidate picker of the church revive service. candidate_idx_list holds
+ * candidate_count runtime_char slot numbers, one byte each (the dead
+ * members collected by fd2_build_dead_chars_list_for_revive). Sole
+ * caller: fd2_run_revive_menu_main (call at 0x30E90), which treats
+ * MENU_SELECT_CANCELLED as leaving the service.
  *
- * Returns:  1 = committed (Enter/Space),  -1 = cancelled (Esc).
+ * Returns (enum menu_select_result):
+ *   MENU_SELECT_CONFIRMED  Enter or Space; the chosen list position is
+ *                          left in data_fd2_ui_menu_cursor_idx.
+ *   MENU_SELECT_CANCELLED  Esc.
  *
- * Setup: allocates three 64000-byte (mode 13h) workspaces (shared with
- * close fn fd2_close_intro_dialog_with_slide_out @ 0x2D31B), snapshots
- * VRAM into workspace_b, clones into workspace_c, stashes the candidate
- * list + count for re-render, blits the panel sprite, and renders the
- * grid. The viewport shows 3 items; navigation scrolls 1 step at a time.
+ * Opening: allocates the three SCREEN_SIZE slide buffers, snapshots the
+ * screen into data_fd2_ui_slide_bg_snapshot_buf_ptr, copies it to
+ * data_fd2_ui_slide_composed_target_buf_ptr, resets the cursor and the
+ * scroll offset, publishes the list and its length in
+ * data_fd2_ui_menu_candidate_array_ptr / data_fd2_ui_menu_list_item_count,
+ * draws the panel sprite (atlas offset-table entry at +0x46) and the
+ * portrait row into the composed copy, and slides the panel in over six
+ * frames (frames 5 down to 0, top row frame * 13 + 0x70).
  *
- * int __cdecl with the __CHK(0x24) stack-probe prologue (compiler-
- * injected, not part of the source). ESI is the result accumulator
- * (callee-saved), EBX the reveal-frame counter, EDI/EBP cache the two
- * params. The function tail-jumps to a shared MOV EAX,ESI / POP
- * EBP,EDI,ESI,EBX / RET epilogue (the trailing epilogue of
- * fd2_load_chapter_shop_item_ids @ 0x2D3F8), i.e. plain `return result`.
- * The buffers are NOT freed here; cleanup is the caller's job via
- * fd2_close_intro_dialog_with_slide_out.
+ * Loop: fd2_wait_input_with_chapter_dialog_blink(MENU_PANEL_PORTRAIT_ROW)
+ * returns the scancode. Up / Down move the cursor unless it is on the
+ * first / last candidate; the row shows MENU_PORTRAIT_ROW_VISIBLE_CELLS
+ * cells, so a cursor that leaves the visible cells scrolls the list one
+ * cell with the matching scroll animation. The row is then redrawn
+ * straight onto SCREEN_BASE. Other keys are ignored. The bound tests are
+ * signed (JGE 0x30D44, JLE 0x30D76, JL 0x30D8C).
  *
- * fd2_wait_input_with_chapter_dialog_blink returns the scancode in the
- * full EAX; compared directly as int (asm uses CMP EAX,imm, no byte
- * truncation), so no CONCAT31 narrowing.
+ * The three slide buffers are not freed here; the caller's
+ * fd2_close_intro_dialog_with_slide_out slides the panel out with them
+ * and frees them. Unlike the class-promotion picker
+ * fd2_promote_member_select_loop, there is no target-class list.
+ *
+ * The original has no epilogue of its own: on leaving the loop it JMPs
+ * (0x30DBE) into the shared tail of fd2_load_chapter_shop_item_ids at
+ * 0x2D3F8 (MOV EAX,ESI / POP EBP,EDI,ESI,EBX / RET), which is in another
+ * source file here, so this function returns normally.
  * ---------------------------------------------------------------- */
 int /* enum menu_select_result */ fd2_revive_member_select_loop(uint32 candidate_count, uint8 *candidate_idx_list)
 {
-    int result;
-    int frame_iter;
-    int scancode;
+    int    result;
+    int    frame;
+    int    scancode;
+    uint32 panel_sprite;
 
     result = MENU_SELECT_PENDING;
 
     data_fd2_ui_slide_anim_accumulator_buf_ptr = (uint8 *)malloc(SCREEN_SIZE);
     data_fd2_ui_slide_bg_snapshot_buf_ptr = (uint8 *)malloc(SCREEN_SIZE);
     data_fd2_ui_slide_composed_target_buf_ptr = (uint8 *)malloc(SCREEN_SIZE);
-
     memmove((void *)data_fd2_ui_slide_bg_snapshot_buf_ptr,
             (void *)SCREEN_BASE, SCREEN_SIZE);
     memmove((void *)data_fd2_ui_slide_composed_target_buf_ptr,
@@ -95,20 +104,21 @@ int /* enum menu_select_result */ fd2_revive_member_select_loop(uint32 candidate
     data_fd2_ui_menu_candidate_array_ptr = candidate_idx_list;
     data_fd2_ui_menu_list_item_count = candidate_count;
 
+    /* Kept in a local: the original computes the sprite address before
+       pushing the pitch argument (0x30CB9-0x30CC6); written inline in
+       the call, the pitch is pushed first. */
+    panel_sprite = (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr +
+        *(int32 *)(data_fd2_ui_menu_screen_sprite_atlas_buf_ptr + 0x46);
     fd2_dialog_sprite_blit_normal(
         (uint32)data_fd2_ui_slide_composed_target_buf_ptr + PIXEL_ADDR(0, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x70),
-        (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr +
-            *(int *)(data_fd2_ui_menu_screen_sprite_atlas_buf_ptr + 0x46),
-        SCREEN_PITCH);
-
+        panel_sprite, SCREEN_PITCH);
     fd2_render_promote_members_grid(candidate_count,
         (uint32)data_fd2_ui_slide_composed_target_buf_ptr,
         data_fd2_ui_menu_cursor_idx, candidate_idx_list);
-
-    for (frame_iter = 5; frame_iter >= 0; frame_iter--) {
-        fd2_slide_panel_down_step((uint32)(frame_iter * DIALOG_SLIDE_ROWS_PER_FRAME + DIALOG_FRAME_BOTTOM_ROW),
-            (uint32)data_fd2_ui_slide_anim_accumulator_buf_ptr,
-            (uint32)data_fd2_ui_slide_composed_target_buf_ptr);
+    for (frame = 5; frame >= 0; frame--) {
+        fd2_slide_panel_down_step((uint32)(frame * DIALOG_SLIDE_ROWS_PER_FRAME + DIALOG_FRAME_BOTTOM_ROW),
+                                  (uint32)data_fd2_ui_slide_anim_accumulator_buf_ptr,
+                                  (uint32)data_fd2_ui_slide_composed_target_buf_ptr);
     }
 
     do {
@@ -116,31 +126,27 @@ int /* enum menu_select_result */ fd2_revive_member_select_loop(uint32 candidate
         if (scancode == SCANCODE_UP) {
             if (data_fd2_ui_menu_cursor_idx != 0) {
                 data_fd2_ui_menu_cursor_idx--;
-                if ((int)data_fd2_ui_menu_cursor_idx <
-                        (int)data_fd2_ui_menu_scroll_offset) {
+                if (data_fd2_ui_menu_cursor_idx < data_fd2_ui_menu_scroll_offset) {
                     data_fd2_ui_menu_scroll_offset--;
                     fd2_animate_scroll_down_in_shop_dialog();
                 }
                 fd2_render_promote_members_grid(candidate_count, SCREEN_BASE,
                     data_fd2_ui_menu_cursor_idx, candidate_idx_list);
             }
-        }
-        else if (scancode == SCANCODE_DOWN) {
-            if ((int)data_fd2_ui_menu_cursor_idx < (int)(candidate_count - 1)) {
+        } else if (scancode == SCANCODE_DOWN) {
+            if (data_fd2_ui_menu_cursor_idx < (int)(candidate_count - 1)) {
                 data_fd2_ui_menu_cursor_idx++;
-                if ((int)(data_fd2_ui_menu_cursor_idx -
-                          data_fd2_ui_menu_scroll_offset) > (int)MENU_PORTRAIT_ROW_VISIBLE_CELLS - 1) {
+                if (data_fd2_ui_menu_cursor_idx - data_fd2_ui_menu_scroll_offset >=
+                        MENU_PORTRAIT_ROW_VISIBLE_CELLS) {
                     data_fd2_ui_menu_scroll_offset++;
                     fd2_animate_scroll_up_in_shop_dialog();
                 }
                 fd2_render_promote_members_grid(candidate_count, SCREEN_BASE,
                     data_fd2_ui_menu_cursor_idx, candidate_idx_list);
             }
-        }
-        else if (scancode == SCANCODE_ENTER || scancode == SCANCODE_SPACE) {
+        } else if (scancode == SCANCODE_ENTER || scancode == SCANCODE_SPACE) {
             result = MENU_SELECT_CONFIRMED;
-        }
-        else if (scancode == SCANCODE_ESC) {
+        } else if (scancode == SCANCODE_ESC) {
             result = MENU_SELECT_CANCELLED;
         }
     } while (result == MENU_SELECT_PENDING);
