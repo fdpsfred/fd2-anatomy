@@ -23,7 +23,7 @@ enum menu_select_result {
 
    不沿用 rest_dialog_dialog 的 `enum dialog_prompt_result`：那個 enum 是 `fd2_dialog_yes_no_prompt_loop` 是非提示框的結果（dialog.h 的註解如此寫，提示框結束時游標留在 `DIALOG_CHOICE_*`），只有 −1 與 1，沒有迴圈中的 0；本單位的三個函式是選單與名單的選取迴圈，0 是迴圈條件本身（0x2D853、0x2E8C2、0x2EA83 的 `TEST`），屬於 ui_menu 子系統。src/ 中三個函式的 `result = 0;` 與 `while (result == 0)` 一併寫成 `MENU_SELECT_PENDING`（`XOR`／`TEST` 沒有立即數紀錄，不認領）。三個函式的回傳註明 `int /* enum menu_select_result */`。
 
-**2. 城鎮設施畫面的選項（新增 `enum facility_option_count`、`enum shop_option`、`enum tavern_option`、`enum church_option`，ui_menu.h）。** `fd2_chapter_intro_menu_input_loop` 以 ←／→ 把 `data_fd2_ui_menu_cursor_idx` 在 0～3 之間繞回（0x2D7EB-0x2D7FA 減 1、小於 0 設成 3；0x2D81D-0x2D82C 加 1、有號大於 3 設成 0）；選項畫在對話框的四個角落，讀鍵函式以 0x2D8ED `CMP ESI,0x4` 畫四個角落精靈、0x2D8F6 選中的那一個換精靈。所以 3 是選項數 4 減 1，寫 `FACILITY_OPTION_COUNT - 1`（0x2D823 是有號 JLE，寫 `(int)FACILITY_OPTION_COUNT - 1`）。object2_00053a81 的 `MENU_SLOT_*` 是 fd2_settings_menu_input_step 的十字選單，四個方向鍵各對應一格，不是左右繞回，不適用。
+**2. 城鎮設施畫面的選項（新增 `enum facility_option_count`、`enum shop_option`、`enum tavern_option`、`enum church_option`，ui_menu.h）。** `fd2_chapter_intro_menu_input_loop` 以 ←／→ 把 `data_fd2_ui_menu_cursor_idx` 在 0～3 之間繞回（0x2D7EB-0x2D7FA 減 1、小於 0 設成 3；0x2D81D-0x2D82C 加 1、有號大於 3 設成 0）；選項畫在對話框的四個角落，讀鍵函式以 0x2D8ED `CMP ESI,0x4` 畫四個角落精靈、0x2D8F6 選中的那一個換精靈。所以 3 是選項數 4 減 1，寫 `FACILITY_OPTION_COUNT - 1`（0x2D823 是有號 JLE；`data_fd2_ui_menu_cursor_idx` 是 `int32`，與有號數比大小的 enum 常數不必轉型，`data_fd2_ui_menu_cursor_idx > FACILITY_OPTION_COUNT - 1` 編出的就是原版的 `CMP dword ptr [0x53c57],0x3`／`JLE`）。object2_00053a81 的 `MENU_SLOT_*` 是 fd2_settings_menu_input_step 的十字選單，四個方向鍵各對應一格，不是左右繞回，不適用。
 
    三個畫面的分派：
    - `fd2_run_chapter_intro_menu_main`（武器店、道具店、？？？，`fd2_chapter_transition_with_intro` 在 `data_fd2_ui_town_menu_cursor` 不是酒店與教會時呼叫）：0x2E50D 游標 0 呼叫 0x2F0B0 `fd2_run_buy_item_menu`；0x2E524 `CMP EAX,[0x53c57]`（EAX 仍是確認結果 1）游標 1 呼叫 0x2F642 `fd2_run_sell_item_menu`；0x2E533 游標 2 呼叫 0x2F883 `fd2_run_equip_member_menu`；其他呼叫 0x2F8EA `fd2_run_give_item_menu`。
@@ -86,7 +86,7 @@ enum church_option {
 ## 型別、長度、邊界與依據
 
 - `enum menu_select_result`：新 enum，有負值成員。三個函式的回傳註明 `int /* enum menu_select_result */`（回傳在 EAX，4 byte：0x2D85B `MOV EAX,EBX`、0x2E8CA `MOV EAX,ESI`、0x2D3F8 `MOV EAX,ESI`），`ghidra_apply.py` 依註明的寬度以 4 byte 建立，storage 不變。呼叫端 `(sel & 0xff) == MENU_SELECT_CONFIRMED` 是 `MOVZX AL` 後的等值比較（0x2E4CE-0x2E4D4），不必轉型。`result` 是 `int`，指定與等值比較沒有號性問題。
-- `enum facility_option_count`、`enum shop_option`、`enum tavern_option`、`enum church_option`：新 enum，值 0～4，沒有負值成員；沒有欄位、全域、參數或回傳以它們註明（`data_fd2_ui_menu_cursor_idx` 是多個選單共用的 `int32`，註解已說明它的值依選單而定），Ghidra 新建時取放得下的最小大小（1 byte）。游標比較 0x2E50D、0x2E533、0x2FD77、0x2FDA0、0x30895、0x308B4、0x308C4 都是 `JZ`／`JNZ`，不必轉型；0x2D823 是有號 `JLE`，寫 `(int)data_fd2_ui_menu_cursor_idx > (int)FACILITY_OPTION_COUNT - 1`；0x2D7FA 是指定 `= FACILITY_OPTION_COUNT - 1`，值 3。
+- `enum facility_option_count`、`enum shop_option`、`enum tavern_option`、`enum church_option`：新 enum，值 0～4，沒有負值成員；沒有欄位、全域、參數或回傳以它們註明（`data_fd2_ui_menu_cursor_idx` 是多個選單共用的 `int32`，註解已說明它的值依選單而定），Ghidra 新建時取放得下的最小大小（1 byte）。游標比較 0x2E50D、0x2E533、0x2FD77、0x2FDA0、0x30895、0x308B4、0x308C4 都是 `JZ`／`JNZ`，不必轉型；0x2D823 是有號 `JLE`，寫 `data_fd2_ui_menu_cursor_idx > FACILITY_OPTION_COUNT - 1`（全域是 `int32`，不必轉型）；0x2D7FA 是指定 `= FACILITY_OPTION_COUNT - 1`，值 3。
 - `SCANCODE_*`：等值比較（`JZ`／`JNZ`），號性不影響指令。
 - `DIALOG_PROMPT_CANCELLED`：`typewriter_ret != DIALOG_PROMPT_CANCELLED` 是等值比較（0x2FE03 `CMP EBX,-0x1`／`JZ`）。
 - `MENU_GRID_COLUMNS` 等：0x2E84C `JL`、0x2E887 `JLE`、0x2E7DC `JL`、0x2EA00 `JL` 是有號比較，src/ 的運算元都轉 `(int)`，常數的 `(int)` 不影響指令（`src_conventions.md`「enum 常數在兩種用法要寫成 `(int)常數`」）：`(int)data_fd2_ui_menu_cursor_idx > (int)MENU_GRID_COLUMNS - 1`、`(int)data_fd2_ui_menu_cursor_idx < (int)data_fd2_shared_menu_party_member_count - (int)MENU_GRID_COLUMNS`、`> (int)MENU_GRID_VISIBLE_CELLS - 1`、`> (int)MENU_PORTRAIT_ROW_VISIBLE_CELLS - 1`。0x2E86B `SUB`、0x2E89B `ADD` 是指定，`int32 ± 常數` 存回 int32。
@@ -288,7 +288,7 @@ enum scaled_blit_fixed_point {
 | expr:INT_MULT | 0x3200 | 3 | (SCREEN_HEIGHT / 2) * SCALED_BLIT_FP_PIXEL | 0002e61f, 0002e622, 0002ff20, 00030996, 0002fbc3-0002fbcc | 畫面中心列（100）的定點座標，i = 0 時的來源中心 y |
 | expr:INT_MULT | 0x5000 | 3 | (SCREEN_WIDTH / 2) * SCALED_BLIT_FP_PIXEL | 0002e63f, 0002e642, 0002ff40, 000309b6, 0002fbb3-0002fbc1 | 畫面中心欄（160）的定點座標，i = 0 時的來源中心 x |
 | m:g:data_fd2_ui_menu_cursor_idx | 0x0 | 3 | SHOP_OPTION_BUY | 0002e50d, 0002e514, 0002e51a | 商店畫面的選項 0（買）；酒店與教會的選項 0 另列個別決定 |
-| m:g:data_fd2_ui_menu_cursor_idx | 0x3 | 3 | FACILITY_OPTION_COUNT - 1 | 0002d7f1-0002d7fa, 0002d81d-0002d82a, 0002d8ed | 四個角落選項的最後一項，左右繞回；0x2D823 寫成 (int)FACILITY_OPTION_COUNT - 1。教會的選項 3 另列個別決定 |
+| m:g:data_fd2_ui_menu_cursor_idx | 0x3 | 3 | FACILITY_OPTION_COUNT - 1 | 0002d7f1-0002d7fa, 0002d81d-0002d82a, 0002d8ed | 四個角落選項的最後一項，左右繞回；0x2D823 的有號比較同樣寫 FACILITY_OPTION_COUNT - 1（全域是 int32，不必轉型）。教會的選項 3 另列個別決定 |
 | ret:fd2_wait_input_with_chapter_dialog_blink | 0x1 | 3 | SCANCODE_ESC | 0002d9e3-0002d9ef, 0002d849, 0002e8b8, 0002ea79 | Esc 掃描碼（callee 已把 Delete 併入） |
 | ret:fd2_wait_input_with_chapter_dialog_blink | 0x1c | 3 | SCANCODE_ENTER | 0002d9c9-0002d9d5, 0002d838, 0002e8a7, 0002ea68 | Enter 掃描碼（callee 已把 0xE0、Insert 併入） |
 | ret:fd2_wait_input_with_chapter_dialog_blink | 0x39 | 3 | SCANCODE_SPACE | 0002d9ef, 0002d83d, 0002e8ac, 0002ea6d | 空白鍵掃描碼 |
@@ -333,9 +333,9 @@ enum scaled_blit_fixed_point {
 | key | src/ 寫法 | 說明 |
 | --- | --- | --- |
 | I:0002d7d4:1 | SCANCODE_LEFT | ← 掃描碼 |
-| I:0002d7fa:1 | FACILITY_OPTION_COUNT - 1 | 四個角落選項的最後一項，左右繞回；0x2D823 寫成 (int)FACILITY_OPTION_COUNT - 1。教會的選項 3 另列個別決定 |
+| I:0002d7fa:1 | FACILITY_OPTION_COUNT - 1 | 四個角落選項的最後一項，左右繞回；0x2D823 的有號比較同樣寫 FACILITY_OPTION_COUNT - 1（全域是 int32，不必轉型）。教會的選項 3 另列個別決定 |
 | I:0002d806:1 | SCANCODE_RIGHT | → 掃描碼 |
-| I:0002d823:1 | FACILITY_OPTION_COUNT - 1 | 四個角落選項的最後一項，左右繞回；0x2D823 寫成 (int)FACILITY_OPTION_COUNT - 1。教會的選項 3 另列個別決定 |
+| I:0002d823:1 | FACILITY_OPTION_COUNT - 1 | 四個角落選項的最後一項，左右繞回；0x2D823 的有號比較同樣寫 FACILITY_OPTION_COUNT - 1（全域是 int32，不必轉型）。教會的選項 3 另列個別決定 |
 | I:0002d838:1 | SCANCODE_ENTER | Enter 掃描碼（callee 已把 0xE0、Insert 併入） |
 | I:0002d83d:1 | SCANCODE_SPACE | 空白鍵掃描碼 |
 | I:0002d842:1 | MENU_SELECT_CONFIRMED | 確認鍵的結果 |

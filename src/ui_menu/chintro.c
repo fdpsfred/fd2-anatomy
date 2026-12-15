@@ -11,24 +11,22 @@
  *   fd2_run_chapter_intro_menu_main, fd2_run_chapter_intro_menu_typeB,
  *   fd2_run_chapter_intro_menu_typeC)
  *
- * Chapter-intro 4-way menu input loop. Blocks until commit / cancel:
- *   returns  1 = user committed (Enter / Space)
- *   returns -1 = user cancelled (Esc)
- *
- * Per iteration it polls fd2_wait_input_with_chapter_dialog_blink(0)
- * (which blinks the dialog cursor while waiting) and dispatches on the
- * returned scancode:
- *   0x4B (Left)        play cursor chime; cursor--; wrap < 0 -> 3
- *   0x4D (Right)       play cursor chime; cursor++; wrap > 3 -> 0
- *   0x1C/0x39 (Ent/Sp) commit  (result = 1)
- *   0x01 (Esc)         cancel  (result = -1)
- *   else               keep looping
- * The cursor is data_fd2_ui_menu_cursor_idx (0..3) and the cursor chime
- * is SFX id 0 in the FDOTHER UI bank. Loops while result == 0.
- *
- * int __cdecl with the __CHK(0x14) stack-probe prologue. The cursor
- * Left/Right wrap tests are signed (JGE / JLE), so the unsigned global is
- * cast to int for the bound checks, matching the disassembly.
+ * Option selection of the town facility screens: the four options sit at
+ * the corners of the dialog box, and the selected one is
+ * data_fd2_ui_menu_cursor_idx (0..FACILITY_OPTION_COUNT - 1). Each pass
+ * waits for one key with fd2_wait_input_with_chapter_dialog_blink, which
+ * draws the corner cursor and blinks the speaker's eyes while waiting and
+ * maps keypad Enter / Insert to Enter and Delete to Esc:
+ *   Left         play the cursor sound, select the previous option
+ *                (the first one wraps around to the last)
+ *   Right        play the cursor sound, select the next option
+ *                (the last one wraps around to the first)
+ *   Enter, Space confirm
+ *   Esc          cancel
+ *   other keys   ignored
+ * Returns MENU_SELECT_CONFIRMED or MENU_SELECT_CANCELLED; the caller reads
+ * the chosen option from data_fd2_ui_menu_cursor_idx. Both wrap tests are
+ * signed (JGE 0x2D7F8, JLE 0x2D82A).
  * ---------------------------------------------------------------- */
 int /* enum menu_select_result */ fd2_chapter_intro_menu_input_loop(void)
 {
@@ -42,14 +40,14 @@ int /* enum menu_select_result */ fd2_chapter_intro_menu_input_loop(void)
             fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr,
                                      COMMON_SFX_CURSOR_MOVE, 1);
             data_fd2_ui_menu_cursor_idx = data_fd2_ui_menu_cursor_idx - 1;
-            if ((int)data_fd2_ui_menu_cursor_idx < 0) {
+            if (data_fd2_ui_menu_cursor_idx < 0) {
                 data_fd2_ui_menu_cursor_idx = FACILITY_OPTION_COUNT - 1;
             }
         } else if (scancode == SCANCODE_RIGHT) {
             fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr,
                                      COMMON_SFX_CURSOR_MOVE, 1);
             data_fd2_ui_menu_cursor_idx = data_fd2_ui_menu_cursor_idx + 1;
-            if ((int)data_fd2_ui_menu_cursor_idx > (int)FACILITY_OPTION_COUNT - 1) {
+            if (data_fd2_ui_menu_cursor_idx > FACILITY_OPTION_COUNT - 1) {
                 data_fd2_ui_menu_cursor_idx = 0;
             }
         } else if (scancode == SCANCODE_ENTER || scancode == SCANCODE_SPACE) {
