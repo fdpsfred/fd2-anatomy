@@ -284,7 +284,7 @@ enum scaled_blit_fixed_point {
 | 位置 | 值 | 筆數 | src/ 寫法 | 依據 | 說明 |
 | --- | --- | --- | --- | --- | --- |
 | ret:fd2_chapter_intro_menu_input_loop | 0x1 | 9 | MENU_SELECT_CONFIRMED | 0002d842, 0002d85b, 0002e4ce-0002e4d4, 0002e4ff-0002e507, 0002e5a2-0002e5aa, 0002fd4c-0002fd52, 0002fd69-0002fd71, 0002fea0-0002fea8, 0003086a-00030870, 00030887-0003088f, 00030916-0003091e | 選取迴圈的確認結果 |
-| m:g:data_fd2_ui_menu_cursor_idx | 0x2 | 6 | MENU_GRID_COLUMNS | 0002e84c, 0002e853, 0002e86b, 0002e89b | 名單格子每列格數；0x2E84C 寫成 > (int)MENU_GRID_COLUMNS - 1。三個設施選單的選項 2 另列個別決定 |
+| m:g:data_fd2_ui_menu_cursor_idx | 0x2 | 6 | MENU_GRID_COLUMNS | 0002e84c, 0002e853, 0002e86b, 0002e89b | 名單格子每列格數；0x2E84C 寫成 > MENU_GRID_COLUMNS - 1（游標是 int32，0x2E853 的 JL 是有號比較，不必轉型）。三個設施選單的選項 2 另列個別決定 |
 | expr:INT_MULT | 0x3200 | 3 | (SCREEN_HEIGHT / 2) * SCALED_BLIT_FP_PIXEL | 0002e61f, 0002e622, 0002ff20, 00030996, 0002fbc3-0002fbcc | 畫面中心列（100）的定點座標，i = 0 時的來源中心 y |
 | expr:INT_MULT | 0x5000 | 3 | (SCREEN_WIDTH / 2) * SCALED_BLIT_FP_PIXEL | 0002e63f, 0002e642, 0002ff40, 000309b6, 0002fbb3-0002fbc1 | 畫面中心欄（160）的定點座標，i = 0 時的來源中心 x |
 | m:g:data_fd2_ui_menu_cursor_idx | 0x0 | 3 | SHOP_OPTION_BUY | 0002e50d, 0002e514, 0002e51a | 商店畫面的選項 0（買）；酒店與教會的選項 0 另列個別決定 |
@@ -299,7 +299,7 @@ enum scaled_blit_fixed_point {
 | ret:fd2_wait_input_with_chapter_dialog_blink | 0x4d | 2 | SCANCODE_RIGHT | 0002d9ef, 0002d806, 0002e79f | → 掃描碼 |
 | ret:fd2_wait_input_with_chapter_dialog_blink | 0x50 | 2 | SCANCODE_DOWN | 0002d9ef, 0002e874, 0002e9c6 | ↓ 掃描碼 |
 | expr:INT_SUB | 0x3 | 1 | MENU_PORTRAIT_ROW_VISIBLE_CELLS | 0002e9f2-0002e9fd, 0002ea00, 0002ea02 | 一頁 3 列，游標離捲動位移達 3 就捲一列；src/ 寫成 > (int)MENU_PORTRAIT_ROW_VISIBLE_CELLS - 1 |
-| expr:INT_SUB | 0x6 | 1 | MENU_GRID_VISIBLE_CELLS | 0002e7ce-0002e7d9, 0002e7dc, 0002e7de | 一頁 6 格，游標離捲動位移達 6 就捲一列；src/ 寫成 > (int)MENU_GRID_VISIBLE_CELLS - 1 |
+| expr:INT_SUB | 0x6 | 1 | MENU_GRID_VISIBLE_CELLS | 0002e7ce-0002e7d9, 0002e7dc, 0002e7de | 一頁 6 格，游標離捲動位移達 6 就捲一列；src/ 寫成 > MENU_GRID_VISIBLE_CELLS - 1（游標與捲動位移是 int32，0x2E7DC 的 JL 是有號比較，不必轉型） |
 | local:fd2_chapter_intro_menu_input_loop:result | 0x1 | 1 | MENU_SELECT_CONFIRMED | 0002d842, 0002d853, 0002d85b | 確認鍵的結果 |
 | local:fd2_chapter_intro_menu_input_loop:result | 0xffffffff | 1 | MENU_SELECT_CANCELLED | 0002d84e, 0002d853, 0002d85b | 取消鍵的結果 |
 | local:fd2_party_roster_class_select_loop:frame_iter | 0x70 | 1 | DIALOG_FRAME_BOTTOM_ROW | 0002e9a8-0002e9af, 0002e96d | 滑入面板最後停留的頂列，下方對話框列帶的第 0x70 列 |
@@ -311,7 +311,7 @@ enum scaled_blit_fixed_point {
 | local:fd2_run_chapter_intro_menu_main:iVar5 | 0x80 | 1 | SCALED_BLIT_FP_PIXEL | 0002e5f2-0002e5f9, 0002fc19-0002fc23 | fd2_blit_scaled_chapter_pose 的 1:1 定點步長（一個來源像素） |
 | local:fd2_run_chapter_intro_menu_typeB:iVar3 | 0x80 | 1 | SCALED_BLIT_FP_PIXEL | 0002fef0-0002fef7, 0002fc19-0002fc23 | fd2_blit_scaled_chapter_pose 的 1:1 定點步長（一個來源像素） |
 | local:fd2_run_chapter_intro_menu_typeC:iVar2 | 0x80 | 1 | SCALED_BLIT_FP_PIXEL | 00030966-0003096d, 0002fc19-0002fc23 | fd2_blit_scaled_chapter_pose 的 1:1 定點步長（一個來源像素） |
-| m:g:data_fd2_shared_menu_party_member_count | 0x2 | 1 | MENU_GRID_COLUMNS | 0002e879-0002e887, 0002e89b | ↓ 要下一列仍有格子；src/ 寫成 (int)data_fd2_shared_menu_party_member_count - (int)MENU_GRID_COLUMNS |
+| m:g:data_fd2_shared_menu_party_member_count | 0x2 | 1 | MENU_GRID_COLUMNS | 0002e879-0002e887, 0002e89b | ↓ 要下一列仍有格子；src/ 寫成 data_fd2_shared_menu_party_member_count - MENU_GRID_COLUMNS（人數與游標是 int32，0x2E887 的 JLE 是有號比較，不必轉型） |
 | ret:fd2_dialog_yes_no_prompt_loop | 0xffffffff | 1 | DIALOG_PROMPT_CANCELLED | 0002fdf7-0002fe06, 00019dc1 | 出發提示框的取消結果，沿用 rest_dialog_dialog 的 enum dialog_prompt_result |
 
 ## 個別決定
@@ -353,14 +353,14 @@ enum scaled_blit_fixed_point {
 | I:0002e781:2 | DIALOG_SLIDE_ROWS_PER_FRAME | 不在候選中（plain_value），因 src/ 改寫而認領：滑入面板每格移動 13 列，同 0x2D339 |
 | I:0002e784:1 | DIALOG_FRAME_BOTTOM_ROW | 滑入面板最後停留的頂列，下方對話框列帶的第 0x70 列 |
 | I:0002e79f:1 | SCANCODE_RIGHT | → 掃描碼 |
-| I:0002e7d9:1 | MENU_GRID_VISIBLE_CELLS | 一頁 6 格，游標離捲動位移達 6 就捲一列；src/ 寫成 > (int)MENU_GRID_VISIBLE_CELLS - 1 |
+| I:0002e7d9:1 | MENU_GRID_VISIBLE_CELLS | 一頁 6 格，游標離捲動位移達 6 就捲一列；src/ 寫成 > MENU_GRID_VISIBLE_CELLS - 1（游標與捲動位移是 int32，0x2E7DC 的 JL 是有號比較，不必轉型） |
 | I:0002e802:1 | SCANCODE_LEFT | ← 掃描碼 |
 | I:0002e847:1 | SCANCODE_UP | ↑ 掃描碼 |
-| I:0002e84c:1 | MENU_GRID_COLUMNS | 名單格子每列格數；0x2E84C 寫成 > (int)MENU_GRID_COLUMNS - 1。三個設施選單的選項 2 另列個別決定 |
-| I:0002e86b:1 | MENU_GRID_COLUMNS | 名單格子每列格數；0x2E84C 寫成 > (int)MENU_GRID_COLUMNS - 1。三個設施選單的選項 2 另列個別決定 |
+| I:0002e84c:1 | MENU_GRID_COLUMNS | 名單格子每列格數；0x2E84C 寫成 > MENU_GRID_COLUMNS - 1（游標是 int32，0x2E853 的 JL 是有號比較，不必轉型）。三個設施選單的選項 2 另列個別決定 |
+| I:0002e86b:1 | MENU_GRID_COLUMNS | 名單格子每列格數；0x2E84C 寫成 > MENU_GRID_COLUMNS - 1（游標是 int32，0x2E853 的 JL 是有號比較，不必轉型）。三個設施選單的選項 2 另列個別決定 |
 | I:0002e874:1 | SCANCODE_DOWN | ↓ 掃描碼 |
-| I:0002e87e:1 | MENU_GRID_COLUMNS | ↓ 要下一列仍有格子；src/ 寫成 (int)data_fd2_shared_menu_party_member_count - (int)MENU_GRID_COLUMNS |
-| I:0002e89b:1 | MENU_GRID_COLUMNS | 名單格子每列格數；0x2E84C 寫成 > (int)MENU_GRID_COLUMNS - 1。三個設施選單的選項 2 另列個別決定 |
+| I:0002e87e:1 | MENU_GRID_COLUMNS | ↓ 要下一列仍有格子；src/ 寫成 data_fd2_shared_menu_party_member_count - MENU_GRID_COLUMNS（人數與游標是 int32，0x2E887 的 JLE 是有號比較，不必轉型） |
+| I:0002e89b:1 | MENU_GRID_COLUMNS | 名單格子每列格數；0x2E84C 寫成 > MENU_GRID_COLUMNS - 1（游標是 int32，0x2E853 的 JL 是有號比較，不必轉型）。三個設施選單的選項 2 另列個別決定 |
 | I:0002e8a7:1 | SCANCODE_ENTER | Enter 掃描碼（callee 已把 0xE0、Insert 併入） |
 | I:0002e8ac:1 | SCANCODE_SPACE | 空白鍵掃描碼 |
 | I:0002e8b1:1 | MENU_SELECT_CONFIRMED | 確認鍵的結果 |

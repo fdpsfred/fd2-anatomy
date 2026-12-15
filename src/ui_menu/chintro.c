@@ -525,48 +525,59 @@ uint32 fd2_run_chapter_intro_menu_typeC(uint32 pose_bitmap)
 }
 
 /* ----------------------------------------------------------------
- * fd2_party_roster_single_select_loop @ 0x2E6B8  (5 callers:
- *   fd2_run_buy_item_menu, fd2_run_sell_item_menu, fd2_run_equip_member_menu,
- *   fd2_run_give_item_menu, fd2_run_status_screen_member_menu)
+ * fd2_party_roster_single_select_loop @ 0x2E6B8
  *
- * Party-roster member selection menu loop. Opens a 2-column x 3-row party
- * grid panel (allocates the 3 shared workspace buffers, slides the panel in,
- * runs the input loop) and returns the selection:
- *   returns  1 = user committed (Enter 0x1C / Space 0x39)
- *   returns -1 = user cancelled (Esc 0x01)
- * Used to pick a character for the buy / sell / equip / give / status screens.
+ * Party roster selection loop: slides in the 2-column x 3-row roster grid
+ * panel and lets the player pick one member. Returns a menu_select_result:
+ *   MENU_SELECT_CONFIRMED (1)  Enter or Space; the picked roster slot is
+ *                              left in data_fd2_ui_menu_cursor_idx
+ *   MENU_SELECT_CANCELLED (-1) Esc
  *
- * Setup: allocate render_workspace_a/b/c (3 x 64000); snapshot the live VGA
- * framebuffer (0xA0000) into render_workspace_b, clone it into render_workspace_c;
- * reset scroll-offset and cursor to 0; blit the panel header sprite (atlas entry
- * at atlas[+0x46]) into render_workspace_c + 0x8C05; render the initial grid; then
- * a 6-frame slide-down (frame 5..0, panel y = 0x70 + frame*0xD).
+ * Callers (6 call sites in 5 functions): fd2_run_buy_item_menu @ 0x2F33B,
+ * fd2_run_sell_item_menu @ 0x2F714, fd2_run_equip_member_menu @ 0x2F898,
+ * fd2_run_give_item_menu @ 0x2F9F6 and 0x2FAD4,
+ * fd2_run_status_screen_member_menu @ 0x2FFBC. Each caller then calls
+ * fd2_close_intro_dialog_with_slide_out, which slides the panel out and
+ * frees the three slide buffers allocated here.
  *
- * Input loop: poll fd2_wait_input_with_chapter_dialog_blink(3) (mode 3 = roster
- * grid + cursor) and dispatch on the scancode. The four arrows move the cursor
- * within 0..count-1 (count = menu_party_member_count), play the cursor chime
- * (SFX id 0 from the FDOTHER bank), page the 6-item viewport in steps of 2
- * (scroll up when cursor - scroll_offset > 5, scroll down when cursor <
- * scroll_offset, each with the matching scroll animation), and re-render the
- * grid live to 0xA0000. Right/Down share the cursor+/page-up tail (LAB at the
- * "cursor - scroll > 5" test); Left/Up share the cursor-/page-down tail (LAB at
- * the "cursor < scroll" test). Enter/Space commit (1); Esc cancels (-1). Loops
- * while result == 0.
+ * Opening the panel:
+ *  - allocate the three SCREEN_SIZE slide buffers (accumulator, background
+ *    snapshot, composed target); the malloc results are not checked;
+ *  - copy the screen into the background snapshot and the snapshot into the
+ *    composed target, so the panel is composed over the current screen;
+ *  - reset the scroll offset and the cursor to the first slot;
+ *  - draw the roster panel sprite (offset table entry at atlas +0x46 of the
+ *    menu sprite atlas) into the composed target at row
+ *    DIALOG_FRAME_BOTTOM_ROW, column WIDE_PANEL_MARGIN, and render the grid
+ *    into it;
+ *  - slide the panel in over 6 frames, frame 5 down to 0, with its top row
+ *    at frame * DIALOG_SLIDE_ROWS_PER_FRAME + DIALOG_FRAME_BOTTOM_ROW.
  *
- * int __cdecl, void params, ESI = result (callee-saved). The __CHK(0x18)
- * stack-probe prologue is compiler-injected and not part of the source. The
- * wait-input function returns a zero-extended byte scancode in EAX, so the
- * full-width scancode compares match the disassembly. The bound tests are
- * signed (JGE/JLE/JL), so the unsigned cursor/count/scroll globals are cast to
- * int. Buffer cleanup is performed by the caller via
- * fd2_close_intro_dialog_with_slide_out @ 0x2D31B (this fn opens; the companion
- * closes -- same 3-buffer state shared).
+ * Input loop (fd2_wait_input_with_chapter_dialog_blink in mode
+ * MENU_PANEL_ROSTER_GRID), until the result is no longer
+ * MENU_SELECT_PENDING:
+ *  - Right / Left move the cursor by one slot, Down / Up by one row of
+ *    MENU_GRID_COLUMNS slots, staying within the
+ *    data_fd2_shared_menu_party_member_count members; a key that cannot
+ *    move does nothing. A move plays the cursor sound, scrolls the view by
+ *    one row when the cursor leaves the MENU_GRID_VISIBLE_CELLS visible
+ *    slots (fd2_animate_scroll_up_in_shop_dialog past the bottom,
+ *    fd2_animate_scroll_down_in_shop_dialog above the top), and redraws the
+ *    grid on screen.
+ *  - Right and Down share the bottom-edge test (0x2E7CE), Left and Up the
+ *    top-edge test (0x2E82C); all four share the redraw (0x2E7EA). The
+ *    gotos below reproduce these shared tails.
+ *  - Enter / Space confirm, Esc cancels.
+ *
+ * The cursor, scroll offset and member count are int32, so the edge tests
+ * are signed (0x2E7DC JL, 0x2E837 JGE, 0x2E853 JL, 0x2E887 JLE); the Right
+ * and Left tests are equality tests.
  * ---------------------------------------------------------------- */
 int /* enum menu_select_result */ fd2_party_roster_single_select_loop(void)
 {
     int result;
     int scancode;
-    uint32 frame_iter;
+    int frame_iter;
 
     result = MENU_SELECT_PENDING;
     data_fd2_ui_slide_anim_accumulator_buf_ptr = (uint8 *)malloc(SCREEN_SIZE);
@@ -585,7 +596,7 @@ int /* enum menu_select_result */ fd2_party_roster_single_select_loop(void)
         SCREEN_PITCH);
     fd2_render_party_roster_grid(data_fd2_ui_menu_cursor_idx,
                                  (uint32)data_fd2_ui_slide_composed_target_buf_ptr);
-    for (frame_iter = 5; (int)frame_iter >= 0; frame_iter--) {
+    for (frame_iter = 5; frame_iter >= 0; frame_iter--) {
         fd2_slide_panel_down_step(frame_iter * DIALOG_SLIDE_ROWS_PER_FRAME + DIALOG_FRAME_BOTTOM_ROW,
                                   (uint32)data_fd2_ui_slide_anim_accumulator_buf_ptr,
                                   (uint32)data_fd2_ui_slide_composed_target_buf_ptr);
@@ -599,14 +610,15 @@ int /* enum menu_select_result */ fd2_party_roster_single_select_loop(void)
                 fd2_play_sfx_with_handle(
                     (uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
                 data_fd2_ui_menu_cursor_idx = data_fd2_ui_menu_cursor_idx + 1;
-LAB_page_up_check:
-                if ((int)(data_fd2_ui_menu_cursor_idx -
-                          data_fd2_ui_menu_scroll_offset) > (int)MENU_GRID_VISIBLE_CELLS - 1) {
+check_bottom_edge:
+                /* Cursor below the visible slots: the grid moves up one row. */
+                if (data_fd2_ui_menu_cursor_idx - data_fd2_ui_menu_scroll_offset >
+                    MENU_GRID_VISIBLE_CELLS - 1) {
                     data_fd2_ui_menu_scroll_offset =
                         data_fd2_ui_menu_scroll_offset + MENU_GRID_COLUMNS;
                     fd2_animate_scroll_up_in_shop_dialog();
                 }
-LAB_rerender:
+redraw_grid:
                 fd2_render_party_roster_grid(data_fd2_ui_menu_cursor_idx,
                                              SCREEN_BASE);
             }
@@ -615,29 +627,29 @@ LAB_rerender:
                 fd2_play_sfx_with_handle(
                     (uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
                 data_fd2_ui_menu_cursor_idx = data_fd2_ui_menu_cursor_idx - 1;
-LAB_page_down_check:
-                if ((int)data_fd2_ui_menu_cursor_idx <
-                    (int)data_fd2_ui_menu_scroll_offset) {
+check_top_edge:
+                /* Cursor above the visible slots: the grid moves down one row. */
+                if (data_fd2_ui_menu_cursor_idx < data_fd2_ui_menu_scroll_offset) {
                     data_fd2_ui_menu_scroll_offset =
                         data_fd2_ui_menu_scroll_offset - MENU_GRID_COLUMNS;
                     fd2_animate_scroll_down_in_shop_dialog();
                 }
-                goto LAB_rerender;
+                goto redraw_grid;
             }
         } else if (scancode == SCANCODE_UP) {
-            if ((int)data_fd2_ui_menu_cursor_idx > (int)MENU_GRID_COLUMNS - 1) {
+            if (data_fd2_ui_menu_cursor_idx > MENU_GRID_COLUMNS - 1) {
                 fd2_play_sfx_with_handle(
                     (uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
                 data_fd2_ui_menu_cursor_idx = data_fd2_ui_menu_cursor_idx - MENU_GRID_COLUMNS;
-                goto LAB_page_down_check;
+                goto check_top_edge;
             }
         } else if (scancode == SCANCODE_DOWN) {
-            if ((int)data_fd2_ui_menu_cursor_idx <
-                (int)data_fd2_shared_menu_party_member_count - (int)MENU_GRID_COLUMNS) {
+            if (data_fd2_ui_menu_cursor_idx <
+                data_fd2_shared_menu_party_member_count - MENU_GRID_COLUMNS) {
                 fd2_play_sfx_with_handle(
                     (uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
                 data_fd2_ui_menu_cursor_idx = data_fd2_ui_menu_cursor_idx + MENU_GRID_COLUMNS;
-                goto LAB_page_up_check;
+                goto check_bottom_edge;
             }
         } else if (scancode == SCANCODE_ENTER || scancode == SCANCODE_SPACE) {
             result = MENU_SELECT_CONFIRMED;
