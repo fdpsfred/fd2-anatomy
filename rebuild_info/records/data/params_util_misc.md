@@ -19,8 +19,12 @@
 
 ## 型別、長度、邊界與依據
 
-- 四個函式的參數在 src/ 都維持現在的寬度：`fd2_check_party_has_char_id(uint32 char_id)`、`fd2_require_char_id_in_active_party(uint32 max_chars, uint32 req_char_id)`、`fd2_pin_required_char_to_party_slot1(uint32 char_id)`、`fd2_any_char_has_item(int item_id)`。呼叫端都是 `PUSH imm8`（dword 推入），呼叫後以 `ADD ESP,0x4`（0x239CE、0x334F0、0x335C0、0x247C3、0x31D2F、0x31D39）或兩個參數的 `ADD ESP,0x8`（0x31CBE、0x31CCF）清除，參數是 4 byte。
-- 角色編號參數不加 `/* enum char_id */`：Ghidra 的 `enum char_id` 依 `runtime_char.char_id`（uint8）是 1 byte，4 byte 參數無法對應，與 consts_char_id.md「## 型別、長度、邊界與依據」對這幾個函式參數的處理相同。callee 內的比較都先零擴展 byte（0x334C5、0x31DEF／0x31DF4、0x32204／0x32209），值域 0x00～0xFF，號性不影響。
+- 呼叫端都是 `PUSH imm8`（dword 推入），呼叫後以 `ADD ESP,0x4`（0x239CE、0x334F0、0x335C0、0x247C3、0x31D2F、0x31D39）或兩個參數的 `ADD ESP,0x8`（0x31CBE、0x31CCF）清除，每個參數在堆疊上佔 4 byte。src/ 的參數型別依 callee 讀取的寬度決定：
+  - `fd2_check_party_has_char_id(uint32 char_id)`：0x334C5 以整個 32 位元與零擴展的 byte 比較，大於 0xFF 的值不會相等，維持 uint32、不加 `/* enum char_id */`（Ghidra 的 `enum char_id` 依 `runtime_char.char_id` 是 1 byte，4 byte 的參數無法對應）。
+  - `fd2_pin_required_char_to_party_slot1(uint8 /* enum char_id */ char_id)`：0x321D7 `MOV CL,byte ptr [ESP+0x14]` 只讀參數的低 byte，宣告成 uint8，1 byte 的寬度與 `enum char_id` 相同，加上列舉註解。
+  - `fd2_require_char_id_in_active_party(uint32 max_chars, uint32 req_char_id)`：req_char_id 只以 byte 讀取（0x31DF4、0x31E15 `MOVZX EAX,byte ptr [ESP+0x10]`）；改成 `uint8 /* enum char_id */` 的寫法已由詞彙補充請求 30 授權單位 fd2_require_char_id_in_active_party 在它的 worktree 中連同 src/ 一起改。
+  - `fd2_any_char_has_item(int item_id)`：維持。
+- callee 內的比較都先零擴展 byte（0x334C5、0x31DEF／0x31DF4、0x32204／0x32209），值域 0x00～0xFF，號性不影響。
 - 本單位沒有全域、沒有 struct，「## 全域型別」一節省略。
 
 ## 後續事項

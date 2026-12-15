@@ -22,7 +22,7 @@
   - 0x36 = 亞雷斯（4）+ 0x32，職業龍騎士 → `CHAR_ARES_DRAGON_KNIGHT`。
   - 0x37 = 洛娜（5）+ 0x32，職業龍騎士 → `CHAR_LORNA_DRAGON_KNIGHT`。
   - 0x34 與 0x37 不在本單位的候選中（I:00031846:1 屬 rest_ui_menu_promote、I:00028c35:1 屬 rest_anim_anicine），先定名讓那兩個單位沿用，見「交出的事項」。其餘轉職形態程式碼沒有以字面值使用，不列；形態位移 0x20／0x32 與基本形態上限 0x12 屬 consts_promotion。
-- `runtime_char.form_id` 與 `runtime_char.char_id`（都是 uint8）加上 `/* enum char_id */`。`runtime_char.ai_param1` 不加：它在 AI 類別 3、9 是角色編號，在類別 4、7、10 是目的格 x（見 runtime_char.md）。以 uint32 傳角色編號的函式參數（`fd2_check_party_has_char_id`、`fd2_find_template_char_by_id`、`fd2_init_runtime_char_from_base_growth`、`fd2_require_char_id_in_active_party`、`fd2_pin_required_char_to_party_slot1` 等）也不加：Ghidra 的一個 enum 只有一種大小，`char_id` 依欄位是 1 byte，4 byte 的參數無法對應（與 consts_bgm_track.md 對 1 byte 全域的處理相同）。
+- `runtime_char.form_id` 與 `runtime_char.char_id`（都是 uint8）加上 `/* enum char_id */`。`runtime_char.ai_param1` 不加：它在 AI 類別 3、9 是角色編號，在類別 4、7、10 是目的格 x（見 runtime_char.md）。以 uint32 傳角色編號的函式參數（`fd2_check_party_has_char_id`、`fd2_find_template_char_by_id`、`fd2_init_runtime_char_from_base_growth` 等）也不加：Ghidra 的一個 enum 只有一種大小，`char_id` 依欄位是 1 byte，4 byte 的參數無法對應（與 consts_bgm_track.md 對 1 byte 全域的處理相同）。callee 只以 byte 讀取、因此宣告成 uint8 的參數加上 `/* enum char_id */`：`fd2_pin_required_char_to_party_slot1`（0x321D7 `MOV CL,byte ptr [ESP+0x14]`）；`fd2_require_char_id_in_active_party` 的 req_char_id（0x31DF4、0x31E15 `MOVZX EAX,byte ptr [ESP+0x10]`）由詞彙補充請求 30 授權改成同樣的寫法。
 
 ### enum char_id_range：編號空間的分界
 
