@@ -1040,9 +1040,9 @@ void fd2_chapter_29_end(void)
  * Chapter-30 end-scene character tables (FD2.LE data @ 0x52327 /
  * 0x5233B / 0x5234F). Private read-only data referenced only by
  * fd2_chapter_30_end; three 20-byte tables (one byte per char slot,
- * slots 0..0x13) that the Watcom prologue copies onto stack scratch as
- * five dwords each (MOVSD x5) before fd2_setup_chars_and_camera_for_intro
- * indexes them by char slot. The facing table's slot-1 byte is FACING_DOWN
+ * slots 0..0x13) that fd2_chapter_30_end copies onto its stack as one
+ * block each before fd2_setup_chars_and_camera_for_intro indexes them by
+ * char slot. The facing table's slot-1 byte is FACING_DOWN
  * (the remaining 19 are FACING_UP).
  * ---------------------------------------------------------------- */
 const uint8 data_fd2_chapter_ch30_end_scene_char_pos_x_table[20] = {
@@ -1059,46 +1059,62 @@ const uint8 /* enum facing */ data_fd2_chapter_ch30_end_scene_char_facing_table[
 };
 
 /* ----------------------------------------------------------------
- * fd2_chapter_30_end @ 0x25757  — Chapter 30「傳說的終章－結局」end handler
- * (0 direct callers, dispatched via data_fd2_chapter_end_handler_table[30]).
- * The FD2 GOOD ENDING.
+ * fd2_chapter_30_end @ 0x25757  (0 direct callers; dispatched via
+ *   data_fd2_chapter_end_handler_table[29])
  *
- * Copies the three 20-byte end-scene tables onto the stack, places the cast
- * (slots 0..0x13) / re-aims the camera via fd2_setup_chars_and_camera_for_intro,
- * and runs dialog page 9, cutscene event 0x58, and dialog page 10. It pans the
- * cursor/window to (0x10,0x12) and animates the cursor to tile (0x16,0x17), then
- * plays the final-boss death visual: a screen-wide spell centred on the cursor
- * (cursor_screen_y + 1) and a full HP/MP restore. It advances current_chapter_id
- * to 31 (the out-of-range epilogue index), restores HP/MP again, and loads the
- * chapter 31 epilogue map (fd2_load_chapter_battle_data).
+ * Chapter 30 (CH30, Final Chapter of the Legend) end handler: the closing
+ * cutscene of the last chapter, followed by the game's ending. No
+ * parameters; it never returns.
  *
- * It re-centres the battle window / cursor at world (0xB,5) with cursor_screen at
- * (0,0), composites one frame, then runs a 64-step palette fade-in
- * (brightness 0x3E->0, 4ms/step) and a 40-frame composite hold (1 BIOS tick each).
- * It shows epilogue dialog page 0, pans the cursor/window to (0xB,0xC), runs
- * cutscene event 0x59, and shows epilogue dialog page 1. Finally it plays the
- * staff-roll cinematic (fd2_play_game_ending_cinematic) and hard-locks in an
- * infinite loop — the game terminates here.
+ * Steps:
+ *   - copy the three end-scene tables onto the stack and place battlefield
+ *     slots 0..0x13 on their tiles with their facings, no extra char, view
+ *     window and cursor at (0x10, 0x12)
+ *     (fd2_setup_chars_and_camera_for_intro);
+ *   - dialog page 9, cutscene event 0x58, dialog page 10;
+ *   - pan the cursor and window to (0x10, 0x12), move the cursor to tile
+ *     (0x16, 0x17) (slot 0's tile in the scene tables), and play the
+ *     screen-wide spell visual centred on the view cell one row below the
+ *     cursor (fd2_cast_screen_wide_spell_with_fade, starting radius 10,
+ *     radius step 8);
+ *   - restore every roster char to full HP/MP, advance the current chapter
+ *     to CH30_ENDING_MAP, restore again, clear the cursor overlay and load
+ *     the CH30_ENDING_MAP battle data;
+ *   - view window and cursor at world (0xB, 5), cursor in view cell (0, 0),
+ *     draw one frame without advancing the palette cycle, then bring the
+ *     palette back down in 63 steps (brightness add 0x3E..0, 4 ms per
+ *     step) and hold the battlefield for 40 frames of one BIOS tick each;
+ *   - dialog page 0 of the ending map's text, pan the cursor and window to
+ *     (0xB, 0xC), cutscene event 0x59, dialog page 1;
+ *   - play the ending cinematic (fd2_play_game_ending_cinematic), then spin
+ *     forever on a jump to itself (0x25975): the game ends here.
  *
- * Walkthrough SOT: chapters/chapter_30.md
+ * The cursor overlay is cleared (CURSOR_OVERLAY_NONE) after page 9, before
+ * loading the ending map, and after page 0 of the ending map. All dialog
+ * pages are drawn straight to the screen with portrait blinking on.
+ *
+ * Paired init handler: fd2_chapter_30_init @ 0x33E3C.
+ * Post-action handler: fd2_chapter_30_post_action @ 0x20BF5.
+ * Walkthrough: chapters/chapter_30.md.
  * ---------------------------------------------------------------- */
 void fd2_chapter_30_end(void)
 {
+    /* Each table is copied as one block (REP MOVSD with ECX=5 at 0x25767,
+     * 0x25777 and 0x25787), so the copies are struct assignments into byte
+     * arrays. */
+    struct scene_column { uint8 slot[20]; };
     uint8 pos_x[20];
     uint8 pos_y[20];
     uint8 facing[20];
-    int i;
-    uint32 v;
+    int brightness;
+    int frame;
 
-    for (i = 0; i < 20; i++) {
-        pos_x[i] = data_fd2_chapter_ch30_end_scene_char_pos_x_table[i];
-        pos_y[i] = data_fd2_chapter_ch30_end_scene_char_pos_y_table[i];
-        facing[i] = data_fd2_chapter_ch30_end_scene_char_facing_table[i];
-    }
+    *(struct scene_column *)pos_x = *(const struct scene_column *)data_fd2_chapter_ch30_end_scene_char_pos_x_table;
+    *(struct scene_column *)pos_y = *(const struct scene_column *)data_fd2_chapter_ch30_end_scene_char_pos_y_table;
+    *(struct scene_column *)facing = *(const struct scene_column *)data_fd2_chapter_ch30_end_scene_char_facing_table;
 
-    fd2_setup_chars_and_camera_for_intro((uint32)pos_x, (uint32)pos_y,
-                                         (uint32)facing, 0, 0x13, INTRO_NO_EXTRA_CHAR, 0, 0, FACING_DOWN,
-                                         0x10, 0x12);
+    fd2_setup_chars_and_camera_for_intro((uint32)pos_x, (uint32)pos_y, (uint32)facing, 0, 0x13,
+                                         INTRO_NO_EXTRA_CHAR, 0, 0, FACING_DOWN, 0x10, 0x12);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 9, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
@@ -1125,11 +1141,11 @@ void fd2_chapter_30_end(void)
     data_fd2_battle_cursor_screen_y = 0;
     fd2_composite_battle_frame(1);
 
-    for (v = VGA_DAC_COMPONENT_MAX - 1; -1 < (int32)v; v--) {
-        fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, v);
+    for (brightness = VGA_DAC_COMPONENT_MAX - 1; brightness >= 0; brightness--) {
+        fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, (uint32)brightness);
         delay(4);
     }
-    for (i = 0; i < 0x28; i++) {
+    for (frame = 0; frame < 40; frame++) {
         fd2_composite_battle_frame(0);
         fd2_wait_n_bios_ticks(1);
     }
