@@ -783,7 +783,7 @@ const uint8 data_fd2_chapter_ch27_end_scene_char_pos_y_table[16] = {
 };
 
 /* ----------------------------------------------------------------
- * fd2_chapter_27_end @ 0x250CC  — Chapter 27「命運的交會點」end handler
+ * fd2_chapter_27_end @ 0x250CC  — end handler of chapter 27 (CH27, Crossroads of Fate)
  * (0 direct callers; dispatched via data_fd2_chapter_end_handler_table[26],
  * entry 0x51E51). No parameters, no return value. This is the fork between
  * continuing the story and the game-over ending.
