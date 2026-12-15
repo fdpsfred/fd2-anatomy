@@ -14723,19 +14723,41 @@ source writes every handler in full.
 Walkthrough: chapters/chapter_01.md
 
 === 0003431d [PLATE]
-Chapter event handler — dispatch idx 0x02 from per-event handler table at 0x51B91. Triggered in chapter 1 at turn 5 / phase 0 (ch1 turn-event slot 2).
-Sequence:
-  fd2_pan_cursor_and_window(0, 0x10)
-  fd2_animate_party_addition_with_appear_effect(5)    -- party slot 5 joins
-  fd2_clear_keyboard_buffer
-  fd2_composite_battle_frame(1)
-  fd2_cutscene_event_trigger(4)
-  fd2_clear_all_chars_facing
-  PUSH page=5; PUSH 0xA0000; PUSH 0x140; PUSH 0xCD; PUSH 0x4C; PUSH 0x4A; PUSH 0x13; PUSH 1
-  JMP 0x3430D -> shared tail (text-push + CALL fd2_display_dialog_scene + cleanup + RET) borrowed from fd2_chapter_event_handler_01 @ 0x342B5.
-Effect: ch1 mid-turn beat — party slot 5 joins with appear animation, cutscene 4, dialog page 5.
-Stack frame 0x2C (__CHK). No params.
-Class-3 shared tail consumer: borrows display_dialog tail from fd2_chapter_event_handler_01_alt_58 @ 0x3430D.
+fd2_chapter_event_handler_02__ch1_dialog_with_state @ 0x3431D
+  -- Event handler 0x02 (dispatch table 0x51B91, entry at 0x51B99):
+     chapter 1 turn event, turn 5, phase 0 (the TEAM_ENEMY turn is
+     about to start).
+
+The pirate reinforcements arrive at the lower left (walkthrough: at the
+end of the player's turn 5 the pirate leader appears with four men in
+the lower-left corner). In order:
+  - pan the view window to tile origin (0, 0x10), the left map edge;
+  - place the units of spawn group 5 with the appear effect; in the
+    chapter 1 spawn records that group is one THIEF_BOSS (char_id
+    0x61) and four THIEF (char_id 0x60);
+  - flush the keyboard buffer;
+  - recomposite the battle frame without stepping the palette-cycle
+    animation (argument 1);
+  - play cutscene event 4;
+  - clear every character's facing;
+  - show page 5 of the current chapter text (data_fd2_current_chapter_text_ptr)
+    at SCREEN_BASE / SCREEN_PITCH with the standard dialog colors and
+    line height, blink flag 1 (step the portrait blink animation per
+    printed character).
+No branches, no state written here, and no return value is used.
+
+void __cdecl(uint32 event_arg): the table's uniform argument, never
+read. EBX is saved and restored; the __CHK(0x2C) stack-probe prologue
+is omitted here.
+
+In the original the body ends at 0x34375 with a JMP into the tail of
+fd2_chapter_event_handler_01__ch1_dialog_with_state at 0x3430D (push
+data_fd2_current_chapter_text_ptr, CALL fd2_display_dialog_scene,
+ADD ESP,0x24, POP EBX, RET), after pushing the other eight arguments
+itself. The compiler merges identical handler tails; the source writes
+the call in full.
+
+Walkthrough SOT: chapters/chapter_01.md
 
 === 00034377 [PLATE]
 fd2_chapter_event_handler_03__ch1_dialog_with_state @ 0x34377
