@@ -76,11 +76,11 @@ int /* enum menu_select_result */ fd2_chapter_intro_menu_input_loop(void)
  * greeting dialog (idx 0x1F5 when chapter_transition_state == 1, else 0x1B8).
  *
  * Main loop: restore the saved cursor, play the open animation, run the 4-way
- * input loop, save the cursor, re-read the chapter roster into a local 12-byte
- * buffer, play the close animation; on commit dispatch by cursor (0=buy,
- * 1=sell, 2=equip, else=give) and re-show the greeting (idx 0x1F7 when
- * chapter_transition_state == 1, else 0x1B8). Loops while the input returned
- * commit (1); cancel (-1) exits.
+ * input loop, save the cursor, load the chapter's shop item ids into a local
+ * 12-byte buffer (0x2E4E6-0x2E4E9), play the close animation; on commit
+ * dispatch by cursor (0=buy, 1=sell, 2=equip, else=give) and re-show the
+ * greeting (idx 0x1F7 when chapter_transition_state == 1, else 0x1B8). Loops
+ * while the input returned commit (1); cancel (-1) exits.
  *
  * Exit: blit the BG image, fade to black, then an 11-frame pose-out animation
  * (iVar5 = 10..0) that nearest-neighbour-scales pose_bitmap via
@@ -110,10 +110,10 @@ uint32 fd2_run_chapter_intro_menu_main(uint32 pose_bitmap)
     uint32 stored_cursor;
     uint32 return_code;
     int sel;
-    int roster_count;
+    int shop_item_count;
     int iVar5;
     int table_off;
-    uint8 party_roster[12];
+    uint8 shop_item_ids[12];
 
     stored_cursor = 0;
     return_code = 0;
@@ -171,13 +171,13 @@ uint32 fd2_run_chapter_intro_menu_main(uint32 pose_bitmap)
             stored_cursor = data_fd2_ui_menu_cursor_idx;
         }
         fd2_animate_chapter_intro_dialog_wings(1);
-        roster_count = fd2_load_chapter_shop_item_ids(party_roster);
-        data_fd2_ui_menu_list_item_count = (uint32)(roster_count & 0xff);
+        shop_item_count = fd2_load_chapter_shop_item_ids(shop_item_ids);
+        data_fd2_ui_menu_list_item_count = (uint32)(shop_item_count & 0xff);
         fd2_close_intro_dialog_with_slide_out();
         if ((sel & 0xff) == MENU_SELECT_CONFIRMED) {
             if (data_fd2_ui_menu_cursor_idx == SHOP_OPTION_BUY) {
-                fd2_run_buy_item_menu((uint32)(roster_count & 0xff),
-                                      party_roster);
+                fd2_run_buy_item_menu((uint32)(shop_item_count & 0xff),
+                                      shop_item_ids);
             } else if (data_fd2_ui_menu_cursor_idx == SHOP_OPTION_SELL) {
                 fd2_run_sell_item_menu();
             } else if (data_fd2_ui_menu_cursor_idx == SHOP_OPTION_EQUIP) {
