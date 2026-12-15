@@ -12461,64 +12461,37 @@ the keyboard buffer, so keys pressed during the animation are dropped.
 The frames are drawn straight into VGA memory (mode 13h).
 
 === 0002f642 [PLATE]
-fd2_run_sell_item_menu(void) -> void  [__cdecl]
+fd2_run_sell_item_menu @ 0x2F642  (1 caller: fd2_run_chapter_intro_menu_main)
 
-SELL-ITEM main loop. Top-level entry for the "sell" branch of the chapter-intro shop menu.
-Inverse of fd2_run_buy_item_menu @ 0x2F0B0 — picks char first, then their item; sells at
-75% of base price.
+The SELL option of a town shop. Unlike fd2_run_buy_item_menu it picks the
+seller first, lists that character's items, and sells the chosen one for
+3/4 of its price. Esc on the seller roster leaves the menu.
 
-=== Per-chapter dialog string tables ===
+Per iteration:
+  1. Show the whole party (data_fd2_ui_menu_list_item_count = party size) and
+     let fd2_party_roster_single_select_loop pick the seller; the seller is
+     the roster cursor data_fd2_ui_menu_cursor_idx.
+  2. Collect the item ids of the seller's non-empty inventory slots (slot flag
+     without SLOT_EMPTY) into a local list, in slot order.
+  3. Empty list: the shopkeeper says the seller has nothing to sell (the
+     seller's name is the dialog parameter, form_id + 1), then back to 1.
+  4. Open the item list in sell mode (sell_mode_flag 1: prices shown at 3/4)
+     with the cursor and scroll reset; Esc goes back to 1.
+  5. The chosen list index is used directly as the inventory slot index
+     (for reading the item id and for the removal); the two agree while the
+     occupied slots are packed at the front, which
+     fd2_remove_inventory_slot_at keeps by closing the gap. Its item
+     name (GAME_TEXT_ITEM_NAME_BASE + item id) and sale price price * 3 / 4
+     become the dialog parameters of the "sell for <price>?" prompt.
+  6. Cancel or DIALOG_CHOICE_NO goes back to 1. Otherwise play the
+     transaction feedback, add the price to the party gold, remove the item
+     from the slot and recompute the seller's combat stats.
 
-  Two sets x per-chapter byte index (chap_byte = data_fd2_chapter_intro_menu_cursor_state @ [0x5412B]):
-    BYTE_ARRAY_*[chap_byte*2] -> "what would you sell?" greeting dialog
-    BYTE_ARRAY_*[chap_byte*2] -> "you have nothing to sell" reject dialog
-
-=== Main loop ===
-
-  do:
-    // 1. Pick seller char:
-    sel = fd2_party_roster_single_select_loop()
-    if sel == -1: return                                                   // cancel exits
-
-    // 2. Build that char's inventory list (8 slots, skip empty) — INLINE, no helper call:
-    For slot in 0..7:
-      if (runtime_char[seller].inventory_slots[slot].flag & 0x80) == 0:    // bit 0x80 = empty slot
-        append runtime_char[seller].inventory_slots[slot].item_id to inv_list
-
-    if inv_list empty:
-      show "nothing to sell" dialog from second table
-      fd2_close_intro_dialog_with_slide_out(); continue
-
-    // 3. Open sell-mode shop panel (sell_mode=1 shows 75% price):
-    fd2_open_shop_dialog_panel(inv_count, inv_list, sell_mode=1)
-    sel = fd2_shop_menu_input_loop(inv_count, inv_list, sell_mode=1)
-    fd2_close_intro_dialog_with_slide_out()
-    if sel == -1: continue                                                 // back to char select
-
-    // 4. Sale price = item.wPrice * 3 / 4:
-    item_id    = fd2_get_inventory_slot_item_id(seller, current_menu_cursor_idx)
-    item_entry = fd2_get_item_effect_entry(item_id)
-    sale_price = item_entry[+0x13..+0x14] * 3 / 4
-
-    // 5. Confirm:
-    show "sell?" yes/no dialog from first table
-    if no: continue
-
-    // 6. Execute:
-    fd2_animate_shop_transaction_feedback()
-    fd2_animate_money_increment(sale_price)                                // visible gold gain
-    fd2_remove_inventory_slot_at(seller, slot)
-    fd2_recalculate_combat_stats(seller)
-
-  while (true)
-
-=== Globals touched ===
-
-[0x5412B]  data_fd2_chapter_intro_menu_cursor_state   Per-chapter dialog string lookup index.
-[0x53BF3]  party_total_gold                            Incremented on sale.
-
-System=ui_menu (shop sell flow; 75% resale rate; char-first then item-first vs buy's
-item-first then char selection).
+The two dialog page tables are indexed by the town menu option
+data_fd2_ui_town_menu_cursor (the current shop). Both are copied whole to
+the stack at entry (three MOVSD each, 0x2F659 and 0x2F665) and only the
+copies are read; the struct assignment gives that copy, memcpy would call
+the library function.
 
 === 0002f883 [PLATE]
 fd2_run_equip_member_menu(void) -> void  [__cdecl]

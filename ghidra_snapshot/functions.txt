@@ -2646,21 +2646,18 @@
     var EBX:4 | /undefined4 | mystery_shop_frame
     var HASH:3f937934a7:4 | /int | wait_ticks
 0002f642 | 0x241 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_run_sell_item_menu(void)
-    var AL:1 | /byte | input_scancode
-    var AL:1 | /byte | item_id
-    var DF:1 | /byte | tmp_byte
-    var EAX:4 | /uint | char_idx
-    var EAX:4 | /uint | dialog_ret
-    var EAX:4 | /uint | slot_iter_or_idx
-    var EAX:4 | /uint | item_entry
+    var EAX:4 | /uint | page_text_id
+    var EAX:4 | /uint | select_result
+    var EAX:4 | /undefined4 | menu_result
+    var EAX:4 | /undefined4 | item_id
+    var EAX:4 | /fd2/table/item_effect * | item_entry
     var EAX:4 | /uint | confirm_choice
-    var EBX:4 | /uint | tmp_or_dialog
-    var Stack[-0x1014]:4036 | /byte[4036] | frame_pad
-    var Stack[-0x14]:8 | /longlong | char_inventory
-    var Stack[-0x1c]:8 | /longlong | no_items_dialog_table
-    var Stack[-0x20]:4 | /uint | stack_save_b
-    var Stack[-0x28]:8 | /longlong | sell_dialog_table
-    var Stack[-0x2c]:4 | /uint | stack_save_a
+    var EBX:4 | /uint | inv_count
+    var EDX:4 | /undefined4 | slot_idx
+    var HASH:3f38e3dd1b:4 | /undefined4 | seller
+    var Stack[-0x14]:8 | /byte[8] | char_inventory
+    var Stack[-0x20]:12 | /short[6] | nothing_to_sell_pages
+    var Stack[-0x2c]:12 | /short[6] | sell_for_pages
 0002f883 | 0x67 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_run_equip_member_menu(void)
     var EAX:4 | /uint | select_ret
     var EAX:4 | /uint | tmp_arg
