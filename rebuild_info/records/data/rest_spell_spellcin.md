@@ -34,7 +34,7 @@
 
 - 0x2774A、0x27D76 `MOV dword ptr [ESP+0xBC],0xffffffff`：[ESP+0xBC] 在 0x27DD9 推入成為 `fd2_step_figani_pose_animation` 的 `palette_op`，該函式把不是 `FIGANI_POSE_ANIM_REWIND` 的值原樣交給 `fd2_blit_indexed_sprite`（`enum figani_pose_anim_op` 的註解），0xFFFFFFFF 是 `RLE_PALETTE_OP_PASSTHROUGH`（原色），與 rest_anim_anicine 的 0x293E8、0x29A26 同義。
 - 0x27D0A `MOV dword ptr [ESP+0xBC],0x21`：撞擊畫格（0x27CF9-0x27D00 畫格種類為 1）的第一個子畫格把目標畫成色盤索引 0x21 的剪影，寫 HEAD 已有的 `HIT_FLASH_SILHOUETTE_COLOR`（rest_anim_anicine 的交出事項）。
-- 0x27D02 `MOV byte ptr [ESP+0xC0],0x5`：晃動位移表（`data_fd2_battle_special_attack_shake_x_offset_table`，6 項）的最後一個索引，之後每個子畫格不為 0 就減 1。與 rest_anim_anicine 0x29784 同一用法，依該紀錄保留字面 5（表的維度 [6] 也保留字面）。
+- 0x27D02 `MOV byte ptr [ESP+0xC0],0x5`：晃動位移表（`data_fd2_battle_special_attack_shake_x_offset_table`，6 項）的最後一個索引，之後每個子畫格不為 0 就減 1。與 rest_anim_anicine 0x29784 同一用法，依該紀錄保留字面 5（表的維度 [6] 也保留字面）（此全域已由請求第 33 則刪除，改成 `fd2_execute_special_attack_skill` 的區域陣列 `shake_x` 的初值）。
 - 0x24745 `CMP EBX,0x40`／0x24748 `JL`（有號）：`fd2_cast_screen_wide_spell_with_fade` 的加亮量從 0 起每次加 2（0x24742），交給 `fd2_set_vga_palette_range_with_add`，寫 `VGA_DAC_LEVEL_COUNT`（rest_gfx_palette 的交出事項）。
 - `fd2_execute_summon_spell_cast` 0x28404 `MOV EDX,0x28`、0x28409 `SUB EDX,EAX`（EAX = 計數 × 4）推入成為 `fd2_interpolate_palette_range_toward_color` 的混合程度；0x2854B `CMP EBX,0x28`／0x2854E `JLE`（有號）讓混合程度從 0 走到 0x28（含）。兩處都是 `PALETTE_BLEND_FULL`（rest_gfx_palette 的交出事項）。第二處 src/ 寫成 `< 0x29`，改寫成 `< (int)PALETTE_BLEND_FULL + 1`，常數運算式仍是 0x29，比較的寫法不變。
 - 0x225AB `MOV EBX,0x5`：`fd2_animate_warp_out_collapse` 的畫格計數起始值，與 0x225DD 的除數是同一個量，寫 HEAD 已有的 `WARP_OUT_COLLAPSE_LAST_FRAME`（params_spell_spellcin 的交出事項）。

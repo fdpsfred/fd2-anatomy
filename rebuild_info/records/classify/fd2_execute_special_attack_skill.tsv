@@ -8,11 +8,11 @@ I:0002771d:1	plain_value	空指標 0：框架 −0x28 的施法者 FIGANI.DAT �
 S:0002771d:W	local_var	框架 −0x28 的 dword 區域變數：施法者 FIGANI.DAT 第 頭像編號×3+2 筆資源（必殺技姿勢精靈表）的緩衝區指標	000276fa,0002771d	agent	ESP 為入口 −0xDC，+0xB4 得 −0x28；寫入初值 0
 I:00027728:1	plain_value	空指標 0：框架 −0x50 的施法者 FIGANI.DAT 第 頭像×3 筆資源緩衝區指標初值	00027728,000279e9,000279f5	agent	0x279E9 推入當 fd2_load_dat_resource 的舊緩衝區，0 表示不釋放
 S:00027728:W	local_var	框架 −0x50 的 dword 區域變數：施法者 FIGANI.DAT 第 頭像編號×3 筆資源（姿勢精靈表）的緩衝區指標	000276fa,00027728	agent	ESP 為入口 −0xDC，+0x8C 得 −0x50；寫入初值 0
-D:00027733:1	local_array_elem	框架 −0x5C 起 6 byte 晃動位移表複本的第 0 byte（複本的位址）	000276fa,00027733,0002773a,0002773f,00027740	agent	ESP 為入口 −0xDC，+0x80 得 −0x5C；EDI 當 MOVSD/MOVSW 的目的，ESI 是 `data_fd2_battle_special_attack_shake_x_offset_table`（0x52549）
-M:0002773f:R	block_range	`data_fd2_battle_special_attack_shake_x_offset_table`（0x52549，6 byte：0,4,9,14,18,14）整張表	0002773a,0002773f,00027740	agent	編譯器把 6 byte 的區域陣列初值以 MOVSD 加 MOVSW 一次複製；個別 byte 在複製時沒有各自意義，讀取在 0x27DCC	len=0x6
-M:0002773f:W	block_range	框架 −0x5C 起 6 byte 的晃動位移表複本	00027733,0002773f,00027740	agent	同一次複製的寫入端（MOVSD 寫前 4 byte，0x27740 MOVSW 寫後 2 byte）	len=0x6
-M:00027740:R	block_range	`data_fd2_battle_special_attack_shake_x_offset_table` 的 +4～+5 byte（6 byte 整表複製的後段）	0002773f,00027740	agent	接續 0x2773F 的 MOVSD，同一個區塊；區塊長度寫在 0x2773F 那筆
-M:00027740:W	block_range	框架 −0x5C 起 6 byte 晃動位移表複本的 +4～+5 byte（整表複製的後段）	0002773f,00027740	agent	接續 0x2773F 的 MOVSD，同一個區塊；區塊長度寫在 0x2773F 那筆
+D:00027733:1	local_array_elem	框架 −0x5C 起區域陣列 `shake_x`（6 byte，框架佔 8 byte）的第 0 byte（陣列的位址）	000276fa,00027733,0002773a,0002773f,00027740	agent	ESP 為入口 −0xDC，+0x80 得 −0x5C；EDI 當 MOVSD/MOVSW 的目的，ESI 是區域陣列 `shake_x` 的初值 0x52549
+M:0002773f:R	block_range	0x52549（Ghidra 標籤 `data_fd2_battle_special_attack_shake_x_offset_table`）起 6 個 uint8（0,4,9,14,18,14），區域陣列 `shake_x` 的初值，整段複製來源	0002773a,0002773f,00027740	agent	編譯器把 6 byte 的區域陣列初值以 MOVSD 加 MOVSW 一次複製；個別 byte 在複製時沒有各自意義，讀取在 0x27DCC	len=0x6
+M:0002773f:W	block_range	框架 −0x5C 起區域陣列 `shake_x`（6 byte，框架佔 8 byte）	00027733,0002773f,00027740	agent	同一次複製的寫入端（MOVSD 寫前 4 byte，0x27740 MOVSW 寫後 2 byte）	len=0x6
+M:00027740:R	block_range	0x52549（Ghidra 標籤 `data_fd2_battle_special_attack_shake_x_offset_table`）區域陣列 `shake_x` 初值的 +4～+5 byte（6 byte 整段複製的後段）	0002773f,00027740	agent	接續 0x2773F 的 MOVSD，同一個區塊；區塊長度寫在 0x2773F 那筆
+M:00027740:W	block_range	框架 −0x5C 起區域陣列 `shake_x`（6 byte，框架佔 8 byte）的 +4～+5 byte（整段複製的後段）	0002773f,00027740	agent	接續 0x2773F 的 MOVSD，同一個區塊；區塊長度寫在 0x2773F 那筆
 I:00027742:1	plain_value	框架 −0x1C 的晃動階段計數初值 0	00027742,00027dc4	agent	0 表示不晃動：0x27DCC 以它索引晃動位移表，第 0 項是 0
 S:00027742:W	local_var	框架 −0x1C 的 uint8 區域變數：晃動階段計數（晃動位移表的索引，命中時設 5、每子畫格遞減到 0）	000276fa,00027742	agent	ESP 為入口 −0xDC，+0xC0 得 −0x1C；寫入初值 0
 I:0002774a:1	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	0002774a,00027dd9,00027deb	agent	框架 −0x20 的初值，0x27DD9 推入成為 fd2_step_figani_pose_animation 第 2 個參數；callee 紀錄 0xFFFFFFFF 原色，屬列舉值 【中性寫法】fd2_step_figani_pose_animation 的繪製模式 0xFFFFFFFF（原色）；src/ 寫成字面值 0xffffffff，沒有具名常數
@@ -240,7 +240,7 @@ S:00027da9:R	local_var	框架 −0x34 的 dword 區域變數：640×200 合成�
 I:00027db0:1	named_const	`SCREEN_WIDTH`	00027da9,00027db0,00027db6	agent	畫面幾何；EBX 之後也當精靈繪製與推到 VGA 的來源 【中性寫法】工作區右半邊的起點欄位移 0x140（320 byte，等於 mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數
 I:00027dbf:0	named_const	`COMPOSITE_AREA_PITCH`	00027dbf,00027deb	agent	畫面幾何：最先推入，成為 fd2_step_figani_pose_animation 第 4 個參數（目的列距） 【中性寫法】合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數
 S:00027dc4:R	local_var	框架 −0x1C 的 uint8 區域變數：晃動階段計數	00027dbf,00027dc4,00027e3d	agent	一次 PUSH 後 ESP 為入口 −0xE0，+0xC4 得 −0x1C；ESI 當晃動位移表索引，0x27E3D 也用它判斷要不要遞減
-S:00027dcc:R	local_array_elem	框架 −0x5C 起 6 byte 晃動位移表複本第 晃動階段 項：目標精靈的水平晃動位移（byte）	00027dc4,00027dcc,00027dd6	agent	一次 PUSH 後 [ESP+ESI+0x84] 即 −0x5C + 階段；從工作區右半邊起點減去，成為 fd2_step_figani_pose_animation 第 3 個參數（目的位址）
+S:00027dcc:R	local_array_elem	框架 −0x5C 起區域陣列 `shake_x`（6 byte，框架佔 8 byte）第 晃動階段 項：目標精靈的水平晃動位移（byte）	00027dc4,00027dcc,00027dd6	agent	一次 PUSH 後 [ESP+ESI+0x84] 即 −0x5C + 階段；從工作區右半邊起點減去，成為 fd2_step_figani_pose_animation 第 3 個參數（目的位址）
 S:00027dd9:R	local_var	框架 −0x20 的 dword 區域變數：目標姿勢的繪製模式	00027dd9,00027deb	agent	兩次 PUSH 後 ESP 為入口 −0xE4，+0xC4 得 −0x20；成為 fd2_step_figani_pose_animation 第 2 個參數
 S:00027de0:R	local_var	框架 −0x2C 的 dword 區域變數：目標迴圈計數 i	00027de0,00027de7	agent	三次 PUSH 後 ESP 為入口 −0xE8，+0xBC 得 −0x2C
 S:00027de7:R	local_array_elem	框架 −0xDC 起 30 個 dword 陣列第 i 項：第 i 個目標的 FIGANI 姿勢精靈表緩衝區指標	00027de0,00027de7,00027deb	agent	三次 PUSH 後 [ESP+EAX*4+0xC] 即 −0xDC + i×4；成為 fd2_step_figani_pose_animation 第 1 個參數

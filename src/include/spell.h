@@ -131,8 +131,6 @@ extern uint32 data_fd2_battle_teleport_dest_world_x;                    /* 0x51C
 extern uint32 data_fd2_battle_teleport_dest_world_y;                    /* 0x51CFD */
 extern int32 data_fd2_battle_spell_aoe_count_and_fx_queue_idx;          /* 0x53EC4 */
 
-extern const uint8 data_fd2_battle_special_attack_shake_x_offset_table[6];   /* 0x52549  per-sub-frame X-offset cache */
-
 extern void (*const data_fd2_battle_spell_handler_table[28])(uint32, uint32, uint8 *); /* 0x51D01 */
 
 /* ---- src/spell/spell.c ---- */

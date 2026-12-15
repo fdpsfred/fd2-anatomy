@@ -75,18 +75,8 @@ const uint8 data_fd2_battle_summon_main_anim_12color_sprite_offset_table[SUMMON_
 const int32 data_fd2_battle_summon_anim_variant_b_x_offset_table[SUMMON_VARIANT_B_X_OFFSET_COUNT] =
     { 30, 50, 70, 40, 80, 100, 70, 30, 60, 90 };
 
-/* ----------------------------------------------------------------
- * data_fd2_battle_special_attack_shake_x_offset_table @ 0x52549 (uint8[6])
- *
- * Per-sub-frame horizontal screen-shake displacement cache for the special-
- * attack cinematic, indexed by a decaying shake counter (5..0). Read-only base
- * table consumed by fd2_execute_special_attack_skill (@ 0x276EC); the same
- * {0,4,9,14,18,14} shape as the combat-hit x-shake table @ 0x5255F.
- * Byte-loaded with stride 1 (uint8[6], matches the Ghidra byte[6]).
- * Values = {0,4,9,14,18,14}.
- * ---------------------------------------------------------------- */
-const uint8 data_fd2_battle_special_attack_shake_x_offset_table[6] =
-    { 0, 4, 9, 14, 18, 14 };
+/* 0x52549-0x5254E (6 bytes) is the initial value of
+ * fd2_execute_special_attack_skill's local array shake_x. */
 
 /* 0x5255F-0x5258E (48 bytes) is the initial value of fd2_execute_combat_hit_cinematic's local arrays shake_x and shake_y. */
 
