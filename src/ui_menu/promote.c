@@ -481,165 +481,144 @@ int fd2_build_promotion_candidates_with_targets(uint8 *out_chars,
 /* ----------------------------------------------------------------
  * fd2_run_class_promotion_menu_main @ 0x31385  (1 caller)
  *
- * CLASS PROMOTION main menu (church / promotion service). Sole caller:
- * fd2_run_chapter_intro_menu_typeC @ 0x3072F (town promotion option).
+ * The town's class promotion (轉職) service. Sole caller:
+ * fd2_run_chapter_intro_menu_typeC @ 0x3072F (its promotion option).
+ * The speaker is the town menu's portrait
+ * data_fd2_chapter_intro_menu_speaker_portrait_id_table[4].
  *
- * Outer loop:
- *   1. fd2_build_promotion_candidates_with_targets builds the parallel
- *      candidate_chars[] / target_classes[] lists (eligibility checked
- *      inside that helper: level>=20, basic class only, key-item check).
- *   2. If count==0: load chapter type-C portrait, show "no one is ready"
- *      dialog (page 0x24F), wait input, slide out, return.
- *   3. Show "promote whom?" prompt (page 0x250), wait input(blink=1),
- *      slide out, clear keyboard buffer.
- *   4. fd2_promote_member_select_loop -> 1=commit / -1=cancel; cancel
- *      returns from the menu.
- *   5. Reload chapter portrait, fetch candidate_chars[cursor_idx] and
- *      target_classes[cursor_idx], set last_action_sprite_id =
- *      char.portrait_id+1, show "ready to become [class]?" dialog
- *      (page 0x252) via fd2_dialog_yes_no_prompt_loop. Loop back to
- *      the top if the typewriter returns -1 (cancel) or cursor_idx!=0
- *      (NO selected; yes=row 0, no=row 1).
- *   6. Consume the required item: class_id==0x34 (劍士/Lord direct path)
- *      consumes 精靈契印 (ITEM_SPIRIT_PACT_SEAL); class_id>0x31 consumes the key item read
- *      from data_fd2_ui_per_basic_portrait_class_change_key_item_id_table
- *      [char.portrait_id]; class_id<=0x31 (the 0x20..0x31 tier-1 upgrade)
- *      consumes nothing.
- *   7. fd2_set_bgm_track_with_fade(0x10,1) promotion fanfare,
- *      fd2_play_class_promotion_cinematic(char_idx,class_id),
- *      fd2_set_bgm_track_with_fade(0xB,0).
- *   8. rt_chars[idx].job_id = *fd2_get_class_promotion_data_entry(class_id);
- *      rt_chars[idx].portrait_id = target_classes[cursor_idx]. Free the
- *      portrait sprite cache if set, reopen FDICON.B24, reset the portrait
- *      cache count, reload every party portrait
- *      (fd2_load_portrait_to_cache(roster[7 + i*0x50])), fclose.
- *   9. fd2_execute_class_promotion_with_dialog(char_idx) (stat gains +
- *      spell unlock + HP/MP restore), clear keyboard, loop back to step 1.
+ * Each round:
+ *   1. fd2_build_promotion_candidates_with_targets fills the parallel
+ *      candidate_chars[] (runtime_char indices) and target_forms[] (the
+ *      form each candidate would promote to, enum char_id) lists.
+ *   2. No candidate: say GAME_TEXT_NO_ONE_TO_PROMOTE and return.
+ *   3. Otherwise say GAME_TEXT_PROMOTE_WHOM and let the player pick with
+ *      fd2_promote_member_select_loop; MENU_SELECT_CANCELLED returns.
+ *   4. The picked entry is data_fd2_ui_menu_cursor_idx. Ask
+ *      GAME_TEXT_PROMOTE_CONFIRM, which names the member's current form
+ *      through data_fd2_dialog_last_action_text_id_param (form + 1).
+ *      A cancel key or 否 (anything but DIALOG_CHOICE_YES) starts the next
+ *      round with a fresh candidate list.
+ *   5. Consume the promotion's key item: 精靈契印 (ITEM_SPIRIT_PACT_SEAL)
+ *      for 悠妮's promotion to 召喚師 (CHAR_YUNI_SUMMONER); the basic
+ *      form's key item
+ *      (data_fd2_ui_per_basic_portrait_class_change_key_item_id_table)
+ *      for any other target form from PROMOTED_FORM_KEY_ITEM_BASE on
+ *      (signed test, 0x3151A JL); nothing for a default promotion.
+ *   6. Play the promotion cinematic under BGM_TRACK_PROMOTION (once),
+ *      then switch back to BGM_TRACK_TOWN.
+ *   7. Write the new job (the target form's class_promotion_data_entry)
+ *      and the target form into the member's runtime_char, then rebuild
+ *      the portrait cache from FDICON.B24 for every party member.
+ *   8. fd2_execute_class_promotion_with_dialog applies the stat gains;
+ *      then the next round starts.
  *
- * void __cdecl with the __CHK(0x7c) stack-probe prologue (compiler-
- * injected, not part of the source). The frame holds two parallel
- * 32-entry byte arrays (target_classes[], candidate_chars[]) plus the
- * stashed class_id. EDI caches char_idx, ESI the &rt_chars[idx] pointer
- * (and is also reused as the portrait reload counter); the trailing
- * ADD ESP / POP EBP,EDI,ESI,EBX / RET is the function's own epilogue.
- *
- * EAX-tracking notes (verified against the asm):
- *   - fd2_build_promotion_candidates_with_targets returns its byte count
- *     zero-extended (epilogue MOVZX EAX,[count]); TEST EAX,EAX is a true
- *     count==0 test and the value is forwarded as a plain count.
- *   - fd2_promote_member_select_loop (MOV ESI,EAX) and
- *     fd2_dialog_yes_no_prompt_loop (MOV EBX,EAX) genuinely consume EAX.
- *   - fd2_find_inventory_slot_with_item's result is passed straight into
- *     fd2_remove_inventory_slot_at, and fd2_get_class_promotion_data_entry
- *     returns a pointer that is immediately dereferenced (MOV AL,[EAX]).
+ * Frame: target_forms[32] at ESP+0, candidate_chars[32] at ESP+0x20 and
+ * target_form at ESP+0x40; EDI holds char_idx, ESI the member's
+ * runtime_char (the candidate count and the selection result before it,
+ * the portrait reload index after it), EBX the yes/no result and EBP the
+ * FDICON.B24 FILE*.
  * ---------------------------------------------------------------- */
 void fd2_run_class_promotion_menu_main(void)
 {
-    uint8 candidate_count;
-    int sel;
-    int typewriter_ret;
+    int candidate_count;
+    int select_result;
+    int prompt_result;
     uint32 char_idx;
-    uint32 class_id;
-    uint32 item_id;
-    int do_consume;
-    uint32 slot;
-    uint8 *promo_entry;
+    int target_form;
+    runtime_char *unit;
+    runtime_char *roster;
     FILE *fp;
     int i;
-    runtime_char *rt_chars;
-    uint8 target_classes[32];
+    uint8 target_forms[32];
     uint8 candidate_chars[32];
 
-    do {
-        do {
-            candidate_count = fd2_build_promotion_candidates_with_targets(
-                candidate_chars, target_classes);
-            if (candidate_count == 0) {
-                fd2_dialog_open_speaker_portrait(
-                    (uint32)data_fd2_chapter_intro_menu_speaker_portrait_id_table[4]);
-                fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_NO_ONE_TO_PROMOTE,
-                    PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
-                    SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-                fd2_paint_portrait_to_dialog_area(0);
-                fd2_wait_for_input_dialog_with_blink(0);
-                fd2_close_intro_dialog_with_slide_out();
-                return;
-            }
-
+    for (;;) {
+        candidate_count = fd2_build_promotion_candidates_with_targets(
+            candidate_chars, target_forms);
+        if (candidate_count == 0) {
             fd2_dialog_open_speaker_portrait(
-                (uint32)data_fd2_chapter_intro_menu_speaker_portrait_id_table[4]);
-            fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_PROMOTE_WHOM,
+                data_fd2_chapter_intro_menu_speaker_portrait_id_table[4]);
+            fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_NO_ONE_TO_PROMOTE,
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
                 SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
             fd2_paint_portrait_to_dialog_area(0);
-            fd2_wait_for_input_dialog_with_blink(1);
+            fd2_wait_for_input_dialog_with_blink(0);
             fd2_close_intro_dialog_with_slide_out();
-            fd2_clear_keyboard_buffer();
-
-            sel = fd2_promote_member_select_loop((int)candidate_count,
-                candidate_chars, target_classes);
-            fd2_close_intro_dialog_with_slide_out();
-            if (sel == MENU_SELECT_CANCELLED) {
-                return;
-            }
-
-            fd2_dialog_open_speaker_portrait(
-                (uint32)data_fd2_chapter_intro_menu_speaker_portrait_id_table[4]);
-            rt_chars = data_fd2_battle_runtime_char_array_ptr;
-            char_idx = (uint32)candidate_chars[data_fd2_ui_menu_cursor_idx];
-            class_id = (uint32)target_classes[data_fd2_ui_menu_cursor_idx];
-            data_fd2_dialog_last_action_text_id_param =
-                (uint32)rt_chars[char_idx].form_id + 1;
-
-            fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_PROMOTE_CONFIRM,
-                PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
-                SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-            fd2_clear_keyboard_buffer();
-            typewriter_ret = fd2_dialog_yes_no_prompt_loop();
-            fd2_animate_dialog_page_advance_collapse();
-            fd2_close_intro_dialog_with_slide_out();
-        } while (typewriter_ret == DIALOG_PROMPT_CANCELLED || data_fd2_ui_menu_cursor_idx != DIALOG_CHOICE_YES);
-
-        do_consume = 0;
-        item_id = 0;
-        if (class_id == CHAR_YUNI_SUMMONER) {
-            item_id = ITEM_SPIRIT_PACT_SEAL;
-            do_consume = 1;
+            return;
         }
-        else if (class_id > PROMOTED_FORM_KEY_ITEM_BASE - 1) {
-            item_id = (uint32)data_fd2_ui_per_basic_portrait_class_change_key_item_id_table
-                [rt_chars[char_idx].form_id];
-            do_consume = 1;
+
+        fd2_dialog_open_speaker_portrait(
+            data_fd2_chapter_intro_menu_speaker_portrait_id_table[4]);
+        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_PROMOTE_WHOM,
+            PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
+            SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+        fd2_paint_portrait_to_dialog_area(0);
+        fd2_wait_for_input_dialog_with_blink(1);
+        fd2_close_intro_dialog_with_slide_out();
+        fd2_clear_keyboard_buffer();
+
+        select_result = fd2_promote_member_select_loop(candidate_count,
+            candidate_chars, target_forms);
+        fd2_close_intro_dialog_with_slide_out();
+        if (select_result == MENU_SELECT_CANCELLED) {
+            return;
         }
-        if (do_consume) {
-            slot = (uint32)fd2_find_inventory_slot_with_item(char_idx, item_id);
-            fd2_remove_inventory_slot_at(char_idx, slot);
+
+        fd2_dialog_open_speaker_portrait(
+            data_fd2_chapter_intro_menu_speaker_portrait_id_table[4]);
+        char_idx = candidate_chars[data_fd2_ui_menu_cursor_idx];
+        target_form = target_forms[data_fd2_ui_menu_cursor_idx];
+        unit = &data_fd2_battle_runtime_char_array_ptr[char_idx];
+        data_fd2_dialog_last_action_text_id_param = unit->form_id + 1;
+        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_PROMOTE_CONFIRM,
+            PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
+            SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+        fd2_clear_keyboard_buffer();
+        prompt_result = fd2_dialog_yes_no_prompt_loop();
+        fd2_animate_dialog_page_advance_collapse();
+        fd2_close_intro_dialog_with_slide_out();
+        if (prompt_result == DIALOG_PROMPT_CANCELLED) {
+            continue;
+        }
+        if (data_fd2_ui_menu_cursor_idx != DIALOG_CHOICE_YES) {
+            continue;
+        }
+
+        if (target_form == CHAR_YUNI_SUMMONER) {
+            fd2_remove_inventory_slot_at(char_idx,
+                fd2_find_inventory_slot_with_item(char_idx, ITEM_SPIRIT_PACT_SEAL));
+        } else if (target_form >= (int)PROMOTED_FORM_KEY_ITEM_BASE) {
+            fd2_remove_inventory_slot_at(char_idx,
+                fd2_find_inventory_slot_with_item(char_idx,
+                    data_fd2_ui_per_basic_portrait_class_change_key_item_id_table[unit->form_id]));
         }
 
         fd2_set_bgm_track_with_fade(BGM_TRACK_PROMOTION, 1);
-        fd2_play_class_promotion_cinematic(char_idx, class_id);
+        fd2_play_class_promotion_cinematic(char_idx, target_form);
         fd2_set_bgm_track_with_fade(BGM_TRACK_TOWN, BGM_LOOP_FOREVER);
 
-        promo_entry = fd2_get_class_promotion_data_entry((int)class_id);
-        rt_chars[char_idx].job_id = *promo_entry;
-        rt_chars[char_idx].form_id = (uint8)class_id;
+        unit->job_id = *fd2_get_class_promotion_data_entry(target_form);
+        unit->form_id = (uint8)target_form;
 
         if (data_fd2_portrait_sprite_cache != 0) {
-            free((void *)data_fd2_portrait_sprite_cache);
+            free(data_fd2_portrait_sprite_cache);
         }
         fp = fopen("FDICON.B24", "rb");
         data_fd2_resource_portrait_cache_count = 0;
-        for (i = 0; i < (int)data_fd2_shared_menu_party_member_count; i++) {
+        for (i = 0; i < data_fd2_shared_menu_party_member_count; i++) {
+            /* The roster pointer is taken inside the argument: the
+             * original reads it into EBX after pushing fp and indexes
+             * [EBX+EAX+7] (0x315B6-0x315C7); assigning roster on a line of
+             * its own reads it before the PUSH. */
             fd2_load_portrait_to_cache(
-                (uint32)*(uint8 *)(data_fd2_shared_menu_party_roster_buffer_ptr
-                                   + 7 + i * 0x50),
+                (roster = (runtime_char *)data_fd2_shared_menu_party_roster_buffer_ptr)[i].form_id,
                 (uint32)fp);
         }
         fclose(fp);
 
         fd2_execute_class_promotion_with_dialog(char_idx);
         fd2_clear_keyboard_buffer();
-    } while (1);
+    }
 }
 
 /* ----------------------------------------------------------------
