@@ -24,7 +24,7 @@
 ## 型別、長度、邊界與依據
 
 - `TELEPORT_STAFF_MIN_MP_MAX` 是整數常數，依 src_conventions.md 寫成 enum 常數。沒有任何儲存宣告成這個 enum：`runtime_char.mp_max` 是數值（uint16，0x1BDD5 以 MOVZX 讀 word），不加 `/* enum */` 註明，版面不受影響。Ghidra 端的 enum 由腳本取放得下的最小大小。
-- 號性：0x1BDDC 是有號的 `JGE`（MP 上限零擴展成 32 bit 後比較）。src/ 寫成 `rc[char_idx].mp_max < (int)TELEPORT_STAFF_MIN_MP_MAX`；這個 `(int)` 不影響指令（src_conventions.md「enum 常數在兩種用法要寫成 `(int)常數`」）。
+- 號性：0x1BDDC 是有號的 `JGE`（MP 上限零擴展成 32 bit 後比較）。src/ 寫成 `rc[char_idx].mp_max < (int)TELEPORT_STAFF_MIN_MP_MAX`；這個 `(int)` 不影響指令（src_conventions.md「enum 常數在三種用法要寫成 `(int)常數`」）。
 - 邊界：MP 上限等於 20 可以使用（`JGE`），19 以下不行。
 - 本單位沒有 src/ 全域，也沒有 Ghidra 資料項目，所以沒有「全域型別」一節。
 

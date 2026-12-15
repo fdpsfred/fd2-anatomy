@@ -28,7 +28,7 @@ enum cutscene_group_mode {
 };
 ```
 
-   src/ 第 139 行的第二個 `& 0x7F`（停留迴圈的上限）在 asm 中沒有立即數（0x13825 讀的是 0x136C7 寫回的結果），一併改寫成同一個名稱，讓兩處一致；該處是 0x1382A `CMP EDX,EAX`／0x1382C JL 的有號比較，寫成 `step_iter < (int)(walk_count_or_flags & CUTSCENE_GROUP_FRAMES_MASK)`。
+   停留迴圈的上限在 asm 中沒有立即數：0x13825 讀的是 0x136C7 寫回的結果，所以 src/ 以 `mode &= CUTSCENE_GROUP_FRAMES_MASK` 寫回 `uint8` 的 `mode`，抬高重畫與轉向停留共用這個值；停留迴圈是 0x1382A `CMP EDX,EAX`／0x1382C JL 的有號比較，寫成 `pair < mode`（兩邊都是 `uint8`，提升成 `int` 後比較）。
 
 **3. 抬高重畫的位移（新增 `enum cutscene_lift`；沿用 `WORK_AREA_PITCH`）。** 0x1370B 存下工作區指標 [0x53A49] 的原值 EDI；成員是被點名的角色時 0x13730 `LEA EBX,[EDI-0x1560]`、0x13736 寫回 0x53A49，接著 0x1374B 呼叫 fd2_paint_char_sprite_at_world_pos（它以 0x53A49 為繪製基底），0x13753 還原。0x1560 = 12 × 0x1C8（`WORK_AREA_PITCH`），角色往上畫 12 列。新增常數表示列數，位移寫成 `CUTSCENE_LIFT_ROWS * WORK_AREA_PITCH`：
 
@@ -78,18 +78,19 @@ enum town_debug_bgm {
 
 ## 型別、長度、邊界與依據
 
-- 用在有號比較的地方，src/ 寫成帶 `(int)` 轉型的形式；常數的 `(int)` 不影響指令（`src_conventions.md`「enum 常數在兩種用法要寫成 `(int)常數`」）：
-  - 0x13913 `CMP EAX,0x7`／JGE（有號）：`frame_iter < (int)(WALK_STEP_FRAME_COUNT + 1)`（`frame_iter` 是 uint8，提升為 int）。
+- 用在有號比較的地方：
+  - 0x13913 `CMP EAX,0x7`／JGE（有號）：`phase < (int)(WALK_STEP_FRAME_COUNT + 1)`（`phase` 是 uint8，提升為 int；常數的 `(int)` 不影響指令）。
   - 0x2D146／0x2D14D JG 與 0x2D158／0x2D15F JLE（有號）：`(int)data_fd2_shared_menu_party_member_count > (int)RECRUIT_PARTY_THRESHOLD` 與 `> (int)RECRUIT_PARTY_THRESHOLD_CH28`。
-  - 0x13820 `MOVZX EDX,[ESP+0x4c]`（step_iter）、0x13825 `MOVZX EAX,[ESP+0x54]`（0x136C7 寫回的低 7 位元）、0x1382A `CMP EDX,EAX`／0x1382C JL（有號）：`step_iter < (int)(walk_count_or_flags & CUTSCENE_GROUP_FRAMES_MASK)`，遮罩的結果整個轉成 `int` 再比較。
+  - 0x13820 `MOVZX EDX,[ESP+0x4c]`（`pair`）、0x13825 `MOVZX EAX,[ESP+0x54]`（0x136C7 寫回的低 7 位元）、0x1382A `CMP EDX,EAX`／0x1382C JL（有號）：`pair < mode`，兩個 `uint8` 提升成 `int` 再比較，不必轉型。
+- 位元組遮罩測試：0x136BC `TEST byte ptr [ESP+0x54],0x80`／0x136C1 JZ 寫成 `mode & (int)CUTSCENE_GROUP_NO_WALK`（`mode` 是 `uint8`，不轉型會先 `MOVZX` 再測試，`src_conventions.md`「enum 常數在三種用法要寫成 `(int)常數`」）。
 - 不需要轉型的：
-  - 相等比較：`dir == FACING_DOWN`／`FACING_LEFT`／`FACING_RIGHT`（uint8，0x13981 TEST、0x13937、0x13940），`debug_bgm_idx == TOWN_DEBUG_BGM_TRACK_COUNT`（uint8，0x2CE5B），`== DIALOG_PROMPT_CANCELLED`、`!= DIALOG_PROMPT_CANCELLED`（與 `int` 的對話結果比較）。
-  - 位元運算後與 0 的相等比較：`(walk_count_or_flags & CUTSCENE_GROUP_NO_WALK) == 0`（0x136BC TEST／0x136C1 JZ）、`(walk_count_or_flags & CUTSCENE_GROUP_FRAMES_MASK) == 0`（0x136C7 AND 後的零判斷），相等比較不受號性影響。
-  - 位址與指標運算：`script_ptr + CUTSCENE_SCRIPT_HEADER_SIZE`、`pPair += CUTSCENE_GROUP_HEADER_SIZE`、`pPair += CUTSCENE_PAIR_SIZE`，`saved_buf - CUTSCENE_LIFT_ROWS * WORK_AREA_PITCH`（減去常數 0x1560，結果轉成 `uint8 *`，0x13730 `LEA EBX,[EDI-0x1560]`）。
+  - 相等比較：`facing == FACING_DOWN`／`FACING_LEFT`／`FACING_RIGHT`（`facing` 是由 uint8 方向陣列讀入的 `int`，0x1397D `MOVZX` 後 0x13981 TEST、0x13937、0x13940），`debug_bgm_idx == TOWN_DEBUG_BGM_TRACK_COUNT`（uint8，0x2CE5B），`== DIALOG_PROMPT_CANCELLED`、`!= DIALOG_PROMPT_CANCELLED`（與 `int` 的對話結果比較）。
+  - 遮罩寫回與零判斷：`mode &= CUTSCENE_GROUP_FRAMES_MASK`（0x136C7 `AND byte ptr [ESP+0x54],0x7f`）後的 `mode == 0`（0x136CC-0x136D3），相等比較不受號性影響。
+  - 位址與指標運算：`script + CUTSCENE_SCRIPT_HEADER_SIZE`、`cursor += CUTSCENE_GROUP_HEADER_SIZE`、`cursor += CUTSCENE_PAIR_SIZE`，`saved_work_area - CUTSCENE_LIFT_ROWS * WORK_AREA_PITCH`（`uint8 *` 減去常數 0x1560，0x13730 `LEA EBX,[EDI-0x1560]`）。
   - 姿勢座標：`(int)(table[table_off] - SCREEN_HEIGHT / 2)` 先以無號相減再整體轉 `(int)`，之後 `* iVar2 / 10` 仍是有號 IMUL／IDIV（0x2D1F5、0x2D1FD）；`* SCALED_BLIT_FP_PIXEL` 與 `+ (SCREEN_HEIGHT / 2) * SCALED_BLIT_FP_PIXEL` 在有號除法之後，無號乘 0x80 與加 0x3200 的位元與原本相同（0x2D1FF SHL、0x2D202 ADD），最後整體轉 `(uint32)`；x 同（0x2D21F、0x2D222）。`(uint32)(SCALED_BLIT_FP_PIXEL - iVar2 * 9)` 位元同原本（0x2D1D2-0x2D1D7）。
 - 儲存註明：本單位沒有以新 enum 取值的欄位、全域、參數或回傳值，不加 `/* enum */` 註明；Ghidra 的新 enum 由 ghidra_apply.py 依 header 以放得下的最小大小建立在 /fd2/field、/fd2/ui_menu（`enum scaled_blit_fixed_point` 是 HEAD 已有的，不新建）。
 - 邊界：腳本的群組數、對數都是 uint8，對數上限 32（框架上兩個 32 byte 陣列，第 1 階段紀錄 S:0001369d:W 指出寫入前不檢查）；步行模式走格次數 0～0x7F；行走相位 1～6；轉向停留 1～0x7F 格。招募門檻比較的人數是 int32。姿勢縮放 i = 1～10，步長 0x77～0x26。除錯曲號 0～9。
-- 本單位沒有 src/ 全域、沒有 Ghidra 資料項目，「## 全域型別」一節省略。FD2.EXE 預期逐 byte 不變：全部改動都是把字面值換成同值的常數或常數運算式，比較的號性以轉型保持。
+- 本單位沒有 src/ 全域、沒有 Ghidra 資料項目，「## 全域型別」一節省略。
 
 ## 後續事項
 

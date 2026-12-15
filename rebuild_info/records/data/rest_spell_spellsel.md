@@ -26,7 +26,7 @@
 - 不新增 struct、陣列或全域；本單位沒有自己的全域（`data_fd2_ui_menu_cursor_idx`、`data_fd2_battle_cursor_overlay_mode` 等屬於其他已 commit 的單位，本單位不改它們的型別），「## 全域型別」一節省略。
 - `enum spell_select_result`：新 enum，有負值成員。`fd2_spell_select_input_loop` 的回傳註明 `int /* enum spell_select_result */`；Ghidra 中還沒有這個 enum，腳本依註明的 4 byte 新建，回傳仍在 EAX（4 byte），storage 不變。src/ 的區域變數 `loop_result` 是 `int`，`== SPELL_SELECT_PENDING`、`== SPELL_SELECT_CANCELLED` 是等值比較，值是 `0`、`-1`。
 - `enum spell_menu_result`：同上，`fd2_spell_selection_menu_main` 的回傳註明 `int /* enum spell_menu_result */`，Ghidra 新建 4 byte。
-- `enum spell_palette_flash`：新 enum，值 4，沒有註明處，Ghidra 新建 1 byte。0x1D793 `JL` 有號，`(int)` 轉型保持有號比較（`beep_iter` 是 `uint32`，HEAD 已寫 `(int)beep_iter`）。
+- `enum spell_palette_flash`：新 enum，值 4，沒有註明處，Ghidra 新建 1 byte。0x1D793 `JL` 有號：迴圈變數 `flash_iter` 是 `int`，src/ 寫 `flash_iter < (int)SPELL_PALETTE_FLASH_COUNT`，比較本來就是有號的，這個 `(int)` 不影響指令（src_conventions.md「enum 常數在三種用法要寫成 `(int)常數`」）。
 - `enum status_slide_frame`：新 enum，值 0xC，沒有註明處，Ghidra 新建 1 byte。`frame` 是 `uint32`：`frame = STATUS_SLIDE_FRAME_COUNT - 1` 的值 11 與 HEAD 的 `0xb` 相同；`(int)frame < (int)STATUS_SLIDE_FRAME_COUNT` 與 HEAD 的 `(int)frame < 0xc` 同為有號比較、常數值相同（0x1D100 `JLE` 有號）。
 - `GAME_TEXT_SPELL_NAME_BASE`（0x1B9）：`uint8` 法術 ID 提升成 int 後相加，與 HEAD 的 `+ 0x1b9` 相同。
 - `RANGE_CODE_STRAIGHT_BASE`（0x10）：`uint8 cast_range` 提升成 int 後相減，再轉 `uint32`，與 HEAD 的 `- 0x10` 相同。

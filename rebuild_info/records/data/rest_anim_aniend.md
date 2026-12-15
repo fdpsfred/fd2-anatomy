@@ -29,8 +29,8 @@
 
 - 新增的常數都是 enum 常數，沒有任何儲存位置宣告成這些 enum：`attract_scroll`（anim.h，新 enum，成員最大值 0x217，Ghidra 端由 ghidra_apply.py 以放得下的最小大小 2 byte 建在 `/fd2/anim`）；`FDOTHER_ATTRACT_SCROLL_SEGMENTS`（加進既有的 `fdother_resource`）、`UNIT_ENEMY_ID_BASE`（加進既有的 `char_id_range`）：src/ 中沒有以 `/* enum fdother_resource */` 或 `/* enum char_id_range */` 註明的儲存，ghidra_apply.py 沿用 Ghidra 現有大小，新值 0x45、0x4C 在 1 byte 內放得下。
 - `ATTRACT_SCROLL_START_ROW` 的運算式只含整數與 enum 常數（`SCREEN_HEIGHT` 在 gfx.h，anim.h 第 5 行已 include gfx.h），值 5 × 0x93 − 0xC8 = 0x217。
-- 有號比較在 src/ 的寫法：0x1FA52 `JL`（`iVar4 < (int)ATTRACT_SCROLL_SEGMENT_COUNT`）、0x1FD7A `JLE`（`uVar5 < (int)PALETTE_BLEND_FULL + 1`）、0x2C277／0x2C326 `JGE`（`< (int)UNIT_ENEMY_ID_BASE`）、0x2C316 `JGE`（`(int)v < (int)sizeof(...)`）；enum 常數的 `(int)` 不影響指令（`src_conventions.md`「enum 常數在兩種用法要寫成 `(int)常數`」）。相等比較（0x1FAC3、0x1FC08、0x1FE00）、指派（0x1F8BB、0x1FA85、0x1FC66、0x2BE11、0x2BED2）、加法與乘法（0x1FA1E、0x1FA3F、PIXEL_ADDR 的位移）的號性不影響指令。
-- 0x1FD77 的迴圈條件寫成 `uVar5 < (int)PALETTE_BLEND_FULL + 1`，常數運算式的值是 0x29。
+- 有號比較在 src/ 的寫法：0x1FA52 `JL`（`i < (int)ATTRACT_SCROLL_SEGMENT_COUNT`）、0x1FD7A `JLE`（`i <= (int)PALETTE_BLEND_FULL`）、0x2C277／0x2C326 `JGE`（`< (int)UNIT_ENEMY_ID_BASE`）、0x2C316 `JGE`（`(int)v < (int)sizeof(...)`）；enum 常數的 `(int)` 不影響指令（`src_conventions.md`「enum 常數在三種用法要寫成 `(int)常數`」）。相等比較（0x1FAC3、0x1FC08、0x1FE00）、指派（0x1F8BB、0x1FA85、0x1FC66、0x2BE11、0x2BED2）、加法與乘法（0x1FA1E、0x1FA3F、PIXEL_ADDR 的位移）的號性不影響指令。
+- 0x1FD77 的迴圈條件寫成 `i <= (int)PALETTE_BLEND_FULL`，對應 0x1FD77 `CMP ESI,0x28`／0x1FD7A `JLE`，比較的立即數就是 `PALETTE_BLEND_FULL`（0x28）。
 - 換成名稱後每個立即數的值都不變：0x45、0x5、0x93、0x217、0xB、0xC、0x28、0x3F、0x14、0x4C、0xFF、0xA0、0x12C30、0x16E9、0x171B、0x2FE9、0x301B、0x7D08，FD2.EXE 應逐 byte 不變。
 - 本單位沒有全域，所以沒有「全域型別」一節。
 

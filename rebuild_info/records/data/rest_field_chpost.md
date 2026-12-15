@@ -13,12 +13,12 @@
    - 0x209F4 `MOV EBX,0x15`、0x209FC `CMP EBX,0x25`／0x209FF `JGE 0x20a17`：角色槽 0x24～0x33。
    - 0x20A17 `MOV EBX,0x2e`、0x20A1F `CMP EBX,0x44`／0x20A22 `JGE 0x20a3a`：角色槽 0x3D～0x52；後兩段全部陣亡才在 0x20A42 寫 2（勝利）。
    都是第 20 章劇情指定的角色槽範圍，理由同第 1 項。第三個迴圈的起點 0x2E 與第一個迴圈的界限 0x2E 同值是因為兩段角色槽相鄰（0x3C 之後是 0x3D），仍寫字面，不共用名稱。
-3. **第 13 章回合門檻 5（I:000207d5:1）與第 19 章回合門檻 6（I:00020935:1）保留字面。** 0x207D5 `CMP dword ptr [0x53bef],0x5`、0x207DC `JLE 0x2081d`（有號）在回合數 ≤ 5 時略過角色槽 0x3B 的陣亡檢查；0x20935 `CMP dword ptr [0x53bef],0x6`、0x2093C `JLE 0x20956`（有號）在回合數 ≤ 6 時略過角色槽 0x40 的陣亡檢查。0x53BEF 是 `data_fd2_battle_turn_counter`。`data_fd2_battle_turn_counter` 的全域型別是 `int32`（object2_00053a81 定案，src/include/battle.h 已宣告為 `int32`），與這兩處的有號比較一致，所以 src/field/chpost.c 中 `(int32)data_fd2_battle_turn_counter` 的轉型是多餘的，套用時去掉（見「## 套用」）。兩個值都是該章劇情指定的回合數，各只在這裡使用；object2_00053a81 把這兩筆退回本單位（理由「劇情資料」），rest_field_chevt1 對第 6 章同類的回合門檻 0xF 也保留字面，本單位沿用。src/include/field.h 中具名的 `CH16_MITTI_RECRUIT_MAX_TURN` 等是招募條件的一組規則數值，與本處的敗北條件不是同一組，不套用。
+3. **第 13 章回合門檻 5（I:000207d5:1）與第 19 章回合門檻 6（I:00020935:1）保留字面。** 0x207D5 `CMP dword ptr [0x53bef],0x5`、0x207DC `JLE 0x2081d`（有號）在回合數 ≤ 5 時略過角色槽 0x3B 的陣亡檢查；0x20935 `CMP dword ptr [0x53bef],0x6`、0x2093C `JLE 0x20956`（有號）在回合數 ≤ 6 時略過角色槽 0x40 的陣亡檢查。0x53BEF 是 `data_fd2_battle_turn_counter`。`data_fd2_battle_turn_counter` 的全域型別是 `int32`（object2_00053a81 定案，src/include/battle.h 已宣告為 `int32`），與這兩處的有號比較一致，所以 src/field/chpost.c 的比較不必轉型。兩個值都是該章劇情指定的回合數，各只在這裡使用；object2_00053a81 把這兩筆退回本單位（理由「劇情資料」），rest_field_chevt1 對第 6 章同類的回合門檻 0xF 也保留字面，本單位沿用。src/include/field.h 中具名的 `CH16_MITTI_RECRUIT_MAX_TURN` 等是招募條件的一組規則數值，與本處的敗北條件不是同一組，不套用。
 
 ## 型別、長度、邊界與依據
 
 - 四個迴圈界限都是有號、不含的比較（`JGE`），src/ 的 `for (i = …; i < 0x…; i++)` 中 `i` 是 `int`，與 asm 一致。
-- 兩個回合門檻是有號比較：0x207D5 `CMP dword ptr [0x53bef],0x5`／0x207DC `JLE 0x2081d`，0x20935 `CMP dword ptr [0x53bef],0x6`／0x2093C `JLE 0x20956`，都是 4 byte 存取。`data_fd2_battle_turn_counter` 的全域型別是 `int32`：object2_00053a81.md「## 全域型別」定為 `int32`（依據 0x23A9A、0x207D5、0x3511C），src/include/battle.h 第 277 行也宣告為 `extern int32 data_fd2_battle_turn_counter;`。src/field/chpost.c 第 142 行與第 298 行的 `(int32)data_fd2_battle_turn_counter > 5`、`> 6` 中，`(int32)` 是把 `int32` 轉成同一型別，多餘；去掉後仍是有號比較，產生的程式碼不變，所以套用時去掉。
+- 兩個回合門檻是有號比較：0x207D5 `CMP dword ptr [0x53bef],0x5`／0x207DC `JLE 0x2081d`，0x20935 `CMP dword ptr [0x53bef],0x6`／0x2093C `JLE 0x20956`，都是 4 byte 存取。`data_fd2_battle_turn_counter` 的全域型別是 `int32`：object2_00053a81.md「## 全域型別」定為 `int32`（依據 0x23A9A、0x207D5、0x3511C），src/include/battle.h 第 277 行也宣告為 `extern int32 data_fd2_battle_turn_counter;`。src/field/chpost.c 的 `fd2_chapter_13_post_action`、`fd2_chapter_19_post_action` 寫成 `data_fd2_battle_turn_counter > 5`、`data_fd2_battle_turn_counter > 6`，不加轉型：全域本身是 `int32`，比較就是有號的。
 - 本單位沒有自己的 src/ 全域，也沒有 Ghidra 資料項目，所以沒有「全域型別」一節。
 
 ## 後續事項

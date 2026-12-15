@@ -27,7 +27,7 @@ enum char_idx_sentinel {
 
 - `enum char_idx_sentinel` 有負值成員。兩處使用都是與 `int found` 的相等比較（0x13B89、0x13DB1 `CMP EAX,-0x1`／JZ），沒有號性問題，不必轉型。
 - `RANGE_CODE_STRAIGHT_BASE`：src/ 的兩處比較寫成 `(uint32)range_class < RANGE_CODE_STRAIGHT_BASE`，左邊是無號，所以是無號比較；減法 `(uint32)range_class - RANGE_CODE_STRAIGHT_BASE` 同理。`(uint32)(uint8)(range_class - RANGE_CODE_STRAIGHT_BASE)` 的差截成 `uint8`，只取低 8 bit。三種寫法都以關卡確認 0x150CC 的 JLE、0x1514A 的 JGE 與 0x151E7 的 byte SUB 沒有變。
-- `DROP_EVENT`：0x13CE0 是有號 JGE，src/ 寫成 `(int)pickup_kind < (int)DROP_EVENT`；常數的 `(int)` 不影響指令（`src_conventions.md`「enum 常數在兩種用法要寫成 `(int)常數`」）。
+- `DROP_EVENT`：0x13CE0 是有號 JGE，src/ 寫成 `(int)pickup_kind < (int)DROP_EVENT`；常數的 `(int)` 不影響指令（`src_conventions.md`「enum 常數在三種用法要寫成 `(int)常數`」）。
 - `VGA_DAC_LEVEL_COUNT` 是指定給 `int fade_i`（0x151B7 是 32 位元 `MOV EBX,0x40`），不需轉型；迴圈條件 `fade_i >= 0` 不動。
 - 這些常數都不是儲存位置的取值集合（found 是槽索引、range_class 是範圍代碼、fade_i 是數量），不加 `/* enum */` 註解；fd2_find_char_by_id_or_template 的回傳值主要是槽索引，也不加。
 

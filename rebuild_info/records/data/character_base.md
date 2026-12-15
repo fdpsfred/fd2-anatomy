@@ -54,14 +54,14 @@ typedef struct {
 | `CHARACTER_BASE_EQUIPPED_SLOTS` | 2 | `equipped_items` 的格數：+0x0C、+0x0D 兩個固定位移的讀取（0x11351、0x1135B）。沒有任何指令以它當立即數，只用在宣告 |
 | `CHARACTER_BASE_CARRIED_SLOTS` | 4 | `carried_items` 的格數，也是複製迴圈的上限（0x11374 `CMP EAX,0x4`、0x11377 JGE） |
 
-戰場路徑的分界 0x44（0x10D99 `CMP dword ptr [ESP+0x8],0x44`、0x10D9E JL）是 consts_char_id 定義的 `UNIT_ID_BASE`：角色編號有號小於它才查本表與成長表，從它起改查 `enemy_data` 表。這筆紀錄（I:00010d99:1）由 `enemy_data` 認領（該紀錄「## 決定」的 m:b:expr:INT_ADD+0x84 組），src/battle/btl_init.c 的 `< UNIT_ID_BASE` 已由它套用，本單位不再認領也不改那一行。
+戰場路徑的分界 0x44（0x10D99 `CMP dword ptr [ESP+0x8],0x44`、0x10D9E JL）是 consts_char_id 定義的 `UNIT_ID_BASE`：角色編號有號小於它才查本表與成長表，從它起改查 `enemy_data` 表。這筆紀錄（I:00010d99:1）由 `enemy_data` 認領（該紀錄「## 決定」的 m:b:expr:INT_ADD+0x84 組），src/battle/btl_init.c 的 `char_id >= UNIT_ID_BASE`（成立時走 `enemy_data` 分支，與 0x10D9E JL 跳往本表分支同義）已由它套用，本單位不再認領也不改那一行。
 
 ### 裁決
 
 - **+1 的名稱**：改名 `job_id`。兩個讀取點都把它原樣寫進 `runtime_char` +0x20（0x10E81-0x10E84、0x113B4-0x113B7），那個欄位已由 runtime_char 與 consts_job_id 定名 `job_id`、註明 `enum job_id`；來源欄位用同一個名稱與註明。表中的值有一個不在 `enum job_id` 的 0x00–0x1A 之內：第 0x1C 筆（達克塞）是 0x1C（表中 0x62042），見「交出的事項」。
 - **+8 是位元圖、不是法術編號**：4 byte 整段複製進 `spells_known_bitmap`（0x11399-0x113A3），沒有任何一處把個別 byte 當法術編號。表中第 0x0B 筆是 `00 40 40 00`、第 0x15 筆是 `00 C1 7C 00`（0x61EB1、0x61FA1 起的 4 byte），都是多個位元同時設定的位元圖。改名 `initial_spell_bitmap`。
 - **+0x0C 的 6 個 byte 拆成兩個欄位**：前 2 個與後 4 個的存取方式與意義都不同。前 2 個各以固定位移讀（0x11351、0x1135B），對應的背包格旗標固定寫 0x40（已裝備），不檢查空值；後 4 個以索引讀（0x1136B、0x11379），是 0xFF 時把該格標成空格（0x11383-0x11389、0x11365）。依「意義各異的 byte 區塊拆成具名欄位、同質元素保留成陣列」拆成 `equipped_items[2]` 與 `carried_items[4]`。表中 32 筆的 +0x0C、+0x0D 都不是 0xFF（read_memory 0x61DA1 起 768 byte 逐筆看過）。+0x0C 與 +0x0D 各是哪一類道具（武器、防具）asm 沒有區分，兩格都只是「已裝備」，所以不再細分成兩個具名欄位；「+0x0C 是武器、+0x0D 是防具」只是由表中的值推論（+0x0C 的值都小於 0x80、+0x0D 的值都在 0x80 以上），沒有 asm 依據，不寫進名稱與註解。
-- **`hp`、`mp`、`ap`、`dp`、`dx` 的號性**：十個讀取點全部是 `MOVZX r32,word ptr`（0x10E4E、0x10E5F、0x10E69、0x10E70、0x10E74、0x11301、0x11315、0x1131F、0x11327、0x1132F），維持 `uint16`。src/battle/btl_init.c 現在以 `*(int16 *)(pBase + 3)`、`*(int16 *)(pBase + 5)` 讀 `hp`、`mp`，與 asm 的零擴展不符，套用時改成直接讀 `uint16` 欄位；若關卡迫使套用者保留有號讀法（「套用」第 6 項的替代寫法（a）），這個不符交給 rest_battle_btl_init（見「交出的事項」）。
+- **`hp`、`mp`、`ap`、`dp`、`dx` 的號性**：十個讀取點全部是 `MOVZX r32,word ptr`（0x10E4E、0x10E5F、0x10E69、0x10E70、0x10E74、0x11301、0x11315、0x1131F、0x11327、0x1132F），維持 `uint16`。src/battle/btl_init.c 的兩個函式都以 `base->hp`、`base->mp` 直接讀 `uint16` 欄位，與 asm 的零擴展相符。
 - **`level` 的號性**：`MOVZX EDX,byte ptr [EBP+0x2]`（0x112EE），維持 `uint8`。
 - **`hp`／`mp` 與 `ap`／`dp`／`dx` 的基準等級不同**：HP、MP 乘的是「等級 − 1」（0x112FA `DEC EDX`、0x10E4A `DEC EBX`），AP、DP、DX 乘的是等級本身（0x113DD、0x113F5、0x11417 的 `IMUL EAX,[ESP+0x14]`；0x10E8B、0x10E9C、0x10EB2）。註解因此分別寫「等級 1 的值」與「等級 0 的值」。成長表各欄位的名稱屬 character_growth 單位，本紀錄的註解不引用它的欄位名。
 - **存取函式的回傳型別**：fd2_get_char_base_entry 回傳的位址在 2 個呼叫點都只依這個版面讀取，回傳型別改成 `const character_base *`，呼叫端改成以欄位名讀取（見「套用」）。

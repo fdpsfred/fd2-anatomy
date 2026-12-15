@@ -43,8 +43,8 @@ fd2_roll_stat_gain_and_show_message（0x1E529）的第 3 個參數在 0x1E599 `P
 
 ### 4. 肖像對話框文字區的行：新增 `PORTRAIT_DIALOG_TEXT_LAST_LINE`，起點用 `PIXEL_ADDR`
 
-- **0xA951F（I:0001e593:1）**：0x1E584-0x1E590 把行號（EDI，第 4 個參數）乘 0x17C0（19 × `SCREEN_PITCH`），0x1E593 `ADD EAX,0xa951f`，0x1E598 推入當 fd2_display_dialog_scene 的輸出位址。0xA951F = `SCREEN_BASE` + 119 × 0x140 + 95，與 param_fd2_display_dialog_scene_2.md 定的同一個畫面位址（肖像對話框文字區第 0 行），沿用它的寫法 `PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119)`。乘 0x17C0 的部分（stride_part，不是必要候選）不改。
-- **3（I:0001e562:1）**：0x1E562 `CMP EDI,0x3`／0x1E565 `JNZ`，相等時 0x1E567 `DEC EDI` 並 0x1E568 呼叫 0x16E24 fd2_scroll_portrait_dialog_text_up_one_line，再寫在第 2 行。捲動函式（0x16E24）把文字區上移 3 × 5 + 4 = 19 列（0x16E69-0x16EB5 每次上移 3 列做 5 次，0x16EBF-0x16F04 再上移 4 列），正好是一行（行距 `DIALOG_LINE_HEIGHT` 0x13）；移動的範圍是文字區起點以下 0x48 列加上每次清掉的第 0x48 列（0x16E96、0x16EA2 `LEA EAX,[ESI+0x5a00]`），容得下第 0～3 行（第 3 行從第 57 列起，16 列高的字到第 72 列）。第 3 行確實會被寫：fd2_process_xp_and_level_up_for_char 學會法術的訊息（0x1E3B4-0x1E3C3）以行號 EBP 直接算位址、不先捲動，而 EBP 在五次成長之後可以是 3（0x1E4CF `MOV EBP,EAX`）。所以文字區有 4 行，3 是最下面一行的行號；成長訊息遇到它就先捲動、寫在它的上一行。新增 `PORTRAIT_DIALOG_TEXT_LAST_LINE = 3`，加進 dialog.h 已有的 `enum portrait_dialog_text_geometry`。比較是相等比較（`JNZ`），號性不影響；`row_idx = 2` 是 `DEC EDI` 的結果，不是立即數，不改。
+- **0xA951F（I:0001e593:1）**：0x1E584-0x1E590 把行號（EDI，第 4 個參數）乘 0x17C0（19 × `SCREEN_PITCH`），0x1E593 `ADD EAX,0xa951f`，0x1E598 推入當 fd2_display_dialog_scene 的輸出位址。0xA951F = `SCREEN_BASE` + 119 × 0x140 + 95，與 param_fd2_display_dialog_scene_2.md 定的同一個畫面位址（肖像對話框文字區第 0 行），沿用它的寫法 `PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119)`。乘 0x17C0 的部分（stride_part，不是必要候選）在 src/ 寫成 `(uint32)row_idx * (DIALOG_LINE_HEIGHT * SCREEN_PITCH)`，即 19 列 × 列距。
+- **3（I:0001e562:1）**：0x1E562 `CMP EDI,0x3`／0x1E565 `JNZ`，相等時 0x1E567 `DEC EDI` 並 0x1E568 呼叫 0x16E24 fd2_scroll_portrait_dialog_text_up_one_line，再寫在第 2 行。捲動函式（0x16E24）把文字區上移 3 × 5 + 4 = 19 列（0x16E69-0x16EB5 每次上移 3 列做 5 次，0x16EBF-0x16F04 再上移 4 列），正好是一行（行距 `DIALOG_LINE_HEIGHT` 0x13）；移動的範圍是文字區起點以下 0x48 列加上每次清掉的第 0x48 列（0x16E96、0x16EA2 `LEA EAX,[ESI+0x5a00]`），容得下第 0～3 行（第 3 行從第 57 列起，16 列高的字到第 72 列）。第 3 行確實會被寫：fd2_process_xp_and_level_up_for_char 學會法術的訊息（0x1E3B4-0x1E3C3）以行號 EBP 直接算位址、不先捲動，而 EBP 在五次成長之後可以是 3（0x1E4CF `MOV EBP,EAX`）。所以文字區有 4 行，3 是最下面一行的行號；成長訊息遇到它就先捲動、寫在它的上一行。新增 `PORTRAIT_DIALOG_TEXT_LAST_LINE = 3`，加進 dialog.h 已有的 `enum portrait_dialog_text_geometry`。比較是相等比較（`JNZ`），號性不影響。改寫上一行的行號在原版是 0x1E567 `DEC EDI`（不是立即數）；src/（fd2_roll_stat_gain_and_show_message）寫成 `row_idx = PORTRAIT_DIALOG_TEXT_LAST_LINE - 1`，值同為 2（重建版編成 `MOV ESI,2`，行為相同）。
 
 ### 5. 保留字面：runtime_char 角色槽 0x30、0x33
 
@@ -57,7 +57,7 @@ fd2_chapter_event_handler_11__ch5_dialog_with_state 0x346D6 `PUSH 0x30`（第 1 
 - `chapter_turn_event.phase`（uint8，+2，0x1A84C MOVZX byte）加 `/* enum team */`；Ghidra 的 `/fd2/common/team` 已是 1 byte（`runtime_char.team` 等），`ghidra_apply.py` 把欄位改成它。
 - 四個 4 byte 參數（fd2_check_tile_event_post_action 第 3 個、fd2_count_active_chars_for_team_filter、fd2_tick_status_effects_and_show_messages、fd2_fire_chapter_turn_events_for_phase 的第 1 個）維持 `uint32`、不註明 enum（0x13A8F、0x1B627、0x1A8A3、0x1A850 都是 dword 的相等比較，號性無從區分）。
 - `GAME_TEXT_*_INCREASED` 以 `PUSH imm32` 傳入（0x1E452 等 10 處）；callee 原樣轉推（0x1E599）。
-- `PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119)` 展開成 `((SCREEN_BASE) + (119) * (SCREEN_PITCH) + (95))`，摺成 0xA951F，與 `(uint32)row_idx * 0x17C0` 相加，結果仍是 `ADD EAX,0xa951f`。
+- `PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119)` 展開成 `((SCREEN_BASE) + (119) * (SCREEN_PITCH) + (95))`，摺成 0xA951F，與 `(uint32)row_idx * (DIALOG_LINE_HEIGHT * SCREEN_PITCH)`（0x13 × 0x140 = 0x17C0，0x1E584-0x1E590）相加，結果仍是 `ADD EAX,0xa951f`。
 - 本單位沒有全域、沒有 Ghidra 資料項目，所以沒有「全域型別」一節。
 
 ## 後續事項

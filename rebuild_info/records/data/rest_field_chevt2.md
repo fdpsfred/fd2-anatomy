@@ -15,15 +15,15 @@
   - 第 23 章的基準回合 0xE：0x352EC `MOV AL,[0x53BEF]`、0x352F1 `SUB AL,0xe`、0x352F3 `ADD AL,AL`、0x352F8 推入成為 0x352FD `CALL 0x35822` 的出場群組；0x3530A 同樣減 0xE、0x3530E `INC AL`，0x35313 推入後落入 0x35318 的 CALL。兩處是同一個基準回合，只在這個函式。
   - 格事件旗標第 0x10 項在不同章節有不同意義，比較或寫入的值都是該章劇情的數：第 27 章是擊倒計數（0x358F9 讀出，0x358FD `CMP EAX,0x1`、0x3595D `CMP EAX,0x2`，相等時 0x35918、0x35979 把同一個 EAX 當對話段落推入）；第 29 章是出場群組值（0x35D4D `MOV byte ptr [EAX+0x10],0x4`，0x35C41 讀出、0x35C45 推入 0x35C4A `CALL 0x35822`，0x35C5B `CMP EAX,0x7`／0x35C5E `JZ` 在群組 7 不再排定下一回合）；第 30 章是階段值（0x35FC8 `ADD EAX,0x2` 得到對話段落，0x35FFD、0x3602F `MOV EDX,0x18`／`SUB EDX,EAX` 得到角色槽，0x36016 `CMP EAX,0x4`／0x36019 `JZ 0x36078` 走最後階段，0x3604F `ADD EAX,0x19`、0x3606A `ADD EAX,0x1A` 得到兩名同行角色的角色槽）。
   - 第 29 章大事件的預備階段終值：0x35D74 `MOVZX EBX,byte ptr [EBX+0x11]`、0x35D78 `CMP EBX,0x4`、0x35D7B `JZ 0x35DA5`。
-  - 對話段落迴圈：0x35E18 `MOV byte ptr [ESP],0x3` 初值，0x35E4C 讀出、0x35E50 `CMP EBX,0x6`／0x35E53 `JLE`，0x35E3A `PUSH EBX` 當 `fd2_display_dialog_scene` 的段落編號；src/ 寫成 `page = 3; page < 7`，`fd2_display_dialog_scene` 的段落編號在 src/ 一律寫字面。
+  - 對話段落迴圈：0x35E18 `MOV byte ptr [ESP],0x3` 初值，0x35E4C 讀出、0x35E50 `CMP EBX,0x6`／0x35E53 `JLE`，0x35E3A `PUSH EBX` 當 `fd2_display_dialog_scene` 的段落編號；src/ 寫成 `page = 3; page <= 6`（照原版的 `CMP EBX,0x6`／`JLE`），`fd2_display_dialog_scene` 的段落編號在 src/ 一律寫字面。
   - 迴圈上限：0x3562D `MOVZX EAX,BL`、0x35630 `CMP EAX,0x5`／0x35633 `JL`，迴圈本體 0x35627 把格事件旗標第 i 項設成 1，i 是格事件編號，不是道具 ID 表的索引（表以 0x355AF 讀到的地形類別為索引），所以不寫成道具表的長度；5 是第 26 章可拾取格的格事件數。0x357C8 `CMP EBX,0x3B`／0x357CB `JL`，EBX 是 0x357B3 推入 `fd2_blit_indexed_sprite` 的精靈索引，0x3B 是 FDOTHER.DAT 資源 0x2D（`FDOTHER_WARD_JOIN_ANIM`）的畫格數，只用在這個迴圈。
   - 候選角色槽數 3：0x35F19 `MOV ECX,0x3`／0x35F23 `IDIV ECX`、0x35F3E `MOV EBX,0x3`／0x35F48 `IDIV EBX`，餘數加上 0x35F12 讀出的旗標第 0x15 項；與 0x35DDB `SUB AL,0x3` 是同一個數，`runtime_char` 已對 0x35DDB 決定保留字面，本單位三處一致保留字面。
 
 ## 型別、長度、邊界與依據
 
 - 不新增型別。`INVENTORY_SLOT_COUNT`（common.h，`enum` 常數，值 8）與 `GAME_TEXT_ITEM_NAME_BASE`（dialog.h，值 0xB5）都已存在，chevt2.c 經 `fd2.h` 看得到。
-- `usable_slots` 是 `int`，`== INVENTORY_SLOT_COUNT` 是相等比較，`CMP EAX,0x8`／`JNZ` 不變；`(uint32)item_id_table[tile_attr] + GAME_TEXT_ITEM_NAME_BASE` 仍是 32 位元加法 `ADD EAX,0xb5`。預期 FD2.EXE identical。
-- 保留字面的 21 筆不改程式碼；其中 0x35E50 的值是 6，src/ 以 `page < 7` 寫同一個上限（有號 `JLE 6`），`## 個別決定` 的寫法照 src/ 的字面 7。
+- `fd2_count_occupied_inventory_slots(char_idx) == INVENTORY_SLOT_COUNT`：回傳 `int`，相等比較，`CMP EAX,0x8`／`JNZ` 不變；`(uint32)item_ids[tile_event] + GAME_TEXT_ITEM_NAME_BASE` 仍是 32 位元加法 `ADD EAX,0xb5`。預期 FD2.EXE identical。
+- 保留字面的 21 筆不改程式碼；其中 0x35E50 的值是 6，src/ 以 `page <= 6` 寫同一個上限（有號 `JLE`）。
 - 本單位沒有全域，「## 全域型別」一節省略。
 
 ## 後續事項

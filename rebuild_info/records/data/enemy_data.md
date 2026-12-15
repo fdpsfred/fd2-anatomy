@@ -54,7 +54,7 @@ table.h 的 `#define ENEMY_DATA_COUNT 68` 改成 enum 常數（`enum enemy_data_
 - +2 是 16 位元欄位：唯一的讀取是 `MOVZX EDX,word ptr [EAX+2]`（0x10DB4），零擴展，宣告成 uint16；表中的值最大 500（索引 0x3C–0x3F），1 byte 放不下。
 - 其餘欄位都以 byte 讀取：乘等級的五處是 MOVZX（0x10DC3、0x10DE1、0x10DF5、0x10E09，以及 +9 的 0x1C8BC、0x1F00C、0x2A243），原樣複製的三處是 `MOV r8,[…]`（0x10DD2、0x10DDB、0x10E1D），全部宣告成 uint8。
 - 表是唯讀的：0x61AF9 只有 0x4E50C 的 LEA 一個引用，四個呼叫者對回傳位址只有讀取；回傳型別用 `const enemy_data *`。
-- 0x44 的號性：三處比較都是有號的 `JL`（0x10D9E、0x1EFE2、0x2A219）。battle.c 的兩處沿用 `consts_char_id` 的寫法 `> (int)UNIT_ID_BASE - 1`、`- (int)UNIT_ID_BASE`（編譯期摺成 0x43／0x44，比較的型別不變）；btl_init.c 現有的寫法是 `(uint32)record_char_id < 0x44`，左邊已是 uint32，直接寫 `< UNIT_ID_BASE`，比較的型別同樣不變。src/ 的比較寫法與 asm 的差異交給逐函式改寫（見「交出的事項」）。
+- 0x44 的號性：三處比較都是有號的 `JL`（0x10D9E、0x1EFE2、0x2A219）。src/ 三處都寫成 `>= UNIT_ID_BASE`、索引寫成 `- UNIT_ID_BASE`：battle.c 的兩處（0x1EFE2、0x2A219）左邊是 uint8 的 `form_id`，提升成 int；btl_init.c（0x10D9E）左邊是 int 的 `char_id`。enum 常數是 int，三處都是有號比較，與 asm 的 `CMP …,0x44`／`JL` 相同，不必轉型。
 - `job_id` 的值域：表中出現 0x01–0x08、0x0A–0x10、0x13、0x16、0x19–0x1C。其中 0x1B（索引 0x41–0x43，單位 0x85–0x87）與 0x1C（索引 0x35，單位 0x79）超出 `enum job_id` 的 0x00–0x1A；欄位仍註明 `/* enum job_id */`（它寫入的 `runtime_char.job_id` 就是這樣註明的），列舉缺的兩個值交給 `consts_job_id`（見「交出的事項」）。
 - Ghidra：struct `enemy_data` 已在 `/fd2/table`（10 byte，欄位名與 src/ 現況相同），由腳本依 header 就地改成新的欄位名，`job_id` 欄位改成 1 byte 的 enum `job_id` 型別；新 enum `enemy_data_count` 建在 `/fd2/table`。
 

@@ -13,7 +13,7 @@ I:000131cc:1	named_const	`WALK_STEP_FRAME_COUNT`	00012ffe,000131c3-000131cc,0001
 S:000131de:R	local_var	框架 −0x18 的區域變數：移動前的 pos_y（src 的 pos_y）	000131de,000131e2	agent	ESP 為入口 −0x1C，[ESP+0x4] 即 −0x18；讀回後減去視窗原點 Y（0x53AAD）	
 I:000131e8:1	named_const	`BATTLE_CURSOR_SCROLL_MARGIN`	000131de-000131eb	agent	畫面幾何：差值 ≥ 2 時 JGE 到 0x13205 只移動畫面游標；小於 2 時再檢查視窗是否已在地圖上緣 【中性寫法】視窗上緣捲動門檻 2：pos_y − 視窗原點 Y 有號小於 2 才捲動（視窗上緣留 2 列）；src/ 寫成字面值 2，沒有具名常數	
 I:000131ed:1	plain_value	與 0 比較：視窗原點 Y 為 0 表示已在地圖上緣	000131ed,000131f4	agent	0 的比較：等於 0 時不捲動，JZ 到 0x13205 只移動畫面游標	
-I:000131f6:1	named_const	`-WALK_STEP_PIXELS_PER_FRAME * WORK_AREA_PITCH`	000131f6,00013241,00013296	agent	畫面幾何：EBP 每畫格加到 blit 來源位移 EDI 與 0x53AF5；6 個畫格共 −24 像素列，正好一列圖塊 【中性寫法】每畫格垂直捲動的 byte 位移 −0x720（4 像素列 × 列距 0x1C8）；src/ 寫成字面值 0xFFFFF8E0，沒有具名常數	
+I:000131f6:1	named_const	`-(WALK_STEP_PIXELS_PER_FRAME * WORK_AREA_PITCH)`	000131f6,00013241,00013296	agent	畫面幾何：EBP 每畫格加到 blit 來源位移 EDI 與 0x53AF5；6 個畫格共 −24 像素列，正好一列圖塊 【中性寫法】每畫格垂直捲動的 byte 位移 −0x720（4 像素列 × 列距 0x1C8）；src/ 寫成字面值 0xFFFFF8E0，沒有具名常數	
 I:000131fb:1	plain_value	視窗捲動一格的步長 −1	000131fb,0001329c-000132a0,00013300-00013304	agent	寫入框架 −0x14；每畫格加到 0x53B0B、結束時加到視窗原點 Y（0x53AAD），都是 −1	
 S:000131fb:W	local_var	框架 −0x14 的區域變數：視窗捲動格數（src 的 view_shift）	000131fb,0001329c,00013300	agent	ESP 為入口 −0x1C，[ESP+0x8] 即 −0x14；需要捲動的路徑覆寫為 −1	
 I:0001320b:1	plain_value	畫格計數器初值 1	0001320b,00013274,0001328b-0001328e	agent	迴圈從畫格 1 開始，計數值同時寫入 +0x04 行走相位	

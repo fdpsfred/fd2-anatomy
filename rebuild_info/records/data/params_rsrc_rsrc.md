@@ -49,7 +49,7 @@ ANI.DAT 9 筆的內容互不相同（以 fd2_game_files/ANI.DAT 的位移表切�
 
 ### 章號：沿用 enum chapter_id，補 CH30_ENDING_MAP
 
-- **0xD（I:00010ae1:1）**：0x10AE1 `CMP dword ptr [ESP+0x1C],0xD`（第 1 個參數 `chapter_id`）、0x10AE6 `JGE`：章號小於 0xD（CH01～CH13）、而且 0x10AE8 `CMP EBP,0x6` 欄位索引是 6、0x10AED-0x10AF4 名冊這筆的 +8 角色編號不是 2 時，0x10B06-0x10B13 把這一格清成死亡。0xD 是 `CH14`：src/ 寫成 `(int)chapter_id < (int)CH14`，與 src/field/chtrans.c 的 `(int)CH28`、src/ui_menu/promote.c 的 `(int)CH27` 同一寫法；常數的 `(int)` 不影響指令（src_conventions.md「enum 常數在兩種用法要寫成 `(int)常數`」）。
+- **0xD（I:00010ae1:1）**：0x10AE1 `CMP dword ptr [ESP+0x1C],0xD`（第 1 個參數 `chapter_id`）、0x10AE6 `JGE`：章號小於 0xD（CH01～CH13）、而且 0x10AE8 `CMP EBP,0x6` 欄位索引是 6、0x10AED-0x10AF4 名冊這筆的 +8 角色編號不是 2 時，0x10B06-0x10B13 把這一格清成死亡。0xD 是 `CH14`：src/ 寫成 `(int)chapter_id < (int)CH14`，與 src/field/chtrans.c 的 `(int)CH28` 同一寫法；左邊是有號數，常數的 `(int)` 不影響指令（src_conventions.md「enum 常數在三種用法要寫成 `(int)常數`」）。
 - **0x1E（I:0002c435:0）**：0x2C435 `PUSH 0x1E`、0x2C437 `CALL 0x1088D`，是 fd2_play_final_chapter_30_ending 載入的章號。另一個呼叫者 fd2_chapter_30_end 在 0x25855 `INC dword ptr [0x53C03]`（目前章號，CH30 加 1）之後 0x2586A 推入目前章號呼叫同一函式（0x25870），所以 0x1E 是 CH30 之後的結局地圖（FDFIELD.DAT 資源 0x5A～0x5C、FDTXT.DAT 資源 0x1F），不是第 31 章。`enum chapter_id` 已有同類的 `CH01_PROLOGUE_MAP_A`／`_B`（0x20、0x1F），補 `CH30_ENDING_MAP = 0x1E`；fd2_load_chapter_battle_data 的 `chapter_id` 參數加 `/* enum chapter_id */`（Ghidra 中 `chapter_id` 4 byte）。
 
 ## 型別、長度、邊界與依據

@@ -19,13 +19,13 @@
 
 **6. 角色狀態畫面下方面板的滑動畫格（新增 `enum status_lower_panel_slide`，ui_menu.h）。** `fd2_open_char_status_screen`（0x17AED）有法術時把下方寬面板滑下（EBX 0～6：0x17B36 `XOR EBX,EBX`、0x17BB5 `CMP EBX,0x6`／0x17BB8 `JLE`），畫上法術清單後再滑上（0x17C5E `MOV EBX,0x6`，0x17CE0 `TEST EBX,EBX`／0x17CE2 `JGE`）；兩個迴圈是同一段 7 格。`STATUS_LOWER_PANEL_SLIDE_FRAME_COUNT = 7`；滑下條件寫 `< STATUS_LOWER_PANEL_SLIDE_FRAME_COUNT`，滑上初值寫 `STATUS_LOWER_PANEL_SLIDE_FRAME_COUNT - 1`。每格的列位移 0x10（0x17B8D、0x17CB8 `SHL EAX,0x4`）與停住的列 0x5E（0x17B90、0x17CBB `ADD EAX,0x5e`）保留字面：與已審核的 params_anim_aniwalk 對 `fd2_render_status_screen_slide_frame` 同一個公式（0x1849B、0x1849E）的決定一致，0x5E 也是 `PIXEL_ADDR(0, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x5E)`（0x17C2A）中保留的畫面座標。
 
-**7. 狀態畫面滑入／滑出：沿用 anim.h `STATUS_SLIDE_FRAME_COUNT`（rest_spell_spellsel 定義，已在 HEAD）。** 滑入初值 0x17EA3 `MOV EBX,0xb` 與第一格的音效判斷 0x17ECA `CMP EBX,0xb` 寫 `STATUS_SLIDE_FRAME_COUNT - 1`；滑出迴圈 0x17D0E（`JG`）、0x1B98A、0x1C0F9（`JLE`）的 `CMP EBX,0xb` 是 src/ 的 `< 0xc`，寫 `(int)STATUS_SLIDE_FRAME_COUNT`。
+**7. 狀態畫面滑入／滑出：沿用 anim.h `STATUS_SLIDE_FRAME_COUNT`（rest_spell_spellsel 定義，已在 HEAD）。** 滑入初值 0x17EA3 `MOV EBX,0xb` 與第一格的音效判斷 0x17ECA `CMP EBX,0xb` 寫 `STATUS_SLIDE_FRAME_COUNT - 1`；滑出迴圈 0x17D0E（`JG`）、0x1B98A 的 `CMP EBX,0xb` 是 src/ 的 `< 0xc`，寫 `(int)STATUS_SLIDE_FRAME_COUNT`；0x1C0F9（`CMP EBX,0xb`／有號 `JLE`）寫 `frame <= (int)STATUS_SLIDE_FRAME_COUNT - 1`。
 
 **8. 對話框列帶滑出：沿用 dialog.h `enum dialog_slide_out` 與 `DIALOG_FRAME_BOTTOM_ROW`（rest_dialog_dialog 定義，已在 HEAD）。** `fd2_close_battle_dialog_with_slide_out`（0x196CB）的 0x196D6 `MOV EBX,0x1`、0x196E9 `IMUL EAX,EBX,0xd`、0x196EC `ADD EAX,0x70`、0x196F9 `CMP EBX,0x6`／`JL` 與 `fd2_close_intro_dialog_with_slide_out` 逐條相同（dialog.c 第 1198～1199 行），寫法照抄。
 
 **9. 背包格數：沿用 common.h `INVENTORY_SLOT_COUNT`。** 五個迴圈的 `CMP reg,0x8`／`JGE`（0x1BBB2、0x2F030、0x1B8CE、0x1C178、0x1BA1F）都從 0 起逐格掃 `runtime_char.inventory`（+0xA，每格 2 byte），寫 `(int)INVENTORY_SLOT_COUNT`。
 
-**10. 背包格每欄 4 格：保留字面 4 與 3。** 0x1BAD7 `CMP [cursor],0x4`／`JL`、0x1BAF8 `SUB [cursor],0x4`、0x1BB08 `CMP [cursor],0x3`／`JG`、0x1BB15 `SUB EBX,0x4`、0x1BB34 `ADD [cursor],0x4` 都是 `fd2_render_inventory_item_grid` 2 欄 × 4 列版面（0x18703-0x1870F 的除以 4、0x1872B `AND EDI,0x3`）的欄高。已審核的 rest_gfx_rndstat 對同一個版面的除數 4、遮罩 3、欄寬與列高全部保留字面（該紀錄設計第 35 行），本單位一致保留，不讓同一個版面有兩套寫法。兩個比較在 src/ 與 asm 的字面對調：第 897 行 `3 < x` 編成 0x1BAD7 `CMP x,0x4`／`JL`（跳過的條件 `x < 4`），第 904 行 `x < 4` 編成 0x1BB08 `CMP x,0x3`／`JG`（跳過的條件 `x > 3`），所以 I:0001bad7:1 的保留寫法是 `3`、I:0001bb08:1 的是 `4`（個別決定），src/ 兩行都不動。
+**10. 背包格每欄 4 格：保留字面 4 與 3。** 0x1BAD7 `CMP [cursor],0x4`／`JL`、0x1BAF8 `SUB [cursor],0x4`、0x1BB08 `CMP [cursor],0x3`／`JG`、0x1BB15 `SUB EBX,0x4`、0x1BB34 `ADD [cursor],0x4` 都是 `fd2_render_inventory_item_grid` 2 欄 × 4 列版面（0x18703-0x1870F 的除以 4、0x1872B `AND EDI,0x3`）的欄高。已審核的 rest_gfx_rndstat 對同一個版面的除數 4、遮罩 3、欄寬與列高全部保留字面（該紀錄設計第 35 行），本單位一致保留，不讓同一個版面有兩套寫法。兩個比較在 src/ 寫成與 asm 相同的字面：游標 `data_fd2_ui_menu_cursor_idx` 是 `int32`，`data_fd2_ui_menu_cursor_idx >= 4` 編成 0x1BAD7 `CMP x,0x4`／`JL`（跳過的條件 `x < 4`，有號），`data_fd2_ui_menu_cursor_idx <= 3` 編成 0x1BB08 `CMP x,0x3`／`JG`（跳過的條件 `x > 3`，有號），所以 I:0001bad7:1 的保留寫法是 `4`、I:0001bb08:1 的是 `3`（個別決定）。
 
 **11. 掃描碼：沿用 input.h `enum bios_scancode`（編排者定案）。** 0x1BA3D `0x48` `SCANCODE_UP`、0x1BA86 `0x50` `SCANCODE_DOWN`、0x1BAD2 `0x4b` `SCANCODE_LEFT`、0x1BB03 `0x4d` `SCANCODE_RIGHT`、0x1BB3F `0x1c` `SCANCODE_ENTER`、0x1BB44 `0x39` `SCANCODE_SPACE`、0x1BB78 `0x1` `SCANCODE_ESC`，都是與 `fd2_wait_for_input_dialog_with_blink`（0x1BA32）回傳值的相等比較，不需轉型。
 
@@ -40,7 +40,7 @@
 ## 型別、長度、邊界與依據
 
 - 四個新 enum 都有負值成員或只有小正值；`inventory_select_result`、`item_menu_result`、`inventory_add_result` 有 −1 成員。與 `uint32` 變數比較時轉成 `(uint32)`，指令不變（`CMP reg,-0x1` 與 `CMP reg,0xffffffff` 是同一個立即數）。
-- `party_overview_slide_frame`、`status_lower_panel_slide` 的常數在有號大小比較中寫成 `(int)常數`，這個 `(int)` 不影響指令（`src_conventions.md`「enum 常數在兩種用法要寫成 `(int)常數`」）；初值 `X - 1` 指定給 `int` 變數不必轉型（0x1B38E、0x17C5E 都是 `MOV EBX,imm`）。
+- `party_overview_slide_frame`、`status_lower_panel_slide` 的常數在有號大小比較中寫成 `(int)常數`，這個 `(int)` 不影響指令（`src_conventions.md`「enum 常數在三種用法要寫成 `(int)常數`」）；初值 `X - 1` 指定給 `int` 變數不必轉型（0x1B38E、0x17C5E 都是 `MOV EBX,imm`）。
 - 回傳註明 `int /* enum ... */` 的三個函式（`fd2_inventory_grid_input_step`、`fd2_item_command_menu_dispatch`、`fd2_add_item_to_inventory`）回傳值都在 EAX 的完整 32 bit 中被比較（0x1B964 `MOV ESI,EAX`／`TEST EAX,EAX`、0x19062 `CMP EAX,-0x1`、0x1C261 `CMP EAX,-0x1`），所以 Ghidra 的 enum 取 4 byte。這三個 enum 都是新建，`ghidra_apply.py` 依註明的 `int` 建成 4 byte。
 - `fd2_find_inventory_slot_with_item` 的回傳大多是格索引，不註明 enum；`enum inventory_slot_search` 沒有被註明，新建時取最小大小（1 byte，放得下 −1）。`party_overview_slide_frame`（0xC）、`status_lower_panel_slide`（7）同樣新建為 1 byte。
 - `equip_preview_stats`：定義與斷言以 `#pragma pack(1)`／`#pragma pack()` 包住（src_conventions.md「header 組織」，寫法照 anim.h；建置旗標是 -zp4，四個 `int32` 欄位在 pack(1) 下版面不變，ghidra_align 也只計算 pack(1) 區段內的版面）；大小 0x10，`ap` +0x0、`dp` +0x4、`hit` +0x8、`evade` +0xC，依據 0x2F098、0x2F09A、0x2F0A1、0x2F0A8；四個欄位都是 `int32`：值是 `int16` 加成的有號累加（0x2F086 `MOVSX EAX,word ptr [EAX+0x7]` 等），寫入時不截短，呼叫者以 `(int32)` 傳給 `fd2_pick_stat_compare_color` 做有號比較。
@@ -236,7 +236,7 @@ ASSERT_SIZE(equip_preview_stats, 0x10);
 | ret:fd2_add_item_to_inventory | 0xffffffff | 4 | INVENTORY_ADD_FULL | 0001bbb5, 0001bbd5, 0001c261, 0001bf3b, 0001acd4 | 背包 8 格都有道具時的回傳值與呼叫者的比較 |
 | ret:fd2_find_inventory_slot_with_item | 0xffffffff | 4 | INVENTORY_SLOT_NOT_FOUND | 00031883, 0003188c, 000318a3, 000241c5, 00024211, 00035705 | 背包中找不到道具的回傳值與呼叫者的比較 |
 | ret:fd2_wait_for_action_target_input | 0xffffffff | 4 | TARGET_RESULT_CANCELLED | 0001bd5c, 0001bdde, 0001bde3, 0001bdfa, 0001bdfc, 0001bee0, 0001bf15 | 目標選取按 Esc 取消（rest_input_input 定義） |
-| m:g:data_fd2_ui_menu_cursor_idx | 0x4 | 3 | 4 | 0001baf8, 0001bb34, 0001872b | 背包格每欄 4 格（第 900 行 `- 4`、第 908 行 `+ 4`），與 rest_gfx_rndstat 對同一版面保留字面一致；本組 3 名成員中 I:0001bad7:1 在 src/ 寫成比較字面 3，列在個別決定（筆數照 groups.tsv 的成員數，unit.py 以成員總數核對） |
+| m:g:data_fd2_ui_menu_cursor_idx | 0x4 | 3 | 4 | 0001baf8, 0001bb34, 0001872b | 背包格每欄 4 格（fd2_inventory_grid_input_step 0x1BAF8 的 `-= 4`、0x1BB34 的 `+= 4`），與 rest_gfx_rndstat 對同一版面保留字面一致；本組 3 名成員中 I:0001bad7:1 是比較 `data_fd2_ui_menu_cursor_idx >= 4`，列在個別決定（筆數照 groups.tsv 的成員數，unit.py 以成員總數核對） |
 | ret:fd2_inventory_grid_input_step | 0xffffffff | 3 | INVENTORY_SELECT_CANCELLED | 0001bb78, 0001bb7d, 0001b9d1, 0001c044 | 背包格選取按 Esc 取消 |
 | local:fd2_open_status_screen_with_slide_in:frame_iter | 0xb | 2 | STATUS_SLIDE_FRAME_COUNT - 1 | 00017ea3, 00017ec6, 00017eca | 狀態畫面滑入的起始畫格 |
 | local:fd2_add_item_to_inventory:slot_iter | 0x8 | 1 | INVENTORY_SLOT_COUNT | 0001bbad, 0001bbb2, 0001bbb5 | 背包格數，有號比較寫成 (int)INVENTORY_SLOT_COUNT |
@@ -246,7 +246,7 @@ ASSERT_SIZE(equip_preview_stats, 0x10);
 | local:fd2_compute_equipped_stats_with_item_preview:slot_iter | 0x8 | 1 | INVENTORY_SLOT_COUNT | 0002f02b, 0002f030, 0002f033 | 背包格數 |
 | local:fd2_count_occupied_inventory_slots:slot_iter | 0x8 | 1 | INVENTORY_SLOT_COUNT | 0001b8c9, 0001b8ce, 0001b8d1 | 背包格數 |
 | local:fd2_equip_item_in_slot:scan_iter | 0x8 | 1 | INVENTORY_SLOT_COUNT | 0001c173, 0001c178, 0001c17b | 背包格數 |
-| local:fd2_equip_unequip_inventory_menu:frame_idx | 0xb | 1 | STATUS_SLIDE_FRAME_COUNT | 0001c0d9, 0001c0f9, 0001c0fc | 狀態畫面滑出迴圈 `< STATUS_SLIDE_FRAME_COUNT` |
+| local:fd2_equip_unequip_inventory_menu:frame_idx | 0xb | 1 | STATUS_SLIDE_FRAME_COUNT - 1 | 0001c0d9, 0001c0f9, 0001c0fc | 狀態畫面滑出迴圈 `frame <= (int)STATUS_SLIDE_FRAME_COUNT - 1`（`CMP EBX,0xb`／有號 `JLE`） |
 | local:fd2_inventory_grid_input_step:active_count | 0x4 | 1 | 4 | 0001bb15, 0001bb18, 0001bb1e | 背包格每欄 4 格，保留字面（設計第 10 項） |
 | local:fd2_inventory_grid_input_step:saved_iter | 0x8 | 1 | INVENTORY_SLOT_COUNT | 0001ba1a, 0001ba1f, 0001ba22 | 背包格數 |
 | local:fd2_inventory_selection_modal_dispatch:outro_iter | 0xb | 1 | STATUS_SLIDE_FRAME_COUNT | 0001b96a, 0001b98a, 0001b98d | 狀態畫面滑出迴圈 `< STATUS_SLIDE_FRAME_COUNT` |
@@ -285,8 +285,8 @@ ASSERT_SIZE(equip_preview_stats, 0x10);
 | I:0001bbce:1 | INVENTORY_ADD_DONE | 0x1BBCE `MOV EAX,0x1`：放入成功的回傳值；本設計把第 171 行的字面換成名稱 |
 | I:00019062:1 | ITEM_MENU_CANCELLED | 0x19062 `CMP EAX,-0x1`／0x19065 `JZ 0x18fac`：rest_ui_menu_menu 退回，callee 的結果碼 |
 | I:00019241:1 | INVENTORY_ADD_FULL | 0x19239 `CALL 0x1bb8c` 後 0x19241 `CMP EAX,-0x1`：rest_ui_menu_menufld 退回，背包已滿 |
-| I:0001bad7:1 | 3 | 背包格每欄 4 格，保留字面：src/ 第 897 行 `3 < (uint32)data_fd2_ui_menu_cursor_idx`（游標在第二欄才能往左）就是 asm 0x1BAD7 `CMP [0x53c57],0x4`／0x1BADE `JL` 的 `x >= 4`，編譯器把比較字面 3 換成立即數 4；src/ 第 897 行不動 |
-| I:0001bb08:1 | 4 | 背包格每欄 4 格，保留字面：src/ 第 904 行 `(uint32)data_fd2_ui_menu_cursor_idx < 4`（游標在第一欄才能往右）就是 asm 0x1BB08 `CMP [0x53c57],0x3`／0x1BB0F `JG` 的 `x <= 3`，編譯器把比較字面 4 換成立即數 3；src/ 第 904 行不動 |
+| I:0001bad7:1 | 4 | 背包格每欄 4 格，保留字面：`data_fd2_ui_menu_cursor_idx >= 4`（游標在第二欄才能往左）是 asm 0x1BAD7 `CMP [0x53c57],0x4`／0x1BADE `JL`（有號，游標是 `int32`） |
+| I:0001bb08:1 | 3 | 背包格每欄 4 格，保留字面：`data_fd2_ui_menu_cursor_idx <= 3`（游標在第一欄才能往右）是 asm 0x1BB08 `CMP [0x53c57],0x3`／0x1BB0F `JG`（有號，游標是 `int32`） |
 
 ## 紀錄對應
 
@@ -316,12 +316,12 @@ ASSERT_SIZE(equip_preview_stats, 0x10);
 | I:0001ba3d:1 | SCANCODE_UP | 掃描碼 ↑ |
 | I:0001ba86:1 | SCANCODE_DOWN | 掃描碼 ↓ |
 | I:0001bad2:1 | SCANCODE_LEFT | 掃描碼 ← |
-| I:0001bad7:1 | 3 | 背包格每欄 4 格，保留字面：src/ 第 897 行 `3 < (uint32)data_fd2_ui_menu_cursor_idx`（游標在第二欄才能往左）就是 asm 0x1BAD7 `CMP [0x53c57],0x4`／0x1BADE `JL` 的 `x >= 4`，編譯器把比較字面 3 換成立即數 4；src/ 第 897 行不動 |
-| I:0001baf8:1 | 4 | 背包格每欄 4 格（第 900 行 `- 4`、第 908 行 `+ 4`），與 rest_gfx_rndstat 對同一版面保留字面一致；本組 3 名成員中 I:0001bad7:1 在 src/ 寫成比較字面 3，列在個別決定（筆數照 groups.tsv 的成員數，unit.py 以成員總數核對） |
+| I:0001bad7:1 | 4 | 背包格每欄 4 格，保留字面：`data_fd2_ui_menu_cursor_idx >= 4`（游標在第二欄才能往左）是 asm 0x1BAD7 `CMP [0x53c57],0x4`／0x1BADE `JL`（有號，游標是 `int32`） |
+| I:0001baf8:1 | 4 | 背包格每欄 4 格（fd2_inventory_grid_input_step 0x1BAF8 的 `-= 4`、0x1BB34 的 `+= 4`），與 rest_gfx_rndstat 對同一版面保留字面一致；本組 3 名成員中 I:0001bad7:1 是比較 `data_fd2_ui_menu_cursor_idx >= 4`，列在個別決定（筆數照 groups.tsv 的成員數，unit.py 以成員總數核對） |
 | I:0001bb03:1 | SCANCODE_RIGHT | 掃描碼 → |
-| I:0001bb08:1 | 4 | 背包格每欄 4 格，保留字面：src/ 第 904 行 `(uint32)data_fd2_ui_menu_cursor_idx < 4`（游標在第一欄才能往右）就是 asm 0x1BB08 `CMP [0x53c57],0x3`／0x1BB0F `JG` 的 `x <= 3`，編譯器把比較字面 4 換成立即數 3；src/ 第 904 行不動 |
+| I:0001bb08:1 | 3 | 背包格每欄 4 格，保留字面：`data_fd2_ui_menu_cursor_idx <= 3`（游標在第一欄才能往右）是 asm 0x1BB08 `CMP [0x53c57],0x3`／0x1BB0F `JG`（有號，游標是 `int32`） |
 | I:0001bb15:1 | 4 | 背包格每欄 4 格，保留字面（設計第 10 項） |
-| I:0001bb34:1 | 4 | 背包格每欄 4 格（第 900 行 `- 4`、第 908 行 `+ 4`），與 rest_gfx_rndstat 對同一版面保留字面一致；本組 3 名成員中 I:0001bad7:1 在 src/ 寫成比較字面 3，列在個別決定（筆數照 groups.tsv 的成員數，unit.py 以成員總數核對） |
+| I:0001bb34:1 | 4 | 背包格每欄 4 格（fd2_inventory_grid_input_step 0x1BAF8 的 `-= 4`、0x1BB34 的 `+= 4`），與 rest_gfx_rndstat 對同一版面保留字面一致；本組 3 名成員中 I:0001bad7:1 是比較 `data_fd2_ui_menu_cursor_idx >= 4`，列在個別決定（筆數照 groups.tsv 的成員數，unit.py 以成員總數核對） |
 | I:0001bb3f:1 | SCANCODE_ENTER | 掃描碼 Enter |
 | I:0001bb44:1 | SCANCODE_SPACE | 掃描碼空白鍵 |
 | I:0001bb50:1 | INVENTORY_SELECT_CONFIRMED | 確認鍵選定 |
@@ -340,7 +340,7 @@ ASSERT_SIZE(equip_preview_stats, 0x10);
 | I:0001bf15:1 | TARGET_RESULT_CANCELLED | 目標選取按 Esc 取消（rest_input_input 定義） |
 | I:0001bf3b:1 | INVENTORY_ADD_FULL | 背包 8 格都有道具時的回傳值與呼叫者的比較 |
 | I:0001c044:1 | INVENTORY_SELECT_CANCELLED | 背包格選取按 Esc 取消 |
-| I:0001c0f9:1 | STATUS_SLIDE_FRAME_COUNT | 狀態畫面滑出迴圈 `< STATUS_SLIDE_FRAME_COUNT` |
+| I:0001c0f9:1 | STATUS_SLIDE_FRAME_COUNT - 1 | 狀態畫面滑出迴圈 `frame <= (int)STATUS_SLIDE_FRAME_COUNT - 1`（`CMP EBX,0xb`／有號 `JLE`） |
 | I:0001c178:1 | INVENTORY_SLOT_COUNT | 背包格數 |
 | I:0001c261:1 | INVENTORY_ADD_FULL | 背包 8 格都有道具時的回傳值與呼叫者的比較 |
 | I:000241c5:1 | INVENTORY_SLOT_NOT_FOUND | 背包中找不到道具的回傳值與呼叫者的比較 |

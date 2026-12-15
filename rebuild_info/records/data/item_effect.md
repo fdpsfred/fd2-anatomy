@@ -58,7 +58,7 @@
 - `price`（+19，word）：`MOVZX`（0x2DEB7、0x2F22A、0x2F7BE）。
 - `player_target_side`（+21，byte）：`MOVZX`（0x1BD24、0x1BD4F、0x1BD76）。
 - 表中各值讀自 `src/table/btltab3.c` 的初始值；重建版的表與原版 0x602AD 起 4945 byte 逐 byte 相同。
-- 列舉常數的號性：`type` 的大小比較全部是有號跳躍（JGE／JL／JG／JLE，位址見版面表）。src/ 中左邊是 `uint8` 變數（整數提升後是 int）的大小比較寫成 `(int)ITEM_TYPE_ARMOR_FIRST`、`(int)ITEM_TYPE_CONSUMABLE`，這個 `(int)` 不影響指令（`src_conventions.md`「enum 常數在兩種用法要寫成 `(int)常數`」）；相等比較直接寫常數名。fd2_compute_equipped_stats_with_item_preview 的四個比較是有號比較（0x2F052／0x2F061 `CMP dword ptr [ESP+0x4],0x14` 比 `int preview_type`，0x2F059／0x2F068 `MOVZX` 讀入 `type` 後 0x2F05C／0x2F06B `CMP EDX,0x14`，跳躍是 0x2F057 JG、0x2F05F JG、0x2F066 JLE、0x2F06E JG），src/ 寫成 `preview_type <= (int)ITEM_TYPE_WEAPON_LAST`、`(int)slot_effect->type > (int)ITEM_TYPE_WEAPON_LAST` 等。
+- 列舉常數的號性：`type` 的大小比較全部是有號跳躍（JGE／JL／JG／JLE，位址見版面表）。src/ 中左邊是 `uint8` 變數（整數提升後是 int）的大小比較寫成 `(int)ITEM_TYPE_ARMOR_FIRST`、`(int)ITEM_TYPE_CONSUMABLE`，這個 `(int)` 不影響指令（`src_conventions.md`「enum 常數在三種用法要寫成 `(int)常數`」）；相等比較直接寫常數名。fd2_compute_equipped_stats_with_item_preview 的四個比較是有號比較（0x2F052／0x2F061 `CMP dword ptr [ESP+0x4],0x14` 比 `int preview_type`，0x2F059／0x2F068 `MOVZX` 讀入 `type` 後 0x2F05C／0x2F06B `CMP EDX,0x14`，跳躍是 0x2F057 JG、0x2F05F JG、0x2F066 JLE、0x2F06E JG），src/ 寫成 `preview_type <= (int)ITEM_TYPE_WEAPON_LAST`、`(int)slot_effect->type > (int)ITEM_TYPE_WEAPON_LAST` 等。
 - 儲存：`item_effect.type`（uint8）註明 `enum item_type`、`item_effect.special_type`（uint8）註明 `enum item_special_type`、`item_effect.use_effect`（uint8）註明 `enum item_use_effect`；Ghidra 端三個 enum 都是 1 byte。`item_type_range` 沒有被任何儲存註明。
 
 ## 後續事項

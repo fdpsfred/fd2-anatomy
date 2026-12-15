@@ -31,7 +31,7 @@
 
 **6. HP 條：0x1E79E 沿用 `HP_BAR_FULL_SEGMENTS`（consts_hp_bar_geometry），0x1E67A 的 0x37 保留字面。**
 
-- 0x1E79E `CMP EBP,0x46`／0x1E7A1 有號 `JGE 0x1E7F1`：填滿段數不小於滿格段數就不補空段與右端蓋，0x46 是 `HP_BAR_FULL_SEGMENTS`。src/ 現在寫成 `0x45 < (int32)filled_count`，改成 `(int)HP_BAR_FULL_SEGMENTS - 1 < (int32)filled_count`：運算式摺成與原本相同的 0x45，比較的形式不變，指令必然相同；`(int)` 讓比較維持有號。
+- 0x1E79E `CMP EBP,0x46`／0x1E7A1 有號 `JGE 0x1E7F1`：填滿段數不小於滿格段數就不補空段與右端蓋，0x46 是 `HP_BAR_FULL_SEGMENTS`。src/ 在 `fd2_render_combat_hp_bar_segments` 寫成 `filled >= (int)HP_BAR_FULL_SEGMENTS`（`filled` 是 `int32`），兩邊都是有號 int，與 `CMP EBP,0x46`／有號 `JGE` 相同。
 - 0x1E67A `PUSH 0x37` 是 `fd2_render_combat_hp_bar_segments` 的第 3 個參數（填滿段數 55），只畫在第一個面板，位址是工作區 + 0x8088 + (y + 2) × 0x1C8 + x + 3（0x1E681-0x1E69B）。接著 0x1E6BC 的 `fd2_render_combatant_hp_bar_proportional` 以第 0 筆位置畫同一條 HP 條：工作區 + 0x7964 + (y + 6) × 0x1C8 + x + 7 與前者是同一個位址（0x7964 = 0x8088 − 4 × 0x1C8 − 4），而且從左端段一路畫到右端蓋，整條覆蓋；它只在 `hp_current` 為 0 時不畫（0x1E81B-0x1E825）。所以 55 段只在 HP 為 0 時留在畫面上。55 不是 HP 條的任何幾何量（滿格是 0x46），也沒有第二處使用；推論：它是預先畫的佔位填滿量，沒有可依據的名稱，保留字面。src/ 註解說它是「HP-segment bar width」，不對（見「## 重大翻案」）。
 
 **7. 召喚光環的階段代碼：沿用 `enum spell_cast_phase`（object2_000521b3 定義，`src/include/anim.h`）。** `fd2_render_summon_aura_sprite_ring`（0x262EF）是 `data_fd2_battle_spell_cast_cinematic_phase_handler_table` 0x523B9 的第 1 項。函式推入 4 個暫存器並 `SUB ESP,0x44`，0x26358 `MOVZX EAX,byte ptr [ESP+0x68]` 讀入口 +0x14 的第 5 個參數，即呼叫端推入的階段代碼：
@@ -44,7 +44,7 @@
 
 行為與 enum 的說明一致（BEGIN 回傳畫格數、BACK 在施法者之前畫、FRONT 在之後畫並推進）。第 5 個參數在 src/ 是 `uint8 phase`（0x26358 只讀低 byte），而 Ghidra 的 `spell_cast_phase` 已由 params_anim_anisummn 改成 4 byte；若註明 `/* enum spell_cast_phase */`，`ghidra_apply.py` 會因 1 byte 與 4 byte 不符而拒絕，改成 `uint32` 又會改變 0x26358 的 byte 讀取。所以本設計只把三個比較的字面換成常數名，不加註明，函式標頭說明參數取 `enum spell_cast_phase` 的值（見「## 交出的事項」）。
 
-**退回：法術效果精靈的索引 0x4A、0x4B。** `fd2_animate_spell_full_screen_flash` 0x1CAD3 `PUSH 0x4A`、0x1CAFA `PUSH 0x4B` 是 `fd2_composite_chars_with_spell_effect_overlay` 的第 4 個參數：在 `data_fd2_resource_portrait_sheet_ptr` 精靈表的位移表中取項次（src/ 的 `sheet + 6 + fx_sprite_idx * 4`）。object2_00053a81（已審核）已把同一張表的精靈索引全部交給 consts_ui_sprite_index 統一命名，本單位照它退回，不另取名稱。
+**退回：法術效果精靈的索引 0x4A、0x4B。** `fd2_animate_spell_full_screen_flash` 0x1CAD3 `PUSH 0x4A`、0x1CAFA `PUSH 0x4B` 是 `fd2_composite_chars_with_spell_effect_overlay` 的第 4 個參數：在 `data_fd2_resource_portrait_sheet_ptr` 精靈表的位移表中取項次（src/ 的 `((int32 *)(data_fd2_resource_portrait_sheet_ptr + 6))[fx_sprite_idx]`）。object2_00053a81（已審核）已把同一張表的精靈索引全部交給 consts_ui_sprite_index 統一命名，本單位照它退回，不另取名稱。
 
 ## 型別、長度、邊界與依據
 
@@ -52,7 +52,7 @@
 - `enum warp_circle_geometry`：只用於常數，沒有儲存宣告，不註明。三處都是 `PUSH imm8`（0x2237E、0x225EF、0x2269A），推入的是 dword 槽，值 0xB 換成 enum 常數後仍是同一個立即數。
 - `SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET` 是兩個 int enum 常數的和 0xA0504，傳給 `uint32 dst_buf` 時隱式轉換，仍是 `PUSH 0xA0504`。
 - `sizeof(combat_bubble_pos)` = 8（anim.h 的 `ASSERT_SIZE(combat_bubble_pos, 8)`），`uint32 + size_t` 仍是無號加法，0x1E6F8 `ADD EBX,0x8` 不變。
-- `(int)HP_BAR_FULL_SEGMENTS - 1` 是 int 常數運算式，值 0x45，與原本的 `0x45 < (int32)filled_count` 完全相同。
+- `(int)HP_BAR_FULL_SEGMENTS` 是 int 常數 0x46，與 `int32 filled` 做有號比較，立即數與號性都與 0x1E79E `CMP EBP,0x46`／0x1E7A1 `JGE` 相同。
 - `CAST_PHASE_*` 與 `uint8 phase` 比較：`phase` 零擴展成 int 與 3、4、5 比較（0x26358 `MOVZX`、0x2635D／0x26383／0x26435 `CMP EAX,imm8`），與原本的字面值相同。
 - 本單位沒有全域，「## 全域型別」一節省略。FD2.EXE 應逐 byte 不變。
 

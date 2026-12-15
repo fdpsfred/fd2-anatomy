@@ -41,7 +41,7 @@
 - 號性逐筆：
   - 推入參數的 9 筆（0x22F9A、0x24222、0x247BC、0x25184、0x33B3D、0x31516、0x3182E、0x34DFC、0x356F4）都是 `PUSH imm`，參數型別是 uint32 或 int，常數換名後推入的值相同，號性不影響指令。callee 對道具編號只做相等比較（0x31898 `CMP EAX,EBP`／`JNZ`）或原樣寫入（0x1BBCB）。
   - 0x2418A、0x241D6 的起點是對 `uint8 item_id` 的賦值，值相同。
-  - 0x2419A、0x241E6：`item_id`（uint8）零擴展後與 0xD7 比較，跳躍是有號的 `JGE`（0x2419F、0x241EB）。src/ 寫成 `item_id < (int)(ITEM_FIRE_EYE + 1)`；這個 `(int)` 不影響指令（src_conventions.md「enum 常數在兩種用法要寫成 `(int)常數`」）。
+  - 0x2419A、0x241E6：`item_id`（uint8）零擴展後與 0xD7 比較，跳躍是有號的 `JGE`（0x2419F、0x241EB）。src/ 寫成 `item_id < (int)(ITEM_FIRE_EYE + 1)`；這個 `(int)` 不影響指令（src_conventions.md「enum 常數在三種用法要寫成 `(int)常數`」）。
   - 0x241CD：`collected` 是 int，`JNZ` 是相等比較，號性不影響指令，不必轉型。
 - 邊界：本列舉不另定上界常數；道具個數已有 table.h 的 `ITEM_COUNT`（215）。
 

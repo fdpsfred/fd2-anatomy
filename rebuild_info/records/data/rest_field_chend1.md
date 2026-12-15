@@ -13,7 +13,7 @@
 
 ## 型別、長度、邊界與依據
 
-- `CH16_MITTI_RECRUIT_MAX_DEAD`：邊界是「大於 4 才不招募」，正好 4 人陣亡仍可招募（0x23A8E `JLE`）。比較是有號的 `JLE`，計數先以 MOVZX 零擴展。src/ 寫成 `dead_count > (int)CH16_MITTI_RECRUIT_MAX_DEAD`；這個 `(int)` 不影響指令（src_conventions.md「enum 常數在兩種用法要寫成 `(int)常數`」）。`dead_count` 是 uint8 計數（0x23A80 以 byte 遞增），不是列舉值，不加 `/* enum */` 註明。
+- `CH16_MITTI_RECRUIT_MAX_DEAD`：邊界是「大於 4 才不招募」，正好 4 人陣亡仍可招募（0x23A8E `JLE`）。比較是有號的 `JLE`，計數先以 MOVZX 零擴展。src/ 寫成 `dead_count > (int)CH16_MITTI_RECRUIT_MAX_DEAD`；這個 `(int)` 不影響指令（src_conventions.md「enum 常數在三種用法要寫成 `(int)常數`」）。`dead_count` 是 uint8 計數（0x23A80 以 byte 遞增），不是列舉值，不加 `/* enum */` 註明。
 - Ghidra 中 `ch16_mitti_recruit_rule`（/fd2/field）現在是 2 byte，成員 `CH16_MITTI_RECRUIT_MAX_TURN`（0x12）與 `CH16_MITTI_RECRUIT_MIN_HP_MAX`（0x140）；新成員 4 放得下，沒有任何參數、回傳或欄位註明這個 enum，`ghidra_apply.py` 沿用現有大小加成員即可。
 - `(int)sizeof(data_fd2_chapter_ch10_end_scene_char_pos_x_table)`：`sizeof` 是無號的 `size_t`，迴圈變數 `i` 是 `int`；原版 0x23657 是有號的 `JL`，所以要加 `(int)` 轉型。值是編譯期常數 11，產生的指令與字面值 `0xb` 相同。
 - 本單位沒有 src/ 全域，也沒有 Ghidra 資料項目，所以沒有「全域型別」一節。

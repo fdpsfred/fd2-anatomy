@@ -31,7 +31,7 @@
    - 3（0x2D746 `LEA EDX,[ESI+ESI*1+0x3]`，0x2D74F 以它 × 4 + 6 讀選單畫面圖集 [0x54147] 的位移表）：翅膀 i 的精靈是圖集第 i × 2 + 3 個。這是選單畫面圖集的精靈索引，屬於單位清單中的 consts_ui_sprite_index（「UI 精靈表、選單畫面圖集……的精靈索引」），退回該單位。
 
 5. **色盤閃光（`fd2_animate_palette_flash_pulse_white` 0x35E5A、`fd2_animate_shop_transaction_feedback` 0x2F4C6，4 筆）：加亮迴圈的上界 0x40 寫 `VGA_DAC_LEVEL_COUNT`；減亮迴圈的起點 0x3E 在 pulse_white 寫 `VGA_DAC_COMPONENT_MAX - 1`、在 shop_transaction_feedback 寫 `VGA_DAC_LEVEL_COUNT - 2`。**
-   - 0x35E84 `CMP EBX,0x40`／`JL`：EBX 從 0（0x35E65）每次加 1（0x35E83），以第 3 個參數推給 `fd2_set_vga_palette_range_with_add`（0x35E69-0x35E71），走過亮度增量 0～0x3F。0x2F5C4 `CMP EBX,0x40`／`JL`：EBX 從 0（0x2F5A3）每次加 2（0x2F5C1），同樣推給該函式（0x2F5A7-0x2F5AF）。兩者都是分量級數 0x40 當上界，依 rest_gfx_palette「交出的事項」寫 `VGA_DAC_LEVEL_COUNT`；src/ 是 `(int32)brightness <` 的有號比較，寫成 `(int)VGA_DAC_LEVEL_COUNT`。
+   - 0x35E84 `CMP EBX,0x40`／`JL`：EBX 從 0（0x35E65）每次加 1（0x35E83），以第 3 個參數推給 `fd2_set_vga_palette_range_with_add`（0x35E69-0x35E71），走過亮度增量 0～0x3F。0x2F5C4 `CMP EBX,0x40`／`JL`：EBX 從 0（0x2F5A3）每次加 2（0x2F5C1），同樣推給該函式（0x2F5A7-0x2F5AF）。兩者都是分量級數 0x40 當上界，依 rest_gfx_palette「交出的事項」寫 `VGA_DAC_LEVEL_COUNT`；src/ 的 `brightness` 是 int，寫成 `brightness < VGA_DAC_LEVEL_COUNT`，兩邊都是有號型別，比較是有號（與 `JL` 相同），不必轉型。
    - 0x35E96 `MOV EBX,0x3E`：減亮迴圈從 0x3E 遞減到 0（0x35EB7-0x35EBA）。加亮迴圈最後一步已用 0x3F（`VGA_DAC_COMPONENT_MAX`）寫過一次，減亮從下一階開始，所以是 `VGA_DAC_COMPONENT_MAX - 1`。
    - 0x2F5D3 `MOV EBX,0x3E`：減亮迴圈每次減 2（0x2F5F4）到 0（0x2F5F7-0x2F5F9）。加亮迴圈步長 2、上界 0x40，最後一步是 0x3E，減亮從同一階倒著走回，所以是 `VGA_DAC_LEVEL_COUNT - 2`（2 是步長，與 src/ 的 `brightness += 2`／`-= 2` 同一個數）。值與 pulse_white 的 0x3E 相同，但來由不同（一個是「上限的前一階」，一個是「步長 2 的最後一步」），分開寫。
 
@@ -41,7 +41,7 @@
 
 - 新增的 enum 成員都是整數常數，不涉及儲存寬度；本單位不改任何 struct、全域、參數或回傳的型別。
 - `enum menu_list_scroll_geometry` 加的成員：`MENU_LIST_SCROLL_LEFT` = 0x0A、`MENU_LIST_SCROLL_TOP` = 0x73（0x2E1C1、0x2E22C、0x2E28B、0x2E2BA、0x2E2FB、0x2E32A 的 0xA8FCA = 0xA0000 + 0x73 × 0x140 + 0x0A），`MENU_LIST_SCROLL_HEIGHT` = 0x50（兩個函式碰到的列是區域頂端起的第 0～0x4F 列：0x2E1D0、0x2E1EA、0x2E23B、0x2E255、0x2E2DE、0x2E2E5），`MENU_LIST_SCROLL_STEP_ROWS` = 6（0x2E1F9、0x2E2C9 與 0x2E1BA、0x2E292 相差 0x780），`MENU_LIST_SCROLL_LAST_STEP_ROWS` = 8（0x2E264、0x2E339 與 0x2E225、0x2E302 相差 0xA00）。
-- 有號的比較：本單位換掉的比較中，原版跳躍是有號的（`JL`／`JGE`）有：0x2D431、0x2D461、0x2D475、0x2D4A7、0x2D4B1、0x2D548、0x2D578、0x2D58C、0x2D5CF、0x2D5D9、0x2D6D7、0x2E1D0、0x2E1F9、0x2E23B、0x2E264、0x2E2C9、0x2E339、0x35E84、0x2F5C4。src/ 的比較另一邊都是 `int`／`int32`，enum 常數一律寫成 `(int)` 轉型（運算式整個轉型），這個 `(int)` 不影響指令（`src_conventions.md`「enum 常數在兩種用法要寫成 `(int)常數`」）。等號比較（0x2CA87、0x2D4ED）與指定不轉型。
+- 有號的比較：本單位換掉的比較中，原版跳躍是有號的（`JL`／`JGE`）有：0x2D431、0x2D461、0x2D475、0x2D4A7、0x2D4B1、0x2D548、0x2D578、0x2D58C、0x2D5CF、0x2D5D9、0x2D6D7、0x2E1D0、0x2E1F9、0x2E23B、0x2E264、0x2E2C9、0x2E339、0x35E84、0x2F5C4。src/ 的比較另一邊都是 `int`／`int32`；0x35E84、0x2F5C4 的 enum 常數不轉型（設計第 5 項），其餘寫成 `(int)` 轉型（運算式整個轉型），這個 `(int)` 不影響指令（`src_conventions.md`「enum 常數在三種用法要寫成 `(int)常數`」）。等號比較（0x2CA87、0x2D4ED）與指定不轉型。
 - 位址運算式：`PIXEL_ADDR(...)` 展開後是 enum 常數的運算式，加到 `int` 或 `uint32` 的運算式上再轉成指標或 `uint32`，數值與原本的字面值相同，編出的仍是同一個立即數。
 
 ## 後續事項
@@ -268,7 +268,7 @@ followups.tsv 沒有任何一則。已 commit 紀錄的「## 交出的事項」�
 | local:fd2_animate_money_increment:iVar1 | 0x9 | 1 | MONEY_DIGIT_HEIGHT | 0002d4a7, 0002d4aa, 0002d4bf-0002d4cb | 畫格數：每格捲一列，捲過一個數字圖的高度；有號比較，src/ 寫 (int)MONEY_DIGIT_HEIGHT |
 | local:fd2_animate_money_increment:iter | 0x8 | 1 | GOLD_DISPLAY_DIGITS | 0002d431, 0002d434 | 金錢顯示的位數；有號比較，src/ 寫 (int)GOLD_DISPLAY_DIGITS |
 | local:fd2_animate_palette_flash_pulse_white:brightness_add | 0x3e | 1 | VGA_DAC_COMPONENT_MAX - 1 | 00035e96, 00035e83-00035e87, 00035eb7-00035eba | 減亮起點：加亮最後一步已寫過分量上限，從前一階開始 |
-| local:fd2_animate_palette_flash_pulse_white:brightness_iter | 0x40 | 1 | VGA_DAC_LEVEL_COUNT | 00035e84, 00035e87, 00035e69-00035e71 | 加亮的上界：分量級數；有號比較，src/ 寫 (int)VGA_DAC_LEVEL_COUNT |
+| local:fd2_animate_palette_flash_pulse_white:brightness_iter | 0x40 | 1 | VGA_DAC_LEVEL_COUNT | 00035e84, 00035e87, 00035e69-00035e71 | 加亮的上界：分量級數；有號比較，src/ 的亮度變數是 int，常數不必轉型 |
 | local:fd2_animate_screen_shake:uVar1 | 0x1 | 1 | 1 | 00024ba2, 00024ba4, 00024ba7 | 取畫格計數的奇偶，保留字面 i & 1 |
 | local:fd2_animate_scroll_down_in_shop_dialog:iVar1 | 0x6 | 1 | MENU_LIST_SCROLL_STEP_ROWS | 0002e2c9, 0002e2cc, 0002e292 | 每趟捲動的列數（清除列數）；有號比較，src/ 寫 (int)MENU_LIST_SCROLL_STEP_ROWS |
 | local:fd2_animate_scroll_down_in_shop_dialog:iVar1 | 0x8 | 1 | MENU_LIST_SCROLL_LAST_STEP_ROWS | 0002e339, 0002e33c, 0002e302 | 最後一趟捲動的列數（清除列數）；有號比較，src/ 寫 (int)MENU_LIST_SCROLL_LAST_STEP_ROWS |
@@ -358,5 +358,5 @@ followups.tsv 沒有任何一則。已 commit 紀錄的「## 交出的事項」�
 | I:0002e339:1 | MENU_LIST_SCROLL_LAST_STEP_ROWS | 最後一趟捲動的列數（清除列數）；有號比較，src/ 寫 (int)MENU_LIST_SCROLL_LAST_STEP_ROWS |
 | I:0002f5c4:1 | VGA_DAC_LEVEL_COUNT | 加亮的上界：分量級數；有號比較，src/ 的亮度變數是 int，常數不必轉型 |
 | I:0002f5d3:1 | VGA_DAC_LEVEL_COUNT - 2 | 減亮起點：步長 2 的加亮迴圈的最後一步 |
-| I:00035e84:1 | VGA_DAC_LEVEL_COUNT | 加亮的上界：分量級數；有號比較，src/ 寫 (int)VGA_DAC_LEVEL_COUNT |
+| I:00035e84:1 | VGA_DAC_LEVEL_COUNT | 加亮的上界：分量級數；有號比較，src/ 的亮度變數是 int，常數不必轉型 |
 | I:00035e96:1 | VGA_DAC_COMPONENT_MAX - 1 | 減亮起點：加亮最後一步已寫過分量上限，從前一階開始 |

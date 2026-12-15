@@ -25,7 +25,7 @@
 
 - 新增 `enum dialog_line_height`（`src/include/dialog.h`，Ghidra `/fd2/dialog`），三個成員，值都是像素列數（0x13、0x14、0x19）。
 - 儲存型別不變：`fd2_display_dialog_scene` 的第 8 個參數維持 `uint32`，改名 `line_height` 並加 `/* enum dialog_line_height */`；Ghidra 的 enum 大小因此是 4 byte。callee 只拿它做 `IMUL`（0x15FF9、0x1634E），沒有比較，號性不影響任何指令。
-- 呼叫端是 `PUSH 0x13`／`PUSH 0x14`／`PUSH 0x19`（imm8 符號擴展成 dword），換成 enum 常數後立即數相同；常數不出現在任何比較中，不需要 `(int)` 轉型。src/dialog/dialog.c 第 110、123 行的 `render_pitch * glyph_height * line_count` 只換參數名，運算不變。FD2.EXE 應逐 byte 不變。
+- 呼叫端是 `PUSH 0x13`／`PUSH 0x14`／`PUSH 0x19`（imm8 符號擴展成 dword），換成 enum 常數後立即數相同；常數不出現在任何比較中，不需要 `(int)` 轉型。callee 以 `render_pitch * line_height * line`（src/dialog/dialog.c 的 fd2_display_dialog_scene 兩處）算出各行的位移，運算與原版的 `IMUL` 相同。FD2.EXE 應逐 byte 不變。
 - 本單位沒有全域，省略「全域型別」一節。
 
 ## 後續事項

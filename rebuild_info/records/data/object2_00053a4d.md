@@ -32,7 +32,7 @@ typedef struct {
 - `range_mark`：移動或攻擊範圍標記，0xFF 表示不在範圍內（0x4DC13-0x4DC15 清成 0xFF；0x14B57 等與 0xFF 比較）。
 - 格陣列宣告成一個元素的陣列，讓 `tiles` 的位移 4 成為版面的一部分；`ASSERT_SIZE(battle_tile_map, 8)` 斷言的是「header 加一格」，註解寫明實際長度依章節而定。
 
-這個全域另外被當成狀態旗標：章節轉場、招募、確認入隊等畫面在顯示對話前寫入 1、結束後寫回 0（0x2CC67/0x2CC78、0x2D105/0x2D124、0x31D7A/0x31D90、0x31E54/0x31E68）。對話程式以無號比較 `≤ 1` 判斷「沒有戰場可重畫」（0x1981B、0x19A09、0x19B56 跳過戰場重繪；0x19C4B 改成整個畫面複製），以「不是 0」選用戰場中的版面（0x16C7C 選游標位移、0x19BA4／0x19C0A 選鏡像畫法）。所以 1 的意思是「沒有載入 tile map，但對話照戰場中的版面顯示」。新增 `enum battle_tile_map_ptr_mark { BATTLE_TILE_MAP_DIALOG_ONLY = 1 }`；寫入寫成 `(battle_tile_map *)BATTLE_TILE_MAP_DIALOG_ONLY`，比較寫成 `BATTLE_TILE_MAP_DIALOG_ONLY < (uint32)data_fd2_battle_tile_map_ptr` 與 `(uint32)data_fd2_battle_tile_map_ptr < BATTLE_TILE_MAP_DIALOG_ONLY + 1`（後者是 dialog.c 原本的「小於 2」；寫成 `<= BATTLE_TILE_MAP_DIALOG_ONLY` 會讓重建版從 `CMP ...,2`／`JAE` 變成 `CMP ...,1`／`JA`，FD2.EXE 改變）。所有解參考都是 tile map 的版面，1 只是不會被解參考的記號值，所以型別是 `battle_tile_map *` 而不是 `void *`。
+這個全域另外被當成狀態旗標：章節轉場、招募、確認入隊等畫面在顯示對話前寫入 1、結束後寫回 0（0x2CC67/0x2CC78、0x2D105/0x2D124、0x31D7A/0x31D90、0x31E54/0x31E68）。對話程式以無號比較 `≤ 1` 判斷「沒有戰場可重畫」（0x1981B、0x19A09、0x19B56 跳過戰場重繪；0x19C4B 改成整個畫面複製），以「不是 0」選用戰場中的版面（0x16C7C 選游標位移、0x19BA4／0x19C0A 選鏡像畫法）。所以 1 的意思是「沒有載入 tile map，但對話照戰場中的版面顯示」。新增 `enum battle_tile_map_ptr_mark { BATTLE_TILE_MAP_DIALOG_ONLY = 1 }`；寫入寫成 `(battle_tile_map *)BATTLE_TILE_MAP_DIALOG_ONLY`，比較寫成 `BATTLE_TILE_MAP_DIALOG_ONLY < (uint32)data_fd2_battle_tile_map_ptr` 與 `(uint32)data_fd2_battle_tile_map_ptr > (uint32)BATTLE_TILE_MAP_DIALOG_ONLY`（兩者都是無號的「大於 1」，對應原版的 `CMP dword ptr [0x53A51],1`／`JBE` 跳過：0x1981B、0x19A09、0x19B56、0x19C4B）。所有解參考都是 tile map 的版面，1 只是不會被解參考的記號值，所以型別是 `battle_tile_map *` 而不是 `void *`。
 
 加在格位址上的常數改用版面寫：0x7（起點 + 7 是第 0 格的 `range_mark`）寫成 `offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark)`；格指標每次前進 4 寫成 `sizeof(battle_tile)`。以「起點 + 格序 × 4」再加常數取一格時，加 4 是格的起點（`offsetof(battle_tile_map, tiles)`：0x122CA、0x12B44、0x12E64，之後以 [reg] 讀 `tile_word`、[reg+2] 讀 `flags`），加 6 是該格的 `flags`（`offsetof(battle_tile_map, tiles) + offsetof(battle_tile, flags)`：0x1469E `OR byte ptr [EAX],0x40`、0x146CA `OR byte ptr [EAX],0x80`），加 7 是該格的 `range_mark`（0x1471E，0x14733 寫入）。這些都是編譯期常數，摺成同一個立即數。
 
@@ -92,7 +92,7 @@ x、y 宣告成 `uint16` 是依資料檔的版面；程式只讀它們的低 byt
 全域從 `uint32` 改成指標後，Watcom 9.5a 對讀取的編法依寫法而不同；下列規則是以 build_fd2 的正式設定，在 src/ 的複本上套用本紀錄「套用」一節後建置、逐函式與套用前的建置比對反組譯得到的（比對時把資料位址換成符號名）：
 
 - **整數加法併進記憶體運算元**：原本 `NAME + 變數項` 編成 `ADD reg,[全域]`（例如 0x1A83E 一帶、0x14B31 一帶）。寫成 `(uint32)NAME + 變數項` 保持這個編法；寫成 `(uint8 *)NAME + 變數項` 會先 `MOV reg,[全域]` 再相加、或改用 `[reg+reg*4+k]` 定址，函式變長或改變指令（試過的建置中 fd2_mark_char_occupant_tiles_for_team、fd2_mark_tile_unit_adjacent、fd2_tick_tile_event_animations 等 13 個函式因此改變）。所以位移以變數項開頭的讀取一律寫 `(uint32)NAME`。
-- **常數位移併進定址模式**：原本 `*(T *)(NAME + k)` 編成 `MOV reg,[全域]` 加 `[reg+k]`。寫成 `(uint32)NAME + k` 時，指標轉整數的結果不再併進定址模式（多一條 `ADD reg,k`，套用者回報 fd2_chapter_event_handler_3e 等 11 個劇情處理函式、fd2_load_save_and_init_engine、fd2_load_chapter_battle_data、fd2_render_recruitment_select_screen、fd2_paint_cursor_overlay_pattern 因此改變）；寫成欄位存取或 `(uint8 *)NAME + k` 則與原本相同。所以位移以常數開頭的讀取寫欄位（有對應欄位時）或 `(uint8 *)NAME`。例外是 fd2_compute_aoe_targets 的 `NAME + 7`（src/battle/btl_aitg.c，0x14876 一帶）：結果存進區域指標、不直接解參考，寫成 `(uint8 *)NAME` 時同一函式後段的暫存器配置改變（函式多 2 byte），寫成 `(uint32)NAME` 才與原本相同。
+- **常數位移併進定址模式**：原本 `*(T *)(NAME + k)` 編成 `MOV reg,[全域]` 加 `[reg+k]`。寫成 `(uint32)NAME + k` 時，指標轉整數的結果不再併進定址模式（多一條 `ADD reg,k`，套用者回報 fd2_chapter_event_handler_3e 等 11 個劇情處理函式、fd2_load_save_and_init_engine、fd2_load_chapter_battle_data、fd2_render_recruitment_select_screen、fd2_paint_cursor_overlay_pattern 因此改變）；寫成欄位存取或 `(uint8 *)NAME + k` 則與原本相同。所以位移以常數開頭的讀取寫欄位（有對應欄位時）或 `(uint8 *)NAME`。fd2_compute_aoe_targets 的起點加 7（src/battle/btl_aitg.c，0x14870-0x14876，結果存進區域指標 `range_mark`、不直接解參考）也寫成 `(uint8 *)data_fd2_battle_tile_map_ptr + (offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark))`，編出的 `MOV EBX,[全域]`、`ADD EBX,7` 與原版相同。
 - **原本就以 `(uint8 *)NAME + i * 3` 寫的 fd2_fire_chapter_turn_events_for_phase**：全域變成指標後同一行的指標運算改成先讀全域（`MOV EAX,[全域]`、`ADD EAX,EDX`，函式多 1 byte），要改寫成 `(uint8 *)((uint32)NAME + i * 3)` 才回到 `ADD EAX,[全域]`。
 - 與 0 比較（`NAME == 0`、`!= 0`）、整個指標當 `(void *)`／`(uint8 *)`／`(int16 *)` 用、當 `uint32` 參數傳遞（寫 `(uint32)NAME`）都與原本相同。
 - 結果：以上寫法建置的 FD2.EXE 與套用前相比，每個函式的長度都相同，指令只差 29 個未初始化全域在各自模組內換位造成的位址（rsrc.c、dialog 一帶、AI 最佳目標、選單游標、尋路等模組的 BSS；包含 fd2_play_dialog_open_animation 中對 `data_fd2_dialog_frame_layer_save_buffer_ptrs` 取址的一個立即數）。換位與 FD2.EXE 是否合格由套用者的 `apply.py gate` 判定。0x53A4D 維持 `uint32` 的原因見「設計」第 1 項。
@@ -516,9 +516,9 @@ char_spawn_pos_table *data_fd2_chapter_char_spawn_pos_table;
 
 | key | src/ 寫法 | 說明 |
 | --- | --- | --- |
-| I:0001488e:1 | sizeof(battle_tile) | 格指標前進一格（0x1488E `ADD EBX,0x4`）；用途已改解析成 battle_tile.range_mark 而離開本單位的候選，仍是本物件已套用的寫法（src/battle/btl_aitg.c 的 `pTile += sizeof(battle_tile);`） |
-| I:0001497c:1 | offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark) | 起點 + 格序 × 4 + 7 是該格的 range_mark（0x14976-0x14987）；用途現在沒有解析而離開本單位的候選，仍是本物件已套用的寫法（src/battle/btl_aitg.c 的 `* 4 + (offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark))`） |
-| I:00014b4b:1 | sizeof(battle_tile) | 格指標前進一格（0x14B4B `ADD EDX,0x4`）；用途已改解析成 battle_tile.range_mark 而離開本單位的候選，仍是本物件已套用的寫法（src/battle/btl_aitg.c 的 `tile_ptr += sizeof(battle_tile);`） |
+| I:0001488e:1 | sizeof(battle_tile) | 格指標前進一格（0x1488E `ADD EBX,0x4`）；用途已改解析成 battle_tile.range_mark 而離開本單位的候選，仍是本物件已套用的寫法（src/battle/btl_aitg.c fd2_compute_aoe_targets 的 `range_mark += sizeof(battle_tile)`） |
+| I:0001497c:1 | offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark) | 起點 + 格序 × 4 + 7 是該格的 range_mark（0x14976-0x14987）；用途現在沒有解析而離開本單位的候選，仍是本物件已套用的寫法（src/battle/btl_aitg.c fd2_compute_aoe_targets 的 `(uint8 *)data_fd2_battle_tile_map_ptr + (offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark)) + (pos_x + pos_y * data_fd2_battle_map_width_tiles) * sizeof(battle_tile)`） |
+| I:00014b4b:1 | sizeof(battle_tile) | 格指標前進一格（0x14B4B `ADD EDX,0x4`）；用途已改解析成 battle_tile.range_mark 而離開本單位的候選，仍是本物件已套用的寫法（src/battle/btl_aitg.c fd2_collect_unmarked_tile_positions 的 `range_mark += sizeof(battle_tile);`） |
 | M:00010221:R | battle_tile_map.width | MOVSX 讀出後存進地圖寬度全域 |
 | M:0001022a:R | battle_tile_map.height | MOVSX 讀出後存進地圖高度全域 |
 | M:00010238:R | chapter_battle_setup.tile_set_id | ×2、×2+1 當 FDSHAP.DAT 資源編號 |
@@ -605,10 +605,10 @@ char_spawn_pos_table *data_fd2_chapter_char_spawn_pos_table;
 | I:000146ca:1 | offsetof(battle_tile_map, tiles) + offsetof(battle_tile, flags) | 起點 + 格序 × 4 再加 6 是該格的 flags，以 OR 設 0x40／0x80 |
 | I:0001471e:1 | offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark) | header 4 加格內 range_mark 的位移 3 |
 | I:00014876:1 | offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark) | header 4 加格內 range_mark 的位移 3 |
-| I:0001488e:1 | sizeof(battle_tile) | 格指標前進一格（0x1488E `ADD EBX,0x4`）；用途已改解析成 battle_tile.range_mark 而離開本單位的候選，仍是本物件已套用的寫法（src/battle/btl_aitg.c 的 `pTile += sizeof(battle_tile);`） |
-| I:0001497c:1 | offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark) | 起點 + 格序 × 4 + 7 是該格的 range_mark（0x14976-0x14987）；用途現在沒有解析而離開本單位的候選，仍是本物件已套用的寫法（src/battle/btl_aitg.c 的 `* 4 + (offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark))`） |
+| I:0001488e:1 | sizeof(battle_tile) | 格指標前進一格（0x1488E `ADD EBX,0x4`）；用途已改解析成 battle_tile.range_mark 而離開本單位的候選，仍是本物件已套用的寫法（src/battle/btl_aitg.c fd2_compute_aoe_targets 的 `range_mark += sizeof(battle_tile)`） |
+| I:0001497c:1 | offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark) | 起點 + 格序 × 4 + 7 是該格的 range_mark（0x14976-0x14987）；用途現在沒有解析而離開本單位的候選，仍是本物件已套用的寫法（src/battle/btl_aitg.c fd2_compute_aoe_targets 的 `(uint8 *)data_fd2_battle_tile_map_ptr + (offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark)) + (pos_x + pos_y * data_fd2_battle_map_width_tiles) * sizeof(battle_tile)`） |
 | I:00014b31:1 | offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark) | header 4 加格內 range_mark 的位移 3 |
-| I:00014b4b:1 | sizeof(battle_tile) | 格指標前進一格（0x14B4B `ADD EDX,0x4`）；用途已改解析成 battle_tile.range_mark 而離開本單位的候選，仍是本物件已套用的寫法（src/battle/btl_aitg.c 的 `tile_ptr += sizeof(battle_tile);`） |
+| I:00014b4b:1 | sizeof(battle_tile) | 格指標前進一格（0x14B4B `ADD EDX,0x4`）；用途已改解析成 battle_tile.range_mark 而離開本單位的候選，仍是本物件已套用的寫法（src/battle/btl_aitg.c fd2_collect_unmarked_tile_positions 的 `range_mark += sizeof(battle_tile);`） |
 | I:0001981b:1 | BATTLE_TILE_MAP_DIALOG_ONLY | 沒有載入 tile map、對話照戰場中的版面顯示的記號值；寫入時轉成 (battle_tile_map *) |
 | I:00019a09:1 | BATTLE_TILE_MAP_DIALOG_ONLY | 沒有載入 tile map、對話照戰場中的版面顯示的記號值；寫入時轉成 (battle_tile_map *) |
 | I:00019b56:1 | BATTLE_TILE_MAP_DIALOG_ONLY | 沒有載入 tile map、對話照戰場中的版面顯示的記號值；寫入時轉成 (battle_tile_map *) |

@@ -35,7 +35,7 @@
 - `enum target_select_result`：新 enum，有負值成員。`fd2_wait_for_action_target_input` 的回傳註明 `int /* enum target_select_result */`，Ghidra 端新建時取註明的 4 byte；回傳仍在 EAX，storage 不變。原型改變後腳本也會套參數 `mode` 的 `/* enum target_select_mode */`：Ghidra 中 `/fd2/input/target_select_mode` 現在是 4 byte，與 `int` 相同，不需手動。
 - `enum movement_cost`：新 enum，值 0x14，沒有註明處，Ghidra 新建 1 byte。0x11702 `MOVZX` byte 後等值比較。
 - `PIXEL_ADDR(...)`、`57 * SCREEN_PITCH + 96` 等：編譯期常數，值與原字面相同（見設計第 5 類的算式），加到 `uint32` 上，型別不變。
-- `(int)CURSOR_OVERLAY_CURSOR_ONLY`：0x115E8 `JLE` 有號；這個 `(int)` 不影響指令（`src_conventions.md`「enum 常數在兩種用法要寫成 `(int)常數`」）。
+- `(int)CURSOR_OVERLAY_CURSOR_ONLY`：0x115E8 `JLE` 有號；這個 `(int)` 不影響指令（`src_conventions.md`「enum 常數在三種用法要寫成 `(int)常數`」）。
 - `(int)PORTRAIT_EYE_OPEN_RANDOM_STEPS`、`PORTRAIT_EYE_OPEN_BASE_STEPS`、`(int)CHAPTER_EYE_FIRST_OPEN_RANDOM_STEPS`、`CHAPTER_EYE_FIRST_OPEN_BASE_STEPS`：原版是有號 `IDIV`（0x16CA8、0x16D78、0x2D96C、0x2D89E）。src/input/input.c 這四處的被除數 `rng_val` 是 `uint32`（`fd2_advance_rng_state` 在 battle.h 宣告回傳 `uint32`），`uint32 % int` 依常用算術轉換仍是無號除法，與 HEAD 的 `% 30`、`% 0x1E`、`% 0x32` 相同，所以轉型不改變重建版的程式碼；轉型是為了與 dialog.c 的寫法一致。基數加到 `int` 再存回 `int blink_countdown`，與原本的 `+ 2`、`+ 8` 位元相同。0x32 與 8 都放得下 rest_dialog_dialog 為這個 enum 定的大小（該紀錄「## 型別、長度、邊界與依據」）。
 - `BATTLE_TILE_NOT_IN_RANGE`：所屬 enum 的最大值 0xFF；0x1173A `MOVZX` byte 後 0x1173F 等值比較（`JZ`），號性不影響指令。`!= BATTLE_TILE_NOT_IN_RANGE` 與 `!= 0xff` 的常數值相同。
 - 預期 FD2.EXE 逐 byte 不變：所有替換都是值相同的常數。

@@ -19,7 +19,7 @@
 | +0xA5 | `frame_count` | int16 | 0x204EA 以 word 讀，0x204FF MOVSX、0x20506 有號 JGE |
 | +0xA7 | `reserved_a7[6]` | uint8 陣列 | 同 +0x00 |
 
-大小 0xAD 等於 0x204DA `PUSH 0xad` 的讀取長度，HEAD 的 `src/include/anim.h` 已把它訂成 `enum ani_stream_layout` 的 `ANI_STREAM_HEADER_SIZE`（`src/anim/anispell.c` 第 72 行 `fread(backbuf, 1, ANI_STREAM_HEADER_SIZE, fp);`）。兩者描述同一個檔頭，分工是：`ANI_STREAM_HEADER_SIZE` 是串流版面中檔頭的長度（讀取長度照舊用它），`ani_stream_header` 是檔頭的欄位版面，以 `ASSERT_SIZE(ani_stream_header, ANI_STREAM_HEADER_SIZE)` 綁定兩者，長度的數字只寫在 enum 一處。struct 放在 `enum ani_stream_layout` 之後，該 enum 上方註解中「+0xA5 的 word 是畫格數」改成指向 `ani_stream_header` 的 `frame_count`，畫格數的位置只由 struct 表達。+0xA5 不另加成 `ani_stream_layout` 的位移成員：讀的是緩衝區中的欄位，struct 欄位比位移常數清楚，再加位移常數會讓同一個知識寫兩次。0x204EA 讀的是 `ani_stream_header.frame_count`，src/ 寫成 `((ani_stream_header *)backbuf)->frame_count`。
+大小 0xAD 等於 0x204DA `PUSH 0xad` 的讀取長度，HEAD 的 `src/include/anim.h` 已把它訂成 `enum ani_stream_layout` 的 `ANI_STREAM_HEADER_SIZE`（`fd2_play_ani_file_animation_sequence` 的 `fread(frame_data, 1, ANI_STREAM_HEADER_SIZE, fp);`）。兩者描述同一個檔頭，分工是：`ANI_STREAM_HEADER_SIZE` 是串流版面中檔頭的長度（讀取長度照舊用它），`ani_stream_header` 是檔頭的欄位版面，以 `ASSERT_SIZE(ani_stream_header, ANI_STREAM_HEADER_SIZE)` 綁定兩者，長度的數字只寫在 enum 一處。struct 放在 `enum ani_stream_layout` 之後，該 enum 上方註解中「+0xA5 的 word 是畫格數」改成指向 `ani_stream_header` 的 `frame_count`，畫格數的位置只由 struct 表達。+0xA5 不另加成 `ani_stream_layout` 的位移成員：讀的是緩衝區中的欄位，struct 欄位比位移常數清楚，再加位移常數會讓同一個知識寫兩次。0x204EA 讀的是 `ani_stream_header.frame_count`，src/ 寫成 `((ani_stream_header *)frame_data)->frame_count`。
 
 ### 2. 法術命中時目標的疊色色帶：enum `spell_hit_tint_ramp`（I:0002a753:1、I:0002a807:1、I:0002a824:1）
 
@@ -43,13 +43,13 @@
 
 - 0x2A95F-0x2A96C 配置 `COMPOSITE_AREA_PITCH * 270` byte 的合成區（ESI）。0x2AC4A `MOV dword ptr [ESP+0x128],0x4BA0` 之後，前段（0x2AC5E-0x2AC65、0x2ACE9-0x2ACF0）、命中段（0x2AD7C-0x2AD83、0x2ADAA-0x2ADB1、0x2ADF7-0x2ADFE、0x2AE9E-0x2AEA5、0x2AFA6-0x2AFAD、0x2B00C-0x2B013）與結尾段（0x2B17F-0x2B186、0x2B211-0x2B218）都以「[ESP+0x128] + ESI」當繪製目的與複製到畫面的來源，列距 0x280（0x2ACA2、0x2AFA1、0x2B1CA 等以來源列距 0x280、0x140 × 0xC8 複製到 0xA0000）。所以基底加 0x4BA0 是 320 × 200 畫面視窗在合成區中的左上角。
 - 0x4BA0 = 30 × 0x280 + 0xA0：第 30 列、第 160 欄（base_composite_area 交出的拆法）。命中畫格把目標往上最多 3 列（0x2AE28-0x2AE40：shake_y 表 {−3,−2,−1,0} × 0x280）、左右最多 6 欄（0x2AE12-0x2AE20：shake_x 表 {6,4,2,0} 乘方向 −1～1，方向由 0x2AF40-0x2AF58 的 `1 − 亂數 % 3` 算出）繪製，法術 3、7、9 每隔一格把背景往上一列複製（0x2AD59、0x2AD85-0x2AD96）；視窗四周因此需要餘裕。「第 30 列第 160 欄是為震動預留的邊界」是推論，只有算術與上述位移依據。
-- 這個位移在 src/ 出現 21 次（都是 `(uint32)work + 0x4ba0`），以「基底 + 具名位移」寫成 enum 常數，值寫成列與欄的算式：`SPELL_CAST_VIEW_OFFSET = 30 * COMPOSITE_AREA_PITCH + SCREEN_WIDTH / 2`。不用 `PIXEL_ADDR`：它是函式型巨集，不能當 enum 成員的值（ghidra_apply.py 算不出），而 21 處各寫一次 `PIXEL_ADDR(0, COMPOSITE_AREA_PITCH, SCREEN_WIDTH / 2, 30)` 也看不出它們是同一個視窗。
+- 這個位移在 src/ 出現 21 次，都以「基底 + 具名位移」寫成 `(uint32)work + SPELL_CAST_VIEW_OFFSET`；enum 常數的值寫成列與欄的算式：`SPELL_CAST_VIEW_OFFSET = 30 * COMPOSITE_AREA_PITCH + SCREEN_WIDTH / 2`。不用 `PIXEL_ADDR`：它是函式型巨集，不能當 enum 成員的值（ghidra_apply.py 算不出），而 21 處各寫一次 `PIXEL_ADDR(0, COMPOSITE_AREA_PITCH, SCREEN_WIDTH / 2, 30)` 也看不出它們是同一個視窗。
 
 ## 型別、長度、邊界與依據
 
-- `ani_stream_header` 在 `#pragma pack(1)` 下 +0xA5 是奇數位移的 int16，照宣告順序擺放；Watcom 對 `((ani_stream_header *)backbuf)->frame_count` 產生 `MOV AX,word ptr [ESI+0xA5]`，與現在的 `*(int16 *)((uint8 *)backbuf + 0xa5)` 相同。`frame_count` 宣告成 int16：0x204FF 以 MOVSX 擴展、0x20506 有號跳躍。沒有任何全域或參數宣告成這個型別，Ghidra 只建型別。
+- `ani_stream_header` 在 `#pragma pack(1)` 下 +0xA5 是奇數位移的 int16，照宣告順序擺放；Watcom 對 `((ani_stream_header *)frame_data)->frame_count` 產生 `MOV AX,word ptr [ESI+0xA5]`，與原版 0x204EA 相同。`frame_count` 宣告成 int16：0x204FF 以 MOVSX 擴展、0x20506 有號跳躍。沒有任何全域或參數宣告成這個型別，Ghidra 只建型別。
 - `SPELL_HIT_TINT_RAMP_*` 只指派給 uint32 區域變數（0x2A753、0x2A807、0x2A824 `MOV dword ptr`），之後以加法組成 palette_op（0x2AE54），沒有比較，號性不影響指令。
-- `SPELL_CAST_FIGANI_SLOT_COUNT` 用在陣列宣告（值 30，框架版面不變）與 0x2A87A 的 `CMP EDI,0x1E`／0x2A87D `JL`：有號比較，src/ 的迴圈條件寫成 `i < (int)SPELL_CAST_FIGANI_SLOT_COUNT`；這個 `(int)` 不影響指令（`src_conventions.md`「enum 常數在兩種用法要寫成 `(int)常數`」）。
+- `SPELL_CAST_FIGANI_SLOT_COUNT` 用在陣列宣告（值 30，框架版面不變）與 0x2A87A 的 `CMP EDI,0x1E`／0x2A87D `JL`：有號比較，src/ 的迴圈條件寫成 `i < (int)SPELL_CAST_FIGANI_SLOT_COUNT`；這個 `(int)` 不影響指令（`src_conventions.md`「enum 常數在三種用法要寫成 `(int)常數`」）。
 - `SPELL_CAST_VIEW_OFFSET` 的值 30 × 640 + 320 / 2 = 19200 + 160 = 0x4BA0；只加到 uint32 位址上（0x2AC4A 存入、0x2AC65 等 `ADD`），沒有比較。`(uint32)work + SPELL_CAST_VIEW_OFFSET` 與 `(uint32)work + 0x4ba0` 是相同的常數運算式，FD2.EXE 應逐 byte 不變。
 - 本單位沒有全域，所以沒有「全域型別」一節。
 

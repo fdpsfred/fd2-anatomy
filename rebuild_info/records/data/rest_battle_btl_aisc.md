@@ -36,12 +36,12 @@
 
 **5. `fd2_score_spell_candidate` 的 `runtime_char` 欄位存取（8 筆 `M:`）。** 每個迴圈都以「目標編號 × 0x50 + `data_fd2_battle_runtime_char_array_ptr`」（0x15BF9-0x15C0C、0x15C6C-0x15C7F、0x15CD7-0x15CE5、0x15D0F-0x15D1D、0x15D42-0x15D50）定位目前目標的 `runtime_char`，位移對到既有欄位：+0x08 `char_id`（0x15BB7）、+0x40 `hp_current`（0x15C0E、0x15C81）、+0x42 `hp_max`（0x15C89）、+0x34 `ai_class`（0x15C53）、+0x25 `status_turns[STATUS_POISON]`（0x15CEB）、+0x26 `status_turns[STATUS_PARALYSIS]`（0x15D22）、+0x27 `status_turns[STATUS_SILENCE]`（0x15D55）。第 1 階段說明中的 `status_flags_block`、`combat_aux_block`、`status_paralysis_flag` 是 runtime_char.md 定案前的舊名，以 runtime_char.md 的欄位名為準。runtime_char.md 認領了同檔 `fd2_score_item_candidate` 的同類存取（M:00015905:R 等），但沒有認領這 8 筆，由本單位認領，寫法與它一致。src/ 目前以 `pChar + 0x40` 這類位移存取，改寫成欄位存取屬於逐函式改寫（runtime_char.md 交給第 36 張），本單位不改。
 
-同函式的 I:00014293:1（0x14293 `CMP EAX,-0x1`／0x14296 `JZ 0x145C3`，`fd2_find_equipped_item_by_kind` 「找不到已裝備格」的回傳值）已由 rest_battle_battle 認領為 `EQUIPPED_SLOT_NONE` 並套用（HEAD 第 501 行已是 `if (slot == EQUIPPED_SLOT_NONE) return 0;`），不再是本單位的候選，本單位不碰。
+第 3 項的函式 `fd2_ai_score_physical_attack` 的 I:00014293:1（0x14293 `CMP EAX,-0x1`／0x14296 `JZ 0x145C3`，`fd2_find_equipped_item_by_kind` 「找不到已裝備格」的回傳值）由 rest_battle_battle 認領為 `EQUIPPED_SLOT_NONE`（src/ 寫成 `if (slot == EQUIPPED_SLOT_NONE) { return 0; }`），不是本單位的候選，本單位不碰。
 
 ## 型別、長度、邊界與依據
 
 - 新增的 `enum ai_action_score` 成員都只用在 `int` 區域變數的指定（`MOV dword ptr [ESP+0x8],imm`、`MOV EAX,imm`）與 `ADD EDI,imm` 的加法上，沒有比較，常數換名不影響號性；值 3～0x18 都放得下 Ghidra 現有 1 byte 的 `/fd2/battle/ai_action_score`（已以 get_enum_values 確認大小 1 byte）。這個 enum 沒有註明在任何欄位、全域或參數上，不必改大小。
-- `AI_PHYSICAL_NEGLIGIBLE_DAMAGE`：0x1458C 的比較是有號（`JLE`），src/ 寫成 `raw_dmg <= (int)AI_PHYSICAL_NEGLIGIBLE_DAMAGE`（`int raw_dmg`）；這個 `(int)` 不影響指令（`src_conventions.md`「enum 常數在兩種用法要寫成 `(int)常數`」）。新 enum 沒有註明在任何宣告上。
+- `AI_PHYSICAL_NEGLIGIBLE_DAMAGE`：0x1458C 的比較是有號（`JLE`），src/ 寫成 `damage > AI_PHYSICAL_NEGLIGIBLE_DAMAGE`（`int damage`，成立時給 `AI_SCORE_PHYSICAL_HIT`，否則 0，與 0x1458F `JLE` 跳到 0 分那一邊的分支順序相同）；與有號數比較，常數不必轉型（`src_conventions.md`「enum 常數在三種用法要寫成 `(int)常數`」之後的「其他用法不必轉型」）。新 enum 沒有註明在任何宣告上。
 - `team_filter` 區域變數：dword 堆疊槽（0x14250、0x1431D 以 `MOV dword ptr` 寫、0x14430 以 dword 推入），維持 `uint32`。
 - `RANGE_CODE_STRAIGHT_BASE`：原版 0x15735、0x15795 是 MOVZX 後的 32 位元有號 `JLE`。src/ 兩處都寫成 `(int)aim_range > RANGE_CODE_STRAIGHT_BASE - 1`，左邊轉成 `int`，常數不加轉型。0x1579C 是減法，寫成 `(int)aim_range - RANGE_CODE_STRAIGHT_BASE`，常數不轉型。
 - `runtime_char` 欄位：`char_id`、`ai_class`、`status_turns[]` 以 `MOVZX ... byte ptr`（0x15BB7、0x15CEB、0x15D22、0x15D55）或 `TEST byte ptr`（0x15C53）讀，`hp_current`、`hp_max` 以 `MOVZX ... word ptr`（0x15C0E、0x15C81、0x15C89）讀，與 src/include/common.h 的宣告寬度相同。
@@ -194,7 +194,7 @@ Ghidra 的 `enum ai_action_score` 新成員與 `enum ai_physical_damage_rule`（
 | m:b:ret:fd2_get_item_effect_entry+0x10 | 0xf | 2 | RANGE_CODE_STRAIGHT_BASE - 1 | 0001572f, 00015732, 00015735, 00015738 | 範圍代碼的直線基底減 1：`> 0xF` 即代碼不小於基底；同組的 0x15795 另列在個別決定 |
 | expr:INT_ADD | 0x12 | 1 | AI_SCORE_ITEM_KO_TARGET | 00015978, 0001597a, 0001594d, 00015952 | 法術傷害道具可打倒目標時的分數 |
 | expr:INT_ADD | 0x18 | 1 | AI_SCORE_SPELL_KO_TARGET | 00015c0e-00015c15, 00015c17, 00015c1f | 攻擊法術可打倒目標時的分數 |
-| expr:INT_SUB | 0x2 | 1 | AI_PHYSICAL_NEGLIGIBLE_DAMAGE | 0001458a, 0001458c, 0001458f, 00014479, 00014595 | 物理攻擊估計傷害不大於它時分數等級為 0（有號比較，寫成 `(int)` 轉型） |
+| expr:INT_SUB | 0x2 | 1 | AI_PHYSICAL_NEGLIGIBLE_DAMAGE | 0001458a, 0001458c, 0001458f, 00014479, 00014595 | 物理攻擊估計傷害不大於它時分數等級為 0（與 `int` 的有號比較，常數不轉型） |
 | local:fd2_ai_score_physical_attack:use_smaller_aoe_flag | 0x0 | 1 | TEAM_FILTER_ENEMY | 00014250, 00014430, 00014448 | fd2_compute_aoe_targets 第 6 個參數：只收敵方單位 |
 | local:fd2_ai_score_physical_attack:use_smaller_aoe_flag | 0x1 | 1 | TEAM_FILTER_NOT_ENEMY | 00014316, 0001431b, 0001431d, 00014430, 00014448 | 行動方為敵方時改成只收非敵方單位 |
 | local:fd2_score_item_candidate:per_target_score | 0x3 | 1 | AI_SCORE_ITEM_HEAL_HALF_TARGET | 000158b9-000158c8, 000158d1-000158de | 回復 HP 道具：目標 HP 大於最大值 1/3、不大於 1/2 |
@@ -225,7 +225,7 @@ Ghidra 的 `enum ai_action_score` 新成員與 `enum ai_physical_damage_rule`（
 | --- | --- | --- |
 | I:00014250:1 | TEAM_FILTER_ENEMY | fd2_compute_aoe_targets 第 6 個參數：只收敵方單位 |
 | I:0001431d:1 | TEAM_FILTER_NOT_ENEMY | 行動方為敵方時改成只收非敵方單位 |
-| I:0001458c:1 | AI_PHYSICAL_NEGLIGIBLE_DAMAGE | 物理攻擊估計傷害不大於它時分數等級為 0（有號比較，寫成 `(int)` 轉型） |
+| I:0001458c:1 | AI_PHYSICAL_NEGLIGIBLE_DAMAGE | 物理攻擊估計傷害不大於它時分數等級為 0（與 `int` 的有號比較，常數不轉型） |
 | I:00015735:1 | RANGE_CODE_STRAIGHT_BASE - 1 | 範圍代碼的直線基底減 1：`> 0xF` 即代碼不小於基底；同組的 0x15795 另列在個別決定 |
 | I:00015795:1 | RANGE_CODE_STRAIGHT_BASE - 1 | 原版是 `CMP EBP,0xf`／`JLE`（0x15795、0x15798）；src/ 寫成與原版同形的 `(int)aim_range > RANGE_CODE_STRAIGHT_BASE - 1`（直線掃描在前、範圍型在 else） |
 | I:0001579c:1 | RANGE_CODE_STRAIGHT_BASE | 範圍代碼減去直線基底得直線步數 |

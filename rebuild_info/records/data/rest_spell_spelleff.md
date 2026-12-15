@@ -16,7 +16,7 @@ asm（0x22DB3-0x22DD6）：0x22DB3／0x22DB8 排除職業 0x19、0x1A 之後，0
 ## 型別、長度、邊界與依據
 
 - 只新增一個 enum 常數，不改任何儲存型別、不加 `/* enum */` 註記。
-- 比較是有號的（0x22DCE `JGE`）。src/ 左邊是 `(int)fd2_advance_rng_state() % 100`（int），右邊寫成 `(int)STATUS_INFLICT_CHANCE_PERCENT`；這個 `(int)` 不影響指令（`src_conventions.md`「enum 常數在兩種用法要寫成 `(int)常數`」）。fd2_advance_rng_state 回傳 16 位元種子零擴展的值（0..0xFFFF），有號餘數恆非負。
+- 比較是有號的（0x22DCE `JGE`）。src/ 左邊是 `(int)fd2_advance_rng_state() % 100`（int），右邊寫成 `(int)STATUS_INFLICT_CHANCE_PERCENT`；這個 `(int)` 不影響指令（`src_conventions.md`「enum 常數在三種用法要寫成 `(int)常數`」）。fd2_advance_rng_state 回傳 16 位元種子零擴展的值（0..0xFFFF），有號餘數恆非負。
 - Ghidra 的 `status_effect_rule` 現在是 1 byte（成員 0xA、0xA、0xA、0xF），新值 0x32 放得下；沒有參數、欄位或全域宣告成這個 enum，大小不涉及任何版面。
 
 ## 後續事項

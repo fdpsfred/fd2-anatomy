@@ -61,7 +61,7 @@ fd2_read_tile_attribute_at_pos（0x12E38）在 0x12E46 把第 3 個參數載入 
 | `(int)SCREEN_WIDTH - 1` | 0x1EC8E `ADD EAX,0x6C`、0x1EC91 `CMP EAX,0x13F`／JLE：氣泡右緣超過畫面最右一欄時改往左放 | `enum screen_geometry` |
 | `(int)SCREEN_HEIGHT - 1` | 0x1ECA5 `ADD EAX,0x25`、0x1ECA8 `CMP EAX,0xC7`／JLE：氣泡下緣不超過畫面最下一列才往下放 | `enum screen_geometry` |
 
-所有出現在有號比較（JL／JLE／JG／JGE）中的 enum 常數在 src/ 都寫成 `(int)常數`，有號 `%`（IDIV）的除數寫成 `(int)WEAPON_POISON_TURNS_SPREAD`；這個 `(int)` 不影響指令（`src_conventions.md`「enum 常數在兩種用法要寫成 `(int)常數`」）。
+所有出現在有號比較（JL／JLE／JG／JGE）中的 enum 常數在 src/ 都寫成 `(int)常數`，有號 `%`（IDIV，0x1EE58、0x2A12A）寫成 `(int)fd2_advance_rng_state() % WEAPON_POISON_TURNS_SPREAD`，被除數已轉成 `int`，enum 常數本來就是 `int`，除數不必轉型；比較中的 `(int)` 不影響指令（`src_conventions.md`「enum 常數在三種用法要寫成 `(int)常數`」）。
 
 ### 5. 記憶體存取
 
@@ -74,7 +74,7 @@ fd2_deduct_caster_mp 的 M:0001cab7:R、M:0001cac1:W：0x1CAB0-0x1CAB5 算出 `[
 - 兩個 struct 依 src_conventions 以 `#pragma pack(1)` 包住並寫 `ASSERT_OFFSET`／`ASSERT_SIZE`。欄位都在自然對齊的位移，pack(1) 不改版面。
 - 常數都是整數常數，寫成 enum 常數；沒有任何儲存宣告成這些 enum，沒有 `/* enum X */` 註記，Ghidra 端新建 enum 的大小由 ghidra_apply.py 取放得下的最小大小。
 - `EQUIPPED_SLOT_NONE` = −1：與 `uint32` 的 `weapon_slot` 以 `==` 比較時轉成 0xFFFFFFFF，與原本的字面相同（`CMP EAX,-0x1`）；`return EQUIPPED_SLOT_NONE;` 從回傳 `uint32` 的函式傳回 0xFFFFFFFF（0x1B89E）。
-- `WEAPON_POISON_TURNS_MIN` 加在 `(uint8)(...)` 上，結果寫回 byte，與原本的 `+ 2` 是同一個 `ADD EDX,0x2`。
+- `WEAPON_POISON_TURNS_MIN` 加在 `%` 的 int 結果上，兩者的和直接指定給 `uint8 status_turns[STATUS_POISON]`，編成 `ADD EDX,0x2` 後寫回 byte（0x1EE5A-0x1EE5D、0x2A12C-0x2A12F）。
 - 本單位沒有 src/ 全域，也沒有 Ghidra 資料項目，所以沒有「全域型別」一節，「Ghidra 標籤」表是空的。
 
 ## 後續事項

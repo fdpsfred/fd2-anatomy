@@ -58,8 +58,8 @@
 
 - 值域 0x00–0x1C，1 byte 放得下。`runtime_char.job_id` 的讀取都是零擴展（MOVZX：0x1C9A0、0x221CC、0x2279B、0x228E0、0x22A10、0x22B68、0x22C87、0x1902D、0x1F1AC；0x22D9C 以 `MOV DL` 讀 1 byte 後 0x22DAD `MOVZX EAX,DL`），維持 uint8。
 - 本設計沒有任何宣告成 enum 型別的儲存，版面不受影響。Ghidra 端 `job_id` 依兩個 uint8 欄位的註明建立成 1 byte；`job_id_range` 沒有被任何儲存註明，由腳本取放得下的最小大小。
-- 號性：大小比較全部是有號跳躍（JLE／JGE，位址見上表）。src/ 寫成 `(int)JOB_BASIC_LAST`、`(int)JOB_ADVANCED_END`；這個 `(int)` 不影響指令（src_conventions.md「enum 常數在兩種用法要寫成 `(int)常數`」）。相等比較（0x1F1B3、0x22DB3、0x22DB8 的 JZ）不受常數號性影響，直接寫常數名。
-- 邊界的方向照 asm：`CMP x,0x8`／`JLE` 跳過 = `job_id > 8`；`CMP x,0x19`／`JGE` 跳過 = `job_id < 0x19`。src/ 現有的寫法（`> 8`、`8 <`、`< 0x19`）方向與立即數都已和 asm 相同，只把字面值換成常數名。
+- 號性：大小比較全部是有號跳躍（JLE／JGE，位址見上表）。`job_id` 是 uint8，與常數比大小時條件跳躍本來就是有號的，常數加不加 `(int)` 指令都相同（src_conventions.md「enum 常數在三種用法要寫成 `(int)常數`」所列以外的用法）；src/ 中兩種寫法都有。相等比較（0x1F1B3、0x22DB3、0x22DB8 的 JZ）不受常數號性影響，直接寫常數名。
+- 邊界的方向照 asm：`CMP x,0x8`／`JLE` 跳過 = `job_id > 8`；`CMP x,0x19`／`JGE` 跳過 = `job_id < 0x19`。src/ 寫成 `job_id > JOB_BASIC_LAST`、`job_id < JOB_ADVANCED_END`，方向與立即數都和 asm 相同。
 
 ## 後續事項
 

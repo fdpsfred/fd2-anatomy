@@ -30,7 +30,7 @@
 - `fd2_render_promote_members_grid`：0x30A6E、0x30A75 `CMP EAX,0x3`／0x30A78 `JLE`、0x30A7A 寫 3；呼叫者 fd2_revive_member_select_loop 以模式 2 等待（0x30D17），0x30D83-0x30D8E 同樣在差到 3 時捲動。
 - `fd2_render_promote_candidates_grid`：0x31040、0x31048 `CMP EAX,0x3`／0x3104B `JLE`、0x3104D 寫 3；呼叫者 fd2_promote_member_select_loop 以模式 2 等待（0x312D5）。
 
-三個清單都是模式 2 的面板：箭頭以「捲動位移 + 3」判斷（0x2DB8F），肖像的列位置與 0x2DC2C-0x2DC3C 相同。所以這個 3 與 object2_00053f42 的「肖像列一頁 3 格」是同一個量，沿用它的名稱，不另取。三處比較都是有號（`JLE`），src/ 寫成 `> (int)MENU_PORTRAIT_ROW_VISIBLE_CELLS`；這個 `(int)` 不影響指令（`src_conventions.md`「enum 常數在兩種用法要寫成 `(int)常數`」）。
+三個清單都是模式 2 的面板：箭頭以「捲動位移 + 3」判斷（0x2DB8F），肖像的列位置與 0x2DC2C-0x2DC3C 相同。所以這個 3 與 object2_00053f42 的「肖像列一頁 3 格」是同一個量，沿用它的名稱，不另取。三處比較都是有號（`JLE`），src/ 寫成 `> (int)MENU_PORTRAIT_ROW_VISIBLE_CELLS`；這個 `(int)` 不影響指令（`src_conventions.md`「enum 常數在三種用法要寫成 `(int)常數`」）。
 
 **3. 商店道具格：沿用 `MENU_GRID_VISIBLE_CELLS`（ui_menu.h，值 6）。** `fd2_render_shop_item_grid` 0x2DC66 讀第 1 個參數（道具數）、0x2DC6E `CMP EAX,0x6`／0x2DC71 `JLE`，大於 6 才截斷；0x2DC7B-0x2DC80 接著以「捲動位移 + 6」判斷，後者已由 object2_00053f42 認領為 `MENU_GRID_VISIBLE_CELLS`，該紀錄的「交出的事項」也請本函式的持有者沿用。有號比較，寫成 `> (int)MENU_GRID_VISIBLE_CELLS`。
 

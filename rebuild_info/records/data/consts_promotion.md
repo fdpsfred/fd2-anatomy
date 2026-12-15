@@ -29,9 +29,9 @@
 
 - 四個常數都是整數常數，依 src_conventions.md 寫成 enum 常數。沒有任何儲存宣告成這個 enum：`runtime_char.level` 是數值，`runtime_char.form_id` 的 enum 是 `char_id`（consts_char_id.md），所以不加 `/* enum promotion_rule */` 註明，版面不受影響。Ghidra 端由腳本取放得下的最小大小。
 - 號性：
-  - 0x317E9 是有號 `JL`（等級由 MOVZX 讀成 32 bit 後比較）。src/ 寫成 `level >= (int)PROMOTION_MIN_LEVEL`；這個 `(int)` 不影響指令（src_conventions.md「enum 常數在兩種用法要寫成 `(int)常數`」）。
-  - 0x317EE 是有號 `JGE`，但 src/ 現在寫成 `(uint32)portrait_id < 0x12`（左邊已是 uint32，比較本來就是無號）。本次只把字面值換成常數名、不改比較的型別：uint32 與 enum 常數比較仍是無號，指令應與套用前相同。把它改成與原版相同的有號比較是逐函式改寫的事（見「交出的事項」）。
-  - 0x3151F 是有號 `JL`（`CMP dword ptr [ESP+0x40],0x32`），src/ 現在寫成 `class_id > 0x31`（`class_id` 是 uint32）。本次寫成 `class_id > PROMOTED_FORM_KEY_ITEM_BASE - 1`（編譯期摺成 0x31，比較的型別不變），與 consts_char_id.md 對 `> (int)UNIT_ID_BASE - 1` 的處理相同；改成 `>=` 的有號比較交給逐函式改寫。
+  - 0x317E9 是有號 `JL`（等級由 0x317E2 `MOVZX EAX,byte ptr [ESI+0x21]` 讀成 32 bit 後比較）。src/ 寫成 `unit->level < PROMOTION_MIN_LEVEL`（不成立就 `continue`）：`level` 是 `uint8`，提升成 int 後比較本來就是有號，常數不必轉型（src_conventions.md「enum 常數在三種用法要寫成 `(int)常數`」）。
+  - 0x317EE 是有號 `JGE`（0x317DE `MOVZX EBX,byte ptr [ESI+0x7]`、0x317EB `CMP EBX,0x12`）。src/ 寫成 `form_id >= PROMOTABLE_FORM_COUNT`（不成立就 `continue`）：`form_id` 是 int，比較是有號，常數不必轉型。
+  - 0x3151F 是有號 `JL`（`CMP dword ptr [ESP+0x40],0x32`）。src/ 寫成 `target_form >= (int)PROMOTED_FORM_KEY_ITEM_BASE`：`target_form` 是 int，比較是有號；與有號數比較時常數加不加 `(int)` 指令都相同。
   - 0x31802、0x31825 是 8 bit 的加法（`ADD DL,0x20`、`ADD AL,0x32`），0x4E493 是 32 bit 的減法；加減的指令不受常數號性影響。
 - 邊界：
   - 候選條件是 `level >= 20` 且 `form_id < 0x12` 且 `form_id != 7`（0x317E6-0x317F3），三個都不成立就跳回 0x317BA 換下一個角色。

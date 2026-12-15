@@ -32,7 +32,7 @@
 
 0xFF 是「這一項沒有道具」的道具編號，不是任何道具（道具編號 0x00–0xD6）。新增 `enum item_id_marker { ITEM_ID_EMPTY = 0xFF }`，放在 common.h `enum inventory_slot_flag` 之後（道具編號是跨子系統的值，`inventory_slot.item_id` 也在 common.h）。這一段已由 rest_rsrc_rsrc 照本紀錄的文字插進 HEAD 的 common.h 第 111～118 行，與「套用」第 1 項逐字相同。
 
-三處比較的 src/ 寫法：FD2.LE 在 0x10F06（`0F B6 46 05` MOVZX／`3D FF 00 00 00` CMP EAX,0xFF）、0x10F51／0x10F5D（`0F B6 7C 06 07`／`81 FF FF 00 00 00`）與 0x11379／0x11383（`0F B6 5C 07 0E`／`81 FB FF 00 00 00`）都是零擴展後與 0xFF 比較；HEAD 的 `(int8)x == -1` 在重建版編成 movsx 後 `cmp eax,-1`，兩者對同一個 byte 都在它等於 0xFF 時成立，行為相同。第 2 階段要求 FD2.EXE 不變，所以保留 HEAD 的「先轉 int8、與 int 的 −1 比較」形式，只把 −1 換成常數：寫 `(int8)x == (int)(int8)ITEM_ID_EMPTY`。`(int)(int8)ITEM_ID_EMPTY` 是 int 常數 −1，運算式與 HEAD 的 `(int8)x == -1` 型別與值都相同，Watcom 仍編成 movsx／`cmp eax,-1`；同一種寫法已在 src/gfx/rndscene.c 第 1569 行、src/gfx/blittile.c 第 118 行以 `(int)(int8)BATTLE_TILE_NOT_IN_RANGE` 使用並維持 FD2.EXE 不變。不用 `x == ITEM_ID_EMPTY` 與 `(int8)x == (int8)ITEM_ID_EMPTY`：套用者實際建置過，兩者都被 Watcom 編成 `cmp byte ptr [...],0xff`，使 fd2_init_runtime_char_for_battle 長 3 byte、FD2.EXE 改變。
+三處比較的 src/ 寫法：FD2.LE 在 0x10F06（`0F B6 46 05` MOVZX／`3D FF 00 00 00` CMP EAX,0xFF）、0x10F51／0x10F5D（`0F B6 7C 06 07`／`81 FF FF 00 00 00`）與 0x11379／0x11383（`0F B6 5C 07 0E`／`81 FB FF 00 00 00`）都是零擴展後與 0xFF 比較。src/ 寫成 `uint8` 欄位與常數的相等比較：fd2_init_runtime_char_for_battle 的 `record->item_ids[0] != ITEM_ID_EMPTY`、`record->item_ids[i + 2] != ITEM_ID_EMPTY`，fd2_init_runtime_char_from_base_growth 的 `base->carried_items[i] != ITEM_ID_EMPTY`；重建版這三處與原版同為 `MOVZX` 後 `CMP r32,0xff`（`tools/compiler_id/fndiff.py` 比對兩個函式，這三處沒有差異）。
 
 ### 4. 隊伍編號 `TEAM_PLAYER` 與掉落種類 `DROP_NONE`（沿用）
 
@@ -69,15 +69,15 @@ enum battle_tile_flag {
 ### 7. 保留字面的兩筆
 
 - I:00010c61:1（0x10C61 `MOV dword ptr [ESP+0x30],0xff`）：搜尋最近空格的「目前最小距離」初值；0x10D24 `CMP EAX,[ESP+0x30]`／0x10D28 `JG` 只接受距離 ≤ 它的格，接受後 0x10D40 寫回新距離。這是函式內一個區域變數的起始上限，沒有其他程式共用，也不是遊戲狀態；保留字面 `0xff`。
-- I:00010f4c:1（0x10F4C `CMP EAX,0x6`／0x10F4F `JGE`）：出場紀錄 `item_ids[2..7]` 複製到背包第 2～7 格的迴圈次數，是背包格數 8 減掉前面個別處理的 2 格（0x10F06-0x10F31）。src/ 寫成 `(int)INVENTORY_SLOT_COUNT - 2`：有號比較（JGE），這個 `(int)` 不影響指令（src_conventions.md「enum 常數在兩種用法要寫成 `(int)常數`」）；「2」是前兩格，出場紀錄沒有像 `CHARACTER_BASE_EQUIPPED_SLOTS` 那樣的具名欄位長度（`item_ids` 是一個 8 格陣列，前兩格的特別處理在程式碼中），保留字面。
+- I:00010f4c:1（0x10F4C `CMP EAX,0x6`／0x10F4F `JGE`）：出場紀錄 `item_ids[2..7]` 複製到背包第 2～7 格的迴圈次數，是背包格數 8 減掉前面個別處理的 2 格（0x10F06-0x10F31）。src/ 寫成 `(int)INVENTORY_SLOT_COUNT - 2`：有號比較（JGE），這個 `(int)` 不影響指令（src_conventions.md「enum 常數在三種用法要寫成 `(int)常數`」）；「2」是前兩格，出場紀錄沒有像 `CHARACTER_BASE_EQUIPPED_SLOTS` 那樣的具名欄位長度（`item_ids` 是一個 8 格陣列，前兩格的特別處理在程式碼中），保留字面。
 
 ## 型別、長度、邊界與依據
 
 - `tile_sheet_header`：大小 6，欄位 uint16 ×3（0x139DE、0x139E3、0x139EC 都是 word 寫入；0x139B1 以 `MOVZX EAX,word ptr` 讀圖塊數）。圖塊大小 `TILE_SIZE * TILE_SIZE` = 0x240（0x139B8-0x139BF、0x139F0-0x139FA、0x13A20-0x13A25 的 SHL 3／ADD／SHL 6）。
 - `offsetof(chapter_battle_setup, spawn_records)` = 0x83（0x10D79），`sizeof(char_spawn_record)` = 0x1A（0x10D6C 的 IMUL 0x1A，本單位不改這個乘數的寫法）。`offsetof(char_spawn_record, spells_known_bitmap)` = 0x0D（0x10F81）。
-- `ITEM_ID_EMPTY` = 0xFF：三處都是 `MOVZX` 後 `CMP r32,0xff`／`JZ`（0x10F06-0x10F0F、0x10F51-0x10F63、0x11379-0x11389），相等比較，號性無關；src/ 寫 `(int8)x == (int)(int8)ITEM_ID_EMPTY`，與 HEAD 的 `(int8)x == -1` 是同一個運算式（理由見設計第 3 部分）。
+- `ITEM_ID_EMPTY` = 0xFF：三處都是 `MOVZX` 後 `CMP r32,0xff`／`JZ`（0x10F06-0x10F0F、0x10F51-0x10F63、0x11379-0x11389），相等比較，號性無關；src/ 寫 `uint8` 欄位 `!= ITEM_ID_EMPTY`（見設計第 3 部分）。
 - `TEAM_PLAYER` = 2：0x10FD2 相等比較（JNZ），0x1133B byte 寫入。`DROP_NONE` = 0xFF：0x113D1 byte 寫入。`EXP_NON_PLAYER_UNIT` = 0xFF：0x10FDD byte 寫入。
-- `BATTLE_TILE_FLAG_UNIT` = 0x40：0x10CF7 `TEST byte ptr`，src/ 的 `(*pTile & BATTLE_TILE_FLAG_UNIT) == 0` 是 uint8 的位元測試。
+- `BATTLE_TILE_FLAG_UNIT` = 0x40：0x10CF7 `TEST byte ptr`，src/ 的 `tiles[...].flags & (int)BATTLE_TILE_FLAG_UNIT`（成立就 `continue`）是 uint8 欄位的位元測試，常數加 `(int)` 才編成 `TEST byte ptr`（src_conventions.md「enum 常數在三種用法要寫成 `(int)常數`」的第一種）。
 - 迴圈上限 6：0x10F4C `CMP EAX,0x6`／0x10F4F `JGE`（有號）。
 - 新增的 `item_id_marker`、`exp_marker` 與照抄的 `battle_tile_flag` 都只當常數使用，沒有任何欄位、全域、參數以 `/* enum ... */` 註明它們，所以 Ghidra 端不涉及 enum 大小的調整。
 
@@ -192,10 +192,10 @@ Ghidra：新 enum 由 `ghidra_apply.py` 依 header 建在 `/fd2/common`（`item_
 | m:b:m:g:data_fd2_battle_scene_tile_gfx_ptr+0x4 | 0x6 | 1 | sizeof(tile_sheet_header) | 000139b1-000139c6 | 配置長度 = 圖塊數 × 0x240 + 檔頭 |
 | m:b:ptr:f:runtime_char[]+0x3c | 0xff | 1 | EXP_NON_PLAYER_UNIT | 00010fce-00010fdd | 非我方單位出場時的 runtime_char.exp |
 | m:b:ptr:f:runtime_char[]+0x6 | 0x2 | 1 | TEAM_PLAYER | 00010fce, 00010fd2, 00010fd5 | runtime_char.team 等於我方時 exp 清 0 |
-| m:b:ret:fd2_get_char_base_entry+? | 0xff | 1 | (int)(int8)ITEM_ID_EMPTY | 00011379, 00011383, 00011389, 00011365 | character_base.carried_items[i] 沒有道具時該背包格標成空格；與 (int8) 轉型後的運算元比較，保留 HEAD 的 movsx 編碼 |
+| m:b:ret:fd2_get_char_base_entry+? | 0xff | 1 | ITEM_ID_EMPTY | 00011379, 00011383, 00011389, 00011365 | character_base.carried_items[i] 沒有道具時該背包格標成空格 |
 | m:f:battle_tile.flags | 0x40 | 1 | BATTLE_TILE_FLAG_UNIT | 00010ce4-00010cfc, 000146a1, 0004e39a | 格上有被標記的角色，不當出場位置 |
-| m:f:char_spawn_record.item_ids | 0xff | 1 | (int)(int8)ITEM_ID_EMPTY | 00010f06, 00010f0a, 00010f0f, 00010f27-00010f31 | item_ids[0] 沒有道具時 item_ids[1] 移到第 0 格；與 (int8) 轉型後的運算元比較，保留 HEAD 的 movsx 編碼 |
-| m:f:char_spawn_record.item_ids[] | 0xff | 1 | (int)(int8)ITEM_ID_EMPTY | 00010f51, 00010f5d, 00010f63, 00010f39 | item_ids[2+i] 沒有道具時該背包格標成空格；與 (int8) 轉型後的運算元比較，保留 HEAD 的 movsx 編碼 |
+| m:f:char_spawn_record.item_ids | 0xff | 1 | ITEM_ID_EMPTY | 00010f06, 00010f0a, 00010f0f, 00010f27-00010f31 | item_ids[0] 沒有道具時 item_ids[1] 移到第 0 格 |
+| m:f:char_spawn_record.item_ids[] | 0xff | 1 | ITEM_ID_EMPTY | 00010f51, 00010f5d, 00010f63, 00010f39 | item_ids[2+i] 沒有道具時該背包格標成空格 |
 
 ## 個別決定
 
@@ -222,7 +222,7 @@ Ghidra：新 enum 由 `ghidra_apply.py` 依 header 建在 `/fd2/common`（`item_
 | I:00010fd2:1 | TEAM_PLAYER | runtime_char.team 等於我方時 exp 清 0 |
 | I:00010fdd:1 | EXP_NON_PLAYER_UNIT | 非我方單位出場時的 runtime_char.exp |
 | I:0001133b:1 | TEAM_PLAYER | 名冊角色的 runtime_char.team 一律是我方 |
-| I:00011383:1 | (int)(int8)ITEM_ID_EMPTY | character_base.carried_items[i] 沒有道具時該背包格標成空格；與 (int8) 轉型後的運算元比較，保留 HEAD 的 movsx 編碼 |
+| I:00011383:1 | ITEM_ID_EMPTY | character_base.carried_items[i] 沒有道具時該背包格標成空格 |
 | I:000113d1:1 | DROP_NONE | 名冊角色的 runtime_char.drop.kind 寫「沒有掉落」 |
 | I:000139c2:1 | sizeof(tile_sheet_header) | 配置長度 = 圖塊數 × 0x240 + 檔頭 |
 | M:000139de:W | tile_sheet_header.tile_width | 新圖塊庫檔頭 +0 寫 TILE_SIZE |

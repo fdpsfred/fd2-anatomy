@@ -25,7 +25,7 @@
 ## 型別、長度、邊界與依據
 
 - 所有新常數都是 enum 常數（int），沒有任何儲存註明這些 enum，不影響版面。Watcom 對 enum 常數與原本的字面值產生相同的立即數：0x16832 `PUSH 0x5`、0x16834 `PUSH 0x13`、0x195E5 `PUSH 0x70`、0x2C7BA `PUSH 0x7`、0x166AD `MOV dword ptr [ESP+0x18],0x2`、0x2BE55 `PUSH 0x25` 等都不變。
-- `fd2_assemble_dialog_frame_layered` 的 `row_offset`、`n_cols`、`n_rows` 在 src/ 是 `int`（callee 0x16AA3、0x16AF8、0x16B2E、0x16B35 以有號 JL／JGE 比較），`fd2_play_dialog_open_animation` 的 `dst_origin` 與 `fd2_display_dialog_scene` 的區域變數 `portrait_flip` 是 `uint32`；int 的 enum 常數賦值給兩種型別都不改變指令。`fd2_display_dialog_scene` 0x16190 的 `(found == -1) ? 0 : DIALOG_FRAME_TOP_ROW` 兩個分支都是 int，與原本 `? 0 : 2` 相同。
+- `fd2_assemble_dialog_frame_layered` 的 `row_offset`、`n_cols`、`n_rows` 在 src/ 是 `int`（callee 0x16AA3、0x16AF8、0x16B2E、0x16B35 以有號 JL／JGE 比較），`fd2_play_dialog_open_animation` 的 `dst_origin` 與 `fd2_display_dialog_scene` 的區域變數 `box_row` 是 `uint32`；int 的 enum 常數賦值給兩種型別都不改變指令。`fd2_display_dialog_scene` 0x16190 寫成 `fd2_find_char_by_id_or_template(portrait) != CHAR_IDX_NONE` 時 `box_row = DIALOG_FRAME_TOP_ROW`、否則 `box_row = 0`（0x1618B `CMP EAX,-0x1`／0x1618E `JZ`，0x16190 存 2、0x1619A 存 0）。
 - 肖像編號以 `PUSH imm8`（0x2BE4F 等）推成 dword，callee 只原樣轉推，`enum char_id` 的常數值都在 0x00–0x87，不涉及號性。`fd2_show_portrait_dialog_with_input` 的參數維持 `uint32`，依 consts_char_id 的規則不加 `/* enum char_id */`（Ghidra 的 `char_id` 是 1 byte，與 4 byte 參數對不上）。
 - `TEXT_SCROLL_RUN_PENDING` 用於 `lines != TEXT_SCROLL_RUN_PENDING`：`lines` 是 uint32，比較值 0，0x24D2E 的 CMP 與 0x24D33 的 JZ 不受號性影響。
 - 邊界：callee 不檢查外框尺寸、列號與肖像編號的範圍；不定義上下界常數。
@@ -40,7 +40,7 @@ followups.tsv 沒有任何一則。已 commit 的設計紀錄的「## 交出的�
 ## 重大翻案
 
 - src/anim/aniend.c 的 `fd2_play_game_ending_cinematic` 把存肖像編號的區域變數叫 `dialog_id`、存對話頁號的叫 `portrait_id`，兩個名稱正好相反：呼叫 `fd2_show_portrait_dialog_with_input(dialog_id, portrait_id)` 的第 1 個參數是肖像編號、第 2 個是頁號（0x2BE4D `PUSH 0x11` 頁、0x2BE4F `PUSH 0x4` 肖像、0x2C3AB-0x2C3AF、0x2C3D3-0x2C3DD）。本設計在套用時把兩個變數換成正確的名稱。
-- src/dialog/dialog.c 的 `fd2_display_dialog_scene` 把設成 0、2、0x70 的區域變數叫 `portrait_flip`（「肖像翻轉」），實際上它是對話框外框的上緣列號：0x161CA／0x162AF 推成 `fd2_play_dialog_open_animation` 的第 3 個參數，callee 0x166EE-0x166FC 以它乘 0x140 當外框起點（0 表示不做移動動畫、由肖像位置決定列號，0x166A1-0x166C3）。改名交第 36 張（見「交出的事項」）。
+- src/dialog/dialog.c 的 `fd2_display_dialog_scene` 中設成 0、2、0x70 的區域變數不是肖像翻轉旗標，而是對話框外框的上緣列號（src/ 叫 `box_row`）：0x161CA／0x162AF 推成 `fd2_play_dialog_open_animation` 的第 3 個參數，callee 0x166EE-0x166FC 以它乘 0x140 當外框起點（0 表示不做移動動畫、由肖像位置決定列號，0x166A1-0x166C3）。
 
 ## 交出的事項
 

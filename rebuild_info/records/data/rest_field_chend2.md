@@ -32,9 +32,9 @@
 
 ## 型別、長度、邊界與依據
 
-- 兩處比較在原版都是有號跳躍（0x24005 JG、0x248BC JL），src/ 的常數都寫成 `(int)常數`；這個 `(int)` 不影響指令（src_conventions.md「enum 常數在兩種用法要寫成 `(int)常數`」）。第 20 章寫成 `<= (int)CH20_DAKSE_RECRUIT_MAX_TURN`：原版比較的常數就是上限本身（0x23FFE `CMP ...,0xF`、0x24005 `JG`），寫成 `< 上限 + 1` 會編成 `CMP ...,0x10`／`JGE`（original_compiler.md「原版的指令對應的寫法」）。
-- 邊界：第 20 章回合數 ≤ 15 招募（15 成立）；第 23 章回合數 < 15 招募（15 不成立）。`data_fd2_battle_turn_counter` 以 dword 有號比較（0x23FFE、0x248B5 都是 `CMP dword ptr`），src/ 已有 `(int32)` 轉型。
-- 加亮迴圈：0x24A3C、0x25701 是有號 JL，src/ 的 `(int32)v < 0x40` 改成 `(int32)v < (int)VGA_DAC_LEVEL_COUNT`。第 23 章每圈加 2，亮度增量 0、2、…、0x3E 共 32 步；第 29 章每圈加 1，0～0x3F 共 64 步。減亮迴圈：0x3E～0（含）共 63 步。
+- 兩處比較在原版都是有號跳躍（0x24005 JG、0x248BC JL），src/ 的常數都寫成 `(int)常數`；這個 `(int)` 不影響指令（src_conventions.md「enum 常數在三種用法要寫成 `(int)常數`」）。第 20 章寫成 `<= (int)CH20_DAKSE_RECRUIT_MAX_TURN`：原版比較的常數就是上限本身（0x23FFE `CMP ...,0xF`、0x24005 `JG`），寫成 `< 上限 + 1` 會編成 `CMP ...,0x10`／`JGE`（original_compiler.md「原版的指令對應的寫法」）。
+- 邊界：第 20 章回合數 ≤ 15 招募（15 成立）；第 23 章回合數 < 15 招募（15 不成立）。`data_fd2_battle_turn_counter` 是 `int32`，以 dword 有號比較（0x23FFE、0x248B5 都是 `CMP dword ptr`）；第 20 章的 src/ 另寫了不影響指令的 `(int32)` 轉型，第 23 章沒有轉型。
+- 加亮迴圈：0x24A3C、0x25701 是有號 JL（`CMP EBX,0x40`），迴圈變數 `brightness` 是 `int`，src/ 的上限寫成 `VGA_DAC_LEVEL_COUNT`：第 23 章是 `brightness < (int)VGA_DAC_LEVEL_COUNT`，第 29 章是 `brightness < VGA_DAC_LEVEL_COUNT`；與有號數比大小，`(int)` 加不加指令都相同。第 23 章每圈加 2，亮度增量 0、2、…、0x3E 共 32 步；第 29 章每圈加 1，0～0x3F 共 64 步。減亮迴圈：0x3E～0（含）共 63 步。
 - 沒有任何儲存位置以這兩個新 enum 取值（回合數是數量），不加 `/* enum */` 註明；Ghidra 端由腳本把 `ch20_dakse_recruit_rule`、`ch23_rodman_recruit_rule` 建在 `/fd2/field`，大小取放得下的最小值。
 - 本單位沒有 src/ 全域（`data_fd2_battle_turn_counter` 屬於 `object2_00053a81`），所以沒有「全域型別」一節。
 

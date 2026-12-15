@@ -44,7 +44,7 @@ M:0001136f:W	array_elem	`inventory_slot.item_id`	00011369,0001136f	agent	EDX = i
 I:00011374:1	named_const	`CHARACTER_BASE_CARRIED_SLOTS`	00011361,00011373,00011374,00011377	agent	i 從 0 到 3，對應 base +0x0E～+0x11 【中性寫法】背包第 2～5 格的格數 4（`carried_items` 的 4 項）；src/ 寫成字面 4	
 M:00011379:R	array_elem	`character_base.carried_items`	00011379,00011383	agent	與 0xFF 比較決定格旗標 【中性寫法】fd2_get_char_base_entry 回傳的 `character_base` 紀錄（每筆 0x18 byte） +0x0E 起 4 個初始道具編號中的第 i 個	
 D:0001137e:1	stride_part	背包每格 2 byte（旗標、道具編號）的步距：LEA [EAX+EAX] 把 i 乘 2	0001137e,00011381	agent	加上紀錄位址得 EDX	
-I:00011383:1	named_const	`(int)(int8)ITEM_ID_EMPTY`	00011383,00011389	agent	src/ 以 (int8) == -1 比較，沒有具名常數 【中性寫法】初始道具欄的空值哨兵 0xFF	
+I:00011383:1	named_const	`ITEM_ID_EMPTY`	00011383,00011389	agent	uint8 欄位零延伸後與 0xFF 相等比較（0x11379 `MOVZX`、0x11383 `CMP EBX,0xff`） 【中性寫法】初始道具欄的空值哨兵 0xFF	
 M:0001138b:W	array_elem	`inventory_slot.flags`	0001138b	agent	道具編號不是 0xFF 時寫入 【中性寫法】`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） `inventory` 第（2 + i）格的旗標 byte（+0x0E + 2i）	
 I:0001138b:1	plain_value	0：背包格旗標沒有任何位元（有道具、未裝備）	0001138b	agent	0 的寫入	
 M:00011391:W	struct_field	`runtime_char.inventory[6].flags`	00011391	agent	這兩格沒有初始道具；道具編號 byte 不寫 【中性寫法】`data_fd2_shared_menu_party_roster_buffer_ptr` 名冊第 `data_fd2_shared_menu_party_member_count` 筆（`runtime_char` 版面） +0x16 `inventory` 第 6 格的旗標 byte	

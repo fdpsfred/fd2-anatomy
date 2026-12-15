@@ -20,10 +20,10 @@
 - `fd2_paint_status_panel_layer_right`（0x18312）：0x18320 `MOV EBP,0x56` 是列數初值，0x18392 `CMP EBX,EBP`／`JL` 是迴圈上限，與 params_gfx_rndstat 已套用的 0x18332 `ADD EBP,0x56`（`STATUS_PANEL_HEIGHT`）是同一個值。
 - 兩筆都依 param_memmove 與 params_gfx_rndstat 交給本單位的事項（見「## 後續事項」2、3）。
 
-**4. HP／MP 條空條的欄：沿用 `STAT_BAR_FULL_SEGMENTS`（gfx.h `enum stat_bar_geometry`，params_gfx_rndstat 定義、已套用）。** `fd2_render_horizontal_bar_segments`（0x17D6F）第 3 個參數為 0 時（0x17D8B `TEST EBP,EBP`、0x17D8D `JZ 0x17DD2`）：0x17DD7 `INC EBX`、0x17DD8 `LEA EAX,[EDI+EBX]`、0x17DDB `CMP EBX,0x65`、0x17DDE `JG 0x17DF4`，第 1～0x65 欄畫空段（0x17DE0 精靈 0x1D），EBX 到 0x66 時 0x17DF4 在第 0x66 欄畫右端蓋（精靈 0x1E）。0x65 是最後一個空段的欄 = 滿格段數減 1，寫成 `(int)(STAT_BAR_FULL_SEGMENTS - 1)`（有號 `JG`）。
+**4. HP／MP 條空條的欄：沿用 `STAT_BAR_FULL_SEGMENTS`（gfx.h `enum stat_bar_geometry`，params_gfx_rndstat 定義、已套用）。** `fd2_render_horizontal_bar_segments`（0x17D6F）第 3 個參數為 0 時（0x17D8B `TEST EBP,EBP`、0x17D8D `JZ 0x17DD2`）：0x17DD7 `INC EBX`、0x17DD8 `LEA EAX,[EDI+EBX]`、0x17DDB `CMP EBX,0x65`、0x17DDE `JG 0x17DF4`，第 1～0x65 欄畫空段（0x17DE0 精靈 0x1D），EBX 到 0x66 時 0x17DF4 在第 0x66 欄畫右端蓋（精靈 0x1E）。0x65 是最後一個空段的欄 = 滿格段數減 1，寫成 `++column <= STAT_BAR_FULL_SEGMENTS - 1`：`column` 是 `int32`，比較本來就是有號的（`JG`），常數不轉型。
 - 0x17DD2 `CMP EBX,0x66`／0x17DD5 `JZ 0x17E06`：只由 0x17D8D 到達，EBX 在 0x17D89 清為 0，迴圈回跳 0x17DF2 `JMP 0x17DD7` 不經過它，所以永遠不成立。它的值就是右端蓋的欄 `STAT_BAR_FULL_SEGMENTS`。WPP386 實測的寫法中，只有空條分支裡對第 3 個參數的 `filled_count != STAT_BAR_FULL_SEGMENTS` 產生這條比較（參數此時與 EBX 同為 0，編譯器比較 EBX）；單純的 `else` 或比較迴圈變數都不產生它。src/ 照這個寫法寫（`src/gfx/rndstat.c` 的 `fd2_render_horizontal_bar_segments`）。
 
-**5. 背包格數：沿用 `INVENTORY_SLOT_COUNT`（common.h `enum runtime_char_const`）。** `fd2_render_inventory_item_grid`（0x184C0）以 EBP 為原始格號，0x186E0 `INC EBP`、0x186E1 `CMP EBP,0x8`、0x186E4 `JGE 0x11452`（共用尾段返回），0x186EA-0x186F4 以 EBP×2 + 0xA 讀 `runtime_char.inventory[EBP]`，所以 8 是 `inventory` 陣列的長度。比較是有號的，寫成 `(int)INVENTORY_SLOT_COUNT`。
+**5. 背包格數：沿用 `INVENTORY_SLOT_COUNT`（common.h `enum runtime_char_const`）。** `fd2_render_inventory_item_grid`（0x184C0）以 EBP 為原始格號，0x186E0 `INC EBP`、0x186E1 `CMP EBP,0x8`、0x186E4 `JGE 0x11452`（共用尾段返回），0x186EA-0x186F4 以 EBP×2 + 0xA 讀 `runtime_char.inventory[EBP]`，所以 8 是 `inventory` 陣列的長度。比較是有號的；迴圈變數 `slot` 是 `int`，寫成 `slot < INVENTORY_SLOT_COUNT`，常數不轉型。
 
 **6. 數字圖示的字距：新增 `enum decimal_number_geometry`（`DECIMAL_DIGIT_ADVANCE = 6`）。** `fd2_render_decimal_number_to_buffer` 的逐位迴圈（0x1885E-0x18886）：0x18871 `IMUL EAX,EBX,0x6`、0x18874 加上目的起點，0x18878 推入成為 `fd2_blit_indexed_sprite_rle`（0x18879）的目的位址，所以第 i 位數字畫在起點右邊 6×i 個像素：數字圖示的字距。不沿用 `MONEY_DIGIT_WIDTH`：那是 `fd2_blit_money_digit_sprite` 的滾動金錢數字條（另一組精靈與另一個繪製函式），同值不同物。src/ 的 `i * 6` 是 int32 乘法，寫成 `i * (int)DECIMAL_DIGIT_ADVANCE` 維持 int。
 
@@ -32,7 +32,7 @@
 **8. 右上面板的左上角：認領 I:00017f7f:1，寫成 `PIXEL_ADDR(0, SCREEN_PITCH, 0x5c, 7)`。** `fd2_render_status_screen_static_layout`（0x17EEF）0x17F7B 讀第 2 個參數（狀態畫面的面板緩衝區），0x17F7F `ADD EAX,0x91c`，0x17F84 推入成為 `fd2_dialog_sprite_blit_normal`（0x17F85）的目的位址，pitch 是 0x17F75 推入的 0x140。0x91C = 7 × 0x140 + 0x5C，第 7 列第 0x5C 欄，正是 `fd2_paint_status_panel_layer_right` 由同一個緩衝區複製的右上面板左上角（params_gfx_rndstat 對 0x1835A 已寫成同一個 `PIXEL_ADDR`）。這筆第 1 階段歸為 `plain_value`，不在任何單位的候選中；params_gfx_rndstat 的交出事項請本單位比照，本單位同意並認領，讓同一個位置在 src/ 只有一種寫法。
 
 **9. 保留字面與退回。**
-- 0x1872B `AND EDI,0x3`（`active_slot_count & 3`）：格子是 2 欄 × 4 列，序號 & 3 是欄內的列，序號 / 4 是欄（0x18703-0x1870F 的有號除以 4，第 1 階段歸為 `plain_value` 的移位數 2）。同一個版面的欄寬 0x96、列高 0x16、起點 0x2A、0x67 與除數 4 全都是字面；只把遮罩具名會讓同一組「每欄 4 列」的寫法分成兩套。保留字面 3。
+- 0x1872B `AND EDI,0x3`（`shown & 3`）：格子是 2 欄 × 4 列，序號 & 3 是欄內的列，序號 / 4 是欄（0x18703-0x1870F 的有號除以 4，第 1 階段歸為 `plain_value` 的移位數 2）。同一個版面的欄寬 0x96、列高 0x16、起點 0x2A、0x67 與除數 4 全都是字面；只把遮罩具名會讓同一組「每欄 4 列」的寫法分成兩套。保留字面 3。
 - 退回 consts_ui_sprite_index（UI 精靈表 [0x53A81] 的精靈索引，由該單位為整張表統一命名，param_fd2_blit_sheet_sprite_at_offset 的交出事項已點名這幾處）：
   - D:00018288:1：`fd2_render_full_char_stat_panel` 0x18288 `LEA EAX,[ESI+0x37]`、0x1828B 推入、0x1828C 推入 [0x53A81]：第 ESI 個異常狀態圖示的精靈 0x37+ESI。
   - I:0001850c:1：`fd2_render_inventory_item_grid` 0x18505 `TEST byte ptr [ESP+0x10],0x40`、0x1850C `ADD EAX,0x3`、0x1850F 推入、0x18510 推入 [0x53A81]：已裝備時背景圖示 0x3B～0x3D 改用 0x3E～0x40。
@@ -41,10 +41,10 @@
 ## 型別、長度、邊界與依據
 
 - 新增的兩個 enum 都只有常數，沒有任何儲存、參數或回傳註明成它們，所以 `ghidra_apply.py` 以 Watcom 給 enum 的最小大小建立（都放得進 1 byte），不改任何既有型別。沿用的四個常數都已在 Ghidra。
-- 有號的比較：原版的比較都是有號跳躍（0x1AD31 `JLE`、0x1AD3A `JGE`、0x1AD4F `JLE`、0x1AD58 `JLE`、0x1830B `JL`、0x17DDE `JG`、0x186E4 `JGE`），`enum terrain_hud_cursor_zone`、`enum status_panel_geometry`、`enum stat_bar_geometry`、`enum runtime_char_const`、`enum decimal_number_geometry` 的常數在 src/ 都寫成 `(int)常數`；這個 `(int)` 不影響指令（src_conventions.md「enum 常數在兩種用法要寫成 `(int)常數`」）。`data_fd2_battle_cursor_screen_x`／`_y` 是 `int32`。
+- 有號的比較：原版的比較都是有號跳躍（0x1AD31 `JLE`、0x1AD3A `JGE`、0x1AD4F `JLE`、0x1AD58 `JLE`、0x1830B `JL`、0x17DDE `JG`、0x186E4 `JGE`），`enum terrain_hud_cursor_zone`、`enum status_panel_geometry`、`enum decimal_number_geometry` 的常數在 src/ 寫成 `(int)常數`，`enum stat_bar_geometry`（0x17DDE，`int32 column`）與 `enum runtime_char_const`（0x186E4，`int slot`）的常數不轉型；`(int)` 加不加都不影響指令（src_conventions.md「enum 常數在三種用法要寫成 `(int)常數`」）。`data_fd2_battle_cursor_screen_x`／`_y` 是 `int32`。
 - `row_count = STATUS_PANEL_HEIGHT;` 是 `uint32` 的指定（0x18320 `MOV EBP,0x56`），不需轉型。
 - `char_idx == CHAR_IDX_NONE`：`enum char_idx_sentinel` 有負值成員；`char_idx` 是 `int`，仍是 `CMP EAX,-0x1`。
-- `(uint32)(uint8)digit_buf[i] - '0'`：`'0'` 是 int 0x30，與 uint32 相減轉成無號，與字面 0x30 相同。
+- `(uint8)digits[i] + digit_set - '0'`：`digit_set` 是 `uint32`，加上它之後是無號運算，`'0'`（int 0x30）轉成無號相減，與字面 0x30 相同（0x18862 `ADD`、0x18866 `SUB EAX,0x30`）。
 - `i * (int)DECIMAL_DIGIT_ADVANCE`：int32 乘法，與 `i * 6` 相同（0x18871 `IMUL EAX,EBX,0x6`）。
 - `PIXEL_ADDR(0, SCREEN_PITCH, 0x5c, 7)` 展開成 `((0) + (7) * (SCREEN_PITCH) + (0x5c))` = 0x91C，是加了括號的單一常數，`overlay_buffer + 0x91C` 不變。
 - 本單位沒有全域（兩個游標座標全域屬 object2_00053a81，型別已寫在該紀錄），「## 全域型別」一節省略。

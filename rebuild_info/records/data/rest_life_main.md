@@ -26,7 +26,7 @@
 7. **資源編號與精靈索引。**
    - 0x10143-0x10153：`EAX = 章號 × 3 + 2`（0x1014C-0x10151 以移位與減法乘 3），0x10156 推入當 `fd2_load_dat_resource` 第 3 個參數、0x1015D 檔名 0x51A59（FDFIELD.DAT），結果寫 0x53A59（`data_fd2_chapter_char_spawn_pos_table`）。2 是 `FDFIELD_SPAWN_POS_TABLE`、3 是 `FDFIELD_RESOURCES_PER_CHAPTER`（rsrc.h 已有，param_fd2_load_dat_resource 已審核）。同函式 0x101FB-0x10214 的 `章號 × 3`（FDFIELD 地圖，結果寫 0x53A51）與 0x10233-0x10263 的 `tile_set_id × 2`、`× 2 + 1`（FDSHAP.DAT，0x51A65）一併換成 `FDFIELD_RESOURCES_PER_CHAPTER`、`FDSHAP_RESOURCES_PER_TILE_SET`、`FDSHAP_TILE_ATTRIBUTES`（那些乘法與加 1 是移位、`ADD EBX,EBX`、`INC EBX`，沒有立即數紀錄）。地圖那一處的 `+ FDFIELD_TILE_MAP`、圖塊那一處的 `+ FDSHAP_TILE_SHEET` 是加 0，不寫出來，避免多一個可能影響 codegen 的運算。
    - 0x104BE `LEA EAX,[EBX+0x53]`：讀檔後的開場動畫第 EBX 格（0～8）畫 UI 精靈表（`[0x53A81]`，0x104D0）的第 0x53+EBX 張（`fd2_alloc_and_blit_indexed_sprite_chunk` 第 6 個參數）。UI 精靈表的精靈索引由 consts_ui_sprite_index 統一設計（單位說明：「UI 精靈表……的精靈索引」），本單位退回。同一段 0x1052E `PUSH 0x5b`（放大動畫的精靈索引）不是本單位的候選，一併在交出事項中提到。
-   - `fd2_load_save_and_init_engine` 第 425 行 `data_fd2_battle_runtime_char_count * 0x50` 的 0x50 是一筆 runtime_char 的大小（0x102F3-0x10300 以移位與加法乘 0x50），改寫成 `RUNTIME_CHAR_SIZE`，與第 355 行已有的 `ROSTER_CHAR_CAPACITY * RUNTIME_CHAR_SIZE` 一致；沒有立即數紀錄。
+   - `fd2_load_save_and_init_engine` 複製戰場陣列的長度寫成 `data_fd2_battle_runtime_char_count * RUNTIME_CHAR_SIZE`：0x50 是一筆 runtime_char 的大小（0x102F3-0x10300 以移位與加法乘 0x50），與同函式的 `ROSTER_CHAR_CAPACITY * RUNTIME_CHAR_SIZE` 一致；沒有立即數紀錄。
 
 ## 型別、長度、邊界與依據
 
@@ -38,7 +38,7 @@
 - Ghidra 的 enum 大小：`title_menu_choice`、`main_menu_result` 都註明在 `int` 回傳值上，Ghidra 中是 4 byte 的 enum（由 ghidra_apply 建立）。
 - Ghidra 中被註明的函式簽章：`fd2_main_menu_dispatcher`（0x25EBB）是 `main_menu_result __cdecl fd2_main_menu_dispatcher(void)`，`fd2_title_attract_and_main_menu`（0x1F894）是 `title_menu_choice __cdecl fd2_title_attract_and_main_menu(void)`，回傳都是 4 byte 的 enum，與 src/ 的 `int /* enum main_menu_result */`、`int /* enum title_menu_choice */` 寬度相同。asm 證明 0x1F894 以 EAX 回傳 32 位元的值：選單迴圈的選取索引放在 EBP（0x1F8B5 `XOR EBP,EBP` 起始、0x1FE88／0x1FE8C／0x1FEA8／0x1FEAC 移動游標），結束時 0x1FF72 `MOV EAX,EBP` 後 0x1FF74 `JMP 0x13994`（共用尾段）回傳；唯一的呼叫者 `fd2_main_menu_dispatcher` 在 0x25EC8 呼叫後 0x25ECD `TEST EAX,EAX` 與 0x25F3F `CMP EAX,0x1` 以整個 EAX 比較。這兩個函式都沒有參數，沒有其他要改的 storage。
 - `menu_select_result` 與 `save_slot_record` 由前置單位 rest_save_save（與 rest_ui_menu_chintro）依它們的 header 與回傳註明建立，本單位不註明它在任何儲存上。`play_loop_result` 註明在 `fd2_game_main_loop` 的 `int` 回傳值上（0x118D5 `MOV EAX,EBX` 以 EAX 回傳 32 位元的值），Ghidra 中是 4 byte。
-- codegen：結構欄位存取 `((save_battle_state *)pBuf)->scalars.chapter_id` 的位址是 `pBuf + 0x30C5`，與原本的 `pBuf[0x30C5]` 是同一個「基底加常數」運算；enum 常數與原本的字面值同值。FD2.EXE 應逐 byte 不變；萬一 gate 不是 identical，「套用」第 8 項給出改用 `offsetof` 整數位移的替代寫法（與原本的字面值是同一個整數常數運算式）。
+- codegen：讀回端先取純量區的基底，`fd2_load_save_and_init_engine` 寫成 `scalars = &save->scalars`（0x100A1 `LEA ESI,[EBP+0x30c3]`），再以 `scalars->chapter_id` 等欄位讀（0x10143 `MOVZX EAX,byte ptr [ESI+0x2]`），與 asm 的兩段位移一一對應；enum 常數與原本的字面值同值。
 - 本單位沒有 src/ 全域，也沒有 Ghidra 資料項目，所以沒有「全域型別」一節。
 
 ## 後續事項

@@ -23,11 +23,11 @@
 - `fd2_execute_aoe_spell_with_caster_portrait_radial_scatter`（沒有呼叫者）：0x21CC2 `MOVSX EBX,word [ESP+EAX+0x64]`、0x21CC7 `TEST EBX,EBX`／`JLE`、0x21CCB `CMP EBX,0x136`／0x21CD1 `JGE`；0x21CD3 `MOVSX EDX,word [ESP+EAX]`、0x21CD7 `TEST`／`JLE`、0x21CDB `CMP EDX,0xbe`／0x21CE1 `JGE`：x、y 都在開區間 (0, 0x136)、(0, 0xBE) 內才畫。繪製位址是工作區 + y × 0x1C8 + x + 0x8088（0x21CF8 `IMUL EDX,EDX,0x1c8`、src/ 第 444-445 行），所以座標是戰場視窗內的像素座標；0x136 = `BATTLE_VIEW_WIDTH` − 2、0xBE = `BATTLE_VIEW_HEIGHT` − 2（視窗 0x138 × 0xC0，0x21D17-0x21D1C 推給 `fd2_blit_rectangle` 的寬高）。值寫成 `BATTLE_VIEW_WIDTH - 2`、`BATTLE_VIEW_HEIGHT - 2`；為什麼少 2 沒有 asm 證據，註解不解釋。
 - 0x21D6C-0x21D7F：y 減掉該精靈的上升速度後 `MOVSX`，0x21D82 `CMP EAX,-0xa`／0x21D85 `JGE`（有號）：新 y 小於 −10 時呼叫 `fd2_scatter_sprite_around_origin_with_random_offset` 重新散布。具名 `AOE_SCATTER_RESCATTER_Y = -10`。
 - `fd2_scatter_sprite_around_origin_with_random_offset`：0x21E90 呼叫 `fd2_advance_rng_state`，0x21E97 `MOV EBX,0x8`、0x21E9C-0x21E9F `IDIV EBX`、0x21EA1 `INC EDX`、0x21EA8 存成該精靈的上升速度 byte（呼叫者 0x21D6C 讀它減 y）。8 是上升速度的種類數（每格上升 1～8 像素），具名 `AOE_SCATTER_RISE_SPEED_COUNT = 8`。
-- 四個值屬於同一段動畫，放在一個 enum。比較不必轉型（`src_conventions.md`「enum 常數在兩種用法要寫成 `(int)常數`」）；src/ 的兩個上界寫成 `(int)AOE_SCATTER_SPRITE_X_END`、`(int)AOE_SCATTER_SPRITE_Y_END`，與其他單位的寫法一致。
+- 四個值屬於同一段動畫，放在一個 enum。比較不必轉型（`src_conventions.md`「enum 常數在三種用法要寫成 `(int)常數`」）；src/ 的兩個上界寫成 `(int)AOE_SCATTER_SPRITE_X_END`、`(int)AOE_SCATTER_SPRITE_Y_END`，與其他單位的寫法一致。
 
 ### 4. 必殺技：enum `special_attack_figani_slots`、`special_attack_damage_steps`（I:000277ab:1、I:00027c77:1、I:00027c81:1）
 
-- `fd2_execute_special_attack_skill` 0x27789 起：`MOV dword ptr [ESP+EAX*4],0` 後 0x277A4 `INC`、0x277AB `CMP dword ptr [ESP+0xB0],0x1e`／0x277B3 `JL`（有號）清空 30 格目標 FIGANI 姿勢表（src/ 的 `target_figani_arr[30]`）。0x1E 等於陣列長度。與 rest_anim_anispell 的 `SPELL_CAST_FIGANI_SLOT_COUNT` 是不同函式的不同堆疊陣列（那個 enum 的註解只說 fd2_play_spell_cast_sequence），另訂 `SPECIAL_ATTACK_FIGANI_SLOT_COUNT = 30`，用在陣列宣告與清空迴圈。
+- `fd2_execute_special_attack_skill` 0x27789 起：`MOV dword ptr [ESP+EAX*4],0` 後 0x277A4 `INC`、0x277AB `CMP dword ptr [ESP+0xB0],0x1e`／0x277B3 `JL`（有號）清空 30 格目標 FIGANI 姿勢表（src/ 的 `target_sheets[SPECIAL_ATTACK_FIGANI_SLOT_COUNT]`）。0x1E 等於陣列長度。與 rest_anim_anispell 的 `SPELL_CAST_FIGANI_SLOT_COUNT` 是不同函式的不同堆疊陣列（那個 enum 的註解只說 fd2_play_spell_cast_sequence），另訂 `SPECIAL_ATTACK_FIGANI_SLOT_COUNT = 30`，用在陣列宣告與清空迴圈。
 - 0x27C6D `CMP dword ptr [ESP+0xE4],0x1c`／0x27C75 `JZ`：法術 0x1C（淒煌斬）時 0x27C81 把 [ESP+0xC8] 設成 8，其他法術 0x27C77 設成 1。每個撞擊畫格 0x27D15 把命中次數加 1，0x27D1C-0x27D39 以 `MOVZX EBX,byte [ESP+0xC8]` 當除數有號除：HP = 攻擊前 HP − 命中次數 × 傷害 / 分段數。兩個值是「傷害分幾段扣」的遊戲規則數值，依 `enum special_attack_multiplier` 的命名方式訂 `SPECIAL_ATTACK_DAMAGE_STEPS_DEFAULT = 1`、`SPECIAL_ATTACK_DAMAGE_STEPS_BLEAK_RADIANCE_SLASH = 8`。
 
 ### 5. 沿用 HEAD 已有的名稱
@@ -36,7 +36,7 @@
 - 0x27D0A `MOV dword ptr [ESP+0xBC],0x21`：撞擊畫格（0x27CF9-0x27D00 畫格種類為 1）的第一個子畫格把目標畫成色盤索引 0x21 的剪影，寫 HEAD 已有的 `HIT_FLASH_SILHOUETTE_COLOR`（rest_anim_anicine 的交出事項）。
 - 0x27D02 `MOV byte ptr [ESP+0xC0],0x5`：晃動位移表（`data_fd2_battle_special_attack_shake_x_offset_table`，6 項）的最後一個索引，之後每個子畫格不為 0 就減 1。與 rest_anim_anicine 0x29784 同一用法，依該紀錄保留字面 5（表的維度 [6] 也保留字面）（此全域已由請求第 33 則刪除，改成 `fd2_execute_special_attack_skill` 的區域陣列 `shake_x` 的初值）。
 - 0x24745 `CMP EBX,0x40`／0x24748 `JL`（有號）：`fd2_cast_screen_wide_spell_with_fade` 的加亮量從 0 起每次加 2（0x24742），交給 `fd2_set_vga_palette_range_with_add`，寫 `VGA_DAC_LEVEL_COUNT`（rest_gfx_palette 的交出事項）。
-- `fd2_execute_summon_spell_cast` 0x28404 `MOV EDX,0x28`、0x28409 `SUB EDX,EAX`（EAX = 計數 × 4）推入成為 `fd2_interpolate_palette_range_toward_color` 的混合程度；0x2854B `CMP EBX,0x28`／0x2854E `JLE`（有號）讓混合程度從 0 走到 0x28（含）。兩處都是 `PALETTE_BLEND_FULL`（rest_gfx_palette 的交出事項）。第二處 src/ 寫成 `< 0x29`，改寫成 `< (int)PALETTE_BLEND_FULL + 1`，常數運算式仍是 0x29，比較的寫法不變。
+- `fd2_execute_summon_spell_cast` 0x28404 `MOV EDX,0x28`、0x28409 `SUB EDX,EAX`（EAX = 計數 × 4）推入成為 `fd2_interpolate_palette_range_toward_color` 的混合程度；0x2854B `CMP EBX,0x28`／0x2854E `JLE`（有號）讓混合程度從 0 走到 0x28（含）。兩處都是 `PALETTE_BLEND_FULL`（rest_gfx_palette 的交出事項）：第一處寫 `PALETTE_BLEND_FULL - frame * 4`，第二處照原版的 `JLE` 寫 `frame <= PALETTE_BLEND_FULL`（`frame` 是 `int`，與有號數比大小的常數不必轉型）。
 - 0x225AB `MOV EBX,0x5`：`fd2_animate_warp_out_collapse` 的畫格計數起始值，與 0x225DD 的除數是同一個量，寫 HEAD 已有的 `WARP_OUT_COLLAPSE_LAST_FRAME`（params_spell_spellcin 的交出事項）。
 
 ### 6. 傳送後的「彈出」複製：既有常數的算式（D:000223cc:1、D:000223dc:1、I:000223f5:1、I:000223fa:1、I:00022400:1）
@@ -47,21 +47,21 @@
 
 ### 7. 保留字面
 
-- 0x283AA `AND EAX,0x1`：EAX 是閃爍計數（0x283A8 `MOV EAX,EBX`），結果 0 或 1 加到召喚精靈表的精靈數 − 2 上（0x283A5-0x283B2），在最後兩張精靈之間交替。這是取奇偶，與同一迴圈 `strobe_iter % 2 == 0` 的寫法一樣保留字面 1，不具名。
+- 0x283AA `AND EAX,0x1`：EAX 是閃爍計數（0x283A8 `MOV EAX,EBX`），結果 0 或 1 加到召喚精靈表的精靈數 − 2 上（0x283A5-0x283B2），在最後兩張精靈之間交替。這是取奇偶，src/ 寫成 `(frame & 1)`，與同一迴圈 `frame % 2 == 0` 的寫法一樣保留字面，不具名。
 
 ## 型別、長度、邊界與依據
 
 - 五個 enum 都是新的，各成員值與原本的字面值相同；Ghidra 中沒有同名型別（`search_data_types` 查 warp、special_attack 只有 `warp_circle_geometry`、`warp_out_collapse_anim`、`special_attack_multiplier`），由 ghidra_apply.py 依 header 建在 `/fd2/spell`。沒有任何參數、欄位或全域以 `/* enum */` 註明它們。
-- 有號的比較與取餘數在 src/ 的寫法；常數的 `(int)` 不影響指令（`src_conventions.md`「enum 常數在兩種用法要寫成 `(int)常數`」）：
+- 有號的比較與取餘數在 src/ 的寫法；常數的 `(int)` 不影響指令（`src_conventions.md`「enum 常數在三種用法要寫成 `(int)常數`」）：
   - `(int)frame_iter < (int)WARP_PORTAL_FRAME_COUNT`（0x22539 `JL`）。
-  - `i < (int)EARTHQUAKE_SLOW_SHAKE_FRAME_COUNT`（0x2166F `JGE`）；`i % (int)EARTHQUAKE_TREMOR_CYCLE`（0x21763 `IDIV`，有號取餘）。
+  - `j < (int)EARTHQUAKE_SLOW_SHAKE_FRAME_COUNT`（0x2166C `CMP ESI,0x3`／0x2166F `JGE`）；`i % (int)EARTHQUAKE_TREMOR_CYCLE`（0x21763 `IDIV`，有號取餘）。
   - `i < (int)SPECIAL_ATTACK_FIGANI_SLOT_COUNT`（0x277B3 `JL`）。
   - `(int)brightness < (int)VGA_DAC_LEVEL_COUNT`（0x24748 `JL`）。
   - `frame <= PALETTE_BLEND_FULL`（0x2854E `JLE`；`frame` 是 int）。
   - `enum aoe_scatter_anim` 有負值成員 −10；`sprite_x < (int)AOE_SCATTER_SPRITE_X_END`、`sprite_y < (int)AOE_SCATTER_SPRITE_Y_END`（0x21CD1、0x21CE1 `JGE`）與 `new_y < AOE_SCATTER_RESCATTER_Y`（0x21D85 `JGE`）都是有號比較。
-- `(rng3 % AOE_SCATTER_RISE_SPEED_COUNT) + 1`：`rng3` 是 uint32，常數 8 不論有號與否都轉成無號後取餘，與現在的字面 8 相同的運算式型別。
-- 指派與加法不涉及號性：`WARP_OUT_COLLAPSE_LAST_FRAME` 指派給 int、`SPECIAL_ATTACK_DAMAGE_STEPS_*` 指派給 uint8 `max_hits`（0x27C77、0x27C81 `MOV byte ptr`）、`RLE_PALETTE_OP_PASSTHROUGH`（−1）與 `HIT_FLASH_SILHOUETTE_COLOR` 指派給 uint32 `palette_color_or_neg1`（0xFFFFFFFF、0x21 的 `MOV dword ptr`）、`PALETTE_BLEND_FULL` 加在 `strobe_iter * -4` 上、`6 * WORK_AREA_PITCH` 等加減在 uint32 位址上、`sizeof(tile_sheet_header)` 加在 uint32 上。
-- `(uint32)tile_attr_buf[0] * (TILE_SIZE * TILE_SIZE)` 的括號必須保留：常數摺成 0x240，與原本的 `* 0x240` 是同一個運算式。`(y * SCALED_TILE_TABLE_COLS + x) * 4` 與 `(y * 0x40 + x) * 4` 同值；`y`、`x` 是 uint32，常數的號性不影響運算。
+- `(rise_speed_roll % AOE_SCATTER_RISE_SPEED_COUNT) + 1`：`rise_speed_roll` 是 `int`，有號取餘（0x21E97 `MOV EBX,0x8`、0x21E9C `SAR EDX,0x1f`、0x21E9F `IDIV EBX`）；與有號數取餘數的常數不必轉型。
+- 指派與加法不涉及號性：`WARP_OUT_COLLAPSE_LAST_FRAME` 指派給 int、`SPECIAL_ATTACK_DAMAGE_STEPS_*` 指派給 uint8 `damage_steps`（0x27C77、0x27C81 `MOV byte ptr`）、`RLE_PALETTE_OP_PASSTHROUGH`（−1）與 `HIT_FLASH_SILHOUETTE_COLOR` 指派給 uint32 `palette_op`（0xFFFFFFFF、0x21 的 `MOV dword ptr`）、`PALETTE_BLEND_FULL - frame * 4`（0x28404 `MOV EDX,0x28`、0x28409 `SUB EDX,EAX`）、`6 * WORK_AREA_PITCH` 等加減在 uint32 位址上、`sizeof(tile_sheet_header)` 加在 uint32 上。
+- `tile.tile_id * (TILE_SIZE * TILE_SIZE)` 的括號必須保留：常數摺成 0x240（`tile_id` 是 uint16，0x2162D `MOVZX` 後 0x21638-0x2163F 以移位與加法乘 0x240）。表的項寫成 `tile_table[i * SCALED_TILE_TABLE_COLS + j]`（0x21647-0x2164E：列 × 0x40 + 欄，以 ×4 定址）；`i`、`j` 是 int，乘法與加法不涉及號性。
 - 本單位沒有全域，所以沒有「全域型別」一節。
 
 ## 後續事項
