@@ -12462,33 +12462,57 @@ System=graphics (per-frame nearest-neighbour scaler for chapter-intro pose anima
 shares fixed-point pattern with blit_scaled_tile_map_view).
 
 === 0002fc85 [PLATE]
-fd2_run_chapter_intro_menu_typeB(uint snapshot_buf) -> uint  [__cdecl]
+fd2_run_chapter_intro_menu_typeB @ 0x2FC85  (1 caller:
+  fd2_chapter_transition_with_intro @ 0x2D2A2)
 
-Chapter intro menu TYPE B (4 options: Status / Save / Load / Continue-battle). Same
-orchestrator shape as fd2_run_chapter_intro_menu_main @ 0x2E341 but dispatches to
-non-shop "between-chapters menu" actions.
+The tavern screen of the town (data_fd2_ui_town_menu_cursor ==
+TOWN_MENU_TAVERN). Its four options are enum tavern_option:
+  TAVERN_OPTION_STATUS  fd2_run_status_screen_member_menu
+  TAVERN_OPTION_SAVE    fd2_save_current_state_to_slot
+  TAVERN_OPTION_LOAD    fd2_load_state_from_selected_slot
+  TAVERN_OPTION_DEPART  ask GAME_TEXT_LEAVE_BATTLEFIELD_PROMPT; "yes"
+                        answers GAME_TEXT_LEAVE_BATTLEFIELD_REPLY and
+                        leaves the town for the battle
+Returns 1 when the player chose to leave (the caller returns it as its
+own result), 0 when the menu was cancelled.
 
-Sole caller: fd2_chapter_transition_with_intro @ 0x2D093 — invoked when
-chapter_transition_state == 0 (non-shop chapter, e.g. battle-only chapter). Caller
-passes snapshot_buf = the previously-allocated 64000-byte backdrop snapshot used by
-the fade-to-black/scaled-pose outro animation.
+snapshot_buf is the caller's SCREEN_SIZE copy of the town screen; it is
+only read, as the source bitmap of the exit zoom, and the caller frees it.
 
-Returns: 1 when the player commits to start the battle (option 3), 0 otherwise.
+Flow:
+  1. Read the chapter's town variant (chapter_intro_metadata_entry
+     .category); it selects the row of the pose tables in the exit zoom.
+  2. Load FDOTHER_CAMP_MENU_ATLAS into
+     data_fd2_ui_menu_screen_sprite_atlas_buf_ptr (the old buffer is
+     freed by the loader), draw its background sprite, fade in, open the
+     tavern speaker portrait and say GAME_TEXT_ASK_BUSINESS.
+  3. Menu loop: start each round on the option last confirmed (the
+     first round on option 0), open the dialog wings, run
+     fd2_chapter_intro_menu_input_loop, close the wings and slide the
+     dialog out (also on cancel). On MENU_SELECT_CONFIRMED run the
+     option, then say GAME_TEXT_ASK_MORE_BUSINESS and loop; on
+     MENU_SELECT_CANCELLED leave the loop. The departure prompt reads
+     the yes/no box from data_fd2_ui_menu_cursor_idx; a cancel key or
+     "no" closes the prompt and continues the menu.
+  4. Leaving for the battle returns 1 right after the reply (0x2FE52
+     jumps to the epilogue at 0x2FF9E): the exit zoom does not run, and
+     the atlas buffer is neither freed nor cleared.
+  5. Cancel: redraw the background sprite, wait, fade to black, then
+     zoom the town snapshot back out of the tavern in 11 frames
+     (frame 10 .. 0): fd2_blit_scaled_chapter_pose centred on the
+     tavern's pose point moved frame/10 of the way from the screen
+     centre, with a source step of SCALED_BLIT_FP_PIXEL - frame * 9;
+     each frame is copied from data_fd2_graphics_work_area_ptr to the
+     screen and the palette is set frame * 4 levels darker. Free the
+     atlas, clear its pointer and return 0.
 
-=== Menu options (current_menu_cursor_idx @ [0x53C57]) ===
-
-  0:  fd2_run_status_screen_member_menu()           // status (member status screen)
-  1:  fd2_save_current_state_to_slot()              // save (save slot UI)
-  2:  fd2_load_state_from_selected_slot()           // load (load slot UI; may not return)
-  3:  show "begin battle?" confirmation dialog       // start battle - return 1 if yes
-
-=== Globals touched ===
-
-[0x5412B]  chapter_transition_state    Per-chapter dispatch byte (= 0 for this menu).
-[0x53C03]  current_chapter_id          Used for greeting / dialog string selection.
-[0x53C57]  current_menu_cursor_idx      4-way cursor (Save / Load / Status / Battle).
-
-System=ui_menu (between-chapters menu for non-shop chapters; Status/Save/Load/Battle dispatch).
+The pose point is (x, y) = data_fd2_chapter_intro_portrait_pose_x_column_table
+and _y_row_table at [town_variant * 6 + data_fd2_ui_town_menu_cursor];
+the x offset is taken from 0x96 (the screen centre minus 10) and the
+y offset from SCREEN_HEIGHT / 2, both signed (IDIV at 0x2FF1B, 0x2FF3B).
+Frame: the town variant at ESP+0 and the menu result byte at ESP+4;
+EDI holds snapshot_buf, ESI the stored cursor, EBX the prompt result
+and then the zoom frame.
 
 === 0002ffa5 [PLATE]
 fd2_run_status_screen_member_menu @ 0x2FFA5  (2 callers)
@@ -12668,37 +12692,49 @@ The original has no epilogue of its own: on leaving the loop it JMPs
 source file here, so this function returns normally.
 
 === 0003072f [PLATE]
-fd2_run_chapter_intro_menu_typeC(void) -> uint  [__cdecl]
+fd2_run_chapter_intro_menu_typeC @ 0x3072F  (1 caller:
+  fd2_chapter_transition_with_intro @ 0x2D2BF)
 
-Chapter intro menu TYPE C (4 options: Status / Give / Revive / Promote). Same orchestrator
-template as fd2_run_chapter_intro_menu_main / typeB but configured as the "town"
-chapter type with revive + class-promotion services.
+The church screen of the town (data_fd2_ui_town_menu_cursor ==
+TOWN_MENU_CHURCH). Its four options are enum church_option:
+  CHURCH_OPTION_STATUS   fd2_run_status_screen_member_menu
+  CHURCH_OPTION_GIVE     fd2_run_give_item_menu
+  CHURCH_OPTION_REVIVE   fd2_run_revive_menu_main
+  CHURCH_OPTION_PROMOTE  fd2_run_class_promotion_menu_main
+The menu ends only on cancel, so it always returns 0.
 
-Sole caller: fd2_chapter_transition_with_intro @ 0x2D093 — invoked when
-chapter_transition_state == 4 (town chapter, e.g. mid-game checkpoint towns).
+pose_bitmap is the caller's SCREEN_SIZE copy of the town screen; it is
+only read, as the source bitmap of the exit zoom, and the caller frees it.
 
-Returns 0 on cancel; never returns 1 (no "start battle" branch — typeC is a pure-services
-menu, exits only via cancel back to the main chapter-transition flow).
+Flow:
+  1. Read the chapter's town variant (chapter_intro_metadata_entry
+     .category); it selects the row of the pose tables in the exit zoom.
+  2. Load FDOTHER_TOWN_MENU_ATLAS into
+     data_fd2_ui_menu_screen_sprite_atlas_buf_ptr (the old buffer is
+     freed by the loader), draw its background sprite, fade in and open
+     the church speaker portrait.
+  3. Draw the money panel (the sprite the atlas offset table's entry at
+     +0xA points to) and the party gold (GOLD_DISPLAY_DIGITS digits of
+     UI_SPRITE_DIGITS_WHITE) on the screen and at the same place in
+     data_fd2_ui_slide_bg_snapshot_buf_ptr, so the panel stays when the
+     dialog slides out over that snapshot. Say GAME_TEXT_ASK_BUSINESS.
+  4. Menu loop: start each round on the option last confirmed (the
+     first round on option 0), open the dialog wings, run
+     fd2_chapter_intro_menu_input_loop, close the wings and slide the
+     dialog out (also on cancel). On MENU_SELECT_CONFIRMED run the
+     option, then say GAME_TEXT_ASK_MORE_BUSINESS and loop; on
+     MENU_SELECT_CANCELLED leave the loop.
+  5. Redraw the background sprite, wait, fade to black and zoom the town
+     snapshot back out of the church in 11 frames, exactly as
+     fd2_run_chapter_intro_menu_typeB does; free the atlas, clear its
+     pointer and return 0.
 
-=== Menu options (current_menu_cursor_idx @ [0x53C57]) ===
-
-  0:  fd2_run_status_screen_member_menu()       // 状態 (member status)
-  1:  fd2_run_give_item_menu()                  // 贈 (give item between members)
-  2:  fd2_run_revive_menu_main()                // 復活 (church revive, was misnamed promote)
-                                                  // @ 0x30DC3 — pays per-job × level fee to clear
-                                                  //   bFlags + restore HP_current = HP_max
-  3:  fd2_run_class_promotion_menu_main()       // 轉職 (class change)
-                                                  // @ 0x31385 — pays per-class price to promote
-                                                  //   eligible char (level ≥ 0x14 + key item)
-
-=== Globals touched ===
-
-[0x5412B]  chapter_transition_state    Per-chapter dispatch byte (= 4 for this menu).
-[0x53C03]  current_chapter_id          Greeting / dialog string selection.
-[0x53C57]  current_menu_cursor_idx      4-way cursor.
-
-System=ui_menu (town chapter menu — Status/Give/Revive/Promote dispatch; both Revive (option 2)
-and Promote (option 3) are church-style services with per-cost fees but different effects).
+The original has no epilogue of its own: after the zoom loop 0x309FA
+jumps to 0x2FF84 inside fd2_run_chapter_intro_menu_typeB (free the
+atlas, clear the pointer, return 0), whose frame is laid out the same.
+Frame: the town variant at ESP+0 and the menu result byte at ESP+4;
+EDI holds pose_bitmap, ESI the money panel sprite, EBX the stored
+cursor and then the zoom frame.
 
 === 000309ff [PLATE]
 fd2_build_dead_chars_list_for_revive @ 0x309FF  (1 caller)

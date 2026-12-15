@@ -2681,15 +2681,20 @@
     var Stack[-0x14]:4 | /uint | out_row
 0002fc85 | 0x320 | __cdecl | USER_DEFINED | 0x0 | - | - | uint __cdecl fd2_run_chapter_intro_menu_typeB(uint snapshot_buf)
     var EAX:4 | /uint | chapter_meta
-    var EAX:4 | /uint | panel_sheet
+    var EAX:4 | /uint | atlas
     var EAX:4 | /uint | tmp_or_idx
     var EAX:4 | /uint | dialog_ret
-    var EAX:4 | /uint | result_byte
-    var EAX:4 | /uint | input_or_addr
-    var ECX:4 | /uint | typewriter_ret
-    var EDX:4 | /uint | delta_y_pre
-    var ESI:4 | /uint | iter_or_pose
+    var EAX:4 | /uint | select_result
+    var EAX:4 | /fd2/dialog/dialog_prompt_result | prompt_result
+    var EAX:4 | /uint | pose_x_fp
+    var EBX:4 | /int | frame
+    var ECX:4 | /uint | pose_index
+    var EDX:4 | /uint | pose_delta
+    var ESI:4 | /uint | stored_cursor
+    var HASH:5f8d35cd6d:1 | /byte | town_variant
     var HASH:5fa79fc2ea:1 | /byte | chapter_meta_byte
+    var Stack[-0x10]:1 | /undefined1 | select_result_slot
+    var Stack[-0x14]:1 | /undefined1 | town_variant_slot
 0002ffa5 | 0x6d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_run_status_screen_member_menu(void)
     var EAX:4 | /uint | sel
     var HASH:3fb39bfd70:4 | /undefined4 | saved_blit_offset
@@ -2740,15 +2745,20 @@
     var ESI:4 | /uint | result
 0003072f | 0x2d0 | __cdecl | USER_DEFINED | 0x0 | - | - | uint __cdecl fd2_run_chapter_intro_menu_typeC(uint pose_bitmap)
     var EAX:4 | /uint | chapter_meta
-    var EAX:4 | /uint | panel_sheet
+    var EAX:4 | /uint | atlas
     var EAX:4 | /uint | tmp_or_idx
     var EAX:4 | /uint | dialog_ret
-    var EAX:4 | /uint | result_byte
-    var EAX:4 | /uint | pose_cx_fp
-    var ECX:4 | /uint | table_off
-    var EDX:4 | /uint | delta_y_pre
-    var ESI:4 | /uint | menu_iter_or_pose
+    var EAX:4 | /uint | select_result
+    var EAX:4 | /uint | pose_x_fp
+    var EBX:4 | /uint | stored_cursor
+    var EBX:4 | /int | frame
+    var ECX:4 | /uint | pose_index
+    var EDX:4 | /uint | pose_delta
+    var ESI:4 | /uint | money_panel_sprite
+    var HASH:5f79d58606:1 | /byte | town_variant
     var HASH:5f8855d317:1 | /byte | chapter_meta_byte
+    var Stack[-0x10]:1 | /undefined1 | select_result_slot
+    var Stack[-0x14]:1 | /undefined1 | town_variant_slot
 000309ff | 0x48 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_build_dead_chars_list_for_revive(byte * out_list_buf)
     var EAX:4 | /undefined4 | is_dead
     var EBX:4 | /int | slot
