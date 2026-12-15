@@ -2654,14 +2654,18 @@
     var HASH:3f4166073a:4 | /undefined4 | saved_blit_offset
 0002f8ea | 0x2b5 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_run_give_item_menu(void)
     var AL:1 | /byte | input_scancode
-    var AL:1 | /byte | give_item_id
+    var AL:1 | /byte | item_id
     var EAX:4 | /uint | portrait_id
     var EAX:4 | /uint | dialog_ret
-    var EAX:4 | /uint | src_slot_or_iter
-    var EAX:4 | /uint | input_or_iter
-    var EBX:4 | /uint | tgt_or_count
-    var HASH:3f73bc04f4:4 | /uint | src_char_idx
-    var Stack[-0x14]:8 | /longlong | src_inventory
+    var EAX:4 | /uint | giver_result
+    var EAX:4 | /undefined4 | result
+    var EAX:4 | /uint | receiver_result
+    var EAX:4 | /undefined4 | occupied_count
+    var EBX:4 | /uint | item_count
+    var EDX:4 | /undefined4 | slot
+    var HASH:3f5f2883b0:4 | /undefined4 | giver_idx
+    var HASH:3f73bc04f4:4 | /uint | giver_char_idx
+    var Stack[-0x14]:8 | /uchar[8] | item_ids
 0002fb9f | 0xe6 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_scaled_chapter_pose(uint param_1, uint param_2, uint param_3, int src_cx_fp)
     var EBX:4 | /uint | src_x_fp
     var ECX:4 | /uint | out_col
