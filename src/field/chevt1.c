@@ -277,8 +277,9 @@ void fd2_chapter_event_handler_02__ch1_dialog_with_state(uint32 event_arg)
  *   -- Event handler 0x03 (dispatch table 0x51B91, entry at 0x51B9D):
  *      chapter 1 turn event, end of the player's turn 6 (phase 1).
  *
- * The 亞克斯王國 coast guard arrives (walkthrough: 第六回合己方結束時，
- * 四名海防隊員從右上角出來幫忙). The view pans to tile (0xB, 0xB), then
+ * The 亞克斯王國 coast guard arrives: per the walkthrough, four coast
+ * guard soldiers come out of the top-right corner to help the party.
+ * The view pans to tile (0xB, 0xB), then
  * spawn group 6 is placed: in the chapter 1 FDFIELD.DAT spawn records
  * that group is records 19-22, four team-1 UNIT_SOLDIER_ALLY units.
  * data_fd2_chapter_init_phase_flag is 1 only around that call, so each
