@@ -64,120 +64,128 @@ int /* enum menu_select_result */ fd2_chapter_intro_menu_input_loop(void)
  * fd2_run_chapter_intro_menu_main @ 0x2E341  (1 caller:
  *   fd2_chapter_transition_with_intro @ 0x2D093)
  *
- * Generic CHAPTER INTRO menu — the BG-image + dialog selection screen
- * between chapters (buy / sell / equip / give item, plus continue-to-next
- * chapter). The default chapter-intro menu, used for chapter_transition_state
- * 3, 5, and "others" (state 0 -> typeB, state 4 -> typeC, state 2 -> no intro
- * menu). Returns 1 if chapter_transition_state was 0 (start-game flag), else 0.
+ * Shop screen of the town: the facility in data_fd2_ui_town_menu_cursor
+ * picks the FDOTHER.DAT sprite set (TOWN_MENU_ITEM_SHOP and
+ * TOWN_MENU_MYSTERY_SHOP have their own, every other value uses
+ * FDOTHER_SHOP_MENU_ATLAS), the speaker portrait and, for
+ * TOWN_MENU_WEAPON_SHOP, the greeting pages. pose_bitmap is the 320x200
+ * town picture the caller composed; it is only read here (the caller frees
+ * it).
  *
- * Setup: pick the FDOTHER BG-image idx by state (3->0x1D, 5->0x3F, else 0x0C),
- * load + fade it in, paint the speaker portrait, render the money panel
- * (live at 0xA76C5 and into the slide-snapshot shadow buffer), then show the
- * greeting dialog (idx 0x1F5 when chapter_transition_state == 1, else 0x1B8).
+ * Setup: read the category of the current chapter's
+ * chapter_intro_metadata_entry (it selects the row of the pose tables used
+ * on exit), load the sprite set into
+ * data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, draw its full-screen
+ * background (sprite 0), fade in, wait 200 ms and open the speaker
+ * portrait. The money panel (sprite 1) and the party gold are drawn both on
+ * the screen and into the slide-out background snapshot
+ * (data_fd2_ui_slide_bg_snapshot_buf_ptr), so the panel stays when
+ * fd2_close_intro_dialog_with_slide_out restores the screen from the
+ * snapshot. Then the greeting page is shown.
  *
- * Main loop: restore the saved cursor, play the open animation, run the 4-way
- * input loop, save the cursor, load the chapter's shop item ids into a local
- * 12-byte buffer (0x2E4E6-0x2E4E9), play the close animation; on commit
- * dispatch by cursor (0=buy, 1=sell, 2=equip, else=give) and re-show the
- * greeting (idx 0x1F7 when chapter_transition_state == 1, else 0x1B8). Loops
- * while the input returned commit (1); cancel (-1) exits.
+ * Menu loop: each pass puts the cursor back on the last confirmed option,
+ * opens the dialog, runs fd2_chapter_intro_menu_input_loop and closes the
+ * dialog. The current chapter's shop item ids are loaded into a local
+ * buffer on every pass, confirmed or not, and their count goes to
+ * data_fd2_ui_menu_list_item_count. On confirm the chosen option runs
+ * (buy gets the item ids), then the portrait and the "anything else" page
+ * come back. Esc ends the loop.
  *
- * Exit: blit the BG image, fade to black, then an 11-frame pose-out animation
- * (iVar5 = 10..0) that nearest-neighbour-scales pose_bitmap via
- * fd2_blit_scaled_chapter_pose, commits each frame from the large game-state
- * buffer, and ramps brightness; finally free the BG atlas and return the
- * start-game flag. (pose_bitmap is owned/freed by the caller.)
+ * Exit: redraw the background over the dialog, wait 200 ms, fade to black,
+ * then 11 frames (frame 10 down to 0) zoom the screen out of the town
+ * picture: the picture's point at the pose-table position of this facility
+ * moves towards the screen centre while the scale step grows from
+ * SCALED_BLIT_FP_PIXEL - 90 to 1:1, and the palette darkening steps down
+ * from 40 to 0. Each frame is composed in data_fd2_graphics_work_area_ptr
+ * and copied to the screen. Finally the sprite set is freed.
  *
- * uint32 __cdecl, 1 stack arg (pose_bitmap). Tail-jumps into the shared
- * stack-cleanup epilogue at 0x2D9F6 (frame layout identical to
- * fd2_wait_input_with_chapter_dialog_blink); emitted here as a plain return
- * (Watcom regenerates the epilogue).
+ * Returns 1 when data_fd2_ui_town_menu_cursor is TOWN_MENU_TAVERN, else 0
+ * (0x2E69E).
  *
- * Note: the chapter-meta byte read at entry (chapter category) is captured
- * before the menu loop because the pose tables are indexed by
- * chapter_category*6 + cursor_state in the exit animation. The shadow money
- * panel is rendered into render_workspace_b + 0x76C5 / + 0x7BD0. Both decimal
- * renders use x=0x1F, 8 digits.
+ * The original ends with JMP 0x2D9F6 into the epilogue of
+ * fd2_wait_input_with_chapter_dialog_blink, whose frame has the same size;
+ * here it is a plain return.
  * ---------------------------------------------------------------- */
 uint32 fd2_run_chapter_intro_menu_main(uint32 pose_bitmap)
 {
-    uint8 *chapter_meta;
-    uint8 chapter_meta_byte;
-    uint32 fdother_idx;
-    uint32 atlas;
-    uint8 *money_panel_sprite;
-    uint32 greeting_idx;
-    uint32 stored_cursor;
+    /* One variable for three short-lived values, as in the original (ESI):
+     * the FDOTHER.DAT resource id (0x2E35C), the address of the money panel
+     * sprite (0x2E3ED) and the greeting page (0x2E465, 0x2E566). */
+    uint32 scratch;
+    uint32 confirmed_option;
+    uint8 chapter_category;
+    uint8 select_result;
     uint32 return_code;
-    int sel;
-    int shop_item_count;
-    int iVar5;
-    int table_off;
-    uint8 shop_item_ids[12];
+    uint32 shop_item_count;
+    int frame;
+    uint8 shop_item_ids[CHAPTER_SHOP_WEAPON_SLOTS];
 
-    stored_cursor = 0;
+    confirmed_option = 0;
     return_code = 0;
+    scratch = FDOTHER_SHOP_MENU_ATLAS;
 
-    chapter_meta = fd2_get_chapter_intro_metadata_entry(
-                       data_fd2_chapter_current_chapter_id);
-    chapter_meta_byte = *chapter_meta;
+    chapter_category = ((const chapter_intro_metadata_entry *)
+        fd2_get_chapter_intro_metadata_entry(
+            data_fd2_chapter_current_chapter_id))->category;
 
     if (data_fd2_ui_town_menu_cursor == TOWN_MENU_ITEM_SHOP) {
-        fdother_idx = FDOTHER_SHOP_MENU_ATLAS_STATE_3;
+        scratch = FDOTHER_SHOP_MENU_ATLAS_STATE_3;
     } else if (data_fd2_ui_town_menu_cursor == TOWN_MENU_MYSTERY_SHOP) {
-        fdother_idx = FDOTHER_SHOP_MENU_ATLAS_STATE_5;
-    } else {
-        fdother_idx = FDOTHER_SHOP_MENU_ATLAS;
+        scratch = FDOTHER_SHOP_MENU_ATLAS_STATE_5;
     }
 
-    atlas = fd2_load_dat_resource(
-                (uint32)data_fd2_string_resource_filename_fdother_dat,
-                (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, fdother_idx);
-    data_fd2_ui_menu_screen_sprite_atlas_buf_ptr = (uint8 *)(atlas);
-    fd2_blit_indexed_sprite_rle(SCREEN_BASE, SCREEN_PITCH, atlas, 0);
+    data_fd2_ui_menu_screen_sprite_atlas_buf_ptr = (uint8 *)fd2_load_dat_resource(
+        (uint32)data_fd2_string_resource_filename_fdother_dat,
+        (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, scratch);
+    fd2_blit_indexed_sprite_rle(SCREEN_BASE, SCREEN_PITCH,
+        (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, 0);
     fd2_play_palette_fade_in();
     delay(200);
     fd2_dialog_open_speaker_portrait(
         data_fd2_chapter_intro_menu_speaker_portrait_id_table[
             data_fd2_ui_town_menu_cursor]);
 
-    money_panel_sprite = (uint8 *)(*(int32 *)(atlas + 10) + atlas);
-    fd2_dialog_sprite_blit_normal(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 5, 95), (uint32)money_panel_sprite, SCREEN_PITCH);
+    /* Sprite 1 of the set: the offset table at +6 holds int32 offsets from
+     * the start of the set, entry 1 at +0xA. The original reads the set
+     * through the global again here (0x2E3E8). */
+    scratch = *(int32 *)(data_fd2_ui_menu_screen_sprite_atlas_buf_ptr + 10);
+    scratch += (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr;
+    fd2_dialog_sprite_blit_normal(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 5, 95), scratch, SCREEN_PITCH);
     fd2_render_decimal_number_to_buffer(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 16, 99), SCREEN_PITCH,
         data_fd2_shared_party_total_gold, UI_SPRITE_DIGITS_WHITE, GOLD_DISPLAY_DIGITS);
     fd2_dialog_sprite_blit_normal(
         (uint32)data_fd2_ui_slide_bg_snapshot_buf_ptr + PIXEL_ADDR(0, SCREEN_PITCH, 5, 95),
-        (uint32)money_panel_sprite, SCREEN_PITCH);
+        scratch, SCREEN_PITCH);
     fd2_render_decimal_number_to_buffer(
         (uint32)data_fd2_ui_slide_bg_snapshot_buf_ptr + PIXEL_ADDR(0, SCREEN_PITCH, 16, 99), SCREEN_PITCH,
         data_fd2_shared_party_total_gold, UI_SPRITE_DIGITS_WHITE, GOLD_DISPLAY_DIGITS);
 
     if (data_fd2_ui_town_menu_cursor == TOWN_MENU_WEAPON_SHOP) {
-        greeting_idx = GAME_TEXT_SHOP_BUY_GREETING;
+        scratch = GAME_TEXT_SHOP_BUY_GREETING;
     } else {
-        greeting_idx = GAME_TEXT_SHOP_WELCOME;
+        scratch = GAME_TEXT_SHOP_WELCOME;
     }
-    fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, greeting_idx,
+    fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, scratch,
         PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119), SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     fd2_paint_portrait_to_dialog_area(0);
 
     data_fd2_ui_menu_saved_cursor_idx = 0;
     data_fd2_ui_menu_saved_scroll_offset = 0;
     do {
-        data_fd2_ui_menu_cursor_idx = stored_cursor;
+        data_fd2_ui_menu_cursor_idx = confirmed_option;
         fd2_animate_chapter_intro_dialog_wings(0);
-        sel = fd2_chapter_intro_menu_input_loop();
-        if ((sel & 0xff) == MENU_SELECT_CONFIRMED) {
-            stored_cursor = data_fd2_ui_menu_cursor_idx;
+        /* Only the low byte of the result is kept (0x2E4CA): cancel is 0xFF. */
+        select_result = (uint8)fd2_chapter_intro_menu_input_loop();
+        if (select_result == MENU_SELECT_CONFIRMED) {
+            confirmed_option = data_fd2_ui_menu_cursor_idx;
         }
         fd2_animate_chapter_intro_dialog_wings(1);
-        shop_item_count = fd2_load_chapter_shop_item_ids(shop_item_ids);
-        data_fd2_ui_menu_list_item_count = (uint32)(shop_item_count & 0xff);
+        shop_item_count = (uint8)fd2_load_chapter_shop_item_ids(shop_item_ids);
+        data_fd2_ui_menu_list_item_count = shop_item_count;
         fd2_close_intro_dialog_with_slide_out();
-        if ((sel & 0xff) == MENU_SELECT_CONFIRMED) {
+        if (select_result == MENU_SELECT_CONFIRMED) {
             if (data_fd2_ui_menu_cursor_idx == SHOP_OPTION_BUY) {
-                fd2_run_buy_item_menu((uint32)(shop_item_count & 0xff),
-                                      shop_item_ids);
+                fd2_run_buy_item_menu(shop_item_count, shop_item_ids);
             } else if (data_fd2_ui_menu_cursor_idx == SHOP_OPTION_SELL) {
                 fd2_run_sell_item_menu();
             } else if (data_fd2_ui_menu_cursor_idx == SHOP_OPTION_EQUIP) {
@@ -189,38 +197,43 @@ uint32 fd2_run_chapter_intro_menu_main(uint32 pose_bitmap)
                 data_fd2_chapter_intro_menu_speaker_portrait_id_table[
                     data_fd2_ui_town_menu_cursor]);
             if (data_fd2_ui_town_menu_cursor == TOWN_MENU_WEAPON_SHOP) {
-                greeting_idx = GAME_TEXT_SHOP_ANYTHING_ELSE;
+                scratch = GAME_TEXT_SHOP_ANYTHING_ELSE;
             } else {
-                greeting_idx = GAME_TEXT_SHOP_WELCOME;
+                scratch = GAME_TEXT_SHOP_WELCOME;
             }
-            fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, greeting_idx,
+            fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, scratch,
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
                 SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
             fd2_paint_portrait_to_dialog_area(0);
         }
-    } while ((sel & 0xff) == MENU_SELECT_CONFIRMED);
+    } while (select_result == MENU_SELECT_CONFIRMED);
 
     fd2_blit_indexed_sprite_rle(SCREEN_BASE, SCREEN_PITCH,
         (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, 0);
     delay(200);
     fd2_play_palette_fade_to_black();
-    for (iVar5 = 10; iVar5 >= 0; iVar5--) {
-        table_off = (int)data_fd2_ui_town_menu_cursor +
-                    (int)chapter_meta_byte * 6;
+    for (frame = 10; frame >= 0; frame--) {
+        /* The pose tables have one row of six facilities per town picture
+         * category. The x table is offset by 0x96 (150), not by the screen
+         * centre column (0x2E62F). */
         fd2_blit_scaled_chapter_pose(
             (uint32)((((int)data_fd2_chapter_intro_portrait_pose_x_column_table[
-                          table_off] - 0x96) * iVar5 / 10) * SCALED_BLIT_FP_PIXEL + (SCREEN_WIDTH / 2) * SCALED_BLIT_FP_PIXEL),
+                          (int)data_fd2_ui_town_menu_cursor + (int)chapter_category * 6] - 0x96)
+                      * frame / 10) * SCALED_BLIT_FP_PIXEL + (SCREEN_WIDTH / 2) * SCALED_BLIT_FP_PIXEL),
             (uint32)((((int)data_fd2_chapter_intro_portrait_pose_y_row_table[
-                          table_off] - (int)(SCREEN_HEIGHT / 2)) * iVar5 / 10) * SCALED_BLIT_FP_PIXEL + (SCREEN_HEIGHT / 2) * SCALED_BLIT_FP_PIXEL),
-            pose_bitmap, iVar5 * -9 + SCALED_BLIT_FP_PIXEL);
+                          (int)data_fd2_ui_town_menu_cursor + (int)chapter_category * 6] - (int)(SCREEN_HEIGHT / 2))
+                      * frame / 10) * SCALED_BLIT_FP_PIXEL + (SCREEN_HEIGHT / 2) * SCALED_BLIT_FP_PIXEL),
+            pose_bitmap, SCALED_BLIT_FP_PIXEL - frame * 9);
         memmove((void *)SCREEN_BASE,
                 (void *)data_fd2_graphics_work_area_ptr, SCREEN_SIZE);
-        fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, (uint32)(iVar5 << 2));
+        fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, (uint32)(frame << 2));
     }
 
     free((void *)(uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr);
     data_fd2_ui_menu_screen_sprite_atlas_buf_ptr = 0;
-    return_code = (uint32)(data_fd2_ui_town_menu_cursor == TOWN_MENU_TAVERN);
+    if (data_fd2_ui_town_menu_cursor == TOWN_MENU_TAVERN) {
+        return_code = 1;
+    }
     return return_code;
 }
 
@@ -427,7 +440,7 @@ uint32 fd2_run_chapter_intro_menu_typeB(uint32 snapshot_buf)
  * the pose-table index is cursor_state + chapter_meta_byte*6. The cursor-wrap /
  * commit / cancel decision logic lives in the shared
  * fd2_chapter_intro_menu_input_loop (signed bound tests). Tail-jumps into the
- * shared stack-cleanup epilogue inside fd2_run_chapter_intro_menu_main (at
+ * shared stack-cleanup epilogue inside fd2_run_chapter_intro_menu_typeB (at
  * 0x2FF84: free atlas; atlas = NULL; return 0); emitted here as the equivalent
  * explicit free + return 0 (Watcom regenerates the epilogue).
  * ---------------------------------------------------------------- */
