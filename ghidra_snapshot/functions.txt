@@ -2867,11 +2867,9 @@
     var Stack[-0x1c]:4 | /void * | panel_buf
     var Stack[-0x3c]:32 | /byte[32] | selection_state
     var register:00000001:3 | /undefined3 | require_ok_hi
-00031dbe | 0xc2 | __cdecl | USER_DEFINED | 0x0 | - | - | char __cdecl fd2_require_char_id_in_active_party(uint max_chars, uint req_char_id)
-    var AL:1 | /byte | input_scancode
-    var EAX:4 | /uint | dialog_ret
+00031dbe | 0xc2 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_require_char_id_in_active_party(uint max_chars, char_id req_char_id)
     var EDX:4 | /uint | i
-    var HASH:79fbd0fd047:1 | /byte | found
+    var HASH:79f185b6f2a:1 | /byte | found
 00031e80 | 0x184 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_recruitment_select_screen(uint panel_buf, int required_count, uint sel_state, int cursor_idx)
     var EAX:4 | /uint | addr_or_count_or_anim
     var EAX:4 | /undefined4 | frame
