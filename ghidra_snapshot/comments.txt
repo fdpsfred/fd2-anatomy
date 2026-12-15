@@ -3861,53 +3861,28 @@ POP ESI / POP EBX / RET tail of fd2_player_inline_action_menu_dispatch
 in another file; this function has its own copy of that tail.
 
 === 0001a866 [PLATE]
-fd2_tick_status_effects_and_show_messages(team) — 回合結束狀態效果 tick + 顯示訊息.
+fd2_tick_status_effects_and_show_messages @ 0x1A866
 
-呼叫於 fd2_run_full_turn_cycle Phase B/D/F 三點，team 對應 0/1/2:
-  team==1 (end-of-player turn): player 隊 (bTeam==1 玩家可控制)
-  team==0 (enemy turn intro):   enemy 隊
-  team==2 (new player turn):    NPC 隊
+Start-of-phase status tick for one team. team takes the enum team
+values; only living units whose team field equals it are processed.
+fd2_run_full_turn_cycle calls it once per phase, right after the
+chapter turn events of that phase.
 
-Pass 1 — 中毒掉血 + 訊息:
-  for each runtime_char[i] where pStatus_flags_block[4]!=0 (POISONED) and
-                                 bTeam==team and (bFlags & 1)==0 (alive):
-    damage = wHP_max / 10        // 中毒固定 10% max HP
-    last_action_value_for_dialog (0x53AE1) = damage   // 給 dialog -6 LITERAL NUMBER 用
-    wHP_current = max(0, wHP_current - damage)
-    battle_anim_phase = 0
-    pan_cursor_to_char(i)
-    battle_anim_phase = 1
-    load_chapter_portrait(bPortrait_id)
-    display_dialog_scene(all_game_text, 0x1E7 /*"%s 中毒受傷 N HP"*/, 0xA9F23, ...)
-    clear_keyboard_buffer + wait_ticks_or_keypress_with_palette(10) + close_status_screen
-  fd2_play_death_animation_and_mark_dead   // 中毒可能致死 → 處理 KO
-  per_chapter_post_action_handler[current_chapter_id]()   // 章節 hook
+Pass 1 (poison): each poisoned unit loses hp_max /
+STATUS_POISON_DAMAGE_DIVISOR HP, clamped at 0. The damage is the
+[NUMBER] of the GAME_TEXT_POISON_DAMAGE page, shown in the unit's
+portrait dialog after the camera pans to it.
 
-Pass 2 — 各 timer-status 倒數 + 解除訊息:
-  for each runtime_char[i] (bTeam==team, alive):
-    for timer_slot in 0..6:
-      // pStatus_flags_block 結構: [0]=未知, [1..6]=6 個 timer-effects
-      t = pStatus_flags_block[timer_slot+1]
-      if t != 0:
-        pStatus_flags_block[timer_slot+1] = t - 1
-        if becomes 0:
-          battle_anim_phase = 0 + pan_cursor_to_char(i) + battle_anim_phase=1
-          load_chapter_portrait + display_dialog_scene(text_id = 0x1E1 + timer_slot
-            /*"X 狀態解除" 系列，timer_slot 0=力量降低/1=...等*/)
-          clear_keyboard_buffer + wait(10) + close
-          fd2_recalculate_combat_stats(i)   // 還原 stat 修飾
+Between the passes, fd2_play_death_animation_and_mark_dead handles
+the units the poison killed, then the current chapter's post-action
+handler runs.
 
-Body 結尾 tail-call `JMP 0x000190a7` → mid-body of fd2_player_inline_action_menu_dispatch
-共用 epilogue (POP regs + RET).
-
-Globals:
-  party_member_count (0x53BEB), runtime_char_array (0x53A45)
-  last_action_value_for_dialog (0x53AE1) — dialog 數值佔位
-  battle_anim_phase (0x51A83) — pan_cursor 時暫停動畫
-  current_chapter_id (0x53C03)
-  per_chapter_post_action_handler @ 0x51B19 (32B 表，章末/狀態 hook)
-
-System=battle (status effect ticker).
+Pass 2 (countdown): every non-zero status_turns entry of each unit
+is decremented. An entry that reaches 0 shows the page
+GAME_TEXT_STATUS_ENDED_BASE + slot and recomputes the unit's combat
+stats so the expired buff is dropped. Poison is counted down here
+too, after its damage in pass 1. The team and death checks sit in
+the inner loop and are repeated for every slot.
 
 === 0001aa1d [PLATE]
 fd2_process_battle_drop_entries @ 0x1AA1D
