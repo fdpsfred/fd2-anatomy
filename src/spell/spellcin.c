@@ -1267,6 +1267,10 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
  *                        it as the 640-wide composite area, the summon
  *                        phases only its first SCREEN_SIZE bytes as a
  *                        320-wide screen copy.
+ * tai_image, bg_image and idle_sheet each sit in two frame slots in the
+ * original (0x28062/0x28069, 0x2807D/0x28084, 0x280F8/0x280FF): one for
+ * the drawing calls, one for free. The compiler makes both copies from
+ * the one variable.
  *
  * Sequence:
  *   1. Frees the battle work area and tile sheet, loads the buffers above,
@@ -1494,9 +1498,10 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
             (uint32)target_id_array, SPELL_SERAPH);
     } else if (spell_id == SPELL_SYLPH) {
         for (target = 0; target < (int)n_targets; target++) {
-            /* status_turns[STATUS_POISON .. STATUS_SLOT_COUNT - 1] of the
-               target; the index product is added before the member offset
-               as in the original (0x285B4-0x285C9). */
+            /* Clears status_turns[STATUS_POISON .. STATUS_SLOT_COUNT - 1].
+               The record address goes through target_char so that it is
+               computed before the memset arguments are pushed, as in the
+               original (0x285AC-0x285C9). */
             target_char = &data_fd2_battle_runtime_char_array_ptr[
                 ((uint8 *)target_id_array)[target]];
             memset(&target_char->status_turns[STATUS_POISON], 0,
