@@ -393,6 +393,12 @@ enum title_menu_choice {
     TITLE_MENU_LOAD_BATTLE_SAVE = 2  /* load the battle save (fd2_load_save_and_init_engine); offered only when its chapter_id is not SAVE_SLOT_EMPTY */
 };
 
+/* Entries of the ending credit roll (fd2_play_game_ending_cinematic): one
+ * scripted duel and one FDOTHER_ENDING_CREDITS_SPRITES frame each. */
+enum ending_credit_roll {
+    ENDING_CREDIT_ROLL_ENTRY_COUNT = 20
+};
+
 /* y coordinate of a slot of the 5-slot radial summon animation:
  * angle_accumulator * sin(angle) * scale + offset
  * (fd2_tick_summon_anim_variant_c_5slot_radial, FMUL at 0x27033 and FADD at
