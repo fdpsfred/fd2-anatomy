@@ -23,3 +23,7 @@ Blocked by: 43, 45
 
 依據：[spec](../spec.md)。
 - 第 60 張第三批交接：`rebuild_info/records/data/object3_00062980.md`「## 重大翻案」「## 交出的事項」：第 24 號過場（第 5 章，0x34707）把角色 1 的面向設成 5（0x13727-0x1373F，畫面效果待查證）；第 27 章結束的第 84 號過場最後一個群組不會執行（0x2520F、0x25379）。
+
+## Comments
+
+- 第 36 張交接：逐函式改寫時 agent 發現、屬於知識庫的過時或與 asm 不符的說法列在 [`phase3_kb_followups.tsv`](../phase3_kb_followups.tsv)（`n time unit role text`，由 `python tools/rewrite_run/problems.py kb` 在每次執行結束後接續寫入，說明見 `tools/rewrite_run/_index.md`「problems.py」）。每則所指的文件屬於本票範圍的由本票處理；每則都只是線索，處理前要依 asm 核對。
