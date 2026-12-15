@@ -239,22 +239,37 @@ void fd2_chapter_event_handler_01__ch1_dialog_with_state(uint32 event_arg)
 
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_02__ch1_dialog_with_state @ 0x3431D
- *   — Chapter 1 turn-event slot 2 (triggered at turn 5 / phase 0).
+ *   -- Event handler 0x02 (dispatch table 0x51B91, entry at 0x51B99):
+ *      chapter 1 turn event, turn 5, phase 0 (the TEAM_ENEMY turn is
+ *      about to start).
  *
- * ch1 mid-turn beat: the camera pans to world (0, 0x10), party
- * slot 5 joins the field with the "new char appearance" explosion
- * animation, cutscene event 4 plays, every character's facing is
- * reset, and dialog page 5 is shown.
+ * The pirate reinforcements arrive at the lower left (walkthrough: 第五
+ * 回合己方結束時，海盜頭目帶著四名屬下出現在左下角). In order:
+ *   - pan the view window to tile origin (0, 0x10), the left map edge;
+ *   - place the units of spawn group 5 with the appear effect; in the
+ *     chapter 1 spawn records that group is one THIEF_BOSS (char_id
+ *     0x61) and four THIEF (char_id 0x60);
+ *   - flush the keyboard buffer;
+ *   - recomposite the battle frame without stepping the palette-cycle
+ *     animation (argument 1);
+ *   - play cutscene event 4;
+ *   - clear every character's facing;
+ *   - show page 5 of the current chapter text (data_fd2_current_chapter_text_ptr)
+ *     at SCREEN_BASE / SCREEN_PITCH with the standard dialog colors and
+ *     line height, blink flag 1 (step the portrait blink animation per
+ *     printed character).
+ * No branches, no state written here, and no return value is used.
  *
- * void __cdecl(uint event_arg) per the dispatch table at 0x51B91
- * (1-arg uniform cdecl); the body never reads the arg. EBX is
- * callee-saved; the __CHK(0x2C) stack-probe prologue is
- * compiler-injected and omitted here.
+ * void __cdecl(uint32 event_arg): the table's uniform argument, never
+ * read. EBX is saved and restored; the __CHK(0x2C) stack-probe prologue
+ * is omitted here.
  *
- * In the original binary the final dialog call is reached by a JMP
- * into the shared tail of handler_01 (PUSH data_fd2_current_chapter_text_ptr;
- * CALL fd2_display_dialog_scene; ADD ESP,0x24; POP EBX; RET) at
- * 0x3430D; reproduced here as the inline call for Layer-2 equivalence.
+ * In the original the body ends at 0x34375 with a JMP into the tail of
+ * fd2_chapter_event_handler_01__ch1_dialog_with_state at 0x3430D (push
+ * data_fd2_current_chapter_text_ptr, CALL fd2_display_dialog_scene,
+ * ADD ESP,0x24, POP EBX, RET), after pushing the other eight arguments
+ * itself. The compiler merges identical handler tails; the source writes
+ * the call in full.
  *
  * Walkthrough SOT: chapters/chapter_01.md
  * ---------------------------------------------------------------- */
