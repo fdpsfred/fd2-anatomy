@@ -14672,24 +14672,24 @@ Callers are chapter event handlers that switch a group of enemies or
 NPCs to another AI behavior at a story point.
 
 === 000341db [PLATE]
-Chapter event handler -- dispatch idx 0x00 from per-event handler table at 0x51B91. Triggered in chapter 1 at turn 3 / phase 1 (ch1 turn-event slot 0).
-Sequence:
-  fd2_init_runtime_char_from_base_growth(1)           -- spawn char_id 1 (哈諾)
-  fd2_load_chapter_portraits_and_dump_tmp(3)          -- load portrait set 3
-  fd2_pan_cursor_and_window(5, 8)                     -- pan camera to (5, 8)
-  fd2_composite_battle_frame(1)
-  delay(100)                            -- ~100ms delay
-  fd2_cutscene_event_trigger(7)                       -- cutscene event 7
-  fd2_clear_keyboard_buffer
-  fd2_display_dialog_scene(_current_chapter_text, page=0xB, 0xA0000, 0x140, 0xCD, ptr 0x4C, 0x4A, 0x13, 1)
-  battle_anim_phase = 0
-  fd2_load_chapter_portraits_and_dump_tmp(7)          -- swap to portrait set 7
-  fd2_composite_battle_frame(1); delay 100; cutscene_event_trigger(8); clear_kb
-  fd2_display_dialog_scene(_current_chapter_text, page=3, ...)
-  fd2_clear_all_chars_facing
-Effect: ch1 prologue beat -- 哈諾 appears with cutscene 7 + dialog page 0xB, then portrait swap and cutscene 8 + dialog page 3.
-Stack frame 0x2C (__CHK). Signature: void __cdecl(uint event_arg) per dispatch table 0x51B91 (1-arg uniform cdecl); body does not read the arg.
-SINGLE-CHAPTER SCOPE (why __ch1, not __shared): idx 0x00 is dispatched only in ch1 via this turn-event (turn 3/phase 1). ch1 AND ch2 both author a tile_pickup slot-12 EVENT entry (kind=2) that references idx 0x00, but decoding both chapters' tile_maps shows NEITHER map places a terrain_class-12 event tile (ch1 has terrain classes {0,1,2}, ch2 {0,1,2,3}); since P1 tile_pickup fires only when a tile of the matching terrain_class is stepped, those slot-12 entries never fire -- vestigial copy-template data (ch1/ch2 tile_pickup slots 12-15 are byte-identical). enum_live_consequence.py counts the tile_pickup TABLE entry (not map placement), so it lists ch2 for idx 0x00; the map-placement check overrides that. Contrast idx 0x3A (ch26): its 5 tile_pickup event entries ARE map-placed (classes 0..4 present) and genuinely fire.
+fd2_chapter_event_handler_00__ch1_dialog_with_state @ 0x341DB
+
+Chapter 1 arrival of 哈諾 (CHAR_HANNO). Steps:
+  - build 哈諾's runtime char from his base and growth entries, then
+    place the characters of spawn group 3 (spawn records whose
+    spawn_group byte is 3) on the battlefield;
+  - pan the view window to (5, 8), redraw the battle frame without the
+    palette-cycle step, wait 100 ms, play cutscene event 7, drop
+    pending keys and show dialog page 0xB of the chapter text (drawn
+    straight to the screen, portrait blinking on);
+  - cursor overlay off (CURSOR_OVERLAY_NONE);
+  - place spawn group 7, redraw the frame, wait 100 ms, play cutscene
+    event 8, drop pending keys and show dialog page 3;
+  - reset every character's facing.
+
+Runs on chapter 1 turn 3, phase 1, as idx 0x00 of the per-event
+handler table at 0x51B91. event_arg is the table's uniform argument
+and is not read; no callee's return value is used.
 
 === 000342b5 [PLATE]
 Chapter event handler — dispatch idx 0x01 from per-event handler table at 0x51B91. Triggered in chapter 1 at turn 4 / phase 0 (ch1 turn-event slot 1).
