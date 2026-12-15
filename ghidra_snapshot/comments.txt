@@ -3435,72 +3435,35 @@ Body:
   return 1;
 
 === 000190ac [PLATE]
-fd2_handle_tile_event_interaction(char_idx) — field-map 寶箱 / 黃金 / 事件格 互動處理器.
+fd2_handle_tile_event_interaction @ 0x190AC
+  (1 caller: fd2_player_inline_action_menu_dispatch @ 0x1908B)
 
-當玩家於 field map 上對 cursor 所在 tile 按下確認，且該 tile 的 terrain attribute
-含 event-bit (0x20 / 0x60)、且尚未消費 (tile_event_consumed_flags[terrain_class]==0) 時
-由 fd2_player_inline_action_menu_dispatch (0x18d8c, 唯一 caller) 呼叫。
+Chest / buried-treasure interaction of the unit char_idx on the cursor
+tile. The tile's tile_attribute.flags must carry a pickup class
+(TILE_ATTR_PICKUP_MASK) and the tile event number must not be marked
+taken in data_fd2_field_map_tile_event_consumed_flags_ptr; otherwise the
+function returns at once.
 
-Algorithm:
-  1. fd2_read_tile_attribute_at_pos(cursor_world_x, cursor_world_y, &local_attr)
-     → ushort terrain_class (out+2, 5-bit), byte tile_attr (out+4)
-  2. Gate: (tile_attr & 0x60)==0 → return; consumed[terrain_class]!=0 → return
-  3. fd2_clear_keyboard_buffer + fd2_load_chapter_portrait(runtime_char_array[char_idx].bPortrait_id)
-  4. 開場 dialog: bit 0x20 set → text 0x1A5；否則 0x1AC
-     fd2_display_dialog_scene(all_game_text, text_id, 0xA9F23, 0x140, 0xCD, 0x4C, 'J', 0x13, 1)
-  5. fd2_paint_portrait_to_dialog_area(0)
-     fd2_text_dialog_typewriter_loop → ret 1 + current_menu_cursor_idx==0 = YES
-     fd2_animate_dialog_page_advance_collapse
-  6. YES 分支: fd2_play_sfx_sample_from_bank(fdother_resource_buffer, 0xC, 1)
-     讀 tile_event_data_table[terrain_class]: 3-byte entry (type, value_lo, value_hi)
-     type=0 (ITEM):
-       last_action_sprite_id = item_id + 0xB5 (item-name dialog text id)
-       "you found ITEM": bit 0x20 → text 0x1A6 / else 0x1AD
-       fd2_add_item_to_inventory(char_idx, item_id)
-       回傳 -1 (背包滿) → swap UI：
-         fd2_wait_for_input_dialog_with_blink + close + delay 100ms
-         dialog 0x1A7 → 二次 typewriter prompt
-         YES: fd2_inventory_selection_modal_dispatch(char_idx, 0)
-              → fd2_get_inventory_slot_item_id 取出舊 item
-              → fd2_remove_inventory_slot_at + fd2_add_item_to_inventory
-              → tile_event_data_table[terrain_class].value = 換出的 item_id (re-pickup 還回)
-              drop_dialog_swap_text_id = swapped_out + 0xB5
-              dialog 0x1A9 + paint
-         NO  : dialog 0x1A8 (取消畫面)
-       正常 (背包未滿):
-         tile_event_consumed_flags[terrain_class] = 1
-         paint + wait_input + close
-     type=1 (GOLD):
-       last_action_value_for_dialog = amount
-       "you found N gold": bit 0x20 → 0x1AA / else 0x1AE
-       (amount==0 時改 0x1AB / 0x1AF "空 / no gold"；此時不更新 staging，gold 加的是前次殘值)
-       paint + wait_input + close
-       party_total_gold += last_action_value_for_dialog
-       tile_event_consumed_flags[terrain_class] = 1
-     type other (EVENT):
-       delay 200ms + close + 呼叫 fix_off32_00051b91[value*4](char_idx) — chapter-scripted
-       post-action 派遣 (post-action handler table, 51b91 為基址，3-byte entry 的 value word 為 32-bit index)
-     End (type 0/1 only): fd2_tick_tile_event_animations
-  7. NO 分支: delay 100ms + dialog 0x19C ("取消") + delay 200ms + close
+The unit's portrait asks "open the chest?" (TILE_ATTR_PICKUP_CHEST set)
+or "dig the treasure?". Unless the prompt is confirmed on the yes box,
+GAME_TEXT_CANCELLED is shown on the second line and nothing changes.
+Otherwise COMMON_SFX_TREASURE plays and the pickup record of the tile
+event number (chapter_battle_setup.pickups) decides:
+  - DROP_ITEM: the item goes into the unit's inventory and the event is
+    marked taken. With a full inventory the unit may swap one of its items
+    for it: the swapped-out item then becomes the record's param and the
+    event stays untaken, so the tile can be opened again; declining or
+    cancelling the selection puts the item back.
+  - DROP_GOLD: param is added to data_fd2_shared_party_total_gold and the
+    event is marked taken. With param 0 the "empty" page is shown and
+    data_fd2_dialog_last_action_value_param is not written, yet its old
+    value is still added to the gold (0x19432, 0x194E3).
+  - any other kind: param indexes data_fd2_chapter_event_handler_table,
+    whose handler gets char_idx (0x19510); the event is not marked taken
+    here and the index is not range-checked.
+Every path that marks the event taken redraws the tile-event animations.
 
-Shared internal landing labels in epilogue body (其他 fn 以 JMP tail-call 進入):
-  L_handle_tile_event_interaction_alt_46c @ 0x19518 (ADD ESP,0x14 入口)
-  L_handle_tile_event_interaction_alt_46f @ 0x1951b
-  L_handle_tile_event_interaction_alt_473 @ 0x1951f
-共用 Watcom-style epilogue (POP regs + RET)，由 fd2 graphics/anim helpers 借用以省 bytes.
-
-Globals:
-  tile_event_consumed_flags (0x00053AD5) — 1B/terrain_class × 32 (1 = 已消費)
-  tile_event_data_table     (0x00053A55) — base ptr；entry @ base + class*3，+0x53 = type, +0x54 = ushort value
-  last_action_sprite_id     (0x00053AD9) — item-name dialog text id staging
-  drop_dialog_swap_text_id  (0x00053ADD)
-  last_action_value_for_dialog (0x00053AE1) — gold amount staging
-  party_total_gold          (0x00053BF3)
-  current_menu_cursor_idx   (0x00053C57)
-  cursor_world_x/y          (0x00053AB1 / 0x00053AB5)
-  fix_off32_00051b91        post-action handler table 基址
-
-System=field_map (single caller in player action menu dispatch).
+char_idx: index into data_fd2_battle_runtime_char_array_ptr.
 
 === 0001956b [PLATE]
 fd2_dialog_open_speaker_portrait @ 0x1956B

@@ -897,23 +897,26 @@
     var Stack[-0x94]:100 | /byte[100] | drops_buffer
 000190ac | 0x4bf | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_handle_tile_event_interaction(uint char_idx)
     var AL:1 | /byte | input_byte
-    var AL:1 | /byte | swap_confirmed
+    var AL:1 | /byte | swap_result
     var AL:1 | /byte | swapped_out_id
-    var EAX:4 | /uint | tmp_or_result
+    var EAX:4 | /uint | speaker_form_id
     var EAX:4 | /uint | pDialog
-    var EAX:4 | /uint | result_or_inv
-    var EBX:4 | /uint | event_amount
-    var EDI:4 | /uint | tile_y_idx
-    var HASH:3f6841821f:4 | /uint | pCharArray
-    var HASH:3fa08611fd:4 | /uint | dialog_text_id
+    var EAX:4 | /uint | prompt_result
+    var EAX:4 | /undefined4 | add_result
+    var EBX:4 | /uint | pickup_param
+    var EDI:4 | /uint | tile_event
+    var HASH:3f20a917ee:4 | /undefined4 | scene_text_or_dest
+    var HASH:3f6841821f:4 | /uint | char_array
+    var HASH:3fa08611fd:4 | /uint | prompt_text_id
+    var HASH:5f36bf2fb9:1 | /undefined1 | pickup_kind
     var HASH:5f5c1ea44c:2 | /ushort | event_value_word
     var HASH:7ffc516da8f:1 | /byte | item_id_byte
-    var Stack[-0x14]:4 | /uint | tile_attr_full_byte
-    var Stack[-0x18]:4 | /uint | modal_result
-    var Stack[-0x1c]:4 | /uint | swapped_in_id
-    var Stack[-0x20]:1 | /byte | tile_attr_byte_at_4
-    var Stack[-0x22]:2 | /ushort | tile_attr_word_at_2
-    var Stack[-0x24]:2 | /ushort | tile_attr_buf
+    var Stack[-0x14]:4 | /uint | attr_flags
+    var Stack[-0x18]:4 | /uint | swap_prompt_result
+    var Stack[-0x1c]:4 | /uint | swapped_item_id
+    var Stack[-0x20]:1 | /byte | cursor_tile_attr_flags
+    var Stack[-0x22]:2 | /ushort | cursor_tile_event
+    var Stack[-0x24]:2 | /ushort | cursor_tile
 0001956b | 0x160 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_dialog_open_speaker_portrait(uint portrait_id)
     var EBX:4 | /undefined4 | frame
 000196cb | 0x81 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_close_battle_dialog_with_slide_out(void)
