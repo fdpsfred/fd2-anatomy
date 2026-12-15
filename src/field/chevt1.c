@@ -360,23 +360,25 @@ void fd2_chapter_event_handler_04__ch1_hawate_berserk(uint32 event_arg)
 
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_06__ch2_reinforcement @ 0x34422
- *   — Chapter 2 turn-event slot 0 (triggered at turn 3 / phase 1),
- *     dispatched as idx 0x06 of the per-event handler table at 0x51B91.
  *
- * ch2 reinforcement beat: the camera pans to world (9, 1), portrait
- * set 3 reloads — bracketed by setting data_fd2_chapter_init_phase_flag
- * to 1 before the reload and back to 0 after, so it is treated as an
- * "init phase" load — cutscene event 0xD plays, and dialog page 4 is
- * shown. Then six reinforcement enemies (runtime-char slots 5..0xA) are
- * armed with the AI behaviour pair (combat_aux_block[0xE]=0x1A,
- * combat_aux_block[0xF]=0x0F).
+ * Chapter 2 second bandit wave. Steps:
+ *   - pan the view window to (9, 1) and wait 100 ms;
+ *   - place the characters of spawn group 3 (the six bandits of the
+ *     second wave) with data_fd2_chapter_init_phase_flag set, so each
+ *     one stands on its spawn record's desired tile instead of the
+ *     nearest free tile; the flag is cleared again afterwards;
+ *   - play cutscene event 0xD, wait 200 ms and show dialog page 4 of
+ *     the chapter text (drawn straight to the screen, portrait blinking
+ *     on), in which the villagers are told to flee south-east;
+ *   - send the six villagers in runtime-char slots 5..0xA (team
+ *     TEAM_NPC, AI class AI_CLASS_MOVE_TO_TILE) to tile (0x1A, 0xF) by
+ *     rewriting their ai_param1 / ai_param2 destination. The slot range
+ *     is the one fd2_chapter_02_post_action checks for the defeat
+ *     condition.
  *
- * void __cdecl(uint event_arg) per the dispatch table at 0x51B91
- * (1-arg uniform cdecl); the body never reads the arg. EBX is
- * callee-saved; the __CHK(0x2C) stack-probe prologue is
- * compiler-injected and omitted here.
- *
- * Walkthrough SOT: chapters/chapter_02.md
+ * Runs at the end of the player's turn 3 of chapter 2, as idx 0x06 of
+ * the per-event handler table at 0x51B91. event_arg is the table's
+ * uniform argument and is not read; no callee's return value is used.
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_06__ch2_reinforcement(uint32 event_arg)
 {
