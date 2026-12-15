@@ -154,14 +154,15 @@ uint32 fd2_check_party_has_char_id(uint32 char_id)
  * so the scan covers exactly the picked members. Entry 0 (the lord) is
  * never picked and is not scanned. max_chars is the number of members
  * to pick (RECRUIT_SELECT_COUNT or RECRUIT_SELECT_COUNT_CH28),
- * compared as a signed value; only the low byte of req_char_id is
- * compared with each record's char_id. The loop does not stop at the
- * first match.
+ * compared as a signed value; req_char_id is compared with each
+ * record's char_id. The loop does not stop at the first match. The
+ * 1-byte found flag is returned zero-extended to the whole EAX
+ * (0x31E77), so the caller uses the full register.
  *
  * On a miss:
  *   - opens the dialog with the system speaker's portrait
  *     (UNIT_UNUSED_4B);
- *   - stores (req_char_id & 0xFF) + 1 in
+ *   - stores req_char_id + 1 in
  *     data_fd2_dialog_last_action_text_id_param: the [SUB_DIALOG_A]
  *     code of text page GAME_TEXT_CHAR_MUST_DEPLOY inserts that page,
  *     and page char_id + 1 is the character's name;
@@ -181,21 +182,20 @@ uint32 fd2_check_party_has_char_id(uint32 char_id)
  * 0x31CCA), once the selection is confirmed; it asks for the chapter's
  * required member.
  * ---------------------------------------------------------------- */
-char fd2_require_char_id_in_active_party(uint32 max_chars, uint32 req_char_id)
+int fd2_require_char_id_in_active_party(uint32 max_chars, uint8 /* enum char_id */ req_char_id)
 {
     uint8 found;
     int i;
 
     found = 0;
     for (i = 0; i < (int32)max_chars; i++) {
-        if (data_fd2_battle_runtime_char_array_ptr[i + 1].char_id ==
-            (uint8)req_char_id) {
+        if (data_fd2_battle_runtime_char_array_ptr[i + 1].char_id == req_char_id) {
             found = 1;
         }
     }
     if (found == 0) {
         fd2_dialog_open_speaker_portrait(UNIT_UNUSED_4B);
-        data_fd2_dialog_last_action_text_id_param = (req_char_id & 0xFF) + 1;
+        data_fd2_dialog_last_action_text_id_param = req_char_id + 1;
         fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_CHAR_MUST_DEPLOY,
                                  PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119),
                                  SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
@@ -205,7 +205,7 @@ char fd2_require_char_id_in_active_party(uint32 max_chars, uint32 req_char_id)
         data_fd2_battle_tile_map_ptr = 0;
         fd2_close_intro_dialog_with_slide_out();
     }
-    return (char)found;
+    return found;
 }
 
 /* ----------------------------------------------------------------

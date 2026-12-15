@@ -99,7 +99,7 @@ extern uint8  data_fd2_battle_pathfind_mode_flags; /* enum pathfind_mode */ /* 0
 uint32 fd2_check_party_has_char_id(uint32 char_id);
 int /* enum party_item_result */ fd2_any_char_has_item(int item_id);
 int fd2_find_template_char_by_id(uint32 char_id);
-char fd2_require_char_id_in_active_party(uint32 max_chars, uint32 req_char_id);
+int fd2_require_char_id_in_active_party(uint32 max_chars, uint8 /* enum char_id */ req_char_id);
 int fd2_count_selected_chars(uint32 sel_state);
 void fd2_reorder_party_by_selection(const uint8 *selected);
 void fd2_pin_required_char_to_party_slot1(uint8 /* enum char_id */ char_id);
