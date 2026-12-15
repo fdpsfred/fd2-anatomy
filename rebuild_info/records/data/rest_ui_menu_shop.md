@@ -19,8 +19,8 @@
 **4. 掃描碼：沿用 input.h 的 `enum bios_scancode`（編排者定案，rest_input_input）。** `fd2_shop_menu_input_loop` 以 0x2DF84 `CALL 0x2d85f`（`fd2_wait_input_with_chapter_dialog_blink`，已把 0xE0、0x52 換成 0x1C，0x53 換成 0x01）的回傳 EAX 比較：0x2DF8C `0x4d`、0x2DFF4 `0x4b`、0x2E039 `0x48`、0x2E066 `0x50`、0x2E094 `0x1c`、0x2E099 `0x39`、0x2E0A5 `0x1`，寫 `SCANCODE_RIGHT`、`SCANCODE_LEFT`、`SCANCODE_UP`、`SCANCODE_DOWN`、`SCANCODE_ENTER`、`SCANCODE_SPACE`、`SCANCODE_ESC`。全部是 `JZ`／`JNZ` 的等值比較。
 
 **5. 商店道具格的幾何：沿用 ui_menu.h 的 `MENU_GRID_COLUMNS`、`MENU_GRID_VISIBLE_CELLS`（object2_00053f42 定義）。** 道具格每列 2 格、一頁 6 格，與 `fd2_render_shop_item_grid` 的畫法相同（rest_gfx_rndmenu 依 0x2DF27-0x2DF47 以 `MENU_GRID_COLUMNS` 取列與欄、0x2DC6E-0x2DC73 以 `MENU_GRID_VISIBLE_CELLS` 為一頁格數）：
-   - ↑：0x2E03E `CMP [0x53c57],0x2`／0x2E045 `JL`（有號）第一列不動，0x2E05D `SUB [0x53c57],0x2` 上移一列；↓：0x2E06B `LEA EAX,[EBX-0x2]`（道具數 − 2）、0x2E06E `CMP EAX,[0x53c57]`／0x2E074 `JLE`（有號）時不動，0x2E088 `ADD [0x53c57],0x2` 下移一列。四筆都是每列格數，寫 `MENU_GRID_COLUMNS`；比較寫成 `(int)data_fd2_ui_menu_cursor_idx > (int)MENU_GRID_COLUMNS - 1` 與 `(int)(item_count - MENU_GRID_COLUMNS)`，與 chintro 對 `fd2_party_roster_single_select_loop` 同樣四筆（0x2E84C、0x2E86B、0x2E87E、0x2E89B）的寫法一致。捲動位移的 ±2（0x2DFC8、0x2E02B）在 HEAD 已是 `MENU_GRID_COLUMNS`。
-   - 0x2DFB8-0x2DFC6：`游標 − 捲動位移`、`CMP EAX,0x6`／`JL`，不跳時 0x2DFC8 捲動位移加 2 並播放往上捲動：一頁 6 格，照 object2_00053f42 交來的寫法 `(int)delta > (int)MENU_GRID_VISIBLE_CELLS - 1`。
+   - ↑：0x2E03E `CMP [0x53c57],0x2`／0x2E045 `JL`（有號）第一列不動，0x2E05D `SUB [0x53c57],0x2` 上移一列；↓：0x2E06B `LEA EAX,[EBX-0x2]`（道具數 − 2）、0x2E06E `CMP EAX,[0x53c57]`／0x2E074 `JLE`（有號）時不動，0x2E088 `ADD [0x53c57],0x2` 下移一列。四筆都是每列格數，寫 `MENU_GRID_COLUMNS`；比較寫成 `data_fd2_ui_menu_cursor_idx >= MENU_GRID_COLUMNS`（`>=` 才編成原版的 `CMP 2`／`JL`）與 `data_fd2_ui_menu_cursor_idx < (int)(item_count - MENU_GRID_COLUMNS)`；chintro 的 `fd2_party_roster_single_select_loop` 同樣四筆（0x2E84C、0x2E86B、0x2E87E、0x2E89B）是同一組常數。捲動位移的 ±2（0x2DFC8、0x2E02B）在 HEAD 已是 `MENU_GRID_COLUMNS`。
+   - 0x2DFB8-0x2DFC6：`游標 − 捲動位移`、`CMP EAX,0x6`／`JL`，不跳時 0x2DFC8 捲動位移加 2 並播放往上捲動：一頁 6 格，沿用 object2_00053f42 交來的常數，寫成 `data_fd2_ui_menu_cursor_idx - data_fd2_ui_menu_scroll_offset >= MENU_GRID_VISIBLE_CELLS`（`>=` 才編成原版的 `CMP 6`／`JL`）。
 
 **6. 道具名稱的文字頁：沿用 dialog.h 的 `GAME_TEXT_ITEM_NAME_BASE`。** 0x2F20B `MOVZX EBX,byte ptr [EAX+EBP]`（游標所指的道具編號）、0x2F20F `ADD EBX,0xb5`、0x2F215 寫入 0x53AD9 `data_fd2_dialog_last_action_text_id_param`；0x2F7A1 `CALL 0x1b722`（`fd2_get_inventory_slot_item_id`，回傳道具編號）後 0x2F7A9 `LEA EDX,[EAX+0xb5]`、0x2F7AF 寫入同一個全域。兩處都是「道具編號 + 0xB5 = 道具名稱頁」，供之後對白的遞迴頁引用，與 rest_gfx_rndmenu 對 `fd2_render_shop_item_grid` 0x2DD1B 的判斷相同，寫 `GAME_TEXT_ITEM_NAME_BASE`。
 
@@ -37,7 +37,7 @@
 - `enum menu_select_result`：有負值成員。`fd2_shop_menu_input_loop` 的回傳在 EAX，4 byte（0x2E0B7 `MOV EAX,EDI`），註明 `int /* enum menu_select_result */`；Ghidra 中該 enum 已存在（`/fd2/ui_menu/menu_select_result`，4 byte，−1／0／1），與註明的寬度相同，`ghidra_apply.py` 可直接套到回傳。`result`、各呼叫端的 `menu_choice`／`menu_result`／`item_select`／`select_result`／`src_select`／`tgt_select` 都是 `int`，只有指定與 `==`／`!=` 比較（0x2E09E、0x2E0AA、0x2E0AF、0x2F1FD、0x2F34D、0x2F720、0x2F786、0x2F8A4、0x2FA02、0x2FA68、0x2FAE0），沒有號性問題。
 - `DIALOG_PROMPT_CANCELLED`：`!=`／`==` 等值比較（0x2F2AE、0x2F475、0x2F836）。
 - `SCANCODE_*`：`int scancode` 的等值比較（`JZ`／`JNZ`），指令不變。
-- `MENU_GRID_COLUMNS`、`MENU_GRID_VISIBLE_CELLS`：0x2E045 `JL`、0x2E074 `JLE`、0x2DFC6 `JL` 是有號比較，src/ 的運算元都轉 `(int)`，常數的 `(int)` 不影響指令（`src_conventions.md`「enum 常數在兩種用法要寫成 `(int)常數`」）：`(int)data_fd2_ui_menu_cursor_idx > (int)MENU_GRID_COLUMNS - 1`、`(int)data_fd2_ui_menu_cursor_idx < (int)(item_count - MENU_GRID_COLUMNS)`（`item_count` 是 `uint32`，相減仍是 `uint32`，與原本的 `item_count - 2` 位元相同，0x2E06B `LEA`）、`(int)delta > (int)MENU_GRID_VISIBLE_CELLS - 1`。0x2E05D `SUB`、0x2E088 `ADD` 是指定，`int32 ± 常數` 存回 `int32`。
+- `MENU_GRID_COLUMNS`、`MENU_GRID_VISIBLE_CELLS`：0x2E045 `JL`、0x2E074 `JLE`、0x2DFC6 `JL` 是有號比較：`data_fd2_ui_menu_cursor_idx` 與 `data_fd2_ui_menu_scroll_offset` 都是 `int32`，與 enum 常數比較不必轉型（`src_conventions.md`「列舉、旗標與常數」）：`data_fd2_ui_menu_cursor_idx >= MENU_GRID_COLUMNS`（0x2E03E `CMP 2`）、`data_fd2_ui_menu_cursor_idx < (int)(item_count - MENU_GRID_COLUMNS)`（`item_count` 是 `uint32`，相減仍是 `uint32`，轉 `int` 才是有號比較，0x2E06B `LEA`）、`data_fd2_ui_menu_cursor_idx - data_fd2_ui_menu_scroll_offset >= MENU_GRID_VISIBLE_CELLS`（0x2DFC3 `CMP 6`）。0x2E05D `SUB`、0x2E088 `ADD` 是指定，`int32 ± 常數` 存回 `int32`。
 - `GAME_TEXT_ITEM_NAME_BASE`：`item_id + GAME_TEXT_ITEM_NAME_BASE` 存進 `uint32` 全域，與 `+ 0xb5` 位元相同（0x2F20F `ADD`、0x2F7A9 `LEA`）。
 - `INVENTORY_SLOT_COUNT`（`enum runtime_char_const`）：`fd2_count_occupied_inventory_slots(...) == INVENTORY_SLOT_COUNT` 是等值比較（0x2F368、0x2FAF7 `JNZ`）；`slot_iter`（`int`）的迴圈比較是有號 `JGE`（0x2F671、0x2F903），寫 `slot_iter < (int)INVENTORY_SLOT_COUNT`，與 src/battle/battle.c 第 633 行等處的寫法相同。
 - `DIALOG_FRAME_BOTTOM_ROW`、`DIALOG_SLIDE_ROWS_PER_FRAME`：`frame_iter` 是 `uint32`，乘加後存進 `uint32 panel_y` 當參數，位元與 `* 0xd + 0x70` 相同（0x2E185-0x2E18B）。
@@ -127,11 +127,11 @@ src/ 修改只是把字面值換成值相同的常數與加回傳註明，FD2.EX
 | 位置 | 值 | 筆數 | src/ 寫法 | 依據 | 說明 |
 | --- | --- | --- | --- | --- | --- |
 | ret:fd2_party_roster_single_select_loop | 0xffffffff | 4 | MENU_SELECT_CANCELLED | 0002f714-0002f720, 0002f898-0002f8a4, 0002f9f6-0002fa02, 0002fad4-0002fae0, 0002e8bd | 名單選取以取消鍵結束（沿用 enum menu_select_result） |
-| m:g:data_fd2_ui_menu_cursor_idx | 0x2 | 3 | MENU_GRID_COLUMNS | 0002e03e, 0002e045, 0002e05d, 0002e088 | 商店道具格每列格數；0x2E03E 寫成 (int)MENU_GRID_COLUMNS - 1 |
+| m:g:data_fd2_ui_menu_cursor_idx | 0x2 | 3 | MENU_GRID_COLUMNS | 0002e03e, 0002e045, 0002e05d, 0002e088 | 商店道具格每列格數；0x2E03E 寫成 data_fd2_ui_menu_cursor_idx >= MENU_GRID_COLUMNS |
 | ret:fd2_shop_menu_input_loop | 0xffffffff | 3 | MENU_SELECT_CANCELLED | 0002f1da-0002f1fd, 0002f77e-0002f786, 0002fa60-0002fa68, 0002e0aa, 0002e0b7 | 道具格選取以取消鍵結束 |
 | ret:fd2_dialog_yes_no_prompt_loop | 0xffffffff | 3 | DIALOG_PROMPT_CANCELLED | 0002f2a0-0002f2ae, 0002f469-0002f475, 0002f82a-0002f836 | 是非提示框以取消鍵結束 |
 | ret:fd2_count_occupied_inventory_slots | 0x8 | 2 | INVENTORY_SLOT_COUNT | 0002f360-0002f368, 0002faef-0002faf7, 0001b8ce, 0001b8db, 0001b8e0 | 非空格數等於背包格數：背包已滿 |
-| expr:INT_SUB | 0x6 | 1 | MENU_GRID_VISIBLE_CELLS | 0002dfb8-0002dfc8 | 商店道具格一頁格數；寫成 (int)delta > (int)MENU_GRID_VISIBLE_CELLS - 1 |
+| expr:INT_SUB | 0x6 | 1 | MENU_GRID_VISIBLE_CELLS | 0002dfb8-0002dfc8 | 商店道具格一頁格數；寫成 cursor - scroll_offset >= MENU_GRID_VISIBLE_CELLS |
 | local:fd2_open_shop_dialog_panel:frame_iter | 0x70 | 1 | DIALOG_FRAME_BOTTOM_ROW | 0002e142, 0002e185-0002e18c | 面板滑入的終點列，下方對話框列帶的頂列 |
 | local:fd2_run_give_item_menu:iVar2 | 0x8 | 1 | INVENTORY_SLOT_COUNT | 0002f8ff-0002f903, 0002fa27 | 背包格數，寫成 (int)INVENTORY_SLOT_COUNT |
 | local:fd2_run_sell_item_menu:iVar2 | 0x8 | 1 | INVENTORY_SLOT_COUNT | 0002f66d-0002f671, 0002f745 | 背包格數，寫成 (int)INVENTORY_SLOT_COUNT |
@@ -163,14 +163,14 @@ src/ 修改只是把字面值換成值相同的常數與加回傳註明，FD2.EX
 | key | src/ 寫法 | 說明 |
 | --- | --- | --- |
 | I:0002df8c:1 | SCANCODE_RIGHT |  |
-| I:0002dfc3:1 | MENU_GRID_VISIBLE_CELLS | 商店道具格一頁格數；寫成 (int)delta > (int)MENU_GRID_VISIBLE_CELLS - 1 |
+| I:0002dfc3:1 | MENU_GRID_VISIBLE_CELLS | 商店道具格一頁格數；寫成 cursor - scroll_offset >= MENU_GRID_VISIBLE_CELLS（0x2DFC3 CMP EAX,0x6／JL） |
 | I:0002dff4:1 | SCANCODE_LEFT |  |
 | I:0002e039:1 | SCANCODE_UP |  |
-| I:0002e03e:1 | MENU_GRID_COLUMNS | 商店道具格每列格數；0x2E03E 寫成 (int)MENU_GRID_COLUMNS - 1 |
-| I:0002e05d:1 | MENU_GRID_COLUMNS | 商店道具格每列格數；0x2E03E 寫成 (int)MENU_GRID_COLUMNS - 1 |
+| I:0002e03e:1 | MENU_GRID_COLUMNS | 商店道具格每列格數；寫成 data_fd2_ui_menu_cursor_idx >= MENU_GRID_COLUMNS（0x2E03E CMP [0x53C57],0x2／JL） |
+| I:0002e05d:1 | MENU_GRID_COLUMNS | 商店道具格每列格數：游標上移一列 |
 | I:0002e066:1 | SCANCODE_DOWN |  |
 | D:0002e06b:1 | MENU_GRID_COLUMNS | 道具數減每列格數（0x2E06B LEA EAX,[EBX-0x2]，0x2E074 有號 JLE）；寫成 (int)(item_count - MENU_GRID_COLUMNS) |
-| I:0002e088:1 | MENU_GRID_COLUMNS | 商店道具格每列格數；0x2E03E 寫成 (int)MENU_GRID_COLUMNS - 1 |
+| I:0002e088:1 | MENU_GRID_COLUMNS | 商店道具格每列格數：游標下移一列 |
 | I:0002e094:1 | SCANCODE_ENTER |  |
 | I:0002e099:1 | SCANCODE_SPACE |  |
 | I:0002e09e:1 | MENU_SELECT_CONFIRMED | 確認鍵結束選取 |

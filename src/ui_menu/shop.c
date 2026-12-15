@@ -49,35 +49,43 @@ uint32 fd2_pick_stat_compare_color(int current_stat, int preview_stat)
 /* ----------------------------------------------------------------
  * fd2_shop_menu_input_loop @ 0x2DF6B  (3 callers)
  *
- * Cursor navigation + row-paged scroll for the buy / sell / give-item
- * screens, laid out as a 2-column grid showing 6 items (3 rows) at a
- * time. Per iteration it reads one scancode through the real
- * fd2_wait_input_with_chapter_dialog_blink(MENU_PANEL_SCROLL_ARROWS) (the
- * panel animates the scroll arrows) and dispatches:
- *   Right (0x4D): if cursor != item_count-1, cursor += 1
- *   Left  (0x4B): if cursor != 0,            cursor -= 1
- *   Up    (0x48): if cursor > 1,             cursor -= 2  (row up)
- *   Down  (0x50): if cursor < item_count-2,  cursor += 2  (row down)
- *   Enter (0x1C) / Space (0x39): return 1   (commit)
- *   Esc   (0x01):                return -1  (cancel)
- * On any move it plays SFX 0 (cursor chime), pages the 6-item viewport
- * by 2 when the cursor leaves it (animating the scroll), and re-renders
- * the grid. Loops until commit or cancel.
+ * Item selection on the buy, sell and give-item screens. The items are
+ * laid out as a grid of MENU_GRID_COLUMNS columns, of which
+ * MENU_GRID_VISIBLE_CELLS cells (3 rows) are visible at a time;
+ * data_fd2_ui_menu_cursor_idx is the selected item and
+ * data_fd2_ui_menu_scroll_offset the first visible cell. The caller sets
+ * both and opens the panel with fd2_open_shop_dialog_panel first.
  *
- * Globals: data_fd2_ui_menu_cursor_idx (0x53C57) absolute cursor;
- *          data_fd2_ui_menu_scroll_offset (0x5412F) top-row index of the
- *          6-item viewport (steps of 2);
- *          data_fd2_audio_fdother_sfx_bank_buf_ptr (0x53EEC) SFX bank.
+ * Each pass waits for one key with
+ * fd2_wait_input_with_chapter_dialog_blink(MENU_PANEL_SCROLL_ARROWS),
+ * which keeps the grid's scroll arrows animated, and handles it:
+ *   Right: unless on the last item, move to the next one.
+ *   Left:  unless on the first item, move to the previous one.
+ *   Up:    unless in the first row, move one row up.
+ *   Down:  if item_count - MENU_GRID_COLUMNS is above the cursor, move one
+ *          row down (the cursor never moves past the last item).
+ *   Enter or Space: return MENU_SELECT_CONFIRMED.
+ *   Esc:   return MENU_SELECT_CANCELLED.
+ * Other keys are ignored. A move plays COMMON_SFX_CURSOR_MOVE from the
+ * data_fd2_audio_fdother_sfx_bank_buf_ptr bank before moving. When the
+ * cursor ends up below the visible cells, the view scrolls down one row
+ * (fd2_animate_scroll_up_in_shop_dialog: the items slide up); when it
+ * ends up above them, the view scrolls up one row
+ * (fd2_animate_scroll_down_in_shop_dialog). The grid is then redrawn
+ * directly on the screen with fd2_render_shop_item_grid. The cursor stays
+ * in data_fd2_ui_menu_cursor_idx for the caller.
  *
- * EAX-bug note: the scancode is the full int return of
- * fd2_wait_input_with_chapter_dialog_blink (disasm CMP EAX,0x4d et al.
- * compare the full 32-bit EAX), captured as an int here — Ghidra
- * narrows it to a byte via CONCAT31, which this avoids.
+ * item_id_array is only passed on to fd2_render_shop_item_grid, together
+ * with the low byte of sell_mode_flag (0 when buying, 1 when selling or
+ * giving: prices shown at 3/4).
+ *
+ * All the cursor comparisons are signed (0x2DFC6 JL, 0x2E029 JGE,
+ * 0x2E045 JL, 0x2E074 JLE). Stack call: the callers push three arguments
+ * and remove them with ADD ESP,0xC.
  * ---------------------------------------------------------------- */
 int /* enum menu_select_result */ fd2_shop_menu_input_loop(uint32 item_count, uint8 *item_id_array, uint32 sell_mode_flag)
 {
     int scancode;
-    uint32 delta;
     int result;
 
     result = MENU_SELECT_PENDING;
@@ -88,17 +96,19 @@ int /* enum menu_select_result */ fd2_shop_menu_input_loop(uint32 item_count, ui
                 fd2_play_sfx_with_handle(
                     (uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
                 data_fd2_ui_menu_cursor_idx = data_fd2_ui_menu_cursor_idx + 1;
-LAB_dfb8:
-                delta = data_fd2_ui_menu_cursor_idx
-                      - data_fd2_ui_menu_scroll_offset;
-                if ((int)delta > (int)MENU_GRID_VISIBLE_CELLS - 1) {
+scroll_down_check:
+                /* >= rather than > VISIBLE_CELLS - 1: CMP EAX,0x6 / JL at 0x2DFC3 */
+                if (data_fd2_ui_menu_cursor_idx - data_fd2_ui_menu_scroll_offset
+                        >= MENU_GRID_VISIBLE_CELLS) {
                     data_fd2_ui_menu_scroll_offset =
                         data_fd2_ui_menu_scroll_offset + MENU_GRID_COLUMNS;
                     fd2_animate_scroll_up_in_shop_dialog();
                 }
-LAB_dfd4:
+redraw_grid:
+                /* the (uint8) cast reads the low byte from the argument slot on
+                   each redraw: MOVZX EAX,byte ptr [ESP+0x18] at 0x2DFD4 */
                 fd2_render_shop_item_grid(item_count, item_id_array,
-                    data_fd2_ui_menu_cursor_idx, SCREEN_BASE, sell_mode_flag & 0xff);
+                    data_fd2_ui_menu_cursor_idx, SCREEN_BASE, (uint8)sell_mode_flag);
             }
         }
         else if (scancode == SCANCODE_LEFT) {
@@ -106,30 +116,30 @@ LAB_dfd4:
                 fd2_play_sfx_with_handle(
                     (uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
                 data_fd2_ui_menu_cursor_idx = data_fd2_ui_menu_cursor_idx - 1;
-LAB_e01e:
-                if ((int)data_fd2_ui_menu_cursor_idx
-                        < (int)data_fd2_ui_menu_scroll_offset) {
+scroll_up_check:
+                if (data_fd2_ui_menu_cursor_idx < data_fd2_ui_menu_scroll_offset) {
                     data_fd2_ui_menu_scroll_offset =
                         data_fd2_ui_menu_scroll_offset - MENU_GRID_COLUMNS;
                     fd2_animate_scroll_down_in_shop_dialog();
                 }
-                goto LAB_dfd4;
+                goto redraw_grid;
             }
         }
         else if (scancode == SCANCODE_UP) {
-            if ((int)data_fd2_ui_menu_cursor_idx > (int)MENU_GRID_COLUMNS - 1) {
+            /* >= rather than > COLUMNS - 1: CMP [cursor],0x2 / JL at 0x2E03E */
+            if (data_fd2_ui_menu_cursor_idx >= MENU_GRID_COLUMNS) {
                 fd2_play_sfx_with_handle(
                     (uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
                 data_fd2_ui_menu_cursor_idx = data_fd2_ui_menu_cursor_idx - MENU_GRID_COLUMNS;
-                goto LAB_e01e;
+                goto scroll_up_check;
             }
         }
         else if (scancode == SCANCODE_DOWN) {
-            if ((int)data_fd2_ui_menu_cursor_idx < (int)(item_count - MENU_GRID_COLUMNS)) {
+            if (data_fd2_ui_menu_cursor_idx < (int)(item_count - MENU_GRID_COLUMNS)) {
                 fd2_play_sfx_with_handle(
                     (uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
                 data_fd2_ui_menu_cursor_idx = data_fd2_ui_menu_cursor_idx + MENU_GRID_COLUMNS;
-                goto LAB_dfb8;
+                goto scroll_down_check;
             }
         }
         else if ((scancode == SCANCODE_ENTER) || (scancode == SCANCODE_SPACE)) {
@@ -138,10 +148,8 @@ LAB_e01e:
         else if (scancode == SCANCODE_ESC) {
             result = MENU_SELECT_CANCELLED;
         }
-        if (result != MENU_SELECT_PENDING) {
-            return result;
-        }
-    } while (1);
+    } while (result == MENU_SELECT_PENDING);
+    return result;
 }
 
 /* ----------------------------------------------------------------
