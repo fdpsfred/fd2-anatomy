@@ -2106,42 +2106,34 @@
     var Stack[-0x20]:16 | /byte[16] | sprite_base
 000275d6 | 0x116 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_tick_summon_spell_minor_animation_state(uint sprite_handle, int sprite_atlas, int origin_y, int row_stride, spell_cast_phase state_code)
 000276ec | 0x8dd | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_execute_special_attack_skill(uint caster_idx, uint spell_id, int n_targets, byte * target_idx_buf)
-    var AL:1 | /byte | resolved_terrain
-    var DF:1 | /byte | loop_dir_flag
-    var EAX:4 | /uint | tmp_or_target_idx
-    var EAX:4 | /uint | pBg_layer
-    var EAX:4 | /uint | pTai_layer
-    var EAX:4 | /uint | pWorkbuf_a_64k
-    var EAX:4 | /uint | pWorkbuf_b_128k
-    var EAX:4 | /uint | tmp_alloc
-    var EAX:4 | /uint | pTarget_figani
-    var EAX:4 | /uint | sfx_or_subframes
-    var EDX:4 | /uint | portrait_x3
-    var EDX:4 | /uint | pTargetChar
-    var EDX:4 | /uint | bgcomp_addr
-    var ESI:4 | /uint | wait_count
-    var Stack[-0x14]:1 | /byte | max_hits
-    var Stack[-0x18]:1 | /byte | hit_count
-    var Stack[-0x1c]:1 | /byte | fade_steps
-    var Stack[-0x20]:4 | /uint | palette_color_or_neg1
-    var Stack[-0x24]:4 | /uint | frame_iter
-    var Stack[-0x28]:4 | /uint | pCaster_figani_b
-    var Stack[-0x2c]:4 | /uint | loop_iter_or_mult
-    var Stack[-0x30]:4 | /uint | pAnimWorkBuf1
-    var Stack[-0x34]:4 | /uint | pAnimWorkBuf2
-    var Stack[-0x38]:4 | /uint | pTargetChar_2
-    var Stack[-0x3c]:4 | /uint | original_HP
-    var Stack[-0x40]:4 | /uint | applied_dmg
-    var Stack[-0x44]:4 | /uint | pBg_resource
-    var Stack[-0x48]:4 | /uint | raw_damage_div_10
-    var Stack[-0x4c]:4 | /uint | pTai_resource
-    var Stack[-0x50]:4 | /uint | pCaster_figani_a
-    var Stack[-0x54]:4 | /uint | pBg_layer_saved
-    var Stack[-0x58]:4 | /uint | magic_const_arr
-    var Stack[-0x5c]:4 | /uint | magic_const_a
-    var Stack[-0x5e]:1 | /byte | tile_attr_byte
-    var Stack[-0x64]:6 | /byte[6] | tile_attr_buf
-    var Stack[-0xdc]:120 | /byte[120] | target_figani_arr
+    var EAX:4 | /uint | terrain
+    var EAX:4 | /uint | caster_bg
+    var EAX:4 | /uint | caster_fg
+    var EAX:4 | /uint | target_bg
+    var EAX:4 | /uint | screen_buf
+    var EAX:4 | /uint | composite
+    var EAX:4 | /uint | caster_idle_sheet
+    var EAX:4 | /fd2/anim/anim_sheet * | cast_sheet
+    var EAX:4 | /uint | target_sheet
+    var EBP:4 | /int | tick
+    var EBX:4 | /uint | composite_right
+    var EDX:4 | /fd2/common/runtime_char * | unit
+    var EDX:4 | /int | scaled_ap
+    var EDX:4 | /int | target_idx
+    var HASH:3f96035f0f:4 | /fd2/common/runtime_char * | units
+    var HASH:41f58531203:4 | /uint | sheet_id
+    var HASH:5f38158171:2 | /short | hp_before
+    var HASH:5fd174561a:4 | /int | frame_offset
+    var Stack[-0x14]:1 | /byte | damage_steps
+    var Stack[-0x18]:1 | /byte | hits
+    var Stack[-0x1c]:1 | /byte | shake_step
+    var Stack[-0x20]:4 | /uint | palette_op
+    var Stack[-0x24]:4 | /int | frame_idx
+    var Stack[-0x2c]:4 | /int | i
+    var Stack[-0x40]:4 | /int | applied_damage
+    var Stack[-0x5c]:6 | /byte[6] | shake_x
+    var Stack[-0x64]:8 | /fd2/battle/tile_info | caster_tile
+    var Stack[-0xdc]:120 | /uint[30] | target_sheets
 00027fc9 | 0x6f4 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_execute_summon_spell_cast(uint caster_idx, uint spell_id, uint n_targets, int target_id_array)
     var AL:1 | /byte | summon_idx_value
     var EAX:4 | /uint | tai_image_ret

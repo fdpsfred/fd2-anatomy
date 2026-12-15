@@ -10023,144 +10023,69 @@ System=battle (summon-spell single-sprite minor animation state machine,
 dispatch-table entry +9 (last) of 10).
 
 === 000276ec [PLATE]
-fd2_execute_special_attack_skill(uint caster_idx, uint spell_id, int n_targets, byte *target_idx_buf) -> void  [__cdecl]
+fd2_execute_special_attack_skill @ 0x276ec  (1 caller)
 
-Execute a character-specific special attack technique (必殺技). Used for the high-id
-combat-skill spell IDs: 0x18 (淒煌斬 — Brave Slash), 0x1C (熾炎刀 — Fierce Flame Blade,
-multi-hit variant), 0x1D (音速刃 — Sonic Slash), 0x1E (default fallback). These are
-weapon-tied cinematic attacks with bigger-than-normal damage and a full character-vs-
-character FIGANI animation overlay.
+Special attack cinematic and damage of the weapon techniques: spell id
+0x18 (破龍擊), 0x1C (淒煌斬), 0x1D (熾炎刀) and any other id, which uses
+the default multiplier (the sole caller, fd2_play_spell_cast_sequence,
+also sends 0x1E 音速刃 and 0x1F here).
 
-Sole caller: fd2_play_spell_cast_sequence @ 0x2A6BD (the special-spell branch of the
-cast-sequence dispatch).
+caster_idx and the n_targets entries of target_idx_buf are
+data_fd2_battle_runtime_char_array_ptr indices. Cdecl, caller cleans the
+four stack arguments; no return value.
 
-=== Damage formula ===
+Damage. base_damage = (int16)caster.ap * multiplier / 10 (signed),
+multiplier in tenths: SPECIAL_ATTACK_MULTIPLIER_* of spell_id. For each
+target fd2_apply_damage_and_award_xp gets base_damage - (int16)target.dp;
+its result, clamped to the target's HP before the call (signed compare),
+is applied_damage. HP is then put back to its value before the call and
+dropped again during the hit animation: at the n-th impact pose of the
+caster's cast sheet HP becomes hp_before - n * applied_damage / steps
+(signed division, low 16 bits stored), steps being 8 for 0x1C and 1
+otherwise. The final HP equals hp_before - applied_damage only when the
+sheet holds exactly that many impact poses; with none the HP stays at
+hp_before.
 
-  multiplier = {0x18: 15, 0x1C: 20, 0x1D: 12, default(0x1E): 18}[spell_id]
-  raw_damage = (caster.wAP × multiplier) / 10
-  per-target dmg = clamp(target.wHP_current,
-                         fd2_apply_damage_and_award_xp(target_idx,
-                                                        raw_damage - target.wDP))
-  Fractional HP application: HP -= per_target_dmg × hit_count / max_hits
-                              over the animation (max_hits = 8 for 0x1C, 1 for others).
+Flow:
+  - frees the portrait cache, the work area and the battle tile sheet;
+  - reads the caster's tile: its cinematic_terrain selects the caster
+    background (BG.DAT) and foreground overlay (TAI.DAT);
+    fd2_resolve_terrain_for_aoe_targets selects the target background
+    (BG.DAT); the three special cinematic layers BG.DAT 0..2 are loaded
+    into data_fd2_battle_special_cinematic_bg_layers;
+  - allocates a screen-sized buffer (screen_buf) and a composite area
+    (COMPOSITE_AREA_SIZE, pitch COMPOSITE_AREA_PITCH); paints the
+    caster's mini status panel (fd2_flash_char_hit_sprite) into
+    screen_buf and the caster background at (0, 0x32); for 0x1C the
+    target background instead, followed by the first target's panel;
+  - loads the caster's idle and cast pose sheets (FIGANI.DAT form_id * 3
+    + FIGANI_SHEET_IDLE / FIGANI_SHEET_CAST), the SFX bank of the cast
+    sheet, and each target's idle sheet; fades to black;
+  - plays fd2_play_char_intro_zoom_anim (mode flag: spell is not 0x1C)
+    and fd2_play_figani_animation_loop with the first target;
+  - per target: copies the screen into the right half of the composite
+    area, zooms the target background in (not for 0x1C), rewinds the
+    target pose sheet and resolves the damage; then plays the caster's
+    cast poses from first_part_frame_count to frame_count - 1. A pose
+    starts its SFX; an impact pose starts a 6-step horizontal shake, has
+    the next target pose drawn once as a HIT_FLASH_SILHOUETTE_COLOR
+    silhouette, lowers the HP and repaints the target's status panel in
+    screen_buf. Each pose is held for hold_count BIOS ticks; each tick
+    copies screen_buf into the composite area, steps the target's pose
+    animation (shifted left by shake_x[shake_step], local array whose
+    initial value is the 6 bytes at 0x52549), draws the caster
+    pose over it and copies the result to the screen;
+  - frees everything, stops the sample of the SFX bank and frees it,
+    reallocates the work area, reloads the battle tile sheet and the
+    portrait cache, waits 6 ticks, fades to black, clears the screen,
+    composes the battle frame and fades in.
 
-=== Setup (0x276EC..0x278XX) ===
-
-  __CHK(0x100)
-  Free large in-game buffers (portrait_sprite_cache, _large_game_state_buffer,
-  _battle_scene_snapshot) to free heap for 128K technique workspace.
-
-  Resource loads via fd2_load_dat_resource:
-    BG.DAT[tile_attr_byte]   → pBg_layer  (background)
-    TAI.DAT[tile_attr_byte]  → pTai_resource (caster character base sprite)
-    BG.DAT[resolved_terrain] → pTai_layer (per-target terrain background)
-    BG.DAT[0..2]             → special_attack_bg_layer_0..2 ([0x5410B/0F/13]) — 3 parallax sub-layers
-    FIGANI.DAT[caster.portrait*3]   → pCaster_figani_a (intro-zoom anim data)
-    FIGANI.DAT[caster.portrait*3+2] → pCaster_figani_b (per-hit animation data + SFX hook table)
-    FIGANI.DAT[target.portrait*3]   → target_figani_arr[i] (per-target portrait sheet, n_targets entries)
-
-  Buffer allocations:
-    pAnimWorkBuf1 = malloc(64000)   (frame-buffer-sized work area)
-    pAnimWorkBuf2 = malloc(0x1F400) (128KB technique workspace; double-buffered)
-    special_attack_sfx_bank ([0x54117]) = fd2_load_figani_sfx_bank(pCaster_figani_b)
-
-  special_attack_shake_x_offset_table @ [0x52549] cached to magic_const_a + magic_const_arr
-  (6 bytes consumed during per-sub-frame X-offset interpolation).
-
-  fd2_flash_char_hit_sprite(pAnimWorkBuf1, caster_idx)  // splash caster sprite onto work buf
-  if spell_id == 0x1C (multi-hit blade):
-    fd2_rle_blit_sprite(pTai_layer, 0, 0x32, pAnimWorkBuf1, 0x140, -1)
-    fd2_flash_char_hit_sprite(pAnimWorkBuf1, target_idx_buf[0])
-  else:
-    fd2_rle_blit_sprite(pBg_layer, 0, 0x32, pAnimWorkBuf1, 0x140, -1)
-
-  fd2_play_palette_fade_to_black()
-  fd2_play_char_intro_zoom_anim(caster_idx, is_not_0x1C, pCaster_figani_a,
-                                target_figani[0], pAnimWorkBuf2, pAnimWorkBuf1, pTai_resource)
-  fd2_play_figani_animation_loop(caster_idx, spell_id, pCaster_figani_b,
-                                  target_figani[0], pAnimWorkBuf2, pAnimWorkBuf1,
-                                  pBg_layer_saved, pTai_resource)
-
-=== Per-target attack loop ===
-
-  For loop_iter in 0..n_targets-1:
-    memset(pAnimWorkBuf2, 0, 0x1F400)
-    fd2_blit_rectangle(pAnimWorkBuf2 + 0x140, 0x280, 0xA0000, 0x140, 0x140, 0xC8)
-    if spell_id != 0x1C:
-      fd2_animate_bg_zoom_transition_in(target, target_figani[i], pAnimWorkBuf1,
-                                         pAnimWorkBuf2, pBg_resource)
-    fd2_step_figani_pose_animation(target_figani[i], 0, pAnimWorkBuf2, 0x140)
-
-    target_char = runtime_char_array[target_idx_buf[i]]
-    original_HP = target.wHP_current
-    applied_dmg = clamp(target.wHP_current,
-                        fd2_apply_damage_and_award_xp(target_idx_buf[i], raw_damage - target.wDP))
-    target.wHP_current = original_HP                      // restored; animation re-applies progressively
-    max_hits = (spell_id == 0x1C) ? 8 : 1
-    hit_count = 0
-
-    // Frame loop: iterate from caster_figani_b.start_frame..caster_figani_b.frame_count
-    For frame_iter in [pCaster_figani_b[+2] .. pCaster_figani_b[+0]):
-      frame_entry = pCaster_figani_b + pCaster_figani_b[+8 + frame_iter*4]
-
-      // SFX hook (frame entry +5):
-      if frame_entry[+5] != 0:
-        fd2_play_sfx_with_handle(special_attack_sfx_bank, frame_entry[+5], 1)
-
-      // Hit-marker (frame entry +4):
-      if frame_entry[+4] == 1:
-        fade_steps = 5             // 5-step damage-shake fade
-        palette_color_or_neg1 = 0x21   // hit-flash palette index
-        hit_count++
-        target.wHP_current = original_HP - (hit_count * applied_dmg / max_hits)
-                                    // progressive damage application
-        fd2_flash_char_hit_sprite(pAnimWorkBuf1, target_idx_buf[i])
-
-      // Sub-frame loop (frame entry +6 = sub-frame count):
-      For iSub in 0..frame_entry[+6]-1:
-        wrkbuf = pAnimWorkBuf2 + 0x140
-        fd2_blit_rectangle(wrkbuf, 0x280, pAnimWorkBuf1, 0x140, 0x140, 0xC8)
-        x_offset = magic_const[fade_steps]                  // 6-byte X-offset cache (special_attack_shake_x_offset_table)
-        fd2_step_figani_pose_animation(target_figani[i], palette_color_or_neg1, wrkbuf - x_offset, 0x280)
-        fd2_blit_indexed_sprite(pCaster_figani_b, frame_iter, wrkbuf, 0x280, -1)
-        fd2_blit_rectangle(0xA0000, 0x140, wrkbuf, 0x280, 0x140, 0xC8)   // commit to mode13h
-        fd2_wait_n_bios_ticks(1)
-        if fade_steps != 0: fade_steps--                    // ramp down shake offset
-        palette_color_or_neg1 = -1                           // reset flash after first sub-frame
-
-=== Cleanup ===
-
-  for i in 0..n_targets-1: free(target_figani[i])
-  free pBg_layer_saved, pBg_resource, pTai_resource, pBg_layer_saved (again),
-       pAnimWorkBuf1, pAnimWorkBuf2,
-       special_attack_bg_layer_0/1/2, pCaster_figani_a, pCaster_figani_b
-
-  fd2_play_sfx_with_handle(special_attack_sfx_bank, -1, 1)   // stop all SFX
-  if (special_attack_sfx_bank != NULL): free(special_attack_sfx_bank); set to NULL
-
-  _large_game_state_buffer = malloc(0x25680)
-  _battle_scene_snapshot   = fd2_load_dat_resource(FDSHAP.DAT, current, _tile_event_data_table[0]*2)
-  fd2_restore_portrait_cache_from_tmp()
-  fd2_wait_n_bios_ticks(6)
-  fd2_play_palette_fade_to_black()
-  memset(0xA0000, 0, 64000)
-  fd2_composite_battle_frame(1)
-  fd2_play_palette_fade_in()
-
-=== Globals touched ===
-
-[0x5410B/0F/13]  special_attack_bg_layer_0/1/2  3 parallax sub-layers from BG.DAT[0..2]
-[0x54117]        special_attack_sfx_bank         FIGANI-extracted SFX handle bank
-[0x53A49]        _large_game_state_buffer        Freed at start, reallocated 0x25680 at end
-[0x53A5D]        _battle_scene_snapshot          Freed/nulled at start, reloaded from FDSHAP.DAT at end
-[0x53A61]        _portrait_sprite_cache          Freed at start
-[0x53A45]        runtime_char_array              Reads caster.wAP/bPortrait_id; reads target.wHP/wDP; writes target.wHP_current
-[0x52381]        BG.DAT path string              "BG.DAT"
-[0x52388]        FIGANI.DAT path string          "FIGANI.DAT"
-[0x52393]        TAI.DAT path string             "TAI.DAT" (caster character base sprite)
-[0x52549]        special_attack_shake_x_offset_table  6-byte X-offset table for shake-during-hit sub-frames
-
-System=battle (special-attack cinematic execution, weapon-tied bigger-than-normal damage with multi-frame FIGANI overlay).
+Original quirks kept:
+  - target_sheets has SPECIAL_ATTACK_FIGANI_SLOT_COUNT entries; n_targets
+    is not checked against it.
+  - The caster background buffer is freed twice (0x27E80 and 0x27EAD).
+  - fd2_play_sfx_with_handle(bank, SFX_STOP, 1) is called before the
+    bank pointer is tested for 0 (0x27F22-0x27F3B).
 
 === 00027fc9 [PLATE]
 fd2_execute_summon_spell_cast @ 0x27fc9  (1 caller)
