@@ -1485,10 +1485,6 @@ void fd2_animate_bg_zoom_transition_out(uint32 char_idx, uint32 figani,
     g_zoom_out_calls++;
     (void)figani; (void)framebuffer; (void)workspace; (void)bg_buf;
 }
-/* data_fd2_battle_combat_hit_shake_y_offset_table: now homed in
- * src/table/btltab2.c (real .object2 const @ 0x52577, companion of the
- * horizontal table @ 0x5255F also there); its leftover fake def here was
- * removed. */
 void fd2_process_xp_and_level_up_for_char(uint32 ci) { }
 /* fd2_execute_ai_item_use: now in btl_ai.c */
 /* fd2_play_figani_char_intro_animation: now emitted for real in

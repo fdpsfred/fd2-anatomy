@@ -4,12 +4,12 @@ I:000293b8:1	plain_value	防守方姿勢內子畫格計數（框架 −0x14 byte
 S:000293b8:W	local_var	框架 −0x14（uint8）：防守方目前姿勢已播放的子畫格數	000293b8,000299e1,000299e8,000299f0,000299f4	agent	ESP 為入口 −0x9C，+0x88 得 −0x14；每個子畫格加 1，等於防守方姿勢資料塊 +6 時歸 0 並換下一個姿勢	
 I:000293c0:1	plain_value	防守方姿勢索引（框架 −0x1C byte）的初始化 0	000293c0	agent	從防守方精靈表的第 0 個姿勢開始	
 S:000293c0:W	local_var	框架 −0x1C（uint8）：防守方精靈表中目前的姿勢索引	000293c0,000299c1,000299fc,00029a03,00029a19	agent	+0x80 得 −0x1C；以第 2 個參數傳給 fd2_blit_indexed_sprite 畫防守方，到達精靈表 +0 的姿勢數時繞回 0	
-I:000293c8:1	named_const	`6`	000293c8,000293d4	agent	ECX 是 REP MOVSD 的 dword 數，等於表的元素數 【中性寫法】橫向震動位移表 `data_fd2_battle_combat_hit_shake_x_offset_table` 的元素數 6（REP MOVSD 的 dword 數）；src/ 寫成迴圈上界字面值 6，沒有具名常數	
-M:000293d4:R	block_range	`data_fd2_battle_combat_hit_shake_x_offset_table`（0x5255F）整個 6 個 int32（0x18 byte）	000293c8,000293cf,000293d4	agent	ESI = 0x5255F，REP MOVSD 整段複製到框架；複製本身不區分元素	len=I:000293c8:1*4
+I:000293c8:1	named_const	`6`	000293c8,000293d4	agent	ECX 是 REP MOVSD 的 dword 數，等於表的元素數 【中性寫法】區域陣列 `shake_x` 的元素數 6（REP MOVSD 的 dword 數）；src/ 寫成陣列維度字面值 6，沒有具名常數	
+M:000293d4:R	block_range	資料區 0x5255F（Ghidra 標籤 `data_fd2_battle_combat_hit_shake_x_offset_table`）起的 6 個 int32（區域陣列 `shake_x` 的初值）	000293c8,000293cf,000293d4	agent	ESI = 0x5255F，REP MOVSD 整段複製到框架；複製本身不區分元素	len=I:000293c8:1*4
 M:000293d4:W	block_range	框架 −0x9C 起橫向震動位移表複本整段 0x18 byte	000293c8,000293cd,000293d4	agent	EDI 由 0x293CD `MOV EDI,ESP` 指向框架 −0x9C（SUB ESP,0x8C 後的 ESP），同一條 REP MOVSD 的寫入端	len=I:000293c8:1*4
-I:000293d6:1	named_const	`6`	000293d6,000293e4	agent	ECX 是 REP MOVSD 的 dword 數，等於表的元素數 【中性寫法】縱向震動位移表 `data_fd2_battle_combat_hit_shake_y_offset_table` 的元素數 6（REP MOVSD 的 dword 數）；src/ 寫成迴圈上界字面值 6，沒有具名常數	
+I:000293d6:1	named_const	`6`	000293d6,000293e4	agent	ECX 是 REP MOVSD 的 dword 數，等於表的元素數 【中性寫法】區域陣列 `shake_y` 的元素數 6（REP MOVSD 的 dword 數）；src/ 寫成陣列維度字面值 6，沒有具名常數	
 D:000293db:1	local_array_elem	框架 −0x6C 起 6 個 int32 縱向震動位移表複本的起點（位址）	000293db,000293e4	agent	ESP 為入口 −0x9C，+0x30 得 −0x6C；位址只交給 EDI 當 REP MOVSD 的目的地	
-M:000293e4:R	block_range	`data_fd2_battle_combat_hit_shake_y_offset_table`（0x52577）整個 6 個 int32（0x18 byte）	000293d6,000293df,000293e4	agent	ESI = 0x52577，REP MOVSD 整段複製到框架	len=I:000293d6:1*4
+M:000293e4:R	block_range	資料區 0x52577（Ghidra 標籤 `data_fd2_battle_combat_hit_shake_y_offset_table`）起的 6 個 int32（區域陣列 `shake_y` 的初值）	000293d6,000293df,000293e4	agent	ESI = 0x52577，REP MOVSD 整段複製到框架	len=I:000293d6:1*4
 M:000293e4:W	block_range	框架 −0x6C 起縱向震動位移表複本整段 0x18 byte	000293d6,000293db,000293e4	agent	EDI 由 0x293DB `LEA EDI,[ESP+0x30]` 指向框架 −0x6C	len=I:000293d6:1*4
 I:000293e8:1	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	000293e8,000297f3	agent	依 fd2_blit_indexed_sprite 紀錄，第 5 個參數 0xFFFFFFFF 是原色複製 【中性寫法】fd2_blit_indexed_sprite 的繪製模式 0xFFFFFFFF（原色複製），防守方繪製模式的初始值；src/ 寫成字面值 0xFFFFFFFF	
 S:000293e8:W	local_var	框架 −0x28（int32）：防守方精靈的繪製模式，以第 5 個參數傳給 fd2_blit_indexed_sprite	000293e8,00029789,000297f3,00029ac7,00029a26	agent	+0x74 得 −0x28；命中時設為 0x21，每個子畫格結束時恢復 0xFFFFFFFF	

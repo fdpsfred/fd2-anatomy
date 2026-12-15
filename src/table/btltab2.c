@@ -88,58 +88,7 @@ const int32 data_fd2_battle_summon_anim_variant_b_x_offset_table[SUMMON_VARIANT_
 const uint8 data_fd2_battle_special_attack_shake_x_offset_table[6] =
     { 0, 4, 9, 14, 18, 14 };
 
-/* ----------------------------------------------------------------
- * data_fd2_battle_combat_hit_shake_x_offset_table @ 0x5255F (int32[6])
- *
- * Per-subframe horizontal screen-shake displacement (in pixels) applied to the
- * defender sprite during the combat-hit FIGANI cinematic. Consumed only by
- * fd2_execute_combat_hit_cinematic (@ 0x2939D), which copies the whole table
- * into a stack-local int[6] in one shot:
- *   MOV  ECX, 0x6
- *   MOV  ESI, 0x5255F
- *   REP  MOVSD                                  ; 6 dwords -> local x-shake[6]
- * The REP MOVSD (move-string-DWORD) proves a 4-byte element stride, 6 elements.
- * A shake counter ESI is latched to 5 on each landed hit and decays toward 0;
- * each subframe the local copy is indexed by that counter as a full dword and
- * added/subtracted to the defender sprite's framebuffer pointer:
- *   ADD  EAX, dword ptr [ESP + ESI*4 + 0x8]     ; player-attacker branch (+x)
- *   SUB  EAX, dword ptr [ESP + ESI*4 + 0x8]     ; enemy-attacker branch  (-x)
- * The SUB path treats the value as a signed displacement, so the element type is
- * the signed int32 the consumer's local int[6] expects (matches Ghidra int[6]).
- * Read-only: the only xrefs are the DATA address-load at 0x293CF and the READ at
- * 0x293D4; never written. The adjacent int32[6] at 0x52577 is the companion
- * vertical table (data_fd2_battle_combat_hit_shake_y_offset_table), a separate
- * symbol. Values (LE) = {0,4,9,14,18,14}.
- * ---------------------------------------------------------------- */
-const int32 data_fd2_battle_combat_hit_shake_x_offset_table[6] =
-    { 0, 4, 9, 14, 18, 14 };
-
-/* ----------------------------------------------------------------
- * data_fd2_battle_combat_hit_shake_y_offset_table @ 0x52577 (int32[6])
- *
- * Per-subframe vertical screen-shake displacement (in pixels) applied to the
- * defender sprite during the combat-hit FIGANI cinematic; companion of the
- * horizontal table at 0x5255F just above. Consumed only by
- * fd2_execute_combat_hit_cinematic (@ 0x2939D), which copies the whole table
- * into a stack-local int[6] in one shot, immediately after the x-table copy:
- *   MOV  ECX, 0x6
- *   MOV  ESI, 0x52577
- *   REP  MOVSD                                  ; 6 dwords -> local y-shake[6]
- * The REP MOVSD (move-string-DWORD) proves a 4-byte element stride, 6 elements.
- * Each subframe the same shake counter (latched to 5 on a landed hit, decaying
- * toward 0) indexes the local copy as a full dword; the value is scaled by the
- * framebuffer row stride (0x190 = 400) and added/subtracted to the defender
- * sprite pointer to nudge it up or down:
- *   MOV   EAX, dword ptr [ESP + ESI*4 + 0x30]   ; y_offset = y_shake[counter]
- *   IMUL  EDX, [ESP + 0x80], 0x190              ; y_offset * 400 (row stride)
- *   ADD/SUB ...                                 ; player(+) vs enemy(-) branch
- * The signed +/-400 scaling makes the element a signed int32, matching the
- * consumer's local int[6] (and the Ghidra int[6] type). Read-only: the only
- * xrefs are the DATA address-load at 0x293DF and the READ at 0x293E4; never
- * written. Values (LE) = {0,2,4,6,8,10}.
- * ---------------------------------------------------------------- */
-const int32 data_fd2_battle_combat_hit_shake_y_offset_table[6] =
-    { 0, 2, 4, 6, 8, 10 };
+/* 0x5255F-0x5258E (48 bytes) is the initial value of fd2_execute_combat_hit_cinematic's local arrays shake_x and shake_y. */
 
 /* ----------------------------------------------------------------
  * data_fd2_battle_combat_speech_bubble_pos_pairs @ 0x53A30 (combat_bubble_pos[2])

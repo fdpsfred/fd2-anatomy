@@ -762,6 +762,14 @@ void fd2_play_char_intro_zoom_anim(uint32 char_unit_id, uint32 mode_flag,
  * (0x2973C) and writes the result to the defender; with no hit pose the
  * returned HP is the unwritten slot (0x29C81).
  *
+ * shake_x / shake_y: the initial values are the 6 int32 each at 0x5255F
+ * ({0,4,9,14,18,14}) and 0x52577 ({0,2,4,6,8,10}); the original copies both
+ * whole into the frame on entry (MOV ECX,6 + REP MOVSD, 0x293C8-0x293E4) and
+ * only reads the copies, indexed by the shake step 0..5 (0x2980F, 0x29AE3,
+ * 0x29A4A). Both are signed pixel displacements: shake_x is added to or
+ * subtracted from the sprite address, shake_y is scaled by
+ * HIT_SHAKE_AREA_PITCH first.
+ *
  * Args (cdecl, 8x on stack):
  *   attacker_idx       -- runtime_char index of the attacker; its team picks
  *                         the halves, the draw order and the shake direction
