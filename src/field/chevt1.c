@@ -1532,27 +1532,23 @@ void fd2_chapter_event_handler_22__ch10_boss_defeat(uint32 event_arg)
 
 /* ----------------------------------------------------------------
  * fd2_chapter_event_handler_23__ch12_cinematic @ 0x34C76
- *   — Chapter 12 turn-event slot 0 (triggered at turn 1 / phase 0),
- *     dispatched as idx 0x23 of the per-event handler table at 0x51B91.
+ *   -- Event handler 0x23 (dispatch table 0x51B91, entry at 0x51C1D):
+ *      chapter 12 turn event, turn 1, phase 0.
  *
- * ch12 turn-1 cinematic, no dialog (walkthrough: 第一回合己方結束時敵方
- * 第一波援軍出現在右上洞口，龍劍士米亞斯多德加入). A straight-line beat
- * with no branch, no RNG, no numeric computation, and no CALL-return value
- * used: the camera pans to world (0xC, 5), portrait set 2 reloads —
- * bracketed by setting data_fd2_chapter_init_phase_flag to 1 before the
- * reload and back to 0 after, so the reload is treated as an "init phase"
- * load — cutscene event 0x2A plays, and every character's facing is reset.
+ * The first enemy reinforcement wave of chapter 12, with no dialog. The
+ * view pans to tile (0xC, 5), then spawn group 2 is placed: in the
+ * chapter 12 FDFIELD.DAT spawn records that group is records 11-18,
+ * six UNIT_ORC and two UNIT_DARK_ARCHER enemies.
+ * data_fd2_chapter_init_phase_flag is 1 only around that call, so each
+ * unit is placed on its record's desired tile without the free-tile
+ * scan of fd2_init_runtime_char_for_battle (0x10CB7). Cutscene event
+ * 0x2A plays and every character's facing is cleared. No branch, and
+ * no callee's return value is used.
  *
- * void __cdecl(uint event_arg) per the dispatch table at 0x51B91
- * (1-arg uniform cdecl); the body never reads the arg. EBX is not
- * touched; the __CHK(0xC) stack-probe prologue is compiler-injected
- * and omitted here.
- *
- * In the original binary the trailing facing-reset is a tail-JMP
- * (0x34CAE -> 0x000134E4) into fd2_clear_all_chars_facing (void, no args);
- * reproduced here as the inline call for Layer-2 equivalence.
- *
- * Walkthrough SOT: chapters/chapter_12.md
+ * event_arg is the table's uniform cdecl argument and is never read; no
+ * return value. The __CHK(0xC) stack-probe prologue is compiler-injected
+ * and omitted here. The original ends with a tail JMP (0x34CAE) to
+ * fd2_clear_all_chars_facing, the compiler's form of the final call.
  * ---------------------------------------------------------------- */
 void fd2_chapter_event_handler_23__ch12_cinematic(uint32 event_arg)
 {
@@ -1560,7 +1556,7 @@ void fd2_chapter_event_handler_23__ch12_cinematic(uint32 event_arg)
 
     fd2_pan_cursor_and_window(0xC, 5);
     data_fd2_chapter_init_phase_flag = 1;
-    fd2_load_chapter_portraits_and_dump_tmp(2);
+    fd2_load_chapter_portraits_and_dump_tmp(2);     /* spawn group 2 */
     data_fd2_chapter_init_phase_flag = 0;
     fd2_cutscene_event_trigger(0x2A);
     fd2_clear_all_chars_facing();
