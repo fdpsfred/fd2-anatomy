@@ -481,7 +481,7 @@ int fd2_build_promotion_candidates_with_targets(uint8 *out_chars,
 /* ----------------------------------------------------------------
  * fd2_run_class_promotion_menu_main @ 0x31385  (1 caller)
  *
- * The town's class promotion (轉職) service. Sole caller:
+ * The town's class promotion service. Sole caller:
  * fd2_run_chapter_intro_menu_typeC @ 0x3072F (its promotion option).
  * The speaker is the town menu's portrait
  * data_fd2_chapter_intro_menu_speaker_portrait_id_table[4].
@@ -496,7 +496,7 @@ int fd2_build_promotion_candidates_with_targets(uint8 *out_chars,
  *   4. The picked entry is data_fd2_ui_menu_cursor_idx. Ask
  *      GAME_TEXT_PROMOTE_CONFIRM, which names the member's current form
  *      through data_fd2_dialog_last_action_text_id_param (form + 1).
- *      A cancel key or 否 (anything but DIALOG_CHOICE_YES) starts the next
+ *      A cancel key or "no" (anything but DIALOG_CHOICE_YES) starts the next
  *      round with a fresh candidate list.
  *   5. Consume the promotion's key item: 精靈契印 (ITEM_SPIRIT_PACT_SEAL)
  *      for 悠妮's promotion to 召喚師 (CHAR_YUNI_SUMMONER); the basic
