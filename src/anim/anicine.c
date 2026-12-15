@@ -108,7 +108,7 @@ uint8 *data_fd2_audio_figani_sfx_bank_buf_ptr;
  *   (0x54117): the SFX handle bank loaded for the DEFENDER's FIGANI
  *   animation stream so the counter-attack pose can play its own sound
  *   effects. Sole owner/writer: fd2_play_full_combat_cinematic here. The
- *   assignment (return of fd2_load_figani_sfx_bank(def_anim_figani)) runs
+ *   assignment (return of fd2_load_figani_sfx_bank on the defender's attack sheet) runs
  *   only on the non-scripted path; the value is then passed by value to
  *   fd2_execute_combat_hit_cinematic for the swapped-role counter
  *   cinematic on BOTH the normal-counter and the scripted forced-counter
@@ -306,168 +306,173 @@ void fd2_play_figani_char_intro_animation(uint32 char_idx)
 /* ----------------------------------------------------------------
  * fd2_play_full_combat_cinematic @ 0x28A6C  (4 callers)
  *
- * FULL COMBAT CINEMATIC — the dramatic 1-on-1 attack/counter close-up
- * shown for major hits (boss attacks / climactic moments / scripted
- * event set pieces).
+ * Full-screen combat close-up of one attack: the attacker's strike and, when
+ * it lands, the defender's counter-attack. Called for the AI and the player
+ * physical attacks, by the chapter 25 first-time event and by the ending
+ * epilogue; the last two run it in scripted mode
+ * (data_fd2_battle_scripted_cinematic_mode_or_terrain_idx non-zero).
  *
- * Callers:
- *   fd2_execute_ai_physical_attack          @ 0x1548E  (AI physical hit, gate open)
- *   fd2_player_inline_action_menu_dispatch  @ 0x18D8C  (player attack)
- *   fd2_chapter_event_handler ch25 1st-time @ 0x353DA  (scripted event)
- *   fd2_play_game_ending_cinematic          @ 0x2BCE5  (ending epilogue)
+ * Params:
+ *   attacker_idx - runtime_char index of the attacking unit.
+ *   defender_idx - runtime_char index of the defending unit.
  *
- * Setup: when not in scripted mode (data_..._scripted_cinematic_mode == 0)
- * free the three big in-game caches, then allocate a 64000-byte mode-13h
- * framebuffer scratch (dst) and a 0x1F400 composite work buffer.
+ * Setup: outside scripted mode free the portrait cache, the graphics work
+ * area and the battle tile graphics (the last pointer is cleared) to make
+ * room. Allocate a SCREEN_SIZE backdrop buffer (cleared to 0) and a
+ * COMPOSITE_AREA_SIZE composite work area.
  *
- * Pick the "spotlight" char (the enemy-side combatant) and the "terrain"
- * char (the other one): if the attacker is enemy-team (team==0) the
- * attacker is spotlight, else the defender is -- so the spotlight always
- * resolves to the enemy unit. For each, derive a terrain
- * background byte: normally the tile attribute under the char's grid pos,
- * but for chars that are JOB_DRAGON_KNIGHT, RACE_DRAGONKIN or RACE_DEMON
- * and whose form_id is not CHAR_DAKSE, whose under-foot tile is wrong,
- * use the per-chapter override
- * byte data_fd2_chapter_combat_cinematic_mode_per_chapter[chapter] when
- * that byte is non-zero.
+ * Terrain: the spotlight unit is the attacker when it is on team 0 (enemy),
+ * otherwise the defender; the other unit is the remaining one. Each side's
+ * cinematic terrain is the cinematic_terrain of the tile under it, except
+ * for a unit that is JOB_DRAGON_KNIGHT, RACE_DRAGONKIN or RACE_DEMON and not
+ * CHAR_DAKSE (a unit that may stand over terrain it does not touch): it takes
+ * the chapter default data_fd2_chapter_combat_cinematic_mode_per_chapter
+ * when that byte is non-zero. The other unit's terrain is kept twice: the
+ * BG.DAT index of the lead-in backdrop and the TAI.DAT index of the
+ * foreground overlay. When such a unit falls back to the tile because the
+ * chapter default is 0, only the BG.DAT index takes the tile value; the
+ * TAI.DAT index stays 0 (0x28BFA-0x28C06). In scripted mode the spotlight
+ * terrain and the TAI.DAT index are the scripted-mode value instead, and the
+ * TAI.DAT index is TAI_EMPTY (no overlay) when the attacker is
+ * CHAR_SAINT_KOLAS or CHAR_ARES_DRAGON_KNIGHT or the defender is
+ * CHAR_LORNA_DRAGON_KNIGHT.
  *
- * In scripted mode the spotlight terrain is forced to the scripted-mode
- * value, and the name-banner index is forced to 3 for the climactic
- * portraits (attacker CHAR_SAINT_KOLAS / CHAR_ARES_DRAGON_KNIGHT or defender CHAR_LORNA_DRAGON_KNIGHT).
+ * Resources: the TAI.DAT foreground overlay, the FIGANI.DAT idle sheets of
+ * both units and the attacker's attack sheet, whose lead_in_scene selects
+ * the layout; the BG.DAT spotlight backdrop. After fading to black and,
+ * outside scripted mode, flashing the attacker on the backdrop buffer, the
+ * defender's attack sheet is loaded when it can counter-attack or in
+ * scripted mode.
  *
- * Resource loads: name-banner from TAI.DAT, attacker/defender FIGANI
- * silhouettes + animation streams from FIGANI.DAT, terrain backdrop(s)
- * from BG.DAT. The defender's animation FIGANI (att_anim_figani) carries
- * a split-screen flag in byte +1: when non-zero a 3-layer split
- * background (BG.DAT[0/1/2]) is built and the spotlight/split buffers
- * swapped for an enemy-team attacker.
+ * Layout: with lead_in_scene == 0 the spotlight backdrop is drawn to the
+ * backdrop buffer at row 0x32 and, outside scripted mode, the defender is
+ * flashed too. Otherwise the other unit's BG.DAT backdrop and the three
+ * parallax layers BG_SPECIAL_CINEMATIC_LAYER_0..2 are loaded, the two
+ * backdrops are swapped when the attacker is on team 0, and the split
+ * backdrop is drawn at row 0x32.
  *
- * Sequence: fade to black, flash the attacker silhouette, check counter
- * eligibility (loads the defender's counter-blow FIGANI if eligible),
- * zoom the pose in, run the attacker hit cinematic; if it landed and the
- * defender can counter (and not scripted) run the swapped counter
- * cinematic; in scripted mode latch the flag to 1 and run the counter
- * cinematic for the guided sequence.
+ * Play: outside scripted mode load the SFX banks of the two attack sheets;
+ * zoom in, then run the attacker's hit cinematic. When it returns non-zero
+ * and the defender can counter-attack, outside scripted mode, run the
+ * counter cinematic with the roles swapped. In scripted mode latch the mode
+ * value to 1 and always run the counter cinematic. The SFX bank pointers are
+ * only written outside scripted mode and never cleared, so in scripted mode
+ * the hit cinematics get the values a previous call left (already freed),
+ * or 0; fd2_play_sfx_with_handle does not use them in scripted mode.
  *
- * Cleanup: free all scratch + loaded resources; when not scripted,
- * reallocate the large game-state buffer, reload the battle-scene
- * snapshot from FDSHAP.DAT, restore the portrait cache, settle 6 ticks,
- * fade to black, clear VGA, recomposite the battle frame, stop the FIGANI
- * SFX, free the SFX banks, fade in.
+ * Without lead-in and outside scripted mode, the last frame is redrawn: the
+ * backdrop, the foreground overlay at (0xA4, 0x9D) and frame 0 of both idle
+ * sheets are composed in the work area and its left SCREEN_WIDTH columns
+ * copied to the screen.
  *
- * void __cdecl (2 stack params). EBX/ESI/EDI/EBP are callee-saved; the
- * __CHK(0x64) stack-probe prologue is compiler-injected.
+ * Cleanup: free the buffers and the loaded resources. With lead_in_scene
+ * non-zero the split backdrop and the three layers are freed but the
+ * defender's attack sheet is not: the original leaks it (0x29011-0x2904E).
+ * Outside scripted mode reallocate the work area, reload the chapter's
+ * battle tile graphics from FDSHAP.DAT, restore the portrait cache, wait 6
+ * BIOS ticks, fade to black, clear the screen, recomposite the battle frame
+ * without the palette cycle, stop the FIGANI SFX, free both SFX banks and
+ * fade in.
  * ---------------------------------------------------------------- */
 void fd2_play_full_combat_cinematic(uint32 attacker_idx, uint32 defender_idx)
 {
-    void *dst;
+    void *backdrop;
     void *workbuf;
     runtime_char *p_attacker;
     runtime_char *p_defender;
     runtime_char *p_spotlight;
-    runtime_char *p_terrain;
-    uint32 attacker_portrait;
-    uint32 defender_portrait;
+    runtime_char *p_other;
+    uint32 attacker_form;
+    uint32 defender_form;
     uint32 spotlight_terrain;
-    uint32 defender_terrain;
-    uint32 banner_term;
-    uint32 banner_idx;
-    uint32 split_screen_flag;
-    uint32 banner_rle;
-    uint32 def_silhouette;
-    uint32 att_silhouette;
-    uint32 att_anim_figani;
-    uint32 def_anim_figani;
-    uint8  tile_attr[8];
+    uint32 other_terrain;
+    uint32 foreground_idx;
+    uint32 lead_in_scene;
+    uint32 foreground;
+    anim_sheet *defender_idle_sheet;
+    anim_sheet *attacker_idle_sheet;
+    anim_sheet *attacker_attack_sheet;
+    anim_sheet *defender_attack_sheet;
+    tile_info tile;
 
-    def_anim_figani = 0;
+    /* Every loaded resource starts as 0 and is passed as the buffer to
+     * replace (0x28A7D-0x28A9D). */
+    attacker_attack_sheet = 0;
+    defender_attack_sheet = 0;
+    attacker_idle_sheet = 0;
+    defender_idle_sheet = 0;
+    foreground = 0;
     data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr = 0;
     p_attacker = &data_fd2_battle_runtime_char_array_ptr[attacker_idx];
     p_defender = &data_fd2_battle_runtime_char_array_ptr[defender_idx];
-    defender_portrait = p_defender->form_id;
-    attacker_portrait = p_attacker->form_id;
+    defender_form = p_defender->form_id;
+    attacker_form = p_attacker->form_id;
     if (data_fd2_battle_scripted_cinematic_mode_or_terrain_idx == 0) {
         free((void *)data_fd2_portrait_sprite_cache);
         free((void *)data_fd2_graphics_work_area_ptr);
         free((void *)data_fd2_battle_scene_tile_gfx_ptr);
         data_fd2_battle_scene_tile_gfx_ptr = 0;
     }
-    dst = malloc(SCREEN_SIZE);
+    backdrop = malloc(SCREEN_SIZE);
     workbuf = malloc(COMPOSITE_AREA_SIZE);
-    memset(dst, 0, SCREEN_SIZE);
+    memset(backdrop, 0, SCREEN_SIZE);
 
-    p_spotlight = p_defender;
-    p_terrain = p_attacker;
     if (p_attacker->team == 0) {
         p_spotlight = p_attacker;
-        p_terrain = p_defender;
+        p_other = p_defender;
+    } else {
+        p_spotlight = p_defender;
+        p_other = p_attacker;
     }
 
-    /* spotlight terrain: keep per-chapter override only for immune classes
-     * with a non-zero override byte and portrait != 0x1C, else read tile */
     spotlight_terrain =
         data_fd2_chapter_combat_cinematic_mode_per_chapter
             [data_fd2_chapter_current_chapter_id];
     if ((((p_spotlight->job_id != JOB_DRAGON_KNIGHT) && (p_spotlight->race_id != RACE_DRAGONKIN)) &&
          (p_spotlight->race_id != RACE_DEMON)) ||
         ((spotlight_terrain == 0) || (p_spotlight->form_id == CHAR_DAKSE))) {
-        fd2_read_tile_attribute_at_pos(p_spotlight->pos_x, p_spotlight->pos_y,
-                                       (tile_info *)tile_attr);
-        spotlight_terrain = tile_attr[6];
+        fd2_read_tile_attribute_at_pos(p_spotlight->pos_x, p_spotlight->pos_y, &tile);
+        spotlight_terrain = tile.attr.cinematic_terrain;
     }
 
-    /* terrain char's backdrop byte: always read the tile first, then apply
-     * the same immune-class override rule.
-     *
-     * The binary keeps TWO distinct values here (EAX vs the [ESP+8] slot):
-     *   banner_term     (EAX)     -> non-scripted TAI.DAT name-banner index
-     *   defender_terrain ([ESP+8]) -> BG.DAT split-bg index (split path below)
-     * Both start equal to the per-chapter override byte and stay in lockstep
-     * EXCEPT the immune + override==0 sub-case: there EAX (banner_term) is left
-     * holding override(0) while [ESP+8] (defender_terrain) is reloaded to the
-     * under-foot tile attribute. Tracking them separately preserves that split. */
-    fd2_read_tile_attribute_at_pos(p_terrain->pos_x, p_terrain->pos_y,
-                                   (tile_info *)tile_attr);
-    banner_term =
+    fd2_read_tile_attribute_at_pos(p_other->pos_x, p_other->pos_y, &tile);
+    foreground_idx =
         data_fd2_chapter_combat_cinematic_mode_per_chapter
             [data_fd2_chapter_current_chapter_id];
-    defender_terrain = banner_term;
-    if ((((p_terrain->job_id == JOB_DRAGON_KNIGHT) || (p_terrain->race_id == RACE_DRAGONKIN)) ||
-         (p_terrain->race_id == RACE_DEMON)) &&
-        (p_terrain->form_id != CHAR_DAKSE)) {
-        if (defender_terrain == 0) {
-            defender_terrain = tile_attr[6];
-            /* banner_term stays = override(0) here (EAX not reloaded) */
+    other_terrain = foreground_idx;
+    if ((((p_other->job_id == JOB_DRAGON_KNIGHT) || (p_other->race_id == RACE_DRAGONKIN)) ||
+         (p_other->race_id == RACE_DEMON)) &&
+        (p_other->form_id != CHAR_DAKSE)) {
+        if (other_terrain == 0) {
+            /* foreground_idx keeps the chapter default 0 (0x28C01-0x28C06) */
+            other_terrain = tile.attr.cinematic_terrain;
         }
     } else {
-        banner_term = tile_attr[6];
-        defender_terrain = tile_attr[6];
+        foreground_idx = tile.attr.cinematic_terrain;
+        other_terrain = tile.attr.cinematic_terrain;
     }
 
-    /* scripted mode forces the spotlight terrain and (for the climactic
-     * portraits) the banner index */
-    banner_idx = banner_term;
     if (data_fd2_battle_scripted_cinematic_mode_or_terrain_idx != 0) {
         spotlight_terrain = data_fd2_battle_scripted_cinematic_mode_or_terrain_idx;
-        banner_idx = data_fd2_battle_scripted_cinematic_mode_or_terrain_idx;
-        if (((attacker_portrait == CHAR_SAINT_KOLAS) || (attacker_portrait == CHAR_ARES_DRAGON_KNIGHT)) ||
-            (defender_portrait == CHAR_LORNA_DRAGON_KNIGHT)) {
-            banner_idx = TAI_EMPTY;
+        foreground_idx = data_fd2_battle_scripted_cinematic_mode_or_terrain_idx;
+        if (((attacker_form == CHAR_SAINT_KOLAS) || (attacker_form == CHAR_ARES_DRAGON_KNIGHT)) ||
+            (defender_form == CHAR_LORNA_DRAGON_KNIGHT)) {
+            foreground_idx = TAI_EMPTY;
         }
     }
 
-    banner_rle = fd2_load_dat_resource(
-        (uint32)data_fd2_string_resource_filename_tai_dat, 0, banner_idx);
-    def_silhouette = fd2_load_dat_resource(
-        (uint32)data_fd2_string_resource_filename_figani_dat, 0,
-        defender_portrait * FIGANI_SHEETS_PER_FORM);
-    att_silhouette = fd2_load_dat_resource(
-        (uint32)data_fd2_string_resource_filename_figani_dat, 0,
-        attacker_portrait * FIGANI_SHEETS_PER_FORM);
-    att_anim_figani = fd2_load_dat_resource(
-        (uint32)data_fd2_string_resource_filename_figani_dat, 0,
-        attacker_portrait * FIGANI_SHEETS_PER_FORM + FIGANI_SHEET_ATTACK);
-    split_screen_flag = *(uint8 *)(att_anim_figani + 1);
+    foreground = fd2_load_dat_resource(
+        (uint32)data_fd2_string_resource_filename_tai_dat, foreground, foreground_idx);
+    defender_idle_sheet = (anim_sheet *)fd2_load_dat_resource(
+        (uint32)data_fd2_string_resource_filename_figani_dat, (uint32)defender_idle_sheet,
+        defender_form * FIGANI_SHEETS_PER_FORM + FIGANI_SHEET_IDLE);
+    attacker_idle_sheet = (anim_sheet *)fd2_load_dat_resource(
+        (uint32)data_fd2_string_resource_filename_figani_dat, (uint32)attacker_idle_sheet,
+        attacker_form * FIGANI_SHEETS_PER_FORM + FIGANI_SHEET_IDLE);
+    attacker_attack_sheet = (anim_sheet *)fd2_load_dat_resource(
+        (uint32)data_fd2_string_resource_filename_figani_dat, (uint32)attacker_attack_sheet,
+        attacker_form * FIGANI_SHEETS_PER_FORM + FIGANI_SHEET_ATTACK);
+    lead_in_scene = attacker_attack_sheet->lead_in_scene;
     fd2_play_palette_fade_to_black();
     data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr =
         (uint8 *)(fd2_load_dat_resource(
@@ -475,25 +480,23 @@ void fd2_play_full_combat_cinematic(uint32 attacker_idx, uint32 defender_idx)
             (uint32)data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr,
             spotlight_terrain));
     if (data_fd2_battle_scripted_cinematic_mode_or_terrain_idx == 0) {
-        fd2_flash_char_hit_sprite((uint32)dst, attacker_idx);
+        fd2_flash_char_hit_sprite((uint32)backdrop, attacker_idx);
     }
     if ((fd2_check_can_counter_attack(attacker_idx, defender_idx) == 1) ||
         (data_fd2_battle_scripted_cinematic_mode_or_terrain_idx != 0)) {
-        def_anim_figani = fd2_load_dat_resource(
-            (uint32)data_fd2_string_resource_filename_figani_dat, 0,
-            defender_portrait * FIGANI_SHEETS_PER_FORM + FIGANI_SHEET_ATTACK);
+        defender_attack_sheet = (anim_sheet *)fd2_load_dat_resource(
+            (uint32)data_fd2_string_resource_filename_figani_dat, (uint32)defender_attack_sheet,
+            defender_form * FIGANI_SHEETS_PER_FORM + FIGANI_SHEET_ATTACK);
     }
 
-    if (split_screen_flag == 0) {
+    if (lead_in_scene == 0) {
         fd2_rle_blit_sprite(
             (uint32)data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr,
-            0, 0x32, (uint32)dst, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+            0, 0x32, (uint32)backdrop, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
         if (data_fd2_battle_scripted_cinematic_mode_or_terrain_idx == 0) {
-            fd2_flash_char_hit_sprite((uint32)dst, defender_idx);
+            fd2_flash_char_hit_sprite((uint32)backdrop, defender_idx);
         }
     } else {
-        uint32 swap_tmp;
-
         data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr = 0;
         data_fd2_battle_special_cinematic_bg_layers[0] = 0;
         data_fd2_battle_special_cinematic_bg_layers[1] = 0;
@@ -501,7 +504,7 @@ void fd2_play_full_combat_cinematic(uint32 attacker_idx, uint32 defender_idx)
         data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr =
             (uint8 *)(fd2_load_dat_resource(
                 (uint32)data_fd2_string_resource_filename_bg_dat, 0,
-                defender_terrain));
+                other_terrain));
         data_fd2_battle_special_cinematic_bg_layers[0] =
             (uint8 *)(fd2_load_dat_resource(
                 (uint32)data_fd2_string_resource_filename_bg_dat,
@@ -514,70 +517,77 @@ void fd2_play_full_combat_cinematic(uint32 attacker_idx, uint32 defender_idx)
             (uint8 *)(fd2_load_dat_resource(
                 (uint32)data_fd2_string_resource_filename_bg_dat,
                 (uint32)data_fd2_battle_special_cinematic_bg_layers[2], BG_SPECIAL_CINEMATIC_LAYER_2));
-        swap_tmp = (uint32)data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr;
         if (p_attacker->team == 0) {
+            uint8 *swap_tmp = data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr;
+
             data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr =
-                (uint8 *)data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr;
-            data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr = (uint8 *)(swap_tmp);
+                data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr;
+            data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr = swap_tmp;
         }
         fd2_rle_blit_sprite(
             (uint32)data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr,
-            0, 0x32, (uint32)dst, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+            0, 0x32, (uint32)backdrop, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
     }
 
     if (data_fd2_battle_scripted_cinematic_mode_or_terrain_idx == 0) {
         data_fd2_audio_figani_sfx_bank_buf_ptr =
-            fd2_load_figani_sfx_bank((anim_sheet *)att_anim_figani);
+            fd2_load_figani_sfx_bank(attacker_attack_sheet);
         data_fd2_audio_figani_sfx_bank_defender_buf_ptr =
-            fd2_load_figani_sfx_bank((anim_sheet *)def_anim_figani);
+            fd2_load_figani_sfx_bank(defender_attack_sheet);
     }
-    fd2_play_char_intro_zoom_anim(attacker_idx, split_screen_flag, att_silhouette,
-                                  def_silhouette, (uint32)workbuf, (uint32)dst,
-                                  banner_rle);
+    fd2_play_char_intro_zoom_anim(attacker_idx, lead_in_scene, (uint32)attacker_idle_sheet,
+                                  (uint32)defender_idle_sheet, (uint32)workbuf, (uint32)backdrop,
+                                  foreground);
     if (fd2_execute_combat_hit_cinematic(
-            attacker_idx, defender_idx, (anim_sheet *)att_anim_figani, (anim_sheet *)def_silhouette,
-            (uint32)workbuf, (uint32)dst, banner_rle,
+            attacker_idx, defender_idx, attacker_attack_sheet,
+            defender_idle_sheet, (uint32)workbuf, (uint32)backdrop, foreground,
             (uint32)data_fd2_audio_figani_sfx_bank_buf_ptr) != 0) {
         if ((fd2_check_can_counter_attack(attacker_idx, defender_idx) == 1) &&
             (data_fd2_battle_scripted_cinematic_mode_or_terrain_idx == 0)) {
             fd2_execute_combat_hit_cinematic(
-                defender_idx, attacker_idx, (anim_sheet *)def_anim_figani, (anim_sheet *)att_silhouette,
-                (uint32)workbuf, (uint32)dst, banner_rle,
+                defender_idx, attacker_idx, defender_attack_sheet,
+                attacker_idle_sheet, (uint32)workbuf, (uint32)backdrop, foreground,
                 (uint32)data_fd2_audio_figani_sfx_bank_defender_buf_ptr);
         }
     }
     if (data_fd2_battle_scripted_cinematic_mode_or_terrain_idx != 0) {
         data_fd2_battle_scripted_cinematic_mode_or_terrain_idx = 1;
         fd2_execute_combat_hit_cinematic(
-            defender_idx, attacker_idx, (anim_sheet *)def_anim_figani, (anim_sheet *)att_silhouette,
-            (uint32)workbuf, (uint32)dst, banner_rle,
+            defender_idx, attacker_idx, defender_attack_sheet,
+            attacker_idle_sheet, (uint32)workbuf, (uint32)backdrop, foreground,
             (uint32)data_fd2_audio_figani_sfx_bank_defender_buf_ptr);
     }
 
-    if ((split_screen_flag == 0) &&
+    if ((lead_in_scene == 0) &&
         (data_fd2_battle_scripted_cinematic_mode_or_terrain_idx == 0)) {
-        fd2_blit_rectangle((uint32)workbuf, COMPOSITE_AREA_PITCH, (uint32)dst, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
-        fd2_rle_blit_sprite(banner_rle, 0xA4, 0x9D, (uint32)workbuf, COMPOSITE_AREA_PITCH,
+        fd2_blit_rectangle((uint32)workbuf, COMPOSITE_AREA_PITCH, (uint32)backdrop, SCREEN_PITCH,
+                           SCREEN_WIDTH, SCREEN_HEIGHT);
+        fd2_rle_blit_sprite(foreground, 0xA4, 0x9D, (uint32)workbuf, COMPOSITE_AREA_PITCH,
                             RLE_PALETTE_OP_PASSTHROUGH);
-        fd2_blit_indexed_sprite(def_silhouette, 0, (uint32)workbuf, COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
-        fd2_blit_indexed_sprite(att_silhouette, 0, (uint32)workbuf, COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
-        fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)workbuf, COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
+        fd2_blit_indexed_sprite((uint32)defender_idle_sheet, 0, (uint32)workbuf, COMPOSITE_AREA_PITCH,
+                                RLE_PALETTE_OP_PASSTHROUGH);
+        fd2_blit_indexed_sprite((uint32)attacker_idle_sheet, 0, (uint32)workbuf, COMPOSITE_AREA_PITCH,
+                                RLE_PALETTE_OP_PASSTHROUGH);
+        fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)workbuf, COMPOSITE_AREA_PITCH,
+                           SCREEN_WIDTH, SCREEN_HEIGHT);
     }
 
-    free(dst);
+    free(backdrop);
     free(workbuf);
-    free((void *)def_silhouette);
-    free((void *)att_silhouette);
-    free((void *)att_anim_figani);
-    free((void *)(uint32)data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr);
-    free((void *)banner_rle);
-    if (split_screen_flag != 0) {
-        free((void *)(uint32)data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr);
-        free((void *)(uint32)data_fd2_battle_special_cinematic_bg_layers[0]);
-        free((void *)(uint32)data_fd2_battle_special_cinematic_bg_layers[1]);
-        def_anim_figani = (uint32)data_fd2_battle_special_cinematic_bg_layers[2];
+    free(defender_idle_sheet);
+    free(attacker_idle_sheet);
+    free(attacker_attack_sheet);
+    free((void *)data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr);
+    free((void *)foreground);
+    if (lead_in_scene == 0) {
+        free(defender_attack_sheet);
+    } else {
+        /* defender_attack_sheet is leaked on this path (0x2901E-0x2904E) */
+        free((void *)data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr);
+        free((void *)data_fd2_battle_special_cinematic_bg_layers[0]);
+        free((void *)data_fd2_battle_special_cinematic_bg_layers[1]);
+        free((void *)data_fd2_battle_special_cinematic_bg_layers[2]);
     }
-    free((void *)def_anim_figani);
 
     if (data_fd2_battle_scripted_cinematic_mode_or_terrain_idx == 0) {
         data_fd2_graphics_work_area_ptr = (uint8 *)malloc(WORK_AREA_SIZE);
