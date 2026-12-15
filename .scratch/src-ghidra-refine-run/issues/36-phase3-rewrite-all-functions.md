@@ -206,3 +206,4 @@ Blocked by: 35
   - 問題帳本第 55 則（`185a816a`；沒有單位需要重看）：`merge_queue.py worktree remove` 在單位的分支已不存在時誤報「沒有合併、請加 `--force`」。改成印出沒有東西可移除並正常結束。
   - 知識庫範圍的回報 1 則，已抄進 `phase3_kb_followups.tsv`（第 4 則）；新的回報範圍在這一批沒有讓 workflow 停下。
 - 使用者指示（2026-12-15）：這個 session 的 context 累積較快，第二十一批處理完就停下，不啟動下一批。這個 session 因流程問題處理了兩次（第 52～53 則、第 54～55 則）。續跑方式不變：設定署名、`plan.py`、以 `limit` 100、`halt: repeat` 啟動 `rewrite.wf.js`；每次執行結束時多一步 `python tools/rewrite_run/problems.py kb`。`problems.py check` 目前 exit 1，原因是「待補第 2 層」清單上的兩個函式（預期中）。`test_merge_queue.py` 的 `Queue` 整套這個 session 仍沒有重跑（只跑了 `-k already_gone -k test_submit_refuses`）。
+- 使用者決定（2026-12-15）：取消「每單位平均超過 1,600 萬 token 就停下」的規則。理由：每個單位由新的 agent 處理，單位之間不累積；1,600 萬是以 Fable 在試跑時量到的 800 萬乘以 2，換成 Opus 5.5 後沒有重新校正，而且含快取讀取；整批平均也看不出單一單位空轉。單一單位失控由 workflow 的交接次數上限（6 次，超過就放棄並停止派工）擋下。之後每次執行結束時照舊在這裡記下耗用（agent 數、token、每單位平均、最高的幾個單位），明顯偏高的單位由編排者查 transcript 並寫明原因，不因耗用停止續跑。
