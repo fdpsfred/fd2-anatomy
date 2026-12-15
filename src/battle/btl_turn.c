@@ -735,35 +735,40 @@ void fd2_run_full_turn_cycle(void)
 /* ----------------------------------------------------------------
  * fd2_fire_chapter_turn_events_for_phase @ 0x1A813 (1 caller)
  *
- * Fire the chapter turn-event scripts that match the current turn
- * counter and the requested phase.
+ * Fire the chapter turn events scheduled for the current turn and the
+ * given phase.
  *
- * Scans the 16 chapter turn-event entries inside the table pointed to
- * by data_fd2_tile_event_data_table_ptr (0x53A55). Entries begin at
- * byte offset +3 with a 3-byte stride:
- *   entry[i].turn     @ base + 3 + i*3   (trigger turn)
- *   entry[i].event_id @ base + 4 + i*3   (handler-table index)
- *   entry[i].phase    @ base + 5 + i*3   (0/1/2)
+ * phase is the team whose turn starts next (it takes the values of
+ * enum team): fd2_run_full_turn_cycle passes TEAM_NPC before the NPC
+ * turn, TEAM_ENEMY before the enemy turn and TEAM_PLAYER before the
+ * player turn (0x1A4C5, 0x1A552, 0x1A78B), each time just before
+ * fd2_tick_status_effects_and_show_messages for the same team.
  *
- * For each entry whose turn == data_fd2_battle_turn_counter and whose
- * phase == the phase argument, calls the chapter-event handler
- * data_fd2_battle_ai_post_action_consequence_table[event_id] with arg 0
- * (the same handler table shared with the tile "event" cells in
- * fd2_handle_tile_event_interaction).
+ * All CHAPTER_TURN_EVENT_COUNT entries of turn_events in the battle
+ * setup that data_fd2_tile_event_data_table_ptr points to are scanned
+ * in order. For each entry whose turn equals data_fd2_battle_turn_counter
+ * and whose phase equals the argument, the chapter event handler
+ * data_fd2_chapter_event_handler_table[handler_idx] is called with
+ * argument 0. The pointer and the entry are read again for every entry
+ * (0x1A831), so a handler that rewrites a later entry's turn byte
+ * affects the rest of the same scan. handler_idx is not range checked.
+ * Both comparisons are equality tests on zero-extended bytes
+ * (0x1A840-0x1A852); no turn value is treated specially.
  *
- * phase semantics: 0 = enemy-turn start, 1 = end-of-player-turn,
- * 2 = start-of-new-player-turn.
+ * The original leaves the loop through JGE 0x190A9 into the
+ * POP ESI / POP EBX / RET tail of fd2_player_inline_action_menu_dispatch
+ * in another file; this function has its own copy of that tail.
  * ---------------------------------------------------------------- */
 void fd2_fire_chapter_turn_events_for_phase(uint32 phase)
 {
     int i;
-    uint8 *entry;
 
     for (i = 0; i < (int)CHAPTER_TURN_EVENT_COUNT; i++) {
-        entry = (uint8 *)((uint32)data_fd2_tile_event_data_table_ptr + i * 3);
-        if ((uint32)entry[3] == data_fd2_battle_turn_counter &&
-            (uint32)entry[5] == phase) {
-            data_fd2_chapter_event_handler_table[entry[4]](0);
+        if (data_fd2_tile_event_data_table_ptr->turn_events[i].turn ==
+                data_fd2_battle_turn_counter &&
+            data_fd2_tile_event_data_table_ptr->turn_events[i].phase == phase) {
+            data_fd2_chapter_event_handler_table
+                [data_fd2_tile_event_data_table_ptr->turn_events[i].handler_idx](0);
         }
     }
 }
