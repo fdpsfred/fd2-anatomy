@@ -2484,9 +2484,8 @@
     var Stack[-0x14]:4 | /uint | fb_backup_kept
     var Stack[-0x24]:16 | /byte[16] | corner_offs
 0002d7bd | 0xa2 | __cdecl | USER_DEFINED | 0x0 | - | - | menu_select_result __cdecl fd2_chapter_intro_menu_input_loop(void)
-    var AL:1 | /byte | scancode
-    var EAX:4 | /uint | scancode_int
-    var EBX:4 | /uint | result
+    var EAX:4 | /int | scancode
+    var EBX:4 | /int | result
 0002d85f | 0x19f | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_wait_input_with_chapter_dialog_blink(menu_panel_mode mode)
     var EAX:4 | /uint | first_open_rng
     var EAX:4 | /uint | reopen_rng

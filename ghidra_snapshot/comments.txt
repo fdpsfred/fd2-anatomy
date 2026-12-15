@@ -11857,43 +11857,26 @@ System=ui_menu (chapter-intro dialog panel open/close animation; 4-frame wing
 deploy/retract over a band-fill backdrop).
 
 === 0002d7bd [PLATE]
-fd2_chapter_intro_menu_input_loop(void) -> int  [__cdecl]
+fd2_chapter_intro_menu_input_loop @ 0x2D7BD  (3 callers:
+  fd2_run_chapter_intro_menu_main, fd2_run_chapter_intro_menu_typeB,
+  fd2_run_chapter_intro_menu_typeC)
 
-Chapter-intro 4-way menu input loop. Blocks until commit / cancel and returns:
-  1   = user committed (Enter / Space)
-  -1  = user cancelled (Esc)
-
-Updates current_menu_cursor_idx ([0x53C57]) on Left/Right with wrap-around 0..3.
-
-Callers (3 sites): all 3 chapter-intro menu types — main / typeB / typeC.
-
-=== Per-iteration ===
-
-  scancode = fd2_wait_input_with_chapter_dialog_blink(0)            // blink cursor while waiting
-  switch scancode:
-    case 0x4B (Left):
-      fd2_play_sfx_with_handle(fdother_resource_buffer @ [0x53EEC], 0, 1)
-      current_menu_cursor_idx -= 1
-      if current_menu_cursor_idx < 0: current_menu_cursor_idx = 3
-    case 0x4D (Right):
-      fd2_play_sfx_with_handle(fdother_resource_buffer, 0, 1)
-      current_menu_cursor_idx += 1
-      if current_menu_cursor_idx > 3: current_menu_cursor_idx = 0
-    case 0x1C (Enter) | 0x39 (Space):
-      return 1
-    case 0x01 (Esc):
-      return -1
-    default:
-      continue
-
-  Repeat until commit/cancel.
-
-=== Globals touched ===
-
-[0x53C57]  current_menu_cursor_idx   4-way menu cursor (0..3); wrapped on Left/Right.
-[0x53EEC]  fdother_resource_buffer    FDOTHER.DAT[0x1F] (UI SFX handle bank); SFX id 0 = cursor-move chime.
-
-System=ui_menu (4-way Left/Right chapter intro cursor input loop).
+Option selection of the town facility screens: the four options sit at
+the corners of the dialog box, and the selected one is
+data_fd2_ui_menu_cursor_idx (0..FACILITY_OPTION_COUNT - 1). Each pass
+waits for one key with fd2_wait_input_with_chapter_dialog_blink, which
+draws the corner cursor and blinks the speaker's eyes while waiting and
+maps keypad Enter / Insert to Enter and Delete to Esc:
+  Left         play the cursor sound, select the previous option
+               (the first one wraps around to the last)
+  Right        play the cursor sound, select the next option
+               (the last one wraps around to the first)
+  Enter, Space confirm
+  Esc          cancel
+  other keys   ignored
+Returns MENU_SELECT_CONFIRMED or MENU_SELECT_CANCELLED; the caller reads
+the chosen option from data_fd2_ui_menu_cursor_idx. Both wrap tests are
+signed (JGE 0x2D7F8, JLE 0x2D82A).
 
 === 0002d85f [PLATE]
 fd2_wait_input_with_chapter_dialog_blink @ 0x2D85F
