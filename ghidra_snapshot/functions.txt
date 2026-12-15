@@ -541,15 +541,16 @@
     var Stack[-0x10]:4 | /uint | n_targets_saved
     var Stack[-0x1c]:12 | /byte[12] | drops_buffer
     var Stack[-0x3c]:32 | /byte[32] | target_id_buffer
-0001548e | 0x1f0 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_execute_ai_physical_attack(int caster_idx, int ctx_flag)
+0001548e | 0x1f0 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_execute_ai_physical_attack(uint attacker_idx, uint team_selector)
     var EAX:4 | /uint | fx_preset_or_tmp
-    var EAX:4 | /uint | can_counter_or_hit
-    var EAX:4 | /uint | pCombat_anim_state
+    var EAX:4 | /uint | can_counter
+    var EAX:4 | /uint | bubble_pos
     var EAX:4 | /uint | pCombat_anim_state_2
-    var EAX:4 | /uint | first_hit_landed
+    var EAX:4 | /undefined4 | can_counter_again
+    var EAX:4 | /uint | defender_hp_left
     var EAX:4 | /uint | n_drops
     var EAX:4 | /uint | pDrops_buffer
-    var Stack[-0x18]:12 | /byte[12] | drops_buffer
+    var Stack[-0x18]:12 | /byte[12] | drops_buf
 0001567e | 0x202 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_ai_score_item_use(uint caster_idx, uint team)
     var DL:1 | /undefined1 | aim_range
     var EAX:4 | /undefined4 | caster

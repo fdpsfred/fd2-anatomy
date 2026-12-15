@@ -1963,49 +1963,42 @@ Flow:
 Alt-entry at +0x176 labelled L_execute_ai_offensive_spell_alt_176: 1 caller (chapter_26_end).
 
 === 0001548e [PLATE]
-fd2_execute_ai_physical_attack(caster_idx, ctx_flag) -> 1
+fd2_execute_ai_physical_attack @ 0x1548E
 
-AI-dispatched physical-attack execution with full sprite animation. Called when
-ai_score_physical_attack wins the 3-way contest in fd2_attack_action_dispatch,
-or from fd2_enemy_turn_action_dispatcher case 11 fallback.
+Carry out the physical attack the enemy AI chose for runtime char
+attacker_idx, with the full on-map animation. Callers:
+fd2_attack_action_dispatch, when the physical option wins (or ties
+and the tie-break picks it), and fd2_enemy_turn_action_dispatcher
+for AI_CLASS_SCORED_ACTION.
 
-Reads:
-  ai_best_physical_target_x   @ 0x53C43
-  ai_best_physical_target_y   @ 0x53C47
-  ai_best_physical_target_idx @ 0x53C4B
-  game_speed_flag             @ 0x53AF9 — branch selector (0 = full cinematic, else fast path)
+The target comes from the selection globals that
+fd2_ai_score_physical_attack leaves behind:
+data_fd2_battle_ai_best_physical_target_x/_y (the tile to walk to)
+and data_fd2_battle_ai_best_physical_target_idx (the defender). The
+defender index is read from its global at every use, as the
+original does (each use is a PUSH dword [0x53C4B]).
 
-Flow:
-  1. battle_anim_phase = 0; pan_cursor_to_char(caster); ai_walk_to_target_tile(C43, C47, caster, ctx).
-  2. battle_anim_phase = 1; pan_cursor_to_char(target); face_char_toward_target(caster, target).
+team_selector is forwarded unchanged as the team_selector of
+fd2_ai_walk_to_target_tile; nothing else reads it.
 
-  Branch A (game_speed_flag == 0 — cinematic):
-    fd2_play_full_combat_cinematic(caster, target) — full pre-rendered attack cinematic.
+Steps:
+  1. pan the cursor to the attacker with no overlay, walk it to the
+     target tile, restore the cursor-only overlay, pan the cursor to
+     the defender and turn the attacker toward it;
+  2. game speed flag set (fast mode): redraw the battle frame, turn
+     the defender toward the attacker if it can counter, show the
+     speech bubbles, draw the defender's HP bar (and the attacker's
+     when the defender can counter) straight onto the VGA screen,
+     then play the hit with HP drain. If the defender survived and
+     can counter, turn both to face each other, draw both panels and
+     play one counter hit back;
+     game speed flag clear: play the full combat cinematic instead;
+  3. collect the drops of the chars that fell, redraw the frame,
+     play the death animations, hand the drops to the defender
+     (fd2_process_battle_drop_entries), redraw the frame again and
+     give the defender its XP / level-up.
 
-  Branch B (game_speed_flag != 0 — fast path with retaliation logic):
-    battle_anim_phase = 0; composite_battle_frame(0); battle_anim_phase = 1.
-    can_counter = check_can_counter_attack(caster, target).
-    if can_counter == 1: face_char_toward_target(target, caster) — target turns to face attacker.
-    descriptor = animate_combat_speech_bubbles() — speech-bubble overlay (allocates desc).
-    render_combatant_hp_bar_proportional(0xa0000, 0x140, target, descriptor) — paint target HP bar.
-    if check_can_counter_attack == 1: same for caster (descriptor + 8).
-    clear_all_chars_facing.
-    first_hit_landed = animate_combat_hit_with_hp_drain(caster, target, descriptor).
-    if first_hit_landed && can_counter_attack == 1:
-      face_char_toward_target both ways
-      render_combat_combatant_panels(descriptor, caster, target)
-      animate_combat_hit_with_hp_drain(target, caster, descriptor+8) — retaliation hit.
-
-  3. clear_all_chars_facing; n_drops = collect_pending_death_drops().
-  4. composite_battle_frame(0); play_death_animation_and_mark_dead.
-  5. process_battle_drop_entries(target, n_drops, drops_buf).
-  6. composite_battle_frame(0); process_xp_and_level_up_for_char(target).
-  7. Return 1.
-
-Sister: fd2_execute_ai_offensive_spell at 0x15311 is the spell-path executor.
-
-Alt-entry at +0x1e9 labelled L_execute_ai_physical_attack_alt_1e9: 2 callers
-(fd2_find_tile_with_attribute_match + 1 more).
+Always returns 1; neither call site (0x13E39, 0x14F9B) reads it.
 
 === 0001567e [PLATE]
 fd2_ai_score_item_use @ 0x1567E
