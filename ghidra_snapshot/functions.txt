@@ -977,9 +977,9 @@
     var HASH:79fc7d9afc6:1 | /byte | any_to_heal
 0001a7bd | 0x34 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_maybe_load_speed_mode_sfx_bank(void)
 0001a7f1 | 0x22 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_maybe_free_speed_mode_sfx_bank(void)
-0001a813 | 0x53 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_fire_chapter_turn_events_for_phase(uint param_1)
+0001a813 | 0x53 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_fire_chapter_turn_events_for_phase(uint phase)
     var EAX:4 | /uint | entry_addr
-    var EBX:4 | /uint | entry_iter
+    var EBX:4 | /uint | i
 0001a866 | 0x1b7 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_tick_status_effects_and_show_messages(uint team)
     var EAX:4 | /uint | pDialog_or_zero
     var EAX:4 | /uint | tmp_or_HP_max_div_10

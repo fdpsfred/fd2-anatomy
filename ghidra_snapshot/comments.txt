@@ -3871,36 +3871,31 @@ pointer and jumps there from 0x1D518 (compiler tail merging).
 No parameters, no return value.
 
 === 0001a813 [PLATE]
-fd2_fire_chapter_turn_events_for_phase(phase) — 觸發章節 turn-event scripts.
+fd2_fire_chapter_turn_events_for_phase @ 0x1A813 (1 caller)
 
-掃 tile_event_data_table (0x00053A55) 內 16 個章節 turn-event entries
-(entries 起始 offset +3，3-byte stride):
-  entry[i].turn      @ base + 3 + i*3     (byte: 觸發回合)
-  entry[i].event_id  @ base + 4 + i*3     (byte: 事件 id)
-  entry[i].phase     @ base + 5 + i*3     (byte: 0/1/2)
+Fire the chapter turn events scheduled for the current turn and the
+given phase.
 
-  for i in 0..16:
-    if entry[i].turn == save_metadata_block (0x53BEF, 當前回合)
-       and entry[i].phase == param_1 (phase argument):
-       fix_off32_00051b91[entry[i].event_id] ()    // 章節事件 jump table
+phase is the team whose turn starts next (it takes the values of
+enum team): fd2_run_full_turn_cycle passes TEAM_NPC before the NPC
+turn, TEAM_ENEMY before the enemy turn and TEAM_PLAYER before the
+player turn (0x1A4C5, 0x1A552, 0x1A78B), each time just before
+fd2_tick_status_effects_and_show_messages for the same team.
 
-phase 參數語義:
-  0 = enemy turn 開始 (Phase D in fd2_run_full_turn_cycle)
-  1 = end-of-player turn (Phase B)
-  2 = start-of-new-player turn (Phase F)
+All CHAPTER_TURN_EVENT_COUNT entries of turn_events in the battle
+setup that data_fd2_tile_event_data_table_ptr points to are scanned
+in order. For each entry whose turn equals data_fd2_battle_turn_counter
+and whose phase equals the argument, the chapter event handler
+data_fd2_chapter_event_handler_table[handler_idx] is called with
+argument 0. The pointer and the entry are read again for every entry
+(0x1A831), so a handler that rewrites a later entry's turn byte
+affects the rest of the same scan. handler_idx is not range checked.
+Both comparisons are equality tests on zero-extended bytes
+(0x1A840-0x1A852); no turn value is treated specially.
 
-章節事件腳本範例：「第 3 回合 spawn 援軍」(turn=3, event_id=spawn_reinforcement, phase=0)、
-「第 5 回合 boss 變憤怒」、「第 10 回合自動投降」等都透過此 dispatcher 觸發。
-
-Body 結尾 tail-call `JMP 0x000190a9` → mid-body of fd2_player_inline_action_menu_dispatch
-(Watcom shared epilogue, POP regs + RET).
-
-fix_off32_00051b91 = data_fd2_battle_ai_post_action_consequence_table
-(90 槽位 32-bit function pointer 陣列 @ 0x51B91；event_id 型別為 byte 但表只配置
-90 entries，實際章節 event_id < 90)，與 fd2_handle_tile_event_interaction /
-fd2_process_battle_drop_entries 共用同一張表.
-
-System=battle / chapter_event (turn-trigger dispatcher).
+The original leaves the loop through JGE 0x190A9 into the
+POP ESI / POP EBX / RET tail of fd2_player_inline_action_menu_dispatch
+in another file; this function has its own copy of that tail.
 
 === 0001a866 [PLATE]
 fd2_tick_status_effects_and_show_messages(team) — 回合結束狀態效果 tick + 顯示訊息.
