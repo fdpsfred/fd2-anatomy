@@ -1,32 +1,32 @@
 key	class	target	basis	judge	note	range
 S:0002f0c1:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：商店道具編號的 byte 陣列指標	0002f0be,0002f0c1,0002f117,0002f1c6,0002f1d5	agent	四次 PUSH 與 SUB ESP,0x58 後 ESP 為入口 −0x68，+0x70 得入口 +8；存進 EBP，之後以 [saved_cursor_idx+EBP] 讀道具編號，並以第 2 個參數傳給 fd2_open_shop_dialog_panel 與 fd2_shop_menu_input_loop（其紀錄：道具編號的 byte 陣列）
 D:0002f0c5:1	local_array_elem	框架 −0x3C 起 0xC byte 的 int16[6]「為誰購買」文字頁表複本第 0 項的位址	0002f0c5,0002f0ce,0002f282	agent	ESP 為入口 −0x68，+0x2C 得 −0x3C；EDI 當接著三個 MOVSD 的目的位址，0x2F282 以商店種類索引讀回
-M:0002f0ce:R	array_elem	`data_fd2_dialog_shop_buy_for_dialog_text_id_table` 第 0、1 項（int16×2，表的 +0 dword）	0002f0c9,0002f0ce	agent	ESI = 0x526FA（表起點），第一個 MOVSD 讀 +0 的 dword，含商店種類 0、1 的文字頁編號
+M:0002f0ce:R	array_elem	資料區 0x526FA（Ghidra 標籤 `data_fd2_dialog_shop_buy_for_dialog_text_id_table`）起的區域陣列 `buy_for_page` 初值第 0、1 項（int16×2，表的 +0 dword）	0002f0c9,0002f0ce	agent	ESI = 0x526FA（表起點），第一個 MOVSD 讀 +0 的 dword，含商店種類 0、1 的文字頁編號
 M:0002f0ce:W	local_array_elem	框架 −0x3C 起「為誰購買」文字頁表複本第 0、1 項（−0x3C）	0002f0c5,0002f0ce,0002f282	agent	EDI 為入口 −0x3C，MOVSD 寫入 +0；0x2F282 以 [ESP+cursor_state*2+0x48] 讀回 int16
-M:0002f0cf:R	array_elem	`data_fd2_dialog_shop_buy_for_dialog_text_id_table` 第 2、3 項（表的 +4 dword）	0002f0ce,0002f0cf	agent	第一個 MOVSD 後 ESI = 0x526FE
+M:0002f0cf:R	array_elem	資料區 0x526FA（Ghidra 標籤 `data_fd2_dialog_shop_buy_for_dialog_text_id_table`）起的區域陣列 `buy_for_page` 初值第 2、3 項（表的 +4 dword）	0002f0ce,0002f0cf	agent	第一個 MOVSD 後 ESI = 0x526FE
 M:0002f0cf:W	local_array_elem	框架「為誰購買」文字頁表複本第 2、3 項（−0x38）	0002f0ce,0002f0cf,0002f282	agent	第一個 MOVSD 後 EDI 為入口 −0x38
-M:0002f0d0:R	array_elem	`data_fd2_dialog_shop_buy_for_dialog_text_id_table` 第 4、5 項（表的 +8 dword）	0002f0cf,0002f0d0	agent	第二個 MOVSD 後 ESI = 0x52702；三個 MOVSD 共複製整張 12 byte 表
+M:0002f0d0:R	array_elem	資料區 0x526FA（Ghidra 標籤 `data_fd2_dialog_shop_buy_for_dialog_text_id_table`）起的區域陣列 `buy_for_page` 初值第 4、5 項（表的 +8 dword）	0002f0cf,0002f0d0	agent	第二個 MOVSD 後 ESI = 0x52702；三個 MOVSD 共複製整張 12 byte 表
 M:0002f0d0:W	local_array_elem	框架「為誰購買」文字頁表複本第 4、5 項（−0x34）	0002f0cf,0002f0d0,0002f282	agent	第二個 MOVSD 後 EDI 為入口 −0x34
 D:0002f0d1:1	local_array_elem	框架 −0x24 起 0xC byte 的 int16[6]「金錢不足」文字頁表複本第 0 項的位址	0002f0d1,0002f0da,0002f2ef	agent	ESP 為入口 −0x68，+0x44 得 −0x24；EDI 當接著三個 MOVSD 的目的位址，0x2F2EF 以商店種類索引讀回
-M:0002f0da:R	array_elem	`data_fd2_dialog_shop_no_money_dialog_text_id_table` 第 0、1 項（int16×2，表的 +0 dword）	0002f0d5,0002f0da	agent	ESI = 0x52706（表起點），MOVSD 讀 +0 的 dword
+M:0002f0da:R	array_elem	資料區 0x52706（Ghidra 標籤 `data_fd2_dialog_shop_no_money_dialog_text_id_table`）起的區域陣列 `no_money_page` 初值第 0、1 項（int16×2，表的 +0 dword）	0002f0d5,0002f0da	agent	ESI = 0x52706（表起點），MOVSD 讀 +0 的 dword
 M:0002f0da:W	local_array_elem	框架 −0x24 起「金錢不足」文字頁表複本第 0、1 項（−0x24）	0002f0d1,0002f0da,0002f2ef	agent	EDI 為入口 −0x24，MOVSD 寫入 +0；0x2F2EF 以 [ESP+cursor_state*2+0x60] 讀回 int16
-M:0002f0db:R	array_elem	`data_fd2_dialog_shop_no_money_dialog_text_id_table` 第 2、3 項（表的 +4 dword）	0002f0da,0002f0db	agent	前一個 MOVSD 後 ESI = 0x5270A
+M:0002f0db:R	array_elem	資料區 0x52706（Ghidra 標籤 `data_fd2_dialog_shop_no_money_dialog_text_id_table`）起的區域陣列 `no_money_page` 初值第 2、3 項（表的 +4 dword）	0002f0da,0002f0db	agent	前一個 MOVSD 後 ESI = 0x5270A
 M:0002f0db:W	local_array_elem	框架「金錢不足」文字頁表複本第 2、3 項（−0x20）	0002f0da,0002f0db,0002f2ef	agent	前一個 MOVSD 後 EDI 為入口 −0x20
-M:0002f0dc:R	array_elem	`data_fd2_dialog_shop_no_money_dialog_text_id_table` 第 4、5 項（表的 +8 dword）	0002f0db,0002f0dc	agent	前一個 MOVSD 後 ESI = 0x5270E；三個 MOVSD 共複製整張 12 byte 表
+M:0002f0dc:R	array_elem	資料區 0x52706（Ghidra 標籤 `data_fd2_dialog_shop_no_money_dialog_text_id_table`）起的區域陣列 `no_money_page` 初值第 4、5 項（表的 +8 dword）	0002f0db,0002f0dc	agent	前一個 MOVSD 後 ESI = 0x5270E；三個 MOVSD 共複製整張 12 byte 表
 M:0002f0dc:W	local_array_elem	框架「金錢不足」文字頁表複本第 4、5 項（−0x1C）	0002f0db,0002f0dc,0002f2ef	agent	前一個 MOVSD 後 EDI 為入口 −0x1C
 D:0002f0dd:1	local_array_elem	框架 −0x48 起 0xC byte 的 int16[6]「沒有人能裝備」文字頁表複本第 0 項的位址	0002f0dd,0002f0e6,0002f184	agent	ESP 為入口 −0x68，+0x20 得 −0x48；EDI 當接著三個 MOVSD 的目的位址，0x2F184 以商店種類索引讀回
-M:0002f0e6:R	array_elem	`data_fd2_dialog_shop_no_equip_dialog_text_id_table` 第 0、1 項（int16×2，表的 +0 dword）	0002f0e1,0002f0e6	agent	ESI = 0x52712（表起點），MOVSD 讀 +0 的 dword
+M:0002f0e6:R	array_elem	資料區 0x52712（Ghidra 標籤 `data_fd2_dialog_shop_no_equip_dialog_text_id_table`）起的區域陣列 `no_equip_page` 初值第 0、1 項（int16×2，表的 +0 dword）	0002f0e1,0002f0e6	agent	ESI = 0x52712（表起點），MOVSD 讀 +0 的 dword
 M:0002f0e6:W	local_array_elem	框架 −0x48 起「沒有人能裝備」文字頁表複本第 0、1 項（−0x48）	0002f0dd,0002f0e6,0002f184	agent	EDI 為入口 −0x48，MOVSD 寫入 +0；0x2F184 以 [ESP+cursor_state*2+0x3C] 讀回 int16
-M:0002f0e7:R	array_elem	`data_fd2_dialog_shop_no_equip_dialog_text_id_table` 第 2、3 項（表的 +4 dword）	0002f0e6,0002f0e7	agent	前一個 MOVSD 後 ESI = 0x52716
+M:0002f0e7:R	array_elem	資料區 0x52712（Ghidra 標籤 `data_fd2_dialog_shop_no_equip_dialog_text_id_table`）起的區域陣列 `no_equip_page` 初值第 2、3 項（表的 +4 dword）	0002f0e6,0002f0e7	agent	前一個 MOVSD 後 ESI = 0x52716
 M:0002f0e7:W	local_array_elem	框架「沒有人能裝備」文字頁表複本第 2、3 項（−0x44）	0002f0e6,0002f0e7,0002f184	agent	前一個 MOVSD 後 EDI 為入口 −0x44
-M:0002f0e8:R	array_elem	`data_fd2_dialog_shop_no_equip_dialog_text_id_table` 第 4、5 項（表的 +8 dword）	0002f0e7,0002f0e8	agent	前一個 MOVSD 後 ESI = 0x5271A；三個 MOVSD 共複製整張 12 byte 表
+M:0002f0e8:R	array_elem	資料區 0x52712（Ghidra 標籤 `data_fd2_dialog_shop_no_equip_dialog_text_id_table`）起的區域陣列 `no_equip_page` 初值第 4、5 項（表的 +8 dword）	0002f0e7,0002f0e8	agent	前一個 MOVSD 後 ESI = 0x5271A；三個 MOVSD 共複製整張 12 byte 表
 M:0002f0e8:W	local_array_elem	框架「沒有人能裝備」文字頁表複本第 4、5 項（−0x40）	0002f0e7,0002f0e8,0002f184	agent	前一個 MOVSD 後 EDI 為入口 −0x40
 D:0002f0e9:1	local_array_elem	框架 −0x30 起 0xC byte 的 int16[6]「是否立即裝備」文字頁表複本第 0 項的位址	0002f0e9,0002f0f2,0002f441	agent	ESP 為入口 −0x68，+0x38 得 −0x30；EDI 當接著三個 MOVSD 的目的位址，0x2F441 以商店種類索引讀回
-M:0002f0f2:R	array_elem	`data_fd2_dialog_shop_auto_equip_dialog_text_id_table` 第 0、1 項（int16×2，表的 +0 dword）	0002f0ed,0002f0f2	agent	ESI = 0x5271E（表起點），MOVSD 讀 +0 的 dword
+M:0002f0f2:R	array_elem	資料區 0x5271E（Ghidra 標籤 `data_fd2_dialog_shop_auto_equip_dialog_text_id_table`）起的區域陣列 `equip_now_page` 初值第 0、1 項（int16×2，表的 +0 dword）	0002f0ed,0002f0f2	agent	ESI = 0x5271E（表起點），MOVSD 讀 +0 的 dword
 M:0002f0f2:W	local_array_elem	框架 −0x30 起「是否立即裝備」文字頁表複本第 0、1 項（−0x30）	0002f0e9,0002f0f2,0002f441	agent	EDI 為入口 −0x30，MOVSD 寫入 +0；0x2F441 以 [ESP+cursor_state*2+0x54] 讀回 int16
-M:0002f0f3:R	array_elem	`data_fd2_dialog_shop_auto_equip_dialog_text_id_table` 第 2、3 項（表的 +4 dword）	0002f0f2,0002f0f3	agent	前一個 MOVSD 後 ESI = 0x52722
+M:0002f0f3:R	array_elem	資料區 0x5271E（Ghidra 標籤 `data_fd2_dialog_shop_auto_equip_dialog_text_id_table`）起的區域陣列 `equip_now_page` 初值第 2、3 項（表的 +4 dword）	0002f0f2,0002f0f3	agent	前一個 MOVSD 後 ESI = 0x52722
 M:0002f0f3:W	local_array_elem	框架「是否立即裝備」文字頁表複本第 2、3 項（−0x2C）	0002f0f2,0002f0f3,0002f441	agent	前一個 MOVSD 後 EDI 為入口 −0x2C
-M:0002f0f4:R	array_elem	`data_fd2_dialog_shop_auto_equip_dialog_text_id_table` 第 4、5 項（表的 +8 dword）	0002f0f3,0002f0f4	agent	前一個 MOVSD 後 ESI = 0x52726；三個 MOVSD 共複製整張 12 byte 表
+M:0002f0f4:R	array_elem	資料區 0x5271E（Ghidra 標籤 `data_fd2_dialog_shop_auto_equip_dialog_text_id_table`）起的區域陣列 `equip_now_page` 初值第 4、5 項（表的 +8 dword）	0002f0f3,0002f0f4	agent	前一個 MOVSD 後 ESI = 0x52726；三個 MOVSD 共複製整張 12 byte 表
 M:0002f0f4:W	local_array_elem	框架「是否立即裝備」文字頁表複本第 4、5 項（−0x28）	0002f0f3,0002f0f4,0002f441	agent	前一個 MOVSD 後 EDI 為入口 −0x28
 S:0002f0fa:R	local_var	框架 −0x14（int32）：掃描隊伍成員的迴圈索引（`runtime_char` 陣列索引）	0002f0fa,0002f0fe,0002f102	agent	ESP 為入口 −0x68，+0x54 得 −0x14；INC 遞增後與 `data_fd2_shared_menu_party_member_count` 有號比較
 S:0002f0fa:W	local_var	框架 −0x14（int32）：掃描隊伍成員的迴圈索引	0002f0fa,0002f13d	agent	同一條 INC 的寫入端；0x2F13D 與條件不成立的路徑都回到這裡

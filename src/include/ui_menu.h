@@ -376,10 +376,6 @@ extern const int16 data_fd2_ui_per_job_revive_or_promote_cost_table[30]; /* 0x52
 
 /* per-shop-tier dialog text-id tables (short[6], indexed by
  * data_fd2_ui_town_menu_cursor) */
-extern const int16 data_fd2_dialog_shop_buy_for_dialog_text_id_table[6];        /* 0x526FA */
-extern const int16 data_fd2_dialog_shop_no_money_dialog_text_id_table[6];       /* 0x52706 */
-extern const int16 data_fd2_dialog_shop_no_equip_dialog_text_id_table[6];       /* 0x52712 */
-extern const int16 data_fd2_dialog_shop_auto_equip_dialog_text_id_table[6];     /* 0x5271E */
 extern const int16 data_fd2_dialog_shop_sell_for_dialog_text_id_table[6];       /* 0x5272A */
 extern const int16 data_fd2_dialog_shop_sell_nothing_to_sell_text_id_table[6];  /* 0x52736 */
 

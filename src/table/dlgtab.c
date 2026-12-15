@@ -41,8 +41,10 @@ const int32 data_fd2_dialog_prompt_expand_template[2] = { 0x10, 0x11 };
  * to fd2_display_dialog_scene):
  *   fd2_run_buy_item_menu  @ 0x2F3C1  (inventory-full on buy)
  *   fd2_run_give_item_menu @ 0x2FB4E  (inventory-full on give)
- * Sibling tier tables (buy_for/no_money/no_equip/auto_equip @ 0x526FA..) are
- * accessed *(short *)(base + cursor_state*2), confirming int16 stride.
+ * The sibling page tables -- the initial values of fd2_run_buy_item_menu's
+ * local arrays at 0x526FA.. and the two sell tables at 0x5272A / 0x52736 read
+ * by fd2_run_sell_item_menu -- are read with the same MOVSX word
+ * [base + cursor_state*2], confirming the int16 stride.
  * Read-only constant table; no writers.
  *
  * NOTE: this table has exactly 6 elements and no reader indexes past them.
@@ -66,118 +68,8 @@ const int16 data_fd2_dialog_shop_inventory_full_dialog_text_id_table[6] = {
     GAME_TEXT_CANNOT_CARRY_MORE   /* TOWN_MENU_MYSTERY_SHOP */
 };
 
-/* ----------------------------------------------------------------
- * data_fd2_dialog_shop_buy_for_dialog_text_id_table @ 0x526FA (12 bytes, int16[6])
- *
- * Per-shop-tier FDTXT dialog page text-id for the "buy for whom?" confirmation
- * prompt in the chapter-intro shop menu. Indexed by the shop-tier radio state
- * data_fd2_ui_town_menu_cursor (0..5).
- *
- * Sole reader fd2_run_buy_item_menu @ 0x2F0CE block-copies the 12 bytes into a
- * stack-local buffer (3x MOVSD from 0x526FA), then on the confirm branch reads
- * it back as a signed 16-bit word: MOVSX EAX, word ptr [ESP + cursor_state*2 +
- * 0x48] @ 0x2F282, passes the value as the FDTXT page id to
- * fd2_display_dialog_scene, then runs fd2_dialog_yes_no_prompt_loop for the
- * Yes/No reply. The *2 stride + MOVSX word confirms int16 (signed) elements;
- * index range 0..5 gives the 6-element dimension.
- * Read-only constant table; no writers.
- */
-/* Indexed by enum town_menu_option; only the three shops reach the reader,
- * 0x0001 fills the other options (page 1 is a character name page). */
-const int16 data_fd2_dialog_shop_buy_for_dialog_text_id_table[6] = {
-    0x0001,                       /* TOWN_MENU_TAVERN (not read) */
-    GAME_TEXT_BUY_PRICE_PROMPT,   /* TOWN_MENU_WEAPON_SHOP */
-    0x0001,                       /* TOWN_MENU_EXIT (not read) */
-    GAME_TEXT_PRICE_CONFIRM,      /* TOWN_MENU_ITEM_SHOP */
-    0x0001,                       /* TOWN_MENU_CHURCH (not read) */
-    GAME_TEXT_PRICE_CONFIRM       /* TOWN_MENU_MYSTERY_SHOP */
-};
-
-/* ----------------------------------------------------------------
- * data_fd2_dialog_shop_no_money_dialog_text_id_table @ 0x52706 (12 bytes, int16[6])
- *
- * Per-shop-tier FDTXT dialog page text-id for the "can't afford" reject prompt
- * shown when party gold is below the item price in the chapter-intro shop menu.
- * Indexed by the shop-tier radio state data_fd2_ui_town_menu_cursor
- * (0..5).
- *
- * Sole reader fd2_run_buy_item_menu block-copies the 12 bytes into a
- * stack-local buffer (3x MOVSD @ 0x2F0DA..0x2F0DC from 0x52706), then -- only on the affordability
- * failure branch (party_total_gold < price) -- reads it back as a signed 16-bit
- * word: MOVSX EAX, word ptr [ESP + cursor_state*2 + 0x60] @ 0x2F2EF and passes the value as
- * the FDTXT page id to fd2_display_dialog_scene. The *2 stride + MOVSX word
- * confirms int16 (signed) elements; index range 0..5 gives the 6-element
- * dimension. (Buy-only: the give-item flow has no price check, so this table has
- * a single reader.)
- * Read-only constant table; no writers.
- */
-/* Indexed by enum town_menu_option; only the three shops reach the reader,
- * 0x0001 fills the other options (page 1 is a character name page). */
-const int16 data_fd2_dialog_shop_no_money_dialog_text_id_table[6] = {
-    0x0001,                            /* TOWN_MENU_TAVERN (not read) */
-    GAME_TEXT_NOT_ENOUGH_GOLD,         /* TOWN_MENU_WEAPON_SHOP */
-    0x0001,                            /* TOWN_MENU_EXIT (not read) */
-    GAME_TEXT_NOT_ENOUGH_GOLD_POLITE,  /* TOWN_MENU_ITEM_SHOP */
-    0x0001,                            /* TOWN_MENU_CHURCH (not read) */
-    GAME_TEXT_NOT_ENOUGH_GOLD_POLITE   /* TOWN_MENU_MYSTERY_SHOP */
-};
-
-/* ----------------------------------------------------------------
- * data_fd2_dialog_shop_no_equip_dialog_text_id_table @ 0x52712 (12 bytes, int16[6])
- *
- * Per-shop-tier FDTXT dialog page text-id for the "no one can equip this"
- * reject prompt shown when a gear item has zero equip-capable recipients in
- * the chapter-intro shop menu. Indexed by the shop-tier radio state
- * data_fd2_ui_town_menu_cursor (0..5).
- *
- * Sole reader fd2_run_buy_item_menu @ 0x2F0E6 block-copies the 12 bytes into a
- * stack-local buffer (3x MOVSD from 0x52712), then -- only on the gear /
- * no-eligible-candidate branch -- reads it back as a signed 16-bit word:
- * MOVSX EAX, word ptr [ESP + cursor_state*2 + ...] @ 0x2F184, and passes the
- * value as the FDTXT page id to fd2_display_dialog_scene. The *2 stride +
- * MOVSX word confirms int16 (signed) elements; index range 0..5 gives the
- * 6-element dimension.
- * Read-only constant table; no writers.
- */
-/* Indexed by enum town_menu_option; only the three shops reach the reader,
- * 0x0001 fills the other options (page 1 is a character name page). */
-const int16 data_fd2_dialog_shop_no_equip_dialog_text_id_table[6] = {
-    0x0001,                            /* TOWN_MENU_TAVERN (not read) */
-    GAME_TEXT_NO_ONE_CAN_EQUIP,        /* TOWN_MENU_WEAPON_SHOP */
-    0x0001,                            /* TOWN_MENU_EXIT (not read) */
-    GAME_TEXT_PARTY_NO_ONE_CAN_EQUIP,  /* TOWN_MENU_ITEM_SHOP */
-    0x0001,                            /* TOWN_MENU_CHURCH (not read) */
-    GAME_TEXT_PARTY_NO_ONE_CAN_EQUIP   /* TOWN_MENU_MYSTERY_SHOP */
-};
-
-/* ----------------------------------------------------------------
- * data_fd2_dialog_shop_auto_equip_dialog_text_id_table @ 0x5271E (12 bytes, int16[6])
- *
- * Per-shop-tier FDTXT dialog page text-id for the "auto-equip the gear just
- * bought?" yes/no prompt shown after a gear purchase is added to a recipient's
- * inventory in the chapter-intro shop menu. Indexed by the shop-tier radio state
- * data_fd2_ui_town_menu_cursor (0..5).
- *
- * Sole reader fd2_run_buy_item_menu block-copies the 12 bytes into a
- * stack-local buffer (3x MOVSD @ 0x2F0F2..0x2F0F4 from 0x5271E), then -- only on the gear /
- * post-add-to-inventory branch -- reads it back as a signed 16-bit word:
- * MOVSX EAX, word ptr [ESP + cursor_state*2 + 0x54] @ 0x2F441, and passes the
- * value as the FDTXT page id to fd2_display_dialog_scene. The *2 stride + MOVSX
- * word confirms int16 (signed) elements; index range 0..5 gives the 6-element
- * dimension. (Buy-only: only gear purchases reach the auto-equip prompt, so this
- * table has a single reader.)
- * Read-only constant table; no writers.
- */
-/* Indexed by enum town_menu_option; only the three shops reach the reader,
- * 0x0001 fills the other options (page 1 is a character name page). */
-const int16 data_fd2_dialog_shop_auto_equip_dialog_text_id_table[6] = {
-    0x0001,                       /* TOWN_MENU_TAVERN (not read) */
-    GAME_TEXT_EQUIP_NOW_PROMPT,   /* TOWN_MENU_WEAPON_SHOP */
-    0x0001,                       /* TOWN_MENU_EXIT (not read) */
-    GAME_TEXT_EQUIP_NOW_PROMPT,   /* TOWN_MENU_ITEM_SHOP */
-    0x0001,                       /* TOWN_MENU_CHURCH (not read) */
-    GAME_TEXT_EQUIP_NOW_PROMPT    /* TOWN_MENU_MYSTERY_SHOP */
-};
+/* 0x526FA-0x52729 (48 bytes) is the initial value of fd2_run_buy_item_menu's
+ * local arrays buy_for_page, no_money_page, no_equip_page and equip_now_page. */
 
 /* ----------------------------------------------------------------
  * data_fd2_dialog_shop_sell_for_dialog_text_id_table @ 0x5272A (12 bytes, int16[6])

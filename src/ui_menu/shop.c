@@ -217,151 +217,176 @@ void fd2_open_shop_dialog_panel(uint32 item_count, uint8 *item_id_array,
 /* ----------------------------------------------------------------
  * fd2_run_buy_item_menu @ 0x2F0B0  (1 caller: fd2_run_chapter_intro_menu_main)
  *
- * Top-level loop for the BUY branch of the chapter-intro shop menu. Each
- * iteration: open the item-grid panel, run the cursor loop, and on a commit
- * walk the buy flow (eligibility filter -> "buy for whom?" confirm ->
- * affordability -> recipient roster select -> inventory-full check -> add item
- * -> optional auto-equip -> transaction + money-drop animation). Esc on the
- * item grid exits.
+ * The BUY option of a town shop. Each round opens the item grid of the shop
+ * (shop_item_count items, ids in shop_item_id_array; sell_mode_flag 0) at
+ * the saved cursor and scroll position, runs its cursor loop and saves the
+ * position again. Esc on the grid returns; picking an item walks the purchase:
  *
- *   shop_item_count     number of items offered this visit
- *   shop_item_id_array  byte array of item ids (indexed by the saved cursor)
+ *   1. The picked item's name page (id + GAME_TEXT_ITEM_NAME_BASE) and price
+ *      become the text parameters of the shop dialogs.
+ *   2. The candidates: every party member for a consumable, only the members
+ *      whose job can equip it for gear (type below ITEM_TYPE_CONSUMABLE).
+ *      Gear nobody can equip shows the "no one can equip" page and ends the
+ *      round.
+ *   3. The "buy for <price>?" yes/no prompt; cancel or No ends the round.
+ *   4. Gold below the price shows "not enough money" two lines lower in the
+ *      same dialog and ends the round (the gold test is signed, 0x2F2D1).
+ *   5. The recipient pick: the roster with the stat preview for gear, the
+ *      plain roster of the whole party for a consumable; cancel ends the
+ *      round.
+ *   6. A recipient with all INVENTORY_SLOT_COUNT slots taken gets the
+ *      "<name> cannot carry any more" page (name page = form_id + 1) and the
+ *      round ends; otherwise the item is added.
+ *   7. For gear, the "equip it now?" prompt; Yes equips the new last slot and
+ *      recomputes the combat stats.
+ *   8. The purchase animation and the gold count-down by the price.
  *
- * Per-shop-tier dialog text ids are pulled from five short[6] tables, indexed
- * by data_fd2_chapter_intro_menu_cursor_state (the shop variant, 0..5). Four of
- * them are snapshotted into local arrays up front (matching the binary's MOVSD
- * block copies); the inventory-full table is read straight from the global:
- *   buy_for     (0x526FA) -> "buy for whom?" confirmation
- *   no_money    (0x52706) -> "can't afford"
- *   no_equip    (0x52712) -> "no one can equip this"
- *   auto_equip  (0x5271E) -> "auto-equip the gear just bought?"
- *   inv_full    (0x5265F) -> "inventory is full"
+ * Every dialog page is chosen by data_fd2_ui_town_menu_cursor (enum
+ * town_menu_option: weapon shop, item shop or mystery shop), and every
+ * dialog but "not enough money" first opens that shop's speaker portrait.
+ * Four page tables are local arrays whose initial values the original keeps
+ * at 0x526FA (buy for), 0x52706 (not enough money), 0x52712 (no one can
+ * equip) and 0x5271E (equip now), copied to the frame with MOVSD on entry
+ * (0x2F0C5-0x2F0F4); the "cannot carry" table at 0x5265F is a global read
+ * in place (0x2F3C1). The picked item id is read again from
+ * shop_item_id_array at each use, as in the original (0x2F117, 0x2F20B,
+ * 0x2F21B, 0x2F31C, 0x2F3ED).
  *
- * Item category: fd2_get_item_effect_entry(item_id)->type < 0x20 means gear (an
- * equip eligibility scan + stat-preview roster + auto-equip prompt apply); >=
- * 0x20 is a consumable (whole party eligible, plain roster select, no equip).
- * Price is the 16-bit field item_entry->price.
- *
- * The binary's __CHK(0x90) stack-probe prologue is compiler-injected and not
- * part of the source, so it is omitted (as in the sibling shop functions). The
- * decompiler's frame_pad[4004] / in_stack_00000000 are __CHK artifacts and not
- * real locals (the real frame is the 0x58 declared below).
- *
- * EAX-bug notes (each "CALL then use return" point checked against asm):
- *   - fd2_get_item_effect_entry returns the item-effect pointer (EBX), used for
- *     the type byte and the price word.
- *   - fd2_shop_menu_input_loop / both roster select loops return the full int
- *     selection (-1 cancel / 1 commit), captured as int (no byte narrowing).
- *   - fd2_dialog_yes_no_prompt_loop returns the yes/no choice (-1 / else);
- *     the actual yes/no is then read from data_fd2_ui_menu_cursor_idx.
- *   - In the auto-equip branch the slot index is fd2_count_usable_inventory_
- *     slots(recipient) - 1 (the asm SUB EAX,ESI has ESI == 1 here, the commit
- *     result, which is provably 1 on this path).
- *
- * The gold-vs-price test is SIGNED (asm JGE), so both sides are cast to int.
+ * The candidate list (frame -0x68, 32 bytes) is published through
+ * data_fd2_ui_menu_candidate_array_ptr and data_fd2_ui_menu_list_item_count
+ * for the roster loops. The list count is put back only after the recipient
+ * pick (0x2F342): the cancel / No and "not enough money" paths leave it at
+ * the candidate count, and the pointer still points into the dead frame
+ * after the return.
  * ---------------------------------------------------------------- */
 void fd2_run_buy_item_menu(uint32 shop_item_count, uint8 *shop_item_id_array)
 {
-    int16   buy_for_table[6];
-    int16   no_money_table[6];
-    int16   no_equip_table[6];
-    int16   auto_equip_table[6];
-    uint8   eligible_chars[32];
-    const item_effect *item_entry;
-    uint32  item_id;
+    uint8   candidates[32];
+    int16   buy_for_page[6] = {
+        0x0001,                            /* TOWN_MENU_TAVERN (not read) */
+        GAME_TEXT_BUY_PRICE_PROMPT,        /* TOWN_MENU_WEAPON_SHOP */
+        0x0001,                            /* TOWN_MENU_EXIT (not read) */
+        GAME_TEXT_PRICE_CONFIRM,           /* TOWN_MENU_ITEM_SHOP */
+        0x0001,                            /* TOWN_MENU_CHURCH (not read) */
+        GAME_TEXT_PRICE_CONFIRM            /* TOWN_MENU_MYSTERY_SHOP */
+    };
+    int16   no_money_page[6] = {
+        0x0001,                            /* TOWN_MENU_TAVERN (not read) */
+        GAME_TEXT_NOT_ENOUGH_GOLD,         /* TOWN_MENU_WEAPON_SHOP */
+        0x0001,                            /* TOWN_MENU_EXIT (not read) */
+        GAME_TEXT_NOT_ENOUGH_GOLD_POLITE,  /* TOWN_MENU_ITEM_SHOP */
+        0x0001,                            /* TOWN_MENU_CHURCH (not read) */
+        GAME_TEXT_NOT_ENOUGH_GOLD_POLITE   /* TOWN_MENU_MYSTERY_SHOP */
+    };
+    int16   no_equip_page[6] = {
+        0x0001,                            /* TOWN_MENU_TAVERN (not read) */
+        GAME_TEXT_NO_ONE_CAN_EQUIP,        /* TOWN_MENU_WEAPON_SHOP */
+        0x0001,                            /* TOWN_MENU_EXIT (not read) */
+        GAME_TEXT_PARTY_NO_ONE_CAN_EQUIP,  /* TOWN_MENU_ITEM_SHOP */
+        0x0001,                            /* TOWN_MENU_CHURCH (not read) */
+        GAME_TEXT_PARTY_NO_ONE_CAN_EQUIP   /* TOWN_MENU_MYSTERY_SHOP */
+    };
+    int16   equip_now_page[6] = {
+        0x0001,                            /* TOWN_MENU_TAVERN (not read) */
+        GAME_TEXT_EQUIP_NOW_PROMPT,        /* TOWN_MENU_WEAPON_SHOP */
+        0x0001,                            /* TOWN_MENU_EXIT (not read) */
+        GAME_TEXT_EQUIP_NOW_PROMPT,        /* TOWN_MENU_ITEM_SHOP */
+        0x0001,                            /* TOWN_MENU_CHURCH (not read) */
+        GAME_TEXT_EQUIP_NOW_PROMPT         /* TOWN_MENU_MYSTERY_SHOP */
+    };
+    const item_effect *item;
     uint32  candidate_count;
-    uint32  scan_iter;
-    uint32  saved_visible_count;
-    uint32  buy_char_idx;
-    int     menu_choice;
-    int     confirm_choice;
-    int     auto_equip_choice;
-    int     select_result;
-    int     slot_count;
-    uint8   recipient;
-
-    memcpy(no_equip_table, data_fd2_dialog_shop_no_equip_dialog_text_id_table,
-           sizeof(no_equip_table));
-    memcpy(buy_for_table, data_fd2_dialog_shop_buy_for_dialog_text_id_table,
-           sizeof(buy_for_table));
-    memcpy(auto_equip_table,
-           data_fd2_dialog_shop_auto_equip_dialog_text_id_table,
-           sizeof(auto_equip_table));
-    memcpy(no_money_table, data_fd2_dialog_shop_no_money_dialog_text_id_table,
-           sizeof(no_money_table));
+    /* One variable for the list count saved over the roster pick and, later,
+     * the buyer, as in the original (EDI at 0x2F23E and 0x2F45F); two
+     * variables move the saved count to the stack. */
+    int32   kept;
+    int     menu_result;
+    int     roster_result;
+    int     answer;
+    int     char_idx;
 
     for (;;) {
         data_fd2_ui_menu_cursor_idx = data_fd2_ui_menu_saved_cursor_idx;
         data_fd2_ui_menu_scroll_offset = data_fd2_ui_menu_saved_scroll_offset;
         fd2_open_shop_dialog_panel(shop_item_count, shop_item_id_array, 0);
-        menu_choice = fd2_shop_menu_input_loop(shop_item_count,
+        menu_result = fd2_shop_menu_input_loop(shop_item_count,
                                                shop_item_id_array, 0);
         data_fd2_ui_menu_saved_cursor_idx = data_fd2_ui_menu_cursor_idx;
         data_fd2_ui_menu_saved_scroll_offset = data_fd2_ui_menu_scroll_offset;
         fd2_close_intro_dialog_with_slide_out();
-        if (menu_choice == MENU_SELECT_CANCELLED) {
+        if (menu_result == MENU_SELECT_CANCELLED) {
             return;
         }
 
-        item_id = *(uint8 *)(data_fd2_ui_menu_saved_cursor_idx
-                             + shop_item_id_array);
-        data_fd2_dialog_last_action_text_id_param = item_id + GAME_TEXT_ITEM_NAME_BASE;
-        item_entry = fd2_get_item_effect_entry(item_id);
-        data_fd2_dialog_last_action_value_param =
-            item_entry->price;
+        data_fd2_dialog_last_action_text_id_param =
+            shop_item_id_array[data_fd2_ui_menu_saved_cursor_idx]
+            + GAME_TEXT_ITEM_NAME_BASE;
+        item = fd2_get_item_effect_entry(
+            shop_item_id_array[data_fd2_ui_menu_saved_cursor_idx]);
+        data_fd2_dialog_last_action_value_param = item->price;
 
+        /* Everyone can carry a consumable; gear goes only to the members
+         * whose job can equip it. The test reads the type twice like the
+         * original (0x2F10A, 0x2F12D); a plain "gear && cannot equip" test
+         * reads it once. */
         candidate_count = 0;
-        for (scan_iter = 0;
-             (int)scan_iter < (int)data_fd2_shared_menu_party_member_count;
-             scan_iter++) {
-            if (item_entry->type < (int)ITEM_TYPE_CONSUMABLE) {
-                if (fd2_check_job_can_equip_item(scan_iter, item_id) != 1) {
-                    continue;
-                }
+        for (char_idx = 0; char_idx < data_fd2_shared_menu_party_member_count;
+             char_idx++) {
+            if (!((item->type < (int)ITEM_TYPE_CONSUMABLE
+                   && fd2_check_job_can_equip_item(char_idx,
+                          shop_item_id_array[data_fd2_ui_menu_saved_cursor_idx])
+                      == 1)
+                  || item->type >= (int)ITEM_TYPE_CONSUMABLE)) {
+                continue;
             }
-            eligible_chars[candidate_count] = (uint8)scan_iter;
+            candidates[candidate_count] = (uint8)char_idx;
             candidate_count++;
         }
 
-        if (item_entry->type < (int)ITEM_TYPE_CONSUMABLE && candidate_count == 0) {
+        if (item->type < (int)ITEM_TYPE_CONSUMABLE && candidate_count == 0) {
             fd2_dialog_open_speaker_portrait(
                 data_fd2_chapter_intro_menu_speaker_portrait_id_table[
                     data_fd2_ui_town_menu_cursor]);
             fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
-                no_equip_table[data_fd2_ui_town_menu_cursor],
+                no_equip_page[data_fd2_ui_town_menu_cursor],
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
-                SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+                SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR,
+                DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
             fd2_paint_portrait_to_dialog_area(0);
             fd2_wait_for_input_dialog_with_blink(1);
             fd2_close_intro_dialog_with_slide_out();
             continue;
         }
 
-        saved_visible_count = data_fd2_ui_menu_list_item_count;
+        kept = data_fd2_ui_menu_list_item_count;
         data_fd2_ui_menu_list_item_count = candidate_count;
-        data_fd2_ui_menu_candidate_array_ptr = eligible_chars;
+        data_fd2_ui_menu_candidate_array_ptr = candidates;
 
         fd2_dialog_open_speaker_portrait(
             data_fd2_chapter_intro_menu_speaker_portrait_id_table[
                 data_fd2_ui_town_menu_cursor]);
         fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
-            buy_for_table[data_fd2_ui_town_menu_cursor],
+            buy_for_page[data_fd2_ui_town_menu_cursor],
             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
-            SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+            SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR,
+            DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         fd2_paint_portrait_to_dialog_area(0);
-        confirm_choice = fd2_dialog_yes_no_prompt_loop();
+        answer = fd2_dialog_yes_no_prompt_loop();
         fd2_animate_dialog_page_advance_collapse();
-        if (confirm_choice == DIALOG_PROMPT_CANCELLED || data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_NO) {
+        if (answer == DIALOG_PROMPT_CANCELLED
+                || data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_NO) {
             fd2_close_intro_dialog_with_slide_out();
             continue;
         }
 
-        if ((int)data_fd2_shared_party_total_gold
-                < (int)data_fd2_dialog_last_action_value_param) {
+        if (data_fd2_shared_party_total_gold
+                < data_fd2_dialog_last_action_value_param) {
+            /* Two lines below "buy for whom?", in the same dialog. */
             fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
-                no_money_table[data_fd2_ui_town_menu_cursor],
+                no_money_page[data_fd2_ui_town_menu_cursor],
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 157),
-                SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+                SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR,
+                DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
             fd2_paint_portrait_to_dialog_area(0);
             fd2_wait_for_input_dialog_with_blink(1);
             fd2_close_intro_dialog_with_slide_out();
@@ -369,26 +394,30 @@ void fd2_run_buy_item_menu(uint32 shop_item_count, uint8 *shop_item_id_array)
         }
 
         fd2_close_intro_dialog_with_slide_out();
-
-        if (item_entry->type < (int)ITEM_TYPE_CONSUMABLE) {
-            select_result = fd2_party_roster_class_select_loop(candidate_count,
-                (uint32)eligible_chars, item_id);
+        if (item->type < (int)ITEM_TYPE_CONSUMABLE) {
+            roster_result = fd2_party_roster_class_select_loop(candidate_count,
+                (uint32)candidates,
+                shop_item_id_array[data_fd2_ui_menu_saved_cursor_idx]);
+            /* Restored in both branches; the compiler merges the two stores
+             * into the one at 0x2F342, and the extra use keeps kept in EDI. */
+            data_fd2_ui_menu_list_item_count = kept;
         } else {
             data_fd2_ui_menu_list_item_count =
                 data_fd2_shared_menu_party_member_count;
-            select_result = fd2_party_roster_single_select_loop();
+            roster_result = fd2_party_roster_single_select_loop();
+            data_fd2_ui_menu_list_item_count = kept;
         }
-        data_fd2_ui_menu_list_item_count = saved_visible_count;
         fd2_close_intro_dialog_with_slide_out();
-        if (select_result != MENU_SELECT_CONFIRMED) {
+        if (roster_result != MENU_SELECT_CONFIRMED) {
             continue;
         }
 
-        recipient = eligible_chars[data_fd2_ui_menu_cursor_idx];
-        if (fd2_count_occupied_inventory_slots(recipient) == INVENTORY_SLOT_COUNT) {
+        if (fd2_count_occupied_inventory_slots(
+                candidates[data_fd2_ui_menu_cursor_idx])
+                == INVENTORY_SLOT_COUNT) {
             data_fd2_dialog_last_action_text_id_param =
-                data_fd2_battle_runtime_char_array_ptr[recipient].form_id
-                + 1;
+                data_fd2_battle_runtime_char_array_ptr[
+                    candidates[data_fd2_ui_menu_cursor_idx]].form_id + 1;
             fd2_dialog_open_speaker_portrait(
                 data_fd2_chapter_intro_menu_speaker_portrait_id_table[
                     data_fd2_ui_town_menu_cursor]);
@@ -396,30 +425,37 @@ void fd2_run_buy_item_menu(uint32 shop_item_count, uint8 *shop_item_id_array)
                 data_fd2_dialog_shop_inventory_full_dialog_text_id_table[
                     data_fd2_ui_town_menu_cursor],
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
-                SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+                SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR,
+                DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
             fd2_paint_portrait_to_dialog_area(0);
             fd2_wait_for_input_dialog_with_blink(1);
             fd2_close_intro_dialog_with_slide_out();
             continue;
         }
 
-        fd2_add_item_to_inventory(recipient, item_id);
-        if (item_entry->type < (int)ITEM_TYPE_CONSUMABLE) {
+        fd2_add_item_to_inventory(candidates[data_fd2_ui_menu_cursor_idx],
+            shop_item_id_array[data_fd2_ui_menu_saved_cursor_idx]);
+        if (item->type < (int)ITEM_TYPE_CONSUMABLE) {
             fd2_dialog_open_speaker_portrait(
                 data_fd2_chapter_intro_menu_speaker_portrait_id_table[
                     data_fd2_ui_town_menu_cursor]);
             fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
-                auto_equip_table[data_fd2_ui_town_menu_cursor],
+                equip_now_page[data_fd2_ui_town_menu_cursor],
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
-                SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+                SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR,
+                DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
             fd2_paint_portrait_to_dialog_area(0);
-            buy_char_idx = recipient;
-            auto_equip_choice = fd2_dialog_yes_no_prompt_loop();
+            kept = candidates[data_fd2_ui_menu_cursor_idx];
+            answer = fd2_dialog_yes_no_prompt_loop();
             fd2_animate_dialog_page_advance_collapse();
-            if (auto_equip_choice != DIALOG_PROMPT_CANCELLED && data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_YES) {
-                slot_count = fd2_count_occupied_inventory_slots(buy_char_idx);
-                fd2_equip_item_in_slot(buy_char_idx, slot_count - 1);
-                fd2_recalculate_combat_stats(buy_char_idx);
+            if (answer != DIALOG_PROMPT_CANCELLED
+                    && data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_YES) {
+                /* The item just added is in the last occupied slot. The
+                 * original subtracts ESI, the roster result known to be 1
+                 * here (0x2F48C). */
+                fd2_equip_item_in_slot(kept,
+                    fd2_count_occupied_inventory_slots(kept) - 1);
+                fd2_recalculate_combat_stats(kept);
             }
             fd2_close_intro_dialog_with_slide_out();
         }
