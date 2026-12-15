@@ -661,71 +661,58 @@ void fd2_run_equip_member_menu(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_run_give_item_menu @ 0x2F8EA  (2 callers: fd2_run_chapter_intro_menu_main
- *   option "贈" = the default/else dispatch branch i.e. cursor idx 3, and
- *   fd2_run_chapter_intro_menu_typeC option "贈" = cursor idx 1)
+ * fd2_run_give_item_menu @ 0x2F8EA
  *
- * GIVE / TRADE an item between two party members. Each iteration runs a six-step
- * flow with TWO roster selects (source then target):
- *   1. Open the chapter-speaker portrait + the "give: pick a source" prompt
- *      dialog (text page 0x200), then pick the SOURCE member via
- *      fd2_party_roster_single_select_loop(). Esc (-1) exits the loop.
- *   2. Build the source's inventory id list: for slot 0..7, skip slots whose
- *      flag byte (inventory_slots[slot*2]) has bit 0x80 set (empty); otherwise
- *      append the item id (inventory_slots[slot*2+1]) to a local 8-byte list.
- *   3. If the list is empty, show the "nothing to give" reject dialog (fixed
- *      page 0x1FF) and loop back to the source roster.
- *   4. Otherwise reset cursor/scroll, open the sell-mode item panel (sell_mode=1
- *      is layout-only here) and run the shop input loop (sell_mode=1). Esc (-1)
- *      loops back to the source roster.
- *   5. Show the "give to whom?" prompt dialog (fixed page 0x1FE; an informational
- *      portrait+dialog, NOT a yes/no confirm), then pick the TARGET member.
- *      Esc (-1) loops back to the source roster.
- *   6. If the target already holds 8 items, show the "target inventory full"
- *      reject dialog (data_fd2_dialog_shop_inventory_full_dialog_text_id_table[
- *      data_fd2_chapter_intro_menu_cursor_state]) and loop back. Otherwise read
- *      the chosen item from the source slot, remove it from the source, add it
- *      (unequipped) to the target, and recompute the SOURCE's combat stats (the
- *      target is not recomputed because the item is added unequipped).
+ * The "give" (贈) option of the town menu: moves one item from one party
+ * member (the giver) to another (the receiver). Called from
+ * fd2_run_chapter_intro_menu_main (SHOP_OPTION_GIVE) and
+ * fd2_run_chapter_intro_menu_typeC (CHURCH_OPTION_GIVE).
  *
- * Slot/list-index identity: the shop cursor indexes the compacted display list,
- * but the transfer passes that cursor straight to fd2_get_inventory_slot_item_id
- * / fd2_remove_inventory_slot_at as a raw slot index. This is correct because
- * inventories are kept gap-free (remove shifts later slots up, add fills the
- * first free slot), so the compacted-list index always equals the raw slot.
+ * Each pass of the loop:
+ *   1. Show the "whose item?" prompt (GAME_TEXT_GIVE_WHOSE_ITEM) with the
+ *      town speaker portrait, then pick the giver from the party roster.
+ *      Esc leaves the menu.
+ *   2. Collect the item ids of the giver's occupied inventory slots into a
+ *      local list. With no items, show GAME_TEXT_GIVER_HAS_NOTHING (the
+ *      giver's char_id + 1 is the dialog's recursive text parameter) and
+ *      start over.
+ *   3. Open the item panel in sell layout (sell_mode_flag 1) over the list
+ *      and let the player pick an item. Esc starts over.
+ *   4. Show the "give to whom?" prompt (GAME_TEXT_GIVE_TO_WHOM), then pick
+ *      the receiver. Esc starts over.
+ *   5. If every inventory slot of the receiver is occupied, show the
+ *      town's inventory-full text
+ *      (data_fd2_dialog_shop_inventory_full_dialog_text_id_table indexed by
+ *      data_fd2_ui_town_menu_cursor, receiver's char_id + 1 as parameter)
+ *      and start over. Otherwise read the item at the picked position,
+ *      remove it from the giver, add it to the receiver and recompute the
+ *      giver's combat stats; the receiver gets the item unequipped, so its
+ *      stats are not recomputed.
  *
- * The two reject dialogs read the member's char_id (runtime struct +0x08), not
- * the portrait_id (+0x07) that the sibling sell menu uses, into
- * data_fd2_dialog_last_action_text_id_param (matching the binary's MOVZX +8).
+ * The picked position is an index into the compacted item list, but it is
+ * passed unchanged as a slot index to fd2_get_inventory_slot_item_id and
+ * fd2_remove_inventory_slot_at (0x2FA71, 0x2FB6C-0x2FB7A). The two agree
+ * only while the giver's occupied slots have no gap before them.
  *
- * The binary's __CHK(0x3C) stack-probe prologue is compiler-injected and not
- * part of the source, so it is omitted (as in the sibling shop functions). The
- * decompiler's in_stack_* are __CHK artifacts and not real locals; the real
- * frame is the 8-byte inventory list below.
+ * The receiver is not compared with the giver: picking the giver again
+ * (with a free slot) removes the item and adds it back into the first
+ * free slot.
  *
- * EAX-bug notes (each "CALL then use return" point checked against asm):
- *   - both fd2_party_roster_single_select_loop calls return the full int
- *     selection (asm MOV EBX,EAX then CMP EBX,-1), captured as int (no byte
- *     narrowing). The source / target index is then read from
- *     data_fd2_ui_menu_cursor_idx.
- *   - fd2_shop_menu_input_loop returns the full int (-1 cancel / 1 commit); the
- *     chosen slot is read from data_fd2_ui_menu_cursor_idx after it returns.
- *   - fd2_get_inventory_slot_item_id returns a clean zero-extended byte (tail is
- *     MOVZX EAX,[..]; RET); its value is saved into give_item_id BEFORE the
- *     intervening fd2_remove_inventory_slot_at call (asm MOV EBX,EAX) and then
- *     forwarded to fd2_add_item_to_inventory, so no EAX clobber hazard.
+ * In the original, the Esc exit after the giver roster jumps (0x2FA05) to
+ * the epilogue of fd2_run_chapter_intro_menu_typeB at 0x2FF9E, a tail the
+ * compiler shared across functions; here the function has its own.
  * ---------------------------------------------------------------- */
 void fd2_run_give_item_menu(void)
 {
-    uint8  inv_list[8];
-    uint32 source;
-    uint32 selected_slot;
-    uint32 inv_count;
-    int    slot_iter;
-    int    src_select;
-    int    item_select;
-    int    tgt_select;
-    uint8  give_item_id;
+    uint8           item_ids[INVENTORY_SLOT_COUNT];
+    runtime_char   *giver;
+    inventory_slot *entry;
+    uint32          giver_idx;
+    int             result;
+    uint32          item_pos;
+    uint32          item_count;
+    int             slot;
+    uint32          item_id;
 
     for (;;) {
         fd2_dialog_open_speaker_portrait(
@@ -740,28 +727,31 @@ void fd2_run_give_item_menu(void)
 
         data_fd2_ui_menu_list_item_count =
             data_fd2_shared_menu_party_member_count;
-        src_select = fd2_party_roster_single_select_loop();
+        result = fd2_party_roster_single_select_loop();
         fd2_close_intro_dialog_with_slide_out();
-        source = data_fd2_ui_menu_cursor_idx;
-        if (src_select == MENU_SELECT_CANCELLED) {
+        if (result == MENU_SELECT_CANCELLED) {
             return;
         }
+        giver_idx = data_fd2_ui_menu_cursor_idx;
+        giver = &data_fd2_battle_runtime_char_array_ptr[giver_idx];
 
-        inv_count = 0;
-        for (slot_iter = 0; slot_iter < (int)INVENTORY_SLOT_COUNT; slot_iter++) {
-            if ((data_fd2_battle_runtime_char_array_ptr[source]
-                     .inventory[slot_iter].flags & SLOT_EMPTY) == 0) {
-                inv_list[inv_count] =
-                    data_fd2_battle_runtime_char_array_ptr[source]
-                        .inventory[slot_iter].item_id;
-                inv_count++;
+        item_count = 0;
+        for (slot = 0; slot < INVENTORY_SLOT_COUNT; slot++) {
+            /* byte arithmetic, member offset added last: LEA EAX,[EDX+EDX] /
+             * ADD EAX,ESI / ADD EAX,0xA at 0x2F905-0x2F90A */
+            entry = (inventory_slot *)((uint8 *)giver
+                + slot * (int)sizeof(inventory_slot)
+                + offsetof(runtime_char, inventory));
+            /* (int): TEST byte ptr [EAX],0x80 at 0x2F90D */
+            if ((entry->flags & (int)SLOT_EMPTY) == 0) {
+                item_ids[item_count] = entry->item_id;
+                item_count++;
             }
         }
 
-        if (inv_count == 0) {
+        if (item_count == 0) {
             data_fd2_dialog_last_action_text_id_param =
-                data_fd2_battle_runtime_char_array_ptr[
-                    data_fd2_ui_menu_cursor_idx].char_id + 1;
+                data_fd2_battle_runtime_char_array_ptr[giver_idx].char_id + 1;
             fd2_dialog_open_speaker_portrait(
                 data_fd2_chapter_intro_menu_speaker_portrait_id_table[
                     data_fd2_ui_town_menu_cursor]);
@@ -776,16 +766,16 @@ void fd2_run_give_item_menu(void)
 
         data_fd2_ui_menu_cursor_idx = 0;
         data_fd2_ui_menu_scroll_offset = 0;
-        fd2_open_shop_dialog_panel(inv_count, inv_list, 1);
-        data_fd2_ui_menu_list_item_count = inv_count;
-        item_select = fd2_shop_menu_input_loop(inv_count, inv_list, 1);
-        selected_slot = data_fd2_ui_menu_cursor_idx;
-        if (item_select == MENU_SELECT_CANCELLED) {
+        fd2_open_shop_dialog_panel(item_count, item_ids, 1);
+        data_fd2_ui_menu_list_item_count = item_count;
+        result = fd2_shop_menu_input_loop(item_count, item_ids, 1);
+        if (result == MENU_SELECT_CANCELLED) {
             fd2_close_intro_dialog_with_slide_out();
             continue;
         }
-
+        item_pos = data_fd2_ui_menu_cursor_idx;
         fd2_close_intro_dialog_with_slide_out();
+
         fd2_dialog_open_speaker_portrait(
             data_fd2_chapter_intro_menu_speaker_portrait_id_table[
                 data_fd2_ui_town_menu_cursor]);
@@ -795,9 +785,9 @@ void fd2_run_give_item_menu(void)
         fd2_paint_portrait_to_dialog_area(0);
         fd2_wait_for_input_dialog_with_blink(1);
         fd2_close_intro_dialog_with_slide_out();
-        tgt_select = fd2_party_roster_single_select_loop();
+        result = fd2_party_roster_single_select_loop();
         fd2_close_intro_dialog_with_slide_out();
-        if (tgt_select == MENU_SELECT_CANCELLED) {
+        if (result == MENU_SELECT_CANCELLED) {
             continue;
         }
 
@@ -819,10 +809,10 @@ void fd2_run_give_item_menu(void)
             continue;
         }
 
-        give_item_id = fd2_get_inventory_slot_item_id(source, selected_slot);
-        fd2_remove_inventory_slot_at(source, selected_slot);
-        fd2_add_item_to_inventory(data_fd2_ui_menu_cursor_idx, give_item_id);
-        fd2_recalculate_combat_stats(source);
+        item_id = fd2_get_inventory_slot_item_id(giver_idx, item_pos);
+        fd2_remove_inventory_slot_at(giver_idx, item_pos);
+        fd2_add_item_to_inventory(data_fd2_ui_menu_cursor_idx, item_id);
+        fd2_recalculate_combat_stats(giver_idx);
     }
 }
 
