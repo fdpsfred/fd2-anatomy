@@ -19,7 +19,7 @@
 - 第 1 輪每次迭代在 0x1D8D7 把 `data_fd2_battle_cursor_overlay_mode` 清成 0，第 2 輪迴圈沒有對應的寫入。依據：0001d8d7, 0001d999
 - fd2_ai_score_item_use 的回傳值（兩條路徑都是 0）在 0x1D92A 之後沒有被讀取，本函式只讀它寫入的全域分數；fd2_ai_score_offensive_spell 的 EAX 同樣沒有被讀取。依據：0001d91a, 0001d925, 0001d92a, 0001d92d
 - 章節行動後處理表 0x51B19 的呼叫在兩輪都對每個名單角色執行，同一個角色一回合會被呼叫兩次（第 1 輪結束碼非 0 時直接返回，不進第 2 輪）。依據：0001d96c, 0001d97d, 0001d9fc
-- 兩個間接呼叫都推入角色索引 ESI，其中部分候選函式的紀錄（例如 fd2_chapter_02_post_action、fd2_check_battle_end_default_handler、fd2_chapter_event_handler_04__ch1_hawate_berserk）記錄它們不讀這個參數。依據：0001d95b, 0001d96b, 0001d9eb, 0001d9fb
+- 兩個間接呼叫都推入角色索引 ESI，其中部分候選函式的紀錄（例如 fd2_chapter_02_post_action、fd2_check_battle_end_default_handler、fd2_chapter_event_handler_04__ch1_hawat_berserk）記錄它們不讀這個參數。依據：0001d95b, 0001d96b, 0001d9eb, 0001d9fb
 
 ## 只以位址傳出的堆疊實體
 - 無：沒有任何把堆疊位址複製到其他暫存器的指令。依據：0001d8ba-0001da15

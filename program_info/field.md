@@ -369,7 +369,7 @@ ch28/29/30 以同型 state-machine-mutator handler 控制變身序列、final bo
 | 0x01 | `0x342B5` | `fd2_chapter_event_handler_01__ch1_dialog_with_state` | dialog_with_state | ch1 | 1 |
 | 0x02 | `0x3431D` | `fd2_chapter_event_handler_02__ch1_dialog_with_state` | dialog_with_state | ch1 | 1 |
 | 0x03 | `0x34377` | `fd2_chapter_event_handler_03__ch1_dialog_with_state` | dialog_with_state | ch1 | 1 |
-| 0x04 | `0x343E2` | `fd2_chapter_event_handler_04__ch1_hawate_berserk` | dialog_with_state | ch1 | 1 |
+| 0x04 | `0x343E2` | `fd2_chapter_event_handler_04__ch1_hawat_berserk` | dialog_with_state | ch1 | 1 |
 | 0x05 | `0x34D68` | `fd2_chapter_event_handler_05__ch13_thunk` | thunk | ch13 | 1 |
 | 0x06 | `0x34422` | `fd2_chapter_event_handler_06__ch2_reinforcement` | reinforcement_spawner | ch2 | 1 |
 | 0x07 | `0x34D72` | `fd2_chapter_event_handler_07__ch13_dialog_with_state` | dialog_with_state | ch13 | 1 |

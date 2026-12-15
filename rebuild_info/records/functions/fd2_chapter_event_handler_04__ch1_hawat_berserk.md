@@ -1,4 +1,4 @@
-# fd2_chapter_event_handler_04__ch1_hawate_berserk
+# fd2_chapter_event_handler_04__ch1_hawat_berserk
 
 判斷者：agent
 

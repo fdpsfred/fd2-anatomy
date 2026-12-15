@@ -172,7 +172,7 @@ void (*const data_fd2_chapter_event_handler_table[90])(uint32) = {
     fd2_chapter_event_handler_01__ch1_dialog_with_state,
     fd2_chapter_event_handler_02__ch1_dialog_with_state,
     fd2_chapter_event_handler_03__ch1_dialog_with_state,
-    fd2_chapter_event_handler_04__ch1_hawate_berserk,
+    fd2_chapter_event_handler_04__ch1_hawat_berserk,
     fd2_chapter_event_handler_05__ch13_thunk,
     fd2_chapter_event_handler_06__ch2_reinforcement,
     fd2_chapter_event_handler_07__ch13_dialog_with_state,

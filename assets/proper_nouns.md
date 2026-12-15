@@ -17,7 +17,7 @@
 | 0x00 | 索爾 | `SOL` | src: Sol (uitab.c); KB: Lan (assets/characters.md, chapters/chapter_01.md) | 自訂拼寫；沿用 src |
 | 0x01 | 哈諾 | `HANNO` |  | 自訂拼寫 |
 | 0x02 | 鐵諾 | `TINO` |  | 自訂拼寫 |
-| 0x03 | 哈瓦特 | `HAWAT` | src: hawate (fd2_chapter_event_handler_04__ch1_hawate_berserk) | 自訂拼寫 |
+| 0x03 | 哈瓦特 | `HAWAT` |  | 自訂拼寫 |
 | 0x04 | 亞雷斯 | `ARES` |  | 西方原名 |
 | 0x05 | 洛娜 | `LORNA` |  | 西方原名 |
 | 0x06 | 萊汀 | `LAITEN` | src: laiting (fd2_chapter_event_handler_1e__ch9_laiting_defeat) | 自訂拼寫；同名敵方單位見 unit 0x76 |

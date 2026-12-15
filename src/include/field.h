@@ -329,7 +329,7 @@ void fd2_chapter_event_handler_00__ch1_dialog_with_state(uint32 event_arg);
 void fd2_chapter_event_handler_01__ch1_dialog_with_state(uint32 event_arg);
 void fd2_chapter_event_handler_02__ch1_dialog_with_state(uint32 event_arg);
 void fd2_chapter_event_handler_03__ch1_dialog_with_state(uint32 event_arg);
-void fd2_chapter_event_handler_04__ch1_hawate_berserk(uint32 event_arg);
+void fd2_chapter_event_handler_04__ch1_hawat_berserk(uint32 event_arg);
 void fd2_chapter_event_handler_06__ch2_reinforcement(uint32 event_arg);
 void fd2_chapter_event_handler_07__ch13_dialog_with_state(uint32 event_arg);
 void fd2_chapter_event_handler_08__ch13_first_time(uint32 char_idx);

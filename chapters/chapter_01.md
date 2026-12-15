@@ -66,7 +66,7 @@ story 章，intro 主選單提供武器店 / 道具店，另有以隱藏熱鍵�
     是**死亡 kill-drop**（**非** reinforcement 觸發；此欄由 `fd2_init_runtime_char_for_battle` 拷到
     runtime_char `+0x31/+0x32` 作 drop type/value）。哈諾被擊殺時 `fd2_collect_pending_death_drops`
     ＋ `fd2_process_battle_drop_entries` 對 type-2 entry 分派
-    `fd2_chapter_event_handler_04__ch1_hawate_berserk @ 0x343E2`，把哈瓦特（runtime slot 0xD）翻為
+    `fd2_chapter_event_handler_04__ch1_hawat_berserk @ 0x343E2`，把哈瓦特（runtime slot 0xD）翻為
     team 1（脫離玩家操控的自走 NPC）並顯示 entry 1 dialog page 7（哈諾負傷撤退／哈瓦特震怒）。
   - **隱式層（AI fall-through）**：翻成 NPC 後的哈瓦特，其 default attacker AI 因 ai_target 已 dead
     而失準四處攻擊（機制見下方 protective 行為說明），即「暴走」。

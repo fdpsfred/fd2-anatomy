@@ -13,7 +13,7 @@
  * fd2_chapter_event_handler_03__ch1_dialog_with_state @ 0x34377
  *     (0 direct callers; dispatched as idx 0x03 of the per-event
  *      handler table at 0x51B91)
- * fd2_chapter_event_handler_04__ch1_hawate_berserk @ 0x343E2
+ * fd2_chapter_event_handler_04__ch1_hawat_berserk @ 0x343E2
  *     (0 direct callers; dispatched as idx 0x04 of the per-event
  *      handler table at 0x51B91 via the ch1 kill-drop path)
  * fd2_chapter_event_handler_05__ch13_thunk @ 0x34D68
@@ -324,7 +324,7 @@ void fd2_chapter_event_handler_03__ch1_dialog_with_state(uint32 event_arg)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_event_handler_04__ch1_hawate_berserk @ 0x343E2
+ * fd2_chapter_event_handler_04__ch1_hawat_berserk @ 0x343E2
  *   -- Dispatch idx 0x04 of the per-event handler table at 0x51B91.
  *
  * LIVE (ch1) -- reached via the FDFIELD kill-drop path (not a
@@ -349,7 +349,7 @@ void fd2_chapter_event_handler_03__ch1_dialog_with_state(uint32 event_arg)
  * page-7 dialog; reproduced here as the inline call for Layer-2
  * equivalence.
  * ---------------------------------------------------------------- */
-void fd2_chapter_event_handler_04__ch1_hawate_berserk(uint32 event_arg)
+void fd2_chapter_event_handler_04__ch1_hawat_berserk(uint32 event_arg)
 {
     (void)event_arg;
 
