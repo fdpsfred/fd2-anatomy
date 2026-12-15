@@ -10344,111 +10344,75 @@ Sole caller: fd2_execute_ai_item_use @ 0x15055.
 System=event (FIGANI-based per-character pose animation; sole trigger is the long-range branch of fd2_execute_ai_item_use, i.e. the caster spotlight before a long-range item/spell strike).
 
 === 00028a6c [PLATE]
-fd2_play_full_combat_cinematic(uint attacker_idx, uint defender_idx) -> void  [__cdecl]
+fd2_play_full_combat_cinematic @ 0x28A6C  (4 callers)
 
-FULL COMBAT CINEMATIC -- the dramatic 1-on-1 attack/counter close-up shown for major hits
-(boss attacks / climactic moments / event-driven set pieces).
+Full-screen combat close-up of one attack: the attacker's strike and, when
+it lands, the defender's counter-attack. Called for the AI and the player
+physical attacks, by the chapter 25 first-time event and by the ending
+epilogue; the last two run it in scripted mode
+(data_fd2_battle_scripted_cinematic_mode_or_terrain_idx non-zero).
 
-Callers (4 sites):
-  fd2_execute_ai_physical_attack         @ 0x1548E  -- AI's normal physical hit when cinematic gate is open
-  fd2_player_inline_action_menu_dispatch @ 0x18D8C  -- player's attack invocation
-  fd2_chapter_event_handler_37__ch25_first_time @ 0x353DA -- scripted ch25 first-time event
-  fd2_play_game_ending_cinematic         @ 0x2BCE5  -- ending epilogue combat re-enactments
+Params:
+  attacker_idx - runtime_char index of the attacking unit.
+  defender_idx - runtime_char index of the defending unit.
 
-=== Setup ===
+Setup: outside scripted mode free the portrait cache, the graphics work
+area and the battle tile graphics (the last pointer is cleared) to make
+room. Allocate a SCREEN_SIZE backdrop buffer (cleared to 0) and a
+COMPOSITE_AREA_SIZE composite work area.
 
-  __CHK(0x64).
-  When NOT in scripted mode (data_fd2_battle_scripted_cinematic_mode_or_terrain_idx @ 0x540FF == 0),
-  free in-game caches:
-    free(_portrait_sprite_cache   @ [0x53A61])
-    free(_large_game_state_buffer @ [0x53A49])
-    free(_battle_scene_snapshot   @ [0x53A5D]) and NULL it
-  Allocate scratch: malloc(64000) framebuffer-sized work (dst) + malloc(0x1F400) 128K composite work.
+Terrain: the spotlight unit is the attacker when it is on team 0 (enemy),
+otherwise the defender; the other unit is the remaining one. Each side's
+cinematic terrain is the cinematic_terrain of the tile under it, except
+for a unit that is JOB_DRAGON_KNIGHT, RACE_DRAGONKIN or RACE_DEMON and not
+CHAR_DAKSE (a unit that may stand over terrain it does not touch): it takes
+the chapter default data_fd2_chapter_combat_cinematic_mode_per_chapter
+when that byte is non-zero. The other unit's terrain is kept twice: the
+BG.DAT index of the lead-in backdrop and the TAI.DAT index of the
+foreground overlay. When such a unit falls back to the tile because the
+chapter default is 0, only the BG.DAT index takes the tile value; the
+TAI.DAT index stays 0 (0x28BFA-0x28C06). In scripted mode the spotlight
+terrain and the TAI.DAT index are the scripted-mode value instead, and the
+TAI.DAT index is TAI_EMPTY (no overlay) when the attacker is
+CHAR_SAINT_KOLAS or CHAR_ARES_DRAGON_KNIGHT or the defender is
+CHAR_LORNA_DRAGON_KNIGHT.
 
-  Pick "spotlight" runtime char and the "terrain" char (the other one):
-    if attacker.bTeam == 0 (attacker is enemy-team): spotlight = attacker; terrain char = defender
-    else (attacker on player/ally team):             spotlight = defender; terrain char = attacker
-  Derive a terrain BG byte for each: normally the tile attribute (tile_attr[6]) under the char's
-  grid pos, but for immune classes (bClass_id == 0x13 OR bArchetype in {4,5}) with bPortrait != 0x1C,
-  use the per-chapter override array data_fd2_chapter_combat_cinematic_mode_per_chapter[chapter]
-  (DAT_00052363[current_chapter_id]) when that override byte is non-zero -- covers flying / lifted
-  classes whose under-foot tile is wrong.
-  The terrain char keeps TWO distinct values: banner_term (EAX, the non-scripted TAI.DAT banner index)
-  and defender_terrain ([ESP+8], the BG.DAT split-bg index). They stay in lockstep EXCEPT the
-  immune + override==0 sub-case, where banner_term keeps override(0) while defender_terrain reloads to
-  the under-foot tile attribute.
+Resources: the TAI.DAT foreground overlay, the FIGANI.DAT idle sheets of
+both units and the attacker's attack sheet, whose lead_in_scene selects
+the layout; the BG.DAT spotlight backdrop. After fading to black and,
+outside scripted mode, flashing the attacker on the backdrop buffer, the
+defender's attack sheet is loaded when it can counter-attack or in
+scripted mode.
 
-  Scripted-mode forcing: spotlight_terrain and banner_idx are forced to the scripted-mode value, and
-  banner_idx is forced to 3 for the climactic portraits (attacker 0x1A/0x36 or defender 0x37).
+Layout: with lead_in_scene == 0 the spotlight backdrop is drawn to the
+backdrop buffer at row 0x32 and, outside scripted mode, the defender is
+flashed too. Otherwise the other unit's BG.DAT backdrop and the three
+parallax layers BG_SPECIAL_CINEMATIC_LAYER_0..2 are loaded, the two
+backdrops are swapped when the attacker is on team 0, and the split
+backdrop is drawn at row 0x32.
 
-=== Resource loads via fd2_load_dat_resource ===
+Play: outside scripted mode load the SFX banks of the two attack sheets;
+zoom in, then run the attacker's hit cinematic. When it returns non-zero
+and the defender can counter-attack, outside scripted mode, run the
+counter cinematic with the roles swapped. In scripted mode latch the mode
+value to 1 and always run the counter cinematic. The SFX bank pointers are
+only written outside scripted mode and never cleared, so in scripted mode
+the hit cinematics get the values a previous call left (already freed),
+or 0; fd2_play_sfx_with_handle does not use them in scripted mode.
 
-  TAI.DAT[banner_idx]                     -> name-banner sprite (path 0x52393)
-  FIGANI.DAT[defender.portrait*3]         -> defender silhouette (ptr)
-  FIGANI.DAT[attacker.portrait*3]         -> attacker silhouette (ptr_00)
-  FIGANI.DAT[attacker.portrait*3 + 1]     -> attacker animation byte stream (ptr_01)
-  BG.DAT[spotlight_terrain]               -> spotlight terrain backdrop (path 0x52381)
+Without lead-in and outside scripted mode, the last frame is redrawn: the
+backdrop, the foreground overlay at (0xA4, 0x9D) and frame 0 of both idle
+sheets are composed in the work area and its left SCREEN_WIDTH columns
+copied to the screen.
 
-  split_screen_flag (local_2C / uVar3) = byte +1 of the ATTACKER animation FIGANI (ptr_01), NOT a
-  separate resource. When non-zero the defender is counter/split-capable: load
-    BG.DAT[defender_terrain]              -> "B" split background (data_..._split_bg_b_buf_ptr @ 0x54103)
-    BG.DAT[0/1/2]                         -> 3 parallax sub-layers (data_..._special_cinematic_bg_layers @ 0x5410B/0F/13)
-  and, for an enemy-team attacker, swap the spotlight (0x54107) and "B" split (0x54103) buffers.
-
-  Defender's counter-blow animation FIGANI is loaded CONDITIONALLY (only when counter-capable or in
-  scripted mode):
-    FIGANI.DAT[defender.portrait*3 + 1]  -> defender animation byte stream (pDef_anim_figani; may stay 0)
-
-  When NOT scripted:
-    data_fd2_audio_figani_sfx_bank_buf_ptr @ [0x54117]          = fd2_load_figani_sfx_bank(attacker_figani)
-    data_fd2_audio_figani_sfx_bank_defender_buf_ptr @ [0x5411B] = fd2_load_figani_sfx_bank(defender_figani)
-
-=== Sequence ===
-
-  fd2_play_palette_fade_to_black()
-  (non-scripted) fd2_flash_char_hit_sprite(dst, attacker_idx)   // attacker silhouette flash
-  can_counter = fd2_check_can_counter_attack(attacker_idx, defender_idx)  // also gates the defender FIGANI load above
-  fd2_play_char_intro_zoom_anim(attacker_idx, split_screen_flag, ...)     // zoom-in close-up
-  rc = fd2_execute_combat_hit_cinematic(attacker, defender, attacker_figani, ...)  // attacker hit anim
-  If rc != 0 AND fd2_check_can_counter_attack == 1 AND scripted_mode == 0:
-    fd2_execute_combat_hit_cinematic(defender, attacker, defender_figani, ...)     // counter, swapped roles
-  If scripted_mode != 0:
-    latch scripted_mode = 1, then run the swapped counter cinematic for the guided/scripted sequence.
-
-=== Cleanup ===
-
-  Free all FIGANI / BG / banner / scratch buffers (split-bg "B" + 3 sub-layers freed only when
-  split_screen_flag != 0).
-  When NOT scripted, reload in-game state caches:
-    _large_game_state_buffer = malloc(0x25680)
-    _battle_scene_snapshot   = fd2_load_dat_resource(FDSHAP.DAT, current, _tile_event_data_table[0] * 2)
-    fd2_restore_portrait_cache_from_tmp()
-    fd2_wait_n_bios_ticks(6)
-    fd2_play_palette_fade_to_black(); memset(0xA0000, 0, 64000); fd2_composite_battle_frame(1)
-    fd2_play_sfx_with_handle(attacker_sfx_bank, -1, 1)   // stop SFX
-    free both SFX banks when non-NULL
-    fd2_play_palette_fade_in()
-
-=== Globals touched ===
-
-[0x52363]  immune_class_terrain_override_table  Per-chapter override byte for flying/lifted classes.
-[0x53A45]  runtime_char_array                    Reads attacker/defender + spotlight.
-[0x53A49]  _large_game_state_buffer              Freed at start (non-scripted), reallocated 0x25680 at end.
-[0x53A5D]  _battle_scene_snapshot                Freed at start (non-scripted), reloaded from FDSHAP.DAT at end.
-[0x53A61]  _portrait_sprite_cache                Freed at start (non-scripted), restored at end.
-[0x53A55]  _tile_event_data_table                Read [0] for FDSHAP.DAT reload index.
-[0x54103]  combat_cinematic_split_bg_b_buf_ptr   "B" split background (split path only).
-[0x54107]  combat_cinematic_spotlight_bg_buf_ptr Spotlight terrain backdrop; swapped with 0x54103 for enemy-team attacker in split path.
-[0x5410B/0F/13] special_cinematic_bg_layers[3]   3 parallax sub-layers (split path only).
-[0x54117]  audio_figani_sfx_bank_buf_ptr         Attacker FIGANI-extracted SFX handle bank.
-[0x5411B]  audio_figani_sfx_bank_defender_buf_ptr Defender FIGANI-extracted SFX handle bank (counter pose).
-[0x540FF]  scripted_cinematic_mode_or_terrain_idx  Non-zero in the scripted-cinematic path: forces the
-           spotlight terrain + banner, gates whether the normal counter-attack runs vs. the forced scripted
-           counter, then is latched to 1. Set by the ch25 scripted event and the game-ending cinematic; also
-           READ by the audio system (fd2_play_sfx_with_handle, fd2_play_sfx_sample_from_bank).
-
-System=battle (full 1-on-1 attack/counter cinematic; boss-fight / climactic-moment trigger;
-resource-heavy: 2 FIGANI char sets + multi-layer BG split if counter-capable).
+Cleanup: free the buffers and the loaded resources. With lead_in_scene
+non-zero the split backdrop and the three layers are freed but the
+defender's attack sheet is not: the original leaks it (0x29011-0x2904E).
+Outside scripted mode reallocate the work area, reload the chapter's
+battle tile graphics from FDSHAP.DAT, restore the portrait cache, wait 6
+BIOS ticks, fade to black, clear the screen, recomposite the battle frame
+without the palette cycle, stop the FIGANI SFX, free both SFX banks and
+fade in.
 
 === 00029117 [PLATE]
 fd2_restore_portrait_cache_from_tmp @ 0x29117

@@ -2200,32 +2200,27 @@
     var Stack[-0x2e]:1 | /byte | tile_attr_byte
     var Stack[-0x34]:6 | /byte[6] | tile_attr_word
 00028a6c | 0x6ab | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_full_combat_cinematic(uint attacker_idx, uint defender_idx)
-    var EAX:4 | /uint | pBg_64k
-    var EAX:4 | /uint | pWorkbuf_128k
-    var EAX:4 | /uint | pSpotlight_char
-    var EAX:4 | /uint | tmp_or_swap
-    var EAX:4 | /uint | figani_idx_or_x3
-    var EAX:4 | /uint | memset_ret
-    var EBX:4 | /uint | pDefender
-    var EBX:4 | /uint | pTerrain_char
-    var ECX:4 | /uint | tmp_ecx
-    var EDX:4 | /uint | terrain_or_local_2c
-    var EDX:4 | /uint | tmp_edx
-    var EDX:4 | /uint | tmp_edx_2
-    var HASH:27f6d5a2b86:4 | /uint | pAttacker
-    var HASH:3f65d373dc:4 | /uint | pBg_a_saved
-    var Stack[-0x14]:4 | /uint | pTai_layer
-    var Stack[-0x18]:4 | /uint | pAtt_idle_figani
-    var Stack[-0x1c]:4 | /uint | pDef_idle_figani
-    var Stack[-0x20]:4 | /uint | pDef_anim_figani
-    var Stack[-0x24]:4 | /uint | pAtt_anim_figani
+    var EAX:4 | /uint | defender_form
+    var EAX:4 | /uint | attacker_form
+    var EAX:4 | /void * | backdrop
+    var EAX:4 | /void * | workbuf
+    var EAX:4 | /fd2/common/runtime_char * | p_spotlight
+    var EAX:4 | /uint | foreground_idx
+    var EAX:4 | /ushort * | foreground
+    var EAX:4 | /fd2/anim/anim_sheet * | defender_idle_sheet
+    var EAX:4 | /fd2/anim/anim_sheet * | attacker_idle_sheet
+    var EAX:4 | /fd2/anim/anim_sheet * | attacker_attack_sheet
+    var EAX:4 | /undefined4 | lead_in_scene
+    var EAX:4 | /int | can_counter
+    var EAX:4 | /undefined4 | hit_result
+    var EBX:4 | /fd2/common/runtime_char * | p_defender
+    var EBX:4 | /fd2/common/runtime_char * | p_other
+    var HASH:27f6d5a2b86:4 | /fd2/common/runtime_char * | p_attacker
+    var HASH:3f0fe5fc64:4 | /uchar * | swap_tmp
+    var Stack[-0x20]:4 | /fd2/anim/anim_sheet * | defender_attack_sheet
     var Stack[-0x28]:4 | /uint | spotlight_terrain
-    var Stack[-0x2c]:4 | /uint | second_figani_byte
-    var Stack[-0x30]:4 | /uint | defender_portrait
-    var Stack[-0x34]:4 | /uint | attacker_portrait
-    var Stack[-0x38]:4 | /uint | defender_terrain
-    var Stack[-0x3a]:1 | /byte | tile_attr_byte
-    var Stack[-0x40]:6 | /byte[6] | tile_attr_buf
+    var Stack[-0x38]:4 | /uint | other_terrain
+    var Stack[-0x40]:8 | /fd2/battle/tile_info | tile
 00029117 | 0x4d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_restore_portrait_cache_from_tmp(void)
     var EAX:4 | /void * | fp
     var EAX:4 | /uint | cache_buf
