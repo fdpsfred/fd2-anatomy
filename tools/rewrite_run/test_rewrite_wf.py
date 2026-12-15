@@ -90,6 +90,8 @@ class Dry(unittest.TestCase):
             self.assertIn("不另外載入 Monitor", pr)
             self.assertIn("workspace/rewrite_run/handoff.md（整份重寫）", pr)
             self.assertIn("表格之外不能有其他文字", pr)
+            # a spelling changed in src/ is changed in the body of the data record too, not only in its table
+            self.assertIn("內文（「## 設計」「## 型別、長度、邊界與依據」等節）陳述成員在那個位址的舊寫法", pr)
             # a first rewriter has no note to read
             self.assertNotIn("前一位改寫者的交接筆記", pr)
 
@@ -354,6 +356,16 @@ class Dry(unittest.TestCase):
         self.assertEqual(o["calls"]["rewrite:u1"], 2)
         self.assertEqual(o["calls"]["align:u1"], 2)
         self.assertEqual(o["aligned"], 3)
+
+    def test_reviewer_names_only_header_identifiers_in_the_spellings_it_orders(self):
+        # rollcall's check 4 takes only identifiers of the headers in a classify target: a request
+        # that orders `sizeof(<local array>)` sends its unit into a roll call that cannot pass
+        o = run_wf(data(2), {"plan": "x", "concurrency": 2, "milestone": 0, "dry": {"request": ["u1"]}})["r"]
+        p = [pr for lb, pr in o["prompts"] if lb.startswith("審核請求 ")]
+        self.assertTrue(p)
+        for pr in p:
+            self.assertIn("反引號內的識別字只能是 src/ 的 header 中有的名稱", pr)
+            self.assertIn("不指定 `sizeof(<區域陣列>)`", pr)
 
     def test_reviewer_looks_for_every_statement_of_an_overturned_meaning(self):
         # An overturned meaning is also written where nothing calls or uses the name: in the headers and

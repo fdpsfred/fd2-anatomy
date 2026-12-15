@@ -4,7 +4,7 @@
 
 1. 刪除三個全域，都是 `const uint8[20]`：`data_fd2_chapter_ending_credit_roll_top_portrait_id_table`（0x525DC）、`data_fd2_chapter_ending_credit_roll_bottom_portrait_id_table`（0x525F0）、`data_fd2_chapter_ending_credit_roll_scripted_outcome_table`（0x52604）。內容改成 `fd2_play_game_ending_cinematic`（`src/anim/aniend.c`）中帶初值的區域陣列 `uint8 top_form[20]`、`bottom_form[20]`、`duel_mode[20]`，初值與現在的全域逐 byte 相同。單位 worktree 的 commit 3312cbe1 已這樣寫，函式不再引用這三個全域。
    - 刪除 `src/include/anim.h` 第 412-415 行：註解「game-clear credit-roll per-duel tables」與三行 extern。
-   - 刪除 `src/table/chtab2.c` 第 231-286 行的三段區塊註解與定義，原位置留一段短註解：`/* 0x525DC-0x5261F (60 bytes) is the initial value of fd2_play_game_ending_cinematic's local arrays top_form, bottom_form and duel_mode. */`
+   - 刪除 `src/table/chtab2.c` 第 231-286 行的三段區塊註解與定義，原位置留一段短註解：`/* 0x525DC-0x52617 (60 bytes) is the initial value of fd2_play_game_ending_cinematic's local arrays top_form, bottom_form and duel_mode. */`
    - Ghidra 標籤是否保留由審核者決定（建議比照第 35 則保留，處置改「對應」）。
 2. 紀錄同步修改：`data/object2_00052539.md` 的張數（18／26 → 15／29，宣告方式 7／26 → 4／29）、全域型別表、Ghidra 標籤表、「交出的事項」給第 36 張那則；`classify/fd2_play_game_ending_cinematic.tsv` 的 M:0002bd24:R、M:0002bd34:R、M:0002bd42:R 與 I:0002c313:1；`data/rest_anim_aniend.md` 第 110、148、210 行的 `sizeof` 寫法。
 
@@ -71,7 +71,7 @@
 1. src/：
    - `src/anim/aniend.c`：維持 3312cbe1 的三個區域陣列與初值，迴圈上限 `(int)sizeof(top_form)`。`chtab2.c` 三段區塊註解中仍成立而標頭或陣列旁還沒有的內容（大於等於 0x4C 的編號放到敵方、duel_mode 寫進 `data_fd2_battle_scripted_cinematic_mode_or_terrain_idx` 後呼叫 `fd2_play_full_combat_cinematic`）依 asm 確認後移到標頭或陣列旁。
    - 刪除 `src/include/anim.h` 第 412-415 行（註解「game-clear credit-roll per-duel tables, 20 bytes each」與三行 extern），連同多出的空行。
-   - 刪除 `src/table/chtab2.c` 第 231-286 行的三段定義與區塊註解，原位置留一段短註解：`/* 0x525DC-0x5261F (60 bytes) is the initial value of fd2_play_game_ending_cinematic's local arrays top_form, bottom_form and duel_mode. */`
+   - 刪除 `src/table/chtab2.c` 第 231-286 行的三段定義與區塊註解，原位置留一段短註解：`/* 0x525DC-0x52617 (60 bytes) is the initial value of fd2_play_game_ending_cinematic's local arrays top_form, bottom_form and duel_mode. */`
 2. `rebuild_info/records/data/object2_00052539.md`：
    - 開頭（審核時第 10 行）「18 張是 src/ 的全域，26 張在 src/ 是區域陣列的初值」改成 15／29，列舉加上「`fd2_play_game_ending_cinematic` 的三張片尾名單表（0x525DC～0x52604，請求第 36 則）」。
    - 設計第 1 部分的表中「0x525DC、0x525F0、0x52604 | 結局名單的三張表」一列（審核時第 29 行）的表名改成「`fd2_play_game_ending_cinematic` 的區域陣列 `top_form`、`bottom_form`、`duel_mode` 的初值（請求第 36 則）」，其餘欄不變。
