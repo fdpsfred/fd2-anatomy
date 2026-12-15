@@ -2544,19 +2544,25 @@
     var EBX:4 | /int | last_shift_row
     var EBX:4 | /int | last_fill_row
     var ESI:4 | /int | step
-0002e341 | 0x377 | __cdecl | USER_DEFINED | 0x0 | - | - | undefined4 __cdecl fd2_run_chapter_intro_menu_main(uint param_1)
-    var EAX:4 | /uint | chapter_meta
-    var EAX:4 | /uint | panel_sheet
+0002e341 | 0x377 | __cdecl | USER_DEFINED | 0x0 | - | - | uint __cdecl fd2_run_chapter_intro_menu_main(uint pose_bitmap)
+    var EAX:4 | /uint | metadata_entry
+    var EAX:4 | /uint | sprite_atlas
     var EAX:4 | /uint | tmp_or_idx
     var EAX:4 | /uint | dialog_ret
-    var EDI:4 | /uint | iter_or_pose
-    var EDX:4 | /uint | delta_y_pre
-    var ESI:4 | /uint | table_off_or_addr
-    var ESI:4 | /uint | dialog_id_or_off
-    var Stack[-0x14]:1 | /byte | chapter_meta_byte
-    var Stack[-0x18]:1 | /byte | result_byte
+    var EAX:4 | /undefined4 | input_result
+    var EAX:4 | /undefined4 | shop_item_count
+    var EBX:4 | /undefined4 | frame
+    var ECX:4 | /undefined4 | pose_index
+    var EDI:4 | /uint | confirmed_option
+    var EDX:4 | /uint | pose_x_delta
+    var ESI:4 | /uint | scratch
+    var ESI:4 | /undefined4 | money_panel_sprite
+    var ESI:4 | /uint | greeting_text_id
+    var HASH:5f2f5e8a82:1 | /undefined1 | category
+    var Stack[-0x14]:1 | /byte | chapter_category
+    var Stack[-0x18]:1 | /byte | select_result
     var Stack[-0x1c]:4 | /uint | return_code
-    var Stack[-0x28]:12 | /byte[12] | party_roster
+    var Stack[-0x28]:12 | /byte[12] | shop_item_ids
 0002e6b8 | 0x217 | __cdecl | USER_DEFINED | 0x0 | - | - | menu_select_result __cdecl fd2_party_roster_single_select_loop(void)
     var EAX:4 | /int | scancode
     var EBX:4 | /int | frame_iter

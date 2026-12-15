@@ -11990,103 +11990,50 @@ sites) when the menu cursor moves above the first visible list row:
   fd2_promote_member_select_loop @ 0x3130A
 
 === 0002e341 [PLATE]
-fd2_run_chapter_intro_menu_main(uint pose_bitmap) -> uint  [__cdecl]
+fd2_run_chapter_intro_menu_main @ 0x2E341  (1 caller:
+  fd2_chapter_transition_with_intro @ 0x2D093)
 
-Generic CHAPTER INTRO menu — the BG-image + dialog selection screen between chapters
-(shop / equip / sell / give-item plus continue-to-next-chapter). Default chapter intro
-menu used for chapter states 3, 5, and "others" (state 0 -> typeB, state 4 -> typeC,
-state 2 -> no intro menu).
+Shop screen of the town: the facility in data_fd2_ui_town_menu_cursor
+picks the FDOTHER.DAT sprite set (TOWN_MENU_ITEM_SHOP and
+TOWN_MENU_MYSTERY_SHOP have their own, every other value uses
+FDOTHER_SHOP_MENU_ATLAS), the speaker portrait and, for
+TOWN_MENU_WEAPON_SHOP, the greeting pages. pose_bitmap is the 320x200
+town picture the caller composed; it is only read here (the caller frees
+it).
 
-Sole caller: fd2_chapter_transition_with_intro @ 0x2D093.
+Setup: read the category of the current chapter's
+chapter_intro_metadata_entry (it selects the row of the pose tables used
+on exit), load the sprite set into
+data_fd2_ui_menu_screen_sprite_atlas_buf_ptr, draw its full-screen
+background (sprite 0), fade in, wait 200 ms and open the speaker
+portrait. The money panel (sprite 1) and the party gold are drawn both on
+the screen and into the slide-out background snapshot
+(data_fd2_ui_slide_bg_snapshot_buf_ptr), so the panel stays when
+fd2_close_intro_dialog_with_slide_out restores the screen from the
+snapshot. Then the greeting page is shown.
 
-Returns: 1 if chapter_transition_state was 0 (start-game flag), 0 otherwise.
+Menu loop: each pass puts the cursor back on the last confirmed option,
+opens the dialog, runs fd2_chapter_intro_menu_input_loop and closes the
+dialog. The current chapter's shop item ids are loaded into a local
+buffer on every pass, confirmed or not, and their count goes to
+data_fd2_ui_menu_list_item_count. On confirm the chosen option runs
+(buy gets the item ids), then the portrait and the "anything else" page
+come back. Esc ends the loop.
 
-=== Setup ===
+Exit: redraw the background over the dialog, wait 200 ms, fade to black,
+then 11 frames (frame 10 down to 0) zoom the screen out of the town
+picture: the picture's point at the pose-table position of this facility
+moves towards the screen centre while the scale step grows from
+SCALED_BLIT_FP_PIXEL - 90 to 1:1, and the palette darkening steps down
+from 40 to 0. Each frame is composed in data_fd2_graphics_work_area_ptr
+and copied to the screen. Finally the sprite set is freed.
 
-  chapter_meta_byte = *fd2_get_chapter_intro_metadata_entry(current_chapter_id)  // category
+Returns 1 when data_fd2_ui_town_menu_cursor is TOWN_MENU_TAVERN, else 0
+(0x2E69E).
 
-  // Pick chapter intro BG image idx by chapter_transition_state @ [0x5412B]:
-  state == 3:  fdother_idx = 0x1D
-  state == 5:  fdother_idx = 0x3F
-  else:        fdother_idx = 0x0C
-
-  chapter_intro_sprite_atlas @ [0x54147] = fd2_load_dat_resource("FDOTHER.DAT", current, fdother_idx)
-  Blit + fade-in to 0xA0000 (chapter intro splash image).
-  fd2_load_chapter_portrait(chapter_speaker_portrait_table @ [0x52659][chapter_transition_state])
-
-  // Money panel + decimal render in two places (live + shadow):
-  fd2_dialog_sprite_blit_normal(0xA76C5, money panel sprite, 0x140)
-  fd2_render_decimal_number_to_buffer(0xA7BD0, 0x140, party_total_gold @ [0x53BF3], 0x1F, 8)
-  (same blit + render into render_workspace_b @ [0x53C5F] + 0x76C5 / 0x7BD0 for shadow restore)
-
-  // Greeting dialog scene:
-  greeting_idx = (current_chapter_id == 1) ? 0x1F5 : 0x1B8
-  fd2_display_dialog_scene(_all_game_text, greeting_idx, 0xA94CC, 0x140, 0xCD, 0x4C, 0x4A, 0x13, 1)
-  fd2_paint_portrait_to_dialog_area(0)
-
-  saved_cursor @ [0x5414B] = 0;  saved_scroll @ [0x5414F] = 0   // reset shop cursor persistence
-
-=== Main menu loop ===
-
-  do:
-    current_menu_cursor_idx @ [0x53C57] = stored_cursor          // restore prior position
-    fd2_animate_tutorial_dialog_intro_or_outro(0)                  // open animation
-    sel = fd2_chapter_intro_menu_input_loop()                       // 4-way commit/cancel
-    if (sel & 0xff) == 1:  stored_cursor = current_menu_cursor_idx  // save only on commit
-    fd2_animate_tutorial_dialog_intro_or_outro(1)                   // close animation
-    roster_count = fd2_load_chapter_party_roster(party_roster[12])  // refresh chars-available
-    menu_visible_item_count @ [0x5413F] = roster_count & 0xff
-    fd2_close_intro_dialog_with_slide_out()
-
-    if (sel & 0xff) == 1 (commit):
-      Dispatch by current_menu_cursor_idx:
-        0: fd2_run_buy_item_menu(roster_count & 0xff, party_roster)  // buy
-        1: fd2_run_sell_item_menu()                                  // sell
-        2: fd2_run_equip_member_menu()                               // equip
-        else: fd2_run_give_item_menu()                               // give
-      Re-show greeting after each return:
-        fd2_load_chapter_portrait(speaker_portrait_table[chapter_transition_state])
-        greeting_idx = (current_chapter_id == 1) ? 0x1F7 : 0x1B8     // 0x1F7 here (post-purchase)
-        fd2_display_dialog_scene(..., greeting_idx, ...)
-        fd2_paint_portrait_to_dialog_area(0)
-
-  while ((sel & 0xff) == 1)        // loops on commit; cancel (-1) exits
-
-=== Exit sequence ===
-
-  Blit final BG image, delay, fade to black.
-  11-frame chapter intro pose-out animation (iVar5 = 10 down to 0):
-    table_off = chapter_transition_state + chapter_meta_byte * 6
-    fd2_blit_scaled_chapter_pose(
-        ((pose_y_row_table[table_off]    - 0x96) * iVar5 / 10) * 0x80 + 0x5000,
-        ((pose_x_column_table[table_off] - 100)  * iVar5 / 10) * 0x80 + 0x3200,
-        pose_bitmap, iVar5 * -9 + 0x80)
-    memmove(0xA0000, _large_game_state_buffer @ [0x53A49], 64000)   // commit per frame
-    fd2_set_vga_palette_range(0, 0xFF, iVar5 << 2)                  // brightness ramp
-  free(chapter_intro_sprite_atlas); chapter_intro_sprite_atlas = NULL
-  (pose_bitmap is owned and freed by the caller; this fn only reads it.)
-
-  return (chapter_transition_state == 0) ? 1 : 0
-
-Tail-jumps into the shared stack-cleanup epilogue @ 0x2D9F6 (frame layout identical to
-fd2_wait_input_with_chapter_dialog_blink); functionally a plain `return return_code`.
-
-=== Globals touched ===
-
-[0x5412B]  chapter_transition_state          Selects FDOTHER idx, portrait, roster layout, return flag.
-[0x53C03]  current_chapter_id                 Chooses chapter-1 greeting vs default.
-[0x53C57]  current_menu_cursor_idx             4-way menu cursor (saved/restored across loops).
-[0x5414B]  saved_cursor / [0x5414F] saved_scroll   Shop sub-menu cursor persistence (reset here).
-[0x5413F]  menu_visible_item_count             Set to live roster count each iteration.
-[0x53BF3]  party_total_gold                    Rendered as 8-digit decimal.
-[0x54147]  chapter_intro_sprite_atlas          Loaded fresh per intro screen, freed on exit.
-[0x53C5F]  render_workspace_b                  Shadow backup of money panel.
-[0x52659]  chapter_speaker_portrait_table       Per-chapter-state speaker portrait id (byte[6]).
-[0x53A49]  _large_game_state_buffer            Per-frame pose composite source.
-[0x52635]  pose_y_row_table / [0x52647] pose_x_column_table   Pose scale tables (byte[18]).
-
-System=ui_menu (chapter intro shop-style menu — buy/sell/equip/give + continue; default of 3
-chapter-intro-menu variants — typeB and typeC handle state 0 / 4).
+The original ends with JMP 0x2D9F6 into the epilogue of
+fd2_wait_input_with_chapter_dialog_blink, whose frame has the same size;
+here it is a plain return.
 
 === 0002e6b8 [PLATE]
 fd2_party_roster_single_select_loop @ 0x2E6B8
