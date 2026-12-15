@@ -2354,6 +2354,7 @@ enum facing {
 | M:0002803d:R | runtime_char.pos_y |  |
 | M:00028042:R | runtime_char.pos_x |  |
 | M:000280e0:R | runtime_char.form_id |  |
+| I:000285c5:0 | STATUS_SLOT_COUNT - STATUS_POISON |  |
 | I:000285c9:1 | offsetof(runtime_char, status_turns[STATUS_POISON]) |  |
 | I:00028654:0 | offsetof(runtime_char, status_turns[STATUS_POISON]) |  |
 | I:00028676:0 | offsetof(runtime_char, status_turns[STATUS_SILENCE]) |  |

@@ -186,7 +186,7 @@ S:000285ac:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目標角
 M:000285b0:R	array_elem	第 4 個參數指向的目標索引 byte 陣列中第 EBX 項（目標的 `runtime_char` 索引）	000285a8,000285b0,000285d5-000285da	agent	EBX 從 0 遞增到目標數；讀出的索引乘 0x50 取目標紀錄	
 I:000285b6:1	stride_part	`RUNTIME_CHAR_SIZE` 0x50 的乘法分解：SHL 2 把索引乘 4，再加回索引得 5 倍	000285b4-000285b9	agent	0x285B9 ADD EDX,ESI 得 5×索引	
 I:000285bb:1	stride_part	`RUNTIME_CHAR_SIZE` 0x50 的乘法分解：SHL 4 把 5 倍再乘 16 得 0x50 倍	000285bb,000285c3	agent	加到陣列起點得目標紀錄	
-I:000285c5:0	plain_value	memset 的長度 3：目標 `runtime_char` +0x25～+0x27 的三個狀態 byte	000285c5,000285cd	agent	長度 3 不是 src/ 任何陣列或結構的長度（三個 byte 是 `status_turns`[3..5]）	
+I:000285c5:0	named_const	`STATUS_SLOT_COUNT - STATUS_POISON`	000285c5,000285cd	agent	memset 的長度 3：從 0x285C9 的 +0x25（`status_turns[STATUS_POISON]`）清到 `status_turns` 的結尾 +0x27，即毒、麻痺、封咒三項	
 I:000285c7:0	plain_value	memset 的填入值 0	000285c7,000285cd	agent	狀態 byte 清成 0（解除）	
 I:000285c9:1	field_offset	`offsetof(runtime_char, status_turns[STATUS_POISON])`	000285be-000285cd	agent	加到目標紀錄指標上成為 memset 的目的位址，連續清除 +0x25 毒、+0x26 `status_turns`[4]、+0x27 封咒三個狀態 【中性寫法】`runtime_char` +0x25 的欄位位移（`status_turns`[3]，毒），memset 的起點	
 S:000285d6:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標數	000285d6,000285da	agent	ESP 為入口 −0x48，+0x54 得 +0xC；目標迴圈的有號上限	

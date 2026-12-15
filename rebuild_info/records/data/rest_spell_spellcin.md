@@ -57,7 +57,7 @@
   - `i < (int)EARTHQUAKE_SLOW_SHAKE_FRAME_COUNT`（0x2166F `JGE`）；`i % (int)EARTHQUAKE_TREMOR_CYCLE`（0x21763 `IDIV`，有號取餘）。
   - `i < (int)SPECIAL_ATTACK_FIGANI_SLOT_COUNT`（0x277B3 `JL`）。
   - `(int)brightness < (int)VGA_DAC_LEVEL_COUNT`（0x24748 `JL`）。
-  - `(int32)uVar3 < (int)PALETTE_BLEND_FULL + 1`（0x2854E `JLE`）。
+  - `frame <= PALETTE_BLEND_FULL`（0x2854E `JLE`；`frame` 是 int）。
   - `enum aoe_scatter_anim` 有負值成員 −10；`sprite_x < (int)AOE_SCATTER_SPRITE_X_END`、`sprite_y < (int)AOE_SCATTER_SPRITE_Y_END`（0x21CD1、0x21CE1 `JGE`）與 `new_y < AOE_SCATTER_RESCATTER_Y`（0x21D85 `JGE`）都是有號比較。
 - `(rng3 % AOE_SCATTER_RISE_SPEED_COUNT) + 1`：`rng3` 是 uint32，常數 8 不論有號與否都轉成無號後取餘，與現在的字面 8 相同的運算式型別。
 - 指派與加法不涉及號性：`WARP_OUT_COLLAPSE_LAST_FRAME` 指派給 int、`SPECIAL_ATTACK_DAMAGE_STEPS_*` 指派給 uint8 `max_hits`（0x27C77、0x27C81 `MOV byte ptr`）、`RLE_PALETTE_OP_PASSTHROUGH`（−1）與 `HIT_FLASH_SILHOUETTE_COLOR` 指派給 uint32 `palette_color_or_neg1`（0xFFFFFFFF、0x21 的 `MOV dword ptr`）、`PALETTE_BLEND_FULL` 加在 `strobe_iter * -4` 上、`6 * WORK_AREA_PITCH` 等加減在 uint32 位址上、`sizeof(tile_sheet_header)` 加在 uint32 上。
@@ -208,7 +208,7 @@ Ghidra 的五個 enum 由 `ghidra_apply.py` 依 header 建在 `/fd2/spell`；都
 | local:fd2_execute_special_attack_skill:palette_color_or_neg1 | 0x21 | 1 | HIT_FLASH_SILHOUETTE_COLOR | 00027cf9-00027d0a, 00027dd9 | 撞擊畫格把目標畫成色盤索引 0x21 的剪影，沿用 rest_anim_anicine 的常數 |
 | local:fd2_execute_summon_spell_cast:strobe_iter | 0x1 | 1 | 0x1 | 000283a5-000283b2 | 取閃爍計數的奇偶，在最後兩張精靈之間交替，保留字面 |
 | local:fd2_execute_summon_spell_cast:strobe_iter | 0x28 | 1 | PALETTE_BLEND_FULL | 00028404-00028413 | 混合程度 = PALETTE_BLEND_FULL − 計數 × 4 |
-| local:fd2_execute_summon_spell_cast:uVar3 | 0x28 | 1 | PALETTE_BLEND_FULL | 00028515, 0002854a-0002854e | 混合程度從 0 走到 PALETTE_BLEND_FULL（含）；src/ 寫成 < (int)PALETTE_BLEND_FULL + 1 |
+| local:fd2_execute_summon_spell_cast:uVar3 | 0x28 | 1 | PALETTE_BLEND_FULL | 00028515, 0002854a-0002854e | 混合程度從 0 走到 PALETTE_BLEND_FULL（含）；src/ 照原版的 CMP 0x28／JLE 寫成 <= PALETTE_BLEND_FULL |
 | m:stack[] | 0xbe | 1 | AOE_SCATTER_SPRITE_Y_END | 00021cd3-00021ce1 | 散布精靈 y 的繪製上界（不含）；有號比較，寫 (int) 轉型 |
 | m:stack[] | 0x136 | 1 | AOE_SCATTER_SPRITE_X_END | 00021cc2-00021cd1 | 散布精靈 x 的繪製上界（不含）；有號比較，寫 (int) 轉型 |
 
@@ -251,4 +251,4 @@ Ghidra 的五個 enum 由 `ghidra_apply.py` 依 header 建在 `/fd2/spell`；都
 | I:00027d76:1 | RLE_PALETTE_OP_PASSTHROUGH | fd2_step_figani_pose_animation 的 palette_op 初值與每個子畫格後的恢復值：原色 |
 | I:000283aa:1 | 0x1 | 取閃爍計數的奇偶，在最後兩張精靈之間交替，保留字面 |
 | I:00028404:1 | PALETTE_BLEND_FULL | 混合程度 = PALETTE_BLEND_FULL − 計數 × 4 |
-| I:0002854b:1 | PALETTE_BLEND_FULL | 混合程度從 0 走到 PALETTE_BLEND_FULL（含）；src/ 寫成 < (int)PALETTE_BLEND_FULL + 1 |
+| I:0002854b:1 | PALETTE_BLEND_FULL | 混合程度從 0 走到 PALETTE_BLEND_FULL（含）；src/ 照原版的 CMP 0x28／JLE 寫成 <= PALETTE_BLEND_FULL |
