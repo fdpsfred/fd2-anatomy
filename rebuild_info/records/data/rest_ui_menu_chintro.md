@@ -77,7 +77,7 @@ enum church_option {
 **5. 名單格子的幾何：沿用 ui_menu.h 的 `MENU_GRID_COLUMNS`、`MENU_GRID_VISIBLE_CELLS`、`MENU_PORTRAIT_ROW_VISIBLE_CELLS`（object2_00053f42）。**
    - `fd2_party_roster_single_select_loop` 的格子每列 2 格：↑ 在 0x2E84C `CMP [0x53c57],0x2`／`JL` 第一列不動，0x2E86B 游標減 2；↓ 在 0x2E879-0x2E887 `人數 − 2 ≤ 游標`（有號 JLE）時不動，0x2E89B 加 2。四筆都寫 `MENU_GRID_COLUMNS`；比較寫成 `> (int)MENU_GRID_COLUMNS - 1` 與 `(int)人數 - (int)MENU_GRID_COLUMNS`（值與原本的 `> 1`、`- 2` 相同）。
    - 0x2E7D3-0x2E7DC `游標 − 捲動位移`、`CMP EAX,0x6`／`JL`，不跳時捲動位移加 2：一頁 6 格，寫 `> (int)MENU_GRID_VISIBLE_CELLS - 1`（object2_00053f42 交來的寫法）。
-   - `fd2_party_roster_class_select_loop` 0x2E9F7-0x2EA00 `CMP EAX,0x3`／`JL`，不跳時捲動位移加 1：一頁 3 列，讀鍵模式是 2（0x2E9BC，`MENU_PANEL_PORTRAIT_ROW`），寫 `> (int)MENU_PORTRAIT_ROW_VISIBLE_CELLS - 1`。
+   - `fd2_party_roster_class_select_loop` 0x2E9F7-0x2EA00 `CMP EAX,0x3`／`JL`，不跳時捲動位移加 1：一頁 3 列，讀鍵模式是 2（0x2E9BC，`MENU_PANEL_PORTRAIT_ROW`），寫 `游標 − 捲動位移 >= MENU_PORTRAIT_ROW_VISIBLE_CELLS`：兩個全域都是 `int32`，比較本來就是有號，常數照原版是 3（0x2E9FD `CMP EAX,0x3`），寫成 `> 常數 - 1` 時比較的是 2。
 
 **6. 面板滑入的列：沿用 dialog.h 的 `DIALOG_FRAME_BOTTOM_ROW`、`DIALOG_SLIDE_ROWS_PER_FRAME`。** 兩個名單迴圈開框時 0x2E76E／0x2E995 畫格 EBX = 5，0x2E781／0x2E9A8 `IMUL EAX,EBX,0xd`、0x2E784／0x2E9AB `ADD EAX,0x70` 推成 0x1974C `fd2_slide_panel_down_step` 的第 1 個參數（面板頂列），EBX 遞減到 0（0x2E790-0x2E793、0x2E9B7-0x2E9BA）；面板先畫在合成緩衝區的第 0x70 列（0x2E74C `ADD EAX,0x8c05`）。0x70 是下方對話框列帶的頂列，0xD 是每格移動的列數，與 rest_dialog_dialog 為 `fd2_close_intro_dialog_with_slide_out`（0x2D339-0x2D33C 的 `IMUL 0xd`／`ADD 0x70`）訂的寫法相同，寫 `frame_iter * DIALOG_SLIDE_ROWS_PER_FRAME + DIALOG_FRAME_BOTTOM_ROW`。0xD 兩筆（I:0002e781:2、I:0002e9a8:2）是 plain_value，因 src/ 改寫而認領。畫格初值 5 不是 `DIALOG_SLIDE_OUT_FRAME_END`（滑出是 1～5，滑入是 5～0），保留字面。
 
@@ -89,8 +89,8 @@ enum church_option {
 - `enum facility_option_count`、`enum shop_option`、`enum tavern_option`、`enum church_option`：新 enum，值 0～4，沒有負值成員；沒有欄位、全域、參數或回傳以它們註明（`data_fd2_ui_menu_cursor_idx` 是多個選單共用的 `int32`，註解已說明它的值依選單而定），Ghidra 新建時取放得下的最小大小（1 byte）。游標比較 0x2E50D、0x2E533、0x2FD77、0x2FDA0、0x30895、0x308B4、0x308C4 都是 `JZ`／`JNZ`，不必轉型；0x2D823 是有號 `JLE`，寫 `data_fd2_ui_menu_cursor_idx > FACILITY_OPTION_COUNT - 1`（全域是 `int32`，不必轉型）；0x2D7FA 是指定 `= FACILITY_OPTION_COUNT - 1`，值 3。
 - `SCANCODE_*`：等值比較（`JZ`／`JNZ`），號性不影響指令。
 - `DIALOG_PROMPT_CANCELLED`：`typewriter_ret != DIALOG_PROMPT_CANCELLED` 是等值比較（0x2FE03 `CMP EBX,-0x1`／`JZ`）。
-- `MENU_GRID_COLUMNS` 等：0x2E84C `JL`、0x2E887 `JLE`、0x2E7DC `JL`、0x2EA00 `JL` 是有號比較，src/ 的運算元都轉 `(int)`，常數的 `(int)` 不影響指令（`src_conventions.md`「enum 常數在兩種用法要寫成 `(int)常數`」）：`(int)data_fd2_ui_menu_cursor_idx > (int)MENU_GRID_COLUMNS - 1`、`(int)data_fd2_ui_menu_cursor_idx < (int)data_fd2_shared_menu_party_member_count - (int)MENU_GRID_COLUMNS`、`> (int)MENU_GRID_VISIBLE_CELLS - 1`、`> (int)MENU_PORTRAIT_ROW_VISIBLE_CELLS - 1`。0x2E86B `SUB`、0x2E89B `ADD` 是指定，`int32 ± 常數` 存回 int32。
-- `DIALOG_FRAME_BOTTOM_ROW`、`DIALOG_SLIDE_ROWS_PER_FRAME`：`frame_iter` 是 `uint32`，乘加後當 `uint32` 參數傳出，位元與 `* 0xd + 0x70` 相同（0x2E781-0x2E787）。
+- `MENU_GRID_COLUMNS` 等：0x2E84C `JL`、0x2E887 `JLE`、0x2E7DC `JL` 是有號比較，src/ 的運算元都轉 `(int)`，常數的 `(int)` 不影響指令（`src_conventions.md`「enum 常數在兩種用法要寫成 `(int)常數`」）：`(int)data_fd2_ui_menu_cursor_idx > (int)MENU_GRID_COLUMNS - 1`、`(int)data_fd2_ui_menu_cursor_idx < (int)data_fd2_shared_menu_party_member_count - (int)MENU_GRID_COLUMNS`、`> (int)MENU_GRID_VISIBLE_CELLS - 1`。0x2EA00 `JL` 也是有號比較，`int32` 全域相減的差本來就是 `int`，不必轉型，寫成 `>= MENU_PORTRAIT_ROW_VISIBLE_CELLS`（設計第 5 項）。0x2E86B `SUB`、0x2E89B `ADD` 是指定，`int32 ± 常數` 存回 int32。
+- `DIALOG_FRAME_BOTTOM_ROW`、`DIALOG_SLIDE_ROWS_PER_FRAME`：`fd2_party_roster_single_select_loop` 的 `frame_iter` 是 `uint32`、`fd2_party_roster_class_select_loop` 的是 `int`（0x2E9B8-0x2E9BA `TEST EBX,EBX`／`JGE` 有號），乘加後當 `uint32` 參數傳出，位元與 `* 0xd + 0x70` 相同（0x2E781-0x2E787、0x2E9A8-0x2E9AE）。
 - 姿勢座標：`(int)table[table_off] - (int)(SCREEN_HEIGHT / 2)` 是有號相減，其後的 `* iVar5 / 10` 是有號乘除（原版是 0x2E615 IMUL、0x2E61D IDIV），`- 0x96` 不變；`* SCALED_BLIT_FP_PIXEL` 與 `+ (SCREEN_HEIGHT / 2) * SCALED_BLIT_FP_PIXEL` 在有號除法之後，乘 0x80（SHL 7）與加 0x3200 的位元與原本相同（0x2E61F、0x2E622），最後整體轉 `(uint32)`；x 同（0x2E63F、0x2E642）。步長 `iVar5 * -9 + SCALED_BLIT_FP_PIXEL` 以 `uint32` 參數傳出，位元同 0x2E5F2-0x2E5F7。`enum scaled_blit_fixed_point` 最大成員 0xA000，Ghidra 端 2 byte（rest_gfx_blittile 的判斷）；本單位沒有以它註明任何欄位、參數或回傳。
 - 本單位沒有 src/ 全域要決定型別（chintro.c 定義的 0x53C57、0x54147、0x5414B、0x5414F 已由 object2_00053a81 與 object2_00053f42 決定），「## 全域型別」一節省略。ghidra.tsv 沒有項目。
 - FD2.EXE 預期逐 byte 不變：全部是字面值換成同值常數、加註明與註解修正，比較的號性以轉型保持。
@@ -298,7 +298,7 @@ enum scaled_blit_fixed_point {
 | ret:fd2_wait_input_with_chapter_dialog_blink | 0x4b | 2 | SCANCODE_LEFT | 0002d9ef, 0002d7d4, 0002e802 | ← 掃描碼 |
 | ret:fd2_wait_input_with_chapter_dialog_blink | 0x4d | 2 | SCANCODE_RIGHT | 0002d9ef, 0002d806, 0002e79f | → 掃描碼 |
 | ret:fd2_wait_input_with_chapter_dialog_blink | 0x50 | 2 | SCANCODE_DOWN | 0002d9ef, 0002e874, 0002e9c6 | ↓ 掃描碼 |
-| expr:INT_SUB | 0x3 | 1 | MENU_PORTRAIT_ROW_VISIBLE_CELLS | 0002e9f2-0002e9fd, 0002ea00, 0002ea02 | 一頁 3 列，游標離捲動位移達 3 就捲一列；src/ 寫成 > (int)MENU_PORTRAIT_ROW_VISIBLE_CELLS - 1 |
+| expr:INT_SUB | 0x3 | 1 | MENU_PORTRAIT_ROW_VISIBLE_CELLS | 0002e9f2-0002e9fd, 0002ea00, 0002ea02 | 一頁 3 列，游標離捲動位移達 3 就捲一列；src/ 寫成 >= MENU_PORTRAIT_ROW_VISIBLE_CELLS（0x2E9FD CMP EAX,0x3／JL） |
 | expr:INT_SUB | 0x6 | 1 | MENU_GRID_VISIBLE_CELLS | 0002e7ce-0002e7d9, 0002e7dc, 0002e7de | 一頁 6 格，游標離捲動位移達 6 就捲一列；src/ 寫成 > MENU_GRID_VISIBLE_CELLS - 1（游標與捲動位移是 int32，0x2E7DC 的 JL 是有號比較，不必轉型） |
 | local:fd2_chapter_intro_menu_input_loop:result | 0x1 | 1 | MENU_SELECT_CONFIRMED | 0002d842, 0002d853, 0002d85b | 確認鍵的結果 |
 | local:fd2_chapter_intro_menu_input_loop:result | 0xffffffff | 1 | MENU_SELECT_CANCELLED | 0002d84e, 0002d853, 0002d85b | 取消鍵的結果 |
@@ -369,7 +369,7 @@ enum scaled_blit_fixed_point {
 | I:0002e9a8:2 | DIALOG_SLIDE_ROWS_PER_FRAME | 不在候選中（plain_value），因 src/ 改寫而認領：滑入面板每格移動 13 列，同 0x2D339 |
 | I:0002e9ab:1 | DIALOG_FRAME_BOTTOM_ROW | 滑入面板最後停留的頂列，下方對話框列帶的第 0x70 列 |
 | I:0002e9c6:1 | SCANCODE_DOWN | ↓ 掃描碼 |
-| I:0002e9fd:1 | MENU_PORTRAIT_ROW_VISIBLE_CELLS | 一頁 3 列，游標離捲動位移達 3 就捲一列；src/ 寫成 > (int)MENU_PORTRAIT_ROW_VISIBLE_CELLS - 1 |
+| I:0002e9fd:1 | MENU_PORTRAIT_ROW_VISIBLE_CELLS | 一頁 3 列，游標離捲動位移達 3 就捲一列；src/ 寫成 >= MENU_PORTRAIT_ROW_VISIBLE_CELLS（0x2E9FD CMP EAX,0x3／JL） |
 | I:0002ea28:1 | SCANCODE_UP | ↑ 掃描碼 |
 | I:0002ea68:1 | SCANCODE_ENTER | Enter 掃描碼（callee 已把 0xE0、Insert 併入） |
 | I:0002ea6d:1 | SCANCODE_SPACE | 空白鍵掃描碼 |

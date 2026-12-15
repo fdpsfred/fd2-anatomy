@@ -665,61 +665,53 @@ check_top_edge:
  * fd2_party_roster_class_select_loop @ 0x2E8CF  (1 caller:
  *   fd2_run_buy_item_menu @ 0x2F0B0)
  *
- * Class-filtered party-roster select loop with a stat preview. Opens a
- * single-column panel that shows only the chars who can equip a given item,
- * each row previewing the stats they would have if they equipped it, and
- * returns the selection:
- *   returns  1 = user committed (Enter 0x1C / Space 0x39)
- *   returns -1 = user cancelled (Esc 0x01)
- * Called from the buy-item menu's "give the bought item to someone" sub-prompt.
+ * Recipient picker for a piece of equipment bought in a shop. Slides in a
+ * one-column roster panel that lists only the candidate members (those who
+ * can equip the item), each row previewing the AP / DP / hit / evade the
+ * member would have with the item equipped, and lets the player move the
+ * cursor until a confirm or cancel key ends the loop. Returns an
+ * enum menu_select_result: MENU_SELECT_CONFIRMED for Enter or Space,
+ * MENU_SELECT_CANCELLED for Esc; the chosen row is left in
+ * data_fd2_ui_menu_cursor_idx (an index into the candidate array).
  *
- * Three stack args: candidate_count (the number of equip-capable chars),
- * candidate_array_ptr (pointer to the candidate char-id byte array — the
- * caller's eligible_chars[]), and item_id (the shop item id; the renderer's
- * preview path resolves it to an item-effect entry). All three are forwarded
- * positionally to the renderer fd2_render_party_roster_with_item_stat_preview
- * each draw.
+ * candidate_count is the number of candidates, candidate_array_ptr the
+ * address of the caller's candidate byte array (runtime character indices)
+ * and item_id the item being bought. All three are passed unchanged to
+ * fd2_render_party_roster_with_item_stat_preview on every redraw;
+ * candidate_count also bounds the cursor.
  *
- * Setup: allocate render_workspace_a/b/c (3 x 64000); snapshot the live VGA
- * framebuffer (0xA0000) into render_workspace_b, clone it into
- * render_workspace_c; reset scroll-offset and cursor to 0; blit the panel
- * header sprite (atlas entry at atlas[+0x46]) into render_workspace_c + 0x8C05;
- * render the initial roster into render_workspace_c; then a 6-frame slide-down
- * (frame 5..0, panel y = 0x70 + frame*0xD).
+ * Setup: allocates the three shared screen-sized slide buffers
+ * (accumulator, background snapshot, composed target), snapshots the VGA
+ * screen into the background buffer and copies it into the composed
+ * target, resets the scroll offset and cursor to 0, draws the panel frame
+ * (sprite at atlas offset-table entry +0x46) and the first page of the
+ * roster into the composed target, and slides the panel in over six frames
+ * (panel top row DIALOG_FRAME_BOTTOM_ROW + frame * DIALOG_SLIDE_ROWS_PER_FRAME,
+ * frame 5 down to 0).
  *
- * Input loop: poll fd2_wait_input_with_chapter_dialog_blink(2) (mode 2 =
- * stat-preview roster) and dispatch on the scancode. Only Up/Down move (this is
- * a single-column 1-step nav, not the 2-column paged grid of
- * fd2_party_roster_single_select_loop):
- *   0x50 (Down)  if cursor != candidate_count-1: chime; cursor++;
- *                if cursor - scroll_offset > 2: scroll_offset++, scroll up anim;
- *                re-render live to 0xA0000
- *   0x48 (Up)    if cursor != 0: chime; cursor--;
- *                if cursor < scroll_offset: scroll_offset--, scroll down anim;
- *                re-render
- *   0x1C/0x39    commit  (result = 1)
- *   0x01 (Esc)   cancel  (result = -1)
- * The cursor chime is SFX id 0 from the FDOTHER bank. The 3-item viewport
- * scrolls in steps of 1 (finer than the grid's step-of-2 paging). Loops while
- * result == 0.
+ * Input loop (fd2_wait_input_with_chapter_dialog_blink in
+ * MENU_PANEL_PORTRAIT_ROW mode): Down moves the cursor one row unless it is
+ * on the last candidate, Up one row unless it is on the first; each move
+ * plays the cursor sound, scrolls the visible window of
+ * MENU_PORTRAIT_ROW_VISIBLE_CELLS rows by one row (with the shop dialog
+ * scroll animation) when the cursor leaves it, and redraws the roster
+ * straight to the screen. Enter / Space confirm, Esc cancels, every other
+ * key is ignored.
  *
- * int __cdecl, 3 stack args, ESI = result (callee-saved). The __CHK(0x28)
- * stack-probe prologue is compiler-injected and not part of the source. The
- * wait-input function returns a zero-extended byte scancode in EAX, so the
- * full-width scancode compares match the disassembly. The scroll bound tests
- * are signed (JL/JGE), so the unsigned cursor/scroll globals are cast to int.
- * Buffer cleanup is performed by the caller via
- * fd2_close_intro_dialog_with_slide_out @ 0x2D31B (this fn opens; the companion
- * closes — same 3-buffer state shared). Tail-jumps into the shared stack-cleanup
- * epilogue at 0x2D3F8 (MOV EAX,ESI; pop regs; ret); emitted here as a plain
- * return (Watcom regenerates the epilogue).
+ * The function does not free the three buffers: the caller closes the panel
+ * with fd2_close_intro_dialog_with_slide_out, which uses and frees them.
+ * The original ends with JMP 0x2D3F8 into the register-restore tail of
+ * fd2_load_chapter_shop_item_ids (MOV EAX,ESI; POP ...; RET); that shared
+ * tail is the compiler merging identical epilogues, so a plain return is
+ * written here.
  * ---------------------------------------------------------------- */
 int /* enum menu_select_result */ fd2_party_roster_class_select_loop(uint32 candidate_count,
                                        uint32 candidate_array_ptr, uint32 item_id)
 {
     int result;
     int scancode;
-    uint32 frame_iter;
+    int frame_iter;
+    uint32 panel_sprite;
 
     result = MENU_SELECT_PENDING;
     data_fd2_ui_slide_anim_accumulator_buf_ptr = (uint8 *)malloc(SCREEN_SIZE);
@@ -731,16 +723,22 @@ int /* enum menu_select_result */ fd2_party_roster_class_select_loop(uint32 cand
             (void *)data_fd2_ui_slide_bg_snapshot_buf_ptr, SCREEN_SIZE);
     data_fd2_ui_menu_scroll_offset = 0;
     data_fd2_ui_menu_cursor_idx = 0;
+
+    /* Panel frame: the atlas sprite whose byte offset is stored at
+     * atlas + 0x46 (entry 0x10 of the offset table at +6). Kept in a
+     * local: the original computes the sprite address before pushing the
+     * pitch argument (0x2E95A-0x2E967); written inline in the call, the
+     * pitch is pushed first. */
+    panel_sprite = (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr +
+        *(int32 *)(data_fd2_ui_menu_screen_sprite_atlas_buf_ptr + 0x46);
     fd2_dialog_sprite_blit_normal(
         (uint32)data_fd2_ui_slide_composed_target_buf_ptr + PIXEL_ADDR(0, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x70),
-        (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr +
-            *(int32 *)(data_fd2_ui_menu_screen_sprite_atlas_buf_ptr + 0x46),
-        SCREEN_PITCH);
+        panel_sprite, SCREEN_PITCH);
     fd2_render_party_roster_with_item_stat_preview(
         candidate_count, candidate_array_ptr, item_id,
         data_fd2_ui_menu_cursor_idx,
         (uint32)data_fd2_ui_slide_composed_target_buf_ptr);
-    for (frame_iter = 5; (int)frame_iter >= 0; frame_iter--) {
+    for (frame_iter = 5; frame_iter >= 0; frame_iter--) {
         fd2_slide_panel_down_step(frame_iter * DIALOG_SLIDE_ROWS_PER_FRAME + DIALOG_FRAME_BOTTOM_ROW,
                                   (uint32)data_fd2_ui_slide_anim_accumulator_buf_ptr,
                                   (uint32)data_fd2_ui_slide_composed_target_buf_ptr);
@@ -752,14 +750,14 @@ int /* enum menu_select_result */ fd2_party_roster_class_select_loop(uint32 cand
             if (candidate_count - 1 != data_fd2_ui_menu_cursor_idx) {
                 fd2_play_sfx_with_handle(
                     (uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
-                data_fd2_ui_menu_cursor_idx = data_fd2_ui_menu_cursor_idx + 1;
-                if ((int)(data_fd2_ui_menu_cursor_idx -
-                          data_fd2_ui_menu_scroll_offset) > (int)MENU_PORTRAIT_ROW_VISIBLE_CELLS - 1) {
-                    data_fd2_ui_menu_scroll_offset =
-                        data_fd2_ui_menu_scroll_offset + 1;
+                data_fd2_ui_menu_cursor_idx++;
+                if (data_fd2_ui_menu_cursor_idx - data_fd2_ui_menu_scroll_offset
+                        >= MENU_PORTRAIT_ROW_VISIBLE_CELLS) {
+                    data_fd2_ui_menu_scroll_offset++;
                     fd2_animate_scroll_up_in_shop_dialog();
                 }
-LAB_rerender:
+                /* The Up branch jumps here too (0x2EA59, 0x2EA66). */
+redraw_roster:
                 fd2_render_party_roster_with_item_stat_preview(
                     candidate_count, candidate_array_ptr, item_id,
                     data_fd2_ui_menu_cursor_idx, SCREEN_BASE);
@@ -768,14 +766,12 @@ LAB_rerender:
             if (data_fd2_ui_menu_cursor_idx != 0) {
                 fd2_play_sfx_with_handle(
                     (uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CURSOR_MOVE, 1);
-                data_fd2_ui_menu_cursor_idx = data_fd2_ui_menu_cursor_idx - 1;
-                if ((int)data_fd2_ui_menu_cursor_idx <
-                    (int)data_fd2_ui_menu_scroll_offset) {
-                    data_fd2_ui_menu_scroll_offset =
-                        data_fd2_ui_menu_scroll_offset - 1;
+                data_fd2_ui_menu_cursor_idx--;
+                if (data_fd2_ui_menu_cursor_idx < data_fd2_ui_menu_scroll_offset) {
+                    data_fd2_ui_menu_scroll_offset--;
                     fd2_animate_scroll_down_in_shop_dialog();
                 }
-                goto LAB_rerender;
+                goto redraw_roster;
             }
         } else if (scancode == SCANCODE_ENTER || scancode == SCANCODE_SPACE) {
             result = MENU_SELECT_CONFIRMED;
