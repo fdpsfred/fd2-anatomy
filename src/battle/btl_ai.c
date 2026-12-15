@@ -133,93 +133,121 @@ void fd2_enemy_turn_phase_team0(void)
 /* ----------------------------------------------------------------
  * fd2_execute_ai_physical_attack @ 0x1548E
  *
- * Execute the physical attack chosen by the enemy AI, with full
- * sprite animation. Called when the physical option wins the 3-way
- * contest in fd2_attack_action_dispatch, or from the AI dispatcher
- * (ai_class 11) physical fallback. ctx_flag is the caster's team/side
- * context, forwarded to fd2_ai_walk_to_target_tile.
+ * Carry out the physical attack the enemy AI chose for runtime char
+ * attacker_idx, with the full on-map animation. Callers:
+ * fd2_attack_action_dispatch, when the physical option wins (or ties
+ * and the tie-break picks it), and fd2_enemy_turn_action_dispatcher
+ * for AI_CLASS_SCORED_ACTION.
  *
- * Reads the ai_best_physical_* selection globals (target x/y/idx) set
- * by fd2_ai_score_physical_attack. Walks caster to the target tile,
- * faces it, then branches on game_speed_flag:
- *   speed == 0 -> fd2_play_full_combat_cinematic (pre-rendered).
- *   speed != 0 -> fast path: paint HP bars, play the hit with HP
- *                 drain, and -- if the hit landed and the defender
- *                 can counter -- play one retaliation hit back.
- * Then resolves deaths, processes drops (target =
- * ai_best_physical_target_idx) and XP/level-up. Always returns 1.
+ * The target comes from the selection globals that
+ * fd2_ai_score_physical_attack leaves behind:
+ * data_fd2_battle_ai_best_physical_target_x/_y (the tile to walk to)
+ * and data_fd2_battle_ai_best_physical_target_idx (the defender). The
+ * defender index is read from its global at every use, as the
+ * original does (each use is a PUSH dword [0x53C4B]).
+ *
+ * team_selector is forwarded unchanged as the team_selector of
+ * fd2_ai_walk_to_target_tile; nothing else reads it.
+ *
+ * Steps:
+ *   1. pan the cursor to the attacker with no overlay, walk it to the
+ *      target tile, restore the cursor-only overlay, pan the cursor to
+ *      the defender and turn the attacker toward it;
+ *   2. game speed flag set (fast mode): redraw the battle frame, turn
+ *      the defender toward the attacker if it can counter, show the
+ *      speech bubbles, draw the defender's HP bar (and the attacker's
+ *      when the defender can counter) straight onto the VGA screen,
+ *      then play the hit with HP drain. If the defender survived and
+ *      can counter, turn both to face each other, draw both panels and
+ *      play one counter hit back;
+ *      game speed flag clear: play the full combat cinematic instead;
+ *   3. collect the drops of the chars that fell, redraw the frame,
+ *      play the death animations, hand the drops to the defender
+ *      (fd2_process_battle_drop_entries), redraw the frame again and
+ *      give the defender its XP / level-up.
+ *
+ * Always returns 1; neither call site (0x13E39, 0x14F9B) reads it.
  * ---------------------------------------------------------------- */
-int fd2_execute_ai_physical_attack(uint32 caster_idx,
-                                    uint32 ctx_flag)
+int fd2_execute_ai_physical_attack(uint32 attacker_idx,
+                                    uint32 team_selector)
 {
-    uint32 target_idx;
-    uint32 desc;
-    int can_counter;
-    int first_hit;
+    uint32 bubble_pos;
     int n_drops;
     uint8 drops_buf[12];
 
-    target_idx = data_fd2_battle_ai_best_physical_target_idx;
-
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
-    fd2_pan_cursor_to_char(caster_idx);
+    fd2_pan_cursor_to_char(attacker_idx);
     fd2_ai_walk_to_target_tile(
         data_fd2_battle_ai_best_physical_target_x,
         data_fd2_battle_ai_best_physical_target_y,
-        caster_idx, ctx_flag);
+        attacker_idx, team_selector);
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
-    fd2_pan_cursor_to_char(target_idx);
-    fd2_face_char_toward_target(caster_idx, target_idx);
+    fd2_pan_cursor_to_char(data_fd2_battle_ai_best_physical_target_idx);
+    fd2_face_char_toward_target(attacker_idx,
+                                data_fd2_battle_ai_best_physical_target_idx);
 
-    if (data_fd2_ui_game_speed_flag == 0) {
-        fd2_play_full_combat_cinematic(caster_idx, target_idx);
-    } else {
+    /* The fast path comes first: the original falls into it and jumps
+     * to the cinematic only when the flag is clear (0x154FE). */
+    if (data_fd2_ui_game_speed_flag != 0) {
         data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
         fd2_composite_battle_frame(0);
         data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
 
-        can_counter = fd2_check_can_counter_attack(
-            caster_idx, target_idx);
-        if (can_counter == 1)
-            fd2_face_char_toward_target(target_idx, caster_idx);
-
-        desc = fd2_animate_combat_speech_bubbles(
-            caster_idx, target_idx);
-        fd2_render_combatant_hp_bar_proportional(
-            SCREEN_BASE, SCREEN_PITCH, target_idx, desc);
-
         if (fd2_check_can_counter_attack(
-                caster_idx, target_idx) == 1)
+                attacker_idx, data_fd2_battle_ai_best_physical_target_idx) == 1)
+            fd2_face_char_toward_target(
+                data_fd2_battle_ai_best_physical_target_idx, attacker_idx);
+
+        /* bubble_pos points at the {x, y} pairs: the first is the
+         * defender's panel, the next one the attacker's. */
+        bubble_pos = fd2_animate_combat_speech_bubbles(
+            attacker_idx, data_fd2_battle_ai_best_physical_target_idx);
+        fd2_render_combatant_hp_bar_proportional(
+            SCREEN_BASE, SCREEN_PITCH,
+            data_fd2_battle_ai_best_physical_target_idx, bubble_pos);
+        if (fd2_check_can_counter_attack(
+                attacker_idx, data_fd2_battle_ai_best_physical_target_idx) == 1)
             fd2_render_combatant_hp_bar_proportional(
-                SCREEN_BASE, SCREEN_PITCH, caster_idx, desc + sizeof(combat_bubble_pos));
+                SCREEN_BASE, SCREEN_PITCH, attacker_idx,
+                bubble_pos + sizeof(combat_bubble_pos));
 
         fd2_clear_all_chars_facing();
-        first_hit = fd2_animate_combat_hit_with_hp_drain(
-            caster_idx, target_idx, desc);
-
-        if (first_hit != 0 &&
-            fd2_check_can_counter_attack(
-                caster_idx, target_idx) == 1) {
+        /* The hit returns the defender's remaining HP (0 = it died).
+         * The counter needs a surviving defender that can counter; both
+         * tests are always evaluated and combined with a bitwise AND, so
+         * fd2_check_can_counter_attack runs even after a kill, as in the
+         * original (0x155B1-0x155D3). */
+        if ((fd2_animate_combat_hit_with_hp_drain(
+                 attacker_idx, data_fd2_battle_ai_best_physical_target_idx,
+                 bubble_pos) != 0) &
+            (fd2_check_can_counter_attack(
+                 attacker_idx, data_fd2_battle_ai_best_physical_target_idx) == 1)) {
             fd2_face_char_toward_target(
-                caster_idx, target_idx);
+                attacker_idx, data_fd2_battle_ai_best_physical_target_idx);
             fd2_face_char_toward_target(
-                target_idx, caster_idx);
+                data_fd2_battle_ai_best_physical_target_idx, attacker_idx);
             fd2_render_combat_combatant_panels(
-                desc, caster_idx, target_idx);
+                bubble_pos, attacker_idx,
+                data_fd2_battle_ai_best_physical_target_idx);
             fd2_animate_combat_hit_with_hp_drain(
-                target_idx, caster_idx, desc + sizeof(combat_bubble_pos));
+                data_fd2_battle_ai_best_physical_target_idx, attacker_idx,
+                bubble_pos + sizeof(combat_bubble_pos));
         }
+    } else {
+        fd2_play_full_combat_cinematic(
+            attacker_idx, data_fd2_battle_ai_best_physical_target_idx);
     }
 
     fd2_clear_all_chars_facing();
-    n_drops = fd2_collect_pending_death_drops(
-        (uint32)drops_buf);
+    n_drops = fd2_collect_pending_death_drops((uint32)drops_buf);
     fd2_composite_battle_frame(0);
     fd2_play_death_animation_and_mark_dead();
     fd2_process_battle_drop_entries(
-        target_idx, (uint32)n_drops, (uint32)drops_buf);
+        data_fd2_battle_ai_best_physical_target_idx,
+        (uint32)n_drops, (uint32)drops_buf);
     fd2_composite_battle_frame(0);
-    fd2_process_xp_and_level_up_for_char(target_idx);
+    fd2_process_xp_and_level_up_for_char(
+        data_fd2_battle_ai_best_physical_target_idx);
     return 1;
 }
 
