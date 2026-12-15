@@ -431,79 +431,59 @@ void fd2_run_buy_item_menu(uint32 shop_item_count, uint8 *shop_item_id_array)
 /* ----------------------------------------------------------------
  * fd2_run_sell_item_menu @ 0x2F642  (1 caller: fd2_run_chapter_intro_menu_main)
  *
- * Top-level loop for the SELL branch of the chapter-intro shop menu. The mirror
- * of fd2_run_buy_item_menu: it picks the seller char FIRST, builds that char's
- * inventory list, then runs the item grid; on a commit it sells the chosen item
- * at 75% of its base price (price * 3 / 4). Esc on the seller roster exits.
+ * The SELL option of a town shop. Unlike fd2_run_buy_item_menu it picks the
+ * seller first, lists that character's items, and sells the chosen one for
+ * 3/4 of its price. Esc on the seller roster leaves the menu.
  *
  * Per iteration:
- *   1. data_fd2_ui_menu_visible_item_count = party_member_count, then
- *      fd2_party_roster_single_select_loop() picks the seller. -1 (Esc) returns.
- *   2. Build the seller's inventory id list: for slot 0..7, skip slots whose
- *      flag byte (inventory_slots[slot*2]) has bit 0x80 set (empty); otherwise
- *      append the item id (inventory_slots[slot*2+1]) to a local 8-byte list.
- *   3. If the list is empty, show the "nothing to sell" reject dialog (second
- *      table) and loop back to the seller roster.
- *   4. Otherwise reset cursor/scroll, open the sell-mode item panel (sell_mode=1
- *      shows 75% price), and run the shop input loop (sell_mode=1). -1 (Esc)
- *      loops back to the seller roster.
- *   5. On commit, read the chosen slot's item id via
- *      fd2_get_inventory_slot_item_id(seller, cursor), set the portrait param
- *      (item_id + 0xB5), and compute the sale price = item_entry->price * 3 / 4
- *      (signed >>2) into data_fd2_dialog_last_action_value_param.
- *   6. Show the "sell?" yes/no confirm dialog (first table); cancel / "no"
- *      (cursor == 1) loops back. On "yes": transaction feedback, a money-gain
- *      animation of the sale price, remove the slot, and recompute combat stats.
+ *   1. Show the whole party (data_fd2_ui_menu_list_item_count = party size) and
+ *      let fd2_party_roster_single_select_loop pick the seller; the seller is
+ *      the roster cursor data_fd2_ui_menu_cursor_idx.
+ *   2. Collect the item ids of the seller's non-empty inventory slots (slot flag
+ *      without SLOT_EMPTY) into a local list, in slot order.
+ *   3. Empty list: the shopkeeper says the seller has nothing to sell (the
+ *      seller's name is the dialog parameter, form_id + 1), then back to 1.
+ *   4. Open the item list in sell mode (sell_mode_flag 1: prices shown at 3/4)
+ *      with the cursor and scroll reset; Esc goes back to 1.
+ *   5. The chosen list index is used directly as the inventory slot index
+ *      (for reading the item id and for the removal); the two agree while the
+ *      occupied slots are packed at the front, which
+ *      fd2_remove_inventory_slot_at keeps by closing the gap. Its item
+ *      name (GAME_TEXT_ITEM_NAME_BASE + item id) and sale price price * 3 / 4
+ *      become the dialog parameters of the "sell for <price>?" prompt.
+ *   6. Cancel or DIALOG_CHOICE_NO goes back to 1. Otherwise play the
+ *      transaction feedback, add the price to the party gold, remove the item
+ *      from the slot and recompute the seller's combat stats.
  *
- * Per-shop-tier dialog text ids come from two short[6] tables indexed by
- * data_fd2_chapter_intro_menu_cursor_state (the shop variant, 0..5), snapshotted
- * up front into local arrays (matching the binary's MOVSD block copies):
- *   sell_for   (0x5272A) -> "what would you sell?" confirm
- *   no_items   (0x52736) -> "you have nothing to sell" reject
- *
- * Price is the 16-bit field item_entry->price (same field the buy sibling
- * reads); fd2_get_item_effect_entry returns the item-effect pointer.
- *
- * The binary's __CHK(0x54) stack-probe prologue is compiler-injected and not
- * part of the source, so it is omitted (as in the sibling shop functions). The
- * decompiler's frame_pad[4036] / in_stack_00000000 are __CHK artifacts and not
- * real locals.
- *
- * EAX-bug notes (each "CALL then use return" point checked against asm):
- *   - fd2_party_roster_single_select_loop returns the full int selection
- *     (-1 cancel), captured as int (no byte narrowing). The seller index is
- *     then read from data_fd2_ui_menu_cursor_idx.
- *   - fd2_get_inventory_slot_item_id returns a clean zero-extended byte (its
- *     tail is MOVZX EAX,[..]; RET), so item_id + 0xB5 and the price word
- *     both use the byte value unambiguously.
- *   - fd2_shop_menu_input_loop returns the full int (-1 cancel / 1 commit).
- *   - fd2_dialog_yes_no_prompt_loop returns the yes/no choice (-1 / else);
- *     the actual yes/no is then read from data_fd2_ui_menu_cursor_idx (== 1 is
- *     "no").
- *
- * The sale price is a plain signed integer (price*3)>>2 (asm SHL/SUB then SAR),
- * which floors toward zero for the always-non-negative price*3.
+ * The two dialog page tables are indexed by the town menu option
+ * data_fd2_ui_town_menu_cursor (the current shop). Both are copied whole to
+ * the stack at entry (three MOVSD each, 0x2F659 and 0x2F665) and only the
+ * copies are read; the struct assignment gives that copy, memcpy would call
+ * the library function.
  * ---------------------------------------------------------------- */
 void fd2_run_sell_item_menu(void)
 {
-    int16   sell_for_table[6];
-    int16   no_items_table[6];
-    uint8   char_inventory[8];
+    /* One page per enum town_menu_option, like the two tables copied in. */
+    struct shop_text_pages { int16 page[6]; };
+    struct shop_text_pages sell_for_pages;
+    struct shop_text_pages nothing_to_sell_pages;
+    uint8   char_inventory[INVENTORY_SLOT_COUNT];
     const item_effect *item_entry;
+    const runtime_char *seller_char;
+    const inventory_slot *slot;
     uint32  seller;
     uint32  slot_idx;
-    uint8   item_id;
+    int     item_id;
     int     select_result;
     uint32  inv_count;
     int     slot_iter;
     int     menu_result;
     int     confirm_choice;
 
-    memcpy(sell_for_table, data_fd2_dialog_shop_sell_for_dialog_text_id_table,
-           sizeof(sell_for_table));
-    memcpy(no_items_table,
-           data_fd2_dialog_shop_sell_nothing_to_sell_text_id_table,
-           sizeof(no_items_table));
+    sell_for_pages = *(const struct shop_text_pages *)
+        data_fd2_dialog_shop_sell_for_dialog_text_id_table;
+    nothing_to_sell_pages = *(const struct shop_text_pages *)
+        data_fd2_dialog_shop_sell_nothing_to_sell_text_id_table;
 
     for (;;) {
         data_fd2_ui_menu_list_item_count =
@@ -514,16 +494,22 @@ void fd2_run_sell_item_menu(void)
             return;
         }
         seller = data_fd2_ui_menu_cursor_idx;
+        seller_char = &data_fd2_battle_runtime_char_array_ptr[seller];
 
         inv_count = 0;
         for (slot_iter = 0; slot_iter < (int)INVENTORY_SLOT_COUNT; slot_iter++) {
-            if ((data_fd2_battle_runtime_char_array_ptr[seller]
-                     .inventory[slot_iter].flags & SLOT_EMPTY) == 0) {
-                char_inventory[inv_count] =
-                    data_fd2_battle_runtime_char_array_ptr[seller]
-                        .inventory[slot_iter].item_id;
-                inv_count++;
+            /* The record pointer is computed once before the loop (0x2F741)
+             * and the slot address as slot * 2, + record, + 0xA
+             * (0x2F673-0x2F678); indexing data_fd2_battle_runtime_char_
+             * array_ptr[seller].inventory[slot_iter] in the loop instead
+             * reloads the array pointer and multiplies on every slot. */
+            slot = (const inventory_slot *)(slot_iter * (int)sizeof(inventory_slot)
+                + (const uint8 *)seller_char + offsetof(runtime_char, inventory));
+            if (slot->flags & (int)SLOT_EMPTY) {
+                continue;
             }
+            char_inventory[inv_count] = slot->item_id;
+            inv_count++;
         }
 
         if (inv_count == 0) {
@@ -533,7 +519,7 @@ void fd2_run_sell_item_menu(void)
                 data_fd2_chapter_intro_menu_speaker_portrait_id_table[
                     data_fd2_ui_town_menu_cursor]);
             fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
-                no_items_table[data_fd2_ui_town_menu_cursor],
+                nothing_to_sell_pages.page[data_fd2_ui_town_menu_cursor],
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
                 SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
             fd2_paint_portrait_to_dialog_area(0);
@@ -560,13 +546,13 @@ void fd2_run_sell_item_menu(void)
         data_fd2_dialog_last_action_text_id_param = item_id + (int)GAME_TEXT_ITEM_NAME_BASE;
         item_entry = fd2_get_item_effect_entry(item_id);
         data_fd2_dialog_last_action_value_param =
-            (uint32)((int)((uint32)item_entry->price * 3) >> 2);
+            item_entry->price * 3 / 4;
 
         fd2_dialog_open_speaker_portrait(
             data_fd2_chapter_intro_menu_speaker_portrait_id_table[
                 data_fd2_ui_town_menu_cursor]);
         fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
-            sell_for_table[data_fd2_ui_town_menu_cursor],
+            sell_for_pages.page[data_fd2_ui_town_menu_cursor],
             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
             SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         fd2_paint_portrait_to_dialog_area(0);
