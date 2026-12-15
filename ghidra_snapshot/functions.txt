@@ -2370,13 +2370,27 @@
     var EDX:4 | /byte * | sfx_bank
     var Stack[-0x10]:6 | /byte[6] | fdother_index
 0002bce5 | 0x6b6 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_game_ending_cinematic(void)
-    var Stack[-0x14]:4 | /uint | var_14
-    var Stack[-0x18]:4 | /uint | var_18
-    var Stack[-0x1c]:4 | /uint | var_1c
-    var Stack[-0x20]:4 | /uint | var_20
-    var Stack[-0x24]:4 | /uint | var_24
-    var Stack[-0x28]:4 | /uint | var_28
-    var Stack[-0x50]:4 | /uint | var_50
+    var EAX:4 | /undefined4 | composite
+    var EAX:4 | /undefined4 | title_frame
+    var EAX:4 | /undefined4 | sheet_or_credit_sprites
+    var EAX:4 | /undefined4 | picture
+    var EAX:4 | /undefined4 | credit_palette
+    var EBX:4 | /undefined4 | i_or_portrait
+    var ECX:4 | /undefined4 | i_or_count
+    var EDI:4 | /undefined4 | top_copy_dst
+    var EDI:4 | /undefined4 | copy_dst
+    var ESI:4 | /undefined4 | copy_src
+    var HASH:3f1b771f9c:4 | /undefined4 | page
+    var HASH:3fff387b0d:4 | /undefined4 | saved_palette
+    var Stack[-0x14]:4 | /uint | leftward_x
+    var Stack[-0x18]:4 | /uint | rightward_x
+    var Stack[-0x1c]:4 | /uint | title_frame_slot
+    var Stack[-0x20]:4 | /uint | credit_sprites_slot
+    var Stack[-0x24]:4 | /uint | credit_palette_slot
+    var Stack[-0x28]:4 | /uint | frame_phase_slot
+    var Stack[-0x3c]:20 | /byte[20] | top_form
+    var Stack[-0x50]:20 | /byte[20] | bottom_form
+    var Stack[-0x64]:20 | /byte[20] | duel_mode
 0002c39b | 0x6a | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_show_portrait_dialog_with_input(uint portrait_id, uint page_idx)
 0002c405 | 0x5e7 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_final_chapter_30_ending(void)
     var BL:1 | /undefined1 | slot
