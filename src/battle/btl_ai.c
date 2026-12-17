@@ -9,42 +9,45 @@
 /* ----------------------------------------------------------------
  * fd2_npc_turn_phase_team1 @ 0x1D80B
  *
- * AI turn loop for team 1 (NPC allies that act on their own, e.g.
- * kingdom soldiers in joint missions). Called as "Phase C" of the
- * full turn cycle, between the player turn and the enemy turn.
+ * The NPC phase of a battle turn: every computer-controlled ally
+ * (TEAM_NPC, e.g. kingdom soldiers in joint missions) takes its AI
+ * action. fd2_run_full_turn_cycle calls it after the player phase
+ * and before the enemy phase.
  *
- * Iterates runtime chars [0 .. party_member_count). Skips a char
- * unless: bTeam(+6)==1, (bFlags(+5) & 0x81)==0 (not dead 0x01 /
- * not acted-this-turn 0x80), and paralysis flag(+0x26)==0. Eligible
- * chars run through fd2_enemy_turn_action_dispatcher(i, 1).
+ * Walks the whole runtime char array, all teams, in index order.
+ * A char acts through fd2_enemy_turn_action_dispatcher(i, TEAM_NPC)
+ * only when its team is TEAM_NPC, neither CHARFLAG_DEAD nor
+ * CHARFLAG_ACTED is set, and status_turns[STATUS_PARALYSIS] is 0.
  *
- * After each char (whether it acted or not):
- *   - if a post-action consequence index was set (!=0xFF), invoke
- *     the consequence handler from the table (counter-attack /
- *     death / status proc);
- *   - always run the per-chapter post-action handler for the
- *     current chapter (scripted-event probe);
- *   - break the loop if the chapter event / battle-end code became
- *     non-zero.
+ * For every index, whether that char acted or not:
+ *   - data_fd2_battle_cursor_overlay_mode is set to
+ *     CURSOR_OVERLAY_NONE and the keyboard buffer is flushed;
+ *   - data_fd2_chapter_pending_event_handler_idx is reset to
+ *     CHAPTER_EVENT_HANDLER_NONE before the action; if the action
+ *     left an index there, that entry of
+ *     data_fd2_chapter_event_handler_table runs with the char index;
+ *   - the current chapter's entry of
+ *     data_fd2_chapter_post_action_handler_table runs with the char
+ *     index;
+ *   - the walk stops once data_fd2_battle_end_code is not 0.
  *
- * anim_phase is forced to 0 before the loop and again each
- * iteration, and the keyboard buffer is flushed each iteration.
+ * The cursor overlay mode is also cleared once before the loop, so it
+ * is CURSOR_OVERLAY_NONE on return even when the array is empty.
  * ---------------------------------------------------------------- */
 void fd2_npc_turn_phase_team1(void)
 {
     int i;
-    uint8 *pChar;
+    runtime_char *ch;
 
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     for (i = 0; i < (int)data_fd2_battle_runtime_char_count; i++) {
         data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
         fd2_clear_keyboard_buffer();
-        pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-              + i * RUNTIME_CHAR_SIZE;
+        ch = &data_fd2_battle_runtime_char_array_ptr[i];
         data_fd2_chapter_pending_event_handler_idx = CHAPTER_EVENT_HANDLER_NONE;
-        if (pChar[6] == TEAM_NPC &&
-            (pChar[5] & (CHARFLAG_DEAD | CHARFLAG_ACTED)) == 0 &&
-            pChar[0x26] == 0) {
+        if (ch->team == TEAM_NPC &&
+            (ch->flags & (CHARFLAG_DEAD | CHARFLAG_ACTED)) == 0 &&
+            ch->status_turns[STATUS_PARALYSIS] == 0) {
             fd2_enemy_turn_action_dispatcher(i, TEAM_NPC);
         }
         if (data_fd2_chapter_pending_event_handler_idx != CHAPTER_EVENT_HANDLER_NONE) {
@@ -53,7 +56,9 @@ void fd2_npc_turn_phase_team1(void)
         }
         data_fd2_chapter_post_action_handler_table
             [data_fd2_chapter_current_chapter_id](i);
-        if (data_fd2_battle_end_code != 0) break;
+        if (data_fd2_battle_end_code != 0) {
+            break;
+        }
     }
 }
 
