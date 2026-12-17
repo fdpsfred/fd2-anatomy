@@ -1857,54 +1857,51 @@ returns 1, including a three-way tie where no action is executed.
 team is only passed through to every scorer and executor.
 
 === 00015055 [PLATE]
-fd2_execute_ai_item_use(caster_idx, ctx_flag) -> 0
+fd2_execute_ai_item_use @ 0x15055
 
-AI-dispatched item-use execution (invoked by fd2_attack_action_dispatch when
-ai_score_item_use wins the 3-way contest).
+Carries out the item use that fd2_ai_score_item_use chose for an AI
+unit (fd2_attack_action_dispatch calls it when the item score wins):
+the item in inventory slot data_fd2_battle_ai_best_item_slot, aimed
+at tile (data_fd2_battle_ai_best_item_target_x,
+data_fd2_battle_ai_best_item_target_y).
 
-Reads AI item-selection globals:
-  ai_best_item_slot     @ 0x53C3F (selected inventory slot index)
-  ai_best_item_target_x @ 0x53C37
-  ai_best_item_target_y @ 0x53C3B
+caster_idx: runtime_char index of the unit using the item.
+team: the team of the acting side (enum team), passed through from
+    fd2_attack_action_dispatch; only whether it is TEAM_ENEMY
+    matters. The item's target_side is a team filter seen from a
+    player user, so for TEAM_ENEMY it is inverted
+    (TEAM_FILTER_ENEMY becomes TEAM_FILTER_NOT_ENEMY, any other
+    value TEAM_FILTER_ENEMY); otherwise it is used as stored. The
+    filter is used only by the area-range path.
 
-Flow:
-  1. item_id = fd2_get_inventory_slot_item_id(caster, ai_best_item_slot);
-     active_item_id @ 0x53C57 = item_id.
-  2. item_effect = fd2_get_item_effect_entry(item_id);
-     range_class = item_effect[0x10]; small_aoe = item_effect[0x11].
-  3. tmp_u: if ctx_flag==0 -> small_aoe==0 ? 1 : 0; else tmp_u = small_aoe.
-  4. fd2_pan_cursor_to_char(caster) -- pan camera.
-  5. If range_class < 0x10 (short-range melee/touch):
-       n_targets = fd2_compute_aoe_targets(C37, C3B, target_idxs, item_effect[0x12], 0, tmp_u)
-     Else (long-range projectile):
-       n_targets = fd2_scan_chars_along_line_with_team_filter(C37, C3B, target_idxs,
-                       caster.bPos_x, caster.bPos_y, range_class - 0x10, 0)
-  6. fd2_obfuscate_battle_tile_map + delay 200ms.
-     battle_anim_phase = item_effect[0x12] + 2.
-  7. Animation branch:
-       short-range: fd2_pan_cursor_to_tile_animated(C37, C3B) -- tile flash.
-       long-range:  fd2_face_char_toward_target(caster, target0) + composite_battle_frame(1)
-                    + 2 wait_n_bios_ticks + fd2_play_figani_char_intro_animation(caster)
-                    + fd2_play_rising_pre_cast_effect(caster, 0x50, -4) + delay 200ms
-                    + palette fade-out loop (0x40..0 via fd2_set_vga_palette_range_with_add(0,0xff,i))
-                    + interpolate target tile from caster (cursor_world_x/y) by range_class-0x10 ratio
-                    + clamp to [0, map_width/height-1]
-                    + tile-anim sub-counter reset, pan_cursor_to_tile_animated to new tile
-                    + 8-frame burst loop (battle_tile_map_compose_state_b = 1..8 each compositing)
-                    + obfuscate_tile_map + 2 waits + pan_cursor_to_char(target0).
-  8. fd2_apply_use_effect_dispatch(caster, ai_best_item_slot, n_targets, target_idxs)
-     -- apply item effect (heal/damage/status) via 17-branch effect-code jump table.
-  9. fd2_clear_all_chars_facing; pending_xp_credit @ 0x53EC8 = 0.
+The item id is also stored in data_fd2_ui_menu_cursor_idx.
 
-Caller: fd2_attack_action_dispatch (item branch).
-Note: fd2 function takes only (caster_idx, ctx_flag) -- the score/raw_damage/physical_target
-that fd2_attack_action_dispatch pushes for the spell/item path are not actually consumed by
-this executor (item executor uses its own C37/C3B/C3F slots).
+Two paths, chosen by the item's cast_range (a range code):
+- Below RANGE_CODE_STRAIGHT_BASE: the targets are gathered by
+  fd2_compute_aoe_targets around the aim tile, and the cursor pans
+  there with the area overlay shown.
+- RANGE_CODE_STRAIGHT_BASE and above: the targets are the units that
+  fd2_scan_chars_along_line_with_team_filter finds on the
+  (cast_range - RANGE_CODE_STRAIGHT_BASE) tiles from the caster
+  toward the aim tile, always with the scan's filter value 0 (units
+  not on TEAM_ENEMY). The caster turns toward the first target, its
+  FIGANI intro and the rising pre-cast effect play, and the palette
+  is brightened from VGA_DAC_LEVEL_COUNT down to 0. The aim tile is
+  then pushed out from the cursor tile by the step count
+  (cursor + steps * (aim - cursor) on each axis) and clamped to the
+  map, both globals are overwritten with the result, the cursor pans
+  there, 8 tile-map animation frames play and the cursor goes to the
+  first target.
+  The first target is read from target_idxs[0] without checking the
+  target count, as the original does (0x15168, 0x152D8): with no
+  target it is an unwritten byte of the frame.
+  n_targets is still in EDI when fd2_play_figani_char_intro_animation
+  is called (0x1511C, 0x15195).
 
-Epilogue note: the teardown at +0x2b4 (0x15309: ADD ESP,0x24; POP EBP/EDI/ESI/EBX; RET) is a
-Watcom tail-merged epilogue. fd2_display_dialog_scene (JMP @0x164e3) and
-fd2_draw_spell_selection_list (Jcc @0x1cfa8) branch into it only to share the identical return
-sequence; they are NOT callers or an alternate entry of the item-use logic.
+Both paths end in fd2_apply_use_effect_dispatch with the gathered
+targets, then clear every unit's facing and
+data_fd2_battle_pending_xp_credit, and return 0 (0x15307); both
+callers ignore it.
 
 === 00015311 [PLATE]
 fd2_execute_ai_offensive_spell @ 0x15311

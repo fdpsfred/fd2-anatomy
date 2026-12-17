@@ -520,16 +520,18 @@
     var EDX:4 | /int | ap_minus_dp
     var HASH:1bfe682ba86:1 | /byte | spell_dmg_le_phys
     var Stack[-0x14]:4 | /undefined4 | ap_minus_dp_spill
-00015055 | 0x2bc | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_execute_ai_item_use(int param_1, int param_2)
+00015055 | 0x2bc | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_execute_ai_item_use(uint caster_idx, uint team)
     var AL:1 | /byte | item_id
-    var EAX:4 | /uint | item_effect
+    var EAX:4 | /uint | item
     var EAX:4 | /uint | tmp_p
+    var EAX:4 | /undefined4 | n_targets
     var EAX:4 | /uint | p_targets
-    var EBX:4 | /uint | tmp_u
-    var EBX:4 | /uint | fade_iter_or_xy
-    var EBX:4 | /uint | burst_iter
-    var EDI:4 | /uint | rt_caster
-    var Stack[-0x14]:1 | /byte | range_class
+    var EBX:4 | /uint | team_filter
+    var EBX:4 | /uint | brighten
+    var EBX:4 | /uint | burst_frame
+    var EDI:4 | /uint | caster
+    var HASH:5f1e7b664d:1 | /undefined1 | range_code_reg
+    var Stack[-0x14]:1 | /byte | range_code
     var Stack[-0x34]:32 | /byte[32] | target_idxs
 00015311 | 0x17d | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_execute_ai_offensive_spell(uint caster_idx, uint team)
     var EAX:4 | /fd2/table/spell_effect * | pSpell
