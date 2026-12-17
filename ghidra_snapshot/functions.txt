@@ -512,13 +512,14 @@
     var Stack[-0x24]:4 | /int | best_skew
     var register:00000001:3 | /undefined3 | first_steps_high
     var register:00000001:3 | /undefined3 | long_path_high
-00014ef0 | 0x165 | __cdecl | USER_DEFINED | 0x0 | - | - | undefined4 __cdecl fd2_attack_action_dispatch(uint param_1, uint param_2)
-    var BL:1 | /byte | tie_break_flag
+00014ef0 | 0x165 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_attack_action_dispatch(uint char_idx, uint team)
+    var BL:1 | /byte | prefer_physical
     var EAX:4 | /uint | frame_or_score_ret
-    var EAX:4 | /uint | tmp_phys_score_or_spell
+    var EAX:4 | /fd2/table/spell_effect * | spell
     var ECX:4 | /uint | phys_target_idx
-    var EDX:4 | /uint | shared_raw_damage
+    var EDX:4 | /int | ap_minus_dp
     var HASH:1bfe682ba86:1 | /byte | spell_dmg_le_phys
+    var Stack[-0x14]:4 | /undefined4 | ap_minus_dp_spill
 00015055 | 0x2bc | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_execute_ai_item_use(int param_1, int param_2)
     var AL:1 | /byte | item_id
     var EAX:4 | /uint | item_effect

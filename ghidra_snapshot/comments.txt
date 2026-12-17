@@ -1838,39 +1838,23 @@ and the walk ran, else 0. PATHFIND_UNREACHABLE is not told apart
 there: it is walked as a path of that many steps.
 
 === 00014ef0 [PLATE]
-fd2_attack_action_dispatch(caster_idx, ctx_flag) -> 1 if action executed, 0 if abort
+fd2_attack_action_dispatch @ 0x14EF0
 
-Enemy AI master dispatcher: picks the best of 3 candidate actions (physical /
-spell / item) and executes the winner.
-
-1. Evaluate 3 alternatives in order (each writes its own best-candidate tuple):
-     fd2_ai_score_physical_attack → ai_best_physical_score @ 0x53C4F + targets @ 0x53C43/C47/C4B
-     fd2_ai_score_offensive_spell → ai_best_spell_score    @ 0x53C23 + targets @ 0x53C27/C2B/C2F
-     fd2_ai_score_item_use        → ai_best_item_score     @ 0x53C33 + targets @ 0x53C37/C3B/C3F
-
-2. If all three scores < 6, abort (return 0 — AI can't find anything useful).
-
-3. Compute shared values:
-     tie_break_flag = pCombat_aux_block[0xD] & 0x40 (forces physical when set)
-     shared_raw_damage = runtime_char[caster].wAP - runtime_char[best_phys_target].wDP
-
-4. Winner mapping (strict-max wins; ties hit explicit branches):
-     phys >  spell  && phys >  item                → fd2_execute_ai_physical_attack
-     phys == spell  && phys >  item:
-       active_spell_id < 0xb && shared_raw_damage <= spell.damage (offset 0 of spell effect)
-                                                    → fd2_execute_ai_offensive_spell
-       active_spell_id >= 0xb && tie_break_flag == 0 → fd2_execute_ai_offensive_spell
-       else                                          → fd2_execute_ai_physical_attack
-     phys == item   && phys >  spell:
-       tie_break_flag == 0                          → fd2_execute_ai_item_use
-       else                                          → fd2_execute_ai_physical_attack
-     spell > phys   && spell >= item                → fd2_execute_ai_offensive_spell
-     item  > phys   && item  >  spell               → fd2_execute_ai_item_use
-     (other ties: no-op return 1 without action)
-
-5. battle_anim_phase (@ 0x51A83) = 0 after executing, return 1.
-
-Caller: fd2_enemy_turn_action_dispatcher (cases 0/1/2/3/5/10).
+Enemy-AI offensive action selector. Runs the three scorers
+(physical attack, offensive spell, item use), then executes the
+category with the strictly highest best score. Ties are resolved
+as follows:
+  - physical == spell > item: for a spell id below SPELL_EARTHQUAKE
+    the spell is cast unless its base damage is below the caster's
+    AP minus the physical target's DP; otherwise the caster's
+    AI_FLAG_PREFER_PHYSICAL bit picks physical over the spell.
+  - physical == item > spell: AI_FLAG_PREFER_PHYSICAL picks
+    physical, otherwise the item is used.
+  - spell > physical and spell == item: the spell is cast.
+Returns 0 when all three best scores are below
+AI_SCORE_ACTION_THRESHOLD; otherwise resets the cursor overlay and
+returns 1, including a three-way tie where no action is executed.
+team is only passed through to every scorer and executor.
 
 === 00015055 [PLATE]
 fd2_execute_ai_item_use(caster_idx, ctx_flag) -> 0
