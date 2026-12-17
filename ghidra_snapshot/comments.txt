@@ -4981,36 +4981,32 @@ just reached teaches a spell.
 Cdecl, 2 stack params; returns void.
 
 === 0001d80b [PLATE]
-npc_turn_phase_team1() -> void
+fd2_npc_turn_phase_team1 @ 0x1D80B
 
-Per-frame iteration of all bTeam==1 characters (ally NPCs / friendly AI),
-running each through enemy_turn_action_dispatcher. Called as "Phase C" of
-fd2_run_full_turn_cycle, between the player turn and the enemy turn.
+The NPC phase of a battle turn: every computer-controlled ally
+(TEAM_NPC, e.g. kingdom soldiers in joint missions) takes its AI
+action. fd2_run_full_turn_cycle calls it after the player phase
+and before the enemy phase.
 
-Loop bounds: 0..party_member_count - 1 (DAT_00053BEB).
+Walks the whole runtime char array, all teams, in index order.
+A char acts through fd2_enemy_turn_action_dispatcher(i, TEAM_NPC)
+only when its team is TEAM_NPC, neither CHARFLAG_DEAD nor
+CHARFLAG_ACTED is set, and status_turns[STATUS_PARALYSIS] is 0.
 
-Per iteration (before the skip test): clear battle_anim_phase (0x51A83) = 0,
-flush keyboard buffer (fd2_clear_keyboard_buffer), reset
-ai_post_action_consequence_idx (DAT_00051A8F) = 0xFF.
+For every index, whether that char acted or not:
+  - data_fd2_battle_cursor_overlay_mode is set to
+    CURSOR_OVERLAY_NONE and the keyboard buffer is flushed;
+  - data_fd2_chapter_pending_event_handler_idx is reset to
+    CHAPTER_EVENT_HANDLER_NONE before the action; if the action
+    left an index there, that entry of
+    data_fd2_chapter_event_handler_table runs with the char index;
+  - the current chapter's entry of
+    data_fd2_chapter_post_action_handler_table runs with the char
+    index;
+  - the walk stops once data_fd2_battle_end_code is not 0.
 
-Skip conditions per character:
-  bTeam != 1                         (not in this team)
-  bFlags & 0x81 != 0                 (dead bit 0x01 OR acted-this-turn 0x80)
-  bStatus_sleep_flag != 0            (asleep/disabled)
-
-After dispatcher returns:
-  - If ai_post_action_consequence_idx (DAT_00051A8F) != 0xFF, dispatch via
-    ai_post_action_consequence_table[idx] (fix_off32_00051B91)
-    (post-action consequence -- counter-attack / death proc / status proc).
-  - Always run per_chapter_post_action_handler[current_chapter_id]
-    (fix_off32_00051B19) -- per-chapter scripted-event probe.
-  - Break loop if game_event_flag (DAT_00053ECC) becomes non-zero
-    (chapter cleared / game over).
-
-Pre-loop: battle_anim_phase = 0 (clear animation phase).
-
-This is the AI loop for friendly NPCs that act on their own (e.g., kingdom
-soldiers in joint missions).
+The cursor overlay mode is also cleared once before the loop, so it
+is CURSOR_OVERLAY_NONE on return even when the array is empty.
 
 === 0001d8ba [PLATE]
 enemy_turn_phase_team0() -> void

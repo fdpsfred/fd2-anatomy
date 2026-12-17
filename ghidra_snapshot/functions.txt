@@ -1312,6 +1312,7 @@
     var Stack[-0x14]:4 | /fd2/common/runtime_char * | unit
     var Stack[-0x1c]:8 | /byte[8] | bit_mask
 0001d80b | 0xaf | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_npc_turn_phase_team1(void)
+    var ESI:4 | /undefined4 | i
 0001d8ba | 0x15c | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_enemy_turn_phase_team0(void)
     var EAX:4 | /uint | score_ret
     var ESI:4 | /uint | char_iter
