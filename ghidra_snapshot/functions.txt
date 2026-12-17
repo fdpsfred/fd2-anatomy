@@ -2466,19 +2466,18 @@
     var HASH:5fb9cc9074:1 | /byte | town_variant
     var Stack[-0x8]:1 | /undefined1 | town_variant_spill
     var Stack[-0xc]:4 | /undefined4 | portrait_frame_ptr
-0002d093 | 0x288 | __cdecl | USER_DEFINED | 0x0 | - | - | undefined4 __cdecl fd2_chapter_transition_with_intro(void)
+0002d093 | 0x288 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_chapter_transition_with_intro(void)
     var EAX:4 | /uint | chapter_meta
-    var EAX:4 | /uint | tmp_or_meta
-    var EAX:4 | /uint | dialog_or_fb
-    var EAX:4 | /uint | typewriter_or_x_fp
-    var EAX:4 | /uint | iter_or_input
-    var EAX:4 | /uint | pose_bitmap
-    var EAX:4 | /uint | brightness_or_iter
-    var EBP:4 | /uint | result_code
+    var EAX:4 | /uint | prompt_result
+    var EAX:4 | /uint | recruit_result
+    var EAX:4 | /uint | snapshot_buf
+    var EAX:4 | /uint | darken_level
+    var EBP:4 | /uint | result
+    var EBX:4 | /int | frame
     var ECX:4 | /uint | table_off
-    var EDX:4 | /uint | delta_y_pre
-    var HASH:3fcf62cbc9:4 | /uint | default_track
-    var HASH:5f3436f2c8:1 | /byte | chapter_meta_byte
+    var EDX:4 | /uint | pose_dx_times_frame
+    var HASH:3fcf62cbc9:4 | /uint | shop_track
+    var HASH:5f1c43e059:1 | /byte | town_variant
 0002d31b | 0x77 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_close_intro_dialog_with_slide_out(void)
     var EBX:4 | /int | frame
 0002d392 | 0x6d | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_load_chapter_shop_item_ids(uchar * out_buf)

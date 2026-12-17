@@ -11136,77 +11136,54 @@ key loop and on every animation step.
   5. Push the battle view of the work area to the screen at (4,4).
 
 === 0002d093 [PLATE]
-fd2_chapter_transition_with_intro(void) -> int  [__cdecl]
+fd2_chapter_transition_with_intro @ 0x2D093  (1 caller)
 
-Inter-chapter dispatch with chapter-intro pose zoom-in. Sole caller:
-fd2_chapter_transition_menu @ 0x2CAD7 (the story-chapter radio menu).
-Returns 1 if the user committed the advance, 0 if cancelled.
+Opens the facility picked on the town menu between chapters. Sole
+caller: fd2_chapter_transition_menu, on Enter or space. The facility is
+data_fd2_ui_town_menu_cursor (enum town_menu_option). Returns nonzero
+when the town menu is over: for TOWN_MENU_EXIT, 1 once the player has
+agreed to go to the battlefield and 0 on a refusal; for the other
+facilities, the return value of the facility's menu.
 
-Setup: reads the chapter-intro metadata entry for the current chapter
-(data_fd2_chapter_current_chapter_id @ 0x53C03), keeps its category byte,
-and stops the current BGM via fd2_set_bgm_track_with_fade(-1, 0).
+Flow:
+  1. Read the chapter's town variant (chapter_intro_metadata_entry
+     .category; it picks the row of the pose tables) and fade the music
+     out (BGM_TRACK_STOP).
+  2. TOWN_MENU_EXIT only: ask GAME_TEXT_ENTER_BATTLEFIELD_PROMPT with the
+     UNIT_UNUSED_4B portrait. data_fd2_battle_tile_map_ptr is
+     BATTLE_TILE_MAP_DIALOG_ONLY while the dialog is up, so the dialog
+     takes the battle layout without redrawing a battle. A cancel key or
+     "no" returns 0. Past the party-size threshold of the chapter
+     (above RECRUIT_PARTY_THRESHOLD before CH28,
+     RECRUIT_PARTY_THRESHOLD_CH28 from CH28 on) the player first picks
+     the members for the battle on fd2_run_recruitment_or_branch_screen;
+     data_fd2_battle_runtime_char_array_ptr points at the town roster
+     while it runs and is cleared after it, and a 0 from it returns 0.
+  3. Point data_fd2_battle_runtime_char_array_ptr at the town roster
+     (the facility menus read the members through it), copy the town
+     screen into a SCREEN_SIZE snapshot and zoom it into the facility in
+     10 frames (frame 1 .. 10): fd2_blit_scaled_chapter_pose centred on
+     the facility's pose point moved frame/10 of the way from the screen
+     centre, with a source step of SCALED_BLIT_FP_PIXEL - frame * 9
+     (the picture grows each frame). Each frame is copied from
+     data_fd2_graphics_work_area_ptr to the screen and the palette is set
+     frame * 4 levels darker. Then the palette is set
+     VGA_DAC_LEVEL_COUNT levels darker, which is all black, and the
+     screen is cleared.
+  4. TOWN_MENU_TAVERN, TOWN_MENU_CHURCH and the shops start the music of
+     the facility and run its menu (the snapshot is the source of the
+     menu's exit zoom); afterwards BGM_TRACK_CHAPTER_INTRO is started
+     again. TOWN_MENU_EXIT runs no menu and returns the 1 of step 2.
+  5. Free the snapshot and clear data_fd2_battle_runtime_char_array_ptr.
 
-Top-level branch on data_fd2_chapter_intro_menu_cursor_state @ 0x5412B:
-
-state == 2 (story-dialog branch):
-  fd2_load_chapter_portrait(0x4B)
-  fd2_display_dialog_scene(data_fd2_all_game_text_ptr, 0x201, 0xA951F, ...)
-  data_fd2_battle_tile_map_ptr = 1                 // "in dialog mode"
-  fd2_paint_portrait_to_dialog_area(0)
-  typewriter_result = fd2_text_dialog_typewriter_loop()
-  fd2_animate_dialog_page_advance_collapse()
-  data_fd2_battle_tile_map_ptr = 0
-  fd2_close_intro_dialog_with_slide_out()
-  if typewriter_result == -1 OR data_fd2_ui_menu_cursor_idx != 0: return 0
-  // late-chapter / game-clear recruitment threshold:
-  if (current_chapter < 0x1B && party_count > 0x10) ||
-     (current_chapter >= 0x1B && party_count > 0x14):
-    splice runtime_char_array_ptr = menu_party_roster_buffer_ptr
-    if fd2_run_recruitment_or_branch_screen() == 0: null splice; return 0
-  result_code = 1
-else (states 0/3/4/others): no story dialog phase.
-
-Common pose zoom-in (10 frames):
-  data_fd2_battle_runtime_char_array_ptr = menu_party_roster_buffer_ptr // splice
-  pose_bitmap = malloc(64000); memmove(pose_bitmap, 0xA0000, 64000)     // backup VGA
-  for i in 1..10:
-    table_off = cursor_state + category_byte*6
-    fd2_blit_scaled_chapter_pose(
-      ((pose_y_row_table[table_off]   - 0x96)*i/10)*0x80 + 0x5000,  // -> X arg
-      ((pose_x_column_table[table_off]- 0x64)*i/10)*0x80 + 0x3200,  // -> Y arg
-      pose_bitmap, 0x80 - i*9)                                       // shrinking scale
-    memmove(0xA0000, data_fd2_large_game_state_buffer_ptr, 64000)    // commit frame
-    fd2_set_vga_palette_range(0, 0xFF, i*4)                          // brightness ramp
-  fd2_set_vga_palette_range(0, 0xFF, 0x40)                           // settle full intensity
-  memset(0xA0000, 0, 64000)                                          // clear before menu
-
-NOTE the apparent X/Y swap: pose_y_row_table feeds the blit X argument and
-pose_x_column_table feeds the Y argument. The per-frame coordinate math
-(table[off]-bias)*i/10 is a signed 32-bit divide, then *0x80, then +screen_base.
-
-Post-anim menu dispatch on cursor_state:
-  state 0: BGM 0xD;  result = fd2_run_chapter_intro_menu_typeB(pose_bitmap)
-  state 4: BGM 0xB;  result = fd2_run_chapter_intro_menu_typeC(pose_bitmap)
-  state 2: goto cleanup (result already set by dialog branch)
-  state 3: BGM 0xF;  result = fd2_run_chapter_intro_menu_main(pose_bitmap)
-  others : BGM 0xE;  result = fd2_run_chapter_intro_menu_main(pose_bitmap)
-  fd2_set_bgm_track_with_fade(10, 0)                                 // post-intro ambient BGM
-cleanup:
-  free(pose_bitmap); data_fd2_battle_runtime_char_array_ptr = NULL; return result_code
-
-=== Globals touched ===
-[0x53C03] data_fd2_chapter_current_chapter_id            chapter-meta lookup, recruitment threshold.
-[0x5412B] data_fd2_chapter_intro_menu_cursor_state        top-level dispatch (0/2/3/4/others).
-[0x53A45] data_fd2_battle_runtime_char_array_ptr          SPLICED to menu roster during transition, then nulled.
-[0x53BF7] data_fd2_shared_menu_party_roster_buffer_ptr    template/menu char array spliced into the runtime ptr.
-[0x53BFB] data_fd2_shared_menu_party_member_count         recruitment threshold (>0x10 or >0x14).
-[0x53A51] data_fd2_battle_tile_map_ptr                    set to 1 during story dialog, then back to 0.
-[0x53C57] data_fd2_ui_menu_cursor_idx                     cancel detection in the story branch.
-[0x53A49] data_fd2_large_game_state_buffer_ptr            per-frame composite source for the VGA commit.
-[0x52635] data_fd2_chapter_intro_portrait_pose_y_row_table per-chapter target (feeds blit X arg).
-[0x52647] data_fd2_chapter_intro_portrait_pose_x_column_table per-chapter target (feeds blit Y arg).
-
-System=event (chapter intro orchestrator: optional story dialog -> 10-frame pose zoom-in -> per-state intro menu type B/C/main).
+The pose point is (x, y) = data_fd2_chapter_intro_portrait_pose_x_column_table
+and _y_row_table at [town_variant * 6 + data_fd2_ui_town_menu_cursor];
+the x offset is taken from 0x96 (the screen centre minus 10) and the
+y offset from SCREEN_HEIGHT / 2, both signed (IDIV at 0x2D1FD, 0x2D21D),
+and the result is in SCALED_BLIT_FP_PIXEL units around the screen
+centre. Frame: the town variant at ESP+0; EBP holds the result, EDI the
+snapshot, EBX the prompt result and then the zoom frame, ESI the
+divisor 10.
 
 === 0002d31b [PLATE]
 fd2_close_intro_dialog_with_slide_out @ 0x2D31B (19 callers, 42 call sites)
