@@ -606,190 +606,194 @@ int fd2_attack_action_dispatch(uint32 char_idx, uint32 team)
 /* ----------------------------------------------------------------
  * fd2_enemy_turn_action_dispatcher @ 0x13A9F
  *
- * Master per-character AI turn handler. Selects action by AI
- * behavior class (runtime_char[+0x34] low nibble, 12 cases).
- * Shared postlude: tile_event_post_action, mark_acted,
- * clear_facing, composite.
+ * Take the turn of the AI-controlled unit char_idx. team is the side
+ * whose turn it is (TEAM_ENEMY or TEAM_NPC); it is only passed on to
+ * the scoring, movement and attack functions. A dead unit or one that
+ * cannot act returns at once.
+ *
+ * The low nibble of runtime_char.ai_class selects the behaviour
+ * (enum ai_class); ai_param1 and ai_param2 are its operands:
+ *   0  attack; else move to the best position; else advance toward
+ *      the nearest unit of the other side; else rest.
+ *   1  attack; else move to the best position; else rest.
+ *   2  attack; else score a physical attack, then rest when the
+ *      score function returns 0 (it always does).
+ *   3  attack; else walk toward the unit whose char_id is ai_param1
+ *      (rest when it cannot move); when no unit has that char_id,
+ *      the reposition / advance of class 0 instead.
+ *   4  walk toward the tile (ai_param1, ai_param2); else rest.
+ *   5  attack; else go for the pickup of tile event ai_tile_event:
+ *      when it is already taken or no tile carries the event, the
+ *      reposition / advance of class 0. A unit that ends its walk on
+ *      the tile takes the pickup: an item (DROP_ITEM) goes into its
+ *      inventory, and an item or gold becomes its drop record; other
+ *      kinds only mark the event taken. It then becomes class 7.
+ *   7  walk toward the tile (ai_param1, ai_param2), else rest; a unit
+ *      that stands on the tile afterwards leaves the map
+ *      (fd2_mark_char_as_dead).
+ *   8  nothing: returns without the end-of-turn handling.
+ *   9  walk toward the unit whose char_id is ai_param1, else rest;
+ *      class 0 when no unit has that char_id.
+ *   10 attack; else as class 4.
+ *   11 cast the best offensive spell when its score is at least
+ *      AI_SCORE_ACTION_THRESHOLD; then score a physical attack and
+ *      make it when its score is at least the threshold, else move
+ *      to the best position, else rest. The spell runs before the
+ *      physical scoring, so the drop target it reads
+ *      (data_fd2_battle_ai_best_physical_target_idx) is the one left
+ *      by an earlier evaluation.
+ *   6, 12-15 no action.
+ * Every class except 8 ends the turn the same way: the tile event of
+ * the unit's tile with TILE_EVENT_TRIGGER_ACTION, the acted mark,
+ * clearing every unit's facing, and a redraw of the battle frame.
  * ---------------------------------------------------------------- */
 void fd2_enemy_turn_action_dispatcher(uint32 char_idx, uint32 team)
 {
-    uint8 *pChar;
+    runtime_char *actor;
+    const runtime_char *target;
     int ai_class;
-    uint32 ai_aux_byte;
-    uint32 target_pos;
-    uint32 ai_target_id;
-    int result;
+    /* ai_param1 / ai_param2 also hold the kind and param of the pickup in
+     * the AI_CLASS_ATTACK_LOOT_TILE path: the original keeps both in the
+     * same stack slots (0x13CD2, 0x13CDA) and compares the kind signed
+     * (0x13CDD). */
+    int ai_param1;
+    int ai_param2;
+    int tile_event;  /* int: as uint32 the registers differ from the original (0x13AEB) */
     int found;
-    uint8 *pTarget;
-    uint8 pickup_xy[4];
-    uint8 *pTileEvt;
-    uint8 pickup_kind;
-    uint16 pickup_param;
+    int acted;
+    uint8 pickup_pos[2];  /* x, y; filled by fd2_find_tile_with_attribute_match */
 
-    result = 0;
-    pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-          + char_idx * RUNTIME_CHAR_SIZE;
-    if (pChar[5] & (CHARFLAG_DEAD | CHARFLAG_CANNOT_ACT)) return;
+    /* Byte arithmetic, not &array[char_idx]: the original computes the
+     * offset first and adds the array pointer last (0x13AB8-0x13AC8). */
+    actor = (runtime_char *)((uint8 *)data_fd2_battle_runtime_char_array_ptr
+                            + char_idx * RUNTIME_CHAR_SIZE);
+    if (actor->flags & (CHARFLAG_DEAD | CHARFLAG_CANNOT_ACT))
+        return;
 
-    ai_class = pChar[0x34] & AI_CLASS_MASK;
-    ai_aux_byte = (uint32)pChar[0x35];
-    target_pos = (uint32)pChar[0x36];
-    ai_target_id = (uint32)pChar[0x3d];
+    /* Masked as a byte, then widened (0x13AD4-0x13AD9). */
+    ai_class = (uint8)(actor->ai_class & AI_CLASS_MASK);
+    ai_param1 = actor->ai_param1;
+    ai_param2 = actor->ai_param2;
+    tile_event = actor->ai_tile_event;
 
-    if (ai_class == 0) goto case_0_attack;
-
-    if (ai_class == AI_CLASS_ATTACK_SEEK) {
+    if (ai_class == AI_CLASS_ATTACK_SEEK_ADVANCE) {
+attack_seek_advance:
         if (fd2_attack_action_dispatch(char_idx, team) != 0)
-            goto postlude;
-        result = fd2_ai_seek_optimal_position(char_idx, team);
-        goto check_pass;
-    }
-
-    if (ai_class == AI_CLASS_ATTACK_ONLY) {
+            goto end_turn;
+seek_advance:
+        if (fd2_ai_seek_optimal_position(char_idx, team) != 0)
+            goto end_turn;
+        acted = fd2_ai_advance_to_nearest_team_target(char_idx, team);
+        goto rest_if_idle;
+    } else if (ai_class == AI_CLASS_ATTACK_SEEK) {
         if (fd2_attack_action_dispatch(char_idx, team) != 0)
-            goto postlude;
-        result = fd2_ai_score_physical_attack(char_idx, team);
-        goto check_pass;
-    }
-
-    if (ai_class == AI_CLASS_ATTACK_CHASE_CHAR) {
+            goto end_turn;
+        acted = fd2_ai_seek_optimal_position(char_idx, team);
+        goto rest_if_idle;
+    } else if (ai_class == AI_CLASS_ATTACK_ONLY) {
         if (fd2_attack_action_dispatch(char_idx, team) != 0)
-            goto postlude;
-        found = fd2_find_char_by_id_or_template(ai_aux_byte);
-        if (found == CHAR_IDX_NONE) goto seek_advance;
-        pTarget = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-                + (uint32)found * RUNTIME_CHAR_SIZE;
+            goto end_turn;
+        acted = fd2_ai_score_physical_attack(char_idx, team);
+        goto rest_if_idle;
+    } else if (ai_class == AI_CLASS_ATTACK_CHASE_CHAR) {
+        if (fd2_attack_action_dispatch(char_idx, team) != 0)
+            goto end_turn;
+        found = fd2_find_char_by_id_or_template(ai_param1);
+        if (found == CHAR_IDX_NONE)
+            goto seek_advance;
+        target = (const runtime_char *)((uint8 *)data_fd2_battle_runtime_char_array_ptr
+                                       + found * RUNTIME_CHAR_SIZE);
         fd2_pan_cursor_to_char(char_idx);
-        result = fd2_ai_walk_to_target_tile(
-            (uint32)pTarget[0], (uint32)pTarget[1],
-            char_idx, team);
-        if (result == 0)
+        if (fd2_ai_walk_to_target_tile(target->pos_x, target->pos_y,
+                                       char_idx, team) == 0)
             fd2_ai_pass_turn_with_heal(char_idx);
         data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
-        goto postlude;
-    }
-
-    if (ai_class == AI_CLASS_MOVE_TO_TILE) {
+    } else if (ai_class == AI_CLASS_MOVE_TO_TILE) {
         data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
-        goto pan_walk;
-    }
-
-    if (ai_class == AI_CLASS_ATTACK_LOOT_TILE) {
+walk_to_param_tile:
+        fd2_pan_cursor_to_char(char_idx);
+        acted = fd2_ai_walk_to_target_tile(ai_param1, ai_param2,
+                                           char_idx, team);
+rest_if_idle:
+        if (acted == 0)
+            fd2_ai_pass_turn_with_heal(char_idx);
+    } else if (ai_class == AI_CLASS_ATTACK_LOOT_TILE) {
         if (fd2_attack_action_dispatch(char_idx, team) != 0)
-            goto postlude;
+            goto end_turn;
         data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
         fd2_pan_cursor_to_char(char_idx);
-        if (*(uint8 *)((uint32)data_fd2_field_map_tile_event_consumed_flags_ptr
-                      + ai_target_id) != 0)
+        if (data_fd2_field_map_tile_event_consumed_flags_ptr[tile_event] != 0)
             goto seek_advance;
-        if (fd2_find_tile_with_attribute_match(
-                ai_target_id, (uint32)pickup_xy) != 0)
+        if (fd2_find_tile_with_attribute_match(tile_event,
+                                               (uint32)pickup_pos) != 0)
             goto seek_advance;
-        result = fd2_ai_walk_to_target_tile(
-            (uint32)pickup_xy[0], (uint32)pickup_xy[1],
-            char_idx, team);
-        if (result == 0)
+        if (fd2_ai_walk_to_target_tile(pickup_pos[0], pickup_pos[1],
+                                       char_idx, team) == 0)
             fd2_ai_pass_turn_with_heal(char_idx);
-        pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-              + char_idx * RUNTIME_CHAR_SIZE;
-        if (pChar[0] == pickup_xy[0] && pChar[1] == pickup_xy[1]) {
-            pTileEvt = (uint8 *)((uint32)data_fd2_tile_event_data_table_ptr
-                      + ai_target_id * 3);
-            pickup_kind = pTileEvt[0x53];
-            pickup_param = *(uint16 *)(pTileEvt + 0x54);
-            if ((int)pickup_kind < (int)DROP_EVENT) {
-                pChar[0x31] = pickup_kind;
-                *(uint16 *)(pChar + 0x32) = pickup_param;
-                if (pickup_kind == 0) {
-                    fd2_add_item_to_inventory(
-                        char_idx, (uint32)pickup_param);
-                }
+        actor = (runtime_char *)((uint8 *)data_fd2_battle_runtime_char_array_ptr
+                            + char_idx * RUNTIME_CHAR_SIZE);
+        if (actor->pos_x == pickup_pos[0] && actor->pos_y == pickup_pos[1]) {
+            ai_param1 = data_fd2_tile_event_data_table_ptr->pickups[tile_event].kind;
+            ai_param2 = data_fd2_tile_event_data_table_ptr->pickups[tile_event].param;
+            if (ai_param1 < DROP_EVENT) {
+                actor->drop.kind = (uint8)ai_param1;
+                actor->drop.param = (uint16)ai_param2;
+                if (ai_param1 == DROP_ITEM)
+                    fd2_add_item_to_inventory(char_idx, ai_param2);
             }
-            *(uint8 *)((uint32)data_fd2_field_map_tile_event_consumed_flags_ptr
-                      + ai_target_id) = 1;
+            data_fd2_field_map_tile_event_consumed_flags_ptr[tile_event] = 1;
             fd2_play_sfx_sample_from_bank(
-                (uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_TREASURE, 1);
+                (uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr,
+                COMMON_SFX_TREASURE, 1);
             fd2_tick_tile_event_animations();
-            pChar[0x34] = AI_CLASS_ESCAPE_AT_TILE;
+            /* The whole byte is written: the high nibble is cleared too
+             * (0x13D20). */
+            actor->ai_class = AI_CLASS_ESCAPE_AT_TILE;
         }
-        goto postlude;
-    }
-
-    if (ai_class == AI_CLASS_ESCAPE_AT_TILE) {
+    } else if (ai_class == AI_CLASS_ESCAPE_AT_TILE) {
         data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
         fd2_pan_cursor_to_char(char_idx);
-        result = fd2_ai_walk_to_target_tile(
-            ai_aux_byte, target_pos, char_idx, team);
-        if (result == 0)
+        if (fd2_ai_walk_to_target_tile(ai_param1, ai_param2,
+                                       char_idx, team) == 0)
             fd2_ai_pass_turn_with_heal(char_idx);
-        pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-              + char_idx * RUNTIME_CHAR_SIZE;
-        if ((uint32)pChar[0] == ai_aux_byte &&
-            (uint32)pChar[1] == target_pos) {
+        actor = (runtime_char *)((uint8 *)data_fd2_battle_runtime_char_array_ptr
+                            + char_idx * RUNTIME_CHAR_SIZE);
+        if (actor->pos_x == ai_param1 && actor->pos_y == ai_param2)
             fd2_mark_char_as_dead(char_idx);
-        }
-        goto postlude;
-    }
-
-    if (ai_class == AI_CLASS_SKIP_TURN) return;
-
-    if (ai_class == AI_CLASS_FOLLOW_CHAR) {
-        found = fd2_find_char_by_id_or_template(ai_aux_byte);
-        if (found == CHAR_IDX_NONE) goto case_0_attack;
-        pTarget = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-                + (uint32)found * RUNTIME_CHAR_SIZE;
+    } else if (ai_class == AI_CLASS_SKIP_TURN) {
+        return;
+    } else if (ai_class == AI_CLASS_FOLLOW_CHAR) {
+        found = fd2_find_char_by_id_or_template(ai_param1);
+        if (found == CHAR_IDX_NONE)
+            goto attack_seek_advance;
+        target = (const runtime_char *)((uint8 *)data_fd2_battle_runtime_char_array_ptr
+                                       + found * RUNTIME_CHAR_SIZE);
         fd2_pan_cursor_to_char(char_idx);
-        ai_aux_byte = (uint32)pTarget[0];
-        target_pos = (uint32)pTarget[1];
-        goto walk_check;
-    }
-
-    if (ai_class == AI_CLASS_ATTACK_MOVE_TO_TILE) {
+        acted = fd2_ai_walk_to_target_tile(target->pos_x, target->pos_y,
+                                           char_idx, team);
+        goto rest_if_idle;
+    } else if (ai_class == AI_CLASS_ATTACK_MOVE_TO_TILE) {
         if (fd2_attack_action_dispatch(char_idx, team) != 0)
-            goto postlude;
+            goto end_turn;
         data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
-        goto pan_walk;
-    }
-
-    if (ai_class == AI_CLASS_SCORED_ACTION) {
+        goto walk_to_param_tile;
+    } else if (ai_class == AI_CLASS_SCORED_ACTION) {
         fd2_ai_score_offensive_spell(char_idx, team);
-        if ((int)data_fd2_battle_ai_best_spell_score >= (int)AI_SCORE_ACTION_THRESHOLD)
+        if (data_fd2_battle_ai_best_spell_score >= AI_SCORE_ACTION_THRESHOLD)
             fd2_execute_ai_offensive_spell(char_idx, team);
         fd2_ai_score_physical_attack(char_idx, team);
-        if ((int)data_fd2_battle_ai_best_physical_score >= (int)AI_SCORE_ACTION_THRESHOLD) {
+        if (data_fd2_battle_ai_best_physical_score >= AI_SCORE_ACTION_THRESHOLD) {
             fd2_execute_ai_physical_attack(char_idx, team);
-        } else {
-            result = fd2_ai_seek_optimal_position(char_idx, team);
-            if (result == 0)
-                fd2_ai_pass_turn_with_heal(char_idx);
+        } else if (fd2_ai_seek_optimal_position(char_idx, team) == 0) {
+            fd2_ai_pass_turn_with_heal(char_idx);
         }
-        goto postlude;
     }
 
-    goto postlude;
-
-case_0_attack:
-    if (fd2_attack_action_dispatch(char_idx, team) != 0)
-        goto postlude;
-seek_advance:
-    if (fd2_ai_seek_optimal_position(char_idx, team) != 0)
-        goto postlude;
-    result = fd2_ai_advance_to_nearest_team_target(char_idx, team);
-    goto check_pass;
-
-pan_walk:
-    fd2_pan_cursor_to_char(char_idx);
-walk_check:
-    result = fd2_ai_walk_to_target_tile(
-        ai_aux_byte, target_pos, char_idx, team);
-check_pass:
-    if (result == 0)
-        fd2_ai_pass_turn_with_heal(char_idx);
-postlude:
-    pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-          + char_idx * RUNTIME_CHAR_SIZE;
-    fd2_check_tile_event_post_action(
-        (uint32)pChar[0], (uint32)pChar[1], TILE_EVENT_TRIGGER_ACTION);
+end_turn:
+    actor = (runtime_char *)((uint8 *)data_fd2_battle_runtime_char_array_ptr
+                            + char_idx * RUNTIME_CHAR_SIZE);
+    fd2_check_tile_event_post_action(actor->pos_x, actor->pos_y,
+                                     TILE_EVENT_TRIGGER_ACTION);
     fd2_mark_char_acted_this_turn(char_idx);
     fd2_clear_all_chars_facing();
     fd2_composite_battle_frame(0);
