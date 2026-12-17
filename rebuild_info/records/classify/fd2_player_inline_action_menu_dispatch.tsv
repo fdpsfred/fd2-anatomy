@@ -1,9 +1,9 @@
 key	class	target	basis	judge	note	range
 S:00018da0:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：行動角色的 `runtime_char` 陣列索引	00018d96-00018da0	agent	PUSH 4 個暫存器加 SUB ESP,0x84 後 ESP 為入口 −0x94，+0x98 得入口 +4；載入 EBP 後全程不變，傳給每個以角色索引為參數的 callee，並在 0x18EA7-0x18EB7 乘 0x50 取得角色紀錄	
-I:00018da7:1	named_const	`sizeof(data_fd2_ui_inline_action_menu_template) / sizeof(int32)`	00018da7,00018db0,00018db5	agent	等於陣列長度的數：ECX=4 讓 REP MOVSD 複製 4 個 int32，即 0x51ED5 的整個 16 byte 表 【中性寫法】`data_fd2_ui_inline_action_menu_template` 的元素數 4（REP MOVSD 的 dword 個數）；src/ 寫成四個逐項指定，沒有具名常數	
+I:00018da7:1	named_const	`MENU_SLOT_COUNT`	00018da7,00018db0,00018db5	agent	等於陣列長度的數：ECX=4 讓 REP MOVSD 複製 4 個 int32，即 0x51ED5 的整個 16 byte 表 【中性寫法】0x51ED5 的 16 byte 範本（區域陣列的初值）的元素數 4（REP MOVSD 的 dword 個數）；src/ 寫成區域陣列初值，陣列長度是 MENU_SLOT_COUNT	
 D:00018dac:1	local_array_elem	框架 −0x30 起 16 byte 的 int32[4] 選單精靈組編號陣列（選項範本副本）的位址	00018d9a,00018dac,00018db5	agent	ESP 為入口 −0x94，+0x64 得 −0x30；當 REP MOVSD 的目的位址	
-M:00018db5:R	block_range	0x51ED5（`data_fd2_ui_inline_action_menu_template`）起整段 16 byte：4 個 int32 選項精靈組編號（值 0、1、2、3）	00018da7,00018db0,00018db5	agent	REP MOVSD 以 ESI=0x51ED5 讀 4 個 dword 整段複製到框架；複製本身不區分個別元素，元素意義在 callee 讀框架副本時決定（fd2_open_settings_dialog_with_slide 紀錄中為每個角落的精靈組編號）	len=I:00018da7:1*4
-M:00018db5:W	block_range	框架 −0x30 起 16 byte 的 int32[4] 選單精靈組編號陣列（整段寫入）	00018da7,00018dac,00018db5	agent	同一條 REP MOVSD 的寫入端；之後只以位址傳給 fd2_open_settings_dialog_with_slide、fd2_settings_menu_input_step、fd2_close_settings_dialog_with_slide 當第 1 個參數	len=I:00018da7:1*4
+M:00018db5:R	block_range	資料區 0x51ED5 起整段 16 byte 範本：4 個 int32 選項精靈組編號（值 0、1、2、3），是區域陣列 sprite_groups 的初值	00018da7,00018db0,00018db5	agent	REP MOVSD 以 ESI=0x51ED5 讀 4 個 dword 整段複製到框架；複製本身不區分個別元素，元素意義在 callee 讀框架副本時決定（fd2_open_settings_dialog_with_slide 紀錄中為每個角落的精靈組編號）	len=I:00018da7:1*4
+M:00018db5:W	block_range	框架 −0x30 起 16 byte 的 int32[4] 選單精靈組編號陣列（區域陣列 sprite_groups，整段寫入）	00018da7,00018dac,00018db5	agent	同一條 REP MOVSD 的寫入端；之後只以位址傳給 fd2_open_settings_dialog_with_slide、fd2_settings_menu_input_step、fd2_close_settings_dialog_with_slide 當第 1 個參數	len=I:00018da7:1*4
 S:00018db7:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：選項停用旗標 int32[4] 的指標	00018db7,00018dbe	agent	ESP 為入口 −0x94，+0x9C 得入口 +8；指標指向呼叫者框架內的 4 個 int32 停用旗標（0 攻擊、1 法術、2 道具、3 待機）	
 M:00018dbe:W	array_elem	參數 2 指向的區塊 +0：int32[4] 選項停用旗標陣列的第 0 項（攻擊）	00018db7,00018dbe	agent	EAX 是第 2 個參數；先清為可選，後面依武器與目標數再設 1	
 I:00018dbe:1	flag_value	選項停用旗標 0（假）：第 0 項「攻擊」先設為可選	00018dbe	agent	依 fd2_settings_menu_input_step 紀錄 0 表示該方向槽可選	
