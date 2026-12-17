@@ -2443,62 +2443,29 @@ blocks in getch() until a key is pressed; the key is discarded.
 value is the integer to print. Returns nothing.
 
 === 00016f55 [PLATE]
-fd2_field_command_menu_loop() -> result_code
+fd2_field_command_menu_loop @ 0x16F55  (1 caller: fd2_game_main_loop)
 
-Opens the field command menu — modal that pops up when player presses
-Space/Enter on an empty tile. Holds Save/Load, End Turn, Options, Suspend.
+Field command menu: the cross-shaped popup opened when the player
+confirms on an empty tile. The four slots are
+  MENU_SLOT_UP    status / save / load / leave submenu
+                  (fd2_field_menu_status_save_load_quit_dispatch, whose
+                  result is returned unchanged),
+  MENU_SLOT_LEFT  march: "march out?" (GAME_TEXT_MARCH_PROMPT); on yes
+                  every player unit that can still act walks toward the
+                  cursor tile (running its pending chapter event handler)
+                  and is marked as acted, then the rest of the turn runs,
+  MENU_SLOT_RIGHT game options (fd2_game_options_menu_loop), after which
+                  the menu opens again,
+  MENU_SLOT_DOWN  end turn: "end this turn?" (GAME_TEXT_END_TURN_PROMPT);
+                  on yes the rest of the turn runs.
+A declined march or end-turn prompt shows GAME_TEXT_CANCELLED.
 
-Setup:
-  Copy field_command_menu_options_template @ 0x51E9F (16B) into menu_options.
-  Copy field_menu_audio_pending_state @ 0x53EF2 (16B) into menu_state.
-  current_menu_cursor_idx @ 0x53C57 = 0.
-
-Menu lifecycle:
-  fd2_open_settings_dialog_with_slide(menu_options, menu_state) — render menu.
-  Loop fd2_settings_menu_input_step until non-zero (0 = still navigating,
-    non-zero = chose / cancelled; cancelled returns -1).
-  fd2_close_settings_dialog_with_slide; fd2_composite_battle_frame(0).
-  If cancelled (-1): return 1 (re-enter game_main_loop).
-
-Dispatch on current_menu_cursor_idx:
-
-  0 — SAVE/LOAD/NEW GAME:
-    return fd2_field_menu_status_save_load_quit_dispatch() — opens save-slot UI.
-
-  1 — END MY TURN:
-    fd2_load_chapter_portrait(runtime_char[0].bPortrait_id) — show leader portrait.
-    fd2_display_dialog_scene(_all_game_text, 0x1A1, 0xa9f23, 0x140, 0xcd, 0x4c, 0x4a, 0x13, 1)
-      — "End your turn?" prompt.
-    fd2_paint_portrait_to_dialog_area(0); dialog_result = fd2_text_dialog_typewriter_loop;
-    fd2_animate_dialog_page_advance_collapse.
-    If Yes (dialog_result == 1 && cursor_idx == 0):
-      Dialog 0x1A2 ("Turn ended"), delay 200ms, fd2_close_status_screen_with_slide_out.
-      battle_anim_phase @ 0x51A83 = 0; tile_anim_lookup_table[0x15] @ 0x51AAC = 0.
-      For each player char (bFlags & 0x85 == 0 AND bTeam == 2):
-        fd2_pan_cursor_to_tile_animated(bPos_x, bPos_y);
-        ai_post_action_consequence_idx @ 0x51A8F = 0xFF;
-        fd2_ai_walk_to_target_tile(...) — finalize char position.
-        If consequence triggered: fix_off32_0x51B91[idx]() dispatch.
-        fd2_clear_all_chars_facing; fd2_mark_char_acted_this_turn(char).
-      composite_battle_frame; fd2_run_full_turn_cycle (turn-transition);
-      battle_anim_phase = 1; tile_anim_lookup_table[0x15] = 1; return 1.
-
-  2 — OPTIONS:
-    fd2_game_options_menu_loop(); return 0.
-
-  3 — SUSPEND:
-    fd2_load_chapter_portrait(0x4B) — load suspend-pose portrait.
-    Dialog 0x1A3 "Suspend the game?" prompt.
-    If Yes: Dialog 0x1A4 "Game suspended", delay 200ms, close dialog,
-      tile_anim_lookup_table[0x15] = 0; fd2_run_full_turn_cycle; flag = 1; return 1.
-
-  Cancellation within sub-prompt:
-    Dialog 0x19C "Aborted", delay 200ms, close, return 1.
-
-Alt-entries (3, from jmp_target_audit):
-  +0x83  L_field_command_menu_loop_alt_83  (2 callers)
-  +0x88  L_field_command_menu_loop_alt_88  (3 callers)
-  +0x21A L_field_command_menu_loop_alt_21a (2 callers)
+The sprite groups and the disabled flags are local arrays whose initial
+values the compiler keeps at 0x51E9F and 0x53EF2 (REP MOVSD @ 0x16F71,
+0x16F81). The original shares one epilogue (0x16FD8 returns 1, 0x16FDD
+returns EAX) with fd2_field_menu_status_save_load_quit_dispatch, which
+jumps into it; fd2_game_main_loop opens the menu again on
+FIELD_COMMAND_REOPEN.
 
 === 0001728c [PLATE]
 fd2_game_options_menu_loop @ 0x1728C  (1 caller: fd2_field_command_menu_loop)
@@ -3461,70 +3428,33 @@ Frame 0 of the portrait is located with only the low byte of its entry in
 the frame offset table (0x19B9F); frame 3 with the whole dword (0x19C07).
 
 === 00019df7 [PLATE]
-fd2_field_menu_status_save_load_quit_dispatch() — field-map 主功能表 dispatcher (4 options).
+fd2_field_menu_status_save_load_quit_dispatch @ 0x19DF7
+  (1 caller: fd2_field_command_menu_loop, MENU_SLOT_UP @ 0x16FED)
 
-由 fd2_field_command_menu_loop 呼叫 (唯一 caller @ 0x16fed)。展開「狀態 / 存檔 / 讀檔 / 離開」
-四選項小視窗，依玩家選的 current_menu_cursor_idx 派遣對應功能。
+Status / save / load / leave submenu of the field command menu. Before
+the menu opens, MENU_SLOT_RIGHT (load) is disabled when FD2.SAV cannot be
+opened (an existing file is read once into a scratch buffer and freed),
+and MENU_SLOT_LEFT (save) is disabled while a living battle unit has
+already acted this turn. The chosen slot then runs:
+  MENU_SLOT_UP    the party status screen,
+  MENU_SLOT_LEFT  "record the battle?": on yes the battle save
+                  (save_battle_state) is built in a SAVE_FILE_SIZE buffer
+                  that starts as the decrypted old FD2.SAV, or with every
+                  slot record marked SAVE_SLOT_EMPTY when there is none;
+                  the checksum is stored, the buffer encrypted and written
+                  back, and GAME_TEXT_BATTLE_SAVED is shown,
+  MENU_SLOT_RIGHT "load the battle?": on yes the BGM fades out and
+                  fd2_load_save_and_init_engine reloads the battle save,
+  MENU_SLOT_DOWN  "leave the battlefield?": on yes the BGM fades out and
+                  FIELD_COMMAND_LEAVE_BATTLEFIELD is returned.
+A declined prompt shows GAME_TEXT_CANCELLED. Save and load end by
+clearing the keyboard buffer; leave does not.
 
-Setup:
-  menu_options[0..15] = save_load_newgame_constants_template @ 0x51EF5 (4×int)
-  menu_state[0..15]   = save_load_menu_state_template @ 0x53F22 (4×int)
-  // 先試開 FD2.SAV (mode 0x5016c="rb") 確認是否存在；不存在 → menu_state[8]=1 標記
-  // "no save file"，將「Load」選項灰掉
-  fopen("FD2.SAV", "rb") → 若成功 → malloc(0x59CB) + fread snapshot + free → 只是探測
-  // 掃 party_member_count，若有 char (bFlags & 1)==0 且 (bFlags & 0x80)!=0
-  // → menu_state[4]=1 (灰 "Save" 選項，意指戰況不允許存)
-  fd2_open_settings_dialog_with_slide(menu_options, menu_state)
-  loop fd2_settings_menu_input_step → 直到回非 0
-  fd2_close_settings_dialog_with_slide + fd2_composite_battle_frame(0)
-  if (input_result == -1) return 0   // Esc 退出選單
-
-Dispatch by current_menu_cursor_idx:
-  0 → STATUS: fd2_open_party_status_overview_screen → return 1
-  1 → SAVE  : portrait 0x4B + dialog 0x19A "存檔?" → typewriter prompt
-              YES + cursor==0 →
-                malloc(0x59CB) + fopen("FD2.SAV","rb") 探測
-                若存在 → fread + fd2_save_crypt_buffer(decrypt) + close
-                若不存 → 把 buf[0x3B2B/0x4553/0x4F7B/0x59A3] 設 0xFF (空 slot marker)
-                填入 current state 到 buf:
-                  +0     : tile_event_data_table       (0x8A3 bytes)
-                  +0x8A3 : data_fd2_shared_menu_party_roster_buffer_ptr          (0xA00 bytes)
-                  +0x12A3: runtime_char_array          (party_member_count × 0x50)
-                  +0x30A3: tile_event_consumed_flags   (0x20 bytes)
-                  +0x30C3: save_metadata_block (byte)
-                  +0x30C4: party_member_count (byte)
-                  +0x30C5: current_chapter_id (byte)
-                  +0x30C6..0x30CB: battle_window_origin_x/y, cursor_world_x/y, cursor_screen_x/y
-                  +0x30CC: menu_party_member_count (byte)
-                  +0x30CD: party_total_gold (dword)
-                  +0x30D1: game_speed_flag
-                  +0x30D2: tile_anim_lookup_table[0x14]
-                  +0x30D3: bgm_enabled_flag
-                  +0x30D4: sfx_enabled_flag
-                fopen("FD2.SAV","wb") + checksum + crypt + fwrite + close + free
-                → dialog 0x19B "存檔成功" + close
-              NO  → dialog 0x19C "取消" + close → return 1
-  2 → LOAD  : portrait 0x4B + dialog 0x19D "讀檔?" → typewriter
-              YES + cursor==0 → dialog 0x19E "讀取中..." + close + bgm fade off
-                fd2_load_save_and_init_engine() ← 重新載入整個 engine state
-                → fd2_clear_keyboard_buffer + return 1
-              NO  → dialog 0x19C + close → return 1
-  3 → QUIT  : portrait 0x4B + dialog 0x19F "離開?" → typewriter
-              YES + cursor==0 → dialog 0x1A0 "離開中..." + bgm fade off + close → return -1
-              NO  → tail-jump 進 caller 的共用 abort tail (0x1716f)：dialog 0x19C + close
-                    → return 1（注意此路徑不呼叫 clear_keyboard，與 Save/Load 的取消 tail 不同）
-
-Body 結尾 tail-call:
-  `JMP 0x00016fdd` (return path with EAX) → mid-body of fd2_field_command_menu_loop epilogue
-  `JMP 0x00016fd8` (return 1 path) → 同上稍前位置
-  QUIT-NO / LOAD-NO 另 tail-jump 進 caller body：0x1716f「離開取消」共用 tail。
-
-Returns:
-   0 = Esc / cancel selection（field loop 繼續）
-   1 = STATUS / SAVE / LOAD 完成，或 SAVE/LOAD/QUIT 子提示按「否」（field loop 繼續）
-  -1 = QUIT 確認（field loop 中止，回 title）
-
-System=ui_menu / save_load.
+The sprite groups and the disabled flags are local arrays whose initial
+values the compiler keeps at 0x51EF5 and 0x53F22 (REP MOVSD @ 0x19E15,
+0x19E23). The original has no epilogue of its own: every return jumps
+into the one of fd2_field_command_menu_loop (0x16FD8, 0x16FDD), and a
+declined leave prompt into that function's cancel block (0x1716F).
 
 === 0001a30b [PLATE]
 fd2_run_full_turn_cycle @ 0x1A30B (2 callers, 3 call sites)

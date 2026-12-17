@@ -705,22 +705,22 @@
     var EAX:4 | /undefined4 | text_length
     var Stack[-0x14]:20 | /char[20] | decimal_text
 00016f55 | 0x337 | __cdecl | USER_DEFINED | 0x0 | - | - | field_command_result __cdecl fd2_field_command_menu_loop(void)
-    var DF:1 | /byte | loop_dir_flag
-    var EAX:4 | /uint | tmp_ecx
-    var EAX:4 | /uint | saved_cursor_x
-    var EAX:4 | /uint | pDialog_or_template
-    var EAX:4 | /uint | dialog_result
-    var EAX:4 | /uint | pChar
-    var ECX:4 | /uint | input_result_or_iter
-    var EDI:4 | /uint | pTemplateDst
-    var EDI:4 | /uint | pStateDst
-    var EDX:4 | /uint | tmp_edx
-    var ESI:4 | /uint | pStateSrc
-    var HASH:27f02540c25:4 | /uint | pPos_byte
-    var HASH:3fbbd973b8:4 | /uint | saved_cursor_y
-    var HASH:79fc7862314:4 | /uint | tmp_edx_2
-    var Stack[-0x1c]:16 | /byte[16] | menu_state
-    var Stack[-0x2c]:16 | /byte[16] | menu_options
+    var EAX:4 | /fd2/ui_menu/menu_select_result | input_result
+    var EAX:4 | /fd2/ui_menu/field_command_result | submenu_result
+    var EAX:4 | /fd2/dialog/dialog_prompt_result | dialog_result
+    var EAX:4 | /fd2/common/runtime_char * | pchar
+    var EAX:4 | /fd2/dialog/dialog_prompt_result | end_turn_dialog_result
+    var EBX:4 | /uint | char_idx
+    var ECX:4 | /int | groups_count
+    var ECX:4 | /int | disabled_count
+    var EDI:4 | /int * | groups_dst
+    var EDI:4 | /int * | disabled_dst
+    var ESI:4 | /int * | groups_src
+    var ESI:4 | /int * | disabled_src
+    var HASH:3f204831ae:4 | /uint | cursor_world_x
+    var HASH:3fa6dc4300:4 | /uint | cursor_world_y
+    var Stack[-0x1c]:16 | /int[4] | slot_disabled
+    var Stack[-0x2c]:16 | /int[4] | sprite_groups
 0001728c | 0x15b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_game_options_menu_loop(void)
     var EAX:4 | /fd2/ui_menu/menu_select_result | input_result
     var ECX:4 | /int | groups_count
@@ -964,19 +964,26 @@
     var Stack[-0x20]:8 | /int[2] | box_shift
     var Stack[-0x28]:8 | /int[2] | box_sprite
 00019df7 | 0x514 | __cdecl | USER_DEFINED | 0x0 | - | - | field_command_result __cdecl fd2_field_menu_status_save_load_quit_dispatch(void)
-    var DF:1 | /byte | loop_dir_flag
-    var EAX:4 | /uint | fopen_or_buf
-    var EAX:4 | /uint | pTemplate_or_dialog
-    var EAX:4 | /uint | typewriter_result
-    var EAX:4 | /uint | pSrc_state
-    var EAX:4 | /uint | pSave_buf
-    var EAX:4 | /uint | dialog_result
-    var ECX:4 | /uint | input_or_text_id
-    var ECX:4 | /uint | tmp_ecx
-    var EDI:4 | /uint | pTemplate_dst
-    var EDX:4 | /uint | tmp_edx
-    var Stack[-0x1c]:16 | /byte[16] | menu_options
-    var Stack[-0x2c]:16 | /byte[16] | menu_state
+    var EAX:4 | /void * | save_fp
+    var EAX:4 | /void * | probe_buf
+    var EAX:4 | /fd2/ui_menu/menu_select_result | input_result
+    var EAX:4 | /fd2/dialog/dialog_prompt_result | dialog_result
+    var EAX:4 | /byte * | save_bytes
+    var EAX:4 | /void * | save_in_fp
+    var EAX:4 | /void * | save_out_fp
+    var EAX:4 | /uint | checksum
+    var EAX:4 | /fd2/dialog/dialog_prompt_result | load_dialog_result
+    var EAX:4 | /fd2/dialog/dialog_prompt_result | leave_dialog_result
+    var ECX:4 | /int | groups_count
+    var ECX:4 | /int | disabled_count
+    var EDI:4 | /int * | groups_dst
+    var EDI:4 | /int * | disabled_dst
+    var EDX:4 | /int | char_idx
+    var ESI:4 | /int * | groups_src
+    var ESI:4 | /int * | disabled_src
+    var HASH:3f0182a9f9:4 | /uint | text_id
+    var Stack[-0x1c]:16 | /int[4] | sprite_groups
+    var Stack[-0x2c]:16 | /int[4] | slot_disabled
 0001a30b | 0x4b2 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_run_full_turn_cycle(void)
     var EAX:4 | /fd2/gfx/saved_screen_block_header * | pc
     var EAX:4 | /fd2/gfx/saved_screen_block_header * | pc_b
