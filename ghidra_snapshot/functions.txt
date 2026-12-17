@@ -126,14 +126,13 @@
     var Stack[-0x24]:8 | /fd2/battle/tile_info | tile
     var ZF:1 | /byte | rejected
 000117e7 | 0x2c1 | __cdecl | USER_DEFINED | 0x0 | - | - | play_loop_result __cdecl fd2_game_main_loop(void)
-    var AL:1 | /byte | scancode_byte
-    var EAX:4 | /uint | frame_or_tmp
+    var EAX:4 | /int | scancode
+    var EAX:4 | /uint | cursor_char_idx
     var EAX:4 | /uint | field_cmd_result
-    var EAX:4 | /uint | pSelected_char
-    var EAX:4 | /uint | sleep_flag_zero
-    var EAX:4 | /uint | menu_or_status_result
-    var EBX:4 | /uint | scancode
-    var ESI:4 | /uint | actor_iter
+    var EAX:4 | /int | menu_result
+    var EAX:4 | /uint | status_char_idx
+    var EBX:4 | /uint | j
+    var ESI:4 | /uint | i
     var HASH:79f59a50926:1 | /byte | found_actor
 00011aa8 | 0xa0 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_wait_for_input_with_idle(void)
     var EAX:4 | /int | input_ready

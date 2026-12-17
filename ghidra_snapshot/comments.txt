@@ -499,64 +499,32 @@ key is ignored:
   The marked range is not consulted.
 
 === 000117e7 [PLATE]
-fd2_game_main_loop() -> int
+fd2_game_main_loop @ 0x117E7  (1 caller: main)
 
-Per-frame game event handler, dispatched from fd2_main's main loop. Covers
-BOTH field/map exploration and in-battle input. Returns an int consumed by
-fd2_main (MOV ESI,EAX @0x25DD3 -> re-invoke if 0, exit loop if non-zero);
-Ghidra decompiles this as void and drops the EAX return values.
+One pass of the player's battlefield input: waits for one key with
+fd2_wait_for_input_with_idle and runs the command bound to it. main
+calls it again while it returns PLAY_LOOP_CONTINUE.
 
-Keyboard scancode dispatch (from fd2_wait_for_input_with_idle):
+  Esc, Z, keypad 5   pan the cursor to the next player unit that can
+                     still act this turn, searching round-robin from
+                     data_fd2_battle_current_active_char_idx.
+  Space, Enter       on an empty tile, open the field command menu;
+                     on a unit that can be selected (not the swamp
+                     monster, not a dragon), open the action menu of a
+                     player unit that can act, or the status screen of
+                     any other unit, then credit the EXP the action
+                     earned (capped at EXP_GAIN_PER_ACTION_MAX) and run
+                     the chapter's post-action handler, the end-of-turn
+                     check and the chapter event the action triggered.
+  F1, PgUp           tactical overview map.
+  F2, Home           status screen of the selectable unit under the
+                     cursor.
+  arrow keys         move the cursor one tile, with the cursor sound.
+  G and other keys   nothing.
 
-  0x01 / 0x2C / 0x4C (ESC-like)
-    -> "next actor" path: iterate party from current_active_char_idx forward,
-      find next player (bTeam==2, not dead/acted/asleep via flags&0x85==0),
-      fd2_pan_cursor_to_char to that slot. Wrap around to start.
-      fd2_clear_keyboard_buffer. return 0.
-
-  0x39 (Space) / 0x1C (Enter) -- "action / confirm":
-    If click_debounce_skip_count > 0: decrement debounce.
-    Else: spin-wait until chapter_init_done_flag set
-          (via fd2_set_chapter_init_done_flag).
-    fd2_find_char_at_cursor_pos:
-      No char (-1) -> do{ r=fd2_field_command_menu_loop(); }while(r==0);
-        if (r==1) r=0; return r.   (only path that returns non-zero)
-      Char found:
-        pending_xp_credit @ 0x53EC8 = 0
-        If bPortrait_id == 0x79 OR bArchetype_flag == 10: skip (special char).
-        Else if bTeam == 2 AND alive (flags&0x80==0) AND not asleep:
-          fd2_play_sfx_with_handle(fdother_resource_buffer, 7, 1) -- menu open SFX
-          loop fd2_player_action_menu_loop(uVar2) until non-zero.
-        Else (enemy or already acted):
-          fd2_open_char_status_screen(uVar2)
-        fd2_composite_battle_frame(0); clamp pending_xp_credit to 99;
-        fd2_process_xp_and_level_up_for_char(uVar2);
-        per_chapter_post_action_handler[current_chapter_id](uVar2) dispatch;
-        fd2_check_all_player_acted_or_asleep; consequence_table[idx](uVar2);
-        fd2_clear_keyboard_buffer; return 0.
-      (Note: both dispatch-table calls PUSH ESI=uVar2 as their argument.)
-
-  0x22 (G) -- placeholder/no-op (chapter-specific reserved). return 0.
-
-  0x3B (F1) / 0x49 (PgUp) -- fd2_open_tactical_overview_zoom. return 0.
-
-  0x3C (F2) / 0x47 (Home) -- char status screen at cursor
-    (only if found and not portrait 0x79 / archetype 10). return 0.
-
-  0x48 / 0x50 / 0x4B / 0x4D (arrows):
-    fd2_play_sfx_with_handle(fdother_resource_buffer, 0, 1) -- move SFX
-    fd2_cursor_move_up/down/left/right. return 0.
-
-Reads:
-  click_debounce_skip_count @ 0x51A42
-  chapter_init_done_flag    @ 0x53A44
-  current_active_char_idx   @ 0x53AE9
-  party_member_count        @ 0x53BEB
-  runtime_char_array        @ 0x53A45 (80B stride)
-  current_chapter_id        @ 0x53C03 (indexes per_chapter_post_action_handler @ 0x51B19)
-  ai_post_action_consequence_idx @ 0x51A8F (indexes fix_off32 @ 0x51B91)
-  fdother_resource_buffer   @ 0x53EEC (SFX bank)
-  pending_xp_credit         @ 0x53EC8
+Returns PLAY_LOOP_CONTINUE on every path except the field command
+menu, which returns PLAY_LOOP_QUIT when leaving the battlefield was
+confirmed.
 
 === 00011aa8 [PLATE]
 fd2_wait_for_input_with_idle @ 0x11AA8
