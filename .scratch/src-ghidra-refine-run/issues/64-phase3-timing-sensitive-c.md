@@ -23,7 +23,7 @@ Blocked by: 35
 - [ ] 沒有計數結果的函式都在「只做靜態 review」清單上，各有理由（原版沒有呼叫者，或試過的情境與到不了的原因）
 - [ ] 第 36 張列的共同條件同樣適用於本票的單位：屬於本票單位的殘留提醒與後續事項都已處理；發現第 1 階段紀錄錯誤時只影響該函式的在可讀性改寫 commit 修正、影響詞彙的走補充請求；原版本身的 bug 照樣保留並標明；playthrough golden 只在行為修正的差分通過後重新凍結；改變的區塊沒有被執行到的函式寫進「只做靜態 review」清單
 - [ ] 每個函式都有靜態 review 對照紀錄，點名、Ghidra 對齊比對、英文檢查零差異
-- [ ] 每個里程碑的 token 與時間記在 Comments；每單位平均超過第 35 張推算的 2 倍時停下交使用者
+- [ ] 每批與每個里程碑的 token 與時間記在 Comments；明顯偏高的單位由編排者查 transcript 並寫明原因（不設停下的門檻）
 
 依據：[spec](../spec.md)。
 
@@ -36,3 +36,4 @@ Blocked by: 35
 - 第 93 張交接：改用 WPP386 之後，三份等改寫的計數規格仍不相等，原版／重建版的指令數是 `fd2_close_settings_dialog_with_slide` 90,576／114,066（其中 `fd2_restore_dialog_area_from_buffer` 每次 2,920／2,848）、`fd2_animate_dialog_page_advance_collapse` 198,858／約 603,000（檢查點不穩定，每次重拍略有不同）、`fd2_animate_chapter_intro_dialog_wings` 52,201／75,980。已改寫的 `fd2_blit_animated_tile_at_pos` 在換編譯器後少了 1～2 條指令，已依原版 asm 改回相等；寫法上的兩個教訓：以 enum 常數遮罩 `uint16` 欄位、而原版是在 16 位元上遮罩再擴展時，要加 `(uint16)` 轉型；「起點 + 起點所指表中的位移」這種位址，原版是三條指令時要把起點寫在加號右邊。
 - 第 35 張交接（第三輪試跑，WPP386 建置）：實測、推算與開跑方式在第 35 張 Comments（本票 57 個單位，以每單位平均 1,500 萬 token 估，超過 3,000 萬時停下）。時序關卡不分路徑：機器碼沒變的時序敏感函式也要有計數規格並對原版通過，否則送件被拒。只能靠讀鍵離開的函式以 stub 的效果驅動（`tools/timing/_index.md`，範例 `tests/timing/dialog_yes_no_prompt_loop.md`）；stub 的效果是固定值，回傳值隨引數改變的 callee 只能給同一個值。容許的計數差別只有兩種，都要判斷者逐處記錄：與別的函式共用的結尾（`tests/timing/shared_epilogue.tsv`、規格的 `epilogue`）與暫存器配置造成的一條 `MOV`（`tests/timing/register_move.tsv`、規格的 `allocation`，要先依寫法對照表試過）。`fd2_load_save_and_init_engine`（32 個成員）已完成，它的六份計數規格是多成員單位的範例。
 - 第 36 張結案交接：`fd2_load_save_and_init_engine` 單位（32 個成員）已經對齊，它的殘留提醒第 39、46～48、52、53、55、58 列在第 36 張結案時處理完。其餘屬於本票的 8 列（第 1～4、11、30、31、50 列）還沒處理；`ghidra_sync.py apply` 會把成員的提醒列成 `REMINDER`，由對齊者逐則處理。送件新增一項檢查：函式的程式碼或 Ghidra 的區域變數有帶型別前綴的名稱（`pBuf`）時拒絕，目前 src/ 中屬於本票的由各單位改掉。
+- **使用者決定（2026-12-17）**：取消本票「每單位平均超過 3,000 萬 token 就停下」的規則（與第 36 張 2026-12-15 的決定相同），不因耗用停止續跑。上面第 35 張交接中的門檻不再適用；每批結束時照舊記下耗用（agent 數、token、每單位平均、最高的幾個單位）。
