@@ -1923,44 +1923,38 @@ fd2_draw_spell_selection_list (Jcc @0x1cfa8) branch into it only to share the id
 sequence; they are NOT callers or an alternate entry of the item-use logic.
 
 === 00015311 [PLATE]
-fd2_execute_ai_offensive_spell(caster_idx, ctx_flag) -> 1 if cast, 0 if score gate failed
+fd2_execute_ai_offensive_spell @ 0x15311
 
-AI-dispatched offensive-spell execution. Called when ai_score_offensive_spell
-wins the 3-way contest in fd2_attack_action_dispatch (the C23 score path), and
-from fd2_enemy_turn_action_dispatcher case 11 (smart caster path).
+Carry out the offensive spell chosen for an enemy-side unit by
+fd2_ai_score_offensive_spell: the spell id, target tile and score are
+read from the data_fd2_battle_ai_best_spell_* globals. Returns 0
+without doing anything when the score is below
+AI_SCORE_ACTION_THRESHOLD, otherwise casts and returns 1 (neither
+caller reads the result).
 
-Reads:
-  active_spell_id        @ 0x53C2F — selected spell id (set by score function)
-  ai_best_spell_target_x @ 0x53C27
-  ai_best_spell_target_y @ 0x53C2B
-  ai_best_spell_score    @ 0x53C23 — gate; abort if < 6
-  ai_best_physical_target_idx @ 0x53C4B — reused for drop-process target
+team is the caster's side, used only for the team filter handed to
+fd2_compute_aoe_targets: non-zero passes the spell's target_side as
+is, zero passes its logical inverse. The effect entry and the filter
+are computed before the score check and are unused when it fails.
 
-Flow:
-  1. pSpell = fd2_get_spell_effect_entry(active_spell_id) — spell effect entry.
-  2. AoE flag: if ctx_flag == 0 → pSpell[6]==0 ? 1 : 0; else aoe_flag = pSpell[6].
-  3. Gate: if ai_best_spell_score < 6, return 0 (AI aborted).
-  4. fd2_pan_cursor_to_char(caster).
-  5. fd2_compute_aoe_targets(spell_x, spell_y, target_id_buf, pSpell[4]=shape, 0, aoe_flag)
-     → n_targets.
-  6. fd2_obfuscate_battle_tile_map + delay 200ms.
-  7. battle_anim_phase = pSpell[4] + 2.
-  8. fd2_pan_cursor_to_tile_animated(spell_x, spell_y) — tile cast effect.
-  9. battle_anim_phase = 0; fd2_composite_battle_frame(0).
-  10. Spell dispatch:
-       active_spell_id < 10 && game_speed_flag (@ 0x53AF9) == 0:
-         fd2_play_spell_cast_sequence(caster, spell_id, n_targets, target_id_buf) — basic cast.
-       Else:
-         fd2_load_status_effect_sfx (setup hook)
-         (*fix_off32_00051D01[spell_id])() — special-spell dispatch table
-         fd2_play_and_free_status_effect_sfx (teardown hook)
-  11. n_drops = fd2_collect_dead_char_drops() → drops_buffer.
-  12. fd2_composite_battle_frame(0); fd2_play_death_animation_and_mark_dead.
-  13. fd2_process_battle_drop_entries(ai_best_physical_target_idx, n_drops, drops_buffer).
-  14. fd2_composite_battle_frame(0); pending_xp_credit @ 0x53EC8 = 0; battle_anim_phase = 0.
-  15. Return 1.
+The cursor pans to the caster, the targets around the chosen tile are
+gathered, then the cursor pans to the tile with the overlay showing
+the spell's area. Spells below SPELL_STONE_BREAK at normal game speed
+play the full cast sequence; any other spell, or any spell at fast
+speed, calls its data_fd2_battle_spell_handler_table entry (indexed
+by the spell id without a range check) between loading and freeing
+the status-effect SFX. Deaths and item drops are resolved afterwards.
 
-Alt-entry at +0x176 labelled L_execute_ai_offensive_spell_alt_176: 1 caller (chapter_26_end).
+The drop receiver is data_fd2_battle_ai_best_physical_target_idx, not
+the caster. On the AI_CLASS_SCORED_ACTION path of
+fd2_enemy_turn_action_dispatcher this function runs (0x13E1C) before
+fd2_ai_score_physical_attack (0x13E26), so the value is the one left
+by an earlier evaluation.
+
+drops_buf has room for 4 drop records (3 bytes each) as in the
+original frame (-0x1C, 0xC bytes, 0x1542E); fd2_collect_dead_char_drops
+writes one record per dead unit without a limit, so a fifth record
+overruns the frame exactly as in the original.
 
 === 0001548e [PLATE]
 fd2_execute_ai_physical_attack @ 0x1548E

@@ -530,17 +530,17 @@
     var EDI:4 | /uint | rt_caster
     var Stack[-0x14]:1 | /byte | range_class
     var Stack[-0x34]:32 | /byte[32] | target_idxs
-00015311 | 0x17d | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_execute_ai_offensive_spell(int param_1, int param_2)
-    var EAX:4 | /uint | pSpell
-    var EAX:4 | /uint | pSpell_or_aoe_flag
+00015311 | 0x17d | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_execute_ai_offensive_spell(uint caster_idx, uint team)
+    var EAX:4 | /fd2/table/spell_effect * | pSpell
+    var EAX:4 | /uint | target_side
     var EAX:4 | /uint | n_targets
-    var EAX:4 | /uint | n_drops_or_targets
-    var EAX:4 | /uint | pDrops_buffer
+    var EAX:4 | /uint | n_drops
+    var EAX:4 | /uint | drops_buf_addr
     var EAX:4 | /uint | result
-    var EDI:4 | /uint | aoe_flag_or_anim_phase
+    var EDI:4 | /uint | team_filter
     var Stack[-0x10]:4 | /uint | n_targets_saved
-    var Stack[-0x1c]:12 | /byte[12] | drops_buffer
-    var Stack[-0x3c]:32 | /byte[32] | target_id_buffer
+    var Stack[-0x1c]:12 | /byte[12] | drops_buf
+    var Stack[-0x3c]:32 | /byte[32] | target_buf
 0001548e | 0x1f0 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_execute_ai_physical_attack(uint attacker_idx, uint team_selector)
     var EAX:4 | /uint | fx_preset_or_tmp
     var EAX:4 | /uint | can_counter
