@@ -211,8 +211,8 @@ void fd2_handle_tile_event_interaction(uint32 char_idx)
  *                   fd2_load_save_and_init_engine reloads the battle save,
  *   MENU_SLOT_DOWN  "leave the battlefield?": on yes the BGM fades out and
  *                   FIELD_COMMAND_LEAVE_BATTLEFIELD is returned.
- * A declined prompt shows GAME_TEXT_CANCELLED. Save and load end by
- * clearing the keyboard buffer; leave does not.
+ * A declined prompt shows GAME_TEXT_CANCELLED (save and load @ 0x1A157).
+ * Save and load end by clearing the keyboard buffer; leave does not.
  *
  * The sprite groups and the disabled flags are local arrays whose initial
  * values the compiler keeps at 0x51EF5 and 0x53F22 (REP MOVSD @ 0x19E15,

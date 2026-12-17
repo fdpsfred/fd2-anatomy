@@ -217,7 +217,7 @@ void main(void)
 int /* enum main_menu_result */ fd2_main_menu_dispatcher(void)
 {
     int menu_choice;
-    uint8 *pBuf;
+    uint8 *save_buf;
     FILE *fp;
     uint8 *slot;
     int slot_result;
@@ -262,26 +262,26 @@ int /* enum main_menu_result */ fd2_main_menu_dispatcher(void)
         memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
         fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, 0);
 
-        pBuf = (uint8 *)malloc(SAVE_FILE_SIZE);
+        save_buf = (uint8 *)malloc(SAVE_FILE_SIZE);
         fp = fopen("FD2.SAV", "rb");
         /* The read path first, as in the original (0x25FCD JZ to the
          * memset at 0x25FF9). */
         if (fp != NULL) {
-            fread(pBuf, 1, SAVE_FILE_SIZE, fp);
-            fd2_save_crypt_buffer((uint32)pBuf, SAVE_FILE_SIZE);
+            fread(save_buf, 1, SAVE_FILE_SIZE, fp);
+            fd2_save_crypt_buffer((uint32)save_buf, SAVE_FILE_SIZE);
             fclose(fp);
         } else {
-            memset(pBuf, SAVE_SLOT_EMPTY, SAVE_FILE_SIZE);
+            memset(save_buf, SAVE_SLOT_EMPTY, SAVE_FILE_SIZE);
         }
 
         data_fd2_ui_menu_cursor_idx = 0;
         do {
-            slot_result = fd2_save_slot_selector_ui((uint32)pBuf, 0);
+            slot_result = fd2_save_slot_selector_ui((uint32)save_buf, 0);
             if (slot_result != MENU_SELECT_CANCELLED) {
                 /* The area offset is added to the buffer first and the
                  * slot offset after it (0x26042 LEA EAX,[EDI+0x312B] /
                  * 0x26048 ADD EBX,EAX). */
-                slot = pBuf + SAVE_SLOT_AREA_OFFSET
+                slot = save_buf + SAVE_SLOT_AREA_OFFSET
                     + data_fd2_ui_menu_cursor_idx * SAVE_SLOT_SIZE;
                 memmove((void *)data_fd2_shared_menu_party_roster_buffer_ptr,
                         (void *)slot, ROSTER_CHAR_CAPACITY * RUNTIME_CHAR_SIZE);
@@ -303,7 +303,7 @@ int /* enum main_menu_result */ fd2_main_menu_dispatcher(void)
             fd2_close_intro_dialog_with_slide_out();
         } while (slot_result == MENU_SELECT_PENDING);
 
-        free(pBuf);
+        free(save_buf);
         free((void *)(uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr);
         data_fd2_ui_menu_screen_sprite_atlas_buf_ptr = 0;
 

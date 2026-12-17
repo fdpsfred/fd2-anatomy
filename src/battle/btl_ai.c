@@ -294,24 +294,24 @@ int fd2_execute_ai_physical_attack(uint32 attacker_idx,
  * ---------------------------------------------------------------- */
 int fd2_execute_ai_offensive_spell(uint32 caster_idx, uint32 team)
 {
-    const spell_effect *pSpell;
+    const spell_effect *spell;
     uint32 team_filter;
     int n_targets;
     uint8 target_buf[32];
     uint8 drops_buf[12];
     int n_drops;
 
-    pSpell = fd2_get_spell_effect_entry(
+    spell = fd2_get_spell_effect_entry(
         data_fd2_battle_ai_best_spell_id);
     if (team == TEAM_ENEMY) {
         /* Logical inverse as if/else: MOV EDI,1 / XOR EDI,EDI as in the
          * original (0x15340, 0x15347); a ?: expression compiles to SETE. */
-        if (pSpell->target_side == TEAM_FILTER_ENEMY)
+        if (spell->target_side == TEAM_FILTER_ENEMY)
             team_filter = TEAM_FILTER_NOT_ENEMY;
         else
             team_filter = TEAM_FILTER_ENEMY;
     } else {
-        team_filter = (uint32)pSpell->target_side;
+        team_filter = (uint32)spell->target_side;
     }
 
     /* Cast path first, return 0 last: the original jumps from the
@@ -321,11 +321,11 @@ int fd2_execute_ai_offensive_spell(uint32 caster_idx, uint32 team)
         n_targets = fd2_compute_aoe_targets(
             data_fd2_battle_ai_best_spell_target_x,
             data_fd2_battle_ai_best_spell_target_y,
-            (uint32)target_buf, (uint32)pSpell->area, 0, team_filter);
+            (uint32)target_buf, (uint32)spell->area, 0, team_filter);
 
         fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
         delay(200);
-        data_fd2_battle_cursor_overlay_mode = (uint32)pSpell->area + CURSOR_OVERLAY_AREA_0;
+        data_fd2_battle_cursor_overlay_mode = (uint32)spell->area + CURSOR_OVERLAY_AREA_0;
         fd2_pan_cursor_to_tile_animated(
             (int)data_fd2_battle_ai_best_spell_target_x,
             (int)data_fd2_battle_ai_best_spell_target_y);

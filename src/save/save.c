@@ -419,7 +419,7 @@ void fd2_save_current_state_to_slot(uint32 use_dialog_blink_wait)
  * ---------------------------------------------------------------- */
 void fd2_load_state_from_selected_slot(void)
 {
-    uint8 *pBuf;
+    uint8 *save_buf;
     FILE *fp;
     uint32 slot_result;
     uint8 *slot;
@@ -430,28 +430,28 @@ void fd2_load_state_from_selected_slot(void)
 #define SLOT_STATE_OFFSET(field) \
     (offsetof(save_slot_record, field) - offsetof(save_slot_record, chapter_id))
 
-    pBuf = (uint8 *)malloc(SAVE_FILE_SIZE);
+    save_buf = (uint8 *)malloc(SAVE_FILE_SIZE);
     fp = fopen("FD2.SAV", "rb");
     /* The read path first, as in the original (0x30228 JZ to the memset
      * at 0x30254). */
     if (fp != NULL) {
-        fread(pBuf, 1, SAVE_FILE_SIZE, fp);
-        fd2_save_crypt_buffer((uint32)pBuf, SAVE_FILE_SIZE);
+        fread(save_buf, 1, SAVE_FILE_SIZE, fp);
+        fd2_save_crypt_buffer((uint32)save_buf, SAVE_FILE_SIZE);
         fclose(fp);
     } else {
-        memset(pBuf, SAVE_SLOT_EMPTY, SAVE_FILE_SIZE);
+        memset(save_buf, SAVE_SLOT_EMPTY, SAVE_FILE_SIZE);
     }
 
     data_fd2_ui_menu_cursor_idx = 0;
     do {
-        slot_result = (uint32)fd2_save_slot_selector_ui((uint32)pBuf, 1);
+        slot_result = (uint32)fd2_save_slot_selector_ui((uint32)save_buf, 1);
         fd2_close_intro_dialog_with_slide_out();
         if (slot_result == MENU_SELECT_CANCELLED) {
             continue;
         }
         /* The area offset is added to the buffer first and the slot offset
          * after it (0x302A5 LEA EBX,[EDI+0x312B] / 0x302AB ADD EBX,EAX). */
-        slot = pBuf + SAVE_SLOT_AREA_OFFSET + data_fd2_ui_menu_cursor_idx * SAVE_SLOT_SIZE;
+        slot = save_buf + SAVE_SLOT_AREA_OFFSET + data_fd2_ui_menu_cursor_idx * SAVE_SLOT_SIZE;
         if (((save_slot_record *)slot)->chapter_id == SAVE_SLOT_EMPTY) {
             continue;
         }
@@ -511,7 +511,7 @@ void fd2_load_state_from_selected_slot(void)
         fd2_close_intro_dialog_with_slide_out();
     } while (slot_result != MENU_SELECT_CANCELLED);
 
-    free(pBuf);
+    free(save_buf);
 
 #undef SLOT_STATE_OFFSET
 }

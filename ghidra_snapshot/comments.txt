@@ -2458,7 +2458,7 @@ confirms on an empty tile. The four slots are
                   the menu opens again,
   MENU_SLOT_DOWN  end turn: "end this turn?" (GAME_TEXT_END_TURN_PROMPT);
                   on yes the rest of the turn runs.
-A declined march or end-turn prompt shows GAME_TEXT_CANCELLED.
+A declined march or end-turn prompt shows GAME_TEXT_CANCELLED (@ 0x1716F).
 
 The sprite groups and the disabled flags are local arrays whose initial
 values the compiler keeps at 0x51E9F and 0x53EF2 (REP MOVSD @ 0x16F71,
@@ -3447,8 +3447,8 @@ already acted this turn. The chosen slot then runs:
                   fd2_load_save_and_init_engine reloads the battle save,
   MENU_SLOT_DOWN  "leave the battlefield?": on yes the BGM fades out and
                   FIELD_COMMAND_LEAVE_BATTLEFIELD is returned.
-A declined prompt shows GAME_TEXT_CANCELLED. Save and load end by
-clearing the keyboard buffer; leave does not.
+A declined prompt shows GAME_TEXT_CANCELLED (save and load @ 0x1A157).
+Save and load end by clearing the keyboard buffer; leave does not.
 
 The sprite groups and the disabled flags are local arrays whose initial
 values the compiler keeps at 0x51EF5 and 0x53F22 (REP MOVSD @ 0x19E15,

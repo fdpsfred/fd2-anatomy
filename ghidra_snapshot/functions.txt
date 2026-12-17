@@ -533,7 +533,7 @@
     var Stack[-0x14]:1 | /byte | range_code
     var Stack[-0x34]:32 | /byte[32] | target_idxs
 00015311 | 0x17d | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_execute_ai_offensive_spell(uint caster_idx, uint team)
-    var EAX:4 | /fd2/table/spell_effect * | pSpell
+    var EAX:4 | /fd2/table/spell_effect * | spell
     var EAX:4 | /uint | target_side
     var EAX:4 | /uint | n_targets
     var EAX:4 | /uint | n_drops
@@ -547,11 +547,9 @@
     var EAX:4 | /uint | fx_preset_or_tmp
     var EAX:4 | /uint | can_counter
     var EAX:4 | /uint | bubble_pos
-    var EAX:4 | /uint | pCombat_anim_state_2
     var EAX:4 | /undefined4 | can_counter_again
     var EAX:4 | /uint | defender_hp_left
     var EAX:4 | /uint | n_drops
-    var EAX:4 | /uint | pDrops_buffer
     var Stack[-0x18]:12 | /byte[12] | drops_buf
 0001567e | 0x202 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_ai_score_item_use(uint caster_idx, uint team)
     var DL:1 | /undefined1 | aim_range
@@ -886,7 +884,6 @@
     var EAX:4 | /uint | candidates
     var EAX:4 | /undefined4 | n_candidates
     var EAX:4 | /uint | pick
-    var EAX:4 | /uint | pDrops_buf
     var EAX:4 | /undefined4 | spell_result
     var EAX:4 | /undefined4 | item_result
     var EAX:4 | /uint | puVar7_passthrough
@@ -909,7 +906,6 @@
     var AL:1 | /byte | swap_result
     var AL:1 | /byte | swapped_out_id
     var EAX:4 | /uint | speaker_form_id
-    var EAX:4 | /uint | pDialog
     var EAX:4 | /uint | prompt_result
     var EAX:4 | /undefined4 | add_result
     var EBX:4 | /uint | pickup_param
@@ -1374,7 +1370,6 @@
 0001e292 | 0x297 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_process_xp_and_level_up_for_char(uint char_idx)
     var EAX:4 | /fd2/table/character_growth * | growth
     var EAX:4 | /uint | form_id_arg
-    var EAX:4 | /uint | pDialog_or_spell_data
     var EAX:4 | /uint | text_dest
     var EAX:4 | /undefined4 | next_row
     var EAX:4 | /byte * | learning
@@ -1679,7 +1674,7 @@
     var EAX:4 | /uint | result_or_target
     var EAX:4 | /undefined4 | damage
     var ESI:4 | /uint | i
-    var HASH:41c36b8a78:4 | /uint | pCurrent_target_id
+    var HASH:41c36b8a78:4 | /uint | target_id
 00021190 | 0x14 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_composite_then_animate_projectiles(void)
 000211a4 | 0x62 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_group_hp_heal_spell(uint caster_idx, int target_count, uint target_idx_array, int base_heal)
     var EAX:4 | /uint | heal_amount
@@ -1944,7 +1939,7 @@
 00023e74 | 0x286 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_20_end(void)
     var ECX:4 | /undefined4 | i
     var EDI:4 | /undefined4 | dst
-    var EDX:4 | /undefined4 | pChar
+    var EDX:4 | /undefined4 | pchar
     var ESI:4 | /undefined4 | src
     var Stack[-0x18]:9 | /byte[9] | scene2_y
     var Stack[-0x24]:9 | /byte[9] | scene2_x
@@ -2001,7 +1996,7 @@
 00024d22 | 0xd0 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_scroll_text_screen_up_by_lines(uint lines)
 00024df2 | 0x8e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_25_end(void)
 00024e80 | 0x1d2 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_26_end(void)
-    var EAX:4 | /undefined4 | pChar
+    var EAX:4 | /undefined4 | pchar
     var ECX:4 | /undefined4 | dwords_left
     var EDI:4 | /undefined4 | copy_dst
     var EDI:4 | /byte * | facing_dst
@@ -2064,7 +2059,7 @@
     var ESI:4 | /int | calibration_iter
 00025ebb | 0x297 | __cdecl | USER_DEFINED | 0x0 | - | - | main_menu_result __cdecl fd2_main_menu_dispatcher(void)
     var EAX:4 | /int | menu_choice
-    var EAX:4 | /byte * | pBuf
+    var EAX:4 | /byte * | save_buf
     var EAX:4 | /void * | fp
     var EAX:4 | /int | slot_result
     var EBX:4 | /byte * | slot
@@ -2267,12 +2262,9 @@
     var Stack[-0x14]:1 | /byte | defender_pose_ticks
     var Stack[-0x18]:1 | /undefined1 | extra_strike_flag
     var Stack[-0x1c]:1 | /byte | defender_pose
-    var Stack[-0x20]:4 | /undefined4 | pBlit_dst
     var Stack[-0x24]:4 | /uint | defender_dy
     var Stack[-0x28]:4 | /uint | defender_palette_op
     var Stack[-0x2c]:4 | /uint | subframe
-    var Stack[-0x30]:4 | /undefined4 | pBlit_dst_team1
-    var Stack[-0x34]:4 | /undefined4 | pBlit_dst_team0
     var Stack[-0x38]:4 | /uint | hits_shown
     var Stack[-0x3c]:4 | /uint | hit_pose_count
     var Stack[-0x40]:4 | /undefined4 | attacker
@@ -2280,7 +2272,6 @@
     var Stack[-0x48]:4 | /undefined4 | defender
     var Stack[-0x4c]:4 | /uint | hp_before
     var Stack[-0x50]:4 | /uint | strikes_left
-    var Stack[-0x54]:4 | /undefined4 | pBlit_team1_alt
     var Stack[-0x6c]:24 | /int[6] | shake_y
     var Stack[-0x84]:24 | /fd2/battle/combat_hit_outcome | outcome
     var Stack[-0x9c]:24 | /int[6] | shake_x
@@ -2749,7 +2740,6 @@
     var HASH:3fb39bfd70:4 | /undefined4 | saved_blit_offset
 00030012 | 0x1e2 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_save_current_state_to_slot(uint use_dialog_blink_wait)
     var AL:1 | /byte | input_byte
-    var EAX:4 | /uint | pSave_buf
     var EAX:4 | /undefined4 | save_buf
     var EAX:4 | /void * | fp
     var EAX:4 | /uint | slot_result
@@ -2761,8 +2751,7 @@
     var HASH:79f906e3959:4 | /uint | tmp_ecx
 000301f4 | 0x243 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_load_state_from_selected_slot(void)
     var AL:1 | /byte | input_byte
-    var EAX:4 | /uint | pSave_buf
-    var EAX:4 | /undefined4 | pBuf
+    var EAX:4 | /undefined4 | save_buf
     var EAX:4 | /undefined4 | fp
     var EAX:4 | /uint | tmp_or_dialog
     var EAX:4 | /uint | slot_result
@@ -2786,7 +2775,6 @@
     var HASH:79fcc408473:4 | /uint | slot_row_off
 00030550 | 0x1df | __cdecl | USER_DEFINED | 0x0 | - | - | menu_select_result __cdecl fd2_save_slot_selector_ui(uint sav_decrypted_buf, uint use_dialog_blink_wait)
     var AL:1 | /byte | scancode_byte
-    var EAX:4 | /uint | pBuf_alloc
     var EAX:4 | /uint | scancode
     var EBX:4 | /uint | frame
     var ECX:4 | /uint | tmp_ecx

@@ -21,7 +21,7 @@
  *                   the menu opens again,
  *   MENU_SLOT_DOWN  end turn: "end this turn?" (GAME_TEXT_END_TURN_PROMPT);
  *                   on yes the rest of the turn runs.
- * A declined march or end-turn prompt shows GAME_TEXT_CANCELLED.
+ * A declined march or end-turn prompt shows GAME_TEXT_CANCELLED (@ 0x1716F).
  *
  * The sprite groups and the disabled flags are local arrays whose initial
  * values the compiler keeps at 0x51E9F and 0x53EF2 (REP MOVSD @ 0x16F71,
@@ -445,7 +445,7 @@ int fd2_player_action_menu_loop(uint32 char_idx)
         fd2_clear_all_chars_facing();
         if ((pchar->form_id != CHAR_MITTI) && (pchar->form_id != CHAR_RODMAN)
             && (pchar->form_id != CHAR_TINO_SWORD_MASTER)) {
-            slot_disabled[1] = 1;
+            slot_disabled[MENU_SLOT_LEFT] = 1;
         }
         do {
             dispatch_result =

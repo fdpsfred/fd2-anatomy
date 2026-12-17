@@ -575,7 +575,7 @@ int fd2_chapter_transition_with_intro(void)
         fd2_get_chapter_intro_metadata_entry(
             (int)data_fd2_chapter_current_chapter_id);
     town_variant = chapter_meta->category;
-    fd2_set_bgm_track_with_fade(BGM_TRACK_STOP, BGM_LOOP_FOREVER);
+    fd2_set_bgm_track_with_fade(BGM_TRACK_STOP, 0);
 
     if (data_fd2_ui_town_menu_cursor == TOWN_MENU_EXIT) {
         fd2_dialog_open_speaker_portrait(UNIT_UNUSED_4B);

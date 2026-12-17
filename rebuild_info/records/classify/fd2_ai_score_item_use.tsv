@@ -33,7 +33,7 @@ S:00015752:R	local_var	框架 −0x28：施放者 Y 座標	00015746-00015752,000
 S:00015756:R	local_var	框架 −0x2C：施放者 X 座標	00015752,00015756,0001575a	agent	ESP 為入口 −0x6C，+0x40 得 −0x2C；成為 fd2_compute_aoe_targets 的第 1 個參數（中心格 x）	
 S:00015762:R	local_var	框架 −0x24：候選格座標緩衝區位址	0001575f,00015762,00015766	agent	ADD ESP,0x18 後 ESP 為入口 −0x58，+0x34 得 −0x24；成為 fd2_collect_unmarked_tile_positions 的第 1 個參數（輸出緩衝區）	
 S:0001576e:W	local_var	框架 −0x30：可達候選格數	00015766-0001576e,00015829	agent	ESP 為入口 −0x58，+0x28 得 −0x30；fd2_collect_unmarked_tile_positions 回傳寫入的項數，當內層迴圈上限	
-M:0001578b:R	struct_field	`item_effect.target_side`	0001584e,0001578b,0001578f,000157bf	agent	第 2 個參數非 0 時走這裡，ESI 是該筆位址，[ESI+0x11] 即 +0x11；值直接當 fd2_compute_aoe_targets 的隊伍篩選值（只在範圍型分支 0x157BF 推入） 【中性寫法】`item_effect` +0x11 `target_side`（目標陣營：0 敵方、1 己方）	
+M:0001578b:R	struct_field	`item_effect.target_side`	0001584e,0001578b,0001578f,000157bf	agent	第 2 個參數非 0 時走這裡，ESI 是該筆位址，[ESI+0x11] 即 +0x11；值直接當 fd2_compute_aoe_targets 的隊伍篩選值（只在範圍型分支 0x157BF 推入） 【中性寫法】`item_effect` +0x11 `target_side`（隊伍篩選值：0 敵方、1 非敵方；use_effect 為 0 的道具存 5，不是合法的篩選值）	
 M:0001578f:R	struct_field	`item_effect.cast_range`	0001578f,00015792,00015795,00015798	agent	[ESI+0x10] 即 +0x10；放進 EBP 與 0xF 比較，0x10 以上走直線掃描，否則走範圍型目標收集 【中性寫法】`item_effect` +0x10 `cast_range`（射程代碼）	
 I:00015795:1	named_const	`RANGE_CODE_STRAIGHT_BASE - 1`	00015792,00015795,00015798	agent	JLE 成立（代碼 < 0x10）跳到 0x157BF 呼叫 fd2_compute_aoe_targets，否則以直線掃描 【中性寫法】射程代碼的直線模式基底 0x10（CMP 0xF／JLE 即「代碼 < 0x10」）；逐函式改寫時 src/ 改成與原版同形的 `(int)effect->cast_range > RANGE_CODE_STRAIGHT_BASE - 1`（直線掃描在前、範圍型在 else），寫法由原本的 `RANGE_CODE_STRAIGHT_BASE` 改成 `RANGE_CODE_STRAIGHT_BASE - 1`：寫成 `< RANGE_CODE_STRAIGHT_BASE` 時重建版編成 `CMP EBP,0x10`／`JGE` 而且兩個分支的擺放順序與原版相反	
 I:0001579a:0	flag_value	fd2_scan_chars_along_line_with_team_filter 第 7 個參數（隊伍篩選旗標）0：收集 team ≠ 0 的角色	0001579a,000157b5	agent	該函式紀錄：0 收集 team ≠ 0、非 0 收集 team ＝ `TEAM_ENEMY`；這裡寫死 0，不使用依 `target_side` 算出的 EAX	
@@ -61,6 +61,6 @@ M:00015841:R	array_elem	候選格座標緩衝區（malloc 0x190）第 j 項的 +
 S:00015845:W	local_var	框架 −0x14：目前候選格 Y 座標	00015841,00015845	agent	ESP 為入口 −0x58，+0x44 得 −0x14	
 I:00015849:1	plain_value	`TEAM_ENEMY`	00015849,0001584e	agent	非 0 時直接以 `target_side` 當隊伍篩選值，為 0 時把它反轉成 1／0 【中性寫法】與 0 比較：第 2 個參數是否為 0	
 S:00015849:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：行動方的隊伍值（`enum team`，只分是不是 `TEAM_ENEMY`）	00015849,0001584e,00015854-00015865	agent	ESP 為入口 −0x58，[ESP+0x60] 即入口 +8；非 0 時隊伍篩選值＝`target_side`，為 0 時 `target_side` 為 0 給 1（選非敵方）、非 0 給 0（選敵方）	
-M:00015854:R	struct_field	`item_effect.target_side`	00015854,00015858,0001585a,00015787,00015860	agent	[ESI+0x11] 即 +0x11；第 2 個參數為 0 時，非 0 跳到 0x15787 令 EAX=0，為 0 時 EAX=1，再到 0x1578F 【中性寫法】`item_effect` +0x11 `target_side`（目標陣營：0 敵方、1 己方）	
+M:00015854:R	struct_field	`item_effect.target_side`	00015854,00015858,0001585a,00015787,00015860	agent	[ESI+0x11] 即 +0x11；第 2 個參數為 0 時，非 0 跳到 0x15787 令 EAX=0，為 0 時 EAX=1，再到 0x1578F 【中性寫法】`item_effect` +0x11 `target_side`（隊伍篩選值：0 敵方、1 非敵方；use_effect 為 0 的道具存 5，不是合法的篩選值）	
 I:00015860:1	named_const	`TEAM_FILTER_NOT_ENEMY`	00015860,00015865,000157bf,000157d4	agent	`target_side` 為 0（敵方）且第 2 個參數為 0 時的隊伍篩選值，範圍型分支在 0x157BF 以第 6 個參數推給 fd2_compute_aoe_targets；直線型分支不使用它 【中性寫法】第 6 個參數的隊伍篩選值 1：選 `team` 不是 `TEAM_ENEMY` 的單位；src/ 寫成比較結果 1，沒有具名常數	
 S:0001586a:R	local_var	框架 −0x24：候選格座標緩衝區位址	0001586a,0001586e	agent	外層迴圈結束後 ESP 為入口 −0x58，+0x34 得 −0x24；傳給 free 釋放	

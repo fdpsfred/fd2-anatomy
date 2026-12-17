@@ -91,7 +91,7 @@ void fd2_chapter_20_end(void)
     uint8 scene1_y[16];
     uint8 scene2_x[9];
     uint8 scene2_y[9];
-    runtime_char *pChar;
+    runtime_char *pchar;
     int i;
 
     *(struct scene1_column *)scene1_x = *(const struct scene1_column *)data_fd2_chapter_ch20_end_scene1_char_pos_x_table;
@@ -103,19 +103,19 @@ void fd2_chapter_20_end(void)
     fd2_clear_all_chars_acted_flag();
 
     for (i = 0; i < (int)sizeof(data_fd2_chapter_ch20_end_scene1_char_pos_x_table); i++) {
-        pChar = &data_fd2_battle_runtime_char_array_ptr[i];
-        pChar->pos_x = scene1_x[i];
-        pChar->pos_y = scene1_y[i];
-        pChar->facing = FACING_LEFT;
+        pchar = &data_fd2_battle_runtime_char_array_ptr[i];
+        pchar->pos_x = scene1_x[i];
+        pchar->pos_y = scene1_y[i];
+        pchar->facing = FACING_LEFT;
     }
     /* slot 0x34 is 謝多, 0x35..0x3C the eight 精靈 that
      * fd2_chapter_20_post_action requires to keep one alive; the slot is
      * computed as one index (LEA EBX,[EAX+0x34] at 0x23EF5) */
     for (i = 0; i < (int)sizeof(data_fd2_chapter_ch20_end_scene2_char_pos_x_table); i++) {
-        pChar = &data_fd2_battle_runtime_char_array_ptr[i + 0x34];
-        pChar->pos_x = scene2_x[i];
-        pChar->pos_y = scene2_y[i];
-        pChar->facing = FACING_RIGHT;
+        pchar = &data_fd2_battle_runtime_char_array_ptr[i + 0x34];
+        pchar->pos_x = scene2_x[i];
+        pchar->pos_y = scene2_y[i];
+        pchar->facing = FACING_RIGHT;
     }
 
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
@@ -711,7 +711,7 @@ void fd2_chapter_26_end(void)
     uint8 pos_x[16];
     uint8 pos_y[16];
     uint8 facing[16];
-    runtime_char *pChar;
+    runtime_char *pchar;
     int i;
 
     *(struct scene_column *)pos_x = *(const struct scene_column *)data_fd2_chapter_ch26_end_scene_char_pos_x_table;
@@ -720,10 +720,10 @@ void fd2_chapter_26_end(void)
 
     /* slots 0x10 and up: the units the scene tables do not place */
     for (i = 0x10; i < data_fd2_battle_runtime_char_count; i++) {
-        pChar = &data_fd2_battle_runtime_char_array_ptr[i];
-        if (pChar->form_id == CHAR_WARD) {
-            pChar->pos_x = 0x10;
-            pChar->pos_y = 6;
+        pchar = &data_fd2_battle_runtime_char_array_ptr[i];
+        if (pchar->form_id == CHAR_WARD) {
+            pchar->pos_x = 0x10;
+            pchar->pos_y = 6;
         }
     }
 
