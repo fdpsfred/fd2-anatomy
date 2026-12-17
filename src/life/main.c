@@ -11,43 +11,53 @@
 /* ----------------------------------------------------------------
  * main @ 0x25BF4  (1 caller: __CMain @ 0x45D4B)
  *
- * FD2 game entry point. __CMain pushes (argv, argc) and consumes the
- * EAX result as the DOS exit code (PUSH EAX; JMP _exit), but the
- * original source is void main(): neither argc/argv nor a return value
- * is used by the body, and the function physically tail-jumps into a
- * shared epilogue (Watcom merged-epilogue optimization). Emitted as a
- * normal void function (pipeline_spec pattern A, rule A-1): Watcom 9.5a
- * regenerates an equivalent POP/RET epilogue; the shared tail-jump is
- * not reproduced and is not required for Layer-2 equivalence.
+ * FD2 game entry point. __CMain pushes argc and argv (0x45D80,
+ * 0x45D86) and passes the EAX left at return to exit as the DOS exit
+ * code (0x45D94). The body reads neither argument and sets no return
+ * value: EAX at return is whatever the final int386 (text mode) left
+ * there, in the original and in this build alike, so main is declared
+ * void main(void). The original ends with a JMP into the epilogue at
+ * 0x16F04 that it shares with another function; this build has its own
+ * ADD ESP / POP / RET epilogue, which does not change EAX.
  *
- * NAMING (rebuild special case): this is literally `main` -- the C entry point
- * the Watcom CRT startup (__CMain) calls, so it MUST carry that exact name. It is
- * the one game function exempt from the project's `fd2_` prefix convention (every
- * other game-logic function is named fd2_*). The Ghidra/src name had followed that
- * convention as fd2_main, but the CRT entry contract requires `main`, so it is
- * restored to `main` here for the src-only FD2.EXE link. Separately, because the
- * TEST build also links tests/testmain.c's own main() (the test runner), genbuild
- * compiles ONLY this file with -Dmain=fd2_main there to avoid a duplicate-main
- * link error; fd2.exe compiles it as `main`.
+ * NAMING (rebuild special case): this is literally `main`, the C entry
+ * point the Watcom CRT startup calls, and the one game function exempt
+ * from the `fd2_` prefix. Because the TEST build also links the test
+ * runner's own main() (tests/testmain.c), genbuild compiles only this
+ * file with -Dmain=fd2_main there; fd2.exe compiles it as `main`.
  *
- * One-shot init: AIL sound startup + driver/handle allocation, eight
- * fd2_load_dat_resource loads (FDOTHER/FDTXT banks), three work-buffer
- * mallocs, INT 10h mode-13h set, and an RNG warm-up of rand()%256
- * fd2_advance_rng_state() iterations seeded off the BIOS tick low word.
+ * One-time setup: AIL startup, the MIDI driver with one sequence
+ * handle and the digital driver with two sample handles (each driver's
+ * available flag is set only when it installs), the seven FDOTHER.DAT
+ * resources and the FDTXT.DAT text bank, three work buffers (tile event
+ * consumed flags, graphics work area, shared party roster), VGA mode
+ * 13h through INT 10h, the ambient palette animation tick latch from
+ * the BIOS tick word, and an RNG warm-up of rand() % 0x100 calls to
+ * fd2_advance_rng_state.
  *
- * Main loop: outer = main-menu BGM + fd2_main_menu_dispatcher;
- * if it returns 0, run the inner gameplay loop (fd2_game_main_loop +
- * chapter-clear / chapter-switch dispatch keyed on
- * data_fd2_chapter_event_or_battle_end_code @ 0x53ECC). Quit drops to
- * AIL_shutdown + INT 10h text mode 3.
+ * Outer loop: play the title BGM and run fd2_main_menu_dispatcher.
+ * MAIN_MENU_PLAY runs the play loop; MAIN_MENU_BACK shows the title
+ * menu again; MAIN_MENU_QUIT leaves.
+ *
+ * Play loop: run fd2_game_main_loop, then act on
+ * data_fd2_battle_end_code:
+ *   BATTLE_END_DEFEAT: play the game over sequence and go back to the
+ *     title menu (PLAY_LOOP_TO_TITLE).
+ *   BATTLE_END_VICTORY: stop the BGM with a fade, run the chapter's end
+ *     handler, then fd2_chapter_transition_menu. When that returns 0
+ *     run the next chapter's init handler, start its player-turn BGM
+ *     and stay in the play loop; a nonzero result (the town menu ended
+ *     the game) leaves the play loop and the program.
+ * Both clear data_fd2_ui_play_active_flag while they run and the battle
+ * end code afterwards. fd2_game_main_loop's PLAY_LOOP_QUIT leaves the
+ * program. On leaving: AIL shutdown and back to text mode 3.
  * ---------------------------------------------------------------- */
 void main(void)
 {
-    uint32 menu_result;
-    uint32 game_loop_result;
-    uint32 exit_inner_loop;
-    uint32 calibration_iter;
-    uint32 rng_warmup_count;
+    int /* enum main_menu_result */ menu_result;
+    int /* enum play_loop_result */ play_result;
+    int calibration_iter;
+    int rng_warmup_count;
 
     AIL_startup();
 
@@ -70,6 +80,8 @@ void main(void)
                 data_fd2_audio_sfx_dig_driver_handle);
     }
 
+    /* Each load passes the buffer's current pointer as the destination
+     * argument and stores the returned buffer back into it. */
     data_fd2_audio_fdother_sfx_bank_buf_ptr =
         (uint8 *)(fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdother_dat,
@@ -108,19 +120,16 @@ void main(void)
     data_fd2_shared_menu_party_roster_buffer_ptr = (uint32)malloc(ROSTER_CHAR_CAPACITY * RUNTIME_CHAR_SIZE);
 
     data_fd2_input_int16_regs.w.ax = VIDEO_MODE_VGA_320X200;
-    int386(INT_BIOS_VIDEO, (union REGS *)&data_fd2_input_last_key_pressed,
-                 (union REGS *)&data_fd2_input_last_key_pressed);
+    int386(INT_BIOS_VIDEO, &data_fd2_input_int16_regs, &data_fd2_input_int16_regs);
 
     data_fd2_graphics_chapter_ambient_palette_anim_tick_latch =
-        (uint32)(int32)*(int16 *)0x46C;
+        (uint32)(int32)(int16)BIOS_TICK_WORD;
 #ifdef FD2_REPLAY
     rng_warmup_count = 0;   /* deterministic warm-up; script SEED sets state */
 #else
-    rng_warmup_count = rand();
+    rng_warmup_count = rand() % 0x100;
 #endif
-    for (calibration_iter = 0;
-         (int32)calibration_iter < (int32)rng_warmup_count % 0x100;
-         calibration_iter++) {
+    for (calibration_iter = 0; calibration_iter < rng_warmup_count; calibration_iter++) {
         fd2_advance_rng_state();
     }
 
@@ -132,20 +141,21 @@ void main(void)
         menu_result = fd2_main_menu_dispatcher();
         if (menu_result == MAIN_MENU_PLAY) {
             do {
-                game_loop_result = fd2_game_main_loop();
+                play_result = fd2_game_main_loop();
                 if (data_fd2_battle_end_code == BATTLE_END_DEFEAT) {
                     data_fd2_ui_play_active_flag = 0;
                     fd2_play_game_over_sequence();
                     data_fd2_ui_play_active_flag = 1;
                     data_fd2_battle_end_code = BATTLE_END_CONTINUE;
-                    game_loop_result = PLAY_LOOP_TO_TITLE;
+                    play_result = PLAY_LOOP_TO_TITLE;
                 } else if (data_fd2_battle_end_code == BATTLE_END_VICTORY) {
                     data_fd2_ui_play_active_flag = 0;
                     fd2_set_bgm_track_with_fade(BGM_TRACK_STOP, 1);
                     data_fd2_chapter_end_handler_table
                         [data_fd2_chapter_current_chapter_id]();
-                    exit_inner_loop = fd2_chapter_transition_menu();
-                    if (exit_inner_loop == 0) {
+                    /* 0 stays in the play loop; nonzero leaves the program */
+                    play_result = fd2_chapter_transition_menu();
+                    if (play_result == 0) {
                         data_fd2_chapter_init_handler_table
                             [data_fd2_chapter_current_chapter_id]();
                         fd2_set_bgm_track_with_fade(
@@ -157,10 +167,9 @@ void main(void)
                     data_fd2_ui_play_active_flag = 1;
                     data_fd2_battle_end_code = BATTLE_END_CONTINUE;
                     fd2_clear_keyboard_buffer();
-                    game_loop_result = exit_inner_loop;
                 }
-            } while (game_loop_result == PLAY_LOOP_CONTINUE);
-            if (game_loop_result == PLAY_LOOP_QUIT) {
+            } while (play_result == PLAY_LOOP_CONTINUE);
+            if (play_result == PLAY_LOOP_QUIT) {
                 menu_result = MAIN_MENU_QUIT;
             }
         } else if (menu_result == MAIN_MENU_BACK) {
@@ -170,8 +179,7 @@ void main(void)
 
     AIL_shutdown();
     data_fd2_input_int16_regs.w.ax = VIDEO_MODE_TEXT_80X25;
-    int386(INT_BIOS_VIDEO, (union REGS *)&data_fd2_input_last_key_pressed,
-                 (union REGS *)&data_fd2_input_last_key_pressed);
+    int386(INT_BIOS_VIDEO, &data_fd2_input_int16_regs, &data_fd2_input_int16_regs);
 }
 
 /* ----------------------------------------------------------------

@@ -147,7 +147,7 @@ Ghidra 沒有要套用的項目：本單位沒有型別、沒有全域、沒有�
 | M:0001e5f8:R | BIOS_TICK_WORD | 讀 BIOS 資料區 0x46C 的 tick 計數 word：MOVSX EAX,word ptr [EAX] |
 | M:000201de:R | BIOS_TICK_WORD | 讀 BIOS 資料區 0x46C 的 tick 計數 word：MOVSX EAX,word ptr [EAX] |
 | M:000202db:R | BIOS_TICK_WORD | 讀 BIOS 資料區 0x46C 的 tick 計數 word：MOVSX EAX,word ptr [EAX] |
-| M:00025d88:R | BIOS_TICK_WORD | 讀 BIOS 資料區 0x46C 的 tick 計數 word：MOVSX EAX,word ptr [EAX]；src/ 這一處還寫成字面位址，見「交出的事項」 |
+| M:00025d88:R | BIOS_TICK_WORD | 讀 BIOS 資料區 0x46C 的 tick 計數 word：MOVSX EAX,word ptr [EAX]；main 寫成 `(uint32)(int32)(int16)BIOS_TICK_WORD`，存進 0x53C0F（0x25D8B） |
 | M:0002a472:R | BIOS_TICK_WORD | 讀 BIOS 資料區 0x46C 的 tick 計數 word：MOVSX EAX,word ptr [EAX]；讀到的值沒有被使用，src/ 沒有這次讀取 |
 | M:0002cdc3:R | BIOS_TICK_WORD | 讀 BIOS 資料區 0x46C 的 tick 計數 word：MOV BX,[EBX] |
 | M:0002cdd4:R | BIOS_TICK_WORD | 讀 BIOS 資料區 0x46C 的 tick 計數 word：MOV AX,[EAX] |
@@ -240,7 +240,7 @@ Ghidra 沒有要套用的項目：本單位沒有型別、沒有全域、沒有�
 | I:000202d6:1 | BIOS_TICK_WORD | tick 計數的位址載入 EAX，下一條指令以 word 讀取（MOVSX 34 處、MOV AX 6 處、MOV BX 1 處） |
 | M:000202db:R | BIOS_TICK_WORD | 讀 BIOS 資料區 0x46C 的 tick 計數 word：MOVSX EAX,word ptr [EAX] |
 | I:00025d83:1 | BIOS_TICK_WORD | tick 計數的位址載入 EAX，下一條指令以 word 讀取（MOVSX 34 處、MOV AX 6 處、MOV BX 1 處） |
-| M:00025d88:R | BIOS_TICK_WORD | 讀 BIOS 資料區 0x46C 的 tick 計數 word：MOVSX EAX,word ptr [EAX]；src/ 這一處還寫成字面位址，見「交出的事項」 |
+| M:00025d88:R | BIOS_TICK_WORD | 讀 BIOS 資料區 0x46C 的 tick 計數 word：MOVSX EAX,word ptr [EAX]；main 寫成 `(uint32)(int32)(int16)BIOS_TICK_WORD`，存進 0x53C0F（0x25D8B） |
 | I:0002a46d:1 | BIOS_TICK_WORD | tick 計數的位址載入 EAX，下一條指令以 word 讀取（MOVSX 34 處、MOV AX 6 處、MOV BX 1 處） |
 | M:0002a472:R | BIOS_TICK_WORD | 讀 BIOS 資料區 0x46C 的 tick 計數 word：MOVSX EAX,word ptr [EAX]；讀到的值沒有被使用，src/ 沒有這次讀取 |
 | I:0002cdbe:1 | BIOS_TICK_WORD | tick 計數的位址載入 EBX，下一條指令以 word 讀取 |
