@@ -170,6 +170,61 @@ class Ops(unittest.TestCase):
         self.assertIn("definitions differ", why["fd2_twice"])
         self.assertIn("no src/ definition", why["fd2_missing"])
 
+    def test_drifted_members_of_aligned_units(self):
+        # a merged unit may edit the header of a function whose unit is aligned already: apply writes it
+        # too, and finish refuses while one is left; units not aligned yet are their own turn's
+        units = [{"unit": "fd2_u1", "members": ["fd2_a", "fd2_old"]}, {"unit": "fd2_u2", "members": ["fd2_b"]},
+                 {"unit": "fd2_u3", "members": ["fd2_c"]}]
+        self.assertEqual(GS.aligned_members(units, ["fd2_u1", "fd2_u3"], [("fd2_old", "fd2_new")], ["fd2_c"]),
+                         ["fd2_a", "fd2_new"])
+        ops = [{"op": "function", "name": n} for n in ("fd2_a", "fd2_b", "fd2_c")]
+        real = GS.operations, GS.run_ops
+        ran = []
+
+        def trial(o, mode, d, *_):
+            ran.append((mode, [x["name"] for x in o]))
+            if len(o) == 3:
+                return {"changes": [], "problems": ["#1 function: Duplicate"], "committed": False}
+            return {"changes": ["#1 function: fd2_c at 00010000: plate (3 -> 4 lines)",
+                                "#1 function: fd2_c at 00010000: cc"], "problems": [], "committed": False}
+        try:
+            GS.operations = lambda members, src: (ops, [])
+            GS.run_ops = trial
+            # what Ghidra refuses is not carried; the one with changes is, once
+            self.assertEqual([o["name"] for o in GS.drifted(["fd2_a", "fd2_b", "fd2_c"], None, TEST / "drift")], ["fd2_c"])
+            self.assertEqual(ran, [("trial", ["fd2_a", "fd2_b", "fd2_c"]), ("trial", ["fd2_a", "fd2_c"])])
+            GS.operations = lambda members, src: ([], [])
+            self.assertEqual(GS.drifted([], None, TEST / "drift"), [])
+            self.assertEqual(len(ran), 2)
+        finally:
+            GS.operations, GS.run_ops = real
+
+    def test_reminders_of_the_members(self):
+        # most reminders are about Ghidra, which only the aligner edits: apply names the members' ones
+        p = TEST / "reminders.tsv"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text("n\tfunc\taddr\tsection\ttext\n1\tfd2_old\t00010000\t7\tpurge\n2\tfd2_x\t00010004\t5\tref\n",
+                     encoding="utf-8", newline="\n")
+        self.assertEqual(GS.reminder_lines(["fd2_new", "fd2_y"], [("fd2_old", "fd2_new")], p),
+                         ["REMINDER 1 fd2_new 00010000 purge"])
+        self.assertEqual(GS.reminder_lines(["fd2_y"], [], p), [])
+        self.assertTrue(GS.reminder_lines(["fd2_wait_n_bios_ticks"], []))
+
+    def test_a_script_waits_for_the_analysis(self):
+        real = GS.analyzing
+        seen = []
+        states = iter([False, True, True] + [False] * GS.IDLE_POLLS)
+        try:
+            GS.analyzing = lambda: (seen.append(1), next(states))[1]
+            GS.wait_idle(step=0)
+            # one idle poll before the analysis starts is not enough: idle polls in a row are
+            self.assertEqual(len(seen), 3 + GS.IDLE_POLLS)
+            GS.analyzing = lambda: True
+            with self.assertRaises(RuntimeError):
+                GS.wait_idle(limit=0, step=0)
+        finally:
+            GS.analyzing = real
+
     def test_real_src(self):
         src = ga.parse_src()
         ops, left = GS.operations([REAL, "main"], src)

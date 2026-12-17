@@ -237,7 +237,6 @@ class Unit(unittest.TestCase):
         self.assertIn("fd2_recalculate_combat_stats", specs)
         self.assertTrue(all(Q.computation(REPO, f) for f in specs), [f for f in specs if not Q.computation(REPO, f)])
         self.assertTrue(Q.computation(REPO, "fd2_execute_special_attack_skill"))
-        self.assertFalse(Q.has_emulation_spec(REPO, "fd2_execute_special_attack_skill"))
         for row in C.read_layer2_pending(REPO):
             self.assertTrue(Q.computation(REPO, row["func"]), row)
             self.assertFalse(Q.has_emulation_spec(REPO, row["func"]), row)

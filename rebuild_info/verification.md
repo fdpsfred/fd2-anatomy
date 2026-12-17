@@ -468,6 +468,9 @@ python tools/rewrite_run/merge_queue.py worktree remove --unit <U>
   `rebuild_info/equivalence/watcom_abi.md` 的呼叫慣例。
 - 成員的簽章改變會連帶改變呼叫者的反編譯結果：`apply` 記下改動前沒有任何對齊差異的呼叫者，`finish` 對它們再比一次，
   有差異就由對齊的改寫者一併處理。
+- `apply` 列成 `REMINDER` 的是成員的殘留提醒（誤建的參考、未知的清除量等）：沒有工具檢查，改寫者逐則查 Ghidra 的現況並處理。
+- 合併時連帶改到標頭或簽章、而單位已經對齊的函式，由 `apply` 列成 `CARRIED` 一併寫入；`finish` 時還有這種函式就拒絕，再執行一次
+  `apply`。
 - `finish` 在 `ghidra_align.py --only` 與英文檢查（`english_check.py --only`）都零差異、沒有 error bookmark 時才存檔、匯出
   快照並 commit（`Ghidra-Unit: <U>` trailer）。一個單位做完才換下一個。
 - 對齊不改 src/、tests/ 或其他會進建置的檔：合併佇列同時在主工作目錄建置，src/ 的改動一律經改寫者的 worktree 與

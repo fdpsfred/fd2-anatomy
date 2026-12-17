@@ -18,6 +18,14 @@ the kinds left; a script kind left on a function the script wrote exits 1 (the o
 rewriter's). A member whose write the trial refuses is LEFT like those the script cannot express, and
 the others are written.
 
+Merging a unit may also edit the header of a function whose unit is aligned already (a comment that names
+something the unit renamed, a count of call sites). Such drifted functions are found by a trial over the members
+of every aligned unit (the units of the last plan.py); apply writes them with the unit's members, and finish
+refuses while one is left.
+
+apply also prints the reminders (phase3_reminders.tsv) of the members as REMINDER lines: no tool checks them, the
+rewriter settles what is still open in Ghidra.
+
 finish: refuses unless ghidra_align.py --only and english_check.py --only of the members have no
 difference; exports the snapshot, refuses on any error bookmark before saving, saves FD2.LE, and
 commits
@@ -32,6 +40,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -39,6 +48,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import rewrite_common as C  # noqa: E402
+import census  # noqa: E402
 
 REPO = C.REPO
 sys.path.insert(0, str(REPO / "tools" / "ghidra_align"))
@@ -47,6 +57,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "ghidra_s
 import ghidra_slot  # noqa: E402
 
 SCRIPT = HERE / "GhidraSync.java"
+IDLE_POLLS = 3      # polls without analysis before a script is sent: it starts a moment after the change
+REMINDERS = REPO / ".scratch" / "src-ghidra-refine-run" / "phase3_reminders.tsv"
 ALIGN_FACTS = REPO / "tools" / "ghidra_align" / "AlignFacts.java"
 SNAPSHOT_SCRIPT = REPO / "tools" / "ghidra_snapshot" / "ExportGhidraSnapshot.java"
 WORK = C.WORKSPACE / "rewrite_run" / "ghidra_sync"
@@ -66,11 +78,32 @@ def post(path: str, body: dict, timeout: int = 3600) -> dict:
         return json.loads(r.read().decode("utf-8"))
 
 
+def analyzing() -> bool:
+    query = urllib.parse.urlencode({"program": PROGRAM})
+    with urllib.request.urlopen(f"{GHIDRA}/analysis_status?{query}", timeout=120) as r:
+        return bool(json.loads(r.read().decode("utf-8"))["analyzing"])
+
+
+def wait_idle(limit: float = 600, step: float = 0.5) -> None:
+    """Waits until Ghidra's auto analysis has been idle for IDLE_POLLS polls in a row. A change (also one a
+    trial rolls back) starts it in a transaction of its own; a script that ends its transaction meanwhile
+    shares that one, so its rollback has not happened yet when the next script reads the program: an apply
+    then sees what the trial wrote, changes nothing, and the rollback follows."""
+    end, idle = time.monotonic() + limit, 0
+    while idle < IDLE_POLLS:
+        idle = 0 if analyzing() else idle + 1
+        if time.monotonic() > end:
+            raise RuntimeError(f"Ghidra's auto analysis did not end within {limit:.0f} s")
+        if idle < IDLE_POLLS:
+            time.sleep(step)
+
+
 def run_script(script: Path, args: list[str], done: str) -> str:
     """Runs a Ghidra script; raises unless it ran on FD2.LE and printed a line starting with done.
     Arguments are joined by spaces: no argument may contain one."""
     if any(" " in a for a in args):
         raise ValueError(f"an argument with a space: {args}")
+    wait_idle()
     r = post("run_ghidra_script", {"script_name": script.as_posix(), "args": " ".join(args)})
     console = r.get("console_output", r.get("error", "")).replace("\r", "")
     ran_on = re.search(r"^Program: (\S+)", console, re.M)
@@ -156,6 +189,7 @@ def run_ops(ops: list[dict], mode: str, d: Path, probe_facts: Path | None = None
         probe_facts.mkdir(parents=True)
         args += [ALIGN_FACTS.as_posix(), probe_facts.as_posix()] + ([",".join(probe_only)] if probe_only else [])
     run_script(SCRIPT, args, "ghidra_sync ")
+    wait_idle()       # whoever reads the program next (the alignment check, the snapshot) sees the rollback done
     out = {"changes": [], "problems": [], "committed": False}
     for ln in result.read_text(encoding="utf-8").split("\n"):
         c = ln.split("\t")
@@ -220,15 +254,18 @@ def read_clean_callers(d: Path, merge: str) -> list[str] | None:
     return note["clean"] if isinstance(note, dict) and note.get("merge") == merge else None
 
 
-def note_clean_callers(members: list[str], d: Path, merge: str) -> list[str]:
+def note_clean_callers(members: list[str], d: Path, merge: str, carried: list[str] = ()) -> list[str]:
     """Before the unit's first write: which callers of its members have no alignment difference now.
     A member's new signature changes what its callers decompile to (a wider return type, another
     parameter), so finish checks these again. Kept from the first apply after a merge of the unit to
-    its finish; a note of an earlier merge is replaced."""
+    its finish; a note of an earlier merge is replaced. carried: functions of other units apply also writes;
+    their callers are noted too."""
     noted = read_clean_callers(d, merge)
     if noted is not None:
         return noted
     callers = callers_of(members)
+    if carried:
+        callers = sorted((set(callers) | set(callers_of(list(carried)))) - set(members))
     clean = clean_names(callers, align_report(callers, d / "align_callers")[1]) if callers else []
     d.mkdir(parents=True, exist_ok=True)
     (d / CALLERS_CLEAN).write_text(json.dumps({"merge": merge, "clean": clean}), encoding="utf-8")
@@ -253,14 +290,78 @@ def split_refused(ops: list[dict], problems: list[str]) -> tuple[list[dict], lis
             [f"{ops[i]['name']}: Ghidra refuses the signature of src/ ({msg}): settle it by hand" for i, msg in sorted(hit.items())])
 
 
+def renamed(name: str, renames: list[tuple[str, str]]) -> str:
+    """The name of today of what was called name."""
+    for old, new in renames:
+        if name == old:
+            name = new
+    return name
+
+
+def reminder_lines(members: list[str], renames: list[tuple[str, str]], path: Path = REMINDERS) -> list[str]:
+    """One line per row of phase3_reminders.tsv whose function is a member. Most are about Ghidra (a reference
+    made by mistake, an unknown purge, a data comment), which the rewriter does not edit."""
+    rows = [ln.split("\t") for ln in path.read_bytes().decode("utf-8").replace("\r\n", "\n").split("\n")[1:] if ln]
+    out = []
+    for n, func, addr, _, text in rows:
+        func = renamed(func, renames)
+        if func in members:
+            out.append(f"REMINDER {n} {func} {addr} {text}")
+    return out
+
+
+def aligned_members(units: list[dict], aligned: list[str], renames: list[tuple[str, str]],
+                    skip: list[str]) -> list[str]:
+    """The members of the aligned units under their names of today, without those of skip."""
+    out = set()
+    for u in units:
+        if u["unit"] in aligned:
+            out |= {renamed(m, renames) for m in u["members"]}
+    return sorted(out - set(skip))
+
+
+def drifted(members: list[str], src: "ga.Src", d: Path) -> list[dict]:
+    """The operations of those members for which Ghidra no longer holds what src/ says (a trial, rolled
+    back). Members the script cannot write are not carried: they were settled by hand when their unit was
+    aligned."""
+    ops, _ = operations(members, src)
+    if not ops:
+        return []
+    trial = run_ops(ops, "trial", d)
+    if trial["problems"]:
+        ops, _ = split_refused(ops, trial["problems"])
+        trial = run_ops(ops, "trial", d) if ops else {"changes": [], "problems": []}
+        if trial["problems"]:
+            raise SystemExit("the trial over the aligned units is refused: " + "; ".join(trial["problems"]))
+    hit = sorted({int(re.match(r"#(\d+) ", c).group(1)) for c in trial["changes"]})
+    return [ops[i] for i in hit]
+
+
+def drifted_now(members: list[str], src: "ga.Src", d: Path) -> list[dict]:
+    """drifted() over every aligned unit's members but these."""
+    if not census.PLAN.is_file():
+        raise SystemExit(f"{census.PLAN} is missing: run plan.py first (it lists the members of the aligned units)")
+    units = census.read_plan(census.PLAN)["units"]
+    return drifted(aligned_members(units, C.done_units(REPO, C.ALIGN_TRAILER), C.read_renames(REPO), members),
+                   src, d / "drift")
+
+
 def cmd_apply(unit: str, members: list[str], dry: bool) -> int:
     check_members(members)
     d = WORK / unit
-    ops, left = operations(members, ga.parse_src())
+    src = ga.parse_src()
+    ops, left = operations(members, src)
     for x in left:
         print(f"LEFT {x}")
-    if not dry:
-        clean = note_clean_callers(members, d, unit_merge(unit))
+    with C.timed(unit, "ghidra-script"):
+        carried = drifted_now(members, src, d)
+    for o in carried:
+        print(f"CARRIED {o['name']}: its unit is aligned and src/ changed since")
+    for x in reminder_lines(members, C.read_renames(REPO)):
+        print(x)
+    if not dry:       # a dry run stays about the unit (census.py counts it); it only lists the carried ones
+        ops += carried
+        clean = note_clean_callers(members, d, unit_merge(unit), [o["name"] for o in carried])
         print(f"callers without a difference before this unit (checked again at finish): {len(clean)}")
     with C.timed(unit, "ghidra-script"):
         trial = run_ops(ops, "trial", d)
@@ -287,7 +388,7 @@ def cmd_apply(unit: str, members: list[str], dry: bool) -> int:
                 print("apply failed: rolled back")
                 return 1
             print(f"applied {len(done['changes'])} changes (not saved)")
-    rc, rows = align_report(members, d / "align")
+    rc, rows = align_report(members + ([] if dry else [o["name"] for o in carried]), d / "align")
     kinds = {}
     for r in rows:
         kinds.setdefault(r["kind"], []).append(r)
@@ -318,6 +419,10 @@ def cmd_finish(unit: str, members: list[str], n: int, total: int, summary: str, 
             for r in rows:
                 print(f"DIFF {r.get('name')} {r['kind']} {r.get('detail', '')}")
             raise SystemExit("ghidra_align.py --only has differences: not committed")
+        behind = drifted_now(members, ga.parse_src(), d)
+        if behind:
+            raise SystemExit("functions of aligned units for which src/ changed since (run apply again, it writes "
+                             "them too): " + ", ".join(o["name"] for o in behind) + "; not committed")
         clean = read_clean_callers(d, unit_merge(unit, repo))
         if clean is None:
             raise SystemExit(f"{d / CALLERS_CLEAN} is missing or of an earlier merge: run apply for this unit first "

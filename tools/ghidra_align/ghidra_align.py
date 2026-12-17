@@ -2137,8 +2137,9 @@ def run(out_dir: Path, only: list[str] | None, show_all: bool) -> int:
     print(f"flow overrides: {sum(len(g.overrides) for g in funcs.values())}; kept with a reason: "
           f"{len(kept)}")
     src_only = sorted(n for n in src.defs if n not in funcs)
-    print(f"src/ definitions with no Ghidra function (not compared): {len(src_only)}"
-          + (": " + ", ".join(src_only) if src_only else ""))
+    if only is None:          # in a partial run every function not asked for would be listed
+        print(f"src/ definitions with no Ghidra function (not compared): {len(src_only)}"
+              + (": " + ", ".join(src_only) if src_only else ""))
     print(f"functions with a difference: {len({x.name for x in fdiffs})}")
     for k in KIND_ORDER + sorted(set(counts) - set(KIND_ORDER)):
         if counts[k]:
