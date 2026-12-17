@@ -177,28 +177,47 @@ void main(void)
 /* ----------------------------------------------------------------
  * fd2_main_menu_dispatcher @ 0x25EBB
  *
- * Main-menu dispatcher. Runs the title/record-clear menu
- * (fd2_title_attract_and_main_menu) and branches on its result:
- *   choice 0 -> NEW GAME    (chapter 1 init, BGM, returns 0)
- *   choice 1 -> CONTINUE    (load FD2.SAV slot via selector UI;
- *                            returns -1 when the slot pick was
- *                            cancelled, else the result of
- *                            fd2_chapter_transition_menu: 0 or 1)
- *   else     -> fallback    (engine reload, returns 0)
+ * Runs the title screen and its menu (fd2_title_attract_and_main_menu)
+ * and starts the game the player picked. Called only by main's outer
+ * loop (0x25DBD), no parameters.
  *
- * Return code consumed by main's outer loop (NOTE inverted from
- * what the labels suggest):
- *   0  -> run gameplay this iteration, then re-show the menu
- *   1  -> quit the game (exit outer loop)
- *   -1 -> stay in / re-enter the main menu
+ *   TITLE_MENU_NEW_GAME: black out the palette, reload the base
+ *     palette, set chapter CH01 with an empty party, run the chapter
+ *     init handler and start the chapter's player-turn BGM. Returns
+ *     MAIN_MENU_PLAY.
+ *   TITLE_MENU_LOAD_SLOT: load the camp menu atlas and the base
+ *     palette, clear the screen, read FD2.SAV into a buffer (filled
+ *     with SAVE_SLOT_EMPTY when the file does not exist) and run the
+ *     save slot selector until the player cancels or picks a slot that
+ *     is not empty. A picked slot's roster and scalar fields are copied
+ *     into their globals; then fd2_chapter_transition_menu runs, and
+ *     when it returns 0 the chapter init handler and the chapter's BGM
+ *     follow. Returns MAIN_MENU_BACK when the pick was cancelled
+ *     (fd2_save_slot_selector_ui's MENU_SELECT_CANCELLED), otherwise
+ *     the result of fd2_chapter_transition_menu as it is: 0 is
+ *     MAIN_MENU_PLAY, 1 (the town menu ended the game) is
+ *     MAIN_MENU_QUIT.
+ *   any other choice (TITLE_MENU_LOAD_BATTLE_SAVE): stop the BGM with a
+ *     fade, restore the battle save with fd2_load_save_and_init_engine
+ *     and start the restored chapter's player-turn BGM. Returns
+ *     MAIN_MENU_PLAY.
+ *
+ * The save buffer is not checked after malloc, and the chapter id read
+ * from a slot is only compared with SAVE_SLOT_EMPTY before it indexes
+ * the chapter init and BGM tables.
  * ---------------------------------------------------------------- */
 int /* enum main_menu_result */ fd2_main_menu_dispatcher(void)
 {
     int menu_choice;
     uint8 *pBuf;
     FILE *fp;
-    uint8 *src;
+    uint8 *slot;
     int slot_result;
+
+/* Offset of a slot record field from chapter_id, the first field after
+ * the roster: slot points at chapter_id once the roster is copied. */
+#define SLOT_STATE_OFFSET(field) \
+    (offsetof(save_slot_record, field) - offsetof(save_slot_record, chapter_id))
 
     menu_choice = fd2_title_attract_and_main_menu();
 
@@ -237,36 +256,39 @@ int /* enum main_menu_result */ fd2_main_menu_dispatcher(void)
 
         pBuf = (uint8 *)malloc(SAVE_FILE_SIZE);
         fp = fopen("FD2.SAV", "rb");
-        if (fp == NULL) {
-            memset(pBuf, SAVE_SLOT_EMPTY, SAVE_FILE_SIZE);
-        } else {
+        /* The read path first, as in the original (0x25FCD JZ to the
+         * memset at 0x25FF9). */
+        if (fp != NULL) {
             fread(pBuf, 1, SAVE_FILE_SIZE, fp);
             fd2_save_crypt_buffer((uint32)pBuf, SAVE_FILE_SIZE);
             fclose(fp);
+        } else {
+            memset(pBuf, SAVE_SLOT_EMPTY, SAVE_FILE_SIZE);
         }
 
         data_fd2_ui_menu_cursor_idx = 0;
         do {
-            slot_result = fd2_save_slot_selector_ui(
-                (uint32)pBuf, 0);
+            slot_result = fd2_save_slot_selector_ui((uint32)pBuf, 0);
             if (slot_result != MENU_SELECT_CANCELLED) {
-                src = pBuf
-                    + data_fd2_ui_menu_cursor_idx * SAVE_SLOT_SIZE
-                    + SAVE_SLOT_AREA_OFFSET;
-                memmove(
-                    (void *)data_fd2_shared_menu_party_roster_buffer_ptr,
-                    src, ROSTER_CHAR_CAPACITY * RUNTIME_CHAR_SIZE);
-                data_fd2_chapter_current_chapter_id =
-                    (uint32)((save_slot_record *)src)->chapter_id;
-                data_fd2_shared_menu_party_member_count =
-                    (uint32)((save_slot_record *)src)->party_member_count;
-                data_fd2_shared_party_total_gold =
-                    ((save_slot_record *)src)->party_gold;
-                data_fd2_ui_terrain_hud_user_enabled =
-                    ((save_slot_record *)src)->terrain_hud_user_enabled;
-                data_fd2_ui_game_speed_flag = ((save_slot_record *)src)->game_speed_flag;
-                data_fd2_audio_bgm_enabled_flag = ((save_slot_record *)src)->bgm_enabled_flag;
-                data_fd2_audio_sfx_enabled_flag = ((save_slot_record *)src)->sfx_enabled_flag;
+                /* The area offset is added to the buffer first and the
+                 * slot offset after it (0x26042 LEA EAX,[EDI+0x312B] /
+                 * 0x26048 ADD EBX,EAX). */
+                slot = pBuf + SAVE_SLOT_AREA_OFFSET
+                    + data_fd2_ui_menu_cursor_idx * SAVE_SLOT_SIZE;
+                memmove((void *)data_fd2_shared_menu_party_roster_buffer_ptr,
+                        (void *)slot, ROSTER_CHAR_CAPACITY * RUNTIME_CHAR_SIZE);
+                /* slot itself is advanced past the roster and the fields
+                 * are read relative to it (0x2605E ADD EBX,0xA00, then
+                 * [EBX] .. [EBX+9]). */
+                slot += offsetof(save_slot_record, chapter_id);
+                data_fd2_chapter_current_chapter_id = slot[SLOT_STATE_OFFSET(chapter_id)];
+                data_fd2_shared_menu_party_member_count = slot[SLOT_STATE_OFFSET(party_member_count)];
+                data_fd2_shared_party_total_gold = *(int32 *)(slot + SLOT_STATE_OFFSET(party_gold));
+                data_fd2_ui_terrain_hud_user_enabled = slot[SLOT_STATE_OFFSET(terrain_hud_user_enabled)];
+                data_fd2_ui_game_speed_flag = slot[SLOT_STATE_OFFSET(game_speed_flag)];
+                data_fd2_audio_bgm_enabled_flag = slot[SLOT_STATE_OFFSET(bgm_enabled_flag)];
+                data_fd2_audio_sfx_enabled_flag = slot[SLOT_STATE_OFFSET(sfx_enabled_flag)];
+                /* An empty slot was picked: run the selector again. */
                 if (data_fd2_chapter_current_chapter_id == SAVE_SLOT_EMPTY)
                     slot_result = MENU_SELECT_PENDING;
             }
@@ -292,15 +314,22 @@ int /* enum main_menu_result */ fd2_main_menu_dispatcher(void)
         }
 
         fd2_clear_keyboard_buffer();
+        /* MENU_SELECT_CANCELLED is MAIN_MENU_BACK; after a confirmed pick
+         * this is fd2_chapter_transition_menu's 0 or 1, which main takes
+         * as MAIN_MENU_PLAY or MAIN_MENU_QUIT. */
         return slot_result;
     }
 
+    /* TITLE_MENU_LOAD_BATTLE_SAVE: the loop count is not used when the
+     * BGM is stopped. */
     fd2_set_bgm_track_with_fade(BGM_TRACK_STOP, 0);
     fd2_load_save_and_init_engine();
     fd2_set_bgm_track_with_fade(
         (uint32)data_fd2_audio_per_chapter_player_turn_bgm_track
             [data_fd2_chapter_current_chapter_id], BGM_LOOP_FOREVER);
     return MAIN_MENU_PLAY;
+
+#undef SLOT_STATE_OFFSET
 }
 
 /* ----------------------------------------------------------------
