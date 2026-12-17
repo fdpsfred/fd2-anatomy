@@ -9141,99 +9141,36 @@ so genbuild compiles src/life/main.c there with -Dmain=fd2_main to avoid a
 duplicate-main link error; fd2.exe compiles it as `main`.
 
 === 00025ebb [PLATE]
-fd2_main_menu_continue_dispatcher(void) -> int  [__cdecl]
+fd2_main_menu_dispatcher @ 0x25EBB
 
-Top-level main-menu function: shows the title screen + 2/3-option menu (delegated to
-fd2_play_ending_and_record_clear @ 0x1F894), then branches on the user's selection to
-NEW GAME, CONTINUE, or fallback. Returns a code for fd2_main's outer loop. NOTE the
-codes are inverted from what the branch labels suggest:
-  0  -> run gameplay this iteration, then re-show the menu
-  1  -> quit the game (terminates fd2_main's outer loop)
-  -1 -> stay in / re-enter the main menu on the next iteration
+Runs the title screen and its menu (fd2_title_attract_and_main_menu)
+and starts the game the player picked. Called only by main's outer
+loop (0x25DBD), no parameters.
 
-Sole caller: fd2_main @ 0x25DBD.
+  TITLE_MENU_NEW_GAME: black out the palette, reload the base
+    palette, set chapter CH01 with an empty party, run the chapter
+    init handler and start the chapter's player-turn BGM. Returns
+    MAIN_MENU_PLAY.
+  TITLE_MENU_LOAD_SLOT: load the camp menu atlas and the base
+    palette, clear the screen, read FD2.SAV into a buffer (filled
+    with SAVE_SLOT_EMPTY when the file does not exist) and run the
+    save slot selector until the player cancels or picks a slot that
+    is not empty. A picked slot's roster and scalar fields are copied
+    into their globals; then fd2_chapter_transition_menu runs, and
+    when it returns 0 the chapter init handler and the chapter's BGM
+    follow. Returns MAIN_MENU_BACK when the pick was cancelled
+    (fd2_save_slot_selector_ui's MENU_SELECT_CANCELLED), otherwise
+    the result of fd2_chapter_transition_menu as it is: 0 is
+    MAIN_MENU_PLAY, 1 (the town menu ended the game) is
+    MAIN_MENU_QUIT.
+  any other choice (TITLE_MENU_LOAD_BATTLE_SAVE): stop the BGM with a
+    fade, restore the battle save with fd2_load_save_and_init_engine
+    and start the restored chapter's player-turn BGM. Returns
+    MAIN_MENU_PLAY.
 
-=== Step 1: Run title-screen menu (0x25EC8..0x25ECF) ===
-  menu_choice = fd2_play_ending_and_record_clear()    // EAX return
-  Switch on menu_choice:
-
-=== Branch A: menu_choice == 0 -> NEW GAME (0x25ED1..0x25F3A) ===
-  fd2_play_palette_fade_to_black()
-  current_chapter_id ([0x53C03]) = 0
-  _vga_palette_data ([0x53A65]) = load_dat_resource(FDOTHER.DAT, current, 0)
-  menu_party_member_count ([0x53BFB]) = 0
-  tile_anim_lookup_table[0x15] ([0x51AAC]) = 0
-  (*fix_off32_chapter_init_vtable[0])()              // fd2_chapter_01_init
-  fd2_set_bgm_track_with_fade(per_chapter_player_turn_bgm[0], 0)
-  tile_anim_lookup_table[0x15] = 1
-  fd2_clear_keyboard_buffer()
-  -> return 0 (via shared NEW/fallback exit at 0x2614C: XOR EAX,EAX; POP x3; RET)
-
-=== Branch B: menu_choice == 1 -> CONTINUE (0x25F48..0x26123) ===
-  chapter_intro_sprite_atlas ([0x54147]) = load_dat_resource(FDOTHER.DAT, current, 0xD)
-  fd2_play_palette_fade_to_black()
-  _vga_palette_data = load_dat_resource(FDOTHER.DAT, current, 0)
-  memset(0xA0000, 0, 64000)                          // clear VGA frame buffer
-  fd2_set_vga_palette_range(0, 0xFF, 0)
-  pBuf = malloc(0x59CB)                              // FD2.SAV size
-  fp = fopen("FD2.SAV", "rb"):
-    if fp:    fread(pBuf, 1, 0x59CB, fp); fd2_save_crypt_buffer(pBuf, 0x59CB); fclose(fp)
-    else:     memset(pBuf, 0xFF, 0x59CB)             // synthesize empty save (all FF)
-  current_menu_cursor_idx ([0x53C57]) = 0
-
-  Slot-selector loop (do/while at 0x26016..0x260B2):
-    slot_result = fd2_save_slot_selector_ui(pBuf, 0)
-    if (slot_result != -1):
-      // Each slot is 0xA28 bytes; per-slot game state begins at +0x312B in pBuf.
-      src = pBuf + current_menu_cursor_idx * 0xA28 + 0x312B
-      memmove(map_terrain_buffer, src, 0xA00)        // restore template/menu char roster
-      current_chapter_id        = src[0xA00]
-      menu_party_member_count   = src[0xA01]
-      party_total_gold ([0x53BF3]) = *(uint*)(src + 0xA02)
-      tile_anim_lookup_table[0x14] ([0x51AAB]) = src[0xA06]
-      game_speed_flag ([0x53AF9])    = src[0xA07]
-      bgm_enabled_flag ([0x51E61])   = src[0xA08]
-      sfx_enabled_flag ([0x51E62])   = src[0xA09]
-      if (current_chapter_id == 0xFF) slot_result = 0  // empty slot -> re-prompt
-    fd2_close_intro_dialog_with_slide_out()
-  While (slot_result == 0)
-
-  free(pBuf); free(chapter_intro_sprite_atlas); chapter_intro_sprite_atlas = 0
-
-  If (slot_result == 1):                              // user committed a valid slot
-    tile_anim_lookup_table[0x15] = 0
-    slot_result = fd2_chapter_transition_menu()       // chapter intro/menu loop
-    If (slot_result == 0):                            // 0 = entering gameplay
-      (*fix_off32_chapter_init_vtable[current_chapter_id])()
-      fd2_set_bgm_track_with_fade(per_chapter_player_turn_bgm[current_chapter_id], 0)
-    tile_anim_lookup_table[0x15] = 1
-
-  fd2_clear_keyboard_buffer()
-  -> return slot_result (0 = run gameplay after a committed slot+chapter intro,
-                         -1 = backed out -> re-enter main menu)
-
-=== Branch C: menu_choice != 0 and != 1 -> fallback (0x26124..0x2614C) ===
-  // Includes the menu_choice == 2 ("Continue Game" from clear-record submenu) path.
-  fd2_set_bgm_track_with_fade(-1, 0)                  // mute BGM
-  fd2_load_save_and_init_engine()                     // full engine reload from FD2.SAV
-  fd2_set_bgm_track_with_fade(per_chapter_player_turn_bgm[current_chapter_id], 0)
-  -> return 0 (shared exit at 0x2614C)
-
-=== Notable globals touched ===
-
-[0x53C03] current_chapter_id            Read by all three branches; written by NEW (=0) and CONTINUE.
-[0x53A65] _vga_palette_data             FDOTHER.DAT idx 0 payload (palette buffer).
-[0x53BFB] menu_party_member_count       Reset by NEW; loaded from save by CONTINUE.
-[0x51AAC] tile_anim_lookup_table[0x15]  Gating flag toggled around chapter init / transition.
-[0x53BF7] map_terrain_buffer            Destination for the 0xA00-byte template/menu char block on load.
-[0x53C57] current_menu_cursor_idx       Save-slot cursor (0..3).
-[0x53BF3] party_total_gold              Total party gold (uint).
-[0x53AF9] game_speed_flag               Game-speed setting.
-[0x51E61]/[0x51E62] bgm_enabled_flag / sfx_enabled_flag  Audio gate bits.
-[0x54147] chapter_intro_sprite_atlas    Temporary intro sprite atlas (FDOTHER[0xD]).
-
-System=lifecycle (main-menu dispatcher; consumes ending-menu return code -> NEW / CONTINUE /
-fallback engine reload).
+The save buffer is not checked after malloc, and the chapter id read
+from a slot is only compared with SAVE_SLOT_EMPTY before it indexes
+the chapter init and BGM tables.
 
 === 00026152 [PLATE]
 fd2_tick_summon_spell_setup_pre_animation_8slot @ 0x26152

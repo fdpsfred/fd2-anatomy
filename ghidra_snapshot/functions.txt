@@ -2051,13 +2051,11 @@
     var EDI:4 | /uint | exit_outer_loop
     var ESI:4 | /uint | calibration_iter
 00025ebb | 0x297 | __cdecl | USER_DEFINED | 0x0 | - | - | main_menu_result __cdecl fd2_main_menu_dispatcher(void)
-    var EAX:4 | /uint | menu_choice
-    var EAX:4 | /uint | fopen_handle
-    var EAX:4 | /uint | pSave_buf
-    var EAX:4 | /uint | tmp_or_slot_addr
-    var EAX:4 | /uint | slot_result
-    var ECX:4 | /uint | tmp_ecx
-    var EDX:4 | /uint | tmp_edx
+    var EAX:4 | /int | menu_choice
+    var EAX:4 | /byte * | pBuf
+    var EAX:4 | /void * | fp
+    var EAX:4 | /int | slot_result
+    var EBX:4 | /byte * | slot
 00026152 | 0x19d | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_tick_summon_spell_setup_pre_animation_8slot(uint caster_unit_id, uint sprite_sheet, uint dst_buf_base, uint row_stride, uchar phase)
     var ECX:4 | /undefined4 | i
     var EDI:4 | /undefined4 | x_off_dst
