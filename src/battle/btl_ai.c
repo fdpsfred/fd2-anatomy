@@ -495,90 +495,74 @@ void fd2_execute_ai_item_use(uint32 caster_idx, uint32 ctx_flag)
 /* ----------------------------------------------------------------
  * fd2_attack_action_dispatch @ 0x14EF0
  *
- * Enemy-AI offensive action selector. Scores the 3 candidate
- * categories (physical / offensive spell / item) via the
- * fd2_ai_score_* trio, then executes the highest-scoring one.
- * Strict-max wins; ties are resolved by tie_break (caster
- * pCombat_aux_block[0xD] & 0x40 forces physical) and, for a
- * phys==spell tie with a low spell id, by comparing the spell's
- * base damage against caster wAP - target wDP.
- * Returns 1 if an action was dispatched, 0 if all scores < 6.
- * ctx_flag is passed through unchanged to every score/execute call.
+ * Enemy-AI offensive action selector. Runs the three scorers
+ * (physical attack, offensive spell, item use), then executes the
+ * category with the strictly highest best score. Ties are resolved
+ * as follows:
+ *   - physical == spell > item: for a spell id below SPELL_EARTHQUAKE
+ *     the spell is cast unless its base damage is below the caster's
+ *     AP minus the physical target's DP; otherwise the caster's
+ *     AI_FLAG_PREFER_PHYSICAL bit picks physical over the spell.
+ *   - physical == item > spell: AI_FLAG_PREFER_PHYSICAL picks
+ *     physical, otherwise the item is used.
+ *   - spell > physical and spell == item: the spell is cast.
+ * Returns 0 when all three best scores are below
+ * AI_SCORE_ACTION_THRESHOLD; otherwise resets the cursor overlay and
+ * returns 1, including a three-way tie where no action is executed.
+ * team is only passed through to every scorer and executor.
  * ---------------------------------------------------------------- */
-int fd2_attack_action_dispatch(uint32 caster_idx, uint32 ctx_flag)
+int fd2_attack_action_dispatch(uint32 char_idx, uint32 team)
 {
-    uint8 *pCaster;
-    uint8 *pTarget;
-    const spell_effect *pSpell;
-    uint32 tie_break;
-    int shared_raw;
+    runtime_char *caster;
+    runtime_char *target;
+    const spell_effect *spell;
+    uint32 prefer_physical;
+    int ap_minus_dp;
 
-    fd2_ai_score_physical_attack(caster_idx, ctx_flag);
-    fd2_ai_score_offensive_spell(caster_idx, ctx_flag);
-    fd2_ai_score_item_use(caster_idx, ctx_flag);
+    fd2_ai_score_physical_attack(char_idx, team);
+    fd2_ai_score_offensive_spell(char_idx, team);
+    fd2_ai_score_item_use(char_idx, team);
 
-    pCaster = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-            + caster_idx * RUNTIME_CHAR_SIZE;
-    pTarget = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-            + data_fd2_battle_ai_best_physical_target_idx
-              * RUNTIME_CHAR_SIZE;
-    tie_break = (uint32)(pCaster[0x34] & AI_FLAG_PREFER_PHYSICAL);
-    shared_raw = (int)(uint32)*(uint16 *)(pCaster + 0x48)
-               - (int)(uint32)*(uint16 *)(pTarget + 0x4A);
+    caster = &data_fd2_battle_runtime_char_array_ptr[char_idx];
+    target = &data_fd2_battle_runtime_char_array_ptr[
+        data_fd2_battle_ai_best_physical_target_idx];
+    /* masked as a byte before widening, as the original (0x14F4C-0x14F52) */
+    prefer_physical = (uint8)(caster->ai_class & AI_FLAG_PREFER_PHYSICAL);
+    ap_minus_dp = (int)caster->ap - (int)target->dp;
 
-    if ((int)data_fd2_battle_ai_best_physical_score < (int)AI_SCORE_ACTION_THRESHOLD &&
-        (int)data_fd2_battle_ai_best_spell_score < (int)AI_SCORE_ACTION_THRESHOLD &&
-        (int)data_fd2_battle_ai_best_item_score < (int)AI_SCORE_ACTION_THRESHOLD)
+    if (data_fd2_battle_ai_best_physical_score < AI_SCORE_ACTION_THRESHOLD &&
+        data_fd2_battle_ai_best_spell_score < AI_SCORE_ACTION_THRESHOLD &&
+        data_fd2_battle_ai_best_item_score < AI_SCORE_ACTION_THRESHOLD)
         return 0;
 
-    if ((int)data_fd2_battle_ai_best_physical_score >
-            (int)data_fd2_battle_ai_best_spell_score &&
-        (int)data_fd2_battle_ai_best_physical_score >
-            (int)data_fd2_battle_ai_best_item_score) {
-        fd2_execute_ai_physical_attack(caster_idx, ctx_flag);
-    } else if (data_fd2_battle_ai_best_physical_score ==
-               data_fd2_battle_ai_best_spell_score &&
-               (int)data_fd2_battle_ai_best_physical_score >
-               (int)data_fd2_battle_ai_best_item_score) {
-        pSpell = fd2_get_spell_effect_entry(
-            data_fd2_battle_ai_best_spell_id);
-        if ((int)data_fd2_battle_ai_best_spell_id < (int)SPELL_EARTHQUAKE) {
-            if (shared_raw <=
-                (int)(uint32)pSpell->damage) {
-                fd2_execute_ai_offensive_spell(
-                    caster_idx, ctx_flag);
-            } else {
-                fd2_execute_ai_physical_attack(
-                    caster_idx, ctx_flag);
-            }
-        } else if (tie_break == 0) {
-            fd2_execute_ai_offensive_spell(
-                caster_idx, ctx_flag);
+    if (data_fd2_battle_ai_best_physical_score > data_fd2_battle_ai_best_spell_score &&
+        data_fd2_battle_ai_best_physical_score > data_fd2_battle_ai_best_item_score) {
+        fd2_execute_ai_physical_attack(char_idx, team);
+    } else if (data_fd2_battle_ai_best_physical_score == data_fd2_battle_ai_best_spell_score &&
+               data_fd2_battle_ai_best_physical_score > data_fd2_battle_ai_best_item_score) {
+        spell = fd2_get_spell_effect_entry(data_fd2_battle_ai_best_spell_id);
+        if (data_fd2_battle_ai_best_spell_id < SPELL_EARTHQUAKE) {
+            if ((int)spell->damage >= ap_minus_dp)
+                fd2_execute_ai_offensive_spell(char_idx, team);
+            else
+                fd2_execute_ai_physical_attack(char_idx, team);
+        } else if (prefer_physical == 0) {
+            fd2_execute_ai_offensive_spell(char_idx, team);
         } else {
-            fd2_execute_ai_physical_attack(
-                caster_idx, ctx_flag);
+            fd2_execute_ai_physical_attack(char_idx, team);
         }
-    } else if (data_fd2_battle_ai_best_physical_score ==
-               data_fd2_battle_ai_best_item_score &&
-               (int)data_fd2_battle_ai_best_physical_score >
-               (int)data_fd2_battle_ai_best_spell_score) {
-        if (tie_break != 0) {
-            fd2_execute_ai_physical_attack(
-                caster_idx, ctx_flag);
-        } else {
-            fd2_execute_ai_item_use(caster_idx, ctx_flag);
-        }
-    } else if ((int)data_fd2_battle_ai_best_spell_score >
-               (int)data_fd2_battle_ai_best_physical_score &&
-               (int)data_fd2_battle_ai_best_spell_score >=
-               (int)data_fd2_battle_ai_best_item_score) {
-        fd2_execute_ai_offensive_spell(
-            caster_idx, ctx_flag);
-    } else if ((int)data_fd2_battle_ai_best_item_score >
-               (int)data_fd2_battle_ai_best_physical_score &&
-               (int)data_fd2_battle_ai_best_item_score >
-               (int)data_fd2_battle_ai_best_spell_score) {
-        fd2_execute_ai_item_use(caster_idx, ctx_flag);
+    } else if (data_fd2_battle_ai_best_physical_score == data_fd2_battle_ai_best_item_score &&
+               data_fd2_battle_ai_best_physical_score > data_fd2_battle_ai_best_spell_score) {
+        if (prefer_physical != 0)
+            fd2_execute_ai_physical_attack(char_idx, team);
+        else
+            fd2_execute_ai_item_use(char_idx, team);
+    } else if (data_fd2_battle_ai_best_spell_score > data_fd2_battle_ai_best_physical_score &&
+               data_fd2_battle_ai_best_spell_score >= data_fd2_battle_ai_best_item_score) {
+        fd2_execute_ai_offensive_spell(char_idx, team);
+    } else if (data_fd2_battle_ai_best_item_score > data_fd2_battle_ai_best_physical_score &&
+               data_fd2_battle_ai_best_item_score > data_fd2_battle_ai_best_spell_score) {
+        fd2_execute_ai_item_use(char_idx, team);
     }
 
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;

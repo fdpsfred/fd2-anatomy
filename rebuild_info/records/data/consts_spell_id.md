@@ -323,7 +323,7 @@ Ghidra 的 enum `spell_id`（`/fd2/common`）由 `ghidra_apply.py` 依 header �
 | param:fd2_play_figani_animation_loop#1 | 0x20 | 2 | SPELL_SERAPH | 0002b695, 0002b76b | 0x2B76B 寫成 `>= (int)SPELL_SERAPH`（JL） |
 | param:fd2_play_spell_cast_sequence#1 | 0x3 | 2 | SPELL_SKYFIRE | 0002a81f, 0002afdf | 0x2A81F 是有號 `(int)SPELL_SKYFIRE < (int)spell_id`（JLE） |
 | m:g:data_fd2_battle_ai_best_spell_id | 0xa | 1 | SPELL_STONE_BREAK | 000153de, 000153e5 | 有號 `< (int)SPELL_STONE_BREAK`（JGE） |
-| m:g:data_fd2_battle_ai_best_spell_id | 0xb | 1 | SPELL_EARTHQUAKE | 00014fc8, 00014fcf | 有號 `< (int)SPELL_EARTHQUAKE`（JGE） |
+| m:g:data_fd2_battle_ai_best_spell_id | 0xb | 1 | SPELL_EARTHQUAKE | 00014fc8, 00014fcf | 有號 `< SPELL_EARTHQUAKE`（JGE；`data_fd2_battle_ai_best_spell_id` 是 `int32`，不必轉型） |
 | m:stack[] | 0x9 | 1 | SPELL_DEATH_CURSE | 0001d40c, 0001d414 | 選單路徑的分流下界 |
 | m:stack[] | 0x18 | 1 | SPELL_DRAGON_BREAKER | 0001d419 | 破龍擊 |
 | m:stack[] | 0x1b | 1 | SPELL_PARALYZE | 0001d41e, 0001d421 | 選單路徑的分流上界 |
@@ -399,7 +399,7 @@ Ghidra 的 enum `spell_id`（`/fd2/common`）由 `ghidra_apply.py` 依 header �
 
 | key | src/ 寫法 | 說明 |
 | --- | --- | --- |
-| I:00014fc8:1 | SPELL_EARTHQUAKE | 有號 `< (int)SPELL_EARTHQUAKE`（JGE） |
+| I:00014fc8:1 | SPELL_EARTHQUAKE | 有號 `< SPELL_EARTHQUAKE`（JGE；`data_fd2_battle_ai_best_spell_id` 是 `int32`，不必轉型） |
 | I:000153de:1 | SPELL_STONE_BREAK | 有號 `< (int)SPELL_STONE_BREAK`（JGE） |
 | I:00015ba0:1 | SPELL_HEAL | 有號 `< (int)SPELL_HEAL`（JGE） |
 | I:00015be1:1 | SPELL_STONE_BREAK | 有號 `>= (int)SPELL_STONE_BREAK`（JL） |
