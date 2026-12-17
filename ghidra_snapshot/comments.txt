@@ -3321,96 +3321,47 @@ prologue is compiler-generated and omitted here; its return jumps to the
 register-restore epilogue it shares with fd2_walk_step_left (0x1317D).
 
 === 00018d8c [PLATE]
-fd2_player_inline_action_menu_dispatch(char_idx, pSlot_disable_arr, have_moved) -> int -- inline action submenu (Attack / Spell / Item / Wait) opened after the player picks a destination tile.
+fd2_player_inline_action_menu_dispatch @ 0x18D8C  (1 caller:
+                                         fd2_player_action_menu_loop)
 
-pSlot_disable_arr is a 4-int gating array (non-zero = disabled). have_moved = 1 after actual movement, 0 before.
+The action menu of a player unit on its destination tile: a cross menu
+with attack (up), spell (left), item (right) and wait (down). char_idx
+is the acting unit; slot_disabled points to the caller's four disabled
+flags, indexed by enum menu_slot (non-zero greys the option out);
+have_moved is 0 when the unit has not moved this turn.
 
-Return:  1 = action committed,  -1 = cancelled all the way out,  0 = re-prompt outer menu.
+Before the menu opens:
+  - attack is disabled when the unit has no weapon equipped, or when no
+    enemy stands inside the weapon's reach from the cursor tile
+    (fd2_compute_aoe_targets with range_max as the range code and
+    range_min as the excluded inner radius, counting only);
+  - item is disabled when the inventory is empty;
+  - spell is disabled when the unit has no usable spell or is silenced.
+data_fd2_battle_pending_xp_credit is cleared first. sprite_groups holds
+the sprite group number of each corner of the menu dialog (up, left,
+right, down); its initializer is the 16 bytes at 0x51ED5, copied into the
+frame with REP MOVSD before the first call.
 
-Body:
-  __CHK(0xB0);
-  Copy 4-int inline_action_menu_template (@ 0x51ED5, = {0,1,2,3}) -> local menu_template;
-  pSlot_disable_arr[0] = 0;
-  pending_xp_credit = 0;
+After a confirmed option:
+  attack: pick one of the enemies in reach, then face the target, play
+          the combat, the deaths and the drops of the killed units;
+  spell:  fd2_spell_selection_menu_main, then divide the pending EXP
+          credit by the caster's level, plus ADVANCED_JOB_LEVEL_BONUS for
+          an advanced job (signed division);
+  item:   fd2_item_command_menu_dispatch; using an item gives no EXP;
+  wait:   rest (fd2_ai_pass_turn_with_heal) when the unit has not moved,
+          then the tile interaction of the tile it stands on.
+This function marks the unit as having acted on the attack, spell and
+wait paths; the item path does not call fd2_mark_char_acted_this_turn.
 
-  // --- Attack slot gating ---
-  weapon_slot = fd2_find_equipped_item_by_kind(char_idx, 0);                                       // 0 = weapon kind
-  if (weapon_slot == 0xFFFFFFFF):
-    pSlot_disable_arr[0] = 1;                                                                      // no weapon -> disable
-  else:
-    weapon_id = fd2_get_inventory_slot_item_id(char_idx, weapon_slot);
-    weapon   = fd2_get_item_effect_entry(weapon_id);
-    weapon_aoe_x = weapon[+0xB];
-    weapon_aoe_y = weapon[+0xC];
-    if (fd2_compute_aoe_targets(cursor_world_x, cursor_world_y, NULL, weapon_aoe_y, weapon_aoe_x, 0) == 0):
-      pSlot_disable_arr[0] = 1;                                                                    // no targets in range
-    fd2_obfuscate_battle_tile_map(_battle_tile_map);
+Returns INLINE_ACTION_CANCELLED on Esc in the menu, INLINE_ACTION_REOPEN
+when the target pick, the spell list or the item menu was cancelled (the
+cursor goes back to the saved tile after a cancelled attack target), and
+INLINE_ACTION_DONE when an action was carried out.
 
-  // Update DAT_00053C57 with selectable item count, open dialog:
-  fd2_count_active_menu_items_until_zero(pSlot_disable_arr);
-  fd2_open_settings_dialog_with_slide(menu_template, pSlot_disable_arr);
-
-  // --- Item slot gating ---
-  if (fd2_count_usable_inventory_slots(char_idx) == 0):
-    pSlot_disable_arr[2] = 1;
-
-  // --- Spell slot gating ---
-  if (fd2_build_usable_spell_list(char_idx, 0) == 0): pSlot_disable_arr[1] = 1;
-  if (runtime_char[char_idx].pCombat_aux_block[0] != 0): pSlot_disable_arr[1] = 1;                  // silenced
-
-  fd2_count_active_menu_items_until_zero(pSlot_disable_arr);
-
-  // Input loop:
-  do:
-    iVar3 = fd2_settings_menu_input_step(menu_template, pSlot_disable_arr);
-  while (iVar3 == 0);
-  fd2_close_settings_dialog_with_slide(menu_template, pSlot_disable_arr);
-  fd2_composite_battle_frame(0);
-  if (iVar3 == -1): return -1;
-
-  // --- Selection dispatch ---
-  switch (current_menu_cursor_idx):
-    case 0:  // Attack
-      target_ids_buf = malloc(100);
-      n_targets = fd2_compute_aoe_targets(cursor_world_x, cursor_world_y, target_ids_buf, weapon_aoe_y, weapon_aoe_x, 0);
-      sel = fd2_wait_for_action_target_input(0, n_targets, target_ids_buf);
-      fd2_obfuscate_battle_tile_map(_battle_tile_map);
-      free(target_ids_buf);
-      if (sel == -1): fd2_pan_cursor_to_tile_animated(saved_x, saved_y); return 0;        // back to outer menu
-      target_idx = fd2_find_char_at_cursor_pos();
-      fd2_face_char_toward_target(char_idx, target_idx);
-      fd2_play_full_combat_cinematic(char_idx, target_idx);                              // attack anim + damage resolve
-      fd2_clear_all_chars_facing();
-      drops_ptr = fd2_collect_pending_death_drops();
-      fd2_play_death_animation_and_mark_dead();
-      fd2_process_battle_drop_entries(char_idx, drops_ptr, drops_buffer);                // process loot drops
-      fd2_mark_char_acted_this_turn(char_idx);
-      fd2_clear_keyboard_buffer();
-      break;
-
-    case 1:  // Spell
-      do: iVar3 = fd2_spell_selection_menu_main(char_idx); while (iVar3 == 0);
-      if (iVar3 == -1): return 0;
-      fd2_mark_char_acted_this_turn(char_idx);
-      cast_divisor = char->status_flags_block[0];          // status_flags_block[0] = character level
-      if (char->bJob_id > 8): cast_divisor += 30;          // promoted/advanced class (job_id 09h+), NOT just priest
-      pending_xp_credit /= cast_divisor;                   // throttle spell XP for higher-level / promoted casters
-      break;
-
-    case 2:  // Item
-      do: iVar3 = fd2_item_command_menu_dispatch(char_idx); while (iVar3 == 0);
-      if (iVar3 == -1): return 0;
-      pending_xp_credit = 0;                                                              // item use grants no XP
-      break;
-
-    default: // Wait (= 3)
-      if (have_moved == 0):
-        fd2_ai_pass_turn_with_heal(char_idx);                                            // recover 20% HP (only if didn't move)
-      fd2_handle_tile_event_interaction(char_idx);
-      fd2_mark_char_acted_this_turn(char_idx);
-      break;
-
-  return 1;
+fd2_find_char_at_cursor_pos's result (-1 when no unit is on the cursor
+tile) goes to fd2_face_char_toward_target and fd2_play_full_combat_cinematic
+unchecked (0x18FB3-0x18FC6).
 
 === 000190ac [PLATE]
 fd2_handle_tile_event_interaction @ 0x190AC

@@ -875,27 +875,34 @@
     var Stack[-0x14]:4 | /undefined4 | hp_max_spill
     var Stack[-0x18]:4 | /undefined4 | mp_cur_spill
     var Stack[-0x1c]:4 | /undefined4 | mp_max_spill
-00018d8c | 0x320 | __cdecl | USER_DEFINED | 0x0 | - | - | inline_action_result __cdecl fd2_player_inline_action_menu_dispatch(int char_idx, int * pSlot_disable_arr, int have_moved)
+00018d8c | 0x320 | __cdecl | USER_DEFINED | 0x0 | - | - | inline_action_result __cdecl fd2_player_inline_action_menu_dispatch(int char_idx, int * slot_disabled, int have_moved)
     var AL:1 | /byte | weapon_id
     var DF:1 | /byte | loop_dir_flag
-    var EAX:4 | /uint | pWeapon
-    var EAX:4 | /uint | tmp_predicate_or_targets
-    var EAX:4 | /uint | pTarget_ids_buf
-    var EAX:4 | /uint | selected_or_char_idx
+    var EAX:4 | /undefined4 | weapon_slot
+    var EAX:4 | /uint | weapon
+    var EAX:4 | /uint | n_items
+    var EAX:4 | /undefined4 | call_result
+    var EAX:4 | /undefined4 | input_result
+    var EAX:4 | /uint | candidates
+    var EAX:4 | /undefined4 | n_candidates
+    var EAX:4 | /uint | pick
     var EAX:4 | /uint | pDrops_buf
+    var EAX:4 | /undefined4 | spell_result
     var EAX:4 | /uint | puVar7_passthrough
-    var EBX:4 | /uint | ap_divisor
-    var ECX:4 | /uint | result_or_iter
+    var EBX:4 | /uint | xp_divisor
+    var ECX:4 | /uint | copy_count
     var ECX:4 | /uint | tmp_ecx
-    var EDI:4 | /uint | pTemplate_dst
+    var EDI:4 | /uint | template_dst
     var EDX:4 | /uint | tmp_edx
-    var HASH:3fb81f502b:4 | /uint | pCharArray
-    var Stack[-0x14]:4 | /uint | weapon_aoe_x
-    var Stack[-0x18]:4 | /uint | weapon_aoe_y
+    var ESI:4 | /undefined4 | template_src
+    var HASH:3fb81f502b:4 | /fd2/common/runtime_char * | char_array
+    var HASH:3ffe058465:4 | /undefined4 | cursor_y
+    var Stack[-0x14]:4 | /uint | weapon_range_min
+    var Stack[-0x18]:4 | /uint | weapon_range_max
     var Stack[-0x1c]:4 | /uint | saved_cursor_x
     var Stack[-0x20]:4 | /uint | saved_cursor_y
-    var Stack[-0x30]:16 | /byte[16] | menu_template
-    var Stack[-0x94]:100 | /byte[100] | drops_buffer
+    var Stack[-0x30]:16 | /byte[16] | sprite_groups
+    var Stack[-0x94]:100 | /byte[100] | drops
 000190ac | 0x4bf | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_handle_tile_event_interaction(uint char_idx)
     var AL:1 | /byte | input_byte
     var AL:1 | /byte | swap_result
