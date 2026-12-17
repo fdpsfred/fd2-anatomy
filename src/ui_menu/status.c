@@ -827,7 +827,7 @@ int /* enum item_menu_result */ fd2_item_command_menu_dispatch(uint32 char_idx)
  * the cursor are signed: with no item at all Up leaves the cursor at
  * -1.
  * ---------------------------------------------------------------- */
-int fd2_inventory_grid_input_step(uint32 char_idx, uint32 usable_only)
+int /* enum inventory_select_result */ fd2_inventory_grid_input_step(uint32 char_idx, uint32 usable_only)
 {
     const runtime_char *unit;
     int held;

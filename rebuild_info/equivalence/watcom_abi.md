@@ -106,24 +106,24 @@ register 存活反推 cc 的前提）。因此 prologue 偵測「callee 在 fram
 
 框架位移以獨立的 ESP 推算為準（`tools/frame/`：從每個遊戲函式入口沿控制流以 raw p-code 追蹤
 「入口 ESP + k」，`CALL` 後加回推入量與 callee 的 `RET n`，不用 Ghidra 的 stack reference、深度分析、
-清除量與 flow override）。全部遊戲函式的 4416 個堆疊運算元逐筆比對的結論：
+清除量與 flow override）。全部遊戲函式的 4377 個堆疊運算元逐筆比對的結論：
 
-- **`CallDepthChangeInfo` 的 ESP 深度是對的**：兩邊都有值的 4258 處全部相同。它在間接呼叫之後是未知
+- **`CallDepthChangeInfo` 的 ESP 深度是對的**：兩邊都有值的 4219 處全部相同。它在間接呼叫之後是未知
   （158 處）。
-- **存下的 stack reference 不能當框架位移**，與獨立推算不同或缺值的 603 筆各有成因：
-  - `LEA` 運算元上從不存（195 筆）；
+- **存下的 stack reference 不能當框架位移**，與獨立推算不同或缺值的 527 筆各有成因：
+  - `LEA` 運算元上從不存（189 筆）；
   - 帶索引暫存器的運算元，有存的 32 筆把某個索引猜測值併了進去（與「基底 + 位移」差比例的整數倍，
     例如 0x1DDC9 `PUSH [ESP + ESI*4 + 8]` 存的是 −152、實際基底是 −140，相當於 ESI=−3），沒存的 131 筆；
   - 間接呼叫之後深度未知，沒存（146 筆）；
-  - 7 個函式的 87 個一般運算元缺 reference，是存下的分析結果過時：在目前狀態重跑 Ghidra 自己的堆疊分析
+  - `fd2_animate_party_addition_with_appear_effect` 的 17 個一般運算元缺 reference，是存下的分析結果過時：在目前狀態重跑 Ghidra 自己的堆疊分析
     （`NewFunctionStackAnalysisCmd`）會產生與獨立推算完全相同的位移；
   - 12 筆是 EBP 已不是堆疊位址的運算元（見下方 blit 函式），兩邊都沒有位移。
 
   有值且不帶索引的，與獨立推算全部相同。
-- **Ghidra 存的清除量有 10 個遊戲函式是未知**：其中 9 個的本體內沒有 RET，RET 都在尾端跳入或落入的
-  片段裡（下方清單中共用片段的函式，例如 `fd2_load_save_and_init_engine`、
-  `fd2_assemble_dialog_frame_layered`），依指令推算清除量是 0；`fd2_chapter_30_end` 不返回。重跑堆疊分析
-  也不會改變這些值。
+- **Ghidra 的堆疊分析推不出本體內沒有 RET 的函式的清除量**（存成未知，重跑也不變）：有 9 個遊戲函式的 RET 都在
+  尾端跳入或落入的片段裡（下方清單中共用片段的函式，例如 `fd2_load_save_and_init_engine`、
+  `fd2_assemble_dialog_frame_layered`），依指令推算清除量是 0，Ghidra 中以人工設成 0。仍是未知的只有不返回的
+  `fd2_chapter_30_end`。
 - **遊戲函式唯一清除量不為 0 的 callee 是 `__CHK`（`RET 4`）**；其餘直接呼叫的 callee 都是 `RET`，
   呼叫端以 `ADD ESP,n` 自行清除；Ghidra 存有 callee 清除量的直接呼叫，兩邊的值都相同。
 - **間接呼叫的清除量是 0**：遊戲函式的 34 個間接呼叫都是 `CALL dword ptr [索引暫存器*比例 + 表]`（其中

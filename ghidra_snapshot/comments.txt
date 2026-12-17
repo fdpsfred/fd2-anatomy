@@ -231,7 +231,7 @@ the open FDICON.B24 FILE *, only passed on to
 fd2_load_portrait_to_cache.
 
 Position. Every living unit already placed is marked on the tile map
-first (fd2_paint_threat_overlay_for_team, once with each selector
+first (fd2_mark_opposing_unit_tiles, once with each selector
 value; the marks are cleared again once the position is chosen).
 While data_fd2_chapter_init_phase_flag is 0 the unit goes to the tile
 without BATTLE_TILE_FLAG_UNIT that is nearest to the wanted position
@@ -1600,7 +1600,7 @@ gets BATTLE_TILE_FLAG_UNIT_ADJACENT through
 fd2_mark_tile_unit_adjacent (a path that enters it cannot go on).
 The other bits of each flags byte are kept.
 
-fd2_paint_threat_overlay_for_team, the only caller, passes the
+fd2_mark_opposing_unit_tiles, the only caller, passes the
 runtime_char pos_x and pos_y of each unit it marks, so the unit's own
 tile is not range-checked.
 
@@ -1728,7 +1728,7 @@ team_selector is the walker's side as the marking helpers take it:
 0 for a TEAM_ENEMY unit, non-zero otherwise (the AI passes the team
 whose turn it is, TEAM_ENEMY or TEAM_NPC; the player's move order
 passes 1). It is only passed on, to
-fd2_paint_threat_overlay_for_team (the other side's units block the
+fd2_mark_opposing_unit_tiles (the other side's units block the
 path) and to fd2_mark_char_occupant_tiles_for_team (the tiles of the
 walker's own side cannot be the stopping tile).
 
@@ -1909,7 +1909,7 @@ team: the team of the acting side (enum team); only whether it is
 The best score is reset to 0 first, so the other three globals keep
 their previous values unless a candidate scores above 0. Only the
 first n inventory slots are examined, n being the number of non-empty
-slots (fd2_count_usable_inventory_slots); the SLOT_EMPTY flag of each
+slots (fd2_count_occupied_inventory_slots); the SLOT_EMPTY flag of each
 examined slot is not tested. An item without a use effect is skipped.
 
 Aim tiles of an item: for a flood-fill cast_range (below
@@ -2250,7 +2250,7 @@ position on the screen.
 data_fd2_portrait_sprite_buf_ptr holds the speaker's portrait sprites; it
 starts with a table of dword offsets, one per frame, each relative to the
 start of the buffer. Callers draw frame 0 or 3;
-fd2_portrait_blink_animation_step steps through frames 0-3.
+fd2_portrait_blink_animation_step paints frames 0, 1, 2 and 1 in turn.
 fd2_text_dialog_typewriter_loop reads only the low byte of the frame 0
 entry (0x19B9F); this function reads the whole dword (0x16579).
 
@@ -2814,10 +2814,10 @@ fd2_open_status_screen_with_slide_in @ 0x17E0B
 
 Slide the status screen of battle unit char_idx onto the screen.
 
-Three SCREEN_SIZE buffers are allocated and left for the function
-that slides the screen out again and frees them
-(fd2_close_status_screen_with_slide_out and the menus that close it
-themselves): data_fd2_ui_slide_anim_accumulator_buf_ptr is the work
+Three SCREEN_SIZE buffers are allocated and left for the caller,
+which slides the screen out again and frees them itself
+(fd2_open_char_status_screen, fd2_inventory_selection_modal_dispatch,
+fd2_equip_unequip_inventory_menu): data_fd2_ui_slide_anim_accumulator_buf_ptr is the work
 buffer of the slide, data_fd2_ui_slide_bg_snapshot_buf_ptr keeps the
 screen as it was, and data_fd2_ui_slide_composed_target_buf_ptr
 holds that screen with the status layout
@@ -2862,7 +2862,7 @@ overlay_buffer (a SCREEN_PITCH surface). Offsets from overlay_buffer:
 
   +0x2A06  HP bar                  +0x41C6  MP bar
   +0x344B  HP, +0x3465 maximum HP  +0x4ACB  MP, +0x4AE5 maximum MP
-           (fd2_render_number_red_when_full, 3 digits)
+           (fd2_render_number_white_when_full, 3 digits)
   +0x29DD  level   +0x379D  exp   +0x455D  move_range   (2 digits)
   +0x545D  ap      +0x635D  dp    (3 digits; the yellow digit set
            while status_turns[STATUS_AP_UP] / [STATUS_DP_UP] is not 0)
@@ -3245,7 +3245,7 @@ screen, sliding it in from below.
 
 Three SCREEN_SIZE buffers are allocated and left for the function
 that slides the box out again and frees them
-(fd2_close_status_screen_with_slide_out,
+(fd2_close_battle_dialog_with_slide_out,
 fd2_close_intro_dialog_with_slide_out):
 data_fd2_ui_slide_anim_accumulator_buf_ptr is the work buffer of the
 slide, data_fd2_ui_slide_bg_snapshot_buf_ptr keeps the screen as it
@@ -3267,7 +3267,7 @@ DIALOG_SLIDE_ROWS_PER_FRAME rows lower for each frame still to come,
 the last one at DIALOG_FRAME_BOTTOM_ROW.
 
 === 000196cb [PLATE]
-fd2_close_status_screen_with_slide_out @ 0x196CB
+fd2_close_battle_dialog_with_slide_out @ 0x196CB
   (10 callers, 24 call sites and one tail jump)
 
 Close the bottom portrait dialog box of the battle field that
@@ -4173,14 +4173,14 @@ the status layout and the grid are drawn again through the work
 area.
 
 The menu ends on Esc, or when a slot is confirmed while
-fd2_count_usable_inventory_slots is 0. An item the job cannot equip
+fd2_count_occupied_inventory_slots is 0. An item the job cannot equip
 is ignored. The item id under the cursor is fetched after every
 choice, Esc included, before the result is looked at.
 
 On leaving, the status screen slides out
 (fd2_render_status_screen_slide_frame, frames 0 to
-STATUS_SLIDE_FRAME_COUNT - 1, without the sounds of
-fd2_close_status_screen_with_slide_out), the screen is restored from
+STATUS_SLIDE_FRAME_COUNT - 1, without the sounds that
+fd2_open_char_status_screen plays in its slide out), the screen is restored from
 the snapshot and the three slide buffers are freed.
 
 === 0001c142 [PLATE]
@@ -10867,7 +10867,7 @@ the roster / save-slot / promotion select loops and others).
      composed band image, in that order. The three pointers are not
      cleared and keep the freed addresses.
 
-fd2_close_status_screen_with_slide_out @ 0x196CB slides with the same
+fd2_close_battle_dialog_with_slide_out @ 0x196CB slides with the same
 numbers but then recomposites the battle frame
 (fd2_composite_battle_frame); this one does not.
 
@@ -15193,9 +15193,9 @@ shows page 4 over the whole screen.
 
 === 00035822 [PLATE]
 fd2_cinematic_chapter_portrait_dump_with_white_flash @ 0x35822
-  (16 call sites in 11 functions: fd2_chapter_28_init, fd2_chapter_29_init,
-   chapter event handlers 34/3f/40/42/44/46/48/4a, and the forwarding
-   wrapper above)
+  (15 call sites in 10 functions: fd2_chapter_28_init, fd2_chapter_29_init,
+   chapter event handlers 34/3f/40/42/44/46/48/4a; one more CALL at
+   0x35318 is the tail that handlers 34 and 3f share)
 
 Spawn cutscene with a white flash: pans the battle view so its window
 origin reaches (target_origin_x, target_origin_y), creates the battlefield
@@ -28608,7 +28608,7 @@ fd2_init_battle_state_for_chapter, AI turn logic
 (field_command_menu_loop, item_command_menu_dispatch,
 player_action_menu_loop, play_dialog_open_animation),
 fd2_tick_status_effects_and_show_messages, fd2_cast_spell_17_complex,
-fd2_check_all_player_acted_or_asleep. Dedicated setter
+fd2_check_all_player_acted_or_incapacitated. Dedicated setter
 fd2_set_battle_anim_phase_to_1 does "= 1".
 
 Static image value = 1. Game-side writers exist -> non-const
@@ -28776,7 +28776,7 @@ terrain-info HUD render predicate (both must be != 0).
 Writers (set 0 → some action → set 1):
   fd2_main                                 0x25DDE, 0x25DEA, 0x25E0B, 0x25E5E
     (chapter clear fanfare; chapter switch envelope)
-  fd2_check_all_player_acted_or_asleep     0x135B4, 0x135D4
+  fd2_check_all_player_acted_or_incapacitated  0x135B4, 0x135D4
     (end-of-player-turn auto-step into fd2_run_full_turn_cycle)
   fd2_field_command_menu_loop              0x170BA, 0x17163, 0x1726B, 0x17277
     (Field menu "End my turn" / "Suspend" branches)
@@ -28796,7 +28796,7 @@ emit_action = emit_c_const  (1-byte initialized data, emit as
 data_fd2_ui_play_active_flag @ 0x51AAC -- "gameplay active" gate (uint8 bool, ships 1).
 Sole reader: fd2_render_terrain_info_hud_panel (terrain-info HUD panel suppressed while 0).
 Cleared (0) then re-set (1) around transitions where the HUD must not draw:
-  player->enemy turn cycle (fd2_check_all_player_acted_or_asleep, fd2_field_command_menu_loop),
+  player->enemy turn cycle (fd2_check_all_player_acted_or_incapacitated, fd2_field_command_menu_loop),
   chapter init/end + clear fanfare (main), chapter transition / save-load (fd2_main_menu_continue_dispatcher).
 Distinct from the adjacent data_fd2_ui_terrain_hud_user_enabled @ 0x51AAB (user HUD toggle).
 
@@ -33867,7 +33867,7 @@ Callers (>200 sites across ~150 functions); top-of-list:
 - 0x12A40 fd2_paint_chars_shadow_overlay
 - 0x12BF6 fd2_find_char_at_cursor_pos
 - 0x12D70 fd2_pan_cursor_to_char
-- 0x1356B fd2_check_all_player_acted_or_asleep
+- 0x1356B fd2_check_all_player_acted_or_incapacitated
 - 0x16EAB fd2_field_command_menu_loop
 - ... (heavy use; the canonical global for party/enemy state access)
 

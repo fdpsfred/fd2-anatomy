@@ -1,6 +1,6 @@
 # address | body size | calling convention | signature source | stack purge | flags | tags | prototype
 # An indented 'var' line follows a function for each explicitly named local variable.
-00010010 | 0x610 | __cdecl | USER_DEFINED | 0x7fffffff | - | - | void __cdecl fd2_load_save_and_init_engine(void)
+00010010 | 0x610 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_load_save_and_init_engine(void)
     var EAX:4 | /undefined4 | save
     var EAX:4 | /undefined4 | fp
     var EAX:4 | /undefined4 | checksum_or_tile_resource
@@ -25,11 +25,11 @@
     var HASH:5f2f4eddde:2 | /undefined2 | y
     var Stack[-0x14]:4 | /int | roster_used
 00010b43 | 0xb | __cdecl | ANALYSIS | 0x0 | - | - | void __cdecl fd2_noop_stub_b43(void)
-00010b4e | 0xfb | __cdecl | USER_DEFINED | 0x7fffffff | - | - | void __cdecl fd2_load_chapter_portraits_and_dump_tmp(uint spawn_group)
+00010b4e | 0xfb | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_load_chapter_portraits_and_dump_tmp(uint spawn_group)
     var EAX:4 | /undefined4 | fp
     var EBX:4 | /undefined4 | spawn_idx
 00010c49 | 0x7 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_noop_stub_c49(void)
-00010c50 | 0x3c1 | __cdecl | USER_DEFINED | 0x7fffffff | - | - | void __cdecl fd2_init_runtime_char_for_battle(uint spawn_idx, uint fdicon_fp)
+00010c50 | 0x3c1 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_init_runtime_char_for_battle(uint spawn_idx, uint fdicon_fp)
     var AX:2 | /undefined2 | level_u16
     var EAX:4 | /undefined4 | abs_dx
     var EAX:4 | /undefined4 | abs_dy
@@ -74,7 +74,7 @@
     var EAX:4 | /undefined4 | bounds
     var EAX:4 | /undefined4 | resource
     var HASH:5fcfd8529b:4 | /undefined4 | start
-000112a5 | 0x1ad | __cdecl | USER_DEFINED | 0x7fffffff | - | - | void __cdecl fd2_init_runtime_char_from_base_growth(uint char_id)
+000112a5 | 0x1ad | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_init_runtime_char_from_base_growth(uint char_id)
     var AX:2 | /undefined2 | hp
     var AX:2 | /undefined2 | mp
     var EAX:4 | /undefined4 | base
@@ -86,7 +86,7 @@
     var HASH:5fc73b6d25:1 | /undefined1 | level
     var HASH:5fd0fa9a92:2 | /undefined2 | dp
 00011452 | 0x8 | __cdecl | ANALYSIS | 0x0 | - | - | void __cdecl fd2_noop_stub_1452(void)
-0001145a | 0xa1 | __cdecl | USER_DEFINED | 0x7fffffff | - | - | void __cdecl fd2_recompute_runtime_char_total_stats(uint slot_idx)
+0001145a | 0xa1 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_recompute_runtime_char_total_stats(uint slot_idx)
     var EAX:4 | /fd2/common/inventory_slot * | slot
     var EAX:4 | /fd2/table/item_effect * | effect
     var EDI:4 | /fd2/common/runtime_char * | rc
@@ -295,7 +295,7 @@
     var EDX:4 | /int | char_idx
     var HASH:79f519b5b2c:1 | /undefined1 | all_done
 000135dd | 0x8d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_pan_cursor_and_window(int target_origin_x, int target_origin_y)
-0001366a | 0x32a | __cdecl | USER_DEFINED | 0x7fffffff | - | - | void __cdecl fd2_cutscene_event_trigger(uint event_id)
+0001366a | 0x32a | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cutscene_event_trigger(uint event_id)
     var EAX:4 | /uchar * | script
     var EAX:4 | /uint | copy_index
     var EAX:4 | /uint | view_dest
@@ -665,7 +665,7 @@
 0001685c | 0x2a | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_sheet_sprite_at_offset(uint dst, uint dst_pitch, uint sheet, uint sprite_idx)
     var EDX:4 | /uint | sprite_addr
 00016886 | 0x30 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_indexed_sprite_rle(uint dst, uint dst_pitch, uint sheet, uint sprite_idx)
-000168b6 | 0x28d | __cdecl | USER_DEFINED | 0x7fffffff | - | - | void __cdecl fd2_assemble_dialog_frame_layered(uint dst, uint pitch, uint col_offset, int row_offset, int n_cols, int n_rows)
+000168b6 | 0x28d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_assemble_dialog_frame_layered(uint dst, uint pitch, uint col_offset, int row_offset, int n_cols, int n_rows)
     var EAX:4 | /undefined4 | inner_cols_or_row
     var EAX:4 | /undefined4 | cell_pitch
     var EBP:4 | /undefined4 | origin
@@ -1109,7 +1109,7 @@
     var EBX:4 | /uint | outro_iter
     var ECX:4 | /uint | tmp_ecx
     var EDX:4 | /uint | tmp_edx
-0001b9de | 0x1ae | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_inventory_grid_input_step(uint char_idx, uint usable_only)
+0001b9de | 0x1ae | __cdecl | USER_DEFINED | 0x0 | - | - | inventory_select_result __cdecl fd2_inventory_grid_input_step(uint char_idx, uint usable_only)
     var EAX:4 | /undefined4 | slot_or_key
     var EAX:4 | /undefined4 | item
     var EBX:4 | /undefined4 | held
@@ -1142,6 +1142,8 @@
 0001bffe | 0x144 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_equip_unequip_inventory_menu(uint char_idx)
     var AL:1 | /undefined1 | item_id
     var EAX:4 | /undefined4 | result
+    var EAX:4 | /int | item_count
+    var EAX:4 | /int | can_equip
     var EBX:4 | /undefined4 | frame
     var register:00000001:3 | /undefined3 | item_id_upper
 0001c142 | 0x81 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_equip_item_in_slot(uint char_idx, uint slot_idx)
@@ -1175,7 +1177,7 @@
     var Stack[-0x14]:4 | /uint | snapshot_slot
     var Stack[-0x18]:4 | /uint | dst_addr
     var Stack[-0x38]:32 | /byte[32] | color_template
-0001c4cc | 0x292 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_spell_impact_per_target(uint caster_idx, uint spell_id, uint target_count, uint target_idx_array)
+0001c4cc | 0x292 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_spell_impact_per_target(uint caster_idx, spell_id spell_id, uint target_count, uint target_idx_array)
     var EAX:4 | /undefined4 | saved
     var EAX:4 | /undefined4 | sprite_or_sfx_id
     var EBX:4 | /undefined4 | y
@@ -1684,7 +1686,7 @@
     var EAX:4 | /undefined4 | healed
     var ESI:4 | /uint | i
 00021206 | 0x21 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_spell_handler_id_0_via_targeted_blink(uint caster_idx, int target_count, uchar * target_idx_array)
-00021227 | 0x92 | __cdecl | USER_DEFINED | 0x7fffffff | - | - | void __cdecl fd2_execute_offensive_targeted_spell(uint caster_idx, spell_id spell_id, int target_count, uint target_idx_array)
+00021227 | 0x92 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_execute_offensive_targeted_spell(uint caster_idx, spell_id spell_id, int target_count, uint target_idx_array)
     var EAX:4 | /undefined4 | damage
     var EBX:4 | /undefined4 | p_target_idx
     var ESI:4 | /undefined4 | i
@@ -1696,7 +1698,7 @@
 00021364 | 0x19 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_spell_handler_id_2_via_targeted_blink(uint caster_idx, int target_count, uchar * target_idx_array)
 0002137d | 0x19 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_spell_handler_id_3_via_targeted_blink(uint caster_idx, int target_count, uchar * target_idx_array)
 00021396 | 0x21 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_spell_handler_id_4_via_full_screen_flash(int caster, int target_count, uchar * target_indices)
-000213b7 | 0x92 | __cdecl | USER_DEFINED | 0x7fffffff | - | - | void __cdecl fd2_execute_offensive_full_screen_flash_spell(uint caster_idx, spell_id spell_id, int target_count, uint target_idx_array)
+000213b7 | 0x92 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_execute_offensive_full_screen_flash_spell(uint caster_idx, spell_id spell_id, int target_count, uint target_idx_array)
     var EAX:4 | /undefined4 | damage
     var EBX:4 | /undefined4 | p_target_idx
     var ESI:4 | /undefined4 | i

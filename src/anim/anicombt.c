@@ -146,7 +146,7 @@ void fd2_animate_status_effect_overlay_flicker(uint32 caster_idx, uint32 /* enum
  * frames as well. The saved copy is freed and the battle frame
  * composed again at the end.
  * ---------------------------------------------------------------- */
-void fd2_animate_spell_impact_per_target(uint32 caster_idx, uint32 spell_id,
+void fd2_animate_spell_impact_per_target(uint32 caster_idx, uint32 /* enum spell_id */ spell_id,
                                          uint32 target_count,
                                          uint32 target_idx_array)
 {
