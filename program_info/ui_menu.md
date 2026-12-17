@@ -85,11 +85,11 @@ ai_post_action_consequence，最後清鍵盤緩衝。
 戰場玩家回合的核心 UI orchestrator（menu.c，唯一呼叫者 fd2_game_main_loop）。己方未行動角色
 收到 Space/Enter 後進入，讓玩家選移動目標格與行動：
 
-1. 複製 4-int menu_state 樣板（`data_fd2_ui_player_action_menu_state_template`）；
+1. 以 0x53F12 的 16 byte 初值（全為 0）建立 4 個 int32 的選項停用旗標區域陣列 slot_disabled（0x188A5-0x188B1 `REP MOVSD`）；
    `data_fd2_battle_player_action_result_code @ 0x53C53` 歸零；
-   `data_fd2_battle_ai_post_action_consequence_idx` 設 0xFF。
+   `data_fd2_chapter_pending_event_handler_idx` 設 0xFF（0x188BD）。
 2. 移動預算 = 角色 runtime +0x3B（combat_aux_block[0x14] 移動力）。移動成本表按 bJob_id 選，遇
-   `fd2_check_char_status_immunity != 0`（飛行）改用 job 0x13、遇 portrait_id == 0x1C 改用 0x10；
+   `fd2_check_char_is_flying != 0`（飛行，0x188E6）改用 job 0x13、否則遇 form_id == 0x1C（達克塞，0x188F9）改用 0x10；
    `fd2_get_movement_cost_table_for_job` 取表，並 malloc 出路徑緩衝（per-job cost table 見 pathfind.md）。
 3. `fd2_init_movement_range_floodfill`（0x4E040）以移動預算 flood-fill 出可達 tile 並寫進
    battle_tile_map（演算法見 pathfind.md）。
@@ -99,16 +99,19 @@ ai_post_action_consequence，最後清鍵盤緩衝。
 6. `fd2_wait_input_with_status_panel_repaint`（0x18B84）等待鍵盤輸入，過程持續重繪目標的戰場迷你
    狀態面板（HP/MP，依 cursor 螢幕位置決定貼左或右側）。
 7. `fd2_wait_for_action_target_input(4, 0, NULL)`（0x115B6）等玩家把游標移到目的地格並確認；回
-   -1 = 取消 -> pan 回起點、free、return 1（讓外層重問）。
-8. `fd2_pathfind_to_destination`（0x4E1A6）從起點對目的地做路徑搜索，回傳步數（尋路演算法見
-   pathfind.md）。
-9. 步數為 0（原地不動）-> 直接開行動子選單；否則 `fd2_walk_path_animation_loop`（0x13488）播走路
-   動畫後開子選單，並對 portrait_id 不在 {0x12,0x13,0x22} 的角色 enable「已移動」動作集限制。
-10. `fd2_player_inline_action_menu_dispatch`（0x18D8C）開 Attack/Spell/Item/Wait 行動子選單，loop
-    到 commit（非 0）或全取消（-1）。
-11. commit 後 `fd2_check_tile_event_post_action(pos_x, pos_y, 1)`（0x13A44）檢查落點 tile 是否觸發
-    scripted post-action consequence，`fd2_mark_char_acted_this_turn` 對 runtime +0x05 bit7 標記
-    本回合已行動，return `data_fd2_battle_player_action_result_code` 回 fd2_game_main_loop。
+   -1 = 取消 -> pan 回起點、free、return 1（0x189BE；外層只在回傳 0 時重開本函式）。
+8. `fd2_pathfind_to_destination`（0x4E1A6）從起點對目的地做路徑搜索，回傳步數，0xFF 表示找不到
+   路徑（尋路演算法見 pathfind.md）。
+9. 步數為 0（原地不動）-> 直接開行動子選單；步數為 0xFF -> return 1，不 free 路徑緩衝（0x18B29）；
+   否則 `fd2_walk_path_animation_loop`（0x13488）播走路動畫後開子選單，form_id 不是 0x12、0x13、
+   0x22（蜜蒂、羅德曼、劍聖鐵諾）的角色停用法術選項（0x18A72）。
+10. `fd2_player_inline_action_menu_dispatch`（0x18D8C）開 Attack/Spell/Item/Wait 行動子選單，回 0
+    時重開，直到執行了行動（非 0、非 -1）或按 Esc（-1）。
+11. 執行了行動：`fd2_check_tile_event_post_action(pos_x, pos_y, 1)`（0x13A44）檢查落點格事件，free
+    後回傳選單分派的結果（移動後，0x18B20）或 1（沒有移動，0x18B77）。按 Esc：free 後看
+    `data_fd2_battle_player_action_result_code`，為 0 時移動過的角色撤回出發格（0x18AAA-0x18AD9），
+    非 0 時 `fd2_mark_char_acted_this_turn` 標記本回合已行動並檢查格事件；都回傳這個結果碼
+    （0x18AF7），所以只有結果碼為 0 時回傳 0、讓 fd2_game_main_loop 重開本函式。
 
 `fd2_player_inline_action_menu_dispatch` 依 have_moved 旗標調整可選動作集：Attack 無武器或射程內無
 目標時 disable、Item 無可用道具時 disable、Spell 無可用法術或被沉默（combat_aux_block[0] != 0）時
