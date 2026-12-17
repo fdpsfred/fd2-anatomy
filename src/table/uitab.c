@@ -8,18 +8,8 @@
 
 #include "fd2.h"
 
-/* ----------------------------------------------------------------
- * data_fd2_ui_field_command_menu_options_template @ 0x51E9F  (16 bytes)
- *
- * Field command menu corner sprite groups: 4 x int32 entries { 7, 5, 6, 4 },
- * one per dialog corner (sprite id = group * 3 + corner state * 2).
- * fd2_field_command_menu_loop copies all four 32-bit words into a local
- * menu_options[16] buffer with an int* / stride-4 loop, then passes that
- * buffer to fd2_open_settings_dialog_with_slide to render the modal
- * (Save/Load, End Turn, Options, Suspend). Read-only; the source array is
- * never written.
- */
-const int32 data_fd2_ui_field_command_menu_options_template[4] = { 7, 5, 6, 4 };
+/* 0x51E9F-0x51EAE (16 bytes) is the initial value of
+ * fd2_field_command_menu_loop's local array sprite_groups. */
 
 /* 0x51EAF-0x51EBE (16 bytes) is the initial value of
  * fd2_game_options_menu_loop's local array sprite_groups. */
@@ -27,19 +17,8 @@ const int32 data_fd2_ui_field_command_menu_options_template[4] = { 7, 5, 6, 4 };
 /* 0x51ED5-0x51EE4 (16 bytes) is the initial value of
  * fd2_player_inline_action_menu_dispatch's local array sprite_groups. */
 
-/* ----------------------------------------------------------------
- * data_fd2_ui_field_status_save_load_quit_menu_template @ 0x51EF5  (16 bytes)
- *
- * Field status/save/load/quit submenu option list: 4 x int32 entries
- * { 12, 13, 14, 15 } (Status / Save / Load / Quit). The sole reader
- * fd2_field_menu_status_save_load_quit_dispatch copies all four 32-bit words
- * into a local menu_options[16] buffer with a count-4 REP MOVSD (32-bit
- * elements), then passes that buffer to fd2_open_settings_dialog_with_slide.
- * Read-only; the source array is never written -- only the local copy is
- * consumed (paired with data_fd2_ui_save_load_menu_state_template @ 0x53F22,
- * which holds the per-option enable/disable flags mutated on the stack).
- */
-const int32 data_fd2_ui_field_status_save_load_quit_menu_template[4] = { 12, 13, 14, 15 };
+/* 0x51EF5-0x51F04 (16 bytes) is the initial value of
+ * fd2_field_menu_status_save_load_quit_dispatch's local array sprite_groups. */
 
 /* 0x51F05-0x51F14 (16 bytes) is the initial value of
  * fd2_item_command_menu_dispatch's local array sprite_groups. */
@@ -161,23 +140,8 @@ const int32 data_fd2_ui_chapter_intro_dialog_corner_offset_table_a[4] = { -39, -
  */
 const int32 data_fd2_ui_chapter_intro_dialog_corner_offset_table_b[4] = { -39, -13, 13, 39 };
 
-/* ----------------------------------------------------------------
- * data_fd2_ui_field_command_menu_state_template @ 0x53EF2  (16 bytes)
- *
- * Per-option enable/disable flag state for the in-field command menu,
- * paired with data_fd2_ui_field_command_menu_options_template @ 0x51E9F.
- * MENU_SLOT_COUNT int32 entries, all 0 (the four slots: up = status/save/load/quit
- * submenu, left = march, right = game options, down = end turn). The sole reader
- * fd2_field_command_menu_loop (@ 0x16F55) copies all four 32-bit words into
- * a local menu_state[16] buffer with a count-4 REP MOVSD (MOV ECX,4;
- * MOV ESI,0x53EF2; REP MOVSD -> 32-bit elements), then hands that buffer to
- * fd2_open_settings_dialog_with_slide / fd2_settings_menu_input_step, which
- * only read the local copy; nothing writes it. The
- * global source array is never written -> statically all zero. Element type
- * int32[4] matches the dword copy stride and the sibling *_menu_state_template
- * family (e.g. data_fd2_ui_save_load_menu_state_template @ 0x53F22).
- */
-const int32 data_fd2_ui_field_command_menu_state_template[MENU_SLOT_COUNT] = { 0, 0, 0, 0 };
+/* 0x53EF2-0x53F01 (16 bytes) is the initial value of
+ * fd2_field_command_menu_loop's local array slot_disabled. */
 
 /* 0x53F02-0x53F11 (16 bytes) is the initial value of
  * fd2_game_options_menu_loop's local array slot_disabled. */
@@ -185,25 +149,8 @@ const int32 data_fd2_ui_field_command_menu_state_template[MENU_SLOT_COUNT] = { 0
 /* 0x53F12-0x53F21 (16 bytes) is the initial value of
  * fd2_player_action_menu_loop's local array slot_disabled. */
 
-/* ----------------------------------------------------------------
- * data_fd2_ui_save_load_menu_state_template @ 0x53F22  (16 bytes)
- *
- * Per-option enable/disable flag state for the field status/save/load/quit
- * submenu, paired with data_fd2_ui_field_status_save_load_quit_menu_template @ 0x51EF5.
- * MENU_SLOT_COUNT int32 entries, all 0 at rest. The sole reader
- * fd2_field_menu_status_save_load_quit_dispatch (@ 0x19DF7) copies all four
- * 32-bit words into a local menu_state[16] buffer with a count-4 REP MOVSD
- * (MOV ECX,4; MOV ESI,0x53F22; REP MOVSD -> 32-bit elements), then mutates
- * only that local copy: when no save file exists it sets menu_state[8] = 1
- * (((int*)menu_state)[2] = 1, greys out the Load option), and when a party
- * member is alive-but-acted it sets menu_state[4] = 1 (((int*)menu_state)[1]
- * = 1, greys out the Save option). The mutated copy is handed to
- * fd2_open_settings_dialog_with_slide / fd2_settings_menu_input_step. The
- * global source array is never written -> statically all zero. Element type
- * int32[4] matches the dword copy stride and the sibling *_menu_state_template
- * family (e.g. data_fd2_ui_field_command_menu_state_template @ 0x53EF2).
- */
-const int32 data_fd2_ui_save_load_menu_state_template[MENU_SLOT_COUNT] = { 0, 0, 0, 0 };
+/* 0x53F22-0x53F31 (16 bytes) is the initial value of
+ * fd2_field_menu_status_save_load_quit_dispatch's local array slot_disabled. */
 
 /* 0x53F32-0x53F41 (16 bytes) is the initial value of
  * fd2_item_command_menu_dispatch's local array slot_disabled. */

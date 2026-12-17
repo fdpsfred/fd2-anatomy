@@ -625,13 +625,16 @@ class LiveTest(TempDir, unittest.TestCase):
             self.assertEqual(info["facts"]["keys_read"], 9)
             self.assertIn("fd2_settings_menu_input_step", SS.chain_names(info["facts"], syms[s]))
             self.assertEqual(info["checkpoint"], "settled")
-        # the arguments frame: reads are the menu's own arrays: the four option ids the template
-        # holds (src/ui_menu/menu.c copies data_fd2_ui_field_command_menu_options_template)
+        # the arguments frame: reads are the menu's own arrays: the four option ids the original's
+        # template holds (the rebuild has no such global: the 16 bytes are the initial value of
+        # fd2_field_command_menu_loop's local array sprite_groups), so both sides are compared
+        # with the original's template, whose address comes from the Ghidra label
         sn = {s: T.Snap(s, FIELD_MENU, 0, sides[s][0], syms[s], snap) for s in sides}
+        tpl = sn["orig"].lin("data_fd2_ui_field_command_menu_options_template")
+        want = sn["orig"].ram[tpl:tpl + 16]
         for s in sides:
             a = sn[s].frame_arg("fd2_settings_menu_input_step", 0)
-            tpl = sn[s].lin("data_fd2_ui_field_command_menu_options_template")
-            self.assertEqual(sn[s].ram[a:a + 16], sn[s].ram[tpl:tpl + 16], s)
+            self.assertEqual(sn[s].ram[a:a + 16], want, s)
         # a count from it: the call runs to its end on both sides and is compared
         spec_t = T.parse_spec(
             "```timing\nsnapshot %s\ncall fd2_close_settings_dialog_with_slide "

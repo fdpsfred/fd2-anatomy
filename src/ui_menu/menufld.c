@@ -193,91 +193,75 @@ void fd2_handle_tile_event_interaction(uint32 char_idx)
 
 /* ----------------------------------------------------------------
  * fd2_field_menu_status_save_load_quit_dispatch @ 0x19DF7
- *   (1 caller: fd2_field_command_menu_loop, cursor-0 branch @ 0x16FED)
+ *   (1 caller: fd2_field_command_menu_loop, MENU_SLOT_UP @ 0x16FED)
  *
- * Field command-menu sub-dispatcher: pops up a 4-option cross-shape window
- * (Status / Save / Load / Quit) and dispatches the chosen option.
+ * Status / save / load / leave submenu of the field command menu. Before
+ * the menu opens, MENU_SLOT_RIGHT (load) is disabled when FD2.SAV cannot be
+ * opened (an existing file is read once into a scratch buffer and freed),
+ * and MENU_SLOT_LEFT (save) is disabled while a living battle unit has
+ * already acted this turn. The chosen slot then runs:
+ *   MENU_SLOT_UP    the party status screen,
+ *   MENU_SLOT_LEFT  "record the battle?": on yes the battle save
+ *                   (save_battle_state) is built in a SAVE_FILE_SIZE buffer
+ *                   that starts as the decrypted old FD2.SAV, or with every
+ *                   slot record marked SAVE_SLOT_EMPTY when there is none;
+ *                   the checksum is stored, the buffer encrypted and written
+ *                   back, and GAME_TEXT_BATTLE_SAVED is shown,
+ *   MENU_SLOT_RIGHT "load the battle?": on yes the BGM fades out and
+ *                   fd2_load_save_and_init_engine reloads the battle save,
+ *   MENU_SLOT_DOWN  "leave the battlefield?": on yes the BGM fades out and
+ *                   FIELD_COMMAND_LEAVE_BATTLEFIELD is returned.
+ * A declined prompt shows GAME_TEXT_CANCELLED. Save and load end by
+ * clearing the keyboard buffer; leave does not.
  *
- * Setup:
- *   menu_options[0..3] = data_fd2_ui_field_status_save_load_quit_menu_template (0x51EF5)
- *   menu_state[0..3]   = data_fd2_ui_save_load_menu_state_template    (0x53F22, all 0)
- *   Probe FD2.SAV ("rb"): if it does NOT open, gray the Load option
- *     (menu_state[2] = 1); if it does open, malloc+fread+free (probe only).
- *   Scan the party: any char with (flags & 1)==0 && (flags & 0x80)!=0 grays
- *     the Save option (menu_state[1] = 1) — a unit acted but is still alive,
- *     so the field turn is mid-flight and saving is disallowed.
- *   Open the slide-in dialog, poll fd2_settings_menu_input_step until non-zero,
- *     close the dialog, recomposite. input_result == -1 (Esc) -> return 0.
- *
- * Dispatch on data_fd2_ui_menu_cursor_idx:
- *   0 STATUS: fd2_open_party_status_overview_screen(); return 1.
- *   1 SAVE  : portrait 0x4B, dialog 0x19A prompt, typewriter. On YES
- *             (typewriter==1 && cursor==0): assemble the FD2.SAV snapshot into a
- *             0x59CB buffer (probe-read the old file or stamp empty-slot markers,
- *             then copy live engine state at the fixed offsets), checksum @ +0x59C7,
- *             encrypt, write FD2.SAV ("wb"); dialog 0x19B "saved". On NO or the
- *             gate failing: dialog 0x19C "cancelled". Then return 1.
- *   2 LOAD  : portrait 0x4B, dialog 0x19D prompt, typewriter. On YES: dialog 0x19E
- *             "loading", fade BGM off, fd2_load_save_and_init_engine(); else
- *             dialog 0x19C. Then return 1.
- *   3 QUIT  : portrait 0x4B, dialog 0x19F prompt, typewriter. On YES: dialog 0x1A0
- *             "quitting", fade BGM off, close -> return -1. On NO: dialog 0x19C,
- *             close -> return 1.
- *
- * The body tail-jumps into fd2_field_command_menu_loop's epilogue (JMP 0x16FDD /
- * 0x16FD8); the recovered return values (0 / 1 / -1) are emitted directly.
- *
- * Returns: 0 = Esc-cancelled selection; 1 = Status/Save/Load done OR any
- *          Save/Load/Quit sub-prompt answered NO; -1 = Quit confirmed.
- *
- * int __cdecl with the __CHK(0x54) stack-probe prologue.
+ * The sprite groups and the disabled flags are local arrays whose initial
+ * values the compiler keeps at 0x51EF5 and 0x53F22 (REP MOVSD @ 0x19E15,
+ * 0x19E23). The original has no epilogue of its own: every return jumps
+ * into the one of fd2_field_command_menu_loop (0x16FD8, 0x16FDD), and a
+ * declined leave prompt into that function's cancel block (0x1716F).
  * ---------------------------------------------------------------- */
 int /* enum field_command_result */ fd2_field_menu_status_save_load_quit_dispatch(void)
 {
-    int32   menu_options[4];
-    int32   menu_state[MENU_SLOT_COUNT];
-    int     input_result;
-    int     i;
-    FILE   *probe_fp;
-    void   *probe_buf;
-    uint8  *save_buf;
-    FILE   *save_fp;
-    int     typewriter_result;
-    uint32  checksum;
-    uint32  result_text_id;
+    int32 sprite_groups[MENU_SLOT_COUNT] = { 12, 13, 14, 15 };
+    int32 slot_disabled[MENU_SLOT_COUNT] = { 0, 0, 0, 0 };
+    int input_result;
+    int dialog_result;
+    int char_idx;
+    runtime_char *pchar;
+    FILE *save_fp;
+    void *probe_buf;
+    uint8 *save_bytes;
+    save_battle_state *save;
+    save_battle_scalars *scalars;
 
-    menu_options[0] = data_fd2_ui_field_status_save_load_quit_menu_template[0];
-    menu_options[1] = data_fd2_ui_field_status_save_load_quit_menu_template[1];
-    menu_options[2] = data_fd2_ui_field_status_save_load_quit_menu_template[2];
-    menu_options[3] = data_fd2_ui_field_status_save_load_quit_menu_template[3];
-
-    menu_state[0] = data_fd2_ui_save_load_menu_state_template[0];
-    menu_state[1] = data_fd2_ui_save_load_menu_state_template[1];
-    menu_state[2] = data_fd2_ui_save_load_menu_state_template[2];
-    menu_state[3] = data_fd2_ui_save_load_menu_state_template[3];
-
-    probe_fp = fopen("FD2.SAV", "rb");
-    if (probe_fp == NULL) {
-        menu_state[2] = 1;                  /* no save file -> gray Load */
-    } else {
+    save_fp = fopen("FD2.SAV", "rb");
+    if (save_fp != NULL) {
         probe_buf = malloc(SAVE_FILE_SIZE);
-        fread(probe_buf, 1, SAVE_FILE_SIZE, probe_fp);
-        fclose(probe_fp);
+        fread(probe_buf, 1, SAVE_FILE_SIZE, save_fp);
+        fclose(save_fp);
         free(probe_buf);
+    } else {
+        slot_disabled[MENU_SLOT_RIGHT] = 1;
     }
 
-    for (i = 0; i < (int)data_fd2_battle_runtime_char_count; i++) {
-        if ((data_fd2_battle_runtime_char_array_ptr[i].flags & CHARFLAG_DEAD) == 0 &&
-            (data_fd2_battle_runtime_char_array_ptr[i].flags & CHARFLAG_ACTED) != 0) {
-            menu_state[1] = 1;              /* turn mid-flight -> gray Save */
+    for (char_idx = 0; char_idx < (int)data_fd2_battle_runtime_char_count;
+         char_idx++) {
+        pchar = data_fd2_battle_runtime_char_array_ptr + char_idx;
+        if ((pchar->flags & (int)CHARFLAG_DEAD) != 0) {
+            continue;
         }
+        if ((pchar->flags & (int)CHARFLAG_ACTED) == 0) {
+            continue;
+        }
+        slot_disabled[MENU_SLOT_LEFT] = 1;
     }
 
-    fd2_open_settings_dialog_with_slide(menu_options, menu_state);
+    fd2_open_settings_dialog_with_slide(sprite_groups, slot_disabled);
     do {
-        input_result = fd2_settings_menu_input_step(menu_options, menu_state);
+        input_result = fd2_settings_menu_input_step(sprite_groups,
+            slot_disabled);
     } while (input_result == MENU_SELECT_PENDING);
-    fd2_close_settings_dialog_with_slide(menu_options, menu_state);
+    fd2_close_settings_dialog_with_slide(sprite_groups, slot_disabled);
     fd2_composite_battle_frame(0);
 
     if (input_result == MENU_SELECT_CANCELLED) {
@@ -290,80 +274,106 @@ int /* enum field_command_result */ fd2_field_menu_status_save_load_quit_dispatc
     }
 
     if (data_fd2_ui_menu_cursor_idx == MENU_SLOT_LEFT) {
-        /* SAVE */
         fd2_dialog_open_speaker_portrait(UNIT_UNUSED_4B);
-        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_BATTLE_SAVE_PROMPT,
-            PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
-            SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
+            GAME_TEXT_BATTLE_SAVE_PROMPT,
+            PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127), SCREEN_PITCH,
+            DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR,
+            DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         fd2_paint_portrait_to_dialog_area(0);
-        typewriter_result = fd2_dialog_yes_no_prompt_loop();
+        dialog_result = fd2_dialog_yes_no_prompt_loop();
         fd2_animate_dialog_page_advance_collapse();
 
-        if (typewriter_result != DIALOG_PROMPT_CONFIRMED || data_fd2_ui_menu_cursor_idx != DIALOG_CHOICE_YES) {
-            result_text_id = GAME_TEXT_CANCELLED;        /* cancelled */
-        } else {
-            save_buf = (uint8 *)malloc(SAVE_FILE_SIZE);
-            probe_fp = fopen("FD2.SAV", "rb");
-            if (probe_fp == NULL) {
-                save_buf[SAVE_SLOT_AREA_OFFSET + offsetof(save_slot_record, chapter_id)] = SAVE_SLOT_EMPTY;   /* empty-slot markers */
-                save_buf[SAVE_SLOT_AREA_OFFSET + 1 * SAVE_SLOT_SIZE + offsetof(save_slot_record, chapter_id)] = SAVE_SLOT_EMPTY;
-                save_buf[SAVE_SLOT_AREA_OFFSET + 2 * SAVE_SLOT_SIZE + offsetof(save_slot_record, chapter_id)] = SAVE_SLOT_EMPTY;
-                save_buf[SAVE_SLOT_AREA_OFFSET + 3 * SAVE_SLOT_SIZE + offsetof(save_slot_record, chapter_id)] = SAVE_SLOT_EMPTY;
+        if ((dialog_result == DIALOG_PROMPT_CONFIRMED)
+                && (data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_YES)) {
+            save_bytes = (uint8 *)malloc(SAVE_FILE_SIZE);
+            save = (save_battle_state *)save_bytes;
+            save_fp = fopen("FD2.SAV", "rb");
+            if (save_fp != NULL) {
+                fread(save_bytes, 1, SAVE_FILE_SIZE, save_fp);
+                fd2_save_crypt_buffer((uint32)save_bytes, SAVE_FILE_SIZE);
+                fclose(save_fp);
             } else {
-                fread(save_buf, 1, SAVE_FILE_SIZE, probe_fp);
-                fd2_save_crypt_buffer((uint32)save_buf, SAVE_FILE_SIZE);
-                fclose(probe_fp);
+                save_bytes[SAVE_SLOT_AREA_OFFSET + offsetof(save_slot_record, chapter_id)] = SAVE_SLOT_EMPTY;
+                save_bytes[SAVE_SLOT_AREA_OFFSET + 1 * SAVE_SLOT_SIZE + offsetof(save_slot_record, chapter_id)] = SAVE_SLOT_EMPTY;
+                save_bytes[SAVE_SLOT_AREA_OFFSET + 2 * SAVE_SLOT_SIZE + offsetof(save_slot_record, chapter_id)] = SAVE_SLOT_EMPTY;
+                save_bytes[SAVE_SLOT_AREA_OFFSET + 3 * SAVE_SLOT_SIZE + offsetof(save_slot_record, chapter_id)] = SAVE_SLOT_EMPTY;
             }
 
-            memmove(save_buf,
-                (void *)data_fd2_tile_event_data_table_ptr, sizeof(chapter_battle_setup));
-            memmove(((save_battle_state *)save_buf)->roster,
-                (void *)data_fd2_shared_menu_party_roster_buffer_ptr, ROSTER_CHAR_CAPACITY * RUNTIME_CHAR_SIZE);
-            memmove(((save_battle_state *)save_buf)->battle_chars,
+            memmove(save,
+                (void *)data_fd2_tile_event_data_table_ptr,
+                sizeof(chapter_battle_setup));
+            memmove(save->roster,
+                (void *)data_fd2_shared_menu_party_roster_buffer_ptr,
+                ROSTER_CHAR_CAPACITY * RUNTIME_CHAR_SIZE);
+            memmove(save->battle_chars,
                 (void *)data_fd2_battle_runtime_char_array_ptr,
                 data_fd2_battle_runtime_char_count * RUNTIME_CHAR_SIZE);
-            memmove(((save_battle_state *)save_buf)->tile_event_flags,
-                (void *)data_fd2_field_map_tile_event_consumed_flags_ptr, TILE_EVENT_FLAGS_SIZE);
+            memmove(save->tile_event_flags,
+                (void *)data_fd2_field_map_tile_event_consumed_flags_ptr,
+                TILE_EVENT_FLAGS_SIZE);
 
-            ((save_battle_state *)save_buf)->scalars.turn_counter = (uint8)data_fd2_battle_turn_counter;
-            ((save_battle_state *)save_buf)->scalars.runtime_char_count = (uint8)data_fd2_battle_runtime_char_count;
-            ((save_battle_state *)save_buf)->scalars.chapter_id = (uint8)data_fd2_chapter_current_chapter_id;
-            ((save_battle_state *)save_buf)->scalars.view_window_origin_x = (uint8)data_fd2_battle_view_window_origin_x;
-            ((save_battle_state *)save_buf)->scalars.view_window_origin_y = (uint8)data_fd2_battle_view_window_origin_y;
-            ((save_battle_state *)save_buf)->scalars.cursor_world_x = (uint8)data_fd2_battle_cursor_world_x;
-            ((save_battle_state *)save_buf)->scalars.cursor_world_y = (uint8)data_fd2_battle_cursor_world_y;
-            ((save_battle_state *)save_buf)->scalars.cursor_screen_x = (uint8)data_fd2_battle_cursor_screen_x;
-            ((save_battle_state *)save_buf)->scalars.cursor_screen_y = (uint8)data_fd2_battle_cursor_screen_y;
-            ((save_battle_state *)save_buf)->scalars.party_member_count = (uint8)data_fd2_shared_menu_party_member_count;
-            ((save_battle_state *)save_buf)->scalars.party_gold = data_fd2_shared_party_total_gold;
-            ((save_battle_state *)save_buf)->scalars.game_speed_flag = data_fd2_ui_game_speed_flag;
-            ((save_battle_state *)save_buf)->scalars.terrain_hud_user_enabled = data_fd2_ui_terrain_hud_user_enabled;
-            ((save_battle_state *)save_buf)->scalars.bgm_enabled_flag = data_fd2_audio_bgm_enabled_flag;
-            ((save_battle_state *)save_buf)->scalars.sfx_enabled_flag = data_fd2_audio_sfx_enabled_flag;
+            scalars = &save->scalars;
+            scalars->turn_counter = (uint8)data_fd2_battle_turn_counter;
+            scalars->runtime_char_count = (uint8)data_fd2_battle_runtime_char_count;
+            scalars->chapter_id = (uint8)data_fd2_chapter_current_chapter_id;
+            scalars->view_window_origin_x = (uint8)data_fd2_battle_view_window_origin_x;
+            scalars->view_window_origin_y = (uint8)data_fd2_battle_view_window_origin_y;
+            scalars->cursor_world_x = (uint8)data_fd2_battle_cursor_world_x;
+            scalars->cursor_world_y = (uint8)data_fd2_battle_cursor_world_y;
+            scalars->cursor_screen_x = (uint8)data_fd2_battle_cursor_screen_x;
+            scalars->cursor_screen_y = (uint8)data_fd2_battle_cursor_screen_y;
+            scalars->party_member_count = (uint8)data_fd2_shared_menu_party_member_count;
+            scalars->party_gold = data_fd2_shared_party_total_gold;
+            scalars->game_speed_flag = data_fd2_ui_game_speed_flag;
+            scalars->terrain_hud_user_enabled = data_fd2_ui_terrain_hud_user_enabled;
+            scalars->bgm_enabled_flag = data_fd2_audio_bgm_enabled_flag;
+            scalars->sfx_enabled_flag = data_fd2_audio_sfx_enabled_flag;
 
             save_fp = fopen("FD2.SAV", "wb");
-            checksum = fd2_save_compute_checksum((uint32)save_buf, SAVE_FILE_SIZE);
-            *(uint32 *)(save_buf + SAVE_FILE_CHECKSUM_OFFSET) = checksum;
-            fd2_save_crypt_buffer((uint32)save_buf, SAVE_FILE_SIZE);
-            fwrite(save_buf, 1, SAVE_FILE_SIZE, save_fp);
+            *(uint32 *)((uint8 *)save + SAVE_FILE_CHECKSUM_OFFSET) =
+                fd2_save_compute_checksum((uint32)save, SAVE_FILE_SIZE);
+            fd2_save_crypt_buffer((uint32)save, SAVE_FILE_SIZE);
+            fwrite(save, 1, SAVE_FILE_SIZE, save_fp);
             fclose(save_fp);
-            free(save_buf);
-            result_text_id = GAME_TEXT_BATTLE_SAVED;        /* saved */
+            free(save);
+
+            fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
+                GAME_TEXT_BATTLE_SAVED,
+                PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146), SCREEN_PITCH,
+                DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR,
+                DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+        } else {
+            fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
+                GAME_TEXT_CANCELLED,
+                PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146), SCREEN_PITCH,
+                DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR,
+                DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         }
-    } else if (data_fd2_ui_menu_cursor_idx == MENU_SLOT_RIGHT) {
-        /* LOAD */
+        delay(200);
+        fd2_close_battle_dialog_with_slide_out();
+        fd2_clear_keyboard_buffer();
+        return FIELD_COMMAND_CLOSED;
+    }
+
+    if (data_fd2_ui_menu_cursor_idx == MENU_SLOT_RIGHT) {
         fd2_dialog_open_speaker_portrait(UNIT_UNUSED_4B);
-        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_BATTLE_LOAD_PROMPT,
-            PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
-            SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
+            GAME_TEXT_BATTLE_LOAD_PROMPT,
+            PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127), SCREEN_PITCH,
+            DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR,
+            DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         fd2_paint_portrait_to_dialog_area(0);
-        typewriter_result = fd2_dialog_yes_no_prompt_loop();
+        dialog_result = fd2_dialog_yes_no_prompt_loop();
         fd2_animate_dialog_page_advance_collapse();
 
-        if (typewriter_result == DIALOG_PROMPT_CONFIRMED && data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_YES) {
-            fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_PLEASE_WAIT,
-                PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146),
-                SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+        if ((dialog_result == DIALOG_PROMPT_CONFIRMED)
+                && (data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_YES)) {
+            fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
+                GAME_TEXT_PLEASE_WAIT,
+                PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146), SCREEN_PITCH,
+                DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR,
+                DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
             delay(200);
             fd2_close_battle_dialog_with_slide_out();
             fd2_set_bgm_track_with_fade(BGM_TRACK_STOP, 0);
@@ -371,42 +381,48 @@ int /* enum field_command_result */ fd2_field_menu_status_save_load_quit_dispatc
             fd2_clear_keyboard_buffer();
             return FIELD_COMMAND_CLOSED;
         }
-        result_text_id = GAME_TEXT_CANCELLED;            /* cancelled */
-    } else {
-        /* QUIT */
-        fd2_dialog_open_speaker_portrait(UNIT_UNUSED_4B);
-        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_LEAVE_BATTLEFIELD_PROMPT,
-            PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
-            SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-        fd2_paint_portrait_to_dialog_area(0);
-        typewriter_result = fd2_dialog_yes_no_prompt_loop();
-        fd2_animate_dialog_page_advance_collapse();
-
-        if (typewriter_result == DIALOG_PROMPT_CONFIRMED && data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_YES) {
-            fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_LEAVE_BATTLEFIELD_REPLY,
-                PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146),
-                SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-            fd2_set_bgm_track_with_fade(BGM_TRACK_STOP, 1);
-            delay(200);
-            fd2_close_battle_dialog_with_slide_out();
-            return FIELD_COMMAND_LEAVE_BATTLEFIELD;
-        }
-        /* QUIT-NO tail-jumps into the caller's shared "cancelled" epilogue
-         * (0x1716F): dialog 0x19C, delay, close, return 1 — and, unlike the
-         * Save/Load cancel tail, WITHOUT the trailing clear-keyboard call. */
-        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_CANCELLED,
-            PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146),
-            SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
+            GAME_TEXT_CANCELLED,
+            PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146), SCREEN_PITCH,
+            DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR,
+            DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         delay(200);
         fd2_close_battle_dialog_with_slide_out();
+        fd2_clear_keyboard_buffer();
         return FIELD_COMMAND_CLOSED;
     }
 
-    fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, result_text_id,
-        PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146), SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+    fd2_dialog_open_speaker_portrait(UNIT_UNUSED_4B);
+    fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
+        GAME_TEXT_LEAVE_BATTLEFIELD_PROMPT,
+        PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127), SCREEN_PITCH,
+        DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR,
+        DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+    fd2_paint_portrait_to_dialog_area(0);
+    dialog_result = fd2_dialog_yes_no_prompt_loop();
+    fd2_animate_dialog_page_advance_collapse();
+
+    if ((dialog_result == DIALOG_PROMPT_CONFIRMED)
+            && (data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_YES)) {
+        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
+            GAME_TEXT_LEAVE_BATTLEFIELD_REPLY,
+            PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146), SCREEN_PITCH,
+            DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR,
+            DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+        fd2_set_bgm_track_with_fade(BGM_TRACK_STOP, 1);
+        delay(200);
+        fd2_close_battle_dialog_with_slide_out();
+        return FIELD_COMMAND_LEAVE_BATTLEFIELD;
+    }
+    /* The original jumps here into fd2_field_command_menu_loop's cancel
+     * block (0x1A2A8 -> 0x1716F), which does not clear the keyboard. */
+    fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
+        GAME_TEXT_CANCELLED,
+        PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146), SCREEN_PITCH,
+        DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR,
+        DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     delay(200);
     fd2_close_battle_dialog_with_slide_out();
-    fd2_clear_keyboard_buffer();
     return FIELD_COMMAND_CLOSED;
 }
 

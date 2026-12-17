@@ -8,53 +8,48 @@
 /* ----------------------------------------------------------------
  * fd2_field_command_menu_loop @ 0x16F55  (1 caller: fd2_game_main_loop)
  *
- * Field command menu — modal popup when the player presses Space/Enter
- * on an empty tile. Items: Save/Load, End Turn, Options, Suspend.
+ * Field command menu: the cross-shaped popup opened when the player
+ * confirms on an empty tile. The four slots are
+ *   MENU_SLOT_UP    status / save / load / leave submenu
+ *                   (fd2_field_menu_status_save_load_quit_dispatch, whose
+ *                   result is returned unchanged),
+ *   MENU_SLOT_LEFT  march: "march out?" (GAME_TEXT_MARCH_PROMPT); on yes
+ *                   every player unit that can still act walks toward the
+ *                   cursor tile (running its pending chapter event handler)
+ *                   and is marked as acted, then the rest of the turn runs,
+ *   MENU_SLOT_RIGHT game options (fd2_game_options_menu_loop), after which
+ *                   the menu opens again,
+ *   MENU_SLOT_DOWN  end turn: "end this turn?" (GAME_TEXT_END_TURN_PROMPT);
+ *                   on yes the rest of the turn runs.
+ * A declined march or end-turn prompt shows GAME_TEXT_CANCELLED.
  *
- * Copies the 16-byte options template @ 0x51E9F and the 16-byte state
- * template @ 0x53EF2 into locals, zeroes the menu cursor, renders the
- * menu and loops settings-menu input until it returns non-zero.
- * Cancel (-1) returns 1. Dispatch on cursor idx:
- *   0 SAVE/LOAD/NEW GAME -> fd2_field_menu_status_save_load_quit_dispatch().
- *   1 END MY TURN  -> "End your turn?" prompt; if confirmed, finalize each
- *     player char's move (walk-to-tile + post-action consequence dispatch),
- *     run the turn cycle, return 1.
- *   2 OPTIONS -> fd2_game_options_menu_loop(); return 0.
- *   3 SUSPEND -> "Suspend the game?" prompt; if confirmed, run turn cycle,
- *     return 1.
- * Sub-prompt cancellation shows the "Aborted" dialog (0x19C) and returns 1.
- *
- * EAX-bug note: the dialog_result of fd2_dialog_yes_no_prompt_loop is
- * MOV EBX,EAX immediately after the CALL (0x1704c / 0x17213) — captured
- * faithfully here.
+ * The sprite groups and the disabled flags are local arrays whose initial
+ * values the compiler keeps at 0x51E9F and 0x53EF2 (REP MOVSD @ 0x16F71,
+ * 0x16F81). The original shares one epilogue (0x16FD8 returns 1, 0x16FDD
+ * returns EAX) with fd2_field_menu_status_save_load_quit_dispatch, which
+ * jumps into it; fd2_game_main_loop opens the menu again on
+ * FIELD_COMMAND_REOPEN.
  * ---------------------------------------------------------------- */
 int /* enum field_command_result */ fd2_field_command_menu_loop(void)
 {
-    int32 menu_options[4];
-    int32 menu_state[MENU_SLOT_COUNT];
+    int32 sprite_groups[MENU_SLOT_COUNT] = { 7, 5, 6, 4 };
+    int32 slot_disabled[MENU_SLOT_COUNT] = { 0, 0, 0, 0 };
     int input_result;
     int dialog_result;
     runtime_char *pchar;
     uint32 char_idx;
     int cursor_world_x;
     int cursor_world_y;
+    int unit_x;
+    int unit_y;
 
-    menu_options[0] = data_fd2_ui_field_command_menu_options_template[0];
-    menu_options[1] = data_fd2_ui_field_command_menu_options_template[1];
-    menu_options[2] = data_fd2_ui_field_command_menu_options_template[2];
-    menu_options[3] = data_fd2_ui_field_command_menu_options_template[3];
-
-    menu_state[0] = data_fd2_ui_field_command_menu_state_template[0];
-    menu_state[1] = data_fd2_ui_field_command_menu_state_template[1];
-    menu_state[2] = data_fd2_ui_field_command_menu_state_template[2];
-    menu_state[3] = data_fd2_ui_field_command_menu_state_template[3];
-
-    data_fd2_ui_menu_cursor_idx = 0;
-    fd2_open_settings_dialog_with_slide(menu_options, menu_state);
+    data_fd2_ui_menu_cursor_idx = MENU_SLOT_UP;
+    fd2_open_settings_dialog_with_slide(sprite_groups, slot_disabled);
     do {
-        input_result = fd2_settings_menu_input_step(menu_options, menu_state);
+        input_result = fd2_settings_menu_input_step(sprite_groups,
+            slot_disabled);
     } while (input_result == MENU_SELECT_PENDING);
-    fd2_close_settings_dialog_with_slide(menu_options, menu_state);
+    fd2_close_settings_dialog_with_slide(sprite_groups, slot_disabled);
     fd2_composite_battle_frame(0);
 
     if (input_result == MENU_SELECT_CANCELLED) {
@@ -68,17 +63,22 @@ int /* enum field_command_result */ fd2_field_command_menu_loop(void)
     if (data_fd2_ui_menu_cursor_idx == MENU_SLOT_LEFT) {
         fd2_dialog_open_speaker_portrait(
             data_fd2_battle_runtime_char_array_ptr->form_id);
-        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_MARCH_PROMPT,
-            PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
-            SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
+            GAME_TEXT_MARCH_PROMPT,
+            PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127), SCREEN_PITCH,
+            DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR,
+            DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         fd2_paint_portrait_to_dialog_area(0);
         dialog_result = fd2_dialog_yes_no_prompt_loop();
         fd2_animate_dialog_page_advance_collapse();
 
-        if ((dialog_result == DIALOG_PROMPT_CONFIRMED) && (data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_YES)) {
-            fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_MARCH_REPLY,
-                PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146),
-                SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+        if ((dialog_result == DIALOG_PROMPT_CONFIRMED)
+                && (data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_YES)) {
+            fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
+                GAME_TEXT_MARCH_REPLY,
+                PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146), SCREEN_PITCH,
+                DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR,
+                DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
             delay(200);
             fd2_close_battle_dialog_with_slide_out();
             cursor_world_x = data_fd2_battle_cursor_world_x;
@@ -91,7 +91,9 @@ int /* enum field_command_result */ fd2_field_command_menu_loop(void)
                 pchar = data_fd2_battle_runtime_char_array_ptr + char_idx;
                 if (((pchar->flags & (CHARFLAG_DEAD | CHARFLAG_CANNOT_ACT | CHARFLAG_ACTED)) == 0)
                     && (pchar->team == TEAM_PLAYER)) {
-                    fd2_pan_cursor_to_tile_animated(pchar->pos_x, pchar->pos_y);
+                    unit_x = pchar->pos_x;
+                    unit_y = pchar->pos_y;
+                    fd2_pan_cursor_to_tile_animated(unit_x, unit_y);
                     data_fd2_chapter_pending_event_handler_idx = CHAPTER_EVENT_HANDLER_NONE;
                     fd2_ai_walk_to_target_tile(cursor_world_x, cursor_world_y,
                         char_idx, 1);
@@ -111,27 +113,39 @@ int /* enum field_command_result */ fd2_field_command_menu_loop(void)
             data_fd2_ui_play_active_flag = 1;
             return FIELD_COMMAND_CLOSED;
         }
+        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
+            GAME_TEXT_CANCELLED,
+            PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146), SCREEN_PITCH,
+            DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR,
+            DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+        delay(200);
+        fd2_close_battle_dialog_with_slide_out();
+        return FIELD_COMMAND_CLOSED;
     }
-    else {
-        if (data_fd2_ui_menu_cursor_idx == MENU_SLOT_RIGHT) {
-            fd2_game_options_menu_loop();
-            return FIELD_COMMAND_REOPEN;
-        }
-        if (data_fd2_ui_menu_cursor_idx != MENU_SLOT_DOWN) {
-            return FIELD_COMMAND_REOPEN;
-        }
+
+    if (data_fd2_ui_menu_cursor_idx == MENU_SLOT_RIGHT) {
+        fd2_game_options_menu_loop();
+        return FIELD_COMMAND_REOPEN;
+    }
+
+    if (data_fd2_ui_menu_cursor_idx == MENU_SLOT_DOWN) {
         fd2_dialog_open_speaker_portrait(UNIT_UNUSED_4B);
-        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_END_TURN_PROMPT,
-            PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127),
-            SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
+            GAME_TEXT_END_TURN_PROMPT,
+            PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 127), SCREEN_PITCH,
+            DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR,
+            DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         fd2_paint_portrait_to_dialog_area(0);
         dialog_result = fd2_dialog_yes_no_prompt_loop();
         fd2_animate_dialog_page_advance_collapse();
 
-        if ((dialog_result == DIALOG_PROMPT_CONFIRMED) && (data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_YES)) {
-            fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_END_TURN_REPLY,
-                PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146),
-                SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+        if ((dialog_result == DIALOG_PROMPT_CONFIRMED)
+                && (data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_YES)) {
+            fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
+                GAME_TEXT_END_TURN_REPLY,
+                PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146), SCREEN_PITCH,
+                DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR,
+                DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
             delay(200);
             fd2_close_battle_dialog_with_slide_out();
             data_fd2_ui_play_active_flag = 0;
@@ -139,14 +153,17 @@ int /* enum field_command_result */ fd2_field_command_menu_loop(void)
             data_fd2_ui_play_active_flag = 1;
             return FIELD_COMMAND_CLOSED;
         }
+        fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
+            GAME_TEXT_CANCELLED,
+            PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146), SCREEN_PITCH,
+            DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR,
+            DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
+        delay(200);
+        fd2_close_battle_dialog_with_slide_out();
+        return FIELD_COMMAND_CLOSED;
     }
 
-    fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_CANCELLED,
-        PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146), SCREEN_PITCH,
-        DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-    delay(200);
-    fd2_close_battle_dialog_with_slide_out();
-    return FIELD_COMMAND_CLOSED;
+    return FIELD_COMMAND_REOPEN;
 }
 
 /* ----------------------------------------------------------------
