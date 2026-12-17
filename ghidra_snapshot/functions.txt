@@ -1316,6 +1316,7 @@
 0001d8ba | 0x15c | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_enemy_turn_phase_team0(void)
     var EAX:4 | /uint | score_ret
     var ESI:4 | /uint | char_iter
+    var ESI:4 | /undefined4 | pass2_char_iter
 0001da16 | 0x14f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_paint_char_sprite_at_world_with_mode(uint param_1, uint param_2, uint param_3, char_sprite_paint_mode surface, uint stride)
     var EAX:4 | /uint | rt_char
     var EBP:4 | /uint | pos_y

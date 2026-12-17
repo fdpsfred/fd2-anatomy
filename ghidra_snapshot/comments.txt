@@ -5009,32 +5009,31 @@ The cursor overlay mode is also cleared once before the loop, so it
 is CURSOR_OVERLAY_NONE on return even when the array is empty.
 
 === 0001d8ba [PLATE]
-enemy_turn_phase_team0() -> void
+fd2_enemy_turn_phase_team0 @ 0x1D8BA
 
-Two-pass enemy AI phase: smart casters move first, then everyone else acts.
+Enemy phase of a turn (called once per turn by
+fd2_run_full_turn_cycle). Walks the runtime chars twice; a char
+acts in a pass when it is on TEAM_ENEMY, neither dead nor done for
+this turn (CHARFLAG_DEAD | CHARFLAG_ACTED clear) and not paralysed.
 
-Pass 1 — Smart casters:
-  For each bTeam==0 character (with same skip filters as npc_turn_phase_team1):
-    Compute ai_score_offensive_spell + ai_score_item_use.
-    If C23 > 5 (good spell) OR C33 > 5 (good item) → call
-    enemy_turn_action_dispatcher(...) immediately (let casters cast first).
-    Otherwise skip — they'll act in pass 2 if they have a fallback action.
+Pass 1 lets the units with a good spell or item act first: it
+scores the char's best offensive spell and best item use, and
+dispatches the char's action only when either score reaches
+AI_SCORE_ACTION_THRESHOLD.
+Pass 2 dispatches every char still eligible; the chars that acted
+in pass 1 now carry CHARFLAG_ACTED and are skipped.
 
-Pass 2 — Everyone else:
-  For each bTeam==0 character (same filters), call enemy_turn_action_dispatcher
-  unconditionally. Characters that already acted in pass 1 are blocked by
-  bFlags bit 0x80 (set by dispatcher / post-action hook).
+Every char of both passes, eligible or not, then gets the same
+follow-up: the pending chapter event handler is cleared before the
+char's turn and, if the action set one, called with the char
+index; the current chapter's post-action handler is always called
+with the char index, so each char reaches it twice per turn. The
+function returns as soon as data_fd2_battle_end_code becomes
+non-zero (the second pass is then skipped).
 
-Common per-character postlude (both passes): the same
-  ai_post_action_consequence_idx (DAT_00051A8F) check
-  ai_post_action_consequence_table (fix_off32_00051B91) dispatch
-  per_chapter_post_action_handler (fix_off32_00051B19) per-chapter event hook
-  game_event_flag (DAT_00053ECC) early-out if battle ended
-
-The two-pass design lets smart casters claim AoE positions and finishers
-before melee enemies clog the lanes — a deliberate AI tactical priority.
-
-This is the enemy-phase entry point per turn.
+Each iteration flushes the keyboard buffer; only pass 1 also resets
+the cursor overlay to CURSOR_OVERLAY_NONE (0x1D8D7, no such write
+in pass 2).
 
 === 0001da16 [PLATE]
 fd2_paint_char_sprite_at_world_with_mode(dst_buf, dst_stride, char_idx, mode, color) — 在指定 surface 上於 char world position 繪製 char 24×24 sprite，支援 mode 切換.
