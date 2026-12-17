@@ -330,7 +330,6 @@ extern uint32 data_fd2_ui_menu_saved_cursor_idx;                        /* 0x541
 extern int32  data_fd2_ui_menu_saved_scroll_offset;                     /* 0x5414F */
 extern const int32  data_fd2_ui_field_command_menu_options_template[4]; /* 0x51E9F */
 extern const int32 data_fd2_ui_field_command_menu_state_template[MENU_SLOT_COUNT];    /* 0x53EF2 (zero game-write -> const) */
-extern const int32 data_fd2_ui_player_action_menu_state_template[MENU_SLOT_COUNT];    /* 0x53F12 (zero game-write -> const) */
 extern const int32 data_fd2_ui_field_status_save_load_quit_menu_template[4];      /* 0x51EF5  {12,13,14,15}: option sprite group numbers */
 extern const int32 data_fd2_ui_save_load_menu_state_template[MENU_SLOT_COUNT];        /* 0x53F22 (zero game-write -> const) */
 extern const int32 data_fd2_ui_tactical_overview_team_colors_table[3];  /* 0x5208a  3 x 4B per-team color base */

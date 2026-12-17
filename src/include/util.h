@@ -128,7 +128,7 @@ int fd2_pathfind_neighbor_step_with_tiebreak(uint8 x, uint8 y, uint8 remaining_c
  * x/y = neighbour coords (binary DL/DH). */
 void fd2_pathfind_record_destination_xy(uint8 x, uint8 y, uint8 *btm_attr_ptr);
 void fd2_pathfind_check_destination_save_path(uint8 x, uint8 y);
-uint8 fd2_pathfind_to_destination(uint32 ct, uint32 sx, uint32 sy, uint32 ms,
+uint32 fd2_pathfind_to_destination(uint32 ct, uint32 sx, uint32 sy, uint32 ms,
     uint32 db, uint32 f1, uint32 f2, uint32 md, uint32 tm, uint32 af);
 /* Hand-assembly functions called from C (this line and the same lines below): the original's
    callers never keep a value in EBX across the call, so the prototype they were compiled

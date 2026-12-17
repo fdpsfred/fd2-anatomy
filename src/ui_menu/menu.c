@@ -310,145 +310,150 @@ int /* enum play_loop_result */ fd2_game_main_loop(void)
 /* ----------------------------------------------------------------
  * fd2_player_action_menu_loop @ 0x18890  (1 caller: fd2_game_main_loop)
  *
- * Player turn action UI for the selected character: shows the movement-
- * range highlight, lets the player pick a destination tile + action
- * (Attack/Spell/Item/Stand). The human-side counterpart of the enemy
- * turn action dispatcher.
+ * One player-turn action of the unit char_idx (index into the
+ * runtime_char array): marks its movement range, waits for the player to
+ * pick a destination tile, walks there, then runs the action menu
+ * (attack, spell, item, wait) until an action is carried out or the menu
+ * is left with Esc.
  *
- * Setup: copy the 16-byte (4-int) player_action_menu_state_template
- * @ 0x53F12 into menu_state; result_code @ 0x53C53 = 0; consequence_idx
- * @ 0x51A8F = 0xFF. Movement-cost source = char job_id (+0x20), overridden
- * to 0x13 when fd2_check_char_is_flying != 0 (flying), or to 0x10
- * when the +0x07 portrait_id byte == 0x1C. Flood-fill reachable tiles,
- * block ally tiles, wait for a target. On cancel (-1): pan back, free,
- * return 1. Otherwise pathfind to the destination; if a path with steps
- * exists, animate the walk and (for portrait_id not in {0x12,0x13,0x22})
- * enable the "moved" submenu, then run the inline action submenu until it
- * commits or cancels.
+ * The movement cost row is the unit's own job, the DRAGON_KNIGHT row for
+ * a flying unit (fd2_check_char_is_flying), or the GLADIATOR row for
+ * DAKSE. The step buffer that fd2_pathfind_to_destination fills and
+ * fd2_walk_path_animation_loop replays is one byte per remaining move
+ * step; the original keeps two copies of its pointer (frame -0x20 and
+ * -0x1C, 0x1891B / 0x18922): path_buf feeds the pathfinder, the walk and
+ * the free on cancel, path_buf_copy only the frees after the action menu.
+ * The step count is likewise kept twice (EDI and frame -0x28, 0x189FD /
+ * 0x18A02): steps decides the walk, path_len only the unreachable test at
+ * 0x18B24.
  *
- * Returns 0 = "cancelled, re-prompt" (caller loops until non-zero),
- * non-zero = "action committed, advance turn".
+ * Moving greys out the spell slot of the action menu, except for MITTI,
+ * RODMAN and TINO_SWORD_MASTER.
  *
- * NOTE on offsets: the +0x07 byte (compared to 0x1C / 0x12 / 0x13 / 0x22)
- * is the runtime_char portrait_id field. The +0x3B byte (movement range
- * remaining) is combat_aux_block[0x14].
- * NOTE: saved_x/saved_y hold the cursor position captured *before* the
- * target-input call (the player's origin tile); after target input the
- * global cursor holds the chosen destination. The Ghidra decomp names
- * these locals target_x/target_y but they are the saved origin.
+ * Returns 0 only when the action menu after not moving, or after moving
+ * and undoing the move, is left with Esc while
+ * data_fd2_battle_player_action_result_code is 0; the caller then calls
+ * this function again. Every other path returns non-zero: 1 when the
+ * destination pick is cancelled (0x189BE), when the destination is not
+ * reachable (0x18B29) and when an action is carried out without moving;
+ * the action menu's result when an action is carried out after moving;
+ * data_fd2_battle_player_action_result_code (non-zero) when Esc leaves
+ * the menu after an action already counted. On the unreachable path the
+ * step buffer is not freed (0x18B29 jumps straight to 0x18B77).
  * ---------------------------------------------------------------- */
 int fd2_player_action_menu_loop(uint32 char_idx)
 {
-    int32 menu_state[MENU_SLOT_COUNT];
+    int32 slot_disabled[MENU_SLOT_COUNT] = { 0, 0, 0, 0 };
     runtime_char *pchar;
     uint8 *move_cost_table;
-    void *alloc_buf;
-    uint8 range_remaining;
-    uint32 movement_class;
-    uint32 saved_x;
-    uint32 saved_y;
+    int move_range;
+    uint32 cost_job;
+    uint8 *path_buf;
+    uint8 *path_buf_copy;
+    uint32 origin_x;
+    uint32 origin_y;
     int target_result;
-    int path_step_count;
+    uint32 path_len;
+    uint32 steps;
     int dispatch_result;
-
-    menu_state[0] = data_fd2_ui_player_action_menu_state_template[0];
-    menu_state[1] = data_fd2_ui_player_action_menu_state_template[1];
-    menu_state[2] = data_fd2_ui_player_action_menu_state_template[2];
-    menu_state[3] = data_fd2_ui_player_action_menu_state_template[3];
 
     data_fd2_battle_player_action_result_code = 0;
     data_fd2_chapter_pending_event_handler_idx = CHAPTER_EVENT_HANDLER_NONE;
 
     pchar = data_fd2_battle_runtime_char_array_ptr + char_idx;
-    range_remaining = pchar->move_range;
-    movement_class = pchar->job_id;
+    move_range = pchar->move_range;
+    cost_job = pchar->job_id;
     if (fd2_check_char_is_flying(char_idx) != 0) {
-        movement_class = JOB_DRAGON_KNIGHT;
+        cost_job = JOB_DRAGON_KNIGHT;
     }
     else if (pchar->form_id == CHAR_DAKSE) {
-        movement_class = JOB_GLADIATOR;
+        cost_job = JOB_GLADIATOR;
     }
-    move_cost_table = fd2_get_movement_cost_table_for_job(movement_class);
-    alloc_buf = malloc(range_remaining);
+    move_cost_table = fd2_get_movement_cost_table_for_job(cost_job);
+    path_buf = (uint8 *)malloc(move_range);
+    path_buf_copy = path_buf;
 
     fd2_mark_opposing_unit_tiles(1);
     fd2_init_movement_range_floodfill((uint32)move_cost_table,
         data_fd2_battle_cursor_world_x, data_fd2_battle_cursor_world_y,
-        range_remaining, (uint32)data_fd2_battle_tile_map_ptr,
+        move_range, (uint32)data_fd2_battle_tile_map_ptr,
         (uint32)data_fd2_tile_attribute_flags_buffer_ptr);
     fd2_mark_char_occupant_tiles_for_team(char_idx, 1);
 
-    saved_x = data_fd2_battle_cursor_world_x;
-    saved_y = data_fd2_battle_cursor_world_y;
+    origin_x = data_fd2_battle_cursor_world_x;
+    origin_y = data_fd2_battle_cursor_world_y;
     fd2_wait_input_with_status_panel_repaint(char_idx);
 
     target_result = fd2_wait_for_action_target_input(TARGET_SELECT_MARKED_TILE, 0, (uint8 *)0);
     fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
 
     if (target_result == TARGET_RESULT_CANCELLED) {
-        fd2_pan_cursor_to_tile_animated(saved_x, saved_y);
-        free(alloc_buf);
+        fd2_pan_cursor_to_tile_animated(origin_x, origin_y);
+        free(path_buf);
         return 1;
     }
 
     fd2_mark_opposing_unit_tiles(1);
-    path_step_count = fd2_pathfind_to_destination((uint32)move_cost_table,
-        saved_x, saved_y, range_remaining, (uint32)alloc_buf,
+    path_len = fd2_pathfind_to_destination((uint32)move_cost_table,
+        origin_x, origin_y, move_range, (uint32)path_buf,
         data_fd2_battle_cursor_world_x, data_fd2_battle_cursor_world_y, PATHFIND_MODE_PATH,
         (uint32)data_fd2_battle_tile_map_ptr, (uint32)data_fd2_tile_attribute_flags_buffer_ptr);
+    steps = path_len;
     fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
-    fd2_pan_cursor_to_tile_animated(saved_x, saved_y);
+    fd2_pan_cursor_to_tile_animated(origin_x, origin_y);
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
 
-    if ((path_step_count == 0) || (path_step_count == PATHFIND_UNREACHABLE)) {
-        if (path_step_count != 0) {
-            return 1;
-        }
-        do {
-            dispatch_result =
-                fd2_player_inline_action_menu_dispatch(char_idx, menu_state, 0);
-        } while (dispatch_result == INLINE_ACTION_REOPEN);
-        if (dispatch_result != INLINE_ACTION_CANCELLED) {
-            fd2_check_tile_event_post_action(pchar->pos_x, pchar->pos_y, TILE_EVENT_TRIGGER_ACTION);
-            free(alloc_buf);
-            return 1;
-        }
-        free(alloc_buf);
-        if (data_fd2_battle_player_action_result_code == 0) {
-            return 0;
-        }
-    }
-    else {
-        fd2_walk_path_animation_loop(char_idx, (uint32)alloc_buf,
-            path_step_count);
+    if ((steps != 0) && (steps != PATHFIND_UNREACHABLE)) {
+        fd2_walk_path_animation_loop(char_idx, (uint32)path_buf, steps);
         fd2_clear_all_chars_facing();
         if ((pchar->form_id != CHAR_MITTI) && (pchar->form_id != CHAR_RODMAN)
             && (pchar->form_id != CHAR_TINO_SWORD_MASTER)) {
-            menu_state[1] = 1;
+            slot_disabled[1] = 1;
         }
         do {
             dispatch_result =
-                fd2_player_inline_action_menu_dispatch(char_idx, menu_state, 1);
+                fd2_player_inline_action_menu_dispatch(char_idx, slot_disabled, 1);
         } while (dispatch_result == INLINE_ACTION_REOPEN);
-        if (dispatch_result != INLINE_ACTION_CANCELLED) {
-            fd2_check_tile_event_post_action(pchar->pos_x, pchar->pos_y, TILE_EVENT_TRIGGER_ACTION);
-            free(alloc_buf);
-            return dispatch_result;
-        }
-        free(alloc_buf);
-        if (data_fd2_battle_player_action_result_code == 0) {
-            pchar = data_fd2_battle_runtime_char_array_ptr + char_idx;
-            pchar->pos_x = (uint8)saved_x;
-            pchar->pos_y = (uint8)saved_y;
-            fd2_pan_cursor_to_tile_animated(saved_x, saved_y);
+        if (dispatch_result == INLINE_ACTION_CANCELLED) {
+            free(path_buf_copy);
+            if (data_fd2_battle_player_action_result_code == 0) {
+                /* Undo the move. */
+                pchar = data_fd2_battle_runtime_char_array_ptr + char_idx;
+                pchar->pos_x = (uint8)origin_x;
+                pchar->pos_y = (uint8)origin_y;
+                fd2_pan_cursor_to_tile_animated(origin_x, origin_y);
+            }
+            else {
+                fd2_mark_char_acted_this_turn(char_idx);
+                fd2_check_tile_event_post_action(pchar->pos_x, pchar->pos_y, TILE_EVENT_TRIGGER_ACTION);
+            }
             return data_fd2_battle_player_action_result_code;
         }
+        fd2_check_tile_event_post_action(pchar->pos_x, pchar->pos_y, TILE_EVENT_TRIGGER_ACTION);
+        free(path_buf_copy);
+        return dispatch_result;
     }
-
-    fd2_mark_char_acted_this_turn(char_idx);
-    fd2_check_tile_event_post_action(pchar->pos_x, pchar->pos_y, TILE_EVENT_TRIGGER_ACTION);
-    return data_fd2_battle_player_action_result_code;
+    if (path_len == 0) {
+        do {
+            dispatch_result =
+                fd2_player_inline_action_menu_dispatch(char_idx, slot_disabled, 0);
+        } while (dispatch_result == INLINE_ACTION_REOPEN);
+        if (dispatch_result == INLINE_ACTION_CANCELLED) {
+            free(path_buf_copy);
+            if (data_fd2_battle_player_action_result_code != 0) {
+                fd2_mark_char_acted_this_turn(char_idx);
+                fd2_check_tile_event_post_action(pchar->pos_x, pchar->pos_y, TILE_EVENT_TRIGGER_ACTION);
+            }
+            return data_fd2_battle_player_action_result_code;
+        }
+        fd2_check_tile_event_post_action(pchar->pos_x, pchar->pos_y, TILE_EVENT_TRIGGER_ACTION);
+        free(path_buf_copy);
+        return 1;
+    }
+    /* Unreachable destination: the original returns without freeing the
+     * step buffer (0x18B29). */
+    return 1;
 }
 
 /* ----------------------------------------------------------------

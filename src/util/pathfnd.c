@@ -1080,8 +1080,9 @@ void fd2_pathfind_check_destination_save_path(uint8 x, uint8 y)
  * CALLs become native C calls passing the register values explicitly --
  * check_destination_save_path(seed_x, seed_y) and
  * recursive_with_direction(seed_x, seed_y, max_steps, origin_ptr). The return
- * value is data_fd2_battle_pathfind_best_path_length (the binary's
- * XOR EAX,EAX; MOV AL,[0x60078]); neither CALL's EAX result is used, so the
+ * value is data_fd2_battle_pathfind_best_path_length zero-extended to 32 bits
+ * (the binary's XOR EAX,EAX; MOV AL,[0x60078] at 0x4E273; every caller uses
+ * the whole EAX, hence the uint32 return type); neither CALL's EAX result is used, so the
  * Ghidra EAX-tracking artifact does not apply here.
  *
  *   ct  : caller context / secondary cost-table base (the binary's ESI spill,
@@ -1111,7 +1112,7 @@ void fd2_pathfind_check_destination_save_path(uint8 x, uint8 y)
  * (binary MUL AH), matching the (uint16) cast here (both operands <= 255 so it
  * never actually wraps).
  * ---------------------------------------------------------------- */
-uint8 fd2_pathfind_to_destination(uint32 ct, uint32 sx, uint32 sy, uint32 ms,
+uint32 fd2_pathfind_to_destination(uint32 ct, uint32 sx, uint32 sy, uint32 ms,
     uint32 db, uint32 f1, uint32 f2, uint32 md, uint32 tm, uint32 af)
 {
     uint8 *origin_ptr;

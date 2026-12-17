@@ -22,4 +22,4 @@
 - 路徑步數同時留在 EDI 與框架 −0x28：EDI 供 0x18A38～0x18A4C 的判斷與走路動畫，框架 −0x28 只在 0x18B24 讀一次。依據：000189fd, 00018a02, 00018a38, 00018b24
 
 ## 只以位址傳出的堆疊實體
-- 框架 −0x3C 起 0x10 byte 的 int32[4] 選項停用旗標陣列（第 0～3 項依序是攻擊、法術、道具、待機，非 0 表示停用）：以 0x188AA `MOV EDI,ESP` 當 `REP MOVSD` 目的，從 `data_fd2_ui_player_action_menu_state_template` 整段複製，移動後在 0x18A72 寫第 1 項；位址以第 2 個參數傳給 fd2_player_inline_action_menu_dispatch（0x18A7C、0x18B2D `LEA EAX,[ESP+0x4]`，此時 ESP 為入口 −0x40）。依據：000188aa, 000188b1, 00018a72, 00018a7c, 00018a80, 00018a82, 00018b2d, 00018b31, 00018b33
+- 框架 −0x3C 起 0x10 byte 的 int32[4] 選項停用旗標陣列（第 0～3 項依序是攻擊、法術、道具、待機，非 0 表示停用）：以 0x188AA `MOV EDI,ESP` 當 `REP MOVSD` 目的，從 0x53F12 的 16 byte 初值（src/ 寫成帶初值的區域陣列 slot_disabled）整段複製，移動後在 0x18A72 寫第 1 項；位址以第 2 個參數傳給 fd2_player_inline_action_menu_dispatch（0x18A7C、0x18B2D `LEA EAX,[ESP+0x4]`，此時 ESP 為入口 −0x40）。依據：000188aa, 000188b1, 00018a72, 00018a7c, 00018a80, 00018a82, 00018b2d, 00018b31, 00018b33
