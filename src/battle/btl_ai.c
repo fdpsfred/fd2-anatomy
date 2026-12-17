@@ -356,131 +356,157 @@ int fd2_execute_ai_offensive_spell(uint32 caster_idx, uint32 team)
 /* ----------------------------------------------------------------
  * fd2_execute_ai_item_use @ 0x15055
  *
- * Execute the item-use action chosen by the enemy AI (called from
- * fd2_attack_action_dispatch when the item score wins). Reads the
- * ai_best_item_* selection globals (slot, target x/y), resolves the
- * item id and its effect entry, then runs the use animation and
- * applies the effect.
+ * Carries out the item use that fd2_ai_score_item_use chose for an AI
+ * unit (fd2_attack_action_dispatch calls it when the item score wins):
+ * the item in inventory slot data_fd2_battle_ai_best_item_slot, aimed
+ * at tile (data_fd2_battle_ai_best_item_target_x,
+ * data_fd2_battle_ai_best_item_target_y).
  *
- * ctx_flag selects how the item's small-AOE field (pItem->target_side) is
- * interpreted when gathering targets: ctx_flag == 0 -> AI usage,
- * pass (small_aoe == 0) as the AOE flag; otherwise pass small_aoe
- * directly.
+ * caster_idx: runtime_char index of the unit using the item.
+ * team: the team of the acting side (enum team), passed through from
+ *     fd2_attack_action_dispatch; only whether it is TEAM_ENEMY
+ *     matters. The item's target_side is a team filter seen from a
+ *     player user, so for TEAM_ENEMY it is inverted
+ *     (TEAM_FILTER_ENEMY becomes TEAM_FILTER_NOT_ENEMY, any other
+ *     value TEAM_FILTER_ENEMY); otherwise it is used as stored. The
+ *     filter is used only by the area-range path.
  *
- * Branch on pItem->cast_range (range class): < 0x10 = short-range
- * (fd2_compute_aoe_targets + tile-flash animation); >= 0x10 =
- * long-range projectile (fd2_scan_chars_along_line + caster figani
- * intro, palette fade, projectile-tile interpolation/clamp and an
- * 8-frame burst). Effect is applied via fd2_apply_use_effect_dispatch.
- * Caller discards the result (Ghidra: returns int 0).
+ * The item id is also stored in data_fd2_ui_menu_cursor_idx.
+ *
+ * Two paths, chosen by the item's cast_range (a range code):
+ * - Below RANGE_CODE_STRAIGHT_BASE: the targets are gathered by
+ *   fd2_compute_aoe_targets around the aim tile, and the cursor pans
+ *   there with the area overlay shown.
+ * - RANGE_CODE_STRAIGHT_BASE and above: the targets are the units that
+ *   fd2_scan_chars_along_line_with_team_filter finds on the
+ *   (cast_range - RANGE_CODE_STRAIGHT_BASE) tiles from the caster
+ *   toward the aim tile, always with the scan's filter value 0 (units
+ *   not on TEAM_ENEMY). The caster turns toward the first target, its
+ *   FIGANI intro and the rising pre-cast effect play, and the palette
+ *   is brightened from VGA_DAC_LEVEL_COUNT down to 0. The aim tile is
+ *   then pushed out from the cursor tile by the step count
+ *   (cursor + steps * (aim - cursor) on each axis) and clamped to the
+ *   map, both globals are overwritten with the result, the cursor pans
+ *   there, 8 tile-map animation frames play and the cursor goes to the
+ *   first target.
+ *   The first target is read from target_idxs[0] without checking the
+ *   target count, as the original does (0x15168, 0x152D8): with no
+ *   target it is an unwritten byte of the frame.
+ *   n_targets is still in EDI when fd2_play_figani_char_intro_animation
+ *   is called (0x1511C, 0x15195).
+ *
+ * Both paths end in fd2_apply_use_effect_dispatch with the gathered
+ * targets, then clear every unit's facing and
+ * data_fd2_battle_pending_xp_credit. The original returns 0 (0x15307);
+ * both callers ignore it.
  * ---------------------------------------------------------------- */
-void fd2_execute_ai_item_use(uint32 caster_idx, uint32 ctx_flag)
+void fd2_execute_ai_item_use(uint32 caster_idx, uint32 team)
 {
-    uint8 *pCaster;
-    uint8 item_id;
-    const item_effect *pItem;
-    uint32 tmp_u;
-    uint8 range_class;
+    const runtime_char *caster;
+    const item_effect *item;
+    uint32 team_filter;
+    uint8 range_code;
     int n_targets;
     uint8 target_idxs[32];
-    int fade_i;
-    int burst_i;
+    int brighten;
+    int burst_frame;
 
-    pCaster = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-            + caster_idx * RUNTIME_CHAR_SIZE;
-    item_id = fd2_get_inventory_slot_item_id(
+    caster = &data_fd2_battle_runtime_char_array_ptr[caster_idx];
+    data_fd2_ui_menu_cursor_idx = fd2_get_inventory_slot_item_id(
         caster_idx, data_fd2_battle_ai_best_item_slot);
-    data_fd2_ui_menu_cursor_idx = (uint32)item_id;
-    pItem = fd2_get_item_effect_entry(
-        (int)data_fd2_ui_menu_cursor_idx);
+    item = fd2_get_item_effect_entry(data_fd2_ui_menu_cursor_idx);
 
-    if (ctx_flag == 0) {
-        tmp_u = (pItem->target_side == TEAM_FILTER_ENEMY) ? TEAM_FILTER_NOT_ENEMY : TEAM_FILTER_ENEMY;
+    if (team == TEAM_ENEMY) {
+        if (item->target_side == TEAM_FILTER_ENEMY) {
+            team_filter = TEAM_FILTER_NOT_ENEMY;
+        } else {
+            team_filter = TEAM_FILTER_ENEMY;
+        }
     } else {
-        tmp_u = (uint32)pItem->target_side;
+        team_filter = (uint32)item->target_side;
     }
 
     fd2_pan_cursor_to_char(caster_idx);
-    range_class = pItem->cast_range;
+    range_code = item->cast_range;
 
-    if ((uint32)range_class < RANGE_CODE_STRAIGHT_BASE) {
-        n_targets = fd2_compute_aoe_targets(
-            data_fd2_battle_ai_best_item_target_x,
-            data_fd2_battle_ai_best_item_target_y,
-            (uint32)target_idxs,
-            (uint32)pItem->area, 0, tmp_u);
-    } else {
+    /* "> base - 1" with the straight-line call first: the original
+     * compares with 0xF and jumps to the area call (0x150CC). */
+    if (range_code > RANGE_CODE_STRAIGHT_BASE - 1) {
         n_targets = fd2_scan_chars_along_line_with_team_filter(
             data_fd2_battle_ai_best_item_target_x,
             data_fd2_battle_ai_best_item_target_y,
             (uint32)target_idxs,
-            (uint32)pCaster[0], (uint32)pCaster[1],
-            (uint32)range_class - RANGE_CODE_STRAIGHT_BASE, 0);
+            (uint32)caster->pos_x, (uint32)caster->pos_y,
+            range_code - RANGE_CODE_STRAIGHT_BASE, 0);
+    } else {
+        n_targets = fd2_compute_aoe_targets(
+            data_fd2_battle_ai_best_item_target_x,
+            data_fd2_battle_ai_best_item_target_y,
+            (uint32)target_idxs,
+            (uint32)item->area, 0, team_filter);
     }
 
     fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
     delay(200);
-    data_fd2_battle_cursor_overlay_mode = (uint32)pItem->area + CURSOR_OVERLAY_AREA_0;
+    data_fd2_battle_cursor_overlay_mode = (uint32)item->area + CURSOR_OVERLAY_AREA_0;
 
-    if ((uint32)range_class < RANGE_CODE_STRAIGHT_BASE) {
+    if (range_code < RANGE_CODE_STRAIGHT_BASE) {
         fd2_pan_cursor_to_tile_animated(
             (int)data_fd2_battle_ai_best_item_target_x,
             (int)data_fd2_battle_ai_best_item_target_y);
     } else {
-        fd2_face_char_toward_target(
-            caster_idx, (uint32)target_idxs[0]);
+        fd2_face_char_toward_target(caster_idx, (uint32)target_idxs[0]);
         fd2_composite_battle_frame(1);
         fd2_wait_n_bios_ticks(1);
         fd2_wait_n_bios_ticks(2);
         fd2_play_figani_char_intro_animation(caster_idx);
-        fd2_play_rising_pre_cast_effect(
-            caster_idx, 0x50, -4);
+        fd2_play_rising_pre_cast_effect(caster_idx, 0x50, -4);
         delay(200);
-        for (fade_i = VGA_DAC_LEVEL_COUNT; fade_i >= 0; fade_i--) {
+        for (brighten = VGA_DAC_LEVEL_COUNT; brighten >= 0; brighten--) {
             fd2_set_vga_palette_range_with_add(
-                0, VGA_DAC_LAST_INDEX, (uint32)fade_i);
+                0, VGA_DAC_LAST_INDEX, (uint32)brighten);
             delay(4);
         }
         data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CLEAR_MARK;
+
+        /* The range code becomes the step count in place (0x151E7). */
+        range_code -= RANGE_CODE_STRAIGHT_BASE;
         data_fd2_battle_ai_best_item_target_x =
             data_fd2_battle_cursor_world_x +
-            (uint32)(uint8)(range_class - RANGE_CODE_STRAIGHT_BASE) *
+            (uint32)range_code *
             (data_fd2_battle_ai_best_item_target_x -
              data_fd2_battle_cursor_world_x);
         if ((int)data_fd2_battle_ai_best_item_target_x >=
             (int)data_fd2_battle_map_width_tiles) {
             data_fd2_battle_ai_best_item_target_x =
                 data_fd2_battle_map_width_tiles - 1;
-        } else if ((int)data_fd2_battle_ai_best_item_target_x
-                   < 0) {
+        } else if ((int)data_fd2_battle_ai_best_item_target_x < 0) {
             data_fd2_battle_ai_best_item_target_x = 0;
         }
         data_fd2_battle_ai_best_item_target_y =
             data_fd2_battle_cursor_world_y +
+            (uint32)range_code *
             (data_fd2_battle_ai_best_item_target_y -
-             data_fd2_battle_cursor_world_y) *
-            (uint32)(uint8)(range_class - RANGE_CODE_STRAIGHT_BASE);
+             data_fd2_battle_cursor_world_y);
         if ((int)data_fd2_battle_ai_best_item_target_y >=
             (int)data_fd2_battle_map_height_tiles) {
             data_fd2_battle_ai_best_item_target_y =
                 data_fd2_battle_map_height_tiles - 1;
-        } else if ((int)data_fd2_battle_ai_best_item_target_y
-                   < 0) {
+        } else if ((int)data_fd2_battle_ai_best_item_target_y < 0) {
             data_fd2_battle_ai_best_item_target_y = 0;
         }
+
         data_fd2_battle_tile_map_anim_frame_counter = 0;
         fd2_pan_cursor_to_tile_animated(
             (int)data_fd2_battle_ai_best_item_target_x,
             (int)data_fd2_battle_ai_best_item_target_y);
         data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
-        for (burst_i = 1; burst_i < 9; burst_i++) {
-            data_fd2_battle_tile_map_anim_frame_counter =
-                (uint32)burst_i;
+        for (burst_frame = 1; burst_frame < 9; burst_frame++) {
+            data_fd2_battle_tile_map_anim_frame_counter = (uint32)burst_frame;
             fd2_composite_battle_frame(1);
             fd2_wait_n_bios_ticks(1);
         }
-        fd2_battle_reset_tile_transient_state(
-            (uint32)data_fd2_battle_tile_map_ptr);
+        fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
         fd2_wait_n_bios_ticks(2);
         fd2_pan_cursor_to_char((uint32)target_idxs[0]);
     }

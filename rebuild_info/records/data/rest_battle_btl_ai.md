@@ -26,10 +26,10 @@ enum char_idx_sentinel {
 ## 型別、長度、邊界與依據
 
 - `enum char_idx_sentinel` 有負值成員。兩處使用都是與 `int found` 的相等比較（0x13B89、0x13DB1 `CMP EAX,-0x1`／JZ），沒有號性問題，不必轉型。
-- `RANGE_CODE_STRAIGHT_BASE`：src/ 的兩處比較寫成 `(uint32)range_class < RANGE_CODE_STRAIGHT_BASE`，左邊是無號，所以是無號比較；減法 `(uint32)range_class - RANGE_CODE_STRAIGHT_BASE` 同理。`(uint32)(uint8)(range_class - RANGE_CODE_STRAIGHT_BASE)` 的差截成 `uint8`，只取低 8 bit。三種寫法都以關卡確認 0x150CC 的 JLE、0x1514A 的 JGE 與 0x151E7 的 byte SUB 沒有變。
+- `RANGE_CODE_STRAIGHT_BASE`：`range_code` 是 `uint8`，與 int 的 enum 常數比較時提升成 int，所以是有號比較。0x150CC 的 `CMP EAX,0xf`／JLE 寫成 `range_code > RANGE_CODE_STRAIGHT_BASE - 1`（直線掃描在前）；0x150D3 的步數寫成 `range_code - RANGE_CODE_STRAIGHT_BASE`，與比較同型別，編譯器沿用 0x150C9 的 EAX；0x1514A 的 JGE 寫成 `range_code < RANGE_CODE_STRAIGHT_BASE`；0x151E7 的就地 byte SUB 寫成 `range_code -= RANGE_CODE_STRAIGHT_BASE`，之後 0x151F7、0x1523A 以 `(uint32)range_code` 讀出當倍率。四處都以組語逐條比對確認與原版相同。
 - `DROP_EVENT`：0x13CE0 是有號 JGE，src/ 寫成 `(int)pickup_kind < (int)DROP_EVENT`；常數的 `(int)` 不影響指令（`src_conventions.md`「enum 常數在三種用法要寫成 `(int)常數`」）。
-- `VGA_DAC_LEVEL_COUNT` 是指定給 `int fade_i`（0x151B7 是 32 位元 `MOV EBX,0x40`），不需轉型；迴圈條件 `fade_i >= 0` 不動。
-- 這些常數都不是儲存位置的取值集合（found 是槽索引、range_class 是範圍代碼、fade_i 是數量），不加 `/* enum */` 註解；fd2_find_char_by_id_or_template 的回傳值主要是槽索引，也不加。
+- `VGA_DAC_LEVEL_COUNT` 是指定給 `int brighten`（0x151B7 是 32 位元 `MOV EBX,0x40`），不需轉型；迴圈條件 `brighten >= 0` 不動。
+- 這些常數都不是儲存位置的取值集合（found 是槽索引、range_code 是範圍代碼、brighten 是數量），不加 `/* enum */` 註解；fd2_find_char_by_id_or_template 的回傳值主要是槽索引，也不加。
 
 ## 後續事項
 
@@ -97,7 +97,7 @@ Ghidra：新的 `enum char_idx_sentinel` 由 `ghidra_apply.py` 依 battle.h 建�
 | m:b:ret:fd2_get_item_effect_entry+0x10 | 0x10 | 3 | RANGE_CODE_STRAIGHT_BASE | 000150c2, 000150d3, 00015145, 0001514a, 000151e7 | 道具 cast_range 範圍代碼的直線基底：減去得步數、或比較分出兩條路徑 |
 | ret:fd2_find_char_by_id_or_template | 0xffffffff | 2 | CHAR_IDX_NONE | 00012ce1, 00013b89, 00013db1 | 找不到活著的角色時的回傳值 −1，不是任何槽索引 |
 | local:fd2_execute_ai_item_use:fade_iter_or_xy | 0x40 | 1 | VGA_DAC_LEVEL_COUNT | 000151b7, 000151be, 000151c6, 000151d8-000151db | 加亮的起點：分量級數，增量 0x40 使每個分量截到 0x3F |
-| m:b:ret:fd2_get_item_effect_entry+0x10 | 0xf | 1 | RANGE_CODE_STRAIGHT_BASE | 000150c2, 000150cc, 000150cf | CMP 0xF／JLE 即「代碼 < 0x10」；src/ 寫成 (uint32)range_class < RANGE_CODE_STRAIGHT_BASE |
+| m:b:ret:fd2_get_item_effect_entry+0x10 | 0xf | 1 | RANGE_CODE_STRAIGHT_BASE | 000150c2, 000150cc, 000150cf | CMP 0xF／JLE 即「代碼 < 0x10」；src/ 寫成 range_code > RANGE_CODE_STRAIGHT_BASE - 1（有號，直線掃描在前） |
 | m:f:drop_record.kind | 0x2 | 1 | DROP_EVENT | 00013cce, 00013cdd, 00013ce0, 00013ce6 | 種類在 DROP_EVENT 之前（道具、金錢）才撿起；src/ 寫成 (int)pickup_kind < (int)DROP_EVENT |
 
 ## 個別決定
@@ -112,7 +112,7 @@ Ghidra：新的 `enum char_idx_sentinel` 由 `ghidra_apply.py` 依 battle.h 建�
 | I:00013b89:1 | CHAR_IDX_NONE | 找不到活著的角色時的回傳值 −1，不是任何槽索引 |
 | I:00013cdd:1 | DROP_EVENT | 種類在 DROP_EVENT 之前（道具、金錢）才撿起；src/ 寫成 (int)pickup_kind < (int)DROP_EVENT |
 | I:00013db1:1 | CHAR_IDX_NONE | 找不到活著的角色時的回傳值 −1，不是任何槽索引 |
-| I:000150cc:1 | RANGE_CODE_STRAIGHT_BASE | CMP 0xF／JLE 即「代碼 < 0x10」；src/ 寫成 (uint32)range_class < RANGE_CODE_STRAIGHT_BASE |
+| I:000150cc:1 | RANGE_CODE_STRAIGHT_BASE | CMP 0xF／JLE 即「代碼 < 0x10」；src/ 寫成 range_code > RANGE_CODE_STRAIGHT_BASE - 1（有號，直線掃描在前） |
 | I:000150d3:1 | RANGE_CODE_STRAIGHT_BASE | 道具 cast_range 範圍代碼的直線基底：減去得步數、或比較分出兩條路徑 |
 | I:0001514a:1 | RANGE_CODE_STRAIGHT_BASE | 道具 cast_range 範圍代碼的直線基底：減去得步數、或比較分出兩條路徑 |
 | I:000151b7:1 | VGA_DAC_LEVEL_COUNT | 加亮的起點：分量級數，增量 0x40 使每個分量截到 0x3F |
