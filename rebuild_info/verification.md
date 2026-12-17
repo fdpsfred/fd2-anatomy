@@ -233,7 +233,7 @@ python tools/code_compare/code_compare.py compare base workspace/fd2_build/exe
   清單。送件時工具會檢查：單位改寫的函式（靜態 review 對照紀錄有改動的）中，手寫組語或時序敏感而既沒有計數規格追蹤、
   也不在這次送件的「只做靜態 review」清單上的，拒絕收件。單位改寫的函式在 src/ 有英文檢查的待處理段落時同樣拒絕
   （Ghidra 那一邊由第 4b 項的 `finish` 檢查）。單位改寫的函式的原型與定義型別不同（含 `/* enum X */`），或把 enum 標在
-  與 src/ 別處不同的寬度上時也拒絕（`ghidra_align.py --src-only`；`src_conventions.md`「一個 enum 只註明在一種寬度上」）：
+  與 src/ 別處不同的寬度上時也拒絕（`ghidra_align.py --src-only`；`src_conventions.md`「一個 enum 只註明在一種寬度上」；同一個檢查也拒絕帶型別前綴的名稱）：
   這種宣告在 Ghidra 對齊不了。單位改寫的函式沒有自己的標頭（以函式名稱開頭的註解；幾個函式共用一段註解時每個都沒有）
   或標頭不只一份時同樣拒絕：plate 就是那一份標頭。只是連帶受影響、屬於別的單位的函式不在此列：已有計數規格的
   照第 2 項第 5 點重跑，還沒改寫的由它自己的單位負責。

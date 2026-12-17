@@ -1840,6 +1840,8 @@ def compare(funcs: dict[str, GFunc], src: Src, kept: dict[str, dict], no_src: se
         for v in g.locals:
             if v["source"] == "DEFAULT":
                 d("db-local-auto", f"{v['name']} {v['storage']}")
+            elif HUNGARIAN.fullmatch(v["name"]):
+                d("hungarian-name", f"{v['name']} {v['storage']}")
         for v in g.decomp:
             if v["kind"] == "error":
                 d("decompile-error", v["name"])
@@ -2008,6 +2010,29 @@ def compare_src_headers(src: Src, names) -> list[Diff]:
     return diffs
 
 
+# a type letter before a capital (pBuf, dwCount, wHP_current); rebuild_info/src_conventions.md bans it.
+# Names that begin with a capital (constants, types, library functions) never match.
+HUNGARIAN = re.compile(r"(?:pp?|dw|sz|by|ui|[bwnlcuif])[A-Z]\w*")
+
+
+def compare_src_names(src: Src, names) -> list[Diff]:
+    """`hungarian-name`: identifiers with a type prefix in the code of the definitions of the functions in
+    names (None: every game function), parameters included; each once, at its first line."""
+    diffs: list[Diff] = []
+    toks_of: dict[str, list[Tok]] = {}
+    for name in sorted(src.defs if names is None else set(names) & set(src.defs)):
+        seen: set[str] = set()
+        for s in src.defs[name]:
+            if s.path not in toks_of:
+                toks_of[s.path] = tokenize((REPO / s.path).read_text(encoding="utf-8"))
+            lo, hi = s.lines[-1]
+            for t in toks_of[s.path]:
+                if lo <= t.line <= hi and t.kind == "id" and HUNGARIAN.fullmatch(t.text) and t.text not in seen:
+                    seen.add(t.text)
+                    diffs.append(Diff(name, f"{s.path}:{t.line}", "hungarian-name", t.text))
+    return diffs
+
+
 GAME_NAME = re.compile(r"\b(?:data_fd2|fd2)_\w+")
 TESTS = REPO / "tests"
 
@@ -2064,7 +2089,7 @@ def compare_enum_widths(src: Src) -> list[Diff]:
 KIND_ORDER = ["no-src", "src-ambiguous", "src-unparsed", "pragma-aux", "cc", "custom-storage",
               "varargs", "return-type", "return-undefined", "param-count", "param-name",
               "param-type", "proto-type", "enum-width", "param-auto-name", "param-undefined",
-              "header-missing", "plate",
+              "header-missing", "hungarian-name", "plate",
               "register-live-in", "stack-live-in", "local-auto", "db-local-auto",
               "decompile-error", "flow-override", "error-bookmark"]
 TYPE_KIND_ORDER = ["src-ambiguous", "src-unparsed", "type-missing", "type-duplicate",
@@ -2166,12 +2191,13 @@ def run(out_dir: Path, only: list[str] | None, show_all: bool) -> int:
 
 
 def run_src_only(only: list[str] | None, src_root: Path = SRC) -> int:
-    """The checks that need src/ alone (no Ghidra): compare_src_signatures and compare_src_headers
-    of the functions in only (None: all), and with no --only compare_enum_widths and
+    """The checks that need src/ alone (no Ghidra): compare_src_signatures, compare_src_headers
+    and compare_src_names of the functions in only (None: all), and with no --only compare_enum_widths and
     stale_header_names as well. One line per difference."""
     src = parse_src(src_root)
     diffs = compare_src_signatures(src, only)     # a name src/ does not define has nothing to compare
     diffs += compare_src_headers(src, only)
+    diffs += compare_src_names(src, only)
     if only is None:
         diffs += compare_enum_widths(src)
         diffs += stale_header_names(src_root)
@@ -2187,7 +2213,7 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--only", help="comma separated game function names (partial run)")
     ap.add_argument("--list", action="store_true", help="print every difference")
     ap.add_argument("--src-only", action="store_true",
-                    help="only the checks that read src/ alone (proto-type, enum-width); no Ghidra")
+                    help="only the checks that read src/ alone (proto-type, header-missing, hungarian-name, enum-width); no Ghidra")
     a = ap.parse_args(argv)
     only = a.only.split(",") if a.only else None
     if a.src_only:

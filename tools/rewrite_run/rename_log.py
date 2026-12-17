@@ -94,6 +94,14 @@ def log_rename(repo: Path, old: str, new: str) -> None:
                  encoding="utf-8", newline="\n")
 
 
+def renamed(name: str, renames: list[tuple[str, str]]) -> str:
+    """The name of today of what was called name before the first of these renames."""
+    for old, new in renames:
+        if name == old:
+            name = new
+    return name
+
+
 def first_name(name: str, renames: list[tuple[str, str]]) -> str:
     """The name the thing called `name` now had before the first logged rename (a name freed by a
     rename may be given to something else later: the log is walked backwards from now)."""

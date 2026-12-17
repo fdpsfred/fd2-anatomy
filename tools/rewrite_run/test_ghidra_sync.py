@@ -208,7 +208,9 @@ class Ops(unittest.TestCase):
         self.assertEqual(GS.reminder_lines(["fd2_new", "fd2_y"], [("fd2_old", "fd2_new")], p),
                          ["REMINDER 1 fd2_new 00010000 purge"])
         self.assertEqual(GS.reminder_lines(["fd2_y"], [], p), [])
-        self.assertTrue(GS.reminder_lines(["fd2_wait_n_bios_ticks"], []))
+        # the real list reads: its first row, whatever it is
+        first = GS.REMINDERS.read_text(encoding="utf-8").split("\n")[1].split("\t")
+        self.assertIn(f"REMINDER {first[0]} {first[1]} {first[2]} {first[4]}", GS.reminder_lines([first[1]], []))
 
     def test_a_script_waits_for_the_analysis(self):
         real = GS.analyzing

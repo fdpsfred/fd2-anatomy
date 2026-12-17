@@ -290,21 +290,13 @@ def split_refused(ops: list[dict], problems: list[str]) -> tuple[list[dict], lis
             [f"{ops[i]['name']}: Ghidra refuses the signature of src/ ({msg}): settle it by hand" for i, msg in sorted(hit.items())])
 
 
-def renamed(name: str, renames: list[tuple[str, str]]) -> str:
-    """The name of today of what was called name."""
-    for old, new in renames:
-        if name == old:
-            name = new
-    return name
-
-
 def reminder_lines(members: list[str], renames: list[tuple[str, str]], path: Path = REMINDERS) -> list[str]:
     """One line per row of phase3_reminders.tsv whose function is a member. Most are about Ghidra (a reference
     made by mistake, an unknown purge, a data comment), which the rewriter does not edit."""
     rows = [ln.split("\t") for ln in path.read_bytes().decode("utf-8").replace("\r\n", "\n").split("\n")[1:] if ln]
     out = []
     for n, func, addr, _, text in rows:
-        func = renamed(func, renames)
+        func = C.renamed(func, renames)
         if func in members:
             out.append(f"REMINDER {n} {func} {addr} {text}")
     return out
@@ -316,7 +308,7 @@ def aligned_members(units: list[dict], aligned: list[str], renames: list[tuple[s
     out = set()
     for u in units:
         if u["unit"] in aligned:
-            out |= {renamed(m, renames) for m in u["members"]}
+            out |= {C.renamed(m, renames) for m in u["members"]}
     return sorted(out - set(skip))
 
 

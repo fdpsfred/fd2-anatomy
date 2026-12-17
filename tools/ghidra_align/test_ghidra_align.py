@@ -443,6 +443,11 @@ class Injected(unittest.TestCase):
         self.assertGreater(n, 0)
         self.assertEqual(self.kinds(), ["db-local-auto"] * n)
 
+    def test_hungarian_local(self):
+        self.edit_entry("locals.tsv", name="pBuf_alloc")
+        n = sum(1 for r in self.rows(self.d, "locals.tsv") if r["entry"] == self.entry)
+        self.assertEqual(self.kinds(), ["hungarian-name"] * n)
+
     def test_decompile_error(self):
         self.edit("decomp.tsv", lambda rows: [r for r in rows if r["entry"] != self.entry] +
                   [{"entry": self.entry, "kind": "error", "name": "timeout", "class": "", "locked": ""}])
@@ -730,6 +735,19 @@ class SrcParsing(unittest.TestCase):
         self.assertEqual({x.scope for x in d}, {"func"})
         # a partial run reports its functions only; a name without definition has nothing to compare
         self.assertEqual([x.name for x in ga.compare_src_signatures(s, {"fd2_ret", "fd2_gone"})], ["fd2_ret"])
+
+    def test_hungarian_names(self):
+        # names in the code of a definition, parameters included; not in comments, strings or elsewhere
+        s = self.parse("int pGlobal;\n/* fd2_one: pComment */\nvoid fd2_one(uint32 wSize)\n{\n    uint8 *pBuf; /* pOld */\n"
+                       "    int dwCount; // bLine\n    pBuf = (uint8 *)\"pText\"; pBuf++;\n}\n"
+                       "/* fd2_two */\nvoid fd2_two(int pchar, int p, int MAX_X)\n{\n    AIL_set_Px(p); MEM_X = 1;\n}\n")
+        d = ga.compare_src_names(s, None)
+        self.assertEqual([(x.name, x.kind, x.scope, x.where.rsplit(":", 1)[1], x.detail) for x in d],
+                         [("fd2_one", "hungarian-name", "func", "3", "wSize"),
+                          ("fd2_one", "hungarian-name", "func", "5", "pBuf"),
+                          ("fd2_one", "hungarian-name", "func", "6", "dwCount")])
+        self.assertIn("hungarian-name", ga.KIND_ORDER)
+        self.assertEqual(ga.compare_src_names(s, {"fd2_two", "fd2_gone"}), [])
 
     def test_one_header_per_function(self):
         # src/ alone: a function the Ghidra queue has no plate for (no header of its own), or more than one

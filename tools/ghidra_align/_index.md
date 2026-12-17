@@ -22,7 +22,7 @@ python tools/ghidra_align/ghidra_align.py --src-only [--only A,B]   # 只做不�
 
 - 每次執行先清空輸出目錄，再讓 Ghidra 重新收集，不沿用暫存區任何既有資料。輸出目錄必須在 `workspace/` 底下，否則拋例外。
 - 經 HTTP 呼叫 `run_ghidra_script`，目標程式放在 query string；回應的 `Program:` 行不是 FD2.LE、或 script 沒有完成，都拋例外。
-- `--src-only` 只讀 src/，不連 Ghidra、不寫輸出目錄：列出 `proto-type`、`enum-width`，以及函式的標頭不是正好一份的 `header-missing`（沒有）與 `src-ambiguous`（不只一份）（每筆一行，最後一行是筆數；有差異結束碼 1）。加 `--only` 時只看清單中的函式（src/ 沒有定義的名稱沒有東西可比），不加時另列型別層級的 `enum-width` 與 `stale-name`。第 3 階段的送件以它檢查單位改寫的函式。
+- `--src-only` 只讀 src/，不連 Ghidra、不寫輸出目錄：列出 `proto-type`、`enum-width`，以及函式的標頭不是正好一份的 `header-missing`（沒有）與 `src-ambiguous`（不只一份）與帶型別前綴的名稱 `hungarian-name`（每筆一行，最後一行是筆數；有差異結束碼 1）。加 `--only` 時只看清單中的函式（src/ 沒有定義的名稱沒有東西可比），不加時另列型別層級的 `enum-width` 與 `stale-name`。第 3 階段的送件以它檢查單位改寫的函式。
 - `--only` 的部分執行只比對清單中的函式，不比對型別、常數與全域，也不檢查清單外函式的紀錄是否過期；清單中有不是遊戲函式的名稱就拋例外。型別與全域的事實不論函式清單都完整收集。
 - 報告分兩段印出每種差異的筆數：函式層級（筆數與函式數）、型別常數與全域（筆數與名稱數）。`report.tsv` 每筆差異一列：`scope name where kind detail`，`scope` 是 `func`、`type`（型別、enum、常數）或 `global`；`where` 是函式入口、標籤位址、src/ 的 `檔案:行` 或 Ghidra 型別路徑。
 
@@ -67,6 +67,7 @@ python tools/ghidra_align/ghidra_align.py --src-only [--only A,B]   # 只做不�
 | `return-undefined`／`param-undefined` | Ghidra 的型別是 `undefined`（含指向 `undefined` 的指標，以及沒有指向型別的 `pointer`） |
 | `param-auto-name` | 參數名是 `param_N` 或來源為 DEFAULT |
 | `header-missing` | src/ 定義沒有標頭（以函式名稱開頭的註解；幾個函式共用的一段註解不是其中任何一個的標頭） |
+| `hungarian-name` | src/ 定義的程式碼（含參數，不含註解與字串）或 Ghidra 的區域變數使用帶型別前綴的名稱（`pBuf`、`dwCount`），`src_conventions.md` 不允許 |
 | `plate` | plate 不等於標頭，也不等於「標頭、空一行、`Callers:`、每個 Ghidra 呼叫者一行（兩個空白開頭、依名稱排序）」；比對前兩邊都去掉行尾空白與結尾空行，報告列出第一個不同的行 |
 | `register-live-in` | 反編譯結果有 `in_<暫存器>`／`unaff_<暫存器>`：讀了沒有宣告成參數的暫存器（漏建的 register 參數） |
 | `stack-live-in` | 反編譯結果有 `in_stack_`：讀了宣告的參數以外的堆疊位置 |
