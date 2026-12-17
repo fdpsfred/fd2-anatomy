@@ -296,7 +296,7 @@ int fd2_execute_ai_offensive_spell(uint32 caster_idx, uint32 team)
 
     pSpell = fd2_get_spell_effect_entry(
         data_fd2_battle_ai_best_spell_id);
-    if (team == 0) {
+    if (team == TEAM_ENEMY) {
         /* Logical inverse as if/else: MOV EDI,1 / XOR EDI,EDI as in the
          * original (0x15340, 0x15347); a ?: expression compiles to SETE. */
         if (pSpell->target_side == TEAM_FILTER_ENEMY)
