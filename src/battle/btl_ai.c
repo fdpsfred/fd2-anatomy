@@ -397,10 +397,10 @@ int fd2_execute_ai_offensive_spell(uint32 caster_idx, uint32 team)
  *
  * Both paths end in fd2_apply_use_effect_dispatch with the gathered
  * targets, then clear every unit's facing and
- * data_fd2_battle_pending_xp_credit. The original returns 0 (0x15307);
- * both callers ignore it.
+ * data_fd2_battle_pending_xp_credit, and return 0 (0x15307); both
+ * callers ignore it.
  * ---------------------------------------------------------------- */
-void fd2_execute_ai_item_use(uint32 caster_idx, uint32 team)
+int fd2_execute_ai_item_use(uint32 caster_idx, uint32 team)
 {
     const runtime_char *caster;
     const item_effect *item;
@@ -516,6 +516,7 @@ void fd2_execute_ai_item_use(uint32 caster_idx, uint32 team)
         (uint32)n_targets, (uint32)target_idxs);
     fd2_clear_all_chars_facing();
     data_fd2_battle_pending_xp_credit = 0;
+    return 0;
 }
 
 /* ----------------------------------------------------------------

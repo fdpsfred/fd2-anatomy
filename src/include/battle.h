@@ -369,7 +369,7 @@ void fd2_enemy_turn_phase_team0(void);
 int fd2_attack_action_dispatch(uint32 char_idx, uint32 team);
 int fd2_execute_ai_offensive_spell(uint32 char_idx, uint32 team);
 int fd2_execute_ai_physical_attack(uint32 char_idx, uint32 team);
-void fd2_execute_ai_item_use(uint32 char_idx, uint32 ctx);
+int fd2_execute_ai_item_use(uint32 char_idx, uint32 team);
 
 /* ---- src/battle/btl_aisc.c ---- */
 int fd2_ai_score_offensive_spell(uint32 caster_idx, uint32 team);

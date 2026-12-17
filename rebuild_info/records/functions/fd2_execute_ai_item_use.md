@@ -4,9 +4,9 @@
 
 ## 參數
 - 第 1 個堆疊參數（入口 ESP +4，cdecl 堆疊呼叫、呼叫者以 ADD ESP,0x8 清除，以不帶位元組數的 RET 返回）：施放者（使用道具的 AI 單位）的 `runtime_char` 陣列索引，乘 0x50 取施放者紀錄讀 `pos_x`、`pos_y`，並當 fd2_get_inventory_slot_item_id、fd2_pan_cursor_to_char、fd2_face_char_toward_target、fd2_play_figani_char_intro_animation、fd2_play_rising_pre_cast_effect、fd2_apply_use_effect_dispatch 的第 1 個參數。依據：00015066, 0001506a-0001507a, 00015082, 000150b9, 0001516d, 00015194, 000151a1, 000152ef, 0001503e, 00015310
-- 第 2 個堆疊參數（入口 ESP +8）：隊伍篩選的取法旗標；非 0 時以道具 `target_side`（+0x11）直接當 fd2_compute_aoe_targets 的隊伍篩選值，為 0 時反轉（`target_side` 為 0 給 1、非 0 給 0）；直線型分支不使用。呼叫者 fd2_attack_action_dispatch 在 0x15004、0x15037 原樣轉傳自己的第 2 個參數。依據：0001509b, 000150a0-000150b5, 000150fb, 00015114, 00015004, 00015037
+- 第 2 個堆疊參數（入口 ESP +8）：行動方的隊伍（`team`），只判斷是否為 0（`TEAM_ENEMY`）；非 0 時以道具 `target_side`（+0x11）直接當 fd2_compute_aoe_targets 的隊伍篩選值，為 0 時反轉（`target_side` 為 0 給 1、非 0 給 0）；直線型分支不使用。呼叫者 fd2_attack_action_dispatch 在 0x15004、0x15037 原樣轉傳自己的第 2 個參數。依據：0001509b, 000150a0-000150b5, 000150fb, 00015114, 00015004, 00015037
 - 全域輸入：道具所在背包格 `data_fd2_battle_ai_best_item_slot`、目標格座標 0x53C37／0x53C3B（`data_fd2_battle_ai_best_item_target_x`、`data_fd2_battle_ai_best_item_target_y`），由 fd2_ai_score_item_use 事先寫好；直線型分支會把目標座標改寫成投射終點。依據：0001507c, 000150e5, 000150eb, 000151ec-0001525c, 000152e9
-- 回傳值 EAX：固定為 0（0x15307 XOR EAX,EAX），兩個呼叫點都不使用。依據：00015307, 0001500b, 0001503e, 0001504b
+- 回傳值 EAX：固定為 0（0x15307 XOR EAX,EAX），src/ 寫成 `int` 並 `return 0`；兩個呼叫點都不使用。依據：00015307, 0001500b, 0001503e, 0001504b
 
 ## 手寫組語函式
 - 否：入口是 `PUSH 0x54` 加 `CALL __CHK` 的編譯器序言，其餘是一般的 cdecl 呼叫、`ADD ESP` 清除與暫存器保存。依據：00015055-00015063, 00015309-00015310
