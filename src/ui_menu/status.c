@@ -648,7 +648,7 @@ int fd2_item_command_menu_dispatch(uint32 char_idx)
     uint8 exclude_center;
     int n_in_range;
     int menu_result;
-    int retry;
+    int picked;
     int target_result;
 
     if (fd2_count_occupied_inventory_slots(char_idx) == 0) {
@@ -678,8 +678,8 @@ int fd2_item_command_menu_dispatch(uint32 char_idx)
 
     if (data_fd2_ui_menu_cursor_idx == MENU_SLOT_UP) {
         do {
-            retry = fd2_inventory_selection_modal_dispatch(char_idx, 1);
-            if (retry != 0) {
+            picked = fd2_inventory_selection_modal_dispatch(char_idx, 1);
+            if (picked != 0) {
                 item = fd2_get_item_effect_entry(fd2_get_inventory_slot_item_id(
                     char_idx, data_fd2_ui_menu_cursor_idx));
                 data_fd2_battle_cursor_overlay_mode =
@@ -737,9 +737,9 @@ int fd2_item_command_menu_dispatch(uint32 char_idx)
                 data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
                 fd2_pan_cursor_to_char(char_idx);
                 data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
-                retry = 1;
+                picked = 1;     /* pick an item again */
             }
-        } while (retry == 1);
+        } while (picked == 1);
         return ITEM_MENU_RETRY;
     }
     else if (data_fd2_ui_menu_cursor_idx == MENU_SLOT_LEFT) {

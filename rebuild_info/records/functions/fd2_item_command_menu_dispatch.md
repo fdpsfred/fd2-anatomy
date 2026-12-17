@@ -19,9 +19,10 @@
 - fd2_select_first_enabled_menu_slot 的 EAX 在 0x1BC65 呼叫後不被讀取（下一條是 ADD ESP 與 LEA EAX）。依據：0001bc65, 0001bc6a, 0001bc6d
 - 交換分支呼叫 fd2_add_item_to_inventory 兩次（0x1BF88 給對象、0x1BF9F 給給予者）都不檢查回傳值。依據：0001bf88, 0001bf8d, 0001bf9f, 0001bfa4
 - 傳送法杖的資格檢查讀使用者的 +0x46 `mp_max` 與 0x14 比較，不是 +0x44 `mp_current`，本函式也不扣除 MP。依據：0001bdd5, 0001bdd9, 0001bddc
+- 傳送法杖的使用者資格（希爾法、`mp_max`）在第一次目標選取與第二次 fd2_compute_aoe_targets 之後才檢查：不合格的使用者仍要先選完被傳送的對象，接著才被當成取消、游標移回使用者重開背包，沒有任何提示。依據：0001bd54, 0001bd82, 0001bdb1, 0001bdba-0001bdde, 0001be32, 0001be60
 - 目標選取模式與隊伍篩選值讀道具表項 +0x15（`item_effect` 的 `player_target_side`）。依據：0001bd24, 0001bd4f, 0001bd76
 
 ## 只以位址傳出的堆疊實體
-- 框架 −0x44 起 16 byte 的 int32[4] 選單精靈組編號陣列（`data_fd2_ui_item_command_menu_template` 的副本）：以第 1 個參數傳給 fd2_open_settings_dialog_with_slide、fd2_settings_menu_input_step、fd2_close_settings_dialog_with_slide。依據：0001bbf6, 0001bc72, 0001bc84, 0001bc9c
-- 框架 −0x34 起 16 byte 的 int32[4] 選項停用旗標陣列（`data_fd2_ui_item_command_menu_state_template` 的副本，0x1BC58 另寫第 1 項）：以第 1 個參數傳給 fd2_select_first_enabled_menu_slot，以第 2 個參數傳給 fd2_open_settings_dialog_with_slide、fd2_settings_menu_input_step、fd2_close_settings_dialog_with_slide。依據：0001bc06, 0001bc58, 0001bc60, 0001bc6d, 0001bc7f, 0001bc97
+- 框架 −0x44 起 16 byte 的 int32[4] 選單精靈組編號陣列（區域陣列 sprite_groups，初值在 0x51F05）：以第 1 個參數傳給 fd2_open_settings_dialog_with_slide、fd2_settings_menu_input_step、fd2_close_settings_dialog_with_slide。依據：0001bbf6, 0001bc72, 0001bc84, 0001bc9c
+- 框架 −0x34 起 16 byte 的 int32[4] 選項停用旗標陣列（區域陣列 slot_disabled，初值在 0x53F32，0x1BC58 另寫第 1 項）：以第 1 個參數傳給 fd2_select_first_enabled_menu_slot，以第 2 個參數傳給 fd2_open_settings_dialog_with_slide、fd2_settings_menu_input_step、fd2_close_settings_dialog_with_slide。依據：0001bc06, 0001bc58, 0001bc60, 0001bc6d, 0001bc7f, 0001bc97
 - 框架 −0x78 起 0x34 byte 的目標 `runtime_char` 索引 byte 陣列：以第 3 個參數傳給 fd2_compute_aoe_targets 兩次（0x1BD32、0x1BD82 `LEA EAX,[ESP+0xc]`），以第 3 個參數傳給 fd2_wait_for_action_target_input（0x1BD4B `MOV EDI,ESP`），以第 4 個參數傳給 fd2_apply_use_effect_dispatch（0x1BE37 `MOV EAX,ESP`）；0x1BDEA 另直接讀第 0 項。依據：0001bd32, 0001bd43, 0001bd4b, 0001bd54, 0001bd82, 0001bd93, 0001bdea, 0001be37, 0001be45

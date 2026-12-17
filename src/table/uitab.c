@@ -41,22 +41,8 @@ const int32 data_fd2_ui_field_command_menu_options_template[4] = { 7, 5, 6, 4 };
  */
 const int32 data_fd2_ui_field_status_save_load_quit_menu_template[4] = { 12, 13, 14, 15 };
 
-/* ----------------------------------------------------------------
- * data_fd2_ui_item_command_menu_template @ 0x51F05  (16 bytes)
- *
- * Item command submenu option list: 4 x int32 entries { 8, 9, 10, 11 }
- * (Use / Give / Sort-Equip / Drop). The sole reader
- * fd2_item_command_menu_dispatch copies all four 32-bit words into a local
- * menu_options[16] buffer with a count-4 REP MOVSD (MOV ECX,4; MOV ESI,0x51F05;
- * REP MOVSD -> 32-bit elements, int* / stride-4 loop), then passes that buffer
- * to fd2_open_settings_dialog_with_slide. The current_menu_cursor_idx (0..3)
- * selected from this menu dispatches the Use/Give/Sort/Drop branches.
- * Read-only; the source array is never written -- only the local copy is
- * consumed (paired with data_fd2_ui_item_command_menu_state_template @ 0x53F32,
- * which holds the per-option enable/disable flags mutated on the stack, e.g.
- * Give is greyed out when no adjacent ally tile is in range).
- */
-const int32 data_fd2_ui_item_command_menu_template[4] = { 8, 9, 10, 11 };
+/* 0x51F05-0x51F14 (16 bytes) is the initial value of
+ * fd2_item_command_menu_dispatch's local array sprite_groups. */
 
 /* ----------------------------------------------------------------
  * data_fd2_ui_tactical_overview_team_colors_table @ 0x5208A  (12 bytes)
@@ -239,24 +225,5 @@ const int32 data_fd2_ui_player_action_menu_state_template[MENU_SLOT_COUNT] = { 0
  */
 const int32 data_fd2_ui_save_load_menu_state_template[MENU_SLOT_COUNT] = { 0, 0, 0, 0 };
 
-/* ----------------------------------------------------------------
- * data_fd2_ui_item_command_menu_state_template @ 0x53F32  (16 bytes)
- *
- * Per-option enable/disable flag state for the battle item command submenu
- * (Use / Give / Sort-Equip / Drop), paired with
- * data_fd2_ui_item_command_menu_template @ 0x51F05. MENU_SLOT_COUNT int32 entries, all 0
- * at rest (= all four options selectable). The sole reader
- * fd2_item_command_menu_dispatch (@ 0x1BC0A) copies all four 32-bit words into
- * a local menu_state[16] buffer with a count-4 REP MOVSD (MOV ECX,4;
- * MOV ESI,0x53F32; REP MOVSD -> 32-bit elements), then mutates only that local
- * copy: when fd2_compute_aoe_targets finds no adjacent ally tile in range it
- * sets menu_state[4] = 1 (((int*)menu_state)[1] = 1, greys out the Give
- * option). The mutated copy is handed to fd2_select_first_enabled_menu_slot
- * / fd2_open_settings_dialog_with_slide / fd2_settings_menu_input_step. The
- * global source array is never written -> statically all zero. Element type
- * int32[4] is confirmed by both the dword copy stride and the consumer's
- * element-wise int32 indexing (menu_state[0..3] = template[0..3]), and matches
- * the sibling *_menu_state_template family (e.g.
- * data_fd2_ui_save_load_menu_state_template @ 0x53F22).
- */
-const int32 data_fd2_ui_item_command_menu_state_template[MENU_SLOT_COUNT] = { 0, 0, 0, 0 };
+/* 0x53F32-0x53F41 (16 bytes) is the initial value of
+ * fd2_item_command_menu_dispatch's local array slot_disabled. */

@@ -5,14 +5,14 @@
 
 ## 設計
 
-本單位是資料區 .object2 的 0x51EE5～0x52023，共 0x13F byte，全部是唯讀的初值表：每一張都是某個函式的區域陣列初值，編譯器把它放在資料區，函式開頭以 `MOVSD`／`REP MOVSD` 整段複製到堆疊後才以索引讀副本。沒有 struct、沒有新的 enum 或常數；設計內容是 10 張表的切法、名稱、型別與註解：6 張是 src/ 的全域，另外四張在 src/ 是區域陣列的初值、沒有全域：0x51F15 是 `fd2_animate_status_effect_overlay_flicker` 的區域陣列 `color_template` 的初值（詞彙補充請求第 12 則），0x51F33、0x51F54、0x51F75 三張是 `fd2_animate_spell_impact_per_target` 的區域陣列 `first_sprite`、`frame_count`、`frame0_sfx` 的初值（詞彙補充請求第 5 則）。
+本單位是資料區 .object2 的 0x51EE5～0x52023，共 0x13F byte，全部是唯讀的初值表：每一張都是某個函式的區域陣列初值，編譯器把它放在資料區，函式開頭以 `MOVSD`／`REP MOVSD` 整段複製到堆疊後才以索引讀副本。沒有 struct、沒有新的 enum 或常數；設計內容是 10 張表的切法、名稱、型別與註解：5 張是 src/ 的全域，另外五張在 src/ 是區域陣列的初值、沒有全域：0x51F05 是 `fd2_item_command_menu_dispatch` 的區域陣列 sprite_groups 的初值（詞彙補充請求第 40 則），0x51F15 是 `fd2_animate_status_effect_overlay_flicker` 的區域陣列 `color_template` 的初值（詞彙補充請求第 12 則），0x51F33、0x51F54、0x51F75 三張是 `fd2_animate_spell_impact_per_target` 的區域陣列 `first_sprite`、`frame_count`、`frame0_sfx` 的初值（詞彙補充請求第 5 則）。
 
 | 位址 | 全域或區域陣列（套用後） | 型別 | 元素的意義 |
 | --- | --- | --- | --- |
 | 0x51EE5 | `data_fd2_dialog_advance_collapse_template` | `const int32[2]` | 對話確認提示兩個選項框的精靈組編號（0x10、0x11），`fd2_animate_dialog_page_advance_collapse` 收合動畫用 |
 | 0x51EED | data_fd2_dialog_prompt_expand_template（新） | `const int32[2]` | 同樣兩個精靈組編號（0x10、0x11），`fd2_dialog_yes_no_prompt_loop` 展開動畫與選擇迴圈用 |
 | 0x51EF5 | `data_fd2_ui_field_status_save_load_quit_menu_template` | `const int32[4]` | 狀態／存檔／讀檔／離開四個選項的精靈組編號（12～15） |
-| 0x51F05 | `data_fd2_ui_item_command_menu_template` | `const int32[4]` | 道具指令四個選項的精靈組編號（8～11） |
+| 0x51F05 | `fd2_item_command_menu_dispatch` 的區域陣列 sprite_groups 的初值 | `int32[4]` | 道具指令四個選項的精靈組編號（8～11） |
 | 0x51F15 | `fd2_animate_status_effect_overlay_flicker` 的區域陣列 `color_template` 的初值 | `uint8[30]` | 每個法術編號一個 byte；讀出後只傳給 callee 不讀的參數，對畫面沒有作用 |
 | 0x51F33 | `fd2_animate_spell_impact_per_target` 的區域陣列 `first_sprite` 的初值 | `uint8[33]` | 每個法術編號：命中動畫第 0 畫格在精靈表中的索引 |
 | 0x51F54 | `fd2_animate_spell_impact_per_target` 的區域陣列 `frame_count` 的初值 | `uint8[33]` | 每個法術編號：命中動畫的畫格數 |
@@ -40,7 +40,7 @@
 - `data_fd2_dialog_advance_collapse_template`：0x51EE5，8 byte。0x197F6 `MOV EDI,ESP`、0x197F8 `MOV ESI,0x51ee5`、0x197FD 與 0x197FE 兩個 MOVSD 複製到框架的前兩個 dword；0x198A5 以 dword 讀副本。內容 `10 00 00 00 11 00 00 00`。
 - data_fd2_dialog_prompt_expand_template：0x51EED，8 byte。0x19964 `MOV EDI,ESP`、0x19966 `MOV ESI,0x51eed`、0x1996B 與 0x1996C 兩個 MOVSD；0x19A98、0x19D0A 以 dword 讀副本。內容 `10 00 00 00 11 00 00 00`。下一個項目從 0x51EF5 開始，邊界相接。
 - `data_fd2_ui_field_status_save_load_quit_menu_template`：0x51EF5，16 byte。0x19E07 `MOV ECX,0x4`、0x19E0C `LEA EDI,[ESP+0x10]`、0x19E10 `MOV ESI,0x51ef5`、0x19E15 REP MOVSD；副本的位址在 0x19EB1-0x19EB6 當第 1 個參數傳給 `fd2_open_settings_dialog_with_slide`，後者在 0x174FB-0x174FF 以 dword 讀第 ESI 項（ESI 為 0～3）。內容是 12、13、14、15。
-- `data_fd2_ui_item_command_menu_template`：0x51F05，16 byte。0x1BBF1 `MOV ECX,0x4`、0x1BBF6 `LEA EDI,[ESP+0x34]`、0x1BBFA `MOV ESI,0x51f05`、0x1BBFF REP MOVSD；副本在 0x1BC72-0x1BC77 傳給同一個函式。內容是 8、9、10、11。
+- `fd2_item_command_menu_dispatch` 的區域陣列 sprite_groups 的初值：0x51F05，16 byte，src/ 沒有對應的全域。0x1BBF1 `MOV ECX,0x4`、0x1BBF6 `LEA EDI,[ESP+0x34]`、0x1BBFA `MOV ESI,0x51f05`、0x1BBFF REP MOVSD，排在第一個呼叫（0x1BC12）之前；之後只把副本的位址在 0x1BC72-0x1BC77 等處傳給選單的 callee，不再讀資料區。內容是 8、9、10、11。
 - `fd2_animate_status_effect_overlay_flicker` 的區域陣列 `color_template` 的初值：0x51F15，30 byte，src/ 沒有對應的全域。0x1C2EF `MOV ECX,0x7`、0x1C2F6 `MOV ESI,0x51f15`、0x1C2FB REP MOVSD（28 byte）、0x1C2FD MOVSW（2 byte）；0x1C34B `MOVZX EAX,byte ptr [ESP+EBP]` 零擴充讀 1 byte，所以是 `uint8`。索引是第 2 個參數（0x1C2EB），沒有範圍檢查；呼叫者傳入的法術編號是 0x0D～0x1B，都在 30 項之內。
 - `fd2_animate_spell_impact_per_target` 的三個區域陣列 `first_sprite`、`frame_count`、`frame0_sfx` 的初值：0x51F33、0x51F54、0x51F75，各 33 byte，src/ 沒有對應的全域。三段都是 `MOV ECX,0x8`／REP MOVSD（32 byte）加 MOVSB（1 byte）：0x1C4E4-0x1C4F4、0x1C4F5-0x1C503、0x1C504-0x1C514。讀取都是 MOVZX 或 byte 比較：0x1C67B（精靈索引，加畫格數後在 0x1C688 當 [0x53AD1] 精靈表的索引）、0x1C66F（畫格數，0x1C673 當迴圈上限）、0x1C647 `CMP byte ptr [ESP+EBP+0x24],0x0` 與 0x1C650（音效樣本索引，0x1C655 推入成為 `fd2_play_sfx_with_handle` 的第 2 個參數，音效庫是 [0x53B13]）。所以都是 `uint8`。索引是第 2 個參數法術編號（0x1C4DD），沒有範圍檢查；三張表只有 33 項（法術 0x00～0x20），法術編號 0x21～0x23 是否會傳進來不在本單位查核。音效樣本索引沒有 enum：`param_fd2_play_sfx_with_handle` 已決定法術音效庫的索引保留數字。
 - `data_fd2_battle_job_magic_resist_table`：0x51F96，0x70 byte（28 個 dword）。0x1C76E `MOV ECX,0x1c`、0x1C773 `MOV EDI,ESP`、0x1C775 `MOV ESI,0x51f96`、0x1C77A REP MOVSD；0x1C7AB 以 `[ESP+ESI*4-4]` 讀副本，ESI 是 0x1C792 零擴充讀出的 `runtime_char.job_id`。號性依據見「設計」。內容與 src/ 的初值逐 byte 相同（第 26 項 10、第 27 項 7）。
@@ -55,7 +55,6 @@
 | 00051ee5 | data_fd2_dialog_advance_collapse_template | const int32[2] | 000197f6-000197fe, 000198a5 |
 | 00051eed | data_fd2_dialog_prompt_expand_template | const int32[2] | 00019964-0001996c, 00019a98, 00019d0a |
 | 00051ef5 | data_fd2_ui_field_status_save_load_quit_menu_template | const int32[4] | 00019e07-00019e15, 000174fb-000174ff |
-| 00051f05 | data_fd2_ui_item_command_menu_template | const int32[4] | 0001bbf1-0001bbff, 000174fb-000174ff |
 | 00051f96 | data_fd2_battle_job_magic_resist_table | const int32[28] | 0001c76e-0001c77a, 0001c7a8-0001c7ba |
 | 00052006 | data_fd2_animation_spell_overlay_blink_color_base_table | const uint8[30] | 0001cd2c-0001cd3a, 0001cde9 |
 
@@ -217,7 +216,7 @@ Ghidra：`ghidra_apply.py` 依「## 全域型別」表把 0x51EE5 的 `int[4]` �
 | --- | --- | --- | --- | --- |
 | 00051ee5 | data_fd2_dialog_advance_collapse_template | 同名 | data_fd2_dialog_advance_collapse_template | 000197f8, 000197fd, 000197fe |
 | 00051ef5 | data_fd2_ui_field_status_save_load_quit_menu_template | 同名 | data_fd2_ui_field_status_save_load_quit_menu_template | 00019e07-00019e15 |
-| 00051f05 | data_fd2_ui_item_command_menu_template | 同名 | data_fd2_ui_item_command_menu_template | 0001bbf1-0001bbff |
+| 00051f05 | data_fd2_ui_item_command_menu_template | 對應 | `fd2_item_command_menu_dispatch` 的區域陣列 sprite_groups 的初值 | 0001bbf1-0001bbff |
 | 00051f15 | data_fd2_animation_status_overlay_flicker_color_template | 對應 | `fd2_animate_status_effect_overlay_flicker` 的區域陣列 `color_template` 的初值 | 0001c2ef-0001c2fd |
 | 00051f25 | data_orphan_51f25_14b_mostly_c0_after_flicker_final_unreachable_unknown | 刪除 | | 0001c2ef-0001c2fd |
 | 00051f33 | data_fd2_animation_spell_sprite_offset_table | 對應 | `fd2_animate_spell_impact_per_target` 的區域陣列 `first_sprite` 的初值 | 0001c4e4-0001c4f4 |
@@ -264,7 +263,7 @@ Ghidra：`ghidra_apply.py` 依「## 全域型別」表把 0x51EE5 的 `int[4]` �
 | local:fd2_animate_spell_overlay_blink:frame_idx | 0x7 | 1 | sizeof(data_fd2_animation_spell_overlay_blink_color_base_table) | 0001cd2c-0001cd3a | REP MOVSD 的次數：30 byte 表長的 dword 部分（7×4），餘 2 byte 由 0x1CD3A 的 MOVSW 補；src/ 是 memcpy 的長度，寫成整張表的 sizeof。用途欄的 frame_idx 是暫存器重用，與畫格無關 |
 | local:fd2_calc_magic_damage:result | 0x1c | 1 | sizeof(data_fd2_battle_job_magic_resist_table) / sizeof(int32) | 0001c76e-0001c77a, 0001c7ab | REP MOVSD 的次數：複製 0x70 byte 區域陣列初值的 dword 數，等於表的項數。src/ 直接索引全域表、沒有這段複製，src/ 不必改寫；與 JOB_COUNT 沒有 asm 上的關聯 |
 | local:fd2_field_menu_status_save_load_quit_dispatch:input_or_text_id | 0x4 | 1 | sizeof(data_fd2_ui_field_status_save_load_quit_menu_template) / sizeof(int32) | 00019e07-00019e15 | REP MOVSD 的次數：複製 16 byte 區域陣列初值的 dword 數，等於表的項數。src/ 逐項指定、沒有這段複製，src/ 不必改寫 |
-| local:fd2_item_command_menu_dispatch:result_or_iter | 0x4 | 1 | sizeof(data_fd2_ui_item_command_menu_template) / sizeof(int32) | 0001bbf1-0001bbff | REP MOVSD 的次數：複製 16 byte 區域陣列初值的 dword 數，等於表的項數。src/ 逐項指定、沒有這段複製，src/ 不必改寫 |
+| local:fd2_item_command_menu_dispatch:result_or_iter | 0x4 | 1 | MENU_SLOT_COUNT | 0001bbf1-0001bbff | REP MOVSD 的次數：複製 16 byte 區域陣列初值的 dword 數，等於表的項數。src/ 寫成區域陣列 sprite_groups 的初值，長度是 `MENU_SLOT_COUNT`（與 0x1BC01 的 0x53F32 那段相同） |
 
 ## 個別決定
 
@@ -282,7 +281,7 @@ Ghidra：`ghidra_apply.py` 依「## 全域型別」表把 0x51EE5 的 `int[4]` �
 | M:0001996b:R | data_fd2_dialog_prompt_expand_template[0] | 拆表後 0x51EED 是新表的第 0 項（原紀錄寫成舊表的第 2 項） |
 | M:0001996c:R | data_fd2_dialog_prompt_expand_template[1] | 拆表後 0x51EF1 是新表的第 1 項（原紀錄寫成舊表的第 3 項） |
 | I:00019e07:1 | sizeof(data_fd2_ui_field_status_save_load_quit_menu_template) / sizeof(int32) | REP MOVSD 的次數：複製 16 byte 區域陣列初值的 dword 數，等於表的項數。src/ 逐項指定、沒有這段複製，src/ 不必改寫 |
-| I:0001bbf1:1 | sizeof(data_fd2_ui_item_command_menu_template) / sizeof(int32) | REP MOVSD 的次數：複製 16 byte 區域陣列初值的 dword 數，等於表的項數。src/ 逐項指定、沒有這段複製，src/ 不必改寫 |
+| I:0001bbf1:1 | MENU_SLOT_COUNT | REP MOVSD 的次數：複製 16 byte 區域陣列初值的 dword 數，等於表的項數。src/ 寫成區域陣列 sprite_groups 的初值，長度是 `MENU_SLOT_COUNT`（與 0x1BC01 的 0x53F32 那段相同） |
 | I:0001c76e:1 | sizeof(data_fd2_battle_job_magic_resist_table) / sizeof(int32) | REP MOVSD 的次數：複製 0x70 byte 區域陣列初值的 dword 數，等於表的項數。src/ 直接索引全域表、沒有這段複製，src/ 不必改寫；與 JOB_COUNT 沒有 asm 上的關聯 |
 | I:0001cd2c:1 | sizeof(data_fd2_animation_spell_overlay_blink_color_base_table) | REP MOVSD 的次數：30 byte 表長的 dword 部分（7×4），餘 2 byte 由 0x1CD3A 的 MOVSW 補；src/ 是 memcpy 的長度，寫成整張表的 sizeof。用途欄的 frame_idx 是暫存器重用，與畫格無關 |
 | M:0001cd38:R | data_fd2_animation_spell_overlay_blink_color_base_table | 表改名；整段複製的前 28 byte |
