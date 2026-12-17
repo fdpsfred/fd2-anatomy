@@ -6,22 +6,6 @@
 #include "fd2.h"
 
 /* ----------------------------------------------------------------
- * fd2_game_main_loop @ 0x117E7  (1 caller: main)
- *
- * Per-frame game event handler, dispatched from main's main loop.
- * Covers both field/map exploration and in-battle input. Reads one
- * keyboard scancode from fd2_wait_for_input_with_idle and dispatches.
- *
- * Returns an int consumed by main (which re-invokes this on 0, exits its
- * inner loop on non-zero). Only the field-command path (Space/Enter on an
- * empty tile) can return non-zero: it loops fd2_field_command_menu_loop
- * until that returns non-zero, then maps 1 back to 0 and returns the rest
- * unchanged. Every other dispatch path returns 0. (Ghidra decompiles this
- * as void and drops the EAX return values; the disassembly shows MOV
- * EAX,EBX / XOR EAX,EAX return paths and main consuming EAX via MOV
- * ESI,EAX.)
- * ---------------------------------------------------------------- */
-/* ----------------------------------------------------------------
  * fd2_field_command_menu_loop @ 0x16F55  (1 caller: fd2_game_main_loop)
  *
  * Field command menu — modal popup when the player presses Space/Enter
@@ -165,38 +149,72 @@ int /* enum field_command_result */ fd2_field_command_menu_loop(void)
     return FIELD_COMMAND_CLOSED;
 }
 
+/* ----------------------------------------------------------------
+ * fd2_game_main_loop @ 0x117E7  (1 caller: main)
+ *
+ * One pass of the player's battlefield input: waits for one key with
+ * fd2_wait_for_input_with_idle and runs the command bound to it. main
+ * calls it again while it returns PLAY_LOOP_CONTINUE.
+ *
+ *   Esc, Z, keypad 5   pan the cursor to the next player unit that can
+ *                      still act this turn, searching round-robin from
+ *                      data_fd2_battle_current_active_char_idx.
+ *   Space, Enter       on an empty tile, open the field command menu;
+ *                      on a unit that can be selected (not the swamp
+ *                      monster, not a dragon), open the action menu of a
+ *                      player unit that can act, or the status screen of
+ *                      any other unit, then credit the EXP the action
+ *                      earned (capped at EXP_GAIN_PER_ACTION_MAX) and run
+ *                      the chapter's post-action handler, the end-of-turn
+ *                      check and the chapter event the action triggered.
+ *   F1, PgUp           tactical overview map.
+ *   F2, Home           status screen of the selectable unit under the
+ *                      cursor.
+ *   arrow keys         move the cursor one tile, with the cursor sound.
+ *   G and other keys   nothing.
+ *
+ * Returns PLAY_LOOP_CONTINUE on every path except the field command
+ * menu, which returns PLAY_LOOP_QUIT when leaving the battlefield was
+ * confirmed.
+ * ---------------------------------------------------------------- */
 int /* enum play_loop_result */ fd2_game_main_loop(void)
 {
     int scancode;
-    uint32 arr_idx;
-    uint32 iter;
+    /* Two variables each serve two paths, as in the original's register
+     * use: i (ESI) is the scan count and then the unit under the cursor
+     * (0x11813, 0x118BA); j (EBX) is the unit being checked and then the
+     * field command result (0x1180D, 0x118C8). */
+    uint32 i;
+    uint32 j;
     int found_actor;
-    uint32 sel;
-    int cmd_result;
+    runtime_char *pchar;
+    int team;
 
     scancode = fd2_wait_for_input_with_idle();
 
     if ((scancode == SCANCODE_ESC) || (scancode == SCANCODE_Z) || (scancode == SCANCODE_KEYPAD_5)) {
-        /* "next actor" path */
+        /* Next unit that can act. The scan still runs through every unit
+         * after one is found; found_actor makes the rest no-ops. */
         found_actor = 0;
-        arr_idx = data_fd2_battle_current_active_char_idx;
-        for (iter = 0; (int)iter < (int)data_fd2_battle_runtime_char_count;
-             iter = iter + 1) {
-            if (((data_fd2_battle_runtime_char_array_ptr[arr_idx].flags & (CHARFLAG_DEAD | CHARFLAG_CANNOT_ACT | CHARFLAG_ACTED))
-                    == 0)
-                && (data_fd2_battle_runtime_char_array_ptr[arr_idx].team == TEAM_PLAYER)
+        j = data_fd2_battle_current_active_char_idx;
+        for (i = 0; (int)i < (int)data_fd2_battle_runtime_char_count;
+             i = i + 1) {
+            pchar = data_fd2_battle_runtime_char_array_ptr + j;
+            if (((pchar->flags & (CHARFLAG_DEAD | CHARFLAG_CANNOT_ACT | CHARFLAG_ACTED)) == 0)
+                && (pchar->team == TEAM_PLAYER)
                 && (found_actor == 0)) {
-                fd2_pan_cursor_to_char(arr_idx);
-                data_fd2_battle_current_active_char_idx = arr_idx + 1;
+                fd2_pan_cursor_to_char(j);
+                /* the next search starts after this unit */
+                data_fd2_battle_current_active_char_idx = j + 1;
                 if (data_fd2_battle_current_active_char_idx
                         == data_fd2_battle_runtime_char_count) {
                     data_fd2_battle_current_active_char_idx = 0;
                 }
                 found_actor = 1;
             }
-            arr_idx = arr_idx + 1;
-            if (arr_idx == data_fd2_battle_runtime_char_count) {
-                arr_idx = 0;
+            j = j + 1;
+            if (j == data_fd2_battle_runtime_char_count) {
+                j = 0;
             }
         }
         fd2_clear_keyboard_buffer();
@@ -204,59 +222,61 @@ int /* enum play_loop_result */ fd2_game_main_loop(void)
     }
 
     if ((scancode == SCANCODE_SPACE) || (scancode == SCANCODE_ENTER)) {
-        /* "action / confirm" */
-        if (data_fd2_ui_click_debounce_skip_count != 0) {
+        /* if (x) rather than x != 0: CMP byte [mem],0 @ 0x11892 / 0x118A3 */
+        if (data_fd2_ui_click_debounce_skip_count) {
             data_fd2_ui_click_debounce_skip_count =
                 data_fd2_ui_click_debounce_skip_count - 1;
         }
         else {
-            while (data_fd2_chapter_init_done_flag == 0) {
+            while (!data_fd2_chapter_init_done_flag) {
                 fd2_set_chapter_init_done_flag();
             }
         }
 
-        sel = (uint32)fd2_find_char_at_cursor_pos();
-        if (sel == (uint32)CHAR_IDX_NONE) {
+        i = (uint32)fd2_find_char_at_cursor_pos();
+        if (i == (uint32)CHAR_IDX_NONE) {
             do {
-                cmd_result = fd2_field_command_menu_loop();
-            } while (cmd_result == FIELD_COMMAND_REOPEN);
-            if (cmd_result == FIELD_COMMAND_CLOSED) {
-                cmd_result = PLAY_LOOP_CONTINUE;
+                j = (uint32)fd2_field_command_menu_loop();
+            } while (j == (uint32)FIELD_COMMAND_REOPEN);
+            if (j == (uint32)FIELD_COMMAND_CLOSED) {
+                j = PLAY_LOOP_CONTINUE;
             }
             /* otherwise FIELD_COMMAND_LEAVE_BATTLEFIELD, which has the
              * value of PLAY_LOOP_QUIT */
-            return cmd_result;
+            return (int)j;
         }
 
+        pchar = data_fd2_battle_runtime_char_array_ptr + i;
+        /* team is read before the store below (0x118EA) */
+        team = pchar->team;
         data_fd2_battle_pending_xp_credit = 0;
-        if ((data_fd2_battle_runtime_char_array_ptr[sel].form_id != UNIT_SWAMP_MONSTER)
-            && (data_fd2_battle_runtime_char_array_ptr[sel].race_id
-                    != RACE_DRAGON)) {
-            if ((data_fd2_battle_runtime_char_array_ptr[sel].team == TEAM_PLAYER)
-                && ((data_fd2_battle_runtime_char_array_ptr[sel].flags & CHARFLAG_ACTED)
-                        == 0)
-                && (data_fd2_battle_runtime_char_array_ptr[sel].status_turns[STATUS_PARALYSIS]
-                        == 0)) {
-                fd2_play_sfx_with_handle(
-                    (uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_SELECT, 1);
-                while (fd2_player_action_menu_loop(sel) == 0) {
-                }
+        if ((pchar->form_id != UNIT_SWAMP_MONSTER) && (pchar->race_id != RACE_DRAGON)) {
+            /* status screen first: the jumps at 0x11915 / 0x1191B go to it
+             * and the action menu is placed after it (0x11930); the cast
+             * keeps TEST byte [mem],imm (0x11917) */
+            if ((team != TEAM_PLAYER)
+                || ((pchar->flags & (int)CHARFLAG_ACTED) != 0)
+                || (pchar->status_turns[STATUS_PARALYSIS] != 0)) {
+                fd2_open_char_status_screen(i);
             }
             else {
-                fd2_open_char_status_screen(sel);
+                fd2_play_sfx_with_handle(
+                    (uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_SELECT, 1);
+                while (fd2_player_action_menu_loop(i) == 0) {
+                }
             }
 
             fd2_composite_battle_frame(0);
-            if ((int)EXP_GAIN_PER_ACTION_MAX < (int)data_fd2_battle_pending_xp_credit) {
+            if (data_fd2_battle_pending_xp_credit > EXP_GAIN_PER_ACTION_MAX) {
                 data_fd2_battle_pending_xp_credit = EXP_GAIN_PER_ACTION_MAX;
             }
-            fd2_process_xp_and_level_up_for_char(sel);
+            fd2_process_xp_and_level_up_for_char(i);
             data_fd2_chapter_post_action_handler_table
-                [data_fd2_chapter_current_chapter_id](sel);
+                [data_fd2_chapter_current_chapter_id](i);
             fd2_check_all_player_acted_or_incapacitated();
             if (data_fd2_chapter_pending_event_handler_idx != CHAPTER_EVENT_HANDLER_NONE) {
                 data_fd2_chapter_event_handler_table
-                    [data_fd2_chapter_pending_event_handler_idx](sel);
+                    [data_fd2_chapter_pending_event_handler_idx](i);
             }
             data_fd2_chapter_pending_event_handler_idx = CHAPTER_EVENT_HANDLER_NONE;
             fd2_clear_keyboard_buffer();
@@ -265,7 +285,7 @@ int /* enum play_loop_result */ fd2_game_main_loop(void)
     }
 
     if (scancode == SCANCODE_G) {
-        /* G: no command on the battlefield, returns 0 */
+        /* compared on its own, but takes the same exit as an unbound key */
         return PLAY_LOOP_CONTINUE;
     }
 
@@ -275,12 +295,11 @@ int /* enum play_loop_result */ fd2_game_main_loop(void)
     }
 
     if ((scancode == SCANCODE_F2) || (scancode == SCANCODE_HOME)) {
-        sel = (uint32)fd2_find_char_at_cursor_pos();
-        if ((sel != (uint32)CHAR_IDX_NONE)
-            && (data_fd2_battle_runtime_char_array_ptr[sel].form_id != UNIT_SWAMP_MONSTER)
-            && (data_fd2_battle_runtime_char_array_ptr[sel].race_id
-                    != RACE_DRAGON)) {
-            fd2_open_char_status_screen(sel);
+        i = (uint32)fd2_find_char_at_cursor_pos();
+        if ((i != (uint32)CHAR_IDX_NONE)
+            && (data_fd2_battle_runtime_char_array_ptr[i].form_id != UNIT_SWAMP_MONSTER)
+            && (data_fd2_battle_runtime_char_array_ptr[i].race_id != RACE_DRAGON)) {
+            fd2_open_char_status_screen(i);
         }
         return PLAY_LOOP_CONTINUE;
     }
