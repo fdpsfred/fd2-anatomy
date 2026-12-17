@@ -65,44 +65,47 @@ void fd2_npc_turn_phase_team1(void)
 /* ----------------------------------------------------------------
  * fd2_enemy_turn_phase_team0 @ 0x1D8BA
  *
- * Enemy-phase entry point per turn. Two-pass AI over runtime chars
- * [0 .. party_member_count). Eligibility filter (both passes): team
- * 0 (TEAM_ENEMY) and (bFlags(+5) & 0x81)==0 (not dead 0x01 / not
- * acted-this-turn 0x80) and paralysis flag(+0x26)==0.
+ * Enemy phase of a turn (called once per turn by
+ * fd2_run_full_turn_cycle). Walks the runtime chars twice; a char
+ * acts in a pass when it is on TEAM_ENEMY, neither dead nor done for
+ * this turn (CHARFLAG_DEAD | CHARFLAG_ACTED clear) and not paralysed.
  *
- * Pass 1 -- smart casters first: score offensive spell + item; only
- * if best spell score >= 6 OR best item score >= 6 dispatch the
- * action now. Low-score chars skip and fall through to pass 2.
- * Pass 2 -- everyone else: dispatch unconditionally; chars that
- * already acted in pass 1 are blocked by the 0x80 (acted) bit.
+ * Pass 1 lets the units with a good spell or item act first: it
+ * scores the char's best offensive spell and best item use, and
+ * dispatches the char's action only when either score reaches
+ * AI_SCORE_ACTION_THRESHOLD.
+ * Pass 2 dispatches every char still eligible; the chars that acted
+ * in pass 1 now carry CHARFLAG_ACTED and are skipped.
  *
- * Shared per-char postlude (both passes): reset consequence index to
- * 0xFF before acting, then -- if it was set (!=0xFF) -- invoke the
- * consequence handler (counter/death/status proc), always run the
- * per-chapter post-action handler, and return early if the chapter
- * event / battle-end code became non-zero. anim_phase forced to 0
- * and keyboard buffer flushed each iteration (pass 1 only forces
- * anim_phase). Mirrors fd2_npc_turn_phase_team1 (team 1) but adds
- * the caster-priority first pass.
+ * Every char of both passes, eligible or not, then gets the same
+ * follow-up: the pending chapter event handler is cleared before the
+ * char's turn and, if the action set one, called with the char
+ * index; the current chapter's post-action handler is always called
+ * with the char index, so each char reaches it twice per turn. The
+ * function returns as soon as data_fd2_battle_end_code becomes
+ * non-zero (the second pass is then skipped).
+ *
+ * Each iteration flushes the keyboard buffer; only pass 1 also resets
+ * the cursor overlay to CURSOR_OVERLAY_NONE (0x1D8D7, no such write
+ * in pass 2).
  * ---------------------------------------------------------------- */
 void fd2_enemy_turn_phase_team0(void)
 {
     int i;
-    uint8 *pChar;
+    const runtime_char *ch;
 
-    for (i = 0; i < (int)data_fd2_battle_runtime_char_count; i++) {
+    for (i = 0; i < data_fd2_battle_runtime_char_count; i++) {
         data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
         fd2_clear_keyboard_buffer();
-        pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-              + i * RUNTIME_CHAR_SIZE;
+        ch = &data_fd2_battle_runtime_char_array_ptr[i];
         data_fd2_chapter_pending_event_handler_idx = CHAPTER_EVENT_HANDLER_NONE;
-        if (pChar[6] == TEAM_ENEMY &&
-            (pChar[5] & (CHARFLAG_DEAD | CHARFLAG_ACTED)) == 0 &&
-            pChar[0x26] == 0) {
-            fd2_ai_score_offensive_spell(i, 0);
+        if (ch->team == TEAM_ENEMY &&
+            (ch->flags & (CHARFLAG_DEAD | CHARFLAG_ACTED)) == 0 &&
+            ch->status_turns[STATUS_PARALYSIS] == 0) {
+            fd2_ai_score_offensive_spell(i, TEAM_ENEMY);
             fd2_ai_score_item_use(i, TEAM_ENEMY);
-            if ((int)data_fd2_battle_ai_best_spell_score >= (int)AI_SCORE_ACTION_THRESHOLD ||
-                (int)data_fd2_battle_ai_best_item_score >= (int)AI_SCORE_ACTION_THRESHOLD) {
+            if (data_fd2_battle_ai_best_spell_score >= (int)AI_SCORE_ACTION_THRESHOLD ||
+                data_fd2_battle_ai_best_item_score >= (int)AI_SCORE_ACTION_THRESHOLD) {
                 fd2_enemy_turn_action_dispatcher(i, TEAM_ENEMY);
             }
         }
@@ -115,14 +118,13 @@ void fd2_enemy_turn_phase_team0(void)
         if (data_fd2_battle_end_code != 0) return;
     }
 
-    for (i = 0; i < (int)data_fd2_battle_runtime_char_count; i++) {
+    for (i = 0; i < data_fd2_battle_runtime_char_count; i++) {
         fd2_clear_keyboard_buffer();
-        pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-              + i * RUNTIME_CHAR_SIZE;
+        ch = &data_fd2_battle_runtime_char_array_ptr[i];
         data_fd2_chapter_pending_event_handler_idx = CHAPTER_EVENT_HANDLER_NONE;
-        if (pChar[6] == TEAM_ENEMY &&
-            (pChar[5] & (CHARFLAG_DEAD | CHARFLAG_ACTED)) == 0 &&
-            pChar[0x26] == 0) {
+        if (ch->team == TEAM_ENEMY &&
+            (ch->flags & (CHARFLAG_DEAD | CHARFLAG_ACTED)) == 0 &&
+            ch->status_turns[STATUS_PARALYSIS] == 0) {
             fd2_enemy_turn_action_dispatcher(i, TEAM_ENEMY);
         }
         if (data_fd2_chapter_pending_event_handler_idx != CHAPTER_EVENT_HANDLER_NONE) {
