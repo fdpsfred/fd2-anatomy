@@ -205,29 +205,32 @@ void fd2_mark_char_acted_this_turn(uint32 char_idx)
 /* ----------------------------------------------------------------
  * fd2_check_all_player_acted_or_incapacitated @ 0x13565
  *
- * Detect end-of-player-turn: if every player char is dead, has acted,
- * or is incapacitated (paralysed; pChar[0x26] = paralysis flag -- FD2
- * has no sleep status), trigger the full turn cycle (enemy/NPC phase).
+ * End the player phase once no player unit can still act. A player unit
+ * can still act while it is alive, has not acted this turn
+ * (CHARFLAG_DEAD and CHARFLAG_ACTED both clear) and is not paralysed
+ * (status_turns[STATUS_PARALYSIS] is 0). When none is left, the
+ * function turns off data_fd2_ui_play_active_flag and the cursor
+ * overlay, runs fd2_run_full_turn_cycle (the other teams' phases), and
+ * then turns both back on.
  * ---------------------------------------------------------------- */
 void fd2_check_all_player_acted_or_incapacitated(void)
 {
-    int char_iter;
-    uint8 *pChar;
+    int char_idx;
+    runtime_char *rc;
     int all_done;
 
     all_done = 1;
-    for (char_iter = 0;
-         char_iter < (int)data_fd2_battle_runtime_char_count;
-         char_iter++) {
-        pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-              + char_iter * RUNTIME_CHAR_SIZE;
-        if ((pChar[5] & (CHARFLAG_DEAD | CHARFLAG_ACTED)) == 0 &&
-            pChar[6] == TEAM_PLAYER &&
-            pChar[0x26] == 0) {
+    for (char_idx = 0; char_idx < data_fd2_battle_runtime_char_count;
+         char_idx++) {
+        rc = &data_fd2_battle_runtime_char_array_ptr[char_idx];
+        if ((rc->flags & (CHARFLAG_DEAD | CHARFLAG_ACTED)) == 0 &&
+            rc->team == TEAM_PLAYER &&
+            rc->status_turns[STATUS_PARALYSIS] == 0) {
             all_done = 0;
         }
     }
-    if (all_done) {
+    /* compared with 1, not tested for nonzero (0x135AF CMP ECX,1) */
+    if (all_done == 1) {
         data_fd2_ui_play_active_flag = 0;
         data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
         fd2_run_full_turn_cycle();
