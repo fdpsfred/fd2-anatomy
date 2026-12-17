@@ -980,15 +980,16 @@
     var Stack[-0x1c]:16 | /byte[16] | menu_options
     var Stack[-0x2c]:16 | /byte[16] | menu_state
 0001a30b | 0x4b2 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_run_full_turn_cycle(void)
-    var EAX:4 | /uint | tmp_ecx
-    var EAX:4 | /uint | render_addr
-    var EAX:4 | /uint | pBgm_or_buf
-    var EAX:4 | /uint | pAnim_arg
-    var ECX:4 | /uint | HP_max_or_tmp
-    var EDI:4 | /uint | HP_after_heal
-    var EDX:4 | /uint | tmp_edx
-    var ESI:4 | /uint | char_iter_or_anim
-    var HASH:79fc7d9afc6:1 | /byte | any_to_heal
+    var EAX:4 | /fd2/gfx/saved_screen_block_header * | pc
+    var EAX:4 | /fd2/gfx/saved_screen_block_header * | pc_b
+    var ECX:4 | /int | hp_max
+    var EDI:4 | /int | hp_current
+    var ESI:4 | /int | i
+    var ESI:4 | /int | i_b
+    var ESI:4 | /int | step
+    var ESI:4 | /int | step_b
+    var HASH:79fc7d9afc6:1 | /byte | any_resting
+    var Stack[-0x18]:4 | /int | pause_ticks
 0001a7bd | 0x34 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_maybe_load_speed_mode_sfx_bank(void)
 0001a7f1 | 0x22 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_maybe_free_speed_mode_sfx_bank(void)
 0001a813 | 0x53 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_fire_chapter_turn_events_for_phase(uint phase)

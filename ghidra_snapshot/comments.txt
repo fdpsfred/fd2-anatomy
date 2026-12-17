@@ -3597,74 +3597,67 @@ Returns:
 System=ui_menu / save_load.
 
 === 0001a30b [PLATE]
-fd2_run_full_turn_cycle() — END-OF-PLAYER-TURN → NPC turn → ENEMY turn → NEW-PLAYER-TURN 完整循環.
+fd2_run_full_turn_cycle @ 0x1A30B (2 callers, 3 call sites)
 
-由 fd2_check_all_player_acted_or_asleep + fd2_field_command_menu_loop 觸發.
+Runs everything from the end of the player phase to the start of the
+next player turn: rest recovery, the NPC phase, the enemy phase and
+the new-turn banner. Called by
+fd2_check_all_player_acted_or_incapacitated (0x135C5) once every
+player unit has acted, and twice by fd2_field_command_menu_loop
+(0x17154, 0x17272) when the player ends the turn from the field menu.
 
-Phase A — 隊伍自動回血 (player team only):
-  對每個符合條件的 char (bTeam==2, bFlags&0x81==0, pStatus_flags_block[4]==0,
-   bStatus_sleep_flag==0, wHP_current < wHP_max):
-    paint_char_sprite_at_world_with_mode(mode=2, color=0xFD) — 標記回血指示
-    any_to_heal = 1
-  blit_rectangle to 0xA0504
-  if any_to_heal: play_sfx_with_handle(fdother_resource_buffer, 4, 1) — 回血 chime
-  wait + 第二輪 loop:
-    HP_after = wHP_current + wHP_max/5 (clamp 至 wHP_max)
-    wHP_current = HP_after
-    paint_char_sprite_at_world_with_mode(mode=0) — 一般繪製
-    mark_char_acted_this_turn
-  blit + composite_battle_frame
+Rest recovery: every player unit that is alive, has not acted this
+turn, is neither poisoned nor paralysed and is below max HP recovers
+hp_max / 5, capped at hp_max, and is marked as acted. The test checks
+CHARFLAG_DEAD | CHARFLAG_ACTED (0x1A361, 0x1A42A), so a unit that
+acted does not rest. A first pass paints the resting units as a
+one-colour silhouette and plays COMMON_SFX_HEAL if there is any; the
+second pass applies the recovery and paints them normally again.
 
-Phase B — fire_chapter_turn_events_for_phase(1) + tick_status_effects(1)
-  (sub-phase 1 = end-of-player-turn events，由各 chapter event handler 決定觸發內容)
+Then the phases run in order. data_fd2_battle_end_code is checked
+after each one and a non-zero value returns at once (the original
+jumps to the shared epilogue at 0x10B46 from 0x1A4E0, 0x1A4FC,
+0x1A56D and 0x1A5A0):
+  - NPC phase: chapter turn events and status ticks for TEAM_NPC,
+    then fd2_npc_turn_phase_team1.
+  - Enemy phase: BGM stop when the enemy-turn track differs from the
+    player-turn track, enemy banner, acted flags cleared, chapter
+    events and status ticks for TEAM_ENEMY, enemy-turn BGM, then
+    fd2_enemy_turn_phase_team0.
+  - New player turn: turn counter + 1, BGM stop when the tracks
+    differ, player banner, acted flags cleared, player-turn BGM, the
+    "TURN n" animation, chapter events and status ticks for
+    TEAM_PLAYER, and the cursor back on character 0.
 
-Phase C — NPC turn (gate: game_event_flag == 0):
-  maybe_load_speed_mode_sfx_bank → fd2_npc_turn_phase_team1 → maybe_free_speed_mode_sfx_bank
+The "TURN n" animation has two parts. The first draws the 9 frames
+UI_SPRITE_TURN_BANNER_FIRST.. straight to the screen, with the turn
+number from frame 7 on, restoring the screen under each frame after
+its delay. The second draws the last frame and the number into the
+work area at 4 heights (step * step rows below row 0x54 for step 2,
+3, 4 and 9; step 5 is turned into 9 at 0x1A760) and copies the
+battle view to the screen each time.
 
-Phase D — ENEMY 開場 (gate: game_event_flag == 0):
-  if per_chapter_player_turn_bgm[chapter] != per_chapter_enemy_turn_bgm[chapter]:
-     set_bgm_track_with_fade(-1, 0)  // fade-out current
-  animate_phase_banner_slide_in(0x52) + delay 0x14 + slide_out(0x52)
-  clear_all_chars_acted_flag + composite_battle_frame
-  fire_chapter_turn_events_for_phase(0) + tick_status_effects(0)
+Mode 2 of fd2_paint_char_sprite_at_world_with_mode takes the
+silhouette colour from the low byte of the stride (0x1C8 -> 0xC8);
+the last argument 0xFD (0x1A37B) is passed on to
+fd2_tile_blit_24x24_solid_color, which does not read it.
 
-Phase E — ENEMY turn (gate: game_event_flag == 0):
-  set_bgm_track_with_fade(per_chapter_enemy_turn_bgm[chapter], 0)
-  maybe_load_speed_mode_sfx_bank → fd2_enemy_turn_phase_team0 → maybe_free_speed_mode_sfx_bank
-
-Phase F — NEW PLAYER TURN (gate: game_event_flag == 0):
-  save_metadata_block++   // 全域回合計數
-  if (player_bgm != enemy_bgm): fade-out
-  animate_phase_banner_slide_in(0x50) + delay 0x96 + slide_out(0x50)
-  battle_anim_phase (0x51A83) = 0
-  clear_all_chars_acted_flag + composite_battle_frame
-  set_bgm_track_with_fade(per_chapter_player_turn_bgm[chapter], 0)
-  // 9-step "TURN N" 在 0xA0000 reveal: sprites 0x53..0x5B alloc_and_blit
-  //  iVar3≥7 時呼 render_decimal_number_to_buffer(0xA726B, 320, save_metadata_block, 0x2A, 3)
-  //  iVar3==8 時加 500ms 停留, 之後 cleanup_dialog_sprite_buffer
-  // 4-step (iVar3 = 2..5 然後跳 9) 同樣 reveal 到 large_game_state_buffer + 0x8088 (456 stride)
-  composite_battle_frame + delay 200ms
-  current_active_char_idx (0x53AE9) = 0
-  fire_chapter_turn_events_for_phase(2) + tick_status_effects(2)
-  battle_anim_phase = 1
-  pan_cursor_to_char(0) + clear_keyboard_buffer
-
-Early-exit: 任一 Phase C/D/E/F 之間若 game_event_flag (0x53ECC) != 0
-   tail-call `JMP 0x00010b46` (shared epilogue landing in fd2_load_save_and_init_engine)
-   → chapter event 中斷 turn cycle (例如劇情 cutscene 觸發、章末條件達成).
-
-Globals:
-  party_member_count (0x53BEB), runtime_char_array (0x53A45)
-  large_game_state_buffer (0x53A49) — 456-stride battle render buffer
-  save_metadata_block (0x53BEF) — turn counter
-  current_chapter_id (0x53C03)
-  per_chapter_player_turn_bgm @ 0x51E63, per_chapter_enemy_turn_bgm @ 0x51E81 (32B 表)
-  game_event_flag (0x53ECC) — chapter event 中斷旗
-  current_active_char_idx (0x53AE9)
-  battle_anim_phase (0x51A83) — 0 = banner anim / 1 = active turn
-  ui_and_anim_sprite_sheet (0x53A81), fdother_resource_buffer (0x53EEC)
-
-System=battle (turn cycle orchestration).
+Written to match the original's instructions:
+  - pause_ticks is written only at 0x1A31C and passed as the tick
+    count of the two waits after the recovery passes (0x1A3E7,
+    0x1A4B0); the original keeps it in a stack slot and pushes it
+    from there. any_resting is a byte in the next stack slot
+    (0x1A323, 0x1A39B, 0x1A3CE).
+  - The silhouette call adds the work-area offset as a pointer and
+    the blit after the loop as an integer, so the sum is computed
+    at each use (0x1A388, 0x1A3B1) instead of once before the loop.
+  - The "TURN n" loops reuse i as the step, pc to hold the saved
+    screen block (EBX, 0x1A65D, 0x1A6D0) and hp_current to hold the
+    row (EDI, 0x1A6A8-0x1A6E7), as the original does; separate
+    variables get other registers.
+  - The original's last instruction jumps to the epilogue shared
+    with a function in another file (0x1A7B8 -> 0x10B46); here the
+    function has its own.
 
 === 0001a7bd [PLATE]
 fd2_maybe_load_speed_mode_sfx_bank @ 0x1A7BD  (1 caller:
