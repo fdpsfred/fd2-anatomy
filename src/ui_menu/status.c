@@ -628,7 +628,7 @@ int fd2_inventory_selection_modal_dispatch(uint32 char_idx, uint32 gate_flag)
  * Sort/Equip return on their own so that they share the stat-recompute
  * tail and Drop falls through to the common return (0x1BFB7, 0x1BFCB).
  * ---------------------------------------------------------------- */
-int fd2_item_command_menu_dispatch(uint32 char_idx)
+int /* enum item_menu_result */ fd2_item_command_menu_dispatch(uint32 char_idx)
 {
     uint8 targets[52];
     int32 sprite_groups[MENU_SLOT_COUNT] = { 8, 9, 10, 11 };
