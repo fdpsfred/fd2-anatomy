@@ -1,8 +1,8 @@
 key	class	target	basis	judge	note	range
 I:0001a31c:1	plain_value	框架 −0x18（int32）區域變數的初始值 0	0001a31c	agent	這個槽之後不再被寫入，只在 0x1A3E7、0x1A4B0 以 PUSH [ESP] 讀出當 fd2_wait_n_bios_ticks 的 tick 數；是 0 的初始化字面	
-S:0001a31c:W	local_var	框架 −0x18（int32）：值固定為 0 的 tick 數，當 fd2_wait_n_bios_ticks 的參數	0001a315-0001a31c,0001a3e7,0001a4b0	agent	四個 PUSH 加 SUB ESP,8 後 [ESP] 為入口 −0x18；全函式只在這裡寫入 0，之後兩次以 PUSH dword ptr [ESP] 原樣傳給 fd2_wait_n_bios_ticks（等待 0 個 tick）；src/ 在這兩處直接寫字面 0，沒有對應變數	
+S:0001a31c:W	local_var	框架 −0x18（int32）：值固定為 0 的 tick 數，當 fd2_wait_n_bios_ticks 的參數	0001a315-0001a31c,0001a3e7,0001a4b0	agent	四個 PUSH 加 SUB ESP,8 後 [ESP] 為入口 −0x18；全函式只在這裡寫入 0，之後兩次以 PUSH dword ptr [ESP] 原樣傳給 fd2_wait_n_bios_ticks（等待 0 個 tick）；對應 src/ 的 pause_ticks	
 I:0001a323:1	flag_value	框架 −0x14（uint8）「有角色要休息回復」旗標的初始值 0（假）	0001a323	agent	迴圈中找到符合條件的角色時在 0x1A39B 設 1，0x1A3CE 依它決定是否播放音效；寫入布林旗標的假值	
-S:0001a323:W	local_var	框架 −0x14（uint8）：是否有角色要休息回復的布林旗標	0001a319,0001a323,0001a39b,0001a3ce	agent	SUB ESP,8 後 [ESP+4] 為入口 −0x14；先清 0，第一輪掃描對符合條件的角色畫剪影後設 1，掃描結束後非 0 才呼叫 fd2_play_sfx_with_handle；對應 src/ 的 any_to_heal	
+S:0001a323:W	local_var	框架 −0x14（uint8）：是否有角色要休息回復的布林旗標	0001a319,0001a323,0001a39b,0001a3ce	agent	SUB ESP,8 後 [ESP+4] 為入口 −0x14；先清 0，第一輪掃描對符合條件的角色畫剪影後設 1，掃描結束後非 0 才呼叫 fd2_play_sfx_with_handle；對應 src/ 的 any_resting	
 I:0001a328:0	plain_value	fd2_wait_n_bios_ticks 的第 1 個參數：等待 1 個 BIOS tick	0001a328,0001a32a	agent	PUSH 1 後呼叫，ADD ESP,4 清除	
 I:0001a341:1	stride_part	角色索引乘 `RUNTIME_CHAR_SIZE`（0x50）分解中的 SHL 2（×4）	0001a33f-0001a34e	agent	EBX=ESI，SHL 2 後加 ESI 得 ×5，再 SHL 4 成 ×0x50，加上 `data_fd2_battle_runtime_char_array_ptr` 得第 ESI 個 `runtime_char`	
 I:0001a346:1	stride_part	角色索引乘 `RUNTIME_CHAR_SIZE`（0x50）分解中的 SHL 4（×16）	0001a33f-0001a34e	agent	接在 SHL 2／ADD ESI 的 ×5 之後，合成 ×0x50 的元素大小	

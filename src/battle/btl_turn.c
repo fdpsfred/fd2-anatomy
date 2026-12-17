@@ -540,110 +540,157 @@ int fd2_collect_pending_death_drops(uint32 out_buffer)
 }
 
 /* ----------------------------------------------------------------
- * fd2_run_full_turn_cycle @ 0x1A30B (2 callers)
+ * fd2_run_full_turn_cycle @ 0x1A30B (2 callers, 3 call sites)
  *
- * END-OF-PLAYER-TURN -> NPC turn -> ENEMY turn -> NEW-PLAYER-TURN full
- * cycle. Triggered by fd2_check_all_player_acted_or_incapacitated and
- * fd2_field_command_menu_loop.
+ * Runs everything from the end of the player phase to the start of the
+ * next player turn: rest recovery, the NPC phase, the enemy phase and
+ * the new-turn banner. Called by
+ * fd2_check_all_player_acted_or_incapacitated (0x135C5) once every
+ * player unit has acted, and twice by fd2_field_command_menu_loop
+ * (0x17154, 0x17272) when the player ends the turn from the field menu.
  *
- *   Phase A  party auto-heal (player team only): mark pass paints a
- *            heal indicator (mode 2, color 0xFD) for every qualifying
- *            char, plays a heal chime if any; the apply pass raises
- *            hp_current by hp_max/5 (clamped to hp_max) and marks each
- *            healed char acted.
- *   Phase B  fire_chapter_turn_events_for_phase(1) + status tick(1).
- *   Phase C  NPC turn (gate: game_event_flag == 0).
- *   Phase D  ENEMY intro banner (gate).
- *   Phase E  ENEMY turn (gate).
- *   Phase F  NEW PLAYER TURN: bump turn counter, banner, 9-step + 4-step
- *            "TURN N" reveal, fire phase-2 events, re-arm cursor (gate).
+ * Rest recovery: every player unit that is alive, has not acted this
+ * turn, is neither poisoned nor paralysed and is below max HP recovers
+ * hp_max / 5, capped at hp_max, and is marked as acted. The test checks
+ * CHARFLAG_DEAD | CHARFLAG_ACTED (0x1A361, 0x1A42A), so a unit that
+ * acted does not rest. A first pass paints the resting units as a
+ * one-colour silhouette and plays COMMON_SFX_HEAL if there is any; the
+ * second pass applies the recovery and paints them normally again.
  *
- * Any inter-phase gate failing (game_event_flag != 0) tail-jumps to the
- * shared epilogue 0x10B46 (== plain return here).
+ * Then the phases run in order. data_fd2_battle_end_code is checked
+ * after each one and a non-zero value returns at once (the original
+ * jumps to the shared epilogue at 0x10B46 from 0x1A4E0, 0x1A4FC,
+ * 0x1A56D and 0x1A5A0):
+ *   - NPC phase: chapter turn events and status ticks for TEAM_NPC,
+ *     then fd2_npc_turn_phase_team1.
+ *   - Enemy phase: BGM stop when the enemy-turn track differs from the
+ *     player-turn track, enemy banner, acted flags cleared, chapter
+ *     events and status ticks for TEAM_ENEMY, enemy-turn BGM, then
+ *     fd2_enemy_turn_phase_team0.
+ *   - New player turn: turn counter + 1, BGM stop when the tracks
+ *     differ, player banner, acted flags cleared, player-turn BGM, the
+ *     "TURN n" animation, chapter events and status ticks for
+ *     TEAM_PLAYER, and the cursor back on character 0.
  *
- * Heal qualifier (both passes): team==2, (flags & 0x81)==0,
- * status_flags_block[4]==0, status_paralysis_flag==0, hp_current != hp_max.
+ * The "TURN n" animation has two parts. The first draws the 9 frames
+ * UI_SPRITE_TURN_BANNER_FIRST.. straight to the screen, with the turn
+ * number from frame 7 on, restoring the screen under each frame after
+ * its delay. The second draws the last frame and the number into the
+ * work area at 4 heights (step * step rows below row 0x54 for step 2,
+ * 3, 4 and 9; step 5 is turned into 9 at 0x1A760) and copies the
+ * battle view to the screen each time.
  *
- * NOTE (Ghidra EAX-tracking bug): in both reveal loops the decompiler
- * rendered fd2_cleanup_dialog_sprite_buffer's first arg as the sprite
- * index / destination buffer. The assembly (MOV EBX,EAX after each
- * fd2_alloc_and_blit_indexed_sprite_chunk, then PUSH EBX into the
- * cleanup call) shows the real first arg is the malloc'd save buffer
- * returned by fd2_alloc_and_blit_indexed_sprite_chunk. Encoded as such.
+ * Mode 2 of fd2_paint_char_sprite_at_world_with_mode takes the
+ * silhouette colour from the low byte of the stride (0x1C8 -> 0xC8);
+ * the last argument 0xFD (0x1A37B) is passed on to
+ * fd2_tile_blit_24x24_solid_color, which does not read it.
+ *
+ * Written to match the original's instructions:
+ *   - pause_ticks is written only at 0x1A31C and passed as the tick
+ *     count of the two waits after the recovery passes (0x1A3E7,
+ *     0x1A4B0); the original keeps it in a stack slot and pushes it
+ *     from there. any_resting is a byte in the next stack slot
+ *     (0x1A323, 0x1A39B, 0x1A3CE).
+ *   - The silhouette call adds the work-area offset as a pointer and
+ *     the blit after the loop as an integer, so the sum is computed
+ *     at each use (0x1A388, 0x1A3B1) instead of once before the loop.
+ *   - The "TURN n" loops reuse i as the step, pc to hold the saved
+ *     screen block (EBX, 0x1A65D, 0x1A6D0) and hp_current to hold the
+ *     row (EDI, 0x1A6A8-0x1A6E7), as the original does; separate
+ *     variables get other registers.
+ *   - The original's last instruction jumps to the epilogue shared
+ *     with a function in another file (0x1A7B8 -> 0x10B46); here the
+ *     function has its own.
  * ---------------------------------------------------------------- */
 void fd2_run_full_turn_cycle(void)
 {
+    int pause_ticks;
+    uint8 any_resting;
     int i;
     runtime_char *pc;
-    uint32 hp_max;
-    uint32 hp_after;
-    int any_to_heal;
-    int step;
-    uint32 sprite_idx;
-    uint32 save_buf;
-    uint32 reveal_buf;
+    int hp_current;
+    int hp_max;
 
-    any_to_heal = 0;
+    pause_ticks = 0;
+    any_resting = 0;
     fd2_wait_n_bios_ticks(1);
 
-    /* Phase A pass 1: paint heal indicator for qualifying chars. */
+    /* Rest recovery, pass 1: paint the resting units as silhouettes. */
     for (i = 0; i < (int)data_fd2_battle_runtime_char_count; i++) {
         pc = &data_fd2_battle_runtime_char_array_ptr[i];
-        hp_max = (uint32)pc->hp_max;
-        if (pc->team == TEAM_PLAYER &&
-            (pc->flags & (CHARFLAG_DEAD | CHARFLAG_ACTED)) == 0 &&
-            pc->status_turns[STATUS_POISON] == 0 &&
-            pc->status_turns[STATUS_PARALYSIS] == 0 &&
-            (uint32)pc->hp_current != hp_max) {
-            fd2_paint_char_sprite_at_world_with_mode(
-                (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
-                WORK_AREA_PITCH, (uint32)i, CHAR_SPRITE_PAINT_SILHOUETTE, 0xFD);
-            any_to_heal = 1;
+        hp_current = pc->hp_current;
+        hp_max = pc->hp_max;
+        if (pc->team != TEAM_PLAYER) {
+            continue;
         }
+        if (pc->flags & ((int)CHARFLAG_DEAD | (int)CHARFLAG_ACTED)) {
+            continue;
+        }
+        if (pc->status_turns[STATUS_POISON] != 0) {
+            continue;
+        }
+        if (pc->status_turns[STATUS_PARALYSIS] != 0) {
+            continue;
+        }
+        if (hp_current == hp_max) {
+            continue;
+        }
+        fd2_paint_char_sprite_at_world_with_mode(
+            (uint32)(data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET),
+            WORK_AREA_PITCH, (uint32)i, CHAR_SPRITE_PAINT_SILHOUETTE, 0xFD);
+        any_resting = 1;
     }
     fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
                        (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
                        WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
-    if (any_to_heal) {
+    if (any_resting) {
         fd2_play_sfx_with_handle(
             (uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_HEAL, 1);
     }
-    fd2_wait_n_bios_ticks(0);
+    fd2_wait_n_bios_ticks((uint32)pause_ticks);
 
-    /* Phase A pass 2: apply hp_max/5 heal (clamped), mark acted. */
+    /* Rest recovery, pass 2: recover HP and paint them normally. */
     for (i = 0; i < (int)data_fd2_battle_runtime_char_count; i++) {
         pc = &data_fd2_battle_runtime_char_array_ptr[i];
-        hp_max = (uint32)pc->hp_max;
-        if (pc->team == TEAM_PLAYER &&
-            (pc->flags & (CHARFLAG_DEAD | CHARFLAG_ACTED)) == 0 &&
-            pc->status_turns[STATUS_POISON] == 0 &&
-            pc->status_turns[STATUS_PARALYSIS] == 0 &&
-            (uint32)pc->hp_current != hp_max) {
-            hp_after = (uint32)pc->hp_current + hp_max / 5;
-            if (hp_max < hp_after) {
-                hp_after = hp_max;
-            }
-            pc->hp_current = (uint16)hp_after;
-            fd2_paint_char_sprite_at_world_with_mode(
-                (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
-                WORK_AREA_PITCH, (uint32)i, CHAR_SPRITE_PAINT_NORMAL, 0);
-            fd2_mark_char_acted_this_turn((uint32)i);
+        hp_current = pc->hp_current;
+        hp_max = pc->hp_max;
+        if (pc->team != TEAM_PLAYER) {
+            continue;
         }
+        if (pc->flags & ((int)CHARFLAG_DEAD | (int)CHARFLAG_ACTED)) {
+            continue;
+        }
+        if (pc->status_turns[STATUS_POISON] != 0) {
+            continue;
+        }
+        if (pc->status_turns[STATUS_PARALYSIS] != 0) {
+            continue;
+        }
+        if (hp_current == hp_max) {
+            continue;
+        }
+        hp_current += hp_max / 5;
+        if (hp_current > hp_max) {
+            hp_current = hp_max;
+        }
+        pc->hp_current = (uint16)hp_current;
+        fd2_paint_char_sprite_at_world_with_mode(
+            (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
+            WORK_AREA_PITCH, (uint32)i, CHAR_SPRITE_PAINT_NORMAL, 0);
+        fd2_mark_char_acted_this_turn((uint32)i);
     }
     fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
                        (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
                        WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
-    fd2_wait_n_bios_ticks(0);
+    fd2_wait_n_bios_ticks((uint32)pause_ticks);
     fd2_composite_battle_frame(0);
 
-    /* Phase B: end-of-player-turn chapter events + status tick. */
+    /* NPC phase. */
     fd2_fire_chapter_turn_events_for_phase(TEAM_NPC);
     fd2_tick_status_effects_and_show_messages(TEAM_NPC);
     if (data_fd2_battle_end_code != 0) {
         return;
     }
-
-    /* Phase C: NPC (team 1) turn. */
     fd2_maybe_load_speed_mode_sfx_bank();
     fd2_npc_turn_phase_team1();
     fd2_maybe_free_speed_mode_sfx_bank();
@@ -651,11 +698,9 @@ void fd2_run_full_turn_cycle(void)
         return;
     }
 
-    /* Phase D: ENEMY intro banner. */
-    if (data_fd2_audio_per_chapter_player_turn_bgm_track
-            [data_fd2_chapter_current_chapter_id] !=
-        data_fd2_audio_per_chapter_enemy_turn_bgm_track
-            [data_fd2_chapter_current_chapter_id]) {
+    /* Enemy phase. */
+    if (data_fd2_audio_per_chapter_player_turn_bgm_track[data_fd2_chapter_current_chapter_id] !=
+        data_fd2_audio_per_chapter_enemy_turn_bgm_track[data_fd2_chapter_current_chapter_id]) {
         fd2_set_bgm_track_with_fade(BGM_TRACK_STOP, 0);
     }
     fd2_animate_phase_banner_slide_in(UI_SPRITE_PHASE_BANNER_ENEMY);
@@ -668,11 +713,9 @@ void fd2_run_full_turn_cycle(void)
     if (data_fd2_battle_end_code != 0) {
         return;
     }
-
-    /* Phase E: ENEMY (team 0) turn. */
     fd2_set_bgm_track_with_fade(
-        (uint32)data_fd2_audio_per_chapter_enemy_turn_bgm_track
-            [data_fd2_chapter_current_chapter_id], BGM_LOOP_FOREVER);
+        (uint32)data_fd2_audio_per_chapter_enemy_turn_bgm_track[data_fd2_chapter_current_chapter_id],
+        BGM_LOOP_FOREVER);
     fd2_maybe_load_speed_mode_sfx_bank();
     fd2_enemy_turn_phase_team0();
     fd2_maybe_free_speed_mode_sfx_bank();
@@ -680,12 +723,10 @@ void fd2_run_full_turn_cycle(void)
         return;
     }
 
-    /* Phase F: NEW PLAYER TURN. */
+    /* New player turn. */
     data_fd2_battle_turn_counter = data_fd2_battle_turn_counter + 1;
-    if (data_fd2_audio_per_chapter_player_turn_bgm_track
-            [data_fd2_chapter_current_chapter_id] !=
-        data_fd2_audio_per_chapter_enemy_turn_bgm_track
-            [data_fd2_chapter_current_chapter_id]) {
+    if (data_fd2_audio_per_chapter_player_turn_bgm_track[data_fd2_chapter_current_chapter_id] !=
+        data_fd2_audio_per_chapter_enemy_turn_bgm_track[data_fd2_chapter_current_chapter_id]) {
         fd2_set_bgm_track_with_fade(BGM_TRACK_STOP, 0);
     }
     fd2_animate_phase_banner_slide_in(UI_SPRITE_PHASE_BANNER_PLAYER);
@@ -695,46 +736,51 @@ void fd2_run_full_turn_cycle(void)
     fd2_clear_all_chars_acted_flag();
     fd2_composite_battle_frame(0);
     fd2_set_bgm_track_with_fade(
-        (uint32)data_fd2_audio_per_chapter_player_turn_bgm_track
-            [data_fd2_chapter_current_chapter_id], BGM_LOOP_FOREVER);
+        (uint32)data_fd2_audio_per_chapter_player_turn_bgm_track[data_fd2_chapter_current_chapter_id],
+        BGM_LOOP_FOREVER);
 
-    /* 9-step "TURN N" reveal into the 0xA0000 VGA aperture. The
-     * cleanup at the head of each iteration releases the save buffer
-     * allocated in the same pass (held in save_buf across the body). */
-    for (step = 0; step < 9; step++) {
-        sprite_idx = (uint32)(step + UI_SPRITE_TURN_BANNER_FIRST);
-        save_buf = fd2_alloc_and_blit_indexed_sprite_chunk(
+    /* "TURN n", part 1: 9 frames on the screen. pc holds the saved
+     * screen block here (see the header). */
+    for (i = 0; i < 9; i++) {
+        pc = (runtime_char *)fd2_alloc_and_blit_indexed_sprite_chunk(
             data_fd2_ui_anim_sprite_sheet_ptr, SCREEN_BASE, SCREEN_PITCH,
-            0x78, 0x54, sprite_idx);
-        if (step > 6) {
+            0x78, 0x54, (uint32)(i + UI_SPRITE_TURN_BANNER_FIRST));
+        if (i > 6) {
             fd2_render_decimal_number_to_buffer(
-                PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 171, 91), SCREEN_PITCH, data_fd2_battle_turn_counter, UI_SPRITE_DIGITS_GREEN, 3);
+                PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 171, 91), SCREEN_PITCH,
+                data_fd2_battle_turn_counter, UI_SPRITE_DIGITS_GREEN, 3);
         }
         delay(0x46);
-        if (step == 8) {
+        if (i == 8) {
             delay(500);
         }
-        fd2_cleanup_dialog_sprite_buffer((saved_screen_block_header *)save_buf, SCREEN_BASE, SCREEN_PITCH);
+        fd2_cleanup_dialog_sprite_buffer((saved_screen_block_header *)pc,
+                                         SCREEN_BASE, SCREEN_PITCH);
     }
 
-    /* 4-step zoom reveal (step = 2,3,4 then jumps to 9) into the
-     * large_game_state_buffer + 0x8088 surface (stride 0x1C8). */
-    for (step = 2; step < 6; step++) {
-        if (step == 5) {
-            step = 9;
+    /* "TURN n", part 2: 4 steps in the work area. pc holds the saved
+     * block and hp_current the row (see the header). */
+    for (i = 2; i < 6; i++) {
+        if (i == 5) {
+            i = 9;
         }
-        reveal_buf = (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET;
-        save_buf = fd2_alloc_and_blit_indexed_sprite_chunk(
-            data_fd2_ui_anim_sprite_sheet_ptr, reveal_buf, WORK_AREA_PITCH,
-            0x74, (uint32)(step * step + 0x54), UI_SPRITE_TURN_BANNER_LAST);
+        hp_current = i * i;
+        pc = (runtime_char *)fd2_alloc_and_blit_indexed_sprite_chunk(
+            data_fd2_ui_anim_sprite_sheet_ptr,
+            (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH,
+            0x74, (uint32)(hp_current + 0x54), UI_SPRITE_TURN_BANNER_LAST);
+        hp_current += 0x5A;
         fd2_render_decimal_number_to_buffer(
-            (uint32)data_fd2_graphics_work_area_ptr + (WORK_AREA_VIEW_OFFSET + 0xA7) +
-                (uint32)(step * step + 0x5A) * WORK_AREA_PITCH,
+            (uint32)(hp_current * WORK_AREA_PITCH) +
+                ((uint32)data_fd2_graphics_work_area_ptr + (WORK_AREA_VIEW_OFFSET + 0xA7)),
             WORK_AREA_PITCH, data_fd2_battle_turn_counter, UI_SPRITE_DIGITS_GREEN, 3);
-        fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH, reveal_buf,
+        fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
+                           (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
                            WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
         fd2_wait_n_bios_ticks(1);
-        fd2_cleanup_dialog_sprite_buffer((saved_screen_block_header *)save_buf, reveal_buf, WORK_AREA_PITCH);
+        fd2_cleanup_dialog_sprite_buffer((saved_screen_block_header *)pc,
+                                         (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
+                                         WORK_AREA_PITCH);
     }
 
     fd2_composite_battle_frame(0);
