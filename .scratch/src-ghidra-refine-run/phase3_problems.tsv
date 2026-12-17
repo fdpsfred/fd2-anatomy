@@ -59,3 +59,4 @@ n	status	found	fix	revisit	text
 58	fixed	fd2_scatter_sprite_around_origin_with_random_offset	130ae7b212bbeaa1b53eede951289dd5aef98af7	fd2_scatter_sprite_around_origin_with_random_offset	src/spell/spellcin.c 中 fd2_scatter_sprite_around_origin_with_random_offset 的標頭把第四個 IDIV 的位址寫成 0x21EA0，原版是 0x21E9F（0x21E9F idiv ebx）；Ghidra 的 plate 與 phase3_revisit_verified.tsv 第 15 行是同一句。該單位重看：改正標頭（plate 由對齊佇列跟著改）。
 59	open	編排者			合併一個單位時改到已對齊單位的函式標頭（引用的名稱改了、呼叫點的數目變了），Ghidra 的 plate 沒有跟著更新：finish 只比自己的成員。第 36 張結案時以整份 ghidra_align.py 比對找到 13 個函式。修正：ghidra_sync.py 的 apply、finish 以試跑找出這種函式，一併寫入或拒絕。
 60	open	編排者			殘留提醒（phase3_reminders.tsv）只寫進改寫者的工作包，而改寫者不改 Ghidra、對齊者的步驟沒有提到它，也沒有工具檢查：第 36 張的 42 列有 13 列、已對齊的 fd2_load_save_and_init_engine 單位有 7 列沒有處理。修正：apply 列出成員的殘留提醒，對齊者逐則處理；漏掉的已補做（322241a7）。
+61	open	編排者			ghidra_sync.py 的試跑回滾與 Ghidra 自動分析的 transaction 疊在一起時，回滾要到分析結束才生效，接著的 apply 看到試跑寫入的內容而不寫任何東西（重現 3 次中 1 次；結束碼 1，沒有誤存）。修正：送出腳本前與試跑後等分析閒置，同一個重現連跑 12 次正確。
