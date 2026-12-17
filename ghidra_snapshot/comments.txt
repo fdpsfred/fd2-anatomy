@@ -8983,16 +8983,48 @@ slot is then re-initialised with the sample's address and length, the
 loop count is set and playback starts.
 
 === 00025bf4 [PLATE]
-main @ 0x25BF4 -- the game's C entry point (the original source's `void main(void)`).
+main @ 0x25BF4  (1 caller: __CMain @ 0x45D4B)
 
-SPECIAL CASE (rebuild naming): the Watcom CRT startup calls main(), so this entry
-MUST be named exactly `main`. It is the one game function exempt from the project's
-`fd2_` prefix convention (every other game-logic function is named fd2_*); the
-Ghidra/src name had followed that convention as fd2_main, but the CRT entry contract
-requires `main`, so it is restored to `main` here for the src-only FD2.EXE link.
-Separately, the TEST build also defines main() in tests/testmain.c (the test runner),
-so genbuild compiles src/life/main.c there with -Dmain=fd2_main to avoid a
-duplicate-main link error; fd2.exe compiles it as `main`.
+FD2 game entry point. __CMain pushes argc and argv (0x45D80,
+0x45D86) and passes the EAX left at return to exit as the DOS exit
+code (0x45D94). The body reads neither argument and sets no return
+value: EAX at return is whatever the final int386 (text mode) left
+there, in the original and in this build alike, so main is declared
+void main(void). The original ends with a JMP into the epilogue at
+0x16F04 that it shares with another function; this build has its own
+ADD ESP / POP / RET epilogue, which does not change EAX.
+
+NAMING (rebuild special case): this is literally `main`, the C entry
+point the Watcom CRT startup calls, and the one game function exempt
+from the `fd2_` prefix. Because the TEST build also links the test
+runner's own main() (tests/testmain.c), genbuild compiles only this
+file with -Dmain=fd2_main there; fd2.exe compiles it as `main`.
+
+One-time setup: AIL startup, the MIDI driver with one sequence
+handle and the digital driver with two sample handles (each driver's
+available flag is set only when it installs), the seven FDOTHER.DAT
+resources and the FDTXT.DAT text bank, three work buffers (tile event
+consumed flags, graphics work area, shared party roster), VGA mode
+13h through INT 10h, the ambient palette animation tick latch from
+the BIOS tick word, and an RNG warm-up of rand() % 0x100 calls to
+fd2_advance_rng_state.
+
+Outer loop: play the title BGM and run fd2_main_menu_dispatcher.
+MAIN_MENU_PLAY runs the play loop; MAIN_MENU_BACK shows the title
+menu again; MAIN_MENU_QUIT leaves.
+
+Play loop: run fd2_game_main_loop, then act on
+data_fd2_battle_end_code:
+  BATTLE_END_DEFEAT: play the game over sequence and go back to the
+    title menu (PLAY_LOOP_TO_TITLE).
+  BATTLE_END_VICTORY: stop the BGM with a fade, run the chapter's end
+    handler, then fd2_chapter_transition_menu. When that returns 0
+    run the next chapter's init handler, start its player-turn BGM
+    and stay in the play loop; a nonzero result (the town menu ended
+    the game) leaves the play loop and the program.
+Both clear data_fd2_ui_play_active_flag while they run and the battle
+end code afterwards. fd2_game_main_loop's PLAY_LOOP_QUIT leaves the
+program. On leaving: AIL shutdown and back to text mode 3.
 
 === 00025ebb [PLATE]
 fd2_main_menu_dispatcher @ 0x25EBB

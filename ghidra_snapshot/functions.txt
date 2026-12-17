@@ -2049,15 +2049,12 @@
     var HASH:5fca6edf70:4 | /uint | addr_offset
     var Stack[-0x8]:4 | /undefined4 | sample_addr
     var Stack[-0xc]:4 | /undefined4 | sample_len
-00025bf4 | 0x2c7 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl main(uint param_1, uint param_2)
-    var EAX:4 | /uint | sfx_handle_2_int
-    var EAX:4 | /uint | tmp_alloc_or_resource
-    var EAX:4 | /uint | hw_probe_result
-    var EAX:4 | /uint | menu_result
-    var EAX:4 | /uint | game_loop_result
-    var EAX:4 | /uint | exit_inner_loop
-    var EDI:4 | /uint | exit_outer_loop
-    var ESI:4 | /uint | calibration_iter
+00025bf4 | 0x2c7 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl main(void)
+    var EAX:4 | /undefined4 | rand_value
+    var EAX:4 | /int | play_result
+    var EAX:4 | /int | play_result_b
+    var EDI:4 | /int | menu_result
+    var ESI:4 | /int | calibration_iter
 00025ebb | 0x297 | __cdecl | USER_DEFINED | 0x0 | - | - | main_menu_result __cdecl fd2_main_menu_dispatcher(void)
     var EAX:4 | /int | menu_choice
     var EAX:4 | /byte * | pBuf
