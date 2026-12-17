@@ -582,233 +582,219 @@ int fd2_inventory_selection_modal_dispatch(uint32 char_idx, uint32 gate_flag)
 }
 
 /* ----------------------------------------------------------------
- * fd2_item_command_menu_dispatch @ 0x1BBDC  (1 caller:
- *                                  fd2_player_inline_action_menu_dispatch)
+ * fd2_item_command_menu_dispatch @ 0x1BBDC
  *
- * 4-way item command popup (Use / Give / Sort-Equip / Drop) opened when
- * the player picks "Item" in the inline action submenu during their turn.
+ * The item command menu of battle unit char_idx, opened from the "Item"
+ * entry of the action menu (fd2_player_inline_action_menu_dispatch, the
+ * only caller). Returns an enum item_menu_result.
  *
- * Setup: copy the 4-int options template @ 0x51F05 ({8,9,10,11}) into
- * menu_options and the 4-int state template @ 0x53F32 ({0,0,0,0}) into
- * menu_state. If the character has no usable inventory slots, return -1
- * (do not open the menu). Pre-disable "Give" (menu_state[1]=1) when there
- * is no adjacent ally tile (fd2_compute_aoe_targets cursor, range 1, kind 3
- * == 0). Render the menu and loop settings-menu input until non-zero; close
- * it, recomposite, and snapshot the cursor world position (target_x/y).
+ * With no item in the inventory the menu is not opened and the result is
+ * ITEM_MENU_CANCELLED. Otherwise the four-way menu is shown with sprite
+ * groups 8..11 on the four slots: up Use, left Give, right Sort/Equip,
+ * down Drop. Give is disabled when no unit of the player's team stands on
+ * the four tiles next to the cursor. Esc in the menu returns
+ * ITEM_MENU_CANCELLED. The cursor position is kept as the tile the cursor
+ * pans back to after a Give.
  *
- * On menu cancel (input_result == -1): return -1.
+ * Use: the item is picked among the usable ones. Its use effect
+ * (item_effect) gives the target pick: the cursor overlay of its area, the
+ * candidates within its cast range on its target side (a teleport effect
+ * leaves out the user's own tile), then the units in its area around the
+ * chosen tile. A teleport effect (the Teleport Staff) needs the user to be
+ * Sylpha (CHAR_SYLPHA) with mp_max at least TELEPORT_STAFF_MIN_MP_MAX,
+ * and then a destination tile; the destination is stored for the effect
+ * and the cursor pans back to the user. When a target was chosen the
+ * effect is applied, the user's action is over and the result is
+ * ITEM_MENU_USED; otherwise the cursor pans back to the user and the
+ * item pick starts again. Esc in the item pick returns ITEM_MENU_RETRY.
  *
- * Dispatch on data_fd2_ui_menu_cursor_idx:
- *   0 = USE (loops until commit or modal cancel):
- *       Pick a usable inventory slot (modal gate=1). On commit, look up the
- *       item entry; battle_anim_phase = item->area+2; compute the AoE target
- *       set (range=item->cast_range, is_spell = item->use_effect==0x17,
- *       kind=item->player_target_side) and wait for a target
- *       (mode=item->player_target_side). battle_anim_phase=1; compute the
- *       apply AoE (range=item->area, kind=item->player_target_side) into
- *       final_aoe.
- *       If the item is a spellbook (item->use_effect==0x17): require the caster to
- *       be job_id 0x18 (Magician) with mp_max >= 0x14, else target=-1; on
- *       success wait again (mode 6), then stash the cursor as the teleport
- *       destination and pan to the caster (anim_phase 0->1). If target!=-1:
- *       apply the use effect, mark the caster acted, return 1. Otherwise pan
- *       back (anim_phase 0->1) and re-prompt. Modal cancel returns 0.
- *   1 = GIVE: pick a slot (gate=0). Compute adjacent-ally AoE into a 100-byte
- *       malloc buffer, wait (mode 3) for the recipient, find the char under
- *       the cursor, pan back to the origin tile, free the buffer. If a target
- *       was chosen, add this slot's item to the recipient; if the recipient
- *       is full (-1) open their inventory modal to pick a slot to swap (remove
- *       recipient slot + add my item + remove my slot + add the swapped item),
- *       else just remove my slot. Set player_action_result_code = 1.
- *       Always recalc combat stats, return 0.
- *   2 = SORT/EQUIP: fd2_equip_unequip_inventory_menu, return 0.
- *   3 = DROP: pick a slot (gate=0); if confirmed remove it. Recalc, return 0.
+ * Give: the item is picked, then a unit of the player's team next to the
+ * user. If the recipient has a free slot the item moves there; if not, an
+ * item of the recipient is picked and the two items are exchanged. A
+ * completed give sets
+ * data_fd2_battle_player_action_result_code. Sort/Equip opens
+ * fd2_equip_unequip_inventory_menu. Drop removes the picked item. Give and
+ * Drop recompute the user's combat stats even when nothing was picked;
+ * all three return ITEM_MENU_RETRY.
  *
- * Returns an enum item_menu_result: ITEM_MENU_USED (turn used), ITEM_MENU_RETRY
- * (the caller opens this menu again), ITEM_MENU_CANCELLED (no items, or Esc).
- *
- * int __cdecl (Ghidra types the return undefined4; the sole caller consumes
- * it as int -1/0/1) with the __CHK(0x94) stack-probe prologue (compiler-
- * injected, omitted under -s). EBX/ESI/EDI/EBP are callee-saved; EBP holds
- * char_idx, ESI/EDI are scratch. EAX-bug notes: every CALL whose EAX is
- * reused below is a genuine return value verified against the disassembly —
- * the modal commit flag (MOV EDI,EAX), the item entry pointer (MOV ESI,EAX),
- * fd2_compute_aoe_targets' count passed straight into the target-input call,
- * the target result (MOV EDI,EAX), the give recipient index (MOV ESI,EAX),
- * the add-item result (CMP EAX,-1), and the swapped item id (MOV EBX,EAX).
+ * The two local arrays are copied whole from their initial values at
+ * 0x51F05 and 0x53F32 (REP MOVSD, 0x1BBF1-0x1BC0F). The teleport test
+ * is kept in a uint8 before the candidate search, as in the original
+ * (SETE DL at 0x1BD21, widened at 0x1BD29); passed straight as an
+ * argument the comparison makes the compiler give the function an EBP
+ * frame. The candidate counts are kept in a variable: the original
+ * finds them before pushing any argument of the target pick
+ * (0x1BD43-0x1BD4E, 0x1BECF-0x1BED8). Give and
+ * Sort/Equip return on their own so that they share the stat-recompute
+ * tail and Drop falls through to the common return (0x1BFB7, 0x1BFCB).
  * ---------------------------------------------------------------- */
 int fd2_item_command_menu_dispatch(uint32 char_idx)
 {
-    int32 menu_options[4];
-    int32 menu_state[MENU_SLOT_COUNT];
-    uint8 target_buf[52];
-    runtime_char *rc;
-    const item_effect *item_entry;
-    uint8 item_id;
-    uint8 swapped_item_id;
-    uint32 saved_my_slot;
-    int32 target_x;
-    int32 target_y;
-    uint32 final_aoe;
-    uint32 give_buf;
-    int target_char_idx;
-    int input_result;
-    int modal_committed;
+    uint8 targets[52];
+    int32 sprite_groups[MENU_SLOT_COUNT] = { 8, 9, 10, 11 };
+    int32 slot_disabled[MENU_SLOT_COUNT] = { 0, 0, 0, 0 };
+    int give_result;
+    uint32 giver_slot;
+    int32 menu_x;
+    int32 menu_y;
+    uint32 n_affected;
+    const item_effect *item;
+    runtime_char *user;
+    uint8 *candidates;
+    int recipient_idx;
+    int item_id;
+    int swapped_item_id;
+    int adjacent_allies;
+    uint8 exclude_center;
+    int n_in_range;
+    int menu_result;
+    int retry;
     int target_result;
-    int give_target_result;
-    int add_result;
-
-    menu_options[0] = data_fd2_ui_item_command_menu_template[0];
-    menu_options[1] = data_fd2_ui_item_command_menu_template[1];
-    menu_options[2] = data_fd2_ui_item_command_menu_template[2];
-    menu_options[3] = data_fd2_ui_item_command_menu_template[3];
-
-    menu_state[0] = data_fd2_ui_item_command_menu_state_template[0];
-    menu_state[1] = data_fd2_ui_item_command_menu_state_template[1];
-    menu_state[2] = data_fd2_ui_item_command_menu_state_template[2];
-    menu_state[3] = data_fd2_ui_item_command_menu_state_template[3];
 
     if (fd2_count_occupied_inventory_slots(char_idx) == 0) {
         return ITEM_MENU_CANCELLED;
     }
 
-    if (fd2_compute_aoe_targets(data_fd2_battle_cursor_world_x,
-            data_fd2_battle_cursor_world_y, 0, 1, 1, TEAM_FILTER_PLAYER) == 0) {
-        menu_state[1] = 1;
-    }
+    adjacent_allies = fd2_compute_aoe_targets(data_fd2_battle_cursor_world_x,
+        data_fd2_battle_cursor_world_y, 0, 1, 1, TEAM_FILTER_PLAYER);
     fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
+    if (adjacent_allies == 0) {
+        slot_disabled[MENU_SLOT_LEFT] = 1;
+    }
 
-    fd2_select_first_enabled_menu_slot(menu_state);
-    fd2_open_settings_dialog_with_slide(menu_options, menu_state);
+    fd2_select_first_enabled_menu_slot(slot_disabled);
+    fd2_open_settings_dialog_with_slide(sprite_groups, slot_disabled);
     do {
-        input_result = fd2_settings_menu_input_step(menu_options, menu_state);
-    } while (input_result == MENU_SELECT_PENDING);
-    fd2_close_settings_dialog_with_slide(menu_options, menu_state);
+        menu_result = fd2_settings_menu_input_step(sprite_groups, slot_disabled);
+    } while (menu_result == MENU_SELECT_PENDING);
+    fd2_close_settings_dialog_with_slide(sprite_groups, slot_disabled);
     fd2_composite_battle_frame(0);
 
-    target_y = (int32)data_fd2_battle_cursor_world_y;
-    target_x = (int32)data_fd2_battle_cursor_world_x;
-    if (input_result == MENU_SELECT_CANCELLED) {
-        return ITEM_MENU_CANCELLED;
+    menu_x = (int32)data_fd2_battle_cursor_world_x;
+    menu_y = (int32)data_fd2_battle_cursor_world_y;
+    if (menu_result == MENU_SELECT_CANCELLED) {
+        return menu_result;
     }
 
     if (data_fd2_ui_menu_cursor_idx == MENU_SLOT_UP) {
         do {
-            modal_committed =
-                fd2_inventory_selection_modal_dispatch(char_idx, 1);
-            if (modal_committed == 0) {
-                return ITEM_MENU_RETRY;
-            }
-
-            item_id = fd2_get_inventory_slot_item_id(char_idx,
-                data_fd2_ui_menu_cursor_idx);
-            item_entry = fd2_get_item_effect_entry((int)item_id);
-            data_fd2_battle_cursor_overlay_mode = (uint32)item_entry->area + CURSOR_OVERLAY_AREA_0;
-            target_result = fd2_wait_for_action_target_input(
-                (int)item_entry->player_target_side,
-                (uint32)fd2_compute_aoe_targets(
+            retry = fd2_inventory_selection_modal_dispatch(char_idx, 1);
+            if (retry != 0) {
+                item = fd2_get_item_effect_entry(fd2_get_inventory_slot_item_id(
+                    char_idx, data_fd2_ui_menu_cursor_idx));
+                data_fd2_battle_cursor_overlay_mode =
+                    (uint32)item->area + CURSOR_OVERLAY_AREA_0;
+                exclude_center = item->use_effect == USE_EFFECT_TELEPORT;
+                n_in_range = fd2_compute_aoe_targets(
                     data_fd2_battle_cursor_world_x,
-                    data_fd2_battle_cursor_world_y, (uint32)target_buf,
-                    (uint32)item_entry->cast_range,
-                    (uint32)(item_entry->use_effect == USE_EFFECT_TELEPORT),
-                    (uint32)item_entry->player_target_side),
-                target_buf);
-            fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
+                    data_fd2_battle_cursor_world_y, (uint32)targets,
+                    (uint32)item->cast_range,
+                    (uint32)exclude_center,
+                    (uint32)item->player_target_side);
+                target_result = fd2_wait_for_action_target_input(
+                    (int)item->player_target_side, (uint32)n_in_range, targets);
+                fd2_battle_reset_tile_transient_state(
+                    (uint32)data_fd2_battle_tile_map_ptr);
 
-            data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
-            final_aoe = (uint32)fd2_compute_aoe_targets(
-                data_fd2_battle_cursor_world_x,
-                data_fd2_battle_cursor_world_y, (uint32)target_buf,
-                (uint32)item_entry->area, 0, (uint32)item_entry->player_target_side);
-            fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
+                data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
+                n_affected = (uint32)fd2_compute_aoe_targets(
+                    data_fd2_battle_cursor_world_x,
+                    data_fd2_battle_cursor_world_y, (uint32)targets,
+                    (uint32)item->area, 0, (uint32)item->player_target_side);
+                fd2_battle_reset_tile_transient_state(
+                    (uint32)data_fd2_battle_tile_map_ptr);
 
-            if (item_entry->use_effect == USE_EFFECT_TELEPORT) {
-                rc = data_fd2_battle_runtime_char_array_ptr;
-                if (rc[char_idx].char_id != CHAR_SYLPHA
-                    || rc[char_idx].mp_max < (int)TELEPORT_STAFF_MIN_MP_MAX) {
-                    target_result = TARGET_RESULT_CANCELLED;
+                if (item->use_effect == USE_EFFECT_TELEPORT) {
+                    user = &data_fd2_battle_runtime_char_array_ptr[char_idx];
+                    if (user->char_id != CHAR_SYLPHA
+                        || user->mp_max < (int)TELEPORT_STAFF_MIN_MP_MAX) {
+                        target_result = TARGET_RESULT_CANCELLED;
+                    }
+                    if (target_result != TARGET_RESULT_CANCELLED) {
+                        target_result = fd2_wait_for_action_target_input(
+                            TARGET_SELECT_TELEPORT_DEST, (uint32)targets[0],
+                            (uint8 *)0);
+                    }
+                    if (target_result != TARGET_RESULT_CANCELLED) {
+                        data_fd2_battle_teleport_dest_world_x =
+                            data_fd2_battle_cursor_world_x;
+                        data_fd2_battle_teleport_dest_world_y =
+                            data_fd2_battle_cursor_world_y;
+                        data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
+                        fd2_pan_cursor_to_char(char_idx);
+                        data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
+                    }
                 }
+
                 if (target_result != TARGET_RESULT_CANCELLED) {
-                    target_result = fd2_wait_for_action_target_input(
-                        TARGET_SELECT_TELEPORT_DEST, (uint32)target_buf[0], (uint8 *)0);
+                    fd2_apply_use_effect_dispatch(char_idx,
+                        data_fd2_ui_menu_cursor_idx, n_affected,
+                        (uint32)targets);
+                    fd2_mark_char_acted_this_turn(char_idx);
+                    return ITEM_MENU_USED;
                 }
-                if (target_result != TARGET_RESULT_CANCELLED) {
-                    data_fd2_battle_teleport_dest_world_x =
-                        data_fd2_battle_cursor_world_x;
-                    data_fd2_battle_teleport_dest_world_y =
-                        data_fd2_battle_cursor_world_y;
-                    data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
-                    fd2_pan_cursor_to_char(char_idx);
-                    data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
-                }
-            }
 
-            if (target_result != TARGET_RESULT_CANCELLED) {
-                fd2_apply_use_effect_dispatch(char_idx,
-                    data_fd2_ui_menu_cursor_idx, final_aoe,
-                    (uint32)target_buf);
-                fd2_mark_char_acted_this_turn(char_idx);
-                return ITEM_MENU_USED;
+                data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
+                fd2_pan_cursor_to_char(char_idx);
+                data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
+                retry = 1;
             }
-
-            data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
-            fd2_pan_cursor_to_char(char_idx);
-            data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
-        } while (1);
+        } while (retry == 1);
+        return ITEM_MENU_RETRY;
     }
-
-    if (data_fd2_ui_menu_cursor_idx != MENU_SLOT_LEFT) {
-        if (data_fd2_ui_menu_cursor_idx == MENU_SLOT_RIGHT) {
-            fd2_equip_unequip_inventory_menu(char_idx);
-            return ITEM_MENU_RETRY;
-        }
+    else if (data_fd2_ui_menu_cursor_idx == MENU_SLOT_LEFT) {
         if (fd2_inventory_selection_modal_dispatch(char_idx, 0) != 0) {
-            fd2_remove_inventory_slot_at(char_idx,
-                data_fd2_ui_menu_cursor_idx);
+            candidates = (uint8 *)malloc(TARGET_CANDIDATE_BUFFER_SIZE);
+            n_in_range = fd2_compute_aoe_targets(data_fd2_battle_cursor_world_x,
+                data_fd2_battle_cursor_world_y, (uint32)candidates, 1, 1,
+                TEAM_FILTER_PLAYER);
+            give_result = fd2_wait_for_action_target_input(TEAM_FILTER_PLAYER,
+                (uint32)n_in_range, candidates);
+            recipient_idx = fd2_find_char_at_cursor_pos();
+            fd2_battle_reset_tile_transient_state(
+                (uint32)data_fd2_battle_tile_map_ptr);
+            fd2_pan_cursor_to_tile_animated(menu_x, menu_y);
+            free(candidates);
+
+            if (give_result != TARGET_RESULT_CANCELLED) {
+                item_id = fd2_get_inventory_slot_item_id(char_idx,
+                    data_fd2_ui_menu_cursor_idx);
+                if (fd2_add_item_to_inventory(recipient_idx, (uint32)item_id)
+                        != INVENTORY_ADD_FULL) {
+                    fd2_remove_inventory_slot_at(char_idx,
+                        data_fd2_ui_menu_cursor_idx);
+                    data_fd2_battle_player_action_result_code = 1;
+                }
+                else {
+                    giver_slot = data_fd2_ui_menu_cursor_idx;
+                    if (fd2_inventory_selection_modal_dispatch(recipient_idx, 0)
+                            != 0) {
+                        swapped_item_id = fd2_get_inventory_slot_item_id(
+                            recipient_idx, data_fd2_ui_menu_cursor_idx);
+                        fd2_remove_inventory_slot_at(recipient_idx,
+                            data_fd2_ui_menu_cursor_idx);
+                        fd2_add_item_to_inventory(recipient_idx, (uint32)item_id);
+                        fd2_remove_inventory_slot_at(char_idx, giver_slot);
+                        fd2_add_item_to_inventory(char_idx,
+                            (uint32)swapped_item_id);
+                        data_fd2_battle_player_action_result_code = 1;
+                    }
+                }
+            }
         }
         fd2_recalculate_combat_stats(char_idx);
         return ITEM_MENU_RETRY;
     }
-
-    if (fd2_inventory_selection_modal_dispatch(char_idx, 0) != 0) {
-        give_buf = (uint32)malloc(TARGET_CANDIDATE_BUFFER_SIZE);
-        give_target_result = fd2_wait_for_action_target_input(TEAM_FILTER_PLAYER,
-            (uint32)fd2_compute_aoe_targets(data_fd2_battle_cursor_world_x,
-                data_fd2_battle_cursor_world_y, give_buf, 1, 1, TEAM_FILTER_PLAYER),
-            (uint8 *)give_buf);
-        target_char_idx = fd2_find_char_at_cursor_pos();
-        fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
-        fd2_pan_cursor_to_tile_animated(target_x, target_y);
-        free((void *)give_buf);
-
-        if (give_target_result != TARGET_RESULT_CANCELLED) {
-            item_id = fd2_get_inventory_slot_item_id(char_idx,
-                data_fd2_ui_menu_cursor_idx);
-            add_result = fd2_add_item_to_inventory(target_char_idx,
-                (uint32)item_id);
-            if (add_result == INVENTORY_ADD_FULL) {
-                saved_my_slot = data_fd2_ui_menu_cursor_idx;
-                if (fd2_inventory_selection_modal_dispatch(target_char_idx, 0)
-                        == 0) {
-                    goto recalc_and_exit;
-                }
-                swapped_item_id = fd2_get_inventory_slot_item_id(
-                    target_char_idx, data_fd2_ui_menu_cursor_idx);
-                fd2_remove_inventory_slot_at(target_char_idx,
-                    data_fd2_ui_menu_cursor_idx);
-                fd2_add_item_to_inventory(target_char_idx, (uint32)item_id);
-                fd2_remove_inventory_slot_at(char_idx, saved_my_slot);
-                fd2_add_item_to_inventory(char_idx, (uint32)swapped_item_id);
-            }
-            else {
-                fd2_remove_inventory_slot_at(char_idx,
-                    data_fd2_ui_menu_cursor_idx);
-            }
-            data_fd2_battle_player_action_result_code = 1;
-        }
+    else if (data_fd2_ui_menu_cursor_idx == MENU_SLOT_RIGHT) {
+        fd2_equip_unequip_inventory_menu(char_idx);
+        return ITEM_MENU_RETRY;
     }
-recalc_and_exit:
-    fd2_recalculate_combat_stats(char_idx);
+    else {
+        if (fd2_inventory_selection_modal_dispatch(char_idx, 0) != 0) {
+            fd2_remove_inventory_slot_at(char_idx, data_fd2_ui_menu_cursor_idx);
+        }
+        fd2_recalculate_combat_stats(char_idx);
+    }
     return ITEM_MENU_RETRY;
 }
 
