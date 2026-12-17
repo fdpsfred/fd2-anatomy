@@ -1437,82 +1437,48 @@ to call data_fd2_chapter_event_handler_table after the action. Nothing
 is written otherwise.
 
 === 00013a9f [PLATE]
-fd2_enemy_turn_action_dispatcher(char_idx, ctx_flag) -> void
+fd2_enemy_turn_action_dispatcher @ 0x13A9F
 
-Master per-character AI turn handler. Selects an action pattern based on the
-character's AI behavior class (low nibble of pCombat_aux_block[0xD]) and runs it.
-Called once per enemy character per turn.
+Take the turn of the AI-controlled unit char_idx. team is the side
+whose turn it is (TEAM_ENEMY or TEAM_NPC); it is only passed on to
+the scoring, movement and attack functions. A dead unit or one that
+cannot act returns at once.
 
-Early exit: if (runtime_char[char_idx].bFlags & 5) != 0  → return
-  (bit 0x01 = dead, bit 0x04 = some 'cannot act' state)
-
-AI behavior class = runtime_char[char_idx].pCombat_aux_block[0xD] & 0x0F (12 cases):
-
-  Case 0  — Default attacker:
-    attack_action_dispatch(0). If returns non-zero (action chosen), exit; else
-    fall through to ai_seek_optimal_position → ai_advance_to_nearest_team_target.
-
-  Case 1  — Defensive / kiter:
-    attack_action_dispatch(1) first; if no valid action, ai_seek_optimal_position
-    (move) then ai_pass_turn_with_heal (face/idle).
-
-  Case 2  — Aggressive physical:
-    attack_action_dispatch(2); if fails, run ai_score_physical_attack standalone
-    (force the attack regardless of score gate).
-
-  Case 3  — Targeted approach:
-    attack_action_dispatch(3); if fails, find_char_by_id_or_template(0,...) — pathfind
-    to chosen target. If found: face, ai_walk_to_target_tile (move toward target tile),
-    ai_pass_turn_with_heal if step blocked.
-
-  Case 4  — Pass turn (do nothing visible):
-    Just face the AI's preferred direction; exit.
-
-  Case 5  — Item-pickup / state-flip variant:
-    attack_action_dispatch(5); if fails, pan_cursor_to_char face,
-    find_tile_with_attribute_match — scan tile for pickable item.
-    If pickup happens, add_item_to_inventory is called, tile_event_consumed_flags+idx
-    is set to 1 (mark slot consumed), play_sfx_sample + tick_tile_event_animations,
-    pCombat_aux_block[0xD] = 7 (transition to behavior class 7 next turn).
-
-  Case 7  — Charge / dash action:
-    Direct pan_cursor_to_char face + ai_walk_to_target_tile (charge tile movement).
-    If end-tile matches caster position, mark_char_as_dead (impact effect). No scoring.
-
-  Case 8  — Explicit hard skip:
-    Plain return. Used for 'stunned' or scripted-passive enemies.
-
-  Case 9  — Advance toward specific char:
-    find_char_by_id_or_template(9,...) — pathfind to designated target.
-    If -1, fall back to Case 0 branch (LAB_00013af3 = attack_action_dispatch(0)).
-    Else face, move via ai_walk_to_target_tile.
-
-  Case 10 — Hard-coded attack pattern:
-    attack_action_dispatch(10); on success, exit; on failure, behave as Case 4
-    (pass turn).
-
-  Case 11 — Spell-then-physical fallback (multi-stage caster):
-    1. ai_score_offensive_spell(11, ..., char, ctx);
-    2. If spell score (ai_best_spell_score @ 0x53C23) > 5 → execute_ai_offensive_spell;
-    3. Else compute ai_score_physical_attack;
-       If physical score (ai_best_physical_score @ 0x53C4F) > 5 → execute_ai_physical_attack;
-       Else ai_seek_optimal_position → ai_pass_turn_with_heal (movement + idle).
-    Most complex AI class — used by smart casters who try magic first and only
-    fall back to physical if no good spell target.
-
-Reads from runtime_char[char_idx]:
-  ai_class       = pCombat_aux_block[0xD] & 0x0F
-  ai_aux_byte    = pCombat_aux_block[0xE]
-  ai_target_pos  = pCombat_aux_block[0xF]
-  ai_target_id   = pAi_target_and_DX_block[0]
-
-Common postlude (LAB_00013E5A):
-  check_tile_event_post_action(pos_x, pos_y, 1) — finalize position on map
-  mark_char_acted_this_turn — clean turn state
-  clear_all_chars_facing — UI/animation cleanup
-  composite_battle_frame(0) — final blit
-
-Callers: fd2_run_full_turn_cycle via enemy_turn_phase_team0 / npc_turn_phase_team1.
+The low nibble of runtime_char.ai_class selects the behaviour
+(enum ai_class); ai_param1 and ai_param2 are its operands:
+  0  attack; else move to the best position; else advance toward
+     the nearest unit of the other side; else rest.
+  1  attack; else move to the best position; else rest.
+  2  attack; else score a physical attack, then rest when the
+     score function returns 0 (it always does).
+  3  attack; else walk toward the unit whose char_id is ai_param1
+     (rest when it cannot move); when no unit has that char_id,
+     the reposition / advance of class 0 instead.
+  4  walk toward the tile (ai_param1, ai_param2); else rest.
+  5  attack; else go for the pickup of tile event ai_tile_event:
+     when it is already taken or no tile carries the event, the
+     reposition / advance of class 0. A unit that ends its walk on
+     the tile takes the pickup: an item (DROP_ITEM) goes into its
+     inventory, and an item or gold becomes its drop record; other
+     kinds only mark the event taken. It then becomes class 7.
+  7  walk toward the tile (ai_param1, ai_param2), else rest; a unit
+     that stands on the tile afterwards leaves the map
+     (fd2_mark_char_as_dead).
+  8  nothing: returns without the end-of-turn handling.
+  9  walk toward the unit whose char_id is ai_param1, else rest;
+     class 0 when no unit has that char_id.
+  10 attack; else as class 4.
+  11 cast the best offensive spell when its score is at least
+     AI_SCORE_ACTION_THRESHOLD; then score a physical attack and
+     make it when its score is at least the threshold, else move
+     to the best position, else rest. The spell runs before the
+     physical scoring, so the drop target it reads
+     (data_fd2_battle_ai_best_physical_target_idx) is the one left
+     by an earlier evaluation.
+  6, 12-15 no action.
+Every class except 8 ends the turn the same way: the tile event of
+the unit's tile with TILE_EVENT_TRIGGER_ACTION, the acted mark,
+clearing every unit's facing, and a redraw of the battle frame.
 
 === 00013e9c [PLATE]
 fd2_ai_advance_to_nearest_team_target @ 0x13E9C

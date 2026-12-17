@@ -331,18 +331,19 @@
     var EDX:4 | /uint | handler_idx
     var HASH:3df1c14ae52:4 | /uint | tile_event
     var Stack[-0x8]:8 | /fd2/battle/tile_info | tile
-00013a9f | 0x3fd | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_enemy_turn_action_dispatcher(uint param_1, uint param_2)
-    var AL:1 | /byte | moved_flag
-    var EAX:4 | /uint | ai_class
-    var EAX:4 | /uint | result_or_offset
-    var EAX:4 | /uint | score_ret
-    var EBP:4 | /uint | ai_target_id_byte
-    var EBX:4 | /uint | pTarget_char
-    var EDX:4 | /uint | ai_aux_byte
-    var EDX:4 | /uint | target_x_or_pos
-    var HASH:5fa4370fe3:2 | /ushort | pickup_param
+00013a9f | 0x3fd | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_enemy_turn_action_dispatcher(uint char_idx, uint team)
+    var EAX:4 | /int | ai_class
+    var EAX:4 | /int | attacked
+    var EAX:4 | /undefined4 | acted
+    var EAX:4 | /int | loot_attacked
+    var EBP:4 | /int | tile_event
+    var EBX:4 | /fd2/common/runtime_char * | target
+    var EBX:4 | /undefined4 | actor_or_target
+    var EDX:4 | /int | ai_param1
+    var EDX:4 | /int | ai_param2
+    var HASH:5fa5f1c60c:2 | /undefined2 | pickup_param
     var HASH:5fc857c00c:1 | /byte | pickup_kind
-    var Stack[-0x14]:4 | /uint | pickup_tile_x
+    var Stack[-0x14]:2 | /byte[2] | pickup_pos
 00013e9c | 0x138 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_ai_advance_to_nearest_team_target(uint char_idx, uint team_selector)
     var EAX:4 | /uint | self_y
     var EAX:4 | /uint | rt_char
