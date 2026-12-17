@@ -16,9 +16,9 @@
 - 否：只做選單分派、篩選可行動的我方角色並呼叫走動、事件與回合流程，沒有計算遊戲數值。依據：00016fe4-00017287
 
 ## 痕跡候選
-- 方向槽停用旗標陣列（框架 −0x1C）由全為 0 的範本 0x53EF2 複製後本函式不再寫入，傳給三個 callee 時 4 項恆為 0，callee 的停用路徑從本呼叫者走不到。依據：00016f7c, 00016f81, 00016f8d, 00016f9f, 00016fb7
+- 方向槽停用旗標陣列（框架 −0x1C）以 0x53EF2 全為 0 的 16 byte 為初值（區域陣列 slot_disabled）後本函式不再寫入，傳給三個 callee 時 4 項恆為 0，callee 的停用路徑從本呼叫者走不到。依據：00016f7c, 00016f81, 00016f8d, 00016f9f, 00016fb7
 - 游標只由 0x16F83 初始化為 0 與 fd2_settings_menu_input_step 寫入方向槽編號 0～3，因此 0x171CA 的 JNZ（游標不是 0～3 時跳到 0x17285 回傳 0）不會成立。依據：00016f83, 000171c3, 000171ca
 
 ## 只以位址傳出的堆疊實體
-- 框架 −0x2C 起 16 byte 的 int32[4] 角落精靈組編號陣列（0 上、1 左、2 右、3 下，由 0x51E9F 範本複製，值 7、5、6、4）：0x16F6A `MOV EDI,ESP` 是範本複製的目的，位址以第 1 個參數傳給 fd2_open_settings_dialog_with_slide（0x16F92 `LEA EAX,[ESP+0x4]`）、fd2_settings_menu_input_step（0x16FA4）與 fd2_close_settings_dialog_with_slide（0x16FBC）。依據：00016f6a, 00016f71, 00016f92, 00016f97, 00016fa4, 00016fa9, 00016fbc, 00016fc1
-- 框架 −0x1C 起 16 byte 的 int32[4] 方向槽停用旗標陣列（由 0x53EF2 範本複製，全部為 0）：0x16F78 `LEA EDI,[ESP+0x10]` 是範本複製的目的，位址以第 2 個參數傳給 fd2_open_settings_dialog_with_slide（0x16F8D `LEA EAX,[ESP+0x10]`）、fd2_settings_menu_input_step（0x16F9F）與 fd2_close_settings_dialog_with_slide（0x16FB7）。依據：00016f78, 00016f81, 00016f8d, 00016f97, 00016f9f, 00016fa9, 00016fb7, 00016fc1
+- 框架 −0x2C 起 16 byte 的 int32[4] 角落精靈組編號陣列（0 上、1 左、2 右、3 下，區域陣列 sprite_groups，以 0x51E9F 的 16 byte 為初值，值 7、5、6、4）：0x16F6A `MOV EDI,ESP` 是範本複製的目的，位址以第 1 個參數傳給 fd2_open_settings_dialog_with_slide（0x16F92 `LEA EAX,[ESP+0x4]`）、fd2_settings_menu_input_step（0x16FA4）與 fd2_close_settings_dialog_with_slide（0x16FBC）。依據：00016f6a, 00016f71, 00016f92, 00016f97, 00016fa4, 00016fa9, 00016fbc, 00016fc1
+- 框架 −0x1C 起 16 byte 的 int32[4] 方向槽停用旗標陣列（區域陣列 slot_disabled，以 0x53EF2 的 16 byte 為初值，全部為 0）：0x16F78 `LEA EDI,[ESP+0x10]` 是範本複製的目的，位址以第 2 個參數傳給 fd2_open_settings_dialog_with_slide（0x16F8D `LEA EAX,[ESP+0x10]`）、fd2_settings_menu_input_step（0x16F9F）與 fd2_close_settings_dialog_with_slide（0x16FB7）。依據：00016f78, 00016f81, 00016f8d, 00016f97, 00016f9f, 00016fa9, 00016fb7, 00016fc1

@@ -85,7 +85,7 @@
 
 - 三個都在資料物件、夾在會被寫入的全域之間（0x51A83 游標疊圖模式、0x51A8F 待處理事件），每個讀者都以 `[絕對位址]` 的 dword 運算元直接讀（0x1271A `ADD EAX,[0x51A87]`、0x1273B `ADD EAX,[0x51A8B]`、0x12106 `CMP dword ptr [0x51A93],-1`）。原版的編譯器把不是陣列的 `const` 物件放進程式碼段，所以原始碼中它們不是 `const` 純量；它們是純量（讀取不帶索引），也不會是陣列。
 - 0x51A93 另有一項：`fd2_composite_battle_tile_map` 留著與 −1 的比較與走不到的分支（0x12106-0x1210D、0x1215A-0x1215F）。WPP386 會把同一個模組中定義的 `const` 純量折進指令：src/ 把它宣告成 `const` 時，這段比較與分支整個消失；不加 `const` 才編出原版的指令。
-- 三張選單範本（0x51E9F、0x51EAF、0x51ED5，`const int32[4]`）：都以 `MOV ECX,4`／`REP MOVSD` 整張複製到框架（0x16F65-0x16F71、0x1729C-0x172AA、0x18DA7-0x18DB5）。三個 4 是範本的 dword 數。0x51E9F 在 src/ 是全域，4 寫成 `sizeof(範本) / sizeof(int32)`；0x51EAF 與 0x51ED5 在 src/ 不是全域，而分別是 `fd2_game_options_menu_loop`（詞彙補充請求第 22 則）與 `fd2_player_inline_action_menu_dispatch`（詞彙補充請求第 39 則）的區域陣列 `sprite_groups` 的初值，4 寫成它的長度 `MENU_SLOT_COUNT`（0x18DB5 的複製排在第一個呼叫 0x18DD1 之前，之後只以框架副本的位址傳給 callee，0x18E62、0x18EE5、0x18EFF）。元素的意義是對話框四個角落各自的精靈組編號（見「後續事項」537、556）。0x51EAF 的初值（記憶體 `12 00 00 00 14 00 00 00 16 00 00 00 18 00 00 00`）四項依序就是 `enum options_menu_sprite_group`（`ui_menu.h`）的四個成員，src/ 的初值改寫成成員名：0x1729C-0x172AA 把範本複製到框架 [ESP+0x10]～[ESP+0x1C]，0x172C4-0x17318 每一圈以同樣的基底依開關狀態重算同一個框架陣列（0x172D3 `ADD EAX,0x12`→0x172D6 [ESP+0x10]、0x172E9 `ADD EAX,0x14`→0x172EC [ESP+0x14]、0x172FF `ADD EAX,0x16`→0x17302 [ESP+0x18]、0x17315 `ADD EAX,0x18`→0x17318 [ESP+0x1C]），所以範本第 i 項與第 i 個槽位重算時加的基底同值同義，而 `src/ui_menu/menucfg.c` 的重算已寫成這四個成員名。全域本身不加 `/* enum options_menu_sprite_group */` 註明：它是四個不同成員組成的陣列，而且同一個框架陣列在重算後存的是基底加 1 的值（0x13、0x15、0x17、0x19），不是這個 enum 的成員；型別維持 `const int32[4]`。
+- 三張選單範本（0x51E9F、0x51EAF、0x51ED5，`const int32[4]`）：都以 `MOV ECX,4`／`REP MOVSD` 整張複製到框架（0x16F65-0x16F71、0x1729C-0x172AA、0x18DA7-0x18DB5）。三個 4 是範本的 dword 數。三張在 src/ 都不是全域，而分別是 `fd2_field_command_menu_loop`（詞彙補充請求第 42 則）、`fd2_game_options_menu_loop`（詞彙補充請求第 22 則）與 `fd2_player_inline_action_menu_dispatch`（詞彙補充請求第 39 則）的區域陣列 `sprite_groups` 的初值，4 寫成它的長度 `MENU_SLOT_COUNT`（0x16F71 的複製排在第一個呼叫 0x16F97 之前，之後只以框架副本的位址傳給 callee）（0x18DB5 的複製排在第一個呼叫 0x18DD1 之前，之後只以框架副本的位址傳給 callee，0x18E62、0x18EE5、0x18EFF）。元素的意義是對話框四個角落各自的精靈組編號（見「後續事項」537、556）。0x51EAF 的初值（記憶體 `12 00 00 00 14 00 00 00 16 00 00 00 18 00 00 00`）四項依序就是 `enum options_menu_sprite_group`（`ui_menu.h`）的四個成員，src/ 的初值改寫成成員名：0x1729C-0x172AA 把範本複製到框架 [ESP+0x10]～[ESP+0x1C]，0x172C4-0x17318 每一圈以同樣的基底依開關狀態重算同一個框架陣列（0x172D3 `ADD EAX,0x12`→0x172D6 [ESP+0x10]、0x172E9 `ADD EAX,0x14`→0x172EC [ESP+0x14]、0x172FF `ADD EAX,0x16`→0x17302 [ESP+0x18]、0x17315 `ADD EAX,0x18`→0x17318 [ESP+0x1C]），所以範本第 i 項與第 i 個槽位重算時加的基底同值同義，而 `src/ui_menu/menucfg.c` 的重算已寫成這四個成員名。全域本身不加 `/* enum options_menu_sprite_group */` 註明：它是四個不同成員組成的陣列，而且同一個框架陣列在重算後存的是基底加 1 的值（0x13、0x15、0x17、0x19），不是這個 enum 的成員；型別維持 `const int32[4]`。
 - 0x24D8D 的 0xBF：背景緩衝區最後一列的列號，寫成 `BATTLE_VIEW_HEIGHT - 1`（`base_work_area_geometry` 已把同一個函式的 0xC0 定為 `BATTLE_VIEW_HEIGHT`，並指出 0xBF 是它減 1）。
 - 0x1D414 的 9 與 0x1D41E 的 0x1B 是法術編號（選單路徑只對 9～0x1B、且不是 0x18 的法術走 `data_fd2_battle_spell_handler_table`：0x1D414-0x1D421），退回給 `consts_spell_id`。
 - 其餘全域名稱與型別都不變：旗標與計數是 `uint8`（依據見下一節），六個資源檔名是 `const char[N]`，兩張每章樂曲表是 `const uint8[30]`（`consts_bgm_track` 已決定不加 enum 註解），`data_fd2_audio_bgm_last_set_track_id` 同樣不加註解（同一份紀錄的決定）。
@@ -162,7 +162,6 @@
 | 00051e62 | data_fd2_audio_sfx_enabled_flag | uint8 | 000172da, 00025ab1, 000173cf |
 | 00051e63 | data_fd2_audio_per_chapter_player_turn_bgm_track | const uint8[30] | 0001a507, 0001a610 |
 | 00051e81 | data_fd2_audio_per_chapter_enemy_turn_bgm_track | const uint8[30] | 0001a50e, 0001a57a |
-| 00051e9f | data_fd2_ui_field_command_menu_options_template | const int32[4] | 00016f65-00016f71 |
 | 00051ebf | data_fd2_string_ui_render_decimal_format_template | const char[6] | 000187f3-000187f9 |
 
 ## 後續事項
@@ -199,7 +198,7 @@
 - 名為「視窗最大 x／y」的兩個全域（0x51A87、0x51A8B，值 13、8）其實是視窗的寬與高（格數）；合法的最大位移是 12 與 7。依據：00012715-00012724, 00013363-00013374
 - 名為「移動力地形修正表」的表（0x51A12）修正的是攻擊力，與移動力無關；src/ 註解寫的「也套用到移動消耗」沒有任何 asm 依據。依據：0001ed08-0001ed0c, 0001eda7-0001edbf
 - 名為「AI 行動後果表」的函式指標表（0x51B91）其實是全部章節事件處理函式的表，回合事件、踩格事件、掉落事件與我方行動都經由它呼叫，不是 AI 專用。依據：0001a854-0001a85a, 00019511, 0001ac1a, 0001198a-0001199c
-- 遊戲選項選單與行動選單的範本表（0x51EAF、0x51ED5、0x51E9F）存的是對話框四個角落的精靈組編號，不是文字 ID 或選項編號。依據：000174fb-00017511, 00018e5b-00018e67
+- 遊戲選項選單、行動選單與野外指令選單的區域陣列初值（0x51EAF、0x51ED5、0x51E9F）存的是對話框四個角落的精靈組編號，不是文字 ID 或選項編號。依據：000174fb-00017511, 00018e5b-00018e67
 - 傳送目的格的兩個全域（0x51CF9、0x51CFD）在原版映像中的初值是 0x12、0x12，不是 0，而且可能被讀到（src/ 給同樣的初值）：「一定先寫後讀」只對選單路徑成立，敵方 AI 的施法路徑不經過寫入點就可以呼叫傳送法術的處理函式（是否真的會發生是推論，沒有 runtime 證據）。依據：0001be01-0001be10, 0002220f-00022215, 0001540f-0001541f
 
 ## 交出的事項
@@ -360,7 +359,7 @@ const int32 data_fd2_ui_game_options_menu_slots_template[4] = { OPTIONS_SPRITE_G
 | 00051e62 | data_fd2_audio_sfx_enabled_flag | 同名 | data_fd2_audio_sfx_enabled_flag | 00025ab1, 000173cf |
 | 00051e63 | data_fd2_audio_per_chapter_player_turn_bgm_track | 同名 | data_fd2_audio_per_chapter_player_turn_bgm_track | 0001a507 |
 | 00051e81 | data_fd2_audio_per_chapter_enemy_turn_bgm_track | 同名 | data_fd2_audio_per_chapter_enemy_turn_bgm_track | 0001a50e |
-| 00051e9f | data_fd2_ui_field_command_menu_options_template | 同名 | data_fd2_ui_field_command_menu_options_template | 00016f6c, 00016f71 |
+| 00051e9f | data_fd2_ui_field_command_menu_options_template | 對應 | `fd2_field_command_menu_loop` 的區域陣列 sprite_groups 的初值 | 00016f6c, 00016f71 |
 | 00051eaf | data_fd2_ui_game_options_menu_slots_template | 對應 | `fd2_game_options_menu_loop` 的區域陣列 `sprite_groups` 的初值 | 000172a5, 000172aa |
 | 00051ebf | data_fd2_string_ui_render_decimal_format_template | 同名 | data_fd2_string_ui_render_decimal_format_template | 000187f3, 000187f8 |
 | 00051ec5 | data_orphan_51ec5_int4_0_1_2_3_duplicate_final_unreachable_unknown | 刪除 |  | 000187f3-000187f9, 00018db0 |
@@ -440,7 +439,7 @@ const int32 data_fd2_ui_game_options_menu_slots_template[4] = { OPTIONS_SPRITE_G
 | m:g:data_fd2_battle_cursor_overlay_mode | 0x6 | 4 | CURSOR_OVERLAY_CLEAR_MARK | 000126d0-000126f1, 00012d28-00012d2f, 000151dd | 清掉游標格的殘餘步數標記；平移時不等 tick |
 | m:b:ret:fd2_get_item_effect_entry+0x12 | 0x2 | 2 | CURSOR_OVERLAY_AREA_0 | 00015139-00015140, 0001bd0d-0001bd14 | 道具的範圍值加上這個基底得疊圖模式 |
 | m:b:ret:fd2_get_spell_effect_entry+0x4 | 0x2 | 2 | CURSOR_OVERLAY_AREA_0 | 000153aa-000153b1, 0001d181-0001d188 | 法術的範圍值加上這個基底得疊圖模式 |
-| local:fd2_field_command_menu_loop:input_result_or_iter | 0x4 | 1 | sizeof(data_fd2_ui_field_command_menu_options_template) / sizeof(int32) | 00016f65-00016f71 | REP MOVSD 的次數，整張範本的 dword 數；src/ 目前以四個逐項指定表達，沒有這個字面值 |
+| local:fd2_field_command_menu_loop:input_result_or_iter | 0x4 | 1 | MENU_SLOT_COUNT | 00016f65-00016f71 | REP MOVSD 的次數，整張範本的 dword 數；src/ 寫成區域陣列 sprite_groups 的初值，長度是 `MENU_SLOT_COUNT` |
 | local:fd2_game_options_menu_loop:input_or_iter | 0x4 | 1 | MENU_SLOT_COUNT | 0001729c-000172aa | 同上 |
 | local:fd2_player_inline_action_menu_dispatch:result_or_iter | 0x4 | 1 | MENU_SLOT_COUNT | 00018da7-00018db5 | 同上 |
 | m:g:data_fd2_battle_cursor_overlay_mode | 0x2 | 1 | CURSOR_OVERLAY_AREA_0 | 000122fc-00012305 | switch 的 case：效果範圍 0，游標格畫精靈 1 |
@@ -534,7 +533,7 @@ const int32 data_fd2_ui_game_options_menu_slots_template[4] = { OPTIONS_SPRITE_G
 | I:00015518:1 | CURSOR_OVERLAY_CURSOR_ONLY | 只在游標格畫精靈 0；26 筆寫入與 0x122E6 的比較 |
 | I:000165c4:1 | CURSOR_OVERLAY_NONE | 游標疊圖模式「不畫疊圖」；118 筆都是對 0x51A83 的立即數寫入或相等比較，說明一致 |
 | I:000165de:1 | CURSOR_OVERLAY_CURSOR_ONLY | 只在游標格畫精靈 0；26 筆寫入與 0x122E6 的比較 |
-| I:00016f65:1 | sizeof(data_fd2_ui_field_command_menu_options_template) / sizeof(int32) | REP MOVSD 的次數，整張範本的 dword 數；src/ 目前以四個逐項指定表達，沒有這個字面值 |
+| I:00016f65:1 | MENU_SLOT_COUNT | REP MOVSD 的次數，整張範本的 dword 數；src/ 寫成區域陣列 sprite_groups 的初值，長度是 `MENU_SLOT_COUNT` |
 | I:000170b0:1 | CURSOR_OVERLAY_NONE | 游標疊圖模式「不畫疊圖」；118 筆都是對 0x51A83 的立即數寫入或相等比較，說明一致 |
 | I:00017104:1 | CHAPTER_EVENT_HANDLER_NONE | 沒有待處理的格事件；行動前寫入、行動後比較 |
 | I:0001711b:1 | CHAPTER_EVENT_HANDLER_NONE | 沒有待處理的格事件；行動前寫入、行動後比較 |
