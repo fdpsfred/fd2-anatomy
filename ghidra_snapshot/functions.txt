@@ -293,9 +293,8 @@
 00013536 | 0x2f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_clear_all_chars_acted_flag(void)
     var EDX:4 | /int | char_idx
 00013565 | 0x78 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_check_all_player_acted_or_incapacitated(void)
-    var CL:1 | /byte | all_done
-    var EAX:4 | /uint | pChar
-    var EDX:4 | /uint | char_iter
+    var EDX:4 | /int | char_idx
+    var HASH:79f519b5b2c:1 | /undefined1 | all_done
 000135dd | 0x8d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_pan_cursor_and_window(int target_origin_x, int target_origin_y)
 0001366a | 0x32a | __cdecl | USER_DEFINED | 0x7fffffff | - | - | void __cdecl fd2_cutscene_event_trigger(uint event_id)
     var EAX:4 | /uchar * | script

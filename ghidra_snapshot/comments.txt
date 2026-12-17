@@ -1293,32 +1293,15 @@ fd2_chapter_20_end) call it right after the fade to black, before
 they reposition the units.
 
 === 00013565 [PLATE]
-fd2_check_all_player_acted_or_incapacitated -- detect the end-of-player-turn
-condition and trigger the full turn cycle if reached.
+fd2_check_all_player_acted_or_incapacitated @ 0x13565
 
-Body:
-  __CHK(8);
-  all_done = true;
-  for char_idx = 0..party_member_count - 1:
-    char = &runtime_char[char_idx];
-    if ((char->bFlags & 0x81) == 0          // bit 0 = dead, bit 0x80 = acted-this-turn -> both clear
-         && char->bTeam == 2                 // team 2 = player
-         && char->bStatus_paralysis_flag == 0):  // not paralysed (runtime_char +0x26)
-      all_done = false;                       // this active player char still has a turn left
-
-  if (all_done):
-    data_fd2_ui_play_active_flag = 0;        // [0x51aac byte] suppress active-unit HUD panel
-    data_fd2_battle_anim_phase = 0;          // [0x51a83 dword]
-    fd2_run_full_turn_cycle();                // execute enemy/NPC phase + new round setup
-    data_fd2_battle_anim_phase = 1;          // [0x51a83 dword]
-    data_fd2_ui_play_active_flag = 1;        // [0x51aac byte] restore active-unit HUD panel
-
-A player unit is "done" if it is dead, has already acted this turn, is not on the
-player team, or is paralysed. The last case (runtime_char +0x26 =
-bStatus_paralysis_flag) is FD2's only incapacitation status -- the game has no
-sleep pathology, so the earlier "asleep" name was a misnomer. Called periodically
-(from cursor input loops) to detect when the player phase should transition to the
-enemy/NPC phase.
+End the player phase once no player unit can still act. A player unit
+can still act while it is alive, has not acted this turn
+(CHARFLAG_DEAD and CHARFLAG_ACTED both clear) and is not paralysed
+(status_turns[STATUS_PARALYSIS] is 0). When none is left, the
+function turns off data_fd2_ui_play_active_flag and the cursor
+overlay, runs fd2_run_full_turn_cycle (the other teams' phases), and
+then turns both back on.
 
 === 000135dd [PLATE]
 fd2_pan_cursor_and_window @ 0x135DD  (98 callers)
