@@ -16,7 +16,7 @@ I:00011889:1	named_const	`SCANCODE_ENTER`	00011889,0001188c,000119b5	agent	掃�
 I:00011892:1	plain_value	`data_fd2_ui_click_debounce_skip_count`（uint8）與 0 比較	00011892,00011899,0001189b	agent	計數不為 0 時 DEC 減 1 並跳過等待章節初始化的迴圈；0 的比較
 I:000118a3:1	flag_value	`data_fd2_chapter_init_done_flag`（uint8）的假值 0	000118a3,000118aa,000118ac,000118b1	agent	旗標為 0 時呼叫 fd2_set_chapter_init_done_flag（其紀錄：把旗標寫成 1）後再判斷，直到為真；旗標當布林用
 I:000118bc:1	named_const	`(uint32)CHAR_IDX_NONE`	000118b3,000118bc,000118bf,000118c1	agent	callee 紀錄：沒有活著的角色在游標格時回傳 −1；相等時進入戰場指令選單迴圈 【中性寫法】fd2_find_char_at_cursor_pos 回傳的「游標格沒有角色」哨兵 −1；src/ 寫成字面值 0xffffffff
-I:000118ce:1	named_const	`FIELD_COMMAND_CLOSED`	000118c1-000118d5	agent	callee 紀錄：1 表示取消或完成；結果為 0 時 0x118CC 重呼叫，為 1 時 0x118D3 XOR EBX,EAX 改成 0，其餘（−1 離開戰場）原樣以 EAX 回傳 【中性寫法】fd2_field_command_menu_loop 的結果碼 1；src/ 寫成字面值 1，沒有具名常數
+I:000118ce:1	named_const	`(uint32)FIELD_COMMAND_CLOSED`	000118c1-000118d5	agent	callee 紀錄：1 表示取消或完成；結果為 0 時 0x118CC 重呼叫，為 1 時 0x118D3 XOR EBX,EAX 改成 0，其餘（−1 離開戰場）原樣以 EAX 回傳 【中性寫法】fd2_field_command_menu_loop 的結果碼 1；src/ 寫成字面值 1，沒有具名常數
 I:000118da:1	stride_part	角色索引乘 `RUNTIME_CHAR_SIZE`（0x50）分解中的 SHL 2（×4）	000118b8,000118da-000118e8	agent	EAX 與 EDX 都是游標格角色索引，SHL 2 後 ADD EAX,EDX 得 ×5，再 SHL 4 成 ×0x50，加上 `data_fd2_battle_runtime_char_array_ptr`
 I:000118df:1	stride_part	角色索引乘 `RUNTIME_CHAR_SIZE`（0x50）分解中的 SHL 4（×16）	000118dd,000118df,000118e8	agent	接在 ×5 之後合成 ×0x50 的元素大小
 M:000118ea:R	struct_field	`runtime_char.team`	000118e8,000118ea,00011912	agent	讀進 EDX，到 0x11912 才與 2 比較 【中性寫法】`runtime_char` +0x06（uint8，`team`），元素為游標格上的角色（索引 ESI）
@@ -27,7 +27,7 @@ M:00011905:R	struct_field	`runtime_char.race_id`	00011905,00011909,0001190c	agen
 I:00011909:1	named_const	`RACE_DRAGON`	00011909,0001190c,00011aa3	agent	相等時 JZ 到 0x11AA3 回傳 0，不能選取；+0x1F 的值域是 race_id（assets/races.md） 【中性寫法】種族編號（race_id）0x0A，龍（assets/proper_nouns.md 種族表 DRAGON，src/ 尚無對應常數）
 I:00011912:1	named_const	`TEAM_PLAYER`	000118ea,00011912,00011915,00011925	agent	不是我方時跳到 0x11925 開狀態畫面 【中性寫法】`runtime_char` +0x06 `team` 的值 `TEAM_PLAYER`（2）；src/ 寫成字面值 2
 M:00011917:R	struct_field	`runtime_char.flags`	00011917,0001191b	agent	TEST byte [EAX+5],0x80，已行動時跳到 0x11925 開狀態畫面 【中性寫法】`runtime_char` +0x05（uint8，`flags`），元素為游標格上的角色
-I:00011917:1	named_const	`CHARFLAG_ACTED`	00011917,0001191b	agent	遮罩運算元：已行動位元 【中性寫法】`runtime_char` +0x05 `flags` 的位元 `CHARFLAG_ACTED`（0x80）；src/ 寫成字面值 0x80
+I:00011917:1	named_const	`(int)CHARFLAG_ACTED`	00011917,0001191b	agent	遮罩運算元：已行動位元 【中性寫法】`runtime_char` +0x05 `flags` 的位元 `CHARFLAG_ACTED`（0x80）；src/ 寫成字面值 0x80
 M:0001191d:R	struct_field	`runtime_char.status_turns[STATUS_PARALYSIS]`	0001191d,00011921,00011923	agent	MOVZX 讀後 TEST EAX,EAX，為 0 才跳到 0x11930 開行動選單，否則落到 0x11925 開狀態畫面 【中性寫法】`runtime_char` +0x26（uint8，`status_turns`[4]），元素為游標格上的角色
 I:00011930:0	plain_value	fd2_play_sfx_with_handle 的第 3 個參數：播放次數 1	00011930,0001193a,0001193f	agent	callee 紀錄：第 3 個參數是播放次數
 I:00011932:0	named_const	`COMMON_SFX_SELECT`	00011932,00011934,0001193a	agent	callee 紀錄：第 2 個參數是音效索引；之後 0x11942 起呼叫 fd2_player_action_menu_loop 【中性寫法】0x53EEC（`data_fd2_audio_fdother_sfx_bank_buf_ptr`）音效庫中的音效索引 7（開啟角色行動選單時播放）；src/ 寫成字面值 7，沒有具名常數

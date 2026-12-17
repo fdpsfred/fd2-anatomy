@@ -13,7 +13,7 @@
 4. **沿用已 commit 的定義。**
    - 掃描碼（編排者定案，rest_input_input「## 交出的事項」第 1 則）：`fd2_game_main_loop` 0x117F3 `CALL 0x11AA8`（`fd2_wait_for_input_with_idle`）的回傳在 0x117F8～0x11A87 與 14 個值比較，全部換成 input.h `enum bios_scancode` 的 `SCANCODE_*`。0x119B5 的 0x22 是 G 鍵（rest_input_input 第 1 則：F8 是 0x42），相等時 JZ 0x11AA3 直接回 0。
    - `fd2_dialog_yes_no_prompt_loop`（0x19953）的確認值 1：0x17053、0x1721A `CMP EBX,0x1` → dialog.h `DIALOG_PROMPT_CONFIRMED`。
-   - `fd2_find_char_at_cursor_pos`（0x12C0D）的「沒有角色」−1：0x118BC、0x119E3 `CMP EAX,-0x1` → battle.h `CHAR_IDX_NONE`。src/ 的變數 `sel` 是 `uint32`，寫成 `(uint32)CHAR_IDX_NONE`（值 0xFFFFFFFF，與現在的字面相同）。
+   - `fd2_find_char_at_cursor_pos`（0x12C0D）的「沒有角色」−1：0x118BC、0x119E3 `CMP EAX,-0x1` → battle.h `CHAR_IDX_NONE`。src/ 的變數 `i` 是 `uint32`，寫成 `(uint32)CHAR_IDX_NONE`（值 0xFFFFFFFF，與現在的字面相同）。
    - `fd2_wait_for_action_target_input`（0x115B6）的取消 −1：0x1899B `CMP dword ptr [ESP+0x10],-0x1`、0x18F97 `CMP EDI,-0x1` → input.h `TARGET_RESULT_CANCELLED`。
    - `fd2_pathfind_to_destination`（0x4E1A6）的「到不了」0xFF：0x18A40 `CMP EDI,0xff` → util.h `PATHFIND_UNREACHABLE`。
 5. **退回 callee 的擁有者。** 下列三個 callee 的結果碼由定義該函式的單位設計（它們的候選中有 callee 自己的 `return` 紀錄），本單位的比較跟著退回；同一個 `if` 內本函式自己的回傳值由本單位換，各換各的值、互不重疊：
@@ -28,7 +28,8 @@
 - `enum field_command_result`、`enum inline_action_result`：新 enum，都有負值成員。回傳以 `int /* enum ... */` 註明；Ghidra 中兩個 enum 都還不存在（`get_enum_values` 回報 not found），`ghidra_apply.py` 新建時取註明的 4 byte，與現在的 `int` 回傳相同，回傳仍在 EAX，storage 不變。比較的對象 `cmd_result`、`dispatch_result`、`input_result` 都是 `int`，等值比較的指令不變（0x118CE `CMP EAX,0x1`、0x18A90 `CMP EAX,-0x1`）。
 - `enum play_loop_result`：由前置單位 rest_life_main 在 life.h 新增，在 Ghidra `/fd2/life` 以 1 byte 新建（它沒有註明在任何儲存上）。本單位在 `fd2_game_main_loop` 的回傳註明 `int /* enum play_loop_result */`：回傳是完整的 EAX（0x118D5 `MOV EAX,EBX`、各處 `XOR EAX,EAX`），main 0x25DD3 `MOV ESI,EAX` 後以 32 位元比較（0x25E74 `TEST ESI,ESI`、0x25E7C `CMP ESI,-0x1`），所以 Ghidra 端要把這個 enum 改成 4 byte 再設為回傳型別（`ghidra_apply.py` 不改既有 enum 的大小，列在「### 手動」）。現在 Ghidra 中還沒有這個 enum（`get_enum_values` 回報 not found），也沒有其他儲存使用它，改大小不影響別處。src/ 的值 0、−1 與現在的字面相同，指令不變。
 - 掃描碼：`scancode` 是 `int`，與 `enum bios_scancode` 常數只做等值比較（JZ／JNZ），指令不變。
-- `(uint32)CHAR_IDX_NONE`：−1 轉 `uint32` 是 0xFFFFFFFF，與 `uint32 sel` 比較時的值與現在的 `0xffffffff` 相同。
+- `(uint32)CHAR_IDX_NONE`：−1 轉 `uint32` 是 0xFFFFFFFF，與 `uint32 i` 比較時的值與 0x118BC、0x119E3 的 `CMP EAX,-0x1` 相同。
+- `(uint32)FIELD_COMMAND_CLOSED`：`fd2_game_main_loop` 把選單結果存進與找角色迴圈共用的 `uint32 j`（原版的 EBX，0x118C8），0x118CE 以轉型後的 1 比較，值不變。
 - `PATHFIND_UNREACHABLE`：值 0xFF；`path_step_count` 是 `int`（來自 `uint8` 回傳），0x18A40 等值比較，不變。
 - `TARGET_RESULT_CANCELLED`、`DIALOG_PROMPT_CONFIRMED`：與 `int` 變數等值比較，值 −1、1 與現在相同。
 - 預期 FD2.EXE 逐 byte 不變：所有替換都是值相同的常數。
@@ -225,7 +226,7 @@ enum inline_action_result {
 | 位置 | 值 | 筆數 | src/ 寫法 | 依據 | 說明 |
 | --- | --- | --- | --- | --- | --- |
 | ret:fd2_field_command_menu_loop | 0x1 | 2 | FIELD_COMMAND_CLOSED | 00016fd8, 0001716a, 000171ab, 000118ce, 000118d3 | 選單關閉、回到戰場；0x118CE 呼叫者比較同一個值 |
-| ret:fd2_find_char_at_cursor_pos | 0xffffffff | 2 | (uint32)CHAR_IDX_NONE | 000118b3, 000118bc, 000119dc, 000119e3 | 游標格沒有角色；sel 是 uint32 |
+| ret:fd2_find_char_at_cursor_pos | 0xffffffff | 2 | (uint32)CHAR_IDX_NONE | 000118b3, 000118bc, 000119dc, 000119e3 | 游標格沒有角色；i 是 uint32 |
 | ret:fd2_player_inline_action_menu_dispatch | 0xffffffff | 2 | INLINE_ACTION_CANCELLED | 00018f16, 00018f1b, 00018a90, 00018b3f | 行動選單按 Esc |
 | ret:fd2_dialog_yes_no_prompt_loop | 0x1 | 2 | DIALOG_PROMPT_CONFIRMED | 0001704c, 00017053, 00017213, 0001721a | 是非提示框以確認鍵離開 |
 | ret:fd2_wait_for_action_target_input | 0xffffffff | 2 | TARGET_RESULT_CANCELLED | 0001899b, 00018f7b, 00018f97 | 選目標按 Esc |
@@ -261,14 +262,14 @@ enum inline_action_result {
 | I:00011802:1 | SCANCODE_KEYPAD_5 | 數字鍵盤 5 |
 | I:00011884:1 | SCANCODE_SPACE | 空白鍵 |
 | I:00011889:1 | SCANCODE_ENTER | Enter |
-| I:000118bc:1 | (uint32)CHAR_IDX_NONE | 游標格沒有角色；sel 是 uint32 |
-| I:000118ce:1 | FIELD_COMMAND_CLOSED | 選單關閉、回到戰場；0x118CE 呼叫者比較同一個值 |
+| I:000118bc:1 | (uint32)CHAR_IDX_NONE | 游標格沒有角色；i 是 uint32 |
+| I:000118ce:1 | (uint32)FIELD_COMMAND_CLOSED | 選單關閉、回到戰場；0x118CE 呼叫者比較同一個值，j 是 uint32 |
 | I:000119b5:1 | SCANCODE_G | G 鍵（不是 F8） |
 | I:000119be:1 | SCANCODE_F1 | F1 |
 | I:000119c3:1 | SCANCODE_PAGE_UP | PgUp（數字鍵盤 9） |
 | I:000119d2:1 | SCANCODE_F2 | F2 |
 | I:000119d7:1 | SCANCODE_HOME | Home（數字鍵盤 7） |
-| I:000119e3:1 | (uint32)CHAR_IDX_NONE | 游標格沒有角色；sel 是 uint32 |
+| I:000119e3:1 | (uint32)CHAR_IDX_NONE | 游標格沒有角色；i 是 uint32 |
 | I:00011a24:1 | SCANCODE_UP | ↑ |
 | I:00011a45:1 | SCANCODE_DOWN | ↓ |
 | I:00011a66:1 | SCANCODE_LEFT | ← |

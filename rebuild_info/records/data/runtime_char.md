@@ -1527,7 +1527,7 @@ enum facing {
 | M:00011905:R | runtime_char.race_id |  |
 | I:00011909:1 | - | → consts_race_id：屬於種族編號列舉（RACE_ 常數）的資料物件：與 race_id 比較的種族值（0xA 龍） |
 | I:00011912:1 | TEAM_PLAYER |  |
-| I:00011917:1 | CHARFLAG_ACTED |  |
+| I:00011917:1 | (int)CHARFLAG_ACTED |  |
 | M:00011917:R | runtime_char.flags |  |
 | M:0001191d:R | runtime_char.status_turns[STATUS_PARALYSIS] |  |
 | M:000119fc:R | runtime_char.form_id |  |
