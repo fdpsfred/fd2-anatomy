@@ -3133,76 +3133,38 @@ data_fd2_string_ui_render_decimal_format_template ("%0.5d") with its
 precision digit replaced. A digit_count of 0 or less draws nothing.
 
 === 00018890 [PLATE]
-fd2_player_action_menu_loop(char_idx) -> int (action result code)
+fd2_player_action_menu_loop @ 0x18890  (1 caller: fd2_game_main_loop)
 
-Player turn action UI for the selected character: shows movement-range
-highlight, lets player pick a destination tile + action (Attack/Spell/Item/
-Stand). Replaces enemy-side enemy_turn_action_dispatcher for human units.
+One player-turn action of the unit char_idx (index into the
+runtime_char array): marks its movement range, waits for the player to
+pick a destination tile, walks there, then runs the action menu
+(attack, spell, item, wait) until an action is carried out or the menu
+is left with Esc.
 
-Setup:
-  Copy player_action_menu_state_template @ 0x53F12 (16B) into menu_state.
-  player_action_result_code @ 0x53C53 = 0.
-  ai_post_action_consequence_idx @ 0x51A8F = 0xFF.
+The movement cost row is the unit's own job, the DRAGON_KNIGHT row for
+a flying unit (fd2_check_char_is_flying), or the GLADIATOR row for
+DAKSE. The step buffer that fd2_pathfind_to_destination fills and
+fd2_walk_path_animation_loop replays is one byte per remaining move
+step; the original keeps two copies of its pointer (frame -0x20 and
+-0x1C, 0x1891B / 0x18922): path_buf feeds the pathfinder, the walk and
+the free on cancel, path_buf_copy only the frees after the action menu.
+The step count is likewise kept twice (EDI and frame -0x28, 0x189FD /
+0x18A02): steps decides the walk, path_len only the unreachable test at
+0x18B24.
 
-Movement-cost source = bJob_id (+0x20), overrides:
-  - fd2_check_char_status_immunity != 0     -> class 0x13 (flying)
-  - bPortrait_id (+0x07) == 0x1C            -> class 0x10 (special unit)
-  Then fd2_get_movement_cost_table_for_job(class) -> table pointer.
+Moving greys out the spell slot of the action menu, except for MITTI,
+RODMAN and TINO_SWORD_MASTER.
 
-  fd2_paint_threat_overlay_for_team(1) - paint threat overlay (ally team).
-  fd2_init_movement_range_floodfill(table, cursor_world_x, cursor_world_y, range,
-                                    _battle_tile_map, _tile_attribute_flags_buffer)
-    - flood-fill reachable tiles.
-  fd2_mark_char_occupant_tiles_for_team(char, 1) - block ally-occupied tiles.
-  Save current cursor pos to (uVar2, uVar3).
-  fd2_wait_input_with_status_panel_repaint(char) - render side panel.
-
-Target selection:
-  iVar4 = fd2_wait_for_action_target_input(4, 0, NULL) - wait for player target.
-  fd2_obfuscate_battle_tile_map.
-
-  If -1 (cancel):
-    fd2_pan_cursor_to_tile_animated(uVar2, uVar3) - redraw at original; free(buf); return 1.
-
-  Else:
-    fd2_paint_threat_overlay_for_team(1).
-    path_step_count = fd2_pathfind_to_destination(table, uVar2, uVar3, range,
-                          buf, cursor_world_x, cursor_world_y, 0, ...).
-    obfuscate.
-    battle_anim_phase @ 0x51A83 = 0; pan_cursor_to_tile_animated(uVar2, uVar3);
-    battle_anim_phase = 1.
-
-    If path_step_count == 0 OR 0xFF (no path needed or unreachable):
-      Loop fd2_player_inline_action_menu_dispatch(char, menu_state, 0) until non-zero.
-      If non-zero: fd2_check_tile_event_post_action(char_pos, 1); free; return 1.
-      If -1 and player_action_result_code == 0: free; return 0.
-
-    Else (path found with steps):
-      fd2_walk_path_animation_loop(char, buf, path_step_count) - animate walk.
-      fd2_clear_all_chars_facing.
-      If bPortrait_id (+0x07) NOT in {0x12, 0x13, 0x22} (movable-then-act portraits):
-        menu_state[4..7] = {1, 0, 0, 0} (enable "moved" submenu mode).
-      Loop fd2_player_inline_action_menu_dispatch(char, menu_state, 1) until non-zero.
-      If chose action: fd2_check_tile_event_post_action; free; return action code.
-      If -1 and result_code == 0: revert pos to (uVar2, uVar3); pan_cursor; return 0.
-
-  Final cleanup: fd2_mark_char_acted_this_turn(char); fd2_check_tile_event_post_action(pos, 1);
-  return player_action_result_code.
-
-Note on offsets (runtime_char): +0x07 = bPortrait_id (compared to 0x1C / 0x12 /
-0x13 / 0x22); +0x20 = bJob_id (movement-cost class source); +0x3B = movement
-range remaining = combat_aux_block[0x14]. bArchetype_flag is a DIFFERENT byte
-at +0x1F and is NOT read by this function (only fd2_check_char_status_immunity
-reads it).
-
-Returns:
-  0 typically = "cancelled, re-prompt" (caller loops until non-zero)
-  Non-zero  = "action committed, advance turn"
-
-Caller: fd2_game_main_loop (player turn action path). Heart of player-side
-turn UI - one of the larger UI orchestrator functions.
-
-Alt-entry at +0x2EF L_player_action_menu_loop_alt_2ef: 1 caller (wait_input_with_status_panel_repaint).
+Returns 0 only when the action menu after not moving, or after moving
+and undoing the move, is left with Esc while
+data_fd2_battle_player_action_result_code is 0; the caller then calls
+this function again. Every other path returns non-zero: 1 when the
+destination pick is cancelled (0x189BE), when the destination is not
+reachable (0x18B29) and when an action is carried out without moving;
+the action menu's result when an action is carried out after moving;
+data_fd2_battle_player_action_result_code (non-zero) when Esc leaves
+the menu after an action already counted. On the unreachable path the
+step buffer is not freed (0x18B29 jumps straight to 0x18B77).
 
 === 00018b84 [PLATE]
 fd2_wait_input_with_status_panel_repaint(char_idx) — wait for keyboard input while continuously repainting an in-battle mini-status overlay for runtime_char[char_idx].

@@ -842,27 +842,26 @@
     var Stack[-0x14]:4 | /uint | fmt_str_tail
     var Stack[-0x18]:4 | /uint | fmt_str
     var Stack[-0x2c]:20 | /byte[20] | digits
-00018890 | 0x2f4 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_player_action_menu_loop(uint param_1)
-    var AL:1 | /byte | path_step_count_byte
-    var DF:1 | /byte | loop_dir_or_portrait
-    var EAX:4 | /uint | pMove_cost_table
-    var EAX:4 | /uint | pAlloc_buf
-    var EAX:4 | /uint | tmp_ecx
-    var EBX:4 | /uint | movement_class
-    var ECX:4 | /uint | result_or_iter
-    var EDI:4 | /uint | pTemplate_dst
-    var EDX:4 | /uint | tmp_edx
-    var ESI:4 | /uint | pTemplate_src
-    var ESI:4 | /uint | pChar
-    var HASH:7dfdd42de15:4 | /undefined4 | path_step_count_int
-    var Stack[-0x14]:4 | /uint | saved_pos_x
-    var Stack[-0x18]:4 | /uint | saved_pos_y
-    var Stack[-0x1c]:4 | /uint | pAlloc_buf_saved2
-    var Stack[-0x20]:4 | /uint | pAlloc_buf_saved
-    var Stack[-0x24]:4 | /uint | movement_range_byte
-    var Stack[-0x28]:4 | /uint | saved_step_count
-    var Stack[-0x2c]:4 | /uint | selected_tile
-    var Stack[-0x3c]:16 | /byte[16] | menu_state
+00018890 | 0x2f4 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_player_action_menu_loop(uint char_idx)
+    var AL:1 | /undefined1 | path_len_low
+    var EAX:4 | /int | is_flying
+    var EAX:4 | /undefined4 | move_cost_table
+    var EAX:4 | /undefined4 | path_buf
+    var EAX:4 | /undefined4 | target_result
+    var EAX:4 | /undefined4 | dispatch_result
+    var EAX:4 | /int | result
+    var EBX:4 | /uint | cost_job
+    var ECX:4 | /int | init_count
+    var EDI:4 | /undefined4 | init_dst
+    var ESI:4 | /undefined4 | init_src
+    var ESI:4 | /undefined4 | pchar
+    var HASH:3f612737dd:4 | /undefined4 | origin_y
+    var HASH:3fc8333eab:4 | /uint | origin_x
+    var HASH:5f5ba56064:1 | /undefined1 | move_range
+    var HASH:5fa7614197:1 | /undefined1 | form_id
+    var HASH:7df324a51b7:4 | /undefined4 | steps
+    var Stack[-0x3c]:16 | /int[4] | slot_disabled
+    var register:00000001:3 | /undefined3 | path_len_high
 00018b84 | 0xe9 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_wait_input_with_status_panel_repaint(uint param_1)
     var EAX:4 | /uint | fb_or_tick
     var EDI:4 | /uint | panel_off
