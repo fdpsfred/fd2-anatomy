@@ -890,6 +890,7 @@
     var EAX:4 | /uint | pick
     var EAX:4 | /uint | pDrops_buf
     var EAX:4 | /undefined4 | spell_result
+    var EAX:4 | /undefined4 | item_result
     var EAX:4 | /uint | puVar7_passthrough
     var EBX:4 | /uint | xp_divisor
     var ECX:4 | /uint | copy_count
@@ -1110,33 +1111,28 @@
 0001bb8c | 0x50 | __cdecl | USER_DEFINED | 0x0 | - | - | inventory_add_result __cdecl fd2_add_item_to_inventory(uint char_idx, uint item_id)
     var EDX:4 | /int | i
     var HASH:3f25f7fc8f:4 | /fd2/common/runtime_char * | runtime_chars
-0001bbdc | 0x422 | __cdecl | USER_DEFINED | 0x0 | - | - | undefined4 __cdecl fd2_item_command_menu_dispatch(uint param_1)
-    var AL:1 | /byte | modal_committed
-    var AL:1 | /byte | item_id_byte
-    var AL:1 | /byte | action_taken
-    var AL:1 | /byte | swapped_item_id
-    var DF:1 | /byte | loop_dir_flag
-    var EAX:4 | /uint | tmp_ecx
-    var EAX:4 | /uint | pTemplate_src
-    var EAX:4 | /uint | pItem
-    var EAX:4 | /uint | aoe_target_count
-    var EAX:4 | /uint | tmp_or_target
-    var EAX:4 | /uint | pAction_marker
-    var EAX:4 | /uint | target_char_idx
-    var ECX:4 | /uint | result_or_iter
-    var EDI:4 | /undefined4 | pTemplateDst
-    var EDI:4 | /uint | pStateDst
-    var EDX:4 | /uint | tmp_edx
-    var ESI:4 | /uint | pStateSrc
-    var HASH:7df88f18420:4 | /uint | pTarget_buf
-    var Stack[-0x14]:4 | /uint | final_aoe_targets
-    var Stack[-0x18]:4 | /uint | saved_cursor_y
-    var Stack[-0x1c]:4 | /uint | saved_cursor_x
+0001bbdc | 0x422 | __cdecl | USER_DEFINED | 0x0 | - | - | item_menu_result __cdecl fd2_item_command_menu_dispatch(uint char_idx)
+    var EAX:4 | /undefined4 | menu_result
+    var EAX:4 | /undefined4 | item
+    var EAX:4 | /undefined4 | count_or_item_id
+    var EAX:4 | /undefined4 | target_result
+    var EAX:4 | /undefined4 | candidates
+    var EAX:4 | /undefined4 | recipient_idx
+    var EAX:4 | /undefined4 | add_result
+    var EAX:4 | /undefined4 | recipient_picked
+    var EAX:4 | /undefined4 | swapped_item_id
+    var ECX:4 | /undefined4 | picked
+    var EDI:4 | /undefined4 | copy_dst
+    var ESI:4 | /undefined4 | copy_src
+    var HASH:79f0e4996e0:1 | /undefined1 | pick_again
+    var Stack[-0x14]:4 | /uint | n_affected
+    var Stack[-0x18]:4 | /uint | menu_y
+    var Stack[-0x1c]:4 | /uint | menu_x
     var Stack[-0x20]:4 | /uint | giver_slot
-    var Stack[-0x24]:4 | /uint | input_target_result
-    var Stack[-0x34]:16 | /byte[16] | menu_state
-    var Stack[-0x44]:16 | /byte[16] | menu_options
-    var Stack[-0x78]:52 | /byte[52] | target_buf
+    var Stack[-0x24]:4 | /uint | give_result
+    var Stack[-0x34]:16 | /int[4] | slot_disabled
+    var Stack[-0x44]:16 | /int[4] | sprite_groups
+    var Stack[-0x78]:52 | /byte[52] | targets
 0001bffe | 0x144 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_equip_unequip_inventory_menu(uint char_idx)
     var AL:1 | /undefined1 | item_id
     var EAX:4 | /undefined4 | result

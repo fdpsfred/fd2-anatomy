@@ -4263,82 +4263,51 @@ Returns INVENTORY_ADD_DONE when the item was stored and
 INVENTORY_ADD_FULL when every slot already holds an item.
 
 === 0001bbdc [PLATE]
-fd2_item_command_menu_dispatch(char_idx) — 4-way item command menu (Use / Give / Sort / Drop).
+fd2_item_command_menu_dispatch @ 0x1BBDC
 
-呼叫於 fd2_player_inline_action_menu_dispatch (唯一 caller); player 在 battle 內選「道具」時觸發.
+The item command menu of battle unit char_idx, opened from the "Item"
+entry of the action menu (fd2_player_inline_action_menu_dispatch, the
+only caller). Returns an enum item_menu_result.
 
-Setup:
-  menu_options[0..15] = item_command_constants_template @ 0x51F05 (4 ints)
-  menu_state[0..15]   = item_command_menu_state_template @ 0x53F32 (4 ints)
-  if (fd2_count_usable_inventory_slots(char_idx) == 0):
-     return -1   // 完全沒道具，不開選單
-  // 預先 disable 「給予」: 若 fd2_compute_aoe_targets(cursor, kind=3 ally tile, range 1) == 0
-  //   menu_state[4..7] = 1 (Give 灰)
-  fd2_count_active_menu_items_until_zero + open_settings_dialog + input loop + close
+With no item in the inventory the menu is not opened and the result is
+ITEM_MENU_CANCELLED. Otherwise the four-way menu is shown with sprite
+groups 8..11 on the four slots: up Use, left Give, right Sort/Equip,
+down Drop. Give is disabled when no unit of the player's team stands on
+the four tiles next to the cursor. Esc in the menu returns
+ITEM_MENU_CANCELLED. The cursor position is kept as the tile the cursor
+pans back to after a Give.
 
-Dispatch by current_menu_cursor_idx:
-  0 = USE:
-     do {
-        if (inventory_selection_modal_dispatch(char_idx, require_usable=1)):
-           item_id = fd2_get_inventory_slot_item_id(char_idx, selected_slot)
-           pItem = fd2_get_item_effect_entry(item_id)
-           battle_anim_phase = pItem[0x12] + 2   // 範圍-2 of pan animation
-           fd2_compute_aoe_targets(cursor, pItem[0x10] /*range*/,
-                                   is_spell=(pItem[0xD]==0x17), pItem[0x15] /*aoe_kind*/)
-           target = fd2_wait_for_action_target_input(pItem[0x15], aoe_count, target_buf)
-           // 若 item type==0x17 (法書類):
-           //   要求 runtime_char.bChar_id == 0x18 (Magician 職業) AND wMP_max >= 20
-           //   通過後再 wait_for_action_target_input(6, ...) 確認目標
-           //   teleport_dest_world_x/y (0x51CF9/0x51CFD) = cursor; 供 fd2_cast_spell_17_complex 取傳送目標座標
-           //   battle_anim_phase=0 pan_cursor_to_char + battle_anim_phase=1
-           if (target != -1):
-              fd2_apply_use_effect_dispatch(char_idx, slot, target_buf...)
-              fd2_mark_char_acted_this_turn(char_idx)
-              return 1
-           pan_cursor_to_char (cancel pan) → loop 重試
-        else: return 0   // modal cancel
-     } while (true)
+Use: the item is picked among the usable ones. Its use effect
+(item_effect) gives the target pick: the cursor overlay of its area, the
+candidates within its cast range on its target side (a teleport effect
+leaves out the user's own tile), then the units in its area around the
+chosen tile. A teleport effect (the Teleport Staff) needs the user to be
+Sylpha (CHAR_SYLPHA) with mp_max at least TELEPORT_STAFF_MIN_MP_MAX,
+and then a destination tile; the destination is stored for the effect
+and the cursor pans back to the user. When a target was chosen the
+effect is applied, the user's action is over and the result is
+ITEM_MENU_USED; otherwise the cursor pans back to the user and the
+item pick starts again. Esc in the item pick returns ITEM_MENU_RETRY.
 
-  1 = GIVE:
-     if (inventory_selection_modal_dispatch(char_idx, 0)):
-        target_buf = malloc(100); fd2_compute_aoe_targets(cursor, range 1, kind 3 ally)
-        target = fd2_wait_for_action_target_input(3, n_targets, target_buf)
-        target_char_idx = fd2_find_char_at_cursor_pos()
-        pan_cursor_to_tile_animated(saved_x, saved_y) + free(target_buf)
-        if (target != -1):
-           item_id = fd2_get_inventory_slot_item_id(char_idx, selected_slot)
-           ret = fd2_add_item_to_inventory(target_char_idx, item_id)
-           if (ret == -1):   // 目標背包滿
-              if (inventory_selection_modal_dispatch(target_char_idx, 0)):
-                 swap: remove target_slot + add my_item + remove my_slot + add swapped_item
-           else:
-              remove_inventory_slot_at(char_idx, my_slot)
-           player_action_result_code (0x53C53) = 1
-     fd2_recalculate_combat_stats(char_idx)
-     return 0
+Give: the item is picked, then a unit of the player's team next to the
+user. If the recipient has a free slot the item moves there; if not, an
+item of the recipient is picked and the two items are exchanged. A
+completed give sets
+data_fd2_battle_player_action_result_code. Sort/Equip opens
+fd2_equip_unequip_inventory_menu. Drop removes the picked item. Give and
+Drop recompute the user's combat stats even when nothing was picked;
+all three return ITEM_MENU_RETRY.
 
-  2 = SORT/EQUIP:
-     fd2_equip_unequip_inventory_menu(char_idx)
-     return 0
-
-  3 = DROP:
-     if (inventory_selection_modal_dispatch(char_idx, 0)):
-        fd2_remove_inventory_slot_at(char_idx, selected_slot)
-     fd2_recalculate_combat_stats(char_idx)
-     return 0
-
-Returns: 1 = action committed (turn used), 0 = re-prompt outer menu, -1 = no items.
-
-Globals:
-  cursor_world_x/y (0x53AB1/0x53AB5)
-  current_menu_cursor_idx (0x53C57)
-  battle_anim_phase (0x51A83)
-  player_action_result_code (0x53C53)
-  teleport_dest_world_x/y (0x51CF9/0x51CFD) — 寫於 USE 法書 (item type 0x17) 分支, 供 fd2_cast_spell_17_complex 傳送目標座標; 與 fd2_spell_selection_menu_main 共用 (對應 emitted globals data_fd2_battle_teleport_dest_world_x/y)
-  runtime_char_array (0x53A45), battle_tile_map (0x53A51)
-  item_command_constants_template @ 0x51F05, item_command_menu_state_template @ 0x53F32
-
-System=ui_menu / battle (item command 派遣中樞).
+The two local arrays are copied whole from their initial values at
+0x51F05 and 0x53F32 (REP MOVSD, 0x1BBF1-0x1BC0F). The teleport test
+is kept in a uint8 before the candidate search, as in the original
+(SETE DL at 0x1BD21, widened at 0x1BD29); passed straight as an
+argument the comparison makes the compiler give the function an EBP
+frame. The candidate counts are kept in a variable: the original
+finds them before pushing any argument of the target pick
+(0x1BD43-0x1BD4E, 0x1BECF-0x1BED8). Give and
+Sort/Equip return on their own so that they share the stat-recompute
+tail and Drop falls through to the common return (0x1BFB7, 0x1BFCB).
 
 === 0001bffe [PLATE]
 fd2_equip_unequip_inventory_menu @ 0x1BFFE
