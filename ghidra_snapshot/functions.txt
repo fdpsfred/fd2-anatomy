@@ -1640,18 +1640,23 @@
     var EAX:4 | /undefined4 | is_dead
 00020bf5 | 0x7a | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_30_post_action(uint event_arg)
     var EAX:4 | /undefined4 | is_dead
-00020c6f | 0x413 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_apply_use_effect_dispatch(uint param_1, uint param_2, uint param_3, int caster_idx)
-    var AL:1 | /byte | item_id_byte
-    var EAX:4 | /uint | pItem
-    var EAX:4 | /uint | effect_dispatch_or_target
-    var EAX:4 | /uint | iter_or_subcode
-    var HASH:27f5edfdaf1:4 | /uint | pCurrent_target_id
-    var HASH:3fd44cfa8b:4 | /uint | subindex
-    var HASH:3feb5e6f9d:4 | /uint | pCharArray
+00020c6f | 0x413 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_apply_use_effect_dispatch(uint caster_idx, uint inv_slot, uint target_count, uint p_target_array)
+    var AL:1 | /byte | item_id_or_index
+    var EAX:4 | /uint | entry
+    var EAX:4 | /uint | effect_code_ext
+    var EAX:4 | /uint | pending_drops
+    var EDX:4 | /undefined4 | param_or_spell
+    var HASH:27f5edfdaf1:4 | /uint | p_target
+    var HASH:3f20e7f2fc:4 | /undefined4 | arg_or_result
+    var HASH:3fb91f2b49:4 | /undefined4 | last_arg
+    var HASH:3fd44cfa8b:4 | /uint | status_offset
+    var HASH:3feb5e6f9d:4 | /uint | char_array
     var HASH:5f883910e6:1 | /byte | effect_code
+    var HASH:5f8ee4f936:1 | /undefined1 | saved_exp
+    var HASH:5fb0dc302b:1 | /undefined1 | code_or_first_target
     var Stack[-0x14]:4 | /uint | effect_param
-    var Stack[-0x18]:4 | /uint | saved_movement_order
-    var Stack[-0x7c]:100 | /byte[100] | drops_buffer
+    var Stack[-0x18]:4 | /uint | saved_exp_slot
+    var Stack[-0x7c]:100 | /byte[100] | drops_buf
 00021082 | 0x98 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_apply_item_stat_modifier_with_anim(uint caster_idx, uint stat_delta, uint field_offset, uint inv_slot, uint target_count, uint p_target_array, uint spell_id)
     var EAX:4 | /undefined4 | p_stat_field
 0002111a | 0x76 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_apply_attack_spell_damage(uint caster_idx, int target_count, uint target_idx_array, spell_id spell_id)

@@ -6577,66 +6577,36 @@ All three values come from that chapter's data and stay literal; so
 does page 7, Yuni's last words.
 
 === 00020c6f [PLATE]
-apply_use_effect_dispatch — top-level dispatcher for item/spell USE effects (item-use menu or AI item-use commit).
+fd2_apply_use_effect_dispatch @ 0x20C6F
 
-Params:
-  param_1 = caster runtime_char index
-  param_2 = inventory slot to consume
-  param_3 = target count
-  param_4 = pointer to byte array of target runtime_char indices (length param_3)
+Applies the use effect of the item in inventory slot inv_slot of
+unit caster_idx to the target_count units whose runtime_char
+indices are the bytes at p_target_array. The item's item_effect
+entry gives the effect code (use_effect, enum item_use_effect) and
+its parameter (use_param, zero-extended), which is an amount or a
+spell id depending on the code. A code outside 0x05-0x18 applies
+nothing; the closing steps below still run.
 
-Callers (2):
-  fd2_execute_ai_item_use         @ 0x15055  (AI side: enemy uses item)
-  fd2_item_command_menu_dispatch  @ 0x1BBDC  (player side: item menu commit)
+Each code is handed to one effect function, except
+USE_EFFECT_RESTORE_MP and the magic damage codes
+(USE_EFFECT_SPELL_DAMAGE, USE_EFFECT_BEAM_SPELL_DAMAGE), whose
+per-target loop is here: a target with mp_max 0, or one that takes
+no damage, gets the miss indicator, the others a floating number.
+Both loops compare the index with target_count signed. The item is
+removed by USE_EFFECT_HEAL_HP, the two cures, USE_EFFECT_RESTORE_MP
+and the permanent stat raises (fd2_apply_item_stat_modifier_with_anim
+removes it itself); the other codes keep it.
 
-Body (292 inst, 27 cyc):
-  CHK(0x9c);
-  fd2_load_status_effect_sfx();              // preload SFX bank (status fx)
-  spell_aoe_target_count = 0;                 // reset per-cast hit counter
-  item_id = fd2_get_inventory_slot_item_id(param_1, param_2);
-  pItem    = fd2_get_item_effect_entry(item_id);   // item-effect descriptor (item table @ FDOTHER.DAT)
-  effect_param = pItem->effect_param;          // u16 at +0xE
-  effect_code  = pItem->effect_code;           // u8  at +0xD
+USE_EFFECT_RAISE_MOVE_RANGE adds param to the 16-bit word at
+move_range, which also overwrites exp; the exp byte of the first
+target is saved before and written back after.
 
-Effect code dispatch (matches item K1 codes from fd2_knowledge):
-   5 (回復HP)        → fd2_cast_group_hp_heal_spell(param_1, param_3, p_targets, effect_param)
-                       — code 5 is followed by inventory-slot removal (consumable HP-recovery item)
-   6 (解毒)           → fd2_cast_status_cure_spell(param_1, 0x14, param_3, p_targets, 0x25)
-   7 (解麻痺)        → fd2_cast_status_cure_spell(param_1, 0x15, param_3, p_targets, 0x26)
-   8 (永久+力量)     → fd2_apply_item_stat_modifier_with_anim(... offset=0x37 wAP_total, idx=0x11)
-   9 (永久+耐力)     → fd2_apply_item_stat_modifier_with_anim(... offset=0x39 wDP_total, idx=0x12)
-   A (永久+速度)     → fd2_apply_item_stat_modifier_with_anim(... offset=0x3E wDX_total, idx=0x13)
-   B (回MP)          → custom inline: animate_spell_impact_per_target + animate_status_effect_overlay_flicker
-                       + per-target { if wMP_max==0 show_miss else apply_mp_heal_and_award_xp + show_damage_number }
-                       + composite_battle_frame + animate_spell_projectile_paths, then inventory-slot removal (consumable)
-   C (風行術)        → fd2_cast_speed_boost_spell
-   D (回HP single)   → fd2_cast_group_hp_heal_spell (NO inventory removal; spell case)
-   E (麻痺術)        → fd2_cast_status_inflict_spell(param_1, 0x1B, param_3, p_targets, 0x26)
-   F (魔鎧術)        → fd2_cast_dp_boost_spell
-  10 (魔刃術)        → fd2_cast_ap_boost_spell
-  11 (永久+HP)       → fd2_apply_item_stat_modifier_with_anim(... offset=0x42 wHP_max,  idx=0x0D)
-  12 (永久+MP)       → fd2_apply_item_stat_modifier_with_anim(... offset=0x46 wMP_max,  idx=0x0D)
-  13 (永久+移動力)   → reads char.bMovement_order (offset=0x3C), apply_item_stat_modifier_with_anim (offset=0x3B, idx=0x13),
-                       then RESTORES bMovement_order (idx is non-persistent — the stat-bump animation only)
-  14 (attack spell)  → fd2_animate_spell_impact_per_target + fd2_animate_spell_overlay_blink
-                       + per-target { calc_magic_damage → if 0 show_miss else show_damage_number(value, 0x5E, target) }
-                       + composite_battle_frame + fd2_animate_spell_projectile_paths
-  15 (attack spell 2) → fd2_apply_attack_spell_damage(param_1, param_3, p_targets, effect_param)
-  16 (封咒術)        → fd2_cast_status_inflict_spell(param_1, 0x16, param_3, p_targets, 0x27)
-  17 (傳送術)        → fd2_cast_spell_17_complex(param_1, param_3, p_targets)
-  18 (attack spell 3) → SAME case-fall-through path as 14
+Afterwards it clears data_fd2_battle_pending_xp_credit, frees the
+status effect sounds, and plays the deaths and item drops the effect
+caused, with caster_idx as the receiver of the drops.
 
-Inventory slot removal (LAB_00020d24): codes 5, 6, 7 and B reach fd2_remove_inventory_slot_at(param_1, param_2) — consumable items are spent here. Codes 6/7 first run fd2_animate_spell_projectile_paths only when spell_aoe_target_count!=0; code 5 jumps straight to removal; code B always runs projectile_paths then falls through to removal. (All other codes are non-consumable: stat scrolls consume via fd2_apply_item_stat_modifier_with_anim internally; pure spell cases never remove.)
-
-Finale (LAB_00021046):
-  pending_xp_credit = 0;
-  fd2_play_and_free_status_effect_sfx();
-  pending_drops = fd2_collect_pending_death_drops(drops_buffer);   // fills caller stack buf (3 bytes/drop)
-  fd2_play_death_animation_and_mark_dead();
-  fd2_process_battle_drop_entries(param_1, pending_drops, drops_buffer);  // post-kill loot processing
-  return;
-
-System=battle.
+Callers: fd2_item_command_menu_dispatch (the player's item command)
+and fd2_execute_ai_item_use (the AI's item action).
 
 === 00021082 [PLATE]
 fd2_apply_item_stat_modifier_with_anim @ 0x21082  (6 call sites)
