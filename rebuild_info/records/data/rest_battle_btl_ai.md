@@ -19,7 +19,7 @@ enum char_idx_sentinel {
 
 **2. 範圍代碼的直線基底（沿用 HEAD 的 `RANGE_CODE_STRAIGHT_BASE`，`src/include/common.h` `enum range_code`）。** fd2_execute_ai_item_use 在 0x150C2 `MOV AL,[ESI+0x10]` 讀道具的 `cast_range`（fd2_get_item_effect_entry 回傳指標 +0x10），0x150C5 存進 [ESP+0x20]。0x150CC `CMP EAX,0xf`／0x150CF JLE（代碼 < 0x10 走 fd2_compute_aoe_targets），否則 0x150D3 `SUB EAX,0x10` 當直線步數推給 fd2_scan_chars_along_line_with_team_filter（0x150F1）；0x15145 重讀同一個 byte 後 0x1514A `CMP EAX,0x10`／0x1514D JGE 分出游標平移與直線演出；0x151E7 `SUB byte ptr [ESP+0x20],0x10` 就地把代碼改成步數，0x151F7、0x1523A 兩次 MOVZX 讀出當倍率。四處是同一個基底，params_battle_btl_aitg 已定名（HEAD 已有）。
 
-**3. 撿取種類的界限（沿用 HEAD 的 `DROP_EVENT`，`src/include/common.h` `enum drop_kind`）。** 0x13CCE `MOVZX EDX,byte ptr [EAX+0x53]` 從格事件表讀出撿取項目的種類，0x13CDD `CMP EDX,0x2`／0x13CE0 JGE 0x13D00：種類有號小於 2（`DROP_ITEM`、`DROP_GOLD`）才在 0x13CE6 寫進 `drop.kind`（+0x31）、0x13CEC 寫進 `drop.param`（+0x32），種類 0 再由 0x13CF0-0x13CF2 交給 fd2_add_item_to_inventory。2 就是 `drop_kind` 的 `DROP_EVENT`，條件是「種類在 `DROP_EVENT` 之前」，依 runtime_char 的建議寫成 `kind < DROP_EVENT`。
+**3. 撿取種類的界限（沿用 HEAD 的 `DROP_EVENT`，`src/include/common.h` `enum drop_kind`）。** 0x13CCE `MOVZX EDX,byte ptr [EAX+0x53]` 從格事件表讀出撿取項目的種類，0x13CDD `CMP EDX,0x2`／0x13CE0 JGE 0x13D00：種類有號小於 2（`DROP_ITEM`、`DROP_GOLD`）才在 0x13CE6 寫進 `drop.kind`（+0x31）、0x13CEC 寫進 `drop.param`（+0x32），種類 0 再由 0x13CF0-0x13CF2 交給 fd2_add_item_to_inventory。2 就是 `drop_kind` 的 `DROP_EVENT`，條件是「種類在 `DROP_EVENT` 之前」，寫成 `ai_param1 < DROP_EVENT`：種類零擴展後存進 AI 參數 1 的堆疊槽（0x13CD2），src/ 以同一個 `int` 區域變數 `ai_param1` 存放。
 
 **4. 加亮的起點（沿用 HEAD 的 `VGA_DAC_LEVEL_COUNT`，`src/include/gfx.h` `enum vga_dac`）。** 0x151B7 `MOV EBX,0x40`，0x151BE `PUSH EBX` 成為 fd2_set_vga_palette_range_with_add（0x11DF2，0x151C6 呼叫，前兩個參數 0、0xFF）的第 3 個參數「亮度增量」，0x151D8 DEC、0x151D9-0x151DB `TEST`／JGE 遞減到 0（含）：從整個色盤加到全白（增量 0x40 讓每個分量都截到 0x3F）漸回原色。這就是 rest_gfx_palette 定義的分量級數 `VGA_DAC_LEVEL_COUNT`。
 
@@ -27,7 +27,7 @@ enum char_idx_sentinel {
 
 - `enum char_idx_sentinel` 有負值成員。兩處使用都是與 `int found` 的相等比較（0x13B89、0x13DB1 `CMP EAX,-0x1`／JZ），沒有號性問題，不必轉型。
 - `RANGE_CODE_STRAIGHT_BASE`：`range_code` 是 `uint8`，與 int 的 enum 常數比較時提升成 int，所以是有號比較。0x150CC 的 `CMP EAX,0xf`／JLE 寫成 `range_code > RANGE_CODE_STRAIGHT_BASE - 1`（直線掃描在前）；0x150D3 的步數寫成 `range_code - RANGE_CODE_STRAIGHT_BASE`，與比較同型別，編譯器沿用 0x150C9 的 EAX；0x1514A 的 JGE 寫成 `range_code < RANGE_CODE_STRAIGHT_BASE`；0x151E7 的就地 byte SUB 寫成 `range_code -= RANGE_CODE_STRAIGHT_BASE`，之後 0x151F7、0x1523A 以 `(uint32)range_code` 讀出當倍率。四處都以組語逐條比對確認與原版相同。
-- `DROP_EVENT`：0x13CE0 是有號 JGE，src/ 寫成 `(int)pickup_kind < (int)DROP_EVENT`；常數的 `(int)` 不影響指令（`src_conventions.md`「enum 常數在三種用法要寫成 `(int)常數`」）。
+- `DROP_EVENT`：0x13CE0 是有號 JGE，src/ 寫成 `ai_param1 < DROP_EVENT`，左邊是 `int`，所以是有號比較；與有號數比較的 enum 常數不必轉型（`src_conventions.md`「enum 常數在三種用法要寫成 `(int)常數`」）。
 - `VGA_DAC_LEVEL_COUNT` 是指定給 `int brighten`（0x151B7 是 32 位元 `MOV EBX,0x40`），不需轉型；迴圈條件 `brighten >= 0` 不動。
 - 這些常數都不是儲存位置的取值集合（found 是槽索引、range_code 是範圍代碼、brighten 是數量），不加 `/* enum */` 註解；fd2_find_char_by_id_or_template 的回傳值主要是槽索引，也不加。
 
@@ -98,7 +98,7 @@ Ghidra：新的 `enum char_idx_sentinel` 由 `ghidra_apply.py` 依 battle.h 建�
 | ret:fd2_find_char_by_id_or_template | 0xffffffff | 2 | CHAR_IDX_NONE | 00012ce1, 00013b89, 00013db1 | 找不到活著的角色時的回傳值 −1，不是任何槽索引 |
 | local:fd2_execute_ai_item_use:fade_iter_or_xy | 0x40 | 1 | VGA_DAC_LEVEL_COUNT | 000151b7, 000151be, 000151c6, 000151d8-000151db | 加亮的起點：分量級數，增量 0x40 使每個分量截到 0x3F |
 | m:b:ret:fd2_get_item_effect_entry+0x10 | 0xf | 1 | RANGE_CODE_STRAIGHT_BASE | 000150c2, 000150cc, 000150cf | CMP 0xF／JLE 即「代碼 < 0x10」；src/ 寫成 range_code > RANGE_CODE_STRAIGHT_BASE - 1（有號，直線掃描在前） |
-| m:f:drop_record.kind | 0x2 | 1 | DROP_EVENT | 00013cce, 00013cdd, 00013ce0, 00013ce6 | 種類在 DROP_EVENT 之前（道具、金錢）才撿起；src/ 寫成 (int)pickup_kind < (int)DROP_EVENT |
+| m:f:drop_record.kind | 0x2 | 1 | DROP_EVENT | 00013cce, 00013cdd, 00013ce0, 00013ce6 | 種類在 DROP_EVENT 之前（道具、金錢）才撿起；src/ 寫成 ai_param1 < DROP_EVENT（ai_param1 是 int，撿取時存放種類） |
 
 ## 個別決定
 
@@ -110,7 +110,7 @@ Ghidra：新的 `enum char_idx_sentinel` 由 `ghidra_apply.py` 依 battle.h 建�
 | key | src/ 寫法 | 說明 |
 | --- | --- | --- |
 | I:00013b89:1 | CHAR_IDX_NONE | 找不到活著的角色時的回傳值 −1，不是任何槽索引 |
-| I:00013cdd:1 | DROP_EVENT | 種類在 DROP_EVENT 之前（道具、金錢）才撿起；src/ 寫成 (int)pickup_kind < (int)DROP_EVENT |
+| I:00013cdd:1 | DROP_EVENT | 種類在 DROP_EVENT 之前（道具、金錢）才撿起；src/ 寫成 ai_param1 < DROP_EVENT（ai_param1 是 int，撿取時存放種類） |
 | I:00013db1:1 | CHAR_IDX_NONE | 找不到活著的角色時的回傳值 −1，不是任何槽索引 |
 | I:000150cc:1 | RANGE_CODE_STRAIGHT_BASE | CMP 0xF／JLE 即「代碼 < 0x10」；src/ 寫成 range_code > RANGE_CODE_STRAIGHT_BASE - 1（有號，直線掃描在前） |
 | I:000150d3:1 | RANGE_CODE_STRAIGHT_BASE | 道具 cast_range 範圍代碼的直線基底：減去得步數、或比較分出兩條路徑 |

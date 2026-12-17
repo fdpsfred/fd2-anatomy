@@ -661,7 +661,10 @@ void fd2_enemy_turn_action_dispatcher(uint32 char_idx, uint32 team)
     int tile_event;  /* int: as uint32 the registers differ from the original (0x13AEB) */
     int found;
     int acted;
-    uint8 pickup_pos[2];  /* x, y; filled by fd2_find_tile_with_attribute_match */
+    /* x, y; filled by fd2_find_tile_with_attribute_match. A byte array,
+     * not a tile_pos: with the struct the stack slots of ai_param1 and
+     * ai_param2 trade places against the original (0x13AE0, 0x13AE8). */
+    uint8 pickup_pos[2];
 
     /* Byte arithmetic, not &array[char_idx]: the original computes the
      * offset first and adds the array pointer last (0x13AB8-0x13AC8). */
