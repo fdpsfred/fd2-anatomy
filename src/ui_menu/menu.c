@@ -455,125 +455,121 @@ int fd2_player_action_menu_loop(uint32 char_idx)
  * fd2_player_inline_action_menu_dispatch @ 0x18D8C  (1 caller:
  *                                          fd2_player_action_menu_loop)
  *
- * Inline action submenu (Attack / Spell / Item / Wait) opened after the
- * player picks a destination tile. pSlot_disable_arr is a 4-int gating
- * array (non-zero = disabled); have_moved = 1 after actual movement, 0
- * before.
- *   Return: 1 = action committed, -1 = cancelled all the way out,
- *           0 = re-prompt outer menu.
+ * The action menu of a player unit on its destination tile: a cross menu
+ * with attack (up), spell (left), item (right) and wait (down). char_idx
+ * is the acting unit; slot_disabled points to the caller's four disabled
+ * flags, indexed by enum menu_slot (non-zero greys the option out);
+ * have_moved is 0 when the unit has not moved this turn.
  *
- * Slot gating: Attack disabled if no weapon equipped or no targets in
- * range of the weapon's AoE; Item disabled if no usable inventory slots;
- * Spell disabled if no usable spells or the unit is silenced
- * (combat_aux_block[0] != 0). The 4-int menu template @ 0x51ED5 is
- * { 0, 1, 2, 3 } (the four slot ids).
+ * Before the menu opens:
+ *   - attack is disabled when the unit has no weapon equipped, or when no
+ *     enemy stands inside the weapon's reach from the cursor tile
+ *     (fd2_compute_aoe_targets with range_max as the range code and
+ *     range_min as the excluded inner radius, counting only);
+ *   - item is disabled when the inventory is empty;
+ *   - spell is disabled when the unit has no usable spell or is silenced.
+ * data_fd2_battle_pending_xp_credit is cleared first. sprite_groups holds
+ * the sprite group number of each corner of the menu dialog (up, left,
+ * right, down); its initializer is the 16 bytes at 0x51ED5, copied into the
+ * frame with REP MOVSD before the first call.
  *
- * Selection dispatch:
- *   0 Attack — AoE target pick, then combat cinematic + damage, death
- *     animation, loot-drop processing.
- *   1 Spell  — spell menu; on commit, divide pending_xp_credit by the cast
- *     divisor = character level (status_flags_block[0]), +30 when job_id > 8
- *     (i.e. a promoted/advanced class, 09h and up) -- throttles spell XP for
- *     higher-level and promoted casters.
- *   2 Item   — item menu; item use grants no XP (pending_xp_credit = 0).
- *   3 Wait   — recover 20% HP if not yet moved, run tile-event interaction.
+ * After a confirmed option:
+ *   attack: pick one of the enemies in reach, then face the target, play
+ *           the combat, the deaths and the drops of the killed units;
+ *   spell:  fd2_spell_selection_menu_main, then divide the pending EXP
+ *           credit by the caster's level, plus ADVANCED_JOB_LEVEL_BONUS for
+ *           an advanced job (signed division);
+ *   item:   fd2_item_command_menu_dispatch; using an item gives no EXP;
+ *   wait:   rest (fd2_ai_pass_turn_with_heal) when the unit has not moved,
+ *           then the tile interaction of the tile it stands on.
+ * This function marks the unit as having acted on the attack, spell and
+ * wait paths; the item path does not call fd2_mark_char_acted_this_turn.
  *
- * int __cdecl with the __CHK(0xB0) stack-probe prologue. saved_cursor_x/y
- * capture the destination tile before the Attack target-pick so cancel can
- * pan back. EAX-bug notes: the settings-menu input result is captured
- * MOV EBX,EAX after the CALL and reused at CMP EBX,-1; the malloc result
- * (target id buffer) is MOV ESI,EAX; fd2_compute_aoe_targets's count is
- * passed straight into fd2_wait_for_action_target_input; the attack target
- * id (fd2_find_char_at_cursor_pos) is MOV EBX,EAX and reused. pCharArray is
- * latched (MOV ESI,[0x53A45]+idx) before the input loop and read in the
- * Spell case (ESI is only clobbered inside the Attack branch).
+ * Returns INLINE_ACTION_CANCELLED on Esc in the menu, INLINE_ACTION_REOPEN
+ * when the target pick, the spell list or the item menu was cancelled (the
+ * cursor goes back to the saved tile after a cancelled attack target), and
+ * INLINE_ACTION_DONE when an action was carried out.
+ *
+ * fd2_find_char_at_cursor_pos's result (-1 when no unit is on the cursor
+ * tile) goes to fd2_face_char_toward_target and fd2_play_full_combat_cinematic
+ * unchecked (0x18FB3-0x18FC6).
  * ---------------------------------------------------------------- */
 int /* enum inline_action_result */ fd2_player_inline_action_menu_dispatch(int char_idx,
-    int32 *pSlot_disable_arr, int have_moved)
+    int32 *slot_disabled, int have_moved)
 {
-    int32 menu_template[4];
-    uint8 drops_buffer[100];
-    runtime_char *pCharArray;
-    const item_effect *pWeapon;
-    uint8 weapon_id;
+    int32 sprite_groups[MENU_SLOT_COUNT] = { 0, 1, 2, 3 };
+    uint8 drops[100];
+    runtime_char *pchar;
+    const item_effect *weapon;
     uint32 weapon_slot;
-    uint32 weapon_aoe_x;
-    uint32 weapon_aoe_y;
+    uint32 weapon_range_min;
+    uint32 weapon_range_max;
     uint32 saved_cursor_x;
     uint32 saved_cursor_y;
-    uint32 target_ids_buf;
-    int n_targets;
-    int sel;
+    uint8 *candidates;
+    int n_candidates;
+    int pick;
     int target_idx;
     int input_result;
-    uint32 drops_ptr;
-    uint32 ap_divisor;
+    int n_drops;
+    int xp_divisor;
 
-    menu_template[0] = data_fd2_ui_inline_action_menu_template[0];
-    menu_template[1] = data_fd2_ui_inline_action_menu_template[1];
-    menu_template[2] = data_fd2_ui_inline_action_menu_template[2];
-    menu_template[3] = data_fd2_ui_inline_action_menu_template[3];
-
-    pSlot_disable_arr[0] = 0;
+    slot_disabled[MENU_SLOT_UP] = 0;
     data_fd2_battle_pending_xp_credit = 0;
 
     weapon_slot = fd2_find_equipped_item_by_kind(char_idx, EQUIP_CLASS_WEAPON);
     if (weapon_slot == EQUIPPED_SLOT_NONE) {
-        pSlot_disable_arr[0] = 1;
+        slot_disabled[MENU_SLOT_UP] = 1;
     }
     else {
-        weapon_id = fd2_get_inventory_slot_item_id(char_idx, weapon_slot);
-        pWeapon = fd2_get_item_effect_entry(weapon_id);
-        weapon_aoe_x = pWeapon->range_min;
-        weapon_aoe_y = pWeapon->range_max;
+        weapon = fd2_get_item_effect_entry(
+            fd2_get_inventory_slot_item_id(char_idx, weapon_slot));
+        weapon_range_min = weapon->range_min;
+        weapon_range_max = weapon->range_max;
         if (fd2_compute_aoe_targets(data_fd2_battle_cursor_world_x,
-                data_fd2_battle_cursor_world_y, 0, weapon_aoe_y,
-                weapon_aoe_x, TEAM_FILTER_ENEMY) == 0) {
-            pSlot_disable_arr[0] = 1;
+                data_fd2_battle_cursor_world_y, 0, weapon_range_max,
+                weapon_range_min, TEAM_FILTER_ENEMY) == 0) {
+            slot_disabled[MENU_SLOT_UP] = 1;
         }
         fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
     }
 
-    fd2_select_first_enabled_menu_slot(pSlot_disable_arr);
-    fd2_open_settings_dialog_with_slide(menu_template, pSlot_disable_arr);
+    fd2_select_first_enabled_menu_slot(slot_disabled);
+    fd2_open_settings_dialog_with_slide(sprite_groups, slot_disabled);
 
     if (fd2_count_occupied_inventory_slots(char_idx) == 0) {
-        pSlot_disable_arr[2] = 1;
+        slot_disabled[MENU_SLOT_RIGHT] = 1;
     }
-
     if (fd2_build_usable_spell_list(char_idx, 0) == 0) {
-        pSlot_disable_arr[1] = 1;
+        slot_disabled[MENU_SLOT_LEFT] = 1;
     }
-    pCharArray = data_fd2_battle_runtime_char_array_ptr;
-    if (pCharArray[char_idx].status_turns[STATUS_SILENCE] != 0) {
-        pSlot_disable_arr[1] = 1;
+    pchar = data_fd2_battle_runtime_char_array_ptr + char_idx;
+    if (pchar->status_turns[STATUS_SILENCE] != 0) {
+        slot_disabled[MENU_SLOT_LEFT] = 1;
     }
-
-    fd2_select_first_enabled_menu_slot(pSlot_disable_arr);
+    fd2_select_first_enabled_menu_slot(slot_disabled);
 
     do {
-        input_result =
-            fd2_settings_menu_input_step(menu_template, pSlot_disable_arr);
+        input_result = fd2_settings_menu_input_step(sprite_groups, slot_disabled);
     } while (input_result == MENU_SELECT_PENDING);
-    fd2_close_settings_dialog_with_slide(menu_template, pSlot_disable_arr);
+    fd2_close_settings_dialog_with_slide(sprite_groups, slot_disabled);
     fd2_composite_battle_frame(0);
-
-    saved_cursor_y = data_fd2_battle_cursor_world_y;
-    saved_cursor_x = data_fd2_battle_cursor_world_x;
     if (input_result == MENU_SELECT_CANCELLED) {
         return INLINE_ACTION_CANCELLED;
     }
 
     if (data_fd2_ui_menu_cursor_idx == MENU_SLOT_UP) {
-        target_ids_buf = (uint32)malloc(TARGET_CANDIDATE_BUFFER_SIZE);
-        n_targets = fd2_compute_aoe_targets(data_fd2_battle_cursor_world_x,
-            data_fd2_battle_cursor_world_y, target_ids_buf, weapon_aoe_y,
-            weapon_aoe_x, TEAM_FILTER_ENEMY);
-        sel = fd2_wait_for_action_target_input(TEAM_FILTER_ENEMY, n_targets,
-            (uint8 *)target_ids_buf);
+        saved_cursor_x = data_fd2_battle_cursor_world_x;
+        saved_cursor_y = data_fd2_battle_cursor_world_y;
+        candidates = (uint8 *)malloc(TARGET_CANDIDATE_BUFFER_SIZE);
+        n_candidates = fd2_compute_aoe_targets(data_fd2_battle_cursor_world_x,
+            data_fd2_battle_cursor_world_y, (uint32)candidates,
+            weapon_range_max, weapon_range_min, TEAM_FILTER_ENEMY);
+        pick = fd2_wait_for_action_target_input(TEAM_FILTER_ENEMY,
+            n_candidates, candidates);
         fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
-        free((void *)target_ids_buf);
-        if (sel == TARGET_RESULT_CANCELLED) {
+        free(candidates);
+        if (pick == TARGET_RESULT_CANCELLED) {
             fd2_pan_cursor_to_tile_animated(saved_cursor_x, saved_cursor_y);
             return INLINE_ACTION_REOPEN;
         }
@@ -581,10 +577,9 @@ int /* enum inline_action_result */ fd2_player_inline_action_menu_dispatch(int c
         fd2_face_char_toward_target(char_idx, target_idx);
         fd2_play_full_combat_cinematic(char_idx, target_idx);
         fd2_clear_all_chars_facing();
-        drops_ptr = fd2_collect_pending_death_drops((uint32)drops_buffer);
+        n_drops = fd2_collect_pending_death_drops((uint32)drops);
         fd2_play_death_animation_and_mark_dead();
-        fd2_process_battle_drop_entries(char_idx, drops_ptr,
-            (uint32)drops_buffer);
+        fd2_process_battle_drop_entries(char_idx, n_drops, (uint32)drops);
         fd2_mark_char_acted_this_turn(char_idx);
         fd2_clear_keyboard_buffer();
     }
@@ -596,12 +591,11 @@ int /* enum inline_action_result */ fd2_player_inline_action_menu_dispatch(int c
             return INLINE_ACTION_REOPEN;
         }
         fd2_mark_char_acted_this_turn(char_idx);
-        ap_divisor = pCharArray[char_idx].level;
-        if (pCharArray[char_idx].job_id > (int)JOB_BASIC_LAST) {
-            ap_divisor = ap_divisor + ADVANCED_JOB_LEVEL_BONUS;
+        xp_divisor = pchar->level;
+        if (pchar->job_id > JOB_BASIC_LAST) {
+            xp_divisor += ADVANCED_JOB_LEVEL_BONUS;
         }
-        data_fd2_battle_pending_xp_credit =
-            (uint32)((int)data_fd2_battle_pending_xp_credit / (int)ap_divisor);
+        data_fd2_battle_pending_xp_credit /= xp_divisor;
     }
     else if (data_fd2_ui_menu_cursor_idx == MENU_SLOT_RIGHT) {
         do {

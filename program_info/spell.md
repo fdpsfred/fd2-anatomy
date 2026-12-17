@@ -209,7 +209,7 @@ AP／DP／速度 buff（`fd2_cast_ap_boost_spell` @ 0x22721、`_dp_boost_spell` 
 - 玩家選好目的 tile 後 `fd2_pathfind_to_destination` 算路徑步數。若步數非 0（實際走了路），
   動畫走完後對 `portrait_id` 不在 {0x12, 0x13, 0x22} 的角色設 `menu_state[1] = 1`，然後以
   `have_moved = 1` 呼叫 `fd2_player_inline_action_menu_dispatch` @ 0x18D8C。
-- `menu_state[1]` 對映內層選單的 Spell 槽（`pSlot_disable_arr[1]`）；設 1 即把 Spell 灰掉。
+- `menu_state[1]` 對映內層選單的 Spell 槽（`slot_disabled[1]`）；設 1 即把 Spell 灰掉。
 - 因此「移動過的角色」Spell 選項不可選，只有 portrait_id 0x12/0x13/0x22 三種角色豁免（可移動後
   再施法）。若角色**原地不動**（路徑步數 0），派遣時不強制 `menu_state[1]`，Spell 維持可選。
 - Attack 槽（slot 0）不受此移動旗標影響，移動後仍可攻擊。

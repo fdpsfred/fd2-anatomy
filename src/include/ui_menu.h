@@ -331,7 +331,6 @@ extern int32  data_fd2_ui_menu_saved_scroll_offset;                     /* 0x541
 extern const int32  data_fd2_ui_field_command_menu_options_template[4]; /* 0x51E9F */
 extern const int32 data_fd2_ui_field_command_menu_state_template[MENU_SLOT_COUNT];    /* 0x53EF2 (zero game-write -> const) */
 extern const int32 data_fd2_ui_player_action_menu_state_template[MENU_SLOT_COUNT];    /* 0x53F12 (zero game-write -> const) */
-extern const int32 data_fd2_ui_inline_action_menu_template[4];          /* 0x51ED5 */
 extern const int32 data_fd2_ui_field_status_save_load_quit_menu_template[4];      /* 0x51EF5  {12,13,14,15}: option sprite group numbers */
 extern const int32 data_fd2_ui_save_load_menu_state_template[MENU_SLOT_COUNT];        /* 0x53F22 (zero game-write -> const) */
 extern const int32 data_fd2_ui_tactical_overview_team_colors_table[3];  /* 0x5208a  3 x 4B per-team color base */
@@ -403,7 +402,7 @@ int /* enum play_loop_result */ fd2_game_main_loop(void);
 int /* enum field_command_result */ fd2_field_command_menu_loop(void);
 int fd2_player_action_menu_loop(uint32 char_idx);
 int /* enum inline_action_result */ fd2_player_inline_action_menu_dispatch(int char_idx,
-    int32 *pSlot_disable_arr, int have_moved);
+    int32 *slot_disabled, int have_moved);
 
 /* ---- src/ui_menu/menucfg.c ---- */
 void fd2_open_settings_dialog_with_slide(int32 *menu_options, int32 *menu_state);
