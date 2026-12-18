@@ -33,6 +33,7 @@
 | `rle_blit_with_palette_remap.md` | CH02 待命快照，以 BG.DAT 五張、TAI.DAT 五張真實圖像與 10 張換色表直接呼叫，照施法演出的座標與列距 | `fd2_rle_blit_with_palette_remap` |
 | `advance_rng_state.md` | CH01 待命快照，從快照中的種子連續呼叫 8 次 | `fd2_advance_rng_state` |
 | `stride_sprite_blit.md` | CH02 待命快照，以對話框精靈表的九張圖（一般、全部透明、高 16）直接呼叫，畫到工作區（列距 0x1C8）與測試緩衝區（列距 0x140） | `fd2_blit_sprite_with_stride_setup`、`fd2_blit_sprite_with_stride_loop` |
+| `blit_glyph_1bpp_with_outline.md` | CH02 待命快照，以遊戲已載入的字模表直接呼叫 19 次（背景 0x4A 畫字形 0～10、181、342、370、557，背景 0 畫字形 1、10、370、557） | `fd2_blit_glyph_1bpp_with_outline` |
 
 `shared_epilogue.tsv` 是共用結尾的判斷者紀錄：原版與別的函式共用結尾、重建版卻有自己的結尾（或反過來多一條 `JMP`）的函式，每一處一列，附 asm 依據；計數規格以 `epilogue 函式` 套用。格式、判準與工具的核對見 `tools/timing/_index.md`「與別的函式共用的結尾」。
 

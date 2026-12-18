@@ -1283,76 +1283,76 @@ void fd2_blit_sprite_with_stride_loop(uint32 dst_buf, uint32 sprite_hdr)
 /* ----------------------------------------------------------------
  * fd2_blit_glyph_1bpp_with_outline @ 0x4EA2A (2 call sites)
  *
- * NOTE: the Ghidra-era name says "2bpp" but the font sheet is in fact
- * 1bpp -- 0x20 bytes per glyph = 16 rows x 2 bytes = 16 bits/row at one
- * bit per pixel. The name is kept here to stay byte-identical with the
- * current Ghidra symbol and the routing table; it is a misnomer.
+ * Draws one 16x16 glyph of the 1bpp font sheet into a destination cell,
+ * after an optional solid background fill, with a one-pixel drop shadow.
+ * The per-character text renderer of fd2_display_dialog_scene (dialog
+ * text and the digits of an embedded number).
  *
- * Renders a 16x16 monochrome glyph from a 1bpp font sheet into dst with
- * an optional solid background fill and a 1-pixel L-shaped drop shadow.
- * The per-glyph text renderer for dialog text.
+ * The font sheet holds 0x20 bytes per glyph: GLYPH_HEIGHT rows of two
+ * bytes, the first byte of a row being its left 8 pixels, most
+ * significant bit first. The function:
+ *   1. stores its seven arguments in data_fd2_graphics_glyph_blit_state
+ *      and reads them back from there, all but bg_color, which is tested
+ *      and used from the argument (0x4EA70);
+ *   2. if bg_color is not 0, fills the GLYPH_WIDTH x GLYPH_HEIGHT cell at
+ *      dst_buf with it, one REP STOSD of 4 dwords per row;
+ *   3. unless glyph_idx is GLYPH_IDX_SKIPPED, draws every set bit of the
+ *      glyph as a fill_color pixel and writes outline_color to the pixel
+ *      below it and the pixel below-left of it. The shadow pixels are
+ *      outside the cell for the bottom row and the left column, and a
+ *      shadow is overwritten by the body pixel of a set bit drawn later.
  *
- * All 7 arguments are first copied into the shared global render-state
- * struct data_fd2_graphics_glyph_blit_state (0x627A3), then the body
- * re-reads them from that struct (matching the binary, which spills the
- * args to the struct and reloads them). The struct also lets later
- * callers update a single field (e.g. fd2_blit_sprite_with_stride_loop
- * reuses just pitch as its stride).
+ * The three loops test at the bottom with fixed 8-bit counts (BL, CH, CL:
+ * 16 each), so the cell size never depends on the arguments. Nothing is
+ * checked: glyph_idx is multiplied by 0x20 in 32 bits (SHL EAX,5 at
+ * 0x4EAA0) without a range check, and pitch is the low 16 bits of its
+ * argument, zero-extended (0x4EA67-0x4EA69), so the below-left shadow of
+ * a pitch of 0 lands one byte before the pixel.
  *
- * Pipeline:
- *   1. If bg_color != 0: fill a 16x16 box at dst with bg_color (16 rows
- *      x 4 dword writes = 16 bytes/row), advancing by pitch each row.
- *   2. If glyph_idx != GLYPH_IDX_SKIPPED (10):
- *        glyph_row = font_data + glyph_idx * 0x20   // 16 rows x 2 bytes
- *        for each of 16 rows:
- *          row_bits = byte-swapped ushort at glyph_row  // big-endian:
- *                     first stream byte = left 8 pixels
- *          for each of 16 cols (MSB first via shift-left of the sign bit):
- *            if bit set:
- *              *dst_pixel               = fill_color    // glyph body
- *              *(dst_pixel + pitch - 1) = outline_color // shadow below-left
- *              *(dst_pixel + pitch)     = outline_color // shadow below
- *            dst_pixel++
- *          glyph_row += 2
- *          dst_row   += pitch
+ * Hand-written assembly in the original (no __CHK stack probe): PUSHAD /
+ * POPAD around the whole body, the arguments copied to the memory
+ * operands and read back, EBP turned into the zero-extended pitch at
+ * 0x4EA67 after the arguments are read, the background byte spread to a
+ * dword with MOV AH,AL / SHL EAX,10h for REP STOSD, LODSW / XCHG AH,AL
+ * for each glyph row and SHL AX,1 / JNC per pixel. WPP386 9.5a cannot
+ * produce that body from portable C, and the instruction count is part
+ * of the drawing time of every dialog character. So the default build
+ * keeps the whole body as #pragma aux inline assembly that executes the
+ * original's instructions one for one, with no stack probe; the portable
+ * C version, compiled only with FD2_PORTABLE_C, is the readable form of
+ * the same body. EBP is saved by the PUSH EBP before PUSHAD and restored
+ * by the final POP EBP, and POPAD restores every other register, EAX
+ * included, so there is no return value; the declaration in gfx.h is
+ * #pragma aux ... modify [eax ebx ecx edx], as for every hand-written
+ * function called from C.
  *
- * Each "on" bit becomes a fill_color pixel with a 1-pixel L-shaped drop
- * shadow at its lower-left. glyph_idx GLYPH_IDX_SKIPPED paints no glyph (the
- * font sheet holds an 'A' there), but a non-zero bg fill still runs for it.
- *
- * The binary wraps the whole body in PUSHAD/POPAD and leaves EAX at its
- * entry value (RET, no return set), so the decompiler's "return in_EAX"
- * is a pass-through artifact; both call sites in fd2_display_dialog_scene
- * discard it, so this is a void function.
- *
- * pitch is read as the low 16 bits of its stack slot, and fill_color /
- * outline_color / bg_color as the low byte of theirs; all 7 args occupy a
- * full dword on the stack (cdecl, ADD ESP,0x1C cleanup at both sites).
- *
- * Args (cdecl, 7x on stack; void return):
- *   font_data     -- 1bpp font sheet base (0x20 bytes per glyph)
- *   glyph_idx     -- index into the font sheet (GLYPH_IDX_SKIPPED: no glyph)
- *   dst_buf       -- destination base linear address
- *   pitch         -- destination row stride in bytes (low 16 bits used)
+ * Args (cdecl):
+ *   font_data     -- linear address of the 1bpp font sheet
+ *   glyph_idx     -- glyph index into the font sheet (GLYPH_IDX_SKIPPED:
+ *                    the glyph is not drawn)
+ *   dst_buf       -- linear address of the top-left pixel of the cell
+ *   pitch         -- bytes from one destination row to the next (low 16
+ *                    bits used)
  *   fill_color    -- palette index of the glyph body (low byte used)
  *   outline_color -- palette index of the drop shadow (low byte used)
- *   bg_color      -- background fill before the glyph; 0 = skip bg fill
+ *   bg_color      -- palette index of the background fill, 0 = no fill
  *                    (low byte used)
  * ---------------------------------------------------------------- */
+#ifdef FD2_PORTABLE_C
 void fd2_blit_glyph_1bpp_with_outline(uint32 font_data, uint32 glyph_idx,
                                       uint32 dst_buf, uint32 pitch,
                                       uint32 fill_color, uint32 outline_color,
                                       uint32 bg_color)
 {
-    uint32 pitch_val;
+    uint32 row_pitch;
     uint32 bg_dword;
-    uint32 dst_row;
-    uint32 dst_pixel;
-    uint32 glyph_row;
+    uint8 *dst_row;
+    uint8 *dst_pixel;
+    const uint8 *glyph_row;
     uint32 fill_iter;
     uint16 row_bits;
-    uint8 col_remain;
     uint8 row_remain;
+    uint8 col_remain;
     uint8 fill_byte;
     uint8 outline_byte;
 
@@ -1363,58 +1363,145 @@ void fd2_blit_glyph_1bpp_with_outline(uint32 font_data, uint32 glyph_idx,
     data_fd2_graphics_glyph_blit_state.fill_color = (uint8)fill_color;
     data_fd2_graphics_glyph_blit_state.outline_color = (uint8)outline_color;
     data_fd2_graphics_glyph_blit_state.bg_color = (uint8)bg_color;
+    row_pitch = data_fd2_graphics_glyph_blit_state.pitch;
 
-    pitch_val = data_fd2_graphics_glyph_blit_state.pitch;
-
-    if (data_fd2_graphics_glyph_blit_state.bg_color != 0) {
-        bg_dword = (uint32)data_fd2_graphics_glyph_blit_state.bg_color
-                   * 0x01010101;
-        dst_row = (uint32)data_fd2_graphics_glyph_blit_state.dst_buf;
+    if ((uint8)bg_color != 0) {
+        bg_dword = (uint32)(uint8)bg_color * 0x01010101;
+        dst_row = data_fd2_graphics_glyph_blit_state.dst_buf;
         row_remain = GLYPH_HEIGHT;
         do {
             dst_pixel = dst_row;
             for (fill_iter = GLYPH_WIDTH / sizeof(uint32); fill_iter != 0; fill_iter--) {
                 *(uint32 *)dst_pixel = bg_dword;
-                dst_pixel += 4;
+                dst_pixel += sizeof(uint32);
             }
-            dst_row += pitch_val;
+            dst_row += row_pitch;
             row_remain--;
         } while (row_remain != 0);
     }
 
-    fill_byte = data_fd2_graphics_glyph_blit_state.fill_color;
-    outline_byte = data_fd2_graphics_glyph_blit_state.outline_color;
-
     if (data_fd2_graphics_glyph_blit_state.glyph_idx != GLYPH_IDX_SKIPPED) {
-        glyph_row = (uint32)data_fd2_graphics_glyph_blit_state.font_data
-                    + data_fd2_graphics_glyph_blit_state.glyph_idx
-                      * 0x20;
-        dst_row = (uint32)data_fd2_graphics_glyph_blit_state.dst_buf;
+        glyph_row = data_fd2_graphics_glyph_blit_state.font_data
+                    + data_fd2_graphics_glyph_blit_state.glyph_idx * 0x20;
+        dst_row = data_fd2_graphics_glyph_blit_state.dst_buf;
+        fill_byte = data_fd2_graphics_glyph_blit_state.fill_color;
+        outline_byte = data_fd2_graphics_glyph_blit_state.outline_color;
         row_remain = GLYPH_HEIGHT;
         do {
-            /* byte-swap the little-endian word so the first stream byte
-             * (the left 8 pixels) becomes the high byte; columns are then
-             * consumed MSB-first by shifting the sign bit out. */
-            row_bits = (uint16)(((uint16)(*(uint8 *)glyph_row) << 8)
-                                | (uint16)(*(uint8 *)(glyph_row + 1)));
+            row_bits = (uint16)((glyph_row[0] << 8) | glyph_row[1]);
+            glyph_row += 2;
             dst_pixel = dst_row;
             col_remain = GLYPH_WIDTH;
             do {
-                if ((int16)row_bits < 0) {
-                    *(uint8 *)dst_pixel = fill_byte;
-                    *(uint8 *)(dst_pixel + (pitch_val - 1)) = outline_byte;
-                    *(uint8 *)(dst_pixel + pitch_val) = outline_byte;
+                if ((row_bits & 0x8000) != 0) {
+                    dst_pixel[0] = fill_byte;
+                    dst_pixel[row_pitch - 1] = outline_byte;
+                    dst_pixel[row_pitch] = outline_byte;
                 }
                 row_bits = (uint16)(row_bits << 1);
                 dst_pixel++;
                 col_remain--;
             } while (col_remain != 0);
-            dst_row += pitch_val;
-            glyph_row += 2;
+            dst_row += row_pitch;
             row_remain--;
         } while (row_remain != 0);
     }
 }
+#else
+/* The body is longer than one #pragma aux section may be, so it is three
+ * sections run back to back: store the arguments, then the background
+ * fill, then the glyph with the epilogue. The jump from the background
+ * section to the glyph section is written as db with the original's
+ * encoding. */
+extern void fd2_blit_glyph_1bpp_with_outline_store_args(void);
+extern void fd2_blit_glyph_1bpp_with_outline_fill_background(void);
+extern void fd2_blit_glyph_1bpp_with_outline_draw_glyph(void);
+
+#pragma aux fd2_blit_glyph_1bpp_with_outline_store_args = \
+    "push ebp" \
+    "mov ebp,esp" \
+    "pushad" \
+    "mov eax,[ebp+8]" \
+    "mov dword ptr data_fd2_graphics_glyph_blit_state+9,eax" \
+    "mov eax,[ebp+0ch]" \
+    "mov dword ptr data_fd2_graphics_glyph_blit_state+0dh,eax" \
+    "mov eax,[ebp+10h]" \
+    "mov dword ptr data_fd2_graphics_glyph_blit_state+5,eax" \
+    "mov eax,[ebp+14h]" \
+    "mov word ptr data_fd2_graphics_glyph_blit_state,ax" \
+    "mov eax,[ebp+18h]" \
+    "mov byte ptr data_fd2_graphics_glyph_blit_state+2,al" \
+    "mov eax,[ebp+1ch]" \
+    "mov byte ptr data_fd2_graphics_glyph_blit_state+4,al" \
+    "mov eax,[ebp+20h]" \
+    "mov byte ptr data_fd2_graphics_glyph_blit_state+3,al" \
+    "xor ebp,ebp" \
+    "mov bp,word ptr data_fd2_graphics_glyph_blit_state" \
+    modify [];
+
+#pragma aux fd2_blit_glyph_1bpp_with_outline_fill_background = \
+    "or al,al" \
+    "db 74h,22h" /* JZ G1 */ \
+    "mov ah,al" \
+    "mov bx,ax" \
+    "shl eax,10h" \
+    "mov ax,bx" \
+    "mov edi,dword ptr data_fd2_graphics_glyph_blit_state+5" \
+    "mov bl,10h" \
+    "B1: push edi" \
+    "mov ecx,4" \
+    "rep stosd" \
+    "pop edi" \
+    "add edi,ebp" \
+    "dec bl" \
+    "jnz B1" \
+    modify [];
+
+#pragma aux fd2_blit_glyph_1bpp_with_outline_draw_glyph = \
+    "G1: mov eax,dword ptr data_fd2_graphics_glyph_blit_state+0dh" \
+    "cmp eax,0ah" \
+    "jz G5" \
+    "shl eax,5" \
+    "mov esi,dword ptr data_fd2_graphics_glyph_blit_state+9" \
+    "add esi,eax" \
+    "mov edi,dword ptr data_fd2_graphics_glyph_blit_state+5" \
+    "mov ebx,ebp" \
+    "dec ebx" \
+    "mov dl,byte ptr data_fd2_graphics_glyph_blit_state+2" \
+    "mov dh,byte ptr data_fd2_graphics_glyph_blit_state+4" \
+    "mov ch,10h" \
+    "G2: lodsw" \
+    "xchg ah,al" \
+    "push edi" \
+    "mov cl,10h" \
+    "G3: shl ax,1" \
+    "jnc G4" \
+    "mov [edi],dl" \
+    "mov [ebx+edi],dh" \
+    "mov [ebp+edi],dh" \
+    "G4: inc edi" \
+    "dec cl" \
+    "jnz G3" \
+    "pop edi" \
+    "add edi,ebp" \
+    "dec ch" \
+    "jnz G2" \
+    "G5: popad" \
+    "pop ebp" \
+    modify [];
+
+#pragma off (check_stack)
+void fd2_blit_glyph_1bpp_with_outline(uint32 font_data, uint32 glyph_idx,
+                                      uint32 dst_buf, uint32 pitch,
+                                      uint32 fill_color, uint32 outline_color,
+                                      uint32 bg_color)
+{
+    fd2_blit_glyph_1bpp_with_outline_store_args();
+    fd2_blit_glyph_1bpp_with_outline_fill_background();
+    fd2_blit_glyph_1bpp_with_outline_draw_glyph();
+}
+#pragma on (check_stack)
+#endif
 
 /* ----------------------------------------------------------------
  * fd2_blit_sprite_scaled_with_skip @ 0x4EAE6 (no resolvable callers;
