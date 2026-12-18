@@ -1,3 +1,2 @@
 # 組語逐條比對關卡的版面差異例外紀錄（判斷者的紀錄）。格式與用法見 tests/asm_align/_index.md。
 func	kind	side	offset	length	detail	reason
-fd2_pathfind_check_destination_save_path	unreached	rebuild	+44	8	008c1504460500c3	不是這個函式的 bytes：fd2_pathfind_check_destination_save_path 是 pathfnd.obj 最後一個函式，以 +43 的 RET 結束（對到原版 0x4E444 的 RET），map 中這個模組的 _TEXT 在 +44 結束；之後第 1 byte 是 stk 模組對齊用的填充 00，其後 7 bytes 是 CRT 模組 stk 的 _TEXT 開頭、在第一個公開符號 __CHK 之前的程式碼（MOV [mem],SS；RET），因為中間沒有符號，走訪工具把它們算進這個函式的範圍。原版 0x4E444 之後沒有同樣的 bytes，執行序列不受影響

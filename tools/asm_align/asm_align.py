@@ -15,7 +15,14 @@ Sides
              ranges, and the entry need not be the lowest address.
   rebuild  : the built EXE + its wlink map, linked with `option map` and `option statics` (static
              symbols, flagged s, are in the map like public ones). Function window = [map symbol,
-             next code map symbol); map segment N = LE object N, segment 0 = absolute symbols.
+             next code map symbol), cut at the end of its module's code segment: the map does
+             not give that end, so it is the segment length in the module's object file
+             (<map directory>/obj/, read by tools/compiler_id/omf.py) added to where a public
+             symbol of the module puts the segment's start. Without the cut the last function of
+             a module would own the padding and the unnamed code in front of the next module's
+             first symbol, bytes that change with the layout of everything linked before them.
+             A module whose object file is not there (a library member, a map moved away from
+             its build) is not cut. Map segment N = LE object N, segment 0 = absolute symbols.
   Both     : the LE object table, page map and fixup table come from the file itself; the image is
              laid out at the objects' link bases with every internal fixup applied.
 
@@ -83,6 +90,8 @@ sys.path.insert(0, str(REPO / "tools" / "fd2_build"))
 import wlink_map  # noqa: E402  (the reader of the map's symbol lines)
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "ghidra_slot"))
 import ghidra_slot  # noqa: E402
+sys.path.insert(0, str(REPO / "tools" / "compiler_id"))
+import omf  # noqa: E402  (the reader of the build's object files)
 
 WS = REPO / "workspace" / "asm_align"
 FUNCTIONS = REPO / "tests" / "asm_align" / "functions.tsv"
@@ -185,19 +194,43 @@ class Side:
         self.entries = set(fns.values())
 
 
-def rebuild_side(exe: Path, mapf: Path) -> Side:
+OBJ_MODULE = re.compile(r"^(?:.*[\\/])?([^\\/()]+\.obj)\(", re.I)
+
+
+def module_code_end(objs: Path, module: str, code: list):
+    """End address of the code segment of one module of the map, or None when it cannot be
+    known: module is not an object file of the build (a library member) or the file is not in
+    objs. code = [(address, name)] of the module's code symbols. Every public symbol of the
+    object's code segment that the map also has must put the segment's start at one address."""
+    m = OBJ_MODULE.match(module or "")
+    if not m or not (objs / m.group(1)).is_file():
+        return None
+    try:
+        o = omf.parse(objs / m.group(1))
+    except omf.OmfError as e:
+        raise GateError("object %s: %s" % (objs / m.group(1), e))
+    at = {n: a for a, n in code}
+    ends = {at[n] - off + o.segs[si].length
+            for si, off, n in o.publics if n in at and o.segs[si].cls == "CODE"}
+    if len(ends) > 1:
+        raise GateError("object %s: its public symbols put the end of the code segment at %s"
+                        % (objs / m.group(1), ", ".join(hx(e) for e in sorted(ends))))
+    return ends.pop() if ends else None
+
+
+def rebuild_side(exe: Path, mapf: Path, objs: Path = None) -> Side:
+    """objs: the directory of the build's object files (default: obj/ next to the map)."""
     img = Image(exe)
-    names, code = [], []
+    objs = Path(objs) if objs is not None else Path(mapf).parent / "obj"
+    names, code, by_module = [], [], {}
     # the map's symbol lines are read by tools/fd2_build/wlink_map.py: every line that starts
     # with segment:offset must be a symbol line it knows; a static the C++ compiler named
     # (written as a declaration) is taken by its identifier
-    for line in Path(mapf).read_text(encoding="latin-1").splitlines():
-        try:
-            m = wlink_map.parse_line(line)
-        except wlink_map.MapError as e:
-            raise GateError("map %s: %s" % (mapf, e))
-        if m is None:
-            continue
+    try:
+        lines = list(wlink_map.symbols(Path(mapf).read_text(encoding="latin-1")))
+    except wlink_map.MapError as e:
+        raise GateError("map %s: %s" % (mapf, e))
+    for m, module in lines:
         seg, off, n = m.seg, m.off, m.name
         if seg == 0:
             continue                    # absolute symbol (_fltused_, __DOSseg__): no address
@@ -210,6 +243,7 @@ def rebuild_side(exe: Path, mapf: Path) -> Side:
         names.append((a, n))
         if seg == 1:
             code.append((a, n))
+            by_module.setdefault(module, []).append((a, n))
     if not code:
         raise GateError("map %s: no code symbols" % mapf)
     where = {}
@@ -227,6 +261,15 @@ def rebuild_side(exe: Path, mapf: Path) -> Side:
     for i, (a, n) in enumerate(code):
         fns[n] = a
         win[n] = (a, next((b for b, _ in code[i + 1:] if b > a), end1))
+    for module, syms in by_module.items():
+        end = module_code_end(objs, module, syms)
+        if end is None:
+            continue
+        for a, n in syms:
+            if not a < end:
+                raise GateError("map %s: %s at %s is past the end %s of its module's code "
+                                "segment (%s)" % (mapf, n, hx(a), hx(end), module))
+            win[n] = (a, min(win[n][1], end))
     return Side(img, Symbols(img, names), fns, win)
 
 
@@ -735,14 +778,15 @@ class Result:
 
 
 def run_gate(exe, mapf, functions=FUNCTIONS, records=RECORDS, tag="gate", ghidra=GHIDRA,
-             quiet=False, noreturn=NORETURN) -> Result:
-    """The gate on one built EXE + map. Raises GateError on input it cannot judge."""
+             quiet=False, noreturn=NORETURN, objs=None) -> Result:
+    """The gate on one built EXE + map. Raises GateError on input it cannot judge.
+    objs: see rebuild_side."""
     t0 = time.time()
     res = Result()
     listed = read_functions(functions)
     recs = read_records(records)
     nr = read_noreturn(noreturn)
-    R = rebuild_side(Path(exe), Path(mapf))
+    R = rebuild_side(Path(exe), Path(mapf), objs)
     rep = res.report
     rep += ["rebuild: %s" % exe, "map: %s" % mapf, "functions: %s" % functions,
             "records: %s (%d)" % (records, len(recs)), "no-return: %s (%d)" % (noreturn, len(nr))]

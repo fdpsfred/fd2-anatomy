@@ -66,8 +66,9 @@ REC_MERGE = HERE / "testdata" / "flow_exceptions_merge.tsv"
 NR_CRT = HERE / "testdata" / "noreturn_crt.tsv"
 RD = "fd2_ani_decoder_chunk_pixels_decode_rle"
 PL = "fd2_ani_decoder_chunk_palette_load_rle"
-# The static build: globals referenced only by fd2_rle_blit_sprite (defined in gfx/blitspr.c,
-# declared in include/gfx.h, used nowhere else in src/) made statics of gfx/blitspr.c.
+# The static build: globals of fd2_rle_blit_sprite (defined in gfx/blitspr.c, declared in
+# include/gfx.h, used in no other file of src/) made statics of gfx/blitspr.c. Other asm versions
+# of that file may read them too: the tests take those functions from the build's fixups.
 STATIC_FN = "fd2_rle_blit_sprite"
 STATIC_FILE = "gfx/blitspr.c"
 STATIC_NAMES = ("data_fd2_graphics_rle_blit_cur_width", "data_fd2_graphics_rle_blit_remaining_rows")
@@ -278,6 +279,37 @@ class ImageAndMap(unittest.TestCase):
         R = A.rebuild_side(TEST / "prod" / "out" / "FD2.EXE", mp)
         self.assertFalse(set(absolute) & R.syms.all_names())
 
+    def test_window_ends_with_the_module(self):
+        """The last function of a module does not own what follows the module's code segment
+        (padding, the next module's code in front of its first symbol): its window ends where
+        the object file's segment ends. Without the object files the window runs on to the
+        next code symbol, so the gate can only report more, never less."""
+        out = TEST / "prod" / "out"
+        mods = {}
+        for s, module in A.wlink_map.symbols((out / "fd2.map").read_text(encoding="latin-1")):
+            if s.seg == 1:
+                mods.setdefault(module, []).append(s.name)
+        R = A.rebuild_side(out / "FD2.EXE", out / "fd2.map")
+        U = A.rebuild_side(out / "FD2.EXE", out / "fd2.map", objs=TEST / "no_objs")
+        self.assertEqual(R.fns, U.fns)
+        cut = []
+        for m, names in mods.items():
+            last = max(names, key=R.fns.get)
+            for n in names:
+                if n != last or not A.OBJ_MODULE.match(m):
+                    self.assertEqual(R.win[n], U.win[n], n)     # only a module's last function
+            if not A.OBJ_MODULE.match(m):                       # a library member: not cut
+                continue
+            o = A.omf.parse(out / "obj" / A.OBJ_MODULE.match(m).group(1))
+            si, off, name = next(p for p in o.publics if p[2] in names)
+            end = R.fns[name] - off + o.segs[si].length
+            self.assertEqual(o.segs[si].cls, "CODE", m)
+            self.assertEqual(R.win[last], (U.win[last][0], min(U.win[last][1], end)), m)
+            self.assertGreater(end, R.fns[last], m)
+            if end < U.win[last][1]:
+                cut.append(last)
+        self.assertTrue(cut)        # the build has such functions
+
     def test_unknown_map_line_rejected(self):
         """A segment:offset line of a flag the gate does not know is an unreadable map, not a
         line to skip."""
@@ -315,10 +347,11 @@ class ImageAndMap(unittest.TestCase):
 # ---------------------------------------------------------------- static symbols ----------
 def map_symbols(mp: Path, statics: bool) -> list:
     """(segment, offset, name) of every map line flagged s (statics) or of every other symbol
-    line, read with a pattern of its own."""
+    line, read with a pattern of its own. A data static the C++ compiler named is a declaration
+    (`short unsigned near name`, `char unsigned const near name[]`): the name is its last word."""
     out = []
     for line in mp.read_text(encoding="latin-1").splitlines():
-        m = re.match(r"^([0-9a-fA-F]{4}):([0-9a-fA-F]{8})(.)\s*(\S+)\s*$", line)
+        m = re.match(r"^([0-9a-fA-F]{4}):([0-9a-fA-F]{8})(.)\s*(?:[^()]*\s)?(\w+)(?:\[\d*\])*\s*$", line)
         if m and (m.group(3) == "s") == statics:
             out.append((int(m.group(1), 16), int(m.group(2), 16), m.group(4)))
     return out
@@ -344,14 +377,17 @@ class StaticSymbols(unittest.TestCase):
         shutil.copyfile(out / "FD2.EXE", cd / "FD2.EXE")
         mt = (out / "fd2.map").read_text(encoding="latin-1")
         cx = cxx_statics(mt)
-        n = len(map_symbols(out / "fd2.map", True))
-        self.assertGreaterEqual(n, len(STATIC_NAMES))
-        self.assertEqual(cx.count(" char unsigned near * near "), n)
+        bare = re.compile(r"(?m)^[0-9a-fA-F]{4}:[0-9a-fA-F]{8}s +\w+[ \t]*\r?$")
+        self.assertTrue(bare.findall(mt))               # the build has statics named the C way
+        self.assertEqual(bare.findall(cx), [])          # none is left written that way
         (cd / "fd2.map").write_text(cx, encoding="latin-1", newline="")
+        st = map_symbols(out / "fd2.map", True)
+        self.assertGreaterEqual(len(st), len(STATIC_NAMES))
+        self.assertEqual(map_symbols(cd / "fd2.map", True), st)
         plain, cxx = A.rebuild_side(out / "FD2.EXE", out / "fd2.map"), A.rebuild_side(cd / "FD2.EXE", cd / "fd2.map")
         self.assertEqual(cxx.syms.by_addr, plain.syms.by_addr)
         self.assertEqual(cxx.fns, plain.fns)
-        r = gate(cd, tag="cxxstatic")
+        r = gate(cd, tag="cxxstatic", objs=out / "obj")
         self.assertTrue(r.passed, r.report[-12:])
         self.assertEqual(set(r.funcs), set(LIVE["funcs"]))
 
@@ -393,8 +429,9 @@ class StaticSymbols(unittest.TestCase):
     def test_without_statics_fails(self):
         """The same build with the map's static lines removed (what a map without `option
         statics` gives): those fixups become `<neighbour>+<offset>`, so fd2_rle_blit_sprite, and
-        only it, differs in its sequence, each time at an instruction that reads a static (the
-        walk does not go on past a difference, so not every such instruction is reported)."""
+        only it and the other asm versions that read the same statics, differs in its sequence,
+        each time at an instruction that reads a static (the walk does not go on past a
+        difference, so not every such instruction is reported)."""
         out = TEST / "static" / "out"
         cd = TEST / "nostatic"
         cd.mkdir(parents=True, exist_ok=True)
@@ -402,14 +439,17 @@ class StaticSymbols(unittest.TestCase):
         mt = (out / "fd2.map").read_text(encoding="latin-1")
         (cd / "fd2.map").write_text(STATIC_LINE.sub("", mt), encoding="latin-1", newline="")
         self.assertEqual(map_symbols(cd / "fd2.map", True), [])
-        r = gate(cd, tag="nostatic")
-        self.assertEqual(failing(r), {STATIC_FN})
-        hard = r.funcs[STATIC_FN]["hard"]
-        self.assertTrue(hard and all("fixup fields" in h[3] for h in hard), hard[:3])
+        r = gate(cd, tag="nostatic", objs=out / "obj")
         ins = Insns(out)
-        at = {A.soff(x.addr - ins.R.fns[STATIC_FN]) for x in ins(STATIC_FN)
-              if {s for s, _ in x.fix.values()} & set(STATIC_NAMES)}
-        self.assertLessEqual({h[1] for h in hard}, at)
+        at = {fn: {A.soff(x.addr - ins.R.fns[fn]) for x in ins(fn)
+                   if {s for s, _ in x.fix.values()} & set(STATIC_NAMES)} for fn in r.funcs}
+        readers = {fn for fn, v in at.items() if v}
+        self.assertIn(STATIC_FN, readers)
+        self.assertEqual(failing(r), readers)
+        for fn in readers:
+            hard = r.funcs[fn]["hard"]
+            self.assertTrue(hard and all("fixup fields" in h[3] for h in hard), (fn, hard[:3]))
+            self.assertLessEqual({h[1] for h in hard}, at[fn], fn)
 
 
 # ---------------------------------------------------------------- original bodies ---------
@@ -985,7 +1025,7 @@ class InjectedErrors(unittest.TestCase):
         cls.recs = recs
 
     def run_case(self, name, patches=(), fixpatch=None, mapshift=None, records=REC_ASM,
-                 base=None, records_text=None):
+                 base=None, records_text=None, objs=None):
         base = base or BUILD["asm"]
         blob0 = (base / "FD2.EXE").read_bytes()
         cd = TEST / "inject" / name
@@ -1009,7 +1049,7 @@ class InjectedErrors(unittest.TestCase):
         if records_text is not None:
             records = cd / "records.tsv"
             records.write_text(records_text, encoding="utf-8", newline="\n")
-        return gate(cd, records, tag="inject/" + name)
+        return gate(cd, records, tag="inject/" + name, objs=objs or base / "obj")
 
     def expect(self, r: A.Result, fx: dict, rollcall=()):
         """Failing functions exactly fx's keys, each with every check of fx[fn]; stale records
@@ -1087,17 +1127,27 @@ class InjectedErrors(unittest.TestCase):
         """The map moves the next symbol by the length of its first instruction, so the window of
         fd2_save_compute_checksum takes it in. The moved function's entry now starts one
         instruction late: an asm version that is walked fails from its entry; any other game
-        function starts after its PUSH imm, so the roll call sees one without a stack probe."""
+        function starts after its PUSH imm, so the roll call sees one without a stack probe.
+        That is the gate without the build's object files. With them the moved symbol no longer
+        agrees with its module's object file on where the code segment is: the map cannot be
+        judged."""
         sc = "fd2_save_compute_checksum"
         R = self.ins.R
         lo, hi = R.win[sc]
         nx = A.decode(R, hi)
         nxt = next(f for f, a in R.fns.items() if a == hi)
-        r = self.run_case("extra_tail", mapshift=(hi, hi + nx.len))
+        with self.assertRaisesRegex(A.GateError, "end of the code segment"):
+            self.run_case("extra_tail", mapshift=(hi, hi + nx.len))
+        r = self.run_case("extra_tail", mapshift=(hi, hi + nx.len), objs=TEST / "no_objs")
         walked = nxt in LIVE["funcs"]
         fx = {sc: [("unrec", "+%x" % (hi - lo))]}
         if walked:
             fx[nxt] = []
+        # without the object files the last function of a module also owns what follows the module
+        U = A.rebuild_side(BUILD["asm"] / "FD2.EXE", BUILD["asm"] / "fd2.map", objs=TEST / "no_objs")
+        for f in LIVE["funcs"]:
+            if U.win[f][1] > R.win[f][1]:
+                fx.setdefault(f, []).append(("unrec", "+%x" % (R.win[f][1] - R.win[f][0])))
         self.expect(r, fx, rollcall=[nxt] if A.is_game_function(nxt) and not walked else [])
 
     def test_regreg_swap(self):
