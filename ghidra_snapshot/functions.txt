@@ -3161,20 +3161,80 @@
 00036955 | 0xad | __cdecl | USER_DEFINED | 0x0 | - | - | void * __cdecl FILE_read(char * filename, void * dest)
 00036a02 | 0x6f | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl FILE_write(char * filename, void * buf, uint len)
 00036a71 | 0x76 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl FILE_append(char * filename, void * buf, uint len)
-00036ae7 | 0x1a | __watcall | ANALYSIS | 0x0 | - | - | void __watcall fd2_ani_decoder_chunk_palette_fill_byte(void)
+00036ae7 | 0x1a | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_ani_decoder_chunk_palette_fill_byte(void)
+    var AX:2 | /undefined2 | fill_word
+    var ECX:4 | /undefined4 | dwords_left
+    var EDI:4 | /undefined4 | dst
+    var ESI:4 | /undefined4 | cursor_in_esi
 00036b01 | 0xe | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_ani_decoder_chunk_palette_load_literal(void)
-00036b0f | 0x42 | __watcall | ANALYSIS | 0x0 | - | - | void __watcall fd2_ani_decoder_chunk_palette_load_rle(void)
-00036b51 | 0x39 | __watcall | ANALYSIS | 0x0 | - | - | void __watcall fd2_ani_decoder_chunk_palette_load_run_pairs(void)
-00036b8a | 0x28 | __watcall | ANALYSIS | 0x0 | - | - | void __watcall fd2_ani_decoder_chunk_pixels_fill_byte(void)
-00036bb2 | 0x1c | __watcall | ANALYSIS | 0x0 | - | - | void __watcall fd2_ani_decoder_chunk_pixels_copy_literal(void)
-00036bce | 0x45 | __watcall | ANALYSIS | 0x0 | - | - | void __watcall fd2_ani_decoder_chunk_pixels_decode_rle(void)
-00036c13 | 0x19 | __watcall | ANALYSIS | 0x0 | - | - | void __watcall fd2_ani_decoder_chunk_sparse_set_byte(void)
-00036c2c | 0x2a | __watcall | ANALYSIS | 0x0 | - | - | void __watcall fd2_ani_decoder_chunk_sparse_set_run_byte(void)
-00036c56 | 0x27 | __watcall | ANALYSIS | 0x0 | - | - | void __watcall fd2_ani_decoder_chunk_sparse_copy_literal(void)
+    var ECX:4 | /undefined4 | dwords_left
+    var EDI:4 | /undefined4 | dst
+    var ESI:4 | /undefined4 | cursor_in_esi
+00036b0f | 0x42 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_ani_decoder_chunk_palette_load_rle(void)
+    var AL:1 | /undefined1 | fill
+    var AX:2 | /undefined2 | code_pair
+    var BX:2 | /undefined2 | written
+    var ECX:4 | /undefined4 | count_left
+    var EDI:4 | /undefined4 | dst
+    var ESI:4 | /undefined4 | cursor_in_esi
+    var HASH:27fcdd5356b:4 | /undefined4 | after_code
+    var HASH:5f9f4b131a:1 | /undefined1 | code
+00036b51 | 0x39 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_ani_decoder_chunk_palette_load_run_pairs(void)
+    var ECX:4 | /undefined4 | count_left
+    var EDI:4 | /undefined4 | dst
+    var EDX:4 | /undefined4 | runs_left
+    var ESI:4 | /undefined4 | cursor_in_esi
+    var ESI:4 | /undefined4 | cursor
+    var HASH:3fdcd5a501:4 | /undefined4 | palette
+    var HASH:5ff6911eba:1 | /undefined1 | color_count
+00036b8a | 0x28 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_ani_decoder_chunk_pixels_fill_byte(void)
+    var ECX:4 | /undefined4 | count_left
+    var EDI:4 | /undefined4 | dst
+    var ESI:4 | /undefined4 | cursor_in_esi
+    var HASH:3f346a1ad8:2 | /undefined2 | byte_count
+    var HASH:5f9a875b07:1 | /undefined1 | fill
+00036bb2 | 0x1c | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_ani_decoder_chunk_pixels_copy_literal(void)
+    var ECX:4 | /undefined4 | count_left
+    var EDI:4 | /undefined4 | dst
+    var ESI:4 | /undefined4 | cursor_in_esi
+    var HASH:3f3ebe90af:2 | /undefined2 | byte_count
+00036bce | 0x45 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_ani_decoder_chunk_pixels_decode_rle(void)
+    var AL:1 | /undefined1 | fill
+    var AX:2 | /undefined2 | code_pair
+    var BX:2 | /undefined2 | written
+    var ECX:4 | /undefined4 | count_left
+    var EDI:4 | /undefined4 | dst
+    var ESI:4 | /undefined4 | cursor_in_esi
+    var HASH:27fcd036846:4 | /undefined4 | after_code
+    var HASH:3fc86fc8b8:2 | /undefined2 | total
+    var HASH:5fb1bb87ad:1 | /undefined1 | code
+00036c13 | 0x19 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_ani_decoder_chunk_sparse_set_byte(void)
+    var ECX:4 | /undefined4 | records_left
+    var ESI:4 | /undefined4 | cursor_in_esi
+    var ESI:4 | /undefined4 | cursor
+    var HASH:27f8cd62f77:4 | /undefined4 | value_ptr
+    var HASH:3fc1a81e67:4 | /undefined4 | base
+    var HASH:5f20354201:2 | /undefined2 | offset
+00036c2c | 0x2a | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_ani_decoder_chunk_sparse_set_run_byte(void)
+    var ECX:4 | /undefined4 | count_left
+    var EDI:4 | /undefined4 | dst
+    var EDX:4 | /undefined4 | records_left
+    var ESI:4 | /undefined4 | cursor_in_esi
+    var ESI:4 | /undefined4 | cursor
+    var HASH:3fdf48174c:4 | /undefined4 | base
+    var HASH:5f1dea426b:1 | /undefined1 | fill
+    var HASH:5f4d8734fa:2 | /undefined2 | length_word
+    var HASH:5ffeeadfad:2 | /undefined2 | offset
+00036c56 | 0x27 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_ani_decoder_chunk_sparse_copy_literal(void)
+    var ECX:4 | /undefined4 | count_left
+    var EDI:4 | /undefined4 | dst
+    var EDX:4 | /undefined4 | records_left
+    var ESI:4 | /undefined4 | cursor_in_esi
+    var ESI:4 | /undefined4 | cursor
+    var HASH:3fd0455263:4 | /undefined4 | base
+    var HASH:5fda77e8b9:2 | /undefined2 | length_word
 00036c7d | 0x21 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_ani_decoder_set_target_buffer(ushort size, uint dst_buf, uint palette_buf)
-00036c9e | 0x31 | __cdecl | ANALYSIS | 0x0 | - | - | void __cdecl fd2_ani_decoder_decode_frame_bytes(short byte_count, byte * stream_ptr)
-    var DF:1 | /byte | tmp_byte
-    var HASH:23f576ec76d:4 | /uint | tmp_advance
+00036c9e | 0x31 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_ani_decoder_decode_frame_bytes(ushort chunk_count, uint src_buf_ptr)
 00036cd0 | 0x7 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl L$1_stk_save_ss(void)
 00036cd7 | 0x10 | __stdcall | USER_DEFINED | 0x4 | - | - | void __stdcall __CHK(uint framesize)
 00036ce7 | 0x3 | __stdcall | USER_DEFINED | 0x4 | - | - | void __stdcall __GRO(int arg)

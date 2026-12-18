@@ -16208,336 +16208,198 @@ the write fails, FILE_DISK_FULL when fewer than len bytes are written.
 After a failed or short write the file is left open.
 
 === 00036ae7 [PLATE]
-FD2 ANI decoder chunk handler: fill the entire 768-byte palette area with one byte value broadcast.
+fd2_ani_decoder_chunk_palette_fill_byte @ 0x36AE7
 
-Dispatch: handler slot in data_fd2_animation_ani_decoder_frame_dispatch_table @ 0x5276A. Invoked by fd2_ani_decoder_decode_frame_bytes which sets ESI = current stream cursor before the indirect CALL.
+Chunk type 0: reads one byte and fills the whole 0x300-byte palette
+area with it.
 
-Register protocol (custom, register-state hand-off — no stack args):
-  in:  ESI = pointer into ANI frame byte stream (cursor)
-  out: ESI advanced by 1 (LODSB consumed one byte)
-  clobbers: EAX, EBX (low BX used as scratch), ECX, EDI
-  uses globals: data_fd2_animation_ani_decoder_src_buf @ 0x52766 (palette area base)
-  no return value
+Hand-written assembly in the original; the interface and the two
+versions are described at fd2_ani_decoder_decode_frame_bytes. The
+original repeats the byte into all four bytes of EAX and stores 0xC0
+dwords with REP STOSD (0x36AE8-0x36AFE). It leaves EAX, EBX, ECX and
+EDI changed.
 
-Algorithm (assembly mirrors the byte-broadcast STOSD trick):
-  AL  = *ESI++                      ; consume 1 stream byte
-  AH  = AL                          ; replicate to AH  -> AX = bb
-  BX  = AX
-  EAX = (EAX << 16) | BX            ; EAX = bbbb (4-byte broadcast)
-  ECX = 0xC0                        ; 192 dwords = 768 bytes = 256 RGB entries
-  EDI = data_fd2_animation_ani_decoder_src_buf
-  REP STOSD                         ; clears full VGA palette area to one byte
-  RET
-
-Caller chain: fd2_play_ani_file_animation_sequence → fd2_ani_decoder_decode_frame_bytes @ 0x36C9E → indirect call via dispatch table @ 0x5276A → this handler.
-
-emit_action: emit from FD2 game source (part of ANI palette/raster decoder family at 0x36AE7..0x36C7C).
+Args: none (operand at the cursor: the fill byte).
+Returns: none.
 
 === 00036b01 [PLATE]
-FD2 ANI decoder chunk handler: copy raw 768-byte palette block from stream into palette area.
+fd2_ani_decoder_chunk_palette_load_literal @ 0x36B01
 
-Dispatch: slot @ data_fd2_animation_ani_decoder_frame_dispatch_table + 4 (0x5276E). Invoked from fd2_ani_decoder_decode_frame_bytes with ESI = current stream cursor.
+Chunk type 1: copies the next 0x300 stream bytes into the palette
+area. The copy runs from the front one dword at a time (0x36B0C REP
+MOVSD, 0xC0 dwords); the portable C version copies the same way, so
+the result is the same when the two areas overlap.
 
-Register protocol (custom — no stack args):
-  in:  ESI = pointer into ANI frame byte stream (cursor pointing at 768 raw palette bytes)
-  out: ESI advanced by 768 (MOVSD REP consumed 0xC0 dwords)
-  clobbers: ECX, EDI
-  uses globals: data_fd2_animation_ani_decoder_src_buf @ 0x52766 (palette area base)
-  no return value
+Hand-written assembly in the original; the interface and the two
+versions are described at fd2_ani_decoder_decode_frame_bytes. It
+leaves ECX and EDI changed (EAX is untouched).
 
-Algorithm:
-  EDI = data_fd2_animation_ani_decoder_src_buf
-  ECX = 0xC0                       ; 192 dwords = 768 bytes (256 entries * 3 bytes RGB)
-  REP MOVSD ES:EDI, ESI            ; bulk copy palette literal
-  RET
-
-Caller chain: fd2_play_ani_file_animation_sequence → fd2_ani_decoder_decode_frame_bytes @ 0x36C9E → indirect call via dispatch table @ 0x5276A → this handler.
-
-emit_action: emit from FD2 game source.
+Args: none (operand at the cursor: 0x300 palette bytes).
+Returns: none.
 
 === 00036b0f [PLATE]
-FD2 ANI decoder chunk handler: decode RLE-compressed palette block (768 output bytes) from stream.
+fd2_ani_decoder_chunk_palette_load_rle @ 0x36B0F
 
-Dispatch: slot @ data_fd2_animation_ani_decoder_frame_dispatch_table + 8 (0x52772). Invoked from fd2_ani_decoder_decode_frame_bytes with ESI = current stream cursor.
+Chunk type 2: RLE-decodes the stream (enum ani_rle_code) into the
+palette area until 0x300 bytes are written. A code byte with both
+ANI_RLE_RUN_TAG bits set is a run header: the following byte is
+written (code & ANI_RLE_RUN_LENGTH_MASK) times. Any other code byte is
+written once.
 
-Stream byte format (per consumed byte):
-  bits 7..6 == 0b11 (0xC0..0xFF): RLE token
-    bits 5..0 = run length N (1..63)
-    next stream byte = value V to repeat N times in output
-  bits 7..6 != 0b11 (0x00..0xBF): literal byte → write that byte once
+Extreme input: the loop ends when the 16-bit written count equals
+0x300 (0x36B1E CMP BX,DX / JZ), not when it reaches or passes it. A run
+that carries the count past 0x300 keeps the decoder going, writing
+past the palette area, until the 16-bit count wraps around to 0x300
+again. A run of length 0 still consumes its fill byte.
 
-Register protocol (custom — no stack args):
-  in:  ESI = stream cursor at start of RLE-encoded palette block
-  out: ESI advanced by variable byte count; output total = exactly 768 bytes
-  clobbers: EAX, BX, ECX, DX, EDI
-  uses globals: data_fd2_animation_ani_decoder_src_buf @ 0x52766 (palette area base)
-  no return value
+Hand-written assembly in the original; the interface and the two
+versions are described at fd2_ani_decoder_decode_frame_bytes. A run is
+written as REP STOSW of length / 2 words plus REP STOSB of the odd
+byte (0x36B40-0x36B47). The NOPs after the two conditional jumps are
+in the original (0x36B23, 0x36B32). It leaves EAX, EBX, ECX, EDX and
+EDI changed. The body ends with its own RET, the target of the loop
+exit, so the RET the compiler adds after it is never reached.
 
-Algorithm:
-  BX = 0; ECX = 0; DX = 0x300; EDI = palette_base
-  loop while BX != 0x300:
-    AL = *ESI++
-    AH = AL & 0xC0
-    if AH == 0xC0:
-      CL = AL & 0x3F          ; run length N
-      BX += CX                  ; advance output counter by N
-      AL = *ESI++; AH = AL      ; broadcast value to AX
-      ECX = N >> 1
-      REP STOSW (writes AX = byte:byte) ; write N/2 word pairs
-      RCL ECX, 1 (recover odd bit)
-      REP STOSB                 ; write 1 trailing byte if N odd
-    else:
-      STOSB (AL) ; write 1 literal byte
-      BX += 1
-
-Caller chain: fd2_play_ani_file_animation_sequence → fd2_ani_decoder_decode_frame_bytes @ 0x36C9E → indirect call via dispatch table @ 0x5276A → this handler.
-
-emit_action: emit from FD2 game source.
+Args: none (operand at the cursor: the RLE data).
+Returns: none.
 
 === 00036b51 [PLATE]
-FD2 ANI decoder chunk handler: load partial palette via multiple (start, count) ranges.
+fd2_ani_decoder_chunk_palette_load_run_pairs @ 0x36B51
 
-Dispatch: slot @ data_fd2_animation_ani_decoder_frame_dispatch_table + 0xC (0x52776). Invoked from fd2_ani_decoder_decode_frame_bytes with ESI = current stream cursor.
+Chunk type 3: loads runs of palette colors. A count byte is followed
+by that many runs, each a first color index, a color count and color
+count x 3 literal RGB bytes, copied to palette area + first color x 3.
 
-Stream format:
-  byte 0: N = number of palette update segments
-  for each segment i = 0..N-1:
-    byte: start_entry  (palette index 0..255 where update begins)
-    byte: count_entries (how many palette entries to overwrite, 0..255)
-    count_entries * 3 bytes: raw RGB values (3 bytes per palette entry)
+Extreme input: the run count is tested after each run (0x36B86 DEC
+EDX / JNZ, 32-bit), so a count of 0 runs 2^32 times. Nothing checks
+that a run stays inside the palette area (first color + color count
+may exceed 256). The palette base is read once (0x36B52) and EDI is
+reset to it after every run (0x36B84).
 
-Register protocol (custom — no stack args):
-  in:  ESI = stream cursor at segment-list header
-  out: ESI advanced past entire segment list
-  clobbers: EAX, EBX (saved palette base), ECX, EDX (segment loop counter), EDI
-  uses globals: data_fd2_animation_ani_decoder_src_buf @ 0x52766 (palette area base)
-  no return value
+Hand-written assembly in the original; the interface and the two
+versions are described at fd2_ani_decoder_decode_frame_bytes. A run is
+copied from the front as REP MOVSW of byte count / 2 words plus REP
+MOVSB of the odd byte (0x36B7B-0x36B82); the portable C version copies
+the same way, so the result is the same when the source overlaps the
+palette area. It leaves EAX, EBX, ECX, EDX and EDI changed.
 
-Algorithm:
-  EDX = *ESI++          ; segment count N (1 byte)
-  EBX = palette_base    ; cache for inner reset
-  do {
-    AL  = *ESI++        ; start_entry
-    EDI = EBX + start_entry * 3                  ; palette[start].r
-    AL  = *ESI++        ; count_entries
-    ECX = count_entries * 3                       ; total bytes for this segment
-    REP MOVSW (ECX/2 word copies from stream)     ; bulk copy
-    RCL ECX, 1; REP MOVSB                          ; trailing byte if odd
-    EDI = EBX           ; (reset, but unused before next iter recomputes EDI)
-  } while (--EDX != 0)
-  RET
-
-Caller chain: fd2_play_ani_file_animation_sequence → fd2_ani_decoder_decode_frame_bytes @ 0x36C9E → indirect call via dispatch table @ 0x5276A → this handler.
-
-emit_action: emit from FD2 game source.
+Args: none (operand at the cursor: the count byte and the runs).
+Returns: none.
 
 === 00036b8a [PLATE]
-FD2 ANI decoder chunk handler: fill one full row (target_width bytes) with one stream byte value.
+fd2_ani_decoder_chunk_pixels_fill_byte @ 0x36B8A
 
-Dispatch: slot @ data_fd2_animation_ani_decoder_frame_dispatch_table + 0x10 (0x5277A). Invoked from fd2_ani_decoder_decode_frame_bytes with ESI = current stream cursor.
+Chunk type 4: reads one byte and fills the whole pixel area with it:
+data_fd2_animation_ani_decoder_target_size bytes, one 320x200 screen in
+the game.
 
-Register protocol (custom — no stack args):
-  in:  ESI = stream cursor (next byte = fill value)
-  out: ESI advanced by 1
-  clobbers: EAX, EBX (low BL holds row-tail remainder), ECX, EDI
-  uses globals:
-    data_fd2_animation_ani_decoder_target_width @ 0x52760 (ushort, row stride)
-    data_fd2_animation_ani_decoder_dst_buf      @ 0x52762 (uint, destination row start)
-  no return value
+Hand-written assembly in the original; the interface and the two
+versions are described at fd2_ani_decoder_decode_frame_bytes. The
+original repeats the byte into all four bytes of EAX and stores
+size / 4 dwords with REP STOSD plus the remaining 0-3 bytes with REP
+STOSB (0x36BA5-0x36BAF). It leaves EAX, EBX, ECX and EDI changed.
 
-Algorithm:
-  AL = *ESI++                       ; consume 1 stream byte
-  AH = AL; BX = AX                  ; broadcast to 4-byte pattern in EAX
-  SHL EAX,16; AX = BX               ; EAX = bbbb
-  EBX = target_width (ushort)
-  ECX = EBX >> 2; EDI = dst_buf
-  REP STOSD                          ; write width/4 dwords
-  BL &= 3; CL = BL
-  REP STOSB                          ; write remainder bytes
-  RET
-
-Caller chain: fd2_play_ani_file_animation_sequence → fd2_ani_decoder_decode_frame_bytes @ 0x36C9E → indirect call via dispatch table @ 0x5276A → this handler.
-
-emit_action: emit from FD2 game source.
+Args: none (operand at the cursor: the fill byte).
+Returns: none.
 
 === 00036bb2 [PLATE]
-FD2 ANI decoder chunk handler: copy literal scanline (target_width raw bytes) from stream to destination.
+fd2_ani_decoder_chunk_pixels_copy_literal @ 0x36BB2
 
-Dispatch: slot @ data_fd2_animation_ani_decoder_frame_dispatch_table + 0x14 (0x5277E). Invoked from fd2_ani_decoder_decode_frame_bytes with ESI = current stream cursor.
+Chunk type 5: copies the next data_fd2_animation_ani_decoder_target_size
+stream bytes into the whole pixel area (one 320x200 screen in the
+game). The copy runs from the front as size / 4 dwords
+(0x36BC4 REP MOVSD) plus the remaining 0-3 bytes (0x36BCB REP MOVSB);
+the portable C version copies the same way, so the result is the same
+when the two areas overlap.
 
-Register protocol (custom — no stack args):
-  in:  ESI = stream cursor at start of target_width raw row bytes
-  out: ESI advanced by target_width
-  clobbers: EBX (low BL holds tail remainder), ECX, EDI
-  uses globals:
-    data_fd2_animation_ani_decoder_target_width @ 0x52760 (ushort, row stride)
-    data_fd2_animation_ani_decoder_dst_buf      @ 0x52762 (uint, destination row start)
-  no return value
+Hand-written assembly in the original; the interface and the two
+versions are described at fd2_ani_decoder_decode_frame_bytes. It
+leaves EBX, ECX and EDI changed (EAX is untouched).
 
-Algorithm:
-  EBX = target_width (ushort)
-  ECX = EBX >> 2; EDI = dst_buf
-  REP MOVSD                          ; bulk copy width/4 dwords from stream
-  BL &= 3; CL = BL
-  REP MOVSB                          ; tail remainder
-  RET
-
-Caller chain: fd2_play_ani_file_animation_sequence → fd2_ani_decoder_decode_frame_bytes @ 0x36C9E → indirect call via dispatch table @ 0x5276A → this handler.
-
-emit_action: emit from FD2 game source.
+Args: none (operand at the cursor: target_size pixel bytes).
+Returns: none.
 
 === 00036bce [PLATE]
-FD2 ANI decoder chunk handler: decode RLE-compressed scanline (target_width output bytes) from stream.
+fd2_ani_decoder_chunk_pixels_decode_rle @ 0x36BCE
 
-Dispatch: slot @ data_fd2_animation_ani_decoder_frame_dispatch_table + 0x18 (0x52782). Invoked from fd2_ani_decoder_decode_frame_bytes with ESI = current stream cursor.
+Chunk type 6: RLE-decodes the stream into the pixel area until
+data_fd2_animation_ani_decoder_target_size bytes are written (one
+320x200 screen in the game). Same format as
+fd2_ani_decoder_chunk_palette_load_rle.
 
-Identical RLE byte format as the palette variant @ 0x36B0F:
-  bits 7..6 == 0b11: RLE token (low 6 bits = run length 1..63; next stream byte = value V to repeat)
-  bits 7..6 != 0b11: literal byte → write once
+Extreme input: the loop ends when the 16-bit written count equals the
+target size (0x36BE0 CMP BX,DX / JZ), so a target size of 0 decodes
+nothing, and a run that carries the count past the target size keeps
+the decoder going, writing past the pixel area, until the 16-bit
+count wraps around to it again.
 
-The only difference vs 0x36B0F is the output target: target_width bytes into dst_buf (not 768 bytes into src_buf/palette).
+Hand-written assembly in the original; the interface and the two
+versions are described at fd2_ani_decoder_decode_frame_bytes. From the
+loop head (0x36BE0) on, the bytes equal those of palette_load_rle from
+0x36B1E on. The original has both copies; the compiler replaces this
+function's copy with a JMP into palette_load_rle, so the default build
+executes one more instruction per call. It leaves EAX, EBX, ECX, EDX
+and EDI changed.
 
-Register protocol (custom — no stack args):
-  in:  ESI = stream cursor at start of RLE-encoded row block
-  out: ESI advanced by variable byte count; output total = exactly target_width bytes
-  clobbers: EAX, BX, ECX, DX, EDI
-  uses globals:
-    data_fd2_animation_ani_decoder_target_width @ 0x52760 (ushort, total output target)
-    data_fd2_animation_ani_decoder_dst_buf      @ 0x52762 (uint, destination row start)
-  no return value
-
-Algorithm:
-  EDI = dst_buf; BX = 0; ECX = 0
-  DX = target_width
-  loop while BX != DX:
-    AL = *ESI++
-    AH = AL & 0xC0
-    if AH == 0xC0:
-      CL = AL & 0x3F          ; run length N
-      BX += CX
-      AL = *ESI++; AH = AL
-      ECX = N >> 1; REP STOSW
-      RCL ECX, 1; REP STOSB    ; trailing byte if odd
-    else:
-      STOSB (AL); BX += 1
-
-Caller chain: fd2_play_ani_file_animation_sequence → fd2_ani_decoder_decode_frame_bytes @ 0x36C9E → indirect call via dispatch table @ 0x5276A → this handler.
-
-emit_action: emit from FD2 game source.
+Args: none (operand at the cursor: the RLE data).
+Returns: none.
 
 === 00036c13 [PLATE]
-FD2 ANI decoder chunk handler: sparse pixel-set — write N (offset, byte_value) tuples into destination row.
+fd2_ani_decoder_chunk_sparse_set_byte @ 0x36C13
 
-Dispatch: slot @ data_fd2_animation_ani_decoder_frame_dispatch_table + 0x1C (0x52786). Invoked from fd2_ani_decoder_decode_frame_bytes with ESI = current stream cursor.
+Chunk type 7: a count word followed by that many records, each a
+16-bit offset and one byte, stored at pixel area + offset.
 
-Stream format:
-  ushort N : count of sparse entries
-  N × {
-    ushort offset_in_row
-    byte   value
-  }
+Extreme input: the count is tested after each record (0x36C29 LOOP,
+32-bit ECX), so a count of 0 runs 2^32 times. Offsets are not checked
+against the target size.
 
-Register protocol (custom — no stack args):
-  in:  ESI = stream cursor at entry-list header
-  out: ESI advanced by 2 + 3*N
-  clobbers: EAX, EBX (saved dst_buf base), ECX (entry counter), EDI
-  uses globals: data_fd2_animation_ani_decoder_dst_buf @ 0x52762 (destination row base)
-  no return value
+Hand-written assembly in the original; the interface and the two
+versions are described at fd2_ani_decoder_decode_frame_bytes. It
+leaves EAX, EBX, ECX and EDI changed.
 
-Algorithm:
-  AX  = *(ushort*)ESI; ESI += 2  ; N = entry count
-  EBX = dst_buf
-  ECX = N
-  do {
-    AX  = *(ushort*)ESI; ESI += 2 ; offset
-    EDI = EBX + offset
-    MOVSB                          ; *(EDI) = *ESI++, write 1 byte
-    EDI = EBX                      ; reset (next iter recomputes)
-  } while (--ECX != 0)
-  RET
-
-Caller chain: fd2_play_ani_file_animation_sequence → fd2_ani_decoder_decode_frame_bytes @ 0x36C9E → indirect call via dispatch table @ 0x5276A → this handler.
-
-emit_action: emit from FD2 game source.
+Args: none (operand at the cursor: the count word and the records).
+Returns: none.
 
 === 00036c2c [PLATE]
-FD2 ANI decoder chunk handler: sparse runs — write N (offset, count, value) tuples filling count bytes at offset.
+fd2_ani_decoder_chunk_sparse_set_run_byte @ 0x36C2C
 
-Dispatch: slot @ data_fd2_animation_ani_decoder_frame_dispatch_table + 0x20 (0x5278A). Invoked from fd2_ani_decoder_decode_frame_bytes with ESI = current stream cursor.
+Chunk type 8: a count word followed by that many records, each a
+16-bit offset, a length byte and a fill byte; the fill byte is written
+length times from pixel area + offset.
 
-Stream format:
-  ushort N : count of sparse runs
-  N × {
-    ushort offset_in_row
-    byte   run_count
-    byte   value
-  }
+Extreme input: the count is tested after each record (0x36C52 DEC EDX
+/ JNZ, 32-bit), so a count of 0 runs 2^32 times. Offsets and lengths
+are not checked against the target size.
 
-Register protocol (custom — no stack args):
-  in:  ESI = stream cursor at run-list header
-  out: ESI advanced by 2 + 4*N
-  clobbers: EAX, EBX (saved dst_buf base), ECX, EDX (run counter), EDI
-  uses globals: data_fd2_animation_ani_decoder_dst_buf @ 0x52762 (destination row base)
-  no return value
+Hand-written assembly in the original; the interface and the two
+versions are described at fd2_ani_decoder_decode_frame_bytes. A run is
+written as REP STOSW of length / 2 words plus REP STOSB of the odd
+byte (0x36C47-0x36C4E). It leaves EAX, EBX, ECX, EDX and EDI changed.
 
-Algorithm:
-  AX = *(ushort*)ESI; ESI += 2     ; N
-  EBX = dst_buf
-  EDX = N
-  do {
-    AX = *(ushort*)ESI; ESI += 2   ; offset
-    EDI = EBX + offset
-    CL = *ESI++                     ; run_count
-    AL = *ESI++; AH = AL            ; value broadcast to AX
-    ECX = run_count >> 1
-    REP STOSW                        ; write count/2 word pairs
-    RCL ECX, 1; REP STOSB            ; trailing byte if odd
-    EDI = EBX                        ; reset (next iter recomputes)
-  } while (--EDX != 0)
-  RET
-
-Caller chain: fd2_play_ani_file_animation_sequence → fd2_ani_decoder_decode_frame_bytes @ 0x36C9E → indirect call via dispatch table @ 0x5276A → this handler.
-
-emit_action: emit from FD2 game source.
+Args: none (operand at the cursor: the count word and the records).
+Returns: none.
 
 === 00036c56 [PLATE]
-FD2 ANI decoder chunk handler: sparse copy literal — N (offset, count, count_bytes_literal) tuples copied to destination.
+fd2_ani_decoder_chunk_sparse_copy_literal @ 0x36C56
 
-Dispatch: slot @ data_fd2_animation_ani_decoder_frame_dispatch_table + 0x24 (0x5278E). Invoked from fd2_ani_decoder_decode_frame_bytes with ESI = current stream cursor.
+Chunk type 9: a count word followed by that many records, each a
+16-bit offset, a length byte and length literal bytes, copied to pixel
+area + offset.
 
-Stream format:
-  ushort N : count of sparse copy segments
-  N × {
-    ushort offset_in_row
-    byte   count
-    byte[count] literal_data
-  }
+Extreme input: the count is tested after each record (0x36C79 DEC EDX
+/ JNZ, 32-bit), so a count of 0 runs 2^32 times. Offsets and lengths
+are not checked against the target size.
 
-Register protocol (custom — no stack args):
-  in:  ESI = stream cursor at copy-list header
-  out: ESI advanced by 2 + sum_i(3 + count_i)
-  clobbers: EAX, EBX (saved dst_buf base), ECX, EDX (segment counter), EDI
-  uses globals: data_fd2_animation_ani_decoder_dst_buf @ 0x52762 (destination row base)
-  no return value
+Hand-written assembly in the original; the interface and the two
+versions are described at fd2_ani_decoder_decode_frame_bytes. A record
+is copied from the front as REP MOVSW of length / 2 words plus REP
+MOVSB of the odd byte (0x36C6E-0x36C75); the portable C version copies
+the same way, so the result is the same when the source overlaps the
+pixel area. It leaves EAX, EBX, ECX, EDX and EDI changed.
 
-Algorithm:
-  AX = *(ushort*)ESI; ESI += 2     ; N
-  EBX = dst_buf
-  EDX = N
-  do {
-    AX = *(ushort*)ESI; ESI += 2   ; offset
-    EDI = EBX + offset
-    CL = *ESI++                     ; count
-    ECX = count >> 1
-    REP MOVSW                        ; copy count/2 words from stream
-    RCL ECX, 1; REP MOVSB            ; trailing byte if odd
-    EDI = EBX                        ; reset
-  } while (--EDX != 0)
-  RET
-
-Caller chain: fd2_play_ani_file_animation_sequence → fd2_ani_decoder_decode_frame_bytes @ 0x36C9E → indirect call via dispatch table @ 0x5276A → this handler.
-
-emit_action: emit from FD2 game source.
+Args: none (operand at the cursor: the count word and the records).
+Returns: none.
 
 === 00036c7d [PLATE]
 Stores ANI.DAT frame decoder target-buffer parameters into three adjacent globals.
@@ -16557,26 +16419,74 @@ Consumer: fd2_ani_decoder_decode_frame_bytes @ 0x36C9E + frame-decoder jump tabl
 Caller: fd2_play_ani_file_animation_sequence invokes this once per frame before kicking the decoder.
 
 === 00036c9e [PLATE]
-ANI.DAT frame-byte stream decoder: walks a byte stream, dispatching each byte through a 256-entry function pointer table at 0x5276A.  Each table slot is a 4-byte function pointer that handles one opcode byte type (run-length copy, skip, raw, etc.).
-Parameters (stack __cdecl with EBP frame): param_1 (word at [EBP+8]) = byte_count, param_2 (dword at [EBP+0xC]) = src_byte_stream pointer.  void return.
-Body:
-  Setup standard EBP frame, save EBX/ESI/EDI.
-  if (byte_count == 0): goto epilogue.
-  4x NOP (alignment).
-  ESI = src_byte_stream                    -- loaded ONCE before loop from [EBP+0xC]
-  loop:
-    LODSB ESI -> AL                         -- read opcode byte, LODSB advances ESI each iteration
-    AH = 0                                  -- zero-extend to AX
-    AX <<= 2                                -- *4 for 4-byte ptr stride
-    EBX = MOVZX AX
-    CALL [EBX + 0x5276A]                    -- dispatch to opcode handler
-    byte_count--
-    if (byte_count != 0): repeat
-  Restore regs, RET.
-Globals consumed by opcode handlers: BYTE_ARRAY_00052760 (width / dst / src triple set up by fd2_ani_decoder_set_target_buffer @ 0x36C7D).
-Jump table: fix_off32_0005276A — 256 entries, indexed by opcode byte. The table is populated at game init.
-Stack frame: standard EBP-based (no __CHK).
-NOTE: ESI is a SHARED stream cursor. It is loaded once before the loop (MOV ESI,[EBP+0xC] at 0x36CAF, outside the loop) and advanced continuously by LODSB — both by this dispatch loop's opcode-byte read and by each opcode handler, which themselves LODSB/LODSW from the same ESI and leave it advanced (e.g. handler @ 0x36AE7 starts with LODSB ESI, no reload).  There is no per-iteration reload and no write-back-of-consumed-bytes requirement.  The emitted C models this with the file-scope shared g_ani_cursor that all handlers advance.  This is a classic 8-bit micro-VM dispatch pattern adapted to 32-bit.
+fd2_ani_decoder_decode_frame_bytes @ 0x36C9E
+
+Decodes one ANI.DAT frame: chunk_count chunks read from the frame
+stream at src_buf_ptr. Each chunk is one chunk type byte followed by
+the operands of its handler; the type indexes
+data_fd2_animation_ani_decoder_frame_dispatch_table, whose ten handlers
+write the 0x300-byte palette area
+(data_fd2_animation_ani_decoder_palette_buf) or the pixel area
+(data_fd2_animation_ani_decoder_dst_buf, target_size bytes), both set
+by fd2_ani_decoder_set_target_buffer before the frame loop of
+fd2_play_ani_file_animation_sequence, the only caller:
+
+  0 palette_fill_byte       fill byte -> all 0x300 palette bytes
+  1 palette_load_literal    0x300 literal palette bytes
+  2 palette_load_rle        RLE (enum ani_rle_code) up to 0x300 bytes
+  3 palette_load_run_pairs  count byte, then count x (first color,
+                            color count, color count x 3 RGB bytes)
+  4 pixels_fill_byte        fill byte -> all target_size pixel bytes
+  5 pixels_copy_literal     target_size literal pixel bytes
+  6 pixels_decode_rle       RLE up to target_size pixel bytes
+  7 sparse_set_byte         count word, then count x (offset word, byte)
+  8 sparse_set_run_byte     count word, then count x (offset word,
+                            length byte, fill byte)
+  9 sparse_copy_literal     count word, then count x (offset word,
+                            length byte, length literal bytes)
+
+Extreme input: a chunk_count of 0 decodes nothing (0x36CA4 CMP / JZ);
+otherwise the 16-bit count is tested after each chunk (0x36CC2 DEC word
+/ JNZ). The chunk type is not range checked (0x36CB2-0x36CBC): a type
+of 10 or more calls whatever follows the ten table entries. The
+handlers do not check their counts and lengths against the output
+areas either (see each handler).
+
+Hand-written assembly in the original (no __CHK stack probe), and the
+ten handlers too (no stack probe and no frame; LODSB, LODSW, REP STOSD,
+REP MOVSD and LOOP bodies). The dispatcher loads the stream cursor into
+ESI once (0x36CAF), reads every chunk type with LODSB (0x36CB2) and
+calls the handler through the table (0x36CBC CALL [EBX+table]) without
+reloading ESI: each handler reads its operands with string
+instructions from that ESI and returns it advanced past them, so the
+eleven functions share the cursor and are converted to assembly as one
+group. None of them sets the direction flag; the string instructions
+rely on DF = 0, which the compiled callers keep. WPP386 9.5a cannot
+produce these bodies or this register interface from portable C, and
+the instruction count is part of the decoding time of every ANI frame
+(the caller waits for the frame delay after decoding). So the default
+build keeps each whole body as #pragma aux inline assembly that
+executes the original's instructions one for one, with no stack probe;
+the portable C versions, compiled only with FD2_PORTABLE_C, are the
+readable form. The dispatcher saves and restores EBX, ESI and EDI
+itself; anim.h declares it #pragma aux ... modify [eax ebx ecx edx]
+like every hand-written function called from C. It has no return
+value.
+
+Handler interface (every chunk handler): on entry ESI points at the
+chunk's operands, just after the type byte; on return ESI points just
+after them. The handlers have no other input or output registers;
+each leaves the registers listed in its header changed, and the
+#pragma aux ... modify [...] declarations at the top of this file give
+them to the compiler (assembly versions only, including ESI and EDI).
+In the default build only this dispatcher calls them, through the
+table. In the portable C versions the cursor is the file-scope
+g_ani_cursor, which this function sets to src_buf_ptr.
+
+Args:
+  chunk_count  number of chunks in the frame (16-bit)
+  src_buf_ptr  linear address of the frame's chunk stream
+Returns: none.
 
 === 00036ccf [PRE]
 wlink alignment fill, 1 zero byte. No xref. Watcom v2 will regenerate equivalent padding on relink.
