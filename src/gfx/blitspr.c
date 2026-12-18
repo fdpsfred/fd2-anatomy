@@ -1172,68 +1172,109 @@ void fd2_blit_sprite_raw_with_header(uint32 dst, uint32 sprite_hdr,
 /* ----------------------------------------------------------------
  * fd2_blit_sprite_with_stride_loop @ 0x4E9FF (1 caller)
  *
- * Inner sprite blit with a custom destination stride and transparent
- * zero pixels. The mirror of fd2_blit_sprite_raw_with_header @ 0x4E9BB,
- * but skips zero bytes (transparency) instead of copying them, and takes
- * the row stride from a global rather than a register:
+ * The drawing loop of the transparent raw-pixel sprite blit; its only
+ * caller is fd2_blit_sprite_with_stride_setup (CALL at 0x4E9F7), whose
+ * header describes the pair. Draws the image_header at sprite_hdr and the
+ * width * height raw pixel bytes that follow it, row by row, to dst_buf:
+ * a pixel of value 0 is skipped (the destination byte keeps its value),
+ * every other value is copied. The source pixels are packed (row length =
+ * width) and read straight through; the destination restarts each row at
+ * its row start (PUSH EDI / POP EDI) and then advances by the row stride
+ * read from data_fd2_graphics_glyph_blit_state.pitch (0x627A3), which the
+ * caller has just stored. The stride is read as an unsigned 16-bit value
+ * zero-extended to 32 bits (XOR EBX,EBX / MOV BX at 0x4EA0B-0x4EA0D).
  *
- *   width      = *(uint16 *)sprite_hdr
- *   src_pixels = sprite_hdr + 4            // skip the 4-byte header
- *   row_remain = *(uint16 *)(sprite_hdr + 2)
- *   stride     = data_fd2_graphics_glyph_blit_state.pitch    // 0x627A3
- *   for row in 0..height-1:
- *       dst_iter = dst_buf
- *       for col in 0..width-1:
- *           if (*src_pixels != 0): *dst_iter = *src_pixels
- *           src_pixels++; dst_iter++
- *       dst_buf += stride                  // next dst row
+ * Both loops test at the bottom. The column LOOP at 0x4EA20 counts in
+ * 32-bit ECX (ECX is zeroed at 0x4EA09 and CX loaded from the width at
+ * 0x4EA15), so a width of 0 runs 2^32 pixels per row; the row counter
+ * is the 16-bit DEC DX at 0x4EA25, so a height of 0 runs 65536 rows.
  *
- * The source pointer runs continuously across all rows (the pixels are
- * stored contiguously); the destination resets to the row base each row
- * (PUSH/POP EDI) and steps by the stride global. Both loops are post-test
- * do/while, so a height of 0 still paints one row and a width of 0 wraps
- * the column counter, matching the binary's LOOP / DEC DX; JNZ tails.
+ * Hand-written assembly in the original (no __CHK stack probe and no
+ * stack frame): LODSW for the two header words, the width kept in BP,
+ * LODSB per pixel and a LOOP per pixel. WPP386 9.5a cannot produce that
+ * body from portable C, and the instruction count is part of the drawing
+ * time. So the default build keeps the whole body as #pragma aux inline
+ * assembly that executes the original's instructions one for one, with
+ * no stack probe; the portable C version, compiled only with
+ * FD2_PORTABLE_C, is the readable form of the same body. The body leaves
+ * EAX, EBX, ECX, EDX, ESI, EDI and BP changed without restoring them; the
+ * declaration in gfx.h (#pragma aux ... modify [eax ebx ecx edx esi edi
+ * ebp]) tells the compiler so. The only caller restores every register
+ * with POPAD, and there is no return value.
  *
- * In the binary the destination and sprite-header pointers arrive in
- * registers (EDI=dst_buf, ESI=sprite_hdr) seeded by the sole caller
- * fd2_blit_sprite_with_stride_setup @ 0x4E9E4 after it stores the stride
- * into the pitch field; they are exposed here as explicit parameters to
- * keep the function portable. Hand-written asm leaf: no __CHK probe, no
- * CALLs; void return.
+ * Its interface is registers only: EDI = destination row start and
+ * ESI = sprite_hdr on entry (loaded by the caller at 0x4E9E8 and
+ * 0x4E9EB); on return ESI points past the last pixel and EDI is the row
+ * start after the last row. In the default build the function reads EDI
+ * and ESI and ignores its stack arguments, and only the assembly version
+ * of fd2_blit_sprite_with_stride_setup calls it. In the portable C
+ * version EDI is dst_buf and ESI is sprite_hdr.
  *
- * Args (register-carried in the binary; void return):
- *   dst_buf    -- destination base linear address (row base)
- *   sprite_hdr -- sprite header pointer (width word 0, height word 2,
- *                 then width*height raw pixel bytes; zero = transparent)
+ * Args (portable C version):
+ *   dst_buf    -- linear address of the top-left destination pixel
+ *   sprite_hdr -- linear address of the image_header; the raw pixels
+ *                 follow it (0 = transparent)
  * ---------------------------------------------------------------- */
+#ifdef FD2_PORTABLE_C
 void fd2_blit_sprite_with_stride_loop(uint32 dst_buf, uint32 sprite_hdr)
 {
-    uint32 src_pixels;
-    uint32 dst_iter;
-    uint32 col_remain;
+    uint8 *src_pixel;
+    uint8 *dst_pixel;
     uint32 stride;
     uint16 width;
     uint16 row_remain;
+    uint32 col_remain;
 
     width = ((image_header *)sprite_hdr)->width;
-    src_pixels = sprite_hdr + sizeof(image_header);
     row_remain = ((image_header *)sprite_hdr)->height;
+    src_pixel = (uint8 *)(sprite_hdr + sizeof(image_header));
     stride = data_fd2_graphics_glyph_blit_state.pitch;
     do {
-        dst_iter = dst_buf;
+        dst_pixel = (uint8 *)dst_buf;
         col_remain = width;
         do {
-            if (*(uint8 *)src_pixels != 0) {
-                *(uint8 *)dst_iter = *(uint8 *)src_pixels;
+            if (*src_pixel != 0) {
+                *dst_pixel = *src_pixel;
             }
-            src_pixels++;
-            dst_iter++;
+            src_pixel++;
+            dst_pixel++;
             col_remain--;
         } while (col_remain != 0);
         dst_buf += stride;
         row_remain--;
     } while (row_remain != 0);
 }
+#else
+extern void fd2_blit_sprite_with_stride_loop_body(void);
+#pragma aux fd2_blit_sprite_with_stride_loop_body = \
+    "lodsw" \
+    "mov bp,ax" \
+    "lodsw" \
+    "mov dx,ax" \
+    "xor ecx,ecx" \
+    "xor ebx,ebx" \
+    "mov bx,word ptr data_fd2_graphics_glyph_blit_state" \
+    "S1: push edi" \
+    "mov cx,bp" \
+    "S2: lodsb" \
+    "or al,al" \
+    "jz S3" \
+    "mov [edi],al" \
+    "S3: inc edi" \
+    "loop S2" \
+    "pop edi" \
+    "add edi,ebx" \
+    "dec dx" \
+    "jnz S1" \
+    modify [eax ebx ecx edx esi edi ebp];
+
+#pragma off (check_stack)
+void fd2_blit_sprite_with_stride_loop(uint32 dst_buf, uint32 sprite_hdr)
+{
+    fd2_blit_sprite_with_stride_loop_body();
+}
+#pragma on (check_stack)
+#endif
 
 /* ----------------------------------------------------------------
  * fd2_blit_glyph_1bpp_with_outline @ 0x4EA2A (2 call sites)
@@ -1996,46 +2037,69 @@ void fd2_save_screen_block_to_buffer(uint32 out_buf, uint32 width,
 /* ----------------------------------------------------------------
  * fd2_blit_sprite_with_stride_setup @ 0x4E9E4 (9 callers)
  *
- * Outer setter for a transparent-zero sprite blit with a custom
- * destination stride. Stores the requested stride into the shared
- * glyph/blit render-state struct, then hands off to the inner copy loop
- * fd2_blit_sprite_with_stride_loop @ 0x4E9FF (which reads the stride back
- * from that global per row):
+ * Draws a raw-pixel sprite transparently: every pixel of value 0 is
+ * skipped and every other value is copied. Used for the option boxes of
+ * the yes/no prompt and the settings dialog (dialog box sprite sheet),
+ * the corner sprites of the chapter intro dialog (menu screen sprite
+ * atlas), and the sprites drawn by fd2_blit_indexed_sprite_with_alloc.
  *
- *   data_fd2_graphics_glyph_blit_state.pitch = (uint16)stride
- *   fd2_blit_sprite_with_stride_loop(dst, sprite_hdr)
+ * sprite_hdr points at an image_header (width = pixels per row, height
+ * = rows) followed by width * height raw pixel bytes, packed row after
+ * row. This function stores the low 16 bits of stride in
+ * data_fd2_graphics_glyph_blit_state.pitch (0x4E9F1) and calls the
+ * drawing loop fd2_blit_sprite_with_stride_loop (0x4E9F7) with dst in EDI
+ * and sprite_hdr in ESI; the loop reads the stride back from the global.
+ * That loop has no other caller. Because only the low word is stored,
+ * the row step is stride & 0xFFFF, zero-extended. The loops' behavior
+ * for a width or height of 0 is described in the loop's header.
  *
- * The state separation (stride lives in a global rather than a register)
- * lets the inner loop be entered directly when the pitch field is already
- * set to the desired stride; this wrapper is the entry point used when the
- * caller needs a stride different from whatever was last left in pitch.
+ * Hand-written assembly in the original (no __CHK stack probe): PUSHAD
+ * / POPAD around the whole body and the drawing loop called with its
+ * arguments in EDI and ESI instead of on the stack. WPP386 9.5a cannot
+ * produce that body from portable C, and the instruction count is part
+ * of the drawing time. So the default build keeps the whole body as
+ * #pragma aux inline assembly that executes the original's instructions
+ * one for one, with no stack probe; the portable C version, compiled
+ * only with FD2_PORTABLE_C, is the readable form of the same body. POPAD
+ * restores every register, EAX included, so there is no return value.
  *
- * In the binary the inner loop's destination and sprite-header pointers
- * arrive in registers (EDI=dst, ESI=sprite_hdr), seeded here right before
- * the CALL; they are passed explicitly to fd2_blit_sprite_with_stride_loop,
- * which is exposed with the matching parameters.
- *
- * The whole body is wrapped in PUSHAD/POPAD and ends with a plain RET
- * (cdecl, every caller does ADD ESP,0xC): EAX is left at its entry value,
- * so the decompiler's "return in_EAX" is a pass-through artifact; all nine
- * callers discard it, so this is a void function. Hand-written asm leaf:
- * no __CHK probe.
- *
- * Only the low 16 bits of stride are stored (the pitch field is a word);
- * dst and sprite_hdr occupy a full dword each on the stack.
- *
- * Args (cdecl, 3x uint32 on stack; void return):
- *   dst        -- destination base linear address (row base)
- *   sprite_hdr -- sprite header pointer (width word 0, height word 2,
- *                 then width*height raw pixel bytes; zero = transparent)
- *   stride     -- bytes to advance dst per row (stored as the pitch word)
+ * Args (cdecl):
+ *   dst        -- linear address of the top-left destination pixel
+ *   sprite_hdr -- linear address of the image_header; the raw pixels
+ *                 follow it (0 = transparent)
+ *   stride     -- bytes from one destination row to the next (only the
+ *                 low 16 bits are used)
  * ---------------------------------------------------------------- */
+#ifdef FD2_PORTABLE_C
 void fd2_blit_sprite_with_stride_setup(uint32 dst, uint32 sprite_hdr,
                                        uint32 stride)
 {
     data_fd2_graphics_glyph_blit_state.pitch = (uint16)stride;
     fd2_blit_sprite_with_stride_loop(dst, sprite_hdr);
 }
+#else
+extern void fd2_blit_sprite_with_stride_setup_body(void);
+#pragma aux fd2_blit_sprite_with_stride_setup_body = \
+    "push ebp" \
+    "mov ebp,esp" \
+    "pushad" \
+    "mov edi,[ebp+8]" \
+    "mov esi,[ebp+0ch]" \
+    "mov eax,[ebp+10h]" \
+    "mov word ptr data_fd2_graphics_glyph_blit_state,ax" \
+    "call fd2_blit_sprite_with_stride_loop" \
+    "popad" \
+    "pop ebp" \
+    modify [];
+
+#pragma off (check_stack)
+void fd2_blit_sprite_with_stride_setup(uint32 dst, uint32 sprite_hdr,
+                                       uint32 stride)
+{
+    fd2_blit_sprite_with_stride_setup_body();
+}
+#pragma on (check_stack)
+#endif
 
 /* ----------------------------------------------------------------
  * fd2_blit_indexed_sprite @ 0x2935B
