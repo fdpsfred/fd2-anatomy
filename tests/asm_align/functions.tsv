@@ -8,5 +8,6 @@ fd2_dialog_sprite_blit_normal	asm	src/gfx/blitspr.c 的預設編譯（#ifndef FD
 fd2_flood_fill_movement_range_recursive	asm	src/util/pathfnd.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_flood_fill_movement_range_recursive_x_axis、_y_axis 兩段
 fd2_flood_fill_neighbor_step	asm	src/util/pathfnd.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_flood_fill_neighbor_step_body
 fd2_init_movement_range_floodfill	asm	src/util/pathfnd.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_init_movement_range_floodfill_store_args、_locate_start、_fill 三段
+fd2_rle_blit_with_palette_remap	asm	src/gfx/blitspr.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_rle_blit_with_palette_remap_setup、_fill、_copy_skip 三段
 fd2_save_compute_checksum	asm	src/save/save.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_save_compute_checksum_body
 fd2_save_crypt_buffer	asm	src/save/save.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_save_crypt_buffer_body
