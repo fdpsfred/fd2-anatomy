@@ -79,7 +79,7 @@ LIVE = {}
 def proto_funcs() -> tuple:
     """(the functions the prototype build wraps, every function with an asm version in it)."""
     import proto_asmalign_build as pb
-    return [fn for items in pb.build_edits().values() for fn, _, _ in items], pb.asm_funcs()
+    return [fn for items in pb.wrapped_edits().values() for fn, _, _ in items], pb.asm_funcs()
 
 
 def write_functions(path: Path, extra_rows=(), drop=()) -> Path:
@@ -197,9 +197,10 @@ class RecordFiles(unittest.TestCase):
         return A.read_functions(p)
 
     def test_judge_files_read(self):
-        self.assertEqual(A.read_records(A.RECORDS), {})
         fl = A.read_functions(A.FUNCTIONS)
         self.assertTrue(fl and all(k in A.FN_KINDS for k, _ in fl.values()))
+        # every record of the judge is about a function the gate walks
+        self.assertLessEqual({k[0] for k in A.read_records(A.RECORDS)}, set(A.asm_functions()))
         self.assertEqual(len(A.read_records(REC_ASM)), 2)
         self.assertEqual(len(A.read_records(REC_MERGE)), 2)
         self.assertEqual(A.read_noreturn(A.NORETURN), {})
@@ -873,7 +874,10 @@ class RollCall(unittest.TestCase):
         asm = A.asm_functions()
         fl = write_functions(TEST / "functions_no_walk.tsv", [(f, "not_asm", "test") for f in asm],
                              drop=asm)
-        r = gate(TEST / "prod" / "out", A.RECORDS, fl, "noghidra",
+        # no function is walked, so no layout difference is found: a record would be stale
+        none = TEST / "records_none.tsv"
+        none.write_text("\t".join(A.REC_HEAD) + "\n", encoding="utf-8", newline="\n")
+        r = gate(TEST / "prod" / "out", none, fl, "noghidra",
                  ghidra="http://127.0.0.1:9")
         self.assertTrue(r.passed)
         self.assertEqual(r.funcs, {})

@@ -3,7 +3,10 @@
 which the target hand-assembly functions have two implementations -- whole-body
 #pragma aux inline assembly by default, the existing portable C with -DFD2_PORTABLE_C --
 WITHOUT touching src/. Functions src/ already has in both versions (kind asm in
-tests/asm_align/functions.tsv) are not wrapped again; the copy keeps src/'s versions of them.
+tests/asm_align/functions.tsv) are not wrapped again; the copy keeps src/'s versions of them
+(wrapped_edits() leaves their entries of build_edits() out). The one thing done to such a
+function: unless --merge-rle is given, the asm version of an OWN_FILE function that src/ has
+is moved, in the copy, to its own source file (own_file_split), as the wrapped one would be.
 
   1. src/ is copied to workspace/src_ghidra_refine/asmalign/src_<variant>/;
   2. in the copy, each target definition (the existing C) is wrapped as
@@ -323,6 +326,35 @@ OWN_FILE = {"fd2_ani_decoder_chunk_pixels_decode_rle": "anim/anidecr.c"}
 NEW_FILES = {}
 
 
+def own_file_split(text: str, fn: str) -> tuple:
+    """src/'s own two-version definition of fn in a source text: (the text with the asm
+    version taken out, the source of a file that holds only that asm version). The definition
+    is `#ifdef FD2_PORTABLE_C / <C> / #else / <asm> / #endif` with the directives at column 0;
+    the file-level `#pragma aux fn modify [...]` line of the text goes along."""
+    lines = text.split("\n")
+    starts = [i for i, l in enumerate(lines) if re.match(r"^void %s\(" % re.escape(fn), l)]
+    if len(starts) != 2:
+        raise SystemExit("%s: %d definition starts, need the C and the asm one" % (fn, len(starts)))
+    head = max(i for i in range(starts[0]) if lines[i].startswith("#ifdef FD2_PORTABLE_C"))
+    els = [i for i in range(starts[0], starts[1]) if lines[i].startswith("#else")]
+    end = next(i for i in range(starts[1], len(lines)) if lines[i].startswith("#endif"))
+    if len(els) != 1 or any(l.startswith("#if") for l in lines[head + 1:end]):
+        raise SystemExit("%s: not one #ifdef FD2_PORTABLE_C / #else / #endif block" % fn)
+    mods = [l for l in lines if re.match(r"^#pragma aux %s modify \[" % re.escape(fn), l)]
+    if len(mods) != 1:
+        raise SystemExit("%s: %d file-level modify lines" % (fn, len(mods)))
+    own = ['#include "fd2.h"', "#ifndef FD2_PORTABLE_C", mods[0]] + lines[els[0] + 1:end] + ["#endif", ""]
+    kept = lines[:els[0] + 1] + ["/* asm version: its own file in this copy (prototype) */"] + lines[end:]
+    return "\n".join(kept), "\n".join(own)
+
+
+def wrapped_edits() -> dict:
+    """build_edits() without the functions src/ already has as asm versions."""
+    have = set(src_asm_funcs())
+    out = {rel: [it for it in items if it[0] not in have] for rel, items in build_edits().items()}
+    return {rel: items for rel, items in out.items() if items}
+
+
 def src_asm_funcs() -> list:
     """The functions src/ itself has as asm versions (the judge's list, kind asm)."""
     sys.path.insert(0, str(ROOT / "tools" / "asm_align"))
@@ -332,7 +364,7 @@ def src_asm_funcs() -> list:
 
 def asm_funcs() -> list:
     """Every function with an asm version in the asm build: the wrapped ones, then src/'s."""
-    wrapped = [fn for items in build_edits().values() for fn, _, _ in items]
+    wrapped = [fn for items in wrapped_edits().values() for fn, _, _ in items]
     return wrapped + [f for f in src_asm_funcs() if f not in wrapped]
 
 
@@ -377,14 +409,25 @@ def main():
         shutil.rmtree(src)
     shutil.copytree(b.SRC, src)
     src_asm = set(src_asm_funcs())
-    for rel, items in build_edits().items():
+    for rel, items in wrapped_edits().items():
         p = src / rel
         t = p.read_text(encoding="latin-1")
         for fn, asm, pre in items:
             t = wrap(t, fn, asm, pre, src_asm)
         p.write_text(t, encoding="latin-1", newline="\n")
+    own_of_src = {own for fn, own in OWN_FILE.items() if fn in src_asm}
     for rel, t in NEW_FILES.items():
-        (src / rel).write_text(t, encoding="latin-1", newline="\n")
+        if rel not in own_of_src:       # build_edits() also made the file of a function not wrapped
+            (src / rel).write_text(t, encoding="latin-1", newline="\n")
+    if "--merge-rle" not in sys.argv:
+        for fn, own in OWN_FILE.items():
+            if fn not in src_asm:
+                continue
+            (p,) = [q for q in sorted(src.rglob("*.c"))
+                    if re.search(r"(?m)^void %s\(" % re.escape(fn), q.read_text(encoding="latin-1"))]
+            t, own_text = own_file_split(p.read_text(encoding="latin-1"), fn)
+            p.write_text(t, encoding="latin-1", newline="\n")
+            (src / own).write_text(own_text, encoding="latin-1", newline="\n")
 
     # --replay-flags: tools/fd2_play/build_replay.py itself builds the copy (its own link set:
     # tests/play harness + coverage object), with --cov = its longest flag set.

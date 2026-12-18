@@ -73,7 +73,7 @@ python tools/asm_align/asm_align.py --exe EXE --map MAP [--functions F] [--recor
 `python tools/asm_align/test_asm_align.py`（55 項）。需要 DOSBox-X、Watcom 與開著 FD2.LE 的 Ghidra。每次在清空的 `workspace/asm_align/test/` 從目前的 src/ 建置：
 
 - 正式建置（跑關卡）、同一建置但函式名單少了 `not_asm` 列（建置必須失敗）、replay 建置（跑關卡）；
-- 以 `proto_asmalign_build.py` 產生的組語版、ANI RLE 那一對在同一原始檔的組語版、可攜 C 版（輸出在 `workspace/src_ghidra_refine/asmalign/`，每次重建），以及 replay 建置編組語版的 src 複本；
+- 以 `proto_asmalign_build.py` 產生的組語版（src/ 還沒有組語版的函式由它包裝，已有的沿用 src/ 自己的；`fd2_ani_decoder_chunk_pixels_decode_rle` 的組語版在複本中搬到獨立的原始檔，所以沒有尾段合併）、ANI RLE 那一對留在同一原始檔的組語版（`--merge-rle`，與 src/ 相同）、可攜 C 版（輸出在 `workspace/src_ghidra_refine/asmalign/`，每次重建），以及 replay 建置編組語版的 src 複本；
 - static 版：組語版 src 的複本中，把只有 `gfx/blitspr.c` 用到的 `data_fd2_graphics_rle_blit_cur_width`／`remaining_rows` 改成 `gfx/blitspr.c` 的 static（定義加 `static`、`gfx.h` 拿掉 extern 宣告；測試先確認 src 中沒有其他檔案用到它們）。
 
 這些建置的函式名單是判斷者名單（已含 src/ 自己的組語版）加上試做建置另外包裝的每個函式各一列 `asm`。驗收的事實：
