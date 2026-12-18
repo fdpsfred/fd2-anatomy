@@ -16,6 +16,7 @@
 | `rle_blit_with_palette_remap.md` | BG.DAT 五張、TAI.DAT 五張真實圖像，各配一張 CH02 待命快照中的換色表，畫進清零的緩衝區 | `fd2_rle_blit_with_palette_remap` |
 | `advance_rng_state.md` | CH02 顯示移動範圍快照中的種子，一個案例連續呼叫 32 次 | `fd2_advance_rng_state` |
 | `pathfind_to_destination.md` | CH02 顯示移動範圍快照中的 tile map、圖塊屬性表與移動消耗表，十組起點、目的地、消耗列、步數與模式 | `fd2_pathfind_to_destination`，以及它展開時呼叫的 `fd2_pathfind_recursive_with_direction`、`fd2_pathfind_neighbor_step_with_tiebreak`、`fd2_pathfind_record_destination_xy`、`fd2_pathfind_count_unique_directions`、`fd2_pathfind_check_destination_save_path` |
+| `stride_sprite_blit.md` | CH02 待命快照中對話框精靈表的九張圖畫到快照的戰場畫面上，列距 0x1C8 與 0x140，另一個列距的高 16 位元不為 0 的案例，共 10 個 | `fd2_blit_sprite_with_stride_setup`，以及它呼叫的 `fd2_blit_sprite_with_stride_loop` |
 
 ## 規格的寫法
 
