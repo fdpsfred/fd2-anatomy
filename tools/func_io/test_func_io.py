@@ -68,7 +68,10 @@ def setUpModule():
     shutil.rmtree(TEST, ignore_errors=True)
     TEST.mkdir(parents=True)
     texts = [proto_side() if s == "asm" else s for s in SIDES]
-    failed = T.snap([CH], texts, jobs=3, snap_dir=SNAP)
+    # CH for the tests on one snapshot, and every chapter a battle spec starts from
+    chapters = sorted({CH} | {F.parse_spec(p.read_text(encoding="utf-8"), str(p)).snapshot[1]
+                              for p in BATTLE_SPECS})
+    failed = T.snap(chapters, texts, jobs=3, snap_dir=SNAP)
     if failed:
         raise RuntimeError("snap failed: %s" % failed)
     stored = {s: T.stored_side(s, SNAP) for s in SIDES}
@@ -336,7 +339,8 @@ class CaseTest(unittest.TestCase):
                          {v for _, v in spec.varies["fd2_rle_blit_sprite"]})
 
     def test_statics_against_asm_align(self):
-        exe, mp = LIVE["stored"]["rebuild"]
+        # the portable C build: the ANI decoder's cursor is a static of the C versions only
+        exe, mp = LIVE["stored"]["c"]
         mine = F.map_statics(mp, exe)
         names = {n for _, _, n in mine}
         self.assertIn("g_ani_cursor", names)
@@ -346,7 +350,7 @@ class CaseTest(unittest.TestCase):
         for a, _, n in mine:
             self.assertIn(n, syms.by_addr.get(a, set()), n)
         self.assertGreater(len(mine), 1)
-        s = side("rebuild", F.Spec())
+        s = side("c", F.Spec())
         a = next(a for a, _, n in mine if n == "g_ani_cursor")
         lin = s.snap.layout.to_linear(a)
         self.assertEqual(s.classify(lin), ("other", "static:g_ani_cursor", 0))
