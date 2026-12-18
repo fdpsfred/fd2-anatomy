@@ -1,4 +1,4 @@
 key	class	target	basis	judge	note	range
-I:00036b07:1	named_const	`VGA_DAC_ENTRY_COUNT * sizeof(vga_dac_color)`	00036b07,00036b0c	agent	等於色盤緩衝區長度：ECX 是 REP MOVSD 的次數，0xC0 × 4 = 0x300 byte，與 fd2_ani_decoder_chunk_palette_fill_byte 的 0x36AF3 相同 【中性寫法】色盤緩衝區長度 0x300 byte（256 色 × 3 byte RGB）以 dword 計的次數 0xC0；src/ 寫成 memcpy 的長度字面值 768，沒有具名常數
+I:00036b07:1	named_const	`VGA_DAC_ENTRY_COUNT * sizeof(vga_dac_color) / sizeof(uint32)`	00036b07,00036b0c	agent	等於色盤緩衝區長度：ECX 是 REP MOVSD 的次數，0xC0 × 4 = 0x300 byte，與 fd2_ani_decoder_chunk_palette_fill_byte 的 0x36AF3 相同 【中性寫法】色盤緩衝區長度 0x300 byte（256 色 × 3 byte RGB）以 dword 計的次數 0xC0；src/ 寫成 memcpy 的長度字面值 768，沒有具名常數
 M:00036b0c:R	block_range	ESI 指向的 ANI 畫格 chunk 串流中 ESI 起連續 0x300 byte：整個色盤的字面 RGB 資料	00036b07,00036b0c	agent	REP MOVSD 從 ESI 整段讀 0xC0 個 dword，ESI 前進 0x300 後留給下一個 chunk；個別 byte 在這裡沒有各自意義	len=I:00036b07:1*4
 M:00036b0c:W	block_range	`data_fd2_animation_ani_decoder_palette_buf`	00036b01,00036b07,00036b0c	agent	同一條 REP MOVSD 的寫入端，EDI 由 0x36B01 讀全域取得，原樣寫入串流資料 【中性寫法】0x52766（`data_fd2_animation_ani_decoder_palette_buf`）所存位址指向的色盤緩衝區整段 0x300 byte	len=I:00036b07:1*4
