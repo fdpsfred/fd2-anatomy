@@ -261,6 +261,9 @@ class SpecTest(unittest.TestCase):
             "snapshot range 2\nlog g 0\nfrom f value\nvary f 1 1",  # vary past the arguments
             "snapshot range 2\nlog g 0\nfrom f value\nvary h 0 1",  # vary without from
             "snapshot range 2\ncase a\ncall f 1\nreturns f 12",
+            "snapshot range 2\ncase a\ncall f 1\nreturns f ptr",
+            "snapshot range 2\ncase a\ncall f 1\nreturns f pointer 32",
+            "snapshot range 2\ncase a\ncall f 1\nreturns f pointer\nreturns f value",
             "snapshot range 2\ncase a\ncall f 1\nreturns f void\nreturns f value",
             "snapshot range 2\ncase a\ncall f 1\npointer x",
             "snapshot range 2\ncase a\ncall f 1\nglobal x 0",
@@ -275,6 +278,13 @@ class SpecTest(unittest.TestCase):
         self.assertEqual(F.call_arg("64000"), 64000)
         s = F.parse_spec(spec_text("snapshot range 2\npointer t+8 3\ncase a\ncall f 1"), "p")
         self.assertEqual(s.pointers, {("t", 8), ("t", 12), ("t", 16)})
+
+    def test_returns(self):
+        s = F.parse_spec(spec_text("snapshot range 2\nreturns p pointer\nreturns v void\nreturns b 8\n"
+                                   "returns w value\ncase a\ncall p 1"), "r")
+        self.assertEqual(s.returns, {"p": F.POINTER, "v": 0, "b": 8, "w": 32})
+        # the pointer mark is no bit count
+        self.assertNotIn(F.POINTER, E.RETURN_BITS.values())
 
 
 # --- cases from the original's frame -----------------------------------------------------------
@@ -341,11 +351,15 @@ class CaseTest(unittest.TestCase):
         lin = s.snap.layout.to_linear(a)
         self.assertEqual(s.classify(lin), ("other", "static:g_ani_cursor", 0))
         self.assertEqual(s.classify(lin + 3), ("other", "static:g_ani_cursor", 3))
-        # a static the C++ compiler named stands in the map as a declaration: the same statics
+        # a static the C++ compiler named stands in the map as a declaration: with every static
+        # the map gives by its bare name rewritten that way, the same statics
         mt = Path(mp).read_text(encoding="latin-1")
-        cx = re.sub(r"(?m)^([0-9a-fA-F]{4}:[0-9a-fA-F]{8}s) +(\w+)[ \t]*$",
-                    r"\1 char unsigned near * near \2", mt)
-        self.assertEqual(cx.count(" char unsigned near * near "), len(mine))
+        static_line = r"(?m)^[0-9a-fA-F]{4}:[0-9a-fA-F]{8}s "
+        bare = r"(?m)^([0-9a-fA-F]{4}:[0-9a-fA-F]{8}s) +(\w+)[ \t]*$"
+        cx, rewritten = re.subn(bare, r"\1 char unsigned near * near \2", mt)
+        self.assertGreater(rewritten, 0)
+        self.assertIsNone(re.search(bare, cx))
+        self.assertEqual(len(re.findall(static_line, cx)), len(mine))
         F.WORK.mkdir(parents=True, exist_ok=True)
         cmap = F.WORK / "test_cxx_static.map"
         cmap.write_text(cx, encoding="latin-1")
@@ -389,6 +403,56 @@ class CompareTest(unittest.TestCase):
         self.assertEqual([d[0] for d in r["diffs"]], ["call0.buf0", "call0.esp"])
         r = self.cmp(rec(G={"g": "01"}), rec(G={"g": "02"}))
         self.assertEqual(r["diffs"], [("global:g", "01", "02")])
+
+    def test_returned_pointer(self):
+        """`returns FN pointer`: EAX is compared as the token a judged pointer field in memory
+        gets; any other function's EAX is still compared as a number."""
+        n = "data_fd2_animation_ani_decoder_frame_dispatch_table"    # 40 bytes on every side
+        la, lb = self.glin(self.a, n), self.glin(self.b, n)
+        self.assertNotEqual(la, lb)                     # the layouts differ: the test means something
+        ptr = F.Case("x", "p", {0: ("zero", b"")}, [("call", "p", [F.buf_addr(0)])])
+        ra, rb = rec(call={"eax": la + 2}), rec(call={"eax": lb + 2})
+        # as a value the two addresses differ
+        self.assertEqual(self.cmp(ra, rb)["diffs"], [("call0.eax", "%x" % (la + 2), "%x" % (lb + 2))])
+        self.spec.returns["p"] = F.POINTER
+        self.assertTrue(self.cmp(ra, rb, ptr)["same"])
+        # the function not declared so is compared as before, in the same spec
+        self.assertEqual(self.cmp(ra, rb)["diffs"], [("call0.eax", "%x" % (la + 2), "%x" % (lb + 2))])
+        # another offset of the same global, another global, the same number on both sides
+        r = self.cmp(ra, rec(call={"eax": lb + 3}), ptr)
+        self.assertEqual(r["diffs"], [("call0.eax", "&%s+2" % n, "&%s+3" % n)])
+        m = "data_fd2_shared_rng_seed"
+        r = self.cmp(ra, rec(call={"eax": self.glin(self.b, m)}), ptr)
+        self.assertEqual(r["diffs"], [("call0.eax", "&%s+2" % n, "&%s+0" % m)])
+        r = self.cmp(ra, rec(call={"eax": la + 2}), ptr)
+        self.assertEqual([d[0] for d in r["diffs"]], ["call0.eax"])
+        self.assertEqual(r["diffs"][0][1], "&%s+2" % n)
+        self.assertNotEqual(r["diffs"][0][2], "&%s+2" % n)
+        # a function: by name; a buffer: by its number; null and small numbers: as they are
+        fa, fb = self.glin(self.a, "fd2_save_compute_checksum"), self.glin(self.b, "fd2_save_compute_checksum")
+        self.assertNotEqual(fa, fb)
+        self.assertTrue(self.cmp(rec(call={"eax": fa}), rec(call={"eax": fb}), ptr)["same"])
+        self.assertEqual(F.call_fields(ptr, rec(call={"eax": fa}), self.spec, self.a)["call0.eax"],
+                         "&fd2_save_compute_checksum+0")
+        buf = rec(call={"eax": F.buf_addr(1) + 0x20})
+        self.assertTrue(self.cmp(buf, buf, ptr)["same"])
+        self.assertEqual(F.call_fields(ptr, buf, self.spec, self.b)["call0.eax"], "&buf1+20")
+        self.assertTrue(self.cmp(rec(), rec(), ptr)["same"])
+        self.assertEqual(self.cmp(rec(), rb, ptr)["diffs"], [("call0.eax", "0", "&%s+2" % n)])
+        self.assertEqual(self.cmp(rec(call={"eax": 1}), rec(call={"eax": 2}), ptr)["diffs"],
+                         [("call0.eax", "1", "2")])
+        # an address no name covers stays a number: equal only when the numbers are
+        r = self.cmp(rec(call={"eax": 0x500}), rec(call={"eax": 0x504}), ptr)
+        self.assertEqual(r["diffs"], [("call0.eax", "500", "504")])
+        # the token is the one a judged pointer field in memory holding the same value gets
+        t = n
+        base = la
+        v = self.a.snap.dword(base)
+        spec = F.Spec(returns={"p": F.POINTER}, pointers={(t, 0)})
+        a = side("orig", spec)
+        mem = a.normalise({base + k: a.snap.ram[base + k] for k in range(4)})[0][(t, 0)]
+        self.assertEqual(F.call_fields(ptr, rec(call={"eax": v}), spec, a)["call0.eax"], mem)
+        self.assertTrue(mem.startswith("&fd2_"), mem)
 
     def test_registers_the_prototype_lets_the_function_change(self):
         """A register in the prototype's `modify` list is not compared on the C side; it still is
@@ -528,6 +592,43 @@ class RunTest(unittest.TestCase):
         out = TEST / "out" / "battle_frame_blits"
         a, b = F.read_output(out / "orig.tsv"), F.read_output(out / "rebuild.tsv")
         self.assertTrue(any(a[k]["calls"][0]["eax"] != b[k]["calls"][0]["eax"] for k in a))
+
+    def test_returned_pointer_on_the_builds(self):
+        """A table lookup returns a pointer into a table each build places elsewhere: declared
+        `returns ... pointer` every side matches the original, declared `value` none does."""
+        fn = "fd2_get_attack_anim_pattern_for_weapon"
+        body = ("snapshot range %d\nreturns %s %%s\n"
+                "pointer data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21+0 21\n" % (CH, fn)
+                + "".join("case t%d\ncall %s %d\n" % (w, fn, w) for w in (1, 3, 8)))
+        spec = F.parse_spec(spec_text(body % "pointer"), "returned pointer")
+        others = ["c", "rebuild"]
+        out = TEST / "out" / "returned_pointer"
+        rep = F.run(spec, ["orig"] + others, out, SNAP)
+        recs = {n: F.read_output(out / (n + ".tsv")) for n in ["orig"] + others}
+        value = F.parse_spec(spec_text(body % "value"), "returned value")
+        a = side("orig", spec)
+        seen = set()
+        for o in others:
+            rows = rep["compare"][o]
+            self.assertEqual(list(rows), ["t1", "t3", "t8"])
+            b = side(o, spec)
+            for k, r in rows.items():
+                self.assertTrue(r["same"], (o, k, r["diffs"], r["problems"]))
+                ea, eb = recs["orig"][k]["calls"][0]["eax"], recs[o][k]["calls"][0]["eax"]
+                self.assertNotEqual(ea, eb, (o, k))         # the table is elsewhere on this side
+                # checked without the token: the same distance from the same global on both sides
+                tok = a.snap.token(ea)
+                m = re.match(r"^&(data_fd2_\w+)\+([0-9a-f]+)$", tok)
+                self.assertTrue(m, tok)
+                off = int(m.group(2), 16)
+                self.assertEqual(ea - a.snap.lin(m.group(1)), off)
+                self.assertEqual(eb - b.snap.lin(m.group(1)), off)
+                seen.add(tok)
+                case = F.Case(k, fn, {}, [("call", fn, [int(k[1:])])])
+                d = F.compare_case(case, value, side("orig", value), side(o, value),
+                                   recs["orig"][k], recs[o][k])["diffs"]
+                self.assertEqual(d, [("call0.eax", "%x" % ea, "%x" % eb)])
+        self.assertEqual(len(seen), 3)                      # three weapons, three places
 
     def test_injected_input_is_caught_and_case_alone_is_the_same(self):
         spec = F.parse_spec((REPO / "tests" / "func_io" / "battle_frame_blits.md").read_text(encoding="utf-8"), "blits")

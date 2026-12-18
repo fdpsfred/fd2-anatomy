@@ -3,6 +3,7 @@
 placed in the same buffers on the original FD2.EXE and on a rebuild, the function is called once
 per case, and everything observable is compared case by case -- the status, EAX, the callee-saved
 registers, the ESP change, the buffers' contents, the other bytes written and the named globals.
+A returned pointer and a judged pointer field are compared as layout-independent tokens.
 Built for the portable C versions of the hand-assembly functions (ADR 0001), whose instruction
 counts are not meant to match: the instruction count is printed, never compared.
 
@@ -65,6 +66,10 @@ SAVED = ("EBX", "ESI", "EDI", "EBP")
 SAVED_IN = (0x11111111, 0x22222222, 0x33333333, 0x44444444)
 NUM = r"(?:0x[0-9A-Fa-f]+|\d+)"
 NAME = r"[A-Za-z_$][\w$]*"
+# `returns FN pointer`: EAX is a pointer, compared as its layout-independent token; any other
+# `returns` is the number of low bits compared (tools/emu's RETURN_BITS)
+POINTER = "pointer"
+RETURN_KINDS = dict(E.RETURN_BITS, pointer=POINTER)
 
 
 # --- spec ------------------------------------------------------------------------------------
@@ -88,7 +93,7 @@ class Spec:
     logs: list = field(default_factory=list)     # (fn, [timing expression])
     froms: list = field(default_factory=list)    # From
     varies: dict = field(default_factory=dict)   # fn -> [(arg index, value)]
-    returns: dict = field(default_factory=dict)  # fn -> bits (0 = void)
+    returns: dict = field(default_factory=dict)  # fn -> bits (0 = void) or POINTER
     globals: list = field(default_factory=list)  # (name, length)
     pointers: set = field(default_factory=set)   # (name, offset) of 32-bit pointer fields
     cases: list = field(default_factory=list)    # CaseSpec
@@ -148,9 +153,9 @@ def parse_spec(md: str, where: str) -> Spec:
                     raise ValueError("vary FUNCTION ARGINDEX VALUE...")
                 spec.varies.setdefault(f[1], []).extend((int(f[2]), int(v, 0)) for v in f[3:])
             elif key == "returns":
-                if len(f) != 3 or f[2] not in E.RETURN_BITS or f[1] in spec.returns:
-                    raise ValueError("returns FUNCTION %s, once per function" % "|".join(E.RETURN_BITS))
-                spec.returns[f[1]] = E.RETURN_BITS[f[2]]
+                if len(f) != 3 or f[2] not in RETURN_KINDS or f[1] in spec.returns:
+                    raise ValueError("returns FUNCTION %s, once per function" % "|".join(RETURN_KINDS))
+                spec.returns[f[1]] = RETURN_KINDS[f[2]]
             elif key == "global":
                 if len(f) != 3 or not re.match(r"^%s$" % NAME, f[1]) or int(f[2], 0) <= 0:
                     raise ValueError("global NAME LENGTH")
@@ -521,15 +526,19 @@ def read_output(path: Path) -> dict:
 
 # --- compare ---------------------------------------------------------------------------------
 
-def call_fields(case: Case, rec: dict, spec: Spec) -> dict:
-    """The compared fields of one side's record of a case."""
+def call_fields(case: Case, rec: dict, spec: Spec, side: Side) -> dict:
+    """The compared fields of one side's record of a case. EAX of a function that returns a
+    pointer is the token of the address on this side, as a judged pointer field in memory is
+    (Side.normalise)."""
     fields = {"calls": str(len(rec["calls"]))}
     calls = [s for s in case.steps if s[0] == "call"]
     for i, c in enumerate(rec["calls"]):
         p = "call%d." % i
         fields[p + "status"] = c["status"]
         bits = spec.returns.get(calls[i][1], 32)
-        if bits:
+        if bits == POINTER:
+            fields[p + "eax"] = side.snap.token(c["eax"])
+        elif bits:
             fields[p + "eax"] = "%x" % (c["eax"] & ((1 << bits) - 1))
         for r, v, v0 in zip(SAVED, c["saved"], SAVED_IN):
             fields[p + r] = "kept" if v == v0 else "%x" % v
@@ -597,7 +606,7 @@ def side_problems(case: Case, rec: dict) -> list:
 
 
 def compare_case(case: Case, spec: Spec, a: Side, b: Side, ra: dict, rb: dict) -> dict:
-    fa, fb = call_fields(case, ra, spec), call_fields(case, rb, spec)
+    fa, fb = call_fields(case, ra, spec, a), call_fields(case, rb, spec, b)
     wa, oa, ua = a.normalise(ra["W"])
     wb, ob, ub = b.normalise(rb["W"])
     for k, v in wa.items():
