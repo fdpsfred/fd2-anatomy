@@ -25884,31 +25884,68 @@ Stack frame: standard EBP-based.
 23 call sites in 22 functions (combat, AI, inventory/stats, shop); all only read fields +0..+0x15 of the entry.
 
 === 0004e583 [PLATE]
-RLE sprite decoder with palette-remap LUT: every painted pixel is remapped through a 256-entry palette translation table (out = remap[src]). Reads width/height from the sprite header, walks the RLE byte stream, writes remapped pixels into dst at (dst_x, dst_y).
+fd2_rle_blit_with_palette_remap @ 0x4E583 (4 call sites)
 
-Same custom RLE stream format and 4-mode command encoding as fd2_rle_blit_sprite, but the sprite width comes from the stream header (not a hardcoded tile size like fd2_tile_blit_24x24_with_remap_table @ 0x4DD52) and painting starts at an arbitrary (dst_x, dst_y) offset within dst_buf.
+Draws an RLE image with every painted pixel translated through a
+256-byte palette remap table (out = palette_remap[source pixel]). The
+spell cast cinematics (fd2_play_spell_cast_sequence,
+fd2_play_figani_animation_loop) draw the BG.DAT backdrop at (0, 0x32)
+and the TAI.DAT banner at (0xA4, 0x9D) with it, the table taken from
+the palette remap tables at data_fd2_tile_anim_table_base.
 
-Parameters (stack __cdecl):
-  rle_stream (ushort *): RLE stream base; header = (ushort width, ushort height) followed by the command byte stream (begins 4 bytes in).
-  dst_x: destination column offset (added to the start address).
-  dst_y: destination row offset (scaled by stride).
-  dst_buf: destination base linear address.
-  stride: destination row stride in bytes.
-  palette_remap: byte * 256-entry palette translation table, indexed by the source pixel byte.
+rle_stream points at an image_header (width = pixels per row, height =
+rows) followed by the command bytes. The two header words are stored
+in data_fd2_graphics_rle_blit_cur_width and
+data_fd2_graphics_rle_blit_remaining_rows; every row reloads its
+column count from the first, and the second is the row counter. A
+command byte holds the operation in bits 7..6 and the run length
+minus 1 in bits 5..0 (len = 1..64):
+  00 fill:         the next byte, remapped, is written to len pixels
+  01 spaced fill:  the next byte, remapped, is written to every other
+                   pixel: skip one, write one, len times (2 * len
+                   columns; the skipped pixels keep their value)
+  10 copy:         the next len bytes, each remapped, are written to
+                   len pixels
+  11 skip:         len pixels are left unchanged
+The first pixel is at dst_buf + dst_y * stride + dst_x; at the end of
+a row the destination moves on by stride - width.
 
-RLE command byte (high 2 bits select the op, low 6 bits are len-1; len = (cmd & 0x3F) + 1):
-  bit7=0, bit6=0 (RLE fill):       take the NEXT byte, write remap[byte] to len dst pixels (REP STOSB). delta = -len.
-  bit7=0, bit6=1 (stretched fill): take the NEXT byte, write remap[byte] to len dst pixels spaced every other pixel (write at dst+1, dst += 2), consuming 2*len row columns. delta = -2*len.
-  bit7=1, bit6=0 (literal copy):   copy len bytes from the stream, each painted as remap[byte]. delta = -len.
-  bit7=1, bit6=1 (skip):           advance dst by len pixels (transparent). delta = -len.
+Both loops test at the bottom and nothing is clipped. The column count
+is the 16-bit BX, and a row ends only when a command brings it to
+exactly 0 (OR BX,BX / JNZ after every command, 0x4E5E1, 0x4E5FB,
+0x4E617, 0x4E628): a command that runs past the width wraps it and the
+row goes on reading commands, and a width of 0 runs until the count
+wraps back to 0. The row counter is the 16-bit word at
+data_fd2_graphics_rle_blit_remaining_rows (DEC / JNZ at 0x4E62F), so a
+height of 0 runs 65536 rows. The game's BG.DAT and TAI.DAT images all
+end every row exactly at the width.
 
-After each command, len (or 2*len for stretched) is consumed from the row-width counter; when it reaches 0, dst advances to the next row (dst += stride - width) and the remaining-row counter is decremented.
+Hand-written assembly in the original (no __CHK stack probe): LODSW
+and LODSB read the stream, EBP is loaded with the remap table
+(0x4E5BC) after the arguments are read, the command bits are shifted
+into the carry flag and tested with JC, and the runs are written with
+REP STOSB, STOSB and LOOP. In the copy operation the LOOP at 0x4E613
+is followed by a REP MOVSB (0x4E615) that runs with ECX = 0 and moves
+nothing; the portable C version has nothing for it. WPP386 9.5a cannot
+produce that body from portable C, and the instruction count is part
+of the drawing time of every spell cast frame. So the default build
+keeps the whole body as #pragma aux inline assembly that executes the
+original's instructions one for one, with no stack probe; the portable
+C version, compiled only with FD2_PORTABLE_C, is the readable form of
+the same body. The body saves and restores EBX, ESI, EDI and EBP and
+changes EAX, ECX and EDX; the declaration in gfx.h is
+#pragma aux ... modify [eax ebx ecx edx], as for every hand-written
+function called from C. Nothing sets EAX after the loops (it holds the
+last pixel), so there is no return value.
 
-Side effect: writes width/remaining_rows into globals data_fd2_graphics_rle_blit_cur_width (0x627B4) and data_fd2_graphics_rle_blit_remaining_rows (0x627B6), reloaded across iterations (matches the binary's word store / word reload).
-
-Used by the special-attack / spell-cast cinematic paths (fd2_play_spell_cast_sequence, fd2_play_figani_animation_loop) to recolor the backdrop and name-banner sprites per animation frame; the remap_table is selected from the per-spell palette-remap table at data_fd2_tile_anim_table_base.
-
-Stack frame: managed locals.
+Args (cdecl):
+  rle_stream    -- the image_header; the command bytes follow it
+  dst_x         -- destination column of the first pixel
+  dst_y         -- destination row of the first pixel
+  dst_buf       -- linear address of the destination buffer
+  stride        -- bytes from one destination row to the next
+  palette_remap -- linear address of the 256-byte remap table,
+                   indexed by the source pixel
 
 === 0004e63d [PLATE]
 fd2_rle_blit_sprite(rle_stream, dst_x, dst_y, dst_buf, stride, palette_op) -> void

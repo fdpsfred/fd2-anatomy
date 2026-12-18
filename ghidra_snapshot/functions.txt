@@ -4087,17 +4087,22 @@
 0004e555 | 0x17 | __cdecl | ANALYSIS | 0x0 | - | - | undefined * __cdecl fd2_get_movement_cost_table_for_job(int job_id)
 0004e56c | 0x17 | __cdecl | ANALYSIS | 0x0 | - | - | item_effect * __cdecl fd2_get_item_effect_entry(int item_id)
 0004e583 | 0xba | __cdecl | ANALYSIS | 0x0 | - | - | void __cdecl fd2_rle_blit_with_palette_remap(ushort * rle_stream, int dst_x, int dst_y, int dst_buf, int stride, int palette_remap)
-    var BX:2 | /ushort | x_remain
-    var CL:1 | /byte | run_len
-    var CL:1 | /byte | cmd_byte
+    var BX:2 | /ushort | col_remain
+    var CL:1 | /byte | fill_len
+    var CL:1 | /byte | spaced_len
+    var CL:1 | /undefined1 | cmd
     var EAX:4 | /uint | width
-    var ECX:4 | /uint | run_iter
-    var ECX:4 | /uint | tail_iter
-    var EDI:4 | /uint | dst_iter
+    var ECX:4 | /uint | fill_remain
+    var ECX:4 | /undefined4 | run_remain
+    var ECX:4 | /uint | movsb_count
+    var EDI:4 | /uint | dst
     var EDI:4 | /uint | dst_inner
-    var ESI:4 | /uint | stream_iter
+    var EDI:4 | /undefined4 | copy_dst
+    var ESI:4 | /uint | stream
+    var ESI:4 | /undefined4 | copy_src
     var ESI:4 | /uint | stream_next
     var HASH:31f941bf5ea:2 | /ushort | delta_x
+    var HASH:5fd10830b3:1 | /undefined1 | color
 0004e63d | 0x1bb | __cdecl | ANALYSIS | 0x0 | - | - | void __cdecl fd2_rle_blit_sprite(ushort * rle_stream, int dst_x, int dst_y, int dst_buf, int stride, uint palette_op)
     var BH:1 | /byte | rotation_key
     var BL:1 | /byte | color_base
