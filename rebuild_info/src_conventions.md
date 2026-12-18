@@ -43,6 +43,7 @@ src/ 與 Ghidra 的正式寫作規則：命名、函式標頭與 plate、手寫�
 - **返回**：中途的返回寫 `ret`；本體最後一條 `RET` 不寫，由編譯器在函式定義的結尾補上。本體必須以自己的 `ret` 結尾時，編譯器補的那一條是走不到的 byte，記進 `tests/asm_align/flow_exceptions.tsv`。
 - **跳進另一個函式本體的跳躍**（`fd2_pathfind_neighbor_step_with_tiebreak` 在 0x4E34D、0x4E39C 以 rel32 的條件跳躍進入 `fd2_flood_fill_neighbor_step` 結尾 0x4E1A4 的 `STC`／`RET`）：以 `db` 寫出原版的編碼與位移，註解寫助記碼與「函式+位移」（`/* JC fd2_flood_fill_neighbor_step+36h */`）。位移照原版，所以這兩個函式與位址夾在中間的函式都要是組語版，並依原版的位址順序定義在同一個檔；跳到的是不是同一條指令由組語逐條比對的配對確認。不改成跳到自己本體內相同的指令：那個位置會同時配到原版的兩個位址，依 `tools/asm_align/_index.md` 的走訪規則是序列不同。
 - **區段的 `modify` 與 `value`**：每個區段的 `modify` 都寫整個函式返回時留下改變的暫存器（本體自己保存還原的不列；PUSHAD／POPAD 包住整個本體的寫 `modify []`），同一個函式的各區段寫同一組。這一組必須在原型的可改寫集合之內（header 沒有 `modify` 宣告時是 EAX、ECX、EDX）：超出時編譯器會在函式定義中補上保存與還原的指令，組語逐條比對不通過。以 EAX 回傳的函式，最後一個區段的原型寫回傳型別、`#pragma aux` 寫 `value [eax]`（16 位元是 `value [ax]`）。
+- **位址被放進函式指標表的函式**（`src/anim/anidec.c` 的 10 個區塊處理函式）：header 的原型不帶 `modify`，與表的元素型別相同。組語版需要的 `#pragma aux <函式> modify [...];` 寫在 `.c` 開頭的 `#ifndef FD2_PORTABLE_C` 區塊，前面以註解說明原因；可攜 C 版用預設的呼叫慣例；原型由表的元素型別決定、不能加參數，所以組語版留在暫存器中跨越各次呼叫的狀態（ESI 的串流游標），在 C 版是同一個檔的 `static` 變數。
 - **經暫存器傳遞的函式的原型**：兩份實作共用一個 C 原型，就是 C 版的介面：傳入的暫存器是參數，以旗標傳回的結果是回傳值，傳入又傳回的暫存器是指標參數或回傳值（例如 `uint16 fd2_decode_dialog_pixel_byte(uint16 state, uint8 **stream)`、`int fd2_flood_fill_neighbor_step(uint8 remaining_steps, uint8 *tile_mark, const uint8 *move_cost_row, uint8 *steps_after)`）。組語版不讀這些堆疊參數，組語版的呼叫者以 `call <函式>` 呼叫、不推參數。
 - **可攜 C 版**照 src/ 一般函式的寫法（struct、enum 常數、具名的區域變數，名稱依「命名」）。迴圈的形式、計數的寬度與原版沒有檢查的輸入怎麼處理，依 `equivalence/rules.md`「手寫組語函式」的邊界行為規則。
 

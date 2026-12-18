@@ -104,6 +104,9 @@ named wrapper 內部本就 `CALL IF@SIN` / `IF@COS`，故那兩個 stub 有 xref
   所以 EAX、ECX、EDX 也要列出（理由見 ADR 0001）。只被組語函式呼叫、只經派送表進入或沒有呼叫者的函式沒有 C 呼叫端可以佐證，不加 EBX：
   它返回時留下改變的暫存器都在預設的可改寫集合（EAX、ECX、EDX）內時不寫宣告（例如 `fd2_flood_fill_neighbor_step`），超出時寫預設集合加上超出的暫存器
   （例如 `fd2_decode_dialog_pixel_byte` 的 `modify [eax ecx edx esi]`）。被 C 函式呼叫的 43 個函式逐一的決定與依據的數字在 `tools/compiler_id/data/asm_decl.tsv`。
+  位址被放進函式指標表的函式（ANI 解碼的 10 個區塊處理函式，表是 `data_fd2_animation_ani_decoder_frame_dispatch_table`）例外：header 的原型不帶 `modify`，
+  宣告寫在定義所在的 `.c`、只給組語版（寫法見 `../src_conventions.md`「手寫組語函式的兩份實作」）。帶 `modify` 的原型與表的元素型別（普通函式指標）不相容，WPP386 在表的初值報 E400；
+  可攜 C 版經表以預設的呼叫慣例被呼叫，本來就要保存 EBX、ESI、EDI。
 - 經暫存器傳遞參數或以旗標回傳的函式，兩份實作共用一個 C 原型，組語版不讀堆疊參數、只由組語版呼叫。這個原型、兩份實作的排列、共用的標頭、
   區段與標籤的命名、區段本身的 `modify` 與 `value`，寫法見 `../src_conventions.md`「手寫組語函式的兩份實作」。
 - 可攜 C 版的邊界行為：對參數與它讀到的記憶體內容的每一種值，C 版的可觀察結果都與原版相同，包括遊戲不會傳入的值。迴圈照原版在尾端判斷；
