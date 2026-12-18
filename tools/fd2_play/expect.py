@@ -12,11 +12,11 @@ binary's player-attack damage path:
       that halves DP, jitter roll), and the cinematic applies oc.damage to
       the defender's hp_current.
 
-driven by the SAME LFSR as the game (fd2_advance_rng_state @ 0x4E893:
+driven by the SAME RNG step as the game (fd2_advance_rng_state @ 0x4E893:
 seed = ROL16(seed + 0x9014, 3)) starting from the scenario's fixed seed.
 
 Sources, per project rules:
-  - The LFSR, the formula control flow, and the runtime_char field offsets are
+  - The RNG step, the formula control flow, and the runtime_char field offsets are
     verified from Ghidra / src (not copied from KB prose).
   - All expected-value DATA (item weapon class, job crit rate, terrain
     modifier tables) is read LIVE from the original binary fd2_game_files/FD2.LE
@@ -81,7 +81,7 @@ ST_SEED_WORD = 11       # header[11] = rng_seed
 REC = 0x50
 
 
-# --- LFSR (fd2_advance_rng_state) + C truncating division ----------------
+# --- RNG step (fd2_advance_rng_state) + C truncating division ----------------
 def lfsr(seed):
     s = (seed + 0x9014) & 0xFFFF
     return ((s << 3) | (s >> 13)) & 0xFFFF

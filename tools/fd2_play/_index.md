@@ -17,7 +17,7 @@ DOSBox-X silent 跑腳本、在邏輯檢查點擷取輸出、對 golden / 期望
 | `gen_scenario.py` | 移植遊戲存檔 codec(crypt XOR involution + checksum,save.c)。`--validate` round-trip 內建存檔自我驗證;`--chapter N` 合成跳章存檔。scenario 用 `"jump_chapter": N` 即由 run_play 即時合成(免版控 sav)。 |
 | `gen_battle_saves.py` | 產生 30 章戰場起點存檔(`tests/saves/battle/chNN.sav` 的來源,NN 為章號):第 1 章走新遊戲、第 2..30 章從 `tests/saves/town/` 的對應 slot 讀檔,經城鎮/戰鬥章選單、出戰編成、開場劇情到戰場第 1 回合,再用系統選單存檔。劇情/戰鬥章分類即時讀自 `fd2_game_files/FD2.LE`;出戰編成遭必帶角色拒絕時從 `PARAM.TXT` 學到該角色,改從其位置起勾後重跑(每章最多 3 輪)。產出經驗證後放進 `tests/saves/battle/`。`--only 3,7` 只跑指定章號。 |
 | `sweep_chapters.py` | P2 章節 init smoke sweep:0..29 章逐一 jump+CONTINUE+擷取,驗證每章 loader headless 不 fault + chapter_id 正確。 |
-| `expect.py` | 戰鬥傷害 oracle:讀 scenario 的 `oracle` 區塊(attacker/defender idx、before/after 擷取點),從 before 擷取取攻防 runtime_char + seed,port `fd2_calculate_combat_hit_outcome`(雙擊判定 + 命中/爆擊/jitter)用同一 LFSR 預算傷害,斷言目標 hp_current 減少量 == 預算值。weapon class / crit rate / terrain modifier 表即時從原 binary `fd2_game_files/FD2.LE`(自解 LE vaddr->檔案偏移)讀,不硬編。`--golden` 比 golden 擷取。 |
+| `expect.py` | 戰鬥傷害 oracle:讀 scenario 的 `oracle` 區塊(attacker/defender idx、before/after 擷取點),從 before 擷取取攻防 runtime_char + seed,port `fd2_calculate_combat_hit_outcome`(雙擊判定 + 命中/爆擊/jitter)用同一條亂數遞推預算傷害,斷言目標 hp_current 減少量 == 預算值。weapon class / crit rate / terrain modifier 表即時從原 binary `fd2_game_files/FD2.LE`(自解 LE vaddr->檔案偏移)讀,不硬編。`--golden` 比 golden 擷取。 |
 | `st_dump.py` | 把 `STnn.BIN` 解成可讀欄位:16 個 int32 header(chapter/turn/gold/cursor/rng_seed/AI score)+ 每單位一列(pos/team/portrait/job/lvl/HP/MP/AP/DP/hit/evade)。`--raw IDX` 印某單位 0x50 byte hex dump。編寫戰鬥腳本必用。 |
 
 ## 使用

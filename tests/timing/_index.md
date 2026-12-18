@@ -29,6 +29,7 @@
 | `spell_pre_cast_effects.md` | CH02 待命快照，以呼叫者實際傳的半徑直接呼叫兩個施法前效果各兩次 | `fd2_play_variant_b_slide_pre_effect`、`fd2_play_rising_pre_cast_effect` |
 | `cinematic_playback.md` | CH02 待命快照，以 ANI.DAT 的三段動畫當畫格資料緩衝區，呼叫 `fd2_play_ani_file_animation_sequence` 兩次、`fd2_load_and_fade_in_cinematic_image` 兩次、`fd2_play_palette_fade_to_black` 一次；檔案 I/O 與解碼器設為 `stub` | `fd2_play_ani_file_animation_sequence`、`fd2_load_and_fade_in_cinematic_image`、`fd2_play_palette_fade_to_black` |
 | `rle_blit_with_palette_remap.md` | CH02 待命快照，以 BG.DAT 五張、TAI.DAT 五張真實圖像與 10 張換色表直接呼叫，照施法演出的座標與列距 | `fd2_rle_blit_with_palette_remap` |
+| `advance_rng_state.md` | CH01 待命快照，從快照中的種子連續呼叫 8 次 | `fd2_advance_rng_state` |
 
 `shared_epilogue.tsv` 是共用結尾的判斷者紀錄：原版與別的函式共用結尾、重建版卻有自己的結尾（或反過來多一條 `JMP`）的函式，每一處一列，附 asm 依據；計數規格以 `epilogue 函式` 套用。格式、判準與工具的核對見 `tools/timing/_index.md`「與別的函式共用的結尾」。
 

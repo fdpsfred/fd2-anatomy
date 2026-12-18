@@ -44,7 +44,7 @@ directive 與旗標政策（顯式列 CLIB3S / MATH387S / EMU387、`-s` 與 `__N
 `build_replay.py` 以 `build_fd2.py` 為範本、加 `-DFD2_REPLAY` 並連進 `tests/play/` guest harness，產出
 決定論 replay 版 `FD2RP.EXE`（生產版 hook 全在 `#ifdef FD2_REPLAY` 內、byte-identical）。`run_all.py`
 跑所有「有 golden」的 scenario，framebuffer 走 Hamming distance、state 走 byte-equality 逐一比對，帶
-`oracle` 的 scenario 再跑 `expect.py` 用同一 LFSR + 公式核對戰鬥傷害數值。跑法、scenario 定義與各腳本
+`oracle` 的 scenario 再跑 `expect.py` 用同一條亂數遞推 + 公式核對戰鬥傷害數值。跑法、scenario 定義與各腳本
 見 `tools/fd2_play/_index.md`。
 
 四種驗證手段（此處的 golden playthrough，加上 eqcheck 功能等價 gate、FD2_REPLAY replay 建置、原版

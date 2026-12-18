@@ -13,20 +13,105 @@
 #include <stdlib.h>
 
 /* ----------------------------------------------------------------
- * fd2_advance_rng_state @ 0x4E893
+ * Battle global data
  *
- * LFSR-style RNG: seed = ROL16(seed + 0x9014, 3).
- * Returns new seed in EAX (callers use return value).
+ * Defined ahead of the functions: the inline assembly of
+ * fd2_advance_rng_state names data_fd2_shared_rng_seed, and WPP386
+ * rejects a definition that follows such a use (E042).
  * ---------------------------------------------------------------- */
+
+/*
+ * data_fd2_battle_last_hit_or_miss_flag @ 0x53C6B
+ *
+ * Last physical-attack hit/miss result flag. Encoding: 0 = HIT, 1 = MISS.
+ * Written by fd2_execute_attack_damage_calculation (set to 1 = MISS at
+ * entry, then 0 = HIT when the hit roll succeeds), read by
+ * fd2_animate_attack_hit_sequence to force the miss "whoosh" SFX and to
+ * suppress the attack pose on a miss. Runtime state: always written before
+ * read, so zero-initialized (the static value carries no semantics).
+ * Accessed as a single byte (MOV/CMP byte ptr, MOVZX => unsigned).
+ */
+uint8 data_fd2_battle_last_hit_or_miss_flag;
+
+/*
+ * data_fd2_shared_rng_seed @ 0x627B8 (.object3)
+ *
+ * Shared 16-bit pseudorandom number generator state. The sole accessor
+ * fd2_advance_rng_state reads it, applies seed = ROL16(seed + 0x9014, 3),
+ * and writes it back (read-modify-write in place). No other code reads or
+ * writes this address, so there is no explicit initializer: the seed starts
+ * at the C default of 0, and the first advance yields ROL16(0x9014, 3) =
+ * 0x80A4. Hence zero-initialized (BSS) runtime state.
+ * Accessed as a whole 16-bit word (MOV AX,[..] / MOV [..],AX => unsigned).
+ */
+uint16 data_fd2_shared_rng_seed;
+
+/* ----------------------------------------------------------------
+ * fd2_advance_rng_state @ 0x4E893 (23 callers)
+ *
+ * Advances the game's shared pseudorandom generator and returns the
+ * new state. The state is the 16-bit data_fd2_shared_rng_seed; one
+ * step is seed = ROL16(seed + 0x9014, 3): a 16-bit add of the constant
+ * 0x9014 followed by a 16-bit rotate left by 3 (an add-and-rotate
+ * generator, not a linear feedback shift register). The new seed is
+ * stored back and returned. Every random roll in the game (hit,
+ * critical hit, damage spread, status turns, stat gains, animation
+ * variety, portrait blinking) is one call; the same step, started
+ * from 0xA5 in a register instead of this global, is the keystream
+ * of fd2_save_crypt_buffer.
+ *
+ * Every 16-bit seed is valid input. The add wraps modulo 0x10000
+ * (ADD AX,0x9014 at 0x4E89B) and the rotate keeps all 16 bits, so a
+ * step is a bijection on the 65536 seeds. EAX is cleared before the
+ * 16-bit load (0x4E893), so the return value is always 0..0xFFFF;
+ * the callers' signed IDIV of it (for example 0x2D89B-0x2D89E) gives
+ * the same result as an unsigned division.
+ *
+ * Hand-written assembly in the original (no __CHK stack probe): the
+ * XOR EAX,EAX before the 16-bit load and the rotate written as three
+ * ROL AX,1 (0x4E89F, 0x4E8A2, 0x4E8A5) instead of one ROL AX,3 are not
+ * what WPP386 9.5a produces from C. The default build keeps the whole
+ * body as #pragma aux inline assembly that executes the original's
+ * instructions one for one, with no stack probe; the portable C
+ * version, compiled only with FD2_PORTABLE_C, is the readable form of
+ * the same body. The body changes only EAX; the declaration in
+ * battle.h (#pragma aux ... modify [eax ebx ecx edx]) is the one every
+ * hand-written function called from C carries.
+ *
+ * Args: none.
+ * Returns: the new seed, zero-extended to 32 bits.
+ * ---------------------------------------------------------------- */
+#ifdef FD2_PORTABLE_C
 uint32 fd2_advance_rng_state(void)
 {
     uint16 seed;
+
     seed = data_fd2_shared_rng_seed;
-    seed = seed + 0x9014u;
-    seed = (seed << 3) | (seed >> 13);
+    seed = (uint16)(seed + 0x9014u);
+    seed = (uint16)((seed << 3) | (seed >> 13));
     data_fd2_shared_rng_seed = seed;
     return (uint32)seed;
 }
+#else
+extern uint32 fd2_advance_rng_state_body(void);
+#pragma aux fd2_advance_rng_state_body = \
+    "xor eax,eax" \
+    "mov ax,data_fd2_shared_rng_seed" \
+    "add ax,9014h" \
+    "rol ax,1" \
+    "rol ax,1" \
+    "rol ax,1" \
+    "mov data_fd2_shared_rng_seed,ax" \
+    value [eax] \
+    modify [eax];
+
+#pragma off (check_stack)
+uint32 fd2_advance_rng_state(void)
+{
+    return fd2_advance_rng_state_body();
+}
+#pragma on (check_stack)
+#endif
 
 /* ----------------------------------------------------------------
  * fd2_deduct_caster_mp @ 0x1CA89
@@ -1209,33 +1294,3 @@ int fd2_check_char_is_dead(uint32 char_idx)
     return data_fd2_battle_runtime_char_array_ptr[char_idx].flags
          & (int)CHARFLAG_DEAD;
 }
-
-/* ----------------------------------------------------------------
- * Battle global data
- * ---------------------------------------------------------------- */
-
-/*
- * data_fd2_battle_last_hit_or_miss_flag @ 0x53C6B
- *
- * Last physical-attack hit/miss result flag. Encoding: 0 = HIT, 1 = MISS.
- * Written by fd2_execute_attack_damage_calculation (set to 1 = MISS at
- * entry, then 0 = HIT when the hit roll succeeds), read by
- * fd2_animate_attack_hit_sequence to force the miss "whoosh" SFX and to
- * suppress the attack pose on a miss. Runtime state: always written before
- * read, so zero-initialized (the static value carries no semantics).
- * Accessed as a single byte (MOV/CMP byte ptr, MOVZX => unsigned).
- */
-uint8 data_fd2_battle_last_hit_or_miss_flag;
-
-/*
- * data_fd2_shared_rng_seed @ 0x627B8 (.object3)
- *
- * Shared 16-bit pseudorandom number generator state. The sole accessor
- * fd2_advance_rng_state reads it, applies seed = ROL16(seed + 0x9014, 3),
- * and writes it back (read-modify-write in place). No other code reads or
- * writes this address, so there is no explicit initializer: the seed starts
- * at the C default of 0, and the first advance yields ROL16(0x9014, 3) =
- * 0x80A4. Hence zero-initialized (BSS) runtime state.
- * Accessed as a whole 16-bit word (MOV AX,[..] / MOV [..],AX => unsigned).
- */
-uint16 data_fd2_shared_rng_seed;

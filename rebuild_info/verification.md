@@ -58,7 +58,7 @@ runtime_char）。決定論靠虛擬時鐘（replay 下 `BIOS_TICK_*` 改成每�
 看 ASCII」等機制。
 
 **判定**：`compare.py` framebuffer 走 Hamming distance、state 走 byte-equality，比 `tests/play/golden/`；
-帶 `oracle` 區塊的 scenario（如 `combat_attack`）再跑 `expect.py`，用與遊戲同一條 LFSR + 傷害公式從
+帶 `oracle` 區塊的 scenario（如 `combat_attack`）再跑 `expect.py`，用與遊戲同一條亂數遞推 + 傷害公式從
 擷取的攻防 runtime_char 預算傷害並斷言 hp 減少量。golden 保證擷取 byte 穩定、oracle 保證數值符合公式，
 兩者皆過才 PASS。`run_all.py` 跑整個套件。
 

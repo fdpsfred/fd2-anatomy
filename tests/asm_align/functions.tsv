@@ -1,5 +1,6 @@
 # 組語逐條比對關卡的函式名單（判斷者的紀錄）。格式與用法見 tests/asm_align/_index.md。
 func	kind	reason
+fd2_advance_rng_state	asm	src/battle/battle.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_advance_rng_state_body
 fd2_apply_palette_remap_run	asm	src/gfx/palette.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_apply_palette_remap_run_body
 fd2_blit_sprite_with_decoded_pixels	asm	src/gfx/blitspr.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_blit_sprite_with_decoded_pixels_body
 fd2_decode_dialog_pixel_byte	asm	src/gfx/blitspr.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_decode_dialog_pixel_byte_body

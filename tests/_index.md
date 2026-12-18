@@ -38,7 +38,7 @@ framebuffer + 遊戲狀態，對照 golden 與 KB 推導的期望值。這是行
 
 | 測試檔 | 受測 src | 內容 |
 |---|---|---|
-| `battle/btlrng.c` | `src/battle/battle.c` | `fd2_advance_rng_state`（LFSR 決定論，replay 系統的時序基礎） |
+| `battle/btlrng.c` | `src/battle/battle.c` | `fd2_advance_rng_state`（亂數遞推的決定論，replay 系統的時序基礎） |
 | `save/savecsum.c` | `src/save/save.c` | `fd2_save_compute_checksum` + `fd2_save_crypt_buffer`（byte-sum 與 involution 串流加密，FD2.SAV round-trip 基礎） |
 | `table/table.c` | `src/table/table.c` | item/spell/enemy/char/job/movement 等表查詢 accessor（含越界邊界） |
 
