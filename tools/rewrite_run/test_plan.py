@@ -212,6 +212,8 @@ class Families(unittest.TestCase):
                                                  [{"family": "copy", "text": "mind this"}]))
         n.write_text("family\ttext\n", encoding="utf-8", newline="\n")
         self.assertEqual(P.read_families(f, n)[1], [])
+        f.write_bytes(b"unit\tfamily\r\nfd2_a\tcopy\r\n")              # a checkout with CRLF line ends
+        self.assertEqual(P.read_families(f, n)[0], [{"unit": "fd2_a", "family": "copy"}])
         for text in ("unit\tfam\n", "", "unit\tfamily\nfd2_a\n"):
             f.write_text(text, encoding="utf-8", newline="\n")
             with self.assertRaises(SystemExit):

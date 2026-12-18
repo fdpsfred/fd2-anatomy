@@ -205,7 +205,7 @@ def check_merged_asm(units: list[dict], kinds: dict[str, dict[str, bool]], merge
 # families: ticket 63 units a judge grouped by the structure of their assembly
 
 def _family_rows(path: Path, cols: list[str]) -> list[dict]:
-    lines = path.read_text(encoding="utf-8").split("\n")
+    lines = path.read_text(encoding="utf-8").replace("\r\n", "\n").split("\n")   # a checkout may give CRLF
     if lines and lines[-1] == "":
         lines.pop()
     if not lines or lines[0].split("\t") != cols:
