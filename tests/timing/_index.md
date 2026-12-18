@@ -28,6 +28,7 @@
 | `status_screens.md` | CH02 待命快照，呼叫 `fd2_equip_unequip_inventory_menu(0)`（讀到 Esc 離開）與 `fd2_open_party_status_overview_screen()`（有鍵離開） | `fd2_open_status_screen_with_slide_in`、`fd2_equip_unequip_inventory_menu`、`fd2_open_party_status_overview_screen` |
 | `spell_target_animations.md` | CH02 待命快照，`fd2_animate_spell_projectile_paths()` 在空佇列與排入一筆三位數飄字後各呼叫一次，`fd2_animate_spell_impact_per_target` 以四個法術直接呼叫 | `fd2_animate_spell_projectile_paths`、`fd2_animate_spell_impact_per_target` |
 | `spell_pre_cast_effects.md` | CH02 待命快照，以呼叫者實際傳的半徑直接呼叫兩個施法前效果各兩次 | `fd2_play_variant_b_slide_pre_effect`、`fd2_play_rising_pre_cast_effect` |
+| `attack_anim_pattern.md` | CH01 待命快照，以武器實際有的七種道具種類各直接呼叫一次 | `fd2_get_attack_anim_pattern_for_weapon` |
 | `cinematic_playback.md` | CH02 待命快照，以 ANI.DAT 的三段動畫當畫格資料緩衝區，呼叫 `fd2_play_ani_file_animation_sequence` 兩次、`fd2_load_and_fade_in_cinematic_image` 兩次、`fd2_play_palette_fade_to_black` 一次；檔案 I/O 與解碼器設為 `stub` | `fd2_play_ani_file_animation_sequence`、`fd2_load_and_fade_in_cinematic_image`、`fd2_play_palette_fade_to_black` |
 | `rle_blit_with_palette_remap.md` | CH02 待命快照，以 BG.DAT 五張、TAI.DAT 五張真實圖像與 10 張換色表直接呼叫，照施法演出的座標與列距 | `fd2_rle_blit_with_palette_remap` |
 | `advance_rng_state.md` | CH01 待命快照，從快照中的種子連續呼叫 8 次 | `fd2_advance_rng_state` |
