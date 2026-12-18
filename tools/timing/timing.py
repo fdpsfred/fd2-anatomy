@@ -68,6 +68,8 @@ import frames as FR  # noqa: E402
 import state_snap as SS  # noqa: E402
 sys.path.insert(0, str(REPO / "tools" / "shared_cache"))
 import shared_cache  # noqa: E402  (spec files under the game-files folder, also in a worktree)
+sys.path.insert(0, str(REPO / "tools" / "asm_align"))
+import asm_align  # noqa: E402  (the reader of the gate's exception record: its tail-merge rows)
 
 WORK = REPO / "workspace" / "timing"
 SNAP = WORK / "snap"
@@ -258,6 +260,7 @@ class Spec:
     stubs: list = field(default_factory=list)
     epilogues: list = field(default_factory=list)       # functions whose shared-epilogue rows (EPILOGUES) apply
     allocations: list = field(default_factory=list)     # functions whose register-move rows (ALLOCATIONS) apply
+    tailmerges: list = field(default_factory=list)      # functions whose tail-merge rows (TAILMERGES) apply
     stub_effects: dict = field(default_factory=dict)     # stubbed fn -> [("eax", expr) / ("write", address expr, hex bytes)]
     tracks: dict = field(default_factory=dict)           # fn -> [item text]
     maxsteps: int = 20_000_000
@@ -329,6 +332,10 @@ def parse_spec(md: str, where: str) -> Spec:
                 if len(f) != 2 or f[1] in spec.allocations:
                     raise ValueError("allocation FUNCTION, once per function")
                 spec.allocations.append(f[1])
+            elif key == "tailmerge":
+                if len(f) != 2 or f[1] in spec.tailmerges:
+                    raise ValueError("tailmerge FUNCTION, once per function")
+                spec.tailmerges.append(f[1])
             elif key == "track":
                 if len(f) < 2:
                     raise ValueError("track FUNCTION ITEM...")
@@ -657,6 +664,74 @@ def allocation_marks(snap: Snap, funcs: list, rows: list) -> dict:
     return marks
 
 
+# --- the tail-merge JMP of a hand-assembly function ---------------------------------------------
+
+TAILMERGES = asm_align.RECORDS
+TAILMERGE_DETAIL = re.compile(r"([^\s+]+)(?:\+([0-9a-f]+))?")
+
+
+def read_tailmerges(path: Path = None) -> list:
+    """The tail-merge rows of the judge's exception record of the asm_align gate
+    (tests/asm_align/flow_exceptions.tsv, read by the gate's own reader): the places where one
+    side of a hand-assembly function has an unconditional JMP the other side has not, because the
+    compiler replaced a tail of the function with a jump into the identical bytes of another
+    function of the same source file; the instructions executed after the JMP are the other
+    side's own. Rows as dicts of the record's columns (func kind side offset length detail
+    reason): the JMP is on `side` (rebuild or orig) at entry of func + offset, `length` bytes
+    long, to `detail` = <symbol>[+<hex offset>] of that side's symbols. A missing file is no row.
+    Raises on a malformed file."""
+    path = path or TAILMERGES
+    if not path.is_file():
+        return []
+    try:
+        recs = asm_align.read_records(path)
+    except asm_align.GateError as e:
+        raise ValueError(str(e)) from None
+    rows = [dict(zip(asm_align.REC_HEAD, key + (why,))) for key, why in recs.items() if key[1] == "tailmerge"]
+    for r in rows:
+        if not TAILMERGE_DETAIL.fullmatch(r["detail"]):
+            raise ValueError("%s: %s %s: the target of a tailmerge row is <symbol>[+<hex offset>], got %r"
+                             % (path, r["func"], r["offset"], r["detail"]))
+    return rows
+
+
+def tailmerge_marks(snap: Snap, funcs: list, rows: list) -> dict:
+    """{linear address: "func tailmerge side offset"} of the tail-merge JMPs this side executes and
+    the other side has not, for the record rows of funcs (rows of side rebuild apply to every
+    build, rows of side orig to the original). Each row is checked against this side's code
+    first: at the entry of func + offset the function has an unconditional direct JMP of the
+    recorded length to the recorded target. A row that does not hold, or a function without a
+    row, raises."""
+    marks = {}
+    for fn in funcs:
+        mine = [r for r in rows if r["func"] == fn]
+        if not mine:
+            raise ValueError("tailmerge %s: no tailmerge row in %s" % (fn, TAILMERGES.as_posix()))
+        start = None
+        for r in mine:
+            if (r["side"] == "orig") != (snap.side == B.ORIG):
+                continue
+            tag = "%s tailmerge %s %s" % (fn, r["side"], r["offset"])
+            if start is None:
+                try:
+                    start = snap.lin(fn)
+                except KeyError:
+                    raise ValueError("%s: %s has no function %s" % (tag, snap.side, fn)) from None
+                body = {i.address: i for i in function_flow(snap, fn)}
+            ins = body.get(start + int(r["offset"], 16))
+            sym, off = TAILMERGE_DETAIL.fullmatch(r["detail"]).groups()
+            try:
+                target = snap.layout.to_linear(snap.syms.addr(sym)) + int(off or "0", 16)
+            except KeyError:
+                target = None
+            if (ins is None or ins.mnemonic != "jmp" or not ins.op_str.startswith("0x")
+                    or ins.size != int(r["length"]) or int(ins.op_str, 16) != target):
+                raise ValueError("%s: %s has no %s-byte unconditional JMP to %s at %s%s" % (
+                    tag, snap.side, r["length"], r["detail"], fn, r["offset"]))
+            marks[ins.address] = tag
+    return marks
+
+
 ret_pop = E.ret_pop     # bytes a function pops off the stack itself (its RET n)
 
 
@@ -719,6 +794,8 @@ def write_job(spec: Spec, snap: Snap, out: Path, job: Path) -> tuple:
     snap.marks = epilogue_marks(snap, spec.epilogues, read_epilogues()) if spec.epilogues else {}
     if spec.allocations:
         snap.marks.update(allocation_marks(snap, spec.allocations, read_allocations()))
+    if spec.tailmerges:
+        snap.marks.update(tailmerge_marks(snap, spec.tailmerges, read_tailmerges()))
     for a in sorted(snap.marks):
         lines.append("mark %x" % a)
     renders = {}
@@ -965,8 +1042,8 @@ def count(spec: Spec, side_names: list, out_dir: Path, snap_dir: Path = SNAP,
         for fn, g in agg[o].items():
             if g["common"] == 0:            # nothing compared: the spec proves nothing for fn
                 ok = False
-    # a row of the shared-epilogue record a spec names must matter to it: the uncounted instruction
-    # ran in some snapshot (on the side that has it); a row that never ran explains nothing here
+    # a record row a spec names must matter to it: the uncounted instruction ran in some snapshot
+    # (on the side that has it); a row that never ran explains nothing here
     ran = defaultdict(int)
     for e in report["snapshots"].values():
         for d in e["drivers"].values():
@@ -974,7 +1051,7 @@ def count(spec: Spec, side_names: list, out_dir: Path, snap_dir: Path = SNAP,
                 ran[tag] += k
     report["uncounted"] = dict(sorted(ran.items()))
     report["uncounted_never_run"] = sorted(t for t, k in ran.items() if k == 0)
-    if report["uncounted_never_run"] or ((spec.epilogues or spec.allocations) and not ran):
+    if report["uncounted_never_run"] or ((spec.epilogues or spec.allocations or spec.tailmerges) and not ran):
         ok = False
     report["functions"] = agg
     report["ok"] = ok
@@ -1001,7 +1078,7 @@ def print_report(rep: dict) -> None:
                 fn, g["common"], g["calls"][0], g["calls"][1], g["equal"], g["mismatch"],
                 "  NOTHING COMPARED" if g["common"] == 0 else ""))
     for tag, k in rep.get("uncounted", {}).items():
-        print("  not counted (judge's record: shared epilogue or register move): %s ran %d times%s"
+        print("  not counted (judge's record: shared epilogue, register move or tail merge): %s ran %d times%s"
               % (tag, k, "  NEVER RUN" if k == 0 else ""))
     print("OK" if rep["ok"] else "FAIL")
 

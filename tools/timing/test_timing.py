@@ -5,9 +5,11 @@
 Needs DOSBox-X, Watcom, LLVM (the key injector) and the live Ghidra with FD2.LE open. Every run
 builds the rebuild from src/ (whose hand-assembly functions are their asm versions) and the
 prototype hand-assembly build (tools/src_ghidra_refine/proto_asmalign_build.py asm: an asm version of
-every function tests/timing/ tracks, given to the tool as side asm=EXE,MAP) and snaps the CH02
-battle-start save on the original and on both builds into an emptied workspace/timing/test/; nothing
-is assumed to exist there.
+every function tests/timing/ tracks, given to the tool as side asm=EXE,MAP) and the same build with
+the ANI RLE pair in one source file (asm --merge-rle, side asm_merge: the compiler's tail-merge JMP
+that tools/asm_align/testdata/flow_exceptions_merge.tsv records), and snaps the CH02 battle-start
+save on the original and on the three builds into an emptied workspace/timing/test/; nothing is
+assumed to exist there.
 
 What the tools produce is checked against data they do not use: the counting emulator against
 hand-assembled code whose counts are known, the state facts against tools/wgd's state reader
@@ -41,7 +43,8 @@ E, L, Y, snapshot = T.E, T.L, T.Y, T.snapshot
 TEST = REPO / "workspace" / "timing" / "test"
 SNAP = TEST / "snap"
 CH = 2
-SIDES = ["orig", "asm", "rebuild"]
+MERGE = "asm_merge"     # the prototype build whose ANI RLE pair shares one source file (a tail merge)
+SIDES = ["orig", "asm", "rebuild", MERGE]
 LIVE = {}
 SPECS = sorted((REPO / "tests" / "timing").glob("*.md"))
 SPECS = [p for p in SPECS if p.name != "_index.md"]
@@ -56,19 +59,31 @@ import proto_asmalign_build as pb  # noqa: E402
 import asm_align  # noqa: E402
 
 
-def proto_side() -> str:
-    """Build the prototype hand-assembly copy of src/; its side text for the tool."""
-    r = subprocess.run([sys.executable, str(PROTO), "asm"], capture_output=True, text=True)
+MERGE_RECORDS = REPO / "tools" / "asm_align" / "testdata" / "flow_exceptions_merge.tsv"
+
+
+def proto_side(side: str = "asm") -> str:
+    """Build the prototype hand-assembly copy of src/ (MERGE: with the ANI RLE pair in one source
+    file); its side text for the tool."""
+    args = ["asm"] + (["--merge-rle"] if side == MERGE else [])
+    r = subprocess.run([sys.executable, str(PROTO), *args], capture_output=True, text=True)
     if r.returncode:
-        raise RuntimeError("prototype build failed: %s" % (r.stdout + r.stderr)[-1500:])
-    return pb.side_text("asm")
+        raise RuntimeError("prototype build %s failed: %s" % (side, (r.stdout + r.stderr)[-1500:]))
+    return pb.side_text(side)
+
+
+def merge_rows() -> list:
+    """The tail-merge rows of the merge build's record (the judge's asm_align record of that build)."""
+    rows = T.read_tailmerges(MERGE_RECORDS)
+    assert rows and all(r["side"] == "rebuild" for r in rows), rows
+    return rows
 
 
 def setUpModule():
     shutil.rmtree(TEST, ignore_errors=True)
     TEST.mkdir(parents=True)
-    texts = [proto_side() if s == "asm" else s for s in SIDES]
-    failed = T.snap([CH], texts, jobs=3, snap_dir=SNAP)
+    texts = [proto_side(s) if s in ("asm", MERGE) else s for s in SIDES]
+    failed = T.snap([CH], texts, jobs=4, snap_dir=SNAP)
     if failed:
         raise RuntimeError("snap failed: %s" % failed)
     sides = {s: T.stored_side(s, SNAP) for s in SIDES}
@@ -358,6 +373,39 @@ class SpecTest(unittest.TestCase):
             (d / "bad.tsv").write_text(bad, encoding="utf-8", newline="\n")
             with self.assertRaises(ValueError, msg=i):
                 T.read_allocations(d / "bad.tsv")
+
+    def test_tailmerge_directive_and_record(self):
+        s = T.parse_spec("```timing\nsnapshots idle 2\ncall f 0\ntrack g arg0:v\ntailmerge g\ntailmerge h\n```\n", "ok")
+        self.assertEqual(s.tailmerges, ["g", "h"])
+        for bad in ("tailmerge g\ntailmerge g\n", "tailmerge\n", "tailmerge g h\n"):
+            with self.assertRaises(ValueError, msg=bad):
+                T.parse_spec("```timing\nsnapshots idle 2\ncall f 0\ntrack g arg0:v\n%s```\n" % bad, "bad")
+        # the record is asm_align's exception record: its tailmerge rows, read by asm_align's reader
+        d = TEST / "tailmerge"
+        d.mkdir(parents=True, exist_ok=True)
+        head = "# a comment\n" + "\t".join(asm_align.REC_HEAD) + "\n"
+        good = (head + "fd2_a\ttailmerge\trebuild\t+12\t5\tfd2_b+f\tx\n"
+                "fd2_b\tunreached\trebuild\t+42\t1\tc3\ty\nfd2_c\ttailmerge\torig\t-4\t2\tfd2_c\tz\n")
+        (d / "good.tsv").write_text(good, encoding="utf-8", newline="\n")
+        rows = T.read_tailmerges(d / "good.tsv")
+        self.assertEqual([(r["func"], r["side"], r["offset"], r["length"], r["detail"]) for r in rows],
+                         [("fd2_a", "rebuild", "+12", "5", "fd2_b+f"), ("fd2_c", "orig", "-4", "2", "fd2_c")])
+        self.assertEqual(T.read_tailmerges(d / "none.tsv"), [])
+        for i, bad in enumerate((good.replace("func\tkind", "kind\tfunc"),
+                                 head + "fd2_a\ttailmerge\trebuild\t12\t5\tfd2_b+f\tx\n",       # offset without a sign
+                                 head + "fd2_a\ttailmerge\trebuild\t+12\t0\tfd2_b+f\tx\n",
+                                 head + "fd2_a\ttailmerge\tbuild\t+12\t5\tfd2_b+f\tx\n",
+                                 head + "fd2_a\ttailmerge\trebuild\t+12\t5\tfd2_b+f\t \n",      # no reason
+                                 head + "fd2_a\ttailmerge\trebuild\t+12\t5\tfd2_b+f\n",
+                                 head + "fd2_a\ttailmerge\trebuild\t+12\t5\tfd2_b+0x0f\tx\n",   # not <symbol>+<hex>
+                                 head + "fd2_a\ttailmerge\trebuild\t+12\t5\tfd2_b+f+1\tx\n",
+                                 good + "fd2_a\ttailmerge\trebuild\t+12\t5\tfd2_b+f\tagain\n")):
+            (d / "bad.tsv").write_text(bad, encoding="utf-8", newline="\n")
+            with self.assertRaises(ValueError, msg=i):
+                T.read_tailmerges(d / "bad.tsv")
+        # the real record and the merge build's both read; the latter has a tail-merge row
+        T.read_tailmerges()
+        self.assertTrue(merge_rows())
 
     def test_flow(self):
         base = 0x1000
@@ -667,6 +715,157 @@ class CountTest(unittest.TestCase):
         rep = T.count(s, ["orig", "rebuild"], TEST / "out" / "epi_unused", SNAP, snaps)
         self.assertFalse(rep["ok"])
         self.assertEqual(rep["uncounted_never_run"], [fn + " jmp 0001d518"])
+
+    def test_tail_merge_rows_against_the_code(self):
+        """A tail-merge row of asm_align's record names one JMP of one side's function by its offset
+        from the entry, its length and its target; all of it is checked against the code."""
+        o, mg, asm = snap("orig", "idle"), snap(MERGE, "idle"), snap("asm", "idle")
+        for n, row in enumerate(merge_rows(), 1):
+            fn = row["func"]
+            m = T.tailmerge_marks(mg, [fn], [row])
+            self.assertEqual(list(m.values()), ["%s tailmerge rebuild %s" % (fn, row["offset"])])
+            (a,) = m
+            sym, _, off = row["detail"].partition("+")
+            self.assertEqual(a - mg.lin(fn), int(row["offset"], 16))
+            self.assertEqual(mg.ram[a], 0xE9)                         # a near JMP rel32 ...
+            self.assertEqual(a + 5 + struct.unpack_from("<i", mg.ram, a + 1)[0],
+                             mg.lin(sym) + int(off or "0", 16))       # ... to the recorded place
+            self.assertNotEqual(sym, fn)                              # inside another function's body
+            self.assertEqual(T.tailmerge_marks(o, [fn], [row]), {})   # the other side's row
+            near = [i for i in T.function_flow(mg, fn) if i.address != a]
+            other = max((i for i in near if i.address < a), key=lambda i: i.address)    # the instruction before it
+            alt = dict(row, offset="+%x" % (other.address - mg.lin(fn)), length=str(other.size))
+            for bad in (dict(row, offset="+%x" % (int(row["offset"], 16) + 1)),       # inside the JMP
+                        dict(row, offset="+%x" % (int(row["offset"], 16) - 1)),
+                        dict(row, length=str(int(row["length"]) + 1)),
+                        dict(row, detail="%s+%x" % (sym, int(off or "0", 16) + 1)),   # not where it jumps
+                        dict(row, detail=sym),
+                        dict(row, detail=fn + "+" + off),                              # another symbol
+                        dict(row, detail="fd2_no_such_function+" + off),
+                        alt):                                                          # not a JMP there
+                with self.assertRaises(ValueError, msg=(n, bad)):
+                    T.tailmerge_marks(mg, [fn], [bad])
+            self.assertNotEqual(other.mnemonic, "jmp")
+            with self.assertRaises(ValueError):                       # the build without the merge: a stale row
+                T.tailmerge_marks(asm, [fn], [row])
+            with self.assertRaises(ValueError):                       # no row for the function
+                T.tailmerge_marks(mg, [sym], [row])
+            # a conditional jump is not a tail merge, whatever the row says of its place and target
+            jcc = next((i for i in T.function_flow(mg, sym) if i.mnemonic.startswith("j")
+                        and i.mnemonic != "jmp" and i.op_str.startswith("0x")), None)
+            self.assertIsNotNone(jcc)
+            t = int(jcc.op_str, 16) - mg.lin(sym)
+            with self.assertRaises(ValueError):
+                T.tailmerge_marks(mg, [sym], [dict(row, func=sym, offset="+%x" % (jcc.address - mg.lin(sym)),
+                                                   length=str(jcc.size), detail="%s+%x" % (sym, t))])
+
+    def tailmerge_spec(self, rows: list, extra: list = ()) -> tuple:
+        """(spec text without and with the rows' tailmerge lines, the spec's file name): the battle
+        spec that tracks the rows' functions."""
+        fns = sorted({r["func"] for r in rows})
+        for p in BATTLE_SPECS:
+            text = p.read_text(encoding="utf-8")
+            if set(fns) <= set(T.parse_spec(text, str(p)).tracks):
+                plain = re.sub(r"^tailmerge .*\n", "", text, flags=re.M)
+                lines = "".join("tailmerge %s\n" % f for f in fns + list(extra))
+                return plain, plain.replace("```timing\n", "```timing\n" + lines, 1), p.stem
+        self.fail("no battle spec tracks %s" % fns)
+
+    def count_merge(self, text: str, name: str, records: Path = MERGE_RECORDS) -> dict:
+        s = T.parse_spec(text, name)
+        snaps = [x for x in s.snapshots if x[1] == CH] or [(s.snapshots[0][0], CH)]
+        real = T.TAILMERGES
+        T.TAILMERGES = records
+        try:
+            return T.count(s, ["orig", MERGE], TEST / "out" / name, SNAP, snaps)
+        finally:
+            T.TAILMERGES = real
+
+    def test_tail_merge_is_the_only_difference(self):
+        """The merge build runs one JMP more per call of the function whose tail the compiler merged
+        into another function's body. Without the spec's tailmerge line every call of it differs
+        from the original by that one instruction, and so does every call of a tracked caller in
+        which it ran; with the line all are equal and the JMP is reported with the times it ran.
+        A named row that never runs fails the spec."""
+        rows = merge_rows()
+        fns = sorted({r["func"] for r in rows})
+        plain_text, with_text, stem = self.tailmerge_spec(rows)
+        plain = self.count_merge(plain_text, "merge_plain")
+        self.assertFalse(plain["ok"])
+        differing = dict.fromkeys(fns, 0)
+        (key, e), = plain["snapshots"].items()
+        if True:
+            for fn, c in e["compare"][MERGE].items():
+                for m in c["mismatch"]:
+                    (a,), (b,) = m["a"], m["b"]
+                    self.assertEqual((b[0] - a[0], a[1], b[1]), (1, a[1], a[1]), (fn, m))   # one instruction more
+                    if fn in fns:
+                        differing[fn] += 1
+                if fn in fns:
+                    self.assertEqual(len(c["mismatch"]), c["common"], fn)     # every call of it
+                    self.assertGreater(c["common"], 0, fn)
+        callers = [fn for fn, g in plain["functions"][MERGE].items() if fn not in fns and g["mismatch"]]
+        self.assertTrue(callers)                # a tracked caller whose counts include the merged function
+        with_row = self.count_merge(with_text, "merge_row")
+        self.assertTrue(with_row["ok"])
+        self.assertEqual(with_row["uncounted"],
+                         {"%s tailmerge rebuild %s" % (r["func"], r["offset"]): differing[r["func"]] for r in rows})
+        for fn, g in with_row["functions"][MERGE].items():
+            self.assertEqual((g["mismatch"], g["equal"]), (0, plain["functions"][MERGE][fn]["common"]), fn)
+        self.assertEqual(set(with_row["snapshots"][key]["drivers"]["orig"]["uncounted"]), set())
+        # the other functions' counts are what they were: only the recorded JMP left the counts
+        for side in ("orig", MERGE):
+            a = plain["snapshots"][key]["drivers"][side]
+            b = with_row["snapshots"][key]["drivers"][side]
+            self.assertEqual(a["ins"] - b["ins"], sum(differing.values()) if side == MERGE else 0)
+            self.assertEqual(a["rep"], b["rep"])
+        # the same spec on the build without the merge: the named row does not hold there
+        s = T.parse_spec(with_text, "t")
+        snaps = [x for x in s.snapshots if x[1] == CH] or [(s.snapshots[0][0], CH)]
+        real = T.TAILMERGES
+        T.TAILMERGES = MERGE_RECORDS
+        try:
+            with self.assertRaises(ValueError):
+                T.count(s, ["orig", "asm"], TEST / "out" / "merge_stale", SNAP, snaps)
+        finally:
+            T.TAILMERGES = real
+        # with the real record (no row for these functions) the line is refused as well
+        if not any(r["func"] in fns for r in T.read_tailmerges()):
+            with self.assertRaises(ValueError):
+                T.count(s, ["orig", MERGE], TEST / "out" / "merge_norow", SNAP, snaps)
+        # a row of a function the drivers never reach explains nothing: the spec fails
+        blit = (REPO / "tests" / "timing" / "blit_rectangle.md").read_text(encoding="utf-8")
+        lines = "".join("tailmerge %s\n" % f for f in fns)
+        rep = self.count_merge(blit.replace("```timing\n", "```timing\n" + lines, 1), "merge_unused")
+        self.assertFalse(rep["ok"])
+        self.assertEqual(rep["uncounted_never_run"],
+                         sorted("%s tailmerge rebuild %s" % (r["func"], r["offset"]) for r in rows))
+
+    def test_tail_merge_record_cannot_hide_a_difference(self):
+        """A row that names an unconditional JMP both sides run (a loop's back jump inside the body
+        the merged function jumps into) passes the check against the code, and the spec then fails:
+        the counts differ by the times that JMP ran. Only a JMP the other side does not have comes
+        out equal."""
+        rows = merge_rows()
+        _, with_text, _ = self.tailmerge_spec(rows)
+        mg = snap(MERGE, "idle")
+        row = rows[0]
+        host = row["detail"].partition("+")[0]
+        e = mg.lin(host)
+        back = [i for i in T.function_flow(mg, host) if i.mnemonic == "jmp" and i.op_str.startswith("0x")
+                and e <= int(i.op_str, 16) < i.address and int(i.op_str, 16) >= e + int(row["detail"].partition("+")[2], 16)]
+        self.assertTrue(back)
+        j = back[0]
+        t = int(j.op_str, 16) - e
+        rec = TEST / "tailmerge_wrong.tsv"
+        rec.write_text(MERGE_RECORDS.read_text(encoding="utf-8").rstrip("\n") + "\n%s\ttailmerge\trebuild\t+%x\t%d\t%s\ttest\n" % (
+            host, j.address - e, j.size, host + ("+%x" % t if t else "")), encoding="utf-8", newline="\n")
+        text = with_text.replace("```timing\n", "```timing\ntailmerge %s\n" % host, 1)
+        rep = self.count_merge(text, "merge_wrong", rec)
+        self.assertFalse(rep["ok"])
+        tag = "%s tailmerge rebuild +%x" % (host, j.address - e)
+        self.assertGreater(rep["uncounted"][tag], 0)
+        self.assertGreater(rep["functions"][MERGE][row["func"]]["mismatch"], 0)
 
     def test_register_move_rows(self):
         """A row names one MOV of one side's function; it is checked against the code, left out of

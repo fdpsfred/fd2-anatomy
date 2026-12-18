@@ -34,6 +34,8 @@
 
 `register_move.tsv`（有紀錄時才存在）是暫存器搬移的判斷者紀錄：同一句 C 在兩邊因暫存器配置而差一條 `MOV`、又找不到自然寫法重現原版的地方，每一處一列；計數規格以 `allocation 函式` 套用。條件與格式見 `tools/timing/_index.md`「多一條暫存器搬移」。
 
+組語版的尾段合併（同一原始檔裡兩個組語版的結尾相同，編譯器把其中一個換成跳進另一個本體的 `JMP`）不在這裡另外記：紀錄是 `tests/asm_align/flow_exceptions.tsv` 的 `tailmerge` 列，計數規格以 `tailmerge 函式` 套用。見 `tools/timing/_index.md`「組語版的尾段合併」。
+
 計時快照呼叫不到的函式從 `tools/state_snap/` 補拍的狀態快照出發；補拍規格與它們的情境列在 `snap/_index.md`。
 
 執行：
@@ -57,6 +59,7 @@ python tools/timing/timing.py count tests/timing/close_settings_dialog_with_slid
   - 不影響路徑的參數與兩邊位址不同的指標寫 `argI:x`，理由寫明為什麼不影響；
   - 經暫存器傳遞的成員以 `reg:` 取入口的暫存器；
   - 路徑取決於無法以固定長度雜湊表示的記憶體（整張地圖、跨呼叫延續的串流游標）時用 `drv`、`seq`，並寫明為什麼兩邊同一序號的呼叫輸入相同。
+- **尾段合併**：單位的成員在 `tests/asm_align/flow_exceptions.tsv` 有 `tailmerge` 列、而且那條 `JMP` 會被規格執行到時，為該列的函式加一行 `tailmerge <函式>`，並在正文寫明是哪一條 `JMP`。不加，那個函式與計數包含它的呼叫者每次都差一條；加了卻沒被執行到，規格不通過。
 
 樣板（實際的規格中，三個反引號寫在行首）：
 
@@ -76,6 +79,7 @@ python tools/timing/timing.py count tests/timing/close_settings_dialog_with_slid
     snapshots idle 1
     call <函式> <參數運算式>...
     track <函式> arg0:h<長度> arg1:v arg2:x
+    tailmerge <函式>    # 只在這個函式有 tailmerge 列而且會被執行到時
     ```
 
 實例：直接呼叫、輸入來自檔案的 `save_compute_checksum.md`；呼叫畫格函式的 `composite_battle_frame.md`；從補拍快照出發、含經暫存器傳遞的成員的 `dialog_pixel_blits.md`；以 `drv`、`seq` 指認的 `movement_range_floodfill.md`。
