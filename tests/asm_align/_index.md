@@ -34,7 +34,7 @@
 - 關卡報告的 `UNRECORDED` 行，前六欄就是要寫進來的值。
 - 一列對不上這次建置的任何差異就是過期，建置失敗；改動 src/ 讓差異消失時要一併刪掉那一列。
 - `tailmerge` 列也是逐次呼叫計數關卡的紀錄：計數規格以 `tailmerge <函式>` 套用，那條 `JMP` 不計入計數（`tools/timing/_index.md`「組語版的尾段合併」）。
-- 目前沒有任何紀錄。寫法範例見 `tools/asm_align/testdata/`（試做組語版建置的兩份紀錄）。
+- 走訪的範圍到 map 中的下一個符號為止，所以模組最後一個函式之後、下一個模組第一個符號之前的 bytes 會被算進它的範圍，要以 `unreached` 記錄（例如 `fd2_pathfind_check_destination_save_path` 之後的 CRT 模組 `stk` 開頭）。寫法範例另見 `tools/asm_align/testdata/`（試做組語版建置的兩份紀錄）。
 
 ## noreturn.tsv
 

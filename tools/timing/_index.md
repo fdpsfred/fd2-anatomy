@@ -101,6 +101,7 @@
 - `dialog_yes_no_prompt_loop` 從補拍狀態快照出發，以 `stub` 的效果代替鍵盤（有鍵、掃描碼 Enter）呼叫一次 `fd2_dialog_yes_no_prompt_loop`：兩邊都走完初始化與 4 格展開後返回，計數相等。
 - `dialog_pixel_blits` 也從補拍狀態快照出發，直接呼叫對話像素串流的三個繪製函式共 22 次：正式建置（組語版）與原版的每次呼叫計數全部相等，`fd2_decode_dialog_pixel_byte` 123165 次呼叫、18031 種指紋也全部相等。
 - `movement_range_floodfill` 從 5 章（2、9、16、23、30）的待命快照出發，每章 6 次填充：正式建置（組語版）與原版的每次呼叫計數全部相等，`fd2_init_movement_range_floodfill` 30 次、`fd2_flood_fill_movement_range_recursive` 4877 次、`fd2_flood_fill_neighbor_step` 19304 次。
+- `pathfind_to_destination` 從 5 章（2、9、16、23、30）的待命快照出發，每章 7 次搜尋：正式建置（組語版）與原版的每次呼叫計數全部相等，`fd2_pathfind_to_destination` 35 次、`fd2_pathfind_recursive_with_direction` 41732 次、`fd2_pathfind_neighbor_step_with_tiebreak` 164895 次、`fd2_pathfind_record_destination_xy` 13560 次、`fd2_pathfind_count_unique_directions` 63407 次、`fd2_pathfind_check_destination_save_path` 28172 次。
 
 ## 與別的函式共用的結尾
 

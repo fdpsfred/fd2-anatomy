@@ -12,7 +12,7 @@
 - EBP（暫存器）：tile map 的列距 byte 數（地圖寬度 ×4），由 fd2_pathfind_to_destination 設定，本函式只讀不改。依據：0004e217, 0004e21a, 0004e2e9, 0004e30d
 - ESI（暫存器）：移動消耗列的位址，本函式不讀不改，只隨暫存器傳給 fd2_pathfind_neighbor_step_with_tiebreak。依據：0004e1aa, 0004e29e
 - 全域輸入輸出：入口把 data_fd2_battle_pathfind_current_depth 加 1、退出前減 1，回傳時恢復入口值。依據：0004e28b, 0004e329
-- 回傳：DX、CX、EBX 讀回入口值、EDI 還原為入口值，EAX 被 fd2_pathfind_neighbor_step_with_tiebreak 改動；呼叫者都不使用回傳的 DX、CX、EBX。依據：0004e31f, 0004e322, 0004e326, 0004e32f
+- 回傳：DX、EBX 讀回入口值、EDI 還原為入口值；CX 從框架讀回，CL 是入口的剩餘步數，CH 是 0x4E304 寫進框架 +3 的方向碼 2（上），不是入口值；EAX 被 fd2_pathfind_neighbor_step_with_tiebreak 改動；呼叫者都不使用回傳的 DX、CX、EBX。依據：0004e304, 0004e31f, 0004e322, 0004e326, 0004e32f
 
 ## 手寫組語函式
 - 是：沒有 `__CHK` 堆疊探測開頭，以 DL、DH、CL、EBX、EDI、EBP 暫存器傳值，用 EDI 在全域緩衝區手動維護 8 byte 遞迴框架並以 16 bit 的 `SUB DI,8` 彈出，以 fd2_pathfind_neighbor_step_with_tiebreak 回傳的進位旗標 `JC` 決定是否遞迴，都不是 Watcom 從 C 產生的寫法。依據：0004e27c, 0004e288, 0004e2a3, 0004e31b

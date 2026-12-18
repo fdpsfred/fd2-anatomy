@@ -22,6 +22,7 @@
 | `blit_rectangle.md` | CH01 待命計時快照，以測試緩衝區直接呼叫 16 次（呼叫者實際傳的四種形狀、列數 0 與 -1、每列 0～7 bytes、來源與目的重疊的三種先後） | `fd2_blit_rectangle` |
 | `walk_step.md` | 30 章待命快照，對 0 號單位直接呼叫上 7 次、下 7 次、左 3 次、右 6 次；被呼叫的函式都不執行 | `fd2_walk_step_down`、`fd2_walk_step_left`、`fd2_walk_step_up`、`fd2_walk_step_right` |
 | `movement_range_floodfill.md` | 5 章待命快照，照遊戲的順序清標記、標出擋路的單位後從游標所在格填充，四種消耗列與步數；另有不清標記與不標單位各一次 | `fd2_init_movement_range_floodfill`、`fd2_flood_fill_movement_range_recursive`、`fd2_flood_fill_neighbor_step` |
+| `pathfind_to_destination.md` | 5 章待命快照，照遊戲的順序清標記、標出擋路的單位後從游標所在格搜尋到附近的格，三種模式、起點即目的地、不清標記與不標單位各一次 | `fd2_pathfind_to_destination`、`fd2_pathfind_recursive_with_direction`、`fd2_pathfind_neighbor_step_with_tiebreak`、`fd2_pathfind_record_destination_xy`、`fd2_pathfind_count_unique_directions`、`fd2_pathfind_check_destination_save_path` |
 | `load_save_and_init_engine.md` | CH02 待命快照，以真實存檔 `tests/saves/battle/ch02.sav` 呼叫一次 `fd2_load_save_and_init_engine()`；檔案 I/O、配置、別的單位的繪圖與戰場重畫設為 `stub` | `fd2_load_save_and_init_engine` |
 | `dialog_scene.md` | CH02 待命快照，直接呼叫 `fd2_display_dialog_scene` 十一次（共用文字的人名、勝敗條件與四張訊息頁，本章劇情文字第 1～4 頁）與 `fd2_play_dialog_open_animation` 三次；肖像以 DATO.DAT 的真實資源代替檔案讀取 | `fd2_display_dialog_scene`、`fd2_play_dialog_open_animation` |
 | `status_screens.md` | CH02 待命快照，呼叫 `fd2_equip_unequip_inventory_menu(0)`（讀到 Esc 離開）與 `fd2_open_party_status_overview_screen()`（有鍵離開） | `fd2_open_status_screen_with_slide_in`、`fd2_equip_unequip_inventory_menu`、`fd2_open_party_status_overview_screen` |

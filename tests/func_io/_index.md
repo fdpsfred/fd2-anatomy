@@ -15,6 +15,7 @@
 | `movement_range_floodfill.md` | CH02 顯示移動範圍快照中的 tile map、圖塊屬性表與移動消耗表，九組起點、消耗列與步數 | `fd2_init_movement_range_floodfill`，以及它展開時呼叫的 `fd2_flood_fill_movement_range_recursive`、`fd2_flood_fill_neighbor_step` |
 | `rle_blit_with_palette_remap.md` | BG.DAT 五張、TAI.DAT 五張真實圖像，各配一張 CH02 待命快照中的換色表，畫進清零的緩衝區 | `fd2_rle_blit_with_palette_remap` |
 | `advance_rng_state.md` | CH02 顯示移動範圍快照中的種子，一個案例連續呼叫 32 次 | `fd2_advance_rng_state` |
+| `pathfind_to_destination.md` | CH02 顯示移動範圍快照中的 tile map、圖塊屬性表與移動消耗表，十組起點、目的地、消耗列、步數與模式 | `fd2_pathfind_to_destination`，以及它展開時呼叫的 `fd2_pathfind_recursive_with_direction`、`fd2_pathfind_neighbor_step_with_tiebreak`、`fd2_pathfind_record_destination_xy`、`fd2_pathfind_count_unique_directions`、`fd2_pathfind_check_destination_save_path` |
 
 ## 規格的寫法
 

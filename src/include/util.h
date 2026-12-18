@@ -110,26 +110,23 @@ void fd2_delay_400ms(void);
 void fd2_noop_ret_pad(void);
 
 /* ---- src/util/pathfnd.c ---- */
-uint8 fd2_pathfind_count_unique_directions(void);
 void fd2_flood_fill_movement_range_recursive(floodfill_step_frame *frame,
     uint8 x, uint8 y, uint8 remaining_steps, uint8 *tile_mark,
     uint32 row_pitch, const uint8 *move_cost_row);
 int fd2_flood_fill_neighbor_step(uint8 remaining_steps, uint8 *tile_mark,
     const uint8 *move_cost_row, uint8 *steps_after);
-void fd2_pathfind_recursive_with_direction(uint8 x, uint8 y, uint8 cost, uint8 *btm_ptr);
-/* x/y = neighbour coords (seen by the destination helpers as DL/DH); returns
- * non-zero (binary: carry clear) iff the neighbour improved and the caller should
- * recurse, with *new_cost_out = the reduced residual to recurse with. */
-int fd2_pathfind_neighbor_step_with_tiebreak(uint8 x, uint8 y, uint8 remaining_cost,
-    uint8 *btm_attr_ptr, uint8 *new_cost_out);
-/* fd2_pathfind_record_destination_xy @ 0x4E3B3, fd2_pathfind_check_destination_save_path
- * @ 0x4E401: mode-2 / mode-0&1 destination helpers called by
- * fd2_pathfind_neighbor_step_with_tiebreak (both real-emitted in src/util/pathfnd.c).
- * x/y = neighbour coords (binary DL/DH). */
-void fd2_pathfind_record_destination_xy(uint8 x, uint8 y, uint8 *btm_attr_ptr);
+void fd2_pathfind_recursive_with_direction(pathfind_step_frame *frame,
+    uint8 x, uint8 y, uint8 remaining_steps, uint8 *tile_mark,
+    uint32 row_pitch, const uint8 *move_cost_row);
+int fd2_pathfind_neighbor_step_with_tiebreak(uint8 x, uint8 y,
+    uint8 remaining_steps, uint8 *tile_mark, const uint8 *move_cost_row,
+    uint8 *steps_after);
+void fd2_pathfind_record_destination_xy(uint8 x, uint8 y, uint8 *tile_mark);
+uint8 fd2_pathfind_count_unique_directions(void);
 void fd2_pathfind_check_destination_save_path(uint8 x, uint8 y);
-uint32 fd2_pathfind_to_destination(uint32 ct, uint32 sx, uint32 sy, uint32 ms,
-    uint32 db, uint32 f1, uint32 f2, uint32 md, uint32 tm, uint32 af);
+uint32 fd2_pathfind_to_destination(uint32 move_cost_row, uint32 x, uint32 y,
+    uint32 max_steps, uint32 path_out, uint32 dest_x, uint32 dest_y,
+    uint32 mode, uint32 tile_map, uint32 tile_attributes);
 /* Hand-assembly functions called from C (this line and the same lines below): the original's
    callers never keep a value in EBX across the call, so the prototype they were compiled
    against let the callee change EAX, EBX, ECX and EDX (rebuild_info/original_compiler.md). */

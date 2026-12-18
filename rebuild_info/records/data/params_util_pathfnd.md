@@ -11,7 +11,7 @@
    - 0x14C22 `PUSH 0x0`（fd2_ai_walk_to_target_tile 第一次直接尋路，可用步數是角色的剩餘移動力）、0x14E81 `PUSH 0x0`（同函式最後走向選定格的尋路）、0x189D9 `PUSH 0x0`（fd2_player_action_menu_loop 玩家移動）：`PATHFIND_MODE_PATH`。
    - 0x14C67 `PUSH 0x1`（fd2_ai_walk_to_target_tile 第一次回傳 0xFF 後的長距離重試，0x14C42 `CMP EAX,0xff`／0x14C47 JNZ）：`PATHFIND_MODE_PATH_TIEBREAK`。
    - 0x1419D `PUSH 0x2`（fd2_ai_seek_optimal_position，目的地引數是 0x1419F、0x141A1 的兩個 0，輸出緩衝區是 0x141A3 `LEA EAX,[ESP+0x18]` 的 2 byte 區域變數 `dst_xy`，0x141E2、0x141E7 讀回 x、y）：`PATHFIND_MODE_LOCATE`。
-   參數本身不加 `/* enum pathfind_mode */`：這個 enum 已以 1 byte 註明在全域 0x6017A，`md` 參數是 4 byte（0x4E1E3 以 dword 讀出），同一個 enum 不能有兩種寬度（與 object3_00060000 交給本單位的指示相同）。
+   參數本身不加 `/* enum pathfind_mode */`：這個 enum 已以 1 byte 註明在全域 0x6017A，`mode` 參數是 4 byte（0x4E1E3 以 dword 讀出），同一個 enum 不能有兩種寬度（與 object3_00060000 交給本單位的指示相同）。
 
 2. **第 4 個參數（可用步數）的 0x1C，共 2 筆：新增 `enum ai_pathfind_budget` 的 `AI_PATHFIND_EXTENDED_STEPS = 0x1C`，放在 `src/include/battle.h`。** callee 在 0x4E1C3 `MOV EAX,[EBP+0x14]`、0x4E1C6 `MOV [0x60070],AL` 把它存成步數上限，0x4E24C-0x4E258 寫進起點格的 `range_mark` 當起始殘餘步數。兩個呼叫點都在 AI（`src/battle/btl_aitg.c`），都以這個固定值取代角色本身的剩餘移動力：
    - 0x141A8 `PUSH 0x1c`：fd2_ai_seek_optimal_position 以模式 2 在 28 步內搜尋一個格旗標 0x40 的格（`fd2_mark_opposing_unit_tiles` 在 0x14189 剛標過的角色所在格），找到就在 0x14215 呼叫 fd2_ai_walk_to_target_tile 往該格走。

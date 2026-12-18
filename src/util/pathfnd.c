@@ -25,8 +25,7 @@
  * (fd2_flood_fill_neighbor_step, fd2_pathfind_neighbor_step_with_tiebreak)
  * index it by the tile id (low 10 bits of the tile word) and read the record's
  * terrain_class (AND AH,3; SHL AX,2; ADD EAX,[0x60060]; INC EAX; MOV CH,[EAX]),
- * which then indexes the movement cost row in
- * data_fd2_battle_pathfind_move_cost_table_ptr. Zero at load (BSS); set by
+ * which then indexes the movement cost row in ESI. Zero at load (BSS); set by
  * both pathfind orchestrators before any reader runs.
  */
 tile_attribute *data_fd2_battle_pathfind_tile_attribute_table_ptr;
@@ -65,22 +64,15 @@ uint8 data_fd2_battle_pathfind_map_width;
 uint8 data_fd2_battle_pathfind_map_height;
 
 /*
- * per-job movement-cost table pointer (secondary cost table) @ 0x6006A.
- * Holds the orchestrators' FIRST argument: the 20-byte per-tile-type movement
- * cost row for the acting unit's job class, i.e. the return value of
- * fd2_get_movement_cost_table_for_job(class) =
- * data_fd2_battle_movement_cost_table + class * 0x14 -- purely a table base
- * pointer. Both orchestrators write the full 32-bit
- * value at entry as the FIRST store of the pathfind setup (MOV ESI,[EBP+8];
- * MOV dword ptr [0x6006A],ESI at 0x4E047 and 0x4E1AD). In the original binary
- * the recursion leaves inherit that value through the live ESI register, so
- * Ghidra records only the two writes and no direct memory reads; the leaf
- * helper fd2_pathfind_neighbor_step_with_tiebreak
- * reads it back here as the secondary cost-table base, indexing it with the
- * tile-type index fetched from the primary attribute table
- * (data_fd2_battle_pathfind_tile_attribute_table_ptr):
- * tile_cost = *(uint8 *)(this_ptr + cost_idx). Stored 32-bit (used as an
- * address); zero at load, set at runtime by both pathfind orchestrators.
+ * movement cost row pointer @ 0x6006A.
+ * The orchestrators' first argument: one job's 20-byte row of
+ * data_fd2_battle_movement_cost_table (the steps one tile of each terrain
+ * class costs), as returned by fd2_get_movement_cost_table_for_job. Both
+ * orchestrators store it 32-bit as the first store of the setup
+ * (MOV ESI,[EBP+8]; MOV [0x6006A],ESI at 0x4E047 and 0x4E1AD). Nothing reads
+ * it back: the two neighbour-step routines read the cost row through ESI,
+ * which the orchestrators load from the same argument and keep for the whole
+ * search. Zero at load (BSS).
  */
 const uint8 *data_fd2_battle_pathfind_move_cost_table_ptr;
 
@@ -196,16 +188,15 @@ uint8 data_fd2_battle_pathfind_best_path_length;
  * pathfind neighbor-step mode flags @ 0x6017A.
  * Single unsigned byte selecting the neighbor-step commit policy for the
  * path-aware search. Written 8-bit by the path-aware orchestrator
- * fd2_pathfind_to_destination at entry, storing its mode_flags argument
+ * fd2_pathfind_to_destination at entry, storing the low byte of its mode argument
  * (MOV [0x6017A],AL at 0x4E1E6); the plain flood-fill orchestrator never sets
  * it. Read back 8-bit unsigned by fd2_pathfind_neighbor_step_with_tiebreak as
- * two equality probes against small constants: on a cost tie, the tiebreak is
- * attempted only when the value is 1 (CMP byte ptr [0x6017A],0x1 at 0x4E35B),
- * and the ignore-obstacles + destination-record path is taken only when the
- * value is 2 (CMP byte ptr [0x6017A],0x2 at 0x4E385). Modes: 0 = standard
- * (strictly-better commits, ties never win); 1 = standard + direction-diversity
- * tiebreak; 2 = ignore-obstacles + dst-record. Scalar, not an array (the
- * adjacent nonzero bytes belong to separate globals). Zero at load;
+ * two equality tests: on an equal number of steps left, the direction-run
+ * weight is compared only in PATHFIND_MODE_PATH_TIEBREAK (CMP byte ptr
+ * [0x6017A],0x1 at 0x4E35B), and the tile flags are skipped and a
+ * BATTLE_TILE_FLAG_UNIT tile reported instead of the destination compared
+ * only in PATHFIND_MODE_LOCATE (CMP byte ptr [0x6017A],0x2 at 0x4E385); the
+ * modes are described at fd2_pathfind_to_destination. Zero at load;
  * write-before-read (the orchestrator sets it before any reader runs).
  */
 uint8 data_fd2_battle_pathfind_mode_flags; /* enum pathfind_mode */
@@ -228,42 +219,6 @@ uint8 data_fd2_battle_pathfind_mode_flags; /* enum pathfind_mode */
  * zeroes it before any reader runs, so the load value is never observed).
  */
 uint8 data_fd2_battle_pathfind_current_depth;
-
-/* ----------------------------------------------------------------
- * fd2_pathfind_count_unique_directions @ 0x4E3CF (1 caller: the cost-tie
- * branches of fd2_pathfind_neighbor_step_with_tiebreak @ 0x4E330)
- *
- * Count direction-change transitions along the current pathfind step stack and
- * return transition_count * 4 as a tiebreak weight. Walks the step stack
- * (data_fd2_battle_pathfind_step_stack) for data_fd2_battle_pathfind_current_depth
- * frames, 8 bytes per frame, reading each frame's direction byte at [+3]; every
- * time that byte differs from the previous frame's it counts one transition (the
- * PATHFIND_DIRECTION_NONE prev-dir sentinel makes the first frame always count). No params (state via
- * the pathfind globals); returns the count shifted left 2 (== count * 4) so paths
- * with more turns get a higher weight, biasing the search toward more natural
- * zigzag paths over straight-line diagonal shortcuts.
- * ---------------------------------------------------------------- */
-uint8 fd2_pathfind_count_unique_directions(void)
-{
-    uint8 remain;
-    uint8 unique_count;
-    uint8 prev_dir;
-    pathfind_step_frame *stack_ptr;
-
-    stack_ptr = (pathfind_step_frame *)data_fd2_battle_pathfind_step_stack;
-    unique_count = 0;
-    prev_dir = PATHFIND_DIRECTION_NONE;
-    remain = data_fd2_battle_pathfind_current_depth;
-    do {
-        if (stack_ptr->direction != prev_dir) {
-            unique_count++;
-            prev_dir = stack_ptr->direction;
-        }
-        stack_ptr += 1;
-        remain--;
-    } while (remain != 0);
-    return unique_count << 2;
-}
 
 /* ----------------------------------------------------------------
  * fd2_init_movement_range_floodfill @ 0x4E040
@@ -710,461 +665,875 @@ int fd2_flood_fill_neighbor_step(uint8 remaining_steps, uint8 *tile_mark,
 #endif
 
 /* ----------------------------------------------------------------
- * fd2_pathfind_recursive_with_direction @ 0x4E27C (2 callers: the orchestrator
- * fd2_pathfind_to_destination @ 0x4E1A6 and itself)
+ * fd2_pathfind_to_destination @ 0x4E1A6
  *
- * Direction-tracked recursive pathfind expansion: the path-aware twin of
- * fd2_flood_fill_movement_range_recursive @ 0x4E0DC. It visits the four
- * neighbours of the current tile in the binary's order right/left/down/up,
- * tags each visit with a direction code, and recurses into any neighbour whose
- * cost step improved -- exactly like the flood fill -- but additionally records
- * the per-level direction so the orchestrator can reconstruct the chosen path.
+ * Searches the battle tile map for a shortest path from tile (x, y) to
+ * tile (dest_x, dest_y) with at most max_steps movement steps, and writes
+ * the path to path_out as one direction code (enum facing) per step.
+ * Returns the number of steps of the path, or PATHFIND_UNREACHABLE when
+ * no path was found. Like the movement range fill
+ * (fd2_init_movement_range_floodfill) the search writes the steps left on
+ * arrival into battle_tile.range_mark of every tile it enters, the start
+ * tile gets max_steps; the callers clear the map to
+ * BATTLE_TILE_NOT_IN_RANGE with fd2_battle_reset_tile_transient_state
+ * first.
  *
- * In FD2.LE this is a register-passing routine (DL/DH = x/y, CL = residual
- * cost, EBX = the tile's marker pointer, EBP = the map_width*4 row stride live
- * for the whole search, EDI = the recursion stack cursor). Unlike the flood
- * fill -- whose 7-byte frames on the same buffer are read back only by the
- * level that pushed them -- here the recursion stack is real,
- * consumed data: each 8-byte frame {x, y, cost, dir} written into
- * data_fd2_battle_pathfind_step_stack at the current depth carries the
- * direction byte that fd2_pathfind_neighbor_step_with_tiebreak reads back
- * (via fd2_pathfind_count_unique_directions for its tiebreak weight, and via
- * fd2_pathfind_check_destination_save_path to copy the direction sequence into
- * the output buffer when the destination is reached). So this emit keeps native
- * C recursion + parameters for the control flow, but still maintains the step
- * stack frame {x, y, cost, dir} at data_fd2_battle_pathfind_step_stack[depth*8]
- * for every level, since the direction bytes there are load-bearing. The depth
- * marker data_fd2_battle_pathfind_current_depth is incremented on entry and
- * decremented on exit, matching the binary's INC/DEC of 0x60077.
+ * mode takes the values of enum pathfind_mode (only its low byte is used)
+ * and selects how fd2_pathfind_neighbor_step_with_tiebreak treats a
+ * neighbour:
+ *   PATHFIND_MODE_PATH          -- a tile is entered only when it is
+ *       reached with more steps left than its mark; a tile a marked unit
+ *       stands on (BATTLE_TILE_FLAG_UNIT) is not entered, on a tile next
+ *       to a marked unit (BATTLE_TILE_FLAG_UNIT_ADJACENT) the move ends;
+ *       every entered tile is compared with the destination
+ *       (fd2_pathfind_check_destination_save_path).
+ *   PATHFIND_MODE_PATH_TIEBREAK -- the same, and a tile reached with as
+ *       many steps left as its mark is entered again when the current
+ *       path has more direction runs than the path that marked it.
+ *   PATHFIND_MODE_LOCATE        -- the tile flags do not stop the search
+ *       and entered tiles are not compared with the destination; every
+ *       entered tile flagged BATTLE_TILE_FLAG_UNIT has its x, y written to
+ *       path_out[0], path_out[1] and the result set to 1
+ *       (fd2_pathfind_record_destination_xy).
+ * In every mode the start tile itself is compared with the destination
+ * before the search (0x4E268), so a start on the destination gives a path
+ * of 0 steps.
  *
- *   x, y     : current tile coordinates (DL/DH).
- *   cost     : residual movement budget left at this tile (CL).
- *   btm_ptr  : pointer to this tile's marker byte in the battle tile map (EBX);
- *              the neighbour step reads the attribute word at [-3..-2] and the
- *              flags byte at [-1] relative to it.
+ * The ten arguments are first stored in the path search globals
+ * (0x4E1AD-0x4E207): the cost row in
+ * data_fd2_battle_pathfind_move_cost_table_ptr, the low bytes of x, y and
+ * max_steps in data_fd2_battle_pathfind_floodfill_seed_x / _seed_y /
+ * _max_steps, path_out in data_fd2_battle_pathfind_path_output_buffer_ptr,
+ * the low bytes of dest_x, dest_y and mode in
+ * data_fd2_battle_pathfind_dst_x / _dst_y / _mode_flags, the map in
+ * data_fd2_battle_pathfind_battle_tile_map_ptr with the low bytes of its
+ * width and height in data_fd2_battle_pathfind_map_width / _map_height,
+ * and the attribute table in
+ * data_fd2_battle_pathfind_tile_attribute_table_ptr. The stored cost row
+ * pointer is never read back: the search reads the cost row from ESI.
  *
- * Direction codes written per branch (pState[3] / frame[+3], the binary's CH):
- *   3 = right, 1 = left, 0 = down (y+1), 2 = up (y-1).
+ * The start tile's mark is at tile index (uint16)(width * y) + x (an
+ * 8-bit MUL AH at 0x4E227); x and y are not checked against the map size.
+ * The mark is set to max_steps (0x4E258),
+ * data_fd2_battle_pathfind_current_depth to 0 and
+ * data_fd2_battle_pathfind_best_path_length to PATHFIND_UNREACHABLE; the
+ * start tile is compared with the destination and
+ * fd2_pathfind_recursive_with_direction searches from it. The result is
+ * best_path_length zero-extended to 32 bits (0x4E273-0x4E275).
  *
- * For each direction the neighbour coordinates are handed to
- * fd2_pathfind_neighbor_step_with_tiebreak (which the helpers see as DL/DH);
- * it returns non-zero (binary: carry clear) iff the neighbour improved and the
- * search should descend, with new_cost = the reduced residual to recurse with
- * (CL after the step, forced to 0 for an 0x80 movement-sink tile). The
- * original x/y/cost/btm_ptr persist across directions and the recursive call
- * (the binary reloads them from its saved frame; here the locals simply
- * persist), so every direction starts from the same residual.
+ * Hand-written assembly in the original (no __CHK stack probe): PUSHAD /
+ * POPAD around the body, EBP reused as a plain register after the
+ * arguments are read, an 8-bit MUL AH, and the two callees called with
+ * everything in registers and nothing on the stack: ESI = cost row,
+ * EBP = bytes from one map row to the next (width *
+ * sizeof(battle_tile), 0x4E21A), EBX = address of the start tile's mark,
+ * DL / DH = x / y, CL = max_steps, EDI = start of
+ * data_fd2_battle_pathfind_step_stack. The six functions of the search
+ * share these registers, so they are converted to assembly as one group:
+ * the default build keeps each whole body as #pragma aux inline assembly
+ * that executes the original's instructions one for one, with no stack
+ * probe; the portable C versions, compiled only with FD2_PORTABLE_C, are
+ * the readable form and pass the register values as arguments. POPAD
+ * restores every register; EAX is set after it, so the result is returned
+ * in EAX.
+ *
+ * Args (cdecl):
+ *   move_cost_row   -- address of one job's row of
+ *                      data_fd2_battle_movement_cost_table
+ *                      (fd2_get_movement_cost_table_for_job): the steps
+ *                      one tile of each terrain class costs
+ *   x, y            -- start tile; only the low byte of each is used
+ *   max_steps       -- movement steps available; only the low byte is
+ *                      used
+ *   path_out        -- address of the buffer that receives the path (one
+ *                      direction code per step) or, in
+ *                      PATHFIND_MODE_LOCATE, the x, y of the tile found
+ *   dest_x, dest_y  -- destination tile; only the low byte of each is used
+ *   mode            -- enum pathfind_mode; only the low byte is used
+ *   tile_map        -- address of the battle_tile_map
+ *   tile_attributes -- address of the tile_attribute table, one record
+ *                      per tile id
+ * Returns: the number of steps of the path written to path_out (0 when
+ * the start is the destination), 1 when PATHFIND_MODE_LOCATE found a
+ * tile, PATHFIND_UNREACHABLE otherwise.
  * ---------------------------------------------------------------- */
-void fd2_pathfind_recursive_with_direction(uint8 x, uint8 y, uint8 cost,
-    uint8 *btm_ptr)
+#ifdef FD2_PORTABLE_C
+uint32 fd2_pathfind_to_destination(uint32 move_cost_row, uint32 x, uint32 y,
+    uint32 max_steps, uint32 path_out, uint32 dest_x, uint32 dest_y,
+    uint32 mode, uint32 tile_map, uint32 tile_attributes)
 {
-    uint32 stride;
-    uint8 new_cost;
-    pathfind_step_frame *frame;
-
-    /* Row stride in bytes = map_width tiles * 4 bytes/tile (EBP in the binary,
-     * set once by the orchestrator). */
-    stride = (uint32)data_fd2_battle_pathfind_map_width * 4;
-
-    /* Push this level's frame {x, y, cost, dir} onto the recursion stack at the
-     * current depth, then advance the depth marker (binary: write 8 bytes at
-     * EDI then INC [0x60077]). The direction byte starts at 3 (right) and is
-     * rewritten before each subsequent branch; the helpers read it back. */
-    frame = (pathfind_step_frame *)&data_fd2_battle_pathfind_step_stack[
-        (uint32)data_fd2_battle_pathfind_current_depth * sizeof(pathfind_step_frame)];
-    frame->x = x;
-    frame->y = y;
-    frame->remaining_steps = cost;
-    frame->direction = FACING_RIGHT;
-    frame->tile_mark_ptr = btm_ptr;
-    data_fd2_battle_pathfind_current_depth++;
-
-    /* right: dir=3 (already set), (x+1) < map_width (unsigned) */
-    if ((uint8)(x + 1) < data_fd2_battle_pathfind_map_width) {
-        new_cost = 0;
-        if (fd2_pathfind_neighbor_step_with_tiebreak((uint8)(x + 1), y, cost,
-                btm_ptr + sizeof(battle_tile), &new_cost)) {
-            fd2_pathfind_recursive_with_direction((uint8)(x + 1), y,
-                new_cost, btm_ptr + sizeof(battle_tile));
-        }
-    }
-
-    /* left: dir=1, x != 0 */
-    frame->direction = FACING_LEFT;
-    if (x != 0) {
-        new_cost = 0;
-        if (fd2_pathfind_neighbor_step_with_tiebreak((uint8)(x - 1), y, cost,
-                btm_ptr - sizeof(battle_tile), &new_cost)) {
-            fd2_pathfind_recursive_with_direction((uint8)(x - 1), y,
-                new_cost, btm_ptr - sizeof(battle_tile));
-        }
-    }
-
-    /* down: dir=0, (y+1) < map_height (unsigned) */
-    frame->direction = FACING_DOWN;
-    if ((uint8)(y + 1) < data_fd2_battle_pathfind_map_height) {
-        new_cost = 0;
-        if (fd2_pathfind_neighbor_step_with_tiebreak(x, (uint8)(y + 1), cost,
-                btm_ptr + stride, &new_cost)) {
-            fd2_pathfind_recursive_with_direction(x, (uint8)(y + 1),
-                new_cost, btm_ptr + stride);
-        }
-    }
-
-    /* up: dir=2, y != 0 */
-    frame->direction = FACING_UP;
-    if (y != 0) {
-        new_cost = 0;
-        if (fd2_pathfind_neighbor_step_with_tiebreak(x, (uint8)(y - 1), cost,
-                btm_ptr - stride, &new_cost)) {
-            fd2_pathfind_recursive_with_direction(x, (uint8)(y - 1),
-                new_cost, btm_ptr - stride);
-        }
-    }
-
-    /* Pop this level's frame (binary: SUB DI,8 reload + DEC [0x60077]). */
-    data_fd2_battle_pathfind_current_depth--;
-}
-
-/* ----------------------------------------------------------------
- * fd2_pathfind_neighbor_step_with_tiebreak @ 0x4E330 (1 caller: all four
- * directions of fd2_pathfind_recursive_with_direction @ 0x4E27C)
- *
- * Path-aware inner step: the direction-recording twin of
- * fd2_flood_fill_neighbor_step @ 0x4E16E. It visits one neighbour, looks up its
- * movement cost via the same two-level cost tables, and -- when the new residual
- * cost beats (or, in mode 1, ties-then-wins against) the existing marker --
- * records the branch direction into the tile's direction nibble and conditionally
- * commits the marker, signalling the caller to recurse.
- *
- * In FD2.LE this is a register-passing leaf with no stack frame: residual cost in
- * CL, the tile's marker pointer in EBX, the secondary cost-table base live in ESI
- * (inherited from the orchestrator through the whole recursion), and it signals
- * "improved, keep expanding" back to the caller via the carry flag (CLC = recurse,
- * STC = skip). The neighbour x/y ride in DL/DH and are not touched by this routine
- * itself -- they exist only so its two destination helpers
- * (fd2_pathfind_record_destination_xy / fd2_pathfind_check_destination_save_path)
- * can read them. This emit is Layer-2 equivalent: the carry result becomes the int
- * return (non-zero == binary CLC), the residual handed to the recursion (CL) is
- * returned through new_cost_out, the ESI base is read from
- * data_fd2_battle_pathfind_move_cost_table_ptr (the global the orchestrator writes ESI
- * into at entry), and x/y are passed explicitly so the helpers receive them.
- *
- *   x, y           : neighbour tile coordinates (DL/DH; pass-through to helpers).
- *   remaining_cost : residual movement budget at the source tile (CL).
- *   btm_attr_ptr   : pointer to the neighbour tile's marker byte (EBX); the 16-bit
- *                    attribute word lives at [-3..-2], the packed direction nibble
- *                    at [-2], and the flags byte at [-1] relative to it.
- *   new_cost_out   : on a non-zero return, receives the residual passed to the
- *                    neighbour (remaining_cost - tile_cost, forced to 0 for an 0x80
- *                    sink in modes 0/1).
- *
- * Mode (data_fd2_battle_pathfind_mode_flags @ 0x6017A, set by the orchestrator):
- *   0: standard           -- strictly-better commits; ties never win.
- *   1: standard + tiebreak -- on a tie, commit iff the new path's direction-change
- *                            weight (fd2_pathfind_count_unique_directions, a count
- *                            of direction transitions in the step stack, *4) beats
- *                            the weight already packed in the marker's [-2] byte.
- *   2: ignore-obstacles + dst-record -- skips the passability gate and records the
- *                            destination on every commit.
- *
- * On any commit the chosen direction code (count*4) is OR'd into the marker's [-2]
- * byte, preserving that byte's low 2 bits (the attribute's high 2 bits, which the
- * cost lookup still needs). In modes 0/1 the marker itself (and the recurse
- * signal) is then withheld for an 0x40 impassable tile -- but the direction byte
- * has already been written -- while an 0x80 sink tile is marked reachable with
- * residual 0 so the search stops expanding past it.
- *
- * NOTE: in every commit the value stored into the marker byte ([0]) is the residual
- * cost CL (== remaining_cost - tile_cost, or 0 for a sink), exactly like the flood
- * fill; the direction code is stored separately in [-2]. (The original plate
- * comment mislabelled the marker write as "direction"; corrected here.)
- * ---------------------------------------------------------------- */
-int fd2_pathfind_neighbor_step_with_tiebreak(uint8 x, uint8 y, uint8 remaining_cost,
-    uint8 *btm_attr_ptr, uint8 *new_cost_out)
-{
-    uint16 attr_word;       /* AX  : raw 16-bit attribute word at [btm_attr_ptr-3] */
-    uint8  cost_idx;        /* CH  : terrain class of the tile's attribute record */
-    uint8  tile_cost;       /* cost_table[cost_idx] (ESI base) */
-    uint8  new_cost;        /* CL  : remaining_cost - tile_cost */
-    uint8  dir_code;        /* AL  : direction weight from count_unique_directions */
-    uint8  flags;           /* AL  : flags byte at [btm_attr_ptr-1] */
-
-    /* the low 10 bits of the tile word are the tile id; its attribute record
-     * gives the terrain class, which indexes the movement cost row (ESI base). */
-    attr_word = *(uint16 *)(btm_attr_ptr - 3);
-    cost_idx = ((tile_attribute *)((uint32)data_fd2_battle_pathfind_tile_attribute_table_ptr
-        + (uint16)((attr_word & BATTLE_TILE_ID_MASK) << 2)))->terrain_class;
-    tile_cost = *(uint8 *)((uint32)data_fd2_battle_pathfind_move_cost_table_ptr
-        + (uint32)cost_idx);
-
-    /* tile too costly (binary SUB CL,cost -> carry / JC): skip, do not recurse. */
-    if (tile_cost > remaining_cost) {
-        return 0;
-    }
-    new_cost = (uint8)(remaining_cost - tile_cost);
-
-    /* improvement gate is SIGNED (CMP CL,[btm]; JL/JG). */
-    if ((int8)new_cost < (int8)*btm_attr_ptr) {
-        return 0;                                  /* existing strictly better */
-    }
-    if ((int8)new_cost > (int8)*btm_attr_ptr) {
-        dir_code = fd2_pathfind_count_unique_directions();
-    } else {
-        /* tie: only mode 1 attempts the direction-weight tiebreak. */
-        if (data_fd2_battle_pathfind_mode_flags != PATHFIND_MODE_PATH_TIEBREAK) {
-            return 0;
-        }
-        dir_code = fd2_pathfind_count_unique_directions();
-        /* commit only if the new weight strictly beats the one already packed
-         * into [-2] (its low 2 attr bits masked off): JBE -> skip. */
-        if (dir_code <= (uint8)(*(btm_attr_ptr - 2) & (BATTLE_TILE_PATH_WEIGHT_MASK >> 8))) {
-            return 0;
-        }
-    }
-
-    /* commit: pack the direction code into [-2], preserving its low 2 bits (the
-     * attribute's high 2 bits). */
-    *(btm_attr_ptr - 2) = (uint8)(dir_code | (*(btm_attr_ptr - 2) & (BATTLE_TILE_ID_MASK >> 8)));
-
-    if (data_fd2_battle_pathfind_mode_flags == PATHFIND_MODE_LOCATE) {
-        /* mode 2: write the residual marker, record the destination, recurse. */
-        *btm_attr_ptr = new_cost;
-        *new_cost_out = new_cost;
-        fd2_pathfind_record_destination_xy(x, y, btm_attr_ptr);
-        return 1;
-    }
-
-    /* modes 0/1: gate the marker write on passability. */
-    flags = *(btm_attr_ptr - 1);
-    if ((flags & BATTLE_TILE_FLAG_UNIT) != 0) {
-        return 0;                                  /* impassable: no marker, no recurse */
-    }
-    if ((flags & BATTLE_TILE_FLAG_UNIT_ADJACENT) != 0) {
-        new_cost = 0;                              /* sink: reachable but no expand */
-    }
-    *btm_attr_ptr = new_cost;
-    *new_cost_out = new_cost;
-    fd2_pathfind_check_destination_save_path(x, y);
-    return 1;
-}
-
-/* ----------------------------------------------------------------
- * fd2_pathfind_record_destination_xy @ 0x4E3B3 (1 caller: the mode-2 commit
- * branch of fd2_pathfind_neighbor_step_with_tiebreak @ 0x4E330)
- *
- * Mode-2 tile report: when an in-flight step commits on a tile whose flags byte
- * at [-1] has BATTLE_TILE_FLAG_UNIT (set before the search by
- * fd2_mark_opposing_unit_tiles on the tile of every unit of the other side, in
- * fd2_ai_seek_optimal_position), records the neighbour's (x, y) into the path
- * output buffer and sets best_path_length to 1. The 1 is not a step count: it
- * only makes the search result differ from PATHFIND_UNREACHABLE, which the
- * caller tests. A later report overwrites an earlier one. Reached only in mode 2
- * (PATHFIND_MODE_LOCATE), where the neighbour step skips the passability gate,
- * so a BATTLE_TILE_FLAG_UNIT tile is committed here rather than rejected.
- *
- * In FD2.LE this is a register-passing leaf with no stack frame: the neighbour
- * coordinates ride in DL/DH and the tile's marker pointer in EBX (it reads the
- * flags byte at [EBX-1]). This emit is Layer-2 equivalent: x/y are passed
- * explicitly (the caller already holds them) and btm_attr_ptr carries the EBX
- * marker pointer, so [btm_attr_ptr-1] is the same flags byte the binary tests.
- * The output buffer base is read from data_fd2_battle_pathfind_path_output_buffer_ptr
- * (the pointer the binary loads from 0x60073), and best_path_length is the byte
- * at 0x60078; both are the same globals the orchestrator set up for the search.
- *
- *   x, y         : neighbour tile coordinates (DL/DH in the binary) -> output.
- *   btm_attr_ptr : pointer to the neighbour tile's marker byte (EBX); the flags
- *                  byte tested here lives at [btm_attr_ptr-1].
- *
- * The binary loads the output-buffer pointer only inside the taken branch (after
- * the 0x40 test); this emit mirrors that by dereferencing the global inside the
- * if. void return.
- * ---------------------------------------------------------------- */
-void fd2_pathfind_record_destination_xy(uint8 x, uint8 y, uint8 *btm_attr_ptr)
-{
-    uint8 *out_buf;
-
-    if ((*(btm_attr_ptr - 1) & BATTLE_TILE_FLAG_UNIT) != 0) {
-        out_buf = (uint8 *)data_fd2_battle_pathfind_path_output_buffer_ptr;
-        out_buf[0] = x;
-        out_buf[1] = y;
-        data_fd2_battle_pathfind_best_path_length = 1;
-    }
-}
-
-/* ----------------------------------------------------------------
- * fd2_pathfind_check_destination_save_path @ 0x4E401 (2 callers: the
- * orchestrator fd2_pathfind_to_destination @ 0x4E1A6 for the initial
- * origin-equals-destination check, and the mode-0/1 commit branch of
- * fd2_pathfind_neighbor_step_with_tiebreak @ 0x4E330 on every step)
- *
- * Path-completion check: when the current tile (x, y) is the destination and the
- * search reached it at a depth that is no worse than the best path found so far,
- * record this depth as the new best and snapshot the current direction sequence
- * (one direction byte per recursion level, taken from the step stack) into the
- * path output buffer.
- *
- * In FD2.LE this is a register-passing leaf with no stack frame: the current
- * tile coordinates ride in DL/DH and everything else is read from the pathfind
- * globals; it has no CALL instructions and returns void. This emit passes x/y
- * explicitly (DL/DH; the caller already holds them) and is otherwise a direct
- * Layer-2 transcription -- same global reads/writes, same guard order, same loop.
- *
- *   x, y : current tile coordinates (DL/DH in the binary).
- *
- * The depth-vs-best test is unsigned (binary CMP AH,[best]; JA), and
- * best_path_length is overwritten with the current depth as soon as that test
- * passes -- before the depth-nonzero guard -- so a zero-depth arrival still
- * lowers the best to 0 (binary stores AH into [0x60078], then OR AH,AH / JZ).
- * The copy loop walks the step stack with an 8-byte stride, taking each frame's
- * direction byte at [+3] (the binary's MOV AL,[ESI+3] / STOSB / ADD ESI,8), and
- * runs current_depth times into successive output-buffer bytes. void return.
- * ---------------------------------------------------------------- */
-void fd2_pathfind_check_destination_save_path(uint8 x, uint8 y)
-{
-    uint8 *out_iter;
-    pathfind_step_frame *stack_iter;
-    uint8  remain;
-
-    if (x == data_fd2_battle_pathfind_dst_x
-        && y == data_fd2_battle_pathfind_dst_y
-        && data_fd2_battle_pathfind_current_depth
-               <= data_fd2_battle_pathfind_best_path_length) {
-        data_fd2_battle_pathfind_best_path_length =
-            data_fd2_battle_pathfind_current_depth;
-        if (data_fd2_battle_pathfind_current_depth != 0) {
-            stack_iter = (pathfind_step_frame *)data_fd2_battle_pathfind_step_stack;
-            out_iter = (uint8 *)data_fd2_battle_pathfind_path_output_buffer_ptr;
-            remain = data_fd2_battle_pathfind_current_depth;
-            do {
-                *out_iter = stack_iter->direction;
-                stack_iter += 1;
-                out_iter += 1;
-                remain--;
-            } while (remain != 0);
-        }
-    }
-}
-
-/* ----------------------------------------------------------------
- * fd2_pathfind_to_destination @ 0x4E1A6 (3 callers: the AI position seeker
- * fd2_ai_seek_optimal_position @ 0x14121, the AI tile-walker
- * fd2_ai_walk_to_target_tile @ 0x14B78 (three call sites), and the player
- * action menu fd2_player_action_menu_loop @ 0x18890)
- *
- * Top-level destination pathfinding driver: the path-aware sibling of
- * fd2_init_movement_range_floodfill @ 0x4E040. It seeds the same pathfind
- * state globals (0x60060..0x6017A) from the caller's arguments, additionally
- * recording the destination coords, the path output buffer, the neighbor-step
- * mode, a zeroed recursion depth, and a 0xFF best-path-length sentinel; marks
- * the origin tile with the full step budget; then runs the destination check
- * once for the origin-equals-destination short-circuit and kicks off the
- * direction-tracked recursive search. It returns the best (shortest) step
- * count found: 0xFF = unreachable, 0 = origin already is the destination,
- * else N steps.
- *
- * In FD2.LE this is a register-passing setup routine (PUSH EBP / PUSHAD frame,
- * no __CHK). It spills all ten __cdecl stack arguments into the pathfind state
- * globals, reads map_width / map_height out of the tile-map header, computes
- * the origin tile's marker pointer and stores the step budget there, then --
- * with DL=seed_x, DH=seed_y, CL=max_steps, EBX=origin marker pointer, EDI=step
- * stack base live in registers -- issues two no-argument CALLs:
- * fd2_pathfind_check_destination_save_path (initial origin==dst check; it reads
- * the position from DL/DH) and fd2_pathfind_recursive_with_direction (the
- * directional DFS, which reloads seed_x/seed_y/max_steps/origin_ptr from those
- * same registers). The secondary cost-table base is captured into
- * data_fd2_battle_pathfind_move_cost_table_ptr (the binary's ESI spill, the FIRST
- * store) so the recursion leaves read it back from there. This emit is Layer-2
- * equivalent: the global spills are the same writes (same order / widths), the
- * origin pointer / marker write are identical, and the two no-argument binary
- * CALLs become native C calls passing the register values explicitly --
- * check_destination_save_path(seed_x, seed_y) and
- * recursive_with_direction(seed_x, seed_y, max_steps, origin_ptr). The return
- * value is data_fd2_battle_pathfind_best_path_length zero-extended to 32 bits
- * (the binary's XOR EAX,EAX; MOV AL,[0x60078] at 0x4E273; every caller uses
- * the whole EAX, hence the uint32 return type); neither CALL's EAX result is used, so the
- * Ghidra EAX-tracking artifact does not apply here.
- *
- *   ct  : caller context / secondary cost-table base (the binary's ESI spill,
- *         stored 32-bit into data_fd2_battle_pathfind_move_cost_table_ptr, where the
- *         leaf step reads it back as the cost table indexed by the primary
- *         table's secondary index).
- *   sx  : origin tile X (source column); truncated to its low byte into seed_x.
- *   sy  : origin tile Y (source row); truncated to its low byte into seed_y.
- *   ms  : movement step budget; truncated to its low byte into max_steps and
- *         written into the origin tile's marker as the starting residual.
- *   db  : path output buffer base; stored 32-bit into
- *         data_fd2_battle_pathfind_path_output_buffer_ptr, where the path
- *         recorders write the landed (x, y) / direction sequence.
- *   f1  : destination tile X; truncated to its low byte into dst_x.
- *   f2  : destination tile Y; truncated to its low byte into dst_y.
- *   md  : neighbor-step mode flags (0 = standard, 1 = standard + diversity
- *         tiebreak, 2 = ignore-obstacles + dst-record); low byte into
- *         data_fd2_battle_pathfind_mode_flags.
- *   tm  : battle tile map base (4-byte-per-tile map); stored 32-bit and used as
- *         the base for origin-tile address math; map_width = tm[0],
- *         map_height = tm[2].
- *   af  : primary tile-attribute -> cost lookup table base; stored 32-bit into
- *         data_fd2_battle_pathfind_tile_attribute_table_ptr.
- *
- * Origin marker pointer = tm + ((uint16)(map_width * seed_y) + seed_x) * 4 + 7.
- * The map_width * seed_y product is formed 8-bit-by-8-bit into a 16-bit value
- * (binary MUL AH), matching the (uint16) cast here (both operands <= 255 so it
- * never actually wraps).
- * ---------------------------------------------------------------- */
-uint32 fd2_pathfind_to_destination(uint32 ct, uint32 sx, uint32 sy, uint32 ms,
-    uint32 db, uint32 f1, uint32 f2, uint32 md, uint32 tm, uint32 af)
-{
-    uint8 *origin_ptr;
+    uint32 row_pitch;
     uint32 tile_index;
+    uint8 *tile_mark;
 
-    /* Spill the ten arguments into the pathfind state globals. caller_context
-     * (the binary's ESI) is written first, then the seed block, output buffer,
-     * destination coords, mode, tile map, and primary cost table -- same order /
-     * widths as the binary's MOV stores at 0x4E1AD..0x4E207. */
-    data_fd2_battle_pathfind_move_cost_table_ptr = (const uint8 *)ct;
-    data_fd2_battle_pathfind_floodfill_seed_x = (uint8)sx;
-    data_fd2_battle_pathfind_floodfill_seed_y = (uint8)sy;
-    data_fd2_battle_pathfind_floodfill_max_steps = (uint8)ms;
-    data_fd2_battle_pathfind_path_output_buffer_ptr = (uint8 *)db;
-    data_fd2_battle_pathfind_dst_x = (uint8)f1;
-    data_fd2_battle_pathfind_dst_y = (uint8)f2;
-    data_fd2_battle_pathfind_mode_flags = (uint8)md;
-    data_fd2_battle_pathfind_battle_tile_map_ptr = (battle_tile_map *)tm;
-    data_fd2_battle_pathfind_map_width = (uint8)((battle_tile_map *)tm)->width;
-    data_fd2_battle_pathfind_map_height = (uint8)((battle_tile_map *)tm)->height;
-    data_fd2_battle_pathfind_tile_attribute_table_ptr = (tile_attribute *)af;
+    data_fd2_battle_pathfind_move_cost_table_ptr = (const uint8 *)move_cost_row;
+    data_fd2_battle_pathfind_floodfill_seed_x = (uint8)x;
+    data_fd2_battle_pathfind_floodfill_seed_y = (uint8)y;
+    data_fd2_battle_pathfind_floodfill_max_steps = (uint8)max_steps;
+    data_fd2_battle_pathfind_path_output_buffer_ptr = (uint8 *)path_out;
+    data_fd2_battle_pathfind_dst_x = (uint8)dest_x;
+    data_fd2_battle_pathfind_dst_y = (uint8)dest_y;
+    data_fd2_battle_pathfind_mode_flags = (uint8)mode;
+    data_fd2_battle_pathfind_battle_tile_map_ptr = (battle_tile_map *)tile_map;
+    data_fd2_battle_pathfind_map_width = (uint8)((battle_tile_map *)tile_map)->width;
+    data_fd2_battle_pathfind_map_height = (uint8)((battle_tile_map *)tile_map)->height;
+    data_fd2_battle_pathfind_tile_attribute_table_ptr = (tile_attribute *)tile_attributes;
 
-    /* Origin tile marker address inside the battle tile map (EBX in the
-     * binary): ((map_width * seed_y) + seed_x) * 4 + 7, added to the map base. */
+    row_pitch = (uint32)data_fd2_battle_pathfind_map_width * sizeof(battle_tile);
+
     tile_index = (uint32)(uint16)((uint16)data_fd2_battle_pathfind_map_width
             * (uint16)data_fd2_battle_pathfind_floodfill_seed_y)
         + (uint32)data_fd2_battle_pathfind_floodfill_seed_x;
-    origin_ptr = (uint8 *)data_fd2_battle_pathfind_battle_tile_map_ptr
+    tile_mark = (uint8 *)data_fd2_battle_pathfind_battle_tile_map_ptr
         + tile_index * sizeof(battle_tile)
         + offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark);
 
-    /* Seed the origin with the full step budget so the search can decrement. */
-    *origin_ptr = data_fd2_battle_pathfind_floodfill_max_steps;
-
-    /* Reset the search bookkeeping: depth 0, best-path-length sentinel 0xFF
-     * (so any first arrival wins). Binary: MOV [0x60077],0 / MOV [0x60078],0xFF. */
+    *tile_mark = data_fd2_battle_pathfind_floodfill_max_steps;
     data_fd2_battle_pathfind_current_depth = 0;
     data_fd2_battle_pathfind_best_path_length = PATHFIND_UNREACHABLE;
 
-    /* Short-circuit: if the origin already is the destination, record path
-     * length 0 (binary CALL 0x4E401 with DL=seed_x, DH=seed_y live). */
     fd2_pathfind_check_destination_save_path(
         data_fd2_battle_pathfind_floodfill_seed_x,
         data_fd2_battle_pathfind_floodfill_seed_y);
-
-    /* Run the directional DFS (binary CALL 0x4E27C with DL=seed_x, DH=seed_y,
-     * CL=max_steps, EBX=origin_ptr, EDI=step stack base live). */
     fd2_pathfind_recursive_with_direction(
+        (pathfind_step_frame *)data_fd2_battle_pathfind_step_stack,
         data_fd2_battle_pathfind_floodfill_seed_x,
         data_fd2_battle_pathfind_floodfill_seed_y,
         data_fd2_battle_pathfind_floodfill_max_steps,
-        origin_ptr);
+        tile_mark, row_pitch, (const uint8 *)move_cost_row);
 
     return data_fd2_battle_pathfind_best_path_length;
 }
+#else
+/* The body is longer than one #pragma aux section may be, so it is six
+ * sections run back to back: store the start, the goal and the map
+ * arguments, compute the row pitch and the start tile's mark address,
+ * load the registers and run the search, and return the result. The
+ * sections are given after the functions they call (below
+ * fd2_pathfind_check_destination_save_path). */
+extern void fd2_pathfind_to_destination_store_start(void);
+extern void fd2_pathfind_to_destination_store_goal(void);
+extern void fd2_pathfind_to_destination_store_map(void);
+extern void fd2_pathfind_to_destination_locate_start(void);
+extern void fd2_pathfind_to_destination_search(void);
+extern uint32 fd2_pathfind_to_destination_return_best(void);
+
+#pragma off (check_stack)
+uint32 fd2_pathfind_to_destination(uint32 move_cost_row, uint32 x, uint32 y,
+    uint32 max_steps, uint32 path_out, uint32 dest_x, uint32 dest_y,
+    uint32 mode, uint32 tile_map, uint32 tile_attributes)
+{
+    fd2_pathfind_to_destination_store_start();
+    fd2_pathfind_to_destination_store_goal();
+    fd2_pathfind_to_destination_store_map();
+    fd2_pathfind_to_destination_locate_start();
+    fd2_pathfind_to_destination_search();
+    return fd2_pathfind_to_destination_return_best();
+}
+#pragma on (check_stack)
+#endif
+
+/* ----------------------------------------------------------------
+ * fd2_pathfind_recursive_with_direction @ 0x4E27C
+ *
+ * One level of the path search (see fd2_pathfind_to_destination): from
+ * the tile at (x, y), reached with remaining_steps steps left, tries the
+ * four neighbours in the order right, left, down, up. A neighbour off the
+ * map is skipped (right and down compare the incremented coordinate,
+ * unsigned, with data_fd2_battle_pathfind_map_width / _map_height at
+ * 0x4E293 and 0x4E2E1; left and up require a coordinate other than 0).
+ * For the others fd2_pathfind_neighbor_step_with_tiebreak decides whether
+ * the search enters the neighbour; when it does, the function calls
+ * itself for the neighbour with the steps left there. Every direction
+ * starts again from this tile's own coordinates, steps and mark address.
+ *
+ * The original keeps those values in a pathfind_step_frame it pushes on
+ * data_fd2_battle_pathfind_step_stack on entry (0x4E27C-0x4E288: x, y,
+ * remaining steps, the direction code FACING_RIGHT, mark address; ADD
+ * EDI,8, the size of one frame) and adds 1 to
+ * data_fd2_battle_pathfind_current_depth, so the frames of the current
+ * path are the first current_depth frames of the buffer. Before each of
+ * the other directions it reloads the values from the frame and writes
+ * that direction's code (FACING_LEFT, FACING_DOWN, FACING_UP) into the
+ * frame, before the map edge check (0x4E2B7, 0x4E2DC, 0x4E304): the
+ * direction codes of the frames are the path that
+ * fd2_pathfind_count_unique_directions and
+ * fd2_pathfind_check_destination_save_path read. On exit it pops the
+ * frame with a 16-bit SUB DI,8 (0x4E31B), which equals EDI - 8 as long as
+ * no frame of the buffer straddles a 64 KB address boundary, reloads DX,
+ * CX and EBX from it (0x4E31F-0x4E326; no caller uses them) and subtracts
+ * 1 from current_depth. The frame keeps FACING_UP. Both the depth and the
+ * frame cursor wrap without a check: 32 levels fill the 256-byte buffer.
+ *
+ * Hand-written assembly in the original (no __CHK stack probe and no
+ * stack frame). Its interface is registers only: EDI = next free frame,
+ * DL / DH = x / y, CL = remaining steps (CH is overwritten on entry),
+ * EBX = address of this tile's battle_tile.range_mark, EBP = bytes from
+ * one map row to the next, ESI = cost row, handed on untouched to
+ * fd2_pathfind_neighbor_step_with_tiebreak; the result of that function
+ * comes back in the carry flag and CL. On return EDI, DX, CL and EBX hold
+ * their entry values, CH holds FACING_UP. In the default build (#pragma
+ * aux inline assembly, see fd2_pathfind_to_destination) the function reads
+ * these registers and ignores its stack arguments, and only the assembly
+ * versions call it. In the portable C version, compiled only with
+ * FD2_PORTABLE_C, the registers are the arguments.
+ *
+ * Args (portable C version):
+ *   frame           -- next free frame of the step stack
+ *   x, y            -- this tile
+ *   remaining_steps -- steps left on this tile
+ *   tile_mark       -- address of this tile's battle_tile.range_mark
+ *   row_pitch       -- bytes from one map row to the next
+ *   move_cost_row   -- the job's movement cost per terrain class
+ * ---------------------------------------------------------------- */
+#ifdef FD2_PORTABLE_C
+void fd2_pathfind_recursive_with_direction(pathfind_step_frame *frame,
+    uint8 x, uint8 y, uint8 remaining_steps, uint8 *tile_mark,
+    uint32 row_pitch, const uint8 *move_cost_row)
+{
+    uint8 steps_after;
+
+    frame->x = x;
+    frame->y = y;
+    frame->remaining_steps = remaining_steps;
+    frame->direction = FACING_RIGHT;
+    frame->tile_mark_ptr = tile_mark;
+    data_fd2_battle_pathfind_current_depth++;
+
+    if ((uint8)(x + 1) < data_fd2_battle_pathfind_map_width) {
+        if (fd2_pathfind_neighbor_step_with_tiebreak((uint8)(x + 1), y,
+                remaining_steps, tile_mark + sizeof(battle_tile),
+                move_cost_row, &steps_after)) {
+            fd2_pathfind_recursive_with_direction(frame + 1, (uint8)(x + 1),
+                y, steps_after, tile_mark + sizeof(battle_tile), row_pitch,
+                move_cost_row);
+        }
+    }
+
+    frame->direction = FACING_LEFT;
+    if (x != 0) {
+        if (fd2_pathfind_neighbor_step_with_tiebreak((uint8)(x - 1), y,
+                remaining_steps, tile_mark - sizeof(battle_tile),
+                move_cost_row, &steps_after)) {
+            fd2_pathfind_recursive_with_direction(frame + 1, (uint8)(x - 1),
+                y, steps_after, tile_mark - sizeof(battle_tile), row_pitch,
+                move_cost_row);
+        }
+    }
+
+    frame->direction = FACING_DOWN;
+    if ((uint8)(y + 1) < data_fd2_battle_pathfind_map_height) {
+        if (fd2_pathfind_neighbor_step_with_tiebreak(x, (uint8)(y + 1),
+                remaining_steps, tile_mark + row_pitch, move_cost_row,
+                &steps_after)) {
+            fd2_pathfind_recursive_with_direction(frame + 1, x,
+                (uint8)(y + 1), steps_after, tile_mark + row_pitch, row_pitch,
+                move_cost_row);
+        }
+    }
+
+    frame->direction = FACING_UP;
+    if (y != 0) {
+        if (fd2_pathfind_neighbor_step_with_tiebreak(x, (uint8)(y - 1),
+                remaining_steps, tile_mark - row_pitch, move_cost_row,
+                &steps_after)) {
+            fd2_pathfind_recursive_with_direction(frame + 1, x,
+                (uint8)(y - 1), steps_after, tile_mark - row_pitch, row_pitch,
+                move_cost_row);
+        }
+    }
+
+    data_fd2_battle_pathfind_current_depth--;
+}
+#else
+/* Four sections run back to back, one per direction: push the frame and
+ * try right, then left, down, and up with the pop of the frame. As a
+ * whole they change only EAX and ECX. The sections are given after the
+ * functions they call (below fd2_pathfind_check_destination_save_path). */
+extern void fd2_pathfind_recursive_with_direction_right(void);
+extern void fd2_pathfind_recursive_with_direction_left(void);
+extern void fd2_pathfind_recursive_with_direction_down(void);
+extern void fd2_pathfind_recursive_with_direction_up(void);
+
+#pragma off (check_stack)
+void fd2_pathfind_recursive_with_direction(pathfind_step_frame *frame,
+    uint8 x, uint8 y, uint8 remaining_steps, uint8 *tile_mark,
+    uint32 row_pitch, const uint8 *move_cost_row)
+{
+    fd2_pathfind_recursive_with_direction_right();
+    fd2_pathfind_recursive_with_direction_left();
+    fd2_pathfind_recursive_with_direction_down();
+    fd2_pathfind_recursive_with_direction_up();
+}
+#pragma on (check_stack)
+#endif
+
+/* ----------------------------------------------------------------
+ * fd2_pathfind_neighbor_step_with_tiebreak @ 0x4E330
+ *
+ * Decides whether the path search enters one neighbour tile, and marks it
+ * when it does. The tile id (battle_tile.tile_word & BATTLE_TILE_ID_MASK)
+ * selects the tile_attribute record in
+ * data_fd2_battle_pathfind_tile_attribute_table_ptr; its terrain_class
+ * indexes the cost row. The tile is refused when the cost is larger than
+ * the steps left (unsigned; SUB / JC at 0x4E34A-0x4E34D) or when the
+ * steps left after paying it are smaller than the tile's present
+ * range_mark, compared as signed bytes (CMP / JL at 0x4E355-0x4E357), so
+ * BATTLE_TILE_NOT_IN_RANGE (-1) loses to any count from 0 to 0x7F. With
+ * more steps left the tile is taken; with as many, only in
+ * PATHFIND_MODE_PATH_TIEBREAK and only when the direction-run weight of
+ * the current path (fd2_pathfind_count_unique_directions) is larger,
+ * unsigned, than the weight kept in the tile word
+ * (BATTLE_TILE_PATH_WEIGHT_MASK; JBE at 0x4E371).
+ *
+ * A taken tile gets the new weight in its tile word, the tile id bits
+ * kept (0x4E37A-0x4E382). In PATHFIND_MODE_LOCATE the steps left are then
+ * written to range_mark and fd2_pathfind_record_destination_xy reports a
+ * tile flagged BATTLE_TILE_FLAG_UNIT. In the other modes a tile flagged
+ * BATTLE_TILE_FLAG_UNIT (a marked unit stands on it) is refused after all,
+ * keeping the weight just written; on a tile flagged
+ * BATTLE_TILE_FLAG_UNIT_ADJACENT (next to a marked unit) the steps left
+ * become 0, so the move ends there; the steps left are written to
+ * range_mark and fd2_pathfind_check_destination_save_path compares the
+ * tile with the destination.
+ *
+ * Hand-written assembly in the original (no __CHK stack probe and no
+ * stack frame). Its interface is registers only: CL = steps left on the
+ * tile the search comes from, EBX = address of the neighbour's
+ * battle_tile.range_mark (the tile word is at EBX - 3, its high byte at
+ * EBX - 2 and the flags at EBX - 1), ESI = cost row, DL / DH = the
+ * neighbour's x / y, which it only leaves for the two reporting callees.
+ * It returns with the carry flag clear and CL = the steps left on the
+ * neighbour when the tile was entered, and with the carry flag set when
+ * it was not (CL then holds no result). EAX and CH are changed, EBX and
+ * DX are not. Two of the refusals (0x4E34D, 0x4E39C) jump to the STC / RET
+ * at the end of fd2_flood_fill_neighbor_step (0x4E1A4) instead of its own
+ * STC / RET at 0x4E3B1. In the default build (#pragma aux inline
+ * assembly, see fd2_pathfind_to_destination) the function reads these
+ * registers and ignores its stack arguments, and only
+ * fd2_pathfind_recursive_with_direction calls it. In the portable C
+ * version, compiled only with FD2_PORTABLE_C, the registers are the
+ * arguments, the carry flag is the return value and CL comes back through
+ * steps_after.
+ *
+ * Args (portable C version):
+ *   x, y            -- the neighbour tile
+ *   remaining_steps -- steps left on the tile the search comes from
+ *   tile_mark       -- address of the neighbour's battle_tile.range_mark
+ *   move_cost_row   -- the job's movement cost per terrain class
+ *   steps_after     -- set to the steps left on the neighbour when the
+ *                      tile is entered
+ * Returns (portable C version): non-zero when the tile was entered and
+ * marked, 0 when it was not.
+ * ---------------------------------------------------------------- */
+#ifdef FD2_PORTABLE_C
+int fd2_pathfind_neighbor_step_with_tiebreak(uint8 x, uint8 y,
+    uint8 remaining_steps, uint8 *tile_mark, const uint8 *move_cost_row,
+    uint8 *steps_after)
+{
+    battle_tile *tile;
+    tile_attribute *attr;
+    uint8 cost;
+    uint8 steps;
+    uint8 weight;
+    uint8 *weight_byte;
+
+    tile = (battle_tile *)(tile_mark - offsetof(battle_tile, range_mark));
+    /* The weight is kept in the high byte of tile_word (0x4E369-0x4E382). */
+    weight_byte = (uint8 *)tile + offsetof(battle_tile, tile_word) + 1;
+    /* 0x4E339: the record offset is formed in 16 bits (SHL AX,2). */
+    attr = (tile_attribute *)((uint8 *)data_fd2_battle_pathfind_tile_attribute_table_ptr
+        + (uint16)((tile->tile_word & BATTLE_TILE_ID_MASK) * sizeof(tile_attribute)));
+    cost = move_cost_row[attr->terrain_class];
+
+    if (cost > remaining_steps) {
+        return 0;
+    }
+    steps = (uint8)(remaining_steps - cost);
+    if ((int8)steps < (int8)tile->range_mark) {
+        return 0;
+    }
+    if ((int8)steps > (int8)tile->range_mark) {
+        weight = fd2_pathfind_count_unique_directions();
+    } else {
+        if (data_fd2_battle_pathfind_mode_flags != PATHFIND_MODE_PATH_TIEBREAK) {
+            return 0;
+        }
+        weight = fd2_pathfind_count_unique_directions();
+        if (weight <= (uint8)(*weight_byte & (BATTLE_TILE_PATH_WEIGHT_MASK >> 8))) {
+            return 0;
+        }
+    }
+    *weight_byte = (uint8)(weight | (*weight_byte & (BATTLE_TILE_ID_MASK >> 8)));
+
+    if (data_fd2_battle_pathfind_mode_flags == PATHFIND_MODE_LOCATE) {
+        tile->range_mark = steps;
+        fd2_pathfind_record_destination_xy(x, y, tile_mark);
+        *steps_after = steps;
+        return 1;
+    }
+    if (tile->flags & BATTLE_TILE_FLAG_UNIT) {
+        return 0;
+    }
+    if (tile->flags & BATTLE_TILE_FLAG_UNIT_ADJACENT) {
+        steps = 0;
+    }
+    tile->range_mark = steps;
+    fd2_pathfind_check_destination_save_path(x, y);
+    *steps_after = steps;
+    return 1;
+}
+#else
+/* Three sections run back to back: look up the cost and pay it, compare
+ * with the mark and the weight and write the weight, then the
+ * mode-dependent commit. As a whole they change only EAX and ECX. The
+ * sections are given after the functions they call (below
+ * fd2_pathfind_check_destination_save_path). */
+extern void fd2_pathfind_neighbor_step_with_tiebreak_cost(void);
+extern void fd2_pathfind_neighbor_step_with_tiebreak_weight(void);
+extern int fd2_pathfind_neighbor_step_with_tiebreak_commit(void);
+
+#pragma off (check_stack)
+int fd2_pathfind_neighbor_step_with_tiebreak(uint8 x, uint8 y,
+    uint8 remaining_steps, uint8 *tile_mark, const uint8 *move_cost_row,
+    uint8 *steps_after)
+{
+    fd2_pathfind_neighbor_step_with_tiebreak_cost();
+    fd2_pathfind_neighbor_step_with_tiebreak_weight();
+    return fd2_pathfind_neighbor_step_with_tiebreak_commit();
+}
+#pragma on (check_stack)
+#endif
+
+/* ----------------------------------------------------------------
+ * fd2_pathfind_record_destination_xy @ 0x4E3B3
+ *
+ * The PATHFIND_MODE_LOCATE report of the path search (see
+ * fd2_pathfind_to_destination): when the tile the search just entered is
+ * flagged BATTLE_TILE_FLAG_UNIT (a marked unit stands on it), writes its
+ * x, y to data_fd2_battle_pathfind_path_output_buffer_ptr[0], [1] and
+ * sets data_fd2_battle_pathfind_best_path_length to 1. The 1 is not a
+ * step count: it only makes the search result differ from
+ * PATHFIND_UNREACHABLE. A later report overwrites an earlier one.
+ *
+ * Hand-written assembly in the original (no __CHK stack probe and no
+ * stack frame). Its interface is registers only: DL / DH = x / y,
+ * EBX = address of the tile's battle_tile.range_mark (the flags are at
+ * EBX - 1). It changes AL and keeps EDI (PUSH / POP around the writes).
+ * In the default build (#pragma aux inline assembly, see
+ * fd2_pathfind_to_destination) the function reads these registers and
+ * ignores its stack arguments, and only
+ * fd2_pathfind_neighbor_step_with_tiebreak calls it. In the portable C
+ * version, compiled only with FD2_PORTABLE_C, the registers are the
+ * arguments.
+ *
+ * Args (portable C version):
+ *   x, y      -- the tile the search just entered
+ *   tile_mark -- address of its battle_tile.range_mark
+ * ---------------------------------------------------------------- */
+#ifdef FD2_PORTABLE_C
+void fd2_pathfind_record_destination_xy(uint8 x, uint8 y, uint8 *tile_mark)
+{
+    battle_tile *tile;
+
+    tile = (battle_tile *)(tile_mark - offsetof(battle_tile, range_mark));
+    if (tile->flags & BATTLE_TILE_FLAG_UNIT) {
+        data_fd2_battle_pathfind_path_output_buffer_ptr[0] = x;
+        data_fd2_battle_pathfind_path_output_buffer_ptr[1] = y;
+        data_fd2_battle_pathfind_best_path_length = 1;
+    }
+}
+#else
+extern void fd2_pathfind_record_destination_xy_body(void);
+#pragma aux fd2_pathfind_record_destination_xy_body = \
+    "mov al,[ebx-1]" \
+    "test al,40h" \
+    "jz P1" \
+    "push edi" \
+    "mov edi,data_fd2_battle_pathfind_path_output_buffer_ptr" \
+    "mov [edi],dl" \
+    "mov [edi+1],dh" \
+    "mov byte ptr data_fd2_battle_pathfind_best_path_length,1" \
+    "pop edi" \
+    "P1:" \
+    modify [eax];
+
+#pragma off (check_stack)
+void fd2_pathfind_record_destination_xy(uint8 x, uint8 y, uint8 *tile_mark)
+{
+    fd2_pathfind_record_destination_xy_body();
+}
+#pragma on (check_stack)
+#endif
+
+/* ----------------------------------------------------------------
+ * fd2_pathfind_count_unique_directions @ 0x4E3CF
+ *
+ * Returns the direction-run weight of the current path: the number of
+ * runs of equal direction codes among the first
+ * data_fd2_battle_pathfind_current_depth frames of
+ * data_fd2_battle_pathfind_step_stack (a frame whose direction differs
+ * from the one before starts a run; PATHFIND_DIRECTION_NONE before the
+ * first frame makes it start one), shifted left by 2 in 8 bits so it fits
+ * the BATTLE_TILE_PATH_WEIGHT_MASK bits of the tile word's high byte.
+ * fd2_pathfind_neighbor_step_with_tiebreak compares it with a tile's kept
+ * weight and stores it.
+ *
+ * The loop tests at its end with an 8-bit counter (DEC AH / JNZ at
+ * 0x4E3F2): a depth of 0 counts 256 frames. The only caller runs after
+ * fd2_pathfind_recursive_with_direction has raised the depth to at least
+ * 1. The count is 8 bits and the shift drops its top two bits.
+ *
+ * Hand-written assembly in the original (no __CHK stack probe and no
+ * stack frame): 16-bit PUSH BX / PUSH AX save BX and AX, ESI is saved,
+ * and AL is set after POP AX, so on return only AL has changed (the
+ * caller keeps CL, EBX and DX across the call). In the default build
+ * (#pragma aux inline assembly, see fd2_pathfind_to_destination) only
+ * fd2_pathfind_neighbor_step_with_tiebreak calls it.
+ *
+ * Returns: the run count << 2, in 8 bits.
+ * ---------------------------------------------------------------- */
+#ifdef FD2_PORTABLE_C
+uint8 fd2_pathfind_count_unique_directions(void)
+{
+    pathfind_step_frame *frame;
+    uint8 frames_left;
+    uint8 run_count;
+    uint8 prev_direction;
+
+    frame = (pathfind_step_frame *)data_fd2_battle_pathfind_step_stack;
+    run_count = 0;
+    prev_direction = PATHFIND_DIRECTION_NONE;
+    frames_left = data_fd2_battle_pathfind_current_depth;
+    do {
+        if (frame->direction != prev_direction) {
+            run_count++;
+            prev_direction = frame->direction;
+        }
+        frame += 1;
+        frames_left--;
+    } while (frames_left != 0);
+    return (uint8)(run_count << 2);
+}
+#else
+extern uint8 fd2_pathfind_count_unique_directions_body(void);
+#pragma aux fd2_pathfind_count_unique_directions_body = \
+    "push bx" \
+    "push esi" \
+    "push ax" \
+    "mov ah,data_fd2_battle_pathfind_current_depth" \
+    "lea esi,dword ptr data_fd2_battle_pathfind_step_stack" \
+    "xor bl,bl" \
+    "mov bh,0ffh" \
+    "K1: mov al,[esi+3]" \
+    "cmp al,bh" \
+    "jz K2" \
+    "inc bl" \
+    "mov bh,al" \
+    "K2: add esi,8" \
+    "dec ah" \
+    "jnz K1" \
+    "pop ax" \
+    "pop esi" \
+    "mov al,bl" \
+    "shl al,2" \
+    "pop bx" \
+    value [al] \
+    modify [eax];
+
+#pragma off (check_stack)
+uint8 fd2_pathfind_count_unique_directions(void)
+{
+    return fd2_pathfind_count_unique_directions_body();
+}
+#pragma on (check_stack)
+#endif
+
+/* ----------------------------------------------------------------
+ * fd2_pathfind_check_destination_save_path @ 0x4E401
+ *
+ * Compares the tile (x, y) the path search just entered with the
+ * destination (data_fd2_battle_pathfind_dst_x / _dst_y). On the
+ * destination, when data_fd2_battle_pathfind_current_depth is not larger
+ * (unsigned; JA at 0x4E41D) than data_fd2_battle_pathfind_best_path_length,
+ * the depth becomes the new best and the direction codes of the first
+ * depth frames of data_fd2_battle_pathfind_step_stack are copied to
+ * data_fd2_battle_pathfind_path_output_buffer_ptr, one byte per step. A
+ * later path of the same length replaces an earlier one.
+ *
+ * The best is stored before the depth is tested for 0 (0x4E41F-0x4E427),
+ * and only a depth other than 0 copies: the call of
+ * fd2_pathfind_to_destination for the start tile (depth 0) can only set
+ * the best to 0. The copy loop tests at its end with an 8-bit counter
+ * (DEC AH / JNZ at 0x4E43E).
+ *
+ * Hand-written assembly in the original (no __CHK stack probe and no
+ * stack frame): DL / DH = x / y, ESI and EDI saved around a STOSB copy
+ * loop counted down in AH. It changes EAX. In the default build (#pragma
+ * aux inline assembly, see fd2_pathfind_to_destination) the function
+ * reads DL / DH and ignores its stack arguments, and only
+ * fd2_pathfind_to_destination and fd2_pathfind_neighbor_step_with_tiebreak
+ * call it. In the portable C version, compiled only with FD2_PORTABLE_C,
+ * the registers are the arguments.
+ *
+ * Args (portable C version):
+ *   x, y -- the tile the search just entered
+ * ---------------------------------------------------------------- */
+#ifdef FD2_PORTABLE_C
+void fd2_pathfind_check_destination_save_path(uint8 x, uint8 y)
+{
+    pathfind_step_frame *frame;
+    uint8 *path_out;
+    uint8 steps_left;
+
+    if (x != data_fd2_battle_pathfind_dst_x
+        || y != data_fd2_battle_pathfind_dst_y
+        || data_fd2_battle_pathfind_current_depth
+               > data_fd2_battle_pathfind_best_path_length) {
+        return;
+    }
+    data_fd2_battle_pathfind_best_path_length =
+        data_fd2_battle_pathfind_current_depth;
+    if (data_fd2_battle_pathfind_current_depth == 0) {
+        return;
+    }
+    frame = (pathfind_step_frame *)data_fd2_battle_pathfind_step_stack;
+    path_out = data_fd2_battle_pathfind_path_output_buffer_ptr;
+    steps_left = data_fd2_battle_pathfind_current_depth;
+    do {
+        *path_out = frame->direction;
+        path_out += 1;
+        frame += 1;
+        steps_left--;
+    } while (steps_left != 0);
+}
+#else
+extern void fd2_pathfind_check_destination_save_path_body(void);
+#pragma aux fd2_pathfind_check_destination_save_path_body = \
+    "cmp dl,data_fd2_battle_pathfind_dst_x" \
+    "jnz H2" \
+    "cmp dh,data_fd2_battle_pathfind_dst_y" \
+    "jnz H2" \
+    "mov ah,data_fd2_battle_pathfind_current_depth" \
+    "cmp ah,data_fd2_battle_pathfind_best_path_length" \
+    "ja H2" \
+    "mov data_fd2_battle_pathfind_best_path_length,ah" \
+    "or ah,ah" \
+    "jz H2" \
+    "push esi" \
+    "push edi" \
+    "lea esi,dword ptr data_fd2_battle_pathfind_step_stack" \
+    "mov edi,data_fd2_battle_pathfind_path_output_buffer_ptr" \
+    "H1: mov al,[esi+3]" \
+    "stosb" \
+    "add esi,8" \
+    "dec ah" \
+    "jnz H1" \
+    "pop edi" \
+    "pop esi" \
+    "H2:" \
+    modify [eax];
+
+#pragma off (check_stack)
+void fd2_pathfind_check_destination_save_path(uint8 x, uint8 y)
+{
+    fd2_pathfind_check_destination_save_path_body();
+}
+#pragma on (check_stack)
+
+#pragma aux fd2_pathfind_to_destination_store_start = \
+    "push ebp" \
+    "mov ebp,esp" \
+    "pushad" \
+    "mov esi,[ebp+8]" \
+    "mov data_fd2_battle_pathfind_move_cost_table_ptr,esi" \
+    "mov eax,[ebp+0ch]" \
+    "mov data_fd2_battle_pathfind_floodfill_seed_x,al" \
+    "mov eax,[ebp+10h]" \
+    "mov data_fd2_battle_pathfind_floodfill_seed_y,al" \
+    "mov eax,[ebp+14h]" \
+    "mov data_fd2_battle_pathfind_floodfill_max_steps,al" \
+    modify [eax];
+
+#pragma aux fd2_pathfind_to_destination_store_goal = \
+    "mov eax,[ebp+18h]" \
+    "mov data_fd2_battle_pathfind_path_output_buffer_ptr,eax" \
+    "mov eax,[ebp+1ch]" \
+    "mov data_fd2_battle_pathfind_dst_x,al" \
+    "mov eax,[ebp+20h]" \
+    "mov data_fd2_battle_pathfind_dst_y,al" \
+    "mov eax,[ebp+24h]" \
+    "mov data_fd2_battle_pathfind_mode_flags,al" \
+    modify [eax];
+
+#pragma aux fd2_pathfind_to_destination_store_map = \
+    "mov eax,[ebp+28h]" \
+    "mov data_fd2_battle_pathfind_battle_tile_map_ptr,eax" \
+    "mov bl,[eax]" \
+    "mov data_fd2_battle_pathfind_map_width,bl" \
+    "mov bl,[eax+2]" \
+    "mov data_fd2_battle_pathfind_map_height,bl" \
+    "mov eax,[ebp+2ch]" \
+    "mov data_fd2_battle_pathfind_tile_attribute_table_ptr,eax" \
+    modify [eax];
+
+#pragma aux fd2_pathfind_to_destination_locate_start = \
+    "xor eax,eax" \
+    "xor ebp,ebp" \
+    "mov al,data_fd2_battle_pathfind_map_width" \
+    "xor ah,ah" \
+    "shl eax,2" \
+    "mov ebp,eax" \
+    "mov al,data_fd2_battle_pathfind_map_width" \
+    "mov ah,data_fd2_battle_pathfind_floodfill_seed_y" \
+    "mul ah" \
+    "mov ebx,eax" \
+    "xor ah,ah" \
+    "mov al,data_fd2_battle_pathfind_floodfill_seed_x" \
+    "add ebx,eax" \
+    "shl ebx,2" \
+    "add ebx,7" \
+    "add ebx,data_fd2_battle_pathfind_battle_tile_map_ptr" \
+    modify [eax];
+
+#pragma aux fd2_pathfind_to_destination_search = \
+    "mov dl,data_fd2_battle_pathfind_floodfill_seed_x" \
+    "mov dh,data_fd2_battle_pathfind_floodfill_seed_y" \
+    "mov cl,data_fd2_battle_pathfind_floodfill_max_steps" \
+    "lea edi,dword ptr data_fd2_battle_pathfind_step_stack" \
+    "mov [ebx],cl" \
+    "mov byte ptr data_fd2_battle_pathfind_current_depth,0" \
+    "mov byte ptr data_fd2_battle_pathfind_best_path_length,0ffh" \
+    "call fd2_pathfind_check_destination_save_path" \
+    "call fd2_pathfind_recursive_with_direction" \
+    modify [eax];
+
+#pragma aux fd2_pathfind_to_destination_return_best = \
+    "popad" \
+    "xor eax,eax" \
+    "mov al,data_fd2_battle_pathfind_best_path_length" \
+    "pop ebp" \
+    value [eax] \
+    modify [eax];
+
+#pragma aux fd2_pathfind_recursive_with_direction_right = \
+    "mov ch,3" \
+    "mov [edi],dx" \
+    "mov [edi+2],cx" \
+    "mov [edi+4],ebx" \
+    "add edi,8" \
+    "inc byte ptr data_fd2_battle_pathfind_current_depth" \
+    "inc dl" \
+    "cmp dl,data_fd2_battle_pathfind_map_width" \
+    "db 73h,0fh" /* JNC L0 */ \
+    "add ebx,4" \
+    "call fd2_pathfind_neighbor_step_with_tiebreak" \
+    "db 72h,05h" /* JC L0 */ \
+    "call fd2_pathfind_recursive_with_direction" \
+    modify [eax ecx];
+
+#pragma aux fd2_pathfind_recursive_with_direction_left = \
+    "L0: mov ebx,[edi-4]" \
+    "mov cx,[edi-6]" \
+    "mov dx,[edi-8]" \
+    "mov ch,1" \
+    "mov [edi-5],ch" \
+    "or dl,dl" \
+    "db 74h,11h" /* JZ D0 */ \
+    "dec dl" \
+    "sub ebx,4" \
+    "call fd2_pathfind_neighbor_step_with_tiebreak" \
+    "db 72h,05h" /* JC D0 */ \
+    "call fd2_pathfind_recursive_with_direction" \
+    modify [eax ecx];
+
+#pragma aux fd2_pathfind_recursive_with_direction_down = \
+    "D0: mov ebx,[edi-4]" \
+    "mov cx,[edi-6]" \
+    "mov dx,[edi-8]" \
+    "xor ch,ch" \
+    "mov [edi-5],ch" \
+    "inc dh" \
+    "cmp dh,data_fd2_battle_pathfind_map_height" \
+    "db 73h,0eh" /* JNC U0 */ \
+    "add ebx,ebp" \
+    "call fd2_pathfind_neighbor_step_with_tiebreak" \
+    "db 72h,05h" /* JC U0 */ \
+    "call fd2_pathfind_recursive_with_direction" \
+    modify [eax ecx];
+
+#pragma aux fd2_pathfind_recursive_with_direction_up = \
+    "U0: mov ebx,[edi-4]" \
+    "mov cx,[edi-6]" \
+    "mov dx,[edi-8]" \
+    "mov ch,2" \
+    "mov [edi-5],ch" \
+    "or dh,dh" \
+    "jz U1" \
+    "dec dh" \
+    "sub ebx,ebp" \
+    "call fd2_pathfind_neighbor_step_with_tiebreak" \
+    "jc U1" \
+    "call fd2_pathfind_recursive_with_direction" \
+    "U1: sub di,8" \
+    "mov dx,[edi]" \
+    "mov cx,[edi+2]" \
+    "mov ebx,[edi+4]" \
+    "dec byte ptr data_fd2_battle_pathfind_current_depth" \
+    modify [eax ecx];
+
+#pragma aux fd2_pathfind_neighbor_step_with_tiebreak_cost = \
+    "xor eax,eax" \
+    "mov ax,[ebx-3]" \
+    "and ah,3" \
+    "shl ax,2" \
+    "add eax,data_fd2_battle_pathfind_tile_attribute_table_ptr" \
+    "inc eax" \
+    "mov ch,[eax]" \
+    "xor eax,eax" \
+    "mov al,ch" \
+    "sub cl,[esi+eax]" \
+    "db 0fh,82h,51h,0feh,0ffh,0ffh" /* JC fd2_flood_fill_neighbor_step+36h */ \
+    modify [eax ecx];
+
+#pragma aux fd2_pathfind_neighbor_step_with_tiebreak_weight = \
+    "mov al,[ebx]" \
+    "cmp cl,al" \
+    "db 7ch,58h" /* JL M3 */ \
+    "jg W1" \
+    "cmp byte ptr data_fd2_battle_pathfind_mode_flags,1" \
+    "db 75h,4dh" /* JNZ M3 */ \
+    "call fd2_pathfind_count_unique_directions" \
+    "mov ah,[ebx-2]" \
+    "and ah,0fch" \
+    "cmp al,ah" \
+    "db 76h,3eh" /* JBE M3 */ \
+    "db 0ebh,05h" /* JMP W2 */ \
+    "W1: call fd2_pathfind_count_unique_directions" \
+    "W2: mov ah,[ebx-2]" \
+    "and ah,3" \
+    "or al,ah" \
+    "mov [ebx-2],al" \
+    modify [eax ecx];
+
+#pragma aux fd2_pathfind_neighbor_step_with_tiebreak_commit = \
+    "cmp byte ptr data_fd2_battle_pathfind_mode_flags,2" \
+    "jnz M1" \
+    "mov [ebx],cl" \
+    "call fd2_pathfind_record_destination_xy" \
+    "clc" \
+    "ret" \
+    "M1: mov al,[ebx-1]" \
+    "test al,40h" \
+    "db 0fh,85h,02h,0feh,0ffh,0ffh" /* JNZ fd2_flood_fill_neighbor_step+36h */ \
+    "test al,80h" \
+    "jz M2" \
+    "xor cl,cl" \
+    "M2: mov [ebx],cl" \
+    "call fd2_pathfind_check_destination_save_path" \
+    "clc" \
+    "ret" \
+    "M3: stc" \
+    value [eax] \
+    modify [eax ecx];
+#endif
