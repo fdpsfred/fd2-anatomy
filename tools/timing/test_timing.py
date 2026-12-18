@@ -79,6 +79,13 @@ def merge_rows() -> list:
     return rows
 
 
+def asm_side(spec) -> str:
+    """The prototype build a spec is counted on: a spec that declares a tail merge describes the
+    layout of src/, where the ANI RLE pair shares one source file (MERGE); the asm build keeps
+    that pair apart and has no such JMP."""
+    return MERGE if spec.tailmerges else "asm"
+
+
 def setUpModule():
     shutil.rmtree(TEST, ignore_errors=True)
     TEST.mkdir(parents=True)
@@ -641,9 +648,9 @@ class CountTest(unittest.TestCase):
         for p in BATTLE_SPECS:
             s = T.parse_spec(p.read_text(encoding="utf-8"), str(p))
             snaps = [x for x in s.snapshots if x[1] == CH] or [(s.snapshots[0][0], CH)]
-            rep = T.count(s, ["orig", "asm"], TEST / "out" / p.stem, SNAP, snaps)
+            rep = T.count(s, ["orig", asm_side(s)], TEST / "out" / p.stem, SNAP, snaps)
             self.assertTrue(rep["ok"], p.name)
-            for fn, g in rep["functions"]["asm"].items():
+            for fn, g in rep["functions"][asm_side(s)].items():
                 self.assertGreater(g["common"], 0, fn)
 
     def test_rebuild_equals_original_where_src_has_asm(self):
@@ -955,7 +962,7 @@ class CountTest(unittest.TestCase):
                 got = {}
                 for mode, both in (("both", True), ("first", False), ("cached", False)):
                     out = TEST / "out_cache" / mode / p.stem
-                    rep = T.count(s, ["orig", "asm"], out, SNAP, snaps, both=both)
+                    rep = T.count(s, ["orig", asm_side(s)], out, SNAP, snaps, both=both)
                     got[mode] = (rep.pop("original"), rep, {
                         k: strip_ms((out / ("%s.orig.tsv" % T.snap_name(*k))).read_text(
                             encoding="utf-8")) for k in snaps})
