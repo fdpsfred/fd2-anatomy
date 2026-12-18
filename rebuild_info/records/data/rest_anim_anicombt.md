@@ -16,7 +16,7 @@
 | `attack_anim_script` | +0 | `step_count` | uint8 | 步數（0x1E9D3、0x1EAA9-0x1EAAD） |
 | `attack_anim_script` | +1 | `steps` | `attack_anim_step[1]` | 步陣列；實際有 `step_count` 筆，宣告成 1 筆（變長記錄，見下） |
 
-- 腳本是變長記錄：宣告的 `steps[1]` 只是陣列的起點，`ASSERT_SIZE(attack_anim_script, 3)` 是宣告的大小，不是一筆腳本的長度。腳本池本身維持 `const uint8[84]`、指標表維持 `const uint8 *[21]`（屬於 object3_00060000，已 commit）；`fd2_animate_attack_hit_sequence` 把回傳的 `uint8 *` 轉型成 `const attack_anim_script *` 再存取欄位。指標表與回傳型別要不要改成 `const attack_anim_script *` 交給逐函式改寫（見「交出的事項」）。
+- 腳本是變長記錄：宣告的 `steps[1]` 只是陣列的起點，`ASSERT_SIZE(attack_anim_script, 3)` 是宣告的大小，不是一筆腳本的長度。腳本池本身維持 `const uint8[84]`（屬於 object3_00060000）；指標表 `data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21` 是 `const attack_anim_script *const [21]`，`fd2_get_attack_anim_pattern_for_weapon` 回傳 `const attack_anim_script *`（0x4E536），`fd2_animate_attack_hit_sequence` 直接存取回傳值的欄位（0x1E9D3、0x1EA63、0x1EAB5）。
 - `enum attack_anim_sfx` 只有一個成員 `ATTACK_ANIM_NO_SFX = 0xFF`：0x1EABA `CMP EAX,0xff`／0x1EABF JZ 跳過播放音效，直接到 0x1EA28 的姿勢判斷。音效索引的其他值是音效庫的索引（0x1EA1A-0x1EA20 推給 fd2_play_sfx_with_handle），不在這個 enum 中，所以 `sfx_id` 不加 `/* enum */` 註明。
 
 **2. 戰鬥面板座標的哨兵（`src/include/anim.h`，新增 enum `combat_bubble_pos_sentinel`）。** object2_000539a0 已把 0x53A30 定成 `combat_bubble_pos[2]`，第 1 筆（攻擊方）的 x 等於 −1 表示防守方不能反擊、這一筆不用：0x1EB2C 呼叫 fd2_check_can_counter_attack 的結果不是 1 時 0x1EB4C `MOV dword ptr [0x53a38],0xffffffff`，之後 0x1EB8E、0x1EBE0、0x1EC0E 三處 `CMP dword ptr [0x53a38],-0x1`／JZ 決定要不要畫、還原、釋放這一筆的氣泡。四筆是同一個哨兵，具名 `COMBAT_BUBBLE_POS_NONE = -1`。與 `int32 x` 比較與指定都是 32 位元的 −1，三處比較是相等比較，沒有號性問題。

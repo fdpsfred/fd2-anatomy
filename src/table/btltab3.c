@@ -532,19 +532,21 @@ const job_allowed_items_entry data_fd2_battle_job_allowed_items_table[29] = {
  * data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b @ 0x619A9  (84 bytes)
  *
  * Per-weapon-type attack-hit animation scripts. 21-entry pointer table indexed
- * by weapon attack-pattern id (0..20); each entry points into the immediately
- * following 84-byte script pool. Read-only: the sole table reader is
- * fd2_get_attack_anim_pattern_for_weapon @ 0x4E536 (returns
- * table[weapon_type], asm "MOV EAX,[EBX*4 + 0x61955]"); the pool reader is
- * fd2_animate_attack_hit_sequence @ 0x1E98C, which dereferences the returned
- * pointer as a byte stream:
- *     step_count = p[0];
- *     for step 0..step_count: sprite_id = p[step*2+1]; sfx_id = p[step*2+2];
- *     (sfx_id 0xFF means "no sound").
+ * by the item type of a weapon (enum item_type, 0..ITEM_TYPE_WEAPON_LAST);
+ * each entry points at the start of one attack_anim_script in the
+ * immediately following 84-byte script pool. Read-only: the sole table
+ * reader is fd2_get_attack_anim_pattern_for_weapon (0x4E533 SHL EBX,2 /
+ * 0x4E536 MOV EAX,[EBX+0x61955] returns table[weapon_type]); the pool
+ * reader is fd2_animate_attack_hit_sequence @ 0x1E98C, which reads the
+ * returned script's step_count (0x1E9D3) and, for each step,
+ * steps[step].sprite_id (0x1EA63) and steps[step].sfx_id (0x1EAB5;
+ * ATTACK_ANIM_NO_SFX means no sound).
  * No writers anywhere -> const. Each pool record is
  * { step_count, (sprite_id, sfx_id) * step_count } so its length is
  * 1 + 2*step_count bytes; records are packed and shared across multiple weapon
- * types (several table slots point at the same record).
+ * types (several table slots point at the same record). The pool stays a byte
+ * array because the records are variable length; each table entry is
+ * &pool[offset] cast to the script type.
  *
  * Pool record start offsets (raw table dword targets -> offset into pool):
  *   0x619A9 -> +0   0x619B6 -> +13  0x619C3 -> +26
@@ -569,28 +571,28 @@ const uint8 data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[84] = {
     0x05, 0x1A,0xFF, 0x1B,0x03, 0x1C,0xFF, 0x1D,0xFF, 0x1E,0xFF
 };
 
-const uint8 *const data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21[21] = {
-    &data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[0],   /* idx  0 -> 0x619A9 */
-    &data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[0],   /* idx  1 -> 0x619A9 */
-    &data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[0],   /* idx  2 -> 0x619A9 */
-    &data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[13],  /* idx  3 -> 0x619B6 */
-    &data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[26],  /* idx  4 -> 0x619C3 */
-    &data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[39],  /* idx  5 -> 0x619D0 */
-    &data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[56],  /* idx  6 -> 0x619E1 */
-    &data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[73],  /* idx  7 -> 0x619F2 */
-    &data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[56],  /* idx  8 -> 0x619E1 */
-    &data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[0],   /* idx  9 -> 0x619A9 */
-    &data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[13],  /* idx 10 -> 0x619B6 */
-    &data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[39],  /* idx 11 -> 0x619D0 */
-    &data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[0],   /* idx 12 -> 0x619A9 */
-    &data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[56],  /* idx 13 -> 0x619E1 */
-    &data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[73],  /* idx 14 -> 0x619F2 */
-    &data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[56],  /* idx 15 -> 0x619E1 */
-    &data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[56],  /* idx 16 -> 0x619E1 */
-    &data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[13],  /* idx 17 -> 0x619B6 */
-    &data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[0],   /* idx 18 -> 0x619A9 */
-    &data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[56],  /* idx 19 -> 0x619E1 */
-    &data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[56]   /* idx 20 -> 0x619E1 */
+const attack_anim_script *const data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21[21] = {
+    (const attack_anim_script *)&data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[0],   /* idx  0 -> 0x619A9 */
+    (const attack_anim_script *)&data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[0],   /* idx  1 -> 0x619A9 */
+    (const attack_anim_script *)&data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[0],   /* idx  2 -> 0x619A9 */
+    (const attack_anim_script *)&data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[13],  /* idx  3 -> 0x619B6 */
+    (const attack_anim_script *)&data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[26],  /* idx  4 -> 0x619C3 */
+    (const attack_anim_script *)&data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[39],  /* idx  5 -> 0x619D0 */
+    (const attack_anim_script *)&data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[56],  /* idx  6 -> 0x619E1 */
+    (const attack_anim_script *)&data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[73],  /* idx  7 -> 0x619F2 */
+    (const attack_anim_script *)&data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[56],  /* idx  8 -> 0x619E1 */
+    (const attack_anim_script *)&data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[0],   /* idx  9 -> 0x619A9 */
+    (const attack_anim_script *)&data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[13],  /* idx 10 -> 0x619B6 */
+    (const attack_anim_script *)&data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[39],  /* idx 11 -> 0x619D0 */
+    (const attack_anim_script *)&data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[0],   /* idx 12 -> 0x619A9 */
+    (const attack_anim_script *)&data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[56],  /* idx 13 -> 0x619E1 */
+    (const attack_anim_script *)&data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[73],  /* idx 14 -> 0x619F2 */
+    (const attack_anim_script *)&data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[56],  /* idx 15 -> 0x619E1 */
+    (const attack_anim_script *)&data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[56],  /* idx 16 -> 0x619E1 */
+    (const attack_anim_script *)&data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[13],  /* idx 17 -> 0x619B6 */
+    (const attack_anim_script *)&data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[0],   /* idx 18 -> 0x619A9 */
+    (const attack_anim_script *)&data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[56],  /* idx 19 -> 0x619E1 */
+    (const attack_anim_script *)&data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[56]   /* idx 20 -> 0x619E1 */
 };
 
 /* ----------------------------------------------------------------

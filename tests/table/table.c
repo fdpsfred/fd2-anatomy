@@ -179,13 +179,14 @@ static void test_class_promotion_offset(void)
  * 06 06 03 07 begins. Read only: the original never writes this table. */
 static void test_weapon_anim_deref(void)
 {
-    uint8 *result = fd2_get_attack_anim_pattern_for_weapon(3);
-    const uint8 *expected = data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b + (0x619B6 - 0x619A9);
+    const attack_anim_script *result = fd2_get_attack_anim_pattern_for_weapon(3);
+    const attack_anim_script *expected = (const attack_anim_script *)
+        &data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[0x619B6 - 0x619A9];
     ASSERT_EQ((long)result, (long)expected);
-    ASSERT_EQ(result[0], 0x06);
-    ASSERT_EQ(result[1], 0x06);
-    ASSERT_EQ(result[2], 0x03);
-    ASSERT_EQ(result[3], 0x07);
+    ASSERT_EQ(result->step_count, 0x06);
+    ASSERT_EQ(result->steps[0].sprite_id, 0x06);
+    ASSERT_EQ(result->steps[0].sfx_id, 0x03);
+    ASSERT_EQ(result->steps[1].sprite_id, 0x07);
 }
 
 

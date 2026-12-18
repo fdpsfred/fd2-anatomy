@@ -433,7 +433,7 @@ extern const uint8 data_fd2_battle_movement_cost_table[580];                   /
 extern const job_allowed_items_entry data_fd2_battle_job_allowed_items_table[29];            /* 0x6188A  one row per job id (JOB_COUNT) */
 
 extern const uint8 data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[84]; /* 0x619A9 */
-extern const uint8 *const data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21[21]; /* 0x61955 */
+extern const attack_anim_script *const data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21[21]; /* 0x61955 */
 extern const uint8 *const data_fd2_chapter_cutscene_event_script_ptr_table_106[106];   /* 0x627D8 */
 
 extern const chapter_intro_metadata_entry data_fd2_chapter_intro_metadata_table[26];         /* 0x6238D */
@@ -460,7 +460,7 @@ uint8 *fd2_get_spell_learning_entry(int idx);
 #pragma aux fd2_get_spell_learning_entry modify [eax ebx ecx edx];
 uint8 *fd2_get_class_promotion_data_entry(int class_id);
 #pragma aux fd2_get_class_promotion_data_entry modify [eax ebx ecx edx];
-uint8 *fd2_get_attack_anim_pattern_for_weapon(int weapon_type);
+const attack_anim_script *fd2_get_attack_anim_pattern_for_weapon(int weapon_type);
 #pragma aux fd2_get_attack_anim_pattern_for_weapon modify [eax ebx ecx edx];
 uint8 *fd2_get_job_allowed_items_table_entry(int job_id);
 #pragma aux fd2_get_job_allowed_items_table_entry modify [eax ebx ecx edx];

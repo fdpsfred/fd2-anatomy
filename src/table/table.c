@@ -143,12 +143,12 @@ uint8 *fd2_get_class_promotion_data_entry(int class_id)
  * Returns: the script pointer stored in the table entry
  * ---------------------------------------------------------------- */
 #ifdef FD2_PORTABLE_C
-uint8 *fd2_get_attack_anim_pattern_for_weapon(int weapon_type)
+const attack_anim_script *fd2_get_attack_anim_pattern_for_weapon(int weapon_type)
 {
-    return (uint8 *)data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21[weapon_type];
+    return data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21[weapon_type];
 }
 #else
-extern uint8 *fd2_get_attack_anim_pattern_for_weapon_body(void);
+extern const attack_anim_script *fd2_get_attack_anim_pattern_for_weapon_body(void);
 #pragma aux fd2_get_attack_anim_pattern_for_weapon_body = \
     "push ebp" \
     "mov ebp,esp" \
@@ -160,7 +160,7 @@ extern uint8 *fd2_get_attack_anim_pattern_for_weapon_body(void);
     modify [eax ebx];
 
 #pragma off (check_stack)
-uint8 *fd2_get_attack_anim_pattern_for_weapon(int weapon_type)
+const attack_anim_script *fd2_get_attack_anim_pattern_for_weapon(int weapon_type)
 {
     return fd2_get_attack_anim_pattern_for_weapon_body();
 }
