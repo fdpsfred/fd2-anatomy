@@ -726,8 +726,8 @@ void fd2_blit_sprite_with_stride_setup(uint32 dst, uint32 sprite_hdr, uint32 str
 #pragma aux fd2_blit_sprite_with_stride_setup modify [eax ebx ecx edx];
 void fd2_blit_sprite_with_stride_loop(uint32 dst_buf, uint32 sprite_hdr);
 /* The original body changes EBX, ESI, EDI and BP without restoring them (ADR 0001; both versions
-   in gfx/blitspr.c). */
-#pragma aux fd2_blit_sprite_with_stride_loop modify [eax ebx ecx edx esi edi ebp];
+   in gfx/blitspr.c). EBP cannot be listed in modify; the only caller restores it with POPAD. */
+#pragma aux fd2_blit_sprite_with_stride_loop modify [eax ebx ecx edx esi edi];
 void fd2_blit_sprite_scaled_with_skip(uint32 sprite_hdr, uint32 dst_buf, uint32 stride, uint32 scale_num, uint32 scale_den);
 void fd2_blit_buffer_with_per_row_offset(uint32 src_buf, uint32 *dst_buf, uint32 offset_idx);
 #pragma aux fd2_blit_buffer_with_per_row_offset modify [eax ebx ecx edx];

@@ -1198,9 +1198,13 @@ void fd2_blit_sprite_raw_with_header(uint32 dst, uint32 sprite_hdr,
  * no stack probe; the portable C version, compiled only with
  * FD2_PORTABLE_C, is the readable form of the same body. The body leaves
  * EAX, EBX, ECX, EDX, ESI, EDI and BP changed without restoring them; the
- * declaration in gfx.h (#pragma aux ... modify [eax ebx ecx edx esi edi
- * ebp]) tells the compiler so. The only caller restores every register
- * with POPAD, and there is no return value.
+ * declaration in gfx.h and the section (#pragma aux ... modify [eax ebx
+ * ecx edx esi edi]) tell the compiler so for every register except EBP,
+ * which the compiler does not accept in modify. On return EBP has been
+ * changed (MOV BP,AX at 0x4EA01): the only caller,
+ * fd2_blit_sprite_with_stride_setup, restores it and every other register
+ * with POPAD at 0x4E9FC. The portable C version does not change EBP.
+ * There is no return value.
  *
  * Its interface is registers only: EDI = destination row start and
  * ESI = sprite_hdr on entry (loaded by the caller at 0x4E9E8 and
@@ -1266,7 +1270,7 @@ extern void fd2_blit_sprite_with_stride_loop_body(void);
     "add edi,ebx" \
     "dec dx" \
     "jnz S1" \
-    modify [eax ebx ecx edx esi edi ebp];
+    modify [eax ebx ecx edx esi edi];
 
 #pragma off (check_stack)
 void fd2_blit_sprite_with_stride_loop(uint32 dst_buf, uint32 sprite_hdr)
