@@ -225,7 +225,7 @@ def build(cov=False, timeout=300, gate=True, extra_cf=""):
 
     txt = bout.read_text(encoding="latin-1", errors="replace") if bout.exists() else ""
     syms = parse_undefined(txt)
-    errs = [l.strip() for l in txt.splitlines() if "Error!" in l]
+    errs = build_fd2.parse_errors(txt)
     exe_ok = exe.exists()
     print("\n===== wlink / build tail =====")
     print("\n".join(txt.splitlines()[-15:]) if txt else "(no build.out)")

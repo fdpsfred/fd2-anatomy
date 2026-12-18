@@ -100,10 +100,12 @@ named wrapper 內部本就 `CALL IF@SIN` / `IF@COS`，故那兩個 stub 有 xref
 - 兩份實作共用一份英文標頭與所屬子系統 header 中的原型宣告。被 C 函式呼叫的手寫組語函式，宣告一律加
   `#pragma aux <函式> modify [eax ebx ecx edx];`：原版的呼叫者從不把值留在 EBX 跨越這些呼叫，原始碼的宣告就是如此
   （`../original_compiler.md`「手寫組語函式在 C 這一邊的宣告」）；不用 `cdecl` 關鍵字，它會改變連結用的符號名稱。
-  原版本體另外改寫 ESI、EDI 或 EBP 而不保存時，把它加進同一行，不在本體補 PUSH／POP；`modify` 取代預設的可改寫集合，
+  原版本體另外改寫 ESI 或 EDI 而不保存時，把它加進同一行，不在本體補 PUSH／POP；`modify` 取代預設的可改寫集合，
   所以 EAX、ECX、EDX 也要列出（理由見 ADR 0001）。只被組語函式呼叫、只經派送表進入或沒有呼叫者的函式沒有 C 呼叫端可以佐證，不加 EBX：
   它返回時留下改變的暫存器都在預設的可改寫集合（EAX、ECX、EDX）內時不寫宣告（例如 `fd2_flood_fill_neighbor_step`），超出時寫預設集合加上超出的暫存器
-  （例如 `fd2_decode_dialog_pixel_byte` 的 `modify [eax ecx edx esi]`）。被 C 函式呼叫的 43 個函式逐一的決定與依據的數字在 `tools/compiler_id/data/asm_decl.tsv`。
+  （例如 `fd2_decode_dialog_pixel_byte` 的 `modify [eax ecx edx esi]`）。EBP 不能列進 `modify`：WPP386 報 E098、WCC386 報 E1122（illegal register modified），
+  header 的宣告與組語區段的 `modify` 都一樣；原版本體改寫 EBP 而不保存的函式（例如 `fd2_blit_sprite_with_stride_loop` 在 `0x4EA01` 的 `MOV BP,AX`）兩處都不列 EBP、也不在本體補 PUSH／POP，
+  在共用的標頭寫明返回時 EBP 已被改寫，以及依 asm 查到的每個呼叫者怎麼還原它（例如外層的 PUSHAD／POPAD）；可攜 C 版不改寫 EBP。被 C 函式呼叫的 43 個函式逐一的決定與依據的數字在 `tools/compiler_id/data/asm_decl.tsv`。
   位址被放進函式指標表的函式（ANI 解碼的 10 個區塊處理函式，表是 `data_fd2_animation_ani_decoder_frame_dispatch_table`）例外：header 的原型不帶 `modify`，
   宣告寫在定義所在的 `.c`、只給組語版（寫法見 `../src_conventions.md`「手寫組語函式的兩份實作」）。帶 `modify` 的原型與表的元素型別（普通函式指標）不相容，WPP386 在表的初值報 E400；
   可攜 C 版經表以預設的呼叫慣例被呼叫，本來就要保存 EBX、ESI、EDI。

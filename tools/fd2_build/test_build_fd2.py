@@ -212,6 +212,19 @@ class BuildOut(unittest.TestCase):
         ])
         self.assertEqual(build_fd2.parse_warnings(text), text.splitlines()[2:4])
         self.assertTrue(build_fd2.parse_undefined(text))
+        self.assertEqual(build_fd2.parse_errors(text), [])
+
+    def test_errors_of_both_compilers(self):
+        """A compile error still leaves an object, so the link succeeds and only build.out tells.
+        The lines are what WPP386 and WCC386 9.5a print for `modify [ebp]`."""
+        text = "\n".join([
+            "Error! E098: illegal register modified by 'f_hdr' #pragma ",
+            r"gfx\blitspr.c: 9 lines, no warnings, 2 errors",
+            r"ebp1.c(9): Error! E1122: Illegal register modified by 'f_hdr' #pragma",
+            r"anim\anicine.c: 1391 lines, included 6781, no warnings, no errors",
+            r"ail\dllload.c: 746 lines, included 26057, 0 warnings, 0 errors",
+        ])
+        self.assertEqual(build_fd2.parse_errors(text), [ln.strip() for ln in text.splitlines()[:3]])
 
 
 class FileCf(unittest.TestCase):

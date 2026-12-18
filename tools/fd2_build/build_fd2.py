@@ -283,6 +283,16 @@ def parse_warnings(txt):
     return [line.strip() for line in txt.splitlines() if WARNING_RE.search(line)]
 
 
+ERROR_RE = re.compile(r"Error!|\b[1-9]\d* errors?\b")
+
+
+def parse_errors(txt):
+    """Every compiler or linker error line of build.out, and every per-file summary line that
+    counts errors. A compiler that reports an error may still write the object, so the link can
+    succeed: build.out is the only place that tells."""
+    return [line.strip() for line in txt.splitlines() if ERROR_RE.search(line)]
+
+
 def report_cxx_public(mp):
     """Print the public symbols of the map mp that have a C++ name (wlink_map); -> how many.
     A map that cannot be read counts as one."""
@@ -380,11 +390,15 @@ def build(exe_dir=EXE_DIR, extra_cf="", extra_objs=(), with_map=False, timeout=3
         print("  ... (%d more)" % (len(syms) - 40))
     if with_map:
         print("===== map: %s =====" % (mp if mp.exists() else "NOT PRODUCED"))
+    errs = parse_errors(txt)
+    print("===== %d errors =====" % len(errs))
+    for e in errs[:40]:
+        print("  ", e)
     warnings = parse_warnings(txt)
     print("===== %d warnings =====" % len(warnings))
     for w in warnings:
         print("  ", w)
-    if not (exe_ok and not syms and not warnings):
+    if not (exe_ok and not syms and not errs and not warnings):
         return 1
     if with_map and (report_cxx_public(mp) + report_code_object_data(mp)):
         return 1

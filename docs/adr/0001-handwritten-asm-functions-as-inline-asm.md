@@ -13,7 +13,7 @@
 
 - 範圍是沒有堆疊探測開頭的遊戲函式中，由判斷者逐一讀 asm 確認不是編譯器產生的那些（沒有探測的函式另有編譯器合併結尾留下的片段與關掉探測編譯的函式）；不要求使用字串指令等特徵。
 - 組語用助記碼，Watcom inline assembler 對 reg,reg 指令選用的編碼（`89`／`31` 一組）與原版（`8B`／`33` 一組）不同；這不影響指令數與行為，不追求逐 byte 相同。
-- 被 C 函式呼叫的手寫組語函式，原型（所屬子系統的 header）一律加 `#pragma aux <函式> modify [eax ebx ecx edx]`：原版的 C 呼叫者從不把值留在 EBX 跨越這些呼叫，與 Watcom 的 `cdecl` 相同（`rebuild_info/original_compiler.md`）。原版本體另外改寫 ESI、EDI、EBP 而不保存時，不在本體補 PUSH／POP（會改變指令數），把被改寫的暫存器加進同一行讓呼叫端知道；`modify` 會取代預設的可改寫集合，只列被改寫的暫存器（例如 `[ebx]`）會讓編譯器反而保存 ECX／EDX、呼叫端把值留在它們身上。兩份實作共用這個宣告。
+- 被 C 函式呼叫的手寫組語函式，原型（所屬子系統的 header）一律加 `#pragma aux <函式> modify [eax ebx ecx edx]`：原版的 C 呼叫者從不把值留在 EBX 跨越這些呼叫，與 Watcom 的 `cdecl` 相同（`rebuild_info/original_compiler.md`）。原版本體另外改寫 ESI、EDI、EBP 而不保存時，不在本體補 PUSH／POP（會改變指令數），把被改寫的暫存器加進同一行讓呼叫端知道（EBP 除外：編譯器不接受 `modify` 中的 `ebp`，只在函式的標頭寫明）；`modify` 會取代預設的可改寫集合，只列被改寫的暫存器（例如 `[ebx]`）會讓編譯器反而保存 ECX／EDX、呼叫端把值留在它們身上。兩份實作共用這個宣告。
 - 共用暫存器狀態的一組函式（ANI 解碼的分派函式與處理函式共用 ESI 游標）只能整組改成組語。
 - 9.5a inline assembler 的限制與長本體的寫法（以遊戲檔的編譯器 WPP386 實測，量測腳本是 `tools/src_ghidra_refine/` 的 `proto_asmalign_probe.py`、`proto_asmalign_tailmerge_probe.py`、`proto_asmalign_auxsyntax_probe.py`）：
   - 單一 aux 區段的 L = 實際 bytes + 每個全域 fixup 6 +（區段內有 fixup 時）0xFF byte 數，必須 ≤ 127。L = 128 時不報錯、區段變成空的；L ≥ 129 時，有 fixup 的區段報 `E447: #pragma contains too many bytes`，沒有 fixup 的不報錯、編出的 bytes 與寫的不同（129 個 `NOP` 只剩 1 byte，255 個時編譯器當掉）。長本體因此拆成多段由 C 本體依序呼叫，拆段位置由判斷者選在指令邊界、優先選原版自然的程式區塊邊界，每段依用途命名。
