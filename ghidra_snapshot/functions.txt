@@ -4205,17 +4205,18 @@
     var EDI:4 | /uint | dst_iter
     var ESI:4 | /uint | src_iter
     var HASH:5f95fcf212:2 | /ushort | width
-0004e9e4 | 0x1b | __cdecl | USER_DEFINED | 0x0 | - | - | undefined4 __cdecl fd2_blit_sprite_with_stride_setup(uint param_1, uint param_2, uint param_3)
-    var Stack[0xc]:2 | /ushort | stride
-0004e9ff | 0x2b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_sprite_with_stride_loop(void)
+0004e9e4 | 0x1b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_sprite_with_stride_setup(uint dst, uint sprite_hdr, uint stride)
+    var EDI:4 | /undefined4 | saved_edi
+    var ESI:4 | /undefined4 | saved_esi
+0004e9ff | 0x2b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_sprite_with_stride_loop(uint dst_buf, uint sprite_hdr)
     var DX:2 | /ushort | row_remain
     var EBX:4 | /uint | stride
     var ECX:4 | /uint | col_remain
-    var EDI:4 | /uint | dst_buf
-    var EDI:4 | /uint | dst_iter
-    var ESI:4 | /uint | sprite_hdr
-    var ESI:4 | /uint | src_ptr
-    var ESI:4 | /uint | src_iter
+    var EDI:4 | /uint | dst_buf_in_edi
+    var EDI:4 | /uint | dst_pixel
+    var ESI:4 | /uint | sprite_hdr_in_esi
+    var ESI:4 | /uint | src_pixel
+    var ESI:4 | /uint | src_pixel_cur
     var HASH:5f6bd83b0c:2 | /ushort | width
 0004ea2a | 0xbc | __cdecl | USER_DEFINED | 0x0 | - | - | undefined4 __cdecl fd2_blit_glyph_1bpp_with_outline(uint param_1, uint param_2, uint param_3, int font_data, int glyph_idx, uint * dst_buf, ushort pitch)
     var AX:2 | /ushort | row_bits
