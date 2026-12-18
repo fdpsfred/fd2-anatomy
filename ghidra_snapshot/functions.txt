@@ -4218,13 +4218,16 @@
     var ESI:4 | /uint | src_pixel
     var ESI:4 | /uint | src_pixel_cur
     var HASH:5f6bd83b0c:2 | /ushort | width
-0004ea2a | 0xbc | __cdecl | USER_DEFINED | 0x0 | - | - | undefined4 __cdecl fd2_blit_glyph_1bpp_with_outline(uint param_1, uint param_2, uint param_3, int font_data, int glyph_idx, uint * dst_buf, ushort pitch)
+0004ea2a | 0xbc | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_glyph_1bpp_with_outline(uint font_data, uint glyph_idx, uint dst_buf, uint pitch, uint fill_color, uint outline_color, uint bg_color)
+    var AX:2 | /undefined2 | bg_word
     var AX:2 | /ushort | row_bits
     var BL:1 | /byte | row_remain
     var CF:1 | /byte | bit_set
+    var CH:1 | /undefined1 | glyph_row_remain
     var CL:1 | /byte | col_remain
     var EBP:4 | /uint | pitch_uint
     var ECX:4 | /uint | fill_dword_iter
+    var EDI:4 | /undefined4 | fill_dst_ptr
     var EDI:4 | /uint | dst_pixel_ptr
     var EDI:4 | /uint | dst_row_ptr
     var ESI:4 | /uint | glyph_row_ptr

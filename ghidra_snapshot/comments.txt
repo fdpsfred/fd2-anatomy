@@ -26618,34 +26618,62 @@ Args (portable C version):
                 follow it (0 = transparent)
 
 === 0004ea2a [PLATE]
-Renders a 16x16 glyph from a 1bpp font sheet into dst with optional bg fill and 1-pixel drop-shadow outline. Used for dialog text rendering.
-Parameters (stack __cdecl, Watcom 7-arg signature; some are pulled from stack via in_stack):
-  param_1: font_data (byte * font sheet, 0x20 bytes per glyph).
-  param_2: glyph_idx (index into font).
-  param_3: dst_buf (byte * destination).
-  font_data (param_4 slot, low ushort): pitch (dst row stride).
-  glyph_idx (param_5 slot, low byte): fill_color (palette index of glyph body).
-  dst_buf (param_6 slot, low byte): outline_color (drop-shadow color).
-  pitch (param_7 slot, low byte): bg_color (background fill before glyph; 0 = skip bg).
-Returns: in_EAX passthrough.
-Side-effect: writes all 7 args into data_fd2_graphics_glyph_blit_state (struct type glyph_blit_state) at 0x627A3.. (wPitch / bFill_color / bBg_color / bOutline_color / pDst_buf / pFont_data / nGlyph_idx) before rendering. The state struct also lets later callers update only one field (e.g., fd2_blit_sprite_with_stride_setup updates just wPitch).
-Pipeline:
-  1. If bg_color != 0:  fill 16x16 box at dst with bg_color (16 rows x 4 dword writes = 16 bytes/row, then advance dst by pitch).
-  2. If glyph_idx != 10  (whitespace skip):
-     glyph_row_ptr = font_data + glyph_idx*0x20    -- 32 bytes per glyph = 16 rows x 2 bytes
-     For each of 16 rows:
-       row_bits = byte-swapped ushort at glyph_row_ptr   -- read 16 bits, low byte = left half
-       For each of 16 cols (MSB first via sign-bit-shift-left):
-         If bit_set:
-           *dst_pixel = fill_color                       -- glyph body
-           *(dst_pixel + pitch - 1) = outline_color      -- 1 row below, 1 col left (drop shadow below-left)
-           *(dst_pixel + pitch) = outline_color          -- 1 row below, same col (drop shadow directly below)
-         dst_pixel++
-       glyph_row_ptr += 2
-       dst_row += pitch
-Effect: each "on" bit becomes a fill_color pixel with a 1-pixel L-shaped drop shadow at its lower-left.
-Caller: fd2_display_dialog_scene renders each character of dialog text. font_data is typically the chinese font sheet (resolved by font dispatcher) or the dialog's resource text data.
-Stack frame: managed locals.
+fd2_blit_glyph_1bpp_with_outline @ 0x4EA2A (2 call sites)
+
+Draws one 16x16 glyph of the 1bpp font sheet into a destination cell,
+after an optional solid background fill, with a one-pixel drop shadow.
+The per-character text renderer of fd2_display_dialog_scene (dialog
+text and the digits of an embedded number).
+
+The font sheet holds 0x20 bytes per glyph: GLYPH_HEIGHT rows of two
+bytes, the first byte of a row being its left 8 pixels, most
+significant bit first. The function:
+  1. stores its seven arguments in data_fd2_graphics_glyph_blit_state
+     and reads them back from there, all but bg_color, which is tested
+     and used from the argument (0x4EA70);
+  2. if bg_color is not 0, fills the GLYPH_WIDTH x GLYPH_HEIGHT cell at
+     dst_buf with it, one REP STOSD of 4 dwords per row;
+  3. unless glyph_idx is GLYPH_IDX_SKIPPED, draws every set bit of the
+     glyph as a fill_color pixel and writes outline_color to the pixel
+     below it and the pixel below-left of it. The shadow pixels are
+     outside the cell for the bottom row and the left column, and a
+     shadow is overwritten by the body pixel of a set bit drawn later.
+
+The three loops test at the bottom with fixed 8-bit counts (BL, CH, CL:
+16 each), so the cell size never depends on the arguments. Nothing is
+checked: glyph_idx is multiplied by 0x20 in 32 bits (SHL EAX,5 at
+0x4EAA0) without a range check, and pitch is the low 16 bits of its
+argument, zero-extended (0x4EA67-0x4EA69), so the below-left shadow of
+a pitch of 0 lands one byte before the pixel.
+
+Hand-written assembly in the original (no __CHK stack probe): PUSHAD /
+POPAD around the whole body, the arguments copied to the memory
+operands and read back, EBP turned into the zero-extended pitch at
+0x4EA67 after the arguments are read, the background byte spread to a
+dword with MOV AH,AL / SHL EAX,10h for REP STOSD, LODSW / XCHG AH,AL
+for each glyph row and SHL AX,1 / JNC per pixel. WPP386 9.5a cannot
+produce that body from portable C, and the instruction count is part
+of the drawing time of every dialog character. So the default build
+keeps the whole body as #pragma aux inline assembly that executes the
+original's instructions one for one, with no stack probe; the portable
+C version, compiled only with FD2_PORTABLE_C, is the readable form of
+the same body. EBP is saved by the PUSH EBP before PUSHAD and restored
+by the final POP EBP, and POPAD restores every other register, EAX
+included, so there is no return value; the declaration in gfx.h is
+#pragma aux ... modify [eax ebx ecx edx], as for every hand-written
+function called from C.
+
+Args (cdecl):
+  font_data     -- linear address of the 1bpp font sheet
+  glyph_idx     -- glyph index into the font sheet (GLYPH_IDX_SKIPPED:
+                   the glyph is not drawn)
+  dst_buf       -- linear address of the top-left pixel of the cell
+  pitch         -- bytes from one destination row to the next (low 16
+                   bits used)
+  fill_color    -- palette index of the glyph body (low byte used)
+  outline_color -- palette index of the drop shadow (low byte used)
+  bg_color      -- palette index of the background fill, 0 = no fill
+                   (low byte used)
 
 === 0004eae6 [PLATE]
 Bresenham-style scaled sprite blit with transparent-zero skip. Paints a scale_num-wide x scale_den-tall output block, sampling an arbitrary src.width x src.height source with a separate fractional accumulator on each axis.
