@@ -15,7 +15,7 @@
 - 否：只把色段資料複製到色盤緩衝區，不計算遊戲數值。依據：00036b61-00036b87
 
 ## 痕跡候選
-- 本函式唯一的引用是分派表 `data_fd2_animation_ani_decoder_frame_dispatch_table` 的第 3 項（類型 3 的區塊），解碼器唯一的呼叫者 `fd2_play_ani_file_animation_sequence` 只解 ANI.DAT；ANI.DAT 9 段動畫共 289 格沒有任何類型 3 的區塊（`tests/timing/ani_decode.md` 追蹤時原版呼叫次數 0），所以遊戲中不會執行。依據：00052776, 00036cbc, 00020421, 00036b51
+- 本函式唯一的引用是分派表 `data_fd2_animation_ani_decoder_frame_dispatch_table` 的第 3 項（類型 3 的區塊），解碼器唯一的呼叫者 `fd2_play_ani_file_animation_sequence` 只解 ANI.DAT；ANI.DAT 9 段動畫共 289 格沒有任何類型 3 的區塊（`tests/timing/ani_decode.md` 追蹤時原版呼叫次數 0），所以遊戲中不會執行。依據：00036cbc, 00020421, 00036b51
 
 ## 只以位址傳出的堆疊實體
 - 無。依據：00036b51
