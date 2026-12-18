@@ -956,7 +956,7 @@
 000615fe | 0x48 | /fd2/table/class_promotion_data_entry[36] | data_fd2_battle_class_promotion_data_table | USER_DEFINED
 00061646 | 0x244 | /byte[580] | data_fd2_battle_movement_cost_table | USER_DEFINED
 0006188a | 0xcb | /fd2/table/job_allowed_items_entry[29] | data_fd2_battle_job_allowed_items_table | USER_DEFINED
-00061955 | 0x54 | /uchar *[21] | data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21 | USER_DEFINED
+00061955 | 0x54 | /fd2/table/attack_anim_script *[21] | data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21 | USER_DEFINED
 000619a9 | 0x54 | /byte[84] | data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b | USER_DEFINED
 000619fd | 0xfc | /fd2/table/spell_effect[36] | data_fd2_battle_spell_effect_table | USER_DEFINED
 00061af9 | 0x2a8 | /fd2/table/enemy_data[68] | data_fd2_battle_enemy_data_table | USER_DEFINED

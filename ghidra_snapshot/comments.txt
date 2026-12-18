@@ -25966,25 +25966,34 @@ Callers (11 sites, 10 functions):
   - fd2_spell_select_input_loop @ 0x1D698
 
 === 0004e52d [PLATE]
-Per-weapon attack-animation pattern dereferencer. Reads (and returns) the dword stored at the weapon-type-indexed slot of data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21 @ 0x61955.
+fd2_get_attack_anim_pattern_for_weapon @ 0x4E52D  (1 caller)
 
-Parameters (stack __cdecl): param_1 (passed via EBP+8, stored in EBX) = weapon_type (item type id, range 0..20).
-Returns: undefined4 = *(dword *)(0x61955 + weapon_type*4) - a pointer into data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b @ 0x619A9, which holds the variable-length animation script bytes for that weapon's swing.
+Returns the attack-hit animation script for a weapon: the pointer
+stored in data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21 at
+index weapon_type, which points at one attack_anim_script (a step
+count followed by that many sprite / sound steps) in
+data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b. The only
+caller, fd2_animate_attack_hit_sequence, passes the type field of the
+attacker's weapon (an enum item_type value read with MOVZX at
+0x1E9C5); the table has one entry for each type from 0 to
+ITEM_TYPE_WEAPON_LAST.
 
-Body (7 inst):
-  PUSH EBP; MOV EBP, ESP
-  EBX = [EBP+8]                        -- weapon_type
-  EBX <<= 2                            -- byte offset = weapon_type * 4
-  EAX = *(dword *)[EBX + 0x61955]      -- DEREFERENCE: load 4-byte value from table
-  POP EBP; RET
+No range check: 0x4E533 SHL EBX,2 / 0x4E536 MOV EAX,[EBX+0x61955]
+reads the dword at table + 4 * weapon_type for any 32-bit value, the
+address wrapping modulo 2^32.
 
-Stack frame: standard EBP-based. Note: function uses EBX (not EDX like the other index-only accessors).
+Hand-written assembly in the original (no __CHK stack probe): the frame
+is set up with MOV EBP,ESP encoded 8B EC, and the index is computed in
+EBX, which the original changes without saving (0x4E530). The default
+build keeps the whole body as #pragma aux inline assembly that executes
+the original's instructions one for one; the portable C version,
+compiled only with FD2_PORTABLE_C, is the readable form of the same
+body. Neither version saves EBX, and the declaration in table.h
+(#pragma aux ... modify [eax ebx ecx edx]) tells every caller so.
 
-Caller (1): fd2_animate_attack_hit_sequence @ 0x1E98C (battle attack animation pipeline; uses returned pointer to walk the per-weapon script bytes).
-
-Cross-reference: the immediate 0x61955 maps to data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21 (which lives inside the orphan blob region near data_orphan_615fd_unknown_blob_1024b).
-
-Pool: fd2 battle subsystem. emit_action: emit from FD2 game source.
+Args:    weapon_type  item type of the weapon (enum item_type values;
+                      read as a full 32-bit stack argument)
+Returns: the script pointer stored in the table entry
 
 === 0004e53e [PLATE]
 Job-allowed-items table accessor. Returns &BYTE_ARRAY_000615FD + job_id * 7 + 0x28D (= 0x6188A + job_id*7).
@@ -38894,7 +38903,7 @@ Accessor fd2_get_job_allowed_items_table_entry @ 0x4E53E = base + job_id*7; read
 status/equip menu (status.c) to gate which item types a job may equip.
 
 === 00061955 [PRE]
-FD2 battle: per-weapon attack-animation pattern pointer table. 21 dword pointers indexed by weapon_type, each pointing to a variable-length script in data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b @ 0x619A9.
+FD2 battle: per-weapon attack-animation pattern pointer table. 21 dword pointers indexed by weapon_type, each pointing to one attack_anim_script in data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b @ 0x619A9.
 
 Entries (weapon_type → script_ptr):
   [0..2]  = 0x619A9 (3 weapon types share script #0)
@@ -38916,31 +38925,16 @@ Entries (weapon_type → script_ptr):
   [19..20]= 0x619E1
 (6 unique scripts shared across 21 weapon types.)
 
-Type: pointer[21] = 84 bytes.
+Type: attack_anim_script *[21] = 84 bytes.
 
 Reader: fd2_get_attack_anim_pattern_for_weapon @ 0x4E52D returns table[weapon_type] (dword value, not address).
 Reader's caller: fd2_animate_attack_hit_sequence @ 0x1E98C (battle attack animation pipeline).
 
-LE FIXUP: 21 source records (one per dword slot) confirmed via parse_le_fixup.py reverse lookup on 0x619A9 / 0x619B6 / etc. Live data.
+LE FIXUP: 21 source records, one per dword slot.
 
-This sub-region was created on 2026-05-17 by splitting data_orphan_615fd_unknown_blob_1024b: discovered the live caller chain during D5 deferred re-verify, renamed the trailing 168 B (table + scripts) and demoted only the leading 856 B to orphan.
+src/: `const attack_anim_script *const data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21[21]` (src/table/btltab3.c). Indices are the weapon's item type (enum item_type), read by fd2_animate_attack_hit_sequence.
 
-emit_action: emit from FD2 game source as `static byte *weapon_attack_anim_pattern_ptr_table[21] = { ... }`. Indices match weapon_type id from item_entry's weapon-type field (cross-ref via fd2_animate_attack_hit_sequence).
-
-────────────────────────────────────────────────────────────────────────
-Audit naming convention for the 20 absorbed slots[1..20] (known exception):
-────────────────────────────────────────────────────────────────────────
-After pointer[21] was applied, slots [1]..[20] became absorbed array
-elements. Ghidra's auto-generated LE FIXUP labels fix_off32_00061959 ..
-fix_off32_000619a5 were NOT removed.
-
-  Ghidra symbol at e.g. 0x61959           = fix_off32_00061959  (legacy)
-  Data-audit logical name                  = ..._anim_pattern_ptr_table_21[1]
-  worklist.json current_name               = ..._anim_pattern_ptr_table_21[1]
-  Actual decompiler access                 = via array index from base 0x61955
-
-This is an accepted dual-name situation; emit pipeline uses array indexing
-as canonical. See program_info/emit_pipeline_spec.md rule E-7g.
+Slots [1]..[20] still carry Ghidra's auto-generated LE FIXUP labels fix_off32_00061959 .. fix_off32_000619a5; the decompiler accesses them by array index from base 0x61955.
 
 === 00061955 [PLATE]
 data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21 @ 0x61955 (84 bytes = 21 dwords)
