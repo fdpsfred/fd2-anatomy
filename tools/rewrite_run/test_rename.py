@@ -70,6 +70,29 @@ class Text(unittest.TestCase):
         with self.assertRaises(SystemExit):                                    # the new name is used now
             RN.rename_text("fd2_old", "fd2_new", self.r)
 
+    def test_left_names_what_the_rename_does_not_reach(self):
+        """Tracked files outside what rename_text rewrites that still write the old name: a tool or
+        a test that names the function, a knowledge-base page. Each is listed with its lines for the
+        reviewer; request records, the ticket folder, the Ghidra snapshot and the two function
+        lists are not."""
+        for rel, text in (("tools/t/test_t.py", "A = 'fd2_old'\nB = 'fd2_old_more'\nfd2_old()\n"),
+                          ("tools/t/data.tsv", "fd2_old_more\n"),
+                          ("rebuild_info/page.md", "x\n`fd2_old` y\n"),
+                          (".scratch/t/issues/1.md", "fd2_old\n"),
+                          ("ghidra_snapshot/functions.tsv", "fd2_old\n"),
+                          ("tools/t/untracked.py", "fd2_old\n")):
+            (self.r / rel).parent.mkdir(parents=True, exist_ok=True)
+            (self.r / rel).write_text(text, encoding="utf-8", newline="\n")
+        C.git(self.r, "add", "--", "tools/t/test_t.py", "tools/t/data.tsv", "rebuild_info/page.md", ".scratch",
+              "ghidra_snapshot")
+        want = ["rebuild_info/page.md:2", "tools/t/test_t.py:1,3"]
+        self.assertEqual(RN.left("fd2_old", self.r), want)
+        RN.rename_text("fd2_old", "fd2_new", self.r)          # what is listed is left as it was
+        self.assertEqual(RN.left("fd2_old", self.r), want)
+        self.assertEqual((self.r / "tools/t/test_t.py").read_text(encoding="utf-8"),
+                         "A = 'fd2_old'\nB = 'fd2_old_more'\nfd2_old()\n")
+        self.assertEqual(RN.left("fd2_absent", self.r), [])
+
     def test_refusals_change_nothing(self):
         before = (self.r / "src/x/a.c").read_text(encoding="utf-8")
         with self.assertRaises(SystemExit):

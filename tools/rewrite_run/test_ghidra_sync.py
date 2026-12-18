@@ -240,6 +240,43 @@ class Ops(unittest.TestCase):
                 GS.check_members(bad)
 
 
+class TypesAndGlobals(unittest.TestCase):
+    """new_type_global_rows on a repository of its own (the real src/, three merges) against the real
+    program's facts: the unit whose merge changed the element type of a table has that global's
+    difference to settle, the unit before it and the unit after it have none. Reads Ghidra."""
+    TABLE = "data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21"
+
+    def test_rows_belong_to_the_merge_that_changed_src(self):
+        r = TEST / "types_globals_repo"
+        shutil.rmtree(r, ignore_errors=True)
+        shutil.copytree(REPO / "src", r / "src")
+        C.git(r, "init", "-q")
+        C.git(r, "config", "core.autocrlf", "false")
+
+        def merge(unit):
+            C.git(r, "add", "-A")
+            C.git(r, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m",
+                  f"merge {unit}\n\n{C.MERGE_TRAILER}: {unit}")
+
+        merge("fd2_u_before")
+        old, new = f"const uint8 *const {self.TABLE}[21]", f"const attack_anim_script *const {self.TABLE}[21]"
+        for rel in ("src/include/table.h", "src/table/btltab3.c"):
+            t = (r / rel).read_bytes().decode("latin-1")
+            self.assertEqual(t.count(old), 1, rel)      # the table is still declared as it is in Ghidra
+            (r / rel).write_bytes(t.replace(old, new).encode("latin-1"))
+        merge("fd2_u_changes")
+        merge("fd2_u_after")
+        facts = TEST / "types_globals_facts"
+        ga.collect(facts, [pick_func()])
+        d = TEST / "types_globals_work"
+        self.assertEqual(GS.new_type_global_rows("fd2_u_before", facts, d, r), [])     # no merge before it
+        rows = GS.new_type_global_rows("fd2_u_changes", facts, d, r)
+        self.assertEqual([(x.scope, x.name, x.kind) for x in rows], [("global", self.TABLE, "global-type")])
+        self.assertIn("attack_anim_script", rows[0].detail)
+        self.assertEqual(GS.new_type_global_rows("fd2_u_after", facts, d, r), [])
+        self.assertEqual(GS.new_type_global_rows("fd2_u_never_merged", facts, d, r), [])
+
+
 def snapshot(d: Path) -> Path:
     shutil.rmtree(d, ignore_errors=True)
     GS.export_snapshot(d)

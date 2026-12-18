@@ -23,6 +23,12 @@ something the unit renamed, a count of call sites). Such drifted functions are f
 of every aligned unit (the units of the last plan.py); apply writes them with the unit's members, and finish
 refuses while one is left.
 
+Merging a unit may change a type or a global too (a struct field, the element type of a table): the
+functions' comparison does not see those. apply prints as GLOBAL lines the type and global differences of
+ghidra_align that src/ at the unit's merge has and src/ at the merge before it had not, against the
+program as it is (new_type_global_rows); the rewriter settles them by hand, and finish refuses while one
+is left.
+
 apply also prints the reminders (phase3_reminders.tsv) of the members as REMINDER lines: no tool checks them, the
 rewriter settles what is still open in Ghidra.
 
@@ -239,6 +245,44 @@ def clean_names(names: list[str], rows: list[dict]) -> list[str]:
     return [n for n in names if n not in dirty]
 
 
+def src_at(commit: str, d: Path, repo: Path = REPO) -> Path:
+    """src/ of a commit, exported to d/src (d is emptied first)."""
+    shutil.rmtree(d, ignore_errors=True)
+    d.mkdir(parents=True)
+    tar = d / "src.tar"
+    C.git(repo, "archive", "--format=tar", "-o", str(tar), commit, "src")
+    shutil.unpack_archive(str(tar), str(d), "tar")
+    tar.unlink()
+    return d / "src"
+
+
+def type_global_rows(facts: Path, src_root: Path) -> dict[tuple, "ga.Diff"]:
+    """ghidra_align's type and global differences of the facts in a directory against a src/ tree,
+    by (scope, name, kind, detail)."""
+    gtypes, grows = ga.load_type_facts(facts)
+    st = ga.parse_src(src_root).types
+    return {(x.scope, x.name, x.kind, x.detail): x
+            for x in ga.compare_types(gtypes, st) + ga.compare_globals(grows, st)}
+
+
+def new_type_global_rows(unit: str, facts: Path, d: Path, repo: Path = REPO) -> list["ga.Diff"]:
+    """The type and global differences the unit's merge brought: those of src/ at its merge commit that
+    src/ at the merge before it (of any unit) does not have, both against the Ghidra facts in a
+    directory. What stood between the two merges on the mainline (the unit's own commits, a
+    reviewer's header change) is this unit's to settle; a difference that was there before is not.
+    Nothing for a unit that was never merged."""
+    merge = unit_merge(unit, repo)
+    if not merge:
+        return []
+    before = C.git(repo, "log", "-1", "--format=%H", f"--grep=^{C.MERGE_TRAILER}: ", f"{merge}^",
+                   check=False).stdout.strip()       # fails when the merge is the first commit: no merge before it
+    if not before:
+        return []
+    now = type_global_rows(facts, src_at(merge, d / "now", repo))
+    was = type_global_rows(facts, src_at(before, d / "before", repo))
+    return [now[k] for k in sorted(set(now) - set(was))]
+
+
 def unit_merge(unit: str, repo: Path = REPO) -> str:
     """The commit that last merged the unit ('' when it never was): what a note of its callers belongs to."""
     return C.git(repo, "log", "-1", "--format=%H", f"--grep=^{C.MERGE_TRAILER}: {unit}$").stdout.strip()
@@ -390,6 +434,8 @@ def cmd_apply(unit: str, members: list[str], dry: bool) -> int:
     # a script kind left on a function the script wrote means the write did not take
     written = {o["name"] for o in ops}
     stuck = [r for r in rows if r["kind"] in SCRIPT_KINDS and r["name"] in written]
+    for x in new_type_global_rows(unit, d / "align", d / "types_globals"):
+        print(f"GLOBAL {x.scope} {x.name} {x.where} {x.kind} {x.detail}")
     if stuck and not dry:
         print(f"script kinds still left on written functions: {len(stuck)}")
         return 1
@@ -411,6 +457,12 @@ def cmd_finish(unit: str, members: list[str], n: int, total: int, summary: str, 
             for r in rows:
                 print(f"DIFF {r.get('name')} {r['kind']} {r.get('detail', '')}")
             raise SystemExit("ghidra_align.py --only has differences: not committed")
+        new = new_type_global_rows(unit, d / "align_finish", d / "types_globals", repo)
+        if new:
+            for x in new:
+                print(f"DIFF {x.scope} {x.name} {x.where} {x.kind} {x.detail}")
+            raise SystemExit("types or globals that the unit's merge changed in src/ differ from Ghidra (settle "
+                             "them in Ghidra by hand); not committed")
         behind = drifted_now(members, ga.parse_src(), d)
         if behind:
             raise SystemExit("functions of aligned units for which src/ changed since (run apply again, it writes "

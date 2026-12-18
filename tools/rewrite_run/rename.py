@@ -19,6 +19,12 @@ identifier, everywhere it is written (it decides nothing, and refuses when NEW i
   and rolls everything back (tests). Ghidra is changed only from the main checkout, inside the
   Ghidra queue's lock (workspace/rewrite_run/ghidra.lock), and saved by its finish step.
 
+What it does not reach it lists: every other tracked file that still writes OLD as a whole
+identifier (tools/ and their test data, pages outside the records), one `left FILE:LINES` line
+each. Whether such a place is a live name to change or a fixture or a quotation to keep is the
+reviewer's decision, place by place. Not listed: requests/, the function lists, .scratch/ and
+ghidra_snapshot/ (re-exported from Ghidra).
+
 Prints every file changed. Exit 0 when done, 2 when refused (nothing changed), 1 when a step
 failed after the files changed (the message says what to revert).
 """
@@ -104,6 +110,26 @@ def rename_text(old: str, new: str, repo: Path) -> list[str]:
     return changed
 
 
+LEFT_SKIP = KEPT_DIRS + tuple(d + "/" for d in LIST_DIRS) + (".scratch/", "ghidra_snapshot/")
+
+
+def left(old: str, repo: Path) -> list[str]:
+    """`file:lines` of every tracked file outside files(repo) that writes old as a whole
+    identifier (see the module docstring)."""
+    mine = {p.relative_to(repo).as_posix() for p in files(repo)}
+    w, out = word(old), []
+    for rel in C.git(repo, "ls-files", "-z").stdout.split("\0"):
+        if not rel or rel in mine or rel.startswith(LEFT_SKIP) or not (repo / rel).is_file():
+            continue
+        t = text_of(repo / rel)
+        if t is None or old not in t:
+            continue
+        lines = [str(k) for k, ln in enumerate(t.splitlines(), 1) if w.search(ln)]
+        if lines:
+            out.append(f"{rel}:{','.join(lines)}")
+    return sorted(out)
+
+
 def rename_lists(old: str, new: str, repo: Path) -> list[str]:
     out = []
     for script, lists in (("tools/fd2_play/golden_cov.py", "tests/play/functions"), ("tools/wgd/cases.py", "tests/wgd/blocks")):
@@ -125,7 +151,8 @@ def rename(old: str, new: str, repo: Path = REPO, ghidra: str = "apply", probe_o
     if not (IDENT.match(old) and IDENT.match(new)) or old == new:
         raise Refused(f"refused: two different identifiers are needed: {old!r} {new!r}")
     if ghidra == "skip":
-        return {"ghidra": None, "text": rename_text(old, new, repo), "lists": rename_lists(old, new, repo)}
+        return {"ghidra": None, "text": rename_text(old, new, repo), "lists": rename_lists(old, new, repo),
+                "left": left(old, repo)}
     op = [{"op": "rename", "source": "rename.py", "old": old, "new": new}]
     d = C.WORKSPACE / "rewrite_run" / "rename"
     with C.locked(f"rename:{old}", "ghidra-lock", C.WORKSPACE / "rewrite_run" / "ghidra.lock"):
@@ -133,7 +160,7 @@ def rename(old: str, new: str, repo: Path = REPO, ghidra: str = "apply", probe_o
         res = GS.run_ops(op, "trial", d)
         if res["problems"]:
             raise Refused("refused by Ghidra: " + "; ".join(res["problems"]))
-        out = {"text": rename_text(old, new, repo), "lists": rename_lists(old, new, repo)}
+        out = {"text": rename_text(old, new, repo), "lists": rename_lists(old, new, repo), "left": left(old, repo)}
         mode = "probe" if ghidra == "probe" else "apply"
         res = GS.run_ops(op, mode, d, probe_out, probe_only)
         if res["problems"] or (mode == "apply" and not res["committed"]):
@@ -166,6 +193,8 @@ def main(argv: list[str]) -> int:
         print(f"list {f}")
     for g in r["ghidra"] or []:
         print(f"ghidra {g}")
+    for f in r["left"]:
+        print(f"left {f}")
     return 0
 
 
