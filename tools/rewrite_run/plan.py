@@ -19,6 +19,9 @@ workspace/rewrite_run/plan/, must be inside workspace/):
    every member of every ticket 63 unit and no other, every group inside one unit. A ticket 63
    unit through the merge queue whose assembly members are not all assembly versions
    (tests/asm_align/functions.tsv) stops the plan: it was finished before its group was whole;
+   the families of the ticket 63 units (.scratch/src-ghidra-refine-run/phase3_asm_families.tsv and
+   phase3_asm_family_notes.tsv, a judge's) are roll-called: one row for every ticket 63 unit and
+   no other, every note for a family that has a unit;
 3. proper_noun_occurrences/: tools/proper_noun_occurrences/ (the misspellings in src/ and Ghidra),
    and the body ranges of every game function (tools/worklist/BodyRanges.java);
 4. packages/<unit>.md: the work package of every unit (see build_package);
@@ -78,6 +81,9 @@ PNO_SCRIPT = REPO / "tools" / "proper_noun_occurrences" / "proper_noun_occurrenc
 ASM_LIST = REPO / "tests" / "asm_align" / "functions.tsv"
 REGISTER_STATE = RECORDS / "register_state" / "functions.tsv"
 REGISTER_COLS = ["func", "group", "basis", "judge", "note"]
+FAMILIES = RUN_DIR / "phase3_asm_families.tsv"
+FAMILY_NOTES = RUN_DIR / "phase3_asm_family_notes.tsv"
+FAMILY_COLS, FAMILY_NOTE_COLS = ["unit", "family"], ["family", "text"]
 GROUP_LABEL = re.compile(r"[a-z][a-z0-9_]*")
 TICKET_ASM, TICKET_TIMING, TICKET_GENERAL = 63, 64, 36
 SECTIONS = {"asm": "手寫組語函式", "timing": "時序敏感", "compute": "計算類函式"}
@@ -196,6 +202,53 @@ def check_merged_asm(units: list[dict], kinds: dict[str, dict[str, bool]], merge
 
 
 # ---------------------------------------------------------------------------------------------
+# families: ticket 63 units a judge grouped by the structure of their assembly
+
+def _family_rows(path: Path, cols: list[str]) -> list[dict]:
+    lines = path.read_text(encoding="utf-8").split("\n")
+    if lines and lines[-1] == "":
+        lines.pop()
+    if not lines or lines[0].split("\t") != cols:
+        raise SystemExit(f"{path}: columns must be {' '.join(cols)}")
+    rows = []
+    for no, ln in enumerate(lines[1:], 2):
+        cells = ln.split("\t")
+        if len(cells) != len(cols):
+            raise SystemExit(f"{path}:{no}: {len(cells)} cells, expected {len(cols)}")
+        rows.append(dict(zip(cols, cells)))
+    return rows
+
+
+def read_families(path: Path = FAMILIES, notes: Path = FAMILY_NOTES) -> tuple[list[dict], list[dict]]:
+    """(the rows unit -> family, the rows family -> one matter to mind) of the judge's two lists."""
+    return _family_rows(path, FAMILY_COLS), _family_rows(notes, FAMILY_NOTE_COLS)
+
+
+def check_families(rows: list[dict], notes: list[dict], units: list[dict]) -> dict[str, str]:
+    """unit -> family, after the checks: every ticket 63 unit has one row and no other name has
+    one, a family is a label, and every note is a text for a family with a unit. Stops the plan
+    otherwise. The lists only say what the judge decided; nothing here sorts a unit."""
+    want = {u["unit"] for u in units if u["ticket"] == TICKET_ASM}
+    fails, fam = [], {}
+    for r in rows:
+        if r["unit"] in fam:
+            fails.append(f"{r['unit']} has two rows")
+        fam[r["unit"]] = r["family"]
+        if not GROUP_LABEL.fullmatch(r["family"]):
+            fails.append(f"{r['unit']}: family {r['family']!r} is no label")
+    fails += [f"{u}: a ticket {TICKET_ASM} unit without a row" for u in sorted(want - set(fam))]
+    fails += [f"{u}: a row, but no ticket {TICKET_ASM} unit" for u in sorted(set(fam) - want)]
+    for i, n in enumerate(notes, 2):
+        if n["family"] not in set(fam.values()):
+            fails.append(f"notes line {i}: family {n['family']!r} has no unit")
+        if not n["text"].strip():
+            fails.append(f"notes line {i}: empty text")
+    if fails:
+        raise SystemExit(f"{FAMILIES.relative_to(REPO).as_posix()}:\n" + "\n".join(fails))
+    return fam
+
+
+# ---------------------------------------------------------------------------------------------
 # inputs of the packages
 
 def read_tsv(path: Path) -> list[dict]:
@@ -277,9 +330,11 @@ def assign_followups(rows: list[dict], units: list[dict]) -> dict[str, list[tupl
 def build_package(u: dict, total: int, kinds: dict, fups: list, rems: list[dict], occ: Occurrences,
                   datarec: dict, records: Path = RECORDS, src_defs: set | None = None,
                   revisit: list[dict] | None = None, reports: list[dict] | None = None,
-                  register: list[dict] | None = None) -> str:
+                  register: list[dict] | None = None,
+                  family: tuple[dict[str, str], list[dict], set[str]] | None = None) -> str:
     """The work package of a unit (Markdown): members and kinds, the register-state judgement of
-    its members (ticket 63 units), the follow-ups and reminders it owns, the stage-1 notes that
+    its members and its family with the matters to mind (ticket 63 units; family is unit ->
+    family, the notes, the merged units), the follow-ups and reminders it owns, the stage-1 notes that
     mention src/, the misspelling occurrences in its functions, and the data object records that
     claim its keys or hand it matters."""
     L = [f"# 工作包：{u['unit']}", "",
@@ -301,6 +356,16 @@ def build_package(u: dict, total: int, kinds: dict, fups: list, rems: list[dict]
               "同一組的成員在暫存器中共用狀態，只能整組一起改成組語（`rebuild_info/equivalence/rules.md`「手寫組語函式」）。", ""]
         L += [f"- `{r['func']}`（{'不共用' if r['group'] == '-' else '組 `' + r['group'] + '`'}）：{r['note']}依據：{r['basis']}"
               for r in reg]
+    if family and u["unit"] in family[0]:
+        fam, notes, merged = family
+        mine = fam[u["unit"]]
+        L += ["", "## 手寫組語的族（`phase3_asm_families.tsv`、`phase3_asm_family_notes.tsv`）", "",
+              f"判斷者依 asm 的結構把手寫組語單位分族；這個單位屬於族 `{mine}`。同族已合併的單位是寫法的例子"
+              "（src/ 的兩份實作、`tests/timing/` 與 `tests/func_io/` 的規格、對照紀錄）。", "",
+              "同族的其他單位：" + ("、".join(f"`{o}`" + ("（已合併）" if o in merged else "")
+                                  for o in fam if fam[o] == mine and o != u["unit"]) or "無"), "",
+              "這一族的注意事項："]
+        L += [f"- {n['text']}" for n in notes if n["family"] == mine] or ["- 無。"]
     if revisit:
         L += ["", "## 要重看的問題（`phase3_problems.tsv`）", "",
               "這個單位已經改寫過。下列問題修正之後，判斷者認定它可能受影響：依每一則重看並改正，重新走關卡與兩條佇列；"
@@ -376,6 +441,9 @@ def plan(out: Path, records: Path = RECORDS, occ: Occurrences | None = None,
         units.append({"n": u["n"], "unit": u["unit"], "level": u["level"], "members": u["members"],
                       "deps": u["deps"], "ticket": ticket_of(mk), "compute": any(k["compute"] for k in mk.values())})
     check_register_cover(register, units)
+    fam_rows, fam_notes = read_families()
+    fam = check_families(fam_rows, fam_notes, units)
+    merged_now = set(C.done_units(REPO, C.MERGE_TRAILER))
     occ = occ or collect_occurrences(out)
     fups = followups_36()
     rems = reminders()
@@ -402,7 +470,8 @@ def plan(out: Path, records: Path = RECORDS, occ: Occurrences | None = None,
             build_package(u, len(units), kinds, by_unit_f.get(u["unit"], []), by_unit_r.get(u["unit"], []),
                           occ, datarec, records, src_defs,
                           [ledger[n] for n in revisit.get(u["unit"], [])],
-                          [r for r in reports if r["unit"] == u["unit"]], register),
+                          [r for r in reports if r["unit"] == u["unit"]], register,
+                          (fam, fam_notes, merged_now)),
             encoding="utf-8", newline="\n")
     with (out / "unassigned.tsv").open("w", encoding="utf-8", newline="\n") as f:
         f.write("source\tn\twhy\n" + "".join(f"{a}\t{b}\t{c}\n" for a, b, c in unassigned))

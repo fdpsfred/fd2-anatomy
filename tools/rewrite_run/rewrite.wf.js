@@ -142,7 +142,7 @@ ${COMMON}
 - 不自行新增或改動全域詞彙（header 的型別、欄位、常數、全域名稱、函式原型）：需要時把請求全文放在回傳的 request，回傳 status=request 後停下（這個單位會暫停，審核通過後再派你續做）。例外只有一種：已通過的請求紀錄（rebuild_info/records/requests/）明文授權這個單位在 worktree 一併做的 header 改動，照紀錄列出的範圍做，與連帶的 src/ 改動一起走關卡。
 
 先讀：工作包 ${PK}/${u.unit}.md（後續事項、殘留提醒、第 1 階段 note、專有名詞出現位置、資料物件設計紀錄）、rebuild_info/verification.md「改動 src/ 後的驗證關卡」、.scratch/src-ghidra-refine/issues/10-execution-orchestration.md 第 7 節、rebuild_info/records/_index.md 的 review/ 一節、成員的 rebuild_info/records/functions/ 與 classify/ 紀錄、rebuild_info/original_compiler.md「原版的指令對應的寫法」、rebuild_info/src_conventions.md「列舉、旗標與常數」。
-
+${u.ticket === 63 ? `\n手寫組語的單位：每個手寫組語成員寫成預設編譯的組語版與 \`FD2_PORTABLE_C\` 才編譯的可攜 C 版。另外先讀 rebuild_info/equivalence/rules.md「手寫組語函式」、rebuild_info/src_conventions.md「手寫組語函式的兩份實作」、docs/adr/0001-handwritten-asm-functions-as-inline-asm.md、tests/timing/_index.md「手寫組語函式的規格」、tests/func_io/_index.md「規格的寫法」、tests/asm_align/_index.md，以及工作包「手寫組語的族」一節：同族已合併的單位是寫法的例子，注意事項是線索、依 asm 核對。這些文件規定的寫法做不到、或與建置和關卡的實際結果不符時，回報 process 範圍的問題並附實測結果，不自行改用別的寫法。這一族還有同族單位沒做、而你遇到注意事項沒有寫到的困難時，把它寫進回傳的 message（一兩句，附位址），編排者會交給同族的單位。\n` : ''}
 編譯器：遊戲檔與原版用同一個編譯器與旗標（WPP386），所以重建版的指令與原版不同的地方來自 src/ 的寫法，不是編譯器，不能當成要容忍的差別。行為相同的幾種寫法產生不同指令時照原版 asm 選（對照表在 original_compiler.md 那一節；enum 常數何時寫成 \`(int)常數\` 依 src_conventions.md），不照最直接的寫法寫的地方以註解附上原版的位址。建置後以 \`python tools/compiler_id/fndiff.py <成員函式>...\` 列出成員與原版不同的指令（原版附位址；\`--all\` 印出整個對齊，\`--original\` 不需要建置、只印原版的指令），不必自己寫反組譯或逐函式比對的腳本。只有 src/ail/dllload.c 由 C 編譯器 WCC386 編譯，它的對應在同一節的最後一張表。
 
 做法：

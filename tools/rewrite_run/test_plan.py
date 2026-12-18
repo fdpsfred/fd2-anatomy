@@ -2,8 +2,9 @@
 
     python tools/rewrite_run/test_plan.py
 
-The class RegisterState needs no Ghidra (python tools/rewrite_run/test_plan.py RegisterState): the
-format checks of the record on made-up rows.
+The classes RegisterState and Families need no Ghidra (python tools/rewrite_run/test_plan.py
+RegisterState Families): the format checks of the register-state record and of the families of the
+ticket 63 units on made-up rows, and the family section of a package.
 
 One real plan into workspace/rewrite_run/test/plan/ (about 8 minutes: the roll-call, the worklist
 and tools/proper_noun_occurrences/), then:
@@ -177,6 +178,72 @@ class RegisterState(unittest.TestCase):
         self.assertEqual({r["judge"] for r in rows}, {"agent"})
 
 
+class Families(unittest.TestCase):
+    """The checks of the families of the ticket 63 units, on made-up rows (no Ghidra)."""
+    UNITS = [{"unit": "fd2_a", "members": ["fd2_a", "fd2_b"], "ticket": 63},
+             {"unit": "fd2_c", "members": ["fd2_c"], "ticket": 63},
+             {"unit": "fd2_d", "members": ["fd2_d"], "ticket": 36}]
+    ROWS = [{"unit": "fd2_a", "family": "copy"}, {"unit": "fd2_c", "family": "table"}]
+
+    def stops(self, rows, notes, text):
+        with self.assertRaises(SystemExit) as c:
+            P.check_families(rows, notes, self.UNITS)
+        self.assertIn(text, str(c.exception))
+
+    def test_checks(self):
+        note = {"family": "copy", "text": "mind this"}
+        self.assertEqual(P.check_families(self.ROWS, [note], self.UNITS), {"fd2_a": "copy", "fd2_c": "table"})
+        self.stops(self.ROWS[:1], [], "fd2_c: a ticket 63 unit without a row")
+        self.stops(self.ROWS + [{"unit": "fd2_d", "family": "copy"}], [], "fd2_d: a row, but no ticket 63 unit")
+        self.stops(self.ROWS + [{"unit": "fd2_b", "family": "copy"}], [], "fd2_b: a row, but no ticket 63 unit")
+        self.stops(self.ROWS + [{"unit": "fd2_a", "family": "copy"}], [], "fd2_a has two rows")
+        self.stops([self.ROWS[0], {"unit": "fd2_c", "family": "Row Copy"}], [], "is no label")
+        self.stops([self.ROWS[0], {"unit": "fd2_c", "family": ""}], [], "is no label")
+        self.stops(self.ROWS, [{"family": "blit", "text": "x"}], "notes line 2: family 'blit' has no unit")
+        self.stops(self.ROWS, [note, {"family": "copy", "text": " "}], "notes line 3: empty text")
+
+    def test_read(self):
+        d = P.WORKSPACE / "rewrite_run" / "test" / "families"
+        d.mkdir(parents=True, exist_ok=True)
+        f, n = d / "families.tsv", d / "notes.tsv"
+        f.write_text("unit\tfamily\nfd2_a\tcopy\n", encoding="utf-8", newline="\n")
+        n.write_text("family\ttext\ncopy\tmind this\n", encoding="utf-8", newline="\n")
+        self.assertEqual(P.read_families(f, n), ([{"unit": "fd2_a", "family": "copy"}],
+                                                 [{"family": "copy", "text": "mind this"}]))
+        n.write_text("family\ttext\n", encoding="utf-8", newline="\n")
+        self.assertEqual(P.read_families(f, n)[1], [])
+        for text in ("unit\tfam\n", "", "unit\tfamily\nfd2_a\n"):
+            f.write_text(text, encoding="utf-8", newline="\n")
+            with self.assertRaises(SystemExit):
+                P.read_families(f, n)
+
+    def test_package_section(self):
+        u = {"n": 1, "unit": "fd2_a", "level": 0, "members": [], "deps": [], "ticket": 63, "compute": False}
+        fam = {"fd2_a": "copy", "fd2_c": "table", "fd2_e": "copy", "fd2_f": "copy"}
+        notes = [{"family": "copy", "text": "first"}, {"family": "table", "text": "other"},
+                 {"family": "copy", "text": "second"}]
+        t = P.build_package(u, 1, {}, [], [], P.Occurrences(), {}, family=(fam, notes, {"fd2_f"}))
+        sec = t.split("## 手寫組語的族", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("屬於族 `copy`", sec)
+        self.assertIn("同族的其他單位：`fd2_e`、`fd2_f`（已合併）\n", sec)
+        self.assertIn("- first\n- second\n", sec)
+        self.assertNotIn("other", sec)
+        alone = P.build_package(dict(u, unit="fd2_c"), 1, {}, [], [], P.Occurrences(), {}, family=(fam, [], set()))
+        sec = alone.split("## 手寫組語的族", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("同族的其他單位：無\n", sec)
+        self.assertIn("這一族的注意事項：\n- 無。", sec)
+        # a unit of another ticket has no row and no section
+        self.assertNotIn("## 手寫組語的族", P.build_package(dict(u, unit="fd2_d"), 1, {}, [], [], P.Occurrences(), {},
+                                                        family=(fam, notes, set())))
+
+    def test_real_lists(self):
+        rows, notes = P.read_families()
+        self.assertTrue(rows)
+        with P.FAMILIES.open(encoding="utf-8", newline="") as f:
+            self.assertEqual(rows, list(csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE)))
+        self.assertLessEqual({n["family"] for n in notes}, {r["family"] for r in rows})
+
+
 class Plan(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -260,6 +327,22 @@ class Plan(unittest.TestCase):
             for r in rows:
                 line = f"- `{r['func']}`（" + ("不共用" if r["group"] == "-" else f"組 `{r['group']}`") + "）："
                 self.assertEqual(line in sec, r["func"] in u["members"], (u["unit"], r["func"]))
+
+    def test_families(self):
+        # one row for every ticket 63 unit and no other; the package of each names its family
+        rows, notes = P.read_families()
+        t63 = {u["unit"] for u in self.d["units"] if u["ticket"] == 63}
+        self.assertEqual(sorted(r["unit"] for r in rows), sorted(t63))
+        fam = {r["unit"]: r["family"] for r in rows}
+        for u in self.d["units"]:
+            t = (TEST / "packages" / f"{u['unit']}.md").read_text(encoding="utf-8")
+            if u["unit"] not in t63:
+                self.assertNotIn("## 手寫組語的族", t, u["unit"])
+                continue
+            sec = t.split("## 手寫組語的族", 1)[1].split("\n## ", 1)[0]
+            self.assertIn(f"屬於族 `{fam[u['unit']]}`", sec)
+            for n in notes:
+                self.assertEqual(f"- {n['text']}\n" in sec + "\n", n["family"] == fam[u["unit"]], (u["unit"], n["text"]))
 
     def test_tickets(self):
         seen = set()

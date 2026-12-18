@@ -1,0 +1,23 @@
+family	text
+ani_chunk_dispatch	10 個區塊處理函式只經分派表 0x5276A 的間接呼叫（0x36CBC）進入，索引沒有範圍檢查；處理函式之間共用 ESI 游標，字串指令依賴進入時 DF=0，整組沒有 CLD（分族時讀 asm 的判斷者記下的線索，處理前依 asm 核對）
+ani_chunk_dispatch	後測迴圈在筆數為 0 時跑 2^32 次的有 palette_load_run_pairs、sparse_set_run_byte、sparse_copy_literal（DEC EDX／JNZ）與 sparse_set_byte（LOOP）；兩個 RLE 函式以 CMP BX,DX／JZ 判斷「相等」結束（分族時讀 asm 的判斷者記下的線索，處理前依 asm 核對）
+ani_chunk_dispatch	row_decode_rle 的 0x36BE0–0x36C12 與 palette_load_rle 的 0x36B1E–0x36B50 bytes 相同而且都在尾段，編譯器會做尾段合併（ADR 0001；例外紀錄的寫法見 tests/asm_align/_index.md）；兩個 RLE 函式與 decode_frame_bytes 的條件跳躍後有 NOP 填充（分族時讀 asm 的判斷者記下的線索，處理前依 asm 核對）
+table_lookup	13 個函式都是有框架、一個堆疊參數、一個全域 fixup 的直線碼，L 在 23～30，不必分段；索引換算的寫法有幾種（MOV EDX,imm32／MUL EDX、多一條 DEC EAX、SUB 0x20 加 SHL、66 前綴的 MOV AX,3、SHL reg,2 後讀指標表），逐函式照 asm 寫（分族時讀 asm 的判斷者記下的線索，處理前依 asm 核對）
+table_lookup	fd2_get_attack_anim_pattern_for_weapon 的入口是 0x4E52D（src/ 標頭寫的位址要核對），它以 EBX 當索引而不保存；fd2_get_orphan_packed3_table_entry 沒有呼叫者（分族時讀 asm 的判斷者記下的線索，處理前依 asm 核對）
+straight_line_state	沒有迴圈、跳躍與 CALL 的直線碼，但輸出在全域或 BIOS 資料區，輸入輸出差分要比對記憶體而不只是回傳值；advance_rng_state、read_bios_midnight_tick、clear_keyboard_buffer 沒有框架（分族時讀 asm 的判斷者記下的線索，處理前依 asm 核對）
+straight_line_state	read_bios_midnight_tick 讀 0x46C、clear_keyboard_buffer 讀寫 0x41A 與 0x41C，是絕對位址常數而不是全域 fixup；clear_keyboard_buffer 只寫 AX，EAX 高 16 位元是進入時的值；fd2_noop_ret_pad 只有一條 RET、沒有任何參考（分族時讀 asm 的判斷者記下的線索，處理前依 asm 核對）
+linear_loop	同族的 fd2_apply_palette_remap_run、fd2_save_compute_checksum、fd2_save_crypt_buffer 在第 3 階段之前就寫成兩份實作，但還沒有走過逐函式改寫：它們各自的單位照常做完整流程，並依 rebuild_info/src_conventions.md「手寫組語函式的兩份實作」重看；已知與規定不同的有 src/save/save.c 兩個 C 版的區域變數 pBuf（帶型別前綴），以及 fd2_save_compute_checksum 區段的 modify 多列了本體沒有改寫的 EDX
+linear_loop	fd2_battle_reset_tile_transient_state 的迴圈次數來自 8 位元 MUL AH 的乘積（乘積 0 時 LOOP 跑 2^32 次），不用字串指令而以 [EDI+1..3] 定址、步長 4，保存了 ESI 與 EBX 而本體沒有使用（分族時讀 asm 的判斷者記下的線索，處理前依 asm 核對）
+rect_blit	restore_block、save_block、stride_blit 三個單位是「PUSHAD 的包裝函式＋沒有框架、不保存暫存器的子迴圈」：參數一部分經暫存器（ESI、EDI，restore／save 另有 EBP 當列距）、一部分經全域（0x627B4、0x627B6、0x627A3）傳給子迴圈（分族時讀 asm 的判斷者記下的線索，處理前依 asm 核對）
+rect_blit	列計數多半是 16 位元 DEC DX／JNZ 的後測（高度 0 時 65536 列），內層 LOOP 的寬度為 0 時 2^32 次，REP MOVSB 寬度 0 時不複製；多個成員把 EBP 或 BP 改作資料暫存器（列距、寬度、列計數、第 4 個參數）（分族時讀 asm 的判斷者記下的線索，處理前依 asm 核對）
+rect_blit	fd2_blit_buffer_with_per_row_offset 是族內唯一不用 PUSHAD 的成員，離開時不還原 EAX、ECX、EDX；fd2_scroll_buffer_block_with_wrap 有 DEC DL、DEC DH 兩個 byte 子計數器與會改寫 DX 的 MUL BX（分族時讀 asm 的判斷者記下的線索，處理前依 asm 核對）
+rle_cmd_blit	共同的命令分派是 LODSB／MOV CL,AL／SHL CL,1／JC／SHL CL,1／JC 分四段，每段 SHR CL,2／INC CL 得到 1～64 的長度；欄數以「剛好扣到 0」判斷結束，減過頭會繞回而繼續讀（分族時讀 asm 的判斷者記下的線索，處理前依 asm 核對）
+rle_cmd_blit	必須分段的有 with_tint_offset（L 146）、remap（140）、with_remap_table（133）、dimmed_grayscale（132）、fd2_rle_blit_with_palette_remap（217）、fd2_rle_blit_sprite（502）；solid_color 的 L 正好 127，passthrough 114、with_dialog_bg_fill 116 不必分段。四段命令之間的 JC、JNZ、JMP 分段後跨段的要以 db 寫（分族時讀 asm 的判斷者記下的線索，處理前依 asm 核對）
+rle_cmd_blit	fd2_rle_blit_sprite 在 0x4E682 有往前的 rel32 條件跳躍（JA 0x4E772）、3 個出口與 3 份各自展開的模式本體，疊色模式只覆寫 BP；fd2_rle_blit_with_palette_remap 在 0x4E615 的 REP MOVSB 執行時 ECX 為 0，組語版照樣保留（分族時讀 asm 的判斷者記下的線索，處理前依 asm 核對）
+rle_cmd_blit	函式之間有指令序列相同的長片段（remap 與 with_remap_table、passthrough 與 with_dialog_bg_fill、兩個 RLE 函式從入口到 0x4E674）：建置後看組語逐條比對有沒有回報尾段合併（分族時讀 asm 的判斷者記下的線索，處理前依 asm 核對）
+global_param_blit	兩個函式都把堆疊參數先抄進全域再由迴圈讀回，各有 14 個全域 fixup，L 是 272 與 255，必須分段；PUSHAD 之後把 EBP 改作資料暫存器（分族時讀 asm 的判斷者記下的線索，處理前依 asm 核對）
+global_param_blit	fd2_blit_glyph_1bpp_with_outline 有兩條路徑進入結尾（JZ 0x4EAE3 直接到 POPAD），並寫入一個從不讀取的全域 0x627A6；fd2_blit_sprite_scaled_with_skip 沒有呼叫者、外層計數是記憶體 word（0 時 65536 列）、每列有 16 位元的 PUSH DX／POP DX、兩個前測迴圈以 JMP 往回（分族時讀 asm 的判斷者記下的線索，處理前依 asm 核對）
+vga_port_io	全部手寫組語函式中唯一有 OUT 的（4 處，VGA DAC 0x3C8、0x3C9），輸出是埠寫入；開頭是 PUSH EBP 接 PUSHAD、沒有 MOV EBP,ESP；7 個全域 fixup 加 6 個 0xFF，L 149 必須分段；兩次 CALL fd2_read_bios_midnight_tick（另一個單位），0x4DFDE 的 JC 直接跳到結尾的 POPAD（分族時讀 asm 的判斷者記下的線索，處理前依 asm 核對）
+register_recursion	fd2_pathfind_neighbor_step_with_tiebreak 在 0x4E34D、0x4E39C 以 rel32 條件跳躍進入已合併的 fd2_flood_fill_neighbor_step 結尾 0x4E1A4：寫法依 rebuild_info/src_conventions.md「跳進另一個函式本體的跳躍」，這個寫法還沒有經過建置，這個單位是第一個實做的——做不到或組語逐條比對不接受時，回報 process 範圍的問題並寫明實測結果，不要自行改用別的寫法
+register_recursion	src/util/pathfnd.c 現在的定義順序不是原版位址順序（fd2_pathfind_count_unique_directions 排在洪水填充之前、fd2_pathfind_to_destination 排在最後），db 跳躍的位移要成立就得依原版位址重排（分族時讀 asm 的判斷者記下的線索，處理前依 asm 核對）
+register_recursion	洪水填充沒有而尋路有的：fd2_pathfind_count_unique_directions 以 DEC AH／JNZ 後測（計數 0 時 256 次）並以 16 位元 PUSH 保存暫存器；fd2_pathfind_to_destination 在 POPAD 之後設定 EAX 當回傳值；遞迴深度是全域 byte 0x60077（分族時讀 asm 的判斷者記下的線索，處理前依 asm 核對）

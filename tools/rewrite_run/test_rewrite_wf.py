@@ -97,6 +97,31 @@ class Dry(unittest.TestCase):
             # a first rewriter has no note to read
             self.assertNotIn("前一位改寫者的交接筆記", pr)
 
+    def test_assembly_unit_is_pointed_at_the_two_version_rules(self):
+        # a ticket 63 unit: the documents that settle how the two versions are written, each with the
+        # section the prompt names, and the family section of its package; other units are not told
+        o = run_wf(data(2, tickets={"u1": 63}), {"plan": "x", "concurrency": 2, "milestone": 0, "dry": {}})["r"]
+        p = {lb.split()[-1]: pr for lb, pr in o["prompts"] if lb.startswith("改寫 ")}
+        root = HERE.parents[1]
+        for path, section in (("rebuild_info/equivalence/rules.md", "### 手寫組語函式"),
+                              ("rebuild_info/src_conventions.md", "## 手寫組語函式的兩份實作"),
+                              ("docs/adr/0001-handwritten-asm-functions-as-inline-asm.md", None),
+                              ("tests/timing/_index.md", "## 手寫組語函式的規格"),
+                              ("tests/func_io/_index.md", "## 規格的寫法"),
+                              ("tests/asm_align/_index.md", None)):
+            self.assertIn(path, p["u1"])
+            text = (root / path).read_text(encoding="utf-8")
+            if section:
+                self.assertIn(section + "\n", text, path)
+                self.assertIn("「%s」" % section.lstrip("# "), p["u1"])
+        self.assertIn("工作包「手寫組語的族」一節", p["u1"])
+        import plan as P
+        self.assertIn("## 手寫組語的族", P.build_package(
+            {"n": 1, "unit": "u1", "level": 0, "members": [], "deps": [], "ticket": 63, "compute": False},
+            1, {}, [], [], P.Occurrences(), {}, family=({"u1": "f"}, [], set())))
+        self.assertIn("回報 process 範圍的問題並附實測結果", p["u1"])
+        self.assertNotIn("手寫組語的單位：", p["u2"])
+
     def test_failed_rewrite_hands_its_reason_on(self):
         o = run_wf(data(2), {"plan": "x", "concurrency": 2, "milestone": 0, "dry": {"fail": ["u1"]}})["r"]
         p = [pr for lb, pr in o["prompts"] if lb.startswith("改寫 ") and lb.endswith(" u1")]
