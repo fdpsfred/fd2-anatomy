@@ -130,7 +130,7 @@ main 每次回到頂層都會執行）也用它做紅／青 tint 漸變。
 
 ## 其他動畫函數族
 
-- `anidec.c`：ANI 檔的 chunk-based frame decoder（`fd2_ani_decoder_*`：palette／row／sparse 各類 chunk opcode）。
+- `anidec.c`：ANI 檔的 chunk-based frame decoder（`fd2_ani_decoder_*`：palette／pixels（整個像素輸出區）／sparse 各類 chunk opcode）。
 - `aniui.c`：城鎮／UI 動畫（金錢增減滾動、商店卷動、螢幕震動、入隊 appear 特效、白光 palette pulse）。
 - `aniwalk.c`：角色四方向走一步（`fd2_walk_step_up/down/left/right`）與沿路徑走的
   `fd2_walk_path_animation_loop`，以及 tile 事件動畫 tick。

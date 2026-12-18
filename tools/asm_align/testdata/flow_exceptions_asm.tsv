@@ -1,4 +1,4 @@
-# 判斷者的例外紀錄：proto_asmalign_build.py asm（row_decode_rle 在獨立原始檔）的建置
+# 判斷者的例外紀錄：proto_asmalign_build.py asm（pixels_decode_rle 在獨立原始檔）的建置
 func	kind	side	offset	length	detail	reason
 fd2_ani_decoder_chunk_palette_load_rle	unreached	rebuild	+42	1	c3	aux 本體以 Qend: ret 結束，本體內每條路徑（jz Qend）都在那個 RET 返回；C 包裝函式結尾由編譯器再補一個 RET（+42），沒有任何跳躍指向它。原版只有本體自己的 RET
-fd2_ani_decoder_chunk_row_decode_rle	unreached	rebuild	+45	1	c3	aux 本體以 Rend: ret 結束，本體內每條路徑（jz Rend）都在那個 RET 返回；C 包裝函式結尾由編譯器再補一個 RET（+45），沒有任何跳躍指向它。原版只有本體自己的 RET
+fd2_ani_decoder_chunk_pixels_decode_rle	unreached	rebuild	+45	1	c3	aux 本體以 Rend: ret 結束，本體內每條路徑（jz Rend）都在那個 RET 返回；C 包裝函式結尾由編譯器再補一個 RET（+45），沒有任何跳躍指向它。原版只有本體自己的 RET

@@ -5,7 +5,7 @@ ANI 播放（`fd2_play_ani_file_animation_sequence`，`src/anim/anispell.c`）�
 - 畫格緩衝區（buf0）只放每格寫入的原始資料，讀到這些以外的 byte 就失敗；畫面（buf2）與調色盤（buf1）是清零的輸入。
 - 解碼器把目標寫進 `data_fd2_animation_ani_decoder_target_size`、`_dst_buf`、`_palette_buf`（遊戲資料的寫入照樣比對），經分派表 `data_fd2_animation_ani_decoder_frame_dispatch_table`（10 個函式指標）呼叫區塊處理函式；兩邊的函式位址不同，所以表項宣告為指標，以函式名稱比對讀到的值。
 - C 版以檔案層級的 `g_ani_cursor` 代替原版放在 ESI 的串流游標，這是 C 版自己的暫存狀態，歸為「其他」不比對。
-- 9 段動畫共 289 格（0～3 號由結局與片頭流程播放，其餘由 `src/rsrc/rsrc.c` 依編號播放）。10 個區塊處理函式中有 4 個（`palette_fill_byte`、`palette_load_rle`、`palette_load_run_pairs`、`row_copy_literal`）這 289 格都沒有用到，遊戲中不會執行（引用鏈見 `tests/timing/ani_decode.md`），沒有真實輸入。
+- 9 段動畫共 289 格（0～3 號由結局與片頭流程播放，其餘由 `src/rsrc/rsrc.c` 依編號播放）。10 個區塊處理函式中有 4 個（`palette_fill_byte`、`palette_load_rle`、`palette_load_run_pairs`、`pixels_copy_literal`）這 289 格都沒有用到，遊戲中不會執行（引用鏈見 `tests/timing/ani_decode.md`），沒有真實輸入。
 
 兩個函式都沒有回傳值。
 

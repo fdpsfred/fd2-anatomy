@@ -22,7 +22,7 @@ enum ani_animation {
 };
 
 /* Code byte of the RLE format used by the ANI.DAT palette and pixel chunks
- * (fd2_ani_decoder_chunk_palette_load_rle, fd2_ani_decoder_chunk_row_decode_rle).
+ * (fd2_ani_decoder_chunk_palette_load_rle, fd2_ani_decoder_chunk_pixels_decode_rle).
  * A code byte with both ANI_RLE_RUN_TAG bits set is a run header: the next
  * byte is written (code & ANI_RLE_RUN_LENGTH_MASK) times (0 to 63; a length
  * of 0 still consumes the fill byte). Any other code byte is one literal
@@ -557,9 +557,9 @@ void fd2_ani_decoder_chunk_palette_fill_byte(void);
 void fd2_ani_decoder_chunk_palette_load_literal(void);
 void fd2_ani_decoder_chunk_palette_load_rle(void);
 void fd2_ani_decoder_chunk_palette_load_run_pairs(void);
-void fd2_ani_decoder_chunk_row_fill_byte(void);
-void fd2_ani_decoder_chunk_row_copy_literal(void);
-void fd2_ani_decoder_chunk_row_decode_rle(void);
+void fd2_ani_decoder_chunk_pixels_fill_byte(void);
+void fd2_ani_decoder_chunk_pixels_copy_literal(void);
+void fd2_ani_decoder_chunk_pixels_decode_rle(void);
 void fd2_ani_decoder_chunk_sparse_set_byte(void);
 void fd2_ani_decoder_chunk_sparse_set_run_byte(void);
 void fd2_ani_decoder_chunk_sparse_copy_literal(void);

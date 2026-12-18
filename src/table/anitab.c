@@ -160,9 +160,9 @@ const uint8 data_fd2_animation_summon_variant_c_radial_5slot_byte_offsets[5] = {
  *   [1] 0x36B01 fd2_ani_decoder_chunk_palette_load_literal
  *   [2] 0x36B0F fd2_ani_decoder_chunk_palette_load_rle
  *   [3] 0x36B51 fd2_ani_decoder_chunk_palette_load_run_pairs
- *   [4] 0x36B8A fd2_ani_decoder_chunk_row_fill_byte
- *   [5] 0x36BB2 fd2_ani_decoder_chunk_row_copy_literal
- *   [6] 0x36BCE fd2_ani_decoder_chunk_row_decode_rle
+ *   [4] 0x36B8A fd2_ani_decoder_chunk_pixels_fill_byte
+ *   [5] 0x36BB2 fd2_ani_decoder_chunk_pixels_copy_literal
+ *   [6] 0x36BCE fd2_ani_decoder_chunk_pixels_decode_rle
  *   [7] 0x36C13 fd2_ani_decoder_chunk_sparse_set_byte
  *   [8] 0x36C2C fd2_ani_decoder_chunk_sparse_set_run_byte
  *   [9] 0x36C56 fd2_ani_decoder_chunk_sparse_copy_literal
@@ -176,9 +176,9 @@ void (*const data_fd2_animation_ani_decoder_frame_dispatch_table[10])(void) = {
     fd2_ani_decoder_chunk_palette_load_literal,
     fd2_ani_decoder_chunk_palette_load_rle,
     fd2_ani_decoder_chunk_palette_load_run_pairs,
-    fd2_ani_decoder_chunk_row_fill_byte,
-    fd2_ani_decoder_chunk_row_copy_literal,
-    fd2_ani_decoder_chunk_row_decode_rle,
+    fd2_ani_decoder_chunk_pixels_fill_byte,
+    fd2_ani_decoder_chunk_pixels_copy_literal,
+    fd2_ani_decoder_chunk_pixels_decode_rle,
     fd2_ani_decoder_chunk_sparse_set_byte,
     fd2_ani_decoder_chunk_sparse_set_run_byte,
     fd2_ani_decoder_chunk_sparse_copy_literal

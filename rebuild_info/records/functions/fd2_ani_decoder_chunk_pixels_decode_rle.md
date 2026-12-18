@@ -1,4 +1,4 @@
-# fd2_ani_decoder_chunk_row_decode_rle
+# fd2_ani_decoder_chunk_pixels_decode_rle
 
 判斷者：agent
 

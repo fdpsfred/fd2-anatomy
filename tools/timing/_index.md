@@ -88,14 +88,14 @@
 | 規格 | 比到的呼叫（原版 / 組語版） | 結果 |
 | --- | --- | --- |
 | `composite_battle_frame` | `passthrough` 5742 次（2223 種指紋）、`remap` 888 次（351 種，只在顯示範圍時）、`rle_blit_sprite` 494 次（293 種） | 全部相等 |
-| `ani_decode` | 分派函式 289 格；區塊處理函式 `palette_load_literal` 9、`row_fill_byte` 1、`row_decode_rle` 63、`sparse_set_byte` 155、`sparse_set_run_byte` 162、`sparse_copy_literal` 176 次 | 全部相等 |
+| `ani_decode` | 分派函式 289 格；區塊處理函式 `palette_load_literal` 9、`pixels_fill_byte` 1、`pixels_decode_rle` 63、`sparse_set_byte` 155、`sparse_set_run_byte` 162、`sparse_copy_literal` 176 次 | 全部相等 |
 | `save_compute_checksum` | 30 份存檔各 1 次 | 全部相等 |
 | `save_crypt_buffer` | 30 份存檔各 2 次（解密，再加密解出的明文）= 60 次 | 全部相等 |
 | `apply_palette_remap_run` | 30 章 × 10 張表 = 300 次 | 全部相等 |
 
 - `passthrough` 共 6284 次呼叫中有 542 次的指紋只出現在一邊，也就是兩邊傳入的圖塊串流不同。`fd2_composite_battle_tile_map` 依 `data_fd2_graphics_bg_anim_flip_flag` 與 `data_fd2_graphics_chapter_ambient_palette_anim_idx`（隨 tick 推進的動畫狀態）改變帶動畫旗標的圖塊編號；出現這種指紋的 39 張快照，兩邊這兩個值都不同（另有 13 張值不同但指紋全部相同）。兩邊快照停在不同的動畫狀態，不是計數差異。
 - `remap` 的換色表依動畫相位選出、兩邊常常不同；判斷者依原版 asm 確認它的執行路徑只取決於串流與行寬，所以指紋不含換色表（理由寫在規格中）。
-- 17 個手寫組語函式中有 13 個以真實輸入比到計數。其餘 4 個是 ANI 的區塊處理函式（`palette_fill_byte`、`palette_load_rle`、`palette_load_run_pairs`、`row_copy_literal`）：它們只能經由解碼器的分派表進入，解碼器唯一的輸入是 ANI.DAT，而 ANI.DAT 的 289 格在兩邊都沒有用到這 4 種區塊，所以遊戲中不會執行它們、不影響可觀察的時序，也沒有真實輸入可比對（引用鏈的 asm 位址見規格）。
+- 17 個手寫組語函式中有 13 個以真實輸入比到計數。其餘 4 個是 ANI 的區塊處理函式（`palette_fill_byte`、`palette_load_rle`、`palette_load_run_pairs`、`pixels_copy_literal`）：它們只能經由解碼器的分派表進入，解碼器唯一的輸入是 ANI.DAT，而 ANI.DAT 的 289 格在兩邊都沒有用到這 4 種區塊，所以遊戲中不會執行它們、不影響可觀察的時序，也沒有真實輸入可比對（引用鏈的 asm 位址見規格）。
 - 正式建置在 `save_compute_checksum`、`save_crypt_buffer`、`apply_palette_remap_run` 三份規格上全部相等；仍只有可攜 C 的 `passthrough` 與 `remap` 計數與原版不相等，比對會回報不一致（測試確認）。
 - 另三份規格從補拍狀態快照出發（`close_settings_dialog_with_slide`、`animate_dialog_page_advance_collapse`、`animate_chapter_intro_dialog_wings`），驅動呼叫在兩邊都執行完、目標函式在兩邊都被呼叫並比對。
 - `dialog_yes_no_prompt_loop` 從補拍狀態快照出發，以 `stub` 的效果代替鍵盤（有鍵、掃描碼 Enter）呼叫一次 `fd2_dialog_yes_no_prompt_loop`：兩邊都走完初始化與 4 格展開後返回，計數相等。

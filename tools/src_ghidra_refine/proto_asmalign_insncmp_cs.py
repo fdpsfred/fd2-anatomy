@@ -1093,9 +1093,9 @@ def run_inject(tag, flow_records=None, merge_build=None, merge_records=None):
         return next(x for x in insns(fn) if pred(x))
 
     cases = []
-    # 1. tail merge (same-file ANI pair): after row_decode_rle's first k instructions, a JMP
+    # 1. tail merge (same-file ANI pair): after pixels_decode_rle's first k instructions, a JMP
     #    into palette_load_rle at the offset where the identical bytes continue there.
-    rd, pl = "fd2_ani_decoder_chunk_row_decode_rle", "fd2_ani_decoder_chunk_palette_load_rle"
+    rd, pl = "fd2_ani_decoder_chunk_pixels_decode_rle", "fd2_ani_decoder_chunk_palette_load_rle"
     xr, xp = insns(rd), insns(pl)
     k = next(i for i in range(len(xr)) if xr[i].bytes == b"\xac")          # first LODSB
     kp = next(i for i in range(len(xp)) if xp[i].bytes == b"\xac")
@@ -1118,9 +1118,9 @@ def run_inject(tag, flow_records=None, merge_build=None, merge_records=None):
     body = bytes(rimg.img[lo:hi])
     moved = body[:t.off] + body[t.off + n:] + b"\xcc" * n
     cases.append(("truncate", tp, "+%x" % t.off, [(lo, moved)], None, None, "DIFF"))
-    # 4. global reference to the wrong symbol: the first fixup of fd2_ani_decoder_chunk_row_fill_byte
+    # 4. global reference to the wrong symbol: the first fixup of fd2_ani_decoder_chunk_pixels_fill_byte
     #    re-targeted at the neighbouring decoder global (next data symbol after the target).
-    rf = "fd2_ani_decoder_chunk_row_fill_byte"
+    rf = "fd2_ani_decoder_chunk_pixels_fill_byte"
     x = first(rf, lambda x: x.fix)
     kind, (sym, k4) = next(iter(x.fix.items()))
     src = x.addr + k4
@@ -1186,7 +1186,7 @@ def run_inject(tag, flow_records=None, merge_build=None, merge_records=None):
     if flow:
         # 8. the real merge (--merge-rle build): one byte of the shared tail changed (the
         #    imm of palette_load_rle's AND AH,C0). Both functions run it -> both fail, the
-        #    merge record still matches row_decode_rle's JMP.
+        #    merge record still matches pixels_decode_rle's JMP.
         mexe, mmap = Path(merge_build) / "FD2.EXE", Path(merge_build) / "FD2.MAP"
         mblob = mexe.read_bytes()
         mimg, mfns, mwin, msyms = rebuild_side(mexe, mmap)
@@ -1201,7 +1201,7 @@ def run_inject(tag, flow_records=None, merge_build=None, merge_records=None):
         FX["tail_byte"] = {pl: [("hard", "+%x" % xa.off)],
                            rd: [("rec", "tailmerge", "+%x" % mj[0].off),
                                 ("hard", soff(xa.addr - mwin[rd][0]))]}
-        # 9. asm build: row_decode_rle's loop head R0 (CMP BX,DX + JZ = 5 bytes; R0 = target
+        # 9. asm build: pixels_decode_rle's loop head R0 (CMP BX,DX + JZ = 5 bytes; R0 = target
         #    of the function's last JMP) replaced by a JMP to palette_load_rle's entry, whose
         #    code is not R0's; recorded as a tail merge, so only the sequence can fail it.
         r0 = [x for x in xr if is_ujmp(x)][-1].target

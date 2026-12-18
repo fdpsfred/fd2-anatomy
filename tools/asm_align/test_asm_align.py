@@ -64,7 +64,7 @@ BUILD = {"asm": PWS / "build_asm" / "out", "merge": PWS / "build_asm_merge" / "o
 REC_ASM = HERE / "testdata" / "flow_exceptions_asm.tsv"
 REC_MERGE = HERE / "testdata" / "flow_exceptions_merge.tsv"
 NR_CRT = HERE / "testdata" / "noreturn_crt.tsv"
-RD = "fd2_ani_decoder_chunk_row_decode_rle"
+RD = "fd2_ani_decoder_chunk_pixels_decode_rle"
 PL = "fd2_ani_decoder_chunk_palette_load_rle"
 # The static build: globals referenced only by fd2_rle_blit_sprite (defined in gfx/blitspr.c,
 # declared in include/gfx.h, used nowhere else in src/) made statics of gfx/blitspr.c.
@@ -1061,7 +1061,7 @@ class InjectedErrors(unittest.TestCase):
         self.expect(self.run_case("truncate", [(lo, moved)]), {tp: [("hard", "+%x" % t.off)]})
 
     def test_wrong_symbol_and_moved_fixup(self):
-        rf = "fd2_ani_decoder_chunk_row_fill_byte"
+        rf = "fd2_ani_decoder_chunk_pixels_fill_byte"
         R = self.ins.R
         fx = [y for y in self.ins(rf) if y.fix]
         x = fx[0]
@@ -1143,7 +1143,7 @@ class InjectedErrors(unittest.TestCase):
                              ("hard", A.soff(xa.addr - lo))]})
 
     def test_recorded_jmp_to_other_code(self):
-        """row_decode_rle's loop head R0 (CMP BX,DX + JZ = 5 bytes, the target of its last JMP)
+        """pixels_decode_rle's loop head R0 (CMP BX,DX + JZ = 5 bytes, the target of its last JMP)
         replaced by a JMP to palette_load_rle's entry, whose code is not R0's; recorded as a tail
         merge, so only the sequence can fail it."""
         R = self.ins.R

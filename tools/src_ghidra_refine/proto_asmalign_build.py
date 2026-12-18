@@ -23,7 +23,7 @@ Usage : python tools/src_ghidra_refine/proto_asmalign_build.py asm|c [--replay-f
         and src/'s own.)
         --replay-flags: build with tools/fd2_play/build_replay.py's flags (its --cov set, the
         longest flag set) instead, to check the switch fits that build's command line too.
-        --merge-rle: keep row_decode_rle's asm version in anim/anidec.c next to
+        --merge-rle: keep pixels_decode_rle's asm version in anim/anidec.c next to
         palette_load_rle's (no OWN_FILE move), so the compiler's tail merge happens; output
         suffix _merge (input for proto_asmalign_insncmp_cs.py flow's tail-merge records).
 """
@@ -240,14 +240,14 @@ ANI = {
         "Y0: lodsb", "sub ah,ah", "mov cx,ax", "shl ax,1", "add ax,cx", "add edi,eax",
         "lodsb", "sub ah,ah", "mov cx,ax", "shl ax,1", "add cx,ax", "shr ecx,1",
         "rep movsw", "rcl ecx,1", "rep movsb", "mov edi,ebx", "dec edx", "jnz Y0"],
-    "fd2_ani_decoder_chunk_row_fill_byte": [
+    "fd2_ani_decoder_chunk_pixels_fill_byte": [
         "lodsb", "mov ah,al", "mov bx,ax", "shl eax,10h", "mov ax,bx",
         "movzx ebx,word ptr %s" % TW, "mov ecx,ebx", "mov edi,dword ptr %s" % DB,
         "shr ecx,2", "rep stosd", "and bl,3", "mov cl,bl", "rep stosb"],
-    "fd2_ani_decoder_chunk_row_copy_literal": [
+    "fd2_ani_decoder_chunk_pixels_copy_literal": [
         "movzx ebx,word ptr %s" % TW, "mov ecx,ebx", "mov edi,dword ptr %s" % DB,
         "shr ecx,2", "rep movsd", "and bl,3", "mov cl,bl", "rep movsb"],
-    "fd2_ani_decoder_chunk_row_decode_rle":
+    "fd2_ani_decoder_chunk_pixels_decode_rle":
         rle_chunk("mov edi,dword ptr %s" % DB, "mov dx,word ptr %s" % TW, "R"),
     "fd2_ani_decoder_chunk_sparse_set_byte": [
         "lodsw", "mov ebx,dword ptr %s" % DB, "movzx ecx,ax", "sub eax,eax", "mov edi,ebx",
@@ -315,11 +315,11 @@ def build_edits():
 
 
 # The compiler merges identical instruction tails across functions of one module (the code after
-# palette_load_rle's / row_decode_rle's first instructions is byte-identical in the
-# original, and the compiler replaced row_decode_rle's copy with a JMP into the other
+# palette_load_rle's / pixels_decode_rle's first instructions is byte-identical in the
+# original, and the compiler replaced pixels_decode_rle's copy with a JMP into the other
 # function). An asm version whose tail equals another one in the same file goes to its own
 # source file in the copy.
-OWN_FILE = {"fd2_ani_decoder_chunk_row_decode_rle": "anim/anidecr.c"}
+OWN_FILE = {"fd2_ani_decoder_chunk_pixels_decode_rle": "anim/anidecr.c"}
 NEW_FILES = {}
 
 

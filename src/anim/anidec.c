@@ -166,11 +166,11 @@ void fd2_ani_decoder_chunk_palette_load_run_pairs(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_ani_decoder_chunk_row_fill_byte @ 0x36B8A
+ * fd2_ani_decoder_chunk_pixels_fill_byte @ 0x36B8A
  *
  * Fill target_width bytes in row buffer with one byte value.
  * ---------------------------------------------------------------- */
-void fd2_ani_decoder_chunk_row_fill_byte(void)
+void fd2_ani_decoder_chunk_pixels_fill_byte(void)
 {
     uint8 val;
     uint16 width;
@@ -181,11 +181,11 @@ void fd2_ani_decoder_chunk_row_fill_byte(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_ani_decoder_chunk_row_copy_literal @ 0x36BB2
+ * fd2_ani_decoder_chunk_pixels_copy_literal @ 0x36BB2
  *
  * Copy target_width bytes from stream to row buffer.
  * ---------------------------------------------------------------- */
-void fd2_ani_decoder_chunk_row_copy_literal(void)
+void fd2_ani_decoder_chunk_pixels_copy_literal(void)
 {
     uint16 width;
 
@@ -196,12 +196,12 @@ void fd2_ani_decoder_chunk_row_copy_literal(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_ani_decoder_chunk_row_decode_rle @ 0x36BCE
+ * fd2_ani_decoder_chunk_pixels_decode_rle @ 0x36BCE
  *
  * RLE decode target_width bytes to row buffer. Same format as
  * palette RLE (C0-FF = run header).
  * ---------------------------------------------------------------- */
-void fd2_ani_decoder_chunk_row_decode_rle(void)
+void fd2_ani_decoder_chunk_pixels_decode_rle(void)
 {
     uint8 *dst;
     int pos;

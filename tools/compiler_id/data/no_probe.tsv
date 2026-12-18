@@ -30,9 +30,9 @@ fd2_ani_decoder_chunk_palette_fill_byte	asm	3 條換向指令都是 reg,r/m（0x
 fd2_ani_decoder_chunk_palette_load_literal	asm	沒有暫存器間指令，形式本身（MOV EDI、MOV ECX、REP MOVSD、RET）編譯器的結構複製也會產生；判定依據是介面與位置：來源指標以 ESI 傳入並以前進後的 ESI 傳回、不保存 EDI，位址只存在 0x5276E 的派送表（由 0x36CBC 的組語分派），夾在 0x36AE7 與 0x36B0F 兩個組語函式之間。
 fd2_ani_decoder_chunk_palette_load_rle	asm	7 條換向指令都是 reg,r/m（0x36B0F 的 66 2B DB、0x36B12 的 2B C9、0x36B1E 的 66 3B DA 等）；LODSB、STOSB、REP STOSW、RCL 加 REP STOSB 是編譯器沒有的形式。0x36B23 與 0x36B32 各有 4 個 NOP 緊接在短的條件跳躍之後，是組譯器替往前的跳躍保留 6 byte 後縮短留下的填充。
 fd2_ani_decoder_chunk_palette_load_run_pairs	asm	11 條換向指令都是 reg,r/m（0x36B58 的 2B C9、0x36B5F 的 8B FB、0x36B6D 的 03 F8 等）；LODSB、REP MOVSW、RCL 加 REP MOVSB 是編譯器沒有的形式。位址只存在 0x52776 的派送表，以 ESI 傳遞串流位置。
-fd2_ani_decoder_chunk_row_fill_byte	asm	5 條換向指令都是 reg,r/m（0x36B8B 的 8A E0、0x36B9D 的 8B CB 等）；LODSB、REP STOSD 加 REP STOSB 是編譯器沒有的形式。位址只存在 0x5277A 的派送表，以 ESI 傳遞串流位置。
-fd2_ani_decoder_chunk_row_copy_literal	asm	2 條換向指令都是 reg,r/m（0x36BB9 的 8B CB、0x36BC9 的 8A CB）；REP MOVSD 之後的 REP MOVSB 是編譯器沒有的形式（編譯器的 memcpy 展開用 F2 前綴）。位址只存在 0x5277E 的派送表，以 ESI 傳遞串流位置。
-fd2_ani_decoder_chunk_row_decode_rle	asm	7 條換向指令都是 reg,r/m（0x36BD4 的 66 2B DB、0x36BD7 的 2B C9 等）；LODSB、STOSB、REP STOSW、RCL 加 REP STOSB 是編譯器沒有的形式。0x36BE5 與 0x36BF4 各有 4 個 NOP 緊接在短的條件跳躍之後。
+fd2_ani_decoder_chunk_pixels_fill_byte	asm	5 條換向指令都是 reg,r/m（0x36B8B 的 8A E0、0x36B9D 的 8B CB 等）；LODSB、REP STOSD 加 REP STOSB 是編譯器沒有的形式。位址只存在 0x5277A 的派送表，以 ESI 傳遞串流位置。
+fd2_ani_decoder_chunk_pixels_copy_literal	asm	2 條換向指令都是 reg,r/m（0x36BB9 的 8B CB、0x36BC9 的 8A CB）；REP MOVSD 之後的 REP MOVSB 是編譯器沒有的形式（編譯器的 memcpy 展開用 F2 前綴）。位址只存在 0x5277E 的派送表，以 ESI 傳遞串流位置。
+fd2_ani_decoder_chunk_pixels_decode_rle	asm	7 條換向指令都是 reg,r/m（0x36BD4 的 66 2B DB、0x36BD7 的 2B C9 等）；LODSB、STOSB、REP STOSW、RCL 加 REP STOSB 是編譯器沒有的形式。0x36BE5 與 0x36BF4 各有 4 個 NOP 緊接在短的條件跳躍之後。
 fd2_ani_decoder_chunk_sparse_set_byte	asm	4 條換向指令都是 reg,r/m（0x36C1E 的 2B C0、0x36C20 的 8B FB、0x36C24 的 03 F8、0x36C27 的 8B FB）；LODSW 加 LOOP 是編譯器沒有的形式。位址只存在 0x52786 的派送表，以 ESI 傳遞串流位置。
 fd2_ani_decoder_chunk_sparse_set_run_byte	asm	7 條換向指令都是 reg,r/m；LODSW、LODSB、REP STOSW、RCL 加 REP STOSB 是編譯器沒有的形式。位址只存在 0x5278A 的派送表，以 ESI 傳遞串流位置。
 fd2_ani_decoder_chunk_sparse_copy_literal	asm	6 條換向指令都是 reg,r/m；LODSW、LODSB、REP MOVSW、RCL 加 REP MOVSB 是編譯器沒有的形式。位址只存在 0x5278E 的派送表，以 ESI 傳遞串流位置。

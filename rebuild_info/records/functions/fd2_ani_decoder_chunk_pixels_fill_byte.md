@@ -1,4 +1,4 @@
-# fd2_ani_decoder_chunk_row_fill_byte
+# fd2_ani_decoder_chunk_pixels_fill_byte
 
 判斷者：agent
 

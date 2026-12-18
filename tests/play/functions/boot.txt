@@ -1,7 +1,7 @@
 # boot: game functions the coverage replay build entered (tools/fd2_play/run_all.py --cov)
 # scenario e93a907a1970fe468759b805115845ea68664b0111c27c95601f9edf5ced53f9
 fd2_ani_decoder_chunk_palette_load_literal
-fd2_ani_decoder_chunk_row_decode_rle
+fd2_ani_decoder_chunk_pixels_decode_rle
 fd2_ani_decoder_decode_frame_bytes
 fd2_ani_decoder_set_target_buffer
 fd2_check_keyboard_buffer_nonempty

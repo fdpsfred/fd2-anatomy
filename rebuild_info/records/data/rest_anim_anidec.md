@@ -10,7 +10,7 @@
 1. **調色盤區的大小 0x300**：沿用已 commit 的 param_malloc 的寫法 `VGA_DAC_ENTRY_COUNT * sizeof(vga_dac_color)`（`src/include/gfx.h` 已有 `VGA_DAC_ENTRY_COUNT = 0x100` 與 `ASSERT_SIZE(vga_dac_color, 3)`），不另取名稱。依據：呼叫者 `fd2_play_ani_file_animation_sequence` 以 0x300 byte 配置調色盤區（0x2045B），推成 `fd2_ani_decoder_set_target_buffer` 的第 3 個參數（0x2047F）；四個調色盤 chunk 處理函式都以 [0x52766] 為寫入基底（0x36AF8、0x36B01、0x36B18、0x36B52），其中逐色塊的函式以「起始色號 × 3」定位（`src/anim/anidec.c` 第 159 行），所以這塊是 256 項、每項 3 byte 的色盤。
    - `fd2_ani_decoder_chunk_palette_fill_byte` 的 0xC0（0x36AF3 `MOV ECX,0xc0` 後 0x36AFE `REP STOSD`）與 `fd2_ani_decoder_chunk_palette_load_literal` 的 0xC0（0x36B07 `MOV ECX,0xc0` 後 0x36B0C `REP MOVSD`）是 0x300 byte 以 dword 計的次數；src/ 寫的是 `memset`／`memcpy` 的 byte 長度 768，改寫成同一個運算式，值不變。
    - `fd2_ani_decoder_chunk_palette_load_rle` 的 0x300（0x36B14 `MOV DX,0x300`）是解碼輸出的總 byte 數，迴圈在已寫入 byte 數 BX 等於 DX 時結束（0x36B1E `CMP BX,DX`、0x36B21 `JZ`）。src/ 的 `pos < 0x300` 是有號比較，`sizeof` 使運算式成為無號，所以寫成 `(int)(VGA_DAC_ENTRY_COUNT * sizeof(vga_dac_color))`，保持有號比較與現在的 codegen。
-2. **RLE 命令 byte**：兩個 RLE 解碼函式（`fd2_ani_decoder_chunk_palette_load_rle` 0x36B27-0x36B4E、`fd2_ani_decoder_chunk_row_decode_rle` 0x36BE9-0x36C10）用同一種格式：讀一個命令 byte，高 2 bit 都是 1 時是 run 標頭，低 6 bit 是 run 長度，下一個 byte 寫 run 長度次；否則命令 byte 本身就是一個輸出 byte。新增 `enum ani_rle_code`（`src/include/anim.h`）：
+2. **RLE 命令 byte**：兩個 RLE 解碼函式（`fd2_ani_decoder_chunk_palette_load_rle` 0x36B27-0x36B4E、`fd2_ani_decoder_chunk_pixels_decode_rle` 0x36BE9-0x36C10）用同一種格式：讀一個命令 byte，高 2 bit 都是 1 時是 run 標頭，低 6 bit 是 run 長度，下一個 byte 寫 run 長度次；否則命令 byte 本身就是一個輸出 byte。新增 `enum ani_rle_code`（`src/include/anim.h`）：
    - `ANI_RLE_RUN_TAG = 0xC0`：遮罩與判斷值共用一個名稱，寫成 `(b & ANI_RLE_RUN_TAG) == ANI_RLE_RUN_TAG`，意思是「兩個標記位元都是 1」。asm 中遮罩（0x36B2A `AND AH,0xc0`、0x36BEC）與比較值（0x36B2D `CMP AH,0xc0`、0x36BEF）是同一個數、測的是同一組位元，分成兩個名稱沒有讀者需要的區別。
    - `ANI_RLE_RUN_LENGTH_MASK = 0x3F`：0x36B36 `AND AL,0x3f`、0x36BF8 `AND AL,0x3f` 取出 run 長度，放進 CL（ECX 在 0x36B12、0x36BD7 清 0）加到 BX（0x36B3A、0x36BFC）。長度可以是 0（命令 byte 0xC0）：仍會讀掉下一個 byte，只是不寫任何 byte（0x36B3D-0x36B47、0x36BFF-0x36C09，REP 次數 0）。
    - 名稱用 `ANI_RLE_` 前綴：這是 ANI.DAT 畫格串流的格式，與 `fd2_rle_blit_sprite` 的精靈 RLE 格式（`enum rle_palette_op`）及對話像素串流（rest_gfx_blitspr 的 0x4E91E）無關。
@@ -33,7 +33,7 @@
 
 ## 交出的事項
 
-- 給第 36 張（逐函式改寫），位置 `src/anim/anidec.c` 的 `fd2_ani_decoder_chunk_palette_load_rle` 與 `fd2_ani_decoder_chunk_row_decode_rle`：原版的迴圈結束條件是 16 bit 已寫入數與目標數相等（0x36B1E `CMP BX,DX`、0x36B21 `JZ`；0x36BE0 `CMP BX,DX`、0x36BE3 `JZ`），已寫入數也以 16 bit 累加（0x36B3A `ADD BX,CX`、0x36B4C `INC BX`；0x36BFC、0x36C0E）。src/ 寫成 int 的 `pos < 目標數`，run 越過目標數時原版會繼續解碼到 16 bit 繞回相等為止，src/ 則立即停止；行為一致需要依原版改寫迴圈條件與計數器寬度。
+- 給第 36 張（逐函式改寫），位置 `src/anim/anidec.c` 的 `fd2_ani_decoder_chunk_palette_load_rle` 與 `fd2_ani_decoder_chunk_pixels_decode_rle`：原版的迴圈結束條件是 16 bit 已寫入數與目標數相等（0x36B1E `CMP BX,DX`、0x36B21 `JZ`；0x36BE0 `CMP BX,DX`、0x36BE3 `JZ`），已寫入數也以 16 bit 累加（0x36B3A `ADD BX,CX`、0x36B4C `INC BX`；0x36BFC、0x36C0E）。src/ 寫成 int 的 `pos < 目標數`，run 越過目標數時原版會繼續解碼到 16 bit 繞回相等為止，src/ 則立即停止；行為一致需要依原版改寫迴圈條件與計數器寬度。
 
 ## 套用
 
@@ -41,7 +41,7 @@
 
 ```c
 /* Code byte of the RLE format used by the ANI.DAT palette and pixel chunks
- * (fd2_ani_decoder_chunk_palette_load_rle, fd2_ani_decoder_chunk_row_decode_rle).
+ * (fd2_ani_decoder_chunk_palette_load_rle, fd2_ani_decoder_chunk_pixels_decode_rle).
  * A code byte with both ANI_RLE_RUN_TAG bits set is a run header: the next
  * byte is written (code & ANI_RLE_RUN_LENGTH_MASK) times (0 to 63; a length
  * of 0 still consumes the fill byte). Any other code byte is one literal
@@ -55,7 +55,7 @@ enum ani_rle_code {
 2. `src/anim/anidec.c` `fd2_ani_decoder_chunk_palette_fill_byte`：`memset((void *)data_fd2_animation_ani_decoder_palette_buf, val, 768);` → `memset((void *)data_fd2_animation_ani_decoder_palette_buf, val, VGA_DAC_ENTRY_COUNT * sizeof(vga_dac_color));`（必要時在逗號後換行，縮排對齊 `(` 之後）。函式標頭的「768-byte」不動。
 3. `src/anim/anidec.c` `fd2_ani_decoder_chunk_palette_load_literal`：`g_ani_cursor, 768);` → `g_ani_cursor, VGA_DAC_ENTRY_COUNT * sizeof(vga_dac_color));`；下一行 `g_ani_cursor += 768;` → `g_ani_cursor += VGA_DAC_ENTRY_COUNT * sizeof(vga_dac_color);`。函式標頭的「Copy 768 bytes」不動。
 4. `src/anim/anidec.c` `fd2_ani_decoder_chunk_palette_load_rle`：`while (pos < 0x300) {` → `while (pos < (int)(VGA_DAC_ENTRY_COUNT * sizeof(vga_dac_color))) {`；`if ((b & 0xC0) == 0xC0) {` → `if ((b & ANI_RLE_RUN_TAG) == ANI_RLE_RUN_TAG) {`；`run_len = b & 0x3F;` → `run_len = b & ANI_RLE_RUN_LENGTH_MASK;`。
-5. `src/anim/anidec.c` `fd2_ani_decoder_chunk_row_decode_rle`：`if ((b & 0xC0) == 0xC0) {` → `if ((b & ANI_RLE_RUN_TAG) == ANI_RLE_RUN_TAG) {`；`run_len = b & 0x3F;` → `run_len = b & ANI_RLE_RUN_LENGTH_MASK;`。第 4、5 項的兩行在兩個函式中逐字相同，各換一次。函式標頭的「C0-FF = run header」不動。
+5. `src/anim/anidec.c` `fd2_ani_decoder_chunk_pixels_decode_rle`：`if ((b & 0xC0) == 0xC0) {` → `if ((b & ANI_RLE_RUN_TAG) == ANI_RLE_RUN_TAG) {`；`run_len = b & 0x3F;` → `run_len = b & ANI_RLE_RUN_LENGTH_MASK;`。第 4、5 項的兩行在兩個函式中逐字相同，各換一次。函式標頭的「C0-FF = run header」不動。
 6. 套用後 build，FD2.EXE 應與套用前相同（只換常數寫法）；不同就停下回報。
 
 ### 手動
@@ -72,7 +72,7 @@ enum ani_rle_code {
 | 位置 | 值 | 筆數 | src/ 寫法 | 依據 | 說明 |
 | --- | --- | --- | --- | --- | --- |
 | m:b:local:fd2_ani_decoder_chunk_palette_load_rle:unaff_ESI\|ptr:b:local:fd2_ani_decoder_chunk_palette_load_rle:unaff_ESI\|ptr:b:local:fd2_ani_decoder_chunk_palette_load_rle:unaff_ESI\|ptr:b:local:fd2_ani_decoder_chunk_palette_load_rle:unaff_ESI\|ptr:b:?+0x0[]+0x0[]+0x0[]\|ptr:b:local:fd2_ani_decoder_chunk_palette_load_rle:unaff_ESI\|ptr:b:local:fd2_ani_decoder_chunk_palette_load_rle:unaff_ESI\|ptr:b:local:fd2_ani_decoder_chunk_palette_load_rle:unaff_ESI\|ptr:b:?+0x0[]+0x0[]\|ptr:b:local:fd2_ani_decoder_chunk_palette_load_rle:unaff_ESI\|ptr:b:local:fd2_ani_decoder_chunk_palette_load_rle:unaff_ESI\|ptr:b:?+0x0[]\|ptr:b:local:fd2_ani_decoder_chunk_palette_load_rle:unaff_ESI\|ptr:b:?\|ptr:b:?[]+0x0[]+0x0[]+0x0[]+0x0 | 0xc0 | 2 | ANI_RLE_RUN_TAG | 00036b28, 00036b2a, 00036b2d, 00036b30 | 色盤 RLE 命令 byte 的 run 標頭標記：遮罩（0x36B2A）與判斷值（0x36B2D）測同一組位元 |
-| m:b:local:fd2_ani_decoder_chunk_row_decode_rle:unaff_ESI\|ptr:b:local:fd2_ani_decoder_chunk_row_decode_rle:unaff_ESI\|ptr:b:local:fd2_ani_decoder_chunk_row_decode_rle:unaff_ESI\|ptr:b:local:fd2_ani_decoder_chunk_row_decode_rle:unaff_ESI\|ptr:b:?+0x0[]+0x0[]+0x0[]\|ptr:b:local:fd2_ani_decoder_chunk_row_decode_rle:unaff_ESI\|ptr:b:local:fd2_ani_decoder_chunk_row_decode_rle:unaff_ESI\|ptr:b:local:fd2_ani_decoder_chunk_row_decode_rle:unaff_ESI\|ptr:b:?+0x0[]+0x0[]\|ptr:b:local:fd2_ani_decoder_chunk_row_decode_rle:unaff_ESI\|ptr:b:local:fd2_ani_decoder_chunk_row_decode_rle:unaff_ESI\|ptr:b:?+0x0[]\|ptr:b:local:fd2_ani_decoder_chunk_row_decode_rle:unaff_ESI\|ptr:b:?\|ptr:b:?[]+0x0[]+0x0[]+0x0[]+0x0 | 0xc0 | 2 | ANI_RLE_RUN_TAG | 00036bea, 00036bec, 00036bef, 00036bf2 | 像素 RLE 命令 byte 的 run 標頭標記，與色盤 RLE 同一種格式 |
+| m:b:local:fd2_ani_decoder_chunk_pixels_decode_rle:unaff_ESI\|ptr:b:local:fd2_ani_decoder_chunk_pixels_decode_rle:unaff_ESI\|ptr:b:local:fd2_ani_decoder_chunk_pixels_decode_rle:unaff_ESI\|ptr:b:local:fd2_ani_decoder_chunk_pixels_decode_rle:unaff_ESI\|ptr:b:?+0x0[]+0x0[]+0x0[]\|ptr:b:local:fd2_ani_decoder_chunk_pixels_decode_rle:unaff_ESI\|ptr:b:local:fd2_ani_decoder_chunk_pixels_decode_rle:unaff_ESI\|ptr:b:local:fd2_ani_decoder_chunk_pixels_decode_rle:unaff_ESI\|ptr:b:?+0x0[]+0x0[]\|ptr:b:local:fd2_ani_decoder_chunk_pixels_decode_rle:unaff_ESI\|ptr:b:local:fd2_ani_decoder_chunk_pixels_decode_rle:unaff_ESI\|ptr:b:?+0x0[]\|ptr:b:local:fd2_ani_decoder_chunk_pixels_decode_rle:unaff_ESI\|ptr:b:?\|ptr:b:?[]+0x0[]+0x0[]+0x0[]+0x0 | 0xc0 | 2 | ANI_RLE_RUN_TAG | 00036bea, 00036bec, 00036bef, 00036bf2 | 像素 RLE 命令 byte 的 run 標頭標記，與色盤 RLE 同一種格式 |
 | expr:INT_ADD | 0x300 | 1 | VGA_DAC_ENTRY_COUNT * sizeof(vga_dac_color) | 00036b14, 00036b1e, 00036b21 | 色盤 RLE 解碼的總 byte 數（256 項 × 3 byte）；src/ 的有號比較寫成 (int) 轉型 |
 | local:fd2_ani_decoder_chunk_palette_fill_byte:iVar2 | 0xc0 | 1 | VGA_DAC_ENTRY_COUNT * sizeof(vga_dac_color) | 00036af3, 00036afe | REP STOSD 的次數 = 0x300 byte ÷ 4；src/ 寫 memset 的 byte 長度 |
 | local:fd2_ani_decoder_chunk_palette_load_literal:iVar1 | 0xc0 | 1 | VGA_DAC_ENTRY_COUNT * sizeof(vga_dac_color) | 00036b07, 00036b0c | REP MOVSD 的次數 = 0x300 byte ÷ 4；src/ 寫 memcpy 的 byte 長度 |

@@ -382,7 +382,7 @@ ANI_GLOBALS ="uint32 %s;\nuint32 %s;\nuint16 %s;\n" % (pab.SB, pab.DB, pab.TW)
 
 
 def ani_pair():
-    n_q, n_r = ("fd2_ani_decoder_chunk_palette_load_rle", "fd2_ani_decoder_chunk_row_decode_rle")
+    n_q, n_r = ("fd2_ani_decoder_chunk_palette_load_rle", "fd2_ani_decoder_chunk_pixels_decode_rle")
     dec = "#pragma aux %s modify [%s];"
     return [(n_q, pab.ANI[n_q], pab.ANI_MOD, dec % (n_q, pab.ANI_MOD)),
             (n_r, pab.ANI[n_r], pab.ANI_MOD, dec % (n_r, pab.ANI_MOD))]

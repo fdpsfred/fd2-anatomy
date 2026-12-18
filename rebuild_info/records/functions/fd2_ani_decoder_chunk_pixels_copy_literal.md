@@ -1,4 +1,4 @@
-# fd2_ani_decoder_chunk_row_copy_literal
+# fd2_ani_decoder_chunk_pixels_copy_literal
 
 判斷者：agent
 
