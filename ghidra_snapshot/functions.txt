@@ -368,19 +368,18 @@
     var HASH:3fe58195fd:4 | /uint | char_array
     var HASH:5f8acfcb59:2 | /ushort | hp_current
 00014121 | 0x116 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_ai_seek_optimal_position(uint char_idx, uint team_selector)
-    var AL:1 | /byte | search_result_low
     var EAX:4 | /int | is_flying
     var EAX:4 | /byte * | cost_table
+    var EAX:4 | /undefined4 | search_result
     var EAX:4 | /int | walk_result
     var EBP:4 | /int | moved
     var EBX:4 | /fd2/common/runtime_char * | unit
     var ESI:4 | /uint | cost_job
-    var HASH:5f86d7839d:1 | /byte | start_y
-    var HASH:5fd1fb466a:1 | /byte | start_x
+    var HASH:5f6be774f2:1 | /undefined1 | start_x
+    var HASH:5fba104f84:1 | /undefined1 | start_y
     var Stack[-0x14]:2 | /byte[2] | dst_xy
     var Stack[-0x18]:4 | /undefined4 | start_y_spill
     var ZF:1 | /byte | did_move
-    var register:00000001:3 | /undefined3 | search_result_high
 00014237 | 0x396 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_ai_score_physical_attack(uint caster_idx, uint team)
     var EAX:4 | /uint | slot
     var EAX:4 | /int | item_id
@@ -475,14 +474,15 @@
     var ESI:4 | /uint | count
     var Stack[-0xc]:4 | /uint | y
 00014b78 | 0x378 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_ai_walk_to_target_tile(uint target_x, uint target_y, uint char_idx, uint team_selector)
-    var AL:1 | /undefined1 | first_steps_low
-    var AL:1 | /byte | long_path_low
+    var EAX:4 | /undefined4 | move_range
     var EAX:4 | /undefined4 | start_x_u32
     var EAX:4 | /undefined4 | start_y_u32
     var EAX:4 | /int | is_flying
     var EAX:4 | /byte * | cost_table
     var EAX:4 | /byte * | path
     var EAX:4 | /fd2/battle/tile_pos * | candidates
+    var EAX:4 | /uint | first_steps
+    var EAX:4 | /uint | long_path_steps
     var EAX:4 | /int | count
     var EAX:4 | /undefined4 | dx
     var EAX:4 | /undefined4 | distance
@@ -503,14 +503,11 @@
     var ESI:4 | /uint | cand_x
     var HASH:5f84b2ae4e:1 | /undefined1 | start_y
     var HASH:5f9968d050:1 | /undefined1 | start_x
-    var HASH:5fdc8121d4:1 | /undefined1 | move_range
     var HASH:5fe2729d09:1 | /undefined1 | direction
     var Stack[-0x14]:4 | /int | best_distance
     var Stack[-0x18]:4 | /uint | best_y
     var Stack[-0x1c]:4 | /uint | best_x
     var Stack[-0x24]:4 | /int | best_skew
-    var register:00000001:3 | /undefined3 | first_steps_high
-    var register:00000001:3 | /undefined3 | long_path_high
 00014ef0 | 0x165 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_attack_action_dispatch(uint char_idx, uint team)
     var BL:1 | /byte | prefer_physical
     var EAX:4 | /uint | frame_or_score_ret
@@ -840,11 +837,12 @@
     var Stack[-0x18]:4 | /uint | fmt_str
     var Stack[-0x2c]:20 | /byte[20] | digits
 00018890 | 0x2f4 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_player_action_menu_loop(uint char_idx)
-    var AL:1 | /undefined1 | path_len_low
+    var EAX:4 | /undefined4 | move_range
     var EAX:4 | /int | is_flying
     var EAX:4 | /undefined4 | move_cost_table
     var EAX:4 | /undefined4 | path_buf
     var EAX:4 | /undefined4 | target_result
+    var EAX:4 | /uint | path_len
     var EAX:4 | /undefined4 | dispatch_result
     var EAX:4 | /int | result
     var EBX:4 | /uint | cost_job
@@ -852,13 +850,12 @@
     var EDI:4 | /undefined4 | init_dst
     var ESI:4 | /undefined4 | init_src
     var ESI:4 | /undefined4 | pchar
-    var HASH:3f612737dd:4 | /undefined4 | origin_y
-    var HASH:3fc8333eab:4 | /uint | origin_x
-    var HASH:5f5ba56064:1 | /undefined1 | move_range
+    var HASH:3fb4d33ff0:4 | /undefined4 | origin_y
+    var HASH:3ff5c56528:4 | /undefined4 | origin_x
     var HASH:5fa7614197:1 | /undefined1 | form_id
-    var HASH:7df324a51b7:4 | /undefined4 | steps
+    var Stack[-0x14]:1 | /undefined1 | origin_x_byte
+    var Stack[-0x18]:1 | /undefined1 | origin_y_byte
     var Stack[-0x3c]:16 | /int[4] | slot_disabled
-    var register:00000001:3 | /undefined3 | path_len_high
 00018b84 | 0xe9 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_wait_input_with_status_panel_repaint(uint param_1)
     var EAX:4 | /uint | fb_or_tick
     var EDI:4 | /uint | panel_off
@@ -4041,34 +4038,63 @@
     var EBX:4 | /uchar * | mark
     var ESI:4 | /uchar * | cost_row
     var HASH:5f1be13061:1 | /byte | flags
-0004e1a6 | 0xd6 | __cdecl | USER_DEFINED | 0x0 | - | - | undefined1 __cdecl fd2_pathfind_to_destination(uint char_ctx, byte src_x, byte src_y, byte range_remaining, uint char_or_aux, byte dst_x, byte dst_y, byte mode_flags, byte * pTile_map, uint pCost_table)
-    var EAX:4 | /uint | src_x_uint
-0004e27c | 0xb4 | __watcall | USER_DEFINED | 0x0 | - | - | void __watcall fd2_pathfind_recursive_with_direction(uint reg_edx_xy, uint reg_ebx_state, uint reg_ecx_extra, void * reg_edi_out)
-    var CF:1 | /byte | underflow_guard
-    var EBP:4 | /uint | carry_check_b
-    var EBX:4 | /uint | carry_check_a
-    var EDI:4 | /uint | pState
-0004e330 | 0x83 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_pathfind_neighbor_step_with_tiebreak(void)
-    var AL:1 | /byte | tmp_byte
-    var CL:1 | /byte | remaining_mp
-    var CL:1 | /byte | new_cost
-    var EAX:4 | /uint | rand_pack
-    var EBX:4 | /uint | btm_attr_ptr
-    var ESI:4 | /uint | cost_table
-    var HASH:417939bb3b:4 | /undefined4 | cost_byte_ptr
-    var register:00000001:3 | /byte[3] | high24
-0004e3b3 | 0x1c | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_pathfind_record_destination_xy(void)
-    var EBX:4 | /uint | btm_attr_ptr
-    var HASH:3f355961ca:4 | /uint | out_ptr
+0004e1a6 | 0xd6 | __cdecl | USER_DEFINED | 0x0 | - | - | uint __cdecl fd2_pathfind_to_destination(uint move_cost_row, uint x, uint y, uint max_steps, uint path_out, uint dest_x, uint dest_y, uint mode, uint tile_map, uint tile_attributes)
+    var EAX:4 | /uint | seed_x
+    var EBX:4 | /undefined4 | saved_ebx
+    var EDI:4 | /undefined4 | saved_edi
+    var EDX:4 | /undefined4 | saved_edx
+    var HASH:203f3628ea79:1 | /undefined1 | saved_esp_low
+    var HASH:7bf83b0dd17:4 | /undefined4 | saved_ecx
+    var SI:1 | /undefined1 | saved_esi_low
+    var SP:1 | /undefined1 | saved_ebp_low
+0004e27c | 0xb4 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_pathfind_recursive_with_direction(pathfind_step_frame * frame, uchar x, uchar y, uchar remaining_steps, uchar * tile_mark, uint row_pitch, uchar * move_cost_row)
+    var CF:1 | /bool | carry_right
+    var CF:1 | /bool | carry_left
+    var CF:1 | /bool | carry_down
+    var CF:1 | /bool | carry_up
+    var CL:1 | /uchar | steps_left
+    var DX:2 | /ushort | xy
+    var EBP:4 | /uint | pitch
+    var EBX:4 | /uchar * | mark
+    var EDI:4 | /fd2/util/pathfind_step_frame * | step_frame
+    var HASH:5f64148999:1 | /uchar | y_reload_up
+    var HASH:5f8a2cedbf:1 | /uchar | y_reload_down
+    var HASH:5fe57f29c4:1 | /uchar | x_reload
+    var HASH:7e0c9d6b346:4 | /undefined4 | return_address
+    var Stack[0x11]:3 | /undefined3 | steps_slot_pad
+    var Stack[0xd]:3 | /undefined3 | y_slot_pad
+0004e330 | 0x83 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_pathfind_neighbor_step_with_tiebreak(uchar x, uchar y, uchar remaining_steps, uchar * tile_mark, uchar * move_cost_row, uchar * steps_after)
+    var AL:1 | /undefined1 | al_value
+    var CL:1 | /uchar | steps_left
+    var CL:1 | /uchar | steps
+    var CL:1 | /undefined1 | steps_after_tiebreak_count
+    var CL:1 | /undefined1 | steps_after_count
+    var CL:1 | /undefined1 | steps_out
+    var EAX:4 | /undefined4 | eax_value
+    var EAX:4 | /undefined4 | eax_after_weight
+    var EBX:4 | /uchar * | mark
+    var ESI:4 | /uchar * | cost_row
+    var HASH:7a0c73a6e74:1 | /undefined1 | return_address
+    var HASH:7ffa3772743:3 | /undefined3 | eax_upper
+    var Stack[0x9]:3 | /undefined3 | y_slot_pad
+    var register:00000001:3 | /undefined3 | eax_upper_after_count
+    var register:00000002:2 | /undefined2 | eax_upper_after_tiebreak_count
+0004e3b3 | 0x1c | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_pathfind_record_destination_xy(uchar x, uchar y, uchar * tile_mark)
+    var DH:1 | /uchar | y_in_dh
+    var DL:1 | /uchar | x_in_dl
+    var EBX:4 | /uchar * | mark
+    var HASH:3f355961ca:4 | /uchar * | path_out
 0004e3cf | 0x32 | __cdecl | USER_DEFINED | 0x0 | - | - | byte __cdecl fd2_pathfind_count_unique_directions(void)
-    var AH:1 | /byte | remain
-    var BH:1 | /byte | prev_dir
-    var BL:1 | /byte | unique_count
-    var ESI:4 | /uint | stack_iter
-0004e401 | 0x44 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_pathfind_check_destination_save_path(void)
-    var AH:1 | /byte | remain
-    var EDI:4 | /uint | out_iter
-    var ESI:4 | /uint | stack_iter
+    var AH:1 | /uchar | frames_left
+    var BH:1 | /uchar | prev_direction
+    var BL:1 | /uchar | run_count
+    var ESI:4 | /fd2/util/pathfind_step_frame * | frame
+0004e401 | 0x44 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_pathfind_check_destination_save_path(uchar x, uchar y)
+    var AH:1 | /uchar | steps_left
+    var DH:1 | /uchar | y_in_dh
+    var DL:1 | /uchar | x_in_dl
+    var EDI:4 | /uchar * | path_out
+    var ESI:4 | /fd2/util/pathfind_step_frame * | frame
 0004e445 | 0x48 | __cdecl | ANALYSIS | 0x0 | - | - | void __cdecl fd2_blit_palette_remap_with_sprite_mask(byte * dst_buf, ushort * sprite_mask, int stride, int remap_table)
     var DX:2 | /ushort | row_remain
     var EAX:4 | /uint | width
