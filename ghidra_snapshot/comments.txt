@@ -26076,24 +26076,39 @@ Args (cdecl):
   stride     -- bytes from one destination row to the next
 
 === 0004e893 [PLATE]
-Advances the shared RNG seed at 0x627B8 via LFSR-style cyclic scramble: seed = ROL16(seed + 0x9014, 3).
-RETURNS the new seed in EAX (callers consume the return value, e.g. rng_val = fd2_advance_rng_state()).
-NOTE: Ghidra mis-decompiles this as "void" because its EAX tracking is lost; the body's leading XOR EAX,EAX
-zero-extends the 16-bit result into EAX, so the function genuinely returns uint32(seed). All 23 call sites
-use the return value directly rather than re-reading the global.
-Body:
-  XOR EAX,EAX                            -- zero-extend AX into EAX for the return value
-  AX = seed at 0x627B8
-  AX += 0x9014                           -- additive perturbation (0x9014 = -0x6FEC signed)
-  ROL AX,1; ROL AX,1; ROL AX,1           -- total ROL by 3
-  seed at 0x627B8 = AX
-  RET
-Read-modify-write on data_fd2_shared_rng_seed; sole accessor of that global. No params, no stack frame.
-NOTE: same scramble step as fd2_save_crypt_buffer @ 0x4DBD8 -- both use ROL16(state + 0x9014, 3); the RNG
-and save cipher share the LFSR-like step function.
-Callers (combat / heal / spell-cast / animation / cutscene -- anywhere a deterministic pseudorandom advance
-is needed): fd2_execute_attack_damage_calculation, fd2_calculate_combat_hit_outcome,
-fd2_apply_damage_and_award_xp, fd2_chapter_event_handler_4f__ch29_dyn_turn_event @ 0x35EE6, and others.
+fd2_advance_rng_state @ 0x4E893 (23 callers)
+
+Advances the game's shared pseudorandom generator and returns the
+new state. The state is the 16-bit data_fd2_shared_rng_seed; one
+step is seed = ROL16(seed + 0x9014, 3): a 16-bit add of the constant
+0x9014 followed by a 16-bit rotate left by 3 (an add-and-rotate
+generator, not a linear feedback shift register). The new seed is
+stored back and returned. Every random roll in the game (hit,
+critical hit, damage spread, status turns, stat gains, animation
+variety, portrait blinking) is one call; the same step, started
+from 0xA5 in a register instead of this global, is the keystream
+of fd2_save_crypt_buffer.
+
+Every 16-bit seed is valid input. The add wraps modulo 0x10000
+(ADD AX,0x9014 at 0x4E89B) and the rotate keeps all 16 bits, so a
+step is a bijection on the 65536 seeds. EAX is cleared before the
+16-bit load (0x4E893), so the return value is always 0..0xFFFF;
+the callers' signed IDIV of it (for example 0x2D89B-0x2D89E) gives
+the same result as an unsigned division.
+
+Hand-written assembly in the original (no __CHK stack probe): the
+XOR EAX,EAX before the 16-bit load and the rotate written as three
+ROL AX,1 (0x4E89F, 0x4E8A2, 0x4E8A5) instead of one ROL AX,3 are not
+what WPP386 9.5a produces from C. The default build keeps the whole
+body as #pragma aux inline assembly that executes the original's
+instructions one for one, with no stack probe; the portable C
+version, compiled only with FD2_PORTABLE_C, is the readable form of
+the same body. The body changes only EAX; the declaration in
+battle.h (#pragma aux ... modify [eax ebx ecx edx]) is the one every
+hand-written function called from C carries.
+
+Args: none.
+Returns: the new seed, zero-extended to 32 bits.
 
 === 0004e8af [PLATE]
 fd2_dialog_sprite_blit_normal @ 0x4E8AF (20 callers)

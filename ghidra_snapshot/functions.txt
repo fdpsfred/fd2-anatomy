@@ -4137,7 +4137,8 @@
     var EDI:4 | /uint | saved_edi
     var HASH:7bf76ad5e09:4 | /undefined4 | dst_row
 0004e893 | 0x1c | __cdecl | USER_DEFINED | 0x0 | - | - | uint __cdecl fd2_advance_rng_state(void)
-    var AX:2 | /ushort | rotated_seed
+    var AX:2 | /ushort | seed_rotated_once
+    var AX:2 | /undefined2 | seed_rotated_twice
 0004e8af | 0x32 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_dialog_sprite_blit_normal(uint dst, uint sprite_hdr, uint stride)
     var AX:2 | /ushort | decoded
     var DX:2 | /ushort | row_remain
