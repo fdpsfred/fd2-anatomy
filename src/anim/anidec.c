@@ -480,7 +480,7 @@ void fd2_ani_decoder_chunk_palette_load_run_pairs(void)
  *
  * Chunk type 4: reads one byte and fills the whole pixel area with it:
  * data_fd2_animation_ani_decoder_target_size bytes, one 320x200 screen in
- * the game, not one row.
+ * the game.
  *
  * Hand-written assembly in the original; the interface and the two
  * versions are described at fd2_ani_decoder_decode_frame_bytes. The
@@ -531,7 +531,7 @@ void fd2_ani_decoder_chunk_pixels_fill_byte(void)
  *
  * Chunk type 5: copies the next data_fd2_animation_ani_decoder_target_size
  * stream bytes into the whole pixel area (one 320x200 screen in the
- * game, not one row). The copy runs from the front as size / 4 dwords
+ * game). The copy runs from the front as size / 4 dwords
  * (0x36BC4 REP MOVSD) plus the remaining 0-3 bytes (0x36BCB REP MOVSB);
  * the portable C version copies the same way, so the result is the same
  * when the two areas overlap.
@@ -587,7 +587,7 @@ void fd2_ani_decoder_chunk_pixels_copy_literal(void)
  *
  * Chunk type 6: RLE-decodes the stream into the pixel area until
  * data_fd2_animation_ani_decoder_target_size bytes are written (one
- * 320x200 screen in the game, not one row). Same format as
+ * 320x200 screen in the game). Same format as
  * fd2_ani_decoder_chunk_palette_load_rle.
  *
  * Extreme input: the loop ends when the 16-bit written count equals the
