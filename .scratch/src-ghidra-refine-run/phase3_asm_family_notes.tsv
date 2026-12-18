@@ -1,7 +1,7 @@
 family	text
 ani_chunk_dispatch	10 個區塊處理函式只經分派表 0x5276A 的間接呼叫（0x36CBC）進入，索引沒有範圍檢查；處理函式之間共用 ESI 游標，字串指令依賴進入時 DF=0，整組沒有 CLD（分族時讀 asm 的判斷者記下的線索，處理前依 asm 核對）
 ani_chunk_dispatch	後測迴圈在筆數為 0 時跑 2^32 次的有 palette_load_run_pairs、sparse_set_run_byte、sparse_copy_literal（DEC EDX／JNZ）與 sparse_set_byte（LOOP）；兩個 RLE 函式以 CMP BX,DX／JZ 判斷「相等」結束（分族時讀 asm 的判斷者記下的線索，處理前依 asm 核對）
-ani_chunk_dispatch	row_decode_rle 的 0x36BE0–0x36C12 與 palette_load_rle 的 0x36B1E–0x36B50 bytes 相同而且都在尾段，編譯器會做尾段合併（ADR 0001；例外紀錄的寫法見 tests/asm_align/_index.md）；兩個 RLE 函式與 decode_frame_bytes 的條件跳躍後有 NOP 填充（分族時讀 asm 的判斷者記下的線索，處理前依 asm 核對）
+ani_chunk_dispatch	pixels_decode_rle 的 0x36BE0–0x36C12 與 palette_load_rle 的 0x36B1E–0x36B50 bytes 相同而且都在尾段，編譯器會做尾段合併（ADR 0001；例外紀錄的寫法見 tests/asm_align/_index.md）；兩個 RLE 函式與 decode_frame_bytes 的條件跳躍後有 NOP 填充（分族時讀 asm 的判斷者記下的線索，處理前依 asm 核對）
 table_lookup	13 個函式都是有框架、一個堆疊參數、一個全域 fixup 的直線碼，L 在 23～30，不必分段；索引換算的寫法有幾種（MOV EDX,imm32／MUL EDX、多一條 DEC EAX、SUB 0x20 加 SHL、66 前綴的 MOV AX,3、SHL reg,2 後讀指標表），逐函式照 asm 寫（分族時讀 asm 的判斷者記下的線索，處理前依 asm 核對）
 table_lookup	fd2_get_attack_anim_pattern_for_weapon 的入口是 0x4E52D（src/ 標頭寫的位址要核對），它以 EBX 當索引而不保存；fd2_get_orphan_packed3_table_entry 沒有呼叫者（分族時讀 asm 的判斷者記下的線索，處理前依 asm 核對）
 straight_line_state	沒有迴圈、跳躍與 CALL 的直線碼，但輸出在全域或 BIOS 資料區，輸入輸出差分要比對記憶體而不只是回傳值；advance_rng_state、read_bios_midnight_tick、clear_keyboard_buffer 沒有框架（分族時讀 asm 的判斷者記下的線索，處理前依 asm 核對）
@@ -21,5 +21,9 @@ vga_port_io	全部手寫組語函式中唯一有 OUT 的（4 處，VGA DAC 0x3C8
 register_recursion	fd2_pathfind_neighbor_step_with_tiebreak 在 0x4E34D、0x4E39C 以 rel32 條件跳躍進入已合併的 fd2_flood_fill_neighbor_step 結尾 0x4E1A4：寫法依 rebuild_info/src_conventions.md「跳進另一個函式本體的跳躍」
 register_recursion	src/util/pathfnd.c 現在的定義順序不是原版位址順序（fd2_pathfind_count_unique_directions 排在洪水填充之前、fd2_pathfind_to_destination 排在最後），db 跳躍的位移要成立就得依原版位址重排（分族時讀 asm 的判斷者記下的線索，處理前依 asm 核對）
 register_recursion	洪水填充沒有而尋路有的：fd2_pathfind_count_unique_directions 以 DEC AH／JNZ 後測（計數 0 時 256 次）並以 16 位元 PUSH 保存暫存器；fd2_pathfind_to_destination 在 POPAD 之後設定 EAX 當回傳值；遞迴深度是全域 byte 0x60077（分族時讀 asm 的判斷者記下的線索，處理前依 asm 核對）
-ani_chunk_dispatch	處理函式的 modify 宣告寫在 src/anim/anidec.c 開頭的 #ifndef FD2_PORTABLE_C 區塊、header 的原型不帶 modify（rebuild_info/src_conventions.md「位址被放進函式指標表的函式」）；row_decode_rle 的尾段合併 JMP 在逐次呼叫計數的處理見 tests/timing/_index.md
+ani_chunk_dispatch	處理函式的 modify 宣告寫在 src/anim/anidec.c 開頭的 #ifndef FD2_PORTABLE_C 區塊、header 的原型不帶 modify（rebuild_info/src_conventions.md「位址被放進函式指標表的函式」）；pixels_decode_rle 的尾段合併 JMP 在逐次呼叫計數的處理見 tests/timing/_index.md
 rle_cmd_blit	fd2_rle_blit_with_palette_remap（已合併）拆成 _setup、_fill、_copy_skip 三段（分段點 0x4E5C1、0x4E602），跨段的 JC、JMP、JNZ 都以 db 寫；計數與輸入輸出差分的輸入是 BG.DAT 與 TAI.DAT 的真實圖像，整局差分沒有執行到隔點填色的區塊而以 --static-only 送件
+ani_chunk_dispatch	輸入輸出差分規格 tests/func_io/ani_decode.md 用 `snapshot range 2`，拍快照時要給 `--chapters 2`；給 `--chapters 1` 時 run 找不到 range_ch02.json（這一族先做的單位實測）
+straight_line_state	組語本體引用同一個 .c 檔定義的全域時，那個定義要排在 #pragma aux 之前，否則 WPP386 報 E042（src_conventions.md「手寫組語函式的兩份實作」）；fd2_advance_rng_state 因此把 battle.c 的兩個全域定義搬到檔案開頭，兩者在 _BSS 的先後不變（這一族先做的單位實測）
+rect_blit	EBP 不能寫進 #pragma aux 的 modify（WPP386 E098，header 與區段都一樣）：本體改寫 EBP 或 BP 而不保存的成員（stride_loop 的 0x4EA01 MOV BP,AX；restore_block、save_block 以 EBP 當列距）兩處都不列 EBP，在共用的標頭寫明返回時 EBP 已被改寫與每個呼叫者怎麼還原（equivalence/rules.md「手寫組語函式」）；組語字串中寫 struct 型別的全域要加 `word ptr` 等寬度，否則報 E605（這一族先做的單位實測）
+register_recursion	模組最後一個函式之後的 bytes（對齊填充、下一個模組開頭）不屬於它，組語逐條比對已在模組程式碼段的結尾截斷，不必寫 unreached 紀錄；成員的回傳型別改寬之後，呼叫者在 Ghidra 的反編譯會出現新的差異，對齊時一併處理（尋路單位實測：三個呼叫者）
