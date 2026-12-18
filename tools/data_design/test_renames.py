@@ -178,6 +178,32 @@ class Rename(unittest.TestCase):
         self.assertEqual(again["both"], res["both"])
         self.assertEqual(files_under(rec), after)
 
+    def test_file_paths_are_not_identifiers(self):
+        # the records write file paths in backticks (`data/params_battle_btl_aisc.md`); their parts
+        # and extension are no identifiers, even when an identifier of the base has the same spelling
+        for s in ("data/params_battle_btl_aisc.md", "rebuild_info/original_compiler.md", "src/include/util.h",
+                  "tools/data_design/", "a-b/c.tsv"):
+            self.assertTrue(RN.is_file_path(s), s)
+        # not paths: a field access, a bare file name (spelled as a field access: `h.ah` is one), a
+        # division (written with spaces in the records), a path without a file or directory end,
+        # an expression with an index
+        for s in ("runtime_char.hp_current", "foo.c", "h.ah", "SCREEN_HEIGHT / 2", "/ 2", "md/c",
+                  "a/b[1].c", "pos/2.x y", "", "/abs/x.c"):
+            self.assertFalse(RN.is_file_path(s), s)
+        rec = fresh("paths") / "records"
+        (rec / "classify").mkdir(parents=True)
+        (rec / "functions").mkdir()
+        (rec / "classify" / "fd2_p.tsv").write_bytes(
+            (HEAD_COLS + "\n" + row("M:00010000:R", "`md`", "見 `data/x.md`") + "\n").encode("utf-8"))
+        (rec / "functions" / "fd2_p.md").write_bytes(
+            ("- 依據見 `data/params_battle_btl_aisc.md` 與 `rebuild_info/original_compiler.md`\n"
+             "- `foo.c`、`runtime_char.md`、`md / 2`、`src/c.h`\n").encode("utf-8"))
+        res = RN.run(rec, [], {"md", "c", "h", "data", "foo"}, {"runtime_char"}, write=False)
+        self.assertEqual([(s["file"], s["line"], s["column"], s["identifier"]) for s in res["stale"]],
+                         [("classify/fd2_p.tsv", 2, "target", "md"),
+                          ("functions/fd2_p.md", 2, "", "c"), ("functions/fd2_p.md", 2, "", "foo"),
+                          ("functions/fd2_p.md", 2, "", "md"), ("functions/fd2_p.md", 2, "", "md")])
+
 
 class Real(unittest.TestCase):
     def test_head_has_nothing_left(self):

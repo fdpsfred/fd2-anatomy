@@ -23,7 +23,7 @@ to keep or change).
 
 Stale identifiers (listed, never changed): every identifier written in backticks that was an
 identifier of REV (src/ code, labels, functions, and the type, field and enum member names of the
-snapshot) and is none today. After the label renames these are the names with no closed-fact
+snapshot) and is none today; a file path in backticks (FILE_PATH) is no identifier. After the label renames these are the names with no closed-fact
 successor: fields of a struct that was laid out anew, constants and labels that were removed.
 
 Output (--out, default workspace/data_design/renames/, emptied first):
@@ -63,6 +63,11 @@ RECORDS = REPO / "rebuild_info" / "records"
 SNAPSHOT = "ghidra_snapshot"
 CELLS = ("target", "note")           # the cells of a classification row that are text
 BACKTICKED = re.compile(r"`([^`]*)`")
+# A relative file path written in backticks: no space, at least one '/', every part a file or
+# directory name, ending in a file with an extension or in '/'. Its parts are no identifiers. In the
+# records a division is written with spaces around '/', and a bare file name (`foo.c`) is spelled
+# like a field access (`h.ah`), so neither counts as a path and both are still read for identifiers.
+FILE_PATH = re.compile(r"(?:[A-Za-z0-9_.-]+/)+(?:[A-Za-z0-9_.-]*\.[A-Za-z0-9]+)?")
 RENAME_COLS = ("addr", "old", "new", "status")
 HIT_COLS = ("file", "line", "old", "new")
 STALE_COLS = ("file", "line", "column", "identifier", "context")
@@ -165,6 +170,10 @@ def label_renames(base: dict[str, set[str]], head: dict[str, set[str]], in_use: 
     return out
 
 
+def is_file_path(text: str) -> bool:
+    return bool(FILE_PATH.fullmatch(text))
+
+
 def whole(name: str) -> re.Pattern:
     return re.compile(r"(?<![A-Za-z0-9_])" + re.escape(name) + r"(?![A-Za-z0-9_])")
 
@@ -265,6 +274,8 @@ def run(rec: Path, renames: list[dict], base_ids: set[str], head_ids: set[str], 
                 put(lines, i, cell, new)
             col = "" if cell is None else R.CLASSIFY_COLS[cell]
             for m in BACKTICKED.finditer(new):
+                if is_file_path(m.group(1)):
+                    continue
                 for ident in sorted(set(R.IDENT.findall(R.NUMBER.sub(" ", m.group(1))))):
                     if ident in base_ids and ident not in head_ids:
                         s = max(0, m.start() - 30)
