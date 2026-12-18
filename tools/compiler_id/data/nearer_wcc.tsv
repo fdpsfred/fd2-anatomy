@@ -7,7 +7,7 @@ fd2_ai_advance_to_nearest_team_target	regalloc	the same operations with EAX/EBX/
 fd2_ai_seek_optimal_position	regalloc	ESI and EDI swapped throughout; one extra CMP 0xFF comes from src structure
 fd2_scan_chars_along_line_with_team_filter	truth_test	two CMP byte [mem],0 of the original that src writes as != 0; the other stretches are saved globals that src orders differently
 fd2_alloc_and_blit_indexed_sprite_chunk	src_structure	WPP386 recomputes an address and reloads two values the original and WCC386 keep in registers (19 and 34 of 38)
-fd2_render_number_red_when_full	const_width	original MOV EAX,0x1F for a choice between two constants; WPP386 builds it in AL and widens because src writes them as enum constants, to which it gives a one-byte type (micro arith: choice_enum)
+fd2_render_number_white_when_full	const_width	original MOV EAX,0x1F for a choice between two constants; WPP386 builds it in AL and widens because src writes them as enum constants, to which it gives a one-byte type (micro arith: choice_enum)
 fd2_player_action_menu_loop	src_structure	both builds are far (162 and 176 of 217)
 fd2_field_menu_status_save_load_quit_dispatch	src_structure	both builds are far (206 and 207 of 347); a loop of the original that src writes in another form
 fd2_maybe_load_speed_mode_sfx_bank	truth_test	one CMP byte [mem],0 that src writes as != 0; otherwise both builds equal the original
