@@ -115,14 +115,57 @@ uint8 *fd2_get_class_promotion_data_entry(int class_id)
 /* ----------------------------------------------------------------
  * fd2_get_attack_anim_pattern_for_weapon @ 0x4E52D  (1 caller)
  *
- * Dereferences pointer table: returns the pointer stored at
- * weapon_attack_anim_pattern_ptr_table[weapon_type].
- * Assembly: EBX = weapon_type << 2; EAX = [EBX + 0x61955]
+ * Returns the attack-hit animation script for a weapon: the pointer
+ * stored in data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21 at
+ * index weapon_type, which points at one attack_anim_script (a step
+ * count followed by that many sprite / sound steps) in
+ * data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b. The only
+ * caller, fd2_animate_attack_hit_sequence, passes the type field of the
+ * attacker's weapon (an enum item_type value read with MOVZX at
+ * 0x1E9C5); the table has one entry for each type from 0 to
+ * ITEM_TYPE_WEAPON_LAST.
+ *
+ * No range check: 0x4E533 SHL EBX,2 / 0x4E536 MOV EAX,[EBX+0x61955]
+ * reads the dword at table + 4 * weapon_type for any 32-bit value, the
+ * address wrapping modulo 2^32.
+ *
+ * Hand-written assembly in the original (no __CHK stack probe): the frame
+ * is set up with MOV EBP,ESP encoded 8B EC, and the index is computed in
+ * EBX, which the original changes without saving (0x4E530). The default
+ * build keeps the whole body as #pragma aux inline assembly that executes
+ * the original's instructions one for one; the portable C version,
+ * compiled only with FD2_PORTABLE_C, is the readable form of the same
+ * body. Neither version saves EBX, and the declaration in table.h
+ * (#pragma aux ... modify [eax ebx ecx edx]) tells every caller so.
+ *
+ * Args:    weapon_type  item type of the weapon (enum item_type values;
+ *                       read as a full 32-bit stack argument)
+ * Returns: the script pointer stored in the table entry
  * ---------------------------------------------------------------- */
+#ifdef FD2_PORTABLE_C
 uint8 *fd2_get_attack_anim_pattern_for_weapon(int weapon_type)
 {
     return (uint8 *)data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21[weapon_type];
 }
+#else
+extern uint8 *fd2_get_attack_anim_pattern_for_weapon_body(void);
+#pragma aux fd2_get_attack_anim_pattern_for_weapon_body = \
+    "push ebp" \
+    "mov ebp,esp" \
+    "mov ebx,[ebp+8]" \
+    "shl ebx,2" \
+    "mov eax,[ebx+data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21]" \
+    "pop ebp" \
+    value [eax] \
+    modify [eax ebx];
+
+#pragma off (check_stack)
+uint8 *fd2_get_attack_anim_pattern_for_weapon(int weapon_type)
+{
+    return fd2_get_attack_anim_pattern_for_weapon_body();
+}
+#pragma on (check_stack)
+#endif
 
 /* ----------------------------------------------------------------
  * fd2_get_job_allowed_items_table_entry @ 0x4E53E  (1 caller)
