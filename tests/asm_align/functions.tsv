@@ -5,9 +5,9 @@ fd2_ani_decoder_chunk_palette_fill_byte	asm	src/anim/anidec.c 的預設編譯（
 fd2_ani_decoder_chunk_palette_load_literal	asm	src/anim/anidec.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_ani_decoder_chunk_palette_load_literal_body
 fd2_ani_decoder_chunk_palette_load_rle	asm	src/anim/anidec.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_ani_decoder_chunk_palette_load_rle_body
 fd2_ani_decoder_chunk_palette_load_run_pairs	asm	src/anim/anidec.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_ani_decoder_chunk_palette_load_run_pairs_body
-fd2_ani_decoder_chunk_row_copy_literal	asm	src/anim/anidec.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_ani_decoder_chunk_row_copy_literal_body
-fd2_ani_decoder_chunk_row_decode_rle	asm	src/anim/anidec.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_ani_decoder_chunk_row_decode_rle_body
-fd2_ani_decoder_chunk_row_fill_byte	asm	src/anim/anidec.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_ani_decoder_chunk_row_fill_byte_body
+fd2_ani_decoder_chunk_pixels_copy_literal	asm	src/anim/anidec.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_ani_decoder_chunk_pixels_copy_literal_body
+fd2_ani_decoder_chunk_pixels_decode_rle	asm	src/anim/anidec.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_ani_decoder_chunk_pixels_decode_rle_body
+fd2_ani_decoder_chunk_pixels_fill_byte	asm	src/anim/anidec.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_ani_decoder_chunk_pixels_fill_byte_body
 fd2_ani_decoder_chunk_sparse_copy_literal	asm	src/anim/anidec.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_ani_decoder_chunk_sparse_copy_literal_body
 fd2_ani_decoder_chunk_sparse_set_byte	asm	src/anim/anidec.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_ani_decoder_chunk_sparse_set_byte_body
 fd2_ani_decoder_chunk_sparse_set_run_byte	asm	src/anim/anidec.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_ani_decoder_chunk_sparse_set_run_byte_body

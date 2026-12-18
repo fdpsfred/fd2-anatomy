@@ -28,9 +28,9 @@
 #pragma aux fd2_ani_decoder_chunk_palette_load_literal modify [eax ecx edx esi edi];
 #pragma aux fd2_ani_decoder_chunk_palette_load_rle modify [eax ebx ecx edx esi edi];
 #pragma aux fd2_ani_decoder_chunk_palette_load_run_pairs modify [eax ebx ecx edx esi edi];
-#pragma aux fd2_ani_decoder_chunk_row_fill_byte modify [eax ebx ecx edx esi edi];
-#pragma aux fd2_ani_decoder_chunk_row_copy_literal modify [eax ebx ecx edx esi edi];
-#pragma aux fd2_ani_decoder_chunk_row_decode_rle modify [eax ebx ecx edx esi edi];
+#pragma aux fd2_ani_decoder_chunk_pixels_fill_byte modify [eax ebx ecx edx esi edi];
+#pragma aux fd2_ani_decoder_chunk_pixels_copy_literal modify [eax ebx ecx edx esi edi];
+#pragma aux fd2_ani_decoder_chunk_pixels_decode_rle modify [eax ebx ecx edx esi edi];
 #pragma aux fd2_ani_decoder_chunk_sparse_set_byte modify [eax ebx ecx edx esi edi];
 #pragma aux fd2_ani_decoder_chunk_sparse_set_run_byte modify [eax ebx ecx edx esi edi];
 #pragma aux fd2_ani_decoder_chunk_sparse_copy_literal modify [eax ebx ecx edx esi edi];
@@ -97,9 +97,9 @@ void fd2_ani_decoder_set_target_buffer(uint16 size, uint32 dst_buf,
  *   2 palette_load_rle        RLE (enum ani_rle_code) up to 0x300 bytes
  *   3 palette_load_run_pairs  count byte, then count x (first color,
  *                             color count, color count x 3 RGB bytes)
- *   4 row_fill_byte           fill byte -> all target_size pixel bytes
- *   5 row_copy_literal        target_size literal pixel bytes
- *   6 row_decode_rle          RLE up to target_size pixel bytes
+ *   4 pixels_fill_byte        fill byte -> all target_size pixel bytes
+ *   5 pixels_copy_literal     target_size literal pixel bytes
+ *   6 pixels_decode_rle       RLE up to target_size pixel bytes
  *   7 sparse_set_byte         count word, then count x (offset word, byte)
  *   8 sparse_set_run_byte     count word, then count x (offset word,
  *                             length byte, fill byte)
@@ -492,7 +492,7 @@ void fd2_ani_decoder_chunk_palette_load_run_pairs(void)
  * Returns: none.
  * ---------------------------------------------------------------- */
 #ifdef FD2_PORTABLE_C
-void fd2_ani_decoder_chunk_row_fill_byte(void)
+void fd2_ani_decoder_chunk_pixels_fill_byte(void)
 {
     uint8 fill;
 
@@ -501,8 +501,8 @@ void fd2_ani_decoder_chunk_row_fill_byte(void)
            data_fd2_animation_ani_decoder_target_size);
 }
 #else
-extern void fd2_ani_decoder_chunk_row_fill_byte_body(void);
-#pragma aux fd2_ani_decoder_chunk_row_fill_byte_body = \
+extern void fd2_ani_decoder_chunk_pixels_fill_byte_body(void);
+#pragma aux fd2_ani_decoder_chunk_pixels_fill_byte_body = \
     "lodsb" \
     "mov ah,al" \
     "mov bx,ax" \
@@ -519,9 +519,9 @@ extern void fd2_ani_decoder_chunk_row_fill_byte_body(void);
     modify [eax ebx ecx esi edi];
 
 #pragma off (check_stack)
-void fd2_ani_decoder_chunk_row_fill_byte(void)
+void fd2_ani_decoder_chunk_pixels_fill_byte(void)
 {
-    fd2_ani_decoder_chunk_row_fill_byte_body();
+    fd2_ani_decoder_chunk_pixels_fill_byte_body();
 }
 #pragma on (check_stack)
 #endif
@@ -544,7 +544,7 @@ void fd2_ani_decoder_chunk_row_fill_byte(void)
  * Returns: none.
  * ---------------------------------------------------------------- */
 #ifdef FD2_PORTABLE_C
-void fd2_ani_decoder_chunk_row_copy_literal(void)
+void fd2_ani_decoder_chunk_pixels_copy_literal(void)
 {
     uint8 *dst;
     uint32 byte_count;
@@ -562,8 +562,8 @@ void fd2_ani_decoder_chunk_row_copy_literal(void)
     }
 }
 #else
-extern void fd2_ani_decoder_chunk_row_copy_literal_body(void);
-#pragma aux fd2_ani_decoder_chunk_row_copy_literal_body = \
+extern void fd2_ani_decoder_chunk_pixels_copy_literal_body(void);
+#pragma aux fd2_ani_decoder_chunk_pixels_copy_literal_body = \
     "movzx ebx,word ptr data_fd2_animation_ani_decoder_target_size" \
     "mov ecx,ebx" \
     "mov edi,dword ptr data_fd2_animation_ani_decoder_dst_buf" \
@@ -575,9 +575,9 @@ extern void fd2_ani_decoder_chunk_row_copy_literal_body(void);
     modify [ebx ecx esi edi];
 
 #pragma off (check_stack)
-void fd2_ani_decoder_chunk_row_copy_literal(void)
+void fd2_ani_decoder_chunk_pixels_copy_literal(void)
 {
-    fd2_ani_decoder_chunk_row_copy_literal_body();
+    fd2_ani_decoder_chunk_pixels_copy_literal_body();
 }
 #pragma on (check_stack)
 #endif
@@ -608,7 +608,7 @@ void fd2_ani_decoder_chunk_row_copy_literal(void)
  * Returns: none.
  * ---------------------------------------------------------------- */
 #ifdef FD2_PORTABLE_C
-void fd2_ani_decoder_chunk_row_decode_rle(void)
+void fd2_ani_decoder_chunk_pixels_decode_rle(void)
 {
     uint8 *dst;
     uint16 written;
@@ -635,8 +635,8 @@ void fd2_ani_decoder_chunk_row_decode_rle(void)
     }
 }
 #else
-extern void fd2_ani_decoder_chunk_row_decode_rle_body(void);
-#pragma aux fd2_ani_decoder_chunk_row_decode_rle_body = \
+extern void fd2_ani_decoder_chunk_pixels_decode_rle_body(void);
+#pragma aux fd2_ani_decoder_chunk_pixels_decode_rle_body = \
     "mov edi,dword ptr data_fd2_animation_ani_decoder_dst_buf" \
     "sub bx,bx" \
     "sub ecx,ecx" \
@@ -673,9 +673,9 @@ extern void fd2_ani_decoder_chunk_row_decode_rle_body(void);
     modify [eax ebx ecx edx esi edi];
 
 #pragma off (check_stack)
-void fd2_ani_decoder_chunk_row_decode_rle(void)
+void fd2_ani_decoder_chunk_pixels_decode_rle(void)
 {
-    fd2_ani_decoder_chunk_row_decode_rle_body();
+    fd2_ani_decoder_chunk_pixels_decode_rle_body();
 }
 #pragma on (check_stack)
 #endif
