@@ -69,3 +69,4 @@ src/battle/btl_ai.c 三處 `fd2_enemy_turn_action_dispatcher` 呼叫的第 2 個
 | key | src/ 寫法 | 說明 |
 | --- | --- | --- |
 | I:0001d93f:0 | TEAM_ENEMY | 行動方的隊伍編號；第 2 輪 0x1D9D0 推的是 `runtime_char.team`（已確認為 0），NPC 迴圈 0x1D874 推 1 |
+| I:00015331:1 | TEAM_ENEMY | `fd2_execute_ai_offensive_spell` 的 0x15331 `CMP dword ptr [ESP+0x44],0x0` 比較的是第 2 個參數（行動方的隊伍值，進入後推了 EBX、ESI、EDI 並 `SUB ESP,0x30`），0 與 0x1D93F 推入的是同一個 `TEAM_ENEMY`；src/ 寫成 `team == TEAM_ENEMY`（不在候選中，逐筆歸類後來改成 `named_const`） |
