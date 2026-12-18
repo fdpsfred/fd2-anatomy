@@ -14,6 +14,15 @@
 #include "fd2.h"
 #include <string.h>
 
+/* Registers each assembly chunk handler may leave changed: the ones its
+ * header lists, the advanced ESI and the default EAX, ECX and EDX. They are
+ * declared here, for the assembly versions only, and not in anim.h: the
+ * handlers' addresses initialize
+ * data_fd2_animation_ani_decoder_frame_dispatch_table, whose element type
+ * is a plain function pointer, and WPP386 rejects a prototype carrying
+ * modify there (E400). The portable C versions use the default calling
+ * convention, which the portable dispatcher expects when it calls them
+ * through the table. */
 #ifndef FD2_PORTABLE_C
 #pragma aux fd2_ani_decoder_chunk_palette_fill_byte modify [eax ebx ecx edx esi edi];
 #pragma aux fd2_ani_decoder_chunk_palette_load_literal modify [eax ecx edx esi edi];
@@ -128,8 +137,9 @@ void fd2_ani_decoder_set_target_buffer(uint16 size, uint32 dst_buf,
  * Handler interface (every chunk handler): on entry ESI points at the
  * chunk's operands, just after the type byte; on return ESI points just
  * after them. The handlers have no other input or output registers;
- * each leaves the registers listed in its header changed, and anim.h
- * declares them (#pragma aux ... modify [...], including ESI and EDI).
+ * each leaves the registers listed in its header changed, and the
+ * #pragma aux ... modify [...] declarations at the top of this file give
+ * them to the compiler (assembly versions only, including ESI and EDI).
  * In the default build only this dispatcher calls them, through the
  * table. In the portable C versions the cursor is the file-scope
  * g_ani_cursor, which this function sets to src_buf_ptr.
