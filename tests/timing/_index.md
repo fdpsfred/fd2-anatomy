@@ -44,4 +44,39 @@ python tools/state_snap/state_snap.py take tests/timing/snap/battle_field_menu.m
 python tools/timing/timing.py count tests/timing/close_settings_dialog_with_slide.md --sides orig,rebuild
 ```
 
+## 手寫組語函式的規格
+
+改成組語版的每個處理單位在這裡有一份規格（一組函式一份，檔名取它們共同的主題），並在上表加一列。格式見 `tools/timing/_index.md`「規格」。
+
+- **追蹤每個成員**：單位的每個函式各有一行 `track`。原版沒有呼叫者、或只能經遊戲不會提供的輸入進入的成員不追蹤，在正文寫出引用鏈的 asm 位址（例如 `ani_decode.md` 中沒有任何畫格用到的 4 個區塊處理函式），送件時列為只做靜態 review。
+- **輸入是遊戲的真實資料**：快照中的緩衝區、遊戲檔或真實存檔。不讀遊戲狀態的函式只用一張快照（`snapshots idle 1`）；兩種計時快照呼叫得到的，呼叫它所在的畫格函式或以快照中的資料直接呼叫，章數依輸入隨章變化的程度取；呼叫不到的從補拍快照出發。計數為 0 這類會跑到指令上限的輸入不放進規格。
+- **驅動要走到每一條路徑**：命令 byte 的每種模式、每個分支、邊界（地圖邊緣、最後一列）都要有真實輸入涵蓋；真實資料沒有用到的路徑在正文寫明。
+- **指紋**：決定執行路徑的輸入都要在指紋內，每個函式附 asm 理由。
+  - 指標參數取它所指內容的雜湊（`argI:hLEN`），長度涵蓋最長的真實輸入，而且不讀過緩衝區的結尾；
+  - 不影響路徑的參數與兩邊位址不同的指標寫 `argI:x`，理由寫明為什麼不影響；
+  - 經暫存器傳遞的成員以 `reg:` 取入口的暫存器；
+  - 路徑取決於無法以固定長度雜湊表示的記憶體（整張地圖、跨呼叫延續的串流游標）時用 `drv`、`seq`，並寫明為什麼兩邊同一序號的呼叫輸入相同。
+
+樣板（實際的規格中，三個反引號寫在行首）：
+
+    # <主題>的逐次呼叫計數
+
+    <函式>（`src/<檔>`）<做什麼>。執行的指令只取決於<哪些輸入>（<asm 位址>）；<哪些參數不影響路徑>。
+
+    <用哪張快照、為什麼；驅動呼叫哪些函式、輸入取自哪裡、涵蓋哪些路徑>
+
+    指紋：
+
+    | 函式 | 指紋 | 理由 |
+    | --- | --- | --- |
+    | `<函式>` | <取哪些輸入> | <asm 理由> |
+
+    ```timing
+    snapshots idle 1
+    call <函式> <參數運算式>...
+    track <函式> arg0:h<長度> arg1:v arg2:x
+    ```
+
+實例：直接呼叫、輸入來自檔案的 `save_compute_checksum.md`；呼叫畫格函式的 `composite_battle_frame.md`；從補拍快照出發、含經暫存器傳遞的成員的 `dialog_pixel_blits.md`；以 `drv`、`seq` 指認的 `movement_range_floodfill.md`。
+
 追蹤的函式在 src/ 還只有可攜 C 時，先以 `python tools/src_ghidra_refine/proto_asmalign_build.py asm` 建置試做組語版，再把它當成 `名稱=EXE,MAP` 邊（`proto_asmalign_build.side_text("asm")` 給出這個字串；含逗號，所以邊之間用 `;` 分隔）拍快照，然後以 `--sides orig,asm` 計數。

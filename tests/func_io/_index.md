@@ -14,6 +14,38 @@
 | `dialog_pixel_blits.md` | 補拍快照 `tests/timing/snap/battle_march_prompt.md` 中的死亡動畫 12 格、兩張狀態面板、已載入肖像的四格（正向與鏡像各一次），共 22 個 | `fd2_blit_sprite_with_decoded_pixels`、`fd2_dialog_sprite_blit_normal`、`fd2_dialog_sprite_blit_mirrored`，以及它們逐像素呼叫的 `fd2_decode_dialog_pixel_byte` |
 | `movement_range_floodfill.md` | CH02 顯示移動範圍快照中的 tile map、圖塊屬性表與移動消耗表，九組起點、消耗列與步數 | `fd2_init_movement_range_floodfill`，以及它展開時呼叫的 `fd2_flood_fill_movement_range_recursive`、`fd2_flood_fill_neighbor_step` |
 
+## 規格的寫法
+
+改成兩份實作的每個處理單位在這裡有一份規格（一組函式一份，檔名與 `tests/timing/` 中同一個單位的規格相同），並在上表加一列。格式見 `tools/func_io/_index.md`「規格」。輸入與計數規格同一來源：遊戲的真實資料，每一條路徑都要涵蓋（`tests/timing/_index.md`「手寫組語函式的規格」）。
+
+- **案例**：畫格中被呼叫很多次的函式用 `log`、`from` 取原版一格的每個不同呼叫，真實資料只走到一部分模式時以 `vary` 補上其餘模式；其他函式以 `case` 寫出緩衝區與呼叫。
+- **每個指標參數的處理**由判斷者依 asm 決定並寫在正文：只讀的來源複製（`copy:長度`、`buf N snap`、`buf N file`），長度是上限，不夠時案例會因為讀到沒有提供的 byte 而失敗；函式會讀回的目的區是輸入（`zero`，或從快照複製原有的畫面）；只寫的目的區用 `zero`。
+- **`returns`**：每個被呼叫的函式一行。沒有回傳值的函式寫 `void`（C 版結束時留在 EAX 的值與原版不同）；回傳值不到 32 位元時寫 `16` 或 `8`。
+- **`global`、`pointer`**：函式寫入的遊戲全域由工具依名稱比對；要另外讀出比對的全域以 `global` 列出，內容是指標的表以 `pointer` 宣告。
+- **經暫存器傳遞的成員**：C 版與原版的介面不同，不能以同一組輸入單獨呼叫，由經堆疊收參數的呼叫者的案例涵蓋；正文寫明它的結果落在哪些被比對的輸出（緩衝區內容、遊戲全域）。
+- 原版改寫而不保存的暫存器已由原型的 `modify` 宣告處理，不必在規格中另外寫。
+
+樣板（實際的規格中，三個反引號寫在行首）：
+
+    # <主題>
+
+    <函式>（`src/<檔>`）<做什麼>。<輸入取自哪張快照或哪些檔案，都是遊戲的真實資料>
+
+    <每個緩衝區是什麼、長度怎麼定；每個案例涵蓋哪一條路徑>
+
+    <經暫存器傳遞的成員由哪些案例涵蓋；每個函式的回傳值怎麼比>
+
+    ```funcio
+    snapshot range 2
+    returns <函式> void
+    case <名稱>
+    buf 0 snap <長度> <運算式>
+    buf 1 zero
+    call <函式> buf1 buf0 <數值>
+    ```
+
+實例：`from` 與 `vary` 的 `battle_frame_blits.md`；輸入來自檔案的 `save_compute_checksum.md`；從補拍快照出發的 `dialog_pixel_blits.md`；涵蓋經暫存器傳遞的成員與遊戲全域的 `movement_range_floodfill.md`。
+
 執行：
 
 ```

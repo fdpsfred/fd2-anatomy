@@ -1,6 +1,6 @@
 # src/ 寫法慣例
 
-src/ 與 Ghidra 的正式寫作規則：命名、函式標頭與 plate、struct 版面、列舉與常數、欄位選擇器、畫面位址、文字 ID、全域型別、唯讀資料的 `const` 與擺放、header 組織、C++ 編譯器接受的寫法，以及 Ghidra 中 src/ 沒有直接對應的資料怎麼對上 src/。新寫或改寫的程式碼都要符合本文；src/ 現有的程式碼還有不符合之處，改寫到時一律改成本文的寫法。
+src/ 與 Ghidra 的正式寫作規則：命名、函式標頭與 plate、手寫組語函式的兩份實作、struct 版面、列舉與常數、欄位選擇器、畫面位址、文字 ID、全域型別、唯讀資料的 `const` 與擺放、header 組織、C++ 編譯器接受的寫法，以及 Ghidra 中 src/ 沒有直接對應的資料怎麼對上 src/。新寫或改寫的程式碼都要符合本文；src/ 現有的程式碼還有不符合之處，改寫到時一律改成本文的寫法。
 
 本文只規定「怎麼寫」。某個區塊要拆成哪些欄位、某個值屬於哪個 enum、某個全域是什麼型別、某個常數叫什麼名字，都是語意判斷，由判斷者依 asm 逐筆決定（`GLOSSARY.md`「判斷者」），不由規則或腳本推定。struct、欄位、enum 與常數在資料物件紀錄中設計並經審核（`records/_index.md` 標題以 `data/` 開頭的一節）；逐函式改寫時要新增名稱、欄位、enum 值，或發現既有詞彙與 asm 矛盾，寫詞彙補充請求（同檔標題以 `requests/` 開頭的一節），不自行加進 header。
 
@@ -19,10 +19,32 @@ src/ 與 Ghidra 的正式寫作規則：命名、函式標頭與 plate、struct 
 
 ## 函式標頭與 plate
 
-- 每個遊戲函式的定義前面有一段英文標頭：位在上一個定義結束之後、內文以函式名稱開頭的區塊註解。同一個函式有兩份實作（手寫組語版與可攜 C 版）時，標頭只寫在第一份定義前面，兩份共用。
-- 被 C 函式呼叫的手寫組語函式，header 的原型後面加 `#pragma aux <函式> modify [eax ebx ecx edx];`（依據與例外見 `equivalence/rules.md`「手寫組語函式」）；每個 header 在第一個這樣的宣告前寫一段說明，其餘不重複；本體另外改寫暫存器而不保存的函式，在它的宣告前註明原因。原版中以 `cdecl` 宣告、由編譯器編譯的函式（`ail/dllload.c`，音效程式庫的支援模組）用同一行宣告，並在宣告前註明它們是編譯出來的函式、不是手寫組語。
+- 每個遊戲函式的定義前面有一段英文標頭：位在上一個定義結束之後、內文以函式名稱開頭的區塊註解。同一個函式有兩份實作（手寫組語版與可攜 C 版）時，標頭只寫在第一份定義前面，兩份共用（內容見「手寫組語函式的兩份實作」）。
+- 被 C 函式呼叫的手寫組語函式，header 的原型後面加 `#pragma aux <函式> modify [eax ebx ecx edx];`（依據與例外見 `equivalence/rules.md`「手寫組語函式」）；每個 header 在第一個這樣的宣告前寫一段說明，其餘不重複；本體另外改寫暫存器而不保存的函式（含只被組語函式呼叫、原型帶 `modify` 的函式），在它的宣告前註明原因。原版中以 `cdecl` 宣告、由編譯器編譯的函式（`ail/dllload.c`，音效程式庫的支援模組）用同一行宣告，並在宣告前註明它們是編譯出來的函式、不是手寫組語。
 - 編譯旗標全專案相同；原版以不同旗標編譯的檔案列在 `tools/fd2_build/build_fd2.py` 的 `FILE_CF`（目前只有 `ail/dllload.c` 的 `-4s`），該檔關掉堆疊探測的那段註解一併註明原因。原版以另一支編譯器編譯的檔案列在同一支 script 的 `FILE_CC`（`ail/dllload.c` 是 C 編譯器 WCC386）。
 - Ghidra 的 plate 與 src/ 標頭是同一份文字，src/ 是正本；plate 可以在標頭之後空一行，附上機械產生的 `Callers:` 呼叫者清單。標頭的辨認方式、內文的正規化與 plate 的比對規則見 `tools/ghidra_align/_index.md`「src/ 這一邊」與「比對項目」。
+
+## 手寫組語函式的兩份實作
+
+每個手寫組語函式有組語版與可攜 C 版（規則、宣告的依據與驗收見 `equivalence/rules.md`「手寫組語函式」，內嵌組譯器的限制、拆段與 `db` 跳躍見 [ADR 0001](../docs/adr/0001-handwritten-asm-functions-as-inline-asm.md)）。這一節規定兩份實作在 src/ 怎麼排、怎麼寫。實例：單一區段的 `src/save/save.c`；拆成多段、經暫存器傳遞的一組是 `src/util/pathfnd.c` 的移動範圍洪水填充三個函式；組語函式呼叫組語函式是 `src/gfx/blitspr.c` 的對話像素串流四個函式。
+
+- **排列**：標頭、`#ifdef FD2_PORTABLE_C` 的可攜 C 版、`#else` 的組語版、`#endif`。組語版依序是各區段的原型（`extern <回傳型別> <區段>(void);`）、各區段的 `#pragma aux`、夾在 `#pragma off (check_stack)` 與 `#pragma on (check_stack)` 之間的函式定義。函式定義的原型與 C 版相同，本體只依序呼叫各區段、不使用參數；有回傳值時 `return` 最後一個區段。區段的 `#pragma aux` 必須排在它呼叫的函式之後時（「C++ 編譯器接受的寫法」），放在那個函式組語版的 `#else` 區塊結尾，並在區段的原型前以註解說明它們寫在哪裡。
+- **標頭**依序寫：
+  1. 函式做什麼、資料的格式；
+  2. 原版在極端輸入下的行為，附位址：迴圈在尾端判斷、計數暫存器的寬度與計數為 0 時跑幾次、沒有檢查的範圍；
+  3. 以 `Hand-written assembly in the original (no __CHK stack probe)` 開頭的一段：判定為手寫的寫法（字串指令、`LOOP`、`PUSHAD`、把 EBP 改作資料暫存器等），預設建置是逐條相同的內嵌組語、可攜 C 版只在 `FD2_PORTABLE_C` 下編譯，原版改寫而不保存的暫存器與 header 的 `modify` 宣告，結尾的 POPAD 之後沒有再設定 EAX 時沒有回傳值；
+  4. 經暫存器傳遞參數或以旗標回傳的函式另寫介面：進入與返回時每個暫存器與旗標的意義、預設建置中它讀暫存器而不讀堆疊參數、只有哪些組語版呼叫它、C 版中各暫存器對應哪個參數與回傳值；
+  5. `Args` 與 `Returns`；經暫存器傳遞的函式寫成 `Args (portable C version)`。
+
+  一組函式共同的說明寫在入口函式的標頭，其他成員的標頭引用它。
+- **區段的名稱**：只有一段時是 `<函式>_body`；拆成多段時每段是 `<函式>_<用途>`（例如 `fd2_init_movement_range_floodfill_store_args`、`_locate_start`、`_fill`）。
+- **組語字串**：助記碼與暫存器小寫，十六進位寫成 `0ch`、`0a5h`；全域與被呼叫的函式寫名稱；常數只能寫字面值，它對應的 enum 常數寫在標頭與 C 版。
+- **標籤**是一個大寫字母加數字：同一個區段用同一個字母、數字依位址遞增，同一個函式的各區段用不同的字母。標籤與它後面的助記碼指令寫在同一個字串（`"T1: push edi"`）；後面是 `db` 時標籤單獨一個字串。
+- **返回**：中途的返回寫 `ret`；本體最後一條 `RET` 不寫，由編譯器在函式定義的結尾補上。本體必須以自己的 `ret` 結尾時，編譯器補的那一條是走不到的 byte，記進 `tests/asm_align/flow_exceptions.tsv`。
+- **跳進另一個函式本體的跳躍**（`fd2_pathfind_neighbor_step_with_tiebreak` 在 0x4E34D、0x4E39C 以 rel32 的條件跳躍進入 `fd2_flood_fill_neighbor_step` 結尾 0x4E1A4 的 `STC`／`RET`）：以 `db` 寫出原版的編碼與位移，註解寫助記碼與「函式+位移」（`/* JC fd2_flood_fill_neighbor_step+36h */`）。位移照原版，所以這兩個函式與位址夾在中間的函式都要是組語版，並依原版的位址順序定義在同一個檔；跳到的是不是同一條指令由組語逐條比對的配對確認。不改成跳到自己本體內相同的指令：那個位置會同時配到原版的兩個位址，依 `tools/asm_align/_index.md` 的走訪規則是序列不同。
+- **區段的 `modify` 與 `value`**：每個區段的 `modify` 都寫整個函式返回時留下改變的暫存器（本體自己保存還原的不列；PUSHAD／POPAD 包住整個本體的寫 `modify []`），同一個函式的各區段寫同一組。這一組必須在原型的可改寫集合之內（header 沒有 `modify` 宣告時是 EAX、ECX、EDX）：超出時編譯器會在函式定義中補上保存與還原的指令，組語逐條比對不通過。以 EAX 回傳的函式，最後一個區段的原型寫回傳型別、`#pragma aux` 寫 `value [eax]`（16 位元是 `value [ax]`）。
+- **經暫存器傳遞的函式的原型**：兩份實作共用一個 C 原型，就是 C 版的介面：傳入的暫存器是參數，以旗標傳回的結果是回傳值，傳入又傳回的暫存器是指標參數或回傳值（例如 `uint16 fd2_decode_dialog_pixel_byte(uint16 state, uint8 **stream)`、`int fd2_flood_fill_neighbor_step(uint8 remaining_steps, uint8 *tile_mark, const uint8 *move_cost_row, uint8 *steps_after)`）。組語版不讀這些堆疊參數，組語版的呼叫者以 `call <函式>` 呼叫、不推參數。
+- **可攜 C 版**照 src/ 一般函式的寫法（struct、enum 常數、具名的區域變數，名稱依「命名」）。迴圈的形式、計數的寬度與原版沒有檢查的輸入怎麼處理，依 `equivalence/rules.md`「手寫組語函式」的邊界行為規則。
 
 ## struct 版面
 

@@ -101,8 +101,17 @@ named wrapper 內部本就 `CALL IF@SIN` / `IF@COS`，故那兩個 stub 有 xref
   `#pragma aux <函式> modify [eax ebx ecx edx];`：原版的呼叫者從不把值留在 EBX 跨越這些呼叫，原始碼的宣告就是如此
   （`../original_compiler.md`「手寫組語函式在 C 這一邊的宣告」）；不用 `cdecl` 關鍵字，它會改變連結用的符號名稱。
   原版本體另外改寫 ESI、EDI 或 EBP 而不保存時，把它加進同一行，不在本體補 PUSH／POP；`modify` 取代預設的可改寫集合，
-  所以 EAX、ECX、EDX 也要列出（理由見 ADR 0001）。只被組語函式呼叫的函式沒有 C 呼叫端可以佐證，不加 EBX，只列它實際改寫的暫存器
-  （例如 `fd2_decode_dialog_pixel_byte` 的 `modify [eax ecx edx esi]`）。逐函式的決定與依據的數字在 `tools/compiler_id/data/asm_decl.tsv`。
+  所以 EAX、ECX、EDX 也要列出（理由見 ADR 0001）。只被組語函式呼叫、只經派送表進入或沒有呼叫者的函式沒有 C 呼叫端可以佐證，不加 EBX：
+  它返回時留下改變的暫存器都在預設的可改寫集合（EAX、ECX、EDX）內時不寫宣告（例如 `fd2_flood_fill_neighbor_step`），超出時寫預設集合加上超出的暫存器
+  （例如 `fd2_decode_dialog_pixel_byte` 的 `modify [eax ecx edx esi]`）。被 C 函式呼叫的 43 個函式逐一的決定與依據的數字在 `tools/compiler_id/data/asm_decl.tsv`。
+- 經暫存器傳遞參數或以旗標回傳的函式，兩份實作共用一個 C 原型，組語版不讀堆疊參數、只由組語版呼叫。這個原型、兩份實作的排列、共用的標頭、
+  區段與標籤的命名、區段本身的 `modify` 與 `value`，寫法見 `../src_conventions.md`「手寫組語函式的兩份實作」。
+- 可攜 C 版的邊界行為：對參數與它讀到的記憶體內容的每一種值，C 版的可觀察結果都與原版相同，包括遊戲不會傳入的值。迴圈照原版在尾端判斷；
+  計數變數的寬度照原版的計數暫存器（32 位元的 `LOOP`、16 位元的 `DEC DX` 等），所以計數為 0 時同樣跑 2^32 或 65536 次；運算照原版的寬度與號性；
+  `REP MOVS` 寫成由前往後、元素寬度相同的複製迴圈，來源與目的重疊時結果才相同；不補原版沒有的檢查。不重現的只有可攜 C 表達不了的三種：
+  取決於緩衝區位址數值的行為（例如 `fd2_flood_fill_movement_range_recursive` 在 0x4E160 以 16 位元的 `SUB DI,7` 彈出框架，框架跨過 64 KB 位址邊界時不借位）、
+  進入時暫存器與旗標的殘值（沒有設定就讀取的高位、方向旗標）、留在暫存器中而沒有呼叫者取用的值（例如沒有回傳值的函式結束時的 EAX）；
+  每一處在標頭寫明兩份實作在什麼條件下相同。個別函式另有偏離時，在標頭與靜態 review 對照紀錄寫明 asm 理由。
 - 同一行宣告也用在另一類函式：原版中以 `cdecl` 宣告、由編譯器編譯的函式（`ail/dllload.c`，音效程式庫支援模組 `DLLLOAD.C` 的 18 個函式）。它們不是手寫組語，本體以可攜 C 寫成；
   宣告的作用是讓編譯器編譯定義時不保存 EBX，與原版相同。這個檔另以 `-4s` 編譯（依據見 `../original_compiler.md`「音效程式庫的 `DLLLOAD.C` 模組」）。
 - 共用暫存器狀態的一組函式（例如 ANI 解碼的分派函式與處理函式共用 ESI 游標）只能整組改成組語。哪些函式是一組由判斷者依 asm
@@ -113,7 +122,8 @@ named wrapper 內部本就 `CALL IF@SIN` / `IF@COS`，故那兩個 stub 有 xref
 - 驗收：組語版以組語逐條比對關卡（`tools/asm_align/`，每次建置都跑）證明逐條相同，並以逐次呼叫計數（`tools/timing/`，
   規格在 `tests/timing/`）證明每次呼叫的指令數與字串重複次數等於原版；C 版以真實輸入的輸入輸出差分（`tools/func_io/`，
   規格在 `tests/func_io/`）證明可觀察結果與原版相同。關卡指令與「兩份任一份改動，兩份都要重跑」見
-  `../verification.md`「改動 src/ 後的驗證關卡」。
+  `../verification.md`「改動 src/ 後的驗證關卡」；兩種規格的寫法與樣板見 `../../tests/timing/_index.md`「手寫組語函式的規格」、
+  `../../tests/func_io/_index.md`「規格的寫法」。
 
 src/ 中已依這個規則寫成兩份實作的函式，就是 `tests/asm_align/functions.tsv` 的 `asm` 列：預設編譯組語版，加
 `FD2_PORTABLE_C` 才是 C 版，兩支建置腳本都不定義這個巨集。不在名單上的手寫組語函式（例如圖塊與 RLE 精靈的
