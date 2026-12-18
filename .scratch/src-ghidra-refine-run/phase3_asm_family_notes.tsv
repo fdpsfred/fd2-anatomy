@@ -18,6 +18,8 @@ rle_cmd_blit	函式之間有指令序列相同的長片段（remap 與 with_rema
 global_param_blit	兩個函式都把堆疊參數先抄進全域再由迴圈讀回，各有 14 個全域 fixup，L 是 272 與 255，必須分段；PUSHAD 之後把 EBP 改作資料暫存器（分族時讀 asm 的判斷者記下的線索，處理前依 asm 核對）
 global_param_blit	fd2_blit_glyph_1bpp_with_outline 有兩條路徑進入結尾（JZ 0x4EAE3 直接到 POPAD），並寫入一個從不讀取的全域 0x627A6；fd2_blit_sprite_scaled_with_skip 沒有呼叫者、外層計數是記憶體 word（0 時 65536 列）、每列有 16 位元的 PUSH DX／POP DX、兩個前測迴圈以 JMP 往回（分族時讀 asm 的判斷者記下的線索，處理前依 asm 核對）
 vga_port_io	全部手寫組語函式中唯一有 OUT 的（4 處，VGA DAC 0x3C8、0x3C9），輸出是埠寫入；開頭是 PUSH EBP 接 PUSHAD、沒有 MOV EBP,ESP；7 個全域 fixup 加 6 個 0xFF，L 149 必須分段；兩次 CALL fd2_read_bios_midnight_tick（另一個單位），0x4DFDE 的 JC 直接跳到結尾的 POPAD（分族時讀 asm 的判斷者記下的線索，處理前依 asm 核對）
-register_recursion	fd2_pathfind_neighbor_step_with_tiebreak 在 0x4E34D、0x4E39C 以 rel32 條件跳躍進入已合併的 fd2_flood_fill_neighbor_step 結尾 0x4E1A4：寫法依 rebuild_info/src_conventions.md「跳進另一個函式本體的跳躍」，這個寫法還沒有經過建置，這個單位是第一個實做的——做不到或組語逐條比對不接受時，回報 process 範圍的問題並寫明實測結果，不要自行改用別的寫法
+register_recursion	fd2_pathfind_neighbor_step_with_tiebreak 在 0x4E34D、0x4E39C 以 rel32 條件跳躍進入已合併的 fd2_flood_fill_neighbor_step 結尾 0x4E1A4：寫法依 rebuild_info/src_conventions.md「跳進另一個函式本體的跳躍」
 register_recursion	src/util/pathfnd.c 現在的定義順序不是原版位址順序（fd2_pathfind_count_unique_directions 排在洪水填充之前、fd2_pathfind_to_destination 排在最後），db 跳躍的位移要成立就得依原版位址重排（分族時讀 asm 的判斷者記下的線索，處理前依 asm 核對）
 register_recursion	洪水填充沒有而尋路有的：fd2_pathfind_count_unique_directions 以 DEC AH／JNZ 後測（計數 0 時 256 次）並以 16 位元 PUSH 保存暫存器；fd2_pathfind_to_destination 在 POPAD 之後設定 EAX 當回傳值；遞迴深度是全域 byte 0x60077（分族時讀 asm 的判斷者記下的線索，處理前依 asm 核對）
+ani_chunk_dispatch	處理函式的 modify 宣告寫在 src/anim/anidec.c 開頭的 #ifndef FD2_PORTABLE_C 區塊、header 的原型不帶 modify（rebuild_info/src_conventions.md「位址被放進函式指標表的函式」）；row_decode_rle 的尾段合併 JMP 在逐次呼叫計數的處理見 tests/timing/_index.md
+rle_cmd_blit	fd2_rle_blit_with_palette_remap（已合併）拆成 _setup、_fill、_copy_skip 三段（分段點 0x4E5C1、0x4E602），跨段的 JC、JMP、JNZ 都以 db 寫；計數與輸入輸出差分的輸入是 BG.DAT 與 TAI.DAT 的真實圖像，整局差分沒有執行到隔點填色的區塊而以 --static-only 送件
