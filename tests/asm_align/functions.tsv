@@ -1,6 +1,17 @@
 # 組語逐條比對關卡的函式名單（判斷者的紀錄）。格式與用法見 tests/asm_align/_index.md。
 func	kind	reason
 fd2_advance_rng_state	asm	src/battle/battle.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_advance_rng_state_body
+fd2_ani_decoder_chunk_palette_fill_byte	asm	src/anim/anidec.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_ani_decoder_chunk_palette_fill_byte_body
+fd2_ani_decoder_chunk_palette_load_literal	asm	src/anim/anidec.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_ani_decoder_chunk_palette_load_literal_body
+fd2_ani_decoder_chunk_palette_load_rle	asm	src/anim/anidec.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_ani_decoder_chunk_palette_load_rle_body
+fd2_ani_decoder_chunk_palette_load_run_pairs	asm	src/anim/anidec.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_ani_decoder_chunk_palette_load_run_pairs_body
+fd2_ani_decoder_chunk_row_copy_literal	asm	src/anim/anidec.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_ani_decoder_chunk_row_copy_literal_body
+fd2_ani_decoder_chunk_row_decode_rle	asm	src/anim/anidec.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_ani_decoder_chunk_row_decode_rle_body
+fd2_ani_decoder_chunk_row_fill_byte	asm	src/anim/anidec.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_ani_decoder_chunk_row_fill_byte_body
+fd2_ani_decoder_chunk_sparse_copy_literal	asm	src/anim/anidec.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_ani_decoder_chunk_sparse_copy_literal_body
+fd2_ani_decoder_chunk_sparse_set_byte	asm	src/anim/anidec.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_ani_decoder_chunk_sparse_set_byte_body
+fd2_ani_decoder_chunk_sparse_set_run_byte	asm	src/anim/anidec.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_ani_decoder_chunk_sparse_set_run_byte_body
+fd2_ani_decoder_decode_frame_bytes	asm	src/anim/anidec.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_ani_decoder_decode_frame_bytes_body
 fd2_apply_palette_remap_run	asm	src/gfx/palette.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_apply_palette_remap_run_body
 fd2_blit_glyph_1bpp_with_outline	asm	src/gfx/blitspr.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_blit_glyph_1bpp_with_outline_store_args、_fill_background、_draw_glyph 三段
 fd2_blit_sprite_with_decoded_pixels	asm	src/gfx/blitspr.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_blit_sprite_with_decoded_pixels_body

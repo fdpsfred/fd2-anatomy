@@ -1,2 +1,4 @@
 # 組語逐條比對關卡的版面差異例外紀錄（判斷者的紀錄）。格式與用法見 tests/asm_align/_index.md。
 func	kind	side	offset	length	detail	reason
+fd2_ani_decoder_chunk_palette_load_rle	unreached	rebuild	+42	1	c3	組語本體以 P3: ret 結束，迴圈唯一的出口（0x36B21 的 JZ，本體的 jz P3）跳到這個 RET 返回，其餘路徑都以 jmp short P1 回到迴圈頭；外層函式結尾由編譯器再補的 RET（+42）沒有任何跳躍指向它，也不會從上一條 RET 落入。原版只有本體自己的 RET（0x36B50）
+fd2_ani_decoder_chunk_row_decode_rle	tailmerge	rebuild	+12	5	fd2_ani_decoder_chunk_palette_load_rle+f	原版 row_decode_rle 從迴圈頭 0x36BE0（CMP BX,DX）到 0x36C12 的 RET 與 palette_load_rle 從 0x36B1E 到 0x36B50 逐 byte 相同（短跳的位移相同），兩個函式在 src/anim/anidec.c 同一個檔，編譯器把重建版 row_decode_rle 這一段（含補上的 RET）換成跳到 palette_load_rle+f（P1: cmp bx,dx）的 JMP；跳過去之後執行的指令與原版 0x36BE0 起逐條相同（同一段 bytes），進入迴圈之前的 MOV EDI／SUB BX／SUB ECX／MOV DX 各自保留

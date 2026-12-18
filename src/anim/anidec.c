@@ -1,17 +1,37 @@
 /*
- * anidec.c — ANI file frame decoder chunk handlers.
+ * anidec.c — ANI.DAT frame decoder: the dispatcher and its ten chunk
+ * handlers.
  *
- * Each handler processes one chunk type from the ANI delta stream.
- * Called via dispatch table data_fd2_animation_ani_decoder_frame_dispatch_table.
- *
- * Original binary uses ESI register as stream cursor (LODSB/LODSW).
- * C version uses file-scope static g_ani_cursor instead.
+ * All eleven functions are hand-written assembly in the original. The
+ * dispatcher keeps the frame stream cursor in ESI and every handler reads
+ * and advances that ESI, so they are converted to assembly as one group:
+ * the default build compiles the #pragma aux versions, FD2_PORTABLE_C the
+ * portable C versions, which keep the cursor in g_ani_cursor instead.
+ * The shared description is the header of
+ * fd2_ani_decoder_decode_frame_bytes.
  */
 
 #include "fd2.h"
 #include <string.h>
 
+#ifndef FD2_PORTABLE_C
+#pragma aux fd2_ani_decoder_chunk_palette_fill_byte modify [eax ebx ecx edx esi edi];
+#pragma aux fd2_ani_decoder_chunk_palette_load_literal modify [eax ecx edx esi edi];
+#pragma aux fd2_ani_decoder_chunk_palette_load_rle modify [eax ebx ecx edx esi edi];
+#pragma aux fd2_ani_decoder_chunk_palette_load_run_pairs modify [eax ebx ecx edx esi edi];
+#pragma aux fd2_ani_decoder_chunk_row_fill_byte modify [eax ebx ecx edx esi edi];
+#pragma aux fd2_ani_decoder_chunk_row_copy_literal modify [eax ebx ecx edx esi edi];
+#pragma aux fd2_ani_decoder_chunk_row_decode_rle modify [eax ebx ecx edx esi edi];
+#pragma aux fd2_ani_decoder_chunk_sparse_set_byte modify [eax ebx ecx edx esi edi];
+#pragma aux fd2_ani_decoder_chunk_sparse_set_run_byte modify [eax ebx ecx edx esi edi];
+#pragma aux fd2_ani_decoder_chunk_sparse_copy_literal modify [eax ebx ecx edx esi edi];
+#endif
+
+#ifdef FD2_PORTABLE_C
+/* Stream cursor of the portable C versions: the original keeps it in ESI
+ * (see fd2_ani_decoder_decode_frame_bytes). */
 static uint8 *g_ani_cursor;
+#endif
 
 /* ANI frame decoder output state @ 0x52760..0x52769, set once per playback by
  * fd2_ani_decoder_set_target_buffer before the frame loop of
@@ -53,53 +73,187 @@ void fd2_ani_decoder_set_target_buffer(uint16 size, uint32 dst_buf,
 /* ----------------------------------------------------------------
  * fd2_ani_decoder_decode_frame_bytes @ 0x36C9E
  *
- * Top-level ANI frame decoder. Points the shared stream cursor
- * g_ani_cursor at src_buf_ptr, then runs chunk_count iterations: each
- * reads one chunk-type byte and dispatches it through
- * data_fd2_animation_ani_decoder_frame_dispatch_table[chunk_type]().
- * Only the chunk-type byte is consumed here; each handler advances the
- * same g_ani_cursor by however many operand bytes it needs, so the
- * cursor walks the whole stream cooperatively (mirrors the binary's
- * single ESI loaded once before the loop, advanced by LODSB and by
- * every handler). Called once per frame after
- * fd2_ani_decoder_set_target_buffer sets the output triple. No return.
+ * Decodes one ANI.DAT frame: chunk_count chunks read from the frame
+ * stream at src_buf_ptr. Each chunk is one chunk type byte followed by
+ * the operands of its handler; the type indexes
+ * data_fd2_animation_ani_decoder_frame_dispatch_table, whose ten handlers
+ * write the 0x300-byte palette area
+ * (data_fd2_animation_ani_decoder_palette_buf) or the pixel area
+ * (data_fd2_animation_ani_decoder_dst_buf, target_size bytes), both set
+ * by fd2_ani_decoder_set_target_buffer before the frame loop of
+ * fd2_play_ani_file_animation_sequence, the only caller:
+ *
+ *   0 palette_fill_byte       fill byte -> all 0x300 palette bytes
+ *   1 palette_load_literal    0x300 literal palette bytes
+ *   2 palette_load_rle        RLE (enum ani_rle_code) up to 0x300 bytes
+ *   3 palette_load_run_pairs  count byte, then count x (first color,
+ *                             color count, color count x 3 RGB bytes)
+ *   4 row_fill_byte           fill byte -> all target_size pixel bytes
+ *   5 row_copy_literal        target_size literal pixel bytes
+ *   6 row_decode_rle          RLE up to target_size pixel bytes
+ *   7 sparse_set_byte         count word, then count x (offset word, byte)
+ *   8 sparse_set_run_byte     count word, then count x (offset word,
+ *                             length byte, fill byte)
+ *   9 sparse_copy_literal     count word, then count x (offset word,
+ *                             length byte, length literal bytes)
+ *
+ * Extreme input: a chunk_count of 0 decodes nothing (0x36CA4 CMP / JZ);
+ * otherwise the 16-bit count is tested after each chunk (0x36CC2 DEC word
+ * / JNZ). The chunk type is not range checked (0x36CB2-0x36CBC): a type
+ * of 10 or more calls whatever follows the ten table entries. The
+ * handlers do not check their counts and lengths against the output
+ * areas either (see each handler).
+ *
+ * Hand-written assembly in the original (no __CHK stack probe), and the
+ * ten handlers too (no stack probe and no frame; LODSB, LODSW, REP STOSD,
+ * REP MOVSD and LOOP bodies). The dispatcher loads the stream cursor into
+ * ESI once (0x36CAF), reads every chunk type with LODSB (0x36CB2) and
+ * calls the handler through the table (0x36CBC CALL [EBX+table]) without
+ * reloading ESI: each handler reads its operands with string
+ * instructions from that ESI and returns it advanced past them, so the
+ * eleven functions share the cursor and are converted to assembly as one
+ * group. None of them sets the direction flag; the string instructions
+ * rely on DF = 0, which the compiled callers keep. WPP386 9.5a cannot
+ * produce these bodies or this register interface from portable C, and
+ * the instruction count is part of the decoding time of every ANI frame
+ * (the caller waits for the frame delay after decoding). So the default
+ * build keeps each whole body as #pragma aux inline assembly that
+ * executes the original's instructions one for one, with no stack probe;
+ * the portable C versions, compiled only with FD2_PORTABLE_C, are the
+ * readable form. The dispatcher saves and restores EBX, ESI and EDI
+ * itself; anim.h declares it #pragma aux ... modify [eax ebx ecx edx]
+ * like every hand-written function called from C. It has no return
+ * value.
+ *
+ * Handler interface (every chunk handler): on entry ESI points at the
+ * chunk's operands, just after the type byte; on return ESI points just
+ * after them. The handlers have no other input or output registers;
+ * each leaves the registers listed in its header changed, and anim.h
+ * declares them (#pragma aux ... modify [...], including ESI and EDI).
+ * In the default build only this dispatcher calls them, through the
+ * table. In the portable C versions the cursor is the file-scope
+ * g_ani_cursor, which this function sets to src_buf_ptr.
+ *
+ * Args:
+ *   chunk_count  number of chunks in the frame (16-bit)
+ *   src_buf_ptr  linear address of the frame's chunk stream
+ * Returns: none.
  * ---------------------------------------------------------------- */
+#ifdef FD2_PORTABLE_C
 void fd2_ani_decoder_decode_frame_bytes(uint16 chunk_count,
                                          uint32 src_buf_ptr)
 {
     uint8 chunk_type;
 
-    if (chunk_count == 0) return;
-    g_ani_cursor = (uint8 *)src_buf_ptr;
-    while (chunk_count != 0) {
-        chunk_type = *g_ani_cursor++;
-        ((void (*)(void))
-            data_fd2_animation_ani_decoder_frame_dispatch_table
-                [chunk_type])();
-        chunk_count--;
+    if (chunk_count == 0) {
+        return;
     }
+    g_ani_cursor = (uint8 *)src_buf_ptr;
+    do {
+        chunk_type = *g_ani_cursor++;
+        data_fd2_animation_ani_decoder_frame_dispatch_table[chunk_type]();
+        chunk_count--;
+    } while (chunk_count != 0);
 }
+#else
+extern void fd2_ani_decoder_decode_frame_bytes_body(void);
+#pragma aux fd2_ani_decoder_decode_frame_bytes_body = \
+    "push ebp" \
+    "mov ebp,esp" \
+    "push ebx" \
+    "push esi" \
+    "push edi" \
+    "cmp word ptr [ebp+8],0" \
+    "jz D2" \
+    "nop" \
+    "nop" \
+    "nop" \
+    "nop" \
+    "mov esi,[ebp+0ch]" \
+    "D1: lodsb" \
+    "sub ah,ah" \
+    "shl ax,2" \
+    "movzx ebx,ax" \
+    "call dword ptr [ebx+data_fd2_animation_ani_decoder_frame_dispatch_table]" \
+    "dec word ptr [ebp+8]" \
+    "jnz D1" \
+    "D2: pop edi" \
+    "pop esi" \
+    "pop ebx" \
+    "mov esp,ebp" \
+    "pop ebp" \
+    modify [eax ecx edx];
+
+#pragma off (check_stack)
+void fd2_ani_decoder_decode_frame_bytes(uint16 chunk_count,
+                                         uint32 src_buf_ptr)
+{
+    fd2_ani_decoder_decode_frame_bytes_body();
+}
+#pragma on (check_stack)
+#endif
 
 /* ----------------------------------------------------------------
  * fd2_ani_decoder_chunk_palette_fill_byte @ 0x36AE7
  *
- * Fill entire 768-byte palette area with one byte value.
+ * Chunk type 0: reads one byte and fills the whole 0x300-byte palette
+ * area with it.
+ *
+ * Hand-written assembly in the original; the interface and the two
+ * versions are described at fd2_ani_decoder_decode_frame_bytes. The
+ * original repeats the byte into all four bytes of EAX and stores 0xC0
+ * dwords with REP STOSD (0x36AE8-0x36AFE). It leaves EAX, EBX, ECX and
+ * EDI changed.
+ *
+ * Args: none (operand at the cursor: the fill byte).
+ * Returns: none.
  * ---------------------------------------------------------------- */
+#ifdef FD2_PORTABLE_C
 void fd2_ani_decoder_chunk_palette_fill_byte(void)
 {
-    uint8 val;
+    uint8 fill;
 
-    val = *g_ani_cursor++;
-    memset((void *)data_fd2_animation_ani_decoder_palette_buf, val,
+    fill = *g_ani_cursor++;
+    memset(data_fd2_animation_ani_decoder_palette_buf, fill,
            VGA_DAC_ENTRY_COUNT * sizeof(vga_dac_color));
 }
+#else
+extern void fd2_ani_decoder_chunk_palette_fill_byte_body(void);
+#pragma aux fd2_ani_decoder_chunk_palette_fill_byte_body = \
+    "lodsb" \
+    "mov ah,al" \
+    "mov bx,ax" \
+    "shl eax,10h" \
+    "mov ax,bx" \
+    "mov ecx,0c0h" \
+    "mov edi,dword ptr data_fd2_animation_ani_decoder_palette_buf" \
+    "rep stosd" \
+    modify [eax ebx ecx esi edi];
+
+#pragma off (check_stack)
+void fd2_ani_decoder_chunk_palette_fill_byte(void)
+{
+    fd2_ani_decoder_chunk_palette_fill_byte_body();
+}
+#pragma on (check_stack)
+#endif
 
 /* ----------------------------------------------------------------
  * fd2_ani_decoder_chunk_palette_load_literal @ 0x36B01
  *
- * Copy 768 bytes from stream to palette area, one dword at a time from
- * the front (REP MOVSD, 0x36B0C).
+ * Chunk type 1: copies the next 0x300 stream bytes into the palette
+ * area. The copy runs from the front one dword at a time (0x36B0C REP
+ * MOVSD, 0xC0 dwords); the portable C version copies the same way, so
+ * the result is the same when the two areas overlap.
+ *
+ * Hand-written assembly in the original; the interface and the two
+ * versions are described at fd2_ani_decoder_decode_frame_bytes. It
+ * leaves ECX and EDI changed (EAX is untouched).
+ *
+ * Args: none (operand at the cursor: 0x300 palette bytes).
+ * Returns: none.
  * ---------------------------------------------------------------- */
+#ifdef FD2_PORTABLE_C
 void fd2_ani_decoder_chunk_palette_load_literal(void)
 {
     uint32 *dst;
@@ -113,14 +267,49 @@ void fd2_ani_decoder_chunk_palette_load_literal(void)
         dwords_left--;
     } while (dwords_left != 0);
 }
+#else
+extern void fd2_ani_decoder_chunk_palette_load_literal_body(void);
+#pragma aux fd2_ani_decoder_chunk_palette_load_literal_body = \
+    "mov edi,dword ptr data_fd2_animation_ani_decoder_palette_buf" \
+    "mov ecx,0c0h" \
+    "rep movsd" \
+    modify [ecx esi edi];
+
+#pragma off (check_stack)
+void fd2_ani_decoder_chunk_palette_load_literal(void)
+{
+    fd2_ani_decoder_chunk_palette_load_literal_body();
+}
+#pragma on (check_stack)
+#endif
 
 /* ----------------------------------------------------------------
  * fd2_ani_decoder_chunk_palette_load_rle @ 0x36B0F
  *
- * RLE decode 768 bytes to palette area. C0-FF = run header. The loop
- * ends when the 16-bit written count equals 0x300 (0x36B1E CMP BX,DX /
- * JZ).
+ * Chunk type 2: RLE-decodes the stream (enum ani_rle_code) into the
+ * palette area until 0x300 bytes are written. A code byte with both
+ * ANI_RLE_RUN_TAG bits set is a run header: the following byte is
+ * written (code & ANI_RLE_RUN_LENGTH_MASK) times. Any other code byte is
+ * written once.
+ *
+ * Extreme input: the loop ends when the 16-bit written count equals
+ * 0x300 (0x36B1E CMP BX,DX / JZ), not when it reaches or passes it. A run
+ * that carries the count past 0x300 keeps the decoder going, writing
+ * past the palette area, until the 16-bit count wraps around to 0x300
+ * again. A run of length 0 still consumes its fill byte.
+ *
+ * Hand-written assembly in the original; the interface and the two
+ * versions are described at fd2_ani_decoder_decode_frame_bytes. A run is
+ * written as REP STOSW of length / 2 words plus REP STOSB of the odd
+ * byte (0x36B40-0x36B47). The NOPs after the two conditional jumps are
+ * in the original (0x36B23, 0x36B32). It leaves EAX, EBX, ECX, EDX and
+ * EDI changed. The body ends with its own RET, the target of the loop
+ * exit, so the RET the compiler adds after it is never reached.
+ *
+ * Args: none (operand at the cursor: the RLE data).
+ * Returns: none.
  * ---------------------------------------------------------------- */
+#ifdef FD2_PORTABLE_C
 void fd2_ani_decoder_chunk_palette_load_rle(void)
 {
     uint8 *dst;
@@ -145,14 +334,76 @@ void fd2_ani_decoder_chunk_palette_load_rle(void)
         }
     }
 }
+#else
+extern void fd2_ani_decoder_chunk_palette_load_rle_body(void);
+#pragma aux fd2_ani_decoder_chunk_palette_load_rle_body = \
+    "sub bx,bx" \
+    "sub ecx,ecx" \
+    "mov dx,300h" \
+    "mov edi,dword ptr data_fd2_animation_ani_decoder_palette_buf" \
+    "P1: cmp bx,dx" \
+    "jz P3" \
+    "nop" \
+    "nop" \
+    "nop" \
+    "nop" \
+    "lodsb" \
+    "mov ah,al" \
+    "and ah,0c0h" \
+    "cmp ah,0c0h" \
+    "jnz P2" \
+    "nop" \
+    "nop" \
+    "nop" \
+    "nop" \
+    "and al,3fh" \
+    "mov cl,al" \
+    "add bx,cx" \
+    "lodsb" \
+    "mov ah,al" \
+    "shr ecx,1" \
+    "rep stosw" \
+    "rcl ecx,1" \
+    "rep stosb" \
+    "jmp short P1" \
+    "P2: stosb" \
+    "inc bx" \
+    "jmp short P1" \
+    "P3: ret" \
+    modify [eax ebx ecx edx esi edi];
+
+#pragma off (check_stack)
+void fd2_ani_decoder_chunk_palette_load_rle(void)
+{
+    fd2_ani_decoder_chunk_palette_load_rle_body();
+}
+#pragma on (check_stack)
+#endif
 
 /* ----------------------------------------------------------------
  * fd2_ani_decoder_chunk_palette_load_run_pairs @ 0x36B51
  *
- * Read count, then count pairs of (start_color, n_colors)
- * each followed by n_colors*3 literal RGB bytes. The count is tested
- * after each run (0x36B86 DEC EDX / JNZ), so 0 runs 2^32 times.
+ * Chunk type 3: loads runs of palette colors. A count byte is followed
+ * by that many runs, each a first color index, a color count and color
+ * count x 3 literal RGB bytes, copied to palette area + first color x 3.
+ *
+ * Extreme input: the run count is tested after each run (0x36B86 DEC
+ * EDX / JNZ, 32-bit), so a count of 0 runs 2^32 times. Nothing checks
+ * that a run stays inside the palette area (first color + color count
+ * may exceed 256). The palette base is read once (0x36B52) and EDI is
+ * reset to it after every run (0x36B84).
+ *
+ * Hand-written assembly in the original; the interface and the two
+ * versions are described at fd2_ani_decoder_decode_frame_bytes. A run is
+ * copied from the front as REP MOVSW of byte count / 2 words plus REP
+ * MOVSB of the odd byte (0x36B7B-0x36B82); the portable C version copies
+ * the same way, so the result is the same when the source overlaps the
+ * palette area. It leaves EAX, EBX, ECX, EDX and EDI changed.
+ *
+ * Args: none (operand at the cursor: the count byte and the runs).
+ * Returns: none.
  * ---------------------------------------------------------------- */
+#ifdef FD2_PORTABLE_C
 void fd2_ani_decoder_chunk_palette_load_run_pairs(void)
 {
     uint8 *palette;
@@ -177,30 +428,113 @@ void fd2_ani_decoder_chunk_palette_load_run_pairs(void)
         runs_left--;
     } while (runs_left != 0);
 }
+#else
+extern void fd2_ani_decoder_chunk_palette_load_run_pairs_body(void);
+#pragma aux fd2_ani_decoder_chunk_palette_load_run_pairs_body = \
+    "lodsb" \
+    "mov ebx,dword ptr data_fd2_animation_ani_decoder_palette_buf" \
+    "sub ecx,ecx" \
+    "movzx edx,al" \
+    "sub eax,eax" \
+    "mov edi,ebx" \
+    "N1: lodsb" \
+    "sub ah,ah" \
+    "mov cx,ax" \
+    "shl ax,1" \
+    "add ax,cx" \
+    "add edi,eax" \
+    "lodsb" \
+    "sub ah,ah" \
+    "mov cx,ax" \
+    "shl ax,1" \
+    "add cx,ax" \
+    "shr ecx,1" \
+    "rep movsw" \
+    "rcl ecx,1" \
+    "rep movsb" \
+    "mov edi,ebx" \
+    "dec edx" \
+    "jnz N1" \
+    modify [eax ebx ecx edx esi edi];
+
+#pragma off (check_stack)
+void fd2_ani_decoder_chunk_palette_load_run_pairs(void)
+{
+    fd2_ani_decoder_chunk_palette_load_run_pairs_body();
+}
+#pragma on (check_stack)
+#endif
 
 /* ----------------------------------------------------------------
  * fd2_ani_decoder_chunk_pixels_fill_byte @ 0x36B8A
  *
- * Fill target_width bytes in row buffer with one byte value.
+ * Chunk type 4: reads one byte and fills the whole pixel area with it:
+ * data_fd2_animation_ani_decoder_target_size bytes, one 320x200 screen in
+ * the game, not one row.
+ *
+ * Hand-written assembly in the original; the interface and the two
+ * versions are described at fd2_ani_decoder_decode_frame_bytes. The
+ * original repeats the byte into all four bytes of EAX and stores
+ * size / 4 dwords with REP STOSD plus the remaining 0-3 bytes with REP
+ * STOSB (0x36BA5-0x36BAF). It leaves EAX, EBX, ECX and EDI changed.
+ *
+ * Args: none (operand at the cursor: the fill byte).
+ * Returns: none.
  * ---------------------------------------------------------------- */
-void fd2_ani_decoder_chunk_pixels_fill_byte(void)
+#ifdef FD2_PORTABLE_C
+void fd2_ani_decoder_chunk_row_fill_byte(void)
 {
-    uint8 val;
-    uint16 width;
+    uint8 fill;
 
-    val = *g_ani_cursor++;
-    width = data_fd2_animation_ani_decoder_target_size;
-    memset((void *)data_fd2_animation_ani_decoder_dst_buf, val, width);
+    fill = *g_ani_cursor++;
+    memset(data_fd2_animation_ani_decoder_dst_buf, fill,
+           data_fd2_animation_ani_decoder_target_size);
 }
+#else
+extern void fd2_ani_decoder_chunk_row_fill_byte_body(void);
+#pragma aux fd2_ani_decoder_chunk_row_fill_byte_body = \
+    "lodsb" \
+    "mov ah,al" \
+    "mov bx,ax" \
+    "shl eax,10h" \
+    "mov ax,bx" \
+    "movzx ebx,word ptr data_fd2_animation_ani_decoder_target_size" \
+    "mov ecx,ebx" \
+    "mov edi,dword ptr data_fd2_animation_ani_decoder_dst_buf" \
+    "shr ecx,2" \
+    "rep stosd" \
+    "and bl,3" \
+    "mov cl,bl" \
+    "rep stosb" \
+    modify [eax ebx ecx esi edi];
+
+#pragma off (check_stack)
+void fd2_ani_decoder_chunk_row_fill_byte(void)
+{
+    fd2_ani_decoder_chunk_row_fill_byte_body();
+}
+#pragma on (check_stack)
+#endif
 
 /* ----------------------------------------------------------------
  * fd2_ani_decoder_chunk_pixels_copy_literal @ 0x36BB2
  *
- * Copy target_width bytes from stream to row buffer, dwords then the
- * remaining 0-3 bytes, from the front (0x36BC4 REP MOVSD, 0x36BCB
- * REP MOVSB).
+ * Chunk type 5: copies the next data_fd2_animation_ani_decoder_target_size
+ * stream bytes into the whole pixel area (one 320x200 screen in the
+ * game, not one row). The copy runs from the front as size / 4 dwords
+ * (0x36BC4 REP MOVSD) plus the remaining 0-3 bytes (0x36BCB REP MOVSB);
+ * the portable C version copies the same way, so the result is the same
+ * when the two areas overlap.
+ *
+ * Hand-written assembly in the original; the interface and the two
+ * versions are described at fd2_ani_decoder_decode_frame_bytes. It
+ * leaves EBX, ECX and EDI changed (EAX is untouched).
+ *
+ * Args: none (operand at the cursor: target_size pixel bytes).
+ * Returns: none.
  * ---------------------------------------------------------------- */
-void fd2_ani_decoder_chunk_pixels_copy_literal(void)
+#ifdef FD2_PORTABLE_C
+void fd2_ani_decoder_chunk_row_copy_literal(void)
 {
     uint8 *dst;
     uint32 byte_count;
@@ -217,15 +551,54 @@ void fd2_ani_decoder_chunk_pixels_copy_literal(void)
         *dst++ = *g_ani_cursor++;
     }
 }
+#else
+extern void fd2_ani_decoder_chunk_row_copy_literal_body(void);
+#pragma aux fd2_ani_decoder_chunk_row_copy_literal_body = \
+    "movzx ebx,word ptr data_fd2_animation_ani_decoder_target_size" \
+    "mov ecx,ebx" \
+    "mov edi,dword ptr data_fd2_animation_ani_decoder_dst_buf" \
+    "shr ecx,2" \
+    "rep movsd" \
+    "and bl,3" \
+    "mov cl,bl" \
+    "rep movsb" \
+    modify [ebx ecx esi edi];
+
+#pragma off (check_stack)
+void fd2_ani_decoder_chunk_row_copy_literal(void)
+{
+    fd2_ani_decoder_chunk_row_copy_literal_body();
+}
+#pragma on (check_stack)
+#endif
 
 /* ----------------------------------------------------------------
  * fd2_ani_decoder_chunk_pixels_decode_rle @ 0x36BCE
  *
- * RLE decode target_width bytes to row buffer. Same format as
- * palette RLE (C0-FF = run header). The loop ends when the 16-bit
- * written count equals the target size (0x36BE0 CMP BX,DX / JZ).
+ * Chunk type 6: RLE-decodes the stream into the pixel area until
+ * data_fd2_animation_ani_decoder_target_size bytes are written (one
+ * 320x200 screen in the game, not one row). Same format as
+ * fd2_ani_decoder_chunk_palette_load_rle.
+ *
+ * Extreme input: the loop ends when the 16-bit written count equals the
+ * target size (0x36BE0 CMP BX,DX / JZ), so a target size of 0 decodes
+ * nothing, and a run that carries the count past the target size keeps
+ * the decoder going, writing past the pixel area, until the 16-bit
+ * count wraps around to it again.
+ *
+ * Hand-written assembly in the original; the interface and the two
+ * versions are described at fd2_ani_decoder_decode_frame_bytes. From the
+ * loop head (0x36BE0) on, the bytes equal those of palette_load_rle from
+ * 0x36B1E on. The original has both copies; the compiler replaces this
+ * function's copy with a JMP into palette_load_rle, so the default build
+ * executes one more instruction per call. It leaves EAX, EBX, ECX, EDX
+ * and EDI changed.
+ *
+ * Args: none (operand at the cursor: the RLE data).
+ * Returns: none.
  * ---------------------------------------------------------------- */
-void fd2_ani_decoder_chunk_pixels_decode_rle(void)
+#ifdef FD2_PORTABLE_C
+void fd2_ani_decoder_chunk_row_decode_rle(void)
 {
     uint8 *dst;
     uint16 written;
@@ -251,14 +624,70 @@ void fd2_ani_decoder_chunk_pixels_decode_rle(void)
         }
     }
 }
+#else
+extern void fd2_ani_decoder_chunk_row_decode_rle_body(void);
+#pragma aux fd2_ani_decoder_chunk_row_decode_rle_body = \
+    "mov edi,dword ptr data_fd2_animation_ani_decoder_dst_buf" \
+    "sub bx,bx" \
+    "sub ecx,ecx" \
+    "mov dx,word ptr data_fd2_animation_ani_decoder_target_size" \
+    "R1: cmp bx,dx" \
+    "jz R3" \
+    "nop" \
+    "nop" \
+    "nop" \
+    "nop" \
+    "lodsb" \
+    "mov ah,al" \
+    "and ah,0c0h" \
+    "cmp ah,0c0h" \
+    "jnz R2" \
+    "nop" \
+    "nop" \
+    "nop" \
+    "nop" \
+    "and al,3fh" \
+    "mov cl,al" \
+    "add bx,cx" \
+    "lodsb" \
+    "mov ah,al" \
+    "shr ecx,1" \
+    "rep stosw" \
+    "rcl ecx,1" \
+    "rep stosb" \
+    "jmp short R1" \
+    "R2: stosb" \
+    "inc bx" \
+    "jmp short R1" \
+    "R3: ret" \
+    modify [eax ebx ecx edx esi edi];
+
+#pragma off (check_stack)
+void fd2_ani_decoder_chunk_row_decode_rle(void)
+{
+    fd2_ani_decoder_chunk_row_decode_rle_body();
+}
+#pragma on (check_stack)
+#endif
 
 /* ----------------------------------------------------------------
  * fd2_ani_decoder_chunk_sparse_set_byte @ 0x36C13
  *
- * Read count, then count (offset, byte) pairs. Set one byte at
- * each offset in row buffer. The count is tested after each record
- * (0x36C29 LOOP), so 0 runs 2^32 times.
+ * Chunk type 7: a count word followed by that many records, each a
+ * 16-bit offset and one byte, stored at pixel area + offset.
+ *
+ * Extreme input: the count is tested after each record (0x36C29 LOOP,
+ * 32-bit ECX), so a count of 0 runs 2^32 times. Offsets are not checked
+ * against the target size.
+ *
+ * Hand-written assembly in the original; the interface and the two
+ * versions are described at fd2_ani_decoder_decode_frame_bytes. It
+ * leaves EAX, EBX, ECX and EDI changed.
+ *
+ * Args: none (operand at the cursor: the count word and the records).
+ * Returns: none.
  * ---------------------------------------------------------------- */
+#ifdef FD2_PORTABLE_C
 void fd2_ani_decoder_chunk_sparse_set_byte(void)
 {
     uint8 *base;
@@ -275,14 +704,49 @@ void fd2_ani_decoder_chunk_sparse_set_byte(void)
         records_left--;
     } while (records_left != 0);
 }
+#else
+extern void fd2_ani_decoder_chunk_sparse_set_byte_body(void);
+#pragma aux fd2_ani_decoder_chunk_sparse_set_byte_body = \
+    "lodsw" \
+    "mov ebx,dword ptr data_fd2_animation_ani_decoder_dst_buf" \
+    "movzx ecx,ax" \
+    "sub eax,eax" \
+    "mov edi,ebx" \
+    "S1: lodsw" \
+    "add edi,eax" \
+    "movsb" \
+    "mov edi,ebx" \
+    "loop S1" \
+    modify [eax ebx ecx esi edi];
+
+#pragma off (check_stack)
+void fd2_ani_decoder_chunk_sparse_set_byte(void)
+{
+    fd2_ani_decoder_chunk_sparse_set_byte_body();
+}
+#pragma on (check_stack)
+#endif
 
 /* ----------------------------------------------------------------
  * fd2_ani_decoder_chunk_sparse_set_run_byte @ 0x36C2C
  *
- * Read count, then count (offset, length, fill_byte) records.
- * Run-fill at each offset in row buffer. The count is tested after
- * each record (0x36C52 DEC EDX / JNZ), so 0 runs 2^32 times.
+ * Chunk type 8: a count word followed by that many records, each a
+ * 16-bit offset, a length byte and a fill byte; the fill byte is written
+ * length times from pixel area + offset.
+ *
+ * Extreme input: the count is tested after each record (0x36C52 DEC EDX
+ * / JNZ, 32-bit), so a count of 0 runs 2^32 times. Offsets and lengths
+ * are not checked against the target size.
+ *
+ * Hand-written assembly in the original; the interface and the two
+ * versions are described at fd2_ani_decoder_decode_frame_bytes. A run is
+ * written as REP STOSW of length / 2 words plus REP STOSB of the odd
+ * byte (0x36C47-0x36C4E). It leaves EAX, EBX, ECX, EDX and EDI changed.
+ *
+ * Args: none (operand at the cursor: the count word and the records).
+ * Returns: none.
  * ---------------------------------------------------------------- */
+#ifdef FD2_PORTABLE_C
 void fd2_ani_decoder_chunk_sparse_set_run_byte(void)
 {
     uint8 *base;
@@ -303,16 +767,60 @@ void fd2_ani_decoder_chunk_sparse_set_run_byte(void)
         records_left--;
     } while (records_left != 0);
 }
+#else
+extern void fd2_ani_decoder_chunk_sparse_set_run_byte_body(void);
+#pragma aux fd2_ani_decoder_chunk_sparse_set_run_byte_body = \
+    "lodsw" \
+    "mov ebx,dword ptr data_fd2_animation_ani_decoder_dst_buf" \
+    "sub ecx,ecx" \
+    "movzx edx,ax" \
+    "sub eax,eax" \
+    "mov edi,ebx" \
+    "T1: lodsw" \
+    "add edi,eax" \
+    "lodsb" \
+    "mov cl,al" \
+    "lodsb" \
+    "mov ah,al" \
+    "shr ecx,1" \
+    "rep stosw" \
+    "rcl ecx,1" \
+    "rep stosb" \
+    "mov edi,ebx" \
+    "dec edx" \
+    "jnz T1" \
+    modify [eax ebx ecx edx esi edi];
+
+#pragma off (check_stack)
+void fd2_ani_decoder_chunk_sparse_set_run_byte(void)
+{
+    fd2_ani_decoder_chunk_sparse_set_run_byte_body();
+}
+#pragma on (check_stack)
+#endif
 
 /* ----------------------------------------------------------------
  * fd2_ani_decoder_chunk_sparse_copy_literal @ 0x36C56
  *
- * Read count, then count (offset, length) + literal bytes.
- * Copy literal bytes at each offset in row buffer, words then the
- * odd byte, from the front (0x36C70 REP MOVSW, 0x36C75 REP MOVSB). The
- * count is tested after each record (0x36C79 DEC EDX / JNZ), so 0 runs
- * 2^32 times.
+ * Chunk type 9: a count word followed by that many records, each a
+ * 16-bit offset, a length byte and length literal bytes, copied to pixel
+ * area + offset.
+ *
+ * Extreme input: the count is tested after each record (0x36C79 DEC EDX
+ * / JNZ, 32-bit), so a count of 0 runs 2^32 times. Offsets and lengths
+ * are not checked against the target size.
+ *
+ * Hand-written assembly in the original; the interface and the two
+ * versions are described at fd2_ani_decoder_decode_frame_bytes. A record
+ * is copied from the front as REP MOVSW of length / 2 words plus REP
+ * MOVSB of the odd byte (0x36C6E-0x36C75); the portable C version copies
+ * the same way, so the result is the same when the source overlaps the
+ * pixel area. It leaves EAX, EBX, ECX, EDX and EDI changed.
+ *
+ * Args: none (operand at the cursor: the count word and the records).
+ * Returns: none.
  * ---------------------------------------------------------------- */
+#ifdef FD2_PORTABLE_C
 void fd2_ani_decoder_chunk_sparse_copy_literal(void)
 {
     uint8 *base;
@@ -339,3 +847,32 @@ void fd2_ani_decoder_chunk_sparse_copy_literal(void)
         records_left--;
     } while (records_left != 0);
 }
+#else
+extern void fd2_ani_decoder_chunk_sparse_copy_literal_body(void);
+#pragma aux fd2_ani_decoder_chunk_sparse_copy_literal_body = \
+    "lodsw" \
+    "mov ebx,dword ptr data_fd2_animation_ani_decoder_dst_buf" \
+    "sub ecx,ecx" \
+    "movzx edx,ax" \
+    "sub eax,eax" \
+    "mov edi,ebx" \
+    "U1: lodsw" \
+    "add edi,eax" \
+    "lodsb" \
+    "mov cl,al" \
+    "shr ecx,1" \
+    "rep movsw" \
+    "rcl ecx,1" \
+    "rep movsb" \
+    "mov edi,ebx" \
+    "dec edx" \
+    "jnz U1" \
+    modify [eax ebx ecx edx esi edi];
+
+#pragma off (check_stack)
+void fd2_ani_decoder_chunk_sparse_copy_literal(void)
+{
+    fd2_ani_decoder_chunk_sparse_copy_literal_body();
+}
+#pragma on (check_stack)
+#endif
