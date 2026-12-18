@@ -61,3 +61,4 @@ n	status	found	fix	revisit	text
 60	fixed	編排者	968eaedc33e4eb70bd6ec904ca29c642f8e2f063		殘留提醒（phase3_reminders.tsv）只寫進改寫者的工作包，而改寫者不改 Ghidra、對齊者的步驟沒有提到它，也沒有工具檢查：第 36 張的 42 列有 13 列、已對齊的 fd2_load_save_and_init_engine 單位有 7 列沒有處理。修正：apply 列出成員的殘留提醒，對齊者逐則處理；漏掉的已補做（322241a7）。
 61	fixed	編排者	968eaedc33e4eb70bd6ec904ca29c642f8e2f063		ghidra_sync.py 的試跑回滾與 Ghidra 自動分析的 transaction 疊在一起時，回滾要到分析結束才生效，接著的 apply 看到試跑寫入的內容而不寫任何東西（重現 3 次中 1 次；結束碼 1，沒有誤存）。修正：送出腳本前與試跑後等分析閒置，同一個重現連跑 12 次正確。
 62	fixed	編排者	968eaedc33e4eb70bd6ec904ca29c642f8e2f063		審核者在 header 新增的 enum ending_credit_roll 沒有在 Ghidra 建立，對齊佇列只比函式所以沒有發現。修正：審核者的提示要求在 Ghidra 建立新增的型別並以整份比對確認；漏建的已補（322241a7）。
+63	open	fd2_get_attack_anim_pattern_for_weapon			tools/func_io 的 returns 只比 EAX 的數值，回傳表項位址的函式（table_lookup 族 13 個單位）在原版與可攜 C 版建置的表位址不同而必然被判為不同。修正：規格可寫 returns <函式> pointer，回傳值以與記憶體指標欄位相同的「名稱加位移」記號比對。已合併的單位不必重看：已合併的手寫組語單位（對話像素、洪水填充、fd2_rle_blit_with_palette_remap）沒有回傳指標的成員，缺陷只會造成誤判為不同、不會放過差異。
