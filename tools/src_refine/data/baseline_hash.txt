@@ -1,6 +1,6 @@
-ccfd78bdba6b56bd077159a644c2fe0e80e3e7e600245498311223ba663e6e7e
+538820b84f80864dd30307233dc8a884e1bfdc89246200ae75e09a8bc7f52f95
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
-# 合併佇列寫入：主線合併 fd2_blit_glyph_1bpp_with_outline 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_blit_glyph_1bpp_with_outline` 的 commit 與它送件的機器碼比對。
+# 合併佇列寫入：主線合併 fd2_ani_decoder_chunk_palette_fill_byte 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_ani_decoder_chunk_palette_fill_byte` 的 commit 與它送件的機器碼比對。
 # ADVANCED 2026-12-09 (second): the merged stage-3 units looked at again under WPP386. Seven
 #   functions rewritten toward the original's instructions, behaviour unchanged:
 #   fd2_ai_score_item_use (0x1567E), fd2_blit_animated_tile_at_pos (0x12AC6),
