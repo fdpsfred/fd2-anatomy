@@ -544,6 +544,20 @@ class Guards(Base):
         with self.assertRaises(SystemExit):
             quiet_main(["--write", "--settled"])
 
+    def test_unclaimed(self):
+        # a record of a vocabulary class that no claim row names (transcribed or released) is reported;
+        # the other classes need no claim
+        recs = {"I:00000001:1": {"class": "named_const", "_func": "fd2_b"},
+                "I:00000002:1": {"class": "named_const", "_func": "fd2_a"},
+                "M:00000003:R": {"class": "struct_field", "_func": "fd2_a"},
+                "I:00000004:1": {"class": "plain_value", "_func": "fd2_a"}}
+        self.assertEqual(set(T.dr.VOCAB_CLASSES) & {"named_const", "struct_field", "plain_value"},
+                         {"named_const", "struct_field"})
+        self.assertEqual(T.unclaimed({"I:00000001:1", "M:00000003:R"}, recs),
+                         ["I:00000002:1 (fd2_a, named_const): claimed by no data record"])
+        self.assertEqual(T.unclaimed(set(recs), recs), [])
+        self.assertEqual(len(T.unclaimed(set(), recs)), 3)
+
     def test_unwritable(self):
         for src in ("8", "0x13", "TEAM_PLAYER", "offsetof(runtime_char, hp_current)", "A | B", "~X", "a.b[c].d"):
             self.assertEqual(T.unwritable(src), "", src)

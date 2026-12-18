@@ -39,6 +39,10 @@ Reported, and exit 1 when there is any:
 
 What each roll-call check does with a transcribed record is in tools/data_design/_index.md.
 
+--settled is the state the records are kept in after the transcription: besides the above it
+fails on a claimed record whose target is not the claimed writing, and on a record of a vocabulary
+class (the data roll-call's VOCAB_CLASSES) that no claim row names.
+
 Output (--out, default workspace/data_design/transcribe/<unit, or _head>/, emptied first):
 head/records/ (the records read), facts/, records/ (the transcribed copy), transcribed.tsv
 (key record line func class old new) and report.txt.
@@ -96,6 +100,8 @@ class Result:
     new_fails: list[str] = field(default_factory=list)    # roll-call failures the transcription makes
     released: int = 0
     after: "R.Result | None" = None                       # the roll-call of the transcribed copy
+    claimed: set = field(default_factory=set)             # the keys of the claim rows
+    recs: dict = field(default_factory=dict)              # the classification records read
     lines: list[str] = field(default_factory=list)
 
     def failures(self) -> list[str]:
@@ -212,6 +218,7 @@ def dry_run(fx: "R.Facts", rec_dir: Path, out: Path, headers: set[str] | None = 
     claims = dr.read_claims(rec_dir, res.table_fails)
     res.released = sum(1 for c in claims if c.src == dr.RELEASE)
     plan, res.skipped = plan_of(claims, base.recs)
+    res.claimed, res.recs = {c.key for c in claims}, base.recs
     shutil.rmtree(copy, ignore_errors=True)
     shutil.copytree(rec_dir, copy)
     res.rows, no_cell = rewrite_classify(copy / "classify", plan, base.recs)
@@ -276,6 +283,16 @@ def unsettled(rows: list[dict]) -> list[str]:
             f"classify/{r['func']}.tsv has {r['old']}" for r in rows if r["old"] != r["new"]]
 
 
+def unclaimed(claimed: set, recs: dict[str, dict]) -> list[str]:
+    """One message per classification record of a vocabulary class (the data roll-call's
+    VOCAB_CLASSES) that no claim row names: a record whose class or target was changed by hand
+    after the vocabulary design, with no data object taking it (check 10 of the data roll-call
+    with --complete)."""
+    return [f"{k} ({r['_func']}, {r['class']}): claimed by no data record"
+            for k, r in sorted(recs.items(), key=lambda kv: (kv[1]["_func"], kv[0]))
+            if r["class"] in dr.VOCAB_CLASSES and k not in claimed]
+
+
 def report(res: Result, rec_dir: Path, claims: int, complete: bool) -> None:
     def out(s: str = "") -> None:
         res.lines.append(s)
@@ -306,8 +323,9 @@ def main(argv: list[str]) -> int:
                     help="copy the transcribed classification files over rebuild_info/records/classify/ when "
                          "the dry run has no failure (implies --complete; not with --unit)")
     ap.add_argument("--settled", action="store_true",
-                    help="fail when a claimed record's target is not already the claimed writing (the "
-                         "state rebuild_info/records/ is kept in once transcribed; not with --write)")
+                    help="fail when a claimed record's target is not already the claimed writing, or a "
+                         "record of a vocabulary class has no claim row (the state rebuild_info/records/ "
+                         "is kept in once transcribed; not with --write)")
     ap.add_argument("--out", type=Path, help="output directory inside workspace/ (emptied first)")
     a = ap.parse_args(argv)
     if a.write and a.settled:
@@ -336,7 +354,7 @@ def main(argv: list[str]) -> int:
             print("nothing written to rebuild_info/records/: the dry run has failures")
         return 1
     if a.settled:
-        left = unsettled(res.rows)
+        left = unsettled(res.rows) + unclaimed(res.claimed, res.recs)
         for x in left:
             print("  FAIL " + x)
         print(f"not settled {len(left)}")
