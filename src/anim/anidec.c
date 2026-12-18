@@ -97,41 +97,51 @@ void fd2_ani_decoder_chunk_palette_fill_byte(void)
 /* ----------------------------------------------------------------
  * fd2_ani_decoder_chunk_palette_load_literal @ 0x36B01
  *
- * Copy 768 bytes from stream to palette area.
+ * Copy 768 bytes from stream to palette area, one dword at a time from
+ * the front (REP MOVSD, 0x36B0C).
  * ---------------------------------------------------------------- */
 void fd2_ani_decoder_chunk_palette_load_literal(void)
 {
-    memcpy((void *)data_fd2_animation_ani_decoder_palette_buf,
-           g_ani_cursor, VGA_DAC_ENTRY_COUNT * sizeof(vga_dac_color));
-    g_ani_cursor += VGA_DAC_ENTRY_COUNT * sizeof(vga_dac_color);
+    uint32 *dst;
+    uint32 dwords_left;
+
+    dst = (uint32 *)data_fd2_animation_ani_decoder_palette_buf;
+    dwords_left = VGA_DAC_ENTRY_COUNT * sizeof(vga_dac_color) / sizeof(uint32);
+    do {
+        *dst++ = *(uint32 *)g_ani_cursor;
+        g_ani_cursor += sizeof(uint32);
+        dwords_left--;
+    } while (dwords_left != 0);
 }
 
 /* ----------------------------------------------------------------
  * fd2_ani_decoder_chunk_palette_load_rle @ 0x36B0F
  *
- * RLE decode 768 bytes to palette area. C0-FF = run header.
+ * RLE decode 768 bytes to palette area. C0-FF = run header. The loop
+ * ends when the 16-bit written count equals 0x300 (0x36B1E CMP BX,DX /
+ * JZ).
  * ---------------------------------------------------------------- */
 void fd2_ani_decoder_chunk_palette_load_rle(void)
 {
     uint8 *dst;
-    int pos;
-    uint8 b;
-    int run_len;
+    uint16 written;
+    uint8 code;
+    uint8 run_length;
     uint8 fill;
 
-    dst = (uint8 *)data_fd2_animation_ani_decoder_palette_buf;
-    pos = 0;
-    while (pos < (int)(VGA_DAC_ENTRY_COUNT * sizeof(vga_dac_color))) {
-        b = *g_ani_cursor++;
-        if ((b & ANI_RLE_RUN_TAG) == ANI_RLE_RUN_TAG) {
-            run_len = b & ANI_RLE_RUN_LENGTH_MASK;
-            pos += run_len;
+    written = 0;
+    dst = data_fd2_animation_ani_decoder_palette_buf;
+    while (written != VGA_DAC_ENTRY_COUNT * sizeof(vga_dac_color)) {
+        code = *g_ani_cursor++;
+        if ((code & ANI_RLE_RUN_TAG) == ANI_RLE_RUN_TAG) {
+            run_length = code & ANI_RLE_RUN_LENGTH_MASK;
+            written += run_length;
             fill = *g_ani_cursor++;
-            memset(dst, fill, run_len);
-            dst += run_len;
+            memset(dst, fill, run_length);
+            dst += run_length;
         } else {
-            *dst++ = b;
-            pos++;
+            *dst++ = code;
+            written++;
         }
     }
 }
@@ -140,29 +150,32 @@ void fd2_ani_decoder_chunk_palette_load_rle(void)
  * fd2_ani_decoder_chunk_palette_load_run_pairs @ 0x36B51
  *
  * Read count, then count pairs of (start_color, n_colors)
- * each followed by n_colors*3 literal RGB bytes.
+ * each followed by n_colors*3 literal RGB bytes. The count is tested
+ * after each run (0x36B86 DEC EDX / JNZ), so 0 runs 2^32 times.
  * ---------------------------------------------------------------- */
 void fd2_ani_decoder_chunk_palette_load_run_pairs(void)
 {
-    uint8 *base;
-    uint8 count;
-    uint8 start;
-    uint8 n_colors;
-    int byte_count;
+    uint8 *palette;
+    uint32 runs_left;
     uint8 *dst;
+    uint16 byte_count;
+    uint16 words_left;
 
-    count = *g_ani_cursor++;
-    base = (uint8 *)data_fd2_animation_ani_decoder_palette_buf;
-    while (count != 0) {
-        start = *g_ani_cursor++;
-        n_colors = *g_ani_cursor++;
-        byte_count = (int)(uint32)n_colors * 3;
-        dst = base + (uint32)start * 3;
-        memcpy(dst, g_ani_cursor, byte_count);
-        g_ani_cursor += byte_count;
-        base = (uint8 *)data_fd2_animation_ani_decoder_palette_buf;
-        count--;
-    }
+    runs_left = *g_ani_cursor++;
+    palette = data_fd2_animation_ani_decoder_palette_buf;
+    do {
+        dst = palette + *g_ani_cursor++ * sizeof(vga_dac_color);
+        byte_count = (uint16)(*g_ani_cursor++ * sizeof(vga_dac_color));
+        for (words_left = byte_count >> 1; words_left != 0; words_left--) {
+            *(uint16 *)dst = *(uint16 *)g_ani_cursor;
+            dst += sizeof(uint16);
+            g_ani_cursor += sizeof(uint16);
+        }
+        if (byte_count & 1) {
+            *dst = *g_ani_cursor++;
+        }
+        runs_left--;
+    } while (runs_left != 0);
 }
 
 /* ----------------------------------------------------------------
@@ -183,47 +196,58 @@ void fd2_ani_decoder_chunk_pixels_fill_byte(void)
 /* ----------------------------------------------------------------
  * fd2_ani_decoder_chunk_pixels_copy_literal @ 0x36BB2
  *
- * Copy target_width bytes from stream to row buffer.
+ * Copy target_width bytes from stream to row buffer, dwords then the
+ * remaining 0-3 bytes, from the front (0x36BC4 REP MOVSD, 0x36BCB
+ * REP MOVSB).
  * ---------------------------------------------------------------- */
 void fd2_ani_decoder_chunk_pixels_copy_literal(void)
 {
-    uint16 width;
+    uint8 *dst;
+    uint32 byte_count;
+    uint32 left;
 
-    width = data_fd2_animation_ani_decoder_target_size;
-    memcpy((void *)data_fd2_animation_ani_decoder_dst_buf,
-           g_ani_cursor, width);
-    g_ani_cursor += width;
+    byte_count = data_fd2_animation_ani_decoder_target_size;
+    dst = data_fd2_animation_ani_decoder_dst_buf;
+    for (left = byte_count >> 2; left != 0; left--) {
+        *(uint32 *)dst = *(uint32 *)g_ani_cursor;
+        dst += sizeof(uint32);
+        g_ani_cursor += sizeof(uint32);
+    }
+    for (left = byte_count & 3; left != 0; left--) {
+        *dst++ = *g_ani_cursor++;
+    }
 }
 
 /* ----------------------------------------------------------------
  * fd2_ani_decoder_chunk_pixels_decode_rle @ 0x36BCE
  *
  * RLE decode target_width bytes to row buffer. Same format as
- * palette RLE (C0-FF = run header).
+ * palette RLE (C0-FF = run header). The loop ends when the 16-bit
+ * written count equals the target size (0x36BE0 CMP BX,DX / JZ).
  * ---------------------------------------------------------------- */
 void fd2_ani_decoder_chunk_pixels_decode_rle(void)
 {
     uint8 *dst;
-    int pos;
-    uint16 width;
-    uint8 b;
-    int run_len;
+    uint16 written;
+    uint16 total;
+    uint8 code;
+    uint8 run_length;
     uint8 fill;
 
-    dst = (uint8 *)data_fd2_animation_ani_decoder_dst_buf;
-    width = data_fd2_animation_ani_decoder_target_size;
-    pos = 0;
-    while (pos < (int)width) {
-        b = *g_ani_cursor++;
-        if ((b & ANI_RLE_RUN_TAG) == ANI_RLE_RUN_TAG) {
-            run_len = b & ANI_RLE_RUN_LENGTH_MASK;
-            pos += run_len;
+    dst = data_fd2_animation_ani_decoder_dst_buf;
+    written = 0;
+    total = data_fd2_animation_ani_decoder_target_size;
+    while (written != total) {
+        code = *g_ani_cursor++;
+        if ((code & ANI_RLE_RUN_TAG) == ANI_RLE_RUN_TAG) {
+            run_length = code & ANI_RLE_RUN_LENGTH_MASK;
+            written += run_length;
             fill = *g_ani_cursor++;
-            memset(dst, fill, run_len);
-            dst += run_len;
+            memset(dst, fill, run_length);
+            dst += run_length;
         } else {
-            *dst++ = b;
-            pos++;
+            *dst++ = code;
+            written++;
         }
     }
 }
@@ -232,74 +256,86 @@ void fd2_ani_decoder_chunk_pixels_decode_rle(void)
  * fd2_ani_decoder_chunk_sparse_set_byte @ 0x36C13
  *
  * Read count, then count (offset, byte) pairs. Set one byte at
- * each offset in row buffer.
+ * each offset in row buffer. The count is tested after each record
+ * (0x36C29 LOOP), so 0 runs 2^32 times.
  * ---------------------------------------------------------------- */
 void fd2_ani_decoder_chunk_sparse_set_byte(void)
 {
     uint8 *base;
-    uint16 count;
+    uint32 records_left;
     uint16 offset;
 
-    count = *(uint16 *)g_ani_cursor;
-    g_ani_cursor += 2;
-    base = (uint8 *)data_fd2_animation_ani_decoder_dst_buf;
-    while (count != 0) {
+    records_left = *(uint16 *)g_ani_cursor;
+    g_ani_cursor += sizeof(uint16);
+    base = data_fd2_animation_ani_decoder_dst_buf;
+    do {
         offset = *(uint16 *)g_ani_cursor;
-        g_ani_cursor += 2;
+        g_ani_cursor += sizeof(uint16);
         base[offset] = *g_ani_cursor++;
-        count--;
-    }
+        records_left--;
+    } while (records_left != 0);
 }
 
 /* ----------------------------------------------------------------
  * fd2_ani_decoder_chunk_sparse_set_run_byte @ 0x36C2C
  *
  * Read count, then count (offset, length, fill_byte) records.
- * Run-fill at each offset in row buffer.
+ * Run-fill at each offset in row buffer. The count is tested after
+ * each record (0x36C52 DEC EDX / JNZ), so 0 runs 2^32 times.
  * ---------------------------------------------------------------- */
 void fd2_ani_decoder_chunk_sparse_set_run_byte(void)
 {
     uint8 *base;
-    uint16 count;
+    uint32 records_left;
     uint16 offset;
     uint8 length;
     uint8 fill;
 
-    count = *(uint16 *)g_ani_cursor;
-    g_ani_cursor += 2;
-    base = (uint8 *)data_fd2_animation_ani_decoder_dst_buf;
-    while (count != 0) {
+    records_left = *(uint16 *)g_ani_cursor;
+    g_ani_cursor += sizeof(uint16);
+    base = data_fd2_animation_ani_decoder_dst_buf;
+    do {
         offset = *(uint16 *)g_ani_cursor;
-        g_ani_cursor += 2;
+        g_ani_cursor += sizeof(uint16);
         length = *g_ani_cursor++;
         fill = *g_ani_cursor++;
         memset(base + offset, fill, length);
-        count--;
-    }
+        records_left--;
+    } while (records_left != 0);
 }
 
 /* ----------------------------------------------------------------
  * fd2_ani_decoder_chunk_sparse_copy_literal @ 0x36C56
  *
  * Read count, then count (offset, length) + literal bytes.
- * Copy literal bytes at each offset in row buffer.
+ * Copy literal bytes at each offset in row buffer, words then the
+ * odd byte, from the front (0x36C70 REP MOVSW, 0x36C75 REP MOVSB). The
+ * count is tested after each record (0x36C79 DEC EDX / JNZ), so 0 runs
+ * 2^32 times.
  * ---------------------------------------------------------------- */
 void fd2_ani_decoder_chunk_sparse_copy_literal(void)
 {
     uint8 *base;
-    uint16 count;
-    uint16 offset;
+    uint32 records_left;
+    uint8 *dst;
     uint8 length;
+    uint8 words_left;
 
-    count = *(uint16 *)g_ani_cursor;
-    g_ani_cursor += 2;
-    base = (uint8 *)data_fd2_animation_ani_decoder_dst_buf;
-    while (count != 0) {
-        offset = *(uint16 *)g_ani_cursor;
-        g_ani_cursor += 2;
+    records_left = *(uint16 *)g_ani_cursor;
+    g_ani_cursor += sizeof(uint16);
+    base = data_fd2_animation_ani_decoder_dst_buf;
+    do {
+        dst = base + *(uint16 *)g_ani_cursor;
+        g_ani_cursor += sizeof(uint16);
         length = *g_ani_cursor++;
-        memcpy(base + offset, g_ani_cursor, length);
-        g_ani_cursor += length;
-        count--;
-    }
+        for (words_left = length >> 1; words_left != 0; words_left--) {
+            *(uint16 *)dst = *(uint16 *)g_ani_cursor;
+            dst += sizeof(uint16);
+            g_ani_cursor += sizeof(uint16);
+        }
+        if (length & 1) {
+            *dst = *g_ani_cursor++;
+        }
+        records_left--;
+    } while (records_left != 0);
 }
