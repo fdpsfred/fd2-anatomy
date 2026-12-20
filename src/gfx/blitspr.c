@@ -2156,22 +2156,29 @@ void fd2_blit_buffer_with_per_row_offset(uint32 src_buf, uint32 *dst_buf,
     uint32 src_row_base;
     uint32 src_iter;
     uint32 col_remain;
+    uint32 idx_high;
+    uint16 idx_low;
     uint16 row_remain;
 
     src_row_base = src_buf + sizeof(image_header);
+    /* The index advances and wraps in the 16-bit DX only (INC DX / CMP
+     * DX,0x10 / XOR DX,DX at 0x4EBC2-0x4EBCA), so its high half keeps
+     * the value it had on entry. */
+    idx_high = offset_idx - (uint16)offset_idx;
+    idx_low = (uint16)offset_idx;
     row_remain = BATTLE_VIEW_HEIGHT;
     do {
         src_iter = src_row_base
-                   + data_fd2_graphics_shimmer_offset_table_16b[offset_idx];
+                   + data_fd2_graphics_shimmer_offset_table_16b[idx_high + idx_low];
         for (col_remain = BATTLE_VIEW_WIDTH / 4; col_remain != 0; col_remain--) {
             *dst_buf = *(uint32 *)src_iter;
             src_iter += 4;
             dst_buf += 1;
         }
         src_row_base += SCREEN_PITCH;
-        offset_idx = offset_idx + 1;
-        if (offset_idx > sizeof(data_fd2_graphics_shimmer_offset_table_16b) - 1) {
-            offset_idx = 0;
+        idx_low++;
+        if (idx_low >= sizeof(data_fd2_graphics_shimmer_offset_table_16b)) {
+            idx_low = 0;
         }
         dst_buf += (SCREEN_PITCH - BATTLE_VIEW_WIDTH) / 4;
         row_remain--;
