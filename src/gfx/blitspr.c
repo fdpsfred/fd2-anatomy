@@ -1823,116 +1823,193 @@ void fd2_blit_glyph_1bpp_with_outline(uint32 font_data, uint32 glyph_idx,
 #endif
 
 /* ----------------------------------------------------------------
- * fd2_blit_sprite_scaled_with_skip @ 0x4EAE6 (no resolvable callers;
- * reached via an indirect/pointer dispatch)
+ * fd2_blit_sprite_scaled_with_skip @ 0x4EAE6 (no callers)
  *
- * Bresenham-style nearest-neighbor sprite scaler with transparent-zero
- * skip. Paints a scale_num-wide x scale_den-tall output block, sampling
- * an arbitrary src.width x src.height source sprite with fractional
- * (accumulator) step in both axes; source pixel 0 is transparent.
+ * Draws a raw image scaled to scale_num x scale_den pixels by nearest-
+ * neighbour sampling, skipping transparent pixels: a sampled source
+ * pixel of 0 leaves the destination byte untouched, any other value is
+ * written. Nothing in the program calls it: there is no reference to
+ * the entry 0x4EAE6, direct or through a table.
  *
- * Sprite header: ushort width (word 0), ushort height (word 2), then
- * width*height raw pixel bytes (row-major). src_row_ptr starts at the
- * pixel data (sprite_hdr + 4).
+ * sprite_hdr points at an image_header (width, height) followed by
+ * width x height pixel bytes, row after row. The arguments and the two
+ * header words are first stored in memory operands
+ * (data_fd2_graphics_sprite_blit_scaler_loop_state .dst_stride,
+ * data_fd2_graphics_sprite_blit_scale_num, _scale_den, _src_width,
+ * _src_height) and read back from there. Both axes step a 16-bit
+ * accumulator the same way:
+ *   - rows: the accumulator starts at scale_den. Before each output row,
+ *     while it is below the source height the source row advances by one
+ *     (width bytes) and the accumulator grows by scale_den; then the
+ *     source height is subtracted. It carries over from row to row.
+ *   - columns: the accumulator starts at scale_num at every output row.
+ *     Before each output pixel, while it is below the source width the
+ *     source pixel advances by one and the accumulator grows by
+ *     scale_num; then the source width is subtracted.
+ * The destination row advances by stride after each output row; the
+ * output row count, scale_den, is counted down in
+ * data_fd2_graphics_sprite_blit_scaler_loop_state.rows_remaining.
  *
- * Vertical Bresenham (per output row): advance src_row_ptr by one source
- * row (src_width bytes) while the row accumulator < src.height, stepping
- * the accumulator by scale_den; then subtract src.height. The row
- * accumulator persists across output rows (it is the running vertical
- * fraction), seeded once from scale_den.
+ * Both outer loops test at the bottom. The column count is the 32-bit
+ * ECX of a LOOP (0x4EB78; ECX is zeroed at 0x4EB0C and CX loaded with
+ * scale_num at 0x4EB5B), so a scale_num of 0 runs 2^32 pixels per row;
+ * the row count is the word DEC at 0x4EB84, so a scale_den of 0 runs
+ * 65536 rows. The two sampling loops test at the top (0x4EB35, 0x4EB61)
+ * and never end when their step is 0 and the accumulator is below the
+ * source size. The accumulators are 16-bit (DX, BP) and wrap without a
+ * check; the source and destination ranges are not checked.
  *
- * Horizontal Bresenham (per output column): advance src_iter by one
- * pixel while the column accumulator < src.width, stepping it by
- * scale_num; then subtract src.width. The column accumulator restarts at
- * scale_num for every output row. If the sampled source pixel is
- * non-zero it is written to dst; zero is skipped (transparent).
+ * Hand-written assembly in the original (no __CHK stack probe): PUSHAD /
+ * POPAD around the whole body, LODSW for the two header words, a LOOP
+ * per output pixel, the row accumulator kept across the column loop with
+ * a 16-bit PUSH DX / POP DX, and BP used as the column accumulator after
+ * the arguments are read (0x4EB54). WPP386 9.5a cannot produce that body
+ * from portable C. So the default build keeps the whole body as #pragma
+ * aux inline assembly that executes the original's instructions one for
+ * one, with no stack probe; the portable C version, compiled only with
+ * FD2_PORTABLE_C, is the readable form of the same body. EBP is saved
+ * by PUSHAD before BP is reused and restored by POPAD, which restores
+ * every register, EAX included, so there is no return value; the
+ * function has no caller and changes no register when it returns, so
+ * gfx.h declares it without #pragma aux.
  *
- * State globals (written at entry, reloaded across iterations to match
- * the binary's word store / word reload):
- *   data_fd2_graphics_sprite_blit_scaler_loop_state (0x627BA) byte[6]:
- *       [0..3] = dst row stride (dword); [4..5] = output-row down-counter
- *   data_fd2_graphics_sprite_blit_scale_num   (0x627C4) output width / col step
- *   data_fd2_graphics_sprite_blit_scale_den   (0x627C6) vertical step / row count
- *   data_fd2_graphics_sprite_blit_src_width   (0x627C0) source width
- *   data_fd2_graphics_sprite_blit_src_height  (0x627C2) source height
- *
- * The row accumulator, column accumulator and column step are all 16-bit
- * in the binary (DX / BP word ops); the output-column counter is a
- * zero-extended ECX (LOOP). Modeled here at those widths. The output-row
- * down-counter is read/decremented as a word at scaler_loop_state[4].
- *
- * Used for scaled portrait blits and zoom transitions (e.g. title-screen
- * logo zoom-in, status-screen portrait scaling).
- *
- * The binary wraps the whole body in PUSHAD/POPAD and ends with a plain
- * RET (no immediate): cdecl, EAX restored at exit, void return.
- *
- * Args (cdecl, 5x uint32 on stack; void return):
- *   sprite_hdr -- sprite header pointer (width word 0, height word 2,
- *                 then width*height raw pixel bytes; 0 = transparent)
- *   dst_buf    -- destination base linear address
- *   stride     -- bytes to advance dst per output row
- *   scale_num  -- output width / horizontal sample step (word)
- *   scale_den  -- output row count / vertical sample step (word)
+ * Args (cdecl):
+ *   sprite_hdr -- linear address of the image_header; the pixels follow
+ *   dst_buf    -- linear address of the top-left destination pixel
+ *   stride     -- bytes from one destination row to the next
+ *   scale_num  -- output width in pixels (low 16 bits used)
+ *   scale_den  -- output height in rows (low 16 bits used)
  * ---------------------------------------------------------------- */
+#ifdef FD2_PORTABLE_C
 void fd2_blit_sprite_scaled_with_skip(uint32 sprite_hdr, uint32 dst_buf,
                                       uint32 stride, uint32 scale_num,
                                       uint32 scale_den)
 {
-    uint32 src_row_ptr;
-    uint32 src_iter;
-    uint32 dst_iter;
-    uint32 out_col_remain;
+    const uint8 *src_row;
+    const uint8 *src_pixel;
+    uint8 *dst_row;
+    uint8 *dst_pixel;
+    uint32 col_remain;
     uint16 src_width;
-    uint16 scale_num_local;
+    uint16 col_step;
     uint16 col_acc;
     uint16 row_acc;
 
     data_fd2_graphics_sprite_blit_scaler_loop_state.dst_stride = stride;
     data_fd2_graphics_sprite_blit_scale_num = (uint16)scale_num;
     data_fd2_graphics_sprite_blit_scale_den = (uint16)scale_den;
-
-    src_width = ((image_header *)sprite_hdr)->width;
-    data_fd2_graphics_sprite_blit_src_width = src_width;
+    data_fd2_graphics_sprite_blit_src_width = ((image_header *)sprite_hdr)->width;
     data_fd2_graphics_sprite_blit_src_height = ((image_header *)sprite_hdr)->height;
-    src_row_ptr = sprite_hdr + sizeof(image_header);
+    src_row = (const uint8 *)sprite_hdr + sizeof(image_header);
+    dst_row = (uint8 *)dst_buf;
 
-    /* row accumulator and the output-row down-counter are both seeded
-     * from scale_den; they then evolve independently. */
-    row_acc = (uint16)scale_den;
-    data_fd2_graphics_sprite_blit_scaler_loop_state.rows_remaining =
-        (uint16)scale_den;
-
+    row_acc = data_fd2_graphics_sprite_blit_scale_den;
+    data_fd2_graphics_sprite_blit_scaler_loop_state.rows_remaining = row_acc;
+    src_width = data_fd2_graphics_sprite_blit_src_width;
     do {
-        scale_num_local = data_fd2_graphics_sprite_blit_scale_num;
         while (row_acc < data_fd2_graphics_sprite_blit_src_height) {
-            src_row_ptr += src_width;
-            row_acc = row_acc + data_fd2_graphics_sprite_blit_scale_den;
+            src_row += src_width;
+            row_acc = (uint16)(row_acc + data_fd2_graphics_sprite_blit_scale_den);
         }
-        row_acc = row_acc - data_fd2_graphics_sprite_blit_src_height;
+        row_acc = (uint16)(row_acc - data_fd2_graphics_sprite_blit_src_height);
 
-        out_col_remain = data_fd2_graphics_sprite_blit_scale_num;
-        src_iter = src_row_ptr;
-        dst_iter = dst_buf;
-        col_acc = data_fd2_graphics_sprite_blit_scale_num;
+        col_step = data_fd2_graphics_sprite_blit_scale_num;
+        col_acc = col_step;
+        col_remain = col_step;
+        src_pixel = src_row;
+        dst_pixel = dst_row;
         do {
             while (col_acc < src_width) {
-                src_iter = src_iter + 1;
-                col_acc = col_acc + scale_num_local;
+                src_pixel++;
+                col_acc = (uint16)(col_acc + col_step);
             }
-            col_acc = col_acc - src_width;
-            if (*(uint8 *)src_iter != 0) {
-                *(uint8 *)dst_iter = *(uint8 *)src_iter;
+            col_acc = (uint16)(col_acc - src_width);
+            if (*src_pixel != 0) {
+                *dst_pixel = *src_pixel;
             }
-            dst_iter = dst_iter + 1;
-            out_col_remain = out_col_remain - 1;
-        } while (out_col_remain != 0);
+            dst_pixel++;
+            col_remain--;
+        } while (col_remain != 0);
 
-        dst_buf += data_fd2_graphics_sprite_blit_scaler_loop_state.dst_stride;
-        data_fd2_graphics_sprite_blit_scaler_loop_state.rows_remaining =
-            data_fd2_graphics_sprite_blit_scaler_loop_state.rows_remaining - 1;
+        dst_row += data_fd2_graphics_sprite_blit_scaler_loop_state.dst_stride;
+        data_fd2_graphics_sprite_blit_scaler_loop_state.rows_remaining--;
     } while (data_fd2_graphics_sprite_blit_scaler_loop_state.rows_remaining != 0);
 }
+#else
+/* The body is longer than one #pragma aux section may be, so it is two
+ * sections run back to back: store the arguments and the header words,
+ * then draw the rows with the epilogue. */
+extern void fd2_blit_sprite_scaled_with_skip_store_args(void);
+extern void fd2_blit_sprite_scaled_with_skip_draw_rows(void);
+
+#pragma aux fd2_blit_sprite_scaled_with_skip_store_args = \
+    "push ebp" \
+    "mov ebp,esp" \
+    "pushad" \
+    "mov esi,[ebp+8]" \
+    "mov edi,[ebp+0ch]" \
+    "mov eax,[ebp+10h]" \
+    "mov dword ptr data_fd2_graphics_sprite_blit_scaler_loop_state,eax" \
+    "mov ax,[ebp+14h]" \
+    "mov word ptr data_fd2_graphics_sprite_blit_scale_num,ax" \
+    "mov ax,[ebp+18h]" \
+    "mov word ptr data_fd2_graphics_sprite_blit_scale_den,ax" \
+    "xor ecx,ecx" \
+    "lodsw" \
+    "mov word ptr data_fd2_graphics_sprite_blit_src_width,ax" \
+    "lodsw" \
+    "mov word ptr data_fd2_graphics_sprite_blit_src_height,ax" \
+    "mov dx,word ptr data_fd2_graphics_sprite_blit_scale_den" \
+    "mov word ptr data_fd2_graphics_sprite_blit_scaler_loop_state+4,dx" \
+    "xor ebx,ebx" \
+    "mov bx,word ptr data_fd2_graphics_sprite_blit_src_width" \
+    modify [];
+
+#pragma aux fd2_blit_sprite_scaled_with_skip_draw_rows = \
+    "R1: cmp dx,word ptr data_fd2_graphics_sprite_blit_src_height" \
+    "jae R2" \
+    "add esi,ebx" \
+    "add dx,word ptr data_fd2_graphics_sprite_blit_scale_den" \
+    "jmp R1" \
+    "R2: sub dx,word ptr data_fd2_graphics_sprite_blit_src_height" \
+    "push edi" \
+    "push esi" \
+    "push dx" \
+    "mov bp,word ptr data_fd2_graphics_sprite_blit_scale_num" \
+    "mov cx,bp" \
+    "mov dx,bp" \
+    "R3: cmp bp,bx" \
+    "jae R4" \
+    "inc esi" \
+    "add bp,dx" \
+    "jmp R3" \
+    "R4: sub bp,bx" \
+    "mov al,[esi]" \
+    "or al,al" \
+    "jz R5" \
+    "mov [edi],al" \
+    "R5: inc edi" \
+    "loop R3" \
+    "pop dx" \
+    "pop esi" \
+    "pop edi" \
+    "add edi,dword ptr data_fd2_graphics_sprite_blit_scaler_loop_state" \
+    "dec word ptr data_fd2_graphics_sprite_blit_scaler_loop_state+4" \
+    "jnz R1" \
+    "popad" \
+    "pop ebp" \
+    modify [];
+
+#pragma off (check_stack)
+void fd2_blit_sprite_scaled_with_skip(uint32 sprite_hdr, uint32 dst_buf,
+                                      uint32 stride, uint32 scale_num,
+                                      uint32 scale_den)
+{
+    fd2_blit_sprite_scaled_with_skip_store_args();
+    fd2_blit_sprite_scaled_with_skip_draw_rows();
+}
+#pragma on (check_stack)
+#endif
 
 /* ----------------------------------------------------------------
  * fd2_blit_buffer_with_per_row_offset @ 0x4EB90 (1 caller)
