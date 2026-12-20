@@ -10,15 +10,58 @@
 #include "fd2.h"
 
 /* ----------------------------------------------------------------
- * fd2_get_item_effect_entry @ 0x4E56C  (23 callers)
+ * fd2_get_item_effect_entry @ 0x4E56C  (23 call sites in 22 functions)
  *
- * Returns pointer to item_effect_table[item_id].
- * Assembly: EAX = item_id * 0x17 + 0x602AD
+ * Returns the address of the 23-byte item_effect entry of item_id in
+ * data_fd2_battle_item_effect_table, the only way the game reads that
+ * table. The returned pointer is the start of the entry (its type field),
+ * so a caller's read at returned pointer + k is the item_effect field at
+ * +k.
+ *
+ * No range check: 0x4E577 MUL EDX keeps only the low 32 bits of
+ * item_id * 0x17 in EAX, and 0x4E57F ADD EAX,EDX adds the table address,
+ * so any 32-bit item_id gives table + 23 * item_id with the address
+ * wrapping modulo 2^32.
+ *
+ * Hand-written assembly in the original (no __CHK stack probe): the frame
+ * is set up with MOV EBP,ESP encoded 8B EC, and the entry size is loaded
+ * as MOV EDX,0x17 (0x4E572) for an unsigned MUL instead of the IMUL the
+ * compiler emits for a multiplication by a constant. The default build
+ * keeps the whole body as #pragma aux inline assembly that executes the
+ * original's instructions one for one; the portable C version, compiled
+ * only with FD2_PORTABLE_C, is the readable form of the same body. The
+ * original changes EAX and EDX (the high half of the product, 0x4E577;
+ * then the table address, 0x4E579) without saving them.
+ *
+ * Args:    item_id  item id (read as a full 32-bit stack argument)
+ * Returns: &data_fd2_battle_item_effect_table[item_id]
  * ---------------------------------------------------------------- */
+#ifdef FD2_PORTABLE_C
 const item_effect *fd2_get_item_effect_entry(int item_id)
 {
     return &data_fd2_battle_item_effect_table[item_id];
 }
+#else
+extern const item_effect *fd2_get_item_effect_entry_body(void);
+#pragma aux fd2_get_item_effect_entry_body = \
+    "push ebp" \
+    "mov ebp,esp" \
+    "mov eax,[ebp+8]" \
+    "mov edx,17h" \
+    "mul edx" \
+    "lea edx,dword ptr data_fd2_battle_item_effect_table" \
+    "add eax,edx" \
+    "pop ebp" \
+    value [eax] \
+    modify [eax edx];
+
+#pragma off (check_stack)
+const item_effect *fd2_get_item_effect_entry(int item_id)
+{
+    return fd2_get_item_effect_entry_body();
+}
+#pragma on (check_stack)
+#endif
 
 /* ----------------------------------------------------------------
  * fd2_get_spell_effect_entry @ 0x4E516  (11 callers)
