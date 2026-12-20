@@ -19,7 +19,9 @@ whatever its layout. Every side runs every case from its own snapshot of the sam
 (tools/timing's checks), and every case starts from that snapshot again (FuncIo.java).
 
 The inputs must be controlled: a case fails when it reads RAM no name covers, reads buffer bytes
-it did not provide, or reads game data (data_fd2_) whose value differs between the sides.
+it did not provide, or reads game data (data_fd2_) whose value differs between the sides. The one
+unnamed RAM a function may be given is the BIOS data area: a case sets its bytes itself (`bda`),
+the same bytes at the same address on every side, so they are provided input like a buffer's.
 
 The original's side comes from the shared cache: its snapshots (tools/emu/battlesnap.py), its log
 (tools/timing's callcount) and its FuncIo.java output (tools/emu/origout.py, namespace
@@ -69,6 +71,10 @@ NAME = r"[A-Za-z_$][\w$]*"
 # `returns FN pointer`: EAX is a pointer, compared as its layout-independent token; any other
 # `returns` is the number of low bits compared (tools/emu's RETURN_BITS)
 POINTER = "pointer"
+# the BIOS data area, linear [BDA_LO, BDA_HI): real-mode segment 0x40, 256 bytes (the IBM PC BIOS
+# layout: keyboard buffer pointers at 0x41A / 0x41C, timer tick count at 0x46C). DOS/4GW maps
+# the first megabyte linearly, so it is at the same address on every side.
+BDA_LO, BDA_HI = 0x400, 0x500
 RETURN_KINDS = dict(E.RETURN_BITS, pointer=POINTER)
 
 
@@ -84,7 +90,8 @@ class From:
 class CaseSpec:
     name: str
     bufs: dict = field(default_factory=dict)    # index -> ("zero",) / ("empty",) / ("file", path) / ("snap", length, expr)
-    steps: list = field(default_factory=list)   # ("call", fn, [arg]) / ("ani", path, index, buf, fn)
+    # ("call", fn, [arg]) / ("ani", path, index, buf, fn) / ("bda", address, bytes)
+    steps: list = field(default_factory=list)
 
 
 @dataclass
@@ -172,7 +179,7 @@ def parse_spec(md: str, where: str) -> Spec:
                     raise ValueError("case NAME (letters, digits, _ . -; unique)")
                 case = CaseSpec(f[1])
                 spec.cases.append(case)
-            elif key in ("buf", "call", "ani"):
+            elif key in ("buf", "call", "ani", "bda"):
                 if case is None:
                     raise ValueError("%s outside a case" % key)
                 if key == "buf":
@@ -192,6 +199,16 @@ def parse_spec(md: str, where: str) -> Spec:
                     if len(f) < 2 or not all(CALL_ARG.match(x) for x in f[2:]):
                         raise ValueError("call FUNCTION ARG... (ARG: numbers and bufN joined by +)")
                     case.steps.append(("call", f[1], f[2:]))
+                elif key == "bda":
+                    if len(f) < 3 or not all(re.match(r"^%s$" % NUM, x) for x in f[1:]):
+                        raise ValueError("bda ADDRESS BYTE...")
+                    at, data = int(f[1], 0), [int(x, 0) for x in f[2:]]
+                    if max(data) > 0xFF:
+                        raise ValueError("bda: a byte is 0..0xFF")
+                    if not BDA_LO <= at or at + len(data) > BDA_HI:
+                        raise ValueError("bda: [0x%X,0x%X) is not inside the BIOS data area "
+                                         "[0x%X,0x%X)" % (at, at + len(data), BDA_LO, BDA_HI))
+                    case.steps.append(("bda", at, bytes(data)))
                 else:
                     if len(f) != 5 or not re.match(r"^buf\d+$", f[3]):
                         raise ValueError("ani PATH INDEX bufN FUNCTION")
@@ -223,7 +240,7 @@ def parse_spec(md: str, where: str) -> Spec:
             if s[0] == "call":
                 for x in s[2]:
                     used |= {int(t[3:]) for t in x.split("+") if t.startswith("buf")}
-            else:
+            elif s[0] == "ani":
                 used.add(s[3])
         if used - set(c.bufs):
             raise ValueError("%s: case %s uses undeclared buffers %s" % (where, c.name, sorted(used - set(c.bufs))))
@@ -336,6 +353,10 @@ def build_cases(spec: Spec, snap: T.Snap, out_dir: Path, both: bool = False) -> 
             if s[0] == "call":
                 steps.append(("call", s[1], [call_arg(x) for x in s[2]]))
                 fn = s[1]
+            elif s[0] == "bda":
+                # loaded at the address itself: FuncIo.java counts loaded bytes as provided (a
+                # read of them is no live-in) and puts the snapshot's bytes back after the case
+                steps.append(("load", s[1], s[2]))
             else:
                 _, path, index, buf, f = s
                 for chunks, raw in T.ani_frames(T.shared_cache.repo_file(path), index):

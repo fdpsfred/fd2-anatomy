@@ -61,7 +61,7 @@ def proto_side() -> str:
 
 def called(spec: F.Spec) -> set:
     """The functions a spec's cases call."""
-    return {s[1] if s[0] == "call" else s[4] for c in spec.cases for s in c.steps}
+    return {s[1] if s[0] == "call" else s[4] for c in spec.cases for s in c.steps if s[0] != "bda"}
 
 
 def setUpModule():
@@ -122,8 +122,12 @@ PUSHER = b"\x6A\x77\x58\xC3"                  # push 0x77; pop eax; ret
 STALE = b"\x8B\x44\x24\xFC\xC3"               # mov eax,[esp-4]; ret
 SWI = b"\xCD\x21\xC3"                         # int 21h
 SPIN = b"\xEB\xFE"                            # jmp $
+# tick(): push esi; xor eax,eax; mov esi,0x46c; lodsw; pop esi; ret -- reads the BIOS data area
+TICK = b"\x56\x31\xC0\xBE\x6C\x04\x00\x00\x66\xAD\x5E\xC3"
+# kbd(): ax = [0x41a]; [0x41c] = ax; ret -- reads and writes the BIOS data area
+KBD = b"\x66\xA1\x1A\x04\x00\x00\x66\xA3\x1C\x04\x00\x00\xC3"
 FUNCS = {"copy": COPY, "touch": TOUCH, "readback": READBACK, "pusher": PUSHER, "stale": STALE,
-         "swi": SWI, "spin": SPIN}
+         "swi": SWI, "spin": SPIN, "tick": TICK, "kbd": KBD}
 
 
 def synth_ram() -> Path:
@@ -182,7 +186,48 @@ class EmulatorTest(unittest.TestCase):
             ("stale", ["call %x -" % entry("stale")]),
             ("swi", ["call %x -" % entry("swi"), "call %x -" % entry("readback")]),
             ("spin", ["call %x -" % entry("spin")]),
-        ], maxsteps=1000)
+        ] + cls.bda_cases(), maxsteps=1000)
+
+    @classmethod
+    def bda_cases(cls) -> list:
+        """The job lines func_io itself writes for a spec's `bda` steps (write_job is not given a
+        snapshot here: the lines of its cases are taken from a spec built without one)."""
+        spec = F.parse_spec(spec_text(
+            "snapshot range 2\n"
+            "case bda_unset\ncall tick\n"
+            "case bda_set\nbda 0x46C 0x65 0x06\ncall tick\nbda 0x46C 0x78 0x06\ncall tick\n"
+            "case bda_after\ncall tick\n"
+            "case bda_kbd\nbda 0x41A 0x2E 0x00\ncall kbd\n"), "bda")
+        d = TEST / "synthetic"
+        out = []
+        for c in F.build_cases(spec, None, d):
+            lines = []
+            for s in c.steps:
+                if s[0] == "load":
+                    p = d / ("bda_%s_%d.bin" % (c.name, len(lines)))
+                    p.write_bytes(s[2])
+                    lines.append("load %x %s" % (s[1], p.as_posix()))
+                else:
+                    lines.append("call %x -" % entry(s[1]))
+            out.append((c.name, lines))
+        return out
+
+    def test_bios_data_area_bytes_a_case_sets(self):
+        # not set: the two bytes are live-in (unnamed RAM, which compare_case refuses)
+        r = self.rec["bda_unset"]
+        self.assertEqual((r["calls"][0]["eax"], r["R"], r["W"]), (0, {0x46C: 0, 0x46D: 0}, {}))
+        # set: the function reads what the case put there, no live-in, nothing written; the
+        # second `bda` of the case replaces the first before the second call
+        r = self.rec["bda_set"]
+        self.assertEqual([c["eax"] for c in r["calls"]], [0x665, 0x678])
+        self.assertEqual([c["saved"] for c in r["calls"]], [list(F.SAVED_IN)] * 2)
+        self.assertEqual((r["R"], r["W"], r["P"]), ({}, {}, (0, None)))
+        # the bytes are put back after the case
+        r = self.rec["bda_after"]
+        self.assertEqual((r["calls"][0]["eax"], r["R"]), (0, {0x46C: 0, 0x46D: 0}))
+        # the write of the tail word is recorded; the head the case set is no live-in
+        r = self.rec["bda_kbd"]
+        self.assertEqual((r["R"], r["W"]), ({}, {0x41C: 0x2E, 0x41D: 0}))
 
     def test_copy(self):
         c = self.rec["copy"]["calls"]
@@ -271,10 +316,27 @@ class SpecTest(unittest.TestCase):
             "snapshot range 2\ncase a\ncall f 1\npointer x",
             "snapshot range 2\ncase a\ncall f 1\nglobal x 0",
             "snapshot range 2\ncase a\ncall f 1\nfrobnicate",
+            "snapshot range 2\nbda 0x46C 1\ncase a\ncall f 1",     # bda outside a case
+            "snapshot range 2\ncase a\nbda 0x46C\ncall f 1",       # no bytes
+            "snapshot range 2\ncase a\nbda 0x3FF 1\ncall f 1",     # below the BIOS data area
+            "snapshot range 2\ncase a\nbda 0x4FF 1 2\ncall f 1",   # runs past its end
+            "snapshot range 2\ncase a\nbda 0x46C 0x100\ncall f 1", # not a byte
+            "snapshot range 2\ncase a\nbda 0x46C 1",               # a case that calls nothing
         ]
         for b in bad:
             with self.assertRaises(ValueError, msg=b):
                 F.parse_spec(spec_text(b), "bad")
+
+    def test_bda(self):
+        s = F.parse_spec(spec_text("snapshot range 2\ncase a\nbda 0x46C 0x65 6\ncall f\n"
+                                   "bda 0x4FF 0xFF\ncall f 1"), "b")
+        self.assertEqual(s.cases[0].steps, [("bda", 0x46C, b"\x65\x06"), ("call", "f", []),
+                                            ("bda", 0x4FF, b"\xFF"), ("call", "f", ["1"])])
+        # in the case, the bytes are loaded at the address itself, in the order written
+        c = F.build_cases(s, None, TEST)[0]
+        self.assertEqual(c.steps, [("load", 0x46C, b"\x65\x06"), ("call", "f", []),
+                                   ("load", 0x4FF, b"\xFF"), ("call", "f", [1])])
+        self.assertEqual((F.BDA_LO, F.BDA_HI), (0x400, 0x500))
 
     def test_call_args(self):
         self.assertEqual(F.call_arg("buf2+0x10"), T.RAM_SIZE + 2 * T.BUF_STRIDE + 0x10)
@@ -484,8 +546,9 @@ class CompareTest(unittest.TestCase):
         self.assertEqual(F.compare_case(case, spec, a, c, rec(), esi)["diffs"], [("call0.ESI", "kept", "1")])
         # the production build compiles a function without an assembly version in src/ from C:
         # on the rebuild side its `modify` registers are not compared either
-        cfn = "fd2_tile_blit_24x24_passthrough"
-        self.assertNotIn(cfn, asm_align.asm_functions())
+        # (taken from the headers as they stand: every hand-assembly function gets an assembly
+        # version in time, the compiled cdecl functions of ail/dllload.c never do)
+        cfn = next(f for f in sorted(real) if "EBX" in real[f] and f not in asm_align.asm_functions())
         self.assertIn(fn, asm_align.asm_functions())
         self.assertIn("EBX", real[cfn])
         cspec = F.Spec(returns={cfn: 0})
