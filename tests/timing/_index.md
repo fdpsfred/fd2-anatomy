@@ -36,6 +36,7 @@
 | `battle_reset_tile_transient_state.md` | 2、9、16、23、30 章待命快照與 CH02 顯示移動範圍快照，以遊戲自己的 tile map 各呼叫一次 | `fd2_battle_reset_tile_transient_state` |
 | `blit_glyph_1bpp_with_outline.md` | CH02 待命快照，以遊戲已載入的字模表直接呼叫 19 次（背景 0x4A 畫字形 0～10、181、342、370、557，背景 0 畫字形 1、10、370、557） | `fd2_blit_glyph_1bpp_with_outline` |
 | `tile_blit_24x24_with_tint_offset.md` | CH02 待命快照，以 FDICON.B24 六張真實精靈直接呼叫，列距 0x1C8，色帶起點與旋轉量取呼叫者會傳的值 | `fd2_tile_blit_24x24_with_tint_offset` |
+| `tile_blit_24x24_with_remap_table.md` | CH02 待命快照，以 FDSHAP.DAT 六章圖塊表中蓋住角色的 9 張圖塊圖像與 9 張換色表直接呼叫，列距 0x1C8 | `fd2_tile_blit_24x24_with_remap_table` |
 
 `shared_epilogue.tsv` 是共用結尾的判斷者紀錄：原版與別的函式共用結尾、重建版卻有自己的結尾（或反過來多一條 `JMP`）的函式，每一處一列，附 asm 依據；計數規格以 `epilogue 函式` 套用。格式、判準與工具的核對見 `tools/timing/_index.md`「與別的函式共用的結尾」。
 
