@@ -4094,7 +4094,7 @@
     var ESI:4 | /uint | stream
     var HASH:31f0f199bc5:1 | /byte | col_delta
     var HASH:5f754eb14b:1 | /undefined1 | color
-0004dfc0 | 0xc | __cdecl | ANALYSIS | 0x0 | - | - | undefined2 __cdecl fd2_read_bios_midnight_tick(void)
+0004dfc0 | 0xc | __cdecl | USER_DEFINED | 0x0 | - | - | ushort __cdecl fd2_read_bios_midnight_tick(void)
 0004dfcc | 0x65 | __cdecl | USER_DEFINED | 0x0 | - | - | undefined4 __cdecl fd2_update_palette_cycle_anim(void)
     var AH:1 | /byte | palette_idx
     var AX:2 | /ushort | tick
