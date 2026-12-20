@@ -48,9 +48,9 @@ const enemy_data *fd2_get_enemy_data_entry(int idx)
 /* ----------------------------------------------------------------
  * fd2_get_char_base_entry @ 0x4E4E8  (2 callers)
  *
- * Returns the address of entry idx of data_fd2_battle_character_base_table,
- * the starting attributes of a playable character: idx is the char_id
- * (CHARACTER_BASE_COUNT entries of 24 bytes). Both callers,
+ * Returns the address of entry idx of data_fd2_battle_character_base_table
+ * (CHARACTER_BASE_COUNT entries of 24 bytes, the starting attributes of a
+ * character); idx is the char_id. Both callers,
  * fd2_init_runtime_char_for_battle (0x10E2C) and
  * fd2_init_runtime_char_from_base_growth (0x112D2), push the same value
  * on to fd2_get_char_growth_entry and fill a runtime character record
@@ -72,8 +72,7 @@ const enemy_data *fd2_get_enemy_data_entry(int idx)
  * declaration in table.h (#pragma aux ... modify [eax ebx ecx edx]) tells
  * every caller so.
  *
- * Args:    idx  char_id of a playable character (read as a full 32-bit
- *               stack argument)
+ * Args:    idx  char_id (read as a full 32-bit stack argument)
  * Returns: data_fd2_battle_character_base_table + 0x18 * idx
  * ---------------------------------------------------------------- */
 #ifdef FD2_PORTABLE_C

@@ -32,6 +32,7 @@
 | `spell_learning_entry.md` | CH01 待命快照，以成長表實際出現的 20 個法術學習表索引各直接呼叫一次 | `fd2_get_spell_learning_entry` |
 | `char_growth_entry.md` | CH01 待命快照，以呼叫者會傳的五個形態編號（0、5、0x1F、0x20、0x43）各直接呼叫一次 | `fd2_get_char_growth_entry` |
 | `class_promotion.md` | CH01 待命快照，以轉職實際會用到的七個目標形態各直接呼叫一次 | `fd2_get_class_promotion_data_entry` |
+| `char_base_entry.md` | CH01 待命快照，以角色基礎表的五個 char_id 各直接呼叫一次 | `fd2_get_char_base_entry` |
 | `cinematic_playback.md` | CH02 待命快照，以 ANI.DAT 的三段動畫當畫格資料緩衝區，呼叫 `fd2_play_ani_file_animation_sequence` 兩次、`fd2_load_and_fade_in_cinematic_image` 兩次、`fd2_play_palette_fade_to_black` 一次；檔案 I/O 與解碼器設為 `stub` | `fd2_play_ani_file_animation_sequence`、`fd2_load_and_fade_in_cinematic_image`、`fd2_play_palette_fade_to_black` |
 | `tile_blit_24x24_remap.md` | CH02 待命快照，以 FDSHAP.DAT 圖塊表 7 的 4 個圖塊與 4 張換色表直接呼叫 | `fd2_tile_blit_24x24_remap` |
 | `rle_blit_with_palette_remap.md` | CH02 待命快照，以 BG.DAT 五張、TAI.DAT 五張真實圖像與 10 張換色表直接呼叫，照施法演出的座標與列距 | `fd2_rle_blit_with_palette_remap` |
