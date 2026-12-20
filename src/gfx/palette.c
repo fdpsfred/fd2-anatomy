@@ -197,22 +197,56 @@ void fd2_set_vga_palette_range_with_add(uint32 start_idx, uint32 end_idx,
 /* ----------------------------------------------------------------
  * fd2_update_palette_cycle_anim @ 0x4DFCC
  *
- * Palette cycling for env effects (water/lava/fire). Cycles
- * palette entries 0xE0..0xEF via a 93-byte sliding-window table
- * (16 frames x 3-byte stride, each frame reads 48 sequential bytes).
- * Throttled to ~2 BIOS ticks (~110ms) between updates.
+ * Advances the palette-cycle animation (the shimmering colours of water,
+ * lava and fire) by one frame when at least 2 BIOS ticks (about 110 ms)
+ * have passed since the last advance; the game's wait, input and
+ * animation loops call it on every pass. The tick difference is the
+ * 16-bit unsigned difference between the current tick and
+ * data_fd2_animation_palette_cycle_last_tick (0x4DFD3-0x4DFDE), so it
+ * stays correct when the tick word wraps. An
+ * advance steps data_fd2_animation_palette_cycle_frame_idx, wrapping it
+ * to 0 at PALETTE_CYCLE_FRAME_COUNT, and rewrites the
+ * PALETTE_CYCLE_ENTRY_COUNT VGA DAC entries from PALETTE_CYCLE_FIRST_INDEX
+ * (0xE0..0xEF) with the R, G, B triples that start at byte frame * 3 of
+ * data_fd2_animation_palette_cycle_rgb_table: each frame reads 48
+ * consecutive bytes, one triple further than the frame before, so the
+ * colours slide by one entry per frame. It then stores a fresh tick read
+ * (0x4E023-0x4E028), not the one it compared.
+ *
+ * The frame index is a byte that is only compared for equality with 16
+ * (0x4DFE6): a value of 16 or more left in it would count up to 255 and
+ * wrap through 0 before reaching 16, reading past the 93-byte table on
+ * the way; only this function writes it, so it stays in 0..15. The loop
+ * runs exactly 16 times (ECX = 16, LOOP at 0x4E021).
+ *
+ * Hand-written assembly in the original (no __CHK stack probe): PUSH EBP
+ * and PUSHAD save every register and POPAD / POP EBP restore them, the
+ * frame offset is the 8-bit MUL AH (0x4DFFF), the table is read with
+ * LODSB and the loop is a LOOP that keeps the palette index in AH and
+ * writes the ports with OUT DX,AL. The default build keeps the whole body
+ * as #pragma aux inline assembly that executes the original's
+ * instructions one for one, with no stack probe, split into two sections
+ * at 0x4E009 to stay within the inline assembler's section size; the
+ * portable C version, compiled only with FD2_PORTABLE_C, is the readable
+ * form of the same body. No register is changed; the declaration in gfx.h
+ * is the #pragma aux ... modify [eax ebx ecx edx] line every C-called
+ * hand-written function carries. No value is returned.
+ *
+ * LODSB steps ESI by the direction flag, which the original never sets;
+ * both versions read the table upward when the flag is clear, as it is
+ * in every caller.
+ *
+ * Args:    none
+ * Returns: nothing
  * ---------------------------------------------------------------- */
+#ifdef FD2_PORTABLE_C
 void fd2_update_palette_cycle_anim(void)
 {
-    uint16 tick;
-    uint32 offset;
-    const uint8 *rgb_ptr;
-    int i;
+    const uint8 *rgb;
+    uint32 entries_left;
     uint8 palette_idx;
 
-    tick = fd2_read_bios_midnight_tick();
-    if ((uint16)(tick
-        - data_fd2_animation_palette_cycle_last_tick) < 2) {
+    if ((uint16)(fd2_read_bios_midnight_tick() - data_fd2_animation_palette_cycle_last_tick) < 2) {
         return;
     }
 
@@ -221,21 +255,72 @@ void fd2_update_palette_cycle_anim(void)
         data_fd2_animation_palette_cycle_frame_idx = 0;
     }
 
-    offset = (uint32)data_fd2_animation_palette_cycle_frame_idx * 3;
-    rgb_ptr = data_fd2_animation_palette_cycle_rgb_table + offset;
-
+    rgb = data_fd2_animation_palette_cycle_rgb_table + data_fd2_animation_palette_cycle_frame_idx * 3;
     palette_idx = PALETTE_CYCLE_FIRST_INDEX;
-    for (i = 0; i < (int)PALETTE_CYCLE_ENTRY_COUNT; i++) {
+    entries_left = PALETTE_CYCLE_ENTRY_COUNT;
+    do {
         outp(VGA_DAC_WRITE_INDEX_PORT, palette_idx);
-        outp(VGA_DAC_DATA_PORT, *rgb_ptr++);
-        outp(VGA_DAC_DATA_PORT, *rgb_ptr++);
-        outp(VGA_DAC_DATA_PORT, *rgb_ptr++);
+        outp(VGA_DAC_DATA_PORT, rgb[0]);
+        outp(VGA_DAC_DATA_PORT, rgb[1]);
+        outp(VGA_DAC_DATA_PORT, rgb[2]);
+        rgb = rgb + 3;
         palette_idx++;
-    }
+        entries_left = entries_left - 1;
+    } while (entries_left != 0);
 
-    data_fd2_animation_palette_cycle_last_tick =
-        fd2_read_bios_midnight_tick();
+    data_fd2_animation_palette_cycle_last_tick = fd2_read_bios_midnight_tick();
 }
+#else
+extern void fd2_update_palette_cycle_anim_advance_frame(void);
+extern void fd2_update_palette_cycle_anim_write_dac(void);
+#pragma aux fd2_update_palette_cycle_anim_advance_frame = \
+    "push ebp" \
+    "pushad" \
+    "call fd2_read_bios_midnight_tick" \
+    "sub ax,data_fd2_animation_palette_cycle_last_tick" \
+    "cmp ax,2" \
+    "db 72h,4eh" /* JC W2 */ \
+    "inc byte ptr data_fd2_animation_palette_cycle_frame_idx" \
+    "cmp byte ptr data_fd2_animation_palette_cycle_frame_idx,10h" \
+    "jne A1" \
+    "mov byte ptr data_fd2_animation_palette_cycle_frame_idx,0" \
+    "A1: xor eax,eax" \
+    "mov al,data_fd2_animation_palette_cycle_frame_idx" \
+    "mov ah,3" \
+    "mul ah" \
+    "lea esi,dword ptr data_fd2_animation_palette_cycle_rgb_table" \
+    "add esi,eax" \
+    modify [];
+
+#pragma aux fd2_update_palette_cycle_anim_write_dac = \
+    "mov ecx,10h" \
+    "mov ah,0e0h" \
+    "W1: mov dx,3c8h" \
+    "mov al,ah" \
+    "out dx,al" \
+    "inc dx" \
+    "lodsb" \
+    "out dx,al" \
+    "lodsb" \
+    "out dx,al" \
+    "lodsb" \
+    "out dx,al" \
+    "inc ah" \
+    "loop W1" \
+    "call fd2_read_bios_midnight_tick" \
+    "mov data_fd2_animation_palette_cycle_last_tick,ax" \
+    "W2: popad" \
+    "pop ebp" \
+    modify [];
+
+#pragma off (check_stack)
+void fd2_update_palette_cycle_anim(void)
+{
+    fd2_update_palette_cycle_anim_advance_frame();
+    fd2_update_palette_cycle_anim_write_dac();
+}
+#pragma on (check_stack)
+#endif
 
 /* ----------------------------------------------------------------
  * fd2_tick_chapter_palette_animation @ 0x1297D
