@@ -36,18 +36,18 @@
 - fd2_fill_palette_blink_pattern_6byte 的遮罩 0xF8（0x33FDB `AND CH,0xF8`）、除數 8（0x33FDE 存進堆疊槽、0x33FEA `IDIV dword ptr [ESP]`）與位移 2（0x33FF2 `MOV CL,2`）：三個數是同一條算式「base = 索引 & 0xF8；餘數 = 索引 % 8；餘數大於 3 時多加 2」的係數，函式標頭已寫出整條算式；這個函式沒有任何呼叫者（Ghidra 中沒有任何指向入口 0x33FC1 的引用），這幾個數所描述的色盤配置無從由其他程式碼印證，取名只能重述數字，保留字面值。
 **退回的四筆。**
 
-- fd2_update_palette_cycle_anim 的 VGA DAC 寫入索引埠 0x3C8（0x4E010 `MOV DX,0x3C8`，0x4E016 OUT，0x4E017 `INC DX` 成為資料埠 0x3C9）：埠位址的詞彙屬於 `param_outp`（outp 的第 1 個參數，全遊戲 50 多處），這一筆在 src/ 的寫法也正是 `outp(0x3C8, palette_idx)` 的第 1 個引數，由該單位統一決定寫法。
+- fd2_update_palette_cycle_anim 的 VGA DAC 寫入索引埠 0x3C8（0x4E010 `MOV DX,0x3C8`，0x4E016 OUT，0x4E017 `INC DX` 成為資料埠 0x3C9）：埠位址的詞彙屬於 `param_outp`（outp 的第 1 個參數，全遊戲 50 多處），這一筆在 src/ 可攜 C 版的寫法正是 `outp(VGA_DAC_WRITE_INDEX_PORT, palette_idx)` 的第 1 個引數（組語版照原版寫 `mov dx,3c8h`），由該單位統一決定寫法。
 - fd2_tick_chapter_palette_animation 三次讀 BIOS tick 計數的 word（0x1298C、0x1299F、0x129CA 都是 `MOVSX EAX,word ptr [EAX]`，EAX 剛載入 0x46C）：存取的對象是 BIOS 資料區的計時器 tick 計數，屬於 `base_bios_tick`（該單位已有這三處載入位址 0x46C 的立即數 I:00012987:1、I:0001299a:1、I:000129c5:1）。src/ 現在的寫法是 `BIOS_TICK_WORD`。
 
 **同一個敘述中的另外三筆由本單位一併認領。** fd2_set_vga_palette_range_with_add 截斷後寫出的值 0x3F（0x11E4A、0x11E76、0x11EA6 的 `MOV EAX,0x3F`）是 `param_outp` 的候選（它之後成為 outp 的第 2 個引數），但它與本單位的三筆比較（0x11E45、0x11E71、0x11E9D）在 src/ 是同一個敘述 `if (component > VGA_DAC_COMPONENT_MAX) component = VGA_DAC_COMPONENT_MAX;` 的兩個數，意義就是同一個分量最大值，所以寫在「個別決定」由本單位認領成 `VGA_DAC_COMPONENT_MAX`，並請 `param_outp` 退回（見「交出的事項」）。
 
 ## 型別、長度、邊界與依據
 
-- 本設計中用在有號運算的四處，另一個運算元都是有號數；與有號數比大小或相除的 enum 常數加不加轉型指令都相同（`src_conventions.md`「enum 常數在三種用法要寫成 `(int)常數`」的「其他用法」）：
+- 本設計中用在有號運算的三處，另一個運算元都是有號數；與有號數比大小或相除的 enum 常數加不加轉型指令都相同（`src_conventions.md`「enum 常數在三種用法要寫成 `(int)常數`」的「其他用法」）：
   - 0x20414／0x2041A 是有號 JL，`idx` 是 `int32`：`idx < VGA_DAC_ENTRY_COUNT`。
   - 0x11E45／0x11E48、0x11E71／0x11E74、0x11E9D／0x11EA0 是有號 JLE，`component` 是 `int`：`component > VGA_DAC_COMPONENT_MAX`。
   - 0x2870C、0x28737、0x28762 是有號 IDIV（前面是 `SAR EDX,0x1F` 符號擴展），被除數是 int32：`/ (int32)PALETTE_BLEND_FULL`。
-  - fd2_update_palette_cycle_anim 的原版是手寫組語的 LOOP（0x4E021），src/ 的 C 迴圈是 `int i` 的有號比較：`i < (int)PALETTE_CYCLE_ENTRY_COUNT`，維持 src/ 現在產生的有號跳躍。
+- fd2_update_palette_cycle_anim 的迴圈不做大小比較：原版是手寫組語的 `MOV ECX,0x10`（0x4E009）加 LOOP（0x4E021），組語版照寫；可攜 C 版照 LOOP 寫成 `uint32 entries_left = PALETTE_CYCLE_ENTRY_COUNT` 的 do-while，每圈減 1 到 0 為止，常數只用在指定，不需要轉型。
 - 不需要轉型的三處是指定：`component = VGA_DAC_COMPONENT_MAX`（`int`）、`subtract = VGA_DAC_LEVEL_COUNT`（`int`，0x1F530 是 32 位元的 `MOV EBX,0x40`）、`palette_idx = PALETTE_CYCLE_FIRST_INDEX`（`uint8`，0x4E00E 是 8 位元的 `MOV AH,0xE0`）。
 - 邊界：色盤索引 0～0xFF（0x20414 的上限 0x100 不含）；分量 0～0x3F；循環區段 0xE0～0xEF（0xE0 + 16 − 1）；混合程度的刻度 0～0x28，函式本身不檢查混合程度的範圍（0x28704 直接相乘）。
 - 沒有任何儲存位置以這三個 enum 取值（亮度量與混合程度是數量，不是值的集合），所以不加 `/* enum */` 註解；Ghidra 端由腳本把 `vga_dac`、`palette_blend` 建立在 `/fd2/gfx`，`palette_cycle` 已在 `/fd2/gfx`、跟著 header 增加成員。

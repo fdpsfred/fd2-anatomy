@@ -10,7 +10,7 @@
 1. **第 1 個參數：埠位址**。新增 `enum vga_dac_port`（`src/include/gfx.h`，緊接在 `enum vga_dac` 之後；Ghidra 型別在 `/fd2/gfx`）：
    - `VGA_DAC_WRITE_INDEX_PORT` = 0x3C8：DAC 寫入索引埠，寫入的 byte 是接下來要改的色盤項目。
    - `VGA_DAC_DATA_PORT` = 0x3C9：DAC 資料埠，每寫入一個項目要連寫三次（R、G、B）。
-   埠位址與色盤本身的值域（`enum vga_dac` 的項目數、分量上限）是不同種類的值，所以另開一個 enum，不併進 `enum vga_dac`。手寫組語的 fd2_update_palette_cycle_anim（0x4E010 `MOV DX,0x3C8`、0x4E016 `OUT DX,AL`、0x4E017 `INC DX` 成為 0x3C9）也是同一組埠：src/ 以 `outp(0x3C8, palette_idx)` 與三個 `outp(0x3C9, ...)` 表達，這四個引數一起改成這兩個常數（rest_gfx_palette 交給本單位的事項）。
+   埠位址與色盤本身的值域（`enum vga_dac` 的項目數、分量上限）是不同種類的值，所以另開一個 enum，不併進 `enum vga_dac`。手寫組語的 fd2_update_palette_cycle_anim（0x4E010 `MOV DX,0x3C8`、0x4E016 `OUT DX,AL`、0x4E017 `INC DX` 成為 0x3C9）也是同一組埠：src/ 的可攜 C 版以 `outp(VGA_DAC_WRITE_INDEX_PORT, palette_idx)` 與三個 `outp(VGA_DAC_DATA_PORT, ...)` 表達（rest_gfx_palette 交給本單位的事項）；組語版照原版寫 `mov dx,3c8h` 與 `inc dx`，內嵌組語不能引用 enum 常數。
 2. **第 2 個參數：色盤索引 0**（8 筆，寫 0x3C8 時的值）。fd2_execute_combat_hit_cinematic、fd2_play_figani_animation_loop、fd2_play_spell_palette_flash_with_sfx 的閃光都只改色盤第 0 項，然後把它寫回 RGB(0,0,0)。這個 0 就是色盤項目的編號，與 `for (idx = 0; ...)` 的起點同類；asm 中沒有別的程式把第 0 項當成有專名的角色來處理，取名只會重述「第 0 項」，所以保留字面 `0`。
 3. **第 2 個參數：分量最大值 0x3F**（3 筆，fd2_execute_combat_hit_cinematic 暴擊閃光把第 0 項寫成全白 RGB(0x3F,0x3F,0x3F)）：沿用已有的 `VGA_DAC_COMPONENT_MAX`（rest_gfx_palette 已定義並交代本單位沿用）。
 
