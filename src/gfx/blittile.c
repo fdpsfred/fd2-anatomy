@@ -820,128 +820,212 @@ void fd2_tile_blit_24x24_remap(uint32 rle_stream, uint32 dst_buf,
 }
 
 /* ----------------------------------------------------------------
- * fd2_tile_blit_24x24_solid_color @ 0x4DDD7 (2 callers)
+ * fd2_tile_blit_24x24_solid_color @ 0x4DDD7 (2 call sites)
  *
- * Hand-written RLE blit of a 24x24 sprite into dst_buf, but every
- * painted pixel is forced to a single SILHOUETTE COLOR regardless of
- * the RLE source byte values. Used for ghost/silhouette overlays
- * (pre-attack flash, status-effect highlight) where the sprite shape
- * matters but every visible pixel is one colour. Callers:
- *   fd2_animate_status_effect_overlay_flicker @ 0x1C2DA
- *   fd2_paint_char_sprite_at_world_with_mode  @ 0x1DA16
+ * Draws a TILE_SIZE x TILE_SIZE (24x24) RLE sprite as a silhouette:
+ * every pixel the sprite covers is written with one fill colour, and
+ * the source pixel values are read past but never used. Called from
+ * fd2_animate_status_effect_overlay_flicker (0x1C357) and from the
+ * silhouette mode of fd2_paint_char_sprite_at_world_with_mode (0x1DB58).
  *
- * The third parameter is a PACKED stride+colour used two ways at entry:
- *   - row advance  = (color_or_stride - 0x18)  (stride - 24)
- *   - fill colour  = (uint8)color_or_stride    (low byte)
- * So colour = stride & 0xFF -- it is just the low byte of whatever row
- * stride the caller passes. In practice both observed callers use stride
- * 0x1C8 (-> colour 0xC8) on most paths, and the attack-hit path passes
- * stride 0x140 (-> colour 0x40); the colour therefore tracks the stride
- * rather than being a free parameter.
- * The 4th arg is unused: it exists only so the cdecl frame matches the
- * callers, which compute a per-status-kind intended colour (e.g. 0xFD,
- * 0xC0) and push it here -- but this blitter ignores it and always fills
- * with (color_or_stride & 0xFF), so that intended colour has no effect
- * (latent in the original game).
+ * The fill colour is not a parameter of its own: it is the low byte of
+ * the stride argument (0x4DDEB loads the stride into EAX and MOV AH,AL
+ * keeps its low byte, which MOV AL,AH writes in every mode). The callers
+ * that pass WORK_AREA_PITCH (0x1C8; the flicker at 0x1C350 and the
+ * battle-turn callers through fd2_paint_char_sprite_at_world_with_mode)
+ * therefore paint colour 0xC8, and fd2_animate_attack_hit_sequence,
+ * which passes SCREEN_PITCH (0x140, pushed at 0x1EA4F), paints 0x40.
+ * The fourth stack argument is never read: the body only reads
+ * [EBP+8], [EBP+0Ch] and [EBP+10h]. Both callers push a value there
+ * (0x1C34F, 0x1DB4E) and clear four arguments.
  *
- * Same 4-mode RLE command encoding as the sibling blitters; each
- * command byte's top two bits select the mode and the low 6 bits + 1
- * are the run length:
- *   bits 7..6 = 00 (0x00..0x3F)  RUN: consume one (ignored) source
- *               byte, paint len colour pixels contiguously; dst += len;
- *               x -= len.
- *   bits 7..6 = 01 (0x40..0x7F)  STRIDE-2 RUN: consume one (ignored)
- *               source byte, paint len colour pixels at every other dst
- *               byte (INC EDI; STOSB => +2 per pixel); dst += 2*len;
- *               x -= 2*len.
- *   bits 7..6 = 10 (0x80..0xBF)  LITERAL: consume len (ignored) source
- *               bytes, painting one colour pixel each; dst += len;
- *               x -= len.
- *   bits 7..6 = 11 (0xC0..0xFF)  TRANSPARENT SKIP: advance dst by len
- *               bytes without writing (no source bytes consumed);
- *               dst += len; x -= len.
+ * The stream is a run of command bytes. Bits 7..6 select the operation
+ * and bits 5..0 hold the run length minus 1 (len = 1..64):
+ *   00 fill:         the next byte is skipped; len pixels are painted
+ *   01 spaced fill:  the next byte is skipped; every other pixel is
+ *                    painted: skip one, paint one, len times (2 * len
+ *                    columns; the skipped pixels keep their value)
+ *   10 copy:         the next len bytes are skipped; len pixels are
+ *                    painted
+ *   11 skip:         len pixels are left unchanged
+ * The first pixel is at dst; at the end of a row the destination moves
+ * on by stride - TILE_SIZE.
  *
- * In every non-skip mode the source byte(s) are read to advance the
- * stream pointer but their values are discarded; the colour is written
- * instead. x is the per-row remaining-column counter (starts at 0x18).
- * When it reaches 0 the row ends: dst advances by stride - 0x18 to the
- * next row start, and 24 rows are rendered in total.
+ * Both loops test at the bottom and nothing is clipped. The column count
+ * is the 8-bit BH, reloaded with 24 at every row start, and a row ends
+ * only when a command brings it to exactly 0 (OR BH,BH / JNZ after every
+ * command, 0x4DE0B, 0x4DE21, 0x4DE38, 0x4DE47): a command that runs past
+ * the end of the row wraps the count and the row goes on reading
+ * commands. The row count is the 8-bit BL, always 24 rows (DEC BL / JNZ
+ * at 0x4DE4D). The stride is used as a 32-bit value (0x4DDE3-0x4DDE6).
  *
- * Args (cdecl, 4x stack params; caller pops 0x10):
- *   src             — source RLE-encoded 24x24 sprite stream
- *   dst             — destination base linear address
- *   color_or_stride — packed (stride in low..high bytes); row advance
- *                     is value - 0x18, fill colour is the low byte
- *   unused_color    — present only to match the caller's cdecl frame
+ * Hand-written assembly in the original (no __CHK stack probe): LODSB
+ * reads the stream, the byte registers BL and BH hold the row and column
+ * counts and AH the fill colour, the command bits are shifted into the
+ * carry flag and tested with JC, and the runs are written with REP STOSB,
+ * STOSB and LOOP. WPP386 9.5a cannot produce that body from portable C,
+ * and the instruction count is part of the drawing time of every
+ * silhouette frame. So the default build keeps the whole body as
+ * #pragma aux inline assembly that executes the original's instructions
+ * one for one, with no stack probe; the portable C version, compiled only
+ * with FD2_PORTABLE_C, is the readable form of the same body. The body
+ * saves and restores EBX, ESI, EDI and EBP and changes EAX, ECX and EDX;
+ * the declaration in gfx.h is #pragma aux ... modify [eax ebx ecx edx],
+ * as for every hand-written function called from C. Nothing sets EAX
+ * after the loops, so there is no return value.
  *
- * Hand-written asm leaf: no __CHK probe, no CALLs.
+ * Args (cdecl):
+ *   src             -- linear address of the RLE command stream
+ *   dst             -- linear address of the sprite's top-left pixel
+ *   color_or_stride -- bytes from one destination row to the next; its
+ *                      low byte is also the fill colour
+ *   unused_color    -- never read
  * ---------------------------------------------------------------- */
+#ifdef FD2_PORTABLE_C
 void fd2_tile_blit_24x24_solid_color(uint32 src, uint32 dst,
                                      uint32 color_or_stride, uint32 unused_color)
 {
-    uint32 rle_stream;
-    uint32 dst_buf;
+    const uint8 *stream;
+    uint8 *dst_px;
     uint32 row_advance;
-    uint8  color;
-    uint8  cmd;
-    uint8  x_remain;
-    uint32 count;
-    int    row;
+    uint8 color;
+    uint8 rows_remain;
+    uint8 col_remain;
+    uint8 cmd;
+    uint8 len;
+    uint32 run_remain;
 
     (void)unused_color;
-    rle_stream = src;
-    dst_buf = dst;
+    stream = (const uint8 *)src;
+    dst_px = (uint8 *)dst;
     row_advance = color_or_stride - TILE_SIZE;
     color = (uint8)color_or_stride;
 
-    for (row = (int)TILE_SIZE; row != 0; row--) {
-        x_remain = TILE_SIZE;
+    rows_remain = TILE_SIZE;
+    do {
+        col_remain = TILE_SIZE;
         do {
-            cmd = *(uint8 *)rle_stream;
-            rle_stream = rle_stream + 1;
-            if ((cmd & 0x80) == 0) {
-                if ((cmd & 0x40) == 0) {
-                    /* RUN: one source byte, paint len colour pixels */
-                    count = (uint32)(cmd & 0x3F) + 1;
-                    x_remain = (uint8)(x_remain - (uint8)count);
-                    rle_stream = rle_stream + 1;
-                    do {
-                        *(uint8 *)dst_buf = color;
-                        dst_buf = dst_buf + 1;
-                    } while (--count != 0);
-                } else {
-                    /* STRIDE-2 RUN: one source byte, every other dst byte */
-                    count = (uint32)(cmd & 0x3F) + 1;
-                    x_remain = (uint8)(x_remain - (uint8)count - (uint8)count);
-                    rle_stream = rle_stream + 1;
-                    do {
-                        dst_buf = dst_buf + 1;
-                        *(uint8 *)dst_buf = color;
-                        dst_buf = dst_buf + 1;
-                    } while (--count != 0);
-                }
-            } else {
-                if ((cmd & 0x40) == 0) {
-                    /* LITERAL: consume len source bytes, paint colour each */
-                    count = (uint32)(cmd & 0x3F) + 1;
-                    x_remain = (uint8)(x_remain - (uint8)count);
-                    do {
-                        *(uint8 *)dst_buf = color;
-                        rle_stream = rle_stream + 1;
-                        dst_buf = dst_buf + 1;
-                    } while (--count != 0);
-                } else {
-                    /* TRANSPARENT SKIP: advance dst, write nothing */
-                    count = (uint32)(cmd & 0x3F) + 1;
-                    dst_buf = dst_buf + count;
-                    x_remain = (uint8)(x_remain - (uint8)count);
-                }
+            cmd = *stream++;
+            len = (uint8)((cmd & 0x3F) + 1);
+            switch (cmd >> 6) {
+            case 0:     /* fill */
+                col_remain -= len;
+                stream++;
+                run_remain = len;
+                do {
+                    *dst_px++ = color;
+                } while (--run_remain != 0);
+                break;
+            case 1:     /* spaced fill */
+                col_remain -= len;
+                col_remain -= len;
+                stream++;
+                run_remain = len;
+                do {
+                    dst_px++;
+                    *dst_px++ = color;
+                } while (--run_remain != 0);
+                break;
+            case 2:     /* copy */
+                col_remain -= len;
+                run_remain = len;
+                do {
+                    stream++;
+                    *dst_px++ = color;
+                } while (--run_remain != 0);
+                break;
+            default:    /* skip */
+                dst_px += len;
+                col_remain -= len;
+                break;
             }
-        } while (x_remain != 0);
-
-        dst_buf = dst_buf + row_advance;
-    }
+        } while (col_remain != 0);
+        dst_px += row_advance;
+    } while (--rows_remain != 0);
 }
+#else
+/* The body fits in one #pragma aux section. The three short forward JMPs
+ * to the row end (0x4DE0F, 0x4DE25, 0x4DE3C), which the inline assembler
+ * would encode as rel32, are written as db with the original's encoding. */
+extern void fd2_tile_blit_24x24_solid_color_body(void);
+
+#pragma aux fd2_tile_blit_24x24_solid_color_body = \
+    "push ebp" \
+    "mov ebp,esp" \
+    "push edi" \
+    "push esi" \
+    "push ebx" \
+    "mov esi,[ebp+8]" \
+    "mov edi,[ebp+0ch]" \
+    "mov edx,[ebp+10h]" \
+    "sub edx,18h" \
+    "xor ecx,ecx" \
+    "mov eax,[ebp+10h]" \
+    "mov ah,al" \
+    "mov bl,18h" \
+    "B1: mov bh,18h" \
+    "B2: lodsb" \
+    "mov cl,al" \
+    "shl cl,1" \
+    "jc B5" \
+    "shl cl,1" \
+    "jc B3" \
+    "shr cl,2" \
+    "inc cl" \
+    "sub bh,cl" \
+    "lodsb" \
+    "mov al,ah" \
+    "rep stosb" \
+    "or bh,bh" \
+    "jnz B2" \
+    "db 0ebh,3ah" /* JMP B8 */ \
+    "B3: shr cl,2" \
+    "inc cl" \
+    "sub bh,cl" \
+    "sub bh,cl" \
+    "lodsb" \
+    "mov al,ah" \
+    "B4: inc edi" \
+    "stosb" \
+    "loop B4" \
+    "or bh,bh" \
+    "jnz B2" \
+    "db 0ebh,24h" /* JMP B8 */ \
+    "B5: shl cl,1" \
+    "jc B7" \
+    "shr cl,2" \
+    "inc cl" \
+    "sub bh,cl" \
+    "B6: lodsb" \
+    "mov al,ah" \
+    "stosb" \
+    "loop B6" \
+    "or bh,bh" \
+    "jnz B2" \
+    "db 0ebh,0dh" /* JMP B8 */ \
+    "B7: shr cl,2" \
+    "inc cl" \
+    "add edi,ecx" \
+    "sub bh,cl" \
+    "or bh,bh" \
+    "jnz B2" \
+    "B8: add edi,edx" \
+    "dec bl" \
+    "jnz B1" \
+    "pop ebx" \
+    "pop esi" \
+    "pop edi" \
+    "pop ebp" \
+    modify [eax ecx edx];
+
+#pragma off (check_stack)
+void fd2_tile_blit_24x24_solid_color(uint32 src, uint32 dst,
+                                     uint32 color_or_stride, uint32 unused_color)
+{
+    fd2_tile_blit_24x24_solid_color_body();
+}
+#pragma on (check_stack)
+#endif
 
 /* ----------------------------------------------------------------
  * fd2_tile_blit_24x24_with_dialog_bg_fill @ 0x4DF4C (5 callers)
