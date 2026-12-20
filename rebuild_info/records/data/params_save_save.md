@@ -12,7 +12,7 @@
 
 ## 型別、長度、邊界與依據
 
-- `battle_tile_map.tiles` 位移 4：header 是兩個 16 位元欄位（0x4DC07 讀 +0、0x4DC09 讀 +2），格從 +4 開始（0x4DC10、0x4DC15）；既有斷言 `ASSERT_OFFSET(battle_tile_map, tiles, 0x04)` 已涵蓋，不新增斷言。`pTile` 是 `uint8 *`，`pTile + offsetof(battle_tile_map, tiles)` 與 `pTile + 4` 是同一個編譯期常數，產生的指令不變。
+- `battle_tile_map.tiles` 位移 4：header 是兩個 16 位元欄位（0x4DC07 讀 +0、0x4DC09 讀 +2），格從 +4 開始（0x4DC10、0x4DC15）；既有斷言 `ASSERT_OFFSET(battle_tile_map, tiles, 0x04)` 已涵蓋，不新增斷言。可攜 C 版的 `map` 是 `uint8 *`，`map + offsetof(battle_tile_map, tiles)` 與 `map + 4` 是同一個編譯期常數；預設建置的組語版照原版寫 `add edi,4`。
 - 檢查碼長度 4：檢查碼是 uint32（呼叫者 0x3013B 寫入、0x100B5 比對緩衝區 +0x59C7 的 dword），0x4DBC6 從總長度扣掉它的 4 byte。
 
 ## 後續事項

@@ -44,7 +44,7 @@
    - +2 是 `battle_tile.flags`，0x1F 保留格事件編號，寫 `BATTLE_TILE_EVENT_MASK`（rest_battle_battle 的定義與交出事項；與 0x12E70 同值同義）。
    - +1 是 `battle_tile.tile_word` 的高 byte，0x03 保留圖塊編號（低 10 bit）的 bit 8～9，寫 `BATTLE_TILE_ID_MASK >> 8`（rest_battle_battle 的交出事項；0x3FF >> 8 = 3）。
    - 格大小 4 寫 `sizeof(battle_tile)`（`ASSERT_SIZE(battle_tile, 4)`）。
-   - header 的兩筆讀取寫 `offsetof(battle_tile_map, width)`、`offsetof(battle_tile_map, height)`；src/ 仍以 `uint8 *` 讀那兩個位移的 byte，與原版只讀低 byte 一致。各格 byte 的索引一併改成 `offsetof(battle_tile, ...)`（值相同的常數，那幾筆 `array_elem` 不在候選中，target 沒有引用名稱，不認領）。
+   - header 的兩筆讀取寫 `offsetof(battle_tile_map, width)`、`offsetof(battle_tile_map, height)`；可攜 C 版以 `uint8 *` 讀那兩個位移的 byte，與原版只讀低 byte 一致。預設建置是逐條照原版的內嵌組語，組語字串只能寫字面值（`0ffh`、`1fh`、`3`、`add edi,4`），這些名稱寫在函式標頭與可攜 C 版。各格 byte 的索引一併改成 `offsetof(battle_tile, ...)`（值相同的常數，那幾筆 `array_elem` 不在候選中，target 沒有引用名稱，不認領）。
 
 6. **死亡旗標：`CHARFLAG_DEAD`。** `fd2_save_runtime_char_to_template` 0x1158E `AND byte ptr [EBX+0x5],0x1`、0x11592 `MOVZX`、0x11596 `CMP EAX,0x1`／0x11599 `JZ` 跳過 HP 回滿：`runtime_char.flags` 只留死亡位元再與它比較，兩筆都寫 `CHARFLAG_DEAD`（runtime_char 紀錄已指明）。0x11555 `MOVZX EAX,byte ptr [EDI+0x8]` 讀 runtime 陣列該筆的 `runtime_char.char_id`（與 0x11559 讀名冊的同一欄位比較，runtime_char 已認領後者）；src/ 的 `rt_char[8]` 是 `uint8 *` 的索引，與 runtime_char 對同一函式其他欄位的處理一樣留給逐函式改寫，本設計不改那一行。
 

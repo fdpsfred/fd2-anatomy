@@ -1,0 +1,11 @@
+# fd2_battle_reset_tile_transient_state
+
+判斷者：agent
+
+| asm | src | 判斷 | 理由 |
+| --- | --- | --- | --- |
+| 0004dbfc-0004dc01 | src/save/save.c:215-262, 275-283, 306-312；src/include/save.h:132-136 | 行為相同 | 手寫組語函式：沒有 `__CHK` 堆疊探測，`MOV EBP,ESP`、`XOR EAX,EAX`、`MOV ECX,EAX` 是 8B EC、33 C0、8B C8 的編碼，保存了本體從不使用的 ESI、EBX，迴圈是 `LOOP`。預設建置是 `#pragma aux fd2_battle_reset_tile_transient_state_body` 的內嵌組語（`modify [eax ecx]`：原版返回時改變的只有 EAX、ECX，EDI、ESI、EBX 自己保存還原，`MUL AH` 不動 EDX），`#pragma off (check_stack)` 下的函式定義只呼叫這一段、不使用參數；`FD2_PORTABLE_C` 的 C 版是同一本體的可讀形式。save.h 的原型帶 C 呼叫的手寫組語函式一律有的 `#pragma aux ... modify [eax ebx ecx edx]`，包含區段的 `modify`。組語逐條比對與 fndiff 對原版 27 條指令全部相同；逐次呼叫計數（`tests/timing/battle_reset_tile_transient_state.md`）6 張快照全部等於原版，C 版與組語版的輸入輸出差分（`tests/func_io/battle_reset_tile_transient_state.md`）2 個案例都與原版相同。這一段 `PUSH EBP`／`MOV EBP,ESP` 建立框架並保存 EDI、ESI、EBX，C 版沒有對應的敘述 |
+| 0004dc02-0004dc0e | src/save/save.c:262-264, 283-288 | 行為相同 | 0x4DC02 從 [EBP+8] 取唯一的堆疊參數（C 版 `uint32 tile_map` 轉成 byte 指標 `map`）；0x4DC05 清 EAX 後 0x4DC07、0x4DC09 只讀 header 的 +0、+2 byte（`offsetof(battle_tile_map, width)`、`offsetof(battle_tile_map, height)` 的低 byte），0x4DC0C 的 8 位元 `MUL AH` 得 AX = 兩者的無號乘積（最多 65025），EAX 高 16 位元為 0，0x4DC0E 存進 32 位元的 ECX。C 版兩個 `uint8` 提升成 int 相乘後轉 `uint16` 再存進 `uint32 tile_count`，值相同；header 的 +1、+3 byte 兩邊都不讀，header 不被寫 |
+| 0004dc10-0004dc13 | src/save/save.c:265, 289-290 | 行為相同 | 0x4DC10 `ADD EDI,4` 跳過 header，指向第 0 格（`offsetof(battle_tile_map, tiles)`）；0x4DC13 在迴圈外載入 AL=0xFF（`BATTLE_TILE_NOT_IN_RANGE`），迴圈內只寫不改。C 版在迴圈內寫常數，結果相同 |
+| 0004dc15-0004dc2d | src/save/save.c:266-273, 291-299 | 行為相同 | 每格：0x4DC15 寫 +3 byte（`range_mark`）為 0xFF；0x4DC18-0x4DC1E 讀 +2 byte（`flags`）`AND 0x1F`（`BATTLE_TILE_EVENT_MASK`）寫回，清除位元 5～7；0x4DC21-0x4DC27 讀 +1 byte（`tile_word` 的高 byte）`AND 3`（`BATTLE_TILE_ID_MASK >> 8`）寫回，清除路徑權重；+0 byte 不讀不寫，C 版同樣只存取 +1～+3 的 byte、順序相同。0x4DC2A `ADD EDI,4` 前進一格（`sizeof(battle_tile)`），0x4DC2D 32 位元 `LOOP` 先減 ECX、不為 0 才跳回，迴圈在尾端判斷：C 版 `do`／`while` 以 `uint32` 計數先減再判斷，格數 N 時跑 N 輪，乘積 0 時兩邊都跑 2^32 輪。迴圈內沒有條件跳躍、呼叫、I/O 或亂數；寫入只落在參數所指的 tile map |
+| 0004dc2f-0004dc33 | src/save/save.c:300-304, 309-310 | 行為相同 | `POP EBX`／`POP ESI`／`POP EDI`／`POP EBP` 還原保存的暫存器，`RET` 由編譯器在函式定義結尾補上（不帶 n，cdecl、呼叫者清除參數）。沒有回傳值：組語版結束時 EAX 留著最後一格的 AH 與 AL=0xFF，C 版的 EAX 不同，沒有呼叫者取用（func_io 規格 `returns void`） |
