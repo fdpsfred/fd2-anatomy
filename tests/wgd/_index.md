@@ -134,5 +134,5 @@ CH01 的三個案例以 `cases.py run --cov`（`fixed 20000` turbo）跑原版�
 | CH27 | — | 795 | 11410 | 20／20 | 117 |
 
 - 每個檢查點都在地點選單上（runtime_char 可用長度 0、play-active 0、章節正確）。兩邊唯一不同的是事件已觸發旗標區塊，920 個比對過的檢查點上這個區塊都不同，依例外紀錄 `rebuild_info/records/exceptions/town-consumed-flags.md` 不比對；種子、金錢、名單等其他欄位逐 byte 相同。
-- CH07：兩位陣亡者被復活（陣亡位元清除、HP 回到最大值），第 0、1、2 位轉職（等級從 38、40、32 重設為 1，頭像 0、9、4 換成 32、59、36），金錢從 15425 變成 11376。
-- 涵蓋名單：CH02～CH05、CH18～CH22、CH26、CH27 是 117 個函式，函式集合完全相同；CH06～CH17 多了實際轉職的 11 個（`fd2_execute_class_promotion_with_dialog`、`fd2_play_class_promotion_cinematic`、`fd2_roll_stat_gain_and_show_message` 等），這 12 章的城鎮欄位都有轉職候選人（`fd2_build_promotion_candidates_with_targets` 的條件：等級 +0x21 ≥ 0x14、頭像 +0x07 < 0x12 且不是 7），其餘 11 章沒有；CH07 再多復活的 `fd2_revive_member_select_loop` 與 `fd2_render_promote_members_grid`，共 130 個。23 份名單的聯集是 130 個函式，其中 41 個是 CH01 的三個戰場案例、CH01 新遊戲與 29 個城鎮到戰場案例都沒走到的：商店的買、賣、裝備、贈送，狀態畫面，酒店存檔，酒店與教會選單，復活與轉職。
+- CH07：兩位陣亡者被復活（陣亡位元清除、HP 回到最大值），第 0、1、2 位轉職（等級從 38、40、32 重設為 1，形態 +0x07 `form_id` 0、9、4 換成 32、59、36），金錢從 15425 變成 11376。
+- 涵蓋名單：CH02～CH05、CH18～CH22、CH26、CH27 是 117 個函式，函式集合完全相同；CH06～CH17 多了實際轉職的 11 個（`fd2_execute_class_promotion_with_dialog`、`fd2_play_class_promotion_cinematic`、`fd2_roll_stat_gain_and_show_message` 等），這 12 章的城鎮欄位都有轉職候選人（`fd2_build_promotion_candidates_with_targets` 的條件：等級 +0x21 ≥ 0x14、形態 +0x07 `form_id` < 0x12 且不是 7），其餘 11 章沒有；CH07 再多復活的 `fd2_revive_member_select_loop` 與 `fd2_render_promote_members_grid`，共 130 個。23 份名單的聯集是 130 個函式，其中 41 個是 CH01 的三個戰場案例、CH01 新遊戲與 29 個城鎮到戰場案例都沒走到的：商店的買、賣、裝備、贈送，狀態畫面，酒店存檔，酒店與教會選單，復活與轉職。
