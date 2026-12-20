@@ -316,6 +316,10 @@ class SpecTest(unittest.TestCase):
             "snapshot range 2\ncase a\ncall f 1\npointer x",
             "snapshot range 2\ncase a\ncall f 1\nglobal x 0",
             "snapshot range 2\ncase a\ncall f 1\nfrobnicate",
+            "snapshot range 2\nsame s 4 a\ncase a\ncall f 1",      # same: one name only
+            "snapshot range 2\nsame s 0 a b\ncase a\ncall f 1",    # no length
+            "snapshot range 2\nsame s 4 a b\nsame s 4 c d\ncase a\ncall f 1",  # the token twice
+            "snapshot range 2\nsame s 4 a+x b\ncase a\ncall f 1",  # a bad offset
             "snapshot range 2\nbda 0x46C 1\ncase a\ncall f 1",     # bda outside a case
             "snapshot range 2\ncase a\nbda 0x46C\ncall f 1",       # no bytes
             "snapshot range 2\ncase a\nbda 0x3FF 1\ncall f 1",     # below the BIOS data area
@@ -337,6 +341,12 @@ class SpecTest(unittest.TestCase):
         self.assertEqual(c.steps, [("load", 0x46C, b"\x65\x06"), ("call", "f", []),
                                    ("load", 0x4FF, b"\xFF"), ("call", "f", [1])])
         self.assertEqual((F.BDA_LO, F.BDA_HI), (0x400, 0x500))
+
+    def test_same(self):
+        s = F.parse_spec(spec_text("snapshot range 2\nsame script 0xB52 o_name r_name+4\n"
+                                   "same t 8 o+0x10 r\ncase a\ncall f 1"), "s")
+        self.assertEqual(s.sames, [("script", 0xB52, ("o_name", 0), ("r_name", 4)),
+                                   ("t", 8, ("o", 0x10), ("r", 0))])
 
     def test_call_args(self):
         self.assertEqual(F.call_arg("buf2+0x10"), T.RAM_SIZE + 2 * T.BUF_STRIDE + 0x10)
@@ -519,6 +529,51 @@ class CompareTest(unittest.TestCase):
         mem = a.normalise({base + k: a.snap.ram[base + k] for k in range(4)})[0][(t, 0)]
         self.assertEqual(F.call_fields(ptr, rec(call={"eax": v}), spec, a)["call0.eax"], mem)
         self.assertTrue(mem.startswith("&fd2_"), mem)
+
+    def test_same_data_under_other_names(self):
+        """Data the original names piece by piece and src/ keeps in one file-scope static: a
+        pointer into it has no common token until the judge declares the two the same data."""
+        table = "data_fd2_chapter_cutscene_event_script_ptr_table_106"
+        src = (REPO / "src" / "table" / "chtab3.c").read_text(encoding="latin-1")
+        m = re.search(r"^static const uint8 (\w+)\[(\d+)\] = \{", src, re.M)
+        static, length = m.group(1), int(m.group(2))
+        plain = F.Spec(returns={"p": F.POINTER})
+        a, c = side("orig", plain), side("c", plain)
+        pa, pc = (x.snap.dword(x.snap.lin(table) + 4 * 10) for x in (a, c))     # event 10
+        first = a.snap.token(a.snap.dword(a.snap.lin(table)))
+        self.assertTrue(first.startswith("&data_fd2_") and first.endswith("+0"), first)
+        oname = first[1:-2]
+        off = pa - a.snap.lin(oname)
+        self.assertGreater(off, 0)
+        # undeclared: the original's piece against an address no global names
+        case = F.Case("x", "p", {}, [("call", "p", [10])])
+        r = F.compare_case(case, plain, a, c, rec(call={"eax": pa}), rec(call={"eax": pc}))
+        self.assertEqual([d[0] for d in r["diffs"]], ["call0.eax"])
+        self.assertTrue(r["diffs"][0][2].startswith("lin:"), r["diffs"])
+        # declared: both are the same offset of the same data
+        spec = F.Spec(returns={"p": F.POINTER}, sames=[("script", length, (oname, 0), (static, 0))],
+                      pointers={(table, 4 * 10)})
+        a, c = side("orig", spec), side("c", spec)
+        F.check_sames(spec, {"orig": a, "c": c})
+        self.assertEqual((a.token(pa), c.token(pc)), ("&same:script+%x" % off,) * 2)
+        self.assertEqual(a.token(pa + 1), "&same:script+%x" % (off + 1))
+        self.assertTrue(F.compare_case(case, spec, a, c, rec(call={"eax": pa}), rec(call={"eax": pc}))["same"])
+        # another offset on one side is another token; so is the same shift in the declaration
+        self.assertFalse(F.compare_case(case, spec, a, c, rec(call={"eax": pa}), rec(call={"eax": pc + 1}))["same"])
+        # the pointer field in memory gets the same token on both sides
+        for x in (a, c):
+            base = x.snap.lin(table) + 4 * 10
+            mem = x.normalise({base + k: x.snap.ram[base + k] for k in range(4)})[0]
+            self.assertEqual(mem[(table, 40)], "&same:script+%x" % off)
+        # outside the declared bytes nothing changes
+        self.assertEqual(a.token(a.snap.lin(oname) + length), a.snap.token(a.snap.lin(oname) + length))
+        # the declaration is checked: the bytes must be the same on every side
+        shifted = F.Spec(sames=[("script", length - 1, (oname, 1), (static, 0))])
+        with self.assertRaises(ValueError):
+            F.check_sames(shifted, {"orig": side("orig", shifted), "c": side("c", shifted)})
+        missing = F.Spec(sames=[("script", 4, (oname, 0), ("no_such_name_anywhere", 0))])
+        with self.assertRaises(ValueError):
+            F.check_sames(missing, {"orig": side("orig", missing), "c": side("c", missing)})
 
     def test_registers_the_prototype_lets_the_function_change(self):
         """A register in the prototype's `modify` list is not compared on the C side; it still is

@@ -3,7 +3,8 @@
 placed in the same buffers on the original FD2.EXE and on a rebuild, the function is called once
 per case, and everything observable is compared case by case -- the status, EAX, the callee-saved
 registers, the ESP change, the buffers' contents, the other bytes written and the named globals.
-A returned pointer and a judged pointer field are compared as layout-independent tokens.
+A returned pointer and a judged pointer field are compared as layout-independent tokens; data the
+original and src/ name differently gets one token from the judge (`same`), checked byte by byte.
 Built for the portable C versions of the hand-assembly functions (ADR 0001), whose instruction
 counts are not meant to match: the instruction count is printed, never compared.
 
@@ -103,6 +104,9 @@ class Spec:
     returns: dict = field(default_factory=dict)  # fn -> bits (0 = void) or POINTER
     globals: list = field(default_factory=list)  # (name, length)
     pointers: set = field(default_factory=set)   # (name, offset) of 32-bit pointer fields
+    # (token, length, (original's name, offset), (builds' name, offset)): the same data under
+    # other names on the two kinds of side
+    sames: list = field(default_factory=list)
     cases: list = field(default_factory=list)    # CaseSpec
     maxsteps: int = 20_000_000
 
@@ -174,6 +178,14 @@ def parse_spec(md: str, where: str) -> Spec:
                 cnt = int(f[2], 0) if len(f) == 3 else 1
                 for i in range(cnt):
                     spec.pointers.add((mm.group(1), int(mm.group(2), 0) + 4 * i))
+            elif key == "same":
+                ends = [re.match(r"^(%s)(?:\+(%s))?$" % (NAME, NUM), x) for x in f[3:]]
+                if len(f) != 5 or not re.match(r"^%s$" % NAME, f[1]) or not all(ends) \
+                        or not re.match(r"^%s$" % NUM, f[2]) or int(f[2], 0) <= 0 \
+                        or any(x[0] == f[1] for x in spec.sames):
+                    raise ValueError("same TOKEN LENGTH ORIGINAL[+OFFSET] BUILD[+OFFSET], once per token")
+                spec.sames.append((f[1], int(f[2], 0)) + tuple(
+                    (m.group(1), int(m.group(2) or "0", 0)) for m in ends))
             elif key == "case":
                 if len(f) != 2 or not re.match(r"^[\w.-]+$", f[1]) or any(c.name == f[1] for c in spec.cases):
                     raise ValueError("case NAME (letters, digits, _ . -; unique)")
@@ -399,6 +411,34 @@ class Side:
 
     def __init__(self, name: str, snap: T.Snap, statics: list, spec: Spec):
         self.name, self.snap, self.statics, self.spec = name, snap, statics, spec
+        self._sames = None
+
+    def named(self, name: str) -> int:
+        """The linear address of a global of this side or, on a build, of the one file-scope
+        static of that name in its map."""
+        try:
+            return self.snap.lin(name)
+        except KeyError:
+            at = sorted({a for a, _, n in self.statics if n == name})
+            if len(at) != 1:
+                raise ValueError("%s: %r is no global and %s" % (
+                    self.name, name, "no static" if not at else "%d statics" % len(at))) from None
+            return self.snap.layout.to_linear(at[0])
+
+    def sames(self) -> list:
+        """[(token, linear start, length)] of the spec's `same` data on this side."""
+        if self._sames is None:
+            k = 2 if self.name == "orig" else 3
+            self._sames = [(x[0], self.named(x[k][0]) + x[k][1], x[1]) for x in self.spec.sames]
+        return self._sames
+
+    def token(self, v: int) -> str:
+        """A pointer value as a layout-independent token: into the judge's `same` data, the
+        data's token and the offset in it; else the snapshot's own (name and offset)."""
+        for tok, lo, ln in self.sames():
+            if lo <= v < lo + ln:
+                return "&same:%s+%x" % (tok, v - lo)
+        return self.snap.token(v)
 
     def classify(self, lin: int) -> tuple:
         """(class, name, offset); class game | other | unnamed."""
@@ -435,7 +475,7 @@ class Side:
                 v = int("".join(named[k] for k in reversed(ks)), 16)
                 for k in ks:
                     del named[k]
-                named[(n, o)] = self.snap.token(v)
+                named[(n, o)] = self.token(v)
         return named, other, unnamed
 
     def initial(self, key: tuple):
@@ -450,7 +490,7 @@ class Side:
         if st is None or self.snap.syms.name(st[1]) != (name, off):
             return None
         if key in self.spec.pointers:
-            return self.snap.token(self.snap.dword(lin))
+            return self.token(self.snap.dword(lin))
         return "%02X" % self.snap.ram[lin]
 
 
@@ -545,6 +585,26 @@ def read_output(path: Path) -> dict:
     return out
 
 
+def check_sames(spec: Spec, sides: dict) -> None:
+    """The judge's `same` declarations hold: on every side the bytes are inside the snapshot and
+    equal the original's. Raises ValueError otherwise."""
+    base = sides["orig"]
+    for (tok, lo, ln), decl in zip(base.sames(), spec.sames):
+        want = base.snap.ram[lo:lo + ln]
+        if len(want) != ln:
+            raise ValueError("same %s: [0x%X,+0x%X) runs past the original's RAM" % (tok, lo, ln))
+        for n, s in sides.items():
+            if n == "orig":
+                continue
+            at = dict((t, a) for t, a, _ in s.sames())[tok]
+            got = s.snap.ram[at:at + ln]
+            if got != want:
+                d = next((i for i, (x, y) in enumerate(zip(want, got)) if x != y), min(len(want), len(got)))
+                raise ValueError("same %s: %s+%x on orig and %s+%x on %s are not the same data "
+                                 "(first difference at +0x%X)" % (tok, decl[2][0], decl[2][1],
+                                                                  decl[3][0], decl[3][1], n, d))
+
+
 # --- compare ---------------------------------------------------------------------------------
 
 def call_fields(case: Case, rec: dict, spec: Spec, side: Side) -> dict:
@@ -558,7 +618,7 @@ def call_fields(case: Case, rec: dict, spec: Spec, side: Side) -> dict:
         fields[p + "status"] = c["status"]
         bits = spec.returns.get(calls[i][1], 32)
         if bits == POINTER:
-            fields[p + "eax"] = side.snap.token(c["eax"])
+            fields[p + "eax"] = side.token(c["eax"])
         elif bits:
             fields[p + "eax"] = "%x" % (c["eax"] & ((1 << bits) - 1))
         for r, v, v0 in zip(SAVED, c["saved"], SAVED_IN):
@@ -678,6 +738,7 @@ def run(spec: Spec, side_names: list, out_dir: Path, snap_dir: Path = SNAP,
     syms = T.side_symbols(stored, out_dir)
     sides = {n: Side(n, T.Snap(n, state, ch, stored[n][0], syms[n], snap_dir),
                      map_statics(stored[n][1], stored[n][0]), spec) for n in side_names}
+    check_sames(spec, sides)
     cases = build_cases(spec, sides["orig"].snap, out_dir, both)
     if not cases:
         raise RuntimeError("no cases")
