@@ -1,0 +1,11 @@
+# fd2_restore_screen_block_from_buffer
+
+判斷者：agent
+
+| asm | src | 判斷 | 理由 |
+| --- | --- | --- | --- |
+| 0004e92c-0004e930 | src/gfx/blitspr.c:2158-2161（組語版）、2144-2149（可攜 C 版） | 行為相同 | 沒有 `__CHK`。`PUSH EBP`／`MOV EBP,ESP`／`PUSHAD` 後從 [EBP+8] 讀第 1 個 cdecl 堆疊參數 saved_block 到 ESI（32 位元）；唯一的呼叫者 fd2_cleanup_dialog_sprite_buffer 以 `ADD ESP,0xC` 清除三個參數。組語版四條指令逐條相同（外層函式在 `#pragma off (check_stack)` 之下沒有自己的序言，所以本體的 `push ebp` 之後 [EBP+8] 就是第 1 個參數）。C 版 `header` 是同一個位址轉成 `saved_screen_block_header *`。saved_block 保持 uint32（資料物件紀錄 rest_gfx_blitspr、param_malloc 交來「可改成 `saved_screen_block_header *`」）：同檔的手寫組語 blit 參數與 save 函式的 out_buf 都是 uint32 線性位址，維持一致 |
+| 0004e933-0004e93d | src/gfx/blitspr.c:2162-2165（組語版）、2150-2151（可攜 C 版） | 行為相同 | 兩個 `LODSW` 依序讀 `saved_screen_block_header.width`（+0）與 `.height`（+2），各以 16 位元 `MOV [0x627B4],AX`、`MOV [0x627B6],AX` 寫進 `data_fd2_graphics_rle_blit_cur_width`、`data_fd2_graphics_rle_blit_remaining_rows`（兩個 uint16 全域，寬度由全域的型別決定，不必寫 `word ptr`）；ESI 前進到 +4。組語版 `lodsw`、`mov data_fd2_graphics_rle_blit_cur_width,ax`、`lodsw`、`mov data_fd2_graphics_rle_blit_remaining_rows,ax` 逐條相同，fixup 指向兩個同名全域。C 版兩個 uint16 欄位指定給兩個 uint16 全域，順序相同 |
+| 0004e943-0004e949 | src/gfx/blitspr.c:2166-2169（組語版）、2152-2153（可攜 C 版） | 行為相同 | `MOV EDI,[EBP+0xC]` 讀第 2 個參數 dst，`LODSD` 讀 `saved_screen_block_header.offset`（+4，32 位元）並讓 ESI 停在 +8（第一個保存的像素），`ADD EDI,EAX` 是 32 位元加法（模 2^32）；`MOV EBP,[EBP+0x10]` 以第 3 個參數 stride 覆蓋框架指標，之後不再以 EBP 定址。組語版四條逐條相同。C 版以 `dst + header->offset`（uint32 加法）、`saved_block + sizeof(saved_screen_block_header)`（+8）與 `stride` 當三個參數 |
+| 0004e94c-0004e94c | src/gfx/blitspr.c:2170（組語版）、2152-2153（可攜 C 版） | 行為相同 | `CALL fd2_restore_block_loop`（0x4E954），不推參數：保存的像素在 ESI、目的在 EDI、列距在 EBP，寬高經剛寫入的兩個全域傳遞。組語版 `call fd2_restore_block_loop` 的 fixup 指向同名函式（組語逐條比對以符號比對呼叫目標）；C 版以三個參數 `(dst, src, stride)` 呼叫可攜 C 版的複製迴圈 |
+| 0004e951-0004e953 | src/gfx/blitspr.c:2171-2173、2176-2180（組語版）、2154（可攜 C 版） | 行為相同 | `POPAD` 還原全部通用暫存器（EBP 回到框架指標，EAX 也還原，所以沒有回傳值；callee 改寫的 ECX、EDX、ESI、EDI 也都還原）、`POP EBP` 還原呼叫者的 EBP、`RET` 不清除參數（cdecl）。組語版 `popad`、`pop ebp` 相同，`RET` 由編譯器在外層函式本體之後產生；aux 宣告 `modify []`，外層不保存任何暫存器（組語逐條比對 16 條全部相同）。gfx.h 的 `modify [eax ebx ecx edx]` 讓 C 呼叫者不把值留在 EBX 跨越呼叫，與原版的呼叫者相同（`tools/compiler_id/data/asm_decl.tsv`）。C 版 void 函式返回 |

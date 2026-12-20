@@ -8,7 +8,7 @@
 - EBP（暫存器傳入）：目的每列的列距（byte），每列結束時加到 EDI；唯一呼叫者以自己的第 3 個堆疊參數設定。依據：0004e949, 0004e968
 
 ## 手寫組語函式
-- 是：沒有 __CHK 堆疊探測開頭，參數以 ESI、EDI、EBP 暫存器傳入而不是 Watcom 暫存器呼叫慣例的 EAX、EDX、EBX、ECX，把 EBP 當資料暫存器，以 16 位元 DX 當列計數並用 REP MOVSB 搬移，不保存被改動的 ECX、EDX、ESI（由呼叫者以 PUSHAD／POPAD 保護）。依據：0004e954, 0004e956, 0004e965, 0004e968, 0004e96a, 0004e96e, 0004e92f, 0004e951
+- 是：沒有 __CHK 堆疊探測開頭，參數以 ESI、EDI、EBP 暫存器傳入而不是 Watcom 暫存器呼叫慣例的 EAX、EDX、EBX、ECX，把 EBP 當資料暫存器，以 16 位元 DX 當列計數並用 REP MOVSB 搬移，不保存被改動的 ECX、EDX、ESI、EDI（EDI 每列 POP 回列起點後再 ADD EDI,EBP，離開時是最後一列之後的列起點；由呼叫者以 PUSHAD／POPAD 保護）。依據：0004e954, 0004e956, 0004e965, 0004e967, 0004e968, 0004e96a, 0004e96e, 0004e92f, 0004e951
 
 ## 時序敏感
 - 是：本體是逐列以 REP MOVSB 複製寬度×高度 byte 像素的迴圈，搬移量隨區塊大小增加；經 fd2_restore_screen_block_from_buffer 與 fd2_cleanup_dialog_sprite_buffer，在對話框開啟動畫的每個畫格（畫格間以 delay 延遲 10 ms）還原精靈下的背景，改寫成不同的指令序列會改變動畫所需時間。依據：0004e95d-0004e96c, 0004e94c, 00016671, 0001668e

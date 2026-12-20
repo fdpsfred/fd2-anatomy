@@ -1240,52 +1240,97 @@ void fd2_rle_blit_with_palette_remap(uint16 *rle_stream, int32 dst_x,
 /* ----------------------------------------------------------------
  * fd2_restore_block_loop @ 0x4E954 (1 caller)
  *
- * Inner copy loop for screen-block restore: copies a width x height
- * pixel block from a contiguous source buffer to the destination,
- * advancing the destination by stride per row. The source pointer runs
- * continuously across all rows (the saved block is stored as
- * width*height contiguous bytes), while the destination resets to the
- * row start and then steps by stride:
+ * The copy loop of the screen-block restore; its only caller is
+ * fd2_restore_screen_block_from_buffer (CALL at 0x4E94C), whose header
+ * describes the pair. Copies height rows of width pixel bytes from the
+ * saved pixels (packed row after row, read straight through) to the
+ * destination, which restarts each row at its row start (PUSH EDI /
+ * POP EDI at 0x4E964, 0x4E967) and then advances by stride (ADD EDI,EBP
+ * at 0x4E968). The width is read from data_fd2_graphics_rle_blit_cur_width
+ * at the top of every row (MOV CX at 0x4E95D, the target of the row
+ * jump); the height is read once from
+ * data_fd2_graphics_rle_blit_remaining_rows into the row counter
+ * (0x4E956). The caller has just stored both globals.
  *
- *   row_remain = data_fd2_graphics_rle_blit_remaining_rows   // 0x627B6 (height)
- *   do:
- *       col_remain = data_fd2_graphics_rle_blit_cur_width     // 0x627B4 (width)
- *       copy col_remain bytes  src -> dst   (src and dst both advance)
- *       dst = row_start + stride                              // next row
- *       row_remain--
- *   while (row_remain != 0)
+ * The row loop tests at the bottom with the 16-bit DEC DX at 0x4E96A, so
+ * a height of 0 copies 65536 rows. Each row is one REP MOVSB (0x4E965)
+ * with the count in ECX, whose high half is zeroed once at 0x4E954 and
+ * stays zero (REP MOVSB ends with ECX = 0); the width is zero-extended
+ * and a width of 0 copies nothing.
  *
- * The width global is re-read at the top of every row (the binary loops
- * back to the MOV CX,[0x627B4] reload), so the per-row byte count tracks
- * the global if a caller were to change it mid-restore; the height global
- * is read once into the row counter. The inner span is a REP MOVSB, here
- * a per-row memmove of col_remain bytes.
+ * Hand-written assembly in the original (no __CHK stack probe and no
+ * stack frame): REP MOVSB per row, the 16-bit DX row counter and the
+ * arguments in ESI, EDI and EBP. WPP386 9.5a cannot produce that body
+ * from portable C, and the string repeat count is part of the drawing
+ * time. So the default build keeps the whole body as #pragma aux inline
+ * assembly that executes the original's instructions one for one, with
+ * no stack probe; the portable C version, compiled only with
+ * FD2_PORTABLE_C, is the readable form of the same body. The body leaves
+ * ECX, EDX, ESI and EDI changed without restoring them; the declaration
+ * in gfx.h (modify [eax ecx edx esi edi]) and the section (modify [ecx
+ * edx esi edi]) tell the compiler so. EAX, EBX and EBP are not changed.
+ * The only caller restores every register with POPAD at 0x4E951. There
+ * is no return value.
  *
- * In the binary the source/destination/stride arrive in registers
- * (ESI=src, EDI=dst, EBP=stride) seeded by the sole caller
- * fd2_restore_screen_block_from_buffer @ 0x4E92C after it reads the
- * saved-block header (width/height words) into the two globals; they are
- * exposed here as explicit parameters to keep the function portable.
+ * Its interface is registers only: ESI = the first saved pixel, EDI =
+ * the destination row start of row 0 and EBP = the destination stride
+ * on entry (set by the caller at 0x4E930-0x4E949); on return ESI points
+ * past the last saved pixel and EDI is the row start after the last row.
+ * In the default build the function reads ESI, EDI and EBP and ignores
+ * its stack arguments, and only the assembly version of
+ * fd2_restore_screen_block_from_buffer calls it. In the portable C
+ * version ESI is src, EDI is dst and EBP is stride.
  *
- * Args (register-carried in the binary; void return):
- *   dst    -- destination base linear address (row start of the block)
- *   src    -- source pixel data (contiguous width*height bytes)
- *   stride -- bytes to advance the destination per row
+ * Args (portable C version):
+ *   dst    -- linear address of the top-left destination pixel
+ *   src    -- linear address of the first saved pixel (width * height
+ *             bytes, packed row after row)
+ *   stride -- bytes from one destination row to the next
  * ---------------------------------------------------------------- */
+#ifdef FD2_PORTABLE_C
 void fd2_restore_block_loop(uint32 dst, uint32 src, uint32 stride)
 {
+    uint8 *src_pixel;
+    uint8 *dst_pixel;
     uint32 col_remain;
     uint16 row_remain;
 
+    src_pixel = (uint8 *)src;
     row_remain = data_fd2_graphics_rle_blit_remaining_rows;
     do {
-        col_remain = data_fd2_graphics_rle_blit_cur_width;
-        memmove((void *)dst, (void *)src, col_remain);
-        src += col_remain;
+        dst_pixel = (uint8 *)dst;
+        /* REP MOVSB: front to back, nothing when the count is 0. */
+        for (col_remain = data_fd2_graphics_rle_blit_cur_width; col_remain != 0;
+             col_remain--) {
+            *dst_pixel = *src_pixel;
+            src_pixel++;
+            dst_pixel++;
+        }
         dst += stride;
         row_remain--;
     } while (row_remain != 0);
 }
+#else
+extern void fd2_restore_block_loop_body(void);
+#pragma aux fd2_restore_block_loop_body = \
+    "xor ecx,ecx" \
+    "mov dx,data_fd2_graphics_rle_blit_remaining_rows" \
+    "R1: mov cx,data_fd2_graphics_rle_blit_cur_width" \
+    "push edi" \
+    "rep movsb" \
+    "pop edi" \
+    "add edi,ebp" \
+    "dec dx" \
+    "jnz R1" \
+    modify [ecx edx esi edi];
+
+#pragma off (check_stack)
+void fd2_restore_block_loop(uint32 dst, uint32 src, uint32 stride)
+{
+    fd2_restore_block_loop_body();
+}
+#pragma on (check_stack)
+#endif
 
 /* ----------------------------------------------------------------
  * fd2_save_block_loop @ 0x4E9A0 (1 caller)
@@ -2270,57 +2315,86 @@ void fd2_dialog_sprite_blit_mirrored(uint32 dst, uint32 sprite_hdr, uint32 strid
 /* ----------------------------------------------------------------
  * fd2_restore_screen_block_from_buffer @ 0x4E92C (1 caller)
  *
- * Outer setter for a screen-block restore: seeds the width/height
- * globals from a saved-block buffer header, resolves the destination
- * pointer, then hands off to the inner copy loop fd2_restore_block_loop
- * @ 0x4E954. The inverse of fd2_save_screen_block_to_buffer @ 0x4E96F,
- * which created the snapshot.
+ * Puts a block of pixels saved by fd2_save_screen_block_to_buffer back
+ * on the surface it was saved from. The only caller is
+ * fd2_cleanup_dialog_sprite_buffer, which then frees the block; the
+ * blocks are what a sprite or a dialog band covered before it was drawn.
  *
- * The saved-block buffer (built by the save companion) is laid out as:
- *   [+0] uint16 width
- *   [+2] uint16 height
- *   [+4] uint32 dst_offset   (the offset added to dst to reach the
- *                             top-left of the region being restored)
- *   [+8] width*height contiguous saved pixel bytes
+ * saved_block points at a saved_screen_block_header (width = bytes per
+ * row, height = rows, offset = position of the block's top-left pixel
+ * relative to the surface base) followed by width * height pixel bytes,
+ * packed row after row. This function stores the width and height in
+ * data_fd2_graphics_rle_blit_cur_width and
+ * data_fd2_graphics_rle_blit_remaining_rows (0x4E935, 0x4E93D) and calls
+ * the copy loop fd2_restore_block_loop (0x4E94C) with the first saved
+ * pixel in ESI, dst + offset in EDI and stride in EBP; the loop reads
+ * the width and height back from the globals. That loop has no other
+ * caller. The loops' behavior for a width or height of 0 is described
+ * in the loop's header.
  *
- *   data_fd2_graphics_rle_blit_cur_width      = *(uint16 *)saved_block
- *   data_fd2_graphics_rle_blit_remaining_rows = *(uint16 *)(saved_block + 2)
- *   restore_dst = dst + *(uint32 *)(saved_block + 4)
- *   src         = saved_block + 8        // start of the saved pixels
- *   fd2_restore_block_loop(restore_dst, src, stride)
+ * Hand-written assembly in the original (no __CHK stack probe): PUSHAD
+ * / POPAD around the whole body, LODSW / LODSW / LODSD for the header,
+ * the frame pointer EBP overwritten with the stride (0x4E949) and the
+ * copy loop called with its arguments in ESI, EDI and EBP instead of on
+ * the stack. WPP386 9.5a cannot produce that body from portable C, and
+ * the instruction count is part of the drawing time. So the default
+ * build keeps the whole body as #pragma aux inline assembly that
+ * executes the original's instructions one for one, with no stack probe;
+ * the portable C version, compiled only with FD2_PORTABLE_C, is the
+ * readable form of the same body. POPAD restores every register, EBP
+ * (the frame pointer) and EAX included, and POP EBP restores the
+ * caller's EBP, so there is no return value.
  *
- * In the binary the inner loop's src/dst/stride arrive in registers
- * (ESI=src walked to saved_block+8 by the two LODSW + one LODSD, EDI=the
- * resolved destination, EBP=stride); here they are passed explicitly to
- * fd2_restore_block_loop, which is exposed with the matching parameters.
+ * saved_block stays a uint32 linear address like the other blit
+ * arguments of this file and the out_buf argument of the save companion.
  *
- * Used to restore screen state after a transient overlay sprite finishes
- * (dialog box closes, cursor moves); the sole caller
- * fd2_cleanup_dialog_sprite_buffer restores then frees the buffer.
- *
- * The binary wraps the whole body in PUSHAD/POPAD and ends with a plain
- * RET (cdecl, caller does ADD ESP,0xC): EAX is left at its entry value,
- * so the decompiler's "return in_EAX" is a pass-through artifact; the
- * sole caller discards it, so this is a void function.
- *
- * Args (cdecl, 3x uint32 on stack; void return):
- *   saved_block -- saved-block buffer header (width word 0, height word 2,
- *                  dst_offset dword 4, then width*height saved pixels)
- *   dst         -- destination base linear address
- *   stride      -- bytes to advance dst per row
+ * Args (cdecl):
+ *   saved_block -- linear address of the saved_screen_block_header; the
+ *                  saved pixels follow it
+ *   dst         -- linear address of the surface base the block was
+ *                  saved from (the header's offset is added to it)
+ *   stride      -- bytes from one destination row to the next
  * ---------------------------------------------------------------- */
+#ifdef FD2_PORTABLE_C
 void fd2_restore_screen_block_from_buffer(uint32 saved_block, uint32 dst,
                                           uint32 stride)
 {
-    uint32 restore_dst;
-    uint32 src;
+    saved_screen_block_header *header;
 
-    data_fd2_graphics_rle_blit_cur_width = ((saved_screen_block_header *)saved_block)->width;
-    data_fd2_graphics_rle_blit_remaining_rows = ((saved_screen_block_header *)saved_block)->height;
-    restore_dst = dst + ((saved_screen_block_header *)saved_block)->offset;
-    src = saved_block + sizeof(saved_screen_block_header);
-    fd2_restore_block_loop(restore_dst, src, stride);
+    header = (saved_screen_block_header *)saved_block;
+    data_fd2_graphics_rle_blit_cur_width = header->width;
+    data_fd2_graphics_rle_blit_remaining_rows = header->height;
+    fd2_restore_block_loop(dst + header->offset,
+                           saved_block + sizeof(saved_screen_block_header), stride);
 }
+#else
+extern void fd2_restore_screen_block_from_buffer_body(void);
+#pragma aux fd2_restore_screen_block_from_buffer_body = \
+    "push ebp" \
+    "mov ebp,esp" \
+    "pushad" \
+    "mov esi,[ebp+8]" \
+    "lodsw" \
+    "mov data_fd2_graphics_rle_blit_cur_width,ax" \
+    "lodsw" \
+    "mov data_fd2_graphics_rle_blit_remaining_rows,ax" \
+    "mov edi,[ebp+0ch]" \
+    "lodsd" \
+    "add edi,eax" \
+    "mov ebp,[ebp+10h]" \
+    "call fd2_restore_block_loop" \
+    "popad" \
+    "pop ebp" \
+    modify [];
+
+#pragma off (check_stack)
+void fd2_restore_screen_block_from_buffer(uint32 saved_block, uint32 dst,
+                                          uint32 stride)
+{
+    fd2_restore_screen_block_from_buffer_body();
+}
+#pragma on (check_stack)
+#endif
 
 /* ----------------------------------------------------------------
  * fd2_save_screen_block_to_buffer @ 0x4E96F (3 callers)

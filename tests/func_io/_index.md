@@ -42,6 +42,7 @@
 | `read_bios_midnight_tick.md` | CH01 顯示移動範圍快照，以 `bda` 依序寫入快照的 tick、低 16 位元 0xFFFF、進位到高 16 位元、歸零前最後一個值，各呼叫一次（快照的值連呼兩次） | `fd2_read_bios_midnight_tick` |
 | `clear_keyboard_buffer.md` | CH01 待命快照中 BIOS 資料區的 head、tail，一個案例連續呼叫 2 次 | `fd2_clear_keyboard_buffer` |
 | `clear_keyboard_buffer.md` | BIOS 資料區的 head、tail 以 `bda` 給三組真實值（有待讀按鍵、tail 已繞回、空），各連續呼叫 2 次 | `fd2_clear_keyboard_buffer` |
+| `screen_block_restore.md` | CH02 待命快照的戰場畫面，以 `fd2_save_screen_block_to_buffer` 存下遊戲的三種區塊尺寸後還原到另一塊快照畫面上，另一個檔頭位移與列距都不同的案例，共 4 個 | `fd2_restore_screen_block_from_buffer`，以及它呼叫的 `fd2_restore_block_loop` |
 
 ## 規格的寫法
 
