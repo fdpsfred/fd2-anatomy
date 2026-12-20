@@ -39,7 +39,7 @@
 - `fd2_composite_battle_tile_map` 的 0x11FCF、0x1208A、0x120F1 以 IMUL 把 `data_fd2_battle_compose_parallax_scroll_y_rows` 乘 0x1C8：這三處不用函式自己的列距參數而寫死工作區的列距，值的意義仍是工作區列距，寫 WORK_AREA_PITCH。
 - 0x1C350 以 0x1C8 當 `fd2_tile_blit_24x24_solid_color` 的第 3 個引數：callee 把它當列距（0x4DDE6 減 0x18），它的低 byte 0xC8 同時是填色值。引數的來源是工作區列距，寫 WORK_AREA_PITCH；填色值只是這個數的低 byte，不另具名。
 - `fd2_scroll_text_screen_up_by_lines` 0x24D67 `MOV EBX,0xC0`：0xC0 減待捲動列數 N 得底部 N 列的第一列（0x24D6C），是 [0x53AFF] 背景緩衝區的總列數；這個緩衝區每列 0x138 byte（0x24D6E、0x24D98），就是視窗的尺寸，寫 BATTLE_VIEW_HEIGHT。
-- `fd2_scroll_buffer_block_with_wrap`（0x4E816-0x4E856）與 `fd2_blit_buffer_with_per_row_offset`（0x4EBA4-0x4EBD2）處理 320 寬緩衝區中的視窗範圍：起點加 0x504（第 4 列第 4 欄）、0xC0 列、每列 0x138 byte（或 0x4E 個 dword）、每列結束後目的指標再加 8 補到列距 0x140。0x504 取名 BATTLE_VIEW_SCREEN_OFFSET，8 寫成 `SCREEN_PITCH - BATTLE_VIEW_WIDTH`，0x4E 寫成 `BATTLE_VIEW_WIDTH / 4`。
+- `fd2_blit_battle_view_mosaic`（0x4E816-0x4E856）與 `fd2_blit_buffer_with_per_row_offset`（0x4EBA4-0x4EBD2）處理 320 寬緩衝區中的視窗範圍：起點加 0x504（第 4 列第 4 欄）、0xC0 列、每列 0x138 byte（或 0x4E 個 dword）、每列結束後目的指標再加 8 補到列距 0x140。0x504 取名 BATTLE_VIEW_SCREEN_OFFSET，8 寫成 `SCREEN_PITCH - BATTLE_VIEW_WIDTH`，0x4E 寫成 `BATTLE_VIEW_WIDTH / 4`。
 - [0x53AFF] 的背景緩衝區只有在章節索引 0x17 時是視窗尺寸：`fd2_load_chapter_background_layers` 0x107D4 `CMP dword ptr [0x53C03],0x17` 成立時以 0x107DD `PUSH 0xEA00`（= 0x138 × 0xC0）配置、存進 [0x53AFF]（0x107EA），再以列距 0x138 解壓背景（0x1080B-0x10810）；`fd2_composite_battle_tile_map` 也只在 0x12096 `CMP dword ptr [0x53C03],0x17` 成立的分支以 0x138 當來源列距（0x120D0-0x120D5），`fd2_scroll_text_screen_up_by_lines`（0x24D48-0x24D9D）的呼叫者是這個分支（0x120B1）、0x17 的載入路徑與 `fd2_chapter_24_end`。章節索引 0x11、0x15、0x16、0x1B 時同一個全域指向別種尺寸的緩衝區：載入時寬是 EDI（0x10701、0x10718 `MOV EDI,0x198` 是 0x15、0x16；0x11、0x1B 沿用進入分支前的值，src/ 是 0x1CE），大小是寬 × 高（0x10736-0x10744），合成時 0x12018 `MOV EBX,0x1CE`（0x11、0x1B）或 0x1201F `MOV EBX,0x198`（0x15、0x16）經 0x1202E `PUSH EBX` 成為 `fd2_blit_rectangle` 的來源列距，來源是 0x1203A 的 [0x53AFF]。所以 BATTLE_VIEW_PITCH 只用在章節索引 0x17 的三個函式路徑，0x1CE 與 0x198 不屬於本單位。
 - src/ 把 0x8088 與相鄰的位移合寫成一個字面值的地方（0x75d8 = 0x8088 − 0xAB0、0x8250 = 0x8088 + 0x1C8、0x808b = 0x8088 + 3），asm 中 0x8088 是獨立的立即數（例如 0x1C3D3 `ADD` 0x8088 與 0x1C403 的 0xAB0、0x224C1 與 0x224E9、0x1E692 與 0x1E69B）。套用時改寫成加括號的常數運算式，編譯器先摺成同一個常數，FD2.EXE 不變。
 
@@ -63,7 +63,7 @@
 
 followups.tsv 沒有分派給本單位的事項。其他紀錄「交出的事項」中交給本單位的：
 
-1. base_screen_dimensions：`fd2_scroll_buffer_block_with_wrap` 0x4E849 與 `fd2_blit_buffer_with_per_row_offset` 0x4EBCD 的 8 是 SCREEN_PITCH 減視窗寬 0x138。結論：確認。0x4E835 `MOV CX,0x138` 的內層迴圈每列寫 0x138 byte 後，0x4E849 `ADD EDI,8`；0x4EBB4 `MOV ECX,0x4E`、0x4EBB9 `REP MOVSD` 每列複製 0x138 byte 後，0x4EBCD `ADD EDI,8`，來源列則以 0x4EBBC `ADD ESI,0x140` 前進。兩筆（I:0004e849:1、I:0004ebcd:1）由本單位認領，寫成 `SCREEN_PITCH - BATTLE_VIEW_WIDTH`；0x4EBB4 的 0x4E（I:0004ebb4:1）一併認領，寫成 `BATTLE_VIEW_WIDTH / 4`。
+1. base_screen_dimensions：`fd2_blit_battle_view_mosaic` 0x4E849 與 `fd2_blit_buffer_with_per_row_offset` 0x4EBCD 的 8 是 SCREEN_PITCH 減視窗寬 0x138。結論：確認。0x4E835 `MOV CX,0x138` 的內層迴圈每列寫 0x138 byte 後，0x4E849 `ADD EDI,8`；0x4EBB4 `MOV ECX,0x4E`、0x4EBB9 `REP MOVSD` 每列複製 0x138 byte 後，0x4EBCD `ADD EDI,8`，來源列則以 0x4EBBC `ADD ESI,0x140` 前進。兩筆（I:0004e849:1、I:0004ebcd:1）由本單位認領，寫成 `SCREEN_PITCH - BATTLE_VIEW_WIDTH`；0x4EBB4 的 0x4E（I:0004ebb4:1）一併認領，寫成 `BATTLE_VIEW_WIDTH / 4`。
 2. base_screen_dimensions：0x1F5EA、0x4E816、0x4E81C、0x216EC 的 0x504 是 320 寬緩衝區中第 4 列第 4 欄。結論：確認，是戰場視窗左上角在 320 寬緩衝區中的位移：0x4E816、0x4E81C 之後處理 0xC0 列 × 0x138 欄（0x4E830、0x4E835）；0x1F5EA 之後輸出 0xC0 列 × 0x138 欄（0x1F612、0x1F69D）；0x216EC 的位址是 `fd2_blit_rectangle` 的來源，同一個呼叫複製 0x138 × 0xC0（0x216D8、0x216DD）。取名 BATTLE_VIEW_SCREEN_OFFSET，四筆（D:0001f5ea:1、I:0004e816:1、I:0004e81c:1、I:000216ec:1）由本單位認領。同義的第五筆是 `fd2_open_party_status_overview_screen` 的 I:0001b273:1（原本是 rest_ui_menu_status 的候選）：0x1B1F7 `PUSH 0xFA00` 後 malloc 的回傳值放在 EBX（0x1B201），是 320 寬的畫面快照；0x1B273 `ADD EBX,0x504`、0x1B279 `PUSH EBX` 成為 0x1B27A `fd2_blit_rectangle` 的目的，同一個呼叫的目的列距是 0x1B26E `PUSH 0x140`、來源是 0x1B263-0x1B268 的工作區加 0x8088、來源列距 0x1B25E `PUSH 0x1c8`、每列 0x1B259 `PUSH 0x138`、列數 0x1B254 `PUSH 0xc0`。把視窗複製到 320 寬緩衝區的第 4 列第 4 欄，與上面四筆同義，一併由本單位認領。
 
 ## 重大翻案
@@ -179,7 +179,7 @@ enum battle_view_geometry {
    - `src/battle/btl_init.c` `fd2_convert_battle_tiles_to_24px`：第 476 行 `*(uint16 *)(bank + 0) = 0x18;`、第 477 行 `*(uint16 *)(bank + 2) = 0x18;`、第 486 行 `0x18);` 的 `0x18` → `TILE_SIZE`。
    - `src/dialog/dialog.c`：第 399、400 行（`fd2_play_dialog_open_animation`）、第 519、520 行（`fd2_close_dialog_panels_then_slide_out_to_cursor`）、第 703 行（`fd2_backup_dialog_area_to_buffer`）、第 780 行（`fd2_restore_dialog_area_from_buffer`）的 `* 0x18` → `* TILE_SIZE`。
    - `src/dialog/dialog.c` `fd2_scroll_text_screen_up_by_lines`：第 1146、1150、1155、1160 行的 `* 0x138` → `* BATTLE_VIEW_PITCH`；第 1148 行的 `0xC0` → `BATTLE_VIEW_HEIGHT`、`* 0x138` → `* BATTLE_VIEW_PITCH`；第 1153 行的 `i * 0x138` → `i * BATTLE_VIEW_PITCH`；第 1156 行 `src, 0x138);` 的 `0x138` → `BATTLE_VIEW_WIDTH`。第 1152 行的 `0xBF` 不動。
-   - `src/gfx/blitspr.c` `fd2_scroll_buffer_block_with_wrap`：第 696、697 行的 `0x504` → `BATTLE_VIEW_SCREEN_OFFSET`；第 699 行 `row_remain = 0xC0;` 的 `0xC0` → `BATTLE_VIEW_HEIGHT`；第 702 行 `col_remain = 0x138;` 的 `0x138` → `BATTLE_VIEW_WIDTH`；第 714 行 `dst_iter += 8;` → `dst_iter += SCREEN_PITCH - BATTLE_VIEW_WIDTH;`。
+   - `src/gfx/blitspr.c` `fd2_blit_battle_view_mosaic`：第 696、697 行的 `0x504` → `BATTLE_VIEW_SCREEN_OFFSET`；第 699 行 `row_remain = 0xC0;` 的 `0xC0` → `BATTLE_VIEW_HEIGHT`；第 702 行 `col_remain = 0x138;` 的 `0x138` → `BATTLE_VIEW_WIDTH`；第 714 行 `dst_iter += 8;` → `dst_iter += SCREEN_PITCH - BATTLE_VIEW_WIDTH;`。
    - `src/gfx/blitspr.c` `fd2_blit_buffer_with_per_row_offset`：第 1436 行 `row_remain = 0xC0;` 的 `0xC0` → `BATTLE_VIEW_HEIGHT`；第 1440 行 `col_remain = 0x4E` 的 `0x4E` → `BATTLE_VIEW_WIDTH / 4`；第 1450 行 `dst_buf += 2;` → `dst_buf += (SCREEN_PITCH - BATTLE_VIEW_WIDTH) / 4;`。
    - `src/gfx/blittile.c`：第 50 行（`fd2_blit_24x24_at_window_relative_pos`）、第 116 行（`fd2_blit_animated_tile_at_pos`）的 `* 0x18` → `* TILE_SIZE`。
    - `src/gfx/blittile.c` `fd2_blit_scaled_tile_map_view`：第 199 行的 `0x504` → `BATTLE_VIEW_SCREEN_OFFSET`；第 202 行 `(int)out_row < 0xC0` 的 `0xC0` → `(int)BATTLE_VIEW_HEIGHT`；第 203 行的 `* 0x18` → `* TILE_SIZE`；第 210 行 `(int)out_col < 0x138` 的 `0x138` → `(int)BATTLE_VIEW_WIDTH`。
@@ -250,8 +250,8 @@ enum battle_view_geometry {
 | local:fd2_blit_buffer_with_per_row_offset:row_remain | 0xc0 | 1 | BATTLE_VIEW_HEIGHT | 0004eba4, 0004ebd0 | BP 列計數的初值：處理一整個視窗高 |
 | local:fd2_blit_scaled_tile_map_view:out_col | 0x138 | 1 | BATTLE_VIEW_WIDTH | 0001f612, 0001f618 | 欄計數上限，CMP 後接有號 JGE |
 | local:fd2_blit_scaled_tile_map_view:out_row | 0xc0 | 1 | BATTLE_VIEW_HEIGHT | 0001f69d, 0001f6a5 | 列計數上限，CMP 後接有號 JGE |
-| local:fd2_scroll_buffer_block_with_wrap:col_remain | 0x138 | 1 | BATTLE_VIEW_WIDTH | 0004e835, 0004e846 | CX 欄計數的初值：每列處理一整個視窗寬 |
-| local:fd2_scroll_buffer_block_with_wrap:row_remain | 0xc0 | 1 | BATTLE_VIEW_HEIGHT | 0004e830, 0004e854 | AH 列計數的初值：處理一整個視窗高 |
+| local:fd2_blit_battle_view_mosaic:col_remain | 0x138 | 1 | BATTLE_VIEW_WIDTH | 0004e835, 0004e846 | CX 欄計數的初值：每列處理一整個視窗寬 |
+| local:fd2_blit_battle_view_mosaic:row_remain | 0xc0 | 1 | BATTLE_VIEW_HEIGHT | 0004e830, 0004e854 | AH 列計數的初值：處理一整個視窗高 |
 | local:fd2_tile_blit_24x24_dimmed_grayscale:UNNAMED | 0x18 | 1 | TILE_SIZE | 0004de6e | 列計數初值：圖塊高 |
 | local:fd2_tile_blit_24x24_remap:UNNAMED | 0x18 | 1 | TILE_SIZE | 0004dcdf | 列計數初值：圖塊高 |
 | local:fd2_tile_blit_24x24_solid_color:UNNAMED | 0x18 | 1 | TILE_SIZE | 0004ddf0 | 列計數初值：圖塊高 |

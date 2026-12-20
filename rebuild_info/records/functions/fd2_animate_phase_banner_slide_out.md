@@ -9,7 +9,7 @@
 - 否：入口是 `PUSH 0x2c` 加 `CALL __CHK` 的編譯器序言，接著保存 EBX/ESI/EDI/EBP，本體是以暫存器當迴圈計數的 cdecl 呼叫與 `ADD ESP` 清除，結尾依序 POP 後 RET，都是 Watcom 從 C 產生的寫法。依據：0001f30a, 0001f30f, 0001f314-0001f317, 0001f3d0, 0001f428-0001f42c
 
 ## 時序敏感
-- 否：本函式每畫格只執行固定的十幾條推參數與呼叫指令；逐像素的馬賽克在 fd2_scroll_buffer_block_with_wrap 內、整張畫面複製在 memmove 內（時序屬於 callee），每畫格的節奏由 fd2_wait_n_bios_ticks 等 1 個 BIOS tick 決定。依據：0001f346-0001f3d2, 0001f34e, 0001f3bc, 0001f3c6
+- 否：本函式每畫格只執行固定的十幾條推參數與呼叫指令；逐像素的馬賽克在 fd2_blit_battle_view_mosaic 內、整張畫面複製在 memmove 內（時序屬於 callee），每畫格的節奏由 fd2_wait_n_bios_ticks 等 1 個 BIOS tick 決定。依據：0001f346-0001f3d2, 0001f34e, 0001f3bc, 0001f3c6
 
 ## 計算類函式
 - 否：只以遞減的馬賽克邊長與色盤減量做畫面淡入、重繪戰場，再以畫格索引 ×0x19 算精靈位移，不計算遊戲數值。依據：0001f318, 0001f33c, 0001f3ce, 0001f3cf, 0001f416

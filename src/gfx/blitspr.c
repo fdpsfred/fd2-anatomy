@@ -652,7 +652,7 @@ void fd2_rle_blit_sprite(uint32 rle_stream, int32 dst_x, int32 dst_y,
 }
 
 /* ----------------------------------------------------------------
- * fd2_scroll_buffer_block_with_wrap @ 0x4E809 (2 callers)
+ * fd2_blit_battle_view_mosaic @ 0x4E809 (2 callers)
  *
  * Vertical-scroll block copy with a double (column + row) wrap. Copies
  * a 0xC0-row x 0x138-col window from src_buf into dst_buf, both starting
@@ -693,7 +693,7 @@ void fd2_rle_blit_sprite(uint32 rle_stream, int32 dst_x, int32 dst_y,
  *   dst_buf    -- destination buffer base
  *   src_buf    -- source buffer base (circular layout in both dims)
  * ---------------------------------------------------------------- */
-void fd2_scroll_buffer_block_with_wrap(uint32 wrap_param, void *dst_buf,
+void fd2_blit_battle_view_mosaic(uint32 wrap_param, void *dst_buf,
                                        void *src_buf)
 {
     uint8 *src_row;

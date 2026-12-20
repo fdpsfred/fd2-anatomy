@@ -4245,7 +4245,7 @@
     var HASH:31fa3382965:2 | /ushort | delta_x
     var register:00000001:3 | /byte[3] | high24
 0004e7f8 | 0x11 | __cdecl | ANALYSIS | 0x0 | - | - | undefined * __cdecl fd2_get_cutscene_event_script(int event_id)
-0004e809 | 0x52 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_scroll_buffer_block_with_wrap(uint wrap_param, void * dst_buf, void * src_buf)
+0004e809 | 0x52 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_battle_view_mosaic(uint wrap_param, void * dst_buf, void * src_buf)
     var AH:1 | /byte | row_remain
     var DH:1 | /byte | tmp_byte
     var DL:1 | /byte | col_wrap_iter

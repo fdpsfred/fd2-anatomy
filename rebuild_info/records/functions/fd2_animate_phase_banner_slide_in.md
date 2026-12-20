@@ -9,7 +9,7 @@
 - 否：入口是 `PUSH 0x2c` 加 `CALL __CHK` 的編譯器序言，接著 PUSH EBX/ESI/EDI/EBP 保存暫存器，本體是 cdecl 呼叫與 `ADD ESP` 清除、計數迴圈與 POP 後 RET 的一般結尾，都是 Watcom 從 C 產生的寫法。依據：0001f1cc, 0001f1d1, 0001f1d6-0001f1d9, 0001f305-0001f309
 
 ## 時序敏感
-- 否：本函式只驅動畫格：第一段 7 次呼叫 fd2_render_phase_banner_frame（每格在 callee 內等 1 個 BIOS tick），第二段 16 格各呼叫一次馬賽克、繪精靈、調色盤、推畫面後以 fd2_wait_n_bios_ticks 等 1 個 tick，每格節奏由計時器決定；逐像素的馬賽克迴圈在手寫組語 callee fd2_scroll_buffer_block_with_wrap 內，時序屬於 callee。依據：0001f208-0001f236, 0001f264-0001f2f1, 0001f26c, 0001f2e4
+- 否：本函式只驅動畫格：第一段 7 次呼叫 fd2_render_phase_banner_frame（每格在 callee 內等 1 個 BIOS tick），第二段 16 格各呼叫一次馬賽克、繪精靈、調色盤、推畫面後以 fd2_wait_n_bios_ticks 等 1 個 tick，每格節奏由計時器決定；逐像素的馬賽克迴圈在手寫組語 callee fd2_blit_battle_view_mosaic 內，時序屬於 callee。依據：0001f208-0001f236, 0001f264-0001f2f1, 0001f26c, 0001f2e4
 
 ## 計算類函式
 - 否：只做畫面備份、清除、合成與推到 VGA，迴圈計數只當水平位移（×0x19）、馬賽克方塊邊長與色盤減量，不計算遊戲數值。依據：0001f1df-0001f1f9, 0001f20c, 0001f239-0001f255, 0001f2bf-0001f2c7

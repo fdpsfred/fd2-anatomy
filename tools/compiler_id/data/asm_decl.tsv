@@ -36,7 +36,7 @@ fd2_get_item_effect_entry	23	0	18	22	2901	2723	2534	2366	modify [eax ebx ecx edx
 fd2_rle_blit_with_palette_remap	4	0	4	2	1123	1075	944	904	modify [eax ebx ecx edx]	direct	-
 fd2_rle_blit_sprite	37	0	30	20	3606	2919	3157	2407	modify [eax ebx ecx edx]	direct	-
 fd2_get_cutscene_event_script	1	0	0	1	276	276	247	247	modify [eax ebx ecx edx]	uniform	-
-fd2_scroll_buffer_block_with_wrap	2	0	2	2	88	18	88	12	modify [eax ebx ecx edx]	direct	-
+fd2_blit_battle_view_mosaic	2	0	2	2	88	18	88	12	modify [eax ebx ecx edx]	direct	-
 fd2_blit_sprite_with_decoded_pixels	9	0	9	8	989	897	895	663	modify [eax ebx ecx edx]	direct	-
 fd2_advance_rng_state	39	0	31	23	3892	3564	3499	3068	modify [eax ebx ecx edx]	direct	-
 fd2_dialog_sprite_blit_normal	36	0	24	20	1962	1796	1803	1605	modify [eax ebx ecx edx]	direct	-

@@ -10,7 +10,7 @@
 | 0001f21d-0001f236 | src/anim/anicombt.c:1152-1153 | 行為相同 | 推入 banner_sprite_id（`[ESP+0x14]`，前一個呼叫已 `ADD ESP,0x8` 回到同一深度）與 1 呼叫 fd2_render_phase_banner_frame，再推入 banner_sprite_id 與 0 呼叫一次，各自 `ADD ESP,0x8`。重建版逐條相同 |
 | 0001f239-0001f25a | src/anim/anicombt.c:1155-1156 | 行為相同 | 推入 0xFA00、ESI、`[0x53A49]`（`data_fd2_graphics_work_area_ptr` 的值）呼叫 memmove，把畫面複製寫到工作區開頭；推入 0xFA00、0、ESI 呼叫 memset（0x375C0）把 screen_buf 清成 0，兩者回傳值都不用、各 `ADD ESP,0xc`。重建版逐條相同，fixup 指向同名符號 |
 | 0001f25d-0001f25f | src/anim/anicombt.c:1158 | 行為相同 | `XOR EDI,EDI`（frame = 0），跳到 0x1F2EE 的測試；重建版相同 |
-| 0001f264-0001f271 | src/anim/anicombt.c:1159-1160 | 行為相同 | 推入 `[0x53A49]`（來源，每圈重新讀取）、ESI（目的）、EBP（block_size）呼叫 fd2_scroll_buffer_block_with_wrap（0x4E809，cdecl 三個參數），`ADD ESP,0xc`。重建版逐條相同 |
+| 0001f264-0001f271 | src/anim/anicombt.c:1159-1160 | 行為相同 | 推入 `[0x53A49]`（來源，每圈重新讀取）、ESI（目的）、EBP（block_size）呼叫 fd2_blit_battle_view_mosaic（0x4E809，cdecl 三個參數），`ADD ESP,0xc`。重建版逐條相同 |
 | 0001f274-0001f296 | src/anim/anicombt.c:1161-1163 | 行為相同 | 推入 banner_sprite_id（`[ESP+0x14]`）、0x56、0x59、0x140（`SCREEN_PITCH`）、ESI、`[0x53A81]`（`data_fd2_ui_anim_sprite_sheet_ptr` 的值），呼叫 fd2_alloc_and_blit_indexed_sprite_chunk（0x15F0E，cdecl 六個參數），`ADD ESP,0x18`；回傳的備份緩衝區直接推入呼叫 free（0x37416），`ADD ESP,0x4`。src/ 寫成 `free(fd2_alloc_and_blit_indexed_sprite_chunk(...))`，重建版逐條相同 |
 | 0001f299-0001f2bc | src/anim/anicombt.c:1164-1166 | 行為相同 | 推入 0x51（`UI_SPRITE_PHASE_BANNER_RIGHT`）、0x56、0xA9、0x140、ESI、`[0x53A81]` 呼叫 fd2_alloc_and_blit_indexed_sprite_chunk，回傳值直接交給 free；重建版逐條相同 |
 | 0001f2bf-0001f2cc | src/anim/anicombt.c:1167 | 行為相同 | 推入 EDI（frame，0～0xF）、0xFF（`VGA_DAC_LAST_INDEX`）、0x10（`PHASE_BANNER_FADE_FIRST_INDEX`）呼叫 fd2_set_vga_palette_range（0x11D40，cdecl 三個參數），色盤 0x10～0xFF 以基底色盤減去 frame 寫入，`ADD ESP,0xc`。重建版逐條相同 |

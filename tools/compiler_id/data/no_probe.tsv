@@ -77,7 +77,7 @@ fd2_get_item_effect_entry	asm	2 條換向指令都是 reg,r/m（0x4E56D 的 8B E
 fd2_rle_blit_with_palette_remap	asm	19 條換向指令都是 reg,r/m；LODSW、LODSB、REP STOSB、STOSB、LOOP、REP MOVSB 是編譯器沒有的形式。0x4E5BC 把框架指標 EBP 改成轉換表位址，0x4E5A9 以 MUL EDX 算列位移。
 fd2_rle_blit_sprite	asm	54 條換向指令都是 reg,r/m；LODSW、LODSB、REP STOSB、REP MOVSB、STOSB、LOOP 是編譯器沒有的形式。0x4E775 把框架指標的低 16 位元 BP 當本列剩餘寬度計數，三種模式各有一份展開的迴圈與自己的結尾。
 fd2_get_cutscene_event_script	asm	唯一的換向指令是 reg,r/m（0x4E7F9 的 8B EC）；以 SHL EAX,2 加 [EAX+表] 取值，編譯器對同樣的 C（micro/noprobe.c 的 entry_ptr）產生 [EAX*4+表]，以 -of 產生框架時 MOV EBP,ESP 也是 89 E5。
-fd2_scroll_buffer_block_with_wrap	asm	10 條換向指令都是 reg,r/m（0x4E80A 的 8B EC、0x4E822 的 33 ED、0x4E82B 的 66 8B E8 等）；PUSHAD／POPAD、STOSB、LOOP、16 位元的 MUL BX 是編譯器沒有的形式。0x4E822 起把框架指標 EBP 改作資料暫存器。
+fd2_blit_battle_view_mosaic	asm	10 條換向指令都是 reg,r/m（0x4E80A 的 8B EC、0x4E822 的 33 ED、0x4E82B 的 66 8B E8 等）；PUSHAD／POPAD、STOSB、LOOP、16 位元的 MUL BX 是編譯器沒有的形式。0x4E822 起把框架指標 EBP 改作資料暫存器。
 fd2_blit_sprite_with_decoded_pixels	asm	8 條換向指令都是 reg,r/m；PUSHAD／POPAD、LODSW、LOOP 是編譯器沒有的形式。0x4E86A 把框架指標的低 16 位元 BP 當每列像素數，以 AX／ESI 傳值呼叫 0x4E916。
 fd2_advance_rng_state	asm	唯一的換向指令是 reg,r/m（0x4E893 的 33 C0）；三條 ROL AX,1 與 16 位元的 ADD AX,0x9014 是編譯器沒有的形式（以移位寫成的旋轉，每一組選項都沒有編成 ROL，micro/noprobe.c 的 rng）。
 fd2_dialog_sprite_blit_normal	asm	7 條換向指令都是 reg,r/m；PUSHAD／POPAD、LODSW、STOSB、LOOP 是編譯器沒有的形式。0x4E8BE 把框架指標的低 16 位元 BP 當每列像素數，以 AX／ESI 傳值呼叫 0x4E916。

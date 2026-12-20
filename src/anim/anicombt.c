@@ -1120,7 +1120,7 @@ uint32 fd2_animate_combat_speech_bubbles(uint32 attacker_idx, uint32 defender_id
  *    screen_buf is cleared to palette index 0 to be reused as the frame
  *    being composed.
  * 4. Mosaic and fade, 16 frames (frame 0..15, block_size 1..16):
- *    - fd2_scroll_buffer_block_with_wrap writes the battle view of the
+ *    - fd2_blit_battle_view_mosaic writes the battle view of the
  *      work-area image into screen_buf as a mosaic: every block_size x
  *      block_size square repeats its top left pixel, so the first frame
  *      is an exact copy and each following one is coarser. The border
@@ -1161,7 +1161,7 @@ void fd2_animate_phase_banner_slide_in(uint32 banner_sprite_id)
     memset(screen_buf, 0, SCREEN_SIZE);
 
     for (frame = 0; frame < 0x10; frame++) {
-        fd2_scroll_buffer_block_with_wrap(block_size, screen_buf,
+        fd2_blit_battle_view_mosaic(block_size, screen_buf,
                                           (void *)data_fd2_graphics_work_area_ptr);
         free((void *)fd2_alloc_and_blit_indexed_sprite_chunk(
             data_fd2_ui_anim_sprite_sheet_ptr, (uint32)screen_buf, SCREEN_PITCH,
@@ -1189,7 +1189,7 @@ void fd2_animate_phase_banner_slide_in(uint32 banner_sprite_id)
  * UI_SPRITE_PHASE_BANNER_PLAYER).
  *
  * 1. Reveal (17 frames). A heap frame of SCREEN_SIZE bytes is cleared to
- *    palette index 0. Each frame fd2_scroll_buffer_block_with_wrap draws
+ *    palette index 0. Each frame fd2_blit_battle_view_mosaic draws
  *    the work area into it as a mosaic of mosaic_size x mosaic_size blocks
  *    (the work area still holds the screen fd2_animate_phase_banner_slide_in
  *    copied there, at SCREEN_PITCH), the left banner part and
@@ -1224,7 +1224,7 @@ void fd2_animate_phase_banner_slide_out(uint32 banner_sprite_id)
     memset(frame_buf, 0, SCREEN_SIZE);
 
     for (dim_amount = 0x10; dim_amount >= 0; dim_amount--) {
-        fd2_scroll_buffer_block_with_wrap(mosaic_size, frame_buf,
+        fd2_blit_battle_view_mosaic(mosaic_size, frame_buf,
                                           (void *)data_fd2_graphics_work_area_ptr);
         save_buf = fd2_alloc_and_blit_indexed_sprite_chunk(
             data_fd2_ui_anim_sprite_sheet_ptr, (uint32)frame_buf, SCREEN_PITCH,

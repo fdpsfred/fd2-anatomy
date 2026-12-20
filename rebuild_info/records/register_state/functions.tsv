@@ -50,7 +50,7 @@ fd2_get_item_effect_entry	-	0004e56f	agent	參數全部從堆疊讀（PUSH EBP�
 fd2_rle_blit_with_palette_remap	-	0004e589, 0004e59c-0004e5a5, 0004e5bc	agent	參數全部從堆疊讀（PUSH EBP／MOV EBP,ESP 之後的 [EBP+n]），入口不讀任何傳入的暫存器；沒有回傳值。呼叫者都不是手寫組語函式。
 fd2_rle_blit_sprite	-	0004e643, 0004e656-0004e65f, 0004e676	agent	參數全部從堆疊讀（PUSH EBP／MOV EBP,ESP 之後的 [EBP+n]），入口不讀任何傳入的暫存器；沒有回傳值。呼叫者都不是手寫組語函式。
 fd2_get_cutscene_event_script	-	0004e7fb	agent	參數全部從堆疊讀（PUSH EBP／MOV EBP,ESP 之後的 [EBP+n]），入口不讀任何傳入的暫存器；結果只以 EAX 傳回。呼叫者都不是手寫組語函式。
-fd2_scroll_buffer_block_with_wrap	-	0004e80c-0004e813, 0004e858	agent	參數全部從堆疊讀（PUSH EBP／MOV EBP,ESP 之後的 [EBP+n]），入口不讀任何傳入的暫存器；PUSHAD／POPAD 保存全部暫存器，沒有回傳值。呼叫者都不是手寫組語函式。
+fd2_blit_battle_view_mosaic	-	0004e80c-0004e813, 0004e858	agent	參數全部從堆疊讀（PUSH EBP／MOV EBP,ESP 之後的 [EBP+n]），入口不讀任何傳入的暫存器；PUSHAD／POPAD 保存全部暫存器，沒有回傳值。呼叫者都不是手寫組語函式。
 fd2_blit_sprite_with_decoded_pixels	dialog_pixel	0004e862, 0004e874-0004e887	agent	自己的參數從堆疊讀，呼叫者不是手寫組語函式。對 `fd2_decode_dialog_pixel_byte`：在 0004e862 把圖資料放進 ESI，列迴圈外的 0004e874 清 AX，之後每個像素呼叫一次（0004e87b）、取 AL（0004e880-0004e884），AH 的剩餘次數與 ESI 的游標留在暫存器中跨越每次呼叫與每一列。
 fd2_advance_rng_state	-	0004e893-0004e8ae	agent	沒有參數：先把 EAX 清零，狀態在全域 0x627b8；只以 EAX 傳回新值。呼叫者都不是手寫組語函式。
 fd2_dialog_sprite_blit_normal	dialog_pixel	0004e8b6, 0004e8c8-0004e8d5	agent	自己的參數從堆疊讀，呼叫者不是手寫組語函式。對 `fd2_decode_dialog_pixel_byte`：在 0004e8b6 把圖資料放進 ESI，0004e8c8 清 AX，之後每個像素呼叫一次（0004e8cf）、以 STOSB 寫出 AL（0004e8d4），AH 與 ESI 留在暫存器中跨越每次呼叫與每一列。

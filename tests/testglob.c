@@ -1267,7 +1267,7 @@ uint32 g_play_ani_last_skip = 0;
  * counting 0x11..1. */
 int g_scroll_buffer_calls = 0;
 uint32 g_scroll_buffer_last_wrap = 0;
-/* fd2_scroll_buffer_block_with_wrap @ 0x4e809: real in src/gfx/blitspr.c; spy removed (recorders retained for Phase 3). */
+/* fd2_blit_battle_view_mosaic @ 0x4e809: real in src/gfx/blitspr.c; spy removed (recorders retained for Phase 3). */
 /* fd2_process_battle_drop_entries: now emitted for real in
  * src/battle/btl_turn.c; its former noop stub here was removed. The
  * battle/btl_turn.c drop tests drive the real function (control-flow gates +

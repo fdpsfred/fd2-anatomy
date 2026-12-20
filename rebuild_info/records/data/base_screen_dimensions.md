@@ -30,7 +30,7 @@
 
 - `fd2_slide_panel_step_right_main` 那一組（3 筆）中有兩種角色：0x1AFD2 `CMP EAX,0x140`（面板右緣與畫面寬比較）與 0x1AFD9 `MOV EBP,0x140`（接著 0x1AFDE 減去目的欄，得到裁切後每列複製的 byte 數）是寬；0x1B008 `ADD EBX,0x140`（目的位移每列前進一列）是列距。組的決定寫 SCREEN_WIDTH，0x1B008 另列在個別決定寫 SCREEN_PITCH。
 - 間接呼叫的那一組（`param:?ind#3`，3 筆，都在 `fd2_play_spell_cast_sequence`）：經 0x523B9 的處理函式表呼叫法術演出階段處理函式，第 4 個引數在階段 0、3、6 傳 0x140（0x2AC11、0x2B0A5、0x2B152），在其他階段傳 0x280（0x2AC7A、0x2ACFF、0x2ADA5 等）。第 3 個引數是繪製目的：階段 0、3、6 傳工作區基底（0x2AC16、0x2B0AA、0x2B157 `PUSH ESI`），其他階段傳工作區基底加 0x4BA0（0x2AC4A 把 0x4BA0 存進 [ESP+0x128]，0x2AC5E `MOV EBX,[ESP+0x12C]`、0x2AC65 `ADD EBX,ESI`、0x2AC7F `PUSH EBX`；`src/anim/anispell.c` 第 667、675 行）。第 4 個引數是這個目的的列距，寫 SCREEN_PITCH。
-- `fd2_scroll_buffer_block_with_wrap` 的 0x4E824 `MOV AX,0x140` 接 0x4E828 `MUL BX`：n 列乘列距，得到來源列起點每次回繞要前進的 byte 數，寫 SCREEN_PITCH。
+- `fd2_blit_battle_view_mosaic` 的 0x4E824 `MOV AX,0x140` 接 0x4E828 `MUL BX`：n 列乘列距，得到每處理完 n 列時來源列起點要前進的 byte 數（馬賽克的一列方塊），寫 SCREEN_PITCH。
 - 0x23AB6 `CMP EAX,0x140` 不是畫面幾何：0x23AB2 以 MOVZX 讀第 0 個角色的 `runtime_char` +0x42（hp_max）後與 320 比較，0x23ABB JGE 走招募的分支。這是第 16 章結尾招募蜜蒂的條件，退回給 consts_ch16_rule。
 
 值等於 0xC8 但不是畫面高的立即數（`delay` 的 200 毫秒、0x2C0D6 與 0x2C4F9 的畫格數）在第 1 階段已歸為 plain_value，不是本單位的候選，不具名。
@@ -60,7 +60,7 @@
 - rest_anim_aniwalk、rest_anim_anicine、rest_anim_anispell：下列 9 筆 `LEA` 位移原本是這三個單位的候選，值本身就是畫面的寬或高，已由本單位認領（個別決定），這三個單位不必再處理：D:0001b102:1、D:0001b19e:1（0x1B102、0x1B19E，SCREEN_HEIGHT）；D:000292bc:1、D:00029309:1（0x292BC、0x29309）；D:00029d92:1、D:00029e59:1、D:0002ab5f:1、D:0002abb7:1、D:0002b29f:1（0x29D92、0x29E59、0x2AB5F、0x2ABB7、0x2B29F，SCREEN_WIDTH）。
 - base_screen_buffer：畫面的 byte 數 0xFA00 等於 SCREEN_WIDTH × SCREEN_HEIGHT（0x1B1F7、0x2FBDB），定義時以這兩個名稱組成；VGA 畫面上的像素位址（例如 0x14087 的 0xA0504 = 0xA0000 + 4 × 0x140 + 4、0x2F4ED 的 0xA38E9）以 `PIXEL_ADDR(基底, SCREEN_PITCH, x, y)` 表示時，列距用 SCREEN_PITCH。
 - base_composite_area：合成工作區的列距 0x280 等於 2 × SCREEN_WIDTH、總 byte 數 0x1F400 等於 0x280 × SCREEN_HEIGHT（0x27B41、0x27B6B）；工作區右半邊的起點（基底加 SCREEN_WIDTH）已由本單位寫成 SCREEN_WIDTH。
-- base_work_area_geometry：`fd2_scroll_buffer_block_with_wrap` 0x4E849 與 `fd2_blit_buffer_with_per_row_offset` 0x4EBCD 的 8 是 SCREEN_PITCH 減視窗寬 0x138；0x1F5EA、0x4E816、0x4E81C、0x216EC 的 0x504 是 320 寬緩衝區中第 4 列第 4 欄（4 × SCREEN_PITCH + 4）。
+- base_work_area_geometry：`fd2_blit_battle_view_mosaic` 0x4E849 與 `fd2_blit_buffer_with_per_row_offset` 0x4EBCD 的 8 是 SCREEN_PITCH 減視窗寬 0x138；0x1F5EA、0x4E816、0x4E81C、0x216EC 的 0x504 是 320 寬緩衝區中第 4 列第 4 欄（4 × SCREEN_PITCH + 4）。
 - 其他含列距的合成值由持有該紀錄的單位以 SCREEN_PITCH、SCREEN_WIDTH、SCREEN_HEIGHT 表示：0x22400 的 0x780（6 × 0x140）、0x16EA2 與 0x16EF8 的 0x5A00（0x48 × 0x140）、0x2C449 的 0x36B00（0x140 × 700 列）、0x2FC5F 的 0xA000（0x140 × 0x80）、0x2FC37 的 0x6400（0xC8 × 0x80）、0x2FBC3 的 0x64（0xC8 的一半）、0x1AF5F／0x1AF68／0x1AFE8 的 0x2E40（37 × 0x140）、0x1AFE2 的 0x2E8B、0x1B112 的 0xC20B、0x1B1AE 的 0xD781、0x183DA 的 0x7585、0x19A67 與 0x19872 的 0x8C05、0x2A2B0 的 0xC080、0x2A2B7 的 0x5AB、0x1835A 的 0x91C。
 - src/ 中以 `列號 * 0x140` 寫成的乘法（編譯成移位與加法，第 1 階段歸為 stride_part，例如 0x1F709-0x1F710、0x199CD-0x199D4、0x2FC28-0x2FC2D）不是本單位的候選，本單位的套用清單不改它們；逐函式改寫或持有這些紀錄的單位把它們寫成 `* SCREEN_PITCH` 或 `PIXEL_ADDR`。
 
@@ -134,7 +134,7 @@ enum screen_geometry {
    - `src/anim/aniwalk.c` `fd2_slide_panel_down_step`：第 670 行 `if ((int)(y_offset + 0x56) >= 200) {` 與第 671 行 `row_count = 200 - (int)y_offset;` 的 `200` → `SCREEN_HEIGHT`。
    - `src/dialog/dialog.c` `fd2_dialog_yes_no_prompt_loop`：第 951 行 `for (row = 0; row < 200; row++) {` 與第 1052 行 `for (i = 0; i < 200; i++) {` 的 `200` → `SCREEN_HEIGHT`。
    - `src/gfx/blitspr.c` `fd2_fill_screen_rect_with_byte`：第 293 行 `row_ptr = row_ptr + 0x140;` 的 `0x140` → `SCREEN_PITCH`。
-   - `src/gfx/blitspr.c` `fd2_scroll_buffer_block_with_wrap`：第 698 行 `row_wrap_advance = (uint16)(0x140 * (uint16)wrap_param);` 的 `0x140` → `SCREEN_PITCH`。
+   - `src/gfx/blitspr.c` `fd2_blit_battle_view_mosaic`：第 698 行 `row_wrap_advance = (uint16)(0x140 * (uint16)wrap_param);` 的 `0x140` → `SCREEN_PITCH`。
    - `src/gfx/blitspr.c` `fd2_blit_buffer_with_per_row_offset`：第 1445 行 `src_row_base += 0x140;` 的 `0x140` → `SCREEN_PITCH`。
    - `src/gfx/blittile.c` `fd2_blit_scaled_tile_map_view`：第 232 行 `out_row_ptr = out_row_ptr + 0x140;` 的 `0x140` → `SCREEN_PITCH`。
    - `src/gfx/blittile.c` `fd2_blit_scaled_chapter_pose`：第 296 行 `for (out_row = 0; (int)out_row < 200; out_row = out_row + 1) {` 的 `200` → `SCREEN_HEIGHT`；第 300 行 `for (out_col = 0; (int)out_col < 0x140; out_col = out_col + 1) {` 的 `0x140` → `SCREEN_WIDTH`；第 309 行 `out_row_ptr = out_row_ptr + 0x140;` 的 `0x140` → `SCREEN_PITCH`。
@@ -214,7 +214,7 @@ Ghidra 的 enum `screen_geometry`（`/fd2/gfx`）由 `ghidra_apply.py` 依 heade
 | param:fd2_render_combat_hp_bar_segments#1 | 0x140 | 1 | SCREEN_PITCH | 0001e943 | 第 2 個引數：目的列距 |
 | param:fd2_render_mini_char_status_panel#1 | 0x140 | 1 | SCREEN_PITCH | 0002a2d5 | 第 2 個引數：目的列距 |
 | param:fd2_render_party_status_overview_content#1 | 0x140 | 1 | SCREEN_PITCH | 0001b282 | 第 2 個引數：目的列距（同函式 0x1B339 的呼叫在這個位置傳 0x1C8） |
-| param:fd2_scroll_buffer_block_with_wrap#0 | 0x140 | 1 | SCREEN_PITCH | 0004e824 | MUL 的被乘數：n 列乘列距 |
+| param:fd2_blit_battle_view_mosaic#0 | 0x140 | 1 | SCREEN_PITCH | 0004e824 | MUL 的被乘數：n 列乘列距 |
 | param:fd2_slide_panel_step_bottom_main#0 | 0x140 | 1 | SCREEN_PITCH | 0001b135 | 來源指標每列前進一個列距 |
 | param:fd2_slide_panel_step_bottom_main#1 | 0xc8 | 1 | SCREEN_HEIGHT | 0001b0fa | 面板底緣與畫面高比較 |
 | param:fd2_slide_panel_step_bottom_main#1 | 0x140 | 1 | SCREEN_PITCH | 0001b13b | 目的位移每列前進一個列距 |

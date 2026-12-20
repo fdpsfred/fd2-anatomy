@@ -1,5 +1,5 @@
 key	class	target	basis	judge	note	range
-I:0001f1da:1	plain_value	第二段迴圈的馬賽克方塊邊長起始值 1（EBP）	0001f1da,0001f26b,0001f2ec	agent	EBP 在第二段迴圈每次以第 1 個參數推給 fd2_scroll_buffer_block_with_wrap（馬賽克方塊邊長），每圈 INC EBP，所以依序是 1～0x10；起始值 1 是不放大的原樣取樣	
+I:0001f1da:1	plain_value	第二段迴圈的馬賽克方塊邊長起始值 1（EBP）	0001f1da,0001f26b,0001f2ec	agent	EBP 在第二段迴圈每次以第 1 個參數推給 fd2_blit_battle_view_mosaic（馬賽克方塊邊長），每圈 INC EBP，所以依序是 1～0x10；起始值 1 是不放大的原樣取樣	
 I:0001f1df:0	named_const	`SCREEN_SIZE`	0001f1df,0001f1e4,0001f1ec	agent	配置的緩衝區位址存進 ESI，整個函式當畫面快照與合成用的畫面緩衝區 【中性寫法】malloc 的第 1 個參數（配置 byte 數）：320×200 一個畫面緩衝區的 byte 數，值 0xFA00；src/ 寫成字面值 64000，沒有具名常數	
 I:0001f1ee:0	named_const	`SCREEN_SIZE`	0001f1ee-0001f1f9	agent	把目前的 VGA 畫面整個備份到 ESI 緩衝區 【中性寫法】memmove 的第 3 個參數（複製 byte 數）：320×200 一個畫面緩衝區的 byte 數，值 0xFA00；src/ 寫成字面值 64000，沒有具名常數	
 I:0001f1f3:0	named_const	`SCREEN_BASE`	0001f1f3-0001f1f9	agent	硬體位址：memmove 的第 2 個參數（來源），第 1 個參數是 malloc 回傳的 EAX 【中性寫法】VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	
@@ -12,7 +12,7 @@ S:0001f22b:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：旗幟主精
 I:0001f22f:0	plain_value	fd2_render_phase_banner_frame 的第 1 個參數：水平位移 0	0001f22f,0001f231	agent	位移 1 那格之後再畫一格位移 0，兩個精靈停在基準位置	
 I:0001f239:0	named_const	`SCREEN_SIZE`	0001f239-0001f245	agent	把 ESI 的畫面備份整個複製到 [0x53A49]（`data_fd2_graphics_work_area_ptr`）指向的緩衝區 【中性寫法】memmove 的第 3 個參數（複製 byte 數）：320×200 一個畫面緩衝區的 byte 數，值 0xFA00；src/ 寫成字面值 64000，沒有具名常數	
 I:0001f24d:0	named_const	`SCREEN_SIZE`	0001f24d-0001f255	agent	把 ESI 緩衝區整個清掉，之後當第二段迴圈的合成畫面 【中性寫法】memset 的第 3 個參數（填入 byte 數）：320×200 一個畫面緩衝區的 byte 數，值 0xFA00；src/ 寫成字面值 64000，沒有具名常數	
-I:0001f252:0	plain_value	memset 的第 2 個參數：填入值 0	0001f252,0001f255	agent	清成色盤索引 0；第二段迴圈每格由 fd2_scroll_buffer_block_with_wrap 寫入 +0x504 起的內框，外框維持 0	
+I:0001f252:0	plain_value	memset 的第 2 個參數：填入值 0	0001f252,0001f255	agent	清成色盤索引 0；第二段迴圈每格由 fd2_blit_battle_view_mosaic 寫入 +0x504 起的內框，外框維持 0	
 S:0001f274:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：旗幟主精靈的精靈索引	0001f271,0001f274,0001f288	agent	0x1F271 ADD ESP,0xc 後 ESP 為入口 −0x10，[ESP+0x14] 即入口 +4；最先推入，成為 fd2_alloc_and_blit_indexed_sprite_chunk 的第 6 個參數（精靈在精靈集位移表中的索引）	
 I:0001f278:0	plain_value	主精靈的目的列索引 0x56（畫面第 86 列）	0001f278,0001f288	agent	畫面座標：fd2_alloc_and_blit_indexed_sprite_chunk 的第 5 個參數（目的位置的列索引）；目的緩衝區是 ESI 的 320×200 畫面，等於 fd2_render_phase_banner_frame 在戰場視窗內的列 0x52 加上視窗原點的 4 列	
 I:0001f27a:0	plain_value	主精靈的目的欄位移 0x59（畫面第 89 欄）	0001f27a,0001f288	agent	畫面座標：fd2_alloc_and_blit_indexed_sprite_chunk 的第 4 個參數（目的位置在列內的欄位移）；等於 fd2_render_phase_banner_frame 位移 0 時的欄 0x55 加上視窗原點的 4 欄	
