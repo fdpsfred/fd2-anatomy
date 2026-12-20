@@ -1,6 +1,6 @@
-af13872e8de33cd47b6db39f7f591938ded47253596ce7f6f3e7bee3e4250dcc
+14a49c5414b52c77dcdb62c3d8d22d0ffd4611f18bc57e68617dd32ef73981e7
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
-# 合併佇列寫入：主線合併 fd2_scroll_buffer_block_with_wrap 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_scroll_buffer_block_with_wrap` 的 commit 與它送件的機器碼比對。
+# 合併佇列寫入：主線合併 fd2_blit_buffer_with_per_row_offset 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_blit_buffer_with_per_row_offset` 的 commit 與它送件的機器碼比對。
 # ADVANCED 2026-12-09 (second): the merged stage-3 units looked at again under WPP386. Seven
 #   functions rewritten toward the original's instructions, behaviour unchanged:
 #   fd2_ai_score_item_use (0x1567E), fd2_blit_animated_tile_at_pos (0x12AC6),
