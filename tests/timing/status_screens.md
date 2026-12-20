@@ -13,11 +13,10 @@
 | `fd2_load_dat_resource` | 回傳測試緩衝區 1（DATO.DAT 第 0 筆肖像資源） | 0x17F28 讀單位的肖像，要做檔案 I/O；回傳載入好的資源位址，函式取它的第 1 個 byte 當位移（0x17F35）後畫出 |
 | `fd2_wait_for_input_dialog_with_blink` | 回傳 1 | `fd2_inventory_grid_input_step` 以它讀鍵，回傳值是掃描碼；1 是 Esc，選單回報取消（玩家開選單後按 Esc 的情形） |
 | `fd2_check_keyboard_buffer_nonempty` | 回傳 1 | 部隊總覽的等待迴圈（0x1B2F3 起）有鍵就離開；1 是原函式在緩衝區有鍵時的回傳值 |
-| `fd2_get_item_effect_entry` | 回傳 `data_fd2_battle_item_effect_table` 的第 0 項 | 0x1873D：回傳道具效果表的項目位址；屬於別的單位，重建版的指令數與原版不同。效果是固定的，所以每一格都當成第 0 號道具來畫，道具種類的分支只走到其中一條；`fd2_render_inventory_item_grid` 不是時序敏感函式，各分支由靜態 review 對照 |
 | `fd2_count_active_chars_for_team_filter` | 回傳 3 | 部隊總覽的三個人數；屬於別的單位，回傳值只當成要畫的數字傳給不執行的繪圖函式 |
 | `fd2_render_status_screen_slide_frame`、五個 `fd2_slide_panel_step_*` | 無 | 每一格實際搬像素的函式，屬於別的單位、尚未改寫，計數由它們自己的單位負責；只寫畫面與緩衝區的像素 |
 | `fd2_composite_battle_tile_map`、`fd2_composite_all_chars_overlay`、`fd2_tick_chapter_palette_animation`、`fd2_update_palette_cycle_anim` | 無 | 部隊總覽重畫戰場與調色盤動畫，屬於別的單位；工作量隨兩邊快照不同的動畫相位改變 |
-| `fd2_blit_glyph_1bpp_with_outline`、`fd2_blit_indexed_sprite_rle`、`fd2_blit_sheet_sprite_at_offset`、`fd2_render_decimal_number_to_buffer`、`fd2_render_hp_or_mp_bar_proportional`、`fd2_render_number_white_when_full` | 無 | 繪圖函式，屬於別的單位、指令數與原版不同（部分是重建版還是可攜 C 的手寫組語函式）；只寫像素 |
+| `fd2_blit_indexed_sprite_rle`、`fd2_blit_sheet_sprite_at_offset`、`fd2_render_decimal_number_to_buffer`、`fd2_render_hp_or_mp_bar_proportional`、`fd2_render_number_white_when_full` | 無 | 繪圖函式，屬於別的單位、指令數與原版不同；只寫像素。手寫組語函式 `fd2_blit_glyph_1bpp_with_outline` 與查表的 `fd2_get_item_effect_entry` 照常執行（組語版的指令數等於原版），計入被追蹤的函式，每一格依真實的道具走它的分支 |
 | `fd2_clear_keyboard_buffer`、`fd2_play_sfx_with_handle` | 無 | 屬於別的單位；不影響路徑 |
 
 套用的紀錄：`fd2_open_party_status_overview_screen` 的共用結尾（0x1B418）、`fd2_display_dialog_scene` 的共用結尾（0x164E3）、`fd2_assemble_dialog_frame_layered` 的暫存器搬移（0x16900）。`fd2_equip_unequip_inventory_menu` 不套用：重建版的它同樣以一條 `JMP` 進入同一個檔中 `fd2_open_party_status_overview_screen` 的相同結尾，兩邊條數相等。
@@ -39,7 +38,6 @@ marker fd2_wait_one_bios_tick
 stub fd2_load_dat_resource eax=buf1
 stub fd2_check_keyboard_buffer_nonempty eax=1
 stub fd2_wait_for_input_dialog_with_blink eax=1
-stub fd2_get_item_effect_entry eax=&data_fd2_battle_item_effect_table
 stub fd2_composite_battle_tile_map
 stub fd2_composite_all_chars_overlay
 stub fd2_tick_chapter_palette_animation
@@ -51,7 +49,6 @@ stub fd2_slide_panel_step_right_main
 stub fd2_slide_panel_step_top_small
 stub fd2_count_active_chars_for_team_filter eax=3
 stub fd2_play_sfx_with_handle
-stub fd2_blit_glyph_1bpp_with_outline
 stub fd2_blit_indexed_sprite_rle
 stub fd2_blit_sheet_sprite_at_offset
 stub fd2_clear_keyboard_buffer

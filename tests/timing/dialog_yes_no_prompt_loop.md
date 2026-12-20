@@ -11,7 +11,6 @@
 | `fd2_check_keyboard_buffer_nonempty` | 回傳 1 | 0x19B07-0x19B0E：回傳值非 0 就離開輪詢去讀鍵（0x19D61）。原函式回傳「BIOS 鍵盤緩衝區的頭尾不相等」，有鍵時就是 1 |
 | `int386` | 把 0x1C 寫進 `data_fd2_input_int16_regs` 的 AH（+1） | 0x19D61 把功能號 0x10 寫進 AH 後呼叫 INT 16h，BIOS 把掃描碼放回 AH；0x19D7C 讀回它，0x19D8F 等於 0x1C（Enter）時回傳 1（0x19DA3）。玩家在確認框按 Enter 時就是這個值 |
 | `fd2_tick_chapter_palette_animation`、`fd2_composite_battle_tile_map`、`fd2_composite_all_chars_overlay` | 無 | 0x19A12-0x19A3F：在戰場時初始化重畫一次戰場，在展開動畫之前、只做一次。這張快照的檢查點不穩定（見快照規格），兩邊的 BIOS tick 與隨 tick 推進的動畫相位可能不同，重畫的工作量因此可能不同；圖塊層的計數由 `composite_battle_frame.md` 以指紋比對。三個函式都不寫本函式之後讀的狀態：展開動畫只讀畫面複本、框精靈表與兩個框的位移 |
-| `fd2_blit_sprite_with_stride_setup` | 無 | 0x19AAD、0x19CF9：畫一個框。它與它呼叫的 `fd2_blit_sprite_with_stride_loop` 是手寫組語函式，屬於別的單位，計數由那個單位的規格負責；重建版的這兩個函式還是可攜 C 時指令數與原版不同，不設成 `stub` 會把它們的差別算進本函式。它只寫工作區的像素，本函式不讀回 |
 | `fd2_advance_rng_state` | 回傳 0 | 0x1997C：抽一次亂數，有號對 30 取餘數加 2 當眨眼倒數（EBP，0x19983-0x1998D）。倒數只在輪詢迴圈的步進中使用（0x19BFB），這次呼叫不進步進，所以回傳值不影響走的路徑。原函式是手寫組語函式（屬於別的單位），回傳 16 位元的新種子（零擴展）；0 在它的值域內（種子加常數後左旋 3 位是 16 位元上的一對一對應） |
 
 `memmove` 與 `fd2_blit_rectangle` 照常執行並計入：工作量由固定的列數與每列 byte 數決定。本函式自己的指令兩邊都是 10959 條（原版其中 6 條是 0x13FCC 的共用尾段，計在 `fd2_ai_advance_to_nearest_team_target` 名下）。
@@ -28,7 +27,6 @@ stub int386 &data_fd2_input_int16_regs+1=1C
 stub fd2_tick_chapter_palette_animation
 stub fd2_composite_battle_tile_map
 stub fd2_composite_all_chars_overlay
-stub fd2_blit_sprite_with_stride_setup
 stub fd2_advance_rng_state eax=0
 track fd2_dialog_yes_no_prompt_loop seq
 ```
