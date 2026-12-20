@@ -49,8 +49,8 @@
  * ---------------------------------------------------------------- */
 void fd2_cutscene_event_trigger(uint32 event_id)
 {
-    uint8 *script;
-    uint8 *cursor;
+    const uint8 *script;
+    const uint8 *cursor;
     uint8 *saved_work_area;
     runtime_char *unit;
     int member;

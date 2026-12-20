@@ -684,12 +684,12 @@ uint8 *fd2_get_movement_cost_table_for_job(int job_id)
  * Returns: the script pointer stored in the table entry
  * ---------------------------------------------------------------- */
 #ifdef FD2_PORTABLE_C
-uint8 *fd2_get_cutscene_event_script(int event_id)
+const uint8 *fd2_get_cutscene_event_script(int event_id)
 {
-    return (uint8 *)data_fd2_chapter_cutscene_event_script_ptr_table_106[event_id];
+    return data_fd2_chapter_cutscene_event_script_ptr_table_106[event_id];
 }
 #else
-extern uint8 *fd2_get_cutscene_event_script_body(void);
+extern const uint8 *fd2_get_cutscene_event_script_body(void);
 #pragma aux fd2_get_cutscene_event_script_body = \
     "push ebp" \
     "mov ebp,esp" \
@@ -701,7 +701,7 @@ extern uint8 *fd2_get_cutscene_event_script_body(void);
     modify [eax];
 
 #pragma off (check_stack)
-uint8 *fd2_get_cutscene_event_script(int event_id)
+const uint8 *fd2_get_cutscene_event_script(int event_id)
 {
     return fd2_get_cutscene_event_script_body();
 }

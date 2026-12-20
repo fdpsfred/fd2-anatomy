@@ -466,7 +466,7 @@ uint8 *fd2_get_job_allowed_items_table_entry(int job_id);
 #pragma aux fd2_get_job_allowed_items_table_entry modify [eax ebx ecx edx];
 uint8 *fd2_get_movement_cost_table_for_job(int job_id);
 #pragma aux fd2_get_movement_cost_table_for_job modify [eax ebx ecx edx];
-uint8 *fd2_get_cutscene_event_script(int event_id);
+const uint8 *fd2_get_cutscene_event_script(int event_id);
 #pragma aux fd2_get_cutscene_event_script modify [eax ebx ecx edx];
 uint8 *fd2_get_orphan_packed3_table_entry(int idx);
 

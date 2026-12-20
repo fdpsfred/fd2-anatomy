@@ -217,8 +217,8 @@ static void test_movement_cost(void)
  * 06 01 01 00 begins. Read only: the original never writes this table. */
 static void test_cutscene_script_deref(void)
 {
-    uint8 *first = fd2_get_cutscene_event_script(0);
-    uint8 *result = fd2_get_cutscene_event_script(10);
+    const uint8 *first = fd2_get_cutscene_event_script(0);
+    const uint8 *result = fd2_get_cutscene_event_script(10);
     ASSERT_EQ((long)(result - first), (long)(0x62A6E - 0x62980));
     ASSERT_EQ(result[0], 0x06);
     ASSERT_EQ(result[1], 0x01);
