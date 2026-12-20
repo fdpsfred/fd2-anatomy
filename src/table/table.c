@@ -23,13 +23,67 @@ const item_effect *fd2_get_item_effect_entry(int item_id)
 /* ----------------------------------------------------------------
  * fd2_get_spell_effect_entry @ 0x4E516  (11 callers)
  *
- * Returns pointer to spell_effect_table[spell_id].
- * Assembly: EAX = spell_id * 7 + 0x619FD
+ * Returns the address of the 7-byte spell_effect entry of spell spell_id
+ * in data_fd2_battle_spell_effect_table (SPELL_COUNT entries, spell ids
+ * 0x00-0x23). Every caller pushes a spell id: a byte of a spell list
+ * (fd2_draw_spell_selection_list 0x1CF7A, fd2_spell_selection_menu_main
+ * 0x1D16C, fd2_spell_select_input_loop 0x1D693,
+ * fd2_ai_score_offensive_spell 0x15A29), data_fd2_battle_ai_best_spell_id
+ * (fd2_attack_action_dispatch 0x14FBA, fd2_execute_ai_offensive_spell
+ * 0x15321), a stack argument (fd2_score_spell_candidate 0x15B8E,
+ * fd2_calc_magic_damage 0x1C797, fd2_apply_heal_spell_to_target 0x1C8F8,
+ * fd2_deduct_caster_mp 0x1CA94) or a register
+ * (fd2_score_item_candidate 0x15938 pushes EBP), and clears it with
+ * ADD ESP,4 after the call. The callers only read the entry.
+ *
+ * No range check: 0x4E521 MUL EDX keeps only the low 32 bits of
+ * spell_id * 7 in EAX, and 0x4E529 ADD EAX,EDX adds the table address,
+ * so any 32-bit spell_id gives table + 7 * spell_id with the address
+ * wrapping modulo 2^32.
+ *
+ * Hand-written assembly in the original (no __CHK stack probe): the frame
+ * is set up with MOV EBP,ESP encoded 8B EC, the entry size is loaded as
+ * MOV EDX,7 (0x4E51C) for an unsigned MUL instead of the IMUL the
+ * compiler emits for a multiplication by a constant, and the table
+ * address is loaded with LEA EDX (0x4E523) and added with ADD EAX,EDX
+ * encoded 03 C2. The default build keeps the whole body as #pragma aux
+ * inline assembly that executes the original's instructions one for
+ * one; the portable C version, compiled only with FD2_PORTABLE_C, is the
+ * readable form of the same body. The original changes EAX and EDX (the
+ * high half of the product, 0x4E521; then the table address, 0x4E523)
+ * without saving them; the declaration in table.h
+ * (#pragma aux ... modify [eax ebx ecx edx]) covers both.
+ *
+ * Args:    spell_id  spell id, 0x00-0x23 (read as a full 32-bit stack
+ *                    argument)
+ * Returns: &data_fd2_battle_spell_effect_table[spell_id]
  * ---------------------------------------------------------------- */
+#ifdef FD2_PORTABLE_C
 const spell_effect *fd2_get_spell_effect_entry(int spell_id)
 {
     return &data_fd2_battle_spell_effect_table[spell_id];
 }
+#else
+extern const spell_effect *fd2_get_spell_effect_entry_body(void);
+#pragma aux fd2_get_spell_effect_entry_body = \
+    "push ebp" \
+    "mov ebp,esp" \
+    "mov eax,[ebp+8]" \
+    "mov edx,7" \
+    "mul edx" \
+    "lea edx,dword ptr data_fd2_battle_spell_effect_table" \
+    "add eax,edx" \
+    "pop ebp" \
+    value [eax] \
+    modify [eax edx];
+
+#pragma off (check_stack)
+const spell_effect *fd2_get_spell_effect_entry(int spell_id)
+{
+    return fd2_get_spell_effect_entry_body();
+}
+#pragma on (check_stack)
+#endif
 
 /* ----------------------------------------------------------------
  * fd2_get_enemy_data_entry @ 0x4E4FF  (4 callers)
