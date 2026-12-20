@@ -40,12 +40,56 @@ int fd2_check_keyboard_buffer_nonempty(void)
 /* ----------------------------------------------------------------
  * fd2_clear_keyboard_buffer @ 0x4E031  (62 callers)
  *
- * Drains keyboard buffer by setting TAIL = HEAD.
+ * Discards every keystroke waiting in the BIOS keyboard buffer. The
+ * buffer is empty when its tail pointer (BIOS_KBD_TAIL, 0x41C) equals
+ * its head pointer (BIOS_KBD_HEAD, 0x41A), so copying the head word into
+ * the tail word drops the queued keys without reading them. Callers use
+ * it before an animation or a wait for a key, so that a key pressed
+ * earlier does not end the wait at once.
+ *
+ * The head word is copied as it is, whatever its value (0x4E037 reads
+ * it, 0x4E03A writes it); nothing checks that it points inside the
+ * buffer.
+ *
+ * Hand-written assembly in the original (no __CHK stack probe): ESI is
+ * loaded with the head's address 0x41A (0x4E032) and both words are
+ * reached through it ([ESI] and [ESI+2]), where code compiled from C
+ * addresses the two words directly. The default build keeps the whole
+ * body as #pragma aux inline assembly that executes the original's
+ * instructions one for one, with no stack probe; the portable C version,
+ * compiled only with FD2_PORTABLE_C, is the readable form of the same
+ * body. ESI is saved and restored around the body; only AX is changed,
+ * so the upper 16 bits of EAX keep their value on entry. There is no
+ * return value (the AX left behind is not used by any caller), and the
+ * two versions differ only in what they leave in EAX. The declaration
+ * in input.h (#pragma aux ... modify [eax ebx ecx edx]) is the one every
+ * hand-written function called from C carries.
+ *
+ * Args: none.
+ * Returns: nothing.
  * ---------------------------------------------------------------- */
+#ifdef FD2_PORTABLE_C
 void fd2_clear_keyboard_buffer(void)
 {
     BIOS_KBD_TAIL = BIOS_KBD_HEAD;
 }
+#else
+extern void fd2_clear_keyboard_buffer_body(void);
+#pragma aux fd2_clear_keyboard_buffer_body = \
+    "push esi" \
+    "mov esi,41ah" \
+    "mov ax,[esi]" \
+    "mov [esi+2],ax" \
+    "pop esi" \
+    modify [eax];
+
+#pragma off (check_stack)
+void fd2_clear_keyboard_buffer(void)
+{
+    fd2_clear_keyboard_buffer_body();
+}
+#pragma on (check_stack)
+#endif
 
 /* ----------------------------------------------------------------
  * fd2_read_bios_midnight_tick @ 0x4DFC0  (2 callers)

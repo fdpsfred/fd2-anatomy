@@ -20,6 +20,7 @@ fd2_blit_palette_remap_with_sprite_mask	asm	src/gfx/blitspr.c 的預設編譯（
 fd2_blit_sprite_with_decoded_pixels	asm	src/gfx/blitspr.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_blit_sprite_with_decoded_pixels_body
 fd2_blit_sprite_with_stride_loop	asm	src/gfx/blitspr.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_blit_sprite_with_stride_loop_body
 fd2_blit_sprite_with_stride_setup	asm	src/gfx/blitspr.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_blit_sprite_with_stride_setup_body
+fd2_clear_keyboard_buffer	asm	src/input/input.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_clear_keyboard_buffer_body
 fd2_decode_dialog_pixel_byte	asm	src/gfx/blitspr.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_decode_dialog_pixel_byte_body
 fd2_dialog_sprite_blit_mirrored	asm	src/gfx/blitspr.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_dialog_sprite_blit_mirrored_body
 fd2_dialog_sprite_blit_normal	asm	src/gfx/blitspr.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_dialog_sprite_blit_normal_body
