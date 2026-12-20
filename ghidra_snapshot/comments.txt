@@ -26230,22 +26230,35 @@ Args (cdecl):
   remap_table -- linear address of the 256-byte translation table
 
 === 0004e48d [PLATE]
-Class-promotion data table accessor. Returns &BYTE_ARRAY_000615FD + (class_id - 0x20) * 2 + 1 = address of the 2-byte entry for class_id in the class-promotion-data table at 0x615FE in .object3.
-Parameters (stack __cdecl): param_1 = class_id (>= 0x20).  Returns byte * to entry.
-Table layout: 2-byte stride; first byte = post-promotion job_id, second byte = learned-spell id (0 if none).
-Callers (3):
-  - fd2_run_class_promotion_menu_main @ 0x31385 (looks up new class job/spell after player commits selection).
-  - fd2_execute_class_promotion_with_dialog @ 0x31602 (reads post-promotion job_id + spell unlock for stat-gain dialog).
-  - fd2_render_promote_candidates_grid @ 0x31019 (displays the candidate's post-promotion class info in the selection UI before commit).
-Body (9 inst):
-  PUSH EBP; MOV EBP, ESP
-  EAX = [EBP+8]                -- class_id
-  EAX -= 0x20                  -- index = class_id - 0x20 (table starts at class 0x20)
-  EAX <<= 1                    -- byte offset = index * 2
-  EDX = 0x615FE                -- table base
-  EAX += EDX
-  POP EBP; RET                 -- returns &table[class_id - 0x20]
-Stack frame: standard EBP-based.
+fd2_get_class_promotion_data_entry @ 0x4E48D  (3 callers)
+
+Returns the class_promotion_data_entry of a promoted form: the entry of
+data_fd2_battle_class_promotion_data_table at index
+form_id - PROMOTED_FORM_BASE, one entry for each promoted form from
+PROMOTED_FORM_BASE (0x20) to 0x43. The entry gives the job after the
+promotion (job_id, read by fd2_run_class_promotion_menu_main at 0x31571
+and fd2_render_promote_candidates_grid at 0x31128) and the movement
+bonus (mv_bonus, read by fd2_execute_class_promotion_with_dialog at
+0x31708). All three callers pass the target form of a promotion.
+
+No range check: 0x4E493 SUB EAX,0x20 and 0x4E496 SHL EAX,1 work on
+the full 32-bit argument and 0x4E49E ADD EAX,EDX adds the table
+address, so any form_id gives table + 2 * (form_id - 0x20) with the
+address wrapping modulo 2^32.
+
+Hand-written assembly in the original (no __CHK stack probe): the frame
+is set up with MOV EBP,ESP encoded 8B EC, and the sum is ADD EAX,EDX
+encoded 03 C2. The default build keeps the whole body as #pragma aux
+inline assembly that executes the original's instructions one for
+one; the portable C version, compiled only with FD2_PORTABLE_C, is the
+readable form of the same body. The original changes EAX and EDX (the
+table address, 0x4E498) without saving them; the declaration in
+table.h (#pragma aux ... modify [eax ebx ecx edx]) covers both.
+
+Args:    form_id  target form of the promotion (read as a full 32-bit
+                  stack argument)
+Returns: &data_fd2_battle_class_promotion_data_table
+             [form_id - PROMOTED_FORM_BASE]
 
 === 0004e4a2 [PLATE]
 fd2_get_spell_learning_entry @ 0x4E4A2  (1 caller)

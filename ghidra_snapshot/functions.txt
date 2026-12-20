@@ -4201,7 +4201,7 @@
     var ECX:4 | /uint | col_remain
     var ESI:4 | /uint | mask_ptr
     var ESI:4 | /uint | mask_iter
-0004e48d | 0x15 | __cdecl | ANALYSIS | 0x0 | - | - | undefined * __cdecl fd2_get_class_promotion_data_entry(int class_id)
+0004e48d | 0x15 | __cdecl | USER_DEFINED | 0x0 | - | - | class_promotion_data_entry * __cdecl fd2_get_class_promotion_data_entry(int form_id)
 0004e4a2 | 0x17 | __cdecl | USER_DEFINED | 0x0 | - | - | uchar * __cdecl fd2_get_spell_learning_entry(int idx)
 0004e4b9 | 0x18 | __cdecl | ANALYSIS | 0x0 | - | - | undefined * __cdecl fd2_get_chapter_intro_metadata_entry(int chapter_id)
 0004e4d1 | 0x17 | __cdecl | USER_DEFINED | 0x0 | - | - | character_growth * __cdecl fd2_get_char_growth_entry(int idx)
