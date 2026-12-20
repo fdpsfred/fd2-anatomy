@@ -75,7 +75,7 @@ int fd2_build_dead_chars_list_for_revive(uint8 *out_list_buf)
  * The three slide buffers are not freed here; the caller's
  * fd2_close_intro_dialog_with_slide_out slides the panel out with them
  * and frees them. Unlike the class-promotion picker
- * fd2_promote_member_select_loop, there is no target-class list.
+ * fd2_promote_member_select_loop, there is no target-form list.
  *
  * The original has no epilogue of its own: on leaving the loop it JMPs
  * (0x30DBE) into the shared tail of fd2_load_chapter_shop_item_ids at
