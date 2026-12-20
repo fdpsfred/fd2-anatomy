@@ -4292,8 +4292,10 @@
     var AX:2 | /ushort | state_ax
     var ESI:4 | /byte * | stream_cursor
     var HASH:5fa88ce830:1 | /byte | b
-0004e92c | 0x28 | __cdecl | USER_DEFINED | 0x0 | - | - | undefined4 __cdecl fd2_restore_screen_block_from_buffer(uint param_1, uint param_2, uint param_3)
-0004e954 | 0x1b | __cdecl | ANALYSIS | 0x0 | - | - | void __cdecl fd2_restore_block_loop(void)
+0004e92c | 0x28 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_restore_screen_block_from_buffer(uint saved_block, uint dst, uint stride)
+    var EDI:4 | /undefined4 | saved_edi
+    var ESI:4 | /undefined4 | saved_esi
+0004e954 | 0x1b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_restore_block_loop(uint dst, uint src, uint stride)
     var DX:2 | /ushort | row_remain
     var EBP:4 | /uint | dst_stride
     var ECX:4 | /uint | col_remain
