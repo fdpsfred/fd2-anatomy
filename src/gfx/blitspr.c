@@ -300,54 +300,67 @@ void fd2_blit_money_digit_sprite(uint32 dst_buf, uint32 dst_stride,
 /* ----------------------------------------------------------------
  * fd2_blit_palette_remap_with_sprite_mask @ 0x4E445 (1 caller)
  *
- * In-place palette-remap blit gated by a 1-byte-per-pixel sprite
- * mask. Walks the mask row-by-row; for each non-zero mask byte it
- * replaces the underlying dst pixel with remap_table[dst_pixel]:
+ * Recolors a rectangle of the destination in place through a 256-byte
+ * palette translation table, only where a mask says so: every
+ * destination pixel whose mask byte is non-zero is replaced by
+ * remap_table[pixel]; pixels under a zero mask byte are left as they
+ * are. sprite_mask points at an image_header (width = pixels per row,
+ * height = rows) followed by width x height mask bytes, row after row;
+ * the mask cursor runs on from one row into the next, and the
+ * destination moves to the next row by stride - width bytes.
  *
- *   width  = sprite_mask[0]            // width header word
- *   height = sprite_mask[1]            // height header word
- *   mask   = sprite_mask + 4 bytes     // skip the 4-byte header
- *   for row in 0..height-1:
- *       for col in 0..width-1:
- *           if (*mask++ != 0): dst[col] = remap_table[dst[col]]
- *       dst += stride - width          // step to next row
+ * The width is also stored in data_fd2_graphics_sprite_mask_blit_width
+ * (0x4E45B), and the column counter is reloaded from that global at the
+ * start of every row (0x4E46C).
  *
- * The mask pointer advances continuously across all rows (it is not
- * reset per row); only the column counter is reloaded each row. The
- * remap_table base is a 256-entry palette translation table, indexed
- * by the existing dst pixel value.
+ * The only call is at 0x21D0D in
+ * fd2_execute_aoe_spell_with_caster_portrait_radial_scatter, which
+ * passes a frame of the effect sheet (data_fd2_resource_portrait_sheet_ptr)
+ * as the mask and one of the palette-remap tables at
+ * data_fd2_tile_anim_table_base. That function has no caller in the
+ * original (no CALL, JMP or fixup reaches its entry 0x21BD0), so the
+ * game never runs this one.
  *
- * Used for cursor highlights, selection overlays and status-indicator
- * outlines -- anywhere a 1-byte mask selects which pixels of the
- * underlying frame are recolored. The sole caller is the AoE-spell
- * caster portrait radial scatter effect.
+ * Both loops test at the bottom. The column LOOP at 0x4E480 counts in
+ * 32-bit ECX (ECX is zeroed at 0x4E468 and CX loaded from the width
+ * global at 0x4E46C), so a width of 0 runs 2^32 pixels per row; the row
+ * counter is the 16-bit DEC DX at 0x4E484, so a height of 0 runs 65536
+ * rows. The width is zero-extended before it is subtracted from stride
+ * (0x4E457, 0x4E461); the table index is the zero-extended pixel (EAX is
+ * zeroed at 0x4E46A and only AL is loaded afterwards).
  *
- * Side effect: width is written into the global
- * data_fd2_graphics_sprite_mask_blit_width (0x6017B); the per-row
- * column counter is then reloaded from that global each row, matching
- * the binary's word store / word reload.
+ * Hand-written assembly in the original (no __CHK stack probe): after
+ * PUSH EBP / MOV EBP,ESP it overwrites EBP with remap_table and uses it
+ * as the table base, reads the header with LODSW and the mask with
+ * LODSB, and counts the columns with LOOP. WPP386 9.5a cannot produce
+ * that body from portable C, and the instruction count is part of the
+ * drawing time. So the default build keeps the whole body as #pragma aux
+ * inline assembly that executes the original's instructions one for
+ * one, with no stack probe; the portable C version, compiled only with
+ * FD2_PORTABLE_C, is the readable form of the same body. The body saves
+ * and restores EBX, ESI, EDI and EBP itself and leaves EAX, ECX and EDX
+ * changed, inside the header's modify [eax ebx ecx edx]; nothing is
+ * returned.
  *
- * Args (cdecl, 4x on stack; void return):
- *   dst         -- destination base linear address (byte *)
- *   sprite_mask -- mask source: ushort width, ushort height, then
- *                  width*height mask bytes
- *   stride      -- destination row stride in bytes
- *   remap_table -- 256-entry palette translation table base address
+ * Args (cdecl):
+ *   dst         -- top-left destination pixel, read and rewritten
+ *   sprite_mask -- image_header followed by the mask bytes
+ *   stride      -- bytes from one destination row to the next
+ *   remap_table -- linear address of the 256-byte translation table
  * ---------------------------------------------------------------- */
+#ifdef FD2_PORTABLE_C
 void fd2_blit_palette_remap_with_sprite_mask(uint8 *dst, uint16 *sprite_mask,
                                              uint32 stride, uint32 remap_table)
 {
-    uint32 width;
-    uint32 col_remain;
-    uint16 row_remain;
     uint8 *mask_ptr;
     uint32 row_advance;
+    uint32 col_remain;
+    uint16 row_remain;
 
     data_fd2_graphics_sprite_mask_blit_width = ((image_header *)sprite_mask)->width;
-    width = data_fd2_graphics_sprite_mask_blit_width;
-    row_advance = stride - width;
-    mask_ptr = (uint8 *)sprite_mask + sizeof(image_header);
+    row_advance = stride - data_fd2_graphics_sprite_mask_blit_width;
     row_remain = ((image_header *)sprite_mask)->height;
+    mask_ptr = (uint8 *)sprite_mask + sizeof(image_header);
     do {
         col_remain = data_fd2_graphics_sprite_mask_blit_width;
         do {
@@ -362,6 +375,52 @@ void fd2_blit_palette_remap_with_sprite_mask(uint8 *dst, uint16 *sprite_mask,
         row_remain--;
     } while (row_remain != 0);
 }
+#else
+extern void fd2_blit_palette_remap_with_sprite_mask_body(void);
+#pragma aux fd2_blit_palette_remap_with_sprite_mask_body = \
+    "push ebp" \
+    "mov ebp,esp" \
+    "push edi" \
+    "push esi" \
+    "push ebx" \
+    "mov edi,[ebp+8]" \
+    "mov esi,[ebp+0ch]" \
+    "mov ebx,[ebp+10h]" \
+    "mov ebp,[ebp+14h]" \
+    "xor eax,eax" \
+    "lodsw" \
+    "mov word ptr data_fd2_graphics_sprite_mask_blit_width,ax" \
+    "sub ebx,eax" \
+    "lodsw" \
+    "mov dx,ax" \
+    "xor ecx,ecx" \
+    "xor eax,eax" \
+    "T1: mov cx,word ptr data_fd2_graphics_sprite_mask_blit_width" \
+    "T2: lodsb" \
+    "or al,al" \
+    "jz T3" \
+    "mov al,[edi]" \
+    "mov al,[eax+ebp]" \
+    "mov [edi],al" \
+    "T3: inc edi" \
+    "loop T2" \
+    "add edi,ebx" \
+    "dec dx" \
+    "jnz T1" \
+    "pop ebx" \
+    "pop esi" \
+    "pop edi" \
+    "pop ebp" \
+    modify [eax ecx edx];
+
+#pragma off (check_stack)
+void fd2_blit_palette_remap_with_sprite_mask(uint8 *dst, uint16 *sprite_mask,
+                                             uint32 stride, uint32 remap_table)
+{
+    fd2_blit_palette_remap_with_sprite_mask_body();
+}
+#pragma on (check_stack)
+#endif
 
 /* ----------------------------------------------------------------
  * fd2_rle_blit_sprite @ 0x4E63D (20 callers)
