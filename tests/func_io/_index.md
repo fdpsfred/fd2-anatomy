@@ -23,6 +23,7 @@
 | `stride_sprite_blit.md` | CH02 待命快照中對話框精靈表的九張圖畫到快照的戰場畫面上，列距 0x1C8 與 0x140，另一個列距的高 16 位元不為 0 的案例，共 10 個 | `fd2_blit_sprite_with_stride_setup`，以及它呼叫的 `fd2_blit_sprite_with_stride_loop` |
 | `tile_blit_24x24_with_tint_offset.md` | FDICON.B24 六張真實精靈，色帶起點與旋轉量取呼叫者會傳的值，畫進清零的緩衝區 | `fd2_tile_blit_24x24_with_tint_offset` |
 | `tile_blit_24x24_solid_color.md` | FDICON.B24 的六張真實精靈（與計數規格相同），列距 0x1C8 與 0x140，畫進清零的緩衝區 | `fd2_tile_blit_24x24_solid_color` |
+| `tile_blit_24x24_dimmed_grayscale.md` | FDICON.B24 六張真實精靈，列距取兩個呼叫者傳的 0x1C8 與 0x140，畫進清零的緩衝區 | `fd2_tile_blit_24x24_dimmed_grayscale` |
 
 ## 規格的寫法
 
