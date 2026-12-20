@@ -681,22 +681,31 @@ PAGE = 0x1000
 
 def fixup_records(exe: Path) -> tuple:
     """(offset from the LE header, bytes) of the fixup record table, the last of the LE header's
-    tables the loader keeps. Header fields per the IBM LX specification, which LE shares: +0x30
-    fixup section size, +0x68 fixup page table offset (the section's start), +0x6C fixup record
-    table offset, both from the LE header."""
+    tables the loader keeps. Header fields per the IBM LX specification, which LE shares: +0x14
+    page count, +0x68 fixup page table offset, +0x6C fixup record table offset, +0x70 import
+    module name table offset (all from the LE header). The fixup page table has one entry more
+    than there are pages, and its last entry is the length of the record table; what follows
+    in the fixup section (the import tables, one zero byte when the EXE imports nothing) is not
+    part of it, and the byte after the loader's copy is not the file's."""
     d = exe.read_bytes()
     le = struct.unpack_from("<I", d, 0x3C)[0] if d[:2] == b"MZ" else 0
     if d[le:le + 2] != b"LE":
         raise BlockError("%s is not an LE image" % exe)
-    size, pages, recs = (struct.unpack_from("<I", d, le + o)[0] for o in (0x30, 0x68, 0x6C))
-    return recs, d[le + recs:le + pages + size]
+    pages, page_table, recs, imports = (struct.unpack_from("<I", d, le + o)[0] for o in (0x14, 0x68, 0x6C, 0x70))
+    length = struct.unpack_from("<I", d, le + page_table + 4 * pages)[0]
+    if recs + length != imports:
+        raise BlockError("%s: the fixup record table ends at 0x%X, the import module name table "
+                         "begins at 0x%X" % (exe, recs + length, imports))
+    return recs, d[le + recs:le + recs + length]
 
 
 def placement(exe: Path, ram: bytes, bases: dict) -> dict:
     """Where the loader put this EXE in a snapshot: {"bases": {object number: physical address},
     "le": the address its copy of the LE header's tables is laid out from (the fixup record
     table's address less its offset in the header), "end": the end of that copy}. The copy must
-    be found exactly once and the code object must begin on the first page after it."""
+    be found exactly once and the code object must begin on the first page after it. (A copy
+    that ends exactly on a page boundary has not been seen: the code object may then begin there
+    or a page later.)"""
     off, recs = fixup_records(exe)
     at = ram.find(recs)
     if at < 0 or ram.find(recs, at + 1) >= 0:
@@ -704,7 +713,8 @@ def placement(exe: Path, ram: bytes, bases: dict) -> dict:
                          % (exe, "not" if at < 0 else "more than once"))
     end = at + len(recs)
     code = bases[str(CODE_OBJ)]
-    if code != -(-end // PAGE) * PAGE:
+    first = -(-end // PAGE) * PAGE
+    if code != first and not (end % PAGE == 0 and code == end + PAGE):
         raise BlockError("the code object is at 0x%X, not on the first page after the loader's "
                          "tables (they end at 0x%X)" % (code, end))
     return {"bases": bases, "le": at - off, "end": end}

@@ -754,10 +754,23 @@ class Live(unittest.TestCase):
         d = B.EXE.read_bytes()
         le = struct.unpack_from("<I", d, 0x3C)[0]
         self.assertEqual(d[le + off:le + off + len(recs)], recs)
-        self.assertEqual(le + off + len(recs),
-                         le + struct.unpack_from("<I", d, le + 0x68)[0] + struct.unpack_from("<I", d, le + 0x30)[0])
         self.assertEqual(self.ram[place["le"] + off:place["end"]], recs)
         self.assertGreater(len(recs), 0x1000)
+        for exe in (B.EXE, B.REF_EXE):
+            # the table's end, read another way: every fixup record of the last page that has
+            # any ends there, and the import module name table (empty: the fixup section's one
+            # last byte) begins there
+            off, recs = B.fixup_records(exe)
+            d = exe.read_bytes()
+            le = struct.unpack_from("<I", d, 0x3C)[0]
+            u32 = lambda o: struct.unpack_from("<I", d, le + o)[0]
+            table = struct.unpack_from("<%dI" % (u32(0x14) + 1), d, le + u32(0x68))
+            self.assertEqual(list(table), sorted(table))
+            self.assertEqual(off, u32(0x6C))
+            self.assertEqual(len(recs), table[-1])
+            self.assertEqual(off + len(recs), u32(0x70))
+            self.assertEqual(u32(0x68) + u32(0x30), u32(0x70) + 1)
+            self.assertEqual(u32(0x74), 0)          # no imported modules
 
     def test_planted_bytes_in_the_snapshot(self):
         """Every start not yet run still holds INT 3, every start run holds its byte again."""
@@ -874,6 +887,15 @@ class Live(unittest.TestCase):
                 B.placement(B.EXE, self.ram, dict(bases, **{"1": wrong}))
         ram = bytearray(self.ram)
         ram[place["le"] + B.fixup_records(B.EXE)[0] + 0x100] ^= 0xFF
+        with self.assertRaisesRegex(B.BlockError, "is not in the snapshot"):
+            B.placement(B.EXE, bytes(ram), bases)
+        # the byte after the copy is not the table's: whatever it holds, the copy is found
+        for v in (0x00, 0x5A):
+            ram = bytearray(self.ram)
+            ram[place["end"]] = v
+            self.assertEqual(B.placement(B.EXE, bytes(ram), bases), place)
+        ram = bytearray(self.ram)
+        ram[place["end"] - 1] ^= 0xFF
         with self.assertRaisesRegex(B.BlockError, "is not in the snapshot"):
             B.placement(B.EXE, bytes(ram), bases)
 
