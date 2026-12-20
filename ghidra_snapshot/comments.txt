@@ -25132,22 +25132,43 @@ including the 4 trailing checksum bytes.
 Returns: the 32-bit byte sum.
 
 === 0004dbd8 [PLATE]
-In-place XOR cipher for FD2.SAV: applied identically on write (encrypt) and read (decrypt) - involution.
-Parameters (stack __cdecl): param_1 = pBuf, param_2 = len (must be > 0).  void return.
-Body (LODSB / ADD / ROL / XOR / STOSB / LOOP, DX = 16-bit scramble state):
-  scramble_state = 0xA5                            -- initial state (constant seed, MOV DX,0xA5)
-  do:
-    scramble_state = ROL16(scramble_state + 0x9014, 3)   -- ADD DX,0x9014 then hardware ROL DX,3
-    *pBuf ^= (byte)scramble_state                  -- LODSB / XOR AL,DL / STOSB (ESI/EDI in lockstep, in-place)
-    len--                                          -- LOOP (ECX)
-  while (len != 0)
-  return.
-NOTE: do-while means len==0 underflows; callers must pass len >= 1.
-Used by save/load pipeline:
-  - Write path: the checksum is computed on the plaintext and stored at +0x59C7, then the buffer is scrambled and written; FD2.SAV is stored encrypted.
-  - Read path: identical scramble decrypts (XOR is self-inverse + state is deterministic from constant seed).
-Callers: fd2_field_menu_status_save_load_quit_dispatch, fd2_load_save_and_init_engine, fd2_play_ending_and_record_clear, fd2_main_menu_continue_dispatcher, fd2_save_current_state_to_slot, fd2_load_state_from_selected_slot.
-Classification: HAND-WRITTEN ASSEMBLY, not wcc386-compiled C. Evidence: no PUSH n / CALL __CHK stack-probe prologue (every wcc386-compiled FD2 C function has one), hardware ROL instruction, and the LODSB/STOSB/LOOP string-instruction idiom, which wcc386 9.5a cannot emit from portable C under any optimization flag. Third member of the address-contiguous hand-asm cluster 0x4DB9C (palette remap) / 0x4DBB9 (save checksum) / 0x4DBD8 (save crypt). Rebuild: src/save/save.c compiles the whole body as #pragma aux inline assembly that executes these instructions one for one, with no stack probe; the portable C version is compiled only with FD2_PORTABLE_C.
+fd2_save_crypt_buffer @ 0x4DBD8 (6 callers)
+
+Encrypts or decrypts the FD2.SAV image in place. A 16-bit keystream
+state starts at 0xA5 (0x4DBE5) and, before each byte, takes one step
+state = ROL16(state + 0x9014, 3) (0x4DBEA, 0x4DBEF), the same step as
+fd2_advance_rng_state but on a register copy that never touches
+data_fd2_shared_rng_seed. The low byte of the new state is XORed into
+the buffer byte (0x4DBF3). The keystream depends only on the fixed
+starting state, so the routine is its own inverse: the callers run
+it once after reading the file (decrypt) and before writing it
+(encrypt), and once more after the write to get the plain image back.
+The three keystream parameters are kept as literals, like the step
+constants of fd2_advance_rng_state.
+
+Edge cases: the loop tests its count at the bottom (LOOP at 0x4DBF6)
+on the 32-bit ECX, so size 0 processes 2^32 bytes; there is no range
+check on buf or size. Every caller passes SAVE_FILE_SIZE.
+
+Hand-written assembly in the original (no __CHK stack probe): the
+body is an LODSB / 16-bit ADD DX / ROL DX,3 / XOR AL,DL / STOSB /
+LOOP string-instruction loop with ESI and EDI both pointing at the
+buffer, which WPP386 9.5a does not produce from C. The default build
+keeps the whole body as #pragma aux inline assembly that executes the
+original's instructions one for one, with no stack probe; the
+portable C version, compiled only with FD2_PORTABLE_C, is the
+readable form of the same body. The body saves ESI and EDI and
+changes EAX, ECX and EDX; the declaration in save.h (#pragma aux ...
+modify [eax ebx ecx edx]) is the one every hand-written function
+called from C carries. There is no return value: the original leaves
+the last encrypted byte in AL and the last keystream state in DX,
+which no caller reads, and the portable C version does not reproduce
+them. Both versions match only with the direction flag clear on
+entry, as the C runtime keeps it.
+
+Args: buf  = address of the byte buffer, read and written in place
+      size = number of bytes to process
+Returns: nothing.
 
 === 0004dbfc [PLATE]
 In-place per-tile field clamp/reset over a battle tile-map buffer (the live battle_tile_map @ DAT_00053A51, passed by callers as data_fd2_battle_tile_map_ptr).

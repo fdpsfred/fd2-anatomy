@@ -3988,9 +3988,9 @@
 0004dbb9 | 0x1f | __cdecl | USER_DEFINED | 0x0 | - | - | uint __cdecl fd2_save_compute_checksum(uint buf, uint size)
     var EBX:4 | /uint | checksum
     var ECX:4 | /uint | remaining
-0004dbd8 | 0x24 | __cdecl | ANALYSIS | 0x0 | - | - | void __cdecl fd2_save_crypt_buffer(byte * pBuf, int len)
-    var DX:2 | /ushort | scramble_state
-    var EDI:4 | /uint | pDst
+0004dbd8 | 0x24 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_save_crypt_buffer(uint buf, uint size)
+    var DX:2 | /ushort | key_state
+    var EDI:4 | /uint | cursor
 0004dbfc | 0x38 | __cdecl | ANALYSIS | 0x0 | - | - | void __cdecl fd2_battle_reset_tile_transient_state(byte * tile_map_buffer)
     var AX:2 | /ushort | rolling_state
     var ECX:4 | /uint | tile_count
