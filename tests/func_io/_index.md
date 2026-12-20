@@ -28,6 +28,7 @@
 | `chapter_intro_metadata_entry.md` | CH01 待命快照，`CH02`、`CH06`、`CH14`、`CH23`、`CH27` 各呼叫一次 | `fd2_get_chapter_intro_metadata_entry` |
 | `job_allowed_items_entry.md` | CH01 待命快照，職業可裝備道具表的五個職業編號（0、1、0x0E、0x0F、0x1C）各呼叫一次 | `fd2_get_job_allowed_items_table_entry` |
 | `spell_effect_entry.md` | CH01 待命快照，法術效果表的全部 36 個法術編號各呼叫一次 | `fd2_get_spell_effect_entry` |
+| `cutscene_event_script.md` | CH01 待命快照，過場事件 0、10、24、84、105 各呼叫一次 | `fd2_get_cutscene_event_script` |
 | `blit_glyph_1bpp_with_outline.md` | CH02 待命快照中的字模表，19 個字形與背景色的組合（與計數規格相同），畫進清零的緩衝區 | `fd2_blit_glyph_1bpp_with_outline` |
 | `pathfind_to_destination.md` | CH02 顯示移動範圍快照中的 tile map、圖塊屬性表與移動消耗表，十組起點、目的地、消耗列、步數與模式 | `fd2_pathfind_to_destination`，以及它展開時呼叫的 `fd2_pathfind_recursive_with_direction`、`fd2_pathfind_neighbor_step_with_tiebreak`、`fd2_pathfind_record_destination_xy`、`fd2_pathfind_count_unique_directions`、`fd2_pathfind_check_destination_save_path` |
 | `battle_reset_tile_transient_state.md` | CH02 顯示移動範圍快照中帶標記的 tile map，清除一次與連續清除兩次 | `fd2_battle_reset_tile_transient_state` |
