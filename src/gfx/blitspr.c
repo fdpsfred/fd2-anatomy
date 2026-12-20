@@ -2117,44 +2117,78 @@ void fd2_blit_sprite_scaled_with_skip(uint32 sprite_hdr, uint32 dst_buf,
 /* ----------------------------------------------------------------
  * fd2_blit_buffer_with_per_row_offset @ 0x4EB90 (1 caller)
  *
- * Per-row x-offset blit for the chapter background shimmer / heat-haze
- * effect. Copies a 312-byte-wide x 192-row block from src to dst; each
- * source row is shifted horizontally by a small amount read from the
- * 16-entry offset table data_fd2_graphics_shimmer_offset_table_16b
- * (0x627C8), indexed by a cyclic counter that starts at offset_idx and
- * wraps every 16 rows:
+ * Draws one frame of the rippling background of the animated-background
+ * chapters (CH10, CH25, CH26, CH29, CH30): copies the battle view window
+ * (BATTLE_VIEW_WIDTH x BATTLE_VIEW_HEIGHT = 0x138 x 0xC0 bytes) from the
+ * static chapter background to the animated background buffer, taking
+ * each row from 0..4 bytes further right in the source (the values of
+ * data_fd2_graphics_shimmer_offset_table_16b). The source is the FDOTHER.DAT
+ * background resource: an image_header (width 0x140, height 0xC8) that
+ * this function skips without reading, then rows of SCREEN_PITCH bytes.
+ * The destination is a SCREEN_PITCH-wide surface; the last
+ * SCREEN_PITCH - BATTLE_VIEW_WIDTH = 8 bytes of each of its rows are
+ * left as they were. Row r reads from
  *
- *   src_row_base = src_buf + 4              // skip the 4-byte header
- *   for row in 0..0xC0 (192 rows):
- *       src_iter = src_row_base + shimmer_offset_table[offset_idx]
- *       copy 0x4E (78) dwords  src_iter -> dst_buf   (both advance by 4)
- *       src_row_base += 0x140               // next source row (320 stride)
- *       offset_idx = (offset_idx + 1), wrap to 0 at 16
- *       dst_buf += 2 dwords (8 bytes)        // 320 - 78*4 = 8 byte row gap
+ *   src_buf + sizeof(image_header) + r * SCREEN_PITCH
+ *           + data_fd2_graphics_shimmer_offset_table_16b[index of row r]
  *
- * The inner span is a REP MOVSD of 78 dwords (312 bytes); dst_buf is a
- * uint32* so its post-row +2 advance is the 8-byte inter-row gap, making
- * the destination a 320-byte-stride surface to match the source. The
- * offset counter is incremented and wrapped at 16 as a 16-bit quantity in
- * the binary (INC DX / CMP DX,0x10 / XOR DX,DX); offset_idx arrives in
- * 0..15 (the caller passes data_fd2_graphics_bg_animation_frame_idx),
- * so the wrap keeps it there.
+ * where the index starts at offset_idx and goes up by one per row,
+ * back to 0 when it reaches 16. The only caller,
+ * fd2_composite_battle_tile_map, calls it on those chapters whenever
+ * the BIOS tick has changed since the last frame, passing
+ * data_fd2_graphics_static_bg_buffer_ptr,
+ * data_fd2_graphics_animated_bg_buffer_ptr and
+ * data_fd2_graphics_bg_animation_frame_idx (0..15), which it then
+ * advances by one, so the ripple moves up one row per frame.
  *
- * The sole caller fd2_composite_battle_tile_map runs this once per tick on
- * the animated-background chapters (9, 0x18, 0x19, 0x1C, 0x1D) to copy the
- * static backdrop into the animated work buffer with the per-row cyclic
- * displacement, producing the rippling background shimmer.
+ * The row loop tests at the bottom with the 16-bit DEC BP at 0x4EBD0;
+ * its count is the constant 0xC0. Each row is one REP MOVSD with ECX
+ * loaded with the constant 0x4E (0x4EBB4), copying dword by dword from
+ * the first one forward, so when the source and destination overlap,
+ * dwords already written are read again; the game never passes
+ * overlapping buffers. The index lives in EDX but is advanced and
+ * wrapped in 16-bit DX only (INC DX / CMP DX,0x10 / JB / XOR DX,DX at
+ * 0x4EBC2-0x4EBCA), while the table read at 0x4EBAE uses all of EDX:
+ * the high half of offset_idx is kept on every row, and an offset_idx
+ * of 16 or more reads past the table on the first row (and on every row
+ * when the high half is not 0). The table byte is zero-extended (EBX is
+ * cleared at 0x4EBA2 and only BL is loaded). Nothing is checked.
  *
- * Args (cdecl, 3x uint32 on stack; void return):
- *   src_buf    -- source buffer base linear address (pixel data at +4)
- *   dst_buf    -- destination base (uint32*, 320-byte-stride surface)
- *   offset_idx -- starting index into the 16-entry offset table (0..15)
+ * Hand-written assembly in the original (no __CHK stack probe): the
+ * frame pointer set up by PUSH EBP / MOV EBP,ESP is used only to read
+ * the three arguments, after which BP becomes the 16-bit row counter;
+ * the index wraps in 16-bit DX; the row base is kept across the copy by
+ * PUSH ESI / POP ESI; and each row is one REP MOVSD. WPP386 9.5a cannot
+ * produce that body from portable C, and the instruction count and
+ * string repetitions are part of the time of every battle frame on
+ * those chapters. So the default build keeps the whole body as #pragma
+ * aux inline assembly that executes the original's instructions one for
+ * one, with no stack probe; the portable C version, compiled only with
+ * FD2_PORTABLE_C, is the readable form of the same body (the forward
+ * dword loop stands for REP MOVSD and gives the same result for
+ * overlapping buffers; reading past the table reads whatever follows it
+ * in each build's data layout). It is the only function of this family
+ * without PUSHAD: ESI, EDI, EBX and EBP are pushed and popped, while EAX
+ * (the table address), ECX (0) and EDX (the index) are left changed, so
+ * there is no return value; the declaration in gfx.h is #pragma aux ...
+ * modify [eax ebx ecx edx], as for every hand-written function called
+ * from C, and the body's modify lists EAX, ECX and EDX. The direction
+ * flag is not set: the copy runs forward because the caller keeps it
+ * clear.
+ *
+ * Args (cdecl):
+ *   src_buf    -- linear address of the source image_header; the rows
+ *                 follow it
+ *   dst_buf    -- top-left destination dword
+ *   offset_idx -- index of data_fd2_graphics_shimmer_offset_table_16b
+ *                 used for the first row
  * ---------------------------------------------------------------- */
+#ifdef FD2_PORTABLE_C
 void fd2_blit_buffer_with_per_row_offset(uint32 src_buf, uint32 *dst_buf,
                                          uint32 offset_idx)
 {
     uint32 src_row_base;
-    uint32 src_iter;
+    const uint32 *src_iter;
     uint32 col_remain;
     uint32 idx_high;
     uint16 idx_low;
@@ -2168,12 +2202,12 @@ void fd2_blit_buffer_with_per_row_offset(uint32 src_buf, uint32 *dst_buf,
     idx_low = (uint16)offset_idx;
     row_remain = BATTLE_VIEW_HEIGHT;
     do {
-        src_iter = src_row_base
-                   + data_fd2_graphics_shimmer_offset_table_16b[idx_high + idx_low];
+        src_iter = (const uint32 *)(src_row_base
+                   + data_fd2_graphics_shimmer_offset_table_16b[idx_high + idx_low]);
         for (col_remain = BATTLE_VIEW_WIDTH / 4; col_remain != 0; col_remain--) {
-            *dst_buf = *(uint32 *)src_iter;
-            src_iter += 4;
-            dst_buf += 1;
+            *dst_buf = *src_iter;
+            src_iter++;
+            dst_buf++;
         }
         src_row_base += SCREEN_PITCH;
         idx_low++;
@@ -2184,6 +2218,49 @@ void fd2_blit_buffer_with_per_row_offset(uint32 src_buf, uint32 *dst_buf,
         row_remain--;
     } while (row_remain != 0);
 }
+#else
+extern void fd2_blit_buffer_with_per_row_offset_body(void);
+#pragma aux fd2_blit_buffer_with_per_row_offset_body = \
+    "push ebp" \
+    "mov ebp,esp" \
+    "push esi" \
+    "push edi" \
+    "push ebx" \
+    "mov esi,[ebp+8]" \
+    "add esi,4" \
+    "mov edi,[ebp+0ch]" \
+    "mov edx,[ebp+10h]" \
+    "xor ebx,ebx" \
+    "mov bp,0c0h" \
+    "lea eax,dword ptr data_fd2_graphics_shimmer_offset_table_16b" \
+    "O1: mov bl,[eax+edx]" \
+    "push esi" \
+    "add esi,ebx" \
+    "mov ecx,4eh" \
+    "rep movsd" \
+    "pop esi" \
+    "add esi,140h" \
+    "inc dx" \
+    "cmp dx,10h" \
+    "jb O2" \
+    "xor dx,dx" \
+    "O2: add edi,8" \
+    "dec bp" \
+    "jnz O1" \
+    "pop ebx" \
+    "pop edi" \
+    "pop esi" \
+    "pop ebp" \
+    modify [eax ecx edx];
+
+#pragma off (check_stack)
+void fd2_blit_buffer_with_per_row_offset(uint32 src_buf, uint32 *dst_buf,
+                                         uint32 offset_idx)
+{
+    fd2_blit_buffer_with_per_row_offset_body();
+}
+#pragma on (check_stack)
+#endif
 
 /* ----------------------------------------------------------------
  * fd2_blit_sprite_with_decoded_pixels @ 0x4E85B (9 call sites)

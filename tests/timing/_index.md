@@ -61,6 +61,7 @@
 | `screen_block_restore.md` | CH02 待命快照，先以 `fd2_save_screen_block_to_buffer` 存下快照畫面中遊戲的三種區塊尺寸（24 × 20、24 × 16、0x136 × 0x56），再以同一個表面還原 | `fd2_restore_screen_block_from_buffer`、`fd2_restore_block_loop` |
 | `palette_cycle_anim.md` | CH01 待命快照，以 `bda` 與 `set` 把 tick、上一次的 tick、畫格索引寫成 7 組真實值（提早返回、前進、前進並歸 0、16 位元進位、午夜歸零）直接呼叫，其中一組連呼兩次，共 8 次 | `fd2_update_palette_cycle_anim` |
 | `blit_battle_view_mosaic.md` | CH02 待命快照，以工作區為來源、測試緩衝區為目的，以呼叫者會傳的全部 17 個方塊邊長（1～0x11）直接呼叫 | `fd2_blit_battle_view_mosaic` |
+| `per_row_offset_blit.md` | CH10 待命快照，以遊戲的靜態背景與動畫背景緩衝區直接呼叫五次（起始索引取快照中的畫格索引與 0、1、7、15） | `fd2_blit_buffer_with_per_row_offset` |
 
 `shared_epilogue.tsv` 是共用結尾的判斷者紀錄：原版與別的函式共用結尾、重建版卻有自己的結尾（或反過來多一條 `JMP`）的函式，每一處一列，附 asm 依據；計數規格以 `epilogue 函式` 套用。格式、判準與工具的核對見 `tools/timing/_index.md`「與別的函式共用的結尾」。
 
