@@ -554,18 +554,63 @@ uint8 *fd2_get_job_allowed_items_table_entry(int job_id)
 /* ----------------------------------------------------------------
  * fd2_get_movement_cost_table_for_job @ 0x4E555  (8 callers)
  *
- * Returns pointer to the 20-byte (0x14) per-tile-type movement cost row
- * for job_id (one cost byte per tile attribute class). job_id is a job index
- * 0..0x1C (JOB_COUNT jobs); callers that borrow another job's row still pass
- * a job id (JOB_DRAGON_KNIGHT, JOB_GLADIATOR, JOB_SWORDSMAN or JOB_DRAGON).
- * The returned pointer is then
- * handed to the flood-fill / pathfind routines as their cost-table argument.
- * Assembly: EAX = job_id * 0x14 + 0x61646
+ * Returns the address of row job_id of data_fd2_battle_movement_cost_table
+ * (JOB_COUNT rows of 0x14 bytes, one movement cost byte per terrain
+ * class). Callers hand the row to the movement-range flood fill and the
+ * path search as their cost table. Callers pass a unit's job_id or,
+ * under their own conditions, borrow another job's row: JOB_SWORDSMAN
+ * (0x116C4, 0x14175, 0x14BD5), JOB_GLADIATOR (0x18902),
+ * JOB_DRAGON_KNIGHT (0x116D6, 0x14167, 0x142E1, 0x14BC7, 0x188F2), and
+ * JOB_DRAGON pushed as a constant (0x15699, 0x159A5).
+ *
+ * No range check: 0x4E560 MUL EDX keeps only the low 32 bits of
+ * job_id * 0x14 in EAX, and 0x4E568 ADD EAX,EDX adds the table address,
+ * so any 32-bit job_id gives table + 0x14 * job_id with the address
+ * wrapping modulo 2^32.
+ *
+ * Hand-written assembly in the original (no __CHK stack probe): the frame
+ * is set up with MOV EBP,ESP encoded 8B EC, and the multiplier is loaded
+ * as MOV EDX,0x14 before the unsigned MUL (0x4E55B-0x4E560). The default
+ * build keeps the whole body as #pragma aux inline assembly that executes
+ * the original's instructions one for one; the portable C version,
+ * compiled only with FD2_PORTABLE_C, is the readable form of the same
+ * body. The original changes EAX and EDX (the high half of the product,
+ * 0x4E560; then the table address, 0x4E562) without saving them; the
+ * declaration in table.h (#pragma aux ... modify [eax ebx ecx edx]) tells
+ * every caller so.
+ *
+ * Args:    job_id  job id (enum job_id values; read as a full 32-bit
+ *                  stack argument)
+ * Returns: data_fd2_battle_movement_cost_table + 0x14 * job_id
  * ---------------------------------------------------------------- */
+#ifdef FD2_PORTABLE_C
 uint8 *fd2_get_movement_cost_table_for_job(int job_id)
 {
-    return (uint8 *)(data_fd2_battle_movement_cost_table + job_id * 0x14);
+    /* 0x4E560 is an unsigned MUL: the row offset is the low 32 bits of
+     * job_id * 0x14 for any 32-bit value. */
+    return (uint8 *)data_fd2_battle_movement_cost_table + (uint32)job_id * 0x14;
 }
+#else
+extern uint8 *fd2_get_movement_cost_table_for_job_body(void);
+#pragma aux fd2_get_movement_cost_table_for_job_body = \
+    "push ebp" \
+    "mov ebp,esp" \
+    "mov eax,[ebp+8]" \
+    "mov edx,14h" \
+    "mul edx" \
+    "lea edx,dword ptr data_fd2_battle_movement_cost_table" \
+    "add eax,edx" \
+    "pop ebp" \
+    value [eax] \
+    modify [eax edx];
+
+#pragma off (check_stack)
+uint8 *fd2_get_movement_cost_table_for_job(int job_id)
+{
+    return fd2_get_movement_cost_table_for_job_body();
+}
+#pragma on (check_stack)
+#endif
 
 /* ----------------------------------------------------------------
  * fd2_get_cutscene_event_script @ 0x4E7F8  (1 caller)
