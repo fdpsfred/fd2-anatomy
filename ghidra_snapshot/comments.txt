@@ -25420,20 +25420,71 @@ Args (cdecl):
   unused_color    -- never read
 
 === 0004de56 [PLATE]
-24x24 RLE sprite blit with hardcoded dimmed-grayscale remap: every output pixel is `(src_byte & 7) + 0x18` — a fixed mapping into palette ramp 0x18..0x1F (the 8-step grayscale band). This is the off=0 / base=0x18 special case of the sibling fd2_tile_blit_24x24_with_tint_offset @ 0x4DC34; identical RLE syntax and mode bodies.
-Parameters (stack __cdecl, caller pops 0x0C):
-  param_1 (rle_stream): byte * source RLE-encoded sprite (24x24 nominal).
-  param_2 (dst_buf): char * destination linear address.
-  param_3 (stride): row stride in bytes (0x1C8 from the battle painter @ 0x127E0, 0x140 from the recruitment screen @ 0x31E80).
-RLE command byte: top two bits select the mode; low 6 bits + 1 = run length:
-  bits 7..6 = 00 (0x00..0x3F)  RUN: paint len grayscale pixels from a single following source byte at consecutive dst; dst += len; x -= len.
-  bits 7..6 = 01 (0x40..0x7F)  STRIDE-2 RUN: paint len grayscale pixels from a single following source byte at every other dst byte (INC EDI; STOSB => +2 per pixel, written at the odd offset); dst += 2*len; x -= 2*len.
-  bits 7..6 = 10 (0x80..0xBF)  LITERAL: copy len grayscale pixels, one following source byte each; dst += len; x -= len.
-  bits 7..6 = 11 (0xC0..0xFF)  TRANSPARENT SKIP: advance dst by len bytes without writing (no source bytes consumed); dst += len; x -= len.
-Row tracking: x_remain starts at 0x18 per row, decreases by the per-mode delta; on 0 the row ends, dst advances by (stride - 0x18) and the row counter decrements (24 rows total).
-Used for dimmed / inactive char rendering: the un-selected portrait grid in the recruitment/promotion menu, and the already-acted-character path in the battle-map sprite painter (the bFlags & 0x80 = acted-this-turn branch). The hardcoded 0x18 base + 8-color band keeps the visual indication consistent without a runtime palette table.
-Callers: fd2_paint_char_sprite_at_world_pos @ 0x127E0 (acted-flag branch), fd2_render_recruitment_select_screen @ 0x31E80 (un-selected portraits).
-Hand-written asm leaf: no __CHK probe, no CALLs.
+fd2_tile_blit_24x24_dimmed_grayscale @ 0x4DE56 (2 callers)
+
+Draws a 24x24 run-encoded sprite into dst_buf with every painted pixel
+recoloured into the fixed 8-colour palette ramp that starts at
+DIMMED_TILE_RAMP_FIRST_COLOR (palette entries 0x18..0x1F):
+
+  out = (uint8)((src_pixel & (TINT_RAMP_COLOR_COUNT - 1))
+                + DIMMED_TILE_RAMP_FIRST_COLOR)
+
+This is fd2_tile_blit_24x24_with_tint_offset @ 0x4DC34 with the ramp
+rotation fixed at 0 and the ramp start fixed at
+DIMMED_TILE_RAMP_FIRST_COLOR: same stream syntax and same four
+operations. Whether those palette entries are gray depends on the
+palette loaded at run time. Both callers draw a sprite from the portrait
+sprite cache in its dimmed form:
+  - fd2_paint_char_sprite_at_world_pos @ 0x127E0 draws a battle map unit
+    that has CHARFLAG_ACTED set this way (stride WORK_AREA_PITCH pushed
+    at 0x12961) and the others with fd2_tile_blit_24x24_passthrough;
+  - fd2_render_recruitment_select_screen @ 0x31E80 draws every portrait
+    of the grid that is not picked this way (stride SCREEN_PITCH pushed
+    at 0x31FEF) and the picked ones in full colour 3 rows lower.
+
+The stream is a sequence of command bytes. Bits 7..6 hold the operation
+and bits 5..0 the run length minus 1 (len = 1..64):
+  00 fill:         the next byte, recoloured, is written to len pixels
+  01 spaced fill:  the next byte, recoloured, is written to every other
+                   pixel: skip one, write one, len times (2 * len
+                   columns; the skipped pixels keep their value)
+  10 copy:         the next len bytes, each recoloured, are written to
+                   len pixels
+  11 skip:         len pixels are left unchanged
+Each row starts with TILE_SIZE columns; when a command brings the count
+to 0 the destination moves on by stride - TILE_SIZE to the next row,
+and TILE_SIZE rows are drawn.
+
+Both loops test at the bottom and nothing is clipped. The column count
+is the 8-bit BH, and a row ends only when a command brings it to
+exactly 0 (OR BH,BH / JNZ after every command, 0x4DE8B, 0x4DEA3,
+0x4DEBC, 0x4DECB): a command that runs past the end of the row wraps
+the count and the row goes on reading commands. The row count is the
+8-bit BL set once to TILE_SIZE (0x4DE6E, DEC BL / JNZ at 0x4DED1). All
+1680 sprites of FDICON.B24, the file the portrait sprite cache is read
+from, end every row exactly at TILE_SIZE columns.
+
+Hand-written assembly in the original (no __CHK stack probe): LODSB
+reads the stream, EBP is overwritten with the row advance (0x4DE62)
+while the last argument is read, BL and BH are the row and column
+counts, AH holds the ramp mask and DL the ramp start, the command bits
+are shifted into the carry flag and tested with JC, and the runs are
+written with REP STOSB, STOSB and LOOP. WPP386 9.5a cannot produce that
+body from portable C, and the instruction count is part of the drawing
+time of every battle frame that shows an acted unit. So the default
+build keeps the whole body as #pragma aux inline assembly that executes
+the original's instructions one for one, with no stack probe; the
+portable C version, compiled only with FD2_PORTABLE_C, is the readable
+form of the same body. The body saves and restores EBX, ESI, EDI and
+EBP and changes EAX, ECX and EDX; the declaration in gfx.h is
+#pragma aux ... modify [eax ebx ecx edx], as for every hand-written
+function called from C. Nothing sets EAX after the loops (AL holds the
+last pixel, AH the ramp mask), so there is no return value.
+
+Args (cdecl):
+  src     -- linear address of the first command byte
+  dst     -- linear address of the sprite's top-left pixel
+  stride  -- bytes from one destination row to the next
 
 === 0004deda [PLATE]
 24x24 RLE sprite blit, passthrough — no palette transform, source bytes written as-is.  Base member of the tile_blit_24x24_* family; siblings apply tint/remap/dim/solid transforms on top of the same RLE syntax.
