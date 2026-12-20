@@ -27,6 +27,7 @@ fd2_dialog_sprite_blit_normal	asm	src/gfx/blitspr.c 的預設編譯（#ifndef FD
 fd2_flood_fill_movement_range_recursive	asm	src/util/pathfnd.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_flood_fill_movement_range_recursive_x_axis、_y_axis 兩段
 fd2_flood_fill_neighbor_step	asm	src/util/pathfnd.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_flood_fill_neighbor_step_body
 fd2_get_attack_anim_pattern_for_weapon	asm	src/table/table.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_get_attack_anim_pattern_for_weapon_body
+fd2_get_char_growth_entry	asm	src/table/table.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_get_char_growth_entry_body
 fd2_get_orphan_packed3_table_entry	asm	src/table/table.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_get_orphan_packed3_table_entry_body
 fd2_get_spell_learning_entry	asm	src/table/table.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_get_spell_learning_entry_body
 fd2_init_movement_range_floodfill	asm	src/util/pathfnd.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_init_movement_range_floodfill_store_args、_locate_start、_fill 三段

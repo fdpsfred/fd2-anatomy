@@ -63,16 +63,60 @@ const character_base *fd2_get_char_base_entry(uint32 idx)
 /* ----------------------------------------------------------------
  * fd2_get_char_growth_entry @ 0x4E4D1  (4 callers)
  *
- * Returns pointer to character_growth_table[idx] (idx = character/portrait
- * id). The 11-byte entry holds per-stat growth deltas (AP/DP/DX/HP/MP, each
- * a min/max pair) plus a spell-learning index at +0x0A. Callers scale these
- * by level to derive runtime stats.
- * Assembly: EAX = idx * 0xB + 0x620A1
+ * Returns the address of the character_growth record for form id idx in
+ * data_fd2_battle_character_growth_table (68 records: forms 0x00-0x43,
+ * the characters and their promoted forms). Every caller passes a form
+ * id: fd2_process_xp_and_level_up_for_char and
+ * fd2_execute_class_promotion_with_dialog push runtime_char.form_id
+ * (0x1E2F8-0x1E2FD, 0x31625-0x3162A), fd2_init_runtime_char_from_base_growth
+ * its character id argument (0x112DE-0x112E2), and
+ * fd2_init_runtime_char_for_battle a character id it has checked to be
+ * below UNIT_ID_BASE (0x10D99, 0x10E36-0x10E3A). The callers only read
+ * the record.
+ *
+ * No range check: 0x4E4DC MUL EDX keeps only the low 32 bits of idx * 0xB
+ * in EAX, and 0x4E4E4 ADD EAX,EDX adds the table address, so any 32-bit
+ * idx gives table + 0xB * idx with the address wrapping modulo 2^32.
+ *
+ * Hand-written assembly in the original (no __CHK stack probe): the frame
+ * is set up with MOV EBP,ESP encoded 8B EC and the sum is ADD EAX,EDX
+ * encoded 03 C2. The default build keeps the whole body as #pragma aux
+ * inline assembly that executes the original's instructions one for one;
+ * the portable C version, compiled only with FD2_PORTABLE_C, is the
+ * readable form of the same body. The original changes EAX and EDX (the
+ * high half of the product, 0x4E4DC; then the table address, 0x4E4DE)
+ * without saving them; the declaration in table.h
+ * (#pragma aux ... modify [eax ebx ecx edx]) covers both.
+ *
+ * Args:    idx  form id, 0x00-0x43 (read as a full 32-bit stack argument)
+ * Returns: &data_fd2_battle_character_growth_table[idx]
  * ---------------------------------------------------------------- */
+#ifdef FD2_PORTABLE_C
 const character_growth *fd2_get_char_growth_entry(int idx)
 {
     return &data_fd2_battle_character_growth_table[idx];
 }
+#else
+extern const character_growth *fd2_get_char_growth_entry_body(void);
+#pragma aux fd2_get_char_growth_entry_body = \
+    "push ebp" \
+    "mov ebp,esp" \
+    "mov eax,[ebp+8]" \
+    "mov edx,0bh" \
+    "mul edx" \
+    "lea edx,dword ptr data_fd2_battle_character_growth_table" \
+    "add eax,edx" \
+    "pop ebp" \
+    value [eax] \
+    modify [eax edx];
+
+#pragma off (check_stack)
+const character_growth *fd2_get_char_growth_entry(int idx)
+{
+    return fd2_get_char_growth_entry_body();
+}
+#pragma on (check_stack)
+#endif
 
 /* ----------------------------------------------------------------
  * fd2_get_chapter_intro_metadata_entry @ 0x4E4B9  (7 callers)
