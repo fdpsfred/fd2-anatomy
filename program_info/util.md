@@ -2,7 +2,7 @@
 
 `src/util/` 底下兩個小檔收容不屬於任何大系統的支援常式：`misc.c` 是一組彼此無關的雜項工具
 （除錯殘留、隊伍名冊掃描與重排、延遲包裝），`noop.c` 只有一個
-連結產生的空 RET stub（同一個資料夾的 `pathfnd.c` 見 program_info/pathfind.md）。這些函數多半被其他系統當工具呼叫，本檔只記錄它們自身的行為，牽涉到的
+沒有呼叫者、本體只有一條 RET 的手寫組語函式（同一個資料夾的 `pathfnd.c` 見 program_info/pathfind.md）。這些函數多半被其他系統當工具呼叫，本檔只記錄它們自身的行為，牽涉到的
 resource / runtime 結構細節一律指向對應正典檔。
 
 ## 驗證對象
@@ -33,7 +33,7 @@ noop.c：
 
 | 函數 | 位址 | 角色 |
 |---|---|---|
-| `fd2_noop_ret_pad` | 0x4E915 | 1-byte RET stub，連結 padding（0 xref） |
+| `fd2_noop_ret_pad` | 0x4E915 | 手寫組語模組中單獨的一條 RET（0 xref） |
 
 **相關資源**
 
@@ -105,9 +105,11 @@ entry 內 char_id 在 +0x08、portrait_id 在 +0x07（名冊 entry 與 runtime_c
 
 ## noop.c
 
-`fd2_noop_ret_pad()` @ 0x4E915 是一個 1-byte RET stub、無堆疊框、0 xref。它夾在
+`fd2_noop_ret_pad()` @ 0x4E915 整個本體只有一條 `RET`、無堆疊框、0 xref。它夾在
 `fd2_dialog_sprite_blit_mirrored` @ 0x4E8E1 與 `fd2_decode_dialog_pixel_byte` @ 0x4E916 之間，
-是連結時遺留的 padding/佔位 slot，從未被賦予真正的定義，也沒有任何呼叫端。
+緊接在前者結尾的 `POPAD`／`POP EBP`／`RET`（0x4E912～0x4E914）之後、後者開頭的 `OR AH,AH` 之前，
+而 0x4DB84 到程式碼結尾沒有任何帶 `__CHK` 堆疊探測的函式，所以它是同一個手寫組語模組裡的一條 `RET`，
+不是編譯器產生的函式；沒有任何 CALL、跳躍或 fixup 指向它。
 
 ## 交叉引用
 

@@ -37,6 +37,7 @@ fd2_get_orphan_packed3_table_entry	asm	src/table/table.c 的預設編譯（#ifnd
 fd2_get_spell_effect_entry	asm	src/table/table.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_get_spell_effect_entry_body
 fd2_get_spell_learning_entry	asm	src/table/table.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_get_spell_learning_entry_body
 fd2_init_movement_range_floodfill	asm	src/util/pathfnd.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_init_movement_range_floodfill_store_args、_locate_start、_fill 三段
+fd2_noop_ret_pad	asm	src/util/noop.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：原版本體只有一條 RET，所以本體是空的、在 #pragma off (check_stack) 下編譯成單一 RET，沒有 #pragma aux 區段
 fd2_rle_blit_with_palette_remap	asm	src/gfx/blitspr.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_rle_blit_with_palette_remap_setup、_fill、_copy_skip 三段
 fd2_pathfind_check_destination_save_path	asm	src/util/pathfnd.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_pathfind_check_destination_save_path_body
 fd2_pathfind_count_unique_directions	asm	src/util/pathfnd.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_pathfind_count_unique_directions_body
