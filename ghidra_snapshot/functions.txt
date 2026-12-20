@@ -2825,17 +2825,15 @@
     var HASH:5f7814041c:1 | /byte | member_slot
     var Stack[-0x28]:32 | /byte[32] | dead_slots
 00031019 | 0x1c3 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_promote_candidates_grid(uint candidate_count, uint surface_offset, uint highlight_idx, uchar * candidate_idx_list, uchar * target_form_list)
-    var BP:1 | /byte | border_glyph
-    var EAX:4 | /uint | sprite_id
-    var EAX:4 | /uint | promo_entry
+    var BP:1 | /byte | text_color
+    var EAX:4 | /uint | name_page
+    var EAX:4 | /fd2/table/class_promotion_data_entry * | promotion
     var EBP:4 | /uint | char_idx
-    var EDX:4 | /uint | row_off
-    var ESI:4 | /uint | iter
-    var HASH:3fb9861d43:4 | /uint | rt_chars
-    var Stack[-0x14]:4 | /undefined4 | row_y
+    var EDX:4 | /undefined4 | text_line
+    var ESI:4 | /uint | row
+    var HASH:3fb9861d43:4 | /fd2/common/runtime_char * | runtime_chars
     var Stack[-0x18]:4 | /uint | blink_frame
     var Stack[-0x1c]:4 | /uint | draw_count
-    var Stack[-0x20]:4 | /undefined4 | text_line
 000311dc | 0x1a9 | __cdecl | USER_DEFINED | 0x0 | - | - | menu_select_result __cdecl fd2_promote_member_select_loop(int char_count, void * char_list_ptr, void * target_form_list)
     var EAX:4 | /int | scancode
     var EBX:4 | /int | frame_iter
