@@ -26382,20 +26382,38 @@ Args:    idx  char_id (read as a full 32-bit stack argument)
 Returns: data_fd2_battle_character_base_table + 0x18 * idx
 
 === 0004e4ff [PLATE]
-Enemy data table accessor. Returns &enemy_data_table[idx] (= 0x61AF9 + idx*0xA).
-Parameters (stack __cdecl): param_1 = idx = enemy-relative index = (portrait/class id - 0x44), range 0..0x43 = 68 entries. Returns byte * to entry start (= &entry.bRA, bRA at offset 0).
-Table layout: 10-byte (0xA) stride, 68 entries. All 10 bytes mapped (FD2 guide enemy_entry): +0 RA, +1 CL, +2 HP (uint16), +4 MP, +5 AP, +6 DP, +7 DX, +8 MV (used as magic_resist for enemy spawns), +9 EX (experience awarded on kill). On battle spawn enemy HP/MP/AP/DP/DX = field * level.
-Body (9 inst):
-  PUSH EBP; MOV EBP, ESP
-  EAX = [EBP+8]; EDX = 0xA; EAX = EAX * EDX
-  EDX = 0x61AF9; EAX += EDX
-  POP EBP; RET
-Stack frame: standard EBP-based.
-Callers (4):
-  - fd2_init_runtime_char_for_battle @ 0x10C50 (initial enemy stat setup: HP@+2, MP@+4, AP@+5, DP@+6, DX@+7, magic_resist@+8).
-  - fd2_execute_attack_damage_calculation @ 0x1ECC7 (XP grant uses EX@+9).
-  - fd2_calculate_combat_hit_outcome @ 0x29F72 (XP grant uses EX@+9).
-  - fd2_apply_damage_and_award_xp @ 0x1C81F (uses EX@+9 for XP grant on kill).
+fd2_get_enemy_data_entry @ 0x4E4FF  (4 callers)
+
+Returns the address of the idx-th 10-byte enemy_data entry of
+data_fd2_battle_enemy_data_table. idx is the unit's id minus
+UNIT_ID_BASE: all four callers first skip ids below UNIT_ID_BASE with a
+signed CMP/JL, then subtract it and push the result
+(fd2_init_runtime_char_for_battle 0x10D99-0x10DAC,
+fd2_apply_damage_and_award_xp 0x1C8A7-0x1C8B4,
+fd2_execute_attack_damage_calculation 0x1EFDF-0x1EFE8,
+fd2_calculate_combat_hit_outcome 0x2A216-0x2A21F). The spawn code reads
+the whole entry (the *_per_level fields times the spawn level, the rest
+copied as is); the three combat callers read only exp_per_level.
+
+No range check: 0x4E50A MUL EDX keeps only the low 32 bits of idx * 10
+in EAX, and 0x4E512 ADD EAX,EDX adds the table address, so any 32-bit
+idx gives table + 10 * idx with the address wrapping modulo 2^32. The
+callers check only the lower bound; ids above the last entry would
+read past the table.
+
+Hand-written assembly in the original (no __CHK stack probe): the frame
+is set up with MOV EBP,ESP encoded 8B EC, and the entry size is loaded
+as MOV EDX,0xA (0x4E505) for an unsigned MUL instead of the IMUL the
+compiler emits for a multiplication by a constant. The default build
+keeps the whole body as #pragma aux inline assembly that executes the
+original's instructions one for one; the portable C version, compiled
+only with FD2_PORTABLE_C, is the readable form of the same body. The
+original changes EAX and EDX (the high half of the product, 0x4E50A;
+then the table address, 0x4E50C) without saving them.
+
+Args:    idx  enemy data index, unit id - UNIT_ID_BASE (read as a full
+              32-bit stack argument)
+Returns: &data_fd2_battle_enemy_data_table[idx]
 
 === 0004e516 [PLATE]
 Spell effect table accessor. Returns spell_effect_table + spell_id*7 (= 0x619FD + spell_id*7).
