@@ -1,6 +1,6 @@
-eb01fa9fb7406ce7c2cd49ca5cf86fd487efdd87ee0eec651ef0aba9ac695250
+fb9440d3f0b64bee9145b5ab6818c73ba29d2365ea6d8a6bad0d98ba9f845b16
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
-# 合併佇列寫入：主線合併 fd2_read_bios_midnight_tick 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_read_bios_midnight_tick` 的 commit 與它送件的機器碼比對。
+# 合併佇列寫入：主線合併 fd2_blit_palette_remap_with_sprite_mask 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_blit_palette_remap_with_sprite_mask` 的 commit 與它送件的機器碼比對。
 # ADVANCED 2026-12-09 (second): the merged stage-3 units looked at again under WPP386. Seven
 #   functions rewritten toward the original's instructions, behaviour unchanged:
 #   fd2_ai_score_item_use (0x1567E), fd2_blit_animated_tile_at_pos (0x12AC6),
