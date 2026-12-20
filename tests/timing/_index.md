@@ -46,6 +46,7 @@
 | `advance_rng_state.md` | CH01 待命快照，從快照中的種子連續呼叫 8 次 | `fd2_advance_rng_state` |
 | `stride_sprite_blit.md` | CH02 待命快照，以對話框精靈表的九張圖（一般、全部透明、高 16）直接呼叫，畫到工作區（列距 0x1C8）與測試緩衝區（列距 0x140） | `fd2_blit_sprite_with_stride_setup`、`fd2_blit_sprite_with_stride_loop` |
 | `raw_sprite_blit.md` | CH02 待命快照，以介面精靈表中這個函式真正畫的十張圖（對話框框線與底、提示箭頭、HP 條、陣營旗、狀態圖示、道具框、數值標籤，涵蓋每一種寬高）直接呼叫，畫到工作區（列距 0x1C8）與測試緩衝區（列距 0x140） | `fd2_blit_sprite_raw_with_header` |
+| `screen_block_save.md` | CH02 待命快照，以快照畫面中遊戲的三種區塊尺寸（24 × 20、24 × 16、0x136 × 0x56）直接呼叫 | `fd2_save_screen_block_to_buffer`、`fd2_save_block_loop` |
 | `battle_reset_tile_transient_state.md` | 2、9、16、23、30 章待命快照與 CH02 顯示移動範圍快照，以遊戲自己的 tile map 各呼叫一次 | `fd2_battle_reset_tile_transient_state` |
 | `blit_glyph_1bpp_with_outline.md` | CH02 待命快照，以遊戲已載入的字模表直接呼叫 19 次（背景 0x4A 畫字形 0～10、181、342、370、557，背景 0 畫字形 1、10、370、557） | `fd2_blit_glyph_1bpp_with_outline` |
 | `tile_blit_24x24_with_tint_offset.md` | CH02 待命快照，以 FDICON.B24 六張真實精靈直接呼叫，列距 0x1C8，色帶起點與旋轉量取呼叫者會傳的值 | `fd2_tile_blit_24x24_with_tint_offset` |
