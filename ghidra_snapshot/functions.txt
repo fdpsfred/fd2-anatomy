@@ -4099,11 +4099,11 @@
     var HASH:31f0f199bc5:1 | /byte | col_delta
     var HASH:5f754eb14b:1 | /undefined1 | color
 0004dfc0 | 0xc | __cdecl | USER_DEFINED | 0x0 | - | - | ushort __cdecl fd2_read_bios_midnight_tick(void)
-0004dfcc | 0x65 | __cdecl | USER_DEFINED | 0x0 | - | - | undefined4 __cdecl fd2_update_palette_cycle_anim(void)
+0004dfcc | 0x65 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_update_palette_cycle_anim(void)
     var AH:1 | /byte | palette_idx
     var AX:2 | /ushort | tick
-    var ECX:4 | /uint | color_iter
-    var ESI:4 | /uint | rgb_ptr
+    var ECX:4 | /uint | entries_left
+    var ESI:4 | /uint | rgb
     var HASH:27f12d07744:4 | /uint | tmp_b_ptr
 0004e031 | 0xf | __cdecl | ANALYSIS | 0x0 | - | - | void __cdecl fd2_clear_keyboard_buffer(void)
 0004e040 | 0x9c | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_init_movement_range_floodfill(uint move_cost_row, uint x, uint y, uint max_steps, uint tile_map, uint tile_attributes)

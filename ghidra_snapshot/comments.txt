@@ -25686,31 +25686,49 @@ Returns: the tick count's low word, zero-extended to 32 bits in EAX
          by the assembly version.
 
 === 0004dfcc [PLATE]
-VGA palette cycling animator for environment effects (water, lava, fire). Cycles palette entries 0xE0..0xEF through a 16-frame animation cycle.
-No params. Returns input EAX unchanged (signature artifact -- fastcall holdover; not actually a return value).
-Body:
-  tick = fd2_read_bios_midnight_tick()
-  if (tick - BYTE_ARRAY_00060000 > 1):                    -- throttle: only update if 2+ BIOS ticks elapsed (>= 110ms)
-    palette_cycle_anim_state++                            -- advance frame counter
-    if (palette_cycle_anim_state == 0x10): palette_cycle_anim_state = 0   -- wrap at 16 frames
-    rgb_ptr = &palette_cycle_anim_step_a + (palette_cycle_anim_state * 3) -- frame index * 3-byte rgb stride into table
-    palette_idx = 0xE0
-    for color_iter = 0; color_iter < 16; color_iter++:
-      out(0x3C8, palette_idx)                             -- VGA palette index port
-      out(0x3C9, rgb_ptr[0])                              -- R component (6 bits)
-      out(0x3C9, rgb_ptr[1])                              -- G component (6 bits)
-      out(0x3C9, rgb_ptr[2])                              -- B component (6 bits)
-      palette_idx++
-      rgb_ptr += 3
-    BYTE_ARRAY_00060000 = fd2_read_bios_midnight_tick()   -- record this update's tick
-  return.
-Animation table: data_fd2_animation_palette_cycle_rgb_table (BYTE_ARRAY at 0x60003), 93 bytes, read-only.
-  It is a flat uint8 RGB stream consumed by LODSB. Each frame f reads a sliding 48-byte window
-  [f*3 .. f*3+47] (16 colors x 3 bytes). frame_idx 0..15 => start offset 0..45; +48 bytes => last
-  byte 92 => total extent exactly 93 bytes (overlapping windows; NOT a 16x16x3=768 non-overlapping layout).
-Targets palette indices 0xE0..0xEF (top 16) so foreground UI palette (0..0xDF) is untouched.
-Called from fd2_wait_for_input_with_idle and other idle loops to keep water/lava palette animating while the game is otherwise paused for input.
-Stack frame: minimal locals.
+fd2_update_palette_cycle_anim @ 0x4DFCC
+
+Advances the palette-cycle animation (the shimmering colours of water,
+lava and fire) by one frame when at least 2 BIOS ticks (about 110 ms)
+have passed since the last advance; the game's wait, input and
+animation loops call it on every pass. The tick difference is the
+16-bit unsigned difference between the current tick and
+data_fd2_animation_palette_cycle_last_tick (0x4DFD3-0x4DFDE), so it
+stays correct when the tick word wraps. An
+advance steps data_fd2_animation_palette_cycle_frame_idx, wrapping it
+to 0 at PALETTE_CYCLE_FRAME_COUNT, and rewrites the
+PALETTE_CYCLE_ENTRY_COUNT VGA DAC entries from PALETTE_CYCLE_FIRST_INDEX
+(0xE0..0xEF) with the R, G, B triples that start at byte frame * 3 of
+data_fd2_animation_palette_cycle_rgb_table: each frame reads 48
+consecutive bytes, one triple further than the frame before, so the
+colours slide by one entry per frame. It then stores a fresh tick read
+(0x4E023-0x4E028), not the one it compared.
+
+The frame index is a byte that is only compared for equality with 16
+(0x4DFE6): a value of 16 or more left in it would count up to 255 and
+wrap through 0 before reaching 16, reading past the 93-byte table on
+the way; only this function writes it, so it stays in 0..15. The loop
+runs exactly 16 times (ECX = 16, LOOP at 0x4E021).
+
+Hand-written assembly in the original (no __CHK stack probe): PUSH EBP
+and PUSHAD save every register and POPAD / POP EBP restore them, the
+frame offset is the 8-bit MUL AH (0x4DFFF), the table is read with
+LODSB and the loop is a LOOP that keeps the palette index in AH and
+writes the ports with OUT DX,AL. The default build keeps the whole body
+as #pragma aux inline assembly that executes the original's
+instructions one for one, with no stack probe, split into two sections
+at 0x4E009 to stay within the inline assembler's section size; the
+portable C version, compiled only with FD2_PORTABLE_C, is the readable
+form of the same body. No register is changed; the declaration in gfx.h
+is the #pragma aux ... modify [eax ebx ecx edx] line every C-called
+hand-written function carries. No value is returned.
+
+LODSB steps ESI by the direction flag, which the original never sets;
+both versions read the table upward when the flag is clear, as it is
+in every caller.
+
+Args:    none
+Returns: nothing
 
 === 0004e031 [PLATE]
 fd2_clear_keyboard_buffer @ 0x4E031  (62 callers)
