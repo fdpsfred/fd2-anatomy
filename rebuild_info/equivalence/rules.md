@@ -97,6 +97,11 @@ named wrapper 內部本就 `CALL IF@SIN` / `IF@COS`，故那兩個 stub 有 xref
 
 - 每個手寫組語函式有兩份實作。預設編譯的是整個本體寫成 `#pragma aux` 的組語版，執行的指令序列與原版逐條相同、
   沒有 `__CHK` 開頭；加 `FD2_PORTABLE_C` 才編譯的是可攜 C 版，用來閱讀。正式建置與 replay 建置的巨集設定必須相同。
+  組語版照原版以絕對位址讀寫 BIOS 資料區，replay 建置也是同一段指令：`BIOS_TICK_WORD` 的虛擬時鐘只換得掉 C 的讀取。
+  讀 tick（`0x46C`）的手寫組語函式只有 `fd2_read_bios_midnight_tick`，唯一的呼叫者是色盤循環 `fd2_update_palette_cycle_anim`，
+  所以 replay 建置中色盤循環的相位跟著真實時鐘走、這兩次讀取也不推進虛擬時鐘；受影響的只有 VGA DAC 的循環色與色盤循環自己的
+  兩個全域（畫格索引與上次的 tick），都不在 golden 比對的內容裡（`../verification.md`「playthrough golden」）。可攜 C 版寫
+  `BIOS_TICK_WORD`。
 - 兩份實作共用一份英文標頭與所屬子系統 header 中的原型宣告。被 C 函式呼叫的手寫組語函式，宣告一律加
   `#pragma aux <函式> modify [eax ebx ecx edx];`：原版的呼叫者從不把值留在 EBX 跨越這些呼叫，原始碼的宣告就是如此
   （`../original_compiler.md`「手寫組語函式在 C 這一邊的宣告」）；不用 `cdecl` 關鍵字，它會改變連結用的符號名稱。

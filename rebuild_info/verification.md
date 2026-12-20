@@ -55,7 +55,9 @@ golden 逐一比對。
 `replay.c` 把 scancode 注入 BIOS 鍵盤環驅動既有輸入路徑，`capture.c` 在檢查點 dump framebuffer
 （`FBnn`）+ DAC 調色盤（`PALnn`）+ 關鍵全域狀態（`STnn`：16 個 int32 header + 每單位 0x50 byte
 runtime_char）。決定論靠虛擬時鐘（replay 下 `BIOS_TICK_*` 改成每讀遞增的計數器）與「選單/對話確認鍵
-看 ASCII」等機制。
+看 ASCII」等機制。虛擬時鐘換不掉手寫組語函式組語版的讀取：色盤循環（`fd2_update_palette_cycle_anim` 經
+`fd2_read_bios_midnight_tick`）在 replay 中照真實時鐘推進，所以 `PALnn` 中循環的那幾色每次執行可能不同；`PALnn` 只用來
+把畫面轉成圖檔，不在比對之內（`equivalence/rules.md`「手寫組語函式」）。
 
 **判定**：`compare.py` framebuffer 走 Hamming distance、state 走 byte-equality，比 `tests/play/golden/`；
 帶 `oracle` 區塊的 scenario（如 `combat_attack`）再跑 `expect.py`，用與遊戲同一條亂數遞推 + 傷害公式從
