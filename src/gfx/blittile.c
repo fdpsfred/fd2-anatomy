@@ -1030,117 +1030,211 @@ void fd2_tile_blit_24x24_solid_color(uint32 src, uint32 dst,
 /* ----------------------------------------------------------------
  * fd2_tile_blit_24x24_with_dialog_bg_fill @ 0x4DF4C (5 callers)
  *
- * Hand-written RLE blit of a 24x24 sprite into dst_buf, identical to
- * fd2_tile_blit_24x24_passthrough @ 0x4DEDA in every mode EXCEPT the
- * 0xC0..0xFF branch: instead of a transparent skip (advance dst,
- * touching nothing) this routine FILLS the run with the constant dialog
- * background colour 0x49 (the dark-gray dialog-bg palette index). So a
- * sprite blitted with this variant has its transparent pixels painted
- * over with solid dialog colour, "wiping out" the area to flat dialog
- * background. Used to erase a portrait/sprite over a dialog panel during
- * dialog transitions (e.g. portrait removal in the typewriter dialog).
- * Callers: fd2_render_chapter_intro_dialog_panels @ 0x2D9FE,
- * fd2_render_party_roster_grid @ 0x2EA90,
- * fd2_render_party_roster_with_item_stat_preview @ 0x2EBE0,
- * fd2_render_promote_candidates_grid @ 0x31019,
- * fd2_render_promote_members_grid @ 0x30A47.
+ * Draws one TILE_SIZE x TILE_SIZE (24 x 24) character icon into the
+ * portrait cells of the town menu list panel, with the transparent runs
+ * painted in the panel background colour MENU_LIST_SCROLL_BG_COLOR
+ * (0x49) instead of being left unchanged. The five callers draw the
+ * cells of the list with it: fd2_render_chapter_intro_dialog_panels
+ * (call at 0x2DC43), fd2_render_party_roster_grid (0x2EBAF),
+ * fd2_render_party_roster_with_item_stat_preview (0x2ECBE),
+ * fd2_render_promote_members_grid (0x30BFA) and
+ * fd2_render_promote_candidates_grid (0x311AC). Each passes one of the
+ * first three animation frames of a portrait cache slot
+ * (data_fd2_portrait_sprite_cache, sprites of FDICON.B24), a destination
+ * in the panel and SCREEN_PITCH. The panel's scroll functions clear the
+ * rows they uncover to the same colour. fd2_tile_blit_24x24_passthrough
+ * has the same first three operations and leaves the transparent runs
+ * unchanged.
  *
- * Each command byte's top two bits select the mode; the low 6 bits + 1
- * are the run length:
- *   bits 7..6 = 00 (0x00..0x3F)  RUN: paint len pixels from a single
- *               following source byte, contiguously; dst += len;
- *               x -= len.
- *   bits 7..6 = 01 (0x40..0x7F)  STRIDE-2 RUN: paint len pixels from a
- *               single following source byte, spaced every other dst
- *               byte (INC EDI; STOSB => +2 per pixel, written at the odd
- *               offset); dst += 2*len; x -= 2*len.
- *   bits 7..6 = 10 (0x80..0xBF)  LITERAL: copy len following source
- *               bytes, one dst byte each; dst += len; x -= len.
- *   bits 7..6 = 11 (0xC0..0xFF)  DIALOG-BG FILL: write the constant
- *               colour 0x49 for len bytes (no source bytes consumed);
- *               dst += len; x -= len.
+ * rle_stream is the sprite: command bytes only, no header, TILE_SIZE
+ * rows of TILE_SIZE pixels. A command byte holds the operation in bits
+ * 7..6 and the run length minus 1 in bits 5..0 (len = 1..64):
+ *   00 fill:         the next byte is written to len pixels
+ *   01 spaced fill:  the next byte is written to every other pixel:
+ *                    skip one, write one, len times (2 * len columns;
+ *                    the skipped pixels keep their value)
+ *   10 copy:         the next len bytes are written to len pixels
+ *   11 background:   MENU_LIST_SCROLL_BG_COLOR is written to len pixels
+ *                    (no stream bytes)
+ * The first pixel is at dst_buf; at the end of a row the destination
+ * moves on by stride - TILE_SIZE.
  *
- * x is the per-row remaining-column counter (starts at 0x18). When it
- * reaches 0 the row ends: dst advances by stride - 0x18 to the next row
- * start, and 24 rows are rendered in total.
+ * Both loops test at the bottom and nothing is clipped. The column count
+ * is the 8-bit BH, set to TILE_SIZE at every row start (0x4DF62), and a
+ * row ends only when a command brings it to exactly 0 (OR BH,BH / JNZ
+ * after every command, 0x4DF79, 0x4DF8D, 0x4DFA0, 0x4DFB1): a command
+ * that runs past the end of the row wraps it and the row goes on reading
+ * commands. The row count is the 8-bit BL, set to TILE_SIZE once
+ * (0x4DF60) and decremented after every row (0x4DFB7), so every call
+ * draws TILE_SIZE rows. In frames 0..2 of every portrait of FDICON.B24,
+ * the frames the callers draw, every row ends exactly at TILE_SIZE
+ * columns.
  *
- * Args (cdecl, 3x stack params; caller pops 0x0C):
- *   rle_stream — source RLE-encoded 24x24 sprite stream
- *   dst_buf    — destination base linear address
- *   stride     — destination row stride in bytes (the row reset advances
- *                stride - 0x18)
+ * Hand-written assembly in the original (no __CHK stack probe): LODSB
+ * reads the stream, the command bits are shifted into the carry flag
+ * and tested with JC, BL and BH are the row and column counters, and the
+ * runs are written with REP STOSB, REP MOVSB, STOSB and LOOP. WPP386
+ * 9.5a cannot produce that body from portable C, and the instruction
+ * count is part of the drawing time of every redraw of the list panel's
+ * icons. So the default build keeps the whole body as #pragma aux inline
+ * assembly that executes the original's instructions one for one, with
+ * no stack probe; the portable C version, compiled only with
+ * FD2_PORTABLE_C, is the readable form of the same body. The body saves
+ * and restores EBX, ESI, EDI and EBP and changes EAX, ECX and EDX; the
+ * declaration in gfx.h is #pragma aux ... modify [eax ebx ecx edx], as
+ * for every hand-written function called from C. ECX is cleared once
+ * (0x4DF5E) so that the runs counted in CL leave its upper bits 0; EAX
+ * is never cleared and only AL is set. Nothing sets EAX after the loops
+ * (AL holds the last command byte or pixel), so there is no return
+ * value.
  *
- * Hand-written asm leaf: no __CHK probe, no CALLs.
+ * Args (cdecl):
+ *   rle_stream -- linear address of the sprite
+ *   dst_buf    -- linear address of the sprite's top left pixel in the
+ *                 destination buffer
+ *   stride     -- bytes from one destination row to the next
+ *                 (SCREEN_PITCH from every caller)
  * ---------------------------------------------------------------- */
+#ifdef FD2_PORTABLE_C
 void fd2_tile_blit_24x24_with_dialog_bg_fill(uint32 rle_stream, uint32 dst_buf,
                                              uint32 stride)
 {
-    uint32 src_p;
-    uint32 dst_p;
+    const uint8 *stream;
+    uint8 *dst_p;
     uint32 row_advance;
-    uint8  cmd;
-    uint8  pixel;
-    uint8  x_remain;
-    uint32 count;
-    int    row;
+    uint8 row_remain;
+    uint8 col_remain;
+    uint8 cmd;
+    uint8 len;
+    uint8 color;
+    uint32 run_remain;
 
-    src_p = rle_stream;
-    dst_p = dst_buf;
+    stream = (const uint8 *)rle_stream;
+    dst_p = (uint8 *)dst_buf;
     row_advance = stride - TILE_SIZE;
 
-    for (row = (int)TILE_SIZE; row != 0; row--) {
-        x_remain = TILE_SIZE;
+    row_remain = TILE_SIZE;
+    do {
+        col_remain = TILE_SIZE;
         do {
-            cmd = *(uint8 *)src_p;
-            src_p = src_p + 1;
-            if ((cmd & 0x80) == 0) {
-                if ((cmd & 0x40) == 0) {
-                    /* RUN: len pixels from one source byte */
-                    count = (uint32)(cmd & 0x3F) + 1;
-                    x_remain = (uint8)(x_remain - (uint8)count);
-                    pixel = *(uint8 *)src_p;
-                    src_p = src_p + 1;
-                    do {
-                        *(uint8 *)dst_p = pixel;
-                        dst_p = dst_p + 1;
-                    } while (--count != 0);
-                } else {
-                    /* STRIDE-2 RUN: len pixels, every other dst byte */
-                    count = (uint32)(cmd & 0x3F) + 1;
-                    x_remain = (uint8)(x_remain - (uint8)count - (uint8)count);
-                    pixel = *(uint8 *)src_p;
-                    src_p = src_p + 1;
-                    do {
-                        dst_p = dst_p + 1;
-                        *(uint8 *)dst_p = pixel;
-                        dst_p = dst_p + 1;
-                    } while (--count != 0);
-                }
-            } else {
-                if ((cmd & 0x40) == 0) {
-                    /* LITERAL: len pixels, one source byte each */
-                    count = (uint32)(cmd & 0x3F) + 1;
-                    x_remain = (uint8)(x_remain - (uint8)count);
-                    do {
-                        *(uint8 *)dst_p = *(uint8 *)src_p;
-                        src_p = src_p + 1;
-                        dst_p = dst_p + 1;
-                    } while (--count != 0);
-                } else {
-                    /* PANEL-BG FILL: write MENU_LIST_SCROLL_BG_COLOR (no source) */
-                    count = (uint32)(cmd & 0x3F) + 1;
-                    x_remain = (uint8)(x_remain - (uint8)count);
-                    do {
-                        *(uint8 *)dst_p = MENU_LIST_SCROLL_BG_COLOR;
-                        dst_p = dst_p + 1;
-                    } while (--count != 0);
-                }
+            cmd = *stream++;
+            len = (uint8)((cmd & 0x3F) + 1);
+            switch (cmd >> 6) {
+            case 0:     /* fill */
+                col_remain -= len;
+                color = *stream++;
+                run_remain = len;
+                do {
+                    *dst_p++ = color;
+                } while (--run_remain != 0);
+                break;
+            case 1:     /* spaced fill */
+                col_remain -= len;
+                col_remain -= len;
+                color = *stream++;
+                run_remain = len;
+                do {
+                    dst_p++;
+                    *dst_p++ = color;
+                } while (--run_remain != 0);
+                break;
+            case 2:     /* copy */
+                col_remain -= len;
+                run_remain = len;
+                do {
+                    *dst_p++ = *stream++;
+                } while (--run_remain != 0);
+                break;
+            default:    /* background */
+                col_remain -= len;
+                run_remain = len;
+                do {
+                    *dst_p++ = MENU_LIST_SCROLL_BG_COLOR;
+                } while (--run_remain != 0);
+                break;
             }
-        } while (x_remain != 0);
-
-        dst_p = dst_p + row_advance;
-    }
+        } while (col_remain != 0);
+        dst_p += row_advance;
+        row_remain--;
+    } while (row_remain != 0);
 }
+#else
+/* The forward JMPs to the row end (0x4DF7D, 0x4DF91, 0x4DFA4), which the
+ * inline assembler would encode as rel32, are written as db with the
+ * original's short encoding. */
+extern void fd2_tile_blit_24x24_with_dialog_bg_fill_body(void);
+
+#pragma aux fd2_tile_blit_24x24_with_dialog_bg_fill_body = \
+    "push ebp" \
+    "mov ebp,esp" \
+    "push edi" \
+    "push esi" \
+    "push ebx" \
+    "mov esi,[ebp+8]" \
+    "mov edi,[ebp+0ch]" \
+    "mov edx,[ebp+10h]" \
+    "sub edx,18h" \
+    "xor ecx,ecx" \
+    "mov bl,18h" \
+    "B1: mov bh,18h" \
+    "B2: lodsb" \
+    "mov cl,al" \
+    "shl cl,1" \
+    "jc B5" \
+    "shl cl,1" \
+    "jc B3" \
+    "shr cl,2" \
+    "inc cl" \
+    "sub bh,cl" \
+    "lodsb" \
+    "rep stosb" \
+    "or bh,bh" \
+    "jnz B2" \
+    "db 0ebh,36h" /* JMP B7 */ \
+    "B3: shr cl,2" \
+    "inc cl" \
+    "sub bh,cl" \
+    "sub bh,cl" \
+    "lodsb" \
+    "B4: inc edi" \
+    "stosb" \
+    "loop B4" \
+    "or bh,bh" \
+    "jnz B2" \
+    "db 0ebh,22h" /* JMP B7 */ \
+    "B5: shl cl,1" \
+    "jc B6" \
+    "shr cl,2" \
+    "inc cl" \
+    "sub bh,cl" \
+    "rep movsb" \
+    "or bh,bh" \
+    "jnz B2" \
+    "db 0ebh,0fh" /* JMP B7 */ \
+    "B6: shr cl,2" \
+    "inc cl" \
+    "sub bh,cl" \
+    "mov al,49h" \
+    "rep stosb" \
+    "or bh,bh" \
+    "jnz B2" \
+    "B7: add edi,edx" \
+    "dec bl" \
+    "jnz B1" \
+    "pop ebx" \
+    "pop esi" \
+    "pop edi" \
+    "pop ebp" \
+    modify [eax ecx edx];
+
+#pragma off (check_stack)
+void fd2_tile_blit_24x24_with_dialog_bg_fill(uint32 rle_stream, uint32 dst_buf,
+                                             uint32 stride)
+{
+    fd2_tile_blit_24x24_with_dialog_bg_fill_body();
+}
+#pragma on (check_stack)
+#endif
 
 /* ----------------------------------------------------------------
  * fd2_tile_blit_24x24_with_remap_table @ 0x4DD52 (1 caller)
