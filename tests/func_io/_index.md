@@ -17,6 +17,7 @@
 | `tile_blit_24x24_remap.md` | CH08 待命快照中的圖塊表 7 的 4 個圖塊，各配一張換色表，畫進清零的緩衝區 | `fd2_tile_blit_24x24_remap` |
 | `advance_rng_state.md` | CH02 顯示移動範圍快照中的種子，一個案例連續呼叫 32 次 | `fd2_advance_rng_state` |
 | `attack_anim_pattern.md` | CH01 待命快照，武器的七種道具種類各呼叫一次 | `fd2_get_attack_anim_pattern_for_weapon` |
+| `spell_learning_entry.md` | CH01 待命快照，成長表實際出現的 20 個法術學習表索引各呼叫一次 | `fd2_get_spell_learning_entry` |
 | `blit_glyph_1bpp_with_outline.md` | CH02 待命快照中的字模表，19 個字形與背景色的組合（與計數規格相同），畫進清零的緩衝區 | `fd2_blit_glyph_1bpp_with_outline` |
 | `pathfind_to_destination.md` | CH02 顯示移動範圍快照中的 tile map、圖塊屬性表與移動消耗表，十組起點、目的地、消耗列、步數與模式 | `fd2_pathfind_to_destination`，以及它展開時呼叫的 `fd2_pathfind_recursive_with_direction`、`fd2_pathfind_neighbor_step_with_tiebreak`、`fd2_pathfind_record_destination_xy`、`fd2_pathfind_count_unique_directions`、`fd2_pathfind_check_destination_save_path` |
 | `battle_reset_tile_transient_state.md` | CH02 顯示移動範圍快照中帶標記的 tile map，清除一次與連續清除兩次 | `fd2_battle_reset_tile_transient_state` |
