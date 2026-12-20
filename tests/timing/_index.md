@@ -59,6 +59,7 @@
 | `read_bios_midnight_tick.md` | CH01 待命快照，直接連續呼叫 4 次 | `fd2_read_bios_midnight_tick` |
 | `clear_keyboard_buffer.md` | CH01 待命快照，從快照中的 BIOS 鍵盤緩衝區指標直接連續呼叫 4 次 | `fd2_clear_keyboard_buffer` |
 | `screen_block_restore.md` | CH02 待命快照，先以 `fd2_save_screen_block_to_buffer` 存下快照畫面中遊戲的三種區塊尺寸（24 × 20、24 × 16、0x136 × 0x56），再以同一個表面還原 | `fd2_restore_screen_block_from_buffer`、`fd2_restore_block_loop` |
+| `palette_cycle_anim.md` | CH01 待命快照，以 `bda` 與 `set` 把 tick、上一次的 tick、畫格索引寫成 7 組真實值（提早返回、前進、前進並歸 0、16 位元進位、午夜歸零）直接呼叫，其中一組連呼兩次，共 8 次 | `fd2_update_palette_cycle_anim` |
 
 `shared_epilogue.tsv` 是共用結尾的判斷者紀錄：原版與別的函式共用結尾、重建版卻有自己的結尾（或反過來多一條 `JMP`）的函式，每一處一列，附 asm 依據；計數規格以 `epilogue 函式` 套用。格式、判準與工具的核對見 `tools/timing/_index.md`「與別的函式共用的結尾」。
 
