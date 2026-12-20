@@ -189,17 +189,59 @@ uint8 *fd2_get_spell_learning_entry(int idx)
 /* ----------------------------------------------------------------
  * fd2_get_class_promotion_data_entry @ 0x4E48D  (3 callers)
  *
- * Returns pointer to the 2-byte promotion entry for class_id >= 0x20.
- * Entry layout: byte[0] = post-promotion job_id, byte[1] = MV movement bonus
- * (0 = none; added to runtime +0x3B, dialog page 0x254). Callers read byte[0]
- * (new job) and byte[1] (movement bonus).
- * Assembly: EAX = (class_id - 0x20) << 1 + 0x615FE
+ * Returns the class_promotion_data_entry of a promoted form: the entry of
+ * data_fd2_battle_class_promotion_data_table at index
+ * form_id - PROMOTED_FORM_BASE, one entry for each promoted form from
+ * PROMOTED_FORM_BASE (0x20) to 0x43. The entry gives the job after the
+ * promotion (job_id, read by fd2_run_class_promotion_menu_main at 0x31571
+ * and fd2_render_promote_candidates_grid at 0x31128) and the movement
+ * bonus (mv_bonus, read by fd2_execute_class_promotion_with_dialog at
+ * 0x31708). All three callers pass the target form of a promotion.
+ *
+ * No range check: 0x4E493 SUB EAX,0x20 and 0x4E496 SHL EAX,1 work on
+ * the full 32-bit argument and 0x4E49E ADD EAX,EDX adds the table
+ * address, so any form_id gives table + 2 * (form_id - 0x20) with the
+ * address wrapping modulo 2^32.
+ *
+ * Hand-written assembly in the original (no __CHK stack probe): the frame
+ * is set up with MOV EBP,ESP encoded 8B EC, and the sum is ADD EAX,EDX
+ * encoded 03 C2. The default build keeps the whole body as #pragma aux
+ * inline assembly that executes the original's instructions one for
+ * one; the portable C version, compiled only with FD2_PORTABLE_C, is the
+ * readable form of the same body. The original changes EAX and EDX (the
+ * table address, 0x4E498) without saving them; the declaration in
+ * table.h (#pragma aux ... modify [eax ebx ecx edx]) covers both.
+ *
+ * Args:    class_id  promoted form (read as a full 32-bit stack argument)
+ * Returns: data_fd2_battle_class_promotion_data_table
+ *          + 2 * (class_id - PROMOTED_FORM_BASE)
  * ---------------------------------------------------------------- */
+#ifdef FD2_PORTABLE_C
 uint8 *fd2_get_class_promotion_data_entry(int class_id)
 {
-    return (uint8 *)data_fd2_battle_class_promotion_data_table
-         + (class_id - PROMOTED_FORM_BASE) * 2;
+    return (uint8 *)&data_fd2_battle_class_promotion_data_table[class_id - PROMOTED_FORM_BASE];
 }
+#else
+extern uint8 *fd2_get_class_promotion_data_entry_body(void);
+#pragma aux fd2_get_class_promotion_data_entry_body = \
+    "push ebp" \
+    "mov ebp,esp" \
+    "mov eax,[ebp+8]" \
+    "sub eax,20h" \
+    "shl eax,1" \
+    "lea edx,dword ptr data_fd2_battle_class_promotion_data_table" \
+    "add eax,edx" \
+    "pop ebp" \
+    value [eax] \
+    modify [eax edx];
+
+#pragma off (check_stack)
+uint8 *fd2_get_class_promotion_data_entry(int class_id)
+{
+    return fd2_get_class_promotion_data_entry_body();
+}
+#pragma on (check_stack)
+#endif
 
 /* ----------------------------------------------------------------
  * fd2_get_attack_anim_pattern_for_weapon @ 0x4E52D  (1 caller)
