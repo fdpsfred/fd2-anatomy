@@ -26352,27 +26352,34 @@ Args:    idx  form id, 0x00-0x43 (read as a full 32-bit stack argument)
 Returns: &data_fd2_battle_character_growth_table[idx]
 
 === 0004e4e8 [PLATE]
-Character base table accessor. Returns &character_base_table[idx].bRA (= 0x61DA1 + idx*0x18).
-Parameters (stack __cdecl): in_stack_00000004 (1st stack arg at [EBP+8]; decomp's signature says
-no params, but the body reads it) = idx (char_id 0..0x1F = 32 entries).  Returns byte * to bRA
-field.
-Table layout: 24-byte (0x18) stride, 32 entries (one per playable character). Element type is
-char_base_entry (fully mapped, 24 bytes): bRA(+0) bCL(+1) bLV(+2) wHP(+3,u16) wMP(+5,u16)
-bMV(+7) pMG[4](+8 spell ids) pIT[6](+0xC item ids, 0xFF=empty) wAP(+0x12,u16) wDP(+0x14,u16)
-wDX(+0x16,u16). No bytes are unmapped.
-Body (9 inst):
-  PUSH EBP; MOV EBP, ESP                -- standard EBP frame
-  EAX = [EBP+8]                          -- idx
-  EDX = 0x18                             -- stride
-  EAX = EAX * EDX
-  EDX = 0x61DA1                          -- table base
-  EAX += EDX
-  POP EBP; RET
-Stack frame: standard EBP-based.
-Callers (2):
-  - fd2_init_runtime_char_for_battle @ 0x10C50 (initial battle-state setup).
-  - fd2_init_runtime_char_from_base_growth @ 0x112A5 (initial character creation; combined with
-fd2_get_char_growth_entry to populate runtime_char_array).
+fd2_get_char_base_entry @ 0x4E4E8  (2 callers)
+
+Returns the address of entry idx of data_fd2_battle_character_base_table
+(CHARACTER_BASE_COUNT entries of 24 bytes, the starting attributes of a
+character); idx is the char_id. Both callers,
+fd2_init_runtime_char_for_battle (0x10E2C) and
+fd2_init_runtime_char_from_base_growth (0x112D2), push the same value
+on to fd2_get_char_growth_entry and fill a runtime character record
+from the two entries.
+
+No range check: 0x4E4F3 MUL EDX keeps only the low 32 bits of
+idx * 0x18 in EAX, and 0x4E4FB ADD EAX,EDX adds the table address, so
+any 32-bit idx gives table + 0x18 * idx with the address wrapping
+modulo 2^32.
+
+Hand-written assembly in the original (no __CHK stack probe): the frame
+is set up with MOV EBP,ESP encoded 8B EC, and the multiplier is loaded
+as MOV EDX,0x18 before the unsigned MUL (0x4E4EE-0x4E4F3). The default
+build keeps the whole body as #pragma aux inline assembly that executes
+the original's instructions one for one; the portable C version,
+compiled only with FD2_PORTABLE_C, is the readable form of the same
+body. The original changes EAX and EDX (the high half of the product,
+0x4E4F3; then the table address, 0x4E4F5) without saving them; the
+declaration in table.h (#pragma aux ... modify [eax ebx ecx edx]) tells
+every caller so.
+
+Args:    idx  char_id (read as a full 32-bit stack argument)
+Returns: data_fd2_battle_character_base_table + 0x18 * idx
 
 === 0004e4ff [PLATE]
 Enemy data table accessor. Returns &enemy_data_table[idx] (= 0x61AF9 + idx*0xA).
