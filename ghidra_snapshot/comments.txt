@@ -26248,19 +26248,33 @@ Body (9 inst):
 Stack frame: standard EBP-based.
 
 === 0004e4a2 [PLATE]
-Spell-learning-table entry accessor. Returns &spell_learning_table[idx] (= 0x626B3 + idx*0xC).
-Parameters (stack __cdecl): param_1 = idx (= bSpell_learning_idx field read from character_growth_table[portrait_id], NOT the portrait_id itself). Returns byte * to entry.
-Table layout: 12-byte stride; each entry = 6 pairs of (level, spell_id) bytes (see data/spell_learning_table.md). When the character reaches a given level, the matching spell is learned.
-Body (9 inst):
-  PUSH EBP; MOV EBP, ESP
-  EAX = [EBP+8]               -- idx
-  EDX = 0xC                   -- stride
-  EAX = EAX * EDX             -- byte offset = idx * 12
-  EDX = 0x626B3               -- table base
-  EAX += EDX
-  POP EBP; RET                -- returns &table[idx]
-Stack frame: standard EBP-based.
-Caller (1): fd2_process_xp_and_level_up_for_char @ 0x1E292 (level-up handler reads the table to determine which spell to teach at the new level).
+fd2_get_spell_learning_entry @ 0x4E4A2  (1 caller)
+
+Returns the address of the idx-th 12-byte spell_learning_entry of
+data_fd2_battle_spell_learning_table (six level/spell_id byte pairs).
+The only caller, fd2_process_xp_and_level_up_for_char, passes the
+character_growth.spell_learning_idx of the unit's growth entry
+(0x1E4D5-0x1E4E5; it skips the call when the index is
+SPELL_LEARNING_IDX_NONE) and reads the returned entry as bytes, which
+is why the return type is uint8 *.
+
+No range check: 0x4E4AD MUL EDX keeps only the low 32 bits of idx * 12
+in EAX, and 0x4E4B5 ADD EAX,EDX adds the table address, so any 32-bit
+idx gives table + 12 * idx with the address wrapping modulo 2^32.
+
+Hand-written assembly in the original (no __CHK stack probe): the frame
+is set up with MOV EBP,ESP encoded 8B EC, and the entry size is loaded
+as MOV EDX,0xC (0x4E4A8) for an unsigned MUL instead of the IMUL the
+compiler emits for a multiplication by a constant. The default build
+keeps the whole body as #pragma aux inline assembly that executes the
+original's instructions one for one; the portable C version, compiled
+only with FD2_PORTABLE_C, is the readable form of the same body. The
+original changes EAX and EDX (the high half of the product, 0x4E4AD;
+then the table address, 0x4E4AF) without saving them.
+
+Args:    idx  spell learning entry index (read as a full 32-bit stack
+              argument)
+Returns: &data_fd2_battle_spell_learning_table[idx]
 
 === 0004e4b9 [PLATE]
 Chapter-intro metadata table accessor. Returns &data_fd2_chapter_intro_metadata_table[chapter_id-1] = 0x6238D + (chapter_id-1)*0x1F = entry for 1-based chapter index.
