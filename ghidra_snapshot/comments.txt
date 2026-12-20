@@ -25034,19 +25034,50 @@ Args:    idx  record index (read as a full 32-bit stack argument)
 Returns: data_fd2_orphan_packed3_table + 3 * idx
 
 === 0004db9c [PLATE]
-In-place 8-bit byte remap: for byte_count bytes starting at buf, replaces each byte b with remap_table[b].
-Parameters (stack __cdecl): param_1 = remap_table (256-byte translation table base), param_2 = byte_count (must be > 0; no zero-check), param_3 = buf (in-place buffer pointer).  void return.
-Body (LODSB / table-lookup / STOSB / LOOP):
-  EAX pre-zeroed; do:
-    b = buf[i]            (LODSB, zero-extended)
-    buf[i] = remap_table[b]  (STOSB; ESI/EDI advance in lockstep, so it is a true in-place remap)
-    byte_count--          (LOOP)
-  while (byte_count != 0)
-  return.
-Stack frame: minimal (PUSH EBP/ESI/EDI only).
-Verified callers (2 fns): fd2_render_circle_anim_row @ 0x219AD and fd2_render_filled_circle_band_anim @ 0x22046 -- the filled-circle / AoE band animators. They pass remap_table = a palette-remap source row pointer, byte_count = the clamped horizontal run width, and buf = a horizontal pixel run inside the off-screen render buffer (_large_game_state_buffer + 0x8088 + row*0x1C8 + left_clip). So this recolors the pixels under a circular spell / warp-teleport effect.
-NOTE: do-while loop means byte_count==0 at call will underflow ECX and run 2^32 iterations; callers must pass count >= 1.
-Classification: HAND-WRITTEN ASSEMBLY, not wcc386-compiled C. Evidence: no PUSH n / CALL __CHK stack-probe prologue (every wcc386-compiled FD2 C function has one), and the LODSB/STOSB/LOOP string-instruction idiom, which wcc386 9.5a cannot emit from portable C under any optimization flag (it always yields MOVZX/DEC/JNE). First member of the address-contiguous hand-asm cluster 0x4DB9C (palette remap) / 0x4DBB9 (save checksum) / 0x4DBD8 (save crypt). Rebuild: src/gfx/palette.c compiles the whole body as #pragma aux inline assembly that executes these instructions one for one, with no stack probe; the portable C version is compiled only with FD2_PORTABLE_C.
+fd2_apply_palette_remap_run @ 0x4DB9C
+
+Recolors a run of pixels in place through a palette remap table:
+each of the byte_count bytes of buf is replaced by the byte of the
+256-byte table at remap_table that its old colour index selects
+(buf[i] = table[buf[i]]). The only callers are the circle-band
+spell animators fd2_render_circle_anim_row (0x21A10) and
+fd2_render_filled_circle_band_anim (0x2210B): buf is one clamped
+horizontal run of a scanline in the battle work area
+(data_fd2_graphics_work_area_ptr + 0x8088 + row*0x1C8 + left_clip),
+so this recolors the pixels under a circular spell effect.
+
+The count is the 32-bit ECX of a LOOP tested at the bottom
+(0x4DBB3): the body runs once before the first test, so a
+byte_count of 0 remaps 2^32 bytes. There is no check on the count
+or the buffer. The index is always 0..0xFF: EAX is cleared once
+(0x4DBAC) and only AL changes inside the loop (0x4DBAE, 0x4DBAF).
+The source and destination cursors start at the same address
+(0x4DBAA) and both advance by one, so every byte is read before it
+is overwritten. LODSB/STOSB step forward only with the direction
+flag clear, the state the Watcom calling convention keeps between
+calls; the portable C version steps forward unconditionally, so the
+two versions agree whenever DF is clear on entry.
+
+Hand-written assembly in the original (no __CHK stack probe): the
+body is a LODSB / table lookup / STOSB / LOOP string-instruction
+loop (0x4DBAE-0x4DBB3) inside a PUSH EBP / MOV EBP,ESP frame, which
+WPP386 9.5a does not produce from C, and the instruction count per
+pixel is part of the spell effect's timing. The default build keeps
+the whole body as #pragma aux inline assembly that executes the
+original's instructions one for one, with no stack probe; the
+portable C version, compiled only with FD2_PORTABLE_C, is the
+readable form of the same body. ESI and EDI are saved and restored;
+the body changes EAX, ECX and EDX, which the declaration in gfx.h
+(#pragma aux ... modify [eax ebx ecx edx], the one every
+hand-written function called from C carries) covers. There is no
+return value: EAX is left holding the last new colour, which no
+caller reads.
+
+Args:
+  remap_table - address of the 256-byte palette remap table.
+  byte_count  - number of pixels to remap; 0 means 2^32.
+  buf         - first pixel of the run, rewritten in place.
+Returns: nothing.
 
 === 0004dbb9 [PLATE]
 fd2_save_compute_checksum @ 0x4dbb9 (4 callers)

@@ -3983,7 +3983,7 @@
 0004db64 | 0x20 | __cdecl | USER_DEFINED | 0x0 | customstorage | - | double __cdecl modf(double x, double * ipart)
     storage return=EDX:4,EAX:4 x=Stack[0x4]:8 ipart=Stack[0xc]:4
 0004db84 | 0x18 | __cdecl | USER_DEFINED | 0x0 | - | - | uchar * __cdecl fd2_get_orphan_packed3_table_entry(int idx)
-0004db9c | 0x1d | __cdecl | ANALYSIS | 0x0 | - | - | void __cdecl fd2_apply_palette_remap_run(int remap_table, int byte_count, byte * buf)
+0004db9c | 0x1d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_apply_palette_remap_run(uint remap_table, uint byte_count, uchar * buf)
     var EDI:4 | /uint | dst_iter
 0004dbb9 | 0x1f | __cdecl | USER_DEFINED | 0x0 | - | - | uint __cdecl fd2_save_compute_checksum(uint buf, uint size)
     var EBX:4 | /uint | checksum
