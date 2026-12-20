@@ -404,6 +404,9 @@ class Dry(unittest.TestCase):
         for pr in p:
             self.assertIn("src/ 全部的標頭與註解", pr)
             self.assertIn("不只呼叫點與使用點", pr)
+            # wording differs from record to record: the value's path through the functions is followed
+            self.assertIn("產生、傳遞、讀寫這個值的每個函式", pr)
+            self.assertIn("rebuild_info/records/classify/<函式>.tsv", pr)
             self.assertIn("不論改寫、合併了沒有", pr)
             self.assertIn("problems.py revisit", pr)
 
