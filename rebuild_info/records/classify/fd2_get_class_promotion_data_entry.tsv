@@ -1,4 +1,4 @@
 key	class	target	basis	judge	note	range
-S:0004e490:R	stack_param	第 1 個堆疊參數（入口 ESP +4，EBP 框架下 [EBP+8]）：轉職目標類別編號（0x20 起，減 0x20 為轉職結果表索引）	0004e48e,0004e490	agent	PUSH EBP 與 MOV EBP,ESP 後 [EBP+8] 即入口 ESP +4；三個呼叫者都以 PUSH 傳入（0x31106、0x31565、0x316FF），呼叫後 ADD ESP,4 自行清除，屬 cdecl 堆疊呼叫；值減 0x20 後成為表索引	
-I:0004e493:1	named_const	`PROMOTED_FORM_BASE`	0004e490,0004e493	agent	從參數減去 0x20 後才乘元素大小，0x20 是轉職結果表 data_fd2_battle_class_promotion_data_table 第 0 項對應的類別編號，屬遊戲 ID 空間的分界值 【中性寫法】轉職類別表的第一個類別編號 0x20（表索引基底：索引 = 類別編號 − 0x20）	
+S:0004e490:R	stack_param	第 1 個堆疊參數（入口 ESP +4，EBP 框架下 [EBP+8]）：轉職後的形態 `form_id`（0x20 起，減 `PROMOTED_FORM_BASE` 為轉職結果表索引）	0004e48e,0004e490	agent	PUSH EBP 與 MOV EBP,ESP 後 [EBP+8] 即入口 ESP +4；三個呼叫者都以 PUSH 傳入（0x31106、0x31565、0x316FF），呼叫後 ADD ESP,4 自行清除，屬 cdecl 堆疊呼叫；值減 0x20 後成為表索引	
+I:0004e493:1	named_const	`PROMOTED_FORM_BASE`	0004e490,0004e493	agent	從參數減去 0x20 後才乘元素大小，0x20 是轉職結果表 data_fd2_battle_class_promotion_data_table 第 0 項對應的形態，屬遊戲 ID 空間的分界值 【中性寫法】轉職結果表的第一個形態 0x20（表索引基底：索引 = 形態 − 0x20）	
 I:0004e496:1	stride_part	data_fd2_battle_class_promotion_data_table 每項 2 byte 的元素大小（左移 1 即 ×2）	0004e493,0004e496,0004e498,0004e49e	agent	索引左移 1 後加上表基底 0x615FE 得到該項位址，移位量組成 2 byte 的元素大小	

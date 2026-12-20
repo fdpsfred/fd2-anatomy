@@ -357,27 +357,31 @@ const item_effect data_fd2_battle_item_effect_table[215] = {
 /* ----------------------------------------------------------------
  * data_fd2_battle_class_promotion_data_table @ 0x615FE  (72 bytes, .object3)
  *
- * Class-promotion result table. 36 entries x 2 bytes, indexed by
- * (target_class_id - 0x20) where target_class_id is a promoted-class portrait
- * id in [0x20, 0x43]. Accessor fd2_get_class_promotion_data_entry @ 0x4E48D
- * returns &table[(class_id - 0x20)*2]; callers read only byte[0] and byte[1]
- * (8-bit MOVs), so element type is uint8 and stride is 2.
- *   byte[0] = post-promotion job_id (00h..1Ah job-id space)
- *   byte[1] = MV movement bonus on promotion (0 = none; added to runtime +0x3B, dialog page 0x254)
- * Read-only const (no writers). Index bound 0x43 is set by
- * fd2_build_promotion_candidates_with_targets @ 0x31793, whose target class is
- * portrait_id+0x20 (default) / portrait_id+0x32 (alt key-item path) / 0x34
- * (Lord), with portrait_id in [0,0x12); max = 0x11+0x32 = 0x43. Table ends at
- * 0x61646 where data_fd2_battle_movement_cost_table begins. The last two
- * entries (class 0x42/0x43) are alt-path-only promotions absent from the
- * named-portrait guide list but proven reachable by the builder.
+ * Class-promotion result table: 36 class_promotion_data_entry records of
+ * 2 bytes, one for each promoted form (runtime_char.form_id, enum char_id)
+ * from PROMOTED_FORM_BASE (0x20) to 0x43, indexed by
+ * form_id - PROMOTED_FORM_BASE. Accessor fd2_get_class_promotion_data_entry
+ * @ 0x4E48D returns &table[form_id - PROMOTED_FORM_BASE]; callers read
+ * the record's two fields:
+ *   job_id   (+0) = job after the promotion (enum job_id)
+ *   mv_bonus (+1) = movement bonus of the promotion (0 = none; added to
+ *                   runtime +0x3B, dialog page 0x254)
+ * Read-only const (no writers). The index bound 0x43 is set by
+ * fd2_build_promotion_candidates_with_targets @ 0x31793, whose target form
+ * is form_id + PROMOTED_FORM_BASE (default), form_id +
+ * PROMOTED_FORM_KEY_ITEM_BASE (the member holds its key item) or
+ * CHAR_YUNI_SUMMONER (0x34, entry 20: job 0x15 JOB_SUMMONER), with the basic
+ * form_id in [0, PROMOTABLE_FORM_COUNT); max = 0x11 + 0x32 = 0x43. Table
+ * ends at 0x61646 where data_fd2_battle_movement_cost_table begins. The
+ * last two entries (forms 0x42/0x43) are reached only by the key-item
+ * promotion of basic forms 0x10/0x11.
  *
  * Readers (all via the accessor): fd2_run_class_promotion_menu_main @ 0x31385,
  * fd2_execute_class_promotion_with_dialog @ 0x31602,
  * fd2_render_promote_candidates_grid @ 0x31019.
  */
 const class_promotion_data_entry data_fd2_battle_class_promotion_data_table[36] = {
-    /* idx  class  job   spell */
+    /* idx  form  job   mv */
     0x09, 0x01,  /*  0  0x20  0x09 SwordMaster   1 */
     0x0A, 0x00,  /*  1  0x21  0x0A Paladin       - */
     0x09, 0x01,  /*  2  0x22  0x09 SwordMaster   1 */

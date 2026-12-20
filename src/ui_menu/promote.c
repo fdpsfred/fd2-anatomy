@@ -345,7 +345,7 @@ void fd2_execute_class_promotion_with_dialog(uint32 char_idx)
     line = fd2_roll_stat_gain_and_show_message(
         (int16 *)&unit->mp_max, &growth->mp, GAME_TEXT_MP_MAX_INCREASED, line);
 
-    promotion = (const class_promotion_data_entry *)fd2_get_class_promotion_data_entry(
+    promotion = fd2_get_class_promotion_data_entry(
         (int)unit->form_id);
     if (promotion->mv_bonus != 0) {
         data_fd2_dialog_last_action_value_param = (int32)promotion->mv_bonus;
@@ -557,7 +557,7 @@ void fd2_run_class_promotion_menu_main(void)
         fd2_play_class_promotion_cinematic(char_idx, target_form);
         fd2_set_bgm_track_with_fade(BGM_TRACK_TOWN, BGM_LOOP_FOREVER);
 
-        unit->job_id = *fd2_get_class_promotion_data_entry(target_form);
+        unit->job_id = fd2_get_class_promotion_data_entry(target_form)->job_id;
         unit->form_id = (uint8)target_form;
 
         if (data_fd2_portrait_sprite_cache != 0) {

@@ -458,7 +458,7 @@ uint8 *fd2_get_chapter_intro_metadata_entry(int chapter_id);
 #pragma aux fd2_get_chapter_intro_metadata_entry modify [eax ebx ecx edx];
 uint8 *fd2_get_spell_learning_entry(int idx);
 #pragma aux fd2_get_spell_learning_entry modify [eax ebx ecx edx];
-uint8 *fd2_get_class_promotion_data_entry(int class_id);
+const class_promotion_data_entry *fd2_get_class_promotion_data_entry(int form_id);
 #pragma aux fd2_get_class_promotion_data_entry modify [eax ebx ecx edx];
 const attack_anim_script *fd2_get_attack_anim_pattern_for_weapon(int weapon_type);
 #pragma aux fd2_get_attack_anim_pattern_for_weapon modify [eax ebx ecx edx];

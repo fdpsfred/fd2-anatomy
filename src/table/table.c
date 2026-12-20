@@ -212,17 +212,18 @@ uint8 *fd2_get_spell_learning_entry(int idx)
  * table address, 0x4E498) without saving them; the declaration in
  * table.h (#pragma aux ... modify [eax ebx ecx edx]) covers both.
  *
- * Args:    class_id  promoted form (read as a full 32-bit stack argument)
- * Returns: data_fd2_battle_class_promotion_data_table
- *          + 2 * (class_id - PROMOTED_FORM_BASE)
+ * Args:    form_id  target form of the promotion (read as a full 32-bit
+ *                   stack argument)
+ * Returns: &data_fd2_battle_class_promotion_data_table
+ *              [form_id - PROMOTED_FORM_BASE]
  * ---------------------------------------------------------------- */
 #ifdef FD2_PORTABLE_C
-uint8 *fd2_get_class_promotion_data_entry(int class_id)
+const class_promotion_data_entry *fd2_get_class_promotion_data_entry(int form_id)
 {
-    return (uint8 *)&data_fd2_battle_class_promotion_data_table[class_id - PROMOTED_FORM_BASE];
+    return &data_fd2_battle_class_promotion_data_table[form_id - PROMOTED_FORM_BASE];
 }
 #else
-extern uint8 *fd2_get_class_promotion_data_entry_body(void);
+extern const class_promotion_data_entry *fd2_get_class_promotion_data_entry_body(void);
 #pragma aux fd2_get_class_promotion_data_entry_body = \
     "push ebp" \
     "mov ebp,esp" \
@@ -236,7 +237,7 @@ extern uint8 *fd2_get_class_promotion_data_entry_body(void);
     modify [eax edx];
 
 #pragma off (check_stack)
-uint8 *fd2_get_class_promotion_data_entry(int class_id)
+const class_promotion_data_entry *fd2_get_class_promotion_data_entry(int form_id)
 {
     return fd2_get_class_promotion_data_entry_body();
 }

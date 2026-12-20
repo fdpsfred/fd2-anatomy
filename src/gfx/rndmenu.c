@@ -820,7 +820,7 @@ void fd2_render_promote_candidates_grid(uint32 candidate_count,
     uint32 portrait_src;
     uint32 text_color;
     uint32 text_line;           /* surface_offset + (row_y + 4) * pitch */
-    class_promotion_data_entry *promotion;
+    const class_promotion_data_entry *promotion;
     runtime_char *member;
 
     blink_frame = data_fd2_chapter_intro_dialog_subframe_anim_counter;
@@ -876,7 +876,7 @@ void fd2_render_promote_candidates_grid(uint32 candidate_count,
             text_line + 0xaf, SCREEN_PITCH, text_color, DIALOG_TEXT_SHADOW_COLOR,
             DIALOG_TEXT_BG_NONE, 0, 0);
 
-        promotion = (class_promotion_data_entry *)fd2_get_class_promotion_data_entry(
+        promotion = fd2_get_class_promotion_data_entry(
             (int)target_form_list[data_fd2_ui_menu_scroll_offset + row]);
         fd2_display_dialog_scene(
             (uint32)data_fd2_all_game_text_ptr,

@@ -84,11 +84,13 @@ const int16 data_fd2_ui_per_job_revive_or_promote_cost_table[30] = {
  * promotion path. Both readers load a single byte and zero-extend it (MOVZX
  * EAX, byte ptr [idx + 0x526A7]) to use as an item id:
  *   - fd2_build_promotion_candidates_with_targets (@ 0x3180A) passes
- *       table[portrait_id] to fd2_find_inventory_slot_with_item; carrying that
- *       item switches the target class from default portrait_id+0x20 to the alt
- *       portrait_id+0x32.
- *   - fd2_run_class_promotion_menu_main (@ 0x31525) reads table[bPortrait_id]
- *       as the item to consume when the chosen class_id > 0x31 (an alt path).
+ *       table[form_id] to fd2_find_inventory_slot_with_item; carrying that
+ *       item switches the target form from the default
+ *       form_id + PROMOTED_FORM_BASE to form_id + PROMOTED_FORM_KEY_ITEM_BASE.
+ *   - fd2_run_class_promotion_menu_main (@ 0x31525) reads table[form_id]
+ *       as the item to consume when the chosen target form is
+ *       >= PROMOTED_FORM_KEY_ITEM_BASE (0x3151A-0x3151F) and not
+ *       CHAR_YUNI_SUMMONER.
  * Stride 1, unsigned byte, never written -> const uint8 flat table.
  * All values except 0xFF are real class-change item ids:
  *   0x58 聖者之戒 (priest/mage->saint), 0x59 勇者徽章 (Sol->hero),

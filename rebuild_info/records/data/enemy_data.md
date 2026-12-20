@@ -25,7 +25,7 @@
 
 改名的理由：
 
-- `class_id` → `job_id`：它唯一的用途是寫進 `runtime_char.job_id`（0x10DDB-0x10DDE），是同一個編號空間；`class_id` 在 src/ 另外被用來稱呼轉職目標的角色編號（promote.c、table.c 的 fd2_get_class_promotion_data_entry），同名而不同義。
+- `class_id` → `job_id`：它唯一的用途是寫進 `runtime_char.job_id`（0x10DDB-0x10DDE），是同一個編號空間。轉職的目標則是形態 `form_id`（fd2_get_class_promotion_data_entry 的參數，0x31576-0x3157A 寫進 `runtime_char.form_id`），職業另由轉職表的 `job_id` 取得（0x31571），不與這個欄位同義。
 - `hp`／`mp`／`ap`／`dp`／`dx` → `*_per_level`：五個欄位都只以「乘以等級」的方式使用（上表），不是數值本身；`character_base` 的同名欄位則是直接相加的基礎值（0x10E4E-0x10E65、0x10E69-0x10EB9），兩者意義不同，名稱要分得開。
 - `mv` → `move_range`：與它寫入的 `runtime_char.move_range` 同名。
 - `exp_reward` → `exp_per_level`：三個讀取處都先乘以被打單位的等級，與其他乘等級的欄位用同一種寫法。

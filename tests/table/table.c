@@ -159,16 +159,17 @@ static void test_spell_learning(void)
 
 static void test_class_promotion(void)
 {
-    uint8 *result = fd2_get_class_promotion_data_entry(0x20);
-    uint8 *expected = (uint8 *)data_fd2_battle_class_promotion_data_table;
+    const class_promotion_data_entry *result = fd2_get_class_promotion_data_entry(0x20);
+    const class_promotion_data_entry *expected = &data_fd2_battle_class_promotion_data_table[0];
     ASSERT_EQ((long)result, (long)expected);
 }
 
 
 static void test_class_promotion_offset(void)
 {
-    uint8 *result = fd2_get_class_promotion_data_entry(0x25);
-    uint8 *expected = (uint8 *)data_fd2_battle_class_promotion_data_table + 5 * 2;
+    const class_promotion_data_entry *result = fd2_get_class_promotion_data_entry(0x25);
+    const class_promotion_data_entry *expected = (const class_promotion_data_entry *)
+        ((const uint8 *)data_fd2_battle_class_promotion_data_table + 5 * 2);
     ASSERT_EQ((long)result, (long)expected);
 }
 
