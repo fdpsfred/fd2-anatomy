@@ -27487,30 +27487,73 @@ Args (cdecl):
   scale_den  -- output height in rows (low 16 bits used)
 
 === 0004eb90 [PLATE]
-Per-row x-offset blit: copies 0xC0 rows (192) from src to dst, with each row shifted horizontally by an amount read from a 16-entry offset table indexed by (offset_idx + row) mod 16.
-Parameters (stack __cdecl):
-  param_1 (src_buf): byte * source (header +4 = pixel data origin).
-  param_2 (dst_buf): uint * destination.
-  param_3 (offset_idx): starting index into the 16-byte offset table at 0x627C8 (BYTE_ARRAY_000627C8).
-Returns: void.
-Body:
-  src_row_base = src_buf + 4                              -- skip 4-byte header
-  row_remain = 0xC0                                       -- 192 rows
-  do (row loop):
-    src_iter = src_row_base + BYTE_ARRAY_000627C8[offset_idx]    -- apply per-row x offset
-    for (col_remain = 0x4E; col_remain != 0; col_remain--):       -- 78 dwords per row = 312 bytes
-      *dst_buf = *(uint *)src_iter
-      src_iter += 4
-      dst_buf += 1                                         -- advance dst by 4 bytes (uint*)
-    src_row_base += 0x140                                  -- next src row, full stride 320 bytes
-    offset_idx = (offset_idx + 1) & 0xF                    -- wrap index at 16
-    dst_buf += 2                                           -- skip 8 bytes between rows in dst (320 - 78*4 = 8)
-    row_remain--
-  while (row_remain != 0)
-  return.
-Effect: copies a 312-byte-wide x 192-row block from src to dst, with each row's source position shifted by a 16-entry cyclic offset table. Used for shimmer / heat-haze visual effects where each row is displaced by a small varying amount that cycles through the offset table.
-Source stride: 0x140 (320 bytes). Dst stride: 78*4 + 8 = 320 bytes (so dst is also 320-stride; the +2 increment of dst_buf accounts for the 8-byte gap).
-Stack frame: minimal.
+fd2_blit_buffer_with_per_row_offset @ 0x4EB90 (1 caller)
+
+Draws one frame of the rippling background of the animated-background
+chapters (CH10, CH25, CH26, CH29, CH30): copies the battle view window
+(BATTLE_VIEW_WIDTH x BATTLE_VIEW_HEIGHT = 0x138 x 0xC0 bytes) from the
+static chapter background to the animated background buffer, taking
+each row from 0..4 bytes further right in the source (the values of
+data_fd2_graphics_shimmer_offset_table_16b). The source is the FDOTHER.DAT
+background resource: an image_header (width 0x140, height 0xC8) that
+this function skips without reading, then rows of SCREEN_PITCH bytes.
+The destination is a SCREEN_PITCH-wide surface; the last
+SCREEN_PITCH - BATTLE_VIEW_WIDTH = 8 bytes of each of its rows are
+left as they were. Row r reads from
+
+  src_buf + sizeof(image_header) + r * SCREEN_PITCH
+          + data_fd2_graphics_shimmer_offset_table_16b[index of row r]
+
+where the index starts at offset_idx and goes up by one per row,
+back to 0 when it reaches 16. The only caller,
+fd2_composite_battle_tile_map, calls it on those chapters whenever
+the BIOS tick has changed since the last frame, passing
+data_fd2_graphics_static_bg_buffer_ptr,
+data_fd2_graphics_animated_bg_buffer_ptr and
+data_fd2_graphics_bg_animation_frame_idx (0..15), which it then
+advances by one, so the ripple moves up one row per frame.
+
+The row loop tests at the bottom with the 16-bit DEC BP at 0x4EBD0;
+its count is the constant 0xC0. Each row is one REP MOVSD with ECX
+loaded with the constant 0x4E (0x4EBB4), copying dword by dword from
+the first one forward, so when the source and destination overlap,
+dwords already written are read again; the game never passes
+overlapping buffers. The index lives in EDX but is advanced and
+wrapped in 16-bit DX only (INC DX / CMP DX,0x10 / JB / XOR DX,DX at
+0x4EBC2-0x4EBCA), while the table read at 0x4EBAE uses all of EDX:
+the high half of offset_idx is kept on every row, and an offset_idx
+of 16 or more reads past the table on the first row (and on every row
+when the high half is not 0). The table byte is zero-extended (EBX is
+cleared at 0x4EBA2 and only BL is loaded). Nothing is checked.
+
+Hand-written assembly in the original (no __CHK stack probe): the
+frame pointer set up by PUSH EBP / MOV EBP,ESP is used only to read
+the three arguments, after which BP becomes the 16-bit row counter;
+the index wraps in 16-bit DX; the row base is kept across the copy by
+PUSH ESI / POP ESI; and each row is one REP MOVSD. WPP386 9.5a cannot
+produce that body from portable C, and the instruction count and
+string repetitions are part of the time of every battle frame on
+those chapters. So the default build keeps the whole body as #pragma
+aux inline assembly that executes the original's instructions one for
+one, with no stack probe; the portable C version, compiled only with
+FD2_PORTABLE_C, is the readable form of the same body (the forward
+dword loop stands for REP MOVSD and gives the same result for
+overlapping buffers; reading past the table reads whatever follows it
+in each build's data layout). It is the only function of this family
+without PUSHAD: ESI, EDI, EBX and EBP are pushed and popped, while EAX
+(the table address), ECX (0) and EDX (the index) are left changed, so
+there is no return value; the declaration in gfx.h is #pragma aux ...
+modify [eax ebx ecx edx], as for every hand-written function called
+from C, and the body's modify lists EAX, ECX and EDX. The direction
+flag is not set: the copy runs forward because the caller keeps it
+clear.
+
+Args (cdecl):
+  src_buf    -- linear address of the source image_header; the rows
+                follow it
+  dst_buf    -- top-left destination dword
+  offset_idx -- index of data_fd2_graphics_shimmer_offset_table_16b
+                used for the first row
 
 === 00050000 [PRE]
 Watcom C startup null-pointer guard area (__nullarea): segment _NULL (class BEGDATA), the first segment of DGROUP, defined in the Watcom startup module as "db 01h,01h,01h,00h". CRT data, not game data; nothing in the program references it. The rebuilt executable gets the same 4 bytes at the same place from the same startup module.

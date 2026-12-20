@@ -4353,9 +4353,9 @@
     var ESI:4 | /uint | src_pixel
     var HASH:3fc2396906:2 | /ushort | col_step
     var HASH:5fbe25af2c:2 | /ushort | src_width
-0004eb90 | 0x49 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_buffer_with_per_row_offset(int src_buf, uint * dst_buf, int offset_idx)
+0004eb90 | 0x49 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_buffer_with_per_row_offset(uint src_buf, uint * dst_buf, uint offset_idx)
     var BP:2 | /ushort | row_remain
-    var DX:2 | /ushort | next_idx
+    var DX:2 | /ushort | idx_low
     var ECX:4 | /uint | col_remain
     var ESI:4 | /uint | src_row_base
     var ESI:4 | /uint | src_iter
