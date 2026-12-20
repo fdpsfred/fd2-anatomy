@@ -15,11 +15,11 @@
 
 不新增定義，也不改 `enum menu_list_scroll_color` 的名稱：值與用途都同義，沿用既有名稱。名稱中的「scroll」描述的是 param_memset 當時看到的用途，本單位在 enum 的註解補上這個繪製函式，讓讀者知道它也是頭像格的底色（見「## 套用」）。
 
-推論（沒有 asm 證據）：src/ 註解說 0x49 是「dark-gray」，這個顏色的實際 RGB 要看執行時的調色盤，本單位沒有核對，所以不寫進新的註解。
+0x49 的實際 RGB 要看執行時的調色盤，本單位沒有核對，所以註解不寫它是什麼顏色。
 
 ## 型別、長度、邊界與依據
 
-- 0x4DFAD `MOV AL,0x49` 是 8 位元立即數，0x4DFAF `REP STOSB` 每次寫 1 byte。src/ 寫成 `*(uint8 *)dst_p = MENU_LIST_SCROLL_BG_COLOR;`：enum 常數 0x49 指定給 uint8，摺成同一個立即數，沒有比較、不涉及號性，不需要轉型。
+- 0x4DFAD `MOV AL,0x49` 是 8 位元立即數，0x4DFAF `REP STOSB` 每次寫 1 byte。預設建置的組語版逐條寫出 `mov al,49h`（組語字串只能寫字面值，常數名寫在函式標頭）；可攜 C 版寫成 `*dst_p++ = MENU_LIST_SCROLL_BG_COLOR;`：enum 常數 0x49 指定給 uint8，沒有比較、不涉及號性，不需要轉型。
 - `blittile.c` 只 include `fd2.h`，`fd2.h` 已 include `anim.h`，不必加 include。
 - 本單位沒有全域、沒有 struct，「## 全域型別」一節省略。
 
@@ -31,7 +31,7 @@
 
 ## 重大翻案
 
-- src/gfx/blittile.c 說 `fd2_tile_blit_24x24_with_dialog_bg_fill` 填的 0x49 是「對話框底色」，其實它是城鎮清單面板（捲動區）的底色：呼叫者畫的都是清單面板中的頭像格，捲動函式以同一個 0x49 清除同一塊區域空出的列（0x4DFAD、0x2EB61-0x2EBAD、0x2E1D9-0x2E25B）。
+- `fd2_tile_blit_24x24_with_dialog_bg_fill` 填的 0x49 不是對話框底色，而是城鎮清單面板（捲動區）的底色（src/gfx/blittile.c 的函式標頭照此寫明）：呼叫者畫的都是清單面板中的頭像格，捲動函式以同一個 0x49 清除同一塊區域空出的列（0x4DFAD、0x2EB61-0x2EBAD、0x2E1D9-0x2E25B）。
 
 ## 交出的事項
 
