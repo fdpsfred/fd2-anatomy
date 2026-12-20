@@ -28,6 +28,7 @@
 | `tile_blit_24x24_passthrough.md` | FDICON.B24 六張真實精靈與三種列距共 8 個案例，畫在 CH02 待命快照的戰場畫面上 | `fd2_tile_blit_24x24_passthrough` |
 | `read_bios_midnight_tick.md` | CH01 顯示移動範圍快照，以 `bda` 依序寫入快照的 tick、低 16 位元 0xFFFF、進位到高 16 位元、歸零前最後一個值，各呼叫一次（快照的值連呼兩次） | `fd2_read_bios_midnight_tick` |
 | `clear_keyboard_buffer.md` | CH01 待命快照中 BIOS 資料區的 head、tail，一個案例連續呼叫 2 次 | `fd2_clear_keyboard_buffer` |
+| `clear_keyboard_buffer.md` | BIOS 資料區的 head、tail 以 `bda` 給三組真實值（有待讀按鍵、tail 已繞回、空），各連續呼叫 2 次 | `fd2_clear_keyboard_buffer` |
 
 ## 規格的寫法
 
