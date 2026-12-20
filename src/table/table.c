@@ -210,14 +210,65 @@ const character_growth *fd2_get_char_growth_entry(int idx)
 /* ----------------------------------------------------------------
  * fd2_get_chapter_intro_metadata_entry @ 0x4E4B9  (7 callers)
  *
- * Returns pointer to chapter_intro_metadata for 1-based chapter_id.
- * Assembly: EAX = (chapter_id - 1) * 0x1F + 0x6238D
+ * Returns the address of the chapter_intro_metadata_entry (town screen
+ * variant, hidden-shop hotkey and the three shop item lists) for a
+ * chapter id. chapter_id takes enum chapter_id values, which count from
+ * 0 (CH01 = 0); the table has no entry for CH01, so entry 0 belongs to
+ * CH02 and the entry is data_fd2_chapter_intro_metadata_table
+ * [chapter_id - CH02]. All seven callers push
+ * data_fd2_chapter_current_chapter_id, which is at least CH02 by then:
+ * a new game sets it to CH01 (0x25ED6) and the end-of-chapter handling
+ * adds 1 to it (for example 0x231F2) before the chapter transition runs.
+ *
+ * No range check: 0x4E4BF DEC EAX and 0x4E4C5 MUL EDX keep only the low
+ * 32 bits of (chapter_id - 1) * 0x1F in EAX, and 0x4E4CD ADD EAX,EDX
+ * adds the table address, so any 32-bit chapter_id (CH01 included)
+ * gives table + 0x1F * (chapter_id - 1) with the address wrapping
+ * modulo 2^32.
+ *
+ * Hand-written assembly in the original (no __CHK stack probe): the frame
+ * is set up with MOV EBP,ESP encoded 8B EC and the table address is added
+ * with ADD EAX,EDX encoded 03 C2 (0x4E4BA, 0x4E4CD), register-to-register
+ * encodings the original compiler does not produce. The default build
+ * keeps the whole body as #pragma aux inline assembly that executes the
+ * original's instructions one for one; the portable C version, compiled
+ * only with FD2_PORTABLE_C, is the readable form of the same body. The
+ * original changes EAX and EDX (the high half of the product, 0x4E4C5;
+ * then the table address, 0x4E4C7) without saving them; every caller is
+ * C, so the declaration in table.h is
+ * #pragma aux ... modify [eax ebx ecx edx].
+ *
+ * Args:    chapter_id  chapter id (enum chapter_id values; read as a full
+ *                      32-bit stack argument)
+ * Returns: data_fd2_chapter_intro_metadata_table + 0x1F * (chapter_id - 1)
  * ---------------------------------------------------------------- */
+#ifdef FD2_PORTABLE_C
 uint8 *fd2_get_chapter_intro_metadata_entry(int chapter_id)
 {
-    return (uint8 *)data_fd2_chapter_intro_metadata_table
-         + (chapter_id - 1) * 0x1F;
+    return (uint8 *)&data_fd2_chapter_intro_metadata_table[chapter_id - CH02];
 }
+#else
+extern uint8 *fd2_get_chapter_intro_metadata_entry_body(void);
+#pragma aux fd2_get_chapter_intro_metadata_entry_body = \
+    "push ebp" \
+    "mov ebp,esp" \
+    "mov eax,[ebp+8]" \
+    "dec eax" \
+    "mov edx,1fh" \
+    "mul edx" \
+    "lea edx,dword ptr data_fd2_chapter_intro_metadata_table" \
+    "add eax,edx" \
+    "pop ebp" \
+    value [eax] \
+    modify [eax edx];
+
+#pragma off (check_stack)
+uint8 *fd2_get_chapter_intro_metadata_entry(int chapter_id)
+{
+    return fd2_get_chapter_intro_metadata_entry_body();
+}
+#pragma on (check_stack)
+#endif
 
 /* ----------------------------------------------------------------
  * fd2_get_spell_learning_entry @ 0x4E4A2  (1 caller)
