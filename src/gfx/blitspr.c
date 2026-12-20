@@ -425,231 +425,398 @@ void fd2_blit_palette_remap_with_sprite_mask(uint8 *dst, uint16 *sprite_mask,
 /* ----------------------------------------------------------------
  * fd2_rle_blit_sprite @ 0x4E63D (20 callers)
  *
- * THE sprite drawing function -- every visible non-tile graphic in the
- * game (characters, portraits, spells, UI sprites) is painted here.
- * Decodes a custom RLE stream and writes pixels to the destination
- * buffer with one of three palette operations.
+ * Draws an RLE image into a buffer in one of three palette modes. Its
+ * callers draw the cinematic, spell and ending backgrounds and banners,
+ * the town pictures, the status-screen backdrops, the sprite sheet icons of
+ * fd2_blit_indexed_sprite_rle and the anim_sheet frames of
+ * fd2_blit_indexed_sprite (unit sprites, summons, spell effects).
  *
- * Stream header: the first two 16-bit words are width and height (the
- * height is the row count). The command byte stream begins 4 bytes in.
+ * rle_stream points at an image_header (width = pixels per row, height =
+ * rows) followed by the command bytes. The two header words are stored
+ * in data_fd2_graphics_rle_blit_cur_width and
+ * data_fd2_graphics_rle_blit_remaining_rows; every row reloads its
+ * column count from the first, and the second is the row counter. A
+ * command byte holds the operation in bits 7..6 and the run length
+ * minus 1 in bits 5..0 (len = 1..64):
+ *   00 fill:         the next byte gives the colour of len pixels
+ *   01 spaced fill:  the next byte gives the colour of every other
+ *                    pixel: skip one, write one, len times (2 * len
+ *                    columns; the skipped pixels keep their value)
+ *   10 copy:         the next len bytes give the colours of len pixels
+ *   11 skip:         len pixels are left unchanged
+ * The first pixel is at dst_buf + dst_y * stride + dst_x; at the end of
+ * a row the destination moves on by stride - width.
  *
- * State globals (written at entry, reloaded across iterations to match
- * the binary's word store / word reload):
- *   data_fd2_graphics_rle_blit_cur_width      (0x627B4) row width
- *   data_fd2_graphics_rle_blit_remaining_rows (0x627B6) rows left
+ * palette_op turns each source byte into the colour written:
+ *   RLE_PALETTE_OP_PASSTHROUGH -- the source byte itself;
+ *   low 16 bits above 0xFF     -- tint: ((source + bits 15..8)
+ *                                 & (TINT_RAMP_COLOR_COUNT - 1))
+ *                                 + bits 7..0, a colour of the 8-entry
+ *                                 ramp that starts at bits 7..0;
+ *   otherwise                  -- silhouette: every drawn pixel is
+ *                                 bits 7..0; the source bytes are
+ *                                 stepped over without being read.
+ * The comparison with RLE_PALETTE_OP_PASSTHROUGH takes all 32 bits
+ * (0x4E679), the one with 0xFF only the low 16 bits, unsigned (0x4E67E
+ * CMP AX,0xFF / JA), so bits 31..16 matter only for the first.
  *
- * RLE command byte (high 2 bits select the op, low 6 bits are len-1;
- * len = (cmd & 0x3F) + 1):
- *   0b00 (RLE fill):        fill len dst pixels with the NEXT byte
- *   0b01 (stretched fill):  take the NEXT byte, write it to len dst
- *                           pixels spaced every other pixel (dst += 2),
- *                           consuming 2*len columns of row width
- *   0b10 (literal copy):    copy len LITERAL bytes from the stream
- *   0b11 (skip):            advance dst by len pixels (transparent)
+ * Both loops test at the bottom and nothing is clipped. The column count
+ * is 16 bits (BX, or BP in the tint mode), and a row ends only when a
+ * command brings it to exactly 0 (OR / JNZ after every command, for
+ * example 0x4E6A9, 0x4E6C0, 0x4E6D5, 0x4E6E6): a command that runs past
+ * the width wraps it and the row goes on reading commands, and a width
+ * of 0 runs until the count wraps back to 0. The row counter is the
+ * 16-bit word at data_fd2_graphics_rle_blit_remaining_rows (DEC / JNZ at
+ * 0x4E6ED, 0x4E764, 0x4E7EA), so a height of 0 runs 65536 rows.
  *
- * After each command, len (or 2*len for stretched) is consumed from the
- * row width counter; when it reaches 0, dst advances to the next row
- * (dst += stride - width) and the remaining-row counter is decremented.
+ * Hand-written assembly in the original (no __CHK stack probe): LODSW
+ * and LODSB read the stream, the command bits are shifted into the carry
+ * flag and tested with JC, the runs are written with REP STOSB, REP
+ * MOVSB, STOSB and LOOP, each mode has its own copy of the loops with
+ * its own POP / RET exit (0x4E6F6, 0x4E76D, 0x4E7F3), and the tint mode
+ * keeps the mode in BX and counts the columns in BP (0x4E772-0x4E775)
+ * until the POP EBP at the end. WPP386 9.5a cannot produce that body
+ * from portable C, and the instruction count is part of the drawing time
+ * of every animation frame that draws a sprite or a backdrop. So the
+ * default build keeps the whole body as #pragma aux inline assembly that
+ * executes the original's instructions one for one, with no stack probe;
+ * the portable C version, compiled only with FD2_PORTABLE_C, is the
+ * readable form of the same body. The body saves and restores EBX, ESI,
+ * EDI and EBP and changes EAX, ECX and EDX; the declaration in gfx.h is
+ * #pragma aux ... modify [eax ebx ecx edx], as for every hand-written
+ * function called from C. Nothing sets EAX after the loops (it holds the
+ * last pixel or command byte), so there is no return value.
  *
- * palette_op modes:
- *   RLE_PALETTE_OP_PASSTHROUGH (0xFFFFFFFF) -- bytes copied unchanged. Direct paste.
- *   (ushort) > 0xFF -- TRANSLUCENT OVERLAY:
- *       color_base   = palette_op & 0xFF        (palette base offset)
- *       rotation_key = (palette_op >> 8) & 0xFF (color rotation key)
- *       out = ((src + rotation_key) & 7) + color_base
- *       Used for spell-effect tints and chapter palette swaps.
- *   (ushort) <= 0xFF -- SILHOUETTE FILL: every opaque pixel becomes the
- *       single fill byte (palette_op & 0xFF); source pixel bytes are
- *       skipped. Used for shadows, flash silhouettes, dying-char
- *       white-out.
- *
- * The "stretched" and "fill" ops still advance the source stream past
- * their (now-ignored) source byte(s) in silhouette mode, exactly as in
- * passthrough/translucent, so the stream stays in sync across modes.
- *
- * Args (cdecl, 6x on stack; void return):
- *   rle_stream -- RLE stream base (ushort width, ushort height, then
- *                 command bytes)
- *   dst_x      -- destination column offset (added to the start address)
- *   dst_y      -- destination row offset (scaled by stride)
- *   dst_buf    -- destination base linear address
- *   stride     -- destination row stride in bytes
- *   palette_op -- palette operation selector (see modes above)
+ * Args (cdecl):
+ *   rle_stream -- linear address of the image_header; the command bytes
+ *                 follow it
+ *   dst_x      -- destination column of the first pixel
+ *   dst_y      -- destination row of the first pixel
+ *   dst_buf    -- linear address of the destination buffer
+ *   stride     -- bytes from one destination row to the next
+ *   palette_op -- RLE_PALETTE_OP_PASSTHROUGH or an encoded tint or
+ *                 silhouette operation (enum rle_palette_op)
  * ---------------------------------------------------------------- */
+#ifdef FD2_PORTABLE_C
 void fd2_rle_blit_sprite(uint32 rle_stream, int32 dst_x, int32 dst_y,
                          uint32 dst_buf, int32 stride, uint32 palette_op)
 {
-    uint8 *stream;
-    uint32 dst_iter;
+    const uint8 *stream;
+    uint8 *dst;
     uint32 row_advance;
-    uint16 x_remain;
-    uint16 delta_x;
+    uint16 col_remain;
     uint8 cmd;
     uint8 len;
-    uint8 src_byte;
-    uint8 fill_byte;
+    uint8 color;
     uint8 color_base;
     uint8 rotation_key;
-    uint32 run_iter;
+    int passthrough;
+    int tint;
+    uint32 run_remain;
 
     data_fd2_graphics_rle_blit_cur_width = ((image_header *)rle_stream)->width;
     data_fd2_graphics_rle_blit_remaining_rows = ((image_header *)rle_stream)->height;
-    stream = (uint8 *)(rle_stream + sizeof(image_header));
-    dst_iter = dst_buf + dst_y * stride + dst_x;
-    row_advance = stride - (uint32)data_fd2_graphics_rle_blit_cur_width;
-    x_remain = data_fd2_graphics_rle_blit_cur_width;
+    stream = (const uint8 *)rle_stream + sizeof(image_header);
+    dst = (uint8 *)(dst_buf + (uint32)dst_y * (uint32)stride + (uint32)dst_x);
+    row_advance = (uint32)stride - (uint32)data_fd2_graphics_rle_blit_cur_width;
+    passthrough = (palette_op == (uint32)RLE_PALETTE_OP_PASSTHROUGH);
+    tint = !passthrough && (uint16)palette_op > 0xFF;
+    color_base = (uint8)palette_op;
+    rotation_key = (uint8)(palette_op >> 8);
 
-    if (palette_op == (uint32)RLE_PALETTE_OP_PASSTHROUGH) {
-        /* PASSTHROUGH: copy source bytes unchanged. */
-        do {
-            do {
-                cmd = *stream++;
-                if ((int8)cmd < 0) {
-                    if ((int8)(cmd << 1) < 0) {
-                        /* skip (transparent) */
-                        len = (cmd & 0x3F) + 1;
-                        dst_iter += len;
-                        delta_x = -(uint16)len;
-                    } else {
-                        /* literal copy of len bytes */
-                        len = (cmd & 0x3F) + 1;
-                        delta_x = -(uint16)len;
-                        for (run_iter = len; run_iter != 0; run_iter--) {
-                            *(uint8 *)dst_iter = *stream++;
-                            dst_iter++;
-                        }
-                    }
-                } else {
-                    if ((int8)(cmd << 1) < 0) {
-                        /* stretched fill: 1 byte -> len every-other pixels */
-                        len = (cmd & 0x3F) + 1;
-                        delta_x = (uint16)len * -2;
-                        src_byte = *stream++;
-                        for (run_iter = len; run_iter != 0; run_iter--) {
-                            *(uint8 *)(dst_iter + 1) = src_byte;
-                            dst_iter += 2;
-                        }
-                    } else {
-                        /* RLE fill of len bytes with the next byte */
-                        len = (cmd & 0x3F) + 1;
-                        delta_x = -(uint16)len;
-                        src_byte = *stream++;
-                        for (run_iter = len; run_iter != 0; run_iter--) {
-                            *(uint8 *)dst_iter = src_byte;
-                            dst_iter++;
-                        }
-                    }
-                }
-                x_remain = x_remain + delta_x;
-            } while (x_remain != 0);
-            dst_iter += row_advance;
-            data_fd2_graphics_rle_blit_remaining_rows--;
-            x_remain = data_fd2_graphics_rle_blit_cur_width;
-        } while (data_fd2_graphics_rle_blit_remaining_rows != 0);
-        return;
-    }
+/* The colour written for the source byte src (see palette_op above). */
+#define RLE_SPRITE_COLOR(src) \
+    (passthrough ? (uint8)(src) \
+     : tint ? (uint8)((((src) + rotation_key) & (TINT_RAMP_COLOR_COUNT - 1)) + color_base) \
+     : color_base)
 
-    if ((uint16)palette_op > 0xFF) {
-        /* TRANSLUCENT OVERLAY: out = ((src + rot) & (TINT_RAMP_COLOR_COUNT - 1)) + base. */
-        color_base = (uint8)(palette_op & 0xFF);
-        rotation_key = (uint8)((palette_op >> 8) & 0xFF);
-        do {
-            do {
-                cmd = *stream++;
-                if ((int8)cmd < 0) {
-                    if ((int8)(cmd << 1) < 0) {
-                        len = (cmd & 0x3F) + 1;
-                        dst_iter += len;
-                        delta_x = -(uint16)len;
-                    } else {
-                        len = (cmd & 0x3F) + 1;
-                        delta_x = -(uint16)len;
-                        for (run_iter = len; run_iter != 0; run_iter--) {
-                            src_byte = *stream++;
-                            *(uint8 *)dst_iter =
-                                ((src_byte + rotation_key) & (TINT_RAMP_COLOR_COUNT - 1)) + color_base;
-                            dst_iter++;
-                        }
-                    }
-                } else {
-                    if ((int8)(cmd << 1) < 0) {
-                        len = (cmd & 0x3F) + 1;
-                        delta_x = (uint16)len * -2;
-                        src_byte = *stream++;
-                        for (run_iter = len; run_iter != 0; run_iter--) {
-                            *(uint8 *)(dst_iter + 1) =
-                                ((src_byte + rotation_key) & (TINT_RAMP_COLOR_COUNT - 1)) + color_base;
-                            dst_iter += 2;
-                        }
-                    } else {
-                        len = (cmd & 0x3F) + 1;
-                        delta_x = -(uint16)len;
-                        src_byte = *stream++;
-                        for (run_iter = len; run_iter != 0; run_iter--) {
-                            *(uint8 *)dst_iter =
-                                ((src_byte + rotation_key) & (TINT_RAMP_COLOR_COUNT - 1)) + color_base;
-                            dst_iter++;
-                        }
-                    }
-                }
-                x_remain = x_remain + delta_x;
-            } while (x_remain != 0);
-            dst_iter += row_advance;
-            data_fd2_graphics_rle_blit_remaining_rows--;
-            x_remain = data_fd2_graphics_rle_blit_cur_width;
-        } while (data_fd2_graphics_rle_blit_remaining_rows != 0);
-        return;
-    }
-
-    /* SILHOUETTE FILL: every opaque pixel becomes the single fill byte;
-     * source pixel bytes are still skipped to keep the stream in sync. */
-    fill_byte = (uint8)(palette_op & 0xFF);
     do {
+        col_remain = data_fd2_graphics_rle_blit_cur_width;
         do {
             cmd = *stream++;
-            if ((int8)cmd < 0) {
-                if ((int8)(cmd << 1) < 0) {
-                    len = (cmd & 0x3F) + 1;
-                    dst_iter += len;
-                    delta_x = -(uint16)len;
-                } else {
-                    /* literal run: skip len source bytes, fill len pixels */
-                    len = (cmd & 0x3F) + 1;
-                    delta_x = -(uint16)len;
-                    stream += len;
-                    for (run_iter = len; run_iter != 0; run_iter--) {
-                        *(uint8 *)dst_iter = fill_byte;
-                        dst_iter++;
-                    }
-                }
-            } else {
-                if ((int8)(cmd << 1) < 0) {
-                    /* stretched: skip 1 source byte, fill every-other pixel */
-                    len = (cmd & 0x3F) + 1;
-                    delta_x = (uint16)len * -2;
+            len = (uint8)((cmd & 0x3F) + 1);
+            switch (cmd >> 6) {
+            case 0:     /* fill */
+                col_remain -= len;
+                color = RLE_SPRITE_COLOR(*stream);
+                stream++;
+                run_remain = len;
+                do {
+                    *dst++ = color;
+                } while (--run_remain != 0);
+                break;
+            case 1:     /* spaced fill */
+                col_remain -= len;
+                col_remain -= len;
+                color = RLE_SPRITE_COLOR(*stream);
+                stream++;
+                run_remain = len;
+                do {
+                    dst++;
+                    *dst++ = color;
+                } while (--run_remain != 0);
+                break;
+            case 2:     /* copy */
+                col_remain -= len;
+                run_remain = len;
+                do {
+                    *dst++ = RLE_SPRITE_COLOR(*stream);
                     stream++;
-                    for (run_iter = len; run_iter != 0; run_iter--) {
-                        *(uint8 *)(dst_iter + 1) = fill_byte;
-                        dst_iter += 2;
-                    }
-                } else {
-                    /* RLE fill: skip 1 source byte, fill len pixels */
-                    len = (cmd & 0x3F) + 1;
-                    delta_x = -(uint16)len;
-                    stream++;
-                    for (run_iter = len; run_iter != 0; run_iter--) {
-                        *(uint8 *)dst_iter = fill_byte;
-                        dst_iter++;
-                    }
-                }
+                } while (--run_remain != 0);
+                break;
+            default:    /* skip */
+                dst += len;
+                col_remain -= len;
+                break;
             }
-            x_remain = x_remain + delta_x;
-        } while (x_remain != 0);
-        dst_iter += row_advance;
+        } while (col_remain != 0);
+        dst += row_advance;
         data_fd2_graphics_rle_blit_remaining_rows--;
-        x_remain = data_fd2_graphics_rle_blit_cur_width;
     } while (data_fd2_graphics_rle_blit_remaining_rows != 0);
+
+#undef RLE_SPRITE_COLOR
 }
+#else
+/* The body is longer than one #pragma aux section may be, so it is six
+ * sections run back to back: read the arguments and the header and
+ * choose the mode, the passthrough loops, then the silhouette and the
+ * tint loops, each in two sections (the row start with the two fill
+ * operations, then the copy and skip operations with the row end and
+ * the exit). The passthrough and silhouette exits return with RET from
+ * inside the body; the tint exit is the end of the function. The jumps
+ * between sections, the rel32 JA at 0x4E682 and the short forward JMPs
+ * that the inline assembler would encode as rel32 are written as db with
+ * the original's encoding. */
+extern void fd2_rle_blit_sprite_setup(void);
+extern void fd2_rle_blit_sprite_passthrough(void);
+extern void fd2_rle_blit_sprite_silhouette_fill(void);
+extern void fd2_rle_blit_sprite_silhouette_copy_skip(void);
+extern void fd2_rle_blit_sprite_tint_fill(void);
+extern void fd2_rle_blit_sprite_tint_copy_skip(void);
+
+#pragma aux fd2_rle_blit_sprite_setup = \
+    "push ebp" \
+    "mov ebp,esp" \
+    "push edi" \
+    "push esi" \
+    "push ebx" \
+    "mov esi,[ebp+8]" \
+    "lodsw" \
+    "mov data_fd2_graphics_rle_blit_cur_width,ax" \
+    "lodsw" \
+    "mov data_fd2_graphics_rle_blit_remaining_rows,ax" \
+    "mov ecx,[ebp+0ch]" \
+    "mov eax,[ebp+10h]" \
+    "mov edi,[ebp+14h]" \
+    "mov edx,[ebp+18h]" \
+    "push edx" \
+    "mul edx" \
+    "add edi,eax" \
+    "add edi,ecx" \
+    "xor eax,eax" \
+    "mov ax,data_fd2_graphics_rle_blit_cur_width" \
+    "pop edx" \
+    "sub edx,eax" \
+    "xor ecx,ecx" \
+    "mov eax,[ebp+1ch]" \
+    "cmp eax,-1" \
+    "db 74h,0eh" /* JE P1 */ \
+    "cmp ax,0ffh" \
+    "db 0fh,87h,0eah,0,0,0" /* JA T1 */ \
+    "mov ah,al" \
+    "db 0ebh,6fh" /* JMP S1 */ \
+    modify [eax ecx edx];
+
+#pragma aux fd2_rle_blit_sprite_passthrough = \
+    "P1: mov bx,data_fd2_graphics_rle_blit_cur_width" \
+    "P2: lodsb" \
+    "mov cl,al" \
+    "shl cl,1" \
+    "jc P5" \
+    "shl cl,1" \
+    "jc P3" \
+    "shr cl,2" \
+    "inc cl" \
+    "sub bx,cx" \
+    "lodsb" \
+    "rep stosb" \
+    "or bx,bx" \
+    "jnz P2" \
+    "db 0ebh,3bh" /* JMP P7 */ \
+    "P3: shr cl,2" \
+    "inc cl" \
+    "sub bx,cx" \
+    "sub bx,cx" \
+    "lodsb" \
+    "P4: inc edi" \
+    "stosb" \
+    "loop P4" \
+    "or bx,bx" \
+    "jnz P2" \
+    "db 0ebh,24h" /* JMP P7 */ \
+    "P5: shl cl,1" \
+    "jc P6" \
+    "shr cl,2" \
+    "inc cl" \
+    "sub bx,cx" \
+    "rep movsb" \
+    "or bx,bx" \
+    "jnz P2" \
+    "db 0ebh,0fh" /* JMP P7 */ \
+    "P6: shr cl,2" \
+    "inc cl" \
+    "add edi,ecx" \
+    "sub bx,cx" \
+    "or bx,bx" \
+    "jnz P2" \
+    "P7: add edi,edx" \
+    "dec word ptr data_fd2_graphics_rle_blit_remaining_rows" \
+    "jnz P1" \
+    "pop ebx" \
+    "pop esi" \
+    "pop edi" \
+    "pop ebp" \
+    "ret" \
+    modify [eax ecx edx];
+
+#pragma aux fd2_rle_blit_sprite_silhouette_fill = \
+    "S1: mov bx,data_fd2_graphics_rle_blit_cur_width" \
+    "S2: lodsb" \
+    "mov cl,al" \
+    "shl cl,1" \
+    "db 72h,31h" /* JC K1 */ \
+    "shl cl,1" \
+    "jc S3" \
+    "shr cl,2" \
+    "inc cl" \
+    "sub bx,cx" \
+    "inc esi" \
+    "mov al,ah" \
+    "rep stosb" \
+    "or bx,bx" \
+    "jnz S2" \
+    "db 0ebh,41h" /* JMP K3 */ \
+    "S3: shr cl,2" \
+    "inc cl" \
+    "sub bx,cx" \
+    "sub bx,cx" \
+    "inc esi" \
+    "mov al,ah" \
+    "S4: inc edi" \
+    "stosb" \
+    "loop S4" \
+    "or bx,bx" \
+    "jnz S2" \
+    "db 0ebh,28h" /* JMP K3 */ \
+    modify [eax ecx edx];
+
+#pragma aux fd2_rle_blit_sprite_silhouette_copy_skip = \
+    "K1: shl cl,1" \
+    "jc K2" \
+    "shr cl,2" \
+    "inc cl" \
+    "sub bx,cx" \
+    "add esi,ecx" \
+    "mov al,ah" \
+    "rep stosb" \
+    "or bx,bx" \
+    "db 75h,0b1h" /* JNZ S2 */ \
+    "db 0ebh,0fh" /* JMP K3 */ \
+    "K2: shr cl,2" \
+    "inc cl" \
+    "add edi,ecx" \
+    "sub bx,cx" \
+    "or bx,bx" \
+    "db 75h,0a0h" /* JNZ S2 */ \
+    "K3: add edi,edx" \
+    "dec word ptr data_fd2_graphics_rle_blit_remaining_rows" \
+    "db 75h,8eh" /* JNZ S1 */ \
+    "pop ebx" \
+    "pop esi" \
+    "pop edi" \
+    "pop ebp" \
+    "ret" \
+    modify [eax ecx edx];
+
+#pragma aux fd2_rle_blit_sprite_tint_fill = \
+    "T1: mov bx,ax" \
+    "T2: mov bp,data_fd2_graphics_rle_blit_cur_width" \
+    "T3: lodsb" \
+    "mov cl,al" \
+    "shl cl,1" \
+    "db 72h,39h" /* JC U1 */ \
+    "shl cl,1" \
+    "jc T4" \
+    "shr cl,2" \
+    "inc cl" \
+    "sub bp,cx" \
+    "lodsb" \
+    "add al,bh" \
+    "and al,7" \
+    "add al,bl" \
+    "rep stosb" \
+    "or bp,bp" \
+    "jnz T3" \
+    "db 0ebh,49h" /* JMP U4 */ \
+    "T4: shr cl,2" \
+    "inc cl" \
+    "sub bp,cx" \
+    "sub bp,cx" \
+    "lodsb" \
+    "add al,bh" \
+    "and al,7" \
+    "add al,bl" \
+    "T5: inc edi" \
+    "stosb" \
+    "loop T5" \
+    "or bp,bp" \
+    "jnz T3" \
+    "db 0ebh,2ch" /* JMP U4 */ \
+    modify [eax ecx edx];
+
+#pragma aux fd2_rle_blit_sprite_tint_copy_skip = \
+    "U1: shl cl,1" \
+    "jc U3" \
+    "shr cl,2" \
+    "inc cl" \
+    "sub bp,cx" \
+    "U2: lodsb" \
+    "add al,bh" \
+    "and al,7" \
+    "add al,bl" \
+    "stosb" \
+    "loop U2" \
+    "or bp,bp" \
+    "db 75h,0a5h" /* JNZ T3 */ \
+    "db 0ebh,0fh" /* JMP U4 */ \
+    "U3: shr cl,2" \
+    "inc cl" \
+    "add edi,ecx" \
+    "sub bp,cx" \
+    "or bp,bp" \
+    "db 75h,94h" /* JNZ T3 */ \
+    "U4: add edi,edx" \
+    "dec word ptr data_fd2_graphics_rle_blit_remaining_rows" \
+    "db 75h,82h" /* JNZ T2 */ \
+    "pop ebx" \
+    "pop esi" \
+    "pop edi" \
+    "pop ebp" \
+    modify [eax ecx edx];
+
+#pragma off (check_stack)
+void fd2_rle_blit_sprite(uint32 rle_stream, int32 dst_x, int32 dst_y,
+                         uint32 dst_buf, int32 stride, uint32 palette_op)
+{
+    fd2_rle_blit_sprite_setup();
+    fd2_rle_blit_sprite_passthrough();
+    fd2_rle_blit_sprite_silhouette_fill();
+    fd2_rle_blit_sprite_silhouette_copy_skip();
+    fd2_rle_blit_sprite_tint_fill();
+    fd2_rle_blit_sprite_tint_copy_skip();
+}
+#pragma on (check_stack)
+#endif
 
 /* ----------------------------------------------------------------
  * fd2_blit_battle_view_mosaic @ 0x4E809 (2 callers)
