@@ -147,48 +147,58 @@ uint32 fd2_save_compute_checksum(uint32 buf, uint32 size)
 #endif
 
 /* ----------------------------------------------------------------
- * fd2_save_crypt_buffer @ 0x4dbd8 (6 callers)
+ * fd2_save_crypt_buffer @ 0x4DBD8 (6 callers)
  *
- * In-place XOR cipher for FD2.SAV: applied identically on write
- * (encrypt) and read (decrypt) -- an involution. __cdecl:
- * buf = byte buffer, size = length (must be > 0). void return.
+ * Encrypts or decrypts the FD2.SAV image in place. A 16-bit keystream
+ * state starts at 0xA5 (0x4DBE5) and, before each byte, takes one step
+ * state = ROL16(state + 0x9014, 3) (0x4DBEA, 0x4DBEF), the same step as
+ * fd2_advance_rng_state but on a register copy that never touches
+ * data_fd2_shared_rng_seed. The low byte of the new state is XORed into
+ * the buffer byte (0x4DBF3). The keystream depends only on the fixed
+ * starting state, so the routine is its own inverse: the callers run
+ * it once after reading the file (decrypt) and before writing it
+ * (encrypt), and once more after the write to get the plain image back.
+ * The three keystream parameters are kept as literals, like the step
+ * constants of fd2_advance_rng_state.
  *
- * scramble_state starts at 0xA5; each iteration advances it via
- * ROL16(state + 0x9014, 3) (16-bit add then a hardware ROL DX,3; the
- * portable C version expresses the rotate as shift+OR) and XORs the
- * low byte of the new state into the current buffer byte. Because XOR
- * is self-inverse and the keystream is deterministic from the constant
- * seed, the same routine encrypts (write path) and decrypts (read
- * path).
+ * Edge cases: the loop tests its count at the bottom (LOOP at 0x4DBF6)
+ * on the 32-bit ECX, so size 0 processes 2^32 bytes; there is no range
+ * check on buf or size. Every caller passes SAVE_FILE_SIZE.
  *
- * NOTE: do-while means size == 0 underflows; callers must pass
- * size >= 1.
+ * Hand-written assembly in the original (no __CHK stack probe): the
+ * body is an LODSB / 16-bit ADD DX / ROL DX,3 / XOR AL,DL / STOSB /
+ * LOOP string-instruction loop with ESI and EDI both pointing at the
+ * buffer, which WPP386 9.5a does not produce from C. The default build
+ * keeps the whole body as #pragma aux inline assembly that executes the
+ * original's instructions one for one, with no stack probe; the
+ * portable C version, compiled only with FD2_PORTABLE_C, is the
+ * readable form of the same body. The body saves ESI and EDI and
+ * changes EAX, ECX and EDX; the declaration in save.h (#pragma aux ...
+ * modify [eax ebx ecx edx]) is the one every hand-written function
+ * called from C carries. There is no return value: the original leaves
+ * the last encrypted byte in AL and the last keystream state in DX,
+ * which no caller reads, and the portable C version does not reproduce
+ * them. Both versions match only with the direction flag clear on
+ * entry, as the C runtime keeps it.
  *
- * Hand-written assembly in the original (no __CHK stack probe), the
- * third of the cluster with fd2_apply_palette_remap_run @ gfx/palette.c
- * and fd2_save_compute_checksum above: MOV DX,0A5 / LODSB / ADD DX,9014
- * / ROL DX,3 / XOR AL,DL / STOSB / LOOP (16-bit DX keystream, ECX
- * counter). WPP386 9.5a cannot produce that body from portable C, and
- * the instruction count is part of the load and save timing. So the
- * default build keeps the whole body as #pragma aux inline assembly
- * that executes the original's instructions one for one, with no stack
- * probe; the portable C version, compiled only with FD2_PORTABLE_C, is
- * the readable form of the same body.
+ * Args: buf  = address of the byte buffer, read and written in place
+ *       size = number of bytes to process
+ * Returns: nothing.
  * ---------------------------------------------------------------- */
 #ifdef FD2_PORTABLE_C
 void fd2_save_crypt_buffer(uint32 buf, uint32 size)
 {
-    uint16 scramble_state;
-    uint8 *pBuf;
+    uint16 key_state;
+    uint8 *cursor;
 
-    scramble_state = 0xa5;
-    pBuf = (uint8 *)buf;
+    key_state = 0xa5;
+    cursor = (uint8 *)buf;
     do {
-        scramble_state = (uint16)(((scramble_state + 0x9014) << 3) |
-                                  ((uint16)(scramble_state + 0x9014) >> 0xd));
-        *pBuf = (uint8)(*pBuf ^ (uint8)scramble_state);
+        key_state = (uint16)(key_state + 0x9014);
+        key_state = (uint16)((key_state << 3) | (key_state >> 13));
+        *cursor = (uint8)(*cursor ^ (uint8)key_state);
         size = size - 1;
-        pBuf = pBuf + 1;
+        cursor = cursor + 1;
     } while (size != 0);
 }
 #else
