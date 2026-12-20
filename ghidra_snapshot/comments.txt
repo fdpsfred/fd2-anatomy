@@ -26642,52 +26642,79 @@ Args (cdecl):
                    indexed by the source pixel
 
 === 0004e63d [PLATE]
-fd2_rle_blit_sprite(rle_stream, dst_x, dst_y, dst_buf, stride, palette_op) -> void
+fd2_rle_blit_sprite @ 0x4E63D (20 callers)
 
-Core RLE sprite decoder + painter. Decodes a custom RLE stream and writes
-pixels to the destination buffer with one of three palette operations.
+Draws an RLE image into a buffer in one of three palette modes. Its
+callers draw the cinematic, spell and ending backgrounds and banners,
+the town pictures, the status-screen backdrops, the sprite sheet icons of
+fd2_blit_indexed_sprite_rle and the anim_sheet frames of
+fd2_blit_indexed_sprite (unit sprites, summons, spell effects).
 
-The first two 16-bit words of rle_stream are width and height (height =
-row count); the command byte stream begins 4 bytes in. Painting starts at
-dst_buf + dst_y * stride + dst_x.
+rle_stream points at an image_header (width = pixels per row, height =
+rows) followed by the command bytes. The two header words are stored
+in data_fd2_graphics_rle_blit_cur_width and
+data_fd2_graphics_rle_blit_remaining_rows; every row reloads its
+column count from the first, and the second is the row counter. A
+command byte holds the operation in bits 7..6 and the run length
+minus 1 in bits 5..0 (len = 1..64):
+  00 fill:         the next byte gives the colour of len pixels
+  01 spaced fill:  the next byte gives the colour of every other
+                   pixel: skip one, write one, len times (2 * len
+                   columns; the skipped pixels keep their value)
+  10 copy:         the next len bytes give the colours of len pixels
+  11 skip:         len pixels are left unchanged
+The first pixel is at dst_buf + dst_y * stride + dst_x; at the end of
+a row the destination moves on by stride - width.
 
-State globals (written at entry, reloaded across iterations to match the
-binary's word store / word reload):
-  data_fd2_graphics_rle_blit_cur_width      (0x627B4) = row width counter
-  data_fd2_graphics_rle_blit_remaining_rows (0x627B6) = remaining row count
+palette_op turns each source byte into the colour written:
+  RLE_PALETTE_OP_PASSTHROUGH -- the source byte itself;
+  low 16 bits above 0xFF     -- tint: ((source + bits 15..8)
+                                & (TINT_RAMP_COLOR_COUNT - 1))
+                                + bits 7..0, a colour of the 8-entry
+                                ramp that starts at bits 7..0;
+  otherwise                  -- silhouette: every drawn pixel is
+                                bits 7..0; the source bytes are
+                                stepped over without being read.
+The comparison with RLE_PALETTE_OP_PASSTHROUGH takes all 32 bits
+(0x4E679), the one with 0xFF only the low 16 bits, unsigned (0x4E67E
+CMP AX,0xFF / JA), so bits 31..16 matter only for the first.
 
-RLE command byte (high 2 bits select the op, low 6 bits are len-1;
-len = (b & 0x3F) + 1):
-  0b00xxxxxx (RLE fill):       fill len dst pixels with the NEXT byte
-  0b01xxxxxx (stretched fill): take NEXT byte, write it to len dst pixels
-                               spaced every other pixel (dst += 2 each),
-                               consuming 2*len columns of row width
-  0b10xxxxxx (literal copy):   copy len LITERAL bytes from the stream
-  0b11xxxxxx (skip):           advance dst by len pixels (transparent)
+Both loops test at the bottom and nothing is clipped. The column count
+is 16 bits (BX, or BP in the tint mode), and a row ends only when a
+command brings it to exactly 0 (OR / JNZ after every command, for
+example 0x4E6A9, 0x4E6C0, 0x4E6D5, 0x4E6E6): a command that runs past
+the width wraps it and the row goes on reading commands, and a width
+of 0 runs until the count wraps back to 0. The row counter is the
+16-bit word at data_fd2_graphics_rle_blit_remaining_rows (DEC / JNZ at
+0x4E6ED, 0x4E764, 0x4E7EA), so a height of 0 runs 65536 rows.
 
-  After each command, len (2*len for stretched) is consumed from the row
-  width counter; when it reaches 0, advance dst to the next row
-  (dst += stride - width) and decrement the remaining-row counter.
+Hand-written assembly in the original (no __CHK stack probe): LODSW
+and LODSB read the stream, the command bits are shifted into the carry
+flag and tested with JC, the runs are written with REP STOSB, REP
+MOVSB, STOSB and LOOP, each mode has its own copy of the loops with
+its own POP / RET exit (0x4E6F6, 0x4E76D, 0x4E7F3), and the tint mode
+keeps the mode in BX and counts the columns in BP (0x4E772-0x4E775)
+until the POP EBP at the end. WPP386 9.5a cannot produce that body
+from portable C, and the instruction count is part of the drawing time
+of every animation frame that draws a sprite or a backdrop. So the
+default build keeps the whole body as #pragma aux inline assembly that
+executes the original's instructions one for one, with no stack probe;
+the portable C version, compiled only with FD2_PORTABLE_C, is the
+readable form of the same body. The body saves and restores EBX, ESI,
+EDI and EBP and changes EAX, ECX and EDX; the declaration in gfx.h is
+#pragma aux ... modify [eax ebx ecx edx], as for every hand-written
+function called from C. Nothing sets EAX after the loops (it holds the
+last pixel or command byte), so there is no return value.
 
-palette_op modes:
-
-  0xFFFFFFFF -- PASSTHROUGH:
-    Copy source bytes unchanged. Used for direct sprite paste.
-
-  (ushort) > 0xFF -- TRANSLUCENT OVERLAY:
-    color_base   = palette_op & 0xFF        (palette base offset)
-    rotation_key = (palette_op >> 8) & 0xFF (color rotation key)
-    Output byte  = ((src_byte + rotation_key) & 7) + color_base
-    Used for spell-effect tints and chapter palette swaps.
-
-  (ushort) <= 0xFF -- SILHOUETTE FILL:
-    fill_byte = palette_op & 0xFF
-    Every opaque pixel becomes fill_byte (uniform single color); source
-    pixel bytes are still skipped to keep the stream in sync. Used for
-    shadows, flash silhouettes, dying-char white-out.
-
-This is THE sprite drawing function -- every visible non-tile graphic in
-the game (characters, portraits, spells, UI sprites) goes through here.
+Args (cdecl):
+  rle_stream -- linear address of the image_header; the command bytes
+                follow it
+  dst_x      -- destination column of the first pixel
+  dst_y      -- destination row of the first pixel
+  dst_buf    -- linear address of the destination buffer
+  stride     -- bytes from one destination row to the next
+  palette_op -- RLE_PALETTE_OP_PASSTHROUGH or an encoded tint or
+                silhouette operation (enum rle_palette_op)
 
 === 0004e7f8 [PLATE]
 Cutscene event script accessor.  Returns cutscene_event_script_table[event_id] = pointer to the script byte stream for the given event id.

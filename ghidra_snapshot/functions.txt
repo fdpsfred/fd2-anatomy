@@ -4229,21 +4229,30 @@
     var ESI:4 | /uint | stream_next
     var HASH:31f941bf5ea:2 | /ushort | delta_x
     var HASH:5fd10830b3:1 | /undefined1 | color
-0004e63d | 0x1bb | __cdecl | ANALYSIS | 0x0 | - | - | void __cdecl fd2_rle_blit_sprite(ushort * rle_stream, int dst_x, int dst_y, int dst_buf, int stride, uint palette_op)
+0004e63d | 0x1bb | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_rle_blit_sprite(uint rle_stream, int dst_x, int dst_y, uint dst_buf, int stride, uint palette_op)
+    var AH:1 | /undefined1 | silhouette_color
     var BH:1 | /byte | rotation_key
     var BL:1 | /byte | color_base
-    var BX:2 | /ushort | x_remain
-    var CL:1 | /byte | cmd_byte
-    var CL:1 | /byte | fill_byte
-    var EAX:4 | /uint | fill_byte_pack
-    var ECX:4 | /uint | run_iter
+    var BX:2 | /ushort | col_remain
+    var BX:2 | /undefined2 | col_count
+    var CL:1 | /undefined1 | len
+    var CL:1 | /byte | silhouette_fill_len
+    var CL:1 | /undefined1 | cmd
+    var CL:1 | /byte | tint_fill_len
+    var EAX:4 | /uint | silhouette_ax
+    var ECX:4 | /uint | silhouette_run_remain
+    var ECX:4 | /undefined4 | run_remain
     var EDI:4 | /uint | dst_iter
+    var EDI:4 | /undefined4 | stream_cur
     var EDI:4 | /uint | dst_inner
+    var EDI:4 | /undefined4 | dst_ptr
     var EDX:4 | /uint | row_advance
     var ESI:4 | /uint | stream_next
+    var ESI:4 | /undefined4 | stream
     var ESI:4 | /uint | stream_iter
-    var HASH:31fa3382965:2 | /ushort | delta_x
-    var register:00000001:3 | /byte[3] | high24
+    var HASH:31f650d5183:2 | /undefined2 | col_step
+    var HASH:31fa3382965:2 | /ushort | col_delta
+    var register:00000001:3 | /byte[3] | silhouette_ax_high
 0004e7f8 | 0x11 | __cdecl | ANALYSIS | 0x0 | - | - | undefined * __cdecl fd2_get_cutscene_event_script(int event_id)
 0004e809 | 0x52 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_battle_view_mosaic(uint wrap_param, void * dst_buf, void * src_buf)
     var AH:1 | /byte | row_remain
