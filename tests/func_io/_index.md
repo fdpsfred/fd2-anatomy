@@ -7,7 +7,7 @@
 | 檔案 | 案例 | 函式 |
 | --- | --- | --- |
 | `battle_frame_blits.md` | 原版 CH02 顯示移動範圍時一格 `fd2_composite_battle_frame(0)` 的每個不同呼叫，精靈另跑剪影與半透明兩種模式 | `fd2_tile_blit_24x24_passthrough`、`fd2_tile_blit_24x24_remap`、`fd2_rle_blit_sprite` |
-| `ani_decode.md` | ANI.DAT 9 段動畫，每段一個案例、逐格解碼 | `fd2_ani_decoder_decode_frame_bytes` 與它分派的區塊處理函式 |
+| `ani_decode.md` | ANI.DAT 9 段動畫，每段一個案例、逐格解碼 | `fd2_ani_decoder_set_target_buffer`、`fd2_ani_decoder_decode_frame_bytes` 與它分派的區塊處理函式 |
 | `save_compute_checksum.md` | 30 份戰場起點存檔與 `fd2_game_files/FD2.SAV` | `fd2_save_compute_checksum` |
 | `save_crypt_buffer.md` | 同上 31 份存檔，各解密一次、再加密解出的明文一次 | `fd2_save_crypt_buffer` |
 | `apply_palette_remap_run.md` | 施法特效用的 10 張換色表各換戰場畫面的一列，另換一個像素 | `fd2_apply_palette_remap_run` |

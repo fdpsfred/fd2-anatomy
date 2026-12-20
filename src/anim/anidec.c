@@ -63,14 +63,40 @@ uint8 *data_fd2_animation_ani_decoder_palette_buf;
 /* ----------------------------------------------------------------
  * fd2_ani_decoder_set_target_buffer @ 0x36C7D
  *
- * Stores the three decoder target-buffer parameters into the adjacent
- * globals consumed by the chunk handlers:
- *   width   -> target_width @ 0x52760 (per-chunk output byte length)
- *   dst_buf -> dst_buf      @ 0x52762 (destination linear address)
- *   src_buf -> src_buf      @ 0x52766 (palette-area base address)
- * Called once per frame by fd2_play_ani_file_animation_sequence before
- * fd2_ani_decoder_decode_frame_bytes runs. Void return, no state read.
+ * Sets the output areas of the ANI frame decoder: stores the three
+ * arguments into the adjacent globals the chunk handlers read,
+ *   size        -> data_fd2_animation_ani_decoder_target_size @ 0x52760
+ *   dst_buf     -> data_fd2_animation_ani_decoder_dst_buf     @ 0x52762
+ *   palette_buf -> data_fd2_animation_ani_decoder_palette_buf @ 0x52766
+ * The only caller, fd2_play_ani_file_animation_sequence, calls it once
+ * per playback (0x2048A), before its frame loop (0x204FF-0x20566), with
+ * 0xFA00 (one 320x200 screen), 0xA0000 (VGA memory) and its 0x300-byte
+ * palette buffer.
+ *
+ * Extreme input: the values are stored as passed, with no check
+ * (0x36C80-0x36C95); only the low 16 bits of the first argument are
+ * read (0x36C80 MOV AX,word ptr [EBP+8]).
+ *
+ * Hand-written assembly in the original (no __CHK stack probe): the
+ * PUSH EBP / MOV EBP,ESP frame and its MOV ESP,EBP / POP EBP close are
+ * the PROC form of fd2_ani_decoder_decode_frame_bytes, which directly
+ * follows it in the same assembly module as the chunk handlers. The
+ * default build keeps the whole body as #pragma aux inline assembly
+ * that executes the original's instructions one for one, with no stack
+ * probe; the portable C version, compiled only with FD2_PORTABLE_C, is
+ * the readable form. The body reads the three cdecl stack arguments at
+ * [ebp+8], [ebp+0ch] and [ebp+10h] and changes only EAX; anim.h
+ * declares it #pragma aux ... modify [eax ebx ecx edx] like every
+ * hand-written function called from C. It has no return value (EAX
+ * holds palette_buf on return; the caller does not read it).
+ *
+ * Args:
+ *   size         byte count of the whole pixel output area (16-bit)
+ *   dst_buf      linear address of the pixel output area
+ *   palette_buf  linear address of the 0x300-byte palette output area
+ * Returns: none.
  * ---------------------------------------------------------------- */
+#ifdef FD2_PORTABLE_C
 void fd2_ani_decoder_set_target_buffer(uint16 size, uint32 dst_buf,
                                         uint32 palette_buf)
 {
@@ -78,6 +104,29 @@ void fd2_ani_decoder_set_target_buffer(uint16 size, uint32 dst_buf,
     data_fd2_animation_ani_decoder_dst_buf = (uint8 *)dst_buf;
     data_fd2_animation_ani_decoder_palette_buf = (uint8 *)palette_buf;
 }
+#else
+extern void fd2_ani_decoder_set_target_buffer_body(void);
+#pragma aux fd2_ani_decoder_set_target_buffer_body = \
+    "push ebp" \
+    "mov ebp,esp" \
+    "mov ax,word ptr [ebp+8]" \
+    "mov word ptr data_fd2_animation_ani_decoder_target_size,ax" \
+    "mov eax,[ebp+0ch]" \
+    "mov dword ptr data_fd2_animation_ani_decoder_dst_buf,eax" \
+    "mov eax,[ebp+10h]" \
+    "mov dword ptr data_fd2_animation_ani_decoder_palette_buf,eax" \
+    "mov esp,ebp" \
+    "pop ebp" \
+    modify [eax];
+
+#pragma off (check_stack)
+void fd2_ani_decoder_set_target_buffer(uint16 size, uint32 dst_buf,
+                                        uint32 palette_buf)
+{
+    fd2_ani_decoder_set_target_buffer_body();
+}
+#pragma on (check_stack)
+#endif
 
 /* ----------------------------------------------------------------
  * fd2_ani_decoder_decode_frame_bytes @ 0x36C9E
