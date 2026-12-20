@@ -658,16 +658,55 @@ uint8 *fd2_get_movement_cost_table_for_job(int job_id)
 /* ----------------------------------------------------------------
  * fd2_get_cutscene_event_script @ 0x4E7F8  (1 caller)
  *
- * Dereferences pointer table: returns the script byte-stream pointer stored
- * at cutscene_event_script_ptr_table[event_id]. event_id is a walk-animation
- * cutscene event id (0..105; 106 entries), NOT a class id.
- * Sole caller fd2_cutscene_event_trigger interprets the returned bytes.
- * Assembly: EAX = [event_id * 4 + 0x627D8]
+ * Returns the cutscene script of an event: the pointer stored in
+ * data_fd2_chapter_cutscene_event_script_ptr_table_106 at index event_id,
+ * which points at that event's script byte stream (enum
+ * cutscene_script_layout). The table has 106 entries, one for each event
+ * id from 0 to 105. The only caller, fd2_cutscene_event_trigger, passes
+ * its own event id argument (0x1367B) and interprets the returned bytes.
+ *
+ * No range check: 0x4E7FE SHL EAX,2 / 0x4E801 MOV EAX,[EAX+0x627D8]
+ * reads the dword at table + 4 * event_id for any 32-bit value, the
+ * address wrapping modulo 2^32.
+ *
+ * Hand-written assembly in the original (no __CHK stack probe): the frame
+ * is set up with MOV EBP,ESP encoded 8B EC (0x4E7F9), and the index is
+ * scaled with a separate SHL EAX,2 instead of the [EAX*4+table]
+ * addressing the original compiler produces for the same C. The default
+ * build keeps the whole body as #pragma aux inline assembly that executes
+ * the original's instructions one for one; the portable C version,
+ * compiled only with FD2_PORTABLE_C, is the readable form of the same
+ * body. The original changes only EAX; every caller is C, so the
+ * declaration in table.h is #pragma aux ... modify [eax ebx ecx edx].
+ *
+ * Args:    event_id  cutscene event id (0..105; read as a full 32-bit
+ *                    stack argument)
+ * Returns: the script pointer stored in the table entry
  * ---------------------------------------------------------------- */
+#ifdef FD2_PORTABLE_C
 uint8 *fd2_get_cutscene_event_script(int event_id)
 {
     return (uint8 *)data_fd2_chapter_cutscene_event_script_ptr_table_106[event_id];
 }
+#else
+extern uint8 *fd2_get_cutscene_event_script_body(void);
+#pragma aux fd2_get_cutscene_event_script_body = \
+    "push ebp" \
+    "mov ebp,esp" \
+    "mov eax,[ebp+8]" \
+    "shl eax,2" \
+    "mov eax,[eax+data_fd2_chapter_cutscene_event_script_ptr_table_106]" \
+    "pop ebp" \
+    value [eax] \
+    modify [eax];
+
+#pragma off (check_stack)
+uint8 *fd2_get_cutscene_event_script(int event_id)
+{
+    return fd2_get_cutscene_event_script_body();
+}
+#pragma on (check_stack)
+#endif
 
 /* ----------------------------------------------------------------
  * fd2_get_orphan_packed3_table_entry @ 0x4DB84  (no callers)
