@@ -319,6 +319,46 @@ class SpecTest(unittest.TestCase):
         self.assertEqual(ev("[&b]"), 7)
         self.assertEqual(ev("0xFFFFFFFF+2"), 1)
 
+    def test_bytes_a_spec_sets(self):
+        s = T.parse_spec("```timing\nsnapshots idle 2\nbda 0x46C 0x65 6\nset data_fd2_x 0x8D 2\n"
+                         "call f 0\nset data_fd2_y+3 0xFF\ncall f 0\ntrack g arg0:v\n```\n", "ok")
+        self.assertEqual(s.steps, [("bda", 0x46C, b"\x65\x06"), ("set", "data_fd2_x", 0, b"\x8D\x02"),
+                                   ("call", "f", ["0"]), ("set", "data_fd2_y", 3, b"\xFF"),
+                                   ("call", "f", ["0"])])
+        for bad in ("bda 0x46C\n", "bda 0x3FF 1\n", "bda 0x4FF 1 2\n", "bda 0x46C 0x100\n",
+                    "bda tick 1\n", "set data_fd2_x\n", "set data_fd2_x 0x100\n",
+                    "set data_fd2_x+y 1\n", "set _STACKLOW 1\n", "set 0x60000 1\n"):
+            with self.assertRaises(ValueError, msg=bad):
+                T.parse_spec("```timing\nsnapshots idle 2\n%scall f 0\ntrack g arg0:v\n```\n" % bad, "bad")
+        # bytes alone drive nothing
+        with self.assertRaises(ValueError):
+            T.parse_spec("```timing\nsnapshots idle 2\nbda 0x46C 1\ntrack g arg0:v\n```\n", "bad")
+
+        # the address of a set: the global's on this side, every byte inside it
+        class Layout:
+            @staticmethod
+            def to_static(lin):
+                return (2, lin - 0x100000) if lin >= 0x100000 else None
+
+        class Syms:
+            @staticmethod
+            def name(a):
+                return ("data_fd2_x", a - 0x60000) if 0x60000 <= a < 0x60002 else None
+
+        class Snap:
+            side, layout, syms = "orig", Layout, Syms
+
+            @staticmethod
+            def lin(name):
+                return {"data_fd2_x": 0x160000}[name]
+        self.assertEqual(T.set_address(Snap, "data_fd2_x", 0, 2), 0x160000)
+        self.assertEqual(T.set_address(Snap, "data_fd2_x", 1, 1), 0x160001)
+        for off, n, why in ((1, 2, "is not inside"), (2, 1, "is not inside")):
+            with self.assertRaisesRegex(ValueError, why):
+                T.set_address(Snap, "data_fd2_x", off, n)
+        with self.assertRaisesRegex(ValueError, "no such global"):
+            T.set_address(Snap, "data_fd2_z", 0, 1)
+
     def test_stub_effects_parse(self):
         s = T.parse_spec("```timing\nsnapshots idle 2\ncall f 0\ntrack g arg0:v\nstub h\n"
                          "stub k &regs+1=1C00 eax=*count+1\n```\n", "ok")

@@ -126,8 +126,13 @@ SPIN = b"\xEB\xFE"                            # jmp $
 TICK = b"\x56\x31\xC0\xBE\x6C\x04\x00\x00\x66\xAD\x5E\xC3"
 # kbd(): ax = [0x41a]; [0x41c] = ax; ret -- reads and writes the BIOS data area
 KBD = b"\x66\xA1\x1A\x04\x00\x00\x66\xA3\x1C\x04\x00\x00\xC3"
+# outs(): mov dx,0x3c8; mov al,5; out dx,al; inc dx; mov al,0x3f; out dx,al; out 0x80,al;
+#         mov ax,0x1234; out dx,ax; mov eax,0x89abcdef; out dx,eax; ret
+OUTS = (b"\x66\xBA\xC8\x03\xB0\x05\xEE\x66\x42\xB0\x3F\xEE\xE6\x80"
+        b"\x66\xB8\x34\x12\x66\xEF\xB8\xEF\xCD\xAB\x89\xEF\xC3")
+INB = b"\x66\xBA\xC9\x03\xEC\xC3"            # mov dx,0x3c9; in al,dx; ret
 FUNCS = {"copy": COPY, "touch": TOUCH, "readback": READBACK, "pusher": PUSHER, "stale": STALE,
-         "swi": SWI, "spin": SPIN, "tick": TICK, "kbd": KBD}
+         "swi": SWI, "spin": SPIN, "tick": TICK, "kbd": KBD, "outs": OUTS, "inb": INB}
 
 
 def synth_ram() -> Path:
@@ -186,6 +191,10 @@ class EmulatorTest(unittest.TestCase):
             ("stale", ["call %x -" % entry("stale")]),
             ("swi", ["call %x -" % entry("swi"), "call %x -" % entry("readback")]),
             ("spin", ["call %x -" % entry("spin")]),
+            ("outs", ["call %x -" % entry("outs"), "call %x -" % entry("readback"),
+                      "call %x -" % entry("outs")]),
+            ("no_outs", ["call %x -" % entry("readback")]),
+            ("inb", ["call %x -" % entry("inb"), "call %x -" % entry("readback")]),
         ] + cls.bda_cases(), maxsteps=1000)
 
     @classmethod
@@ -265,6 +274,24 @@ class EmulatorTest(unittest.TestCase):
         self.assertEqual(self.rec["push"]["calls"][0]["eax"], 0x77)
         self.assertEqual(self.rec["stale"]["calls"][0]["eax"], 0)
 
+    def test_out_is_recorded_and_in_stops(self):
+        # an OUT is the function's output: port, operand size and value in the order executed,
+        # the run goes on (the calls after it run too); the list is the case's, not the call's
+        once = [(0x3C8, 1, 0x05), (0x3C9, 1, 0x3F), (0x80, 1, 0x3F), (0x3C9, 2, 0x1234),
+                (0x3C9, 4, 0x89ABCDEF)]
+        r = self.rec["outs"]
+        self.assertEqual([c["status"] for c in r["calls"]], ["ok"] * 3)
+        self.assertEqual(r["calls"][0]["steps"], 12)
+        self.assertEqual(r["O"], once * 2)
+        # the next case starts with none
+        self.assertEqual(self.rec["no_outs"]["O"], [])
+        self.assertEqual(self.rec["copy"]["O"], [])
+        # nothing can answer an IN: the case stops there
+        s = self.rec["inb"]["calls"]
+        self.assertEqual(len(s), 1)
+        self.assertTrue(s[0]["status"].startswith("io@%x" % (entry("inb") + 4)), s[0]["status"])
+        self.assertEqual(self.rec["inb"]["O"], [])
+
     def test_stops(self):
         s = self.rec["swi"]["calls"]
         self.assertEqual(len(s), 1)          # the case stops at the first call that is not ok
@@ -326,6 +353,13 @@ class SpecTest(unittest.TestCase):
             "snapshot range 2\ncase a\nbda 0x4FF 1 2\ncall f 1",   # runs past its end
             "snapshot range 2\ncase a\nbda 0x46C 0x100\ncall f 1", # not a byte
             "snapshot range 2\ncase a\nbda 0x46C 1",               # a case that calls nothing
+            "snapshot range 2\nset data_fd2_x 1\ncase a\ncall f 1",          # set outside a case
+            "snapshot range 2\ncase a\nset data_fd2_x\ncall f 1",            # no bytes
+            "snapshot range 2\ncase a\nset data_fd2_x 0x100\ncall f 1",      # not a byte
+            "snapshot range 2\ncase a\nset data_fd2_x+y 1\ncall f 1",        # a bad offset
+            "snapshot range 2\ncase a\nset _STACKLOW 1\ncall f 1",           # no game global
+            "snapshot range 2\ncase a\nset 0x60000 1\ncall f 1",             # an address, no name
+            "snapshot range 2\ncase a\nset data_fd2_x 1",                    # a case that calls nothing
         ]
         for b in bad:
             with self.assertRaises(ValueError, msg=b):
@@ -341,6 +375,25 @@ class SpecTest(unittest.TestCase):
         self.assertEqual(c.steps, [("load", 0x46C, b"\x65\x06"), ("call", "f", []),
                                    ("load", 0x4FF, b"\xFF"), ("call", "f", [1])])
         self.assertEqual((F.BDA_LO, F.BDA_HI), (0x400, 0x500))
+
+    def test_set(self):
+        s = F.parse_spec(spec_text("snapshot range 2\ncase a\nset data_fd2_x 0x8D 2\ncall f\n"
+                                   "set data_fd2_y+3 0xFF\ncall f 1"), "s")
+        steps = [("set", "data_fd2_x", 0, b"\x8D\x02"), ("call", "f", []),
+                 ("set", "data_fd2_y", 3, b"\xFF"), ("call", "f", ["1"])]
+        self.assertEqual(s.cases[0].steps, steps)
+        # the case keeps the name: every side loads the bytes at its own address of the global
+        c = F.build_cases(s, None, TEST)[0]
+        self.assertEqual(c.steps, [steps[0], ("call", "f", []), steps[2], ("call", "f", [1])])
+
+    def test_code_span_runs_to_the_end_of_the_last_page(self):
+        class Code:
+            runtime_base, size = 0x1C6000, 0x3EBD9
+        self.assertEqual(F.code_span(Code), (0x1C6000, 0x205000))
+        Code.size = 0x3F000
+        self.assertEqual(F.code_span(Code), (0x1C6000, 0x205000))
+        Code.size = 0x3F001
+        self.assertEqual(F.code_span(Code), (0x1C6000, 0x206000))
 
     def test_same(self):
         s = F.parse_spec(spec_text("snapshot range 2\nsame script 0xB52 o_name r_name+4\n"
@@ -448,7 +501,7 @@ def rec(**kw) -> dict:
     call = {"status": "ok", "eax": 0, "saved": list(F.SAVED_IN), "esp": 4, "steps": 10,
             "hashes": ["aa"]}
     call.update(kw.pop("call", {}))
-    r = {"calls": [call], "W": {}, "R": {}, "P": (0, None), "G": {}}
+    r = {"calls": [call], "W": {}, "R": {}, "P": (0, None), "G": {}, "O": []}
     r.update(kw)
     return r
 
@@ -479,6 +532,40 @@ class CompareTest(unittest.TestCase):
         self.assertEqual([d[0] for d in r["diffs"]], ["call0.buf0", "call0.esp"])
         r = self.cmp(rec(G={"g": "01"}), rec(G={"g": "02"}))
         self.assertEqual(r["diffs"], [("global:g", "01", "02")])
+
+    def test_outs(self):
+        o = [(0x3C8, 1, 0x20), (0x3C9, 1, 0x3F), (0x3C9, 2, 0x12)]
+        self.assertTrue(self.cmp(rec(O=list(o)), rec(O=list(o)))["same"])
+        # another value, another port, another operand size, one more, in another order
+        r = self.cmp(rec(O=list(o)), rec(O=[o[0], (0x3C9, 1, 0x3E), o[2]]))
+        self.assertEqual(r["diffs"], [("out0001", "3c9<-3f", "3c9<-3e")])
+        r = self.cmp(rec(O=list(o)), rec(O=[(0x3C7, 1, 0x20)] + o[1:]))
+        self.assertEqual(r["diffs"], [("out0000", "3c8<-20", "3c7<-20")])
+        r = self.cmp(rec(O=list(o)), rec(O=o[:2] + [(0x3C9, 1, 0x12)]))
+        self.assertEqual(r["diffs"], [("out0002", "3c9<-0012", "3c9<-12")])
+        r = self.cmp(rec(O=list(o)), rec(O=o[:2]))
+        self.assertEqual(r["diffs"], [("out0002", "3c9<-0012", None), ("outs", "3", "2")])
+        r = self.cmp(rec(O=list(o)), rec(O=[o[1], o[0], o[2]]))
+        self.assertEqual([d[0] for d in r["diffs"]], ["out0000", "out0001"])
+        self.assertFalse(self.cmp(rec(O=list(o)), rec())["same"])
+
+    def test_set_address(self):
+        # a game global both sides have, taken from the symbols: the first one of two bytes or
+        # more whose end is where another name (or none) begins on the original
+        a = self.a
+        name, size = next(
+            (n, it.length) for n, it in sorted(a.snap.syms.by_name.items())
+            if n.startswith(F.GAME_PREFIX) and it.length >= 2 and n in self.b.snap.syms.by_name
+            and a.classify(a.snap.lin(n) + it.length)[1] != n)
+        for s in (a, self.b):
+            self.assertEqual(T.set_address(s.snap, name, 0, 2), s.snap.lin(name))
+            self.assertEqual(T.set_address(s.snap, name, 1, 1), s.snap.lin(name) + 1)
+        self.assertEqual(T.set_address(a.snap, name, size - 1, 1), a.snap.lin(name) + size - 1)
+        # past the global's end, and a name the side does not have
+        with self.assertRaisesRegex(ValueError, "is not inside"):
+            T.set_address(a.snap, name, size - 1, 2)
+        with self.assertRaisesRegex(ValueError, "no such global"):
+            T.set_address(a.snap, "data_fd2_no_such_global_at_all", 0, 1)
 
     def test_returned_pointer(self):
         """`returns FN pointer`: EAX is compared as the token a judged pointer field in memory

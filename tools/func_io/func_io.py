@@ -2,7 +2,8 @@
 """func_io.py -- input/output differential of single function calls: the same real inputs are
 placed in the same buffers on the original FD2.EXE and on a rebuild, the function is called once
 per case, and everything observable is compared case by case -- the status, EAX, the callee-saved
-registers, the ESP change, the buffers' contents, the other bytes written and the named globals.
+registers, the ESP change, the buffers' contents, the other bytes written, the OUTs (port, size
+and value, in order) and the named globals.
 A returned pointer and a judged pointer field are compared as layout-independent tokens; data the
 original and src/ name differently gets one token from the judge (`same`), checked byte by byte.
 Built for the portable C versions of the hand-assembly functions (ADR 0001), whose instruction
@@ -23,6 +24,8 @@ The inputs must be controlled: a case fails when it reads RAM no name covers, re
 it did not provide, or reads game data (data_fd2_) whose value differs between the sides. The one
 unnamed RAM a function may be given is the BIOS data area: a case sets its bytes itself (`bda`),
 the same bytes at the same address on every side, so they are provided input like a buffer's.
+A case may also set bytes of a game global (`set`): state the snapshots of the sides do not share
+(a counter a timer advances) is then the same input on every side, written under its name.
 
 The original's side comes from the shared cache: its snapshots (tools/emu/battlesnap.py), its log
 (tools/timing's callcount) and its FuncIo.java output (tools/emu/origout.py, namespace
@@ -72,10 +75,10 @@ NAME = r"[A-Za-z_$][\w$]*"
 # `returns FN pointer`: EAX is a pointer, compared as its layout-independent token; any other
 # `returns` is the number of low bits compared (tools/emu's RETURN_BITS)
 POINTER = "pointer"
-# the BIOS data area, linear [BDA_LO, BDA_HI): real-mode segment 0x40, 256 bytes (the IBM PC BIOS
-# layout: keyboard buffer pointers at 0x41A / 0x41C, timer tick count at 0x46C). DOS/4GW maps
-# the first megabyte linearly, so it is at the same address on every side.
-BDA_LO, BDA_HI = 0x400, 0x500
+# the BIOS data area (tools/timing)
+BDA_LO, BDA_HI = T.BDA_LO, T.BDA_HI
+# an LE object is loaded in whole pages
+PAGE = 0x1000
 RETURN_KINDS = dict(E.RETURN_BITS, pointer=POINTER)
 
 
@@ -91,7 +94,8 @@ class From:
 class CaseSpec:
     name: str
     bufs: dict = field(default_factory=dict)    # index -> ("zero",) / ("empty",) / ("file", path) / ("snap", length, expr)
-    # ("call", fn, [arg]) / ("ani", path, index, buf, fn) / ("bda", address, bytes)
+    # ("call", fn, [arg]) / ("ani", path, index, buf, fn) / ("bda", address, bytes) /
+    # ("set", global, offset, bytes)
     steps: list = field(default_factory=list)
 
 
@@ -191,7 +195,7 @@ def parse_spec(md: str, where: str) -> Spec:
                     raise ValueError("case NAME (letters, digits, _ . -; unique)")
                 case = CaseSpec(f[1])
                 spec.cases.append(case)
-            elif key in ("buf", "call", "ani", "bda"):
+            elif key in ("buf", "call", "ani", "bda", "set"):
                 if case is None:
                     raise ValueError("%s outside a case" % key)
                 if key == "buf":
@@ -211,16 +215,8 @@ def parse_spec(md: str, where: str) -> Spec:
                     if len(f) < 2 or not all(CALL_ARG.match(x) for x in f[2:]):
                         raise ValueError("call FUNCTION ARG... (ARG: numbers and bufN joined by +)")
                     case.steps.append(("call", f[1], f[2:]))
-                elif key == "bda":
-                    if len(f) < 3 or not all(re.match(r"^%s$" % NUM, x) for x in f[1:]):
-                        raise ValueError("bda ADDRESS BYTE...")
-                    at, data = int(f[1], 0), [int(x, 0) for x in f[2:]]
-                    if max(data) > 0xFF:
-                        raise ValueError("bda: a byte is 0..0xFF")
-                    if not BDA_LO <= at or at + len(data) > BDA_HI:
-                        raise ValueError("bda: [0x%X,0x%X) is not inside the BIOS data area "
-                                         "[0x%X,0x%X)" % (at, at + len(data), BDA_LO, BDA_HI))
-                    case.steps.append(("bda", at, bytes(data)))
+                elif key in ("bda", "set"):
+                    case.steps.append(T.parse_bytes_step(key, f))
                 else:
                     if len(f) != 5 or not re.match(r"^buf\d+$", f[3]):
                         raise ValueError("ani PATH INDEX bufN FUNCTION")
@@ -276,7 +272,9 @@ class Case:
     name: str
     fn: str                                      # the function the case is about (its last call)
     bufs: dict                                   # index -> (kind, content bytes); kind zero / empty / data
-    steps: list                                  # ("load", addr, bytes) / ("call", fn, [int])
+    # ("load", addr, bytes) / ("call", fn, [int]) / ("set", global, offset, bytes): the bytes
+    # loaded at the global's address on each side
+    steps: list
 
 
 def logged_calls(spec: Spec, snap: T.Snap, out_dir: Path, both: bool = False) -> dict:
@@ -369,6 +367,8 @@ def build_cases(spec: Spec, snap: T.Snap, out_dir: Path, both: bool = False) -> 
                 # loaded at the address itself: FuncIo.java counts loaded bytes as provided (a
                 # read of them is no live-in) and puts the snapshot's bytes back after the case
                 steps.append(("load", s[1], s[2]))
+            elif s[0] == "set":
+                steps.append(s)             # each side has its own address (write_job)
             else:
                 _, path, index, buf, f = s
                 for chunks, raw in T.ani_frames(T.shared_cache.repo_file(path), index):
@@ -494,6 +494,14 @@ class Side:
         return "%02X" % self.snap.ram[lin]
 
 
+def code_span(code) -> tuple:
+    """[lo, hi) of the code object at run time, to the end of its last page: the loader gives an
+    object whole pages, and the emulator decodes an instruction from more bytes than it is long,
+    so the RET that ends the object reads the zero bytes after it."""
+    lo = code.runtime_base
+    return lo, lo + -(-code.size // PAGE) * PAGE
+
+
 def write_job(side: Side, cases: list, spec: Spec, inputs: Path, out: Path, job: Path) -> None:
     snap = side.snap
     lo, hi = snap.dword(snap.lin("stack_low")), snap.dword(snap.lin("stack_top"))
@@ -503,7 +511,7 @@ def write_job(side: Side, cases: list, spec: Spec, inputs: Path, out: Path, job:
     code = snap.code()
     lines = ["ram %s" % snap.ram_path.as_posix(), "out %s" % out.as_posix(), "esp %x" % esp,
              "maxsteps %d" % spec.maxsteps, "norecord %x %x" % (lo, hi),
-             "norecord %x %x" % (code.runtime_base, code.runtime_base + code.size)]
+             "norecord %x %x" % code_span(code)]
     entries = {}
     peeks = [(snap.lin(n), ln, n) for n, ln in spec.globals]
     for c in cases:
@@ -513,11 +521,13 @@ def write_job(side: Side, cases: list, spec: Spec, inputs: Path, out: Path, job:
                 lines.append("input %x %x" % (buf_addr(i), BUF_STRIDE))
             lines.append("hash %x %x" % (buf_addr(i), BUF_STRIDE))
         for s in c.steps:
-            if s[0] == "load":
-                p = inputs / (hashlib.sha1(s[2]).hexdigest() + ".bin")
+            if s[0] in ("load", "set"):
+                data = s[-1]
+                at = s[1] if s[0] == "load" else T.set_address(snap, s[1], s[2], len(data))
+                p = inputs / (hashlib.sha1(data).hexdigest() + ".bin")
                 if not p.exists():
-                    p.write_bytes(s[2])
-                lines.append("load %x %s" % (s[1], p.as_posix()))
+                    p.write_bytes(data)
+                lines.append("load %x %s" % (at, p.as_posix()))
             else:
                 if s[1] not in entries:
                     entries[s[1]] = snap.lin(s[1])
@@ -567,7 +577,7 @@ def read_output(path: Path) -> dict:
     for line in path.read_text(encoding="utf-8").splitlines():
         f = line.split("\t")
         if f[0] == "K":
-            out[f[1]] = {"calls": [], "W": {}, "R": {}, "P": None, "G": {}}
+            out[f[1]] = {"calls": [], "W": {}, "R": {}, "P": None, "G": {}, "O": []}
             continue
         r = out[f[1]]
         if f[0] == "C":
@@ -580,6 +590,10 @@ def read_output(path: Path) -> dict:
             r["P"] = (int(f[2]), None if f[3] == "-" else int(f[3], 16))
         elif f[0] == "G":
             r["G"][f[2]] = f[3]
+        elif f[0] == "O":
+            # (port, operand size in bytes, value) of every OUT, in order
+            r["O"] = [] if f[2] == "-" else [
+                (int(a, 16), int(b), int(c, 16)) for a, b, c in (x.split(":") for x in f[2].split(";"))]
         else:
             raise ValueError("%s: bad line %r" % (path, line[:120]))
     return out
@@ -628,6 +642,10 @@ def call_fields(case: Case, rec: dict, spec: Spec, side: Side) -> dict:
             fields[p + "buf%d" % i_b] = h
     for g, v in rec["G"].items():
         fields["global:" + g] = v
+    # the OUTs: how many, and the first that differs shows as its own field
+    fields["outs"] = str(len(rec["O"]))
+    for i, (port, size, v) in enumerate(rec["O"]):
+        fields["out%04d" % i] = "%x<-%0*x" % (port, 2 * size, v)
     return fields
 
 

@@ -12,8 +12,11 @@
 // hash region; per case, every byte written inside the RAM outside the norecord ranges (final
 // values), every live-in byte read there (read before the case wrote it: the value read), the
 // reads of buffer bytes the case did not provide (not written by it, not inside an input
-// range), and the peeked regions after the last call.
-// An INT, IN or OUT instruction stops the case (status swi / io); so does any call that is not ok.
+// range), every OUT in the order executed (port, operand size, value), and the peeked regions
+// after the last call.
+// An OUT does nothing else: no device is behind the emulator, and what the function sent is its
+// output. An INT or IN instruction stops the case (status swi / io): there is nothing to answer
+// it; so does any call that is not ok.
 // INT n / INT3 / INTO (CD / CC / CE after any prefixes) are recognised before they run, as in
 // tools/timing/CallCount.java: Ghidra's emulator faults on them instead of reaching the swi hook.
 //
@@ -39,6 +42,8 @@
 //   W name stretches        RAM bytes written (final values), ADDR:HEX ';'-joined
 //   R name stretches        RAM live-in bytes (the values read)
 //   P name count first      buffer bytes read that the case did not provide (first address)
+//   O name outs             every OUT of the case in order, PORT:SIZE:VALUE (hex; SIZE in bytes)
+//                           ';'-joined, '-' when none
 //   G name label hex        a peek
 // status: ok | maxsteps@PC | swi@PC | io@PC | fault@PC:message | error@PC:message.
 import ghidra.app.emulator.EmulatorHelper;
@@ -68,6 +73,7 @@ public class FuncIo extends GhidraScript {
   TreeMap<Long, Byte> written = new TreeMap<>(), liveIn = new TreeMap<>();
   List<long[]> inputs = new ArrayList<>();
   long pastCount = 0, pastFirst = -1;
+  List<String> outs = new ArrayList<>();
 
   boolean recorded(long a) {
     for (long[] r : noRecord) if (a >= r[0] && a < r[1]) return false;
@@ -233,13 +239,26 @@ public class FuncIo extends GhidraScript {
         emu.registerCallOtherCallback(op, new BreakCallBack() {
           public boolean pcodeCallback(ghidra.pcode.pcoderaw.PcodeOpRaw o) { return true; }
         });
-      // no device or DOS behind the emulator: the case stops
-      for (String op : new String[]{"in", "out", "swi"}) {
+      // no device or DOS behind the emulator: nothing can answer an IN or an INT, the case stops
+      for (String op : new String[]{"in", "swi"}) {
         final String kind = op.equals("swi") ? "swi" : "io";
         emu.registerCallOtherCallback(op, new BreakCallBack() {
           public boolean pcodeCallback(ghidra.pcode.pcoderaw.PcodeOpRaw o) { stop[0] = kind; return true; }
         });
       }
+      // an OUT needs no answer: out(port, value) is recorded and the run goes on
+      final ghidra.pcode.memstate.MemoryState mem = emu.getEmulator().getMemState();
+      emu.registerCallOtherCallback("out", new BreakCallBack() {
+        public boolean pcodeCallback(ghidra.pcode.pcoderaw.PcodeOpRaw o) {
+          if (o.getNumInputs() != 3) { stop[0] = "io"; return true; }
+          ghidra.program.model.pcode.Varnode port = o.getInput(1), val = o.getInput(2);
+          long p = port.isConstant() ? port.getOffset() : mem.getValue(port);
+          long v = val.isConstant() ? val.getOffset() : mem.getValue(val);
+          long mask = val.getSize() >= 8 ? -1L : (1L << (8 * val.getSize())) - 1;
+          outs.add(Long.toHexString(p & 0xffff) + ":" + val.getSize() + ":" + Long.toHexString(v & mask));
+          return true;
+        }
+      });
       emu.getEmulator().addMemoryAccessFilter(new Recorder());
       Map<Long, Boolean> intCache = new HashMap<>();
       long t0 = System.currentTimeMillis();
@@ -251,6 +270,7 @@ public class FuncIo extends GhidraScript {
         inputs = c.inputs;
         pastCount = 0;
         pastFirst = -1;
+        outs.clear();
         sb.append("K\t").append(c.name).append('\n');
         int ci = 0;
         for (String[] s : c.steps) {
@@ -315,6 +335,7 @@ public class FuncIo extends GhidraScript {
         sb.append("R\t").append(c.name).append('\t').append(stretches(liveIn)).append('\n');
         sb.append("P\t").append(c.name).append('\t').append(pastCount).append('\t')
           .append(pastFirst < 0 ? "-" : Long.toHexString(pastFirst)).append('\n');
+        sb.append("O\t").append(c.name).append('\t').append(outs.isEmpty() ? "-" : String.join(";", outs)).append('\n');
         for (String[] p : c.peeks) {
           byte[] d = emu.readMemory(sp.getAddress(Long.parseLong(p[0], 16)), Integer.parseInt(p[1], 16));
           StringBuilder h = new StringBuilder();

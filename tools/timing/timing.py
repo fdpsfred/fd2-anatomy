@@ -91,6 +91,10 @@ def snap_name(state: str, ch: int) -> str:
     return SS.snap_name(state) if SS.is_state_spec(state) else B.snap_name(state, ch)
 
 RAM_SIZE, BUF_STRIDE = E.RAM_SIZE, E.BUF_STRIDE
+# the BIOS data area, linear [BDA_LO, BDA_HI): real-mode segment 0x40, 256 bytes (the IBM PC BIOS
+# layout: keyboard buffer pointers at 0x41A / 0x41C, timer tick count at 0x46C). DOS/4GW maps
+# the first megabyte linearly, so it is at the same address on every side.
+BDA_LO, BDA_HI = 0x400, 0x500
 
 
 # --- sides -----------------------------------------------------------------------------------
@@ -255,7 +259,9 @@ def eval_expr(expr: str, lin, dword, frame=None) -> int:
 @dataclass
 class Spec:
     snapshots: list = field(default_factory=list)       # (state, chapter)
-    steps: list = field(default_factory=list)           # ("call", fn, [expr]) / ("load", buf, path) / ("dat", path, index, buf) / ("ani", path, index, buf, fn)
+    # ("call", fn, [expr]) / ("load", buf, path) / ("dat", path, index, buf) /
+    # ("ani", path, index, buf, fn) / ("bda", address, bytes) / ("set", global, offset, bytes)
+    steps: list = field(default_factory=list)
     markers: list = field(default_factory=list)
     stubs: list = field(default_factory=list)
     epilogues: list = field(default_factory=list)       # functions whose shared-epilogue rows (EPILOGUES) apply
@@ -264,6 +270,51 @@ class Spec:
     stub_effects: dict = field(default_factory=dict)     # stubbed fn -> [("eax", expr) / ("write", address expr, hex bytes)]
     tracks: dict = field(default_factory=dict)           # fn -> [item text]
     maxsteps: int = 20_000_000
+
+
+_NUM = r"(?:0x[0-9A-Fa-f]+|\d+)"
+_SET_TARGET = re.compile(r"^([A-Za-z_$][\w$]*)(?:\+(%s))?$" % _NUM)
+
+
+def parse_bytes_step(key: str, f: list) -> tuple:
+    """A spec line that puts bytes where the function under test reads its input from, the same
+    on every side: `bda ADDRESS BYTE...` in the BIOS data area -> ("bda", address, bytes),
+    `set GLOBAL[+OFFSET] BYTE...` in a game global -> ("set", global, offset, bytes). Shared with
+    tools/func_io. Raises ValueError."""
+    if len(f) < 3 or not all(re.match(r"^%s$" % _NUM, x) for x in f[2:]):
+        raise ValueError("bda ADDRESS BYTE..." if key == "bda" else "set GLOBAL[+OFFSET] BYTE...")
+    data = [int(x, 0) for x in f[2:]]
+    if max(data) > 0xFF:
+        raise ValueError("%s: a byte is 0..0xFF" % key)
+    if key == "bda":
+        if not re.match(r"^%s$" % _NUM, f[1]):
+            raise ValueError("bda ADDRESS BYTE...")
+        at = int(f[1], 0)
+        if not BDA_LO <= at or at + len(data) > BDA_HI:
+            raise ValueError("bda: [0x%X,0x%X) is not inside the BIOS data area [0x%X,0x%X)"
+                             % (at, at + len(data), BDA_LO, BDA_HI))
+        return ("bda", at, bytes(data))
+    m = _SET_TARGET.match(f[1])
+    if not m:
+        raise ValueError("set GLOBAL[+OFFSET] BYTE...")
+    if not m.group(1).startswith(E.GAME_PREFIX):
+        raise ValueError("set: %s is no game global (%s...)" % (m.group(1), E.GAME_PREFIX))
+    return ("set", m.group(1), int(m.group(2) or "0", 0), bytes(data))
+
+
+def set_address(snap, name: str, off: int, n: int) -> int:
+    """The linear address in this snapshot of the n bytes at name+off a spec sets; every byte
+    must belong to that data item on this side. Raises ValueError."""
+    try:
+        lin = snap.lin(name) + off
+    except KeyError:
+        raise ValueError("%s: set %s: no such global" % (snap.side, name)) from None
+    for k in range(n):
+        st = snap.layout.to_static(lin + k)
+        if st is None or snap.syms.name(st[1]) != (name, off + k):
+            raise ValueError("%s: set %s+0x%X: byte +0x%X is not inside %s" % (
+                snap.side, name, off, off + k, name))
+    return lin
 
 
 def parse_spec(md: str, where: str) -> Spec:
@@ -297,6 +348,8 @@ def parse_spec(md: str, where: str) -> Spec:
                 if len(f) != 3 or not re.match(r"^buf\d+$", f[1]):
                     raise ValueError("load bufN PATH")
                 spec.steps.append(("load", int(f[1][3:]), f[2]))
+            elif key in ("bda", "set"):
+                spec.steps.append(parse_bytes_step(key, f))
             elif key == "dat":
                 if len(f) != 4 or not re.match(r"^buf\d+$", f[3]):
                     raise ValueError("dat PATH INDEX bufN")
@@ -815,6 +868,10 @@ def write_job(spec: Spec, snap: Snap, out: Path, job: Path) -> tuple:
             if len(data) > BUF_STRIDE:
                 raise ValueError("%s is larger than a buffer" % step[2])
             lines.append("write %x %s" % (RAM_SIZE + step[1] * BUF_STRIDE, data.hex()))
+        elif step[0] == "bda":
+            lines.append("write %x %s" % (step[1], step[2].hex()))
+        elif step[0] == "set":
+            lines.append("write %x %s" % (set_address(snap, step[1], step[2], len(step[3])), step[3].hex()))
         elif step[0] == "dat":
             _, path, index, buf = step
             data = dat_resource(shared_cache.repo_file(path), index)
