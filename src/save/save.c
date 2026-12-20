@@ -232,52 +232,103 @@ void fd2_save_crypt_buffer(uint32 buf, uint32 size)
 #endif
 
 /* ----------------------------------------------------------------
- * fd2_battle_reset_tile_transient_state @ 0x4dbfc (15 callers)
+ * fd2_battle_reset_tile_transient_state @ 0x4DBFC (15 callers)
  *
- * In-place per-tile field clamp/reset over a battle tile-map buffer.
- * __cdecl, one arg: tile_map = byte buffer base. void return.
+ * Clears the battle marks of every tile of a battle tile map in place,
+ * keeping only the map data loaded from FDFIELD.DAT. Every caller passes
+ * data_fd2_battle_tile_map_ptr. For each battle_tile:
+ *   - range_mark = BATTLE_TILE_NOT_IN_RANGE (no movement or target range);
+ *   - flags &= BATTLE_TILE_EVENT_MASK: keeps the tile event number and
+ *     clears bits 5-7 (BATTLE_TILE_FLAG_UNIT, BATTLE_TILE_FLAG_UNIT_ADJACENT
+ *     and bit 5);
+ *   - the high byte of tile_word &= BATTLE_TILE_ID_MASK >> 8: keeps the two
+ *     high tile-id bits and clears the path weight
+ *     (BATTLE_TILE_PATH_WEIGHT_MASK); the low byte is neither read nor
+ *     written.
+ * The header is only read.
  *
- * The buffer has a 4-byte header followed by (header[0] * header[2])
- * tile records of 4 bytes each:
- *   header[0] = map width, header[2] = map height -> tile_count =
- *               width * height (8-bit MUL, result fits in 16 bits).
- *   records start at tile_map + 4.
- * For each tile record the routine clamps three of its four bytes:
- *   rec[1] &= 0x03    (keep low 2 bits)
- *   rec[2] &= 0x1F    (keep low 5 bits — clears the 0x40 "occupied"
- *                      and 0x80 attribute bits read by callers)
- *   rec[3]  = 0xFF    (force to 0xFF)
- *   rec[0] is left untouched.
- * Header bytes 0/2 are read for the count but not modified.
+ * The tile count is the 8-bit MUL of the low bytes of width and height
+ * (0x4DC07-0x4DC0C, AX = AL * AH after XOR EAX,EAX), so it is at most
+ * 255 * 255 and the high bytes of both header words are ignored. The
+ * loop tests at the end with a 32-bit LOOP (0x4DC2D): a product of 0
+ * (width or height with a low byte of 0) runs it 2^32 times, writing far
+ * past the map. Nothing checks the dimensions; every caller passes a
+ * loaded map.
  *
- * The Ghidra decompiler renders this as a 16-bit "rolling state"
- * LFSR with CONCAT11/&0x1FFF/&0x3FF/>>8 cascades, but that form is
- * algebraically identical to the three masks above (the disassembly
- * loads AL=0xFF once outside the loop and only ever stores it; each
- * mask byte is freshly loaded from memory, AND-ed, and stored back —
- * there is no carried state). The function's immediate constants are
- * exactly 0x03 / 0x04 / 0xFF / 0x1F, confirming the simple-mask form.
+ * Hand-written assembly in the original (no __CHK stack probe): MOV
+ * EBP,ESP and XOR EAX,EAX / MOV ECX,EAX are encoded 8B EC, 33 C0, 8B C8;
+ * ESI and EBX are pushed and popped but never used; 0xFF is loaded into
+ * AL once before the loop, the tile is addressed as [EDI+1..3] and
+ * advanced by ADD EDI,4, and the loop is a LOOP. The default build keeps
+ * the whole body as #pragma aux inline assembly that executes the
+ * original's instructions one for one, with no stack probe; the portable
+ * C version, compiled only with FD2_PORTABLE_C, is the readable form of
+ * the same body. The original changes EAX and ECX without saving them
+ * and restores EDI, ESI and EBX; the declaration in save.h is the
+ * #pragma aux ... modify [eax ebx ecx edx] line every C-called
+ * hand-written function carries. No value is returned.
  *
- * NOTE: do-while means tile_count == 0 (degenerate 0-area map)
- * underflows the counter; callers always pass a loaded map with
- * valid non-zero dimensions.
+ * Args:    tile_map  address of the battle_tile_map
+ * Returns: nothing
  * ---------------------------------------------------------------- */
+#ifdef FD2_PORTABLE_C
 void fd2_battle_reset_tile_transient_state(uint32 tile_map)
 {
-    uint8 *pTile;
+    uint8 *map;
+    uint8 *tile;
     uint32 tile_count;
 
-    pTile = (uint8 *)tile_map;
-    tile_count = (uint16)((uint16)pTile[offsetof(battle_tile_map, width)] * (uint16)pTile[offsetof(battle_tile_map, height)]);
-    pTile = pTile + offsetof(battle_tile_map, tiles);
+    map = (uint8 *)tile_map;
+    /* 8-bit MUL of the low bytes of width and height (0x4DC0C). */
+    tile_count = (uint16)(map[offsetof(battle_tile_map, width)] * map[offsetof(battle_tile_map, height)]);
+    tile = map + offsetof(battle_tile_map, tiles);
     do {
-        pTile[offsetof(battle_tile, range_mark)] = BATTLE_TILE_NOT_IN_RANGE;
-        pTile[offsetof(battle_tile, flags)] = (uint8)(pTile[offsetof(battle_tile, flags)] & BATTLE_TILE_EVENT_MASK);
-        pTile[offsetof(battle_tile, tile_word) + 1] = (uint8)(pTile[offsetof(battle_tile, tile_word) + 1] & (BATTLE_TILE_ID_MASK >> 8));
+        tile[offsetof(battle_tile, range_mark)] = BATTLE_TILE_NOT_IN_RANGE;
+        tile[offsetof(battle_tile, flags)] = (uint8)(tile[offsetof(battle_tile, flags)] & BATTLE_TILE_EVENT_MASK);
+        /* High byte of tile_word only (0x4DC21-0x4DC27). */
+        tile[offsetof(battle_tile, tile_word) + 1] = (uint8)(tile[offsetof(battle_tile, tile_word) + 1] & (BATTLE_TILE_ID_MASK >> 8));
         tile_count = tile_count - 1;
-        pTile = pTile + sizeof(battle_tile);
+        tile = tile + sizeof(battle_tile);
     } while (tile_count != 0);
 }
+#else
+extern void fd2_battle_reset_tile_transient_state_body(void);
+#pragma aux fd2_battle_reset_tile_transient_state_body = \
+    "push ebp" \
+    "mov ebp,esp" \
+    "push edi" \
+    "push esi" \
+    "push ebx" \
+    "mov edi,[ebp+8]" \
+    "xor eax,eax" \
+    "mov al,[edi]" \
+    "mov ah,[edi+2]" \
+    "mul ah" \
+    "mov ecx,eax" \
+    "add edi,4" \
+    "mov al,0ffh" \
+    "R1: mov [edi+3],al" \
+    "mov ah,[edi+2]" \
+    "and ah,1fh" \
+    "mov [edi+2],ah" \
+    "mov ah,[edi+1]" \
+    "and ah,3" \
+    "mov [edi+1],ah" \
+    "add edi,4" \
+    "loop R1" \
+    "pop ebx" \
+    "pop esi" \
+    "pop edi" \
+    "pop ebp" \
+    modify [eax ecx];
+
+#pragma off (check_stack)
+void fd2_battle_reset_tile_transient_state(uint32 tile_map)
+{
+    fd2_battle_reset_tile_transient_state_body();
+}
+#pragma on (check_stack)
+#endif
 
 /* ----------------------------------------------------------------
  * fd2_save_current_state_to_slot @ 0x30012 (2 callers)
