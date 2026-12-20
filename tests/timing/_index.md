@@ -35,6 +35,7 @@
 | `char_base_entry.md` | CH01 待命快照，以角色基礎表的五個 char_id 各直接呼叫一次 | `fd2_get_char_base_entry` |
 | `movement_cost_table_for_job.md` | CH01 待命快照，以移動消耗表的五個職業編號各直接呼叫一次 | `fd2_get_movement_cost_table_for_job` |
 | `enemy_data_entry.md` | CH01 待命快照，以敵方資料表的全部 68 個索引各直接呼叫一次 | `fd2_get_enemy_data_entry` |
+| `item_effect_entry.md` | CH01 待命快照，以道具效果表的全部 215 個道具編號各直接呼叫一次 | `fd2_get_item_effect_entry` |
 | `chapter_intro_metadata_entry.md` | CH01 待命快照，以 `CH02`、`CH06`、`CH14`、`CH23`、`CH27` 各直接呼叫一次 | `fd2_get_chapter_intro_metadata_entry` |
 | `job_allowed_items_entry.md` | CH01 待命快照，以職業可裝備道具表的五個職業編號（0、1、0x0E、0x0F、0x1C）各直接呼叫一次 | `fd2_get_job_allowed_items_table_entry` |
 | `spell_effect_entry.md` | CH01 待命快照，以法術效果表的全部 36 個法術編號各直接呼叫一次 | `fd2_get_spell_effect_entry` |
