@@ -5,7 +5,7 @@
 ## 參數
 - 第 1 個堆疊參數（入口 ESP +4，cdecl 堆疊呼叫，呼叫者以 `ADD ESP,0xC` 清除）：轉職候選角色的人數，存在 EDI，寫進 0x5413F `data_fd2_ui_menu_list_item_count`、當 fd2_render_promote_candidates_grid 的第 1 個參數，並以人數−1 當下移游標的上限。依據：000311ea, 0003126d, 000312a5, 0003131f, 0003132f, 0003146a
 - 第 2 個堆疊參數（入口 ESP +8）：候選角色 `runtime_char` 索引 byte 陣列的位址（呼叫者框架 +0x20 的陣列），存在 EBP，寫進 0x54143 `data_fd2_ui_menu_candidate_array_ptr`，並當 fd2_render_promote_candidates_grid 的第 4 個參數。依據：000311ee, 00031267, 00031298, 00031313, 0003145d
-- 第 3 個堆疊參數（入口 ESP +0xC）：與第 2 個參數平行的轉職目標類別編號 byte 陣列的位址（呼叫者框架 +0 的陣列），只原樣當 fd2_render_promote_candidates_grid 的第 5 個參數。依據：00031294, 0003130f, 0003145a
+- 第 3 個堆疊參數（入口 ESP +0xC）：與第 2 個參數平行的轉職後形態（`form_id`）byte 陣列的位址（呼叫者框架 +0 的陣列；呼叫者在 0x31495 讀出選中項、0x3157A 寫進 `runtime_char` +0x07），只原樣當 fd2_render_promote_candidates_grid 的第 5 個參數。依據：00031294, 0003130f, 0003145a, 00031495, 0003157a
 - 回傳值 EAX：選取結果 ESI，1 表示以 Enter／空白鍵確定（選定的候選索引留在 0x53C57 `data_fd2_ui_menu_cursor_idx`），−1 表示以 Esc 取消；ESI 非 0 時以 JMP 跳到 fd2_load_chapter_shop_item_ids 本體內的共用尾段 0x2D3F8（MOV EAX,ESI／POP 四個暫存器／RET）返回。依據：00031367, 00031373, 00031378, 0003137a, 00031380, 0002d3f8
 
 ## 手寫組語函式
