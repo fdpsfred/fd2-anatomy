@@ -4299,7 +4299,7 @@
     var EDI:4 | /uint | dst_ptr
     var ESI:4 | /uint | src_ptr
     var ESI:4 | /uint | src_iter
-0004e9bb | 0x29 | __cdecl | USER_DEFINED | 0x0 | - | - | undefined4 __cdecl fd2_blit_sprite_raw_with_header(uint param_1, uint param_2, uint param_3)
+0004e9bb | 0x29 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_sprite_raw_with_header(uint dst, uint sprite_hdr, uint stride)
     var DX:2 | /ushort | row_remain
     var ECX:4 | /uint | col_remain
     var EDI:4 | /uint | dst_iter

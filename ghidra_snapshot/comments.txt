@@ -27062,28 +27062,49 @@ Called by fd2_save_screen_block_to_buffer @ 0x4E96F after width/height globals a
 Stack frame: minimal.
 
 === 0004e9bb [PLATE]
-Generic raw-sprite blit (uncompressed, no transparency).  Copies all pixels including zero.
-Parameters (stack __cdecl):
-  param_1 (uint): dst pointer (row base).
-  param_2 (uint): sprite header pointer; layout = ushort width, ushort height, then width*height pixel bytes (row-major).
-  param_3 (uint): stride (bytes per dst row).
-Returns: in_EAX passthrough (signature artifact).
-Body:
-  width = *(ushort *)param_2
-  src_iter = param_2 + 4                                 -- skip 4-byte header (2 ushorts)
-  row_remain = *(ushort *)(param_2 + 2)                  -- height
-  do (row loop):
-    dst_iter = param_1
-    for (col_remain = width; col_remain != 0; col_remain--):
-      *dst_iter = *src_iter
-      src_iter++
-      dst_iter++
-    param_1 += param_3                                   -- next row
-    row_remain--
-  while (row_remain != 0)
-  return.
-Used for fixed-size opaque sprites where every pixel is meaningful (no transparency, no RLE). Smallest variant of the blit family.
-Stack frame: minimal.
+fd2_blit_sprite_raw_with_header @ 0x4E9BB (1 caller)
+
+Copies the image_header at sprite_hdr and the width * height raw pixel
+bytes that follow it, row by row, to dst: every pixel is copied,
+value 0 included (no transparency). The source pixels are packed (row
+length = width) and read straight through; the destination restarts
+each row at its row start (PUSH EDI / POP EDI) and then advances by
+stride. The only caller is fd2_blit_sheet_sprite_at_offset, which
+looks the sprite up in a sprite sheet (dialog frame tiles, menu and
+status panel icons, the gold sprite).
+
+Both loops test at the bottom. Each row is one REP MOVSB with ECX
+zeroed at 0x4E9D2 and CX loaded from the width at 0x4E9D5, so a width
+of 0 copies nothing; the row counter is the 16-bit DEC DX at 0x4E9DD,
+so a height of 0 runs 65536 rows (each copying width bytes). The copy
+is byte by byte from the first byte forward, so when the source and
+destination rows overlap, bytes already written are read again; the
+game never passes overlapping areas (the sprite sheets are separate
+buffers from the surfaces drawn on). Nothing is checked.
+
+Hand-written assembly in the original (no __CHK stack probe): PUSH EBP
+/ MOV EBP,ESP and PUSHAD around the whole body, LODSW for the two
+header words, the width kept in BP after the arguments are read, and
+one REP MOVSB per row. WPP386 9.5a cannot produce that body from
+portable C, and the instruction count and string repetitions are part
+of the drawing time of every dialog frame and panel. So the default
+build keeps the whole body as #pragma aux inline assembly that
+executes the original's instructions one for one, with no stack
+probe; the portable C version, compiled only with FD2_PORTABLE_C, is
+the readable form of the same body (the forward byte loop stands for
+REP MOVSB and gives the same result for overlapping areas). EBP is
+saved by the PUSH EBP before PUSHAD and restored by the final POP EBP,
+and POPAD restores every other register, EAX included, so there is no
+return value; the declaration in gfx.h is #pragma aux ... modify [eax
+ebx ecx edx], as for every hand-written function called from C. The
+direction flag is not set: the copy runs forward because the caller
+keeps it clear.
+
+Args (cdecl):
+  dst        -- linear address of the top-left destination pixel
+  sprite_hdr -- linear address of the image_header; the raw pixels
+                follow it
+  stride     -- bytes from one destination row to the next
 
 === 0004e9e4 [PLATE]
 fd2_blit_sprite_with_stride_setup @ 0x4E9E4 (9 callers)
