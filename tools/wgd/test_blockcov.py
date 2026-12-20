@@ -241,21 +241,24 @@ class UnitStarts(unittest.TestCase):
     def test_starts_within_code_compare_walk(self):
         """Every walked instruction of a function is one code_compare walks for it (which also
         starts at every fixup target of the window); the instructions only code_compare walks
-        start at the one unreached target, the CRT routine check_unreached allows."""
+        start at an unreached target that is code, the CRT routine check_unreached allows. The
+        other unreached targets are the data check_unreached allows: code_compare walks nothing
+        there either."""
         R, st = BUILT["R"], BUILT["starts"]
-        extra = set()
+        extra, walked = set(), set()
         for fn in st["functions"]:
             _, order = B.function_blocks(R, fn)
             full = R.walk(fn)
             self.assertLessEqual(set(order), set(full), fn)
             extra |= set(full) - set(order)
+            walked |= set(full)
         roots = {a for a, _, _ in st["unreached"]}
-        self.assertTrue(roots)
+        self.assertTrue(roots & extra)
         reach = set()
         for a, fn, _ in st["unreached"]:
             reach |= set(R.walk_from(R.functions[fn][0], [a]))
         self.assertEqual(extra, reach & extra)
-        self.assertTrue(roots <= extra)
+        self.assertFalse((roots - extra) & walked)
 
     def test_jump_table_targets_are_starts(self):
         """Read independently from the image: a dword at a fixup position whose own target is a
@@ -734,7 +737,27 @@ class Live(unittest.TestCase):
         self.assertLessEqual(set(out["hits"]), starts)
         self.assertEqual(json.loads((self.run_dir / B.RUN_OUT).read_text(encoding="utf-8")),
                          out)
-        self.assertEqual(out["bases"], B.reference_bases())
+        # placed as the reference build is: the data object at its address, the code object on
+        # the first page after the loader's tables, which begin where the reference build's do
+        ref = B.reference_placement()
+        self.assertEqual(out["reference_bases"], ref["bases"])
+        place = B.placement(B.EXE, self.ram, out["bases"])
+        self.assertEqual(place["le"], ref["le"])
+        self.assertEqual({k: v for k, v in out["bases"].items() if k != "1"},
+                         {k: v for k, v in ref["bases"].items() if k != "1"})
+        for q, exe in ((place, B.EXE), (ref, B.REF_EXE)):
+            off, recs = B.fixup_records(exe)
+            self.assertEqual(q["end"], q["le"] + off + len(recs))
+            self.assertEqual(q["bases"]["1"], -(-q["end"] // 0x1000) * 0x1000)
+        # the loader's copy is the file's table, found by this test's own search of the snapshot
+        off, recs = B.fixup_records(B.EXE)
+        d = B.EXE.read_bytes()
+        le = struct.unpack_from("<I", d, 0x3C)[0]
+        self.assertEqual(d[le + off:le + off + len(recs)], recs)
+        self.assertEqual(le + off + len(recs),
+                         le + struct.unpack_from("<I", d, le + 0x68)[0] + struct.unpack_from("<I", d, le + 0x30)[0])
+        self.assertEqual(self.ram[place["le"] + off:place["end"]], recs)
+        self.assertGreater(len(recs), 0x1000)
 
     def test_planted_bytes_in_the_snapshot(self):
         """Every start not yet run still holds INT 3, every start run holds its byte again."""
@@ -822,14 +845,37 @@ class Live(unittest.TestCase):
         with self.assertRaisesRegex(B.BlockError, "start bitmap"):
             r.read(bytes(ram))
 
-    def test_bases_checked(self):
-        ref = B.reference_bases()
-        B.check_bases(dict(ref), ref)
-        moved = dict(ref)
-        k = sorted(moved)[-1]
-        moved[k] += 0x1000
+    def test_placement_checked(self):
+        ref = B.reference_placement()
+        place = B.placement(B.EXE, self.ram, self.reader.bases(self.ram))
+        B.check_placement(place, ref)
+        # the coverage build's tables are the longer ones: its code object is where the reference
+        # build's is, or one page above it
+        self.assertGreater(place["end"], ref["end"])
+        self.assertIn(place["bases"]["1"] - ref["bases"]["1"], (0, 0x1000))
+        # the code object a page higher is no difference when its own tables end there ...
+        up = {"bases": dict(ref["bases"], **{"1": ref["bases"]["1"] + 0x1000}), "le": ref["le"],
+              "end": ref["end"] + 0x1000}
+        B.check_placement(up, ref)
+        # ... the data object elsewhere, an object more, or the tables laid out from elsewhere is
+        moved = {"bases": dict(ref["bases"], **{"2": ref["bases"]["2"] + 0x1000}), "le": ref["le"], "end": ref["end"]}
         with self.assertRaisesRegex(B.BlockError, "physical object addresses"):
-            B.check_bases(moved, ref)
+            B.check_placement(moved, ref)
+        more = {"bases": dict(ref["bases"], **{"3": 0x300000}), "le": ref["le"], "end": ref["end"]}
+        with self.assertRaisesRegex(B.BlockError, "physical object addresses"):
+            B.check_placement(more, ref)
+        with self.assertRaisesRegex(B.BlockError, "laid out from"):
+            B.check_placement(dict(ref, le=ref["le"] + 0x10), ref)
+        # in the snapshot: a code object not on the first page after the tables (the data object
+        # above the code object, as with the bitmaps in DGROUP), and tables that are not there
+        bases = self.reader.bases(self.ram)
+        for wrong in (bases["1"] + 0x1000, bases["1"] - 0x1000, bases["2"] - 0x40000):
+            with self.assertRaisesRegex(B.BlockError, "not on the first page after"):
+                B.placement(B.EXE, self.ram, dict(bases, **{"1": wrong}))
+        ram = bytearray(self.ram)
+        ram[place["le"] + B.fixup_records(B.EXE)[0] + 0x100] ^= 0xFF
+        with self.assertRaisesRegex(B.BlockError, "is not in the snapshot"):
+            B.placement(B.EXE, bytes(ram), bases)
 
     def test_other_exe_refused(self):
         keep = TEST / "other" / (B.TAG + "_exe")

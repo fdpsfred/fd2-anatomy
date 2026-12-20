@@ -31,9 +31,12 @@ library's cstart, and wlink orders segments as it first sees them) and one XI en
 priority XI_PRIORITY, after the library's entries). Exception 3 needs the DPMI exception handler
 (0203h): the protected-mode interrupt vector (0205h) does not receive INT 3.
 
-Differences from the production build: the XI entry (6 bytes) moves YI, _BSS and STACK; the
-objects' physical addresses at run time are the same (check_bases); the traps make a run a
-little longer in game time (one BIOS tick on ch20_end_turn) and about a fifth longer in wall
+Differences from the production build: the XI entry (6 bytes) moves YI, _BSS and STACK; at run
+time the objects are placed as the production build's are (check_placement: the data object at
+the same physical address, the code object on the first page after the loader's copy of the LE
+tables, which begins at the same address; the coverage build's tables are longer, so its code
+object is one page higher whenever the production build's tables end within that difference of
+a page's end); the traps make a run a little longer in game time (one BIOS tick on ch20_end_turn) and about a fifth longer in wall
 time. No asm_align gate: the coverage build's code pages are written at run time, and its
 _TEXT is checked against the reference build of the same src/ instead.
 
@@ -61,6 +64,7 @@ import hashlib
 import json
 import re
 import shutil
+import struct
 import sys
 import traceback
 from pathlib import Path
@@ -663,18 +667,70 @@ class BlockReader:
         return {str(o.number): self.locator.base(ram, o.number) for o in self.objects}
 
 
-def check_bases(found: dict, reference: dict) -> None:
-    if found != reference:
-        raise BlockError("physical object addresses %s, the reference build's %s" % (
-            {k: hex(v) for k, v in found.items()}, {k: hex(v) for k, v in reference.items()}))
+# --- where the loader put the EXE ------------------------------------------------------------
+#
+# DOS/4GW keeps the LE header's tables in memory for the whole run and places the code object on
+# the first page after them (seen in the snapshots: the fixup record table, the last of them,
+# stands unchanged right below object 1 from the first snapshot to the last). So the code
+# object's physical address is the tables' address plus their length, rounded up to a page: it
+# moves by a page when the tables grow across a page boundary, whatever the code is. The data
+# object lies below both.
+
+PAGE = 0x1000
 
 
-# The physical object addresses of the reference build: one short run (the CH01 battle-start save,
-# load, one Esc), kept in the shared cache under the reference EXE and what the run depends on.
+def fixup_records(exe: Path) -> tuple:
+    """(offset from the LE header, bytes) of the fixup record table, the last of the LE header's
+    tables the loader keeps. Header fields per the IBM LX specification, which LE shares: +0x30
+    fixup section size, +0x68 fixup page table offset (the section's start), +0x6C fixup record
+    table offset, both from the LE header."""
+    d = exe.read_bytes()
+    le = struct.unpack_from("<I", d, 0x3C)[0] if d[:2] == b"MZ" else 0
+    if d[le:le + 2] != b"LE":
+        raise BlockError("%s is not an LE image" % exe)
+    size, pages, recs = (struct.unpack_from("<I", d, le + o)[0] for o in (0x30, 0x68, 0x6C))
+    return recs, d[le + recs:le + pages + size]
+
+
+def placement(exe: Path, ram: bytes, bases: dict) -> dict:
+    """Where the loader put this EXE in a snapshot: {"bases": {object number: physical address},
+    "le": the address its copy of the LE header's tables is laid out from (the fixup record
+    table's address less its offset in the header), "end": the end of that copy}. The copy must
+    be found exactly once and the code object must begin on the first page after it."""
+    off, recs = fixup_records(exe)
+    at = ram.find(recs)
+    if at < 0 or ram.find(recs, at + 1) >= 0:
+        raise BlockError("the loader's copy of the fixup record table of %s is %s in the snapshot"
+                         % (exe, "not" if at < 0 else "more than once"))
+    end = at + len(recs)
+    code = bases[str(CODE_OBJ)]
+    if code != -(-end // PAGE) * PAGE:
+        raise BlockError("the code object is at 0x%X, not on the first page after the loader's "
+                         "tables (they end at 0x%X)" % (code, end))
+    return {"bases": bases, "le": at - off, "end": end}
+
+
+def check_placement(found: dict, reference: dict) -> None:
+    """The coverage build runs where the reference build does: every object but the code object
+    at the same physical address, the loader's tables laid out from the same address, and (by
+    placement) each code object on the first page after its own tables. The code objects' own
+    addresses then differ only by what the tables' lengths make of it."""
+    show = lambda d: {k: hex(v) for k, v in d.items()}
+    fb, rb = found["bases"], reference["bases"]
+    code = str(CODE_OBJ)
+    if set(fb) != set(rb) or any(fb[k] != rb[k] for k in fb if k != code):
+        raise BlockError("physical object addresses %s, the reference build's %s" % (show(fb), show(rb)))
+    if found["le"] != reference["le"]:
+        raise BlockError("the loader's tables are laid out from 0x%X, the reference build's from 0x%X"
+                         % (found["le"], reference["le"]))
+
+
+# The placement of the reference build: one short run (the CH01 battle-start save, load, one
+# Esc), kept in the shared cache under the reference EXE and what the run depends on.
 BASES_NAMESPACE = "wgd_blockcov_bases"
 BASES_SAV = REPO / "tests" / "saves" / "battle" / "ch01.sav"
 BASES_SCHED = "gap=9 rest=100\n+60 esc*6 up enter   # load\n+300 esc\n"
-BASES_FILE = "bases.json"
+BASES_FILE = "placement.json"
 
 
 def bases_inputs(ref_exe: Path) -> dict:
@@ -691,8 +747,8 @@ def bases_inputs(ref_exe: Path) -> dict:
     return ins
 
 
-def reference_bases(ref_exe: Path = REF_EXE, ref_map: Path = REF_MAP) -> dict:
-    """{object number: physical address} of the reference build at run time."""
+def reference_placement(ref_exe: Path = REF_EXE, ref_map: Path = REF_MAP) -> dict:
+    """placement() of the reference build at run time."""
     ins = bases_inputs(ref_exe)
     entry = shared_cache.lookup(BASES_NAMESPACE, "objects", ins)
     if entry is not None:
@@ -709,18 +765,23 @@ def reference_bases(ref_exe: Path = REF_EXE, ref_map: Path = REF_MAP) -> dict:
     ram = S.guest_ram(run_dir / "snap" / "last.sav")
     objects = S.le_objects(ref_exe)
     loc = S.Locator(objects)
-    bases = {str(o.number): loc.base(ram, o.number) for o in objects}
+    place = placement(ref_exe, ram, {str(o.number): loc.base(ram, o.number) for o in objects})
 
     def fill(dest: Path) -> None:
-        (dest / BASES_FILE).write_text(json.dumps(bases), encoding="utf-8")
+        (dest / BASES_FILE).write_text(json.dumps(place), encoding="utf-8")
     shared_cache.store(BASES_NAMESPACE, "objects", ins, fill)
-    return bases
+    return place
+
+
+def reference_bases(ref_exe: Path = REF_EXE, ref_map: Path = REF_MAP) -> dict:
+    """{object number: physical address} of the reference build at run time."""
+    return reference_placement(ref_exe, ref_map)["bases"]
 
 
 def read_run(run_dir: Path, info: dict | None = None) -> dict:
     """blocks.json of a wgd run of the coverage build (run_dir = workspace/wgd/<case>/<tag>, the
     EXE that ran in <tag>_exe/): the bitmap of the run's last readable snapshot (last.sav), with
-    the objects' physical addresses checked against the reference build's."""
+    the placement of the EXE checked against the reference build's (check_placement)."""
     if info is None:
         if not INFO.is_file():
             raise BlockError("%s does not exist: run `blockcov.py build` first" % INFO)
@@ -737,12 +798,15 @@ def read_run(run_dir: Path, info: dict | None = None) -> dict:
     ram = S.guest_ram(run_dir / "snap" / "last.sav")
     reader = BlockReader(info, S.le_objects(exe))
     hits = reader.read(ram)
-    found = reader.bases(ram)
-    check_bases(found, reference_bases(ref, ref.with_name("fd2.map")))
+    reference = reference_placement(ref, ref.with_name("fd2.map"))
+    place = placement(exe, ram, reader.bases(ram))
+    check_placement(place, reference)
+    found = place["bases"]
     hs = set(hits)
     entered = sorted(f for f, e in info["entries"].items() if e in hs)
     out = {"snap": last["snap"], "keys_read": last["keys_read"], "tick": last["tick"],
-           "bases": found, "blocks": len(hits), "functions": entered,
+           "bases": found, "reference_bases": reference["bases"], "blocks": len(hits),
+           "functions": entered,
            "partial": sorted(f for f in entered if not hs.issuperset(info["functions"][f])),
            "hits": sorted(hits)}
     (run_dir / RUN_OUT).write_text(json.dumps(out, indent=0), encoding="utf-8")

@@ -9,7 +9,7 @@ DOS/4GW bind stub。
   DGROUP / FAR_DATA）的 base / virtual_size / flags + DGROUP 內部排列（CONST -> _DATA -> _BSS
   -> STACK + cmdline buffer 共用 4K）、object 3 大型 data table 的位址分布、page map / fixup
   section 統計（含以 Ghidra relocation 表判定位址立即數）、entry point（`_cstart_ @ 0x3C964`）、FD2.EXE 的 10424-byte Watcom DOS bind
-  stub 與 DOS/4GW、「不能用位址範圍判斷 function 類別」的 interleave 原則、FD2.LE <-> 另一
+  stub 與 DOS/4GW（含執行時把物件載入到哪裡）、「不能用位址範圍判斷 function 類別」的 interleave 原則、FD2.LE <-> 另一
   發行版 FD2.EXE 的跨版本 offset 對照
 - `code_coverage.md` -- object 1 的函式涵蓋：全部遊戲程式碼都在遊戲函式內、每條指令都屬於某個
   函式；不屬於任何函式的每一段 byte 的內容、引用者與判斷；遊戲函式中沒有 fixup 的誤建參考；

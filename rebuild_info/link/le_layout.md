@@ -223,6 +223,17 @@ Watcom 綁定版）。它把 16-bit DOS BIOS 與 32-bit flat memory model 接起
 INT 31h 動態配置記憶體。`_cstart_` 的 extender 偵測就是為了在 DOS/4G、Phar Lap 386|DOS、
 Intel Code Builder 等不同 extender 下都能定位 PSP 與環境區塊（FD2 走 DOS/4G 這條路徑）。
 
+### DOS/4GW 把物件載入到哪裡
+
+在重建版的執行快照中實測（兩個 object 的建置，DOSBox-X 下的 DOS/4GW）：DOS/4GW 把 LE 標頭
+之後的各張表整場留在記憶體中，資料 object 在它下方，程式碼 object 從這份複本結尾之後的第一個
+分頁開始。程式碼 object 的實體位址因此是「表的起點加表的長度」進位到 4K：fixup 紀錄增減讓
+表的結尾跨過分頁邊界時，程式碼 object 就移動一個分頁，與程式碼本身的大小無關。例：表從
+0x1B6F08 排起、fixup 紀錄表結束在 0x1C3FFB 時程式碼 object 在 0x1C4000；同一份 src/ 加上區塊
+涵蓋率版的 `COVT`（表多 0x129 byte）後結束在 0x1C4124，程式碼 object 在 0x1C5000；資料 object
+兩者都在 0x199000。所以實體位址不是建置之間可以比對相等的量；`tools/wgd/_index.md`「載入的
+位置」的檢查比的是這個機制。
+
 ### FD2.LE 位址 <-> 另一發行版 FD2.EXE 檔案 offset 對照（跨版本）
 
 另有一組把 FD2.LE 內大型資料表對應到另一個 FD2 發行版 FD2.EXE 檔案 offset 的
