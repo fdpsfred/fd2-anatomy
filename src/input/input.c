@@ -50,12 +50,56 @@ void fd2_clear_keyboard_buffer(void)
 /* ----------------------------------------------------------------
  * fd2_read_bios_midnight_tick @ 0x4DFC0  (2 callers)
  *
- * Returns low 16 bits of BIOS tick counter (~18.2 Hz).
+ * Reads the BIOS timer tick count: the low word of the dword at linear
+ * 0x46C (BIOS data area 0040:006C, BIOS_TICK_WORD), which the timer
+ * interrupt increments about 18.2 times per second and resets at
+ * midnight. Only the low 16 bits are read (LODSW at 0x4DFC8); the high
+ * word is never touched. Its only caller is the palette cycle,
+ * fd2_update_palette_cycle_anim, which reads it before and after one
+ * step (0x4DFCE, 0x4E023) and uses only AX both times.
+ *
+ * Hand-written assembly in the original (no __CHK stack probe): EAX is
+ * cleared with XOR EAX,EAX (0x4DFC1) and the word is loaded with the
+ * string instruction LODSW from ESI = 0x46C (0x4DFC3, 0x4DFC8), with
+ * ESI saved and restored around it (0x4DFC0, 0x4DFCA); WPP386 9.5a
+ * reads a fixed word with MOV or MOVZX instead. The default build keeps
+ * the whole body as #pragma aux inline assembly that executes the
+ * original's instructions one for one, with no stack probe; the
+ * portable C version, compiled only with FD2_PORTABLE_C, is the
+ * readable form of the same body. The body changes only EAX. Its only
+ * caller in the original is hand-written assembly, so input.h declares
+ * no modify list: EAX is within the default set.
+ *
+ * LODSW steps ESI by the direction flag, but ESI is restored, so the
+ * flag does not change the result; both versions read the same word.
+ *
+ * Args: none.
+ * Returns: the tick count's low word, zero-extended to 32 bits in EAX
+ *          by the assembly version.
  * ---------------------------------------------------------------- */
+#ifdef FD2_PORTABLE_C
 uint16 fd2_read_bios_midnight_tick(void)
 {
     return BIOS_TICK_WORD;
 }
+#else
+extern uint16 fd2_read_bios_midnight_tick_body(void);
+#pragma aux fd2_read_bios_midnight_tick_body = \
+    "push esi" \
+    "xor eax,eax" \
+    "mov esi,46ch" \
+    "lodsw" \
+    "pop esi" \
+    value [ax] \
+    modify [eax];
+
+#pragma off (check_stack)
+uint16 fd2_read_bios_midnight_tick(void)
+{
+    return fd2_read_bios_midnight_tick_body();
+}
+#pragma on (check_stack)
+#endif
 
 /* ----------------------------------------------------------------
  * fd2_wait_one_bios_tick @ 0x13460

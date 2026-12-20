@@ -34,6 +34,7 @@ fd2_pathfind_neighbor_step_with_tiebreak	asm	src/util/pathfnd.c 的預設編譯�
 fd2_pathfind_record_destination_xy	asm	src/util/pathfnd.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_pathfind_record_destination_xy_body
 fd2_pathfind_recursive_with_direction	asm	src/util/pathfnd.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_pathfind_recursive_with_direction_right、_left、_down、_up 四段
 fd2_pathfind_to_destination	asm	src/util/pathfnd.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_pathfind_to_destination_store_start、_store_goal、_store_map、_locate_start、_search、_return_best 六段
+fd2_read_bios_midnight_tick	asm	src/input/input.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_read_bios_midnight_tick_body
 fd2_save_compute_checksum	asm	src/save/save.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_save_compute_checksum_body
 fd2_save_crypt_buffer	asm	src/save/save.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_save_crypt_buffer_body
 fd2_tile_blit_24x24_passthrough	asm	src/gfx/blittile.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_tile_blit_24x24_passthrough_body
