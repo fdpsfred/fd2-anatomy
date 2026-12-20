@@ -14,6 +14,7 @@
 | `dialog_pixel_blits.md` | 補拍快照 `tests/timing/snap/battle_march_prompt.md` 中的死亡動畫 12 格、兩張狀態面板、已載入肖像的四格（正向與鏡像各一次），共 22 個 | `fd2_blit_sprite_with_decoded_pixels`、`fd2_dialog_sprite_blit_normal`、`fd2_dialog_sprite_blit_mirrored`，以及它們逐像素呼叫的 `fd2_decode_dialog_pixel_byte` |
 | `movement_range_floodfill.md` | CH02 顯示移動範圍快照中的 tile map、圖塊屬性表與移動消耗表，九組起點、消耗列與步數 | `fd2_init_movement_range_floodfill`，以及它展開時呼叫的 `fd2_flood_fill_movement_range_recursive`、`fd2_flood_fill_neighbor_step` |
 | `rle_blit_with_palette_remap.md` | BG.DAT 五張、TAI.DAT 五張真實圖像，各配一張 CH02 待命快照中的換色表，畫進清零的緩衝區 | `fd2_rle_blit_with_palette_remap` |
+| `rle_blit_sprite.md` | BG.DAT 五張、TAI.DAT 五張真實圖像，各以原色、剪影、疊色三種模式畫進清零的緩衝區，共 30 個 | `fd2_rle_blit_sprite` |
 | `tile_blit_24x24_remap.md` | CH08 待命快照中的圖塊表 7 的 4 個圖塊，各配一張換色表，畫進清零的緩衝區 | `fd2_tile_blit_24x24_remap` |
 | `advance_rng_state.md` | CH02 顯示移動範圍快照中的種子，一個案例連續呼叫 32 次 | `fd2_advance_rng_state` |
 | `attack_anim_pattern.md` | CH01 待命快照，武器的七種道具種類各呼叫一次 | `fd2_get_attack_anim_pattern_for_weapon` |
