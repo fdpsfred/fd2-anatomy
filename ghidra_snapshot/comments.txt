@@ -27326,28 +27326,62 @@ Args (cdecl):
                    (low byte used)
 
 === 0004eae6 [PLATE]
-Bresenham-style scaled sprite blit with transparent-zero skip. Paints a scale_num-wide x scale_den-tall output block, sampling an arbitrary src.width x src.height source with a separate fractional accumulator on each axis.
-Parameters (stack __cdecl):
-  p0: sprite header (ushort width, ushort height) + pixel data.
-  p1: dst buffer.
-  p2: dst row stride (stored in BYTE_ARRAY_000627BA).
-  p3: scale numerator (output width / horizontal sample step, stored in sprite_blit_scale_num at 0x627C4).
-  p4: scale denominator (vertical sample step AND output row count; stored in sprite_blit_scale_den at 0x627C6 AND BYTE_ARRAY_000627BA+4 = row counter).
-Body setup:
-  Store p2/p3/p4 into globals; src_width = *(ushort *)p0; src_row_ptr = p0 + 4; sprite_blit_skip_y_step = src.height.
-  sprite_blit_skip_x_step = src_width.
-Outer row loop (the 0x627BE word, seeded from scale_den, decremented each output row):
-  Vertical Bresenham: while ((ushort)p4 < src.height): src_row_ptr += src_width; p4 += scale_den. After loop: p4 -= src.height.
-  Inner col loop (out_col_remain = scale_num output cols):
-    col_acc = scale_num
-    while (col_acc < src_width): src_iter++; col_acc += scale_num
-    col_acc -= src_width
-    if (*src_iter != 0): *dst_iter = *src_iter   -- transparent skip
-    dst_iter++; out_col_remain--
-  dst row advance: p1 += stride; row counter--
-Effect: standard 2D nearest-neighbor scaler with fractional step accumulators; output size = scale_num (wide) x scale_den (tall) pixels, scaled from arbitrary src.width x src.height.
-Used for scaled portrait blits and zoom transitions (e.g., title screen logo zoom-in, status screen portrait scaling).
-Stack frame: managed locals + state globals 0x627BA..0x627C6.
+fd2_blit_sprite_scaled_with_skip @ 0x4EAE6 (no callers)
+
+Draws a raw image scaled to scale_num x scale_den pixels by nearest-
+neighbour sampling, skipping transparent pixels: a sampled source
+pixel of 0 leaves the destination byte untouched, any other value is
+written. Nothing in the program calls it: there is no reference to
+the entry 0x4EAE6, direct or through a table.
+
+sprite_hdr points at an image_header (width, height) followed by
+width x height pixel bytes, row after row. The arguments and the two
+header words are first stored in memory operands
+(data_fd2_graphics_sprite_blit_scaler_loop_state .dst_stride,
+data_fd2_graphics_sprite_blit_scale_num, _scale_den, _src_width,
+_src_height) and read back from there. Both axes step a 16-bit
+accumulator the same way:
+  - rows: the accumulator starts at scale_den. Before each output row,
+    while it is below the source height the source row advances by one
+    (width bytes) and the accumulator grows by scale_den; then the
+    source height is subtracted. It carries over from row to row.
+  - columns: the accumulator starts at scale_num at every output row.
+    Before each output pixel, while it is below the source width the
+    source pixel advances by one and the accumulator grows by
+    scale_num; then the source width is subtracted.
+The destination row advances by stride after each output row; the
+output row count, scale_den, is counted down in
+data_fd2_graphics_sprite_blit_scaler_loop_state.rows_remaining.
+
+Both outer loops test at the bottom. The column count is the 32-bit
+ECX of a LOOP (0x4EB78; ECX is zeroed at 0x4EB0C and CX loaded with
+scale_num at 0x4EB5B), so a scale_num of 0 runs 2^32 pixels per row;
+the row count is the word DEC at 0x4EB84, so a scale_den of 0 runs
+65536 rows. The two sampling loops test at the top (0x4EB35, 0x4EB61)
+and never end when their step is 0 and the accumulator is below the
+source size. The accumulators are 16-bit (DX, BP) and wrap without a
+check; the source and destination ranges are not checked.
+
+Hand-written assembly in the original (no __CHK stack probe): PUSHAD /
+POPAD around the whole body, LODSW for the two header words, a LOOP
+per output pixel, the row accumulator kept across the column loop with
+a 16-bit PUSH DX / POP DX, and BP used as the column accumulator after
+the arguments are read (0x4EB54). WPP386 9.5a cannot produce that body
+from portable C. So the default build keeps the whole body as #pragma
+aux inline assembly that executes the original's instructions one for
+one, with no stack probe; the portable C version, compiled only with
+FD2_PORTABLE_C, is the readable form of the same body. EBP is saved
+by PUSHAD before BP is reused and restored by POPAD, which restores
+every register, EAX included, so there is no return value; the
+function has no caller and changes no register when it returns, so
+gfx.h declares it without #pragma aux.
+
+Args (cdecl):
+  sprite_hdr -- linear address of the image_header; the pixels follow
+  dst_buf    -- linear address of the top-left destination pixel
+  stride     -- bytes from one destination row to the next
+  scale_num  -- output width in pixels (low 16 bits used)
+  scale_den  -- output height in rows (low 16 bits used)
 
 === 0004eb90 [PLATE]
 Per-row x-offset blit: copies 0xC0 rows (192) from src to dst, with each row shifted horizontally by an amount read from a 16-entry offset table indexed by (offset_idx + row) mod 16.

@@ -4344,13 +4344,13 @@
     var ESI:4 | /uint | glyph_row_ptr
     var HASH:3f797db3f8:1 | /byte | outline_byte
     var HASH:3ffd3279cd:1 | /byte | fill_byte
-0004eae6 | 0xaa | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_sprite_scaled_with_skip(uint p0, uint p1, uint p2, uint p3, uint p4)
+0004eae6 | 0xaa | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_sprite_scaled_with_skip(uint sprite_hdr, uint dst_buf, uint stride, uint scale_num, uint scale_den)
     var BP:2 | /ushort | col_acc
-    var ECX:4 | /uint | out_col_remain
-    var EDI:4 | /uint | dst_iter
-    var ESI:4 | /uint | src_row_ptr
-    var ESI:4 | /uint | src_iter
-    var HASH:3fc2396906:2 | /ushort | scale_num_local
+    var ECX:4 | /uint | col_remain
+    var EDI:4 | /uint | dst_pixel
+    var ESI:4 | /uint | src_row
+    var ESI:4 | /uint | src_pixel
+    var HASH:3fc2396906:2 | /ushort | col_step
     var HASH:5fbe25af2c:2 | /ushort | src_width
 0004eb90 | 0x49 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_buffer_with_per_row_offset(int src_buf, uint * dst_buf, int offset_idx)
     var BP:2 | /ushort | row_remain
