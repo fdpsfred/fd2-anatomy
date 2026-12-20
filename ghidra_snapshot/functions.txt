@@ -656,7 +656,7 @@
     var EAX:4 | /undefined4 | layer_buf
     var EDI:4 | /undefined4 | steps
     var ESI:4 | /undefined4 | step
-    var HASH:27fe78b96d2:2 | /undefined2 | screen_offset
+    var HASH:27f5349e812:4 | /undefined4 | band_offset
 0001685c | 0x2a | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_sheet_sprite_at_offset(uint dst, uint dst_pitch, uint sheet, uint sprite_idx)
     var EDX:4 | /uint | sprite_addr
 00016886 | 0x30 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_indexed_sprite_rle(uint dst, uint dst_pitch, uint sheet, uint sprite_idx)
@@ -4302,8 +4302,10 @@
     var EDI:4 | /uint | dst_ptr
     var EDI:4 | /uint | dst_iter
     var ESI:4 | /uint | src_ptr
-0004e96f | 0x31 | __cdecl | USER_DEFINED | 0x0 | - | - | undefined4 __cdecl fd2_save_screen_block_to_buffer(uint param_1, uint param_2, uint param_3, ushort * out_buf, ushort width, ushort height)
-0004e9a0 | 0x1b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_save_block_loop(void)
+0004e96f | 0x31 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_save_screen_block_to_buffer(uint out_buf, uint width, uint height, uint src_base, uint src_offset, uint stride)
+    var EDI:4 | /undefined4 | saved_edi
+    var ESI:4 | /undefined4 | saved_esi
+0004e9a0 | 0x1b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_save_block_loop(uint src, uint dst, uint stride)
     var DX:2 | /ushort | row_remain
     var EBP:4 | /uint | src_stride
     var ECX:4 | /uint | col_remain
