@@ -466,119 +466,238 @@ void fd2_tile_blit_24x24_passthrough(uint32 src, uint32 dst, uint32 stride)
 /* ----------------------------------------------------------------
  * fd2_tile_blit_24x24_with_tint_offset @ 0x4DC34 (1 caller)
  *
- * Hand-written RLE blit of a 24x24 sprite into dst_buf, recolouring
- * every painted pixel into an 8-colour palette band:
+ * Draws a 24x24 run-encoded sprite into dst_buf with every painted pixel
+ * recoloured into an 8-colour palette ramp:
  *
- *   out = (uint8)(((uint8)(src_pixel + tint_offset) & 7) + color_base)
+ *   out = (uint8)(((uint8)(src_pixel + tint_offset)
+ *                  & (TINT_RAMP_COLOR_COUNT - 1)) + color_base)
  *
- * tint_offset rotates the source pixel within its 0..7 octet (shifting
- * which colour of the band each pixel lands on), then color_base anchors
- * the band; no remap LUT is needed. Sole caller is the spell-overlay
- * blink animator fd2_animate_spell_overlay_blink @ 0x1CD17, which passes
- * the per-spell tint mask byte as color_base and sweeps tint_offset 7..0
- * across 10 frames to fade a hit-mark overlay.
+ * tint_offset rotates the source pixel within the ramp and color_base is
+ * the ramp's first palette index; only the low byte of each is used. The
+ * sole caller, the spell-hit overlay fd2_animate_spell_overlay_blink
+ * @ 0x1CD17, draws the sprite of every targeted unit from the portrait
+ * sprite cache, with color_base taken from
+ * data_fd2_animation_spell_overlay_blink_color_base_table by spell id and
+ * tint_offset = 7 - (frame % 8) (0x1CDD3-0x1CDE8), so its 10 frames rotate
+ * the ramp by 7, 6, 5, 4, 3, 2, 1, 0, 7, 6.
  *
- * The RLE stream is decoded one command byte at a time. The top two
- * bits of the command select the mode; the low 6 bits + 1 are the run
- * length:
- *   bits 7..6 = 00 (0x00..0x3F)  RUN: paint len tinted pixels from a
- *               single following source byte, dst += len; x -= len.
- *   bits 7..6 = 01 (0x40..0x7F)  STRIDE-2 RUN: paint len tinted pixels
- *               from a single following source byte, spaced every other
- *               dst byte (dst += 2 per pixel); x -= 2*len.
- *   bits 7..6 = 10 (0x80..0xBF)  LITERAL: copy len tinted pixels, one
- *               following source byte each, dst += len; x -= len.
- *   bits 7..6 = 11 (0xC0..0xFF)  SKIP: advance dst by len (transparent
- *               run, no source bytes consumed); x -= len.
+ * The stream is a sequence of command bytes. Bits 7..6 hold the operation
+ * and bits 5..0 the run length minus 1 (len = 1..64):
+ *   00 fill:         the next byte, recoloured, is written to len pixels
+ *   01 spaced fill:  the next byte, recoloured, is written to every other
+ *                    pixel: skip one, write one, len times (2 * len
+ *                    columns; the skipped pixels keep their value)
+ *   10 copy:         the next len bytes, each recoloured, are written to
+ *                    len pixels
+ *   11 skip:         len pixels are left unchanged
+ * Each row starts with TILE_SIZE columns; when a command brings the count
+ * to 0 the destination moves on by stride - TILE_SIZE to the next row,
+ * and TILE_SIZE rows are drawn.
  *
- * x is the per-row remaining-column counter (starts at 0x18). When it
- * reaches 0 the row ends: dst advances by stride - 0x18 to the next
- * row start, and 24 rows are rendered in total.
+ * Both loops test at the bottom and nothing is clipped. The column count
+ * is the 8-bit BH, and a row ends only when a command brings it to
+ * exactly 0 (OR BH,BH / JNZ after every command, 0x4DC73, 0x4DC8D,
+ * 0x4DCA8, 0x4DCB7): a command that runs past the end of the row wraps
+ * the count and the row goes on reading commands. The row count is the
+ * 8-bit BL set once to TILE_SIZE (0x4DC54, DEC BL / JNZ at 0x4DCBD). All
+ * 1680 sprites of FDICON.B24, the file the portrait sprite cache is read
+ * from, end every row exactly at TILE_SIZE columns.
  *
- * Args (cdecl, 5x stack params; caller pops 0x14):
- *   rle_stream  — source RLE-encoded 24x24 sprite stream
- *   dst_buf     — destination base linear address
- *   stride      — destination row stride in bytes (0x1C8 from the
- *                 caller; the row reset advances stride - 0x18)
- *   color_base  — palette band anchor (low byte used)
- *   tint_offset — octet-rotation add value applied before the &7 mask
- *                 (low byte used); the caller sweeps it 7..0 as a fade
- *                 step
+ * Hand-written assembly in the original (no __CHK stack probe): LODSB
+ * reads the stream, EBP is overwritten with the row advance (0x4DC50)
+ * after the arguments are read, BL and BH are the row and column counts,
+ * DH holds the ramp mask, the command bits are shifted into the carry
+ * flag and tested with JC, and the runs are written with REP STOSB, STOSB
+ * and LOOP. WPP386 9.5a cannot produce that body from portable C, and the
+ * instruction count is part of the drawing time of every overlay frame.
+ * So the default build keeps the whole body as #pragma aux inline
+ * assembly that executes the original's instructions one for one, with no
+ * stack probe; the portable C version, compiled only with FD2_PORTABLE_C,
+ * is the readable form of the same body. The body saves and restores EBX,
+ * ESI, EDI and EBP and changes EAX, ECX and EDX; the declaration in gfx.h
+ * is #pragma aux ... modify [eax ebx ecx edx], as for every hand-written
+ * function called from C. Nothing sets EAX after the loops (AL holds the
+ * last pixel, AH the tint offset), so there is no return value.
  *
- * Hand-written asm leaf: no __CHK probe, no CALLs.
+ * Args (cdecl):
+ *   rle_stream  -- linear address of the first command byte
+ *   dst_buf     -- linear address of the sprite's top-left pixel
+ *   stride      -- bytes from one destination row to the next
+ *                  (WORK_AREA_PITCH from the caller)
+ *   color_base  -- first palette index of the ramp (low byte used)
+ *   tint_offset -- rotation added to each source pixel before the ramp
+ *                  mask (low byte used)
  * ---------------------------------------------------------------- */
+#ifdef FD2_PORTABLE_C
 void fd2_tile_blit_24x24_with_tint_offset(uint32 rle_stream, uint32 dst_buf,
                                           uint32 stride, uint32 color_base,
                                           uint32 tint_offset)
 {
-    uint32 src;
-    uint32 dst;
+    const uint8 *stream;
+    uint8 *dst;
     uint32 row_advance;
-    uint8  off;
-    uint8  base;
-    uint8  cmd;
-    uint8  pixel;
-    uint8  x_remain;
-    uint32 count;
-    int    row;
+    uint8 tint;
+    uint8 base;
+    uint8 rows_remain;
+    uint8 col_remain;
+    uint8 cmd;
+    uint8 len;
+    uint8 color;
+    uint32 run_remain;
 
-    off = (uint8)tint_offset;
-    base = (uint8)color_base;
-    src = rle_stream;
-    dst = dst_buf;
+    stream = (const uint8 *)rle_stream;
+    dst = (uint8 *)dst_buf;
     row_advance = stride - TILE_SIZE;
+    base = (uint8)color_base;
+    tint = (uint8)tint_offset;
 
-    for (row = (int)TILE_SIZE; row != 0; row--) {
-        x_remain = TILE_SIZE;
+    rows_remain = TILE_SIZE;
+    do {
+        col_remain = TILE_SIZE;
         do {
-            cmd = *(uint8 *)src;
-            src = src + 1;
-            if ((cmd & 0x80) == 0) {
-                if ((cmd & 0x40) == 0) {
-                    /* RUN: len pixels from one source byte */
-                    count = (uint32)(cmd & 0x3F) + 1;
-                    x_remain = (uint8)(x_remain - (uint8)count);
-                    pixel = (uint8)((((uint8)(*(uint8 *)src + off)) & (TINT_RAMP_COLOR_COUNT - 1)) + base);
-                    src = src + 1;
-                    do {
-                        *(uint8 *)dst = pixel;
-                        dst = dst + 1;
-                    } while (--count != 0);
-                } else {
-                    /* STRIDE-2 RUN: len pixels, every other dst byte */
-                    count = (uint32)(cmd & 0x3F) + 1;
-                    x_remain = (uint8)(x_remain - (uint8)count - (uint8)count);
-                    pixel = (uint8)((((uint8)(*(uint8 *)src + off)) & (TINT_RAMP_COLOR_COUNT - 1)) + base);
-                    src = src + 1;
-                    do {
-                        dst = dst + 1;
-                        *(uint8 *)dst = pixel;
-                        dst = dst + 1;
-                    } while (--count != 0);
-                }
-            } else {
-                if ((cmd & 0x40) == 0) {
-                    /* LITERAL: len pixels, one source byte each */
-                    count = (uint32)(cmd & 0x3F) + 1;
-                    x_remain = (uint8)(x_remain - (uint8)count);
-                    do {
-                        *(uint8 *)dst =
-                            (uint8)((((uint8)(*(uint8 *)src + off)) & (TINT_RAMP_COLOR_COUNT - 1)) + base);
-                        src = src + 1;
-                        dst = dst + 1;
-                    } while (--count != 0);
-                } else {
-                    /* SKIP: advance dst (transparent run) */
-                    count = (uint32)(cmd & 0x3F) + 1;
-                    dst = dst + count;
-                    x_remain = (uint8)(x_remain - (uint8)count);
-                }
+            cmd = *stream++;
+            len = (uint8)((cmd & 0x3F) + 1);
+            switch (cmd >> 6) {
+            case 0:     /* fill */
+                col_remain -= len;
+                color = (uint8)(((uint8)(*stream++ + tint) & (TINT_RAMP_COLOR_COUNT - 1)) + base);
+                run_remain = len;
+                do {
+                    *dst++ = color;
+                } while (--run_remain != 0);
+                break;
+            case 1:     /* spaced fill */
+                col_remain -= len;
+                col_remain -= len;
+                color = (uint8)(((uint8)(*stream++ + tint) & (TINT_RAMP_COLOR_COUNT - 1)) + base);
+                run_remain = len;
+                do {
+                    dst++;
+                    *dst++ = color;
+                } while (--run_remain != 0);
+                break;
+            case 2:     /* copy */
+                col_remain -= len;
+                run_remain = len;
+                do {
+                    *dst++ = (uint8)(((uint8)(*stream++ + tint) & (TINT_RAMP_COLOR_COUNT - 1)) + base);
+                } while (--run_remain != 0);
+                break;
+            default:    /* skip */
+                dst += len;
+                col_remain -= len;
+                break;
             }
-        } while (x_remain != 0);
-
-        dst = dst + row_advance;
-    }
+        } while (col_remain != 0);
+        dst += row_advance;
+    } while (--rows_remain != 0);
 }
+#else
+/* The body is longer than one #pragma aux section may be, so it is three
+ * sections run back to back: read the arguments, then the row start with
+ * the two fill operations, then the copy and skip operations with the row
+ * end and the epilogue. The jumps between sections, and the short forward
+ * JMP at 0x4DCAC that the inline assembler would encode as rel32, are
+ * written as db with the original's encoding. */
+extern void fd2_tile_blit_24x24_with_tint_offset_setup(void);
+extern void fd2_tile_blit_24x24_with_tint_offset_fill(void);
+extern void fd2_tile_blit_24x24_with_tint_offset_copy_skip(void);
+
+#pragma aux fd2_tile_blit_24x24_with_tint_offset_setup = \
+    "push ebp" \
+    "mov ebp,esp" \
+    "push edi" \
+    "push esi" \
+    "push ebx" \
+    "mov esi,[ebp+8]" \
+    "mov edi,[ebp+0ch]" \
+    "mov ecx,[ebp+10h]" \
+    "sub ecx,18h" \
+    "mov edx,[ebp+14h]" \
+    "mov eax,[ebp+18h]" \
+    "mov ah,al" \
+    "mov dh,7" \
+    "mov ebp,ecx" \
+    "xor ecx,ecx" \
+    "mov bl,18h" \
+    modify [eax ecx edx];
+
+#pragma aux fd2_tile_blit_24x24_with_tint_offset_fill = \
+    "F1: mov bh,18h" \
+    "F2: lodsb" \
+    "mov cl,al" \
+    "shl cl,1" \
+    "db 72h,34h" /* JC C1 */ \
+    "shl cl,1" \
+    "jc F3" \
+    "shr cl,2" \
+    "inc cl" \
+    "sub bh,cl" \
+    "lodsb" \
+    "add al,ah" \
+    "and al,dh" \
+    "add al,dl" \
+    "rep stosb" \
+    "or bh,bh" \
+    "jnz F2" \
+    "db 0ebh,42h" /* JMP C4 */ \
+    "F3: shr cl,2" \
+    "inc cl" \
+    "sub bh,cl" \
+    "sub bh,cl" \
+    "lodsb" \
+    "add al,ah" \
+    "and al,dh" \
+    "add al,dl" \
+    "F4: inc edi" \
+    "stosb" \
+    "loop F4" \
+    "or bh,bh" \
+    "jnz F2" \
+    "db 0ebh,28h" /* JMP C4 */ \
+    modify [eax ecx edx];
+
+#pragma aux fd2_tile_blit_24x24_with_tint_offset_copy_skip = \
+    "C1: shl cl,1" \
+    "jc C3" \
+    "shr cl,2" \
+    "inc cl" \
+    "sub bh,cl" \
+    "C2: lodsb" \
+    "add al,ah" \
+    "and al,dh" \
+    "add al,dl" \
+    "stosb" \
+    "loop C2" \
+    "or bh,bh" \
+    "db 75h,0ach" /* JNZ F2 */ \
+    "db 0ebh,0dh" /* JMP C4 */ \
+    "C3: shr cl,2" \
+    "inc cl" \
+    "add edi,ecx" \
+    "sub bh,cl" \
+    "or bh,bh" \
+    "db 75h,9dh" /* JNZ F2 */ \
+    "C4: add edi,ebp" \
+    "dec bl" \
+    "db 75h,95h" /* JNZ F1 */ \
+    "pop ebx" \
+    "pop esi" \
+    "pop edi" \
+    "pop ebp" \
+    modify [eax ecx edx];
+
+#pragma off (check_stack)
+void fd2_tile_blit_24x24_with_tint_offset(uint32 rle_stream, uint32 dst_buf,
+                                          uint32 stride, uint32 color_base,
+                                          uint32 tint_offset)
+{
+    fd2_tile_blit_24x24_with_tint_offset_setup();
+    fd2_tile_blit_24x24_with_tint_offset_fill();
+    fd2_tile_blit_24x24_with_tint_offset_copy_skip();
+}
+#pragma on (check_stack)
+#endif
 
 /* ----------------------------------------------------------------
  * fd2_tile_blit_24x24_remap @ 0x4DCC6 (1 caller)
