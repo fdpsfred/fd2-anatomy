@@ -6,6 +6,6 @@ S:0004e454:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：256 byte 
 M:0004e459:R	struct_field	`image_header.width`	0004e457,0004e459,0004e45b,0004e461	agent	EAX 在 0x4E457 清 0 後 LODSW 只寫 AX，所以 EAX 是零擴展的寬度；存入全域 data_fd2_graphics_sprite_mask_blit_width（0x6017B）並從列距 EBX 減去 【中性寫法】參數 2 指向的遮罩標頭 +0（uint16，每列像素數）	
 M:0004e463:R	struct_field	`image_header.height`	0004e463,0004e465,0004e484,0004e486	agent	LODSW 讀 +2 的 word 後 MOV DX,AX 當外層列計數，每列 DEC DX、JNZ 回到 0x4E46C；高度為 0 時 DX 先減成 0xFFFF，會跑 0x10000 列 【中性寫法】參數 2 指向的遮罩標頭 +2（uint16，列數）	
 M:0004e473:R	array_elem	參數 2 指向的遮罩資料 +4 起的遮罩 byte（以列為主連續排列，每個 byte 對應一個目的像素）	0004e468,0004e46c,0004e473,0004e474,0004e476,0004e480	agent	ESI 跨列連續前進、不在每列重設；每個 byte 不為 0 才重新著色對應像素。ECX 在 0x4E468 清 0 後只載入 CX（寬度），內層 LOOP（32 位元位址大小，以 ECX 計數）跑寬度次；寬度為 0 時 ECX 先減成 0xFFFFFFFF，會跑 2^32 次	
-M:0004e478:R	array_elem	參數 1 起的目的像素區中，目前列、目前欄的像素（以列距換列）	0004e46a,0004e478,0004e47a,0004e47f,0004e482	agent	EAX 在每列開頭 0x4E46A 清 0，LODSB 與這條 MOV AL 只寫 AL，所以讀到的像素值零擴展後當轉換表索引	
+M:0004e478:R	array_elem	參數 1 起的目的像素區中，目前列、目前欄的像素（以列距換列）	0004e46a,0004e478,0004e47a,0004e47f,0004e482	agent	EAX 在進入列迴圈之前 0x4E46A 清 0（只做一次），LODSB 與這條 MOV AL 只寫 AL，所以讀到的像素值零擴展後當轉換表索引	
 S:0004e47a:R	array_elem	參數 4 指向的 256 byte 調色盤轉換表中，以目前目的像素值為索引的元素	0004e454,0004e46a,0004e478,0004e47a,0004e47d	agent	EBP 在 0x4E454 已改成參數 4，[EAX+EBP*1] 不是堆疊存取；EAX 高位在 0x4E46A 清 0，索引是 0～0xFF 的無號像素值；取出的轉換後顏色寫回同一像素	
 M:0004e47d:W	array_elem	參數 1 起的目的像素區中，目前列、目前欄的像素（寫入轉換後顏色）	0004e476,0004e478,0004e47a,0004e47d,0004e47f	agent	只在遮罩 byte 不為 0 時執行（0x4E476 JZ 跳過）；寫回的是以原像素值查轉換表的結果，就地重新著色	
