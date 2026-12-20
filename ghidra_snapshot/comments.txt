@@ -25487,19 +25487,63 @@ Args (cdecl):
   stride  -- bytes from one destination row to the next
 
 === 0004deda [PLATE]
-24x24 RLE sprite blit, passthrough — no palette transform, source bytes written as-is.  Base member of the tile_blit_24x24_* family; siblings apply tint/remap/dim/solid transforms on top of the same RLE syntax.
-Parameters (stack __cdecl):
-  param_1 (rle_stream): byte * source RLE-encoded sprite.
-  param_2 (dst_buf): byte * destination linear address.
-  param_3 (stride): row stride in bytes.
-RLE command byte interpretation (standard 4-mode encoding shared with sibling fns); count = (bVar1 & 0x3F) + 1:
-  high bit 0 + bit 0x40 clear:  RUN — count pixels of one following source byte, contiguous (dst += count); x_remain -= count.
-  high bit 0 + bit 0x40 set:    STRIDE-2 RUN — count pixels of one following source byte, written at every other dst position (INC EDI; STOSB => +2 per pixel, byte stored at the odd offset); dst += 2*count; x_remain -= 2*count.
-  high bit 1 + bit 0x40 clear:  LITERAL — copy count following source bytes, one dst byte each (dst += count); x_remain -= count.
-  high bit 1 + bit 0x40 set:    transparent SKIP — advance dst by count, no source bytes consumed; x_remain -= count.
-Row tracking: 24 rows, each starts with x_remain = 0x18 cols. After each row dst += stride - 0x18.
-Caller: fd2_composite_battle_tile_map @ 0x12247 when tile metadata byte 7 == -1 (transparent-passthrough flag); also used by render_recruitment_select_screen for cursor highlight + selected portraits, and by Battle Scene preview helpers.
-Stack frame: managed locals (no __CHK).
+fd2_tile_blit_24x24_passthrough @ 0x4DEDA (13 call sites in 11 functions)
+
+Draws a 24x24 run-encoded sprite into dst with its pixels unchanged:
+every painted pixel is the stream byte itself, with no palette
+transform. This is the plain opaque blitter of the tile_blit_24x24_*
+family; the siblings recolour the pixels of the same stream format.
+Its callers draw the battle map tiles (fd2_composite_battle_tile_map
+@ 0x1220C, fd2_blit_animated_tile_at_pos @ 0x12BE9), the unit sprites
+from the portrait sprite cache (fd2_paint_char_sprite_at_world_pos
+@ 0x1295A, fd2_paint_char_sprite_at_world_with_mode @ 0x1DB36), the
+cursor sprites, the terrain panel, the recruitment select screen
+(SCREEN_PITCH, 0x31F71, 0x31FE5) and the 24-pixel tile library that
+fd2_convert_battle_tiles_to_24px builds with a stride of TILE_SIZE
+(0x13A2F).
+
+The stream is a sequence of command bytes. Bits 7..6 hold the operation
+and bits 5..0 the run length minus 1 (len = 1..64):
+  00 fill:         the next byte is written to len pixels
+  01 spaced fill:  the next byte is written to every other pixel: skip
+                   one, write one, len times (2 * len columns; the
+                   skipped pixels keep their value)
+  10 copy:         the next len bytes are copied to len pixels
+  11 skip:         len pixels are left unchanged
+Each row starts with TILE_SIZE columns; when a command brings the count
+to 0 the destination moves on by stride - TILE_SIZE to the next row,
+and TILE_SIZE rows are drawn.
+
+Both loops test at the bottom and nothing is clipped. The column count
+is the 8-bit BH, and a row ends only when a command brings it to
+exactly 0 (OR BH,BH / JNZ after every command, 0x4DF07, 0x4DF1B,
+0x4DF2E, 0x4DF3D): a command that runs past the end of the row wraps
+the count and the row goes on reading commands. The row count is the
+8-bit BL set once to TILE_SIZE (0x4DEEE, DEC BL / JNZ at 0x4DF43).
+The copy is one forward REP MOVSB (0x4DF2C), so the portable C version
+copies byte by byte from the front. The body does not set the
+direction flag; the two versions agree when it is clear on entry, as
+the compiled callers always leave it.
+
+Hand-written assembly in the original (no __CHK stack probe): LODSB
+reads the stream, BL and BH are the row and column counts, the command
+bits are shifted into the carry flag and tested with JC, and the runs
+are written with REP STOSB, REP MOVSB, STOSB and LOOP. WPP386 9.5a
+cannot produce that body from portable C, and its instruction count is
+most of the time of every battle screen redraw. So the default build
+keeps the whole body as #pragma aux inline assembly that executes the
+original's instructions one for one, with no stack probe; the portable
+C version, compiled only with FD2_PORTABLE_C, is the readable form of
+the same body. The body saves and restores EBX, ESI, EDI and EBP and
+changes EAX, ECX and EDX; the declaration in gfx.h is
+#pragma aux ... modify [eax ebx ecx edx], as for every hand-written
+function called from C. Nothing sets EAX after the loops (AL holds the
+last byte read), so there is no return value.
+
+Args (cdecl):
+  src    -- linear address of the first command byte
+  dst    -- linear address of the sprite's top-left pixel
+  stride -- bytes from one destination row to the next
 
 === 0004df4c [PLATE]
 fd2_tile_blit_24x24_with_dialog_bg_fill @ 0x4DF4C (5 callers)
