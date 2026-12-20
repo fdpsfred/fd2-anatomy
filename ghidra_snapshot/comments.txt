@@ -26717,12 +26717,32 @@ Args (cdecl):
                 silhouette operation (enum rle_palette_op)
 
 === 0004e7f8 [PLATE]
-Cutscene event script accessor.  Returns cutscene_event_script_table[event_id] = pointer to the script byte stream for the given event id.
-Parameters (stack __cdecl): param_1 = event_id (0..105).  Returns byte * to script bytes.
-Table @ 0x627D8: 106 pointer entries (4 bytes each), each pointing to a byte-stream cutscene script in .object3. Scripts are stored sequentially in one contiguous block at 0x62980..0x634D1 (2898 bytes, = end of .object3); entry 0 starts at 0x62980 (= table end).
-Caller (sole): fd2_cutscene_event_trigger @ 0x1366A. Script decoding is documented in that function's plate.
-NOTE: parameter is event_id (walk-animation cutscene event), NOT class_id -- the decomp's `class_id` is a leftover from the original misnaming; the actual usage is for cutscene/walk-animation events.
-Stack frame: minimal.
+fd2_get_cutscene_event_script @ 0x4E7F8  (1 caller)
+
+Returns the cutscene script of an event: the pointer stored in
+data_fd2_chapter_cutscene_event_script_ptr_table_106 at index event_id,
+which points at that event's script byte stream (enum
+cutscene_script_layout). The table has 106 entries, one for each event
+id from 0 to 105. The only caller, fd2_cutscene_event_trigger, passes
+its own event id argument (0x1367B) and interprets the returned bytes.
+
+No range check: 0x4E7FE SHL EAX,2 / 0x4E801 MOV EAX,[EAX+0x627D8]
+reads the dword at table + 4 * event_id for any 32-bit value, the
+address wrapping modulo 2^32.
+
+Hand-written assembly in the original (no __CHK stack probe): the frame
+is set up with MOV EBP,ESP encoded 8B EC (0x4E7F9), and the index is
+scaled with a separate SHL EAX,2 instead of the [EAX*4+table]
+addressing the original compiler produces for the same C. The default
+build keeps the whole body as #pragma aux inline assembly that executes
+the original's instructions one for one; the portable C version,
+compiled only with FD2_PORTABLE_C, is the readable form of the same
+body. The original changes only EAX; every caller is C, so the
+declaration in table.h is #pragma aux ... modify [eax ebx ecx edx].
+
+Args:    event_id  cutscene event id (0..105; read as a full 32-bit
+                   stack argument)
+Returns: the script pointer stored in the table entry
 
 === 0004e809 [PLATE]
 Vertical-scroll block copy with double-wrap (column + row) — copies a 0xC0-row x 0x138-col block from src buffer to dst buffer at offset +0x504, using param_1 (low byte) as both column wrap modulus and row wrap counter.
