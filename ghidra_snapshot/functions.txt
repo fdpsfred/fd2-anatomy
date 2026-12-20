@@ -4077,15 +4077,19 @@
     var EDI:4 | /uint | dst_iter
     var ESI:4 | /uint | stream_iter
     var HASH:31fe3074735:1 | /byte | delta_x
-0004df4c | 0x74 | __cdecl | ANALYSIS | 0x0 | - | - | void __cdecl fd2_tile_blit_24x24_with_dialog_bg_fill(byte * rle_stream, byte * dst_buf, int stride)
-    var BL:1 | /byte | x_remain
-    var CL:1 | /byte | run_len
-    var CL:1 | /byte | cmd_byte
-    var EBX:4 | /uint | xy_pack
-    var ECX:4 | /uint | run_iter
-    var EDI:4 | /uint | dst_iter
-    var ESI:4 | /uint | stream_iter
-    var HASH:31f0f199bc5:1 | /byte | delta_x
+0004df4c | 0x74 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_tile_blit_24x24_with_dialog_bg_fill(uint rle_stream, uint dst_buf, uint stride)
+    var BH:1 | /undefined1 | col_remain
+    var BL:1 | /byte | row_remain
+    var CL:1 | /byte | fill_len
+    var CL:1 | /byte | spaced_len
+    var CL:1 | /undefined1 | cmd
+    var EBX:4 | /uint | row_col_remain
+    var ECX:4 | /uint | run_remain
+    var ECX:4 | /undefined4 | run_count
+    var EDI:4 | /uint | dst_p
+    var ESI:4 | /uint | stream
+    var HASH:31f0f199bc5:1 | /byte | col_delta
+    var HASH:5f754eb14b:1 | /undefined1 | color
 0004dfc0 | 0xc | __cdecl | ANALYSIS | 0x0 | - | - | undefined2 __cdecl fd2_read_bios_midnight_tick(void)
 0004dfcc | 0x65 | __cdecl | USER_DEFINED | 0x0 | - | - | undefined4 __cdecl fd2_update_palette_cycle_anim(void)
     var AH:1 | /byte | palette_idx

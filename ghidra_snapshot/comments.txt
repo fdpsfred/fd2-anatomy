@@ -25502,19 +25502,72 @@ Caller: fd2_composite_battle_tile_map @ 0x12247 when tile metadata byte 7 == -1 
 Stack frame: managed locals (no __CHK).
 
 === 0004df4c [PLATE]
-24x24 RLE sprite blit with DIALOG-BG FILL on transparent — like fd2_tile_blit_24x24_passthrough but the "skip" command writes color 0x49 (the dark-gray dialog background palette index) for the run length instead of advancing dst untouched.
-Parameters (stack __cdecl):
-  param_1 (rle_stream): byte * source RLE-encoded sprite.
-  param_2 (dst_buf): byte * destination linear address.
-  param_3 (stride): row stride in bytes.
-RLE command interpretation (count = (bVar1 & 0x3F) + 1):
-  high bit 0 + bit 0x40 clear:  RUN — count pixels of one following source byte, contiguous (dst += count); x_remain -= count.
-  high bit 0 + bit 0x40 set:    STRIDE-2 RUN — count pixels of one following source byte, written at every other dst position (INC EDI; STOSB => +2 per pixel, byte stored at the odd offset); dst += 2*count; x_remain -= 2*count.
-  high bit 1 + bit 0x40 clear:  LITERAL — copy count following source bytes, one dst byte each (dst += count); x_remain -= count.
-  high bit 1 + bit 0x40 set:    DIALOG-BG FILL — write the constant colour 0x49 for count bytes (no source bytes consumed); dst += count; x_remain -= count. NOT a transparent skip — every "transparent" pixel is overwritten with the dialog-background color.
-Row tracking: 24 rows, x_remain starts at 0x18 per row. After each row dst += stride - 0x18.
-Used to "wipe out" portrait/sprite over a dialog background so the area becomes solid dialog color (e.g., portrait removal during typewriter dialog transition).
-Stack frame: managed locals (no __CHK).
+fd2_tile_blit_24x24_with_dialog_bg_fill @ 0x4DF4C (5 callers)
+
+Draws one TILE_SIZE x TILE_SIZE (24 x 24) character icon into the
+portrait cells of the town menu list panel, with the transparent runs
+painted in the panel background colour MENU_LIST_SCROLL_BG_COLOR
+(0x49) instead of being left unchanged. The five callers draw the
+cells of the list with it: fd2_render_chapter_intro_dialog_panels
+(call at 0x2DC43), fd2_render_party_roster_grid (0x2EBAF),
+fd2_render_party_roster_with_item_stat_preview (0x2ECBE),
+fd2_render_promote_members_grid (0x30BFA) and
+fd2_render_promote_candidates_grid (0x311AC). Each passes one of the
+first three animation frames of a portrait cache slot
+(data_fd2_portrait_sprite_cache, sprites of FDICON.B24), a destination
+in the panel and SCREEN_PITCH. The panel's scroll functions clear the
+rows they uncover to the same colour. fd2_tile_blit_24x24_passthrough
+has the same first three operations and leaves the transparent runs
+unchanged.
+
+rle_stream is the sprite: command bytes only, no header, TILE_SIZE
+rows of TILE_SIZE pixels. A command byte holds the operation in bits
+7..6 and the run length minus 1 in bits 5..0 (len = 1..64):
+  00 fill:         the next byte is written to len pixels
+  01 spaced fill:  the next byte is written to every other pixel:
+                   skip one, write one, len times (2 * len columns;
+                   the skipped pixels keep their value)
+  10 copy:         the next len bytes are written to len pixels
+  11 background:   MENU_LIST_SCROLL_BG_COLOR is written to len pixels
+                   (no stream bytes)
+The first pixel is at dst_buf; at the end of a row the destination
+moves on by stride - TILE_SIZE.
+
+Both loops test at the bottom and nothing is clipped. The column count
+is the 8-bit BH, set to TILE_SIZE at every row start (0x4DF62), and a
+row ends only when a command brings it to exactly 0 (OR BH,BH / JNZ
+after every command, 0x4DF79, 0x4DF8D, 0x4DFA0, 0x4DFB1): a command
+that runs past the end of the row wraps it and the row goes on reading
+commands. The row count is the 8-bit BL, set to TILE_SIZE once
+(0x4DF60) and decremented after every row (0x4DFB7), so every call
+draws TILE_SIZE rows. In frames 0..2 of every portrait of FDICON.B24,
+the frames the callers draw, every row ends exactly at TILE_SIZE
+columns.
+
+Hand-written assembly in the original (no __CHK stack probe): LODSB
+reads the stream, the command bits are shifted into the carry flag
+and tested with JC, BL and BH are the row and column counters, and the
+runs are written with REP STOSB, REP MOVSB, STOSB and LOOP. WPP386
+9.5a cannot produce that body from portable C, and the instruction
+count is part of the drawing time of every redraw of the list panel's
+icons. So the default build keeps the whole body as #pragma aux inline
+assembly that executes the original's instructions one for one, with
+no stack probe; the portable C version, compiled only with
+FD2_PORTABLE_C, is the readable form of the same body. The body saves
+and restores EBX, ESI, EDI and EBP and changes EAX, ECX and EDX; the
+declaration in gfx.h is #pragma aux ... modify [eax ebx ecx edx], as
+for every hand-written function called from C. ECX is cleared once
+(0x4DF5E) so that the runs counted in CL leave its upper bits 0; EAX
+is never cleared and only AL is set. Nothing sets EAX after the loops
+(AL holds the last command byte or pixel), so there is no return
+value.
+
+Args (cdecl):
+  rle_stream -- linear address of the sprite
+  dst_buf    -- linear address of the sprite's top left pixel in the
+                destination buffer
+  stride     -- bytes from one destination row to the next
+                (SCREEN_PITCH from every caller)
 
 === 0004dfc0 [PLATE]
 Reads the low word of the BIOS midnight tick counter at linear address 0x46C (= segment 0, offset 0x046C = BIOS DATA AREA tick count, incremented at ~18.2 Hz by INT 8h).
