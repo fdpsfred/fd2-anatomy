@@ -26308,31 +26308,35 @@ Callers (7):
   - fd2_run_chapter_intro_menu_typeC @ 0x3072F
 
 === 0004e4d1 [PLATE]
-Character growth table accessor. Returns &character_growth_table[idx].bAP_min (= 0x620A1 + idx*0xB).
-Parameters (stack __cdecl): param_1 = idx (portrait_id, 0..0x43 = 68 portraits).  Returns byte * to bAP_min field (first byte of entry).
-Table layout: 11-byte (0xB) stride, 68 entries (one per portrait). Fields:
-  +0x00: bAP_min     -- attack power minimum growth
-  +0x01: bAP_max     -- attack power maximum growth
-  +0x02: bDP_min     -- defense power minimum growth
-  +0x03: bDP_max     -- defense power maximum growth
-  +0x04: bDX_min     -- dexterity minimum growth
-  +0x05: bDX_max     -- dexterity maximum growth
-  +0x06: bHP_min     -- HP minimum growth
-  +0x07: bHP_max     -- HP maximum growth
-  +0x08: bMP_min     -- MP minimum growth
-  +0x09: bMP_max     -- MP maximum growth
-  +0x0A: bSpell_learning_idx -- index into spell_learning_table @ 0x626B3 (consumed by fd2_get_spell_learning_entry @ 0x4E4A2)
-Body (9 inst):
-  PUSH EBP; MOV EBP, ESP
-  EAX = [EBP+8]; EDX = 0xB; EAX = EAX * EDX
-  EDX = 0x620A1; EAX += EDX
-  POP EBP; RET
-Callers (4):
-  - fd2_init_runtime_char_for_battle @ 0x10C50 (initial battle-state stat roll).
-  - fd2_init_runtime_char_from_base_growth @ 0x112A5 (initial char creation).
-  - fd2_process_xp_and_level_up_for_char @ 0x1E292 (level-up stat roll).
-  - fd2_execute_class_promotion_with_dialog @ 0x31602 (class promotion stat-gain dialog).
-Stack frame: standard EBP-based.
+fd2_get_char_growth_entry @ 0x4E4D1  (4 callers)
+
+Returns the address of the character_growth record for form id idx in
+data_fd2_battle_character_growth_table (68 records: forms 0x00-0x43,
+the characters and their promoted forms). Every caller passes a form
+id: fd2_process_xp_and_level_up_for_char and
+fd2_execute_class_promotion_with_dialog push runtime_char.form_id
+(0x1E2F8-0x1E2FD, 0x31625-0x3162A), fd2_init_runtime_char_from_base_growth
+its character id argument (0x112DE-0x112E2), and
+fd2_init_runtime_char_for_battle a character id it has checked to be
+below UNIT_ID_BASE (0x10D99, 0x10E36-0x10E3A). The callers only read
+the record.
+
+No range check: 0x4E4DC MUL EDX keeps only the low 32 bits of idx * 0xB
+in EAX, and 0x4E4E4 ADD EAX,EDX adds the table address, so any 32-bit
+idx gives table + 0xB * idx with the address wrapping modulo 2^32.
+
+Hand-written assembly in the original (no __CHK stack probe): the frame
+is set up with MOV EBP,ESP encoded 8B EC and the sum is ADD EAX,EDX
+encoded 03 C2. The default build keeps the whole body as #pragma aux
+inline assembly that executes the original's instructions one for one;
+the portable C version, compiled only with FD2_PORTABLE_C, is the
+readable form of the same body. The original changes EAX and EDX (the
+high half of the product, 0x4E4DC; then the table address, 0x4E4DE)
+without saving them; the declaration in table.h
+(#pragma aux ... modify [eax ebx ecx edx]) covers both.
+
+Args:    idx  form id, 0x00-0x43 (read as a full 32-bit stack argument)
+Returns: &data_fd2_battle_character_growth_table[idx]
 
 === 0004e4e8 [PLATE]
 Character base table accessor. Returns &character_base_table[idx].bRA (= 0x61DA1 + idx*0x18).
