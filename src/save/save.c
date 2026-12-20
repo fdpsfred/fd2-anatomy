@@ -68,41 +68,50 @@ void fd2_save_runtime_char_to_template(void)
 /* ----------------------------------------------------------------
  * fd2_save_compute_checksum @ 0x4dbb9 (4 callers)
  *
- * Sums all bytes in buf[0..len-5] as a u32 (excludes last 4 bytes
- * which hold the checksum itself). __cdecl: buf = byte buffer,
- * len = total length including the 4 trailing checksum bytes.
- * Returns the natural u32-wrap byte sum (no overflow handling).
+ * Computes the checksum of the FD2.SAV save buffer: the sum of every
+ * byte except the last 4, each byte zero-extended and added into a
+ * 32-bit total that wraps on overflow. The last 4 bytes are the uint32
+ * checksum field itself (SAVE_FILE_CHECKSUM_OFFSET); the save path
+ * stores the result there and the load paths compare it with the stored
+ * value. All four callers pass size = SAVE_FILE_SIZE, so the sum covers
+ * bytes 0 to SAVE_FILE_CHECKSUM_OFFSET - 1.
  *
- * Original body: SUB ECX,4 (len-4), then LODSB / ADD EBX,EAX / LOOP,
- * returning the sum in EAX. do-while means len <= 4 underflows; callers
- * must pass len > 4 (FD2.SAV uses len = 0x59CB, checksum field at +0x59C7).
+ * Extreme inputs: the byte count is size - 4 in the 32-bit ECX
+ * (0x4DBC6 SUB ECX,4) and the loop tests it at the end (0x4DBD0 LOOP),
+ * so size == 4 sums 2^32 bytes and any size below 4 wraps to a count
+ * near 2^32; there is no check on size or on the buffer bounds.
  *
- * Hand-written assembly in the original (no __CHK stack probe), one of
- * a three-function cluster with fd2_apply_palette_remap_run @
- * gfx/palette.c and fd2_save_crypt_buffer below. WPP386 9.5a cannot
- * produce the LODSB / LOOP body from portable C, and the instruction
- * count is part of the load and save timing. So the default build keeps
- * the whole body as #pragma aux inline assembly that executes the
- * original's instructions one for one, with no stack probe; the portable
- * C version, compiled only with FD2_PORTABLE_C, is the readable form of
- * the same body. The original accumulates in EBX and does not restore
- * it; neither version saves it either, and the declaration in save.h
- * (#pragma aux ... modify [eax ebx ecx edx]) tells every caller so.
+ * Hand-written assembly in the original (no __CHK stack probe): it
+ * builds its own PUSH EBP / MOV EBP,ESP frame, sums with a LODSB /
+ * ADD EBX,EAX / LOOP string loop (0x4DBCD-0x4DBD0) that WPP386 cannot
+ * produce from portable C, and accumulates in EBX without restoring it.
+ * The default build is the whole body as #pragma aux inline assembly
+ * that executes the original's instructions one for one; the portable
+ * C version is compiled only with FD2_PORTABLE_C. Neither version saves
+ * EBX, and the declaration in save.h (modify [eax ebx ecx edx]) tells
+ * every caller so. The original also copies the buffer address into EDI
+ * (0x4DBC1) and never reads it before restoring EDI. LODSB steps ESI by
+ * the direction flag, so the two versions agree when the flag is clear,
+ * as it always is in the game.
+ *
+ * Args: buf = address of the byte buffer; size = its total length,
+ * including the 4 trailing checksum bytes.
+ * Returns: the 32-bit byte sum.
  * ---------------------------------------------------------------- */
 #ifdef FD2_PORTABLE_C
 uint32 fd2_save_compute_checksum(uint32 buf, uint32 size)
 {
-    uint8 *pBuf;
+    uint8 *cursor;
     uint32 remaining;
     uint32 checksum;
 
-    pBuf = (uint8 *)buf;
-    remaining = size - 4;
+    cursor = (uint8 *)buf;
+    remaining = size - 4;   /* the uint32 checksum field at the end is not summed */
     checksum = 0;
     do {
-        checksum = checksum + *pBuf;
+        checksum = checksum + *cursor;
         remaining = remaining - 1;
-        pBuf = pBuf + 1;
+        cursor = cursor + 1;
     } while (remaining != 0);
     return checksum;
 }
@@ -127,7 +136,7 @@ extern uint32 fd2_save_compute_checksum_body(void);
     "pop esi" \
     "pop ebp" \
     value [eax] \
-    modify [eax ebx ecx edx];
+    modify [eax ebx ecx];
 
 #pragma off (check_stack)
 uint32 fd2_save_compute_checksum(uint32 buf, uint32 size)
