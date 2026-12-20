@@ -25,6 +25,7 @@
 | `tile_blit_24x24_with_tint_offset.md` | FDICON.B24 六張真實精靈，色帶起點與旋轉量取呼叫者會傳的值，畫進清零的緩衝區 | `fd2_tile_blit_24x24_with_tint_offset` |
 | `tile_blit_24x24_solid_color.md` | FDICON.B24 的六張真實精靈（與計數規格相同），列距 0x1C8 與 0x140，畫進清零的緩衝區 | `fd2_tile_blit_24x24_solid_color` |
 | `tile_blit_24x24_dimmed_grayscale.md` | FDICON.B24 六張真實精靈，列距取兩個呼叫者傳的 0x1C8 與 0x140，畫進清零的緩衝區 | `fd2_tile_blit_24x24_dimmed_grayscale` |
+| `tile_blit_24x24_passthrough.md` | FDICON.B24 六張真實精靈與三種列距共 8 個案例，畫在 CH02 待命快照的戰場畫面上 | `fd2_tile_blit_24x24_passthrough` |
 
 ## 規格的寫法
 

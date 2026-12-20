@@ -394,7 +394,9 @@ void fd2_blit_24x24_tile_to_battle_grid_position(uint32 atlas_base,
  * the count and the row goes on reading commands. The row count is the
  * 8-bit BL set once to TILE_SIZE (0x4DEEE, DEC BL / JNZ at 0x4DF43).
  * The copy is one forward REP MOVSB (0x4DF2C), so the portable C version
- * copies byte by byte from the front.
+ * copies byte by byte from the front. The body does not set the
+ * direction flag; the two versions agree when it is clear on entry, as
+ * the compiled callers always leave it.
  *
  * Hand-written assembly in the original (no __CHK stack probe): LODSB
  * reads the stream, BL and BH are the row and column counts, the command
