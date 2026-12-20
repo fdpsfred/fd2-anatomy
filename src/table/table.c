@@ -442,16 +442,60 @@ const attack_anim_script *fd2_get_attack_anim_pattern_for_weapon(int weapon_type
 /* ----------------------------------------------------------------
  * fd2_get_job_allowed_items_table_entry @ 0x4E53E  (1 caller)
  *
- * Returns pointer to the 7-byte job_allowed_items_table entry for job_id
- * (0..0x1C; JOB_COUNT jobs). The caller scans the first 6 bytes for a matching
- * item-category byte (0xFF = empty slot); byte[6] is the stride separator.
- * Used by fd2_check_job_can_equip_item to decide if a job may equip an item.
- * Assembly: EAX = job_id * 7 + 0x6188A
+ * Returns the address of the 7-byte job_allowed_items_entry of job job_id
+ * in data_fd2_battle_job_allowed_items_table (one row for each job id,
+ * JOB_COUNT rows). The only caller, fd2_check_job_can_equip_item, passes
+ * the job_id of a runtime character read with MOVZX (0x1C1E2) and reads
+ * the returned row as bytes: the JOB_ALLOWED_ITEM_TYPE_SLOTS item types
+ * at offsets 0-5 (CMP EAX,6 / JGE at 0x1C206), never reserved_06. That is
+ * why the return type is uint8 *.
+ *
+ * No range check: 0x4E549 MUL EDX keeps only the low 32 bits of
+ * job_id * 7 in EAX, and 0x4E551 ADD EAX,EDX adds the table address, so
+ * any 32-bit job_id gives table + 7 * job_id with the address wrapping
+ * modulo 2^32.
+ *
+ * Hand-written assembly in the original (no __CHK stack probe): the frame
+ * is set up with MOV EBP,ESP encoded 8B EC, the sum is ADD EAX,EDX
+ * encoded 03 C2, and the row size is loaded as MOV EDX,7 (0x4E544) for an
+ * unsigned MUL instead of the IMUL the compiler emits for a
+ * multiplication by a constant. The default build keeps the whole body as
+ * #pragma aux inline assembly that executes the original's instructions
+ * one for one; the portable C version, compiled only with FD2_PORTABLE_C,
+ * is the readable form of the same body. The original changes EAX and EDX
+ * (the high half of the product, 0x4E549; then the table address,
+ * 0x4E54B) without saving them; the declaration in table.h
+ * (#pragma aux ... modify [eax ebx ecx edx]) tells the caller so.
+ *
+ * Args:    job_id  job id (read as a full 32-bit stack argument)
+ * Returns: &data_fd2_battle_job_allowed_items_table[job_id], as bytes
  * ---------------------------------------------------------------- */
+#ifdef FD2_PORTABLE_C
 uint8 *fd2_get_job_allowed_items_table_entry(int job_id)
 {
-    return (uint8 *)data_fd2_battle_job_allowed_items_table + job_id * 7;
+    return (uint8 *)&data_fd2_battle_job_allowed_items_table[job_id];
 }
+#else
+extern uint8 *fd2_get_job_allowed_items_table_entry_body(void);
+#pragma aux fd2_get_job_allowed_items_table_entry_body = \
+    "push ebp" \
+    "mov ebp,esp" \
+    "mov eax,[ebp+8]" \
+    "mov edx,7" \
+    "mul edx" \
+    "lea edx,dword ptr data_fd2_battle_job_allowed_items_table" \
+    "add eax,edx" \
+    "pop ebp" \
+    value [eax] \
+    modify [eax edx];
+
+#pragma off (check_stack)
+uint8 *fd2_get_job_allowed_items_table_entry(int job_id)
+{
+    return fd2_get_job_allowed_items_table_entry_body();
+}
+#pragma on (check_stack)
+#endif
 
 /* ----------------------------------------------------------------
  * fd2_get_movement_cost_table_for_job @ 0x4E555  (8 callers)

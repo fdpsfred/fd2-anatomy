@@ -35,6 +35,7 @@
 | `char_base_entry.md` | CH01 待命快照，以角色基礎表的五個 char_id 各直接呼叫一次 | `fd2_get_char_base_entry` |
 | `enemy_data_entry.md` | CH01 待命快照，以敵方資料表的全部 68 個索引各直接呼叫一次 | `fd2_get_enemy_data_entry` |
 | `chapter_intro_metadata_entry.md` | CH01 待命快照，以 `CH02`、`CH06`、`CH14`、`CH23`、`CH27` 各直接呼叫一次 | `fd2_get_chapter_intro_metadata_entry` |
+| `job_allowed_items_entry.md` | CH01 待命快照，以職業可裝備道具表的五個職業編號（0、1、0x0E、0x0F、0x1C）各直接呼叫一次 | `fd2_get_job_allowed_items_table_entry` |
 | `cinematic_playback.md` | CH02 待命快照，以 ANI.DAT 的三段動畫當畫格資料緩衝區，呼叫 `fd2_play_ani_file_animation_sequence` 兩次、`fd2_load_and_fade_in_cinematic_image` 兩次、`fd2_play_palette_fade_to_black` 一次；檔案 I/O 與解碼器設為 `stub` | `fd2_play_ani_file_animation_sequence`、`fd2_load_and_fade_in_cinematic_image`、`fd2_play_palette_fade_to_black` |
 | `tile_blit_24x24_remap.md` | CH02 待命快照，以 FDSHAP.DAT 圖塊表 7 的 4 個圖塊與 4 張換色表直接呼叫 | `fd2_tile_blit_24x24_remap` |
 | `rle_blit_with_palette_remap.md` | CH02 待命快照，以 BG.DAT 五張、TAI.DAT 五張真實圖像與 10 張換色表直接呼叫，照施法演出的座標與列距 | `fd2_rle_blit_with_palette_remap` |
