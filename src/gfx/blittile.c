@@ -791,122 +791,223 @@ void fd2_tile_blit_24x24_with_tint_offset(uint32 rle_stream, uint32 dst_buf,
 /* ----------------------------------------------------------------
  * fd2_tile_blit_24x24_remap @ 0x4DCC6 (1 caller)
  *
- * Hand-written RLE blit of a 24x24 sprite into dst_buf, mapping every
- * written pixel through a 256-entry palette translation table:
+ * Draws a 24x24 RLE tile with every painted pixel translated through a
+ * 256-byte palette remap table (out = palette_remap[pixel]). The only
+ * caller, fd2_composite_battle_tile_map, uses it for the map cells whose
+ * byte +3 is not BATTLE_TILE_NOT_IN_RANGE, i.e. the cells of a displayed
+ * movement range; the table is the palette remap table it picks from
+ * data_fd2_tile_anim_table_base for the current animation phase. Cells
+ * outside the range go through fd2_tile_blit_24x24_passthrough, so an
+ * idle battle screen never calls this function.
  *
- *   out = palette_remap[src_pixel]
+ * rle_stream points at the command bytes of one tile (an entry of the
+ * FDSHAP.DAT tile sheet, see tile_sheet_header). A command byte holds the
+ * operation in bits 7..6 and the run length minus 1 in bits 5..0
+ * (len = 1..64):
+ *   00 fill:           the next byte, remapped, is written to len pixels
+ *   01 spaced fill:    the next byte, remapped, is written to every other
+ *                      pixel: skip one, write one, len times (2 * len
+ *                      columns; the skipped pixels keep their value)
+ *   10 copy:           the next len bytes, each remapped, are written to
+ *                      len pixels
+ *   11 in-place remap: the len pixels already in dst_buf are each
+ *                      replaced by palette_remap[pixel]; no stream bytes
+ *                      are read
+ * Every row is TILE_SIZE columns and there are TILE_SIZE rows; at the end
+ * of a row the destination moves on by stride - TILE_SIZE.
  *
- * Same RLE command syntax as the sibling tint blitter
- * (fd2_tile_blit_24x24_with_tint_offset @ 0x4DC34), but the transform
- * is an LUT remap instead of an additive 8-colour band, and the
- * 0x80+0x40 branch REMAPS the existing destination pixel in place
- * rather than skipping it transparently. Sole caller is
- * fd2_composite_battle_tile_map @ 0x11EEE, for the map cells whose byte
- * +3 (the movement-range marker; fd2_battle_reset_tile_transient_state
- * sets every cell to 0xFF) is not 0xFF, i.e. the cells of a displayed
- * movement range; palette_remap is the tile-animation palette-phase
- * table it picks per frame. Cells with marker 0xFF go through
- * fd2_tile_blit_24x24_passthrough instead, so an idle battle screen
- * never calls this function.
+ * Both loops test at the bottom and nothing is clipped. The column count
+ * is the 8-bit BH, and a row ends only when a command brings it to
+ * exactly 0 (OR BH,BH / JNZ after every command, 0x4DCFC, 0x4DD14,
+ * 0x4DD2D, 0x4DD43): a command that runs past the end of the row wraps
+ * it and the row goes on reading commands until the count wraps back to
+ * 0. The row count is the 8-bit BL, set once to TILE_SIZE (0x4DCDF). The
+ * FDSHAP.DAT tiles all end every row exactly at TILE_SIZE columns.
  *
- * Each command byte's top two bits select the mode; the low 6 bits + 1
- * are the run length:
- *   bits 7..6 = 00 (0x00..0x3F)  RUN: remap one following source byte,
- *               paint it len times contiguously; dst += len; x -= len.
- *   bits 7..6 = 01 (0x40..0x7F)  STRIDE-2 RUN: remap one following
- *               source byte, paint it len times at every other dst byte
- *               (INC EDI; STOSB => +2 per pixel, written at the odd
- *               offset); dst += 2*len; x -= 2*len.
- *   bits 7..6 = 10 (0x80..0xBF)  LITERAL: copy len remapped pixels, one
- *               following source byte each; dst += len; x -= len.
- *   bits 7..6 = 11 (0xC0..0xFF)  IN-PLACE REMAP: for len bytes at dst,
- *               write palette_remap[existing_dst_byte] (no source bytes
- *               consumed); dst += len; x -= len.
+ * Hand-written assembly in the original (no __CHK stack probe): LODSB
+ * reads the stream, EBP is loaded with the remap table (0x4DCD5) after
+ * the arguments are read, BL and BH are the row and column counters, the
+ * command bits are shifted into the carry flag and tested with JC, and
+ * the runs are written with REP STOSB, STOSB and LOOP. WPP386 9.5a cannot
+ * produce that body from portable C, and the instruction count is part
+ * of the drawing time of every battle frame that shows a movement range.
+ * So the default build keeps the whole body as #pragma aux inline
+ * assembly that executes the original's instructions one for one, with
+ * no stack probe; the portable C version, compiled only with
+ * FD2_PORTABLE_C, is the readable form of the same body. The body saves
+ * and restores EBX, ESI, EDI and EBP and changes EAX, ECX and EDX; the
+ * declaration in gfx.h is #pragma aux ... modify [eax ebx ecx edx], as
+ * for every hand-written function called from C. Nothing sets EAX after
+ * the loops (it holds the last pixel), so there is no return value.
  *
- * x is the per-row remaining-column counter (starts at 0x18). When it
- * reaches 0 the row ends: dst advances by stride - 0x18 to the next row
- * start, and 24 rows are rendered in total.
- *
- * Args (cdecl, 4x stack params; caller pops 0x10):
- *   rle_stream    — source RLE-encoded 24x24 sprite stream
- *   dst_buf       — destination base linear address
- *   stride        — destination row stride in bytes (0x140 for VGA;
- *                   the row reset advances stride - 0x18)
- *   palette_remap — 256-entry palette translation table
- *
- * Hand-written asm leaf: no __CHK probe, no CALLs.
+ * Args (cdecl):
+ *   rle_stream    -- linear address of the tile's command bytes
+ *   dst_buf       -- linear address of the tile's top left pixel
+ *   stride        -- bytes from one destination row to the next
+ *   palette_remap -- linear address of the 256-byte remap table, indexed
+ *                    by the pixel
  * ---------------------------------------------------------------- */
+#ifdef FD2_PORTABLE_C
 void fd2_tile_blit_24x24_remap(uint32 rle_stream, uint32 dst_buf,
                                uint32 stride, uint32 palette_remap)
 {
-    uint32 src;
-    uint32 dst;
+    const uint8 *stream;
+    const uint8 *remap;
+    uint8 *dst;
     uint32 row_advance;
-    uint8  cmd;
-    uint8  pixel;
-    uint8  x_remain;
-    uint32 count;
-    int    row;
+    uint8 rows_remain;
+    uint8 col_remain;
+    uint8 cmd;
+    uint8 len;
+    uint8 color;
+    uint32 run_remain;
 
-    src = rle_stream;
-    dst = dst_buf;
+    stream = (const uint8 *)rle_stream;
+    dst = (uint8 *)dst_buf;
     row_advance = stride - TILE_SIZE;
+    remap = (const uint8 *)palette_remap;
 
-    for (row = (int)TILE_SIZE; row != 0; row--) {
-        x_remain = TILE_SIZE;
+    rows_remain = TILE_SIZE;
+    do {
+        col_remain = TILE_SIZE;
         do {
-            cmd = *(uint8 *)src;
-            src = src + 1;
-            if ((cmd & 0x80) == 0) {
-                if ((cmd & 0x40) == 0) {
-                    /* RUN: len pixels from one remapped source byte */
-                    count = (uint32)(cmd & 0x3F) + 1;
-                    x_remain = (uint8)(x_remain - (uint8)count);
-                    pixel = *(uint8 *)(palette_remap + *(uint8 *)src);
-                    src = src + 1;
-                    do {
-                        *(uint8 *)dst = pixel;
-                        dst = dst + 1;
-                    } while (--count != 0);
-                } else {
-                    /* STRIDE-2 RUN: len pixels, every other dst byte */
-                    count = (uint32)(cmd & 0x3F) + 1;
-                    x_remain = (uint8)(x_remain - (uint8)count - (uint8)count);
-                    pixel = *(uint8 *)(palette_remap + *(uint8 *)src);
-                    src = src + 1;
-                    do {
-                        dst = dst + 1;
-                        *(uint8 *)dst = pixel;
-                        dst = dst + 1;
-                    } while (--count != 0);
-                }
-            } else {
-                if ((cmd & 0x40) == 0) {
-                    /* LITERAL: len pixels, one remapped source byte each */
-                    count = (uint32)(cmd & 0x3F) + 1;
-                    x_remain = (uint8)(x_remain - (uint8)count);
-                    do {
-                        *(uint8 *)dst =
-                            *(uint8 *)(palette_remap + *(uint8 *)src);
-                        src = src + 1;
-                        dst = dst + 1;
-                    } while (--count != 0);
-                } else {
-                    /* IN-PLACE REMAP: remap existing dst bytes (no source) */
-                    count = (uint32)(cmd & 0x3F) + 1;
-                    x_remain = (uint8)(x_remain - (uint8)count);
-                    do {
-                        *(uint8 *)dst =
-                            *(uint8 *)(palette_remap + *(uint8 *)dst);
-                        dst = dst + 1;
-                    } while (--count != 0);
-                }
+            cmd = *stream++;
+            len = (uint8)((cmd & 0x3F) + 1);
+            run_remain = len;
+            switch (cmd >> 6) {
+            case 0:     /* fill */
+                col_remain -= len;
+                color = remap[*stream++];
+                do {
+                    *dst++ = color;
+                } while (--run_remain != 0);
+                break;
+            case 1:     /* spaced fill */
+                col_remain -= len;
+                col_remain -= len;
+                color = remap[*stream++];
+                do {
+                    dst++;
+                    *dst++ = color;
+                } while (--run_remain != 0);
+                break;
+            case 2:     /* copy */
+                col_remain -= len;
+                do {
+                    *dst++ = remap[*stream++];
+                } while (--run_remain != 0);
+                break;
+            default:    /* in-place remap */
+                col_remain -= len;
+                do {
+                    *dst = remap[*dst];
+                    dst++;
+                } while (--run_remain != 0);
+                break;
             }
-        } while (x_remain != 0);
-
-        dst = dst + row_advance;
-    }
+        } while (col_remain != 0);
+        dst += row_advance;
+    } while (--rows_remain != 0);
 }
+#else
+/* The body is longer than one #pragma aux section may be, so it is three
+ * sections run back to back: read the arguments, then the row start with
+ * the two fill operations, then the copy and in-place remap operations
+ * with the row end and the epilogue. The jumps between sections, and the
+ * short forward JMP at 0x4DD31 that the inline assembler would encode as
+ * rel32, are written as db with the original's encoding. */
+extern void fd2_tile_blit_24x24_remap_setup(void);
+extern void fd2_tile_blit_24x24_remap_fill(void);
+extern void fd2_tile_blit_24x24_remap_copy_in_place(void);
+
+#pragma aux fd2_tile_blit_24x24_remap_setup = \
+    "push ebp" \
+    "mov ebp,esp" \
+    "push edi" \
+    "push esi" \
+    "push ebx" \
+    "mov esi,[ebp+8]" \
+    "mov edi,[ebp+0ch]" \
+    "mov edx,[ebp+10h]" \
+    "mov ebp,[ebp+14h]" \
+    "sub edx,18h" \
+    "xor ecx,ecx" \
+    "xor eax,eax" \
+    "mov bl,18h" \
+    modify [eax ecx edx];
+
+#pragma aux fd2_tile_blit_24x24_remap_fill = \
+    "F1: mov bh,18h" \
+    "F2: lodsb" \
+    "mov cl,al" \
+    "shl cl,1" \
+    "db 72h,30h" /* JC C1 */ \
+    "shl cl,1" \
+    "jc F3" \
+    "shr cl,2" \
+    "inc cl" \
+    "sub bh,cl" \
+    "lodsb" \
+    "mov al,[ebp+eax]" \
+    "rep stosb" \
+    "or bh,bh" \
+    "jnz F2" \
+    "db 0ebh,45h" /* JMP C5 */ \
+    "F3: shr cl,2" \
+    "inc cl" \
+    "sub bh,cl" \
+    "sub bh,cl" \
+    "lodsb" \
+    "mov al,[ebp+eax]" \
+    "F4: inc edi" \
+    "stosb" \
+    "loop F4" \
+    "or bh,bh" \
+    "jnz F2" \
+    "db 0ebh,2dh" /* JMP C5 */ \
+    modify [eax ecx edx];
+
+#pragma aux fd2_tile_blit_24x24_remap_copy_in_place = \
+    "C1: shl cl,1" \
+    "jc C3" \
+    "shr cl,2" \
+    "inc cl" \
+    "sub bh,cl" \
+    "C2: lodsb" \
+    "mov al,[ebp+eax]" \
+    "stosb" \
+    "loop C2" \
+    "or bh,bh" \
+    "db 75h,0b2h" /* JNZ F2 */ \
+    "db 0ebh,14h" /* JMP C5 */ \
+    "C3: shr cl,2" \
+    "inc cl" \
+    "sub bh,cl" \
+    "C4: mov al,[edi]" \
+    "mov al,[ebp+eax]" \
+    "stosb" \
+    "loop C4" \
+    "or bh,bh" \
+    "db 75h,9ch" /* JNZ F2 */ \
+    "C5: add edi,edx" \
+    "dec bl" \
+    "db 75h,94h" /* JNZ F1 */ \
+    "pop ebx" \
+    "pop esi" \
+    "pop edi" \
+    "pop ebp" \
+    modify [eax ecx edx];
+
+#pragma off (check_stack)
+void fd2_tile_blit_24x24_remap(uint32 rle_stream, uint32 dst_buf,
+                               uint32 stride, uint32 palette_remap)
+{
+    fd2_tile_blit_24x24_remap_setup();
+    fd2_tile_blit_24x24_remap_fill();
+    fd2_tile_blit_24x24_remap_copy_in_place();
+}
+#pragma on (check_stack)
+#endif
 
 /* ----------------------------------------------------------------
  * fd2_tile_blit_24x24_solid_color @ 0x4DDD7 (2 call sites)
