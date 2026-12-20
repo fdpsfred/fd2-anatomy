@@ -3994,15 +3994,25 @@
 0004dbfc | 0x38 | __cdecl | ANALYSIS | 0x0 | - | - | void __cdecl fd2_battle_reset_tile_transient_state(byte * tile_map_buffer)
     var AX:2 | /ushort | rolling_state
     var ECX:4 | /uint | tile_count
-0004dc34 | 0x92 | __cdecl | ANALYSIS | 0x0 | - | - | void __cdecl fd2_tile_blit_24x24_with_tint_offset(byte * rle_stream, char * dst_buf, int stride, char color_base, char tint_offset)
-    var BL:1 | /byte | x_remain
-    var CL:1 | /byte | run_len
-    var CL:1 | /byte | cmd_byte
-    var EBX:4 | /uint | xy_pack
-    var ECX:4 | /uint | run_iter
-    var EDI:4 | /uint | dst_iter
-    var ESI:4 | /uint | stream_iter
-    var HASH:31fccf450d0:1 | /byte | delta_x
+0004dc34 | 0x92 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_tile_blit_24x24_with_tint_offset(uint rle_stream, uint dst_buf, uint stride, uint color_base, uint tint_offset)
+    var AL:1 | /undefined1 | color
+    var BH:1 | /undefined1 | col_remain
+    var BL:1 | /byte | rows_remain
+    var CL:1 | /byte | fill_len
+    var CL:1 | /byte | spaced_len
+    var CL:1 | /undefined1 | cmd
+    var DL:1 | /undefined1 | base
+    var EAX:4 | /undefined4 | tint_color
+    var EBX:4 | /uint | rows_cols
+    var ECX:4 | /uint | fill_remain
+    var ECX:4 | /undefined4 | run_remain
+    var EDI:4 | /uint | dst
+    var EDI:4 | /undefined4 | copy_dst
+    var ESI:4 | /uint | stream
+    var HASH:1027fb107fadd:4 | /undefined4 | stream_next
+    var HASH:31fccf450d0:1 | /byte | col_step
+    var HASH:79fb362a4a4:4 | /undefined4 | tint_color_prev
+    var HASH:7ffd13edc51:3 | /undefined3 | tint_upper
 0004dcc6 | 0x8c | __cdecl | ANALYSIS | 0x0 | - | - | void __cdecl fd2_tile_blit_24x24_remap(byte * rle_stream, byte * dst_buf, int stride, int palette_remap)
     var BL:1 | /byte | x_remain
     var CL:1 | /byte | run_len

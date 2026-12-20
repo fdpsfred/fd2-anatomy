@@ -25193,22 +25193,69 @@ Callers (15): fd2_ai_score_item_use, fd2_ai_score_offensive_spell, fd2_ai_score_
 NOTE: do-while means tile_count==0 (degenerate 0-area map) underflows; callers always pass a loaded map with valid non-zero dims.
 
 === 0004dc34 [PLATE]
-24x24 RLE sprite blit with palette-band tinting. Decodes the FD2 RLE byte stream and writes 24 rows x 24 cols into dst_buf, recolouring every painted pixel as ((src_pixel + team_offset) & 7) + color_base.
-Parameters (stack __cdecl, 5 args; caller pops 0x14):
-  param_1 (rle_stream): byte * source RLE-encoded sprite (24x24 nominal).
-  param_2 (dst_buf): char * destination linear address.
-  param_3 (stride): row stride in bytes (0x1C8 from the sole caller); the row reset advances dst by (stride - 0x18).
-  param_4 (color_base): base palette index / band anchor (low byte used). The sole caller passes the per-spell tint mask byte here.
-  param_5 (team_offset): octet-rotation add value applied before the &7 mask, kept modulo-8 within the octet (low byte used); the sole caller sweeps it 7..0 as a fade step (not a per-team id).
-RLE command byte: top 2 bits select the mode, low 6 bits + 1 = run length (count):
-  bits 7..6 = 00 (0x00..0x3F)  RUN: paint count tinted pixels from ONE following source byte at consecutive dst positions (REP STOSB); dst += count; x -= count.
-  bits 7..6 = 01 (0x40..0x7F)  STRIDE-2 RUN: paint count tinted pixels from ONE following source byte, every other dst byte (INC EDI before each STOSB -> dst += 2 per pixel); x -= 2*count.
-  bits 7..6 = 10 (0x80..0xBF)  LITERAL: copy count tinted pixels, one following source byte each, to consecutive dst; dst += count; x -= count.
-  bits 7..6 = 11 (0xC0..0xFF)  SKIP: advance dst by count (transparent run, no source bytes consumed); x -= count.
-x is the per-row remaining-column counter (starts at 0x18). After each command, if x != 0 the next command is read; when x reaches 0 the row ends, dst advances by stride - 0x18 to the next row start, and the row counter (24 -> 1) decrements. 24 rows total.
-Pixel transform (8-bit): ADD AL,team_offset; AND AL,7; ADD AL,color_base -> keeps src within an 8-colour band starting at color_base, shifted by team_offset, without a remap LUT.
-Hand-written asm leaf: no __CHK stack probe, no CALLs.
-Sole caller: fd2_animate_spell_overlay_blink @ 0x1CD17 (10-frame spell hit-mark fade; sweeps team_offset 7..0).
+fd2_tile_blit_24x24_with_tint_offset @ 0x4DC34 (1 caller)
+
+Draws a 24x24 run-encoded sprite into dst_buf with every painted pixel
+recoloured into an 8-colour palette ramp:
+
+  out = (uint8)(((uint8)(src_pixel + tint_offset)
+                 & (TINT_RAMP_COLOR_COUNT - 1)) + color_base)
+
+tint_offset rotates the source pixel within the ramp and color_base is
+the ramp's first palette index; only the low byte of each is used. The
+sole caller, the spell-hit overlay fd2_animate_spell_overlay_blink
+@ 0x1CD17, draws the sprite of every targeted unit from the portrait
+sprite cache, with color_base taken from
+data_fd2_animation_spell_overlay_blink_color_base_table by spell id and
+tint_offset = 7 - (frame % 8) (0x1CDD3-0x1CDE8), so its 10 frames rotate
+the ramp by 7, 6, 5, 4, 3, 2, 1, 0, 7, 6.
+
+The stream is a sequence of command bytes. Bits 7..6 hold the operation
+and bits 5..0 the run length minus 1 (len = 1..64):
+  00 fill:         the next byte, recoloured, is written to len pixels
+  01 spaced fill:  the next byte, recoloured, is written to every other
+                   pixel: skip one, write one, len times (2 * len
+                   columns; the skipped pixels keep their value)
+  10 copy:         the next len bytes, each recoloured, are written to
+                   len pixels
+  11 skip:         len pixels are left unchanged
+Each row starts with TILE_SIZE columns; when a command brings the count
+to 0 the destination moves on by stride - TILE_SIZE to the next row,
+and TILE_SIZE rows are drawn.
+
+Both loops test at the bottom and nothing is clipped. The column count
+is the 8-bit BH, and a row ends only when a command brings it to
+exactly 0 (OR BH,BH / JNZ after every command, 0x4DC73, 0x4DC8D,
+0x4DCA8, 0x4DCB7): a command that runs past the end of the row wraps
+the count and the row goes on reading commands. The row count is the
+8-bit BL set once to TILE_SIZE (0x4DC54, DEC BL / JNZ at 0x4DCBD). All
+1680 sprites of FDICON.B24, the file the portrait sprite cache is read
+from, end every row exactly at TILE_SIZE columns.
+
+Hand-written assembly in the original (no __CHK stack probe): LODSB
+reads the stream, EBP is overwritten with the row advance (0x4DC50)
+after the arguments are read, BL and BH are the row and column counts,
+DH holds the ramp mask, the command bits are shifted into the carry
+flag and tested with JC, and the runs are written with REP STOSB, STOSB
+and LOOP. WPP386 9.5a cannot produce that body from portable C, and the
+instruction count is part of the drawing time of every overlay frame.
+So the default build keeps the whole body as #pragma aux inline
+assembly that executes the original's instructions one for one, with no
+stack probe; the portable C version, compiled only with FD2_PORTABLE_C,
+is the readable form of the same body. The body saves and restores EBX,
+ESI, EDI and EBP and changes EAX, ECX and EDX; the declaration in gfx.h
+is #pragma aux ... modify [eax ebx ecx edx], as for every hand-written
+function called from C. Nothing sets EAX after the loops (AL holds the
+last pixel, AH the tint offset), so there is no return value.
+
+Args (cdecl):
+  rle_stream  -- linear address of the first command byte
+  dst_buf     -- linear address of the sprite's top-left pixel
+  stride      -- bytes from one destination row to the next
+                 (WORK_AREA_PITCH from the caller)
+  color_base  -- first palette index of the ramp (low byte used)
+  tint_offset -- rotation added to each source pixel before the ramp
+                 mask (low byte used)
 
 === 0004dcc6 [PLATE]
 24x24 RLE sprite blit with 256-byte palette remap LUT. Decodes the standard FD2 RLE byte stream and writes 24 lines x 24 cols into dst_buf with each pixel mapped through palette_remap[src_byte] before writing.
