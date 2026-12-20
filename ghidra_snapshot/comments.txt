@@ -25276,21 +25276,63 @@ Args (cdecl):
                  mask (low byte used)
 
 === 0004dcc6 [PLATE]
-24x24 RLE sprite blit with 256-byte palette remap LUT. Decodes the standard FD2 RLE byte stream and writes 24 lines x 24 cols into dst_buf with each pixel mapped through palette_remap[src_byte] before writing.
-Parameters (stack __cdecl):
-  param_1 (rle_stream): byte * source RLE-encoded sprite (24x24 nominal).
-  param_2 (dst_buf): byte * destination linear address.
-  param_3 (stride): row stride in bytes (typically 0x140 = 320 for VGA).
-  param_4 (palette_remap): byte * 256-entry palette translation table.
-RLE command byte format (bVar3):
-  high bit 0 + bit 0x40 set:    literal-with-stride command — write ((bVar3 & 0x3F) + 1) remapped pixels, advancing dst by +2 each (stride-2 interleave: INC EDI then STOSB writes at the odd offset). Source byte read once, remapped, repeated.
-  high bit 0 + bit 0x40 clear:  run command — write ((bVar3 & 0x3F) + 1) remapped pixels from a single source byte (1-byte-per-dst-byte stride).
-  high bit 1 + bit 0x40 clear:  literal-array command — copy ((bVar3 & 0x3F) + 1) remapped pixels, one source byte per dst byte.
-  high bit 1 + bit 0x40 set:    in-place skip-remap command — for ((bVar3 & 0x3F) + 1) bytes at dst, write `palette_remap[existing_dst_byte]` (transforms BACKGROUND pixels in-place through the LUT — NOT a transparent skip).
-Row tracking: x_remain starts at 0x18 (24 cols) and decreases by delta_x per command (2*count for the stride-2 command, count otherwise); when x_remain == 0, move to next row (dst += stride - 0x18) and continue until 24 rows blitted.
-Stack frame: managed locals (no __CHK).
-Distinct from fd2_tile_blit_24x24_with_tint_offset @ 0x4DC34: that one uses additive `(src + offset) & 7 + base` and TRULY skips on the 0x80+0x40 branch; this one uses an LUT and REMAPS existing dst pixels on the 0x80+0x40 branch — both encode the same RLE syntax but with different transform semantics.
-Used by fd2_composite_battle_tile_map for non-transparent tile rendering (the high-volume tile path).
+fd2_tile_blit_24x24_remap @ 0x4DCC6 (1 caller)
+
+Draws a 24x24 RLE tile with every painted pixel translated through a
+256-byte palette remap table (out = palette_remap[pixel]). The only
+caller, fd2_composite_battle_tile_map, uses it for the map cells whose
+byte +3 is not BATTLE_TILE_NOT_IN_RANGE, i.e. the cells of a displayed
+movement range; the table is the palette remap table it picks from
+data_fd2_tile_anim_table_base for the current animation phase. Cells
+outside the range go through fd2_tile_blit_24x24_passthrough, so an
+idle battle screen never calls this function.
+
+rle_stream points at the command bytes of one tile (an entry of the
+FDSHAP.DAT tile sheet, see tile_sheet_header). A command byte holds the
+operation in bits 7..6 and the run length minus 1 in bits 5..0
+(len = 1..64):
+  00 fill:           the next byte, remapped, is written to len pixels
+  01 spaced fill:    the next byte, remapped, is written to every other
+                     pixel: skip one, write one, len times (2 * len
+                     columns; the skipped pixels keep their value)
+  10 copy:           the next len bytes, each remapped, are written to
+                     len pixels
+  11 in-place remap: the len pixels already in dst_buf are each
+                     replaced by palette_remap[pixel]; no stream bytes
+                     are read
+Every row is TILE_SIZE columns and there are TILE_SIZE rows; at the end
+of a row the destination moves on by stride - TILE_SIZE.
+
+Both loops test at the bottom and nothing is clipped. The column count
+is the 8-bit BH, and a row ends only when a command brings it to
+exactly 0 (OR BH,BH / JNZ after every command, 0x4DCFC, 0x4DD14,
+0x4DD2D, 0x4DD43): a command that runs past the end of the row wraps
+it and the row goes on reading commands until the count wraps back to
+0. The row count is the 8-bit BL, set once to TILE_SIZE (0x4DCDF). The
+FDSHAP.DAT tiles all end every row exactly at TILE_SIZE columns.
+
+Hand-written assembly in the original (no __CHK stack probe): LODSB
+reads the stream, EBP is loaded with the remap table (0x4DCD5) after
+the arguments are read, BL and BH are the row and column counters, the
+command bits are shifted into the carry flag and tested with JC, and
+the runs are written with REP STOSB, STOSB and LOOP. WPP386 9.5a cannot
+produce that body from portable C, and the instruction count is part
+of the drawing time of every battle frame that shows a movement range.
+So the default build keeps the whole body as #pragma aux inline
+assembly that executes the original's instructions one for one, with
+no stack probe; the portable C version, compiled only with
+FD2_PORTABLE_C, is the readable form of the same body. The body saves
+and restores EBX, ESI, EDI and EBP and changes EAX, ECX and EDX; the
+declaration in gfx.h is #pragma aux ... modify [eax ebx ecx edx], as
+for every hand-written function called from C. Nothing sets EAX after
+the loops (it holds the last pixel), so there is no return value.
+
+Args (cdecl):
+  rle_stream    -- linear address of the tile's command bytes
+  dst_buf       -- linear address of the tile's top left pixel
+  stride        -- bytes from one destination row to the next
+  palette_remap -- linear address of the 256-byte remap table, indexed
+                   by the pixel
 
 === 0004dd52 [PLATE]
 fd2_tile_blit_24x24_with_remap_table @ 0x4DD52 (1 caller)
