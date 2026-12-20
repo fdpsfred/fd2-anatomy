@@ -1176,57 +1176,105 @@ void fd2_save_block_loop(uint32 src, uint32 dst, uint32 stride)
 /* ----------------------------------------------------------------
  * fd2_blit_sprite_raw_with_header @ 0x4E9BB (1 caller)
  *
- * Generic raw-sprite blit (uncompressed, no transparency): copies every
- * pixel including zero. The sprite header carries width/height as the
- * first two 16-bit words, immediately followed by width*height raw pixel
- * bytes in row-major order:
+ * Copies the image_header at sprite_hdr and the width * height raw pixel
+ * bytes that follow it, row by row, to dst: every pixel is copied,
+ * value 0 included (no transparency). The source pixels are packed (row
+ * length = width) and read straight through; the destination restarts
+ * each row at its row start (PUSH EDI / POP EDI) and then advances by
+ * stride. The only caller is fd2_blit_sheet_sprite_at_offset, which
+ * looks the sprite up in a sprite sheet (dialog frame tiles, menu and
+ * status panel icons, the gold sprite).
  *
- *   width      = *(uint16 *)sprite_hdr
- *   height     = *(uint16 *)(sprite_hdr + 2)
- *   src_pixels = sprite_hdr + 4            // skip the 4-byte header
- *   for row in 0..height-1:
- *       copy width bytes  src_pixels -> dst   (contiguous, REP MOVSB)
- *       src_pixels += width
- *       dst        += stride               // next dst row
+ * Both loops test at the bottom. Each row is one REP MOVSB with ECX
+ * zeroed at 0x4E9D2 and CX loaded from the width at 0x4E9D5, so a width
+ * of 0 copies nothing; the row counter is the 16-bit DEC DX at 0x4E9DD,
+ * so a height of 0 runs 65536 rows (each copying width bytes). The copy
+ * is byte by byte from the first byte forward, so when the source and
+ * destination rows overlap, bytes already written are read again; the
+ * game never passes overlapping areas (the sprite sheets are separate
+ * buffers from the surfaces drawn on). Nothing is checked.
  *
- * The source pointer runs continuously across all rows (the pixels are
- * stored contiguously); the destination resets to the row base each row
- * and steps by stride. The row loop is a post-test do/while, so a height
- * of 0 still paints one row (matching the binary's DEC DX; JNZ tail).
+ * Hand-written assembly in the original (no __CHK stack probe): PUSH EBP
+ * / MOV EBP,ESP and PUSHAD around the whole body, LODSW for the two
+ * header words, the width kept in BP after the arguments are read, and
+ * one REP MOVSB per row. WPP386 9.5a cannot produce that body from
+ * portable C, and the instruction count and string repetitions are part
+ * of the drawing time of every dialog frame and panel. So the default
+ * build keeps the whole body as #pragma aux inline assembly that
+ * executes the original's instructions one for one, with no stack
+ * probe; the portable C version, compiled only with FD2_PORTABLE_C, is
+ * the readable form of the same body (the forward byte loop stands for
+ * REP MOVSB and gives the same result for overlapping areas). EBP is
+ * saved by the PUSH EBP before PUSHAD and restored by the final POP EBP,
+ * and POPAD restores every other register, EAX included, so there is no
+ * return value; the declaration in gfx.h is #pragma aux ... modify [eax
+ * ebx ecx edx], as for every hand-written function called from C. The
+ * direction flag is not set: the copy runs forward because the caller
+ * keeps it clear.
  *
- * Smallest variant of the blit family: used for fixed-size opaque sprites
- * where every pixel is meaningful (no transparency, no RLE). Reached via
- * fd2_blit_sheet_sprite_at_offset, which resolves a sprite-atlas entry
- * and paints it opaquely.
- *
- * The binary leaves EAX untouched (PUSHAD/POPAD wrap the whole body), so
- * the "return in_EAX" of the decompiler is a pass-through signature
- * artifact; the sole caller discards the result, so this is a void
- * function. Hand-written asm leaf: no __CHK probe, no CALLs.
- *
- * Args (cdecl, 3x uint32 on stack; void return):
- *   dst        -- destination base linear address (row base)
- *   sprite_hdr -- sprite header pointer (width word 0, height word 2,
- *                 then width*height raw pixel bytes)
- *   stride     -- bytes to advance dst per row
+ * Args (cdecl):
+ *   dst        -- linear address of the top-left destination pixel
+ *   sprite_hdr -- linear address of the image_header; the raw pixels
+ *                 follow it
+ *   stride     -- bytes from one destination row to the next
  * ---------------------------------------------------------------- */
+#ifdef FD2_PORTABLE_C
 void fd2_blit_sprite_raw_with_header(uint32 dst, uint32 sprite_hdr,
                                      uint32 stride)
 {
-    uint32 src_pixels;
-    uint32 width;
+    const uint8 *src_pixel;
+    uint8 *dst_pixel;
+    uint16 width;
     uint16 row_remain;
+    uint32 col_remain;
 
     width = ((image_header *)sprite_hdr)->width;
-    src_pixels = sprite_hdr + sizeof(image_header);
     row_remain = ((image_header *)sprite_hdr)->height;
+    src_pixel = (const uint8 *)(sprite_hdr + sizeof(image_header));
     do {
-        memmove((void *)dst, (void *)src_pixels, width);
-        src_pixels += width;
+        dst_pixel = (uint8 *)dst;
+        for (col_remain = width; col_remain != 0; col_remain--) {
+            *dst_pixel = *src_pixel;
+            src_pixel++;
+            dst_pixel++;
+        }
         dst += stride;
         row_remain--;
     } while (row_remain != 0);
 }
+#else
+extern void fd2_blit_sprite_raw_with_header_body(void);
+#pragma aux fd2_blit_sprite_raw_with_header_body = \
+    "push ebp" \
+    "mov ebp,esp" \
+    "pushad" \
+    "mov edi,[ebp+8]" \
+    "mov esi,[ebp+0ch]" \
+    "mov ebx,[ebp+10h]" \
+    "lodsw" \
+    "mov bp,ax" \
+    "lodsw" \
+    "mov dx,ax" \
+    "xor ecx,ecx" \
+    "R1: push edi" \
+    "mov cx,bp" \
+    "rep movsb" \
+    "pop edi" \
+    "add edi,ebx" \
+    "dec dx" \
+    "jnz R1" \
+    "popad" \
+    "pop ebp" \
+    modify [];
+
+#pragma off (check_stack)
+void fd2_blit_sprite_raw_with_header(uint32 dst, uint32 sprite_hdr,
+                                     uint32 stride)
+{
+    fd2_blit_sprite_raw_with_header_body();
+}
+#pragma on (check_stack)
+#endif
 
 /* ----------------------------------------------------------------
  * fd2_blit_sprite_with_stride_loop @ 0x4E9FF (1 caller)

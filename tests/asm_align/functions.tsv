@@ -17,6 +17,7 @@ fd2_apply_palette_remap_run	asm	src/gfx/palette.c 的預設編譯（#ifndef FD2_
 fd2_battle_reset_tile_transient_state	asm	src/save/save.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_battle_reset_tile_transient_state_body
 fd2_blit_glyph_1bpp_with_outline	asm	src/gfx/blitspr.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_blit_glyph_1bpp_with_outline_store_args、_fill_background、_draw_glyph 三段
 fd2_blit_palette_remap_with_sprite_mask	asm	src/gfx/blitspr.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_blit_palette_remap_with_sprite_mask_body
+fd2_blit_sprite_raw_with_header	asm	src/gfx/blitspr.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_blit_sprite_raw_with_header_body
 fd2_blit_sprite_with_decoded_pixels	asm	src/gfx/blitspr.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_blit_sprite_with_decoded_pixels_body
 fd2_blit_sprite_with_stride_loop	asm	src/gfx/blitspr.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_blit_sprite_with_stride_loop_body
 fd2_blit_sprite_with_stride_setup	asm	src/gfx/blitspr.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_blit_sprite_with_stride_setup_body
