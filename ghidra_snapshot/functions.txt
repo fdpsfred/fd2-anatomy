@@ -4189,7 +4189,7 @@
     var DL:1 | /uchar | x_in_dl
     var EDI:4 | /uchar * | path_out
     var ESI:4 | /fd2/util/pathfind_step_frame * | frame
-0004e445 | 0x48 | __cdecl | ANALYSIS | 0x0 | - | - | void __cdecl fd2_blit_palette_remap_with_sprite_mask(byte * dst_buf, ushort * sprite_mask, int stride, int remap_table)
+0004e445 | 0x48 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_palette_remap_with_sprite_mask(uchar * dst, ushort * sprite_mask, uint stride, uint remap_table)
     var DX:2 | /ushort | row_remain
     var EAX:4 | /uint | width
     var ECX:4 | /uint | col_remain

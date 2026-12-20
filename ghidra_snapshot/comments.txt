@@ -26116,24 +26116,55 @@ Args (portable C version):
   x, y -- the tile the search just entered
 
 === 0004e445 [PLATE]
-In-place palette-remap blit gated by a 1-byte-per-pixel sprite mask. Walks the mask row-by-row; for each non-zero mask byte, replaces the underlying dst pixel with remap_table[dst_pixel].
-Parameters (stack __cdecl):
-  param_1 (dst_buf): byte * destination linear address.
-  param_2 (sprite_mask): ushort * source; header = (ushort width, ushort height) followed by mask bytes (1 byte per pixel, width*height bytes total).
-  param_3 (stride): row stride of destination buffer in bytes.
-  param_4 (remap_table): byte * 256-entry palette translation table.
-void return.
-Body:
-  width = sprite_mask[0]                              -- read width header
-  height = sprite_mask[1]                              -- read height header
-  mask_ptr = sprite_mask + 4                           -- skip 4-byte header (2 ushorts)
-  for row in 0..height-1:
-    for col in 0..width-1:
-      if (mask[col] != 0): dst[col] = remap_table[dst[col]]    -- in-place dst pixel transform
-    dst_buf += stride - width                          -- next row
-Stack frame: minimal.
-Used for cursor highlights, selection overlays, status-indicator outlines — anywhere a 1-byte mask defines which pixels of the underlying frame should be recolored.
-Side effect: writes width into global sprite_mask_remap_state (0x6017B) for cross-call reuse.
+fd2_blit_palette_remap_with_sprite_mask @ 0x4E445 (1 caller)
+
+Recolors a rectangle of the destination in place through a 256-byte
+palette translation table, only where a mask says so: every
+destination pixel whose mask byte is non-zero is replaced by
+remap_table[pixel]; pixels under a zero mask byte are left as they
+are. sprite_mask points at an image_header (width = pixels per row,
+height = rows) followed by width x height mask bytes, row after row;
+the mask cursor runs on from one row into the next, and the
+destination moves to the next row by stride - width bytes.
+
+The width is also stored in data_fd2_graphics_sprite_mask_blit_width
+(0x4E45B), and the column counter is reloaded from that global at the
+start of every row (0x4E46C).
+
+The only call is at 0x21D0D in
+fd2_execute_aoe_spell_with_caster_portrait_radial_scatter, which
+passes a frame of the effect sheet (data_fd2_resource_portrait_sheet_ptr)
+as the mask and one of the palette-remap tables at
+data_fd2_tile_anim_table_base. That function has no caller in the
+original (no CALL, JMP or fixup reaches its entry 0x21BD0), so the
+game never runs this one.
+
+Both loops test at the bottom. The column LOOP at 0x4E480 counts in
+32-bit ECX (ECX is zeroed at 0x4E468 and CX loaded from the width
+global at 0x4E46C), so a width of 0 runs 2^32 pixels per row; the row
+counter is the 16-bit DEC DX at 0x4E484, so a height of 0 runs 65536
+rows. The width is zero-extended before it is subtracted from stride
+(0x4E457, 0x4E461); the table index is the zero-extended pixel (EAX is
+zeroed at 0x4E46A and only AL is loaded afterwards).
+
+Hand-written assembly in the original (no __CHK stack probe): after
+PUSH EBP / MOV EBP,ESP it overwrites EBP with remap_table and uses it
+as the table base, reads the header with LODSW and the mask with
+LODSB, and counts the columns with LOOP. WPP386 9.5a cannot produce
+that body from portable C, and the instruction count is part of the
+drawing time. So the default build keeps the whole body as #pragma aux
+inline assembly that executes the original's instructions one for
+one, with no stack probe; the portable C version, compiled only with
+FD2_PORTABLE_C, is the readable form of the same body. The body saves
+and restores EBX, ESI, EDI and EBP itself and leaves EAX, ECX and EDX
+changed, inside the header's modify [eax ebx ecx edx]; nothing is
+returned.
+
+Args (cdecl):
+  dst         -- top-left destination pixel, read and rewritten
+  sprite_mask -- image_header followed by the mask bytes
+  stride      -- bytes from one destination row to the next
+  remap_table -- linear address of the 256-byte translation table
 
 === 0004e48d [PLATE]
 Class-promotion data table accessor. Returns &BYTE_ARRAY_000615FD + (class_id - 0x20) * 2 + 1 = address of the 2-byte entry for class_id in the class-promotion-data table at 0x615FE in .object3.
