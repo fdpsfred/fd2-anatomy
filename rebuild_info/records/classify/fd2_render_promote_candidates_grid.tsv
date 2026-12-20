@@ -38,8 +38,8 @@ I:000310d6:0	named_const	`SCREEN_PITCH`	000310d6,000310f0	agent	第 5 個參數�
 S:000310db:R	local_var	框架 −0x20 的 dword 區域變數：文字列基底位址	000310d6,000310db,000310df	agent	已推入 6 個參數，ESP 為入口 −0x38，+0x18 即 −0x20	
 I:000310df:1	plain_value	兩個職業名稱之間固定文字的欄位移 0xAF（175 像素）	000310db,000310df,000310e4,000310f0	agent	畫面座標：文字列基底 +0xAF 以第 3 個參數傳給 fd2_display_dialog_scene	
 I:000310e5:0	named_const	`GAME_TEXT_PROMOTE_INTO`	000310e5,000310ea,000310f0	agent	以第 2 個參數（頁編號）傳給 fd2_display_dialog_scene，文字基底是 `data_fd2_all_game_text_ptr`；src/ 註解稱它為轉職箭頭標籤，頁的內容不在此核對；文字資源的識別碼 【中性寫法】遊戲文字中的固定文字頁 0x251，畫在目前職業與轉職後職業之間；src/ 寫成字面值 0x251，沒有具名常數	
-S:000310ff:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：與候選角色清單平行的轉職目標類別編號 byte 陣列的位址	000310f8,000310fd,000310ff,00031103,00031294,0003130f	agent	ADD ESP,0x24 後 ESP 為入口 −0x20，+0x34 即入口 +0x14；加上 `data_fd2_ui_menu_scroll_offset` 與列索引後讀 byte	
-M:00031103:R	array_elem	第 5 個參數指向的轉職目標類別編號 byte 陣列，第「`data_fd2_ui_menu_scroll_offset` + 列索引」項（uint8）	000310f8-00031107	agent	零擴展後以第 1 個參數傳給 fd2_get_class_promotion_data_entry（其紀錄：轉職目標類別編號，範圍從 0x20 起）	
+S:000310ff:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：與候選角色清單平行的轉職後形態（`form_id`）byte 陣列的位址	000310f8,000310fd,000310ff,00031103,00031294,0003130f	agent	ADD ESP,0x24 後 ESP 為入口 −0x20，+0x34 即入口 +0x14；加上 `data_fd2_ui_menu_scroll_offset` 與列索引後讀 byte	
+M:00031103:R	array_elem	第 5 個參數指向的轉職後形態（`form_id`）byte 陣列，第「`data_fd2_ui_menu_scroll_offset` + 列索引」項（uint8）	000310f8-00031107	agent	零擴展後以第 1 個參數傳給 fd2_get_class_promotion_data_entry（其紀錄：轉職後的形態 `form_id`，範圍從 0x20 起）	
 I:0003110f:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字輸出時執行肖像眨眼動畫的旗標），值 0（假）	0003110f,00031137,0003113c	agent	9 次 PUSH 中最先推入；轉職後職業名稱不做肖像眨眼	
 I:00031111:0	plain_value	fd2_display_dialog_scene 第 8 個參數（每行文字高度），值 0	00031111,00031137	agent	單行文字，行高寫 0	
 I:00031113:0	named_const	`DIALOG_TEXT_BG_NONE`	00031113,00031137	agent	同 0x31060 【中性寫法】fd2_display_dialog_scene 第 7 個參數（字形背景色盤索引）：0，不填背景的哨兵；src/ 寫成字面值 0，沒有具名常數	
