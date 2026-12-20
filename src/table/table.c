@@ -212,13 +212,56 @@ uint8 *fd2_get_cutscene_event_script(int event_id)
 }
 
 /* ----------------------------------------------------------------
- * fd2_get_orphan_packed3_table_entry @ 0x4DB84  (0 callers -- orphan)
+ * fd2_get_orphan_packed3_table_entry @ 0x4DB84  (no callers)
  *
- * Returns pointer to idx-th 3-byte entry of the table at 0x60181.
- * Assembly: EAX = idx * 3 + 0x60181
- * Orphan accessor in .object3; reachable only via indirect call.
+ * Returns the address of the idx-th 3-byte record of
+ * data_fd2_orphan_packed3_table (100 records of three 6-bit values). The
+ * original has no caller: no CALL, jump or fixup refers to the entry
+ * 0x4DB84, and no table holds its address.
+ *
+ * No range check: 0x4DB90 MUL EDX keeps only the low 32 bits of idx * 3
+ * in EAX, and 0x4DB98 ADD EAX,EDX adds the table address, so any 32-bit
+ * idx gives table + 3 * idx with the address wrapping modulo 2^32.
+ *
+ * Hand-written assembly in the original (no __CHK stack probe): the frame
+ * is set up with MOV EBP,ESP encoded 8B EC, and the multiplier 3 is loaded
+ * as XOR EAX,EAX followed by the 16-bit MOV AX,3 (0x4DB8A-0x4DB8C) before
+ * the MUL. The default build keeps the whole body as #pragma aux inline
+ * assembly that executes the original's instructions one for one; the
+ * portable C version, compiled only with FD2_PORTABLE_C, is the readable
+ * form of the same body. The original changes EAX and EDX (the high half
+ * of the product, 0x4DB90; then the table address, 0x4DB92) without
+ * saving them; both are in the default set a caller may lose, so with no
+ * C caller to show otherwise the declaration in table.h has no
+ * #pragma aux modify line.
+ *
+ * Args:    idx  record index (read as a full 32-bit stack argument)
+ * Returns: data_fd2_orphan_packed3_table + 3 * idx
  * ---------------------------------------------------------------- */
+#ifdef FD2_PORTABLE_C
 uint8 *fd2_get_orphan_packed3_table_entry(int idx)
 {
     return (uint8 *)(data_fd2_orphan_packed3_table + idx * 3);
 }
+#else
+extern uint8 *fd2_get_orphan_packed3_table_entry_body(void);
+#pragma aux fd2_get_orphan_packed3_table_entry_body = \
+    "push ebp" \
+    "mov ebp,esp" \
+    "mov edx,[ebp+8]" \
+    "xor eax,eax" \
+    "mov ax,3" \
+    "mul edx" \
+    "lea edx,dword ptr data_fd2_orphan_packed3_table" \
+    "add eax,edx" \
+    "pop ebp" \
+    value [eax] \
+    modify [eax edx];
+
+#pragma off (check_stack)
+uint8 *fd2_get_orphan_packed3_table_entry(int idx)
+{
+    return fd2_get_orphan_packed3_table_entry_body();
+}
+#pragma on (check_stack)
+#endif

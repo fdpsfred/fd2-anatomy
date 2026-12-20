@@ -2,8 +2,9 @@
  * orphan.c -- orphaned read-only data tables (.object3)
  *
  * Tables in the .object3 region whose only consumers are orphan accessor
- * functions (0 static callers, reachable only via indirect/function-pointer
- * dispatch from chapter-script code). Bytes preserved verbatim from FD2.LE.
+ * functions that the original never calls (no CALL, jump, fixup or
+ * function-pointer table refers to them). Bytes preserved verbatim from
+ * FD2.LE.
  */
 
 #include "fd2.h"
