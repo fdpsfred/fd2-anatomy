@@ -3,7 +3,7 @@
 判斷者：agent
 
 ## 參數
-- 第 1 個堆疊參數（入口 ESP +4，cdecl 堆疊呼叫，唯一呼叫者 0x315E7 PUSH EDI 後以 `ADD ESP,4` 清除）：要完成轉職的角色的 `runtime_char` 陣列索引，乘 0x50 加上 `data_fd2_battle_runtime_char_array_ptr` 得角色紀錄 ESI，最後原樣傳給 fd2_recalculate_combat_stats；呼叫前呼叫者已把轉職目標類別編號寫進 +0x07、轉職後職業寫進 +0x20。依據：0003160f, 00031613-00031623, 00031761, 00031765, 00031571-0003157a, 000315e7, 000315ed
+- 第 1 個堆疊參數（入口 ESP +4，cdecl 堆疊呼叫，唯一呼叫者 0x315E7 PUSH EDI 後以 `ADD ESP,4` 清除）：要完成轉職的角色的 `runtime_char` 陣列索引，乘 0x50 加上 `data_fd2_battle_runtime_char_array_ptr` 得角色紀錄 ESI，最後原樣傳給 fd2_recalculate_combat_stats；呼叫前呼叫者已把轉職後的形態（選中候選的目標，0x31576-0x3157A）寫進 +0x07 `form_id`、轉職後職業寫進 +0x20。依據：0003160f, 00031613-00031623, 00031761, 00031765, 00031571-0003157a, 000315e7, 000315ed
 - 沒有回傳值的用途：最後 POP 三個暫存器後 RET，EAX 是 fd2_clear_keyboard_buffer 留下的值，呼叫者 0x315ED 之後不讀 EAX。依據：0003178a, 0003178f-00031792, 000315ed, 000315f0
 
 ## 手寫組語函式
