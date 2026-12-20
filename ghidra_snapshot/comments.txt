@@ -26290,35 +26290,39 @@ Args:    idx  spell learning entry index (read as a full 32-bit stack
 Returns: &data_fd2_battle_spell_learning_table[idx]
 
 === 0004e4b9 [PLATE]
-Chapter-intro metadata table accessor. Returns &data_fd2_chapter_intro_metadata_table[chapter_id-1] = 0x6238D + (chapter_id-1)*0x1F = entry for 1-based chapter index.
-Parameters (stack __cdecl): param_1 = chapter_id (1..30 supported by formula; only chapters 1..26 have actual entries in the 806-byte table).  Returns chapter_intro_metadata_entry *.
-Table layout: 31-byte (0x1F) stride per chapter, 26 entries spanning 0x6238D..0x626B2 (the next byte 0x626B3 begins data_fd2_battle_spell_learning_table). For chapter_id > 26 the formula returns a pointer inside spell_learning_table; per-chapter dispatch arranges that only chapters whose category supports an intro menu actually call the accessor.
-Entry layout (chapter_intro_metadata_entry struct):
-  +0   bCategory          chapter category (0 = story → intro panel + shop, non-zero = battle / direct transition)
-  +1   bHotkey_state      chapter_transition_state value that arms the special-hotkey commit (= 5 after match)
-  +2   bHotkey_scancode   keyboard scancode for the chapter-specific commit hotkey
-  +3   bWeapons[12]       weapons-shop item ids (0xFF = empty slot)
-  +15  bItems[8]          items-shop item ids
-  +23  bMystery[8]        mystery-shop item ids
-The three shop arrays are surfaced through chapter_transition_resume_metadata @ 0x54137 + state-offset reads in fd2_load_chapter_party_roster (state 1 → +3 cap 12; state 3 → +0xF cap 8; other → +0x17 cap 8).
-Body (10 inst):
-  PUSH EBP; MOV EBP, ESP
-  EAX = [EBP+8]                -- chapter_id (1-based)
-  EAX -= 1                     -- 0-based index
-  EDX = 0x1F                   -- stride
-  EAX = EAX * EDX
-  EDX = 0x6238D                -- table base
-  EAX += EDX
-  POP EBP; RET
-Stack frame: standard EBP-based.
-Callers (7):
-  - fd2_chapter_transition_menu @ 0x2CAD7
-  - fd2_chapter_transition_with_intro @ 0x2D093
-  - fd2_load_state_from_selected_slot @ 0x301F4 (saved-game continue path)
-  - fd2_render_chapter_intro_overlay @ 0x2CF71
-  - fd2_run_chapter_intro_menu_main @ 0x2E341 (typeA intro)
-  - fd2_run_chapter_intro_menu_typeB @ 0x2FC85
-  - fd2_run_chapter_intro_menu_typeC @ 0x3072F
+fd2_get_chapter_intro_metadata_entry @ 0x4E4B9  (7 callers)
+
+Returns the address of the chapter_intro_metadata_entry (town screen
+variant, hidden-shop hotkey and the three shop item lists) for a
+chapter id. chapter_id takes enum chapter_id values, which count from
+0 (CH01 = 0); the table has no entry for CH01, so entry 0 belongs to
+CH02 and the entry is data_fd2_chapter_intro_metadata_table
+[chapter_id - CH02]. All seven callers push
+data_fd2_chapter_current_chapter_id, which is at least CH02 by then:
+a new game sets it to CH01 (0x25ED6) and the end-of-chapter handling
+adds 1 to it (for example 0x231F2) before the chapter transition runs.
+
+No range check: 0x4E4BF DEC EAX and 0x4E4C5 MUL EDX keep only the low
+32 bits of (chapter_id - 1) * 0x1F in EAX, and 0x4E4CD ADD EAX,EDX
+adds the table address, so any 32-bit chapter_id (CH01 included)
+gives table + 0x1F * (chapter_id - 1) with the address wrapping
+modulo 2^32.
+
+Hand-written assembly in the original (no __CHK stack probe): the frame
+is set up with MOV EBP,ESP encoded 8B EC and the table address is added
+with ADD EAX,EDX encoded 03 C2 (0x4E4BA, 0x4E4CD), register-to-register
+encodings the original compiler does not produce. The default build
+keeps the whole body as #pragma aux inline assembly that executes the
+original's instructions one for one; the portable C version, compiled
+only with FD2_PORTABLE_C, is the readable form of the same body. The
+original changes EAX and EDX (the high half of the product, 0x4E4C5;
+then the table address, 0x4E4C7) without saving them; every caller is
+C, so the declaration in table.h is
+#pragma aux ... modify [eax ebx ecx edx].
+
+Args:    chapter_id  chapter id (enum chapter_id values; read as a full
+                     32-bit stack argument)
+Returns: data_fd2_chapter_intro_metadata_table + 0x1F * (chapter_id - 1)
 
 === 0004e4d1 [PLATE]
 fd2_get_char_growth_entry @ 0x4E4D1  (4 callers)
