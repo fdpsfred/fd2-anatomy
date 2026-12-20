@@ -821,84 +821,145 @@ void fd2_rle_blit_sprite(uint32 rle_stream, int32 dst_x, int32 dst_y,
 /* ----------------------------------------------------------------
  * fd2_blit_battle_view_mosaic @ 0x4E809 (2 callers)
  *
- * Vertical-scroll block copy with a double (column + row) wrap. Copies
- * a 0xC0-row x 0x138-col window from src_buf into dst_buf, both starting
- * at the inset origin +0x504 (= 4 rows * 0x140 stride + 4 cols).
- * wrap_param's low byte doubles as the column-wrap modulus and the
- * row-wrap counter, producing a circular-in-both-dimensions sliding
- * window read:
+ * Draws the battle view of a SCREEN_PITCH-wide source image into a
+ * SCREEN_PITCH-wide destination as a mosaic of block_size x block_size
+ * squares. Both start at BATTLE_VIEW_SCREEN_OFFSET (0x504, row 4 column
+ * 4); the function writes BATTLE_VIEW_HEIGHT (0xC0) rows of
+ * BATTLE_VIEW_WIDTH (0x138) pixels and nothing outside them. Every source
+ * pixel is repeated block_size times across and its row block_size times
+ * down: the source column moves on by block_size after every block_size
+ * written pixels (0x4E83E-0x4E844), and the source row start moves on by
+ * block_size rows after every block_size written rows (0x4E84C-0x4E852).
+ * So each square shows the pixel at its top left corner, block_size 1 is
+ * an exact copy of the view, and the source is only read. There is no
+ * modulo and no return to an earlier source position.
  *
- *   src_row  = src_buf + 0x504
- *   dst_iter = dst_buf + 0x504
- *   for row in 0..0xC0 (192 rows):
- *       src_iter = src_row
- *       reset col-wrap counter to (byte)wrap_param
- *       for col in 0..0x138 (312 cols):
- *           *dst_iter++ = *src_iter
- *           if (--col_wrap_iter == 0):
- *               src_iter += wrap_param          // column wrap point
- *               col_wrap_iter = (byte)wrap_param
- *       dst_iter += 8                            // one-past-last -> +9 from
- *                                                // last byte = full 0x140 stride
- *       if (--wrap_remain == 0):
- *           wrap_remain = (byte)wrap_param
- *           src_row += (uint16)(0x140 * (uint16)wrap_param)  // row wrap point
+ * The callers are fd2_animate_phase_banner_slide_in (0x1F26C, block_size
+ * 1..16) and fd2_animate_phase_banner_slide_out (0x1F34E, block_size
+ * 17..1). Both pass a heap frame as dst_buf and the work area, which then
+ * holds a copy of the screen, as src_buf.
  *
- * Widths mirror the binary's register usage: the row-wrap advance is a
- * 16-bit MUL kept to BP (low 16), the column wrap adds the full 32-bit
- * wrap_param, and the three counters (row/row-wrap/col-wrap) are byte
- * registers. The +8 inter-row step applies to dst_iter while it already
- * points one past the last written byte, so consecutive rows are exactly
- * 0x140 apart (312 written + 8 = 320).
+ * Counts and widths: the column counter (0x4E835 MOV CX,0x138 with ECX
+ * cleared at 0x4E82E, LOOP at 0x4E846) and the row counter (0x4E830
+ * MOV AH,0xC0, DEC AH at 0x4E854) are fixed. The two block counters are
+ * the byte registers DL and DH, reloaded from BL; a block_size whose low
+ * byte is 0 therefore repeats each source pixel and row 256 times. The
+ * column step adds all 32 bits of block_size to the source (0x4E844);
+ * the row step is the low 16 bits of SCREEN_PITCH * (uint16)block_size
+ * (0x4E824 MOV AX,0x140, 0x4E828 MUL BX, 0x4E82B MOV BP,AX after EBP is
+ * cleared at 0x4E822). No source or destination range is checked. The
+ * destination ends each row one past its last written pixel and moves on
+ * by SCREEN_PITCH - BATTLE_VIEW_WIDTH (0x4E849 ADD EDI,8).
  *
- * Driven by the phase-banner slide transitions: the slide-in caller ramps
- * wrap_param 1..16, the slide-out caller ramps it 16..1, producing the
- * vertical text-slide effect for the「PLAYER TURN / ENEMY TURN」banners.
+ * Hand-written assembly in the original (no __CHK stack probe): after
+ * PUSH EBP / MOV EBP,ESP it saves everything with PUSHAD, overwrites EBP
+ * with the row step, keeps the counters in byte registers, writes with
+ * STOSB and counts the columns with LOOP. WPP386 9.5a cannot produce
+ * that body from portable C, and the instruction count is part of the
+ * drawing time. So the default build keeps the whole body as #pragma aux
+ * inline assembly that executes the original's instructions one for
+ * one, with no stack probe; the portable C version, compiled only with
+ * FD2_PORTABLE_C, is the readable form of the same body and gives the
+ * same result for every argument as long as the direction flag is clear
+ * on entry, as the calling convention requires (STOSB at 0x4E83D steps
+ * EDI by it; the C version always writes forward). POPAD and POP EBP
+ * restore every register, so the body changes none and there is no
+ * return value.
  *
- * Args (cdecl, 3x on stack; void return):
- *   wrap_param -- low byte = column wrap modulus + row wrap counter
- *   dst_buf    -- destination buffer base
- *   src_buf    -- source buffer base (circular layout in both dims)
+ * Args (cdecl):
+ *   block_size -- edge of a mosaic square in pixels (1 = plain copy)
+ *   dst_buf    -- SCREEN_PITCH-wide destination; only the battle view
+ *                 is written
+ *   src_buf    -- SCREEN_PITCH-wide source image, read only
  * ---------------------------------------------------------------- */
-void fd2_blit_battle_view_mosaic(uint32 wrap_param, void *dst_buf,
-                                       void *src_buf)
+#ifdef FD2_PORTABLE_C
+void fd2_blit_battle_view_mosaic(uint32 block_size, void *dst_buf,
+                                 const void *src_buf)
 {
-    uint8 *src_row;
-    uint8 *src_iter;
-    uint8 *dst_iter;
-    uint16 row_wrap_advance;
+    const uint8 *src_row;
+    const uint8 *src_pixel;
+    uint8 *dst_pixel;
+    uint16 block_row_advance;
     uint8 row_remain;
-    uint8 wrap_remain;
-    uint8 col_wrap_iter;
-    uint16 col_remain;
+    uint8 block_rows_left;
+    uint8 block_cols_left;
+    uint32 col_remain;
 
-    src_row = (uint8 *)src_buf + BATTLE_VIEW_SCREEN_OFFSET;
-    dst_iter = (uint8 *)dst_buf + BATTLE_VIEW_SCREEN_OFFSET;
-    row_wrap_advance = (uint16)(SCREEN_PITCH * (uint16)wrap_param);
+    src_row = (const uint8 *)src_buf + BATTLE_VIEW_SCREEN_OFFSET;
+    dst_pixel = (uint8 *)dst_buf + BATTLE_VIEW_SCREEN_OFFSET;
+    block_row_advance = (uint16)(SCREEN_PITCH * (uint16)block_size);
     row_remain = BATTLE_VIEW_HEIGHT;
-    wrap_remain = (uint8)wrap_param;
+    block_rows_left = (uint8)block_size;
     do {
         col_remain = BATTLE_VIEW_WIDTH;
-        src_iter = src_row;
-        col_wrap_iter = (uint8)wrap_param;
+        src_pixel = src_row;
+        block_cols_left = (uint8)block_size;
         do {
-            *dst_iter++ = *src_iter;
-            col_wrap_iter--;
-            if (col_wrap_iter == 0) {
-                src_iter += wrap_param;
-                col_wrap_iter = (uint8)wrap_param;
+            *dst_pixel++ = *src_pixel;
+            block_cols_left--;
+            if (block_cols_left == 0) {
+                block_cols_left = (uint8)block_size;
+                src_pixel += block_size;
             }
             col_remain--;
         } while (col_remain != 0);
-        dst_iter += SCREEN_PITCH - BATTLE_VIEW_WIDTH;
-        wrap_remain--;
-        if (wrap_remain == 0) {
-            wrap_remain = (uint8)wrap_param;
-            src_row += row_wrap_advance;
+        dst_pixel += SCREEN_PITCH - BATTLE_VIEW_WIDTH;
+        block_rows_left--;
+        if (block_rows_left == 0) {
+            block_rows_left = (uint8)block_size;
+            src_row += block_row_advance;
         }
         row_remain--;
     } while (row_remain != 0);
 }
+#else
+extern void fd2_blit_battle_view_mosaic_body(void);
+#pragma aux fd2_blit_battle_view_mosaic_body = \
+    "push ebp" \
+    "mov ebp,esp" \
+    "pushad" \
+    "mov ebx,[ebp+8]" \
+    "mov edi,[ebp+0ch]" \
+    "mov esi,[ebp+10h]" \
+    "add esi,504h" \
+    "add edi,504h" \
+    "xor ebp,ebp" \
+    "mov ax,140h" \
+    "mul bx" \
+    "mov bp,ax" \
+    "xor ecx,ecx" \
+    "mov ah,0c0h" \
+    "mov dh,bl" \
+    "M1: push esi" \
+    "mov cx,138h" \
+    "mov dl,bl" \
+    "M2: mov al,[esi]" \
+    "stosb" \
+    "dec dl" \
+    "jnz M3" \
+    "mov dl,bl" \
+    "add esi,ebx" \
+    "M3: loop M2" \
+    "pop esi" \
+    "add edi,8" \
+    "dec dh" \
+    "jnz M4" \
+    "mov dh,bl" \
+    "add esi,ebp" \
+    "M4: dec ah" \
+    "jnz M1" \
+    "popad" \
+    "pop ebp" \
+    modify [];
+
+#pragma off (check_stack)
+void fd2_blit_battle_view_mosaic(uint32 block_size, void *dst_buf,
+                                 const void *src_buf)
+{
+    fd2_blit_battle_view_mosaic_body();
+}
+#pragma on (check_stack)
+#endif
 
 /* ----------------------------------------------------------------
  * fd2_decode_dialog_pixel_byte @ 0x4E916 (3 callers)

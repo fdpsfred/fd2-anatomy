@@ -695,7 +695,7 @@ void fd2_blit_palette_remap_with_sprite_mask(uint8 *dst, uint16 *sprite_mask, ui
 #pragma aux fd2_blit_palette_remap_with_sprite_mask modify [eax ebx ecx edx];
 void fd2_blit_indexed_sprite(uint32 sheet_ptr, uint32 frame_idx, uint32 dst_buf,
                              int32 dst_stride, uint32 palette_op);
-void fd2_blit_battle_view_mosaic(uint32 wrap_param, void *dst_buf, void *src_buf);
+void fd2_blit_battle_view_mosaic(uint32 block_size, void *dst_buf, const void *src_buf);
 #pragma aux fd2_blit_battle_view_mosaic modify [eax ebx ecx edx];
 void fd2_rle_blit_sprite(uint32 rle_stream, int32 dst_x, int32 dst_y,
                          uint32 dst_buf, int32 stride, uint32 palette_op);

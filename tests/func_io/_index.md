@@ -47,6 +47,7 @@
 | `clear_keyboard_buffer.md` | BIOS 資料區的 head、tail 以 `bda` 給三組真實值（有待讀按鍵、tail 已繞回、空），各連續呼叫 2 次 | `fd2_clear_keyboard_buffer` |
 | `screen_block_restore.md` | CH02 待命快照的戰場畫面，以 `fd2_save_screen_block_to_buffer` 存下遊戲的三種區塊尺寸後還原到另一塊快照畫面上，另一個檔頭位移與列距都不同的案例，共 4 個 | `fd2_restore_screen_block_from_buffer`，以及它呼叫的 `fd2_restore_block_loop` |
 | `palette_cycle_anim.md` | CH01 待命快照，以 `bda` 與 `set` 把 tick、上一次的 tick、畫格索引寫成 7 組真實值（差 0、1、2 與 5，16 位元進位後差 2 與差 1，午夜歸零），每組一個案例，前進的案例比對 64 次 `OUT` | `fd2_update_palette_cycle_anim` |
+| `blit_battle_view_mosaic.md` | CH02 待命快照中的工作區當來源，呼叫者會傳的全部 17 個方塊邊長（1～0x11），畫進清零的緩衝區 | `fd2_blit_battle_view_mosaic` |
 
 ## 規格的寫法
 
