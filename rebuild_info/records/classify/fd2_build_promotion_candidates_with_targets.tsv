@@ -1,6 +1,6 @@
 key	class	target	basis	judge	note	range
 S:000317a4:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：候選角色索引輸出緩衝區（byte 陣列）的位址	0003179d-000317a1,000317a4,000317fd	agent	推入 4 個暫存器與 SUB ESP,8 後 ESP 為入口 −0x18，[ESP+0x1C] 即入口 +4；載入 EBP 後只在 0x317FD 當基底寫入第 count 個元素；唯一呼叫者在 0x31399 以 LEA EAX,[ESP+0x24] 傳入自己框架 −0x34 起的 32 byte 區塊	
-S:000317a8:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：候選目標形態 輸出緩衝區（byte 陣列）的位址	000317a8,00031805,00031846	agent	[ESP+0x20] 即入口 +8；載入 EDI 後在 0x31805 與 0x31846 當基底取第 count 個元素；唯一呼叫者在 0x31396 以 MOV EAX,ESP 傳入自己框架 −0x54 起的 32 byte 區塊	
+S:000317a8:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：候選目標形態輸出緩衝區（byte 陣列）的位址	000317a8,00031805,00031846	agent	[ESP+0x20] 即入口 +8；載入 EDI 後在 0x31805 與 0x31846 當基底取第 count 個元素；唯一呼叫者在 0x31396 以 MOV EAX,ESP 傳入自己框架 −0x54 起的 32 byte 區塊	
 I:000317ac:1	plain_value	候選數計數的初始值 0	000317ac	agent	迴圈前把框架 −0x14 的 byte 計數清為 0	
 S:000317ac:W	local_var	框架 −0x14（byte）：已寫入的候選數 count，同時是回傳值	000317ac,0003184a,00031853	agent	ESP 為入口 −0x18，[ESP+4] 即 −0x14；以 byte 寫入、INC byte、MOVZX 讀出，結束時零延伸到 EAX 回傳	
 I:000317b1:1	plain_value	角色索引的初始值 0	000317b1	agent	for 迴圈的起點，框架 −0x18 的 dword 清為 0	
@@ -10,29 +10,29 @@ S:000317ba:W	local_var	框架 −0x18（int32）：角色索引 char_idx	000317b
 S:000317bd:R	local_var	框架 −0x18（int32）：角色索引 char_idx	000317bd,000317c0,000317c6	agent	讀到 EAX 後與 data_fd2_shared_menu_party_member_count 以有號 JGE 比較，達上限跳到 0x31853 結束；未達則當 `runtime_char` 陣列索引	
 I:000317ce:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 2 得 idx*4	000317cc-000317d3	agent	EBX = idx，SHL 2 後 ADD EAX 得 idx*5，再 SHL 4 得 idx*0x50	
 I:000317d3:1	stride_part	`runtime_char` 元素大小 0x50 的乘法分解：SHL 4 把 idx*5 變成 idx*0x50	000317d1,000317d3,000317d6,000317dc	agent	結果加上 data_fd2_battle_runtime_char_array_ptr 讀出的陣列起點得 &runtime_char[idx]	
-M:000317de:R	struct_field	`runtime_char.form_id`	000317d6-000317de	agent	ESI = 陣列起點 + idx*0x50；MOVZX 到 EBX 後用於三個篩選比較、計算目標頭像 ID、查表與悠妮判斷 【中性寫法】`runtime_char` +0x07（byte，`form_id`）	
+M:000317de:R	struct_field	`runtime_char.form_id`	000317d6-000317de	agent	ESI = 陣列起點 + idx*0x50；MOVZX 到 EBX 後用於三個篩選比較、計算轉職後形態、查表與悠妮判斷 【中性寫法】`runtime_char` +0x07（byte，`form_id`）	
 M:000317e2:R	struct_field	`runtime_char.level`	000317e2,000317e6,000317e9	agent	MOVZX 到 EAX 後與 0x14 有號比較，小於則跳過此角色 【中性寫法】`runtime_char` +0x21（byte，`level`：等級）	
 I:000317e6:1	named_const	`PROMOTION_MIN_LEVEL`	000317e2,000317e6,000317e9	agent	遊戲規則數值：等級 < 20 由 JL 跳回 0x317BA 跳過 【中性寫法】可轉職的最低等級 20（0x14）；src/ 寫成字面值 0x14，沒有具名常數	
-I:000317eb:1	named_const	`PROMOTABLE_FORM_COUNT`	000317eb,000317ee,0003180a	agent	portrait_id ≥ 0x12 由有號 JGE 跳過；通過的 portrait_id 在 0x3180A 當 18 筆表的索引，所以此值就是該表長度 【中性寫法】基本職頭像 ID 的上限 0x12（不含）：等於 `data_fd2_ui_per_basic_portrait_class_change_key_item_id_table` 的長度 18；src/ 寫成字面值 0x12	
-I:000317f0:1	named_const	`CHAR_LANCELOT`	000317f0,000317f3	agent	遊戲 ID：portrait_id == 7 由 JZ 跳過，其餘基本職頭像都列為候選 【中性寫法】頭像 ID 7（蘭斯洛特）：排除在轉職候選之外；src/ 寫成字面值 7	
+I:000317eb:1	named_const	`PROMOTABLE_FORM_COUNT`	000317eb,000317ee,0003180a	agent	form_id ≥ 0x12 由有號 JGE 跳過；通過的 form_id 在 0x3180A 當 18 筆表的索引，所以此值就是該表長度 【中性寫法】基本形態 form_id 的上限 0x12（不含）：等於 `data_fd2_ui_per_basic_portrait_class_change_key_item_id_table` 的長度 18；src/ 寫成字面值 0x12	
+I:000317f0:1	named_const	`CHAR_LANCELOT`	000317f0,000317f3	agent	遊戲 ID：form_id == 7 由 JZ 跳過，其餘基本形態都列為候選 【中性寫法】形態 form_id 7（蘭斯洛特）：排除在轉職候選之外；src/ 寫成字面值 7	
 S:000317f5:R	local_var	框架 −0x14（byte）：候選數 count	000317f5,000317fd,00031805	agent	MOVZX 到 EAX，當兩個輸出緩衝區的元素索引	
 S:000317fa:R	local_var	框架 −0x18（int32）：角色索引 char_idx 的低 byte	000317fa,000317fd	agent	以 MOV DL,byte ptr [ESP] 只取低 byte，寫入候選角色索引緩衝區	
 M:000317fd:W	array_elem	參數 1 指向的 byte 陣列第 count 個元素：候選角色的角色索引	000317a4,000317f5,000317fa,000317fd	agent	EBP = 參數 1、EAX = count、倍率 1；呼叫者在 0x31490 以 [ESP+EAX+0x20] 依游標讀回當角色索引	
-I:00031802:1	named_const	`PROMOTED_FORM_BASE`	00031800-00031808	agent	遊戲規則數值：目標頭像 ID 預設為 portrait_id + 0x20，寫入參數 2 緩衝區第 count 個元素；呼叫者在 0x3157A 把選定值寫回 `runtime_char` +0x07 【中性寫法】基本職頭像 ID 到預設轉職後頭像 ID 的位移 0x20；src/ 寫成字面值 0x20，沒有具名常數	
+I:00031802:1	named_const	`PROMOTED_FORM_BASE`	00031800-00031808	agent	遊戲規則數值：轉職後形態預設為 form_id + 0x20，寫入參數 2 緩衝區第 count 個元素；呼叫者在 0x3157A 把選定值寫回 `runtime_char` +0x07（`form_id`） 【中性寫法】基本形態到預設轉職後形態的 form_id 位移 0x20；src/ 寫成字面值 0x20，沒有具名常數	
 D:00031805:1	compiler_idiom	LEA ESI,[EDI+EAX*1] 的 SIB 倍率 1 與位移 0：參數 2 緩衝區基底 + count	00031805	agent	只是兩個暫存器相加得 &參數2[count]，沒有原始碼數值；ESI 在 0x31808 與 0x31827 當寫入位址	
 M:00031808:W	array_elem	參數 2 指向的 byte 陣列第 count 個元素：候選的目標形態（預設 form_id + 0x20）	000317f5,00031805,00031808	agent	ESI = 參數 2 + count；之後可能在 0x31827 或 0x31846 被覆寫；呼叫者在 0x31495 讀回	
-M:0003180a:R	array_elem	`data_fd2_ui_per_basic_portrait_class_change_key_item_id_table` 第 portrait_id 個元素：該基本職的轉職道具 ID	000317de,0003180a,00031811,00031816	agent	EBX = portrait_id（已確定 < 0x12）；MOVZX 後推入成為 fd2_find_inventory_slot_with_item 的第 2 個參數（依其紀錄為要找的道具 ID）	
+M:0003180a:R	array_elem	`data_fd2_ui_per_basic_portrait_class_change_key_item_id_table` 第 form_id 個元素：該基本形態的轉職道具 ID	000317de,0003180a,00031811,00031816	agent	EBX = form_id（已確定 < 0x12）；MOVZX 後推入成為 fd2_find_inventory_slot_with_item 的第 2 個參數（依其紀錄為要找的道具 ID）	
 S:00031812:R	local_var	框架 −0x18（int32）：角色索引 char_idx	00031811,00031812,00031816	agent	PUSH EAX 後 ESP 為入口 −0x1C，[ESP+4] 即 −0x18；推入成為 fd2_find_inventory_slot_with_item 的第 1 個參數（依其紀錄為角色索引）	
 I:0003181e:1	named_const	`INVENTORY_SLOT_NOT_FOUND`	00031816,0003181b,0003181e,00031821	agent	依 callee 紀錄沒有相符格時回傳 −1；等於 −1 由 JZ 跳過覆寫，否則落到 0x31823 【中性寫法】fd2_find_inventory_slot_with_item 的「找不到」哨兵 −1	
-I:00031825:1	named_const	`PROMOTED_FORM_KEY_ITEM_BASE`	00031823-00031827	agent	遊戲規則數值：持有該職的轉職道具時目標頭像 ID 改為 portrait_id + 0x32；呼叫者在 0x3151A 以 ≥ 0x32 判斷要消耗轉職道具 【中性寫法】基本職頭像 ID 到持有轉職道具時的轉職後頭像 ID 的位移 0x32；src/ 寫成字面值 0x32，沒有具名常數	
+I:00031825:1	named_const	`PROMOTED_FORM_KEY_ITEM_BASE`	00031823-00031827	agent	遊戲規則數值：持有該形態的轉職道具時轉職後形態改為 form_id + 0x32；呼叫者在 0x3151A 以 ≥ 0x32 判斷要消耗轉職道具 【中性寫法】基本形態到持有轉職道具時的轉職後形態的 form_id 位移 0x32；src/ 寫成字面值 0x32，沒有具名常數	
 M:00031827:W	array_elem	參數 2 指向的 byte 陣列第 count 個元素：候選的目標形態（持有轉職道具時 form_id + 0x32）	00031805,00031823-00031827	agent	ESI 仍是 0x31805 算出的 &參數2[count]（中間的 CALL 依 Watcom 慣例保存 ESI）	
-I:00031829:1	named_const	`CHAR_YUNI`	00031829,0003182c	agent	遊戲 ID：EBX = portrait_id，不等於 9 由 JNZ 跳到 0x3184A 遞增 count 【中性寫法】頭像 ID 9（悠妮）：另外檢查召喚師轉職道具；src/ 寫成字面值 9	
+I:00031829:1	named_const	`CHAR_YUNI`	00031829,0003182c	agent	遊戲 ID：EBX = form_id，不等於 9 由 JNZ 跳到 0x3184A 遞增 count 【中性寫法】形態 form_id 9（悠妮）：另外檢查召喚師轉職道具；src/ 寫成字面值 9	
 I:0003182e:0	named_const	`ITEM_SPIRIT_PACT_SEAL`	0003182e,00031834	agent	遊戲 ID：推入成為 fd2_find_inventory_slot_with_item 的第 2 個參數（要找的道具 ID）；呼叫者在 0x31516 對目標 0x34 也推入 0x5A 消耗同一道具 【中性寫法】道具 ID 0x5A（精靈契印，悠妮轉職召喚師的道具）；src/ 寫成字面值 0x5a	
 S:00031830:R	local_var	框架 −0x18（int32）：角色索引 char_idx	0003182e,00031830,00031834	agent	PUSH 0x5a 後 ESP 為入口 −0x1C，[ESP+4] 即 −0x18；推入成為 fd2_find_inventory_slot_with_item 的第 1 個參數（角色索引）	
 I:0003183c:1	named_const	`INVENTORY_SLOT_NOT_FOUND`	00031834,00031839,0003183c,0003183f	agent	等於 −1 由 JZ 跳到 0x3184A，否則落到 0x31841 覆寫目標 【中性寫法】fd2_find_inventory_slot_with_item 的「找不到」哨兵 −1	
-S:00031841:R	local_var	框架 −0x14（byte）：候選數 count	00031841,00031846	agent	[ESP+4] 即 −0x14；MOVZX 到 EBX（覆寫已不再使用的 portrait_id）當參數 2 緩衝區索引	
+S:00031841:R	local_var	框架 −0x14（byte）：候選數 count	00031841,00031846	agent	[ESP+4] 即 −0x14；MOVZX 到 EBX（覆寫已不再使用的 form_id）當參數 2 緩衝區索引	
 M:00031846:W	array_elem	參數 2 指向的 byte 陣列第 count 個元素：候選的目標形態（悠妮持有道具 0x5A 時固定 0x34）	000317a8,00031841,00031846	agent	EDI = 參數 2、EBX = count、倍率 1；覆蓋前面寫入的 +0x20 或 +0x32 值	
-I:00031846:1	named_const	`CHAR_YUNI_SUMMONER`	00031846	agent	遊戲 ID：直接寫入參數 2 緩衝區；呼叫者在 0x3150F 以 == 0x34 判斷要消耗道具 0x5A 【中性寫法】頭像 ID 0x34（悠妮（召喚師））：悠妮持有道具 0x5A 時的目標頭像；src/ 寫成字面值 0x34	
+I:00031846:1	named_const	`CHAR_YUNI_SUMMONER`	00031846	agent	遊戲 ID：直接寫入參數 2 緩衝區；呼叫者在 0x3150F 以 == 0x34 判斷要消耗道具 0x5A 【中性寫法】形態 form_id 0x34（悠妮（召喚師））：悠妮持有道具 0x5A 時的轉職後形態；src/ 寫成字面值 0x34	
 S:0003184a:R	local_var	框架 −0x14（byte）：候選數 count	0003184a	agent	INC byte ptr [ESP+4] 的讀取；只有通過三個篩選條件的角色會走到這裡	
 S:0003184a:W	local_var	框架 −0x14（byte）：候選數 count	0003184a,0003184e	agent	INC byte 的寫回後 JMP 0x317BA 遞增角色索引	
 S:00031853:R	local_var	框架 −0x14（byte）：候選數 count，作為回傳值	00031853,00031858-0003185f	agent	MOVZX 到 EAX 後恢復堆疊與暫存器 RET；唯一呼叫者在 0x313A8 以 TEST EAX,EAX 判斷有無候選	
