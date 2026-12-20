@@ -407,7 +407,7 @@ int fd2_chapter_transition_menu(void)
         /* Town menu. */
         data_fd2_battle_scene_tile_gfx_ptr = malloc(WORK_AREA_SIZE);
         data_fd2_chapter_intro_active_metadata_entry_ptr =
-            (const chapter_intro_metadata_entry *)fd2_get_chapter_intro_metadata_entry(
+            fd2_get_chapter_intro_metadata_entry(
                 (int)data_fd2_chapter_current_chapter_id);
         town_variant = data_fd2_chapter_intro_active_metadata_entry_ptr->category;
         fd2_play_palette_fade_to_black();
@@ -571,9 +571,8 @@ int fd2_chapter_transition_with_intro(void)
     int result;
 
     result = 0;
-    chapter_meta = (const chapter_intro_metadata_entry *)
-        fd2_get_chapter_intro_metadata_entry(
-            (int)data_fd2_chapter_current_chapter_id);
+    chapter_meta = fd2_get_chapter_intro_metadata_entry(
+        (int)data_fd2_chapter_current_chapter_id);
     town_variant = chapter_meta->category;
     fd2_set_bgm_track_with_fade(BGM_TRACK_STOP, 0);
 
@@ -727,7 +726,7 @@ int32 data_fd2_chapter_intro_dialog_anim_frame_idx;
  * Data symbol owned by this module (.object2 @ 0x54137)
  *
  * data_fd2_chapter_intro_active_metadata_entry_ptr -- cached pointer to
- * the active chapter's intro metadata entry (the byte array returned by
+ * the active chapter's intro metadata entry (the entry returned by
  * fd2_get_chapter_intro_metadata_entry). Zero (NULL) at program start
  * (BSS); assigned at runtime when a chapter intro opens
  * (fd2_chapter_transition_menu) or a save slot is restored

@@ -166,8 +166,8 @@ void fd2_render_chapter_intro_overlay(void)
     uint32 frame;
     uint32 pose_idx;
 
-    chapter_meta = (const chapter_intro_metadata_entry *)
-        fd2_get_chapter_intro_metadata_entry(data_fd2_chapter_current_chapter_id);
+    chapter_meta = fd2_get_chapter_intro_metadata_entry(
+        data_fd2_chapter_current_chapter_id);
     town_variant = chapter_meta->category;
 
     memmove((void *)data_fd2_graphics_work_area_ptr,

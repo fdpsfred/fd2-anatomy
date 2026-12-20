@@ -454,7 +454,7 @@ const character_base *fd2_get_char_base_entry(uint32 idx);
 #pragma aux fd2_get_char_base_entry modify [eax ebx ecx edx];
 const character_growth *fd2_get_char_growth_entry(int idx);
 #pragma aux fd2_get_char_growth_entry modify [eax ebx ecx edx];
-uint8 *fd2_get_chapter_intro_metadata_entry(int chapter_id);
+const chapter_intro_metadata_entry *fd2_get_chapter_intro_metadata_entry(int /* enum chapter_id */ chapter_id);
 #pragma aux fd2_get_chapter_intro_metadata_entry modify [eax ebx ecx edx];
 uint8 *fd2_get_spell_learning_entry(int idx);
 #pragma aux fd2_get_spell_learning_entry modify [eax ebx ecx edx];

@@ -43,9 +43,13 @@ const uint8 data_fd2_chapter_per_chapter_category_table[30] = {
  *   +3  weapon_shop_items[12]     weapons-shop item ids (0xFF = empty slot/terminator)
  *   +15 item_shop_items[8]        items-shop item ids
  *   +23 mystery_shop_items[8]      mystery-shop item ids
- * The three shop arrays are surfaced byte-by-byte (0xFF terminator) by
- * fd2_load_chapter_shop_item_ids. Every consumer reads through byte/char casts;
- * the initializer below lists the bytes of each entry in field order. Entries
+ * fd2_get_chapter_intro_metadata_entry returns a typed entry pointer; its
+ * callers read category through it or cache it in
+ * data_fd2_chapter_intro_active_metadata_entry_ptr, through which
+ * fd2_chapter_transition_menu reads the hotkey fields and
+ * fd2_load_chapter_shop_item_ids reads the three shop arrays byte by byte
+ * (0xFF terminator). The initializer below lists the bytes of each entry in
+ * field order. Entries
  * for chapter ids 22..24 are all-zero. Read-only.
  * @ 0x6238D */
 const chapter_intro_metadata_entry data_fd2_chapter_intro_metadata_table[26] = {

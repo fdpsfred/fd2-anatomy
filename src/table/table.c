@@ -243,12 +243,12 @@ const character_growth *fd2_get_char_growth_entry(int idx)
  * Returns: data_fd2_chapter_intro_metadata_table + 0x1F * (chapter_id - 1)
  * ---------------------------------------------------------------- */
 #ifdef FD2_PORTABLE_C
-uint8 *fd2_get_chapter_intro_metadata_entry(int chapter_id)
+const chapter_intro_metadata_entry *fd2_get_chapter_intro_metadata_entry(int /* enum chapter_id */ chapter_id)
 {
-    return (uint8 *)&data_fd2_chapter_intro_metadata_table[chapter_id - CH02];
+    return &data_fd2_chapter_intro_metadata_table[chapter_id - CH02];
 }
 #else
-extern uint8 *fd2_get_chapter_intro_metadata_entry_body(void);
+extern const chapter_intro_metadata_entry *fd2_get_chapter_intro_metadata_entry_body(void);
 #pragma aux fd2_get_chapter_intro_metadata_entry_body = \
     "push ebp" \
     "mov ebp,esp" \
@@ -263,7 +263,7 @@ extern uint8 *fd2_get_chapter_intro_metadata_entry_body(void);
     modify [eax edx];
 
 #pragma off (check_stack)
-uint8 *fd2_get_chapter_intro_metadata_entry(int chapter_id)
+const chapter_intro_metadata_entry *fd2_get_chapter_intro_metadata_entry(int /* enum chapter_id */ chapter_id)
 {
     return fd2_get_chapter_intro_metadata_entry_body();
 }

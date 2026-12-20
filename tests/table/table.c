@@ -133,18 +133,22 @@ static void test_char_growth_entry(void)
 }
 
 
-static void test_chapter_intro_ch1(void)
+static void test_chapter_intro_ch02(void)
 {
-    uint8 *result = fd2_get_chapter_intro_metadata_entry(1);
-    const uint8 *expected = (const uint8 *)data_fd2_chapter_intro_metadata_table;
+    const chapter_intro_metadata_entry *result = fd2_get_chapter_intro_metadata_entry(CH02);
+    const chapter_intro_metadata_entry *expected =
+        (const chapter_intro_metadata_entry *)
+        ((const uint8 *)data_fd2_chapter_intro_metadata_table);
     ASSERT_EQ((long)result, (long)expected);
 }
 
 
-static void test_chapter_intro_ch5(void)
+static void test_chapter_intro_ch06(void)
 {
-    uint8 *result = fd2_get_chapter_intro_metadata_entry(5);
-    const uint8 *expected = (const uint8 *)data_fd2_chapter_intro_metadata_table + 4 * 0x1F;
+    const chapter_intro_metadata_entry *result = fd2_get_chapter_intro_metadata_entry(CH06);
+    const chapter_intro_metadata_entry *expected =
+        (const chapter_intro_metadata_entry *)
+        ((const uint8 *)data_fd2_chapter_intro_metadata_table + 4 * 0x1F);
     ASSERT_EQ((long)result, (long)expected);
 }
 
@@ -262,8 +266,8 @@ void run_table_table_tests(void)
     RUN_TEST(test_enemy_data_entry);
     RUN_TEST(test_char_base_entry);
     RUN_TEST(test_char_growth_entry);
-    RUN_TEST(test_chapter_intro_ch1);
-    RUN_TEST(test_chapter_intro_ch5);
+    RUN_TEST(test_chapter_intro_ch02);
+    RUN_TEST(test_chapter_intro_ch06);
     RUN_TEST(test_spell_learning);
     RUN_TEST(test_class_promotion);
     RUN_TEST(test_class_promotion_offset);

@@ -124,9 +124,8 @@ uint32 fd2_run_chapter_intro_menu_main(uint32 pose_bitmap)
     return_code = 0;
     scratch = FDOTHER_SHOP_MENU_ATLAS;
 
-    chapter_category = ((const chapter_intro_metadata_entry *)
-        fd2_get_chapter_intro_metadata_entry(
-            data_fd2_chapter_current_chapter_id))->category;
+    chapter_category = fd2_get_chapter_intro_metadata_entry(
+        data_fd2_chapter_current_chapter_id)->category;
 
     if (data_fd2_ui_town_menu_cursor == TOWN_MENU_ITEM_SHOP) {
         scratch = FDOTHER_SHOP_MENU_ATLAS_STATE_3;
@@ -300,8 +299,8 @@ uint32 fd2_run_chapter_intro_menu_typeB(uint32 snapshot_buf)
     int prompt_result;
     int frame;
 
-    chapter_meta = (const chapter_intro_metadata_entry *)
-        fd2_get_chapter_intro_metadata_entry(data_fd2_chapter_current_chapter_id);
+    chapter_meta = fd2_get_chapter_intro_metadata_entry(
+        data_fd2_chapter_current_chapter_id);
     town_variant = chapter_meta->category;
 
     atlas = fd2_load_dat_resource(
@@ -448,8 +447,8 @@ uint32 fd2_run_chapter_intro_menu_typeC(uint32 pose_bitmap)
     uint8 select_result;
     int frame;
 
-    chapter_meta = (const chapter_intro_metadata_entry *)
-        fd2_get_chapter_intro_metadata_entry(data_fd2_chapter_current_chapter_id);
+    chapter_meta = fd2_get_chapter_intro_metadata_entry(
+        data_fd2_chapter_current_chapter_id);
     town_variant = chapter_meta->category;
 
     atlas = fd2_load_dat_resource(
