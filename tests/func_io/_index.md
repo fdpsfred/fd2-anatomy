@@ -26,6 +26,7 @@
 | `tile_blit_24x24_solid_color.md` | FDICON.B24 的六張真實精靈（與計數規格相同），列距 0x1C8 與 0x140，畫進清零的緩衝區 | `fd2_tile_blit_24x24_solid_color` |
 | `tile_blit_24x24_dimmed_grayscale.md` | FDICON.B24 六張真實精靈，列距取兩個呼叫者傳的 0x1C8 與 0x140，畫進清零的緩衝區 | `fd2_tile_blit_24x24_dimmed_grayscale` |
 | `tile_blit_24x24_passthrough.md` | FDICON.B24 六張真實精靈與三種列距共 8 個案例，畫在 CH02 待命快照的戰場畫面上 | `fd2_tile_blit_24x24_passthrough` |
+| `read_bios_midnight_tick.md` | CH01 顯示移動範圍快照，以 `bda` 依序寫入快照的 tick、低 16 位元 0xFFFF、進位到高 16 位元、歸零前最後一個值，各呼叫一次（快照的值連呼兩次） | `fd2_read_bios_midnight_tick` |
 
 ## 規格的寫法
 
