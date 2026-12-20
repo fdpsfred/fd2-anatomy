@@ -886,7 +886,8 @@ const character_growth data_fd2_battle_character_growth_table[68] = {
  *
  * Spell-learning table. Indexed by the spell_learning_idx field of a character's
  * growth entry (character_growth_table[*].field+0xA, 0xFF = no spells), NOT by
- * portrait id. Accessor fd2_get_spell_learning_entry returns &table[idx*12].
+ * portrait id. Accessor fd2_get_spell_learning_entry returns &table[idx]
+ * (the table address plus idx * 12 bytes).
  *
  * Each 12-byte entry = 6 (level, spell_id) pairs. The level-up handler
  * (fd2_process_xp_and_level_up_for_char) walks the 6 pairs; when a pair's level

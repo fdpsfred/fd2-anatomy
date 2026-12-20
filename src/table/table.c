@@ -89,13 +89,58 @@ uint8 *fd2_get_chapter_intro_metadata_entry(int chapter_id)
 /* ----------------------------------------------------------------
  * fd2_get_spell_learning_entry @ 0x4E4A2  (1 caller)
  *
- * Returns pointer to spell_learning_table[idx].
- * Assembly: EAX = idx * 0xC + 0x626B3
+ * Returns the address of the idx-th 12-byte spell_learning_entry of
+ * data_fd2_battle_spell_learning_table (six level/spell_id byte pairs).
+ * The only caller, fd2_process_xp_and_level_up_for_char, passes the
+ * character_growth.spell_learning_idx of the unit's growth entry
+ * (0x1E4D5-0x1E4E5; it skips the call when the index is
+ * SPELL_LEARNING_IDX_NONE) and reads the returned entry as bytes, which
+ * is why the return type is uint8 *.
+ *
+ * No range check: 0x4E4AD MUL EDX keeps only the low 32 bits of idx * 12
+ * in EAX, and 0x4E4B5 ADD EAX,EDX adds the table address, so any 32-bit
+ * idx gives table + 12 * idx with the address wrapping modulo 2^32.
+ *
+ * Hand-written assembly in the original (no __CHK stack probe): the frame
+ * is set up with MOV EBP,ESP encoded 8B EC, and the entry size is loaded
+ * as MOV EDX,0xC (0x4E4A8) for an unsigned MUL instead of the IMUL the
+ * compiler emits for a multiplication by a constant. The default build
+ * keeps the whole body as #pragma aux inline assembly that executes the
+ * original's instructions one for one; the portable C version, compiled
+ * only with FD2_PORTABLE_C, is the readable form of the same body. The
+ * original changes EAX and EDX (the high half of the product, 0x4E4AD;
+ * then the table address, 0x4E4AF) without saving them.
+ *
+ * Args:    idx  spell learning entry index (read as a full 32-bit stack
+ *               argument)
+ * Returns: &data_fd2_battle_spell_learning_table[idx]
  * ---------------------------------------------------------------- */
+#ifdef FD2_PORTABLE_C
 uint8 *fd2_get_spell_learning_entry(int idx)
 {
-    return (uint8 *)data_fd2_battle_spell_learning_table + idx * 0xC;
+    return (uint8 *)&data_fd2_battle_spell_learning_table[idx];
 }
+#else
+extern uint8 *fd2_get_spell_learning_entry_body(void);
+#pragma aux fd2_get_spell_learning_entry_body = \
+    "push ebp" \
+    "mov ebp,esp" \
+    "mov eax,[ebp+8]" \
+    "mov edx,0ch" \
+    "mul edx" \
+    "lea edx,dword ptr data_fd2_battle_spell_learning_table" \
+    "add eax,edx" \
+    "pop ebp" \
+    value [eax] \
+    modify [eax edx];
+
+#pragma off (check_stack)
+uint8 *fd2_get_spell_learning_entry(int idx)
+{
+    return fd2_get_spell_learning_entry_body();
+}
+#pragma on (check_stack)
+#endif
 
 /* ----------------------------------------------------------------
  * fd2_get_class_promotion_data_entry @ 0x4E48D  (3 callers)
