@@ -62,3 +62,5 @@ fd2_tile_blit_24x24_dimmed_grayscale	asm	src/gfx/blittile.c 的預設編譯（#i
 fd2_tile_blit_24x24_with_dialog_bg_fill	asm	src/gfx/blittile.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_tile_blit_24x24_with_dialog_bg_fill_body
 fd2_tile_blit_24x24_remap	asm	src/gfx/blittile.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_tile_blit_24x24_remap_setup、_fill、_copy_in_place 三段
 fd2_get_chapter_intro_metadata_entry	asm	src/table/table.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_get_chapter_intro_metadata_entry_body
+fd2_save_block_loop	asm	src/gfx/blitspr.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_save_block_loop_body
+fd2_save_screen_block_to_buffer	asm	src/gfx/blitspr.c 的預設編譯（#ifndef FD2_PORTABLE_C 分支）：整個本體寫成 #pragma aux fd2_save_screen_block_to_buffer_body

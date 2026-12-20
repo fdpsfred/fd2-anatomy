@@ -725,6 +725,9 @@ void fd2_restore_block_loop(uint32 dst, uint32 src, uint32 stride);
    versions in gfx/blitspr.c); the only caller restores them with POPAD. */
 #pragma aux fd2_restore_block_loop modify [eax ecx edx esi edi];
 void fd2_save_block_loop(uint32 src, uint32 dst, uint32 stride);
+/* The original body changes ECX, EDX, ESI and EDI without restoring them (ADR 0001; both
+   versions in gfx/blitspr.c); the only caller restores them with POPAD. */
+#pragma aux fd2_save_block_loop modify [eax ecx edx esi edi];
 void fd2_blit_sprite_with_stride_setup(uint32 dst, uint32 sprite_hdr, uint32 stride);
 #pragma aux fd2_blit_sprite_with_stride_setup modify [eax ebx ecx edx];
 void fd2_blit_sprite_with_stride_loop(uint32 dst_buf, uint32 sprite_hdr);
