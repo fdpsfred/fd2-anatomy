@@ -48,17 +48,60 @@ const enemy_data *fd2_get_enemy_data_entry(int idx)
 /* ----------------------------------------------------------------
  * fd2_get_char_base_entry @ 0x4E4E8  (2 callers)
  *
- * Returns pointer to character_base_table[idx], the per-character starting-
- * attribute table. idx = char_id (0..0x1F; 32 entries, one per playable
- * character). The 24-byte entry holds base RA/CL/LV/HP/MP/MV, initial spell
- * bitmap + equipment/inventory item ids, and base AP/DP/DX. Callers combine
- * it with char_growth (scaled by level) to populate a runtime char slot.
- * Assembly: EAX = idx * 0x18 + 0x61DA1
+ * Returns the address of entry idx of data_fd2_battle_character_base_table,
+ * the starting attributes of a playable character: idx is the char_id
+ * (CHARACTER_BASE_COUNT entries of 24 bytes). Both callers,
+ * fd2_init_runtime_char_for_battle (0x10E2C) and
+ * fd2_init_runtime_char_from_base_growth (0x112D2), push the same value
+ * on to fd2_get_char_growth_entry and fill a runtime character record
+ * from the two entries.
+ *
+ * No range check: 0x4E4F3 MUL EDX keeps only the low 32 bits of
+ * idx * 0x18 in EAX, and 0x4E4FB ADD EAX,EDX adds the table address, so
+ * any 32-bit idx gives table + 0x18 * idx with the address wrapping
+ * modulo 2^32.
+ *
+ * Hand-written assembly in the original (no __CHK stack probe): the frame
+ * is set up with MOV EBP,ESP encoded 8B EC, and the multiplier is loaded
+ * as MOV EDX,0x18 before the unsigned MUL (0x4E4EE-0x4E4F3). The default
+ * build keeps the whole body as #pragma aux inline assembly that executes
+ * the original's instructions one for one; the portable C version,
+ * compiled only with FD2_PORTABLE_C, is the readable form of the same
+ * body. The original changes EAX and EDX (the high half of the product,
+ * 0x4E4F3; then the table address, 0x4E4F5) without saving them; the
+ * declaration in table.h (#pragma aux ... modify [eax ebx ecx edx]) tells
+ * every caller so.
+ *
+ * Args:    idx  char_id of a playable character (read as a full 32-bit
+ *               stack argument)
+ * Returns: data_fd2_battle_character_base_table + 0x18 * idx
  * ---------------------------------------------------------------- */
+#ifdef FD2_PORTABLE_C
 const character_base *fd2_get_char_base_entry(uint32 idx)
 {
     return &data_fd2_battle_character_base_table[idx];
 }
+#else
+extern const character_base *fd2_get_char_base_entry_body(void);
+#pragma aux fd2_get_char_base_entry_body = \
+    "push ebp" \
+    "mov ebp,esp" \
+    "mov eax,[ebp+8]" \
+    "mov edx,18h" \
+    "mul edx" \
+    "lea edx,dword ptr data_fd2_battle_character_base_table" \
+    "add eax,edx" \
+    "pop ebp" \
+    value [eax] \
+    modify [eax edx];
+
+#pragma off (check_stack)
+const character_base *fd2_get_char_base_entry(uint32 idx)
+{
+    return fd2_get_char_base_entry_body();
+}
+#pragma on (check_stack)
+#endif
 
 /* ----------------------------------------------------------------
  * fd2_get_char_growth_entry @ 0x4E4D1  (4 callers)
