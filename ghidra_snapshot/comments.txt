@@ -26763,37 +26763,58 @@ Args:    event_id  cutscene event id (0..105; read as a full 32-bit
 Returns: the script pointer stored in the table entry
 
 === 0004e809 [PLATE]
-Vertical-scroll block copy with double-wrap (column + row) — copies a 0xC0-row x 0x138-col block from src buffer to dst buffer at offset +0x504, using param_1 (low byte) as both column wrap modulus and row wrap counter.
-Parameters (stack __cdecl):
-  param_1 (uint): low byte = column wrap modulus + row wrap counter (size byte).
-  param_2: dst buffer base.
-  param_3: src buffer base.
-Returns: in_EAX passthrough (signature artifact).
-Body:
-  src_row = param_3 + 0x504                              -- (+4 row * 0x140 stride + 4 col), the inset block origin
-  dst_iter = param_2 + 0x504                             -- same inset
-  row_remain = 0xC0                                       -- 192 rows total
-  wrap_remain = param_1 & 0xFF                            -- initial row wrap counter
-  do (row loop, 192 iterations):
-    col_remain = 0x138                                    -- 312 cols per row
-    src_iter = src_row
-    col_wrap_iter = param_1 & 0xFF                        -- reset col wrap each row
-    do (col loop, 312 iterations):
-      *dst++ = *src
-      col_wrap_iter--
-      if (col_wrap_iter == 0):
-        src_iter += param_1                                -- advance src by `param_1` bytes (column wrap point)
-        col_wrap_iter = param_1 & 0xFF                     -- reset
-      col_remain--
-    dst_iter = (last dst) + 9                              -- non-contiguous +9 inter-row gap
-    wrap_remain--
-    if (wrap_remain == 0):
-      wrap_remain = param_1 & 0xFF
-      src_row += param_1 * 0x140                           -- advance src by `param_1` rows (row wrap point)
-    row_remain--
-  return.
-Effect: implements a 2D scrolling-buffer reader where the src has a circular layout in both dimensions; the dst gets a sliding-window copy with +9 inter-row padding. Used by phase-banner blit transitions for vertical text slide effects.
-Stack frame: managed locals.
+fd2_blit_battle_view_mosaic @ 0x4E809 (2 callers)
+
+Draws the battle view of a SCREEN_PITCH-wide source image into a
+SCREEN_PITCH-wide destination as a mosaic of block_size x block_size
+squares. Both start at BATTLE_VIEW_SCREEN_OFFSET (0x504, row 4 column
+4); the function writes BATTLE_VIEW_HEIGHT (0xC0) rows of
+BATTLE_VIEW_WIDTH (0x138) pixels and nothing outside them. Every source
+pixel is repeated block_size times across and its row block_size times
+down: the source column moves on by block_size after every block_size
+written pixels (0x4E83E-0x4E844), and the source row start moves on by
+block_size rows after every block_size written rows (0x4E84C-0x4E852).
+So each square shows the pixel at its top left corner, block_size 1 is
+an exact copy of the view, and the source is only read. There is no
+modulo and no return to an earlier source position.
+
+The callers are fd2_animate_phase_banner_slide_in (0x1F26C, block_size
+1..16) and fd2_animate_phase_banner_slide_out (0x1F34E, block_size
+17..1). Both pass a heap frame as dst_buf and the work area, which then
+holds a copy of the screen, as src_buf.
+
+Counts and widths: the column counter (0x4E835 MOV CX,0x138 with ECX
+cleared at 0x4E82E, LOOP at 0x4E846) and the row counter (0x4E830
+MOV AH,0xC0, DEC AH at 0x4E854) are fixed. The two block counters are
+the byte registers DL and DH, reloaded from BL; a block_size whose low
+byte is 0 therefore repeats each source pixel and row 256 times. The
+column step adds all 32 bits of block_size to the source (0x4E844);
+the row step is the low 16 bits of SCREEN_PITCH * (uint16)block_size
+(0x4E824 MOV AX,0x140, 0x4E828 MUL BX, 0x4E82B MOV BP,AX after EBP is
+cleared at 0x4E822). No source or destination range is checked. The
+destination ends each row one past its last written pixel and moves on
+by SCREEN_PITCH - BATTLE_VIEW_WIDTH (0x4E849 ADD EDI,8).
+
+Hand-written assembly in the original (no __CHK stack probe): after
+PUSH EBP / MOV EBP,ESP it saves everything with PUSHAD, overwrites EBP
+with the row step, keeps the counters in byte registers, writes with
+STOSB and counts the columns with LOOP. WPP386 9.5a cannot produce
+that body from portable C, and the instruction count is part of the
+drawing time. So the default build keeps the whole body as #pragma aux
+inline assembly that executes the original's instructions one for
+one, with no stack probe; the portable C version, compiled only with
+FD2_PORTABLE_C, is the readable form of the same body and gives the
+same result for every argument as long as the direction flag is clear
+on entry, as the calling convention requires (STOSB at 0x4E83D steps
+EDI by it; the C version always writes forward). POPAD and POP EBP
+restore every register, so the body changes none and there is no
+return value.
+
+Args (cdecl):
+  block_size -- edge of a mosaic square in pixels (1 = plain copy)
+  dst_buf    -- SCREEN_PITCH-wide destination; only the battle view
+                is written
+  src_buf    -- SCREEN_PITCH-wide source image, read only
 
 === 0004e85b [PLATE]
 fd2_blit_sprite_with_decoded_pixels @ 0x4E85B (9 call sites)

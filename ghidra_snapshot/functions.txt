@@ -4252,16 +4252,17 @@
     var HASH:31fa3382965:2 | /ushort | col_delta
     var register:00000001:3 | /byte[3] | silhouette_ax_high
 0004e7f8 | 0x11 | __cdecl | USER_DEFINED | 0x0 | - | - | uchar * __cdecl fd2_get_cutscene_event_script(int event_id)
-0004e809 | 0x52 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_battle_view_mosaic(uint wrap_param, void * dst_buf, void * src_buf)
+0004e809 | 0x52 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_battle_view_mosaic(uint block_size, void * dst_buf, void * src_buf)
     var AH:1 | /byte | row_remain
-    var DH:1 | /byte | tmp_byte
-    var DL:1 | /byte | col_wrap_iter
+    var DH:1 | /byte | block_rows_left
+    var DL:1 | /byte | block_cols_left
     var ECX:4 | /uint | col_remain
-    var EDI:4 | /uint | dst_iter
-    var EDI:4 | /uint | dst_inner
+    var EDI:4 | /uint | dst_row
+    var EDI:4 | /uint | dst_pixel
     var ESI:4 | /uint | src_row
-    var ESI:4 | /uint | src_iter
-    var HASH:37fa6e7784d:4 | /uint | wrap_remain
+    var ESI:4 | /uint | src_pixel
+    var HASH:37fa6e7784d:4 | /uint | block_rows_reg
+    var HASH:79ff487a5b2:4 | /undefined4 | dst_next
 0004e85b | 0x38 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_sprite_with_decoded_pixels(uint dst, uint sprite_hdr, uint stride)
     var AL:1 | /byte | pixel
     var AX:2 | /ushort | decoded
