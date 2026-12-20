@@ -25171,26 +25171,44 @@ Args: buf  = address of the byte buffer, read and written in place
 Returns: nothing.
 
 === 0004dbfc [PLATE]
-In-place per-tile field clamp/reset over a battle tile-map buffer (the live battle_tile_map @ DAT_00053A51, passed by callers as data_fd2_battle_tile_map_ptr).
-Parameters (stack __cdecl): param_1 = tile_map_buffer (byte *). void return.
+fd2_battle_reset_tile_transient_state @ 0x4DBFC (15 callers)
 
-Buffer layout: 4-byte header, then (header[0] * header[2]) tile records of 4 bytes each.
-  header[0] = map width, header[2] = map height; tile_count = width * height (8-bit MUL AH, result fits in 16 bits -> ECX).
-  records start at tile_map_buffer + 4.
-Per tile record (do-while, tile_count iterations):
-  rec[3] = 0xFF              -- forced to 0xFF
-  rec[2] = rec[2] & 0x1F     -- keep low 5 bits; clears the 0x40 "occupied" / 0x80 attribute bits that callers test
-  rec[1] = rec[1] & 0x03     -- keep low 2 bits
-  rec[0] untouched; advance rec += 4
-Header bytes 0/2 are read only (for the count), never modified.
+Clears the battle marks of every tile of a battle tile map in place,
+keeping only the map data loaded from FDFIELD.DAT. Every caller passes
+data_fd2_battle_tile_map_ptr. For each battle_tile:
+  - range_mark = BATTLE_TILE_NOT_IN_RANGE (no movement or target range);
+  - flags &= BATTLE_TILE_EVENT_MASK: keeps the tile event number and
+    clears bits 5-7 (BATTLE_TILE_FLAG_UNIT, BATTLE_TILE_FLAG_UNIT_ADJACENT
+    and bit 5);
+  - the high byte of tile_word &= BATTLE_TILE_ID_MASK >> 8: keeps the two
+    high tile-id bits and clears the path weight
+    (BATTLE_TILE_PATH_WEIGHT_MASK); the low byte is neither read nor
+    written.
+The header is only read.
 
-NOTE: this is NOT an LFSR / cheat-deterrent scramble. The Ghidra decompiler renders the loop as a 16-bit "rolling state" with CONCAT11 / &0x1FFF / &0x3FF / >>8 cascades, but that is a decompiler artifact: the disassembly does MOV AL,0xFF ONCE before the loop and only ever stores AL (-> rec[3]=0xFF); each masked byte (rec[2], rec[1]) is freshly MOV-loaded from memory, AND-ed, and stored back, with no carried state between iterations. The CONCAT11&0x1FFF>>8 expression equals (byte & 0x1F) and CONCAT11&0x3FF>>8 equals (byte & 0x03), so the two forms are algebraically identical. Function immediates are exactly 0x03 / 0x04 / 0xFF / 0x1F (no shift / 13-bit / 10-bit constants), confirming the simple per-record mask/reset.
+The tile count is the 8-bit MUL of the low bytes of width and height
+(0x4DC07-0x4DC0C, AX = AL * AH after XOR EAX,EAX), so it is at most
+255 * 255 and the high bytes of both header words are ignored. The
+loop tests at the end with a 32-bit LOOP (0x4DC2D): a product of 0
+(width or height with a low byte of 0) runs it 2^32 times, writing far
+past the map. Nothing checks the dimensions; every caller passes a
+loaded map.
 
-Effect: resets the per-tile transient/attribute fields (occupancy + flags) across the whole map; rec[0] (base terrain index) is preserved.
+Hand-written assembly in the original (no __CHK stack probe): MOV
+EBP,ESP and XOR EAX,EAX / MOV ECX,EAX are encoded 8B EC, 33 C0, 8B C8;
+ESI and EBX are pushed and popped but never used; 0xFF is loaded into
+AL once before the loop, the tile is addressed as [EDI+1..3] and
+advanced by ADD EDI,4, and the loop is a LOOP. The default build keeps
+the whole body as #pragma aux inline assembly that executes the
+original's instructions one for one, with no stack probe; the portable
+C version, compiled only with FD2_PORTABLE_C, is the readable form of
+the same body. The original changes EAX and ECX without saving them
+and restores EDI, ESI and EBX; the declaration in save.h is the
+#pragma aux ... modify [eax ebx ecx edx] line every C-called
+hand-written function carries. No value is returned.
 
-Callers (15): fd2_ai_score_item_use, fd2_ai_score_offensive_spell, fd2_ai_score_physical_attack, fd2_ai_seek_optimal_position, fd2_ai_walk_to_target_tile, fd2_chapter_23_end, fd2_execute_ai_item_use, fd2_execute_ai_offensive_spell, fd2_init_runtime_char_for_battle, fd2_item_command_menu_dispatch, fd2_load_chapter_battle_data, fd2_load_save_and_init_engine, fd2_player_action_menu_loop, fd2_player_inline_action_menu_dispatch, fd2_spell_selection_menu_main. Each resets tile dynamic state around (re)placement / movement-range / AI-scan operations.
-
-NOTE: do-while means tile_count==0 (degenerate 0-area map) underflows; callers always pass a loaded map with valid non-zero dims.
+Args:    tile_map  address of the battle_tile_map
+Returns: nothing
 
 === 0004dc34 [PLATE]
 fd2_tile_blit_24x24_with_tint_offset @ 0x4DC34 (1 caller)

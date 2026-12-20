@@ -3991,8 +3991,9 @@
 0004dbd8 | 0x24 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_save_crypt_buffer(uint buf, uint size)
     var DX:2 | /ushort | key_state
     var EDI:4 | /uint | cursor
-0004dbfc | 0x38 | __cdecl | ANALYSIS | 0x0 | - | - | void __cdecl fd2_battle_reset_tile_transient_state(byte * tile_map_buffer)
-    var AX:2 | /ushort | rolling_state
+0004dbfc | 0x38 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_battle_reset_tile_transient_state(uint tile_map)
+    var AX:2 | /ushort | ax_flags
+    var AX:2 | /undefined2 | ax_mark
     var ECX:4 | /uint | tile_count
 0004dc34 | 0x92 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_tile_blit_24x24_with_tint_offset(uint rle_stream, uint dst_buf, uint stride, uint color_base, uint tint_offset)
     var AL:1 | /undefined1 | color
