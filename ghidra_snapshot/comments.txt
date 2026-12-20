@@ -5441,7 +5441,7 @@ the banner down again.
    screen_buf is cleared to palette index 0 to be reused as the frame
    being composed.
 4. Mosaic and fade, 16 frames (frame 0..15, block_size 1..16):
-   - fd2_scroll_buffer_block_with_wrap writes the battle view of the
+   - fd2_blit_battle_view_mosaic writes the battle view of the
      work-area image into screen_buf as a mosaic: every block_size x
      block_size square repeats its top left pixel, so the first frame
      is an exact copy and each following one is coarser. The border
@@ -5471,7 +5471,7 @@ banner_sprite_id (UI_SPRITE_PHASE_BANNER_ENEMY or
 UI_SPRITE_PHASE_BANNER_PLAYER).
 
 1. Reveal (17 frames). A heap frame of SCREEN_SIZE bytes is cleared to
-   palette index 0. Each frame fd2_scroll_buffer_block_with_wrap draws
+   palette index 0. Each frame fd2_blit_battle_view_mosaic draws
    the work area into it as a mosaic of mosaic_size x mosaic_size blocks
    (the work area still holds the screen fd2_animate_phase_banner_slide_in
    copied there, at SCREEN_PITCH), the left banner part and
@@ -26477,17 +26477,35 @@ Args:    weapon_type  item type of the weapon (enum item_type values;
 Returns: the script pointer stored in the table entry
 
 === 0004e53e [PLATE]
-Job-allowed-items table accessor. Returns &BYTE_ARRAY_000615FD + job_id * 7 + 0x28D (= 0x6188A + job_id*7).
-Parameters (stack __cdecl): param_1 = job_id (0..0x1A = 27 jobs).  Returns byte * to entry.
-Table layout: 7-byte stride per job. Fields: 6 allowed item-type bytes (caller scans linearly, terminated by 0) + 1 trailing byte (terminator / flag).
-Body (9 inst):
-  PUSH EBP; MOV EBP, ESP
-  EAX = [EBP+8]; EDX = 7; EAX = EAX * EDX
-  EDX = 0x6188A; EAX += EDX
-  POP EBP; RET
-Stack frame: standard EBP-based.
-Caller (1): fd2_check_job_can_equip_item @ 0x1C1C3 (validates that a weapon/armor type is permitted for the given job; called by inventory equip + item-use paths).
-NOTE: Bytecode-identical to fd2_get_spell_effect_entry @ 0x4E516 (same bb_hash) — both are 7-byte-stride accessors. Distinguished by table base only.
+fd2_get_job_allowed_items_table_entry @ 0x4E53E  (1 caller)
+
+Returns the address of the 7-byte job_allowed_items_entry of job job_id
+in data_fd2_battle_job_allowed_items_table (one row for each job id,
+JOB_COUNT rows). The only caller, fd2_check_job_can_equip_item, passes
+the job_id of a runtime character read with MOVZX (0x1C1E2) and reads
+the returned row as bytes: the JOB_ALLOWED_ITEM_TYPE_SLOTS item types
+at offsets 0-5 (CMP EAX,6 / JGE at 0x1C206), never reserved_06. That is
+why the return type is uint8 *.
+
+No range check: 0x4E549 MUL EDX keeps only the low 32 bits of
+job_id * 7 in EAX, and 0x4E551 ADD EAX,EDX adds the table address, so
+any 32-bit job_id gives table + 7 * job_id with the address wrapping
+modulo 2^32.
+
+Hand-written assembly in the original (no __CHK stack probe): the frame
+is set up with MOV EBP,ESP encoded 8B EC, the sum is ADD EAX,EDX
+encoded 03 C2, and the row size is loaded as MOV EDX,7 (0x4E544) for an
+unsigned MUL instead of the IMUL the compiler emits for a
+multiplication by a constant. The default build keeps the whole body as
+#pragma aux inline assembly that executes the original's instructions
+one for one; the portable C version, compiled only with FD2_PORTABLE_C,
+is the readable form of the same body. The original changes EAX and EDX
+(the high half of the product, 0x4E549; then the table address,
+0x4E54B) without saving them; the declaration in table.h
+(#pragma aux ... modify [eax ebx ecx edx]) tells the caller so.
+
+Args:    job_id  job id (read as a full 32-bit stack argument)
+Returns: &data_fd2_battle_job_allowed_items_table[job_id], as bytes
 
 === 0004e555 [PLATE]
 Job movement-cost table accessor. Returns &BYTE_ARRAY_000615FD + job_id * 0x14 + 0x49 (= 0x61646 + job_id*0x14).
