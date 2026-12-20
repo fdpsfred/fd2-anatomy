@@ -26420,31 +26420,42 @@ Args:    idx  enemy data index, unit id - UNIT_ID_BASE (read as a full
 Returns: &data_fd2_battle_enemy_data_table[idx]
 
 === 0004e516 [PLATE]
-Spell effect table accessor. Returns spell_effect_table + spell_id*7 (= 0x619FD + spell_id*7).
-Parameters (stack __cdecl): param_1 = spell_id (0..0x23 = 36 spells).  Returns byte * to entry.
-Table layout: 7-byte stride per spell, 6 fields (struct spell_entry, pack(1)):
-  +0 wDA u16 (damage/heal power, read signed), +2 bHT u8 (hit %), +3 bDS u8 (cast_range/distance),
-  +4 bRN u8 (area/range), +5 bMP u8 (MP cost), +6 bWH u8 (target side: 0=enemy 1=self).
-  Field widths confirmed from callers: +0 deref *(short*) (fd2_calc_magic_damage / fd2_apply_heal_spell_to_target),
-  +2 and +5 deref *(byte*) (fd2_deduct_caster_mp / fd2_draw_spell_selection_list).
-Body (9 inst):
-  PUSH EBP; MOV EBP, ESP
-  EAX = [EBP+8]; EDX = 7; EAX = EAX * EDX
-  EDX = 0x619FD; EAX += EDX
-  POP EBP; RET
-Stack frame: standard EBP-based.
-Callers (11 sites, 10 functions):
-  - fd2_attack_action_dispatch @ 0x14FC0
-  - fd2_execute_ai_offensive_spell @ 0x15327
-  - fd2_score_item_candidate @ 0x15939
-  - fd2_ai_score_offensive_spell @ 0x15A2F
-  - fd2_score_spell_candidate @ 0x15B92
-  - fd2_calc_magic_damage @ 0x1C79E
-  - fd2_apply_heal_spell_to_target @ 0x1C8FC
-  - fd2_deduct_caster_mp @ 0x1CA98
-  - fd2_draw_spell_selection_list @ 0x1CF7F
-  - fd2_spell_selection_menu_main @ 0x1D175
-  - fd2_spell_select_input_loop @ 0x1D698
+fd2_get_spell_effect_entry @ 0x4E516  (11 callers)
+
+Returns the address of the 7-byte spell_effect entry of spell spell_id
+in data_fd2_battle_spell_effect_table (SPELL_COUNT entries, spell ids
+0x00-0x23). Every caller pushes a spell id: a byte of a spell list
+(fd2_draw_spell_selection_list 0x1CF7A, fd2_spell_selection_menu_main
+0x1D16C, fd2_spell_select_input_loop 0x1D693,
+fd2_ai_score_offensive_spell 0x15A29), data_fd2_battle_ai_best_spell_id
+(fd2_attack_action_dispatch 0x14FBA, fd2_execute_ai_offensive_spell
+0x15321), a stack argument (fd2_score_spell_candidate 0x15B8E,
+fd2_calc_magic_damage 0x1C797, fd2_apply_heal_spell_to_target 0x1C8F8,
+fd2_deduct_caster_mp 0x1CA94) or a register
+(fd2_score_item_candidate 0x15938 pushes EBP), and clears it with
+ADD ESP,4 after the call. The callers only read the entry.
+
+No range check: 0x4E521 MUL EDX keeps only the low 32 bits of
+spell_id * 7 in EAX, and 0x4E529 ADD EAX,EDX adds the table address,
+so any 32-bit spell_id gives table + 7 * spell_id with the address
+wrapping modulo 2^32.
+
+Hand-written assembly in the original (no __CHK stack probe): the frame
+is set up with MOV EBP,ESP encoded 8B EC, the entry size is loaded as
+MOV EDX,7 (0x4E51C) for an unsigned MUL instead of the IMUL the
+compiler emits for a multiplication by a constant, and the table
+address is loaded with LEA EDX (0x4E523) and added with ADD EAX,EDX
+encoded 03 C2. The default build keeps the whole body as #pragma aux
+inline assembly that executes the original's instructions one for
+one; the portable C version, compiled only with FD2_PORTABLE_C, is the
+readable form of the same body. The original changes EAX and EDX (the
+high half of the product, 0x4E521; then the table address, 0x4E523)
+without saving them; the declaration in table.h
+(#pragma aux ... modify [eax ebx ecx edx]) covers both.
+
+Args:    spell_id  spell id, 0x00-0x23 (read as a full 32-bit stack
+                   argument)
+Returns: &data_fd2_battle_spell_effect_table[spell_id]
 
 === 0004e52d [PLATE]
 fd2_get_attack_anim_pattern_for_weapon @ 0x4E52D  (1 caller)
