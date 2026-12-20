@@ -276,33 +276,57 @@ void fd2_tick_chapter_palette_animation(void)
 /* ----------------------------------------------------------------
  * fd2_apply_palette_remap_run @ 0x4DB9C
  *
- * In-place byte remap: buf[i] = remap_table[buf[i]] for byte_count
- * bytes, via remap_table (a 256-byte translation LUT). byte_count must
- * be >= 1 (do-while / LOOP, no zero-check).
+ * Recolors a run of pixels in place through a palette remap table:
+ * each of the byte_count bytes of buf is replaced by the byte of the
+ * 256-byte table at remap_table that its old colour index selects
+ * (buf[i] = table[buf[i]]). The only callers are the circle-band
+ * spell animators fd2_render_circle_anim_row (0x21A10) and
+ * fd2_render_filled_circle_band_anim (0x2210B): buf is one clamped
+ * horizontal run of a scanline in the battle work area
+ * (data_fd2_graphics_work_area_ptr + 0x8088 + row*0x1C8 + left_clip),
+ * so this recolors the pixels under a circular spell effect.
  *
- * Sole callers are the filled-circle / AoE band animators
- * (fd2_render_circle_anim_row, fd2_render_filled_circle_band_anim):
- * buf is a horizontal pixel run inside the off-screen render buffer
- * (data_fd2_large_game_state_buffer + 0x8088 + row*0x1C8 + left_clip),
- * so this recolors the pixels under a circular spell/warp effect.
+ * The count is the 32-bit ECX of a LOOP tested at the bottom
+ * (0x4DBB3): the body runs once before the first test, so a
+ * byte_count of 0 remaps 2^32 bytes. There is no check on the count
+ * or the buffer. The index is always 0..0xFF: EAX is cleared once
+ * (0x4DBAC) and only AL changes inside the loop (0x4DBAE, 0x4DBAF).
+ * The source and destination cursors start at the same address
+ * (0x4DBAA) and both advance by one, so every byte is read before it
+ * is overwritten. LODSB/STOSB step forward only with the direction
+ * flag clear, the state the Watcom calling convention keeps between
+ * calls; the portable C version steps forward unconditionally, so the
+ * two versions agree whenever DF is clear on entry.
  *
- * Hand-written assembly in the original (no __CHK stack probe), one of
- * a three-function cluster with fd2_save_compute_checksum and
- * fd2_save_crypt_buffer @ save/save.c. WPP386 9.5a cannot produce its
- * LODSB / table lookup / STOSB / LOOP body from portable C (it always
- * emits MOVZX/DEC/JNE, several times the instructions per pixel), and
- * the instruction count is part of the spell effect's timing. So the
- * default build keeps the whole body as #pragma aux inline assembly
- * that executes the original's instructions one for one, with no stack
- * probe; the portable C version, compiled only with FD2_PORTABLE_C, is
- * the readable form of the same body.
+ * Hand-written assembly in the original (no __CHK stack probe): the
+ * body is a LODSB / table lookup / STOSB / LOOP string-instruction
+ * loop (0x4DBAE-0x4DBB3) inside a PUSH EBP / MOV EBP,ESP frame, which
+ * WPP386 9.5a does not produce from C, and the instruction count per
+ * pixel is part of the spell effect's timing. The default build keeps
+ * the whole body as #pragma aux inline assembly that executes the
+ * original's instructions one for one, with no stack probe; the
+ * portable C version, compiled only with FD2_PORTABLE_C, is the
+ * readable form of the same body. ESI and EDI are saved and restored;
+ * the body changes EAX, ECX and EDX, which the declaration in gfx.h
+ * (#pragma aux ... modify [eax ebx ecx edx], the one every
+ * hand-written function called from C carries) covers. There is no
+ * return value: EAX is left holding the last new colour, which no
+ * caller reads.
+ *
+ * Args:
+ *   remap_table - address of the 256-byte palette remap table.
+ *   byte_count  - number of pixels to remap; 0 means 2^32.
+ *   buf         - first pixel of the run, rewritten in place.
+ * Returns: nothing.
  * ---------------------------------------------------------------- */
 #ifdef FD2_PORTABLE_C
 void fd2_apply_palette_remap_run(uint32 remap_table,
                                   uint32 byte_count, uint8 *buf)
 {
+    const uint8 *table = (const uint8 *)remap_table;
+
     do {
-        *buf = *(uint8 *)(remap_table + (uint32)*buf);
+        *buf = table[*buf];
         buf++;
         byte_count--;
     } while (byte_count != 0);

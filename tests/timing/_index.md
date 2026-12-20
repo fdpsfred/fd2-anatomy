@@ -10,7 +10,7 @@
 | `ani_decode.md` | ANI.DAT 9 段動畫共 289 格逐格解碼 | `fd2_ani_decoder_decode_frame_bytes` 與會被執行到的 6 個區塊處理函式 |
 | `save_compute_checksum.md` | 30 份真實存檔各算一次校驗 | `fd2_save_compute_checksum` |
 | `save_crypt_buffer.md` | 30 份真實存檔各解密一次、再加密解出的明文一次 | `fd2_save_crypt_buffer` |
-| `apply_palette_remap_run.md` | 30 章待命快照，施法特效用的 10 張換色表各換一列 | `fd2_apply_palette_remap_run` |
+| `apply_palette_remap_run.md` | 第 1 章待命快照，施法特效用的 10 張換色表各換一列，另換一個像素 | `fd2_apply_palette_remap_run` |
 | `dialog_pixel_blits.md` | 補拍快照 `snap/battle_march_prompt.md`，直接呼叫三個繪製函式：死亡動畫 12 格、兩張狀態面板、已載入肖像的四格（正向與鏡像各一次） | `fd2_blit_sprite_with_decoded_pixels`、`fd2_dialog_sprite_blit_normal`、`fd2_dialog_sprite_blit_mirrored`、`fd2_decode_dialog_pixel_byte` |
 | `close_settings_dialog_with_slide.md` | 補拍快照 `snap/battle_field_menu.md`，以選單自己的兩個陣列呼叫一次 `fd2_close_settings_dialog_with_slide` | `fd2_close_settings_dialog_with_slide`、`fd2_restore_dialog_area_from_buffer` |
 | `animate_dialog_page_advance_collapse.md` | 補拍快照 `snap/battle_march_prompt.md`，呼叫一次 `fd2_animate_dialog_page_advance_collapse` | `fd2_animate_dialog_page_advance_collapse` |
