@@ -136,8 +136,7 @@ named wrapper 內部本就 `CALL IF@SIN` / `IF@COS`，故那兩個 stub 有 xref
   `../../tests/func_io/_index.md`「規格的寫法」。
 
 src/ 中已依這個規則寫成兩份實作的函式，就是 `tests/asm_align/functions.tsv` 的 `asm` 列：預設編譯組語版，加
-`FD2_PORTABLE_C` 才是 C 版，兩支建置腳本都不定義這個巨集。不在名單上的手寫組語函式（例如圖塊與 RLE 精靈的
-blit、ANI 解碼，見 `src/gfx/blittile.c`、`src/gfx/blitspr.c`、`src/anim/anidec.c`）還只有可攜 C，待逐函式改寫。
+`FD2_PORTABLE_C` 才是 C 版，兩支建置腳本都不定義這個巨集。不在名單上的手寫組語函式還只有可攜 C，待逐函式改寫。
 
 **可攜 C 不滿足上面「時序敏感函式」的要求。** 原版以一條 `REP STOSB` / `REP MOVSB`
 處理一整段像素，C 分支逐像素 4～6 條指令，另加 `__CHK` 開頭。以第 0 章戰場起點快照逐指令計數：
