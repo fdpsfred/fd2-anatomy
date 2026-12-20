@@ -4038,18 +4038,22 @@
     var HASH:31ff79a84cf:1 | /byte | col_delta
     var HASH:5f7f411082:1 | /byte | color
     var HASH:5fc8d5d13d:1 | /undefined1 | spaced_color
-0004ddd7 | 0x7f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_tile_blit_24x24_solid_color(byte * rle_stream, byte * dst_buf, uint color_or_stride, uint unused_color)
-    var AH:1 | /byte | color_byte
-    var BL:1 | /byte | x_remain
-    var CL:1 | /byte | cmd_byte
-    var EAX:4 | /uint | iter_pack
-    var EBX:4 | /uint | xy_pack
-    var ECX:4 | /uint | run_iter
-    var EDI:4 | /uint | dst_iter
-    var ESI:4 | /uint | stream_iter
-    var HASH:31f971da962:1 | /byte | delta_x
+0004ddd7 | 0x7f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_tile_blit_24x24_solid_color(uint src, uint dst, uint color_or_stride, uint unused_color)
+    var AH:1 | /byte | color
+    var BH:1 | /undefined1 | col_remain
+    var BL:1 | /byte | rows_remain
+    var CL:1 | /byte | len
+    var CL:1 | /undefined1 | cmd
+    var EAX:4 | /uint | color_cmd
+    var EBX:4 | /uint | row_col_remain
+    var ECX:4 | /uint | run_remain
+    var ECX:4 | /undefined4 | run_count
+    var EDI:4 | /uint | dst_px
+    var EDI:4 | /undefined4 | copy_dst
+    var ESI:4 | /uint | stream
+    var HASH:31f971da962:1 | /byte | col_delta
     var HASH:79fb432f03a:4 | /undefined4 | saved_pack
-    var HASH:7ff21bb411a:3 | /byte[3] | high24
+    var HASH:7ff21bb411a:3 | /byte[3] | color_cmd_high
 0004de56 | 0x84 | __cdecl | ANALYSIS | 0x0 | - | - | void __cdecl fd2_tile_blit_24x24_dimmed_grayscale(byte * rle_stream, char * dst_buf, int stride)
     var BL:1 | /byte | x_remain
     var CL:1 | /byte | run_len

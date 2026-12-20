@@ -25358,29 +25358,66 @@ Args (cdecl):
                  indexed by the source pixel
 
 === 0004ddd7 [PLATE]
-24x24 RLE sprite blit with SOLID COLOR fill — every output pixel is set to a constant (regardless of RLE source byte values).
-Parameters (stack __cdecl with EBP frame):
-  param_1 (at EBP+8):  rle_stream (byte * source).
-  param_2 (at EBP+0xC): dst_buf (byte * destination).
-  param_3 (at EBP+0x10): packed stride+color. Treated TWO ways at entry:
-        - EDX = param_3 - 0x18 -> per-row dst advance (stride - 24).
-        - AH = (byte)param_3 (low byte) -> the SILHOUETTE COLOR used to fill every visible pixel.
-        So color = stride & 0xFF. The two callers pass:
-          fd2_animate_status_effect_overlay_flicker @ 0x1C2DA: stride 0x1C8 -> color 0xC8.
-          fd2_paint_char_sprite_at_world_with_mode  @ 0x1DA16: a variable stride param -> color = (stride & 0xFF).
-  param_4 (at EBP+0x14): UNUSED by this function — never read. Note: the status-flicker caller
-        computes a per-status-kind value (e.g. 0x92, 0xC0) and pushes it as param_4, but this
-        blitter ignores it and always fills with (param_3 & 0xFF). The intended per-status colour
-        therefore has no effect (latent in the original game).
-RLE command byte interpretation (same 4-mode encoding as the sibling 24x24 RLE blitters):
-  high bit 0 + bit 0x40 clear:  RUN — consume one (ignored) source byte, fill count color pixels contiguously.
-  high bit 0 + bit 0x40 set:    STRIDE-2 RUN — consume one (ignored) source byte, fill count color pixels every other dst byte (dst += 2 per pixel).
-  high bit 1 + bit 0x40 clear:  LITERAL — consume count (ignored) source bytes, fill one color pixel each.
-  high bit 1 + bit 0x40 set:    TRANSPARENT SKIP — advance dst by count, no source consumed.
-  In every non-skip mode the source byte(s) are read only to advance the stream pointer; the color is written instead.
-After 24 rows: ADD EDI, EDX (= stride - 0x18) per row; loop until BL (row counter) reaches 0.
-Used for ghost/silhouette overlays (pre-attack flash, status-effect highlight) where the original sprite shape matters but every visible pixel is a single color.
-Stack frame: standard EBP-based (no __CHK). Hand-written asm leaf: no CALLs.
+fd2_tile_blit_24x24_solid_color @ 0x4DDD7 (2 call sites)
+
+Draws a TILE_SIZE x TILE_SIZE (24x24) RLE sprite as a silhouette:
+every pixel the sprite covers is written with one fill colour, and
+the source pixel values are read past but never used. Called from
+fd2_animate_status_effect_overlay_flicker (0x1C357) and from the
+silhouette mode of fd2_paint_char_sprite_at_world_with_mode (0x1DB58).
+
+The fill colour is not a parameter of its own: it is the low byte of
+the stride argument (0x4DDEB loads the stride into EAX and MOV AH,AL
+keeps its low byte, which MOV AL,AH writes in every mode). The callers
+that pass WORK_AREA_PITCH (0x1C8; the flicker at 0x1C350 and the
+battle-turn callers through fd2_paint_char_sprite_at_world_with_mode)
+therefore paint colour 0xC8, and fd2_animate_attack_hit_sequence,
+which passes SCREEN_PITCH (0x140, pushed at 0x1EA4F), paints 0x40.
+The fourth stack argument is never read: the body only reads
+[EBP+8], [EBP+0Ch] and [EBP+10h]. Both callers push a value there
+(0x1C34F, 0x1DB4E) and clear four arguments.
+
+The stream is a run of command bytes. Bits 7..6 select the operation
+and bits 5..0 hold the run length minus 1 (len = 1..64):
+  00 fill:         the next byte is skipped; len pixels are painted
+  01 spaced fill:  the next byte is skipped; every other pixel is
+                   painted: skip one, paint one, len times (2 * len
+                   columns; the skipped pixels keep their value)
+  10 copy:         the next len bytes are skipped; len pixels are
+                   painted
+  11 skip:         len pixels are left unchanged
+The first pixel is at dst; at the end of a row the destination moves
+on by stride - TILE_SIZE.
+
+Both loops test at the bottom and nothing is clipped. The column count
+is the 8-bit BH, reloaded with 24 at every row start, and a row ends
+only when a command brings it to exactly 0 (OR BH,BH / JNZ after every
+command, 0x4DE0B, 0x4DE21, 0x4DE38, 0x4DE47): a command that runs past
+the end of the row wraps the count and the row goes on reading
+commands. The row count is the 8-bit BL, always 24 rows (DEC BL / JNZ
+at 0x4DE4D). The stride is used as a 32-bit value (0x4DDE3-0x4DDE6).
+
+Hand-written assembly in the original (no __CHK stack probe): LODSB
+reads the stream, the byte registers BL and BH hold the row and column
+counts and AH the fill colour, the command bits are shifted into the
+carry flag and tested with JC, and the runs are written with REP STOSB,
+STOSB and LOOP. WPP386 9.5a cannot produce that body from portable C,
+and the instruction count is part of the drawing time of every
+silhouette frame. So the default build keeps the whole body as
+#pragma aux inline assembly that executes the original's instructions
+one for one, with no stack probe; the portable C version, compiled only
+with FD2_PORTABLE_C, is the readable form of the same body. The body
+saves and restores EBX, ESI, EDI and EBP and changes EAX, ECX and EDX;
+the declaration in gfx.h is #pragma aux ... modify [eax ebx ecx edx],
+as for every hand-written function called from C. Nothing sets EAX
+after the loops, so there is no return value.
+
+Args (cdecl):
+  src             -- linear address of the RLE command stream
+  dst             -- linear address of the sprite's top-left pixel
+  color_or_stride -- bytes from one destination row to the next; its
+                     low byte is also the fill colour
+  unused_color    -- never read
 
 === 0004de56 [PLATE]
 24x24 RLE sprite blit with hardcoded dimmed-grayscale remap: every output pixel is `(src_byte & 7) + 0x18` — a fixed mapping into palette ramp 0x18..0x1F (the 8-step grayscale band). This is the off=0 / base=0x18 special case of the sibling fd2_tile_blit_24x24_with_tint_offset @ 0x4DC34; identical RLE syntax and mode bodies.
