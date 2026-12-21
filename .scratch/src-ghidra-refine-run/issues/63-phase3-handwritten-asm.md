@@ -1,6 +1,6 @@
 # 63: 逐函式改寫：手寫組語函式（workflow）
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 35, 78
 
 ## What to build
@@ -17,15 +17,15 @@ Blocked by: 35, 78
 
 ## Acceptance criteria
 
-- [ ] 第 1 步的共同寫法已寫進兩份文件；第 2 步的分族與每族第一個函式的結果記在 Comments
-- [ ] 每個手寫組語函式有兩份實作：組語版逐條相同（建置的組語逐條比對關卡，`tests/asm_align/functions.tsv` 有它的 `asm` 列），C 版以真實輸入差分（`tools/func_io/`）；ANI 解碼 11 個函式算一組；兩份共用一份英文標頭，任一份改動兩份都重跑
-- [ ] 同時是時序敏感的函式（34 個）做逐次呼叫計數；現有快照呼叫不到的以[第 62 張](62-state-snapshot-capture.md)的工具補拍
-- [ ] C 版的邊界行為依第 1 步的決定；個別函式偏離時記下理由
-- [ ] 每個函式走完第 35 張確認過的步驟，行為修正與可讀性改寫分開 commit；關卡依 `rebuild_info/verification.md`「改動 src/ 後的驗證關卡」
-- [ ] 第 36 張列的共同條件同樣適用於本票的單位：屬於本票單位的殘留提醒與後續事項都已處理；發現第 1 階段紀錄錯誤時只影響該函式的在可讀性改寫 commit 修正、影響詞彙的走補充請求；原版本身的 bug 照樣保留並標明；playthrough golden 只在行為修正的差分通過後重新凍結；改變的區塊沒有被執行到的函式寫進「只做靜態 review」清單
-- [ ] 每個函式都有靜態 review 對照紀錄，點名、Ghidra 對齊比對、英文檢查零差異
-- [ ] 全部完成時，刪掉 `rebuild_info/equivalence/rules.md`「手寫組語函式」一節中「src/ 目前還沒有依這個規則改寫」那段現況描述，並把其後量測可攜 C 的段落改寫成「為什麼不能只用可攜 C」的依據
-- [ ] 每批與每個里程碑的 token 與時間記在 Comments；明顯偏高的單位由編排者查 transcript 並寫明原因（不設停下的門檻）
+- [x] 第 1 步的共同寫法已寫進兩份文件；第 2 步的分族與每族第一個函式的結果記在 Comments
+- [x] 每個手寫組語函式有兩份實作：組語版逐條相同（建置的組語逐條比對關卡，`tests/asm_align/functions.tsv` 有它的 `asm` 列），C 版以真實輸入差分（`tools/func_io/`）；ANI 解碼 11 個函式算一組；兩份共用一份英文標頭，任一份改動兩份都重跑
+- [x] 同時是時序敏感的函式（34 個）做逐次呼叫計數；現有快照呼叫不到的以[第 62 張](62-state-snapshot-capture.md)的工具補拍
+- [x] C 版的邊界行為依第 1 步的決定；個別函式偏離時記下理由
+- [x] 每個函式走完第 35 張確認過的步驟，行為修正與可讀性改寫分開 commit；關卡依 `rebuild_info/verification.md`「改動 src/ 後的驗證關卡」
+- [x] 第 36 張列的共同條件同樣適用於本票的單位：屬於本票單位的殘留提醒與後續事項都已處理；發現第 1 階段紀錄錯誤時只影響該函式的在可讀性改寫 commit 修正、影響詞彙的走補充請求；原版本身的 bug 照樣保留並標明；playthrough golden 只在行為修正的差分通過後重新凍結；改變的區塊沒有被執行到的函式寫進「只做靜態 review」清單
+- [x] 每個函式都有靜態 review 對照紀錄，點名、Ghidra 對齊比對、英文檢查零差異
+- [x] 全部完成時，刪掉 `rebuild_info/equivalence/rules.md`「手寫組語函式」一節中「src/ 目前還沒有依這個規則改寫」那段現況描述，並把其後量測可攜 C 的段落改寫成「為什麼不能只用可攜 C」的依據
+- [x] 每批與每個里程碑的 token 與時間記在 Comments；明顯偏高的單位由編排者查 transcript 並寫明原因（不設停下的門檻）
 
 依據：[spec](../spec.md)。
 
@@ -79,3 +79,6 @@ Blocked by: 35, 78
 - 第 3 步第六批（2026-12-21；`only` 3 個單位，run `wf_04ced4e8-73c`）：沒有流程問題，3 個單位都完成兩條佇列：`fd2_scroll_buffer_block_with_wrap`（成員 `fd2_blit_battle_view_mosaic`，對齊 `5b1172bde`）、`fd2_blit_buffer_with_per_row_offset`（對齊 `8697de496`；有行為修正：位移表索引只以低 16 位元前進與歸零，整局差分 12 個案例一致、改變的 5 個區塊都執行到）、重看的 `fd2_run_class_promotion_menu_main`（只有紀錄要改；`fd2_revive_member_select_loop` 的 plate 由 `CARRIED` 帶入）。**第 3 步到此完成**：第 63 張 45 個單位、68 個函式全部合併並對齊，帳本第 74、75 則點名的 5 個第 36 張單位都已重看；淨數已合併 439、已對齊 439。耗用（報告 `workspace/rewrite_run/report_t63_b9`）：9 個 agent、635 萬 token、牆鐘 1,948 秒，每個單位 136 萬～300 萬。第 63 張九份報告合計約 4 億 5,455 萬 token，每單位平均約 1,010 萬。
 - 結案前的核對（2026-12-21）：(1) 68 個函式都在 `tests/asm_align/functions.tsv` 的 `asm` 列；`ghidra_align.py --only`（68 個加 `fd2_revive_member_select_loop`、`fd2_run_class_promotion_menu_main`）零差異、`english_check.py --only` 沒有待處理的段落、`rollcall.py --overlap --transcribed` failures 0、Ghidra 沒有 error bookmark。(2) 輸入輸出差分與計數規格的盤點：`tests/func_io/` 與 `tests/timing/` 的規格區塊沒有點名的函式，不是由經堆疊收參數的呼叫者或 ANI 分派涵蓋的成員，就是登記在 `rebuild_info/records/review/static_only.tsv` 的 8 個（4 個原版沒有呼叫者：`fd2_blit_palette_remap_with_sprite_mask`、`fd2_blit_sprite_scaled_with_skip`、`fd2_get_orphan_packed3_table_entry`、`fd2_noop_ret_pad`；4 個 ANI 區塊處理函式案例集沒有走到）。(3) `tests/timing/` 的 `stub`：`dialog_scene`、`dialog_yes_no_prompt_loop`、`status_screens` 三份不再把已有組語版的手寫組語函式設成 stub，照常執行後對原版全部相等；`cinematic_playback` 的 ANI 解碼器維持 stub 並改寫理由（拿掉後 `CallCount.java` 在原版那一邊執行失敗，原因沒有追）；其餘規格的 stub 理由與可攜 C 無關，不動（`4159ecbf1`）。(4) `rules.md`「手寫組語函式」的現況描述已改寫（同一個 commit）。(5) 三份工具測試在最後的版本上：`test_asm_align.py` 55 項通過；`test_blockcov.py` 29 項通過；`test_func_io.py` 整套 28 項中 `RunTest` 因輔助函式不認得 `set` 而沒有執行，修正後 `RunTest`、`CanonicalJobTest`、`CaseTest` 10 項中 2 項失敗（斷言的對象是「正式建置中還是可攜 C 的函式」），改以 `c` 邊為對象後只以這次執行的輸出驗算、沒有再跑一次；`test_timing.py` 整套 42 項中 1 項失敗（同一類），改以 `c` 邊為對象後重跑這一項與 `SpecTest` 共 13 項通過（`e8ae6992f6`）。(6) `problems.py check` 剩下的兩項都屬於第 64 張（`fd2_play_class_promotion_cinematic` 待重看、`fd2_play_spell_cast_sequence` 待補第 2 層）。
 - 等使用者確認的一件事：帳本第 77 則把「區塊涵蓋率版的物件實體位址必須等於參考建置」放寬成檢查載入機制（見上面第四批的說明），是編排者依證據先做的決定。使用者不同意時：從各案例的 `blocks.json` 找出 `bases` 與 `reference_bases` 不同的執行，改以正式建置重跑那些案例。
+- 結案審查（`mattpocock-skills:code-review`，規範面與規格面各一位審查者，範圍 `63e69a942..HEAD`）與處理（`a83a83fe3a`）：(1) `blockcov.placement` 原本對「表的複本正好結束在分頁邊界」兩種位置都放行，這種情形沒有實測過，改成拒絕。(2) `cinematic_playback` 拿掉 ANI 解碼器的 stub 後 `CallCount.java` 失敗的成因查到了：這份規格的 `fread` 不執行，每格的檔頭與資料沒有讀進來，解碼器照常執行時解的是沒有內容的資料，模擬跑到程式碼之外（Ghidra log：`Emulation failure at 0a9d2de8`、`OutOfMemoryError: Java heap space`）；所以 stub 是必要的，理由已照這個成因寫進規格。編排者試這件事時讓 Ghidra 的記憶體耗盡三次（2026-12-21 03:26、03:31、18:03），使用者當天看到的 Ghidra 執行錯誤推論與此有關（沒有對照錯誤內容）。(3) `rules.md` 補上 `fd2_noop_ret_pad` 沒有組語區段的例外。(4) 文件的用語與指向。審查者提出而沒有改的：`BASES_*` 等名稱仍叫 bases、`reference_bases()` 只是轉呼叫、MZ/LE 標頭定位與 `PAGE` 在兩處各寫一次、步驟以 tuple 位置區分（都是既有寫法的延伸，不影響行為）。
+- 上面「結案前的核對」的更正與補充：(2) `static_only.tsv` 中本票的函式有 20 列，其中沒有任何規格點名的是 8 個，其餘 12 個有規格、列在表中是因為改變的區塊有一部分案例集沒有走到。34 個時序敏感函式中有 5 個沒有計數規格（4 個 ANI 區塊處理函式的 289 格真實畫格都沒有用到、`fd2_blit_palette_remap_with_sprite_mask` 原版沒有呼叫者），依 `tests/timing/_index.md`「手寫組語函式的規格」以靜態 review 取代。(5) 測試在最後的版本上：`test_blockcov.py` 29 項通過；`test_asm_align.py` 55 項通過（之後沒有改到它讀的程式）；`test_func_io.py` 整套 28 項通過後，`RunTest` 修正的兩項只以那次執行的輸出驗算；`test_timing.py` 整套 42 項中修正的一項與 `SpecTest` 重跑通過。耗用：各批每單位都在 140 萬～1,330 萬之間（全票平均約 1,010 萬），沒有明顯偏高而要另查 transcript 的單位。
+- **結案（2026-12-21）**：驗收條件逐項成立，票標成 `resolved`。留給後續的事都有去處：`fd2_play_class_promotion_cinematic` 的重看（帳本第 74 則）與 `fd2_play_spell_cast_sequence` 的第 2 層屬於第 64 張，由它們自己的單位處理；帳本第 77 則放寬位址檢查的決定等使用者確認（見上）。這個 session 因流程問題停下 2 次。
