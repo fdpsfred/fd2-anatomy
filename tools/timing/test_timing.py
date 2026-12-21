@@ -959,16 +959,19 @@ class CountTest(unittest.TestCase):
         self.assertGreater(rep["uncounted"]["%s orig %08x" % (fn, static(mov))], 0)
         self.assertGreater(rep["functions"]["rebuild"][fn]["mismatch"], 0)
 
-    def test_rebuild_c_differs(self):
-        """The rebuild's portable C versions do not count like the original: the compare must
-        report mismatches (it sees what it is meant to see)."""
+    def test_portable_c_differs(self):
+        """The portable C versions (the c side: src/ built with -DFD2_PORTABLE_C) do not count
+        like the original: the compare must report mismatches (it sees what it is meant to
+        see). The production build of the same src/ runs the assembly versions and matches."""
         p = REPO / "tests" / "timing" / "composite_battle_frame.md"
         s = T.parse_spec(p.read_text(encoding="utf-8"), str(p))
-        rep = T.count(s, ["orig", "rebuild"], TEST / "out" / "c_differs", SNAP, [("range", CH)])
+        self.assertEqual(T.snap([CH], ["c"], jobs=1, snap_dir=SNAP), [])
+        rep = T.count(s, ["orig", "c", "rebuild"], TEST / "out" / "c_differs", SNAP, [("range", CH)])
         self.assertFalse(rep["ok"])
-        g = rep["functions"]["rebuild"]
         for fn in ("fd2_tile_blit_24x24_passthrough", "fd2_tile_blit_24x24_remap"):
-            self.assertGreater(g[fn]["mismatch"], 0, fn)
+            self.assertGreater(rep["functions"]["c"][fn]["mismatch"], 0, fn)
+            self.assertEqual(rep["functions"]["rebuild"][fn]["mismatch"], 0, fn)
+            self.assertGreater(rep["functions"]["rebuild"][fn]["equal"], 0, fn)
 
     def test_counts_add_up_and_repeat(self):
         """Per-function attribution adds up to the driver totals, a tracked call never counts

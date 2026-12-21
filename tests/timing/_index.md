@@ -118,4 +118,4 @@ python tools/timing/timing.py count tests/timing/close_settings_dialog_with_slid
 
 實例：直接呼叫、輸入來自檔案的 `save_compute_checksum.md`；呼叫畫格函式的 `composite_battle_frame.md`；從補拍快照出發、含經暫存器傳遞的成員的 `dialog_pixel_blits.md`；以 `drv`、`seq` 指認的 `movement_range_floodfill.md`。
 
-追蹤的函式在 src/ 還只有可攜 C 時，先以 `python tools/src_ghidra_refine/proto_asmalign_build.py asm` 建置試做組語版，再把它當成 `名稱=EXE,MAP` 邊（`proto_asmalign_build.side_text("asm")` 給出這個字串；含逗號，所以邊之間用 `;` 分隔）拍快照，然後以 `--sides orig,asm` 計數。
+src/ 的手寫組語函式都已有組語版，規格一律以正式建置計數（`--sides orig,rebuild`）。

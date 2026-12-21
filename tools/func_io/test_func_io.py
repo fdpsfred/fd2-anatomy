@@ -61,7 +61,7 @@ def proto_side() -> str:
 
 def called(spec: F.Spec) -> set:
     """The functions a spec's cases call."""
-    return {s[1] if s[0] == "call" else s[4] for c in spec.cases for s in c.steps if s[0] != "bda"}
+    return {s[1] if s[0] == "call" else s[4] for c in spec.cases for s in c.steps if s[0] not in ("bda", "set")}
 
 
 def setUpModule():
@@ -793,13 +793,17 @@ class RunTest(unittest.TestCase):
             skip = 1 if name == "ani_decode" else 0
             for k, r in rep["compare"]["asm"].items():
                 self.assertEqual(r["steps"][0][skip:], r["steps"][1][skip:], "%s %s" % (name, k))
-        r = self.reports["battle_frame_blits"]["compare"]["rebuild"]
-        self.assertTrue(any(x["steps"][0] != x["steps"][1] for x in r.values()))
+        # the production build runs src/'s assembly versions: the same counts; the portable C
+        # versions run more instructions on every case
+        for k, r in self.reports["battle_frame_blits"]["compare"]["rebuild"].items():
+            self.assertEqual(r["steps"][0], r["steps"][1], k)
+        r = self.reports["battle_frame_blits"]["compare"]["c"]
+        self.assertTrue(all(sum(x["steps"][0]) < sum(x["steps"][1]) for x in r.values()))
 
     def test_void_eax_is_left_out(self):
         # the C version leaves another EAX behind in a void function: comparing it would fail
         out = TEST / "out" / "battle_frame_blits"
-        a, b = F.read_output(out / "orig.tsv"), F.read_output(out / "rebuild.tsv")
+        a, b = F.read_output(out / "orig.tsv"), F.read_output(out / "c.tsv")
         self.assertTrue(any(a[k]["calls"][0]["eax"] != b[k]["calls"][0]["eax"] for k in a))
 
     def test_returned_pointer_on_the_builds(self):
