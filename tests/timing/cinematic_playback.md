@@ -15,7 +15,7 @@
 | `free` | 無 | 與上一列成對 |
 | `fopen`（回傳 1）、`fseek`、`fread`、`fclose` | 無 | 檔案 I/O（INT 21h）。函式不檢查 `fopen` 的回傳值（0x204A6），1 只是不為 0 的 FILE 指標；`fread` 的回傳值不被使用 |
 | `fd2_load_dat_resource` | 回傳測試緩衝區 1（FDOTHER.DAT 第 0x63 筆：標題動畫的調色盤） | 0x20452 載入音效庫、`fd2_load_and_fade_in_cinematic_image` 載入調色盤，都是檔案 I/O；回傳載入好的資源位址。音效庫只交給不執行的 `fd2_play_sfx_with_handle` |
-| `fd2_ani_decoder_set_target_buffer`、`fd2_ani_decoder_decode_frame_bytes` | 無 | ANI 解碼器（手寫組語函式與它的設定函式），屬於別的單位，計數由 `ani_decode.md` 負責；不設成 `stub` 時整段動畫都要逐格解碼，這份規格的模擬在原版那一邊無法完成（`CallCount.java` 執行失敗）。只寫畫面與調色盤 |
+| `fd2_ani_decoder_set_target_buffer`、`fd2_ani_decoder_decode_frame_bytes` | 無 | ANI 解碼器（手寫組語函式與它的設定函式），屬於別的單位，計數由 `ani_decode.md` 負責。在這份規格中它沒有真實的輸入：`fread` 不執行，每格的檔頭與資料都沒有讀進來，解碼器照常執行時解的是沒有內容的資料，模擬會跑到程式碼之外。只寫畫面與調色盤 |
 | `fd2_check_keyboard_buffer_nonempty` | 回傳 0 | 0x20566：沒有按鍵，動畫播到最後一格 |
 | `fd2_clear_keyboard_buffer`、`fd2_play_sfx_with_handle` | 無 | 屬於別的單位；不影響路徑 |
 

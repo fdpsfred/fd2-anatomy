@@ -118,4 +118,4 @@ python tools/timing/timing.py count tests/timing/close_settings_dialog_with_slid
 
 實例：直接呼叫、輸入來自檔案的 `save_compute_checksum.md`；呼叫畫格函式的 `composite_battle_frame.md`；從補拍快照出發、含經暫存器傳遞的成員的 `dialog_pixel_blits.md`；以 `drv`、`seq` 指認的 `movement_range_floodfill.md`。
 
-src/ 的手寫組語函式都已有組語版，規格一律以正式建置計數（`--sides orig,rebuild`）。
+規格一律以正式建置計數（`--sides orig,rebuild`）：src/ 的每個手寫組語函式都有組語版。

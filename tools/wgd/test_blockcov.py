@@ -889,6 +889,15 @@ class Live(unittest.TestCase):
         ram[place["le"] + B.fixup_records(B.EXE)[0] + 0x100] ^= 0xFF
         with self.assertRaisesRegex(B.BlockError, "is not in the snapshot"):
             B.placement(B.EXE, bytes(ram), bases)
+        # a copy that ends exactly on a page boundary has not been seen: refused, wherever the
+        # code object is said to be
+        off, recs = B.fixup_records(B.EXE)
+        fake = bytes(-len(recs) % 0x1000 + 0x3000) + recs + bytes(0x2000)
+        end = len(fake) - 0x2000
+        self.assertEqual(end % 0x1000, 0)
+        for code in (end, end + 0x1000):
+            with self.assertRaisesRegex(B.BlockError, "exactly on a page boundary"):
+                B.placement(B.EXE, fake, {"1": code, "2": 0})
         # the byte after the copy is not the table's: whatever it holds, the copy is found
         for v in (0x00, 0x5A):
             ram = bytearray(self.ram)

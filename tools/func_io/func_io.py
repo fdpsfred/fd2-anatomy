@@ -642,7 +642,7 @@ def call_fields(case: Case, rec: dict, spec: Spec, side: Side) -> dict:
             fields[p + "buf%d" % i_b] = h
     for g, v in rec["G"].items():
         fields["global:" + g] = v
-    # the OUTs: how many, and the first that differs shows as its own field
+    # the OUTs: how many, and each one as a field of its own (a difference names its place)
     fields["outs"] = str(len(rec["O"]))
     for i, (port, size, v) in enumerate(rec["O"]):
         fields["out%04d" % i] = "%x<-%0*x" % (port, 2 * size, v)

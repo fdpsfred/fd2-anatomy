@@ -80,7 +80,7 @@
 
 ## 驗收
 
-`tests/func_io/` 中用戰場快照的五份規格涵蓋[規劃票 20](../../.scratch/src-ghidra-refine/issues/20-handwritten-asm-alignment-prototype.md)第 5、7 節試做的手寫組語函式與存檔加解密。C 版是 `c` 邊（src/ 的可攜 C 版與原型的改寫集合宣告），組語版是正式建置（`rebuild` 邊，src/ 的組語版），都從 CH02 顯示移動範圍的快照執行。測試另外保留 `tools/src_ghidra_refine/proto_asmalign_build.py asm` 的建置當 `asm` 邊：src/ 的手寫組語函式都已有組語版，這支腳本不再包裝任何函式，它的建置與正式建置只差少數組語版被搬到獨立的原始檔。
+`tests/func_io/` 中用戰場快照的五份規格涵蓋[規劃票 20](../../.scratch/src-ghidra-refine/issues/20-handwritten-asm-alignment-prototype.md)第 5、7 節試做的手寫組語函式與存檔加解密。C 版是 `c` 邊（src/ 的可攜 C 版與原型的改寫集合宣告），組語版是正式建置（`rebuild` 邊，src/ 的組語版），都從 CH02 顯示移動範圍的快照執行。測試另有 `asm` 邊：`tools/src_ghidra_refine/proto_asmalign_build.py asm` 的建置。src/ 的每個手寫組語函式都有組語版，這支腳本不包裝任何函式，它的建置與正式建置只差少數組語版放在獨立的原始檔。
 
 | 規格 | 案例 | C 版、組語版對原版 |
 | --- | --- | --- |

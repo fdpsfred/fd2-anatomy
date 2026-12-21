@@ -36,9 +36,10 @@ time the objects are placed as the production build's are (check_placement: the 
 the same physical address, the code object on the first page after the loader's copy of the LE
 tables, which begins at the same address; the coverage build's tables are longer, so its code
 object is one page higher whenever the production build's tables end within that difference of
-a page's end); the traps make a run a little longer in game time (one BIOS tick on ch20_end_turn) and about a fifth longer in wall
-time. No asm_align gate: the coverage build's code pages are written at run time, and its
-_TEXT is checked against the reference build of the same src/ instead.
+a page's end); the traps make a run a little longer in game time (one BIOS tick on
+ch20_end_turn) and about a fifth longer in wall time. No asm_align gate: the coverage build's
+code pages are written at run time, and its _TEXT is checked against the reference build of
+the same src/ instead.
 
 Output: workspace/wgd/blockcov/ref/out/ (the reference build), workspace/wgd/blockcov/cov/out/
 FD2.EXE, fd2.map and blockcov.json (the starts and the layout the reader needs, and every game
@@ -703,9 +704,9 @@ def placement(exe: Path, ram: bytes, bases: dict) -> dict:
     """Where the loader put this EXE in a snapshot: {"bases": {object number: physical address},
     "le": the address its copy of the LE header's tables is laid out from (the fixup record
     table's address less its offset in the header), "end": the end of that copy}. The copy must
-    be found exactly once and the code object must begin on the first page after it. (A copy
-    that ends exactly on a page boundary has not been seen: the code object may then begin there
-    or a page later.)"""
+    be found exactly once and the code object must begin on the first page after it. A copy
+    that ends exactly on a page boundary has not been seen, so where the code object then
+    begins is not known: such a run is refused."""
     off, recs = fixup_records(exe)
     at = ram.find(recs)
     if at < 0 or ram.find(recs, at + 1) >= 0:
@@ -713,8 +714,10 @@ def placement(exe: Path, ram: bytes, bases: dict) -> dict:
                          % (exe, "not" if at < 0 else "more than once"))
     end = at + len(recs)
     code = bases[str(CODE_OBJ)]
-    first = -(-end // PAGE) * PAGE
-    if code != first and not (end % PAGE == 0 and code == end + PAGE):
+    if end % PAGE == 0:
+        raise BlockError("the loader's tables end exactly on a page boundary (0x%X): where the "
+                         "code object begins in that case has not been seen" % end)
+    if code != -(-end // PAGE) * PAGE:
         raise BlockError("the code object is at 0x%X, not on the first page after the loader's "
                          "tables (they end at 0x%X)" % (code, end))
     return {"bases": bases, "le": at - off, "end": end}

@@ -96,7 +96,7 @@ named wrapper 內部本就 `CALL IF@SIN` / `IF@COS`，故那兩個 stub 有 xref
 規則（`../../docs/adr/0001-handwritten-asm-functions-as-inline-asm.md`）：
 
 - 每個手寫組語函式有兩份實作。預設編譯的是整個本體寫成 `#pragma aux` 的組語版，執行的指令序列與原版逐條相同、
-  沒有 `__CHK` 開頭；加 `FD2_PORTABLE_C` 才編譯的是可攜 C 版，用來閱讀。正式建置與 replay 建置的巨集設定必須相同。
+  沒有 `__CHK` 開頭（本體只有一條 `RET` 的 `fd2_noop_ret_pad` 沒有區段：關掉堆疊探測的空本體編譯出來就是那一條 `RET`）；加 `FD2_PORTABLE_C` 才編譯的是可攜 C 版，用來閱讀。正式建置與 replay 建置的巨集設定必須相同。
   組語版照原版以絕對位址讀寫 BIOS 資料區，replay 建置也是同一段指令：`BIOS_TICK_WORD` 的虛擬時鐘只換得掉 C 的讀取。
   讀 tick（`0x46C`）的手寫組語函式只有 `fd2_read_bios_midnight_tick`，唯一的呼叫者是色盤循環 `fd2_update_palette_cycle_anim`，
   所以 replay 建置中色盤循環的相位跟著真實時鐘走、這兩次讀取也不推進虛擬時鐘；受影響的只有 VGA DAC 的循環色與色盤循環自己的
