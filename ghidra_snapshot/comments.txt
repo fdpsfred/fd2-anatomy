@@ -3099,31 +3099,40 @@ the menu after an action already counted. On the unreachable path the
 step buffer is not freed (0x18B29 jumps straight to 0x18B77).
 
 === 00018b84 [PLATE]
-fd2_wait_input_with_status_panel_repaint(char_idx) — wait for keyboard input while continuously repainting an in-battle mini-status overlay for runtime_char[char_idx].
+fd2_wait_input_with_status_panel_repaint @ 0x18B84  (1 caller:
+  fd2_player_action_menu_loop)
 
-Body:
-  __CHK(0x2C);
+Waits for a key while the movement range of the selected unit is shown,
+keeping the battlefield animated with the mini status panel of that unit
+(char_idx, runtime character index) on top. The key is not read: it stays
+in the BIOS keyboard buffer for the caller's next input function.
 
-  // Pick panel side based on cursor screen position (avoid covering the cursor with the panel):
-  panel_off = (cursor_screen_x < 7) ? 0x984 : 0x8ED;        // left side / right side
+The panel is placed once, at entry, in the half of the battle view the
+cursor is not in: with the cursor in view columns 0..6 it starts at pixel
+column 0x9C (the right half), from column 7 on at pixel column 5, both in
+pixel row 5 of the view.
 
-  while (!fd2_check_keyboard_buffer_nonempty()):
-    fd2_update_palette_cycle_anim();
-    if (_DAT_0000046C != last_tick):                        // BIOS tick changed
-      fd2_update_palette_cycle_anim();                       // tick again (double-tick on frame boundary)
-      fd2_tick_chapter_palette_animation();
-      fd2_composite_battle_tile_map(_large_game_state_buffer + 0x8088, 0x1C8, 0xD, 8,
-                                     battle_window_origin_x, battle_window_origin_y);
-      fd2_paint_cursor_overlay_pattern();                    // re-paint cursor + range overlay
-      fd2_composite_all_chars_overlay();
-      fd2_render_mini_char_status_panel(_large_game_state_buffer + 0x8088 + panel_off, 0x1C8, char_idx);
-      fd2_render_terrain_info_hud_panel(_large_game_state_buffer + 0x8088, 0x1C8);
-      fd2_blit_rectangle(0xA0504, 0x140, _large_game_state_buffer + 0x8088, 0x1C8, 0x138, 0xC0);
-      last_tick = _DAT_0000046C;
+Every pass of the polling loop, until the BIOS keyboard buffer holds a
+key, advances the palette cycle (fd2_update_palette_cycle_anim). When the
+BIOS timer tick differs from the tick of the last redraw, the pass also
+ - calls fd2_update_palette_cycle_anim once more and advances the
+   chapter's palette animation;
+ - redraws the battle view in the work area: tile map, cursor overlay,
+   units, mini status panel, terrain info panel;
+ - copies the view to the screen and reads the tick again.
 
-Returns when input becomes available (caller reads scancode via a follow-up wait call).
+last_tick is not assigned before the first comparison: the original
+pushes ESI and compares it with the tick (0x18B8F, 0x18BC1) before it
+first writes it (0x18C65), so the first pass compares with whatever the
+caller left in ESI. The caller keeps the unit's runtime_char pointer
+there (0x188D7), which never equals a sign-extended 16-bit tick, so the
+first pass without a key always redraws; the rebuild compiles to the same
+register use on both sides.
 
-Used by fd2_player_action_menu_loop to display target HP/MP while the player is selecting a target tile/char.
+Cdecl, 1 stack param; void return (EAX holds the nonzero result of
+fd2_check_keyboard_buffer_nonempty, which the caller does not read). The
+original returns through the register-restore epilogue it shares with
+fd2_player_action_menu_loop (0x18BB2 jumps to 0x18B7F).
 
 === 00018c6d [PLATE]
 fd2_render_mini_char_status_panel @ 0x18c6d (2 callers)

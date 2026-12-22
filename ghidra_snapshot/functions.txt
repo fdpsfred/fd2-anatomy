@@ -855,10 +855,10 @@
     var Stack[-0x14]:1 | /undefined1 | origin_x_byte
     var Stack[-0x18]:1 | /undefined1 | origin_y_byte
     var Stack[-0x3c]:16 | /int[4] | slot_disabled
-00018b84 | 0xe9 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_wait_input_with_status_panel_repaint(uint param_1)
-    var EAX:4 | /uint | fb_or_tick
-    var EDI:4 | /uint | panel_off
-    var ESI:4 | /uint | last_tick
+00018b84 | 0xe9 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_wait_input_with_status_panel_repaint(uint char_idx)
+    var EAX:4 | /int | key_waiting
+    var EDI:4 | /uint | panel_offset
+    var ESI:4 | /int | last_tick
 00018c6d | 0x11f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_mini_char_status_panel(uint buf, uint stride, uint char_idx)
     var EAX:4 | /uint | bg_sprite_addr
     var HASH:3f2291acf5:4 | /uint | rt_chars
