@@ -256,7 +256,7 @@ Ghidra 的 enum `combat_panel_geometry`、`tile_anim_timing`、`summon_aura_ring
 | m:b:ptr:f:battle_tile[]+0x4 | 0x3 | 1 | BATTLE_TILE_ID_MASK | 00012239, 0001223c, 0001223f | tile_word 的圖塊編號遮罩（編譯器只對高 byte AND 0x3） |
 | m:b:ptr:f:battle_tile[]+0x7 | 0xff | 1 | BATTLE_TILE_NOT_IN_RANGE | 000121fa, 000121fe, 00012204 | battle_tile.range_mark 不在範圍內 |
 | m:b:ptr:f:runtime_char[]+0x4 | 0x720 | 1 | WALK_STEP_PIXELS_PER_FRAME * WORK_AREA_PITCH | 00012893, 000128e2 | 每一行走相位向下 4 列 |
-| m:b:ptr:f:runtime_char[]+0x4 | 0xfffff8e0 | 1 | -WALK_STEP_PIXELS_PER_FRAME * WORK_AREA_PITCH | 000128ab, 000128e2 | 每一行走相位向上 4 列 |
+| m:b:ptr:f:runtime_char[]+0x4 | 0xfffff8e0 | 1 | -(WALK_STEP_PIXELS_PER_FRAME * WORK_AREA_PITCH) | 000128ab, 000128e2 | 每一行走相位向上 4 列 |
 | m:b:ptr:f:runtime_char[]+0x5 | 0x80 | 1 | CHARFLAG_ACTED | 00012841, 00012945, 00012949, 00012970 | 已行動，改用灰階繪圖 |
 | m:f:tile_attribute.flags | 0x10 | 1 | TILE_ATTR_ANIM_AMBIENT | 000121cb, 000121cf-000121dd, 0001225f | 圖塊編號加上環境調色盤相位的一半 |
 | m:g:data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[] | 0x5 | 1 | 5 | 0002650a, 00026512, 0002651e | 音效畫格，比照 rest_anim_anisummn 保留字面 |
@@ -296,7 +296,7 @@ Ghidra 的 enum `combat_panel_geometry`、`tile_anim_timing`、`summon_aura_ring
 | I:0001289a:1 | FACING_LEFT | runtime_char.facing 的向左 |
 | I:0001289f:1 | -WALK_STEP_PIXELS_PER_FRAME | 每一行走相位向左 4 像素 |
 | I:000128a6:1 | FACING_UP | runtime_char.facing 的向上 |
-| I:000128ab:1 | -WALK_STEP_PIXELS_PER_FRAME * WORK_AREA_PITCH | 每一行走相位向上 4 列 |
+| I:000128ab:1 | -(WALK_STEP_PIXELS_PER_FRAME * WORK_AREA_PITCH) | 每一行走相位向上 4 列 |
 | I:000128b2:1 | WALK_STEP_PIXELS_PER_FRAME | 每一行走相位向右 4 像素 |
 | I:00012937:1 | WORK_AREA_VIEW_OFFSET - 6 * WORK_AREA_PITCH | 視窗原點格往上 6 列的角色精靈位置 |
 | I:00012945:1 | CHARFLAG_ACTED | 已行動，改用灰階繪圖 |

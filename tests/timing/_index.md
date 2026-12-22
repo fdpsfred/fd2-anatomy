@@ -68,6 +68,7 @@
 | `composite_all_chars_overlay.md` | 30 章待命快照，各呼叫兩次 `fd2_composite_all_chars_overlay()`，第二次之前把 0 號單位標成死亡；兩個繪圖函式設為 `stub` | `fd2_composite_all_chars_overlay` |
 | `paint_cursor_overlay_pattern.md` | CH01 待命快照，以 `set` 把游標疊圖模式依序寫成 0～7、9、11 直接呼叫（六種模式與不畫的值各走一次） | `fd2_paint_cursor_overlay_pattern` |
 | `wait_input_with_status_panel_repaint.md` | CH01 待命快照，以 `bda` 與 `set` 寫入鍵盤緩衝區指標、tick 與游標畫面欄，直接呼叫四次（已經有鍵、面板放右側與左側各重畫一次、同一個 tick 不重畫）；繪圖與調色盤函式設為 `stub`，由替身的效果放入一個鍵 | `fd2_wait_input_with_status_panel_repaint` |
+| `paint_char_sprite_at_world_pos.md` | 30 章待命快照，以 `bda` 與 `set` 固定 tick 與畫格計數後，由疊圖函式、四個行走函式與直接呼叫驅動，另把視窗移到第 10 章的兩個麻痺單位；兩個繪圖函式設為 `stub` | `fd2_paint_char_sprite_at_world_pos` |
 
 `shared_epilogue.tsv` 是共用結尾的判斷者紀錄：原版與別的函式共用結尾、重建版卻有自己的結尾（或反過來多一條 `JMP`）的函式，每一處一列，附 asm 依據；計數規格以 `epilogue 函式` 套用。格式、判準與工具的核對見 `tools/timing/exceptions.md`「與別的函式共用的結尾」。
 

@@ -22,11 +22,11 @@
  * 1). Read/written by fd2_paint_char_sprite_at_world_pos: when the BIOS tick
  * changes the value is flipped (^= 1, 0x12801), and when the painted char has
  * status_turns[STATUS_PARALYSIS] != 0 it is added onto blit_offset (a +0 or
- * +1 pixel shake, 0x128E7-0x128EF). The original reads it as a dword at
- * 0x128EF (ADD EBX,dword ptr [0x53A04]): it is a 4-byte integer there, and
- * the three bytes after this uint8 are its always-zero high bytes.
+ * +1 pixel shake, 0x128E7-0x128EF). It is a 4-byte integer: 0x128EF reads
+ * it as a dword (ADD EBX,dword ptr [0x53A04]), and the byte XOR at 0x12801 is
+ * how the compiler shortens ^= 1.
  * Zero-initialized at startup. Sibling of the tick latch below at 0x53A08. */
-uint8 data_fd2_graphics_char_sprite_shake_jitter_bit;
+uint32 data_fd2_graphics_char_sprite_shake_jitter_bit;
 
 /* @ 0x53A08 -- last BIOS tick (signed, sign-extended from the 16-bit
  * counter at 0x46C) that toggled the paralysis shake jitter bit. Read/
@@ -239,116 +239,121 @@ void fd2_composite_all_chars_overlay(void)
 /* ----------------------------------------------------------------
  * fd2_paint_char_sprite_at_world_pos @ 0x127E0 (8 callers)
  *
- * Paint one runtime_char's facing sprite onto the battle render
- * workspace, applying the chapter palette, sleep-status shake jitter,
- * and a greyed-out look once the unit has already acted this turn.
+ * Paint the map sprite of one unit into the battle work area
+ * (data_fd2_graphics_work_area_ptr), at its tile position plus the offset
+ * of the walk step in progress. Nothing is drawn for a unit outside the
+ * view window. The unit's state changes the picture in two ways:
+ *   - a paralysed unit (status_turns[STATUS_PARALYSIS] != 0) stays on
+ *     frame 0 and shakes one pixel sideways, changing side when the BIOS
+ *     tick changes;
+ *   - a unit that has already acted this turn (CHARFLAG_ACTED) is drawn
+ *     in dimmed grey.
  *
- * Steps (asm order):
- *   - If the BIOS tick (signed word @ 0x46C) changed since the last
- *     paint, flip the 1-bit shake jitter and latch the new tick.
- *   - Read the char's world (x,y) and facing (sprite_state[1]).
- *   - Reject (return) if outside the visible window (±1 tile margin).
- *   - Pick a per-facing pitch delta:
- *       facing 0 (down):  +0x720
- *       facing 1 (left):  -4
- *       facing 2 (up):    -0x720
- *       facing 3 (right): +4
- *   - blit_offset = walk_phase * pitch_delta
- *                 + (pos_y - origin_y) * 0x2AC0
- *                 + (pos_x - origin_x) * 0x18
- *     plus the shake jitter byte when sleeping.
- *   - Palette: walk_phase==0 -> ambient palette idx, else alt palette
- *     idx; palette 3 falls back to 1; sleeping forces palette 0.
- *   - Sprite lookup through data_fd2_portrait_sprite_cache:
- *       idx  = facing*3 + sprite_state[0]*0xC + palette_idx
- *       base = data_fd2_portrait_sprite_cache
- *       sprite_ptr = base + *(int32 *)(base + idx*4)
- *   - blit_offset += 0x75D8 (char layer base in the workspace);
- *     if non-negative, blit the 24x24 tile into
- *     (large_game_state_buffer + blit_offset) with stride 0x1C8,
- *     using the dimmed/grayscale blitter when flags bit7 (acted) is
- *     set, otherwise the passthrough blitter.
+ * char_idx: index into the runtime_char array. The caller skips dead
+ *           units where that matters; this function does not check.
  *
- * 0x2AC0 = 10944 (one tile row in the workspace), 0x18 = 24 (one tile
- * column), 0x1C8 = 456 (workspace pitch).
+ * The view cull keeps one tile of margin on the left, right and top and
+ * two rows below the window (origin_y + height + 1 is still drawn).
+ *
+ * The sprite cache starts with an offset table of FACING_COUNT facings x
+ * CHAR_SPRITE_FRAMES_PER_FACING frames per sprite slot. A standing unit
+ * uses the ambient animation phase, a walking one the walk phase counter;
+ * both run 0..3 and phase 3 shows frame 1 again (0, 1, 2, 1). Sprites are
+ * drawn 6 pixel rows above the top of the unit's tile.
+ *
+ * No return value. The original leaves through an epilogue it shares with
+ * another function (0x10B46).
  * ---------------------------------------------------------------- */
 void fd2_paint_char_sprite_at_world_pos(uint32 char_idx)
 {
     runtime_char *pchar;
-    int32 cur_tick;
     int32 pos_x;
     int32 pos_y;
-    uint32 facing;
-    int32 pitch_delta;
-    int32 blit_offset;
-    uint32 palette_idx;
-    uint32 sprite_idx;
-    uint32 cache_base;
+    int32 sprite_slot;
+    int32 facing;
+    int32 walk_phase;
+    int32 flags;
+    int32 walk_step;     /* destination offset of one walk phase */
+    int32 tile_offset;   /* the unit's tile, relative to the view origin */
+    int32 blit_offset;   /* the sprite's top left pixel */
+    int32 frame;
     uint32 sprite_ptr;
-    uint32 dst;
 
-    cur_tick = (int32)(int16)BIOS_TICK_WORD;
-    if (cur_tick != data_fd2_graphics_char_sprite_paint_jitter_tick_latch) {
+    /* The tick is read twice, as in the original (0x127F6, 0x1280D): when
+     * it changes in between, the latch gets the later value. */
+    if ((int16)BIOS_TICK_WORD != data_fd2_graphics_char_sprite_paint_jitter_tick_latch) {
         data_fd2_graphics_char_sprite_shake_jitter_bit ^= 1;
-        /* A second read of the tick (0x1280D), not the value compared above. */
-        data_fd2_graphics_char_sprite_paint_jitter_tick_latch = (int32)(int16)BIOS_TICK_WORD;
+        data_fd2_graphics_char_sprite_paint_jitter_tick_latch = (int16)BIOS_TICK_WORD;
     }
 
+    /* All six fields are read before the view cull (0x1282A-0x12845). */
     pchar = &data_fd2_battle_runtime_char_array_ptr[char_idx];
     pos_x = pchar->pos_x;
     pos_y = pchar->pos_y;
+    sprite_slot = pchar->sprite_slot;
     facing = pchar->facing;
+    walk_phase = pchar->walk_phase;
+    flags = pchar->flags;
 
-    if (!((int32)(data_fd2_battle_view_window_origin_x - 1) <= pos_x &&
-          pos_x <= (int32)(data_fd2_battle_view_window_origin_x +
-                           data_fd2_battle_view_window_width_tiles) &&
-          (int32)(data_fd2_battle_view_window_origin_y - 1) <= pos_y &&
-          pos_y <= (int32)(data_fd2_battle_view_window_origin_y +
-                           data_fd2_battle_view_window_height_tiles + 1))) {
+    if (pos_x < (int32)(data_fd2_battle_view_window_origin_x - 1) ||
+        pos_x > (int32)(data_fd2_battle_view_window_origin_x +
+                        data_fd2_battle_view_window_width_tiles) ||
+        pos_y < (int32)(data_fd2_battle_view_window_origin_y - 1) ||
+        pos_y > (int32)(data_fd2_battle_view_window_origin_y +
+                        data_fd2_battle_view_window_height_tiles + 1)) {
         return;
     }
 
     if (facing == FACING_DOWN) {
-        pitch_delta = WALK_STEP_PIXELS_PER_FRAME * WORK_AREA_PITCH;
+        walk_step = WALK_STEP_PIXELS_PER_FRAME * WORK_AREA_PITCH;
     } else if (facing == FACING_LEFT) {
-        pitch_delta = -WALK_STEP_PIXELS_PER_FRAME;
+        walk_step = -WALK_STEP_PIXELS_PER_FRAME;
     } else if (facing == FACING_UP) {
-        pitch_delta = -(WALK_STEP_PIXELS_PER_FRAME * WORK_AREA_PITCH);
+        walk_step = -(WALK_STEP_PIXELS_PER_FRAME * WORK_AREA_PITCH);
     } else {
-        pitch_delta = WALK_STEP_PIXELS_PER_FRAME;
+        walk_step = WALK_STEP_PIXELS_PER_FRAME;
     }
 
-    blit_offset = (int32)pchar->walk_phase * pitch_delta +
-                  (pos_y - (int32)data_fd2_battle_view_window_origin_y) * 0x2ac0 +
-                  (pos_x - (int32)data_fd2_battle_view_window_origin_x) * TILE_SIZE;
+    tile_offset = (pos_y - data_fd2_battle_view_window_origin_y) * TILE_SIZE * WORK_AREA_PITCH +
+                  (pos_x - data_fd2_battle_view_window_origin_x) * TILE_SIZE;
+    blit_offset = walk_phase * walk_step + tile_offset;
 
     if (pchar->status_turns[STATUS_PARALYSIS] != 0) {
         blit_offset += data_fd2_graphics_char_sprite_shake_jitter_bit;
     }
 
-    if (pchar->walk_phase == 0) {
-        palette_idx = data_fd2_graphics_chapter_ambient_palette_anim_idx;
+    if (walk_phase == 0) {
+        frame = data_fd2_graphics_chapter_ambient_palette_anim_idx;
     } else {
-        palette_idx = data_fd2_graphics_chapter_walk_anim_alt_palette_idx;
+        frame = data_fd2_graphics_chapter_walk_anim_alt_palette_idx;
     }
-    if (palette_idx == CHAR_SPRITE_FRAMES_PER_FACING) {
-        palette_idx = 1;
+    if (frame == CHAR_SPRITE_FRAMES_PER_FACING) {
+        frame = 1;
     }
     if (pchar->status_turns[STATUS_PARALYSIS] != 0) {
-        palette_idx = 0;
+        frame = 0;
     }
 
-    sprite_idx = facing * 3 + (uint32)pchar->sprite_slot * 0xc + palette_idx;
-    cache_base = (uint32)data_fd2_portrait_sprite_cache;
-    sprite_ptr = cache_base + (uint32)*(int32 *)(cache_base + sprite_idx * 4);
+    /* Turn slot, facing and frame into the offset table index, then add the
+     * entry back to the cache start. Scaling sprite_slot in place and
+     * accumulating the index in frame gives the original's registers
+     * (0x1291E-0x12935). */
+    sprite_slot *= FACING_COUNT * CHAR_SPRITE_FRAMES_PER_FACING;
+    frame += facing * CHAR_SPRITE_FRAMES_PER_FACING + sprite_slot;
+    sprite_ptr = ((int32 *)data_fd2_portrait_sprite_cache)[frame] +
+                 (uint32)data_fd2_portrait_sprite_cache;
 
-    blit_offset += (int32)(WORK_AREA_VIEW_OFFSET - 6 * WORK_AREA_PITCH);
+    blit_offset += WORK_AREA_VIEW_OFFSET - 6 * WORK_AREA_PITCH;
     if (blit_offset >= 0) {
-        dst = (uint32)data_fd2_graphics_work_area_ptr + (uint32)blit_offset;
-        if ((pchar->flags & CHARFLAG_ACTED) == 0) {
-            fd2_tile_blit_24x24_passthrough(sprite_ptr, dst, WORK_AREA_PITCH);
+        /* TEST byte ptr [ESP],0x80 (0x12945) needs the (int) cast, and !()
+         * instead of == 0 gives the destination registers of 0x12956 and
+         * 0x1296C. */
+        if (!(flags & (int)CHARFLAG_ACTED)) {
+            fd2_tile_blit_24x24_passthrough(
+                sprite_ptr, (uint32)(data_fd2_graphics_work_area_ptr + blit_offset), WORK_AREA_PITCH);
         } else {
-            fd2_tile_blit_24x24_dimmed_grayscale(sprite_ptr, dst, WORK_AREA_PITCH);
+            fd2_tile_blit_24x24_dimmed_grayscale(
+                sprite_ptr, (uint32)(data_fd2_graphics_work_area_ptr + blit_offset), WORK_AREA_PITCH);
         }
     }
 }

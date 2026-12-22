@@ -647,7 +647,7 @@ extern int32  data_fd2_battle_tile_anim_last_advance_tick;              /* 0x539
 extern int32  data_fd2_battle_bg_anim_last_advance_tick;                /* 0x539F8 */
 extern int32  data_fd2_graphics_battle_compose_flip_tick_latch;         /* 0x53A00 */
 extern uint32 data_fd2_graphics_bg_anim_flip_flag;                      /* 0x53A40 */
-extern uint8  data_fd2_graphics_char_sprite_shake_jitter_bit;          /* 0x53A04 */
+extern uint32 data_fd2_graphics_char_sprite_shake_jitter_bit;          /* 0x53A04 */
 extern int32  data_fd2_graphics_char_sprite_paint_jitter_tick_latch;    /* 0x53A08 */
 extern uint32 data_fd2_graphics_chapter_walk_anim_alt_palette_idx;      /* 0x53C07 */
 extern int32  data_fd2_graphics_chapter_ambient_palette_anim_idx;       /* 0x53C0B  signed: reader@0x121CF SAR/2 idiom */
