@@ -31,11 +31,11 @@
 
 **7. 戰場圖塊合成：沿用 `battle_tile_map`／`battle_tile` 的版面與 `BATTLE_TILE_ID_MASK`、`BATTLE_TILE_NOT_IN_RANGE`（battle.h），`tile_attribute_flag` 新增 `TILE_ATTR_ANIM_AMBIENT`，新增 `enum tile_anim_timing`。**
 
-- 0x121A8-0x121B3：格指標 = [0x53A51] + (列 × 寬 + 欄) × 4 + 4。+4 是 `offsetof(battle_tile_map, tiles)`（D:000121b3:1），× 4 是 `sizeof(battle_tile)`；0x12228 `ADD ESI,0x4` 每欄前進一格，寫 `sizeof(battle_tile)`（I:00012228:1）。
+- 0x121A8-0x121B3：格指標 = [0x53A51] + (列 × 寬 + 欄) × 4 + 4。+4 是 `offsetof(battle_tile_map, tiles)`（D:000121b3:1），× 4 是 `sizeof(battle_tile)`；0x12228 `ADD ESI,0x4` 每欄前進一格，大小是 `sizeof(battle_tile)`（I:00012228:1），src/ 以 `battle_tile` 指標的 `tile++` 前進。
 - 0x12239 `MOV AX,word ptr [ESI]`、0x1223C `AND AH,0x3`：`tile_word & 0x3FF`，寫 `BATTLE_TILE_ID_MASK`（rest_battle_battle 對 0x12E6A 的同一寫法）。
-- 0x121FA `MOVZX EDX,byte ptr [ESI+0x3]`、0x121FE `CMP EDX,0xff`：`battle_tile.range_mark` 不在範圍內時照原色畫（0x1220C），否則以調色盤重映射畫（0x12220）。寫 `BATTLE_TILE_NOT_IN_RANGE`；src/ 現在以 `int8` 與 −1 比較，改成以 `uint8` 讀取（與 asm 的 `MOVZX` 一致）。
+- 0x121FA `MOVZX EDX,byte ptr [ESI+0x3]`、0x121FE `CMP EDX,0xff`：`battle_tile.range_mark` 不在範圍內時照原色畫（0x1220C），否則以調色盤重映射畫（0x12220）。寫 `BATTLE_TILE_NOT_IN_RANGE`；src/ 直接比較 `uint8` 欄位 `range_mark`（與 asm 的 `MOVZX` 一致）。
 - 0x12250 `TEST AL,0x8` 不成立後 0x121CB `TEST AL,0x10`：成立時圖塊編號加上 `data_fd2_graphics_chapter_ambient_palette_anim_idx` 的一半（0x121CF-0x121DB 有號除 2，0x1225F 加上）。這是 `tile_attribute.flags` 的另一個動畫位元（object2_00053a5d 交出事項），加進 `enum tile_attribute_flag`，名稱 `TILE_ATTR_ANIM_AMBIENT`。它不經過翻轉旗標 [0x53A40]，所以 enum 上方的定義註解同時改成也涵蓋環境調色盤相位（「套用」第 5 步）。
-- 0x12117 `SUB EAX,[0x539F4]`、0x1211D `CMP EAX,0x2`／`JG 0x12132`：目前的 BIOS tick 比上次推進多 2 以上（有號）時推進圖塊動畫畫格計數（0x12132），即每 3 tick 推進一次；tick 倒退時也推進（0x1212A-0x12130）。具名 `TILE_ANIM_ADVANCE_TICK_GAP = 2`，比較寫成 `(int)` 轉型以維持有號。
+- 0x12117 `SUB EAX,[0x539F4]`、0x1211D `CMP EAX,0x2`／`JG 0x12132`：目前的 BIOS tick 比上次推進多 2 以上（有號）時推進圖塊動畫畫格計數（0x12132），即每 3 tick 推進一次；tick 倒退時也推進（0x1212A-0x12130）。具名 `TILE_ANIM_ADVANCE_TICK_GAP = 2`；差值是有號的 32 位元數，與 enum 常數比較不必轉型就是有號的 `JG`。
 
 **8. 召喚光環：新增 `enum summon_aura_ring_layout`（`src/include/gfx.h`）。** `fd2_render_summon_aura_sprite_ring`（0x262EF）以 8 個槽畫一圈精靈：0x2630C-0x26328 把兩張 int32[8] 表（0x52420 水平位移、0x52440 列倍數）複製到堆疊，槽的畫格計數是 `data_fd2_battle_summon_spell_shared_15slot_frame_counter_array` 的第 7～14 項（0x53F5E = 0x53F42 + 7 × 4）。比照 rest_anim_anisummn 的 `enum summon_anim_layout`，槽數與精靈組張數具名：
 

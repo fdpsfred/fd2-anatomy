@@ -7,6 +7,7 @@
 | 檔案 | 驅動 | 追蹤的函式 |
 | --- | --- | --- |
 | `composite_battle_frame.md` | 30 章兩種計時快照各呼叫一次 `fd2_composite_battle_frame(0)` | `fd2_tile_blit_24x24_passthrough`、`fd2_tile_blit_24x24_remap`、`fd2_rle_blit_sprite` |
+| `composite_battle_tile_map.md` | 30 章兩種計時快照，每張直接呼叫七次，先寫入 BIOS tick 與由它推進的全域以涵蓋推進、歸 0、不推進與 tick 倒退，另含多一列與多一欄；CH24 的背景捲動設為 `stub` | `fd2_composite_battle_tile_map` |
 | `ani_decode.md` | ANI.DAT 9 段動畫共 289 格逐格解碼 | `fd2_ani_decoder_set_target_buffer`、`fd2_ani_decoder_decode_frame_bytes` 與會被執行到的 6 個區塊處理函式 |
 | `save_compute_checksum.md` | 30 份真實存檔各算一次校驗 | `fd2_save_compute_checksum` |
 | `save_crypt_buffer.md` | 30 份真實存檔各解密一次、再加密解出的明文一次 | `fd2_save_crypt_buffer` |
