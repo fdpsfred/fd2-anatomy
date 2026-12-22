@@ -4,13 +4,13 @@ S:000219c2:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：圓的半�
 S:000219c6:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：起始列；讀進 ESI 後直接當列游標遞增	000219c6,000219ca,000219f7,00021a18,00021a19	agent	[ESP+0x38] 即入口 +0x14；ESI 在 0x21A18 每輪 INC，0x219F7 乘列距 0x1C8 得列位移；呼叫者 0x21955 推入 0
 S:000219cc:R	local_var	框架 −0x14：本列的半寬（int32，sqrt(r×r − dy×dy)×第 4 個參數 ÷ 10.0 向零取整）	00021a83,00021a8f,000219cc,000219eb	agent	SUB ESP,0x14 後 ESP 為入口 −0x24，[ESP+0x10] 即框架 −0x14；左端未越界的路徑（0x21A8F JGE）把半寬讀進 EBX 當左半段寬度
 S:000219d0:R	local_var	框架 −0x14：本列的半寬	00021a83,00021a99,000219d0,000219d4,000219d6	agent	兩條路徑都在這裡讀半寬：左端越界的路徑從 0x21A99 跳進來；EDX = 半寬 + cx 與右側界限 0x138 比較
-I:000219d6:1	named_const	`BATTLE_VIEW_WIDTH`	000219d4,000219d6,000219dc	agent	畫面幾何：cx + 半寬 ≥ 0x138 時改用 0x138 − cx 當右半段寬度（JL 0x219E7 為未越界）；src/ 的 0x137 < x 與 asm 的 x ≥ 0x138 等價 【中性寫法】工作區戰場視窗的可見寬度 0x138（312 pixel），右端裁切界限；src/ 寫成 `0x137 <` 的比較，沒有具名常數
-I:000219de:1	named_const	`BATTLE_VIEW_WIDTH`	000219de,000219e3,000219eb	agent	畫面幾何：右端越界時右半段寬度 = 0x138 − cx，使整段止於第 0x138 欄之前 【中性寫法】工作區戰場視窗的可見寬度 0x138（312 pixel）；src/ 寫成字面值 0x138，沒有具名常數
+I:000219d6:1	named_const	`BATTLE_VIEW_WIDTH`	000219d4,000219d6,000219dc	agent	畫面幾何：cx + 半寬 ≥ 0x138 時改用 0x138 − cx 當右半段寬度（JL 0x219E7 為未越界） 【中性寫法】工作區戰場視窗的可見寬度 0x138（312 pixel），右端裁切界限
+I:000219de:1	named_const	`BATTLE_VIEW_WIDTH`	000219de,000219e3,000219eb	agent	畫面幾何：右端越界時右半段寬度 = 0x138 − cx，使整段止於第 0x138 欄之前 【中性寫法】工作區戰場視窗的可見寬度 0x138（312 pixel）
 S:000219e7:R	local_var	框架 −0x14：本列的半寬，當右半段寬度	00021a83,000219dc,000219e7,000219eb	agent	右端未越界的路徑（0x219DC JL）重新讀出半寬當右半段寬度，0x219EB 加到左半段寬度上
-S:000219ed:W	spill	框架 −0x1C：本列要重對應的 byte 數（左半段寬度 + 右半段寬度）	000219eb,000219ed,00021a08	agent	[ESP+0x8] 即框架 −0x1C；EBX 接著在 0x219F7 被拿去算列位移，所以先存到堆疊，0x21A08 再推入；src/ 直接把 right_off + half_width 寫在參數裡，沒有對應變數
-I:000219f7:2	named_const	`WORK_AREA_PITCH`	000219c6,000219f7,00021a03	agent	畫面幾何：列游標 ESI 乘列距得列位移，加到 [0x53A49]（`data_fd2_graphics_work_area_ptr`）+ 0x8088 上；與 0x8088 = 72×0x1C8 + 72 一致 【中性寫法】工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1c8，沒有具名常數
-I:000219fd:1	named_const	`WORK_AREA_VIEW_OFFSET`	000219f1,000219fd,00021a03,00021a05,00021a07	agent	畫面幾何：EDX = [0x53A49] + 0x8088 + 列×0x1C8，再加左端欄 EAX，推入成為 fd2_apply_palette_remap_run 的第 3 個參數（該函式紀錄中為要就地重對應的像素列緩衝區位址） 【中性寫法】工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數
-S:00021a08:R	spill	框架 −0x1C：本列要重對應的 byte 數	000219ed,00021a07,00021a08,00021a10	agent	PUSH EAX 後 ESP 為入口 −0x28，[ESP+0xC] 即框架 −0x1C；推入成為 fd2_apply_palette_remap_run 的第 2 個參數（該函式紀錄中為 LOOP 次數）
+S:000219ed:W	local_var	框架 −0x1C：本列要重對應的 byte 數（左半段寬度 + 右半段寬度）	000219eb,000219ed,00021a08	agent	[ESP+0x8] 即框架 −0x1C；EBX 接著在 0x219F7 被拿去算列位移，所以先存到堆疊，0x21A08 再推入；src/ 的 `run_length`
+I:000219f7:2	named_const	`WORK_AREA_PITCH`	000219c6,000219f7,00021a03	agent	畫面幾何：列游標 ESI 乘列距得列位移，加到 [0x53A49]（`data_fd2_graphics_work_area_ptr`）+ 0x8088 上；與 0x8088 = 72×0x1C8 + 72 一致 【中性寫法】工作區列距 0x1C8（456 byte）
+I:000219fd:1	named_const	`WORK_AREA_VIEW_OFFSET`	000219f1,000219fd,00021a03,00021a05,00021a07	agent	畫面幾何：EDX = [0x53A49] + 0x8088 + 列×0x1C8，再加左端欄 EAX，推入成為 fd2_apply_palette_remap_run 的第 3 個參數（該函式紀錄中為要就地重對應的像素列緩衝區位址） 【中性寫法】工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）
+S:00021a08:R	local_var	框架 −0x1C：本列要重對應的 byte 數	000219ed,00021a07,00021a08,00021a10	agent	PUSH EAX 後 ESP 為入口 −0x28，[ESP+0xC] 即框架 −0x1C；推入成為 fd2_apply_palette_remap_run 的第 2 個參數（該函式紀錄中為 LOOP 次數）
 S:00021a0c:R	stack_param	第 7 個堆疊參數（入口 ESP +0x1C）：以 byte 值為索引的色彩重對應表位址，原樣轉給 fd2_apply_palette_remap_run	00021a07,00021a08,00021a0c,00021a10	agent	兩次 PUSH 後 ESP 為入口 −0x2C，[ESP+0x48] 即入口 +0x1C；推入成為 fd2_apply_palette_remap_run 的第 1 個參數（該函式紀錄中為色彩重對應表）
 S:00021a19:R	stack_param	第 6 個堆疊參數（入口 ESP +0x18）：結束列（不含）	00021a19,00021a1d	agent	[ESP+0x3C] 即入口 +0x18；列游標 ≥ 它時 JGE 0x1951B 離開；呼叫者 0x21955 推入 0xC0
 S:00021a23:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：圓心的列座標 cy	00021a23,00021a27-00021a2b	agent	[ESP+0x2C] 即入口 +8；列游標 ≤ cy − r 時跳回 0x21A18 不畫

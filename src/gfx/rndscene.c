@@ -1002,78 +1002,71 @@ void fd2_render_phase_banner_frame(uint32 x_offset, uint32 banner_sprite_id)
 }
 
 /* ----------------------------------------------------------------
- * fd2_render_circle_anim_row @ 0x219AD (2 callers, 3 sites)
+ * fd2_render_circle_anim_row @ 0x219AD
  *
- * Render the horizontal slices of a filled-circle (band) animation
- * across a row range, palette-remapping a sprite-sourced run into the
- * battle render workspace one scanline at a time. For each row in
- * [start_row, end_row) that lies strictly inside the circle's vertical
- * extent (cy-r, cy+r), it computes the scanline's half-width from the
- * circle equation, clamps the run to the visible 0..0x138 span, and
- * forwards the clamped run to fd2_apply_palette_remap_run.
+ * Recolour the part of a filled, horizontally stretched circle that lies
+ * in the rows start_row (inclusive) to end_row (exclusive) of the battle
+ * view in the work area. Each row is one run of pixels, replaced in
+ * place through a palette-remap table by fd2_apply_palette_remap_run.
  *
- * Geometry per row:
- *   dy         = abs(cy - row)
- *   half_width = trunc( sqrt(r*r - dy*dy) * scale_num / 10.0 )
- *     // x87: FILD/FMULP/FDIV[10.0] then __CHP forces RC=round-toward-
- *     // zero before FRNDINT, so this is a TRUNCATION toward zero, not a
- *     // round-to-nearest (the Ghidra ROUND() macro is misleading here).
- *   left_clip  = cx - half_width, right_off = half_width;
- *   if (left_clip < 0)  { left_clip = 0; right_off = cx; }      // clamp left to 0
- *   if (cx + half_width > 0x137) half_width = 0x138 - cx;       // clamp right to 0x138
- *   run_width = right_off + half_width;
- *   dst = large_game_state_buffer + 0x8088 + row*0x1C8 + left_clip;
- *   fd2_apply_palette_remap_run(palette_remap_src, run_width, dst);
+ *   cx, cy              centre of the circle, in pixels from the top
+ *                       left corner of the battle view.
+ *   r                   radius. Only rows strictly between cy - r and
+ *                       cy + r are drawn.
+ *   scale_num           horizontal stretch in tenths: the half width of
+ *                       a row is sqrt(r*r - dy*dy) * scale_num / 10.0,
+ *                       truncated toward zero, dy being the distance
+ *                       from the row to cy. The callers pass 0xC and 0x10.
+ *   start_row, end_row  rows of the battle view; the function does not
+ *                       clip them to the view.
+ *   palette_remap_src   remap table, indexed by the old pixel value.
  *
- * scale_num shapes the band thickness/curvature (callers pass 0xC for
- * the rising-sparkle effect, 0x10 for the filled-circle band). The
- * 7th arg is the per-frame sprite/palette-remap source row passed
- * straight through as the remap's 1st arg.
- *
- * 0x8088 = char-layer base in the render workspace, 0x1C8 = 456
- * (workspace pitch), 0x138 = 312 (visible clipped width).
- *
- * The original has no explicit RET: it tail-jumps (JGE 0x1951B) to a
- * shared Watcom epilogue (ADD ESP,0x14 + POP EBP/EDI/ESI/EBX + RET) that
- * another same-frame-shape function ends with; the C equivalent is the
- * loop simply running to completion.
- *
- * 2 callers (3 sites): fd2_play_rising_pre_cast_effect,
- * fd2_render_filled_circle_band_anim (x2).
+ * A run covers the columns cx - half width to cx + half width - 1, cut
+ * off at the left and right edges of the battle view. It holds at least
+ * one pixel when cx lies inside the view and scale_num is 10 or more;
+ * fd2_apply_palette_remap_run does not test the length for 0.
  * ---------------------------------------------------------------- */
 void fd2_render_circle_anim_row(int cx, int cy, int r, int scale_num,
                                 int start_row, int end_row,
                                 uint8 *palette_remap_src)
 {
-    int32 dy;
-    int32 rsq_minus_dy2;
-    uint32 half_width;
-    uint32 left_clip;
-    uint32 right_off;
+    int row;
+    int dy;
+    int half_width;
+    int left;
+    int left_width;
+    int right_width;
+    int run_length;
+    uint8 *run;
 
-    for (; start_row < end_row; start_row++) {
-        if ((cy - r < start_row) && (start_row < cy + r)) {
-            dy = abs(cy - start_row);
-            rsq_minus_dy2 = r * r - dy * dy;
-            half_width = (uint32)(int32)
-                (sqrt((double)rsq_minus_dy2) * scale_num /
-                 CIRCLE_ANIM_DIVISOR);
-
-            left_clip = (uint32)cx - half_width;
-            right_off = half_width;
-            if ((int32)left_clip < 0) {
-                left_clip = 0;
-                right_off = (uint32)cx;
-            }
-            if ((int)BATTLE_VIEW_WIDTH - 1 < (int32)(half_width + (uint32)cx)) {
-                half_width = BATTLE_VIEW_WIDTH - (uint32)cx;
-            }
-
-            fd2_apply_palette_remap_run(
-                (uint32)palette_remap_src, right_off + half_width,
-                (uint8 *)(left_clip + (uint32)data_fd2_graphics_work_area_ptr +
-                          WORK_AREA_VIEW_OFFSET + (uint32)start_row * WORK_AREA_PITCH));
+    for (row = start_row; row < end_row; row++) {
+        if (row <= cy - r || row >= cy + r) {
+            continue;
         }
+
+        /* (float), not (double): with (double) the compiler sets up an
+         * aligned stack frame, which the original does not have
+         * (0x219B7-0x219BB). */
+        dy = abs(cy - row);
+        half_width = (int)(sqrt((double)(r * r - dy * dy)) * (float)scale_num / CIRCLE_ANIM_DIVISOR);
+
+        left = cx - half_width;
+        if (left < 0) {
+            left = 0;
+            left_width = cx;
+        } else {
+            left_width = half_width;
+        }
+        if (cx + half_width >= BATTLE_VIEW_WIDTH) {
+            right_width = BATTLE_VIEW_WIDTH - cx;
+        } else {
+            right_width = half_width;
+        }
+
+        /* The length is computed before the address (0x219EB-0x21A05). */
+        run_length = left_width + right_width;
+        run = data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET + row * WORK_AREA_PITCH + left;
+        fd2_apply_palette_remap_run((uint32)palette_remap_src, run_length, run);
     }
 }
 

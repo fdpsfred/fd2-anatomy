@@ -10,7 +10,7 @@
 | `malloc` | 回傳測試緩衝區 0 | 0x218EA、0x21EDE 配置 0x25680 byte 的背景備份；CRT 在快照的 heap 不夠時以 INT 31h 向 DPMI 要記憶體，模擬器停在那裡。函式只把回傳的區塊當成 0x25680 byte 的備份區，位址是哪裡不影響走的路徑 |
 | `free` | 無 | 釋放上一列的區塊（0x21999、0x22025） |
 | `fd2_composite_battle_tile_map`、`fd2_composite_all_chars_overlay`、`fd2_composite_battle_frame` | 無 | 戰場重畫，屬於別的單位；工作量隨 BIOS tick 推進的動畫相位改變（兩邊快照的 tick 不同），圖塊層的計數由 `composite_battle_frame.md` 以指紋比對。它們只寫工作區與畫面的像素，本函式不讀回 |
-| `fd2_render_circle_anim_row`、`fd2_render_filled_circle_band_anim` | 無 | 畫圓的函式，屬於別的單位、尚未改寫（重建版的 `fd2_render_circle_anim_row` 帶著原版沒有的對齊堆疊框架，`rebuild_info/original_compiler.md`），計數由它們自己的單位負責。只寫工作區的像素 |
+| `fd2_render_circle_anim_row`、`fd2_render_filled_circle_band_anim` | 無 | 畫圓的函式，屬於別的單位，計數由它們自己的規格負責（前者是 `render_circle_anim_row.md`）。只寫工作區的像素 |
 
 `fd2_play_rising_pre_cast_effect` 套用共用結尾紀錄（0x219A8 的 `JMP 0x10B43`）。`fd2_play_variant_b_slide_pre_effect` 不套用：重建版的它同樣以一條 `JMP` 進入同一個檔中 `fd2_play_rising_pre_cast_effect` 的相同結尾，兩邊的條數本來就相等。
 
