@@ -40,7 +40,7 @@ followups.tsv 沒有第 1 階段留給本票的線索。其他紀錄交給本單
 ## 重大翻案
 
 - 0x60／0x20 不是「事件格的種類」而是寶物格的種類：0x20 是寶箱、0x40 是埋藏的寶物（兩者對話框文字不同），只有寶箱打開後要換圖，所以 `fd2_tick_tile_event_animations` 只處理 0x20（0x122A2-0x122A6、0x19125-0x19161）。被推翻的說法在 `src/include/battle.h` `tile_attribute.flags` 欄位的註解（HEAD 第 53～54 行「bits 0x60 give the event tile class」），套用第 17 步改成指向 `enum tile_attribute_pickup` 的寶物種類；0x190E6 `TEST byte ptr [ESP+0x10],0x60` 與 0x122A2 `AND AL,0x60`／0x122A4 `CMP AL,0x20` 是同一個欄位的讀法。
-- `src/anim/aniwalk.c` `fd2_slide_panel_step_top_small` 的函式標頭說上方面板「up to 0x24 rows high」，實際只有 0x11（17）列：0x1B02F `MOV EBP,0x11` 是列迴圈上限（0x1B0A4），0x24 是面板停住時的下緣列（0x13 + 0x11）。
+- `src/anim/aniwalk.c` `fd2_slide_panel_step_top_small` 的函式標頭原本說上方面板「up to 0x24 rows high」，實際只有 0x11（17）列：0x1B02F `MOV EBP,0x11` 是列迴圈上限（0x1B0A4），0x24 是面板停住時的下緣列（0x13 + 0x11）。
 
 ## 交出的事項
 

@@ -590,22 +590,28 @@ void fd2_slide_panel_step_right_main(uint32 src_buffer, uint32 frame_idx)
 /* ----------------------------------------------------------------
  * fd2_slide_panel_step_top_small @ 0x1B019
  *
- * Party Status Overview screen: one frame of the top narrow panel
- * slide-in from above (0x66 bytes wide, up to 0x24 rows high),
- * settling at y = 0x13. Driven by fd2_open_party_status_overview_screen
- * (intro + outro). Frames < 3 are skipped (main panel not yet in place);
- * frames 3..7 descend by 6 rows/frame with top-edge clipping; frame >= 8
- * is fully settled. Copies row_count rows from src_buffer into
- * data_fd2_large_game_state_buffer_ptr.
+ * Party status overview screen: draw the narrow top panel for one frame
+ * of its slide through the top edge of the screen. The panel is
+ * PARTY_OVERVIEW_TOP_PANEL_WIDTH x PARTY_OVERVIEW_TOP_PANEL_HEIGHT pixels
+ * and rests at column 0x6D, rows 0x13 to 0x23.
+ *
+ * src_buffer: screen-sized buffer (rows SCREEN_PITCH bytes apart) that
+ *             holds the finished panel at its resting position.
+ * frame_idx:  signed frame number. Below 3 nothing is drawn; from 3 to 7
+ *             the top row is -5, 1, 7, 13 and 19 (0x13); above 7 the panel
+ *             stays at rest. The rows above the screen are left out.
+ *
+ * The panel is copied into data_fd2_graphics_work_area_ptr, used here as
+ * another buffer with rows SCREEN_PITCH bytes apart; the caller copies
+ * that buffer to the screen. fd2_open_party_status_overview_screen counts
+ * frame_idx up to slide the panel in and down to slide it out.
  * ---------------------------------------------------------------- */
 void fd2_slide_panel_step_top_small(uint32 src_buffer, uint32 frame_idx)
 {
     int row_count;
     int src_y;
     int dst_y;
-    int y_shift;
-    uint32 src_ptr;
-    uint32 dst_off;
+    uint32 dst_offset;
     int row;
 
     row_count = PARTY_OVERVIEW_TOP_PANEL_HEIGHT;
@@ -616,23 +622,29 @@ void fd2_slide_panel_step_top_small(uint32 src_buffer, uint32 frame_idx)
     if ((int)frame_idx > 7) {
         dst_y = 0x13;
     } else {
-        y_shift = (4 - ((int)frame_idx - 3)) * 6;
-        dst_y = 0x13 - y_shift;
+        /* The parameter itself is reused (one register, 0x1B047-0x1B056):
+         * frames since the panel appeared, then the rows the panel is
+         * still above its resting row, 6 for each frame left. */
+        frame_idx -= 3;
+        frame_idx = (4 - (int)frame_idx) * 6;
+        dst_y = 0x13 - (int)frame_idx;
         if (dst_y < 0) {
-            src_y = 0x13 - dst_y;
+            /* leave out the rows above the top edge of the screen */
+            src_y -= dst_y;
             row_count += dst_y;
             dst_y = 0;
         }
     }
 
-    src_ptr = src_buffer + (uint32)src_y * 0x140 + 0x6D;
-    dst_off = (uint32)dst_y * 0x140 + 0x6D;
+    /* src_buffer itself steps through the panel rows (0x1B071, 0x1B097) */
+    src_buffer += PIXEL_ADDR(0, SCREEN_PITCH, 0x6D, src_y);
+    dst_offset = PIXEL_ADDR(0, SCREEN_PITCH, 0x6D, dst_y);
 
     for (row = 0; row < row_count; row++) {
-        memmove((void *)((uint32)data_fd2_graphics_work_area_ptr + dst_off),
-                (void *)src_ptr, PARTY_OVERVIEW_TOP_PANEL_WIDTH);
-        src_ptr += SCREEN_PITCH;
-        dst_off += SCREEN_PITCH;
+        memmove((void *)((uint32)data_fd2_graphics_work_area_ptr + dst_offset),
+                (void *)src_buffer, PARTY_OVERVIEW_TOP_PANEL_WIDTH);
+        src_buffer += SCREEN_PITCH;
+        dst_offset += SCREEN_PITCH;
     }
 }
 
