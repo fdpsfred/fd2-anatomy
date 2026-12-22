@@ -210,22 +210,28 @@ void fd2_paint_cursor_overlay_pattern(void)
 /* ----------------------------------------------------------------
  * fd2_composite_all_chars_overlay @ 0x127A9 (18 callers)
  *
- * Paint all alive party-member sprites onto the battle render
- * workspace. For each party slot, skip dead members; otherwise blit
- * the character sprite (with facing + status icons). A final pass
- * draws the drop-shadow under each char.
+ * Draw the character layer of the battle view into the battle work area
+ * (data_fd2_graphics_work_area_ptr): the sprite of every living unit of
+ * every team, in slot order of the battlefield runtime_char array, so a
+ * unit in a later slot is drawn over one in an earlier slot. When all
+ * sprites are drawn, fd2_redraw_terrain_tiles_under_chars draws again
+ * the terrain that covers characters, on top of them.
  *
- * Called by fd2_composite_battle_frame as the per-char layer (after
- * the tile map, before the UI text).
+ * The tile map and whatever else belongs under the units must already
+ * be in the work area; nothing is copied to the screen here.
  * ---------------------------------------------------------------- */
 void fd2_composite_all_chars_overlay(void)
 {
-    int32 i;
+    int32 char_idx;
 
-    for (i = 0; i < (int32)data_fd2_battle_runtime_char_count; i++) {
-        if (!fd2_check_char_is_dead((uint32)i)) {
-            fd2_paint_char_sprite_at_world_pos((uint32)i);
+    /* continue, not a negated if around the paint call: it gives the
+       original loop layout, with the increment ahead of the test
+       (0x127B6-0x127B9, 0x127CC, 0x127D7). */
+    for (char_idx = 0; char_idx < data_fd2_battle_runtime_char_count; char_idx++) {
+        if (fd2_check_char_is_dead(char_idx) != 0) {
+            continue;
         }
+        fd2_paint_char_sprite_at_world_pos(char_idx);
     }
     fd2_redraw_terrain_tiles_under_chars();
 }

@@ -122,8 +122,8 @@ primary。唯一引數是 `skip_palette_cycle`：0 = 本 frame 推進 palette �
 3. `fd2_composite_battle_tile_map(ws, 456, 13, 8, origin_x, origin_y)` — 畫 13×8
    tile 背景到 workspace
 4. `fd2_paint_cursor_overlay_pattern @ 0x122DC` — 游標高亮 / 範圍指示 overlay
-5. `fd2_composite_all_chars_overlay @ 0x127A9` — 所有存活角色/敵人 sprite 層（含朝向
-   與 status icon）
+5. `fd2_composite_all_chars_overlay @ 0x127A9` — 各陣營所有存活單位的 sprite
+   層（依單位陣列的順序），最後重畫蓋住角色的地形圖塊
 6. `fd2_render_terrain_info_hud_panel(ws, 456) @ 0x1ACF3` — 地形資訊 HUD 面板
 7. `fd2_blit_rectangle(0xA0504, 320, ws, 456, 312, 192)` — 把合成好的 312×192 可見區
    blit 到 mode13h primary
