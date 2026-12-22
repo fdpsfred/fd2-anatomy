@@ -703,8 +703,7 @@
 000539f8 | 0x4 | /int | data_fd2_battle_bg_anim_last_advance_tick | USER_DEFINED
 000539fc | 0x4 | /uint | data_fd2_graphics_bg_animation_frame_idx | USER_DEFINED
 00053a00 | 0x4 | /int | data_fd2_graphics_battle_compose_flip_tick_latch | USER_DEFINED
-00053a04 | 0x1 | /byte | data_fd2_graphics_char_sprite_shake_jitter_bit | USER_DEFINED
-00053a05 | 0x3 | /byte[3] | - | -
+00053a04 | 0x4 | /uint | data_fd2_graphics_char_sprite_shake_jitter_bit | USER_DEFINED
 00053a08 | 0x4 | /int | data_fd2_graphics_char_sprite_paint_jitter_tick_latch | USER_DEFINED
 00053a0c | 0x4 | /int | data_fd2_engine_wait_one_bios_tick_last_seen | USER_DEFINED
 00053a10 | 0x4 | /uint | data_fd2_dialog_portrait_blink_frame_idx | USER_DEFINED

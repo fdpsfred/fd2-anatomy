@@ -184,14 +184,17 @@
 000127a9 | 0x37 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_composite_all_chars_overlay(void)
     var EAX:4 | /int | is_dead
     var EBX:4 | /int | char_idx
-000127e0 | 0x19d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_paint_char_sprite_at_world_pos(uint param_1)
-    var EAX:4 | /uint | pChar
-    var EAX:4 | /uint | pSprite
-    var EBP:4 | /uint | pos_x
-    var EBX:4 | /uint | pos_y
-    var ECX:4 | /uint | blit_offset
-    var EDX:4 | /uint | palette_idx
-    var ESI:4 | /uint | facing
+000127e0 | 0x19d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_paint_char_sprite_at_world_pos(uint char_idx)
+    var EAX:4 | /fd2/common/runtime_char * | pchar
+    var EAX:4 | /uint | sprite_ptr
+    var EBP:4 | /int | pos_x
+    var EBX:4 | /int | pos_y
+    var EBX:4 | /undefined4 | blit_offset
+    var ECX:4 | /int | walk_step
+    var EDX:4 | /int | frame
+    var ESI:4 | /int | facing
+    var Stack[-0x14]:4 | /int | walk_phase
+    var Stack[-0x18]:4 | /int | flags
 0001297d | 0x6f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_tick_chapter_palette_animation(void)
 000129ec | 0xda | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_redraw_terrain_tiles_under_chars(void)
     var EAX:4 | /int | is_flying

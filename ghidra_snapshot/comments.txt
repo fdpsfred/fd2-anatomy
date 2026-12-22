@@ -869,65 +869,32 @@ The tile map and whatever else belongs under the units must already
 be in the work area; nothing is copied to the screen here.
 
 === 000127e0 [PLATE]
-fd2_paint_char_sprite_at_world_pos(char_idx) — paint one runtime_char's facing sprite onto the battle render workspace with chapter palette + sleep shake + greyed-when-acted.
+fd2_paint_char_sprite_at_world_pos @ 0x127E0 (8 callers)
 
-Body:
-  __CHK(0x28);
+Paint the map sprite of one unit into the battle work area
+(data_fd2_graphics_work_area_ptr), at its tile position plus the offset
+of the walk step in progress. Nothing is drawn for a unit outside the
+view window. The unit's state changes the picture in two ways:
+  - a paralysed unit (status_turns[STATUS_PARALYSIS] != 0) stays on
+    frame 0 and shakes one pixel sideways, changing side when the BIOS
+    tick changes;
+  - a unit that has already acted this turn (CHARFLAG_ACTED) is drawn
+    in dimmed grey.
 
-  // BIOS tick changed → flip shake-jitter bit (used for sleep status visual):
-  if (_DAT_0000046C != char_sprite_paint_state_a):
-    BYTE_ARRAY_00053a04 ^= 1;
-    char_sprite_paint_state_a = _DAT_0000046C;
+char_idx: index into the runtime_char array. The caller skips dead
+          units where that matters; this function does not check.
 
-  char = &runtime_char[char_idx];
-  pos_x  = char->bPos_x;
-  pos_y  = char->bPos_y;
-  facing = char->pSprite_state[1];                          // 0=down, 1=left, 2=up, 3=right
+The view cull keeps one tile of margin on the left, right and top and
+two rows below the window (origin_y + height + 1 is still drawn).
 
-  // Visible-window bounds (±1 tile margin for partial-clip):
-  if (!(battle_window_origin_x - 1 <= pos_x  &&  pos_x <= battle_window_origin_x + battle_view_window_max_x
-        && battle_window_origin_y - 1 <= pos_y  &&  pos_y <= battle_window_origin_y + battle_view_window_max_y + 1)):
-    return;
+The sprite cache starts with an offset table of FACING_COUNT facings x
+CHAR_SPRITE_FRAMES_PER_FACING frames per sprite slot. A standing unit
+uses the ambient animation phase, a walking one the walk phase counter;
+both run 0..3 and phase 3 shows frame 1 again (0, 1, 2, 1). Sprites are
+drawn 6 pixel rows above the top of the unit's tile.
 
-  // Per-facing pitch delta (sprite anim phase offset):
-  switch (facing):
-    case 0: anim_delta = +0x720;       // down
-    case 1: anim_delta = -4;           // left
-    case 2: anim_delta = -0x720;       // up
-    case 3: anim_delta = +4;           // right
-
-  blit_offset = char->pSprite_state[2] /*walk_anim_phase*/ * anim_delta
-              + (pos_y - battle_window_origin_y) * 0x2AC0
-              + (pos_x - battle_window_origin_x) * 0x18;
-
-  // Sleep status shake — bump offset by toggled shake byte:
-  if (char->bStatus_sleep_flag != 0):
-    blit_offset += BYTE_ARRAY_00053a04;                     // 0 or 1, alternating per BIOS tick
-
-  // Palette selection:
-  if (char->pSprite_state[2] /*walk_anim_phase*/ == 0):
-    palette_idx = current_chapter_palette_idx;
-  else:
-    palette_idx = chapter_save_load_buffer_ptr;             // alt palette during walk anim
-  if (palette_idx == 3): palette_idx = 1;                    // chapters using palette 3 fall back to 1
-  if (char->bStatus_sleep_flag != 0): palette_idx = 0;       // sleep forces base palette
-
-  // Sprite lookup:
-  sprite_data_offset = portrait_sprite_cache[(facing*3 + char->pSprite_state[0] /*portrait_id*/ * 0xC + palette_idx) * 4];
-  sprite_ptr = _portrait_sprite_cache + sprite_data_offset;
-
-  blit_offset += 0x75D8;                                    // workspace base for char layer
-  if (blit_offset >= 0):
-    if ((char->bFlags & 0x80) == 0):                         // NOT acted this turn → full-color
-      fd2_tile_blit_24x24_passthrough(sprite_ptr, _large_game_state_buffer + blit_offset, 0x1C8);
-    else:                                                    // already acted → greyed/dimmed
-      fd2_tile_blit_24x24_dimmed_grayscale(sprite_ptr, _large_game_state_buffer + blit_offset, 0x1C8);
-
-Globals:
-  BYTE_ARRAY_00053a04 (1 B)  — shake_jitter_bit (XOR'd every BIOS tick for sleeping-char visual)
-  char_sprite_paint_state_a  — last BIOS tick that toggled shake bit
-  chapter_save_load_buffer_ptr (0x53C07)  — alt palette index during char walk animation
-  current_chapter_palette_idx  (0x53C0B)  — base palette index for chapter
+No return value. The original leaves through an epilogue it shares with
+another function (0x10B46).
 
 === 0001297d [PLATE]
 fd2_tick_chapter_palette_animation @ 0x1297D
@@ -34719,28 +34686,15 @@ System: graphics (battle tile-map composite per-tick flip gate).
 emit_action: emit_c_const_zero (4-byte BSS-style writable state; zero-init).
 
 === 00053a04 [PLATE]
-data_fd2_graphics_char_sprite_shake_jitter_bit @ 0x53A04 (uint8 in src/; a 4-byte integer in the original). Character-sprite paralysis shake-jitter toggle (value 0 or 1). Read/written only by fd2_paint_char_sprite_at_world_pos: when the BIOS tick changes it is flipped (0x12801 XOR byte ptr [0x53A04],1), and when the painted char has status_turns[STATUS_PARALYSIS] != 0 (0x128E7) it is added onto blit_offset (0x128EF ADD EBX,dword ptr [0x53A04], a dword read that covers 0x53A04..0x53A07; the three high bytes are never written and stay zero). Zero-initialized at startup. Sibling of the tick latch data_fd2_graphics_char_sprite_paint_jitter_tick_latch @ 0x53A08.
+data_fd2_graphics_char_sprite_shake_jitter_bit @ 0x53A04 (uint32). Character-sprite paralysis shake-jitter toggle (value 0 or 1). Read/written only by fd2_paint_char_sprite_at_world_pos: when the BIOS tick changes it is flipped (^= 1; the compiler shortens it to the byte XOR at 0x12801), and when the painted char has status_turns[STATUS_PARALYSIS] != 0 (0x128E7) it is added onto blit_offset (a +0 or +1 pixel shake; 0x128EF ADD EBX,dword ptr [0x53A04]). Zero-initialized at startup. Sibling of the tick latch data_fd2_graphics_char_sprite_paint_jitter_tick_latch @ 0x53A08.
 
 === 00053a08 [PLATE]
-data_fd2_graphics_char_sprite_paint_jitter_tick_latch  (int32 @ 0x53A08)
-
-Edge-detect latch: last BIOS tick (signed, sign-extended from the 16-bit
-counter at 0x46C) that toggled the sleep shake-jitter bit. Read+written only
-by fd2_paint_char_sprite_at_world_pos to flip the jitter bit at most once per
-BIOS tick:
-    cur = (int32)(int16)*0x46C;            // MOVSX EAX,word[0x46C]
-    if (cur != latch) {                    // CMP EAX,[0x53A08]
-        shake_jitter_bit ^= 1;             // XOR byte[0x53A04],1
-        latch = cur;                       // MOV [0x53A08],EAX
+data_fd2_graphics_char_sprite_paint_jitter_tick_latch @ 0x53A08 (int32). Last BIOS tick (signed, sign-extended from the 16-bit counter at 0x46C) that toggled the paralysis shake-jitter bit. Read/written only by fd2_paint_char_sprite_at_world_pos to flip the jitter bit at most once per tick:
+    if ((int16)BIOS_TICK_WORD != latch) {  // 0x127F6 first tick read, 0x127F9 CMP
+        shake_jitter_bit ^= 1;             // 0x12801
+        latch = (int16)BIOS_TICK_WORD;     // 0x1280D second tick read, 0x12810 store
     }
-Accessed as a 32-bit dword (full-width CMP/MOV); holds a sign-extended tick.
-Zero-initialized at startup (BSS; game writes it, so not const).
-
-Sibling 0x53A04 = data_fd2_graphics_char_sprite_shake_jitter_bit (the 1-byte
-0/1 jitter value this latch gates).
-
-READ  @ 0x127F9 (compare)
-WRITE @ 0x12810 (latch update)
+The tick is read twice: when it changes in between, the latch gets the later value. Accessed as a 32-bit dword; holds a sign-extended tick. Zero-initialized at startup. Sibling of data_fd2_graphics_char_sprite_shake_jitter_bit @ 0x53A04, the value this latch gates.
 
 === 00053a0c [PRE]
 data_fd2_engine_wait_one_bios_tick_last_seen: dword @ 0x53A0C
