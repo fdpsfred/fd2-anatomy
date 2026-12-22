@@ -2517,14 +2517,12 @@
     var Stack[-0x34]:20 | /byte[20] | shown_digits
     var Stack[-0x48]:20 | /byte[20] | target_digits
 0002d516 | 0x10a | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_money_decrement(uint delta)
-    var EAX:4 | /uint | screen_pos
-    var EBX:4 | /uint | digit_iter
-    var ECX:4 | /uint | sprite_idx
-    var ESI:4 | /uint | iter
-    var HASH:79fb260b3ae:1 | /byte | all_match
-    var Stack[-0x20]:20 | /byte[20] | cur_digits
-    var Stack[-0x34]:20 | /byte[20] | anim_state
-    var Stack[-0x48]:20 | /byte[20] | new_digits
+    var EBX:4 | /int | digit
+    var ESI:4 | /undefined4 | i
+    var HASH:79fb260b3ae:1 | /bool | all_match
+    var Stack[-0x20]:20 | /byte[20] | shown_digits
+    var Stack[-0x34]:20 | /byte[20] | roll_frames
+    var Stack[-0x48]:20 | /byte[20] | target_digits
 0002d620 | 0x49 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_money_digit_sprite(uint dst_buf, uint dst_stride, uint sprite_idx)
     var EBX:4 | /uint | src_row
     var ESI:4 | /uint | row

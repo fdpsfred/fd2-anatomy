@@ -10878,44 +10878,38 @@ Args (cdecl):
   delta - amount of gold to add
 
 === 0002d516 [PLATE]
-fd2_animate_money_decrement(uint delta) -> void  [__cdecl]
+fd2_animate_money_decrement @ 0x2D516 (2 callers)
 
-Animated DECREMENT of party gold (data_fd2_shared_party_total_gold @ [0x53BF3]) by delta
-with rolling-digit visual. Inverse of fd2_animate_money_increment @ 0x2D3FF -- counts each
-digit DOWN with borrow from 0 -> 9. Used when the player spends gold (shop purchase, church
-revive payment).
+Subtracts delta from the party gold (data_fd2_shared_party_total_gold)
+and plays the rolling-digit animation of the gold display on the shop
+screen. The counterpart that adds is fd2_animate_money_increment.
 
-=== Algorithm differences vs. increment ===
+The gold is updated at once; only the display is animated. The amounts
+before and after the subtraction are split into GOLD_DISPLAY_DIGITS
+decimal digits, most significant first. Each round compares the shown
+digits with the target digits and rolls every digit that differs back
+by one, all at the same time and without borrowing (0 rolls to 9);
+rounds repeat until all digits match, so the number of rounds is the
+largest backward distance of any digit (at most 9). A delta of 0 draws
+nothing.
 
-  - subtraction instead of addition for data_fd2_shared_party_total_gold
-  - anim_state[i] starts at 9 (not 1) for each differing digit
-  - cur_digits[i] is pre-decremented before the animation kicks (with 0xFF borrow -> 9)
-  - sprite_idx = anim_state[i] + cur_digits[i] * 9 - 1   (descending frame index)
-  - anim_state[i] -= 1 each frame (down to 0 to stop)
+A round is MONEY_DIGIT_HEIGHT frames. shown_digits already holds the
+new digit when its roll starts; each frame draws the digit one strip row
+further up (fd2_blit_money_digit_sprite), from the new digit's last row
+to its first, so the new digit moves in from above. The digits go
+straight into the VGA screen, then the frame waits 10 ms; the drawing
+time adds to the length of the frame.
 
-=== Per-frame inner loop (identical structure to increment) ===
+The gold is formatted with "%0.8d", so it is assumed to be a
+non-negative number of at most 8 digits. A delta above the gold is not
+checked here: both callers compare the price with the gold first.
 
-  For frame in 0..8:
-    For digit_iter in 0..7:
-      if anim_state[digit_iter] != 0:
-        sprite_idx = (anim_state[digit_iter] + cur_digits[digit_iter] * 9) - 1
-        fd2_blit_money_digit_sprite(0xA7A90 + digit_iter * 6, 0x140, sprite_idx)
-        anim_state[digit_iter] -= 1
-    delay(10)
+Callers:
+  fd2_run_buy_item_menu, with the price of the bought item
+  fd2_run_revive_menu_main, with the price of the revival
 
-  Outer do/while loop continues until all digit positions match new_digits.
-
-=== Globals touched ===
-
-[0x53BF3]  data_fd2_shared_party_total_gold     Decremented at start; UI catches down visually.
-
-=== Callers ===
-
-  fd2_run_buy_item_menu @ 0x2F0B0      -- debit gold on shop purchase.
-  fd2_run_revive_menu_main @ 0x30DC3   -- debit gold on church revive payment.
-
-System=ui_menu (shop/revive money-spend animation; 8-digit decimal display, 9 rolling sprites
-per digit, 10ms/frame).
+Args (cdecl):
+  delta - amount of gold to subtract
 
 === 0002d620 [PLATE]
 fd2_blit_money_digit_sprite @ 0x2D620 (2 callers)
