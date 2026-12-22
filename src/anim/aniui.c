@@ -642,8 +642,8 @@ void fd2_animate_shop_transaction_feedback(void)
  *       by -0x8E8, paint new chars, shift base back +0x8E8,
  *       fd2_redraw_terrain_tiles_under_chars, save back to backup.
  *   - Frame 8 special path: fd2_composite_battle_tile_map(...),
- *       fd2_composite_all_chars_overlay (handles its own shadow), save
- *       back to backup.
+ *       fd2_composite_all_chars_overlay (calls
+ *       fd2_redraw_terrain_tiles_under_chars itself), save back to backup.
  *   - All frames: fd2_clear_keyboard_buffer; fd2_wait_n_bios_ticks(1).
  *
  * Exit (snapshot > 0xB): free(explosion_sprite); free(backup);

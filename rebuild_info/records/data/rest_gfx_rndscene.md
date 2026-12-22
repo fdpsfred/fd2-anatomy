@@ -5,7 +5,7 @@
 
 ## 設計
 
-本單位是 `src/gfx/rndscene.c` 中沒有其他單位列為候選的 59 筆必要紀錄，分布在十個函式：戰場圖塊合成（`fd2_composite_battle_tile_map`）、角色精靈的兩個繪製函式與拖影重畫、威脅標記、法術特效角色層、戰鬥者面板與 HP 條、召喚光環。本單位沒有自己的全域，也沒有 Ghidra 項目。新增四組常數（三個新 enum、`enum tile_attribute_flag` 一個新成員），其餘沿用已審核通過的名稱，少數依既有單位的做法保留字面。
+本單位是 `src/gfx/rndscene.c` 中沒有其他單位列為候選的 59 筆必要紀錄，分布在十個函式：戰場圖塊合成（`fd2_composite_battle_tile_map`）、角色精靈的兩個繪製函式、蓋住角色的地形重畫、威脅標記、法術特效角色層、戰鬥者面板與 HP 條、召喚光環。本單位沒有自己的全域，也沒有 Ghidra 項目。新增四組常數（三個新 enum、`enum tile_attribute_flag` 一個新成員），其餘沿用已審核通過的名稱，少數依既有單位的做法保留字面。
 
 **1. 戰鬥者面板的 HP 條位置：新增 `enum combat_panel_geometry`（`src/include/gfx.h`）。** 面板錨點是 `combat_bubble_pos`（object2_000539a0 已審核），座標以畫面為準（anim.h 的欄位註解「screen x／y」）。asm 中兩個函式以不同的原點畫同一塊面板：
 

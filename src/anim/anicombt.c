@@ -432,10 +432,11 @@ void fd2_animate_spell_overlay_blink(uint32 caster_idx, uint32 spell_id,
  *
  * Phase 2 — flicker animation (13 frames):
  *   Per frame f in 0..12: composite the battle tile map into ws+0x8088, paint
- *   every non-dead char (an hp_current==0 char gets sprite_state[1] = f % 4 as
- *   a 4-frame blink key first), paint the shadow overlay, flush to the mode13h
- *   primary, wait one BIOS tick. After the loop: set flags |= 1 on every
- *   hp_current==0 char (PERMANENTLY DEAD).
+ *   every non-dead char (an hp_current==0 char gets facing = f % FACING_COUNT
+ *   first, so it turns one direction per frame), put the terrain that covers
+ *   the characters back in front of them (fd2_redraw_terrain_tiles_under_chars),
+ *   flush to the mode13h primary, wait one BIOS tick. After the loop: set
+ *   flags |= 1 on every hp_current==0 char (PERMANENTLY DEAD).
  *
  * Phase 3 — decay/explosion (12 frames split 0..5 + 6..11):
  *   malloc a 0x25680 scratch buffer, composite a clean tile map into it, then

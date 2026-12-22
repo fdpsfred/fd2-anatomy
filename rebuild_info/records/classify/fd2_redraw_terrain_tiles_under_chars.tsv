@@ -1,15 +1,15 @@
 key	class	target	basis	judge	note	range
-I:00012a01:1	named_const	`FACING_LEFT`	00012a01-00012a04,00012a0a-00012a27,00012a6f,00012aa7-00012aa9	agent	EBP 在 0x12A6F 載入 +0x03 朝向；值 1 時 0x12A0B 以 SUB ESI,EBP（EBP 此時為 1）得 pos_x−1，重畫 (x−1, y) 與 (x−1, y−1) 兩格；朝向是方向列舉值，src/ 的 header 沒有對應名稱 【中性寫法】runtime_char +0x03（`facing` 朝向）的朝向值 1：拖影格在 x−1 一側（src 註解為朝左）	
-S:00012a1c:R	local_var	框架 −0x14 的區域變數：pos_y − 1（src 的 `blit_y`），作為第 3 個參數（y 座標）推入	000129f6-000129fa,00012a19-00012a27,00012a8a-00012a8d	agent	0x12A19 ADD ESP,0xc 後 ESP 為入口 −0x18，[ESP+4] 即 −0x14；朝向 1 或 3 的路徑重畫 (x±1, y−1) 時讀它，值由 0x12A8D 寫入	
+I:00012a01:1	named_const	`FACING_LEFT`	00012a01-00012a04,00012a0a-00012a27,00012a6f,00012aa7-00012aa9	agent	EBP 在 0x12A6F 載入 +0x03 朝向；值 1 時 0x12A0B 以 SUB ESI,EBP（EBP 此時為 1）得 pos_x−1，重畫 (x−1, y) 與 (x−1, y−1) 兩格 【中性寫法】runtime_char +0x03（`facing` 朝向）的朝向值 1：行走方向的格在 x−1 一側	
+S:00012a1c:R	spill	框架 −0x14 的編譯器暫存：y − 1（src/ 沒有對應的變數，各呼叫都直接寫 y − 1），作為第 3 個參數（y 座標）推入	000129f6-000129fa,00012a19-00012a27,00012a8a-00012a8d	agent	0x12A19 ADD ESP,0xc 後 ESP 為入口 −0x18，[ESP+4] 即 −0x14；朝向 1 或 3 的路徑重畫 (x±1, y−1) 時讀它，值由 0x12A8D 寫入	
 I:00012a58:1	stride_part	runtime_char 陣列索引乘 0x50 的分解：(i<<2)+i 再 <<4 中的第一個移位量 2	00012a56-00012a66	agent	EDI 是單位索引；i*4+i=i*5，再 SHL 4 得 i*0x50，加上 0x53A45 的陣列基底指標，0x50 等於 `runtime_char` 大小	
 I:00012a5d:1	stride_part	runtime_char 陣列索引乘 0x50 的分解：(i*5)<<4 中的移位量 4	00012a56-00012a66	agent	同 0x12A58 的分解，i*5 左移 4 得 i*0x50 為 `runtime_char` 元素位移	
 M:00012a68:R	struct_field	`runtime_char.pos_x`	00012a60-00012a68,00012a7b,00012a92	agent	MOVZX 讀入 ESI，作為 fd2_blit_animated_tile_at_pos 的第 2 個參數（x 座標） 【中性寫法】`runtime_char` +0x00 `pos_x`（uint8，戰場格 x 座標）	
 M:00012a6b:R	struct_field	`runtime_char.pos_y`	00012a66,00012a6b,00012a7a,00012a8a	agent	MOVZX 讀入 EBX，作為 fd2_blit_animated_tile_at_pos 的第 3 個參數（y 座標），並據以算 y−1、y+1、y−2 【中性寫法】`runtime_char` +0x01 `pos_y`（uint8，戰場格 y 座標）	
-M:00012a6f:R	struct_field	`runtime_char.facing`	00012a01,00012a66,00012a6f,00012aa7,00012ab6	agent	讀入 EBP，依值 0、1、2、其他決定拖影格的方向 【中性寫法】`runtime_char` +0x03 `facing`（uint8，朝向）	
-M:00012a73:R	struct_field	`runtime_char.walk_phase`	00012a66,00012a73,00012a77,00012aa1-00012aa5	agent	讀入後存到框架 −0x18；為 0 時只重畫 (x, y) 與 (x, y−1)，不重畫拖影格 【中性寫法】`runtime_char` +0x04 `walk_phase`（uint8，行走動畫相位）	
+M:00012a6f:R	struct_field	`runtime_char.facing`	00012a01,00012a66,00012a6f,00012aa7,00012ab6	agent	讀入 EBP，依值 0、1、2、其他決定行走方向的格 【中性寫法】`runtime_char` +0x03 `facing`（uint8，朝向）	
+M:00012a73:R	struct_field	`runtime_char.walk_phase`	00012a66,00012a73,00012a77,00012aa1-00012aa5	agent	讀入後存到框架 −0x18；為 0 時只重畫 (x, y) 與 (x, y−1)，不重畫行走方向的格 【中性寫法】`runtime_char` +0x04 `walk_phase`（uint8，行走動畫相位）	
 S:00012a77:W	local_var	框架 −0x18 的區域變數：行走動畫相位（src 的 `walk_phase`）	000129f6-000129fa,00012a73-00012a77	agent	此時 ESP 為入口 −0x18，[ESP] 即 −0x18；在兩次呼叫後於 0x12AA1 讀回	
 D:00012a8a:1	plain_value	pos_y − 1 的 −1：角色所在格上方一格	00012a6b,00012a8a-00012a99	agent	EBX 是 pos_y；結果存到框架 −0x14 並作為第 3 個參數重畫 (x, y−1)，角色精靈佔上下 2 格	
-S:00012a8d:W	local_var	框架 −0x14 的區域變數：pos_y − 1（src 的 `blit_y`）	00012a1c,00012a87,00012a8a-00012a8d	agent	0x12A87 ADD ESP,0xc 後 ESP 為入口 −0x18，[ESP+4] 即 −0x14；朝向 1 或 3 的路徑在 0x12A1C 讀回	
-I:00012aa1:1	plain_value	行走動畫相位與 0 比較	00012a77,00012aa1-00012aa5	agent	相位為 0 時跳回 0x12A2F 換下一個單位，非 0 才重畫拖影格；0 的比較是字面值	
+S:00012a8d:W	spill	框架 −0x14 的編譯器暫存：y − 1（src/ 沒有對應的變數，各呼叫都直接寫 y − 1），作為第 3 個參數（y 座標）推入	00012a1c,00012a87,00012a8a-00012a8d	agent	0x12A87 ADD ESP,0xc 後 ESP 為入口 −0x18，[ESP+4] 即 −0x14；朝向 1 或 3 的路徑在 0x12A1C 讀回	
+I:00012aa1:1	plain_value	行走動畫相位與 0 比較	00012a77,00012aa1-00012aa5	agent	相位為 0 時跳回 0x12A2F 換下一個單位，非 0 才重畫行走方向的格；0 的比較是字面值	
 S:00012aa1:R	local_var	框架 −0x18 的區域變數：行走動畫相位（src 的 `walk_phase`）	00012a9e,00012aa1-00012aa5	agent	0x12A9E ADD ESP,0xc 後 ESP 為入口 −0x18，[ESP] 即 −0x18，讀回 0x12A77 寫入的值	
-I:00012ab6:1	named_const	`FACING_UP`	00012a01-00012a04,00012a20-00012a27,00012ab0-00012ab1,00012ab6-00012abd	agent	朝向不是 1 時比較 2；值 2 時 0x12ABB 以 SUB EBX,EBP（EBP 此時為 2）得 pos_y−2，只重畫 (x, y−2) 一格；不是 2 的其他值走 0x12ABF 的 x+1 路徑；朝向是方向列舉值，src/ 的 header 沒有對應名稱 【中性寫法】runtime_char +0x03（`facing` 朝向）的朝向值 2：拖影格在 y−2（src 註解為朝上）	
+I:00012ab6:1	named_const	`FACING_UP`	00012a01-00012a04,00012a20-00012a27,00012ab0-00012ab1,00012ab6-00012abd	agent	朝向不是 1 時比較 2；值 2 時 0x12ABB 以 SUB EBX,EBP（EBP 此時為 2）得 pos_y−2，只重畫 (x, y−2) 一格；不是 2 的其他值走 0x12ABF 的 x+1 路徑 【中性寫法】runtime_char +0x03（`facing` 朝向）的朝向值 2：行走方向的格是 y−2	

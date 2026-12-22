@@ -22,6 +22,7 @@
 | `blit_24x24_at_window_relative_pos.md` | 30 章待命計時快照，游標模式設成半徑 3 的範圍後呼叫一次 `fd2_paint_cursor_overlay_pattern()`，再以視窗的兩個角、四條邊界外與負座標直接呼叫八次；繪圖函式設為 `stub` | `fd2_blit_24x24_at_window_relative_pos` |
 | `blit_money_digit_sprite.md` | 補拍快照 `snap/town_shop_menu.md`，以測試緩衝區為目的直接呼叫五次（數字條的第一列、捲動中的一列、中段、最後一格，以及列距 1） | `fd2_blit_money_digit_sprite` |
 | `blit_rectangle.md` | CH01 待命計時快照，以測試緩衝區直接呼叫 16 次（呼叫者實際傳的四種形狀、列數 0 與 -1、每列 0～7 bytes、來源與目的重疊的三種先後） | `fd2_blit_rectangle` |
+| `redraw_terrain_tiles_under_chars.md` | 30 章待命快照，直接呼叫一次，再讓 0 號單位上、下、左、右各走一步，由每個畫格的合成呼叫；`fd2_blit_animated_tile_at_pos` 設為 `stub` | `fd2_redraw_terrain_tiles_under_chars` |
 | `walk_step.md` | 30 章待命快照，對 0 號單位直接呼叫上 7 次、下 7 次、左 3 次、右 6 次；被呼叫的函式都不執行 | `fd2_walk_step_down`、`fd2_walk_step_left`、`fd2_walk_step_up`、`fd2_walk_step_right` |
 | `movement_range_floodfill.md` | 5 章待命快照，照遊戲的順序清標記、標出擋路的單位後從游標所在格填充，四種消耗列與步數；另有不清標記與不標單位各一次 | `fd2_init_movement_range_floodfill`、`fd2_flood_fill_movement_range_recursive`、`fd2_flood_fill_neighbor_step` |
 | `pathfind_to_destination.md` | 5 章待命快照，照遊戲的順序清標記、標出擋路的單位後從游標所在格搜尋到附近的格，三種模式、起點即目的地、不清標記與不標單位各一次 | `fd2_pathfind_to_destination`、`fd2_pathfind_recursive_with_direction`、`fd2_pathfind_neighbor_step_with_tiebreak`、`fd2_pathfind_record_destination_xy`、`fd2_pathfind_count_unique_directions`、`fd2_pathfind_check_destination_save_path` |

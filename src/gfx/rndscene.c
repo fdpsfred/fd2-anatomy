@@ -355,74 +355,61 @@ void fd2_paint_char_sprite_at_world_pos(uint32 char_idx)
 /* ----------------------------------------------------------------
  * fd2_redraw_terrain_tiles_under_chars @ 0x129EC (4 callers)
  *
- * Redraw the animated terrain tiles around each char position to
- * clean up the walk-animation tile-trail left under moving chars
- * (the 24x24 char sprite over the 24x24 tile grid leaves smears).
+ * Put the covering terrain (tree tops, roofs) back in front of the
+ * characters after they have been drawn into the battle work area. For
+ * every unit, fd2_blit_animated_tile_at_pos is called on the map tiles
+ * its sprite can overlap; that function draws only the tiles that have
+ * TILE_ATTR_OVER_CHARS and lie in or next to the view.
  *
- * For each party slot, skip immune and dead chars. Otherwise read the
- * char's tile position and facing, then:
- *   - Base footprint (char sprite is 1x2 tiles): redraw the animated
- *     tile at (pos_x, pos_y) and (pos_x, pos_y-1).
- *   - Walk-anim trail: when sprite_state[2] (walk phase) != 0, redraw
- *     one extra trailing tile in the facing direction
- *     (sprite_state[1]):
- *       facing 0 (down):  (pos_x,   pos_y+1)
- *       facing 1 (left):  (pos_x-1, pos_y) + (pos_x-1, pos_y-1)
- *       facing 2 (up):    (pos_x,   pos_y-2)
- *       facing 3 (right): (pos_x+1, pos_y) + (pos_x+1, pos_y-1)
+ * Flying units (drawn above all terrain) and dead units are skipped.
+ * For a unit at (x, y) the tiles are:
+ *   always:                    (x, y), (x, y - 1)
+ *   while walk_phase is not 0, the tiles it is walking into:
+ *     FACING_DOWN:             (x, y + 1)
+ *     FACING_LEFT:             (x - 1, y), (x - 1, y - 1)
+ *     FACING_UP:               (x, y - 2)
+ *     any other (FACING_RIGHT): (x + 1, y), (x + 1, y - 1)
  *
- * Called by fd2_composite_all_chars_overlay after the per-char sprite
- * paint pass.
+ * All four callers have just finished drawing the characters.
  * ---------------------------------------------------------------- */
 void fd2_redraw_terrain_tiles_under_chars(void)
 {
-    uint32 i;
-    runtime_char *pchar;
-    int32 pos_x;
-    int32 pos_y;
-    uint8 facing;
-    uint8 walk_phase;
-    int32 blit_y;
+    int32 i;
+    runtime_char *unit;
+    int32 x;
+    int32 y;
+    uint32 facing;
+    uint32 walk_phase;
 
-    for (i = 0; (int32)i < (int32)data_fd2_battle_runtime_char_count; i++) {
-        if (fd2_check_char_is_flying(i) != 0) {
+    for (i = 0; i < data_fd2_battle_runtime_char_count; i++) {
+        if (fd2_check_char_is_flying((uint32)i) != 0) {
             continue;
         }
-        if (fd2_check_char_is_dead(i) != 0) {
+        if (fd2_check_char_is_dead((uint32)i) != 0) {
             continue;
         }
 
-        pchar = &data_fd2_battle_runtime_char_array_ptr[i];
-        pos_x = (int32)pchar->pos_x;
-        pos_y = (int32)pchar->pos_y;
-        facing = pchar->facing;
-        walk_phase = pchar->walk_phase;
+        unit = &data_fd2_battle_runtime_char_array_ptr[i];
+        x = unit->pos_x;
+        y = unit->pos_y;
+        facing = unit->facing;
+        walk_phase = unit->walk_phase;
 
-        fd2_blit_animated_tile_at_pos((uint32)data_fd2_graphics_work_area_ptr,
-                                      pos_x, pos_y);
-        blit_y = pos_y - 1;
-        fd2_blit_animated_tile_at_pos((uint32)data_fd2_graphics_work_area_ptr,
-                                      pos_x, blit_y);
+        fd2_blit_animated_tile_at_pos((uint32)data_fd2_graphics_work_area_ptr, x, y);
+        fd2_blit_animated_tile_at_pos((uint32)data_fd2_graphics_work_area_ptr, x, y - 1);
 
         if (walk_phase != 0) {
             if (facing == FACING_DOWN) {
-                blit_y = pos_y + 1;
+                fd2_blit_animated_tile_at_pos((uint32)data_fd2_graphics_work_area_ptr, x, y + 1);
+            } else if (facing == FACING_LEFT) {
+                fd2_blit_animated_tile_at_pos((uint32)data_fd2_graphics_work_area_ptr, x - 1, y);
+                fd2_blit_animated_tile_at_pos((uint32)data_fd2_graphics_work_area_ptr, x - 1, y - 1);
+            } else if (facing == FACING_UP) {
+                fd2_blit_animated_tile_at_pos((uint32)data_fd2_graphics_work_area_ptr, x, y - 2);
             } else {
-                if (facing == FACING_LEFT) {
-                    pos_x = pos_x - 1;
-                } else if (facing == FACING_UP) {
-                    blit_y = pos_y - 2;
-                    fd2_blit_animated_tile_at_pos(
-                        (uint32)data_fd2_graphics_work_area_ptr, pos_x, blit_y);
-                    continue;
-                } else {
-                    pos_x = pos_x + 1;
-                }
-                fd2_blit_animated_tile_at_pos(
-                    (uint32)data_fd2_graphics_work_area_ptr, pos_x, pos_y);
+                fd2_blit_animated_tile_at_pos((uint32)data_fd2_graphics_work_area_ptr, x + 1, y);
+                fd2_blit_animated_tile_at_pos((uint32)data_fd2_graphics_work_area_ptr, x + 1, y - 1);
             }
-            fd2_blit_animated_tile_at_pos(
-                (uint32)data_fd2_graphics_work_area_ptr, pos_x, blit_y);
         }
     }
 }
