@@ -763,42 +763,52 @@ void fd2_slide_panel_up_partial_step(uint32 y_offset,
 }
 
 /* ----------------------------------------------------------------
- * fd2_slide_panel_down_step @ 0x1974C
+ * fd2_slide_panel_down_step @ 0x1974C (9 callers)
  *
- * Render one full frame of the chapter-portrait dialog-panel slide.
- *   1. Restore dst_workspace from the clean background snapshot.
- *   2. Copy up to 0x56 panel rows (310 bytes wide) from
- *      src_buffer + 0x8C05 (composed dialog buffer at y=0x70, x=5)
- *      into dst_workspace at screen row y_offset, x=5, clipping the
- *      row count to the screen bottom (row 200).
- *   3. Blit the whole 320x200 workspace to mode-13h VRAM (0xA0000).
+ * Draw one frame of the slide of the bottom dialog band, with the top
+ * row of the band at screen row y_offset.
  *
- * Direction-agnostic: the caller drives y_offset per frame
- * (slide-in y descends toward 0x70, slide-out y ascends off-screen).
- * Unlike the sibling fd2_slide_panel_up_partial_step, this one owns
- * the background restore and VGA flush, so it is a full-frame step.
+ *   1. Copy the background snapshot
+ *      (data_fd2_ui_slide_bg_snapshot_buf_ptr) over dst_workspace, one
+ *      whole screen.
+ *   2. Copy the band, DIALOG_BAND_HEIGHT rows of WIDE_PANEL_WIDTH
+ *      bytes, from its resting place in src_buffer (row 0x70, column
+ *      WIDE_PANEL_MARGIN) to row y_offset, same column, of
+ *      dst_workspace. Rows below the bottom of the screen are left out;
+ *      with y_offset at SCREEN_HEIGHT or more no row is copied. A
+ *      negative y_offset is not checked for.
+ *   3. Copy dst_workspace to VGA memory, one whole screen.
+ *
+ * The direction of the slide is up to the caller, which counts its
+ * frames down to slide the band in and up to slide it out:
+ * y_offset = DIALOG_FRAME_BOTTOM_ROW + frame * DIALOG_SLIDE_ROWS_PER_FRAME.
+ * Nothing waits between two frames, neither here nor in the callers'
+ * loops, so the run time of this function sets the speed of the slide.
+ *
+ * Args:
+ *   y_offset      - screen row of the top of the band
+ *   dst_workspace - 320x200 work buffer the frame is put together in
+ *   src_buffer    - 320x200 image that holds the finished band
  * ---------------------------------------------------------------- */
 void fd2_slide_panel_down_step(uint32 y_offset,
                                 uint32 dst_workspace,
                                 uint32 src_buffer)
 {
-    int row_count;
+    int row_count = DIALOG_BAND_HEIGHT;
     int row;
-    uint32 row_stride;
 
-    memmove((void *)dst_workspace,
-            (void *)data_fd2_ui_slide_bg_snapshot_buf_ptr,
-            SCREEN_SIZE);
+    memmove((void *)dst_workspace, data_fd2_ui_slide_bg_snapshot_buf_ptr, SCREEN_SIZE);
 
-    row_count = DIALOG_BAND_HEIGHT;
-    if ((int)(y_offset + DIALOG_BAND_HEIGHT) >= (int)SCREEN_HEIGHT) {
+    /* signed compare, 0x1977C */
+    if ((int)(y_offset + row_count) >= (int)SCREEN_HEIGHT) {
         row_count = SCREEN_HEIGHT - (int)y_offset;
     }
 
+    /* row * SCREEN_PITCH is written out in both addresses: the original
+     * computes it after pushing the length (0x1978E, 0x19793). */
     for (row = 0; row < row_count; row++) {
-        row_stride = (uint32)row * 0x140;
-        memmove((void *)(dst_workspace + WIDE_PANEL_MARGIN + y_offset * 0x140 + row_stride),
-                (void *)(src_buffer + PIXEL_ADDR(0, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x70) + row_stride),
+        memmove((void *)(dst_workspace + WIDE_PANEL_MARGIN + y_offset * SCREEN_PITCH + row * SCREEN_PITCH),
+                (void *)(src_buffer + PIXEL_ADDR(0, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x70) + row * SCREEN_PITCH),
                 WIDE_PANEL_WIDTH);
     }
 
