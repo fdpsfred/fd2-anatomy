@@ -732,65 +732,61 @@ Args (cdecl, all on the stack):
               so a value <= 0 copies nothing
 
 === 00011eee [PLATE]
-fd2_composite_battle_tile_map(dst_buf, dst_stride, n_cols, n_rows, win_origin_x, win_origin_y) -> void
+fd2_composite_battle_tile_map @ 0x11EEE (22 callers)
 
-Composite the battle map's tile layer onto the destination buffer with
-chapter-aware background animation. Called by fd2_composite_battle_frame as
-the first rendering pass.
+Draw the tile layer of the battle map into a buffer: the chapter's
+background picture, if it has one, then the map tiles over it. Also
+advances the animations of both. First drawing pass of
+fd2_composite_battle_frame.
 
-Setup (animation tick management):
-  if BIOS_tick (0x46C) changed since last call:
-    bg_anim_flip_flag ^= 1   (toggle every-frame flip used for tile swaps)
-    battle_tile_map_compose_state_a = current_tick
+Parameters:
+  dst_buf       address in the buffer of the top left tile to draw
+  dst_stride    row stride of the buffer
+  n_cols        tiles per row
+  n_rows        tile rows
+  win_origin_x  map column of the first tile
+  win_origin_y  map row of the first tile
+Callers pass the BATTLE_VIEW_COLS x BATTLE_VIEW_ROWS view with stride
+WORK_AREA_PITCH; the walk steps and the screen shake draw one more
+column or row. n_cols and n_rows are compared as signed numbers, so
+zero or less draws no tile. There is no test against the map size.
 
-Chapter-specific background source (current_chapter_id dispatch):
+data_fd2_graphics_bg_anim_flip_flag alternates between 0 and 1 on each
+call that sees a new BIOS tick.
 
-  Chapters 9, 0x18, 0x19, 0x1C, 0x1D (animated chapters):
-    if tick changed: fd2_blit_buffer_with_per_row_offset(static_bg_buffer,
-        animated_bg_buffer, bg_anim_frame_idx)
-        — copy from animated bg into static work buffer using per-row offset
-          table indexed by bg_anim_frame_idx (0..15 cycle)
-    src = animated_bg_buffer; src_stride = 0x140
+Background, BATTLE_VIEW_WIDTH x BATTLE_VIEW_HEIGHT pixels whatever
+n_cols and n_rows are, drawn at dst_buf plus
+data_fd2_battle_compose_left_edge_clip_offset,
+data_fd2_battle_compose_walk_step_sub_pixel_offset and
+data_fd2_battle_compose_parallax_scroll_y_rows rows (always counted in
+WORK_AREA_PITCH, not in dst_stride):
+  CH10, CH25, CH26, CH29, CH30
+      data_fd2_graphics_animated_bg_buffer_ptr, rebuilt from the static
+      picture with shifted rows on each new tick; the shift pattern
+      starts at data_fd2_graphics_bg_animation_frame_idx, which cycles
+      through data_fd2_graphics_shimmer_offset_table_16b.
+  CH18, CH22, CH23, CH28
+      a window of the larger static picture (enum parallax_bg_width)
+      that moves slower than the map: 3 pixels per tile column and 2
+      rows per tile row of the view origin, 1/2 of
+      data_fd2_battle_walk_anim_x_scroll_offset and 1/3 of
+      data_fd2_battle_walk_anim_y_scroll_rows.
+  CH24
+      the static picture, scrolled on each new tick.
+  other chapters
+      none.
 
-  Chapters 0x11, 0x15, 0x16, 0x1B (extra-wide parallax chapters):
-    src = static_bg_buffer + scroll_offset (walk_anim_x/y_scroll based)
-    src_stride = 0x1CE (chapters 0x11/0x1B) or 0x198 (others)
+Remap table for marked tiles: data_fd2_battle_tile_map_anim_frame_counter
+selects an entry of data_fd2_graphics_tile_anim_palette_phase_lookup,
+which selects one of the palette-remap tables (enum palette_remap_ramp).
+The counter steps when the tick is more than TILE_ANIM_ADVANCE_TICK_GAP
+past the last step or has gone back, unless
+data_fd2_graphics_forced_tile_anim_frame gives its value.
 
-  Chapter 0x17 (special — text-screen background):
-    if tick changed: fd2_scroll_text_screen_up_by_lines(0) — auto-scroll text bg
-    src = static_bg_buffer; src_stride = 0x138
-
-  Default (other chapters): skip background blit.
-
-If background source resolved: fd2_blit_rectangle(dst+offset, dst_stride,
-src+offset, src_stride, 0x138, 0xC0) — 312×192 visible area.
-
-Tile animation sub-counter (battle_tile_map_compose_state_b):
-  If forced_tile_anim_frame == -1 (free-running): increment every 3 BIOS ticks,
-                                                  wraps at 0x14 (20 frames).
-  Else: locked to forced_tile_anim_frame.
-
-Tile palette remap base = _tile_anim_table_base + tile_anim_table[state_b*4+6]
-                          (per-frame tile-anim sprite offset)
-
-Per-tile loop (n_rows × n_cols):
-  Read tile_meta from _battle_tile_map at
-    ((row+win_origin_y)*map_width + win_origin_x)*4 + tile_map_ptr + 4
-  tile_id = meta.word[2] & 0x3FF
-  flags   = _tile_attribute_flags_buffer[tile_id * 4]
-
-  Tile id animation:
-    if flags & 0x08 : tile_id += bg_anim_flip_flag * 2 (every-other-frame swap, +2)
-    elif flags & 0x10: tile_id += current_chapter_palette_idx / 2 (chapter palette half-step)
-    elif flags & 0x04: tile_id += bg_anim_flip_flag (every-other-frame swap, +1)
-
-  sprite = _battle_scene_snapshot + tile_offset_table[tile_id*4+6]
-  if tile_meta byte 7 == -1: fd2_tile_blit_24x24_passthrough(sprite, dst, stride)
-  else                     : fd2_tile_blit_24x24_remap(sprite, dst, stride, palette_remap)
-
-One of the hottest functions in battle render path; every frame's background
-+ tile-map draw goes through here. Chapter-specific dispatching handles
-parallax-scrolling chapters (boats, rivers, lava) vs static-tile ones.
+Each tile is drawn with the image of its tile id; an animated tile
+(enum tile_attribute_flag, tested in the order STEP_2, AMBIENT, STEP_1)
+uses a later image of the sheet. A tile whose range_mark is not
+BATTLE_TILE_NOT_IN_RANGE is drawn through the remap table.
 
 === 00012263 [PLATE]
 fd2_tick_tile_event_animations @ 0x12263

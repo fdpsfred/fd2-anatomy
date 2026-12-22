@@ -153,18 +153,20 @@
     var EAX:4 | /undefined4 | component_gb
 00011eb0 | 0x3e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_rectangle(uint dst, uint dst_pitch, uint src, uint src_pitch, uint row_bytes, int row_count)
     var EBX:4 | /int | row
-00011eee | 0x375 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_composite_battle_tile_map(uint dst_buf, uint dst_stride, uint n_cols, int n_rows, int win_origin_x, int win_origin_y)
-    var EAX:4 | /uint | anim_sprite_addr
-    var EAX:4 | /uint | pTile_sprite
+00011eee | 0x375 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_composite_battle_tile_map(uint dst_buf, uint dst_stride, uint n_cols, uint n_rows, uint win_origin_x, uint win_origin_y)
+    var EAX:4 | /int | bg_dst
+    var EAX:4 | /uchar * | bg_src
+    var EAX:4 | /uint | remap_table
+    var EAX:4 | /int | image_step
+    var EAX:4 | /uint | image
+    var EBP:4 | /int | col
     var EBX:4 | /uint | tile_id
-    var ECX:4 | /uint | tmp_ecx
-    var EDI:4 | /uint | pDst_row
-    var EDX:4 | /uint | col_iter_or_scroll_x
-    var HASH:3f47bbe1bf:4 | /uint | anim_offset_or_stride
-    var HASH:5f0cbb15ef:1 | /byte | tile_attr_flags
-    var HASH:79f3d863f13:4 | /uint | pBg_src
-    var HASH:79fc983943d:4 | /uint | pTile_meta
-    var Stack[-0x18]:4 | /uint | row_iter
+    var EDI:4 | /uint | dst
+    var EDX:4 | /int | bg_dst_addend
+    var HASH:3f47bbe1bf:4 | /uint | bg_stride
+    var HASH:5f0cbb15ef:1 | /fd2/battle/tile_attribute_flag | tile_flags
+    var HASH:79fc983943d:4 | /fd2/battle/battle_tile * | prev_tile
+    var Stack[-0x18]:4 | /int | row
 00012263 | 0x79 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_tick_tile_event_animations(void)
     var EAX:4 | /undefined4 | tile_index
     var EAX:4 | /uint | tile_meta_addr
