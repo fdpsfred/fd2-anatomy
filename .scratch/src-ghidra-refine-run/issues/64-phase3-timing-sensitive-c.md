@@ -33,9 +33,8 @@ Blocked by: 35
 
 ### 範圍與先後
 
-- 本票 64 個單位，已完成 7 個：`fd2_load_save_and_init_engine`（32 個成員，它的六份計數規格是多成員單位的範例）、`fd2_walk_step_down`、`fd2_text_dialog_typewriter_loop`、`fd2_blit_animated_tile_at_pos`、`fd2_blit_money_digit_sprite`、`fd2_blit_rectangle`、`fd2_cycle_sprite_anim_with_bg_frames`。剩 57 個，它們依賴的第 63 張單位都已合併。
-- **現有快照呼叫得到的函式**（2026-12-01 以原版 60 張戰場快照實跑，共 10 個）。還沒做的 7 個先做，以 `only` 指名它們所屬的單位（單位名稱查 `plan.py` 的輸出）：`fd2_blit_24x24_at_window_relative_pos`、`fd2_composite_all_chars_overlay`、`fd2_composite_battle_tile_map`、`fd2_paint_char_sprite_at_world_pos`、`fd2_paint_cursor_overlay_pattern`、`fd2_redraw_terrain_tiles_under_chars`、`fd2_wait_input_with_status_panel_repaint`（只在顯示移動範圍的快照）。已完成的 3 個：`fd2_blit_animated_tile_at_pos`、`fd2_blit_rectangle`、`fd2_display_dialog_scene`。呼叫得到不代表每條路徑都走過。
-- 其餘 69 個函式現有快照呼叫不到，其中原版到不了的只有 `fd2_execute_aoe_spell_with_caster_portrait_radial_scatter`。
+- 本票 64 個單位，已完成 14 個，剩 50 個；它們依賴的第 63 張單位都已合併。`fd2_load_save_and_init_engine`（32 個成員）的六份計數規格是多成員單位的範例。
+- 現有戰場快照呼叫得到的 10 個函式（2026-12-01 以原版 60 張快照實跑）都已完成。其餘 69 個函式現有快照呼叫不到，其中原版到不了的只有 `fd2_execute_aoe_spell_with_caster_portrait_radial_scatter`。
 - 第 35 張普查時，本票有 6 個單位的成員完全沒有被整局差分案例進入。
 - 耗用參考：第 35 張估每單位 240 萬～2,400 萬 token、平均 1,500 萬（不是停下的門檻）。
 
@@ -44,10 +43,18 @@ Blocked by: 35
 - `fd2_play_class_promotion_cinematic` 待重看（帳本第 74 則）：轉職目標是轉職後的形態 `form_id`，不是類別編號。`src/anim/anispell.c` 的標頭註解與參數名、`src/include/anim.h` 的原型參數名、它的函式紀錄都還是舊說法，工作包會列出各處。
 - `fd2_play_spell_cast_sequence` 待補第 2 層（它也是計算類函式，在 `layer2_pending.tsv` 上）：規格與執行由它自己的單位完成，之後合併佇列會把它移出清單。
 - 這兩項是目前 `problems.py check` 結束碼 1 的全部原因，本票結案時要是 0。
-- 殘留提醒還有 8 列沒處理（`phase3_reminders.tsv` 第 1～4、11、30、31、50 列）：前 7 列屬於 `fd2_paint_char_sprite_at_world_pos` 與 `fd2_paint_char_sprite_at_world_with_mode`，第 50 列屬於 `fd2_animate_party_addition_with_appear_effect`。`ghidra_sync.py apply` 列成 `REMINDER`，由對齊者逐則處理。
+- 殘留提醒還有 2 列沒處理（`phase3_reminders.tsv`）：第 4 列屬於 `fd2_paint_char_sprite_at_world_with_mode`，第 50 列屬於 `fd2_animate_party_addition_with_appear_effect`。`ghidra_sync.py apply` 列成 `REMINDER`，由對齊者逐則處理。
 - src/ 中帶型別前綴的名稱（`pBuf`、`pChar`）由各單位改掉，否則送件被拒。
 - `fd2_animate_dialog_page_advance_collapse` 在 0x197E5 有一處條件跳躍的號性與原版不同（原版與建置各是 `jbe`、`jle`，`tools/compiler_id/signedness.py`），改寫時改正。
 - 三份計數規格已寫好、等改寫後才會相等：`fd2_close_settings_dialog_with_slide`、`fd2_animate_dialog_page_advance_collapse`、`fd2_animate_chapter_intro_dialog_wings`。
+
+### 每批的耗用
+
+| 批 | 單位 | agent | token | 每單位平均 | 最高 |
+| --- | --- | --- | --- | --- | --- |
+| 1（現有快照呼叫得到的） | 7 | 33 | 4,670 萬 | 670 萬 | `fd2_paint_char_sprite_at_world_pos` 1,390 萬、`fd2_composite_battle_tile_map` 1,110 萬、`fd2_blit_24x24_at_window_relative_pos` 960 萬 |
+
+- 第 1 批耗時 4 小時 50 分，沒有流程問題。`fd2_paint_char_sprite_at_world_pos` 偏高是因為等型別請求審核，之後又因同檔的單位先合併而重跑兩次關卡；同在 `src/gfx/rndscene.c` 的單位同時改寫就會這樣。
 
 ### 計數規格
 
