@@ -290,7 +290,8 @@ void fd2_paint_char_sprite_at_world_pos(uint32 char_idx)
     cur_tick = (int32)(int16)BIOS_TICK_WORD;
     if (cur_tick != data_fd2_graphics_char_sprite_paint_jitter_tick_latch) {
         data_fd2_graphics_char_sprite_shake_jitter_bit ^= 1;
-        data_fd2_graphics_char_sprite_paint_jitter_tick_latch = cur_tick;
+        /* A second read of the tick (0x1280D), not the value compared above. */
+        data_fd2_graphics_char_sprite_paint_jitter_tick_latch = (int32)(int16)BIOS_TICK_WORD;
     }
 
     pchar = &data_fd2_battle_runtime_char_array_ptr[char_idx];
