@@ -3760,30 +3760,23 @@ Args:
   frame_idx   frame of the slide, from 0
 
 === 0001b019 [PLATE]
-fd2_slide_panel_step_top_small(src_buffer, frame_idx) — Party Status Overview screen 頂部小條 panel slide 動畫單格 frame.
+fd2_slide_panel_step_top_small @ 0x1B019
 
-Algorithm:
-  row_count = 0x11;   src_y = 0x13;
-  if (frame_idx < 3): return                   // 前 3 frames skip (主面板尚未到位)
-  if (frame_idx >= 8):                         // 已定位
-     dst_y = 0x13
-  else:                                        // frame 3..7 (5 frames slide)
-     y_offset = (4 - (frame_idx - 3)) * -6     // frame 3=-24, 4=-18, ..., 7=0
-     dst_y = y_offset + 0x13                   // 預定 dst row
-     if (dst_y < 0):                           // 部分超出上緣
-        src_y = 0x13 - dst_y                   // 來源 y 補正
-        row_count = y_offset + 0x24            // 拷貝列數縮減
-        dst_y = 0
-  src_row_ptr = src_buffer + src_y*320 + 0x6D
-  dst_row_off = dst_y*320 + 0x6D
-  for row in 0..row_count:
-     memmove(large_game_state_buffer + dst_row_off, src_row_ptr, 0x66)
-     src_row_ptr += 320
-     dst_row_off += 320
+Party status overview screen: draw the narrow top panel for one frame
+of its slide through the top edge of the screen. The panel is
+PARTY_OVERVIEW_TOP_PANEL_WIDTH x PARTY_OVERVIEW_TOP_PANEL_HEIGHT pixels
+and rests at column 0x6D, rows 0x13 to 0x23.
 
-頂部小條 (0x66 byte 寬，最高 0x24 列高)，從上方向下滑進到 y=0x13 定位.
+src_buffer: screen-sized buffer (rows SCREEN_PITCH bytes apart) that
+            holds the finished panel at its resting position.
+frame_idx:  signed frame number. Below 3 nothing is drawn; from 3 to 7
+            the top row is -5, 1, 7, 13 and 19 (0x13); above 7 the panel
+            stays at rest. The rows above the screen are left out.
 
-System=ui_menu (party overview slide-in primitive).
+The panel is copied into data_fd2_graphics_work_area_ptr, used here as
+another buffer with rows SCREEN_PITCH bytes apart; the caller copies
+that buffer to the screen. fd2_open_party_status_overview_screen counts
+frame_idx up to slide the panel in and down to slide it out.
 
 === 0001b0ad [PLATE]
 fd2_slide_panel_step_bottom_main(src_buffer, frame_idx) — Party Status Overview screen 底部主面板 slide 動畫單格 frame.
