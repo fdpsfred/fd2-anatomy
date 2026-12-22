@@ -812,27 +812,27 @@ a tile id of BATTLE_TILE_ID_MASK would carry into the path weight
 bits. The flags byte is cleared whole, battle marks included.
 
 === 000122dc [PLATE]
-fd2_paint_cursor_overlay_pattern — paint cursor highlight + range-indicator pattern around (cursor_world_x, cursor_world_y). Pattern shape determined by battle_anim_phase.
+fd2_paint_cursor_overlay_pattern @ 0x122DC (2 callers)
 
-Body:
-  __CHK(0x10);
-  switch (battle_anim_phase):
-    case 1: blit_24x24 sprite 0 at cursor                          — simple cursor box
-    case 2: blit_24x24 sprite 1 at cursor                          — alternate cursor (same shape, different sprite)
-    case 3: 5-sprite diamond cross at (x±0, y±0/±1):              — manhattan range 1
-              0xE @ (x,y); 2 @ (x,y-1); 3 @ (x-1,y); 4 @ (x+1,y); 5 @ (x,y+1)
-    case 4: 13-sprite manhattan-range-2 area:
-              1 @ (x,y); 2 @ (x,y-2); 3 @ (x-2,y); 4 @ (x+2,y); 5 @ (x,y+2);
-              6/7/8/9 @ inner diagonals (±1,±1); 10/11/12/13 @ cardinals (±1,0)/(0,±1)
-    case 5: 21-sprite manhattan-range-3 area:
-              1 @ (x,y); 2 @ (x,y-3); 3 @ (x-3,y); 4 @ (x+3,y); 5 @ (x,y+3);
-              6 @ (x-1,y-2)+(x-2,y-1); 7 @ (x+1,y-2)+(x+2,y-1);
-              8 @ (x-1,y+2)+(x-2,y+1); 9 @ (x+1,y+2)+(x+2,y+1);
-              10 @ (x,y-2); 11 @ (x-2,y); 12 @ (x+2,y); 13 @ (x,y+2);
-              15..18 @ inner diagonals (±1,±1)
-    case 6: clear cursor flag — write 0 to _battle_tile_map[(y*map_width_tiles + x)*4 + 7]
+Draw the battle cursor, or the outline of an effect area centred on the
+cursor tile, into the battle view. data_fd2_battle_cursor_overlay_mode
+(enum cursor_overlay_mode) selects what is drawn:
 
-Sprite indices map to fdother_resource_buffer's cursor sprite atlas. Phases 3/4/5 are concentric ring patterns visualizing weapon / spell range during action menu's tile-pick step.
+  CURSOR_OVERLAY_CURSOR_ONLY  the plain cursor (four corner brackets)
+  CURSOR_OVERLAY_AREA_0       a box around the cursor tile
+  CURSOR_OVERLAY_AREA_1       diamond of radius 1, 5 sprites
+  CURSOR_OVERLAY_AREA_2       diamond of radius 2, 13 sprites
+  CURSOR_OVERLAY_AREA_3       diamond of radius 3, 21 sprites; the 4
+                              tiles next to the centre get none
+  CURSOR_OVERLAY_CLEAR_MARK   nothing; the range mark of the cursor
+                              tile is set to 0
+  any other value             nothing
+
+The sprites are enum cursor_sprite: the tiles on the rim get the sides
+that face outside, the inner tiles a mark in each corner where the
+outline turns, and the centre of areas 2 and 3 a box. Coordinates may
+fall outside the view or the map:
+fd2_blit_24x24_at_window_relative_pos draws nothing there.
 
 === 000126f7 [PLATE]
 fd2_blit_24x24_at_window_relative_pos(world_x, world_y, sprite_idx) — paint a 24×24 sprite at world coords into the battle render workspace, only if visible in the battle window.

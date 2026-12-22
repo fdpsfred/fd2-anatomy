@@ -174,10 +174,9 @@
     var HASH:3f361b5b0b:4 | /undefined4 | tile_map
     var Stack[-0x10]:8 | /fd2/battle/tile_info | info
 000122dc | 0x41b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_paint_cursor_overlay_pattern(void)
-    var EAX:4 | /uint | draw_x
-    var HASH:3fd6bd3b74:4 | /uint | sprite_idx
-    var HASH:79f080c704c:4 | /uint | blit_x
-    var HASH:79fc350a3e9:4 | /uint | blit_y
+    var HASH:3fd6bd3b74:4 | /fd2/gfx/cursor_sprite | sprite_idx
+    var HASH:79f58c1e1ff:4 | /uint | world_x
+    var HASH:79fde559351:4 | /uint | world_y
 000126f7 | 0xb2 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_24x24_at_window_relative_pos(uint world_x, uint world_y, cursor_sprite sprite_idx)
 000127a9 | 0x37 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_composite_all_chars_overlay(void)
     var AL:1 | /byte | is_dead
