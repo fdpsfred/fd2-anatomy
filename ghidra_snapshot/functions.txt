@@ -2002,7 +2002,9 @@
 00024bde | 0x40 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_find_template_char_by_id(uint char_id)
     var EDX:4 | /undefined4 | i
 00024c1e | 0x104 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_24_end(void)
-00024d22 | 0xd0 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_scroll_static_bg_down_by_rows(uint lines)
+00024d22 | 0xd0 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_scroll_static_bg_down_by_rows(uint rows)
+    var EAX:4 | /byte * | wrapped_rows
+    var EAX:4 | /undefined4 | row
 00024df2 | 0x8e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_25_end(void)
 00024e80 | 0x1d2 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_26_end(void)
     var EAX:4 | /undefined4 | pchar

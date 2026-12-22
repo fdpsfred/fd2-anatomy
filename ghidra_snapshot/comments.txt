@@ -8483,33 +8483,26 @@ No char added — text-scroll cinematic (FD2-unique mechanic via fd2_scroll_text
 Walkthrough SOT: assets/chapters/chapter_24.md
 
 === 00024d22 [PLATE]
-fd2_scroll_text_screen_up_by_lines(uint param_1=lines_or_0) -> void  [__cdecl]
+fd2_scroll_static_bg_down_by_rows @ 0x24D22 (3 callers, 4 call sites)
 
-Dual-mode scroll-up helper over static_bg_buffer (@[0x53AFF], 0xC0 lines × 0x138 bytes/line).
+Scroll the forest background of CH24 down, or set how far it scrolls.
 
-Mode A — param_1 != 0:
-  Store low byte of param_1 into [0x51A10] (line-count state). Return immediately.
-  This pre-sets the number of rows the next Mode-B call will scroll.
+rows: a nonzero value only sets the number of rows per scroll (its low
+      byte is kept in data_fd2_graphics_static_bg_scroll_row_count, so a
+      multiple of 0x100 would store 0) and returns. STATIC_BG_SCROLL_RUN
+      scrolls the background once by the number set last; that number is
+      not cleared, so every later scroll uses it again.
 
-Mode B — param_1 == 0:
-  Read N = [0x51A10] (previously stored line count) and scroll the entire 0xC0-line
-  background buffer up by N lines, with the bottom N lines wrapping to the top
-  (cylinder scroll):
-    1. malloc(N * 0x138) scratch buffer.
-    2. Copy the bottom N rows (rows [0xC0-N .. 0xBF]) into the scratch buffer.
-    3. For row index i = 0xBF-N down to 0: memmove(row[i+N], row[i], 0x138)
-       — shift everything down by N (relative; visually content moves up).
-    4. memmove(row[0], scratch, N * 0x138) — paste the saved bottom N rows
-       at the top, completing the cylinder.
-    5. free(scratch).
+One scroll moves every row of the BATTLE_VIEW_PITCH x BATTLE_VIEW_HEIGHT
+image at data_fd2_graphics_static_bg_buffer_ptr down by the row count, and
+the rows pushed off the bottom come back in at the top. The rows are moved
+from the bottom up so that none is overwritten before it has been moved.
 
-Callers (4 sites):
-  fd2_chapter_24_end @ 0x24C82, 0x24CF3 — text-scroll cinematic for ending epilogue
-                                            (sets line count then triggers scroll per cinematic step).
-  fd2_composite_battle_tile_map @ 0x120B1 — battle-tile compositing fixup.
-  fd2_load_chapter_background_layers @ 0x1083D — chapter-load background scroll alignment.
+fd2_composite_battle_tile_map scrolls once per BIOS tick change and
+fd2_load_chapter_background_layers once after loading the image;
+fd2_chapter_24_end sets the row count, 2..9 and then 10..14.
 
-System=graphics (background-buffer cylinder scroll).
+The result of malloc is not checked, as in the original.
 
 === 00024df2 [PLATE]
 fd2_chapter_25_end @ 0x24DF2  (0 direct callers; dispatched via the
