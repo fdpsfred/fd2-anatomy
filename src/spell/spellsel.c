@@ -371,7 +371,7 @@ int /* enum spell_menu_result */ fd2_spell_selection_menu_main(uint32 caster_idx
         fd2_render_status_screen_slide_frame(
             frame, (uint32)data_fd2_ui_slide_anim_accumulator_buf_ptr,
             (uint32)data_fd2_ui_slide_composed_target_buf_ptr,
-            (int)data_fd2_ui_slide_bg_snapshot_buf_ptr);
+            (uint32)data_fd2_ui_slide_bg_snapshot_buf_ptr);
     }
 
     data_fd2_ui_menu_cursor_idx = 0;
@@ -383,7 +383,7 @@ int /* enum spell_menu_result */ fd2_spell_selection_menu_main(uint32 caster_idx
         fd2_render_status_screen_slide_frame(
             frame, (uint32)data_fd2_ui_slide_anim_accumulator_buf_ptr,
             (uint32)data_fd2_ui_slide_composed_target_buf_ptr,
-            (int)data_fd2_ui_slide_bg_snapshot_buf_ptr);
+            (uint32)data_fd2_ui_slide_bg_snapshot_buf_ptr);
     }
     memmove((void *)SCREEN_BASE,
             (void *)data_fd2_ui_slide_bg_snapshot_buf_ptr, SCREEN_SIZE);

@@ -619,6 +619,6 @@ void fd2_slide_panel_step_bottom_main(uint32 src_buffer, uint32 frame_idx);
 void fd2_slide_panel_step_bottom_small(uint32 src_buffer, uint32 frame_idx);
 void fd2_slide_panel_up_partial_step(uint32 y_offset, uint32 dst_workspace, uint32 src_buffer);
 void fd2_slide_panel_down_step(uint32 y_offset, uint32 dst_workspace, uint32 src_buffer);
-void fd2_render_status_screen_slide_frame(uint32 frame_idx, uint32 workspace, uint32 src_buffer, int snapshot_b);
+void fd2_render_status_screen_slide_frame(uint32 frame_idx, uint32 workspace, uint32 src_buffer, uint32 bg_snapshot);
 
 #endif /* ANIM_H */

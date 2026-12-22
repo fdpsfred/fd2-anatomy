@@ -698,7 +698,7 @@ int fd2_run_recruitment_or_branch_screen(void)
         fd2_render_status_screen_slide_frame((uint32)i,
             (uint32)data_fd2_ui_slide_anim_accumulator_buf_ptr,
             (uint32)data_fd2_ui_slide_composed_target_buf_ptr,
-            (int)data_fd2_ui_slide_bg_snapshot_buf_ptr);
+            (uint32)data_fd2_ui_slide_bg_snapshot_buf_ptr);
     }
 
     fd2_clear_keyboard_buffer();
@@ -764,7 +764,7 @@ int fd2_run_recruitment_or_branch_screen(void)
         fd2_render_status_screen_slide_frame((uint32)i,
             (uint32)data_fd2_ui_slide_anim_accumulator_buf_ptr,
             (uint32)data_fd2_ui_slide_composed_target_buf_ptr,
-            (int)data_fd2_ui_slide_bg_snapshot_buf_ptr);
+            (uint32)data_fd2_ui_slide_bg_snapshot_buf_ptr);
     }
     memmove((void *)SCREEN_BASE,
         (void *)data_fd2_ui_slide_bg_snapshot_buf_ptr, SCREEN_SIZE);

@@ -886,7 +886,7 @@ void fd2_slide_panel_down_step(uint32 y_offset,
  * status screen and show it. The spell list and the recruitment screen
  * use the same three panel areas and the same slide.
  *
- *   1. Copy the background (snapshot_b) over workspace, one whole
+ *   1. Copy the background (bg_snapshot) over workspace, one whole
  *      screen.
  *   2. Copy the panels from src_buffer into workspace, each at the
  *      place it has in this frame:
@@ -906,18 +906,18 @@ void fd2_slide_panel_down_step(uint32 y_offset,
  * function sets the speed of the slide.
  *
  * Args:
- *   frame_idx  - frame of the slide, compared as a signed number
- *   workspace  - 320x200 work buffer the frame is put together in
- *   src_buffer - 320x200 image of the finished screen, panels at rest
- *   snapshot_b - address of the 320x200 snapshot of the screen as it was
- *                before the panels were drawn
+ *   frame_idx   - frame of the slide, compared as a signed number
+ *   workspace   - 320x200 work buffer the frame is put together in
+ *   src_buffer  - 320x200 image of the finished screen, panels at rest
+ *   bg_snapshot - 320x200 copy of the screen as it was before the panels
+ *                 were drawn
  * ---------------------------------------------------------------- */
 void fd2_render_status_screen_slide_frame(uint32 frame_idx,
                                         uint32 workspace,
                                         uint32 src_buffer,
-                                        int snapshot_b)
+                                        uint32 bg_snapshot)
 {
-    memmove((void *)workspace, (void *)snapshot_b, SCREEN_SIZE);
+    memmove((void *)workspace, (void *)bg_snapshot, SCREEN_SIZE);
 
     /* The sliding case comes first and each offset is worked out in the
      * argument, after src_buffer and workspace are pushed, as in the
