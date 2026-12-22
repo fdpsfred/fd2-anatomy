@@ -290,10 +290,13 @@ class TypesAndGlobals(unittest.TestCase):
                   f"merge {unit}\n\n{C.MERGE_TRAILER}: {unit}")
 
         merge("fd2_u_before")
-        old, new = f"const uint8 *const {self.TABLE}[21]", f"const attack_anim_script *const {self.TABLE}[21]"
+        # whichever of the two element types src/ has now (Ghidra has the same one) is changed to the other
+        both = [f"const {t} *const {self.TABLE}[21]" for t in ("uint8", "attack_anim_script")]
+        header = (r / "src/include/table.h").read_bytes().decode("latin-1")
+        old, new = both if both[0] in header else both[::-1]
         for rel in ("src/include/table.h", "src/table/btltab3.c"):
             t = (r / rel).read_bytes().decode("latin-1")
-            self.assertEqual(t.count(old), 1, rel)      # the table is still declared as it is in Ghidra
+            self.assertEqual(t.count(old), 1, rel)
             (r / rel).write_bytes(t.replace(old, new).encode("latin-1"))
         merge("fd2_u_changes")
         merge("fd2_u_after")
