@@ -2728,12 +2728,13 @@
     var HASH:3f5f2883b0:4 | /undefined4 | giver_idx
     var HASH:3f73bc04f4:4 | /uint | giver_char_idx
     var Stack[-0x14]:8 | /uchar[8] | item_ids
-0002fb9f | 0xe6 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_scaled_chapter_pose(uint param_1, uint param_2, uint param_3, int src_cx_fp)
-    var EBX:4 | /uint | src_x_fp
-    var ECX:4 | /uint | out_col
-    var EDI:4 | /uint | out_row_ptr
-    var Stack[-0x10]:4 | /uint | src_y_fp
-    var Stack[-0x14]:4 | /uint | out_row
+0002fb9f | 0xe6 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_scaled_chapter_pose(uint src_cx, uint src_cy, uint src_bitmap, int scale_fp_step)
+    var EBX:4 | /int | src_x
+    var ECX:4 | /int | out_col
+    var EDI:4 | /byte * | out_row_ptr
+    var Stack[-0x10]:4 | /int | src_y
+    var Stack[-0x14]:4 | /int | out_row
+    var Stack[-0x18]:4 | /int | left_src_x
 0002fc85 | 0x320 | __cdecl | USER_DEFINED | 0x0 | - | - | uint __cdecl fd2_run_chapter_intro_menu_typeB(uint snapshot_buf)
     var EAX:4 | /uint | chapter_meta
     var EAX:4 | /uint | atlas

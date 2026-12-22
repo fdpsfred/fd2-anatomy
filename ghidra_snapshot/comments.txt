@@ -11785,48 +11785,35 @@ the epilogue of fd2_run_chapter_intro_menu_typeB at 0x2FF9E, a tail the
 compiler shared across functions; here the function has its own.
 
 === 0002fb9f [PLATE]
-fd2_blit_scaled_chapter_pose(uint src_cx, uint src_cy, uint src_bitmap, int scale_fp_step) -> void  [__cdecl]
+fd2_blit_scaled_chapter_pose @ 0x2FB9F (4 callers)
 
-Software-rasterize a scaled chapter character pose into the working surface
-_large_game_state_buffer ([0x53A49]) — 1 byte per pixel, 320×200. Uses fixed-point
-fractional source coordinates with a per-step increment (scale_fp_step).
+Draw a scaled view of a 320x200 bitmap over the whole graphics work
+area (data_fd2_graphics_work_area_ptr, SCREEN_WIDTH x SCREEN_HEIGHT,
+SCREEN_PITCH bytes per row). The work area is cleared to colour 0
+first; every output pixel then takes the bitmap pixel its position
+falls on (nearest neighbour), and pixels that fall outside the bitmap
+stay colour 0. The callers copy the result to the VGA screen: once per
+frame of the zoom into a town facility
+(fd2_chapter_transition_with_intro) and of the zoom back out
+(fd2_run_chapter_intro_menu_main, _typeB, _typeC).
 
-Callers (4): fd2_chapter_transition_with_intro @ 0x2D093 (10-frame pose zoom-in),
-fd2_run_chapter_intro_menu_main @ 0x2E341 (final 11-frame pose-out animation),
-fd2_run_chapter_intro_menu_typeB @ 0x2FC85 (11-frame pose-out loop, CALL @0x2FF46),
-fd2_run_chapter_intro_menu_typeC @ 0x3072F (11-frame pose-out loop, CALL @0x309BC).
+Bitmap positions are fixed point, SCALED_BLIT_FP_PIXEL units per pixel.
+One output pixel to the right or down moves the position by
+scale_fp_step, so SCALED_BLIT_FP_PIXEL draws at 1:1, a smaller step
+magnifies and a larger one shrinks.
 
-=== Algorithm ===
+Args:    src_cx, src_cy -- bitmap position shown at the middle of the
+                           output (column SCREEN_WIDTH / 2, row
+                           SCREEN_HEIGHT / 2)
+         src_bitmap     -- address of the bitmap, one byte per pixel,
+                           SCREEN_PITCH bytes per row
+         scale_fp_step  -- bitmap distance per output pixel
 
-  memset(_large_game_state_buffer, 0, 64000)                          // clear to black
-
-  // Fixed-point source coords: 7-bit fraction (>>7 to recover integer pixel index)
-  src_y_fp = src_cy + scale_fp_step * -100                              // start at top of viewport
-  out_row_ptr = _large_game_state_buffer
-
-  For out_row in 0..199:                                                // 200 destination rows
-    if 0 <= src_y_fp < 0x6400 (200 << 7):                              // source-Y in bounds
-      src_x_fp = src_cx + scale_fp_step * -0xA0                         // start at left of viewport
-      For out_col in 0..0x13F:                                          // 320 destination cols
-        if 0 <= src_x_fp < 0xA000 (320 << 7):                          // source-X in bounds
-          src_x_int = (src_x_fp positive-mod 0x80) >> 7                  // 7-bit fraction strip
-          src_y_int = (src_y_fp positive-mod 0x80) >> 7
-          // Watcom signed-rem fix: subtract (sign<<6 < 0 ? 1 : 0) to handle negative-rem
-          *(byte *)(out_col + out_row_ptr) = *(byte *)(src_bitmap + src_y_int * 0x140 + src_x_int)
-        src_x_fp += scale_fp_step
-    src_y_fp += scale_fp_step
-    out_row_ptr += 0x140                                                // next destination row
-
-  Net effect: nearest-neighbour scale of a 320×200 source bitmap, centred on (src_cx, src_cy)
-  in fixed-point, with scale_fp_step controlling zoom: scale_fp_step < 0x80 = upscale,
-  > 0x80 = downscale.
-
-=== Globals touched ===
-
-[0x53A49]  _large_game_state_buffer    Destination 320×200 surface (cleared then rasterized).
-
-System=graphics (per-frame nearest-neighbour scaler for chapter-intro pose animation;
-shares fixed-point pattern with blit_scaled_tile_map_view).
+The instruction count per pixel sets the length of the zoom: the shop
+entry footstep sound has to end before the shop keeper's greeting
+starts the next sound. The positions are therefore turned into pixels
+with a signed division, as in the original (0x2FC19-0x2FC23,
+0x2FC67-0x2FC73), although a shift would pick the same pixels.
 
 === 0002fc85 [PLATE]
 fd2_run_chapter_intro_menu_typeB @ 0x2FC85  (1 caller:
