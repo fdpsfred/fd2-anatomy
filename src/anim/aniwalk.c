@@ -651,24 +651,32 @@ void fd2_slide_panel_step_top_small(uint32 src_buffer, uint32 frame_idx)
 /* ----------------------------------------------------------------
  * fd2_slide_panel_step_bottom_main @ 0x1B0AD
  *
- * Party Status Overview screen: one frame of the bottom wide ("main")
- * panel sliding up from below into its settled position at y = 0x9B
- * (0xAA bytes wide, up to 0x10 rows high). Driven by
- * fd2_open_party_status_overview_screen (intro + outro), one of the
- * four per-frame panel steps. Frames < 5 are skipped (other panels not
- * yet in place). Frames 5..9 rise toward y = 0x9B by 9 rows/frame; the
- * first slide frame (frame 5) clips off the screen bottom (row count
- * goes non-positive, so nothing is drawn that frame). Frame >= 10 is
- * fully settled. Source row 0 is at src_buffer + 0xC20B; copies
- * row_count rows into data_fd2_large_game_state_buffer_ptr.
+ * One frame of the bottom wide strip of the party status overview
+ * screen, which slides up into place from the bottom of the screen and
+ * back down again.
+ *
+ * src_buffer is the address of a screen-sized buffer (SCREEN_PITCH
+ * bytes per row) that holds the strip where it stands when in place:
+ * column 0x4B, row 0x9B, PARTY_OVERVIEW_WIDE_PANEL_WIDTH bytes by
+ * PARTY_OVERVIEW_BOTTOM_WIDE_STRIP_HEIGHT rows. The strip is copied to
+ * the same column of the start of the work area, which is laid out like
+ * the screen here.
+ *
+ * frame_idx is signed. Below frame 5 nothing is drawn; frames 5 to 9
+ * put the top row at 191, 182, 173, 164 and 155 (0x9B), 9 rows apart,
+ * and from frame 9 up the strip is in place. At frame 5 the strip
+ * reaches past the bottom of the screen, and the row count for that
+ * case is the top row minus SCREEN_HEIGHT, a negative number, so
+ * nothing is drawn at frame 5 either. The only caller,
+ * fd2_open_party_status_overview_screen, counts frame_idx up from 0 to
+ * PARTY_OVERVIEW_SLIDE_FRAME_COUNT - 1 to slide in and back down to 0
+ * to slide out.
  * ---------------------------------------------------------------- */
 void fd2_slide_panel_step_bottom_main(uint32 src_buffer, uint32 frame_idx)
 {
     int row_count;
     int dst_y;
-    int y_shift;
-    uint32 src_ptr;
-    uint32 dst_off;
+    int dst_offset;
     int row;
 
     row_count = PARTY_OVERVIEW_BOTTOM_WIDE_STRIP_HEIGHT;
@@ -678,21 +686,28 @@ void fd2_slide_panel_step_bottom_main(uint32 src_buffer, uint32 frame_idx)
     if ((int)frame_idx > 9) {
         dst_y = 0x9B;
     } else {
-        y_shift = (4 - ((int)frame_idx - 5)) * 9;
-        dst_y = y_shift + 0x9B;
+        /* The parameter itself becomes the number of frames since the
+         * strip appeared, as in the original (0x1B0DD). */
+        frame_idx -= 5;
+        dst_y = (4 - (int)frame_idx) * 9 + 0x9B;
         if (dst_y + (int)PARTY_OVERVIEW_BOTTOM_WIDE_STRIP_HEIGHT > (int)SCREEN_HEIGHT) {
+            /* As in the original (0x1B102): not SCREEN_HEIGHT - dst_y.
+             * The result is negative and no row is copied. */
             row_count = dst_y - SCREEN_HEIGHT;
         }
     }
 
-    src_ptr = src_buffer + PIXEL_ADDR(0, SCREEN_PITCH, 0x4B, 0x9B);
-    dst_off = (uint32)dst_y * 0x140 + 0x4B;
+    /* src_buffer turns into the source cursor in place, as in the
+     * original: it is loaded into EDI on entry (0x1B0BB) and advanced
+     * there (0x1B112, 0x1B135). */
+    src_buffer += PIXEL_ADDR(0, SCREEN_PITCH, 0x4B, 0x9B);
+    dst_offset = PIXEL_ADDR(0, SCREEN_PITCH, 0x4B, dst_y);
 
     for (row = 0; row < row_count; row++) {
-        memmove((void *)((uint32)data_fd2_graphics_work_area_ptr + dst_off),
-                (void *)src_ptr, PARTY_OVERVIEW_WIDE_PANEL_WIDTH);
-        src_ptr += SCREEN_PITCH;
-        dst_off += SCREEN_PITCH;
+        memmove(data_fd2_graphics_work_area_ptr + dst_offset,
+                (void *)src_buffer, PARTY_OVERVIEW_WIDE_PANEL_WIDTH);
+        src_buffer += SCREEN_PITCH;
+        dst_offset += SCREEN_PITCH;
     }
 }
 
