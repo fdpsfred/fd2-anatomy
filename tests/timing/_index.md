@@ -33,6 +33,7 @@
 | `scroll_portrait_dialog_text.md` | CH02 待命快照，直接呼叫三次，每次先寫入肖像位置（上方框、下方框、沒有開著的框） | `fd2_scroll_portrait_dialog_text_up_one_line` |
 | `status_screens.md` | CH02 待命快照，呼叫 `fd2_equip_unequip_inventory_menu(0)`（讀到 Esc 離開）與 `fd2_open_party_status_overview_screen()`（有鍵離開） | `fd2_open_status_screen_with_slide_in`、`fd2_equip_unequip_inventory_menu`、`fd2_open_party_status_overview_screen` |
 | `slide_panel_step_left_main.md` | CH02 待命快照，以測試緩衝區當來源，畫格 11 遞減到 0 各直接呼叫一次 | `fd2_slide_panel_step_left_main` |
+| `slide_panel_step_right_main.md` | CH02 待命計時快照，以測試緩衝區為來源、畫格 0～0xB 各直接呼叫一次 | `fd2_slide_panel_step_right_main` |
 | `spell_target_animations.md` | CH02 待命快照，`fd2_animate_spell_projectile_paths()` 在空佇列與排入一筆三位數飄字後各呼叫一次，`fd2_animate_spell_impact_per_target` 以四個法術直接呼叫 | `fd2_animate_spell_projectile_paths`、`fd2_animate_spell_impact_per_target` |
 | `spell_pre_cast_effects.md` | CH02 待命快照，以呼叫者實際傳的半徑直接呼叫兩個施法前效果各兩次 | `fd2_play_variant_b_slide_pre_effect`、`fd2_play_rising_pre_cast_effect` |
 | `attack_anim_pattern.md` | CH01 待命快照，以武器實際有的七種道具種類各直接呼叫一次 | `fd2_get_attack_anim_pattern_for_weapon` |

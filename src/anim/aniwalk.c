@@ -528,49 +528,61 @@ void fd2_slide_panel_step_left_main(uint32 src_buffer, uint32 frame_idx)
 /* ----------------------------------------------------------------
  * fd2_slide_panel_step_right_main @ 0x1AF99
  *
- * Party status overview wide (0xAA-byte) main panel, one slide-IN
- * frame entering from the right edge. Right-edge mirror of
- * fd2_slide_panel_step_left_main; driven by the INTRO loop in
- * fd2_open_party_status_overview_screen (frame_idx counts 0->0xB),
- * while the left variant drives the OUTRO (slide-out).
+ * One frame of the main panel of the party status overview sliding in
+ * from the right edge of the screen. It is the first of the four slide
+ * steps that fd2_open_party_status_overview_screen calls per frame
+ * while the overview opens (frames 0 to
+ * PARTY_OVERVIEW_SLIDE_FRAME_COUNT - 1); fd2_slide_panel_step_left_main
+ * is its counterpart for closing.
  *
- * Copies 0x75 (117) rows, 0xAA bytes wide, from src_buffer into
- * data_fd2_large_game_state_buffer_ptr. The source always starts at
- * row-0 offset 0x2E8B (= src x 0x4B + 0xAA, i.e. the panel's right
- * portion) and never advances, because the right edge clips by
- * shrinking the copy width only. For frame_idx <= 4 the dst x
- * descends from 0xF5 toward 0x4B by 0x32 per frame; while the panel
- * right edge (dst_x + 0xAA) runs past the screen width 0x140 the copy
- * width is right-clipped (row_bytes = 0x140 - dst_x). For
- * frame_idx >= 5 the panel sits stationary at dst x = 0x4B.
+ * Copies the panel, PARTY_OVERVIEW_WIDE_PANEL_WIDTH bytes by
+ * PARTY_OVERVIEW_MAIN_PANEL_HEIGHT rows, from its place in src_buffer
+ * (column 0x4B, row 0x25) to the same rows of the screen image at the
+ * start of data_fd2_graphics_work_area_ptr. Both images have a pitch of
+ * SCREEN_PITCH.
+ *
+ * The left edge of the panel is at column 0x113 on frame 0 and moves
+ * left 0x32 columns per frame; from frame 4 on the panel is in place at
+ * column 0x4B. While the right edge is past the screen width (frames 0
+ * to 2) only the columns left of it are copied: each row gets shorter,
+ * and the source still starts at the left edge of the panel. frame_idx
+ * is compared as signed and not checked: for -1 the left edge would be
+ * past the screen width and the row length -5, which memmove takes as an
+ * unsigned size.
+ *
+ * Args:
+ *   src_buffer  screen-sized image with the overview content
+ *   frame_idx   frame of the slide, from 0
  * ---------------------------------------------------------------- */
 void fd2_slide_panel_step_right_main(uint32 src_buffer, uint32 frame_idx)
 {
     int row_bytes;
-    int dst_x;
     int x_shift;
-    uint32 src_ptr;
-    uint32 dst_off;
+    int dst_off;
     int row;
 
     row_bytes = PARTY_OVERVIEW_WIDE_PANEL_WIDTH;
     if ((int)frame_idx > 4) {
-        dst_x = 0x4B;
+        dst_off = 0x4B;
     } else {
         x_shift = (4 - (int)frame_idx) * 0x32;
-        dst_x = x_shift + 0x4B;
+        dst_off = x_shift + 0x4B;
         if (x_shift + (int)(0x4B + PARTY_OVERVIEW_WIDE_PANEL_WIDTH) > (int)SCREEN_WIDTH) {
-            row_bytes = SCREEN_WIDTH - dst_x;
+            row_bytes = SCREEN_WIDTH - dst_off;
         }
     }
 
-    src_ptr = src_buffer + PIXEL_ADDR(0, SCREEN_PITCH, 0x4B, 0x25);
-    dst_off = dst_x + 0x25 * SCREEN_PITCH;
+    /* Both cursors move on in the variable they start in, as in the
+     * original: the parameter becomes the source row (EDI, 0x1AFA7, 0x1AFE2,
+     * 0x1B002), and the column computed above becomes the offset of the
+     * destination row (EBX, 0x1AFE8, 0x1B008). */
+    src_buffer += PIXEL_ADDR(0, SCREEN_PITCH, 0x4B, 0x25);
+    dst_off += 0x25 * SCREEN_PITCH;
 
     for (row = 0; row < (int)PARTY_OVERVIEW_MAIN_PANEL_HEIGHT; row++) {
-        memmove((void *)((uint32)data_fd2_graphics_work_area_ptr + dst_off),
-                (void *)src_ptr, (uint32)row_bytes);
-        src_ptr += SCREEN_PITCH;
+        memmove(data_fd2_graphics_work_area_ptr + dst_off,
+                (void *)src_buffer, row_bytes);
+        src_buffer += SCREEN_PITCH;
         dst_off += SCREEN_PITCH;
     }
 }
