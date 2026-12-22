@@ -29,9 +29,9 @@ I:0002d5cf:1	named_const	`MONEY_DIGIT_HEIGHT`	0002d5c0,0002d5cf,0002d5d2	agent	E
 I:0002d5d9:1	named_const	`GOLD_DISPLAY_DIGITS`	0002d5d4,0002d5d9,0002d5dc	agent	每個畫格內 EBX 從 0 到 7 走訪每個位數 【中性寫法】金錢顯示的位數 8；src/ 寫成字面值 8，沒有具名常數
 S:0002d5de:R	local_array_elem	框架 −0x34 起每位剩餘捲動畫格數陣列的第 EBX byte	0002d5de,0002d5e3,0002d5e5,0002d5f3	agent	[ESP+EBX+0x14]，ESP 為入口 −0x48；0 時跳過該位，否則加進精靈列索引
 S:0002d5e7:R	local_array_elem	框架 −0x20 起目前位數緩衝區的第 EBX byte：目前顯示的第 i 位數字	0002d5e7-0002d5f5	agent	數字 ×9 加剩餘畫格數再減 1 成為 fd2_blit_money_digit_sprite 的第 3 個參數（起始列索引）
-I:0002d5ee:1	stride_part	數字精靈每個數字佔 9 列：SHL 3 再加原值組成 ×9	0002d5ec-0002d5f1	agent	EAX = EDX<<3 + EDX = 數字 ×9，9 是精靈像素資料中每個數字的列數（與 fd2_blit_money_digit_sprite 紀錄的「數字值 ×9 + 捲動畫格」一致）
+I:0002d5ee:1	stride_part	數字值 × `MONEY_DIGIT_HEIGHT`（9）的乘法分解：×8（SHL 3）再加一次原值	0002d5ec-0002d5f1	agent	EAX = EDX<<3 + EDX = 數字 ×9，9 是精靈像素資料中每個數字的列數（與 fd2_blit_money_digit_sprite 紀錄的「數字值 ×9 + 捲動畫格」一致）
 I:0002d5f7:0	named_const	`SCREEN_PITCH`	0002d5f7,0002d605	agent	依 fd2_blit_money_digit_sprite 紀錄，第 2 個堆疊參數是目的緩衝區列距 【中性寫法】fd2_blit_money_digit_sprite 的第 2 個參數：VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數
-I:0002d5fc:2	stride_part	畫面上相鄰金錢數字的間距 6 byte（數字精靈寬度）：IMUL 乘上位數索引	0002d5fc,0002d5ff,0002d604	agent	EAX = EBX×6，加上 0xA7A90 得到第 EBX 位的畫面位置；6 與 fd2_blit_money_digit_sprite 的精靈寬度一致
+I:0002d5fc:2	stride_part	`MONEY_DIGIT_WIDTH`	0002d5fc,0002d5ff,0002d604	agent	EAX = EBX×6，加上 0xA7A90 得到第 EBX 位的畫面位置；6 與 fd2_blit_money_digit_sprite 的精靈寬度一致
 I:0002d5ff:1	named_const	`PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 16, 98)`	0002d5ff,0002d604,0002d605	agent	加上位數 ×6 後以第 1 個參數傳給 fd2_blit_money_digit_sprite（目的緩衝區起點）；0x7A90 = 98×320 + 16 【中性寫法】VGA 畫面上金錢數字顯示區第 0 位左上角的線性位址 0xA7A90（0xA0000 + 98 列 × 0x140 + 16 欄）；src/ 寫成字面值 0xA7A90，沒有具名常數
 S:0002d60d:R	local_array_elem	框架 −0x34 起每位剩餘捲動畫格數陣列的第 EBX byte	0002d60d	agent	DEC 讀改寫，畫完一格後剩餘畫格數減 1
 S:0002d60d:W	local_array_elem	框架 −0x34 起每位剩餘捲動畫格數陣列的第 EBX byte：減 1 後的剩餘畫格數	0002d60d	agent	同一條 DEC 寫回

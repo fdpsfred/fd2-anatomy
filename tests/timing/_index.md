@@ -24,6 +24,8 @@
 | `blit_scaled_chapter_pose.md` | CH02 待命計時快照，以測試緩衝區為來源直接呼叫七次（縮放動畫實際傳的六組中心與步長，以及縮小一半） | `fd2_blit_scaled_chapter_pose` |
 | `blit_24x24_at_window_relative_pos.md` | 30 章待命計時快照，游標模式設成半徑 3 的範圍後呼叫一次 `fd2_paint_cursor_overlay_pattern()`，再以視窗的兩個角、四條邊界外與負座標直接呼叫八次；繪圖函式設為 `stub` | `fd2_blit_24x24_at_window_relative_pos` |
 | `blit_money_digit_sprite.md` | 補拍快照 `snap/town_shop_menu.md`，以測試緩衝區為目的直接呼叫六次（數字條的第一列、捲動中的一列、中段、兩個呼叫者各自的最大值，以及列距 1） | `fd2_blit_money_digit_sprite` |
+| `blit_money_digit_sprite.md` | 補拍快照 `snap/town_shop_menu.md`，以測試緩衝區為目的直接呼叫五次（數字條的第一列、捲動中的一列、中段、最後一格，以及列距 1） | `fd2_blit_money_digit_sprite` |
+| `animate_money_decrement.md` | 補拍快照 `snap/town_shop_menu.md`，每次先寫入金額再直接呼叫五次（不變、步數不同、由 0 繞回 9、跨多位借位、一個位數後退 9 次） | `fd2_animate_money_decrement` |
 | `blit_rectangle.md` | CH01 待命計時快照，以測試緩衝區直接呼叫 16 次（呼叫者實際傳的四種形狀、列數 0 與 -1、每列 0～7 bytes、來源與目的重疊的三種先後） | `fd2_blit_rectangle` |
 | `paint_status_panel_layer_right.md` | CH01 待命計時快照，以測試緩衝區直接呼叫八次（滑動動畫實際傳的六種列位移，以及剛好沒有列可畫的兩種） | `fd2_paint_status_panel_layer_right` |
 | `render_status_screen_slide_frame.md` | CH01 待命計時快照，以三塊測試緩衝區直接呼叫 12 次（狀態畫面滑入滑出的全部畫格索引 0～0xB），三個面板函式照常執行 | `fd2_render_status_screen_slide_frame` |
