@@ -55,6 +55,23 @@ class Ledger(unittest.TestCase):
     def done(self) -> tuple[list[str], list[str]]:
         return C.done_units(self.repo, C.MERGE_TRAILER), C.done_units(self.repo, C.ALIGN_TRAILER)
 
+    def test_revisit_names_units_of_the_plan(self):
+        # a unit may have many members: a member's name would be a request nobody is ever dispatched for
+        plan = WORK / "units.wf.js"
+        plan.write_text('export const meta = {}\nreturn {"units": [{"unit": "u1", "members": ["f1", "f2"]}, '
+                        '{"unit": "u2", "members": ["u2"]}]}\n', encoding="utf-8")
+        P.check_plan_units(["u1", "u2"], [], plan)
+        with self.assertRaises(SystemExit) as e:
+            P.check_plan_units(["u2", "f2", "zz"], [], plan)
+        self.assertIn("f2 (a member of u1)", str(e.exception))
+        self.assertIn("zz", str(e.exception))
+        with self.assertRaises(SystemExit) as e:          # renamed since the plan was written
+            P.check_plan_units(["f9"], [("f1", "f9")], plan)
+        self.assertIn("f9 (a member of u1)", str(e.exception))
+        with self.assertRaises(SystemExit) as e:
+            P.check_plan_units(["u1"], [], WORK / "none.js")
+        self.assertIn("plan.py", str(e.exception))
+
     def test_revisit_reopens_a_unit_until_it_is_merged_and_aligned_again(self):
         self.merge("u1", self.first, "fast")
         self.align("u1")

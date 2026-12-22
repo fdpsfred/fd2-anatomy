@@ -19,7 +19,7 @@ python tools/rewrite_run/problems.py check
 1. agent 以 `report` 記下線索，`reports` 印出全部。範圍 `unit` 只關係這個單位，`process` 可能也影響其他單位（workflow 因此停止派工），`kb` 是知識庫中過時或與 asm 不符的說法，不算流程問題。
 2. 確認成立後以 `add` 記進帳本（印出編號），從根本修正、commit，再以 `fix` 記下修正的 commit。
 3. `affected --fix C` 列出每個已合併的單位在跑關卡時有沒有包含這個修正（`yes`、`no`，或沒有紀錄的 `unknown`）。這只是事實，哪些單位要重看由判斷者依問題的內容逐一決定。
-4. `revisit` 點名要重看的單位，還沒合併的單位也可以點名。之後重跑 `plan.py`，問題就會寫進它們的工作包。
+4. `revisit` 點名要重看的單位，還沒合併的單位也可以點名。只收 `plan.py` 上次排出的單位名稱，填了成員名會被拒並指出它屬於哪個單位。之後重跑 `plan.py`，問題就會寫進它們的工作包。
 5. 重看後不需要改動的單位以 `verified` 記下依據；要改的重新走兩條佇列。
 
 每次 workflow 結束後執行 `kb`：它把新的 `kb` 回報抄進 `.scratch/src-ghidra-refine-run/phase3_kb_followups.tsv` 並 commit，由知識庫翻新的票處理。

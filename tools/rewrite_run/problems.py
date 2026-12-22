@@ -35,7 +35,8 @@ revisit: adds the units to the problem's row and commits with a `Revisit-Unit` t
 `Revisit-Problem: N`. From that commit on the unit is neither merged nor aligned for plan.py, the merge
 queue and the Ghidra queue (rewrite_common.unit_states) until it is merged from a worktree on that
 commit and aligned again, or `verified` (looked at again in a worktree, nothing to change: commits a
-`Revisit-Verified` trailer and the note in phase3_revisit_verified.tsv).
+`Revisit-Verified` trailer and the note in phase3_revisit_verified.tsv). The names have to be units of the
+last plan.py run; a member is refused with the unit it is in, because nobody would be dispatched for it.
 
 check: exit 1 while a problem is open, a unit is still to be looked at again, or a computation function is
 still on the list of owed layer 2 runs (rewrite_common.LAYER2_PENDING): the close of stage 3.
@@ -44,6 +45,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import json
 import os
 import re
 import sys
@@ -65,6 +67,7 @@ REPORT_COLS = ["time", "unit", "role", "scope", "text"]
 SCOPES = ("unit", "process", "kb")
 PROBLEM_TRAILER = C.PROBLEM_TRAILER
 UNIT = re.compile(r"\w+")
+PLAN = C.WORKSPACE / "rewrite_run" / "plan" / "units.wf.js"
 
 
 def one_line(text: str) -> str:
@@ -197,6 +200,23 @@ def pending(repo: Path = REPO, ref: str = "HEAD") -> dict[str, list[str]]:
     return out
 
 
+def check_plan_units(units: list[str], renames: list[tuple[str, str]], path: Path = PLAN) -> None:
+    """Refuses names that are no unit of the plan, with the unit a member is in (members under the names
+    of today)."""
+    if not path.is_file():
+        raise SystemExit(f"{path} is missing: run plan.py first (it says what the units are)")
+    text = path.read_text(encoding="utf-8")
+    plan = json.loads(text[text.index("\nreturn ") + len("\nreturn "):])["units"]
+    names = {u["unit"] for u in plan}
+    owner = {}
+    for u in plan:
+        for m in u["members"]:
+            owner[m] = owner[C.renamed(m, renames)] = u["unit"]
+    bad = [f"{u} (a member of {owner[u]})" if u in owner else u for u in units if u not in names]
+    if bad:
+        raise SystemExit("not a unit: " + ", ".join(bad))
+
+
 def revisit(repo: Path, n: str, units: list[str]) -> str:
     if not units or any(not UNIT.fullmatch(u) for u in units) or len(set(units)) != len(units):
         raise SystemExit(f"bad unit list: {units}")
@@ -292,7 +312,9 @@ def main(argv: list[str]) -> int:
         for m in affected(REPO, a.fix):
             print(f"{m['unit']}\t{m['had_fix']}\t{m['path'] or '-'}\t{m['base'][:10] or '-'}\t{m['commit'][:10]}")
     elif a.cmd == "revisit":
-        print(revisit(REPO, a.n, [u for u in a.units.split(",") if u]))
+        units = [u for u in a.units.split(",") if u]
+        check_plan_units(units, C.read_renames(REPO))
+        print(revisit(REPO, a.n, units))
     elif a.cmd == "verified":
         print(verified(REPO, a.unit, a.note))
     else:
