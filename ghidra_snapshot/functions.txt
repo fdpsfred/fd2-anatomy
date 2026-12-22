@@ -179,10 +179,8 @@
     var HASH:79fde559351:4 | /uint | world_y
 000126f7 | 0xb2 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_24x24_at_window_relative_pos(uint world_x, uint world_y, cursor_sprite sprite_idx)
 000127a9 | 0x37 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_composite_all_chars_overlay(void)
-    var AL:1 | /byte | is_dead
-    var EAX:4 | /uint | frame_or_check
-    var ECX:4 | /uint | tmp_ecx
-    var EDX:4 | /uint | tmp_edx
+    var EAX:4 | /int | is_dead
+    var EBX:4 | /int | char_idx
 000127e0 | 0x19d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_paint_char_sprite_at_world_pos(uint param_1)
     var EAX:4 | /uint | pChar
     var EAX:4 | /uint | pSprite

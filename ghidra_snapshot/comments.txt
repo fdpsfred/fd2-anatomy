@@ -853,16 +853,17 @@ Sprite source: cursor/UI sprite atlas at _runtime_battle_state_at_53a4d (offset 
 Battle workspace: _large_game_state_buffer + 0x8088 (= dialog/sprite workspace, 0x1C8-byte rows).
 
 === 000127a9 [PLATE]
-fd2_composite_all_chars_overlay — paint all alive party-member sprites onto the battle render workspace.
+fd2_composite_all_chars_overlay @ 0x127A9 (18 callers)
 
-Body:
-  __CHK(0xC);
-  for i = 0..party_member_count - 1:
-    if (!fd2_check_char_is_dead(i)):
-      fd2_paint_char_sprite_at_world_pos(i);     // blit char sprite (+ facing + status icons)
-  fd2_paint_chars_shadow_overlay();              // final pass: drop-shadow under each char
+Draw the character layer of the battle view into the battle work area
+(data_fd2_graphics_work_area_ptr): the sprite of every living unit of
+every team, in slot order of the battlefield runtime_char array, so a
+unit in a later slot is drawn over one in an earlier slot. When all
+sprites are drawn, fd2_redraw_terrain_tiles_under_chars draws again
+the terrain that covers characters, on top of them.
 
-Called by fd2_composite_battle_frame as the per-char layer (after tile map, before UI text).
+The tile map and whatever else belongs under the units must already
+be in the work area; nothing is copied to the screen here.
 
 === 000127e0 [PLATE]
 fd2_paint_char_sprite_at_world_pos(char_idx) — paint one runtime_char's facing sprite onto the battle render workspace with chapter palette + sleep shake + greyed-when-acted.
