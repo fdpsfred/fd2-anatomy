@@ -107,8 +107,8 @@ first; what is loaded depends on data_fd2_chapter_current_chapter_id:
                     static buffer of BATTLE_VIEW_PITCH by
                     BATTLE_VIEW_HEIGHT bytes; the animated buffer is left
                     0 and the text scroll of the chapter is armed
-                    (fd2_scroll_text_screen_up_by_lines with
-                    TEXT_SCROLL_RUN_PENDING).
+                    (fd2_scroll_static_bg_down_by_rows with
+                    STATIC_BG_SCROLL_RUN).
   any other chapter Nothing is loaded; both buffers stay 0.
 
 === 0001088d [PLATE]
@@ -3731,27 +3731,33 @@ caller, the slide out of fd2_open_party_status_overview_screen,
 counts frame_idx down from PARTY_OVERVIEW_SLIDE_FRAME_COUNT - 1 to 0.
 
 === 0001af99 [PLATE]
-fd2_slide_panel_step_right_main(src_buffer, frame_idx) — Party Status Overview screen 右主面板 slide 動畫單格 frame.
+fd2_slide_panel_step_right_main @ 0x1AF99
 
-Mirror of fd2_slide_panel_step_left_main (相同 0xAA × 0x75 block size，相反方向 curve).
+One frame of the main panel of the party status overview sliding in
+from the right edge of the screen. It is the first of the four slide
+steps that fd2_open_party_status_overview_screen calls per frame
+while the overview opens (frames 0 to
+PARTY_OVERVIEW_SLIDE_FRAME_COUNT - 1); fd2_slide_panel_step_left_main
+is its counterpart for closing.
 
-Algorithm:
-  row_bytes = 0xAA
-  if (frame_idx <= 4):                         // 前 5 frames 從右側滑入
-     x_offset = (4 - frame_idx) * 0x32         // frame 0=200, 1=150, ..., 4=0
-     dst_x = x_offset + 0x4B                   // 右側起點 (預設 0xF5 → 0xF5+0xAA=0x19F > 0x140 需 clip)
-     if (x_offset + 0xF5 > 0x140):             // panel 右緣超出畫面
-        row_bytes = 0x140 - dst_x              // clip 寬度
-  else:
-     dst_x = 0x4B                              // frame ≥ 5 已定位
-  src_row_ptr = src_buffer + 0x2E8B            // 來源 row 0 起點 (x = 0x4B + 0xAA = 0x4B 偏右)
-  dst_row_off = dst_x + 0x2E40                 // dst row 0 起點 (相對 large_game_state_buffer)
-  for row in 0..0x75:                          // 117 列
-     memmove(large_game_state_buffer + dst_row_off, src_row_ptr, row_bytes)
-     src_row_ptr += 320
-     dst_row_off += 320
+Copies the panel, PARTY_OVERVIEW_WIDE_PANEL_WIDTH bytes by
+PARTY_OVERVIEW_MAIN_PANEL_HEIGHT rows, from its place in src_buffer
+(column 0x4B, row 0x25) to the same rows of the screen image at the
+start of data_fd2_graphics_work_area_ptr. Both images have a pitch of
+SCREEN_PITCH.
 
-System=ui_menu (party overview slide-in primitive).
+The left edge of the panel is at column 0x113 on frame 0 and moves
+left 0x32 columns per frame; from frame 4 on the panel is in place at
+column 0x4B. While the right edge is past the screen width (frames 0
+to 2) only the columns left of it are copied: each row gets shorter,
+and the source still starts at the left edge of the panel. frame_idx
+is compared as signed and not checked: for -1 the left edge would be
+past the screen width and the row length -5, which memmove takes as an
+unsigned size.
+
+Args:
+  src_buffer  screen-sized image with the overview content
+  frame_idx   frame of the slide, from 0
 
 === 0001b019 [PLATE]
 fd2_slide_panel_step_top_small(src_buffer, frame_idx) — Party Status Overview screen 頂部小條 panel slide 動畫單格 frame.

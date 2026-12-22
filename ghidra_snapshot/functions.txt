@@ -1043,11 +1043,13 @@
     var EDI:4 | /uint | src_row_ptr
     var ESI:4 | /int | row
     var HASH:41f2f5224e4:4 | /int | x_offset
-0001af99 | 0x80 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_slide_panel_step_right_main(uint param_1, uint param_2)
-    var EBP:4 | /uint | row_bytes
-    var EBX:4 | /uint | dst_x_off
+0001af99 | 0x80 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_slide_panel_step_right_main(uint src_buffer, uint frame_idx)
+    var EAX:4 | /int | x_shift
+    var EBP:4 | /int | row_bytes
+    var EBX:4 | /int | dst_off
+    var EBX:4 | /int | dst_row_off
     var EDI:4 | /uint | src_row_ptr
-    var ESI:4 | /uint | x_offset_or_row
+    var ESI:4 | /int | row
 0001b019 | 0x94 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_slide_panel_step_top_small(uint src_buffer, uint frame_idx)
     var EAX:4 | /uint | src_y_or_dst_off
     var EBP:4 | /uint | row_count
