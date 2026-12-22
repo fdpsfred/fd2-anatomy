@@ -25,6 +25,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -126,6 +127,18 @@ class Unit(unittest.TestCase):
         self.assertIn(os.getpid(), {p for p, _ in rows})
         self.assertIn(os.getpid(), parent)
         self.assertEqual(Q.worktree_procs("no_such_unit_of_this_test", None), [])
+
+    def test_processes_with_chinese_command_lines(self):
+        # in cp950 the second byte of these characters is a backslash: the list has to come as UTF-8
+        text = "\u529f\u80fd\u8a31\u84cb"
+        p = subprocess.Popen([sys.executable, "-c", "import sys; sys.stdin.read()", text], stdin=subprocess.PIPE)
+        try:
+            rows, _ = Q.running_processes()
+        finally:
+            p.communicate()
+        line = [c for pid, c in rows if pid == p.pid]
+        self.assertEqual(len(line), 1)
+        self.assertIn(text, line[0])
 
     def setUp(self):
         shutil.rmtree(TEST / "unit", ignore_errors=True)

@@ -29,13 +29,15 @@ ghidra_align that src/ at the unit's merge has and src/ at the merge before it h
 program as it is (new_type_global_rows); the rewriter settles them by hand, and finish refuses while one
 is left.
 
-apply also prints the reminders (phase3_reminders.tsv) of the members as REMINDER lines: no tool checks them, the
+apply also prints a REQUEST line for each approved request (rebuild_info/records/requests/) of the unit that
+leaves steps to this alignment, and the reminders (phase3_reminders.tsv) of the members as REMINDER lines: no tool checks them, the
 rewriter settles what is still open in Ghidra.
 
 finish: refuses unless ghidra_align.py --only and english_check.py --only of the members have no
 difference; exports the snapshot, refuses on any error bookmark before saving, saves FD2.LE, and
 commits
-ghidra_snapshot/, rebuild_info/records/ghidra/ and the members' function-level records with the
+ghidra_snapshot/, rebuild_info/records/ghidra/, the changed files of rebuild_info/records/exceptions/ (a
+request may leave one to the alignment) and the members' function-level records with the
 trailer Ghidra-Unit: U. done lists the units with that trailer.
 """
 from __future__ import annotations
@@ -65,6 +67,9 @@ import ghidra_slot  # noqa: E402
 SCRIPT = HERE / "GhidraSync.java"
 IDLE_POLLS = 3      # polls without analysis before a script is sent: it starts a moment after the change
 REMINDERS = REPO / ".scratch" / "src-ghidra-refine-run" / "phase3_reminders.tsv"
+REQUESTS = REPO / "rebuild_info" / "records" / "requests"
+EXCEPTIONS = "rebuild_info/records/exceptions"
+ALIGN_STEPS = "由這個單位合併後的 Ghidra 對齊做"      # how a request record introduces the steps it leaves to the alignment
 ALIGN_FACTS = REPO / "tools" / "ghidra_align" / "AlignFacts.java"
 SNAPSHOT_SCRIPT = REPO / "tools" / "ghidra_snapshot" / "ExportGhidraSnapshot.java"
 WORK = C.WORKSPACE / "rewrite_run" / "ghidra_sync"
@@ -346,6 +351,23 @@ def reminder_lines(members: list[str], renames: list[tuple[str, str]], path: Pat
     return out
 
 
+def request_lines(unit: str, d: Path = REQUESTS) -> list[str]:
+    """One line per request record that the unit made and that leaves steps to its alignment."""
+    out = []
+    for p in sorted(d.glob("[0-9]*.md"), key=lambda p: int(p.name.split("-")[0])):
+        text = p.read_text(encoding="utf-8")
+        by = re.search(r"^## 提出者\n(.*?)(?=^## |\Z)", text, re.S | re.M)
+        if ALIGN_STEPS in text and by and re.search(rf"\b{re.escape(unit)}\b", by.group(1)):
+            out.append(f"REQUEST {p.name} leaves steps to this alignment (「{ALIGN_STEPS}」)")
+    return out
+
+
+def changed_exceptions(repo: Path) -> list[str]:
+    """The files of the exception records that differ from HEAD (deleted ones too)."""
+    out = C.git(repo, "status", "--porcelain", "-z", "--no-renames", "-uall", "--", EXCEPTIONS).stdout
+    return sorted(x[3:] for x in out.split("\0") if x)
+
+
 def aligned_members(units: list[dict], aligned: list[str], renames: list[tuple[str, str]],
                     skip: list[str]) -> list[str]:
     """The members of the aligned units under their names of today, without those of skip."""
@@ -393,7 +415,7 @@ def cmd_apply(unit: str, members: list[str], dry: bool) -> int:
         carried = drifted_now(members, src, d)
     for o in carried:
         print(f"CARRIED {o['name']}: its unit is aligned and src/ changed since")
-    for x in reminder_lines(members, C.read_renames(REPO)):
+    for x in request_lines(unit) + reminder_lines(members, C.read_renames(REPO)):
         print(x)
     if not dry:       # a dry run stays about the unit (census.py counts it); it only lists the carried ones
         ops += carried
@@ -498,7 +520,8 @@ def cmd_finish(unit: str, members: list[str], n: int, total: int, summary: str, 
             raise SystemExit(f"save_program failed: {s}")
         for f in snap.iterdir():                 # saving does not change what the snapshot describes
             shutil.copyfile(f, repo / "ghidra_snapshot" / f.name)
-    paths = C.align_commit_paths(members)
+    # not among the align paths of rewrite_common: a merge that meets such a commit builds again
+    paths = C.align_commit_paths(members) + changed_exceptions(repo)
     msg = (f"ghidra_snapshot: 第 3 階段 Ghidra 對齊 {n}/{total}——{unit}（{len(members)} 個函式）：{summary}\n\n"
            f"{C.ALIGN_TRAILER}: {unit}\n{attribution}")
     with C.locked(unit, "ghidra-commit-lock", repo / "workspace" / "rewrite_run" / "commit.lock"), \

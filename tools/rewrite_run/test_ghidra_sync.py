@@ -212,6 +212,37 @@ class Ops(unittest.TestCase):
         first = GS.REMINDERS.read_text(encoding="utf-8").split("\n")[1].split("\t")
         self.assertIn(f"REMINDER {first[0]} {first[1]} {first[2]} {first[4]}", GS.reminder_lines([first[1]], []))
 
+    def test_approved_requests_with_steps_for_the_alignment(self):
+        # a reviewer may leave steps to the alignment after the merge (request 49: delete an exception that
+        # ends with the Ghidra change); apply names the record, for the unit that made the request only
+        d = TEST / "requests"
+        shutil.rmtree(d, ignore_errors=True)
+        d.mkdir(parents=True)
+        body = "# {0}\n\n## 提出者\n\n單位 {1} 的改寫者。\n\n## 狀態\n\n通過。\n\n{2}\n"
+        step = "由這個單位合併後的 Ghidra 對齊做的：\n\n6. x"
+        for name, unit, text in (("1-a.md", "fd2_a", step), ("2-b.md", "fd2_a", "nothing"), ("3-c.md", "fd2_a_b", step)):
+            (d / name).write_text(body.format(name, unit, text), encoding="utf-8", newline="\n")
+        self.assertEqual([x.split()[:2] for x in GS.request_lines("fd2_a", d)], [["REQUEST", "1-a.md"]])
+        self.assertEqual(GS.request_lines("fd2_c", d), [])
+        # the real records read
+        self.assertIn("49-char_sprite_shake_jitter_uint32.md",
+                      " ".join(GS.request_lines("fd2_paint_char_sprite_at_world_pos")))
+
+    def test_changed_exception_records_go_into_the_commit(self):
+        r = TEST / "exc_repo"
+        shutil.rmtree(r, ignore_errors=True)
+        e = r / GS.EXCEPTIONS
+        e.mkdir(parents=True)
+        for n in ("gone.md", "kept.md"):
+            (e / n).write_text("x\n", encoding="utf-8", newline="\n")
+        GS.C.git(r, "init", "-q")
+        GS.C.git(r, "add", "-A")
+        GS.C.git(r, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "x")
+        self.assertEqual(GS.changed_exceptions(r), [])
+        (e / "gone.md").unlink()
+        (r / "other.txt").write_text("x", encoding="utf-8")
+        self.assertEqual(GS.changed_exceptions(r), [f"{GS.EXCEPTIONS}/gone.md"])
+
     def test_a_script_waits_for_the_analysis(self):
         real = GS.analyzing
         seen = []

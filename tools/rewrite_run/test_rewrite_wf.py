@@ -429,6 +429,8 @@ class Dry(unittest.TestCase):
         for pr in p:
             self.assertIn("不改 src/", pr)
             self.assertIn("status=failed", pr)
+            # what an approved request leaves to the alignment is done in it (ghidra_sync.request_lines)
+            self.assertIn("REQUEST 列出", pr)
 
     def test_header_change_that_cannot_stand_alone_goes_through_the_unit(self):
         # Removing the prototype of a function src/ still defines fails the mainline build, and a header
@@ -438,7 +440,9 @@ class Dry(unittest.TestCase):
         review = [pr for lb, pr in o["prompts"] if lb.startswith("審核請求 ")]
         rewrite = [pr for lb, pr in o["prompts"] if lb.startswith("改寫 ")]
         self.assertTrue(review and rewrite)
+        import ghidra_sync as GS
         for pr in review:
+            self.assertIn("「%s」" % GS.ALIGN_STEPS, pr)       # the words apply finds the steps by
             self.assertIn("不能單獨在主線成立", pr)
             self.assertIn("授權提出的單位在自己的 worktree", pr)
         for pr in rewrite:

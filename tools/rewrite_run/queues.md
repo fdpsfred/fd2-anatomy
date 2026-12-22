@@ -79,6 +79,7 @@ python tools/rewrite_run/ghidra_sync.py done
 | `LEFT` | 腳本寫不了的成員與原因，由對齊者以 MCP 處理。參數名稱與 Ghidra 的區域變數相同而被拒時，要讀 asm 判斷那個變數是不是以暫存器傳入的參數 |
 | `PROBLEM` | 試跑被拒，什麼都沒有改（結束碼 2）；排除後再執行 |
 | `CARRIED` | 屬於已對齊單位、src/ 後來又改到的函式，腳本一併寫入；剩下的差異也要處理 |
+| `REQUEST` | 這個單位提出、已通過的請求紀錄中，有步驟寫著「由這個單位合併後的 Ghidra 對齊做」：打開那份紀錄逐項做完 |
 | `REMINDER` | 成員的殘留提醒，沒有工具檢查，要逐則查 Ghidra 現況並處理 |
 | `GLOBAL` | 這次合併改了宣告而 Ghidra 還沒跟上的型別或全域，由對齊者手動改 |
 | `left <種類> (rewriter)` | 剩下由對齊者處理的差異 |
@@ -97,4 +98,4 @@ enum 的大小與 src/ 註明的整數寬度不同時也會被拒：src/ 只把�
 - 沒有這次合併的 `apply` 紀錄：先執行 `apply`。
 - 有 error bookmark：修好並移除，這時還沒有存檔。
 
-commit 只含 `ghidra_snapshot/`、`rebuild_info/records/ghidra/` 與成員的 `functions/<函式>.md`；其他檔案的改動不會被帶進去。
+commit 只含 `ghidra_snapshot/`、`rebuild_info/records/ghidra/`、成員的 `functions/<函式>.md` 與 `rebuild_info/records/exceptions/` 中有改動的檔；其他檔案的改動不會被帶進去。

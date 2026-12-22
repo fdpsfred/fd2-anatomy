@@ -181,8 +181,10 @@ def processes_in(rows: list[tuple[int, str]], path: Path, own: set[int]) -> list
 
 
 def running_processes() -> tuple[list[tuple[int, str]], dict[int, int]]:
-    """Every process as (pid, command line), and pid -> parent pid (Win32_Process)."""
+    """Every process as (pid, command line), and pid -> parent pid (Win32_Process). PowerShell is told to
+    write UTF-8: in the console's code page (cp950) a Chinese character may hold a backslash byte."""
     r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command",
+                        "[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false; "
                         "Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,CommandLine"
                         " | ConvertTo-Json -Compress"], capture_output=True, text=True, encoding="utf-8",
                        errors="replace")
