@@ -419,23 +419,56 @@ int fd2_wait_input_with_chapter_dialog_blink(uint32 /* enum menu_panel_mode */ m
 }
 
 /* ----------------------------------------------------------------
- * fd2_wait_input_with_status_panel_repaint @ 0x18B84  (1 caller)
+ * fd2_wait_input_with_status_panel_repaint @ 0x18B84  (1 caller:
+ *   fd2_player_action_menu_loop)
  *
- * Wait until keyboard input available while repainting battle
- * field + mini-status panel for char_idx. Does NOT read the key.
- * Panel side chosen by cursor_screen_x (<7 → left, else right).
+ * Waits for a key while the movement range of the selected unit is shown,
+ * keeping the battlefield animated with the mini status panel of that unit
+ * (char_idx, runtime character index) on top. The key is not read: it stays
+ * in the BIOS keyboard buffer for the caller's next input function.
+ *
+ * The panel is placed once, at entry, in the half of the battle view the
+ * cursor is not in: with the cursor in view columns 0..6 it starts at pixel
+ * column 0x9C (the right half), from column 7 on at pixel column 5, both in
+ * pixel row 5 of the view.
+ *
+ * Every pass of the polling loop, until the BIOS keyboard buffer holds a
+ * key, advances the palette cycle (fd2_update_palette_cycle_anim). When the
+ * BIOS timer tick differs from the tick of the last redraw, the pass also
+ *  - calls fd2_update_palette_cycle_anim once more and advances the
+ *    chapter's palette animation;
+ *  - redraws the battle view in the work area: tile map, cursor overlay,
+ *    units, mini status panel, terrain info panel;
+ *  - copies the view to the screen and reads the tick again.
+ *
+ * last_tick is not assigned before the first comparison: the original
+ * pushes ESI and compares it with the tick (0x18B8F, 0x18BC1) before it
+ * first writes it (0x18C65), so the first pass compares with whatever the
+ * caller left in ESI. The caller keeps the unit's runtime_char pointer
+ * there (0x188D7), which never equals a sign-extended 16-bit tick, so the
+ * first pass without a key always redraws; the rebuild compiles to the same
+ * register use on both sides.
+ *
+ * Cdecl, 1 stack param; void return (EAX holds the nonzero result of
+ * fd2_check_keyboard_buffer_nonempty, which the caller does not read). The
+ * original returns through the register-restore epilogue it shares with
+ * fd2_player_action_menu_loop (0x18BB2 jumps to 0x18B7F).
  * ---------------------------------------------------------------- */
 void fd2_wait_input_with_status_panel_repaint(uint32 char_idx)
 {
-    uint32 panel_off;
-    int last_tick;
+    uint32 panel_offset;    /* of the panel's top left pixel in the view */
+    int last_tick;          /* not assigned before the loop, see the header (0x18BC1) */
 
-    panel_off = (data_fd2_battle_cursor_screen_x < 7)
-              ? (5 * WORK_AREA_PITCH + 0x9C) : (5 * WORK_AREA_PITCH + 5);
+    if (data_fd2_battle_cursor_screen_x < 7) {
+        panel_offset = 5 * WORK_AREA_PITCH + 0x9C;
+    }
+    else {
+        panel_offset = 5 * WORK_AREA_PITCH + 5;
+    }
 
     while (fd2_check_keyboard_buffer_nonempty() == 0) {
         fd2_update_palette_cycle_anim();
-        if ((int)(int16)BIOS_TICK_WORD != last_tick) {
+        if (last_tick != (int)(int16)BIOS_TICK_WORD) {
             fd2_update_palette_cycle_anim();
             fd2_tick_chapter_palette_animation();
             fd2_composite_battle_tile_map(
@@ -447,7 +480,7 @@ void fd2_wait_input_with_status_panel_repaint(uint32 char_idx)
             fd2_composite_all_chars_overlay();
             fd2_render_mini_char_status_panel(
                 (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET
-                    + panel_off,
+                    + panel_offset,
                 WORK_AREA_PITCH, char_idx);
             fd2_render_terrain_info_hud_panel(
                 (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
@@ -455,6 +488,8 @@ void fd2_wait_input_with_status_panel_repaint(uint32 char_idx)
             fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
                 (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
                 WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
+            /* Read again: a tick that passed during the redraw is not
+             * redrawn for (0x18C60-0x18C65). */
             last_tick = (int)(int16)BIOS_TICK_WORD;
         }
     }

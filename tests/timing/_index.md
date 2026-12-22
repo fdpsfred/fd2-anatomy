@@ -65,6 +65,7 @@
 | `per_row_offset_blit.md` | CH10 待命快照，以遊戲的靜態背景與動畫背景緩衝區直接呼叫五次（起始索引取快照中的畫格索引與 0、1、7、15） | `fd2_blit_buffer_with_per_row_offset` |
 | `composite_all_chars_overlay.md` | 30 章待命快照，各呼叫兩次 `fd2_composite_all_chars_overlay()`，第二次之前把 0 號單位標成死亡；兩個繪圖函式設為 `stub` | `fd2_composite_all_chars_overlay` |
 | `paint_cursor_overlay_pattern.md` | CH01 待命快照，以 `set` 把游標疊圖模式依序寫成 0～7、9、11 直接呼叫（六種模式與不畫的值各走一次） | `fd2_paint_cursor_overlay_pattern` |
+| `wait_input_with_status_panel_repaint.md` | CH01 待命快照，以 `bda` 與 `set` 寫入鍵盤緩衝區指標、tick 與游標畫面欄，直接呼叫四次（已經有鍵、面板放右側與左側各重畫一次、同一個 tick 不重畫）；繪圖與調色盤函式設為 `stub`，由替身的效果放入一個鍵 | `fd2_wait_input_with_status_panel_repaint` |
 
 `shared_epilogue.tsv` 是共用結尾的判斷者紀錄：原版與別的函式共用結尾、重建版卻有自己的結尾（或反過來多一條 `JMP`）的函式，每一處一列，附 asm 依據；計數規格以 `epilogue 函式` 套用。格式、判準與工具的核對見 `tools/timing/exceptions.md`「與別的函式共用的結尾」。
 
