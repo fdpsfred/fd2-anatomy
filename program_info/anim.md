@@ -123,7 +123,7 @@ main 每次回到頂層都會執行）也用它做紅／青 tint 漸變。
 |---|---|---|
 | `0x1974C` | `fd2_slide_panel_down_step` | 章節 portrait／對話面板的單幀滿版滑動：還原背景 snapshot、複製至多 0x56 列（每列 310 bytes）、把整張 320x200 workspace flush 到 VRAM；方向無關，caller 逐幀驅動 y_offset 做 slide-in／slide-out。城鎮選單、對話、商店、轉職、status 皆用它 |
 | `0x1839B` | `fd2_slide_panel_up_partial_step` | 狀態畫面下方面板的一步：把至多 0x66 列（每列 310 bytes，超出畫面底的列裁掉）複製進 workspace 的指定列，不還原背景也不 flush；`fd2_render_status_screen_slide_frame` 與 `fd2_open_char_status_screen` 每格呼叫一次 |
-| `0x18409` | `fd2_render_status_screen_slide_frame` | status／選單面板 12-frame 滑動的一幀（frame 0..0xB）：左面板水平滑、右面板垂直滑（frame ≥ 9 全出畫面不畫）、中央面板上滑（frame < 6）；caller 驅動 intro 0xB→0 或 outro 0→0xB |
+| `0x18409` | `fd2_render_status_screen_slide_frame` | status／選單面板 12-frame 滑動的一幀（frame 0..0xB）：左面板水平滑、右面板垂直滑（frame ≥ 9 全出畫面不畫）、中央面板隨 frame 遞增往下滑（frame ≥ 6 不畫）；caller 驅動 intro 0xB→0 或 outro 0→0xB |
 
 左／右面板的 layer painter（`fd2_paint_status_panel_layer_left @ 0x182AD`、
 `fd2_paint_status_panel_layer_right @ 0x18312`）位於 `gfx/rndstat.c`，屬 gfx 模組，見 `gfx.md`。
