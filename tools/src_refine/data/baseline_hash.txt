@@ -1,6 +1,6 @@
-13546d3ff1c4d258cd3d1573eb342e8719bc6097f6a7c4858aa3fee35f6e48ba
+44ef1d43d4a27450a3907de71fcaec8ae0b1953eebe29708ef2e863df22fca56
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
-# 合併佇列寫入：主線合併 fd2_redraw_terrain_tiles_under_chars 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_redraw_terrain_tiles_under_chars` 的 commit 與它送件的機器碼比對。
+# 合併佇列寫入：主線合併 fd2_paint_char_sprite_at_world_pos 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_paint_char_sprite_at_world_pos` 的 commit 與它送件的機器碼比對。
 # ADVANCED 2026-12-09 (second): the merged stage-3 units looked at again under WPP386. Seven
 #   functions rewritten toward the original's instructions, behaviour unchanged:
 #   fd2_ai_score_item_use (0x1567E), fd2_blit_animated_tile_at_pos (0x12AC6),
