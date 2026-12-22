@@ -70,7 +70,7 @@ spellcin.c 那六處另外試了 7 種寫法（其他各行維持上表）：外
 | fd2_backup_dialog_area_to_buffer（0x175BE-0x175C4） | `free(NAME)` 不改 | 整個指標當 `void *` |
 | fd2_backup_dialog_area_to_buffer（0x175CC-0x175D9） | `NAME = (uint8 *)malloc(DIALOG_AREA_BACKUP_SIZE)` | `void *` 回傳值轉成全域的型別 |
 | fd2_backup_dialog_area_to_buffer（0x17616-0x1762C） | `NAME + row * DIALOG_AREA_BACKUP_WIDTH` | `uint8 *` 的指標運算，元素 1 byte，與整數加法編出相同的指令 |
-| fd2_restore_dialog_area_from_buffer（0x17689-0x1769D） | `row * 0x48 + (uint32)NAME` 不改（原本就轉型） | 以變數開頭的整數加法 |
+| fd2_restore_dialog_area_from_buffer（0x17689-0x1769D） | `NAME + row * DIALOG_AREA_BACKUP_WIDTH` | `uint8 *` 的指標運算，元素 1 byte；指標先載入 `EAX` 再加上列位移（0x17694、0x17699），指令與原版逐條相同 |
 | fd2_display_dialog_scene（0x16113、0x16471） | `fd2_blit_glyph_1bpp_with_outline((uint32)NAME, ...)` | 整數參數 |
 | main（0x25CCB-0x25CE0） | `NAME = (uint8 *)fd2_load_dat_resource(..., (uint32)NAME, 4)` | 整數參數、回傳值轉成指標 |
 

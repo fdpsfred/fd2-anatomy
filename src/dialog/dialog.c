@@ -705,36 +705,42 @@ void fd2_scroll_portrait_dialog_text_up_one_line(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_restore_dialog_area_from_buffer @ 0x17643 (2 callers)
+ * fd2_restore_dialog_area_from_buffer @ 0x17643
  *
- * Inverse of fd2_backup_dialog_area_to_buffer. Copies the saved
- * 0x48 x 0x48 pixel patch from data_fd2_dialog_area_backup_buffer
- * back into the working framebuffer at the cursor corner, restoring
- * the background that was hidden by an overlaid settings / status
- * dialog.
+ * Put the 3 x 3 battle tiles centred on the cursor tile back into the
+ * work area, from the backup that fd2_backup_dialog_area_to_buffer
+ * took.
  *
- * Destination anchor: large_game_state_buffer + 0x8088, offset by
- * (cursor_screen_x - 1) tile-columns (0x18 px each) and
- * (cursor_screen_y - 1) tile-rows (0x2AC0 bytes each).
- * Working-buffer row stride is 0x1C8.
+ * The block starts one tile left of and one tile above the cursor tile
+ * of the view (data_fd2_battle_cursor_screen_x,
+ * data_fd2_battle_cursor_screen_y) and is DIALOG_AREA_BACKUP_HEIGHT
+ * rows of DIALOG_AREA_BACKUP_WIDTH bytes. Its rows follow one another
+ * without a gap in data_fd2_dialog_area_backup_buffer and are
+ * WORK_AREA_PITCH bytes apart in the work area. The position is
+ * computed from the current cursor position, not from the one at the
+ * time of the backup. The buffer is only read: it stays allocated, so
+ * one backup can be restored any number of times.
  *
- * Callers: fd2_open_settings_dialog_with_slide,
- *          fd2_close_settings_dialog_with_slide.
+ * fd2_open_settings_dialog_with_slide and
+ * fd2_close_settings_dialog_with_slide call it in every frame of the
+ * slide, before they draw the four dialog corners at their next
+ * position; the closing slide calls it once more after the last frame
+ * to remove the corners from the work area.
  * ---------------------------------------------------------------- */
 void fd2_restore_dialog_area_from_buffer(void)
 {
-    uint32 dst_row_ptr;
-    uint32 row;
+    uint8 *dst_row;
+    int    row;
 
-    dst_row_ptr = (data_fd2_battle_cursor_screen_x - 1) * TILE_SIZE +
-                  (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET +
-                  (data_fd2_battle_cursor_screen_y - 1) * 0x2AC0;
+    /* A row of tiles is TILE_SIZE pixel rows of the work area. */
+    dst_row = data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET +
+              (data_fd2_battle_cursor_screen_x - 1) * TILE_SIZE +
+              (data_fd2_battle_cursor_screen_y - 1) * (TILE_SIZE * WORK_AREA_PITCH);
 
-    for (row = 0; (int32)row < (int32)DIALOG_AREA_BACKUP_HEIGHT; row++) {
-        memmove((void *)dst_row_ptr,
-                (void *)(row * DIALOG_AREA_BACKUP_WIDTH + (uint32)data_fd2_dialog_area_backup_buffer),
+    for (row = 0; row < DIALOG_AREA_BACKUP_HEIGHT; row++) {
+        memmove(dst_row, data_fd2_dialog_area_backup_buffer + row * DIALOG_AREA_BACKUP_WIDTH,
                 DIALOG_AREA_BACKUP_WIDTH);
-        dst_row_ptr += WORK_AREA_PITCH;
+        dst_row += WORK_AREA_PITCH;
     }
 }
 
