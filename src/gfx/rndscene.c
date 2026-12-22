@@ -574,59 +574,43 @@ void fd2_composite_chars_with_spell_effect_overlay(uint32 dst_buf, uint32 n_targ
 /* ----------------------------------------------------------------
  * fd2_paint_char_sprite_at_world_with_mode @ 0x1DA16 (3 callers)
  *
- * Paint one runtime_char's facing sprite onto an arbitrary surface at
- * its battle-world position, with a selectable render mode. This is the
- * mode-aware sibling of fd2_paint_char_sprite_at_world_pos @ 0x127E0
- * (which always blits passthrough into the fixed render workspace);
- * here the caller supplies the destination buffer, the destination
- * stride, and a mode that picks between a normal blit and a solid-color
- * silhouette overlay (used for the heal / status-effect highlight).
+ * Paint the map sprite of one unit into a buffer chosen by the caller, at
+ * its tile position plus the offset of the walk step in progress, either
+ * in its own colours or as a one-colour silhouette. The callers flash a
+ * unit with it, silhouette first and the normal sprite afterwards:
+ * fd2_ai_pass_turn_with_heal and fd2_run_full_turn_cycle when a resting
+ * unit recovers HP, fd2_animate_attack_hit_sequence when an attack hits.
+ * Nothing is drawn for a unit outside the view window.
  *
- * Unlike the workspace version, this routine has NO BIOS-tick shake
- * jitter and NO sleep-status handling — it is the plain world->surface
- * compositor.
+ * Unlike fd2_paint_char_sprite_at_world_pos, which always draws into the
+ * battle work area, it does not look at the paralysis status (no shaking,
+ * no frozen frame) or at CHARFLAG_ACTED (no dimming).
  *
- * Window cull (battle view window, inclusive +/-1 margins; off-window
- * is a silent no-op):
- *   pos_x <  origin_x - 1            -> return
- *   pos_x >  origin_x + max_x        -> return
- *   pos_y <  origin_y - 1            -> return
- *   pos_y >  origin_y + max_y + 1    -> return
+ * dst_buf:    address of the top left pixel of the view window in the
+ *             destination: the work area + WORK_AREA_VIEW_OFFSET, or the
+ *             screen + BATTLE_VIEW_SCREEN_OFFSET.
+ * dst_stride: bytes per row of the destination. Its low byte is also the
+ *             silhouette colour, because fd2_tile_blit_24x24_solid_color
+ *             takes the colour from there: 0xC8 with WORK_AREA_PITCH,
+ *             0x40 with SCREEN_PITCH.
+ * char_idx:   index into the runtime_char array. Dead units are not
+ *             checked for here.
+ * mode:       CHAR_SPRITE_PAINT_NORMAL or CHAR_SPRITE_PAINT_SILHOUETTE;
+ *             any other value draws nothing (0x1DB48).
+ * color:      has no effect. It is passed on in silhouette mode
+ *             (0x1DB4E), but fd2_tile_blit_24x24_solid_color never reads
+ *             it. The callers pass 0xFD for the silhouette, 0 otherwise.
  *
- * Per-facing sub-pixel x_offset (facing = sprite_state[1]), multiplied
- * by the walk_phase (sprite_state[2]) for the moving-frame jitter:
- *   facing 0 (down):  x_offset =  dst_stride << 2   (= stride*4)
- *   facing 1 (left):  x_offset = -4
- *   facing 2 (up):    x_offset = (-dst_stride) << 2 (= -(stride*4))
- *   facing 3 (right): x_offset =  4
+ * The view cull keeps one tile of margin on the left, right and top and
+ * two rows below the window (origin_y + height + 1 is still drawn).
  *
- * Animation frame:
- *   walk_phase == 0 -> frame = chapter_ambient_palette_anim_idx
- *   walk_phase != 0 -> frame = chapter_walk_anim_alt_palette_idx
- *   frame == 3      -> frame = 1   (fold)
- *   sprite_idx = facing*3 + sprite_state[0]*0xC + frame
- *   rle_stream = data_fd2_portrait_sprite_cache
- *              + *(int32 *)(data_fd2_portrait_sprite_cache + sprite_idx*4)
+ * The frame is chosen as in fd2_paint_char_sprite_at_world_pos: a standing
+ * unit uses the ambient animation phase, a walking one the walk phase
+ * counter; both run 0..3 and phase 3 shows frame 1 again (0, 1, 2, 1).
+ * Sprites are drawn 6 pixel rows above the top of the unit's tile.
  *
- * Destination address (note: uses dst_stride, not the workspace pitch):
- *   dst = dst_buf - dst_stride*6
- *       + (pos_y - origin_y) * dst_stride * 0x18
- *       + (pos_x - origin_x) * 0x18
- *       + walk_phase * x_offset
- *
- * Mode dispatch:
- *   mode 0 -> fd2_tile_blit_24x24_passthrough(rle_stream, dst, dst_stride)
- *   mode 2 -> fd2_tile_blit_24x24_solid_color(rle_stream, dst, dst_stride, color)
- *   other  -> draw nothing (not expected to be passed)
- *
- * The mode-2 blitter derives the silhouette color from its stride arg
- * (color = stride & 0xFF) and ignores the 4th arg; the original still
- * pushes `color` as that 4th slot, so it is passed here verbatim.
- *
- * 0x18 = 24 (tile column / one sprite row pitch in tiles).
- *
- * 3 callers: fd2_ai_pass_turn_with_heal, fd2_run_full_turn_cycle,
- * fd2_animate_attack_hit_sequence.
+ * No return value. The original leaves through an epilogue it shares with
+ * another function (0x22BBE).
  * ---------------------------------------------------------------- */
 void fd2_paint_char_sprite_at_world_with_mode(uint32 dst_buf, uint32 dst_stride,
                                               uint32 char_idx, uint32 /* enum char_sprite_paint_mode */ mode,
@@ -635,45 +619,43 @@ void fd2_paint_char_sprite_at_world_with_mode(uint32 dst_buf, uint32 dst_stride,
     runtime_char *pchar;
     int32 pos_x;
     int32 pos_y;
-    uint32 facing;
-    uint32 walk_phase;
-    uint32 x_offset;
-    uint32 frame;
-    uint32 sprite_idx;
-    uint32 rle_stream;
-    uint32 dst;
+    int32 sprite_slot;
+    int32 facing;
+    int32 walk_phase;
+    int32 walk_step;     /* destination offset of one walk phase */
+    int32 frame;
+    uint32 sprite_ptr;
+    uint32 dst;          /* the sprite's top left pixel */
 
+    /* All five fields are read before the view cull (0x1DA3D-0x1DA50). */
     pchar = &data_fd2_battle_runtime_char_array_ptr[char_idx];
-    pos_x = (int32)pchar->pos_x;
-    pos_y = (int32)pchar->pos_y;
-    facing = (uint32)pchar->facing;
+    pos_x = pchar->pos_x;
+    pos_y = pchar->pos_y;
+    sprite_slot = pchar->sprite_slot;
+    facing = pchar->facing;
+    walk_phase = pchar->walk_phase;
 
-    if (pos_x < (int32)(data_fd2_battle_view_window_origin_x - 1)) {
-        return;
-    }
-    if ((int32)(data_fd2_battle_view_window_origin_x +
-                data_fd2_battle_view_window_width_tiles) < pos_x) {
-        return;
-    }
-    if (pos_y < (int32)(data_fd2_battle_view_window_origin_y - 1)) {
-        return;
-    }
-    if ((int32)(data_fd2_battle_view_window_origin_y +
-                data_fd2_battle_view_window_height_tiles + 1) < pos_y) {
+    if (pos_x < (int32)(data_fd2_battle_view_window_origin_x - 1) ||
+        pos_x > (int32)(data_fd2_battle_view_window_origin_x +
+                        data_fd2_battle_view_window_width_tiles) ||
+        pos_y < (int32)(data_fd2_battle_view_window_origin_y - 1) ||
+        pos_y > (int32)(data_fd2_battle_view_window_origin_y +
+                        data_fd2_battle_view_window_height_tiles + 1)) {
         return;
     }
 
+    /* << 2 is WALK_STEP_PIXELS_PER_FRAME rows (SHL at 0x1DA9E, shared by
+     * the down and up cases). */
     if (facing == FACING_DOWN) {
-        x_offset = dst_stride << 2;  /* WALK_STEP_PIXELS_PER_FRAME rows per walk phase */
+        walk_step = dst_stride << 2;
     } else if (facing == FACING_LEFT) {
-        x_offset = -WALK_STEP_PIXELS_PER_FRAME;
+        walk_step = -WALK_STEP_PIXELS_PER_FRAME;
     } else if (facing == FACING_UP) {
-        x_offset = (0 - dst_stride) << 2;
+        walk_step = (0 - dst_stride) << 2;
     } else {
-        x_offset = WALK_STEP_PIXELS_PER_FRAME;
+        walk_step = WALK_STEP_PIXELS_PER_FRAME;
     }
 
-    walk_phase = (uint32)pchar->walk_phase;
     if (walk_phase == 0) {
         frame = data_fd2_graphics_chapter_ambient_palette_anim_idx;
     } else {
@@ -683,20 +665,26 @@ void fd2_paint_char_sprite_at_world_with_mode(uint32 dst_buf, uint32 dst_stride,
         frame = 1;
     }
 
-    sprite_idx = facing * 3 + (uint32)pchar->sprite_slot * 0xc + frame;
-    rle_stream = (uint32)data_fd2_portrait_sprite_cache +
-                 (uint32)*(int32 *)((uint32)data_fd2_portrait_sprite_cache + sprite_idx * 4);
+    /* Turn slot, facing and frame into the offset table index, then add the
+     * entry back to the cache start. Scaling sprite_slot in place,
+     * accumulating the index in facing and scaling it as a byte offset give
+     * the original's registers (0x1DADF-0x1DAF6). */
+    sprite_slot *= FACING_COUNT * CHAR_SPRITE_FRAMES_PER_FACING;
+    facing = facing * CHAR_SPRITE_FRAMES_PER_FACING + sprite_slot + frame;
+    sprite_ptr = *(int32 *)(data_fd2_portrait_sprite_cache + facing * (int)sizeof(int32)) +
+                 (uint32)data_fd2_portrait_sprite_cache;
 
+    /* walk_step is the left factor, as in the original's register use
+     * (0x1DB21-0x1DB27). */
     dst = dst_buf - dst_stride * 6 +
-          (uint32)(pos_y - (int32)data_fd2_battle_view_window_origin_y) *
-              dst_stride * TILE_SIZE +
-          (uint32)(pos_x - (int32)data_fd2_battle_view_window_origin_x) * TILE_SIZE +
-          walk_phase * x_offset;
+          (pos_y - data_fd2_battle_view_window_origin_y) * dst_stride * TILE_SIZE +
+          (pos_x - data_fd2_battle_view_window_origin_x) * TILE_SIZE +
+          walk_step * walk_phase;
 
     if (mode == CHAR_SPRITE_PAINT_NORMAL) {
-        fd2_tile_blit_24x24_passthrough(rle_stream, dst, dst_stride);
+        fd2_tile_blit_24x24_passthrough(sprite_ptr, dst, dst_stride);
     } else if (mode == CHAR_SPRITE_PAINT_SILHOUETTE) {
-        fd2_tile_blit_24x24_solid_color(rle_stream, dst, dst_stride, color);
+        fd2_tile_blit_24x24_solid_color(sprite_ptr, dst, dst_stride, color);
     }
 }
 
