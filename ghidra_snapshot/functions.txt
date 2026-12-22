@@ -808,8 +808,8 @@
     var EBX:4 | /int | row
     var EDI:4 | /int | src_y_skip
 0001839b | 0x6e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_slide_panel_up_partial_step(uint y_offset, uint dst_workspace, uint src_buffer)
-    var EBX:4 | /uint | row
-    var ESI:4 | /uint | row_count
+    var EBX:4 | /int | row
+    var ESI:4 | /int | row_count
 00018409 | 0xb7 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_status_screen_slide_frame(uint frame_idx, uint workspace, uint src_buffer, int snapshot_b)
     var EAX:4 | /uint | x_or_y
     var EDX:4 | /uint | tmp_edx

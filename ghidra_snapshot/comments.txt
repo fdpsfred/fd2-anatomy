@@ -2885,21 +2885,29 @@ with the panel at rest. fd2_paint_status_panel_layer_left is the
 counterpart for the left panel, which slides horizontally.
 
 === 0001839b [PLATE]
-fd2_slide_panel_up_partial_step(y_offset, dst_workspace, src_buffer) — copy up to 102 panel rows from src_buffer to dst_workspace starting at vertical y_offset, with bottom-edge clipping (no overflow past screen row 200).
+fd2_slide_panel_up_partial_step @ 0x1839B
 
-Body:
-  __CHK(0x1C);
-  row_count = 0x66;                                   // 102 rows
-  if (y_offset + 0x66 > 199):                         // would extend past screen bottom
-    row_count = 200 - y_offset;                        // clip to fit
-  for row = 0..row_count - 1:
-    memmove(dst_workspace + 5 + (y_offset + row) * 0x140,
-            src_buffer    + 0x7585 + row * 0x140,
-            0x136);                                    // 310 bytes per row
+Draws the lower panel of the character status screen into a frame under
+composition, with its top row at screen row y_offset. The panel is
+STATUS_PANEL_LOWER_HEIGHT rows of WIDE_PANEL_WIDTH bytes; its image is
+read from the place it occupies on the finished screen (row 0x5E, column
+WIDE_PANEL_MARGIN), and it always lands in that same column. Rows past the
+bottom of the screen are dropped; from y_offset SCREEN_HEIGHT on, nothing
+is copied.
 
-Dst row stride 0x140 (320 pixels). Src row stride 0x140, source panel starts at offset 0x7585 (= row 0x5E × 0x140 + 5 — bottom-half panel data within src_buffer; the +5 x-offset matches the dst row +5).
+Only the panel rows are written: the callers restore the background and
+copy the finished frame to the screen. They call this once per animation
+frame with y_offset = frame * 0x10 + 0x5E, so the direction of the slide
+is the order in which they step the frame number. Nothing waits between
+those frames: the slide runs as fast as the copying does.
 
-Used by open_char_status_screen / play_status_screen_outro_step in their 7-frame slide animation (panel ascends by 0x10 pixels per frame). No snapshot/restore — caller does final composite separately.
+Args:
+  y_offset       screen row of the panel's top edge, compared as signed;
+                 the callers pass 0x5E..0xBE. A negative row is not
+                 clipped.
+  dst_workspace  address of the 320x200 frame being composed
+  src_buffer     address of the 320x200 image of the finished status
+                 screen
 
 === 00018409 [PLATE]
 fd2_play_status_screen_outro_step(frame_idx, workspace, src_buffer, snapshot_b) — single animation frame of the 12-frame status-screen slide. Called with frame_idx 0..0xB.
