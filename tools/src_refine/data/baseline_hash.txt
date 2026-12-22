@@ -1,6 +1,6 @@
-ee4ae2525c4adf30e7f8bb79793bc9f606742a9921c0f6d6c28b8a3bcc18c577
+5e9e7f91dad154bd02d8e0bb979a6fc0050cb1507383d669726c027d3f0a03ce
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
-# 合併佇列寫入：主線合併 fd2_slide_panel_step_bottom_small 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_slide_panel_step_bottom_small` 的 commit 與它送件的機器碼比對。
+# 合併佇列寫入：主線合併 fd2_blit_scaled_chapter_pose 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_blit_scaled_chapter_pose` 的 commit 與它送件的機器碼比對。
 # ADVANCED 2026-12-09 (second): the merged stage-3 units looked at again under WPP386. Seven
 #   functions rewritten toward the original's instructions, behaviour unchanged:
 #   fd2_ai_score_item_use (0x1567E), fd2_blit_animated_tile_at_pos (0x12AC6),
