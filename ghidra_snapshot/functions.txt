@@ -1035,12 +1035,14 @@
     var Stack[-0x1c]:4 | /uint | tile_attr_word
 0001aeb1 | 0x6d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_signed_modifier_with_icon(uint dst, uint stride, int modifier)
     var EBX:4 | /uint | sign_sprite_idx
-0001af1e | 0x7b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_slide_panel_step_left_main(byte * src_buffer, int frame_idx)
-    var EAX:4 | /uint | src_x_or_row
-    var EBP:4 | /uint | row_bytes
-    var EBX:4 | /uint | dst_x_off
+0001af1e | 0x7b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_slide_panel_step_left_main(uint src_buffer, uint frame_idx)
+    var EAX:4 | /int | src_x
+    var EBP:4 | /int | row_bytes
+    var EBX:4 | /int | dst_x
+    var EBX:4 | /int | dst_row_offset
     var EDI:4 | /uint | src_row_ptr
-    var HASH:41f2f5224e4:4 | /uint | x_offset
+    var ESI:4 | /int | row
+    var HASH:41f2f5224e4:4 | /int | x_offset
 0001af99 | 0x80 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_slide_panel_step_right_main(uint param_1, uint param_2)
     var EBP:4 | /uint | row_bytes
     var EBX:4 | /uint | dst_x_off

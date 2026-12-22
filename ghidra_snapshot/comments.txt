@@ -3709,29 +3709,26 @@ abs() result back into the modifier's argument slot (0x1AED9) and pushes
 that slot as the value to draw (0x1AF04).
 
 === 0001af1e [PLATE]
-fd2_slide_panel_step_left_main(src_buffer, frame_idx) — Party Status Overview screen 左主面板 slide 動畫單格 frame.
+fd2_slide_panel_step_left_main @ 0x1AF1E
 
-Algorithm:
-  row_bytes = 0xAA;   src_x = 0x4B;   dst_x = 0x4B
-  if (frame_idx < 5):                          // 前 5 frames 有位移
-     x_offset = (4 - frame_idx) * -0x32        // frame 0=-200, 1=-150, ..., 4=0
-     dst_x = x_offset + 0x4B                   // 預定 dst 起點
-     if (dst_x < 0):                           // panel 部分超出左緣
-        row_bytes = x_offset + 0xF5            // 拷貝寬度縮減 (left-clip)
-        src_x = 0x4B - dst_x                   // 來源 x 補正
-        dst_x = 0                              // dst 對齊到 0
-  src_row_ptr = src_buffer + src_x + 0x2E40    // 來源 row 0 起點
-  dst_row_off = dst_x + 0x2E40                 // dst row 0 起點 (相對 large_game_state_buffer)
-  for row in 0..0x75:                          // 117 列
-     memmove(large_game_state_buffer + dst_row_off, src_row_ptr, row_bytes)
-     src_row_ptr += 320
-     dst_row_off += 320
+One frame of the main panel of the party status overview screen
+sliding out past the left edge of the screen. Counterpart of
+fd2_slide_panel_step_right_main, which slides the same panel in from
+the right.
 
-fd2_slide_panel_step_right_main 的左緣鏡像版本。由 fd2_open_party_status_overview_screen
-的 OUTRO 迴圈 (frame_idx 0xB->0 倒數) 驅動，把大面板往左滑出邊緣 (右版本則用於 INTRO
-滑入)。frame_idx >= 5 時畫在定位 (x = 0x4B)。
+src_buffer is the address of a screen-sized buffer (SCREEN_PITCH
+bytes per row) that holds the panel where it stands when in place:
+column 0x4B, row 0x25, PARTY_OVERVIEW_WIDE_PANEL_WIDTH bytes by
+PARTY_OVERVIEW_MAIN_PANEL_HEIGHT rows. The panel is copied to the
+same rows of the start of the work area, which is laid out like the
+screen here.
 
-System=ui_menu (party overview slide-out primitive).
+frame_idx is signed. From frame 5 up the panel is in place; below
+that it is (4 - frame_idx) * 0x32 columns further left, so frame 4
+is still in place and frames 3 to 0 put its left edge at column 25,
+-25, -75 and -125. The part left of column 0 is not copied. The only
+caller, the slide out of fd2_open_party_status_overview_screen,
+counts frame_idx down from PARTY_OVERVIEW_SLIDE_FRAME_COUNT - 1 to 0.
 
 === 0001af99 [PLATE]
 fd2_slide_panel_step_right_main(src_buffer, frame_idx) — Party Status Overview screen 右主面板 slide 動畫單格 frame.
