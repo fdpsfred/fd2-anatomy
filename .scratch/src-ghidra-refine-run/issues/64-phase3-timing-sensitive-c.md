@@ -76,5 +76,4 @@ Blocked by: 35
 
 ### 等使用者回覆的事
 
-- 刪除 `rebuild_info/records/exceptions/data_object2_000539a0.md`：第 49 則請求要求在 0x53A04 改成 4 byte 後刪掉，現在是過期的例外，`data_rollcall.py --complete` 因此有 1 筆失敗（帳本第 84 則）。刪除檔案要先得到使用者同意。
 - 帳本第 77 則：整局差分原本要求區塊涵蓋率版執行時每個物件的實體位址等於參考建置的，編排者依證據改成檢查 DOS/4GW 的載入機制（`tools/wgd/blockcov.md`「載入的位置」）。這放寬了一項驗證檢查，已告知使用者兩次。沒有回覆就維持現狀，不必再問。使用者不同意時：從各案例的 `blocks.json` 找出 `bases` 與 `reference_bases` 不同的執行，改以正式建置重跑那些案例，並把檢查改回來或另訂規則。
