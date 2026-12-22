@@ -10848,63 +10848,34 @@ fd2_revive_member_select_loop, fd2_promote_member_select_loop), a
 compiler tail merge; each keeps its own epilogue in src/.
 
 === 0002d3ff [PLATE]
-fd2_animate_money_increment(uint delta) -> void  [__cdecl]
+fd2_animate_money_increment @ 0x2D3FF (1 caller)
 
-Animated INCREMENT of the party gold counter (party_total_gold @ [0x53BF3]) by delta with
-a rolling-digit slot-machine visual. Mirror of fd2_animate_money_decrement @ 0x2D516.
+Adds delta to the party gold (data_fd2_shared_party_total_gold) and
+plays the rolling-digit animation of the gold display on the shop
+screen. The counterpart that subtracts is fd2_animate_money_decrement.
 
-=== Algorithm ===
+The gold is updated at once; only the display is animated. The amounts
+before and after the addition are split into GOLD_DISPLAY_DIGITS
+decimal digits, most significant first. Each round compares the shown
+digits with the target digits and rolls every digit that differs
+forward by one, all at the same time and without carrying (9 rolls to
+0); rounds repeat until all digits match, so the number of rounds is
+the largest forward distance of any digit (at most 9). A delta of 0
+draws nothing.
 
-  // Snapshot the starting digits:
-  sprintf(cur_digits, "%0.8d", party_total_gold)
-  for i in 0..7: cur_digits[i] -= 0x30                                      // ASCII -> 0..9
+A round is MONEY_DIGIT_HEIGHT frames. Each frame draws every rolling
+digit one strip row further down (fd2_blit_money_digit_sprite) straight
+into the VGA screen, then waits 10 ms; the drawing time adds to the
+length of the frame.
 
-  // Apply the actual increment NOW (visual catches up):
-  party_total_gold += delta
+The gold is formatted with "%0.8d", so it is assumed to be a
+non-negative number of at most 8 digits; neither the sum nor the
+formatted length is checked.
 
-  // Compute the target digits:
-  sprintf(new_digits, "%0.8d", party_total_gold)
-  for i in 0..7: new_digits[i] -= 0x30
+Caller: fd2_run_sell_item_menu, with the price of the sold item.
 
-  // Roll each digit forward toward its target:
-  do:
-    all_match = 1
-    for i in 0..7:
-      if cur_digits[i] == new_digits[i]:
-        anim_state[i] = 0
-      else:
-        anim_state[i] = 1                                                    // start animating
-        all_match = 0
-
-    if !all_match:
-      // 9-frame rolling animation per advance step:
-      for frame in 0..8:
-        for digit_iter in 0..7:
-          if anim_state[digit_iter] != 0:
-            screen_pos = 0xA7A90 + digit_iter * 6                            // 8-digit slot offsets
-            fd2_blit_money_digit_sprite(screen_pos, 0x140,
-                                         cur_digits[digit_iter] * 9 + anim_state[digit_iter])
-                                                                             // 9 sprites per digit
-                                                                             // (the rolling frames)
-            anim_state[digit_iter] += 1
-            if anim_state[digit_iter] == 10:
-              cur_digits[digit_iter] += 1
-              if cur_digits[digit_iter] == 10: cur_digits[digit_iter] = 0    // carry to 0
-                                                                              // (carries to next digit
-                                                                              // happen on the next outer
-                                                                              // iteration via re-diff)
-        delay(10)                                                     // 10ms per frame
-
-  while (!all_match)
-
-=== Globals touched ===
-
-[0x53BF3]  party_total_gold     Incremented at the start; UI catches up visually.
-
-Caller: fd2_run_sell_item_menu @ 0x2F642 (credit gold from item sale).
-
-System=ui_menu (slot-machine money-gain animation; 8-digit decimal display with 9 rolling sprites
-per digit; 10ms/frame cadence).
+Args (cdecl):
+  delta - amount of gold to add
 
 === 0002d516 [PLATE]
 fd2_animate_money_decrement(uint delta) -> void  [__cdecl]

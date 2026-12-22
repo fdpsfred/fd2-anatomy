@@ -2509,15 +2509,13 @@
     var EDI:4 | /uint | list_offset
     var EDX:4 | /int | i
     var ESI:4 | /int | count
-0002d3ff | 0x117 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_money_increment(uint param_1)
-    var EAX:4 | /uint | screen_pos
-    var EBX:4 | /uint | digit_iter
-    var ECX:4 | /uint | anim_phase
-    var ESI:4 | /uint | iter
-    var HASH:79fe6317eab:1 | /byte | all_match
-    var Stack[-0x20]:20 | /byte[20] | anim_state
-    var Stack[-0x34]:20 | /byte[20] | cur_digits
-    var Stack[-0x48]:20 | /byte[20] | new_digits
+0002d3ff | 0x117 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_money_increment(uint delta)
+    var EBX:4 | /int | digit
+    var ESI:4 | /undefined4 | i
+    var HASH:79fe6317eab:1 | /bool | all_match
+    var Stack[-0x20]:20 | /byte[20] | roll_frames
+    var Stack[-0x34]:20 | /byte[20] | shown_digits
+    var Stack[-0x48]:20 | /byte[20] | target_digits
 0002d516 | 0x10a | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_money_decrement(uint delta)
     var EAX:4 | /uint | screen_pos
     var EBX:4 | /uint | digit_iter
