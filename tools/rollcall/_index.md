@@ -22,7 +22,7 @@ python tools/rollcall/rollcall.py --transcribed                 # 詞彙設計�
 python tools/rollcall/rollcall.py --records DIR --out DIR       # 點名其他紀錄目錄、輸出到 workspace/ 底下的其他目錄
 ```
 
-- 每次執行先清空輸出目錄，以 `tools/evidence/evidence.py` 把全集與證據重新收集到 `<輸出目錄>/evidence/`、以 `RollcallFacts.java` 收集到 `<輸出目錄>/facts/`，不沿用暫存區任何既有資料。輸出目錄必須在 `workspace/` 底下，否則拋例外。Ghidra 只有一份：在還沒接上主線改名的 worktree 中執行時，收集到的事實檔先依改名紀錄把名稱換回這個 checkout 的寫法（`tools/rewrite_run/_index.md`「改名紀錄」）；主工作目錄不換。
+- 每次執行先清空輸出目錄，以 `tools/evidence/evidence.py` 把全集與證據重新收集到 `<輸出目錄>/evidence/`、以 `RollcallFacts.java` 收集到 `<輸出目錄>/facts/`，不沿用暫存區任何既有資料。輸出目錄必須在 `workspace/` 底下，否則拋例外。Ghidra 只有一份：在還沒接上主線改名的 worktree 中執行時，收集到的事實檔先依改名紀錄把名稱換回這個 checkout 的寫法（`tools/rewrite_run/problems.md`「改名紀錄」）；主工作目錄不換。
 - 沒有 `--complete` 時只檢查已經寫了的紀錄（工作進行中的狀態）；`--complete` 要求所列種類的紀錄每個函式都有。
 - `rollcall.py` 經 HTTP 呼叫 `run_ghidra_script`，目標程式放在 query string；回應的 `Program:` 行不是 FD2.LE、腳本沒有完成、或少了任何一個事實檔，都拋例外。也可以從 Ghidra MCP 直接執行 `RollcallFacts.java`，唯一的參數是輸出目錄而且必填。
 

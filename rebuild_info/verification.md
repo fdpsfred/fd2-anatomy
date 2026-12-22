@@ -270,7 +270,7 @@ python tools/rewrite_run/merge_queue.py submit --unit <U> [--behavior-fix] [--st
    （`build_test/workflow.md`）。寫完點名，末行 `failures 0`（`--overlap` 容許詞彙設計後與直接位址封閉事實重疊的紀錄，
    `--transcribed` 要求每筆 `named_const` 都是轉錄後的 src/ 寫法）。快速通道也要點名通過。點名讀的是執行中的 Ghidra，
    而 Ghidra 只有一份：主線經詞彙補充請求改了名、這個 worktree 還沒接上時，點名會依改名紀錄把收集到的名稱換回這個
-   checkout 的寫法再比對（`tools/rewrite_run/_index.md`「改名紀錄」），不必為了點名先接上主線。
+   checkout 的寫法再比對（`tools/rewrite_run/problems.md`「改名紀錄」），不必為了點名先接上主線。
 
    ```
    python tools/rollcall/rollcall.py --overlap --transcribed
@@ -507,7 +507,7 @@ python tools/code_emit/build_test.py
 
 #### 6. 流程問題與重看
 
-第 3 階段進行中發現流程、工具、工作包、關卡文件或先前紀錄的問題時（指令與格式見 `tools/rewrite_run/_index.md`「problems.py」）：
+第 3 階段進行中發現流程、工具、工作包、關卡文件或先前紀錄的問題時（指令與格式見 `tools/rewrite_run/problems.md`「problems.py」）：
 
 - 發現的 agent 以 `problems.py report` 記下並在回傳中說明；問題擋住工作時回報失敗，不繞過、不改做較少的事。workflow
   在有 agent 回報可能影響其他單位的問題、或有單位被放棄時停止派工，進行中與已送件的單位照常做完。

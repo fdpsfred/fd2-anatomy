@@ -49,7 +49,7 @@
 判斷：
 
 - 0x35318 是兩個 handler 合併後的共同結尾，不是可以獨立呼叫的函式：以 cdecl 函式呼叫它，參數會錯位一格，回到的也不是呼叫者。這符合 `watcom_abi.md`「Shared epilogue / out-of-line tail」與 `rules.md` 模式 A 的規定，src/ 不應宣告它。請求通過：刪除 `field.h` 的原型與 `chevt2.c` 的定義，handler_3f 改成直接呼叫 callee，不新增名稱。三個成員的行為說法都沒有被推翻。
-- 不能只在主線刪原型：審核者試過只刪 `field.h` 那一行而保留 chevt2.c 的定義，建置失敗——WPP386 把沒有 `extern "C"` 宣告的定義編成 C++ 名稱，`build_fd2.py` 回報「1 public symbols with a C++ name」（`verification.md`「改動 src/ 後的驗證關卡」把這當成建置失敗）。要讓主線建置得過，就得同時刪掉 chevt2.c 的定義、改寫 handler_3f 的呼叫；這會改變機器碼（少一個函式、handler_3f 的呼叫目標不同），屬於「改到 code 或 data」，要走完整路徑的關卡，而 src/ 的這類改動只能經 worktree 與合併佇列（`tools/rewrite_run/_index.md`）。所以 header 的刪除與 chevt2.c 的改動由單位 fd2_chapter_event_handler_34__ch23_portrait_cutscene 在自己的 worktree 一起做，這次的通過就是它改 `field.h` 的授權。
+- 不能只在主線刪原型：審核者試過只刪 `field.h` 那一行而保留 chevt2.c 的定義，建置失敗——WPP386 把沒有 `extern "C"` 宣告的定義編成 C++ 名稱，`build_fd2.py` 回報「1 public symbols with a C++ name」（`verification.md`「改動 src/ 後的驗證關卡」把這當成建置失敗）。要讓主線建置得過，就得同時刪掉 chevt2.c 的定義、改寫 handler_3f 的呼叫；這會改變機器碼（少一個函式、handler_3f 的呼叫目標不同），屬於「改到 code 或 data」，要走完整路徑的關卡，而 src/ 的這類改動只能經 worktree 與合併佇列（`tools/rewrite_run/queues.md`）。所以 header 的刪除與 chevt2.c 的改動由單位 fd2_chapter_event_handler_34__ch23_portrait_cutscene 在自己的 worktree 一起做，這次的通過就是它改 `field.h` 的授權。
 
 交給單位 fd2_chapter_event_handler_34__ch23_portrait_cutscene 的事：
 

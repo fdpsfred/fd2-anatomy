@@ -1,0 +1,63 @@
+# 問題、重看、完成的判定與改名
+
+## problems.py
+
+```
+python tools/rewrite_run/problems.py report   --unit U --role R --scope unit|process|kb --text T
+python tools/rewrite_run/problems.py reports
+python tools/rewrite_run/problems.py kb
+python tools/rewrite_run/problems.py add      --text T [--found U]
+python tools/rewrite_run/problems.py fix      --n N --commit C
+python tools/rewrite_run/problems.py affected --fix C
+python tools/rewrite_run/problems.py revisit  --n N --units U1,U2
+python tools/rewrite_run/problems.py verified --unit U --note T
+python tools/rewrite_run/problems.py check
+```
+
+`report` 可在任何 worktree 執行，其餘在主工作目錄執行。會改帳本的指令自己 commit，要先設定署名（`queues.md`「署名」）。處理一個問題的順序：
+
+1. agent 以 `report` 記下線索，`reports` 印出全部。範圍 `unit` 只關係這個單位，`process` 可能也影響其他單位（workflow 因此停止派工），`kb` 是知識庫中過時或與 asm 不符的說法，不算流程問題。
+2. 確認成立後以 `add` 記進帳本（印出編號），從根本修正、commit，再以 `fix` 記下修正的 commit。
+3. `affected --fix C` 列出每個已合併的單位在跑關卡時有沒有包含這個修正（`yes`、`no`，或沒有紀錄的 `unknown`）。這只是事實，哪些單位要重看由判斷者依問題的內容逐一決定。
+4. `revisit` 點名要重看的單位，還沒合併的單位也可以點名。之後重跑 `plan.py`，問題就會寫進它們的工作包。
+5. 重看後不需要改動的單位以 `verified` 記下依據；要改的重新走兩條佇列。
+
+每次 workflow 結束後執行 `kb`：它把新的 `kb` 回報抄進 `.scratch/src-ghidra-refine-run/phase3_kb_followups.tsv` 並 commit，由知識庫翻新的票處理。
+
+`check` 在還有未修正的問題、待重看的單位或「待補第 2 層」的函式時列出並以結束碼 1 結束；第 3 階段結案時要是 0。
+
+帳本是 `.scratch/src-ghidra-refine-run/phase3_problems.tsv`，重看的依據在同目錄的 `phase3_revisit_verified.tsv`；都由工具寫，不要手改。
+
+## 已完成的判定
+
+單位是否完成只看主線歷史的 commit trailer，沒有另外的狀態檔：
+
+- **已合併**：有 `Rewrite-Unit` 的合併 commit，而且沒有還沒處理的重看要求。
+- **已對齊**：已合併，而且最新一次合併之後有 `Ghidra-Unit`。
+- **重看要求**（`Revisit-Unit`）在之後有 `Revisit-Verified`，或之後的合併是從已包含這個要求的主線 commit 送件時，才算處理過。要求提出時已經在佇列中的送件，合併了也不算。
+
+## rename.py
+
+```
+python tools/rewrite_run/rename.py 舊名 新名 [--repo DIR] [--ghidra apply|skip|probe] [--probe-out DIR]
+```
+
+詞彙補充請求通過、header 與資料物件紀錄的定義改完之後，由審核者在 Ghidra 對齊佇列的時段執行。它以完整識別字取代 `src/`、`tests/`、`rebuild_info/records/` 與 Ghidra 中的舊名，以函式名為檔名的紀錄一併改名，並記進改名紀錄。請求紀錄（`requests/`）維持原文。`skip` 不動 Ghidra，`probe` 是測試用。
+
+- 結束碼 2：拒絕，什麼都沒有改（新名已經有人用、目標檔已存在，或 Ghidra 沒有東西叫舊名）。
+- 結束碼 1：檔案已經改了而後面的步驟失敗，依訊息還原。
+- `left 檔:行號`：仍寫著舊名而工具不改的追蹤檔，逐處決定是改成新名還是刻意保留。
+
+它不存檔也不 commit。之後的 `transcribe.py`、`renames.py` 與點名照 `tools/data_design/_index.md` 執行，再存檔 Ghidra、匯出快照，與改名紀錄放在同一個 commit。
+
+## 改名紀錄
+
+`.scratch/src-ghidra-refine-run/phase3_renames.tsv`（`old new`，依改名的順序）由 `rename.py` 加列。
+
+- **單位名稱不變**：成員函式改名後，單位、worktree、分支、工作包與 trailer 仍用原來的名稱，只有成員名單是新名。
+- **還沒接上改名的 worktree**：Ghidra 已是新名而 worktree 的紀錄是舊名，點名時 `tools/rollcall/` 會把名稱換回這個 checkout 的寫法再比對；合併時，工具把 worktree 的結果換成新名再寫進主線的名單。
+- 對應依紀錄的順序進行，所以只能在結尾加列。worktree 的紀錄不是主線紀錄的開頭時，工具拒絕，要先接上主線。
+
+## 退出紀錄
+
+asm 證據確認某個遊戲函式其實是程式庫的函式時，它的單位不再存在。做這個改動的人把以它命名、已 commit 的單位記進 `.scratch/src-ghidra-refine-run/phase3_retired.tsv`（`unit reason`），與改動放在同一個 commit；沒有記時 `plan.py` 會因為已 commit 的單位不見而停下，記了而單位仍在工作清單中時同樣停下。
