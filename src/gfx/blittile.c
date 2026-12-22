@@ -254,77 +254,70 @@ void fd2_blit_scaled_tile_map_view(uint32 src_cx_fp, uint32 src_cy_fp,
 /* ----------------------------------------------------------------
  * fd2_blit_scaled_chapter_pose @ 0x2FB9F (4 callers)
  *
- * Software rasterizer: nearest-neighbour scale a 320x200 source
- * bitmap (1 byte/pixel, row stride 0x140) into the full 320x200
- * working surface data_fd2_large_game_state_buffer_ptr (0x53A49),
- * centred on (src_cx, src_cy) in fixed-point. Used by the chapter
- * intro/outro pose-zoom animations:
- *   fd2_chapter_transition_with_intro      @ 0x2D093 (10-frame zoom-in)
- *   fd2_run_chapter_intro_menu_main        @ 0x2E341
- *   fd2_run_chapter_intro_menu_typeB       @ 0x2FC85
- *   fd2_run_chapter_intro_menu_typeC       @ 0x3072F
+ * Draw a scaled view of a 320x200 bitmap over the whole graphics work
+ * area (data_fd2_graphics_work_area_ptr, SCREEN_WIDTH x SCREEN_HEIGHT,
+ * SCREEN_PITCH bytes per row). The work area is cleared to colour 0
+ * first; every output pixel then takes the bitmap pixel its position
+ * falls on (nearest neighbour), and pixels that fall outside the bitmap
+ * stay colour 0. The callers copy the result to the VGA screen: once per
+ * frame of the zoom into a town facility
+ * (fd2_chapter_transition_with_intro) and of the zoom back out
+ * (fd2_run_chapter_intro_menu_main, _typeB, _typeC).
  *
- * Coordinate format: 7-bit fractional fixed-point (>>7 recovers the
- * integer source pixel index, 0x80 = 1 source pixel). scale_fp_step
- * is the per-output-pixel source step: < 0x80 magnifies (zoom-in),
- * > 0x80 shrinks (zoom-out).
+ * Bitmap positions are fixed point, SCALED_BLIT_FP_PIXEL units per pixel.
+ * One output pixel to the right or down moves the position by
+ * scale_fp_step, so SCALED_BLIT_FP_PIXEL draws at 1:1, a smaller step
+ * magnifies and a larger one shrinks.
  *
- * Top-left source = centre - step*(half-extent):
- *   src_x_fp = src_cx - step*0xA0   (0xA0 = 160 = 320/2 cols)
- *   src_y_fp = src_cy - step*0x64   (0x64 = 100 = 200/2 rows)
- * Per output pixel the fixed coord is >>7 to pick the source byte;
- * source rows use stride 0x140 (320 bytes/row). The whole surface is
- * memset-cleared to 0 first; output pixels whose source maps outside
- * [0, 320)x[0, 200) (fixed bounds 0xA000 / 0x6400) stay background.
+ * Args:    src_cx, src_cy -- bitmap position shown at the middle of the
+ *                            output (column SCREEN_WIDTH / 2, row
+ *                            SCREEN_HEIGHT / 2)
+ *          src_bitmap     -- address of the bitmap, one byte per pixel,
+ *                            SCREEN_PITCH bytes per row
+ *          scale_fp_step  -- bitmap distance per output pixel
  *
- * Globals:
- *   data_fd2_large_game_state_buffer_ptr (0x53A49) — output surface
- *
- * Cdecl, 4 stack params; void return. The binary's __CHK(0x28)
- * stack-probe prologue is compiler-injected, not emitted here.
- *
- * The fixed-point fraction strip recovers the integer pixel index via
- * a SIGNED divide by 128 ((int)/128). The disassembly is Watcom's
- * signed div-by-power-of-2 idiom (sign-bias + SAR, ~6 instructions),
- * NOT a bare arithmetic shift. The in-bounds guard means the coord is
- * always >= 0 here, so a bare (int)>>7 would pick the same pixel -- but
- * >>7 compiles to only 2 instructions and runs the inner 320x200 loop
- * measurably faster. Over the 10/11-frame pose zoom that speed-up
- * shortens the chapter-intro transition below the ~0.9s footstep SFX,
- * so the shop-greeting typewriter SFX cuts the footstep off (the
- * original lets it finish). Keep the /128 form so the per-frame timing
- * matches the original binary.
+ * The instruction count per pixel sets the length of the zoom: the shop
+ * entry footstep sound has to end before the shop keeper's greeting
+ * starts the next sound. The positions are therefore turned into pixels
+ * with a signed division, as in the original (0x2FC19-0x2FC23,
+ * 0x2FC67-0x2FC73), although a shift would pick the same pixels.
  * ---------------------------------------------------------------- */
 void fd2_blit_scaled_chapter_pose(uint32 src_cx, uint32 src_cy,
                                   uint32 src_bitmap, int32 scale_fp_step)
 {
-    uint32 src_x_fp_start;
-    uint32 src_x_fp;
-    uint32 src_y_fp;
-    uint32 src_row_base;
-    uint32 out_row_ptr;
-    uint32 out_row;
-    uint32 out_col;
+    int32 left_src_x;
+    int32 src_x;
+    int32 src_y;
+    int32 src_row_offset;
+    uint8 *src_row;
+    uint8 *out_row_ptr;
+    int32 out_row;
+    int32 out_col;
 
-    src_x_fp_start = src_cx + scale_fp_step * -(int)(SCREEN_WIDTH / 2);
-    src_y_fp = src_cy + scale_fp_step * -(int)(SCREEN_HEIGHT / 2);
-    out_row_ptr = (uint32)data_fd2_graphics_work_area_ptr;
-    memset((void *)data_fd2_graphics_work_area_ptr, 0, SCREEN_SIZE);
+    src_x = src_cx - scale_fp_step * (SCREEN_WIDTH / 2);
+    src_y = src_cy - scale_fp_step * (SCREEN_HEIGHT / 2);
+    left_src_x = src_x;
+    out_row_ptr = data_fd2_graphics_work_area_ptr;
+    memset(out_row_ptr, 0, SCREEN_SIZE);
 
-    for (out_row = 0; (int)out_row < (int)SCREEN_HEIGHT; out_row = out_row + 1) {
-        if ((int)src_y_fp >= 0 && (int)src_y_fp < (int)SCALED_BLIT_FP_SCREEN_HEIGHT) {
-            src_x_fp = src_x_fp_start;
-            src_row_base = src_bitmap + ((int)src_y_fp / (int)SCALED_BLIT_FP_PIXEL) * 0x140;
-            for (out_col = 0; (int)out_col < (int)SCREEN_WIDTH; out_col = out_col + 1) {
-                if ((int)src_x_fp >= 0 && (int)src_x_fp < (int)SCALED_BLIT_FP_SCREEN_WIDTH) {
-                    *(uint8 *)(out_col + out_row_ptr) =
-                        *(uint8 *)(src_row_base + ((int)src_x_fp / (int)SCALED_BLIT_FP_PIXEL));
-                }
-                src_x_fp = src_x_fp + scale_fp_step;
-            }
+    /* Both loops skip with continue: the original keeps the loop steps
+     * ahead of the loop test (0x2FBF5-0x2FC03, 0x2FC4E-0x2FC52). */
+    for (out_row = 0; out_row < SCREEN_HEIGHT;
+         src_y += scale_fp_step, out_row_ptr += SCREEN_PITCH, out_row++) {
+        /* Computed before the range test, as in the original (0x2FC15). */
+        src_row_offset = src_y / SCALED_BLIT_FP_PIXEL * SCREEN_PITCH;
+        if (src_y < 0 || src_y >= SCALED_BLIT_FP_SCREEN_HEIGHT) {
+            continue;
         }
-        src_y_fp = src_y_fp + scale_fp_step;
-        out_row_ptr = out_row_ptr + SCREEN_PITCH;
+        src_x = left_src_x;
+        src_row = (uint8 *)src_bitmap + src_row_offset;
+        for (out_col = 0; out_col < SCREEN_WIDTH;
+             src_x += scale_fp_step, out_col++) {
+            if (src_x < 0 || src_x >= SCALED_BLIT_FP_SCREEN_WIDTH) {
+                continue;
+            }
+            out_row_ptr[out_col] = src_row[src_x / SCALED_BLIT_FP_PIXEL];
+        }
     }
 }
 

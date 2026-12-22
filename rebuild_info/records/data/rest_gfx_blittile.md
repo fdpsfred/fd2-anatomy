@@ -15,9 +15,9 @@
 2. **縮放繪製的定點座標：gfx.h 新增 `enum scaled_blit_fixed_point`。** 兩個縮放繪製函式的座標都以 0x80 為一個來源像素：每個輸出像素以有號除以 0x80 取來源位置（0x1F626-0x1F632、0x1F6AB-0x1F6B9、0x2FC15-0x2FC23、0x2FC67-0x2FC73，都是 `SAR 0x1F`／`SHL 7`／`SBB`／`SAR 7` 的有號除法）。
    - 0xC00 是一格圖塊（24 像素 × 0x80）：0x1F58D／0x1F59D 載入除數後 `IDIV`（0x1F599、0x1F5A9、0x1F5B4、0x1F5C1）把起點分成圖塊序號與格內位移，0x1F5CB `ADD [..],EDI` 與 0x1F5D7 `ADD EBX,0xc00` 在餘數為負時補回一格並把序號減 1（0x1F5CF、0x1F5DD），0x1F645／0x1F67B `CMP ..,0xc00`／`JL` 判斷格內位移是否滿一格，0x1F655／0x1F689 `SUB ..,0xc00` 減回一格。寫 `SCALED_BLIT_FP_TILE = TILE_SIZE * SCALED_BLIT_FP_PIXEL`。src/ 的兩個比較寫成 `sub_x >= SCALED_BLIT_FP_TILE`、`sub_y >= SCALED_BLIT_FP_TILE`（`sub_x`、`sub_y` 是 int32，有號比較），編成原版的 `CMP ..,0xc00`／`JL`。
    - 0x6400、0xA000 是 320×200 來源位圖的高與寬（0x2FC37 `CMP [..],0x6400`／`JGE`、0x2FC5F `CMP EBX,0xa000`／`JGE`，超出就保持底色；來源列距 0x140，0x2FC28-0x2FC2D）。寫 `SCALED_BLIT_FP_SCREEN_HEIGHT = SCREEN_HEIGHT * SCALED_BLIT_FP_PIXEL`、`SCALED_BLIT_FP_SCREEN_WIDTH = SCREEN_WIDTH * SCALED_BLIT_FP_PIXEL`。
-   - 新增 `SCALED_BLIT_FP_PIXEL = 0x80`，src/ 中四個除以 0x80 的地方一併以它為除數：`fd2_blit_scaled_tile_map_view` 的被除數是 int32，寫成 `/ SCALED_BLIT_FP_PIXEL`；`fd2_blit_scaled_chapter_pose` 寫成 `(int)src_y_fp / (int)SCALED_BLIT_FP_PIXEL`。這幾筆的紀錄是 compiler_idiom 與移位數的 plain_value，不認領；值與有號除法不變，`fd2_blit_scaled_chapter_pose` 函式標頭要求的「保留有號除以 128 的寫法」仍然成立。
+   - 新增 `SCALED_BLIT_FP_PIXEL = 0x80`，src/ 中四個除以 0x80 的地方一併以它為除數：`fd2_blit_scaled_tile_map_view` 的被除數是 int32，寫成 `/ SCALED_BLIT_FP_PIXEL`；`fd2_blit_scaled_chapter_pose` 的被除數也是 int32，寫成 `src_y / SCALED_BLIT_FP_PIXEL`、`src_x / SCALED_BLIT_FP_PIXEL`（0x2FC15-0x2FC23、0x2FC67-0x2FC73）。這幾筆的紀錄是 compiler_idiom 與移位數的 plain_value，不認領；值與有號除法不變，`fd2_blit_scaled_chapter_pose` 函式標頭要求的「保留有號除以 128 的寫法」仍然成立。
    - 與其他單位的衝突：同一個 0x80（一個來源像素）在未審核的 rest_field_chtrans 與 rest_ui_menu_chintro 中寫成 `enum chapter_pose_fixed_point` 的 `CHAPTER_POSE_FP_ONE`（gfx.h，錨點 `/* ---- globals ---- */`），兩邊同值同義（0x2FC19-0x2FC23、0x2FC67-0x2FC73 與 0x1F626-0x1F632、0x1F6AB-0x1F6B9 都是有號除以 0x80）。三份紀錄都沒審核通過，本單位不改成對方的寫法，交編排者定案（「## 交出的事項」第 1 則）。本單位維持 `SCALED_BLIT_FP_*` 的理由：同一個單位也用在 `fd2_blit_scaled_tile_map_view`（戰場地圖縮放，與章節姿勢無關），而且 0xC00 只出現在那個函式；以「章節姿勢」命名會錯誤描述那些用途。
-3. **縮放繪製的半寬、半高：`BATTLE_VIEW_WIDTH / 2`、`SCREEN_HEIGHT / 2`。** 0x1F569 `IMUL EBX,[ESP+0x38],0x9c` 後 0x1F575 由中心 x 減去，得左上角的來源 x；輸出區寬是 0x1F612 `CMP ECX,0x138` 的 `BATTLE_VIEW_WIDTH`（base_work_area_geometry 認領），0x9C 是它的一半。0x2FBC3 `IMUL EAX,[ESP+0x28],0x64` 後 0x2FBCC 由中心 y 減去；輸出區高是 0x2FC07 `CMP [..],0xc8` 的 `SCREEN_HEIGHT`（base_screen_dimensions 認領），0x64 是它的一半。同一處的另一軸（0x1F57F-0x1F584 的 ×0x60、0x2FBB5-0x2FBBA 的 ×0xA0）被編譯器拆成移位與加減，紀錄是 compiler_idiom、不在候選中；src/ 兩軸寫法一致，不認領那些紀錄：`fd2_blit_scaled_tile_map_view` 寫成 `src_cx_fp - scale * (BATTLE_VIEW_WIDTH / 2)`、`src_cy_fp - scale * (BATTLE_VIEW_HEIGHT / 2)`，`fd2_blit_scaled_chapter_pose` 寫成 `src_cx + scale_fp_step * -(int)(SCREEN_WIDTH / 2)`、`src_cy + scale_fp_step * -(int)(SCREEN_HEIGHT / 2)`。
+3. **縮放繪製的半寬、半高：`BATTLE_VIEW_WIDTH / 2`、`SCREEN_HEIGHT / 2`。** 0x1F569 `IMUL EBX,[ESP+0x38],0x9c` 後 0x1F575 由中心 x 減去，得左上角的來源 x；輸出區寬是 0x1F612 `CMP ECX,0x138` 的 `BATTLE_VIEW_WIDTH`（base_work_area_geometry 認領），0x9C 是它的一半。0x2FBC3 `IMUL EAX,[ESP+0x28],0x64` 後 0x2FBCC 由中心 y 減去；輸出區高是 0x2FC07 `CMP [..],0xc8` 的 `SCREEN_HEIGHT`（base_screen_dimensions 認領），0x64 是它的一半。同一處的另一軸（0x1F57F-0x1F584 的 ×0x60、0x2FBB5-0x2FBBA 的 ×0xA0）被編譯器拆成移位與加減，紀錄是 compiler_idiom、不在候選中；src/ 兩軸寫法一致，不認領那些紀錄：`fd2_blit_scaled_tile_map_view` 寫成 `src_cx_fp - scale * (BATTLE_VIEW_WIDTH / 2)`、`src_cy_fp - scale * (BATTLE_VIEW_HEIGHT / 2)`，`fd2_blit_scaled_chapter_pose` 寫成 `src_cx - scale_fp_step * (SCREEN_WIDTH / 2)`、`src_cy - scale_fp_step * (SCREEN_HEIGHT / 2)`（原版 0x2FBC1、0x2FBCC 是 `SUB`）。
 4. **8 色色帶的遮罩：沿用 `TINT_RAMP_COLOR_COUNT - 1`；暗色圖塊的色帶起點：gfx.h 新增 `enum dimmed_tile_ramp`。**
    - `fd2_tile_blit_24x24_with_tint_offset` 0x4DC4E `MOV DH,0x7`，三種上色模式以 `ADD AL,AH`／`AND AL,DH`／`ADD AL,DL` 使用（0x4DC6B-0x4DC6F、0x4DC83-0x4DC87、0x4DC9F-0x4DCA3），DH 其後不再改寫：把（來源像素 + 旋轉量）限制在色帶的 8 色內。rest_anim_anicombt 定義、已在 HEAD 的 `enum tint_ramp` 的註解就是這個式子，寫 `TINT_RAMP_COLOR_COUNT - 1`（rest_anim_anicombt 交給本單位的建議）。
    - `fd2_tile_blit_24x24_dimmed_grayscale` 0x4DE6A `MOV AH,0x7`、0x4DE6C `MOV DL,0x18`，三種上色模式以 `AND AL,AH`／`ADD AL,DL` 使用（0x4DE85-0x4DE87、0x4DE9B-0x4DE9D、0x4DEB5-0x4DEB7），LODSB 只改 AL，AH 與 DL 全程不變：每個不透明像素畫成 0x18 + (像素 & 7)，是同一種 8 色色帶、旋轉量 0、起點固定 0x18。遮罩寫 `TINT_RAMP_COLOR_COUNT - 1`；起點新增 `DIMMED_TILE_RAMP_FIRST_COLOR = 0x18`（色盤索引 0x18～0x1F）。這些色盤項目的實際顏色是否為灰階要看執行時的調色盤，沒有核對，所以名稱只用函式的用途「dimmed」，不寫「gray」。0x18 與 `TILE_SIZE` 同值純屬巧合，base_work_area_geometry 已因此退回本單位。
@@ -28,9 +28,9 @@
 - 不新增 struct、陣列或全域。新增三個 enum，都是運算式中的立即數，沒有儲存；本單位沒有全域。
 - `enum tile_attribute_layer`（battle.h）：0x80，Ghidra 端 1 byte。只用在 `&` 的位元測試（0x12B6B `TEST BL,0x80`），號性不影響指令。`tile_attribute.flags` 宣告行的 `/* enum tile_attribute_flag */` 不改。
 - `enum scaled_blit_fixed_point`（gfx.h）：最大值 0xA000，Ghidra 端 2 byte。成員都只用在運算式中：
-  - 有號運算：0x1F599、0x1F5A9、0x1F5B4、0x1F5C1 的 `IDIV`、四處有號除以 0x80、0x1F64B、0x1F683 的 `JL` 與 0x2FC3F、0x2FC65 的 `JGE`。`fd2_blit_scaled_tile_map_view` 的被除數與比較的左邊（`src_x`、`src_y`、`sub_x`、`sub_y`）是 int32，除法與比較本來就是有號的，常數不轉型；`fd2_blit_scaled_chapter_pose` 的座標是 uint32，src/ 把座標轉成 `(int)` 才是有號運算，常數也寫成 `(int)常數`（常數的 `(int)` 不影響指令，src_conventions.md：與有號數比大小、相除時常數加不加 `(int)` 指令都相同）。
+  - 有號運算：0x1F599、0x1F5A9、0x1F5B4、0x1F5C1 的 `IDIV`、四處有號除以 0x80、0x1F64B、0x1F683 的 `JL` 與 0x2FC3F、0x2FC65 的 `JGE`。`fd2_blit_scaled_tile_map_view` 的被除數與比較的左邊（`src_x`、`src_y`、`sub_x`、`sub_y`）是 int32，除法與比較本來就是有號的，常數不轉型；`fd2_blit_scaled_chapter_pose` 的座標（`src_x`、`src_y`）同樣是 int32，常數也不轉型。
   - 0x1F5CB、0x1F5D7 的加回與 0x1F655、0x1F689 的減去在 src/ 是 int32 的加減，不必轉型。
-- 四個半寬、半高：`fd2_blit_scaled_tile_map_view` 的 `src_cx_fp - scale * (BATTLE_VIEW_WIDTH / 2)`（`BATTLE_VIEW_HEIGHT` 同）是 uint32 的乘與減，低 32 bit 與 0x1F569-0x1F575 的 `IMUL`／`SUB` 及 0x1F579-0x1F58B 的移位加減相同；`fd2_blit_scaled_chapter_pose` 的 `scale_fp_step * -(int)(SCREEN_WIDTH / 2)`（`SCREEN_HEIGHT` 同）先轉成 int 再取負，乘積的低 32 bit 與 `IMUL` 相同。
+- 四個半寬、半高：`fd2_blit_scaled_tile_map_view` 的 `src_cx_fp - scale * (BATTLE_VIEW_WIDTH / 2)`（`BATTLE_VIEW_HEIGHT` 同）是 uint32 的乘與減，低 32 bit 與 0x1F569-0x1F575 的 `IMUL`／`SUB` 及 0x1F579-0x1F58B 的移位加減相同；`fd2_blit_scaled_chapter_pose` 的 `src_cx - scale_fp_step * (SCREEN_WIDTH / 2)`（`SCREEN_HEIGHT` 同）也是同樣的乘與減，低 32 bit 與 0x2FBAF-0x2FBC1 的移位加減、0x2FBC3-0x2FBCC 的 `IMUL`／`SUB` 相同。
 - `enum dimmed_tile_ramp`（gfx.h）：0x18，Ghidra 端 1 byte。`TINT_RAMP_COLOR_COUNT - 1` 與 `DIMMED_TILE_RAMP_FIRST_COLOR` 都用在 `&`、`+` 後整個轉 `uint8`，號性不影響結果。
 - `BATTLE_TILE_NOT_IN_RANGE`：`range_mark` 是 uint8，轉成 uint32 後做相等比較（0x12BDA `CMP EDX,0xff`／0x12BE0 `JNZ`），號性不影響指令。
 - `BATTLE_TILE_ID_MASK`、`TILE_ATTR_ANIM_STEP_2`、`TILE_ATTR_OVER_CHARS`、`SCALED_TILE_TABLE_COLS` 只用在 `&` 或乘法，號性不影響指令。
@@ -162,8 +162,8 @@ enum scaled_blit_fixed_point {
 | --- | --- | --- | --- | --- | --- |
 | expr:INT_ADD | 0xc00 | 6 | SCALED_BLIT_FP_TILE | 0001f58d-0001f5c1, 0001f5cb, 0001f645, 0001f655, 0001f67b, 0001f689 | 一格圖塊的定點長度；除數與比較的另一邊是 int32，src/ 不轉型 |
 | expr:INT_ADD | 0x7 | 1 | TINT_RAMP_COLOR_COUNT - 1 | 0004dc4e, 0004dc6d, 0004dc85, 0004dca1 | 8 色色帶內的色號遮罩 |
-| expr:INT_ADD | 0x6400 | 1 | SCALED_BLIT_FP_SCREEN_HEIGHT | 0002fc37, 0002fc3f | 320×200 來源位圖高度的定點長度，src/ 寫成 (int)SCALED_BLIT_FP_SCREEN_HEIGHT |
-| expr:INT_ADD | 0xa000 | 1 | SCALED_BLIT_FP_SCREEN_WIDTH | 0002fc5f, 0002fc65 | 320×200 來源位圖寬度的定點長度，src/ 寫成 (int)SCALED_BLIT_FP_SCREEN_WIDTH |
+| expr:INT_ADD | 0x6400 | 1 | SCALED_BLIT_FP_SCREEN_HEIGHT | 0002fc37, 0002fc3f | 320×200 來源位圖高度的定點長度，與 int32 的 src_y 比較，src/ 不轉型 |
+| expr:INT_ADD | 0xa000 | 1 | SCALED_BLIT_FP_SCREEN_WIDTH | 0002fc5f, 0002fc65 | 320×200 來源位圖寬度的定點長度，與 int32 的 src_x 比較，src/ 不轉型 |
 | expr:INT_SREM | 0xc00 | 1 | SCALED_BLIT_FP_TILE | 0001f5d3-0001f5dd | 格內 x 位移為負時補回一格 |
 | m:b:param:fd2_tile_blit_24x24_dimmed_grayscale#0\|ptr:b:param:fd2_tile_blit_24x24_dimmed_grayscale#0\|ptr:b:?+0x0[]+0x1 | 0x7 | 1 | TINT_RAMP_COLOR_COUNT - 1 | 0004de6a, 0004de85, 0004de9b, 0004deb5 | 8 色色帶內的色號遮罩（旋轉量 0） |
 | m:b:param:fd2_tile_blit_24x24_dimmed_grayscale#0\|ptr:b:param:fd2_tile_blit_24x24_dimmed_grayscale#0\|ptr:b:?+0x0[]+0x1 | 0x18 | 1 | DIMMED_TILE_RAMP_FIRST_COLOR | 0004de6c, 0004de87, 0004de9d, 0004deb7 | 暗色圖塊色帶的第一個色盤索引 |
@@ -171,7 +171,7 @@ enum scaled_blit_fixed_point {
 | m:f:battle_tile.tile_word | 0x3 | 1 | BATTLE_TILE_ID_MASK | 00012b47-00012b4d | 圖塊編號遮罩 0x3FF（編譯器只對高 byte AND 0x3） |
 | m:f:tile_attribute.flags | 0x8 | 1 | TILE_ATTR_ANIM_STEP_2 | 00012b5c-00012b69 | 圖塊編號加上翻轉旗標 × 2 |
 | m:f:tile_attribute.flags | 0x80 | 1 | TILE_ATTR_OVER_CHARS | 00012b6b, 00012b6e, 000129ec-00012ac1, 000127cf-000127d9, 0001dd1b, 0001dc6b, 0001374b, 0001377b, 00032b6d, 00032b86 | 蓋在角色上面、角色畫完後重畫的圖塊 |
-| stack:fd2_blit_scaled_chapter_pose | 0x64 | 1 | SCREEN_HEIGHT / 2 | 0002fbc3, 0002fbcc, 0002fc07 | 輸出區高的一半；src/ 寫成 -(int)(SCREEN_HEIGHT / 2) |
+| stack:fd2_blit_scaled_chapter_pose | 0x64 | 1 | SCREEN_HEIGHT / 2 | 0002fbc3, 0002fbcc, 0002fc07 | 輸出區高的一半；src/ 寫成 scale_fp_step * (SCREEN_HEIGHT / 2) |
 | stack:fd2_blit_scaled_tile_map_view | 0x9c | 1 | BATTLE_VIEW_WIDTH / 2 | 0001f569, 0001f575, 0001f612 | 輸出區寬的一半；src/ 寫成 src_cx_fp - scale * (BATTLE_VIEW_WIDTH / 2) |
 
 ## 個別決定
@@ -201,9 +201,9 @@ enum scaled_blit_fixed_point {
 | I:0001f67b:1 | SCALED_BLIT_FP_TILE | src/ 寫成 sub_y >= SCALED_BLIT_FP_TILE（int32 有號比較）；asm 0x1F67B `CMP [..],0xc00`／`JL` |
 | I:0001f689:1 | SCALED_BLIT_FP_TILE | 一格圖塊的定點長度；除數與比較的另一邊是 int32，src/ 不轉型 |
 | I:0001f6d6:1 | SCALED_TILE_TABLE_COLS | 圖塊指標表的列寬 0x40（SHL 6），param_malloc 交給本單位 |
-| I:0002fbc3:2 | SCREEN_HEIGHT / 2 | 輸出區高的一半；src/ 寫成 -(int)(SCREEN_HEIGHT / 2) |
-| I:0002fc37:1 | SCALED_BLIT_FP_SCREEN_HEIGHT | 320×200 來源位圖高度的定點長度，src/ 寫成 (int)SCALED_BLIT_FP_SCREEN_HEIGHT |
-| I:0002fc5f:1 | SCALED_BLIT_FP_SCREEN_WIDTH | 320×200 來源位圖寬度的定點長度，src/ 寫成 (int)SCALED_BLIT_FP_SCREEN_WIDTH |
+| I:0002fbc3:2 | SCREEN_HEIGHT / 2 | 輸出區高的一半；src/ 寫成 scale_fp_step * (SCREEN_HEIGHT / 2) |
+| I:0002fc37:1 | SCALED_BLIT_FP_SCREEN_HEIGHT | 320×200 來源位圖高度的定點長度，與 int32 的 src_y 比較，src/ 不轉型 |
+| I:0002fc5f:1 | SCALED_BLIT_FP_SCREEN_WIDTH | 320×200 來源位圖寬度的定點長度，與 int32 的 src_x 比較，src/ 不轉型 |
 | I:0004dc4e:1 | TINT_RAMP_COLOR_COUNT - 1 | 8 色色帶內的色號遮罩 |
 | I:0004de6a:1 | TINT_RAMP_COLOR_COUNT - 1 | 8 色色帶內的色號遮罩（旋轉量 0） |
 | I:0004de6c:1 | DIMMED_TILE_RAMP_FIRST_COLOR | 暗色圖塊色帶的第一個色盤索引 |

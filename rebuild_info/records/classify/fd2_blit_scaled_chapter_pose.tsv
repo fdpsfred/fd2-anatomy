@@ -1,42 +1,42 @@
 key	class	target	basis	judge	note	range
 S:0002fbaf:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：每個輸出像素在來源上前進的定點步長（縮放倍率，0x80 為 1:1）	0002fbac,0002fbaf-0002fbba	agent	PUSH 0x28／CALL __CHK 返回後 ESP 回到入口，PUSH EBX/EDI/EBP 與 SUB ESP,0xC 後 ESP = 入口 −0x18，[ESP+0x28] 即入口 +0x10；以移位與加法乘 0xA0 得半寬對應的來源距離	
-I:0002fbb5:1	compiler_idiom	scale×0xA0 的乘法分解：SHL 2 得 scale×4，再加回 scale 得 ×5	0002fbb3,0002fbb5,0002fbb8	agent	原始碼是 scale * -0xA0（0xA0 是輸出 0x140 欄的一半，畫面幾何），移位數 2 沒有原始碼數值對應，是編譯器把乘 0xA0 改寫成移位加法的產物	
+I:0002fbb5:1	compiler_idiom	scale×0xA0 的乘法分解：SHL 2 得 scale×4，再加回 scale 得 ×5	0002fbb3,0002fbb5,0002fbb8	agent	原始碼是 scale × 0xA0（0xA0 是輸出 0x140 欄的一半，畫面幾何），移位數 2 沒有原始碼數值對應，是編譯器把乘 0xA0 改寫成移位加法的產物	
 I:0002fbba:1	compiler_idiom	scale×0xA0 的乘法分解：SHL 5 把 scale×5 乘 32 得 ×0xA0	0002fbba,0002fbc1	agent	接在 0x2FBB8 的 ×5 之後，0x2FBC1 由第 1 個參數減去得左上角來源 x；移位數 5 沒有原始碼數值對應	
 S:0002fbbd:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：畫面中心對應的來源 x 定點座標（0x80 = 一個來源像素）	0002fbbd,0002fbc1,0002fbd2	agent	[ESP+0x1C] 即入口 +4；減去 scale×0xA0 後成為左上角來源 x，0x2FBD2 存入框架 −0x18	
-I:0002fbc3:2	named_const	`SCREEN_HEIGHT / 2`	0002fbc3,0002fbcc	agent	IMUL EAX,[入口+0x10],0x64 後 0x2FBCC 由第 2 個參數減去，得左上角來源 y；是畫面幾何（0x2FC07 的列數 0xC8 的一半） 【中性寫法】輸出區高 0xC8 列的一半 0x64（100）；src/ 寫成 scale * -0x64，沒有具名常數	
+I:0002fbc3:2	named_const	`SCREEN_HEIGHT / 2`	0002fbc3,0002fbcc	agent	IMUL EAX,[入口+0x10],0x64 後 0x2FBCC 由第 2 個參數減去，得左上角來源 y；是畫面幾何（0x2FC07 的列數 0xC8 的一半） 【中性寫法】輸出區高 0xC8 列的一半 0x64（100）；src/ 寫成 `SCREEN_HEIGHT / 2`	
 S:0002fbc3:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：每個輸出像素在來源上前進的定點步長（縮放倍率，0x80 為 1:1）	0002fbc3	agent	[ESP+0x28] 即入口 +0x10；乘 0x64 得半高對應的來源距離	
 S:0002fbc8:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：畫面中心對應的來源 y 定點座標（單位同 x）	0002fbc8,0002fbcc,0002fbce	agent	[ESP+0x20] 即入口 +8；減去 scale×0x64 後成為左上角來源 y，0x2FBCE 存入框架 −0x10	
-S:0002fbce:W	local_var	框架 −0x10 的 int32：目前輸出列對應的來源 y 定點座標 src_y_fp	0002fbcc,0002fbce	agent	[ESP+0x8] 即入口 −0x10；初值為左上角來源 y，每列在 0x2FBF9 加上步長	
+S:0002fbce:W	local_var	框架 −0x10 的 int32：目前輸出列對應的來源 y 定點座標 src_y	0002fbcc,0002fbce	agent	[ESP+0x8] 即入口 −0x10；初值為左上角來源 y，每列在 0x2FBF9 加上步長	
 S:0002fbd2:W	local_var	框架 −0x18 的 int32：左上角來源 x 定點座標（每列開始時重新載入）	0002fbc1,0002fbd2	agent	[ESP] 即入口 −0x18；0x2FC41 每列開始時讀回 EBX 當本列的來源 x	
-I:0002fbdb:0	named_const	`SCREEN_SIZE`	0002fbd5,0002fbdb,0002fbe3	agent	最先推入，成為 memset（0x375C0）的第 3 個參數（長度），清除 0x53A49 指向的整個輸出畫面緩衝區 【中性寫法】320×200 畫面緩衝區的 byte 數 0xFA00；src/ 寫成字面值 64000，沒有具名常數	
+I:0002fbdb:0	named_const	`SCREEN_SIZE`	0002fbd5,0002fbdb,0002fbe3	agent	最先推入，成為 memset（0x375C0）的第 3 個參數（長度），清除 0x53A49 指向的整個輸出畫面緩衝區 【中性寫法】320×200 畫面緩衝區的 byte 數 0xFA00；src/ 寫成 `SCREEN_SIZE`	
 I:0002fbe0:0	plain_value	填入值 0	0002fbe0,0002fbe3	agent	memset 的第 2 個參數；把緩衝區清成色號 0，取樣落在來源外的像素保持這個底色	
 I:0002fbeb:1	plain_value	輸出列計數的初值 0	0002fbeb	agent	for 迴圈從第 0 列開始	
 S:0002fbeb:W	local_var	框架 −0x14 的 int32：輸出列計數 out_row（0～0xC7）	0002fbeb,0002fbf3	agent	[ESP+0x4] 即入口 −0x14；初始化為 0 後跳到 0x2FC07 的迴圈條件	
 S:0002fbf5:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：每個輸出像素在來源上前進的定點步長（縮放倍率，0x80 為 1:1）	0002fbf5,0002fbf9	agent	[ESP+0x28] 即入口 +0x10；每畫完一列（或整列跳過），來源 y 加上步長	
-S:0002fbf9:R	local_var	框架 −0x10 的 int32：目前輸出列對應的來源 y 定點座標 src_y_fp	0002fbf9	agent	加上步長	
-S:0002fbf9:W	local_var	框架 −0x10 的 int32：目前輸出列對應的來源 y 定點座標 src_y_fp	0002fbf9	agent	同一條 ADD 的寫回	
-I:0002fbfd:1	named_const	`SCREEN_PITCH`	0002fbfd	agent	EDI 是輸出列起點指標（初值 0x2FBD5 讀出的緩衝區指標），每列前進一列；畫面幾何 【中性寫法】畫面緩衝區列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
+S:0002fbf9:R	local_var	框架 −0x10 的 int32：目前輸出列對應的來源 y 定點座標 src_y	0002fbf9	agent	加上步長	
+S:0002fbf9:W	local_var	框架 −0x10 的 int32：目前輸出列對應的來源 y 定點座標 src_y	0002fbf9	agent	同一條 ADD 的寫回	
+I:0002fbfd:1	named_const	`SCREEN_PITCH`	0002fbfd	agent	EDI 是輸出列起點指標（初值 0x2FBD5 讀出的緩衝區指標），每列前進一列；畫面幾何 【中性寫法】畫面緩衝區列距 0x140（320 byte）；src/ 寫成 `SCREEN_PITCH`	
 S:0002fc03:R	local_var	框架 −0x14 的 int32：輸出列計數 out_row（0～0xC7）	0002fc03	agent	輸出列計數加 1	
 S:0002fc03:W	local_var	框架 −0x14 的 int32：輸出列計數 out_row（0～0xC7）	0002fc03	agent	同一條 INC 的寫回	
-I:0002fc07:1	named_const	`SCREEN_HEIGHT`	0002fc07,0002fc0f	agent	達 0xC8 列時以 JGE 跳到 0x2FC7E 結束；畫面幾何 【中性寫法】輸出區高 0xC8（200 列）；src/ 寫成字面值 200，沒有具名常數	
+I:0002fc07:1	named_const	`SCREEN_HEIGHT`	0002fc07,0002fc0f	agent	達 0xC8 列時以 JGE 跳到 0x2FC7E 結束；畫面幾何 【中性寫法】輸出區高 0xC8（200 列）；src/ 寫成 `SCREEN_HEIGHT`	
 S:0002fc07:R	local_var	框架 −0x14 的 int32：輸出列計數 out_row（0～0xC7）	0002fc07,0002fc0f	agent	與 0xC8 有號比較	
-S:0002fc15:R	local_var	框架 −0x10 的 int32：目前輸出列對應的來源 y 定點座標 src_y_fp	0002fc15-0002fc23	agent	取來源 y，以有號除以 0x80 換成來源像素列	
+S:0002fc15:R	local_var	框架 −0x10 的 int32：目前輸出列對應的來源 y 定點座標 src_y	0002fc15-0002fc23	agent	取來源 y，以有號除以 0x80 換成來源像素列	
 I:0002fc1b:1	compiler_idiom	有號除以 0x80 的符號擴展 SAR EDX,0x1F	0002fc19,0002fc1b	agent	EDX=來源 y 後右移 31 取符號，供 0x2FC1E／0x2FC21 的取整偏移使用	
 I:0002fc1e:1	compiler_idiom	有號除以 0x80 的取整偏移：SHL EDX,7 後 SBB 使負數加 0x7F	0002fc1e,0002fc21	agent	負數時 EDX=0xFFFFFF80 且 CF=1，SBB EAX,EDX 等於加 0x7F，使 SAR 向零取整；移位數 7 沒有原始碼數值對應	
-I:0002fc23:1	plain_value	除以 0x80 的移位數 7：定點座標換成來源像素列（0x80 = 一個來源像素）	0002fc23,0002fc26	agent	原始碼是 (int)src_y_fp / 128，單位換算係數；結果是來源位圖的列號	
+I:0002fc23:1	plain_value	除以 0x80 的移位數 7：定點座標換成來源像素列（0x80 = 一個來源像素）	0002fc23,0002fc26	agent	原始碼是 src_y / `SCALED_BLIT_FP_PIXEL`，單位換算係數；結果是來源位圖的列號	
 I:0002fc28:1	stride_part	來源位圖列距 0x140 的乘法分解：SHL 2 得列號×4，再加回列號得 ×5	0002fc26,0002fc28,0002fc2b	agent	與 0x2FC2D 的 SHL 6 合起來是列號×0x140（每列 320 byte），0x2FC48 加到第 3 個參數得本列起點	
 I:0002fc2d:1	stride_part	來源位圖列距 0x140 的乘法分解：SHL 6 把列號×5 乘 64 得 ×0x140	0002fc2d,0002fc48	agent	接在 0x2FC2B 的 ×5 之後；結果是本列在來源位圖中的 byte 位移	
 I:0002fc30:1	plain_value	來源 y 下限 0	0002fc30,0002fc35	agent	來源 y 為負時整列跳過（JL 到 0x2FBF5），保持清除後的底色	
-S:0002fc30:R	local_var	框架 −0x10 的 int32：目前輸出列對應的來源 y 定點座標 src_y_fp	0002fc30,0002fc35	agent	與 0 有號比較	
-I:0002fc37:1	named_const	`SCALED_BLIT_FP_SCREEN_HEIGHT`	0002fc37,0002fc3f	agent	來源 y 達 0x6400 時整列跳過（JGE 到 0x2FBF5）；畫面幾何換成定點單位 【中性寫法】來源位圖高 200 列在定點座標中的長度 0x6400（0xC8 × 0x80）；src/ 寫成字面值 0x6400，沒有具名常數	
-S:0002fc37:R	local_var	框架 −0x10 的 int32：目前輸出列對應的來源 y 定點座標 src_y_fp	0002fc37,0002fc3f	agent	與 0x6400 有號比較	
+S:0002fc30:R	local_var	框架 −0x10 的 int32：目前輸出列對應的來源 y 定點座標 src_y	0002fc30,0002fc35	agent	與 0 有號比較	
+I:0002fc37:1	named_const	`SCALED_BLIT_FP_SCREEN_HEIGHT`	0002fc37,0002fc3f	agent	來源 y 達 0x6400 時整列跳過（JGE 到 0x2FBF5）；畫面幾何換成定點單位 【中性寫法】來源位圖高 200 列在定點座標中的長度 0x6400（0xC8 × 0x80）；src/ 寫成 `SCALED_BLIT_FP_SCREEN_HEIGHT`	
+S:0002fc37:R	local_var	框架 −0x10 的 int32：目前輸出列對應的來源 y 定點座標 src_y	0002fc37,0002fc3f	agent	與 0x6400 有號比較	
 S:0002fc41:R	local_var	框架 −0x18 的 int32：左上角來源 x 定點座標（每列開始時重新載入）	0002fc41	agent	本列的來源 x（EBX）從左上角來源 x 開始	
 S:0002fc44:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：來源位圖（320×200、每像素 1 byte、列距 0x140）的位址	0002fc44,0002fc48	agent	[ESP+0x24] 即入口 +0xC；加上列 byte 位移後放入 EBP，成為本列在來源位圖中的起點	
 S:0002fc4e:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：每個輸出像素在來源上前進的定點步長（縮放倍率，0x80 為 1:1）	0002fc4e,0002fc52	agent	[ESP+0x28] 即入口 +0x10；每畫一欄，來源 x（EBX）加上步長	
-I:0002fc53:1	named_const	`SCREEN_WIDTH`	0002fc4a,0002fc53,0002fc59	agent	ECX 是欄計數（0x2FC4A 清 0），達 0x140 時以 JGE 跳到 0x2FBF5 結束本列；畫面幾何 【中性寫法】輸出區寬 0x140（320 欄）；src/ 寫成字面值 0x140，沒有具名常數	
-I:0002fc5f:1	named_const	`SCALED_BLIT_FP_SCREEN_WIDTH`	0002fc5b,0002fc5d,0002fc5f,0002fc65	agent	來源 x 為負（0x2FC5B TEST/JL）或達 0xA000 時跳過本欄、保持底色；畫面幾何換成定點單位 【中性寫法】來源位圖寬 320 欄在定點座標中的長度 0xA000（0x140 × 0x80）；src/ 寫成字面值 0xA000，沒有具名常數	
+I:0002fc53:1	named_const	`SCREEN_WIDTH`	0002fc4a,0002fc53,0002fc59	agent	ECX 是欄計數（0x2FC4A 清 0），達 0x140 時以 JGE 跳到 0x2FBF5 結束本列；畫面幾何 【中性寫法】輸出區寬 0x140（320 欄）；src/ 寫成 `SCREEN_WIDTH`	
+I:0002fc5f:1	named_const	`SCALED_BLIT_FP_SCREEN_WIDTH`	0002fc5b,0002fc5d,0002fc5f,0002fc65	agent	來源 x 為負（0x2FC5B TEST/JL）或達 0xA000 時跳過本欄、保持底色；畫面幾何換成定點單位 【中性寫法】來源位圖寬 320 欄在定點座標中的長度 0xA000（0x140 × 0x80）；src/ 寫成 `SCALED_BLIT_FP_SCREEN_WIDTH`	
 I:0002fc6b:1	compiler_idiom	有號除以 0x80 的符號擴展 SAR EDX,0x1F	0002fc67-0002fc6b	agent	EAX=EDX=來源 x；SAR 31 取符號，供後續 SHL 7／SBB 在負數時加上 0x7F 偏移	
 I:0002fc6e:1	compiler_idiom	有號除以 0x80 的取整偏移：SHL EDX,7 後 SBB 使負數加 0x7F	0002fc6e,0002fc71	agent	負數時 SBB EAX,EDX 等於加 0x7F；移位數 7 沒有原始碼數值對應（此處來源 x 已檢查非負，偏移恆為 0）	
-I:0002fc73:1	plain_value	除以 0x80 的移位數 7：定點座標換成來源像素欄（0x80 = 一個來源像素）	0002fc73,0002fc76	agent	原始碼是 (int)src_x_fp / 128，單位換算係數；結果是來源位圖本列內的 byte 位移	
-M:0002fc76:R	array_elem	參數 3 指向的 320×200 來源位圖中，第 (src_y_fp/0x80) 列、第 (src_x_fp/0x80) 欄的像素 byte	0002fc44,0002fc48,0002fc73,0002fc76	agent	EBP = 第 3 個參數 + 列號×0x140（0x2FC28-0x2FC2D），EAX = 來源 x/0x80；只在來源 x、y 都落在 0～0xA000、0～0x6400 內時讀取（最近鄰取樣）	
+I:0002fc73:1	plain_value	除以 0x80 的移位數 7：定點座標換成來源像素欄（0x80 = 一個來源像素）	0002fc73,0002fc76	agent	原始碼是 src_x / `SCALED_BLIT_FP_PIXEL`，單位換算係數；結果是來源位圖本列內的 byte 位移	
+M:0002fc76:R	array_elem	參數 3 指向的 320×200 來源位圖中，第 (src_y/0x80) 列、第 (src_x/0x80) 欄的像素 byte	0002fc44,0002fc48,0002fc73,0002fc76	agent	EBP = 第 3 個參數 + 列號×0x140（0x2FC28-0x2FC2D），EAX = 來源 x/0x80；只在來源 x、y 都落在 0～0xA000、0～0x6400 內時讀取（最近鄰取樣）	
 M:0002fc79:W	array_elem	`data_fd2_graphics_work_area_ptr`	0002fbd5,0002fbfd,0002fc79	agent	EDI 初值為緩衝區指標、每列加 0x140，ECX = 欄計數；寫入 0x2FC76 取樣到的像素 【中性寫法】0x53A49（`data_fd2_graphics_work_area_ptr`）指向的輸出畫面緩衝區中，第 out_row 列（EDI 為本列起點）第 out_col 欄的像素 byte	

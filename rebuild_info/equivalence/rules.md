@@ -59,7 +59,7 @@ vendor lib 直接 link 的自然副產物，不需額外努力。
 emit 成 `>>7`（2 指令）而非原版 `/128`（6 指令），每像素少約 4 指令，過場從約 0.93 秒縮到
 約 0.80 秒，短於固定 0.9 秒的商店腳步聲 SFX（AIL DMA real-time、不隨 DOSBox cycles），
 導致後續 SFX 的 `AIL_stop_sample` 把腳步聲切掉。`src/gfx/blittile.c` 的
-`fd2_blit_scaled_chapter_pose` 因此保留 `/128` 形式。詳見 `../build_test/playtest_bugs.md` D 類。
+`fd2_blit_scaled_chapter_pose` 因此保留有號除法（`/ SCALED_BLIT_FP_PIXEL`，除數 128）。詳見 `../build_test/playtest_bugs.md` D 類。
 
 時序敏感函式以逐次呼叫計數驗收：同一組驅動呼叫在原版與重建版各自的計時快照上逐指令模擬，同一函式、
 同一輸入指紋的每次呼叫，指令數與字串重複次數都必須分別等於原版；指紋取哪些輸入由判斷者附 asm 理由寫在
