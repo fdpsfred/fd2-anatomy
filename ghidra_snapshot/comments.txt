@@ -2544,18 +2544,27 @@ fd2_close_settings_dialog_with_slide restore the tiles before every
 frame of the slide.
 
 === 00017643 [PLATE]
-fd2_restore_dialog_area_from_buffer — inverse of fd2_backup_dialog_area_to_buffer. Copy the 0x48 × 0x48 patch from _dialog_area_backup_buffer back into the working framebuffer at the cursor corner.
+fd2_restore_dialog_area_from_buffer @ 0x17643
 
-Body:
-  __CHK(0x18);
-  dst = _large_game_state_buffer + 0x8088
-      + (cursor_screen_x - 1) * 0x18
-      + (cursor_screen_y - 1) * 0x2AC0;
-  for row = 0..0x47:
-    memmove(dst, _dialog_area_backup_buffer + row * 0x48, 0x48);
-    dst += 0x1C8;                                                 // working buffer stride
+Put the 3 x 3 battle tiles centred on the cursor tile back into the
+work area, from the backup that fd2_backup_dialog_area_to_buffer
+took.
 
-Restores the background that was hidden by an overlaid settings / status dialog.
+The block starts one tile left of and one tile above the cursor tile
+of the view (data_fd2_battle_cursor_screen_x,
+data_fd2_battle_cursor_screen_y) and is DIALOG_AREA_BACKUP_HEIGHT
+rows of DIALOG_AREA_BACKUP_WIDTH bytes. Its rows follow one another
+without a gap in data_fd2_dialog_area_backup_buffer and are
+WORK_AREA_PITCH bytes apart in the work area. The position is
+computed from the current cursor position, not from the one at the
+time of the backup. The buffer is only read: it stays allocated, so
+one backup can be restored any number of times.
+
+fd2_open_settings_dialog_with_slide and
+fd2_close_settings_dialog_with_slide call it in every frame of the
+slide, before they draw the four dialog corners at their next
+position; the closing slide calls it once more after the last frame
+to remove the corners from the work area.
 
 === 000176b4 [PLATE]
 fd2_close_settings_dialog_with_slide(sprite_idx_arr_a, sprite_idx_arr_b) — counterpart to fd2_open_settings_dialog_with_slide. Animate the settings panel collapsing inward over 4 frames.

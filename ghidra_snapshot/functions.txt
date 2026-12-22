@@ -748,8 +748,8 @@
     var EBX:4 | /int | row
     var ESI:4 | /uchar * | src_row
 00017643 | 0x71 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_restore_dialog_area_from_buffer(void)
-    var EBX:4 | /uint | row
-    var ESI:4 | /uint | dst_row_ptr
+    var EBX:4 | /int | row
+    var ESI:4 | /uchar * | dst_row
 000176b4 | 0x148 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_close_settings_dialog_with_slide(uint menu_options, uint menu_state)
     var EAX:4 | /uint | tmp_ecx
     var EAX:4 | /uint | render_or_iter
