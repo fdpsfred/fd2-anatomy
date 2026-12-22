@@ -29,7 +29,7 @@
 ## 型別、長度、邊界與依據
 
 - 不新增型別。所有常數都是運算式中的立即數，沒有儲存。
-- 摺疊：`PIXEL_ADDR(0, SCREEN_PITCH, x, y)` 展開成 `((0) + (y) * (SCREEN_PITCH) + (x))`，全是常數，摺成單一立即數：(5, 0x70) = 0x8C05、(5, 0x5E) = 0x7585、(0x4B, 0x25) = 0x2E8B、(0x4B, 0x9B) = 0xC20B、(0x81, 0xAC) = 0xD781；`0x25 * SCREEN_PITCH` = 0x2E40；`0x4B + PARTY_OVERVIEW_WIDE_PANEL_WIDTH` = 0xF5。巨集整個加了括號，所以 `src_buffer + PIXEL_ADDR(...) + row_stride` 的加法順序與原本的 `src_buffer + 0x8C05 + row_stride` 相同。
+- 摺疊：`PIXEL_ADDR(0, SCREEN_PITCH, x, y)` 展開成 `((0) + (y) * (SCREEN_PITCH) + (x))`，全是常數，摺成單一立即數：(5, 0x70) = 0x8C05、(5, 0x5E) = 0x7585、(0x4B, 0x25) = 0x2E8B、(0x4B, 0x9B) = 0xC20B、(0x81, 0xAC) = 0xD781；`0x25 * SCREEN_PITCH` = 0x2E40；`0x4B + PARTY_OVERVIEW_WIDE_PANEL_WIDTH` = 0xF5。巨集整個加了括號，所以 `src_buffer + PIXEL_ADDR(...) + row_stride` 的加法順序與原本的 `src_buffer + 0x8C05 + row_stride` 相同；`fd2_slide_panel_down_step` 的列位移不經區域變數，直接寫成 `row * SCREEN_PITCH`（0x19793-0x1979B 在推入長度之後才計算）。
 - 號性：被換掉的常數只出現在位址加法中（`ADD EAX,0x8c05`、`ADD EDI,0xc20b`、`ADD EBX,0x2e40` 等），結果存進 `uint32` 的 `src_ptr`、`dst_off` 或當 memmove 的指標引數，換成 enum 常數不改變運算。唯一用在比較裡的是 0xF5：0x1AFD7 是有號的 `JLE`，src/ 寫成 `x_shift + (int)(0x4B + PARTY_OVERVIEW_WIDE_PANEL_WIDTH) > (int)SCREEN_WIDTH`；這兩個 `(int)` 不影響指令（src_conventions.md「enum 常數在三種用法要寫成 `(int)常數`」）。
 - 依據：八個函式的完整反組譯（0x18409-0x184BF、0x1839B-0x18408、0x1974C-0x197E0、0x1AF1E-0x1AF98、0x1AF99-0x1B018、0x1B019-0x1B0AC、0x1B0AD-0x1B14A、0x1B14B-0x1B1E6）。
 
