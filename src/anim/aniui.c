@@ -130,78 +130,84 @@ void fd2_animate_screen_shake(int32 num_frames)
 /* ----------------------------------------------------------------
  * fd2_animate_money_increment @ 0x2D3FF (1 caller)
  *
- * Animated INCREMENT of the party gold counter
- * (data_fd2_shared_party_total_gold @ 0x53BF3) by delta with a
- * rolling-digit slot-machine visual. Mirror of
- * fd2_animate_money_decrement @ 0x2D516.
+ * Adds delta to the party gold (data_fd2_shared_party_total_gold) and
+ * plays the rolling-digit animation of the gold display on the shop
+ * screen. The counterpart that subtracts is fd2_animate_money_decrement.
  *
- * Snapshots the 8 current decimal digits, applies delta to the gold
- * total immediately, snapshots the 8 target digits, then per outer
- * iteration diffs the two: each mismatching digit position is flagged
- * (anim_state=1) and animated through a 9-frame roll. On each frame
- * the per-digit blit primitive draws sprite (cur_digit*9 + anim_state)
- * at slot offset 0xA7A90 + pos*6, advancing anim_state; when a digit's
- * roll completes (anim_state hits 10) its cur_digit advances by one
- * (wrapping 10->0). Carries to higher positions are resolved on the
- * next outer re-diff. Loops until current digits equal target digits.
+ * The gold is updated at once; only the display is animated. The amounts
+ * before and after the addition are split into GOLD_DISPLAY_DIGITS
+ * decimal digits, most significant first. Each round compares the shown
+ * digits with the target digits and rolls every digit that differs
+ * forward by one, all at the same time and without carrying (9 rolls to
+ * 0); rounds repeat until all digits match, so the number of rounds is
+ * the largest forward distance of any digit (at most 9). A delta of 0
+ * draws nothing.
  *
- * Cadence: 9 rolling frames per advance step, 10ms delay()
- * per frame.
+ * A round is MONEY_DIGIT_HEIGHT frames. Each frame draws every rolling
+ * digit one strip row further down (fd2_blit_money_digit_sprite) straight
+ * into the VGA screen, then waits 10 ms; the drawing time adds to the
+ * length of the frame.
  *
- * Caller:
- *   fd2_run_sell_item_menu — credit gold from item sale.
+ * The gold is formatted with "%0.8d", so it is assumed to be a
+ * non-negative number of at most 8 digits; neither the sum nor the
+ * formatted length is checked.
+ *
+ * Caller: fd2_run_sell_item_menu, with the price of the sold item.
  *
  * Args (cdecl):
- *   delta — amount of gold to add.
+ *   delta - amount of gold to add
  * ---------------------------------------------------------------- */
 void fd2_animate_money_increment(uint32 delta)
 {
-    uint8 new_digits[20];
-    uint8 cur_digits[20];
-    uint8 anim_state[20];
-    uint8 all_match;
-    uint32 screen_pos;
-    uint32 anim_phase;
-    uint32 digit_iter;
-    int32 iter;
-    int32 i;
+    uint8 target_digits[20];
+    uint8 shown_digits[20];
+    uint8 roll_frames[20];   /* next frame of each digit's roll, 0 = not rolling */
+    int all_match;
+    int digit;
+    int roll_frame;
+    int i;
 
-    sprintf((char *)cur_digits, "%0.8d", data_fd2_shared_party_total_gold);
-    for (iter = 0; iter < (int)GOLD_DISPLAY_DIGITS; iter++) {
-        cur_digits[iter] = cur_digits[iter] - '0';
+    sprintf((char *)shown_digits, "%0.8d", data_fd2_shared_party_total_gold);
+    for (i = 0; i < GOLD_DISPLAY_DIGITS; i++) {
+        shown_digits[i] -= '0';
     }
 
-    data_fd2_shared_party_total_gold = data_fd2_shared_party_total_gold + delta;
+    data_fd2_shared_party_total_gold += delta;
 
-    sprintf((char *)new_digits, "%0.8d", data_fd2_shared_party_total_gold);
-    for (i = 0; i < (int)GOLD_DISPLAY_DIGITS; i++) {
-        new_digits[i] = new_digits[i] - '0';
+    sprintf((char *)target_digits, "%0.8d", data_fd2_shared_party_total_gold);
+    for (i = 0; i < GOLD_DISPLAY_DIGITS; i++) {
+        target_digits[i] -= '0';
     }
 
     do {
         all_match = 1;
-        for (i = 0; i < (int)GOLD_DISPLAY_DIGITS; i++) {
-            if (cur_digits[i] == new_digits[i]) {
-                anim_state[i] = 0;
-            } else {
-                anim_state[i] = 1;
+        for (i = 0; i < GOLD_DISPLAY_DIGITS; i++) {
+            if (shown_digits[i] != target_digits[i]) {
+                roll_frames[i] = 1;
                 all_match = 0;
+            } else {
+                roll_frames[i] = 0;
             }
         }
 
         if (!all_match) {
-            for (i = 0; i < (int)MONEY_DIGIT_HEIGHT; i++) {
-                for (digit_iter = 0; (int32)digit_iter < (int)GOLD_DISPLAY_DIGITS; digit_iter++) {
-                    anim_phase = (uint32)anim_state[digit_iter];
-                    if (anim_phase != 0) {
-                        screen_pos = digit_iter * 6 + PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 16, 98);
-                        fd2_blit_money_digit_sprite(screen_pos, SCREEN_PITCH,
-                            (uint32)cur_digits[digit_iter] * 9 + anim_phase);
-                        anim_state[digit_iter] = anim_state[digit_iter] + 1;
-                        if (anim_state[digit_iter] == MONEY_DIGIT_HEIGHT + 1) {
-                            cur_digits[digit_iter] = cur_digits[digit_iter] + 1;
-                            if (cur_digits[digit_iter] == 10) {
-                                cur_digits[digit_iter] = 0;
+            /* i now counts frames: the original keeps this count in the same
+             * register as the digit index of the loops above (0x2D498). */
+            for (i = 0; i < MONEY_DIGIT_HEIGHT; i++) {
+                for (digit = 0; digit < GOLD_DISPLAY_DIGITS; digit++) {
+                    roll_frame = roll_frames[digit];
+                    if (roll_frame != 0) {
+                        fd2_blit_money_digit_sprite(
+                            digit * MONEY_DIGIT_WIDTH
+                                + PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 16, 98),
+                            SCREEN_PITCH,
+                            shown_digits[digit] * MONEY_DIGIT_HEIGHT + roll_frame);
+                        roll_frames[digit]++;
+                        if (roll_frames[digit] == MONEY_DIGIT_HEIGHT + 1) {
+                            /* roll finished: the next digit is now shown */
+                            shown_digits[digit]++;
+                            if (shown_digits[digit] == 10) {
+                                shown_digits[digit] = 0;
                             }
                         }
                     }

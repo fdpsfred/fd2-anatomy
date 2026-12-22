@@ -23,9 +23,9 @@ I:0002d4a7:1	named_const	`MONEY_DIGIT_HEIGHT`	0002d498,0002d4a6,0002d4a7,0002d4a
 I:0002d4b1:1	named_const	`GOLD_DISPLAY_DIGITS`	0002d4ac,0002d4b0,0002d4b1,0002d4b4	agent	EBX 從 0 起，有號比較 JGE 時跳到 0x2D49C 的延遲，每格走訪 8 位 【中性寫法】金錢顯示位數 8；src/ 寫成字面值 8	
 S:0002d4b6:R	local_array_elem	框架 −0x20 起 0x14 byte 捲動畫格陣列的第 j byte（第 j 位目前的捲動畫格，j 是 EBX）	0002d4b6,0002d4bb,0002d4bd,0002d4cb	agent	ESP 為入口 −0x48，[ESP+EBX+0x28] 即 −0x20+j；值 0 時跳過這一位，否則加到精靈起始列	
 S:0002d4bf:R	local_array_elem	框架 −0x34 起 0x14 byte 數字緩衝區的第 j byte（第 j 位目前顯示的數值）	0002d4bf,0002d4c4-0002d4cd	agent	[ESP+EBX+0x14] 即 −0x34+j；乘 9 加捲動畫格後以第 3 個參數傳給 fd2_blit_money_digit_sprite	
-I:0002d4c6:1	stride_part	數字值 ×9 的移位部分（先 ×8 再加一次原值）：數字精靈每個數字佔 9 列	0002d4c4,0002d4c6,0002d4c9,0002d4cb,0002d4cd	agent	結果加上捲動畫格後以第 3 個參數傳給 fd2_blit_money_digit_sprite，依其紀錄是精靈像素資料的起始列索引（數字值 ×9 + 捲動畫格）	
+I:0002d4c6:1	stride_part	數字值 × `MONEY_DIGIT_HEIGHT`（9）的乘法分解：×8（SHL 3）再加一次原值	0002d4c4,0002d4c6,0002d4c9,0002d4cb,0002d4cd	agent	結果加上捲動畫格後以第 3 個參數傳給 fd2_blit_money_digit_sprite，依其紀錄是精靈像素資料的起始列索引（數字值 ×9 + 捲動畫格）	
 I:0002d4ce:0	named_const	`SCREEN_PITCH`	0002d4ce,0002d4dc	agent	以第 2 個參數傳給 fd2_blit_money_digit_sprite，依其紀錄是目的緩衝區列距；目的是 VGA 畫面 【中性寫法】VGA 畫面寬度 0x140（320，目的列距）；src/ 寫成字面值 0x140，沒有具名常數	
-I:0002d4d3:2	stride_part	畫面上相鄰兩位數字的間距 6 byte（數字精靈寬度 6 像素），乘上位數索引 j	0002d4d3,0002d4d6,0002d4db	agent	IMUL 把位數索引乘 6 再加畫面起點 0xA7A90，以第 1 個參數傳給 fd2_blit_money_digit_sprite；8 位數字在同一列上每位相隔 6 像素	
+I:0002d4d3:2	stride_part	`MONEY_DIGIT_WIDTH`	0002d4d3,0002d4d6,0002d4db	agent	IMUL 把位數索引乘 6 再加畫面起點 0xA7A90，以第 1 個參數傳給 fd2_blit_money_digit_sprite；8 位數字在同一列上每位相隔 6 像素	
 I:0002d4d6:1	named_const	`PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 16, 98)`	0002d4d3,0002d4d6,0002d4db,0002d4dc	agent	加上位數索引 ×6 後以第 1 個參數傳給 fd2_blit_money_digit_sprite，依其紀錄是目的緩衝區起點線性位址；是硬體位址加畫面座標 【中性寫法】金錢最高位數字在 VGA 畫面上的線性位址 0xA7A90（0xA0000 + 98×320 + 16，第 98 列第 16 欄）；src/ 寫成字面值 0xA7A90，沒有具名常數	
 S:0002d4e4:R	local_array_elem	框架 −0x20 起 0x14 byte 捲動畫格陣列的第 j byte（第 j 位的捲動畫格）	0002d4e4,0002d4e8	agent	CALL 返回、ADD ESP,0xC 後 ESP 回到入口 −0x48，[ESP+EBX+0x28] 即 −0x20+j；INC byte 推進到下一格	
 S:0002d4e4:W	local_array_elem	框架 −0x20 起 0x14 byte 捲動畫格陣列的第 j byte（第 j 位的捲動畫格）	0002d4e1,0002d4e4,0002d4e8	agent	同一條 INC byte 寫回加 1 後的畫格	

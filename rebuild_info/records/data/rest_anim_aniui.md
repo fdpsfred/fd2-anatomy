@@ -14,11 +14,11 @@
    - 名稱沿用 param_memmove 定的 `menu_list_scroll` 前綴（兩個函式由城鎮各選單的清單共用，見 param_memmove 設計第 6 項），不用 shop。三趟的次數 3（0x2E209、0x2E2D9）不是本單位的候選，保留字面。
 
 2. **金錢滾動數字（`fd2_animate_money_increment` 0x2D3FF、`fd2_animate_money_decrement` 0x2D516，18 筆）：位數 8 寫 `GOLD_DISPLAY_DIGITS`，畫格數 9 寫 `MONEY_DIGIT_HEIGHT`，捲動完成值 10 寫 `MONEY_DIGIT_HEIGHT + 1`，'0' 寫字元字面 `'0'`，畫面位址 0xA7A90 寫 `PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 16, 98)`。**
-   - 位數 8：兩個函式的四個迴圈（increment 0x2D431、0x2D461、0x2D475、0x2D4B1；decrement 0x2D548、0x2D578、0x2D58C、0x2D5D9）都以 `CMP reg,0x8` 加有號 `JL`／`JGE` 走訪 `"%0.8d"` 轉出的 8 位數字（0x2D415、0x2D446、0x2D52C、0x2D55D 推入格式字串）。這是已 commit 的 param_fd2_render_decimal_number_to_buffer 定的 `GOLD_DISPLAY_DIGITS`（`src/include/ui_menu.h`，註解已寫明「the digit count of the rolling gold counter animation」），沿用它；src/ 的迴圈變數是 `int32`，跳躍是有號的，寫成 `(int)GOLD_DISPLAY_DIGITS`。
-   - 9：increment 的畫格迴圈 0x2D4A7 `CMP ESI,0x9`／`JGE` 跑 9 格；每格對每個變動中的位數畫精靈索引 `數字 × 9 + 畫格`（0x2D4BF-0x2D4CB，`SHL 3` 加自身就是 × 9），畫格從 1 起每格加 1（0x2D4E4）。decrement 的位數變動時把剩餘畫格設成 9（0x2D59E），畫格迴圈同樣 9 次（0x2D5CF），精靈索引 `剩餘畫格 + 數字 × 9 − 1`（0x2D5E7-0x2D5F5），每格減 1（0x2D60D）。`fd2_blit_money_digit_sprite` 的精靈索引是寬 6 的數字圖條中的起始列、每次取 `MONEY_DIGIT_HEIGHT` = 9 列（param_memmove 設計第 9 項，0x2D642-0x2D65F），每個數字圖高 9 列，所以「× 9」是數字圖高度，9 個畫格是每格往下捲一列、捲過一整個數字圖。畫格數因此寫 `MONEY_DIGIT_HEIGHT`（有號比較處寫 `(int)MONEY_DIGIT_HEIGHT`），不另取名稱。
+   - 位數 8：兩個函式的四個迴圈（increment 0x2D431、0x2D461、0x2D475、0x2D4B1；decrement 0x2D548、0x2D578、0x2D58C、0x2D5D9）都以 `CMP reg,0x8` 加有號 `JL`／`JGE` 走訪 `"%0.8d"` 轉出的 8 位數字（0x2D415、0x2D446、0x2D52C、0x2D55D 推入格式字串）。這是已 commit 的 param_fd2_render_decimal_number_to_buffer 定的 `GOLD_DISPLAY_DIGITS`（`src/include/ui_menu.h`，註解已寫明「the digit count of the rolling gold counter animation」），沿用它；src/ 的迴圈變數有號，跳躍是有號的；increment 寫 `GOLD_DISPLAY_DIGITS`，不加轉型（與有號數比較，加不加 `(int)` 指令相同），decrement 寫成 `(int)GOLD_DISPLAY_DIGITS`。
+   - 9：increment 的畫格迴圈 0x2D4A7 `CMP ESI,0x9`／`JGE` 跑 9 格；每格對每個變動中的位數畫精靈索引 `數字 × 9 + 畫格`（0x2D4BF-0x2D4CB，`SHL 3` 加自身就是 × 9），畫格從 1 起每格加 1（0x2D4E4）。decrement 的位數變動時把剩餘畫格設成 9（0x2D59E），畫格迴圈同樣 9 次（0x2D5CF），精靈索引 `剩餘畫格 + 數字 × 9 − 1`（0x2D5E7-0x2D5F5），每格減 1（0x2D60D）。`fd2_blit_money_digit_sprite` 的精靈索引是寬 6 的數字圖條中的起始列、每次取 `MONEY_DIGIT_HEIGHT` = 9 列（param_memmove 設計第 9 項，0x2D642-0x2D65F），每個數字圖高 9 列，所以「× 9」是數字圖高度，9 個畫格是每格往下捲一列、捲過一整個數字圖。畫格數因此寫 `MONEY_DIGIT_HEIGHT`（有號比較處 increment 不加轉型，decrement 寫 `(int)MONEY_DIGIT_HEIGHT`），不另取名稱；increment 的「× 9」（0x2D4C6-0x2D4C9）同樣寫 `MONEY_DIGIT_HEIGHT`。
    - 10（0x2D4ED `CMP EAX,0xa`）：increment 的畫格值在畫完第 9 格後加到 10，等於 10 時這一位的數字加 1（0x2D4F2）。它是「畫過 `MONEY_DIGIT_HEIGHT` 格之後的下一個值」，寫 `MONEY_DIGIT_HEIGHT + 1`。同函式 0x2D4FB 的 `CMP EAX,0xa` 是十進位進位（數字 10 繞回 0），不是本單位的候選，保留字面。
    - 0x30（0x2D42B、0x2D45C、0x2D542、0x2D573 `SUB byte ptr [...],0x30`）：把 sprintf 產生的 ASCII 數字換成數值，寫字元字面 `'0'`，與已 commit 的 param_fd2_render_decimal_number_to_buffer 對字元 '0' 的寫法相同。
-   - 0xA7A90（0x2D4D6、0x2D5FF `ADD EAX,0xa7a90`，前面 `IMUL EAX,EBX,0x6`）：加上位數 × 6 後成為 `fd2_blit_money_digit_sprite` 的第 1 個參數（0x2D4DC、0x2D605），列距是 0x140（0x2D4CE、0x2D5F7 推入）。0xA7A90 − 0xA0000 = 0x7A90 = 98 × 320 + 16，是畫面第 98 列第 16 欄，寫成 `PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 16, 98)`。不另訂金錢顯示位置的常數：本函式以外沒有讀到使用同一位置的指令。
+   - 0xA7A90（0x2D4D6、0x2D5FF `ADD EAX,0xa7a90`，前面 `IMUL EAX,EBX,0x6`）：加上位數 × 6 後成為 `fd2_blit_money_digit_sprite` 的第 1 個參數（0x2D4DC、0x2D605；相鄰兩位相隔一個數字圖的寬度，increment 的 0x2D4D3 寫 `MONEY_DIGIT_WIDTH`），列距是 0x140（0x2D4CE、0x2D5F7 推入）。0xA7A90 − 0xA0000 = 0x7A90 = 98 × 320 + 16，是畫面第 98 列第 16 欄，寫成 `PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 16, 98)`。不另訂金錢顯示位置的常數：本函式以外沒有讀到使用同一位置的指令。
 
 3. **腳步聲（`fd2_tick_walk_step_footstep_sfx` 0x2C9EC，3 筆）：週期沿用 object2_00053f42 的 `FOOTSTEP_SFX_PERIOD_FLYING`、`FOOTSTEP_SFX_PERIOD_OTHER`；節奏類別值 1 新增 `enum footstep_cadence_class` 的 `FOOTSTEP_CADENCE_CLASS_1`（同時訂 `FOOTSTEP_CADENCE_CLASS_0`）。**
    - 0x2CA21 `MOV dword ptr [ESP+0x20],0x6`：`fd2_check_char_is_flying` 回傳非 0（0x2CA16-0x2CA18）時的除數，0x2CA2E `IDIV` 取計數器 0x540FE 的餘數，0 才播 0xA 號音效（0x2CA3A-0x2CA3C）。0x2CAA4 的 9：類別不是 0 也不是 1 時的除數，餘數 0 才播 0xB 號（0x2CAB9-0x2CABB）。兩者正是 object2_00053f42 定的兩個週期（其「交出的事項」指定本單位沿用）。
@@ -41,7 +41,7 @@
 
 - 新增的 enum 成員都是整數常數，不涉及儲存寬度；本單位不改任何 struct、全域、參數或回傳的型別。
 - `enum menu_list_scroll_geometry` 加的成員：`MENU_LIST_SCROLL_LEFT` = 0x0A、`MENU_LIST_SCROLL_TOP` = 0x73（0x2E1C1、0x2E22C、0x2E28B、0x2E2BA、0x2E2FB、0x2E32A 的 0xA8FCA = 0xA0000 + 0x73 × 0x140 + 0x0A），`MENU_LIST_SCROLL_HEIGHT` = 0x50（兩個函式碰到的列是區域頂端起的第 0～0x4F 列：0x2E1D0、0x2E1EA、0x2E23B、0x2E255、0x2E2DE、0x2E2E5），`MENU_LIST_SCROLL_STEP_ROWS` = 6（0x2E1F9、0x2E2C9 與 0x2E1BA、0x2E292 相差 0x780），`MENU_LIST_SCROLL_LAST_STEP_ROWS` = 8（0x2E264、0x2E339 與 0x2E225、0x2E302 相差 0xA00）。
-- 有號的比較：本單位換掉的比較中，原版跳躍是有號的（`JL`／`JGE`）有：0x2D431、0x2D461、0x2D475、0x2D4A7、0x2D4B1、0x2D548、0x2D578、0x2D58C、0x2D5CF、0x2D5D9、0x2D6D7、0x2E1D0、0x2E1F9、0x2E23B、0x2E264、0x2E2C9、0x2E339、0x35E84、0x2F5C4。src/ 的比較另一邊都是 `int`／`int32`；0x35E84、0x2F5C4 的 enum 常數不轉型（設計第 5 項），其餘寫成 `(int)` 轉型（運算式整個轉型），這個 `(int)` 不影響指令（`src_conventions.md`「enum 常數在三種用法要寫成 `(int)常數`」）。等號比較（0x2CA87、0x2D4ED）與指定不轉型。
+- 有號的比較：本單位換掉的比較中，原版跳躍是有號的（`JL`／`JGE`）有：0x2D431、0x2D461、0x2D475、0x2D4A7、0x2D4B1、0x2D548、0x2D578、0x2D58C、0x2D5CF、0x2D5D9、0x2D6D7、0x2E1D0、0x2E1F9、0x2E23B、0x2E264、0x2E2C9、0x2E339、0x35E84、0x2F5C4。src/ 的比較另一邊都是 `int`／`int32`；0x35E84、0x2F5C4 的 enum 常數不轉型（設計第 5 項），0x2D431、0x2D461、0x2D475、0x2D4A7、0x2D4B1 也不轉型，其餘寫成 `(int)` 轉型（運算式整個轉型），這個 `(int)` 不影響指令（`src_conventions.md`「enum 常數在三種用法要寫成 `(int)常數`」）。等號比較（0x2CA87、0x2D4ED）與指定不轉型。
 - 位址運算式：`PIXEL_ADDR(...)` 展開後是 enum 常數的運算式，加到 `int` 或 `uint32` 的運算式上再轉成指標或 `uint32`，數值與原本的字面值相同，編出的仍是同一個立即數。
 
 ## 後續事項
@@ -254,7 +254,7 @@ followups.tsv 沒有任何一則。已 commit 紀錄的「## 交出的事項」�
 | --- | --- | --- | --- | --- | --- |
 | m:stack[] | 0x30 | 4 | '0' | 0002d42b, 0002d45c, 0002d542, 0002d573 | 字元 '0'：把 sprintf 轉出的 ASCII 數字換成數值 |
 | local:fd2_animate_money_decrement:iVar1 | 0x8 | 2 | GOLD_DISPLAY_DIGITS | 0002d578, 0002d57b, 0002d58c, 0002d58f | 金錢顯示的位數；有號比較，src/ 寫 (int)GOLD_DISPLAY_DIGITS |
-| local:fd2_animate_money_increment:iVar1 | 0x8 | 2 | GOLD_DISPLAY_DIGITS | 0002d461, 0002d464, 0002d475, 0002d478 | 金錢顯示的位數；有號比較，src/ 寫 (int)GOLD_DISPLAY_DIGITS |
+| local:fd2_animate_money_increment:iVar1 | 0x8 | 2 | GOLD_DISPLAY_DIGITS | 0002d461, 0002d464, 0002d475, 0002d478 | 金錢顯示的位數；有號比較，與有號數比較不加轉型 |
 | local:fd2_animate_scroll_down_in_shop_dialog:iVar1 | 0xa8fca | 2 | PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, MENU_LIST_SCROLL_LEFT, MENU_LIST_SCROLL_TOP) | 0002e2ba, 0002e2c0, 0002e32a, 0002e330 | 清單捲動區左上角（第 115 列第 10 欄），下捲時清除區的起點 |
 | local:fd2_animate_chapter_intro_dialog_wings:corner_iter | 0x4 | 1 | 4 | 0002d741, 0002d744, 0002d67a-0002d686 | 翅膀數，等於位移表的項數；沿用 object2_00052539 對同一張表項數的決定，保留字面 |
 | local:fd2_animate_chapter_intro_dialog_wings:iVar2 | 0x14 | 1 | CHAPTER_INTRO_WING_BAND_HEIGHT | 0002d6d7, 0002d6da | 色帶的列數；有號比較，src/ 寫 (int)CHAPTER_INTRO_WING_BAND_HEIGHT |
@@ -263,10 +263,10 @@ followups.tsv 沒有任何一則。已 commit 紀錄的「## 交出的事項」�
 | local:fd2_animate_money_decrement:digit_iter | 0xa7a90 | 1 | PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 16, 98) | 0002d5fc-0002d605 | 金錢第 0 位數字在畫面上的左上角（第 98 列第 16 欄） |
 | local:fd2_animate_money_decrement:iVar1 | 0x9 | 1 | MONEY_DIGIT_HEIGHT | 0002d5cf, 0002d5d2, 0002d5e7-0002d5f5 | 畫格數：每格捲一列，捲過一個數字圖的高度；有號比較，src/ 寫 (int)MONEY_DIGIT_HEIGHT |
 | local:fd2_animate_money_decrement:iter | 0x8 | 1 | GOLD_DISPLAY_DIGITS | 0002d548, 0002d54b | 金錢顯示的位數；有號比較，src/ 寫 (int)GOLD_DISPLAY_DIGITS |
-| local:fd2_animate_money_increment:digit_iter | 0x8 | 1 | GOLD_DISPLAY_DIGITS | 0002d4b1, 0002d4b4 | 金錢顯示的位數；有號比較，src/ 寫 (int)GOLD_DISPLAY_DIGITS |
+| local:fd2_animate_money_increment:digit_iter | 0x8 | 1 | GOLD_DISPLAY_DIGITS | 0002d4b1, 0002d4b4 | 金錢顯示的位數；有號比較，與有號數比較不加轉型 |
 | local:fd2_animate_money_increment:digit_iter | 0xa7a90 | 1 | PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 16, 98) | 0002d4d3-0002d4dc | 金錢第 0 位數字在畫面上的左上角（第 98 列第 16 欄） |
-| local:fd2_animate_money_increment:iVar1 | 0x9 | 1 | MONEY_DIGIT_HEIGHT | 0002d4a7, 0002d4aa, 0002d4bf-0002d4cb | 畫格數：每格捲一列，捲過一個數字圖的高度；有號比較，src/ 寫 (int)MONEY_DIGIT_HEIGHT |
-| local:fd2_animate_money_increment:iter | 0x8 | 1 | GOLD_DISPLAY_DIGITS | 0002d431, 0002d434 | 金錢顯示的位數；有號比較，src/ 寫 (int)GOLD_DISPLAY_DIGITS |
+| local:fd2_animate_money_increment:iVar1 | 0x9 | 1 | MONEY_DIGIT_HEIGHT | 0002d4a7, 0002d4aa, 0002d4bf-0002d4cb | 畫格數：每格捲一列，捲過一個數字圖的高度；有號比較，與有號數比較不加轉型 |
+| local:fd2_animate_money_increment:iter | 0x8 | 1 | GOLD_DISPLAY_DIGITS | 0002d431, 0002d434 | 金錢顯示的位數；有號比較，與有號數比較不加轉型 |
 | local:fd2_animate_palette_flash_pulse_white:brightness_add | 0x3e | 1 | VGA_DAC_COMPONENT_MAX - 1 | 00035e96, 00035e83-00035e87, 00035eb7-00035eba | 減亮起點：加亮最後一步已寫過分量上限，從前一階開始 |
 | local:fd2_animate_palette_flash_pulse_white:brightness_iter | 0x40 | 1 | VGA_DAC_LEVEL_COUNT | 00035e84, 00035e87, 00035e69-00035e71 | 加亮的上界：分量級數；有號比較，src/ 的亮度變數是 int，常數不必轉型 |
 | local:fd2_animate_screen_shake:uVar1 | 0x1 | 1 | 1 | 00024ba2, 00024ba4, 00024ba7 | 取畫格計數的奇偶，保留字面 i & 1 |
@@ -313,12 +313,13 @@ followups.tsv 沒有任何一則。已 commit 紀錄的「## 交出的事項」�
 | I:0002ca87:1 | FOOTSTEP_CADENCE_CLASS_1 | 節奏類別 1（週期 FOOTSTEP_SFX_PERIOD_CLASS_1） |
 | I:0002caa4:1 | FOOTSTEP_SFX_PERIOD_OTHER | 其他節奏類別的腳步聲週期 |
 | I:0002d42b:1 | '0' | 字元 '0'：把 sprintf 轉出的 ASCII 數字換成數值 |
-| I:0002d431:1 | GOLD_DISPLAY_DIGITS | 金錢顯示的位數；有號比較，src/ 寫 (int)GOLD_DISPLAY_DIGITS |
+| I:0002d431:1 | GOLD_DISPLAY_DIGITS | 金錢顯示的位數；有號比較，與有號數比較不加轉型 |
 | I:0002d45c:1 | '0' | 字元 '0'：把 sprintf 轉出的 ASCII 數字換成數值 |
-| I:0002d461:1 | GOLD_DISPLAY_DIGITS | 金錢顯示的位數；有號比較，src/ 寫 (int)GOLD_DISPLAY_DIGITS |
-| I:0002d475:1 | GOLD_DISPLAY_DIGITS | 金錢顯示的位數；有號比較，src/ 寫 (int)GOLD_DISPLAY_DIGITS |
-| I:0002d4a7:1 | MONEY_DIGIT_HEIGHT | 畫格數：每格捲一列，捲過一個數字圖的高度；有號比較，src/ 寫 (int)MONEY_DIGIT_HEIGHT |
-| I:0002d4b1:1 | GOLD_DISPLAY_DIGITS | 金錢顯示的位數；有號比較，src/ 寫 (int)GOLD_DISPLAY_DIGITS |
+| I:0002d461:1 | GOLD_DISPLAY_DIGITS | 金錢顯示的位數；有號比較，與有號數比較不加轉型 |
+| I:0002d475:1 | GOLD_DISPLAY_DIGITS | 金錢顯示的位數；有號比較，與有號數比較不加轉型 |
+| I:0002d4a7:1 | MONEY_DIGIT_HEIGHT | 畫格數：每格捲一列，捲過一個數字圖的高度；有號比較，與有號數比較不加轉型 |
+| I:0002d4b1:1 | GOLD_DISPLAY_DIGITS | 金錢顯示的位數；有號比較，與有號數比較不加轉型 |
+| I:0002d4d3:2 | MONEY_DIGIT_WIDTH | 不在候選中（stride_part）：相鄰兩位數字的間距，等於數字圖的寬度 |
 | I:0002d4d6:1 | PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 16, 98) | 金錢第 0 位數字在畫面上的左上角（第 98 列第 16 欄） |
 | I:0002d4ed:1 | MONEY_DIGIT_HEIGHT + 1 | 捲動完成值：畫過 MONEY_DIGIT_HEIGHT 格之後的下一個值 |
 | I:0002d542:1 | '0' | 字元 '0'：把 sprintf 轉出的 ASCII 數字換成數值 |

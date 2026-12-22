@@ -17,12 +17,13 @@
 | `close_settings_dialog_with_slide.md` | 補拍快照 `snap/battle_field_menu.md`，以選單自己的兩個陣列呼叫一次 `fd2_close_settings_dialog_with_slide` | `fd2_close_settings_dialog_with_slide`、`fd2_restore_dialog_area_from_buffer` |
 | `animate_dialog_page_advance_collapse.md` | 補拍快照 `snap/battle_march_prompt.md`，呼叫一次 `fd2_animate_dialog_page_advance_collapse` | `fd2_animate_dialog_page_advance_collapse` |
 | `dialog_yes_no_prompt_loop.md` | 補拍快照 `snap/battle_march_prompt.md`，呼叫一次 `fd2_dialog_yes_no_prompt_loop`；鍵盤以 `stub` 的效果代替（有鍵、掃描碼 Enter），初始化的戰場重畫、畫框的 `fd2_blit_sprite_with_stride_setup` 與 `fd2_advance_rng_state` 設為 `stub` | `fd2_dialog_yes_no_prompt_loop` |
+| `animate_money_increment.md` | 補拍快照 `snap/town_shop_menu.md`，直接呼叫五次，每次先寫入加總前的金額（增量 0、兩個位數步數不同、9 繞回 0、跨多個位數的進位、一個位數推進 9 次） | `fd2_animate_money_increment` |
 | `animate_chapter_intro_dialog_wings.md` | 補拍快照 `snap/town_shop_menu.md`，呼叫一次 `fd2_animate_chapter_intro_dialog_wings(1)` | `fd2_animate_chapter_intro_dialog_wings` |
 | `cycle_sprite_anim_with_bg_frames.md` | CH02 待命快照，以 FIGANI.DAT 的七張待機姿勢表直接呼叫 `fd2_cycle_sprite_anim_with_bg_frames` 十次（三組真實轉職的 16 與 24 畫格、單一姿勢的表、畫格數 0、−1、1）；三個繪圖函式設為 `stub` | `fd2_cycle_sprite_anim_with_bg_frames` |
 | `blit_animated_tile_at_pos.md` | 30 章兩種計時快照各呼叫一次 `fd2_redraw_terrain_tiles_under_chars()`，再以視窗外的五個座標與視窗內的 13 × 8 格直接呼叫；兩個繪圖函式設為 `stub` | `fd2_blit_animated_tile_at_pos` |
 | `blit_scaled_chapter_pose.md` | CH02 待命計時快照，以測試緩衝區為來源直接呼叫七次（縮放動畫實際傳的六組中心與步長，以及縮小一半） | `fd2_blit_scaled_chapter_pose` |
 | `blit_24x24_at_window_relative_pos.md` | 30 章待命計時快照，游標模式設成半徑 3 的範圍後呼叫一次 `fd2_paint_cursor_overlay_pattern()`，再以視窗的兩個角、四條邊界外與負座標直接呼叫八次；繪圖函式設為 `stub` | `fd2_blit_24x24_at_window_relative_pos` |
-| `blit_money_digit_sprite.md` | 補拍快照 `snap/town_shop_menu.md`，以測試緩衝區為目的直接呼叫五次（數字條的第一列、捲動中的一列、中段、最後一格，以及列距 1） | `fd2_blit_money_digit_sprite` |
+| `blit_money_digit_sprite.md` | 補拍快照 `snap/town_shop_menu.md`，以測試緩衝區為目的直接呼叫六次（數字條的第一列、捲動中的一列、中段、兩個呼叫者各自的最大值，以及列距 1） | `fd2_blit_money_digit_sprite` |
 | `blit_rectangle.md` | CH01 待命計時快照，以測試緩衝區直接呼叫 16 次（呼叫者實際傳的四種形狀、列數 0 與 -1、每列 0～7 bytes、來源與目的重疊的三種先後） | `fd2_blit_rectangle` |
 | `paint_status_panel_layer_right.md` | CH01 待命計時快照，以測試緩衝區直接呼叫八次（滑動動畫實際傳的六種列位移，以及剛好沒有列可畫的兩種） | `fd2_paint_status_panel_layer_right` |
 | `render_status_screen_slide_frame.md` | CH01 待命計時快照，以三塊測試緩衝區直接呼叫 12 次（狀態畫面滑入滑出的全部畫格索引 0～0xB），三個面板函式照常執行 | `fd2_render_status_screen_slide_frame` |
