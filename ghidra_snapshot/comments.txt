@@ -3276,33 +3276,32 @@ fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger reaches this
 function by a tail jump (0x35D03) instead of a call.
 
 === 0001974c [PLATE]
-fd2_slide_panel_down_step(y_offset, dst_workspace, src_buffer) — chapter-portrait dialog panel slide animation, single full frame.
+fd2_slide_panel_down_step @ 0x1974C (9 callers)
 
-Algorithm:
-  memmove(dst_workspace, data_fd2_ui_slide_bg_snapshot_buf, 64000)  // 從 snapshot 還原底圖
-  height = min(0x56, 200 - y_offset)                                // clip 到螢幕底邊
-  for row in 0..height:
-    memmove(dst_workspace + (y_offset+row)*320 + 5,
-            src_buffer + 0x8C05 + row*320,
-            310)                                                    // 拷貝 310B 寬列
-  memmove(0xA0000, dst_workspace, 64000)                            // 整 frame blit 到 VGA
+Draw one frame of the slide of the bottom dialog band, with the top
+row of the band at screen row y_offset.
 
-src_buffer + 0x8C05 = composed dialog buffer 內部對話框 y=0x70, x=5 起始 (0x70*0x140+5).
+  1. Copy the background snapshot
+     (data_fd2_ui_slide_bg_snapshot_buf_ptr) over dst_workspace, one
+     whole screen.
+  2. Copy the band, DIALOG_BAND_HEIGHT rows of WIDE_PANEL_WIDTH
+     bytes, from its resting place in src_buffer (row 0x70, column
+     WIDE_PANEL_MARGIN) to row y_offset, same column, of
+     dst_workspace. Rows below the bottom of the screen are left out;
+     with y_offset at SCREEN_HEIGHT or more no row is copied. A
+     negative y_offset is not checked for.
+  3. Copy dst_workspace to VGA memory, one whole screen.
 
-Direction-agnostic: 由呼叫者逐 frame 改變 y_offset 來推動滑動 (本 function 只畫單格).
-  slide-in : fd2_load_chapter_portrait 讓 y_offset 遞減趨向定位 0x70 (frame 5->0, y=frame*0xD+0x70).
-  slide-out: close/outro 呼叫者讓 y_offset 遞增把對話框往下滑出 (frame 1->5).
-與 sibling fd2_slide_panel_up_partial_step (@0x1839B) 的差別: 後者只拷貝面板列 (caller 自己還原 + flush),
-本 function 自帶 background restore + VGA flush, 故為 full-frame step.
+The direction of the slide is up to the caller, which counts its
+frames down to slide the band in and up to slide it out:
+y_offset = DIALOG_FRAME_BOTTOM_ROW + frame * DIALOG_SLIDE_ROWS_PER_FRAME.
+Nothing waits between two frames, neither here nor in the callers'
+loops, so the run time of this function sets the speed of the slide.
 
-Body 結尾為 tail-call `JMP 0x00016f04` (Watcom shared epilogue / wait-vsync thunk,
-非 mid-body fall-through, EAX 不重要). __CHK(0x1c) 為 compiler stack-probe prologue, 非 source.
-
-System=text_dialog (slide animation primitive).
-9 callers: fd2_load_chapter_portrait, fd2_close_status_screen_with_slide_out,
-fd2_close_intro_dialog_with_slide_out, fd2_open_shop_dialog_panel,
-fd2_party_roster_single_select_loop / class_select_loop, fd2_save_slot_selector_ui,
-fd2_promote_member(s)_select_loop, fd2_revive_member_select_loop.
+Args:
+  y_offset      - screen row of the top of the band
+  dst_workspace - 320x200 work buffer the frame is put together in
+  src_buffer    - 320x200 image that holds the finished band
 
 === 000197e5 [PLATE]
 fd2_animate_dialog_page_advance_collapse() -- dialog "page-advance / fold-in" transition animation.

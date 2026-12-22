@@ -934,9 +934,9 @@
     var EBX:4 | /uint | frame_iter
     var ECX:4 | /uint | tmp_ecx
     var EDX:4 | /uint | tmp_edx
-0001974c | 0x99 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_slide_panel_down_step(uint param_1, uint param_2, uint param_3)
-    var EBX:4 | /uint | row
-    var ESI:4 | /uint | row_count
+0001974c | 0x99 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_slide_panel_down_step(uint y_offset, uint dst_workspace, uint src_buffer)
+    var EBX:4 | /int | row
+    var ESI:4 | /int | row_count
 000197e5 | 0x16e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_dialog_page_advance_collapse(void)
     var DF:1 | /byte | loop_dir_flag
     var EAX:4 | /uint | frame_ctx
