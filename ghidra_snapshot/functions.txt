@@ -803,10 +803,10 @@
     var EBX:4 | /int | row
     var EDI:4 | /int | row_bytes
     var ESI:4 | /int | src_x_skip
-00018312 | 0x89 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_paint_status_panel_layer_right(uint param_1, uint param_2, uint param_3)
-    var EBP:4 | /uint | row_count
-    var EBX:4 | /uint | row
-    var EDI:4 | /uint | src_x_skip
+00018312 | 0x89 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_paint_status_panel_layer_right(uint y_offset, uint dst_workspace, uint src_buffer)
+    var EBP:4 | /int | row_count
+    var EBX:4 | /int | row
+    var EDI:4 | /int | src_y_skip
 0001839b | 0x6e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_slide_panel_up_partial_step(uint y_offset, uint dst_workspace, uint src_buffer)
     var EBX:4 | /uint | row
     var ESI:4 | /uint | row_count

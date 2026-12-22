@@ -2865,27 +2865,24 @@ length would be 0 or wrap around; the smallest value passed is -0x4B
 (fd2_render_status_screen_slide_frame, frame 11).
 
 === 00018312 [PLATE]
-fd2_paint_status_panel_layer_right(y_offset, dst_workspace, src_buffer) — copy the RIGHT status panel (0x56 rows × 0xDF bytes) from src_buffer to dst_workspace, with VERTICAL-shift clipping.
+fd2_paint_status_panel_layer_right @ 0x18312
 
-NOTE: Unlike fd2_paint_status_panel_layer_left (which does horizontal-shift), this function shifts the panel VERTICALLY by y_offset rows.
+Copy the upper right panel of the character status screen
+(STATUS_PANEL_HEIGHT rows of STATUS_PANEL_RIGHT_WIDTH bytes) from the
+composed screen in src_buffer into dst_workspace, clipped at the top
+edge of the screen. Both are SCREEN_PITCH surfaces.
 
-Body:
-  __CHK(0x20);
-  row_count  = 0x56;                          // 86 rows
-  src_y_skip = 0;
-  if (y_offset < 0):                          // shift up: clip top rows
-    row_count  = y_offset + 0x56;
-    src_y_skip = -y_offset;
-    y_offset   = 0;
+y_offset is the signed destination row of the panel's top row. The
+panel rests at row 7, column 0x5C, which is also where it lies in
+src_buffer. A negative y_offset puts the panel partly above the
+screen: its first -y_offset rows are skipped and the remaining
+y_offset + STATUS_PANEL_HEIGHT rows are drawn from row 0. Nothing is
+drawn when no row remains. There is no clipping at the bottom edge.
 
-  for row = 0..row_count - 1:
-    memmove(dst_workspace + 0x5C + (y_offset + row) * 0x140,
-            src_buffer    + 0x91C + (src_y_skip + row) * 0x140,
-            0xDF);                            // 223 bytes per row (wide right panel)
-
-Dst offset 0x5C (= row 0, col 0x5C); src offset 0x91C (= row 7 × 0x140 + 0x5C). The src is 7 rows below the start of the source buffer — that's where the right panel lives in the layout.
-
-Paired with fd2_paint_status_panel_layer_left to compose the 2-panel status screen, with one sliding horizontally + one vertically.
+Called by fd2_render_status_screen_slide_frame, where y_offset follows
+the frame of the slide, and three times by fd2_open_char_status_screen
+with the panel at rest. fd2_paint_status_panel_layer_left is the
+counterpart for the left panel, which slides horizontally.
 
 === 0001839b [PLATE]
 fd2_slide_panel_up_partial_step(y_offset, dst_workspace, src_buffer) — copy up to 102 panel rows from src_buffer to dst_workspace starting at vertical y_offset, with bottom-edge clipping (no overflow past screen row 200).
