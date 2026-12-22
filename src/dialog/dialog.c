@@ -641,47 +641,65 @@ void fd2_backup_dialog_area_to_buffer(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_scroll_portrait_dialog_text_up_one_line @ 0x16E24 (2 callers)
+ * fd2_scroll_portrait_dialog_text_up_one_line @ 0x16E24
  *
- * Scroll the dialog text area upward by 19 pixel rows (5*3 + 4) when
- * an active portrait is on screen
- * (data_fd2_dialog_active_portrait_blit_offset in {0x728, 0x9017}).
- * No portrait -> no scroll.
+ * Scroll the text area of the open portrait dialog up by one text line
+ * (DIALOG_LINE_HEIGHT = 19 pixel rows), directly on the VGA screen. The
+ * callers use it when the text is already on the bottom line
+ * (PORTRAIT_DIALOG_TEXT_LAST_LINE).
  *
- * fb_offset selects the left (0xA0B4F) or right (0xA951F) portrait
- * text area. Five outer passes each shift up by 3 rows (memmove 0xD0
- * bytes per row, 0x48 rows, src 3 rows below dst at stride 0x140) and
- * fill the bottom row with text-bg pixel 0x4A; a final pass shifts up
- * by 4 rows and clears the bottom row again.
+ * data_fd2_dialog_active_portrait_blit_offset selects the text area: its
+ * first text pixel is (15, 9) in the top box and (95, 119) in the bottom
+ * box. With any other value (0 when no box is open, or the portrait
+ * position of another screen) nothing is drawn.
+ *
+ * The 19 rows are moved in six passes: five of 3 rows, then one of 4.
+ * Each pass moves PORTRAIT_DIALOG_TEXT_SCROLL_ROWS rows of
+ * PORTRAIT_DIALOG_TEXT_WIDTH bytes and then fills the row below them with
+ * DIALOG_TEXT_BG_COLOR. There is no wait between the passes, so the speed
+ * of the scroll depends only on how fast the code runs.
+ *
+ * Two details of the original:
+ *   - The moved rows start one pixel to the left of the text area
+ *     (0x16E7D, 0x16E8B, 0x16ED3, 0x16EE1), the filled row does not
+ *     (0x16EA2, 0x16EF8).
+ *   - Only that one row is filled. The rows below it are read by the moves
+ *     (up to 3 rows further down in the last pass) but never written.
+ *
+ * Args: none. Returns: nothing.
  * ---------------------------------------------------------------- */
 void fd2_scroll_portrait_dialog_text_up_one_line(void)
 {
-    uint32 row_iter;
-    int32  iVar1;
-    uint32 fb_offset;
-    uint32 outer_iter;
+    uint32 text_origin;     /* screen address of the first text pixel */
+    int    pass;
+    int    row;
 
-    if ((data_fd2_dialog_active_portrait_blit_offset == DIALOG_PORTRAIT_POS_TOP) ||
-        (data_fd2_dialog_active_portrait_blit_offset == DIALOG_PORTRAIT_POS_BOTTOM)) {
+    if (data_fd2_dialog_active_portrait_blit_offset == DIALOG_PORTRAIT_POS_TOP ||
+        data_fd2_dialog_active_portrait_blit_offset == DIALOG_PORTRAIT_POS_BOTTOM) {
         if (data_fd2_dialog_active_portrait_blit_offset == DIALOG_PORTRAIT_POS_TOP) {
-            fb_offset = PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 15, 9);
+            text_origin = PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 15, 9);
+        } else {
+            text_origin = PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119);
         }
-        else {
-            fb_offset = PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119);
-        }
-        for (outer_iter = 0; (int32)outer_iter < 5; outer_iter = outer_iter + 1) {
-            for (row_iter = 0; (int32)row_iter < (int32)PORTRAIT_DIALOG_TEXT_SCROLL_ROWS; row_iter = row_iter + 1) {
-                memmove((void *)(row_iter * 0x140 + fb_offset - 1),
-                        (void *)((row_iter + 3) * 0x140 + fb_offset - 1), PORTRAIT_DIALOG_TEXT_WIDTH);
+
+        /* five passes of 3 rows */
+        for (pass = 0; pass < 5; pass++) {
+            for (row = 0; row < PORTRAIT_DIALOG_TEXT_SCROLL_ROWS; row++) {
+                memmove((void *)(row * SCREEN_PITCH + text_origin - 1),
+                        (void *)((row + 3) * SCREEN_PITCH + text_origin - 1),
+                        PORTRAIT_DIALOG_TEXT_WIDTH);
             }
-            memset((void *)(fb_offset + PORTRAIT_DIALOG_TEXT_SCROLL_ROWS * SCREEN_PITCH),
+            memset((void *)(text_origin + PORTRAIT_DIALOG_TEXT_SCROLL_ROWS * SCREEN_PITCH),
                    DIALOG_TEXT_BG_COLOR, PORTRAIT_DIALOG_TEXT_WIDTH);
         }
-        for (iVar1 = 0; iVar1 < (int32)PORTRAIT_DIALOG_TEXT_SCROLL_ROWS; iVar1 = iVar1 + 1) {
-            memmove((void *)((uint32)iVar1 * 0x140 + fb_offset - 1),
-                    (void *)((uint32)(iVar1 + 4) * 0x140 + fb_offset - 1), PORTRAIT_DIALOG_TEXT_WIDTH);
+
+        /* the remaining 4 of the 19 rows */
+        for (row = 0; row < PORTRAIT_DIALOG_TEXT_SCROLL_ROWS; row++) {
+            memmove((void *)(row * SCREEN_PITCH + text_origin - 1),
+                    (void *)((row + 4) * SCREEN_PITCH + text_origin - 1),
+                    PORTRAIT_DIALOG_TEXT_WIDTH);
         }
-        memset((void *)(fb_offset + PORTRAIT_DIALOG_TEXT_SCROLL_ROWS * SCREEN_PITCH),
+        memset((void *)(text_origin + PORTRAIT_DIALOG_TEXT_SCROLL_ROWS * SCREEN_PITCH),
                DIALOG_TEXT_BG_COLOR, PORTRAIT_DIALOG_TEXT_WIDTH);
     }
 }
