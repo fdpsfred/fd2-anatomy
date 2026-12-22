@@ -16,7 +16,7 @@
 **2. 沿用 `CHAR_IDX_NONE`（battle.h `enum char_idx_sentinel`）。** 0x1AE0A `CALL 0x12C0D`（`fd2_find_char_at_cursor_pos`）之後 0x1AE0F `CMP EAX,-0x1`／0x1AE12 `JZ 0x1317D` 直接返回，不畫角色精靈與 HP。`fd2_find_char_at_cursor_pos` 找不到活著的角色時回傳的就是 `CHAR_IDX_NONE`（src/battle/btl_turn.c 第 126 行），battle.h 的註解也寫明這個函式回傳它。這是編排者轉交的 rest_battle_btl_ai 交出事項，結論見「## 後續事項」1。
 
 **3. 狀態畫面左右面板的列數：沿用 `STATUS_PANEL_HEIGHT`（gfx.h `enum status_panel_geometry`）。**
-- `fd2_paint_status_panel_layer_left`（0x182AD）：EBX 是列號，0x18307 `INC EBX`、0x18308 `CMP EBX,0x56`、0x1830B `JL 0x182D6`，每列呼叫一次 memmove（0x182FF），所以 0x56 是列數，不是同值的寬度 `STATUS_PANEL_LEFT_WIDTH`（寬度是 memmove 的長度參數）。比較是有號的，寫成 `(int)STATUS_PANEL_HEIGHT`。
+- `fd2_paint_status_panel_layer_left`（0x182AD）：EBX 是列號，0x18307 `INC EBX`、0x18308 `CMP EBX,0x56`、0x1830B `JL 0x182D6`，每列呼叫一次 memmove（0x182FF），所以 0x56 是列數，不是同值的寬度 `STATUS_PANEL_LEFT_WIDTH`（寬度是 memmove 的長度參數）。比較是有號的，src/ 的列計數是 `int`，寫成 `row < STATUS_PANEL_HEIGHT`，不必轉型。
 - `fd2_paint_status_panel_layer_right`（0x18312）：0x18320 `MOV EBP,0x56` 是列數初值，0x18392 `CMP EBX,EBP`／`JL` 是迴圈上限，與 params_gfx_rndstat 已套用的 0x18332 `ADD EBP,0x56`（`STATUS_PANEL_HEIGHT`）是同一個值。
 - 兩筆都依 param_memmove 與 params_gfx_rndstat 交給本單位的事項（見「## 後續事項」2、3）。
 
@@ -41,7 +41,7 @@
 ## 型別、長度、邊界與依據
 
 - 新增的兩個 enum 都只有常數，沒有任何儲存、參數或回傳註明成它們，所以 `ghidra_apply.py` 以 Watcom 給 enum 的最小大小建立（都放得進 1 byte），不改任何既有型別。沿用的四個常數都已在 Ghidra。
-- 有號的比較：原版的比較都是有號跳躍（0x1AD31 `JLE`、0x1AD3A `JGE`、0x1AD4F `JLE`、0x1AD58 `JLE`、0x1830B `JL`、0x17DDE `JG`、0x186E4 `JGE`），`enum terrain_hud_cursor_zone`、`enum status_panel_geometry`、`enum decimal_number_geometry` 的常數在 src/ 寫成 `(int)常數`，`enum stat_bar_geometry`（0x17DDE，`int32 column`）與 `enum runtime_char_const`（0x186E4，`int slot`）的常數不轉型；`(int)` 加不加都不影響指令（src_conventions.md「enum 常數在三種用法要寫成 `(int)常數`」）。`data_fd2_battle_cursor_screen_x`／`_y` 是 `int32`。
+- 有號的比較：原版的比較都是有號跳躍（0x1AD31 `JLE`、0x1AD3A `JGE`、0x1AD4F `JLE`、0x1AD58 `JLE`、0x1830B `JL`、0x17DDE `JG`、0x186E4 `JGE`），`enum terrain_hud_cursor_zone`、`enum decimal_number_geometry` 的常數在 src/ 寫成 `(int)常數`，`enum status_panel_geometry`（0x1830B，`int row`）、`enum stat_bar_geometry`（0x17DDE，`int32 column`）與 `enum runtime_char_const`（0x186E4，`int slot`）的常數不轉型；`(int)` 加不加都不影響指令（src_conventions.md「enum 常數在三種用法要寫成 `(int)常數`」）。`data_fd2_battle_cursor_screen_x`／`_y` 是 `int32`。
 - `row_count = STATUS_PANEL_HEIGHT;` 是 `uint32` 的指定（0x18320 `MOV EBP,0x56`），不需轉型。
 - `char_idx == CHAR_IDX_NONE`：`enum char_idx_sentinel` 有負值成員；`char_idx` 是 `int`，仍是 `CMP EAX,-0x1`。
 - `(uint8)digits[i] + digit_set - '0'`：`digit_set` 是 `uint32`，加上它之後是無號運算，`'0'`（int 0x30）轉成無號相減，與字面 0x30 相同（0x18862 `ADD`、0x18866 `SUB EAX,0x30`）。
@@ -130,7 +130,7 @@ enum decimal_number_geometry {
 | --- | --- | --- | --- | --- | --- |
 | m:g:data_fd2_battle_cursor_screen_y | 0x5 | 2 | TERRAIN_HUD_CLEAR_ROW_LAST | 0001ad2a, 0001ad31, 0001ad48, 0001ad4f, 0001ad64 | 地形資訊面板上方最後一個不被蓋住的格列；面板頂端在視窗第 0x9D 像素列（格列 6） |
 | expr:INT_ADD | 0x30 | 1 | '0' | 0001885e, 00018862, 00018866 | 數字字元減去字元 '0'，與同函式 0x18840 的 '0' + digit_count 一致 |
-| local:fd2_paint_status_panel_layer_left:row | 0x56 | 1 | STATUS_PANEL_HEIGHT | 000182ff, 00018307, 00018308, 0001830b | 左上面板的列數（每列一次 memmove），有號比較寫成 (int)STATUS_PANEL_HEIGHT |
+| local:fd2_paint_status_panel_layer_left:row | 0x56 | 1 | STATUS_PANEL_HEIGHT | 000182ff, 00018307, 00018308, 0001830b | 左上面板的列數（每列一次 memmove），與 int 的列計數做有號比較 |
 | local:fd2_paint_status_panel_layer_right:row | 0x56 | 1 | STATUS_PANEL_HEIGHT | 00018320, 00018332, 00018392 | 右上面板的列數初值 |
 | local:fd2_render_decimal_number_to_buffer:iVar1 | 0x6 | 1 | DECIMAL_DIGIT_ADVANCE | 00018871, 00018874, 00018878, 00018879 | 數字圖示的字距 6 像素，寫成 (int)DECIMAL_DIGIT_ADVANCE |
 | local:fd2_render_horizontal_bar_segments:empty_iter | 0x65 | 1 | STAT_BAR_FULL_SEGMENTS - 1 | 00017dd7, 00017ddb, 00017dde, 00017df4 | 空條最後一個空段的欄，有號比較寫成 (int)(STAT_BAR_FULL_SEGMENTS - 1) |
@@ -159,7 +159,7 @@ enum decimal_number_geometry {
 | I:00017ddb:1 | STAT_BAR_FULL_SEGMENTS - 1 | 空條最後一個空段的欄，有號比較寫成 (int)(STAT_BAR_FULL_SEGMENTS - 1) |
 | I:00017f7f:1 | PIXEL_ADDR(0, SCREEN_PITCH, 0x5c, 7) | 面板緩衝區中右上面板的左上角：第 7 列第 0x5C 欄，與 0x1835A 同一寫法 |
 | D:00018288:1 | - | → consts_ui_sprite_index：異常狀態圖示的起始精靈 0x37 是 UI 精靈表 [0x53A81] 的索引 |
-| I:00018308:1 | STATUS_PANEL_HEIGHT | 左上面板的列數（每列一次 memmove），有號比較寫成 (int)STATUS_PANEL_HEIGHT |
+| I:00018308:1 | STATUS_PANEL_HEIGHT | 左上面板的列數（每列一次 memmove），與 int 的列計數做有號比較 |
 | I:00018320:1 | STATUS_PANEL_HEIGHT | 右上面板的列數初值 |
 | I:0001850c:1 | - | → consts_ui_sprite_index：已裝備背景圖示 0x3B～0x3D 改用 0x3E～0x40 的精靈索引差，UI 精靈表 [0x53A81] 的版面 |
 | I:000186e1:1 | INVENTORY_SLOT_COUNT | runtime_char.inventory 的格數，有號比較寫成 (int)INVENTORY_SLOT_COUNT |

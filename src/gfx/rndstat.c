@@ -259,46 +259,41 @@ void fd2_render_full_char_stat_panel(uint32 char_idx, uint32 overlay_buffer)
 }
 
 /* ----------------------------------------------------------------
- * fd2_paint_status_panel_layer_left @ 0x182ad (2 callers)
+ * fd2_paint_status_panel_layer_left @ 0x182ad
  *
- * Copy the LEFT status panel (86 rows x 86 bytes) from src_buffer into
- * dst_workspace, applying horizontal-shift clipping so the panel can be
- * drawn part-way off the left screen edge during the slide animation.
+ * Copy the upper left panel of the character status screen from src_buffer
+ * into dst_workspace with its left edge at column x_offset, cutting off the
+ * part left of column 0. Both buffers are SCREEN_PITCH surfaces.
  *
- * x_offset is the signed horizontal destination shift (in pixels).
- * When x_offset < 0 the panel is being pushed off the left edge: the
- * copy is narrowed (row_bytes shrinks by |x_offset|), the source is
- * advanced by |x_offset| (src_x_skip) so the visible part stays aligned,
- * and the destination x is clamped to 0.
+ * The panel is STATUS_PANEL_HEIGHT rows of STATUS_PANEL_LEFT_WIDTH bytes, at
+ * row 7, column 5 of src_buffer; it is also drawn from row 7. x_offset is
+ * signed: 5 is the resting position, and the slide animation passes smaller
+ * and then negative values. For x_offset < 0 the first -x_offset source
+ * columns are skipped, the rows get that much shorter and start at column 0.
  *
- * Per-row layout (stride 0x140 = 320 px/row):
- *   dst = dst_workspace + 0x8C0 (row 8 * 0x140 + 0xC0) + x_offset + row*0x140
- *   src = src_buffer    + 0x8C5 (+5 px vs dst x; sister _right uses its
- *                                own x) + src_x_skip + row*0x140
- *
- * Callers: fd2_open_char_status_screen, fd2_render_status_screen_slide_frame
- * (the latter redraws the left panel each frame at the frame's x_offset).
- *
- * Cdecl, 3 stack params; void return. The binary's __CHK(0x20) stack-probe
- * prologue is compiler-generated and omitted here.
+ * There is no guard for x_offset <= -STATUS_PANEL_LEFT_WIDTH, where the row
+ * length would be 0 or wrap around; the smallest value passed is -0x4B
+ * (fd2_render_status_screen_slide_frame, frame 11).
  * ---------------------------------------------------------------- */
 void fd2_paint_status_panel_layer_left(uint32 x_offset, uint32 dst_workspace,
                                        uint32 src_buffer)
 {
-    uint32 row;
-    uint32 src_x_skip;
-    uint32 row_bytes;
+    int row;
+    int src_x_skip;
+    int row_bytes;
 
     row_bytes = STATUS_PANEL_LEFT_WIDTH;
     src_x_skip = 0;
     if ((int32)x_offset < 0) {
-        row_bytes = x_offset + STATUS_PANEL_LEFT_WIDTH;
+        row_bytes += x_offset;
         src_x_skip = -x_offset;
         x_offset = 0;
     }
-    for (row = 0; (int32)row < (int)STATUS_PANEL_HEIGHT; row = row + 1) {
-        memmove((void *)(row * 0x140 + dst_workspace + 0x8c0 + x_offset),
-                (void *)(src_buffer + 0x8c5 + src_x_skip + row * 0x140),
+
+    /* the destination has to be computed as a byte pointer: 0x182F0-0x182FC */
+    for (row = 0; row < STATUS_PANEL_HEIGHT; row++) {
+        memmove(PIXEL_ADDR((uint8 *)dst_workspace, SCREEN_PITCH, 0, 7) + x_offset + row * SCREEN_PITCH,
+                PIXEL_ADDR((uint8 *)src_buffer, SCREEN_PITCH, 5, 7) + src_x_skip + row * SCREEN_PITCH,
                 row_bytes);
     }
 }

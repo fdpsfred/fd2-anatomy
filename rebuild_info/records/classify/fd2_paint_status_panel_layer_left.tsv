@@ -1,11 +1,11 @@
 key	class	target	basis	judge	note	range
 S:000182bb:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：左側面板在目的緩衝區中的有號水平位移（byte，即目的 x）	000182b7-000182ba,000182bb,000182c6-000182d0,000182fa	agent	四個 PUSH 後 ESP 為入口 −0x10，[ESP+0x14] 即入口 +4；讀進 EBP 後以 JGE 做有號判斷，< 0 時每列寬度 EDI 減去 |x|、來源跳過 ESI = −x、目的 x 歸 0；每列在 0x182FA 加到目的位址上。呼叫者傳入 5（fd2_open_char_status_screen）或隨畫格遞減的值（fd2_render_status_screen_slide_frame）	
-I:000182bf:1	named_const	`STATUS_PANEL_LEFT_WIDTH`	000182bf,000182ca,000182d6,000182ff	agent	畫面幾何：EDI 是每列複製的 byte 數，以第 3 個參數 n 傳給 memmove；x 為負時在 0x182CA 加上 x 縮短成可見寬度。與 0x18308 的列數 0x56 同值，兩者是否同一個名稱留給詞彙設計 【中性寫法】左側狀態面板的寬度 0x56（86 byte）；src/ 寫成字面值 0x56，沒有具名常數	
+I:000182bf:1	named_const	`STATUS_PANEL_LEFT_WIDTH`	000182bf,000182ca,000182d6,000182ff	agent	畫面幾何：EDI 是每列複製的 byte 數，以第 3 個參數 n 傳給 memmove；x 為負時在 0x182CA 加上 x 縮短成可見寬度。與 0x18308 的列數 0x56 同值而意義不同，分成兩個名稱	
 S:000182d7:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：來源畫面緩衝區（列距 0x140）的線性位址	000182d6,000182d7,000182db,000182e0,000182ed,000182ef,000182ff	agent	迴圈頂 PUSH EDI 後 ESP 為入口 −0x14，[ESP+0x20] 即入口 +0xC；加上 0x8C5、來源跳過量與列×0x140 後以第 2 個參數 src 傳給 memmove；呼叫者傳入 [0x53C63] 的已合成畫面緩衝區	
-I:000182db:1	plain_value	來源面板左上角在來源緩衝區中的位移 0x8C5（第 7 列、第 5 欄：7×0x140 + 5）	000182d7,000182db,000182e0,000182ef	agent	畫面座標折成線性位移：加到第 3 個參數上得到來源面板第 0 列的起點，再加來源跳過量 ESI 與列位移；src/ 寫成字面值 0x8c5	
+I:000182db:1	plain_value	來源面板左上角在來源緩衝區中的位移 0x8C5（第 7 列、第 5 欄：7×0x140 + 5）	000182d7,000182db,000182e0,000182ef	agent	畫面座標折成線性位移：加到第 3 個參數上得到來源面板第 0 列的起點，再加來源跳過量 ESI 與列位移；src/ 寫成 PIXEL_ADDR 的第 7 列、第 5 欄	
 D:000182e0:1	compiler_idiom	LEA ECX,[EAX+ESI*1] 的 SIB 倍率 1：來源起點＋來源跳過量	000182db,000182e0	agent	倍率 1 只是以 LEA 做兩暫存器相加的編碼，位移 0；ESI 是 x 為負時跳過的來源欄數（否則 0）	
 I:000182e5:1	stride_part	畫面列距 0x140 的乘法分解：SHL 2 把列號乘 4，再加列號得列號×5	000182e3,000182e5,000182e8	agent	EAX = EBX（列計數），左移 2 後加回 EBX 得 5×列號；與 0x182EA 的 SHL 6 合成 ×0x140	
 I:000182ea:1	stride_part	畫面列距 0x140 的乘法分解：SHL 6 把列號×5 乘 64 得列號×0x140	000182e8,000182ea,000182ed,000182fc	agent	5×64 = 0x140 = 320，是 320 寬畫面緩衝區的列距；結果同時加到來源（0x182ED）與目的（0x182FC）位址	
 S:000182f0:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目的畫面緩衝區（列距 0x140）的線性位址	000182ef,000182f0,000182f4,000182fa,000182fc,000182fe,000182ff	agent	PUSH ECX 後 ESP 為入口 −0x18，[ESP+0x20] 即入口 +8；加上 0x8C0、水平位移 EBP 與列×0x140 後以第 1 個參數 dst 傳給 memmove；呼叫者傳入 [0x53C5B] 的動畫工作緩衝區	
-I:000182f4:1	plain_value	目的面板第 0 欄在目的緩衝區中的位移 0x8C0（第 7 列、第 0 欄：7×0x140）	000182f0,000182f4,000182fa,000182fe	agent	畫面座標折成線性位移：加到第 2 個參數上得到目的第 7 列起點，再加水平位移 EBP 與列位移；src/ 寫成字面值 0x8c0	
-I:00018308:1	named_const	`STATUS_PANEL_HEIGHT`	000182d2,00018307,00018308,0001830b	agent	畫面幾何：列計數 EBX 從 0 起每列 INC，以 JL 做有號比較，固定複製 86 列，不受水平位移影響；與 0x182BF 的寬度 0x56 同值 【中性寫法】左側狀態面板的高度 0x56（86 列）；src/ 寫成字面值 0x56，沒有具名常數	
+I:000182f4:1	plain_value	目的面板第 0 欄在目的緩衝區中的位移 0x8C0（第 7 列、第 0 欄：7×0x140）	000182f0,000182f4,000182fa,000182fe	agent	畫面座標折成線性位移：加到第 2 個參數上得到目的第 7 列起點，再加水平位移 EBP 與列位移；src/ 寫成 PIXEL_ADDR 的第 7 列、第 0 欄	
+I:00018308:1	named_const	`STATUS_PANEL_HEIGHT`	000182d2,00018307,00018308,0001830b	agent	畫面幾何：列計數 EBX 從 0 起每列 INC，以 JL 做有號比較，固定複製 86 列，不受水平位移影響；與 0x182BF 的寬度 0x56 同值而意義不同	
