@@ -34,3 +34,5 @@ call fd2_blit_24x24_at_window_relative_pos *data_fd2_battle_view_window_origin_x
 stub fd2_tile_blit_24x24_passthrough
 track fd2_blit_24x24_at_window_relative_pos arg0:v arg1:v arg2:x mem:data_fd2_battle_view_window_origin_x+0:4 mem:data_fd2_battle_view_window_origin_y+0:4
 ```
+
+結果（30 章待命快照，每張 29 次呼叫）：兩邊各 870 次呼叫、864 種共同指紋，計數全部相等。
