@@ -20,7 +20,7 @@ Blocked by: 11, 13, 14, 16, 18, 19, 20
 依據：[spec](../spec.md)。
 
 ## Comments
-- 第 14 張交接：城鎮選單巨集（`tools/wgd/townmenu.py`）與陣亡衍生存檔（`tools/wgd/deadsave.py`）已完成，案例表的存檔欄現在也可以寫 `存檔#dead=欄位:隊員,…`（`tools/wgd/_index.md`「城鎮選單巨集案例」）。
+- 第 14 張交接：城鎮選單巨集（`tools/wgd/townmenu.py`）與陣亡衍生存檔（`tools/wgd/deadsave.py`）已完成，案例表的存檔欄現在也可以寫 `存檔#dead=欄位:隊員,…`（`tools/wgd/schedules.md`「城鎮選單巨集案例」）。
 - 第 16 張交接：逐次呼叫計數與計時快照的正式工具是 `tools/timing/`（快照狀態檢查、計數方法、REP 計數語意、畫格迴圈證據都在 `tools/timing/_index.md`），等價規則改寫時以它為準。
 - 第 17 張交接：組語逐條比對關卡已內建在建置中（`python tools/fd2_build/build_fd2.py`、`python tools/fd2_play/build_replay.py`），單獨執行是 `python tools/asm_align/asm_align.py --exe EXE --map MAP`；判斷者紀錄與格式見 `tests/asm_align/_index.md`。`rebuild_info/verification.md`「改動 src/ 後的驗證關卡」已加一段說明，改寫成三級時以 `tools/asm_align/_index.md` 為準。
 - 第 20 張交接：手寫組語 C 版的輸入輸出差分是 `tools/func_io/`（案例產生、記錄的欄位、比對規則與輸入檢查都在 `tools/func_io/_index.md`），改寫「手寫組語函數」一節與關卡表時以它為準。

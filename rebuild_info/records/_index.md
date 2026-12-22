@@ -318,7 +318,7 @@ src 欄的行範圍是這個單位合併當時的 src/：之後別的單位改�
 
 ## emulation/<函式>.md：函式級模擬差分的輸入清單
 
-計算類函式的判斷者寫：每個輸入（參數，以及會影響結果的全域）與要取遍的值、亂數種子數、堆積擁有者與指標欄位、起始快照，各附 asm 依據。檔案中第一個 ` ```emu ` 區塊是 `tools/emu/emu.py run` 讀的規格，寫法見 `tools/emu/_index.md`「規格」。兩邊不同而不影響行為的暫存全域寫成 `exceptions/` 的例外紀錄（`## 函式級模擬差分` 一節）。同一個資料夾的 `layer2_pending.tsv` 是合併佇列維護的「待補第 2 層」清單（`emulation/_index.md`）。
+計算類函式的判斷者寫：每個輸入（參數，以及會影響結果的全域）與要取遍的值、亂數種子數、堆積擁有者與指標欄位、起始快照，各附 asm 依據。檔案中第一個 ` ```emu ` 區塊是 `tools/emu/emu.py run` 讀的規格，寫法見 `tools/emu/spec.md`「規格」。兩邊不同而不影響行為的暫存全域寫成 `exceptions/` 的例外紀錄（`## 函式級模擬差分` 一節）。同一個資料夾的 `layer2_pending.tsv` 是合併佇列維護的「待補第 2 層」清單（`emulation/_index.md`）。
 
 ## register_state/functions.tsv：手寫組語函式之間經暫存器共用的狀態
 

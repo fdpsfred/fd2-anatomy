@@ -1,6 +1,6 @@
 # 戰場指令選單收起的逐次呼叫計數
 
-從補拍快照 `snap/battle_field_menu.md`（CH02 戰場，指令選單開著，遊戲在 `fd2_settings_menu_input_step` 等鍵）呼叫一次 `fd2_close_settings_dialog_with_slide(menu_options, menu_state)`（`src/ui_menu/menucfg.c`）：選單選定後 `fd2_field_command_menu_loop` 的下一步。兩個參數取自快照呼叫鏈上 `fd2_settings_menu_input_step` 那次呼叫的參數，也就是選單自己的兩個陣列（`frame:` 項，`tools/timing/_index.md`）。
+從補拍快照 `snap/battle_field_menu.md`（CH02 戰場，指令選單開著，遊戲在 `fd2_settings_menu_input_step` 等鍵）呼叫一次 `fd2_close_settings_dialog_with_slide(menu_options, menu_state)`（`src/ui_menu/menucfg.c`）：選單選定後 `fd2_field_command_menu_loop` 的下一步。兩個參數取自快照呼叫鏈上 `fd2_settings_menu_input_step` 那次呼叫的參數，也就是選單自己的兩個陣列（`frame:` 項，`tools/timing/spec.md`「參數運算式」）。
 
 收起動畫 4 格：每格以 `fd2_restore_dialog_area_from_buffer` 還原對話框區域、依兩個陣列選出四角的精靈畫上、重畫游標下的角色、整塊拷到畫面；之後再還原一次並清空鍵盤緩衝區。函式中沒有等待 BIOS tick 的呼叫，所以不需要 `marker`。
 

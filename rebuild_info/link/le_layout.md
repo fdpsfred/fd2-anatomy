@@ -231,7 +231,7 @@ Intel Code Builder 等不同 extender 下都能定位 PSP 與環境區塊（FD2 
 表的結尾跨過分頁邊界時，程式碼 object 就移動一個分頁，與程式碼本身的大小無關。例：表從
 0x1B6F08 排起、fixup 紀錄表結束在 0x1C3FFA 時程式碼 object 在 0x1C4000；同一份 src/ 加上區塊
 涵蓋率版的 `COVT`（表多 0x129 byte）後結束在 0x1C4123，程式碼 object 在 0x1C5000；資料 object
-兩者都在 0x199000。所以實體位址不是建置之間可以比對相等的量；`tools/wgd/_index.md`「載入的
+兩者都在 0x199000。所以實體位址不是建置之間可以比對相等的量；`tools/wgd/blockcov.md`「載入的
 位置」的檢查比的是這個機制。
 
 ### FD2.LE 位址 <-> 另一發行版 FD2.EXE 檔案 offset 對照（跨版本）

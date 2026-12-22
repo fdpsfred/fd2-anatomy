@@ -1,6 +1,6 @@
 # tests/func_io — 手寫組語 C 版輸入輸出差分的驗收規格
 
-`tools/func_io/` 的驗收輸入：以真實輸入比較手寫組語函式（[規劃票 20](../../.scratch/src-ghidra-refine/issues/20-handwritten-asm-alignment-prototype.md)第 5、7 節試做的函式與存檔加解密）的 C 版、組語版與原版的可觀察結果。C 版是 src/ 加 `-DFD2_PORTABLE_C` 的建置（`c` 邊）；組語版是 `tools/src_ghidra_refine/proto_asmalign_build.py asm` 從目前的 src/ 產生的試做組語版，src/ 已有組語版的函式另以正式建置（`rebuild` 邊）比對。規格寫法與結果見 `tools/func_io/_index.md`。
+`tools/func_io/` 的驗收輸入：以真實輸入比較手寫組語函式（[規劃票 20](../../.scratch/src-ghidra-refine/issues/20-handwritten-asm-alignment-prototype.md)第 5、7 節試做的函式與存檔加解密）的 C 版、組語版與原版的可觀察結果。C 版是 src/ 加 `-DFD2_PORTABLE_C` 的建置（`c` 邊）；組語版是 `tools/src_ghidra_refine/proto_asmalign_build.py asm` 從目前的 src/ 產生的試做組語版，src/ 已有組語版的函式另以正式建置（`rebuild` 邊）比對。規格寫法見 `tools/func_io/spec.md`，結果的讀法見 `tools/func_io/compare.md`。
 
 這裡也是改動 src/ 後手寫組語函式 C 版的關卡規格（`rebuild_info/verification.md`「改動 src/ 後的驗證關卡」第 5 項）。
 
@@ -52,7 +52,7 @@
 
 ## 規格的寫法
 
-改成兩份實作的每個處理單位在這裡有一份規格（一組函式一份，檔名與 `tests/timing/` 中同一個單位的規格相同），並在上表加一列。格式見 `tools/func_io/_index.md`「規格」。輸入與計數規格同一來源：遊戲的真實資料，每一條路徑都要涵蓋（`tests/timing/_index.md`「手寫組語函式的規格」）。
+改成兩份實作的每個處理單位在這裡有一份規格（一組函式一份，檔名與 `tests/timing/` 中同一個單位的規格相同），並在上表加一列。格式見 `tools/func_io/spec.md`「規格」。輸入與計數規格同一來源：遊戲的真實資料，每一條路徑都要涵蓋（`tests/timing/_index.md`「手寫組語函式的規格」）。
 
 - **案例**：畫格中被呼叫很多次的函式用 `log`、`from` 取原版一格的每個不同呼叫，真實資料只走到一部分模式時以 `vary` 補上其餘模式；其他函式以 `case` 寫出緩衝區與呼叫。
 - **每個指標參數的處理**由判斷者依 asm 決定並寫在正文：只讀的來源複製（`copy:長度`、`buf N snap`、`buf N file`），長度是上限，不夠時案例會因為讀到沒有提供的 byte 而失敗；函式會讀回的目的區是輸入（`zero`，或從快照複製原有的畫面）；只寫的目的區用 `zero`。

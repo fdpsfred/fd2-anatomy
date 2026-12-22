@@ -42,5 +42,5 @@ Blocked by: 89
   | `fd2_compute_equipped_stats_with_item_preview` | 2、20 | 各 4515 | 行為不一致 0、輸入不一致 0 |
   | `fd2_score_spell_candidate` | 2、20 | 各 792 | 行為不一致 0、輸入不一致 0 |
 
-  `fd2_score_spell_candidate` 的報告列出「只有一邊讀、另一邊沒有這個名稱」2184 byte：原版讀 `data_fd2_battle_ai_enemy_spell_score_multiplier_15`（0x50144 的 `double` 1.5），重建版同一個值是浮點字面值（[第 98 張](98-wpp386-const-objects-in-code-segment.md)的寫法），在 map 中沒有名稱，所以歸在「其他」、只計數。這是 `tools/emu/_index.md` 記載的比對盲點；乘出來的分數由回傳值比對，792 次都相同。這個函式的原版輸出這次是重新產生並存入共用快取的（`original=produced`），其餘兩個取自快取。
+  `fd2_score_spell_candidate` 的報告列出「只有一邊讀、另一邊沒有這個名稱」2184 byte：原版讀 `data_fd2_battle_ai_enemy_spell_score_multiplier_15`（0x50144 的 `double` 1.5），重建版同一個值是浮點字面值（[第 98 張](98-wpp386-const-objects-in-code-segment.md)的寫法），在 map 中沒有名稱，所以歸在「其他」、只計數。這是 `tools/emu/compare.md`「盲點」記載的情形；乘出來的分數由回傳值比對，792 次都相同。這個函式的原版輸出這次是重新產生並存入共用快取的（`original=produced`），其餘兩個取自快取。
 - 知識庫：`tools/func_io/_index.md` 的 C 版步數倍率改成 WPP386 建置下的數字（1.5～4.0、4.0～5.6），並補上 `dialog_pixel_blits` 正式建置那一邊的結果。

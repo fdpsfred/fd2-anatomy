@@ -1,70 +1,102 @@
 # tools/
 
-可重複利用的 Python script 與 Workflow。每個 script 自帶路徑常數、不依賴 `legacy/`，不另外抽出
-共用 lib：要重用另一個工具已經測過的讀法（例如 `asm_align/` 的 LE 映像與 map 讀法、
-`program_analysis/data_audit/` 的 LE fixup 解析）時，直接 import 那個工具的模組；真實遊戲檔的位置與
-repo 外的共用快取一律由 `shared_cache/` 決定。CLI 用法看 `python <script> --help`。
+可重複利用的 Python script 與 Workflow。每個 script 自帶路徑常數、不依賴 `legacy/`，不另外抽出共用 lib：要重用另一個工具已經測過的讀法時（例如 `asm_align/` 的 LE 映像與 map 讀法），直接 import 那個工具的模組。真實遊戲檔的位置與 repo 外的共用快取一律由 `shared_cache/` 決定。
 
-## 子資料夾
+先在下表找到工具，再讀它自己的 `_index.md`；沒有 `_index.md` 的在表中註明。CLI 用法看 `python <script> --help`。
 
-| Subfolder | 內容 |
+## 建置與執行環境
+
+| 資料夾 | 做什麼、什麼時候用 |
 |---|---|
-| `decoders/` | LLLLLL DAT archive parser + 各資源檔解碼器（FDTXT / FDFIELD / FDSHAP / DATO / FDMUS / BG / FDICON / RLE）|
-| `glyph/` | 中文字 glyph atlas 渲染 + ET3 STDFONT pixel-match，產 glyph id ↔ Big5 對照 |
-| `program_analysis/` | FD2.LE 結構性分析：CRT / 函式 / 資料 / jump-table audit pipeline、call graph builder、真遊戲檔 ground-truth dump |
-| `chevt_audit/` | 30 章 chevt handler 存活性列舉：走 4 條 FDFIELD.DAT dispatch 路徑列出實際引用到 90-entry consequence table（0x51B91）的 handler，判定 `__unref_` handler 是否真的 live（結論已整合進 `program_info/field.md`）|
-| `ail_extract/` | 從 FD2.LE 抽 Miles AIL 重建為 `ailv3.lib` + `ailv3.h`（程式庫引用而由 src/ 定義的符號列在 `src_pool.py`），DOSBox-X 內 build / run 驗證 |
-| `code_emit/` | FD2 function emit + review pipeline：`emit_review.wf.js` 編排、`build_test.py` build gate、`unit_scope.py` 判斷改動要不要跑單元測試、routing scout |
-| `data_emit/` | 真實 global data 從 FD2.LE 落地 `src/` 的 emit pipeline + `verify_real.py` byte-equality gate |
-| `src_refine/` | `src/` 逐 symbol 解析 + refine（只改名稱/註解）+ 同步 Ghidra：worklist/partition/scout + `src_refine.wf.js` Stage 1 workflow + `hash_check` byte-identical gate + `merge_shards` 產 src_info |
-| `src_ghidra_refine/` | src/ 與 Ghidra 精煉的試做：指令層完整列舉與歸類（raw p-code 全集、high p-code 結構歸屬回溯、涵蓋率檢查、歸類紀錄點名、立即數依使用點分組），函式級模擬差分（重建版匯入 Ghidra、快照轉模擬器輸入、雙邊模擬與比較、函式適用性分類），以及原版按鍵注入試做（autotype 競爭重現、客體內依 BIOS tick 送鍵的 TSR 與 turbo 驗證）（詳 `src_ghidra_refine/_index.md`）|
-| `fd2_build/` | src-only FD2.EXE 正式建置（`build_fd2` 自編 src + link，編譯連結零 `tests/` 依賴，每個檔可指定 WCC386 或 WPP386，連結後檢查 map 沒有 C++ 名稱的公開符號並跑 `asm_align/` 關卡；`wlink_map` 是各工具共用的 map 符號行讀法；`analyze_undefined` 把 undefined 分類成「`src/` 還缺什麼」worklist）|
-| `snd_kbd_diag/` | 實機 playtest 診斷（wlink map / lib dump / SFX 重現 / runtime audio 狀態）|
-| `stkdiag/` | `__CHK` 堆疊探測診斷：產生取代 CLIB3S(stk) 的 STKDIAG.OBJ，Stack Overflow 時先印觸發函數位址與 ESP |
-| `oob_index_audit/` | `src/` 全域表越界索引靜態掃描：抓「編譯器折疊基底被 Ghidra 歸錯到前一個符號」而抄成越界索引的還原陷阱，`UNKNOWN_SIZE` 歸零即代表覆蓋無缺口（詳 `oob_index_audit/_index.md`）|
-| `fd2_play/` | 決定論 playthrough 整合測試工具：`build_replay.py` 編 FD2RP.EXE（src + `-DFD2_REPLAY`；`--cov` 為覆蓋率版）、`run_play`/`run_all` 跑 scenario（`run_all` 可依改動只跑進入受影響函式的場景）、`golden_cov` 管理 golden 場景的函式名單與挑選、`compare`/`expect` 比對 framebuffer+state golden、`gen_scenario`/`sweep_chapters`/`st_dump`/`fb2png` 輔助（詳見 `fd2_play/_index.md`）|
-| `fd2_diff/` | 原版 vs 重建版 runtime 狀態差分 oracle：`run_original.py` 以 `wgd/` 的送鍵 TSR 與執行器驅動未修改的原版 `FD2.EXE`，保留每張 DOSBox-X 全機快照與畫面 PNG（固定 cycles、預設 turbo，`--keep` 在程式結束後停在 DOS 提示）、`extract_state.py` 從快照（CONST 簽章定位 DGROUP）讀出 replay harness 用的 16-int32 狀態全域（位址、寬度與號性取自 `src/include/` 的宣告）與戰鬥載入的堆積區塊、`verify_battle_saves.py` 對 30 章戰場起點存檔做雙邊載入逐 byte 比對、`make_pro_obj.py` 產 Watcom `-ep` 覆蓋率儀器 OBJ |
-| `kb_overhaul/` | KB 翻新用產生器：`gen_ch_encounters` / `gen_ch_section3` / `gen_ch_shops` 由 byte-verified FDFIELD 表產各章 §敵人·寶物·商店、`rebase_row_addr` 跨版本資料表位址 rebase |
-| `growth_table/` | 由 FD2.LE 角色基礎／成長／轉職表推導每級 HP/MP/AP/DP/DX，`gen_growth`＋`build_page` 產自足互動網頁「角色屬性數值比較」（三分頁：屬性排名／成長曲線比較／角色明細），發佈到 GitHub Pages（`docs/`）；詳 `growth_table/_index.md` |
-| `proper_noun_inventory/` | 遊戲專有名詞識別字盤點：由 FDTXT.DAT 解出全部名稱表、與知識庫逐筆比對、與人工撰寫的識別字表合併並機械點名，產出 `assets/proper_nouns.md`（詳 `proper_noun_inventory/_index.md`）|
-| `rsrc_unresolved/` | 資源檔格式 ground-truth 分析：`analyze.py` 對真遊戲檔驗證 FDOTHER nested/dead 內容分類、ANI 檔頭與 per-frame 欄位、FDSHAP tile-attribute 值域、TAI round-trip（結論已整合進 `resource_info/`）|
-| `ghidra_snapshot/` | 把 Ghidra 對 FD2.LE 的分析狀態匯出成排序穩定的文字快照，寫到進版控的 repo 根目錄 `ghidra_snapshot/`（ADR 0004）；`test_snapshot.py` 對執行中的 Ghidra 實跑（詳 `ghidra_snapshot/_index.md`）|
-| `universe/` | 指令層全集列舉：Ghidra script 逐條列出全部遊戲函式的記憶體、堆疊、立即數、`LEA` 位移四種 key 的事實與運算元普查，`universe.py` 產生全集並以普查檢查沒有漏收；`test_universe.py` 對執行中的 Ghidra 實跑（詳 `universe/_index.md`）|
-| `coverage/` | 涵蓋率檢查（取代對本程式無效的 `find_code_gaps`）：Ghidra script 由 LE object table 判定程式碼物件，列出不屬於任何函式的範圍與 code unit、函式本體內的非指令 byte、跳出函式本體的流程、參考與 fixup，`coverage.py` 以封閉事實檢查遊戲程式碼全在遊戲函式內並產生逐段報告；`test_coverage.py` 對執行中的 Ghidra 實跑，並以獨立解析的 `fd2_game_files/FD2.LE` 交叉比對（詳 `coverage/_index.md`）|
-| `frame/` | 堆疊運算元的框架位移：Ghidra script 從每個遊戲函式入口以 raw p-code 獨立推算 ESP（`CALL` 後依 callee 的 `RET n`、間接呼叫依指令本身的流程型態判定、依呼叫表的 fixup 目標決定清除量），並列出 Ghidra 存下的 stack reference、深度分析與在不 commit 的 transaction 中重跑堆疊分析的結果；`frame.py` 逐筆比對、每筆不一致都以事實條件驗證成因，產生證據 `frame.tsv` 與報告（片段與進入者、離開函式範圍的邊、flow override）；`test_frame.py` 對執行中的 Ghidra 實跑，並以 `fd2_game_files/FD2.LE` 的 fixup 交叉比對（詳 `frame/_index.md`）|
-| `evidence/` | 立即數與位址來源的證據：Ghidra script 以指令編碼與 LE fixup 標出立即數的四種封閉事實（fixup、堆疊調整、`__CHK` 堆疊大小、`RET n`），其餘找出使用點與主體（`PUSH` 數到消耗它的 `CALL` 並與反編譯器交叉比對、反編譯器的 op、`MOV reg,imm` 追讀取者），並以抽象解譯列出每個非堆疊存取與 `LEA` 的位址形式、直接位址的標籤與範圍內符號；`evidence.py` 對上全集、檢查 fixup 全有著落，產生證據 `imm.tsv`、`addr.tsv` 與只供閱讀順序的分組、延伸路徑，不做任何歸類；`test_evidence.py` 對執行中的 Ghidra 實跑，並以 `fd2_game_files/FD2.LE` 與 Ghidra 快照交叉比對（詳 `evidence/_index.md`）|
-| `worklist/` | 判斷者的證據工作清單與處理順序：重新收集 `frame/` 與 `evidence/` 的事實，把每個 key 的指令文字、框架位移、立即數使用點、位址來源證據接成每個處理單位一份清單（附單位的上下文：呼叫邊、間接呼叫的 fixup 候選、片段的進入者與 ESP、跳進其他函式中段的邊）；處理單位由片段與進入者、ANI 解碼、`--group` 與呼叫圖上的環組成，並依直接呼叫、間接呼叫候選、跳到函式入口的邊，以及走訪跳進別人本體後遇到的呼叫排出由葉往根的順序與層級；只列舉，不做任何歸類；`test_worklist.py` 對執行中的 Ghidra 實跑，並以 capstone 反組譯 `fd2_game_files/FD2.LE` 與獨立 LE 解析器交叉比對（詳 `worklist/_index.md`）|
-| `rollcall/` | 判斷者紀錄的點名：重新收集 `evidence/` 與 Ghidra script 的指令事實（全部指令起點、函式本體的流程、把堆疊位址複製到其他暫存器的指令），每次即時算出封閉事實，檢查 `rebuild_info/records/` 的逐筆歸類（不得含封閉事實、`named_const` 的反引號識別字要在 header）、函式層級判斷、堆疊位址複製都被引用、靜態 review 涵蓋本體每條指令，`--complete` 要求每個函式都有紀錄，並列出每個共用尾段是否只有封閉事實；只點名，不填寫或判斷任何紀錄；`test_rollcall.py` 對執行中的 Ghidra 實跑，以試做的判斷者紀錄注入錯誤，並以 capstone 反組譯 `fd2_game_files/FD2.LE` 交叉比對（詳 `rollcall/_index.md`）|
-| `data_evidence/` | 資料證據清單：Ghidra script 列出已定義資料項目、全部標籤、指向非指令起點的非流程引用、全部 LE fixup 與記憶體區塊；`data_evidence.py` 重新收集 `evidence/`，把遊戲指令的直接存取、單一靜態位址的暫存器與 `LEA` 存取、取址的 fixup 立即數、其他函式的引用、沒有 fixup 支持的引用、資料中的指標對上所在的資料項目與位移，產生每個資料項目的存取摘要與每筆存取，不做任何歸類；`test_data_evidence.py` 對執行中的 Ghidra 實跑，以 `fd2_game_files/FD2.LE`、capstone 與 Ghidra 快照交叉比對（詳 `data_evidence/_index.md`）|
-| `classify_run/` | 全集逐筆歸類的派工與單位工具：`plan.py` 點名後依共用尾段併組產生工作清單與 workflow 資料檔，`classify.wf.js` 依相依關係同時派 6 個判斷者（callee 單位都 commit 後才派、Ghidra 卡死時重啟、`redo` 把已 commit 的單位以重看提示優先重派、判斷者回報的後續事項彙整在結果、`dry` 測試模式）；`unit.py` 給一個處理單位的判斷者列出要寫紀錄的 key（不是封閉事實的）與要引用的堆疊位址複製、只對單位成員紀錄的複本跑點名並檢查單位完整性（每個成員有函式層級判斷、有待判斷 key 的成員有逐筆歸類）、在共用工作目錄以檔案鎖序列化只含成員紀錄的 commit（`Classify-Unit` trailer；`--redo` 讓重看過的已 commit 單位再 commit 一次，紀錄全部維持時不 commit），並列出已 commit 的單位供續跑跳過；不寫或修改任何紀錄；`test_plan.py`、`test_unit.py` 對執行中的 Ghidra 實跑，commit 測試在自建的 git repository（詳 `classify_run/_index.md`）|
-| `rewrite_run/` | 第 3 階段逐函式改寫的派工（`plan.py`、`rewrite.wf.js`）、worktree 與合併佇列（`merge_queue.py`）、Ghidra 對齊佇列（`ghidra_sync.py`）、改名轉錄與問題帳本。先讀 `rewrite_run/_index.md`，它指出做哪件事要讀哪一份 |
-| `data_design/` | 資料物件設計（第 2 階段）的單位清單、派工、套用與跨單位一致性檢查：`draft_units.py` 依封閉事實排出單位清單草稿（struct、資料區段、零散標籤、參數常數、各檔的其餘紀錄）並列出基礎詞彙判斷者要看的值；`plan.py` 依編排者的單位清單（種子：struct、名稱、位址範圍、參數、值、檔案的其餘紀錄）與 key 清單列出每個單位的候選逐筆歸類紀錄與「用途加值」分組、範圍內的 Ghidra 標籤／`DAT_`／引用／缺陷、struct 位移彙整與分派的後續事項，列出還沒有單位涵蓋的項目與後續事項的分派建議，寫出 workflow 資料檔；`design.wf.js` 每個單位派一個設計者、另一個審核者（退回時交回，最多 3 輪），再由單一佇列的套用者改 src/、以腳本套用 Ghidra 並 commit，基礎詞彙單位先做，可分批、可重看已 commit 的單位，Ghidra 卡死時等套用者停下再重啟，有不派 agent 的 dry 模式；`decisions.py` 與 `unit.py expand` 把設計紀錄的決定表展開成逐筆的紀錄對應；`unit.py` 對單位紀錄的複本跑資料點名（design／final 兩級，final 含轉錄乾跑 `transcribe.py`）、存檔 Ghidra 並匯出快照、擋 error bookmark 後以 `Data-Object` trailer commit；`apply.py` 開始前以快照確認 src/ 與 Ghidra 都和 HEAD 一致、建置改動前後兩版、判定 identical／eqcheck／changed、列出換位全域與取址使用處與 Ghidra 的變化；`ghidra_apply.py` 依設計紀錄與 src/ header 在單一 transaction 內套用 Ghidra，失敗就整個回滾；`assign_releases.py` 依退回列寫的去處寫出 key 清單；`consistency.py` 抽出已 commit 設計的詞彙索引並列出可疑群組、點名退回的紀錄與 header 命名格式，`consistency.wf.js` 每個可疑群組派一位判斷者；`fix_off32_purge.py` 逐一檢查三個條件刪除 `fix_off32_` 封閉事實；`transcribe.py` 把被認領紀錄的 `target` 換成認領的 src/ 寫法、原本的中性寫法留在 `note`（預設乾跑，`--write` 寫回 `rebuild_info/records/classify/`）；`renames.py` 把逐筆歸類與函式層級判斷中同位址改名的標籤舊名改成新名，並列出反引號中已不存在的識別字交判斷者；工具不設計、不認領、不決定任何寫法；`test_renames.py` 不需要 Ghidra，其餘三份測試對執行中的 Ghidra 實跑，commit 測試在自建的 git repository，workflow 以 V8 跑 dry 模式（詳 `data_design/_index.md`）|
-| `data_rollcall/` | 資料點名：重新收集 `rollcall/` 與 `data_evidence/` 的事實，檢查 `rebuild_info/records/` 的 `data/` 紀錄與資料定義例外：每個資料標籤有歸宿（src/ 同名或紀錄的處置，且 Ghidra 已照做）、`DAT_` 位址與沒有 fixup 支持的引用都有紀錄、`fix_off32_` 封閉事實已刪除、資料定義沒有缺陷（超出項目、跨標籤、陣列中段標籤）或有例外、與逐筆歸類紀錄的重疊指向同一對象、不是封閉事實的直接位址都有紀錄、`data/` 紀錄的審核兩行與紀錄對應（每筆最多被一個物件認領、寫法的識別字在 header，`--complete` 要求詞彙類別全部被認領）、`data/` 紀錄的全域型別（`--complete` 要求第 2 階段開始前的每個 `uint32` 全域都已決定型別）；只點名，不填寫或判斷任何紀錄；`test_data_rollcall.py` 在模擬的 Ghidra 修改上以完整的測試紀錄與注入錯誤驗證，並以 `fd2_game_files/FD2.LE`、Ghidra 快照與 src/ 原文交叉比對（詳 `data_rollcall/_index.md`）|
-| `wgd/` | 整局差分：原版與重建版吃同一個存檔與按鍵排程，在靜置檢查點比對狀態。客體內送鍵 TSR（`keyinj.S`，邏輯按鍵流）與排程文法、DOSBox-X 執行器（silent、固定 cycles）、從跑的那支 EXE 定位 LE 物件並讀出亂數種子、章節、結束碼、狀態純量、全部 runtime_char 與已配置長度的堆積區塊（原版依 `src/include/` 的宣告、重建版依 wlink map）、以已讀鍵數對齊檢查點並回報第一個不一致的檢查點與欄位、只保留第一個不一致點前後兩張快照、套用例外紀錄的整局差分表；戰場隨機選單巨集與「只按結束回合」排程產生器、涵蓋率版建置與從快照讀出進入過的函式、區塊涵蓋率版（正式建置在 `main` 之前把每個基本區塊開頭換成 `INT 3`，從快照讀出執行過的區塊）、案例集執行與涵蓋名單（原版那一邊取共用快取中只產生一次的結果）、依涵蓋名單挑出總長度最短的案例集合；`test_wgd.py`、`test_cases.py` 實跑原版、重建版與涵蓋率版，以存檔本身、FDFIELD.DAT、Ghidra 快照、獨立 LE 解析器、EXE 原始 byte 與暴力搜尋交叉比對（詳 `wgd/_index.md`）|
-| `emu/` | 函式級模擬差分（第 2 層）：30 章戰場起點存檔兩邊各拍快照（`battlesnap.py`，與 `timing/`、`func_io/` 共用；原版快照只拍一次存進共用快取）、以 fixup 投票定出物件基底並把 code 物件重定位後逐 byte 驗證；原版那一邊的模擬輸出依快照、工作檔、Ghidra script 與 Ghidra 版本的指紋存進共用快取（`origout.py`，三個工具共用）；以符號化的規格在 Ghidra 模擬器中兩邊大量執行同一函式，記錄寫入最終值與 live-in，分成遊戲資料與其他，比對寫入、回傳值與 live-in 一致性，套用例外紀錄的暫存全域表；`test_emu.py` 實跑兩邊，以 `src/include/` 宣告的位址、wgd 讀出的種子、快照原值與單獨重跑交叉比對（詳 `emu/_index.md`）|
-| `timing/` | 逐次呼叫計數與計時快照：30 章各拍「讀檔後待命」與「`Esc`、`Enter` 顯示移動範圍」兩種快照，拍攝時與每次使用前檢查章節、回合、play-active、已讀鍵數、地圖與圖塊指標與 marker 數並記錄 BIOS tick；依規格在 Ghidra 模擬器中從快照依序執行驅動呼叫，逐指令計數（REP 反覆另計）、逐函式逐畫格歸屬，記錄被追蹤函式每次呼叫的輸入指紋與計數，比對同一函式同一指紋的計數；原版的計數輸出以位址保存在共用快取，Ghidra 改名後仍有效；在原版上列出函式所在的等待 BIOS tick 或 DOS 時間的畫格迴圈當證據；`test_timing.py` 實跑原版、重建版與組語版，以手寫機器碼的已知計數、wgd 的狀態讀取、Ghidra 反組譯、ANI.DAT 目錄表與 src/ 讀 tick 的函式交叉比對（詳 `timing/_index.md`）；計數容許的兩種差別（與別的函式共用的結尾、暫存器配置造成的一條 `MOV`）以判斷者紀錄 `tests/timing/shared_epilogue.tsv`、`register_move.tsv` 逐處排除並核對 |
-| `func_io/` | 手寫組語 C 版的輸入輸出差分：在原版計時快照上以 `timing/` 的計數模擬器記下一格畫面中目標函式的每次呼叫，指標背後的 bytes 從原版快照複製進 RAM 之外的緩衝區、目的地清零，另可由判斷者以真實檔案與快照資料寫出案例；每邊在自己的同狀態快照上逐案執行（案例之間還原），記錄狀態、EAX、callee-saved 暫存器、ESP 變化、緩衝區內容雜湊、緩衝區以外的寫入與 live-in、指定全域，逐案列出每個不同的欄位，指令數只印不比；讀到未提供的緩衝區 byte、無名 RAM 或兩邊不一致的遊戲資料都算失敗；原版的呼叫紀錄與輸出取自共用快取；`test_func_io.py` 以手寫機器碼、計數模擬器自己的指標雜湊、`asm_align` 的 map 讀法與快照原值交叉比對（詳 `func_io/_index.md`）|
-| `state_snap/` | 補拍狀態快照：判斷者的規格（存檔、整局差分格式的按鍵排程、檢查點、依 asm 寫的狀態檢查：全域的值、某函式在呼叫鏈上）在兩邊各拍一張，檢查通過才交給 `timing/`、`emu/`、`func_io/`，三者每次使用前再檢查；呼叫鏈從快照堆疊上的返回位址還原，計數規格以 `frame:` 取用鏈上呼叫的參數；原版那一張依原版執行的輸入、規格區塊、拍攝程式與符號位址的指紋存進共用快取；`reach.py` 在原版 60 張戰場快照（自己從共用快取取得）上實跑，列出每個時序敏感與計算類函式有沒有被進入，`NoCallers.java` 依參照圖與裸指標搜尋標出原版到不了的函式；`test_state_snap.py` 以手造的快照與暫存快取做單元測試，實跑兩邊拍攝、計數並由 `emu/`、`func_io/` 開啟（詳 `state_snap/_index.md`）|
-| `asm_align/` | 組語逐條比對關卡：正式建置與 replay 建置連結後都跑；src/ 中寫成整個本體內嵌組語的函式，以 capstone 切指令、以 bytes 判定（fixup 欄位比符號、相對跳躍比目標、只容許 reg,reg 方向位元對），從入口沿控制流與原版同步走訪；序列不同一律失敗，尾段合併與走不到的 bytes 必須與 `tests/asm_align/` 的判斷者例外紀錄完全吻合，過期紀錄也失敗；點名確認重建版沒有堆疊探測的遊戲函式都在判斷者名單上；`test_asm_align.py` 以試做組語版、合併版、C 版建置跑例外紀錄案例與注入錯誤，並驗證兩支建置的接線（詳 `asm_align/_index.md`）|
-| `code_compare/` | 兩次重建版建置的逐函式機器碼比對（不和原版比）：wlink map 的每個符號一個單位（static 以模組區分），函式從入口沿控制流走訪、跟進本體分段與無名的被呼叫程式碼、以範圍內的 fixup 目標為額外起點、跳躍表歸給引用它的指令，fixup 與相對跳躍欄位以「下方符號＋位移」或「上方符號－位移」任一相同為準，資料逐符號區段比對，單邊名稱以不含名稱的內容雜湊配成改名對，另比 LE 標頭；輸出不同的函式與資料區段、受資料影響的函式、每個函式的指紋與新建置中改變的指令位址，全部相同時結束碼 0；`coverage` 列出沒被比到的程式碼 byte；`vs-original` 把指定的資料符號對原版（Ghidra 同名資料項目的長度）逐 byte 比對；`test_code_compare.py` 在 HEAD 建置上做逐 byte、逐 fixup、逐資料 byte 與標頭的突變測試，以執行中的 Ghidra 驗證資料對原版的比對，並以歷史 commit 前後的建置驗證判定（詳 `code_compare/_index.md`）|
-| `ghidra_align/` | Ghidra 對齊比對（函式層級與型別、常數、全域）：Ghidra script 列出每個遊戲函式的呼叫慣例、簽章、參數、資料庫區域變數、反編譯結果中的變數名稱與是否已提交、plate、呼叫者與 flow override，以及程式的型別、欄位、enum 值與每個 `data_fd2_` 標籤處的資料；`ghidra_align.py` 解析 src/ 的函式定義與標頭（展開 typedef、`/* enum X */` 對應 Ghidra 的指定大小 enum、預設呼叫慣例取自建置旗標），比對呼叫慣例、回傳與參數的型別與名稱、`param_N`／`undefined`、plate 與標頭、自動名稱的區域變數、未宣告的暫存器與堆疊輸入，並點名 `rebuild_info/records/ghidra/` 中保留 flow override 的理由與沒有 src/ 定義的函式；另解析 src/ 最上層的 struct、union、enum、`#define` 與全域（pack(1) 版面、declarator、常數運算式），比對同名型別的 category（`/fd2/<定義檔名主幹>`）、大小、欄位名稱與型別、enum 成員與值、Ghidra 獨有的 `/fd2` 型別、未定義的 enum 註解、應改為 enum 常數的整數 `#define`、`data_fd2_` 全域的有無、重複、資料狀態與型別；只比對，不改 Ghidra 或 src/；`test_ghidra_align.py` 對執行中的 Ghidra 實跑，以 Ghidra 快照、獨立的 src/ 掃描與標頭位址交叉比對，並在模擬的 Ghidra 修改與 src/ 複本（含 header 拆分）上注入錯誤（詳 `ghidra_align/_index.md`）|
-| `proper_noun_occurrences/` | 專有名詞錯誤寫法的出現位置：解析 `assets/proper_nouns.md`「src／知識庫既有寫法」欄（嚴格文法，解析不了就拋例外），把每種寫法在 src/ 每個檔案（標出 C 區域）、Ghidra 每一筆使用者可編輯的文字（經 `english_check/` 的 script 收集）、知識庫範圍內每個 `.md`（不含該欄本身）的每一處列出：除了逐字相同的寫法，英數字寫法另以不分大小寫、空白／底線／連字號可互換或省略找出變體，每處標明是寫法本身、對照表識別字或其他變體，英數字端要在詞或駝峰的邊界，中文照子字串；只當證據，src/ 與 Ghidra 的交第 3 階段、知識庫的交第 4 階段的判斷者逐處決定；`test_proper_noun_occurrences.py` 對執行中的 Ghidra 實跑，以獨立的正規式搜尋與 Ghidra 快照交叉比對（詳 `proper_noun_occurrences/_index.md`）|
-| `english_check/` | 英文檢查：Ghidra script 列出 FD2.LE 每一筆使用者可編輯的文字（註解、非 DEFAULT 符號、參數與區域變數、tag、型別、category、欄位、enum 成員、function definition 參數、equate、bookmark、memory block、program tree），`english_check.py` 另掃描 src/ 每個檔案（`.c`、`.h` 接行後分出註解、字串、字元常數與程式碼），切出每一段連續的 CJK 文字，位在註解中、整段等於 `assets/proper_nouns.md` 某個中文名的放行（`UNUSED_xx` 空槽的標記不算；識別字中的中文一律待處理），src/ 的字串與字元常數另列為遊戲資料，其餘列為待處理並標出標點之間對到的名稱，有待處理或非 UTF-8 檔案就 exit 1；每一段屬於 `data`（header、`.c` 的資料定義行、Ghidra 的型別與不在指令上的位址）或 `code`（其餘）其中一個範圍，`--scope` 只檢查一個範圍；只列出不改；`test_english_check.py` 對執行中的 Ghidra 實跑，以 Ghidra 快照、另一套 src/ lexer 與對照表自己的筆數交叉比對（詳 `english_check/_index.md`）|
-| `shared_cache/` | repo 外、所有 git worktree 共用的快取與遊戲檔位置：快取位置（預設 `%USERPROFILE%\Documents\fd2-anatomy-cache\`，`FD2_CACHE` 可改）、以輸入指紋判斷保存的結果是否有效、寫入不留半份結果、主線每個 commit 的 `FD2.EXE` 與 `fd2.map` 的取用與清理，以及 `game_dir()`（主工作目錄的 `fd2_game_files/`，`tools/` 下讀遊戲檔的 script 都用它，在 worktree 中也找得到；測試規格中寫在這個資料夾底下的檔案以 `repo_file()` 解析；詳 `shared_cache/_index.md`）|
-| `dosbox_slots/` | DOSBox-X 同時數的共用上限：所有 worktree 合起來同時最多 4 個 DOSBox-X（上限存在共用快取，可改），超過的排隊；整局差分、建置、golden、單元測試與主線建置都經由名額啟動，逾時從取得名額後才起算；持有名額的程序異常結束時名額自動釋放、它啟動的 DOSBox-X 一併結束；每次取得名額的等待時間記在共用快取，可依 worktree 與工具彙總；不經名額啟動的一次性腳本列在豁免清單，測試掃描 repo 確認兩者一致（詳 `dosbox_slots/_index.md`）|
-| `ghidra_slot/` | Ghidra 腳本的共用排隊：執行中的 Ghidra 一次只跑一支腳本，所有 worktree 中送腳本的工具先取得同一個名額（共用快取的檔案鎖）再送出，逾時只算自己的腳本，排隊的等待另外記錄；測試掃描 repo 確認每個送腳本的檔案都經過名額 |
-| `compiler_id/` | 原版的編譯器與原始碼語言的驗證：在 DOSBox-X 內以四個版本的 WCC386／WPP386 編譯 src/ 與小型測試檔、檢查 src/ 與 tests/ 的每個 `.c` 以 WPP386 編譯都沒有錯誤與警告，主機端自己解析目的檔；逐函式算原版對兩個編譯器輸出的指令距離與堆疊檢查數值、把兩個編譯器之間的差異化成樣式供判斷者命名類別並在原版計數、列出每一段差異原版站在哪一邊、對偏向 WCC386 的函式列出依據（判斷者的成因紀錄另有點名）、34 種迴圈與 66 種比較寫法在 36 組選項下的實測、字串常數份數與資料區段對照原版、手寫組語函式的宣告方式實驗、WCL386 依副檔名選擇的編譯器、執行檔字串與 C++ 痕跡的列舉、型別版面與常數的小型測試、工具鏈陷阱（宣告位置、8.3 檔名、批次檔與命令列長度、DOS4GW、network redirector）的實測；只產生證據，不判定（詳 `compiler_id/_index.md`）；`signedness.py` 列出與原版只差條件跳躍號性的地方，`fndiff.py` 列出指名的函式與原版不同的指令，`units.py` 由共用結尾重產原版的編譯單位並實測兩個檔合編 |
-| `header_split/` | `assert_probe.py` 實測 struct 版面斷言在位移或大小不符時讓編譯失敗；`hsplit.py` 把 `globals.h`／`protos.h` 的宣告依判斷者的紀錄搬進子系統 header：`hsplit.py evidence` 列出每個宣告單位的定義模組（wlink map）與各子系統的使用次數，不做歸類；`apply` 依判斷紀錄搬移並讓舊檔只 include 新檔；`check` 逐字確認每個宣告搬移後出現次數不變、沒有重複（詳 `header_split/_index.md`）|
+| `fd2_build/` | 正式建置：只用 src/ 產出 `FD2.EXE`，不依賴 `tests/`。每次改動 src/ 後都要跑 |
+| `src_refine/` | 建置後確認 `FD2.EXE` 與 baseline 相同並更新 baseline（`hash_check.py`）、判定兩次建置是否只差資料位置（`eqcheck.py`）；另有已完成階段的名稱與註解精煉 workflow |
+| `asm_align/` | 組語逐條比對關卡：確認寫成內嵌組語的函式與原版的指令序列相同。正式建置與 replay 建置會自動執行 |
+| `shared_cache/` | 所有 worktree 共用的 repo 外快取與遊戲檔位置，含主線每個 commit 的建置。寫工具要存共用結果或讀遊戲檔時用 |
+| `dosbox_slots/` | DOSBox-X 同時執行數的共用上限，超過的排隊。任何啟動 DOSBox-X 的工具都要經由它 |
+| `ghidra_slot/` | Ghidra 腳本的共用排隊。任何送腳本給 Ghidra 的工具都要經由它 |
+
+## 驗證重建版的行為
+
+| 資料夾 | 做什麼、什麼時候用 |
+|---|---|
+| `code_compare/` | 比對重建版的兩次建置，列出機器碼或資料改變的函式。改動 src/ 後用它決定要過哪些關卡、哪些函式受影響 |
+| `code_emit/` | 單元測試的建置與執行（`build_test.py`），並判斷改動要不要跑單元測試（`unit_scope.py`）；另有已完成階段的函式產出 workflow |
+| `fd2_play/` | 決定論 playthrough 測試：以 replay 建置跑場景，與 golden 比對畫面與狀態 |
+| `wgd/` | 整局差分：原版與重建版吃同一個存檔與按鍵排程，在檢查點比對狀態；也量區塊涵蓋率，並依受影響函式挑案例 |
+| `emu/` | 函式級模擬差分：在 Ghidra 模擬器中以戰場快照執行兩邊的同一函式，比對寫入與回傳值 |
+| `timing/` | 逐次呼叫的指令計數比對，用於時序敏感的函式 |
+| `func_io/` | 手寫組語函式的 C 版與原版的輸入輸出差分 |
+| `state_snap/` | 依規格補拍狀態快照，供 `emu/`、`timing/`、`func_io/` 使用。既有快照進不了要測的函式時用；`reach.py` 列出哪些函式進得去 |
+| `fd2_diff/` | 執行未修改的原版並保留每張快照（`run_original.py`）、從快照讀出狀態（`extract_state.py`）、對 30 章戰場存檔做雙邊載入比對（`verify_battle_saves.py`），以及產生覆蓋率儀器用的 OBJ（`make_pro_obj.py`）。沒有 `_index.md`，說明在各 script 開頭 |
+| `oob_index_audit/` | 靜態掃描 src/ 對全域表的越界索引，抓「折疊基底被歸到前一個符號」的還原錯誤 |
+
+## 逐函式改寫與 Ghidra 對齊
+
+| 資料夾 | 做什麼、什麼時候用 |
+|---|---|
+| `rewrite_run/` | 第 3 階段逐函式改寫的派工、worktree、合併佇列、Ghidra 對齊佇列、改名轉錄與問題帳本。先讀它的 `_index.md`，它指出做哪件事要讀哪一份 |
+| `ghidra_align/` | 比對 Ghidra 與 src/ 的函式簽章、plate、區域變數、型別、常數與全域，列出每一筆差異。改過 Ghidra 或 src/ 的名稱、型別、標頭後用 |
+| `ghidra_snapshot/` | 把 Ghidra 的分析狀態匯出成進版控的文字快照 `ghidra_snapshot/`。改過 FD2.LE 並存檔後要跑 |
+| `english_check/` | 列出 src/ 與 Ghidra 中還沒改成英文的文字；註解中的遊戲專有名詞放行 |
+| `proper_noun_inventory/` | 由遊戲檔解出名稱表，與人工撰寫的識別字表合併，產出 `assets/proper_nouns.md` |
+| `proper_noun_occurrences/` | 列出專有名詞的錯誤寫法在 src/、Ghidra 與知識庫中的每一處，供判斷者逐處決定 |
+
+## 指令層證據與判斷者紀錄
+
+| 資料夾 | 做什麼、什麼時候用 |
+|---|---|
+| `universe/` | 列舉全部遊戲函式中需要歸類的指令運算元（全集） |
+| `coverage/` | 檢查遊戲程式碼全部都在遊戲函式之內，取代對本程式無效的 `find_code_gaps` |
+| `frame/` | 獨立推算每個堆疊運算元的框架位移，並與 Ghidra 的結果比對 |
+| `evidence/` | 每個立即數的使用點與每個記憶體存取的位址來源 |
+| `worklist/` | 把上面的證據接成每個處理單位的工作清單，並依呼叫關係排出順序 |
+| `classify_run/` | 逐筆歸類的派工 workflow，以及判斷者寫紀錄、點名與 commit 的單位工具 |
+| `rollcall/` | 點名 `rebuild_info/records/` 的逐筆歸類與函式層級紀錄是否完整、合乎規則。改過這些紀錄後用 |
+| `data_evidence/` | 每個資料項目被哪些指令、以什麼寬度與位移存取。決定全域或 struct 的型別時用 |
+| `data_design/` | 第 2 階段資料物件設計的單位、派工、套用到 src/ 與 Ghidra、一致性檢查與紀錄轉錄 |
+| `data_rollcall/` | 點名 `rebuild_info/records/data/` 的紀錄與資料定義例外。改過這些紀錄後用 |
+
+## 原版的分析與資源檔
+
+| 資料夾 | 做什麼、什麼時候用 |
+|---|---|
+| `decoders/` | DAT archive 與各資源檔的解碼器（FDTXT、FDFIELD、FDSHAP、DATO、FDMUS、BG、FDICON、RLE） |
+| `glyph/` | 渲染中文字 glyph，並與倚天字型比對，得出 glyph id 與 Big5 的對照 |
+| `rsrc_unresolved/` | 以真實遊戲檔驗證 FDOTHER、ANI、FDSHAP、TAI 的格式結論 |
+| `chevt_audit/` | 由 FDFIELD.DAT 列舉 30 章實際引用到的章節事件 handler，判斷 `__unref_` handler 是否用得到。沒有 `_index.md`，說明在 `enum_live_consequence.py` 開頭 |
+| `program_analysis/` | FD2.LE 的結構性分析：CRT 辨識、函式、資料與跳躍表的檢查、呼叫圖，以及遊戲檔的期望值 |
+| `compiler_id/` | 驗證原版用哪個 Watcom 編譯器與原始碼語言；也可列出指定函式與原版不同的指令，並找出與原版只差條件跳躍號性的地方 |
+| `ail_extract/` | 從 FD2.LE 抽出 Miles AIL，重建成 `ailv3.lib` 與 `ailv3.h` 並驗證 |
+| `growth_table/` | 產生「角色屬性數值比較」互動網頁，發佈到 `docs/`（GitHub Pages） |
+| `kb_overhaul/` | 由 FDFIELD 等資料表產生各章的敵人、寶物與商店段落 |
+
+## 診斷
+
+| 資料夾 | 做什麼、什麼時候用 |
+|---|---|
+| `snd_kbd_diag/` | 實機執行時音效與鍵盤問題的診斷 |
+| `stkdiag/` | 出現 Stack Overflow 時，找出觸發堆疊探測的函式 |
+
+## 已完成階段的工具
+
+現在的工作通常用不到，要查當時的做法或重跑時才讀。
+
+| 資料夾 | 做什麼 |
+|---|---|
+| `data_emit/` | 把 global data 從 FD2.LE 落地到 src/，並以 `verify_real.py` 逐 byte 驗證 |
+| `src_ghidra_refine/` | 指令層歸類、模擬差分與按鍵注入的試做腳本；多數已有正式版，對應寫在它的 `_index.md`；部分測試仍會用到其中的 `proto_*.py` |
+| `header_split/` | 把 `globals.h`、`protos.h` 拆成子系統 header，並實測 struct 版面斷言 |
 
 ## 資料儲放慣例
 
 | 位置 | 用途 |
 |---|---|
-| `tools/{tool}/data/` | 無法靠 script 重產的 primary input（外部 snapshot、人工 authored verdict）|
-| `workspace/{tool}/` | script 一切 intermediate / output / audit state 的目的地（scratch）|
+| `tools/{tool}/data/` | 無法靠 script 重產的輸入（外部 snapshot、人工撰寫的判斷） |
+| `workspace/{tool}/` | script 的一切中間檔與輸出 |
 
-例外有兩個：本身就要進版控的產物，Ghidra 文字快照寫到 repo 根目錄的 `ghidra_snapshot/`，第 3 階段合併佇列寫的名單與「只做靜態 review」清單（`tests/wgd/blocks/`、`tests/play/functions/`、`rebuild_info/records/review/static_only.tsv`）；以及要讓所有 git worktree 共用的結果（原版那一邊的結果、主線每個 commit 的建置、DOSBox-X 名額的等待紀錄、第 3 階段兩條佇列的耗時紀錄），放在 repo 外的共用快取，位置與存取規則見 `shared_cache/_index.md`。
+例外有兩種：
 
-KB（`rebuild_info` / `program_info` / `resource_info` / `assets`）不引用 `workspace/` path。要 fresh
-資料時直接重跑 script（如 `build_call_graph.py`），不留 KB snapshot；少數混多來源的結果
-（如 `build_final_lookup.py`）寫 workspace 後人工複製進 KB。
+- 本身就要進版控的產物：Ghidra 文字快照寫到 repo 根目錄的 `ghidra_snapshot/`；第 3 階段合併佇列寫的名單與「只做靜態 review」清單在 `tests/wgd/blocks/`、`tests/play/functions/` 與 `rebuild_info/records/review/static_only.tsv`。
+- 要讓所有 git worktree 共用的結果：原版那一邊的結果、主線每個 commit 的建置、DOSBox-X 名額的等待紀錄、第 3 階段兩條佇列的耗時紀錄，放在 repo 外的共用快取，位置與存取規則見 `shared_cache/_index.md`。
+
+知識庫（`rebuild_info/`、`program_info/`、`resource_info/`、`assets/`）不引用 `workspace/` 的路徑。需要最新資料時直接重跑 script（如 `build_call_graph.py`），不在知識庫留快照；少數混合多個來源的結果（如 `build_final_lookup.py`）寫到 workspace 後由人工複製進知識庫。

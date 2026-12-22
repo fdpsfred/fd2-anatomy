@@ -35,7 +35,7 @@ OUT_NAMESPACE): it depends only on the snapshot's RAM, the job, EmuRun.java and 
 runs the original too, neither reading nor keeping a result.
 
 Spec: a ```emu block in a markdown file, by default rebuild_info/records/emulation/<function>.md
-(format in tools/emu/_index.md).
+(format in tools/emu/spec.md).
 
 Usage:
   python tools/emu/emu.py snap [--chapters 1-30] [--sides orig,rebuild] [--exe E --map M] [--jobs 4]

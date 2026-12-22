@@ -25,7 +25,7 @@ Blocked by: 10
 
 ## Answer
 
-工具是 `tools/wgd/town.py`（`info`、`probe`、`write`）與 `test_town.py`，案例與每章的值在 `tests/wgd/town.tsv`、`tests/wgd/town/`，說明見 `tools/wgd/_index.md`「城鎮到戰場案例」與 `tests/wgd/_index.md`「城鎮到戰場」。
+工具是 `tools/wgd/town.py`（`info`、`probe`、`write`）與 `test_town.py`，案例與每章的值在 `tests/wgd/town.tsv`、`tests/wgd/town/`，說明見 `tools/wgd/schedules.md`「城鎮到戰場案例」與 `tests/wgd/_index.md`「城鎮到戰場」。
 
 - 規劃票 11 的「第 1、16、22 章」是 chapter_id，也就是 CH02、CH17、CH23（城鎮存檔欄位 0、3、1 與試做的排程相符）。
 - 排程：讀城鎮欄位 → 劇情章在地點選單靜置後走到出口並回答「是」，戰鬥章以 Esc 取消「存檔嗎」→ 有編成畫面時在編成畫面靜置並右移 J 格 → `enter×K` → 戰場靜置。是否有編成畫面與 J 由判斷者依 src/ 的轉場與必帶成員規則寫進 `town.tsv`（CH16 起都有編成畫面；CH17、19、21、22、26 要右移），K 由原版探測一次定出（每 150 tick 一個 Enter，抵達點同 replay harness 的 `at_battlefield`）。

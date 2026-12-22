@@ -1,6 +1,6 @@
 # tests/wgd — 整局差分的案例
 
-整局差分（`tools/wgd/`）長期留存的輸入：案例表與按鍵排程，以及案例集執行後留下的涵蓋名單。存檔在 `tests/saves/`。排程寫法見 `tools/wgd/_index.md`「排程」，戰場案例與城鎮到戰場案例的組成見同文件「戰場案例」、「城鎮到戰場案例」。
+整局差分（`tools/wgd/`）長期留存的輸入：案例表與按鍵排程，以及案例集執行後留下的涵蓋名單。存檔在 `tests/saves/`。排程寫法見 `tools/wgd/schedules.md`「排程」，戰場案例與城鎮到戰場案例的組成見同文件「戰場案例」、「城鎮到戰場案例」。
 
 | 檔案 | 內容 |
 | --- | --- |
@@ -12,7 +12,7 @@
 | `town/chNN.sched` | `tools/wgd/town.py write` 依 `town.tsv` 寫出的 29 份排程 |
 | `ch01_new_game.sched` | CH01 新遊戲排程，`tools/wgd/newgame.py write --enters 117` 的輸出（125 鍵） |
 | `town_menu/chNN.sched` | `tools/wgd/townmenu.py write` 寫出的 23 份城鎮選單巨集（種子 1，793～808 鍵） |
-| `blocks/<案例>.txt` | 區塊涵蓋名單：`tools/wgd/cases.py run --cov` 以區塊涵蓋率版跑出結果，只由合併佇列以 `cases.py merge-lists` 寫進這裡（worktree 不 commit 名單；寫入規則見 `tools/wgd/_index.md`「案例集與挑選」），原版讀完全部鍵、區塊涵蓋率版也讀完全部鍵且每個檢查點都與原版一致的案例才有；內容是排程摘要與鍵數、案例長度（原版讀完全部鍵時的 BIOS tick，見 `tools/wgd/_index.md`「輸出」的 `done_tick`），以及每個入口區塊被執行過的遊戲函式一行：名稱、寫名單時建置中的指紋、執行過的區塊在該函式走訪中的序號（格式與過期記錄的處理見 `tools/wgd/_index.md`「案例集與挑選」）；`cases.py select` 依它挑案例 |
+| `blocks/<案例>.txt` | 區塊涵蓋名單：`tools/wgd/cases.py run --cov` 以區塊涵蓋率版跑出結果，只由合併佇列以 `cases.py merge-lists` 寫進這裡（worktree 不 commit 名單；寫入規則見 `tools/wgd/cases.md`「案例集與挑選」），原版讀完全部鍵、區塊涵蓋率版也讀完全部鍵且每個檢查點都與原版一致的案例才有；內容是排程摘要與鍵數、案例長度（原版讀完全部鍵時的 BIOS tick，見 `tools/wgd/output.md`「輸出」的 `done_tick`），以及每個入口區塊被執行過的遊戲函式一行：名稱、寫名單時建置中的指紋、執行過的區塊在該函式走訪中的序號（格式與過期記錄的處理見 `tools/wgd/cases.md`「案例集與挑選」）；`cases.py select` 依它挑案例 |
 
 ## 只按結束回合的回合數
 
@@ -101,7 +101,7 @@ CH01 的三個案例以 `cases.py run --cov`（`fixed 20000` turbo）跑原版�
 
 ## 城鎮選單巨集
 
-巨集的組成見 `tools/wgd/_index.md`「城鎮選單巨集案例」。每個劇情章只取種子 1、走一輪：種子只改變順序與隨機鍵，不改變走到哪些服務，涵蓋的函式由章節的隊伍決定。CH07 的城鎮欄位（`ch06-09.sav` 第 1 欄）沒有陣亡者，所以案例改用第 3、8 位（從 0 起算，char_id 0x1E 與 0x0D）陣亡的衍生存檔，讓復活選單有對象；這兩位都不是主角。
+巨集的組成見 `tools/wgd/schedules.md`「城鎮選單巨集案例」。每個劇情章只取種子 1、走一輪：種子只改變順序與隨機鍵，不改變走到哪些服務，涵蓋的函式由章節的隊伍決定。CH07 的城鎮欄位（`ch06-09.sav` 第 1 欄）沒有陣亡者，所以案例改用第 3、8 位（從 0 起算，char_id 0x1E 與 0x0D）陣亡的衍生存檔，讓復活選單有對象；這兩位都不是主角。
 
 ### 驗收結果
 

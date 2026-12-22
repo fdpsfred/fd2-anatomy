@@ -31,7 +31,7 @@ Blocked by: 50, 52, 53
 ## Comments
 
 - 結案（2026-11-30）：
-  - `cases.py run --cov` 的重建版那一邊改成區塊涵蓋率版（`blockcov.build()`，正式建置就是它的參考建置），不再另跑正式建置；每個執行跑完立刻 `blockcov.read_run` 讀位元圖，名單寫到 `tests/wgd/blocks/<案例>.txt`（格式見 `tools/wgd/_index.md`「案例集與挑選」）。`blockcov.json` 多記每個遊戲函式的 `code_compare` 指紋。
+  - `cases.py run --cov` 的重建版那一邊改成區塊涵蓋率版（`blockcov.build()`，正式建置就是它的參考建置），不再另跑正式建置；每個執行跑完立刻 `blockcov.read_run` 讀位元圖，名單寫到 `tests/wgd/blocks/<案例>.txt`（格式見 `tools/wgd/cases.md`「案例集與挑選」）。`blockcov.json` 多記每個遊戲函式的 `code_compare` 指紋。
   - `--changes compare.json`：`blockcov.changed_blocks` 以 EXE 的 sha256 確認比對結果的新建置就是參考建置（`code_compare` 的結果因此多記兩邊 EXE 的 sha256；只比指紋不夠，指紋不含位址），再把改變的指令對到區塊（`block_members`），刪除另取走訪順序中前一條指令的區塊；機器碼相同、引用不同資料區段的函式取引用那些區段的指令所在的區塊；改寫前才有的函式與資料、只被資料引用的資料改變、標頭差異也列進靜態 review。`--cov` 後不符合條件的案例刪除它原有的名單。`changed_report` 依這次的位元圖回報 `all`／`partial`／`not entered`，沒執行到的區塊列為「只做靜態 review」候選（理由「案例集沒有走到」）。
   - 挑案例（`select`）已改讀新名單的「進入的函式」，不看指紋；`block_details` 對指紋過期的函式回傳 `None`。合併佇列寫入名單的指令、舊名單與 `-ep` 程式碼的刪除留給第 66 張；`tests/wgd/coverage/` 目前只剩 `blockcov.py verify` 與測試在讀。
   - 56 個案例實跑（`--changes` 用 `HEAD~1` 對 `HEAD` 的比對結果，沒有改變的函式）：全部與原版一致、名單全部寫出；`test_cases.py` 逐案例確認新名單進入的函式與案例長度都和舊名單相同。這次多數案例的原版結果在快取中不存在而重新產生並存入。

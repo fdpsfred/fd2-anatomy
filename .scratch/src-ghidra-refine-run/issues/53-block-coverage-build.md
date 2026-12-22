@@ -33,7 +33,7 @@ Blocked by: 50
 
 - 來自第 51 張：`-ep` 插樁與三個手寫組語函式（`fd2_save_compute_checksum`、`fd2_save_crypt_buffer`、`fd2_apply_palette_remap_run`）不相容。這三個函式是沒有 frame 的 C 外殼包著自己建 frame、從 `[ebp+8]` 讀參數的 `#pragma aux` 組語，`-ep` 替外殼加上 `push ebp; mov ebp,esp; call __PRO`，組語就把返回位址當成第一個參數。`tools/wgd/covbuild.py` 已改加 `-DFD2_PORTABLE_C`（這三個函式用可攜 C 版），`test_cases.py` 全過。`tools/fd2_play/build_replay.py --cov`（`-ep -DFD2_COV`，只有 `tools/src_ghidra_refine/` 的試做腳本在用）有同樣的問題、尚未修正也未驗證：本票改做不加 `-ep` 的涵蓋率版時，一併決定 replay 的涵蓋率版改加 `-DFD2_PORTABLE_C` 並以一次 replay 驗證，或隨 `-ep` 一起淘汰。本票的 `INT 3` 做法只替換區塊第一個 byte、不改 frame，沒有這個問題。
 
-- 結案（2026-11-30）：工具是 `tools/wgd/blockcov.py`（`build`、`read`、`verify`、`timing`），測試 `tools/wgd/test_blockcov.py`；做法、檢查與量測寫在 `tools/wgd/_index.md`「區塊涵蓋率」。
+- 結案（2026-11-30）：工具是 `tools/wgd/blockcov.py`（`build`、`read`、`verify`、`timing`），測試 `tools/wgd/test_blockcov.py`；做法、檢查與量測寫在 `tools/wgd/blockcov.md`「區塊涵蓋率」。
   - 區塊起點用 `code_compare.Build.walk_from`（由 `walk()` 拆出的走訪，`code_compare` 自己的行為不變，測試 21 項通過）只從入口出發，加上走到的指令所引用的跳躍表目標；範圍內沒走到的 fixup 目標只允許被 CRT 的 `XI`／`YI` 表引用，否則建置失敗（目前只有 `fd2_pathfind_to_destination` 範圍內 CLIB `stk` 的初始化常式）。
   - `_TEXT` 比對：指向資料的 fixup 不能以「符號＋位移」比（`XI` 結尾在兩邊對到不同的符號位移），改以 map 的段寫成「所在段＋段內位移」與「結束於此的段的結尾」，任一相同即可；`XI` 項目因此不加自己的符號（加了會改變 CRT 指向 `XIB` 的 fixup 的寫法）。
   - 處理常式比試做多檢查兩項：觸發的 CS 必須是遊戲的程式碼選擇子、位址必須在起點位元圖中，否則交給原處理常式（試做在範圍內的非起點會寫回備份區的 0）；初始化常式在 DPMI 失敗時不埋點並記下狀態，讀取時檢查。初始化常式與處理常式以 Unicorn 在參考建置真實的程式碼上執行測試。

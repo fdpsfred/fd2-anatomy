@@ -5,12 +5,12 @@
 Runs AlignFacts.java in the live Ghidra (FD2.LE open, Ghidra MCP on 127.0.0.1:8089) into an
 emptied output directory (default workspace/ghidra_align/), parses the function definitions and
 headers in src/, reads the judge records in rebuild_info/records/ghidra/, compares and writes
-report.tsv (func entry kind detail). Prints the count of every kind; --list also prints every
+report.tsv (scope name where kind detail). Prints the count of every kind; --list also prints every
 row. Exit 1 when there is any difference or any record error.
 
 Game functions are the Ghidra functions named fd2_* and main. src/ is the source of truth for
 names, types and headers; this script only compares, it decides nothing. The rules and every
-kind are listed in tools/ghidra_align/_index.md.
+kind are listed in src_side.md and kinds.md of tools/ghidra_align/.
 """
 from __future__ import annotations
 

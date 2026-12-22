@@ -1,6 +1,6 @@
 # tests/emu — 函式級模擬差分的驗收規格
 
-`tools/emu/` 的驗收輸入：前三份重現[規劃票 05](../../.scratch/src-ghidra-refine/issues/05-function-emulation-differential-prototype.md)的試做，第四份確認過場類的計算類函式能以替身執行；四個函式都從 CH02 戰場起點快照出發。規格寫法見 `tools/emu/_index.md`「規格」，結果見同文件。這些不是逐函式改寫時的判斷者紀錄（那些在 `rebuild_info/records/emulation/`）。
+`tools/emu/` 的驗收輸入：前三份重現[規劃票 05](../../.scratch/src-ghidra-refine/issues/05-function-emulation-differential-prototype.md)的試做，第四份確認過場類的計算類函式能以替身執行；四個函式都從 CH02 戰場起點快照出發。規格寫法見 `tools/emu/spec.md`「規格」，結果的讀法見 `tools/emu/compare.md`。這些不是逐函式改寫時的判斷者紀錄（那些在 `rebuild_info/records/emulation/`）。
 
 | 檔案 | 函式 |
 | --- | --- |

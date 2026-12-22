@@ -28,7 +28,7 @@ OUT_NAMESPACE), kept by address: the job's function names are written as placeho
 plus the entry address) and the names of the current job are put back on reading, so a function
 renamed in Ghidra keeps its result. --both runs the original too, neither reading nor keeping one.
 
-Spec: the first ```timing block of a markdown file (format in tools/timing/_index.md).
+Spec: the first ```timing block of a markdown file (format in tools/timing/spec.md).
 
 Usage:
   python tools/timing/timing.py snap [--sides orig,rebuild] [--chapters 1-30] [--jobs 4]

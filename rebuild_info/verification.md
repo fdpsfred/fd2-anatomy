@@ -135,7 +135,7 @@ golden 只證明「與上一次凍結的重建版相同」，跑的是 replay �
   程式庫物件）；這 0xA0 byte 是堆積殘值，兩邊的堆積配置不同而內容不同，依例外紀錄
   `rebuild_info/records/exceptions/title-attract-runtime-char.md` 不比對。
 - **靜置窗口的長度**：檢查點要在窗口內拍到至少兩張相同狀態、跨過窗口中點的快照才判定（判定規則見
-  `tools/wgd/_index.md`「狀態與檢查點」）。DOSBox-X 的 autosave 依牆鐘最快每秒一張、turbo 下模擬時間跑得比牆鐘快數倍，所以窗口
+  `tools/wgd/output.md`「狀態與檢查點」）。DOSBox-X 的 autosave 依牆鐘最快每秒一張、turbo 下模擬時間跑得比牆鐘快數倍，所以窗口
   要夠長：200 tick 的窗口在 `fixed 20000` turbo 下大多只拍到一張或一張都沒拍到，500 tick 通常有數張。
 - **同時執行數**：完整案例集的原版在同時 4 個、沒有其他負載時，3533 個檢查點有 3530 個判定得出（另 3 個整個
   窗口狀態都在變）；同時 8 個時每個執行的牆鐘約慢 4 倍、2 個案例超過牆鐘上限，543 個檢查點一張快照都沒拍到、
@@ -145,7 +145,7 @@ golden 只證明「與上一次凍結的重建版相同」，跑的是 replay �
   原版的 DGROUP 錨點不能用。整局差分對兩邊用同一種讀法：以跑的那支 EXE 的每個 LE 物件初始內容取多組
   64 byte 簽章，在 RAM 中投票定出物件位置（被改寫或含 fixup 的段落自然落選）；符號位置原版依
   `src/include/` 各 header 中全域宣告的位址註解、重建版依它自己的 wlink map。整局差分的涵蓋在基本區塊層級，由區塊
-  涵蓋率版量測（做法、與正式建置的差異見 `tools/wgd/_index.md`「區塊涵蓋率」）；golden 的涵蓋只到函式層級，由
+  涵蓋率版量測（做法、與正式建置的差異見 `tools/wgd/blockcov.md`「區塊涵蓋率」）；golden 的涵蓋只到函式層級，由
   replay 建置的涵蓋率版量測（`tools/fd2_play/_index.md`「golden 函式名單」）。兩者的位元圖都在執行中的映像裡。
 
 **判定**：以原版為正解。整局差分在兩邊都穩定的檢查點逐欄比對全部狀態欄位與堆積區塊，相符即證明該段流程的
@@ -156,7 +156,7 @@ golden 只證明「與上一次凍結的重建版相同」，跑的是 replay �
 規則、戰場案例、涵蓋率與依涵蓋名單挑出最短的案例集合）見 `tools/wgd/_index.md`。比對的欄位涵蓋重建版
 golden 狀態檔（`tests/play/capture.c`）的全部狀態欄位，含游標世界／畫面座標、視窗原點與 AI 三種最佳分數，
 所以在狀態欄位上 golden 沒有整局差分比不到的欄位（golden 另有畫面比對與傷害公式 oracle，且跑的是自己的
-場景，兩者的路徑不一定相同）；比對範圍的完整清單見 `tools/wgd/_index.md`「狀態與檢查點」。案例與涵蓋名單見
+場景，兩者的路徑不一定相同）；比對範圍的完整清單見 `tools/wgd/output.md`「狀態與檢查點」。案例與涵蓋名單見
 `tests/wgd/_index.md`；`tools/fd2_diff/`（`run_original.py` 以送鍵 TSR 驅動原版並保留全部快照、
 `extract_state.py` 讀狀態全域與堆積區塊、`verify_battle_saves.py` 對 30 章戰場起點存檔做原版／重建版雙邊
 載入比對，結果見 `tests/saves/_index.md`）。
@@ -222,7 +222,7 @@ python tools/code_compare/code_compare.py compare base workspace/fd2_build/exe
 ```
 
 比對結果寫在 `workspace/code_compare/compare/compare.json`，下文稱 `<compare.json>`。受影響的函式＝機器碼不同或只有這次
-建置有的函式，加上引用內容不同的資料區段的函式（比對規則見 `tools/code_compare/_index.md`）。後面每一項都以這份名單為對象。
+建置有的函式，加上引用內容不同的資料區段的函式（比對規則見 `tools/code_compare/output.md`「比對規則」）。後面每一項都以這份名單為對象。
 
 - **快速通道**：機器碼、資料與 LE 標頭全部相同（印出 `ALL SAME`、結束碼 0），而且這個 commit 不是行為修正。只跑建置
   （含組語逐條比對）、機器碼比對與靜態 review 點名（第 2 項第 2 點；單位改寫的函式是計算類時另跑第 2 項第 4 點，見該點
@@ -315,7 +315,7 @@ python tools/rewrite_run/merge_queue.py submit --unit <U> [--behavior-fix] [--st
      ```
 
    - 不一致而要看原版的快照時，以 `python tools/wgd/cases.py run <案例> --both` 重跑那個案例（原版也跑，保留快照）。
-     原版結果快取的內容、指紋與失效規則見 `tools/wgd/_index.md`「原版結果快取」。
+     原版結果快取的內容、指紋與失效規則見 `tools/wgd/cases.md`「原版結果快取」。
    - 沒有區塊涵蓋名單的案例不會被挑選，名稱會印出；名單只由合併佇列與里程碑寫入（第 4、5 項）。
 
 4. **第 2 層（函式級模擬差分）**：函式層級判斷（`records/functions/<函式>.md`）的「計算類函式」為「是」的受影響函式，即使
@@ -330,7 +330,7 @@ python tools/rewrite_run/merge_queue.py submit --unit <U> [--behavior-fix] [--st
 
    **待補第 2 層**：上一段有一種例外。連帶受影響、屬於別的單位、還沒有規格的計算類函式是過場類時，這個單位不替它寫
    規格、也不跑它的第 2 層，以第 1 層加第 3 層送件，送件時以 `--layer2-pending <函式>=<callee>` 登記。過場類的判準是
-   模擬它要靠替身（`tools/emu/_index.md`「規格」）：受測函式會呼叫到讀檔、配置記憶體、等 BIOS tick、寫 VGA 埠或播音效
+   模擬它要靠替身（`tools/emu/spec.md`「替身」）：受測函式會呼叫到讀檔、配置記憶體、等 BIOS tick、寫 VGA 埠或播音效
    的 callee，不換成替身就跑不到返回；`<callee>` 寫其中一個要換成替身的 callee，判斷者讀 asm 確認它在受測函式的呼叫
    位址，記在這個單位為該函式更新的靜態 review 對照紀錄。不需要替身就跑得動的計算類函式不適用，照上一段當下寫規格。
    登記的函式由合併佇列寫進 `rebuild_info/records/emulation/layer2_pending.tsv`（`func stub unit`）；規格由函式自己的
@@ -380,13 +380,13 @@ python tools/rewrite_run/merge_queue.py submit --unit <U> [--behavior-fix] [--st
    - 容許的計數差別只有下面三種，都要有判斷者的紀錄，工具核對後只排除紀錄上的那一條指令。第一種是與別的函式共用的結尾：原版以一條 `JMP` 進入另一個函式本體內的結尾（或不帶 `RET` 接上下一個
      函式），而合併的對象在 src/ 不在同一個檔，重建版只能有自己的結尾，每次呼叫差這一條 `JMP`。判斷者讀 asm 確認後在
      `tests/timing/shared_epilogue.tsv` 記一列，規格以 `epilogue <函式>` 套用；工具核對這條指令、把它排除在計數之外，
-     其餘仍須完全相等（`tools/timing/_index.md`「與別的函式共用的結尾」）。第二種是暫存器配置造成的一條 `MOV`：同一句 C 在兩邊
+     其餘仍須完全相等（`tools/timing/exceptions.md`「與別的函式共用的結尾」）。第二種是暫存器配置造成的一條 `MOV`：同一句 C 在兩邊
      編成多一條或少一條暫存器搬移、行為相同，而判斷者依寫法對照表試過仍找不到自然的寫法重現原版時，在
      `tests/timing/register_move.tsv` 記一列（兩邊的指令與試過的寫法），規格以 `allocation <函式>` 套用
-     （`tools/timing/_index.md`「多一條暫存器搬移」）。第三種是組語版的尾段合併：同一原始檔裡兩個組語版的結尾相同，
+     （`tools/timing/exceptions.md`「多一條暫存器搬移」）。第三種是組語版的尾段合併：同一原始檔裡兩個組語版的結尾相同，
      編譯器把其中一個換成跳進另一個本體的 `JMP`，每次呼叫多這一條。紀錄就是第 1 點的關卡已核對的
      `tests/asm_align/flow_exceptions.tsv` 的 `tailmerge` 列，不另外記；規格以 `tailmerge <函式>` 套用
-     （`tools/timing/_index.md`「組語版的尾段合併」）。除了這三種紀錄，其他差別都要改寫到相等。
+     （`tools/timing/exceptions.md`「組語版的尾段合併」）。除了這三種紀錄，其他差別都要改寫到相等。
    - 計數比的是被追蹤函式每次呼叫的總數，包含它呼叫的函式執行的指令；被呼叫的函式不一定是時序敏感函式，也不一定與原版
      逐條相同。所以通過的計數保證的是「這個指紋的總數等於原版」，不保證其中每個被呼叫的函式各自等於原版：兩個被呼叫的
      函式一個多一條、一個少一條時總數仍然相等。其中一個之後被改寫成與原版相同，另一個的差別就會顯現成計數不符。計數不符
@@ -396,8 +396,8 @@ python tools/rewrite_run/merge_queue.py submit --unit <U> [--behavior-fix] [--st
    - `timing.py count` 與 `func_io.py run` 的重建版各邊用的是 `snap` 放進快照目錄的建置（EXE 與 map），所以規格只用補拍
      快照、沒有章的時候也要先執行一次 `snap`，章任給一個（例如 `--chapters 1`）。
    - 第 4、5 點的 `emu.py run`、`timing.py count`、`func_io.py run` 都以結束碼 0 為通過；`snap` 失敗表示快照的狀態檢查不符、
-     不能拿來比對，`loops` 與 `reach.py` 只產生證據。計數、指紋與快照的規則見 `tools/timing/_index.md`，輸入輸出差分的
-     比對規則見 `tools/func_io/_index.md`，模擬差分的比對規則見 `tools/emu/_index.md`。
+     不能拿來比對，`loops` 與 `reach.py` 只產生證據。計數、指紋與快照的規則由 `tools/timing/_index.md` 指引，輸入輸出差分的
+     比對規則見 `tools/func_io/compare.md`，模擬差分的比對規則見 `tools/emu/compare.md`。
 
 6. **自我回歸**：
    - golden 只跑進入受影響函式的場景（依 golden 函式名單挑選，見 `tools/fd2_play/_index.md`「golden 函式名單」）；一個
@@ -536,7 +536,7 @@ python tools/code_emit/build_test.py
 ### 不經合併佇列的改動
 
 直接在主線 checkout 改 src/ 的工作（第 3 階段以外的票）照樣過第 1、2 項（`base` 是 HEAD 的建置），不送件、不合併，也不寫
-區塊涵蓋名單與 golden 函式名單（案例與場景進入哪些函式不因忠於原版的改動而變，名單由里程碑整份更新；唯一的例外函式見 `tools/wgd/_index.md`「案例集與挑選」的「過期的記錄」）。FD2.EXE 改變時，
+區塊涵蓋名單與 golden 函式名單（案例與場景進入哪些函式不因忠於原版的改動而變，名單由里程碑整份更新；唯一的例外函式見 `tools/wgd/cases.md`「案例集與挑選」的「過期的記錄」）。FD2.EXE 改變時，
 過關後自己更新 baseline，與改動放在同一個 commit：把新 sha256 寫進 `tools/src_refine/data/baseline_hash.txt` 第一行（檔內
 註明這次差異的位置與原因），再重產 `baseline_eq.json`：
 

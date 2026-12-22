@@ -1,6 +1,6 @@
 # tests/timing/snap — 補拍狀態快照的規格
 
-`tools/state_snap/` 的補拍規格：計時快照（30 章「待命」與「顯示移動範圍」）呼叫不到的函式，從這裡的規格拍出的狀態快照出發。同一個情境的函式共用一份；計數規格（`tests/timing/`）以 `snapshot tests/timing/snap/<規格>.md` 引用。格式、狀態檢查與哪些等待能穩定見 `tools/state_snap/_index.md`。
+`tools/state_snap/` 的補拍規格：計時快照（30 章「待命」與「顯示移動範圍」）呼叫不到的函式，從這裡的規格拍出的狀態快照出發。同一個情境的函式共用一份；計數規格（`tests/timing/`）以 `snapshot tests/timing/snap/<規格>.md` 引用。格式、狀態檢查與哪些等待能穩定見 `tools/state_snap/spec.md`。
 
 | 規格 | 情境 | 檢查點 | 用它的計數規格 |
 | --- | --- | --- | --- |

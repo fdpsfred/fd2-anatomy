@@ -1,6 +1,6 @@
 # tests/timing — 逐次呼叫計數的驗收規格
 
-`tools/timing/` 的驗收輸入：比較[規劃票 20](../../.scratch/src-ghidra-refine/issues/20-handwritten-asm-alignment-prototype.md)試做的手寫組語函式與存檔加解密共 17 個函式在組語版與原版上相同輸入的每次呼叫計數；src/ 已有組語版的函式（`tests/asm_align/functions.tsv` 的 `asm` 列）以正式建置（`rebuild` 邊）比對，其餘以 `tools/src_ghidra_refine/proto_asmalign_build.py asm` 從目前的 src/ 產生的試做組語版比對。其中 4 個 ANI 區塊處理函式遊戲中不會執行，沒有真實輸入（見 `ani_decode.md`）。規格寫法與結果見 `tools/timing/_index.md`。
+`tools/timing/` 的驗收輸入：比較[規劃票 20](../../.scratch/src-ghidra-refine/issues/20-handwritten-asm-alignment-prototype.md)試做的手寫組語函式與存檔加解密共 17 個函式在組語版與原版上相同輸入的每次呼叫計數；src/ 已有組語版的函式（`tests/asm_align/functions.tsv` 的 `asm` 列）以正式建置（`rebuild` 邊）比對，其餘以 `tools/src_ghidra_refine/proto_asmalign_build.py asm` 從目前的 src/ 產生的試做組語版比對。其中 4 個 ANI 區塊處理函式遊戲中不會執行，沒有真實輸入（見 `ani_decode.md`）。規格寫法見 `tools/timing/spec.md`，結果的讀法見 `tools/timing/output.md`。
 
 這裡也是改動 src/ 後時序關卡用的規格（`rebuild_info/verification.md`「改動 src/ 後的驗證關卡」第 5 項）；時序敏感的一般 C 函式的規格也寫在這裡，新增的規格加進下表。
 
@@ -63,11 +63,11 @@
 | `blit_battle_view_mosaic.md` | CH02 待命快照，以工作區為來源、測試緩衝區為目的，以呼叫者會傳的全部 17 個方塊邊長（1～0x11）直接呼叫 | `fd2_blit_battle_view_mosaic` |
 | `per_row_offset_blit.md` | CH10 待命快照，以遊戲的靜態背景與動畫背景緩衝區直接呼叫五次（起始索引取快照中的畫格索引與 0、1、7、15） | `fd2_blit_buffer_with_per_row_offset` |
 
-`shared_epilogue.tsv` 是共用結尾的判斷者紀錄：原版與別的函式共用結尾、重建版卻有自己的結尾（或反過來多一條 `JMP`）的函式，每一處一列，附 asm 依據；計數規格以 `epilogue 函式` 套用。格式、判準與工具的核對見 `tools/timing/_index.md`「與別的函式共用的結尾」。
+`shared_epilogue.tsv` 是共用結尾的判斷者紀錄：原版與別的函式共用結尾、重建版卻有自己的結尾（或反過來多一條 `JMP`）的函式，每一處一列，附 asm 依據；計數規格以 `epilogue 函式` 套用。格式、判準與工具的核對見 `tools/timing/exceptions.md`「與別的函式共用的結尾」。
 
-`register_move.tsv`（有紀錄時才存在）是暫存器搬移的判斷者紀錄：同一句 C 在兩邊因暫存器配置而差一條 `MOV`、又找不到自然寫法重現原版的地方，每一處一列；計數規格以 `allocation 函式` 套用。條件與格式見 `tools/timing/_index.md`「多一條暫存器搬移」。
+`register_move.tsv`是暫存器搬移的判斷者紀錄：同一句 C 在兩邊因暫存器配置而差一條 `MOV`、又找不到自然寫法重現原版的地方，每一處一列；計數規格以 `allocation 函式` 套用。條件與格式見 `tools/timing/exceptions.md`「多一條暫存器搬移」。
 
-組語版的尾段合併（同一原始檔裡兩個組語版的結尾相同，編譯器把其中一個換成跳進另一個本體的 `JMP`）不在這裡另外記：紀錄是 `tests/asm_align/flow_exceptions.tsv` 的 `tailmerge` 列，計數規格以 `tailmerge 函式` 套用。見 `tools/timing/_index.md`「組語版的尾段合併」。
+組語版的尾段合併（同一原始檔裡兩個組語版的結尾相同，編譯器把其中一個換成跳進另一個本體的 `JMP`）不在這裡另外記：紀錄是 `tests/asm_align/flow_exceptions.tsv` 的 `tailmerge` 列，計數規格以 `tailmerge 函式` 套用。見 `tools/timing/exceptions.md`「組語版的尾段合併」。
 
 計時快照呼叫不到的函式從 `tools/state_snap/` 補拍的狀態快照出發；補拍規格與它們的情境列在 `snap/_index.md`。
 
@@ -82,7 +82,7 @@ python tools/timing/timing.py count tests/timing/close_settings_dialog_with_slid
 
 ## 手寫組語函式的規格
 
-改成組語版的每個處理單位在這裡有一份規格（一組函式一份，檔名取它們共同的主題），並在上表加一列。格式見 `tools/timing/_index.md`「規格」。
+改成組語版的每個處理單位在這裡有一份規格（一組函式一份，檔名取它們共同的主題），並在上表加一列。格式見 `tools/timing/spec.md`「規格」。
 
 - **追蹤每個成員**：單位的每個函式各有一行 `track`。原版沒有呼叫者、或只能經遊戲不會提供的輸入進入的成員不追蹤，在正文寫出引用鏈的 asm 位址（例如 `ani_decode.md` 中沒有任何畫格用到的 4 個區塊處理函式），送件時列為只做靜態 review。
 - **輸入是遊戲的真實資料**：快照中的緩衝區、遊戲檔或真實存檔。不讀遊戲狀態的函式只用一張快照（`snapshots idle 1`）；兩種計時快照呼叫得到的，呼叫它所在的畫格函式或以快照中的資料直接呼叫，章數依輸入隨章變化的程度取；呼叫不到的從補拍快照出發。計數為 0 這類會跑到指令上限的輸入不放進規格。

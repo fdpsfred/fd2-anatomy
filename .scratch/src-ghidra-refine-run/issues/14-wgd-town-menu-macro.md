@@ -28,7 +28,7 @@ Blocked by: 12
 
 ## Answer
 
-工具是 `tools/wgd/townmenu.py`（`list`、`write`）、`tools/wgd/deadsave.py` 與 `test_townmenu.py`；排程在 `tests/wgd/town_menu/chNN.sched`，23 個案例 `chNN_town_menu` 已加進 `tests/wgd/cases.tsv`。說明見 `tools/wgd/_index.md`「城鎮選單巨集案例」與 `tests/wgd/_index.md`「城鎮選單巨集」。
+工具是 `tools/wgd/townmenu.py`（`list`、`write`）、`tools/wgd/deadsave.py` 與 `test_townmenu.py`；排程在 `tests/wgd/town_menu/chNN.sched`，23 個案例 `chNN_town_menu` 已加進 `tests/wgd/cases.tsv`。說明見 `tools/wgd/schedules.md`「城鎮選單巨集案例」與 `tests/wgd/_index.md`「城鎮選單巨集」。
 
 - 巨集：沿用試做的文法與種子用法，同一種子產生的鍵序列和試做逐鍵相同；地點選單上的靜置改用整局差分統一的 500 tick。每份 793～808 鍵、18 個動作、20 個檢查點。產生器另外拒絕熱鍵掃描碼等於 Esc 或 Enter 的章（熱鍵的判斷排在 Enter 之前，模型會失準），23 章都不是。
 - 陣亡衍生存檔：CH07 的城鎮欄位是 `ch06-09.sav` 第 1 欄（規劃票 22 寫的 `ch05-08.sav` 是筆誤，那個檔案不存在）。案例表的存檔欄寫 `tests/saves/town/ch06-09.sav#dead=1:3,8`，`cases.py` 在執行前把衍生存檔寫到 `workspace/wgd/<案例>/derived.sav`。

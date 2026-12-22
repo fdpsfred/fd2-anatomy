@@ -27,7 +27,7 @@ Blocked by: 12
 
 ## Answer
 
-工具是 `tools/wgd/newgame.py`（`probe`、`write`）與 `test_newgame.py`，排程在 `tests/wgd/ch01_new_game.sched`，案例 `ch01_new_game` 已加進 `tests/wgd/cases.tsv`。說明見 `tools/wgd/_index.md`「CH01 新遊戲案例」與 `tests/wgd/_index.md`「CH01 新遊戲」。
+工具是 `tools/wgd/newgame.py`（`probe`、`write`）與 `test_newgame.py`，排程在 `tests/wgd/ch01_new_game.sched`，案例 `ch01_new_game` 已加進 `tests/wgd/cases.tsv`。說明見 `tools/wgd/schedules.md`「CH01 新遊戲案例」與 `tests/wgd/_index.md`「CH01 新遊戲」。
 
 - 排程：`+60 esc*6 +500 enter +18 enter*117 +500 g`。檢查點是標題主選單（已讀 6 鍵）、抵達戰場（124 鍵）與戰場靜置後（125 鍵）；試做的靜置是 300 tick，這裡沿用整局差分的 500 tick。案例帶 `tests/saves/battle/ch01.sav`，新遊戲路徑不讀它。
 - 探測：原版與重建版都在已讀 124 鍵時抵達，前段 7 鍵，K = 117，與試做相同。

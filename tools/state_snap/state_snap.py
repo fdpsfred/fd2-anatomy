@@ -12,7 +12,7 @@ cache (namespace NAMESPACE, key = the snapshot's name).
   take    take a spec's snapshot on the sides
   check   check the snapshots already taken
 
-Spec: the first ```statesnap block of a markdown file (format in tools/state_snap/_index.md). The
+Spec: the first ```statesnap block of a markdown file (format in tools/state_snap/spec.md). The
 snapshot is named after the spec's path in the repository (snap_name); a tool's spec names it by
 that path.
 

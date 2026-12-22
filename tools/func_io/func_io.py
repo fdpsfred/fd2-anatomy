@@ -32,7 +32,7 @@ The original's side comes from the shared cache: its snapshots (tools/emu/battle
 OUT_NAMESPACE, case names kept as their order and global names as their address). --both runs the
 original too, neither reading nor keeping a log or an output.
 
-Spec: the first ```funcio block of a markdown file (format in tools/func_io/_index.md).
+Spec: the first ```funcio block of a markdown file (format in tools/func_io/spec.md).
 
 Usage:
   python tools/func_io/func_io.py snap [--sides orig,rebuild] [--chapters 2] [--jobs 3]

@@ -51,7 +51,7 @@ Blocked by: 35
 
 ### 計數規格
 
-- 計數規格放 `tests/timing/`，補拍規格放 `tests/timing/snap/`，以 `snapshot tests/timing/snap/<規格>.md` 引用。寫之前先讀 `tools/state_snap/_index.md` 的限制（抽亂數的等待、讀 DAT 檔、INT 16h 讀鍵）與 `tools/timing/_index.md`「規格」。
+- 計數規格放 `tests/timing/`，補拍規格放 `tests/timing/snap/`，以 `snapshot tests/timing/snap/<規格>.md` 引用。寫之前先讀 `tools/state_snap/spec.md`「選檢查點」的限制（抽亂數的等待、讀 DAT 檔、INT 16h 讀鍵）與 `tools/timing/spec.md`「規格」。
 - 時序關卡不分路徑：機器碼沒變的時序敏感函式也要有計數規格並對原版通過，否則送件被拒。
 - 不要讓計數模擬器執行沒有真實輸入的函式：`cinematic_playback.md` 拿掉 ANI 解碼器的 stub 後，模擬跑到程式碼之外，耗盡 Ghidra 的記憶體。讀檔或資源不執行時，消費那些資料的函式也要設成 stub。
 - 只能靠讀鍵離開的函式以 stub 的效果驅動，範例是 `dialog_yes_no_prompt_loop.md`。stub 的效果是固定值，回傳值隨引數改變的 callee 只能給同一個值。只檢查並清掉鍵盤緩衝區的等待迴圈不經 INT，可以用 `bda` 在 BIOS 鍵盤緩衝區先放一個鍵（0x41A 頭、0x41C 尾；這個用法還沒有實跑過）。
@@ -61,4 +61,4 @@ Blocked by: 35
 
 ### 等使用者回覆的事
 
-- 帳本第 77 則：整局差分原本要求區塊涵蓋率版執行時每個物件的實體位址等於參考建置的，編排者依證據改成檢查 DOS/4GW 的載入機制（`tools/wgd/_index.md`「載入的位置」）。這放寬了一項驗證檢查，已告知使用者兩次。沒有回覆就維持現狀，不必再問。使用者不同意時：從各案例的 `blocks.json` 找出 `bases` 與 `reference_bases` 不同的執行，改以正式建置重跑那些案例，並把檢查改回來或另訂規則。
+- 帳本第 77 則：整局差分原本要求區塊涵蓋率版執行時每個物件的實體位址等於參考建置的，編排者依證據改成檢查 DOS/4GW 的載入機制（`tools/wgd/blockcov.md`「載入的位置」）。這放寬了一項驗證檢查，已告知使用者兩次。沒有回覆就維持現狀，不必再問。使用者不同意時：從各案例的 `blocks.json` 找出 `bases` 與 `reference_bases` 不同的執行，改以正式建置重跑那些案例，並把檢查改回來或另訂規則。
