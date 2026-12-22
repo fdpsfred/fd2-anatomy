@@ -697,25 +697,40 @@ void fd2_slide_panel_step_bottom_main(uint32 src_buffer, uint32 frame_idx)
 }
 
 /* ----------------------------------------------------------------
- * fd2_slide_panel_step_bottom_small @ 0x1B14B
+ * fd2_slide_panel_step_bottom_small @ 0x1B14B (2 callers)
  *
- * Party Status Overview screen: one frame of the bottom narrow strip
- * sliding up from below into its settled position at y = 0xAC (0x3F
- * bytes wide, up to 0xF rows high, dst x = 0x81). Driven by
- * fd2_open_party_status_overview_screen (intro + outro), the last of
- * the four per-frame panel steps. Frames < 8 are skipped (other panels
- * not yet in place). Frames 8..0xC rise toward y = 0xAC by 4 rows/frame;
- * the first slide frame (frame 8) clips off the screen bottom (row count
- * goes negative, so nothing is drawn that frame). Frame >= 0xD is fully
- * settled. Source row 0 is at src_buffer + 0xD781; copies row_count rows
- * into data_fd2_large_game_state_buffer_ptr.
+ * Draws the narrow bottom strip of the party status overview into the
+ * work area (data_fd2_graphics_work_area_ptr, used here as a 320x200
+ * screen) for one frame of the slide. The strip is
+ * PARTY_OVERVIEW_BOTTOM_STRIP_HEIGHT rows of
+ * PARTY_OVERVIEW_BOTTOM_STRIP_WIDTH bytes; its image is read from the
+ * place it occupies on the finished screen (row 0xAC, column 0x81), and
+ * it always lands in that same column.
+ *
+ *   frame_idx below 8    nothing is drawn
+ *   frame_idx 8 to 0xC   top row 0xBC, 0xB8, 0xB4, 0xB0, 0xAC
+ *   frame_idx above 0xC  top row 0xAC
+ *
+ * At frame 8 the strip would reach past the bottom of the screen. The
+ * row count is then set to the top row minus SCREEN_HEIGHT, which is
+ * negative, instead of to the rows that still fit, so nothing is drawn
+ * and the strip first shows at frame 9.
+ *
+ * Both callers are loops in fd2_open_party_status_overview_screen, which
+ * counts the frames up to slide the panels in and down to slide them
+ * out. It passes 0 to PARTY_OVERVIEW_SLIDE_FRAME_COUNT - 1 (0xB) only,
+ * so the slide itself stops at row 0xB0 and the cases from 0xC on are
+ * never reached. Nothing waits between two frames, so the run time of
+ * this function is part of the speed of the slide.
+ *
+ * Args:
+ *   src_buffer - 320x200 image that holds the finished panels
+ *   frame_idx  - frame of the slide, compared as a signed value
  * ---------------------------------------------------------------- */
 void fd2_slide_panel_step_bottom_small(uint32 src_buffer, uint32 frame_idx)
 {
     int row_count;
     int dst_y;
-    int y_shift;
-    uint32 src_ptr;
     uint32 dst_off;
     int row;
 
@@ -726,20 +741,23 @@ void fd2_slide_panel_step_bottom_small(uint32 src_buffer, uint32 frame_idx)
     if ((int)frame_idx > 0xC) {
         dst_y = 0xAC;
     } else {
-        y_shift = (4 - ((int)frame_idx - 8)) * 4;
-        dst_y = y_shift + 0xAC;
+        /* From here on frame_idx holds the rows left to travel. The
+         * original reuses the parameter (EBX, 0x1B17B-0x1B187). */
+        frame_idx = (4 - (frame_idx - 8)) * 4;
+        dst_y = (int)frame_idx + 0xAC;
         if (dst_y + (int)PARTY_OVERVIEW_BOTTOM_STRIP_HEIGHT > (int)SCREEN_HEIGHT) {
-            row_count = dst_y - SCREEN_HEIGHT;
+            row_count = dst_y - SCREEN_HEIGHT;  /* negative, 0x1B19E */
         }
     }
 
-    src_ptr = src_buffer + PIXEL_ADDR(0, SCREEN_PITCH, 0x81, 0xAC);
-    dst_off = (uint32)dst_y * 0x140 + 0x81;
+    /* The parameter itself walks down the source rows (EDI, 0x1B1AE). */
+    src_buffer += PIXEL_ADDR(0, SCREEN_PITCH, 0x81, 0xAC);
+    dst_off = dst_y * SCREEN_PITCH + 0x81;
 
     for (row = 0; row < row_count; row++) {
         memmove((void *)((uint32)data_fd2_graphics_work_area_ptr + dst_off),
-                (void *)src_ptr, PARTY_OVERVIEW_BOTTOM_STRIP_WIDTH);
-        src_ptr += SCREEN_PITCH;
+                (void *)src_buffer, PARTY_OVERVIEW_BOTTOM_STRIP_WIDTH);
+        src_buffer += SCREEN_PITCH;
         dst_off += SCREEN_PITCH;
     }
 }

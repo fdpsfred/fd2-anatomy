@@ -79,6 +79,7 @@
 | `paint_status_panel_layer_left.md` | CH01 待命快照，以測試緩衝區直接呼叫 11 次（停住與滑動各畫格的位移、0 與 -1、每列長度 0，以及來源在目的之前） | `fd2_paint_status_panel_layer_left` |
 | `slide_panel_up_partial_step.md` | CH01 待命快照，以快照的畫面為來源、測試緩衝區為目的，以呼叫者會傳的全部 7 個頂列（0x5E～0xBE）直接呼叫 | `fd2_slide_panel_up_partial_step` |
 | `slide_panel_down_step.md` | CH02 待命快照，呼叫 `fd2_dialog_open_speaker_portrait(0)` 滑入 6 格、`fd2_close_battle_dialog_with_slide_out()` 滑出 5 格；讀檔與戰場重畫設為 `stub` | `fd2_slide_panel_down_step` |
+| `slide_panel_step_bottom_small.md` | CH01 待命快照，以測試緩衝區為來源、遊戲工作區為目的，以畫格索引 0～0xD 直接呼叫（呼叫者只傳 0～0xB） | `fd2_slide_panel_step_bottom_small` |
 
 `shared_epilogue.tsv` 是共用結尾的判斷者紀錄：原版與別的函式共用結尾、重建版卻有自己的結尾（或反過來多一條 `JMP`）的函式，每一處一列，附 asm 依據；計數規格以 `epilogue 函式` 套用。格式、判準與工具的核對見 `tools/timing/exceptions.md`「與別的函式共用的結尾」。
 
