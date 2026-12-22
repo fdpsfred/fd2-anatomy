@@ -100,12 +100,12 @@ FDOTHER.DAT）：
   sprite 進 static 緩衝區並另配一塊 320×200 工作緩衝區。
 - 寬幅雙圖：章 0x11/0x15/0x16/0x1B；依章決定 `bg_width*bg_height`，配 static 緩衝區後把上半
   圖（y=0）與下半圖（y=bg_height/2）兩張 sprite 拼上去。
-- 捲動過場：章 0x17；配 312×192 緩衝區（malloc 0xEA00 = 59904 bytes）、blit sheet idx 0x2A，並啟動文字捲動過場
-  `fd2_scroll_text_screen_up_by_lines`。
+- 捲動背景：章 0x17；配 312×192 緩衝區（malloc 0xEA00 = 59904 bytes）、把 idx 0x2A 的森林圖解進去，再以參數 0 呼叫
+  `fd2_scroll_static_bg_down_by_rows` 往下捲動一次。
 
 static/animated 兩個緩衝區指標由本函式獨占管理（`data_fd2_graphics_static_bg_buffer_ptr
 @ 0x53AFF`、`data_fd2_graphics_animated_bg_buffer_ptr @ 0x53B03`），消費端為
-`fd2_composite_battle_tile_map`（背景合成）與 `fd2_scroll_text_screen_up_by_lines`；細節見 `gfx.md`。
+`fd2_composite_battle_tile_map`（背景合成）與 `fd2_scroll_static_bg_down_by_rows`；細節見 `gfx.md`。
 
 ## 立繪快取與 FD2.TMP 往返
 

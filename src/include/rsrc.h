@@ -74,7 +74,7 @@ enum fdother_resource {
     FDOTHER_SPELL_DIVINE_THUNDER_ENEMY_SPRITES = 0x26, /* 神雷術 effect sprites, caster team == TEAM_ENEMY */
     FDOTHER_SPELL_SKYFIRE_PLAYER_SIDE_SPRITES = 0x27, /* 天火術 effect sprites, caster team != TEAM_ENEMY */
     FDOTHER_CH23_BG_TOP                   = 0x28, /* top half of the CH23 background; the next index is the bottom half */
-    FDOTHER_CH24_BG                       = 0x2A, /* text-scroll background of CH24 */
+    FDOTHER_CH24_BG                       = 0x2A, /* scrolling forest background of CH24 */
     FDOTHER_SPELL_SKYFIRE_ENEMY_SPRITES   = 0x2B, /* 天火術 effect sprites, caster team == TEAM_ENEMY */
     FDOTHER_SPELL_DEATH_CURSE_ENEMY_SPRITES = 0x2C, /* 咒殺術 effect sprites, caster team == TEAM_ENEMY */
     FDOTHER_WARD_JOIN_ANIM                = 0x2D, /* sprite sheet of the 渥德 joining scene */

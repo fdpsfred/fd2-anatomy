@@ -152,10 +152,11 @@ enum portrait_frame_geometry {
     PORTRAIT_FRAME_TOP_ROW = 7   /* screen row of the top edge */
 };
 
-/* lines argument of fd2_scroll_text_screen_up_by_lines: a nonzero value only
- * sets the pending line count; this value scrolls the background by it. */
-enum text_scroll_command {
-    TEXT_SCROLL_RUN_PENDING = 0
+/* Argument of fd2_scroll_static_bg_down_by_rows: a nonzero value only sets
+ * the number of rows per scroll; this value scrolls the background down by
+ * that number. */
+enum static_bg_scroll_command {
+    STATIC_BG_SCROLL_RUN = 0
 };
 
 /* Line advance of fd2_display_dialog_scene (its line_height argument): the
@@ -263,7 +264,7 @@ enum dialog_slide_out {
 extern const int32 data_fd2_dialog_advance_collapse_template[2];        /* 0x51EE5  {0x10,0x11}: sprite group numbers of the two prompt option boxes, for fd2_animate_dialog_page_advance_collapse */
 extern const int32 data_fd2_dialog_prompt_expand_template[2];           /* 0x51EED  {0x10,0x11}: the same two sprite group numbers, for fd2_dialog_yes_no_prompt_loop */
 
-extern uint8  data_fd2_graphics_text_scroll_pending_line_count;         /* 0x51A10 */
+extern uint8  data_fd2_graphics_static_bg_scroll_row_count;             /* 0x51A10 */
 
 extern int16 *data_fd2_all_game_text_ptr;                               /* 0x53A7D  FDTXT.DAT entry 0: int16 page offset table, then int16 dialog opcode streams */
 extern runtime_char *data_fd2_dialog_current_speaker_char_ptr;          /* 0x53C1B */
@@ -287,7 +288,7 @@ extern uint8 *data_fd2_chinese_font_sheet;                              /* 0x53A
 /* ---- src/dialog/dialog.c ---- */
 int /* enum dialog_prompt_result */ fd2_dialog_yes_no_prompt_loop(void);
 void fd2_animate_dialog_page_advance_collapse(void);
-void fd2_scroll_text_screen_up_by_lines(uint32 lines);
+void fd2_scroll_static_bg_down_by_rows(uint32 lines);
 void fd2_close_intro_dialog_with_slide_out(void);
 uint32 fd2_display_dialog_scene(uint32 text_base, uint32 page_idx, uint32 render_pos, uint32 render_pitch, uint32 /* enum dialog_text_color */ glyph_fill_color, uint32 /* enum dialog_text_color */ glyph_outline_color, uint32 /* enum dialog_text_bg */ glyph_bg_color, uint32 /* enum dialog_line_height */ line_height, uint32 blink_flag);
 uint32 fd2_play_dialog_open_animation(uint32 pos_x, uint32 pos_y, uint32 dst_origin);

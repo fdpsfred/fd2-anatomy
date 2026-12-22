@@ -75,8 +75,8 @@ mode13h primary。工作 buffer 多用 0x140 (320)、0x1C8 (456) 或 0x280 (640)
   循環 (frame idx 0..15，`data_fd2_graphics_bg_animation_frame_idx @ 0x539FC`)
 - 章節 0x11 / 0x15 / 0x16 / 0x1B：extra-wide parallax 版本 (src stride 0x1CE 用於
   0x11/0x1B、0x198 用於 0x15/0x16；依 walk_anim x/y scroll 取來源偏移)
-- 章節 0x17：特殊，背景是文字畫面，每 tick 呼叫
-  `fd2_scroll_text_screen_up_by_lines(0) @ 0x24D22` 自動向上捲動文字背景
+- 章節 0x17：背景是一張 312×192 的森林圖，每 tick 呼叫
+  `fd2_scroll_static_bg_down_by_rows(0) @ 0x24D22` 把它往下捲動，底部的列從頂端繞回
 - 預設：靜態背景，跳過此 pass
 
 每個 tile 4 bytes 元資料 (位於 `battle_tile_map`)；屬性位元 (從

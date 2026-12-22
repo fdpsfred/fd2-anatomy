@@ -1096,7 +1096,7 @@ int /* enum dialog_prompt_result */ fd2_dialog_yes_no_prompt_loop(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_scroll_text_screen_up_by_lines @ 0x24D22 (3 callers)
+ * fd2_scroll_static_bg_down_by_rows @ 0x24D22 (3 callers)
  *
  * Dual-mode scroll-up helper over the static background buffer
  * (data_fd2_graphics_static_bg_buffer_ptr, 0xC0 lines x 0x138
@@ -1119,31 +1119,31 @@ int /* enum dialog_prompt_result */ fd2_dialog_yes_no_prompt_loop(void)
  * Cdecl, 1 stack param; void return. The binary's __CHK(0x18)
  * stack-probe prologue is compiler-injected, not emitted here.
  * ---------------------------------------------------------------- */
-void fd2_scroll_text_screen_up_by_lines(uint32 lines)
+void fd2_scroll_static_bg_down_by_rows(uint32 lines)
 {
     void *scratch;
     int32 i;
 
-    if (lines != TEXT_SCROLL_RUN_PENDING) {
-        data_fd2_graphics_text_scroll_pending_line_count = (uint8)lines;
+    if (lines != STATIC_BG_SCROLL_RUN) {
+        data_fd2_graphics_static_bg_scroll_row_count = (uint8)lines;
         return;
     }
 
-    scratch = malloc((uint32)data_fd2_graphics_text_scroll_pending_line_count * BATTLE_VIEW_PITCH);
+    scratch = malloc((uint32)data_fd2_graphics_static_bg_scroll_row_count * BATTLE_VIEW_PITCH);
     memmove(scratch,
-            (void *)((BATTLE_VIEW_HEIGHT - (uint32)data_fd2_graphics_text_scroll_pending_line_count) * BATTLE_VIEW_PITCH +
+            (void *)((BATTLE_VIEW_HEIGHT - (uint32)data_fd2_graphics_static_bg_scroll_row_count) * BATTLE_VIEW_PITCH +
                      (uint32)data_fd2_graphics_static_bg_buffer_ptr),
-            (uint32)data_fd2_graphics_text_scroll_pending_line_count * BATTLE_VIEW_PITCH);
+            (uint32)data_fd2_graphics_static_bg_scroll_row_count * BATTLE_VIEW_PITCH);
 
-    for (i = (int32)(BATTLE_VIEW_HEIGHT - 1) - (int32)(uint32)data_fd2_graphics_text_scroll_pending_line_count; i >= 0; i--) {
+    for (i = (int32)(BATTLE_VIEW_HEIGHT - 1) - (int32)(uint32)data_fd2_graphics_static_bg_scroll_row_count; i >= 0; i--) {
         void *src = (void *)(i * BATTLE_VIEW_PITCH + (uint32)data_fd2_graphics_static_bg_buffer_ptr);
         memmove((void *)((uint32)src +
-                         (uint32)data_fd2_graphics_text_scroll_pending_line_count * BATTLE_VIEW_PITCH),
+                         (uint32)data_fd2_graphics_static_bg_scroll_row_count * BATTLE_VIEW_PITCH),
                 src, BATTLE_VIEW_WIDTH);
     }
 
     memmove((void *)data_fd2_graphics_static_bg_buffer_ptr, scratch,
-            (uint32)data_fd2_graphics_text_scroll_pending_line_count * BATTLE_VIEW_PITCH);
+            (uint32)data_fd2_graphics_static_bg_scroll_row_count * BATTLE_VIEW_PITCH);
     free(scratch);
 }
 
@@ -1227,15 +1227,15 @@ void fd2_show_portrait_dialog_with_input(uint32 portrait_id, uint32 page_idx)
 }
 
 /* ----------------------------------------------------------------
- * data_fd2_graphics_text_scroll_pending_line_count @ 0x51A10
+ * data_fd2_graphics_static_bg_scroll_row_count @ 0x51A10
  *
- * Pending line-count state for fd2_scroll_text_screen_up_by_lines
+ * Pending line-count state for fd2_scroll_static_bg_down_by_rows
  * (background-buffer cylinder scroll). Mode A stores the low byte of
  * the row count here (MOV [0x51A10],AL); Mode B reads it back
  * unsigned (MOVZX, byte ptr) to drive the scroll. Single writable
  * unsigned byte; static initial value 0x01.
  * ---------------------------------------------------------------- */
-uint8 data_fd2_graphics_text_scroll_pending_line_count = 1;
+uint8 data_fd2_graphics_static_bg_scroll_row_count = 1;
 
 /* ----------------------------------------------------------------
  * data_fd2_dialog_portrait_blink_frame_idx @ 0x53A10

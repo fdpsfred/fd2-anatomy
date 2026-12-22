@@ -29473,25 +29473,14 @@ dword [0x51A0C] (plain 32-bit load, no sign idiom). Non-const (game writes it);
 static seed of 1 = default left position before the first latch write.
 
 === 00051a10 [PLATE]
-data_fd2_graphics_text_scroll_pending_line_count (1B byte, .object2 @ 0x51A10)
+data_fd2_graphics_static_bg_scroll_row_count @ 0x51A10 (uint8, initial value 1)
 
-Pending line-count state for fd2_scroll_text_screen_up_by_lines's
-dual-mode invocation (background-buffer cylinder scroll). Initial
-value 0x01.
-
-Lifecycle:
-  Mode A: caller passes lines_count (param != 0) -> this byte <- (byte)lines_count
-          via MOV [0x51A10],AL; function returns immediately (no scroll).
-  Mode B: caller passes 0 -> function reads this byte as N
-          (MOVZX, byte ptr -> unsigned) and performs cylinder scroll-up
-          by N lines over static_bg_buffer (0xC0 rows x 0x138 bytes).
-
-Mutable: written by the game at Mode-A store (0x24D39), so this is a
-writable single unsigned byte (not const).
-
-Sites (all in fd2_scroll_text_screen_up_by_lines):
-  0x24D39  WRITE  (Mode A store)
-  0x24D41, 0x24D59, 0x24D86, 0x24DAC, 0x24DC9  READ  (Mode B reads)
+Rows the CH24 background moves down per scroll. Read and written only by
+fd2_scroll_static_bg_down_by_rows: a nonzero argument stores its
+low byte here (0x24D39) and returns; argument 0 scrolls the static background
+buffer down by this many rows (0x24D41, 0x24D59, 0x24D86, 0x24DAC, 0x24DC9,
+all MOVZX byte reads). The scroll does not clear it, so the value stays in
+effect until the next nonzero call.
 
 === 00051a11 [PLATE]
 data_fd2_audio_bgm_last_set_track_id @ 0x51A11 (byte)
@@ -34643,9 +34632,9 @@ Type: u32 (snapshot of BIOS 18.2 Hz tick when bg_animation_frame_idx was last ad
 Initial value: 0 (BSS zero-init)
 Address: 0x539F8
 
-Used by fd2_composite_battle_tile_map to throttle background frame advance to every-tick (~18.2 FPS) for animated-bg chapters (chapter 9, 0x18, 0x19, 0x1C, 0x1D) and chapter 0x17 text-scroll:
+Used by fd2_composite_battle_tile_map to throttle background frame advance to every-tick (~18.2 FPS) for animated-bg chapters (chapter 9, 0x18, 0x19, 0x1C, 0x1D) and the scrolling background of chapter 0x17:
   if (current_tick != bg_anim_last_advance_tick):
-    fd2_blit_buffer_with_per_row_offset(...) or fd2_scroll_text_screen_up_by_lines(0)
+    fd2_blit_buffer_with_per_row_offset(...) or fd2_scroll_static_bg_down_by_rows(0)
     advance data_fd2_graphics_bg_animation_frame_idx (cycles 0..15)
     update bg_anim_last_advance_tick = current_tick
 
@@ -35836,11 +35825,11 @@ emit_action: emit_c_const_zero (4-byte BSS-style writable pointer; zero-init sin
 data_fd2_graphics_static_bg_buffer_ptr @ 0x53AFF (zero-init BSS, .object2, 4 bytes)
 void* to the heap-allocated static (non-animated) chapter/battle background work buffer.
 NULL at startup (CRT BSS-zero). Owned by fd2_load_chapter_background_layers: per chapter
-load it free()s the old buffer, NULLs it, then either malloc(bg_w*bg_h) (wide-parallax /
-text-scroll chapters) or assigns fd2_load_dat_resource("FDOTHER.DAT", idx) (single-sprite
+load it free()s the old buffer, NULLs it, then either malloc(bg_w*bg_h) (wide-parallax
+chapters and chapter 0x17) or assigns fd2_load_dat_resource("FDOTHER.DAT", idx) (single-sprite
 default path). Read as a base address by fd2_composite_battle_tile_map (background blit
-source, strides 0x140/0x1CE/0x198/0x138) and fd2_scroll_text_screen_up_by_lines (in-place
-cylinder scroll of the 0xC0-line x 0x138-byte buffer via memmove). Modeled uint32 in src,
+source, strides 0x140/0x1CE/0x198/0x138) and fd2_scroll_static_bg_down_by_rows (scrolls
+the 0xC0-row x 0x138-byte buffer of chapter 0x17 down in place; the bottom rows wrap to the top). Modeled uint32 in src,
 matching sibling data_fd2_graphics_animated_bg_buffer_ptr @ 0x53B03. Mutable (game writes).
 
 === 00053b03 [PRE]
@@ -35867,7 +35856,7 @@ Base pointer to the heap-allocated animated background source buffer (per-row-of
 scroll source for the looping water/lava chapters). NULL at startup; owned by
 fd2_load_chapter_background_layers: free(old)/NULL then, for animated chapters
 (9/0x18/0x19/0x1C/0x1D), malloc(64000) (a 320x200 work buffer). Left NULL for the
-wide-parallax / text-scroll / 2-sprite widescreen paths (static buffer carries the
+wide-parallax (2-sprite widescreen) and chapter 0x17 paths (static buffer carries the
 image); the 2-sprite path also borrows this slot transiently to hold each loaded
 FDOTHER sprite before free()/NULL. Read as a base address by
 fd2_composite_battle_tile_map (animated chapters): per-row-offset blit source and

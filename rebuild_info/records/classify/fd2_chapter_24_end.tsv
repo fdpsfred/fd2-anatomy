@@ -7,7 +7,7 @@ I:00024c35:0	named_const	`DIALOG_TEXT_FILL_COLOR`	00024c35,00024c4c	agent	成為
 I:00024c3a:0	named_const	`SCREEN_PITCH`	00024c3a,00024c3f,00024c4c	agent	畫面幾何：成為 fd2_display_dialog_scene 的第 4 個參數（輸出區列距）；輸出目的是 0x24C3F 推入的 VGA 畫面 0xA0000，列距即畫面寬度 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
 I:00024c3f:0	named_const	`SCREEN_BASE`	00024c3f,00024c4c	agent	硬體位址：成為 fd2_display_dialog_scene 的第 3 個參數（起始輸出位址），文字直接畫到畫面記憶體 【中性寫法】VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	
 I:00024c44:0	named_const	`2`	00024c44,00024c46,00024c4c	agent	遊戲 ID：0x24C46 再推入 [0x53A79]（`data_fd2_current_chapter_text_ptr`）成為第 1 個參數，這個值成為 fd2_display_dialog_scene 的第 2 個參數（頁編號，索引章節文字開頭的 int16 位移表）；段落編號是劇情資料的識別碼 【中性寫法】章節文字中的對話段落編號 2；src/ 寫成字面值 2，沒有具名常數	
-I:00024c5a:1	plain_value	第一段捲動的起始待捲動列數 2（EDI 迴圈計數的初值）	00024c5a,00024c5f,00024c7c,00024c81,00024c82,00024c7b	agent	EDI 設 2 後 JMP 到 0x24C7C 的條件判斷，每輪 PUSH EDI 當 fd2_scroll_text_screen_up_by_lines 的第 1 個參數；依 callee 紀錄非 0 時只記成待捲動列數，所以每輪把捲動速度設成 EDI；0x24C7B INC EDI 逐輪加 1，第一段依序傳 2～9	
+I:00024c5a:1	plain_value	第一段捲動的起始待捲動列數 2（EDI 迴圈計數的初值）	00024c5a,00024c5f,00024c7c,00024c81,00024c82,00024c7b	agent	EDI 設 2 後 JMP 到 0x24C7C 的條件判斷，每輪 PUSH EDI 當 fd2_scroll_static_bg_down_by_rows 的第 1 個參數；依 callee 紀錄非 0 時只記成待捲動列數，所以每輪把捲動速度設成 EDI；0x24C7B INC EDI 逐輪加 1，第一段依序傳 2～9	
 I:00024c61:0	flag_value	fd2_composite_battle_frame 的旗標參數，值 1（略過調色盤循環動畫）	00024c61,00024c63,00024c68	agent	成為 fd2_composite_battle_frame 的第 1 個參數；依 callee 紀錄是當布林用的旗標，不為 0 時不呼叫 fd2_update_palette_cycle_anim	
 I:00024c6b:0	plain_value	fd2_wait_n_bios_ticks 的第 1 個參數：等待 1 個 BIOS tick	00024c6b,00024c6d,00024c72	agent	每畫格合成後等待 1 tick	
 I:00024c76:1	plain_value	第一段每次捲動後的畫格數 0x1E（30 畫格）	00024c8a,00024c8c,00024c75,00024c76,00024c79	agent	0x24C8A XOR EBX,EBX 後 JMP 到 0x24C76 判斷，迴圈體 0x24C61～0x24C72 合成一個畫格並等 1 tick，0x24C75 INC EBX，有號 JL 在 EBX < 0x1E 時繼續；兩段迴圈共用 EBX，這裡的上限只屬於第一段，不是陣列長度	
@@ -26,7 +26,7 @@ I:00024cc7:0	plain_value	fd2_set_vga_palette_range 的第 1 個參數：色盤�
 I:00024cd1:0	flag_value	fd2_composite_battle_frame 的旗標參數，值 0（不略過調色盤循環動畫）	00024cd1,00024cd3,00024cd8	agent	成為 fd2_composite_battle_frame 的第 1 個參數；依 callee 紀錄為 0 時呼叫 fd2_update_palette_cycle_anim	
 I:00024cdb:0	plain_value	fd2_wait_n_bios_ticks 的第 1 個參數：等待 1 個 BIOS tick	00024cdb,00024cdd,00024ce2	agent	每畫格合成後等待 1 tick	
 I:00024ce7:1	plain_value	第二段每次捲動後的畫格數 0xC（12 畫格）	00024cfb,00024cfd,00024ce6,00024ce7,00024cea	agent	0x24CFB XOR EBX,EBX 後 JMP 到 0x24CE7 判斷，迴圈體 0x24CC1～0x24CE5 每畫格調暗色盤、合成並等 1 tick，0x24CE6 INC EBX，有號 JL 在 EBX < 0xC 時繼續；5 輪 × 12 畫格共 60 次調暗	
-I:00024ced:1	plain_value	第二段待捲動列數的上限 0xF（不含；EDI 0xA～0xE）	00024cbf,00024ced,00024cf0,00024cf2,00024cf3,00024cec	agent	0x24CBF JMP 到這裡判斷，EDI 承接第一段結束時的 0xA；每輪 PUSH EDI 當 fd2_scroll_text_screen_up_by_lines 的第 1 個參數（待捲動列數），0x24CEC INC EDI；EDI 為 0xF 時 JGE 跳到 0x24CFF 清除畫面	
+I:00024ced:1	plain_value	第二段待捲動列數的上限 0xF（不含；EDI 0xA～0xE）	00024cbf,00024ced,00024cf0,00024cf2,00024cf3,00024cec	agent	0x24CBF JMP 到這裡判斷，EDI 承接第一段結束時的 0xA；每輪 PUSH EDI 當 fd2_scroll_static_bg_down_by_rows 的第 1 個參數（待捲動列數），0x24CEC INC EDI；EDI 為 0xF 時 JGE 跳到 0x24CFF 清除畫面	
 I:00024cff:0	named_const	`SCREEN_SIZE`	00024cff,00024d0b	agent	最先推入，成為 memset（0x375C0）的第 3 個參數（長度），目標是 0x24D06 推入的 VGA 畫面 0xA0000，把整個畫面清成 0 【中性寫法】320×200 畫面的總 byte 數 0xFA00（64000，mode 13h 畫面大小）；src/ 寫成字面值 64000，沒有具名常數	
 I:00024d04:0	plain_value	memset 的填入值 0	00024d04,00024d0b	agent	成為 memset 的第 2 個參數，清空畫面	
 I:00024d06:0	named_const	`SCREEN_BASE`	00024d06,00024d0b,00024d10	agent	硬體位址：最後推入，成為 memset 的第 1 個參數（目標），0x24D10 ADD ESP,0xC 清除 【中性寫法】VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	

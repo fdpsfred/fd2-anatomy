@@ -589,7 +589,7 @@ void fd2_chapter_24_end(void)
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
 
     for (line = 2; (int32)line < 10; line++) {
-        fd2_scroll_text_screen_up_by_lines(line);
+        fd2_scroll_static_bg_down_by_rows(line);
         for (f = 0; f < 30; f++) {
             fd2_composite_battle_frame(1);
             fd2_wait_n_bios_ticks(1);
@@ -601,7 +601,7 @@ void fd2_chapter_24_end(void)
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
 
     for (; (int32)line < 15; line++) {
-        fd2_scroll_text_screen_up_by_lines(line);
+        fd2_scroll_static_bg_down_by_rows(line);
         for (f = 0; f < 12; f++) {
             fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, brightness_sub);
             fd2_composite_battle_frame(0);

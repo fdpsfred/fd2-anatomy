@@ -36,7 +36,7 @@
 followups.tsv 沒有第 1 階段留給本票的線索。其他紀錄交給本單位的事項：
 
 1. param_fd2_composite_battle_tile_map.md「## 交出的事項」（0x10660、0x10701、0x10718 寫 `PARALLAX_BG_WIDTH_CH18_CH28`／`PARALLAX_BG_WIDTH_CH22_CH23`）：成立，採用（設計第 1 項）。EDI 在 0x10738 乘高、在 0x10767、0x10799 當目的列距。依據：00010660, 00010701, 00010718, 00010738, 00010767, 00010799。
-2. param_fd2_load_dat_resource.md「## 交出的事項」（D:000108d4:1、D:000108f0:1、乘 3、FDSHAP 的 ×2 與 ×2+1）：成立，採用（設計第 2 項，套用第 4 項 a～e）。同一項說 fd2_load_chapter_background_layers 標頭「all others -> idx 0x10」與 asm 不符：核對 0x1084A-0x10888，章號不是 9／0x18／0x19（索引 0xF）、0x1C／0x1D（索引 0x37）、0x11／0x15／0x16／0x1B（兩層背景）、0x17（文字捲動）時，0x1085A `JNZ 0x10888` 直接返回、不載入任何背景；src/ 程式碼正確、只有標頭錯。函式標頭與 Ghidra plate 是同一份文字，交給第 36 張（見「## 交出的事項」）。依據：0001084a, 0001085a, 00010888。
+2. param_fd2_load_dat_resource.md「## 交出的事項」（D:000108d4:1、D:000108f0:1、乘 3、FDSHAP 的 ×2 與 ×2+1）：成立，採用（設計第 2 項，套用第 4 項 a～e）。同一項說 fd2_load_chapter_background_layers 標頭「all others -> idx 0x10」與 asm 不符：核對 0x1084A-0x10888，章號不是 9／0x18／0x19（索引 0xF）、0x1C／0x1D（索引 0x37）、0x11／0x15／0x16／0x1B（兩層背景）、0x17（往下捲動的背景）時，0x1085A `JNZ 0x10888` 直接返回、不載入任何背景；src/ 程式碼正確、只有標頭錯。函式標頭與 Ghidra plate 是同一份文字，交給第 36 張（見「## 交出的事項」）。依據：0001084a, 0001085a, 00010888。
 3. params_dialog_dialog.md「## 交出的事項」（I:000196b8:1 寫 `DIALOG_FRAME_BOTTOM_ROW`）：成立，採用（設計第 6 項）；`DIALOG_FRAME_BOTTOM_ROW` 已在 HEAD 的 dialog.h。依據：000196b5, 000196b8, 000196bc。
 4. rest_dialog_dialog.md「## 交出的事項」（0x196B5 的 0xD 沿用 `DIALOG_SLIDE_ROWS_PER_FRAME`）：成立，採用（設計第 6 項）；常數已在 HEAD 的 dialog.h。依據：000196b5。
 5. rest_gfx_palette.md「## 交出的事項」（I:0001f51e:1 寫 `VGA_DAC_LEVEL_COUNT`，視跳躍號性加 `(int)`）：成立；0x1F521 是 `JL`，寫 `(int)VGA_DAC_LEVEL_COUNT`（設計第 7 項）。依據：0001f51d, 0001f51e, 0001f521, 0001f88d。

@@ -18,7 +18,7 @@
 
 `data_fd2_graphics_chapter_ambient_palette_anim_idx` 設成 3（它的範圍 0～3 的上限），讓 `TILE_ATTR_ANIM_AMBIENT` 的圖塊加 1；兩個走步捲動量維持快照的值（只進除法與加法，沒有分支看它們）。`data_fd2_graphics_forced_tile_anim_frame` 不為 −1 的分支（0x1215A）遊戲中到不了（沒有人寫入它），不放進規格，由靜態 review 負責。多一列與多一欄時快照的視窗原點不一定是走步時的原點，但讀到的格都在載入的 tile map 緩衝區內或緊接其後，兩邊內容相同。
 
-`fd2_scroll_text_screen_up_by_lines`（只有 CH24 呼叫，0x120B1）設為 `stub`：它是另一個處理單位，只移動背景緩衝區的像素，本函式不讀它的結果來決定路徑。其餘被呼叫的函式（`fd2_blit_rectangle`、`fd2_blit_buffer_with_per_row_offset`、兩個圖塊繪製函式）照常執行，它們的指令算在總數裡。
+`fd2_scroll_static_bg_down_by_rows`（只有 CH24 呼叫，0x120B1）設為 `stub`：它是另一個處理單位，只移動背景緩衝區的像素，本函式不讀它的結果來決定路徑。其餘被呼叫的函式（`fd2_blit_rectangle`、`fd2_blit_buffer_with_per_row_offset`、兩個圖塊繪製函式）照常執行，它們的指令算在總數裡。
 
 指紋：
 
@@ -53,7 +53,7 @@ bda 0x46c 0x32 0x00
 call fd2_composite_battle_tile_map *data_fd2_graphics_work_area_ptr+0x8088 0x1c8 13 8 *data_fd2_battle_view_window_origin_x *data_fd2_battle_view_window_origin_y
 call fd2_composite_battle_tile_map *data_fd2_graphics_work_area_ptr+0x8088 0x1c8 13 9 *data_fd2_battle_view_window_origin_x *data_fd2_battle_view_window_origin_y
 call fd2_composite_battle_tile_map *data_fd2_graphics_work_area_ptr+0x8088 0x1c8 14 8 *data_fd2_battle_view_window_origin_x *data_fd2_battle_view_window_origin_y
-stub fd2_scroll_text_screen_up_by_lines
+stub fd2_scroll_static_bg_down_by_rows
 track fd2_composite_battle_tile_map arg0:x arg1:v arg2:v arg3:v arg4:v arg5:v drv mem:data_fd2_chapter_current_chapter_id+0:4 mem:data_fd2_battle_cursor_overlay_mode+0:4
 maxsteps 20000000
 ```

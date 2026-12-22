@@ -95,8 +95,8 @@ uint32 fd2_load_dat_resource(uint32 fname, uint32 buf, uint32 index)
  *                     static buffer of BATTLE_VIEW_PITCH by
  *                     BATTLE_VIEW_HEIGHT bytes; the animated buffer is left
  *                     0 and the text scroll of the chapter is armed
- *                     (fd2_scroll_text_screen_up_by_lines with
- *                     TEXT_SCROLL_RUN_PENDING).
+ *                     (fd2_scroll_static_bg_down_by_rows with
+ *                     STATIC_BG_SCROLL_RUN).
  *   any other chapter Nothing is loaded; both buffers stay 0.
  * ---------------------------------------------------------------- */
 void fd2_load_chapter_background_layers(void)
@@ -177,7 +177,7 @@ void fd2_load_chapter_background_layers(void)
 
         free((void *)data_fd2_graphics_animated_bg_buffer_ptr);
         data_fd2_graphics_animated_bg_buffer_ptr = 0;
-        fd2_scroll_text_screen_up_by_lines(TEXT_SCROLL_RUN_PENDING);
+        fd2_scroll_static_bg_down_by_rows(STATIC_BG_SCROLL_RUN);
         return;
     } else if (data_fd2_chapter_current_chapter_id == CH29 ||
                data_fd2_chapter_current_chapter_id == CH30) {
@@ -752,13 +752,13 @@ uint8 *data_fd2_portrait_sprite_cache;
  * background work buffer. NULL at program startup -- cleared by the CRT
  * BSS-zero loop -- then owned by fd2_load_chapter_background_layers, which on
  * each chapter load does free(old)/NULL then either malloc(bg_w*bg_h) (wide
- * parallax / text-scroll chapters) or assigns the result of
+ * parallax chapters and CH24) or assigns the result of
  * fd2_load_dat_resource("FDOTHER.DAT", idx) (single-sprite default path).
  * Read as a base address by:
  *   - fd2_composite_battle_tile_map: blit source for the background pass
  *     (src = ptr [+ scroll offset], strides 0x140 / 0x1CE / 0x198 / 0x138).
- *   - fd2_scroll_text_screen_up_by_lines: cylinder-scrolls the 0xC0-line x
- *     0x138-byte buffer in place via memmove from this base.
+ *   - fd2_scroll_static_bg_down_by_rows: scrolls the 0xC0-row x 0x138-byte
+ *     buffer of CH24 down in place; the bottom rows wrap to the top.
  * Stored/loaded as a full 32-bit dword everywhere (callers cast to void* / int
  * for the pointer arithmetic and free()); declared as a byte pointer, matching the
  * sibling data_fd2_graphics_animated_bg_buffer_ptr @ 0x53B03.
@@ -774,7 +774,7 @@ uint8 *data_fd2_graphics_static_bg_buffer_ptr;
  * NULL at program startup -- cleared by the CRT BSS-zero loop -- then owned by
  * fd2_load_chapter_background_layers, which on each chapter load does
  * free(old)/NULL then, for animated chapters (9/0x18/0x19/0x1C/0x1D), assigns
- * malloc(64000) (a 320x200 work buffer). For the wide-parallax, text-scroll,
+ * malloc(64000) (a 320x200 work buffer). For the wide-parallax, CH24,
  * and 2-sprite widescreen paths it is left at NULL (the static buffer carries
  * the image), and the 2-sprite path also borrows this slot transiently to hold
  * each loaded FDOTHER sprite before free()/NULL.

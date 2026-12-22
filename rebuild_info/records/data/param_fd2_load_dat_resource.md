@@ -42,7 +42,7 @@ fd2_load_dat_resource（0x111BA）第 3 個參數是 LLLLLL 封裝檔中的資�
 | `FDOTHER_HIDDEN_STAGE_UNLOCK_ANIM` | 0x22 | fd2_play_chapter_21_hidden_stage_unlock_cinematic 的精靈表：0x24374-0x24385 存 EDI，0x24392 以精靈 0 交給 fd2_blit_indexed_sprite，之後的迴圈逐張播放 |
 | `FDOTHER_CH22_BG_TOP` | 0x23 | CH22（chapter_id 0x15）兩層背景的上半，0x24 是下半：0x1070B `MOV BL,0x23` |
 | `FDOTHER_CH23_BG_TOP` | 0x28 | CH23（chapter_id 0x16）兩層背景的上半，0x29 是下半：0x10722 `MOV BL,0x28` |
-| `FDOTHER_CH24_BG` | 0x2A | CH24（chapter_id 0x17）的文字捲動背景：0x107D4 `CMP [0x53c03],0x17`，0x107EF-0x10804 載入後 0x1081B 畫進 0x53AFF 的緩衝區，0x1083D 呼叫 fd2_scroll_text_screen_up_by_lines |
+| `FDOTHER_CH24_BG` | 0x2A | CH24（chapter_id 0x17）往下捲動的森林背景（312 × 192，圖中沒有文字）：0x107D4 `CMP [0x53c03],0x17`，0x107EF-0x10804 載入後 0x1081B 畫進 0x53AFF 的緩衝區，0x1083D 呼叫 fd2_scroll_static_bg_down_by_rows |
 | `FDOTHER_WARD_JOIN_ANIM` | 0x2D | 渥德加入演出的精靈表：fd2_chapter_event_handler_3d__ch26_ward_recruit 0x35790-0x357A1 存 ESI，0x357B4-0x357B5 逐張交給 fd2_blit_indexed_sprite |
 | `FDOTHER_CH28_BG_TOP` | 0x2E | CH28（chapter_id 0x1B）兩層背景的上半，0x2F 是下半：0x10734 `MOV BL,0x2e` |
 | `FDOTHER_ENDING_SPRITES` | 0x36 | fd2_play_game_ending_cinematic 的精靈表：0x2BD76-0x2BD89 存 EDI 與 EBP，之後交給 fd2_blit_indexed_sprite |

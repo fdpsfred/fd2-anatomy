@@ -129,7 +129,7 @@
 | 位址 | 全域 | 型別 | 依據 |
 | --- | --- | --- | --- |
 | 00051a0c | data_fd2_ui_terrain_hud_panel_offset | uint32 /* enum terrain_hud_panel_x */ | 0001ad3c, 0001ad5a, 0001ad6c |
-| 00051a10 | data_fd2_graphics_text_scroll_pending_line_count | uint8 | 00024d39, 00024d41, 00024d86 |
+| 00051a10 | data_fd2_graphics_static_bg_scroll_row_count | uint8 | 00024d39, 00024d41, 00024d86 |
 | 00051a11 | data_fd2_audio_bgm_last_set_track_id | uint8 | 00025982, 00025997 |
 | 00051a12 | data_fd2_battle_tile_attr_ap_modifier_table | const int32[6] | 0001ed08-0001ed0c, 0001eda7-0001edbf, 000143f1-0001440f |
 | 00051a2a | data_fd2_battle_tile_attr_dp_modifier_table | const int32[6] | 0001ed10-0001ed14, 0001edec-0001ee04, 00014413-0001442c |
@@ -320,7 +320,7 @@ const int32 data_fd2_ui_game_options_menu_slots_template[4] = { OPTIONS_SPRITE_G
 | 000519c8 | data_crt_scale10_value_1e108_519c8 | 外部 | Watcom C 執行期函式庫的 10 的次方表第 1 筆的 double；只被 _Scale10V 讀取 | 0004d5d5, 0004d5e7 |
 | 000519d0 | data_crt_scale10_lookup_table_continuation_519d0 | 外部 | Watcom C 執行期函式庫的 10 的次方表第 2 筆起；_Scale10V 以每筆 10 byte 逐筆前進讀取 | 0004d5e7, 0004d5cb |
 | 00051a0c | data_fd2_ui_terrain_hud_panel_offset | 同名 | data_fd2_ui_terrain_hud_panel_offset | 0001ad3c, 0001ad5a, 0001ad6c |
-| 00051a10 | data_fd2_graphics_text_scroll_pending_line_count | 同名 | data_fd2_graphics_text_scroll_pending_line_count | 00024d39, 00024d41 |
+| 00051a10 | data_fd2_graphics_static_bg_scroll_row_count | 同名 | data_fd2_graphics_static_bg_scroll_row_count | 00024d39, 00024d41 |
 | 00051a11 | data_fd2_audio_bgm_last_set_track_id | 同名 | data_fd2_audio_bgm_last_set_track_id | 00025982, 00025997 |
 | 00051a12 | data_fd2_battle_tile_attr_mv_modifier_table | 刪除 |  | 0001eda7-0001edbf |
 | 00051a2a | data_fd2_battle_tile_attr_def_modifier_table | 刪除 |  | 0001edec-0001ee04 |
@@ -448,7 +448,7 @@ const int32 data_fd2_ui_game_options_menu_slots_template[4] = { OPTIONS_SPRITE_G
 | m:g:data_fd2_battle_cursor_overlay_mode | 0x5 | 1 | CURSOR_OVERLAY_AREA_3 | 000124b8-000124c5 | switch 的 case：半徑 3 的菱形（畫 21 格，距離 1 的 4 個同軸格不畫） |
 | m:g:data_fd2_battle_tile_map_anim_frame_counter | 0x14 | 1 | sizeof(data_fd2_graphics_tile_anim_palette_phase_lookup) | 00012132-00012141, 00012164-00012169 | 畫格計數的循環上限等於相位表的項數 20；相等比較 |
 | m:g:data_fd2_graphics_forced_tile_anim_frame | 0xffffffff | 1 | TILE_ANIM_FRAME_NOT_FORCED | 00012106-0001210d | 沒有指定畫格的值 −1；src/ 寫成 (uint32)TILE_ANIM_FRAME_NOT_FORCED |
-| m:g:data_fd2_graphics_text_scroll_pending_line_count | 0xbf | 1 | BATTLE_VIEW_HEIGHT - 1 | 00024d67-00024d6c, 00024d86-00024d96 | 背景緩衝區最後一列的列號；同函式的 0xC0 已由 base_work_area_geometry 定為 BATTLE_VIEW_HEIGHT |
+| m:g:data_fd2_graphics_static_bg_scroll_row_count | 0xbf | 1 | BATTLE_VIEW_HEIGHT - 1 | 00024d67-00024d6c, 00024d86-00024d96 | 背景緩衝區最後一列的列號；同函式的 0xC0 已由 base_work_area_geometry 定為 BATTLE_VIEW_HEIGHT |
 | m:g:data_fd2_ui_terrain_hud_panel_offset | 0x1 | 1 | TERRAIN_HUD_PANEL_X_LEFT | 0001ad48-0001ad5a, 0001ad6c | 面板在左側時的 x 位移 |
 | m:g:data_fd2_ui_terrain_hud_panel_offset | 0xf2 | 1 | TERRAIN_HUD_PANEL_X_RIGHT | 0001ad2a-0001ad3c, 0001ad6c | 面板在右側時的 x 位移 |
 

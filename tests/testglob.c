@@ -1215,7 +1215,7 @@ uint8  g_rle_blit_log_first_byte[64];
  * 2-digit magnitude glyphs end-to-end via the g_rle_blit_log_* per-call log
  * against the fake sheet (table[i]=i). The former (dst,stride,modifier)
  * recording stub was removed. */
-/* fd2_scroll_text_screen_up_by_lines: now emitted in src/dialog/dialog.c. Its
+/* fd2_scroll_static_bg_down_by_rows: now emitted in src/dialog/dialog.c. Its
  * own dual-mode + cylinder-scroll behavior is covered by the dialog tests; the
  * rsrc caller test (chapter 0x17) drives the real tail call against a bounded
  * static_bg buffer. The former (calls, last_arg) recording stub was removed. */
@@ -1228,7 +1228,7 @@ void fd2_play_death_animation_and_mark_dead(void) { }
  * real fd2_load_dat_resource (staged FDOTHER.DAT) + the recording
  * fd2_composite_battle_tile_map / fd2_blit_sprite_with_decoded_pixels spies.
  * The former no-op stub here was removed (it shadowed the real symbol). */
-/* p4 recorders: the real fd2_scroll_text_screen_up_by_lines (src/dialog/dialog.c)
+/* p4 recorders: the real fd2_scroll_static_bg_down_by_rows (src/dialog/dialog.c)
  * and fd2_play_ani_file_animation_sequence (driven by the rsrc cinematic-load
  * path) supersede their recording stubs at link; these globals are retained so
  * the rsrc/dialog suites link (they seed/assert the real arg pass-through). */

@@ -20,7 +20,7 @@
 | 0001205c-00012073 | src/gfx/rndscene.c:1466-1469 | 行為相同 | `data_fd2_battle_walk_anim_y_scroll_rows`（0x53B0B，int32）以 `SAR 31`／`IDIV` 除以 3（有號、向零捨入）後乘 EBX 加進來源位址。原版以 `LEA EDI,[ESI+EAX]` 把前面的和換到 EDI、除數 3 放 ESI；重建版以 `ADD ESI,EAX` 把和留在 ESI、除數放 EDI，之後的 `IDIV`、`ADD` 跟著換暫存器，指令數相同，兩個暫存器之後都不再使用這些值。試過約三十種寫法（各項的次序與括號、指標或整數運算、`bg_stride` 有號或無號）都不能換成原版的配置。 |
 | 00012075-00012094 | src/gfx/rndscene.c:1461-1465 | 行為相同 | 推入來源位址與目的列距；目的位址的三項與 0x11FBD-0x11FCF 相同，這裡先把第 1 個參數、0x53AED、0x53AF5 加在 EAX，列位移算在 EDX。src/ 把列位移寫在左邊、其餘括起來寫在右邊，產生同樣的指令。 |
 | 00012096-0001209d | src/gfx/rndscene.c:1471 | 行為相同 | 與 0x17（`CH24`）比較，不相等時跳過背景、直接到 0x12106 畫圖塊。 |
-| 0001209f-000120b6 | src/gfx/rndscene.c:1473-1474 | 行為相同 | 讀 tick 與 0x539F8 相等就跳過；否則以 0（`TEXT_SCROLL_RUN_PENDING`）呼叫 `fd2_scroll_text_screen_up_by_lines`（0x24D22），`ADD ESP,4` 清除。 |
+| 0001209f-000120b6 | src/gfx/rndscene.c:1473-1474 | 行為相同 | 讀 tick 與 0x539F8 相等就跳過；否則以 0（`STATIC_BG_SCROLL_RUN`）呼叫 `fd2_scroll_static_bg_down_by_rows`（0x24D22），`ADD ESP,4` 清除。 |
 | 000120b9-000120c1 | src/gfx/rndscene.c:1475-1476 | 原本不同、已由行為修正 commit「fix: fd2_composite_battle_tile_map 每次使用 tick 都重新讀取」修正 | 原版在 0x120B1 的呼叫返回後重讀 tick 才寫入 0x539F8；修正前 src/ 寫入呼叫前讀到的值。 |
 | 000120c6-000120f1 | src/gfx/rndscene.c:1477-1483 | 行為相同 | 參數同 0x11FA4 一段，來源是 [0x53AFF]、來源列距是 0x138（`BATTLE_VIEW_PITCH`）。 |
 | 000120fb-00012103 | src/gfx/rndscene.c:1441-1484 | 行為相同 | 三個背景分支共用的尾段：目的位址的最後一次相加、推入、呼叫 `fd2_blit_rectangle`（0x11EB0）、`ADD ESP,0x18`。src/ 在每個分支各寫一次呼叫，編譯器合併成同樣的尾段。 |

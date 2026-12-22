@@ -20,14 +20,14 @@
 
    這四個加進 src/include/common.h 的 `enum char_id`（「promoted forms 0x20-0x43: only the ones the code names by literal」那一段）。
 3. **`fd2_show_portrait_dialog_with_input` 第 2 個參數：章節文字的頁編號，保留字面。** callee 0x2C3D3 把它推成 `fd2_display_dialog_scene` 的第 2 個參數，0x2C3D7 推入的文字基底是 [0x53A79]（`data_fd2_current_chapter_text_ptr`）。依已審核通過的 param_fd2_display_dialog_scene_1：各章 entry 的頁是那一章劇情的第 n 段對話，沒有能代表它的短名稱，保留字面。
-4. **`fd2_scroll_text_screen_up_by_lines` 的參數 0：具名。** callee 0x24D2E `CMP dword ptr [ESP+0xc],0x0`、0x24D33 `JZ`：非 0 時 0x24D35-0x24D39 只把低 byte 存進 `data_fd2_graphics_text_scroll_pending_line_count`（0x51A10）就返回，0 時 0x24D41 起以該全域的值把背景緩衝區循環移動。所以 0 不是行數，是「以已設定的行數執行一次捲動」的指令。`fd2_composite_battle_tile_map` 0x120AF（每個 BIOS tick 改變時）與 `fd2_load_chapter_background_layers` 0x1083B 以 0 呼叫，`fd2_chapter_24_end` 0x24C82、0x24CF3 以變數（行數）呼叫。寫成新的 `enum text_scroll_command`：`TEXT_SCROLL_RUN_PENDING = 0`，用在兩處呼叫與 callee 的比較（0x1083B 與 0x24D2E 不是任何單位的必要候選，與 0x120AF 同義，本單位在「個別決定」認領）。
+4. **`fd2_scroll_static_bg_down_by_rows` 的參數 0：具名。** callee 0x24D2E `CMP dword ptr [ESP+0xc],0x0`、0x24D33 `JZ`：非 0 時 0x24D35-0x24D39 只把低 byte 存進 `data_fd2_graphics_static_bg_scroll_row_count`（0x51A10）就返回，0 時 0x24D41 起以該全域的值把背景緩衝區循環移動。所以 0 不是列數，是「以已設定的列數把背景往下捲動一次」的指令。`fd2_composite_battle_tile_map` 0x120AF（每個 BIOS tick 改變時）與 `fd2_load_chapter_background_layers` 0x1083B 以 0 呼叫，`fd2_chapter_24_end` 0x24C82、0x24CF3 以變數（列數）呼叫。寫成新的 `enum static_bg_scroll_command`：`STATIC_BG_SCROLL_RUN = 0`，用在兩處呼叫與 callee 的比較（0x1083B 與 0x24D2E 不是任何單位的必要候選，與 0x120AF 同義，本單位在「個別決定」認領）。
 
 ## 型別、長度、邊界與依據
 
 - 所有新常數都是 enum 常數（int），沒有任何儲存註明這些 enum，不影響版面。Watcom 對 enum 常數與原本的字面值產生相同的立即數：0x16832 `PUSH 0x5`、0x16834 `PUSH 0x13`、0x195E5 `PUSH 0x70`、0x2C7BA `PUSH 0x7`、0x166AD `MOV dword ptr [ESP+0x18],0x2`、0x2BE55 `PUSH 0x25` 等都不變。
 - `fd2_assemble_dialog_frame_layered` 的 `row_offset`、`n_cols`、`n_rows` 在 src/ 是 `int`（callee 0x16AA3、0x16AF8、0x16B2E、0x16B35 以有號 JL／JGE 比較），`fd2_play_dialog_open_animation` 的 `dst_origin` 與 `fd2_display_dialog_scene` 的區域變數 `box_row` 是 `uint32`；int 的 enum 常數賦值給兩種型別都不改變指令。`fd2_display_dialog_scene` 0x16190 寫成 `fd2_find_char_by_id_or_template(portrait) != CHAR_IDX_NONE` 時 `box_row = DIALOG_FRAME_TOP_ROW`、否則 `box_row = 0`（0x1618B `CMP EAX,-0x1`／0x1618E `JZ`，0x16190 存 2、0x1619A 存 0）。
 - 肖像編號以 `PUSH imm8`（0x2BE4F 等）推成 dword，callee 只原樣轉推，`enum char_id` 的常數值都在 0x00–0x87，不涉及號性。`fd2_show_portrait_dialog_with_input` 的參數維持 `uint32`，依 consts_char_id 的規則不加 `/* enum char_id */`（Ghidra 的 `char_id` 是 1 byte，與 4 byte 參數對不上）。
-- `TEXT_SCROLL_RUN_PENDING` 用於 `lines != TEXT_SCROLL_RUN_PENDING`：`lines` 是 uint32，比較值 0，0x24D2E 的 CMP 與 0x24D33 的 JZ 不受號性影響。
+- `STATIC_BG_SCROLL_RUN` 用於 `lines != STATIC_BG_SCROLL_RUN`：`lines` 是 uint32，比較值 0，0x24D2E 的 CMP 與 0x24D33 的 JZ 不受號性影響。
 - 邊界：callee 不檢查外框尺寸、列號與肖像編號的範圍；不定義上下界常數。
 - 本單位沒有 src/ 全域、沒有 Ghidra 資料項目，「## 全域型別」一節省略。
 
@@ -72,10 +72,11 @@ enum portrait_frame_geometry {
     PORTRAIT_FRAME_TOP_ROW = 7   /* screen row of the top edge */
 };
 
-/* lines argument of fd2_scroll_text_screen_up_by_lines: a nonzero value only
- * sets the pending line count; this value scrolls the background by it. */
-enum text_scroll_command {
-    TEXT_SCROLL_RUN_PENDING = 0
+/* Argument of fd2_scroll_static_bg_down_by_rows: a nonzero value only sets
+ * the number of rows per scroll; this value scrolls the background down by
+ * that number. */
+enum static_bg_scroll_command {
+    STATIC_BG_SCROLL_RUN = 0
 };
 ```
 
@@ -92,9 +93,9 @@ enum text_scroll_command {
    - 第 283 行 `portrait_flip = 0x70;` → `portrait_flip = DIALOG_FRAME_BOTTOM_ROW;`（0x16437、0x16458）。
    - `fd2_play_dialog_open_animation` 第 392 行 `dst_origin = 2;` → `dst_origin = DIALOG_FRAME_TOP_ROW;`（0x166AD）；第 394 行 `dst_origin = 0x70;` → `dst_origin = DIALOG_FRAME_BOTTOM_ROW;`（0x166C3）。
    - 第 459 行 `fd2_assemble_dialog_frame_layered(SCREEN_BASE, SCREEN_PITCH, 5, dst_origin, 0x13, 5);` → `fd2_assemble_dialog_frame_layered(SCREEN_BASE, SCREEN_PITCH, 5, dst_origin, DIALOG_FRAME_COLS, DIALOG_FRAME_ROWS);`（0x16832、0x16834）。第 435～453 行的四個中間階段不改。
-   - `fd2_scroll_text_screen_up_by_lines` 第 1144 行 `    if (lines != 0) {` → `    if (lines != TEXT_SCROLL_RUN_PENDING) {`（0x24D2E）。
-4. `src/rsrc/rsrc.c` `fd2_dialog_open_speaker_portrait` 第 523 行 `        (uint32)data_fd2_ui_slide_composed_target_buf_ptr, SCREEN_PITCH, 5, 0x70, 0x13, 5);` → `        (uint32)data_fd2_ui_slide_composed_target_buf_ptr, SCREEN_PITCH, 5, DIALOG_FRAME_BOTTOM_ROW, DIALOG_FRAME_COLS, DIALOG_FRAME_ROWS);`（0x195E1、0x195E3、0x195E5）。同檔 `fd2_load_chapter_background_layers` 第 166 行 `        fd2_scroll_text_screen_up_by_lines(0);` → `        fd2_scroll_text_screen_up_by_lines(TEXT_SCROLL_RUN_PENDING);`（0x1083B）。函式標頭註解（第 486 行的 `0x70,` 等）不改。
-5. `src/gfx/rndscene.c` `fd2_composite_battle_tile_map` 第 1504 行 `            fd2_scroll_text_screen_up_by_lines(0);` → `            fd2_scroll_text_screen_up_by_lines(TEXT_SCROLL_RUN_PENDING);`（0x120AF）。第 1408 行的註解不改。
+   - `fd2_scroll_static_bg_down_by_rows` 第 1144 行 `    if (lines != 0) {` → `    if (lines != STATIC_BG_SCROLL_RUN) {`（0x24D2E）。
+4. `src/rsrc/rsrc.c` `fd2_dialog_open_speaker_portrait` 第 523 行 `        (uint32)data_fd2_ui_slide_composed_target_buf_ptr, SCREEN_PITCH, 5, 0x70, 0x13, 5);` → `        (uint32)data_fd2_ui_slide_composed_target_buf_ptr, SCREEN_PITCH, 5, DIALOG_FRAME_BOTTOM_ROW, DIALOG_FRAME_COLS, DIALOG_FRAME_ROWS);`（0x195E1、0x195E3、0x195E5）。同檔 `fd2_load_chapter_background_layers` 第 166 行 `        fd2_scroll_static_bg_down_by_rows(0);` → `        fd2_scroll_static_bg_down_by_rows(STATIC_BG_SCROLL_RUN);`（0x1083B）。函式標頭註解（第 486 行的 `0x70,` 等）不改。
+5. `src/gfx/rndscene.c` `fd2_composite_battle_tile_map` 第 1504 行 `            fd2_scroll_static_bg_down_by_rows(0);` → `            fd2_scroll_static_bg_down_by_rows(STATIC_BG_SCROLL_RUN);`（0x120AF）。第 1408 行的註解不改。
 6. `src/gfx/rndstat.c` `fd2_render_status_screen_static_layout` 第 146 行 `    fd2_assemble_dialog_frame_layered(overlay_buffer, SCREEN_PITCH, 5, 7, 5, 5);` → `    fd2_assemble_dialog_frame_layered(overlay_buffer, SCREEN_PITCH, 5, PORTRAIT_FRAME_TOP_ROW, PORTRAIT_FRAME_CELLS, PORTRAIT_FRAME_CELLS);`（0x17F3A、0x17F3C、0x17F3E）。
 7. `src/anim/aniend.c`：
    - `fd2_play_final_chapter_30_ending` 第 876 行 `        fd2_assemble_dialog_frame_layered((uint32)scratch, SCREEN_PITCH, 5, 7, 5, 5);` → `        fd2_assemble_dialog_frame_layered((uint32)scratch, SCREEN_PITCH, 5, PORTRAIT_FRAME_TOP_ROW, PORTRAIT_FRAME_CELLS, PORTRAIT_FRAME_CELLS);`（0x2C7B6、0x2C7B8、0x2C7BA）。
@@ -112,9 +113,9 @@ enum text_scroll_command {
      - 第 620 行 `portrait_id   = 0x20;` → `portrait_id   = CHAR_SOL_SWORD_MASTER;`（0x2C0A3）。
      - 第 622 行 `(0x20, 8)` → `(CHAR_SOL_SWORD_MASTER, 8)`（0x2C0A9）。
      - 第 624 行 `portrait_id   = 0x24;` → `portrait_id   = CHAR_ARES_HOLY_KNIGHT;`（0x2C0B5）。第 619、623 行的頁號不改。
-8. 修改的 .c 都只 include `fd2.h`，由它帶入 common.h、gfx.h、dialog.h。套用前以 `grep -rn "dialog_frame_geometry\|portrait_frame_geometry\|text_scroll_command\|DIALOG_FRAME_COLS\|DIALOG_FRAME_ROWS\|DIALOG_FRAME_TOP_ROW\|DIALOG_FRAME_BOTTOM_ROW\|PORTRAIT_FRAME_\|TEXT_SCROLL_RUN_PENDING\|CHAR_SOL_SWORD_MASTER\|CHAR_ARES_HOLY_KNIGHT\|CHAR_LORNA_HOLY_KNIGHT\|CHAR_BECKWITH_SNIPER\|page_idx" src/anim/aniend.c src/include tests` 確認沒有撞名（`page_idx` 只會出現在 dialog.h 的 `fd2_display_dialog_scene` 原型，與 aniend.c 的區域變數不衝突）。tests/ 不需修改：沒有改任何函式或全域的名稱。
+8. 修改的 .c 都只 include `fd2.h`，由它帶入 common.h、gfx.h、dialog.h。套用前以 `grep -rn "dialog_frame_geometry\|portrait_frame_geometry\|static_bg_scroll_command\|DIALOG_FRAME_COLS\|DIALOG_FRAME_ROWS\|DIALOG_FRAME_TOP_ROW\|DIALOG_FRAME_BOTTOM_ROW\|PORTRAIT_FRAME_\|STATIC_BG_SCROLL_RUN\|CHAR_SOL_SWORD_MASTER\|CHAR_ARES_HOLY_KNIGHT\|CHAR_LORNA_HOLY_KNIGHT\|CHAR_BECKWITH_SNIPER\|page_idx" src/anim/aniend.c src/include tests` 確認沒有撞名（`page_idx` 只會出現在 dialog.h 的 `fd2_display_dialog_scene` 原型，與 aniend.c 的區域變數不衝突）。tests/ 不需修改：沒有改任何函式或全域的名稱。
 
-Ghidra 的 enum `dialog_frame_geometry`、`portrait_frame_geometry`、`text_scroll_command`（`/fd2/dialog`）與 `char_id` 的四個新成員（`/fd2/common`）由 `ghidra_apply.py` 依 header 建立。
+Ghidra 的 enum `dialog_frame_geometry`、`portrait_frame_geometry`、`static_bg_scroll_command`（`/fd2/dialog`）與 `char_id` 的四個新成員（`/fd2/common`）由 `ghidra_apply.py` 依 header 建立。
 
 ### 手動
 
@@ -140,7 +141,7 @@ Ghidra 的 enum `dialog_frame_geometry`、`portrait_frame_geometry`、`text_scro
 | param:fd2_assemble_dialog_frame_layered#3 | 0x7 | 1 | PORTRAIT_FRAME_TOP_ROW | 0002c7ba, 000168f5-000168fc | 肖像外框的上緣列號 |
 | param:fd2_assemble_dialog_frame_layered#3 | 0x70 | 1 | DIALOG_FRAME_BOTTOM_ROW | 000195e5, 000168f5-000168fc | 下方對話框外框的上緣列號 |
 | param:fd2_assemble_dialog_frame_layered#4 | 0x5 | 1 | PORTRAIT_FRAME_CELLS | 0002c7b8, 000168cb, 00016b2e | 肖像外框寬 5 格 |
-| param:fd2_scroll_text_screen_up_by_lines#0 | 0x0 | 1 | TEXT_SCROLL_RUN_PENDING | 000120af, 00024d2e-00024d41 | 0 不是行數：以已設定的行數執行一次捲動 |
+| param:fd2_scroll_static_bg_down_by_rows#0 | 0x0 | 1 | STATIC_BG_SCROLL_RUN | 000120af, 00024d2e-00024d41 | 0 不是列數：以已設定的列數執行一次捲動 |
 | param:fd2_show_portrait_dialog_with_input#0 | 0x4 | 1 | CHAR_ARES | 0002be4f, 0002c3ab, 0001966a-00019676 | DATO.DAT 肖像編號 = 角色編號 4 亞雷斯 |
 | param:fd2_show_portrait_dialog_with_input#0 | 0x18 | 1 | CHAR_SYLPHA | 0002bf33, 0002c3ab, 0001966a-00019676 | DATO.DAT 肖像編號 = 角色編號 0x18 希爾法 |
 | param:fd2_show_portrait_dialog_with_input#0 | 0x25 | 1 | CHAR_LORNA_HOLY_KNIGHT | 0002be55, 0002c3ab, 0001966a-00019676, 000615fe | DATO.DAT 肖像編號 = 形態 0x25：洛娜轉職聖騎士 |
@@ -170,15 +171,15 @@ Ghidra 的 enum `dialog_frame_geometry`、`portrait_frame_geometry`、`text_scro
 | I:00017f3a:0 | PORTRAIT_FRAME_CELLS | 非候選，認領：狀態畫面的肖像外框高 5 格（0x17F3A、0x17F4B） |
 | I:00017f3c:0 | PORTRAIT_FRAME_CELLS | 非候選，認領：狀態畫面的肖像外框寬 5 格（0x17F3C、0x17F4B） |
 | I:00017f3e:0 | PORTRAIT_FRAME_TOP_ROW | 非候選，認領：狀態畫面的肖像外框上緣列號 7（0x17F3E、0x17F4B） |
-| I:0001083b:0 | TEXT_SCROLL_RUN_PENDING | 非候選，認領：以已設定的行數執行一次捲動（0x1083B、0x1083D、0x24D2E-0x24D41） |
-| I:00024d2e:1 | TEXT_SCROLL_RUN_PENDING | 非候選，認領：callee 的模式判斷比較值（0x24D2E、0x24D33） |
+| I:0001083b:0 | STATIC_BG_SCROLL_RUN | 非候選，認領：以已設定的列數執行一次捲動（0x1083B、0x1083D、0x24D2E-0x24D41） |
+| I:00024d2e:1 | STATIC_BG_SCROLL_RUN | 非候選，認領：callee 的模式判斷比較值（0x24D2E、0x24D33） |
 
 ## 紀錄對應
 
 | key | src/ 寫法 | 說明 |
 | --- | --- | --- |
-| I:0001083b:0 | TEXT_SCROLL_RUN_PENDING | 非候選，認領：以已設定的行數執行一次捲動（0x1083B、0x1083D、0x24D2E-0x24D41） |
-| I:000120af:0 | TEXT_SCROLL_RUN_PENDING | 0 不是行數：以已設定的行數執行一次捲動 |
+| I:0001083b:0 | STATIC_BG_SCROLL_RUN | 非候選，認領：以已設定的列數執行一次捲動（0x1083B、0x1083D、0x24D2E-0x24D41） |
+| I:000120af:0 | STATIC_BG_SCROLL_RUN | 0 不是列數：以已設定的列數執行一次捲動 |
 | I:00016190:1 | DIALOG_FRAME_TOP_ROW | 上方對話框外框的上緣列號 |
 | I:0001627a:1 | DIALOG_FRAME_BOTTOM_ROW | 下方對話框外框的上緣列號 |
 | I:000163bb:1 | DIALOG_FRAME_TOP_ROW | 上方對話框外框的上緣列號 |
@@ -195,7 +196,7 @@ Ghidra 的 enum `dialog_frame_geometry`、`portrait_frame_geometry`、`text_scro
 | I:000195e1:0 | DIALOG_FRAME_ROWS | 對話框外框高 5 格 |
 | I:000195e3:0 | DIALOG_FRAME_COLS | 對話框外框寬 0x13 格 |
 | I:000195e5:0 | DIALOG_FRAME_BOTTOM_ROW | 下方對話框外框的上緣列號 |
-| I:00024d2e:1 | TEXT_SCROLL_RUN_PENDING | 非候選，認領：callee 的模式判斷比較值（0x24D2E、0x24D33） |
+| I:00024d2e:1 | STATIC_BG_SCROLL_RUN | 非候選，認領：callee 的模式判斷比較值（0x24D2E、0x24D33） |
 | I:0002be4d:0 | 0x11 | 章節文字的頁編號，保留字面 |
 | I:0002be4f:0 | CHAR_ARES | DATO.DAT 肖像編號 = 角色編號 4 亞雷斯 |
 | I:0002be53:0 | 2 | 章節文字的頁編號，保留字面 |

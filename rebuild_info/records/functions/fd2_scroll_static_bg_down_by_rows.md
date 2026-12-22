@@ -1,9 +1,9 @@
-# fd2_scroll_text_screen_up_by_lines
+# fd2_scroll_static_bg_down_by_rows
 
 判斷者：agent
 
 ## 參數
-- 第 1 個堆疊參數（入口 ESP +4，cdecl，呼叫者 ADD ESP,0x4 清除）：行數；非 0 時只把低 byte 存入 data_fd2_graphics_text_scroll_pending_line_count 並返回，0 時以該全域的值 N 把 data_fd2_graphics_static_bg_buffer_ptr 指向的 0xC0 列 × 0x138 byte 緩衝區循環移動 N 列（第 i 列移到第 i+N 列，原本底部 N 列移到頂端）；沒有回傳值。依據：00024d2e, 00024d33, 00024d35, 00024d39, 00024d41-00024d7e, 00024d98-00024dc7, 00024dc9-00024dde
+- 第 1 個堆疊參數（入口 ESP +4，cdecl，呼叫者 ADD ESP,0x4 清除）：行數；非 0 時只把低 byte 存入 data_fd2_graphics_static_bg_scroll_row_count 並返回，0 時以該全域的值 N 把 data_fd2_graphics_static_bg_buffer_ptr 指向的 0xC0 列 × 0x138 byte 緩衝區循環移動 N 列（第 i 列移到第 i+N 列，原本底部 N 列移到頂端）；沒有回傳值。依據：00024d2e, 00024d33, 00024d35, 00024d39, 00024d41-00024d7e, 00024d98-00024dc7, 00024dc9-00024dde
 
 ## 手寫組語函式
 - 否：入口是 `PUSH 0x18` 加 `CALL __CHK` 的編譯器序言，其餘是保存 EBX/ESI 後的一般 cdecl 呼叫（malloc、memmove、free）與 `ADD ESP` 清除。依據：00024d22-00024d2d, 00024d4f, 00024d7e, 00024de7

@@ -34,14 +34,14 @@ I:000107a9:1	plain_value	高度除以 2 的移位數 1：下半層的起始列	0
 I:000107ac:0	plain_value	目的 x 0	000107ac,000107af	agent	fd2_rle_blit_sprite 第 2 個參數	
 I:000107c5:1	plain_value	0：釋放後清空動態背景緩衝區指標	000107b7,000107bd,000107c5	agent	兩層圖像都畫完後釋放暫存的圖像資源	
 I:000107d4:1	named_const	`CH24`	000107d4,000107db	agent	文字捲動背景的章節 【中性寫法】章號（`data_fd2_chapter_current_chapter_id`，0x53C03） 0x17	
-I:000107dd:0	named_const	`BATTLE_VIEW_PITCH * BATTLE_VIEW_HEIGHT`	000107dd,000107e2,000107ea	agent	malloc 大小，結果寫入 0x53AFF；fd2_scroll_text_screen_up_by_lines 以 0xC0 列 × 0x138 byte 處理這個緩衝區 【中性寫法】文字捲動背景緩衝區的 byte 數 0xEA00（0x138 byte × 0xC0 列）	
+I:000107dd:0	named_const	`BATTLE_VIEW_PITCH * BATTLE_VIEW_HEIGHT`	000107dd,000107e2,000107ea	agent	malloc 大小，結果寫入 0x53AFF；fd2_scroll_static_bg_down_by_rows 以 0xC0 列 × 0x138 byte 處理這個緩衝區 【中性寫法】文字捲動背景緩衝區的 byte 數 0xEA00（0x138 byte × 0xC0 列）	
 I:000107ef:0	named_const	`FDOTHER_CH24_BG`	000107ef,000107fc,00010804	agent	fd2_load_dat_resource 第 3 個參數 【中性寫法】FDOTHER.DAT 資源編號 0x2A（章號 0x17 的文字捲動背景圖）	
 I:00010809:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	00010809,0001081b	agent	第 6 個參數的模式哨兵 【中性寫法】fd2_rle_blit_sprite 的繪製模式 0xFFFFFFFF（原色複製）	
 I:0001080b:0	named_const	`BATTLE_VIEW_PITCH`	0001080b,0001081b	agent	fd2_rle_blit_sprite 第 5 個參數 【中性寫法】文字捲動背景緩衝區的列距 0x138 byte	
 I:00010816:0	plain_value	目的 y 0	00010816,0001081b	agent	fd2_rle_blit_sprite 第 3 個參數	
 I:00010818:0	plain_value	目的 x 0	00010818,0001081b	agent	fd2_rle_blit_sprite 第 2 個參數	
 I:00010831:1	plain_value	0：釋放後清空動態背景緩衝區指標	00010823,00010829,00010831	agent	0 的寫入	
-I:0001083b:0	plain_value	`TEXT_SCROLL_RUN_PENDING`	0001083b,0001083d	agent	fd2_scroll_text_screen_up_by_lines 第 1 個參數；依 callee 紀錄，0 時執行移動、非 0 時只記下行數 【中性寫法】行數 0：不設定新行數，改以目前的待捲行數對背景緩衝區做一次循環移動	
+I:0001083b:0	plain_value	`STATIC_BG_SCROLL_RUN`	0001083b,0001083d	agent	fd2_scroll_static_bg_down_by_rows 第 1 個參數；依 callee 紀錄，0 時執行移動、非 0 時只記下行數 【中性寫法】行數 0：不設定新行數，改以目前的待捲行數對背景緩衝區做一次循環移動	
 I:0001084a:1	named_const	`CH29`	0001084a,00010851	agent	以 FDOTHER.DAT 0x37 當單張背景的章節之一 【中性寫法】章號（`data_fd2_chapter_current_chapter_id`，0x53C03） 0x1C	
 I:00010853:1	named_const	`CH30`	00010853,0001085a	agent	以 FDOTHER.DAT 0x37 當單張背景的章節之一；其他章號不載入任何背景直接返回 【中性寫法】章號（`data_fd2_chapter_current_chapter_id`，0x53C03） 0x1D	
 I:0001085c:0	named_const	`FDOTHER_CH29_BG`	0001085c,00010869,00010871	agent	fd2_load_dat_resource 第 3 個參數，結果寫入 0x53AFF 【中性寫法】FDOTHER.DAT 資源編號 0x37（章號 0x1C、0x1D 的單張背景）	

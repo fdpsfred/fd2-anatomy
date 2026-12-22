@@ -39,7 +39,7 @@
 ## 特殊機制
 
 - **Init 四段鏡頭巡場**：開場後鏡頭依序 pan 過 (0,4)/(0,0x16)/(0x1A,0x18)/(0x1A,2) 四個地圖角落，每停 400ms（`fd2_pan_cursor_and_window`）。這四個座標即為 FDFIELD turn-event 援軍的四個 spawn 角落，init 先讓玩家看到將在何處遭遇援軍。
-- **結尾文字捲動 cinematic**：本章結尾使用文字向上捲動 + palette fade-out，視覺上呈現飛行岩高度急速下降。`fd2_scroll_text_screen_up_by_lines` 是通用背景緩衝 cylinder-scroll helper（另被 `fd2_composite_battle_tile_map` / `fd2_load_chapter_background_layers` 呼叫）；chapter handler 中只有 ch24_end 用它做結尾捲動 cinematic（end 內兩處呼叫）。
+- **結尾背景加速捲動**：本章的戰場背景是一張 312 × 192 的森林圖（FDOTHER.DAT 0x2A），每個 BIOS tick 往下捲動一次，底部捲出的列從頂端繞回。結尾把每次捲動的列數從 2 逐步加到 14，後段再加上 palette fade-out，配合對話呈現飛行岩高度急速下降。捲動由 `fd2_scroll_static_bg_down_by_rows` 執行（另被 `fd2_composite_battle_tile_map` / `fd2_load_chapter_background_layers` 呼叫）；chapter handler 中只有 ch24_end 呼叫它來設定列數（end 內兩處呼叫）。
 - **勝負條件**：走 default handler（`fd2_check_battle_end_default_handler`），全敵死 = 勝；索爾（chars[0]）死 = 負。
 
 ## Handler 流程
@@ -94,21 +94,21 @@
 
 ### End handler events
 
-`fd2_chapter_24_end @ 0x00024C1E` (260 B) — text-scroll cinematic 結尾（FD2 唯一）：
+`fd2_chapter_24_end @ 0x00024C1E` (260 B) — 背景加速往下捲動的結尾（FD2 唯一）：
 
 1. `fd2_display_dialog_scene(page=2)`
-2. **Phase 1 文字向上捲動**：迴圈 `for line=2..9`：
-   - `fd2_scroll_text_screen_up_by_lines(line)`
+2. **Phase 1 背景加速**：迴圈 `for rows=2..9`：
+   - `fd2_scroll_static_bg_down_by_rows(rows)`
    - 內層 30 frames：`fd2_composite_battle_frame(1)` + `fd2_wait_n_bios_ticks(1)`
 3. `fd2_display_dialog_scene(page=3)`
-4. **Phase 2 文字向上捲動 + palette fade**：迴圈 `for line=10..14`（EDI 承 Phase 1 結束值 10，未重設）：
-   - `fd2_scroll_text_screen_up_by_lines(line)`
+4. **Phase 2 背景加速 + palette fade**：迴圈 `for rows=10..14`（EDI 承 Phase 1 結束值 10，未重設）：
+   - `fd2_scroll_static_bg_down_by_rows(rows)`
    - 內層 12 frames：`fd2_set_vga_palette_range(0, 0xFF, brightness_sub)` 漸暗 + `fd2_composite_battle_frame(0)` + `wait` + `brightness_sub++`
-   - 結束時 brightness_sub = 12 × 5 = 60 → 全暗
+   - 共 12 × 5 = 60 次，最後一次傳入的 brightness_sub 是 59（色盤分量上限 63），畫面由下一步清成全黑
 5. `memset(0xA0000, 0, 64000)` — 黑屏
 6. `fd2_save_runtime_char_to_template` + `current_chapter_id += 1`
 
-`fd2_scroll_text_screen_up_by_lines` 是通用 background-buffer scroll helper（另有 `fd2_composite_battle_tile_map` / `fd2_load_chapter_background_layers` 兩呼叫者）；chapter handler 中只有 ch24_end 呼叫它（end 內兩處）。
+`fd2_scroll_static_bg_down_by_rows` 的參數非 0 時只設定每次捲動的列數，參數 0 才實際捲動；內層每個 frame 的捲動由 `fd2_composite_battle_frame` 經 `fd2_composite_battle_tile_map` 以參數 0 呼叫。`fd2_load_chapter_background_layers` 載入背景後也以參數 0 呼叫一次；chapter handler 中只有 ch24_end 呼叫它（end 內兩處）。
 
 ## FDFIELD event script
 

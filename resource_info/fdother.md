@@ -78,7 +78,7 @@ drop-shadow。
 ### chapter-id-dispatched (`fd2_load_chapter_background_layers @ 0x10652`)
 
 `fd2_load_chapter_background_layers` 依 `current_chapter_id` 分三型載入 FDOTHER
-背景圖層 (single-sprite / widescreen 上下雙圖 / text-scroll 過場)。widescreen 型
+背景圖層 (single-sprite / widescreen 上下雙圖 / 往下捲動的背景)。widescreen 型
 以 `idx_base` 與 `idx_base + 1` 各載上下半：
 
 | current_chapter_id | FDOTHER idx | 型態 (bg_width × bg_height) |
@@ -88,7 +88,7 @@ drop-shadow。
 | 0x15 | 0x23 + 0x24 | widescreen (0x198 × 0x114) |
 | 0x16 | 0x28 + 0x29 | widescreen (0x198 × 0x100) |
 | 0x1B | 0x2E + 0x2F | widescreen (0x1CE × 0xF4) |
-| 0x17 | 0x2A | text-scroll 過場 (0x138 × 0xC0 = 312 × 192) |
+| 0x17 | 0x2A | 往下捲動的森林背景 (0x138 × 0xC0 = 312 × 192) |
 | 0x1C / 0x1D | 0x37 | single-sprite |
 | 其他 (default) | 0x10 | single-sprite (0x1CE × 0xE2) |
 

@@ -16,7 +16,7 @@ runtime_char 欄位（portrait_id、pos_x/y 等）佈局見 `overview.md`。
   - `fd2_close_dialog_panels_then_slide_out_to_cursor @ 0x16B43` — 關框並滑回游標
   - `fd2_dialog_yes_no_prompt_loop @ 0x19953` / `fd2_animate_dialog_page_advance_collapse @ 0x197E5` — Yes/No 確認框（打字動畫 + 角落內折）
   - `fd2_backup_dialog_area_to_buffer @ 0x175A9` / `fd2_restore_dialog_area_from_buffer @ 0x17643` — 設定/狀態框的 save-under
-  - `fd2_show_portrait_dialog_with_input @ 0x2C39B`、`fd2_close_intro_dialog_with_slide_out @ 0x2D31B`、`fd2_scroll_text_screen_up_by_lines @ 0x24D22`、`fd2_cleanup_dialog_sprite_buffer @ 0x15E71`
+  - `fd2_show_portrait_dialog_with_input @ 0x2C39B`、`fd2_close_intro_dialog_with_slide_out @ 0x2D31B`、`fd2_scroll_static_bg_down_by_rows @ 0x24D22`、`fd2_cleanup_dialog_sprite_buffer @ 0x15E71`
 - **相依（非 dialog.c）Ghidra 對象**：`fd2_blit_glyph_1bpp_with_outline @ 0x4EA2A`（字模渲染）、
   `fd2_paint_portrait_to_dialog_area @ 0x16559`（肖像 blit）、`fd2_wait_for_input_dialog_with_blink @ 0x16C57`
   （翻頁提示）、`fd2_dialog_open_speaker_portrait @ 0x1956B`（開講者肖像框）、

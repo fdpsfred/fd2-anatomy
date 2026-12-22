@@ -957,7 +957,7 @@
 000519c8 | Label | USER_DEFINED | primary | data_crt_scale10_value_1e108_519c8
 000519d0 | Label | USER_DEFINED | primary | data_crt_scale10_lookup_table_continuation_519d0
 00051a0c | Label | USER_DEFINED | primary | data_fd2_ui_terrain_hud_panel_offset
-00051a10 | Label | USER_DEFINED | primary | data_fd2_graphics_text_scroll_pending_line_count
+00051a10 | Label | USER_DEFINED | primary | data_fd2_graphics_static_bg_scroll_row_count
 00051a11 | Label | USER_DEFINED | primary | data_fd2_audio_bgm_last_set_track_id
 00051a12 | Label | USER_DEFINED | primary | data_fd2_battle_tile_attr_ap_modifier_table
 00051a2a | Label | USER_DEFINED | primary | data_fd2_battle_tile_attr_dp_modifier_table

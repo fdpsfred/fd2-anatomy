@@ -1473,7 +1473,7 @@ void fd2_composite_battle_tile_map(uint32 dst_buf, uint32 dst_stride,
     } else if (data_fd2_chapter_current_chapter_id == CH24) {
         /* Background that scrolls up, moved once per tick. */
         if ((int16)BIOS_TICK_WORD != data_fd2_battle_bg_anim_last_advance_tick) {
-            fd2_scroll_text_screen_up_by_lines(TEXT_SCROLL_RUN_PENDING);
+            fd2_scroll_static_bg_down_by_rows(STATIC_BG_SCROLL_RUN);
             data_fd2_battle_bg_anim_last_advance_tick = (int16)BIOS_TICK_WORD;
         }
         fd2_blit_rectangle(
