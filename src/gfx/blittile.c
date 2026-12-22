@@ -8,49 +8,57 @@
 /* ----------------------------------------------------------------
  * fd2_blit_24x24_at_window_relative_pos @ 0x126F7 (1 caller)
  *
- * Paint a 24x24 sprite at world coords (world_x, world_y) into the
- * battle render workspace, only if the tile is visible inside the
- * battle window. Out-of-window calls are silent no-ops, so callers
- * (the cursor-overlay range patterns) can pass x+-k / y+-k offsets
- * that fall outside the window without guarding.
+ * Draw one 24x24 cursor sprite on the battle-map tile (world_x, world_y)
+ * in the battle work area. Nothing is drawn unless the tile is in the
+ * battle view:
+ *   origin_x <= world_x < origin_x + width
+ *   origin_y <= world_y < origin_y + height
+ * The comparisons are signed, so fd2_paint_cursor_overlay_pattern can pass
+ * tiles up to three steps from the cursor, also off the map (negative
+ * coordinates), without a test of its own.
  *
- * Window test:
- *   origin_x <= world_x < origin_x + max_x
- *   origin_y <= world_y < origin_y + max_y
+ * sprite_idx selects the sprite in the cursor sprite sheet
+ * (data_fd2_cursor_highlight_sprite_sheet_ptr): a 6-byte header, then one
+ * 4-byte offset per sprite, counted from the start of the sheet. It is not
+ * range-checked.
  *
- * Sprite source: cursor/UI sprite atlas at
- *   data_fd2_cursor_highlight_sprite_sheet_ptr; the per-index absolute byte
- *   offset lives in an offset table at +6 (index*4), so
- *   sprite_src = base + *(int*)(base + 6 + sprite_idx*4).
+ * The sprite is drawn at the tile's place in the view
+ * (WORK_AREA_VIEW_OFFSET, one tile per TILE_SIZE columns and TILE_SIZE
+ * rows of WORK_AREA_PITCH) by fd2_tile_blit_24x24_passthrough.
  *
- * Destination: battle render workspace at
- *   data_fd2_large_game_state_buffer_ptr + 0x8088, with row stride
- *   0x2AC0 (= 24 rows * 0x1C8 pitch) and column stride 0x18 (24
- *   bytes per tile). Blit pitch passed to the passthrough blitter
- *   is 0x1C8.
+ * Args:    world_x, world_y -- battle-map tile, in tiles
+ *          sprite_idx       -- enum cursor_sprite
+ * Returns: nothing.
  * ---------------------------------------------------------------- */
 void fd2_blit_24x24_at_window_relative_pos(uint32 world_x, uint32 world_y,
                                            uint32 /* enum cursor_sprite */ sprite_idx)
 {
-    uint32 sprite_src;
-    uint32 dst;
+    const uint8 *sheet;
+    uint32 tile_offset;
+    uint32 sprite;
 
-    if ((int)data_fd2_battle_view_window_origin_x <= (int)world_x &&
-        (int)world_x < (int)(data_fd2_battle_view_window_origin_x +
-                             data_fd2_battle_view_window_width_tiles) &&
-        (int)data_fd2_battle_view_window_origin_y <= (int)world_y &&
-        (int)world_y < (int)(data_fd2_battle_view_window_origin_y +
-                             data_fd2_battle_view_window_height_tiles)) {
+    if ((int)world_x >= (int)data_fd2_battle_view_window_origin_x &&
+        (int)(data_fd2_battle_view_window_origin_x +
+              data_fd2_battle_view_window_width_tiles) > (int)world_x &&
+        (int)world_y >= (int)data_fd2_battle_view_window_origin_y &&
+        (int)(data_fd2_battle_view_window_origin_y +
+              data_fd2_battle_view_window_height_tiles) > (int)world_y) {
 
-        sprite_src = data_fd2_cursor_highlight_sprite_sheet_ptr +
-            *(int *)(data_fd2_cursor_highlight_sprite_sheet_ptr + 6 + sprite_idx * 4);
+        /* Scaled by TILE_SIZE and WORK_AREA_PITCH in turn: a parenthesised
+         * (TILE_SIZE * WORK_AREA_PITCH) makes the compiler compute the column
+         * before the row (0x12747-0x12774). */
+        tile_offset = (world_y - data_fd2_battle_view_window_origin_y) * TILE_SIZE * WORK_AREA_PITCH +
+                      (world_x - data_fd2_battle_view_window_origin_x) * TILE_SIZE;
+        /* The offset table is read through a byte pointer with a signed index:
+         * with uint32 address arithmetic the compiler builds tile_offset in
+         * EDX instead of EAX (0x12765-0x12776). */
+        sheet = (const uint8 *)data_fd2_cursor_highlight_sprite_sheet_ptr;
+        sprite = (uint32)sheet + *(const int32 *)(sheet + 6 + (int)sprite_idx * 4);
 
-        dst = (uint32)data_fd2_graphics_work_area_ptr +
-            (world_y - data_fd2_battle_view_window_origin_y) * 0x2AC0 +
-            (world_x - data_fd2_battle_view_window_origin_x) * TILE_SIZE +
-            WORK_AREA_VIEW_OFFSET;
-
-        fd2_tile_blit_24x24_passthrough(sprite_src, dst, WORK_AREA_PITCH);
+        fd2_tile_blit_24x24_passthrough(sprite,
+                                        (uint32)data_fd2_graphics_work_area_ptr + tile_offset +
+                                            WORK_AREA_VIEW_OFFSET,
+                                        WORK_AREA_PITCH);
     }
 }
 

@@ -19,6 +19,7 @@
 | `animate_chapter_intro_dialog_wings.md` | 補拍快照 `snap/town_shop_menu.md`，呼叫一次 `fd2_animate_chapter_intro_dialog_wings(1)` | `fd2_animate_chapter_intro_dialog_wings` |
 | `cycle_sprite_anim_with_bg_frames.md` | CH02 待命快照，以 FIGANI.DAT 的七張待機姿勢表直接呼叫 `fd2_cycle_sprite_anim_with_bg_frames` 十次（三組真實轉職的 16 與 24 畫格、單一姿勢的表、畫格數 0、−1、1）；三個繪圖函式設為 `stub` | `fd2_cycle_sprite_anim_with_bg_frames` |
 | `blit_animated_tile_at_pos.md` | 30 章兩種計時快照各呼叫一次 `fd2_redraw_terrain_tiles_under_chars()`，再以視窗外的五個座標與視窗內的 13 × 8 格直接呼叫；兩個繪圖函式設為 `stub` | `fd2_blit_animated_tile_at_pos` |
+| `blit_24x24_at_window_relative_pos.md` | 30 章待命計時快照，游標模式設成半徑 3 的範圍後呼叫一次 `fd2_paint_cursor_overlay_pattern()`，再以視窗的兩個角、四條邊界外與負座標直接呼叫八次；繪圖函式設為 `stub` | `fd2_blit_24x24_at_window_relative_pos` |
 | `blit_money_digit_sprite.md` | 補拍快照 `snap/town_shop_menu.md`，以測試緩衝區為目的直接呼叫五次（數字條的第一列、捲動中的一列、中段、最後一格，以及列距 1） | `fd2_blit_money_digit_sprite` |
 | `blit_rectangle.md` | CH01 待命計時快照，以測試緩衝區直接呼叫 16 次（呼叫者實際傳的四種形狀、列數 0 與 -1、每列 0～7 bytes、來源與目的重疊的三種先後） | `fd2_blit_rectangle` |
 | `walk_step.md` | 30 章待命快照，對 0 號單位直接呼叫上 7 次、下 7 次、左 3 次、右 6 次；被呼叫的函式都不執行 | `fd2_walk_step_down`、`fd2_walk_step_left`、`fd2_walk_step_up`、`fd2_walk_step_right` |
