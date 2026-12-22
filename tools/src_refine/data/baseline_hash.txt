@@ -1,6 +1,6 @@
-ddcd358daf1d664f20e461adcad2461f899a8cdbd3c77e93e91c297e9d008081
+8333607af70594bd04f0c69226598cbf3622ca852f092cf7a7c75a5f5237d5fc
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
-# 合併佇列寫入：主線合併 fd2_render_circle_anim_row 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_render_circle_anim_row` 的 commit 與它送件的機器碼比對。
+# 合併佇列寫入：主線合併 fd2_render_status_screen_slide_frame 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_render_status_screen_slide_frame` 的 commit 與它送件的機器碼比對。
 # ADVANCED 2026-12-09 (second): the merged stage-3 units looked at again under WPP386. Seven
 #   functions rewritten toward the original's instructions, behaviour unchanged:
 #   fd2_ai_score_item_use (0x1567E), fd2_blit_animated_tile_at_pos (0x12AC6),
