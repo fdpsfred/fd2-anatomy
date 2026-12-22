@@ -1418,7 +1418,6 @@ void fd2_composite_battle_tile_map(uint32 dst_buf, uint32 dst_stride,
                                    uint32 n_cols, uint32 n_rows,
                                    uint32 win_origin_x, uint32 win_origin_y)
 {
-    int32 cur_tick;
     uint32 src_stride;
     uint32 bg_src;
     uint32 dst_off;
@@ -1433,10 +1432,9 @@ void fd2_composite_battle_tile_map(uint32 dst_buf, uint32 dst_stride,
     int32 tile_id_adjust;
     uint32 pTile_sprite;
 
-    cur_tick = (int32)(int16)BIOS_TICK_WORD;
-    if (cur_tick != data_fd2_graphics_battle_compose_flip_tick_latch) {
+    if ((int32)(int16)BIOS_TICK_WORD != data_fd2_graphics_battle_compose_flip_tick_latch) {
         data_fd2_graphics_bg_anim_flip_flag ^= 1;
-        data_fd2_graphics_battle_compose_flip_tick_latch = cur_tick;
+        data_fd2_graphics_battle_compose_flip_tick_latch = (int16)BIOS_TICK_WORD;
     }
 
     if (data_fd2_chapter_current_chapter_id == CH10 ||
@@ -1444,13 +1442,12 @@ void fd2_composite_battle_tile_map(uint32 dst_buf, uint32 dst_stride,
         data_fd2_chapter_current_chapter_id == CH26 ||
         data_fd2_chapter_current_chapter_id == CH29 ||
         data_fd2_chapter_current_chapter_id == CH30) {
-        cur_tick = (int32)(int16)BIOS_TICK_WORD;
-        if (cur_tick != data_fd2_battle_bg_anim_last_advance_tick) {
+        if ((int32)(int16)BIOS_TICK_WORD != data_fd2_battle_bg_anim_last_advance_tick) {
             fd2_blit_buffer_with_per_row_offset(
                 (uint32)data_fd2_graphics_static_bg_buffer_ptr,
                 (uint32 *)data_fd2_graphics_animated_bg_buffer_ptr,
                 data_fd2_graphics_bg_animation_frame_idx);
-            data_fd2_battle_bg_anim_last_advance_tick = cur_tick;
+            data_fd2_battle_bg_anim_last_advance_tick = (int16)BIOS_TICK_WORD;
             data_fd2_graphics_bg_animation_frame_idx += 1;
             if (data_fd2_graphics_bg_animation_frame_idx == sizeof(data_fd2_graphics_shimmer_offset_table_16b)) {
                 data_fd2_graphics_bg_animation_frame_idx = 0;
@@ -1479,10 +1476,9 @@ void fd2_composite_battle_tile_map(uint32 dst_buf, uint32 dst_stride,
                   data_fd2_battle_compose_walk_step_sub_pixel_offset;
         base_off = data_fd2_battle_compose_parallax_scroll_y_rows * WORK_AREA_PITCH;
     } else if (data_fd2_chapter_current_chapter_id == CH24) {
-        cur_tick = (int32)(int16)BIOS_TICK_WORD;
-        if (cur_tick != data_fd2_battle_bg_anim_last_advance_tick) {
+        if ((int32)(int16)BIOS_TICK_WORD != data_fd2_battle_bg_anim_last_advance_tick) {
             fd2_scroll_text_screen_up_by_lines(TEXT_SCROLL_RUN_PENDING);
-            data_fd2_battle_bg_anim_last_advance_tick = cur_tick;
+            data_fd2_battle_bg_anim_last_advance_tick = (int16)BIOS_TICK_WORD;
         }
         src_stride = BATTLE_VIEW_PITCH;
         dst_off = data_fd2_battle_compose_walk_step_sub_pixel_offset +
@@ -1498,14 +1494,13 @@ void fd2_composite_battle_tile_map(uint32 dst_buf, uint32 dst_stride,
 
 tile_pass:
     if (data_fd2_graphics_forced_tile_anim_frame == (uint32)TILE_ANIM_FRAME_NOT_FORCED) {
-        cur_tick = (int32)(int16)BIOS_TICK_WORD;
-        if (cur_tick - data_fd2_battle_tile_anim_last_advance_tick > (int)TILE_ANIM_ADVANCE_TICK_GAP ||
-            cur_tick < data_fd2_battle_tile_anim_last_advance_tick) {
+        if ((int32)(int16)BIOS_TICK_WORD - data_fd2_battle_tile_anim_last_advance_tick > (int)TILE_ANIM_ADVANCE_TICK_GAP ||
+            (int32)(int16)BIOS_TICK_WORD < data_fd2_battle_tile_anim_last_advance_tick) {
             data_fd2_battle_tile_map_anim_frame_counter += 1;
             if (data_fd2_battle_tile_map_anim_frame_counter == sizeof(data_fd2_graphics_tile_anim_palette_phase_lookup)) {
                 data_fd2_battle_tile_map_anim_frame_counter = 0;
             }
-            data_fd2_battle_tile_anim_last_advance_tick = cur_tick;
+            data_fd2_battle_tile_anim_last_advance_tick = (int16)BIOS_TICK_WORD;
         }
     } else {
         data_fd2_battle_tile_map_anim_frame_counter =
