@@ -115,94 +115,97 @@ void fd2_composite_battle_frame(int skip_palette_cycle)
                        BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
 }
 
+/* Draw a cursor sprite dx, dy tiles from the cursor. The cursor position is
+   read at every call: the original reloads both globals for each sprite
+   (0x12314, 0x1231A, 0x1232A, 0x12331, ...); local copies would be kept in
+   registers. */
+#define PAINT_AT_CURSOR(dx, dy, sprite_idx) \
+    fd2_blit_24x24_at_window_relative_pos(data_fd2_battle_cursor_world_x + (dx), \
+                                          data_fd2_battle_cursor_world_y + (dy), \
+                                          (sprite_idx))
+
 /* ----------------------------------------------------------------
  * fd2_paint_cursor_overlay_pattern @ 0x122DC (2 callers)
  *
- * Paint the cursor highlight + range-indicator pattern around
- * (data_fd2_battle_cursor_world_x, data_fd2_battle_cursor_world_y).
- * Pattern shape is selected by data_fd2_battle_anim_phase:
+ * Draw the battle cursor, or the outline of an effect area centred on the
+ * cursor tile, into the battle view. data_fd2_battle_cursor_overlay_mode
+ * (enum cursor_overlay_mode) selects what is drawn:
  *
- *   phase 1: blit sprite 0 at cursor          — simple cursor box
- *   phase 2: blit sprite 1 at cursor          — alternate cursor
- *   phase 3: 5-sprite manhattan-range-1 cross
- *   phase 4: 13-sprite manhattan-range-2 area
- *   phase 5: 21-sprite manhattan-range-3 area
- *   phase 6: set the range mark of the cursor tile to 0 — write 0 to
- *            battle_tile.range_mark of tile (x, y) (0x126F1)
+ *   CURSOR_OVERLAY_CURSOR_ONLY  the plain cursor (four corner brackets)
+ *   CURSOR_OVERLAY_AREA_0       a box around the cursor tile
+ *   CURSOR_OVERLAY_AREA_1       diamond of radius 1, 5 sprites
+ *   CURSOR_OVERLAY_AREA_2       diamond of radius 2, 13 sprites
+ *   CURSOR_OVERLAY_AREA_3       diamond of radius 3, 21 sprites; the 4
+ *                               tiles next to the centre get none
+ *   CURSOR_OVERLAY_CLEAR_MARK   nothing; the range mark of the cursor
+ *                               tile is set to 0
+ *   any other value             nothing
  *
- * fd2_blit_24x24_at_window_relative_pos(world_x, world_y, sprite_idx)
- * is bounds-clipped: off-window coords are silent no-ops, so the
- * x±k / y±k arithmetic below can produce out-of-window values safely.
- * Sprite indices map to fdother's cursor sprite atlas.
+ * The sprites are enum cursor_sprite: the tiles on the rim get the sides
+ * that face outside, the inner tiles a mark in each corner where the
+ * outline turns, and the centre of areas 2 and 3 a box. Coordinates may
+ * fall outside the view or the map:
+ * fd2_blit_24x24_at_window_relative_pos draws nothing there.
  * ---------------------------------------------------------------- */
 void fd2_paint_cursor_overlay_pattern(void)
 {
-    uint32 x;
-    uint32 y;
-
-    x = data_fd2_battle_cursor_world_x;
-    y = data_fd2_battle_cursor_world_y;
-
-    switch (data_fd2_battle_cursor_overlay_mode) {
-    case CURSOR_OVERLAY_CURSOR_ONLY:
-        fd2_blit_24x24_at_window_relative_pos(x, y, CURSOR_SPRITE_BRACKETS);
-        return;
-    case CURSOR_OVERLAY_AREA_0:
-        fd2_blit_24x24_at_window_relative_pos(x, y, CURSOR_SPRITE_BOX);
-        return;
-    case CURSOR_OVERLAY_AREA_1:
-        fd2_blit_24x24_at_window_relative_pos(x,     y,     CURSOR_SPRITE_CORNERS_ALL);
-        fd2_blit_24x24_at_window_relative_pos(x,     y - 1, CURSOR_SPRITE_OPEN_BOTTOM);
-        fd2_blit_24x24_at_window_relative_pos(x - 1, y,     CURSOR_SPRITE_OPEN_RIGHT);
-        fd2_blit_24x24_at_window_relative_pos(x + 1, y,     CURSOR_SPRITE_OPEN_LEFT);
-        fd2_blit_24x24_at_window_relative_pos(x,     y + 1, CURSOR_SPRITE_OPEN_TOP);
-        return;
-    case CURSOR_OVERLAY_AREA_2:
-        fd2_blit_24x24_at_window_relative_pos(x,     y,     CURSOR_SPRITE_BOX);
-        fd2_blit_24x24_at_window_relative_pos(x,     y - 2, CURSOR_SPRITE_OPEN_BOTTOM);
-        fd2_blit_24x24_at_window_relative_pos(x - 2, y,     CURSOR_SPRITE_OPEN_RIGHT);
-        fd2_blit_24x24_at_window_relative_pos(x + 2, y,     CURSOR_SPRITE_OPEN_LEFT);
-        fd2_blit_24x24_at_window_relative_pos(x,     y + 2, CURSOR_SPRITE_OPEN_TOP);
-        fd2_blit_24x24_at_window_relative_pos(x - 1, y - 1, CURSOR_SPRITE_EDGES_TOP_LEFT);
-        fd2_blit_24x24_at_window_relative_pos(x + 1, y - 1, CURSOR_SPRITE_EDGES_TOP_RIGHT);
-        fd2_blit_24x24_at_window_relative_pos(x - 1, y + 1, CURSOR_SPRITE_EDGES_BOTTOM_LEFT);
-        fd2_blit_24x24_at_window_relative_pos(x + 1, y + 1, CURSOR_SPRITE_EDGES_BOTTOM_RIGHT);
-        fd2_blit_24x24_at_window_relative_pos(x,     y - 1, CURSOR_SPRITE_CORNERS_TOP);
-        fd2_blit_24x24_at_window_relative_pos(x - 1, y,     CURSOR_SPRITE_CORNERS_LEFT);
-        fd2_blit_24x24_at_window_relative_pos(x + 1, y,     CURSOR_SPRITE_CORNERS_RIGHT);
-        fd2_blit_24x24_at_window_relative_pos(x,     y + 1, CURSOR_SPRITE_CORNERS_BOTTOM);
-        return;
-    case CURSOR_OVERLAY_AREA_3:
-        fd2_blit_24x24_at_window_relative_pos(x,     y,     CURSOR_SPRITE_BOX);
-        fd2_blit_24x24_at_window_relative_pos(x,     y - 3, CURSOR_SPRITE_OPEN_BOTTOM);
-        fd2_blit_24x24_at_window_relative_pos(x - 3, y,     CURSOR_SPRITE_OPEN_RIGHT);
-        fd2_blit_24x24_at_window_relative_pos(x + 3, y,     CURSOR_SPRITE_OPEN_LEFT);
-        fd2_blit_24x24_at_window_relative_pos(x,     y + 3, CURSOR_SPRITE_OPEN_TOP);
-        fd2_blit_24x24_at_window_relative_pos(x - 1, y - 2, CURSOR_SPRITE_EDGES_TOP_LEFT);
-        fd2_blit_24x24_at_window_relative_pos(x - 2, y - 1, CURSOR_SPRITE_EDGES_TOP_LEFT);
-        fd2_blit_24x24_at_window_relative_pos(x + 1, y - 2, CURSOR_SPRITE_EDGES_TOP_RIGHT);
-        fd2_blit_24x24_at_window_relative_pos(x + 2, y - 1, CURSOR_SPRITE_EDGES_TOP_RIGHT);
-        fd2_blit_24x24_at_window_relative_pos(x - 1, y + 2, CURSOR_SPRITE_EDGES_BOTTOM_LEFT);
-        fd2_blit_24x24_at_window_relative_pos(x - 2, y + 1, CURSOR_SPRITE_EDGES_BOTTOM_LEFT);
-        fd2_blit_24x24_at_window_relative_pos(x + 1, y + 2, CURSOR_SPRITE_EDGES_BOTTOM_RIGHT);
-        fd2_blit_24x24_at_window_relative_pos(x + 2, y + 1, CURSOR_SPRITE_EDGES_BOTTOM_RIGHT);
-        fd2_blit_24x24_at_window_relative_pos(x,     y - 2, CURSOR_SPRITE_CORNERS_TOP);
-        fd2_blit_24x24_at_window_relative_pos(x - 2, y,     CURSOR_SPRITE_CORNERS_LEFT);
-        fd2_blit_24x24_at_window_relative_pos(x + 2, y,     CURSOR_SPRITE_CORNERS_RIGHT);
-        fd2_blit_24x24_at_window_relative_pos(x,     y + 2, CURSOR_SPRITE_CORNERS_BOTTOM);
-        fd2_blit_24x24_at_window_relative_pos(x - 1, y - 1, CURSOR_SPRITE_CORNER_TOP_LEFT);
-        fd2_blit_24x24_at_window_relative_pos(x + 1, y - 1, CURSOR_SPRITE_CORNER_TOP_RIGHT);
-        fd2_blit_24x24_at_window_relative_pos(x - 1, y + 1, CURSOR_SPRITE_CORNER_BOTTOM_LEFT);
-        fd2_blit_24x24_at_window_relative_pos(x + 1, y + 1, CURSOR_SPRITE_CORNER_BOTTOM_RIGHT);
-        return;
-    case CURSOR_OVERLAY_CLEAR_MARK:
-        *(uint8 *)((uint8 *)data_fd2_battle_tile_map_ptr + 7 +
-                   (y * data_fd2_battle_map_width_tiles + x) * 4) = 0;
-        return;
-    default:
-        return;
+    /* An if chain, not a switch: the original compares the global itself
+       with each mode in turn (0x122E6, 0x122FC, 0x12309, 0x12385, 0x124B8,
+       0x126D0); a switch loads it into a register once. */
+    if (data_fd2_battle_cursor_overlay_mode == CURSOR_OVERLAY_CURSOR_ONLY) {
+        PAINT_AT_CURSOR( 0,  0, CURSOR_SPRITE_BRACKETS);
+    } else if (data_fd2_battle_cursor_overlay_mode == CURSOR_OVERLAY_AREA_0) {
+        PAINT_AT_CURSOR( 0,  0, CURSOR_SPRITE_BOX);
+    } else if (data_fd2_battle_cursor_overlay_mode == CURSOR_OVERLAY_AREA_1) {
+        PAINT_AT_CURSOR( 0,  0, CURSOR_SPRITE_CORNERS_ALL);
+        PAINT_AT_CURSOR( 0, -1, CURSOR_SPRITE_OPEN_BOTTOM);
+        PAINT_AT_CURSOR(-1,  0, CURSOR_SPRITE_OPEN_RIGHT);
+        PAINT_AT_CURSOR( 1,  0, CURSOR_SPRITE_OPEN_LEFT);
+        PAINT_AT_CURSOR( 0,  1, CURSOR_SPRITE_OPEN_TOP);
+    } else if (data_fd2_battle_cursor_overlay_mode == CURSOR_OVERLAY_AREA_2) {
+        PAINT_AT_CURSOR( 0,  0, CURSOR_SPRITE_BOX);
+        PAINT_AT_CURSOR( 0, -2, CURSOR_SPRITE_OPEN_BOTTOM);
+        PAINT_AT_CURSOR(-2,  0, CURSOR_SPRITE_OPEN_RIGHT);
+        PAINT_AT_CURSOR( 2,  0, CURSOR_SPRITE_OPEN_LEFT);
+        PAINT_AT_CURSOR( 0,  2, CURSOR_SPRITE_OPEN_TOP);
+        PAINT_AT_CURSOR(-1, -1, CURSOR_SPRITE_EDGES_TOP_LEFT);
+        PAINT_AT_CURSOR( 1, -1, CURSOR_SPRITE_EDGES_TOP_RIGHT);
+        PAINT_AT_CURSOR(-1,  1, CURSOR_SPRITE_EDGES_BOTTOM_LEFT);
+        PAINT_AT_CURSOR( 1,  1, CURSOR_SPRITE_EDGES_BOTTOM_RIGHT);
+        PAINT_AT_CURSOR( 0, -1, CURSOR_SPRITE_CORNERS_TOP);
+        PAINT_AT_CURSOR(-1,  0, CURSOR_SPRITE_CORNERS_LEFT);
+        PAINT_AT_CURSOR( 1,  0, CURSOR_SPRITE_CORNERS_RIGHT);
+        PAINT_AT_CURSOR( 0,  1, CURSOR_SPRITE_CORNERS_BOTTOM);
+    } else if (data_fd2_battle_cursor_overlay_mode == CURSOR_OVERLAY_AREA_3) {
+        PAINT_AT_CURSOR( 0,  0, CURSOR_SPRITE_BOX);
+        PAINT_AT_CURSOR( 0, -3, CURSOR_SPRITE_OPEN_BOTTOM);
+        PAINT_AT_CURSOR(-3,  0, CURSOR_SPRITE_OPEN_RIGHT);
+        PAINT_AT_CURSOR( 3,  0, CURSOR_SPRITE_OPEN_LEFT);
+        PAINT_AT_CURSOR( 0,  3, CURSOR_SPRITE_OPEN_TOP);
+        PAINT_AT_CURSOR(-1, -2, CURSOR_SPRITE_EDGES_TOP_LEFT);
+        PAINT_AT_CURSOR(-2, -1, CURSOR_SPRITE_EDGES_TOP_LEFT);
+        PAINT_AT_CURSOR( 1, -2, CURSOR_SPRITE_EDGES_TOP_RIGHT);
+        PAINT_AT_CURSOR( 2, -1, CURSOR_SPRITE_EDGES_TOP_RIGHT);
+        PAINT_AT_CURSOR(-1,  2, CURSOR_SPRITE_EDGES_BOTTOM_LEFT);
+        PAINT_AT_CURSOR(-2,  1, CURSOR_SPRITE_EDGES_BOTTOM_LEFT);
+        PAINT_AT_CURSOR( 1,  2, CURSOR_SPRITE_EDGES_BOTTOM_RIGHT);
+        PAINT_AT_CURSOR( 2,  1, CURSOR_SPRITE_EDGES_BOTTOM_RIGHT);
+        PAINT_AT_CURSOR( 0, -2, CURSOR_SPRITE_CORNERS_TOP);
+        PAINT_AT_CURSOR(-2,  0, CURSOR_SPRITE_CORNERS_LEFT);
+        PAINT_AT_CURSOR( 2,  0, CURSOR_SPRITE_CORNERS_RIGHT);
+        PAINT_AT_CURSOR( 0,  2, CURSOR_SPRITE_CORNERS_BOTTOM);
+        PAINT_AT_CURSOR(-1, -1, CURSOR_SPRITE_CORNER_TOP_LEFT);
+        PAINT_AT_CURSOR( 1, -1, CURSOR_SPRITE_CORNER_TOP_RIGHT);
+        PAINT_AT_CURSOR(-1,  1, CURSOR_SPRITE_CORNER_BOTTOM_LEFT);
+        PAINT_AT_CURSOR( 1,  1, CURSOR_SPRITE_CORNER_BOTTOM_RIGHT);
+    } else if (data_fd2_battle_cursor_overlay_mode == CURSOR_OVERLAY_CLEAR_MARK) {
+        data_fd2_battle_tile_map_ptr
+            ->tiles[data_fd2_battle_cursor_world_y * data_fd2_battle_map_width_tiles +
+                    data_fd2_battle_cursor_world_x].range_mark = 0;
     }
 }
+
+#undef PAINT_AT_CURSOR
 
 /* ----------------------------------------------------------------
  * fd2_composite_all_chars_overlay @ 0x127A9 (18 callers)
