@@ -6701,44 +6701,29 @@ screen. There is no wait between frames. The battle frame is
 composed again at the end.
 
 === 000219ad [PLATE]
-render_circle_anim_row — renders horizontal slices of a filled-circle (band) animation across a row range, with sprite-sourced palette remap.
+fd2_render_circle_anim_row @ 0x219AD
 
-Params:
-  param_1 = column center cx (pixels)
-  param_2 = row center cy (pixels)
-  param_3 = radius r
-  cx (4th) = scale factor numerator (multiplied with sqrt(r²-dy²))
-  cy (5th) = starting row index (loop iter start, ESI)
-  radius (6th) = ending row index (loop iter exclusive end)
-  scale (7th) = palette-remap source row pointer (passed to apply_palette_remap_run as 1st arg)
+Recolour the part of a filled, horizontally stretched circle that lies
+in the rows start_row (inclusive) to end_row (exclusive) of the battle
+view in the work area. Each row is one run of pixels, replaced in
+place through a palette-remap table by fd2_apply_palette_remap_run.
 
-Body (CHK(0x34), 73 inst, 12 BB):
-  Watcom prologue: PUSH EBX/ESI/EDI/EBP + SUB ESP, 0x14
-  EDI = cx; EBP = r; ESI = cy.
-  for (; ESI < radius (param[ESP+0x3c]); ESI++):
-    if (param_2 - r < ESI < param_2 + r):                                          // inside vertical extent
-      dy = abs(param_2 - ESI);
-      r2_minus_dy2 = r*r - dy*dy;                                                   // signed int
-      half_width = trunc(sqrt(r2_minus_dy2) * cx_arg / *(double*) 0x501F0);         // 0x501F0 = 10.0 (8B double)
-      left_edge = cx - half_width;
-      if (left_edge < 0): clamp to 0
-      Compute right edge similarly, clamp to 0x138
-      fd2_apply_palette_remap_run(scale_arg, total_width, large_game_state_buffer + 0x8088 + ESI*0x1C8 + left_edge);
+  cx, cy              centre of the circle, in pixels from the top
+                      left corner of the battle view.
+  r                   radius. Only rows strictly between cy - r and
+                      cy + r are drawn.
+  scale_num           horizontal stretch in tenths: the half width of
+                      a row is sqrt(r*r - dy*dy) * scale_num / 10.0,
+                      truncated toward zero, dy being the distance
+                      from the row to cy. The callers pass 0xC and 0x10.
+  start_row, end_row  rows of the battle view; the function does not
+                      clip them to the view.
+  palette_remap_src   remap table, indexed by the old pixel value.
 
-  Rounding: the half_width store is FILD/FMULP/FDIV[0x501F0] then __CHP @ 0x377A4 (loads CW=0x1F00: RC=11 round-toward-zero, PC=11 64-bit) + FRNDINT, then FISTP. So the conversion TRUNCATES toward zero — NOT round-to-nearest (the Ghidra ROUND() macro is misleading). Emitted C uses (int)(...) which truncates identically.
-
-Exit: JGE 0x1951B (tail-jump to a SHARED EPILOGUE inside fd2_handle_tile_event_interaction's body: ADD ESP, 0x14 + POP EBP/EDI/ESI/EBX + RET).
-  Watcom optimization: identical prologue/epilogue shape (PUSH EBX/ESI/EDI/EBP + SUB ESP, 0x14) allows multiple functions to share a single epilogue stub. NO explicit RET in this function.
-
-Constants: *(double*) 0x501F0 = 10.0 — fixed divisor for the half-width scale (sqrt * scale_num / 10).
-
-Callees: __CHK, abs @ 0x375E2, sqrt @ 0x3C6FC, fd2_apply_palette_remap_run @ 0x4DB9C, __CHP @ 0x377A4.
-
-Callers (2 fns, 3 sites):
-  fd2_play_rising_pre_cast_effect @ 0x2189A (CALL @ 0x21955)
-  fd2_render_filled_circle_band_anim @ 0x22046 (2 sites: 0x2206F + 0x22093)
-
-System=graphics (filled-circle-band row primitive).
+A run covers the columns cx - half width to cx + half width - 1, cut
+off at the left and right edges of the battle view. It holds at least
+one pixel when cx lies inside the view and scale_num is 10 or more;
+fd2_apply_palette_remap_run does not test the length for 0.
 
 === 00021a9e [PLATE]
 fd2_cast_spell_0c_with_prefx @ 0x21A9E

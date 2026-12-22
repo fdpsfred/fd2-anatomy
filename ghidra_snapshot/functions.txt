@@ -1741,11 +1741,16 @@
     var EDI:4 | /undefined4 | remap
     var EDX:4 | /undefined4 | tile_x
 000219ad | 0xf1 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_circle_anim_row(int cx, int cy, int r, int scale_num, int start_row, int end_row, byte * palette_remap_src)
-    var EAX:4 | /uint | half_width
-    var EAX:4 | /uint | left_clip
-    var EBX:4 | /uint | right_off
-    var HASH:6dfb46f5a46:8 | /longlong | rsq_minus_dy2
-    var ST0:10 | /byte[10] | scaled_half
+    var EAX:4 | /int | dy
+    var EAX:4 | /int | left
+    var EBX:4 | /int | left_width
+    var EDX:4 | /int | right_width
+    var EDX:4,EAX:4 | /double | row_sqrt
+    var ST0:10 | /float10 | scaled_half
+    var Stack[-0x14]:4 | /int | half_width
+    var Stack[-0x18]:4 | /int | rsq_minus_dysq
+    var Stack[-0x1c]:4 | /int | run_length
+    var Stack[-0x24]:8 | /double | sqrt_result
 00021a9e | 0x3b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_spell_0c_with_prefx(int caster, int target_count, uchar * target_indices)
 00021ad9 | 0x3f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_spell_0d_variant_b(int caster, int target_count, uchar * target_indices)
 00021b18 | 0x81 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_execute_variant_b_heal_cast(uint caster_idx, spell_id spell_id, int target_count, uint target_idx_array)
