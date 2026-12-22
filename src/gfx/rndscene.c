@@ -1385,7 +1385,7 @@ int32 data_fd2_graphics_battle_compose_flip_tick_latch;  /* 0x53A00 */
  *       data_fd2_battle_walk_anim_x_scroll_offset and 1/3 of
  *       data_fd2_battle_walk_anim_y_scroll_rows.
  *   CH24
- *       the static picture, scrolled on each new tick.
+ *       the static picture, scrolled down on each new tick.
  *   other chapters
  *       none.
  *
@@ -1471,7 +1471,7 @@ void fd2_composite_battle_tile_map(uint32 dst_buf, uint32 dst_stride,
                 data_fd2_battle_walk_anim_y_scroll_rows / 3 * bg_stride,
             bg_stride, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
     } else if (data_fd2_chapter_current_chapter_id == CH24) {
-        /* Background that scrolls up, moved once per tick. */
+        /* Background that scrolls down, moved once per tick. */
         if ((int16)BIOS_TICK_WORD != data_fd2_battle_bg_anim_last_advance_tick) {
             fd2_scroll_static_bg_down_by_rows(STATIC_BG_SCROLL_RUN);
             data_fd2_battle_bg_anim_last_advance_tick = (int16)BIOS_TICK_WORD;
