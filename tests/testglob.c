@@ -1215,10 +1215,10 @@ uint8  g_rle_blit_log_first_byte[64];
  * 2-digit magnitude glyphs end-to-end via the g_rle_blit_log_* per-call log
  * against the fake sheet (table[i]=i). The former (dst,stride,modifier)
  * recording stub was removed. */
-/* fd2_scroll_static_bg_down_by_rows: now emitted in src/dialog/dialog.c. Its
- * own dual-mode + cylinder-scroll behavior is covered by the dialog tests; the
- * rsrc caller test (chapter 0x17) drives the real tail call against a bounded
- * static_bg buffer. The former (calls, last_arg) recording stub was removed. */
+/* fd2_scroll_static_bg_down_by_rows: the real function in src/dialog/dialog.c
+ * is linked. No unit test calls it: the background scroll of CH24 is compared
+ * with the original by the ch24_* cases of tests/wgd and by
+ * tests/timing/scroll_static_bg_down.md. */
 void fd2_play_palette_fade_in(void) { }
 void fd2_play_death_animation_and_mark_dead(void) { }
 /* fd2_animate_party_addition_with_appear_effect: now emitted for real in
@@ -1228,16 +1228,6 @@ void fd2_play_death_animation_and_mark_dead(void) { }
  * real fd2_load_dat_resource (staged FDOTHER.DAT) + the recording
  * fd2_composite_battle_tile_map / fd2_blit_sprite_with_decoded_pixels spies.
  * The former no-op stub here was removed (it shadowed the real symbol). */
-/* p4 recorders: the real fd2_scroll_static_bg_down_by_rows (src/dialog/dialog.c)
- * and fd2_play_ani_file_animation_sequence (driven by the rsrc cinematic-load
- * path) supersede their recording stubs at link; these globals are retained so
- * the rsrc/dialog suites link (they seed/assert the real arg pass-through). */
-int    g_scroll_text_calls = 0;
-uint32 g_scroll_text_last_arg = 0;
-int    g_play_ani_calls = 0;
-uint32 g_play_ani_last_idx = 0;
-uint32 g_play_ani_last_delay = 0;
-uint32 g_play_ani_last_skip = 0;
 
 /* Turn-cycle display/dispatch callees driven by fd2_run_full_turn_cycle.
  * fd2_fire_chapter_turn_events_for_phase is now emitted for real in

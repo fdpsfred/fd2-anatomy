@@ -288,7 +288,7 @@ extern uint8 *data_fd2_chinese_font_sheet;                              /* 0x53A
 /* ---- src/dialog/dialog.c ---- */
 int /* enum dialog_prompt_result */ fd2_dialog_yes_no_prompt_loop(void);
 void fd2_animate_dialog_page_advance_collapse(void);
-void fd2_scroll_static_bg_down_by_rows(uint32 lines);
+void fd2_scroll_static_bg_down_by_rows(uint32 rows);
 void fd2_close_intro_dialog_with_slide_out(void);
 uint32 fd2_display_dialog_scene(uint32 text_base, uint32 page_idx, uint32 render_pos, uint32 render_pitch, uint32 /* enum dialog_text_color */ glyph_fill_color, uint32 /* enum dialog_text_color */ glyph_outline_color, uint32 /* enum dialog_text_bg */ glyph_bg_color, uint32 /* enum dialog_line_height */ line_height, uint32 blink_flag);
 uint32 fd2_play_dialog_open_animation(uint32 pos_x, uint32 pos_y, uint32 dst_origin);

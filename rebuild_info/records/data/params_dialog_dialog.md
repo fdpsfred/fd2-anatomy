@@ -27,7 +27,7 @@
 - 所有新常數都是 enum 常數（int），沒有任何儲存註明這些 enum，不影響版面。Watcom 對 enum 常數與原本的字面值產生相同的立即數：0x16832 `PUSH 0x5`、0x16834 `PUSH 0x13`、0x195E5 `PUSH 0x70`、0x2C7BA `PUSH 0x7`、0x166AD `MOV dword ptr [ESP+0x18],0x2`、0x2BE55 `PUSH 0x25` 等都不變。
 - `fd2_assemble_dialog_frame_layered` 的 `row_offset`、`n_cols`、`n_rows` 在 src/ 是 `int`（callee 0x16AA3、0x16AF8、0x16B2E、0x16B35 以有號 JL／JGE 比較），`fd2_play_dialog_open_animation` 的 `dst_origin` 與 `fd2_display_dialog_scene` 的區域變數 `box_row` 是 `uint32`；int 的 enum 常數賦值給兩種型別都不改變指令。`fd2_display_dialog_scene` 0x16190 寫成 `fd2_find_char_by_id_or_template(portrait) != CHAR_IDX_NONE` 時 `box_row = DIALOG_FRAME_TOP_ROW`、否則 `box_row = 0`（0x1618B `CMP EAX,-0x1`／0x1618E `JZ`，0x16190 存 2、0x1619A 存 0）。
 - 肖像編號以 `PUSH imm8`（0x2BE4F 等）推成 dword，callee 只原樣轉推，`enum char_id` 的常數值都在 0x00–0x87，不涉及號性。`fd2_show_portrait_dialog_with_input` 的參數維持 `uint32`，依 consts_char_id 的規則不加 `/* enum char_id */`（Ghidra 的 `char_id` 是 1 byte，與 4 byte 參數對不上）。
-- `STATIC_BG_SCROLL_RUN` 用於 `lines != STATIC_BG_SCROLL_RUN`：`lines` 是 uint32，比較值 0，0x24D2E 的 CMP 與 0x24D33 的 JZ 不受號性影響。
+- `STATIC_BG_SCROLL_RUN` 用於 `rows != STATIC_BG_SCROLL_RUN`：`rows` 是 uint32，比較值 0，0x24D2E 的 CMP 與 0x24D33 的 JZ 不受號性影響。
 - 邊界：callee 不檢查外框尺寸、列號與肖像編號的範圍；不定義上下界常數。
 - 本單位沒有 src/ 全域、沒有 Ghidra 資料項目，「## 全域型別」一節省略。
 
@@ -93,7 +93,7 @@ enum static_bg_scroll_command {
    - 第 283 行 `portrait_flip = 0x70;` → `portrait_flip = DIALOG_FRAME_BOTTOM_ROW;`（0x16437、0x16458）。
    - `fd2_play_dialog_open_animation` 第 392 行 `dst_origin = 2;` → `dst_origin = DIALOG_FRAME_TOP_ROW;`（0x166AD）；第 394 行 `dst_origin = 0x70;` → `dst_origin = DIALOG_FRAME_BOTTOM_ROW;`（0x166C3）。
    - 第 459 行 `fd2_assemble_dialog_frame_layered(SCREEN_BASE, SCREEN_PITCH, 5, dst_origin, 0x13, 5);` → `fd2_assemble_dialog_frame_layered(SCREEN_BASE, SCREEN_PITCH, 5, dst_origin, DIALOG_FRAME_COLS, DIALOG_FRAME_ROWS);`（0x16832、0x16834）。第 435～453 行的四個中間階段不改。
-   - `fd2_scroll_static_bg_down_by_rows` 第 1144 行 `    if (lines != 0) {` → `    if (lines != STATIC_BG_SCROLL_RUN) {`（0x24D2E）。
+   - `fd2_scroll_static_bg_down_by_rows` 第 1144 行 `    if (rows != 0) {` → `    if (rows != STATIC_BG_SCROLL_RUN) {`（0x24D2E）。
 4. `src/rsrc/rsrc.c` `fd2_dialog_open_speaker_portrait` 第 523 行 `        (uint32)data_fd2_ui_slide_composed_target_buf_ptr, SCREEN_PITCH, 5, 0x70, 0x13, 5);` → `        (uint32)data_fd2_ui_slide_composed_target_buf_ptr, SCREEN_PITCH, 5, DIALOG_FRAME_BOTTOM_ROW, DIALOG_FRAME_COLS, DIALOG_FRAME_ROWS);`（0x195E1、0x195E3、0x195E5）。同檔 `fd2_load_chapter_background_layers` 第 166 行 `        fd2_scroll_static_bg_down_by_rows(0);` → `        fd2_scroll_static_bg_down_by_rows(STATIC_BG_SCROLL_RUN);`（0x1083B）。函式標頭註解（第 486 行的 `0x70,` 等）不改。
 5. `src/gfx/rndscene.c` `fd2_composite_battle_tile_map` 第 1504 行 `            fd2_scroll_static_bg_down_by_rows(0);` → `            fd2_scroll_static_bg_down_by_rows(STATIC_BG_SCROLL_RUN);`（0x120AF）。第 1408 行的註解不改。
 6. `src/gfx/rndstat.c` `fd2_render_status_screen_static_layout` 第 146 行 `    fd2_assemble_dialog_frame_layered(overlay_buffer, SCREEN_PITCH, 5, 7, 5, 5);` → `    fd2_assemble_dialog_frame_layered(overlay_buffer, SCREEN_PITCH, 5, PORTRAIT_FRAME_TOP_ROW, PORTRAIT_FRAME_CELLS, PORTRAIT_FRAME_CELLS);`（0x17F3A、0x17F3C、0x17F3E）。
