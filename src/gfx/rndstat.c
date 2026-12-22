@@ -299,49 +299,44 @@ void fd2_paint_status_panel_layer_left(uint32 x_offset, uint32 dst_workspace,
 }
 
 /* ----------------------------------------------------------------
- * fd2_paint_status_panel_layer_right @ 0x18312 (2 callers)
+ * fd2_paint_status_panel_layer_right @ 0x18312
  *
- * Copy the RIGHT status panel (86 rows x 223 bytes) from src_buffer
- * into dst_workspace, applying VERTICAL-shift clipping so the panel
- * can be drawn part-way off the top screen edge during the slide
- * animation. (Sister of fd2_paint_status_panel_layer_left, which
- * shifts HORIZONTALLY.)
+ * Copy the upper right panel of the character status screen
+ * (STATUS_PANEL_HEIGHT rows of STATUS_PANEL_RIGHT_WIDTH bytes) from the
+ * composed screen in src_buffer into dst_workspace, clipped at the top
+ * edge of the screen. Both are SCREEN_PITCH surfaces.
  *
- * y_offset is the signed vertical destination shift (in rows). When
- * y_offset < 0 the panel is being pushed off the top edge: the copy
- * is shortened (row_count shrinks by |y_offset|), the source row index
- * is advanced by |y_offset| (src_y_skip) so the visible part stays
- * aligned, and the destination row base is clamped to 0.
+ * y_offset is the signed destination row of the panel's top row. The
+ * panel rests at row 7, column 0x5C, which is also where it lies in
+ * src_buffer. A negative y_offset puts the panel partly above the
+ * screen: its first -y_offset rows are skipped and the remaining
+ * y_offset + STATUS_PANEL_HEIGHT rows are drawn from row 0. Nothing is
+ * drawn when no row remains. There is no clipping at the bottom edge.
  *
- * Per-row layout (stride 0x140 = 320 px/row):
- *   dst = dst_workspace + 0x5C  + (y_offset   + row) * 0x140
- *   src = src_buffer    + 0x91C + (src_y_skip + row) * 0x140
- * Each row copies 0xDF (223) bytes. Src offset 0x91C = row 7 * 0x140 +
- * 0x5C: the right panel lives 7 rows below the source buffer head.
- *
- * Callers: fd2_open_char_status_screen, fd2_render_status_screen_slide_frame
- * (the latter redraws the right panel each frame at the frame's y_offset).
- *
- * Cdecl, 3 stack params; void return. The binary's __CHK(0x20) stack-probe
- * prologue is compiler-generated and omitted here.
+ * Called by fd2_render_status_screen_slide_frame, where y_offset follows
+ * the frame of the slide, and three times by fd2_open_char_status_screen
+ * with the panel at rest. fd2_paint_status_panel_layer_left is the
+ * counterpart for the left panel, which slides horizontally.
  * ---------------------------------------------------------------- */
 void fd2_paint_status_panel_layer_right(uint32 y_offset, uint32 dst_workspace,
                                         uint32 src_buffer)
 {
-    uint32 row;
-    uint32 src_y_skip;
-    uint32 row_count;
+    int32 row;
+    int32 src_y_skip;
+    int32 row_count;
 
     row_count = STATUS_PANEL_HEIGHT;
     src_y_skip = 0;
     if ((int32)y_offset < 0) {
-        row_count = y_offset + STATUS_PANEL_HEIGHT;
-        src_y_skip = -y_offset;
+        row_count = (int32)y_offset + STATUS_PANEL_HEIGHT;
+        src_y_skip = -(int32)y_offset;
         y_offset = 0;
     }
-    for (row = 0; (int32)row < (int32)row_count; row = row + 1) {
-        memmove((void *)(y_offset * 0x140 + dst_workspace + 0x5c + row * 0x140),
-                (void *)(src_y_skip * 0x140 + src_buffer + PIXEL_ADDR(0, SCREEN_PITCH, 0x5c, 7) + row * 0x140),
+    for (row = 0; row < row_count; row++) {
+        /* Each sum begins with the buffer address: beginning with the row
+         * product swaps the registers of 0x1834C-0x1835A and 0x18378-0x18381. */
+        memmove((void *)(dst_workspace + 0x5c + y_offset * SCREEN_PITCH + row * SCREEN_PITCH),
+                (void *)(src_buffer + PIXEL_ADDR(0, SCREEN_PITCH, 0x5c, 7) + src_y_skip * SCREEN_PITCH + row * SCREEN_PITCH),
                 STATUS_PANEL_RIGHT_WIDTH);
     }
 }
