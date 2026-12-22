@@ -305,6 +305,13 @@ enum spell_cast_figani_slots {
     SPELL_CAST_FIGANI_SLOT_COUNT = 30
 };
 
+/* Spell ids, from 0, that have an entry in the table of ramp base colours of
+ * fd2_animate_spell_overlay_blink: 0x00..0x1D (enum spell_id). The spell id
+ * is not checked against it. */
+enum spell_overlay_blink {
+    SPELL_OVERLAY_BLINK_SPELL_COUNT = 30
+};
+
 /* Offset, in the COMPOSITE_AREA_PITCH-wide buffer of 270 rows of
  * fd2_play_spell_cast_sequence, of the 320x200 window its cast phases draw
  * in and copy to the screen: column SCREEN_WIDTH / 2 of row 30. Hit frames

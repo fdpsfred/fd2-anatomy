@@ -27,7 +27,7 @@ FIGANI / 精靈圖 byte-stream 逐格合成到工作緩衝區，再以 mode-13h 
 **主要資料表**：`data_fd2_animation_spell_sprite_offset_table @ 0x51F33`、
 `data_fd2_animation_spell_frame_count_table @ 0x51F54`、
 `data_fd2_animation_spell_sfx_id_table @ 0x51F75`、
-`data_fd2_animation_spell_overlay_blink_mask_table @ 0x52006`、
+`data_fd2_animation_spell_overlay_blink_color_base_table @ 0x52006`、
 `data_fd2_animation_spell_palette_flash_r_table @ 0x51AAD`（`_g_table @ 0x51AD1`、`_b_table @ 0x51AF5`）、
 `data_fd2_ui_anim_sprite_sheet_ptr @ 0x53A81`、`data_fd2_vga_palette_data_ptr @ 0x53A65`
 
@@ -68,7 +68,7 @@ target FIGANI 作為包覆的伴隨 pose：
 |---|---|---|
 | `0x1C4CC` | `fd2_animate_spell_impact_per_target` | 最常用的命中動畫：逐 frame、逐 target 貼精靈幀 |
 | `0x1CAC7` | `fd2_animate_spell_full_screen_flash` | 先合成兩張戰場視窗畫面（目標改畫成精靈 0x4A 的一張在工作區、0x4B 的一張在 malloc 的緩衝區），再交替複製到畫面 4 輪，每張停 90 ms，總長約 720 ms |
-| `0x1CD17` | `fd2_animate_spell_overlay_blink` | 10-frame 逐目標 tint 漸隱（alpha 由 7 遞減到 0）|
+| `0x1CD17` | `fd2_animate_spell_overlay_blink` | 10 個畫格，把視窗內每個目標的圖像改畫成 8 色色帶中的顏色並逐格輪替色帶（旋轉量依序為 7～0、7、6），最後還原畫面 |
 
 `fd2_animate_spell_impact_per_target` 由三張平行 byte-table 驅動（spell_id 0..35 索引）：
 
@@ -76,8 +76,8 @@ target FIGANI 作為包覆的伴隨 pose：
 - `data_fd2_animation_spell_frame_count_table @ 0x51F54` — 動畫 frame 數
 - `data_fd2_animation_spell_sfx_id_table @ 0x51F75` — 主 SFX 觸發 frame（frame 0 觸發；值為 0 表無）
 
-`fd2_animate_spell_overlay_blink` 的 tint mask 取自
-`data_fd2_animation_spell_overlay_blink_mask_table @ 0x52006`。
+`fd2_animate_spell_overlay_blink` 的 8 色色帶起點色號依法術編號（0x00～0x1D）取自
+`data_fd2_animation_spell_overlay_blink_color_base_table @ 0x52006`。
 
 impact loop 另對特定法術在特定 frame 排額外 SFX：spell 0x16（frame 7 → SFX 3）、
 0x19（frame 3/6 → 5）、0x12（frame 4 → 7）、0x13（frame 3/6 → 8）、0x08（frame 3/6 → 0xA）、
