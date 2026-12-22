@@ -3779,28 +3779,28 @@ that buffer to the screen. fd2_open_party_status_overview_screen counts
 frame_idx up to slide the panel in and down to slide it out.
 
 === 0001b0ad [PLATE]
-fd2_slide_panel_step_bottom_main(src_buffer, frame_idx) — Party Status Overview screen 底部主面板 slide 動畫單格 frame.
+fd2_slide_panel_step_bottom_main @ 0x1B0AD
 
-Algorithm:
-  row_count = 0x10
-  if (frame_idx < 5): return                   // 前 5 frames 由其他 panel 處理
-  if (frame_idx >= 10):                        // 已定位
-     dst_y = 0x9B
-  else:                                        // frame 5..9 (5 frames slide)
-     y_offset = (4 - (frame_idx - 5)) * 9      // frame 5=36, 6=27, ..., 9=0
-     dst_y = y_offset + 0x9B                   // 預定 dst row
-     if (dst_y + 0x10 > 200):                  // 部分超出底緣
-        row_count = y_offset - 0x2D            // 拷貝列數縮減
-  src_row_ptr = src_buffer + 0xC20B            // 來源 row 0 起點
-  dst_row_off = dst_y*320 + 0x4B               // dst row 0 起點
-  for row in 0..row_count:
-     memmove(large_game_state_buffer + dst_row_off, src_row_ptr, 0xAA)
-     src_row_ptr += 320
-     dst_row_off += 320
+One frame of the bottom wide strip of the party status overview
+screen, which slides up into place from the bottom of the screen and
+back down again.
 
-底部主面板 (0xAA byte 寬，0x10 列高 max)，從下方向上滑進到 y=0x9B 定位.
+src_buffer is the address of a screen-sized buffer (SCREEN_PITCH
+bytes per row) that holds the strip where it stands when in place:
+column 0x4B, row 0x9B, PARTY_OVERVIEW_WIDE_PANEL_WIDTH bytes by
+PARTY_OVERVIEW_BOTTOM_WIDE_STRIP_HEIGHT rows. The strip is copied to
+the same column of the start of the work area, which is laid out like
+the screen here.
 
-System=ui_menu (party overview slide-in primitive).
+frame_idx is signed. Below frame 5 nothing is drawn; frames 5 to 9
+put the top row at 191, 182, 173, 164 and 155 (0x9B), 9 rows apart,
+and from frame 9 up the strip is in place. At frame 5 the strip
+reaches past the bottom of the screen, and the row count for that
+case is the top row minus SCREEN_HEIGHT, a negative number, so
+nothing is drawn at frame 5 either. The only caller,
+fd2_open_party_status_overview_screen, counts frame_idx up from 0 to
+PARTY_OVERVIEW_SLIDE_FRAME_COUNT - 1 to slide in and back down to 0
+to slide out.
 
 === 0001b14b [PLATE]
 fd2_slide_panel_step_bottom_small @ 0x1B14B (2 callers)
