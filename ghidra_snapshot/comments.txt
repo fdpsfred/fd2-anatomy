@@ -2910,52 +2910,37 @@ Args:
                  screen
 
 === 00018409 [PLATE]
-fd2_play_status_screen_outro_step(frame_idx, workspace, src_buffer, snapshot_b) — single animation frame of the 12-frame status-screen slide. Called with frame_idx 0..0xB.
+fd2_render_status_screen_slide_frame @ 0x18409
 
-Body:
-  __CHK(0x18);
+Draw one frame of the slide of the three panels of the character
+status screen and show it. The spell list and the recruitment screen
+use the same three panel areas and the same slide.
 
-  // 1. Reset workspace to clean background:
-  memmove(workspace, snapshot_b, 64000);
+  1. Copy the background (bg_snapshot) over workspace, one whole
+     screen.
+  2. Copy the panels from src_buffer into workspace, each at the
+     place it has in this frame:
+       upper left   at column 5 up to frame 6, then 0x10 columns
+                    further left per frame; drawn in every frame
+       upper right  at row 7 up to frame 3, then 0x10 rows higher per
+                    frame; not drawn from frame 9 on
+       lower        at row 0x5E in frame 0, then 0x10 rows lower per
+                    frame; not drawn from frame 6 on
+     The panel functions cut off what lies outside the screen.
+  3. Copy workspace to VGA memory, one whole screen.
 
-  // 2. Left panel — slides horizontally:
-  if (frame_idx < 6):    x_left = 5;                                    // in place
-  else:                  x_left = 5 - (frame_idx * 0x10 - 0x60);        // = 5 - 16*(frame-6); at frame 11 x=-0x4B
-  fd2_paint_status_panel_layer_left(x_left, workspace, src_buffer);
+Frame 0 shows the finished screen, frame STATUS_SLIDE_FRAME_COUNT - 1
+is the one farthest out. Callers count the frames down to slide the
+panels in and up to slide them out. Nothing waits between two frames,
+neither here nor in the callers' loops, so the run time of this
+function sets the speed of the slide.
 
-  // 3. Right panel — slides vertically (skipped at high frame numbers):
-  if (frame_idx >= 3  &&  frame_idx < 9):  y_right = 7 - (frame_idx * 0x10 - 0x30);  // = 7 - 16*(frame-3); at frame 8 y=-0x49
-  elif (frame_idx <= 2):                   y_right = 7;                                                                          // in place
-  else:                                    skip right panel;            // frame >= 9 → fully off-screen, don't draw
-  if drawing: fd2_paint_status_panel_layer_right(y_right, workspace, src_buffer);
-
-  // 4. Middle panel — slides vertically (down):
-  if (frame_idx < 6):
-    fd2_slide_panel_up_partial_step(frame_idx * 0x10 + 0x5E, workspace, src_buffer);  // y = 0x5E .. 0xDE
-
-  // 5. Composite to mode13h:
-  memmove(0xA0000, workspace, 64000);
-
-Three-phase staggered slide:
-  When called intro-direction (frame 11 → 0):
-    Frames 11..7  : Left panel slides in from the left edge
-    Frames 8..3   : Right panel slides in from the top edge
-    Frames 5..0   : Middle panel slides in from below (y decreases as frame decreases)
-
-  When called outro-direction (frame 0 → 11):
-    Frames 0..5   : Middle panel slides off downward (y increases)
-    Frames 3..8   : Right panel slides off upward
-    Frames 6..11  : Left panel slides off to the left
-
-Callers (8 call sites in 6 functions; each open/close screen drives this both intro 0xB→0 and outro 0→0xB):
-  fd2_open_char_status_screen
-  fd2_open_status_screen_with_slide_in
-  fd2_inventory_selection_modal_dispatch
-  fd2_equip_unequip_inventory_menu
-  fd2_spell_selection_menu_main
-  fd2_run_recruitment_or_branch_screen
-
-Cdecl, 4 stack params, void return. __CHK(0x18) stack-probe prologue is compiler-injected, not source.
+Args:
+  frame_idx   - frame of the slide, compared as a signed number
+  workspace   - 320x200 work buffer the frame is put together in
+  src_buffer  - 320x200 image of the finished screen, panels at rest
+  bg_snapshot - 320x200 copy of the screen as it was before the panels
+                were drawn
 
 === 000184c0 [PLATE]
 fd2_render_inventory_item_grid @ 0x184c0

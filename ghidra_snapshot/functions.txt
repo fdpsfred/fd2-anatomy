@@ -810,10 +810,9 @@
 0001839b | 0x6e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_slide_panel_up_partial_step(uint y_offset, uint dst_workspace, uint src_buffer)
     var EBX:4 | /int | row
     var ESI:4 | /int | row_count
-00018409 | 0xb7 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_status_screen_slide_frame(uint frame_idx, uint workspace, uint src_buffer, int snapshot_b)
-    var EAX:4 | /uint | x_or_y
-    var EDX:4 | /uint | tmp_edx
-    var HASH:103f26579135:4 | /uint | x_offset
+00018409 | 0xb7 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_status_screen_slide_frame(uint frame_idx, uint workspace, uint src_buffer, uint bg_snapshot)
+    var EDX:4 | /uint | left_panel_x
+    var EDX:4 | /uint | right_panel_y
 000184c0 | 0x29d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_inventory_item_grid(uint char_idx, int highlight_slot, uint dst_buf)
     var EAX:4 | /undefined4 | color
     var EAX:4 | /undefined4 | column_or_row_offset
