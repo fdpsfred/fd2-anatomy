@@ -716,7 +716,27 @@ void fd2_slide_panel_step_bottom_small(uint32 src_buffer, uint32 frame_idx)
 /* ----------------------------------------------------------------
  * fd2_slide_panel_up_partial_step @ 0x1839B
  *
- * Copy up to 102 panel rows from src to dst with bottom clipping.
+ * Draws the lower panel of the character status screen into a frame under
+ * composition, with its top row at screen row y_offset. The panel is
+ * STATUS_PANEL_LOWER_HEIGHT rows of WIDE_PANEL_WIDTH bytes; its image is
+ * read from the place it occupies on the finished screen (row 0x5E, column
+ * WIDE_PANEL_MARGIN), and it always lands in that same column. Rows past the
+ * bottom of the screen are dropped; from y_offset SCREEN_HEIGHT on, nothing
+ * is copied.
+ *
+ * Only the panel rows are written: the callers restore the background and
+ * copy the finished frame to the screen. They call this once per animation
+ * frame with y_offset = frame * 0x10 + 0x5E, so the direction of the slide
+ * is the order in which they step the frame number. Nothing waits between
+ * those frames: the slide runs as fast as the copying does.
+ *
+ * Args:
+ *   y_offset       screen row of the panel's top edge, compared as signed;
+ *                  the callers pass 0x5E..0xBE. A negative row is not
+ *                  clipped.
+ *   dst_workspace  address of the 320x200 frame being composed
+ *   src_buffer     address of the 320x200 image of the finished status
+ *                  screen
  * ---------------------------------------------------------------- */
 void fd2_slide_panel_up_partial_step(uint32 y_offset,
                                       uint32 dst_workspace,
@@ -724,17 +744,20 @@ void fd2_slide_panel_up_partial_step(uint32 y_offset,
 {
     int row_count;
     int row;
-    uint32 row_stride;
 
     row_count = STATUS_PANEL_LOWER_HEIGHT;
     if ((int)(y_offset + STATUS_PANEL_LOWER_HEIGHT) >= (int)SCREEN_HEIGHT) {
         row_count = SCREEN_HEIGHT - (int)y_offset;
     }
 
+    /* Written as the original compiled: row * SCREEN_PITCH appears in both
+     * addresses (computed after the byte count is pushed, 0x183C6-0x183D3)
+     * and the column is added to dst_workspace first (0x183EC-0x183F3). */
     for (row = 0; row < row_count; row++) {
-        row_stride = (uint32)row * 0x140;
-        memmove((void *)(dst_workspace + WIDE_PANEL_MARGIN + y_offset * 0x140 + row_stride),
-                (void *)(src_buffer + PIXEL_ADDR(0, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x5E) + row_stride),
+        memmove((void *)(dst_workspace + WIDE_PANEL_MARGIN + y_offset * SCREEN_PITCH
+                         + row * SCREEN_PITCH),
+                (void *)(src_buffer + PIXEL_ADDR(0, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x5E)
+                         + row * SCREEN_PITCH),
                 WIDE_PANEL_WIDTH);
     }
 }
