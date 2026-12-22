@@ -700,9 +700,10 @@
     var Stack[-0x1c]:4 | /uint | arrow_cell_offset
     var Stack[-0x20]:4 | /uint | text_area_base
 00016e24 | 0xe7 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_scroll_portrait_dialog_text_up_one_line(void)
-    var EBX:4 | /uint | row_iter
-    var EDI:4 | /uint | outer_iter
-    var ESI:4 | /uint | fb_offset
+    var EBX:4 | /int | row
+    var EBX:4 | /int | last_pass_row
+    var EDI:4 | /int | pass
+    var ESI:4 | /uint | text_origin
 00016f0b | 0x4a | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_debug_print_ans_and_length(int value)
     var EAX:4 | /undefined4 | text_length
     var Stack[-0x14]:20 | /char[20] | decimal_text

@@ -2367,31 +2367,32 @@ and Delete becomes Esc.
 Returns the resulting scancode.
 
 === 00016e24 [PLATE]
-fd2_cinematic_scroll_text_up_for_special_scenes — scroll the dialog text area upward (5×3 + 4 = 19 lines total) when an active portrait is on screen (dialog_portrait_mode ∈ {0x728, 0x9017}).
+fd2_scroll_portrait_dialog_text_up_one_line @ 0x16E24
 
-Body:
-  __CHK(0x1C);
-  if (dialog_portrait_mode != 0x728  &&  dialog_portrait_mode != 0x9017):
-    return;                                               // no portrait → no scroll
+Scroll the text area of the open portrait dialog up by one text line
+(DIALOG_LINE_HEIGHT = 19 pixel rows), directly on the VGA screen. The
+callers use it when the text is already on the bottom line
+(PORTRAIT_DIALOG_TEXT_LAST_LINE).
 
-  fb_offset = (dialog_portrait_mode == 0x728) ? 0xA0B4F : 0xA951F;   // left or right portrait text area
+data_fd2_dialog_active_portrait_blit_offset selects the text area: its
+first text pixel is (15, 9) in the top box and (95, 119) in the bottom
+box. With any other value (0 when no box is open, or the portrait
+position of another screen) nothing is drawn.
 
-  // 5 outer iterations: shift up by 3 rows each, fill bottom 0xD0-byte row with 0x4A:
-  for outer = 0..4:
-    for row = 0..0x47:                                    // 72 rows of work
-      memmove(fb_offset - 1 + row * 0x140,                // dst: this row, low-byte offset
-              fb_offset - 1 + (row + 3) * 0x140,         // src: row + 3 (skip 3 rows down)
-              0xD0);
-    memset(fb_offset + 0x5A00, 0x4A, 0xD0);              // fill last row with text-bg pixel value 0x4A
+The 19 rows are moved in six passes: five of 3 rows, then one of 4.
+Each pass moves PORTRAIT_DIALOG_TEXT_SCROLL_ROWS rows of
+PORTRAIT_DIALOG_TEXT_WIDTH bytes and then fills the row below them with
+DIALOG_TEXT_BG_COLOR. There is no wait between the passes, so the speed
+of the scroll depends only on how fast the code runs.
 
-  // Final sweep: shift up by 4 rows, clear last row:
-  for row = 0..0x47:
-    memmove(fb_offset - 1 + row * 0x140,
-            fb_offset - 1 + (row + 4) * 0x140,
-            0xD0);
-  memset(fb_offset + 0x5A00, 0x4A, 0xD0);
+Two details of the original:
+  - The moved rows start one pixel to the left of the text area
+    (0x16E7D, 0x16E8B, 0x16ED3, 0x16EE1), the filled row does not
+    (0x16EA2, 0x16EF8).
+  - Only that one row is filled. The rows below it are read by the moves
+    (up to 3 rows further down in the last pass) but never written.
 
-Total scroll: 3 × 5 + 4 = 19 pixel rows upward. Used for text-overflow cinematic transitions when a dialog page has been mostly consumed and new lines need to flow in from below.
+Args: none. Returns: nothing.
 
 === 00016f0b [PLATE]
 fd2_debug_print_ans_and_length @ 0x16F0B
