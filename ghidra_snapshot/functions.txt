@@ -1064,10 +1064,12 @@
     var EBX:4 | /uint | y_offset_or_row
     var EDI:4 | /uint | src_row_ptr
 0001b14b | 0x9c | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_slide_panel_step_bottom_small(uint src_buffer, uint frame_idx)
-    var EAX:4 | /uint | dst_y_off
-    var EBP:4 | /uint | row_count
-    var EBX:4 | /uint | y_offset_or_row
+    var EAX:4 | /int | dst_y
+    var EBP:4 | /int | row_count
+    var EBX:4 | /int | y_shift
+    var EBX:4 | /int | row
     var EDI:4 | /uint | src_row_ptr
+    var ESI:4 | /uint | dst_off
 0001b1e7 | 0x236 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_open_party_status_overview_screen(void)
     var EAX:4 | /undefined4 | snapshot
     var EAX:4 | /undefined4 | panel

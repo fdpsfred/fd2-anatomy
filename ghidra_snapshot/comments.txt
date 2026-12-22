@@ -3803,28 +3803,35 @@ Algorithm:
 System=ui_menu (party overview slide-in primitive).
 
 === 0001b14b [PLATE]
-fd2_slide_panel_step_bottom_small(src_buffer, frame_idx) — Party Status Overview screen 底部小細條 slide 動畫單格 frame.
+fd2_slide_panel_step_bottom_small @ 0x1B14B (2 callers)
 
-Algorithm:
-  row_count = 0xF
-  if (frame_idx < 8): return                   // 前 8 frames 其他 panel 仍在 slide
-  if (frame_idx >= 0xD):                       // 已定位
-     dst_y = 0xAC
-  else:                                        // frame 8..0xC (5 frames slide)
-     y_offset = (4 - (frame_idx - 8)) * 4      // frame 8=16, 9=12, ..., 0xC=0
-     dst_y = y_offset + 0xAC                   // 預定 dst row
-     if (dst_y + 0xF > 200):                   // 部分超出底緣
-        row_count = y_offset - 0x1C            // 拷貝列數縮減
-  src_row_ptr = src_buffer + 0xD781            // 來源 row 0 起點 (offset 0x39 from C20B = 在主面板下方)
-  dst_row_off = dst_y*320 + 0x81               // dst row 0 起點
-  for row in 0..row_count:
-     memmove(large_game_state_buffer + dst_row_off, src_row_ptr, 0x3F)
-     src_row_ptr += 320
-     dst_row_off += 320
+Draws the narrow bottom strip of the party status overview into the
+work area (data_fd2_graphics_work_area_ptr, used here as a 320x200
+screen) for one frame of the slide. The strip is
+PARTY_OVERVIEW_BOTTOM_STRIP_HEIGHT rows of
+PARTY_OVERVIEW_BOTTOM_STRIP_WIDTH bytes; its image is read from the
+place it occupies on the finished screen (row 0xAC, column 0x81), and
+it always lands in that same column.
 
-底部細條 (0x3F byte 窄，0xF 列高 max)，從下方往上滑進到 y=0xAC 定位.
+  frame_idx below 8    nothing is drawn
+  frame_idx 8 to 0xC   top row 0xBC, 0xB8, 0xB4, 0xB0, 0xAC
+  frame_idx above 0xC  top row 0xAC
 
-System=ui_menu (party overview slide-in primitive).
+At frame 8 the strip would reach past the bottom of the screen. The
+row count is then set to the top row minus SCREEN_HEIGHT, which is
+negative, instead of to the rows that still fit, so nothing is drawn
+and the strip first shows at frame 9.
+
+Both callers are loops in fd2_open_party_status_overview_screen, which
+counts the frames up to slide the panels in and down to slide them
+out. It passes 0 to PARTY_OVERVIEW_SLIDE_FRAME_COUNT - 1 (0xB) only,
+so the slide itself stops at row 0xB0 and the cases from 0xC on are
+never reached. Nothing waits between two frames, so the run time of
+this function is part of the speed of the slide.
+
+Args:
+  src_buffer - 320x200 image that holds the finished panels
+  frame_idx  - frame of the slide, compared as a signed value
 
 === 0001b1e7 [PLATE]
 fd2_open_party_status_overview_screen @ 0x1B1E7
