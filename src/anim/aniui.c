@@ -311,96 +311,91 @@ void fd2_animate_money_decrement(uint32 delta)
 }
 
 /* ----------------------------------------------------------------
- * fd2_animate_chapter_intro_dialog_wings @ 0x2D669 (3 callers)
+ * fd2_animate_chapter_intro_dialog_wings @ 0x2D669
  *
- * 4-frame "speech-bubble wing" deploy/retract animation for the
- * chapter-intro dialog panel. Used by all three chapter-intro menu
- * types (main / typeB / typeC) when opening or closing the panel.
- * NOTE: the "tutorial" framing in the name is a misnomer -- this drives
- * the chapter-intro shop/menu dialog panel, not any tutorial.
- * Rename candidate: fd2_animate_chapter_intro_dialog_wings.
+ * Plays the 4-frame opening or closing animation of the four option
+ * sprites ("wings") of the chapter-intro menus.
  *
- * Setup: backs up the current mode13h framebuffer (0xA0000, 64000 B)
- * into a malloc'd scratch, paints a 20-row dark band (palette 0x4A,
- * 104 px wide at x=0xC9, rows y=0xA9..0xBC) into that backup, then
- * seeds the working composite buffer with the banded backup.
+ * open_or_close:
+ *   0        - open: frame f divides the option offsets by 4 - f
+ *              (4, 3, 2, 1), so the sprites spread from the middle to
+ *              their final places and stay on the screen;
+ *   non-zero - close: frame f divides the offsets by f + 1 (1, 2, 3, 4),
+ *              so the sprites move back to the middle; afterwards the
+ *              screen without the sprites is shown.
  *
- * Per-frame loop (frame = 0..3): restores the banded backdrop into the
- * working buffer, then for each of the 4 corners blits the corner
- * sprite into the buffer at base + corner_offs[corner]/divisor + 0xD430.
- * The divisor scales each corner's signed offset, so a larger divisor
- * pulls the wings closer to the center (0xD430). open_or_close picks the
- * ramp direction:
- *   open_or_close == 0  -> OPEN/deploy:  divisor 4,3,2,1 over the frames,
- *                          so the offsets grow 1/4 -> full and the wings
- *                          spread OUT from center. Matches the menu-open
- *                          call site, which passes 0.
- *   open_or_close != 0  -> CLOSE/retract: divisor 1,2,3,4 over the frames,
- *                          so the offsets shrink full -> 1/4 and the wings
- *                          converge IN toward center. Matches the menu-
- *                          close call site, which passes 1.
- * Each frame is then committed to 0xA0000. corner_offs is the 4-entry
- * signed offset table @ 0x526DA (-39,-13,13,39); the per-corner divide is
- * signed (truncates toward 0).
+ * The current screen is copied into a malloc'd buffer and the band behind
+ * the sprites (enum chapter_intro_wing_band) is filled in that copy. Every
+ * frame starts from the copy in the work area
+ * (data_fd2_graphics_work_area_ptr), draws the four sprites there and
+ * copies the work area to the screen. The buffer is freed at the end; the
+ * malloc result is not checked.
  *
- * Cleanup: OPEN (param 0) leaves the band+wings on screen; CLOSE (param
- * non-zero) repaints the band-only backdrop to 0xA0000 (erasing the
- * wings). The scratch is freed.
+ * Option i is sprite MENU_SCREEN_SPRITE_CORNER_FIRST + 2i of
+ * data_fd2_ui_menu_screen_sprite_atlas_buf_ptr (the unlit one). It is drawn
+ * at column 240, row 169 plus its offset in
+ * data_fd2_ui_chapter_intro_dialog_corner_offset_table_a (-39, -13, 13, 39
+ * bytes) divided by the divisor, truncated toward zero.
  *
- * The sprite source is atlas-indexed exactly like the sibling
- * fd2_wait_input_with_chapter_dialog_blink corner blit: atlas base +
- * *(int *)(atlas + 6 + (corner*2+3)*4).
+ * There is no delay between the frames: the length of the animation is the
+ * time the copies and the sprite drawing take.
  *
- * Callers: fd2_run_chapter_intro_menu_main, _typeB, _typeC.
- *
- * Cdecl, 1 stack param (open_or_close); void return. The binary's
- * __CHK(0x34) stack-probe prologue is compiler-generated and omitted
- * here. The memmove traffic to/from 0xA0000 hits the VGA aperture
- * (real VGA RAM under DOS/4GW).
+ * Callers: fd2_run_chapter_intro_menu_main, fd2_run_chapter_intro_menu_typeB
+ * and fd2_run_chapter_intro_menu_typeC pass 0 before
+ * fd2_chapter_intro_menu_input_loop and 1 after it.
  * ---------------------------------------------------------------- */
 void fd2_animate_chapter_intro_dialog_wings(uint32 open_or_close)
 {
-    int32 corner_offs[4];
-    void *dst;
-    int32 row;
-    int32 divisor;
-    uint32 corner_iter;
-    uint32 frame;
+    /* The table is copied as one 16-byte block (MOV ECX,4 / REP MOVSD at
+     * 0x2D67A-0x2D686), so the copy is a struct assignment. */
+    struct option_offsets { int32 offset[4]; };
+    int32 option_offset[4];
+    void *banded_screen;
+    uint32 option_row_base;
+    uint32 sprite;
+    int frame;
+    int i; /* band row, then option; the original keeps both in ESI (0x2D6AC, 0x2D739) */
 
-    corner_offs[0] = data_fd2_ui_chapter_intro_dialog_corner_offset_table_a[0];
-    corner_offs[1] = data_fd2_ui_chapter_intro_dialog_corner_offset_table_a[1];
-    corner_offs[2] = data_fd2_ui_chapter_intro_dialog_corner_offset_table_a[2];
-    corner_offs[3] = data_fd2_ui_chapter_intro_dialog_corner_offset_table_a[3];
+    *(struct option_offsets *)option_offset =
+        *(const struct option_offsets *)data_fd2_ui_chapter_intro_dialog_corner_offset_table_a;
 
-    dst = malloc(SCREEN_SIZE);
-    memmove(dst, (void *)SCREEN_BASE, SCREEN_SIZE);
-    for (row = 0; row < (int)CHAPTER_INTRO_WING_BAND_HEIGHT; row++) {
-        memset((void *)((int32)dst + (row + CHAPTER_INTRO_WING_BAND_TOP) * 0x140 + CHAPTER_INTRO_WING_BAND_LEFT),
+    banded_screen = malloc(SCREEN_SIZE);
+    memmove(banded_screen, (void *)SCREEN_BASE, SCREEN_SIZE);
+    for (i = 0; i < CHAPTER_INTRO_WING_BAND_HEIGHT; i++) {
+        memset((void *)PIXEL_ADDR((uint32)banded_screen, SCREEN_PITCH,
+                                  CHAPTER_INTRO_WING_BAND_LEFT, i + CHAPTER_INTRO_WING_BAND_TOP),
                CHAPTER_INTRO_WING_BAND_COLOR, CHAPTER_INTRO_WING_BAND_WIDTH);
     }
-    memmove((void *)data_fd2_graphics_work_area_ptr, dst, SCREEN_SIZE);
+    memmove(data_fd2_graphics_work_area_ptr, banded_screen, SCREEN_SIZE);
 
-    for (frame = 0; (int32)frame < 4; frame++) {
-        memmove((void *)data_fd2_graphics_work_area_ptr, dst, SCREEN_SIZE);
-        for (corner_iter = 0; (int32)corner_iter < 4; corner_iter++) {
-            divisor = (open_or_close != 0) ? (int32)(frame + 1)
-                                           : (int32)(4 - frame);
-            fd2_blit_sprite_with_stride_setup(
-                (uint32)data_fd2_graphics_work_area_ptr
-                    + corner_offs[corner_iter] / divisor + PIXEL_ADDR(0, SCREEN_PITCH, 240, 169),
-                (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr
-                    + *(int32 *)(data_fd2_ui_menu_screen_sprite_atlas_buf_ptr
-                                 + 6 + (corner_iter * 2 + MENU_SCREEN_SPRITE_CORNER_FIRST) * 4),
-                SCREEN_PITCH);
+    /* Kept in a local: the original computes it once, before the frame
+       loop (0x2D6F3-0x2D6F9). */
+    option_row_base = (uint32)data_fd2_graphics_work_area_ptr + PIXEL_ADDR(0, SCREEN_PITCH, 240, 169);
+
+    for (frame = 0; frame < 4; frame++) {
+        memmove(data_fd2_graphics_work_area_ptr, banded_screen, SCREEN_SIZE);
+        for (i = 0; i < 4; i++) {
+            sprite = (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr
+                + *(uint32 *)(data_fd2_ui_menu_screen_sprite_atlas_buf_ptr
+                              + 6 + (i * 2 + MENU_SCREEN_SPRITE_CORNER_FIRST) * 4);
+            /* Each branch has its own call: the original pushes the
+               arguments in both and shares the end of the call
+               (0x2D75F-0x2D76A, 0x2D784-0x2D78A). */
+            if (open_or_close == 0) {
+                fd2_blit_sprite_with_stride_setup(
+                    option_offset[i] / (4 - frame) + option_row_base, sprite, SCREEN_PITCH);
+            } else {
+                fd2_blit_sprite_with_stride_setup(
+                    option_offset[i] / (frame + 1) + option_row_base, sprite, SCREEN_PITCH);
+            }
         }
-        memmove((void *)SCREEN_BASE,
-                (void *)data_fd2_graphics_work_area_ptr, SCREEN_SIZE);
+        memmove((void *)SCREEN_BASE, data_fd2_graphics_work_area_ptr, SCREEN_SIZE);
     }
 
     if (open_or_close != 0) {
-        memmove((void *)SCREEN_BASE, dst, SCREEN_SIZE);
+        memmove((void *)SCREEN_BASE, banded_screen, SCREEN_SIZE);
     }
-    free(dst);
+    free(banded_screen);
 }
 
 /* ----------------------------------------------------------------

@@ -1,5 +1,5 @@
 key	class	target	basis	judge	note	range
-I:0002d67a:1	named_const	`4`	0002d67a,0002d686	agent	等於陣列長度的數：ECX=4 讓 REP MOVSD 複製 4 個 int32，即整個 16 byte 表；工作清單把它連到畫格迴圈變數是誤配，畫格計數在 EDI，0x2D6FF 才設為 0 【中性寫法】`data_fd2_ui_chapter_intro_dialog_corner_offset_table_a` 的元素數 4（REP MOVSD 的 dword 個數）；src/ 寫成四個逐項指定，沒有具名常數
+I:0002d67a:1	named_const	`4`	0002d67a,0002d686	agent	等於陣列長度的數：ECX=4 讓 REP MOVSD 複製 4 個 int32，即整個 16 byte 表；工作清單把它連到畫格迴圈變數是誤配，畫格計數在 EDI，0x2D6FF 才設為 0 【中性寫法】`data_fd2_ui_chapter_intro_dialog_corner_offset_table_a` 的元素數 4（REP MOVSD 的 dword 個數）；src/ 以 16 byte 的 struct 指派整段複製，4 是表與框架副本宣告的維度，沒有具名常數
 M:0002d686:R	block_range	0x526DA（`data_fd2_ui_chapter_intro_dialog_corner_offset_table_a`）起整段 16 byte：4 個 int32 翅膀位移（值 −39、−13、13、39）	0002d67a,0002d681,0002d686	agent	REP MOVSD 以 ESI=0x526DA 讀 4 個 dword 整段複製到框架；複製本身不區分個別元素，元素意義在框架副本被讀時決定（0x2D76C）	len=I:0002d67a:1*4
 M:0002d686:W	block_range	框架 −0x24 起 16 byte 的區域陣列：4 個 int32 翅膀位移的副本（整段寫入）	0002d677,0002d67a,0002d67f,0002d686	agent	同一條 REP MOVSD 的寫入端；PUSH 4 個暫存器加 SUB ESP,0x14 後 ESP 為入口 −0x24，0x2D67F MOV EDI,ESP 讓 EDI 即框架 −0x24；之後只在 0x2D76C 逐項讀取，沒有以位址傳出	len=I:0002d67a:1*4
 I:0002d688:0	named_const	`SCREEN_SIZE`	0002d688,0002d68d,0002d695	agent	推入成為 malloc 的唯一參數，回傳位址存進框架 −0x14；等於畫面緩衝區長度 【中性寫法】320×200 一個畫面緩衝區的 byte 數，值 0xFA00；src/ 寫成字面值 64000，沒有具名常數
@@ -23,7 +23,7 @@ I:0002d71d:1	plain_value	畫格數 4：畫格計數 EDI 從 0 起到 4 結束動
 I:0002d722:0	named_const	`SCREEN_SIZE`	0002d722,0002d727,0002d72b,0002d731	agent	最先推入，成為 memmove 的第 3 個參數（長度）：每個畫格先把加了深色帶的暫存緩衝區整個複製回合成緩衝區，擦掉上一格的翅膀；等於畫面緩衝區長度 【中性寫法】320×200 一個畫面緩衝區的 byte 數，值 0xFA00；src/ 寫成字面值 64000，沒有具名常數
 S:0002d727:R	local_var	框架 −0x14 的區域變數：畫面暫存緩衝區指標	0002d722,0002d727,0002d731	agent	一次 PUSH 後 ESP 為入口 −0x28，+0x14 得 −0x14；推入成為 memmove 的第 2 個參數（來源）
 D:0002d73e:1	plain_value	畫格計數加 1：EBX = 畫格 + 1，同時是收合時的除數與下一個畫格值	0002d71b,0002d73e,0002d76c,0002d775,0002d78a	agent	LEA EBX,[EDI+1]；參數非 0 時經 0x2D78A 直接跳到 0x2D76C，EBX 不被改寫而當 IDIV 的除數（1～4）；參數為 0 時 0x2D765 改寫 EBX，但迴圈回到 0x2D73E 重算，內層結束後 0x2D71B 以它當下一個畫格
-I:0002d741:1	named_const	`4`	0002d739,0002d73d,0002d741,0002d744	agent	等於陣列長度的數：ESI 從 0 起每次加 1，到 4 結束內層迴圈，逐一畫四個翅膀 【中性寫法】翅膀數 4（等於翅膀位移陣列的元素數）；src/ 寫成 corner_iter < 4，沒有具名常數
+I:0002d741:1	named_const	`4`	0002d739,0002d73d,0002d741,0002d744	agent	等於陣列長度的數：ESI 從 0 起每次加 1，到 4 結束內層迴圈，逐一畫四個翅膀 【中性寫法】翅膀數 4（等於翅膀位移陣列的元素數）；src/ 寫成 i < 4，沒有具名常數
 D:0002d746:1	named_const	`MENU_SCREEN_SPRITE_CORNER_FIRST`	0002d746,0002d74f	agent	精靈索引：LEA EDX,[ESI+ESI+3]；與 fd2_wait_input_with_chapter_dialog_blink 0x2D8F2 的角落精靈起始索引 3 相同（那裡選中的角落再加 1，這裡不加） 【中性寫法】翅膀精靈在選單精靈圖集中的起始索引 3（翅膀 i 的精靈為 i×2 + 3）；src/ 寫成字面值 3，沒有具名常數
 M:0002d74f:R	array_elem	`data_fd2_ui_menu_screen_sprite_atlas_buf_ptr` 指向的選單精靈圖集 +6 起的位移表（每項 4 byte，從圖集起點到該精靈資料的 byte 位移），第 i×2 + 3 項	0002d746,0002d74a,0002d74f,0002d764,0002d789	agent	EAX 由 0x2D74A 讀出圖集起點，ADD 後成為精靈資料位址，兩條路徑都以 PUSH EAX 成為 fd2_blit_sprite_with_stride_setup 的第 2 個參數（依 callee 紀錄是精靈資料起點）
 I:0002d755:1	stride_part	翅膀位移陣列元素大小 4 byte 的移位量 2（ESI×4）	0002d753,0002d755,0002d76c	agent	EDX = 翅膀索引 ×4，在 0x2D76C 當框架陣列的 byte 索引
