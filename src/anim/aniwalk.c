@@ -470,27 +470,30 @@ void fd2_walk_path_animation_loop(uint32 char_idx, uint32 path_buf,
 /* ----------------------------------------------------------------
  * fd2_slide_panel_step_left_main @ 0x1AF1E
  *
- * Party status overview wide (0xAA-byte) main panel, one slide-OUT
- * frame toward the left edge. Left-edge mirror of
- * fd2_slide_panel_step_right_main; driven by the OUTRO loop in
- * fd2_open_party_status_overview_screen (frame_idx counts 0xB->0),
- * while the right variant drives the INTRO (slide-in).
+ * One frame of the main panel of the party status overview screen
+ * sliding out past the left edge of the screen. Counterpart of
+ * fd2_slide_panel_step_right_main, which slides the same panel in from
+ * the right.
  *
- * Copies 0x75 (117) rows, 0xAA bytes wide, from src_buffer into
- * data_fd2_large_game_state_buffer_ptr (both at row-0 base 0x2E40).
- * For frame_idx < 5 the dst x descends from 0x4B toward 0 by 0x32 per
- * frame; once the panel runs past x=0 the copy width is left-clipped
- * (row_bytes shrinks, src_x advances, dst_x pins to 0). For
- * frame_idx >= 5 the panel sits stationary at x = 0x4B.
+ * src_buffer is the address of a screen-sized buffer (SCREEN_PITCH
+ * bytes per row) that holds the panel where it stands when in place:
+ * column 0x4B, row 0x25, PARTY_OVERVIEW_WIDE_PANEL_WIDTH bytes by
+ * PARTY_OVERVIEW_MAIN_PANEL_HEIGHT rows. The panel is copied to the
+ * same rows of the start of the work area, which is laid out like the
+ * screen here.
+ *
+ * frame_idx is signed. From frame 5 up the panel is in place; below
+ * that it is (4 - frame_idx) * 0x32 columns further left, so frame 4
+ * is still in place and frames 3 to 0 put its left edge at column 25,
+ * -25, -75 and -125. The part left of column 0 is not copied. The only
+ * caller, the slide out of fd2_open_party_status_overview_screen,
+ * counts frame_idx down from PARTY_OVERVIEW_SLIDE_FRAME_COUNT - 1 to 0.
  * ---------------------------------------------------------------- */
 void fd2_slide_panel_step_left_main(uint32 src_buffer, uint32 frame_idx)
 {
     int row_bytes;
     int src_x;
     int dst_x;
-    int x_shift;
-    uint32 src_ptr;
-    uint32 dst_off;
     int row;
 
     row_bytes = PARTY_OVERVIEW_WIDE_PANEL_WIDTH;
@@ -498,23 +501,27 @@ void fd2_slide_panel_step_left_main(uint32 src_buffer, uint32 frame_idx)
     dst_x = 0x4B;
 
     if ((int)frame_idx < 5) {
-        x_shift = (4 - (int)frame_idx) * 0x32;
-        dst_x = 0x4B - x_shift;
+        dst_x = 0x4B - (4 - (int)frame_idx) * 0x32;
         if (dst_x < 0) {
+            /* skip the columns left of the screen edge */
             row_bytes += dst_x;
             src_x -= dst_x;
             dst_x = 0;
         }
     }
 
-    src_ptr = src_buffer + src_x + 0x25 * SCREEN_PITCH;
-    dst_off = dst_x + 0x25 * SCREEN_PITCH;
+    /* Both positions turn into cursors in place, as in the original:
+     * src_buffer is loaded into EDI on entry (0x1AF2C) and advanced
+     * there (0x1AF64, 0x1AF82), and dst_x stays in EBX (0x1AF68,
+     * 0x1AF88) as a byte offset into the work area. */
+    src_buffer += src_x + 0x25 * SCREEN_PITCH;
+    dst_x += 0x25 * SCREEN_PITCH;
 
     for (row = 0; row < (int)PARTY_OVERVIEW_MAIN_PANEL_HEIGHT; row++) {
-        memmove((void *)((uint32)data_fd2_graphics_work_area_ptr + dst_off),
-                (void *)src_ptr, (uint32)row_bytes);
-        src_ptr += SCREEN_PITCH;
-        dst_off += SCREEN_PITCH;
+        memmove(data_fd2_graphics_work_area_ptr + dst_x,
+                (void *)src_buffer, (uint32)row_bytes);
+        src_buffer += SCREEN_PITCH;
+        dst_x += SCREEN_PITCH;
     }
 }
 
