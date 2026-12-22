@@ -944,34 +944,24 @@ on every call.
 Both phases count 0..CHAPTER_PALETTE_ANIM_PHASE_COUNT-1 and wrap.
 
 === 000129ec [PLATE]
-fd2_paint_chars_shadow_overlay — redraw animated terrain tiles around each char position. Cleans up the walk-animation tile-trail under chars.
+fd2_redraw_terrain_tiles_under_chars @ 0x129EC (4 callers)
 
-Body:
-  __CHK(0x28);
-  for char_idx = 0..party_member_count - 1:
-    if (fd2_check_char_status_immunity(char_idx)): continue;     // immune chars hidden / no overlay
-    if (fd2_check_char_is_dead(char_idx)):       continue;       // dead chars also skipped
+Put the covering terrain (tree tops, roofs) back in front of the
+characters after they have been drawn into the battle work area. For
+every unit, fd2_blit_animated_tile_at_pos is called on the map tiles
+its sprite can overlap; that function draws only the tiles that have
+TILE_ATTR_OVER_CHARS and lie in or next to the view.
 
-    char = &runtime_char[char_idx];
-    pos_x = char->bPos_x;  pos_y = char->bPos_y;
-    facing = char->pSprite_state[1];                              // 0=down, 1=left, 2=up, 3=right
-    walk_anim_phase = char->pSprite_state[2];                     // 0 = stationary, >0 = mid-step
+Flying units (drawn above all terrain) and dead units are skipped.
+For a unit at (x, y) the tiles are:
+  always:                    (x, y), (x, y - 1)
+  while walk_phase is not 0, the tiles it is walking into:
+    FACING_DOWN:             (x, y + 1)
+    FACING_LEFT:             (x - 1, y), (x - 1, y - 1)
+    FACING_UP:               (x, y - 2)
+    any other (FACING_RIGHT): (x + 1, y), (x + 1, y - 1)
 
-    // Base 2-tile redraw at char's own footprint (char sprite is 1x2 tiles):
-    fd2_blit_animated_tile_at_pos(_large_game_state_buffer, pos_x, pos_y);
-    fd2_blit_animated_tile_at_pos(_large_game_state_buffer, pos_x, pos_y - 1);
-
-    // Walk-anim trail: one extra trailing tile in facing direction:
-    if (walk_anim_phase != 0):
-      switch (facing):
-        case 0 (down):  blit at (pos_x,   pos_y+1)                   // single tile below
-        case 1 (left):  blit at (pos_x-1, pos_y) + (pos_x-1, pos_y-1)
-        case 2 (up):    blit at (pos_x,   pos_y-2)                   // single tile 2-above
-        case 3 (right): blit at (pos_x+1, pos_y) + (pos_x+1, pos_y-1)
-
-The redraw pass covers the tile under/around the moving char to prevent walk-animation "smears" caused by the 24x24 char sprite over the 24x24 tile grid.
-
-Called by fd2_composite_all_chars_overlay after the main per-char sprite paint pass.
+All four callers have just finished drawing the characters.
 
 === 00012ac6 [PLATE]
 fd2_blit_animated_tile_at_pos @ 0x12AC6 (1 caller)

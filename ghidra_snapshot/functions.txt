@@ -194,13 +194,17 @@
     var ESI:4 | /uint | facing
 0001297d | 0x6f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_tick_chapter_palette_animation(void)
 000129ec | 0xda | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_redraw_terrain_tiles_under_chars(void)
-    var AL:1 | /byte | facing_dir
-    var EAX:4 | /uint | anim_arg
-    var EAX:4 | /uint | rt_char
-    var EBX:4 | /uint | pos_y
-    var EBX:4 | /uint | blit_y
-    var ESI:4 | /uint | pos_x
-    var HASH:5f1114457e:1 | /byte | facing_extend
+    var EAX:4 | /int | is_flying
+    var EAX:4 | /int | is_dead
+    var EAX:4 | /fd2/common/runtime_char * | unit
+    var EBX:4 | /int | y
+    var EBX:4 | /int | blit_y
+    var EDI:4 | /int | i
+    var ESI:4 | /int | x
+    var HASH:5f1eecf397:1 | /fd2/common/facing | facing
+    var HASH:5fb719bb4f:1 | /uchar | phase
+    var Stack[-0x14]:4 | /int | y_above
+    var Stack[-0x18]:4 | /int | walk_phase
 00012ac6 | 0x147 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_animated_tile_at_pos(uint buf, int tile_x, int tile_y)
     var EAX:4 | /undefined4 | tile_index
     var EAX:4 | /uint | tile_id
