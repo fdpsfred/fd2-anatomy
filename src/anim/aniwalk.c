@@ -880,57 +880,65 @@ void fd2_slide_panel_down_step(uint32 y_offset,
 }
 
 /* ----------------------------------------------------------------
- * fd2_render_status_screen_slide_frame @ 0x18409  (6 callers)
+ * fd2_render_status_screen_slide_frame @ 0x18409
  *
- * Render one frame of the 12-frame status/menu-panel slide animation.
- * frame_idx runs 0..0xB; callers drive it 0xB->0 (intro) or 0->0xB (outro).
+ * Draw one frame of the slide of the three panels of the character
+ * status screen and show it. The spell list and the recruitment screen
+ * use the same three panel areas and the same slide.
  *
- * Steps:
- *   1. Reset workspace to the clean background snapshot.
- *   2. Left panel  — slides horizontally: x = 5 while frame < 6, else
- *      slides left as frame increases.
- *   3. Right panel — slides vertically; drawn only while frame <= 8
- *      (frame >= 9 is fully off-screen and skipped). y = 7 while
- *      frame <= 2, else slides up over frames 3..8.
- *   4. Middle panel — slides down (drawn only while frame < 6).
- *   5. Composite the workspace to mode-13h VRAM (0xA0000).
+ *   1. Copy the background (snapshot_b) over workspace, one whole
+ *      screen.
+ *   2. Copy the panels from src_buffer into workspace, each at the
+ *      place it has in this frame:
+ *        upper left   at column 5 up to frame 6, then 0x10 columns
+ *                     further left per frame; drawn in every frame
+ *        upper right  at row 7 up to frame 3, then 0x10 rows higher per
+ *                     frame; not drawn from frame 9 on
+ *        lower        at row 0x5E in frame 0, then 0x10 rows lower per
+ *                     frame; not drawn from frame 6 on
+ *      The panel functions cut off what lies outside the screen.
+ *   3. Copy workspace to VGA memory, one whole screen.
  *
- * Cdecl, 4 stack params; void return. The binary's __CHK(0x18)
- * stack-probe prologue is compiler-injected and not part of the source.
- * Callers (8 sites in 6 functions; each open-screen routine drives this
- * both intro 0xB->0 and outro 0->0xB): fd2_open_char_status_screen,
- * fd2_open_status_screen_with_slide_in, fd2_inventory_selection_modal_
- * dispatch, fd2_equip_unequip_inventory_menu, fd2_spell_selection_menu_
- * main, fd2_run_recruitment_or_branch_screen.
+ * Frame 0 shows the finished screen, frame STATUS_SLIDE_FRAME_COUNT - 1
+ * is the one farthest out. Callers count the frames down to slide the
+ * panels in and up to slide them out. Nothing waits between two frames,
+ * neither here nor in the callers' loops, so the run time of this
+ * function sets the speed of the slide.
+ *
+ * Args:
+ *   frame_idx  - frame of the slide, compared as a signed number
+ *   workspace  - 320x200 work buffer the frame is put together in
+ *   src_buffer - 320x200 image of the finished screen, panels at rest
+ *   snapshot_b - address of the 320x200 snapshot of the screen as it was
+ *                before the panels were drawn
  * ---------------------------------------------------------------- */
 void fd2_render_status_screen_slide_frame(uint32 frame_idx,
                                         uint32 workspace,
                                         uint32 src_buffer,
                                         int snapshot_b)
 {
-    uint32 x_left;
-    uint32 y_right;
-
     memmove((void *)workspace, (void *)snapshot_b, SCREEN_SIZE);
 
-    if ((int)frame_idx < 6) {
-        x_left = 5;
+    /* The sliding case comes first and each offset is worked out in the
+     * argument, after src_buffer and workspace are pushed, as in the
+     * original (0x1842F-0x18450, 0x18464-0x18478). */
+    if ((int)frame_idx >= 6) {
+        fd2_paint_status_panel_layer_left(5 - (frame_idx * 0x10 - 0x60),
+                                          workspace, src_buffer);
     } else {
-        x_left = 5 - (frame_idx * 0x10 - 0x60);
+        fd2_paint_status_panel_layer_left(5, workspace, src_buffer);
     }
-    fd2_paint_status_panel_layer_left(x_left, workspace, src_buffer);
 
     if ((int)frame_idx < 9 && (int)frame_idx > 2) {
-        y_right = 7 - (frame_idx * 0x10 - 0x30);
-        fd2_paint_status_panel_layer_right(y_right, workspace, src_buffer);
+        fd2_paint_status_panel_layer_right(7 - (frame_idx * 0x10 - 0x30),
+                                           workspace, src_buffer);
     } else if ((int)frame_idx <= 2) {
-        y_right = 7;
-        fd2_paint_status_panel_layer_right(y_right, workspace, src_buffer);
+        fd2_paint_status_panel_layer_right(7, workspace, src_buffer);
     }
 
     if ((int)frame_idx < 6) {
         fd2_slide_panel_up_partial_step(frame_idx * 0x10 + 0x5E,
-            workspace, src_buffer);
+                                        workspace, src_buffer);
     }
 
     memmove((void *)SCREEN_BASE, (void *)workspace, SCREEN_SIZE);
