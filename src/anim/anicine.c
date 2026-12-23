@@ -1181,7 +1181,10 @@ void fd2_play_figani_animation_loop(uint32 caster_idx, uint32 spell_id,
                || (spell_id == SPELL_DARK_WRAITH)) { /* never true here: 0x2B6AE */
         remap_idx = PALETTE_REMAP_BLUE_RAMP;
     }
-    caster = &data_fd2_battle_runtime_char_array_ptr[caster_idx];
+    /* integer sum: with &array[caster_idx] the compiler swaps EAX and EDX in the
+     * frame_count test of the target pose (0x2B902-0x2B90A) */
+    caster = (runtime_char *)((uint32)data_fd2_battle_runtime_char_array_ptr
+                              + caster_idx * sizeof(runtime_char));
 
     for (pose_iter = 0; (int32)pose_iter < (int32)caster_figani->first_part_frame_count;
          pose_iter++) {
