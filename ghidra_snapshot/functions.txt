@@ -2258,24 +2258,16 @@
 000286bd | 0xc7 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_interpolate_palette_range_toward_color(uint start_idx, uint end_idx, uint blend, uint target_r, uint target_g, uint target_b)
     var HASH:41fff1d2f07:4 | /uint | rgb_off
 00028784 | 0x2e8 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_figani_char_intro_animation(uint char_idx)
-    var EAX:4 | /uint | fb_workbuf
-    var EAX:4 | /uint | figani_buf
-    var EAX:4 | /uint | tmp
-    var EAX:4 | /uint | shap_buf
-    var EBX:4 | /uint | rt_char
-    var EDI:4 | /uint | frame_iter
-    var HASH:41f2ee96ec9:4 | /uint | figani_idx
-    var HASH:5f567a75ea:1 | /byte | portrait_id
-    var HASH:5fbae01889:4 | /uint | frame_off
-    var Stack[-0x14]:4 | /uint | fb_workbuf2
-    var Stack[-0x18]:4 | /uint | fb_workbuf_kept
-    var Stack[-0x1c]:4 | /uint | skel_buf2
-    var Stack[-0x20]:4 | /uint | tai_buf2
-    var Stack[-0x24]:4 | /uint | skel_buf
-    var Stack[-0x28]:4 | /uint | tai_buf
-    var Stack[-0x2c]:4 | /uint | bg_idx
-    var Stack[-0x2e]:1 | /byte | tile_attr_byte
-    var Stack[-0x34]:6 | /byte[6] | tile_attr_word
+    var EAX:4 | /void * | backdrop
+    var EAX:4 | /void * | workbuf
+    var EAX:4 | /uint | platform
+    var EAX:4 | /fd2/anim/anim_sheet * | idle_sheet
+    var EAX:4 | /fd2/anim/anim_sheet * | attack_sheet
+    var EBX:4 | /fd2/common/runtime_char * | rt_char
+    var EDI:4 | /int | frame_idx
+    var HASH:5f567a75ea:1 | /fd2/common/char_id | form_id
+    var HASH:5fea198743:4 | /int | frame_offset
+    var Stack[-0x34]:8 | /fd2/battle/tile_info | tile
 00028a6c | 0x6ab | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_full_combat_cinematic(uint attacker_idx, uint defender_idx)
     var EAX:4 | /uint | defender_form
     var EAX:4 | /uint | attacker_form

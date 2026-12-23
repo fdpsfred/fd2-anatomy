@@ -9379,85 +9379,46 @@ Args (cdecl, all on the stack):
               of each is read
 
 === 00028784 [PLATE]
-fd2_play_figani_char_intro_animation(uint char_unit_id) -> void  [__cdecl]
+fd2_play_figani_char_intro_animation @ 0x28784  (1 caller)
 
-Plays the FIGANI character intro animation (full-screen pose with name banner) for the
-specified runtime char. This is the caster's spotlight pose shown before a long-range
-item/spell strike; the sole live trigger is fd2_execute_ai_item_use's long-range branch.
+Full-screen show of one unit alone: it slides in over the backdrop of the
+terrain it stands on and then plays its attack poses once. The only
+caller is the straight-line path of fd2_execute_ai_item_use, which shows
+the unit using the item this way before the effect starts.
 
-Sole caller: fd2_execute_ai_item_use @ 0x15055.
+Params:
+  char_idx - runtime_char index of the unit.
 
-=== Setup (0x28784..0x2884X) ===
+Setup: free the graphics work area and the battle tile graphics (the last
+pointer is cleared) to make room, allocate a SCREEN_SIZE backdrop buffer
+(cleared to 0) and a COMPOSITE_AREA_SIZE work buffer, then load
+  TAI.DAT[TAI_EMPTY]  - the terrain platform argument of the slide-in;
+                        this entry draws nothing, so the unit is shown
+                        without a platform
+  FIGANI.DAT[form_id * FIGANI_SHEETS_PER_FORM + FIGANI_SHEET_IDLE]
+  FIGANI.DAT[form_id * FIGANI_SHEETS_PER_FORM + FIGANI_SHEET_ATTACK]
+  BG.DAT[cinematic_terrain of the tile under the unit], loaded after the
+                        fade to black
+and the SFX bank of the attack sheet (0 when the sheet has none).
 
-  __CHK(0x54)
-  data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr @ [0x54107] = NULL
-  portrait_id = runtime_char_array[char_unit_id].bPortrait_id (+0x07)
-  free(_large_game_state_buffer @ [0x53A49])
-  free(_battle_scene_snapshot @ [0x53A5D]); set to NULL
-  dst    = malloc(64000)       // mode-13h-sized framebuffer scratch
-  ptr    = malloc(0x1F400)     // 128K work buffer (sprite composite)
-  memset(dst, 0, 64000)
-  Read tile attribute at (char.bPos_x, char.bPos_y) -> tile_attr_word/byte
+Play: draw the unit's mini status panel and the BG.DAT picture (at row
+0x32) into the backdrop buffer and slide the unit in with frame 0 of its
+idle sheet. Then for each frame of the attack sheet: play the frame's SFX
+when sfx_index is not 0, copy the backdrop to the work buffer, draw the
+frame over it, copy the result to the screen and wait hold_count BIOS
+ticks. The slide-in uses the work buffer with COMPOSITE_AREA_PITCH; this
+loop uses only its first SCREEN_SIZE bytes, with SCREEN_PITCH.
 
-  Resource loads via fd2_load_dat_resource:
-    TAI.DAT[3]                          -> ptr_00 (name-banner sprite, path 0x52393)
-    FIGANI.DAT[portrait_id * 3]         -> ptr_01 (silhouette / skeleton sprite, path 0x52388)
-    FIGANI.DAT[portrait_id * 3 + 1]     -> figani_buf (animation byte stream)
-    BG.DAT[tile_attr_byte]              -> data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr
-                                           ([0x54107], terrain backdrop, path 0x52381)
-  data_fd2_audio_figani_sfx_bank_buf_ptr ([0x54117]) = fd2_load_figani_sfx_bank(figani_buf)
+The frame index is never initialised in the original: the loop is entered
+at its test (0x288FB, 0x28960) with whatever EDI holds, and that is the
+target count of fd2_execute_ai_item_use (0x1511C). So the poses start at
+frame n_targets, and none is shown when n_targets >= frame_count.
 
-=== Intro reveal ===
-
-  fd2_play_palette_fade_to_black()
-  fd2_flash_char_hit_sprite(dst, char_unit_id)                    // silhouette flash on bg
-  fd2_rle_blit_sprite(data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr, 0, 0x32, dst, 0x140, -1)
-                                                                  // backdrop blit
-  fd2_play_char_intro_zoom_anim(char_unit_id, 1, ptr_01, ptr_01, ptr, dst, ptr_00)
-                                                                    // zoom-in pose
-
-=== Per-frame animation loop ===
-
-  For frame_iter in 0..figani_buf[+0] (total pose count, low byte of u16 @ +0):
-    frame_entry = figani_buf + figani_buf[+8 + frame_iter*4]      // per-pose metadata
-
-    if frame_entry[+5] != 0:                                       // SFX hook byte
-      fd2_play_sfx_with_handle(data_fd2_audio_figani_sfx_bank_buf_ptr, frame_entry[+5], 1)
-
-    fd2_blit_rectangle(ptr, 0x140, dst, 0x140, 0x140, 0xC8)        // restore backdrop into work
-    fd2_blit_indexed_sprite(figani_buf, frame_iter, ptr, 0x140, -1) // composite this pose
-    fd2_blit_rectangle(0xA0000, 0x140, ptr, 0x140, 0x140, 0xC8)    // push to VGA framebuffer
-    fd2_wait_n_bios_ticks(frame_entry[+6])                          // per-pose BIOS-tick hold
-
-=== Cleanup (0x28A4X..0x289XX) ===
-
-  free dst, ptr, ptr_01, figani_buf, data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr, ptr_00
-  _large_game_state_buffer = malloc(0x25680)
-  _battle_scene_snapshot   = fd2_load_dat_resource(FDSHAP.DAT, current, _tile_event_data_table[0] * 2)
-                                                                    // path 0x51A65 (canonical FDSHAP
-                                                                    // copy; distinct from the loads
-                                                                    // above which use TAI/FIGANI/BG)
-  fd2_wait_n_bios_ticks(6)
-  fd2_play_palette_fade_to_black()
-  memset(0xA0000, 0, 64000)
-  fd2_composite_battle_frame(1)
-  fd2_play_sfx_with_handle(data_fd2_audio_figani_sfx_bank_buf_ptr, -1, 1)   // stop all SFX
-  if data_fd2_audio_figani_sfx_bank_buf_ptr != NULL: free(data_fd2_audio_figani_sfx_bank_buf_ptr)
-  fd2_play_palette_fade_in()
-
-=== Globals touched ===
-
-[0x54107]  data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr
-                                            BG.DAT terrain backdrop buffer (loaded then RLE-blit as
-                                            the spotlight background for this intro animation).
-[0x54117]  data_fd2_audio_figani_sfx_bank_buf_ptr
-                                            FIGANI-extracted SFX handle bank.
-[0x53A49]  _large_game_state_buffer        Freed at start, reallocated 0x25680 at end.
-[0x53A5D]  _battle_scene_snapshot          Freed/nulled at start, reloaded from FDSHAP.DAT at end.
-[0x53A55]  _tile_event_data_table          Read [0] for FDSHAP.DAT reload index.
-[0x53A45]  runtime_char_array              Reads target's bPos_x/y + bPortrait_id.
-
-System=event (FIGANI-based per-character pose animation; sole trigger is the long-range branch of fd2_execute_ai_item_use, i.e. the caster spotlight before a long-range item/spell strike).
+Cleanup: free the buffers and the loaded resources, reallocate the
+graphics work area, reload the chapter's battle tile graphics from
+FDSHAP.DAT, wait 6 BIOS ticks, fade to black, clear the screen,
+recomposite the battle frame without the palette cycle, stop the FIGANI
+SFX, free the SFX bank and fade in.
 
 === 00028a6c [PLATE]
 fd2_play_full_combat_cinematic @ 0x28A6C  (4 callers)
