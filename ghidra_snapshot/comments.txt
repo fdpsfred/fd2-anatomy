@@ -6991,26 +6991,28 @@ fd2_render_decimal_number_to_buffer); a compiler tail merge, written here
 as a plain return.
 
 === 00022470 [PLATE]
-animate_warp_portal_open_at — 11-frame warp portal OPEN animation at battle tile (param_1, param_2).
+fd2_animate_warp_portal_open_at @ 0x22470  (1 caller)
 
-Params: param_1=tile_x, param_2=tile_y, param_3=backup_buffer (snapshot from caller).
+Opening animation of the warp portal at one battle map tile: the first step
+of fd2_animate_warp_teleport_char, before the unit collapses into the
+portal and its position is changed.
 
-Body (CHK(0x2c), 64 inst, 4 BB, body 0x22470..0x22546 with explicit RET):
-  for frame_iter = 0..0xA (11 frames):
-    sprite_addr = *(int*)(portrait_sheet + 6 + (frame_iter + 0x72) * 4) + portrait_sheet;   // 11-entry sprite table at +0x1B8 in portrait_sheet
-    memmove(_large_game_state_buffer, backup_buffer, 0x25680);                                // restore backdrop
-    Compute screen position from tile coords:
-      target_addr = _large_game_state_buffer + (tile_y - battle_window_origin_y) * 0x2AC0 + (tile_x - battle_window_origin_x) * 0x18 + 0x8250;
-    fd2_blit_sprite_with_decoded_pixels(target_addr, sprite_addr, 0x1C8);                     // blit one frame of portal animation
-    fd2_composite_all_chars_overlay();                                                         // re-paint chars on top
-    fd2_blit_rectangle(0xA0504, 0x140, large_game_state_buffer + 0x8088, 0x1C8, 0x138, 0xC0); // push to mode13h
-    fd2_wait_n_bios_ticks(1);
+Params (cdecl, 3 stack args; void return):
+  tile_x    battle map tile the portal opens at; not checked against the
+  tile_y    battle view window.
+  snapshot  WORK_AREA_SIZE byte buffer laid out like the work area, holding
+            the battle tile map without units; the caller allocates it.
 
-Standard Watcom prologue/epilogue with PUSH EBX/ESI/EDI/EBP + SUB ESP, explicit RET at 0x22546.
+WARP_PORTAL_FRAME_COUNT frames, one BIOS tick wait each. Frame n restores
+the work area from the snapshot, draws sprite WARP_PORTAL_FIRST_SPRITE + n
+of the portrait sheet at the tile, draws the living units over it and copies the
+battle view to the screen. The sheet's sprite offset table starts at +6
+with 4 bytes per sprite, so the 11 entries read are at +0x1CE..+0x1F6.
+The caller reads the last one (+0x1F6, 0x222DE) again as the sprite that
+fd2_animate_warp_out_collapse draws at the tile.
 
-Sole caller: fd2_animate_warp_teleport_char @ 0x22253 (1 site — first half of the warp animation: source-tile portal opens).
-
-System=graphics (warp portal open animation primitive).
+The sprite's top left pixel is one pixel row below the top of the tile
+(0x224E9).
 
 === 00022547 [PLATE]
 animate_warp_out_collapse(tile_x, tile_y, snapshot, src_x, src_y, initial_sprite_addr) -> int — 6-frame warp-OUT collapse animation (char vanishes into shrinking circle).

@@ -1820,11 +1820,9 @@
     var Stack[-0x24]:4 | /undefined4 | sfx_bank_slot
     var Stack[-0x28]:4 | /undefined4 | portal_sprite_slot
     var Stack[-0x2c]:4 | /undefined4 | palette_remap_slot
-00022470 | 0xd7 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_warp_portal_open_at(uint param_1, uint param_2, uint param_3)
-    var EAX:4 | /uint | blit_ret
-    var EAX:4 | /uint | fb_ptr
-    var EDI:4 | /uint | sprite_addr
-    var ESI:4 | /uint | frame_iter
+00022470 | 0xd7 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_warp_portal_open_at(uint tile_x, uint tile_y, uint snapshot)
+    var EDI:4 | /uint | portal_sprite
+    var ESI:4 | /int | frame
 00022547 | 0x10f | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_animate_warp_out_collapse(int tile_x, int tile_y, void * snapshot, int src_x, int src_y, int initial_sprite_addr)
     var EAX:4 | /uint | fb_ptr
     var EAX:4 | /uint | top_y_param
