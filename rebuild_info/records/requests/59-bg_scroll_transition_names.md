@@ -71,7 +71,7 @@
 
 ## 受影響的函式
 
-- fd2_animate_bg_scroll_right_transition（單位 fd2_animate_bg_zoom_transition_in）：`src/anim/anispell.c` 標頭第 107 行「Despite the name nothing is scaled」；參數名。
+- fd2_animate_bg_scroll_right_transition（單位 fd2_animate_bg_zoom_transition_in）：`src/anim/anispell.c` 標頭第 106 行「Despite the name nothing is scaled」；參數名。
 - fd2_execute_combat_hit_cinematic：`src/anim/anicine.c` 標頭第 774、802 行的 zoom transition；`emulation/` 紀錄第 11、15、34、35 行「縮放過場」。
 - fd2_rle_blit_sprite：`functions/` 紀錄第 18 行「背景縮放轉場」。
 
