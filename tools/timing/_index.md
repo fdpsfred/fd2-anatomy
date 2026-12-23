@@ -34,4 +34,4 @@ python tools/timing/timing.py loops 函式...
 
 ## 測試
 
-`python tools/timing/test_timing.py [類別]`：每次建置重建版、可攜 C 版與試做組語版並拍 CH02 的快照，需要 DOSBox-X、Watcom、LLVM（送鍵 TSR）與開著 FD2.LE 的 Ghidra；輸出在 `workspace/timing/test/`，每次先清空。`tests/timing/` 的每份規格都要列在該資料夾 `_index.md` 的表中，否則測試失敗。全部約 46 分鐘；它與 `tools/func_io` 的測試共用試做建置的目錄，不能同時跑。
+`python tools/timing/test_timing.py [類別]`：每次建置重建版、可攜 C 版與試做組語版並拍 CH02 與各規格所用章節的快照，需要 DOSBox-X、Watcom、LLVM（送鍵 TSR）與開著 FD2.LE 的 Ghidra；輸出在 `workspace/timing/test/`，每次先清空。`tests/timing/` 的每份規格都要列在該資料夾 `_index.md` 的表中，否則測試失敗。全部約 2 小時 10 分；它與 `tools/func_io` 的測試共用試做建置的目錄，不能同時跑。

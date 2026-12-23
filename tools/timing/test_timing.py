@@ -7,9 +7,9 @@ builds the rebuild from src/ (whose hand-assembly functions are their asm versio
 prototype hand-assembly build (tools/src_ghidra_refine/proto_asmalign_build.py asm: an asm version of
 every function tests/timing/ tracks, given to the tool as side asm=EXE,MAP) and the same build with
 the ANI RLE pair in one source file (asm --merge-rle, side asm_merge: the compiler's tail-merge JMP
-that tools/asm_align/testdata/flow_exceptions_merge.tsv records), and snaps the CH02 battle-start
-save on the original and on the three builds into an emptied workspace/timing/test/; nothing is
-assumed to exist there.
+that tools/asm_align/testdata/flow_exceptions_merge.tsv records), and snaps the battle-start saves of
+CH02 and of the chapters of the specs without a CH02 snapshot on the original and on the three
+builds into an emptied workspace/timing/test/; nothing is assumed to exist there.
 
 What the tools produce is checked against data they do not use: the counting emulator against
 hand-assembled code whose counts are known, the state facts against tools/wgd's state reader
@@ -52,6 +52,17 @@ SPECS = [p for p in SPECS if p.name != "_index.md"]
 # state snapshot taken to order is tested by tools/state_snap/test_state_snap.py
 BATTLE_SPECS = [p for p in SPECS if all(
     st in T.STATES for st, _ in T.parse_spec(p.read_text(encoding="utf-8"), str(p)).snapshots)]
+
+
+def spec_snaps(spec) -> list:
+    """The snapshots of a spec the tests count on: those of CH02, or the first one of a spec that has
+    none. Always the spec's own: the units and maps its calls name exist in no other chapter, and the
+    memory a call would read there instead differs between the sides."""
+    return [x for x in spec.snapshots if x[1] == CH] or spec.snapshots[:1]
+
+
+CHAPTERS = sorted({CH} | {c for p in BATTLE_SPECS for _, c in spec_snaps(
+    T.parse_spec(p.read_text(encoding="utf-8"), str(p)))})
 PROTO = REPO / "tools" / "src_ghidra_refine" / "proto_asmalign_build.py"
 sys.path.insert(0, str(PROTO.parent))
 sys.path.insert(0, str(REPO / "tools" / "asm_align"))
@@ -90,7 +101,7 @@ def setUpModule():
     shutil.rmtree(TEST, ignore_errors=True)
     TEST.mkdir(parents=True)
     texts = [proto_side(s) if s in ("asm", MERGE) else s for s in SIDES]
-    failed = T.snap([CH], texts, jobs=4, snap_dir=SNAP)
+    failed = T.snap(CHAPTERS, texts, jobs=4, snap_dir=SNAP)
     if failed:
         raise RuntimeError("snap failed: %s" % failed)
     sides = {s: T.stored_side(s, SNAP) for s in SIDES}
@@ -683,25 +694,25 @@ class CountTest(unittest.TestCase):
         self.assertEqual(len(r["f"]["mismatch"]), 1)            # not one value on side a
 
     def test_asm_equals_original(self):
-        """CH02: the hand-assembly build counts the same per call as the original in all four
-        specs (the composite frame on both states)."""
+        """The hand-assembly build counts the same per call as the original in every battle spec."""
         for p in BATTLE_SPECS:
             s = T.parse_spec(p.read_text(encoding="utf-8"), str(p))
-            snaps = [x for x in s.snapshots if x[1] == CH] or [(s.snapshots[0][0], CH)]
-            rep = T.count(s, ["orig", asm_side(s)], TEST / "out" / p.stem, SNAP, snaps)
-            self.assertTrue(rep["ok"], p.name)
-            for fn, g in rep["functions"][asm_side(s)].items():
-                self.assertGreater(g["common"], 0, fn)
+            snaps = spec_snaps(s)
+            with self.subTest(p.name):
+                rep = T.count(s, ["orig", asm_side(s)], TEST / "out" / p.stem, SNAP, snaps)
+                self.assertTrue(rep["ok"], p.name)
+                for fn, g in rep["functions"][asm_side(s)].items():
+                    self.assertGreater(g["common"], 0, fn)
 
     def test_rebuild_equals_original_where_src_has_asm(self):
-        """CH02: the production build counts the same per call as the original in every spec
+        """The production build counts the same per call as the original in every spec
         whose tracked functions all have an asm version in src/ (the judge's asm rows)."""
         asm, done = set(asm_align.asm_functions()), []
         for p in BATTLE_SPECS:
             s = T.parse_spec(p.read_text(encoding="utf-8"), str(p))
             if not set(s.tracks) <= asm:
                 continue
-            snaps = [x for x in s.snapshots if x[1] == CH] or [(s.snapshots[0][0], CH)]
+            snaps = spec_snaps(s)
             rep = T.count(s, ["orig", "rebuild"], TEST / "out_rebuild" / p.stem, SNAP, snaps)
             self.assertTrue(rep["ok"], p.name)
             for fn, g in rep["functions"]["rebuild"].items():
@@ -758,7 +769,7 @@ class CountTest(unittest.TestCase):
         blit = REPO / "tests" / "timing" / "blit_rectangle.md"
         text = blit.read_text(encoding="utf-8").replace("```timing\n", "```timing\nepilogue %s\n" % fn, 1)
         s = T.parse_spec(text, "t")
-        snaps = [x for x in s.snapshots if x[1] == CH] or [(s.snapshots[0][0], CH)]
+        snaps = spec_snaps(s)
         rep = T.count(s, ["orig", "rebuild"], TEST / "out" / "epi_unused", SNAP, snaps)
         self.assertFalse(rep["ok"])
         self.assertEqual(rep["uncounted_never_run"], [fn + " jmp 0001d518"])
@@ -820,7 +831,7 @@ class CountTest(unittest.TestCase):
 
     def count_merge(self, text: str, name: str, records: Path = MERGE_RECORDS) -> dict:
         s = T.parse_spec(text, name)
-        snaps = [x for x in s.snapshots if x[1] == CH] or [(s.snapshots[0][0], CH)]
+        snaps = spec_snaps(s)
         real = T.TAILMERGES
         T.TAILMERGES = records
         try:
@@ -868,7 +879,7 @@ class CountTest(unittest.TestCase):
             self.assertEqual(a["rep"], b["rep"])
         # the same spec on the build without the merge: the named row does not hold there
         s = T.parse_spec(with_text, "t")
-        snaps = [x for x in s.snapshots if x[1] == CH] or [(s.snapshots[0][0], CH)]
+        snaps = spec_snaps(s)
         real = T.TAILMERGES
         T.TAILMERGES = MERGE_RECORDS
         try:
@@ -945,7 +956,7 @@ class CountTest(unittest.TestCase):
         # fails once a MOV that both sides run is left out on the original's side only
         blit = REPO / "tests" / "timing" / "blit_rectangle.md"
         s = T.parse_spec(blit.read_text(encoding="utf-8").replace("```timing\n", "```timing\nallocation %s\n" % fn, 1), "t")
-        snaps = [x for x in s.snapshots if x[1] == CH] or [(s.snapshots[0][0], CH)]
+        snaps = spec_snaps(s)
         rec = TEST / "allocation_live.tsv"
         rec.write_text("\t".join(T.ALLOCATION_COLS) + "\n%s\torig\t%08x\tagent\ttest\n" % (fn, static(mov)),
                        encoding="utf-8", newline="\n")
@@ -996,12 +1007,12 @@ class CountTest(unittest.TestCase):
         self.assertEqual(strip_ms(outs[0]), strip_ms(outs[1]))
 
     def test_cached_original_equals_both(self):
-        """CH02, every spec: with the original's output from the shared cache, the report and the
+        """Every battle spec: with the original's output from the shared cache, the report and the
         original's output (but the wall-clock ms) are the same as with both sides run."""
         for p in BATTLE_SPECS:
             with self.subTest(p.name):
                 s = T.parse_spec(p.read_text(encoding="utf-8"), str(p))
-                snaps = [x for x in s.snapshots if x[1] == CH] or [(s.snapshots[0][0], CH)]
+                snaps = spec_snaps(s)
                 got = {}
                 for mode, both in (("both", True), ("first", False), ("cached", False)):
                     out = TEST / "out_cache" / mode / p.stem
