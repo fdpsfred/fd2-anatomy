@@ -43,13 +43,17 @@ void fd2_save_runtime_char_to_template(void)
 
         for (roster_idx = 0; roster_idx < data_fd2_shared_menu_party_member_count;
              roster_idx++) {
+            /* The roster pointer is read through its address as a
+             * runtime_char *: converting the uint32 value instead adds it
+             * straight from memory, where the original loads it into EAX
+             * first (0x1154E-0x11553). */
             roster_entry =
-                &((runtime_char *)data_fd2_shared_menu_party_roster_buffer_ptr)[roster_idx];
+                &(*(runtime_char **)&data_fd2_shared_menu_party_roster_buffer_ptr)[roster_idx];
 
             if (unit->char_id != roster_entry->char_id) {
                 continue;
             }
-            if (roster_entry->char_id == CHAR_SOL
+            if (unit->char_id == CHAR_SOL
                 && fd2_check_char_is_dead((uint32)unit_idx) != 0) {
                 continue;
             }
