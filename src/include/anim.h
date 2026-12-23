@@ -520,6 +520,8 @@ void fd2_play_char_intro_slide_in_anim(uint32 char_unit_id, uint32 mode_flag, ui
 void fd2_display_cinematic_image_with_fade(uint32 image1_idx, uint32 palette_idx,
                                            uint32 src_buf, int32 row_idx);
 void fd2_play_full_combat_cinematic(uint32 attacker_idx, uint32 defender_idx);
+void fd2_blit_indexed_sprite(uint32 sheet_ptr, uint32 frame_idx, uint32 dst_buf,
+                             int32 dst_stride, uint32 palette_op);
 int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
     anim_sheet *attacker_sheet, anim_sheet *defender_sheet, uint32 workspace,
     uint32 backdrop, uint32 name_banner_sprite, uint32 sfx_bank);

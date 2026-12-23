@@ -2827,37 +2827,3 @@ void fd2_blit_sprite_with_stride_setup(uint32 dst, uint32 sprite_hdr,
 }
 #pragma on (check_stack)
 #endif
-
-/* ----------------------------------------------------------------
- * fd2_blit_indexed_sprite @ 0x2935B
- *
- * Draws frame frame_idx of an anim_sheet (a FIGANI.DAT pose sheet or an
- * FDOTHER.DAT summon / spell-effect sheet) into a destination buffer. The
- * frame block lies at sheet_ptr + frame_offsets[frame_idx] (the index is
- * not range-checked); its anim_frame header gives the draw position and
- * the RLE image (fd2_rle_blit_sprite format: width word, row-count word,
- * command stream) follows the header. The image is drawn draw_x bytes
- * right of and draw_y rows below dst_buf; dst_buf, dst_stride and
- * palette_op are passed on unchanged. The header bytes +4..+8 are not
- * read here.
- *
- * Args (cdecl, 5x on stack; void return, the caller pops them):
- *   sheet_ptr  -- address of the anim_sheet
- *   frame_idx  -- frame number inside the sheet
- *   dst_buf    -- linear address the frame position is relative to
- *                 (screen or work buffer origin, possibly already offset
- *                 by the caller)
- *   dst_stride -- destination row pitch in bytes
- *   palette_op -- RLE_PALETTE_OP_PASSTHROUGH or an encoded tint /
- *                 silhouette operation (enum rle_palette_op)
- * ---------------------------------------------------------------- */
-void fd2_blit_indexed_sprite(uint32 sheet_ptr, uint32 frame_idx, uint32 dst_buf,
-                             int32 dst_stride, uint32 palette_op)
-{
-    const anim_frame *frame;
-
-    frame = (const anim_frame *)(sheet_ptr
-                                 + ((const anim_sheet *)sheet_ptr)->frame_offsets[frame_idx]);
-    fd2_rle_blit_sprite((uint32)frame + sizeof(anim_frame), frame->draw_x, frame->draw_y,
-                        dst_buf, dst_stride, palette_op);
-}
