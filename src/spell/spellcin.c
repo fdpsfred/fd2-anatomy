@@ -644,8 +644,8 @@ void fd2_animate_warp_teleport_char(uint32 char_slot, uint32 new_pos_x,
  * fd2_animate_warp_portal_open_at @ 0x22470  (1 caller)
  *
  * Opening animation of the warp portal at one battle map tile: the first step
- * of fd2_animate_warp_teleport_char, before the unit collapses into the
- * portal and its position is changed.
+ * of fd2_animate_warp_teleport_char, before the light rises (0x22348) and the
+ * unit's position is changed (0x22359).
  *
  * Params (cdecl, 3 stack args; void return):
  *   tile_x    battle map tile the portal opens at; not checked against the
