@@ -10069,8 +10069,8 @@ fd2_blit_indexed_sprite (enum rle_palette_op: RLE_PALETTE_OP_PASSTHROUGH,
 or an encoded tint / silhouette operation), so a silhouette in colour 0
 cannot be drawn through this function.
 
-The hold counter is incremented before the compare with hold_count, both
-zero-extended to int: a hold_count of 0 or 1 shows the pose for one call.
+Both counters are incremented before their compare, zero-extended to int
+(0x2B9ED, 0x2BA05): a hold_count of 0 or 1 shows the pose for one call.
 
 Args (cdecl, 4x on stack; void return, the caller pops them):
   pose_sheet -- FIGANI.DAT pose sheet
@@ -37156,23 +37156,23 @@ throughout.
 
 === 000540fc [PRE]
 data_fd2_graphics_figani_pose_anim_subframe_idx — byte (1 byte), BSS, 0-init.
-FIGANI pose-loop animation: current sub-frame counter within the active pose (0..pose.sub_count-1).
+FIGANI pose-loop animation: current sub-frame counter within the active pose (0..anim_frame.hold_count-1).
 
-Owned by fd2_step_figani_pose_animation @0x2b9b7 (the central per-frame pose-state advance stepper):
+Owned by fd2_step_figani_pose_animation @0x2b9a1 (the central per-frame pose-state advance stepper):
   - Incremented by +1 each frame.
-  - When sub_frame >= pose[+6].sub_count: advance pose_idx (@0x540fd) by +1, reset sub_frame to 0.
+  - When sub_frame >= anim_frame.hold_count (+6): advance pose_idx (@0x540fd) by +1, reset sub_frame to 0.
   - Reset to 0 when pose_idx wraps past last pose, or when palette_op==0 (explicit rewind).
 
-Pair: data_fd2_graphics_figani_pose_anim_pose_idx @0x540fd (pose index 0..figani[0]-1).
+Pair: data_fd2_graphics_figani_pose_anim_pose_idx @0x540fd (pose index 0..anim_sheet.frame_count-1).
 
-Indirectly used by 4 callers via fd2_step_figani_pose_animation: fd2_play_figani_animation_loop, fd2_play_full_combat_cinematic, fd2_execute_special_attack_skill, fd2_play_spell_cast_sequence.
+Indirectly used by 3 callers via fd2_step_figani_pose_animation: fd2_execute_special_attack_skill, fd2_play_spell_cast_sequence, fd2_play_final_chapter_30_ending.
 
 caller_pool=fd2  subsystem=graphics  data_kind=state_var  emit_action=emit_c_const_zero
 
 === 000540fc [PLATE]
 data_fd2_graphics_figani_pose_anim_subframe_idx @ 0x540FC
 FIGANI pose-loop sub-frame counter (runtime state, .bss, zero-init).
-Current sub-frame within the active pose (0..pose.sub_count-1). Paired with
+Current sub-frame within the active pose (0..anim_frame.hold_count-1). Paired with
 data_fd2_graphics_figani_pose_anim_pose_idx @ 0x540FD (pose index).
 Sole owner: fd2_step_figani_pose_animation -- INC each step, reset to 0 on
 pose advance / loop rewind; written before any read. Byte access, read
@@ -37180,13 +37180,13 @@ zero-extended -> unsigned 8-bit.
 
 === 000540fd [PRE]
 data_fd2_graphics_figani_pose_anim_pose_idx — byte (1 byte), BSS, 0-init.
-FIGANI pose-loop animation: current pose index (0..figani[0].pose_count-1).
+FIGANI pose-loop animation: current pose index (0..anim_sheet.frame_count-1).
 
-Owned by fd2_step_figani_pose_animation @0x2b9b7:
+Owned by fd2_step_figani_pose_animation @0x2b9a1:
   - Passed as the pose-index arg to fd2_blit_indexed_sprite to render the current pose.
   - Used to index figani_data[+8 + pose_idx*4] to fetch the per-pose metadata block.
-  - Advanced by +1 when sub_frame counter @0x540fc completes pose's sub_count.
-  - Reset to 0 when wraps past figani[0].pose_count, or when palette_op==0 (explicit rewind).
+  - Advanced by +1 when sub_frame counter @0x540fc completes pose's anim_frame.hold_count.
+  - Reset to 0 when wraps past anim_sheet.frame_count, or when palette_op==0 (explicit rewind).
 
 Pair: data_fd2_graphics_figani_pose_anim_subframe_idx @0x540fc.
 
@@ -37195,7 +37195,7 @@ caller_pool=fd2  subsystem=graphics  data_kind=state_var  emit_action=emit_c_con
 === 000540fd [PLATE]
 data_fd2_graphics_figani_pose_anim_pose_idx @ 0x540FD
 FIGANI pose-loop current pose index. Runtime state (byte) for
-fd2_step_figani_pose_animation: 0..figani[+0]-1, indexes the per-pose
+fd2_step_figani_pose_animation: 0..anim_sheet.frame_count-1, indexes the per-pose
 metadata table at figani+8+idx*4. Companion: figani_pose_anim_subframe_idx
 @ 0x540FC (sub-frame within pose). Zero-init; stepper INCs it and stores 0
 on reset/wrap. Read as byte, zero-extended -> unsigned 8-bit.
