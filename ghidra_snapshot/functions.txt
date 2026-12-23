@@ -2298,11 +2298,11 @@
 00029117 | 0x4d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_restore_portrait_cache_from_tmp(void)
     var EAX:4 | /void * | fp
     var EAX:4 | /uint | cache_buf
-00029164 | 0x1f7 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_char_intro_slide_in_anim(uint char_unit_id, uint mode_flag, uint char_sprite, int char_sprite2, int workspace, int bg_sprite, int name_banner_sprite)
-    var EAX:4 | /uint | tmp_arg
+00029164 | 0x1f7 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_char_intro_slide_in_anim(uint char_idx, uint skip_other_unit, uint char_sheet, uint other_sheet, uint workspace, uint backdrop, uint platform)
     var EBP:4 | /uint | blit_dst
-    var ESI:4 | /uint | frame_iter
-    var HASH:27f8dbff0ec:4 | /uint | ws_offset
+    var ESI:4 | /int | frame
+    var ESI:4 | /int | enemy_frame
+    var HASH:27f398800b8:4 | /uint | right_half
 0002935b | 0x42 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_indexed_sprite(uint sheet_ptr, uint frame_idx, uint dst_buf, int dst_stride, uint palette_op)
     var EDX:4 | /uint | frame
 0002939d | 0x8f3 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_execute_combat_hit_cinematic(uint attacker_idx, uint defender_idx, anim_sheet * attacker_sheet, anim_sheet * defender_sheet, uint workspace, uint backdrop, uint name_banner_sprite, uint sfx_bank)
