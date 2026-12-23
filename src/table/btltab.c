@@ -84,8 +84,8 @@ const int32 data_fd2_battle_tile_attr_dp_modifier_table[6] = {
  *      bound). Comparisons are signed (JG/JL), and the value is always the
  *      small positive 13, so it acts as a non-negative coordinate extent.
  *   2. Tactical-overview camera (fd2_open_tactical_overview_zoom @ 0x2007B):
- *      src_cx_fp_base = origin_x*0xC00 + view_window_width_tiles*0x600  (16:6 fixed
- *      point), so it is consumed as a full 32-bit integer in arithmetic.
+ *      view_center_x = origin_x*0xC00 + view_window_width_tiles*0x600  (in 1/0x80
+ *      of a pixel), so it is consumed as a full 32-bit integer in arithmetic.
  *
  * No writers (all 15 xrefs are READ). Not const all the same: the original
  * keeps it in the data object, where its compiler puts a scalar only when it
@@ -115,8 +115,8 @@ uint32 data_fd2_battle_view_window_width_tiles = BATTLE_VIEW_COLS;
  *      bound). Comparisons are signed (JL/JLE), and the value is the small
  *      positive 8, so it acts as a non-negative coordinate extent.
  *   2. Tactical-overview camera (fd2_open_tactical_overview_zoom @ 0x200A1):
- *      src_cy_fp_base = origin_y*0xC00 + view_window_height_tiles*0x600  (16:6 fixed
- *      point), so it is consumed as a full 32-bit integer in arithmetic.
+ *      view_center_y = origin_y*0xC00 + view_window_height_tiles*0x600  (in 1/0x80
+ *      of a pixel), so it is consumed as a full 32-bit integer in arithmetic.
  *
  * No writers (all 15 xrefs are READ). Not const, for the same reason as the
  * width. The adjacent dword at

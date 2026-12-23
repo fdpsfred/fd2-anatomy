@@ -294,8 +294,8 @@ enum tactical_overview_layout {
 
 /* Colours of the tactical overview squares: palette index = base + phase,
  * where the phase bounces between 0 and TACTICAL_OVERVIEW_COLOR_PHASE_MAX,
- * one step per repaint. Unit squares take their base from
- * data_fd2_ui_tactical_overview_team_colors_table. */
+ * one step per repaint. Unit squares take their base from the local array
+ * team_colors of fd2_open_tactical_overview_zoom. */
 enum tactical_overview_color {
     TACTICAL_OVERVIEW_COLOR_PHASE_MAX   = 7,    /* first and highest phase */
     TACTICAL_OVERVIEW_CURSOR_COLOR_BASE = 0x18  /* base of the cursor square */
@@ -328,7 +328,6 @@ extern int32  data_fd2_ui_menu_scroll_offset;                           /* 0x541
 extern int32  data_fd2_ui_menu_list_item_count;                         /* 0x5413F  number of entries of the list on screen */
 extern uint32 data_fd2_ui_menu_saved_cursor_idx;                        /* 0x5414B */
 extern int32  data_fd2_ui_menu_saved_scroll_offset;                     /* 0x5414F */
-extern const int32 data_fd2_ui_tactical_overview_team_colors_table[3];  /* 0x5208a  3 x 4B per-team color base */
 extern uint8 *data_fd2_ui_slide_anim_accumulator_buf_ptr;               /* 0x53C5B */
 extern uint8 *data_fd2_ui_slide_bg_snapshot_buf_ptr;                    /* 0x53C5F */
 extern uint8 *data_fd2_ui_slide_composed_target_buf_ptr;                /* 0x53C63 */

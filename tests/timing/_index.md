@@ -56,6 +56,7 @@
 | `animate_warp_light_rise.md` | CH02 待命快照，在視窗內兩格各直接呼叫一次，圓心照呼叫者的算法；重畫單位的函式設為 `stub` | `fd2_animate_warp_light_rise` |
 | `cast_screen_wide_spell_with_fade.md` | CH27 待命快照，以章節過場實際傳的三組半徑與增量，在視窗中間與兩個角的格子直接呼叫五次；重畫戰場與單位、音效的函式設為 `stub` | `fd2_cast_screen_wide_spell_with_fade` |
 | `spell_pre_cast_effects.md` | CH02 待命快照，以呼叫者實際傳的半徑直接呼叫兩個施法前效果各兩次 | `fd2_play_variant_b_slide_pre_effect`、`fd2_play_rising_pre_cast_effect` |
+| `open_tactical_overview_zoom.md` | 四章待命快照（地圖高度 21、45、40、37 格），每章直接呼叫兩次，第二次之前以 `memset` 讓三個單位各符合一種不畫的條件；鍵盤以寫 BIOS 緩衝區的效果代替，繪圖、配置與 `int386` 設為 `stub` | `fd2_open_tactical_overview_zoom` |
 | `animate_combat_hit_with_hp_drain.md` | CH27 待命快照，直接呼叫八次，每次先寫入亂數種子（一擊、亂數與連擊武器的兩擊、第一擊與第二擊倒下、沒有命中而畫一格或不畫）；攻擊動畫與畫一段 HP 條的繪圖函式設為 `stub` | `fd2_animate_combat_hit_with_hp_drain`、`fd2_render_combat_hp_bar_segments` |
 | `animate_attack_hit_sequence.md` | CH12 待命快照，以裝備七種武器的七個單位為攻擊者直接呼叫，命中與沒有命中各一輪；播音效與繪製角色的函式設為 `stub` | `fd2_animate_attack_hit_sequence`、`fd2_get_attack_anim_pattern_for_weapon` |
 | `attack_anim_pattern.md` | CH01 待命快照，以武器實際有的七種道具種類各直接呼叫一次 | `fd2_get_attack_anim_pattern_for_weapon` |

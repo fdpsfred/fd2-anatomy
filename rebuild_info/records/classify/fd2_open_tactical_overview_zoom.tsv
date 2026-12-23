@@ -1,10 +1,10 @@
 key	class	target	basis	judge	note	range
 I:0002001b:1	named_const	`TACTICAL_OVERVIEW_TILE_PIXELS`	0002001b,00020055-0002005e,00020261,00020293	agent	畫面幾何：EBP 乘單位格座標加畫面中心得方塊位置，也以第 4 個參數傳給 fd2_fill_screen_rect_with_byte（依其紀錄實際填 (值−1)×(值−1) 的方塊，即 3×3）；與 0x2002A 的 0x280 配對：最後一格步長 0x280+0x80=0x300，24 像素圖塊縮成 24×0x80/0x300 = 4 像素 【中性寫法】總覽畫面中每格圖塊的像素邊長 4（地圖高 0x28 格以下）；src/ 寫成字面值 4，沒有具名常數	
-M:00020027:R	array_elem	`data_fd2_ui_tactical_overview_team_colors_table`（0x5208A）第 0 項 int32：隊伍 0 的調色盤基底色	00020020,00020022,00020027	agent	ESI=0x5208A 後單條 MOVSD 讀第 0 個 dword；三條 MOVSD 各複製一項，元素以 runtime_char +0x06 隊伍編號索引（0x20254）	
+M:00020027:R	array_elem	0x5208A（Ghidra 標籤）起 int32[3] 的第 0 項，區域陣列 team_colors 的初值：隊伍 0 的調色盤基底色	00020020,00020022,00020027	agent	ESI=0x5208A 後單條 MOVSD 讀第 0 個 dword；三條 MOVSD 各複製一項，元素以 runtime_char +0x06 隊伍編號索引（0x20254）	
 M:00020027:W	array_elem	框架 −0x4C 起 int32[3] 的隊伍色基底表副本第 0 項（隊伍 0）	00020018,00020020,00020027	agent	SUB ESP,0x3c 後 ESP 為入口 −0x4C，0x20020 MOV EDI,ESP 讓 EDI 即框架 −0x4C；之後在 0x20254 以隊伍編號×4 讀取	
-M:00020028:R	array_elem	`data_fd2_ui_tactical_overview_team_colors_table` 第 1 項 int32：隊伍 1 的調色盤基底色	00020027,00020028	agent	前一條 MOVSD 讓 ESI 前進 4	
+M:00020028:R	array_elem	0x5208A（Ghidra 標籤）起 int32[3] 的第 1 項，區域陣列 team_colors 的初值：隊伍 1 的調色盤基底色	00020027,00020028	agent	前一條 MOVSD 讓 ESI 前進 4	
 M:00020028:W	array_elem	框架 −0x4C 起 int32[3] 的隊伍色基底表副本第 1 項（隊伍 1）	00020027,00020028	agent	EDI 已前進 4，即框架 −0x48	
-M:00020029:R	array_elem	`data_fd2_ui_tactical_overview_team_colors_table` 第 2 項 int32：隊伍 2 的調色盤基底色	00020028,00020029	agent	ESI 再前進 4，讀完整個 12 byte 表	
+M:00020029:R	array_elem	0x5208A（Ghidra 標籤）起 int32[3] 的第 2 項，區域陣列 team_colors 的初值：隊伍 2 的調色盤基底色	00020028,00020029	agent	ESI 再前進 4，讀完整個 12 byte 表	
 M:00020029:W	array_elem	框架 −0x4C 起 int32[3] 的隊伍色基底表副本第 2 項（隊伍 2）	00020028,00020029	agent	EDI 即框架 −0x44	
 I:0002002a:1	named_const	`TACTICAL_OVERVIEW_ZOOM_STEP_RANGE`	0002002a,0002014e-00020161,0002030d-00020320	agent	畫面幾何：與 EBP=4 配對決定總覽的縮放比例；第 k 格步長 = 0x280×k/7 + 0x80 【中性寫法】縮放動畫步長增量 0x280（地圖高 0x28 格以下）：最後一格步長 0x280+0x80 = 0x300，對應每格 4 像素；src/ 寫成字面值 0x280，沒有具名常數	
 S:0002002a:W	local_var	框架 −0x2C 的 int32：縮放動畫的步長增量（0x280 或 0x380，第 k 格步長 = 它×k/7 + 0x80）	0002002a	agent	[ESP+0x20] 即入口 −0x2C；先寫預設值 0x280，地圖較高時在 0x20063 改為 0x380	
@@ -110,7 +110,7 @@ S:000202de:W	local_var	框架 −0x1C 的 int32：上次重畫時的 BIOS tick�
 M:000202e7:W	global	`data_fd2_input_key_input_mode`	000201d3,000202e7,000202ee,000202f3,000202f8,000202fa,000202ff,00020302	agent	1 byte 寫入立即數 0x10（讀取延伸鍵盤按鍵）；fd2_check_keyboard_buffer_nonempty 回傳非 0（0x201D3 跳來）後寫入，以 int386(0x16, 0x53A8D, 0x53A8D) 讀掉按下的鍵；返回值沒有被讀取，接著直接進入 EBX 由 6 遞減的縮放動畫迴圈（0x1F558 與整頁複製），任意鍵都結束總覽 【中性寫法】`data_fd2_input_int16_regs`（0x53A8D，Watcom union REGS）+1 的 AH byte（`h.ah`）：INT 16h 的輸入 AH（功能號）	
 I:000202e7:1	named_const	`BIOS_KBD_READ_EXTENDED_KEY`	000202e7,000202ee-000202fa	agent	寫進 0x53A8E（REGS 0x53A8D 的 AH），隨即以 int386(0x16, 0x53A8D, 0x53A8D) 讀掉按下的鍵 【中性寫法】INT 16h 功能號 0x10（讀取延伸鍵盤按鍵），寫進 `data_fd2_input_key_input_mode`（`data_fd2_input_int16_regs` 的 AH）；src/ 寫成字面值 0x10，沒有具名常數	
 I:000202f8:0	named_const	`INT_BIOS_KEYBOARD`	000202f8,000202fa	agent	最後推入，成為 int386 的 int_no；屬系統中斷編號 【中性寫法】中斷號 0x16（BIOS 鍵盤服務 INT 16h），int386 的第 1 個參數；src/ 寫成字面值 0x16，沒有具名常數	
-I:00020302:1	plain_value	縮小動畫第一格 6（迴圈計數 EBX 起值）	00020302,00020383-00020386	agent	迴圈 EBX = 6～1（DEC 後 TEST/JG），共 6 格	
+I:00020302:1	plain_value	放大回原比例的動畫第一格 6（迴圈計數 EBX 起值）	00020302,00020383-00020386	agent	迴圈 EBX = 6～1（DEC 後 TEST/JG），共 6 格	
 S:00020309:R	local_var	框架 −0x18 的 int32：malloc(0x4000) 配置的圖塊指標表位址	00020309,00020363	agent	[ESP+0x34] 即入口 −0x18；最先推入，成為 fd2_blit_scaled_tile_map_view 的第 4 個參數	
 S:0002030d:R	local_var	框架 −0x2C 的 int32：縮放動畫的步長增量（0x280 或 0x380，第 k 格步長 = 它×k/7 + 0x80）	00020309,0002030d,00020311	agent	推入一個參數後 ESP 為入口 −0x50，[ESP+0x24] 即 −0x2C	
 I:00020314:1	plain_value	除數 7：步長增量 ×k/7 的分母	00020314,0002031e	agent	IDIV ECX，有號、向零截斷	

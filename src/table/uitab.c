@@ -23,23 +23,8 @@
 /* 0x51F05-0x51F14 (16 bytes) is the initial value of
  * fd2_item_command_menu_dispatch's local array sprite_groups. */
 
-/* ----------------------------------------------------------------
- * data_fd2_ui_tactical_overview_team_colors_table @ 0x5208A  (12 bytes)
- *
- * Tactical-overview (zoom-out battlefield map) per-team palette color bases:
- * 3 x int32 entries { 0x20, 0x50, 0x48 } indexed by runtime_char team id:
- *   [0] 0x20 -> team 0 (enemy)
- *   [1] 0x50 -> team 1 (ally / NPC)
- *   [2] 0x48 -> team 2 (player)
- * The sole reader fd2_open_tactical_overview_zoom copies all three 32-bit
- * words into a local team_color_table_a[3] stack buffer with a count-3 MOVSD
- * (MOV ESI,0x5208A; 3 x MOVSD -> 32-bit elements), then indexes that buffer by
- * each char's team id (rt_char[6], values 0..2) with stride 4 as a full dword:
- * team_color_base + anim_phase (0..7) yields the palette index passed to
- * fd2_fill_screen_rect_with_byte to draw the char's 1-byte team-tinted square.
- * Read-only; the source array is never written -- only the local copy is read.
- */
-const int32 data_fd2_ui_tactical_overview_team_colors_table[3] = { 0x20, 0x50, 0x48 };
+/* 0x5208A-0x52095 (12 bytes) is the initial value of
+ * fd2_open_tactical_overview_zoom's local array team_colors. */
 
 /* ----------------------------------------------------------------
  * data_fd2_ui_per_job_revive_or_promote_cost_table @ 0x5266B  (60 bytes)

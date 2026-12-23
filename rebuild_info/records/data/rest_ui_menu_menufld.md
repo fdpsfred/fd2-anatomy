@@ -27,14 +27,14 @@
    - 縮放比例：0x2001B `MOV EBP,0x4` 與 0x2002A `MOV dword ptr [ESP+0x20],0x280`；地圖高度（`[0x53AC5]`）有號大於 0x28 時（0x20055 `CMP dword ptr [0x53AC5],0x28`／`JLE`）改成 0x2005E `MOV EBP,0x3` 與 0x20063 `0x380`。EBP 乘單位與游標的格座標得到方塊的畫面位置（0x20261、0x2026D、0x20293、0x202A1），也以第 4 個參數傳給 `fd2_fill_screen_rect_with_byte`（0x2024F、0x20285 `PUSH EBP`），所以它是總覽中每格圖塊佔的畫面像素數。[ESP+0x20] 在 0x2014E-0x20161（與 0x2030D-0x20320）乘畫格序號、除以 7、加 0x80 後當 `fd2_blit_scaled_tile_map_view` 的縮放步長（第 3 個參數），最後一格（序號 7）的步長是 0x280 + 0x80 = 0x300 = 6 × `SCALED_BLIT_FP_PIXEL`：每個輸出像素前進 6 個來源像素，24 像素（`TILE_SIZE`）的圖塊縮成 4 像素，正好等於 EBP；0x380 + 0x80 = 0x400 = 8 × 0x80，縮成 3 像素。所以兩個增量是「`TILE_SIZE` / 每格像素數 − 1」個 `SCALED_BLIT_FP_PIXEL`，寫成由像素數算出的常數：`TACTICAL_OVERVIEW_TILE_PIXELS = 4`、`TACTICAL_OVERVIEW_TALL_MAP_TILE_PIXELS = 3`、`TACTICAL_OVERVIEW_SHORT_MAP_MAX_ROWS = 0x28`（0x28 × 4 = 160 列，仍在 200 列的畫面內）、`TACTICAL_OVERVIEW_ZOOM_STEP_RANGE = (TILE_SIZE / TACTICAL_OVERVIEW_TILE_PIXELS - 1) * SCALED_BLIT_FP_PIXEL`（0x280）、`TACTICAL_OVERVIEW_TALL_MAP_ZOOM_STEP_RANGE`（0x380）。
    - 步長的基底 0x80（0x20161、0x20320 `ADD EAX,0x80`）是 1:1 的步長，寫 gfx.h 的 `SCALED_BLIT_FP_PIXEL`（rest_gfx_blittile 定義）。
    - 畫面置中：0x20264、0x20296 `ADD EDX/EAX,0x64` 與 0x20270、0x202A4 `ADD EAX,0xa0` 加到「格座標 × 每格像素數」上，再減掉半個地圖的寬高（0x201F3-0x2021B），使地圖中心落在畫面中心。寫 `SCREEN_HEIGHT / 2`、`SCREEN_WIDTH / 2`（與 rest_field_chtrans、src/gfx/blittile.c 的畫面中心寫法一致）。
-   - 顏色循環：相位 [ESP+0x38] 初值 7（0x20032），每次重畫加上方向 [ESP+0x24]（初值 −1，0x2003A），小於 0 或有號大於 7（0x202BC、0x202C3 `CMP dword ptr [ESP+0x38],0x7`／`JLE`）時反向再走一步（0x202CA-0x202D2），所以相位在 0～7 之間來回。單位方塊的顏色是隊伍色基底（`data_fd2_ui_tactical_overview_team_colors_table`，值 0x20、0x50、0x48，0x20250-0x20258）加相位，游標方塊是 0x18 加相位（0x20286-0x2028A），都是調色盤索引。寫 `TACTICAL_OVERVIEW_COLOR_PHASE_MAX = 7`、`TACTICAL_OVERVIEW_CURSOR_COLOR_BASE = 0x18`。
-   - 重畫間隔：0x201D9-0x201EC 以 BIOS tick 減上次重畫的 tick，`CMP EAX,0x2`／`JGE` 差值有號 ≥ 2 時重畫，否則差值 ≥ 0 時繼續等鍵（為負表示 tick 回繞，也重畫）。寫 `TACTICAL_OVERVIEW_REPAINT_TICKS = 2`，比較保留 HEAD 的 `> 1` 的形式，寫成 `> (int)TACTICAL_OVERVIEW_REPAINT_TICKS - 1`。9.5a 把 HEAD 的 `> 1` 編成 0x201E5 `CMP EAX,0x2`／0x201E8 `JGE`；套用者實測 `>= (int)TACTICAL_OVERVIEW_REPAINT_TICKS` 會改變這兩條指令（gate changed），`> (int)TACTICAL_OVERVIEW_REPAINT_TICKS - 1` 則是 identical，所以直接採用後者。
+   - 顏色循環：相位 [ESP+0x38] 初值 7（0x20032），每次重畫加上方向 [ESP+0x24]（初值 −1，0x2003A），小於 0 或有號大於 7（0x202BC、0x202C3 `CMP dword ptr [ESP+0x38],0x7`／`JLE`）時反向再走一步（0x202CA-0x202D2），所以相位在 0～7 之間來回。單位方塊的顏色是隊伍色基底（`fd2_open_tactical_overview_zoom` 的區域陣列 team_colors，初值在 0x5208A，值 0x20、0x50、0x48，0x20250-0x20258）加相位，游標方塊是 0x18 加相位（0x20286-0x2028A），都是調色盤索引。寫 `TACTICAL_OVERVIEW_COLOR_PHASE_MAX = 7`、`TACTICAL_OVERVIEW_CURSOR_COLOR_BASE = 0x18`。
+   - 重畫間隔：0x201D9-0x201EC 以 BIOS tick 減上次重畫的 tick，`CMP EAX,0x2`／`JGE` 差值有號 ≥ 2 時重畫，否則差值 ≥ 0 時繼續等鍵（為負表示 tick 回繞，也重畫）。寫 `TACTICAL_OVERVIEW_REPAINT_TICKS = 2`。差值先存進有號的區域變數 elapsed（tick 只讀一次，0x201D9-0x201E1），兩個比較寫成 `>= (int)TACTICAL_OVERVIEW_REPAINT_TICKS` 與 `< 0`，編成的指令與 0x201E5-0x201EC 相同。
    - 0x2024A `CMP EDX,0xa`：0x20246 `MOVZX EDX,byte ptr [EAX+0x1F]` 讀 `runtime_char.race_id`，等於 0x0A 時不畫（`JZ 0x201F2`）。0x0A 是 common.h `enum race_id` 的 `RACE_DRAGON`（consts_race_id 的交出事項；同一條件的 0x20241 `CMP EDX,0x79` 已是 `UNIT_SWAMP_MONSTER`）。
-   - 圖塊指標表：0x20103-0x2011B 以 `tile_info.tile_id` × 0x240（0x20110-0x20115 的移位與加法）加 `[0x53A5D]` + 6，寫進指標表第 `iy × 0x40 + ix` 項（0x2011D-0x2012B）。`fd2_convert_battle_tiles_to_24px` 產生的 24 像素圖塊庫前面是 6 byte 的 `tile_sheet_header`，之後每格 `TILE_SIZE * TILE_SIZE` byte（object2_00053a5d 的交出事項；src/spell/spellcin.c 第 96 行已是這個寫法），D:00020118:1 的 6 寫 `sizeof(tile_sheet_header)`，0x240 寫 `TILE_SIZE * TILE_SIZE`；列寬 0x40（0x2011F `SHL EAX,0x6`）寫 gfx.h 的 `SCALED_TILE_TABLE_COLS`（param_malloc 的交出事項）。後兩者沒有立即數紀錄，只改寫法。
+   - 圖塊指標表：0x20103-0x2011B 以 `tile_info.tile_id` × 0x240（0x20110-0x20115 的移位與加法）加 `[0x53A5D]` + 6，寫進指標表第 `y × 0x40 + x` 項（0x2011D-0x2012B）。`fd2_convert_battle_tiles_to_24px` 產生的 24 像素圖塊庫前面是 6 byte 的 `tile_sheet_header`，之後每格 `TILE_SIZE * TILE_SIZE` byte（object2_00053a5d 的交出事項；src/spell/spellcin.c 第 96 行已是這個寫法），D:00020118:1 的 6 寫 `sizeof(tile_sheet_header)`，0x240 寫 `TILE_SIZE * TILE_SIZE`；列寬 0x40（0x2011F `SHL EAX,0x6`）寫 gfx.h 的 `SCALED_TILE_TABLE_COLS`（param_malloc 的交出事項）。後兩者沒有立即數紀錄，只改寫法。
 
 ## 型別、長度、邊界與依據
 
-- 與有號運算元做大小比較的三處，src/ 的常數都寫成 `(int)常數`，這個 `(int)` 不影響指令（`src_conventions.md`「enum 常數在三種用法要寫成 `(int)常數`」）：0x20055 是有號 `JLE`（地圖高度 `(int)data_fd2_battle_map_height_tiles` 對 `(int)TACTICAL_OVERVIEW_SHORT_MAP_MAX_ROWS`），0x202C3 是有號 `JLE`（`int anim_phase` 對 `(int)TACTICAL_OVERVIEW_COLOR_PHASE_MAX`），0x201E8 是有號 `JGE`（差值對 `(int)TACTICAL_OVERVIEW_REPAINT_TICKS - 1`，以 `>` 比較，與 HEAD 的 `> 1` 同形）。其餘使用處是指派、加法與乘法：`zoom_level`、`scroll_origin` 是 `uint32`（MOV 立即數，0x2001B、0x2002A、0x2005E、0x20063），`anim_phase = TACTICAL_OVERVIEW_COLOR_PHASE_MAX` 是 MOV（0x20032），`anim_phase + TACTICAL_OVERVIEW_CURSOR_COLOR_BASE` 的結果已轉成 `uint32` 傳出（0x2028A），`(int)scroll_origin * frame / 7 + SCALED_BLIT_FP_PIXEL` 在除法之後才加、結果轉 `uint32`（0x20161），畫面中心的加法兩邊都已是 `uint32`（`pos_x * zoom_level`，0x2026D-0x20270），指令都不變。
+- 與有號運算元做大小比較的三處，src/ 的常數都寫成 `(int)常數`，這個 `(int)` 不影響指令（`src_conventions.md`「enum 常數在三種用法要寫成 `(int)常數`」）：0x20055 是有號 `JLE`（地圖高度 `(int)data_fd2_battle_map_height_tiles` 對 `(int)TACTICAL_OVERVIEW_SHORT_MAP_MAX_ROWS`），0x202C3 是有號 `JLE`（`int color_phase` 對 `(int)TACTICAL_OVERVIEW_COLOR_PHASE_MAX`），0x201E8 是有號 `JGE`（`int elapsed` 對 `(int)TACTICAL_OVERVIEW_REPAINT_TICKS`，以 `>=` 比較）。其餘使用處是指派、加法與乘法：`tile_pixels`、`zoom_step_range` 是 `int`（MOV 立即數，0x2001B、0x2002A、0x2005E、0x20063），`color_phase` 的初值 `TACTICAL_OVERVIEW_COLOR_PHASE_MAX` 是 MOV（0x20032），`color_phase + TACTICAL_OVERVIEW_CURSOR_COLOR_BASE` 的結果當色號傳出（0x2028A），`zoom_step_range * frame / 7 + SCALED_BLIT_FP_PIXEL` 在除法之後才加（0x20161），畫面中心加在「格座標 × 每格像素數」上（`pos_x * tile_pixels + SCREEN_WIDTH / 2`，0x2026D-0x20270），指令都不受常數型別影響。
 - `TACTICAL_OVERVIEW_ZOOM_STEP_RANGE` = (0x18 / 4 − 1) × 0x80 = 0x280，`TACTICAL_OVERVIEW_TALL_MAP_ZOOM_STEP_RANGE` = (0x18 / 3 − 1) × 0x80 = 0x380，與 0x2002A、0x20063 的立即數相同；兩者的運算式只含 enum 常數與整數，ghidra_apply 算得出值。它們用到 gfx.h 的 `TILE_SIZE`、`SCALED_BLIT_FP_PIXEL`，所以 ui_menu.h 要 include gfx.h（gfx.h 只 include common.h，沒有循環）。
 - `DIALOG_PROMPT_CONFIRMED`（`enum dialog_prompt_result` 有 −1 成員）與 `int prompt_result`（`fd2_handle_tile_event_interaction`，0x1918A、0x192E4）及 `int typewriter_result`（0x19F64、0x1A1F4、0x1A2A5）做相等比較，與字面值 1 相同。`MENU_SELECT_CANCELLED`、`MENU_SELECT_PENDING`（`enum menu_select_result` 有 −1 成員）與 `int input_result` 做相等比較（0x19EEE `CMP EBX,-0x1`／`JNZ`、0x19ED0 `TEST EAX,EAX`／`JZ`），與字面值 −1、0 相同。`FIELD_COMMAND_*` 也有 −1 成員，`return` 的值與字面值相同（0x19EF3、0x16FD8、0x1A301）。
 - `DROP_GOLD`、`DROP_ITEM` 與零延伸讀進的 `int pickup_kind` 做相等比較（0x191D0、0x191D5、0x19429），`TILE_ATTR_PICKUP_*` 是 `uint32 attr_flags` 的 `&` 遮罩（0x190E6、0x19125），`GAME_TEXT_ITEM_NAME_BASE` 是加法（0x191DD、0x19376），`RACE_DRAGON` 與零延伸的 `race_id` 做相等比較（0x20246-0x2024A），都與字面值同值、不涉及號性。
@@ -64,7 +64,7 @@ followups.tsv 沒有內容。carry 與已 commit、同批紀錄中交給本單�
 
 ## 重大翻案
 
-- `src/ui_menu/menufld.c` `fd2_open_tactical_overview_zoom` 把 0x280／0x380 叫作 `scroll_origin`（「捲動原點」），標頭也這樣描述；實際上它是縮放動畫的步長增量：乘畫格序號、除以 7、加 0x80 後當縮放步長，最後一格讓 24 像素的圖塊縮成每格 4（或 3）像素，與捲動無關（0x2002A、0x20063、0x2014E-0x20161）。
+- `fd2_open_tactical_overview_zoom` 的 0x280／0x380 不是捲動原點，是縮放動畫的步長增量（src/ 的區域變數 `zoom_step_range`）：乘畫格序號、除以 7、加 0x80 後當縮放步長，最後一格讓 24 像素的圖塊縮成每格 4（或 3）像素，與捲動無關（0x2002A、0x20063、0x2014E-0x20161）。
 
 ## 交出的事項
 
@@ -209,7 +209,7 @@ enum tactical_overview_timing {
 | expr:INT_MULT | 0xa0 | 2 | SCREEN_WIDTH / 2 | 0002026d-00020275, 000202a1-000202a9 | 畫面中心的 x |
 | expr:INT_ADD | 0x7 | 1 | TACTICAL_OVERVIEW_COLOR_PHASE_MAX | 000202bc-000202d2 | 顏色相位的上界（有號比較，寫 (int) 轉型） |
 | expr:INT_ADD\|local:fd2_open_tactical_overview_zoom:anim_phase\|local:fd2_open_tactical_overview_zoom:anim_phase | 0x18 | 1 | TACTICAL_OVERVIEW_CURSOR_COLOR_BASE | 00020286-0002028d | 游標方塊的調色盤基底色 |
-| expr:INT_SUB | 0x2 | 1 | TACTICAL_OVERVIEW_REPAINT_TICKS | 000201d9-000201ec | 重畫間隔的 BIOS tick 數（有號比較，寫成 > (int)TACTICAL_OVERVIEW_REPAINT_TICKS - 1） |
+| expr:INT_SUB | 0x2 | 1 | TACTICAL_OVERVIEW_REPAINT_TICKS | 000201d9-000201ec | 重畫間隔的 BIOS tick 數（有號比較，寫成 >= (int)TACTICAL_OVERVIEW_REPAINT_TICKS） |
 | local:fd2_handle_tile_event_interaction:tile_attr_byte_at_4 | 0x60 | 1 | TILE_ATTR_PICKUP_MASK | 000190e6, 000190eb | 寶物種類欄的遮罩 |
 | local:fd2_open_tactical_overview_zoom:anim_phase | 0x7 | 1 | TACTICAL_OVERVIEW_COLOR_PHASE_MAX | 00020032, 000202c3 | 顏色相位的初值等於上界 |
 | local:fd2_open_tactical_overview_zoom:iVar6 | 0x280 | 1 | TACTICAL_OVERVIEW_ZOOM_STEP_RANGE | 0002002a, 0002014e-00020161 | 縮放步長增量，最後一格縮成每格 4 像素 |
@@ -307,7 +307,7 @@ enum tactical_overview_timing {
 | I:00020063:1 | TACTICAL_OVERVIEW_TALL_MAP_ZOOM_STEP_RANGE | 高地圖的縮放步長增量，最後一格縮成每格 3 像素 |
 | D:00020118:1 | sizeof(tile_sheet_header) | 跳過 24 像素圖塊庫的檔頭 |
 | I:00020161:1 | SCALED_BLIT_FP_PIXEL | 縮放步長的 1:1 基底 |
-| I:000201e5:1 | TACTICAL_OVERVIEW_REPAINT_TICKS | 重畫間隔的 BIOS tick 數（有號比較，寫成 > (int)TACTICAL_OVERVIEW_REPAINT_TICKS - 1） |
+| I:000201e5:1 | TACTICAL_OVERVIEW_REPAINT_TICKS | 重畫間隔的 BIOS tick 數（有號比較，寫成 >= (int)TACTICAL_OVERVIEW_REPAINT_TICKS） |
 | I:0002024a:1 | RACE_DRAGON | race_id 為龍的單位不畫 |
 | I:00020264:1 | SCREEN_HEIGHT / 2 | 畫面中心的 y |
 | I:00020270:1 | SCREEN_WIDTH / 2 | 畫面中心的 x |
