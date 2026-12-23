@@ -2434,7 +2434,7 @@
     var EAX:4 | /undefined4 | is_flying
     var EDI:4 | /undefined4 | backdrop
     var Stack[-0xe]:1 | /byte | tile_attr_byte
-0002b659 | 0x348 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_figani_animation_loop(uint caster_idx, uint spell_id, anim_sheet * caster_figani, anim_sheet * target_figani, uint workspace, uint dst_buf, uint bg_layer_a, uint bg_layer_b)
+0002b659 | 0x348 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_figani_animation_loop(uint caster_idx, uint spell_id, anim_sheet * caster_figani, anim_sheet * target_figani, uint workspace, uint dst_buf, uint bg_layer_a, uint platform)
     var EAX:4 | /uint | remap_table_value
     var EBX:4 | /uint | subframe_iter
     var HASH:3f83de07f1:4 | /fd2/common/runtime_char * | char_array
