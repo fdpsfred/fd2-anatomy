@@ -49,60 +49,9 @@ const uint8 data_fd2_animation_spell_palette_flash_b_table[SPELL_COUNT] = {
  * arrays src_x_offsets, src_y_offsets and src_steps of
  * fd2_cast_earthquake_spell_with_screen_shake. */
 
-/* ----------------------------------------------------------------
- * data_fd2_animation_summon_variant_c_radial_5slot_offsets @ 0x524F8
- *   (20 bytes, int32[5])
- *
- * Summon-spell variant-C 5-slot radial animation x-offset table, indexed by the sprite index 0..4 of the frame being drawn.
- * Sole reader fd2_tick_summon_anim_variant_c_5slot_radial (@ 0x26E39) copies
- * the whole table into a local stack buffer at 0x26E5D-0x26E62:
- *   MOV ECX,0x5 ; MOV ESI,0x524F8 ; REP MOVSD  -> 5 dwords (20 bytes)
- * The REP MOVSD with ECX=5 proves element type int32 and count 5 (4-byte
- * stride). The values are signed offsets: for the enemy team (bTeam==0) the
- * first three are negated in place
- *   (0x26EA1 MOV EDX,[ESP+EBX*4] ; 0x26EA4 NEG EDX ; 0x26EA6 store back),
- * then later consumed as a signed x-coordinate addend in the blit call
- * (0x27187 ADD EDX,[ESP+ESI*4+8]). The NEG and signed use confirm int32.
- * Indexed by a per-slot frame value (scratch sprite-id) in state 4/5.
- *
- * Bytes 0A 00 00 00 08 00 00 00 03 00 00 00 00 00 00 00 00 00 00 00 (LE)
- *   = {10, 8, 3, 0, 0}. The sibling byte-width copy of the same values lives
- * at 0x5250C (data_fd2_animation_summon_variant_c_radial_5slot_byte_offsets,
- * uint8[5]) and is the start of the next labeled symbol, so this table is
- * exactly 20 bytes.
- * Read-only (single READ xref + the base-address DATA xref, no writers);
- * compiler rodata table.
- */
-const int32 data_fd2_animation_summon_variant_c_radial_5slot_offsets[5] = {
-    10, 8, 3, 0, 0
-};
-
-/* ----------------------------------------------------------------
- * data_fd2_animation_summon_variant_c_radial_5slot_byte_offsets @ 0x5250C
- *   (5 bytes, uint8[5])
- *
- * Summon-spell variant-C 5-slot radial animation row-offset table (rows, multiplied by the pitch), indexed by the same sprite index;
- * the byte-width companion to the int32 x-offset table at 0x524F8 above.
- * Sole reader fd2_tick_summon_anim_variant_c_5slot_radial (@ 0x26E39) copies
- * all 5 bytes into a local stack buffer at 0x26E68-0x26E6E:
- *   MOV ESI,0x5250C ; MOVSD ; MOVSB  -> 4+1 = 5 bytes
- * The trailing MOVSB (not a second MOVSD) proves the table is exactly 5 bytes
- * and byte-granular. Each element is later read unsigned, 1-byte stride, at
- * 0x2716D in the state-4/5 blit path:
- *   MOVZX ESI,byte ptr [0x54095]            ; acc = angle_accumulator (index)
- *   MOVZX EDX,byte ptr [ESP + ESI*1 + 0x2c] ; byte_offs[acc], *1 stride, zero-ext
- * and added as a y-offset into the blit coordinate. MOVZX + *1 stride proves
- * element type uint8. (For the enemy team the first three entries are zeroed in
- * place at 0x26EA9 MOV byte ptr [ESP+EBX*1+0x24],0x0.)
- *
- * Bytes 0A 08 03 00 00 = {10, 8, 3, 0, 0} (same logical values as the int32
- * sibling, stored byte-wide here).
- * Read-only (single READ xref + the base-address DATA xref, both the MOVSD/MOVSB
- * copy source; no writers); compiler rodata table.
- */
-const uint8 data_fd2_animation_summon_variant_c_radial_5slot_byte_offsets[5] = {
-    10, 8, 3, 0, 0
-};
+/* 0x524F8-0x52510 (20 + 5 bytes) are the initial values of
+ * fd2_tick_summon_anim_variant_c_5slot_radial's local arrays x_offsets and
+ * row_offsets. */
 
 /* 0x52511-0x52538 (40 bytes) is the initial value of
  * fd2_tick_summon_anim_variant_d_3slot's local array x_offsets. */

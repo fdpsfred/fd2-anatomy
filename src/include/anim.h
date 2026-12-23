@@ -498,8 +498,6 @@ extern int32  data_fd2_battle_summon_anim_variant_c_5slot_frame_counter_array[SU
 extern uint8  data_fd2_battle_summon_anim_variant_c_5slot_blit_counter_array[SUMMON_VARIANT_C_SLOT_COUNT]; /* 0x54090 */
 extern uint8  data_fd2_battle_summon_anim_variant_c_angle_accumulator;           /* 0x54095 */
 extern uint8  data_fd2_battle_summon_anim_variant_c_swap_done_latch;             /* 0x54096 */
-extern const int32 data_fd2_animation_summon_variant_c_radial_5slot_offsets[5];  /* 0x524F8 */
-extern const uint8 data_fd2_animation_summon_variant_c_radial_5slot_byte_offsets[5]; /* 0x5250C */
 
 /* Cast-cinematic handlers of spells 0x00-0x09, indexed by spell id. Only these
  * ids reach the table: fd2_play_spell_cast_sequence sends 0x18 and 0x1C-0x1F to

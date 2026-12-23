@@ -1292,9 +1292,10 @@ int fd2_tick_summon_spell_setup_pre_animation_8slot(
  * radial summon animation @ 0x54054
  *
  * Five 32-bit signed entries (int[5]), one per ring slot. Each frame
- * the radial-blit phase writes x_coord[i] = round(sweep +
- * angle_accumulator * cos(angle_rad)) before any read this run, so it
- * is plain zero-bss runtime scratch. All access is dword-wide and
+ * the OPEN and CLOSE layers write x_coord[i] = center_x + radius *
+ * cos(angle), truncated toward zero, before any read this run, so it is
+ * plain zero-bss runtime scratch. CAST_PHASE_HIT_BEGIN exchanges entries
+ * 2 and 4 (0x26F13-0x26F23). All access is dword-wide and
  * 4-byte strided (MOV dword ptr [EBX*4 + 0x54054],EAX at 0x26FFE;
  * reads at 0x2709B/0x270DC/0x27180/0x2724C), used only by
  * fd2_tick_summon_anim_variant_c_5slot_radial.
@@ -1306,11 +1307,12 @@ int32 data_fd2_battle_summon_anim_variant_c_5slot_x_coord_array[SUMMON_VARIANT_C
  * radial summon animation @ 0x54068
  *
  * Five 32-bit signed entries (int[5]), one per ring slot. Each frame
- * the radial-blit phase writes y_coord[i] = round(angle_accumulator *
- * sin(angle_rad) * 1.2 + 30.0) before any read this run, so it is
- * plain zero-bss runtime scratch. Values may be negative (sin half
- * the ring) and are used signed: multiplied by row_stride and added
- * to origin_y. All access is dword-wide and 4-byte strided (MOV dword
+ * the OPEN and CLOSE layers write y_coord[i] = radius * sin(angle) *
+ * 1.2 + 30.0, truncated toward zero, before any read this run, so it is
+ * plain zero-bss runtime scratch. CAST_PHASE_HIT_BEGIN copies entry 4 to
+ * entry 2 and stores the radius in entry 4 (0x26F29-0x26F3A). Values are
+ * rows below the drawing origin: multiplied by dst_pitch and added to
+ * dst_origin. All access is dword-wide and 4-byte strided (MOV dword
  * ptr [EBX*4 + 0x54068],EAX at 0x2704C; reads at
  * 0x2708D/0x270CE/0x27172/0x2723B), used only by
  * fd2_tick_summon_anim_variant_c_5slot_radial.
@@ -1321,14 +1323,14 @@ int32 data_fd2_battle_summon_anim_variant_c_5slot_y_coord_array[SUMMON_VARIANT_C
  * Per-slot frame counter array for the variant-C 5-slot radial
  * summon animation @ 0x5407C
  *
- * Five 32-bit signed entries (int[5]), one per ring slot. The state-3
- * transition seeds each slot with a staggered negative value
+ * Five 32-bit signed entries (int[5]), one per ring slot. CAST_PHASE_HIT_BEGIN
+ * seeds each slot with a staggered negative value
  * (frame_counter[i] = -i, i.e. 0,-1,-2,-3,-4) before any read this
  * run, so it is plain zero-bss runtime scratch. Treated signed: the
  * advance phase tests frame_counter[i] < 0 with a signed compare (CMP
  * dword ptr [EAX + 0x5407C],0x0 / JL at 0x271A4) and wraps at 5 back
- * to 0. One low byte of an entry is also reused as a small sprite-id
- * (MOVZX from byte ptr [EAX + 0x5407C] at 0x271B1). All updates are
+ * to 0. The low byte of an entry that is not negative is the sprite index
+ * of the slot (MOV AL,byte ptr [EAX + 0x5407C] at 0x271B1). All updates are
  * dword-wide and 4-byte strided (MOV dword ptr [EBX*4 + 0x5407C],ESI
  * at 0x26EFF; INC at 0x271FB; wraps/tests at 0x27201/0x2720A/0x27214/
  * 0x2727F), used only by fd2_tick_summon_anim_variant_c_5slot_radial.
@@ -1336,56 +1338,97 @@ int32 data_fd2_battle_summon_anim_variant_c_5slot_y_coord_array[SUMMON_VARIANT_C
 int32 data_fd2_battle_summon_anim_variant_c_5slot_frame_counter_array[SUMMON_VARIANT_C_SLOT_COUNT];
 
 /* ----------------------------------------------------------------
- * fd2_tick_summon_anim_variant_c_5slot_radial @ 0x26E39  (0 callers)
+ * fd2_tick_summon_anim_variant_c_5slot_radial @ 0x26E39
  *
- * Variant-C 5-slot summon animation that places sprites at radial
- * positions computed via sin/cos. Dispatch table entry #6 at 0x523B9;
- * no direct CALL xrefs (invoked indirectly via that table).
+ * Phase handler 6 of data_fd2_battle_spell_cast_cinematic_phase_handler_table
+ * (no direct caller; fd2_play_spell_cast_sequence and
+ * fd2_animate_spell_hit_cinematic call it through the table). Five sprites,
+ * one per slot (SUMMON_VARIANT_C_SLOT_COUNT), spread out from a common
+ * centre onto a ring, each run a looping animation of
+ * SUMMON_VARIANT_C_FRAME_COUNT frames during the hit segment, and close in
+ * again.
  *
- * Per-slot angle = i * 0x48 (degrees) * pi/180 (single-precision float
- * 0x3C8EFA2D), promoted to double for cos/sin.
- *   x_coord[i] = round(sweep + angle_accumulator * cos(angle_rad))
- *   y_coord[i] = round(angle_accumulator * sin(angle_rad) * 1.2 + 30.0)
- * sweep = 0x1E (player/ally) or 0x5A (enemy, with first-3 offsets negated).
+ * caster_idx    runtime_char index of the caster.
+ * sprite_sheet  sprite sheet of the spell effect: the first
+ *               SUMMON_VARIANT_C_FRAME_COUNT sprites are the frames of a
+ *               slot (the last, 4, is also its resting sprite), sprites
+ *               SUMMON_VARIANT_C_EXTRA_FIRST_SPRITE up to
+ *               SUMMON_VARIANT_C_EXTRA_END_SPRITE - 1 an extra effect.
+ * dst_origin    linear address of the drawing origin in the destination
+ *               buffer; a sprite at (x, y) is drawn at
+ *               dst_origin + y * dst_pitch + x.
+ * dst_pitch     row pitch of the destination buffer.
+ * phase         enum spell_cast_phase value; only its low byte is read
+ *               (0x26EB4 MOVZX byte).
  *
- * The local copies (offs[], byte_offs[]) come from the rodata tables at
- * 0x524F8 / 0x5250C and are used only as the state-4/5 per-frame sprite
- * displacement, indexed by the current frame value.
+ * Ring position of slot i, 72 degrees apart, with the radius in
+ * data_fd2_battle_summon_anim_variant_c_angle_accumulator (both truncated
+ * toward zero):
+ *   x = center_x + radius * cos(i * 72 degrees)
+ *   y = radius * sin(i * 72 degrees) * SUMMON_RADIAL_Y_AMPLITUDE_SCALE
+ *       + SUMMON_RADIAL_Y_OFFSET
+ * center_x is 0x1E, or 0x5A when the caster is on TEAM_ENEMY.
+ *
+ * Layers: in a BACK phase slots 0 and 1 are drawn, in a FRONT phase slots
+ * 2..4. For a TEAM_ENEMY caster the BACK phases draw nothing and the FRONT
+ * phases draw all the slots.
+ *
+ *   CAST_PHASE_OPEN_BEGIN : plays sound 2, radius 0, clears the swap latch;
+ *     returns 7 (frames of the opening segment).
+ *   CAST_PHASE_HIT_BEGIN  : on the first call of a cast only (swap latch),
+ *     sets frame counter i to -i (staggered starts), stops the extra
+ *     effects and exchanges the x of slots 2 and 4. The y is not exchanged:
+ *     slot 2 takes the y of slot 4, but slot 4 gets the radius instead of
+ *     the old y of slot 2 (0x26F33-0x26F3A), as in the original. Returns
+ *     0xC (frames of the hit segment).
+ *   CAST_PHASE_CLOSE_BEGIN: plays sound 3, radius 0x2A; returns 7 (frames
+ *     of the closing segment).
+ *   the OPEN and CLOSE layers: recompute every ring position and draw
+ *     sprite 4 there; afterwards OPEN_FRONT adds 6 to the radius and
+ *     CLOSE_FRONT subtracts 6. Return 0.
+ *   the HIT layers: draw sprite (frame counter), or sprite 4 while the
+ *     counter is negative, displaced by x_offsets and row_offsets
+ *     (for a TEAM_ENEMY caster the first three x offsets are negated and
+ *     the first three row offsets are 0). The radius variable holds the
+ *     sprite index meanwhile. Sprite 1 starts the extra effect of the slot.
+ *     HIT_FRONT then draws the running extra effects, plays sound 1 for a
+ *     slot whose counter is 0 (slots 0 and 2 through
+ *     fd2_play_sfx_with_handle, the others through
+ *     fd2_play_sfx_sample_from_bank) and advances every counter, wrapping
+ *     at SUMMON_VARIANT_C_FRAME_COUNT. Return 1 when some counter reached 2 in this call (the damage
+ *     frame, HIT_FRONT only), otherwise 0.
+ *   any other value       : returns 0 without touching any state.
  * ---------------------------------------------------------------- */
 int fd2_tick_summon_anim_variant_c_5slot_radial(
-    uint32 caster_unit_id, uint32 sprite_handle,
-    uint32 origin_y, uint32 row_stride, uint32 /* enum spell_cast_phase */ state_code)
+    uint32 caster_idx, uint32 sprite_sheet,
+    uint32 dst_origin, uint32 dst_pitch, uint32 /* enum spell_cast_phase */ phase)
 {
-    union { uint32 u; float f; } pi180;
-    int32 offs[5];
-    uint8 byte_offs[5];
-    int i;
-    int done_flag;
-    uint8 sweep;
+    /* 3.14159, not a closer value of pi: the original's single-precision
+     * constant is 0x3C8EFA2D (0x26E4E) */
+    float radians_per_degree = (float)(3.14159 / 180);
+    /* displacement of the sprite in the HIT layers, by sprite index: bytes to
+     * the right and rows down (initial values at 0x524F8 and 0x5250C, copied
+     * to the frame at 0x26E56-0x26E6E) */
+    int32 x_offsets[SUMMON_VARIANT_C_FRAME_COUNT] = { 10, 8, 3, 0, 0 };
+    uint8 row_offsets[SUMMON_VARIANT_C_FRAME_COUNT] = { 10, 8, 3, 0, 0 };
+    uint8 done = 0;
+    uint8 center_x = 0x1E;
     uint8 team;
-    double angle_rad;
-    uint32 acc;
+    int i;
 
-    pi180.u = 0x3c8efa2d;       /* (float) pi/180, exact binary constant */
-    done_flag = 0;
-    memcpy(offs, data_fd2_animation_summon_variant_c_radial_5slot_offsets,
-           sizeof(data_fd2_animation_summon_variant_c_radial_5slot_offsets));
-    memcpy(byte_offs,
-           data_fd2_animation_summon_variant_c_radial_5slot_byte_offsets,
-           sizeof(data_fd2_animation_summon_variant_c_radial_5slot_byte_offsets));
-    sweep = 0x1e;
-
-    team = ((uint8 *)data_fd2_battle_runtime_char_array_ptr
-            + caster_unit_id * RUNTIME_CHAR_SIZE)[6];
-    if (team == 0) {
-        sweep = 0x5a;
+    team = data_fd2_battle_runtime_char_array_ptr[caster_idx].team;
+    /* TEAM_ENEMY is 0: here and below the team byte is tested for truth, which
+     * gives the original's instructions (0x26E94 TEST AL,AL; 0x27053 and
+     * 0x2713A CMP byte,0) */
+    if (!team) {
+        center_x = 0x5A;
         for (i = 0; i < 3; i++) {
-            offs[i] = -offs[i];
-            byte_offs[i] = 0;
+            x_offsets[i] = -x_offsets[i];
+            row_offsets[i] = 0;
         }
     }
 
-    if ((uint8)state_code == CAST_PHASE_OPEN_BEGIN) {
+    if ((uint8)phase == CAST_PHASE_OPEN_BEGIN) {
         fd2_play_sfx_with_handle(
             (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 2, 1);
         data_fd2_battle_summon_anim_variant_c_angle_accumulator = 0;
@@ -1393,151 +1436,149 @@ int fd2_tick_summon_anim_variant_c_5slot_radial(
         return 7;
     }
 
-    if ((uint8)state_code == CAST_PHASE_HIT_BEGIN) {
+    if ((uint8)phase == CAST_PHASE_HIT_BEGIN) {
         if (data_fd2_battle_summon_anim_variant_c_swap_done_latch == 0) {
-            int x2;
-            x2 = data_fd2_battle_summon_anim_variant_c_5slot_x_coord_array[2];
             for (i = 0; i < (int)SUMMON_VARIANT_C_SLOT_COUNT; i++) {
-                data_fd2_battle_summon_anim_variant_c_5slot_frame_counter_array[i]
-                    = -i;
-                data_fd2_battle_summon_anim_variant_c_5slot_blit_counter_array[i]
-                    = 0;
+                data_fd2_battle_summon_anim_variant_c_5slot_frame_counter_array[i] = -i;
+                data_fd2_battle_summon_anim_variant_c_5slot_blit_counter_array[i] = 0;
             }
+            /* i, free after the loop, holds the old x of slot 2 (0x26F13 EBX) */
+            i = data_fd2_battle_summon_anim_variant_c_5slot_x_coord_array[2];
             data_fd2_battle_summon_anim_variant_c_5slot_x_coord_array[2] =
                 data_fd2_battle_summon_anim_variant_c_5slot_x_coord_array[4];
-            data_fd2_battle_summon_anim_variant_c_5slot_x_coord_array[4] = x2;
+            data_fd2_battle_summon_anim_variant_c_5slot_x_coord_array[4] = i;
+            /* slot 4 gets the radius, not the old y of slot 2 (0x26F33) */
             data_fd2_battle_summon_anim_variant_c_5slot_y_coord_array[2] =
                 data_fd2_battle_summon_anim_variant_c_5slot_y_coord_array[4];
             data_fd2_battle_summon_anim_variant_c_5slot_y_coord_array[4] =
-                (int32)data_fd2_battle_summon_anim_variant_c_angle_accumulator;
+                data_fd2_battle_summon_anim_variant_c_angle_accumulator;
             data_fd2_battle_summon_anim_variant_c_swap_done_latch = 1;
         }
-        return 0xc;
+        return 0xC;
     }
 
-    if ((uint8)state_code == CAST_PHASE_CLOSE_BEGIN) {
+    if ((uint8)phase == CAST_PHASE_CLOSE_BEGIN) {
         fd2_play_sfx_with_handle(
             (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 3, 1);
-        data_fd2_battle_summon_anim_variant_c_angle_accumulator = 0x2a;
+        data_fd2_battle_summon_anim_variant_c_angle_accumulator = 0x2A;
         return 7;
     }
 
-    if ((uint8)state_code == CAST_PHASE_OPEN_BACK || (uint8)state_code == CAST_PHASE_OPEN_FRONT ||
-        (uint8)state_code == CAST_PHASE_CLOSE_BACK || (uint8)state_code == CAST_PHASE_CLOSE_FRONT) {
+    if ((uint8)phase == CAST_PHASE_OPEN_BACK || (uint8)phase == CAST_PHASE_OPEN_FRONT
+        || (uint8)phase == CAST_PHASE_CLOSE_BACK || (uint8)phase == CAST_PHASE_CLOSE_FRONT) {
         for (i = 0; i < (int)SUMMON_VARIANT_C_SLOT_COUNT; i++) {
-            int coord;
-
-            angle_rad = (double)((float)(i * 0x48) * pi180.f);
+            double angle = (float)(i * 72) * radians_per_degree;
             data_fd2_battle_summon_anim_variant_c_5slot_x_coord_array[i] =
-                (int)((double)(int)sweep
-                      + (double)data_fd2_battle_summon_anim_variant_c_angle_accumulator
-                        * cos(angle_rad));
+                /* (float), not (double): the latter gives an aligned stack frame,
+                 * which the original does not have */
+                (int)(cos(angle) * (float)data_fd2_battle_summon_anim_variant_c_angle_accumulator
+                      + (float)center_x);
             data_fd2_battle_summon_anim_variant_c_5slot_y_coord_array[i] =
-                (int)((double)data_fd2_battle_summon_anim_variant_c_angle_accumulator
-                      * sin(angle_rad)
-                      * SUMMON_RADIAL_Y_AMPLITUDE_SCALE
+                (int)(sin(angle) * (float)data_fd2_battle_summon_anim_variant_c_angle_accumulator
+                          * SUMMON_RADIAL_Y_AMPLITUDE_SCALE
                       + SUMMON_RADIAL_Y_OFFSET);
 
-            if (team == TEAM_ENEMY) {
-                if ((uint8)state_code == CAST_PHASE_OPEN_FRONT || (uint8)state_code == CAST_PHASE_CLOSE_FRONT) {
-                    coord = data_fd2_battle_summon_anim_variant_c_5slot_y_coord_array[i]
-                            * (int)row_stride + (int)origin_y
-                            + data_fd2_battle_summon_anim_variant_c_5slot_x_coord_array[i];
+            if (team) {     /* not TEAM_ENEMY */
+                if ((((uint8)phase == CAST_PHASE_OPEN_BACK
+                      || (uint8)phase == CAST_PHASE_CLOSE_BACK) && i < 2)
+                    || (((uint8)phase == CAST_PHASE_OPEN_FRONT
+                         || (uint8)phase == CAST_PHASE_CLOSE_FRONT) && i > 1)) {
                     fd2_blit_indexed_sprite(
-                        sprite_handle, 4, coord, (int)row_stride, RLE_PALETTE_OP_PASSTHROUGH);
+                        sprite_sheet, 4,
+                        dst_origin + data_fd2_battle_summon_anim_variant_c_5slot_y_coord_array[i] * dst_pitch
+                            + data_fd2_battle_summon_anim_variant_c_5slot_x_coord_array[i],
+                        dst_pitch, RLE_PALETTE_OP_PASSTHROUGH);
                 }
-            } else if (((((uint8)state_code == CAST_PHASE_OPEN_BACK) || ((uint8)state_code == CAST_PHASE_CLOSE_BACK)) && i < 2) ||
-                       ((((uint8)state_code == CAST_PHASE_OPEN_FRONT) || ((uint8)state_code == CAST_PHASE_CLOSE_FRONT)) && i > 1)) {
-                coord = data_fd2_battle_summon_anim_variant_c_5slot_x_coord_array[i]
-                        + data_fd2_battle_summon_anim_variant_c_5slot_y_coord_array[i]
-                          * (int)row_stride + (int)origin_y;
+            } else if ((uint8)phase == CAST_PHASE_OPEN_FRONT
+                       || (uint8)phase == CAST_PHASE_CLOSE_FRONT) {
                 fd2_blit_indexed_sprite(
-                    sprite_handle, 4, coord, (int)row_stride, RLE_PALETTE_OP_PASSTHROUGH);
+                    sprite_sheet, 4,
+                    /* x on the left: the original's additions (0x270CE-0x270DC) */
+                    data_fd2_battle_summon_anim_variant_c_5slot_x_coord_array[i]
+                        + (dst_origin + data_fd2_battle_summon_anim_variant_c_5slot_y_coord_array[i] * dst_pitch),
+                    dst_pitch, RLE_PALETTE_OP_PASSTHROUGH);
             }
         }
 
-        if ((uint8)state_code == CAST_PHASE_OPEN_FRONT)
+        if ((uint8)phase == CAST_PHASE_OPEN_FRONT)
             data_fd2_battle_summon_anim_variant_c_angle_accumulator += 6;
-        else if ((uint8)state_code == CAST_PHASE_CLOSE_FRONT)
+        else if ((uint8)phase == CAST_PHASE_CLOSE_FRONT)
             data_fd2_battle_summon_anim_variant_c_angle_accumulator -= 6;
-
-        return 0;
-    }
-
-    if ((uint8)state_code == CAST_PHASE_HIT_BACK || (uint8)state_code == CAST_PHASE_HIT_FRONT) {
+    } else if ((uint8)phase == CAST_PHASE_HIT_BACK || (uint8)phase == CAST_PHASE_HIT_FRONT) {
         for (i = 0; i < (int)SUMMON_VARIANT_C_SLOT_COUNT; i++) {
-            if (data_fd2_battle_summon_anim_variant_c_5slot_frame_counter_array[i]
-                < 0) {
-                data_fd2_battle_summon_anim_variant_c_angle_accumulator = 4;
-            } else {
+            /* the radius is no longer needed; it holds the sprite index */
+            if (data_fd2_battle_summon_anim_variant_c_5slot_frame_counter_array[i] >= 0)
                 data_fd2_battle_summon_anim_variant_c_angle_accumulator =
                     (uint8)data_fd2_battle_summon_anim_variant_c_5slot_frame_counter_array[i];
-            }
+            else
+                data_fd2_battle_summon_anim_variant_c_angle_accumulator = 4;
             if (data_fd2_battle_summon_anim_variant_c_angle_accumulator == 1)
-                data_fd2_battle_summon_anim_variant_c_5slot_blit_counter_array[i]
-                    = SUMMON_VARIANT_C_EXTRA_FIRST_SPRITE;
+                data_fd2_battle_summon_anim_variant_c_5slot_blit_counter_array[i] =
+                    SUMMON_VARIANT_C_EXTRA_FIRST_SPRITE;
 
-            if (team == TEAM_ENEMY) {
-                if ((uint8)state_code != CAST_PHASE_HIT_FRONT)
-                    continue;
-            } else if (!((((uint8)state_code == CAST_PHASE_HIT_BACK) && i < 2) ||
-                         (((uint8)state_code == CAST_PHASE_HIT_FRONT) && i > 1))) {
-                continue;
+            /* The two identical calls are merged by the compiler, as in the
+             * original (0x271CB JMP 0x27163). The (int) of the sprite index and
+             * the x offset written on the left give the original's instructions
+             * (one MOVZX for index and argument, 0x27166; additions
+             * 0x2716D-0x27187); the extra effect's index likewise (0x2722D). */
+            if (team) {     /* not TEAM_ENEMY */
+                if (((uint8)phase == CAST_PHASE_HIT_BACK && i < 2)
+                    || ((uint8)phase == CAST_PHASE_HIT_FRONT && i > 1)) {
+                    fd2_blit_indexed_sprite(
+                        sprite_sheet, (int)data_fd2_battle_summon_anim_variant_c_angle_accumulator,
+                        x_offsets[data_fd2_battle_summon_anim_variant_c_angle_accumulator]
+                            + (dst_origin
+                               + (row_offsets[data_fd2_battle_summon_anim_variant_c_angle_accumulator]
+                                  + data_fd2_battle_summon_anim_variant_c_5slot_y_coord_array[i]) * dst_pitch
+                               + data_fd2_battle_summon_anim_variant_c_5slot_x_coord_array[i]),
+                        dst_pitch, RLE_PALETTE_OP_PASSTHROUGH);
+                }
+            } else if ((uint8)phase == CAST_PHASE_HIT_FRONT) {
+                fd2_blit_indexed_sprite(
+                    sprite_sheet, (int)data_fd2_battle_summon_anim_variant_c_angle_accumulator,
+                    x_offsets[data_fd2_battle_summon_anim_variant_c_angle_accumulator]
+                        + (dst_origin
+                           + (row_offsets[data_fd2_battle_summon_anim_variant_c_angle_accumulator]
+                              + data_fd2_battle_summon_anim_variant_c_5slot_y_coord_array[i]) * dst_pitch
+                           + data_fd2_battle_summon_anim_variant_c_5slot_x_coord_array[i]),
+                    dst_pitch, RLE_PALETTE_OP_PASSTHROUGH);
             }
-
-            acc = (uint32)data_fd2_battle_summon_anim_variant_c_angle_accumulator;
-            fd2_blit_indexed_sprite(
-                sprite_handle, acc,
-                ((int)(uint32)byte_offs[acc]
-                 + data_fd2_battle_summon_anim_variant_c_5slot_y_coord_array[i])
-                    * (int)row_stride + (int)origin_y
-                + data_fd2_battle_summon_anim_variant_c_5slot_x_coord_array[i]
-                + offs[acc],
-                (int)row_stride, RLE_PALETTE_OP_PASSTHROUGH);
         }
 
-        if ((uint8)state_code == CAST_PHASE_HIT_FRONT) {
+        if ((uint8)phase == CAST_PHASE_HIT_FRONT) {
             for (i = 0; i < (int)SUMMON_VARIANT_C_SLOT_COUNT; i++) {
-                if (data_fd2_battle_summon_anim_variant_c_5slot_blit_counter_array[i]
-                    != 0) {
+                if (data_fd2_battle_summon_anim_variant_c_5slot_blit_counter_array[i] != 0) {
                     fd2_blit_indexed_sprite(
-                        sprite_handle,
-                        (uint32)data_fd2_battle_summon_anim_variant_c_5slot_blit_counter_array[i],
-                        (data_fd2_battle_summon_anim_variant_c_5slot_x_coord_array[i]
-                         + (data_fd2_battle_summon_anim_variant_c_5slot_y_coord_array[i]
-                            - 0x14) * (int)row_stride + (int)origin_y) - 0x3c,
-                        (int)row_stride, RLE_PALETTE_OP_PASSTHROUGH);
+                        sprite_sheet, (int)data_fd2_battle_summon_anim_variant_c_5slot_blit_counter_array[i],
+                        data_fd2_battle_summon_anim_variant_c_5slot_x_coord_array[i]
+                            + (dst_origin
+                               + (data_fd2_battle_summon_anim_variant_c_5slot_y_coord_array[i] - 0x14) * dst_pitch)
+                            - 0x3C,
+                        dst_pitch, RLE_PALETTE_OP_PASSTHROUGH);
                     data_fd2_battle_summon_anim_variant_c_5slot_blit_counter_array[i]++;
                     if (data_fd2_battle_summon_anim_variant_c_5slot_blit_counter_array[i]
                         == (int)SUMMON_VARIANT_C_EXTRA_END_SPRITE)
-                        data_fd2_battle_summon_anim_variant_c_5slot_blit_counter_array[i]
-                            = 0;
+                        data_fd2_battle_summon_anim_variant_c_5slot_blit_counter_array[i] = 0;
                 }
 
-                if (data_fd2_battle_summon_anim_variant_c_5slot_frame_counter_array[i]
-                    == 0) {
+                if (data_fd2_battle_summon_anim_variant_c_5slot_frame_counter_array[i] == 0) {
                     if (i == 0 || i == 2)
                         fd2_play_sfx_with_handle(
-                            (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
-                            1, 1);
-                    else if (i != 5)
+                            (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 1, 1);
+                    else if (i != 5)    /* always true; tested by the original (0x271DF) */
                         fd2_play_sfx_sample_from_bank(
-                            (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
-                            1, 1);
+                            (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 1, 1);
                 }
 
                 data_fd2_battle_summon_anim_variant_c_5slot_frame_counter_array[i]++;
                 if (data_fd2_battle_summon_anim_variant_c_5slot_frame_counter_array[i]
-                    == sizeof(data_fd2_animation_summon_variant_c_radial_5slot_byte_offsets))
-                    data_fd2_battle_summon_anim_variant_c_5slot_frame_counter_array[i]
-                        = 0;
-                if (data_fd2_battle_summon_anim_variant_c_5slot_frame_counter_array[i]
-                    == 2)
-                    done_flag = 1;
+                    == (int)SUMMON_VARIANT_C_FRAME_COUNT)
+                    data_fd2_battle_summon_anim_variant_c_5slot_frame_counter_array[i] = 0;
+                if (data_fd2_battle_summon_anim_variant_c_5slot_frame_counter_array[i] == 2)
+                    done = 1;
             }
         }
-
-        return done_flag;
+        return done;
     }
 
     return 0;
@@ -1546,12 +1587,14 @@ int fd2_tick_summon_anim_variant_c_5slot_radial(
 /* ----------------------------------------------------------------
  * data_fd2_battle_summon_anim_variant_c_5slot_blit_counter_array @ 0x54090
  *
- * Per-slot transient blit counter (5 slots), runtime state for the
- * variant-C 5-slot radial summon animation. Zero-initialized (BSS):
- * the host tick fd2_tick_summon_anim_variant_c_5slot_radial clears it
- * to 0 in the state-3 setup loop, seeds a slot to 5 in state 4/5 when
- * the scratch sprite-id is 1, then increments per advance and wraps
- * back to 0 at 10. Accessed only as byte[5] indexed 0..4 (stride 1).
+ * Sprite index of the extra effect of each slot (5 slots; 0 = none
+ * running), runtime state for the variant-C 5-slot radial summon
+ * animation. Zero-initialized (BSS): the host tick
+ * fd2_tick_summon_anim_variant_c_5slot_radial clears it to 0 in
+ * CAST_PHASE_HIT_BEGIN, sets it to 5 in the HIT layers when the slot
+ * shows sprite 1 (0x27133), then increments it on every
+ * CAST_PHASE_HIT_FRONT that draws it and clears it at 10. Accessed only
+ * as byte[5] indexed 0..4 (stride 1).
  * ---------------------------------------------------------------- */
 uint8 data_fd2_battle_summon_anim_variant_c_5slot_blit_counter_array[SUMMON_VARIANT_C_SLOT_COUNT];
 
@@ -1559,14 +1602,15 @@ uint8 data_fd2_battle_summon_anim_variant_c_5slot_blit_counter_array[SUMMON_VARI
  * data_fd2_battle_summon_anim_variant_c_angle_accumulator @ 0x54095
  *
  * Ring-radius accumulator for the variant-C 5-slot radial summon
- * animation, runtime state. In the radial-blit phase (state 1/2/7/8)
- * it is the radius multiplier fed into the per-slot cos/sin position
- * compute: x_coord[i] = sweep + acc*cos(angle), y_coord[i] =
- * acc*sin(angle)*1.2 + 30. Zero-initialized (BSS): the host tick
- * fd2_tick_summon_anim_variant_c_5slot_radial writes it to 0 in the
- * state-0 INIT phase before any read, then ramps it +6 (state 2,
- * open ring) / -6 (state 8, close ring), and resets it to 0x2A in
- * state 6. In state 4/5 it is reused as a scratch sprite-id. A single
+ * animation, runtime state. In the OPEN and CLOSE layers it is the
+ * radius of the slot positions: x_coord[i] = center_x + radius *
+ * cos(angle), y_coord[i] = radius * sin(angle) * 1.2 + 30.
+ * Zero-initialized (BSS): the host tick
+ * fd2_tick_summon_anim_variant_c_5slot_radial writes it to 0 in
+ * CAST_PHASE_OPEN_BEGIN before any read, then adds 6 on every
+ * CAST_PHASE_OPEN_FRONT and subtracts 6 on every CAST_PHASE_CLOSE_FRONT,
+ * and resets it to 0x2A in CAST_PHASE_CLOSE_BEGIN. In the HIT layers it
+ * is reused as the sprite index of the slot being drawn. A single
  * unsigned byte: every access is byte-width and every read uses MOVZX
  * (zero-extend), so it is an unsigned 8-bit scalar.
  * ---------------------------------------------------------------- */
@@ -1575,11 +1619,11 @@ uint8 data_fd2_battle_summon_anim_variant_c_angle_accumulator;
 /* ----------------------------------------------------------------
  * data_fd2_battle_summon_anim_variant_c_swap_done_latch @ 0x54096
  *
- * One-shot latch guarding the state-3 transition of the variant-C
+ * One-shot latch guarding the CAST_PHASE_HIT_BEGIN setup of the variant-C
  * 5-slot radial summon animation, runtime state. Zero-initialized
  * (BSS): the host tick fd2_tick_summon_anim_variant_c_5slot_radial
- * clears it to 0 in the state-0 INIT phase (MOV byte ptr
- * [0x54096],0x0 at 0x26ED6) before any read. State 3 reads it (MOVZX
+ * clears it to 0 in CAST_PHASE_OPEN_BEGIN (MOV byte ptr
+ * [0x54096],0x0 at 0x26ED6) before any read. CAST_PHASE_HIT_BEGIN reads it (MOVZX
  * from byte ptr [0x54096] at 0x26EEC); the first time it is 0 the
  * setup runs once (swap x slots 2/4, seed frame/blit counters) and
  * then it is set to 1 (MOV byte ptr [0x54096],0x1 at 0x26F3F) so the
