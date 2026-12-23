@@ -2274,14 +2274,15 @@
     var EAX:4 | /void * | backdrop
     var EAX:4 | /void * | workbuf
     var EAX:4 | /fd2/common/runtime_char * | p_spotlight
-    var EAX:4 | /uint | foreground_idx
-    var EAX:4 | /ushort * | foreground
+    var EAX:4 | /uint | platform_idx
+    var EAX:4 | /ushort * | platform
     var EAX:4 | /fd2/anim/anim_sheet * | defender_idle_sheet
     var EAX:4 | /fd2/anim/anim_sheet * | attacker_idle_sheet
     var EAX:4 | /fd2/anim/anim_sheet * | attacker_attack_sheet
-    var EAX:4 | /undefined4 | lead_in_scene
+    var EAX:4 | /uint | lead_in_scene
     var EAX:4 | /int | can_counter
-    var EAX:4 | /undefined4 | hit_result
+    var EAX:4 | /int | hit_result
+    var EAX:4 | /undefined4 | can_counter_after_hit
     var EBX:4 | /fd2/common/runtime_char * | p_defender
     var EBX:4 | /fd2/common/runtime_char * | p_other
     var HASH:27f6d5a2b86:4 | /fd2/common/runtime_char * | p_attacker

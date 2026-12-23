@@ -9457,16 +9457,16 @@ for a unit that is JOB_DRAGON_KNIGHT, RACE_DRAGONKIN or RACE_DEMON and not
 CHAR_DAKSE (a unit that may stand over terrain it does not touch): it takes
 the chapter default data_fd2_chapter_combat_cinematic_mode_per_chapter
 when that byte is non-zero. The other unit's terrain is kept twice: the
-BG.DAT index of the lead-in backdrop and the TAI.DAT index of the
-foreground overlay. When such a unit falls back to the tile because the
+BG.DAT index of the lead-in backdrop and the TAI.DAT index of the terrain
+platform under it. When such a unit falls back to the tile because the
 chapter default is 0, only the BG.DAT index takes the tile value; the
 TAI.DAT index stays 0 (0x28BFA-0x28C06). In scripted mode the spotlight
 terrain and the TAI.DAT index are the scripted-mode value instead, and the
-TAI.DAT index is TAI_EMPTY (no overlay) when the attacker is
+TAI.DAT index is TAI_EMPTY (draws nothing) when the attacker is
 CHAR_SAINT_KOLAS or CHAR_ARES_DRAGON_KNIGHT or the defender is
 CHAR_LORNA_DRAGON_KNIGHT.
 
-Resources: the TAI.DAT foreground overlay, the FIGANI.DAT idle sheets of
+Resources: the TAI.DAT terrain platform, the FIGANI.DAT idle sheets of
 both units and the attacker's attack sheet, whose lead_in_scene selects
 the layout; the BG.DAT spotlight backdrop. After fading to black and,
 outside scripted mode, flashing the attacker on the backdrop buffer, the
@@ -9481,16 +9481,16 @@ backdrops are swapped when the attacker is on team 0, and the split
 backdrop is drawn at row 0x32.
 
 Play: outside scripted mode load the SFX banks of the two attack sheets;
-zoom in, then run the attacker's hit cinematic. When it returns non-zero
-and the defender can counter-attack, outside scripted mode, run the
-counter cinematic with the roles swapped. In scripted mode latch the mode
-value to 1 and always run the counter cinematic. The SFX bank pointers are
-only written outside scripted mode and never cleared, so in scripted mode
-the hit cinematics get the values a previous call left (already freed),
-or 0; fd2_play_sfx_with_handle does not use them in scripted mode.
+slide the attacker in, then run its hit cinematic. When that returns
+non-zero and the defender can counter-attack, outside scripted mode, run
+the counter cinematic with the roles swapped. In scripted mode latch the
+mode value to 1 and always run the counter cinematic. The SFX bank pointers
+are only written outside scripted mode and never cleared, so in scripted
+mode the hit cinematics get the values a previous call left (already
+freed), or 0; fd2_play_sfx_with_handle does not use them in scripted mode.
 
 Without lead-in and outside scripted mode, the last frame is redrawn: the
-backdrop, the foreground overlay at (0xA4, 0x9D) and frame 0 of both idle
+backdrop, the terrain platform at (0xA4, 0x9D) and frame 0 of both idle
 sheets are composed in the work area and its left SCREEN_WIDTH columns
 copied to the screen.
 
