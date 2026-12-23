@@ -10,7 +10,7 @@
 ### 1. 傳送門開啟動畫：enum `warp_portal_open_anim`（D:00022489:1、I:00022539:1）
 
 - `fd2_animate_warp_portal_open_at`：0x22482 `XOR ESI,ESI` 起，0x22489 `LEA EAX,[ESI+0x72]`、0x2248C 讀 `data_fd2_resource_portrait_sheet_ptr`（0x53AD1）、0x22492 `MOV EDI,[EDX+EAX*4+0x6]`、0x22496 `ADD EDI,EDX`：畫格 n 用的是這張精靈表（FDOTHER.DAT 資源 6）的第 0x72 + n 個精靈；0x22538 `INC ESI`、0x22539 `CMP ESI,0xb`／0x2253C `JL`（有號）共 11 個畫格。
-- 兩個值描述同一段動畫：`WARP_PORTAL_FIRST_SPRITE = 0x72`（第 0 畫格的精靈編號）、`WARP_PORTAL_FRAME_COUNT = 0xB`（畫格數，精靈 0x72～0x7C）。位址算式寫成 `(frame_iter + WARP_PORTAL_FIRST_SPRITE) * 4`，精靈表位移表的讀法（+6 起每項 4 byte）照舊。比較是有號的，寫 `(int)frame_iter < (int)WARP_PORTAL_FRAME_COUNT`。
+- 兩個值描述同一段動畫：`WARP_PORTAL_FIRST_SPRITE = 0x72`（第 0 畫格的精靈編號）、`WARP_PORTAL_FRAME_COUNT = 0xB`（畫格數，精靈 0x72～0x7C）。精靈編號先存進區域變數（`sprite_idx = frame + WARP_PORTAL_FIRST_SPRITE;`）再乘 4 加上精靈表 +6 的位移表起點：寫在索引裡時 0x72 會併進定址的位移，原版 0x22489 是獨立的 `LEA`。比較是有號的，畫格計數宣告成 `int`，寫 `frame < WARP_PORTAL_FRAME_COUNT`。
 
 ### 2. 地震法術的畫面抖動：enum `earthquake_shake_anim`（I:0002166c:1、I:00021757:1）
 
@@ -53,7 +53,7 @@
 
 - 五個 enum 都是新的，各成員值與原本的字面值相同；Ghidra 中沒有同名型別（`search_data_types` 查 warp、special_attack 只有 `warp_circle_geometry`、`warp_out_collapse_anim`、`special_attack_multiplier`），由 ghidra_apply.py 依 header 建在 `/fd2/spell`。沒有任何參數、欄位或全域以 `/* enum */` 註明它們。
 - 有號的比較與取餘數在 src/ 的寫法；常數的 `(int)` 不影響指令（`src_conventions.md`「enum 常數在三種用法要寫成 `(int)常數`」）：
-  - `(int)frame_iter < (int)WARP_PORTAL_FRAME_COUNT`（0x22539 `JL`）。
+  - `frame < WARP_PORTAL_FRAME_COUNT`（0x2253C `JL`；`frame` 是 int）。
   - `j < (int)EARTHQUAKE_SLOW_SHAKE_FRAME_COUNT`（0x2166C `CMP ESI,0x3`／0x2166F `JGE`）；`i % (int)EARTHQUAKE_TREMOR_CYCLE`（0x21763 `IDIV`，有號取餘）。
   - `i < (int)SPECIAL_ATTACK_FIGANI_SLOT_COUNT`（0x277B3 `JL`）。
   - `(int)brightness < (int)VGA_DAC_LEVEL_COUNT`（0x24748 `JL`）。
@@ -196,7 +196,7 @@ Ghidra 的五個 enum 由 `ghidra_apply.py` 依 header 建在 `/fd2/spell`；都
 | expr:INT_SUB | 0xfffffff6 | 1 | AOE_SCATTER_RESCATTER_Y | 00021d6c-00021d85 | 散布精靈的 y 低於 −10 時重新散布 |
 | expr:TRUNC | 0x8 | 1 | AOE_SCATTER_RISE_SPEED_COUNT | 00021e90-00021ea8, 00021d6c-00021d79 | 亂數 % 8 + 1 得每格上升 1～8 像素 |
 | local:fd2_animate_warp_out_collapse:frame_iter | 0x5 | 1 | WARP_OUT_COLLAPSE_LAST_FRAME | 000225ab, 000225dd-000225eb, 00022634-00022637 | 畫格計數的起始值，與 0x225DD 的除數同一個量 |
-| local:fd2_animate_warp_portal_open_at:frame_iter | 0xb | 1 | WARP_PORTAL_FRAME_COUNT | 00022482, 00022538-0002253c | 傳送門開啟動畫的畫格數；有號比較，寫 (int) 轉型 |
+| local:fd2_animate_warp_portal_open_at:frame_iter | 0xb | 1 | WARP_PORTAL_FRAME_COUNT | 00022482, 00022538-0002253c | 傳送門開啟動畫的畫格數；有號比較，計數是 int |
 | local:fd2_animate_warp_teleport_char:iVar1 | 0x12 | 1 | TILE_SIZE - 6 | 000223e4, 000223e9-000223f5, 0002242d | 目的格在視窗第 0 列時從格頂端起複製的列數 |
 | local:fd2_cast_earthquake_spell_with_screen_shake:iVar3 | 0x3 | 1 | EARTHQUAKE_SLOW_SHAKE_FRAME_COUNT | 00021667-0002166f, 0002167e | 慢速抖動的畫格數，等於三個抖動參數陣列各自的項數；有號比較，寫 (int) 轉型 |
 | local:fd2_cast_earthquake_spell_with_screen_shake:iVar3 | 0x4 | 1 | EARTHQUAKE_TREMOR_CYCLE | 00021757-00021765 | 快速抖動輪替的緩衝區指標陣列長度；有號取餘，寫 (int) 轉型 |
@@ -239,7 +239,7 @@ Ghidra 的五個 enum 由 `ghidra_apply.py` 依 header 建在 `/fd2/spell`；都
 | I:000223fa:1 | 6 * WORK_AREA_PITCH | 目的格在視窗第 0 列時把 0x223CC 減掉的 6 列加回；src/ 寫成 src_row = src_base，沒有字面值 |
 | I:00022400:1 | 6 * SCREEN_PITCH | 目的格在視窗第 0 列時把畫面起點少掉的 6 列加回 |
 | D:00022489:1 | WARP_PORTAL_FIRST_SPRITE | 傳送門開啟動畫第 0 畫格的精靈編號 |
-| I:00022539:1 | WARP_PORTAL_FRAME_COUNT | 傳送門開啟動畫的畫格數；有號比較，寫 (int) 轉型 |
+| I:00022539:1 | WARP_PORTAL_FRAME_COUNT | 傳送門開啟動畫的畫格數；有號比較，計數是 int |
 | I:000225ab:1 | WARP_OUT_COLLAPSE_LAST_FRAME | 畫格計數的起始值，與 0x225DD 的除數同一個量 |
 | I:00024745:1 | VGA_DAC_LEVEL_COUNT | 加亮量的上限（不含）；有號比較，寫 (int) 轉型 |
 | I:0002774a:1 | RLE_PALETTE_OP_PASSTHROUGH | fd2_step_figani_pose_animation 的 palette_op 初值與每個子畫格後的恢復值：原色 |

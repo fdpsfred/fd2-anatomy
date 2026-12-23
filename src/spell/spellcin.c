@@ -643,56 +643,58 @@ void fd2_animate_warp_teleport_char(uint32 char_slot, uint32 new_pos_x,
 /* ----------------------------------------------------------------
  * fd2_animate_warp_portal_open_at @ 0x22470  (1 caller)
  *
- * 11-frame warp-portal OPEN animation drawn at battle tile
- * (tile_x, tile_y). First half of the character-warp sequence: the
- * portal materialises at the source tile before the character
- * collapses into it.
+ * Opening animation of the warp portal at one battle map tile: the first step
+ * of fd2_animate_warp_teleport_char, before the unit collapses into the
+ * portal and its position is changed.
  *
- * Frames come from the 11-entry sprite table at offset +0x1B8 of the
- * portrait sheet (entry index = frame + 0x72, picked up as
- * portrait_sheet[6 + (frame+0x72)*4] + portrait_sheet).
+ * Params (cdecl, 3 stack args; void return):
+ *   tile_x    battle map tile the portal opens at; not checked against the
+ *   tile_y    battle view window.
+ *   snapshot  WORK_AREA_SIZE byte buffer laid out like the work area, holding
+ *             the battle tile map without units; the caller allocates it.
  *
- * Each frame: restore the backdrop from the caller's snapshot
- * (backup_buffer), blit one portal sprite at the tile's working-surface
- * address, repaint characters on top, push the viewport to mode13h, then
- * wait one BIOS tick.
+ * WARP_PORTAL_FRAME_COUNT frames, one BIOS tick wait each. Frame n restores
+ * the work area from the snapshot, draws sprite WARP_PORTAL_FIRST_SPRITE + n
+ * of the portrait sheet at the tile, draws the living units over it and copies the
+ * battle view to the screen. The sheet's sprite offset table starts at +6
+ * with 4 bytes per sprite, so the 11 entries read are at +0x1CE..+0x1F6.
+ * The caller reads the last one (+0x1F6, 0x222DE) again as the sprite that
+ * fd2_animate_warp_out_collapse draws at the tile.
  *
- * Tile -> working-surface address:
- *   large_game_state_buffer
- *     + (tile_y - battle_window_origin_y) * 0x2AC0   (row pitch)
- *     + (tile_x - battle_window_origin_x) * 0x18     (column width)
- *     + 0x8250                                        (0x8088 + 0x1C8 origin)
- *
- * Sole caller: fd2_animate_warp_teleport_char @ 0x22253, which passes
- * (dst_tile_x, dst_tile_y, snapshot).
- *
- * Cdecl, 3 stack params. The binary's __CHK(0x2c) stack-probe prologue is
- * compiler-injected and not part of the source. Explicit RET at 0x22546.
+ * The sprite's top left pixel is one pixel row below the top of the tile
+ * (0x224E9).
  * ---------------------------------------------------------------- */
 void fd2_animate_warp_portal_open_at(uint32 tile_x, uint32 tile_y,
-    uint32 backup_buffer)
+                                     uint32 snapshot)
 {
-    uint32 frame_iter;
-    uint32 sprite_addr;
-    uint32 target_addr;
+    int frame;
+    int sprite_idx;
+    uint32 portal_sprite;
+    uint32 sprite_dst;
 
-    for (frame_iter = 0; (int)frame_iter < (int)WARP_PORTAL_FRAME_COUNT; frame_iter++) {
-        sprite_addr =
-            *(uint32 *)(data_fd2_resource_portrait_sheet_ptr + 6 +
-                        (frame_iter + WARP_PORTAL_FIRST_SPRITE) * 4) +
+    for (frame = 0; frame < WARP_PORTAL_FRAME_COUNT; frame++) {
+        /* The index is a statement of its own: written inside the subscript,
+         * the 0x72 is folded into the displacement (0x22489-0x22492). */
+        sprite_idx = frame + WARP_PORTAL_FIRST_SPRITE;
+        portal_sprite =
+            *(uint32 *)(data_fd2_resource_portrait_sheet_ptr + 6 + sprite_idx * 4) +
             data_fd2_resource_portrait_sheet_ptr;
-        memmove((void *)data_fd2_graphics_work_area_ptr,
-            (void *)backup_buffer, WORK_AREA_SIZE);
-        target_addr = (uint32)data_fd2_graphics_work_area_ptr +
-            (tile_y - data_fd2_battle_view_window_origin_y) * 0x2ac0 +
-            (tile_x - data_fd2_battle_view_window_origin_x) * TILE_SIZE + (WORK_AREA_VIEW_OFFSET + WORK_AREA_PITCH);
-        fd2_blit_sprite_with_decoded_pixels(target_addr, sprite_addr, WORK_AREA_PITCH);
+
+        memmove((void *)data_fd2_graphics_work_area_ptr, (void *)snapshot, WORK_AREA_SIZE);
+
+        /* Column, view origin, row, then the one-row shift: the order of the
+         * sums at 0x224AF-0x224E9. */
+        sprite_dst = (tile_x - data_fd2_battle_view_window_origin_x) * TILE_SIZE +
+            ((uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET) +
+            (tile_y - data_fd2_battle_view_window_origin_y) * (TILE_SIZE * WORK_AREA_PITCH) +
+            WORK_AREA_PITCH;
+        fd2_blit_sprite_with_decoded_pixels(sprite_dst, portal_sprite, WORK_AREA_PITCH);
         fd2_composite_all_chars_overlay();
         fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
-            (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
+                           (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH,
+                           BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
         fd2_wait_n_bios_ticks(1);
     }
-    return;
 }
 
 /* ----------------------------------------------------------------

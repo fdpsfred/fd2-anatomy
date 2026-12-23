@@ -41,7 +41,7 @@
 - `fd2_scroll_static_bg_down_by_rows` 0x24D67 `MOV EBX,0xC0`：0xC0 減每次捲動的列數 N 得底部 N 列的第一列（0x24D6C），是 [0x53AFF] 背景緩衝區的總列數；這個緩衝區每列 0x138 byte（0x24D6E、0x24D98），就是視窗的尺寸，寫 BATTLE_VIEW_HEIGHT。
 - `fd2_blit_battle_view_mosaic`（0x4E816-0x4E856）與 `fd2_blit_buffer_with_per_row_offset`（0x4EBA4-0x4EBD2）處理 320 寬緩衝區中的視窗範圍：起點加 0x504（第 4 列第 4 欄）、0xC0 列、每列 0x138 byte（或 0x4E 個 dword）、每列結束後目的指標再加 8 補到列距 0x140。0x504 取名 BATTLE_VIEW_SCREEN_OFFSET，8 寫成 `SCREEN_PITCH - BATTLE_VIEW_WIDTH`，0x4E 寫成 `BATTLE_VIEW_WIDTH / 4`。
 - [0x53AFF] 的背景緩衝區只有在章節索引 0x17 時是視窗尺寸：`fd2_load_chapter_background_layers` 0x107D4 `CMP dword ptr [0x53C03],0x17` 成立時以 0x107DD `PUSH 0xEA00`（= 0x138 × 0xC0）配置、存進 [0x53AFF]（0x107EA），再以列距 0x138 解壓背景（0x1080B-0x10810）；`fd2_composite_battle_tile_map` 也只在 0x12096 `CMP dword ptr [0x53C03],0x17` 成立的分支以 0x138 當來源列距（0x120D0-0x120D5），`fd2_scroll_static_bg_down_by_rows`（0x24D48-0x24D9D）的呼叫者是這個分支（0x120B1）、0x17 的載入路徑與 `fd2_chapter_24_end`。章節索引 0x11、0x15、0x16、0x1B 時同一個全域指向別種尺寸的緩衝區：載入時寬是 EDI（0x10701、0x10718 `MOV EDI,0x198` 是 0x15、0x16；0x11、0x1B 沿用進入分支前的值，src/ 是 0x1CE），大小是寬 × 高（0x10736-0x10744），合成時 0x12018 `MOV EBX,0x1CE`（0x11、0x1B）或 0x1201F `MOV EBX,0x198`（0x15、0x16）經 0x1202E `PUSH EBX` 成為 `fd2_blit_rectangle` 的來源列距，來源是 0x1203A 的 [0x53AFF]。所以 BATTLE_VIEW_PITCH 只用在章節索引 0x17 的三個函式路徑，0x1CE 與 0x198 不屬於本單位。
-- src/ 把 0x8088 與相鄰的位移合寫成一個字面值的地方（0x75d8 = 0x8088 − 0xAB0、0x8250 = 0x8088 + 0x1C8、0x808b = 0x8088 + 3），asm 中 0x8088 是獨立的立即數（例如 0x1C3D3 `ADD` 0x8088 與 0x1C403 的 0xAB0、0x224C1 與 0x224E9、0x1E692 與 0x1E69B）。套用時改寫成加括號的常數運算式，編譯器先摺成同一個常數，FD2.EXE 不變。
+- src/ 把 0x8088 與相鄰的位移合寫成一個字面值的地方（0x75d8 = 0x8088 − 0xAB0、0x8250 = 0x8088 + 0x1C8、0x808b = 0x8088 + 3），asm 中 0x8088 是獨立的立即數（例如 0x1C3D3 `ADD` 0x8088 與 0x1C403 的 0xAB0、0x224C1 與 0x224E9、0x1E692 與 0x1E69B）。套用時改寫成加括號的常數運算式，編譯器先摺成同一個常數，FD2.EXE 不變。`fd2_animate_warp_portal_open_at` 例外：0x8088 與 0x1C8 之間隔著欄、列位移的加總，src/ 照原版分開加。
 
 值等於 0x18、0xC0 而不是幾何的立即數（道具使用效果代碼、章節索引、角色編號、法術編號、RLE 遮罩、調色盤索引等）逐筆退回，見「決定」與「個別決定」。
 
@@ -326,7 +326,7 @@ enum battle_view_geometry {
 | I:0001ce72:1 | WORK_AREA_VIEW_OFFSET | ADD 0x8088；src/ 與 0x1CE97 的 0xAB0 分在兩個敘述，各寫成一個常數 |
 | I:0001dbf9:1 | WORK_AREA_VIEW_OFFSET | ADD 0x8088；src/ 與 0x1DC23 的 0xAB0 合寫成 0x75d8 |
 | I:0001e692:1 | WORK_AREA_VIEW_OFFSET | ADD 0x8088；src/ 與 0x1E69B 的 +3 合寫成 0x808b，套用後寫成 (WORK_AREA_VIEW_OFFSET + 3) |
-| I:000224c1:1 | WORK_AREA_VIEW_OFFSET | ADD 0x8088；src/ 與 0x224E9 的 0x1C8 合寫成 0x8250，套用後寫成 (WORK_AREA_VIEW_OFFSET + WORK_AREA_PITCH) |
+| I:000224c1:1 | WORK_AREA_VIEW_OFFSET | ADD 0x8088：工作區起點加上它再加欄位移（0x224C6）；0x224E9 的 0x1C8 在加上列位移之後另外加，src/ 也分開寫 |
 | I:00032a80:1 | WORK_AREA_VIEW_OFFSET | ADD 0x8088；src/ 與 0x32AA9 的 0xAB0 合寫成 0x75D8 |
 | D:0001cb56:1 | WORK_AREA_VIEW_OFFSET | LEA 位移 0x8088：第二個工作區（與工作區同版面）中的視窗左上角；不在候選中，值與意義屬於本物件 |
 | D:0001dd7a:1 | WORK_AREA_VIEW_OFFSET | LEA 位移 0x8088：暫存緩衝區（與工作區同版面）中的視窗左上角；不在候選中，值與意義屬於本物件 |
@@ -735,7 +735,7 @@ enum battle_view_geometry {
 | I:0002240a:0 | TILE_SIZE | 每列複製一個圖塊寬的 byte 數 |
 | I:0002241e:1 | WORK_AREA_PITCH | 列指標前進一列 |
 | I:00022498:0 | WORK_AREA_SIZE | 第 3 個引數：工作區與同大小的快照之間整塊複製的長度 |
-| I:000224c1:1 | WORK_AREA_VIEW_OFFSET | ADD 0x8088；src/ 與 0x224E9 的 0x1C8 合寫成 0x8250，套用後寫成 (WORK_AREA_VIEW_OFFSET + WORK_AREA_PITCH) |
+| I:000224c1:1 | WORK_AREA_VIEW_OFFSET | ADD 0x8088：工作區起點加上它再加欄位移（0x224C6）；0x224E9 的 0x1C8 在加上列位移之後另外加，src/ 也分開寫 |
 | I:000224e9:1 | WORK_AREA_PITCH | 圖塊左上角往下一條像素列 |
 | I:000224ee:0 | WORK_AREA_PITCH | 第 3 個引數：目的列距 |
 | I:00022502:0 | BATTLE_VIEW_HEIGHT | 第 6 個引數：複製的列數，複製一整個視窗高 |
