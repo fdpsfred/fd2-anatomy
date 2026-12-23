@@ -531,42 +531,40 @@ void fd2_remove_inventory_slot_at(uint32 char_idx, uint32 slot)
 }
 
 /* ----------------------------------------------------------------
- * fd2_inventory_selection_modal_dispatch @ 0x1B932  (3 callers)
+ * fd2_inventory_selection_modal_dispatch @ 0x1B932
  *
- * Open the character inventory-selection modal: show char_idx's status
- * screen + inventory grid (slide-in), then loop processing directional /
- * confirm input until a slot is chosen or Esc is pressed, then play the
- * 12-frame close-screen outro, restore the saved VGA snapshot to 0xA0000,
- * free the three slide workspace buffers, and return whether the user
- * confirmed (chosen slot index left in data_fd2_ui_menu_cursor_idx).
+ * Let the player pick one item of battle unit char_idx. The status
+ * screen slides in (fd2_open_status_screen_with_slide_in), the cursor
+ * starts at 0, and fd2_inventory_grid_input_step is called until its
+ * result is no longer INVENTORY_SELECT_PENDING.
  *
- * gate_flag is forwarded to the grid input step:
- *   1 = only usable items selectable (item command "use"/"equip")
- *   0 = any slot selectable (swap / give / sort)
+ * usable_only is passed on to fd2_inventory_grid_input_step: when it is
+ * not 0, only an item with a use effect can be confirmed. "Use" in the
+ * item command menu passes 1; give, drop and the item swaps pass 0.
  *
- * fd2_inventory_grid_input_step returns 0 while still in the grid, a non-
- * -1 value once a slot is confirmed, and -1 on Esc cancel; the modal
- * returns (result != -1) as a 0/1 boolean.
+ * The screen then slides out (fd2_render_status_screen_slide_frame,
+ * frames 0 to STATUS_SLIDE_FRAME_COUNT - 1, with no wait between two
+ * frames and no sound), is restored from the snapshot taken before the
+ * slide in, and the three slide buffers are freed.
  *
- * Callers: tile-event swap, battle drop swap, item command menu.
- *
- * int __cdecl with the __CHK(0x20) stack-probe prologue (compiler-injected,
- * not part of the source). EBX/ESI/EDI are callee-saved.
+ * Returns 1 when an item was confirmed; its position is left in
+ * data_fd2_ui_menu_cursor_idx. Returns 0 when the player pressed Esc.
  * ---------------------------------------------------------------- */
-int fd2_inventory_selection_modal_dispatch(uint32 char_idx, uint32 gate_flag)
+int fd2_inventory_selection_modal_dispatch(uint32 char_idx, uint32 usable_only)
 {
-    uint32 input_result;
-    uint32 outro_iter;
+    int result;
+    int frame;
 
     fd2_open_status_screen_with_slide_in(char_idx);
     data_fd2_ui_menu_cursor_idx = 0;
     do {
-        input_result = (uint32)fd2_inventory_grid_input_step(char_idx, gate_flag);
-    } while (input_result == (uint32)INVENTORY_SELECT_PENDING);
+        result = fd2_inventory_grid_input_step(char_idx, usable_only);
+    } while (result == INVENTORY_SELECT_PENDING);
 
-    for (outro_iter = 0; (int)outro_iter < (int)STATUS_SLIDE_FRAME_COUNT; outro_iter++) {
+    /* Written as <= as the original compares (0x1B98A CMP EBX,0xB / JLE). */
+    for (frame = 0; frame <= (int)STATUS_SLIDE_FRAME_COUNT - 1; frame++) {
         fd2_render_status_screen_slide_frame(
-            outro_iter,
+            (uint32)frame,
             (uint32)data_fd2_ui_slide_anim_accumulator_buf_ptr,
             (uint32)data_fd2_ui_slide_composed_target_buf_ptr,
             (uint32)data_fd2_ui_slide_bg_snapshot_buf_ptr);
@@ -578,7 +576,7 @@ int fd2_inventory_selection_modal_dispatch(uint32 char_idx, uint32 gate_flag)
     free((void *)data_fd2_ui_slide_bg_snapshot_buf_ptr);
     free((void *)data_fd2_ui_slide_composed_target_buf_ptr);
 
-    return input_result != (uint32)INVENTORY_SELECT_CANCELLED;
+    return result != INVENTORY_SELECT_CANCELLED;
 }
 
 /* ----------------------------------------------------------------

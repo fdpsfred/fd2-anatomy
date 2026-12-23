@@ -1,11 +1,12 @@
 # 狀態畫面與部隊總覽的逐次呼叫計數
 
-從 CH02 待命計時快照直接呼叫 `src/ui_menu/status.c` 的兩個入口：
+從 CH02 待命計時快照直接呼叫 `src/ui_menu/status.c` 的三個入口：
 
 - `fd2_equip_unequip_inventory_menu(0)`：開 0 號單位的裝備選單，按 Esc 離開。它先呼叫 `fd2_open_status_screen_with_slide_in(0)`（一併追蹤）：配置三塊 64000 byte 的畫面緩衝區（CRT 的 `malloc` 在快照的 heap 中配置得出來，照常執行）、畫靜態版面（`fd2_render_status_screen_static_layout`、`fd2_render_full_char_stat_panel`、`fd2_render_inventory_item_grid`）、12 格滑入；選單讀到 Esc 後 12 格滑出、釋放三塊緩衝區。
 - `fd2_open_party_status_overview_screen()`：部隊總覽滑入、有鍵時滑出。
+- `fd2_inventory_selection_modal_dispatch(0, 0)` 與 `(0, 1)`：開 0 號單位的背包選取畫面，按 Esc 取消。同樣先呼叫 `fd2_open_status_screen_with_slide_in(0)`，取消後 12 格滑出、釋放三塊緩衝區。
 
-時序敏感的是滑入與滑出的畫格迴圈：`fd2_open_status_screen_with_slide_in` 的 12 格（0x17EBD 的呼叫與 0x17EC8 的迴圈測試，格與格之間沒有等待）、`fd2_equip_unequip_inventory_menu` 的滑出（0x1C0F9）與部隊總覽的兩段滑動。本單位自己的函式都照常執行並計入：三個入口、`fd2_inventory_grid_input_step`、三個繪製函式、`fd2_render_party_status_overview_content`、`fd2_display_dialog_scene`（畫名稱）與 `fd2_assemble_dialog_frame_layered`，以及 `memmove`、`memset`、`malloc`、`free`、`fd2_blit_rectangle`、`fd2_dialog_sprite_blit_normal`、`fd2_count_occupied_inventory_slots`、`fd2_get_inventory_slot_item_id`（0x1C03A：取消時回傳值不被使用，`src/ui_menu/status.c` 在比較結果之前呼叫它）。
+時序敏感的是滑入與滑出的畫格迴圈：`fd2_open_status_screen_with_slide_in` 的 12 格（0x17EBD 的呼叫與 0x17EC8 的迴圈測試，格與格之間沒有等待）、`fd2_equip_unequip_inventory_menu` 的滑出（0x1C0F9）、`fd2_inventory_selection_modal_dispatch` 的滑出（0x1B98A，格與格之間沒有等待）與部隊總覽的兩段滑動。本單位自己的函式都照常執行並計入：四個被追蹤的函式、`fd2_inventory_grid_input_step`、三個繪製函式、`fd2_render_party_status_overview_content`、`fd2_display_dialog_scene`（畫名稱）與 `fd2_assemble_dialog_frame_layered`，以及 `memmove`、`memset`、`malloc`、`free`、`fd2_blit_rectangle`、`fd2_dialog_sprite_blit_normal`、`fd2_count_occupied_inventory_slots`、`fd2_get_inventory_slot_item_id`（0x1C03A：取消時回傳值不被使用，`src/ui_menu/status.c` 在比較結果之前呼叫它）。
 
 | 不執行的函式 | 效果 | 理由 |
 | --- | --- | --- |
@@ -26,12 +27,15 @@
 | `fd2_open_status_screen_with_slide_in(char_idx)` | 參數的值、第幾個驅動呼叫 | 畫的是哪個單位由參數決定，滑入固定 12 格 |
 | `fd2_equip_unequip_inventory_menu(char_idx)` | 參數的值 | 同上；讀到的鍵由效果固定 |
 | `fd2_open_party_status_overview_screen()` | 第幾個驅動呼叫 | 沒有參數 |
+| `fd2_inventory_selection_modal_dispatch(char_idx, usable_only)` | 兩個參數的值 | 畫的是哪個單位由第 1 個參數決定；第 2 個參數（呼叫者傳 0 或 1）原樣傳給 `fd2_inventory_grid_input_step`（0x1B95A）；讀到的鍵由效果固定，滑出固定 12 格 |
 
 ```timing
 snapshots idle 2
 dat fd2_game_files/DATO.DAT 0 buf1
 call fd2_equip_unequip_inventory_menu 0
 call fd2_open_party_status_overview_screen
+call fd2_inventory_selection_modal_dispatch 0 0
+call fd2_inventory_selection_modal_dispatch 0 1
 marker delay
 marker fd2_wait_n_bios_ticks
 marker fd2_wait_one_bios_tick
@@ -59,6 +63,7 @@ stub fd2_render_status_screen_slide_frame
 track fd2_open_status_screen_with_slide_in arg0:v drv
 track fd2_equip_unequip_inventory_menu arg0:v
 track fd2_open_party_status_overview_screen drv
+track fd2_inventory_selection_modal_dispatch arg0:v arg1:v
 epilogue fd2_open_party_status_overview_screen
 epilogue fd2_display_dialog_scene
 allocation fd2_assemble_dialog_frame_layered

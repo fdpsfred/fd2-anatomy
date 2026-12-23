@@ -437,7 +437,7 @@ void fd2_open_char_status_screen(uint32 char_idx);
 int fd2_check_job_can_equip_item(uint32 char_idx, uint32 item_id);
 void fd2_equip_item_in_slot(uint32 char_idx, uint32 slot_idx);
 void fd2_give_item_to_first_player_char(uint32 item_id);
-int fd2_inventory_selection_modal_dispatch(uint32 char_idx, uint32 mode);
+int fd2_inventory_selection_modal_dispatch(uint32 char_idx, uint32 usable_only);
 int /* enum inventory_select_result */ fd2_inventory_grid_input_step(uint32 char_idx, uint32 usable_only);
 void fd2_remove_inventory_slot_at(uint32 char_idx, uint32 slot);
 void fd2_equip_unequip_inventory_menu(uint32 char_idx);

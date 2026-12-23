@@ -40,7 +40,7 @@
 | `dialog_scene.md` | CH02 待命快照，直接呼叫 `fd2_display_dialog_scene` 十一次（共用文字的人名、勝敗條件與四張訊息頁，本章劇情文字第 1～4 頁）與 `fd2_play_dialog_open_animation` 三次；肖像以 DATO.DAT 的真實資源代替檔案讀取 | `fd2_display_dialog_scene`、`fd2_play_dialog_open_animation` |
 | `scroll_portrait_dialog_text.md` | CH02 待命快照，直接呼叫三次，每次先寫入肖像位置（上方框、下方框、沒有開著的框） | `fd2_scroll_portrait_dialog_text_up_one_line` |
 | `scroll_static_bg_down.md` | CH24 待命快照，先以列數初值 1 捲動一次，再依結尾事件的順序設定 2～14 並各捲動一次；`malloc`、`free` 設為 `stub` | `fd2_scroll_static_bg_down_by_rows` |
-| `status_screens.md` | CH02 待命快照，呼叫 `fd2_equip_unequip_inventory_menu(0)`（讀到 Esc 離開）與 `fd2_open_party_status_overview_screen()`（有鍵離開） | `fd2_open_status_screen_with_slide_in`、`fd2_equip_unequip_inventory_menu`、`fd2_open_party_status_overview_screen` |
+| `status_screens.md` | CH02 待命快照，呼叫 `fd2_equip_unequip_inventory_menu(0)`（讀到 Esc 離開）、`fd2_open_party_status_overview_screen()`（有鍵離開）與 `fd2_inventory_selection_modal_dispatch(0, 0)`、`(0, 1)`（按 Esc 取消） | `fd2_open_status_screen_with_slide_in`、`fd2_equip_unequip_inventory_menu`、`fd2_open_party_status_overview_screen`、`fd2_inventory_selection_modal_dispatch` |
 | `slide_panel_step_left_main.md` | CH02 待命快照，以測試緩衝區當來源，畫格 11 遞減到 0 各直接呼叫一次 | `fd2_slide_panel_step_left_main` |
 | `slide_panel_step_right_main.md` | CH02 待命計時快照，以測試緩衝區為來源、畫格 0～0xB 各直接呼叫一次 | `fd2_slide_panel_step_right_main` |
 | `tick_summon_spell_main_animation_state.md` | CH02 待命快照，對我方與敵方施法者各走一次天火術演出的全部階段（開場 2 格、命中 40 格、收尾 20 格），精靈表取自 FDOTHER.DAT；兩個音效函式設為 `stub` | `fd2_tick_summon_spell_main_animation_state` |
