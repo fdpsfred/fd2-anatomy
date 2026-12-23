@@ -123,15 +123,21 @@ int fd2_find_char_at_cursor_pos(void)
 {
     int char_idx;
     runtime_char *rc;
+    uint32 tile_x;
+    uint32 tile_y;
 
     rc = data_fd2_battle_runtime_char_array_ptr;
-    for (char_idx = 0; char_idx < data_fd2_battle_runtime_char_count;
-         rc++, char_idx++) {
-        if (rc->pos_x == data_fd2_battle_cursor_world_x
-            && rc->pos_y == data_fd2_battle_cursor_world_y
+    for (char_idx = 0; char_idx < data_fd2_battle_runtime_char_count; char_idx++) {
+        /* Both coordinates are read before the first comparison, as in the
+         * original (0x12C2F-0x12C3C). */
+        tile_x = rc->pos_x;
+        tile_y = rc->pos_y;
+        if (tile_x == data_fd2_battle_cursor_world_x
+            && tile_y == data_fd2_battle_cursor_world_y
             && !fd2_check_char_is_dead((uint32)char_idx)) {
             return char_idx;
         }
+        rc++;
     }
     return CHAR_IDX_NONE;
 }
