@@ -1801,23 +1801,17 @@
 00022253 | 0x21d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_warp_teleport_char(uint char_slot, uint new_pos_x, uint new_pos_y, uint anim_tile_x, uint anim_tile_y)
     var EAX:4 | /uint | sfx_bank
     var EAX:4 | /uint | snapshot
-    var EAX:4 | /undefined4 | circle_x
-    var EAX:4 | /undefined4 | circle_y
-    var EAX:4 | /uint | sfx_sample_arg
-    var EAX:4 | /undefined4 | palette_remap
-    var EBX:4 | /uint | rt_char
+    var EAX:4 | /uint | circle_x
+    var EAX:4 | /uint | circle_y
+    var EAX:4 | /int | palette_remap
+    var EBX:4 | /fd2/common/runtime_char * | rt_char
     var EBX:4 | /uint | work_row
-    var EDI:4 | /undefined4 | col_off_then_i
+    var EDI:4 | /uint | col_off
+    var EDI:4 | /int | i
     var EDX:4 | /uint | portal_sprite
-    var EDX:4 | /uint | work_col_base
     var ESI:4 | /uint | screen_row
     var Stack[-0x14]:1 | /byte | sfx_sample
     var Stack[-0x18]:1 | /byte | row_count
-    var Stack[-0x1c]:4 | /undefined4 | circle_x_slot
-    var Stack[-0x20]:4 | /undefined4 | circle_y_slot
-    var Stack[-0x24]:4 | /undefined4 | sfx_bank_slot
-    var Stack[-0x28]:4 | /undefined4 | portal_sprite_slot
-    var Stack[-0x2c]:4 | /undefined4 | palette_remap_slot
 00022470 | 0xd7 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_warp_portal_open_at(uint tile_x, uint tile_y, uint snapshot)
     var EDI:4 | /uint | portal_sprite
     var ESI:4 | /int | frame
