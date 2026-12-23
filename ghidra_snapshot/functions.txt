@@ -2336,8 +2336,9 @@
     var ESI:4 | /int | frame_iter
     var ESI:4 | /int | scene_frame_iter
 00029ded | 0x185 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_bg_scroll_left_transition(uint char_idx, uint char_sheet, uint platform, uint backdrop, uint workspace, uint background)
-    var ESI:4 | /undefined4 | frame_iter
-    var HASH:27f218005d5:4 | /undefined4 | workspace_right_half
+    var ESI:4 | /int | frame_iter
+    var ESI:4 | /int | scene_frame_iter
+    var HASH:27f218005d5:4 | /uint | workspace_right_half
 00029f72 | 0x317 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_calculate_combat_hit_outcome(uint attacker_idx, uint defender_idx, combat_hit_outcome * outcome)
     var AL:1 | /byte | wpn_item_id
     var EAX:4 | /uint | tmp_or_eq_slot
