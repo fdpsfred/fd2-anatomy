@@ -37,7 +37,7 @@
 - 0x27D02 `MOV byte ptr [ESP+0xC0],0x5`：晃動位移表（`data_fd2_battle_special_attack_shake_x_offset_table`，6 項）的最後一個索引，之後每個子畫格不為 0 就減 1。與 rest_anim_anicine 0x29784 同一用法，依該紀錄保留字面 5（表的維度 [6] 也保留字面）（此全域已由請求第 33 則刪除，改成 `fd2_execute_special_attack_skill` 的區域陣列 `shake_x` 的初值）。
 - 0x24745 `CMP EBX,0x40`／0x24748 `JL`（有號）：`fd2_cast_screen_wide_spell_with_fade` 的加亮量從 0 起每次加 2（0x24742），交給 `fd2_set_vga_palette_range_with_add`，寫 `VGA_DAC_LEVEL_COUNT`（rest_gfx_palette 的交出事項）。
 - `fd2_execute_summon_spell_cast` 0x28404 `MOV EDX,0x28`、0x28409 `SUB EDX,EAX`（EAX = 計數 × 4）推入成為 `fd2_interpolate_palette_range_toward_color` 的混合程度；0x2854B `CMP EBX,0x28`／0x2854E `JLE`（有號）讓混合程度從 0 走到 0x28（含）。兩處都是 `PALETTE_BLEND_FULL`（rest_gfx_palette 的交出事項）：第一處寫 `PALETTE_BLEND_FULL - frame * 4`，第二處照原版的 `JLE` 寫 `frame <= PALETTE_BLEND_FULL`（`frame` 是 `int`，與有號數比大小的常數不必轉型）。
-- 0x225AB `MOV EBX,0x5`：`fd2_animate_warp_out_collapse` 的畫格計數起始值，與 0x225DD 的除數是同一個量，寫 HEAD 已有的 `WARP_OUT_COLLAPSE_LAST_FRAME`（params_spell_spellcin 的交出事項）。
+- 0x225AB `MOV EBX,0x5`：`fd2_animate_warp_light_rise` 的畫格計數起始值，與 0x225DD 的除數是同一個量，寫 HEAD 已有的 `WARP_LIGHT_RISE_LAST_FRAME`（params_spell_spellcin 的交出事項）。
 
 ### 6. 傳送後的「彈出」複製：既有常數的算式（D:000223cc:1、D:000223dc:1、I:000223f5:1、I:000223fa:1、I:00022400:1）
 
@@ -51,7 +51,7 @@
 
 ## 型別、長度、邊界與依據
 
-- 五個 enum 都是新的，各成員值與原本的字面值相同；Ghidra 中沒有同名型別（`search_data_types` 查 warp、special_attack 只有 `warp_circle_geometry`、`warp_out_collapse_anim`、`special_attack_multiplier`），由 ghidra_apply.py 依 header 建在 `/fd2/spell`。沒有任何參數、欄位或全域以 `/* enum */` 註明它們。
+- 五個 enum 都是新的，各成員值與原本的字面值相同；Ghidra 中沒有同名型別（`search_data_types` 查 warp、special_attack 只有 `warp_circle_geometry`、`warp_light_rise_anim`、`special_attack_multiplier`），由 ghidra_apply.py 依 header 建在 `/fd2/spell`。沒有任何參數、欄位或全域以 `/* enum */` 註明它們。
 - 有號的比較與取餘數在 src/ 的寫法；常數的 `(int)` 不影響指令（`src_conventions.md`「enum 常數在三種用法要寫成 `(int)常數`」）：
   - `frame < WARP_PORTAL_FRAME_COUNT`（0x2253C `JL`；`frame` 是 int）。
   - `j < (int)EARTHQUAKE_SLOW_SHAKE_FRAME_COUNT`（0x2166C `CMP ESI,0x3`／0x2166F `JGE`）；`i % (int)EARTHQUAKE_TREMOR_CYCLE`（0x21763 `IDIV`，有號取餘）。
@@ -60,7 +60,7 @@
   - `frame <= PALETTE_BLEND_FULL`（0x2854E `JLE`；`frame` 是 int）。
   - `enum aoe_scatter_anim` 有負值成員 −10；`sprite_x < (int)AOE_SCATTER_SPRITE_X_END`、`sprite_y < (int)AOE_SCATTER_SPRITE_Y_END`（0x21CD1、0x21CE1 `JGE`）與 `new_y < AOE_SCATTER_RESCATTER_Y`（0x21D85 `JGE`）都是有號比較。
 - `(rise_speed_roll % AOE_SCATTER_RISE_SPEED_COUNT) + 1`：`rise_speed_roll` 是 `int`，有號取餘（0x21E97 `MOV EBX,0x8`、0x21E9C `SAR EDX,0x1f`、0x21E9F `IDIV EBX`）；與有號數取餘數的常數不必轉型。
-- 指派與加法不涉及號性：`WARP_OUT_COLLAPSE_LAST_FRAME` 指派給 int、`SPECIAL_ATTACK_DAMAGE_STEPS_*` 指派給 uint8 `damage_steps`（0x27C77、0x27C81 `MOV byte ptr`）、`RLE_PALETTE_OP_PASSTHROUGH`（−1）與 `HIT_FLASH_SILHOUETTE_COLOR` 指派給 uint32 `palette_op`（0xFFFFFFFF、0x21 的 `MOV dword ptr`）、`PALETTE_BLEND_FULL - frame * 4`（0x28404 `MOV EDX,0x28`、0x28409 `SUB EDX,EAX`）、`6 * WORK_AREA_PITCH` 等加減在 uint32 位址上、`sizeof(tile_sheet_header)` 加在 uint32 上。
+- 指派與加法不涉及號性：`WARP_LIGHT_RISE_LAST_FRAME` 指派給 int、`SPECIAL_ATTACK_DAMAGE_STEPS_*` 指派給 uint8 `damage_steps`（0x27C77、0x27C81 `MOV byte ptr`）、`RLE_PALETTE_OP_PASSTHROUGH`（−1）與 `HIT_FLASH_SILHOUETTE_COLOR` 指派給 uint32 `palette_op`（0xFFFFFFFF、0x21 的 `MOV dword ptr`）、`PALETTE_BLEND_FULL - frame * 4`（0x28404 `MOV EDX,0x28`、0x28409 `SUB EDX,EAX`）、`6 * WORK_AREA_PITCH` 等加減在 uint32 位址上、`sizeof(tile_sheet_header)` 加在 uint32 上。
 - `tile.tile_id * (TILE_SIZE * TILE_SIZE)` 的括號必須保留：常數摺成 0x240（`tile_id` 是 uint16，0x2162D `MOVZX` 後 0x21638-0x2163F 以移位與加法乘 0x240）。表的項寫成 `tile_table[i * SCALED_TILE_TABLE_COLS + j]`（0x21647-0x2164E：列 × 0x40 + 欄，以 ×4 定址）；`i`、`j` 是 int，乘法與加法不涉及號性。
 - 本單位沒有全域，所以沒有「全域型別」一節。
 
@@ -70,7 +70,7 @@ followups.tsv 沒有內容。其他設計紀錄「交出的事項」中點名本
 
 1. `rebuild_info/records/data/rest_anim_anicine.md`（I:00027d0a:1，0x27D0A；0x27D02）：成立。0x27D0A 寫 `HIT_FLASH_SILHOUETTE_COLOR`，定義已在 `src/include/anim.h`（`enum hit_flash_silhouette`），本單位不再插入定義段；0x27D02 的 5 保留字面（設計第 5 項）。
 2. `rebuild_info/records/data/rest_gfx_palette.md`（I:00028404:1、I:0002854b:1、I:00024745:1）：成立。0x28404、0x2854B 寫 `PALETTE_BLEND_FULL`，0x24745 寫 `VGA_DAC_LEVEL_COUNT`（設計第 5 項）。
-3. `rebuild_info/records/data/params_spell_spellcin.md`（I:000225ab:1，0x225AB）：成立，寫 `WARP_OUT_COLLAPSE_LAST_FRAME`；0x22635 `TEST EBX,EBX`／`JGE` 是與 0 比較，不受 enum 號性影響。
+3. `rebuild_info/records/data/params_spell_spellcin.md`（I:000225ab:1，0x225AB）：成立，寫 `WARP_LIGHT_RISE_LAST_FRAME`；0x22635 `TEST EBX,EBX`／`JGE` 是與 0 比較，不受 enum 號性影響。
 4. `rebuild_info/records/data/base_work_area_geometry.md`（D:000223cc:1、I:000223fa:1、I:00022400:1）：成立。0xAB0 = `6 * WORK_AREA_PITCH`、0x780 = `6 * SCREEN_PITCH`（設計第 6 項）；該紀錄說第 696 行的 `0xab0` 不動，指的是它自己的套用範圍，本單位改寫。
 5. `rebuild_info/records/data/object2_00053a5d.md`（`src/spell/spellcin.c` 第 96 行的 `* 0x240 + 6`，0x21638-0x21642）：成立。6 寫 `sizeof(tile_sheet_header)`（D:00021642:1），0x240 寫 `(TILE_SIZE * TILE_SIZE)`。
 6. `rebuild_info/records/data/param_malloc.md`（0x21649 `SHL EAX,6`）：成立。第 95 行的 `y * 0x40 + x` 寫 `y * SCALED_TILE_TABLE_COLS + x`。
@@ -160,7 +160,7 @@ enum special_attack_damage_steps {
 7. `src/spell/spellcin.c`，`fd2_animate_warp_portal_open_at`：
    - 第 753 行 `    for (frame_iter = 0; (int)frame_iter < 0xb; frame_iter++) {` 改成 `    for (frame_iter = 0; (int)frame_iter < (int)WARP_PORTAL_FRAME_COUNT; frame_iter++) {`。
    - 第 756 行 `                        (frame_iter + 0x72) * 4) +` 改成 `                        (frame_iter + WARP_PORTAL_FIRST_SPRITE) * 4) +`。
-8. `src/spell/spellcin.c`，`fd2_animate_warp_out_collapse`：第 822 行 `    for (frame_iter = 5; frame_iter >= 0; frame_iter--) {` 改成 `    for (frame_iter = WARP_OUT_COLLAPSE_LAST_FRAME; frame_iter >= 0; frame_iter--) {`。
+8. `src/spell/spellcin.c`，`fd2_animate_warp_light_rise`：第 822 行 `    for (frame_iter = 5; frame_iter >= 0; frame_iter--) {` 改成 `    for (frame_iter = WARP_LIGHT_RISE_LAST_FRAME; frame_iter >= 0; frame_iter--) {`。
 9. `src/spell/spellcin.c`，`fd2_cast_screen_wide_spell_with_fade`：第 1000 行 `    for (brightness = 0; (int)brightness < 0x40; brightness += 2) {` 改成 `    for (brightness = 0; (int)brightness < (int)VGA_DAC_LEVEL_COUNT; brightness += 2) {`。第 938 行註解不動。
 10. `src/spell/spellcin.c`，`fd2_execute_special_attack_skill`：
     - 第 1055 行 `    uint32 target_figani_arr[30];` 改成 `    uint32 target_figani_arr[SPECIAL_ATTACK_FIGANI_SLOT_COUNT];`。
@@ -195,7 +195,7 @@ Ghidra 的五個 enum 由 `ghidra_apply.py` 依 header 建在 `/fd2/spell`；都
 | expr:INT_ADD | 0x780 | 1 | 6 * SCREEN_PITCH | 000223dc, 000223e9-000223f3, 00022400 | 目的格在視窗第 0 列時把畫面起點少掉的 6 列加回 |
 | expr:INT_SUB | 0xfffffff6 | 1 | AOE_SCATTER_RESCATTER_Y | 00021d6c-00021d85 | 散布精靈的 y 低於 −10 時重新散布 |
 | expr:TRUNC | 0x8 | 1 | AOE_SCATTER_RISE_SPEED_COUNT | 00021e90-00021ea8, 00021d6c-00021d79 | 亂數 % 8 + 1 得每格上升 1～8 像素 |
-| local:fd2_animate_warp_out_collapse:frame_iter | 0x5 | 1 | WARP_OUT_COLLAPSE_LAST_FRAME | 000225ab, 000225dd-000225eb, 00022634-00022637 | 畫格計數的起始值，與 0x225DD 的除數同一個量 |
+| local:fd2_animate_warp_light_rise:frame_iter | 0x5 | 1 | WARP_LIGHT_RISE_LAST_FRAME | 000225ab, 000225dd-000225eb, 00022634-00022637 | 畫格計數的起始值，與 0x225DD 的除數同一個量 |
 | local:fd2_animate_warp_portal_open_at:frame_iter | 0xb | 1 | WARP_PORTAL_FRAME_COUNT | 00022482, 00022538-0002253c | 傳送門開啟動畫的畫格數；有號比較，計數是 int |
 | local:fd2_animate_warp_teleport_char:iVar1 | 0x12 | 1 | TILE_SIZE - 6 | 000223e4, 000223e9-000223f5, 0002242d | 目的格在視窗第 0 列時從格頂端起複製的列數 |
 | local:fd2_cast_earthquake_spell_with_screen_shake:iVar3 | 0x3 | 1 | EARTHQUAKE_SLOW_SHAKE_FRAME_COUNT | 00021667-0002166f, 0002167e | 慢速抖動的畫格數，等於三個抖動參數陣列各自的項數；有號比較，寫 (int) 轉型 |
@@ -240,7 +240,7 @@ Ghidra 的五個 enum 由 `ghidra_apply.py` 依 header 建在 `/fd2/spell`；都
 | I:00022400:1 | 6 * SCREEN_PITCH | 目的格在視窗第 0 列時把畫面起點少掉的 6 列加回 |
 | D:00022489:1 | WARP_PORTAL_FIRST_SPRITE | 傳送門開啟動畫第 0 畫格的精靈編號 |
 | I:00022539:1 | WARP_PORTAL_FRAME_COUNT | 傳送門開啟動畫的畫格數；有號比較，計數是 int |
-| I:000225ab:1 | WARP_OUT_COLLAPSE_LAST_FRAME | 畫格計數的起始值，與 0x225DD 的除數同一個量 |
+| I:000225ab:1 | WARP_LIGHT_RISE_LAST_FRAME | 畫格計數的起始值，與 0x225DD 的除數同一個量 |
 | I:00024745:1 | VGA_DAC_LEVEL_COUNT | 加亮量的上限（不含）；有號比較，寫 (int) 轉型 |
 | I:0002774a:1 | RLE_PALETTE_OP_PASSTHROUGH | fd2_step_figani_pose_animation 的 palette_op 初值與每個子畫格後的恢復值：原色 |
 | I:000277ab:1 | SPECIAL_ATTACK_FIGANI_SLOT_COUNT | 目標 FIGANI 姿勢表堆疊陣列的項數；有號比較，寫 (int) 轉型 |

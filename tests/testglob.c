@@ -159,8 +159,8 @@ void fd2_render_filled_circle_band_anim(int cx, int cy, int r, int start_row,
 void fd2_play_rising_pre_cast_effect(int a, int b, int c) { }
 void fd2_play_variant_b_slide_pre_effect(int a, int b) { }
 /* The four warp sub-animations (fd2_animate_warp_teleport_char,
- * fd2_animate_warp_portal_open_at, fd2_animate_warp_out_collapse,
- * fd2_animate_warp_in_expand) now live in src/spell/spellcin.c; their former
+ * fd2_animate_warp_portal_open_at, fd2_animate_warp_light_rise,
+ * fd2_animate_warp_light_fade_out) now live in src/spell/spellcin.c; their former
  * stubs were removed. */
 /* fd2_restore_portrait_cache_from_tmp: slated for src/rsrc/rsrc.c (not yet
  * emitted). The non-scripted cleanup path of fd2_play_full_combat_cinematic
@@ -990,7 +990,7 @@ uint32 g_kill_from_index[4];
  * (routing target anim/aniui.c, not yet emitted). The real helper pans the camera
  * to a tile then runs the full warp-teleport char animation
  * (fd2_animate_warp_teleport_char: FDOTHER.DAT SFX load, a 150KB snapshot, portal
- * open/collapse/expand frames, and a row-by-row "pop-in" copy to the mode-13h
+ * and light frames, and a row-by-row "pop-in" copy to the mode-13h
  * framebuffer). That entire chain is pure display owned by the spellcin warp suite
  * and deferred to Phase 9; running it just to reach a caller's downstream logic
  * would churn real file I/O + framebuffer writes with no value to the caller's

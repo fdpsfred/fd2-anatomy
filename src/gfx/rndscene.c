@@ -1091,8 +1091,8 @@ void fd2_render_circle_anim_row(int cx, int cy, int r, int scale_num,
  * compiler merged two identical function endings.
  *
  * Callers: fd2_play_variant_b_slide_pre_effect (two calls),
- * fd2_animate_warp_teleport_char, fd2_animate_warp_out_collapse,
- * fd2_animate_warp_in_expand, fd2_cast_screen_wide_spell_with_fade.
+ * fd2_animate_warp_teleport_char, fd2_animate_warp_light_rise,
+ * fd2_animate_warp_light_fade_out, fd2_cast_screen_wide_spell_with_fade.
  * ---------------------------------------------------------------- */
 void fd2_render_filled_circle_band_anim(int cx, int cy, int r, int start_row,
                                         int end_row, uint8 *palette_remap_src)

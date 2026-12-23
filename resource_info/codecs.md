@@ -130,7 +130,7 @@ FDOTHER sprite、FIGANI、BG、TAI、FDSHAP tile、FDICON 都是這套 RLE 4-op 
   entry 佈局見 `dato.md`。
 - 第三個 caller `fd2_blit_sprite_with_decoded_pixels @ 0x4E85B` 是通用矩形 painter
   （尺寸讀自 sprite header），另有 8 個戰鬥／動畫 caller 用它解非 DATO sprite——法術
-  命中／彈道／疊染特效、傳送門開啟／崩解、陣亡動畫、以及新角色登場的爆炸 sprite
+  命中／彈道／疊染特效、傳送門、陣亡動畫、以及新角色登場的爆炸 sprite
   （`fd2_animate_party_addition_with_appear_effect` 以 `FDOTHER.DAT[9]` 經此 codec 解）。
 
 ---

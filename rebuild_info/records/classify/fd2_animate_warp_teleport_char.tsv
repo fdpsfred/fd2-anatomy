@@ -14,14 +14,14 @@ I:000222b8:1	stride_part	`runtime_char` 大小 0x50 的乘法分解：SHL 2 得 
 I:000222bd:1	stride_part	`runtime_char` 大小 0x50 的乘法分解：SHL 4 把 5×idx 乘 16 得 0x50×idx	000222bb,000222bd,000222c0,000222c6	agent	結果加上 data_fd2_battle_runtime_char_array_ptr 得第 idx 個角色的位址	
 S:000222c9:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：動畫所在格的戰場 y 座標（格）	000222c8,000222c9,000222d1	agent	PUSH ESI 後 ESP 為入口 −0x30，+0x44 得 +0x14；成為 fd2_animate_warp_portal_open_at 的第 2 個參數（傳送門所在的戰場 y 座標）	
 S:000222cd:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：動畫所在格的戰場 x 座標（格）	000222c9,000222cd,000222d1	agent	前一個 PUSH 後 ESP 為入口 −0x34，+0x44 得 +0x10；成為 fd2_animate_warp_portal_open_at 的第 1 個參數（傳送門所在的戰場 x 座標）	
-M:000222de:R	array_elem	`data_fd2_resource_portrait_sheet_ptr` 指向的精靈表 +6 起每項 4 byte 位移表的第 0x7C 項（+0x1F6，32 位元，從精靈表起點到該精靈資料的 byte 位移）	000222d9,000222de,000222e4,000222e6	agent	(0x1F6 − 6) / 4 = 0x7C；讀出的位移加回表起點得精靈位址存到框架 −0x28；依 fd2_animate_warp_out_collapse 的紀錄，第 0x7C 項是傳送門開啟動畫（精靈 0x72～0x7C）的最後一個畫格	
-S:000222e6:W	local_var	框架 −0x28：portrait sheet 精靈表第 0x7C 項的精靈位址（傳送門開啟動畫最後一個畫格）	000222de,000222e4,000222e6,00022333,00022348,00022439,0002244e	agent	ESP 為入口 −0x2C，+4 得 −0x28；以第 6 個參數傳給 fd2_animate_warp_out_collapse 與 fd2_animate_warp_in_expand	
+M:000222de:R	array_elem	`data_fd2_resource_portrait_sheet_ptr` 指向的精靈表 +6 起每項 4 byte 位移表的第 0x7C 項（+0x1F6，32 位元，從精靈表起點到該精靈資料的 byte 位移）	000222d9,000222de,000222e4,000222e6	agent	(0x1F6 − 6) / 4 = 0x7C；讀出的位移加回表起點得精靈位址存到框架 −0x28；依 fd2_animate_warp_light_rise 的紀錄，第 0x7C 項是傳送門開啟動畫（精靈 0x72～0x7C）的最後一個畫格	
+S:000222e6:W	local_var	框架 −0x28：portrait sheet 精靈表第 0x7C 項的精靈位址（傳送門開啟動畫最後一個畫格）	000222de,000222e4,000222e6,00022333,00022348,00022439,0002244e	agent	ESP 為入口 −0x2C，+4 得 −0x28；以第 6 個參數傳給 fd2_animate_warp_light_rise 與 fd2_animate_warp_light_fade_out	
 I:000222ea:2	named_const	`TILE_SIZE`	000222ea	agent	0x53AB9 游標畫面欄 ×0x18 【中性寫法】戰場圖塊邊長 0x18（24 像素）：把游標的視窗欄換成像素；src/ 寫成字面值 0x18，沒有具名常數	
 I:000222f1:1	plain_value	圓心在格內的水平偏移 0xC（格寬的一半）	000222ea,000222f1,000222f4	agent	游標畫面欄 ×0x18 + 0xC 得圓心 x，存到框架 −0x1C	
-S:000222f4:W	local_var	框架 −0x1C：圓形帶狀動畫的圓心欄座標 cx（游標畫面欄 ×0x18 + 0xC）	000222f1,000222f4,0002233b,00022384,00022441	agent	ESP 為入口 −0x2C，+0x10 得 −0x1C；以第 4 個參數傳給 fd2_animate_warp_out_collapse 與 fd2_animate_warp_in_expand、以第 1 個參數傳給 fd2_render_filled_circle_band_anim	
+S:000222f4:W	local_var	框架 −0x1C：圓形帶狀動畫的圓心欄座標 cx（游標畫面欄 ×0x18 + 0xC）	000222f1,000222f4,0002233b,00022384,00022441	agent	ESP 為入口 −0x2C，+0x10 得 −0x1C；以第 4 個參數傳給 fd2_animate_warp_light_rise 與 fd2_animate_warp_light_fade_out、以第 1 個參數傳給 fd2_render_filled_circle_band_anim	
 I:000222f8:2	named_const	`TILE_SIZE`	000222f8	agent	0x53ABD 游標畫面列 ×0x18 【中性寫法】戰場圖塊邊長 0x18（24 像素）：把游標的視窗列換成像素；src/ 寫成字面值 0x18，沒有具名常數	
 I:000222ff:1	plain_value	圓心在格內的垂直偏移 0xF	000222f8,000222ff,00022302	agent	游標畫面列 ×0x18 + 0xF 得圓心 y，存到框架 −0x20	
-S:00022302:W	local_var	框架 −0x20：圓形帶狀動畫的圓心列座標 cy（游標畫面列 ×0x18 + 0xF）	000222ff,00022302,00022337,00022380,0002243d	agent	ESP 為入口 −0x2C，+0xC 得 −0x20；以第 5 個參數傳給 fd2_animate_warp_out_collapse 與 fd2_animate_warp_in_expand、以第 2 個參數傳給 fd2_render_filled_circle_band_anim	
+S:00022302:W	local_var	框架 −0x20：圓形帶狀動畫的圓心列座標 cy（游標畫面列 ×0x18 + 0xF）	000222ff,00022302,00022337,00022380,0002243d	agent	ESP 為入口 −0x2C，+0xC 得 −0x20；以第 5 個參數傳給 fd2_animate_warp_light_rise 與 fd2_animate_warp_light_fade_out、以第 2 個參數傳給 fd2_render_filled_circle_band_anim	
 S:00022306:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：寫入角色的新 x 座標（格）	00022306,0002230a,0002230e	agent	ESP 為入口 −0x2C，+0x34 得 +8；與第 4 個參數比較，不相等就跳過旗標設 1	
 S:0002230a:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：動畫所在格的戰場 x 座標（格）	00022306,0002230a,0002230e	agent	+0x3C 得 +0x10；與新 x 座標比較	
 S:00022310:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：寫入角色的新 y 座標（格）	00022310,00022314,00022318	agent	+0x38 得 +0xC；與第 5 個參數比較	
@@ -31,12 +31,12 @@ S:0002231a:W	local_var	框架 −0x14（byte）：新座標與動畫所在格相
 I:0002231f:0	plain_value	fd2_play_sfx_with_handle 的第 3 個參數：播放次數 1	0002231f,0002232b	agent	依 callee 紀錄第 3 個參數原樣當 AIL_set_sample_loop_count 的次數	
 S:00022321:R	local_var	框架 −0x14（byte）：新座標與動畫所在格相同的旗標，也當音效索引	0002231f,00022321,00022326,0002232b	agent	PUSH 0x1 後 ESP 為入口 −0x30，+0x1C 得 −0x14；零擴展後以第 2 個參數（音效索引）傳給 fd2_play_sfx_with_handle	
 S:00022327:R	local_var	框架 −0x24：FDOTHER.DAT 資源 0x51 音效庫緩衝區指標	00022326,00022327,0002232b	agent	兩個 PUSH 後 ESP 為入口 −0x34，+0x10 得 −0x24；以第 1 個參數（音效庫起點）傳給 fd2_play_sfx_with_handle	
-S:00022333:R	local_var	框架 −0x28：portrait sheet 第 0x7C 項的精靈位址	00022333,00022348	agent	ESP 為入口 −0x2C，+4 得 −0x28；fd2_animate_warp_out_collapse 的第 6 個參數（先畫進快照的精靈）	
-S:00022337:R	local_var	框架 −0x20：圓心列座標 cy	00022337,00022348	agent	ESP 為入口 −0x30，+0x10 得 −0x20；fd2_animate_warp_out_collapse 的第 5 個參數	
-S:0002233b:R	local_var	框架 −0x1C：圓心欄座標 cx	0002233b,00022348	agent	ESP 為入口 −0x34，+0x18 得 −0x1C；fd2_animate_warp_out_collapse 的第 4 個參數	
-S:00022340:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：動畫所在格的戰場 y 座標（格）	0002233f,00022340,00022348	agent	PUSH EBP 後 ESP 為入口 −0x3C，+0x50 得 +0x14；fd2_animate_warp_out_collapse 的第 2 個參數（傳送門所在的戰場 y 座標）；第 3 個參數是 EBP 的快照緩衝區	
-S:00022344:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：動畫所在格的戰場 x 座標（格）	00022344,00022348	agent	ESP 為入口 −0x40，+0x50 得 +0x10；fd2_animate_warp_out_collapse 的第 1 個參數（傳送門所在的戰場 x 座標）	
-S:00022352:W	local_var	框架 −0x2C：fd2_animate_warp_out_collapse 回傳的換色表位址	00022348,0002234d,00022352,00022376,00022388,00022436,0002244e	agent	ADD ESP,0x18 後 ESP 為入口 −0x2C，[ESP] 即 −0x2C；同值也在 ESI，0x22376 推入當 fd2_render_filled_circle_band_anim 的第 6 個參數（換色表），0x22436 推入當 fd2_animate_warp_in_expand 的第 7 個參數	
+S:00022333:R	local_var	框架 −0x28：portrait sheet 第 0x7C 項的精靈位址	00022333,00022348	agent	ESP 為入口 −0x2C，+4 得 −0x28；fd2_animate_warp_light_rise 的第 6 個參數（先畫進快照的精靈）	
+S:00022337:R	local_var	框架 −0x20：圓心列座標 cy	00022337,00022348	agent	ESP 為入口 −0x30，+0x10 得 −0x20；fd2_animate_warp_light_rise 的第 5 個參數	
+S:0002233b:R	local_var	框架 −0x1C：圓心欄座標 cx	0002233b,00022348	agent	ESP 為入口 −0x34，+0x18 得 −0x1C；fd2_animate_warp_light_rise 的第 4 個參數	
+S:00022340:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：動畫所在格的戰場 y 座標（格）	0002233f,00022340,00022348	agent	PUSH EBP 後 ESP 為入口 −0x3C，+0x50 得 +0x14；fd2_animate_warp_light_rise 的第 2 個參數（傳送門所在的戰場 y 座標）；第 3 個參數是 EBP 的快照緩衝區	
+S:00022344:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：動畫所在格的戰場 x 座標（格）	00022344,00022348	agent	ESP 為入口 −0x40，+0x50 得 +0x10；fd2_animate_warp_light_rise 的第 1 個參數（傳送門所在的戰場 x 座標）	
+S:00022352:W	local_var	框架 −0x2C：fd2_animate_warp_light_rise 回傳的換色表位址	00022348,0002234d,00022352,00022376,00022388,00022436,0002244e	agent	ADD ESP,0x18 後 ESP 為入口 −0x2C，[ESP] 即 −0x2C；同值也在 ESI，0x22376 推入當 fd2_render_filled_circle_band_anim 的第 6 個參數（換色表），0x22436 推入當 fd2_animate_warp_light_fade_out 的第 7 個參數	
 S:00022355:R	stack_param	第 2 個堆疊參數（入口 ESP +8）的低 byte：寫入角色的新 x 座標	00022355,00022359	agent	+0x34 得 +8；以 byte 寫入 `runtime_char` +0x00	
 M:00022359:W	struct_field	`runtime_char.pos_x`	000222c0,000222c6,00022355,00022359	agent	EBX 是 0x222C6 算出的第 1 個參數所指角色；寫入第 2 個參數的低 byte 【中性寫法】`runtime_char` +0x00 `pos_x`（uint8）	
 S:0002235b:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）的低 byte：寫入角色的新 y 座標	0002235b,0002235f	agent	+0x38 得 +0xC；以 byte 寫入 `runtime_char` +0x01	
@@ -44,7 +44,7 @@ M:0002235f:W	struct_field	`runtime_char.pos_y`	000222c6,0002235b,0002235f	agent	
 I:00022362:0	named_const	`WORK_AREA_SIZE`	00022362,00022367,00022368,0002236e	agent	memmove（0x373C4）的第 3 個參數：把快照緩衝區 EBP 整個複製回工作區 [0x53A49] 【中性寫法】戰場工作區的總 byte 數 0x25680（列距 0x1C8 × 0x150 列）；src/ 寫成字面值 0x25680，沒有具名常數	
 I:00022377:0	named_const	`BATTLE_VIEW_HEIGHT`	00022377,00022388	agent	fd2_render_filled_circle_band_anim 的第 5 個參數 【中性寫法】圓形區段的結束列 0xC0（192 列，戰場視窗 8 格 × 24）；src/ 寫成字面值 0xc0，沒有具名常數	
 I:0002237c:0	plain_value	帶狀區的起始列 0（戰場視窗第 0 列）	0002237c,00022388	agent	fd2_render_filled_circle_band_anim 的第 4 個參數（起始列）	
-I:0002237e:0	named_const	`WARP_CIRCLE_RADIUS`	0002237e,00022388	agent	fd2_render_filled_circle_band_anim 的第 3 個參數（半徑），與 fd2_animate_warp_out_collapse 0x225EF、fd2_animate_warp_in_expand 0x2269A 推入的半徑相同 【中性寫法】傳送光圈的圓半徑 0xB（11 像素）；src/ 寫成字面值 0xb，沒有具名常數	
+I:0002237e:0	named_const	`WARP_CIRCLE_RADIUS`	0002237e,00022388	agent	fd2_render_filled_circle_band_anim 的第 3 個參數（半徑），與 fd2_animate_warp_light_rise 0x225EF、fd2_animate_warp_light_fade_out 0x2269A 推入的半徑相同 【中性寫法】傳送光圈的圓半徑 0xB（11 像素）；src/ 寫成字面值 0xb，沒有具名常數	
 S:00022380:R	local_var	框架 −0x20：圓心列座標 cy	00022376-0002237e,00022380,00022388	agent	四個 PUSH 後 ESP 為入口 −0x3C，+0x1C 得 −0x20；fd2_render_filled_circle_band_anim 的第 2 個參數	
 S:00022384:R	local_var	框架 −0x1C：圓心欄座標 cx	00022384,00022388	agent	ESP 為入口 −0x40，+0x24 得 −0x1C；fd2_render_filled_circle_band_anim 的第 1 個參數	
 S:00022390:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：動畫所在格的戰場 x 座標（格）	0002238d,00022390,00022394,0002239a	agent	ADD ESP,0x18 後 ESP 為入口 −0x2C，+0x3C 得 +0x10；減去 data_fd2_battle_view_window_origin_x 後 ×0x18 得欄位移	
@@ -72,10 +72,10 @@ I:00022416:0	plain_value	delay 的第 1 個參數：每列等待 10 毫秒	00022
 I:00022418:1	named_const	`SCREEN_PITCH`	00022418	agent	目的位址前進一列 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
 I:0002241e:1	named_const	`WORK_AREA_PITCH`	0002241e	agent	來源位址前進一列 【中性寫法】工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1c8，沒有具名常數	
 S:0002242d:R	local_var	框架 −0x18（byte）：逐列複製的列數	0002242d,00022432,00022434	agent	ESP 為入口 −0x2C，+0x14 得 −0x18；零擴展後與 EDI 有號比較	
-S:00022436:R	local_var	框架 −0x2C：fd2_animate_warp_out_collapse 回傳的換色表位址	00022436,0002244e	agent	[ESP] 即 −0x2C；fd2_animate_warp_in_expand 的第 7 個參數，依 callee 紀錄本體沒有讀取	
-S:00022439:R	local_var	框架 −0x28：portrait sheet 第 0x7C 項的精靈位址	00022439,0002244e	agent	ESP 為入口 −0x30，+8 得 −0x28；fd2_animate_warp_in_expand 的第 6 個參數，依 callee 紀錄本體沒有讀取	
-S:0002243d:R	local_var	框架 −0x20：圓心列座標 cy	0002243d,0002244e	agent	ESP 為入口 −0x34，+0x14 得 −0x20；fd2_animate_warp_in_expand 的第 5 個參數	
-S:00022441:R	local_var	框架 −0x1C：圓心欄座標 cx	00022441,0002244e	agent	ESP 為入口 −0x38，+0x1C 得 −0x1C；fd2_animate_warp_in_expand 的第 4 個參數	
-S:00022446:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：動畫所在格的戰場 y 座標（格）	00022445,00022446,0002244e	agent	PUSH EBP 後 ESP 為入口 −0x40，+0x54 得 +0x14；fd2_animate_warp_in_expand 的第 2 個參數，依 callee 紀錄本體沒有讀取；第 3 個參數是 EBP 的快照緩衝區	
-S:0002244a:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：動畫所在格的戰場 x 座標（格）	0002244a,0002244e	agent	ESP 為入口 −0x44，+0x54 得 +0x10；fd2_animate_warp_in_expand 的第 1 個參數，依 callee 紀錄本體沒有讀取	
+S:00022436:R	local_var	框架 −0x2C：fd2_animate_warp_light_rise 回傳的換色表位址	00022436,0002244e	agent	[ESP] 即 −0x2C；fd2_animate_warp_light_fade_out 的第 7 個參數，依 callee 紀錄本體沒有讀取	
+S:00022439:R	local_var	框架 −0x28：portrait sheet 第 0x7C 項的精靈位址	00022439,0002244e	agent	ESP 為入口 −0x30，+8 得 −0x28；fd2_animate_warp_light_fade_out 的第 6 個參數，依 callee 紀錄本體沒有讀取	
+S:0002243d:R	local_var	框架 −0x20：圓心列座標 cy	0002243d,0002244e	agent	ESP 為入口 −0x34，+0x14 得 −0x20；fd2_animate_warp_light_fade_out 的第 5 個參數	
+S:00022441:R	local_var	框架 −0x1C：圓心欄座標 cx	00022441,0002244e	agent	ESP 為入口 −0x38，+0x1C 得 −0x1C；fd2_animate_warp_light_fade_out 的第 4 個參數	
+S:00022446:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：動畫所在格的戰場 y 座標（格）	00022445,00022446,0002244e	agent	PUSH EBP 後 ESP 為入口 −0x40，+0x54 得 +0x14；fd2_animate_warp_light_fade_out 的第 2 個參數，依 callee 紀錄本體沒有讀取；第 3 個參數是 EBP 的快照緩衝區	
+S:0002244a:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：動畫所在格的戰場 x 座標（格）	0002244a,0002244e	agent	ESP 為入口 −0x44，+0x54 得 +0x10；fd2_animate_warp_light_fade_out 的第 1 個參數，依 callee 紀錄本體沒有讀取	
 S:0002245f:R	local_var	框架 −0x24：FDOTHER.DAT 資源 0x51 音效庫緩衝區指標	0002245f,00022463	agent	ESP 為入口 −0x2C，+8 得 −0x24；free 的參數	

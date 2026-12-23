@@ -120,11 +120,12 @@ framebuffer（0xA0504／0xA0000），完成後 recomposite 戰場。實際傷害
   0xD/0xE/0xF/0x10 thunk 各給不同 (offset0, step) 參數。
 - `fd2_cast_screen_wide_spell_with_fade` @ 0x24618：Boss／章末全螢幕徑向衝擊波（9 幀擴張 + 長停
   + palette flash 淡入），供終極／龍息類法術與章節過場用。
-- **角色傳送三段動畫** `fd2_animate_warp_teleport_char` @ 0x22253：把單位從現位置搬到目的 tile，
-  含來源側開門＋崩解、目的側逐列 pop-in、目的側展開。拆成
+- **角色傳送三段動畫** `fd2_animate_warp_teleport_char` @ 0x22253：在一個 tile 播放傳送動畫，
+  並在中途改寫單位的座標。單位離開與到達用同一套動畫：傳送術呼叫它兩次（先在原位置、新座標是地圖外，
+  再在目的 tile）。順序是開門、光柱升起、改寫座標、該 tile 逐列更新、光柱淡出，其中三段是
   `fd2_animate_warp_portal_open_at` @ 0x22470（11 幀開門）、
-  `fd2_animate_warp_out_collapse` @ 0x22547（6 幀崩解，回傳最終 sprite 供展開用）、
-  `fd2_animate_warp_in_expand` @ 0x22656（10 幀展開）。真正改寫 pos_x/pos_y 是在來源側崩解之後。
+  `fd2_animate_warp_light_rise` @ 0x22547（6 幀，光柱由圓心列往上延伸到視窗頂端並逐幀變亮，半徑不變；回傳最後一幀的換色表位址，供改寫座標後重畫）、
+  `fd2_animate_warp_light_fade_out` @ 0x22656（10 幀，光柱範圍不變，只換用越來越弱的換色表）。改寫 pos_x/pos_y 是在光柱升起之後。
   用 FDOTHER.DAT[0x51] 的 warp SFX bank。
 - **必殺技** `fd2_execute_special_attack_skill` @ 0x276EC：角色專屬武技（spell 0x18 淒煌斬、
   0x1C 熾炎刀多段、0x1D 音速刃、其餘 fallback）。傷害倍率 {0x18:15, 0x1C:20, 0x1D:12,

@@ -10,8 +10,8 @@
  *   fd2_play_variant_b_slide_pre_effect @ 0x21eb1 (4 callers)
  *   fd2_animate_warp_teleport_char @ 0x22253 (4 callers)
  *   fd2_animate_warp_portal_open_at @ 0x22470 (1 caller)
- *   fd2_animate_warp_out_collapse @ 0x22547 (1 caller)
- *   fd2_animate_warp_in_expand @ 0x22656 (1 caller)
+ *   fd2_animate_warp_light_rise @ 0x22547 (1 caller)
+ *   fd2_animate_warp_light_fade_out @ 0x22656 (1 caller)
  *   fd2_cast_screen_wide_spell_with_fade @ 0x24618 (6 callers)
  *   fd2_execute_special_attack_skill @ 0x276ec (1 caller)
  *   fd2_execute_summon_spell_cast @ 0x27fc9 (1 caller)
@@ -538,12 +538,12 @@ void fd2_play_variant_b_slide_pre_effect(int radius, int radius_step)
  *
  * The circle centre is the battle cursor's screen tile, not the animation
  * tile: (cursor_screen_x * TILE_SIZE + 0xC, cursor_screen_y * TILE_SIZE + 0xF)
- * in battle view pixels. The sprite fd2_animate_warp_out_collapse blits at
+ * in battle view pixels. The sprite fd2_animate_warp_light_rise blits at
  * the tile before the collapse is the last frame of the portal animation
  * (sprite WARP_PORTAL_FIRST_SPRITE + WARP_PORTAL_FRAME_COUNT - 1 of the
- * portrait sheet, offset table at +6). fd2_animate_warp_out_collapse returns
+ * portrait sheet, offset table at +6). fd2_animate_warp_light_rise returns
  * the address of the 256-byte palette remap table of its last frame; it is
- * used for the redraw after the move. fd2_animate_warp_in_expand does not
+ * used for the redraw after the move. fd2_animate_warp_light_fade_out does not
  * read its arguments 1, 2, 6 and 7.
  *
  * Row copy: TILE_SIZE rows of TILE_SIZE bytes go from the work area to the
@@ -601,7 +601,7 @@ void fd2_animate_warp_teleport_char(uint32 char_slot, uint32 new_pos_x,
     }
     fd2_play_sfx_with_handle(sfx_bank, sfx_sample, 1);
 
-    palette_remap = fd2_animate_warp_out_collapse((int)anim_tile_x, (int)anim_tile_y,
+    palette_remap = fd2_animate_warp_light_rise((int)anim_tile_x, (int)anim_tile_y,
         (void *)snapshot, circle_x, circle_y, (int)portal_sprite);
 
     rt_char->pos_x = (uint8)new_pos_x;
@@ -634,7 +634,7 @@ void fd2_animate_warp_teleport_char(uint32 char_slot, uint32 new_pos_x,
         delay(10);
     }
 
-    fd2_animate_warp_in_expand(anim_tile_x, anim_tile_y, snapshot,
+    fd2_animate_warp_light_fade_out(anim_tile_x, anim_tile_y, snapshot,
         circle_x, circle_y, (uint32 *)portal_sprite, palette_remap);
     free((void *)snapshot);
     free((void *)sfx_bank);
@@ -659,7 +659,7 @@ void fd2_animate_warp_teleport_char(uint32 char_slot, uint32 new_pos_x,
  * battle view to the screen. The sheet's sprite offset table starts at +6
  * with 4 bytes per sprite, so the 11 entries read are at +0x1CE..+0x1F6.
  * The caller reads the last one (+0x1F6, 0x222DE) again as the sprite that
- * fd2_animate_warp_out_collapse draws at the tile.
+ * fd2_animate_warp_light_rise draws at the tile.
  *
  * The sprite's top left pixel is one pixel row below the top of the tile
  * (0x224E9).
@@ -698,7 +698,7 @@ void fd2_animate_warp_portal_open_at(uint32 tile_x, uint32 tile_y,
 }
 
 /* ----------------------------------------------------------------
- * fd2_animate_warp_out_collapse @ 0x22547  (1 caller)
+ * fd2_animate_warp_light_rise @ 0x22547  (1 caller)
  *
  * 6-frame warp-OUT collapse animation: the character vanishes into a
  * shrinking filled circle. Second half of the character-warp sequence
@@ -733,7 +733,7 @@ void fd2_animate_warp_portal_open_at(uint32 tile_x, uint32 tile_y,
  * plain return of sprite_addr;
  * the compiler regenerates the matching epilogue.
  * ---------------------------------------------------------------- */
-int fd2_animate_warp_out_collapse(int tile_x, int tile_y, void *snapshot,
+int fd2_animate_warp_light_rise(int tile_x, int tile_y, void *snapshot,
     uint32 src_x, uint32 src_y, int initial_sprite_addr)
 {
     uint32 blit_pos;
@@ -747,13 +747,13 @@ int fd2_animate_warp_out_collapse(int tile_x, int tile_y, void *snapshot,
     fd2_blit_sprite_with_decoded_pixels(blit_pos, initial_sprite_addr, WORK_AREA_PITCH);
 
     sprite_addr = 0;
-    for (frame_iter = WARP_OUT_COLLAPSE_LAST_FRAME; frame_iter >= 0; frame_iter--) {
+    for (frame_iter = WARP_LIGHT_RISE_LAST_FRAME; frame_iter >= 0; frame_iter--) {
         sprite_addr =
             *(uint32 *)(data_fd2_tile_anim_table_base + 6 + frame_iter * 4) +
             data_fd2_tile_anim_table_base;
         memmove((void *)data_fd2_graphics_work_area_ptr,
             snapshot, WORK_AREA_SIZE);
-        top_y_param = ((int)src_y / (int)WARP_OUT_COLLAPSE_LAST_FRAME) * frame_iter;
+        top_y_param = ((int)src_y / (int)WARP_LIGHT_RISE_LAST_FRAME) * frame_iter;
         fd2_render_filled_circle_band_anim(src_x, src_y, WARP_CIRCLE_RADIUS, top_y_param,
             BATTLE_VIEW_HEIGHT, (uint8 *)sprite_addr);
         fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
@@ -767,7 +767,7 @@ int fd2_animate_warp_out_collapse(int tile_x, int tile_y, void *snapshot,
 }
 
 /* ----------------------------------------------------------------
- * fd2_animate_warp_in_expand @ 0x22656  (1 caller)
+ * fd2_animate_warp_light_fade_out @ 0x22656  (1 caller)
  *
  * 10-frame warp-IN expand animation: the character materializes at the
  * destination tile inside an expanding filled-circle band. Third visual
@@ -778,7 +778,7 @@ int fd2_animate_warp_out_collapse(int tile_x, int tile_y, void *snapshot,
  * For frame_iter = 0..9 the backdrop is restored from the snapshot, one
  * band sprite from the tile-anim table is rendered as a filled circle, and
  * the viewport is blitted to the mode-13h framebuffer. Counterpart to
- * fd2_animate_warp_out_collapse @ 0x22547, which counts down with a
+ * fd2_animate_warp_light_rise @ 0x22547, which counts down with a
  * shrinking band; this one runs the band at a *constant* radius 0xB with a
  * constant band-top of 0, so the visible circle grows only as the sprite
  * table index advances.
@@ -800,7 +800,7 @@ int fd2_animate_warp_out_collapse(int tile_x, int tile_y, void *snapshot,
  * shared epilogue of fd2_roll_stat_gain_and_show_message @ 0x1E5B9), this
  * function owns its full epilogue and shares nothing with it.
  * ---------------------------------------------------------------- */
-void fd2_animate_warp_in_expand(uint32 dst_tile_x, uint32 dst_tile_y,
+void fd2_animate_warp_light_fade_out(uint32 dst_tile_x, uint32 dst_tile_y,
     uint32 snapshot, uint32 src_x, uint32 src_y,
     uint32 *warp_in_sprite, int radius)
 {

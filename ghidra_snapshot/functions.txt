@@ -1823,12 +1823,12 @@
 00022470 | 0xd7 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_warp_portal_open_at(uint tile_x, uint tile_y, uint snapshot)
     var EDI:4 | /uint | portal_sprite
     var ESI:4 | /int | frame
-00022547 | 0x10f | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_animate_warp_out_collapse(int tile_x, int tile_y, void * snapshot, int src_x, int src_y, int initial_sprite_addr)
+00022547 | 0x10f | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_animate_warp_light_rise(int tile_x, int tile_y, void * snapshot, int src_x, int src_y, int initial_sprite_addr)
     var EAX:4 | /uint | fb_ptr
     var EAX:4 | /uint | top_y_param
     var EBX:4 | /uint | frame_iter
     var EDI:4 | /uint | sprite_addr
-00022656 | 0x94 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_warp_in_expand(uint param_1, uint param_2, uint param_3, uint src_x, uint src_y, uint * snapshot, int cx)
+00022656 | 0x94 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_warp_light_fade_out(uint param_1, uint param_2, uint param_3, uint src_x, uint src_y, uint * snapshot, int cx)
     var EAX:4 | /uint | frame_iter_arg
     var EAX:4 | /uint | fb_ptr
     var EBX:4 | /uint | frame_iter

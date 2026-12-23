@@ -188,7 +188,7 @@ enum battle_view_geometry {
    - `src/gfx/rndscene.c` `fd2_render_circle_anim_row`：第 1062 行 `if (0x137 < (int32)(half_width + (uint32)cx)) {` 的 `0x137` → `(int)BATTLE_VIEW_WIDTH - 1`；第 1063 行的 `0x138` → `BATTLE_VIEW_WIDTH`。`fd2_render_filled_circle_band_anim`：第 1154 行 `if (0x137 < (int32)(half_width + col_center)) {` 的 `0x137` → `(int)BATTLE_VIEW_WIDTH - 1`；第 1155 行的 `0x138` → `BATTLE_VIEW_WIDTH`。
    - `src/gfx/rndscene.c` `fd2_composite_battle_tile_map`：第 1502 行 `src_stride = 0x138;` 的 `0x138` → `BATTLE_VIEW_PITCH`。
    - `src/rsrc/rsrc.c` `fd2_load_chapter_background_layers`：第 162 行 `data_fd2_graphics_static_bg_buffer_ptr, 0x138, 0xffffffff);` 的 `0x138` → `BATTLE_VIEW_PITCH`。
-   - `src/spell/spellcin.c`：第 112 行（`fd2_cast_earthquake_spell_with_screen_shake`）的 `0x504` → `BATTLE_VIEW_SCREEN_OFFSET`；第 199、202 行（`fd2_play_rising_pre_cast_effect`）、第 527、528 行（`fd2_play_variant_b_slide_pre_effect`）、第 670、671、689 行（`fd2_animate_warp_teleport_char`）、第 971、972 行（`fd2_cast_screen_wide_spell_with_fade`）的 `* 0x18` → `* TILE_SIZE`；第 695 行 `row_count = 0x18;` 的 `0x18` → `TILE_SIZE`；第 704 行 `memmove((void *)fb_dst_row, (void *)src_row, 0x18);` 的 `0x18` → `TILE_SIZE`；第 762 行（`fd2_animate_warp_portal_open_at`）與第 818 行（`fd2_animate_warp_out_collapse`）的 `* 0x18` → `* TILE_SIZE`、`0x8250` → `(WORK_AREA_VIEW_OFFSET + WORK_AREA_PITCH)`。第 696 行的 `0xab0`、第 1101 行的 `0x18` 不動。
+   - `src/spell/spellcin.c`：第 112 行（`fd2_cast_earthquake_spell_with_screen_shake`）的 `0x504` → `BATTLE_VIEW_SCREEN_OFFSET`；第 199、202 行（`fd2_play_rising_pre_cast_effect`）、第 527、528 行（`fd2_play_variant_b_slide_pre_effect`）、第 670、671、689 行（`fd2_animate_warp_teleport_char`）、第 971、972 行（`fd2_cast_screen_wide_spell_with_fade`）的 `* 0x18` → `* TILE_SIZE`；第 695 行 `row_count = 0x18;` 的 `0x18` → `TILE_SIZE`；第 704 行 `memmove((void *)fb_dst_row, (void *)src_row, 0x18);` 的 `0x18` → `TILE_SIZE`；第 762 行（`fd2_animate_warp_portal_open_at`）與第 818 行（`fd2_animate_warp_light_rise`）的 `* 0x18` → `* TILE_SIZE`、`0x8250` → `(WORK_AREA_VIEW_OFFSET + WORK_AREA_PITCH)`。第 696 行的 `0xab0`、第 1101 行的 `0x18` 不動。
    - `src/ui_menu/status.c` `fd2_open_party_status_overview_screen`：第 461 行 `fd2_blit_rectangle(snapshot_buf + 0x504, SCREEN_PITCH,` 的 `0x504` → `BATTLE_VIEW_SCREEN_OFFSET`。
    - `src/ui_menu/menucfg.c`：第 128 行（`fd2_open_settings_dialog_with_slide`）、第 213 行（`fd2_close_settings_dialog_with_slide`）、第 367 行（`fd2_repaint_settings_dialog_borders`）的 `* 0x18` → `* TILE_SIZE`。第 51 行的 `0x18` 不動。
 
@@ -274,7 +274,7 @@ enum battle_view_geometry {
 | m:g:data_fd2_graphics_static_bg_scroll_row_count | 0xc0 | 1 | BATTLE_VIEW_HEIGHT | 00024d67, 00024d6c | 視窗大小背景緩衝區的總列數：0xC0 − N 是底部 N 列的第一列 |
 | m:g:data_fd2_large_game_state_buffer_ptr | 0x1c8 | 1 | WORK_AREA_PITCH | 000224e9 | 圖塊左上角往下一條像素列 |
 | m:stack[] | 0x18 | 1 | - | 0001d419 | → new:consts_spell_id：法術編號 0x18 破龍擊（DRAGON_BREAKER）；單位清單沒有法術編號列舉的單位 |
-| param:fd2_animate_warp_out_collapse#2 | 0x1c8 | 1 | WORK_AREA_PITCH | 00022594 | 圖塊左上角往下一條像素列 |
+| param:fd2_animate_warp_light_rise#2 | 0x1c8 | 1 | WORK_AREA_PITCH | 00022594 | 圖塊左上角往下一條像素列 |
 | param:fd2_blit_palette_remap_with_sprite_mask#2 | 0x1c8 | 1 | WORK_AREA_PITCH | 00021cec | 第 3 個引數：目的列距 |
 | param:fd2_blit_rectangle#1 | 0x1c8 | 1 | WORK_AREA_PITCH | 000216f2 | 第 2 個引數：目的地列距（目的是與工作區同版面的額外工作區） |
 | param:fd2_blit_rectangle#3 | 0x138 | 1 | BATTLE_VIEW_PITCH | 000120d0, 000120d5 | 第 4 個引數：來源列距；來源 [0x53AFF] 在章節索引 0x17 時是視窗大小的背景緩衝區（0x12096） |

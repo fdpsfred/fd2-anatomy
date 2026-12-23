@@ -10,7 +10,7 @@
 - 回傳值 EAX：下一則訊息的行號；成長量為 0 時是原行號，否則是使用的行號加 1。依據：0001e560, 0001e5b8, 0001e5b9
 
 ## 手寫組語函式
-- 否：入口是 `PUSH 0x38` 加 `CALL __CHK` 的編譯器序言，保存四個暫存器，以 MOVZX、SAR 0x1F＋IDIV、移位乘法等編譯器寫法計算，全部是一般呼叫；尾段 0x1E5B9 是編譯器產生、與 fd2_animate_warp_out_collapse 共用的結尾。依據：0001e529, 0001e52e, 0001e551, 0001e554, 0001e5b9
+- 否：入口是 `PUSH 0x38` 加 `CALL __CHK` 的編譯器序言，保存四個暫存器，以 MOVZX、SAR 0x1F＋IDIV、移位乘法等編譯器寫法計算，全部是一般呼叫；尾段 0x1E5B9 是編譯器產生、與 fd2_animate_warp_light_rise 共用的結尾。依據：0001e529, 0001e52e, 0001e551, 0001e554, 0001e5b9
 
 ## 時序敏感
 - 否：本體沒有迴圈、沒有直接存取硬體，捲動與逐字輸出的時序都在 fd2_scroll_portrait_dialog_text_up_one_line 與 fd2_display_dialog_scene 之內。依據：0001e529-0001e5bf

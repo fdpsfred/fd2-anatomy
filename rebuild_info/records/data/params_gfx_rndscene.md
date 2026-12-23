@@ -21,7 +21,7 @@
 
 值 1 沒有任何用途（函式不處理，也沒有呼叫者傳入），不設成員。
 
-**2. 傳送光圈的半徑：新增 `enum warp_circle_geometry`（`src/include/spell.h`）。** `fd2_render_filled_circle_band_anim`（0x22046）的第 3 個參數是圓的半徑 r（圓交給 `fd2_render_circle_anim_row` 畫兩次，第二次從圓心列起；圓心以上的帶狀區半寬是 trunc(r × 1.6)）。傳送動畫的三處呼叫都推入 0xB：`fd2_animate_warp_teleport_char` 0x2237E（瞬移後重畫一次）、`fd2_animate_warp_out_collapse` 0x225EF（收縮的 6 個畫格）、`fd2_animate_warp_in_expand` 0x2269A（展開的 10 個畫格）。三處的第 1、2 個參數都是同一個光圈中心（src_x、src_y），所以這是同一個光圈的同一個尺寸，命名 `WARP_CIRCLE_RADIUS = 0xB`。三個函式都在 src/spell/spellcin.c，常數放在 spell.h。
+**2. 傳送光圈的半徑：新增 `enum warp_circle_geometry`（`src/include/spell.h`）。** `fd2_render_filled_circle_band_anim`（0x22046）的第 3 個參數是圓的半徑 r（圓交給 `fd2_render_circle_anim_row` 畫兩次，第二次從圓心列起；圓心以上的帶狀區半寬是 trunc(r × 1.6)）。傳送動畫的三處呼叫都推入 0xB：`fd2_animate_warp_teleport_char` 0x2237E（瞬移後重畫一次）、`fd2_animate_warp_light_rise` 0x225EF（光柱升起的 6 個畫格）、`fd2_animate_warp_light_fade_out` 0x2269A（光柱淡出的 10 個畫格）。三處的第 1、2 個參數都是同一個光圈中心（src_x、src_y），所以這是同一個光圈的同一個尺寸，命名 `WARP_CIRCLE_RADIUS = 0xB`。三個函式都在 src/spell/spellcin.c，常數放在 spell.h。
 
 **3. 戰場視窗在畫面上的位置：沿用 `SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET`（param_fd2_blit_rectangle 已審核的寫法）。** 0x1EA54 `PUSH 0xA0504` 是 `fd2_paint_char_sprite_at_world_with_mode` 的第 1 個參數，配 0x1EA4F `PUSH 0x140` 的目的列距；函式把第 1 個參數當成視窗原點格的左上角（0x1DB08-0x1DB13 減 6 列，再加格列 × 24 × 列距與格欄 × 24），其他呼叫者在同一個位置傳工作區的 `+ WORK_AREA_VIEW_OFFSET`。所以 0xA0504 是畫面上的戰場視窗左上角，與 `fd2_blit_rectangle` 的 0xA0504 同義。src/anim/anicombt.c 兩個 C 呼叫（第 1015、1017 行）共用這一筆 `PUSH`（0x1EAFE `PUSH 0x0` 後 0x1EB00 `JMP 0x1EA4E`），兩行都改。
 
@@ -99,8 +99,8 @@ enum char_sprite_paint_mode {
 3. **src/include/spell.h**：下面整段若檔中還沒有，就插在 HEAD 已有的一行 `/* ---- globals ---- */` 之前（前後各留一個空行）；已有就確認逐字相同後跳過，不同就停下回報 blocked：
 
 ```c
-/* Warp animation (fd2_animate_warp_teleport_char and its two steps): the
- * circle drawn around the warping character by
+/* Warp animation (fd2_animate_warp_teleport_char and its two light steps): the
+ * circle at the foot of the light drawn by
  * fd2_render_filled_circle_band_anim. */
 enum warp_circle_geometry {
     WARP_CIRCLE_RADIUS = 0xB /* 11 pixels: radius of the circle */
@@ -128,7 +128,7 @@ enum warp_circle_geometry {
      `                                                     defender_idx, CHAR_SPRITE_PAINT_NORMAL, 0);`
    - 第 279、284 行的 `0x4a`、`0x4b` 不改（退回 consts_ui_sprite_index）。
 
-8. **src/spell/spellcin.c**：第 687 行（`fd2_animate_warp_teleport_char`）`    fd2_render_filled_circle_band_anim(src_x, src_y, 0xb, 0, BATTLE_VIEW_HEIGHT, radius);` 的 `0xb` 改成 `WARP_CIRCLE_RADIUS`；第 829 行（`fd2_animate_warp_out_collapse`）`        fd2_render_filled_circle_band_anim(src_x, src_y, 0xb, top_y_param,` 的 `0xb` 改成 `WARP_CIRCLE_RADIUS`；第 888 行（`fd2_animate_warp_in_expand`）`        fd2_render_filled_circle_band_anim(src_x, src_y, 0xb, 0, BATTLE_VIEW_HEIGHT,` 的 `0xb` 改成 `WARP_CIRCLE_RADIUS`。註解（第 607、854 行）不改。
+8. **src/spell/spellcin.c**：第 687 行（`fd2_animate_warp_teleport_char`）`    fd2_render_filled_circle_band_anim(src_x, src_y, 0xb, 0, BATTLE_VIEW_HEIGHT, radius);` 的 `0xb` 改成 `WARP_CIRCLE_RADIUS`；第 829 行（`fd2_animate_warp_light_rise`）`        fd2_render_filled_circle_band_anim(src_x, src_y, 0xb, top_y_param,` 的 `0xb` 改成 `WARP_CIRCLE_RADIUS`；第 888 行（`fd2_animate_warp_light_fade_out`）`        fd2_render_filled_circle_band_anim(src_x, src_y, 0xb, 0, BATTLE_VIEW_HEIGHT,` 的 `0xb` 改成 `WARP_CIRCLE_RADIUS`。註解（第 607、854 行）不改。
 
 9. tests/：`tests/testglob.c` 第 1548 行的空函式 `fd2_paint_char_sprite_at_world_with_mode(uint32 w, uint32 s, uint32 c, uint32 m, uint32 co)` 與原型相容，不必改；本設計新增的名稱在 tests/ 中沒有引用。
 

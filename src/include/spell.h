@@ -20,18 +20,18 @@ enum summon_spell_rule {
     SUMMON_SYLPH_HEAL_BASE = 0x320  /* 800: base_heal of the group HP heal of 風妖精 (spell 0x21), passed to fd2_cast_group_hp_heal_spell; the heal formula makes it 720 + (rng % 100) * 800 / 1000 before HP is capped at hp_max */
 };
 
-/* Warp animation (fd2_animate_warp_teleport_char and its two steps): the
- * circle drawn around the warping character by
+/* Warp animation (fd2_animate_warp_teleport_char and its two light steps): the
+ * circle at the foot of the light drawn by
  * fd2_render_filled_circle_band_anim. */
 enum warp_circle_geometry {
     WARP_CIRCLE_RADIUS = 0xB /* 11 pixels: radius of the circle */
 };
 
-/* fd2_animate_warp_out_collapse counts frame_iter down from the last frame to
- * 0; the band top is (src_y / WARP_OUT_COLLAPSE_LAST_FRAME) * frame_iter
+/* fd2_animate_warp_light_rise counts frame_iter down from the last frame to
+ * 0; the band top is (src_y / WARP_LIGHT_RISE_LAST_FRAME) * frame_iter
  * (signed), so the first frame drawn starts at src_y and the last at 0. */
-enum warp_out_collapse_anim {
-    WARP_OUT_COLLAPSE_LAST_FRAME = 5
+enum warp_light_rise_anim {
+    WARP_LIGHT_RISE_LAST_FRAME = 5
 };
 
 /* highlighted_idx of fd2_draw_spell_selection_list when no cell is drawn in the
@@ -169,8 +169,8 @@ void fd2_execute_aoe_spell_with_caster_portrait_radial_scatter(int, int, int, in
 void fd2_scatter_sprite_around_origin_with_random_offset(int scatter_range_max, int sprite_idx, int16 *sprite_x, int16 *sprite_y, uint8 *sprite_rise_speed, int origin_x, int origin_y);
 void fd2_animate_warp_teleport_char(uint32, uint32, uint32, uint32, uint32);
 void fd2_animate_warp_portal_open_at(uint32, uint32, uint32);
-int  fd2_animate_warp_out_collapse(int, int, void *, uint32, uint32, int);
-void fd2_animate_warp_in_expand(uint32, uint32, uint32, uint32, uint32, uint32 *, int);
+int  fd2_animate_warp_light_rise(int, int, void *, uint32, uint32, int);
+void fd2_animate_warp_light_fade_out(uint32, uint32, uint32, uint32, uint32, uint32 *, int);
 void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id, int n_targets, uint8 *target_idx_buf);
 void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id, uint32 n_targets, int target_id_array);
 
