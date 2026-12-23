@@ -4,7 +4,8 @@
 `assets/tables/_index.md`。下一張表（供 `fd2_animate_spell_overlay_blink` 用）從 `0x52006`
 起。
 
-Ghidra type `dword[28]`；C 端 `const uint32 data_fd2_battle_job_magic_resist_table[28]`。
+Ghidra type `int[28]`；C 端沒有這個全域，是 `fd2_calc_magic_damage` 的區域陣列 `int32 job_damage_tenths[JOB_COUNT - 1]`
+的初值。
 
 ## struct 與 entry 語意（28 dword = job_id 0x01..0x1C）
 

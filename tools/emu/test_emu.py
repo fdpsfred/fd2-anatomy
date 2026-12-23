@@ -44,7 +44,7 @@ owner data_fd2_battle_runtime_char_array_ptr
 pointer data_fd2_battle_runtime_char_array_ptr+0
 ```
 """
-RESIST = "data_fd2_battle_job_magic_resist_table"
+SPELL_EFFECT = "data_fd2_battle_spell_effect_table"     # +0 power, +2 hit rate of spell 0
 
 
 def setUpModule():
@@ -404,10 +404,10 @@ class CompareTest(unittest.TestCase):
 
     def test_one_sided_preset_reads(self):
         """A byte the run itself set before it started (seed, patch) counts at that value."""
-        spec = emu.parse_spec(MAGIC.replace("seed 0-1\n", "seed 0-1\npatch %s+0x2=7f\n" % RESIST),
+        spec = emu.parse_spec(MAGIC.replace("seed 0-1\n", "seed 0-1\npatch %s+0x2=7f\n" % SPELL_EFFECT),
                               "t")
         a, b = side("orig", spec), side("rebuild", spec)
-        sa, pa = a.lin(emu.SEED), a.lin(RESIST) + 2
+        sa, pa = a.lin(emu.SEED), a.lin(SPELL_EFFECT) + 2
         self.assertNotEqual(a.byte(pa), 0x7F)
         reads = {sa: 1, sa + 1: 0, pa: 0x7F}
         rep = emu.compare(spec, a, b, {"0,0,1": self.row(r=reads)}, {"0,0,1": self.row()}, {})
@@ -478,10 +478,10 @@ class GhidraRunTest(unittest.TestCase):
             a = emu.read_output(TEST / "out" / "alone" / ("ch%02d.%s.tsv" % (CH, name)))
             b = emu.read_output(out / ("ch%02d.%s.tsv" % (CH, name)))
             self.assertEqual(a["3,3,1"], b["3,3,1"])
-        # changing the rebuild's table: only the runs that read the changed bytes may differ
+        # changing spell 0's power in the rebuild's table: only the runs that read the changed bytes may differ
         reb = side("rebuild", spec)
-        t = reb.lin(RESIST)
-        mut = [(False, RESIST, 0, bytes([(reb.byte(t) + 3) & 0xFF]))]
+        t = reb.lin(SPELL_EFFECT)
+        mut = [(False, SPELL_EFFECT, 0, bytes([(reb.byte(t) + 3) & 0xFF]))]
         rep = emu.run_function(spec, [CH], SNAP, TEST / "out" / "mut", mutate=mut)[CH]
         rows = emu.read_output(TEST / "out" / "mut" / ("ch%02d.rebuild.tsv" % CH))
         readers = {k for k, r in rows.items() if t in r["r"]}

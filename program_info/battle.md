@@ -145,18 +145,18 @@ spell.md）：
 target_job = runtime_char[target].job_id (+0x20);
 spell      = fd2_get_spell_effect_entry(spell_id);
 base_power = *(int16*)spell;                                  // spell_effect[0]
-resist     = data_fd2_battle_job_magic_resist_table[target_job - 1];
+resist     = job_damage_tenths[target_job - 1];               // 區域陣列，初值在 0x51F96（28 項）
 damage     = base_power * resist / 10;                        // 線性衰減
 chance_pct = spell[2];                                        // 命中率欄
-if (spell_id 在 10..12) 且 fd2_check_char_status_immunity(target) → return 0;   // 免疫者無效
+if (spell_id 在 10..12) 且 fd2_check_char_is_flying(target) → return 0;   // 地系法術打不到飛行單位
 rng = fd2_advance_rng_state();
 if (rng % 100 >= chance_pct) return 0;                        // miss
 return fd2_apply_damage_and_award_xp(target, damage);
 ```
 
-傷害以「base_power × job_magic_resist[target_job-1] / 10」線性折算：resist 欄經 `/10` 縮放傷害
+傷害以「base_power × job_damage_tenths[target_job-1] / 10」線性折算：resist 欄經 `/10` 縮放傷害
 （resist = 10 為全額、0 為完全抵抗），與攻略「法術攻擊 = 最大傷害 × 0.X」吻合。
-`data_fd2_battle_job_magic_resist_table` 的每職業 resist 值見 assets/tables。
+每職業的 resist 值見 `assets/tables/job_magic_resist.md`。
 
 ## Enemy AI 主架構
 

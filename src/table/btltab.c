@@ -334,41 +334,8 @@ void (*const data_fd2_battle_spell_handler_table[28])(uint32, uint32, uint8 *) =
 };
 FD2_EXTERN_C_END
 
-/* ----------------------------------------------------------------
- * data_fd2_battle_job_magic_resist_table @ 0x51F96  (112 bytes, int32[28])
- *
- * Per-job magic-damage scale factor (read-only). Indexed by job_id, which is
- * 1-based, so the accessor uses (job_id - 1). The value is the fraction of
- * spell power the defender's job takes, in tenths: magic damage applied to a
- * defender is (s32)(spell_base_power * resist_value) / 10. A value of 10 means
- * full damage (no resistance); lower values resist more, so the in-game magic
- * resistance is (10 - resist_value) * 10 percent (e.g. job 0x05 法師 -> 7 ->
- * 30% resist; job 0x0D 大法師 -> 5 -> 50% resist; job 0x1A -> 4 -> 60% resist).
- *
- * Sole consumer fd2_calc_magic_damage @ 0x1C75E:
- *     MOV ECX,0x1C ; MOV EDI,ESP ; MOV ESI,0x51F96 ; REP MOVSD
- *         -> bulk-copies 28 dwords (112 bytes) into a stack scratch buffer
- *     IMUL EDX,[ESP + ESI*4 - 4]   ; ESI = bJob_id
- *         -> stride 4, element = int32 (signed IMUL / IDIV), index = job_id - 1
- *
- * Extent is 28 dwords: the REP MOVSD count is 28 and the data region runs
- * [0x51F96, 0x52006) (112 bytes); the next table (consumed by
- * fd2_animate_spell_overlay_blink) begins at 0x52006. Entry i belongs to
- * job_id i + 1 (JOB_SWORDSMAN .. JOB_UNKNOWN_1C), so all 28 entries are
- * reachable: index 26 is JOB_BLANK (女村民, 男村民, 卡納恩三世) and index 27
- * is JOB_UNKNOWN_1C (沼澤怪物, 達克塞). Job 0x00 (JOB_DRAGON) would form
- * index -1, but no unit ever holds it (see fd2_calc_magic_damage).
- * Values are small positive scale factors (4..10). No writers.
- * ---------------------------------------------------------------- */
-const int32 data_fd2_battle_job_magic_resist_table[28] = {
-    /* job 0x01 */ 10, /* job 0x02 */ 10, /* job 0x03 */ 10, /* job 0x04 */ 10,
-    /* job 0x05 */  7, /* job 0x06 */  7, /* job 0x07 */ 10, /* job 0x08 */ 10,
-    /* job 0x09 */ 10, /* job 0x0a */ 10, /* job 0x0b */  9, /* job 0x0c */ 10,
-    /* job 0x0d */  5, /* job 0x0e */  5, /* job 0x0f */  8, /* job 0x10 */ 10,
-    /* job 0x11 */  6, /* job 0x12 */  8, /* job 0x13 */ 10, /* job 0x14 */  9,
-    /* job 0x15 */  5, /* job 0x16 */  5, /* job 0x17 */ 10, /* job 0x18 */  8,
-    /* job 0x19 */  8, /* job 0x1a */  4, /* job 0x1b */ 10, /* job 0x1c */  7
-};
+/* 0x51F96-0x52005 (112 bytes) is the initial value of
+ * fd2_calc_magic_damage's local array job_damage_tenths. */
 
 /* The 9 bytes at 0x52045-0x5204D are the initial values of two local
  * arrays, not globals: 0x52045-0x52049 ("    " and its NUL) is digits of
@@ -389,9 +356,9 @@ const int32 data_fd2_battle_job_magic_resist_table[28] = {
  *         -> stride 1, element = uint8, zero-extended (unsigned), index =
  *            bJob_id - 1. The value seeds total_crit_pct for the crit roll.
  *
- * Extent is 28 bytes, parallel to data_fd2_battle_job_magic_resist_table
- * (dword[28], same table[job_id - 1] accessor). job_id is 0x00-0x1A (enum
- * job_id), so entries 0..25 are the ones in use; entries 24..27 are 0. In the
+ * Extent is 28 bytes: entry i belongs to job_id i + 1, 0x01-0x1C, the same
+ * extent as fd2_calc_magic_damage's local array job_damage_tenths. Entries
+ * 24..27 (JOB_MECH, JOB_UNKNOWN, JOB_BLANK, JOB_UNKNOWN_1C) are 0. In the
  * original image the byte before the table is the NUL that ends "TAI.DAT"
  * (0x5239A), and two more zero bytes (0x523B7-0x523B8) that nothing references
  * follow the table before the next one @ 0x523B9. No writers.

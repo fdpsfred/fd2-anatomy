@@ -329,7 +329,7 @@ int fd2_apply_damage_and_award_xp(uint32 target_idx, uint32 base_damage)
  * ---------------------------------------------------------------- */
 int fd2_calc_magic_damage(uint32 target_idx, uint32 spell_id)
 {
-    int32 job_damage_tenths[28] = {
+    int32 job_damage_tenths[JOB_COUNT - 1] = {
         /* job 0x01 */ 10, /* job 0x02 */ 10, /* job 0x03 */ 10, /* job 0x04 */ 10,
         /* job 0x05 */  7, /* job 0x06 */  7, /* job 0x07 */ 10, /* job 0x08 */ 10,
         /* job 0x09 */ 10, /* job 0x0a */ 10, /* job 0x0b */  9, /* job 0x0c */ 10,

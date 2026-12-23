@@ -251,7 +251,7 @@ C 就指向錯誤的符號。判準是：**還原出的索引最大值若超出�
 取 Ghidra 依「下一個符號起點」推出的 extent。實證：`data_fd2_battle_job_crit_rate_table` 由
 傷害計算以 `table[job_id - 1]` 讀取，job_id 最大 0x1C（沼澤怪 Dakuse 會物理攻擊）需要索引
 27，宣告成 `[27]` 就會讀到鄰居；正解是 `[28]` 並補上該筆值 0 —— 平行的
-`job_magic_resist_table[28]` 在索引 27 有實值 7，佐證定義域就是 28。
+職業魔法抗性表（0x51F96，28 項）在索引 27 有實值 7，佐證定義域就是 28。
 
 (a) 可用 `tools/oob_index_audit/scan_oob_index.py` 對整個 `src/` 做靜態掃描。(b) 需要 reader
 索引變數的值域知識，掃描器無法判定，只能逐一從 disasm 與平行表確認。
