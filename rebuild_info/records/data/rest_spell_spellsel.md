@@ -112,7 +112,7 @@ followups.tsv 沒有第 1 階段留給本票的線索。已 commit 的紀錄交�
 | I:0001c2bc:1 | 1 | 右移後測第 0 位的一般位元遮罩，保留字面 |
 | I:0001cf3e:1 | GAME_TEXT_SPELL_NAME_BASE | 法術名稱文字頁的基底（rest_battle_btl_turn 的名稱） |
 | I:0001d097:1 | STATUS_SLIDE_FRAME_COUNT - 1 | 滑入迴圈的初值（最後畫格） |
-| I:0001d0fd:1 | STATUS_SLIDE_FRAME_COUNT - 1 | 滑出迴圈 0～0xB：原版 CMP 0xB／JLE 即小於畫格數 0xC，src/ 保持 HEAD 的 `<` 形式 |
+| I:0001d0fd:1 | STATUS_SLIDE_FRAME_COUNT - 1 | 滑出迴圈 0～0xB：原版 CMP 0xB／JLE，src/ 寫 `<= STATUS_SLIDE_FRAME_COUNT - 1` |
 | I:0001d144:1 | SPELL_SELECT_CANCELLED | 法術清單按 Esc 的結果 |
 | I:0001d229:1 | TARGET_RESULT_CANCELLED | 目標選取按 Esc 取消（rest_input_input 的名稱） |
 | I:0001d242:1 | TARGET_RESULT_CANCELLED | 目標選取按 Esc 取消（rest_input_input 的名稱） |
