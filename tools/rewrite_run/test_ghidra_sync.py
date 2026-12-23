@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import filecmp
 import json
+import re
 import shutil
 import sys
 import unittest
@@ -27,27 +28,28 @@ TEST = C.WORKSPACE / "rewrite_run" / "test" / "ghidra_sync"
 REPO = C.REPO
 
 
-def pick_func() -> str:
-    """A game function the queue's script still has something to write for: not rewritten yet (no static
-    review record), one src/ definition the script can express, and a trial with changes and no problem.
-    The function the tests are run on must be found each time: any pinned one is aligned sooner or later."""
-    src = ga.parse_src()
-    reviewed = {p.stem for p in (REPO / "rebuild_info" / "records" / "review").glob("fd2_*.md")}
-    for p in sorted((REPO / "rebuild_info" / "records" / "functions").glob("fd2_*.md")):
-        f = p.stem
-        if f in reviewed or f not in src.defs:
-            continue
-        ops, left = GS.operations([f], src)
-        if left or not ops:
-            continue
-        trial = GS.run_ops(ops, "trial", TEST / "pick")
-        if trial["changes"] and not trial["problems"]:
-            return f
-    raise AssertionError("no function left for the script to write")
+FUNC = "fd2_check_char_is_flying"     # a function with a header and one parameter
+LIVE_SRC = TEST / "live" / "src"      # Live: a copy of src/ that Ghidra is not aligned with
 
 
-FUNC = None        # Live: set by its setUpClass (pick_func)
-REAL = "fd2_check_char_is_flying"     # Ops: only read from src/, a function with a header
+def changed_src() -> None:
+    """Copy src/ to LIVE_SRC and change FUNC there: a header line, the parameter's name and its type.
+    Once every function is aligned the script has nothing to write for the real src/."""
+    shutil.copytree(REPO / "src", LIVE_SRC)
+    old, new = f"{FUNC}(uint32 char_idx)", f"{FUNC}(int32 test_idx)"
+    first = rf"( \* {FUNC} @ [^\r\n]*)(\r?\n)"         # the header's first line, which names the function
+    for rel, header in (("include/battle.h", False), ("battle/battle.c", True)):
+        p = LIVE_SRC / rel
+        t = p.read_bytes().decode("utf-8")
+        if t.count(old) != 1:
+            raise AssertionError(f"{rel}: {t.count(old)} times {old!r}")
+        t = t.replace(old, new)
+        if header:
+            t, n = re.subn(first, r"\1\2 * test line\2", t)
+            if n != 1:
+                raise AssertionError(f"{rel}: {n} header lines of {FUNC}")
+        p.write_bytes(t.encode("utf-8"))
+
 
 SMALL = r"""
 typedef unsigned char uint8;
@@ -260,10 +262,10 @@ class Ops(unittest.TestCase):
 
     def test_real_src(self):
         src = ga.parse_src()
-        ops, left = GS.operations([REAL, "main"], src)
-        self.assertEqual({o["name"] for o in ops} | {x.split(":")[0] for x in left}, {REAL, "main"})
-        hs = [s for s in src.defs[REAL] if s.header is not None]
-        self.assertEqual(next(o for o in ops if o["name"] == REAL)["plate"], hs[0].header)
+        ops, left = GS.operations([FUNC, "main"], src)
+        self.assertEqual({o["name"] for o in ops} | {x.split(":")[0] for x in left}, {FUNC, "main"})
+        hs = [s for s in src.defs[FUNC] if s.header is not None]
+        self.assertEqual(next(o for o in ops if o["name"] == FUNC)["plate"], hs[0].header)
 
     def test_bad_members(self):
         for bad in ([], ["x"], ["fd2_a", "fd2_a"], ["fd2_a,b"]):
@@ -301,7 +303,7 @@ class TypesAndGlobals(unittest.TestCase):
         merge("fd2_u_changes")
         merge("fd2_u_after")
         facts = TEST / "types_globals_facts"
-        ga.collect(facts, [pick_func()])
+        ga.collect(facts, [FUNC])
         d = TEST / "types_globals_work"
         self.assertEqual(GS.new_type_global_rows("fd2_u_before", facts, d, r), [])     # no merge before it
         rows = GS.new_type_global_rows("fd2_u_changes", facts, d, r)
@@ -316,7 +318,7 @@ class TypesAndGlobals(unittest.TestCase):
         """A merge that turns a global into the initial value of a local array leaves the Ghidra label: no
         difference when a data object record maps this very label at its address (對應), one otherwise."""
         facts = TEST / "mapped_label_facts"
-        ga.collect(facts, [pick_func()])
+        ga.collect(facts, [FUNC])
         addr = next(x["addr"] for x in ga.load_type_facts(facts)[1] if x["name"] == self.MAPPED)
         head = "\n## Ghidra 標籤\n\n| 位址 | 標籤 | 處置 | src/ 寫法 | 依據 |\n| --- | --- | --- | --- | --- |\n"
         row = "| {} | {} | {} | `fd2_f` 的區域陣列 a 的初值 | 0001cd2c |\n"
@@ -369,8 +371,7 @@ class Live(unittest.TestCase):
     def setUpClass(cls):
         shutil.rmtree(TEST / "live", ignore_errors=True)
         (TEST / "live").mkdir(parents=True)
-        global FUNC
-        FUNC = pick_func()
+        changed_src()
         cls.before = snapshot(TEST / "live" / "snap_before")
 
     @classmethod
@@ -388,7 +389,7 @@ class Live(unittest.TestCase):
             r = GS.run_ops(ops, "probe", TEST / "live" / "run", d, [FUNC])
             self.assertEqual(r["problems"], [])
             self.assertFalse(r["committed"])
-        return ga.analyze(d, partial=True)
+        return ga.analyze(d, LIVE_SRC, partial=True)
 
     def test_callers_from_ghidra(self):
         # fd2_wait_n_bios_ticks is called by game functions only; a member is never its own caller
@@ -407,8 +408,8 @@ class Live(unittest.TestCase):
     def test_probe_clears_the_script_kinds(self):
         before = self.facts(TEST / "live" / "facts_before")
         kinds = {x.kind for x in before.diffs if x.name == FUNC}
-        self.assertTrue(kinds & set(GS.SCRIPT_KINDS), kinds)            # there is something to write
-        ops, left = GS.operations([FUNC], ga.parse_src())
+        self.assertTrue({"plate", "param-name", "param-type"} <= kinds, kinds)     # what changed_src changed
+        ops, left = GS.operations([FUNC], ga.parse_src(LIVE_SRC))
         self.assertEqual(left, [])
         after = self.facts(TEST / "live" / "facts_after", ops)
         kinds_after = {x.kind for x in after.diffs if x.name == FUNC}
@@ -416,14 +417,14 @@ class Live(unittest.TestCase):
         # what is left is the rewriter's, and it was there before
         self.assertTrue(kinds_after <= kinds, (kinds_after, kinds))
         g = after.funcs[FUNC]
-        s = ga.parse_src().defs[FUNC][0]
+        s = ga.parse_src(LIVE_SRC).defs[FUNC][0]
         self.assertEqual([p["name"] for p in g.params], [p.name for p in s.params])
         # and the live program is as before the probe
         again = self.facts(TEST / "live" / "facts_again")
         self.assertEqual(sorted((x.kind, x.detail) for x in again.diffs), sorted((x.kind, x.detail) for x in before.diffs))
 
     def test_failing_last_step_rolls_back(self):
-        ops, _ = GS.operations([FUNC], ga.parse_src())
+        ops, _ = GS.operations([FUNC], ga.parse_src(LIVE_SRC))
         trial = GS.run_ops(ops, "trial", TEST / "live" / "trial1")
         self.assertTrue(trial["changes"])
         self.assertFalse(trial["committed"])
