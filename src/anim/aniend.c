@@ -707,8 +707,9 @@ void fd2_play_game_ending_cinematic(void)
  *     1 show each other's character, so the card of party slot 0 comes
  *     last. For every card:
  *       * loads the idle and attack FIGANI.DAT sheets of the member's form,
- *         plays the intro zoom, holds the idle pose for 20 ticks, then plays
- *         the first part of the attack sheet with each frame's hold_count;
+ *         slides the idle pose in from the side while the picture brightens,
+ *         holds it for 20 ticks, then plays the first part of the attack
+ *         sheet with each frame's hold_count;
  *       * copies the backdrop, loads the DATO.DAT portrait and draws the
  *         portrait frame;
  *       * runs 220 ticks (440 for the last card, loop index 0). Every tick
@@ -723,8 +724,8 @@ void fd2_play_game_ending_cinematic(void)
  *     skips every card in between; pressed during the last card it shows
  *     the last card once more.
  *
- * Resources: TAI.DAT[TAI_EMPTY] (name banner of the intro zoom: draws
- * nothing), FDOTHER.DAT[FDOTHER_CH30_ENDING_BACKDROP],
+ * Resources: TAI.DAT[TAI_EMPTY] (the terrain platform argument of the
+ * slide-in; this entry draws nothing), FDOTHER.DAT[FDOTHER_CH30_ENDING_BACKDROP],
  * FIGANI.DAT[form_id * FIGANI_SHEETS_PER_FORM + FIGANI_SHEET_IDLE / _ATTACK],
  * DATO.DAT[form_id].
  *
@@ -738,7 +739,7 @@ void fd2_play_final_chapter_30_ending(void)
     uint8            *workspace;       /* scroll workspace, then the card composite area */
     void             *backdrop;        /* full-screen backdrop image */
     void             *card_bg;         /* backdrop with the portrait frame of one card */
-    uint32            banner_sprite;   /* TAI.DAT[TAI_EMPTY] */
+    uint32            platform;        /* terrain platform image: TAI.DAT[TAI_EMPTY], draws nothing */
     uint32            backdrop_image;  /* FDOTHER.DAT RLE image, freed once drawn */
     anim_sheet       *attack_sheet;
     anim_sheet       *idle_sheet;
@@ -757,7 +758,7 @@ void fd2_play_final_chapter_30_ending(void)
     uint8             shared_byte;
 
     attack_sheet = (anim_sheet *)0;
-    banner_sprite = 0;
+    platform = 0;
     idle_sheet = (anim_sheet *)0;
     backdrop_image = 0;      /* kept in EBP; also the zero of later arguments (0x2C42E) */
     blink_countdown = 0;
@@ -792,8 +793,8 @@ void fd2_play_final_chapter_30_ending(void)
     card_bg = malloc(SCREEN_SIZE);
 
     /* both loads pass the still-zero variable as the buffer to free (0x2C586, 0x2C59D) */
-    banner_sprite = fd2_load_dat_resource((uint32)data_fd2_string_resource_filename_tai_dat,
-                                          banner_sprite, TAI_EMPTY);
+    platform = fd2_load_dat_resource((uint32)data_fd2_string_resource_filename_tai_dat,
+                                     platform, TAI_EMPTY);
     backdrop_image = fd2_load_dat_resource((uint32)data_fd2_string_resource_filename_fdother_dat,
                                            backdrop_image, FDOTHER_CH30_ENDING_BACKDROP);
     fd2_rle_blit_sprite(backdrop_image, 0, 0, (uint32)backdrop, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
@@ -821,9 +822,9 @@ void fd2_play_final_chapter_30_ending(void)
             (uint32)data_fd2_string_resource_filename_figani_dat,
             (uint32)idle_sheet, form_id * FIGANI_SHEETS_PER_FORM + FIGANI_SHEET_IDLE);
 
-        /* the zoom gets the loop index, not the slot */
+        /* the slide-in gets the loop index, not the slot (0x2C671) */
         fd2_play_char_intro_slide_in_anim((uint32)i, 1, (uint32)idle_sheet, 0, (uint32)workspace,
-                                          (uint32)backdrop, banner_sprite);
+                                          (uint32)backdrop, platform);
         fd2_step_figani_pose_animation(idle_sheet, FIGANI_POSE_ANIM_REWIND,
                                        (uint32)workspace, SCREEN_PITCH);
 
@@ -923,6 +924,6 @@ void fd2_play_final_chapter_30_ending(void)
     free(backdrop);
     free(card_bg);
     free(attack_sheet);
-    free((void *)banner_sprite);
+    free((void *)platform);
     free(workspace);
 }
