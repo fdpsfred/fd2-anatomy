@@ -700,70 +700,82 @@ void fd2_animate_warp_portal_open_at(uint32 tile_x, uint32 tile_y,
 /* ----------------------------------------------------------------
  * fd2_animate_warp_light_rise @ 0x22547  (1 caller)
  *
- * 6-frame warp-OUT collapse animation: the character vanishes into a
- * shrinking filled circle. Second half of the character-warp sequence
- * (sole caller fd2_animate_warp_teleport_char @ 0x22253, source-side
- * collapse), played right after the portal opens at the source tile.
+ * Light column of the warp, the second step of fd2_animate_warp_teleport_char:
+ * right after the portal has opened, a column of recoloured pixels grows from
+ * the circle up to the top of the battle view and brightens toward white. The
+ * caller changes the unit's position after it returns.
  *
- * First the snapshot-backed character sprite is blitted onto the working
- * surface at the tile's position. Then for frame_iter = 5..0 (counting
- * down) the backdrop is restored from the snapshot, one band sprite from
- * the 6-entry tile-anim table is rendered as a filled circle whose
- * vertical extent shrinks with frame_iter, and the viewport is blitted to
- * the mode-13h framebuffer. A final 2-tick hold ends the animation.
+ * Params (cdecl, 6 stack args):
+ *   tile_x         battle map tile of the portal; not checked against the
+ *   tile_y         battle view window.
+ *   snapshot       WORK_AREA_SIZE byte buffer laid out like the work area,
+ *                  holding the battle tile map without units; the caller
+ *                  allocates it. This function draws portal_sprite into it.
+ *   circle_x       centre of the circle in battle view pixels.
+ *   circle_y
+ *   portal_sprite  address of the sprite drawn at the tile: the last frame of
+ *                  the portal opening animation.
+ * Returns the address of the palette remap table of the last frame (table 0);
+ * the caller redraws the circle with it.
  *
- * Sprite table (6 entries) at offset +6 of data_fd2_tile_anim_table_base:
- *   sprite_addr = *(int *)(table_base + 6 + frame_iter*4) + table_base;
- * Working-surface blit position (verified @0x2255d..0x22594, same idiom as
- * fd2_animate_warp_portal_open_at):
- *   pos = snapshot + (tile_y-origin_y)*0x2AC0 + (tile_x-origin_x)*0x18 + 0x8250;
- * Shrinking radius band top:  top_y = (src_y / 5) * frame_iter   (signed
- * IDIV, verified @0x225dd..0x225eb).
+ * portal_sprite is drawn into the snapshot itself, one pixel row below the
+ * top of the tile (0x22594), so the open portal stays in every frame, and in
+ * what the caller draws from the snapshot afterwards.
  *
- * Returns the frame_iter==0 sprite_addr (the last value computed by the
- * loop, held in EDI through the shared epilogue). The caller uses it as
- * the warp-IN initial sprite state (its "radius").
+ * WARP_LIGHT_RISE_LAST_FRAME + 1 (6) frames, frame_iter from 5 down to 0,
+ * 10 ms wait each. Each frame restores the work area from the snapshot, lets
+ * fd2_render_filled_circle_band_anim recolour the circle and the band above it
+ * (it also draws the living units), and copies the battle view to the screen.
+ * frame_iter selects two things:
+ *   - the palette remap table: 5 down to 0, each brighter than the one before
+ *     (enum palette_remap_ramp describes the table resource);
+ *   - the first row recoloured, (circle_y / 5) * frame_iter with a signed
+ *     division (0x225DD-0x225EB): at or up to 4 rows above circle_y in the
+ *     first frame, row 0 in the last. The radius does not change.
+ * Two waits of one BIOS tick follow the last frame.
  *
- * Cdecl, 6 stack params; int return. The binary's __CHK(0x2C) stack-probe
- * prologue is compiler-injected and not part of the source. There is no
- * explicit RET: the tail JMPs into the shared epilogue at 0x1E5B9 (the
- * MOV EAX,EDI / POP EBP/EDI/ESI/EBX / RET tail of
- * fd2_roll_stat_gain_and_show_message @ 0x1E529 — an identical Watcom
- * epilogue shared between adjacent same-frame functions). Emitted here as a
- * plain return of sprite_addr;
- * the compiler regenerates the matching epilogue.
+ * The original has no RET: 0x22651 jumps to the end of
+ * fd2_roll_stat_gain_and_show_message (0x1E5B9: MOV EAX,EDI / POP
+ * EBP,EDI,ESI,EBX / RET); a compiler tail merge, written here as a plain
+ * return.
  * ---------------------------------------------------------------- */
 int fd2_animate_warp_light_rise(int tile_x, int tile_y, void *snapshot,
-    uint32 src_x, uint32 src_y, int initial_sprite_addr)
+                                uint32 circle_x, uint32 circle_y,
+                                int portal_sprite)
 {
-    uint32 blit_pos;
+    uint32 sprite_dst;
     int frame_iter;
-    uint32 sprite_addr;
-    uint32 top_y_param;
+    uint32 palette_remap;
 
-    blit_pos = (uint32)snapshot +
-        (tile_y - data_fd2_battle_view_window_origin_y) * 0x2ac0 +
-        (tile_x - data_fd2_battle_view_window_origin_x) * TILE_SIZE + (WORK_AREA_VIEW_OFFSET + WORK_AREA_PITCH);
-    fd2_blit_sprite_with_decoded_pixels(blit_pos, initial_sprite_addr, WORK_AREA_PITCH);
+    /* Column, view origin, row, then the one-row shift: the order of the
+     * sums at 0x2255D-0x22594. */
+    sprite_dst = (tile_x - data_fd2_battle_view_window_origin_x) * TILE_SIZE +
+        ((uint32)snapshot + WORK_AREA_VIEW_OFFSET) +
+        (tile_y - data_fd2_battle_view_window_origin_y) * (TILE_SIZE * WORK_AREA_PITCH) +
+        WORK_AREA_PITCH;
+    fd2_blit_sprite_with_decoded_pixels(sprite_dst, portal_sprite, WORK_AREA_PITCH);
 
-    sprite_addr = 0;
     for (frame_iter = WARP_LIGHT_RISE_LAST_FRAME; frame_iter >= 0; frame_iter--) {
-        sprite_addr =
+        palette_remap =
             *(uint32 *)(data_fd2_tile_anim_table_base + 6 + frame_iter * 4) +
             data_fd2_tile_anim_table_base;
-        memmove((void *)data_fd2_graphics_work_area_ptr,
-            snapshot, WORK_AREA_SIZE);
-        top_y_param = ((int)src_y / (int)WARP_LIGHT_RISE_LAST_FRAME) * frame_iter;
-        fd2_render_filled_circle_band_anim(src_x, src_y, WARP_CIRCLE_RADIUS, top_y_param,
-            BATTLE_VIEW_HEIGHT, (uint8 *)sprite_addr);
+
+        memmove((void *)data_fd2_graphics_work_area_ptr, snapshot, WORK_AREA_SIZE);
+
+        /* The start row is computed inside the argument list, after the last
+         * two arguments are pushed (0x225D7-0x225EE). */
+        fd2_render_filled_circle_band_anim(circle_x, circle_y, WARP_CIRCLE_RADIUS,
+            ((int)circle_y / WARP_LIGHT_RISE_LAST_FRAME) * frame_iter,
+            BATTLE_VIEW_HEIGHT, (uint8 *)palette_remap);
         fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
-            (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
+                           (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH,
+                           BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
         delay(10);
     }
 
     fd2_wait_n_bios_ticks(1);
     fd2_wait_n_bios_ticks(1);
-    return (int)sprite_addr;
+    return (int)palette_remap;
 }
 
 /* ----------------------------------------------------------------

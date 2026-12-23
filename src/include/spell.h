@@ -28,8 +28,9 @@ enum warp_circle_geometry {
 };
 
 /* fd2_animate_warp_light_rise counts frame_iter down from the last frame to
- * 0; the band top is (src_y / WARP_LIGHT_RISE_LAST_FRAME) * frame_iter
- * (signed), so the first frame drawn starts at src_y and the last at 0. */
+ * 0; the first row recoloured is (circle_y / WARP_LIGHT_RISE_LAST_FRAME) *
+ * frame_iter (signed), so the first frame drawn starts at circle_y (rounded
+ * down to a multiple of 5) and the last at row 0. */
 enum warp_light_rise_anim {
     WARP_LIGHT_RISE_LAST_FRAME = 5
 };
