@@ -63,11 +63,14 @@ sys.path.insert(0, str(REPO / "tools" / "ghidra_align"))
 import ghidra_align as ga  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "ghidra_slot"))
 import ghidra_slot  # noqa: E402
+sys.path.insert(0, str(REPO / "tools" / "data_rollcall"))
+import data_rollcall as DR  # noqa: E402
 
 SCRIPT = HERE / "GhidraSync.java"
 IDLE_POLLS = 3      # polls without analysis before a script is sent: it starts a moment after the change
 REMINDERS = REPO / ".scratch" / "src-ghidra-refine-run" / "phase3_reminders.tsv"
 REQUESTS = REPO / "rebuild_info" / "records" / "requests"
+DATA_RECORDS = "rebuild_info/records/data"
 EXCEPTIONS = "rebuild_info/records/exceptions"
 ALIGN_STEPS = "由這個單位合併後的 Ghidra 對齊做"      # how a request record introduces the steps it leaves to the alignment
 ALIGN_FACTS = REPO / "tools" / "ghidra_align" / "AlignFacts.java"
@@ -270,11 +273,26 @@ def type_global_rows(facts: Path, src_root: Path) -> dict[tuple, "ga.Diff"]:
             for x in ga.compare_types(gtypes, st) + ga.compare_globals(grows, st)}
 
 
+def mapped_labels(repo: Path = REPO) -> set[tuple[str, str]]:
+    """(address, label) of the Ghidra labels the data object records keep although src/ has no global of
+    that name: the 對應 rows of their label tables (the initial value of a local array, a literal)."""
+    out = set()
+    for p in sorted((repo / DATA_RECORDS).glob("*.md")):
+        lines = list(enumerate(p.read_text(encoding="utf-8").splitlines(), 1))
+        fails: list[str] = []
+        rows = DR.table_rows(lines, DR.TABLE_HEAD, DR.TABLE_COLS, p.name, fails)
+        if fails:
+            raise SystemExit("; ".join(fails))
+        out |= {(cells[0], cells[1]) for _, cells in rows or [] if cells[2] == "對應"}
+    return out
+
+
 def new_type_global_rows(unit: str, facts: Path, d: Path, repo: Path = REPO) -> list["ga.Diff"]:
     """The type and global differences the unit's merge brought: those of src/ at its merge commit that
     src/ at the merge before it (of any unit) does not have, both against the Ghidra facts in a
     directory. What stood between the two merges on the mainline (the unit's own commits, a
     reviewer's header change) is this unit's to settle; a difference that was there before is not.
+    Neither is a label without a global in src/ that the data object records keep (mapped_labels).
     Nothing for a unit that was never merged."""
     merge = unit_merge(unit, repo)
     if not merge:
@@ -285,7 +303,9 @@ def new_type_global_rows(unit: str, facts: Path, d: Path, repo: Path = REPO) -> 
         return []
     now = type_global_rows(facts, src_at(merge, d / "now", repo))
     was = type_global_rows(facts, src_at(before, d / "before", repo))
-    return [now[k] for k in sorted(set(now) - set(was))]
+    new = [now[k] for k in sorted(set(now) - set(was))]
+    kept = mapped_labels(repo) if any(x.kind == "global-no-src" for x in new) else set()
+    return [x for x in new if x.kind != "global-no-src" or (x.where, x.name) not in kept]
 
 
 def unit_merge(unit: str, repo: Path = REPO) -> str:

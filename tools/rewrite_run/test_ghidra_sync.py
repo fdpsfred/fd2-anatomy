@@ -310,6 +310,46 @@ class TypesAndGlobals(unittest.TestCase):
         self.assertEqual(GS.new_type_global_rows("fd2_u_after", facts, d, r), [])
         self.assertEqual(GS.new_type_global_rows("fd2_u_never_merged", facts, d, r), [])
 
+    MAPPED = "data_fd2_animation_spell_overlay_blink_color_base_table"      # a label src/ has no global for
+
+    def test_a_label_the_records_keep_for_a_local_array_is_no_difference(self):
+        """A merge that turns a global into the initial value of a local array leaves the Ghidra label: no
+        difference when a data object record maps this very label at its address (對應), one otherwise."""
+        facts = TEST / "mapped_label_facts"
+        ga.collect(facts, [pick_func()])
+        addr = next(x["addr"] for x in ga.load_type_facts(facts)[1] if x["name"] == self.MAPPED)
+        head = "\n## Ghidra 標籤\n\n| 位址 | 標籤 | 處置 | src/ 寫法 | 依據 |\n| --- | --- | --- | --- | --- |\n"
+        row = "| {} | {} | {} | `fd2_f` 的區域陣列 a 的初值 | 0001cd2c |\n"
+        r = TEST / "mapped_label_repo"
+        shutil.rmtree(r, ignore_errors=True)
+        shutil.copytree(REPO / "src", r / "src")
+        C.git(r, "init", "-q")
+        C.git(r, "config", "core.autocrlf", "false")
+        header = r / "src/include/anim.h"
+        without = header.read_bytes()
+        self.assertNotIn(self.MAPPED.encode(), without)
+        at = without.rindex(b"#endif")
+        header.write_bytes(without[:at] + f"extern const uint8 {self.MAPPED}[30];\n".encode() + without[at:])
+        for unit in ("fd2_u_before", "fd2_u_removes"):
+            C.git(r, "add", "-A")
+            C.git(r, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m",
+                  f"merge {unit}\n\n{C.MERGE_TRAILER}: {unit}")
+            header.write_bytes(without)
+        record = r / "rebuild_info/records/data/object2_test.md"
+        record.parent.mkdir(parents=True)
+        d = TEST / "mapped_label_work"
+        left = [(self.MAPPED, addr, "global-no-src")]
+        other = f"{int(addr, 16) + 4:08x}"
+        for text, want in (("", left),
+                           (head + row.format(addr, self.MAPPED, "對應"), []),
+                           (head + row.format(addr, self.MAPPED, "刪除"), left),
+                           (head + row.format(other, self.MAPPED, "對應"), left),
+                           (head + row.format(addr, "data_fd2_other", "對應"), left)):
+            with self.subTest(text=text[-120:]):
+                record.write_text("# object2_test\n" + text, encoding="utf-8")
+                rows = GS.new_type_global_rows("fd2_u_removes", facts, d, r)
+                self.assertEqual([(x.name, x.where, x.kind) for x in rows], want)
+
 
 def snapshot(d: Path) -> Path:
     shutil.rmtree(d, ignore_errors=True)
