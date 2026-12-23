@@ -316,85 +316,101 @@ void fd2_animate_spell_full_screen_flash(uint32 caster_idx, uint32 spell_id,
 /* ----------------------------------------------------------------
  * fd2_animate_spell_overlay_blink @ 0x1CD17 (3 callers)
  *
- * 10-frame "spell-hit mark fade-out" overlay animation. Triggered by the
- * caster's spell-hit animation chain (fd2_apply_use_effect_dispatch,
- * fd2_execute_offensive_targeted_spell[_variant_b]). Each frame restores a
- * clean snapshot of the battle back-buffer, redraws a tinted 24x24 mark over
- * every targeted char inside the battle view window, flushes the composite to
- * the mode13h primary, and waits one BIOS tick; the per-frame tint team-offset
- * steps 7..0 across the loop so the mark fades out.
+ * Blink the targets of a damage spell in the colours of the spell.
+ * caster_idx is not read. spell_id takes enum spell_id values.
+ * target_idx_array holds target_count bytes, each an index into the
+ * battle character array; target_count <= 0 draws no target.
  *
- * Parameters (__cdecl, 4 args; caster_idx only forwarded to the stack check):
- *   caster_idx         unused by the body (callers pass the caster char index)
- *   spell_id           index into the per-spell tint-mask byte table
- *   target_count       number of entries in char_idx_array
- *   char_idx_array     byte array of runtime-char indices to overlay
+ * Saves the whole work area into a malloc'ed snapshot (the result is not
+ * checked) and shows ten frames. Each frame restores the work area, draws
+ * the battle sprite (facing 0, the current animation phase, phase 3
+ * holding frame 2) of every target whose tile is in the battle view, in
+ * the column left or right of it, in the row above it or in the two rows
+ * below it, six pixel rows above its tile, copies the view to the screen
+ * and waits one BIOS tick. At the end the snapshot is copied to the
+ * screen and freed; the work area keeps the sprites of the last frame.
  *
- * The per-spell tint-mask byte table at 0x52006 is copied into a 32-byte stack
- * scratch (7 dwords + 1 word = 30 bytes, matched byte-for-byte) before indexing
- * by spell_id; the indexed byte becomes the blit colour_base anchor.
+ * The sprites are recoloured into a ramp of TINT_RAMP_COLOR_COUNT palette
+ * colours that starts at color_base[spell_id]. The rotation of the ramp
+ * is 7 - (frame % 8): 7, 6, 5, 4, 3, 2, 1, 0, 7, 6 over the ten frames.
  *
- * The original tail-jumps into fd2_animate_status_effect_overlay_flicker's
- * shared epilogue (snapshot pointer pushed for free() then ADD ESP,4);
- * reproduced here as a plain free() at function end.
+ * color_base covers spell ids 0x00..0x1D only; spell_id is not checked.
  * ---------------------------------------------------------------- */
-void fd2_animate_spell_overlay_blink(uint32 caster_idx, uint32 spell_id,
+void fd2_animate_spell_overlay_blink(uint32 caster_idx, uint32 /* enum spell_id */ spell_id,
                                      uint32 target_count,
-                                     uint32 char_idx_array)
+                                     uint32 target_idx_array)
 {
-    uint8 *backup_buf;
-    runtime_char *rt_char;
-    int iVar3;
-    int tgt_iter;
-    uint32 pos_x;
-    uint32 pos_y;
-    uint32 frame_off;
-    uint32 frame_idx;
-    uint32 src_sprite;
+    uint8 *snapshot;
+    runtime_char *target;
+    int frame;
+    int i;
+    uint32 tile_x;
+    uint32 tile_y;
+    uint32 sprite;
+    uint8 *cache;
+    uint8 *dst;
     uint32 dst_addr;
-    uint8 mask_tbl[32];
+    /* First palette index of the ramp, per spell id. The original copies
+     * the initial value from the data object (0x52006, 30 bytes) into the
+     * frame (0x1CD2C-0x1CD3A). */
+    uint8 color_base[SPELL_OVERLAY_BLINK_SPELL_COUNT] = {
+        0x20, 0x20, 0x20, 0x20, 0x08, 0x08, 0x08, 0x08, 0xC8, 0x08,
+        0x08, 0x08, 0x08, 0x08, 0x10, 0x10, 0x10, 0x10, 0x08, 0x08,
+        0x10, 0x10, 0x10, 0x08, 0x08, 0x10, 0x10, 0x10, 0x08, 0x08
+    };
 
     (void)caster_idx;
 
-    /* snapshot the per-spell colour-base byte table (7 dwords + 1 word = 30B) */
-    memcpy(mask_tbl, data_fd2_animation_spell_overlay_blink_color_base_table, sizeof(data_fd2_animation_spell_overlay_blink_color_base_table));
+    snapshot = (uint8 *)malloc(WORK_AREA_SIZE);
+    memmove(snapshot, (void *)data_fd2_graphics_work_area_ptr, WORK_AREA_SIZE);
 
-    backup_buf = (uint8 *)malloc(WORK_AREA_SIZE);
-    memmove(backup_buf, (void *)data_fd2_graphics_work_area_ptr, WORK_AREA_SIZE);
+    for (frame = 0; frame < 10; frame++) {
+        memmove((void *)data_fd2_graphics_work_area_ptr, snapshot, WORK_AREA_SIZE);
 
-    for (iVar3 = 0; iVar3 < 10; iVar3++) {
-        /* restore the clean baseline back-buffer for this frame */
-        memmove((void *)data_fd2_graphics_work_area_ptr, backup_buf, WORK_AREA_SIZE);
+        for (i = 0; i < (int)target_count; i++) {
+            target = &data_fd2_battle_runtime_char_array_ptr[((uint8 *)target_idx_array)[i]];
+            tile_x = target->pos_x;
+            tile_y = target->pos_y;
+            /* The sprite slot is read before the view check and turned into
+             * the offset table index in place, as in the original
+             * (0x1CE2D, 0x1CEA1). */
+            sprite = target->sprite_slot;
 
-        for (tgt_iter = 0; tgt_iter < (int)target_count; tgt_iter++) {
-            rt_char = (runtime_char *)((uint32)data_fd2_battle_runtime_char_array_ptr +
-                                       ((uint8 *)char_idx_array)[tgt_iter] * 0x50);
-            pos_x = rt_char->pos_x;
-            pos_y = rt_char->pos_y;
-
-            if (((int)pos_x >= (int)(data_fd2_battle_view_window_origin_x - 1)) &&
-                ((int)pos_x <= (int)(data_fd2_battle_view_window_origin_x +
-                                     data_fd2_battle_view_window_width_tiles)) &&
-                ((int)pos_y >= (int)(data_fd2_battle_view_window_origin_y - 1)) &&
-                ((int)pos_y <= (int)(data_fd2_battle_view_window_origin_y +
+            if (((int)tile_x < (int)(data_fd2_battle_view_window_origin_x - 1)) ||
+                ((int)tile_x > (int)(data_fd2_battle_view_window_origin_x +
+                                     data_fd2_battle_view_window_width_tiles)) ||
+                ((int)tile_y < (int)(data_fd2_battle_view_window_origin_y - 1)) ||
+                ((int)tile_y > (int)(data_fd2_battle_view_window_origin_y +
                                      data_fd2_battle_view_window_height_tiles + 1))) {
-                frame_off = (uint32)rt_char->sprite_slot * 0xc;
-                if (data_fd2_graphics_chapter_ambient_palette_anim_idx == CHAR_SPRITE_FRAMES_PER_FACING) {
-                    frame_idx = frame_off + 2;
-                } else {
-                    frame_idx = frame_off + data_fd2_graphics_chapter_ambient_palette_anim_idx;
-                }
-
-                src_sprite = (uint32)data_fd2_portrait_sprite_cache +
-                             *(uint32 *)((uint32)data_fd2_portrait_sprite_cache + frame_idx * 4);
-                dst_addr = (uint32)data_fd2_graphics_work_area_ptr +
-                           (pos_y - data_fd2_battle_view_window_origin_y) * 0x2ac0 +
-                           (pos_x - data_fd2_battle_view_window_origin_x) * TILE_SIZE + (WORK_AREA_VIEW_OFFSET - 6 * WORK_AREA_PITCH);
-
-                fd2_tile_blit_24x24_with_tint_offset(src_sprite, dst_addr, WORK_AREA_PITCH,
-                                                     mask_tbl[spell_id],
-                                                     ((int)TINT_RAMP_COLOR_COUNT - 1) - (iVar3 % (int)TINT_RAMP_COLOR_COUNT));
+                continue;
             }
+
+            /* Six pixel rows above the target's tile in the view. The column
+             * part is a statement of its own, as in the original: the sum
+             * is built up in one register (0x1CE64-0x1CE9D). */
+            dst = data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET +
+                  (tile_x - data_fd2_battle_view_window_origin_x) * TILE_SIZE;
+            dst = dst + (tile_y - data_fd2_battle_view_window_origin_y) * (TILE_SIZE * WORK_AREA_PITCH) -
+                  6 * WORK_AREA_PITCH;
+            dst_addr = (uint32)dst;
+
+            /* FACING_COUNT facings of CHAR_SPRITE_FRAMES_PER_FACING frames
+             * per sprite; facing 0 is used. */
+            sprite *= FACING_COUNT * CHAR_SPRITE_FRAMES_PER_FACING;
+            if (data_fd2_graphics_chapter_ambient_palette_anim_idx == CHAR_SPRITE_FRAMES_PER_FACING) {
+                sprite += 2;
+            } else {
+                sprite += data_fd2_graphics_chapter_ambient_palette_anim_idx;
+            }
+
+            /* The sprite's address replaces the index in the same variable;
+             * the cache pointer is loaded once (0x1CDC8-0x1CDD1). */
+            cache = data_fd2_portrait_sprite_cache;
+            sprite = *(int32 *)(cache + sprite * 4) + (uint32)cache;
+
+            fd2_tile_blit_24x24_with_tint_offset(sprite, dst_addr, WORK_AREA_PITCH,
+                                                 color_base[spell_id],
+                                                 (TINT_RAMP_COLOR_COUNT - 1) - frame % TINT_RAMP_COLOR_COUNT);
         }
 
         fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
@@ -403,10 +419,10 @@ void fd2_animate_spell_overlay_blink(uint32 caster_idx, uint32 spell_id,
         fd2_wait_n_bios_ticks(1);
     }
 
-    /* leave the clean snapshot composite on screen, then release it */
-    fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH, (uint32)backup_buf + WORK_AREA_VIEW_OFFSET,
+    fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
+                       (uint32)snapshot + WORK_AREA_VIEW_OFFSET,
                        WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
-    free(backup_buf);
+    free(snapshot);
 }
 
 /* ----------------------------------------------------------------

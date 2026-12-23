@@ -29,7 +29,7 @@
 - 精靈編號 0 是「這格不畫」：fd2_show_damage_number 位數不夠的格在 0x1E162 寫 `MOV byte ptr [EAX+0x53c6c],0x0`；消費者 fd2_animate_spell_projectile_paths 在 0x1E012 讀出、0x1E019 `TEST EDX,EDX`／0x1E01B JZ 跳過該格，非 0 才當精靈索引（0x1E03D-0x1E045）。具名 `FLOATING_DAMAGE_SPRITE_NONE = 0`（enum `floating_damage_sprite_id`）。佇列元素的其他值是精靈索引，不在 enum 中，所以佇列宣告不加 `/* enum */`。
 - 水平間距 5：兩函式都以 `MOV AL,格序`、`MOV AH,0x5`、`MUL AH` 算格序 × 5（0x1E183-0x1E187；0x1E26D-0x1E271），再加 2（0x1E18B `ADD DL,0x2`；miss 的第 1 格以外是 0x1E282 `ADD AL,0x2`）或 3（miss 的第 1 格，0x1E278 `ADD AL,0x3`）後寫進 X 偏移佇列（0x1E193、0x1E27A）；消費者在 0x1E060-0x1E067 把 X 偏移直接加到目的像素位址。5 是相鄰兩個浮動圖示的像素間距，具名 `FLOATING_DAMAGE_SPRITE_STEP_X = 5`（enum `floating_damage_layout`）。加上的 2、3 是起點的位移，不是本單位的候選，保留字面；fd2_show_miss_indicator 第 1 格 src/ 寫成合併的 `8`（= 1 × 5 + 3），不動。
 
-**5. 法術命中標示的色帶旋轉（`src/include/gfx.h`，新增 enum `tint_ramp`）。** `fd2_tile_blit_24x24_with_tint_offset`（0x4DC34）把每個不透明像素畫成「((來源像素 + 第 5 個參數) & 7) + 第 4 個參數」（0x4DC49-0x4DC4E 把第 5 個參數放進 AH、7 放進 DH，0x4DC6B `ADD AL,AH`、0x4DC6D `AND AL,DH`、0x4DC6F `ADD AL,DL`；另兩種模式 0x4DC83-0x4DC87、0x4DC9F-0x4DCA3 相同）：色帶有 8 色，第 5 個參數是在色帶內的旋轉量。fd2_animate_spell_overlay_blink 的旋轉量是 `7 − 畫格 % 8`：0x1CDD3 `MOV ECX,0x8`、0x1CDD8-0x1CDDF 以畫格 ESI 有號 IDIV，0x1CDE1 `MOV EAX,0x7`、0x1CDE6 `SUB EAX,EDX`，0x1CDE8 最先推入成為第 5 個參數。新增 `TINT_RAMP_COLOR_COUNT = 8`：除數寫 `(int)TINT_RAMP_COLOR_COUNT`（有號 IDIV），7 寫 `(int)TINT_RAMP_COLOR_COUNT - 1`（色帶內最大的旋轉量）。callee 的遮罩 7（I:0004dc4e:1）屬於 rest_gfx_blittile，建議沿用（見「交出的事項」）。
+**5. 法術命中標示的色帶旋轉（`src/include/gfx.h`，新增 enum `tint_ramp`）。** `fd2_tile_blit_24x24_with_tint_offset`（0x4DC34）把每個不透明像素畫成「((來源像素 + 第 5 個參數) & 7) + 第 4 個參數」（0x4DC49-0x4DC4E 把第 5 個參數放進 AH、7 放進 DH，0x4DC6B `ADD AL,AH`、0x4DC6D `AND AL,DH`、0x4DC6F `ADD AL,DL`；另兩種模式 0x4DC83-0x4DC87、0x4DC9F-0x4DCA3 相同）：色帶有 8 色，第 5 個參數是在色帶內的旋轉量。fd2_animate_spell_overlay_blink 的旋轉量是 `7 − 畫格 % 8`：0x1CDD3 `MOV ECX,0x8`、0x1CDD8-0x1CDDF 以畫格 ESI 有號 IDIV，0x1CDE1 `MOV EAX,0x7`、0x1CDE6 `SUB EAX,EDX`，0x1CDE8 最先推入成為第 5 個參數。新增 `TINT_RAMP_COLOR_COUNT = 8`：除數寫 `TINT_RAMP_COLOR_COUNT`（畫格計數是 `int`，IDIV 有號），7 寫 `TINT_RAMP_COLOR_COUNT - 1`（色帶內最大的旋轉量）。callee 的遮罩 7（I:0004dc4e:1）屬於 rest_gfx_blittile，建議沿用（見「交出的事項」）。
 
 **6. 額外攻擊機率（`src/include/anim.h`，新增 enum `combat_extra_hit_rule`，與 rest_anim_anicine 共用）。** 0x1E8BE 呼叫 fd2_advance_rng_state，0x1E8C3 `MOV EDX,EAX`、0x1E8C5 `MOV EBX,0x64`、0x1E8CA `SAR EDX,0x1f`、0x1E8CD `IDIV EBX`，0x1E8CF `CMP EDX,0x3`／0x1E8D2 JGE（有號）：餘數小於 3 時 0x1E8D4 把剩餘攻擊次數（`[ESP+0x4]`）設成 2，也就是 3% 的機率多打一下。`src/anim/anicine.c` fd2_execute_combat_hit_cinematic（函式範圍 0x2939D-0x29C8F）的 0x2946A-0x29480（I:0002947b:1，rest_anim_anicine 的候選）是逐指令相同的同一條規則，所以 enum 註解列的兩個函式是 fd2_animate_combat_hit_with_hp_drain 與 fd2_execute_combat_hit_cinematic（不是 fd2_play_full_combat_cinematic）。編排者定案具名 `EXTRA_HIT_CHANCE_PERCENT = 3`（enum `combat_extra_hit_rule`），兩個單位的紀錄逐字寫出同一段定義、以「沒有才插入」的方式套用。比較是有號的（JGE），src/ 寫成 `(int)EXTRA_HIT_CHANCE_PERCENT`；這個 `(int)` 不影響指令（`src_conventions.md`「enum 常數在三種用法要寫成 `(int)常數`」）。除數 100 不是本單位的候選，保留字面。
 
@@ -47,7 +47,7 @@
 - 兩個 struct 都只以指標存取（沒有任何全域或欄位以值宣告成這兩個型別），Ghidra 由腳本建立在 `/fd2/table`；不改任何全域、參數或回傳的型別。
 - 新增的六個 enum：`attack_anim_sfx`（0xFF）、`combat_bubble_pos_sentinel`（−1）、`floating_damage_sprite_id`（0）、`floating_damage_layout`（5）、`tint_ramp`（8）、`combat_extra_hit_rule`（3，與 rest_anim_anicine 共用）。沒有任何儲存位置以 `/* enum */` 註明它們，Ghidra 端由腳本新建（取放得下的最小大小），不涉及既有 enum 的大小。`combat_extra_hit_rule` 在 Ghidra 中是 `/fd2/anim/combat_extra_hit_rule`，1 byte（3 放得下）；它只用在比較的運算元，沒有參數、回傳或欄位以它註明，所以大小不影響任何型別。
 - `(int)fd2_advance_rng_state() % 100 < (int)EXTRA_HIT_CHANCE_PERCENT` 與原本的 `< 3` 一樣是有號 int 比較（0x1E8CF CMP／0x1E8D2 JGE），指令不變。
-- 號性與轉型：下列有號運算的 enum 常數在 src/ 都寫成 `(int)常數`，這個 `(int)` 不影響指令（`src_conventions.md`「enum 常數在三種用法要寫成 `(int)常數`」）：0x1E16B／0x1E16E 與 0x1E260／0x1E263（JGE）、0x1CDDF（IDIV）、0x1DD15（IDIV）。`7 − 餘數` 的 7 寫成 `(int)TINT_RAMP_COLOR_COUNT - 1`，結果與原本的 `int` 運算相同（0x1CDE1-0x1CDE6）。`COMBAT_BUBBLE_POS_NONE` 只用在相等比較與指定，不必轉型。`HP_BAR_FULL_SEGMENTS - 1` 是乘數（0x1E930 IMUL 取低 32 位元），乘積已在 src/ 轉成 `int` 再做有號除法，號性不影響指令。`ATTACK_ANIM_NO_SFX` 與 `FLOATING_DAMAGE_SPRITE_NONE` 只用在相等比較與 byte 指定，`FLOATING_DAMAGE_SPRITE_STEP_X` 是乘數（0x1E187、0x1E271 8 位元 MUL，結果截成 uint8），不需要轉型。
+- 號性與轉型：下列有號運算的 enum 常數在 src/ 寫不寫成 `(int)常數` 都不影響指令（`src_conventions.md`「enum 常數在三種用法要寫成 `(int)常數`」）：0x1E16B／0x1E16E 與 0x1E260／0x1E263（JGE）、0x1CDDF（IDIV，不轉型）、0x1DD15（IDIV）。`7 − 餘數` 的 7 寫成 `TINT_RAMP_COLOR_COUNT - 1`，餘數是 `int`，結果與字面值 7 的運算相同（0x1CDE1-0x1CDE6）。`COMBAT_BUBBLE_POS_NONE` 只用在相等比較與指定，不必轉型。`HP_BAR_FULL_SEGMENTS - 1` 是乘數（0x1E930 IMUL 取低 32 位元），乘積已在 src/ 轉成 `int` 再做有號除法，號性不影響指令。`ATTACK_ANIM_NO_SFX` 與 `FLOATING_DAMAGE_SPRITE_NONE` 只用在相等比較與 byte 指定，`FLOATING_DAMAGE_SPRITE_STEP_X` 是乘數（0x1E187、0x1E271 8 位元 MUL，結果截成 uint8），不需要轉型。
 - 邊界：旋轉量 0～7（畫格 0～9 依序為 7、6、5、4、3、2、1、0、7、6，0x1CD9C `CMP ESI,0xa` 跑 10 格）；面向 0～3；每筆浮動數字佔 4 格，X 偏移 2、8、12、17（miss）或 2、7、12、17（數字）。
 
 ## 後續事項
@@ -100,8 +100,8 @@
 | m:g:data_fd2_battle_combat_speech_bubble_pos_pairs[1].x | 0xffffffff | 4 | COMBAT_BUBBLE_POS_NONE | 0001eb34-0001eb4c, 0001eb8e, 0001ebe0, 0001ec0e | 攻擊方那一筆座標不用（防守方不能反擊）的哨兵 −1；寫入一次、相等比較三次 |
 | expr:INT_ADD | 0x30 | 1 | '0' | 0001e1bd-0001e1c7 | 數字字元轉成數值的字元碼，src/ 已寫成字元字面 |
 | expr:INT_SREM | 0x3 | 1 | EXTRA_HIT_CHANCE_PERCENT | 0001e8be-0001e8d4, 0002946a-00029480 | 亂數 % 100 小於 3 時剩餘攻擊次數設成 2（3% 多打一下）；與 rest_anim_anicine 的 0x2947B 同一條規則，有號比較（JGE），src/ 寫成 (int)EXTRA_HIT_CHANCE_PERCENT |
-| expr:INT_SREM | 0x7 | 1 | TINT_RAMP_COLOR_COUNT - 1 | 0001cde1-0001cde8, 0004dc6b-0004dc6f | 色帶內最大的旋轉量，src/ 寫成 (int)TINT_RAMP_COLOR_COUNT - 1 |
-| local:fd2_animate_spell_overlay_blink:iVar3 | 0x8 | 1 | TINT_RAMP_COLOR_COUNT | 0001cdd3-0001cddf, 0004dc4e-0004dc6f | 色帶色數，有號 IDIV 的除數，src/ 寫成 (int)TINT_RAMP_COLOR_COUNT |
+| expr:INT_SREM | 0x7 | 1 | TINT_RAMP_COLOR_COUNT - 1 | 0001cde1-0001cde8, 0004dc6b-0004dc6f | 色帶內最大的旋轉量，src/ 寫成 TINT_RAMP_COLOR_COUNT - 1 |
+| local:fd2_animate_spell_overlay_blink:iVar3 | 0x8 | 1 | TINT_RAMP_COLOR_COUNT | 0001cdd3-0001cddf, 0004dc4e-0004dc6f | 色帶色數，有號 IDIV 的除數，src/ 寫成 TINT_RAMP_COLOR_COUNT |
 | local:fd2_play_death_animation_and_mark_dead:iVar3 | 0x4 | 1 | FACING_COUNT | 0001dd09-0001dd17 | 面向值的個數，有號 IDIV 的除數，src/ 寫成 (int)FACING_COUNT |
 | local:fd2_show_damage_number:digit_iter | 0x4 | 1 | FLOATING_DAMAGE_SPRITES_PER_ENTRY | 0001e16b-0001e16e, 0001e1d0 | 每筆浮動數字佔的佇列格數，有號比較，src/ 寫成 (int)FLOATING_DAMAGE_SPRITES_PER_ENTRY |
 | local:fd2_show_damage_number:digit_iter | 0x5 | 1 | FLOATING_DAMAGE_SPRITE_STEP_X | 0001e183-0001e193, 0001e060-0001e067 | 相鄰浮動圖示的像素間距 |
@@ -129,8 +129,8 @@
 
 | key | src/ 寫法 | 說明 |
 | --- | --- | --- |
-| I:0001cdd3:1 | TINT_RAMP_COLOR_COUNT | 色帶色數，有號 IDIV 的除數，src/ 寫成 (int)TINT_RAMP_COLOR_COUNT |
-| I:0001cde1:1 | TINT_RAMP_COLOR_COUNT - 1 | 色帶內最大的旋轉量，src/ 寫成 (int)TINT_RAMP_COLOR_COUNT - 1 |
+| I:0001cdd3:1 | TINT_RAMP_COLOR_COUNT | 色帶色數，有號 IDIV 的除數，src/ 寫成 TINT_RAMP_COLOR_COUNT |
+| I:0001cde1:1 | TINT_RAMP_COLOR_COUNT - 1 | 色帶內最大的旋轉量，src/ 寫成 TINT_RAMP_COLOR_COUNT - 1 |
 | I:0001dd09:1 | FACING_COUNT | 面向值的個數，有號 IDIV 的除數，src/ 寫成 (int)FACING_COUNT |
 | M:0001e115:R | runtime_char.pos_x | 目標角色的格 x（索引 × 0x50 + runtime_char 陣列，MOVZX +0） |
 | M:0001e118:R | runtime_char.pos_y | 目標角色的格 y（同一筆 +1） |

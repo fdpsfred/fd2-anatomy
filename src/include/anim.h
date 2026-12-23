@@ -457,7 +457,6 @@ extern uint8 *data_fd2_audio_figani_sfx_bank_defender_buf_ptr;          /* 0x541
 extern const uint8 data_fd2_animation_spell_palette_flash_r_table[SPELL_COUNT]; /* 0x51AAD */
 extern const uint8 data_fd2_animation_spell_palette_flash_g_table[SPELL_COUNT]; /* 0x51AD1 */
 extern const uint8 data_fd2_animation_spell_palette_flash_b_table[SPELL_COUNT]; /* 0x51AF5 */
-extern const uint8 data_fd2_animation_spell_overlay_blink_color_base_table[30]; /* 0x52006  per spell id: first palette index of the 8-colour blink ramp */
 extern uint8  data_fd2_battle_summon_minor_anim_state5_frame_counter;    /* 0x540FA */
 extern uint8  data_fd2_battle_summon_minor_anim_alternating_blit_toggle; /* 0x540FB */
 extern uint8  data_fd2_graphics_figani_pose_anim_subframe_idx;           /* 0x540FC */
@@ -541,7 +540,7 @@ void fd2_animate_spell_hit_cinematic(uint32 caster_idx, uint32 spell_effect_shee
 void fd2_animate_spell_impact_per_target(uint32 caster_idx, uint32 /* enum spell_id */ spell_id, uint32 target_count, uint32 target_idx_array);
 void fd2_animate_status_effect_overlay_flicker(uint32 caster_idx, uint32 /* enum spell_id */ spell_id, uint32 target_count, uint32 target_idx_array);
 void fd2_animate_spell_full_screen_flash(uint32 caster_idx, uint32 spell_id, uint32 target_count, uint32 target_idx_array);
-void fd2_animate_spell_overlay_blink(uint32, uint32, uint32, uint32);
+void fd2_animate_spell_overlay_blink(uint32 caster_idx, uint32 /* enum spell_id */ spell_id, uint32 target_count, uint32 target_idx_array);
 void fd2_show_damage_number(uint32 amount, uint32 digit_zero_sprite, uint32 target_idx);
 void fd2_show_miss_indicator(uint32 target_idx);
 void fd2_animate_spell_projectile_paths(void);

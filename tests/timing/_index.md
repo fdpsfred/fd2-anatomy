@@ -43,6 +43,7 @@
 | `slide_panel_step_left_main.md` | CH02 待命快照，以測試緩衝區當來源，畫格 11 遞減到 0 各直接呼叫一次 | `fd2_slide_panel_step_left_main` |
 | `slide_panel_step_right_main.md` | CH02 待命計時快照，以測試緩衝區為來源、畫格 0～0xB 各直接呼叫一次 | `fd2_slide_panel_step_right_main` |
 | `spell_target_animations.md` | CH02 待命快照，`fd2_animate_spell_projectile_paths()` 在空佇列與排入一筆三位數飄字後各呼叫一次，`fd2_animate_spell_impact_per_target` 以四個法術直接呼叫 | `fd2_animate_spell_projectile_paths`、`fd2_animate_spell_impact_per_target` |
+| `animate_spell_overlay_blink.md` | CH02 待命快照，直接呼叫：待命畫格計數 0～3、目標數 0／1／3，以及目標落在視窗四個邊界之外 | `fd2_animate_spell_overlay_blink` |
 | `render_circle_anim_row.md` | CH02 待命快照，以兩個呼叫者實際傳的半徑與比例，加上左右端裁切、上下端截斷與不畫任何一列的情形，直接呼叫十次 | `fd2_render_circle_anim_row` |
 | `spell_pre_cast_effects.md` | CH02 待命快照，以呼叫者實際傳的半徑直接呼叫兩個施法前效果各兩次 | `fd2_play_variant_b_slide_pre_effect`、`fd2_play_rising_pre_cast_effect` |
 | `attack_anim_pattern.md` | CH01 待命快照，以武器實際有的七種道具種類各直接呼叫一次 | `fd2_get_attack_anim_pattern_for_weapon` |

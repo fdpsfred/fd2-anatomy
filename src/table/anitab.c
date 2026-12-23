@@ -42,27 +42,8 @@ const uint8 data_fd2_animation_spell_palette_flash_b_table[SPELL_COUNT] = {
 /* 0x51F15-0x51F32 (30 bytes) is the initial value of
  * fd2_animate_status_effect_overlay_flicker's local array color_template. */
 
-/* ----------------------------------------------------------------
- * data_fd2_animation_spell_overlay_blink_color_base_table @ 0x52006  (30 bytes, uint8[30])
- *
- * First palette index of the 8-colour ramp each spell's hit overlay blinks
- * in, one byte per spell id 0x00..0x1D. Sole reader
- * fd2_animate_spell_overlay_blink (@ 0x1CD17) copies the table into a stack
- * array (MOV ECX,7 / REP MOVSD / MOVSW @ 0x1CD2C..0x1CD3A = 30 bytes) and
- * passes the byte of its spell id (MOVZX @ 0x1CDE9) as the 4th argument
- * (color_base) of fd2_tile_blit_24x24_with_tint_offset, which draws every
- * opaque pixel as color_base + ((pixel + tint_offset) & 7)
- * (ADD AL,AH / AND AL,DH / ADD AL,DL @ 0x4DC6B..0x4DC6F, DH = 7).
- *
- * Read-only; the table ends where the initial value of
- * fd2_grant_spell_to_char's local array bit_mask begins (0x52024).
- */
-const uint8 data_fd2_animation_spell_overlay_blink_color_base_table[30] = {
-    0x20,0x20,0x20,0x20,0x08,0x08,0x08,0x08,
-    0xc8,0x08,0x08,0x08,0x08,0x08,0x10,0x10,
-    0x10,0x10,0x08,0x08,0x10,0x10,0x10,0x08,
-    0x08,0x10,0x10,0x10,0x08,0x08
-};
+/* 0x52006-0x52023 (30 bytes) is the initial value of
+ * fd2_animate_spell_overlay_blink's local array color_base. */
 
 /* 0x52096-0x520B9 (36 bytes) are the initial values of the three local
  * arrays src_x_offsets, src_y_offsets and src_steps of

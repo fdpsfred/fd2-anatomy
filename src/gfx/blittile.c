@@ -566,8 +566,8 @@ void fd2_tile_blit_24x24_passthrough(uint32 src, uint32 dst, uint32 stride)
  * the ramp's first palette index; only the low byte of each is used. The
  * sole caller, the spell-hit overlay fd2_animate_spell_overlay_blink
  * @ 0x1CD17, draws the sprite of every targeted unit from the portrait
- * sprite cache, with color_base taken from
- * data_fd2_animation_spell_overlay_blink_color_base_table by spell id and
+ * sprite cache, with color_base taken from its local array color_base
+ * (initial value at 0x52006) by spell id and
  * tint_offset = 7 - (frame % 8) (0x1CDD3-0x1CDE8), so its 10 frames rotate
  * the ramp by 7, 6, 5, 4, 3, 2, 1, 0, 7, 6.
  *

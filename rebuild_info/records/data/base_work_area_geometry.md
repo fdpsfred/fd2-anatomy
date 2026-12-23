@@ -323,7 +323,7 @@ enum battle_view_geometry {
 | I:0001c3d3:1 | WORK_AREA_VIEW_OFFSET | ADD 0x8088；src/ 與 0x1C403 的 0xAB0 合寫成 0x75d8，套用後寫成 (WORK_AREA_VIEW_OFFSET - 6 * WORK_AREA_PITCH) |
 | I:0001c5d2:1 | WORK_AREA_VIEW_OFFSET | ADD 0x8088：目的位址的基底；src/ 與 0xAB0 合寫成 0x75d8 |
 | I:0001cca2:1 | WORK_AREA_VIEW_OFFSET | 第 1 個參數加 0x8088；src/ 與 0x1CCCF 的 0xAB0 合寫成 0x75d8 |
-| I:0001ce72:1 | WORK_AREA_VIEW_OFFSET | ADD 0x8088；src/ 與 0x1CE97 的 0xAB0 合寫成 0x75d8 |
+| I:0001ce72:1 | WORK_AREA_VIEW_OFFSET | ADD 0x8088；src/ 與 0x1CE97 的 0xAB0 分在兩個敘述，各寫成一個常數 |
 | I:0001dbf9:1 | WORK_AREA_VIEW_OFFSET | ADD 0x8088；src/ 與 0x1DC23 的 0xAB0 合寫成 0x75d8 |
 | I:0001e692:1 | WORK_AREA_VIEW_OFFSET | ADD 0x8088；src/ 與 0x1E69B 的 +3 合寫成 0x808b，套用後寫成 (WORK_AREA_VIEW_OFFSET + 3) |
 | I:000224c1:1 | WORK_AREA_VIEW_OFFSET | ADD 0x8088；src/ 與 0x224E9 的 0x1C8 合寫成 0x8250，套用後寫成 (WORK_AREA_VIEW_OFFSET + WORK_AREA_PITCH) |
@@ -592,7 +592,7 @@ enum battle_view_geometry {
 | I:0001cd79:1 | WORK_AREA_VIEW_OFFSET | 工作區基底加上它得到戰場視窗左上角；之後當繪製目的或 blit 來源 |
 | I:0001cda5:0 | WORK_AREA_SIZE | 第 3 個引數：工作區與同大小的快照之間整塊複製的長度 |
 | I:0001cdef:0 | WORK_AREA_PITCH | 第 3 個引數：目的列距 |
-| I:0001ce72:1 | WORK_AREA_VIEW_OFFSET | ADD 0x8088；src/ 與 0x1CE97 的 0xAB0 合寫成 0x75d8 |
+| I:0001ce72:1 | WORK_AREA_VIEW_OFFSET | ADD 0x8088；src/ 與 0x1CE97 的 0xAB0 分在兩個敘述，各寫成一個常數 |
 | I:0001ceb9:0 | BATTLE_VIEW_HEIGHT | 第 6 個引數：複製的列數，複製一整個視窗高 |
 | I:0001cebe:0 | BATTLE_VIEW_WIDTH | 第 5 個引數：每列複製的 byte 數，複製一整個視窗寬 |
 | I:0001cec3:0 | WORK_AREA_PITCH | 第 4 個引數：來源列距；來源是工作區或與它同版面的快照 |

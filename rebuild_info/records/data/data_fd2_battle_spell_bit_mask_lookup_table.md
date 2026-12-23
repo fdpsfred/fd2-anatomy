@@ -26,7 +26,7 @@ src/：
 
 1. `src/spell/spellsel.c`：`fd2_grant_spell_to_char` 宣告帶初值的區域陣列 `uint8 bit_mask[8] = { 1, 2, 4, 8, 0x10, 0x20, 0x40, 0x80 };`，以 `bit_mask[bit_idx]` 讀；全域定義與它前面的區塊註解刪除。
 2. `src/include/spell.h`：沒有這個全域的 `extern` 宣告。
-3. `fd2_grant_spell_to_char` 的 `% 8` 與 `/ 8` 保持字面。`src/table/anitab.c` 中 `data_fd2_animation_spell_overlay_blink_color_base_table` 的註解說明 0x52024 起是 `bit_mask` 的初值。
+3. `fd2_grant_spell_to_char` 的 `% 8` 與 `/ 8` 保持字面。`src/table/anitab.c` 只說明 0x52006-0x52023 是 `fd2_animate_spell_overlay_blink` 的區域陣列的初值；0x52024 起的初值寫在 `fd2_grant_spell_to_char`。
 
 Ghidra：
 
