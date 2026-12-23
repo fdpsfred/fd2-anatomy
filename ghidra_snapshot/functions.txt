@@ -2116,9 +2116,19 @@
     var ZF:1 | /bool | caster_is_enemy
 0002673f | 0x56 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_tick_sprite_animation_step(uchar * p_frame_idx, uchar * p_hold_ticks, uint dst_buf, int dst_stride, anim_sheet * sheet)
     var HASH:5f99f9b050:4 | /uint | frame_offset
-00026795 | 0x23e | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_tick_summon_spell_main_animation_state(int caster_unit_id, int sprite_param5, int origin_y, int row_stride, spell_cast_phase state_code)
-    var Stack[-0x20]:4 | /uint | var_20
-    var Stack[-0x2c]:4 | /uint | var_2c
+00026795 | 0x23e | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_tick_summon_spell_main_animation_state(uint caster_unit_id, uint sprite_sheet, uint dst_origin, uint dst_stride, uchar phase)
+    var EBX:4 | /int | offset_idx
+    var EBX:4 | /int | init_slot_idx
+    var EBX:4 | /int | slot_idx
+    var ECX:4 | /int | copy_count
+    var EDI:4 | /int * | copy_dst
+    var EDX:4 | /uint | next_color
+    var ESI:4 | /int * | copy_src
+    var HASH:5fd36733eb:4 | /int | color_idx
+    var Stack[-0x14]:4 | /int | done_flag
+    var Stack[-0x20]:12 | /byte[12] | rows_up
+    var Stack[-0x2c]:12 | /byte[12] | first_sprite
+    var Stack[-0x5c]:48 | /int[12] | x_offset
 000269d3 | 0x22a | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_tick_summon_anim_variant_a_6slot(uint caster_unit_id, uint sprite_sheet, uint dst_buf_base, uint row_stride, uchar phase)
     var EAX:4 | /undefined4 | tmp
     var EBP:4 | /undefined4 | done_flag

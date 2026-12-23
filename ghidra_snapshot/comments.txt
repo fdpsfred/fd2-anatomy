@@ -8966,102 +8966,58 @@ which passes data_fd2_battle_summon_spell_anim_frame_idx and
 data_fd2_battle_summon_spell_sprite_anim_tick_counter.
 
 === 00026795 [PLATE]
-fd2_tick_summon_spell_main_animation_state(int caster_unit_id, int sprite_param5, int origin_y, int row_stride, char state_code) -> int  [__cdecl]
+fd2_tick_summon_spell_main_animation_state @ 0x26795
 
-Main 12-slot summon-spell animation state machine. Entry +0x0C (idx 3) of the 10-element
-summon-spell tick dispatch table at 0x523B9 (referenced via DATA by
-fd2_play_spell_cast_sequence and fd2_animate_spell_hit_cinematic). No direct CALL xrefs;
-invoked indirectly via that table.
+Handler of entry 3 of data_fd2_battle_spell_cast_cinematic_phase_handler_table,
+the cast cinematic of spell 3 (天火術); no direct caller,
+fd2_play_spell_cast_sequence and fd2_animate_spell_hit_cinematic call it
+through the table. Twelve slots (SUMMON_MAIN_ANIM_SLOT_COUNT) play a
+sprite group of SUMMON_MAIN_ANIM_FRAME_COUNT sprites over and over with
+staggered starts:
 
-Body 0x26795..0x269D2; full epilogue (ADD ESP,0x4C + POP EBP/EDI/ESI/EBX + RET) at 0x269CB
-within this function. No external shared epilogue.
+  - frame_counter[i] (data_fd2_battle_summon_main_anim_12slot_frame_counter_array)
+    is the slot's frame; negative means the slot has not started yet.
+  - color_idx[i] (..._color_idx_array) selects the color, an entry of the
+    three local arrays: x offset, rows up and first sprite of the group.
 
-=== Local copy of position tables (prologue) ===
+caster_unit_id : runtime_char index of the caster; for a TEAM_ENEMY
+                 caster every x offset moves 0x14 to the right.
+sprite_sheet   : sprite sheet of the spell effect.
+dst_origin     : linear address of the drawing origin in the destination
+                 buffer. Slot i draws at
+                 dst_origin + x_offset[color] - rows_up[color] * dst_stride;
+                 the x offset is added to the address unscaled.
+dst_stride     : row pitch of the destination buffer in bytes.
+phase          : enum spell_cast_phase value; only the low byte of the
+                 pushed dword is read (0x26801).
 
-  Allocate 0x74 stack frame (PUSH 0x74 + CALL __CHK; PUSH EBX/ESI/EDI/EBP; SUB ESP,0x4C).
-  Copy from .rodata into stack frame:
-    [0x52460 .. 0x5248F]  (12×u32) → local_5c   (per-slot 12-entry x/y offset table)
-    [0x52490 .. 0x5249B]  (3×u32)  → var_20     (3-entry secondary offset block)
-    [0x5249C .. 0x524A7]  (3×u32)  → var_2c     (per-color SFX mask: 12-byte cycle of {sfx_yes, sfx_no, ...})
+Return value and effect by phase:
+  CAST_PHASE_OPEN_BEGIN  : seeds the slots (frame -2*i, color i), sets the
+                           color rotation counter to 12, clears the
+                           terminate flag and the call toggle; returns 2,
+                           the frame count of the opening segment.
+  CAST_PHASE_HIT_BEGIN   : returns 0x28, the frame count of the hit
+                           segment.
+  CAST_PHASE_CLOSE_BEGIN : sets the terminate flag (slots no longer
+                           restart); returns 0x14, the frame count of the
+                           closing segment.
+  CAST_PHASE_OPEN_FRONT, CAST_PHASE_HIT_FRONT, CAST_PHASE_CLOSE_FRONT :
+                           draws every slot whose frame is in range. On
+                           every second call it also advances the slots: a
+                           slot leaving frame 0 plays sample 2 of the
+                           summon-spell bank if its group does not start
+                           at sprite 0, a slot reaching frame 3 plays
+                           sample 1 if it does, and a slot reaching
+                           SUMMON_MAIN_ANIM_FRAME_COUNT restarts at frame 0
+                           with the next color of the rotation counter.
+                           Returns 1 when some slot reaches frame 3 (for
+                           CAST_PHASE_HIT_FRONT the frame on which the
+                           damage lands), otherwise 0.
+  any other phase        : returns 0.
 
-=== Team adjustment ===
-
-  If runtime_char_array[caster_unit_id].bTeam == 0 (enemy team, per overview.md §runtime_char layout):
-    for i in 0..11: local_5c[i] += 0x14         // shift Y-baseline by 0x14 px
-
-=== State dispatch (state_code byte at [ESP+0x70]) ===
-
-state_code == 0  (INIT):
-  for i in 0..11:
-    data_fd2_battle_summon_main_anim_12slot_frame_counter_array[i] = -2 * i  // staggered, slot 0 starts now, slot 11 in 22 ticks
-    data_fd2_battle_summon_main_anim_12slot_color_idx_array[i]     = i        // initial color = slot index
-  data_fd2_battle_summon_main_anim_color_rotation_counter = 12   // mod 12
-  data_fd2_battle_summon_main_anim_terminate_flag         = 0
-  data_fd2_battle_summon_main_anim_odd_even_frame_toggle  = 0
-  → return 2
-
-state_code == 3:
-  → return 0x28 (40-tick hold)
-
-state_code == 6:
-  data_fd2_battle_summon_main_anim_terminate_flag = 1   // stops color rotation
-  → return 0x14 (20-tick hold)
-
-state_code in {2, 5, 8}  (TICK frame):
-  data_fd2_battle_summon_main_anim_odd_even_frame_toggle =
-      (data_fd2_battle_summon_main_anim_odd_even_frame_toggle + 1) % 2
-
-  For i in 0..11:
-    // Blit if in visible range
-    if 0 <= data_fd2_battle_summon_main_anim_12slot_frame_counter_array[i] < 0xB:
-      color_idx = data_fd2_battle_summon_main_anim_12slot_color_idx_array[i]
-      sprite_id = data_fd2_battle_summon_main_anim_12slot_frame_counter_array[i] + var_2c[color_idx]
-      fd2_blit_indexed_sprite(sprite_param5, sprite_id,
-                              (origin_y + local_5c[color_idx]) - var_20[color_idx]*row_stride,
-                              row_stride, -1)
-
-    // Even-frame state updates only
-    if data_fd2_battle_summon_main_anim_odd_even_frame_toggle == 0:
-      // Frame-0 chime (only if this color's SFX mask byte is nonzero)
-      if frame[i] == 0 AND var_2c[color_idx[i]] != 0:
-        fd2_play_sfx_with_handle(data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 2, 1)
-
-      data_fd2_battle_summon_main_anim_12slot_frame_counter_array[i] += 1   // advance frame counter
-
-      // Frame-3 second chime / done signal
-      if frame[i] == 3:
-        if var_2c[color_idx[i]] == 0:
-          fd2_play_sfx_sample_from_bank(data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 1, 1)
-        edi = 1                                  // signal "done"
-
-      // Frame-0xB color rotation (unless terminate flag set)
-      if frame[i] == 0xB AND data_fd2_battle_summon_main_anim_terminate_flag == 0:
-        data_fd2_battle_summon_main_anim_color_rotation_counter =
-            (data_fd2_battle_summon_main_anim_color_rotation_counter + 1) % 12
-        data_fd2_battle_summon_main_anim_12slot_color_idx_array[i] =
-            data_fd2_battle_summon_main_anim_color_rotation_counter   // rotate to next color
-        data_fd2_battle_summon_main_anim_12slot_frame_counter_array[i] = 0   // restart frame counter
-
-  → return edi (0 or 1)
-
-other state_code → return 0.
-
-=== Globals touched ===
-
-[0x53F81]  data_fd2_battle_summon_main_anim_12slot_frame_counter_array (int[12])    Per-slot frame counter (-2..0xB animation, then wrap to 0 via color rotation).
-[0x53FB1]  data_fd2_battle_summon_main_anim_12slot_color_idx_array (int[12])        Per-slot current color/handle index (0..11), cycles modulo 12.
-           ↑ NOTE: type corrected in batch5 remediation from byte[12] (mis-typed) to int[12] = 48B,
-             absorbing former 0x53FBD 36B "orphan" which was actually slots 3..11 of this array.
-[0x53FE1]  data_fd2_battle_summon_main_anim_color_rotation_counter (byte)           12-modulo counter; advances when any slot wraps.
-[0x53FE2]  data_fd2_battle_summon_main_anim_terminate_flag (byte)                   Set by state 6; stops color rotation.
-[0x53FE3]  data_fd2_battle_summon_main_anim_odd_even_frame_toggle (byte)            Modulo-2 toggle; gates frame advancement to even ticks.
-[0x53A45]  data_fd2_battle_runtime_char_array_ptr                                   Read [caster].bTeam (0=enemy / 1=NPC ally / 2=player) for Y-adjust.
-[0x5411F]  data_fd2_audio_summon_spell_sfx_bank_buf_ptr                             SFX bank handle for chime triggers.
-[0x52460]  data_fd2_battle_summon_main_anim_12slot_y_offset_table (int[12] .rodata) Baseline xy offsets.
-[0x52490]  data_fd2_battle_summon_main_anim_12color_v_offset_table (byte[12] .rodata) Vertical offsets per color group (3×u32 = 12 bytes).
-[0x5249C]  data_fd2_battle_summon_main_anim_12color_sprite_offset_table (byte[12] .rodata) Per-color SFX-enable mask + sprite offset.
-
-System=battle (summon-spell main animation state machine, dispatch-table entry +3 of 10).
+The arrays are initialized and the team shift applied before the phase is
+tested, so every phase pays for them although only the FRONT phases read
+them.
 
 === 000269d3 [PLATE]
 fd2_tick_summon_anim_variant_a_6slot @ 0x269D3
