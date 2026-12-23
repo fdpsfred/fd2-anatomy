@@ -10397,8 +10397,9 @@ character's epilogue.
     1 show each other's character, so the card of party slot 0 comes
     last. For every card:
       * loads the idle and attack FIGANI.DAT sheets of the member's form,
-        plays the intro zoom, holds the idle pose for 20 ticks, then plays
-        the first part of the attack sheet with each frame's hold_count;
+        slides the idle pose in from the side while the picture brightens,
+        holds it for 20 ticks, then plays the first part of the attack
+        sheet with each frame's hold_count;
       * copies the backdrop, loads the DATO.DAT portrait and draws the
         portrait frame;
       * runs 220 ticks (440 for the last card, loop index 0). Every tick
@@ -10413,8 +10414,8 @@ character's epilogue.
     skips every card in between; pressed during the last card it shows
     the last card once more.
 
-Resources: TAI.DAT[TAI_EMPTY] (name banner of the intro zoom: draws
-nothing), FDOTHER.DAT[FDOTHER_CH30_ENDING_BACKDROP],
+Resources: TAI.DAT[TAI_EMPTY] (the terrain platform argument of the
+slide-in; this entry draws nothing), FDOTHER.DAT[FDOTHER_CH30_ENDING_BACKDROP],
 FIGANI.DAT[form_id * FIGANI_SHEETS_PER_FORM + FIGANI_SHEET_IDLE / _ATTACK],
 DATO.DAT[form_id].
 

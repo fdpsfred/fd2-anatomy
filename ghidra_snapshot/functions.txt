@@ -2466,23 +2466,30 @@
     var Stack[-0x64]:20 | /byte[20] | duel_mode
 0002c39b | 0x6a | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_show_portrait_dialog_with_input(uint portrait_id, uint page_idx)
 0002c405 | 0x5e7 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_final_chapter_30_ending(void)
-    var BL:1 | /undefined1 | slot
-    var EAX:4 | /undefined4 | workspace
-    var EAX:4 | /undefined4 | backdrop
-    var EAX:4 | /undefined4 | card_bg
-    var EAX:4 | /undefined4 | banner_sprite_buf
-    var EAX:4 | /undefined4 | backdrop_image
-    var EAX:4 | /undefined4 | scratch
-    var EDI:4 | /undefined4 | t
-    var EDI:4 | /undefined4 | shared_byte
-    var HASH:3f5c7214fb:4 | /undefined4 | runtime_chars
-    var HASH:5f89abfbfa:1 | /undefined1 | form_id
+    var BL:1 | /byte | slot
+    var EAX:4 | /void *32 | workspace
+    var EAX:4 | /void *32 | card_workspace
+    var EAX:4 | /void *32 | backdrop
+    var EAX:4 | /void *32 | card_bg
+    var EAX:4 | /uint | platform
+    var EAX:4 | /uint | backdrop_image
+    var EAX:4 | /int | key_waiting
+    var EAX:4 | /uint | rng_value
+    var EBX:4 | /uint | shared_byte
+    var EBX:4 | /int | portrait_frame_offset
+    var EBX:4 | /uint | portrait_frame
+    var EBX:4 | /uint | epilogue_page
+    var EDI:4 | /int | t
+    var EDI:4 | /int | attack_frame
+    var EDI:4 | /int | card_tick
+    var HASH:3f5c7214fb:4 | /fd2/common/runtime_char *32 | runtime_chars
+    var HASH:5f89abfbfa:1 | /byte | form_id
+    var HASH:5fc6347273:4 | /int | frame_offset
     var Stack[-0x18]:1 | /byte | blink_countdown
-    var Stack[-0x1c]:4 | /undefined4 | attack_sheet
-    var Stack[-0x20]:4 | /undefined4 | i
-    var Stack[-0x28]:4 | /undefined4 | idle_sheet
-    var Stack[-0x30]:4 | /undefined4 | banner_sprite
-    var Stack[-0x34]:4 | /undefined4 | tick_count
+    var Stack[-0x1c]:4 | /fd2/anim/anim_sheet *32 | attack_sheet
+    var Stack[-0x20]:4 | /int | i
+    var Stack[-0x28]:4 | /fd2/anim/anim_sheet *32 | idle_sheet
+    var Stack[-0x34]:4 | /int | tick_count
 0002c9ec | 0xeb | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_tick_walk_step_footstep_sfx(uint walking_char_idx)
     var DF:1 | /byte | tmp_byte
     var EAX:4 | /undefined4 | is_flying_or_sfx_id
