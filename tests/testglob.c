@@ -1934,9 +1934,9 @@ void fd2_step_figani_pose_animation(anim_sheet *pose_sheet, uint32 palette_op,
     uint32 dst_buf, int32 dst_stride) { }
 /* fd2_animate_bg_zoom_transition_in: now emitted for real in
  * src/anim/anispell.c (its former no-op linker stub was removed). */
-void fd2_play_char_intro_slide_in_anim(uint32 caster_idx, uint32 mode_flag,
-    uint32 caster_figani_a, uint32 target_figani0, uint32 workbuf2,
-    uint32 workbuf1, uint32 tai_resource) { }
+void fd2_play_char_intro_slide_in_anim(uint32 char_idx, uint32 skip_other_unit,
+    uint32 char_sheet, uint32 other_sheet, uint32 workspace,
+    uint32 backdrop, uint32 platform) { }
 void fd2_play_figani_animation_loop(uint32 caster_idx, uint32 spell_id,
     uint8 *caster_figani_b, uint8 *target_figani0, uint32 workbuf2,
     uint32 workbuf1, uint32 bg_layer_saved, uint32 tai_resource) { }

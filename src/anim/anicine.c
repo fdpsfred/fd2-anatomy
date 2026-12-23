@@ -615,91 +615,81 @@ void fd2_play_full_combat_cinematic(uint32 attacker_idx, uint32 defender_idx)
 /* ----------------------------------------------------------------
  * fd2_play_char_intro_slide_in_anim @ 0x29164  (6 callers)
  *
- * 9-frame zoom-in / fade-in introduction animation for a character
- * displayed in a special-attack cinematic backdrop. Each frame combines a
- * 10-px-per-frame slide with a palette-darkening fade (intensity steps of 6
- * from 0x30 down to 0; the loop counter runs 8..0, so max = 8*6 = 0x30).
- * Drives the "character sweeps onto the screen" intro before the per-hit
- * FIGANI frames play.
+ * Opening of a full-screen cinematic: one unit slides in from its side of
+ * the screen while the picture goes from dark to full brightness. 9 frames
+ * (frame 8 down to 0); in each one the unit is frame * 10 pixels away from
+ * its final position and the palette is darkened by frame * 6 (0x30 down
+ * to 0). There is no wait between frames, so the speed depends on the CPU.
  *
- * Branch on data_fd2_battle_runtime_char_array_ptr[char_unit_id].team
- * (0 = enemy, 1 = NPC ally, 2 = player):
+ * The team of char_idx selects the side:
  *
- *   team != 0 (ally / player) -> TOP-HALF display, slide-in from the right:
- *     for frame in 8..0 descending:
- *       clear workspace from bg_sprite, (mode_flag==0) lay the static char
- *       sprite (char_sprite2), RLE-blit the background (name_banner_sprite) and the
- *       overlay (char_sprite) at workspace + frame*10, push to VGA, ramp the
- *       palette by frame*6.
- *     final settle: RLE-blit the background into bg_sprite at stride 0x140.
+ *   not TEAM_ENEMY: the unit stands on the right and slides in leftwards.
+ *     Uses the left half of the workspace. Each frame draws, in this order,
+ *     the backdrop, the other unit (skip_other_unit == 0 only), the
+ *     platform and the unit; the platform moves together with the unit.
+ *     After the last frame the platform is drawn into the backdrop,
+ *     whatever skip_other_unit is.
  *
- *   team == 0 (enemy) -> BOTTOM-HALF display (workspace + 0x140 origin),
- *   slide direction reversed:
- *     (mode_flag==0) settle the background into bg_sprite first.
- *     for iter in 8..0 descending:
- *       clear the bottom-half region from bg_sprite, RLE-blit the overlay
- *       (char_sprite) at base - iter*10, (mode_flag==0) lay the static char
- *       sprite (char_sprite2) at base, push to VGA, ramp the palette by iter*6.
+ *   TEAM_ENEMY: the unit stands on the left and slides in rightwards.
+ *     Uses the right half of the workspace (SCREEN_WIDTH further). The
+ *     platform belongs to the other unit, so with skip_other_unit == 0 it is
+ *     drawn into the backdrop once before the first frame and does not
+ *     move; otherwise it is not used at all. Each frame draws the backdrop,
+ *     the unit and then the other unit (skip_other_unit == 0 only).
  *
- * mode_flag == 0 enables the static character-sprite layer; nonzero skips it
- * (used when the caller pre-composited the character into the backdrop, e.g.
- * for split-screen 1-on-1 cinematics).
- *
- * Positional args (consistent across all 6 callers):
- *   char_unit_id  unit index -> runtime_char.team selects top/bottom half
- *   mode_flag     0 = draw static char layer, nonzero = skip it
- *   char_sprite   sliding overlay sprite (blitted every frame at the offset)
- *   char_sprite2  static character sprite (blitted at the fixed origin)
- *   workspace     composite work buffer (0x280-stride slide base)
- *   bg_sprite     clear source + final-settle RLE destination (0x140 stride)
- *   name_banner_sprite RLE backdrop sprite blitted at (0xA4, 0x9D) -- despite the
- *                 name this is NEVER a weapon; every caller passes a
- *                 TAI.DAT / FDSHAP.DAT name-banner / character-base sprite.
- *
- * Globals touched: data_fd2_battle_runtime_char_array_ptr [0x53A45] (read team).
- *
- * Callers: fd2_execute_special_attack_skill, fd2_execute_summon_spell_cast,
- *   fd2_play_figani_char_intro_animation, fd2_play_final_chapter_30_ending,
- *   fd2_play_full_combat_cinematic, fd2_play_spell_cast_sequence.
- * System = battle (cinematic-intro zoom + palette-fade reveal).
+ * Parameters:
+ *   char_idx        -- runtime character index of the unit that slides in;
+ *                      only its team is read
+ *   skip_other_unit -- 0: also draw the unit on the other side; the callers
+ *                      pass non-zero when the unit is shown alone
+ *   char_sheet      -- anim_sheet of the unit; frame 0 is drawn
+ *   other_sheet     -- anim_sheet of the other unit; frame 0 is drawn, and
+ *                      it is not read when skip_other_unit is non-zero
+ *   workspace       -- composite work area, COMPOSITE_AREA_PITCH bytes per
+ *                      row: two SCREEN_WIDTH halves side by side
+ *   backdrop        -- background picture, SCREEN_PITCH bytes per row; on
+ *                      return it includes the platform (except for
+ *                      TEAM_ENEMY with skip_other_unit non-zero)
+ *   platform        -- TAI.DAT RLE image, the terrain platform under the unit
+ *                      on the right, drawn at (0xA4, 0x9D)
  * ---------------------------------------------------------------- */
-void fd2_play_char_intro_slide_in_anim(uint32 char_unit_id, uint32 mode_flag,
-                                   uint32 char_sprite, uint32 char_sprite2,
-                                   uint32 workspace, uint32 bg_sprite,
-                                   uint32 name_banner_sprite)
+void fd2_play_char_intro_slide_in_anim(uint32 char_idx, uint32 skip_other_unit,
+                                       uint32 char_sheet, uint32 other_sheet,
+                                       uint32 workspace, uint32 backdrop,
+                                       uint32 platform)
 {
     int frame;
 
-    if (data_fd2_battle_runtime_char_array_ptr[char_unit_id].team != 0) {
+    if (data_fd2_battle_runtime_char_array_ptr[char_idx].team != TEAM_ENEMY) {
         for (frame = 8; frame >= 0; frame--) {
-            fd2_blit_rectangle(workspace, COMPOSITE_AREA_PITCH, bg_sprite, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
-            if (mode_flag == 0) {
-                fd2_blit_indexed_sprite(char_sprite2, 0, workspace, COMPOSITE_AREA_PITCH,
+            fd2_blit_rectangle(workspace, COMPOSITE_AREA_PITCH, backdrop, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
+            if (skip_other_unit == 0) {
+                fd2_blit_indexed_sprite(other_sheet, 0, workspace, COMPOSITE_AREA_PITCH,
                                         RLE_PALETTE_OP_PASSTHROUGH);
             }
-            fd2_rle_blit_sprite(name_banner_sprite, 0xA4, 0x9D, workspace + frame * 10, COMPOSITE_AREA_PITCH,
+            fd2_rle_blit_sprite(platform, 0xA4, 0x9D, workspace + frame * 10, COMPOSITE_AREA_PITCH,
                                 RLE_PALETTE_OP_PASSTHROUGH);
-            fd2_blit_indexed_sprite(char_sprite, 0, workspace + frame * 10, COMPOSITE_AREA_PITCH,
+            fd2_blit_indexed_sprite(char_sheet, 0, workspace + frame * 10, COMPOSITE_AREA_PITCH,
                                     RLE_PALETTE_OP_PASSTHROUGH);
             fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, workspace, COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
             fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, frame * 6);
         }
-        fd2_rle_blit_sprite(name_banner_sprite, 0xA4, 0x9D, bg_sprite, SCREEN_PITCH,
+        fd2_rle_blit_sprite(platform, 0xA4, 0x9D, backdrop, SCREEN_PITCH,
                             RLE_PALETTE_OP_PASSTHROUGH);
         return;
     }
 
-    if (mode_flag == 0) {
-        fd2_rle_blit_sprite(name_banner_sprite, 0xA4, 0x9D, bg_sprite, SCREEN_PITCH,
+    if (skip_other_unit == 0) {
+        fd2_rle_blit_sprite(platform, 0xA4, 0x9D, backdrop, SCREEN_PITCH,
                             RLE_PALETTE_OP_PASSTHROUGH);
     }
     for (frame = 8; frame >= 0; frame--) {
-        fd2_blit_rectangle(workspace + SCREEN_WIDTH, COMPOSITE_AREA_PITCH, bg_sprite, SCREEN_PITCH, SCREEN_WIDTH,
+        fd2_blit_rectangle(workspace + SCREEN_WIDTH, COMPOSITE_AREA_PITCH, backdrop, SCREEN_PITCH, SCREEN_WIDTH,
                            SCREEN_HEIGHT);
-        fd2_blit_indexed_sprite(char_sprite, 0, workspace + SCREEN_WIDTH - frame * 10,
+        fd2_blit_indexed_sprite(char_sheet, 0, workspace + SCREEN_WIDTH - frame * 10,
                                 COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
-        if (mode_flag == 0) {
-            fd2_blit_indexed_sprite(char_sprite2, 0, workspace + SCREEN_WIDTH, COMPOSITE_AREA_PITCH,
+        if (skip_other_unit == 0) {
+            fd2_blit_indexed_sprite(other_sheet, 0, workspace + SCREEN_WIDTH, COMPOSITE_AREA_PITCH,
                                     RLE_PALETTE_OP_PASSTHROUGH);
         }
         fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, workspace + SCREEN_WIDTH, COMPOSITE_AREA_PITCH, SCREEN_WIDTH,

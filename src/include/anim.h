@@ -511,7 +511,10 @@ extern uint8 *data_fd2_animation_ani_decoder_palette_buf;               /* 0x527
 extern void (*const data_fd2_animation_ani_decoder_frame_dispatch_table[10])(void);  /* 0x5276A */
 
 /* ---- src/anim/anicine.c ---- */
-void fd2_play_char_intro_slide_in_anim(uint32 char_unit_id, uint32 mode_flag, uint32 char_sprite, uint32 char_sprite2, uint32 workspace, uint32 bg_sprite, uint32 name_banner_sprite);
+void fd2_play_char_intro_slide_in_anim(uint32 char_idx, uint32 skip_other_unit,
+                                       uint32 char_sheet, uint32 other_sheet,
+                                       uint32 workspace, uint32 backdrop,
+                                       uint32 platform);
 void fd2_display_cinematic_image_with_fade(uint32 image1_idx, uint32 palette_idx,
                                            uint32 src_buf, int32 row_idx);
 void fd2_play_full_combat_cinematic(uint32 attacker_idx, uint32 defender_idx);
