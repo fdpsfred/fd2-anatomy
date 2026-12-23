@@ -2193,7 +2193,7 @@
 000276ec | 0x8dd | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_execute_special_attack_skill(uint caster_idx, uint spell_id, int n_targets, byte * target_idx_buf)
     var EAX:4 | /uint | terrain
     var EAX:4 | /uint | caster_bg
-    var EAX:4 | /uint | caster_fg
+    var EAX:4 | /uint | platform
     var EAX:4 | /uint | target_bg
     var EAX:4 | /uint | screen_buf
     var EAX:4 | /uint | composite
@@ -2205,7 +2205,7 @@
     var EDX:4 | /fd2/common/runtime_char * | unit
     var EDX:4 | /int | scaled_ap
     var EDX:4 | /int | target_idx
-    var HASH:3f96035f0f:4 | /fd2/common/runtime_char * | units
+    var HASH:3f96035f0f:4 | /fd2/common/runtime_char * | runtime_chars
     var HASH:41f58531203:4 | /uint | sheet_id
     var HASH:5f38158171:2 | /short | hp_before
     var HASH:5fd174561a:4 | /int | frame_offset
