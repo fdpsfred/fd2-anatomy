@@ -585,7 +585,8 @@ void fd2_play_class_promotion_cinematic(uint32 promoting_char_idx, uint32 target
 void fd2_cycle_sprite_anim_with_bg_frames(anim_sheet *pose_sheet, uint8 *composite, int32 frame_total);
 void fd2_play_ani_file_animation_sequence(uint32 /* enum ani_animation */ anim_idx, uint32 per_frame_delay,
                                           uint32 skip_on_key);
-void fd2_play_spell_cast_sequence(uint32 ci, uint32 si, uint32 nt, uint32 tb);
+void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id, uint32 target_count,
+                                  uint32 target_ids);
 
 /* ---- src/anim/anisummn.c ---- */
 void fd2_tick_sprite_animation_step(uint8 *p_frame_idx, uint8 *p_hold_ticks, uint32 dst_buf, int32 dst_stride, const anim_sheet *sheet);

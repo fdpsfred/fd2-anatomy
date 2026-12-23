@@ -7,6 +7,7 @@
  * fd2_animate_bg_scroll_left_transition   @ 0x29DED (1 caller)
  * fd2_play_class_promotion_cinematic           @ 0x2A2E8 (1 caller)
  * fd2_cycle_sprite_anim_with_bg_frames    @ 0x2A5D0 (1 caller, 2 call sites)
+ * fd2_play_spell_cast_sequence            @ 0x2A6BD (2 callers)
  */
 
 #include "fd2.h"
@@ -480,66 +481,114 @@ void fd2_cycle_sprite_anim_with_bg_frames(anim_sheet *pose_sheet, uint8 *composi
 /* ----------------------------------------------------------------
  * fd2_play_spell_cast_sequence @ 0x2A6BD  (2 callers)
  *
- * The master "big spell cast" animation + damage-application orchestrator.
- * Callers: fd2_execute_ai_offensive_spell @ 0x15311 (enemy AI offensive
- * spell) and fd2_spell_selection_menu_main @ 0x1CFF0 (player menu cast).
+ * Cinematic and damage of an attack spell cast on one or more targets.
+ * Called by fd2_execute_ai_offensive_spell (0x15311) and by
+ * fd2_spell_selection_menu_main (0x1CFF0).
  *
- * Top-level dispatch on spell_id:
- *   spell_id >= 0x20                  -> fd2_execute_summon_spell_cast
- *   spell_id == 0x18 or in 0x1C..0x1F -> fd2_execute_special_attack_skill
- *   otherwise (0x00..0x17,0x19..0x1B) -> inline main sequence below.
+ *   caster_idx    runtime_char index of the caster.
+ *   spell_id      an enum spell_id value, compared as signed.
+ *   target_count  number of targets (signed bound of the target loops).
+ *   target_ids    address of the byte array of target runtime_char
+ *                 indices.
  *
- * The inline sequence frees the scratch caches, loads the battle backdrop
- * (BG.DAT / TAI.DAT), the caster + per-target FIGANI streams and the
- * spell-specific FDOTHER sprite, allocates a 64000-byte backbuffer and a
- * 0x2A300 frame-scratch, then runs the cast animation in phases driven by a
- * per-spell function-pointer "cinematic phase handler" table @ 0x523B9. Each
- * handler call returns the frame count for that phase and is invoked with
- * (caster_idx, team_caster_sprite, work_buffer, stride, phase_code). The
- * HP bar of each target is lerped from its pre-cast value down to the value
- * computed by fd2_calc_magic_damage (which itself applies the damage); the
- * original HP is restored before the lerp and the final HP is written by
- * calc_magic_damage. Finally all resources are freed and the battle scene
- * caches are reloaded.
+ * Spells from SPELL_SERAPH up are handed to fd2_execute_summon_spell_cast,
+ * SPELL_DRAGON_BREAKER and those above SPELL_PARALYZE to
+ * fd2_execute_special_attack_skill. The rest are played here. The local
+ * tables and
+ * data_fd2_battle_spell_cast_cinematic_phase_handler_table have entries for
+ * SPELL_FIRE to SPELL_DEATH_CURSE only and spell_id is not checked against
+ * them; the two callers send no other spell below SPELL_DRAGON_BREAKER.
+ * player_side_sprites has no entry for SPELL_DEATH_CURSE either: for a
+ * caster that is not on TEAM_ENEMY the original reads the frame byte after
+ * the table (0x2AACB).
  *
- * Notes on the emit:
- *  - The dispatch table @ 0x523B9 is called via an FF /4 indirect jump
- *    pushing 5 args + ADD ESP,0x14 with the result in EAX (a frame count);
- *    Ghidra's decompiler masks the args (shows "()") because it lacks the
- *    fn-ptr signature. The 5 args are reconstructed from the disassembly:
- *    phase_code is the per-call-site immediate (0..8), the work-buffer
- *    pointer matches the buffer used by the adjacent blit, and stride is
- *    0x140 for the full-frame phases / 0x280 for the wide composite phases.
- *  - The 6 small const tables (shake X/Y offsets, HP-lerp hit counts, the
- *    player/enemy caster sprite-id tables and the intro SFX-bank table) are
- *    function-local const arrays in the original (the disassembly copies
- *    each from .rodata onto the stack with REP MOVSD before use). They are
- *    indexed by spell_id; for spell_id >= the table length this is a latent
- *    out-of-bounds read in the original that reads adjacent stack locals
- *    (it only feeds the cosmetic HP-bar lerp speed / sprite selection — the
- *    applied damage is unaffected). Reproduced verbatim. See emit_issues.json.
- *  - target FIGANI streams are held in a 30-dword stack buffer; index [0] is
- *    the decompiler's "pTarget_first_figani", indices [0..target_count-1] are
- *    the per-target streams (the original's off-by-one pointer arithmetic
- *    target_figani_arr + i*4 - 4 resolves to figani_buf[i]).
- *  - calc_magic_damage returns the damage amount; 0 means a miss (no HP
- *    change, "miss" frame shown). EAX after that CALL is the damage value
- *    (verified against the disassembly SETZ -> is_miss byte).
+ * Phase handlers. The handler of the spell draws its effect sprites. It is
+ * called with (caster_idx, effect_sheet, destination, pitch, phase), phase
+ * being an enum spell_cast_phase value. The three BEGIN phases return the
+ * number of frames of their segment. In each frame a BACK phase draws
+ * behind the units and a FRONT phase over them; CAST_PHASE_HIT_FRONT
+ * returns 1 on a damage frame.
  *
- * cdecl, void return.
+ * Damage. fd2_calc_magic_damage applies the damage to a target; the HP
+ * before and after are noted and the old HP is put back (0x2B107-0x2B13A).
+ * On the n-th damage frame, n up to hp_drop_steps[spell_id], the HP becomes
+ * hp_before - (hp_before - hp_after) * n / steps (signed division, low 16
+ * bits stored) and the target's status panel is redrawn into backdrop. The
+ * full loss is reached only if the handler returns 1 that many times; with
+ * fewer the HP stays at the last intermediate value. A target the
+ * calculation returns 0 for keeps its idle animation.
+ *
+ * Buffers:
+ *   bg_image, platform_image  BG.DAT and TAI.DAT resources: for a
+ *                             TEAM_ENEMY caster the backdrop of the
+ *                             caster's terrain and the platform of the
+ *                             targets' terrain, otherwise the reverse;
+ *   idle_sheet, cast_sheet    FIGANI.DAT sheets of the caster's form
+ *                             (FIGANI_SHEET_ATTACK when the cast sheet is
+ *                             empty);
+ *   target_sheets             FIGANI.DAT idle sheet of every target;
+ *   effect_sheet              FDOTHER.DAT effect sprites of the spell;
+ *   backdrop                  SCREEN_SIZE buffer: the status panels, with
+ *                             bg_image drawn at row 0x32;
+ *   composite                 270 rows of COMPOSITE_AREA_PITCH bytes. The
+ *                             segments draw at SPELL_CAST_VIEW_OFFSET, the
+ *                             slides of SPELL_DEATH_CURSE in the right half.
+ *
+ * Sequence:
+ *   1. Frees the portrait cache, the work area and the battle tile sheet,
+ *      loads and prepares the buffers above and the SFX bank of the spell,
+ *      fades to black.
+ *   2. fd2_play_char_intro_slide_in_anim, then
+ *      fd2_play_figani_animation_loop with the first target.
+ *   3. SPELL_DEATH_CURSE only: the caster slides out in 11 frames, then
+ *      500 ms of delay.
+ *   4. Opening segment, one BIOS tick per frame like all segments: backdrop,
+ *      effect, the last pose of cast_sheet (not for SPELL_DEATH_CURSE), the
+ *      first target, effect.
+ *   5. Hit segment for every target. A struck target is drawn tinted, the
+ *      tint shade counting from 8 down to 2; each damage frame starts a
+ *      shake of up to 3 rows and 6 columns that fades over the next frames,
+ *      its horizontal direction (-1, 0 or 1) drawn from the RNG. Before the
+ *      next target fd2_animate_spell_hit_cinematic changes from one target
+ *      to the other and the next target's status panel is drawn.
+ *   6. Closing segment with the last target.
+ *   7. SPELL_DEATH_CURSE only: the caster slides back in, 8 frames.
+ *   8. Three frames with the backdrop and the platform tinted through
+ *      weakening tables of the spell's ramp (enum palette_remap_ramp), then
+ *      one in their own colours.
+ *   9. Stops the sound, frees the buffers, reallocates the work area,
+ *      reloads the battle tile sheet and the portrait cache, waits 8 ticks,
+ *      fades to black, clears the screen, composes the battle frame and
+ *      fades in.
+ *
+ * No return value.
  * ---------------------------------------------------------------- */
 void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
-                                  uint32 target_count, uint32 target_ids_arg)
+                                  uint32 target_count, uint32 target_ids)
 {
-    /* function-local const tables (the original copies each from .rodata onto
-     * the stack with REP MOVSD before use; emitted as initialized const locals
-     * so Watcom reproduces the same rodata->stack copy). */
-    const int32 shake_x_offsets[4]      = { 6, 4, 2, 0 };
-    const int32 shake_y_row_offsets[4]  = { -3, -2, -1, 0 };
-    const uint8 hp_lerp_hits[10]        = { 7, 8, 6, 13, 6, 6, 5, 5, 16, 20 };
-    /* FDOTHER.DAT spell-effect sprite sheets by spell_id, for a caster whose
-     * team is not TEAM_ENEMY (no entry for SPELL_DEATH_CURSE). */
-    const uint8 player_team_sprite_id[9]  = {
+    uint32 target_sheets[SPELL_CAST_FIGANI_SLOT_COUNT];
+    tile_info caster_tile;
+    /* The five pointers handed to fd2_load_dat_resource as the previous
+     * buffer start at 0 (0x2A6D8-0x2A704). */
+    uint32 platform_image = 0;
+    uint32 bg_image = 0;
+    uint32 cast_sheet = 0;
+    uint32 idle_sheet = 0;
+    uint32 effect_sheet = 0;
+    int32 tint_step = 8;
+    /* Displacement of the struck target, indexed by shake_step. */
+    const int32 shake_x[4] = { 6, 4, 2, 0 };
+    const int32 shake_rows[4] = { -3, -2, -1, 0 };
+    int32 shake_step = 3;
+    int32 shake_dir = -1;
+    uint32 tint_base = SPELL_HIT_TINT_RAMP_EARLY_SPELLS;
+    int32 remap_ramp = PALETTE_REMAP_RED_RAMP;
+    int32 bg_row_toggle = 0;
+    /* Number of damage frames the HP loss is spread over, by spell_id. */
+    const uint8 hp_drop_steps[10] = { 7, 8, 6, 13, 6, 6, 5, 5, 16, 20 };
+    /* FDOTHER.DAT effect sprite sheet by spell_id, for a caster that is not
+     * on TEAM_ENEMY (no entry for SPELL_DEATH_CURSE). */
+    const uint8 player_side_sprites[9] = {
         FDOTHER_SPELL_FIRE_PLAYER_SIDE_SPRITES,
         FDOTHER_SPELL_BLAZE_PLAYER_SIDE_SPRITES,
         FDOTHER_SPELL_FLAME_DRAGON_PLAYER_SIDE_SPRITES,
@@ -550,8 +599,8 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
         FDOTHER_SPELL_DIVINE_THUNDER_PLAYER_SIDE_SPRITES,
         FDOTHER_SPELL_HOLY_BOLT_PLAYER_SIDE_SPRITES
     };
-    /* the same for a TEAM_ENEMY caster */
-    const uint8 enemy_team_sprite_id[10]  = {
+    /* The same for a TEAM_ENEMY caster. */
+    const uint8 enemy_sprites[10] = {
         FDOTHER_SPELL_FIRE_ENEMY_SPRITES,
         FDOTHER_SPELL_BLAZE_ENEMY_SPRITES,
         FDOTHER_SPELL_FLAME_DRAGON_ENEMY_SPRITES,
@@ -563,8 +612,8 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
         FDOTHER_SPELL_HOLY_BOLT_ENEMY_SPRITES,
         FDOTHER_SPELL_DEATH_CURSE_ENEMY_SPRITES
     };
-    /* FDOTHER.DAT SFX bank of the cast, by spell_id */
-    const uint8 intro_sfx_bank[10]      = {
+    /* FDOTHER.DAT SFX bank by spell_id. */
+    const uint8 sfx_banks[10] = {
         FDOTHER_SPELL_FIRE_SFX_BANK,
         FDOTHER_SPELL_FIRE_SFX_BANK,
         FDOTHER_SPELL_FLAME_DRAGON_SFX_BANK,
@@ -576,71 +625,46 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
         FDOTHER_SPELL_HOLY_BOLT_SFX_BANK,
         FDOTHER_SPELL_DEATH_CURSE_SFX_BANK
     };
-
-    uint8  *target_ids = (uint8 *)target_ids_arg;
-    uint32  figani_buf[SPELL_CAST_FIGANI_SLOT_COUNT];
-    uint8   tile_attr_buf[8];
-
+    runtime_char *unit;     /* the caster, then the target of the hit segment */
     runtime_char *caster;
-    runtime_char *tgt;
-    uint32  bg_idx;
-    uint32  tai_idx;
-    uint32  cinematic_mode;
-    uint32  team_caster_sprite;
-    uint32  bg_resource;
-    uint32  tai_resource;
-    uint32  caster_figani_a;
-    uint32  caster_figani_b;
-    void   *backbuf;
-    void   *work;
-    uint32  caster_anim_base;
-    uint32  caster_last_frame;
+    uint32 backdrop;
+    uint32 composite;
+    uint32 view_offset;
+    uint32 last_cast_pose;
+    uint32 remap_table;
+    uint32 caster_terrain;
+    uint32 target_terrain;
+    int frame_total;
+    int target;
+    /* Loop counter, and also the id of the resource to load next: the
+     * original keeps both in one register (EDI, 0x2A86E-0x2A90F,
+     * 0x2A9DA-0x2AADC, 0x2B57B-0x2B586). */
+    int i;
+    uint32 target_idx;
+    int hits;
+    int steps;
+    int32 shake_offset;
+    int hp_before;
+    int hp_after;
+    uint8 missed;
 
-    uint32  palette_op_base;   /* enum spell_hit_tint_ramp */
-    uint32  shine_table_offset;     /* portrait_load_idx_offset, init 0x0B */
-    uint32  shake_step_counter;     /* palette_y_loop_counter, init 8 */
-    uint32  shake_idx;              /* palette_idx, init 3 */
-    int32   shake_y_dir;            /* palette_y_dir_sign, init -1 */
-    uint32  swap_toggle;            /* init 0 */
-
-    int     i;
-    int     n_frames;
-    uint32  target_iter;
-    int     anim_iter;
-    uint32  hit_count;
-    int     damage;
-    int16   starting_hp;
-    int16   final_hp;
-    uint8   is_miss;
-    uint32  swap_buf;
-    uint32  ret_phase;
-    uint32  flash_unit;
-
-    shake_step_counter = 8;
-    shake_idx = 3;
-    shake_y_dir = -1;
-    palette_op_base = SPELL_HIT_TINT_RAMP_EARLY_SPELLS;
-    shine_table_offset = PALETTE_REMAP_RED_RAMP;
-    swap_toggle = 0;
-
-    if ((int)spell_id >= (int)SPELL_SERAPH) {
+    if ((int)spell_id >= SPELL_SERAPH) {
         fd2_execute_summon_spell_cast(caster_idx, spell_id, target_count,
-                                      (int)target_ids_arg);
+                                      (int)target_ids);
         return;
     }
-
-    if ((spell_id == SPELL_DRAGON_BREAKER) || ((int)SPELL_PARALYZE < (int)spell_id)) {
+    if (spell_id == SPELL_DRAGON_BREAKER || (int)spell_id > SPELL_PARALYZE) {
         fd2_execute_special_attack_skill(caster_idx, spell_id, (int)target_count,
-                                         target_ids);
+                                         (uint8 *)target_ids);
         return;
     }
 
     if (spell_id == SPELL_HOLY_BOLT) {
-        palette_op_base = SPELL_HIT_TINT_RAMP_LATER_SPELLS;
-        shine_table_offset = PALETTE_REMAP_WHITE_RAMP;
-    } else if ((int)SPELL_SKYFIRE < (int)spell_id) {
-        palette_op_base = SPELL_HIT_TINT_RAMP_LATER_SPELLS;
-        shine_table_offset = PALETTE_REMAP_BLUE_RAMP;
+        tint_base = SPELL_HIT_TINT_RAMP_LATER_SPELLS;
+        remap_ramp = PALETTE_REMAP_WHITE_RAMP;
+    } else if ((int)spell_id > SPELL_SKYFIRE) {
+        tint_base = SPELL_HIT_TINT_RAMP_LATER_SPELLS;
+        remap_ramp = PALETTE_REMAP_BLUE_RAMP;
     }
 
     free((void *)data_fd2_portrait_sprite_cache);
@@ -649,285 +673,303 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
     data_fd2_battle_scene_tile_gfx_ptr = 0;
 
     for (i = 0; i < (int)SPELL_CAST_FIGANI_SLOT_COUNT; i++) {
-        figani_buf[i] = 0;
+        target_sheets[i] = 0;
     }
 
-    caster = &data_fd2_battle_runtime_char_array_ptr[caster_idx];
-    fd2_read_tile_attribute_at_pos(caster->pos_x, caster->pos_y,
-                                   (tile_info *)tile_attr_buf);
-
-    cinematic_mode = (uint32)data_fd2_chapter_combat_cinematic_mode_per_chapter
+    /* Backdrop and terrain platform. The caster's terrain is that of its
+     * tile, or the chapter's own when the caster flies and the chapter has
+     * one. */
+    unit = &data_fd2_battle_runtime_char_array_ptr[caster_idx];
+    fd2_read_tile_attribute_at_pos((uint32)unit->pos_x, (uint32)unit->pos_y,
+                                   &caster_tile);
+    caster_terrain = data_fd2_chapter_combat_cinematic_mode_per_chapter
                          [data_fd2_chapter_current_chapter_id];
-    if ((fd2_check_char_is_flying(caster_idx) == 0) || (cinematic_mode == 0)) {
-        cinematic_mode = (uint32)tile_attr_buf[6];
+    if (fd2_check_char_is_flying(caster_idx) == 0 || caster_terrain == 0) {
+        caster_terrain = caster_tile.attr.cinematic_terrain;
     }
-
-    {
-        uint32 resolved_terrain;
-        resolved_terrain =
-            (uint32)fd2_resolve_terrain_for_aoe_targets((int)target_count,
-                                                        (uint8 *)target_ids_arg);
-        tai_idx = cinematic_mode;
-        bg_idx = resolved_terrain;
-        if (caster->team == 0) {
-            tai_idx = resolved_terrain;
-            bg_idx = cinematic_mode;
-        }
+    target_terrain = fd2_resolve_terrain_for_aoe_targets((int)target_count,
+                                                         (uint8 *)target_ids);
+    i = target_terrain;
+    if (unit->team == TEAM_ENEMY) {
+        i = caster_terrain;
+        caster_terrain = target_terrain;
     }
+    bg_image = fd2_load_dat_resource((uint32)data_fd2_string_resource_filename_bg_dat,
+                                     bg_image, i);
+    platform_image = fd2_load_dat_resource((uint32)data_fd2_string_resource_filename_tai_dat,
+                                           platform_image, caster_terrain);
 
-    bg_resource = fd2_load_dat_resource(
-        (uint32)data_fd2_string_resource_filename_bg_dat, 0, bg_idx);
-    tai_resource = fd2_load_dat_resource(
-        (uint32)data_fd2_string_resource_filename_tai_dat, 0, tai_idx);
+    backdrop = (uint32)malloc(SCREEN_SIZE);
+    composite = (uint32)malloc(COMPOSITE_AREA_PITCH * 270);
+    memset((void *)backdrop, 0, SCREEN_SIZE);
+    fd2_flash_char_hit_sprite(backdrop, caster_idx);
+    fd2_flash_char_hit_sprite(backdrop, (uint32)((uint8 *)target_ids)[0]);
+    fd2_rle_blit_sprite(bg_image, 0, 0x32, backdrop, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
 
-    backbuf = malloc(SCREEN_SIZE);
-    work = malloc(COMPOSITE_AREA_PITCH * 270);
-    memset(backbuf, 0, SCREEN_SIZE);
-    fd2_flash_char_hit_sprite((uint32)backbuf, caster_idx);
-    fd2_flash_char_hit_sprite((uint32)backbuf, (uint32)target_ids[0]);
-    fd2_rle_blit_sprite(bg_resource, 0, 0x32, (uint32)backbuf, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
-
-    caster = data_fd2_battle_runtime_char_array_ptr;
-    caster_anim_base =
-        (uint32)data_fd2_battle_runtime_char_array_ptr[caster_idx].form_id * FIGANI_SHEETS_PER_FORM;
-    caster_figani_a = fd2_load_dat_resource(
-        (uint32)data_fd2_string_resource_filename_figani_dat, 0, caster_anim_base);
-    caster_figani_b = fd2_load_dat_resource(
-        (uint32)data_fd2_string_resource_filename_figani_dat, 0, caster_anim_base + FIGANI_SHEET_CAST);
-
+    /* Pose sheets, SFX bank and effect sprites. The form id is read through
+     * the array and caster is set after it: written the other way round the
+     * compiler uses other registers than 0x2A9B7-0x2A9DF. */
+    i = (uint32)data_fd2_battle_runtime_char_array_ptr[caster_idx].form_id * FIGANI_SHEETS_PER_FORM;
+    caster = &data_fd2_battle_runtime_char_array_ptr[caster_idx];
+    idle_sheet = fd2_load_dat_resource((uint32)data_fd2_string_resource_filename_figani_dat,
+                                       idle_sheet, i);
+    cast_sheet = fd2_load_dat_resource((uint32)data_fd2_string_resource_filename_figani_dat,
+                                       cast_sheet, i + FIGANI_SHEET_CAST);
     data_fd2_audio_summon_spell_sfx_bank_buf_ptr = 0;
-    data_fd2_audio_summon_spell_sfx_bank_buf_ptr = (uint8 *)(fd2_load_dat_resource(
+    data_fd2_audio_summon_spell_sfx_bank_buf_ptr = (uint8 *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdother_dat, 0,
-        (uint32)intro_sfx_bank[spell_id]));
-
-    if (*(int16 *)caster_figani_b == 0) {
-        caster_figani_b = fd2_load_dat_resource(
-            (uint32)data_fd2_string_resource_filename_figani_dat,
-            caster_figani_b, caster_anim_base + FIGANI_SHEET_ATTACK);
+        (uint32)sfx_banks[spell_id]);
+    /* A form without a cast sheet has an empty resource there. */
+    if (*(int16 *)cast_sheet == 0) {
+        cast_sheet = fd2_load_dat_resource((uint32)data_fd2_string_resource_filename_figani_dat,
+                                           cast_sheet, i + FIGANI_SHEET_ATTACK);
     }
-
     fd2_play_palette_fade_to_black();
-
     for (i = 0; i < (int)target_count; i++) {
-        figani_buf[i] = fd2_load_dat_resource(
-            (uint32)data_fd2_string_resource_filename_figani_dat, figani_buf[i],
-            (uint32)data_fd2_battle_runtime_char_array_ptr[target_ids[i]].form_id * FIGANI_SHEETS_PER_FORM);
+        target_sheets[i] = fd2_load_dat_resource(
+            (uint32)data_fd2_string_resource_filename_figani_dat, target_sheets[i],
+            (uint32)data_fd2_battle_runtime_char_array_ptr[(uint32)((uint8 *)target_ids)[i]].form_id
+                * FIGANI_SHEETS_PER_FORM);
     }
-
-    if (caster[caster_idx].team == 0) {
-        team_caster_sprite = fd2_load_dat_resource(
-            (uint32)data_fd2_string_resource_filename_fdother_dat, 0,
-            (uint32)enemy_team_sprite_id[spell_id]);
+    if (caster->team == TEAM_ENEMY) {
+        i = enemy_sprites[spell_id];
     } else {
-        team_caster_sprite = fd2_load_dat_resource(
-            (uint32)data_fd2_string_resource_filename_fdother_dat, 0,
-            (uint32)player_team_sprite_id[spell_id]);
+        i = player_side_sprites[spell_id];
     }
+    effect_sheet = fd2_load_dat_resource((uint32)data_fd2_string_resource_filename_fdother_dat,
+                                         effect_sheet, i);
 
-    fd2_play_char_intro_slide_in_anim(caster_idx, 0, caster_figani_a, figani_buf[0],
-                                      (uint32)work, (uint32)backbuf, tai_resource);
-    fd2_play_figani_animation_loop(caster_idx, spell_id, (anim_sheet *)caster_figani_b,
-                                   (anim_sheet *)figani_buf[0], (uint32)work, (uint32)backbuf,
-                                   bg_resource, tai_resource);
+    fd2_play_char_intro_slide_in_anim(caster_idx, 0, idle_sheet, target_sheets[0],
+                                      composite, backdrop, platform_image);
+    fd2_play_figani_animation_loop(caster_idx, spell_id, (anim_sheet *)cast_sheet,
+                                   (anim_sheet *)target_sheets[0], composite, backdrop,
+                                   bg_image, platform_image);
 
-    /* pre-cast slide-in (spell_id == 9 only) */
+    /* SPELL_DEATH_CURSE: the caster slides out to the left, 10 pixels per
+     * frame, and is gone on the last frame. The frames are not timed. */
     if (spell_id == SPELL_DEATH_CURSE) {
-        for (i = 0; i < 0xb; i++) {
-            fd2_blit_rectangle((uint32)work + SCREEN_WIDTH, COMPOSITE_AREA_PITCH, (uint32)backbuf,
+        for (i = 0; i <= 10; i++) {
+            fd2_blit_rectangle(composite + SCREEN_WIDTH, COMPOSITE_AREA_PITCH, backdrop,
                                SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
             if (i != 10) {
-                fd2_blit_indexed_sprite(caster_figani_a, 0,
-                                        (int)((uint32)work + SCREEN_WIDTH) + i * -10, COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+                fd2_blit_indexed_sprite(idle_sheet, 0, composite + SCREEN_WIDTH - i * 10,
+                                        COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
             }
-            fd2_blit_indexed_sprite(figani_buf[0], 0, (int)((uint32)work + SCREEN_WIDTH), COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
-            fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)work + SCREEN_WIDTH, COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
+            fd2_blit_indexed_sprite(target_sheets[0], 0, composite + SCREEN_WIDTH,
+                                    COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+            fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, composite + SCREEN_WIDTH,
+                               COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
         }
         delay(500);
     }
 
-    caster_last_frame = *(uint8 *)caster_figani_b - 1;
+    last_cast_pose = ((anim_sheet *)cast_sheet)->frame_count - 1;
 
-    /* pre-cast animation loop (phase 0 returns the frame count) */
-    n_frames = data_fd2_battle_spell_cast_cinematic_phase_handler_table[spell_id](
-                   caster_idx, team_caster_sprite, (uint32)work, SCREEN_PITCH, CAST_PHASE_OPEN_BEGIN);
-    fd2_step_figani_pose_animation((anim_sheet *)figani_buf[0], FIGANI_POSE_ANIM_REWIND, (uint32)work, COMPOSITE_AREA_PITCH);
-    for (i = 0; i < n_frames; i++) {
-        fd2_blit_rectangle((uint32)work + SPELL_CAST_VIEW_OFFSET, COMPOSITE_AREA_PITCH, (uint32)backbuf,
+    /* Opening segment. */
+    frame_total = data_fd2_battle_spell_cast_cinematic_phase_handler_table[spell_id](
+        caster_idx, effect_sheet, composite, SCREEN_PITCH, CAST_PHASE_OPEN_BEGIN);
+    fd2_step_figani_pose_animation((anim_sheet *)target_sheets[0], FIGANI_POSE_ANIM_REWIND,
+                                   composite, COMPOSITE_AREA_PITCH);
+    /* Kept in a variable like the original, which stores it once and reads it
+     * back for every use (0x2AC4A, 0x2AC5E). */
+    view_offset = SPELL_CAST_VIEW_OFFSET;
+    for (i = 0; i < frame_total; i++) {
+        fd2_blit_rectangle(composite + view_offset, COMPOSITE_AREA_PITCH, backdrop,
                            SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
         data_fd2_battle_spell_cast_cinematic_phase_handler_table[spell_id](
-            caster_idx, team_caster_sprite, (uint32)work + SPELL_CAST_VIEW_OFFSET, COMPOSITE_AREA_PITCH, CAST_PHASE_OPEN_BACK);
+            caster_idx, effect_sheet, composite + view_offset, COMPOSITE_AREA_PITCH,
+            CAST_PHASE_OPEN_BACK);
         if (spell_id != SPELL_DEATH_CURSE) {
-            fd2_blit_indexed_sprite(caster_figani_b, caster_last_frame,
-                                    (int)((uint32)work + SPELL_CAST_VIEW_OFFSET), COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+            fd2_blit_indexed_sprite(cast_sheet, last_cast_pose, composite + view_offset,
+                                    COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
         }
-        fd2_step_figani_pose_animation((anim_sheet *)figani_buf[0], RLE_PALETTE_OP_PASSTHROUGH,
-                                       (uint32)work + SPELL_CAST_VIEW_OFFSET, COMPOSITE_AREA_PITCH);
+        fd2_step_figani_pose_animation((anim_sheet *)target_sheets[0],
+                                       RLE_PALETTE_OP_PASSTHROUGH,
+                                       composite + view_offset, COMPOSITE_AREA_PITCH);
         data_fd2_battle_spell_cast_cinematic_phase_handler_table[spell_id](
-            caster_idx, team_caster_sprite, (uint32)work + SPELL_CAST_VIEW_OFFSET, COMPOSITE_AREA_PITCH, CAST_PHASE_OPEN_FRONT);
-        fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)work + SPELL_CAST_VIEW_OFFSET, COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
+            caster_idx, effect_sheet, composite + view_offset, COMPOSITE_AREA_PITCH,
+            CAST_PHASE_OPEN_FRONT);
+        fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, composite + view_offset,
+                           COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
         fd2_wait_n_bios_ticks(1);
     }
 
-    /* main cast loop, per target */
-    for (target_iter = 0; (int)target_iter < (int)target_count; target_iter++) {
-        n_frames = data_fd2_battle_spell_cast_cinematic_phase_handler_table[spell_id](
-                       caster_idx, team_caster_sprite, (uint32)work, SCREEN_PITCH, CAST_PHASE_HIT_BEGIN);
-        fd2_step_figani_pose_animation((anim_sheet *)figani_buf[0], FIGANI_POSE_ANIM_REWIND, (uint32)work, COMPOSITE_AREA_PITCH);
+    /* Hit segment, once per target. */
+    for (target = 0; target < (int)target_count; target++) {
+        frame_total = data_fd2_battle_spell_cast_cinematic_phase_handler_table[spell_id](
+            caster_idx, effect_sheet, composite, SCREEN_PITCH, CAST_PHASE_HIT_BEGIN);
+        fd2_step_figani_pose_animation((anim_sheet *)target_sheets[0], FIGANI_POSE_ANIM_REWIND,
+                                       composite, COMPOSITE_AREA_PITCH);
 
-        tgt = &data_fd2_battle_runtime_char_array_ptr[target_ids[target_iter]];
-        starting_hp = (int16)tgt->hp_current;
-        damage = fd2_calc_magic_damage((uint32)target_ids[target_iter], spell_id);
-        final_hp = (int16)tgt->hp_current;
-        tgt->hp_current = (uint16)starting_hp;
-        is_miss = (uint8)(damage == 0);
-        hit_count = 1;
+        /* Resolve the damage, then put the HP back: it drops during the
+         * animation. */
+        target_idx = ((uint8 *)target_ids)[target];
+        unit = &data_fd2_battle_runtime_char_array_ptr[target_idx];
+        hp_before = (int16)unit->hp_current;
+        missed = (uint8)(fd2_calc_magic_damage(target_idx, spell_id) == 0);
+        hp_after = (int16)unit->hp_current;
+        unit->hp_current = (uint16)hp_before;
+        hits = 1;
 
-        for (anim_iter = 0; anim_iter < n_frames; anim_iter++) {
-            if ((spell_id == SPELL_DIVINE_THUNDER) || (spell_id == SPELL_SKYFIRE) || (spell_id == SPELL_DEATH_CURSE)) {
-                swap_toggle = swap_toggle ^ 1;
-                swap_buf = (uint32)work + SPELL_CAST_VIEW_OFFSET - swap_toggle * COMPOSITE_AREA_PITCH;
+        for (i = 0; i < frame_total; i++) {
+            if (spell_id != SPELL_DIVINE_THUNDER && spell_id != SPELL_SKYFIRE &&
+                spell_id != SPELL_DEATH_CURSE) {
+                fd2_blit_rectangle(composite + view_offset, COMPOSITE_AREA_PITCH, backdrop,
+                                   SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
             } else {
-                swap_buf = (uint32)work + SPELL_CAST_VIEW_OFFSET;
+                /* The backdrop jumps up one row on every other frame. */
+                bg_row_toggle ^= 1;
+                fd2_blit_rectangle(composite + view_offset - bg_row_toggle * COMPOSITE_AREA_PITCH,
+                                   COMPOSITE_AREA_PITCH, backdrop, SCREEN_PITCH,
+                                   SCREEN_WIDTH, SCREEN_HEIGHT);
             }
-            fd2_blit_rectangle(swap_buf, COMPOSITE_AREA_PITCH, (uint32)backbuf, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
             data_fd2_battle_spell_cast_cinematic_phase_handler_table[spell_id](
-                caster_idx, team_caster_sprite, (uint32)work + SPELL_CAST_VIEW_OFFSET, COMPOSITE_AREA_PITCH, CAST_PHASE_HIT_BACK);
+                caster_idx, effect_sheet, composite + view_offset, COMPOSITE_AREA_PITCH,
+                CAST_PHASE_HIT_BACK);
             if (spell_id != SPELL_DEATH_CURSE) {
-                fd2_blit_indexed_sprite(caster_figani_b, caster_last_frame,
-                                        (int)((uint32)work + SPELL_CAST_VIEW_OFFSET), COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+                fd2_blit_indexed_sprite(cast_sheet, last_cast_pose, composite + view_offset,
+                                        COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
             }
-            if (is_miss) {
-                fd2_step_figani_pose_animation((anim_sheet *)figani_buf[target_iter], RLE_PALETTE_OP_PASSTHROUGH,
-                                               (uint32)work + SPELL_CAST_VIEW_OFFSET, COMPOSITE_AREA_PITCH);
-                data_fd2_battle_spell_cast_cinematic_phase_handler_table[spell_id](
-                    caster_idx, team_caster_sprite, (uint32)work + SPELL_CAST_VIEW_OFFSET, COMPOSITE_AREA_PITCH, CAST_PHASE_HIT_FRONT);
-            } else {
+            if (missed == 0) {
+                shake_offset = shake_x[shake_step] * shake_dir +
+                    shake_rows[shake_step] * COMPOSITE_AREA_PITCH;
                 fd2_step_figani_pose_animation(
-                    (anim_sheet *)figani_buf[target_iter],
-                    shake_step_counter * 0x100 + palette_op_base,
-                    shake_y_row_offsets[shake_idx] * COMPOSITE_AREA_PITCH +
-                        shake_x_offsets[shake_idx] * shake_y_dir +
-                        (uint32)work + SPELL_CAST_VIEW_OFFSET,
+                    (anim_sheet *)target_sheets[target],
+                    (uint32)tint_step * 0x100 + tint_base,
+                    composite + view_offset + shake_offset,
                     COMPOSITE_AREA_PITCH);
-                shake_step_counter = shake_step_counter - 1;
-                if (shake_step_counter == 1) {
-                    shake_step_counter = 8;
+                tint_step--;
+                if (tint_step == 1) {
+                    tint_step = 8;
                 }
-                if (shake_idx != 3) {
-                    shake_idx = shake_idx + 1;
+                if (shake_step != 3) {
+                    shake_step++;
                 }
-                ret_phase = data_fd2_battle_spell_cast_cinematic_phase_handler_table[spell_id](
-                                caster_idx, team_caster_sprite, (uint32)work + SPELL_CAST_VIEW_OFFSET, COMPOSITE_AREA_PITCH, CAST_PHASE_HIT_FRONT);
-                if (ret_phase == 1) {
-                    flash_unit = 1;
-                    if ((int)hit_count <= (int)(uint32)hp_lerp_hits[spell_id]) {
-                        tgt->hp_current = (uint16)
-                            (starting_hp -
-                             (int16)(((int)(starting_hp - final_hp) * (int)hit_count) /
-                                     (int)(uint32)hp_lerp_hits[spell_id]));
-                        flash_unit = (uint32)target_ids[target_iter];
-                        fd2_flash_char_hit_sprite((uint32)backbuf, flash_unit);
-                        hit_count = hit_count + 1;
+                if (data_fd2_battle_spell_cast_cinematic_phase_handler_table[spell_id](
+                        caster_idx, effect_sheet, composite + view_offset, COMPOSITE_AREA_PITCH,
+                        CAST_PHASE_HIT_FRONT) == 1) {
+                    steps = hp_drop_steps[spell_id];
+                    if (steps >= hits) {
+                        unit->hp_current = (uint16)(hp_before -
+                            (hp_before - hp_after) * hits / steps);
+                        fd2_flash_char_hit_sprite(backdrop, (uint32)((uint8 *)target_ids)[target]);
+                        hits++;
                     }
-                    shake_idx = 0;
-                    /* shake_y_dir is computed from the freshly-advanced RNG
-                     * seed left in EAX by fd2_advance_rng_state (range
-                     * [0,0xFFFF]), NOT from flash_unit. The decompiler
-                     * mis-attributes the IDIV operand to flash_unit because
-                     * fd2_advance_rng_state is prototyped void; the
-                     * disassembly (0x2af40-0x2af58) divides the CALL's EAX
-                     * return by 3. Ghidra EAX-tracking bug, corrected here. */
-                    shake_y_dir = 1 - (int)fd2_advance_rng_state() % 3;
+                    shake_step = 0;
+                    shake_dir = 1 - (int)fd2_advance_rng_state() % 3;
                 }
+            } else {
+                fd2_step_figani_pose_animation((anim_sheet *)target_sheets[target],
+                                               RLE_PALETTE_OP_PASSTHROUGH,
+                                               composite + view_offset, COMPOSITE_AREA_PITCH);
+                data_fd2_battle_spell_cast_cinematic_phase_handler_table[spell_id](
+                    caster_idx, effect_sheet, composite + view_offset, COMPOSITE_AREA_PITCH,
+                    CAST_PHASE_HIT_FRONT);
             }
-            fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)work + SPELL_CAST_VIEW_OFFSET, COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
+            fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, composite + view_offset,
+                               COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
             fd2_wait_n_bios_ticks(1);
         }
 
-        if (target_count - 1 != target_iter) {
-            fd2_animate_spell_hit_cinematic(caster_idx, team_caster_sprite,
-                                            (anim_sheet *)caster_figani_b,
-                                            (anim_sheet *)figani_buf[target_iter], (uint32)work,
-                                            (uint32)backbuf,
-                                            (anim_sheet *)figani_buf[target_iter + 1],
+        if ((int)target_count - 1 != target) {
+            fd2_animate_spell_hit_cinematic(caster_idx, effect_sheet, (anim_sheet *)cast_sheet,
+                                            (anim_sheet *)target_sheets[target], composite,
+                                            backdrop, (anim_sheet *)target_sheets[target + 1],
                                             spell_id);
-            fd2_flash_char_hit_sprite((uint32)backbuf,
-                                      (uint32)target_ids[target_iter + 1]);
+            fd2_flash_char_hit_sprite(backdrop, (uint32)((uint8 *)target_ids)[target + 1]);
         }
     }
 
-    /* post-cast animation loop (phase 6 returns the frame count) */
-    n_frames = data_fd2_battle_spell_cast_cinematic_phase_handler_table[spell_id](
-                   caster_idx, team_caster_sprite, (uint32)work, SCREEN_PITCH, CAST_PHASE_CLOSE_BEGIN);
-    for (i = 0; i < n_frames; i++) {
-        fd2_blit_rectangle((uint32)work + SPELL_CAST_VIEW_OFFSET, COMPOSITE_AREA_PITCH, (uint32)backbuf,
+    /* Closing segment. */
+    frame_total = data_fd2_battle_spell_cast_cinematic_phase_handler_table[spell_id](
+        caster_idx, effect_sheet, composite, SCREEN_PITCH, CAST_PHASE_CLOSE_BEGIN);
+    for (i = 0; i < frame_total; i++) {
+        fd2_blit_rectangle(composite + view_offset, COMPOSITE_AREA_PITCH, backdrop,
                            SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
         data_fd2_battle_spell_cast_cinematic_phase_handler_table[spell_id](
-            caster_idx, team_caster_sprite, (uint32)work + SPELL_CAST_VIEW_OFFSET, COMPOSITE_AREA_PITCH, CAST_PHASE_CLOSE_BACK);
+            caster_idx, effect_sheet, composite + view_offset, COMPOSITE_AREA_PITCH,
+            CAST_PHASE_CLOSE_BACK);
         if (spell_id != SPELL_DEATH_CURSE) {
-            fd2_blit_indexed_sprite(caster_figani_b, caster_last_frame,
-                                    (int)((uint32)work + SPELL_CAST_VIEW_OFFSET), COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+            fd2_blit_indexed_sprite(cast_sheet, last_cast_pose, composite + view_offset,
+                                    COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
         }
-        fd2_step_figani_pose_animation((anim_sheet *)figani_buf[target_count - 1], RLE_PALETTE_OP_PASSTHROUGH,
-                                       (uint32)work + SPELL_CAST_VIEW_OFFSET, COMPOSITE_AREA_PITCH);
+        fd2_step_figani_pose_animation((anim_sheet *)target_sheets[target_count - 1],
+                                       RLE_PALETTE_OP_PASSTHROUGH,
+                                       composite + view_offset, COMPOSITE_AREA_PITCH);
         data_fd2_battle_spell_cast_cinematic_phase_handler_table[spell_id](
-            caster_idx, team_caster_sprite, (uint32)work + SPELL_CAST_VIEW_OFFSET, COMPOSITE_AREA_PITCH, CAST_PHASE_CLOSE_FRONT);
-        fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)work + SPELL_CAST_VIEW_OFFSET, COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
+            caster_idx, effect_sheet, composite + view_offset, COMPOSITE_AREA_PITCH,
+            CAST_PHASE_CLOSE_FRONT);
+        fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, composite + view_offset,
+                           COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
         fd2_wait_n_bios_ticks(1);
     }
 
-    /* post-cast slide-out (spell_id == 9 only) */
+    /* SPELL_DEATH_CURSE: the caster slides back in, again without timing. */
     if (spell_id == SPELL_DEATH_CURSE) {
-        for (i = 7; -1 < i; i--) {
-            uint32 slide_buf = (uint32)work + SCREEN_WIDTH;
-            fd2_blit_rectangle(slide_buf, COMPOSITE_AREA_PITCH, (uint32)backbuf, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
-            fd2_blit_indexed_sprite(caster_figani_a, 0, (int)slide_buf + i * -10, COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
-            fd2_blit_indexed_sprite(figani_buf[0], 0, (int)slide_buf, COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
-            fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, slide_buf, COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
+        for (i = 7; i >= 0; i--) {
+            fd2_blit_rectangle(composite + SCREEN_WIDTH, COMPOSITE_AREA_PITCH, backdrop,
+                               SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
+            fd2_blit_indexed_sprite(idle_sheet, 0, composite + SCREEN_WIDTH - i * 10,
+                                    COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+            fd2_blit_indexed_sprite(target_sheets[0], 0, composite + SCREEN_WIDTH,
+                                    COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+            fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, composite + SCREEN_WIDTH,
+                               COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
         }
     }
 
-    /* final shake / shine lerp (4 frames) */
+    /* The backdrop and the platform return from the tint of the spell in
+     * three weakening steps, then to their own colours. composite is used as
+     * a SCREEN_PITCH-wide buffer from here on; what is drawn into backdrop
+     * shows on the next frame. */
     for (i = 1; i < 4; i++) {
-        int32 shine_remap;
-        fd2_blit_rectangle((uint32)work, SCREEN_PITCH, (uint32)backbuf, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
-        shine_remap = *(int32 *)(data_fd2_tile_anim_table_base + 6 +
-                                 (shine_table_offset + i) * 4) +
-                      (int32)data_fd2_tile_anim_table_base;
-        fd2_rle_blit_with_palette_remap((uint16 *)bg_resource, 0, 0x32, (uint32)backbuf, SCREEN_PITCH, shine_remap);
-        fd2_rle_blit_with_palette_remap((uint16 *)tai_resource, 0xa4, 0x9d, (uint32)backbuf, SCREEN_PITCH, shine_remap);
-        fd2_blit_indexed_sprite(caster_figani_b, 0, (int)(uint32)work, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
-        fd2_step_figani_pose_animation((anim_sheet *)figani_buf[target_count - 1], RLE_PALETTE_OP_PASSTHROUGH,
-                                       (uint32)work, SCREEN_PITCH);
-        fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)work, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
+        fd2_blit_rectangle(composite, SCREEN_PITCH, backdrop, SCREEN_PITCH,
+                           SCREEN_WIDTH, SCREEN_HEIGHT);
+        remap_table = *(uint32 *)(data_fd2_tile_anim_table_base + 6 + (remap_ramp + i) * 4)
+                      + data_fd2_tile_anim_table_base;
+        fd2_rle_blit_with_palette_remap((uint16 *)bg_image, 0, 0x32, (int32)backdrop,
+                                        SCREEN_PITCH, (int32)remap_table);
+        fd2_rle_blit_with_palette_remap((uint16 *)platform_image, 0xA4, 0x9D, (int32)backdrop,
+                                        SCREEN_PITCH, (int32)remap_table);
+        fd2_blit_indexed_sprite(cast_sheet, 0, composite, SCREEN_PITCH,
+                                RLE_PALETTE_OP_PASSTHROUGH);
+        fd2_step_figani_pose_animation((anim_sheet *)target_sheets[target_count - 1],
+                                       RLE_PALETTE_OP_PASSTHROUGH, composite, SCREEN_PITCH);
+        fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, composite, SCREEN_PITCH,
+                           SCREEN_WIDTH, SCREEN_HEIGHT);
         fd2_wait_n_bios_ticks(1);
     }
+    fd2_blit_rectangle(composite, SCREEN_PITCH, backdrop, SCREEN_PITCH,
+                       SCREEN_WIDTH, SCREEN_HEIGHT);
+    fd2_rle_blit_sprite(bg_image, 0, 0x32, backdrop, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+    fd2_rle_blit_sprite(platform_image, 0xA4, 0x9D, backdrop, SCREEN_PITCH,
+                        RLE_PALETTE_OP_PASSTHROUGH);
+    fd2_blit_indexed_sprite(cast_sheet, 0, composite, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+    fd2_step_figani_pose_animation((anim_sheet *)target_sheets[target_count - 1],
+                                   RLE_PALETTE_OP_PASSTHROUGH, composite, SCREEN_PITCH);
+    fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, composite, SCREEN_PITCH,
+                       SCREEN_WIDTH, SCREEN_HEIGHT);
 
-    fd2_blit_rectangle((uint32)work, SCREEN_PITCH, (uint32)backbuf, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
-    fd2_rle_blit_sprite(bg_resource, 0, 0x32, (uint32)backbuf, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
-    fd2_rle_blit_sprite(tai_resource, 0xa4, 0x9d, (uint32)backbuf, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
-    fd2_blit_indexed_sprite(caster_figani_b, 0, (int)(uint32)work, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
-    fd2_step_figani_pose_animation((anim_sheet *)figani_buf[target_count - 1], RLE_PALETTE_OP_PASSTHROUGH,
-                                   (uint32)work, SCREEN_PITCH);
-    fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)work, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
-
+    /* Free everything and return to the battle map. */
     fd2_play_sfx_with_handle((uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr, SFX_STOP, 1);
-    free((void *)(uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr);
-    free((void *)team_caster_sprite);
+    free(data_fd2_audio_summon_spell_sfx_bank_buf_ptr);
+    free((void *)effect_sheet);
     for (i = 0; i < (int)target_count; i++) {
-        free((void *)figani_buf[i]);
+        free((void *)target_sheets[i]);
     }
-    free(backbuf);
-    free(work);
-    free((void *)caster_figani_a);
-    free((void *)caster_figani_b);
-    free((void *)bg_resource);
-    free((void *)tai_resource);
+    free((void *)backdrop);
+    free((void *)composite);
+    free((void *)idle_sheet);
+    free((void *)cast_sheet);
+    free((void *)bg_image);
+    free((void *)platform_image);
 
     data_fd2_graphics_work_area_ptr = (uint8 *)malloc(WORK_AREA_SIZE);
+    i = (uint32)data_fd2_tile_event_data_table_ptr->tile_set_id;
+    i *= 2;
     data_fd2_battle_scene_tile_gfx_ptr = (void *)fd2_load_dat_resource(
-        (uint32)data_fd2_string_resource_filename_fdshap_dat, (uint32)data_fd2_battle_scene_tile_gfx_ptr,
-        (uint32)data_fd2_tile_event_data_table_ptr->tile_set_id * 2);
+        (uint32)data_fd2_string_resource_filename_fdshap_dat,
+        (uint32)data_fd2_battle_scene_tile_gfx_ptr, i);
     fd2_restore_portrait_cache_from_tmp();
     fd2_wait_n_bios_ticks(8);
     fd2_play_palette_fade_to_black();
@@ -943,7 +985,7 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
 /*
  * Spell-cast SFX bank buffer pointer @ 0x5411F (FDOTHER.DAT bank, malloc-backed).
  * Mutable runtime handle: zeroed then assigned the loaded FDOTHER.DAT bank in
- * fd2_play_spell_cast_sequence (intro_sfx_bank[spell_id], the inline-spell path)
+ * fd2_play_spell_cast_sequence (sfx_banks[spell_id], the inline-spell path)
  * and fd2_execute_summon_spell_cast (sfx_bank_index_table[spell_id-0x20], the
  * summon path 0x20..0x23). Read back by those two casters and by the summon
  * animation tick handlers / fd2_play_figani_animation_loop to play sample slots
