@@ -547,7 +547,7 @@ void fd2_show_miss_indicator(uint32 target_idx);
 void fd2_animate_spell_projectile_paths(void);
 void fd2_play_death_animation_and_mark_dead(void);
 uint32 fd2_animate_combat_speech_bubbles(uint32 ci, uint32 ti);
-int fd2_animate_combat_hit_with_hp_drain(uint32 a, uint32 d, uint32 st);
+int fd2_animate_combat_hit_with_hp_drain(uint32 attacker_idx, uint32 defender_idx, uint32 panel_pos_ptr);
 void fd2_animate_attack_hit_sequence(uint32 attacker_idx, uint32 defender_idx);
 void fd2_animate_phase_banner_slide_in(uint32 banner_sprite_id);
 void fd2_animate_phase_banner_slide_out(uint32 banner_sprite_id);

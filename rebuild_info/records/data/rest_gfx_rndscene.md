@@ -281,6 +281,8 @@ Ghidra 的 enum `combat_panel_geometry`、`tile_anim_timing`、`summon_aura_ring
 | M:0001e6d3:R | combat_bubble_pos.x | 第 1 筆的 x |
 | M:0001e837:R | combat_bubble_pos.y | 第 4 個參數指向的一筆的 y |
 | M:0001e846:R | combat_bubble_pos.x | 第 4 個參數指向的一筆的 x |
+| I:0001e94b:1 | COMBAT_PANEL_HP_BAR_Y | 扣血動畫的 HP 條：面板內的第 6 列（畫面原點） |
+| I:0001e95f:1 | COMBAT_PANEL_HP_BAR_X | 扣血動畫的 HP 條：面板內的第 7 欄（畫面原點） |
 
 ## 紀錄對應
 
@@ -329,6 +331,8 @@ Ghidra 的 enum `combat_panel_geometry`、`tile_anim_timing`、`summon_aura_ring
 | I:0001e83a:1 | COMBAT_PANEL_HP_BAR_Y | HP 條在面板內的第 6 列（畫面原點） |
 | M:0001e846:R | combat_bubble_pos.x | 第 4 個參數指向的一筆的 x |
 | I:0001e848:1 | COMBAT_PANEL_HP_BAR_X | HP 條在面板內的第 7 欄（畫面原點） |
+| I:0001e94b:1 | COMBAT_PANEL_HP_BAR_Y | 扣血動畫的 HP 條：面板內的第 6 列（畫面原點） |
+| I:0001e95f:1 | COMBAT_PANEL_HP_BAR_X | 扣血動畫的 HP 條：面板內的第 7 欄（畫面原點） |
 | I:0002634b:1 | 0x94 | 敵方施法者的水平位移，比照 rest_anim_anisummn 保留字面 |
 | I:00026353:1 | SUMMON_AURA_RING_SLOT_COUNT | 光環的槽數：兩張每槽表的項數、槽迴圈的上限、取對面槽位的除數；七筆同義 |
 | I:00026374:1 | SUMMON_AURA_RING_SLOT_COUNT | 光環的槽數：兩張每槽表的項數、槽迴圈的上限、取對面槽位的除數；七筆同義 |

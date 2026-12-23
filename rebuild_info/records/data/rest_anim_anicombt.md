@@ -21,7 +21,7 @@
 
 **2. 戰鬥面板座標的哨兵（`src/include/anim.h`，新增 enum `combat_bubble_pos_sentinel`）。** object2_000539a0 已把 0x53A30 定成 `combat_bubble_pos[2]`，第 1 筆（攻擊方）的 x 等於 −1 表示防守方不能反擊、這一筆不用：0x1EB2C 呼叫 fd2_check_can_counter_attack 的結果不是 1 時 0x1EB4C `MOV dword ptr [0x53a38],0xffffffff`，之後 0x1EB8E、0x1EBE0、0x1EC0E 三處 `CMP dword ptr [0x53a38],-0x1`／JZ 決定要不要畫、還原、釋放這一筆的氣泡。四筆是同一個哨兵，具名 `COMBAT_BUBBLE_POS_NONE = -1`。與 `int32 x` 比較與指定都是 32 位元的 −1，三處比較是相等比較，沒有號性問題。
 
-**3. HP 條面板的座標就是 `combat_bubble_pos`。** `fd2_animate_combat_hit_with_hp_drain` 的第 3 個參數（0x1E867 `MOV ESI,[ESP+0x28]`）是呼叫端 fd2_execute_ai_physical_attack 傳入的 `combat_bubble_pos` 位址：0x1554C 呼叫 fd2_animate_combat_speech_bubbles，回傳值（0x1EC20 `MOV EAX,0x53a30`）在 0x15556 存進 EDI，0x155A1 以 EDI（第 0 筆，防守方）、0x15603-0x15606 以 EDI + 8（第 1 筆，攻擊方）推入當第 3 個參數。所以 0x1E948 讀的 +4 是 `combat_bubble_pos.y`（加 6 後乘 0x140 得列位移，0x1E94B-0x1E955），0x1E95D 讀的 +0 是 `combat_bubble_pos.x`（加到位址上當欄位移）。src/ 的參數維持 `uint32 panel_xy_ptr`，存取處轉型成 `combat_bubble_pos *`（參數型別的修改交給逐函式改寫）。
+**3. HP 條面板的座標就是 `combat_bubble_pos`。** `fd2_animate_combat_hit_with_hp_drain` 的第 3 個參數（0x1E867 `MOV ESI,[ESP+0x28]`）是呼叫端 fd2_execute_ai_physical_attack 傳入的 `combat_bubble_pos` 位址：0x1554C 呼叫 fd2_animate_combat_speech_bubbles，回傳值（0x1EC20 `MOV EAX,0x53a30`）在 0x15556 存進 EDI，0x155A1 以 EDI（第 0 筆，防守方）、0x15603-0x15606 以 EDI + 8（第 1 筆，攻擊方）推入當第 3 個參數。所以 0x1E948 讀的 +4 是 `combat_bubble_pos.y`（加 6 後乘 0x140 得列位移，0x1E94B-0x1E955），0x1E95D 讀的 +0 是 `combat_bubble_pos.x`（加到位址上當欄位移）。src/ 的參數是 `uint32 panel_pos_ptr`，在函式開頭轉型成 `const combat_bubble_pos *` 區域指標（0x1E867 載入 ESI 後不再改變）。
 
 **4. 浮動數字的格子（`src/include/anim.h`，新增 enum `floating_damage_sprite_id` 與 `floating_damage_layout`；沿用 `FLOATING_DAMAGE_SPRITES_PER_ENTRY`）。**
 
@@ -47,7 +47,7 @@
 - 兩個 struct 都只以指標存取（沒有任何全域或欄位以值宣告成這兩個型別），Ghidra 由腳本建立在 `/fd2/table`；不改任何全域、參數或回傳的型別。
 - 新增的六個 enum：`attack_anim_sfx`（0xFF）、`combat_bubble_pos_sentinel`（−1）、`floating_damage_sprite_id`（0）、`floating_damage_layout`（5）、`tint_ramp`（8）、`combat_extra_hit_rule`（3，與 rest_anim_anicine 共用）。沒有任何儲存位置以 `/* enum */` 註明它們，Ghidra 端由腳本新建（取放得下的最小大小），不涉及既有 enum 的大小。`combat_extra_hit_rule` 在 Ghidra 中是 `/fd2/anim/combat_extra_hit_rule`，1 byte（3 放得下）；它只用在比較的運算元，沒有參數、回傳或欄位以它註明，所以大小不影響任何型別。
 - `(int)fd2_advance_rng_state() % 100 < (int)EXTRA_HIT_CHANCE_PERCENT` 與原本的 `< 3` 一樣是有號 int 比較（0x1E8CF CMP／0x1E8D2 JGE），指令不變。
-- 號性與轉型：下列有號運算的 enum 常數在 src/ 寫不寫成 `(int)常數` 都不影響指令（`src_conventions.md`「enum 常數在三種用法要寫成 `(int)常數`」）：0x1E16B／0x1E16E 與 0x1E260／0x1E263（JGE）、0x1CDDF（IDIV，不轉型）、0x1DD15（IDIV）。`7 − 餘數` 的 7 寫成 `TINT_RAMP_COLOR_COUNT - 1`，餘數是 `int`，結果與字面值 7 的運算相同（0x1CDE1-0x1CDE6）。`COMBAT_BUBBLE_POS_NONE` 只用在相等比較與指定，不必轉型。`HP_BAR_FULL_SEGMENTS - 1` 是乘數（0x1E930 IMUL 取低 32 位元），乘積已在 src/ 轉成 `int` 再做有號除法，號性不影響指令。`ATTACK_ANIM_NO_SFX` 與 `FLOATING_DAMAGE_SPRITE_NONE` 只用在相等比較與 byte 指定，`FLOATING_DAMAGE_SPRITE_STEP_X` 是乘數（0x1E187、0x1E271 8 位元 MUL，結果截成 uint8），不需要轉型。
+- 號性與轉型：下列有號運算的 enum 常數在 src/ 寫不寫成 `(int)常數` 都不影響指令（`src_conventions.md`「enum 常數在三種用法要寫成 `(int)常數`」）：0x1E16B／0x1E16E 與 0x1E260／0x1E263（JGE）、0x1CDDF（IDIV，不轉型）、0x1DD15（IDIV）。`7 − 餘數` 的 7 寫成 `TINT_RAMP_COLOR_COUNT - 1`，餘數是 `int`，結果與字面值 7 的運算相同（0x1CDE1-0x1CDE6）。`COMBAT_BUBBLE_POS_NONE` 只用在相等比較與指定，不必轉型。`HP_BAR_FULL_SEGMENTS - 1` 是乘數（0x1E930 IMUL 取低 32 位元），HP 在 src/ 是 `int`，乘積直接做有號除法，號性不影響指令。`ATTACK_ANIM_NO_SFX` 與 `FLOATING_DAMAGE_SPRITE_NONE` 只用在相等比較與 byte 指定，`FLOATING_DAMAGE_SPRITE_STEP_X` 是乘數（0x1E187、0x1E271 8 位元 MUL，結果截成 uint8），不需要轉型。
 - 邊界：旋轉量 0～7（畫格 0～9 依序為 7、6、5、4、3、2、1、0、7、6，0x1CD9C `CMP ESI,0xa` 跑 10 格）；面向 0～3；每筆浮動數字佔 4 格，X 偏移 2、8、12、17（miss）或 2、7、12、17（數字）。
 
 ## 後續事項

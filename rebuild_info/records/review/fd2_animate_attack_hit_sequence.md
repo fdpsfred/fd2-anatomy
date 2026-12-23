@@ -14,7 +14,7 @@
 | 0001ea61-0001ea88 | src/anim/anicombt.c:1003-1005 | 行為相同 | `MOVZX EAX,byte [EDI+EAX*2+1]` 讀這一步的 `sprite_id`，依序推入它、列、欄、0x140、0xA0000（`SCREEN_BASE`）、`[0x53ad1]` `data_fd2_resource_portrait_sheet_ptr`，呼叫 0x15F0E fd2_alloc_and_blit_indexed_sprite_chunk；回傳的備份區塊位址放 ESI，清除 6 個參數 |
 | 0001ea8b-0001ea92 | src/anim/anicombt.c:1006 | 行為相同 | `PUSH 0x50` 呼叫 delay（0x375B2），80 毫秒 |
 | 0001ea95-0001eaa5 | src/anim/anicombt.c:1007 | 行為相同 | 推入 0x140、0xA0000、ESI（備份區塊）呼叫 0x15E71 fd2_cleanup_dialog_sprite_buffer，還原後釋放 |
-| 0001eaa8-0001eaad | src/anim/anicombt.c:980 | 行為相同 | `INC EBX`；`CMP EBX,[ESP+8]`、`JGE 0x1317D`：有號，步數 0 時本體 0 次（步數是零延伸的 byte，不會是負數）。0x1317D 是 fd2_walk_step_left 本體內的共用結尾（`ADD ESP,0xC`、還原 EBP、EDI、ESI、EBX、`RET`），重建版跳到自己的同一組指令。沒有回傳值 |
+| 0001eaa8-0001eaad | src/anim/anicombt.c:980 | 行為相同 | `INC EBX`；`CMP EBX,[ESP+8]`、`JGE 0x1317D`：有號，步數 0 時本體 0 次（步數是零延伸的 byte，不會是負數）。0x1317D 是 fd2_walk_step_left 本體內的共用結尾（`ADD ESP,0xC`、還原 EBP、EDI、ESI、EBX、`RET`），重建版跳到 fd2_animate_combat_hit_with_hp_drain 結尾的同一組指令（編譯器合併了兩個函式相同的結尾）。沒有回傳值 |
 | 0001eab3-0001eabf | src/anim/anicombt.c:981 | 行為相同 | `MOVZX EAX,byte [EDI+EAX*2+2]` 讀這一步的 `sfx_id`，等於 0xFF（`ATTACK_ANIM_NO_SFX`）時跳過音效到 0x1EA28 |
 | 0001eac5-0001ead5 | src/anim/anicombt.c:982-984 | 行為相同 | `CMP byte [0x53c6b],0`、`JNZ 0x1EA16`：命中旗標是 0 時推入 1 與已在 EAX 的 `sfx_id`，`JMP 0x1EA1A` 播放腳本的音效 |
 | 0001eada-0001eaf6 | src/anim/anicombt.c:998 | 行為相同 | `MOVZX EAX,byte [0x53c6b]`／`TEST`／`SETZ` 與 `CMP EBX,1`／`SETZ` 相 AND，`JZ 0x1EA61`：步序是 1 而且命中才成立；src/ 的 `flag == 0` 產生 `MOVZX`／`TEST` |

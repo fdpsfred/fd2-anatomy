@@ -842,101 +842,95 @@ void fd2_show_miss_indicator(uint32 target_idx)
 }
 
 /* ----------------------------------------------------------------
- * fd2_animate_combat_hit_with_hp_drain @ 0x1E856 (2 callers)
+ * fd2_animate_combat_hit_with_hp_drain @ 0x1E856
  *
- * Resolve and play one melee hit, then smoothly drain the defender's HP
- * bar from its pre-hit length down to the post-hit length. The outer loop
- * repeats while the defender is still alive and a hit budget remains, so a
- * double-strike weapon (or the random extra-hit proc) lands twice.
+ * Fast mode (no cinematic) physical attack: carry out the attacker's one
+ * or two strikes on the defender, each with its hit animation and with the
+ * defender's HP bar shrinking to the new value, straight on the VGA screen.
  *
- * Hit budget (hits_remaining):
- *   - the attacker's equipped weapon (slot 0) is looked up and its effect
- *     entry fetched; weapon_entry->special_type is the special-type byte.
- *   - special-type == 3 (the "double" weapon class) -> budget 2.
- *   - one RNG draw is then taken UNCONDITIONALLY (it always advances the
- *     shared seed); if (draw % 100 < 3) the budget is raised to 2 as a flat
- *     3% extra-hit proc.
+ * attacker_idx, defender_idx: indices into the runtime_char array.
+ * panel_pos_ptr points at the defender's combat_bubble_pos, the screen
+ * position of the open combat panel that holds the HP bar.
  *
- * EAX-bug note: Ghidra's decompiler re-uses weapon_entry->special_type as the value
- * fed into `% 100 < 3`, because it loses track that the CALL to
- * fd2_advance_rng_state clobbers EAX. The assembly (0x1E8C3 MOV EDX,EAX
- * right after the CALL at 0x1E8BE) divides the RNG RETURN value, not the
- * weapon class. The faithful condition is therefore
- *   fd2_advance_rng_state() % 100 < 3
- * and the threshold is the literal 3 (0x1E8CF CMP EDX,0x3), not the weapon
- * byte.
+ * Number of strikes: 1, or 2 when the attacker's equipped weapon has
+ * ITEM_SPECIAL_DOUBLE_ATTACK, or when a random number % 100 is below
+ * EXTRA_HIT_CHANCE_PERCENT. The random number is drawn in every case. The
+ * two conditions do not add up, and the second strike is skipped when the
+ * first one kills the defender.
  *
- * Per hit:
- *   - bar_numerator = defender.hp_current(pre-hit) * 0x46  (0x46 = 70, the
- *     full bar width 0x45 plus one so integer truncation still yields a full
- *     bar at full HP).
- *   - fd2_execute_attack_damage_calculation applies the damage and returns
- *     the surviving HP.
- *   - fd2_animate_attack_hit_sequence plays the weapon sprite/SFX.
- *   - the bar shrinks one pixel at a time from the pre-hit length
- *     (bar_numerator / hp_max) down to the post-hit floor
- *     ((surviving_HP * 0x45) / hp_max + 1), ~8 BIOS ticks per frame.
+ * Each strike
+ *   1. applies the damage (fd2_execute_attack_damage_calculation), which
+ *      also decides hit or miss;
+ *   2. plays the weapon's hit animation;
+ *   3. redraws the bar once per segment, 8 ms apart, from
+ *        HP before * HP_BAR_FULL_SEGMENTS / max HP
+ *      down to and including
+ *        HP after * (HP_BAR_FULL_SEGMENTS - 1) / max HP + 1.
+ *      The start may already be below the end (a miss at low HP, for
+ *      example); then nothing is drawn. A killed defender's bar stops at
+ *      1 segment, not at 0.
  *
- * Destination = (panel_xy[1] + 6) * 320 + panel_xy[0] + 0xA0007, i.e. inside
- * the 0xA0000 combat overlay surface. panel_xy is a 2-int (x, y) from the
- * caller.
+ * The weapon slot is not checked for EQUIPPED_SLOT_NONE (0x1E88F-0x1E89C).
  *
- * Returns 0 when the defender dies, otherwise the surviving HP.
- *
- * 2 callers: fd2_execute_ai_physical_attack (hit + counter-attack).
+ * Returns the defender's HP after the last strike, 0 when it died. The
+ * caller, fd2_execute_ai_physical_attack, allows the counter-attack only
+ * when it is not 0. The original leaves through an epilogue it shares with
+ * another function (0x1317D).
  * ---------------------------------------------------------------- */
 int fd2_animate_combat_hit_with_hp_drain(uint32 attacker_idx, uint32 defender_idx,
-                                         uint32 panel_xy_ptr)
+                                         uint32 panel_pos_ptr)
 {
-    runtime_char *defender;
-    const item_effect *weapon_entry;
-    uint32 weapon_slot;
-    uint8 weapon_id;
-    uint32 weapon_class;
-    uint32 hp_max;
-    uint32 bar_numerator;
-    uint32 bar_pixels;
-    int hits_remaining;
-    int surviving_HP;
+    const combat_bubble_pos *panel_pos;
+    const runtime_char *defender;
+    int strikes_left;
+    int hp;           /* the defender's HP, first before and then after the strike */
+    int hp_max;
+    int segments;
+    int end_segments;
 
+    panel_pos = (const combat_bubble_pos *)panel_pos_ptr;
+    strikes_left = 1;
     defender = &data_fd2_battle_runtime_char_array_ptr[defender_idx];
-    hits_remaining = 1;
 
-    weapon_slot = fd2_find_equipped_item_by_kind(attacker_idx, EQUIP_CLASS_WEAPON);
-    weapon_id = fd2_get_inventory_slot_item_id(attacker_idx, weapon_slot);
-    weapon_entry = fd2_get_item_effect_entry(weapon_id);
-    weapon_class = weapon_entry->special_type;
-    if (weapon_class == ITEM_SPECIAL_DOUBLE_ATTACK) {
-        hits_remaining = 2;
+    if (fd2_get_item_effect_entry(
+            fd2_get_inventory_slot_item_id(
+                attacker_idx,
+                fd2_find_equipped_item_by_kind(attacker_idx, EQUIP_CLASS_WEAPON)))->special_type ==
+        ITEM_SPECIAL_DOUBLE_ATTACK) {
+        strikes_left = 2;
     }
-    /* unconditional RNG advance; the proc threshold is EXTRA_HIT_CHANCE_PERCENT, fed by
-     * the RNG return value (see EAX-bug note above) */
     if ((int)fd2_advance_rng_state() % 100 < (int)EXTRA_HIT_CHANCE_PERCENT) {
-        hits_remaining = 2;
+        strikes_left = 2;
     }
 
-    surviving_HP = 0;
-    do {
-        if (hits_remaining == 0) {
-            return surviving_HP;
-        }
+    while (strikes_left-- != 0) {
+        hp = defender->hp_current;
         hp_max = defender->hp_max;
-        bar_numerator = (uint32)defender->hp_current * HP_BAR_FULL_SEGMENTS;
-        surviving_HP = fd2_execute_attack_damage_calculation((int)attacker_idx,
-                                                             (int)defender_idx);
+        segments = hp * HP_BAR_FULL_SEGMENTS / hp_max;
+
+        hp = fd2_execute_attack_damage_calculation(attacker_idx, defender_idx);
         fd2_animate_attack_hit_sequence(attacker_idx, defender_idx);
-        for (bar_pixels = (uint32)((int)bar_numerator / (int)hp_max);
-             (int)(surviving_HP * (HP_BAR_FULL_SEGMENTS - 1)) / (int)hp_max + 1 <= (int)bar_pixels;
-             bar_pixels--) {
+
+        end_segments = hp * (HP_BAR_FULL_SEGMENTS - 1) / hp_max + 1;
+        /* The original tests before each step and jumps back to the test
+         * (0x1E93E-0x1E940, 0x1E976), which a for condition does not give. */
+        for (;;) {
+            if (segments < end_segments) {
+                break;
+            }
             fd2_render_combat_hp_bar_segments(
-                (((combat_bubble_pos *)panel_xy_ptr)->y + 6) * 0x140 +
-                    ((combat_bubble_pos *)panel_xy_ptr)->x + (SCREEN_BASE + 7),
-                SCREEN_PITCH, bar_pixels);
+                SCREEN_BASE + (panel_pos->y + COMBAT_PANEL_HP_BAR_Y) * SCREEN_PITCH +
+                    panel_pos->x + COMBAT_PANEL_HP_BAR_X,
+                SCREEN_PITCH, segments);
             delay(8);
+            segments--;
         }
-        hits_remaining--;
-    } while (surviving_HP != 0);
-    return 0;
+
+        if (hp == 0) {
+            break;
+        }
+    }
+    return hp;
 }
 
 /* ----------------------------------------------------------------
