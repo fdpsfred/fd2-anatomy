@@ -2355,7 +2355,14 @@
     var Stack[-0x4c]:4 | /uint | tile_attr_word
 0002a289 | 0x5f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_flash_char_hit_sprite(uint workspace_buf, uint char_unit_id)
     var EAX:4 | /uint | screen_off
-0002a2e8 | 0x2e8 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_class_promotion_cinematic(uint promoting_char_idx, uint target_class_id)
+0002a2e8 | 0x2e8 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_class_promotion_cinematic(uint promoting_char_idx, uint target_form)
+    var EAX:4 | /uchar * | composite
+    var EAX:4 | /fd2/anim/anim_sheet * | old_form_sheet
+    var EAX:4 | /fd2/anim/anim_sheet * | new_form_sheet
+    var EAX:4 | /void * | saved_screen
+    var EBP:4 | /int | bg_layer_idx
+    var ESI:4 | /int | step
+    var ESI:4 | /int | flash_step
 0002a5d0 | 0xed | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cycle_sprite_anim_with_bg_frames(anim_sheet * pose_sheet, uchar * composite, int frame_total)
     var EBP:4 | /undefined4 | redraw_count
     var ESI:4 | /undefined4 | pose_idx

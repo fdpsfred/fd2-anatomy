@@ -9930,80 +9930,40 @@ The binary's __CHK(0x10) stack-probe prologue is compiler-generated and
 omitted here.
 
 === 0002a2e8 [PLATE]
-fd2_play_spell_cast_cinematic(uint caster_char_idx, uint spell_id) -> void  [__cdecl]
+fd2_play_class_promotion_cinematic @ 0x2A2E8
 
-CLASS PROMOTION CINEMATIC -- the full-screen "becomes-this-class" morph shown when a party
-member is promoted. Sole caller: fd2_run_class_promotion_menu_main @ 0x31385, which invokes
-it as fd2_play_spell_cast_cinematic(char_idx, class_id). The "spell_cast" / "spell_id" naming
-is a misnomer carried from earlier analysis (kept stable across the single xref); the fn never
-runs during spell casting.
+Plays the class promotion show at the church: the character's idle
+poses in the old form, a white flash, then the idle poses in the new
+form, over the three cycling background layers. The only caller is
+fd2_run_class_promotion_menu_main (0x31551), which writes target_form
+to the character's form_id only after this function has returned, so
+the old form is still read from the character here.
 
-Note: caller passes (char_idx, target_class_id). "spell_id" is loose -- this fn does not care
-about spell semantics, it just uses the 2nd arg to index FIGANI.DAT for the "becomes-this"
-target-class silhouette.
+Loads BG.DAT entries BG_SPECIAL_CINEMATIC_LAYER_0..2 into
+data_fd2_battle_special_cinematic_bg_layers and the FIGANI.DAT idle
+pose sheet (form * FIGANI_SHEETS_PER_FORM + FIGANI_SHEET_IDLE) of each
+form, allocates the composite area, saves the screen, fades to black
+and waits one BIOS tick. Then:
+  1. Slide-in, 9 frames with no wait between them: the first pose of
+     the old form moves left from x 80 to x 0, 10 pixels a frame,
+     while the amount subtracted from the palette drops from 48 to 0,
+     6 a frame, so the picture comes up from dark. The layer index is
+     advanced before each frame, so the first frame shows layer 1.
+  2. 16 frames of the old form's poses
+     (fd2_cycle_sprite_anim_with_bg_frames).
+  3. Flash, 20 steps of 10 ms: the amount added to the palette rises
+     from 0 to 57, 3 a step.
+  4. The first pose of the new form over layer 0, at x 200, shown when
+     the palette goes back to normal; then 24 frames of its poses,
+     which are drawn at x 0.
+  5. Fade to black, restore the saved screen, fade in and free every
+     buffer. The freed layer pointers stay in the global array.
 
-=== Setup ===
-
-  Load 3 parallax BGs into special_attack_bg_layer_0/1/2 @ [0x5410B/0F/13] from BG.DAT[0/1/2].
-  Allocate dst = malloc(0x1F400)   (128K work buffer)
-  Load caster silhouette:  FIGANI.DAT[caster.bPortrait_id * 3] -> ptr
-  Load target silhouette:  FIGANI.DAT[spell_id * 3]              -> ptr_00
-  Allocate dst_00 = malloc(64000) and backup current VGA frame (memmove from 0xA0000)
-
-=== Phase 1 -- fade out, 9-frame zoom-in of caster figure (iVar2 = 8..0) ===
-
-  fd2_play_palette_fade_to_black()
-  fd2_wait_n_bios_ticks(1)
-  iVar1 = 0
-  For iVar2 in 8..0 descending:
-    memset(dst, 0, 0x1F400)
-    iVar1 = (iVar1 + 1) % 3                                       // BG variant cycler
-    fd2_rle_blit_sprite(special_attack_bg_layer[iVar1], 0, 0x32, dst, 0x280, -1)
-    fd2_blit_indexed_sprite(ptr, 0, dst + iVar2 * 10, 0x280, -1)  // 10-px/frame slide-in
-    fd2_blit_rectangle(0xA0000, 0x140, dst, 0x280, 0x140, 0xC8)
-    fd2_set_vga_palette_range(0, 0xFF, iVar2 * 6)                 // brightness ramp (48..0)
-
-=== Phase 2 -- caster anim continuation ===
-
-  fd2_cycle_sprite_anim_with_bg_frames(ptr, dst, 0x10)            // 16-iteration anim cycle
-
-=== Phase 3 -- 0x14-frame additive palette flash (the "shine" burst) ===
-
-  For iVar1 in 0..0x13:
-    fd2_set_vga_palette_range_with_add(0, 0xFF, iVar1 * 3)         // additive 0..0x3C
-    delay(10)                                               // 10ms per step
-
-=== Phase 4 -- swap to target silhouette ===
-
-  memset(dst, 0, 0x1F400)
-  fd2_rle_blit_sprite(special_attack_bg_layer_0, 0, 0x32, dst, 0x280, -1)
-  fd2_blit_indexed_sprite(ptr_00, 0, dst + 0x14 * 10, 0x280, -1)   // target sprite at slide-in cap
-  fd2_blit_rectangle(0xA0000, 0x140, dst, 0x280, 0x140, 0xC8)
-  fd2_set_vga_palette_range(0, 0xFF, 0)                            // back to full bright
-  fd2_cycle_sprite_anim_with_bg_frames(ptr_00, dst, 0x18)          // 24-iteration anim
-
-=== Phase 5 -- cleanup ===
-
-  fd2_play_palette_fade_to_black()
-  memmove(0xA0000, dst_00, 64000)                                  // restore pre-cinematic frame
-  fd2_play_palette_fade_in()
-
-  free(dst_00, special_attack_bg_layer_0/1/2, ptr, ptr_00, dst)
-
-Phase-1 BG cycler note: the per-frame cycler (bg_idx = (bg_idx+1) % 3) is reached via a JZ that
-tests the flags left by the preceding ADD ESP,0xC (stack cleanup), which is never zero -- so the
-branch is never taken and the cycler advances every frame, like the unconditional cycler in
-fd2_cycle_sprite_anim_with_bg_frames. The dead MOV EAX,0x46C; MOVSX BIOS-tick read at 0x2a46d
-that precedes the JZ has no effect (result discarded).
-
-=== Globals touched ===
-
-[0x5410B/0F/13]  special_attack_bg_layer_0/1/2   3 parallax BGs (BG.DAT[0..2]), a real uint32[3].
-[0x53A45]  runtime_char_array                    Reads caster.bPortrait_id (+0x07, stride 0x50)
-                                                  for FIGANI lookup.
-
-System=event (CLASS PROMOTION cinematic -- caster silhouette morphs into target-class silhouette
-with parallax BG + additive flash).
+Args (cdecl, on the stack):
+  promoting_char_idx - index of the character in
+                       data_fd2_battle_runtime_char_array_ptr
+  target_form        - form the character is promoted to (the form_id
+                       it is about to get)
 
 === 0002a5d0 [PLATE]
 fd2_cycle_sprite_anim_with_bg_frames @ 0x2A5D0
