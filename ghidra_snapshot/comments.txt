@@ -8341,44 +8341,32 @@ caller is fd2_chapter_23_end (0x24838), which asks whether 蜜蒂
 (CHAR_MITTI) is in the party.
 
 === 00024c1e [PLATE]
-fd2_chapter_24_end — Chapter 24「在天空的彼方」end handler.
+fd2_chapter_24_end @ 0x24C1E
 
-Linked handlers:
-  Init:        fd2_chapter_24_init @ 0x338C4
-  Post-action: (default — fd2_check_battle_end_default_handler @ 0x205B4)
+Closing scene of chapter 24 (CH24, 在天空的彼方): the flying rock falls
+out of the sky. No parameters and no return value; reached only through
+entry CH24 of data_fd2_chapter_end_handler_table. Nobody joins.
 
-Body (260B):
-  __CHK(0x34);
-  brightness_sub = 0;
-  fd2_display_dialog_scene(_current_chapter_text, 2, ...);
-  battle_anim_phase = 0;
+The battlefield of CH24 is drawn over a forest seen from above that
+scrolls down once per BIOS tick (fd2_composite_battle_tile_map). The
+fall is shown by raising the number of rows per scroll step by step;
+fd2_scroll_static_bg_down_by_rows only stores the number here, and the
+redraw of each frame does the scrolling.
 
-  // Phase 1: text-scroll lines 2..9 with 30-frame composite hold per line
-  for line = 2; line < 10; line++:
-    fd2_scroll_text_screen_up_by_lines(line);
-    for f = 0; f < 30; f++:
-      fd2_composite_battle_frame(1);
-      fd2_wait_n_bios_ticks(1);
+Steps:
+  - dialog page 2, cursor overlay off;
+  - rows per scroll 2..9: 30 frames of one BIOS tick each, with the
+    palette cycle animation held still;
+  - dialog page 3, cursor overlay off;
+  - rows per scroll 10..14: 12 frames of one BIOS tick each, with the
+    palette cycle animation running. Every frame darkens the whole
+    palette by one more level, 0..59 over the 60 frames, so color
+    components above 59 are not yet black at the end;
+  - clear the screen to 0, write the battlefield units back into the
+    party roster and advance the current chapter by one.
 
-  fd2_display_dialog_scene(_current_chapter_text, 3, ...);
-  battle_anim_phase = 0;
-
-  // Phase 2: text-scroll lines 10..14 with 12-frame palette fade-out per line
-  for line = 10; line < 15; line++:
-    fd2_scroll_text_screen_up_by_lines(line);
-    for f = 0; f < 12; f++:
-      fd2_set_vga_palette_range(0, 0xFF, brightness_sub);
-      fd2_composite_battle_frame(0);
-      fd2_wait_n_bios_ticks(1);
-      brightness_sub++;        // total 60 increments → full fade-out
-
-  memset(0xA0000, 0, 64000);                       // black framebuffer
-  fd2_save_runtime_char_to_template();
-  current_chapter_id += 1.
-
-No char added — text-scroll cinematic (FD2-unique mechanic via fd2_scroll_text_screen_up_by_lines).
-
-Walkthrough SOT: assets/chapters/chapter_24.md
+Dialog pages are pages of the chapter's own text, drawn straight to the
+screen with the portrait blinking.
 
 === 00024d22 [PLATE]
 fd2_scroll_static_bg_down_by_rows @ 0x24D22 (3 callers, 4 call sites)

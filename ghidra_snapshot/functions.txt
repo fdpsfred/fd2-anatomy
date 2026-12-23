@@ -2012,6 +2012,9 @@
 00024bde | 0x40 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_find_template_char_by_id(uint char_id)
     var EDX:4 | /undefined4 | i
 00024c1e | 0x104 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_24_end(void)
+    var EBX:4 | /undefined4 | frame
+    var EDI:4 | /int | scroll_rows
+    var ESI:4 | /uint | brightness_subtract
 00024d22 | 0xd0 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_scroll_static_bg_down_by_rows(uint rows)
     var EAX:4 | /byte * | wrapped_rows
     var EAX:4 | /undefined4 | row
