@@ -324,7 +324,7 @@ enum battle_view_geometry {
 | I:0001c5d2:1 | WORK_AREA_VIEW_OFFSET | ADD 0x8088：目的位址的基底；src/ 與 0xAB0 合寫成 0x75d8 |
 | I:0001cca2:1 | WORK_AREA_VIEW_OFFSET | 第 1 個參數加 0x8088；src/ 與 0x1CCCF 的 0xAB0 合寫成 0x75d8 |
 | I:0001ce72:1 | WORK_AREA_VIEW_OFFSET | ADD 0x8088；src/ 與 0x1CE97 的 0xAB0 分在兩個敘述，各寫成一個常數 |
-| I:0001dbf9:1 | WORK_AREA_VIEW_OFFSET | ADD 0x8088；src/ 與 0x1DC23 的 0xAB0 合寫成 0x75d8 |
+| I:0001dbf9:1 | WORK_AREA_VIEW_OFFSET | ADD 0x8088；0x1DC23 的 0xAB0 是另一個立即數，src/ 在下一個敘述減去 |
 | I:0001e692:1 | WORK_AREA_VIEW_OFFSET | ADD 0x8088；src/ 與 0x1E69B 的 +3 合寫成 0x808b，套用後寫成 (WORK_AREA_VIEW_OFFSET + 3) |
 | I:000224c1:1 | WORK_AREA_VIEW_OFFSET | ADD 0x8088：工作區起點加上它再加欄位移（0x224C6）；0x224E9 的 0x1C8 在加上列位移之後另外加，src/ 也分開寫 |
 | I:00032a80:1 | WORK_AREA_VIEW_OFFSET | ADD 0x8088；src/ 與 0x32AA9 的 0xAB0 合寫成 0x75D8 |
@@ -598,7 +598,7 @@ enum battle_view_geometry {
 | I:0001cec3:0 | WORK_AREA_PITCH | 第 4 個引數：來源列距；來源是工作區或與它同版面的快照 |
 | I:0001cecc:1 | WORK_AREA_VIEW_OFFSET | 加到 malloc 回傳的快照上：快照與工作區同版面 |
 | I:0001d419:1 | - | → new:consts_spell_id：法術編號 0x18 破龍擊（DRAGON_BREAKER）；單位清單沒有法術編號列舉的單位 |
-| I:0001dbf9:1 | WORK_AREA_VIEW_OFFSET | ADD 0x8088；src/ 與 0x1DC23 的 0xAB0 合寫成 0x75d8 |
+| I:0001dbf9:1 | WORK_AREA_VIEW_OFFSET | ADD 0x8088；0x1DC23 的 0xAB0 是另一個立即數，src/ 在下一個敘述減去 |
 | I:0001dc70:0 | BATTLE_VIEW_HEIGHT | 第 6 個引數：複製的列數，複製一整個視窗高 |
 | I:0001dc75:0 | BATTLE_VIEW_WIDTH | 第 5 個引數：每列複製的 byte 數，複製一整個視窗寬 |
 | I:0001dc7a:0 | WORK_AREA_PITCH | 第 4 個引數：來源列距；來源是工作區或與它同版面的快照 |

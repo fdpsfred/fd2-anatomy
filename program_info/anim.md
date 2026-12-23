@@ -110,12 +110,13 @@ main 每次回到頂層都會執行）也用它做紅／青 tint 漸變。
 
 `fd2_play_death_animation_and_mark_dead @ 0x1DB65`：
 
-- 先掃全隊，把「HP 歸零、`bFlags` bit0 尚未設、且位於可視戰鬥視窗內」的角色收進 on-screen 陣列；
-  若沒有任何一個在畫面內，直接把所有 HP 歸零者設 `bFlags = 1` 靜默判死並返回。
-- 第一段 13-frame 閃爍（blink key = frame % 4）；閃爍結束後把 HP 歸零者 `bFlags = 1`（永久死亡）。
-- 第二段 12-frame 消散（分 0..5 與 6..11 兩半），puff 精靈取自
-  `data_fd2_ui_anim_sprite_sheet_ptr @ 0x53A81`，index `[6 + (frame + 0x44) * 4]`；
-  死亡音效為 `fd2_play_sfx_with_handle(FDOTHER bank, 3, 1)`。
+- 先掃描全部戰場單位，收集 HP 為 0、`flags` 的 `CHARFLAG_DEAD` 尚未設、而且在戰場視窗附近（左右各多一格、上多一格、下多兩格，
+  0x1DBB0-0x1DBE5）的角色。一個都沒有時，把所有 HP 為 0 的單位標記死亡就返回，不演出。
+- 第一段 13 個畫格：重畫圖塊與未標記死亡的單位，HP 為 0 的單位面向設成 `畫格 % 4`（0x1DD09-0x1DD17），每格轉一個方向；
+  之後把所有 HP 為 0 的單位標記死亡。標記是把整個 `flags` 寫成 `CHARFLAG_DEAD`（0x1DC61、0x1DD4C），其他旗標一併清掉。
+- 第二段 12 個畫格：先播死亡音效 `COMMON_SFX_DEATH`，再於每個收集到的位置畫死亡精靈，取自 `data_fd2_ui_anim_sprite_sheet_ptr @ 0x53A81`
+  的第 `UI_SPRITE_DEATH_ANIM_FIRST`（0x44）+ 畫格 張。畫格 0～5 直接疊在前一格上；畫格 6～11 每格先還原成沒有陣亡單位的畫面。
+- 兩段的每個畫格都等 1 個 BIOS tick。
 
 ## 面板／對話框滑動動畫
 

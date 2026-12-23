@@ -36,7 +36,7 @@
 **7. 沿用既有常數的三組。**
 
 - 0x1E930 `IMUL EDX,EDI,0x45`（EDI 是 0x1E917 存下的攻擊後 HP），0x1E935-0x1E938 有號除以最大 HP，0x1E93B `LEA EDI,[EAX+0x1]` 得扣血動畫的下限段數：與 consts_hp_bar_geometry 的 0x1E827 是同一個換算式（HP × 0x45 ÷ 最大 HP + 1，HP 等於最大 HP 時得滿格 0x46），照該單位的建議寫 `HP_BAR_FULL_SEGMENTS - 1`。
-- 0x1DD09 `MOV ECX,0x4`、0x1DD0E-0x1DD15 以畫格索引 EDI 有號 IDIV，0x1DD17 把餘數 DL 寫進 runtime_char +0x03（`facing`）：4 是面向值的個數，照 runtime_char 的建議寫 `FACING_COUNT`，有號除法寫 `(int)FACING_COUNT`。
+- 0x1DD09 `MOV ECX,0x4`、0x1DD0E-0x1DD15 以畫格索引 EDI 有號 IDIV，0x1DD17 把餘數 DL 寫進 runtime_char +0x03（`facing`）：4 是面向值的個數，照 runtime_char 的建議寫 `FACING_COUNT`；畫格索引是 `int`，有號除法不必轉型。
 - 0x1E1BD-0x1E1C4：數字精靈基底加上數字字元後 `SUB DL,0x30`，0x30 是字元碼 `'0'`，src/ 已寫成字元字面 `'0'`，保留。
 
 **8. 記憶體存取的 struct 欄位。** fd2_show_damage_number（0x1E10E-0x1E118）與 fd2_show_miss_indicator（0x1E1F6-0x1E20A）以「索引 × 0x50 + `data_fd2_battle_runtime_char_array_ptr`」取得目標角色，`MOVZX` 讀 +0、+1，就是 runtime_char 已定案的 `pos_x`、`pos_y`（之後與視窗原點 0x53AA9、0x53AAD 比較）。
@@ -55,7 +55,7 @@
 本單位的 followups.tsv 是空的。其他設計紀錄中指名本單位的有四項（前三項來自已 commit 的紀錄，第 4 項來自同批未 commit 的 rest_anim_anicine），都讀過 asm：
 
 1. consts_hp_bar_geometry「交出的事項」（I:0001e930:2，0x1E930）：成立。0x1E930-0x1E93B 是攻擊後 HP × 0x45 ÷ 最大 HP + 1，與 0x1E827 同式，寫 `HP_BAR_FULL_SEGMENTS - 1`。依據：0001e917, 0001e930-0001e93b
-2. runtime_char「交出的事項」（I:0001dd09:1，0x1DD09）：成立。除數 4 的餘數寫進 +0x03 `facing`，寫 `FACING_COUNT`（有號 IDIV，加 `(int)`）。依據：0001dd09-0001dd17
+2. runtime_char「交出的事項」（I:0001dd09:1，0x1DD09）：成立。除數 4 的餘數寫進 +0x03 `facing`，寫 `FACING_COUNT`（被除數是 `int`，有號 IDIV，不必轉型）。依據：0001dd09-0001dd17
 3. object2_000539a0 的設計第 1 項說 −1 哨兵「不是本單位的候選，維持 `0xffffffff` 的字面寫法」：那是該單位自己的範圍；這四筆是本單位的候選，本單位改寫成 `COMBAT_BUBBLE_POS_NONE`，與該單位定的 `combat_bubble_pos` 版面不衝突。依據：0001eb4c, 0001eb8e, 0001ebe0, 0001ec0e
 4. rest_anim_anicine「交出的事項」給編排者的「3% 多打一下」（I:0002947b:1 與本單位的 I:0001e8cf:1）：成立。兩處 asm 逐指令相同：0x2946A／0x1E8BE `CALL 0x4E893`（fd2_advance_rng_state），0x29471／0x1E8C5 `MOV EBX,0x64`，0x29479／0x1E8CD `IDIV EBX`，0x2947B／0x1E8CF `CMP EDX,0x3`，0x2947E／0x1E8D2 `JGE`，0x29480／0x1E8D4 把剩餘攻擊次數設成 2。是同一條規則，兩處寫法應一致。編排者已定案具名 `EXTRA_HIT_CHANCE_PERCENT`（enum `combat_extra_hit_rule`，定義段兩份紀錄逐字相同），本單位改寫第 908 行與第 906 行的註解（已套用）。依據：0002946a-00029480, 0001e8be-0001e8d4
 5. rest_anim_anicine（7c9c0105）「交出的事項」：`enum combat_extra_hit_rule` 註解中 anicine 這一側的擲骰在 fd2_execute_combat_hit_cinematic，不在 fd2_play_full_combat_cinematic：成立。0x2946A `CALL 0x4E893`、0x29471 `MOV EBX,0x64`、0x29479 `IDIV EBX`、0x2947B `CMP EDX,0x3`、0x2947E `JGE 0x29488`、0x29480 `MOV dword ptr [ESP+0x4C],0x2` 都在 fd2_execute_combat_hit_cinematic（0x2939D-0x29C8F）內；本單位這一側 0x1E8CF `CMP EDX,0x3`／0x1E8D2 `JGE 0x1E8DC`／0x1E8D4 在 fd2_animate_combat_hit_with_hp_drain（0x1E856-0x1E98B）內。依編排者定案把 src/include/anim.h 該註解第 2 行改成逐字 ` * (fd2_animate_combat_hit_with_hp_drain, fd2_execute_combat_hit_cinematic). */`（見「套用」）。依據：0002946a-00029480, 0001e8cf-0001e8d4
@@ -102,7 +102,7 @@
 | expr:INT_SREM | 0x3 | 1 | EXTRA_HIT_CHANCE_PERCENT | 0001e8be-0001e8d4, 0002946a-00029480 | 亂數 % 100 小於 3 時剩餘攻擊次數設成 2（3% 多打一下）；與 rest_anim_anicine 的 0x2947B 同一條規則，有號比較（JGE），src/ 寫成 (int)EXTRA_HIT_CHANCE_PERCENT |
 | expr:INT_SREM | 0x7 | 1 | TINT_RAMP_COLOR_COUNT - 1 | 0001cde1-0001cde8, 0004dc6b-0004dc6f | 色帶內最大的旋轉量，src/ 寫成 TINT_RAMP_COLOR_COUNT - 1 |
 | local:fd2_animate_spell_overlay_blink:iVar3 | 0x8 | 1 | TINT_RAMP_COLOR_COUNT | 0001cdd3-0001cddf, 0004dc4e-0004dc6f | 色帶色數，有號 IDIV 的除數，src/ 寫成 TINT_RAMP_COLOR_COUNT |
-| local:fd2_play_death_animation_and_mark_dead:iVar3 | 0x4 | 1 | FACING_COUNT | 0001dd09-0001dd17 | 面向值的個數，有號 IDIV 的除數，src/ 寫成 (int)FACING_COUNT |
+| local:fd2_play_death_animation_and_mark_dead:iVar3 | 0x4 | 1 | FACING_COUNT | 0001dd09-0001dd17 | 面向值的個數，有號 IDIV 的除數，src/ 寫成 FACING_COUNT（被除數是 int） |
 | local:fd2_show_damage_number:digit_iter | 0x4 | 1 | FLOATING_DAMAGE_SPRITES_PER_ENTRY | 0001e16b-0001e16e, 0001e1d0 | 每筆浮動數字佔的佇列格數，有號比較，src/ 寫成 (int)FLOATING_DAMAGE_SPRITES_PER_ENTRY |
 | local:fd2_show_damage_number:digit_iter | 0x5 | 1 | FLOATING_DAMAGE_SPRITE_STEP_X | 0001e183-0001e193, 0001e060-0001e067 | 相鄰浮動圖示的像素間距 |
 | local:fd2_show_miss_indicator:char_iter | 0x4 | 1 | FLOATING_DAMAGE_SPRITES_PER_ENTRY | 0001e260-0001e263, 0001e286 | 每筆未命中標示佔的佇列格數，有號比較，src/ 寫成 (int)FLOATING_DAMAGE_SPRITES_PER_ENTRY |
@@ -131,7 +131,7 @@
 | --- | --- | --- |
 | I:0001cdd3:1 | TINT_RAMP_COLOR_COUNT | 色帶色數，有號 IDIV 的除數，src/ 寫成 TINT_RAMP_COLOR_COUNT |
 | I:0001cde1:1 | TINT_RAMP_COLOR_COUNT - 1 | 色帶內最大的旋轉量，src/ 寫成 TINT_RAMP_COLOR_COUNT - 1 |
-| I:0001dd09:1 | FACING_COUNT | 面向值的個數，有號 IDIV 的除數，src/ 寫成 (int)FACING_COUNT |
+| I:0001dd09:1 | FACING_COUNT | 面向值的個數，有號 IDIV 的除數，src/ 寫成 FACING_COUNT（被除數是 int） |
 | M:0001e115:R | runtime_char.pos_x | 目標角色的格 x（索引 × 0x50 + runtime_char 陣列，MOVZX +0） |
 | M:0001e118:R | runtime_char.pos_y | 目標角色的格 y（同一筆 +1） |
 | I:0001e162:1 | FLOATING_DAMAGE_SPRITE_NONE | 浮動數字佇列中這格不畫的精靈編號 |

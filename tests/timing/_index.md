@@ -47,6 +47,7 @@
 | `spell_target_animations.md` | CH02 待命快照，`fd2_animate_spell_projectile_paths()` 在空佇列與排入一筆三位數飄字後各呼叫一次，`fd2_animate_spell_impact_per_target` 以四個法術直接呼叫 | `fd2_animate_spell_projectile_paths`、`fd2_animate_spell_impact_per_target` |
 | `animate_spell_overlay_blink.md` | CH02 待命快照，直接呼叫：待命畫格計數 0～3、目標數 0／1／3，以及目標落在視窗四個邊界之外 | `fd2_animate_spell_overlay_blink` |
 | `tick_summon_spell_minor_animation_state.md` | CH02 待命快照，以 FDOTHER.DAT 的真實精靈表直接呼叫 20 次（階段碼 0～9 與高位不為 0 的 0x100、隔次繪製的兩種旗標、命中段畫格計數的音效與回傳值邊界）；兩個音效函式設為 `stub` | `fd2_tick_summon_spell_minor_animation_state` |
+| `play_death_animation.md` | CH02 待命快照，以 `fd2_kill_runtime_chars_from_index_to_end` 由後往前分批讓單位倒下（沒有單位、全在視窗外、一到四個在視窗內，涵蓋四個邊界）；各合成函式與音效設為 `stub` | `fd2_play_death_animation_and_mark_dead` |
 | `render_circle_anim_row.md` | CH02 待命快照，以兩個呼叫者實際傳的半徑與比例，加上左右端裁切、上下端截斷與不畫任何一列的情形，直接呼叫十次 | `fd2_render_circle_anim_row` |
 | `summon_anim_variant_c_radial.md` | CH02 待命快照，以 FDOTHER.DAT 的轟雷術精靈表照一次施放的階段順序直接呼叫，我方與敵方施法者各 60 次；`cos`、`sin` 與音效設為 `stub` | `fd2_tick_summon_anim_variant_c_5slot_radial` |
 | `animate_warp_portal_open_at.md` | CH02 待命快照，在視窗內兩格各直接呼叫一次；重畫單位的函式設為 `stub` | `fd2_animate_warp_portal_open_at` |

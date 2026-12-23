@@ -428,106 +428,105 @@ void fd2_animate_spell_overlay_blink(uint32 caster_idx, uint32 /* enum spell_id 
 /* ----------------------------------------------------------------
  * fd2_play_death_animation_and_mark_dead @ 0x1DB65 (8 callers)
  *
- * Scan all party slots for dying chars (hp_current == 0, flags bit0 not yet
- * set), play their death flicker + decay animation, then mark them
- * permanently dead.
+ * Play the death animation of every battle character whose HP is 0 and
+ * who is not marked dead yet, then mark them dead. No parameters, no
+ * return value.
  *
- * No parameters (__cdecl, void); the 0xA8 pushed before the stack-check is
- * this routine's own frame size.
+ * Characters to animate are those from one column left of the battle
+ * view to one column right of it, and from one row above it to two rows
+ * below it. When there is none, every character with 0 HP is marked dead
+ * and nothing is drawn. Otherwise:
  *
- * Phase 1 — collect on-screen dying chars:
- *   For each char 0..party_member_count-1: if flags bit0 == 0 AND
- *   hp_current == 0 AND (pos_x, pos_y) inside the battle view window, cache
- *   its screen-pixel pointer into the stack array dying_screen_pos[]. The
- *   per-char pointer is
- *     lgs + ((pos_y-1)-origin_y)*0x2AC0 + ((pos_x-1)-origin_x)*0x18 + 0x75D8
- *   (note the -1 on both axes, unlike the per-spell overlays).
+ *   1. Spin, 13 frames: the tile map and every character not marked dead
+ *      are redrawn. A character with 0 HP faces frame % FACING_COUNT, so
+ *      it turns to the next facing on each frame. Then every character
+ *      with 0 HP is marked dead, in the view or not.
+ *   2. The battle view without the dead characters is composited into a
+ *      work-area-sized buffer from malloc (the result is not checked):
+ *      fd2_composite_all_chars_overlay draws into
+ *      data_fd2_graphics_work_area_ptr, so that pointer is switched to
+ *      the buffer around the call.
+ *   3. The death sound, then 12 frames of the death sprite (UI sheet
+ *      sprite UI_SPRITE_DEATH_ANIM_FIRST + frame) at every collected
+ *      position. Frames 0-5 draw over the previous frame, so the last
+ *      spin frame stays behind the sprite; frames 6-11 restore the work
+ *      area from the buffer first, so the characters are gone.
  *
- *   If nothing was collected: set flags |= 1 on every hp_current==0 char and
- *   return (silent off-screen death, no animation).
+ * Every frame is copied to the screen and followed by a wait of one BIOS
+ * tick. At the end the buffer is freed and the battle frame composited.
  *
- * Phase 2 — flicker animation (13 frames):
- *   Per frame f in 0..12: composite the battle tile map into ws+0x8088, paint
- *   every non-dead char (an hp_current==0 char gets facing = f % FACING_COUNT
- *   first, so it turns one direction per frame), put the terrain that covers
- *   the characters back in front of them (fd2_redraw_terrain_tiles_under_chars),
- *   flush to the mode13h primary, wait one BIOS tick. After the loop: set
- *   flags |= 1 on every hp_current==0 char (PERMANENTLY DEAD).
- *
- * Phase 3 — decay/explosion (12 frames split 0..5 + 6..11):
- *   malloc a 0x25680 scratch buffer, composite a clean tile map into it, then
- *   composite_all_chars_overlay against it as the working buffer (swapping the
- *   global back-buffer pointer and restoring it). Fire the death SFX. Frames
- *   0..5 blit the per-frame death sprite (sheet[6 + (f+0x44)*4]) at each cached
- *   screen pos with no per-frame restore; frames 6..11 first memmove the clean
- *   scratch back into the live buffer so only the death sprite remains, then
- *   blit. free(scratch); fd2_composite_battle_frame(0) for the final cleanup.
+ * Marking a character dead stores CHARFLAG_DEAD over the whole flags
+ * byte, which clears its other flags (0x1DC61, 0x1DD4C). The position
+ * array holds 30 entries and the number collected is not checked
+ * against it.
  * ---------------------------------------------------------------- */
 void fd2_play_death_animation_and_mark_dead(void)
 {
-    void *scratch_buf;
-    void *saved_lgs;
+    /* Work area address of the death sprite of each collected character */
+    uint32 sprite_dst[30];
+    uint8 *view_without_dead;
+    uint8 *work_area;
     runtime_char *rt_char;
-    int char_iter;
-    int frame_iter;
-    int tgt_iter;
-    uint32 n_dying;
-    uint32 frame_sprite_addr;
-    uint32 pos_x;
-    uint32 pos_y;
-    uint32 dying_screen_pos[30];
+    int dying_count;
+    int i;
+    int frame;
+    int x;
+    int y;
+    int sprite_id;
+    uint32 sprite;
 
-    /* Phase 1 — collect on-screen dying chars */
-    n_dying = 0;
-    for (char_iter = 0; char_iter < (int)data_fd2_battle_runtime_char_count;
-         char_iter++) {
-        rt_char = &data_fd2_battle_runtime_char_array_ptr[char_iter];
-        pos_x = rt_char->pos_x;
-        pos_y = rt_char->pos_y;
-
-        if (((rt_char->flags & CHARFLAG_DEAD) == 0) && (rt_char->hp_current == 0) &&
-            ((int)(data_fd2_battle_view_window_origin_x - 1) <= (int)pos_x) &&
-            ((int)pos_x <= (int)(data_fd2_battle_view_window_origin_x +
-                                 data_fd2_battle_view_window_width_tiles)) &&
-            ((int)(data_fd2_battle_view_window_origin_y - 1) <= (int)pos_y) &&
-            ((int)pos_y <= (int)(data_fd2_battle_view_window_origin_y +
-                                 data_fd2_battle_view_window_height_tiles + 1))) {
-            dying_screen_pos[n_dying] =
-                (uint32)data_fd2_graphics_work_area_ptr +
-                ((pos_y - 1) - data_fd2_battle_view_window_origin_y) * 0x2ac0 +
-                ((pos_x - 1) - data_fd2_battle_view_window_origin_x) * TILE_SIZE +
-                (WORK_AREA_VIEW_OFFSET - 6 * WORK_AREA_PITCH);
-            n_dying++;
-        }
+    dying_count = 0;
+    for (i = 0; i < (int)data_fd2_battle_runtime_char_count; i++) {
+        rt_char = &data_fd2_battle_runtime_char_array_ptr[i];
+        x = rt_char->pos_x;
+        y = rt_char->pos_y;
+        if (rt_char->flags & (int)CHARFLAG_DEAD)
+            continue;
+        if (rt_char->hp_current != 0)
+            continue;
+        if (x < (int)(data_fd2_battle_view_window_origin_x - 1))
+            continue;
+        if (x > (int)(data_fd2_battle_view_window_origin_x + data_fd2_battle_view_window_width_tiles))
+            continue;
+        if (y < (int)(data_fd2_battle_view_window_origin_y - 1))
+            continue;
+        if (y > (int)(data_fd2_battle_view_window_origin_y + data_fd2_battle_view_window_height_tiles + 1))
+            continue;
+        /* The sprite starts one tile left of and one tile above the
+         * character's tile, and six pixel rows further up. x goes on as
+         * the address of the column, as in the original, which keeps both
+         * in one register (0x1DBE7-0x1DC23). */
+        x = (uint32)&data_fd2_graphics_work_area_ptr[
+                WORK_AREA_VIEW_OFFSET + (x - 1 - data_fd2_battle_view_window_origin_x) * TILE_SIZE];
+        sprite_dst[dying_count] =
+            x + (y - 1 - data_fd2_battle_view_window_origin_y) * (TILE_SIZE * WORK_AREA_PITCH)
+            - 6 * WORK_AREA_PITCH;
+        dying_count++;
     }
 
-    if (n_dying == 0) {
-        /* silent off-screen death: permanently mark every dying char */
-        for (char_iter = 0; char_iter < (int)data_fd2_battle_runtime_char_count;
-             char_iter++) {
-            if (data_fd2_battle_runtime_char_array_ptr[char_iter].hp_current == 0) {
-                data_fd2_battle_runtime_char_array_ptr[char_iter].flags = CHARFLAG_DEAD;
-            }
+    if (dying_count == 0) {
+        for (i = 0; i < (int)data_fd2_battle_runtime_char_count; i++) {
+            rt_char = &data_fd2_battle_runtime_char_array_ptr[i];
+            if (rt_char->hp_current == 0)
+                rt_char->flags = CHARFLAG_DEAD;
         }
         return;
     }
 
-    /* Phase 2 — 13-frame flicker */
-    for (frame_iter = 0; frame_iter < 0xd; frame_iter++) {
+    /* The dying characters turn on the spot. */
+    for (frame = 0; frame < 13; frame++) {
         fd2_composite_battle_tile_map(
-            (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
-            data_fd2_battle_view_window_origin_x,
-            data_fd2_battle_view_window_origin_y);
+            (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
+            WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
+            data_fd2_battle_view_window_origin_x, data_fd2_battle_view_window_origin_y);
 
-        for (char_iter = 0; char_iter < (int)data_fd2_battle_runtime_char_count;
-             char_iter++) {
-            if ((data_fd2_battle_runtime_char_array_ptr[char_iter].flags & CHARFLAG_DEAD) == 0) {
-                if (data_fd2_battle_runtime_char_array_ptr[char_iter].hp_current == 0) {
-                    data_fd2_battle_runtime_char_array_ptr[char_iter].facing =
-                        (uint8)(frame_iter % (int)FACING_COUNT);
-                }
-                fd2_paint_char_sprite_at_world_pos((uint32)char_iter);
-            }
+        for (i = 0; i < (int)data_fd2_battle_runtime_char_count; i++) {
+            rt_char = &data_fd2_battle_runtime_char_array_ptr[i];
+            if (rt_char->flags & (int)CHARFLAG_DEAD)
+                continue;
+            if (rt_char->hp_current == 0)
+                rt_char->facing = (uint8)(frame % FACING_COUNT);
+            fd2_paint_char_sprite_at_world_pos(i);
         }
 
         fd2_redraw_terrain_tiles_under_chars();
@@ -537,38 +536,32 @@ void fd2_play_death_animation_and_mark_dead(void)
         fd2_wait_n_bios_ticks(1);
     }
 
-    /* permanently mark every dying char dead after the flicker */
-    for (char_iter = 0; char_iter < (int)data_fd2_battle_runtime_char_count;
-         char_iter++) {
-        if (data_fd2_battle_runtime_char_array_ptr[char_iter].hp_current == 0) {
-            data_fd2_battle_runtime_char_array_ptr[char_iter].flags = CHARFLAG_DEAD;
-        }
+    for (i = 0; i < (int)data_fd2_battle_runtime_char_count; i++) {
+        rt_char = &data_fd2_battle_runtime_char_array_ptr[i];
+        if (rt_char->hp_current == 0)
+            rt_char->flags = CHARFLAG_DEAD;
     }
 
-    /* Phase 3 — decay/explosion. Build a clean scratch composite, overlay all
-     * chars onto it (via a temporary back-buffer swap), then strobe the death
-     * sprite over the cached positions. */
-    scratch_buf = malloc(WORK_AREA_SIZE);
+    /* The battle view without the dead characters */
+    view_without_dead = (uint8 *)malloc(WORK_AREA_SIZE);
     fd2_composite_battle_tile_map(
-        (uint32)scratch_buf + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
-        data_fd2_battle_view_window_origin_x,
-        data_fd2_battle_view_window_origin_y);
-    saved_lgs = (void *)data_fd2_graphics_work_area_ptr;
-    data_fd2_graphics_work_area_ptr = (uint8 *)scratch_buf;
+        (uint32)view_without_dead + WORK_AREA_VIEW_OFFSET,
+        WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
+        data_fd2_battle_view_window_origin_x, data_fd2_battle_view_window_origin_y);
+    work_area = data_fd2_graphics_work_area_ptr;
+    data_fd2_graphics_work_area_ptr = view_without_dead;
     fd2_composite_all_chars_overlay();
-    data_fd2_graphics_work_area_ptr = (uint8 *)saved_lgs;
+    data_fd2_graphics_work_area_ptr = work_area;
 
     fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_DEATH, 1);
 
-    /* frames 0..5: no per-frame restore */
-    for (frame_iter = 0; frame_iter < 6; frame_iter++) {
-        for (tgt_iter = 0; tgt_iter < (int)n_dying; tgt_iter++) {
-            frame_sprite_addr =
-                data_fd2_ui_anim_sprite_sheet_ptr +
-                *(int *)(data_fd2_ui_anim_sprite_sheet_ptr +
-                         (frame_iter + UI_SPRITE_DEATH_ANIM_FIRST) * 4 + 6);
-            fd2_blit_sprite_with_decoded_pixels(dying_screen_pos[tgt_iter],
-                                                frame_sprite_addr, WORK_AREA_PITCH);
+    /* The death sprite over the last frame of the spin */
+    for (frame = 0; frame < 6; frame++) {
+        for (i = 0; i < dying_count; i++) {
+            sprite_id = frame + UI_SPRITE_DEATH_ANIM_FIRST;
+            sprite = ((int32 *)(data_fd2_ui_anim_sprite_sheet_ptr + sizeof(tile_sheet_header)))[sprite_id]
+                     + data_fd2_ui_anim_sprite_sheet_ptr;
+            fd2_blit_sprite_with_decoded_pixels(sprite_dst[i], sprite, WORK_AREA_PITCH);
         }
         fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
                            (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
@@ -576,16 +569,14 @@ void fd2_play_death_animation_and_mark_dead(void)
         fd2_wait_n_bios_ticks(1);
     }
 
-    /* frames 6..11: restore the clean scratch each frame, then blit */
-    for (frame_iter = 6; frame_iter < 0xc; frame_iter++) {
-        memmove((void *)data_fd2_graphics_work_area_ptr, scratch_buf, WORK_AREA_SIZE);
-        for (tgt_iter = 0; tgt_iter < (int)n_dying; tgt_iter++) {
-            fd2_blit_sprite_with_decoded_pixels(
-                dying_screen_pos[tgt_iter],
-                data_fd2_ui_anim_sprite_sheet_ptr +
-                    *(int *)(data_fd2_ui_anim_sprite_sheet_ptr +
-                             (frame_iter + UI_SPRITE_DEATH_ANIM_FIRST) * 4 + 6),
-                WORK_AREA_PITCH);
+    /* The rest of the death sprite, with the characters gone */
+    for (frame = 6; frame < 12; frame++) {
+        memmove((void *)data_fd2_graphics_work_area_ptr, view_without_dead, WORK_AREA_SIZE);
+        for (i = 0; i < dying_count; i++) {
+            sprite_id = frame + UI_SPRITE_DEATH_ANIM_FIRST;
+            sprite = ((int32 *)(data_fd2_ui_anim_sprite_sheet_ptr + sizeof(tile_sheet_header)))[sprite_id]
+                     + data_fd2_ui_anim_sprite_sheet_ptr;
+            fd2_blit_sprite_with_decoded_pixels(sprite_dst[i], sprite, WORK_AREA_PITCH);
         }
         fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
                            (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
@@ -593,7 +584,7 @@ void fd2_play_death_animation_and_mark_dead(void)
         fd2_wait_n_bios_ticks(1);
     }
 
-    free(scratch_buf);
+    free(view_without_dead);
     fd2_composite_battle_frame(0);
 }
 
