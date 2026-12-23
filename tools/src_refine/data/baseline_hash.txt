@@ -1,6 +1,6 @@
-d382be3113a39b8fbb6856f7e5cd9aa64c0b04bc5d9d904651329758b3d3c0cf
+30027a449d4c5725b8be301a58896ae818a54ca0e210d14c7a47ef7133dbaa68
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
-# 合併佇列寫入：主線合併 fd2_step_figani_pose_animation 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_step_figani_pose_animation` 的 commit 與它送件的機器碼比對。
+# 合併佇列寫入：主線合併 fd2_calc_magic_damage 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_calc_magic_damage` 的 commit 與它送件的機器碼比對。
 # ADVANCED 2026-12-09 (second): the merged stage-3 units looked at again under WPP386. Seven
 #   functions rewritten toward the original's instructions, behaviour unchanged:
 #   fd2_ai_score_item_use (0x1567E), fd2_blit_animated_tile_at_pos (0x12AC6),
