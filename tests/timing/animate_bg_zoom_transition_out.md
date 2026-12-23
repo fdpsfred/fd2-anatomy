@@ -14,6 +14,8 @@
 | --- | --- | --- |
 | `fd2_animate_bg_zoom_transition_out` | `char_unit_id` 的值，姿勢表、底座與場景背景的位址，三個圖層指標的雜湊；兩個工作緩衝區不列入 | 單位編號決定狀態面板的內容與位置（兩邊快照的單位陣列來自同一份存檔）；每個測試緩衝區的內容在整份規格中不變，位址就指認是哪一張圖；兩個工作緩衝區只用來算讀寫的位置（0x29E43、0x29E59、0x29E8E、0x29EE2） |
 
+套用的紀錄：`fd2_display_dialog_scene`（狀態面板的單位名字）的共用結尾（0x164E3，每次呼叫一條）。
+
 ```timing
 snapshots idle 2
 dat fd2_game_files/BG.DAT 0 buf0          # BG_SPECIAL_CINEMATIC_LAYER_0
@@ -30,5 +32,6 @@ set data_fd2_battle_special_cinematic_bg_layers 0x00 0x00 0x00 0x01 0x00 0x00 0x
 call fd2_animate_bg_zoom_transition_out 0 buf3 buf5 buf10 buf11 buf7
 call fd2_animate_bg_zoom_transition_out 0 buf3 buf5 buf10 buf11 buf8
 call fd2_animate_bg_zoom_transition_out 11 buf4 buf6 buf10 buf11 buf9
+epilogue fd2_display_dialog_scene
 track fd2_animate_bg_zoom_transition_out arg0:v arg1:a arg2:a arg3:x arg4:x arg5:a mem:data_fd2_battle_special_cinematic_bg_layers+0:12
 ```
