@@ -589,7 +589,7 @@ void fd2_play_spell_cast_sequence(uint32 ci, uint32 si, uint32 nt, uint32 tb);
 
 /* ---- src/anim/anisummn.c ---- */
 void fd2_tick_sprite_animation_step(uint8 *p_frame_idx, uint8 *p_hold_ticks, uint32 dst_buf, int32 dst_stride, const anim_sheet *sheet);
-int fd2_tick_summon_spell_minor_animation_state(uint32 sh, uint32 sa, uint32 oy, uint32 rs, uint8 state_code);
+int fd2_tick_summon_spell_minor_animation_state(uint32 caster_unit_id, uint32 sprite_sheet, uint32 dst_origin, uint32 dst_stride, uint8 phase);
 int fd2_tick_summon_anim_variant_d_3slot(uint32 ci, uint32 sh, uint32 oy, uint32 rs, uint32 /* enum spell_cast_phase */ sc);
 int fd2_tick_summon_anim_variant_e_16slot(uint32 caster_unit_id, uint32 sprite_sheet, uint32 dst_origin, uint32 dst_stride, uint8 phase);
 int fd2_tick_summon_anim_variant_a_6slot(uint32 caster_unit_id, uint32 sprite_sheet, uint32 dst_buf_base, uint32 row_stride, uint8 phase);

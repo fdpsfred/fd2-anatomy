@@ -9,19 +9,19 @@ I:00027608:1	named_const	`CAST_PHASE_CLOSE_BEGIN`	00027608,0002760b,0002b150	age
 I:0002760d:1	named_const	`CAST_PHASE_OPEN_BACK`	0002760d,00027610,0002acfd	agent	列舉值：呼叫者在 0x2ACFD 以 PUSH 1 呼叫；與 7 走同一段隔畫格繪製 【中性寫法】動畫階段代碼 1（狀態 1、2 迴圈中先呼叫的每畫格階段）
 I:00027612:1	named_const	`CAST_PHASE_CLOSE_BACK`	00027612,00027615,0002b225	agent	列舉值：呼叫者在 0x2B225 以 PUSH 7 呼叫；與 1 走同一段隔畫格繪製 【中性寫法】動畫階段代碼 7（狀態 7、8 迴圈中先呼叫的每畫格階段）
 I:00027617:1	plain_value	`data_fd2_battle_summon_minor_anim_alternating_blit_toggle` 與 0 的比較	00027617,0002761e	agent	0 的比較：不等於 0 時 JNZ 跳過繪製直接翻轉，等於 0 時繪製精靈
-I:00027620:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	00027620,00027636	agent	最先推入，成為 fd2_blit_indexed_sprite 的第 5 個參數（該函式紀錄中 0xFFFFFFFF 為原色複製） 【中性寫法】fd2_blit_indexed_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1
+I:00027620:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	00027620,00027636	agent	最先推入，成為 fd2_blit_indexed_sprite 的第 5 個參數（該函式紀錄中 0xFFFFFFFF 為原色複製） 【中性寫法】fd2_blit_indexed_sprite 的繪製模式 0xFFFFFFFF（原色複製）
 S:00027622:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目的緩衝區的列距（byte）	00027620,00027622,00027636	agent	一次 PUSH 後 ESP 為入口 −4，[ESP+0x14] 即入口 +0x10；原樣推入成為 fd2_blit_indexed_sprite 的第 4 個參數（該函式紀錄中為目的緩衝區的列距）；呼叫者推入 0x140 或 0x280（0x2AC11、0x2ACFF）
 S:00027626:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目的緩衝區的繪製基底線性位址	00027622,00027626,00027636	agent	兩次 PUSH 後 ESP 為入口 −8，[ESP+0x14] 即入口 +0xC；原樣推入成為 fd2_blit_indexed_sprite 的第 3 個參數（該函式紀錄中為目的緩衝區的基底線性位址）；呼叫者推入工作區 ESI 或 ESI 加位移的 EBX（0x2AC16、0x2AD04）
 S:00027632:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：精靈表的起點位址	0002762a,00027631,00027632,00027636	agent	四次 PUSH 後 ESP 為入口 −0x10，[ESP+0x18] 即入口 +8；原樣推入成為 fd2_blit_indexed_sprite 的第 1 個參數（該函式紀錄中為精靈表的起點位址）；第 2 個參數是 0x2762A 讀出的翻轉 byte，這條路徑上它必為 0，即精靈 0
 I:0002763e:1	plain_value	1：`data_fd2_battle_summon_minor_anim_alternating_blit_toggle` 每次狀態 1、7 在 0 與 1 之間交替的 XOR 值	0002763e,00027617	agent	XOR byte 1 使它只取 0 或 1，0 的畫格繪製、1 的畫格不繪製，形成隔畫格閃爍；與 0x11F0F 的翻轉旗標同一寫法
 I:00027648:1	named_const	`CAST_PHASE_HIT_BACK`	00027648,0002764b,0002ada3	agent	列舉值：呼叫者在 0x2ADA3 以 PUSH 4 呼叫；每畫格繪製精靈 0 【中性寫法】動畫階段代碼 4（狀態 4、5 迴圈中先呼叫的每畫格階段）
-I:0002764d:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	0002764d,0002765d	agent	最先推入，成為 fd2_blit_indexed_sprite 的第 5 個參數（該函式紀錄中 0xFFFFFFFF 為原色複製） 【中性寫法】fd2_blit_indexed_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1
+I:0002764d:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	0002764d,0002765d	agent	最先推入，成為 fd2_blit_indexed_sprite 的第 5 個參數（該函式紀錄中 0xFFFFFFFF 為原色複製） 【中性寫法】fd2_blit_indexed_sprite 的繪製模式 0xFFFFFFFF（原色複製）
 S:0002764f:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目的緩衝區的列距（byte）	0002764d,0002764f,0002765d	agent	一次 PUSH 後 ESP 為入口 −4，[ESP+0x14] 即入口 +0x10；原樣推入成為 fd2_blit_indexed_sprite 的第 4 個參數（列距）
 S:00027653:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目的緩衝區的繪製基底線性位址	0002764f,00027653,0002765d	agent	兩次 PUSH 後 ESP 為入口 −8，[ESP+0x14] 即入口 +0xC；原樣推入成為 fd2_blit_indexed_sprite 的第 3 個參數（目的緩衝區的基底線性位址）
 I:00027657:0	plain_value	精靈索引 0（精靈表的第一個精靈）	00027657,0002765d	agent	成為 fd2_blit_indexed_sprite 的第 2 個參數（該函式紀錄中為精靈表中的精靈索引）；索引 0 的字面值
 S:00027659:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：精靈表的起點位址	00027657,00027659,0002765d	agent	四次 PUSH 後 ESP 為入口 −0x10，[ESP+0x18] 即入口 +8；原樣推入成為 fd2_blit_indexed_sprite 的第 1 個參數（精靈表的起點位址）
 I:00027668:1	named_const	`CAST_PHASE_HIT_FRONT`	00027668,0002766b,0002ae97,0002af77	agent	列舉值：呼叫者在 0x2AE97、0x2AF77 以 PUSH 5 呼叫，0x2AEC0 檢查回傳值是否為 1；不是 5 時跳到 0x276E9 回傳 0 【中性寫法】動畫階段代碼 5（狀態 4、5 迴圈中後呼叫的每畫格階段）
-I:00027671:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	00027671,00027690	agent	最先推入，成為 fd2_blit_indexed_sprite 的第 5 個參數（該函式紀錄中 0xFFFFFFFF 為原色複製） 【中性寫法】fd2_blit_indexed_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1
+I:00027671:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	00027671,00027690	agent	最先推入，成為 fd2_blit_indexed_sprite 的第 5 個參數（該函式紀錄中 0xFFFFFFFF 為原色複製） 【中性寫法】fd2_blit_indexed_sprite 的繪製模式 0xFFFFFFFF（原色複製）
 S:00027673:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目的緩衝區的列距（byte）	00027671,00027673,00027690	agent	一次 PUSH 後 ESP 為入口 −4，[ESP+0x14] 即入口 +0x10；原樣推入成為 fd2_blit_indexed_sprite 的第 4 個參數（列距）
 S:00027677:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目的緩衝區的繪製基底線性位址	00027673,00027677,00027690	agent	兩次 PUSH 後 ESP 為入口 −8，[ESP+0x14] 即入口 +0xC；原樣推入成為 fd2_blit_indexed_sprite 的第 3 個參數（目的緩衝區的基底線性位址）
 I:00027684:1	compiler_idiom	有號除以 2 前的符號擴展 SAR EDX,0x1F	0002767b,00027682,00027684,00027687,00027689	agent	EDX 是零擴充後的 byte，右移 31 得 0，SUB 後 SAR 1 是編譯器對有號 /2 的捨入修正；src/ 的 / 2 沒有對應數值

@@ -60,83 +60,84 @@ void fd2_tick_sprite_animation_step(uint8 *p_frame_idx, uint8 *p_hold_ticks,
 /* ----------------------------------------------------------------
  * fd2_tick_summon_spell_minor_animation_state @ 0x275D6
  *
- * Per-tick state machine for the single-sprite "minor" summon-spell
- * animation -- the simplest summon variant (no per-slot arrays, no
- * color rotation). Dispatch-table entry #9 (last) of 10 at 0x523B9
- * (referenced only via DATA; no direct callers). Returns a frame-hold
- * / status code consumed by the caller's dispatch loop. sprite_handle
- * is unused; sprite_atlas is the sprite-sheet pointer passed straight
- * to fd2_blit_indexed_sprite.
+ * Handler 9 (SPELL_DEATH_CURSE) of
+ * data_fd2_battle_spell_cast_cinematic_phase_handler_table, called by
+ * fd2_play_spell_cast_sequence once per phase call. It draws at most one
+ * sprite per call, always relative to dst_origin, a linear address in a
+ * buffer of dst_stride bytes per row. Sprite 0 of sprite_sheet is the
+ * image behind the target (for this spell the caller does not draw its
+ * own caster sprite); the sprites selected by the frame counter are the
+ * effect in front. caster_unit_id is not read.
  *
- * state 0 (INIT) : clear the alternating-blit toggle, seed the
- *   state-5 frame counter to 1; return 0x14.
- * state 3        : return 0x3C (hold).
- * state 6        : return 0x14 (hold).
- * state 1 / 7    : flicker phase -- blit sprite 0 only on ticks where
- *   the toggle is 0, then XOR-flip the toggle (blit every other tick);
- *   return 0.
- * state 4        : blit sprite 0 every tick; return 0.
- * state 5        : ramp phase -- blit sprite (frame_counter / 2), a
- *   slow 0..0x16 ramp. Fire a one-shot SFX at frame 6 and frame 0x24,
- *   then frame_counter++. While 0x10 < frame_counter < 0x2C return 1
- *   (in-flight); otherwise return 0.
- * other states   : return 0.
+ *   CAST_PHASE_OPEN_BEGIN : clear the blink toggle, set the frame counter
+ *     to 1; returns 0x14 (frames of the opening segment).
+ *   CAST_PHASE_HIT_BEGIN  : returns 0x3C (frames of the hit segment).
+ *   CAST_PHASE_CLOSE_BEGIN: returns 0x14 (frames of the closing segment).
+ *   CAST_PHASE_OPEN_BACK, CAST_PHASE_CLOSE_BACK: draw sprite 0 on every
+ *     other call, so the image blinks; returns 0.
+ *   CAST_PHASE_HIT_BACK   : draw sprite 0; returns 0.
+ *   CAST_PHASE_HIT_FRONT  : draw sprite frame counter / 2, play sound 1
+ *     when the counter is 6 and sound 2 when it is 0x24, then advance the
+ *     counter. Returns 1 (the caller lands the damage) while the advanced
+ *     counter is 0x11..0x2B, otherwise 0.
+ *   any other phase       : returns 0.
+ *
+ * The frame counter has no upper limit and CAST_PHASE_HIT_BEGIN does not
+ * reset it, so it keeps counting over the hit segments of all targets.
+ * One segment of 0x3C frames uses the counts 1..0x3C, sprites 0..30, which
+ * is every sprite of FDOTHER_SPELL_DEATH_CURSE_ENEMY_SPRITES.
+ *
+ * phase takes enum spell_cast_phase values (callers pass 0..8 as a dword);
+ * it is declared uint8 because the original reads only its low byte
+ * (0x275E0 MOVZX byte).
  * ---------------------------------------------------------------- */
 int fd2_tick_summon_spell_minor_animation_state(
-    uint32 sprite_handle, uint32 sprite_atlas,
-    uint32 origin_y, uint32 row_stride, uint8 state_code)
+    uint32 caster_unit_id, uint32 sprite_sheet,
+    uint32 dst_origin, uint32 dst_stride, uint8 phase)
 {
-    (void)sprite_handle;
+    (void)caster_unit_id;
 
-    if (state_code == CAST_PHASE_OPEN_BEGIN) {
+    if (phase == CAST_PHASE_OPEN_BEGIN) {
         data_fd2_battle_summon_minor_anim_alternating_blit_toggle = 0;
         data_fd2_battle_summon_minor_anim_state5_frame_counter = 1;
         return 0x14;
     }
-    if (state_code == CAST_PHASE_HIT_BEGIN) return 0x3C;
-    if (state_code == CAST_PHASE_CLOSE_BEGIN) return 0x14;
+    if (phase == CAST_PHASE_HIT_BEGIN) return 0x3C;
+    if (phase == CAST_PHASE_CLOSE_BEGIN) return 0x14;
 
-    if (state_code == CAST_PHASE_OPEN_BACK || state_code == CAST_PHASE_CLOSE_BACK) {
-        if (data_fd2_battle_summon_minor_anim_alternating_blit_toggle
-            == 0) {
+    if (phase == CAST_PHASE_OPEN_BACK || phase == CAST_PHASE_CLOSE_BACK) {
+        /* The original tests the toggle in memory and then reads it again as
+           the frame index (0x27617, 0x2762A); it is 0 here, so this is
+           sprite 0. */
+        if (!data_fd2_battle_summon_minor_anim_alternating_blit_toggle) {
             fd2_blit_indexed_sprite(
-                sprite_atlas, 0, (int)origin_y,
-                (int)row_stride, RLE_PALETTE_OP_PASSTHROUGH);
+                sprite_sheet, data_fd2_battle_summon_minor_anim_alternating_blit_toggle,
+                dst_origin, dst_stride, RLE_PALETTE_OP_PASSTHROUGH);
         }
         data_fd2_battle_summon_minor_anim_alternating_blit_toggle ^= 1;
         return 0;
     }
 
-    if (state_code == CAST_PHASE_HIT_BACK) {
+    if (phase == CAST_PHASE_HIT_BACK) {
         fd2_blit_indexed_sprite(
-            sprite_atlas, 0, (int)origin_y,
-            (int)row_stride, RLE_PALETTE_OP_PASSTHROUGH);
+            sprite_sheet, 0, dst_origin, dst_stride, RLE_PALETTE_OP_PASSTHROUGH);
         return 0;
     }
 
-    if (state_code == CAST_PHASE_HIT_FRONT) {
+    if (phase == CAST_PHASE_HIT_FRONT) {
         fd2_blit_indexed_sprite(
-            sprite_atlas,
-            (int)data_fd2_battle_summon_minor_anim_state5_frame_counter
-                / 2,
-            (int)origin_y, (int)row_stride, RLE_PALETTE_OP_PASSTHROUGH);
-        if (data_fd2_battle_summon_minor_anim_state5_frame_counter
-            == 6) {
+            sprite_sheet, data_fd2_battle_summon_minor_anim_state5_frame_counter / 2,
+            dst_origin, dst_stride, RLE_PALETTE_OP_PASSTHROUGH);
+        if (data_fd2_battle_summon_minor_anim_state5_frame_counter == 6) {
             fd2_play_sfx_with_handle(
-                (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
-                1, 1);
-        } else if (
-            data_fd2_battle_summon_minor_anim_state5_frame_counter
-            == 0x24) {
+                (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 1, 1);
+        } else if (data_fd2_battle_summon_minor_anim_state5_frame_counter == 0x24) {
             fd2_play_sfx_sample_from_bank(
-                (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
-                2, 1);
+                (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 2, 1);
         }
         data_fd2_battle_summon_minor_anim_state5_frame_counter++;
-        if (data_fd2_battle_summon_minor_anim_state5_frame_counter
-                < 0x2C &&
-            data_fd2_battle_summon_minor_anim_state5_frame_counter
-                > 0x10) {
+        if (data_fd2_battle_summon_minor_anim_state5_frame_counter < 0x2C
+            && data_fd2_battle_summon_minor_anim_state5_frame_counter > 0x10) {
             return 1;
         }
     }
@@ -1636,33 +1637,24 @@ uint8 data_fd2_battle_summon_anim_variant_c_swap_done_latch;
 /* ----------------------------------------------------------------
  * data_fd2_battle_summon_minor_anim_state5_frame_counter @ 0x540FA
  *
- * State-5 (RAMP phase) frame counter of the summon-spell single-
- * sprite minor animation, runtime state. Zero-initialized (BSS): the
- * host tick fd2_tick_summon_spell_minor_animation_state seeds it to 1
- * in the state-0 INIT phase (MOV byte ptr [0x540FA],0x1 at 0x275F0)
- * before any read. During state 5 it drives the ramp 1..0x2C: the
- * sprite-id is frame/2 (slow ramp 0..0x16), frame==6 triggers one SFX
- * and frame==0x24 another, then it is INC'd per tick (INC byte ptr
- * [0x540FA] at 0x276CC) and the range 0x10 < frame < 0x2C returns the
- * "in-flight" signal 1. A single unsigned byte: every access is
- * byte-width and every read uses MOVZX (zero-extend), so it is an
- * unsigned 8-bit scalar.
+ * Frame counter of the hit segments of
+ * fd2_tick_summon_spell_minor_animation_state (its only user): the front
+ * sprite is counter / 2, the counts 6 and 0x24 start a sound, and
+ * 0x11..0x2B after the increment are the damage frames. Zero-initialized;
+ * CAST_PHASE_OPEN_BEGIN sets it to 1 (0x275F0) before any read, every
+ * CAST_PHASE_HIT_FRONT call increments it (0x276CC). It has no upper limit
+ * and is not reset between targets. Byte-wide unsigned access throughout.
  * ---------------------------------------------------------------- */
 uint8 data_fd2_battle_summon_minor_anim_state5_frame_counter;
 
 /* ----------------------------------------------------------------
  * data_fd2_battle_summon_minor_anim_alternating_blit_toggle @ 0x540FB
  *
- * Alternating-blit toggle of the summon-spell single-sprite minor
- * animation, runtime state. Zero-initialized (BSS): the host tick
- * fd2_tick_summon_spell_minor_animation_state clears it to 0 in the
- * state-0 INIT phase (MOV byte ptr [0x540FB],0x0 at 0x275E9) before
- * any read. In the alternating-blit phase (states 1/7) it is read
- * (CMP byte ptr [0x540FB],0x0 at 0x27617; MOVZX from byte ptr
- * [0x540FB] at 0x2762A) -- when 0 the sprite is blitted -- then it is
- * XOR-toggled (XOR byte ptr [0x540FB],0x1 at 0x2763E) so the sprite
- * blits only every other tick. A single unsigned byte: every access
- * is byte-width and every read uses MOVZX (zero-extend), so it is an
- * unsigned 8-bit boolean flag.
+ * 0/1 toggle that makes sprite 0 blink in the opening and closing segments
+ * of fd2_tick_summon_spell_minor_animation_state (its only user): 0 = draw
+ * the sprite in this call. Zero-initialized; CAST_PHASE_OPEN_BEGIN clears
+ * it (0x275E9) before any read, every CAST_PHASE_OPEN_BACK and
+ * CAST_PHASE_CLOSE_BACK call flips it (0x2763E). Byte-wide unsigned access
+ * throughout.
  * ---------------------------------------------------------------- */
 uint8 data_fd2_battle_summon_minor_anim_alternating_blit_toggle;
