@@ -84,7 +84,7 @@ void fd2_tick_sprite_animation_step(uint8 *p_frame_idx, uint8 *p_hold_ticks,
  * ---------------------------------------------------------------- */
 int fd2_tick_summon_spell_minor_animation_state(
     uint32 sprite_handle, uint32 sprite_atlas,
-    uint32 origin_y, uint32 row_stride, uint32 /* enum spell_cast_phase */ state_code)
+    uint32 origin_y, uint32 row_stride, uint8 state_code)
 {
     (void)sprite_handle;
 
