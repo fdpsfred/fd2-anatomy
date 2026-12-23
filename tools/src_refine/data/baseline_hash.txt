@@ -1,6 +1,6 @@
-d0e5f762a0bfcc0abaa67881c7ca04d04920e2955daa424f82bd5f9bbfd90fed
+48f5592f560ab79eff014f05fe9a073d7705a9082adafc7acd684dc31783be2a
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
-# 合併佇列寫入：主線合併 fd2_animate_dialog_page_advance_collapse 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_animate_dialog_page_advance_collapse` 的 commit 與它送件的機器碼比對。
+# 合併佇列寫入：主線合併 fd2_tick_summon_anim_variant_c_5slot_radial 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_tick_summon_anim_variant_c_5slot_radial` 的 commit 與它送件的機器碼比對。
 # ADVANCED 2026-12-09 (second): the merged stage-3 units looked at again under WPP386. Seven
 #   functions rewritten toward the original's instructions, behaviour unchanged:
 #   fd2_ai_score_item_use (0x1567E), fd2_blit_animated_tile_at_pos (0x12AC6),
