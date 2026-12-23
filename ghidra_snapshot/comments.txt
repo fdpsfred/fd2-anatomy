@@ -26056,8 +26056,9 @@ Draws an RLE image with every painted pixel translated through a
 256-byte palette remap table (out = palette_remap[source pixel]). The
 spell cast cinematics (fd2_play_spell_cast_sequence,
 fd2_play_figani_animation_loop) draw the BG.DAT backdrop at (0, 0x32)
-and the TAI.DAT banner at (0xA4, 0x9D) with it, the table taken from
-the palette remap tables at data_fd2_tile_anim_table_base.
+and the TAI.DAT terrain platform under the unit on the right at
+(0xA4, 0x9D) with it, the table taken from the palette remap tables at
+data_fd2_tile_anim_table_base.
 
 rle_stream points at an image_header (width = pixels per row, height =
 rows) followed by the command bytes. The two header words are stored
