@@ -5582,58 +5582,43 @@ option to make it blink.
   option 2  TITLE_MENU_SPRITE_LOAD_BATTLE_SAVE  column 129, row 182
 
 === 0002000a [PLATE]
-TACTICAL OVERVIEW (zoom-out battlefield view) — opens a smooth-scaling map preview centered on the cursor with all chars visible as 1-byte team-tinted squares.
+fd2_open_tactical_overview_zoom @ 0x2000A (1 caller)
 
-Sole caller: fd2_game_main_loop @ 0x117E7 (player presses overview hotkey during battle).
+The tactical overview of the battlefield, opened by F1 or Page Up in
+fd2_game_main_loop: the map shrinks to its overview size, squares of cycling
+colour mark the units and the cursor until a key is pressed, then the
+map grows back.
 
-Body (292 inst):
+The battle scene tiles are swapped for a copy unpacked to TILE_SIZE x
+TILE_SIZE bytes each (fd2_convert_battle_tiles_to_24px) and a table of
+pointers to the image of every map tile is built for
+fd2_blit_scaled_tile_map_view. The final size of a map tile is
+TACTICAL_OVERVIEW_TILE_PIXELS screen pixels, or
+TACTICAL_OVERVIEW_TALL_MAP_TILE_PIXELS on maps taller than
+TACTICAL_OVERVIEW_SHORT_MAP_MAX_ROWS.
 
-Setup:
-  CHK(0x60); save _battle_scene_snapshot pointer; convert_battle_tiles_to_24px (rebuilds the cache at 24px resolution for scaled rendering);
-  Copy 12B table tactical_overview_team_colors @ 0x5208a (3 × 4B team color bases — player/enemy/neutral) to local team_color_table_a/iStack_48/iStack_44.
-  Choose zoom_level = 4 (map_height ≤ 0x28) or 3 (taller map); scroll_origin = 0x280 (small) or 0x380 (large).
-  Compute fixed-point camera src_cx_fp_base / src_cy_fp_base (battle_window_origin * 0xC00 + battle_view_window_max * 0x600 — 16:6 fixed-point) and max src_cx_fp_max / src_cy_fp = (map_width|map_height) * 0x600.
-  malloc 0x4000 = 16384B per-tile sprite-data table (tile_data_table).
-  Fill tile_data_table[iy*0x40 + ix] = pointer into _battle_scene_snapshot+6 + tile_attr * 0x240, for each (ix, iy) in (map_width_tiles × map_height_tiles).
+Shrinking takes 7 frames, k = 1 to 7: the point drawn at the centre
+of the view moves from the centre of the battle view window to the
+centre of the map, (k + 1) / 8 of the way in frame k, and the source
+step per screen pixel grows to SCALED_BLIT_FP_PIXEL (1:1) plus k / 7
+of the step range. Growing back draws frames 6 to 1. No frame waits
+for a timer: the length of both animations is the time taken to draw
+them.
 
-Intro 7-frame zoom-in:
-  for iVar6 = 1..7:
-    interpolate fixed-point camera between (src_cx_fp_base, src_cy_fp_base) and (src_cx_fp_max, src_cy_fp) by ratio iVar6/8, with 24-bit signed-magnitude rounding via SHL/SBB tricks.
-    scale = scroll_origin * iVar6 / 7 + 0x80.
-    fd2_blit_scaled_tile_map_view(camera_x, camera_y, scale, tile_data_table)  // renders to _large_game_state_buffer.
-    memmove(0xA0000, _large_game_state_buffer, 64000).
-  fd2_clear_keyboard_buffer.
+While the overview is shown the squares are drawn directly on the
+screen whenever the BIOS tick is at least
+TACTICAL_OVERVIEW_REPAINT_TICKS past the last repaint or has gone
+back. Dead units, UNIT_SWAMP_MONSTER and units of race RACE_DRAGON get
+no square. The side of a square is one pixel less than that of a map
+tile: fd2_fill_screen_rect_with_byte draws size - 1 rows and columns.
+Its colour is the base of the unit's team, or
+TACTICAL_OVERVIEW_CURSOR_COLOR_BASE for the cursor, plus a phase that
+moves one step per repaint and bounces between 0 and
+TACTICAL_OVERVIEW_COLOR_PHASE_MAX.
 
-Display loop (2-BIOS-tick repaint until keypress):
-  if (BIOS-tick delta ≥ 2 OR < 0):
-    iVar2 = (map_width_tiles * zoom_level) / 2;   scaled_y_fp = (map_height_tiles * zoom_level) / 2  // half-extents for centering
-    For each char i in 0..party_member_count-1:
-      rt_char = runtime_char_array[i];
-      if (bFlags&1) skip            // dead
-      if (bPortrait_id == 0x79) skip // portrait 0x79 = invisible/admin
-      if (job == 0x0A) skip          // archetype 10 = also excluded
-      fill_screen_rect_with_byte(bPos_x*zoom + 0xA0 - iVar2,
-                                  bPos_y*zoom + 100 - scaled_y_fp,
-                                  team_color_table_a[bTeam] + anim_phase,
-                                  zoom_level);
-    Render cursor square: fill_screen_rect_with_byte(cursor_world_x*zoom + 0xA0 - iVar2,
-                                                      cursor_world_y*zoom + 100 - scaled_y_fp,
-                                                      anim_phase + 0x18,
-                                                      zoom_level);
-    anim_phase += anim_dir;
-    if (anim_phase < 0 || anim_phase > 7): anim_dir = -anim_dir; anim_phase += anim_dir;  // bounce 0..7
-    last_tick = BIOS_tick;
-
-On exit:
-  Consume scancode via int386(0x16) (stored at key_input_mode/last_key_pressed @ 0x53a8d/8e).
-  6-frame zoom-out (iVar6 = 6..1 reverse interpolation, same camera math as intro but using iVar6+1 ratio).
-  free(tile_data_table); free(_battle_scene_snapshot)  // free the 24px-converted cache
-  _battle_scene_snapshot = saved_tile_cache            // restore original tile cache
-  fd2_composite_battle_frame(0)                        // repaint battle screen.
-
-Tables: tactical_overview_team_colors @ 0x5208a (3 × 4B per-team color base bytes).
-
-System=battle (UI helper).
+The key that ends the overview is taken out of the BIOS buffer; the
+original tiles are restored and the battle view is drawn again before
+returning.
 
 === 000203bd [PLATE]
 fd2_set_full_vga_palette_to_color @ 0x203BD

@@ -1584,31 +1584,33 @@
     var EAX:4 | /uint | sprite
     var EAX:4 | /undefined4 | option_sprite
 0002000a | 0x3b3 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_open_tactical_overview_zoom(void)
-    var DF:1 | /byte | tmp_byte
-    var EAX:4 | /uint | tmp_or_x_fp
-    var EAX:4 | /uint | scaled_y_fp
-    var EAX:4 | /uint | rt_char
-    var EAX:4 | /uint | y_sign
-    var EBP:4 | /uint | zoom_level
-    var EBX:4 | /uint | scaled_x_fp_or_dx
-    var ECX:4 | /uint | tmp_or_src_addr
-    var EDX:4 | /uint | src_data_addr
-    var EDX:4 | /uint | x_sign
-    var EDX:4 | /uint | x_fp_calc
-    var ESI:4 | /uint | iter
-    var Stack[-0x1034]:4056 | /byte[4056] | frame_pad
-    var Stack[-0x14]:4 | /uint | anim_phase
-    var Stack[-0x18]:4 | /uint | tile_data_table
-    var Stack[-0x1c]:4 | /uint | last_tick
-    var Stack[-0x20]:4 | /uint | src_cx_fp_base
-    var Stack[-0x24]:4 | /uint | src_cy_fp_base
-    var Stack[-0x28]:4 | /uint | anim_dir
-    var Stack[-0x2c]:4 | /uint | scroll_origin
-    var Stack[-0x30]:4 | /uint | src_cx_fp_max
-    var Stack[-0x34]:4 | /uint | src_cy_fp
-    var Stack[-0x38]:4 | /uint | saved_tile_cache
-    var Stack[-0x40]:8 | /longlong | tile_attr_word
-    var Stack[-0x4c]:4 | /uint | team_color_table_a
+    var EAX:4 | /int | map_center_x
+    var EAX:4 | /int | map_center_y
+    var EAX:4 | /uint * | tile_table
+    var EAX:4 | /int | key_waiting
+    var EAX:4 | /int | half_map_width_pixels
+    var EAX:4 | /int | half_map_height_pixels
+    var EAX:4 | /fd2/common/runtime_char * | unit
+    var EBP:4 | /int | tile_pixels
+    var EBX:4 | /int | view_center_x
+    var EBX:4 | /int | view_center_y
+    var EBX:4 | /int | x
+    var EBX:4 | /int | frame
+    var EBX:4 | /int | frame_grow
+    var EDX:4 | /int | shrink_step_scaled
+    var EDX:4 | /int | shrink_dy_scaled
+    var EDX:4 | /int | shrink_dx_scaled
+    var EDX:4 | /int | grow_dy_scaled
+    var EDX:4 | /int | grow_dx_scaled
+    var ESI:4 | /int | y
+    var ESI:4 | /int | i
+    var HASH:3f5a268d20:4 | /void * | saved_tile_gfx
+    var Stack[-0x14]:4 | /int | color_phase
+    var Stack[-0x1c]:4 | /int | last_tick
+    var Stack[-0x28]:4 | /int | color_phase_step
+    var Stack[-0x2c]:4 | /int | zoom_step_range
+    var Stack[-0x40]:8 | /fd2/battle/tile_info | tile
+    var Stack[-0x4c]:12 | /int[3] | team_colors
 000203bd | 0x64 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_set_full_vga_palette_to_color(uint r, uint g, uint b)
     var EBX:4 | /int | idx
 00020421 | 0x193 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_ani_file_animation_sequence(ani_animation anim_idx, uint per_frame_delay, uint skip_on_key)
