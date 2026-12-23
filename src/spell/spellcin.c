@@ -830,101 +830,89 @@ void fd2_animate_warp_light_fade_out(uint32 anim_tile_x, uint32 anim_tile_y,
 }
 
 /* ----------------------------------------------------------------
- * fd2_cast_screen_wide_spell_with_fade @ 0x24618  (6 callers)
+ * fd2_cast_screen_wide_spell_with_fade @ 0x24618  (6 callers, 8 call sites)
  *
- * BOSS / END-CHAPTER screen-wide spell visual: a full-screen radial
- * shockwave that expands over 9 frames, a long hold, then a palette
- * flash fade-in. Used by ULTIMATE / DRAGON-BREATH style spells and by
- * chapter init/end cinematics (chapters 22/23/27/28/30).
+ * Column of light that widens over the battle view, followed by a fade to
+ * white. A chapter cutscene effect: despite the name no spell handler plays
+ * it. Callers: fd2_chapter_22_end, fd2_chapter_27_end, fd2_chapter_30_end,
+ * fd2_chapter_23_init, fd2_chapter_27_init (three times) and
+ * fd2_chapter_28_init.
  *
  * Params (cdecl, 4 stack args; void return):
- *   epicenter_tile_x  — battle tile X of the shockwave epicenter
- *                       (pixel = tile_x*0x18 + 0xC). (Ghidra param_1.)
- *   epicenter_tile_y  — battle tile Y of the shockwave epicenter
- *                       (pixel = tile_y*0x18 + 0x10). (Ghidra param_2.)
- *   radius            — starting band radius; grows by radius_increment
- *                       every frame. (Ghidra param_3.)
- *   radius_increment  — per-frame radius growth. (Ghidra's 4th param name
- *                       "epicenter_tile_x" is MISLEADING — the assembly
- *                       @0x246FB does ESI += [ESP+0x28], i.e. radius +=
- *                       this 4th arg each frame.)
+ *   epicenter_tile_x  cell of the battle view the light stands on, in tiles
+ *   epicenter_tile_y  from the top left of the view, not a map tile: the
+ *                     callers pass the cursor's view cell, some plus an
+ *                     offset. Not checked.
+ *   radius            radius of the circle in the first frame, in pixel rows
+ *                     (starting_radius in the prototype). The parameter
+ *                     itself grows from frame to frame: a local copy swaps
+ *                     the stack slots of circle_x and circle_y (0x2463A,
+ *                     0x24646).
+ *   radius_increment  added to radius after every frame.
+ * The callers pass 10 and 8, 10 and 10, or 2 and 2.
  *
- * Sequence (assembly @0x24618..0x2474F):
- *   fd2_load_status_effect_sfx();                       // preload status SFX bank
- *   snapshot = malloc(0x25680);                         // 150KB backdrop backup
- *   fd2_composite_battle_tile_map(snapshot+0x8088, ...);// snapshot battle tile map
- *   fd2_play_sfx_with_handle(status_sfx_handle, 0xB, 1);// boss-spell SFX
+ * Flow:
+ *   - load the spell SFX bank, compose the battle tile map without units
+ *     into a new snapshot buffer laid out like the work area, and play
+ *     sample 0xB of the bank once;
+ *   - 9 frames, 5 ms wait each: restore the work area from the snapshot, let
+ *     fd2_render_filled_circle_band_anim recolour the circle and the band
+ *     above it up to row 0 of the view (it also draws the living units), and
+ *     copy the battle view to the screen. The palette remap table goes from
+ *     9 down to 1, each brighter than the one before (enum
+ *     palette_remap_ramp);
+ *   - free the snapshot and wait 500 ms;
+ *   - 32 steps, 4 ms wait each: write the whole palette with 0, 2, ... 0x3E
+ *     added to every colour component;
+ *   - load the SFX bank again.
  *
- *   // 9-frame growing shockwave (frame_iter 9 -> 1):
- *   for frame_iter = 9..1:
- *     sprite = *(int*)(tile_anim_base + 6 + frame_iter*4) + tile_anim_base;
- *     memmove(large_game_state_buffer, snapshot, 0x25680);   // restore backdrop
- *     fd2_render_filled_circle_band_anim(ex*0x18+0xC, ey*0x18+0x10,
- *                                        radius, 0, 0xC0, sprite);
- *     fd2_blit_rectangle(0xA0504, 0x140, large_game_state_buffer+0x8088,
- *                        0x1C8, 0x138, 0xC0);
- *     radius += radius_increment;
- *     delay(5);
+ * On return the VGA palette is still nearly white; the caller restores it or
+ * goes on from white. Neither load frees the bank loaded before it (see
+ * fd2_load_status_effect_sfx), so the first one stays allocated. The result
+ * of malloc is not checked.
  *
- *   free(snapshot);
- *   delay(500);                           // long hold for impact
- *
- *   // palette flash fade-in (brightness 0 -> 0x3E in steps of 2):
- *   for brightness = 0; brightness < 0x40; brightness += 2:
- *     fd2_set_vga_palette_range_with_add(0, 0xFF, brightness);
- *     delay(4);
- *
- *   fd2_load_status_effect_sfx();                       // re-arm SFX bank for next use
- *
- * The sprite atlas is the same self-relative tile-anim table used by the
- * other shockwave workers in this file: each entry
- * *(int*)(base + 6 + frame_iter*4) is an offset added back to the base and
- * handed to fd2_render_filled_circle_band_anim as its 6th arg (the
- * palette-remap / sprite source it passes straight through). The malloc'd
- * snapshot is the backdrop the band helper renders over each frame.
- *
- * Cdecl, 4 stack params; void return. The binary's __CHK(0x34) stack-probe
- * prologue is compiler-injected and not part of the source. There is no
- * explicit RET: the normal path tail-JMPs (JMP 0x10B46 @0x2474F) into the
- * shared inline-epilogue fragment fd2_noop_stub_b43 @ 0x10B43, entering at
- * +0x03 (0x10B46 = ADD ESP,0x8 / POP EBP/EDI/ESI/EBX / RET, matching this
- * function's SUB ESP,0x8 + 4-saved-reg frame). Emitted as a plain return;
- * the compiler regenerates the matching epilogue (see emit_issues.json
- * 00024618 + the 00010b43 fragment_equivalence_handoff family).
+ * The original has no RET: 0x2474F jumps to 0x10B46 (ADD ESP,8 / POP
+ * EBP,EDI,ESI,EBX / RET), an ending shared with other functions; a compiler
+ * tail merge, written here as a plain return.
  * ---------------------------------------------------------------- */
 void fd2_cast_screen_wide_spell_with_fade(uint32 epicenter_tile_x,
                                           uint32 epicenter_tile_y,
                                           uint32 radius, int radius_increment)
 {
-    uint32 epicenter_screen_x;
-    uint32 epicenter_screen_y;
+    int circle_x;
+    int circle_y;
     uint32 snapshot;
-    uint32 sprite_addr;
+    uint32 palette_remap;
     int frame_iter;
-    uint32 brightness;
-
-    epicenter_screen_x = epicenter_tile_x * TILE_SIZE + 0xc;
-    epicenter_screen_y = epicenter_tile_y * TILE_SIZE + 0x10;
+    int brightness_add;
 
     fd2_load_status_effect_sfx();
 
+    /* Circle centre in battle view pixels: the middle column of the cell, 4
+     * rows below its middle. */
+    circle_x = epicenter_tile_x * TILE_SIZE + 0xC;
+    circle_y = epicenter_tile_y * TILE_SIZE + 0x10;
+
     snapshot = (uint32)malloc(WORK_AREA_SIZE);
-    fd2_composite_battle_tile_map(snapshot + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
-        data_fd2_battle_view_window_origin_x,
-        data_fd2_battle_view_window_origin_y);
-    fd2_play_sfx_with_handle((uint32)data_fd2_audio_status_effect_sfx_handle_ptr,
-        0xb, 1);
+    fd2_composite_battle_tile_map(snapshot + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH,
+                                  BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
+                                  data_fd2_battle_view_window_origin_x,
+                                  data_fd2_battle_view_window_origin_y);
+    fd2_play_sfx_with_handle((uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 0xb, 1);
 
     for (frame_iter = 9; frame_iter > 0; frame_iter--) {
-        sprite_addr =
+        /* Remap table `frame_iter`; the table base is the right operand
+         * (0x24694-0x246A0). */
+        palette_remap =
             *(uint32 *)(data_fd2_tile_anim_table_base + 6 + frame_iter * 4) +
             data_fd2_tile_anim_table_base;
-        memmove((void *)data_fd2_graphics_work_area_ptr,
-            (void *)snapshot, WORK_AREA_SIZE);
-        fd2_render_filled_circle_band_anim(epicenter_screen_x,
-            epicenter_screen_y, radius, 0, BATTLE_VIEW_HEIGHT, (uint8 *)sprite_addr);
+
+        memmove((void *)data_fd2_graphics_work_area_ptr, (void *)snapshot, WORK_AREA_SIZE);
+        fd2_render_filled_circle_band_anim(circle_x, circle_y, radius, 0,
+                                           BATTLE_VIEW_HEIGHT, (uint8 *)palette_remap);
         fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
-            (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
+                           (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH,
+                           BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
         radius += radius_increment;
         delay(5);
     }
@@ -932,13 +920,12 @@ void fd2_cast_screen_wide_spell_with_fade(uint32 epicenter_tile_x,
     free((void *)snapshot);
     delay(500);
 
-    for (brightness = 0; (int)brightness < (int)VGA_DAC_LEVEL_COUNT; brightness += 2) {
-        fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, brightness);
+    for (brightness_add = 0; brightness_add < VGA_DAC_LEVEL_COUNT; brightness_add += 2) {
+        fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, brightness_add);
         delay(4);
     }
 
     fd2_load_status_effect_sfx();
-    return;
 }
 
 /* ----------------------------------------------------------------

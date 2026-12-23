@@ -118,8 +118,9 @@ framebuffer（0xA0504／0xA0000），完成後 recomposite 戰場。實際傷害
   目標套 `fd2_apply_heal_spell_to_target` 並顯示治療量（glyph 0x69）。
 - `fd2_play_variant_b_slide_pre_effect` @ 0x21EB1：variant-B 的 16 幀圓環「滑動」前置動畫，四個
   0xD/0xE/0xF/0x10 thunk 各給不同 (offset0, step) 參數。
-- `fd2_cast_screen_wide_spell_with_fade` @ 0x24618：Boss／章末全螢幕徑向衝擊波（9 幀擴張 + 長停
-  + palette flash 淡入），供終極／龍息類法術與章節過場用。
+- `fd2_cast_screen_wide_spell_with_fade` @ 0x24618：章節過場用的光柱（9 幀逐格變寬、變亮），停 500 ms
+  後整個色盤分 32 步加亮到接近全白，返回時不寫回原色。只有第 22、27、30 章結尾與第 23、27、28 章開場呼叫，
+  沒有法術使用它。
 - **角色傳送三段動畫** `fd2_animate_warp_teleport_char` @ 0x22253：在一個 tile 播放傳送動畫，
   並在中途改寫單位的座標。單位離開與到達用同一套動畫：傳送術呼叫它兩次（先在原位置、新座標是地圖外，
   再在目的 tile）。順序是開門、光柱升起、改寫座標、該 tile 逐列更新、光柱淡出，其中三段是

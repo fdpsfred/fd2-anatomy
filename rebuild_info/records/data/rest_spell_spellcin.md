@@ -56,7 +56,7 @@
   - `frame < WARP_PORTAL_FRAME_COUNT`（0x2253C `JL`；`frame` 是 int）。
   - `j < (int)EARTHQUAKE_SLOW_SHAKE_FRAME_COUNT`（0x2166C `CMP ESI,0x3`／0x2166F `JGE`）；`i % (int)EARTHQUAKE_TREMOR_CYCLE`（0x21763 `IDIV`，有號取餘）。
   - `i < (int)SPECIAL_ATTACK_FIGANI_SLOT_COUNT`（0x277B3 `JL`）。
-  - `(int)brightness < (int)VGA_DAC_LEVEL_COUNT`（0x24748 `JL`）。
+  - `brightness_add < VGA_DAC_LEVEL_COUNT`（0x24748 `JL`；`brightness_add` 是 int）。
   - `frame <= PALETTE_BLEND_FULL`（0x2854E `JLE`；`frame` 是 int）。
   - `enum aoe_scatter_anim` 有負值成員 −10；`sprite_x < (int)AOE_SCATTER_SPRITE_X_END`、`sprite_y < (int)AOE_SCATTER_SPRITE_Y_END`（0x21CD1、0x21CE1 `JGE`）與 `new_y < AOE_SCATTER_RESCATTER_Y`（0x21D85 `JGE`）都是有號比較。
 - `(rise_speed_roll % AOE_SCATTER_RISE_SPEED_COUNT) + 1`：`rise_speed_roll` 是 `int`，有號取餘（0x21E97 `MOV EBX,0x8`、0x21E9C `SAR EDX,0x1f`、0x21E9F `IDIV EBX`）；與有號數取餘數的常數不必轉型。
@@ -200,7 +200,7 @@ Ghidra 的五個 enum 由 `ghidra_apply.py` 依 header 建在 `/fd2/spell`；都
 | local:fd2_animate_warp_teleport_char:iVar1 | 0x12 | 1 | TILE_SIZE - 6 | 000223e4, 000223e9-000223f5, 0002242d | 動畫所在格在視窗第 0 列時從格頂端起複製的列數 |
 | local:fd2_cast_earthquake_spell_with_screen_shake:iVar3 | 0x3 | 1 | EARTHQUAKE_SLOW_SHAKE_FRAME_COUNT | 00021667-0002166f, 0002167e | 慢速抖動的畫格數，等於三個抖動參數陣列各自的項數；有號比較，寫 (int) 轉型 |
 | local:fd2_cast_earthquake_spell_with_screen_shake:iVar3 | 0x4 | 1 | EARTHQUAKE_TREMOR_CYCLE | 00021757-00021765 | 快速抖動輪替的緩衝區指標陣列長度；有號取餘，寫 (int) 轉型 |
-| local:fd2_cast_screen_wide_spell_with_fade:brightness_add | 0x40 | 1 | VGA_DAC_LEVEL_COUNT | 00024724, 00024742-00024748 | 加亮量的上限（不含）；有號比較，寫 (int) 轉型 |
+| local:fd2_cast_screen_wide_spell_with_fade:brightness_add | 0x40 | 1 | VGA_DAC_LEVEL_COUNT | 00024724, 00024742-00024748 | 加亮量的上限（不含）；有號比較，變數是 int，常數不必轉型 |
 | local:fd2_execute_special_attack_skill:fade_steps | 0x5 | 1 | 5 | 00027d02, 00027dcc, 00027e45 | 晃動位移表 6 項的最後一個索引，與 rest_anim_anicine 0x29784 同樣保留字面 |
 | local:fd2_execute_special_attack_skill:loop_iter_or_mult | 0x1e | 1 | SPECIAL_ATTACK_FIGANI_SLOT_COUNT | 00027789-000277b3 | 目標 FIGANI 姿勢表堆疊陣列的項數；有號比較，寫 (int) 轉型 |
 | local:fd2_execute_special_attack_skill:max_hits | 0x1 | 1 | SPECIAL_ATTACK_DAMAGE_STEPS_DEFAULT | 00027c6d-00027c77, 00027d2c-00027d39 | 淒煌斬以外的必殺技傷害一次扣完 |
@@ -241,7 +241,7 @@ Ghidra 的五個 enum 由 `ghidra_apply.py` 依 header 建在 `/fd2/spell`；都
 | D:00022489:1 | WARP_PORTAL_FIRST_SPRITE | 傳送門開啟動畫第 0 畫格的精靈編號 |
 | I:00022539:1 | WARP_PORTAL_FRAME_COUNT | 傳送門開啟動畫的畫格數；有號比較，計數是 int |
 | I:000225ab:1 | WARP_LIGHT_RISE_LAST_FRAME | 畫格計數的起始值，與 0x225DD 的除數同一個量 |
-| I:00024745:1 | VGA_DAC_LEVEL_COUNT | 加亮量的上限（不含）；有號比較，寫 (int) 轉型 |
+| I:00024745:1 | VGA_DAC_LEVEL_COUNT | 加亮量的上限（不含）；有號比較，變數是 int，常數不必轉型 |
 | I:0002774a:1 | RLE_PALETTE_OP_PASSTHROUGH | fd2_step_figani_pose_animation 的 palette_op 初值與每個子畫格後的恢復值：原色 |
 | I:000277ab:1 | SPECIAL_ATTACK_FIGANI_SLOT_COUNT | 目標 FIGANI 姿勢表堆疊陣列的項數；有號比較，寫 (int) 轉型 |
 | I:00027c77:1 | SPECIAL_ATTACK_DAMAGE_STEPS_DEFAULT | 淒煌斬以外的必殺技傷害一次扣完 |
