@@ -18,7 +18,7 @@ patch buf3+0=0b
 stub malloc alloc
 stub free
 stub fd2_load_dat_resource dat
-stub fd2_animate_bg_zoom_transition_in
+stub fd2_animate_bg_scroll_right_transition
 stub fd2_blit_indexed_sprite
 stub fd2_blit_rectangle
 stub fd2_composite_battle_frame

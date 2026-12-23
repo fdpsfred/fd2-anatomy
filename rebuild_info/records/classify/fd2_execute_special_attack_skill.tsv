@@ -150,16 +150,16 @@ I:00027b66:0	named_const	`SCREEN_BASE`	00027b66,00027b7d	agent	硬體位址：fd
 I:00027b6b:0	named_const	`COMPOSITE_AREA_PITCH`	00027b6b,00027b7d	agent	畫面幾何：fd2_blit_rectangle 的第 2 個參數（目的地列距） 【中性寫法】合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數
 S:00027b70:R	local_var	框架 −0x34 的 dword 區域變數：640×200 合成工作區指標	00027b70,00027b77,00027b7c	agent	五次 PUSH 後 ESP 為入口 −0xF0，+0xBC 得 −0x34；加 0x140 後成為 fd2_blit_rectangle 的第 1 個參數（目的地）
 I:00027b77:1	named_const	`SCREEN_WIDTH`	00027b70,00027b77,00027b7c	agent	畫面幾何：640 寬工作區中第二個 320 寬畫面的起點 【中性寫法】工作區右半邊的起點欄位移 0x140（320 byte，等於 mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數
-I:00027b85:1	named_const	`SPELL_BLEAK_RADIANCE_SLASH`	00027b85,00027b8d	agent	等於時跳過 fd2_animate_bg_zoom_transition_in 【中性寫法】法術編號 0x1C 淒煌斬（assets/proper_nouns.md 法術表識別字 BLEAK_RADIANCE_SLASH，src/ 尚無對應常數）
+I:00027b85:1	named_const	`SPELL_BLEAK_RADIANCE_SLASH`	00027b85,00027b8d	agent	等於時跳過 fd2_animate_bg_scroll_right_transition 【中性寫法】法術編號 0x1C 淒煌斬（assets/proper_nouns.md 法術表識別字 BLEAK_RADIANCE_SLASH，src/ 尚無對應常數）
 S:00027b85:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：法術編號	00027b85	agent	ESP 為入口 −0xDC，[ESP+0xE4] 即入口 +8
-S:00027b8f:R	local_var	框架 −0x44 的 dword 區域變數：目標地形的 BG.DAT RLE 圖像緩衝區指標	00027b8f,00027bc1	agent	ESP 為入口 −0xDC，+0x98 得 −0x44；最先推入，成為 fd2_animate_bg_zoom_transition_in 第 5 個參數（背景 RLE 圖像）
+S:00027b8f:R	local_var	框架 −0x44 的 dword 區域變數：目標地形的 BG.DAT RLE 圖像緩衝區指標	00027b8f,00027bc1	agent	ESP 為入口 −0xDC，+0x98 得 −0x44；最先推入，成為 fd2_animate_bg_scroll_right_transition 第 5 個參數（背景 RLE 圖像）
 S:00027b96:R	local_var	框架 −0x34 的 dword 區域變數：640×200 合成工作區指標	00027b96,00027bc1	agent	一次 PUSH 後 ESP 為入口 −0xE0，+0xAC 得 −0x34；成為第 4 個參數（合成工作區）
 S:00027b9d:R	local_var	框架 −0x30 的 dword 區域變數：320×200 背景緩衝區指標	00027b9d,00027bc1	agent	兩次 PUSH 後 ESP 為入口 −0xE4，+0xB4 得 −0x30；成為第 3 個參數（320×200 合成緩衝區，callee 先清 0xFA00 byte）
 S:00027ba4:R	local_var	框架 −0x2C 的 dword 區域變數：目標迴圈計數 i	00027ba4,00027bab	agent	三次 PUSH 後 ESP 為入口 −0xE8，+0xBC 得 −0x2C；當陣列索引
 S:00027bab:R	local_array_elem	框架 −0xDC 起 30 個 dword 陣列第 i 項：第 i 個目標的 FIGANI 姿勢精靈表緩衝區指標	00027ba4,00027bab,00027bc1	agent	三次 PUSH 後 [ESP+EAX*4+0xC] 即 −0xDC + i×4；成為第 2 個參數（單位姿勢的精靈表）
 S:00027baf:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目標單位索引 byte 陣列的位址	00027baf,00027bb6	agent	四次 PUSH 後 ESP 為入口 −0xEC，[ESP+0xFC] 即入口 +0x10
 S:00027bb6:R	local_var	框架 −0x2C 的 dword 區域變數：目標迴圈計數 i	00027bb6,00027bbd	agent	四次 PUSH 後 ESP 為入口 −0xEC，+0xC0 得 −0x2C
-M:00027bbd:R	array_elem	第 4 個參數所指的目標單位索引 byte 陣列第 i 項：第 i 個目標的 `runtime_char` 索引	00027bbd,00027bc0,00027bc1	agent	推入成為 fd2_animate_bg_zoom_transition_in 第 1 個參數（單位編號）
+M:00027bbd:R	array_elem	第 4 個參數所指的目標單位索引 byte 陣列第 i 項：第 i 個目標的 `runtime_char` 索引	00027bbd,00027bc0,00027bc1	agent	推入成為 fd2_animate_bg_scroll_right_transition 第 1 個參數（單位編號）
 I:00027bc9:0	named_const	`SCREEN_PITCH`	00027bc9,00027bce,00027be2	agent	畫面幾何：fd2_step_figani_pose_animation 第 4 個參數（目的列距）；模式 0 時 callee 不繪製，只把畫格與姿勢計數歸零 【中性寫法】目的列距 0x140（320 byte，與 mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數
 S:00027bce:R	local_var	框架 −0x34 的 dword 區域變數：640×200 合成工作區指標	00027bce,00027be2	agent	一次 PUSH 後 ESP 為入口 −0xE0，+0xAC 得 −0x34；成為 fd2_step_figani_pose_animation 第 3 個參數（目的緩衝區）
 I:00027bd5:0	named_const	`FIGANI_POSE_ANIM_REWIND`	00027bd5,00027be2	agent	第 2 個參數；callee 紀錄：0 時不繪製、把畫格計數與姿勢計數歸零，屬模式列舉值 【中性寫法】fd2_step_figani_pose_animation 的繪製模式 0（不繪製、重設姿勢計數）；src/ 寫成字面值 0，沒有具名常數

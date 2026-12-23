@@ -31,8 +31,8 @@
 | fd2_blit_indexed_sprite | 0x29588、0x29661、0x297EB、0x29831、0x2984C、0x29ABF、0x29B05、0x29BD6、0x29C50 | 把姿勢圖畫進工作區 |
 | fd2_wait_n_bios_ticks | 0x295BA、0x29696、0x29A30 | 等 BIOS tick |
 | fd2_play_sfx_with_handle | 0x295EB、0x296C7、0x297C0 | 播音效 |
-| fd2_animate_bg_zoom_transition_in | 0x2961A、0x29C74 | 縮放過場的畫面 |
-| fd2_animate_bg_zoom_transition_out | 0x296FD、0x29C01 | 縮放過場的畫面 |
+| fd2_animate_bg_scroll_right_transition | 0x2961A、0x29C74 | 縮放過場的畫面 |
+| fd2_animate_bg_scroll_left_transition | 0x296FD、0x29C01 | 縮放過場的畫面 |
 | fd2_flash_char_hit_sprite | 0x29775 | 只讀單位的 +0x06 與章節編號選圖，以 0x18C6D 畫進第 1 個參數（背景）（0x2A289-0x2A2E7） |
 | memset | 0x2952A、0x29B81 | 清工作區（參數 0） |
 | outp | 0x298AF-0x299AF 共 16 處 | 寫 VGA DAC 埠 |
@@ -71,8 +71,8 @@ stub fd2_blit_rectangle
 stub fd2_blit_indexed_sprite
 stub fd2_wait_n_bios_ticks
 stub fd2_play_sfx_with_handle
-stub fd2_animate_bg_zoom_transition_in
-stub fd2_animate_bg_zoom_transition_out
+stub fd2_animate_bg_scroll_right_transition
+stub fd2_animate_bg_scroll_left_transition
 stub fd2_flash_char_hit_sprite
 stub memset
 stub outp

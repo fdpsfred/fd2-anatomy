@@ -1,4 +1,4 @@
-# fd2_animate_bg_zoom_transition_in
+# fd2_animate_bg_scroll_right_transition
 
 判斷者：agent
 

@@ -37,7 +37,7 @@ uint32 data_fd2_battle_scripted_cinematic_mode_or_terrain_idx;
  *   the malloc-backed result of fd2_load_dat_resource(BG.DAT), swapped
  *   with the spotlight background when the attacker is enemy-team, blit
  *   to the framebuffer, and finally freed. Also read by
- *   fd2_execute_combat_hit_cinematic (passed to the bg zoom
+ *   fd2_execute_combat_hit_cinematic (passed to the bg scroll
  *   transitions). Accessed as a full 32-bit pointer at every site;
  *   zero-initialized at rest (.bss), populated only at runtime.
  * ---------------------------------------------------------------- */
@@ -53,7 +53,7 @@ uint8 *data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr;
  *   background, and free it on cleanup; fd2_play_full_combat_cinematic also
  *   swaps it with the "B" split background (0x54103) when the attacker is
  *   enemy-team. Also read by fd2_execute_combat_hit_cinematic (passed to the
- *   bg zoom transitions). Accessed as a full 32-bit pointer at every site;
+ *   bg scroll transitions). Accessed as a full 32-bit pointer at every site;
  *   zero-initialized at rest (.bss), populated only at runtime.
  * ---------------------------------------------------------------- */
 uint8 *data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr;
@@ -62,7 +62,7 @@ uint8 *data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr;
  * data_fd2_battle_special_cinematic_bg_layers[3] @ 0x5410B/0F/13
  *   Three heap pointers to the parallax background sub-layers (layer 0 @
  *   0x5410B, 1 @ 0x5410F, 2 @ 0x54113) of the special-attack / class-promotion
- *   full-screen cinematics. The BG zoom/scroll readers index them as a
+ *   full-screen cinematics. The BG scroll readers index them as a
  *   uint32[3] (e.g. bg_layers[frame % 3]); a real array is used so C
  *   guarantees the ascending adjacency the indexing relies on. Separate
  *   scalars do NOT guarantee it -- their order in _BSS is the compiler's
@@ -71,7 +71,7 @@ uint8 *data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr;
  *   crash).
  *   Writers/readers: fd2_play_full_combat_cinematic here and
  *   fd2_execute_special_attack_skill (spellcin.c), plus
- *   fd2_play_class_promotion_cinematic and the two BG zoom transitions (anispell.c)
+ *   fd2_play_class_promotion_cinematic and the two BG scroll transitions (anispell.c)
  *   -- each zeroes a slot, stores the malloc-backed result of
  *   fd2_load_dat_resource(BG.DAT, ..., n) into it, RLE-blits it as a parallax
  *   backdrop, and frees it on cleanup. Zero-initialized at rest (.bss),
@@ -772,7 +772,7 @@ void fd2_blit_indexed_sprite(uint32 sheet_ptr, uint32 frame_idx, uint32 dst_buf,
  *      in the right half of the workspace (left half for a TEAM_ENEMY
  *      attacker), copied to the screen and held hold_count BIOS ticks. Then
  *      the zoom transition to the defender with the spotlight background:
- *      fd2_animate_bg_zoom_transition_in, or _out for a TEAM_ENEMY attacker.
+ *      fd2_animate_bg_scroll_right_transition (_left_ for a TEAM_ENEMY attacker).
  *   3. Plays the remaining frames. On a hit pose: hits = hit poses shown so
  *      far in this strike; the defender's hp_current becomes
  *      hp_before - hits * damage_value / hit poses (signed, at least 0);
@@ -828,7 +828,7 @@ void fd2_blit_indexed_sprite(uint32 sheet_ptr, uint32 frame_idx, uint32 dst_buf,
  *   backdrop           -- linear address of the 320x200 background buffer
  *                         (SCREEN_PITCH)
  *   name_banner_sprite -- RLE image passed on to
- *                         fd2_animate_bg_zoom_transition_out
+ *                         fd2_animate_bg_scroll_left_transition
  *   sfx_bank           -- SFX bank of the attacker's sheet
  *                         (fd2_play_sfx_with_handle)
  * ---------------------------------------------------------------- */
@@ -918,7 +918,7 @@ int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
                                        COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
                     fd2_wait_n_bios_ticks(frame->hold_count);
                 }
-                fd2_animate_bg_zoom_transition_in(
+                fd2_animate_bg_scroll_right_transition(
                     defender_idx, (uint32)defender_sheet, backdrop, workspace,
                     (uint32)data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr);
             } else {
@@ -936,7 +936,7 @@ int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
                                        SCREEN_WIDTH, SCREEN_HEIGHT);
                     fd2_wait_n_bios_ticks(frame->hold_count);
                 }
-                fd2_animate_bg_zoom_transition_out(
+                fd2_animate_bg_scroll_left_transition(
                     defender_idx, (uint32)defender_sheet, name_banner_sprite, backdrop, workspace,
                     (uint32)data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr);
             }
@@ -1075,7 +1075,7 @@ int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
                                    SCREEN_WIDTH, SCREEN_HEIGHT);
                 fd2_blit_indexed_sprite((uint32)defender_sheet, 0, workspace, COMPOSITE_AREA_PITCH,
                                         RLE_PALETTE_OP_PASSTHROUGH);
-                fd2_animate_bg_zoom_transition_out(
+                fd2_animate_bg_scroll_left_transition(
                     attacker_idx, (uint32)attacker_sheet, name_banner_sprite, backdrop, workspace,
                     (uint32)data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr);
             } else {
@@ -1083,7 +1083,7 @@ int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
                                    SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
                 fd2_blit_indexed_sprite((uint32)defender_sheet, 0, workspace + SCREEN_WIDTH,
                                         COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
-                fd2_animate_bg_zoom_transition_in(
+                fd2_animate_bg_scroll_right_transition(
                     attacker_idx, (uint32)attacker_sheet, backdrop, workspace,
                     (uint32)data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr);
             }

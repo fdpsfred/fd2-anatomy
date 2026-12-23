@@ -50,8 +50,8 @@ src/ 修改（只換常數名，FD2.EXE 應逐 byte 不變）：
 | src/anim/aniend.c | 98、126 | fd2_title_attract_and_main_menu |
 | src/anim/aniend.c | 652、702 | fd2_play_game_ending_cinematic |
 | src/anim/aniend.c | 816 | fd2_play_final_chapter_30_ending |
-| src/anim/anispell.c | 143、151、159 | fd2_animate_bg_zoom_transition_in |
-| src/anim/anispell.c | 220、228、229、237 | fd2_animate_bg_zoom_transition_out |
+| src/anim/anispell.c | 143、151、159 | fd2_animate_bg_scroll_right_transition |
+| src/anim/anispell.c | 220、228、229、237 | fd2_animate_bg_scroll_left_transition |
 | src/anim/anispell.c | 322、341 | fd2_play_class_promotion_cinematic |
 | src/anim/anispell.c | 408 | fd2_cycle_sprite_anim_with_bg_frames |
 | src/anim/anispell.c | 597、814、815 | fd2_play_spell_cast_sequence |

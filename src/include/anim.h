@@ -430,7 +430,7 @@ extern uint32 data_fd2_battle_scripted_cinematic_mode_or_terrain_idx;   /* 0x540
 extern uint8 *data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr;      /* 0x54103 */
 extern uint8 *data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr;    /* 0x54107 */
 /* Three parallax BG sub-layer heap pointers @ 0x5410B/0F/13, indexed as an
- * array of three pointers by the BG zoom/scroll cinematic readers (PUSH dword [idx*4 +
+ * array of three pointers by the BG scroll cinematic readers (PUSH dword [idx*4 +
  * 0x5410B]). Defined as a real array so C guarantees ascending adjacency:
  * separate scalars do NOT -- their order in _BSS is the compiler's choice
  * (WCC386 does not keep the definition order), and another order feeds
@@ -579,8 +579,8 @@ int /* enum title_menu_choice */ fd2_title_attract_and_main_menu(void);
 void fd2_play_final_chapter_30_ending(void);
 
 /* ---- src/anim/anispell.c ---- */
-void fd2_animate_bg_zoom_transition_in(uint32 char_unit_id, uint32 char_figani, uint32 clear_buf, uint32 workspace, uint32 terrain_bg);
-void fd2_animate_bg_zoom_transition_out(uint32 char_unit_id, uint32 char_figani, uint32 name_banner_sprite, uint32 clear_buf, uint32 workspace, uint32 terrain_bg);
+void fd2_animate_bg_scroll_right_transition(uint32 char_unit_id, uint32 char_figani, uint32 clear_buf, uint32 workspace, uint32 terrain_bg);
+void fd2_animate_bg_scroll_left_transition(uint32 char_unit_id, uint32 char_figani, uint32 name_banner_sprite, uint32 clear_buf, uint32 workspace, uint32 terrain_bg);
 void fd2_play_class_promotion_cinematic(uint32 promoting_char_idx, uint32 target_form);
 void fd2_cycle_sprite_anim_with_bg_frames(anim_sheet *pose_sheet, uint8 *composite, int32 frame_total);
 void fd2_play_ani_file_animation_sequence(uint32 /* enum ani_animation */ anim_idx, uint32 per_frame_delay,

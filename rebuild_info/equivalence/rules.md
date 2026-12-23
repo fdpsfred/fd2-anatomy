@@ -211,7 +211,7 @@ punning，一律 emit 成單一的真 array / struct，不可拆成多個 scalar
 以 WCC386 編譯的檔（`ail/dllload.c`）因此不能假設相鄰；遊戲檔以 WPP386 編譯，相鄰性取決於定義的順序，
 把被當成一體存取的資料宣告成一個 array / struct，才不會因為搬動定義而讓 reader 的 `[1]` / `[2]` 讀到鄰居 global。
 
-實證（炙焰刀施法平移 crash）：`fd2_animate_bg_zoom_transition_in` 用 `bg_layer[idx % 3]` 把
+實證（炙焰刀施法平移 crash）：`fd2_animate_bg_scroll_right_transition` 用 `bg_layer[idx % 3]` 把
 三個 BG layer 指標當 `uint32[3]`。emit 成三個獨立 scalar、以 WCC386 編譯時被反序擺放，
 reader 讀到鄰居 garbage 指標 → 餵 `fd2_rle_blit_sprite` wild read → protected-mode fault。
 `src/` 因此把它 emit 成真 array `uint32 data_fd2_battle_special_cinematic_bg_layers[3];`

@@ -1,10 +1,10 @@
 /*
  * anispell.c — full-screen ANI.DAT cinematic / slideshow playback and
- * combat-cinematic background zoom transitions.
+ * combat-cinematic background scroll transitions.
  *
  * fd2_play_ani_file_animation_sequence    @ 0x20421 (4 callers)
- * fd2_animate_bg_zoom_transition_in       @ 0x29C90 (2 callers)
- * fd2_animate_bg_zoom_transition_out      @ 0x29DED (1 caller)
+ * fd2_animate_bg_scroll_right_transition  @ 0x29C90 (2 callers)
+ * fd2_animate_bg_scroll_left_transition   @ 0x29DED (1 caller)
  * fd2_play_class_promotion_cinematic           @ 0x2A2E8 (1 caller)
  * fd2_cycle_sprite_anim_with_bg_frames    @ 0x2A5D0 (1 caller, 2 call sites)
  */
@@ -99,7 +99,7 @@ void fd2_play_ani_file_animation_sequence(uint32 /* enum ani_animation */ anim_i
 }
 
 /* ----------------------------------------------------------------
- * fd2_animate_bg_zoom_transition_in @ 0x29C90
+ * fd2_animate_bg_scroll_right_transition @ 0x29C90
  *
  * Slides the picture on the screen out to the right behind the moving
  * background layers of the special cinematics, and brings in the scene of
@@ -128,7 +128,7 @@ void fd2_play_ani_file_animation_sequence(uint32 /* enum ani_animation */ anim_i
  * attacker that is not TEAM_ENEMY (shows the defender, 0x2961A) and before
  * the next strike of a TEAM_ENEMY attacker (shows the attacker again,
  * 0x29C74); fd2_execute_special_attack_skill for each target (0x27BC1).
- * fd2_animate_bg_zoom_transition_out moves the window the other way.
+ * fd2_animate_bg_scroll_left_transition moves the window the other way.
  *
  * Args (cdecl, on the stack):
  *   char_unit_id - index of the unit in
@@ -139,11 +139,11 @@ void fd2_play_ani_file_animation_sequence(uint32 /* enum ani_animation */ anim_i
  *   workspace    - composite area of COMPOSITE_AREA_SIZE bytes
  *   terrain_bg   - BG.DAT background image (RLE) of the unit's scene
  * ---------------------------------------------------------------- */
-void fd2_animate_bg_zoom_transition_in(uint32 char_unit_id,
-                                       uint32 char_figani,
-                                       uint32 clear_buf,
-                                       uint32 workspace,
-                                       uint32 terrain_bg)
+void fd2_animate_bg_scroll_right_transition(uint32 char_unit_id,
+                                            uint32 char_figani,
+                                            uint32 clear_buf,
+                                            uint32 workspace,
+                                            uint32 terrain_bg)
 {
     int frame_iter;     /* frames left in the pass: 9 down to 0 */
 
@@ -178,10 +178,10 @@ void fd2_animate_bg_zoom_transition_in(uint32 char_unit_id,
 }
 
 /* ----------------------------------------------------------------
- * fd2_animate_bg_zoom_transition_out @ 0x29DED  (1 caller, 2 call sites)
+ * fd2_animate_bg_scroll_left_transition @ 0x29DED  (1 caller, 2 call sites)
  *
  * BG zoom-out scroll transition for a combat cinematic -- the camera
- * pulls back from the unit, the mirror of fd2_animate_bg_zoom_transition_in.
+ * pulls back from the unit, the mirror of fd2_animate_bg_scroll_right_transition.
  * Runs an outward scroll, repaints the unit (terrain backdrop + name banner
  * + mini status panel + pose) into the right half of the work buffer
  * (workspace + SCREEN_WIDTH at pitch COMPOSITE_AREA_PITCH), then a second outward
@@ -191,7 +191,7 @@ void fd2_animate_bg_zoom_transition_in(uint32 char_unit_id,
  *
  * Called by fd2_execute_combat_hit_cinematic (enemy-team-attacker branches:
  * the charge-in section and the second-strike loop tail; the player/ally
- * branch at each site uses fd2_animate_bg_zoom_transition_in instead).
+ * branch at each site uses fd2_animate_bg_scroll_right_transition instead).
  *
  * Params (__cdecl). Param roles proven via the caller chain
  * fd2_play_full_combat_cinematic and the blit coordinates:
@@ -223,12 +223,12 @@ void fd2_animate_bg_zoom_transition_in(uint32 char_unit_id,
  * (1..9 and 1..10) and the second pass blits into bare workspace while the
  * first pass and the unit repaint use workspace + 0x140.
  * ---------------------------------------------------------------- */
-void fd2_animate_bg_zoom_transition_out(uint32 char_unit_id,
-                                        uint32 char_figani,
-                                        uint32 name_banner_sprite,
-                                        uint32 clear_buf,
-                                        uint32 workspace,
-                                        uint32 terrain_bg)
+void fd2_animate_bg_scroll_left_transition(uint32 char_unit_id,
+                                           uint32 char_figani,
+                                           uint32 name_banner_sprite,
+                                           uint32 clear_buf,
+                                           uint32 workspace,
+                                           uint32 terrain_bg)
 {
     uint32 lower_band = workspace + SCREEN_WIDTH;
     int frame_iter;

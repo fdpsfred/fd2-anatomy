@@ -9259,7 +9259,7 @@ Flow:
     first target;
   - per target: copies the screen into the right half of the composite
     area, scrolls to the target in front of its background
-    (fd2_animate_bg_zoom_transition_in, not for 0x1C), rewinds the
+    (fd2_animate_bg_scroll_right_transition, not for 0x1C), rewinds the
     target pose sheet and resolves the damage; then plays the caster's
     cast poses from first_part_frame_count to frame_count - 1. A pose
     starts its SFX; an impact pose starts a 6-step horizontal shake, has
@@ -9607,7 +9607,7 @@ Each strike:
      in the right half of the workspace (left half for a TEAM_ENEMY
      attacker), copied to the screen and held hold_count BIOS ticks. Then
      the zoom transition to the defender with the spotlight background:
-     fd2_animate_bg_zoom_transition_in, or _out for a TEAM_ENEMY attacker.
+     fd2_animate_bg_scroll_right_transition (_left_ for a TEAM_ENEMY attacker).
   3. Plays the remaining frames. On a hit pose: hits = hit poses shown so
      far in this strike; the defender's hp_current becomes
      hp_before - hits * damage_value / hit poses (signed, at least 0);
@@ -9663,12 +9663,12 @@ Args (cdecl, 8x on stack):
   backdrop           -- linear address of the 320x200 background buffer
                         (SCREEN_PITCH)
   name_banner_sprite -- RLE image passed on to
-                        fd2_animate_bg_zoom_transition_out
+                        fd2_animate_bg_scroll_left_transition
   sfx_bank           -- SFX bank of the attacker's sheet
                         (fd2_play_sfx_with_handle)
 
 === 00029c90 [PLATE]
-fd2_animate_bg_zoom_transition_in @ 0x29C90
+fd2_animate_bg_scroll_right_transition @ 0x29C90
 
 Slides the picture on the screen out to the right behind the moving
 background layers of the special cinematics, and brings in the scene of
@@ -9697,7 +9697,7 @@ Callers: fd2_execute_combat_hit_cinematic after the lead-in scene of an
 attacker that is not TEAM_ENEMY (shows the defender, 0x2961A) and before
 the next strike of a TEAM_ENEMY attacker (shows the attacker again,
 0x29C74); fd2_execute_special_attack_skill for each target (0x27BC1).
-fd2_animate_bg_zoom_transition_out moves the window the other way.
+fd2_animate_bg_scroll_left_transition moves the window the other way.
 
 Args (cdecl, on the stack):
   char_unit_id - index of the unit in
@@ -9709,10 +9709,10 @@ Args (cdecl, on the stack):
   terrain_bg   - BG.DAT background image (RLE) of the unit's scene
 
 === 00029ded [PLATE]
-fd2_animate_bg_zoom_transition_out(uint char_unit_id, uint char_sprite_idx, uint terrain_bg, int clear_buf, int workspace, ushort *name_banner_sprite) -> void  [__cdecl]
+fd2_animate_bg_scroll_left_transition(uint char_unit_id, uint char_sprite_idx, uint terrain_bg, int clear_buf, int workspace, ushort *name_banner_sprite) -> void  [__cdecl]
 
 BG zoom-out scroll transition for combat cinematic -- counterpart of
-fd2_animate_bg_zoom_transition_in. Iterates 9 forward + 10 forward frames through the
+fd2_animate_bg_scroll_right_transition. Iterates 9 forward + 10 forward frames through the
 3-layer parallax BG cache (special_attack_bg_layer_0/1/2 @ [0x5410B/0F/13]).
 
 Used by fd2_execute_combat_hit_cinematic for the enemy-team-attacker branches (charge-in
@@ -37469,7 +37469,7 @@ Owner/writer: fd2_play_full_combat_cinematic @0x28A6C -- zeroed at entry, alloca
 split path (split_screen_flag != 0) via fd2_load_dat_resource(BG.DAT, defender_terrain), swapped
 with the spotlight buffer (0x54107) when attacker.bTeam == 0 (enemy attacker), RLE-blit to the
 framebuffer, then freed on cleanup. Also read by fd2_execute_combat_hit_cinematic @0x2939D and
-passed to the bg zoom transitions (fd2_animate_bg_zoom_transition_in/out).
+passed to the bg scroll transitions (fd2_animate_bg_scroll_right_transition, fd2_animate_bg_scroll_left_transition).
 
 Accessed as a full 32-bit pointer at every site; zero-initialized at rest (.bss), populated only
 at runtime. System=battle.
@@ -37482,7 +37482,7 @@ Mis-named in Ghidra as `attack_anim_step_state` — it's a BG buffer pointer, no
 
 Lifecycle:
   - Initialised NULL at fn entry.
-  - fd2_play_figani_char_intro_animation @0x28795,0x2889c: load + use for char intro zoom + free.
+  - fd2_play_figani_char_intro_animation @0x28795,0x2889c: load + use for the char intro show + free.
   - fd2_play_full_combat_cinematic @0x28aa5: load BG.DAT[spotlight_terrain]; in split-screen branch (defender counter-capable) gets swap'd with @0x54103 if attacker.bTeam == 0.
   - fd2_execute_combat_hit_cinematic @0x295f8,0x296d4 reads as BG arg for sub-frame rendering.
   - free'd at cleanup.
@@ -37497,7 +37497,7 @@ and fd2_play_full_combat_cinematic each zero it, then store the malloc-backed re
 of fd2_load_dat_resource(BG.DAT), RLE-blit it as the spotlight background, and free it
 on cleanup; fd2_play_full_combat_cinematic also swaps it with the "B" split background
 (0x54103) when the attacker is enemy-team. Also read by fd2_execute_combat_hit_cinematic
-(passed to the bg zoom transition in/out). 32-bit pointer at every site; zero-init .bss,
+(passed to the two bg scroll transitions). 32-bit pointer at every site; zero-init .bss,
 populated only at runtime. System=battle.
 
 === 0005410b [PRE]
@@ -37508,7 +37508,7 @@ Shared by 3 cinematic-emitting subsystems (all 4 layer pointers @0x5410b/0f/13/0
   - fd2_play_full_combat_cinematic     @0x28d79,0x28dc4 — split-screen counter scenario
   - fd2_execute_special_attack_skill   @0x278d6,0x27905 — special-attack moves
   - fd2_play_spell_cast_cinematic      @0x2a2fb,0x2a31c — spell cast intro
-  - fd2_animate_bg_zoom_transition_in  @0x29cc2 — zoom transition reader
+  - fd2_animate_bg_scroll_right_transition  @0x29cc2 — scroll transition reader
   - fd2_cycle_sprite_anim_with_bg_frames @0x2a643 DATA ref — sprite-on-BG cycle
 
 Each cinematic owner: alloc at entry (fd2_load_dat_resource("BG.DAT", buf, 0)), use as BG render arg, free at cleanup.
@@ -37530,7 +37530,7 @@ Writers/readers (all WRITE+READ+free per use):
   fd2_play_full_combat_cinematic        @ 0x28D79 (counter/split path)
   fd2_execute_special_attack_skill      @ 0x278D6 (special-skill setup)
   fd2_play_spell_cast_cinematic         @ 0x2A2FB (class-promotion)
-  fd2_animate_bg_zoom_transition_in     @ 0x29CC2 (READ: cycle BG)
+  fd2_animate_bg_scroll_right_transition     @ 0x29CC2 (READ: cycle BG)
   fd2_cycle_sprite_anim_with_bg_frames  @ 0x2A643 (READ: cycle BG)
 Each writer zeroes a slot, stores the malloc-backed result of
 fd2_load_dat_resource(BG.DAT, ..., n) into it, RLE-blits it as a parallax
@@ -37549,7 +37549,7 @@ Specific writers/readers:
   - 0x28d83,0x28dcb,0x28dde,0x2903a fd2_play_full_combat_cinematic
   - 0x278e0,0x2790c,0x2791f,0x27ee8 fd2_execute_special_attack_skill
   - 0x2a301,0x2a323,0x2a336,0x2a58b,0x2a3f9 fd2_play_spell_cast_cinematic
-  - 0x29e20 fd2_animate_bg_zoom_transition_out — reader (zoom-out reverse direction vs layer 0's zoom-in @0x29cc2)
+  - 0x29e20 fd2_animate_bg_scroll_left_transition — reader (scrolls the other way from the reader @0x29cc2)
 
 caller_pool=fd2  subsystem=battle  data_kind=pointer  emit_action=emit_c_const_zero
 
@@ -37563,9 +37563,9 @@ Specific writers/readers:
   - 0x28d8d,0x28de5,0x28df8,0x29048 fd2_play_full_combat_cinematic
   - 0x278ea,0x27926,0x27939,0x27ef6 fd2_execute_special_attack_skill
   - 0x2a307,0x2a33d,0x2a350,0x2a599 fd2_play_spell_cast_cinematic
-  - 0x29dac fd2_animate_bg_zoom_transition_in
-  - 0x29f2e fd2_animate_bg_zoom_transition_out
-  (Layer 2 is read by both zoom-in and zoom-out transitions, layers 0/1 only one each.)
+  - 0x29dac fd2_animate_bg_scroll_right_transition
+  - 0x29f2e fd2_animate_bg_scroll_left_transition
+  (Both scroll transitions index the array by the frame counter mod 3, so each of them reads all three layers.)
 
 caller_pool=fd2  subsystem=battle  data_kind=pointer  emit_action=emit_c_const_zero
 

@@ -974,7 +974,7 @@ void fd2_cast_screen_wide_spell_with_fade(uint32 epicenter_tile_x,
  *     first target;
  *   - per target: copies the screen into the right half of the composite
  *     area, scrolls to the target in front of its background
- *     (fd2_animate_bg_zoom_transition_in, not for 0x1C), rewinds the
+ *     (fd2_animate_bg_scroll_right_transition, not for 0x1C), rewinds the
  *     target pose sheet and resolves the damage; then plays the caster's
  *     cast poses from first_part_frame_count to frame_count - 1. A pose
  *     starts its SFX; an impact pose starts a 6-step horizontal shake, has
@@ -1130,8 +1130,8 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
         fd2_blit_rectangle(composite + SCREEN_WIDTH, COMPOSITE_AREA_PITCH, SCREEN_BASE, SCREEN_PITCH,
                            SCREEN_WIDTH, SCREEN_HEIGHT);
         if (spell_id != SPELL_BLEAK_RADIANCE_SLASH) {
-            fd2_animate_bg_zoom_transition_in((uint32)target_idx_buf[i], target_sheets[i],
-                                              screen_buf, composite, target_bg);
+            fd2_animate_bg_scroll_right_transition((uint32)target_idx_buf[i], target_sheets[i],
+                                                   screen_buf, composite, target_bg);
         }
         fd2_step_figani_pose_animation((anim_sheet *)target_sheets[i], FIGANI_POSE_ANIM_REWIND,
                                        composite, SCREEN_PITCH);

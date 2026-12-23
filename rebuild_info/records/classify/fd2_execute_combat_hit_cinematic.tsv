@@ -73,7 +73,7 @@ I:0002951c:0	named_const	`COMPOSITE_AREA_SIZE`	0002951c,0002952a	agent	memset �
 I:00029521:0	plain_value	memset 的填入值 0	00029521,0002952a	agent	把工作區清成 0	
 S:00029523:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：列距 0x280、0x1F400 byte 的合成工作區位址	00029521,00029523,0002952a	agent	已 PUSH 2 個 dword，+0xB8 − 8 得入口 +0x14；以第 1 個參數傳給 memset 清空	
 S:00029532:R	local_var	框架 −0x40：攻擊方 `runtime_char` 紀錄位址	00029532	agent	ADD ESP,0xC 後 +0x5C 得 −0x40	
-M:00029536:R	struct_field	`runtime_char.team`	00029532,00029536,0002953a,0002953c,00029542	agent	EAX 是攻擊方紀錄位址 【中性寫法】`runtime_char` +0x06 `team`（uint8）：攻擊方隊伍；0（敵方）時接近段畫在工作區左半邊並接 fd2_animate_bg_zoom_transition_out，否則畫在右半邊並接 fd2_animate_bg_zoom_transition_in	
+M:00029536:R	struct_field	`runtime_char.team`	00029532,00029536,0002953a,0002953c,00029542	agent	EAX 是攻擊方紀錄位址 【中性寫法】`runtime_char` +0x06 `team`（uint8）：攻擊方隊伍；0（敵方）時接近段畫在工作區左半邊並接 fd2_animate_bg_scroll_left_transition，否則畫在右半邊並接 fd2_animate_bg_scroll_right_transition	
 I:00029547:0	named_const	`SCREEN_HEIGHT`	00029547,00029573	agent	fd2_blit_rectangle 的第 6 個參數（列數） 【中性寫法】複製的列數 0xC8（200 列，mode 13h 畫面高度）；src/ 寫成字面值 0xC8，沒有具名常數	
 I:0002954c:0	named_const	`SCREEN_WIDTH`	0002954c,00029573	agent	fd2_blit_rectangle 的第 5 個參數 【中性寫法】每列複製的 byte 數 0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	
 I:00029551:0	named_const	`SCREEN_PITCH`	00029551,00029573	agent	fd2_blit_rectangle 的第 4 個參數（來源列距） 【中性寫法】320×200 畫面複本的列距 0x140（320 byte，與 mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	
@@ -99,10 +99,10 @@ I:000295d3:1	plain_value	與 0 比較：姿勢沒有音效	000295d3,000295d7	age
 I:000295dd:0	plain_value	fd2_play_sfx_with_handle 的播放次數 1	000295dd,000295eb	agent	第 3 個參數，依其紀錄原樣當 AIL 循環次數；播一次	
 M:000295df:R	struct_field	`anim_frame.sfx_index`	000295df,000295e3,000295eb	agent	以第 2 個參數傳給 fd2_play_sfx_with_handle 【中性寫法】攻擊方姿勢資料塊 +0x5（uint8，音效索引）	
 S:000295e4:R	stack_param	第 8 個堆疊參數（入口 ESP +0x20）：攻擊方 FIGANI 的音效庫位址	000295e3,000295e4,000295eb	agent	已 PUSH 2 個 dword，+0xC4 − 8 得入口 +0x20；以第 1 個參數傳給 fd2_play_sfx_with_handle	
-S:000295fe:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：合成工作區位址	000295f8,000295fe,0002961a	agent	已 PUSH 1 個 dword，+0xB4 − 4 得入口 +0x14；成為 fd2_animate_bg_zoom_transition_in 的第 4 個參數	
-S:00029605:R	stack_param	第 6 個堆疊參數（入口 ESP +0x18）：320×200 畫面複本位址	00029605,0002961a	agent	已 PUSH 2 個 dword，+0xBC − 8 得入口 +0x18；成為 fd2_animate_bg_zoom_transition_in 的第 3 個參數	
-S:0002960c:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：防守方的姿勢精靈表位址	0002960c,0002961a	agent	已 PUSH 3 個 dword，+0xB8 − 0xC 得入口 +0x10；成為 fd2_animate_bg_zoom_transition_in 的第 2 個參數	
-S:00029613:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：防守方索引	00029613,0002961a	agent	已 PUSH 4 個 dword，+0xB4 − 0x10 得入口 +8；成為 fd2_animate_bg_zoom_transition_in 的第 1 個參數（單位編號）	
+S:000295fe:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：合成工作區位址	000295f8,000295fe,0002961a	agent	已 PUSH 1 個 dword，+0xB4 − 4 得入口 +0x14；成為 fd2_animate_bg_scroll_right_transition 的第 4 個參數	
+S:00029605:R	stack_param	第 6 個堆疊參數（入口 ESP +0x18）：320×200 畫面複本位址	00029605,0002961a	agent	已 PUSH 2 個 dword，+0xBC − 8 得入口 +0x18；成為 fd2_animate_bg_scroll_right_transition 的第 3 個參數	
+S:0002960c:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：防守方的姿勢精靈表位址	0002960c,0002961a	agent	已 PUSH 3 個 dword，+0xB8 − 0xC 得入口 +0x10；成為 fd2_animate_bg_scroll_right_transition 的第 2 個參數	
+S:00029613:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：防守方索引	00029613,0002961a	agent	已 PUSH 4 個 dword，+0xB4 − 0x10 得入口 +8；成為 fd2_animate_bg_scroll_right_transition 的第 1 個參數（單位編號）	
 I:00029627:0	named_const	`SCREEN_HEIGHT`	00029627,00029649	agent	fd2_blit_rectangle 的第 6 個參數 【中性寫法】複製的列數 0xC8（200 列，mode 13h 畫面高度）；src/ 寫成字面值 0xC8，沒有具名常數	
 I:0002962c:0	named_const	`SCREEN_WIDTH`	0002962c,00029649	agent	fd2_blit_rectangle 的第 5 個參數 【中性寫法】每列複製的 byte 數 0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	
 I:00029631:0	named_const	`SCREEN_PITCH`	00029631,00029649	agent	fd2_blit_rectangle 的第 4 個參數（來源列距） 【中性寫法】320×200 畫面複本的列距 0x140（320 byte，與 mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	
@@ -126,11 +126,11 @@ I:000296af:1	plain_value	與 0 比較：姿勢沒有音效	000296af,000296b3	age
 I:000296b9:0	plain_value	fd2_play_sfx_with_handle 的播放次數 1	000296b9,000296c7	agent	第 3 個參數	
 M:000296bb:R	struct_field	`anim_frame.sfx_index`	000296bb,000296bf,000296c7	agent	以第 2 個參數傳給 fd2_play_sfx_with_handle 【中性寫法】攻擊方姿勢資料塊 +0x5（uint8，音效索引）	
 S:000296c0:R	stack_param	第 8 個堆疊參數（入口 ESP +0x20）：音效庫位址	000296c0,000296c7	agent	已 PUSH 2 個 dword，+0xC4 − 8 得入口 +0x20；fd2_play_sfx_with_handle 的第 1 個參數	
-S:000296da:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：合成工作區位址	000296d4,000296da,000296fd	agent	已 PUSH 1 個 dword，+0xB4 − 4 得入口 +0x14；成為 fd2_animate_bg_zoom_transition_out 的第 5 個參數	
-S:000296e1:R	stack_param	第 6 個堆疊參數（入口 ESP +0x18）：320×200 畫面複本位址	000296e1,000296fd	agent	已 PUSH 2 個 dword，+0xBC − 8 得入口 +0x18；成為 fd2_animate_bg_zoom_transition_out 的第 4 個參數	
-S:000296e8:R	stack_param	第 7 個堆疊參數（入口 ESP +0x1C）：RLE 圖像位址，交給背景轉場畫在合成緩衝區的 (0xA4, 0x9D)	000296e8,000296fd	agent	已 PUSH 3 個 dword，+0xC4 − 0xC 得入口 +0x1C；成為 fd2_animate_bg_zoom_transition_out 的第 3 個參數	
-S:000296ef:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：防守方的姿勢精靈表位址	000296ef,000296fd	agent	已 PUSH 4 個 dword，+0xBC − 0x10 得入口 +0x10；成為 fd2_animate_bg_zoom_transition_out 的第 2 個參數	
-S:000296f6:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：防守方索引	000296f6,000296fd	agent	已 PUSH 5 個 dword，+0xB8 − 0x14 得入口 +8；成為 fd2_animate_bg_zoom_transition_out 的第 1 個參數（單位編號）	
+S:000296da:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：合成工作區位址	000296d4,000296da,000296fd	agent	已 PUSH 1 個 dword，+0xB4 − 4 得入口 +0x14；成為 fd2_animate_bg_scroll_left_transition 的第 5 個參數	
+S:000296e1:R	stack_param	第 6 個堆疊參數（入口 ESP +0x18）：320×200 畫面複本位址	000296e1,000296fd	agent	已 PUSH 2 個 dword，+0xBC − 8 得入口 +0x18；成為 fd2_animate_bg_scroll_left_transition 的第 4 個參數	
+S:000296e8:R	stack_param	第 7 個堆疊參數（入口 ESP +0x1C）：RLE 圖像位址，交給背景轉場畫在合成緩衝區的 (0xA4, 0x9D)	000296e8,000296fd	agent	已 PUSH 3 個 dword，+0xC4 − 0xC 得入口 +0x1C；成為 fd2_animate_bg_scroll_left_transition 的第 3 個參數	
+S:000296ef:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：防守方的姿勢精靈表位址	000296ef,000296fd	agent	已 PUSH 4 個 dword，+0xBC − 0x10 得入口 +0x10；成為 fd2_animate_bg_scroll_left_transition 的第 2 個參數	
+S:000296f6:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：防守方索引	000296f6,000296fd	agent	已 PUSH 5 個 dword，+0xB8 − 0x14 得入口 +8；成為 fd2_animate_bg_scroll_left_transition 的第 1 個參數（單位編號）	
 M:00029708:R	struct_field	`anim_sheet.frame_count`	00029708,0002970c,0002970e	agent	EDI 從接近段之後的姿勢數到它為止跑主姿勢迴圈 【中性寫法】參數 3 指向的攻擊方 FIGANI 串流 +0x0（uint8，姿勢總數）	
 M:00029716:R	array_elem	`anim_sheet.frame_offsets`	00029714,00029716,0002971a	agent	加上 EBP 得資料塊位址 EBX 【中性寫法】參數 3 FIGANI 串流 +0x8 起每項 4 byte 位移表的第 EDI 項（int32，到姿勢資料塊的 byte 位移）	
 M:0002971c:R	struct_field	`anim_frame.kind`	0002971a,0002971c,00029720	agent	為 0 時只處理音效 【中性寫法】攻擊方姿勢資料塊 +0x4（uint8，命中類型；非 0 是命中姿勢）	
@@ -317,7 +317,7 @@ I:00029b73:0	named_const	`COMPOSITE_AREA_SIZE`	00029b73,00029b81	agent	memset �
 I:00029b78:0	plain_value	memset 的填入值 0	00029b78,00029b81	agent	把工作區清成 0	
 S:00029b7a:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：合成工作區位址	00029b7a,00029b81	agent	已 PUSH 2 個 dword，+0xB8 − 8 得入口 +0x14；memset 的第 1 個參數	
 S:00029b89:R	local_var	框架 −0x40：攻擊方 `runtime_char` 紀錄位址	00029b89	agent	ADD ESP,0xC 後 +0x5C 得 −0x40	
-M:00029b8d:R	struct_field	`runtime_char.team`	00029b89,00029b8d,00029b91,00029b93	agent	為 0 跳到 0x29C0E 【中性寫法】`runtime_char` +0x06 `team`（uint8）：攻擊方隊伍；0 時畫在右半邊並接 fd2_animate_bg_zoom_transition_in，否則畫在左半邊並接 fd2_animate_bg_zoom_transition_out	
+M:00029b8d:R	struct_field	`runtime_char.team`	00029b89,00029b8d,00029b91,00029b93	agent	為 0 跳到 0x29C0E 【中性寫法】`runtime_char` +0x06 `team`（uint8）：攻擊方隊伍；0 時畫在右半邊並接 fd2_animate_bg_scroll_right_transition，否則畫在左半邊並接 fd2_animate_bg_scroll_left_transition	
 I:00029b95:0	named_const	`SCREEN_HEIGHT`	00029b95,00029bb7	agent	fd2_blit_rectangle 的第 6 個參數 【中性寫法】複製的列數 0xC8（200 列，mode 13h 畫面高度）；src/ 寫成字面值 0xC8，沒有具名常數	
 I:00029b9a:0	named_const	`SCREEN_WIDTH`	00029b9a,00029bb7	agent	fd2_blit_rectangle 的第 5 個參數 【中性寫法】每列複製的 byte 數 0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	
 I:00029b9f:0	named_const	`SCREEN_PITCH`	00029b9f,00029bb7	agent	fd2_blit_rectangle 的第 4 個參數（來源列距） 【中性寫法】320×200 畫面複本的列距 0x140（320 byte，與 mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	
@@ -329,10 +329,10 @@ I:00029bc1:0	named_const	`COMPOSITE_AREA_PITCH`	00029bc1,00029bd6	agent	fd2_blit
 S:00029bc6:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：合成工作區位址	00029bc6,00029bd6	agent	已 PUSH 2 個 dword，+0xB8 − 8 得入口 +0x14；fd2_blit_indexed_sprite 的第 3 個參數	
 I:00029bcd:0	plain_value	精靈表中的精靈索引 0	00029bcd,00029bd6	agent	fd2_blit_indexed_sprite 的第 2 個參數：防守方的第 0 個姿勢	
 S:00029bcf:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：防守方的姿勢精靈表位址	00029bcf,00029bd6	agent	已 PUSH 4 個 dword，+0xBC − 0x10 得入口 +0x10；fd2_blit_indexed_sprite 的第 1 個參數	
-S:00029be4:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：合成工作區位址	00029bde,00029be4,00029c01	agent	已 PUSH 1 個 dword，+0xB4 − 4 得入口 +0x14；fd2_animate_bg_zoom_transition_out 的第 5 個參數	
-S:00029beb:R	stack_param	第 6 個堆疊參數（入口 ESP +0x18）：320×200 畫面複本位址	00029beb,00029c01	agent	已 PUSH 2 個 dword，+0xBC − 8 得入口 +0x18；fd2_animate_bg_zoom_transition_out 的第 4 個參數	
-S:00029bf2:R	stack_param	第 7 個堆疊參數（入口 ESP +0x1C）：RLE 圖像位址	00029bf2,00029c01	agent	已 PUSH 3 個 dword，+0xC4 − 0xC 得入口 +0x1C；fd2_animate_bg_zoom_transition_out 的第 3 個參數（畫在 (0xA4, 0x9D)）	
-S:00029bfa:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：攻擊方索引	00029bf9,00029bfa,00029c01	agent	已 PUSH 5 個 dword（第 5 個是 0x29BF9 的 EBP，攻擊方串流當第 2 個參數），+0xB4 − 0x14 得入口 +4；fd2_animate_bg_zoom_transition_out 的第 1 個參數	
+S:00029be4:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：合成工作區位址	00029bde,00029be4,00029c01	agent	已 PUSH 1 個 dword，+0xB4 − 4 得入口 +0x14；fd2_animate_bg_scroll_left_transition 的第 5 個參數	
+S:00029beb:R	stack_param	第 6 個堆疊參數（入口 ESP +0x18）：320×200 畫面複本位址	00029beb,00029c01	agent	已 PUSH 2 個 dword，+0xBC − 8 得入口 +0x18；fd2_animate_bg_scroll_left_transition 的第 4 個參數	
+S:00029bf2:R	stack_param	第 7 個堆疊參數（入口 ESP +0x1C）：RLE 圖像位址	00029bf2,00029c01	agent	已 PUSH 3 個 dword，+0xC4 − 0xC 得入口 +0x1C；fd2_animate_bg_scroll_left_transition 的第 3 個參數（畫在 (0xA4, 0x9D)）	
+S:00029bfa:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：攻擊方索引	00029bf9,00029bfa,00029c01	agent	已 PUSH 5 個 dword（第 5 個是 0x29BF9 的 EBP，攻擊方串流當第 2 個參數），+0xB4 − 0x14 得入口 +4；fd2_animate_bg_scroll_left_transition 的第 1 個參數	
 I:00029c0e:0	named_const	`SCREEN_HEIGHT`	00029c0e,00029c37	agent	fd2_blit_rectangle 的第 6 個參數 【中性寫法】複製的列數 0xC8（200 列，mode 13h 畫面高度）；src/ 寫成字面值 0xC8，沒有具名常數	
 I:00029c13:0	named_const	`SCREEN_WIDTH`	00029c13,00029c37	agent	fd2_blit_rectangle 的第 5 個參數 【中性寫法】每列複製的 byte 數 0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	
 I:00029c18:0	named_const	`SCREEN_PITCH`	00029c18,00029c37	agent	fd2_blit_rectangle 的第 4 個參數（來源列距） 【中性寫法】320×200 畫面複本的列距 0x140（320 byte，與 mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	
@@ -344,7 +344,7 @@ I:00029c3f:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	00029c3f,00029c50	agent	�
 I:00029c41:0	named_const	`COMPOSITE_AREA_PITCH`	00029c41,00029c50	agent	fd2_blit_indexed_sprite 的第 4 個參數 【中性寫法】合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	
 I:00029c47:0	plain_value	精靈表中的精靈索引 0	00029c47,00029c50	agent	fd2_blit_indexed_sprite 的第 2 個參數：防守方的第 0 個姿勢	
 S:00029c49:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：防守方的姿勢精靈表位址	00029c49,00029c50	agent	已 PUSH 4 個 dword，+0xBC − 0x10 得入口 +0x10；fd2_blit_indexed_sprite 的第 1 個參數	
-S:00029c5e:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：合成工作區位址	00029c58,00029c5e,00029c74	agent	已 PUSH 1 個 dword，+0xB4 − 4 得入口 +0x14；fd2_animate_bg_zoom_transition_in 的第 4 個參數	
-S:00029c65:R	stack_param	第 6 個堆疊參數（入口 ESP +0x18）：320×200 畫面複本位址	00029c65,00029c74	agent	已 PUSH 2 個 dword，+0xBC − 8 得入口 +0x18；fd2_animate_bg_zoom_transition_in 的第 3 個參數	
-S:00029c6d:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：攻擊方索引	00029c6c,00029c6d,00029c74	agent	已 PUSH 4 個 dword（第 4 個是 0x29C6C 的 EBP，攻擊方串流當第 2 個參數），+0xB0 − 0x10 得入口 +4；fd2_animate_bg_zoom_transition_in 的第 1 個參數	
+S:00029c5e:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：合成工作區位址	00029c58,00029c5e,00029c74	agent	已 PUSH 1 個 dword，+0xB4 − 4 得入口 +0x14；fd2_animate_bg_scroll_right_transition 的第 4 個參數	
+S:00029c65:R	stack_param	第 6 個堆疊參數（入口 ESP +0x18）：320×200 畫面複本位址	00029c65,00029c74	agent	已 PUSH 2 個 dword，+0xBC − 8 得入口 +0x18；fd2_animate_bg_scroll_right_transition 的第 3 個參數	
+S:00029c6d:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：攻擊方索引	00029c6c,00029c6d,00029c74	agent	已 PUSH 4 個 dword（第 4 個是 0x29C6C 的 EBP，攻擊方串流當第 2 個參數），+0xB0 − 0x10 得入口 +4；fd2_animate_bg_scroll_right_transition 的第 1 個參數	
 S:00029c81:R	local_var	框架 −0x44（int32）：防守方 HP 的計算值，載入 EAX 當回傳值	00029c81,00029c85-00029c8f	agent	+0x58 得 −0x44；剩餘攻擊次數為 0 時由 0x29492 跳到這裡	

@@ -1420,40 +1420,40 @@ void fd2_render_combat_combatant_panels(uint32 st, uint32 a, uint32 d) { }
  * Its callee fd2_execute_combat_hit_cinematic is also emitted for real now
  * (src/anim/anicine.c); the former spy here was removed (it would duplicate
  * the real symbol at link time). The anicine.c caller tests drive the real
- * caller + real callee and observe the dispatch order / forwarded name-banner
- * through the recording fd2_animate_bg_zoom_transition_in/out stubs below
- * (the callee forwards char_idx + name_banner into them on its charge-in
- * path), and the SFX-bank handle through the fd2_play_sfx_with_handle log. */
+ * caller + real callee and observe the dispatch order / forwarded terrain platform
+ * through the recording fd2_animate_bg_scroll_right/left_transition stubs below
+ * (the callee forwards char_idx + platform into them after its lead-in
+ * scene), and the SFX-bank handle through the fd2_play_sfx_with_handle log. */
 
-/* Recording stubs for the FIGANI cinematic background zoom transitions (real
+/* Recording stubs for the FIGANI cinematic background scroll transitions (real
  * bodies @ 0x29C90 / 0x29DED not yet emitted; display-only). The real
  * fd2_execute_combat_hit_cinematic forwards the focus char_idx (and, for the
- * _out variant, the name-banner sprite) into these on its charge-in path, so
+ * _left variant, the terrain platform) into these after its lead-in scene, so
  * recording their args is the host-observable seam for the caller tests'
- * dispatch-order + banner-forcing assertions. */
-int    g_zoom_in_calls = 0;
-int    g_zoom_out_calls = 0;
-uint32 g_zoom_in_char[8] = {0};
-uint32 g_zoom_out_char[8] = {0};
-int    g_zoom_out_banner_first[8] = {0};
-void fd2_animate_bg_zoom_transition_in(uint32 char_idx, uint32 figani,
+ * dispatch-order + platform-forcing assertions. */
+int    g_scroll_right_calls = 0;
+int    g_scroll_left_calls = 0;
+uint32 g_scroll_right_char[8] = {0};
+uint32 g_scroll_left_char[8] = {0};
+int    g_scroll_left_platform_first[8] = {0};
+void fd2_animate_bg_scroll_right_transition(uint32 char_idx, uint32 figani,
     uint32 framebuffer, uint32 workspace, uint32 bg_buf)
 {
-    if (g_zoom_in_calls < 8) {
-        g_zoom_in_char[g_zoom_in_calls] = char_idx;
+    if (g_scroll_right_calls < 8) {
+        g_scroll_right_char[g_scroll_right_calls] = char_idx;
     }
-    g_zoom_in_calls++;
+    g_scroll_right_calls++;
     (void)figani; (void)framebuffer; (void)workspace; (void)bg_buf;
 }
-void fd2_animate_bg_zoom_transition_out(uint32 char_idx, uint32 figani,
-    uint32 name_banner, uint32 framebuffer, uint32 workspace, uint32 bg_buf)
+void fd2_animate_bg_scroll_left_transition(uint32 char_idx, uint32 figani,
+    uint32 platform, uint32 framebuffer, uint32 workspace, uint32 bg_buf)
 {
-    if (g_zoom_out_calls < 8) {
-        g_zoom_out_char[g_zoom_out_calls] = char_idx;
-        g_zoom_out_banner_first[g_zoom_out_calls] =
-            name_banner ? (int)*(uint8 *)name_banner : -1;
+    if (g_scroll_left_calls < 8) {
+        g_scroll_left_char[g_scroll_left_calls] = char_idx;
+        g_scroll_left_platform_first[g_scroll_left_calls] =
+            platform ? (int)*(uint8 *)platform : -1;
     }
-    g_zoom_out_calls++;
+    g_scroll_left_calls++;
     (void)figani; (void)framebuffer; (void)workspace; (void)bg_buf;
 }
 void fd2_process_xp_and_level_up_for_char(uint32 ci) { }
@@ -1932,7 +1932,7 @@ uint32 fd2_resolve_terrain_for_aoe_targets(int n_chars, uint8 *target_byte_array
  * (its former no-op linker stub was removed). */
 void fd2_step_figani_pose_animation(anim_sheet *pose_sheet, uint32 palette_op,
     uint32 dst_buf, int32 dst_stride) { }
-/* fd2_animate_bg_zoom_transition_in: now emitted for real in
+/* fd2_animate_bg_scroll_right_transition: now emitted for real in
  * src/anim/anispell.c (its former no-op linker stub was removed). */
 void fd2_play_char_intro_slide_in_anim(uint32 char_idx, uint32 skip_other_unit,
     uint32 char_sheet, uint32 other_sheet, uint32 workspace,
