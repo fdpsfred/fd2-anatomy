@@ -83,7 +83,7 @@ enum dialog_slide_out {
 
 - `enum dialog_opcode`、`enum dialog_prompt_result`、`enum char_idx_sentinel` 有負值成員。用法都是與 `int opcode`、`int found` 的相等比較（0x15FC4 等 `CMP EAX,imm`／JZ 或 JNZ）與 `return`（`int` 回傳），沒有號性問題，不轉型。
 - 其餘常數用在有號運算的地方（與有號數比較、有號除法），常數加不加 `(int)`／`(int32)` 轉型指令都相同（`src_conventions.md`「enum 常數在三種用法要寫成 `(int)常數`」之後的「其他用法不必轉型」）；src/ 的寫法：
-  - 有號 JL 的列迴圈：0x1763B、0x176AC（`row < DIALOG_AREA_BACKUP_HEIGHT`，`int row`），0x16E96（`(int32)row_iter < (int32)PORTRAIT_DIALOG_TEXT_SCROLL_ROWS`），0x16EEC（`iVar1 < (int32)PORTRAIT_DIALOG_TEXT_SCROLL_ROWS`），0x1989C、0x19949（`(int32)row < (int32)DIALOG_BAND_HEIGHT`），0x19A8F、0x19C95（`i < (int)DIALOG_BAND_HEIGHT`），0x198CA、0x19ABD、0x19D05（`i < (int)DIALOG_CHOICE_COUNT`），0x2D349（`frame < DIALOG_SLIDE_OUT_FRAME_END`，`int32 frame`）。
+  - 有號 JL 的列迴圈：0x1763B、0x176AC（`row < DIALOG_AREA_BACKUP_HEIGHT`，`int row`），0x16E96（`(int32)row_iter < (int32)PORTRAIT_DIALOG_TEXT_SCROLL_ROWS`），0x16EEC（`iVar1 < (int32)PORTRAIT_DIALOG_TEXT_SCROLL_ROWS`），0x1989C、0x19949、0x19A8F、0x19C95（`i < (int)DIALOG_BAND_HEIGHT`），0x198CA、0x19ABD、0x19D05（`i < (int)DIALOG_CHOICE_COUNT`），0x2D349（`frame < DIALOG_SLIDE_OUT_FRAME_END`，`int32 frame`）。
   - 有號 IDIV：0x19988-0x1998B、0x19BEC-0x19BEF（`% (int)PORTRAIT_EYE_OPEN_RANDOM_STEPS`），0x16BD9-0x16BEA 與 0x16BEC（`(int)WIDE_PANEL_MARGIN - ((int)WIDE_PANEL_MARGIN - end_x) * step / steps`，`int end_x`）。0x1661E 的 `(int)(pos_x - WIDE_PANEL_MARGIN)` 先以 uint32 相減再轉成 `int`。
 - 不需要轉型的：加法與指定（`+ PORTRAIT_EYE_OPEN_BASE_STEPS`、`frame_iter * DIALOG_SLIDE_ROWS_PER_FRAME + DIALOG_FRAME_BOTTOM_ROW`、位址運算中的 `PIXEL_ADDR`、`WIDE_PANEL_MARGIN`、`PORTRAIT_DIALOG_TEXT_SCROLL_ROWS * SCREEN_PITCH`）相等比較（`line == PORTRAIT_DIALOG_TEXT_LAST_LINE`，`int line`）。`sizeof(int16)` 是無號的 2，加到 uint32 的 `cur_op` 上與原本的 `+ 2` 相同。`'0'` 是 int 0x30。
 - 儲存註明：只有 fd2_dialog_yes_no_prompt_loop 的回傳值註明 `/* enum dialog_prompt_result */`（`int`，4 byte，EAX）。新 enum 在 Ghidra 由腳本建立：`dialog_prompt_result` 取註明的 4 byte，其餘新 enum 取放得下的最小大小；擴充的 `portrait_dialog_text_geometry`（Ghidra 現為 1 byte）放得下 0x48，`dialog_choice`（1 byte）放得下 2，都不改大小。opcode、倒數、列數沒有儲存位置以這些 enum 取值（opcode 是 VM 的區域變數），不加註明。
@@ -296,10 +296,10 @@ src/ 的修改只新增 enum 與成員、把字面值換成同值的常數或運
 | expr:INT_MULT | 0xa951f | 1 | PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119) | 000162fd | 下方肖像對話框文字起點（第 119 列第 95 欄） |
 | expr:INT_SDIV | 0x5 | 1 | WIDE_PANEL_MARGIN | 00016bec, 00016bf1, 00016c19 | 對話框面板的起始欄；有號運算，src/ 寫成 (int)WIDE_PANEL_MARGIN |
 | expr:INT_SUB | 0x2 | 1 | 2 | 00019b21-00019b2e | 步進的 BIOS tick 門檻，只在這一個比較出現，保留字面 |
-| local:fd2_animate_dialog_page_advance_collapse:iVar2 | 0x56 | 1 | DIALOG_BAND_HEIGHT | 00019913, 00019949 | 對話框列帶的列數，有號比較，src/ 寫成 (int32)DIALOG_BAND_HEIGHT |
+| local:fd2_animate_dialog_page_advance_collapse:iVar2 | 0x56 | 1 | DIALOG_BAND_HEIGHT | 00019913, 00019949 | 對話框列帶的列數，有號比較，src/ 寫成 (int)DIALOG_BAND_HEIGHT |
 | local:fd2_animate_dialog_page_advance_collapse:iVar2 | 0xa8c05 | 1 | PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x70) | 0001993a-00019940 | 對話框列帶左上角在畫面上的位址 |
 | local:fd2_animate_dialog_page_advance_collapse:iVar3 | 0x2 | 1 | DIALOG_CHOICE_COUNT | 000197f8-000197fe, 000198ca | 是非提示框的框數，有號比較，src/ 寫成 (int)DIALOG_CHOICE_COUNT |
-| local:fd2_animate_dialog_page_advance_collapse:row_iter | 0x56 | 1 | DIALOG_BAND_HEIGHT | 0001985d, 0001989c | 對話框列帶的列數，有號比較，src/ 寫成 (int32)DIALOG_BAND_HEIGHT |
+| local:fd2_animate_dialog_page_advance_collapse:row_iter | 0x56 | 1 | DIALOG_BAND_HEIGHT | 0001985d, 0001989c | 對話框列帶的列數，有號比較，src/ 寫成 (int)DIALOG_BAND_HEIGHT |
 | local:fd2_animate_dialog_page_advance_collapse:row_iter | 0x8c05 | 1 | PIXEL_ADDR(0, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x70) | 00019872 | 320 寬合成緩衝區中對話框列帶的左上角 |
 | local:fd2_backup_dialog_area_to_buffer:row | 0x48 | 1 | DIALOG_AREA_BACKUP_HEIGHT | 00017616, 0001763b | 備份區的列數，有號比較，src/ 寫成 (int32)DIALOG_AREA_BACKUP_HEIGHT |
 | local:fd2_close_intro_dialog_with_slide_out:frame_iter | 0x6 | 1 | DIALOG_SLIDE_OUT_FRAME_END | 0002d326, 0002d349 | 滑出畫格的上界（畫格 1～5），有號比較，src/ 寫成 (int)DIALOG_SLIDE_OUT_FRAME_END |
@@ -398,11 +398,11 @@ src/ 的修改只新增 enum 與成員、把字面值換成同值的常數或運
 | I:0001763b:1 | DIALOG_AREA_BACKUP_HEIGHT | 備份區的列數，有號比較，src/ 寫成 (int32)DIALOG_AREA_BACKUP_HEIGHT |
 | I:000176ac:1 | DIALOG_AREA_BACKUP_HEIGHT | 備份區的列數，有號比較，src/ 的列索引是 int |
 | I:00019872:1 | PIXEL_ADDR(0, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x70) | 320 寬合成緩衝區中對話框列帶的左上角 |
-| I:0001989c:1 | DIALOG_BAND_HEIGHT | 對話框列帶的列數，有號比較，src/ 寫成 (int32)DIALOG_BAND_HEIGHT |
+| I:0001989c:1 | DIALOG_BAND_HEIGHT | 對話框列帶的列數，有號比較，src/ 寫成 (int)DIALOG_BAND_HEIGHT |
 | I:000198ca:1 | DIALOG_CHOICE_COUNT | 是非提示框的框數，有號比較，src/ 寫成 (int)DIALOG_CHOICE_COUNT |
 | I:0001992a:1 | WIDE_PANEL_MARGIN | 收尾迴圈來源的起始欄 +5；plain_value，非候選，param_memmove 交給本單位 |
 | I:0001993a:1 | PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x70) | 對話框列帶左上角在畫面上的位址 |
-| I:00019949:1 | DIALOG_BAND_HEIGHT | 對話框列帶的列數，有號比較，src/ 寫成 (int32)DIALOG_BAND_HEIGHT |
+| I:00019949:1 | DIALOG_BAND_HEIGHT | 對話框列帶的列數，有號比較，src/ 寫成 (int)DIALOG_BAND_HEIGHT |
 | I:00019983:1 | PORTRAIT_EYE_OPEN_RANDOM_STEPS | 眨眼倒數的亂數範圍（有號除數），src/ 寫成 (int)PORTRAIT_EYE_OPEN_RANDOM_STEPS |
 | D:0001998d:1 | PORTRAIT_EYE_OPEN_BASE_STEPS | LEA EBP,[EDX+0x2]：第一次眨眼倒數的基數 |
 | D:00019a67:1 | PIXEL_ADDR(0, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x70) | LEA EAX,[EBX+0x8C05]：320 寬合成緩衝區中對話框列帶的左上角 |

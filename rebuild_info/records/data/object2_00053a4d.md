@@ -32,7 +32,7 @@ typedef struct {
 - `range_mark`：移動或攻擊範圍標記，0xFF 表示不在範圍內（0x4DC13-0x4DC15 清成 0xFF；0x14B57 等與 0xFF 比較）。
 - 格陣列宣告成一個元素的陣列，讓 `tiles` 的位移 4 成為版面的一部分；`ASSERT_SIZE(battle_tile_map, 8)` 斷言的是「header 加一格」，註解寫明實際長度依章節而定。
 
-這個全域另外被當成狀態旗標：章節轉場、招募、確認入隊等畫面在顯示對話前寫入 1、結束後寫回 0（0x2CC67/0x2CC78、0x2D105/0x2D124、0x31D7A/0x31D90、0x31E54/0x31E68）。對話程式以無號比較 `≤ 1` 判斷「沒有戰場可重畫」（0x1981B、0x19A09、0x19B56 跳過戰場重繪；0x19C4B 改成整個畫面複製），以「不是 0」選用戰場中的版面（0x16C7C 選游標位移、0x19BA4／0x19C0A 選鏡像畫法）。所以 1 的意思是「沒有載入 tile map，但對話照戰場中的版面顯示」。新增 `enum battle_tile_map_ptr_mark { BATTLE_TILE_MAP_DIALOG_ONLY = 1 }`；寫入寫成 `(battle_tile_map *)BATTLE_TILE_MAP_DIALOG_ONLY`，比較寫成 `BATTLE_TILE_MAP_DIALOG_ONLY < (uint32)data_fd2_battle_tile_map_ptr` 與 `(uint32)data_fd2_battle_tile_map_ptr > (uint32)BATTLE_TILE_MAP_DIALOG_ONLY`（兩者都是無號的「大於 1」，對應原版的 `CMP dword ptr [0x53A51],1`／`JBE` 跳過：0x1981B、0x19A09、0x19B56、0x19C4B）。所有解參考都是 tile map 的版面，1 只是不會被解參考的記號值，所以型別是 `battle_tile_map *` 而不是 `void *`。
+這個全域另外被當成狀態旗標：章節轉場、招募、確認入隊等畫面在顯示對話前寫入 1、結束後寫回 0（0x2CC67/0x2CC78、0x2D105/0x2D124、0x31D7A/0x31D90、0x31E54/0x31E68）。對話程式以無號比較 `≤ 1` 判斷「沒有戰場可重畫」（0x1981B、0x19A09、0x19B56 跳過戰場重繪；0x19C4B 改成整個畫面複製），以「不是 0」選用戰場中的版面（0x16C7C 選游標位移、0x19BA4／0x19C0A 選鏡像畫法）。所以 1 的意思是「沒有載入 tile map，但對話照戰場中的版面顯示」。新增 `enum battle_tile_map_ptr_mark { BATTLE_TILE_MAP_DIALOG_ONLY = 1 }`；寫入寫成 `(battle_tile_map *)BATTLE_TILE_MAP_DIALOG_ONLY`，比較寫成 `(uint32)data_fd2_battle_tile_map_ptr > (uint32)BATTLE_TILE_MAP_DIALOG_ONLY`（無號的「大於 1」，對應原版的 `CMP dword ptr [0x53A51],1`／`JBE` 跳過：0x1981B、0x19A09、0x19B56、0x19C4B）。所有解參考都是 tile map 的版面，1 只是不會被解參考的記號值，所以型別是 `battle_tile_map *` 而不是 `void *`。
 
 加在格位址上的常數改用版面寫：0x7（起點 + 7 是第 0 格的 `range_mark`）寫成 `offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark)`；格指標每次前進 4 寫成 `sizeof(battle_tile)`。以「起點 + 格序 × 4」再加常數取一格時，加 4 是格的起點（`offsetof(battle_tile_map, tiles)`：0x122CA、0x12B44、0x12E64，之後以 [reg] 讀 `tile_word`、[reg+2] 讀 `flags`），加 6 是該格的 `flags`（`offsetof(battle_tile_map, tiles) + offsetof(battle_tile, flags)`：0x1469E `OR byte ptr [EAX],0x40`、0x146CA `OR byte ptr [EAX],0x80`），加 7 是該格的 `range_mark`（0x1471E，0x14733 寫入）。這些都是編譯期常數，摺成同一個立即數。
 
@@ -85,7 +85,7 @@ x、y 宣告成 `uint16` 是依資料檔的版面；程式只讀它們的低 byt
 - 0x53A59：載入 0x108D8-0x108EB、0x10157-0x1016A、0x10454-0x10462、0x10BAF-0x10BC2；解參考 0x10C8A-0x10C9B、0x10A62-0x10A86；釋放 0x10B24-0x10B32、0x10C01-0x10C0F。
 - 版面的斷言值取自 asm 的存取位移（上一節各欄位的依據），總長取自 0x8A3（`chapter_battle_setup`）與每筆的乘數 0x1A（0x10D6C、0x10BD4）、6（0x10C85、0x10A5B、0x10A97）、4（0x12E59、0x4DC2A）。
 - `pickups` 以格事件編號直接索引、`step_events` 以（編號 − 1）索引，asm 都沒有上限檢查（0x13A6B-0x13A7F、0x191C4-0x191D0）。格事件編號是 5 bit（最大 0x1F），超過 16（撿取）或 17（後續處理）就會讀到下一張表；實際資料中 33 張 tile map 的格事件編號最大是 12，所以出貨的資料不會越界。這是資料的性質，不需要常數或例外。
-- 記號值 `BATTLE_TILE_MAP_DIALOG_ONLY` 是 enum 常數；它參與的比較在原版都是無號（`JBE`），src/ 的另一邊是轉成 `uint32` 的 `data_fd2_battle_tile_map_ptr`，也是無號比較。
+- 記號值 `BATTLE_TILE_MAP_DIALOG_ONLY` 是 enum 常數；它參與的比較在原版都是無號（`JBE`），src/ 把全域與常數兩邊都轉成 `uint32`：常數不轉型時 WPP386 編成有號比較（`JLE`）。
 
 ### 改成指標後的讀取寫法（codegen 依據）
 

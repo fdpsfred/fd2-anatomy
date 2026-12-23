@@ -14,7 +14,7 @@ runtime_char 欄位（portrait_id、pos_x/y 等）佈局見 `overview.md`。
   - `fd2_portrait_blink_animation_step @ 0x164E8` — 講者嘴巴動畫一步
   - `fd2_scroll_portrait_dialog_text_up_one_line @ 0x16E24` — 有肖像時文字區上捲一行
   - `fd2_close_dialog_panels_then_slide_out_to_cursor @ 0x16B43` — 關框並滑回游標
-  - `fd2_dialog_yes_no_prompt_loop @ 0x19953` / `fd2_animate_dialog_page_advance_collapse @ 0x197E5` — Yes/No 確認框（打字動畫 + 角落內折）
+  - `fd2_dialog_yes_no_prompt_loop @ 0x19953` / `fd2_animate_dialog_page_advance_collapse @ 0x197E5` — Yes/No 確認框（輸入迴圈 / 兩個選項框收起）
   - `fd2_backup_dialog_area_to_buffer @ 0x175A9` / `fd2_restore_dialog_area_from_buffer @ 0x17643` — 設定/狀態框的 save-under
   - `fd2_show_portrait_dialog_with_input @ 0x2C39B`、`fd2_close_intro_dialog_with_slide_out @ 0x2D31B`、`fd2_scroll_static_bg_down_by_rows @ 0x24D22`、`fd2_cleanup_dialog_sprite_buffer @ 0x15E71`
 - **相依（非 dialog.c）Ghidra 對象**：`fd2_blit_glyph_1bpp_with_outline @ 0x4EA2A`（字模渲染）、
@@ -158,14 +158,14 @@ sprite tile 組出任意 (n_cols, n_rows) 大小的對話框，來源 sheet
 
 ## Yes/No 確認框
 
-問答框由兩個函數合成，兩者都以「角落 sprite 內折 / 外展」動畫呈現框收放：
+問答框由兩個函數合成，開框時兩個選項框從中間往左右分開，收框時往中間靠攏：
 
 - `fd2_dialog_yes_no_prompt_loop @ 0x19953`：打字機式逐字動畫 + 輸入迴圈。以 BIOS tick 節流
   （相差 >= 2 tick 才推進），左右鍵移游標 `data_fd2_ui_menu_cursor_idx`（正典見 `ui_menu.md`），
   Enter(`0x1C`)／Space(`0x39`)／延伸鍵 `0xE0`／小鍵盤 0 `0x52` 回 1（Yes/確定）、Esc(`0x01`)／`0x53`
   回 -1（取消）。
-- `fd2_animate_dialog_page_advance_collapse @ 0x197E5`：確定後播 4 幀「兩角落向中內折」過場，
-  底層戰場 / 下一頁同時重繪。
+- `fd2_animate_dialog_page_advance_collapse @ 0x197E5`：確認框返回後（不論選哪一個或取消）收起確認框：
+  兩個選項框從左右各 16 px 處以 4 幀向中間靠攏，最後把對話框列帶從開框時的畫面複本拷回畫面。
 
 戰場中（`data_fd2_battle_tile_map_ptr > 1`）兩者都會先重建戰場底景（palette tick + tile map
 composite + 角色 overlay），對應 pipeline 見 `gfx.md`。

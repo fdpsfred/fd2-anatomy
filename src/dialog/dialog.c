@@ -747,77 +747,77 @@ void fd2_restore_dialog_area_from_buffer(void)
 /* ----------------------------------------------------------------
  * fd2_animate_dialog_page_advance_collapse @ 0x197E5 (17 callers)
  *
- * Dialog "page-advance / fold-in" transition animation. Played after a
- * Yes/No prompt confirm: the current dialog box's two corner sprites
- * fold inward toward the center while the underlying scene (battle map
- * or next page) is repainted.
+ * Closes the yes/no prompt that fd2_dialog_yes_no_prompt_loop left on the
+ * screen: the two option boxes slide together and disappear, leaving the
+ * dialog band as it is in the prompt's screen copy. The callers run it right
+ * after the prompt returns, whatever the answer was.
  *
- * corner_state[] is the binary's 16-byte (4-dword) on-stack scratch:
- *   corner_state[0] = template[0] (0x10)  sprite-index selector, corner 0
- *   corner_state[1] = template[1] (0x11)  sprite-index selector, corner 1
- *   corner_state[2] = left-corner offset  init -16 (0xFFFFFFF0), +16 over 4 frames
- *   corner_state[3] = right-corner offset init +16 (0x10),       -16 over 4 frames
- * The per-corner blit loop reads selector = corner_state[i] and
- * offset = corner_state[i+2]; this mirrors the vendor's adjacent-locals
- * layout (template dwords sit directly before the two animated offsets).
+ * In a battle (data_fd2_battle_tile_map_ptr above
+ * BATTLE_TILE_MAP_DIALOG_ONLY) the battle scene is first redrawn once into
+ * the work area.
  *
- * If battle_tile_map > 1 the battle base scene is primed first (palette
- * tick + tile-map composite + char overlay). Each of 4 frames advances
- * both corner offsets by 4 toward center, copies 0x56 rows of the
- * composed work buffer into the game-state work buffer, blits the two
- * corner sprites at their current offsets, then flushes the dialog band
- * to the framebuffer. A final settle pass copies the bottom 0x56 rows of
- * the composed work buffer straight to the framebuffer.
+ * Closing: 4 frames with no tick wait. The boxes start 16 bytes to the left
+ * and to the right of screen (248,168), the positions the opening ended at;
+ * each frame moves both 4 bytes towards it, restores the dialog band of the
+ * work area from data_fd2_ui_slide_composed_target_buf_ptr (the screen copy
+ * taken by the prompt), draws frame 0 of each box and copies the battle view
+ * of the work area to the screen. The last frame draws both boxes at
+ * (248,168).
  *
- * void __cdecl with the __CHK(0x3c) stack-probe prologue; the body's
- * trailing JMP 0x17E03 is the shared Watcom epilogue of
- * fd2_render_horizontal_bar_segments (== return).
+ * Finally the dialog band of the screen copy is copied straight to the
+ * screen, which removes the boxes.
  * ---------------------------------------------------------------- */
 void fd2_animate_dialog_page_advance_collapse(void)
 {
-    uint32 corner_state[4];
-    uint32 yes_no_box_addr;
+    /* Sprite groups of the two boxes; a struct so that the 8 bytes are
+     * copied as a block (two MOVSD at 0x197FD). */
+    struct prompt_box_groups { int32 group[DIALOG_CHOICE_COUNT]; } box_sprite;
+    int32  box_shift[DIALOG_CHOICE_COUNT];  /* byte offset of each box from box_base */
     int    frame;
     int    i;
-    uint32 row;
-    uint32 selector;
-    uint32 sprite_addr;
+    uint8 *box_base;
+    int32  sprite;
 
-    corner_state[0] = (uint32)data_fd2_dialog_advance_collapse_template[0];
-    corner_state[1] = (uint32)data_fd2_dialog_advance_collapse_template[1];
-    yes_no_box_addr = (uint32)data_fd2_graphics_work_area_ptr + PIXEL_ADDR(WORK_AREA_SCREEN_OFFSET, WORK_AREA_PITCH, 248, 168);
-    corner_state[2] = 0xFFFFFFF0;
-    corner_state[3] = 0x10;
+    box_sprite = *(const struct prompt_box_groups *)data_fd2_dialog_advance_collapse_template;
+    box_base = data_fd2_graphics_work_area_ptr
+             + PIXEL_ADDR(WORK_AREA_SCREEN_OFFSET, WORK_AREA_PITCH, 248, 168);
+    box_shift[0] = -16;
+    box_shift[1] = 16;
 
+    /* The constant is cast so that the compare is unsigned (JBE at 0x19822). */
     if ((uint32)data_fd2_battle_tile_map_ptr > (uint32)BATTLE_TILE_MAP_DIALOG_ONLY) {
         fd2_tick_chapter_palette_animation();
         fd2_composite_battle_tile_map(
-            (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
-            data_fd2_battle_view_window_origin_x,
-            data_fd2_battle_view_window_origin_y);
+            (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH,
+            BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
+            data_fd2_battle_view_window_origin_x, data_fd2_battle_view_window_origin_y);
         fd2_composite_all_chars_overlay();
     }
 
     for (frame = 0; frame < 4; frame++) {
-        corner_state[2] += 4;
-        corner_state[3] -= 4;
+        box_shift[0] += 4;
+        box_shift[1] -= 4;
 
-        for (row = 0; (int32)row < (int32)DIALOG_BAND_HEIGHT; row++) {
-            memmove((void *)((row + 0x6C) * WORK_AREA_PITCH
-                             + (uint32)data_fd2_graphics_work_area_ptr + (WORK_AREA_VIEW_OFFSET + 1)),
-                    (void *)(row * 0x140
-                             + (uint32)data_fd2_ui_slide_composed_target_buf_ptr
-                             + PIXEL_ADDR(0, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x70)),
+        /* Dialog band (screen rows 0x70.., from column WIDE_PANEL_MARGIN)
+         * back from the screen copy. */
+        for (i = 0; i < (int)DIALOG_BAND_HEIGHT; i++) {
+            memmove(data_fd2_graphics_work_area_ptr + (WORK_AREA_VIEW_OFFSET + 1)
+                        + (i + 0x6C) * WORK_AREA_PITCH,
+                    data_fd2_ui_slide_composed_target_buf_ptr
+                        + PIXEL_ADDR(0, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x70)
+                        + i * SCREEN_PITCH,
                     WIDE_PANEL_WIDTH);
         }
 
         for (i = 0; i < (int)DIALOG_CHOICE_COUNT; i++) {
-            selector    = corner_state[i];
-            sprite_addr = *(uint32 *)((uint32)data_fd2_menu_dialog_box_sprite_sheet_ptr
-                                      + selector * 0xC)
-                          + (uint32)data_fd2_menu_dialog_box_sprite_sheet_ptr;
-            fd2_blit_sprite_with_stride_setup(
-                corner_state[i + 2] + yes_no_box_addr, sprite_addr, WORK_AREA_PITCH);
+            /* Frame 0 of the group: entry group * 3 of the offset table at
+             * the start of the sheet. The sheet address is added in a
+             * second statement (MOV / ADD at 0x198AF-0x198B2). */
+            sprite = *(int32 *)(data_fd2_menu_dialog_box_sprite_sheet_ptr
+                                + box_sprite.group[i] * 0xC);
+            sprite += (int32)data_fd2_menu_dialog_box_sprite_sheet_ptr;
+            fd2_blit_sprite_with_stride_setup((uint32)(box_shift[i] + box_base),
+                                              (uint32)sprite, WORK_AREA_PITCH);
         }
 
         fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
@@ -825,10 +825,12 @@ void fd2_animate_dialog_page_advance_collapse(void)
                            WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
     }
 
-    for (row = 0; (int32)row < (int32)DIALOG_BAND_HEIGHT; row++) {
-        memmove((void *)(row * 0x140 + PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x70)),
-                (void *)((uint32)data_fd2_ui_slide_composed_target_buf_ptr + WIDE_PANEL_MARGIN
-                         + (row + 0x70) * 0x140),
+    /* The same band straight to the screen, without the boxes. */
+    for (i = 0; i < (int)DIALOG_BAND_HEIGHT; i++) {
+        memmove((void *)(i * SCREEN_PITCH
+                         + PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x70)),
+                data_fd2_ui_slide_composed_target_buf_ptr + WIDE_PANEL_MARGIN
+                    + (i + 0x70) * SCREEN_PITCH,
                 WIDE_PANEL_WIDTH);
     }
 }

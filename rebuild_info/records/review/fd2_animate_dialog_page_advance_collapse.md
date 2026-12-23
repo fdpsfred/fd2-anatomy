@@ -1,0 +1,18 @@
+# fd2_animate_dialog_page_advance_collapse
+
+判斷者：agent
+
+| asm | src | 判斷 | 理由 |
+| --- | --- | --- | --- |
+| 000197e5-000197f3 | src/dialog/dialog.c:770-779 | 行為相同 | `PUSH 0x3C`／`CALL __CHK` 的堆疊探測，保存 EBX、ESI、EDI、EBP，`SUB ESP,0x10` 配置區域變數：[ESP+0] 起 8 byte 是兩個精靈組編號（`box_sprite`），[ESP+8] 起 8 byte 是兩個位移（`box_shift`）；EBP 是畫格計數、ESI 是列與框共用的索引（`i`）、EDI 是 `box_base`。函式不讀任何傳入參數、沒有回傳值（`void`）。重建版除了結尾以外，整個函式的 107 條指令（含暫存器與框架版面）與原版逐條相同 |
+| 000197f6-000197fe | src/dialog/dialog.c:781 | 行為相同 | `MOV EDI,ESP`／`MOV ESI,0x51ee5`／兩個 `MOVSD`：把 `data_fd2_dialog_advance_collapse_template`（0x51EE5，8 byte，兩個 int32）複製到 [ESP+0]。src/ 以 8 byte 的區域結構整個指定，編成相同的指令，fixup 指向同一個全域；之後只讀副本 |
+| 000197ff-00019805 | src/dialog/dialog.c:782-783 | 行為相同 | EDI = [0x53A49]（`data_fd2_graphics_work_area_ptr`）+ 0x1A59C；`PIXEL_ADDR(WORK_AREA_SCREEN_OFFSET, WORK_AREA_PITCH, 248, 168)` = 0x7964 + 168 × 0x1C8 + 248 = 0x1A59C |
+| 0001980b-00019813 | src/dialog/dialog.c:784-785 | 行為相同 | [ESP+8] 寫 0xFFFFFFF0（−16，左框）、[ESP+0xC] 寫 0x10（+16，右框），都是 dword |
+| 0001981b-00019851 | src/dialog/dialog.c:787-795 | 原本不同，已在本單位的行為修正 commit（fd2_animate_dialog_page_advance_collapse 的 tile map 哨兵比較改為無號）修正 | `CMP dword ptr [0x53A51],1`／`JBE`（無號）：`data_fd2_battle_tile_map_ptr` 不大於 1 時跳過。大於 1 時依序 `CALL fd2_tick_chapter_palette_animation`、`fd2_composite_battle_tile_map([0x53A49] + 0x8088, 0x1C8, 0xD, 8, [0x53AA9], [0x53AAD])`（6 個參數由右至左推入，`ADD ESP,0x18`）、`CALL fd2_composite_all_chars_overlay`。修正前 enum 常數不轉型就與 `uint32` 比較，WPP386 編成有號的 `JLE`；常數加 `(uint32)` 轉型後是 `JBE` |
+| 00019856-00019858 | src/dialog/dialog.c:797 | 行為相同 | EBP（`frame`）歸零後跳到 0x198FC 的測試 |
+| 0001985d-0001989f | src/dialog/dialog.c:801-810 | 行為相同 | 對話框列帶還原：`CMP ESI,0x56`／`JL`（有號），先測試再進本體，共 86 次；每次 `memmove([0x53A49] + 0x8089 + (i + 0x6C) × 0x1C8, [0x53C63] + 0x8C05 + i × 0x140, 0x136)`，`ADD ESP,0xC`。i × 0x140 以 `SHL 2`／`ADD`／`SHL 6` 計算、(i + 0x6C) × 0x1C8 以 `LEA`／`IMUL`，都是 32 位元。src/ 的常數是 `WORK_AREA_VIEW_OFFSET + 1`、`WORK_AREA_PITCH`、`PIXEL_ADDR(0, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x70)`（0x70 × 0x140 + 5 = 0x8C05）、`SCREEN_PITCH`、`WIDE_PANEL_WIDTH`、`DIALOG_BAND_HEIGHT`；來源全域是 `data_fd2_ui_slide_composed_target_buf_ptr` |
+| 000198a1-000198cd | src/dialog/dialog.c:812-821 | 行為相同 | ESI 從 0 起，`CMP ESI,2`／`JL`（有號），兩個框各一次：`IMUL EDX,[ESP+ESI*4],0xC` 取精靈組 × 12，`MOV EBX,[0x53A89]`／`MOV EDX,[EDX+EBX]`／`ADD EDX,EBX` 讀 `data_fd2_menu_dialog_box_sprite_sheet_ptr` 開頭位移表的第（組 × 3）項 dword 再加上表的位址；`fd2_blit_sprite_with_stride_setup([ESP+ESI*4+8] + EDI, 精靈位址, 0x1C8)`（推入兩個參數後位移在 [ESP+ESI*4+0x10]），`ADD ESP,0xC`。src/ 把加上表位址寫成第二個敘述，編成同樣的 `MOV`／`ADD` 兩條 |
+| 000198cf-000198f8 | src/dialog/dialog.c:823-825 | 行為相同 | `fd2_blit_rectangle(0xA0504, 0x140, [0x53A49] + 0x8088, 0x1C8, 0x138, 0xC0)`，6 個參數，`ADD ESP,0x18`；src/ 是 `SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET`、`SCREEN_PITCH`、`WORK_AREA_VIEW_OFFSET`、`WORK_AREA_PITCH`、`BATTLE_VIEW_WIDTH`、`BATTLE_VIEW_HEIGHT` |
+| 000198fb-0001990d | src/dialog/dialog.c:797-799, 803 | 行為相同 | `INC EBP`；`CMP EBP,4`／`JGE` 離開（有號），所以收起 4 個畫格，畫格之間沒有任何等待；每個畫格開頭 `XOR ESI,ESI`、`ADD [ESP+8],4`、`SUB [ESP+0xC],4`（位移依序是 ∓12、∓8、∓4、0）後跳到 0x1989C 的列帶測試 |
+| 0001990f-0001994c | src/dialog/dialog.c:828-835 | 行為相同 | 收尾：ESI 從 0 起，`CMP ESI,0x56`／`JL`（有號），86 次；每次 `memmove(0xA8C05 + i × 0x140, [0x53C63] + 5 + (i + 0x70) × 0x140, 0x136)`，`ADD ESP,0xC`，把畫面複本的列帶直接寫回 VGA。src/ 是 `PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x70)`（0xA0000 + 0x8C05）、`WIDE_PANEL_MARGIN`、`SCREEN_PITCH`、`WIDE_PANEL_WIDTH`、`DIALOG_BAND_HEIGHT` |
+| 0001994e | src/dialog/dialog.c:836 | 行為相同 | `JMP 0x17E03` 進入 `fd2_render_horizontal_bar_segments` 本體內的共用結尾（`ADD ESP,0x10`、`POP EBP`／`EDI`／`ESI`／`EBX`、`RET`）；重建版是自己的同一組 6 條指令，少這一條 `JMP`（`tests/timing/shared_epilogue.tsv`）。沒有設定回傳值 |

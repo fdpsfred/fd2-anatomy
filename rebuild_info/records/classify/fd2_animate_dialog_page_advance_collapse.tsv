@@ -1,13 +1,13 @@
 key	class	target	basis	judge	note	range
-M:000197fd:R	array_elem	`data_fd2_dialog_advance_collapse_template` 第 0 項（int32，值 0x10）：第 0 個角落精靈在選單對話框精靈表中的精靈索引	000197f8,000197fd	agent	ESI = 0x51EE5（表起點），第一個 MOVSD 讀 +0 的 dword；複製到框架 −0x20 後在 0x198A5 當精靈表索引（×0xC）
-M:000197fd:W	local_array_elem	框架 −0x20 起 4 個 dword 的角落狀態陣列第 0 項（−0x20）：第 0 個角落精靈的精靈索引	000197f3,000197f6,000197fd,000198a5	agent	SUB ESP,0x10 後 ESP 為入口 −0x20，0x197F6 MOV EDI,ESP 使 EDI 指向 −0x20；MOVSD 寫入 +0；0x198A5 以 [ESP+ESI*4]（ESI=0）讀回
-M:000197fe:R	array_elem	`data_fd2_dialog_advance_collapse_template` 第 1 項（int32，值 0x11）：第 1 個角落精靈的精靈索引	000197fd,000197fe	agent	第一個 MOVSD 後 ESI = 0x51EE9，第二個 MOVSD 讀表的 +4；表的第 2、3 項不在本函式讀取
-M:000197fe:W	local_array_elem	框架角落狀態陣列第 1 項（−0x1C）：第 1 個角落精靈的精靈索引	000197f6,000197fe,000198a5	agent	第一個 MOVSD 後 EDI 為入口 −0x1C；0x198A5 以 [ESP+ESI*4]（ESI=1）讀回
-I:00019805:1	named_const	`PIXEL_ADDR(WORK_AREA_SCREEN_OFFSET, WORK_AREA_PITCH, 248, 168)`	000197ff,00019805,000198be,000198c1	agent	畫面幾何：EDI = [0x53A49]（`data_fd2_graphics_work_area_ptr`）+ 0x1A59C，整個函式保存在 EDI，0x198BE 加上框架中的水平位移後成為 fd2_blit_sprite_with_stride_setup 的第 1 個參數（目的區起點）；0x1A59C = 0xEC×0x1C8 + 0x13C 【中性寫法】工作區中兩個角落精靈的繪製基準 byte 位移 0x1A59C（工作區第 236 列、第 316 byte，即戰場視窗原點 0x8088 往下 164 列、往右 244 byte，畫面座標 (248,168)）；src/ 寫成字面值 0x1A59C，沒有具名常數
-I:0001980b:1	plain_value	第 0 個角落精靈的起始水平 byte 位移 −16（0xFFFFFFF0）	0001980b,00019903,000198ba,000198be	agent	畫面座標：寫入框架 −0x18，每畫格 +4，第 4 畫格為 0；加到繪製基準 EDI 上，是同一列內的 byte 位移
-S:0001980b:W	local_array_elem	框架角落狀態陣列第 2 項（−0x18）：第 0 個角落精靈的水平 byte 位移	0001980b,000198ba	agent	ESP 為入口 −0x20，+8 得 −0x18；0x198BA 以 [ESP+ESI*4+0x10]（推入兩個參數後 ESP 為入口 −0x28，ESI=0）讀回
-I:00019813:1	plain_value	第 1 個角落精靈的起始水平 byte 位移 +16	00019813,00019908,000198ba,000198be	agent	畫面座標：寫入框架 −0x14，每畫格 −4，第 4 畫格為 0；兩個精靈從基準兩側向中間收合
-S:00019813:W	local_array_elem	框架角落狀態陣列第 3 項（−0x14）：第 1 個角落精靈的水平 byte 位移	00019813,000198ba	agent	ESP 為入口 −0x20，+0xC 得 −0x14；0x198BA 在 ESI=1 時讀回
+M:000197fd:R	array_elem	`data_fd2_dialog_advance_collapse_template` 第 0 項（int32，值 0x10）：第 0 個選項框精靈在選單對話框精靈表中的精靈索引	000197f8,000197fd	agent	ESI = 0x51EE5（表起點），第一個 MOVSD 讀 +0 的 dword；複製到框架 −0x20 後在 0x198A5 當精靈表索引（×0xC）
+M:000197fd:W	local_array_elem	框架 −0x20 起 4 個 dword 的選項框狀態陣列第 0 項（−0x20）：第 0 個選項框精靈的精靈索引	000197f3,000197f6,000197fd,000198a5	agent	SUB ESP,0x10 後 ESP 為入口 −0x20，0x197F6 MOV EDI,ESP 使 EDI 指向 −0x20；MOVSD 寫入 +0；0x198A5 以 [ESP+ESI*4]（ESI=0）讀回
+M:000197fe:R	array_elem	`data_fd2_dialog_advance_collapse_template` 第 1 項（int32，值 0x11）：第 1 個選項框精靈的精靈索引	000197fd,000197fe	agent	第一個 MOVSD 後 ESI = 0x51EE9，第二個 MOVSD 讀表的 +4；表的第 2、3 項不在本函式讀取
+M:000197fe:W	local_array_elem	框架選項框狀態陣列第 1 項（−0x1C）：第 1 個選項框精靈的精靈索引	000197f6,000197fe,000198a5	agent	第一個 MOVSD 後 EDI 為入口 −0x1C；0x198A5 以 [ESP+ESI*4]（ESI=1）讀回
+I:00019805:1	named_const	`PIXEL_ADDR(WORK_AREA_SCREEN_OFFSET, WORK_AREA_PITCH, 248, 168)`	000197ff,00019805,000198be,000198c1	agent	畫面幾何：EDI = [0x53A49]（`data_fd2_graphics_work_area_ptr`）+ 0x1A59C，整個函式保存在 EDI，0x198BE 加上框架中的水平位移後成為 fd2_blit_sprite_with_stride_setup 的第 1 個參數（目的區起點）；0x1A59C = 0xEC×0x1C8 + 0x13C 【中性寫法】工作區中兩個選項框精靈的繪製基準 byte 位移 0x1A59C（工作區第 236 列、第 316 byte，即戰場視窗原點 0x8088 往下 164 列、往右 244 byte，畫面座標 (248,168)）；src/ 寫成字面值 0x1A59C，沒有具名常數
+I:0001980b:1	plain_value	第 0 個選項框精靈的起始水平 byte 位移 −16（0xFFFFFFF0）	0001980b,00019903,000198ba,000198be	agent	畫面座標：寫入框架 −0x18，每畫格 +4，第 4 畫格為 0；加到繪製基準 EDI 上，是同一列內的 byte 位移
+S:0001980b:W	local_array_elem	框架選項框狀態陣列第 2 項（−0x18）：第 0 個選項框精靈的水平 byte 位移	0001980b,000198ba	agent	ESP 為入口 −0x20，+8 得 −0x18；0x198BA 以 [ESP+ESI*4+0x10]（推入兩個參數後 ESP 為入口 −0x28，ESI=0）讀回
+I:00019813:1	plain_value	第 1 個選項框精靈的起始水平 byte 位移 +16	00019813,00019908,000198ba,000198be	agent	畫面座標：寫入框架 −0x14，每畫格 −4，第 4 畫格為 0；兩個精靈從基準兩側向中間收合
+S:00019813:W	local_array_elem	框架選項框狀態陣列第 3 項（−0x14）：第 1 個選項框精靈的水平 byte 位移	00019813,000198ba	agent	ESP 為入口 −0x20，+0xC 得 −0x14；0x198BA 在 ESI=1 時讀回
 I:0001981b:1	named_const	`BATTLE_TILE_MAP_DIALOG_ONLY`	0001981b,00019822	agent	哨兵值：無號比較 JBE，值 ≤ 1（0 或其他函式寫入的哨兵 1）時跳過戰場重繪，只有真正的 tile map 指標才呼叫 fd2_tick_chapter_palette_animation、fd2_composite_battle_tile_map 與 fd2_composite_all_chars_overlay 【中性寫法】`data_fd2_battle_tile_map_ptr` 的哨兵值 1（沒有載入 tile map 但標成非零）；src/ 寫成字面值 1，沒有具名常數
 I:00019835:0	named_const	`BATTLE_VIEW_ROWS`	00019835,00019849	agent	畫面幾何：第 3 個推入、成為 fd2_composite_battle_tile_map 的第 4 個參數（該函式紀錄中為要繪製的圖塊列數） 【中性寫法】要繪製的圖塊列數 8（戰場視窗高 8 格）；src/ 寫成字面值 8，沒有具名常數
 I:00019837:0	named_const	`BATTLE_VIEW_COLS`	00019837,00019849	agent	畫面幾何：成為 fd2_composite_battle_tile_map 的第 3 個參數（該函式紀錄中為每列要繪製的圖塊欄數） 【中性寫法】每列要繪製的圖塊欄數 0xD（戰場視窗寬 13 格）；src/ 寫成字面值 0xD，沒有具名常數
@@ -22,11 +22,11 @@ I:0001987e:2	stride_part	工作區列距 0x1C8 的乘數	0001987b,0001987e,00019
 I:0001988a:1	named_const	`WORK_AREA_VIEW_OFFSET + 1`	00019884,0001988a,00019890,00019892,00019893	agent	畫面幾何：EDX = [0x53A49] + 0x8089，加上列位移成為 memmove 的 dst；與來源的第 5 欄對齊 【中性寫法】工作區中戰場視窗原點往右 1 byte 的位移 0x8089（0x8088 + 1，對應畫面第 5 欄）；src/ 寫成字面值 0x8089，沒有具名常數
 I:0001989c:1	named_const	`DIALOG_BAND_HEIGHT`	0001989b,0001989c,0001989f	agent	畫面幾何：列索引 ESI 有號比較的上限，每畫格把合成緩衝區的列帶還原到工作區；與 0x19949 收尾迴圈的列數相同 【中性寫法】對話框列帶的列數 0x56（86，畫面第 112～197 列）；src/ 寫成字面值 0x56，沒有具名常數
 I:000198a5:2	stride_part	選單對話框精靈表開頭每項 0xC byte 的索引表步距：精靈索引 ×0xC	000198a5,000198a9,000198af	agent	EDX = 精靈索引 ×0xC，加上 [0x53A89] 讀該項 +0 的 dword
-S:000198a5:R	local_array_elem	框架角落狀態陣列第 i 項（−0x20 + 4i，i = 0、1）：第 i 個角落精靈的精靈索引	000197f6,000197fd,000197fe,000198a5	agent	ESP 為入口 −0x20，[ESP+ESI*4] 以角落索引 ESI 讀 MOVSD 寫入的兩個精靈索引
+S:000198a5:R	local_array_elem	框架選項框狀態陣列第 i 項（−0x20 + 4i，i = 0、1）：第 i 個選項框精靈的精靈索引	000197f6,000197fd,000197fe,000198a5	agent	ESP 為入口 −0x20，[ESP+ESI*4] 以選項框索引 ESI 讀 MOVSD 寫入的兩個精靈索引
 M:000198af:R	array_elem	`data_fd2_menu_dialog_box_sprite_sheet_ptr` 指向的精靈表（FDOTHER.DAT 資源 2）開頭索引表第 n 項（每項 0xC byte）的 +0 dword：第 n 個精靈資料相對於表起點的 byte 位移	000198a5-000198b2,000198b9,000198c1	agent	EDX = [EDX+EBX] 再加回表起點 EBX，推入成為 fd2_blit_sprite_with_stride_setup 的第 2 個參數（該函式紀錄中為精靈資料的起點位址）；n 是框架中的精靈索引 0x10 或 0x11
 I:000198b4:0	named_const	`WORK_AREA_PITCH`	000198b4,000198c1	agent	畫面幾何：最先推入、成為 fd2_blit_sprite_with_stride_setup 的第 3 個參數（該函式紀錄中為目的區每列的間隔 byte 數） 【中性寫法】工作區列距 0x1C8；src/ 寫成字面值 0x1C8，沒有具名常數
-S:000198ba:R	local_array_elem	框架角落狀態陣列第 i+2 項（−0x18 + 4i）：第 i 個角落精靈的水平 byte 位移	000198b4,000198b9,000198ba,000198be,000198c0,000198c1	agent	推入兩個參數後 ESP 為入口 −0x28，+0x10 得 −0x18；加上繪製基準 EDI 推入成為 fd2_blit_sprite_with_stride_setup 的第 1 個參數（目的區起點）
-I:000198ca:1	named_const	`DIALOG_CHOICE_COUNT`	000198c9,000198ca,000198cd	agent	等於陣列長度：角落索引 ESI 有號比較的上限，與 MOVSD 複製的兩個精靈索引、兩個位移對應 【中性寫法】角落精靈個數 2（角落狀態陣列中精靈索引與位移各 2 項）；src/ 寫成字面值 2，沒有具名常數
+S:000198ba:R	local_array_elem	框架選項框狀態陣列第 i+2 項（−0x18 + 4i）：第 i 個選項框精靈的水平 byte 位移	000198b4,000198b9,000198ba,000198be,000198c0,000198c1	agent	推入兩個參數後 ESP 為入口 −0x28，+0x10 得 −0x18；加上繪製基準 EDI 推入成為 fd2_blit_sprite_with_stride_setup 的第 1 個參數（目的區起點）
+I:000198ca:1	named_const	`DIALOG_CHOICE_COUNT`	000198c9,000198ca,000198cd	agent	等於陣列長度：選項框索引 ESI 有號比較的上限，與 MOVSD 複製的兩個精靈索引、兩個位移對應 【中性寫法】選項框精靈個數 2（選項框狀態陣列中精靈索引與位移各 2 項）；src/ 寫成字面值 2，沒有具名常數
 I:000198cf:0	named_const	`BATTLE_VIEW_HEIGHT`	000198cf,000198f3	agent	畫面幾何：最先推入、成為 fd2_blit_rectangle 的第 6 個參數（該函式紀錄中為列數） 【中性寫法】複製到畫面的列數 0xC0（192 列，戰場視窗 8 格 × 24）；src/ 寫成字面值 0xC0，沒有具名常數
 I:000198d4:0	named_const	`BATTLE_VIEW_WIDTH`	000198d4,000198f3	agent	畫面幾何：成為 fd2_blit_rectangle 的第 5 個參數（該函式紀錄中為每列複製的 byte 數） 【中性寫法】每列複製到畫面的 byte 數 0x138（312，戰場視窗 13 格 × 24）；src/ 寫成字面值 0x138，沒有具名常數
 I:000198d9:0	named_const	`WORK_AREA_PITCH`	000198d9,000198f3	agent	畫面幾何：成為 fd2_blit_rectangle 的第 4 個參數（該函式紀錄中為來源列距） 【中性寫法】工作區列距 0x1C8；src/ 寫成字面值 0x1C8，沒有具名常數
@@ -34,12 +34,12 @@ I:000198e3:1	named_const	`WORK_AREA_VIEW_OFFSET`	000198de,000198e3,000198e8,0001
 I:000198e9:0	named_const	`SCREEN_PITCH`	000198e9,000198f3	agent	畫面幾何：成為 fd2_blit_rectangle 的第 2 個參數（目的地列距） 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數
 I:000198ee:0	named_const	`SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET`	000198ee,000198f3	agent	硬體位址：最後推入、成為 fd2_blit_rectangle 的第 1 個參數（目的地矩形左上角的線性位址），把工作區的戰場視窗推到畫面 (4,4) 起的 312×192 區域 【中性寫法】VGA 畫面 0xA0000 往下 4 列、往右 4 byte 的位址 0xA0504（4×0x140 + 4）；src/ 寫成字面值 0xA0504，沒有具名常數
 I:000198fc:1	plain_value	收合動畫的畫格數 4	00019856,000198fb,000198fc,000198ff	agent	畫格計數 EBP 從 0 起有號比較的上限；4 畫格 × 每格 4 byte 正好把 ±16 的位移收到 0
-I:00019903:1	plain_value	第 0 個角落精靈每畫格的水平移動量 +4 byte	00019903	agent	每畫格開始時把框架 −0x18 的位移加 4，向中間移動
-S:00019903:R	local_array_elem	框架角落狀態陣列第 2 項（−0x18）：第 0 個角落精靈的水平 byte 位移	00019903	agent	ESP 為入口 −0x20，+8 得 −0x18；讀改寫
-S:00019903:W	local_array_elem	框架角落狀態陣列第 2 項（−0x18）：第 0 個角落精靈的水平 byte 位移	00019903,000198ba	agent	同一條 ADD 的寫回，0x198BA 在 ESI=0 時讀取
-I:00019908:1	plain_value	第 1 個角落精靈每畫格的水平移動量 −4 byte	00019908	agent	每畫格開始時把框架 −0x14 的位移減 4，向中間移動
-S:00019908:R	local_array_elem	框架角落狀態陣列第 3 項（−0x14）：第 1 個角落精靈的水平 byte 位移	00019908	agent	ESP 為入口 −0x20，+0xC 得 −0x14；讀改寫
-S:00019908:W	local_array_elem	框架角落狀態陣列第 3 項（−0x14）：第 1 個角落精靈的水平 byte 位移	00019908,000198ba	agent	同一條 SUB 的寫回，0x198BA 在 ESI=1 時讀取
+I:00019903:1	plain_value	第 0 個選項框精靈每畫格的水平移動量 +4 byte	00019903	agent	每畫格開始時把框架 −0x18 的位移加 4，向中間移動
+S:00019903:R	local_array_elem	框架選項框狀態陣列第 2 項（−0x18）：第 0 個選項框精靈的水平 byte 位移	00019903	agent	ESP 為入口 −0x20，+8 得 −0x18；讀改寫
+S:00019903:W	local_array_elem	框架選項框狀態陣列第 2 項（−0x18）：第 0 個選項框精靈的水平 byte 位移	00019903,000198ba	agent	同一條 ADD 的寫回，0x198BA 在 ESI=0 時讀取
+I:00019908:1	plain_value	第 1 個選項框精靈每畫格的水平移動量 −4 byte	00019908	agent	每畫格開始時把框架 −0x14 的位移減 4，向中間移動
+S:00019908:R	local_array_elem	框架選項框狀態陣列第 3 項（−0x14）：第 1 個選項框精靈的水平 byte 位移	00019908	agent	ESP 為入口 −0x20，+0xC 得 −0x14；讀改寫
+S:00019908:W	local_array_elem	框架選項框狀態陣列第 3 項（−0x14）：第 1 個選項框精靈的水平 byte 位移	00019908,000198ba	agent	同一條 SUB 的寫回，0x198BA 在 ESI=1 時讀取
 I:00019913:0	named_const	`WIDE_PANEL_WIDTH`	00019913,00019940	agent	畫面幾何：最先推入，成為收尾迴圈 memmove 的第 3 個參數 n 【中性寫法】對話框列帶每列的 byte 數 0x136（310）；src/ 寫成字面值 0x136，沒有具名常數
 D:00019918:1	plain_value	列帶在合成緩衝區中的起始列 0x70（112）	00019918-00019922,0001992d,0001992f	agent	畫面座標：EDX = (列索引 + 0x70) ×0x140，加上 [0x53C63] + 5 推入成為 memmove 的第 2 個參數 src
 I:0001991d:1	stride_part	畫面列距 0x140 的乘法分解：SHL 2 後加回原值得 ×5	0001991b-00019920	agent	EDX = 列號，0x19922 再 SHL 6 得 ×0x140
@@ -47,5 +47,5 @@ I:00019922:1	stride_part	畫面列距 0x140 的乘法分解：×5 後 SHL 6 得 
 I:0001992a:1	plain_value	`WIDE_PANEL_MARGIN`	00019925,0001992a,0001992d,0001992f	agent	畫面座標：EAX = [0x53C63]（`data_fd2_ui_slide_composed_target_buf_ptr`）+ 5，與列位移相加成為 memmove 的 src 【中性寫法】列帶的起始欄 5
 I:00019932:1	stride_part	畫面列距 0x140 的乘法分解：列索引 SHL 2 後加回原值得 ×5	00019930-00019935	agent	ESI 是列索引，0x19937 再 SHL 6 得 ×0x140
 I:00019937:1	stride_part	畫面列距 0x140 的乘法分解：×5 後 SHL 6 得 ×0x140	00019935,00019937,0001993a	agent	列索引 ×0x140 加到 VGA 位址 0xA8C05 上
-I:0001993a:1	named_const	`PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x70)`	0001993a,0001993f,00019940	agent	硬體位址：加上列索引 ×0x140 推入成為 memmove 的第 1 個參數 dst，把合成緩衝區的列帶直接寫回畫面、蓋掉角落精靈 【中性寫法】VGA 畫面第 112 列、第 5 欄的位址 0xA8C05（0xA0000 + 0x70×0x140 + 5）；src/ 寫成字面值 0xA8C05，沒有具名常數
+I:0001993a:1	named_const	`PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x70)`	0001993a,0001993f,00019940	agent	硬體位址：加上列索引 ×0x140 推入成為 memmove 的第 1 個參數 dst，把合成緩衝區的列帶直接寫回畫面、蓋掉選項框精靈 【中性寫法】VGA 畫面第 112 列、第 5 欄的位址 0xA8C05（0xA0000 + 0x70×0x140 + 5）；src/ 寫成字面值 0xA8C05，沒有具名常數
 I:00019949:1	named_const	`DIALOG_BAND_HEIGHT`	00019948,00019949,0001994c	agent	畫面幾何：收尾迴圈列索引 ESI 有號比較的上限 【中性寫法】對話框列帶的列數 0x56（86）；src/ 寫成字面值 0x56，沒有具名常數
