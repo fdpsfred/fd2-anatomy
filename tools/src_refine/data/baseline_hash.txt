@@ -1,6 +1,6 @@
-80d334307ceb8aad3978e29714bf077ae37ee03cfac1f7c2efb3624f165ba460
+cf9ee7f996ee916c1bc4dcd3398350b10c8f3ff53c53a961434fa92a6e138f49
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
-# 合併佇列寫入：主線合併 fd2_open_tactical_overview_zoom 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_open_tactical_overview_zoom` 的 commit 與它送件的機器碼比對。
+# 合併佇列寫入：主線合併 fd2_render_party_roster_grid 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_render_party_roster_grid` 的 commit 與它送件的機器碼比對。
 # ADVANCED 2026-12-09 (second): the merged stage-3 units looked at again under WPP386. Seven
 #   functions rewritten toward the original's instructions, behaviour unchanged:
 #   fd2_ai_score_item_use (0x1567E), fd2_blit_animated_tile_at_pos (0x12AC6),
