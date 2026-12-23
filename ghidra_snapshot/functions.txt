@@ -1421,17 +1421,17 @@
     var EAX:4 | /uint | bar_addr
     var ECX:4 | /uint | hp_max
     var EDX:4 | /uint | hp_scaled
-0001e856 | 0x136 | __cdecl | USER_DEFINED | 0x0 | - | - | uint __cdecl fd2_animate_combat_hit_with_hp_drain(uint param_1, uint param_2, uint param_3)
-    var AL:1 | /byte | weapon_id
-    var EAX:4 | /uint | slot_or_addr
-    var EAX:4 | /uint | pWeapon
-    var EAX:4 | /uint | weapon_class_or_HP
-    var EAX:4 | /uint | bar_pixels
-    var ECX:4 | /uint | tmp_ecx
-    var EDX:4 | /uint | bar_numerator
-    var HASH:3f283127cc:4 | /uint | pCharArray
-    var Stack[-0x14]:4 | /uint | surviving_HP
-    var Stack[-0x18]:4 | /uint | hits_remaining
+0001e856 | 0x136 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_animate_combat_hit_with_hp_drain(uint attacker_idx, uint defender_idx, uint panel_pos_ptr)
+    var EAX:4 | /int | weapon_slot
+    var EAX:4 | /int | weapon_item_id
+    var EAX:4 | /fd2/table/item_effect * | weapon_effect
+    var EAX:4 | /int | random_value
+    var EAX:4 | /int | hp_max
+    var EAX:4 | /int | segments
+    var HASH:3f283127cc:4 | /fd2/common/runtime_char * | runtime_chars
+    var HASH:5f7d4762c6:2 | /ushort | hp_before
+    var Stack[-0x14]:4 | /int | hp
+    var Stack[-0x18]:4 | /int | strikes_left
 0001e98c | 0x179 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_attack_hit_sequence(uint attacker_idx, uint defender_idx)
     var EAX:4 | /uint | weapon_slot
     var EAX:4 | /int | weapon_id

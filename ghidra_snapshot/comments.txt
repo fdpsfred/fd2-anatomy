@@ -5080,41 +5080,40 @@ fd2_render_combat_combatant_panels (attacker and, when shown,
 defender, in the work area).
 
 === 0001e856 [PLATE]
-fd2_animate_combat_hit_with_hp_drain(attacker_idx, defender_idx, panel_xy_ptr) — 戰鬥單 hit 動畫 + HP bar 平滑 drain.
+fd2_animate_combat_hit_with_hp_drain @ 0x1E856
 
-  weapon_slot = fd2_find_equipped_item_by_kind(attacker_idx, 0)
-  weapon_id = fd2_get_inventory_slot_item_id(attacker_idx, weapon_slot)
-  pWeapon = fd2_get_item_effect_entry(weapon_id)
-  hits_remaining = (pWeapon[+9] == 3) ? 2 : 1   // 雙擊武器: pWeapon[+9]==3
-  if (fd2_advance_rng_state() % 100 < 3):       // 固定 3% RNG proc -> 也升級為 2 hit
-     hits_remaining = 2
-  // EAX-bug: Ghidra 把 % 100 < 3 的被除數誤標成 pWeapon[+9]，因 CALL fd2_advance_rng_state
-  // 後遺失 EAX 追蹤。asm 0x1E8C3 MOV EDX,EAX 取的是 RNG 回傳值；門檻是 literal 3
-  // (0x1E8CF CMP EDX,0x3)，不是 weapon byte。RNG draw 無論結果都會執行 (推進 seed)。
+Fast mode (no cinematic) physical attack: carry out the attacker's one
+or two strikes on the defender, each with its hit animation and with the
+defender's HP bar shrinking to the new value, straight on the VGA screen.
 
-  do {
-     if (hits_remaining == 0): return surviving_HP
-     bar_numerator = defender.wHP_current * 0x46    // pre-hit bar 起點 (0x46 取代 0x45 補 1)
-     surviving_HP = fd2_execute_attack_damage_calculation()    // 內部 roll + 套用 HP 扣減
-     fd2_animate_attack_hit_sequence(attacker_idx, defender_idx)
-     // Bar drain animation:
-     bar_pixels = bar_numerator / wHP_max          // 從 pre-hit 起點
-     while ((surviving_HP * 0x45) / wHP_max + 1 <= bar_pixels):
-        fd2_render_combat_hp_bar_segments(
-           (panel_xy_ptr[1] + 6) * 320 + panel_xy_ptr[0] + 0xA0007,    // 在 panel + 0xA0000 框內畫
-           320, bar_pixels)
-        delay(8)                            // 8 ms per shrink frame
-        bar_pixels--
-     hits_remaining--
-  } while (surviving_HP != 0)
-  return 0          // defender 死亡
+attacker_idx, defender_idx: indices into the runtime_char array.
+panel_pos_ptr points at the defender's combat_bubble_pos, the screen
+position of the open combat panel that holds the HP bar.
 
-Returns: 0 = defender 死亡, 否則 surviving_HP.
+Number of strikes: 1, or 2 when the attacker's equipped weapon has
+ITEM_SPECIAL_DOUBLE_ATTACK, or when a random number % 100 is below
+EXTRA_HIT_CHANCE_PERCENT. The random number is drawn in every case. The
+two conditions do not add up, and the second strike is skipped when the
+first one kills the defender.
 
-panel_xy_ptr = 由 caller 傳入的 combat-panel descriptor (speech-bubble 回傳值); 讀 [+0]=x、[+4]=y。
+Each strike
+  1. applies the damage (fd2_execute_attack_damage_calculation), which
+     also decides hit or miss;
+  2. plays the weapon's hit animation;
+  3. redraws the bar once per segment, 8 ms apart, from
+       HP before * HP_BAR_FULL_SEGMENTS / max HP
+     down to and including
+       HP after * (HP_BAR_FULL_SEGMENTS - 1) / max HP + 1.
+     The start may already be below the end (a miss at low HP, for
+     example); then nothing is drawn. A killed defender's bar stops at
+     1 segment, not at 0.
 
-Callers (2): fd2_execute_ai_physical_attack (×2, 攻擊命中 + 反擊)。
-System=battle (combat hit + bar drain animation).
+The weapon slot is not checked for EQUIPPED_SLOT_NONE (0x1E88F-0x1E89C).
+
+Returns the defender's HP after the last strike, 0 when it died. The
+caller, fd2_execute_ai_physical_attack, allows the counter-attack only
+when it is not 0. The original leaves through an epilogue it shares with
+another function (0x1317D).
 
 === 0001e98c [PLATE]
 fd2_animate_attack_hit_sequence @ 0x1E98C (1 caller)
