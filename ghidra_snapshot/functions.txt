@@ -1202,11 +1202,11 @@
     var ECX:4 | /uint | copy_count
     var EDI:4 | /int * | copy_dst
     var ESI:4 | /int * | copy_src
-    var HASH:5f9e43cf7a:4 | /int | job_damage_tenths
+    var HASH:5f9e43cf7a:4 | /int | damage_tenths
     var HASH:5fcdb42023:1 | /fd2/common/job_id | job_id
     var HASH:5fd7993c09:2 | /short | spell_power
     var Stack[-0x10]:4 | /uint | hit_rate_saved
-    var Stack[-0x80]:112 | /int[28] | resist_copy
+    var Stack[-0x80]:112 | /int[28] | job_damage_tenths
 0001c81f | 0xce | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_apply_damage_and_award_xp(uint target_idx, uint base_damage)
     var EAX:4 | /int | min_damage
     var EAX:4 | /undefined4 | rng_value

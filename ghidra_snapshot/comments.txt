@@ -4217,9 +4217,11 @@ Resolve one spell hit on one target and apply the damage.
 
 Steps, in the original's order:
   1. Base damage = spell power (spell_effect.damage, read signed)
-     times the defender job's entry in
-     data_fd2_battle_job_magic_resist_table (index job_id - 1), then
-     signed-divided by 10 (the table is in tenths of full damage).
+     times the defender job's entry of job_damage_tenths (index
+     job_id - 1), then signed-divided by 10. An entry is the part of
+     the spell power the job takes, in tenths: 10 is full damage, and
+     the magic resistance in percent is (10 - entry) * 10 (法師 7,
+     30%; 大法師 5, 50%).
   2. Only the three earth spells SPELL_STONE_BREAK..SPELL_FISSURE
      (碎岩術, 地震術, 裂地術) ask fd2_check_char_is_flying first;
      a flying defender takes nothing and no RNG draw is made.
@@ -4230,14 +4232,12 @@ Steps, in the original's order:
 Returns the damage actually applied, or 0 when an earth spell targets
 a flying defender or the hit misses (callers show "miss" for 0).
 
-The original copies the whole resist table into a local array and
-indexes the copy; this reads the global table directly. The two agree
-for every job_id a unit can hold: the only field stores of
-runtime_char.job_id copy it from the character base table (0x10E84,
-0x113B7), the enemy data table (0x10DDE) or the class promotion
-table (0x31573), and none of those tables holds JOB_DRAGON (0), so
-index -1 is never formed. Jobs JOB_BLANK and JOB_UNKNOWN_1C do occur
-and read the table's last two entries.
+job_damage_tenths has an entry for every job_id a unit can hold: the
+only field stores of runtime_char.job_id copy it from the character
+base table (0x10E84, 0x113B7), the enemy data table (0x10DDE) or the
+class promotion table (0x31573), and none of those tables holds
+JOB_DRAGON (0), so index -1 is never formed. Jobs JOB_BLANK and
+JOB_UNKNOWN_1C do occur and read the last two entries.
 
 === 0001c81f [PLATE]
 fd2_apply_damage_and_award_xp @ 0x1C81F  (3 callers)
