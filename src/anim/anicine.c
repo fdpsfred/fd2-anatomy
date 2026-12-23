@@ -771,14 +771,16 @@ void fd2_blit_indexed_sprite(uint32 sheet_ptr, uint32 frame_idx, uint32 dst_buf,
  *      a lead-in scene. Each frame starts its SFX, is drawn over the backdrop
  *      in the right half of the workspace (left half for a TEAM_ENEMY
  *      attacker), copied to the screen and held hold_count BIOS ticks. Then
- *      the zoom transition to the defender with the spotlight background:
- *      fd2_animate_bg_scroll_right_transition (_left_ for a TEAM_ENEMY attacker).
+ *      the picture scrolls over to the defender's scene on the spotlight
+ *      background: fd2_animate_bg_scroll_right_transition, or _left_ for a
+ *      TEAM_ENEMY attacker. Neither scales anything.
  *   3. Plays the remaining frames. On a hit pose: hits = hit poses shown so
  *      far in this strike; the defender's hp_current becomes
  *      hp_before - hits * damage_value / hit poses (signed, at least 0);
- *      outside scripted mode the defender's hit sprite is flashed into the
- *      backdrop; on a hit (miss_flag 0) the shake restarts and the defender
- *      is drawn as a HIT_FLASH_SILHOUETTE_COLOR silhouette for one sub-frame.
+ *      outside scripted mode the defender's mini status panel is redrawn in
+ *      the backdrop (fd2_flash_char_hit_sprite); on a hit (miss_flag 0) the
+ *      shake restarts and the defender is drawn as a
+ *      HIT_FLASH_SILHOUETTE_COLOR silhouette for one sub-frame.
  *      A frame's SFX is started when sfx_index is non-zero; a hit pose that
  *      missed starts SFX 0 of the bank instead.
  *      Every frame lasts hold_count sub-frames of one BIOS tick: the backdrop
@@ -799,8 +801,8 @@ void fd2_blit_indexed_sprite(uint32 sheet_ptr, uint32 frame_idx, uint32 dst_buf,
  *   5. No further strike when the defender's HP is 0. Otherwise, before
  *      the next strike of a sheet whose lead_in_scene is 1, clears the
  *      workspace, draws the defender's frame 0 over the backdrop in the
- *      other half and runs the zoom transition back to the attacker with
- *      the "B" split background.
+ *      other half and scrolls back to the attacker's scene on the "B" split
+ *      background with the same two functions.
  *
  * Returns the defender's HP after the last hit pose (0 = defeated); the
  * caller only tests it for non-zero (0x28EA2). Two values are left as the
@@ -827,19 +829,22 @@ void fd2_blit_indexed_sprite(uint32 sheet_ptr, uint32 frame_idx, uint32 dst_buf,
  *                         buffer
  *   backdrop           -- linear address of the 320x200 background buffer
  *                         (SCREEN_PITCH)
- *   name_banner_sprite -- RLE image passed on to
- *                         fd2_animate_bg_scroll_left_transition
+ *   platform           -- TAI.DAT terrain platform (RLE image) under the
+ *                         feet of the unit on the right, the one that is
+ *                         not TEAM_ENEMY; only passed on to
+ *                         fd2_animate_bg_scroll_left_transition, which draws
+ *                         it below that unit (0x29EBB)
  *   sfx_bank           -- SFX bank of the attacker's sheet
  *                         (fd2_play_sfx_with_handle)
  * ---------------------------------------------------------------- */
 int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
     anim_sheet *attacker_sheet, anim_sheet *defender_sheet, uint32 workspace,
-    uint32 backdrop, uint32 name_banner_sprite, uint32 sfx_bank)
+    uint32 backdrop, uint32 platform, uint32 sfx_bank)
 {
     /* the two pose counters are cleared before the shake tables are copied
      * (0x293B8-0x293C0, 0x293C8-0x293E4) */
-    uint8  defender_pose_ticks = 0;
     uint8  defender_pose = 0;
+    uint8  defender_pose_ticks = 0;
     int32  shake_x[6] = { 0, 4, 9, 14, 18, 14 };   /* initial values at 0x5255F */
     int32  shake_y[6] = { 0, 2, 4, 6, 8, 10 };     /* initial values at 0x52577 */
     int    shake_step;
@@ -937,7 +942,7 @@ int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
                     fd2_wait_n_bios_ticks(frame->hold_count);
                 }
                 fd2_animate_bg_scroll_left_transition(
-                    defender_idx, (uint32)defender_sheet, name_banner_sprite, backdrop, workspace,
+                    defender_idx, (uint32)defender_sheet, platform, backdrop, workspace,
                     (uint32)data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr);
             }
         }
@@ -998,10 +1003,12 @@ int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
                                                 workspace + HIT_SHAKE_AREA_SCREEN_OFFSET,
                                                 HIT_SHAKE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
                     }
+                    /* the vertical term first: written last it takes one
+                     * instruction less than the original (0x297FC-0x2981E) */
                     fd2_blit_indexed_sprite((uint32)defender_sheet, defender_pose,
-                                            workspace + HIT_SHAKE_AREA_SCREEN_OFFSET
-                                                + shake_x[shake_step]
-                                                + defender_dy * HIT_SHAKE_AREA_PITCH,
+                                            defender_dy * HIT_SHAKE_AREA_PITCH
+                                                + (workspace + HIT_SHAKE_AREA_SCREEN_OFFSET
+                                                   + shake_x[shake_step]),
                                             HIT_SHAKE_AREA_PITCH, defender_palette_op);
                     if (frame->flags & (int)ANIM_FRAME_FLAG_LAYER_ORDER) {
                         fd2_blit_indexed_sprite((uint32)attacker_sheet, pose,
@@ -1038,13 +1045,9 @@ int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
                         delay(40);
                     }
                 }
-                /* the frame_offsets entry is read by byte arithmetic from the
-                 * sheet start, and hold_count is read before the counter is
-                 * incremented (0x299C1-0x299F0) */
-                if (((anim_frame *)((uint8 *)defender_sheet
-                                    + *(int32 *)((uint8 *)defender_sheet + defender_pose * 4
-                                                 + offsetof(anim_sheet, frame_offsets))))->hold_count
-                    == ++defender_pose_ticks) {
+                if (++defender_pose_ticks
+                    == ((anim_frame *)((uint8 *)defender_sheet
+                                       + defender_sheet->frame_offsets[defender_pose]))->hold_count) {
                     defender_pose_ticks = 0;
                     if (++defender_pose == defender_sheet->frame_count) {
                         defender_pose = 0;
@@ -1076,7 +1079,7 @@ int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
                 fd2_blit_indexed_sprite((uint32)defender_sheet, 0, workspace, COMPOSITE_AREA_PITCH,
                                         RLE_PALETTE_OP_PASSTHROUGH);
                 fd2_animate_bg_scroll_left_transition(
-                    attacker_idx, (uint32)attacker_sheet, name_banner_sprite, backdrop, workspace,
+                    attacker_idx, (uint32)attacker_sheet, platform, backdrop, workspace,
                     (uint32)data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr);
             } else {
                 fd2_blit_rectangle(workspace + SCREEN_WIDTH, COMPOSITE_AREA_PITCH, backdrop,

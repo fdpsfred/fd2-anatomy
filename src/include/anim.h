@@ -522,7 +522,7 @@ void fd2_blit_indexed_sprite(uint32 sheet_ptr, uint32 frame_idx, uint32 dst_buf,
                              int32 dst_stride, uint32 palette_op);
 int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
     anim_sheet *attacker_sheet, anim_sheet *defender_sheet, uint32 workspace,
-    uint32 backdrop, uint32 name_banner_sprite, uint32 sfx_bank);
+    uint32 backdrop, uint32 platform, uint32 sfx_bank);
 void fd2_play_figani_char_intro_animation(uint32 char_idx);
 void fd2_play_figani_animation_loop(uint32 caster_idx, uint32 spell_id,
                                     anim_sheet *caster_figani, anim_sheet *target_figani,
