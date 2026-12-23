@@ -43,7 +43,7 @@
 
 ## 型別、長度、邊界與依據
 
-- `attack_anim_step`：2 byte，`sprite_id` +0、`sfx_id` +1（0x1EA63 `[EDI+EAX*2+0x1]`、0x1EAB5 `[EDI+EAX*2+0x2]`，EDI 是腳本起點，步距 2）。`attack_anim_script`：`step_count` +0、`steps` +1，宣告大小 3（變長，實際長度 1 + 2 × `step_count`，腳本池中最長 17 byte）。步數是無號 byte（0x1E9D3 MOVZX），與步序以有號比較（0x1EAAD JGE），src/ 已寫成 `(int)step_iter < (int)(uint32)step_count`，不變。
+- `attack_anim_step`：2 byte，`sprite_id` +0、`sfx_id` +1（0x1EA63 `[EDI+EAX*2+0x1]`、0x1EAB5 `[EDI+EAX*2+0x2]`，EDI 是腳本起點，步距 2）。`attack_anim_script`：`step_count` +0、`steps` +1，宣告大小 3（變長，實際長度 1 + 2 × `step_count`，腳本池中最長 17 byte）。步數是無號 byte（0x1E9D3 MOVZX），與步序以有號比較（0x1EAAD JGE），src/ 的步數與步序都是 `int`，直接比較。
 - 兩個 struct 都只以指標存取（沒有任何全域或欄位以值宣告成這兩個型別），Ghidra 由腳本建立在 `/fd2/table`；不改任何全域、參數或回傳的型別。
 - 新增的六個 enum：`attack_anim_sfx`（0xFF）、`combat_bubble_pos_sentinel`（−1）、`floating_damage_sprite_id`（0）、`floating_damage_layout`（5）、`tint_ramp`（8）、`combat_extra_hit_rule`（3，與 rest_anim_anicine 共用）。沒有任何儲存位置以 `/* enum */` 註明它們，Ghidra 端由腳本新建（取放得下的最小大小），不涉及既有 enum 的大小。`combat_extra_hit_rule` 在 Ghidra 中是 `/fd2/anim/combat_extra_hit_rule`，1 byte（3 放得下）；它只用在比較的運算元，沒有參數、回傳或欄位以它註明，所以大小不影響任何型別。
 - `(int)fd2_advance_rng_state() % 100 < (int)EXTRA_HIT_CHANCE_PERCENT` 與原本的 `< 3` 一樣是有號 int 比較（0x1E8CF CMP／0x1E8D2 JGE），指令不變。

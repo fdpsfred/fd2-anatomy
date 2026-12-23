@@ -942,95 +942,85 @@ int fd2_animate_combat_hit_with_hp_drain(uint32 attacker_idx, uint32 defender_id
 /* ----------------------------------------------------------------
  * fd2_animate_attack_hit_sequence @ 0x1E98C (1 caller)
  *
- * Weapon-attack hit animation: per-step sprite + SFX sequence played at
- * the defender's on-screen position.
+ * Fast mode attack animation: play the hit sprites and sounds of the
+ * attacker's weapon on the defender's tile, straight on the VGA screen.
  *
- *   weapon_slot = fd2_find_equipped_item_by_kind(attacker_idx, 0)
- *   weapon_id   = fd2_get_inventory_slot_item_id(attacker_idx, weapon_slot)
- *   pWeapon     = fd2_get_item_effect_entry(weapon_id)
- *   pattern     = fd2_get_attack_anim_pattern_for_weapon(pWeapon->type)
- *   step_count  = pattern[0]
+ * attacker_idx, defender_idx: indices into the runtime_char array.
  *
- * Each weapon has its own attack pattern (sword swing / bow shot / spell
- * book cast, ...); the pattern table is supplied by
- * fd2_get_attack_anim_pattern_for_weapon. For each step:
- *   sprite_id = pattern[step*2 + 1]
- *   sfx_id    = pattern[step*2 + 2]   (0xFF = silent)
- *   if sfx_id != 0xFF:
- *       if last-hit/miss flag != 0 (a miss): sfx_id := 4 (forced whoosh)
- *       fd2_play_sfx_with_handle(walk_overlay_ptr, sfx_id, 1)
- *   pose switch (only on a hit; a miss leaves the attacker still):
- *       step 0 && !miss: paint(0xA0504, 0x140, defender_idx, mode=2, 0xFD) (attack pose)
- *       step 1 && !miss: paint(0xA0504, 0x140, defender_idx, mode=0, 0)    (back to idle)
- *   draw the hit sprite at the defender's tile:
- *       saved = fd2_alloc_and_blit_indexed_sprite_chunk(
- *                   portrait_sheet, 0xA0000, 0x140,
- *                   (pos_x - origin_x)*0x18 + 4, (pos_y - origin_y)*0x18, sprite_id)
- *       delay(0x50)   (~80 ms)
- *       fd2_cleanup_dialog_sprite_buffer(saved, 0xA0000, 0x140)
+ * The type of the attacker's equipped weapon selects an
+ * attack_anim_script. Each of its steps
+ *   1. plays the step's sound once from the fast mode SFX bank, unless
+ *      it is ATTACK_ANIM_NO_SFX. When the attack missed, sample 4 of
+ *      the bank is played instead;
+ *   2. on a hit only, flashes the defender: step 0 paints its map
+ *      sprite as a silhouette, step 1 paints it normally again;
+ *   3. draws the step's sprite of data_fd2_resource_portrait_sheet_ptr
+ *      over the defender, waits 80 ms and puts the covered pixels back.
  *
- * The paint target index is the defender: arg2 is loaded into EBP at 0x1E99D
- * and pushed as the paint target at 0x1EA4E (both pose paths converge there),
- * per both the disassembly and the decompiler.
+ * data_fd2_battle_last_hit_or_miss_flag tells whether the attack hit
+ * (0 = hit). fd2_execute_attack_damage_calculation sets it, and the caller,
+ * fd2_animate_combat_hit_with_hp_drain, runs that right before.
  *
- * EAX-bug note: the cleanup call receives the SAVE-BLOCK HANDLE returned by
- * fd2_alloc_and_blit_indexed_sprite_chunk (asm 0x1EA86 MOV ESI,EAX captures
- * the return value, passed to cleanup at 0x1EA9F PUSH ESI), NOT the sprite
- * id. Ghidra's decompiler lost the EAX value across the CALL and incorrectly
- * reused the sprite id (sprite_buf_arg) as the cleanup argument; the faithful
- * argument is the malloc'd save buffer that cleanup restores then frees.
+ * The hit sprite's column is relative to the view's column on screen
+ * (+ 4), its row is not: BATTLE_VIEW_SCREEN_OFFSET also moves the view 4
+ * rows down, so the sprite sits 4 rows above the top of the tile.
  *
- * 1 caller: fd2_animate_combat_hit_with_hp_drain.
+ * The weapon slot is not checked for EQUIPPED_SLOT_NONE (0x1E9A7-0x1E9B4).
+ * An unarmed attacker does not get here: the AI scores no physical attack
+ * for it, and an unarmed defender does not counter.
+ *
+ * No return value. The original leaves through an epilogue it shares with
+ * another function (0x1317D).
  * ---------------------------------------------------------------- */
 void fd2_animate_attack_hit_sequence(uint32 attacker_idx, uint32 defender_idx)
 {
-    runtime_char *defender;
-    const item_effect *weapon_entry;
-    const attack_anim_script *pattern;
-    uint32 weapon_slot;
-    uint8 weapon_id;
-    uint8 step_count;
-    uint32 step_iter;
-    uint32 sfx_byte;
-    uint32 sprite_id;
-    uint32 dst_x;
-    uint32 dst_y;
-    uint32 saved_block;
+    const attack_anim_script *script;
+    const runtime_char *defender;
+    saved_screen_block_header *covered_block;
+    uint32 sprite_x;
+    uint32 sprite_y;
+    int step_count;
+    int step;
 
-    weapon_slot = fd2_find_equipped_item_by_kind(attacker_idx, EQUIP_CLASS_WEAPON);
-    weapon_id = fd2_get_inventory_slot_item_id(attacker_idx, weapon_slot);
-    weapon_entry = fd2_get_item_effect_entry(weapon_id);
-    pattern = fd2_get_attack_anim_pattern_for_weapon(weapon_entry->type);
-    step_count = pattern->step_count;
+    script = fd2_get_attack_anim_pattern_for_weapon(
+        fd2_get_item_effect_entry(
+            fd2_get_inventory_slot_item_id(
+                attacker_idx,
+                fd2_find_equipped_item_by_kind(attacker_idx, EQUIP_CLASS_WEAPON)))->type);
+    step_count = script->step_count;
 
     defender = &data_fd2_battle_runtime_char_array_ptr[defender_idx];
-    dst_x = ((uint32)defender->pos_x - data_fd2_battle_view_window_origin_x) * TILE_SIZE + 4;
-    dst_y = ((uint32)defender->pos_y - data_fd2_battle_view_window_origin_y) * TILE_SIZE;
+    sprite_x = (defender->pos_x - data_fd2_battle_view_window_origin_x) * TILE_SIZE + 4;
+    sprite_y = (defender->pos_y - data_fd2_battle_view_window_origin_y) * TILE_SIZE;
 
-    for (step_iter = 0; (int)step_iter < (int)(uint32)step_count; step_iter++) {
-        sfx_byte = pattern->steps[step_iter].sfx_id;
-        if (sfx_byte != ATTACK_ANIM_NO_SFX) {
-            if (data_fd2_battle_last_hit_or_miss_flag != 0) {
-                sfx_byte = 4;
+    for (step = 0; step < step_count; step++) {
+        if (script->steps[step].sfx_id != ATTACK_ANIM_NO_SFX) {
+            if (!data_fd2_battle_last_hit_or_miss_flag) {
+                fd2_play_sfx_with_handle((uint32)data_fd2_audio_speed_mode_attack_sfx_bank_buf_ptr,
+                                         script->steps[step].sfx_id, 1);
+            } else {
+                fd2_play_sfx_with_handle((uint32)data_fd2_audio_speed_mode_attack_sfx_bank_buf_ptr,
+                                         4, 1);
             }
-            fd2_play_sfx_with_handle((uint32)data_fd2_audio_speed_mode_attack_sfx_bank_buf_ptr,
-                                     (int)sfx_byte, 1);
         }
 
-        if (step_iter == 0 && data_fd2_battle_last_hit_or_miss_flag == 0) {
+        /* Both conditions join two 0/1 values with &, not &&: the original
+         * always evaluates both sides. !flag and flag == 0 also follow the
+         * original (0x1EA28-0x1EA41, 0x1EADA-0x1EAF6). The last argument, the
+         * colour, has no effect in the callee. */
+        if (!step & !data_fd2_battle_last_hit_or_miss_flag) {
             fd2_paint_char_sprite_at_world_with_mode(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
-                                                     defender_idx, CHAR_SPRITE_PAINT_SILHOUETTE, 0xfd);
-        } else if (step_iter == 1 && data_fd2_battle_last_hit_or_miss_flag == 0) {
+                                                     defender_idx, CHAR_SPRITE_PAINT_SILHOUETTE, 0xFD);
+        } else if ((step == 1) & (data_fd2_battle_last_hit_or_miss_flag == 0)) {
             fd2_paint_char_sprite_at_world_with_mode(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
                                                      defender_idx, CHAR_SPRITE_PAINT_NORMAL, 0);
         }
 
-        sprite_id = pattern->steps[step_iter].sprite_id;
-        saved_block = fd2_alloc_and_blit_indexed_sprite_chunk(
+        covered_block = (saved_screen_block_header *)fd2_alloc_and_blit_indexed_sprite_chunk(
             data_fd2_resource_portrait_sheet_ptr, SCREEN_BASE, SCREEN_PITCH,
-            dst_x, dst_y, sprite_id);
-        delay(0x50);
-        fd2_cleanup_dialog_sprite_buffer((saved_screen_block_header *)saved_block, SCREEN_BASE, SCREEN_PITCH);
+            sprite_x, sprite_y, script->steps[step].sprite_id);
+        delay(80);
+        fd2_cleanup_dialog_sprite_buffer(covered_block, SCREEN_BASE, SCREEN_PITCH);
     }
 }
 

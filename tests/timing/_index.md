@@ -46,6 +46,7 @@
 | `animate_spell_overlay_blink.md` | CH02 待命快照，直接呼叫：待命畫格計數 0～3、目標數 0／1／3，以及目標落在視窗四個邊界之外 | `fd2_animate_spell_overlay_blink` |
 | `render_circle_anim_row.md` | CH02 待命快照，以兩個呼叫者實際傳的半徑與比例，加上左右端裁切、上下端截斷與不畫任何一列的情形，直接呼叫十次 | `fd2_render_circle_anim_row` |
 | `spell_pre_cast_effects.md` | CH02 待命快照，以呼叫者實際傳的半徑直接呼叫兩個施法前效果各兩次 | `fd2_play_variant_b_slide_pre_effect`、`fd2_play_rising_pre_cast_effect` |
+| `animate_attack_hit_sequence.md` | CH12 待命快照，以裝備七種武器的七個單位為攻擊者直接呼叫，命中與沒有命中各一輪；播音效與繪製角色的函式設為 `stub` | `fd2_animate_attack_hit_sequence`、`fd2_get_attack_anim_pattern_for_weapon` |
 | `attack_anim_pattern.md` | CH01 待命快照，以武器實際有的七種道具種類各直接呼叫一次 | `fd2_get_attack_anim_pattern_for_weapon` |
 | `spell_learning_entry.md` | CH01 待命快照，以成長表實際出現的 20 個法術學習表索引各直接呼叫一次 | `fd2_get_spell_learning_entry` |
 | `char_growth_entry.md` | CH01 待命快照，以呼叫者會傳的五個形態編號（0、5、0x1F、0x20、0x43）各直接呼叫一次 | `fd2_get_char_growth_entry` |
