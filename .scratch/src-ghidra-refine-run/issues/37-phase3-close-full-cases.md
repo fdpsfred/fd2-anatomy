@@ -22,3 +22,4 @@ Blocked by: 36, 63, 64, 76
 
 - 第 35 張交接：結案時 `python tools/rewrite_run/problems.py check` 要是結束碼 0（問題帳本沒有未修正的問題，沒有單位還待重看，「待補第 2 層」清單 `rebuild_info/records/emulation/layer2_pending.tsv` 是空的；`rebuild_info/verification.md`「流程問題與重看」）。普查時有 104 個單位（150 個成員）完全沒有被整局差分案例進入（`python tools/rewrite_run/census.py` 重產），是「只做靜態 review」清單中理由為「案例集沒有走到」的主要來源。
 - 第 36 張結案交接：一般函式的「只做靜態 review」清單是 `rebuild_info/records/review/static_only.tsv`（第 36 張結案時 177 個函式，第 63、64 張會再加）。上一次完整案例集在合併數 305 時。
+- 第 64 張結案交接：上一次完整案例集在合併數 403 時（`7892c0c83`），之後合併到 496 的單位只有各自的整局差分。其中的 8 個行為修正（第 63 張的 `5d8bc2f43`，第 64 張的 `c5f8935a4`、`83d5d2762`、`cb4e8439e`、`a87ee812d`、`750962ed8`、`ee3de5076`、`be014185c`）要在本票的完整案例集全部一致才算修好；有不一致時，從合併數 403 之後的單位找起。`static_only.tsv` 結案時 212 個函式。
