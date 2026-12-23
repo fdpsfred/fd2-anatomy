@@ -936,74 +936,60 @@ int fd2_tick_summon_spell_animation_state(
 }
 
 /* ----------------------------------------------------------------
- * Per-slot frame counter array for the main 12-slot summon animation
+ * Frame counters of the slots of fd2_tick_summon_spell_main_animation_state
  * @ 0x53F81
  *
- * Twelve 32-bit signed entries (int[12]), one per sprite slot. The
- * INIT state (state_code 0) seeds each slot with a staggered negative
- * value (frame_counter[i] = -2*i, i.e. 0,-2,..,-22) before any read
- * this run, so it is plain zero-bss runtime scratch; the on-disk image
- * is all 0x00. Treated signed: the tick blit phase tests
- * 0 <= frame_counter[i] < 0xB with a signed compare, and the value may
- * be negative while staggered slots ramp up. All access is dword-wide
- * and 4-byte strided. Used only by
- * fd2_tick_summon_spell_main_animation_state.
+ * One int32 per slot. CAST_PHASE_OPEN_BEGIN seeds slot i with -2 * i
+ * before any read (zero-bss runtime state). The slot draws while
+ * 0 <= counter < SUMMON_MAIN_ANIM_FRAME_COUNT, compared signed (0x268B0,
+ * 0x268B9); a negative value means the slot has not started yet. Used only
+ * by fd2_tick_summon_spell_main_animation_state.
  * ---------------------------------------------------------------- */
 int32 data_fd2_battle_summon_main_anim_12slot_frame_counter_array[SUMMON_MAIN_ANIM_SLOT_COUNT];
 
 /* ----------------------------------------------------------------
- * Per-slot color index array for the main 12-slot summon animation
+ * Color indices of the slots of fd2_tick_summon_spell_main_animation_state
  * @ 0x53FB1
  *
- * Twelve 32-bit entries (int[12]), one per sprite slot, holding the
- * current per-color row-offset index (0..11). The INIT state
- * (state_code 0) seeds each slot with color_idx[i] = i before any read
- * this run, so it is plain zero-bss runtime scratch; the on-disk image
- * is all 0x00. Values written stay in 0..11 (slot index at init, then
- * color_rotation_counter % 12). All access is dword-wide and 4-byte
- * strided. Used only by fd2_tick_summon_spell_main_animation_state.
+ * One int32 per slot, 0..11: the entry of the function's three per-color
+ * arrays (x offset, rows up, first sprite) the slot shows.
+ * CAST_PHASE_OPEN_BEGIN seeds slot i with i before any read (zero-bss
+ * runtime state); a slot that restarts takes the next value of
+ * data_fd2_battle_summon_main_anim_color_rotation_counter. Used only by
+ * fd2_tick_summon_spell_main_animation_state.
  * ---------------------------------------------------------------- */
 int32 data_fd2_battle_summon_main_anim_12slot_color_idx_array[SUMMON_MAIN_ANIM_SLOT_COUNT];
 
 /* ----------------------------------------------------------------
- * Color rotation counter for the main 12-slot summon animation
+ * Color rotation counter of fd2_tick_summon_spell_main_animation_state
  * @ 0x53FE1
  *
- * Single unsigned byte holding a mod-12 counter that drives the
- * per-color row-offset cycling. The INIT state (state_code 0) seeds it
- * to 12 before any read this run, so it is plain zero-bss runtime
- * scratch; the on-disk image is 0x00. During a frame-0xB color
- * rotation it is incremented and reduced mod 12, then copied into the
- * active slot's color index. All access is byte-wide and unsigned
- * (zero-extending read). Used only by
+ * The color index given out last. CAST_PHASE_OPEN_BEGIN sets it to 12
+ * before any read (zero-bss runtime state); each time a slot restarts it is
+ * incremented, reduced mod SUMMON_MAIN_ANIM_COLOR_COUNT and copied into the
+ * slot's color index (0x2698C-0x269AE), so the first restart takes color 1.
+ * Byte-wide, unsigned. Used only by
  * fd2_tick_summon_spell_main_animation_state.
  * ---------------------------------------------------------------- */
 uint8 data_fd2_battle_summon_main_anim_color_rotation_counter;
 
 /* ----------------------------------------------------------------
- * Terminate flag for the main 12-slot summon animation @ 0x53FE2
+ * Terminate flag of fd2_tick_summon_spell_main_animation_state @ 0x53FE2
  *
- * Single byte latch that suppresses color rotation once the spell's
- * hold phase begins. The INIT state (state_code 0) clears it before
- * any read this run, so it is plain zero-bss runtime scratch; the
- * on-disk image is 0x00. The state-6 hold path sets it to 1. It is
- * read byte-wide in the tick path as a guard: when nonzero, the
- * per-color rotation step is skipped. Used only by
- * fd2_tick_summon_spell_main_animation_state.
+ * Cleared by CAST_PHASE_OPEN_BEGIN before any read (zero-bss runtime
+ * state), set to 1 by CAST_PHASE_CLOSE_BEGIN. While it is set a slot that
+ * has shown its last sprite does not restart (0x2697D). Byte-wide. Used
+ * only by fd2_tick_summon_spell_main_animation_state.
  * ---------------------------------------------------------------- */
 uint8 data_fd2_battle_summon_main_anim_terminate_flag;
 
 /* ----------------------------------------------------------------
- * Odd/even frame toggle for the main 12-slot summon animation
- * @ 0x53FE3
+ * Call toggle of fd2_tick_summon_spell_main_animation_state @ 0x53FE3
  *
- * Single byte mod-2 toggle that gates the even-frame state updates
- * (frame advance, SFX, color rotation). The INIT state (state_code 0)
- * clears it before any read this run, so it is plain zero-bss runtime
- * scratch; the on-disk image is 0x00. Each tick path flips it
- * (value % 2) then reads it byte-wide as the even-frame gate: when
- * zero, the per-slot frame advance / SFX / color-rotation block runs.
- * All access is byte-wide and unsigned. Used only by
+ * Alternates 1, 0, 1, 0, ... over the FRONT phase calls (incremented and
+ * reduced mod 2, 0x2687E-0x26897); the frame counters advance only on the
+ * calls that leave it 0. Cleared by CAST_PHASE_OPEN_BEGIN before any read
+ * (zero-bss runtime state). Byte-wide, unsigned. Used only by
  * fd2_tick_summon_spell_main_animation_state.
  * ---------------------------------------------------------------- */
 uint8 data_fd2_battle_summon_main_anim_odd_even_frame_toggle;
@@ -1011,134 +997,148 @@ uint8 data_fd2_battle_summon_main_anim_odd_even_frame_toggle;
 /* ----------------------------------------------------------------
  * fd2_tick_summon_spell_main_animation_state @ 0x26795
  *
- * Per-tick state machine for the main 12-slot summon-spell
- * animation. Dispatch-table entry #3 (referenced only via DATA at
- * 0x523C5; no direct callers). Returns a frame-hold / status code
- * consumed by the caller's dispatch loop.
+ * Handler of entry 3 of data_fd2_battle_spell_cast_cinematic_phase_handler_table,
+ * the cast cinematic of spell 3 (天火術); no direct caller,
+ * fd2_play_spell_cast_sequence and fd2_animate_spell_hit_cinematic call it
+ * through the table. Twelve slots (SUMMON_MAIN_ANIM_SLOT_COUNT) play a
+ * sprite group of SUMMON_MAIN_ANIM_FRAME_COUNT sprites over and over with
+ * staggered starts:
  *
- * Copies three rodata tables into locals each call: per-slot y
- * offsets (12 x int32), per-color vertical offsets (12 x uint8),
- * and per-color sprite/SFX-mask offsets (12 x uint8). If the
- * caster is on the enemy team (runtime_char.bTeam == 0), shifts
- * every local y offset down by 0x14.
+ *   - frame_counter[i] (data_fd2_battle_summon_main_anim_12slot_frame_counter_array)
+ *     is the slot's frame; negative means the slot has not started yet.
+ *   - color_idx[i] (..._color_idx_array) selects the color, an entry of the
+ *     three local arrays: x offset, rows up and first sprite of the group.
  *
- * state 0 (INIT): seed each slot's frame counter to -2*i (staggered
- *   start) and color index to i; set color_rotation_counter=12,
- *   clear terminate_flag and odd/even toggle; return 2.
- * state 3: return 0x28 (40-tick hold).
- * state 6: set terminate_flag (stops color rotation); return 0x14.
- * state 2/5/8 (TICK): flip the mod-2 odd/even toggle. For each of
- *   12 slots, blit the current frame (frame in [0,0xB)) using the
- *   slot's color-indexed sprite/y/v offsets. On even ticks only,
- *   advance the frame counter, trigger frame-0 / frame-3 SFX chimes
- *   (gated by the color's SFX-mask byte), set done_flag at frame 3,
- *   and at frame 0xB rotate to the next color (unless terminated)
- *   and restart that slot. Return done_flag.
- * other states: return 0.
+ * caster_unit_id : runtime_char index of the caster; for a TEAM_ENEMY
+ *                  caster every x offset moves 0x14 to the right.
+ * sprite_sheet   : sprite sheet of the spell effect.
+ * dst_origin     : linear address of the drawing origin in the destination
+ *                  buffer. Slot i draws at
+ *                  dst_origin + x_offset[color] - rows_up[color] * dst_stride;
+ *                  the x offset is added to the address unscaled.
+ * dst_stride     : row pitch of the destination buffer in bytes.
+ * phase          : enum spell_cast_phase value; only the low byte of the
+ *                  pushed dword is read (0x26801).
+ *
+ * Return value and effect by phase:
+ *   CAST_PHASE_OPEN_BEGIN  : seeds the slots (frame -2*i, color i), sets the
+ *                            color rotation counter to 12, clears the
+ *                            terminate flag and the call toggle; returns 2,
+ *                            the frame count of the opening segment.
+ *   CAST_PHASE_HIT_BEGIN   : returns 0x28, the frame count of the hit
+ *                            segment.
+ *   CAST_PHASE_CLOSE_BEGIN : sets the terminate flag (slots no longer
+ *                            restart); returns 0x14, the frame count of the
+ *                            closing segment.
+ *   CAST_PHASE_OPEN_FRONT, CAST_PHASE_HIT_FRONT, CAST_PHASE_CLOSE_FRONT :
+ *                            draws every slot whose frame is in range. On
+ *                            every second call it also advances the slots: a
+ *                            slot leaving frame 0 plays sample 2 of the
+ *                            summon-spell bank if its group does not start
+ *                            at sprite 0, a slot reaching frame 3 plays
+ *                            sample 1 if it does, and a slot reaching
+ *                            SUMMON_MAIN_ANIM_FRAME_COUNT restarts at frame 0
+ *                            with the next color of the rotation counter.
+ *                            Returns 1 when some slot reaches frame 3 (for
+ *                            CAST_PHASE_HIT_FRONT the frame on which the
+ *                            damage lands), otherwise 0.
+ *   any other phase        : returns 0.
+ *
+ * The arrays are initialized and the team shift applied before the phase is
+ * tested, so every phase pays for them although only the FRONT phases read
+ * them.
  * ---------------------------------------------------------------- */
 int fd2_tick_summon_spell_main_animation_state(
-    uint32 caster_unit_id, uint32 sprite_handle,
-    uint32 origin_y, uint32 row_stride, uint8 phase)
+    uint32 caster_unit_id, uint32 sprite_sheet,
+    uint32 dst_origin, uint32 dst_stride, uint8 phase)
 {
-    int32 y_offsets[SUMMON_MAIN_ANIM_COLOR_COUNT];
-    uint8 v_offsets[SUMMON_MAIN_ANIM_COLOR_COUNT];
-    uint8 spr_offsets[SUMMON_MAIN_ANIM_COLOR_COUNT];
+    /* cleared before the arrays are filled, as in the original (0x267AA) */
+    int done_flag = 0;
+    /* initial values at 0x52460, 0x52490 and 0x5249C, copied to the frame at
+     * 0x267B2-0x267D7 */
+    int32 x_offset[SUMMON_MAIN_ANIM_COLOR_COUNT] =
+        { 30, 0, 70, 40, 130, 70, -30, 30, 110, 80, -10, 30 };
+    uint8 rows_up[SUMMON_MAIN_ANIM_COLOR_COUNT] =
+        { 0, 10, 0, 20, 5, 20, 0, 10, 0, 18, 0, 10 };
+    uint8 first_sprite[SUMMON_MAIN_ANIM_COLOR_COUNT] =
+        { 22, 0, 0, 0, 0, 0, 11, 0, 22, 0, 0, 0 };
     int i;
-    int done_flag;
-    int frame;
-    int color;
-    uint8 *pChar;
 
-    done_flag = 0;
-    memcpy(y_offsets,
-           data_fd2_battle_summon_main_anim_12color_x_offset_table,
-           sizeof(data_fd2_battle_summon_main_anim_12color_x_offset_table));
-    memcpy(v_offsets,
-           data_fd2_battle_summon_main_anim_12color_v_offset_table,
-           sizeof(data_fd2_battle_summon_main_anim_12color_v_offset_table));
-    memcpy(spr_offsets,
-           data_fd2_battle_summon_main_anim_12color_sprite_offset_table,
-           sizeof(data_fd2_battle_summon_main_anim_12color_sprite_offset_table));
-
-    pChar = (uint8 *)data_fd2_battle_runtime_char_array_ptr
-          + caster_unit_id * RUNTIME_CHAR_SIZE;
-    if (pChar[6] == TEAM_ENEMY) {
+    /* team is TEAM_ENEMY (0); written without the comparison because the
+     * original compares the byte in memory (0x267EC) */
+    if (!data_fd2_battle_runtime_char_array_ptr[caster_unit_id].team) {
         for (i = 0; i < (int)SUMMON_MAIN_ANIM_COLOR_COUNT; i++)
-            y_offsets[i] += 0x14;
+            x_offset[i] += 0x14;   /* enemy caster: shift the slots right */
     }
 
     if (phase == CAST_PHASE_OPEN_BEGIN) {
         for (i = 0; i < (int)SUMMON_MAIN_ANIM_SLOT_COUNT; i++) {
             data_fd2_battle_summon_main_anim_12slot_frame_counter_array[i]
-                = -2 * i;
-            data_fd2_battle_summon_main_anim_12slot_color_idx_array[i]
-                = i;
+                = -i * 2;   /* negate, then double: 0x26810-0x26812 */
+            data_fd2_battle_summon_main_anim_12slot_color_idx_array[i] = i;
         }
-        data_fd2_battle_summon_main_anim_color_rotation_counter = 12;
+        /* the loop's end value (SUMMON_MAIN_ANIM_SLOT_COUNT), stored from the
+         * loop counter (0x26828) */
+        data_fd2_battle_summon_main_anim_color_rotation_counter = (uint8)i;
         data_fd2_battle_summon_main_anim_terminate_flag = 0;
         data_fd2_battle_summon_main_anim_odd_even_frame_toggle = 0;
         return 2;
     }
-    if (phase == CAST_PHASE_HIT_BEGIN) return 0x28;
+    if (phase == CAST_PHASE_HIT_BEGIN)
+        return 0x28;
     if (phase == CAST_PHASE_CLOSE_BEGIN) {
         data_fd2_battle_summon_main_anim_terminate_flag = 1;
         return 0x14;
     }
-
-    if (phase == CAST_PHASE_OPEN_FRONT || phase == CAST_PHASE_HIT_FRONT || phase == CAST_PHASE_CLOSE_FRONT) {
+    if (phase == CAST_PHASE_OPEN_FRONT || phase == CAST_PHASE_HIT_FRONT
+        || phase == CAST_PHASE_CLOSE_FRONT) {
+        data_fd2_battle_summon_main_anim_odd_even_frame_toggle++;
         data_fd2_battle_summon_main_anim_odd_even_frame_toggle =
-            (data_fd2_battle_summon_main_anim_odd_even_frame_toggle
-             + 1) % 2;
+            data_fd2_battle_summon_main_anim_odd_even_frame_toggle % 2;
 
         for (i = 0; i < (int)SUMMON_MAIN_ANIM_SLOT_COUNT; i++) {
-            frame =
-                data_fd2_battle_summon_main_anim_12slot_frame_counter_array[i];
-            if (frame >= 0 && frame < (int)SUMMON_MAIN_ANIM_FRAME_COUNT) {
-                color =
-                    data_fd2_battle_summon_main_anim_12slot_color_idx_array[i];
+            if (data_fd2_battle_summon_main_anim_12slot_frame_counter_array[i] >= 0
+                && data_fd2_battle_summon_main_anim_12slot_frame_counter_array[i]
+                    < (int)SUMMON_MAIN_ANIM_FRAME_COUNT)
                 fd2_blit_indexed_sprite(
-                    sprite_handle,
-                    (int)(uint32)spr_offsets[color] + frame,
-                    (int)origin_y + y_offsets[color]
-                        - (int)(uint32)v_offsets[color]
-                          * (int)row_stride,
-                    (int)row_stride, RLE_PALETTE_OP_PASSTHROUGH);
-            }
+                    sprite_sheet,
+                    first_sprite[data_fd2_battle_summon_main_anim_12slot_color_idx_array[i]]
+                        + data_fd2_battle_summon_main_anim_12slot_frame_counter_array[i],
+                    dst_origin
+                        + x_offset[data_fd2_battle_summon_main_anim_12slot_color_idx_array[i]]
+                        - rows_up[data_fd2_battle_summon_main_anim_12slot_color_idx_array[i]]
+                            * dst_stride,
+                    dst_stride, RLE_PALETTE_OP_PASSTHROUGH);
 
-            if (data_fd2_battle_summon_main_anim_odd_even_frame_toggle
-                == 0) {
-                color =
-                    data_fd2_battle_summon_main_anim_12slot_color_idx_array[i];
-                if (data_fd2_battle_summon_main_anim_12slot_frame_counter_array[i]
-                        == 0 &&
-                    spr_offsets[color] != 0) {
+            /* the slots advance on every second call only */
+            if (data_fd2_battle_summon_main_anim_odd_even_frame_toggle == 0) {
+                /* first_sprite is tested without a comparison with 0 here and
+                 * below: the original compares the byte in memory (0x26917,
+                 * 0x2694A) */
+                if (data_fd2_battle_summon_main_anim_12slot_frame_counter_array[i] == 0
+                    && first_sprite[data_fd2_battle_summon_main_anim_12slot_color_idx_array[i]])
                     fd2_play_sfx_with_handle(
-                        (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
-                        2, 1);
-                }
-                data_fd2_battle_summon_main_anim_12slot_frame_counter_array[i]++;
+                        (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 2, 1);
 
-                if (data_fd2_battle_summon_main_anim_12slot_frame_counter_array[i]
-                    == 3) {
-                    if (spr_offsets[color] == 0)
+                data_fd2_battle_summon_main_anim_12slot_frame_counter_array[i]++;
+                if (data_fd2_battle_summon_main_anim_12slot_frame_counter_array[i] == 3) {
+                    if (!first_sprite[data_fd2_battle_summon_main_anim_12slot_color_idx_array[i]])
                         fd2_play_sfx_sample_from_bank(
-                            (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
-                            1, 1);
+                            (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 1, 1);
                     done_flag = 1;
                 }
 
+                /* restart the slot with the next color */
                 if (data_fd2_battle_summon_main_anim_12slot_frame_counter_array[i]
-                        == (int)SUMMON_MAIN_ANIM_FRAME_COUNT &&
-                    data_fd2_battle_summon_main_anim_terminate_flag
-                        == 0) {
+                        == (int)SUMMON_MAIN_ANIM_FRAME_COUNT
+                    && data_fd2_battle_summon_main_anim_terminate_flag == 0) {
                     data_fd2_battle_summon_main_anim_color_rotation_counter++;
                     data_fd2_battle_summon_main_anim_color_rotation_counter =
                         data_fd2_battle_summon_main_anim_color_rotation_counter
-                        % (int)SUMMON_MAIN_ANIM_COLOR_COUNT;
-                    data_fd2_battle_summon_main_anim_12slot_color_idx_array[i]
-                        = (int32)data_fd2_battle_summon_main_anim_color_rotation_counter;
-                    data_fd2_battle_summon_main_anim_12slot_frame_counter_array[i]
-                        = 0;
+                        % SUMMON_MAIN_ANIM_COLOR_COUNT;
+                    data_fd2_battle_summon_main_anim_12slot_color_idx_array[i] =
+                        data_fd2_battle_summon_main_anim_color_rotation_counter;
+                    data_fd2_battle_summon_main_anim_12slot_frame_counter_array[i] = 0;
                 }
             }
         }
