@@ -595,7 +595,7 @@ int fd2_tick_summon_anim_variant_e_16slot(uint32 caster_unit_id, uint32 sprite_s
 int fd2_tick_summon_anim_variant_a_6slot(uint32 caster_unit_id, uint32 sprite_sheet, uint32 dst_buf_base, uint32 row_stride, uint8 phase);
 int fd2_tick_summon_anim_variant_b_6slot(uint32 ci, uint32 sh, uint32 oy, uint32 rs, uint32 /* enum spell_cast_phase */ sc);
 int fd2_tick_summon_spell_animation_state(uint32 caster_unit_id, uint32 sprite_sheet, uint32 dst_origin, uint32 dst_stride, uint8 phase);
-int fd2_tick_summon_spell_main_animation_state(uint32 ci, uint32 sh, uint32 oy, uint32 rs, uint32 /* enum spell_cast_phase */ sc);
+int fd2_tick_summon_spell_main_animation_state(uint32 caster_unit_id, uint32 sprite_sheet, uint32 dst_origin, uint32 dst_stride, uint8 phase);
 int fd2_tick_summon_spell_setup_pre_animation_8slot(uint32 caster_unit_id, uint32 sprite_sheet, uint32 dst_buf_base, uint32 row_stride, uint8 phase);
 int fd2_tick_summon_anim_variant_c_5slot_radial(uint32 ci, uint32 sh, uint32 oy, uint32 rs, uint32 /* enum spell_cast_phase */ sc);
 

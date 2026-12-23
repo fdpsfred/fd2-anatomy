@@ -441,10 +441,10 @@ const uint8 data_fd2_battle_job_crit_rate_table[28] = {
  * writers (all xrefs are CALLs through the table).
  *
  * The handlers' prototypes differ in the types of their arguments (a handler
- * that reads only the low byte of the pushed phase dword, e.g. entries 0, 1
- * and 4 at 0x261C9, 0x26358 and 0x26A2C, takes the phase as a uint8) but the
- * binary calling convention is uniform -- five dword args pushed, int
- * returned. Each initializer is cast to the table's element type to match
+ * that reads only the low byte of the pushed phase dword, e.g. entries 0, 1,
+ * 3 and 4 at 0x261C9, 0x26358, 0x26801 and 0x26A2C, takes the phase as a
+ * uint8) but the binary calling convention is uniform -- five dword args
+ * pushed, int returned. Each initializer is cast to the table's element type to match
  * that proven ABI, exactly as the sibling
  * data_fd2_battle_spell_handler_table @ 0x51D01 does.
  *

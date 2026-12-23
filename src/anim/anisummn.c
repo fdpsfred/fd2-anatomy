@@ -1038,7 +1038,7 @@ uint8 data_fd2_battle_summon_main_anim_odd_even_frame_toggle;
  * ---------------------------------------------------------------- */
 int fd2_tick_summon_spell_main_animation_state(
     uint32 caster_unit_id, uint32 sprite_handle,
-    uint32 origin_y, uint32 row_stride, uint32 /* enum spell_cast_phase */ state_code)
+    uint32 origin_y, uint32 row_stride, uint8 phase)
 {
     int32 y_offsets[SUMMON_MAIN_ANIM_COLOR_COUNT];
     uint8 v_offsets[SUMMON_MAIN_ANIM_COLOR_COUNT];
@@ -1067,7 +1067,7 @@ int fd2_tick_summon_spell_main_animation_state(
             y_offsets[i] += 0x14;
     }
 
-    if (state_code == CAST_PHASE_OPEN_BEGIN) {
+    if (phase == CAST_PHASE_OPEN_BEGIN) {
         for (i = 0; i < (int)SUMMON_MAIN_ANIM_SLOT_COUNT; i++) {
             data_fd2_battle_summon_main_anim_12slot_frame_counter_array[i]
                 = -2 * i;
@@ -1079,13 +1079,13 @@ int fd2_tick_summon_spell_main_animation_state(
         data_fd2_battle_summon_main_anim_odd_even_frame_toggle = 0;
         return 2;
     }
-    if (state_code == CAST_PHASE_HIT_BEGIN) return 0x28;
-    if (state_code == CAST_PHASE_CLOSE_BEGIN) {
+    if (phase == CAST_PHASE_HIT_BEGIN) return 0x28;
+    if (phase == CAST_PHASE_CLOSE_BEGIN) {
         data_fd2_battle_summon_main_anim_terminate_flag = 1;
         return 0x14;
     }
 
-    if (state_code == CAST_PHASE_OPEN_FRONT || state_code == CAST_PHASE_HIT_FRONT || state_code == CAST_PHASE_CLOSE_FRONT) {
+    if (phase == CAST_PHASE_OPEN_FRONT || phase == CAST_PHASE_HIT_FRONT || phase == CAST_PHASE_CLOSE_FRONT) {
         data_fd2_battle_summon_main_anim_odd_even_frame_toggle =
             (data_fd2_battle_summon_main_anim_odd_even_frame_toggle
              + 1) % 2;
