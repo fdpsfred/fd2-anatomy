@@ -9656,60 +9656,45 @@ Args (cdecl, 8x on stack):
                         (fd2_play_sfx_with_handle)
 
 === 00029c90 [PLATE]
-fd2_animate_bg_zoom_transition_in(uint char_unit_id, uint char_sprite_idx, uint clear_buf, int workspace, int caster_figani) -> void  [__cdecl]
+fd2_animate_bg_zoom_transition_in @ 0x29C90
 
-BG zoom-in scroll transition for combat cinematic -- the camera pushes in toward the unit.
-Iterates 10 frames downward + 10 frames upward through the 3-layer parallax BG cache
-(special_attack_bg_layer_0/1/2 @ [0x5410B/0F/13]) loaded by the caller, compositing the
-relevant combat unit (attacker or defender depending on phase) into the work buffer between
-the two scroll passes.
+Slides the picture on the screen out to the right behind the moving
+background layers of the special cinematics, and brings in the scene of
+one unit from the left. Despite the name nothing is scaled: a 320x200
+window moves over the composite area and is copied to the screen.
 
-Param note (names match current decl; two are misnomers, slated for Stage 2 rename):
-  char_sprite_idx  is a FIGANI/sprite-sheet stream POINTER, not an index -- it is passed as
-                   fd2_blit_indexed_sprite's sheet_ptr with frame idx 0. Callers pass
-                   defender_figani / attacker_figani / target_figani[i].
-  caster_figani    is the terrain/BG backdrop RLE stream rendered into clear_buf under the
-                   unit (cf. terrain_bg param of the zoom-out counterpart), NOT a caster
-                   FIGANI. Callers pass spotlight_bg_buf_ptr / split_bg_b_buf_ptr /
-                   pBg_resource.
+The caller leaves the picture shown so far in the right half of the
+workspace and has loaded the three layers into
+data_fd2_battle_special_cinematic_bg_layers.
+  1. 10 frames: the next layer is drawn in the left half at row 0x32,
+     and the window moves left from column 288 to column 0, 32 columns a
+     frame. The old picture leaves to the right, the layers follow it.
+  2. The scene of the unit: workspace and backdrop buffer are cleared,
+     terrain_bg is drawn in the backdrop buffer at row 0x32, then the
+     mini status panel of the unit (fd2_flash_char_hit_sprite); the
+     buffer is copied to the left half of the workspace and the first
+     pose of the unit is drawn over it, in its own colours.
+  3. 10 frames: the same window movement with the layers drawn in the
+     right half, so the layers leave to the right and the scene of the
+     unit follows them. The last frame shows the whole scene.
 
-Used by fd2_execute_combat_hit_cinematic at 2 call sites on the player/ally-attacker
-(bTeam != 0) branches -- 00029c74 in the charge-in section and 0002961a in the second-strike
-loop tail (the enemy-attacker branch at each site calls fd2_animate_bg_zoom_transition_out) --
-and fd2_execute_special_attack_skill (per-target special-skill loop, non-0x1C path) for the
-phase where the combat unit is moving into view.
+There is no wait between the frames: the length of the transition is
+the time the drawing takes.
 
-=== Phase 1 -- descending scroll (frame_iter = 9..0) ===
+Callers: fd2_execute_combat_hit_cinematic after the lead-in scene of an
+attacker that is not TEAM_ENEMY (shows the defender, 0x2961A) and before
+the next strike of a TEAM_ENEMY attacker (shows the attacker again,
+0x29C74); fd2_execute_special_attack_skill for each target (0x27BC1).
+fd2_animate_bg_zoom_transition_out moves the window the other way.
 
-  For frame_iter in 9..0 descending:
-    fd2_rle_blit_sprite(special_attack_bg_layer[frame_iter % 3], 0, 0x32, workspace, 0x280, -1)
-                                                                   // cycle through 3 BG variants
-    fd2_blit_rectangle(0xA0000, 0x140,                              // dst = mode-13h
-                        workspace + frame_iter * 0x20,              // src offset (vertical scroll)
-                        0x280, 0x140, 0xC8)
-
-=== Phase 2 -- reset + paint unit into workspace ===
-
-  memset(workspace, 0, 0x1F400)                                     // clear 128K work buffer
-  memset(clear_buf, 0, 64000)                                       // clear framebuffer-size buf
-  fd2_rle_blit_sprite(caster_figani, 0, 0x32, clear_buf, 0x140, -1) // terrain backdrop into clear_buf
-  fd2_flash_char_hit_sprite(clear_buf, char_unit_id)                // overlay unit hit-flash
-  fd2_blit_rectangle(workspace, 0x280, clear_buf, 0x140, 0x140, 0xC8)
-  fd2_blit_indexed_sprite(char_sprite_idx, 0, workspace, 0x280, -1) // unit pose sheet, frame 0
-
-=== Phase 3 -- ascending scroll with rotated BG cycling (frame_iter = 9..0) ===
-
-  For frame_iter in 9..0 descending:
-    fd2_rle_blit_sprite(special_attack_bg_layer[(frame_iter + 2) % 3],   // cycle starting at +2
-                        0, 0x32, workspace + 0x140, 0x280, -1)
-    fd2_blit_rectangle(0xA0000, 0x140, workspace + frame_iter * 0x20, 0x280, 0x140, 0xC8)
-
-=== Globals touched ===
-
-[0x5410B/0F/13]  special_attack_bg_layer_0/1/2   3-layer parallax BG cache (loaded by caller from BG.DAT);
-                 a real uint32[3] array, indexed directly so adjacency the frame cycling relies on holds.
-
-System=graphics (combat-cinematic BG zoom-in scroll, 20-frame transition).
+Args (cdecl, on the stack):
+  char_unit_id - index of the unit in
+                 data_fd2_battle_runtime_char_array_ptr
+  char_figani  - FIGANI.DAT pose sheet of the unit (anim_sheet)
+  clear_buf    - backdrop buffer of SCREEN_SIZE bytes; afterwards it
+                 holds the background and the panel without the unit
+  workspace    - composite area of COMPOSITE_AREA_SIZE bytes
+  terrain_bg   - BG.DAT background image (RLE) of the unit's scene
 
 === 00029ded [PLATE]
 fd2_animate_bg_zoom_transition_out(uint char_unit_id, uint char_sprite_idx, uint terrain_bg, int clear_buf, int workspace, ushort *name_banner_sprite) -> void  [__cdecl]
