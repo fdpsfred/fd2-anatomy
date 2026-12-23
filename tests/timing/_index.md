@@ -20,6 +20,7 @@
 | `animate_money_increment.md` | 補拍快照 `snap/town_shop_menu.md`，直接呼叫五次，每次先寫入加總前的金額（增量 0、兩個位數步數不同、9 繞回 0、跨多個位數的進位、一個位數推進 9 次） | `fd2_animate_money_increment` |
 | `animate_chapter_intro_dialog_wings.md` | 補拍快照 `snap/town_shop_menu.md`，呼叫一次 `fd2_animate_chapter_intro_dialog_wings(1)` | `fd2_animate_chapter_intro_dialog_wings` |
 | `animate_chapter_intro_dialog_wings.md` | 補拍快照 `snap/town_shop_menu.md`，先後呼叫 `fd2_animate_chapter_intro_dialog_wings` 的收起（1）與打開（0） | `fd2_animate_chapter_intro_dialog_wings` |
+| `char_intro_slide_in.md` | CH02 待命快照，以 FIGANI.DAT 的兩張待機表與 TAI.DAT 的一張底座直接呼叫四次（我方與敵方、畫與不畫另一方單位）；沒有替身 | `fd2_play_char_intro_slide_in_anim`、`fd2_blit_indexed_sprite` |
 | `cycle_sprite_anim_with_bg_frames.md` | CH02 待命快照，以 FIGANI.DAT 的七張待機姿勢表直接呼叫 `fd2_cycle_sprite_anim_with_bg_frames` 十次（三組真實轉職的 16 與 24 畫格、單一姿勢的表、畫格數 0、−1、1）；三個繪圖函式設為 `stub` | `fd2_cycle_sprite_anim_with_bg_frames` |
 | `blit_animated_tile_at_pos.md` | 30 章兩種計時快照各呼叫一次 `fd2_redraw_terrain_tiles_under_chars()`，再以視窗外的五個座標與視窗內的 13 × 8 格直接呼叫；兩個繪圖函式設為 `stub` | `fd2_blit_animated_tile_at_pos` |
 | `blit_scaled_chapter_pose.md` | CH02 待命計時快照，以測試緩衝區為來源直接呼叫七次（縮放動畫實際傳的六組中心與步長，以及縮小一半） | `fd2_blit_scaled_chapter_pose` |
