@@ -1269,20 +1269,21 @@
     var Stack[-0x14]:4 | /undefined4 | col_addr
     var Stack[-0x18]:4 | /undefined4 | char_screen_addr_slot
     var Stack[-0x1c]:4 | /undefined4 | fx_sprite_addr_slot
-0001cd17 | 0x1d6 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_spell_overlay_blink(uint caster_idx, uint spell_id, uint target_count, uint char_idx_array)
-    var DF:1 | /byte | tmp_byte
-    var EAX:4 | /uint | snapshot
-    var EAX:4 | /uint | src_byte_or_dst
-    var EAX:4 | /uint | rt_target
-    var EBX:4 | /uint | frame_off
-    var ECX:4 | /uint | frame_idx
-    var ECX:4 | /uint | pos_x
-    var EDI:4 | /uint | stack_dst
-    var EDI:4 | /uint | tgt_iter
-    var EDX:4 | /uint | pos_y
-    var Stack[-0x14]:4 | /uint | tile_screen_addr
-    var Stack[-0x18]:4 | /uint | snapshot_kept
-    var Stack[-0x38]:32 | /byte[32] | spell_overlay_byte_tbl
+0001cd17 | 0x1d6 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_spell_overlay_blink(uint caster_idx, spell_id spell_id, uint target_count, uint target_idx_array)
+    var EAX:4 | /byte * | snapshot_ret
+    var EAX:4 | /fd2/common/runtime_char * | target
+    var EBX:4 | /uint | sprite
+    var EBX:4 | /uint | sprite_idx
+    var ECX:4 | /uint | copy_count
+    var ECX:4 | /uint | tile_x
+    var EDI:4 | /uint * | copy_dst
+    var EDI:4 | /int | i
+    var EDX:4 | /uint | tile_y
+    var ESI:4 | /uint * | copy_src
+    var ESI:4 | /int | frame
+    var Stack[-0x14]:4 | /uint | dst_addr
+    var Stack[-0x18]:4 | /byte * | snapshot
+    var Stack[-0x38]:30 | /byte[30] | color_base
 0001ceed | 0x103 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_draw_spell_selection_list(uint caster_idx, uint highlighted_idx, uint render_buf)
     var EAX:4 | /int | spell_count
     var EAX:4 | /uint | blit_addr

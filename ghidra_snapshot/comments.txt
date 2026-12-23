@@ -4460,42 +4460,27 @@ No return value. The original ends by jumping into a shared epilogue
 (JGE 0x1317D); here the loop just runs to completion.
 
 === 0001cd17 [PLATE]
-fd2_animate_spell_overlay_blink(?, spell_id, n_targets, target_array_ptr) — 10-frame 「法術 mark 漸隱」覆蓋動畫.
+fd2_animate_spell_overlay_blink @ 0x1CD17 (3 callers)
 
-對 target_array 內每個目標 char 套用「法術命中標記漸隱」效果，由 caster 法術命中
-animation 系列觸發 (apply_use_effect_dispatch, execute_offensive_targeted_spell(_variant_b)).
+Blink the targets of a damage spell in the colours of the spell.
+caster_idx is not read. spell_id takes enum spell_id values.
+target_idx_array holds target_count bytes, each an index into the
+battle character array; target_count <= 0 draws no target.
 
-Setup:
-  spell_overlay_byte_tbl[0..32] = spell_anim_overlay_mask_table @ 0x52006  (per-spell mask 字節表)
-  snapshot_buf = malloc(0x25680)
-  memmove(snapshot_buf, large_game_state_buffer, 0x25680)
+Saves the whole work area into a malloc'ed snapshot (the result is not
+checked) and shows ten frames. Each frame restores the work area, draws
+the battle sprite (facing 0, the current animation phase, phase 3
+holding frame 2) of every target whose tile is in the battle view, in
+the column left or right of it, in the row above it or in the two rows
+below it, six pixel rows above its tile, copies the view to the screen
+and waits one BIOS tick. At the end the snapshot is copied to the
+screen and freed; the work area keeps the sprites of the last frame.
 
-10-frame loop (iVar3 = 0..9):
-  memmove(large_game_state_buffer, snapshot_buf, 0x25680)   // 還原底圖
-  for tgt_iter in 0..n_targets:
-     char = runtime_char_array[target_array_ptr[tgt_iter]]
-     // 視窗剔除 (battle_window_origin_x/y 加 max_x/y)
-     if 視窗外: continue
-     frame_off = char.pSprite_state[0] * 0xC
-     sprite_idx = frame_off + (chapter_palette==3 ? 2 : chapter_palette)
-     fd2_tile_blit_24x24_with_tint_offset(
-        portrait_sprite_cache + portrait_sprite_cache[sprite_idx*4],
-        large_game_state_buffer + (pos_y - origin_y)*0x2AC0 + (pos_x - origin_x)*0x18 + 0x75D8,
-        456,
-        spell_overlay_byte_tbl[spell_id],     // tint mask byte
-        7 - (iVar3 % 8))                       // alpha step (7..0 fading)
-  fd2_blit_rectangle(0xA0504, 320, large_game_state_buffer + 0x8088, 456, 0x138, 0xC0)
-  fd2_wait_n_bios_ticks(1)
+The sprites are recoloured into a ramp of TINT_RAMP_COLOR_COUNT palette
+colours that starts at color_base[spell_id]. The rotation of the ramp
+is 7 - (frame % 8): 7, 6, 5, 4, 3, 2, 1, 0, 7, 6 over the ten frames.
 
-Cleanup:
-  fd2_blit_rectangle 一次最終 frame (留 snapshot 上的「乾淨」畫面)
-  tail-call `JMP 0x0001C4BC` = L_animate_status_effect_overlay_flicker_alt_1e2
-     → 借用 fd2_animate_status_effect_overlay_flicker 的 `free(snapshot_buf); ADD ESP,4; RET` epilogue.
-
-與 fd2_animate_spell_full_screen_flash + animate_spell_impact_per_target 構成
-完整的「大法術」視覺動畫組合.
-
-System=battle (spell overlay blink animator).
+color_base covers spell ids 0x00..0x1D only; spell_id is not checked.
 
 === 0001ceed [PLATE]
 fd2_draw_spell_selection_list(caster_idx, highlighted_idx, render_buf)
@@ -25077,8 +25062,8 @@ tint_offset rotates the source pixel within the ramp and color_base is
 the ramp's first palette index; only the low byte of each is used. The
 sole caller, the spell-hit overlay fd2_animate_spell_overlay_blink
 @ 0x1CD17, draws the sprite of every targeted unit from the portrait
-sprite cache, with color_base taken from
-data_fd2_animation_spell_overlay_blink_color_base_table by spell id and
+sprite cache, with color_base taken from its local array color_base
+(initial value at 0x52006) by spell id and
 tint_offset = 7 - (frame % 8) (0x1CDD3-0x1CDE8), so its 10 frames rotate
 the ramp by 7, 6, 5, 4, 3, 2, 1, 0, 7, 6.
 
