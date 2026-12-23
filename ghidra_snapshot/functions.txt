@@ -1434,16 +1434,21 @@
     var Stack[-0x14]:4 | /uint | surviving_HP
     var Stack[-0x18]:4 | /uint | hits_remaining
 0001e98c | 0x179 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_attack_hit_sequence(uint attacker_idx, uint defender_idx)
-    var AL:1 | /byte | weapon_id
-    var EAX:4 | /uint | wpn_slot_or_screen_y
-    var EAX:4 | /uint | pattern
-    var EAX:4 | /uint | sprite_buf_arg
-    var EAX:4 | /uint | tmp_buf
-    var EAX:4 | /uint | sfx_byte
-    var EBX:4 | /uint | screen_x
-    var EBX:4 | /uint | step_iter
-    var HASH:5fe784413e:1 | /byte | step_count
-    var ZF:1 | /byte | not_miss
+    var EAX:4 | /uint | weapon_slot
+    var EAX:4 | /int | weapon_id
+    var EAX:4 | /fd2/table/item_effect * | weapon_effect
+    var EAX:4 | /fd2/table/attack_anim_script * | script
+    var EAX:4 | /int | view_tile_y
+    var EAX:4 | /fd2/gfx/saved_screen_block_header * | covered_block
+    var EAX:4 | /uint | sfx_id
+    var EBX:4 | /int | view_tile_x
+    var EBX:4 | /int | step
+    var HASH:3f1e591718:4 | /fd2/gfx/char_sprite_paint_mode | paint_mode
+    var HASH:3fe6b9ecef:4 | /uint | paint_color
+    var HASH:5fe784413e:1 | /byte | step_count_byte
+    var Stack[-0x14]:4 | /int | step_count
+    var Stack[-0x18]:4 | /uint | sprite_x
+    var Stack[-0x1c]:4 | /uint | sprite_y
 0001eb05 | 0x125 | __cdecl | USER_DEFINED | 0x0 | - | - | uint __cdecl fd2_animate_combat_speech_bubbles(uint attacker_idx, uint defender_idx)
     var EAX:4 | /int | can_counter
     var EBP:4 | /fd2/gfx/saved_screen_block_header * | attacker_block

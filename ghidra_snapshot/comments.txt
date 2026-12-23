@@ -5169,38 +5169,37 @@ Callers (2): fd2_execute_ai_physical_attack (×2, 攻擊命中 + 反擊)。
 System=battle (combat hit + bar drain animation).
 
 === 0001e98c [PLATE]
-fd2_animate_attack_hit_sequence(attacker_idx, defender_idx) — 武器攻擊命中 sprite + SFX 動畫序列.
+fd2_animate_attack_hit_sequence @ 0x1E98C (1 caller)
 
-  weapon_slot = fd2_find_equipped_item_by_kind(attacker_idx, 0)
-  weapon_id = fd2_get_inventory_slot_item_id(attacker_idx, weapon_slot)
-  pWeapon = fd2_get_item_effect_entry(weapon_id)
-  pattern = fd2_get_attack_anim_pattern_for_weapon(*pWeapon /*weapon attack pattern id*/)
-  step_count = pattern[0]                       // 動畫總步數
-  screen_x = defender.bPos_x - origin_x
-  screen_y = defender.bPos_y - origin_y
+Fast mode attack animation: play the hit sprites and sounds of the
+attacker's weapon on the defender's tile, straight on the VGA screen.
 
-  for step_iter in 0..step_count:
-     sprite_id = pattern[step_iter * 2 + 1]      // 該步 hit sprite id
-     sfx_id    = pattern[step_iter * 2 + 2]      // 該步 SFX id (0xFF = 無聲)
-     if (sfx_id != 0xFF):
-        if (last_attack_hit_flag (0x53C6B) != 0): sfx_id = 4   // miss 強制 whoosh SFX
-        fd2_play_sfx_with_handle(walk_anim_frame_state, sfx_id, 1)
-     // pose 切換 (僅命中時; miss 不擺動作; 畫在 defender_idx = arg2 = EBP):
-     if (step_iter == 0 && !miss):
-        paint_char_sprite_at_world_with_mode(0xA0504, 320, defender_idx, mode=2, color=0xFD)  // 攻擊姿勢
-     elif (step_iter == 1 && !miss):
-        paint_char_sprite_at_world_with_mode(0xA0504, 320, defender_idx, mode=0, 0)            // 回 idle
-     // 在 defender 位置畫 hit sprite, 取回 save-block handle:
-     saved = fd2_alloc_and_blit_indexed_sprite_chunk(portrait_sheet, 0xA0000, 320,
-                                             screen_x * 0x18 + 4, screen_y * 0x18, sprite_id)
-     delay(0x50)                  // ~80ms per step
-     fd2_cleanup_dialog_sprite_buffer(saved, 0xA0000, 320)   // EAX-bug: cleanup 收的是 alloc 回傳的 save-block (asm 0x1EA86 MOV ESI,EAX → 0x1EA9F PUSH ESI), 不是 sprite_id; decompiler 因 CALL 後遺失 EAX 誤填 sprite_id
+attacker_idx, defender_idx: indices into the runtime_char array.
 
-每武器有不同 attack pattern (劍揮 / 弓射 / 法書放魔法 etc.)，pattern table 由
-fd2_get_attack_anim_pattern_for_weapon 提供.
+The type of the attacker's equipped weapon selects an
+attack_anim_script. Each of its steps
+  1. plays the step's sound once from the fast mode SFX bank, unless
+     it is ATTACK_ANIM_NO_SFX. When the attack missed, sample 4 of
+     the bank is played instead;
+  2. on a hit only, flashes the defender: step 0 paints its map
+     sprite as a silhouette, step 1 paints it normally again;
+  3. draws the step's sprite of data_fd2_resource_portrait_sheet_ptr
+     over the defender, waits 80 ms and puts the covered pixels back.
 
-Caller: fd2_animate_combat_hit_with_hp_drain (唯一 caller, combat 動畫子序列).
-System=battle (weapon attack animation).
+data_fd2_battle_last_hit_or_miss_flag tells whether the attack hit
+(0 = hit). fd2_execute_attack_damage_calculation sets it, and the caller,
+fd2_animate_combat_hit_with_hp_drain, runs that right before.
+
+The hit sprite's column is relative to the view's column on screen
+(+ 4), its row is not: BATTLE_VIEW_SCREEN_OFFSET also moves the view 4
+rows down, so the sprite sits 4 rows above the top of the tile.
+
+The weapon slot is not checked for EQUIPPED_SLOT_NONE (0x1E9A7-0x1E9B4).
+An unarmed attacker does not get here: the AI scores no physical attack
+for it, and an unarmed defender does not counter.
+
+No return value. The original leaves through an epilogue it shares with
+another function (0x1317D).
 
 === 0001eb05 [PLATE]
 fd2_animate_combat_speech_bubbles @ 0x1EB05
