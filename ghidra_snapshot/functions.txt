@@ -3004,19 +3004,18 @@
     var BL:1 | /byte | step_b
     var EAX:4 | /uint | dialog_ret
 00032975 | 0x24 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_mark_char_as_dead(uint char_idx)
-00032999 | 0x37f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_party_addition_with_appear_effect(uint param_1)
-    var EAX:4 | /uint | sfx_buf
-    var EAX:4 | /uint | explosion_sprite
-    var EAX:4 | /uint | explosion_sprite_kept
-    var EAX:4 | /uint | tmp_or_dst
-    var EBX:4 | /uint | pos_y
-    var EDX:4 | /uint | pos_x
-    var EDX:4 | /uint | rt_char_or_off
-    var ESI:4 | /uint | char_iter
-    var ESI:4 | /uint | frame_off_or_iter
-    var HASH:3f84236b99:4 | /uint | frame_idx
-    var HASH:3feddd4fe5:4 | /uint | old_char_count
-    var Stack[-0x14]:4 | /uint | snapshot
+00032999 | 0x37f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_party_addition_with_appear_effect(uint spawn_group)
+    var EAX:4 | /uint | sfx_bank
+    var EAX:4 | /uchar * | flash_sheet
+    var EAX:4 | /uchar * | scene_backup
+    var EBX:4 | /int | tile_y
+    var EDX:4 | /int | tile_x
+    var ESI:4 | /int | new_char_idx
+    var ESI:4 | /int | char_idx
+    var ESI:4 | /int | frame7_char_idx
+    var HASH:3feddd4fe5:4 | /int | old_char_count
+    var HASH:5f2e479599:4 | /int | flash_sprite_offset
+    var Stack[-0x14]:4 | /int | frame
 00032d18 | 0x174 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_02_init(void)
 00032e8c | 0x126 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_03_init(void)
 00032fb2 | 0x97 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_04_init(void)
