@@ -10691,73 +10691,46 @@ become Enter and Delete becomes Esc.
 Returns the resulting scancode (enum bios_scancode).
 
 === 0002d9fe [PLATE]
-fd2_render_chapter_intro_dialog_panels(uint corner_anchors, uint mode) -> void  [__cdecl]
+fd2_render_chapter_intro_dialog_panels @ 0x2D9FE
 
-Render the chapter-intro dialog panels (background frame + animated foreground). The
-panel-frame cycler runs internally; this is called per BIOS-tick from
-fd2_wait_input_with_chapter_dialog_blink @ 0x2D85F.
+Draws the animated part of a town menu on the screen, one call per
+animation step. Sole caller: fd2_wait_input_with_chapter_dialog_blink
+@ 0x2D85F, which draws it once before it polls for a key (0x2D8BB) and
+again after every advance of the panel frame
+data_fd2_chapter_intro_dialog_anim_frame_idx (0..3, 0x2D942).
 
-=== Sub-frame cycler ===
+corner_offs_ptr points to four int32 byte offsets, one per option of the
+four-way menu, counted from column 240, row 169 of the screen; only
+MENU_PANEL_CORNER_CURSOR reads it.
 
-  // Advance subframe counter when frame_idx is odd (every other BIOS-tick advance):
-  if (chapter_dialog_frame_idx @ [0x54133] & 1) != 0:
-    chapter_dialog_subframe_counter @ [0x54153] += 1
-    if chapter_dialog_subframe_counter == 4:
-      chapter_dialog_subframe_counter = 0
+Every call first advances the portrait animation step
+data_fd2_chapter_intro_dialog_subframe_anim_counter when the panel frame
+is odd; it cycles through 0..3 and the steps show portrait frames
+0,1,2,1. The rest depends on mode (enum menu_panel_mode); any other
+value draws nothing.
 
-=== Mode dispatch ===
+  MENU_PANEL_CORNER_CURSOR - the option under data_fd2_ui_menu_cursor_idx:
+    sprite MENU_SCREEN_SPRITE_CORNER_FIRST + 2 * cursor, or the lit one
+    after it while the panel frame is 2 or 3.
+  MENU_PANEL_SCROLL_ARROWS - the arrows of a list that shows
+    MENU_GRID_VISIBLE_CELLS cells at once. The upper one at (298,120) is
+    active when the list is scrolled down, the lower one at (298,181)
+    when entries remain below the visible cells. An active arrow
+    alternates between the two sprites from MENU_SCREEN_SPRITE_SCROLL_UP
+    or MENU_SCREEN_SPRITE_SCROLL_DOWN, an inactive one is
+    MENU_SCREEN_SPRITE_SCROLL_NONE.
+  MENU_PANEL_ROSTER_GRID - fd2_render_party_roster_grid with the cursor's
+    member highlighted, then the same arrows.
+  MENU_PANEL_PORTRAIT_ROW - the arrows of a list that shows
+    MENU_PORTRAIT_ROW_VISIBLE_CELLS entries at once, then the portraits
+    of the visible entries, one below the other from (14,117) every
+    MENU_LIST_ROW_HEIGHT rows. Each byte of
+    data_fd2_ui_menu_candidate_array_ptr is a member's runtime_char
+    index, which is also its portrait cache slot.
 
-mode == 0  (single-corner cursor indicator):
-  fd2_blit_sprite_with_stride_setup(
-      corner_anchors[current_menu_cursor_idx] + 0xAD430,
-      chapter_intro_sprite_atlas + atlas[+6 + (frame_idx/2 + cursor_idx*2 + 3)*4],
-      0x140)
-
-mode == 1 or 3  (two-panel + optional roster grid):
-  if mode == 3:
-    fd2_render_party_roster_grid(current_menu_cursor_idx, 0xA0000)     // overlay party roster
-
-  // Left panel @ y=0x972A:
-  if current_menu_scroll_offset @ [0x5412F] == 0:
-    iVar1 = atlas[+0x4A]                                                 // static "no scroll" sprite
-  else:
-    iVar1 = atlas[+6 + (frame_idx/2 + 0xB)*4]                            // animated scroll-up indicator
-  fd2_dialog_sprite_blit_normal(0xA972A, atlas + iVar1, 0x140)
-
-  // Right panel @ y=0xAE36A:
-  if (current_menu_scroll_offset + 6 < chapter_intro_face_count @ [0x5413F]):
-    iVar1 = atlas[+6 + (frame_idx/2 + 0xD)*4]                            // animated scroll-down indicator
-  else:
-    iVar1 = atlas[+0x4A]                                                  // static "no scroll" sprite
-  fd2_dialog_sprite_blit_normal(0xAE36A, atlas + iVar1, 0x140)
-
-mode == 2  (two-panel + 3-icon party roster):
-  // Same left/right panels as mode 1/3, but the +3 cap uses scroll_offset+3 instead of +6:
-  (left panel, right panel — see above)
-
-  icon_count = min(3, chapter_intro_face_count)
-  anim_phase = (chapter_dialog_subframe_counter == 3) ? 1 : chapter_dialog_subframe_counter
-                                                                       // map 0,1,2,3 → 0,1,2,1
-
-  for icon_iter in 0..icon_count-1:
-    portrait_id = chapter_intro_face_table_ptr[current_menu_scroll_offset + icon_iter]
-    fd2_tile_blit_24x24_with_dialog_bg_fill(
-        _portrait_sprite_cache @ [0x53A61] + atlas[portrait_id*0x30 + anim_phase*4],
-        0xA000E + (0x75 + icon_iter * 0x1A) * 0x140,                     // y = 0x75, 0x8F, 0xA9
-        0x140)
-
-=== Globals touched ===
-
-[0x54133]  chapter_dialog_frame_idx           Master frame cycler (0..3).
-[0x54153]  chapter_dialog_subframe_counter    Sub-frame counter advanced on odd frame_idx.
-[0x53C57]  current_menu_cursor_idx             Cursor for mode-0 single-corner.
-[0x5412F]  current_menu_scroll_offset          Scroll offset for left/right indicator sprites.
-[0x5413F]  chapter_intro_face_count            Total faces in current chapter-intro roster.
-[0x54143]  chapter_intro_face_table_ptr        Per-chapter face id byte array.
-[0x54147]  chapter_intro_sprite_atlas          Source of all panel + face sprites.
-[0x53A61]  _portrait_sprite_cache              Source of 24×24 portrait blits.
-
-System=ui_menu (chapter-intro dialog panel renderer; 3 modes for different intro screen layouts).
+The sprites come from the menu-screen atlas
+data_fd2_ui_menu_screen_sprite_atlas_buf_ptr through its offset table at
++6 (4 bytes per sprite, counted from the start of the atlas).
 
 === 0002dc55 [PLATE]
 fd2_render_shop_item_grid @ 0x2DC55  (2 callers)

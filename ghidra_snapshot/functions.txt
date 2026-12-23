@@ -2599,13 +2599,14 @@
     var HASH:79fc5c556e9:2 | /short | last_step_tick
     var Stack[-0x28]:16 | /int[4] | option_offset
     var ZF:1 | /undefined1 | old_countdown_zero
-0002d9fe | 0x257 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_chapter_intro_dialog_panels(uint param_1, menu_panel_mode param_2)
-    var EAX:4 | /uint | lpanel_addr_or_idx
-    var EBP:4 | /uint | icon_count
-    var EDI:4 | /uint | anim_phase
-    var EDX:4 | /uint | rpanel_addr_or_sign
-    var ESI:4 | /uint | icon_iter
-    var HASH:79f9b9c82de:4 | /uint | src_addr
+0002d9fe | 0x257 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_chapter_intro_dialog_panels(uint corner_offs_ptr, menu_panel_mode mode)
+    var EBP:4 | /int | portrait_count
+    var EDI:4 | /int | frame
+    var ESI:4 | /int | i
+    var HASH:5f01cf3f2f:4 | /int | row_down_arrow_offset
+    var HASH:5f6232711d:4 | /int | row_up_arrow_offset
+    var HASH:5f797c27ab:4 | /int | grid_down_arrow_offset
+    var HASH:5fa2b39f9e:4 | /int | grid_up_arrow_offset
 0002dc55 | 0x316 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_shop_item_grid(uint item_count, uchar * item_id_array, uint highlight_slot, int surface_offset, int sell_mode_flag)
     var AL:1 | /byte | fill_color
     var EAX:4 | /uint | row_y_offset
