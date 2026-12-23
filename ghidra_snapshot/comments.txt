@@ -6838,44 +6838,40 @@ the radius of the ninth frame, and seven frames with tables 3 up to
 and held 200 ms.
 
 === 00022046 [PLATE]
-render_filled_circle_band_anim — renders a filled circular band animation by combining two render_circle_anim_row calls (top and bottom arcs) plus a fully-filled middle section. Characters showing through (AoE-with-chars overlay pattern).
+fd2_render_filled_circle_band_anim @ 0x22046
 
-Params (Ghidra-named): param_1, param_2, param_3, cx, cy, radius.
-  param_1 = column center cx (workspace pixels)
-  param_2 = bottom row index (band-fill end; also bottom arc's row start)
-  param_3 = radius factor for the band half-width
-  cx (4th) = top band-fill start row (also top arc's row start)
-  cy (5th) = arc row-loop exclusive end
-  radius (6th) = palette-remap SOURCE pointer forwarded straight through to every apply_palette_remap_run and to both row calls (the name "radius" is the Ghidra label, not a length).
+Draws one frame of the light-pillar effect into the battle view of the
+work area by recolouring pixels in place through palette_remap_src
+(indexed by the pixel value): a circle, and a straight band that runs
+from start_row down to the circle's centre row. The caller blits the
+work area to the screen afterwards.
 
-Body (CHK(0x30), 64 inst, 9 BB):
-  Watcom prologue: PUSH EBX/ESI/EDI/EBP (no SUB ESP — light frame); EBP = param_1.
-  fd2_render_circle_anim_row(param_1, param_2, param_3, 0x10, cx, cy, radius);   // TOP arc rows
-  fd2_composite_all_chars_overlay();                                                // paint chars on top
-  fd2_render_circle_anim_row(param_1, param_2, param_3, 0x10, param_2, cy, radius); // BOTTOM arc rows (param_2 = bottom_y instead of cx)
+cx, cy            : centre of the circle, in battle-view pixels.
+r                 : radius in rows; the circle is 1.6 times as wide as
+                    it is high.
+start_row         : first row that is touched (the top of the band).
+end_row           : row after the last one the circle may touch.
+palette_remap_src : 256-entry remap table.
 
-  Compute center-band half-width = TRUNC(param_3 * *(double*) 0x50208)              // 0x50208 = 1.6 (band half-width scale factor)
-    // x87: FILD param_3 / FMUL m64[0x50208]=1.6 then __CHP @ 0x377A4 forces CW high byte 0x1F (RC=11 round-toward-zero) before FRNDINT, so this TRUNCATES toward zero — NOT round-to-nearest (the Ghidra ROUND() macro is misleading).
-  Clamp left/right edges to screen extents.
-  row_ptr = _large_game_state_buffer + 0x8088 + cx * 0x1C8 + left_clip;
-  for (; cx < param_2; cx++):                                                       // fill rows cx → param_2-1
-    fd2_apply_palette_remap_run(radius, total_width, row_ptr);
-    row_ptr += 0x1C8;
+Order:
+  1. The whole circle, limited to rows start_row..end_row - 1.
+  2. fd2_composite_all_chars_overlay paints the characters over it.
+  3. The circle again from row cy on (0x22084), so the part of its lower
+     half outside the characters is recoloured twice and the characters
+     there once.
+  4. The band: rows start_row..cy - 1, trunc(r * 1.6) pixels to either
+     side of cx, clipped to columns 0..BATTLE_VIEW_WIDTH - 1. It covers
+     the upper half of the circle, which is recoloured a second time the
+     same way.
 
-  Exit: JGE 0x21DAD → tail-jumps to a SHARED POP-RET sequence inside fd2_execute_aoe_spell_with_caster_portrait_radial_scatter @ 0x21BD0's epilogue (just the POP EBP/EDI/ESI/EBX + RET part — skips the ADD ESP, 0x10C since this fn has no large local frame).
+On loop exit the original jumps (JGE at 0x220FF) to 0x21DAD, the
+register-restore epilogue inside
+fd2_execute_aoe_spell_with_caster_portrait_radial_scatter (0x21BD0): the
+compiler merged two identical function endings.
 
-Shared-epilogue (class 3): The 5-byte tail at 0x21DAD-0x21DB1 (POP EBP + POP EDI + POP ESI + POP EBX + RET) is shared with the orphan fn 0x21BD0. Both fns save PUSH EBX/ESI/EDI/EBP and Watcom merges their exit POP-RET sequence.
-
-Constants: *(double*) 0x50208 = 1.6 (data_fd2_graphics_circle_band_radius_scale_16 — band half-width scale factor).
-
-Callers (5 fns, 6 sites):
-  fd2_play_variant_b_slide_pre_effect @ 0x21EB1 (2 sites)   — variant-B spell pre-effect
-  fd2_animate_warp_teleport_char @ 0x22253                  — warp teleport
-  fd2_animate_warp_out_collapse @ 0x22547                    — warp out (collapse)
-  fd2_animate_warp_in_expand @ 0x22656                       — warp in (expand)
-  fd2_cast_screen_wide_spell_with_fade @ 0x24618             — screen-wide spell (chapter cinematic)
-
-System=battle (AoE filled-circle visual primitive).
+Callers: fd2_play_variant_b_slide_pre_effect (two calls),
+fd2_animate_warp_teleport_char, fd2_animate_warp_light_rise,
+fd2_animate_warp_light_fade_out, fd2_cast_screen_wide_spell_with_fade.
 
 === 0002211c [PLATE]
 fd2_cast_spell_0f_variant_b @ 0x2211C
@@ -27567,7 +27563,7 @@ data_fd2_graphics_radian_per_degree_const (double @ 0x501F8, value 0.0174532): f
 data_fd2_graphics_scatter_y_offset_neg8 (double @ 0x50200, value -8.0): floating-point literal of fd2_scatter_sprite_around_origin_with_random_offset, read by FADD at 0x21E75. Added to the y coordinate of a scattered sprite. src/: SCATTER_Y_OFFSET in that function. No writers.
 
 === 00050208 [PLATE]
-data_fd2_graphics_circle_band_radius_scale_16 (double @ 0x50208, value 1.6): floating-point literal of fd2_render_filled_circle_band_anim, read by FMUL at 0x220A3. Radius factor to half-width scale of the filled middle band; the product is truncated. src/: CIRCLE_BAND_RADIUS_SCALE in that function. No writers.
+data_fd2_graphics_circle_band_radius_scale_16 (double @ 0x50208, value 1.6): floating-point literal of fd2_render_filled_circle_band_anim, read by FMUL at 0x220A3. Half width of the band above the circle's centre, as a multiple of the radius; the product is truncated. src/: CIRCLE_BAND_RADIUS_SCALE in that function. No writers.
 
 === 00050210 [PLATE]
 data_fd2_battle_spell_ap_boost_factor_015 (double @ 0x50210, value 0.15): floating-point literal of fd2_cast_ap_boost_spell, read by FMUL at 0x227DF. Fraction of the target's AP the spell adds, before the +1. src/: SPELL_AP_BOOST_FACTOR in that function. No writers.

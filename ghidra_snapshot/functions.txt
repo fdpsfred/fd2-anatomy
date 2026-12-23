@@ -1789,11 +1789,11 @@
     var EAX:4 | /undefined4 | remap
     var EBP:4 | /undefined4 | center_y
     var EBX:4 | /undefined4 | frame
-00022046 | 0xd6 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_filled_circle_band_anim(uint col_center, uint bottom_row, uint radius_factor, int top_row, int row_loop_end, int palette_remap_src)
-    var EAX:4 | /uint | right_off
-    var EDI:4 | /uint | left_clip
-    var EDI:4 | /uint | row_ptr
-    var EDX:4 | /uint | half_width
+00022046 | 0xd6 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_filled_circle_band_anim(int cx, int cy, int r, int start_row, int end_row, uchar * palette_remap_src)
+    var EAX:4 | /int | left_width
+    var EDI:4 | /int | left
+    var EDI:4 | /uchar * | run
+    var EDX:4 | /int | right_width
     var ST0:10 | /byte[10] | scaled_half
 0002211c | 0x37 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_spell_0f_variant_b(int caster, int target_count, uchar * target_indices)
 00022153 | 0x37 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_spell_10_variant_b(int caster, int target_count, uchar * target_indices)
