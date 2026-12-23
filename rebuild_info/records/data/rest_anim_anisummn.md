@@ -106,7 +106,7 @@ enum summon_anim_layout {
    - `data_fd2_battle_summon_anim_variant_b_6slot_frame_counter_array[6]`、`..._b_6slot_x_offset_idx_array[6]`、`..._b_6slot_sprite_base_array[6]`（第 359-361 行）：`[6]` → `[SUMMON_VARIANT_B_SLOT_COUNT]`。
    - `data_fd2_battle_summon_anim_variant_d_4slot_frame_counter_array[4]`、`..._d_4slot_x_offset_idx_array[4]`（第 365、366 行）：`[4]` → `[SUMMON_VARIANT_D_SLOT_COUNT]`。
    - `data_fd2_battle_summon_anim_variant_e_16slot_frame_counter_array[16]`（第 372 行）：`[16]` → `[SUMMON_VARIANT_E_SLOT_COUNT]`。第 371 行 `data_fd2_animation_summon_variant_e_16slot_sprite_base_table[16]` 不動（此全域已由第 19 則刪除、改成區域陣列 `sprite_base` 的初值）。
-   - `data_fd2_battle_summon_anim_variant_c_5slot_x_coord_array[5]`、`..._c_5slot_y_coord_array[5]`、`..._c_5slot_frame_counter_array[5]`、`..._c_5slot_blit_counter_array[5]`（第 373-376 行）：`[5]` → `[SUMMON_VARIANT_C_SLOT_COUNT]`。第 379、380 行的 `data_fd2_animation_summon_variant_c_radial_5slot_*[5]` 以畫格索引，不動。
+   - `data_fd2_battle_summon_anim_variant_c_5slot_x_coord_array[5]`、`..._c_5slot_y_coord_array[5]`、`..._c_5slot_frame_counter_array[5]`、`..._c_5slot_blit_counter_array[5]`（第 373-376 行）：`[5]` → `[SUMMON_VARIANT_C_SLOT_COUNT]`。第 379、380 行的 `data_fd2_animation_summon_variant_c_radial_5slot_*[5]` 以畫格索引，不動（這兩個全域已由第 55 則刪除，改成區域陣列的初值）。
 3. 同一批全域的定義行同樣只換陣列長度（常數同第 2 項）：
    - `src/table/btltab.c` 第 554、572、610 行（三張 `data_fd2_battle_summon_spell_8slot_*` 表）：`[7]` → `[SUMMON_PRE_ANIM_SLOT_COUNT]`，初值不動。
    - `src/table/btltab2.c` 第 362 行（`data_fd2_battle_summon_anim_variant_a_6slot_frame_counter_array`）、`src/table/btltab3.c` 第 22、36 行（A 的另兩個）：`[6]` → `[SUMMON_VARIANT_A_SLOT_COUNT]`；`src/table/btltab3.c` 第 52、68、84 行（B 的三個）：`[6]` → `[SUMMON_VARIANT_B_SLOT_COUNT]`。

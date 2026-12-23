@@ -2,13 +2,13 @@ key	class	target	basis	judge	note	range
 S:00026e4a:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目的緩衝區的列距（byte），存進 EBP	00026e47,00026e4a,00027094,0002708c	agent	SUB ESP,0x44 後 ESP 為入口 −0x54，+0x64 得入口 +0x10；EBP 之後乘 y 座標並以第 4 個參數傳給 fd2_blit_indexed_sprite（其紀錄：列距）；呼叫者 fd2_play_spell_cast_sequence 推入 0x140 或 0x280	
 I:00026e4e:1	plain_value	單精度浮點 0x3C8EFA2D＝(float)(3.14159/180)：角度換成弧度的係數	00026e4e,00026fa7,00026fab	agent	位元樣式等於 3.14159/180 轉成 float（與 π/180 的 float 0x3C8EFA35 不同，原始碼的 π 取到 3.14159）；寫進框架 −0x24 後只在 0x26FAB 以 FMUL float 乘上每槽的角度度數，是公式中的單位換算係數	
 S:00026e4e:W	local_var	框架 −0x24 的 float：角度換弧度係數 (float)(3.14159/180)	00026e47,00026e4e,00026fab	agent	ESP 為入口 −0x54，+0x30 得 −0x24；以 MOV dword 寫入浮點常數的位元樣式，之後只在 0x26FAB 以 FMUL float ptr 讀取；常數放在堆疊上表示原始碼是以常數初始化的區域變數	
-I:00026e56:1	named_const	`sizeof(data_fd2_animation_summon_variant_c_radial_5slot_offsets)`	00026e56,00026e62	agent	ECX 是 REP MOVSD 的 dword 數，等於 0x524F8 表的元素數（5×4 = 0x14 byte） 【中性寫法】5 個 int32 位移表 `data_fd2_animation_summon_variant_c_radial_5slot_offsets` 的元素數 5（REP MOVSD 的 dword 數）；src/ 寫成 memcpy 長度字面值 20，沒有具名常數	
-M:00026e62:R	block_range	`data_fd2_animation_summon_variant_c_radial_5slot_offsets`（0x524F8）整個 5 個 int32（0x14 byte，值 10、8、3、0、0）	00026e56,00026e5d,00026e62	agent	ESI = 0x524F8，REP MOVSD 整段複製到框架 −0x54；個別 byte 在這次搬移中沒有各自意義	len=I:00026e56:1*4
+I:00026e56:1	named_const	`SUMMON_VARIANT_C_FRAME_COUNT`	00026e56,00026e62	agent	ECX 是 REP MOVSD 的 dword 數，等於 0x524F8 表的元素數（5×4 = 0x14 byte） 【中性寫法】5 個 int32 的區域陣列 x_offsets 的元素數 5（REP MOVSD 的 dword 數），初值在 0x524F8（Ghidra 標籤）	
+M:00026e62:R	block_range	0x524F8（Ghidra 標籤）起 5 個 int32，區域陣列 x_offsets 的初值，整段複製來源	00026e56,00026e5d,00026e62	agent	ESI = 0x524F8，REP MOVSD 整段複製到框架 −0x54；個別 byte 在這次搬移中沒有各自意義	len=I:00026e56:1*4
 M:00026e62:W	block_range	框架 −0x54 起 0x14 byte（5 個 int32）的精靈 x 位移表複本整段 0x14 byte	00026e56,00026e5b,00026e62	agent	EDI 由 0x26E5B `MOV EDI,ESP` 指向框架 −0x54（ESP 為入口 −0x54）；同一條 REP MOVSD 的寫入端	len=I:00026e56:1*4
 D:00026e64:1	local_array_elem	框架 −0x30 起 5 byte（uint8[5]）的精靈 y 位移表複本的第 0 byte（複本位址）	00026e64,00026e6d,00026e6e	agent	ESP 為入口 −0x54，+0x24 得 −0x30；位址只交給 EDI 當 MOVSD／MOVSB 的目的地	
-M:00026e6d:R	block_range	`data_fd2_animation_summon_variant_c_radial_5slot_byte_offsets`（0x5250C）整個 5 byte 表（值 10、8、3、0、0）的前 4 byte	00026e68,00026e6d,00026e6e	agent	ESI = 0x5250C，MOVSD 讀前 4 byte，0x26E6E 的 MOVSB 讀第 5 byte，合起來是整個 5 byte 表的內嵌 memcpy；個別 byte 在搬移中沒有各自意義	len=0x5
+M:00026e6d:R	block_range	0x5250C（Ghidra 標籤）起 5 個 uint8，區域陣列 row_offsets 的初值，+0x0 起 4 byte	00026e68,00026e6d,00026e6e	agent	ESI = 0x5250C，MOVSD 讀前 4 byte，0x26E6E 的 MOVSB 讀第 5 byte，合起來是區域陣列 row_offsets 整個 5 byte 的初值；個別 byte 在搬移中沒有各自意義	len=0x5
 M:00026e6d:W	block_range	框架 −0x30 起 5 byte（uint8[5]）的精靈 y 位移表複本的前 4 byte（框架 −0x30～−0x2D）	00026e64,00026e6d,00026e6e	agent	同一條 MOVSD 的寫入端，EDI 由 0x26E64 指向框架 −0x30；0x26E6E 的 MOVSB 寫第 5 byte	len=0x5
-M:00026e6e:R	block_range	`data_fd2_animation_summon_variant_c_radial_5slot_byte_offsets`（0x5250C）+4 的最後 1 byte	00026e6d,00026e6e	agent	MOVSD 後 ESI 為 0x52510；是起點在 0x26E6D 的同一個 5 byte 區塊的尾端，range 寫在起點那筆	
+M:00026e6e:R	block_range	0x5250C（Ghidra 標籤）起 5 個 uint8，區域陣列 row_offsets 的初值，+0x4 的最後 1 byte	00026e6d,00026e6e	agent	MOVSD 後 ESI 為 0x52510；是起點在 0x26E6D 的同一個 5 byte 區塊的尾端，range 寫在起點那筆	
 M:00026e6e:W	block_range	框架 −0x30 起 5 byte（uint8[5]）的精靈 y 位移表複本的第 5 byte（框架 −0x2C）	00026e6d,00026e6e	agent	MOVSD 後 EDI 為框架 −0x2C；是起點在 0x26E6D 的同一個 5 byte 區塊的尾端，range 寫在起點那筆	
 I:00026e6f:1	flag_value	完成旗標的初始值 0（假）	00026e6f,0002721e,000272ae	agent	框架 −0x18 的 byte 只被寫成 0 或 1（0x2721E），0x272AE 讀出當階段 4、5 的回傳值；呼叫者 0x2AEC0 以 CMP EAX,1 判斷，是布林	
 S:00026e6f:W	local_var	框架 −0x18 的 uint8：完成旗標（階段 5 有槽的畫格計數到 2 時設 1）	00026e6f,0002721e,000272ae	agent	ESP 為入口 −0x54，+0x3C 得 −0x18；初始化成 0，0x2721E 設 1，0x272AE 以 MOVZX 讀出當回傳值	
@@ -149,7 +149,7 @@ I:000271f8:1	stride_part	int32 元素大小 4 的移位量：SHL 2 得槽索引 
 M:000271fb:R	array_elem	`data_fd2_battle_summon_anim_variant_c_5slot_frame_counter_array`[EBX]（int32，第 EBX 槽的畫格計數）	000271f8,000271fb	agent	INC dword 的讀取端	
 M:000271fb:W	array_elem	`data_fd2_battle_summon_anim_variant_c_5slot_frame_counter_array`[EBX]（int32，第 EBX 槽的畫格計數，加 1）	000271f8,000271fb	agent	INC dword 的寫入端	
 M:00027201:R	array_elem	`data_fd2_battle_summon_anim_variant_c_5slot_frame_counter_array`[EBX]（int32，第 EBX 槽的畫格計數）	000271fb,00027201,00027208	agent	比較是否到 5	
-I:00027201:1	named_const	`sizeof(data_fd2_animation_summon_variant_c_radial_5slot_byte_offsets)`	00027201,00027208,0002720a,000271b1,0002716d,00027187	agent	畫格計數到 5 時歸 0，所以計數值 0～4 是 0x271B1 取出的精靈索引，也是框架上兩個位移表複本的索引 【中性寫法】畫格循環長度 5，等於兩個 5 項位移表（`data_fd2_animation_summon_variant_c_radial_5slot_offsets`、`data_fd2_animation_summon_variant_c_radial_5slot_byte_offsets`）的元素數；src/ 寫成字面值 5，沒有具名常數	
+I:00027201:1	named_const	`(int)SUMMON_VARIANT_C_FRAME_COUNT`	00027201,00027208,0002720a,000271b1,0002716d,00027187	agent	畫格計數到 5 時歸 0，所以計數值 0～4 是 0x271B1 取出的精靈索引，也是框架上兩個位移表複本的索引 【中性寫法】每槽的畫格循環長度 5，也是區域陣列 x_offsets、row_offsets 的元素數	
 M:0002720a:W	array_elem	`data_fd2_battle_summon_anim_variant_c_5slot_frame_counter_array`[EBX]（int32，第 EBX 槽的畫格計數）歸 0	00027201,0002720a	agent	到 5 時寫回 0	
 I:0002720a:1	plain_value	畫格計數歸 0	0002720a	agent	循環回到第 0 格，單純的 0 寫入	
 M:00027214:R	array_elem	`data_fd2_battle_summon_anim_variant_c_5slot_frame_counter_array`[EBX]（int32，第 EBX 槽的畫格計數）	00027214,0002721c	agent	比較是否為 2	

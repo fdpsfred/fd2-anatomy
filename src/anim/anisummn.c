@@ -1395,8 +1395,8 @@ int32 data_fd2_battle_summon_anim_variant_c_5slot_frame_counter_array[SUMMON_VAR
  *     slot whose counter is 0 (slots 0 and 2 through
  *     fd2_play_sfx_with_handle, the others through
  *     fd2_play_sfx_sample_from_bank) and advances every counter, wrapping
- *     at SUMMON_VARIANT_C_FRAME_COUNT. Return 1 when some counter reached 2 in this call (the damage
- *     frame, HIT_FRONT only), otherwise 0.
+ *     at SUMMON_VARIANT_C_FRAME_COUNT. Return 1 when some counter reached 2
+ *     in this call (the damage frame, HIT_FRONT only), otherwise 0.
  *   any other value       : returns 0 without touching any state.
  * ---------------------------------------------------------------- */
 int fd2_tick_summon_anim_variant_c_5slot_radial(
