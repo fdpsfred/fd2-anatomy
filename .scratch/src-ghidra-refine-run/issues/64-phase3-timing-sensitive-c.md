@@ -33,15 +33,16 @@ Blocked by: 35
 
 ### 範圍與先後
 
-- 本票 64 個單位，2026-12-22 第 2 批結束時已完成 31 個，剩 33 個，另有 `fd2_load_save_and_init_engine` 待重看；它們依賴的第 63 張單位都已合併。`fd2_load_save_and_init_engine`（32 個成員）的六份計數規格是多成員單位的範例。
+- 本票 64 個單位，2026-12-23 第 3 批停下時已合併 36 個（其中 2 個還沒做 Ghidra 對齊），剩 28 個，另有 `fd2_load_save_and_init_engine` 待重看；它們依賴的第 63 張單位都已合併。`fd2_load_save_and_init_engine`（32 個成員）的六份計數規格是多成員單位的範例。
 - 現有戰場快照呼叫得到的 10 個函式（2026-12-01 以原版 60 張快照實跑）都已完成。其餘 69 個函式現有快照呼叫不到，其中原版到不了的只有 `fd2_execute_aoe_spell_with_caster_portrait_radial_scatter`。
 - 第 35 張普查時，本票有 6 個單位的成員完全沒有被整局差分案例進入。
 - 耗用參考：第 35 張估每單位 240 萬～2,400 萬 token、平均 1,500 萬（不是停下的門檻）。
 
-### 停在 worktree 的單位（第 2 批之後）
+### 停在 worktree 的單位（第 3 批之後）
 
-- `fd2_animate_spell_overlay_blink`：第 52 則請求已通過，改寫試做存成 worktree 的 `workspace/rewrite.patch`，還沒 commit；交接筆記在 `workspace/rewrite_run/handoff.md`。
-- `fd2_paint_char_sprite_at_world_with_mode`、`fd2_animate_chapter_intro_dialog_wings`：改寫已送件，合併時衝突（前者 `original_compiler.md`，後者 `rest_anim_aniui.md`），接上主線、重跑關卡後再送件。
+- `fd2_close_settings_dialog_with_slide`：改寫已送件，合併時 `original_compiler.md` 衝突，接上主線、重跑關卡後再送件。
+- `fd2_animate_attack_hit_sequence`：改寫已送件，主線同時改了 `rest_anim_anicombt.md`，重跑關卡 3～6 後以 `--gates-rerun` 送件。
+- 已合併、等 Ghidra 對齊：`fd2_animate_combat_speech_bubbles`、`fd2_execute_aoe_spell_with_caster_portrait_radial_scatter`。
 
 ### 指定要處理的單位
 
@@ -49,10 +50,10 @@ Blocked by: 35
 - `fd2_play_class_promotion_cinematic` 待重看（帳本第 74 則）：轉職目標是轉職後的形態 `form_id`，不是類別編號。`src/anim/anispell.c` 的標頭註解與參數名、`src/include/anim.h` 的原型參數名、它的函式紀錄都還是舊說法，工作包會列出各處。
 - `fd2_play_spell_cast_sequence` 待補第 2 層（它也是計算類函式，在 `layer2_pending.tsv` 上）：規格與執行由它自己的單位完成，之後合併佇列會把它移出清單。
 - 以上各項是目前 `problems.py check` 結束碼 1 的全部原因，本票結案時要是 0。
-- 殘留提醒還有 2 列沒處理（`phase3_reminders.tsv`）：第 4 列屬於 `fd2_paint_char_sprite_at_world_with_mode`，第 50 列屬於 `fd2_animate_party_addition_with_appear_effect`。`ghidra_sync.py apply` 列成 `REMINDER`，由對齊者逐則處理。
+- 殘留提醒還有 1 列沒處理（`phase3_reminders.tsv`）：第 50 列屬於 `fd2_animate_party_addition_with_appear_effect`。`ghidra_sync.py apply` 列成 `REMINDER`，由對齊者逐則處理。
 - src/ 中帶型別前綴的名稱（`pBuf`、`pChar`）由各單位改掉，否則送件被拒。
 - `fd2_animate_dialog_page_advance_collapse` 在 0x197E5 有一處條件跳躍的號性與原版不同（原版與建置各是 `jbe`、`jle`，`tools/compiler_id/signedness.py`），改寫時改正。
-- 三份計數規格已寫好、等改寫後才會相等：`fd2_close_settings_dialog_with_slide`、`fd2_animate_dialog_page_advance_collapse`、`fd2_animate_chapter_intro_dialog_wings`。
+- 兩份計數規格已寫好、等改寫後才會相等：`fd2_close_settings_dialog_with_slide`、`fd2_animate_dialog_page_advance_collapse`。
 
 ### 每批的耗用
 
@@ -60,6 +61,7 @@ Blocked by: 35
 | --- | --- | --- | --- | --- | --- |
 | 1（現有快照呼叫得到的） | 7 | 33 | 4,670 萬 | 670 萬 | `fd2_paint_char_sprite_at_world_pos` 1,390 萬、`fd2_composite_battle_tile_map` 1,110 萬、`fd2_blit_24x24_at_window_relative_pos` 960 萬 |
 | 2（`limit` 25，因流程問題停下） | 17 完成、3 停在 worktree、1 重看完成 | 72 | 7,790 萬 | 370 萬（以 21 個單位計） | `fd2_paint_char_sprite_at_world_with_mode` 860 萬、`fd2_scroll_text_screen_up_by_lines` 840 萬 |
+| 3（`limit` 50，因流程問題停下，帳本第 86 則） | 5 合併（3 個已對齊）、2 停在 worktree | 17 | 2,220 萬 | 320 萬（以 7 個單位計） | `fd2_animate_spell_overlay_blink` 530 萬 |
 
 - 第 2 批耗時 3 小時 52 分。`aniwalk.c` 的滑動面板單位都改 `original_compiler.md` 的寫法對照表與 `params_anim_aniwalk.md`，多次在合併時衝突而交回，這是正常流程。
 - 第 1 批耗時 4 小時 50 分，沒有流程問題。`fd2_paint_char_sprite_at_world_pos` 偏高是因為等型別請求審核，之後又因同檔的單位先合併而重跑兩次關卡；同在 `src/gfx/rndscene.c` 的單位同時改寫就會這樣。
