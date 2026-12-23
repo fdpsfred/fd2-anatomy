@@ -1993,6 +1993,12 @@
     var Stack[-0x28]:16 | /byte[16] | pos_y
     var Stack[-0x38]:16 | /byte[16] | facing
 00024618 | 0x13c | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_screen_wide_spell_with_fade(uint epicenter_tile_x, uint epicenter_tile_y, uint radius, int radius_increment)
+    var EAX:4 | /uint | snapshot
+    var EBX:4 | /int | frame_iter
+    var EBX:4 | /int | brightness_add
+    var EDI:4 | /uint | palette_remap
+    var Stack[-0x14]:4 | /undefined4 | circle_x
+    var Stack[-0x18]:4 | /undefined4 | circle_y
 00024754 | 0x3c0 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_23_end(void)
     var EAX:4 | /undefined4 | key_result
     var EAX:4 | /int | has_mitti

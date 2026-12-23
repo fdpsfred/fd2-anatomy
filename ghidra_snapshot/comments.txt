@@ -8164,56 +8164,50 @@ ESI and EDI and reserve the same 0x30-byte frame (tails merged by the
 compiler). The source writes that tail out here.
 
 === 00024618 [PLATE]
-fd2_cast_screen_wide_spell_with_fade -- BOSS / END-CHAPTER screen-wide spell visual: a full-screen radial shockwave that expands over 9 frames, a long hold, then a palette flash fade-in. Used by ULTIMATE / DRAGON-BREATH style spells and chapter init/end cinematics (ch 22/23/27/28/30).
+fd2_cast_screen_wide_spell_with_fade @ 0x24618  (6 callers, 8 call sites)
+
+Column of light that widens over the battle view, followed by a fade to
+white. A chapter cutscene effect: despite the name no spell handler plays
+it. Callers: fd2_chapter_22_end, fd2_chapter_27_end, fd2_chapter_30_end,
+fd2_chapter_23_init, fd2_chapter_27_init (three times) and
+fd2_chapter_28_init.
 
 Params (cdecl, 4 stack args; void return):
-  param_1 = epicenter_tile_x  -- battle tile X of shockwave epicenter (pixel = tile_x*0x18 + 0xC)
-  param_2 = epicenter_tile_y  -- battle tile Y of shockwave epicenter (pixel = tile_y*0x18 + 0x10)
-  param_3 = radius            -- starting band radius; grows by radius_increment every frame
-  4th arg (Ghidra auto-name "epicenter_tile_x" is MISLEADING) = radius_increment
-         -- per-frame radius growth; asm @0x246FB does ESI += [ESP+0x28] each frame.
-  Verified by callers: ch22_end passes (cursor_x, cursor_y+3, 10, 8); ch27_init passes
-  (cursor_x, cursor_y[+off], 2, 2) x3.
+  epicenter_tile_x  cell of the battle view the light stands on, in tiles
+  epicenter_tile_y  from the top left of the view, not a map tile: the
+                    callers pass the cursor's view cell, some plus an
+                    offset. Not checked.
+  radius            radius of the circle in the first frame, in pixel rows
+                    (starting_radius in the prototype). The parameter
+                    itself grows from frame to frame: a local copy swaps
+                    the stack slots of circle_x and circle_y (0x2463A,
+                    0x24646).
+  radius_increment  added to radius after every frame.
+The callers pass 10 and 8, 10 and 10, or 2 and 2.
 
-Body (CHK(0x34), 90 inst, 7 BB, 0x24618..0x2474F; NO explicit RET -- tail-JMP 0x10B46 @0x2474F
-into shared inline-epilogue fragment fd2_noop_stub_b43 @0x10B43 at +0x03 = ADD ESP,0x8 / POP
-EBP/EDI/ESI/EBX / RET, matching the SUB ESP,0x8 + 4-saved-reg frame):
-  fd2_load_status_effect_sfx();                                   // preload status SFX bank
-  src = malloc(0x25680);                                          // 150KB backdrop backup
-  fd2_composite_battle_tile_map(src+0x8088, 0x1C8, 0xD, 8,
-      data_fd2_battle_view_window_origin_x, data_fd2_battle_view_window_origin_y);
-  fd2_play_sfx_with_handle(data_fd2_audio_status_effect_sfx_handle_ptr, 0xB, 1); // boss-spell SFX
+Flow:
+  - load the spell SFX bank, compose the battle tile map without units
+    into a new snapshot buffer laid out like the work area, and play
+    sample 0xB of the bank once;
+  - 9 frames, 5 ms wait each: restore the work area from the snapshot, let
+    fd2_render_filled_circle_band_anim recolour the circle and the band
+    above it up to row 0 of the view (it also draws the living units), and
+    copy the battle view to the screen. The palette remap table goes from
+    9 down to 1, each brighter than the one before (enum
+    palette_remap_ramp);
+  - free the snapshot and wait 500 ms;
+  - 32 steps, 4 ms wait each: write the whole palette with 0, 2, ... 0x3E
+    added to every colour component;
+  - load the SFX bank again.
 
-  // 9-frame growing shockwave (frame_iter 9 -> 1):
-  for frame_iter = 9..1:
-    sprite = *(int*)(data_fd2_tile_anim_table_base + 6 + frame_iter*4) + data_fd2_tile_anim_table_base;
-    memmove(data_fd2_large_game_state_buffer_ptr, src, 0x25680);  // restore backdrop
-    fd2_render_filled_circle_band_anim(ex*0x18+0xC, ey*0x18+0x10, radius, 0, 0xC0, sprite);
-    fd2_blit_rectangle(0xA0504, 0x140, large_game_state_buffer+0x8088, 0x1C8, 0x138, 0xC0);
-    radius += radius_increment;
-    delay(5);
+On return the VGA palette is still nearly white; the caller restores it or
+goes on from white. Neither load frees the bank loaded before it (see
+fd2_load_status_effect_sfx), so the first one stays allocated. The result
+of malloc is not checked.
 
-  free(src);
-  delay(500);                                              // long hold for impact
-
-  // palette flash fade-in (brightness 0 -> 0x3E, step 2):
-  for brightness = 0; brightness < 0x40; brightness += 2:
-    fd2_set_vga_palette_range_with_add(0, 0xFF, brightness);
-    delay(4);
-
-  fd2_load_status_effect_sfx();                                   // re-arm SFX bank for next use
-  return.
-
-Sprite atlas = the self-relative tile-anim table shared by the other shockwave workers in this
-file (fd2_play_rising_pre_cast_effect, fd2_play_variant_b_slide_pre_effect): each entry
-*(int*)(base + 6 + frame_iter*4) is an offset added back to the base, handed to
-fd2_render_filled_circle_band_anim as its 6th arg.
-
-Callers (6 fns): fd2_chapter_22_end @0x244B6, fd2_chapter_23_init @0x336A0,
-fd2_chapter_27_end @0x250CC, fd2_chapter_27_init @0x33AF1 (3x), fd2_chapter_28_init @0x33C9D,
-fd2_chapter_30_end @0x25757.
-
-Home: src/spell/spellcin.c. System=battle (boss/end-chapter screen-wide spell visual).
+The original has no RET: 0x2474F jumps to 0x10B46 (ADD ESP,8 / POP
+EBP,EDI,ESI,EBX / RET), an ending shared with other functions; a compiler
+tail merge, written here as a plain return.
 
 === 00024754 [PLATE]
 fd2_chapter_23_end @ 0x24754
