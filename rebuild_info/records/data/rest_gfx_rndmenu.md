@@ -65,7 +65,7 @@
 followups.tsv 沒有任何一則。已 commit 的設計紀錄中交給本單位或提到本單位候選的各項：
 
 1. object2_00053f42「## 交出的事項」（0x2DBE3）：`icon_count = 3` 沿用 `MENU_PORTRAIT_ROW_VISIBLE_CELLS`。讀過 0x2DBD8-0x2DC4E，同意，I:0002dbe3:1 照此認領。
-2. object2_00053f42「## 交出的事項」（0x2DC6E、0x2DC73、0x2EABE、0x2EAC3、0x2DC89、0x2EADB）：6 沿用 `MENU_GRID_VISIBLE_CELLS`，有號比較寫成 `> (int)MENU_GRID_VISIBLE_CELLS`；5 由本單位決定。讀過 0x2DC66-0x2DC89 與 0x2EAB5-0x2EAE3，6 照此認領；5 寫成 `MENU_GRID_VISIBLE_CELLS - 1`（理由見「## 設計」2），商店那一筆 I:0002dc89:1 一併認領。
+2. object2_00053f42「## 交出的事項」（0x2DC6E、0x2DC73、0x2EABE、0x2EAC3、0x2DC89、0x2EADB）：6 沿用 `MENU_GRID_VISIBLE_CELLS`，有號比較在 `fd2_render_shop_item_grid` 寫成 `> (int)MENU_GRID_VISIBLE_CELLS`，在 `fd2_render_party_roster_grid`（0x2EAC1 `JLE`）與 int32 的人數比較，直接寫常數；5 由本單位決定。讀過 0x2DC66-0x2DC89 與 0x2EAB5-0x2EAE3，6 照此認領；5 寫成 `MENU_GRID_VISIBLE_CELLS - 1`（理由見「## 設計」2），商店那一筆 I:0002dc89:1 一併認領。
 3. object2_00053a81「## 決定」（I:0002eabe:1，0x2EABE 退回本單位）：讀過 0x2EAB5-0x2EAC3，是名單格子一頁 6 格，認領為 `MENU_GRID_VISIBLE_CELLS`。
 4. params_gfx_rndmenu「## 交出的事項」（0x2EC14、0x30A7A、0x3104D、0x2DBE3、0x2DC73、0x31F5B、0x31F8C、0x31F9A、M:00030495:R）：前七項讀過 asm 同意，照它給的名稱認領（「## 設計」2、4）。M:00030495:R 的 slot 紀錄 +0xA00 不屬於 `SAVE_SLOT_AREA_OFFSET`／`SAVE_SLOT_SIZE`（那兩個是 slot 紀錄的起點與大小，0x304D2-0x304ED），是 slot 紀錄內部的欄位，退回 rest_save_save。
 5. params_gfx_rndmenu「## 交出的事項」（給 rest_save_save、rest_life_main 的一項中提到本單位）：slot 數 4（0x304C9）由本單位命名為 `SAVE_SLOT_COUNT`；`SAVE_FILE_SIZE` 是否改寫成 `SAVE_SLOT_AREA_OFFSET + SAVE_SLOT_COUNT * SAVE_SLOT_SIZE` 交給 rest_save_save（「## 交出的事項」）。
@@ -187,11 +187,11 @@ enum battle_preview_layout {
 | local:fd2_render_chapter_intro_dialog_panels:icon_iter | 0x3 | 1 | MENU_PORTRAIT_ROW_VISIBLE_CELLS | 0002dbde, 0002dbe1, 0002dbe3, 0002dc4c | 肖像列一頁 3 格的迴圈上限 |
 | local:fd2_render_chapter_intro_dialog_panels:icon_iter | 0x1a | 1 | MENU_LIST_ROW_HEIGHT | 0002dc2c, 0002dc2f | 選單清單列距 26 像素 |
 | local:fd2_render_chapter_intro_dialog_panels:icon_iter | 0xa000e | 1 | PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 14, 0) | 0002dc32-0002dc3c, 0002dc43 | 畫面第 14 欄的列起點，列位移另外算 |
-| local:fd2_render_party_roster_grid:iter | 0x1 | 1 | MENU_GRID_COLUMNS | 0002eb61-0002eb6a | 有號除以欄數 2 的移位實作；src/ 寫成 / (int)MENU_GRID_COLUMNS |
-| local:fd2_render_party_roster_grid:iter | 0x2 | 1 | MENU_GRID_COLUMNS | 0002eb49, 0002eb55, 0002eb57 | 格索引 % 欄數 2 選欄；寫成 % (int)MENU_GRID_COLUMNS |
+| local:fd2_render_party_roster_grid:iter | 0x1 | 1 | MENU_GRID_COLUMNS | 0002eb61-0002eb6a | 有號除以欄數 2 的移位實作；src/ 寫成 int32 的格索引 / MENU_GRID_COLUMNS |
+| local:fd2_render_party_roster_grid:iter | 0x2 | 1 | MENU_GRID_COLUMNS | 0002eb49, 0002eb55, 0002eb57 | 格索引 % 欄數 2 選欄；src/ 寫成 int32 的格索引 % MENU_GRID_COLUMNS |
 | local:fd2_render_party_roster_grid:iter | 0x5 | 1 | MENU_GRID_VISIBLE_CELLS - 1 | 0002eacb-0002ead9, 0002eadb | 最後一頁的最後一列只有 1 格時畫 5 格 |
 | local:fd2_render_party_roster_grid:iter | 0x6 | 1 | MENU_GRID_VISIBLE_CELLS | 0002eabe, 0002eac1, 0002eac3, 0002eb25 | 名單格子一頁 6 格的迴圈上限 |
-| local:fd2_render_party_roster_grid:iter | 0x1a | 1 | MENU_LIST_ROW_HEIGHT | 0002eb6c, 0002eb6f | 選單清單列距 26 像素；寫成 (int)MENU_LIST_ROW_HEIGHT |
+| local:fd2_render_party_roster_grid:iter | 0x1a | 1 | MENU_LIST_ROW_HEIGHT | 0002eb6c, 0002eb6f | 選單清單列距 26 像素 |
 | local:fd2_render_party_roster_with_item_stat_preview:iter | 0x3 | 1 | MENU_PORTRAIT_ROW_VISIBLE_CELLS | 0002ec0f, 0002ec12, 0002ec14, 0002ec21 | 模式 2 肖像清單一頁 3 列的迴圈上限 |
 | local:fd2_render_party_roster_with_item_stat_preview:iter | 0x1a | 1 | MENU_LIST_ROW_HEIGHT | 0002ec7c, 0002ec7f | 選單清單列距 26 像素 |
 | local:fd2_render_promote_candidates_grid:iter | 0x3 | 1 | MENU_PORTRAIT_ROW_VISIBLE_CELLS | 00031048, 0003104b, 0003104d, 00031140 | 模式 2 肖像清單一頁 3 列的迴圈上限 |
@@ -208,7 +208,7 @@ enum battle_preview_layout {
 | m:b:expr:INT_ADD+0xa00 | 0x226 | 1 | GAME_TEXT_CHAPTER_SUBTITLE_BASE | 0003053e, 00030545, 0003054a, 000304ba, 000304c0 | 章節副標頁 = 章節 ID + 0x226 |
 | m:b:expr:INT_ADD+? | 0xb5 | 1 | GAME_TEXT_ITEM_NAME_BASE | 0002dd17, 0002dd1b, 0002dd20, 0002dd27 | 道具名稱頁 = 道具編號 + 0xB5 |
 | m:b:m:g:data_fd2_ui_menu_cursor_idx+? | 0xad430 | 1 | PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 240, 169) | 0002da6a-0002da7e | 章節對話角落游標精靈的基準位址，同 rest_input_input 0x2D8A3 |
-| m:g:data_fd2_shared_menu_party_member_count | 0x6 | 1 | MENU_GRID_VISIBLE_CELLS | 0002eab5, 0002eabe, 0002eac1 | 名單格子一頁 6 格；有號比較寫成 (int)MENU_GRID_VISIBLE_CELLS |
+| m:g:data_fd2_shared_menu_party_member_count | 0x6 | 1 | MENU_GRID_VISIBLE_CELLS | 0002eab5, 0002eabe, 0002eac1 | 名單格子一頁 6 格；與 int32 的有號比較，直接寫常數 |
 
 ## 個別決定
 
@@ -233,12 +233,12 @@ enum battle_preview_layout {
 | I:0002dd1b:1 | GAME_TEXT_ITEM_NAME_BASE | 道具名稱頁 = 道具編號 + 0xB5 |
 | I:0002df27:1 | MENU_GRID_COLUMNS | 道具格欄數 2，餘數選欄、商選列；寫成 (int)MENU_GRID_COLUMNS |
 | I:0002df47:2 | MENU_LIST_ROW_HEIGHT | 不在本單位候選中；道具格列距 26 像素（0x2DF47-0x2DF4A），寫成 (int)MENU_LIST_ROW_HEIGHT |
-| I:0002eabe:1 | MENU_GRID_VISIBLE_CELLS | 名單格子一頁 6 格；有號比較寫成 (int)MENU_GRID_VISIBLE_CELLS |
+| I:0002eabe:1 | MENU_GRID_VISIBLE_CELLS | 名單格子一頁 6 格；與 int32 的有號比較，直接寫常數 |
 | I:0002eac3:1 | MENU_GRID_VISIBLE_CELLS | 名單格子一頁 6 格的迴圈上限 |
 | I:0002eadb:1 | MENU_GRID_VISIBLE_CELLS - 1 | 最後一頁的最後一列只有 1 格時畫 5 格 |
-| I:0002eb49:1 | MENU_GRID_COLUMNS | 格索引 % 欄數 2 選欄；寫成 % (int)MENU_GRID_COLUMNS |
-| I:0002eb6a:1 | MENU_GRID_COLUMNS | 有號除以欄數 2 的移位實作；src/ 寫成 / (int)MENU_GRID_COLUMNS |
-| I:0002eb6c:2 | MENU_LIST_ROW_HEIGHT | 選單清單列距 26 像素；寫成 (int)MENU_LIST_ROW_HEIGHT |
+| I:0002eb49:1 | MENU_GRID_COLUMNS | 格索引 % 欄數 2 選欄；src/ 寫成 int32 的格索引 % MENU_GRID_COLUMNS |
+| I:0002eb6a:1 | MENU_GRID_COLUMNS | 有號除以欄數 2 的移位實作；src/ 寫成 int32 的格索引 / MENU_GRID_COLUMNS |
+| I:0002eb6c:2 | MENU_LIST_ROW_HEIGHT | 選單清單列距 26 像素 |
 | I:0002ec14:1 | MENU_PORTRAIT_ROW_VISIBLE_CELLS | 模式 2 肖像清單一頁 3 列的迴圈上限 |
 | I:0002ec7c:2 | MENU_LIST_ROW_HEIGHT | 選單清單列距 26 像素 |
 | M:00030495:R | - | → rest_save_save slot 紀錄 +0xA00 的章節 byte；slot 紀錄的內部版面由寫入端 fd2_save_current_state_to_slot 的單位一次設計 |

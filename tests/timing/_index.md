@@ -25,6 +25,7 @@
 | `blit_animated_tile_at_pos.md` | 30 章兩種計時快照各呼叫一次 `fd2_redraw_terrain_tiles_under_chars()`，再以視窗外的五個座標與視窗內的 13 × 8 格直接呼叫；兩個繪圖函式設為 `stub` | `fd2_blit_animated_tile_at_pos` |
 | `blit_scaled_chapter_pose.md` | CH02 待命計時快照，以測試緩衝區為來源直接呼叫七次（縮放動畫實際傳的六組中心與步長，以及縮小一半） | `fd2_blit_scaled_chapter_pose` |
 | `blit_24x24_at_window_relative_pos.md` | 30 章待命計時快照，游標模式設成半徑 3 的範圍後呼叫一次 `fd2_paint_cursor_overlay_pattern()`，再以視窗的兩個角、四條邊界外與負座標直接呼叫八次；繪圖函式設為 `stub` | `fd2_blit_24x24_at_window_relative_pos` |
+| `party_roster_grid.md` | 補拍快照 `snap/town_shop_menu_ch10.md`，每次先寫入隊員數、捲動位移與動畫計數再直接呼叫七次（整頁、中段、尾端 5 格、剛好滿頁、不足一頁、沒有隊員） | `fd2_render_party_roster_grid` |
 | `blit_money_digit_sprite.md` | 補拍快照 `snap/town_shop_menu.md`，以測試緩衝區為目的直接呼叫六次（數字條的第一列、捲動中的一列、中段、兩個呼叫者各自的最大值，以及列距 1） | `fd2_blit_money_digit_sprite` |
 | `animate_combat_speech_bubbles.md` | CH01 待命快照，以相鄰的兩個單位（兩種順序）與不相鄰的一對直接呼叫三次（防守方能反擊與不能反擊）；繪圖、還原與釋放設為 `stub` | `fd2_animate_combat_speech_bubbles` |
 | `animate_money_decrement.md` | 補拍快照 `snap/town_shop_menu.md`，每次先寫入金額再直接呼叫五次（不變、步數不同、由 0 繞回 9、跨多位借位、一個位數後退 9 次） | `fd2_animate_money_decrement` |

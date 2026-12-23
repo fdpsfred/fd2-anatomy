@@ -18,4 +18,4 @@
 | 0003116a-00031170 | src/gfx/rndmenu.c:866 | 行為相同 | `IMUL EAX,ESI,0x1a`（`MENU_LIST_ROW_HEIGHT`）`ADD EAX,0x75` 存成 `row_y`（框架 −0x14） |
 | 00031174-000311b1 | src/gfx/rndmenu.c:868-877 | 行為相同 | 角色索引 × 0x30（SHL 2、SUB、SHL 4）；讀一次 [0x53A61]（`data_fd2_portrait_sprite_cache`）到 EBP 當 `cache`，`LEA EDX,[EAX+EBP]` 得快取槽，讀第 `blink_frame` 項 dword 再加回 `cache` 得 RLE 串流（EDX）；推入 0x140、`row_y` × 0x140 + 第 2 個參數 + 0xE、串流，呼叫 0x4DF4C `fd2_tile_blit_24x24_with_dialog_bg_fill`，`ADD ESP,0xC`。角色索引的暫存器同上一段，重建版以 EBX 計算槽位移 |
 | 000311b4-000311cf | src/gfx/rndmenu.c:879-882 | 行為相同 | `text_color`（EBP）預設 0xCD（`DIALOG_TEXT_FILL_COLOR`）；[0x5412F] + 列索引與第 3 個參數相等（`CMP`／`JNZ`，相等比較沒有號性）時改成 0xC9（`DIALOG_TEXT_SELECTED_FILL_COLOR`），兩條路都 `JMP` 回 0x3105C 的第一次呼叫。`text_color` 宣告成 `uint32`，指令是 dword 的 `MOV EBP,imm32`，與原版相同 |
-| 000311d4-000311db | src/gfx/rndmenu.c:913 | 行為相同 | `ADD ESP,0x10`，依序取回 EBP、EDI、ESI、EBX 後 `RET`，呼叫者清除參數。重建版的迴圈出口 `JGE` 跳進同一個模組中 fd2_render_party_roster_grid 內容相同的結尾（編譯器合併相同的結尾），原版有自己的結尾；執行的指令相同 |
+| 000311d4-000311db | src/gfx/rndmenu.c:913 | 行為相同 | `ADD ESP,0x10`，依序取回 EBP、EDI、ESI、EBX 後 `RET`，呼叫者清除參數。重建版的迴圈出口 `JGE` 同樣跳到函式自己的結尾 |

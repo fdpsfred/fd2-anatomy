@@ -16,7 +16,7 @@ I:0002eaeb:0	named_const	`DIALOG_TEXT_BG_NONE`	0002eaeb,0002eb1c	agent	原樣傳
 I:0002eaed:0	named_const	`DIALOG_TEXT_SHADOW_COLOR`	0002eaed,0002eb1c	agent	色盤索引是遊戲畫面的顏色 ID，原樣傳給 fd2_blit_glyph_1bpp_with_outline 第 6 個參數 【中性寫法】fd2_display_dialog_scene 第 6 個參數（字形陰影色盤索引）：0x4C；src/ 寫成字面值 0x4c，沒有具名常數
 I:0002eaf0:0	named_const	`SCREEN_PITCH`	0002eaf0,0002eb1c	agent	畫面幾何：目的是 VGA 0xA0000 或同版面的工作區，列距 320 byte 【中性寫法】fd2_display_dialog_scene 第 4 個參數（輸出區列距）：0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數
 S:0002eaf5:R	local_var	框架 −0x14 的區域變數：本格肖像左上角的畫面列（0x75 + 列索引 × 0x1A）	0002eaf5,0002eaf9,0002eafc-0002eb03	agent	6 次推入後 ESP 為入口 −0x34，+0x20 即 −0x14；讀回後 +4 得名稱文字的列，再乘 0x140
-I:0002eaf9:1	plain_value	名稱文字相對肖像的列位移 4	0002eaf5,0002eaf9,0002eafc-0002eb03	agent	畫面座標：名稱列 = 肖像列 + 4，src/ 合寫成 row_off + 0x79
+I:0002eaf9:1	plain_value	名稱文字相對肖像的列位移 4	0002eaf5,0002eaf9,0002eafc-0002eb03	agent	畫面座標：名稱列 = 肖像列 + 4，src/ 寫成 (row_y + 4) * SCREEN_PITCH
 I:0002eafe:1	stride_part	畫面列距 0x140 的乘法分解：SHL 2 加回原值得 ×5	0002eafc,0002eafe,0002eb01	agent	(y×4 + y) 再 SHL 6 得 y×0x140
 I:0002eb03:1	stride_part	畫面列距 0x140 的乘法分解：×5 後 SHL 6 得 ×0x140	0002eb01,0002eb03	agent	列 × 320 得名稱文字列在畫面中的 byte 位移
 S:0002eb06:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目的畫面或工作區的基底位址	0002eb06,0002eb0f,0002eba4	agent	6 次推入後 ESP 為入口 −0x34，+0x3C 即入口 +8；加上列位移、欄位移後成為 fd2_display_dialog_scene 第 3 個參數（起始輸出位址）
