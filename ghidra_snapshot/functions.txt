@@ -7,6 +7,7 @@
     var EAX:4 | /undefined4 | sprite_slot
     var EAX:4 | /undefined4 | backup
     var EBX:4 | /undefined4 | i
+    var HASH:27fa4534139:4 | /char * | oom_msg
     var HASH:3f52c93c33:4 | /undefined4 | oom_message
 00010620 | 0x32 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_check_keyboard_buffer_nonempty(void)
     var Stack[-0x4]:4 | /undefined4 | kbd_head
@@ -21,6 +22,7 @@
     var EBP:4 | /undefined4 | resource_first_or_slot
     var EDI:4 | /undefined4 | member
     var ESI:4 | /undefined4 | spawn_pos
+    var HASH:27f88694def:4 | /char * | err_msg
     var HASH:3f7ef330e5:4 | /undefined4 | error_message
     var HASH:5f2f4eddde:2 | /undefined2 | y
     var Stack[-0x14]:4 | /int | roster_used

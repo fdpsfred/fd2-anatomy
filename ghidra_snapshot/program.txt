@@ -9,8 +9,8 @@ executableSHA256 = 1acc8ecd512143141aa1a70455fc967de41cb795c55b267397d25a865549d
 
 # name | range | permissions | initialized | byte size
 block .object1 | 00010000-0004ebd8 | r-- | init=true | 0x3ebd9
-block .object2 | 00050000-000556af | r-- | init=true | 0x56b0
-block .object3 | 00060000-000634d1 | r-- | init=true | 0x34d2
+block .object2 | 00050000-000556af | rw- | init=true | 0x56b0
+block .object3 | 00060000-000634d1 | rw- | init=true | 0x34d2
 block .image | .image::00000000-.image::00054a19 | --- | init=true | 0x54a1a
 
 counts.bookmarks = 50
