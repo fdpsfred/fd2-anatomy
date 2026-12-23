@@ -24,7 +24,7 @@
 | `chapter_intro_dialog_panels.md` | 補拍快照 `snap/town_shop_menu_ch10.md`，每次先寫入面板畫格、動畫計數、游標、捲動位移與項目數，再以四種模式直接呼叫 15 次 | `fd2_render_chapter_intro_dialog_panels` |
 | `char_intro_slide_in.md` | CH02 待命快照，以 FIGANI.DAT 的兩張待機表與 TAI.DAT 的一張底座直接呼叫四次（我方與敵方、畫與不畫另一方單位）；沒有替身 | `fd2_play_char_intro_slide_in_anim`、`fd2_blit_indexed_sprite` |
 | `figani_char_intro.md` | CH02 待命快照，以 FIGANI.DAT 的攻擊姿勢表呼叫三次：直接呼叫（畫格索引從 0 開始）一次、經由 `fd2_execute_ai_item_use`（目標數 4）兩次，涵蓋從中間的畫格開始與一格都不播放；讀檔、配置記憶體與繪圖函式設為 `stub` | `fd2_play_figani_char_intro_animation` |
-| `animate_bg_zoom_transition_out.md` | CH02 待命快照，以 BG.DAT 的三張圖層、三張場景背景、FIGANI.DAT 的兩張待機表與 TAI.DAT 的兩張底座直接呼叫三次；沒有替身 | `fd2_animate_bg_zoom_transition_out` |
+| `animate_bg_scroll_left_transition.md` | CH02 待命快照，以 BG.DAT 的三張圖層、三張場景背景、FIGANI.DAT 的兩張待機表與 TAI.DAT 的兩張底座直接呼叫三次；沒有替身 | `fd2_animate_bg_scroll_left_transition` |
 | `cycle_sprite_anim_with_bg_frames.md` | CH02 待命快照，以 FIGANI.DAT 的七張待機姿勢表直接呼叫 `fd2_cycle_sprite_anim_with_bg_frames` 十次（三組真實轉職的 16 與 24 畫格、單一姿勢的表、畫格數 0、−1、1）；三個繪圖函式設為 `stub` | `fd2_cycle_sprite_anim_with_bg_frames` |
 | `animate_bg_scroll_right_transition.md` | CH02 待命快照，以 BG.DAT 的三張背景圖層、三張場景背景與 FIGANI.DAT 的兩張待機姿勢表直接呼叫三次（敵方與我方單位）；沒有替身 | `fd2_animate_bg_scroll_right_transition` |
 | `blit_animated_tile_at_pos.md` | 30 章兩種計時快照各呼叫一次 `fd2_redraw_terrain_tiles_under_chars()`，再以視窗外的五個座標與視窗內的 13 × 8 格直接呼叫；兩個繪圖函式設為 `stub` | `fd2_blit_animated_tile_at_pos` |
