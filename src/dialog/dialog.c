@@ -789,7 +789,7 @@ void fd2_animate_dialog_page_advance_collapse(void)
     corner_state[2] = 0xFFFFFFF0;
     corner_state[3] = 0x10;
 
-    if (BATTLE_TILE_MAP_DIALOG_ONLY < (uint32)data_fd2_battle_tile_map_ptr) {
+    if ((uint32)data_fd2_battle_tile_map_ptr > (uint32)BATTLE_TILE_MAP_DIALOG_ONLY) {
         fd2_tick_chapter_palette_animation();
         fd2_composite_battle_tile_map(
             (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
