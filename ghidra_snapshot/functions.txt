@@ -2138,17 +2138,32 @@
     var ESI:4 | /undefined4 | copy_src
     var Stack[-0x14]:4 | /uint | i
     var Stack[-0x3c]:40 | /undefined1[40] | x_offsets
-00026e39 | 0x47f | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_tick_summon_anim_variant_c_5slot_radial(int caster_unit_id, int sprite_handle, int origin_y, int row_stride, spell_cast_phase state_code)
-    var Stack[-0x14]:1 | /byte | var_14
-    var Stack[-0x18]:1 | /byte | var_18
-    var Stack[-0x1c]:1 | /byte | var_1c
-    var Stack[-0x20]:4 | /uint | var_20
-    var Stack[-0x24]:4 | /uint | var_24
-    var Stack[-0x28]:4 | /uint | var_28
-    var Stack[-0x30]:4 | /uint | var_30
-    var Stack[-0x38]:8 | /longlong | var_38
-    var Stack[-0x40]:8 | /longlong | var_40
-    var Stack[-0x54]:4 | /uint | var_54
+00026e39 | 0x47f | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_tick_summon_anim_variant_c_5slot_radial(uint caster_idx, uint sprite_sheet, uint dst_origin, uint dst_pitch, spell_cast_phase phase)
+    var EAX:4 | /fd2/anim/spell_cast_phase | phase_byte
+    var EAX:4 | /uint | dst
+    var EBX:4 | /int | i
+    var EBX:4 | /undefined4 | slot
+    var ECX:4 | /int | copy_count
+    var EDI:4 | /int * | copy_dst
+    var EDX:4,EAX:4 | /double | cos_value
+    var EDX:4,EAX:4 | /double | sin_value
+    var ESI:4 | /int * | copy_src
+    var ESI:4 | /uint | sprite_index
+    var HASH:3f7a755b27:4 | /int | old_slot2_x
+    var HASH:5f0363e4dc:1 | /fd2/common/team | team
+    var HASH:6ff87f5ee07:8 | /double | angle
+    var ST0:10 | /undefined1[10] | y_coord
+    var ST1:10 | /float10 | x_coord
+    var Stack[-0x14]:1 | /fd2/common/team | team_slot
+    var Stack[-0x18]:1 | /byte | done
+    var Stack[-0x1c]:1 | /byte | center_x
+    var Stack[-0x20]:2 | /short | word_temp
+    var Stack[-0x24]:4 | /float | radians_per_degree
+    var Stack[-0x28]:4 | /int | int_temp
+    var Stack[-0x30]:5 | /byte[5] | row_offsets
+    var Stack[-0x38]:8 | /double | angle_slot
+    var Stack[-0x40]:8 | /double | cos_slot
+    var Stack[-0x54]:20 | /int[5] | x_offsets
 000272b8 | 0x1f8 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_tick_summon_anim_variant_d_3slot(uint caster_unit_id, uint sprite_sheet, uint dst_origin, uint dst_stride, spell_cast_phase phase)
     var EAX:4 | /undefined4 | phase_low_byte
     var EBP:4 | /undefined4 | done_flag
