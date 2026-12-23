@@ -4746,53 +4746,39 @@ No return value. The original leaves through an epilogue it shares with
 another function (0x22BBE).
 
 === 0001db65 [PLATE]
-fd2_play_death_animation_and_mark_dead() -> void
+fd2_play_death_animation_and_mark_dead @ 0x1DB65 (8 callers)
 
-Scan all party slots for dying characters (wHP_current == 0, bFlags bit 1
-not yet set), play their death flicker + decay animation, then mark them
-permanently dead.
+Play the death animation of every battle character whose HP is 0 and
+who is not marked dead yet, then mark them dead. No parameters, no
+return value.
 
-Phase 1 — collect on-screen dying chars:
-  For each char (0..party_member_count):
-    If bFlags bit 0x01 == 0 AND wHP_current == 0 AND (bPos_x, bPos_y) within
-    visible battle window (battle_window_origin_x/y +/- view_window_max):
-      Compute screen-pixel pointer in _large_game_state_buffer at
-      base + (y-origin_y-1)*0x2ac0 + (x-origin_x-1)*0x18 + 0x75d8.
-      Store in stack array dying_screen_pos_arr[0..n).
-  If n_dying_onscreen == 0:
-    Set bFlags |= 1 for all wHP_current==0 chars and return (silent off-screen death).
+Characters to animate are those from one column left of the battle
+view to one column right of it, and from one row above it to two rows
+below it. When there is none, every character with 0 HP is marked dead
+and nothing is drawn. Otherwise:
 
-Phase 2 — flicker animation (13 frames):
-  Per frame iVar3 in 0..12:
-    fd2_composite_battle_tile_map(ws+0x8088, 0x1c8, 0xd, 8, origin_x, origin_y)
-    For each non-dead char:
-      If wHP_current == 0: pSprite_state[1] = iVar3 % 4 (4-frame blink key).
-      fd2_paint_char_sprite_at_world_pos(char_iter).
-    fd2_paint_chars_shadow_overlay.
-    fd2_blit_rectangle(0xa0504, 0x140, ws+0x8088, 0x1c8, 0x138, 0xc0).
-    fd2_wait_n_bios_ticks(1).
-  After flicker: set bFlags |= 1 on all wHP_current==0 chars (PERMANENTLY DEAD).
+  1. Spin, 13 frames: the tile map and every character not marked dead
+     are redrawn. A character with 0 HP faces frame % FACING_COUNT, so
+     it turns to the next facing on each frame. Then every character
+     with 0 HP is marked dead, in the view or not.
+  2. The battle view without the dead characters is composited into a
+     work-area-sized buffer from malloc (the result is not checked):
+     fd2_composite_all_chars_overlay draws into
+     data_fd2_graphics_work_area_ptr, so that pointer is switched to
+     the buffer around the call.
+  3. The death sound, then 12 frames of the death sprite (UI sheet
+     sprite UI_SPRITE_DEATH_ANIM_FIRST + frame) at every collected
+     position. Frames 0-5 draw over the previous frame, so the last
+     spin frame stays behind the sprite; frames 6-11 restore the work
+     area from the buffer first, so the characters are gone.
 
-Phase 3 — decay/explosion (12 frames split 0..5 + 6..11):
-  malloc 0x25680-byte scratch buffer, composite a clean tile map into it,
-  composite_all_chars_overlay against it as new working buffer (then restore).
-  fd2_play_sfx_with_handle(fdother_resource_buffer, 3, 1) — death SFX.
-  Frames 0..5 (no buffer restore):
-    For each dying char pos: fd2_blit_sprite_with_decoded_pixels with sprite from
-    _ui_and_anim_sprite_sheet[6 + (i+0x44)*4] at the cached screen pos.
-    blit_rectangle to mode13h + wait 1 tick.
-  Frames 6..11 (with buffer restore per frame via memmove from scratch):
-    Same sprite blit; effectively re-uses earlier composite each frame so
-    only the death sprite remains visible.
-  free(scratch); fd2_composite_battle_frame(0) — final cleanup.
+Every frame is copied to the screen and followed by a wait of one BIOS
+tick. At the end the buffer is freed and the battle frame composited.
 
-Visible "X falls" sequence after a kill: 4-frame palette flicker + 12-frame
-puff-of-smoke disappearance.
-
-Callers (8): apply_use_effect_dispatch, chapter_event_handler_37 (ch25 first time),
-execute_ai_offensive_spell, execute_ai_physical_attack, kill_runtime_chars_*,
-player_inline_action_menu_dispatch, spell_selection_menu_main,
-tick_status_effects_and_show_messages.
+Marking a character dead stores CHARFLAG_DEAD over the whole flags
+byte, which clears its other flags (0x1DC61, 0x1DD4C). The position
+array holds 30 entries and the number collected is not checked
+against it.
 
 === 0001debe [PLATE]
 fd2_check_can_default_attack_target @ 0x1DEBE  (1 caller)
