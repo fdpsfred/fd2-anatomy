@@ -22,7 +22,7 @@
   與每一張餵 FDOTHER index 的表（`fd2_load_figani_sfx_bank` 的區域陣列 `fdother_index`、召喚函式的區域陣列 `sfx_bank_index`、城鎮選單函式的區域陣列
   `town_picture_resource`（`fdother_index` 與 `town_picture_resource` 的初值是 `enum fdother_resource` 的常數，經 `src/include/rsrc.h` 換成數值）+ 施法 cinematic 的 3 張 function-local `const` 表），對 12 個候選 dead idx 判定 live/dead。結論：只有
   0x60/0x61/0x62 真 dead；其餘 9 個由 `fd2_play_spell_cast_sequence` 的
-  `intro_sfx_bank[]` / `player_/enemy_team_sprite_id[]` 以 `table[spell_id]` 載入。
+  `sfx_banks[]` / `player_side_sprites[]`／`enemy_sprites[]` 以 `table[spell_id]` 載入。
   取代舊 binary immediate-search 的 dead 判定（regression 工具）。
 
 ## 資料儲放

@@ -147,9 +147,9 @@ def main():
     # binary immediate-search: copied .rodata->stack, byte-indexed by spell_id).
     # fd2_play_spell_cast_sequence @ anispell.c.
     local_tbls = {
-        "player_team_sprite_id": [18, 19, 26, 39, 22, 24, 32, 37, 28],
-        "enemy_team_sprite_id": [20, 21, 27, 43, 23, 25, 33, 38, 30, 44],
-        "intro_sfx_bank": [82, 82, 83, 84, 85, 86, 87, 88, 89, 90],
+        "player_side_sprites": [18, 19, 26, 39, 22, 24, 32, 37, 28],
+        "enemy_sprites": [20, 21, 27, 43, 23, 25, 33, 38, 30, 44],
+        "sfx_banks": [82, 82, 83, 84, 85, 86, 87, 88, 89, 90],
     }
     print("\nfunction-local const tables feeding FDOTHER loads (spell-cast cinematic):")
     for name, vals in local_tbls.items():

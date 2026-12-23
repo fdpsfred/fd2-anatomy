@@ -77,11 +77,11 @@ fd2_load_dat_resource（0x111BA）第 3 個參數是 LLLLLL 封裝檔中的資�
 
 ### fd2_play_spell_cast_sequence 的法術音效庫與法術效果精靈表
 
-fd2_play_spell_cast_sequence（0x2A6BD）的第 2 個參數 spell_id 在 0x2A6D1 讀進 EBP。0x2A784-0x2A7B1 把 .rodata 的三張 byte 表複製到堆疊：0x525B9 的 9 byte 到 [ESP+0xBC]（src/ 的 `player_team_sprite_id`）、0x525C2 的 10 byte 到 [ESP+0xB0]（`enemy_team_sprite_id`）、0x525CC 的 10 byte 到 [ESP+0xA4]（`intro_sfx_bank`）。三張表都以 spell_id 索引，值都交給 fd2_load_dat_resource 的第 3 個參數、第 1 個參數都是 FDOTHER.DAT（0x51A4D）：
+fd2_play_spell_cast_sequence（0x2A6BD）的第 2 個參數 spell_id 在 0x2A6D1 讀進 EBP。0x2A784-0x2A7B1 把 .rodata 的三張 byte 表複製到堆疊：0x525B9 的 9 byte 到 [ESP+0xBC]（src/ 的 `player_side_sprites`）、0x525C2 的 10 byte 到 [ESP+0xB0]（`enemy_sprites`）、0x525CC 的 10 byte 到 [ESP+0xA4]（`sfx_banks`）。三張表都以 spell_id 索引，值都交給 fd2_load_dat_resource 的第 3 個參數、第 1 個參數都是 FDOTHER.DAT（0x51A4D）：
 
 - 0x2AA28 `MOVZX EAX,byte ptr [ESP+EBP+0xA4]`、0x2AA33 `PUSH 0x51a4d`、0x2AA38 `CALL`，回傳 0x2AA40 寫進 0x5411F（`data_fd2_audio_summon_spell_sfx_bank_buf_ptr`），結尾 0x2B4D1-0x2B4E5 交給 0x25A96 後釋放：施法時的音效庫。
 - 0x2AAB2-0x2AABF 讀施法者 runtime_char +0x06（`team`）：等於 0（`TEAM_ENEMY`）時 0x2AAC1 讀 [ESP+EBP+0xB0]，否則 0x2AACB 讀 [ESP+EBP+0xBC]；0x2AADB `PUSH 0x51a4d`、0x2AAE0 `CALL`，回傳 0x2AAE8 存 [ESP+0x114]。這個緩衝區在 0x2AC17 等處（`PUSH [ESP+0x120]`，前面已推 3 個 dword，即 [ESP+0x114]）當第 2 個參數交給以 spell_id 索引的每法術繪製函式表（0x2AC25 `CALL [EAX*4+0x523b9]`），是法術效果的精靈表，依施法者陣營選兩套中的一套。
-- 0x523B9 的函式表只有 10 項（第 10 個 dword 之後是別的資料），能走到這段的 spell_id 是 0～9（`SPELL_FIRE`～`SPELL_DEATH_CURSE`），與兩張 10 項表的長度一致。`player_team_sprite_id` 只有 9 項：非敵方施放 `SPELL_DEATH_CURSE`（9）時會讀到 [ESP+0xC5]，那是表後、[ESP+0xC8] 之前沒有初始化的堆疊位置；本設計不改這個行為，表維持 9 項。
+- 0x523B9 的函式表只有 10 項（第 10 個 dword 之後是別的資料），能走到這段的 spell_id 是 0～9（`SPELL_FIRE`～`SPELL_DEATH_CURSE`），與兩張 10 項表的長度一致。`player_side_sprites` 只有 9 項：非敵方施放 `SPELL_DEATH_CURSE`（9）時會讀到 [ESP+0xC5]，那是表後、[ESP+0xC8] 之前沒有初始化的堆疊位置；本設計不改這個行為，表維持 9 項。
 
 成員名依 consts_spell_id 的 `enum spell_id`，格式 `FDOTHER_<spell_id 成員名>_<用途>`；非敵方（`team != TEAM_ENEMY`，玩家與 NPC 友軍）的一套寫 `PLAYER_SIDE`，敵方的一套寫 `ENEMY`。
 

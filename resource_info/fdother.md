@@ -116,9 +116,9 @@ cinematic `fd2_play_spell_cast_sequence @ 0x2A6BD` 內的 3 張，表內 idx 皆
 | `town_picture_resource[3]`（function-local，初值 @ 0x526D7，Ghidra 標籤 `data_fd2_chapter_intro_panel_resource_idx_per_metadata_category_table`） | 0x0B / 0x3D / 0x3E | `fd2_chapter_transition_menu @ 0x2CAD7` | `table[bCategory]`（0/1/2）story 章 intro panel |
 | `sfx_bank_index[4]`（function-local，初值 @ 0x5255B） | 0x5B / 0x5C / 0x5D / 0x5E | `fd2_execute_summon_spell_cast @ 0x27FC9` | `table[spell_id-0x20]`（spell 0x20..0x23）召喚系 SFX bank |
 | `fdother_index[6]`（`fd2_load_figani_sfx_bank` 的區域陣列，初值 @ 0x525D6，Ghidra 標籤 `data_fd2_audio_figani_sfx_bank_fdother_index_lut`） | 0x30..0x35 | `fd2_load_figani_sfx_bank @ 0x2BC9A`（3 caller）| `table[sfx_bank_id-1]` FIGANI 動畫 SFX bank |
-| `intro_sfx_bank[10]`（function-local） | 0x52..0x5A | `fd2_play_spell_cast_sequence @ 0x2A6BD` | `table[spell_id]`（spell 0..9）施法前奏 SFX bank |
-| `player_team_sprite_id[9]`（function-local） | 含 0x12/0x13/0x1A/0x27/0x16/0x18/0x20/**0x25**/0x1C | 同上（`caster->team != 0`） | `table[spell_id]` 我方施法者底座 sprite |
-| `enemy_team_sprite_id[10]`（function-local） | 含 0x14/0x15/0x1B/**0x2B**/0x17/0x19/0x21/**0x26**/0x1E/**0x2C** | 同上（`caster->team == 0`） | `table[spell_id]` 敵方施法者底座 sprite |
+| `sfx_banks[10]`（function-local） | 0x52..0x5A | `fd2_play_spell_cast_sequence @ 0x2A6BD` | `table[spell_id]`（spell 0..9）施法前奏 SFX bank |
+| `player_side_sprites[9]`（function-local） | 含 0x12/0x13/0x1A/0x27/0x16/0x18/0x20/**0x25**/0x1C | 同上（`caster->team != 0`） | `table[spell_id]` 施法者不是敵方時的法術效果精靈表 |
+| `enemy_sprites[10]`（function-local） | 含 0x14/0x15/0x1B/**0x2B**/0x17/0x19/0x21/**0x26**/0x1E/**0x2C** | 同上（`caster->team == 0`） | `table[spell_id]` 敵方施法者的法術效果精靈表 |
 
 過去因只做 immediate-search 而被誤判為 dead、實為 table-driven live 的 idx 共 17 個：
 經前 3 張表回收 8 個（0x3D / 0x3E / 0x5B / 0x5D / 0x31 / 0x33 / 0x34 / 0x35），
@@ -167,15 +167,15 @@ mid-ANI palette）渲染 0x61 得到相同藍調，佐證這張未用英文標�
 
 | idx | 載入表[slot] | 用途 |
 |---|---|---|
-| 0x25 | `player_team_sprite_id[7]` | 我方施法者底座 sprite（spell 7） |
-| 0x26 | `enemy_team_sprite_id[7]` | 敵方施法者底座 sprite（spell 7） |
-| 0x2B | `enemy_team_sprite_id[3]` | 敵方施法者底座 sprite（spell 3） |
-| 0x2C | `enemy_team_sprite_id[9]` | 敵方施法者底座 sprite（spell 9） |
-| 0x52 | `intro_sfx_bank[0/1]` | 施法前奏 SFX bank（spell 0/1） |
-| 0x53 | `intro_sfx_bank[2]` | 施法前奏 SFX bank（spell 2） |
-| 0x55 | `intro_sfx_bank[4]` | 施法前奏 SFX bank（spell 4） |
-| 0x56 | `intro_sfx_bank[5]` | 施法前奏 SFX bank（spell 5） |
-| 0x57 | `intro_sfx_bank[6]` | 施法前奏 SFX bank（spell 6） |
+| 0x25 | `player_side_sprites[7]` | 施法者不是敵方時的法術效果精靈表（spell 7） |
+| 0x26 | `enemy_sprites[7]` | 敵方施法者的法術效果精靈表（spell 7） |
+| 0x2B | `enemy_sprites[3]` | 敵方施法者的法術效果精靈表（spell 3） |
+| 0x2C | `enemy_sprites[9]` | 敵方施法者的法術效果精靈表（spell 9） |
+| 0x52 | `sfx_banks[0/1]` | 施法前奏 SFX bank（spell 0/1） |
+| 0x53 | `sfx_banks[2]` | 施法前奏 SFX bank（spell 2） |
+| 0x55 | `sfx_banks[4]` | 施法前奏 SFX bank（spell 4） |
+| 0x56 | `sfx_banks[5]` | 施法前奏 SFX bank（spell 5） |
+| 0x57 | `sfx_banks[6]` | 施法前奏 SFX bank（spell 6） |
 
 ## 完整分類
 
@@ -222,15 +222,15 @@ sub-entry 本身仍走 LLLLLL 容器格式（sig + u32 offset 表），與 outer
 | 0x4E | 6492 | 1 | ANI 配套 |
 | 0x50 | 116165 | 16 | status_effect_sfx |
 | 0x51 | 18710 | 2 | warp_teleport |
-| 0x52 | 20003 | 2 | 施法前奏 SFX bank，PCM (`intro_sfx_bank[0/1]`, spell 0/1) |
-| 0x53 | 33848 | 4 | 施法前奏 SFX bank，PCM (`intro_sfx_bank[2]`, spell 2) |
-| 0x54 | 24389 | 3 | 施法前奏 SFX bank，PCM (`intro_sfx_bank[3]`, spell 3) |
-| 0x55 | 13959 | 2 | 施法前奏 SFX bank，PCM (`intro_sfx_bank[4]`, spell 4) |
-| 0x56 | 11670 | 2 | 施法前奏 SFX bank，PCM (`intro_sfx_bank[5]`, spell 5) |
-| 0x57 | 20143 | 4 | 施法前奏 SFX bank，PCM (`intro_sfx_bank[6]`, spell 6) |
-| 0x58 | 14953 | 2 | chapter_25_init earthquake_sfx；亦 `intro_sfx_bank[7]` (spell 7) |
-| 0x59 | 15308 | 3 | 施法前奏 SFX bank，PCM (`intro_sfx_bank[8]`, spell 8) |
-| 0x5A | 26591 | 3 | 施法前奏 SFX bank，PCM (`intro_sfx_bank[9]`, spell 9) |
+| 0x52 | 20003 | 2 | 施法前奏 SFX bank，PCM (`sfx_banks[0/1]`, spell 0/1) |
+| 0x53 | 33848 | 4 | 施法前奏 SFX bank，PCM (`sfx_banks[2]`, spell 2) |
+| 0x54 | 24389 | 3 | 施法前奏 SFX bank，PCM (`sfx_banks[3]`, spell 3) |
+| 0x55 | 13959 | 2 | 施法前奏 SFX bank，PCM (`sfx_banks[4]`, spell 4) |
+| 0x56 | 11670 | 2 | 施法前奏 SFX bank，PCM (`sfx_banks[5]`, spell 5) |
+| 0x57 | 20143 | 4 | 施法前奏 SFX bank，PCM (`sfx_banks[6]`, spell 6) |
+| 0x58 | 14953 | 2 | chapter_25_init earthquake_sfx；亦 `sfx_banks[7]` (spell 7) |
+| 0x59 | 15308 | 3 | 施法前奏 SFX bank，PCM (`sfx_banks[8]`, spell 8) |
+| 0x5A | 26591 | 3 | 施法前奏 SFX bank，PCM (`sfx_banks[9]`, spell 9) |
 | 0x5B | 33581 | 3 | summon SFX bank (table @0x5255B, spell 0x20) |
 | 0x5C | 20247 | 2 | summon SFX bank (table @0x5255B, spell 0x21) |
 | 0x5D | 20247 | 2 | summon SFX bank (table @0x5255B, spell 0x22) |

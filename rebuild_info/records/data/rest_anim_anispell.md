@@ -23,7 +23,7 @@
 
 ### 2. 法術命中時目標的疊色色帶：enum `spell_hit_tint_ramp`（I:0002a753:1、I:0002a807:1、I:0002a824:1）
 
-- [ESP+0xEC]（src/ 的 `palette_op_base`）在 0x2A753 設成 0x20；法術編號（EBP）等於 8 時 0x2A807 改成 0xB0，大於 3（有號，0x2A81F `CMP EBP,0x3`／0x2A822 `JLE`）時 0x2A824 改成 0xB0。同一組分支把 [ESP+0xDC] 設成 0x0B／0x13／0x0F（0x2A75E、0x2A812、0x2A82F，已是 `PALETTE_REMAP_RED_RAMP`、`PALETTE_REMAP_WHITE_RAMP`、`PALETTE_REMAP_BLUE_RAMP`）。
+- [ESP+0xEC]（src/ 的 `tint_base`）在 0x2A753 設成 0x20；法術編號（EBP）等於 8 時 0x2A807 改成 0xB0，大於 3（有號，0x2A81F `CMP EBP,0x3`／0x2A822 `JLE`）時 0x2A824 改成 0xB0。同一組分支把 [ESP+0xDC] 設成 0x0B／0x13／0x0F（0x2A75E、0x2A812、0x2A82F，已是 `PALETTE_REMAP_RED_RAMP`、`PALETTE_REMAP_WHITE_RAMP`、`PALETTE_REMAP_BLUE_RAMP`）。
 - 用處只有一個：命中且不是 miss 的畫格，0x2AE4A-0x2AE54 以 `[ESP+0x120] << 8` 加上 [ESP+0xEC]（兩次 PUSH 之後的位移）組成第 2 個引數，0x2AE5B 推入後 0x2AE60 呼叫 `fd2_step_figani_pose_animation`（0x2B9A1），即它的 `palette_op`；不是 `FIGANI_POSE_ANIM_REWIND` 的值原樣交給 `fd2_blit_indexed_sprite`。[ESP+0x120] 從 8 開始（0x2A70F），每畫格減 1、等於 1 時回到 8（0x2AE68-0x2AE79），所以 bit 8～15 是 2～8，低 16 位元一定大於 0xFF。依 `enum rle_palette_op` 的註解（`fd2_rle_blit_sprite` 的分支，`src/gfx/blitspr.c` 第 540-543 行），這是疊色：每個像素變成 ((來源 + bit 8～15) & 7) + bit 0～7，也就是從 bit 0～7 起的 `TINT_RAMP_COLOR_COUNT`（8）個色盤項目組成的色帶。0x20、0xB0 是色帶的第一個色盤索引。
 - 三筆的第 1 階段說明都是「疊色繪製模式的基底色號」，意義相同；兩筆 0xB0（法術 8 與法術 4 以上）是同一個值、同一個用途，用同一個常數。名稱依選用它的法術編號範圍取，不描述顏色：兩條色帶在戰鬥色盤中是什麼顏色沒有 asm 證據（第 1 階段說明的「火系法術」也是推論）。
 

@@ -23,7 +23,7 @@ M:0002a73b:W	block_range	框架 −0xC8 起 16 byte 晃動列位移陣列副本�
 I:0002a73d:1	plain_value	晃動索引初值 3（4 項晃動位移表的最後一項，位移為 0 的靜止位置）	0002a73d,0002ae84,0002ae8e	agent	命中畫格時歸 0，之後每畫格遞增到 3 為止	
 S:0002a73d:W	local_var	框架 −0x1C（int32）：晃動索引，兩張 4 項晃動位移表的索引	0002a73d,0002ae12,0002ae84,0002ae8e,0002af35	agent	ESP+0x124 即框架 −0x1C	
 I:0002a748:1	plain_value	晃動水平方向初值 −1	0002a748,0002ae20	agent	乘到水平位移上；命中時改成 1 − 亂數 % 3（1、0、−1）	
-S:0002a748:W	local_var	框架 −0x3C（int32）：晃動水平方向（1、0、−1），乘到水平位移表的值上	0002a748,0002ae20,0002af58	agent	ESP+0x104 即框架 −0x3C；src/ 的 shake_y_dir 實際乘的是水平位移	
+S:0002a748:W	local_var	框架 −0x3C（int32）：晃動水平方向（1、0、−1），乘到水平位移表的值上	0002a748,0002ae20,0002af58	agent	ESP+0x104 即框架 −0x3C；src/ 的 shake_dir	
 I:0002a753:1	named_const	`SPELL_HIT_TINT_RAMP_EARLY_SPELLS`	0002a753,0002ae54	agent	與晃動計數 ×0x100 相加成為 fd2_step_figani_pose_animation 的繪製模式；callee 紀錄：低 16 bit 大於 0xFF 為疊色，輸出 =((來源+bit 8～15)&7)+bit 0～7 【中性寫法】疊色繪製模式的基底色號 0x20（bit 0～7），火系法術 0～3 用；src/ 寫成字面值 0x20，沒有具名常數	
 S:0002a753:W	local_var	框架 −0x54（int32）：疊色繪製模式的基底色號	0002a753,0002a807,0002a824,0002ae54	agent	ESP+0xEC 即框架 −0x54	
 I:0002a75e:1	named_const	`PALETTE_REMAP_RED_RAMP`	0002a75e,0002b33d-0002b34c	agent	收尾 3 個畫格以此值加畫格計數 1～3 索引換色表 【中性寫法】`data_fd2_tile_anim_table_base` 位移表的起始項 0xB（火系法術 0～3 的收尾換色表從第 0xC 項起）；src/ 寫成字面值 0xb，沒有具名常數	
@@ -192,7 +192,7 @@ I:0002ac36:0	named_const	`COMPOSITE_AREA_PITCH`	0002ac36,0002ac42	agent	fd2_step
 I:0002ac3c:0	named_const	`FIGANI_POSE_ANIM_REWIND`	0002ac3c,0002ac42	agent	第 2 個參數 【中性寫法】fd2_step_figani_pose_animation 的繪製模式 0（不繪製、畫格與姿勢計數歸零）；src/ 寫成字面值 0，沒有具名常數	
 S:0002ac3e:R	local_array_elem	框架 −0x140 起目標 FIGANI 指標陣列第 0 項	0002ac3e,0002ac42	agent	已推入 3 個 dword，[ESP+0xC] 即框架 −0x140；fd2_step_figani_pose_animation 的第 1 個參數	
 I:0002ac4a:1	named_const	`SPELL_CAST_VIEW_OFFSET`	0002ac4a,0002ac5e,0002ac65	agent	加到工作區基底得第 30 列、x=160 的位置 【中性寫法】工作區內的繪製基準位移 0x4BA0（列距 0x280 的第 0x1E 列、x=0xA0）；src/ 寫成字面值 0x4ba0，沒有具名常數	
-S:0002ac4a:W	local_var	框架 −0x18（int32）：工作區內繪製基準位移，固定 0x4BA0	0002ac4a,0002ac5e,0002ace9	agent	ESP+0x128 即框架 −0x18；只寫這一次，之後只讀；src/ 沒有對應變數、寫成字面值	
+S:0002ac4a:W	local_var	框架 −0x18（int32）：工作區內繪製基準位移，固定 0x4BA0	0002ac4a,0002ac5e,0002ace9	agent	ESP+0x128 即框架 −0x18；只寫這一次，之後只讀；src/ 的 view_offset	
 I:0002ac59:0	named_const	`COMPOSITE_AREA_PITCH`	0002ac59,0002ac6e	agent	fd2_step_figani_pose_animation 的第 4 個參數 【中性寫法】合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	
 S:0002ac5e:R	local_var	框架 −0x18（int32）：工作區內繪製基準位移 0x4BA0	0002ac5e,0002ac65	agent	已推入 1 個 dword，[ESP+0x12C] 即框架 −0x18；EBX = 工作區 + 位移	
 I:0002ac68:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	0002ac68,0002ac6e	agent	第 2 個參數 【中性寫法】fd2_step_figani_pose_animation 的繪製模式 0xFFFFFFFF（原色）；src/ 寫成字面值 0xffffffff，沒有具名常數	

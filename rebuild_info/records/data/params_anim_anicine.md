@@ -16,7 +16,7 @@
 ## 型別、長度、邊界與依據
 
 - `FIGANI_POSE_ANIM_REWIND` 只用在 0x2B9B0 的相等比較（`JNZ`，無號與有號相同）與 `PUSH 0x0` 的引數；常數摺成 0，`6A 00` 與 `CMP dword ptr [ESP+0xc],0x0` 不變。
-- `fd2_step_figani_pose_animation` 的 `palette_op` 參數維持 `uint32`，不加 `/* enum */` 註明：它除了倒回命令，還帶 `RLE_PALETTE_OP_PASSTHROUGH` 與疊色、剪影的編碼值（例如 src/anim/anispell.c 的 `shake_step_counter * 0x100 + palette_op_base`、src/spell/spellcin.c 的 `palette_color_or_neg1`），不屬於單一 enum。`enum figani_pose_anim_op` 沒有被註明的儲存位置，Ghidra 端由腳本以放得下的最小大小建立在 `/fd2/anim`。
+- `fd2_step_figani_pose_animation` 的 `palette_op` 參數維持 `uint32`，不加 `/* enum */` 註明：它除了倒回命令，還帶 `RLE_PALETTE_OP_PASSTHROUGH` 與疊色、剪影的編碼值（例如 src/anim/anispell.c 的 `tint_step * 0x100 + tint_base`、src/spell/spellcin.c 的 `palette_color_or_neg1`），不屬於單一 enum。`enum figani_pose_anim_op` 沒有被註明的儲存位置，Ghidra 端由腳本以放得下的最小大小建立在 `/fd2/anim`。
 - `RLE_PALETTE_OP_PASSTHROUGH`（−1）傳給 `uint32 palette_op` 時轉成 0xFFFFFFFF，呼叫端仍是 `PUSH -0x1`（`6A FF`）。
 - `HIT_SHAKE_AREA_SCREEN_OFFSET`、`HIT_SHAKE_AREA_PITCH` 只當位址運算的加數與乘數；摺成 0x3EA8（`ADD EDX,0x3ea8`、`ADD EAX,0x3ea8`）與 0x190（`IMUL EDX,[ESP+0x80],0x190`），編碼不變。
 - `PIXEL_ADDR(0, COMPOSITE_AREA_PITCH, SCREEN_WIDTH, 29)` 的引數全是常數，摺成 0x49C0；寫成「`base_workspace_offset` + 常數位移」而不是把基底放進巨集，保持原本「變數 + 單一常數」的運算式形狀，`ADD EBX,0x49c0` 不變。
