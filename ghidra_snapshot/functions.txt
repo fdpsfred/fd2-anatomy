@@ -2381,55 +2381,83 @@
     var ESI:4 | /undefined4 | pose_idx
     var Stack[-0x14]:4 | /uint | bg_layer_idx
     var Stack[-0x18]:4 | /uint | frame
-0002a6bd | 0xf24 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_spell_cast_sequence(uint param_1, uint newname_2, uint newname_3, int caster_idx)
-    var AL:1 | /byte | resolved_terrain
-    var DF:1 | /byte | loop_dir_or_sprite
-    var EAX:4 | /uint | tmp_target_idx
-    var EAX:4 | /uint | pBg_or_alt
-    var EAX:4 | /uint | pTai_or_count
-    var EAX:4 | /uint | memset_ret
-    var EAX:4 | /uint | tmp_iter
-    var EAX:4 | /uint | pSwap_buf
-    var EAX:4 | /uint | pWorkbuf_64k
-    var EBX:4 | /uint | pTarget
-    var ECX:4 | /uint | loop_iter
-    var EDI:4 | /uint | pDst_template
-    var EDI:4 | /uint | tmp_addr_iter
-    var ESI:4 | /uint | pSrc_template
-    var Stack[-0x13c]:116 | /byte[116] | target_figani_arr
-    var Stack[-0x140]:4 | /uint | pTarget_first_figani
-    var Stack[-0x14]:1 | /byte | is_miss
-    var Stack[-0x18]:4 | /uint | pixel_offset_280px
-    var Stack[-0x1c]:4 | /uint | palette_idx
-    var Stack[-0x20]:4 | /uint | palette_y_loop_counter
-    var Stack[-0x24]:4 | /uint | hit_count
-    var Stack[-0x28]:4 | /uint | pWorkbuf_64k_saved
-    var Stack[-0x2c]:4 | /uint | pSpell_specific_sprite
-    var Stack[-0x30]:4 | /uint | swap_buffer_toggle
-    var Stack[-0x34]:4 | /uint | target_iter
-    var Stack[-0x38]:4 | /uint | starting_HP
-    var Stack[-0x3c]:4 | /uint | palette_y_dir_sign
-    var Stack[-0x40]:4 | /uint | pCaster_figani_b
-    var Stack[-0x44]:4 | /uint | pTarget_or_caster
-    var Stack[-0x48]:4 | /uint | n_anim_frames
-    var Stack[-0x4c]:4 | /uint | final_anim_frame
-    var Stack[-0x50]:4 | /uint | original_HP
-    var Stack[-0x54]:4 | /uint | portrait_load_idx_x100
-    var Stack[-0x58]:4 | /uint | pCaster_figani_a
-    var Stack[-0x5c]:4 | /uint | pTai_resource
-    var Stack[-0x60]:4 | /uint | pBg_resource
-    var Stack[-0x64]:4 | /uint | portrait_load_idx_offset
-    var Stack[-0x68]:4 | /uint | palette_y_offset
-    var Stack[-0x6c]:4 | /uint | pCaster_char
-    var Stack[-0x70]:4 | /uint | pPalette_remap_data
-    var Stack[-0x72]:1 | /byte | tile_attr_byte
-    var Stack[-0x78]:6 | /byte[6] | tile_attr_buf
-    var Stack[-0x84]:4 | /uint | spell_const_player_team
-    var Stack[-0x90]:4 | /uint | spell_const_enemy_team
-    var Stack[-0x9c]:4 | /uint | spell_const_intro
-    var Stack[-0xa8]:4 | /uint | spell_const_a
-    var Stack[-0xb8]:16 | /byte[16] | palette_y_offsets
-    var Stack[-0xc8]:16 | /byte[16] | palette_x_offsets
+0002a6bd | 0xf24 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_spell_cast_sequence(uint caster_idx, uint spell_id, uint target_count, uint target_ids)
+    var EAX:4 | /int | is_flying
+    var EAX:4 | /uint | target_terrain
+    var EAX:4 | /uint | bg_image_addr
+    var EAX:4 | /uint | platform_image_addr
+    var EAX:4 | /uint | backdrop_addr
+    var EAX:4 | /uint | composite
+    var EAX:4 | /uint | idle_sheet_addr
+    var EAX:4 | /uint | target_sheet_addr
+    var EAX:4 | /uint | effect_sheet_addr
+    var EAX:4 | /uint | last_cast_pose_idx
+    var EAX:4 | /int | open_frame_total
+    var EAX:4 | /int | hit_front_result
+    var EAX:4 | /uint | rng_value
+    var EAX:4 | /uint | backdrop_dst
+    var EAX:4 | /int | hit_frame_total
+    var EAX:4 | /int | damage
+    var EAX:4 | /int | close_frame_total
+    var EAX:4 | /int | remap_table_addr
+    var EBX:4 | /uint | caster_terrain
+    var ECX:4 | /int | dwords_left
+    var ECX:4 | /int | shake_rows_dwords_left
+    var EDI:4 | /int * | shake_x_dst
+    var EDI:4 | /int * | shake_rows_dst
+    var EDI:4 | /int | clear_idx
+    var EDI:4 | /int | load_idx
+    var EDI:4 | /int | slide_out_frame
+    var EDI:4 | /int | open_frame
+    var EDI:4 | /int | hit_frame
+    var EDI:4 | /int | close_frame
+    var EDI:4 | /int | slide_in_frame
+    var EDI:4 | /int | tint_back_step
+    var EDI:4 | /int | free_idx
+    var EDX:4 | /fd2/common/runtime_char * | caster_unit
+    var EDX:4 | /uint | target_idx
+    var ESI:4 | /int * | shake_x_src
+    var ESI:4 | /int * | shake_rows_src
+    var HASH:27faa8321f8:4 | /uint | slide_in_dst
+    var HASH:3f7503bcdf:4 | /uint | platform_terrain
+    var HASH:3fa88bd183:4 | /fd2/common/runtime_char * | load_char_array
+    var HASH:3fb352f34b:4 | /fd2/common/runtime_char * | hit_char_array
+    var HASH:41f887c5a12:4 | /uint | caster_sheet_id
+    var HASH:5fa6db08e3:2 | /ushort | hp_before_word
+    var HASH:5faaa279ae:2 | /ushort | hp_after_word
+    var HASH:5fcdefa325:1 | /byte | effect_sheet_id
+    var Stack[-0x140]:120 | /uint[30] | target_sheets
+    var Stack[-0x14]:1 | /byte | missed
+    var Stack[-0x18]:4 | /uint | view_offset
+    var Stack[-0x1c]:4 | /int | shake_step
+    var Stack[-0x20]:4 | /int | tint_step
+    var Stack[-0x24]:4 | /int | hits
+    var Stack[-0x28]:4 | /uint | backdrop
+    var Stack[-0x2c]:4 | /uint | effect_sheet
+    var Stack[-0x30]:4 | /int | bg_row_toggle
+    var Stack[-0x34]:4 | /int | target
+    var Stack[-0x38]:4 | /int | hp_before
+    var Stack[-0x3c]:4 | /int | shake_dir
+    var Stack[-0x40]:4 | /uint | cast_sheet
+    var Stack[-0x44]:4 | /fd2/common/runtime_char * | unit
+    var Stack[-0x48]:4 | /int | frame_total
+    var Stack[-0x4c]:4 | /uint | last_cast_pose
+    var Stack[-0x50]:4 | /int | hp_after
+    var Stack[-0x54]:4 | /uint | tint_base
+    var Stack[-0x58]:4 | /uint | idle_sheet
+    var Stack[-0x5c]:4 | /uint | platform_image
+    var Stack[-0x60]:4 | /uint | bg_image
+    var Stack[-0x64]:4 | /int | remap_ramp
+    var Stack[-0x68]:4 | /int | shake_row_count
+    var Stack[-0x6c]:4 | /fd2/common/runtime_char * | caster
+    var Stack[-0x70]:4 | /uint | remap_table
+    var Stack[-0x78]:8 | /fd2/battle/tile_info | caster_tile
+    var Stack[-0x84]:9 | /byte[9] | player_side_sprites
+    var Stack[-0x90]:10 | /byte[10] | enemy_sprites
+    var Stack[-0x9c]:10 | /byte[10] | sfx_banks
+    var Stack[-0xa8]:10 | /byte[10] | hp_drop_steps
+    var Stack[-0xb8]:16 | /int[4] | shake_x
+    var Stack[-0xc8]:16 | /int[4] | shake_rows
 0002b5e1 | 0x78 | __cdecl | USER_DEFINED | 0x0 | - | - | uint __cdecl fd2_resolve_terrain_for_aoe_targets(int target_count, uchar * target_idx_array)
     var EAX:4 | /undefined4 | is_flying
     var EDI:4 | /undefined4 | backdrop

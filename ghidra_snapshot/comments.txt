@@ -9886,78 +9886,89 @@ Args (cdecl, all on the stack):
                 frame counter, so a value <= 0 shows nothing
 
 === 0002a6bd [PLATE]
-fd2_play_spell_cast_sequence(uint caster_idx, uint spell_id, uint target_count, byte *target_ids) -> void  [__cdecl]
+fd2_play_spell_cast_sequence @ 0x2A6BD  (2 callers)
 
-NOTE: the live param names are stale (param_1=caster_idx, newname_2=spell_id, newname_3=target_count,
-and the 4th param mislabeled "caster_idx" is actually the target_ids byte pointer). Both callers pass
-(caster, spell_id, n_targets, target_id_buffer). Stage-2 rename pending.
+Cinematic and damage of an attack spell cast on one or more targets.
+Called by fd2_execute_ai_offensive_spell (0x15311) and by
+fd2_spell_selection_menu_main (0x1CFF0).
 
-Master "big spell cast" animation + damage-application orchestrator (913-instruction monolith).
+  caster_idx    runtime_char index of the caster.
+  spell_id      an enum spell_id value, compared as signed.
+  target_count  number of targets (signed bound of the target loops).
+  target_ids    address of the byte array of target runtime_char
+                indices.
 
-Callers (2 sites):
-  fd2_execute_ai_offensive_spell @ 0x15311  -- enemy AI offensive spell from AI dispatch.
-  fd2_spell_selection_menu_main  @ 0x1CFF0  -- player-side spell menu selection commit.
+Spells from SPELL_SERAPH up are handed to fd2_execute_summon_spell_cast,
+SPELL_DRAGON_BREAKER and those above SPELL_PARALYZE to
+fd2_execute_special_attack_skill. The rest are played here. The local
+tables and
+data_fd2_battle_spell_cast_cinematic_phase_handler_table have entries for
+SPELL_FIRE to SPELL_DEATH_CURSE only and spell_id is not checked against
+them; the two callers send no other spell below SPELL_DRAGON_BREAKER.
+player_side_sprites has no entry for SPELL_DEATH_CURSE either: for a
+caster that is not on TEAM_ENEMY the original reads the frame byte after
+the table (0x2AACB).
 
-=== Top-level dispatch on spell_id ===
-  spell_id >= 0x20                       -> fd2_execute_summon_spell_cast @ 0x27FC9 (summon family)
-  spell_id == 0x18 OR in [0x1C..0x1F]    -> fd2_execute_special_attack_skill @ 0x276EC (sword-skill)
-  otherwise (0x00..0x17, 0x19..0x1B)     -> inline main sequence (below)
+Phase handlers. The handler of the spell draws its effect sprites. It is
+called with (caster_idx, effect_sheet, destination, pitch, phase), phase
+being an enum spell_cast_phase value. The three BEGIN phases return the
+number of frames of their segment. In each frame a BACK phase draws
+behind the units and a FRONT phase over them; CAST_PHASE_HIT_FRONT
+returns 1 on a damage frame.
 
-=== Inline main sequence (basic spells) ===
-  1. free _portrait_sprite_cache [0x53A61], _large_game_state_buffer [0x53A49],
-     _battle_scene_snapshot [0x53A5D] (then set [0x53A5D]=0). Clear 30-dword stack FIGANI buffer.
-  2. caster = runtime_char_array[caster_idx]; read tile attr at caster pos.
-  3. Resolve BG/TAI sprite indices: cinematic_mode = per-chapter override
-     (chapter_combat_cinematic_mode_per_chapter[current_chapter] @ [0x52363]), else the tile attr byte;
-     terrain = fd2_resolve_terrain_for_aoe_targets(...). caster.team swaps which feeds bg vs tai.
-  4. Resource loads via fd2_load_dat_resource:
-       BG.DAT  (filename @ 0x52381) , idx = bg_idx              -> bg_resource
-       TAI.DAT (filename @ 0x52393) , idx = tai_idx             -> tai_resource (name banner)
-       FIGANI.DAT (@ 0x52388) [caster.portrait*3]              -> caster_figani_a (silhouette)
-       FIGANI.DAT (@ 0x52388) [caster.portrait*3 + 2]          -> caster_figani_b (anim frames;
-            if its first int16==0, reload index +1 instead)
-       FDOTHER.DAT (@ 0x51A4D) [intro_sfx_bank[spell_id]]      -> audio_summon_spell_sfx_bank_buf [0x5411F]
-       FIGANI.DAT (@ 0x52388) [target.portrait*3] x target_count -> figani_buf[i]
-       FDOTHER.DAT (@ 0x51A4D) [player/enemy team sprite id]   -> team_caster_sprite
-  5. malloc(64000) backbuffer + malloc(0x2A300) frame-scratch; stamp caster onto backbuffer.
-  6. fd2_play_char_intro_zoom_anim + fd2_play_figani_animation_loop (intro pose).
-  7. Pre-cast slide-in (spell_id == 9 only), then cinematic phases driven by the per-spell
-     fn-ptr dispatch table @ 0x523B9 (FF /4 indirect, 5 args pushed + ADD ESP,0x14, result in EAX
-     = the frame count for that phase). Args: (caster_idx, team_caster_sprite, work_buf, stride,
-     phase_code). phase_code is the per-call-site immediate 0..8; stride is 0x140 (full-frame) or
-     0x280 (wide composite). NOT a static frame-count table. Indexed by spell_id.
-  8. Per-target main cast loop: snapshot tgt.wHP_current; damage = fd2_calc_magic_damage(tgt,
-     spell_id) (this WRITES the post-damage HP and returns the damage; 0 = miss, via TEST EAX/SETZ
-     at 0x2B11C); restore the snapshot, then lerp the HP bar from start down to post-damage value.
-     hit -> shake/flash pose; miss -> "miss" frame.
-  9. Post-cast loop (phase 6) + slide-out (spell_id==9) + final shake/shine lerp (3 frames @ phase row).
- 10. Free all loaded resources; reload caches: _large_game_state_buffer = malloc(0x25680);
-     _battle_scene_snapshot = fd2_load_dat_resource(FDSHAP.DAT @ 0x51A65, ...,
-     tile_event_data_table[0]*2); fd2_restore_portrait_cache_from_tmp; fade out/in.
+Damage. fd2_calc_magic_damage applies the damage to a target; the HP
+before and after are noted and the old HP is put back (0x2B107-0x2B13A).
+On the n-th damage frame, n up to hp_drop_steps[spell_id], the HP becomes
+hp_before - (hp_before - hp_after) * n / steps (signed division, low 16
+bits stored) and the target's status panel is redrawn into backdrop. The
+full loss is reached only if the handler returns 1 that many times; with
+fewer the HP stays at the last intermediate value. A target the
+calculation returns 0 for keeps its idle animation.
 
-=== Globals touched ===
-[0x53A45] runtime_char_array               per-target HP read/write; caster portrait/team reads.
-[0x53A49] _large_game_state_buffer         freed at start, reallocated 0x25680 at end.
-[0x53A5D] _battle_scene_snapshot           freed (and zeroed) at start, reloaded from FDSHAP.DAT at end.
-[0x53A61] _portrait_sprite_cache           freed at start, restored via _from_tmp at end.
-[0x53A55] tile_event_data_table            [0]*2 = FDSHAP index for the end-of-sequence snapshot reload.
-[0x53A6D] tile_anim_table_base             base + entry[shine_table_offset+i] = final-frame shine remap.
-[0x52363] chapter_combat_cinematic_mode_per_chapter  per-chapter BG/TAI index override.
-[0x53C03] current_chapter_id               indexes the per-chapter cinematic-mode table.
-[0x5411F] audio_summon_spell_sfx_bank_buf  FDOTHER.DAT spell-specific SFX/effect bank handle.
-[0x523B9] spell_cast_cinematic_phase_handler_table  10 fn-ptr entries (see step 7).
+Buffers:
+  bg_image, platform_image  BG.DAT and TAI.DAT resources: for a
+                            TEAM_ENEMY caster the backdrop of the
+                            caster's terrain and the platform of the
+                            targets' terrain, otherwise the reverse;
+  idle_sheet, cast_sheet    FIGANI.DAT sheets of the caster's form
+                            (FIGANI_SHEET_ATTACK when the cast sheet is
+                            empty);
+  target_sheets             FIGANI.DAT idle sheet of every target;
+  effect_sheet              FDOTHER.DAT effect sprites of the spell;
+  backdrop                  SCREEN_SIZE buffer: the status panels, with
+                            bg_image drawn at row 0x32;
+  composite                 270 rows of COMPOSITE_AREA_PITCH bytes. The
+                            segments draw at SPELL_CAST_VIEW_OFFSET, the
+                            slides of SPELL_DEATH_CURSE in the right half.
 
-Note: the 6 function-local const tables (shake X offsets, shake Y row offsets, HP-lerp hit counts,
-player/enemy caster sprite-id tables, intro SFX-bank table @ 0x5258F/0x5259F/0x525AF/0x525B9/0x525C2/
-0x525CC) are copied .rodata->stack with REP MOVSD then indexed by spell_id; for spell_id past the
-table length this is a latent out-of-bounds stack read in the original (affects only the cosmetic
-HP-bar lerp / sprite selection, not the applied damage). Reproduced verbatim in the rebuild.
+Sequence:
+  1. Frees the portrait cache, the work area and the battle tile sheet,
+     loads and prepares the buffers above and the SFX bank of the spell,
+     fades to black.
+  2. fd2_play_char_intro_slide_in_anim, then
+     fd2_play_figani_animation_loop with the first target.
+  3. SPELL_DEATH_CURSE only: the caster slides out in 11 frames, then
+     500 ms of delay.
+  4. Opening segment, one BIOS tick per frame like all segments: backdrop,
+     effect, the last pose of cast_sheet (not for SPELL_DEATH_CURSE), the
+     first target, effect.
+  5. Hit segment for every target. A struck target is drawn tinted, the
+     tint shade counting from 8 down to 2; each damage frame starts a
+     shake of up to 3 rows and 6 columns that fades over the next frames,
+     its horizontal direction (-1, 0 or 1) drawn from the RNG. Before the
+     next target fd2_animate_spell_hit_cinematic changes from one target
+     to the other and the next target's status panel is drawn.
+  6. Closing segment with the last target.
+  7. SPELL_DEATH_CURSE only: the caster slides back in, 8 frames.
+  8. Three frames with the backdrop and the platform tinted through
+     weakening tables of the spell's ramp (enum palette_remap_ramp), then
+     one in their own colours.
+  9. Stops the sound, frees the buffers, reallocates the work area,
+     reloads the battle tile sheet and the portrait cache, waits 8 ticks,
+     fades to black, clears the screen, composes the battle frame and
+     fades in.
 
-shake_y_dir = 1 - (rng % 3), where rng is the value left in EAX by fd2_advance_rng_state; the
-decompiler mis-attributes the IDIV operand because that helper is prototyped void (EAX-tracking bug).
-Verified against disassembly 0x2AF40-0x2AF58.
-
-System=battle (master spell-cast animation orchestrator for AI offensive spells and player-menu cast).
+No return value.
 
 === 0002b5e1 [PLATE]
 fd2_resolve_terrain_for_aoe_targets @ 0x2B5E1  (2 callers)
@@ -30923,144 +30934,23 @@ data_fd2_battle_combat_hit_shake_x_offset_table (int32[6] @ 0x5255F): initial va
 === 00052577 [PLATE]
 data_fd2_battle_combat_hit_shake_y_offset_table (int32[6] @ 0x52577): initial value {0,2,4,6,8,10} of the local array shake_y of fd2_execute_combat_hit_cinematic, copied to its frame with REP MOVSD (0x293E4) and indexed there by the shake step 0..5 (0x29A4A). Signed vertical displacement in rows of the defender's sprite, multiplied by the row pitch 0x190: added to the sprite address for a TEAM_ENEMY attacker (0x29813-0x2981E), subtracted otherwise (0x29AE7-0x29AF2); replaced by 0 when the attacker's sheet has a lead-in scene (0x29A5A). Horizontal companion: 0x5255F. src/: the initializer of that local array. No writers.
 
-=== 0005258f [PRE]
-data_fd2_battle_spell_hit_shake_x_offset_table: dword[4] @ 0x5258F (16 bytes)
+=== 0005258f [PLATE]
+data_fd2_battle_spell_hit_shake_x_offset_table (int32[4] @ 0x5258F): initial value {6,4,2,0} of the local array shake_x of fd2_play_spell_cast_sequence, copied to its frame with REP MOVSD (0x2A72B) and indexed there by the shake step 0..3 (0 on a damage frame, one more per frame up to 3; 0x2AE19). Horizontal displacement in pixels of the struck target's sprite, multiplied by the direction -1, 0 or 1 drawn on the damage frame (0x2AE20). Vertical companion: 0x5259F. src/: the initializer of that local array. No writers.
 
-Content: {6, 4, 2, 0} (dword little-endian; ramp-down sequence).
+=== 0005259f [PLATE]
+data_fd2_battle_spell_hit_shake_y_row_offset_table (int32[4] @ 0x5259F): initial value {-3,-2,-1,0} of the local array shake_rows of fd2_play_spell_cast_sequence, copied to its frame with REP MOVSD (0x2A73B) and indexed there by the shake step 0..3 (0x2AE28). Vertical displacement in rows of the struck target's sprite, multiplied by the row pitch 0x280 (0x2AE33-0x2AE3D); negative is up. Horizontal companion: 0x5258F. src/: the initializer of that local array. No writers.
 
-Horizontal pixel-offset lookup for the spell-hit shake animation inside fd2_play_spell_cast_sequence. Used as a byte-pitch displacement (multiplied by `palette_y_dir_sign` ∈ {-1, 0, +1} per hit to randomise direction). The defender sprite is offset by `table[palette_idx] * direction` bytes horizontally during the 4-frame post-hit recoil settle.
+=== 000525af [PLATE]
+data_fd2_battle_spell_hp_lerp_hits_per_target_table (uint8[10] @ 0x525AF): initial value {7,8,6,13,6,6,5,5,16,20} of the local array hp_drop_steps of fd2_play_spell_cast_sequence, copied to its frame (0x2A780-0x2A782) and indexed there by spell id 0..9 (0x2AEC9, no range check). Number of damage frames a target's HP loss is spread over: on the n-th one, n up to this value, the HP becomes hp_before - (hp_before - hp_after) * n / steps (0x2AEDA-0x2AF09). src/: the initializer of that local array. No writers.
 
-Important naming note: Ghidra auto-decomp labels the consuming local as `palette_y_offsets[]` (and the paired @0x5259F as `palette_x_offsets[]`) — that is misleading. In the actual blit math:
-  workbuf_offset = base + table_at_0x5258F[idx] * direction        (horizontal byte offset → X)
-                       + table_at_0x5259F[idx] * 0x280 (pitch)      (vertical row count   → Y)
-So this table is the X (horizontal) component and 0x5259F is the Y (vertical row) component, despite the legacy Ghidra `_y_offsets_` name.
+=== 000525b9 [PLATE]
+data_fd2_battle_spell_player_team_caster_sprite_id_table (uint8[9] @ 0x525B9): initial value {12,13,1A,27,16,18,20,25,1C} (hex) of the local array player_side_sprites of fd2_play_spell_cast_sequence, copied to its frame (0x2A790-0x2A792) and indexed there by spell id 0..8. FDOTHER.DAT resource index of the spell's effect sprite sheet for a caster that is not on TEAM_ENEMY (0x2AACB). There is no entry for spell 9 (SPELL_DEATH_CURSE): for such a caster the code reads the frame byte after the array, which is never written. Counterpart for TEAM_ENEMY: 0x525C2. src/: the initializer of that local array. No writers.
 
-`palette_idx` resets to 0 on each fresh hit and increments per sub-frame, capped at 3 — so the recoil starts at the largest displacement (6) and ramps back to 0 over 4 frames.
+=== 000525c2 [PLATE]
+data_fd2_battle_spell_enemy_team_caster_sprite_id_table (uint8[10] @ 0x525C2): initial value {14,15,1B,2B,17,19,21,26,1E,2C} (hex) of the local array enemy_sprites of fd2_play_spell_cast_sequence, copied to its frame (0x2A79F-0x2A7A1) and indexed there by spell id 0..9 (no range check). FDOTHER.DAT resource index of the spell's effect sprite sheet for a TEAM_ENEMY caster (0x2AAC1). Counterpart for the other teams: 0x525B9. src/: the initializer of that local array. No writers.
 
-Copy mechanism: 4× dword loop at function entry copies table into stack local `palette_y_offsets[16]`. All subsequent reads go through the stack copy.
-
-Paired with data_fd2_battle_spell_hit_shake_y_row_offset_table @ 0x5259F (Y/vertical row count).
-
-Callers (1):
-- 0x2A6BD fd2_play_spell_cast_sequence [DATA @ 0x2A726 + READ @ 0x2A72B, dword copy loop]
-
-System: battle (spell-hit cinematic horizontal shake offset; sole consumer is the basic-spell cast main loop).
-emit_action: emit_c_const (4-dword initialised int array, byte-exact reproducible).
-
-=== 0005259f [PRE]
-data_fd2_battle_spell_hit_shake_y_row_offset_table: dword[4] signed @ 0x5259F (16 bytes)
-
-Content: {-3, -2, -1, 0} (signed dword little-endian; FD FF FF FF / FE FF FF FF / FF FF FF FF / 00 00 00 00).
-
-Vertical row-count offset for the spell-hit shake animation inside fd2_play_spell_cast_sequence. Each entry is a row count (negative = upward shift); the actual pixel displacement is `table[palette_idx] * 0x280` (one scanline of the 640-pitch work buffer).
-
-Important naming note: Ghidra auto-decomp labels the consuming local as `palette_x_offsets[]` (and the paired @0x5258F as `palette_y_offsets[]`) — that is misleading. In the actual blit math:
-  workbuf_offset = base + table_at_0x5258F[idx] * direction        (horizontal byte offset → X)
-                       + table_at_0x5259F[idx] * 0x280 (pitch)      (vertical row count   → Y)
-So this table is the Y (vertical row) component and 0x5258F is the X (horizontal) component, despite the legacy Ghidra `_x_offsets_` name.
-
-`palette_idx` resets to 0 on each fresh hit and increments per sub-frame, capped at 3. With this ramp the recoil starts 3 rows up (-3) and settles back to the original row over 4 frames — producing a small upward jolt that resolves downward as the defender finishes flinching.
-
-Copy mechanism: 4× dword loop at function entry copies table into stack local `palette_x_offsets[16]`. All subsequent reads go through the stack copy.
-
-Paired with data_fd2_battle_spell_hit_shake_x_offset_table @ 0x5258F (X/horizontal byte offset).
-
-Callers (1):
-- 0x2A6BD fd2_play_spell_cast_sequence [DATA @ 0x2A736 + READ @ 0x2A73B, dword copy loop]
-
-System: battle (spell-hit cinematic vertical shake offset; sole consumer is the basic-spell cast main loop).
-emit_action: emit_c_const (4-dword initialised signed int array, byte-exact reproducible).
-
-=== 000525af [PRE]
-data_fd2_battle_spell_hp_lerp_hits_per_target_table: byte[10] @ 0x525AF
-
-Content: {7, 8, 6, 13, 6, 6, 5, 5, 16, 20}, indexed by basic spell_id 0..9.
-
-Per-spell number of HP-lerp animation hits used to drain the defender's HP bar visually across the spell-hit frames. On each frame the HP bar lerps by `(initial_HP - new_HP) * hit_count / hits_lerp[spell_id]`, and hit_count increments until it reaches this cap.
-
-Read into stack local `spell_const_a` (dword) + `abStack_a4` (4B) + `abStack_a0` (first 2B of 4B) at function entry. Subsequent accesses use `*(byte*)((int)&spell_const_a + spell_id)` — i.e., indexed by raw spell_id. For spell_id ≥ 10 the index lands beyond the 10-byte table into adjacent stack region (paired tables intro_sfx/enemy_team/player_team are also stacked nearby), which is either a packed multi-attribute design where the four 10-byte tables together form a 40-byte cross-attribute matrix, or relies on the cinematic phase handler @0x523B9 returning 0 for spell_id ≥ 10 thus skipping the HP-lerp branch entirely. In either case the binary content of this table covers only spell_id 0..9.
-
-Paired tables (consecutive in .object2, each ~10 byte):
-- 0x525B9 spell_player_team_sprite_id_table  (byte[9])
-- 0x525C2 spell_enemy_team_sprite_id_table   (byte[10])
-- 0x525CC spell_intro_sfx_bank_id_table      (byte[10])
-
-Callers (1):
-- 0x2A6BD fd2_play_spell_cast_sequence [DATA @ 0x2A77B + READ @ 0x2A780, byte-by-byte stack copy]
-
-System: battle (basic-spell HP-bar lerp pace per spell type; sole consumer is the basic-spell cast main loop).
-emit_action: emit_c_const (10-byte initialised array, byte-exact reproducible).
-
-=== 000525b9 [PRE]
-data_fd2_battle_spell_player_team_caster_sprite_id_table: byte[9] @ 0x525B9
-
-Content: {0x12, 0x13, 0x1A, 0x27, 0x16, 0x18, 0x20, 0x25, 0x1C}, indexed by basic spell_id 0..8.
-
-Per-spell FDOTHER.DAT sub-file index for the spell-hit effect sprite used when the caster is on the player/ally team (bTeam != 0). The selected byte feeds `fd2_load_dat_resource(0x51A4D /* "FDOTHER.DAT" */, 0, sprite_id)` to load the per-spell effect sprite passed into fd2_animate_spell_hit_cinematic between targets.
-
-Read into stack local `spell_const_player_team` (dword) + `abStack_80` (4B) + `bStack_7c` (1B) at function entry. Access via `*(byte*)((int)&spell_const_player_team + spell_id)` only when `runtime_char_array[caster].bTeam != 0` (player attacker); otherwise the enemy_team table is read instead.
-
-Note: only 9 bytes are stored (spell_id 0..8). For spell_id ≥ 9 the access reads adjacent stack region. Either intentional packed multi-attribute design or relies on caller-side branching to keep spell_id within [0..8] for this branch (spell_id == 9 hits the special pre-cast slide path before this sprite is referenced).
-
-Paired with data_fd2_battle_spell_enemy_team_caster_sprite_id_table @ 0x525C2 (mirrored selection for bTeam == 0 enemy attacker).
-
-Callers (1):
-- 0x2A6BD fd2_play_spell_cast_sequence [DATA @ 0x2A78B + READ @ 0x2A790, byte-by-byte stack copy]
-
-System: battle (basic-spell player-team sprite asset selection).
-emit_action: emit_c_const (9-byte initialised array, byte-exact reproducible).
-
-=== 000525c2 [PRE]
-data_fd2_battle_spell_enemy_team_caster_sprite_id_table: byte[10] @ 0x525C2
-
-Content: {0x14, 0x15, 0x1B, 0x2B, 0x17, 0x19, 0x21, 0x26, 0x1E, 0x2C}, indexed by basic spell_id 0..9.
-
-Per-spell FDOTHER.DAT sub-file index for the spell-hit effect sprite used when the caster is on the enemy team (bTeam == 0). Same role as data_fd2_battle_spell_player_team_caster_sprite_id_table @ 0x525B9 but mirrors a different sprite variant (enemy-tinted / re-coloured) — diffs of +1 to +4 from the player-team table per entry.
-
-Read into stack local `spell_const_enemy_team` (dword) + `abStack_8c` (4B) + `abStack_88` (2B used + 2B padding) at function entry. Access via `*(byte*)((int)&spell_const_enemy_team + spell_id)` only when `runtime_char_array[caster].bTeam == 0` (enemy attacker); player_team table is used for player attackers.
-
-Paired side-by-side comparison (player → enemy):
-- spell 0: 0x12 → 0x14   spell 5: 0x18 → 0x19
-- spell 1: 0x13 → 0x15   spell 6: 0x20 → 0x21
-- spell 2: 0x1A → 0x1B   spell 7: 0x25 → 0x26
-- spell 3: 0x27 → 0x2B   spell 8: 0x1C → 0x1E
-- spell 4: 0x16 → 0x17   spell 9: (—)  → 0x2C
-
-Note: 10 bytes (spell_id 0..9). For spell_id ≥ 10 the index lands in adjacent stack region (paired with intro_sfx table); same packed-layout caveat as the other three tables in this group.
-
-Callers (1):
-- 0x2A6BD fd2_play_spell_cast_sequence [DATA @ 0x2A79A + READ @ 0x2A79F, byte-by-byte stack copy]
-
-System: battle (basic-spell enemy-team sprite asset selection).
-emit_action: emit_c_const (10-byte initialised array, byte-exact reproducible).
-
-=== 000525cc [PRE]
-data_fd2_battle_spell_intro_sfx_bank_index_table: byte[10] @ 0x525CC
-
-Content: {0x52, 0x52, 0x53, 0x54, 0x55, 0x56, 0x57, 0x58, 0x59, 0x5A}, indexed by basic spell_id 0..9.
-
-Per-spell FDOTHER.DAT sub-file index for the intro/cast SFX bank loaded at the start of the spell-cast cinematic. Used by:
-  summon_sfx_bank = fd2_load_dat_resource(0x51A4D /* "FDOTHER.DAT" */, 0, table[spell_id]);
-
-Subsequent SFX playback uses `summon_sfx_bank` (the resolved handle) with per-frame triggers from the FIGANI sub-frame SFX byte. The global @0x5411F is reused: this table populates it for basic spells 0..9, while data_fd2_battle_summon_spell_sfx_bank_index_table @0x5255B populates it for summon spells 0x20..0x23.
-
-Spell 0 and spell 1 share bank 0x52; the remaining seven entries are strictly sequential (0x53..0x5A).
-
-Read into stack local `spell_const_intro` (dword) + `abStack_98` (4B) + `abStack_94` (2B used + 2B padding) at function entry. Access via `*(byte*)((int)&spell_const_intro + spell_id)`.
-
-Note: 10 bytes (spell_id 0..9). For spell_id ≥ 10 the index lands in adjacent stack region (paired with enemy_team table); same packed-layout caveat as the other three tables in this 0x525AF..0x525D5 group.
-
-Sibling tables in the basic-spell 4-table packed group (each ~10 byte, consecutive in .object2):
-- 0x525AF data_fd2_battle_spell_hp_lerp_hits_per_target_table
-- 0x525B9 data_fd2_battle_spell_player_team_caster_sprite_id_table
-- 0x525C2 data_fd2_battle_spell_enemy_team_caster_sprite_id_table
-- 0x525CC data_fd2_battle_spell_intro_sfx_bank_index_table (this one)
-
-Callers (1):
-- 0x2A6BD fd2_play_spell_cast_sequence [DATA @ 0x2A7AA + READ @ 0x2A7AF, byte-by-byte stack copy]
-
-System: battle (basic-spell intro SFX bank selection).
-emit_action: emit_c_const (10-byte initialised array, byte-exact reproducible).
+=== 000525cc [PLATE]
+data_fd2_battle_spell_intro_sfx_bank_index_table (uint8[10] @ 0x525CC): initial value {52,52,53,54,55,56,57,58,59,5A} (hex) of the local array sfx_banks of fd2_play_spell_cast_sequence, copied to its frame (0x2A7AF-0x2A7B1) and indexed there by spell id 0..9 (0x2AA28, no range check). FDOTHER.DAT resource index of the spell's SFX bank, loaded into data_fd2_audio_summon_spell_sfx_bank_buf_ptr (0x2AA38-0x2AA40). src/: the initializer of that local array. No writers.
 
 === 000525d6 [PRE]
 data_fd2_audio_figani_sfx_bank_fdother_index_lut: byte[6] @ 0x525D6
@@ -37546,7 +37436,7 @@ data_fd2_audio_summon_spell_sfx_bank_buf_ptr @ 0x5411F
 Spell-cast SFX bank buffer pointer (FDOTHER.DAT bank, malloc-backed). Mutable
 runtime handle (.bss, 0-init). Zeroed then assigned the loaded FDOTHER.DAT bank
 via fd2_load_dat_resource("FDOTHER.DAT", ...) in two writers:
-  - fd2_play_spell_cast_sequence: idx intro_sfx_bank[spell_id] (inline-spell path)
+  - fd2_play_spell_cast_sequence: idx sfx_banks[spell_id] (spells 0..9)
   - fd2_execute_summon_spell_cast: idx sfx_bank_index_table[spell_id-0x20] (summon 0x20..0x23)
 Read back by those two casters, by fd2_play_figani_animation_loop, and by the
 summon animation tick handlers; each read plays a sample slot via
