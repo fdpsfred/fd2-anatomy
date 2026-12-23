@@ -31226,20 +31226,8 @@ the int32[8] type. Values = {-10,-24,-30,-24,-10,4,10,4}.
 === 00052460 [PLATE]
 data_fd2_battle_summon_main_anim_12color_x_offset_table (const int32[12]). Horizontal pixel offset of a sprite of fd2_tick_summon_spell_main_animation_state @ 0x26795, indexed by the color index of its slot (0x268C5): drawn at dst + x_offset[color] - v_offset[color] * pitch (0x268CB-0x268DD); +0x14 per entry for the enemy team (0x267F7). Values = {30,0,70,40,130,70,-30,30,110,80,-10,30}. No writers.
 
-=== 00052490 [PRE]
-data_fd2_battle_summon_main_anim_12color_v_offset_table — byte[12] array.
-Per-color vertical offset multiplier for summon-spell main animation (12-color rotation cycle).
-
-Content: { 0, 10, 0, 20, 5, 20, 0, 10, 0, 18, 0, 10 }
-
-Used by fd2_tick_summon_spell_main_animation_state @0x267c4,0x267c9: copied to local var_20 stack region (3×u32 = 12 bytes); byte-accessed by color_idx (0..11):
-  blit_y = (origin_y + slot_y_offset[color_idx]) - v_offset[color_idx] * row_stride
-
-Each color in the 12-color rotation cycle uses a different vertical multiplier — likely encodes 3 colors × 4 positions or 4 colors × 3 positions arrangement.
-
-Boundary fix: Ghidra mis-split as undefined4(0x52490) + undefined4(0x52494) + undefined4(0x52498). Consolidated to byte[12] via apply_data_type(clear_existing). Siblings 0x52494 and 0x52498 absorbed.
-
-caller_pool=fd2  subsystem=battle  data_kind=array  emit_action=emit_c_const
+=== 00052490 [PLATE]
+data_fd2_battle_summon_main_anim_12color_v_offset_table (const uint8[12]). Number of rows a sprite of fd2_tick_summon_spell_main_animation_state @ 0x26795 is raised, indexed by the color index of its slot (0x268C5): drawn at dst + x_offset[color] - v_offset[color] * pitch (0x268CB-0x268DD); zero-extended (0x268D5). The function copies the 12 bytes to its frame (0x267C0-0x267CB) and reads the copy. Values = {0,10,0,20,5,20,0,10,0,18,0,10}. No writers.
 
 === 0005249c [PLATE]
 data_fd2_battle_summon_main_anim_12color_sprite_offset_table @ 0x5249C (byte[12])
