@@ -205,6 +205,7 @@ enum summon_anim_layout {
     SUMMON_VARIANT_B_SLOT_COUNT         = 6,
     SUMMON_VARIANT_B_FRAME_COUNT        = 6,    /* frames of each of its two sprite groups (sprites 0..5, 6..11) */
     SUMMON_VARIANT_C_SLOT_COUNT         = 5,
+    SUMMON_VARIANT_C_FRAME_COUNT        = 5,    /* its frames, sprites 0..4 (sprite 4 is also the resting sprite) */
     SUMMON_VARIANT_C_EXTRA_FIRST_SPRITE = 5,    /* extra effect a slot plays once from its frame 1: sprites 5..9 */
     SUMMON_VARIANT_C_EXTRA_END_SPRITE   = 10,   /* one past the last sprite of the extra effect */
     SUMMON_VARIANT_D_SLOT_COUNT         = 4,    /* slots seeded at the start; the frames advance only the first 3 */

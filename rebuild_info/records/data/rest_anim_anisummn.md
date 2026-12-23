@@ -20,6 +20,7 @@
 | `SUMMON_VARIANT_B_SLOT_COUNT` | 6 | `fd2_tick_summon_anim_variant_b_6slot` 的槽數：0x5401C、0x54034、0x5404C；0x26CA1、0x26DA7 的迴圈上限 |
 | `SUMMON_VARIANT_B_FRAME_COUNT` | 6 | 同一函式每個精靈組的張數：組起點是亂數奇偶 × 6（0x26C90、0x26D96 `IMUL EDX,EDX,0x6`），加畫格計數當精靈索引（0x26DE4-0x26DEB）；0x26DC2 是繪製上限 |
 | `SUMMON_VARIANT_C_SLOT_COUNT` | 5 | `fd2_tick_summon_anim_variant_c_5slot_radial` 的槽數：0x54054、0x54068、0x5407C 的 int32[5] 與 0x54090 的 uint8[5]；0x26F0E、0x26F90、0x2719A、0x27224 的迴圈上限 |
+| `SUMMON_VARIANT_C_FRAME_COUNT` | 5 | 同一函式每槽的畫格數（詞彙補充請求第 55 則新增）：命中段的畫格計數 0～4 當精靈索引（0x271B1-0x271B7），加 1 後等於 5 歸 0（0x271FB-0x2720A）；也是兩張以精靈索引取值的位移表（0x524F8、0x5250C）的項數（0x2716D、0x27187）。精靈 4 另外是計數為負時（0x27120）與開場段、收尾段（0x270A5）畫的圖。與槽數 `SUMMON_VARIANT_C_SLOT_COUNT` 只是同值 |
 | `SUMMON_VARIANT_C_EXTRA_FIRST_SPRITE` | 5 | 同一函式的附加效果：槽的畫格計數為 1 時把該槽的 0x54090 設成 5（0x2712E-0x27133），之後每個命中段上層畫格以它當精靈索引畫一次（0x2722D、0x27259，位置在槽座標上方 0x14 列、左方 0x3C byte，0x2723B-0x27255）再加 1 |
 | `SUMMON_VARIANT_C_EXTRA_END_SPRITE` | 10 | 加到 10 時歸 0、停止附加效果（0x27266-0x27278），所以附加效果是精靈 5～9；槽本身畫的是精靈 0～4（0x2718C 以畫格計數或 4 當索引） |
 | `SUMMON_VARIANT_D_SLOT_COUNT` | 4 | `fd2_tick_summon_anim_variant_d_3slot` 的槽數：0x54097、0x540A7 的 int32[4]，開場初始化 0x2732E 的迴圈上限；每畫格的迴圈只推進前 3 個（0x27426 `CMP EBX,0x3`，第 1 階段歸為 plain_value，保留字面） |
@@ -88,6 +89,7 @@ enum summon_anim_layout {
     SUMMON_VARIANT_B_SLOT_COUNT         = 6,
     SUMMON_VARIANT_B_FRAME_COUNT        = 6,    /* frames of each of its two sprite groups (sprites 0..5, 6..11) */
     SUMMON_VARIANT_C_SLOT_COUNT         = 5,
+    SUMMON_VARIANT_C_FRAME_COUNT        = 5,    /* its frames, sprites 0..4 (sprite 4 is also the resting sprite) */
     SUMMON_VARIANT_C_EXTRA_FIRST_SPRITE = 5,    /* extra effect a slot plays once from its frame 1: sprites 5..9 */
     SUMMON_VARIANT_C_EXTRA_END_SPRITE   = 10,   /* one past the last sprite of the extra effect */
     SUMMON_VARIANT_D_SLOT_COUNT         = 4,    /* slots seeded at the start; the frames advance only the first 3 */

@@ -31242,62 +31242,11 @@ data_fd2_battle_summon_anim_variant_a_x_offset_table (const int32[10]). Horizont
 === 000524d0 [PLATE]
 data_fd2_battle_summon_anim_variant_b_x_offset_table (const int32[10]). Horizontal pixel offset of a sprite of fd2_tick_summon_anim_variant_b_6slot @ 0x26BFD, indexed by the slot's x-offset index (0x54034: the slot number at first, then a counter that rotates mod 10 each time the slot restarts, 0x26D60-0x26D75): drawn at dst + x_offset[idx] (0x26DD1-0x26DDF); +0x8F per entry for the enemy team (0x26C44). Same data as the variant-A table @ 0x524A8. No writers.
 
-=== 000524f8 [PRE]
-int[5] per-slot pixel-offset table for variant-C 5-slot radial summon animation.
-
-Bytes: 0A 00 00 00 | 08 00 00 00 | 03 00 00 00 | 00 00 00 00 | 00 00 00 00  (10, 8, 3, 0, 0)
-Layout: 5 × int32 = 20 bytes (.object2 .rodata, address 0x524F8..0x5250B)
-
-Used by: fd2_tick_summon_anim_variant_c_5slot_radial @ 0x26E39 (READ-only loop at 0x26E62: copy 5 dwords into var_54..). Caller uses entries 0..2 as per-slot x-offset deltas applied at sin/cos placement. For enemy team (bTeam==0) the first 3 entries are negated in-place on stack (table itself is not mutated).
-
-Sibling: data_fd2_animation_summon_variant_c_radial_5slot_byte_offsets @ 0x5250C (5×u8 companion).
-
-System=animation (summon-spell variant-C). Emit: emit_c_const int[5] = {10, 8, 3, 0, 0}.
-
 === 000524f8 [PLATE]
-data_fd2_animation_summon_variant_c_radial_5slot_offsets @ 0x524F8 (int32[5], rodata, read-only)
-
-Summon-spell variant-C 5-slot radial animation per-slot x-offset table = {10, 8, 3, 0, 0}.
-Sole reader fd2_tick_summon_anim_variant_c_5slot_radial (@ 0x26E39): REP MOVSD ECX=5 at
-0x26E62 copies all 5 dwords to a stack scratch (4-byte stride -> int32, count 5). Signed:
-for enemy team (bTeam==0) the first 3 entries are NEG'd in the local copy (0x26EA4), then a
-slot offset is added as a signed x-coord addend in the state-4/5 blit (0x27187 ADD EDX,
-[ESP+ESI*4+8]). Indexed by a per-slot scratch sprite-id. Byte-width companion table of the
-same values lives at 0x5250C (data_fd2_animation_summon_variant_c_radial_5slot_byte_offsets,
-uint8[5]), which starts the next symbol -> this table is exactly 20 bytes. No writers (const).
-
-=== 0005250c [PRE]
-byte[5] companion table to data_fd2_animation_summon_variant_c_radial_5slot_offsets @ 0x524F8.
-
-Bytes: 0A 08 03 00 00  (5 × u8 = 5 bytes, .object2 .rodata, address 0x5250C..0x52510)
-
-Per-slot y-axis pixel offset deltas indexed by current animation frame DAT_00054095 (0..4). Idx 0,1,2 = 10,8,3; idx 3,4 = 0.
-
-Used by: fd2_tick_summon_anim_variant_c_5slot_radial @ 0x26E39:
-  - 0x26E68 [DATA]: caller stack copy dword from 0x5250C → var_30
-  - 0x26E6D [READ]: caller stack copy byte from 0x52510 → uStack_2c
-  - Net effect: 5 bytes copied to stack[var_30..]; then for enemy team (bTeam==0) first 3 stack bytes are zeroed (table itself not mutated).
-  - In state {4,5} per-slot blit branch: var_30[DAT_00054095] is added to y-coord before blit.
-
-System=animation (summon-spell variant-C). Emit: emit_c_const byte[5] = {10, 8, 3, 0, 0}.
+data_fd2_animation_summon_variant_c_radial_5slot_offsets (const int32[5]). Horizontal pixel offset of a sprite of fd2_tick_summon_anim_variant_c_5slot_radial @ 0x26E39 in the hit phases, indexed by the sprite index 0..4 being drawn (0x54095; 4 while the slot's frame counter is negative, 0x27120), not by the slot: added unscaled to the destination address (0x27187). The function copies the 20 bytes to its frame (0x26E56-0x26E62) and uses the copy; for the enemy team the first three entries of the copy are negated (0x26EA1-0x26EA6). Values = {10,8,3,0,0}. No writers.
 
 === 0005250c [PLATE]
-data_fd2_animation_summon_variant_c_radial_5slot_byte_offsets (uint8[5], const rodata)
-
-Summon-spell variant-C 5-slot radial animation per-slot byte y-offset table;
-byte-width companion to the int32 x-offset table data_fd2_animation_summon_variant_c_radial_5slot_offsets @ 0x524F8.
-Values = {10, 8, 3, 0, 0} (same logical values as the int32 sibling, stored byte-wide here).
-
-Sole reader fd2_tick_summon_anim_variant_c_5slot_radial (@ 0x26E39) copies all 5 bytes into a
-local stack buffer (00026E68 MOV ESI,0x5250C ; MOVSD ; MOVSB -> 4+1 = 5 bytes; the trailing
-MOVSB not a second MOVSD proves the table is exactly 5 bytes, byte-granular). Each element is read
-unsigned, *1 stride, in the state-4/5 blit path (0002716D MOVZX EDX,byte ptr [ESP+ESI*1+0x2C],
-ESI = angle_accumulator index) and added as a y-offset into the blit coordinate; MOVZX + *1 stride
-proves element type uint8. For the enemy team (bTeam==0) the first three entries are zeroed in place
-(00026EA9 MOV byte ptr [ESP+EBX*1+0x24],0x0).
-
-Read-only: single READ xref + base-address DATA xref, both the MOVSD/MOVSB copy source; no writers.
-System=battle (summon-spell variant-C 5-slot radial animation).
+data_fd2_animation_summon_variant_c_radial_5slot_byte_offsets (const uint8[5]). Number of rows a sprite of fd2_tick_summon_anim_variant_c_5slot_radial @ 0x26E39 is lowered in the hit phases, indexed by the sprite index 0..4 being drawn (0x54095), not by the slot: zero-extended, added to the slot's y coordinate and multiplied by the pitch (0x2716D-0x27179). The function copies the 5 bytes to its frame (0x26E64-0x26E6E) and uses the copy; for the enemy team the first three entries of the copy are cleared to 0 (0x26EA9). Values = {10,8,3,0,0}. No writers.
 
 === 00052511 [PLATE]
 data_fd2_animation_summon_variant_d_x_offsets (const int32[10]). Horizontal pixel offset of a sprite of fd2_tick_summon_anim_variant_d_3slot @ 0x272B8, indexed by the slot's x-offset index (0x540A7: the slot number at first, then a counter that rotates mod 10 each time the slot restarts, 0x273F8-0x27415): drawn at dst + x_offset[idx] (0x2744C-0x2745A); +0x82 per entry for the enemy team (0x272FA). Values = {30,-10,70,20,100,130,40,80,110,60}. No writers.
