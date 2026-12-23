@@ -91,12 +91,12 @@ uint32 fd2_load_dat_resource(uint32 fname, uint32 buf, uint32 index)
  *                     resource at row height / 2. The animated buffer
  *                     only holds each half while it is decoded and is
  *                     left 0.
- *   CH24              The picture FDOTHER_CH24_BG, decoded into a
+ *   CH24              The forest picture FDOTHER_CH24_BG, decoded into a
  *                     static buffer of BATTLE_VIEW_PITCH by
  *                     BATTLE_VIEW_HEIGHT bytes; the animated buffer is left
- *                     0 and the text scroll of the chapter is armed
- *                     (fd2_scroll_static_bg_down_by_rows with
- *                     STATIC_BG_SCROLL_RUN).
+ *                     0. The picture is then scrolled down once, by the row
+ *                     count in effect (fd2_scroll_static_bg_down_by_rows
+ *                     with STATIC_BG_SCROLL_RUN).
  *   any other chapter Nothing is loaded; both buffers stay 0.
  * ---------------------------------------------------------------- */
 void fd2_load_chapter_background_layers(void)
