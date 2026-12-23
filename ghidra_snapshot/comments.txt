@@ -26118,10 +26118,10 @@ Args (cdecl):
 fd2_rle_blit_sprite @ 0x4E63D (20 callers)
 
 Draws an RLE image into a buffer in one of three palette modes. Its
-callers draw the cinematic, spell and ending backgrounds and banners,
-the town pictures, the status-screen backdrops, the sprite sheet icons of
-fd2_blit_indexed_sprite_rle and the anim_sheet frames of
-fd2_blit_indexed_sprite (unit sprites, summons, spell effects).
+callers draw the cinematic, spell and ending backgrounds, the terrain
+platforms under the units, the town pictures, the status backdrops, the
+sprite sheet icons of fd2_blit_indexed_sprite_rle and the anim_sheet
+frames of fd2_blit_indexed_sprite (unit sprites, summons, spell effects).
 
 rle_stream points at an image_header (width = pixels per row, height =
 rows) followed by the command bytes. The two header words are stored
@@ -39179,26 +39179,24 @@ fd2_blit_sprite_with_stride_setup stores only pitch (0x4E9F1); fd2_blit_sprite_w
 Initial value: zeroed (.object3 image).
 
 === 000627b4 [PRE]
-data_fd2_graphics_rle_blit_cur_width — RLE blit / block-save current width counter (ushort, 2 B).
-Shared loop-state width used by 4 functions (RLE blit + screen-block save/restore). Initialised at function entry from sprite/block header width, then decremented inside the inner column loop.
+data_fd2_graphics_rle_blit_cur_width — width of the image or screen block being copied (ushort, 2 B).
+Scratch state shared by the two RLE blits and the screen-block save/restore pair. Each stores the width here on entry; every row reloads its column count from it. It is never decremented: the columns are counted in registers.
 Initial value: 0 (.object3 image).
 Access (12 xrefs):
   0x4E58E [WRITE] fd2_rle_blit_with_palette_remap   0x4E5B1/0x4E5C1 [READ]
   0x4E648 [WRITE] fd2_rle_blit_sprite                0x4E66B/0x4E68C/0x4E6FB/0x4E775 [READ]
   0x4E935 [WRITE] fd2_restore_screen_block_from_buffer  0x4E95D [READ in fd2_restore_block_loop]
   0x4E979 [WRITE] fd2_save_screen_block_to_buffer     0x4E9A9 [READ in fd2_save_block_loop]
-caller_pool = fd2.  subsystem = graphics.  emit_action = emit_c_const.
 
 === 000627b6 [PRE]
-data_fd2_graphics_rle_blit_remaining_rows — RLE blit / block-save row counter (ushort, 2 B).
-Companion to data_fd2_graphics_rle_blit_cur_width: tracks remaining rows; initialised from sprite/block header height, decremented at end of each row.
+data_fd2_graphics_rle_blit_remaining_rows — row count of the image or screen block being copied (ushort, 2 B).
+Companion to data_fd2_graphics_rle_blit_cur_width; each user stores the height here on entry. The two RLE blits use it as the row counter itself (DEC at the end of each row); the screen-block loops read it once into DX and leave it unchanged.
 Initial value: 0 (.object3 image).
 Access (10 xrefs):
   0x4E596 [WRITE] / 0x4E62F [READ_WRITE]   fd2_rle_blit_with_palette_remap
   0x4E650 [WRITE] / 0x4E6ED/0x4E764/0x4E7EA [READ_WRITE]   fd2_rle_blit_sprite
   0x4E93D [WRITE] fd2_restore_screen_block_from_buffer  0x4E956 [READ] fd2_restore_block_loop
   0x4E984 [WRITE] fd2_save_screen_block_to_buffer       0x4E9A2 [READ] fd2_save_block_loop
-caller_pool = fd2.  subsystem = graphics.  emit_action = emit_c_const.
 
 === 000627b8 [PRE]
 data_fd2_shared_rng_seed — 16-bit pseudorandom seed (ushort, 2 B).
