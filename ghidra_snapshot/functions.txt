@@ -750,14 +750,14 @@
 00017643 | 0x71 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_restore_dialog_area_from_buffer(void)
     var EBX:4 | /int | row
     var ESI:4 | /uchar * | dst_row
-000176b4 | 0x148 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_close_settings_dialog_with_slide(uint menu_options, uint menu_state)
-    var EAX:4 | /uint | tmp_ecx
-    var EAX:4 | /uint | render_or_iter
-    var EAX:4 | /uint | panel_anchor_or_addr
-    var EDI:4 | /uint | panel_anchor
-    var EDX:4 | /uint | tmp_edx
-    var Stack[-0x14]:4 | /uint | frame_iter
-    var Stack[-0x28]:20 | /byte[20] | corner_offsets
+000176b4 | 0x148 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_close_settings_dialog_with_slide(int * sprite_groups, int * disabled_flags)
+    var EAX:4 | /int | cursor_char_idx
+    var EDI:4 | /int | tile_x_offset
+    var ESI:4 | /int | slot
+    var HASH:3fb7212946:4 | /uchar * | work_area
+    var HASH:41fa146ab97:4 | /int | tile_y_offset
+    var Stack[-0x14]:4 | /int | frame
+    var Stack[-0x28]:16 | /int[4] | slot_offsets
 000177fc | 0x9c | __cdecl | USER_DEFINED | 0x0 | - | - | menu_select_result __cdecl fd2_settings_menu_input_step(int * sprite_groups, int * disabled_flags)
     var EAX:4 | /undefined4 | scancode
 00017898 | 0x13d | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_wait_input_with_dialog_repaint(uint sprite_groups, uint disabled_flags)

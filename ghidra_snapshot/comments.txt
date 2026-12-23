@@ -2567,38 +2567,36 @@ position; the closing slide calls it once more after the last frame
 to remove the corners from the work area.
 
 === 000176b4 [PLATE]
-fd2_close_settings_dialog_with_slide(sprite_idx_arr_a, sprite_idx_arr_b) — counterpart to fd2_open_settings_dialog_with_slide. Animate the settings panel collapsing inward over 4 frames.
+fd2_close_settings_dialog_with_slide @ 0x176B4  (5 callers:
+  fd2_field_command_menu_loop, fd2_field_menu_status_save_load_quit_dispatch,
+  fd2_game_options_menu_loop, fd2_item_command_menu_dispatch,
+  fd2_player_inline_action_menu_dispatch)
 
-Body:
-  __CHK(0x44);
-  fd2_play_sfx_with_handle(fdother_resource_buffer, 8, 1);          // close-chime SFX
-  saved_char_idx = fd2_find_char_at_cursor_pos();
+Close a cross menu: play the menu sound and slide its four option sprites
+towards the cursor tile in 4 frames. The counterpart of
+fd2_open_settings_dialog_with_slide.
 
-  panel_anchor = _large_game_state_buffer + 0x8088
-               + cursor_screen_x * 0x18
-               + cursor_screen_y * 0x2AC0;
+Each slot (enum menu_slot) starts at its offset in the open menu (enum
+settings_dialog_corner_offset, from the top left pixel of the cursor tile).
+Every frame first moves the up and down sprites 5 rows and the left and
+right sprites 6 pixels inwards, so the starting position itself is not
+drawn. It then restores the area of the menu in the work area from the
+backup taken by the open slide, draws the four sprites, draws the unit
+standing on the cursor tile, if any, again over them and copies the
+battlefield view to the screen. The frames are not timed: nothing waits
+between them.
 
-  // Initial 4-corner offsets (start at outer extents, converge inward each frame):
-  corner_offsets[0..3] = [-0x23A0, +0x378, +0x3A8, +0x2AC0];
+After the last frame the area is restored once more, in the work area
+only: the screen keeps the last frame until the caller draws again. Keys
+pressed in the meantime are discarded.
 
-  // 4-frame inward-converge animation (mirror of open):
-  for frame = 0..3:
-    corner_offsets[0] += 0x8E8;   // TL: down-right
-    corner_offsets[1] += 6;        // TR: right
-    corner_offsets[2] -= 6;        // BL: left
-    corner_offsets[3] -= 0x8E8;   // BR: up-left
-    fd2_restore_dialog_area_from_buffer();
-    for c = 0..3:
-      sprite_id = sprite_idx_arr_a[c] * 3 + sprite_idx_arr_b[c] * 2;
-      sprite_addr = _menu_dialog_state_handle + *(int*)(_menu_dialog_state_handle + sprite_id * 4);
-      fd2_blit_sprite_with_stride_setup(panel_anchor + corner_offsets[c], sprite_addr, 0x1C8);
-    if (saved_char_idx != -1):
-      fd2_paint_char_sprite_at_world_pos(saved_char_idx);
-    fd2_blit_rectangle(0xA0504, 0x140, _large_game_state_buffer + 0x8088, 0x1C8, 0x138, 0xC0);
+sprite_groups and disabled_flags are the int32[MENU_SLOT_COUNT] arrays of
+the cross menu; they are only read. The sprite number in the menu dialog
+sprite sheet is sprite_groups[slot] * 3 + disabled_flags[slot] * 2: a group
+holds three sprites, the enabled option first and the disabled option third.
 
-  // Final cleanup:
-  fd2_restore_dialog_area_from_buffer();
-  fd2_clear_keyboard_buffer();
+void __cdecl with the __CHK(0x44) stack-probe prologue; it ends in the
+epilogue shared with other functions at 0x13FCC.
 
 === 000177fc [PLATE]
 fd2_settings_menu_input_step @ 0x177FC  (5 callers:
