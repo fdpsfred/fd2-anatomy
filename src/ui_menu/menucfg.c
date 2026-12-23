@@ -95,82 +95,99 @@ void fd2_game_options_menu_loop(void)
  *   fd2_game_options_menu_loop, fd2_item_command_menu_dispatch,
  *   fd2_player_inline_action_menu_dispatch)
  *
- * Open a 2-panel settings dialog at the cursor position with a 4-frame
- * outward-corner slide animation.
+ * Open a cross menu: play the menu sound, compose the battlefield view
+ * (tiles, units and the terrain info panel) in the work area, back up the
+ * area of the menu and slide its four option sprites away from the cursor
+ * tile in 4 frames. The counterpart of fd2_close_settings_dialog_with_slide.
  *
- * Remembers the character under the cursor (for restamp), computes the panel
- * anchor inside the work buffer from the on-screen cursor cell, plays the open
- * chime, pre-renders the battle base scene + terrain HUD, then backs up the
- * dialog area. Over 4 frames the 4 slot offsets spread outward (up/down by
- * 0x8E8, left/right by 6 each), and on every frame the 4 corner sprites are blitted
- * at their current offsets, the saved char (if any) is restamped, and the
- * dialog region is flushed to screen.
+ * All four slots (enum menu_slot) start at the same offset, 2 rows below the
+ * top left pixel of the cursor tile. Every frame first moves the up and down
+ * sprites 5 rows and the left and right sprites 6 pixels outwards, so the
+ * starting position itself is not drawn. It then restores the area of the
+ * menu in the work area from the backup, draws the four sprites, draws the
+ * unit standing on the cursor tile, if any, again over them and copies the
+ * battlefield view to the screen. The frames are not timed: nothing waits
+ * between them.
  *
- * Per-corner sprite atlas index = menu_options[c]*3 + menu_state[c]*2; the
- * index selects a dword offset from the dialog-state handle's offset table,
- * and the sprite address is handle + that offset.
+ * In the last frame the left and right sprites are at their offsets in the
+ * open menu (enum settings_dialog_corner_offset), but the up and down
+ * sprites are still 2 rows closer to the tile (-0x2010 and 0x2730). They
+ * reach their places when fd2_repaint_settings_dialog_borders draws the menu.
  *
- * Counterpart: fd2_close_settings_dialog_with_slide @ 0x176B4 (4-frame
- * inward-converge close animation).
+ * sprite_groups and disabled_flags are the int32[MENU_SLOT_COUNT] arrays of
+ * the cross menu; they are only read. The sprite number in the menu dialog
+ * sprite sheet is sprite_groups[slot] * 3 + disabled_flags[slot] * 2: a group
+ * holds three sprites, the enabled option first and the disabled option third.
  *
- * void __cdecl with the __CHK(0x44) stack-probe prologue.
+ * void __cdecl with the __CHK(0x44) stack-probe prologue; it ends in the
+ * epilogue shared with other functions at 0x13FCC.
  * ---------------------------------------------------------------- */
-void fd2_open_settings_dialog_with_slide(int32 *menu_options, int32 *menu_state)
+void fd2_open_settings_dialog_with_slide(int32 *sprite_groups, int32 *disabled_flags)
 {
-    int32 corner_offsets[4];
-    int saved_char_idx;
-    uint32 panel_anchor;
-    int frame_iter;
-    int corner_iter;
-    int sprite_id;
+    int32 slot_offsets[MENU_SLOT_COUNT];
+    int cursor_char_idx;
+    uint32 cursor_tile;
+    int frame;
+    int slot;
+    int sprite;
     uint32 sprite_addr;
 
-    saved_char_idx = fd2_find_char_at_cursor_pos();
+    cursor_char_idx = fd2_find_char_at_cursor_pos();
 
-    panel_anchor = (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET +
-                   (uint32)(int)(data_fd2_battle_cursor_screen_x * TILE_SIZE) +
-                   data_fd2_battle_cursor_screen_y * (int)(TILE_SIZE * WORK_AREA_PITCH);
+    /* Top left pixel of the cursor tile in the work area. Pointer arithmetic
+     * gives the order of the original (0x1743A-0x1746A). */
+    cursor_tile = (uint32)(data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET +
+        data_fd2_battle_cursor_screen_x * (int)TILE_SIZE +
+        data_fd2_battle_cursor_screen_y * (int)(TILE_SIZE * WORK_AREA_PITCH));
 
-    corner_offsets[0] = 2 * WORK_AREA_PITCH;
-    corner_offsets[1] = 2 * WORK_AREA_PITCH;
-    corner_offsets[2] = 2 * WORK_AREA_PITCH;
-    corner_offsets[3] = 2 * WORK_AREA_PITCH;
+    slot_offsets[MENU_SLOT_UP]    = 2 * WORK_AREA_PITCH;
+    slot_offsets[MENU_SLOT_LEFT]  = 2 * WORK_AREA_PITCH;
+    slot_offsets[MENU_SLOT_RIGHT] = 2 * WORK_AREA_PITCH;
+    slot_offsets[MENU_SLOT_DOWN]  = 2 * WORK_AREA_PITCH;
 
-    fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_SETTINGS_DIALOG, 1);
+    fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr,
+        COMMON_SFX_SETTINGS_DIALOG, 1);
     fd2_tick_chapter_palette_animation();
 
     fd2_composite_battle_tile_map(
-        (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
+        (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
+        WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
         data_fd2_battle_view_window_origin_x,
         data_fd2_battle_view_window_origin_y);
     fd2_composite_all_chars_overlay();
     fd2_render_terrain_info_hud_panel(
-        (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH);
+        (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
+        WORK_AREA_PITCH);
     fd2_backup_dialog_area_to_buffer();
 
-    for (frame_iter = 0; frame_iter < 4; frame_iter++) {
-        corner_offsets[0] -= 5 * WORK_AREA_PITCH;
-        corner_offsets[1] -= 6;
-        corner_offsets[2] += 6;
-        corner_offsets[3] += 5 * WORK_AREA_PITCH;
+    for (frame = 0; frame < 4; frame++) {
+        slot_offsets[MENU_SLOT_UP]    -= 5 * WORK_AREA_PITCH;
+        slot_offsets[MENU_SLOT_LEFT]  -= 6;
+        slot_offsets[MENU_SLOT_RIGHT] += 6;
+        slot_offsets[MENU_SLOT_DOWN]  += 5 * WORK_AREA_PITCH;
 
         fd2_restore_dialog_area_from_buffer();
 
-        for (corner_iter = 0; corner_iter < (int)MENU_SLOT_COUNT; corner_iter++) {
-            sprite_id = menu_options[corner_iter] * 3 +
-                        menu_state[corner_iter] * 2;
-            sprite_addr = (uint32)data_fd2_menu_dialog_box_sprite_sheet_ptr +
-                *(int32 *)((uint32)data_fd2_menu_dialog_box_sprite_sheet_ptr + sprite_id * 4);
-            fd2_blit_sprite_with_stride_setup(
-                panel_anchor + corner_offsets[corner_iter], sprite_addr, WORK_AREA_PITCH);
+        for (slot = 0; slot < (int)MENU_SLOT_COUNT; slot++) {
+            sprite = sprite_groups[slot] * 3 + disabled_flags[slot] * 2;
+            /* The sprite sheet starts with a table of dword offsets of its
+             * sprites from the start of the sheet. Two statements, as the
+             * original reads the offset and then adds the start of the sheet
+             * to it (0x17519-0x1751C). */
+            sprite_addr = *(int32 *)(data_fd2_menu_dialog_box_sprite_sheet_ptr +
+                sprite * (int)sizeof(int32));
+            sprite_addr += (uint32)data_fd2_menu_dialog_box_sprite_sheet_ptr;
+            fd2_blit_sprite_with_stride_setup(cursor_tile + slot_offsets[slot],
+                sprite_addr, WORK_AREA_PITCH);
         }
 
-        if (saved_char_idx != CHAR_IDX_NONE) {
-            fd2_paint_char_sprite_at_world_pos(saved_char_idx);
+        if (cursor_char_idx != CHAR_IDX_NONE) {
+            fd2_paint_char_sprite_at_world_pos(cursor_char_idx);
         }
 
         fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
-            (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
+            (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
+            WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
     }
 }
 

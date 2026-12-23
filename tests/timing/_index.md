@@ -14,6 +14,7 @@
 | `apply_palette_remap_run.md` | 第 1 章待命快照，施法特效用的 10 張換色表各換一列，另換一個像素 | `fd2_apply_palette_remap_run` |
 | `dialog_pixel_blits.md` | 補拍快照 `snap/battle_march_prompt.md`，直接呼叫三個繪製函式：死亡動畫 12 格、兩張狀態面板、已載入肖像的四格（正向與鏡像各一次） | `fd2_blit_sprite_with_decoded_pixels`、`fd2_dialog_sprite_blit_normal`、`fd2_dialog_sprite_blit_mirrored`、`fd2_decode_dialog_pixel_byte` |
 | `restore_dialog_area_from_buffer.md` | 補拍快照 `snap/battle_field_menu.md`，以快照中的游標格與戰場視窗的左上、右下兩格各直接呼叫一次 | `fd2_restore_dialog_area_from_buffer` |
+| `open_settings_dialog_with_slide.md` | 補拍快照 `snap/battle_field_menu.md`，以選單自己的兩個陣列直接呼叫兩次（游標格上沒有單位、有單位）；讀 BIOS tick 的函式與單位層的重畫設為 `stub` | `fd2_open_settings_dialog_with_slide` |
 | `close_settings_dialog_with_slide.md` | 補拍快照 `snap/battle_field_menu.md`，以選單自己的兩個陣列呼叫一次 `fd2_close_settings_dialog_with_slide` | `fd2_close_settings_dialog_with_slide`、`fd2_restore_dialog_area_from_buffer` |
 | `animate_dialog_page_advance_collapse.md` | 補拍快照 `snap/battle_march_prompt.md`，呼叫一次 `fd2_animate_dialog_page_advance_collapse` | `fd2_animate_dialog_page_advance_collapse` |
 | `dialog_yes_no_prompt_loop.md` | 補拍快照 `snap/battle_march_prompt.md`，呼叫一次 `fd2_dialog_yes_no_prompt_loop`；鍵盤以 `stub` 的效果代替（有鍵、掃描碼 Enter），初始化的戰場重畫、畫框的 `fd2_blit_sprite_with_stride_setup` 與 `fd2_advance_rng_state` 設為 `stub` | `fd2_dialog_yes_no_prompt_loop` |
