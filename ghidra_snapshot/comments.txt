@@ -4775,51 +4775,45 @@ the cursor overlay to CURSOR_OVERLAY_NONE (0x1D8D7, no such write
 in pass 2).
 
 === 0001da16 [PLATE]
-fd2_paint_char_sprite_at_world_with_mode(dst_buf, dst_stride, char_idx, mode, color) — 在指定 surface 上於 char world position 繪製 char 24×24 sprite，支援 mode 切換.
+fd2_paint_char_sprite_at_world_with_mode @ 0x1DA16 (3 callers)
 
-Viewport cull (battle 視窗 4 邊範圍, 含 -1 / +1 邊界):
-  if pos_x < origin_x - 1: return
-  if pos_x > origin_x + max_x: return
-  if pos_y < origin_y - 1: return
-  if pos_y > origin_y + max_y + 1: return
+Paint the map sprite of one unit into a buffer chosen by the caller, at
+its tile position plus the offset of the walk step in progress, either
+in its own colours or as a one-colour silhouette. The callers flash a
+unit with it, silhouette first and the normal sprite afterwards:
+fd2_ai_pass_turn_with_heal and fd2_run_full_turn_cycle when a resting
+unit recovers HP, fd2_animate_attack_hit_sequence when an attack hits.
+Nothing is drawn for a unit outside the view window.
 
-Facing direction sub-pixel offset (facing = pSprite_state[1]):
-  0 (down)  : x_offset = dst_stride << 2        (= stride * 4)
-  1 (left)  : x_offset = -4
-  2 (up)    : x_offset = (-dst_stride) << 2     (= -(stride * 4))
-  3 (right) : x_offset = +4
+Unlike fd2_paint_char_sprite_at_world_pos, which always draws into the
+battle work area, it does not look at the paralysis status (no shaking,
+no frozen frame) or at CHARFLAG_ACTED (no dimming).
 
-Animation frame:
-  if pSprite_state[2] == 0 (idle): frame = current_chapter_palette_idx (0..3, 3→1 fold)
-  else (moving):                   frame = chapter_save_load_buffer_ptr (0..3, 3→1 fold)
-  rle_stream = portrait_sprite_cache + portrait_sprite_cache[
-       (facing*3 + pSprite_state[0]*0xC + frame) * 4]
+dst_buf:    address of the top left pixel of the view window in the
+            destination: the work area + WORK_AREA_VIEW_OFFSET, or the
+            screen + BATTLE_VIEW_SCREEN_OFFSET.
+dst_stride: bytes per row of the destination. Its low byte is also the
+            silhouette colour, because fd2_tile_blit_24x24_solid_color
+            takes the colour from there: 0xC8 with WORK_AREA_PITCH,
+            0x40 with SCREEN_PITCH.
+char_idx:   index into the runtime_char array. Dead units are not
+            checked for here.
+mode:       CHAR_SPRITE_PAINT_NORMAL or CHAR_SPRITE_PAINT_SILHOUETTE;
+            any other value draws nothing (0x1DB48).
+color:      has no effect. It is passed on in silhouette mode
+            (0x1DB4E), but fd2_tile_blit_24x24_solid_color never reads
+            it. The callers pass 0xFD for the silhouette, 0 otherwise.
 
-dst position:
-  dst = dst_buf + dst_stride * -6
-              + (pos_x - origin_x) * 0x18
-              + (pos_y - origin_y) * dst_stride * 0x18
-              + pSprite_state[2] * x_offset    // walk_phase sub-pixel jitter (動畫進行時)
+The view cull keeps one tile of margin on the left, right and top and
+two rows below the window (origin_y + height + 1 is still drawn).
 
-Render dispatch by mode:
-  0 = normal passthrough: fd2_tile_blit_24x24_passthrough(rle_stream, dst, dst_stride)
-  2 = solid color overlay: fd2_tile_blit_24x24_solid_color(rle_stream, dst, dst_stride, color)
-       (用於 heal indicator 顯示 / 狀態效果 overlay)
-  其他 mode 值: silently 不繪製 (應該不會被傳入)
+The frame is chosen as in fd2_paint_char_sprite_at_world_pos: a standing
+unit uses the ambient animation phase, a walking one the walk phase
+counter; both run 0..3 and phase 3 shows frame 1 again (0, 1, 2, 1).
+Sprites are drawn 6 pixel rows above the top of the unit's tile.
 
-對照 fd2_paint_char_sprite_at_world_pos @ 0x127E0 (簡化版，始終 mode=0)；
-此版本支援 status-effect mode=2.
-
-5 call sites in 3 callers: fd2_ai_pass_turn_with_heal (×2), fd2_run_full_turn_cycle (×2),
-fd2_animate_attack_hit_sequence.
-
-Globals:
-  runtime_char_array (0x53A45)
-  battle_window_origin_x/y (0x53AA9/AAD), battle_view_window_max_x/y (0x51A87/A8B)
-  current_chapter_palette_idx (0x53C0B), chapter_save_load_buffer_ptr (0x53C07)
-  portrait_sprite_cache (0x53A61)
-
-System=battle (char sprite render primitive with mode).
+No return value. The original leaves through an epilogue it shares with
+another function (0x22BBE).
 
 === 0001db65 [PLATE]
 fd2_play_death_animation_and_mark_dead() -> void

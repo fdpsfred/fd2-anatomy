@@ -1331,14 +1331,15 @@
     var EAX:4 | /uint | score_ret
     var ESI:4 | /uint | char_iter
     var ESI:4 | /undefined4 | pass2_char_iter
-0001da16 | 0x14f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_paint_char_sprite_at_world_with_mode(uint param_1, uint param_2, uint param_3, char_sprite_paint_mode surface, uint stride)
-    var EAX:4 | /uint | rt_char
-    var EBP:4 | /uint | pos_y
-    var EBX:4 | /uint | frame
-    var ECX:4 | /uint | x_offset
-    var EDX:4 | /uint | facing
-    var ESI:4 | /uint | pos_x
-    var HASH:79f2f5da82f:4 | /uint | neg_or_stride
+0001da16 | 0x14f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_paint_char_sprite_at_world_with_mode(uint dst_buf, uint dst_stride, uint char_idx, char_sprite_paint_mode mode, uint color)
+    var EAX:4 | /fd2/common/runtime_char * | pchar
+    var EBP:4 | /int | pos_y
+    var EBX:4 | /int | frame
+    var ECX:4 | /int | walk_step
+    var EDX:4 | /int | facing
+    var EDX:4 | /uint | dst
+    var ESI:4 | /int | pos_x
+    var Stack[-0x14]:4 | /int | walk_phase
 0001db65 | 0x359 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_death_animation_and_mark_dead(void)
     var EAX:4 | /uint | frame_ctx
     var EAX:4 | /uint | scratch_or_blit
