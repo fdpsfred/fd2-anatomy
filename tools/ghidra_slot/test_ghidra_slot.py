@@ -91,6 +91,40 @@ class Unit(unittest.TestCase):
         self.assertEqual((s[0]["taken"], s[0]["max_wait_s"] > 2.5, s[0]["total_held_s"] > 4.2), (3, True, True))
         self.assertFalse(self.G.held())
 
+    def queued(self, tool: str, seconds: float) -> subprocess.Popen:
+        """A child known to be waiting (it has said so, and has had time to join the queue)."""
+        code = HOLDER.replace("with ghidra_slot", 'print("queued", flush=True)\nwith ghidra_slot', 1)
+        p = subprocess.Popen([sys.executable, "-c", code, str(HERE), tool, str(seconds)], stdout=subprocess.PIPE,
+                             text=True, env=dict(os.environ, FD2_CACHE=str(self.cache)))
+        self.assertEqual(p.stdout.readline().strip(), "queued")
+        time.sleep(0.15)
+        return p
+
+    def test_first_come_first_served(self):
+        """The slot goes to the one that has waited longest, also when its last holder asks again at once."""
+        n = 6
+        with self.G.slot("first"):
+            ps = [self.queued("w%d" % i, 0.3) for i in range(n)]
+        with self.G.slot("again"):
+            pass
+        for p in ps:
+            p.communicate(timeout=60)
+        self.assertEqual([r["tool"] for r in self.G.read_waits()],
+                         ["first", *("w%d" % i for i in range(n)), "again"])
+        self.assertEqual(list(self.G.queue_dir().iterdir()), [])      # nothing is left in the queue
+
+    def test_killed_waiter_does_not_hold_up_the_queue(self):
+        with self.G.slot("first"):
+            dies = self.queued("dies", 60)
+            dies.kill()
+            dies.communicate()
+        t = time.time()
+        with self.G.slot("after"):
+            pass
+        self.assertLess(time.time() - t, 2)
+        self.assertEqual([r["tool"] for r in self.G.read_waits()], ["first", "after"])
+        self.assertEqual(list(self.G.queue_dir().iterdir()), [])
+
     def test_killed_holder_frees_the_slot(self):
         p = child(self.cache, "dies", 60)
         self.assertTrue(p.stdout.readline().startswith("in "))

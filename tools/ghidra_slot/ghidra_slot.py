@@ -15,7 +15,9 @@ the tool that asked. Every tool that posts a script takes this slot first:
 so the wait happens here, before the request is sent, the tool's timeout covers its own script
 only, and the wait is logged. The slot is a lock file under the shared cache
 (tools/shared_cache/ cache_root(), ghidra_slot/slot.lock), the same for all worktrees; the operating
-system releases it when the holder ends, however it ends. A thread that holds the slot may enter it
+system releases it when the holder ends, however it ends. Waiters are served in the order they came:
+each keeps a locked file in ghidra_slot/queue/ named by its arrival time and tries for the slot only
+when no earlier waiter is alive (a file whose lock is free is a dead waiter's, and is removed). A thread that holds the slot may enter it
 again (a tool that posts a second script while holding it); other threads of the process wait.
 
 Each time the slot is left one row goes to ghidra_slot/waits.tsv: acquired (local time, seconds),
@@ -45,6 +47,7 @@ import shared_cache  # noqa: E402
 
 NAMESPACE = "ghidra_slot"
 LOCK_FILE = "slot.lock"
+QUEUE_DIR = "queue"
 WAITS_FILE = "waits.tsv"
 WAITS_LOCK = "waits.lock"
 WAITS_FIELDS = ("acquired", "worktree", "tool", "wait_s", "held_s", "slot", "pid")
@@ -83,6 +86,56 @@ def _unlock(fd: int) -> None:
     os.lseek(fd, 0, os.SEEK_SET)
     msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
     os.close(fd)
+
+
+def queue_dir() -> Path:
+    d = slot_dir() / QUEUE_DIR
+    d.mkdir(exist_ok=True)
+    return d
+
+
+def _join_queue() -> tuple[Path, int]:
+    """This waiter's file in the queue and the descriptor that holds its lock."""
+    path = queue_dir() / ("%020d-%d" % (time.time_ns(), os.getpid()))
+    while True:                      # a waiter that checks the file at this moment holds its lock briefly
+        fd = _try_lock(path)
+        if fd is not None:
+            return path, fd
+        time.sleep(0.01)
+
+
+def _leave_queue(path: Path, fd: int) -> None:
+    _unlock(fd)
+    try:
+        path.unlink(missing_ok=True)
+    except PermissionError:          # another waiter is checking it, and removes it
+        pass
+
+
+def _waiting(path: Path) -> bool:
+    """Whether the waiter of a queue file is alive; the file of a dead one is removed."""
+    try:
+        fd = os.open(path, os.O_RDWR | os.O_BINARY)       # not created: it may have just left
+    except FileNotFoundError:
+        return False
+    except PermissionError:          # being removed
+        return False
+    try:
+        msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+    except OSError:
+        os.close(fd)
+        return True
+    _unlock(fd)
+    try:
+        path.unlink(missing_ok=True)
+    except PermissionError:          # open in another process: one that is just joining, or another check
+        return True
+    return False
+
+
+def _first(path: Path) -> bool:
+    """Whether no waiter that came before this queue file is alive."""
+    return not any(_waiting(p) for p in sorted(queue_dir().iterdir()) if p.name < path.name)
 
 
 def held() -> bool:
@@ -154,11 +207,15 @@ class Slot:
         try:
             if _depth == 0:
                 path = slot_dir() / LOCK_FILE
-                while True:
-                    fd = _try_lock(path)
-                    if fd is not None:
-                        break
-                    time.sleep(POLL_SECONDS)
+                mine, queued = _join_queue()
+                try:
+                    while True:
+                        fd = _try_lock(path) if _first(mine) else None
+                        if fd is not None:
+                            break
+                        time.sleep(POLL_SECONDS)
+                finally:
+                    _leave_queue(mine, queued)
                 _fd = fd
                 self.outer = True
                 self._t_acquired = time.time()
