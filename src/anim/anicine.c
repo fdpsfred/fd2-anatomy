@@ -668,23 +668,21 @@ void fd2_play_char_intro_slide_in_anim(uint32 char_unit_id, uint32 mode_flag,
                                    uint32 workspace, uint32 bg_sprite,
                                    uint32 name_banner_sprite)
 {
-    int    frame;
-    uint32 blit_dst;
-    uint32 base;
+    int frame;
 
     if (data_fd2_battle_runtime_char_array_ptr[char_unit_id].team != 0) {
         for (frame = 8; frame >= 0; frame--) {
             fd2_blit_rectangle(workspace, COMPOSITE_AREA_PITCH, bg_sprite, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
             if (mode_flag == 0) {
-                fd2_blit_indexed_sprite(char_sprite2, 0, (int)workspace, COMPOSITE_AREA_PITCH,
+                fd2_blit_indexed_sprite(char_sprite2, 0, workspace, COMPOSITE_AREA_PITCH,
                                         RLE_PALETTE_OP_PASSTHROUGH);
             }
-            blit_dst = workspace + (uint32)frame * 10;
-            fd2_rle_blit_sprite(name_banner_sprite, 0xA4, 0x9D, blit_dst, COMPOSITE_AREA_PITCH,
+            fd2_rle_blit_sprite(name_banner_sprite, 0xA4, 0x9D, workspace + frame * 10, COMPOSITE_AREA_PITCH,
                                 RLE_PALETTE_OP_PASSTHROUGH);
-            fd2_blit_indexed_sprite(char_sprite, 0, (int)blit_dst, COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+            fd2_blit_indexed_sprite(char_sprite, 0, workspace + frame * 10, COMPOSITE_AREA_PITCH,
+                                    RLE_PALETTE_OP_PASSTHROUGH);
             fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, workspace, COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
-            fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, (uint32)frame * 6);
+            fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, frame * 6);
         }
         fd2_rle_blit_sprite(name_banner_sprite, 0xA4, 0x9D, bg_sprite, SCREEN_PITCH,
                             RLE_PALETTE_OP_PASSTHROUGH);
@@ -696,16 +694,17 @@ void fd2_play_char_intro_slide_in_anim(uint32 char_unit_id, uint32 mode_flag,
                             RLE_PALETTE_OP_PASSTHROUGH);
     }
     for (frame = 8; frame >= 0; frame--) {
-        base = workspace + SCREEN_WIDTH;
-        fd2_blit_rectangle(base, COMPOSITE_AREA_PITCH, bg_sprite, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
-        fd2_blit_indexed_sprite(char_sprite, 0, (int)(base - (uint32)frame * 10),
+        fd2_blit_rectangle(workspace + SCREEN_WIDTH, COMPOSITE_AREA_PITCH, bg_sprite, SCREEN_PITCH, SCREEN_WIDTH,
+                           SCREEN_HEIGHT);
+        fd2_blit_indexed_sprite(char_sprite, 0, workspace + SCREEN_WIDTH - frame * 10,
                                 COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
         if (mode_flag == 0) {
-            fd2_blit_indexed_sprite(char_sprite2, 0, (int)base, COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+            fd2_blit_indexed_sprite(char_sprite2, 0, workspace + SCREEN_WIDTH, COMPOSITE_AREA_PITCH,
+                                    RLE_PALETTE_OP_PASSTHROUGH);
         }
         fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, workspace + SCREEN_WIDTH, COMPOSITE_AREA_PITCH, SCREEN_WIDTH,
                            SCREEN_HEIGHT);
-        fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, (uint32)frame * 6);
+        fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, frame * 6);
     }
 }
 
