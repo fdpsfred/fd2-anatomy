@@ -14,7 +14,7 @@ FIGANI / 精靈圖 byte-stream 逐格合成到工作緩衝區，再以 mode-13h 
 - `fd2_play_figani_animation_loop @ 0x2B659` — FIGANI pose-stream 主播放器
 - `fd2_step_figani_pose_animation @ 0x2B9A1` — 單一 pose 的 sub-frame stepper
 - `fd2_load_figani_sfx_bank @ 0x2BC9A` — 由 FIGANI header 取 FDOTHER.DAT SFX bank
-- `fd2_play_char_intro_zoom_anim @ 0x29164` — 角色登場 zoom-in
+- `fd2_play_char_intro_slide_in_anim @ 0x29164` — 角色登場滑入
 - `fd2_flash_char_hit_sprite @ 0x2A289` — 施法／受擊閃光疊層
 - `fd2_animate_spell_impact_per_target @ 0x1C4CC`、`fd2_animate_spell_full_screen_flash @ 0x1CAC7`、
   `fd2_animate_spell_overlay_blink @ 0x1CD17` — 法術視覺三段
@@ -57,7 +57,7 @@ target FIGANI 作為包覆的伴隨 pose：
 | `0x2B659` | `fd2_play_figani_animation_loop` | pose 主迭代器 |
 | `0x2B9A1` | `fd2_step_figani_pose_animation` | 單 pose 的 sub-frame stepper |
 | `0x2BC9A` | `fd2_load_figani_sfx_bank` | FIGANI header +4 byte 經 6-byte lut 換 FDOTHER.DAT entry，載入 SFX bank |
-| `0x29164` | `fd2_play_char_intro_zoom_anim` | 9-frame 角色登場（每幀 10px 滑入 + palette 由 0x30 漸暗到 0；依 bTeam 走上半／下半版面）|
+| `0x29164` | `fd2_play_char_intro_slide_in_anim` | 9-frame 角色登場（每幀水平滑入 10px，palette 減亮量由 0x30 降到 0 而漸亮；隊伍非 0 由右往左滑、用合成工作區左半邊，隊伍 0 由左往右滑、用右半邊）|
 | `0x2A289` | `fd2_flash_char_hit_sprite` | 依 team 選螢幕位置（enemy 0xC080／ally 0x5AB，ch24 char 0x11 例外）畫受擊高光 |
 
 ## 法術視覺三段管線

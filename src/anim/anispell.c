@@ -688,8 +688,8 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
             (uint32)player_team_sprite_id[spell_id]);
     }
 
-    fd2_play_char_intro_zoom_anim(caster_idx, 0, caster_figani_a, figani_buf[0],
-                                  (uint32)work, (uint32)backbuf, tai_resource);
+    fd2_play_char_intro_slide_in_anim(caster_idx, 0, caster_figani_a, figani_buf[0],
+                                      (uint32)work, (uint32)backbuf, tai_resource);
     fd2_play_figani_animation_loop(caster_idx, spell_id, (anim_sheet *)caster_figani_b,
                                    (anim_sheet *)figani_buf[0], (uint32)work, (uint32)backbuf,
                                    bg_resource, tai_resource);

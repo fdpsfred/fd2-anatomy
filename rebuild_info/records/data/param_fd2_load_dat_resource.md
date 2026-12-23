@@ -179,7 +179,7 @@ followups.tsv 沒有線索。其他單位交給本單位的事項：
 
 ## 重大翻案
 
-- 知識庫 `resource_info/tai.md` 說 TAI.DAT 第 3 筆是「角色登場名牌 sprite」與「第 30 章結局 backdrop sprite」；實際上第 3 筆是 7 byte 的空白佔位資源（`0A 00 03 00 C9 C9 C9`，三列都是透明跳過），三個固定載入處（0x28833、0x28C3C、0x2C584）載入它等於不畫前景。src/ 的 fd2_play_final_chapter_30_ending 標頭也稱它為 backdrop sprite。
+- TAI.DAT 第 3 筆是 7 byte 的空白佔位資源（`0A 00 03 00 C9 C9 C9`，三列都是透明跳過），三個固定載入處（0x28833、0x28C3C、0x2C584）載入它等於不畫地形底座（`resource_info/tai.md`）。
 - 知識庫 `resource_info/fdother.md` 與 src/rsrc/rsrc.c fd2_load_chapter_background_layers 的標頭說其他章節預設載入 FDOTHER.DAT 0x10；實際上其他章節在 0x1085A `JNZ 0x10888` 直接返回、不載入任何背景，0x10 只是 CH18（chapter_id 0x11）兩層背景的上半層（0x1066A、0x10749）。
 
 ## 交出的事項

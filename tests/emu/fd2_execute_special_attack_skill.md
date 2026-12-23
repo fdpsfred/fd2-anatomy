@@ -24,7 +24,7 @@ stub fd2_blit_rectangle
 stub fd2_composite_battle_frame
 stub fd2_flash_char_hit_sprite
 stub fd2_load_figani_sfx_bank
-stub fd2_play_char_intro_zoom_anim
+stub fd2_play_char_intro_slide_in_anim
 stub fd2_play_figani_animation_loop
 stub fd2_play_palette_fade_in
 stub fd2_play_palette_fade_to_black

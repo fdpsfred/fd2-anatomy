@@ -89,7 +89,7 @@ out = remap_table[src]
 `remap_table` 是 256-entry 調色盤轉換表，用 source 像素 byte 當索引 (blitspr.c:887、
 899、909)。四個 op 對 remap 的作用：RLE fill 讀 1 byte 寫 `remap[byte]` 到 `len`
 像素、stretched fill 同理但隔格寫、literal copy 每個 byte 都經 `remap[byte]`、
-skip 前進透明。用於特殊技 / 施法 cinematic 逐幀替換 backdrop 與名牌 sprite 的
+skip 前進透明。用於特殊技 / 施法 cinematic 逐幀替換 backdrop 與地形底座的
 配色 (blitspr.c:832-836)。
 
 ### 消費資源

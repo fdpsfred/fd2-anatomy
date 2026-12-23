@@ -6,9 +6,9 @@ I:000287aa:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解�
 M:000287b5:R	struct_field	`runtime_char.form_id`	000287b3,000287b5,0002884c-00028855,0002886d	agent	零擴展存進 ESI，0x2884C 起 ×3 當 FIGANI.DAT 資源編號（×3 是姿勢精靈表、×3+1 是姿勢串流） 【中性寫法】`runtime_char` +0x07（uint8，`form_id`），元素為施放者	
 I:000287d5:1	plain_value	空指標 0：寫進剛釋放的 `data_fd2_battle_scene_tile_gfx_ptr`	000287c7-000287d5,000289f1,000289fc	agent	0x289F1 重新載入 FDSHAP.DAT 時推入它當 fd2_load_dat_resource 的舊緩衝區，0 表示不再釋放	
 I:000287df:0	named_const	`SCREEN_SIZE`	000287df,000287e4,000287e9,000287f0	agent	malloc 的唯一參數，回傳存到框架 −0x18 與 −0x14，當列距 0x140 的 320×200 背景緩衝區 【中性寫法】320×200 一個畫面緩衝區的 byte 數 0xFA00；src/ 寫成字面值 64000，沒有具名常數	
-S:000287e9:W	local_var	框架 −0x18（指標）：320×200 背景緩衝區指標（同一回傳值的兩份複本之一）	000287e4,000287e9	agent	malloc 返回、ADD ESP 前 ESP 為入口 −0x38，+0x20 得 −0x18；同一個回傳值在 0x287F0 又存到 −0x14；本份在 0x2880A（memset）、0x288A5（fd2_flash_char_hit_sprite）、0x288B8（fd2_rle_blit_sprite）、0x288E0（fd2_play_char_intro_zoom_anim 第 6 個參數）讀出；src/ 只有一個變數 dst	
+S:000287e9:W	local_var	框架 −0x18（指標）：320×200 背景緩衝區指標（同一回傳值的兩份複本之一）	000287e4,000287e9	agent	malloc 返回、ADD ESP 前 ESP 為入口 −0x38，+0x20 得 −0x18；同一個回傳值在 0x287F0 又存到 −0x14；本份在 0x2880A（memset）、0x288A5（fd2_flash_char_hit_sprite）、0x288B8（fd2_rle_blit_sprite）、0x288E0（fd2_play_char_intro_slide_in_anim 第 6 個參數）讀出；src/ 只有一個變數 dst	
 S:000287f0:W	local_var	框架 −0x14（指標）：320×200 背景緩衝區指標（同一回傳值的兩份複本之一）	000287ed,000287f0	agent	ADD ESP 後 ESP 為入口 −0x34，+0x20 得 −0x14；本份在 0x2890C 當每畫格還原背景的來源、0x2898F 交給 free	
-I:000287f4:0	named_const	`COMPOSITE_AREA_SIZE`	000287f4,000287f9,00028801,000288e4	agent	malloc 的唯一參數，回傳存進 EBP，以第 5 個參數傳給 fd2_play_char_intro_zoom_anim（該函式紀錄：列距 0x280 的 640×200 合成工作區）；之後的畫格迴圈以列距 0x140 使用它的前段 【中性寫法】合成工作區的 byte 數 0x1F400（列距 0x280 × 0xC8 列）；src/ 寫成字面值 0x1F400，沒有具名常數	
+I:000287f4:0	named_const	`COMPOSITE_AREA_SIZE`	000287f4,000287f9,00028801,000288e4	agent	malloc 的唯一參數，回傳存進 EBP，以第 5 個參數傳給 fd2_play_char_intro_slide_in_anim（該函式紀錄：列距 0x280 的 640×200 合成工作區）；之後的畫格迴圈以列距 0x140 使用它的前段 【中性寫法】合成工作區的 byte 數 0x1F400（列距 0x280 × 0xC8 列）；src/ 寫成字面值 0x1F400，沒有具名常數	
 I:00028803:0	named_const	`SCREEN_SIZE`	00028803,0002880e	agent	memset 的第 3 個參數（長度），目標是框架 −0x18 的背景緩衝區 【中性寫法】320×200 一個畫面緩衝區的 byte 數 0xFA00；src/ 寫成字面值 64000，沒有具名常數	
 I:00028808:0	plain_value	memset 的填入值 0	00028808,0002880e	agent	成為 memset 的第 2 個參數，把背景緩衝區清成 0	
 S:0002880a:R	local_var	框架 −0x18（指標）：320×200 背景緩衝區指標	0002880a,0002880e	agent	兩次 PUSH 後 ESP 為入口 −0x3C，+0x24 得 −0x18；成為 memset 的第 1 個參數	
@@ -18,11 +18,11 @@ S:0002882a:R	local_array_elem	框架 −0x34 起 8 byte 輸出區塊（fd2_read_
 S:0002882f:W	local_var	框架 −0x2C 的 dword 區域變數：BG.DAT 背景編號（格屬性 +6 byte 的零擴展）	0002882a,0002882f	agent	ESP 為入口 −0x34，+8 得 −0x2C；0x28885 推入當 BG.DAT 的資源編號；src/ 直接寫 tile_attr[6]	
 I:00028833:0	named_const	`TAI_EMPTY`	00028833,00028837,0002883c	agent	fd2_load_dat_resource 的第 3 個參數，檔名 0x52393 是 TAI.DAT；與 fd2_play_full_combat_cinematic 0x28C3C 同一資源 【中性寫法】TAI.DAT 的資源編號 3；src/ 寫成字面值 3，沒有具名常數	
 I:00028835:0	plain_value	空指標 0：fd2_load_dat_resource 的舊緩衝區參數	00028835,0002883c	agent	第 2 個參數，依 callee 紀錄 0 時不釋放	
-S:00028841:W	local_var	框架 −0x20（指標）：TAI.DAT RLE 圖像緩衝區指標（同一回傳值的兩份複本之一）	0002883c,00028841	agent	返回、ADD ESP 前 ESP 為入口 −0x40，+0x20 得 −0x20；同一個回傳值在 0x28848 又存到 −0x28；本份只在 0x288DC 讀出當 fd2_play_char_intro_zoom_anim 第 7 個參數；src/ 只有一個變數 ptr_00	
+S:00028841:W	local_var	框架 −0x20（指標）：TAI.DAT RLE 圖像緩衝區指標（同一回傳值的兩份複本之一）	0002883c,00028841	agent	返回、ADD ESP 前 ESP 為入口 −0x40，+0x20 得 −0x20；同一個回傳值在 0x28848 又存到 −0x28；本份只在 0x288DC 讀出當 fd2_play_char_intro_slide_in_anim 第 7 個參數；src/ 只有一個變數 ptr_00	
 S:00028848:W	local_var	框架 −0x28（指標）：TAI.DAT RLE 圖像緩衝區指標（同一回傳值的兩份複本之一）	00028845,00028848	agent	ADD ESP 後 ESP 為入口 −0x34，+0xC 得 −0x28；本份只在 0x289C7 讀出交給 free	
 I:0002884e:1	stride_part	FIGANI.DAT 每個頭像佔 3 筆資源的乘法分解：頭像編號 SHL 2 後減回原值得 ×3	0002884c-00028855,0002886d	agent	EAX = 頭像編號 ×3 推入成為 fd2_load_dat_resource 第 3 個參數（姿勢精靈表）；同值存進 EBX，0x2886D INC 後是 ×3+1（姿勢串流）	
 I:00028856:0	plain_value	空指標 0：fd2_load_dat_resource 的舊緩衝區參數	00028856,0002885d	agent	第 2 個參數，依 callee 紀錄 0 時不釋放	
-S:00028862:W	local_var	框架 −0x1C（指標）：FIGANI.DAT 第 頭像編號×3 筆資源（姿勢精靈表）指標（同一回傳值的兩份複本之一）	0002885d,00028862	agent	返回、ADD ESP 前 ESP 為入口 −0x40，+0x24 得 −0x1C；同一個回傳值在 0x28869 又存到 −0x24；本份在 0x288E5、0x288E9 讀出當 fd2_play_char_intro_zoom_anim 第 4、3 個參數；src/ 只有一個變數 ptr_01	
+S:00028862:W	local_var	框架 −0x1C（指標）：FIGANI.DAT 第 頭像編號×3 筆資源（姿勢精靈表）指標（同一回傳值的兩份複本之一）	0002885d,00028862	agent	返回、ADD ESP 前 ESP 為入口 −0x40，+0x24 得 −0x1C；同一個回傳值在 0x28869 又存到 −0x24；本份在 0x288E5、0x288E9 讀出當 fd2_play_char_intro_slide_in_anim 第 4、3 個參數；src/ 只有一個變數 ptr_01	
 S:00028869:W	local_var	框架 −0x24（指標）：FIGANI.DAT 第 頭像編號×3 筆資源（姿勢精靈表）指標（同一回傳值的兩份複本之一）	00028866,00028869	agent	ADD ESP 後 ESP 為入口 −0x34，+0x10 得 −0x24；本份只在 0x289A4 讀出交給 free	
 I:0002886f:0	plain_value	空指標 0：fd2_load_dat_resource 的舊緩衝區參數	0002886f,00028876	agent	第 2 個參數，依 callee 紀錄 0 時不釋放；第 3 個參數是 0x2886E 推入的 頭像編號×3+1，回傳存進 ESI 當姿勢串流	
 S:00028885:R	local_var	框架 −0x2C 的 dword 區域變數：BG.DAT 背景編號	00028885,00028894	agent	ESP 為入口 −0x34，+8 得 −0x2C；推入成為 fd2_load_dat_resource 第 3 個參數，檔名 0x52381 是 BG.DAT，回傳寫進 `data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr`	
@@ -33,12 +33,12 @@ I:000288b3:0	named_const	`SCREEN_PITCH`	000288b3,000288c6	agent	畫面幾何：f
 S:000288b8:R	local_var	框架 −0x18（指標）：320×200 背景緩衝區指標	000288b8,000288c6	agent	兩次 PUSH 後 ESP 為入口 −0x3C，+0x24 得 −0x18；成為 fd2_rle_blit_sprite 的第 4 個參數（目的緩衝區）	
 I:000288bc:0	plain_value	背景 RLE 圖像的目的 y 座標 0x32（第 50 列）	000288bc,000288c6	agent	fd2_rle_blit_sprite 第 3 個參數，畫面座標；與 fd2_play_full_combat_cinematic 0x28D3E 相同	
 I:000288be:0	plain_value	背景 RLE 圖像的目的 x 位移 0	000288be,000288c6	agent	fd2_rle_blit_sprite 第 2 個參數，畫面座標	
-S:000288dc:R	local_var	框架 −0x20（指標）：TAI.DAT RLE 圖像緩衝區指標	000288dc,000288f3	agent	ESP 為入口 −0x34，+0x14 得 −0x20；最先推入，成為 fd2_play_char_intro_zoom_anim 的第 7 個參數（RLE 圖像）	
-S:000288e0:R	local_var	框架 −0x18（指標）：320×200 背景緩衝區指標	000288e0,000288f3	agent	一次 PUSH 後 ESP 為入口 −0x38，+0x20 得 −0x18；成為 fd2_play_char_intro_zoom_anim 的第 6 個參數（列距 0x140 的背景緩衝區）	
-S:000288e5:R	local_var	框架 −0x1C（指標）：FIGANI 姿勢精靈表指標	000288e4,000288e5,000288f3	agent	PUSH EBP 後 ESP 為入口 −0x40，+0x24 得 −0x1C；成為 fd2_play_char_intro_zoom_anim 的第 4 個參數（固定精靈層的精靈表）	
-S:000288e9:R	local_var	框架 −0x1C（指標）：FIGANI 姿勢精靈表指標	000288e9,000288f3	agent	四次 PUSH 後 ESP 為入口 −0x44，+0x28 得 −0x1C；成為 fd2_play_char_intro_zoom_anim 的第 3 個參數（滑動精靈層的精靈表）	
-I:000288ed:0	flag_value	fd2_play_char_intro_zoom_anim 的第 2 個參數（圖層旗標），值 1：非 0	000288ed,000288f3	agent	callee 紀錄：只與 0 比較；非 0 時不畫固定精靈層、隊伍 0 分支也不在迴圈前把 RLE 圖像畫進背景緩衝區	
-S:000288ef:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施放者單位的 `runtime_char` 陣列索引	000288ef,000288f3	agent	六次 PUSH 後 ESP 為入口 −0x4C，[ESP+0x50] 即入口 +4；成為 fd2_play_char_intro_zoom_anim 的第 1 個參數	
+S:000288dc:R	local_var	框架 −0x20（指標）：TAI.DAT RLE 圖像緩衝區指標	000288dc,000288f3	agent	ESP 為入口 −0x34，+0x14 得 −0x20；最先推入，成為 fd2_play_char_intro_slide_in_anim 的第 7 個參數（RLE 圖像）	
+S:000288e0:R	local_var	框架 −0x18（指標）：320×200 背景緩衝區指標	000288e0,000288f3	agent	一次 PUSH 後 ESP 為入口 −0x38，+0x20 得 −0x18；成為 fd2_play_char_intro_slide_in_anim 的第 6 個參數（列距 0x140 的背景緩衝區）	
+S:000288e5:R	local_var	框架 −0x1C（指標）：FIGANI 姿勢精靈表指標	000288e4,000288e5,000288f3	agent	PUSH EBP 後 ESP 為入口 −0x40，+0x24 得 −0x1C；成為 fd2_play_char_intro_slide_in_anim 的第 4 個參數（固定精靈層的精靈表）	
+S:000288e9:R	local_var	框架 −0x1C（指標）：FIGANI 姿勢精靈表指標	000288e9,000288f3	agent	四次 PUSH 後 ESP 為入口 −0x44，+0x28 得 −0x1C；成為 fd2_play_char_intro_slide_in_anim 的第 3 個參數（滑動精靈層的精靈表）	
+I:000288ed:0	flag_value	fd2_play_char_intro_slide_in_anim 的第 2 個參數（圖層旗標），值 1：非 0	000288ed,000288f3	agent	callee 紀錄：只與 0 比較；非 0 時不畫固定精靈層、隊伍 0 分支也不在迴圈前把 RLE 圖像畫進背景緩衝區	
+S:000288ef:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施放者單位的 `runtime_char` 陣列索引	000288ef,000288f3	agent	六次 PUSH 後 ESP 為入口 −0x4C，[ESP+0x50] 即入口 +4；成為 fd2_play_char_intro_slide_in_anim 的第 1 個參數	
 I:000288fd:0	named_const	`SCREEN_HEIGHT`	000288fd,00028916	agent	畫面幾何：最先推入，成為 fd2_blit_rectangle 的第 6 個參數（列數） 【中性寫法】複製的列數 0xC8（200 列，mode 13h 畫面高度）；src/ 寫成字面值 0xC8，沒有具名常數	
 I:00028902:0	named_const	`SCREEN_WIDTH`	00028902,00028916	agent	畫面幾何：fd2_blit_rectangle 的第 5 個參數 【中性寫法】每列複製的 byte 數 0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	
 I:00028907:0	named_const	`SCREEN_PITCH`	00028907,0002890c,00028916	agent	畫面幾何：fd2_blit_rectangle 的第 4 個參數（來源列距），來源是 0x2890C 推入的背景緩衝區 【中性寫法】320×200 背景緩衝區列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	

@@ -822,8 +822,8 @@ void fd2_play_final_chapter_30_ending(void)
             (uint32)idle_sheet, form_id * FIGANI_SHEETS_PER_FORM + FIGANI_SHEET_IDLE);
 
         /* the zoom gets the loop index, not the slot */
-        fd2_play_char_intro_zoom_anim((uint32)i, 1, (uint32)idle_sheet, 0, (uint32)workspace,
-                                      (uint32)backdrop, banner_sprite);
+        fd2_play_char_intro_slide_in_anim((uint32)i, 1, (uint32)idle_sheet, 0, (uint32)workspace,
+                                          (uint32)backdrop, banner_sprite);
         fd2_step_figani_pose_animation(idle_sheet, FIGANI_POSE_ANIM_REWIND,
                                        (uint32)workspace, SCREEN_PITCH);
 

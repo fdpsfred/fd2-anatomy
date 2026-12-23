@@ -1,9 +1,9 @@
-# TAI.DAT — cinematic 前景 sprite 覆蓋層 (BG.DAT 配對)
+# TAI.DAT — cinematic 地形底座圖 (BG.DAT 配對)
 
 TAI.DAT 是一個 RLE sprite 檔案庫。它唯一的用途是在戰鬥／法術／必殺技／召喚等
-cinematic 畫面裡，當作畫在後景之上的「前景 sprite 覆蓋層」——也就是角色底座圖、
-登場名牌 (name-plate)、施法者基座 pose 這類圖層。每次都固定畫在座標 `(0xA4, 0x9D)`，
-與畫在 `(0, 0x32)` 的 BG.DAT 後景 backdrop 配對合成到同一張 mode-13h scratch buffer。
+cinematic 畫面裡，當作畫面右側單位（隊伍非敵方的一方）腳下的地形底座：40 張可繪製的圖
+都是該地形材質的橢圓平台。每次都固定畫在座標 `(0xA4, 0x9D)`，疊在畫於 `(0, 0x32)` 的
+BG.DAT 後景之上、單位精靈之下（例如 0x291B9 先畫底座，0x291CF 才畫單位）。
 
 檔名 `TAI` 只是一個縮寫（字面近似 "Terrain AI"），但與遊戲 AI 邏輯完全無關：
 內容是純 sprite 圖檔，戰鬥 AI 的地形參數不在這裡；per-terrain 的 palette 也不在這裡
@@ -36,18 +36,18 @@ TAI.DAT 全 binary 恰好有 6 個載入點，每一點都透過 `fd2_load_dat_r
 | `fd2_execute_summon_spell_cast` @ 0x27fc9 | terrain-indexed：施法者腳下 tile attribute byte |
 | `fd2_play_spell_cast_sequence` @ 0x2A6BD | terrain-indexed：施法者／目標 tile attribute byte |
 | `fd2_play_full_combat_cinematic` @ 0x28a6c | terrain-indexed：一般類用腳下 tile attribute byte（主路徑）；免疫/飛行類（bClass 0x13 或 archetype 4/5、portrait≠0x1c）改用 per-chapter cinematic override byte（override==0 亦不退回；該退回僅作用於 BG split index，非 TAI index）；scripted event 強制固定值 |
-| `fd2_play_figani_char_intro_animation` @ 0x28784 | 固定 idx 3（角色登場名牌 sprite） |
-| `fd2_play_final_chapter_30_ending` @ 0x2c405 | 固定 idx 3（第 30 章結局 backdrop sprite） |
+| `fd2_play_figani_char_intro_animation` @ 0x28784 | 固定 idx 3（`TAI_EMPTY`，不畫任何像素） |
+| `fd2_play_final_chapter_30_ending` @ 0x2c405 | 固定 idx 3（`TAI_EMPTY`，不畫任何像素） |
 
 4 個 terrain-indexed 載入點用施法者／目標腳下的 tile attribute byte（或 per-chapter
-cinematic override）當 index，讓底座圖隨戰場地形變化；2 個固定 idx 3 載入點分別是
-角色登場橫幅名牌與結局畫面的固定前景圖。
+cinematic override）當 index，讓底座圖隨戰場地形變化；2 個固定 idx 3 載入點載入的是
+空白 placeholder（三列都是透明跳過），等於不畫底座。
 
 ## 與 BG.DAT 的對應
 
 TAI.DAT 與 BG.DAT 都是 56 entries、同 index 網域、共用同一個 placeholder 常數
 `0A 00 03 00 C9 C9 C9`。cinematic 合成時兩者成對載入：BG.DAT 後景畫在 `(0, 0x32)`，
-TAI.DAT 前景畫在 `(0xA4, 0x9D)`，疊在同一張 clear buffer 上。BG.DAT 的格式與用途見
+TAI.DAT 底座畫在 `(0xA4, 0x9D)`，疊在同一張 clear buffer 上。BG.DAT 的格式與用途見
 `bg.md`。
 
 ## 工具

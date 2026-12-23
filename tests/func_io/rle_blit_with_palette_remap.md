@@ -2,7 +2,7 @@
 
 `fd2_rle_blit_with_palette_remap(rle_stream, dst_x, dst_y, dst_buf, stride, palette_remap)`（`src/gfx/blitspr.c`）把 RLE 圖像經換色表畫進緩衝區，並把圖像的寬度與列數存進 `data_fd2_graphics_rle_blit_cur_width`、`data_fd2_graphics_rle_blit_remaining_rows`。圖像是遊戲檔 BG.DAT、TAI.DAT 的真實資源，換色表取自 CH02 待命快照中 `data_fd2_tile_anim_table_base` 的換色表，都是遊戲的真實資料。
 
-選的 10 張圖像與它們涵蓋的路徑同 `tests/timing/rle_blit_with_palette_remap.md`：只有連續填色、連續填色與逐像素轉換（長度到 64）、寬度 318、101 列、10 × 3 的空白圖像（只有跳過）、寬度 154 的名牌（填色、轉換與跳過）、用到隔點填色的三張、39 列的名牌。座標與列距照遊戲的兩種呼叫：背景 (0, 0x32)、名牌 (0xA4, 0x9D)，列距 0x140。
+選的 10 張圖像與它們涵蓋的路徑同 `tests/timing/rle_blit_with_palette_remap.md`：只有連續填色、連續填色與逐像素轉換（長度到 64）、寬度 318、101 列、10 × 3 的空白圖像（只有跳過）、寬度 154 的地形底座（填色、轉換與跳過）、用到隔點填色的三張、39 列的地形底座。座標與列距照遊戲的兩種呼叫：背景 (0, 0x32)、地形底座 (0xA4, 0x9D)，列距 0x140。
 
 緩衝區：
 

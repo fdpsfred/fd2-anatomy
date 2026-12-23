@@ -43,7 +43,7 @@ S:0002c51b:R	local_var	框架 −0x20 的 dword 區域變數：捲動迴圈的�
 I:0002c529:1	plain_value	加亮的畫格間隔 5	0002c529,0002c537-0002c541	agent	IDIV 除數；餘數為 0 時 INC BL	
 S:0002c52e:R	local_var	框架 −0x20 的 dword 區域變數：捲動迴圈的畫格計數 i	0002c52e	agent	ESP 為入口 −0x34，+0x14 得 −0x20；當被除數	
 I:0002c534:1	compiler_idiom	IDIV 前的符號擴展 SAR 31	0002c532-0002c537	agent	EDX = EAX 的符號；原始碼的 i % 5	
-I:0002c551:0	named_const	`COMPOSITE_AREA_SIZE`	0002c551,0002c556,0002c55e,0002c675	agent	malloc 的唯一參數，回傳存進 ESI；之後以第 5 個參數傳給 fd2_play_char_intro_zoom_anim，該函式紀錄寫明是列距 0x280 的 640×200 合成工作區 【中性寫法】合成工作區的 byte 數 0x1F400（列距 0x280 × 0xC8 列）；src/ 寫成字面值 0x1F400，沒有具名常數	
+I:0002c551:0	named_const	`COMPOSITE_AREA_SIZE`	0002c551,0002c556,0002c55e,0002c675	agent	malloc 的唯一參數，回傳存進 ESI；之後以第 5 個參數傳給 fd2_play_char_intro_slide_in_anim，該函式紀錄寫明是列距 0x280 的 640×200 合成工作區 【中性寫法】合成工作區的 byte 數 0x1F400（列距 0x280 × 0xC8 列）；src/ 寫成字面值 0x1F400，沒有具名常數	
 I:0002c560:0	named_const	`SCREEN_SIZE`	0002c560,0002c565	agent	malloc 的唯一參數；回傳存到框架 −0x24（背景緩衝區） 【中性寫法】一個畫面的 byte 數 0xFA00（320 × 200）；src/ 寫成字面值 64000，沒有具名常數	
 S:0002c56f:W	local_var	框架 −0x24 的 dword 區域變數：320×200 背景緩衝區指標	0002c56a,0002c56f	agent	0x2C56C ADD ESP,0x4 後 ESP 為入口 −0x34，+0x10 得 −0x24；寫入 malloc 回傳值（EBX 同值，0x2C5B4 當 fd2_rle_blit_sprite 的目的）	
 I:0002c573:0	named_const	`SCREEN_SIZE`	0002c573,0002c578	agent	malloc 的唯一參數；回傳存到框架 −0x2C（對話背景複本） 【中性寫法】一個畫面的 byte 數 0xFA00（320 × 200）；src/ 寫成字面值 64000，沒有具名常數	
@@ -76,11 +76,11 @@ S:0002c636:R	local_var	框架 −0x1C 的 dword 區域變數：FIGANI 姿勢步�
 S:0002c647:W	local_var	框架 −0x1C 的 dword 區域變數：FIGANI.DAT 第 肖像編號×3+1 筆資源（姿勢步驟精靈表）的緩衝區指標	0002c644,0002c647	agent	ESP 為入口 −0x34，+0x18 得 −0x1C；寫入回傳的新緩衝區	
 S:0002c64c:R	local_var	框架 −0x28 的 dword 區域變數：FIGANI 精靈表緩衝區指標（上一個角色的，第一次是 0）	0002c64b,0002c64c,0002c655	agent	一次 PUSH 後 ESP 為入口 −0x38，+0x10 得 −0x28；以第 2 個參數傳給 fd2_load_dat_resource，第 3 個參數是 肖像編號×3	
 S:0002c65f:W	local_var	框架 −0x28 的 dword 區域變數：FIGANI.DAT 第 肖像編號×3 筆資源（角色精靈表）的緩衝區指標	0002c65a,0002c65f	agent	ESP 為入口 −0x34，+0xC 得 −0x28；寫入回傳值（EBX 同值）	
-S:0002c663:R	local_var	框架 −0x30 的 dword 區域變數：TAI.DAT 第 3 筆資源（RLE 圖像）的緩衝區指標	0002c663,0002c675	agent	ESP 為入口 −0x34，+0x4 得 −0x30；最先推入，成為 fd2_play_char_intro_zoom_anim 第 7 個參數（RLE 圖像）	
-S:0002c667:R	local_var	框架 −0x24 的 dword 區域變數：320×200 背景緩衝區指標	0002c667,0002c675	agent	一次 PUSH 後 ESP 為入口 −0x38，+0x14 得 −0x24；成為 fd2_play_char_intro_zoom_anim 第 6 個參數（背景緩衝區）；第 5 個參數是 0x2C66B 推入的合成工作區 ESI	
-I:0002c66c:0	plain_value	空指標 0：沒有固定精靈層的精靈表	0002c66c,0002c66f,0002c675	agent	fd2_play_char_intro_zoom_anim 第 4 個參數（固定精靈層的精靈表）；第 2 個參數為 1，callee 不畫固定層，所以傳 0	
-I:0002c66f:0	flag_value	圖層旗標 1（真）：略過固定精靈層與背景 RLE 預繪	0002c66f,0002c675	agent	fd2_play_char_intro_zoom_anim 第 2 個參數，只與 0 比較；第 3 個參數是 0x2C66E 推入的 FIGANI 精靈表 EAX	
-S:0002c671:R	local_var	框架 −0x20 的 dword 區域變數：角色迴圈的索引	0002c671,0002c675	agent	六次 PUSH 後 ESP 為入口 −0x4C，+0x2C 得 −0x20；最後推入，成為 fd2_play_char_intro_zoom_anim 第 1 個參數（runtime_char 陣列索引，callee 讀它的 team）；傳的是迴圈索引，不是 0／1 互換後的顯示位置	
+S:0002c663:R	local_var	框架 −0x30 的 dword 區域變數：TAI.DAT 第 3 筆資源（RLE 圖像）的緩衝區指標	0002c663,0002c675	agent	ESP 為入口 −0x34，+0x4 得 −0x30；最先推入，成為 fd2_play_char_intro_slide_in_anim 第 7 個參數（RLE 圖像）	
+S:0002c667:R	local_var	框架 −0x24 的 dword 區域變數：320×200 背景緩衝區指標	0002c667,0002c675	agent	一次 PUSH 後 ESP 為入口 −0x38，+0x14 得 −0x24；成為 fd2_play_char_intro_slide_in_anim 第 6 個參數（背景緩衝區）；第 5 個參數是 0x2C66B 推入的合成工作區 ESI	
+I:0002c66c:0	plain_value	空指標 0：沒有固定精靈層的精靈表	0002c66c,0002c66f,0002c675	agent	fd2_play_char_intro_slide_in_anim 第 4 個參數（固定精靈層的精靈表）；第 2 個參數為 1，callee 不畫固定層，所以傳 0	
+I:0002c66f:0	flag_value	圖層旗標 1（真）：略過固定精靈層與背景 RLE 預繪	0002c66f,0002c675	agent	fd2_play_char_intro_slide_in_anim 第 2 個參數，只與 0 比較；第 3 個參數是 0x2C66E 推入的 FIGANI 精靈表 EAX	
+S:0002c671:R	local_var	框架 −0x20 的 dword 區域變數：角色迴圈的索引	0002c671,0002c675	agent	六次 PUSH 後 ESP 為入口 −0x4C，+0x2C 得 −0x20；最後推入，成為 fd2_play_char_intro_slide_in_anim 第 1 個參數（runtime_char 陣列索引，callee 讀它的 team）；傳的是迴圈索引，不是 0／1 互換後的顯示位置	
 I:0002c67d:0	named_const	`SCREEN_PITCH`	0002c67d,0002c686	agent	fd2_step_figani_pose_animation 第 4 個參數（目的列距）；第 3 個參數是合成工作區 ESI 【中性寫法】VGA mode 13h 畫面列距 0x140；src/ 寫成字面值 0x140，沒有具名常數	
 I:0002c683:0	named_const	`FIGANI_POSE_ANIM_REWIND`	0002c683,0002c685,0002c686	agent	第 2 個參數；callee 紀錄中 0 是重設模式、非 0 是繪製模式，屬列舉值；第 1 個參數是 EBX（FIGANI 精靈表） 【中性寫法】fd2_step_figani_pose_animation 的繪製模式 0（不繪製、畫格與姿勢計數歸零）；src/ 寫成字面值 0	
 I:0002c692:0	named_const	`SCREEN_HEIGHT`	0002c692,0002c6ab	agent	fd2_blit_rectangle 第 6 個參數（列數） 【中性寫法】畫面高度 0xC8（200 列）；src/ 寫成字面值 0xC8，沒有具名常數	

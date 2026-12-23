@@ -142,12 +142,12 @@ S:0002aac1:R	local_array_elem	框架 −0x90 起 10 byte 敵方施法者法術�
 S:0002aacb:R	local_array_elem	框架 −0x84 起 9 byte 非敵方施法者法術效果精靈表資源編號陣列的第「法術編號」項	0002aacb,0002aad3,0002aae0	agent	[ESP+EBP+0xBC] 即框架 −0x84 + 法術編號；表只有 9 項，法術 9 讀到框架 −0x7B（陣列後的未寫入 byte）	
 S:0002aad4:R	local_var	框架 −0x2C（指標）：法術效果精靈表緩衝區指標（初值 0），當舊緩衝區	0002aad3,0002aad4,0002aae0	agent	已推入 1 個 dword，[ESP+0x118] 即框架 −0x2C	
 S:0002aae8:W	local_var	框架 −0x2C（指標）：法術效果精靈表（FDOTHER.DAT 資源）指標	0002aadb,0002aae0,0002aae8	agent	0x51A4D 是 "FDOTHER.DAT"	
-S:0002aaef:R	local_var	框架 −0x5C（指標）：TAI.DAT RLE 圖像指標	0002aaef,0002ab12	agent	以第 7 個參數傳給 fd2_play_char_intro_zoom_anim（RLE 圖像，畫在 (0xA4,0x9D)）	
-S:0002aaf6:R	local_var	框架 −0x28（指標）：320×200 背景緩衝區指標	0002aaf6,0002ab12	agent	已推入 1 個 dword，[ESP+0x11C] 即框架 −0x28；以第 6 個參數傳給 fd2_play_char_intro_zoom_anim	
-S:0002aafe:R	local_array_elem	框架 −0x140 起目標 FIGANI 指標陣列第 0 項：第一個目標的姿勢精靈表	0002aafe,0002ab12	agent	已推入 3 個 dword，[ESP+0xC] 即框架 −0x140；以第 4 個參數（固定精靈層）傳給 fd2_play_char_intro_zoom_anim	
-S:0002ab02:R	local_var	框架 −0x58（指標）：施法者 FIGANI 第 頭像×3 筆資源指標	0002ab02,0002ab12	agent	已推入 4 個 dword，[ESP+0xF8] 即框架 −0x58；以第 3 個參數（滑動精靈層）傳給 fd2_play_char_intro_zoom_anim	
-I:0002ab09:0	flag_value	fd2_play_char_intro_zoom_anim 的圖層旗標 0（畫固定精靈層與 RLE 圖像）	0002ab09,0002ab12	agent	callee 紀錄：第 2 個參數只與 0 比較	
-S:0002ab0b:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的 `runtime_char` 陣列索引	0002ab0b,0002ab12	agent	已推入 6 個 dword，[ESP+0x15C] 即入口 +4；fd2_play_char_intro_zoom_anim 的第 1 個參數	
+S:0002aaef:R	local_var	框架 −0x5C（指標）：TAI.DAT RLE 圖像指標	0002aaef,0002ab12	agent	以第 7 個參數傳給 fd2_play_char_intro_slide_in_anim（RLE 圖像，畫在 (0xA4,0x9D)）	
+S:0002aaf6:R	local_var	框架 −0x28（指標）：320×200 背景緩衝區指標	0002aaf6,0002ab12	agent	已推入 1 個 dword，[ESP+0x11C] 即框架 −0x28；以第 6 個參數傳給 fd2_play_char_intro_slide_in_anim	
+S:0002aafe:R	local_array_elem	框架 −0x140 起目標 FIGANI 指標陣列第 0 項：第一個目標的姿勢精靈表	0002aafe,0002ab12	agent	已推入 3 個 dword，[ESP+0xC] 即框架 −0x140；以第 4 個參數（固定精靈層）傳給 fd2_play_char_intro_slide_in_anim	
+S:0002ab02:R	local_var	框架 −0x58（指標）：施法者 FIGANI 第 頭像×3 筆資源指標	0002ab02,0002ab12	agent	已推入 4 個 dword，[ESP+0xF8] 即框架 −0x58；以第 3 個參數（滑動精靈層）傳給 fd2_play_char_intro_slide_in_anim	
+I:0002ab09:0	flag_value	fd2_play_char_intro_slide_in_anim 的圖層旗標 0（畫固定精靈層與 RLE 圖像）	0002ab09,0002ab12	agent	callee 紀錄：第 2 個參數只與 0 比較	
+S:0002ab0b:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的 `runtime_char` 陣列索引	0002ab0b,0002ab12	agent	已推入 6 個 dword，[ESP+0x15C] 即入口 +4；fd2_play_char_intro_slide_in_anim 的第 1 個參數	
 S:0002ab1a:R	local_var	框架 −0x5C（指標）：TAI.DAT RLE 圖像指標	0002ab1a,0002ab43	agent	以第 8 個參數傳給 fd2_play_figani_animation_loop	
 S:0002ab21:R	local_var	框架 −0x60（指標）：BG.DAT RLE 圖像指標	0002ab21,0002ab43	agent	已推入 1 個 dword，[ESP+0xE4] 即框架 −0x60；以第 7 個參數傳給 fd2_play_figani_animation_loop	
 S:0002ab28:R	local_var	框架 −0x28（指標）：320×200 背景緩衝區指標	0002ab28,0002ab43	agent	已推入 2 個 dword，[ESP+0x120] 即框架 −0x28；第 6 個參數	

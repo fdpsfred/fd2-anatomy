@@ -20,7 +20,7 @@
 | 00028d6f-00028df8 | src/anim/anicine.c:499-519 | 行為相同 | lead_in_scene 非 0：0x54103 與 0x5410B/0F/13 寫 0；BG.DAT 以 other_terrain、舊緩衝區常數 0 載入寫 0x54103；三個圖層以資源 0、1、2、舊緩衝區為各自的全域（0）載入寫回 |
 | 00028dfd-00028e32 | src/anim/anicine.c:520-530 | 行為相同 | 攻擊方 `team` 為 0 時交換 0x54107 與 0x54103（EAX 讀 0x54107、EDX 讀 0x54103 再交叉寫回）；fd2_rle_blit_sprite(0x54103, 0, 0x32, EBP, 0x140, −1) |
 | 00028e35-00028e5b | src/anim/anicine.c:532-537 | 行為相同 | 0x540FF 為 0 時 fd2_load_figani_sfx_bank(攻擊姿勢表) 寫 0x54117、fd2_load_figani_sfx_bank(防守方攻擊姿勢表) 寫 0x5411B；腳本模式不寫，兩者保留先前呼叫留下的值 |
-| 00028e60-00028e7b | src/anim/anicine.c:538-540 | 行為相同 | fd2_play_char_intro_zoom_anim(攻擊方索引, lead_in_scene, attacker_idle_sheet, defender_idle_sheet, EDI, EBP, foreground)，cdecl 0x1C 清除 |
+| 00028e60-00028e7b | src/anim/anicine.c:538-540 | 行為相同 | fd2_play_char_intro_slide_in_anim(攻擊方索引, lead_in_scene, attacker_idle_sheet, defender_idle_sheet, EDI, EBP, foreground)，cdecl 0x1C 清除 |
 | 00028e7e-00028ea4 | src/anim/anicine.c:541-544 | 行為相同 | fd2_execute_combat_hit_cinematic(攻擊方, 防守方, attacker_attack_sheet, defender_idle_sheet, EDI, EBP, foreground, [0x54117])，cdecl 0x20 清除；回傳 `TEST EAX,EAX` 為 0 時跳到 0x28EE8 |
 | 00028ea6-00028ee5 | src/anim/anicine.c:545-551 | 行為相同 | fd2_check_can_counter_attack 等於 1 而且 0x540FF 為 0：fd2_execute_combat_hit_cinematic(防守方, 攻擊方, defender_attack_sheet, attacker_idle_sheet, EDI, EBP, foreground, [0x5411B])，回傳不用 |
 | 00028ee8-00028f1c | src/anim/anicine.c:553-559 | 行為相同 | 0x540FF 非 0 時寫 1，再以同一組參數（[0x5411B] 是先前留下的值）呼叫反擊的 fd2_execute_combat_hit_cinematic |
@@ -30,4 +30,4 @@
 | 00029056-00029093 | src/anim/anicine.c:592-598 | 行為相同 | 0x540FF 為 0：malloc(0x25680) 寫 0x53A49；FDSHAP.DAT（0x51A65）以 0x53A55 所指 `tile_set_id`（+0，MOVZX）×2（`ADD EAX,EAX`）、舊緩衝區 0x53A5D 載入，寫回 0x53A5D |
 | 00029098-000290c7 | src/anim/anicine.c:599-603 | 行為相同 | fd2_restore_portrait_cache_from_tmp；fd2_wait_n_bios_ticks(6)；fd2_play_palette_fade_to_black；memset(0xA0000, 0, 0xFA00)；fd2_composite_battle_frame(1) |
 | 000290ca-0002910a | src/anim/anicine.c:604-611 | 行為相同 | fd2_play_sfx_with_handle([0x54117], −1, 1)；0x54117、0x5411B 各自非 0 時 free（`CMP dword,0`），不清 0；fd2_play_palette_fade_in |
-| 0002910f-00029116 | src/anim/anicine.c:612-613 | 行為相同 | `ADD ESP,0x30`、還原 EBP/EDI/ESI/EBX、RET；這段尾巴也被 fd2_play_char_intro_zoom_anim 0x292EB 跳入共用，重建版各自有結尾，不影響本函式 |
+| 0002910f-00029116 | src/anim/anicine.c:612-613 | 行為相同 | `ADD ESP,0x30`、還原 EBP/EDI/ESI/EBX、RET；這段尾巴也被 fd2_play_char_intro_slide_in_anim 0x292EB 跳入共用，重建版各自有結尾，不影響本函式 |

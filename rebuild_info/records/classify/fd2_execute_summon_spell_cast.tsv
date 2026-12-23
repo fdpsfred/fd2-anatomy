@@ -40,11 +40,11 @@ I:00028133:1	plain_value	寫進 `data_fd2_audio_summon_spell_sfx_bank_buf_ptr` �
 S:0002813d:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：法術編號（0x20～0x23 的召喚法術）	0002813d,00028141	agent	ESP 為入口 −0x48，+0x50 得 +8；直接當 0x28141 框架表的 byte 索引	
 S:00028141:R	local_array_elem	框架 −0x34 起 4 byte 陣列（音效庫資源編號表的複本）中第 法術編號−0x20 byte	0002813d,00028141,00028146,0002814e,00028156	agent	ESP 為入口 −0x48，位移 −0xC 加上法術編號 0x20～0x23 得 −0x34～−0x31；值成為 fd2_load_dat_resource 的第 3 個參數（FDOTHER.DAT 0x5B～0x5E），回傳的音效庫存進 0x5411F	
 I:00028147:0	plain_value	空指標 0：不釋放舊緩衝區（fd2_load_dat_resource 的第 2 個參數）	00028147,0002814e	agent	載入 FDOTHER.DAT 的音效庫	
-S:0002815b:R	local_var	框架 −0x20（指標）：TAI.DAT 施法背景圖像緩衝區指標	0002815b,0002816d	agent	ESP 為入口 −0x48，+0x28 得 −0x20；最先推入，成為 fd2_play_char_intro_zoom_anim 的第 7 個參數（RLE 圖像）	
-I:00028161:0	plain_value	空指標 0：fd2_play_char_intro_zoom_anim 的第 4 個參數（固定精靈層的精靈表）	00028161,00028167,0002816d	agent	第 2 個參數為 1（非 0），callee 的紀錄中此時不畫固定精靈層，所以傳 0	
-S:00028163:R	local_var	框架 −0x30（指標）：FIGANI.DAT 第 portrait_id×3 項精靈表指標	00028163,0002816d	agent	四次 PUSH 後 ESP 為入口 −0x58，+0x28 得 −0x30；成為 fd2_play_char_intro_zoom_anim 的第 3 個參數（滑動精靈層的精靈表）	
-I:00028167:0	flag_value	fd2_play_char_intro_zoom_anim 的第 2 個參數：圖層旗標 1（真）	00028167,0002816d	agent	callee 只把它與 0 比較，非 0 時略過固定精靈層與預先畫進背景的 RLE 圖像	
-S:00028169:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者在 `data_fd2_battle_runtime_char_array_ptr` 指向的 `runtime_char` 陣列中的索引	00028169,0002816d	agent	六次 PUSH 後 ESP 為入口 −0x60，+0x64 得 +4；成為 fd2_play_char_intro_zoom_anim 的第 1 個參數；第 5、6 個參數是 ESI 合成工作區與 EBP 背景緩衝區	
+S:0002815b:R	local_var	框架 −0x20（指標）：TAI.DAT 施法背景圖像緩衝區指標	0002815b,0002816d	agent	ESP 為入口 −0x48，+0x28 得 −0x20；最先推入，成為 fd2_play_char_intro_slide_in_anim 的第 7 個參數（RLE 圖像）	
+I:00028161:0	plain_value	空指標 0：fd2_play_char_intro_slide_in_anim 的第 4 個參數（固定精靈層的精靈表）	00028161,00028167,0002816d	agent	第 2 個參數為 1（非 0），callee 的紀錄中此時不畫固定精靈層，所以傳 0	
+S:00028163:R	local_var	框架 −0x30（指標）：FIGANI.DAT 第 portrait_id×3 項精靈表指標	00028163,0002816d	agent	四次 PUSH 後 ESP 為入口 −0x58，+0x28 得 −0x30；成為 fd2_play_char_intro_slide_in_anim 的第 3 個參數（滑動精靈層的精靈表）	
+I:00028167:0	flag_value	fd2_play_char_intro_slide_in_anim 的第 2 個參數：圖層旗標 1（真）	00028167,0002816d	agent	callee 只把它與 0 比較，非 0 時略過固定精靈層與預先畫進背景的 RLE 圖像	
+S:00028169:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者在 `data_fd2_battle_runtime_char_array_ptr` 指向的 `runtime_char` 陣列中的索引	00028169,0002816d	agent	六次 PUSH 後 ESP 為入口 −0x60，+0x64 得 +4；成為 fd2_play_char_intro_slide_in_anim 的第 1 個參數；第 5、6 個參數是 ESI 合成工作區與 EBP 背景緩衝區	
 S:00028175:R	local_var	框架 −0x20（指標）：TAI.DAT 施法背景圖像緩衝區指標	00028175,00028189	agent	ESP 為入口 −0x48，+0x28 得 −0x20；最先推入，成為 fd2_play_figani_animation_loop 的第 8 個參數（第二張施法背景 RLE 圖像）	
 S:00028179:R	local_var	框架 −0x1C（指標）：BG.DAT 戰鬥背景圖像緩衝區指標	00028179,00028189	agent	一次 PUSH 後 ESP 為入口 −0x4C，+0x30 得 −0x1C；成為 fd2_play_figani_animation_loop 的第 7 個參數（第一張施法背景 RLE 圖像）	
 S:00028181:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：法術編號（0x20～0x23 的召喚法術）	0002817f-00028189	agent	六次 PUSH 後 ESP 為入口 −0x60，+0x68 得 +8；成為 fd2_play_figani_animation_loop 的第 2 個參數（法術編號）；第 3、4 個參數都是 EBX（FIGANI.DAT 第 portrait_id×3+1 項）	

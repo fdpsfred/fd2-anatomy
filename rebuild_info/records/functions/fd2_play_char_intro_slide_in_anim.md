@@ -1,4 +1,4 @@
-# fd2_play_char_intro_zoom_anim
+# fd2_play_char_intro_slide_in_anim
 
 判斷者：agent
 

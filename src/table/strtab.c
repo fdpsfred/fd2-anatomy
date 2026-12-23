@@ -183,18 +183,18 @@ const char data_fd2_string_resource_filename_figani_dat[11] = {
 
 /* 0x52393  "TAI.DAT" + NUL (8 bytes).
  * Resource filename passed as the first argument to fd2_load_dat_resource to
- * open the terrain-overlay sprite archive TAI.DAT (the "Terrain AI" archive;
- * 56 entries, loaded as a pair with BG.DAT and sharing its placeholder entry
- * constant -- see resource_info/tai.md). The combat/spell/skill cinematic
- * routines (fd2_play_full_combat_cinematic, fd2_play_spell_cast_sequence,
- * fd2_execute_special_attack_skill, fd2_execute_summon_spell_cast,
- * fd2_play_final_chapter_30_ending) load the entry by the tile-attribute
- * (terrain) byte read at the caster position -- the same index used for the
- * paired BG.DAT load -- and hand the overlay to fd2_play_char_intro_zoom_anim /
- * fd2_play_figani_animation_loop as an extra sprite layer. The lone exception
- * is fd2_play_figani_char_intro_animation, which loads the fixed index 3 (the
- * character-intro name-banner sprite). The caster's own pose sprite is NOT from
- * here: that comes from FIGANI.DAT[portrait_id*3]. The address is taken
+ * open TAI.DAT, the archive of the terrain platforms that the unit on the
+ * right side of a full-screen cinematic stands on (56 entries, indexed like
+ * BG.DAT; 16 of them are an empty 10x3 image -- see resource_info/tai.md).
+ * The platform is drawn at (0xA4, 0x9D), over the backdrop and under the
+ * unit. fd2_play_full_combat_cinematic, fd2_play_spell_cast_sequence,
+ * fd2_execute_special_attack_skill and fd2_execute_summon_spell_cast pick the
+ * entry by terrain (tile_attribute.cinematic_terrain or a chapter or scripted
+ * value) and hand it to fd2_play_char_intro_slide_in_anim and the cinematic
+ * that follows. fd2_play_figani_char_intro_animation and
+ * fd2_play_final_chapter_30_ending always load TAI_EMPTY, which draws nothing;
+ * so does fd2_play_full_combat_cinematic for some units in scripted mode. The
+ * unit's own poses come from FIGANI.DAT. The address is taken
  * (PUSH 0x52393 / array decays) and consumed as a char* path; never written.
  * Immediately follows the "FIGANI.DAT" string at 0x52388. */
 const char data_fd2_string_resource_filename_tai_dat[8] = {

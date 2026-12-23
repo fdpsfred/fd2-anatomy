@@ -206,7 +206,7 @@ void fd2_display_cinematic_image_with_fade(uint32 image1_idx, uint32 palette_idx
  * and the FIGANI SFX bank.
  *
  * Reveal: fade to black, flash the silhouette on the backdrop, RLE-blit
- * the terrain, then zoom the pose in via fd2_play_char_intro_zoom_anim.
+ * the terrain, then zoom the pose in via fd2_play_char_intro_slide_in_anim.
  *
  * Per-frame loop (figani_buf[0] frames): for each frame, read the
  * per-frame metadata entry at figani_buf + *(int*)(figani_buf+8+i*4);
@@ -264,8 +264,8 @@ void fd2_play_figani_char_intro_animation(uint32 char_idx)
     fd2_rle_blit_sprite((uint32)data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr,
                         0, 0x32, (uint32)dst, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
     data_fd2_audio_figani_sfx_bank_buf_ptr = fd2_load_figani_sfx_bank((anim_sheet *)figani_buf);
-    fd2_play_char_intro_zoom_anim(char_idx, 1, ptr_01, ptr_01, (uint32)ptr,
-                                  (uint32)dst, ptr_00);
+    fd2_play_char_intro_slide_in_anim(char_idx, 1, ptr_01, ptr_01, (uint32)ptr,
+                                      (uint32)dst, ptr_00);
     for (frame_iter = 0;
          (int32)frame_iter < (int32)(uint32) * (uint8 *)figani_buf;
          frame_iter = frame_iter + 1) {
@@ -535,9 +535,9 @@ void fd2_play_full_combat_cinematic(uint32 attacker_idx, uint32 defender_idx)
         data_fd2_audio_figani_sfx_bank_defender_buf_ptr =
             fd2_load_figani_sfx_bank(defender_attack_sheet);
     }
-    fd2_play_char_intro_zoom_anim(attacker_idx, lead_in_scene, (uint32)attacker_idle_sheet,
-                                  (uint32)defender_idle_sheet, (uint32)workbuf, (uint32)backdrop,
-                                  foreground);
+    fd2_play_char_intro_slide_in_anim(attacker_idx, lead_in_scene, (uint32)attacker_idle_sheet,
+                                      (uint32)defender_idle_sheet, (uint32)workbuf, (uint32)backdrop,
+                                      foreground);
     if (fd2_execute_combat_hit_cinematic(
             attacker_idx, defender_idx, attacker_attack_sheet,
             defender_idle_sheet, (uint32)workbuf, (uint32)backdrop, foreground,
@@ -613,7 +613,7 @@ void fd2_play_full_combat_cinematic(uint32 attacker_idx, uint32 defender_idx)
 }
 
 /* ----------------------------------------------------------------
- * fd2_play_char_intro_zoom_anim @ 0x29164  (6 callers)
+ * fd2_play_char_intro_slide_in_anim @ 0x29164  (6 callers)
  *
  * 9-frame zoom-in / fade-in introduction animation for a character
  * displayed in a special-attack cinematic backdrop. Each frame combines a
@@ -663,7 +663,7 @@ void fd2_play_full_combat_cinematic(uint32 attacker_idx, uint32 defender_idx)
  *   fd2_play_full_combat_cinematic, fd2_play_spell_cast_sequence.
  * System = battle (cinematic-intro zoom + palette-fade reveal).
  * ---------------------------------------------------------------- */
-void fd2_play_char_intro_zoom_anim(uint32 char_unit_id, uint32 mode_flag,
+void fd2_play_char_intro_slide_in_anim(uint32 char_unit_id, uint32 mode_flag,
                                    uint32 char_sprite, uint32 char_sprite2,
                                    uint32 workspace, uint32 bg_sprite,
                                    uint32 name_banner_sprite)

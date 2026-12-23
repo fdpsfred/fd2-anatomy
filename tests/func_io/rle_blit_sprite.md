@@ -2,7 +2,7 @@
 
 `fd2_rle_blit_sprite(rle_stream, dst_x, dst_y, dst_buf, stride, palette_op)`（`src/gfx/blitspr.c`）把 RLE 圖像以原色、剪影或疊色模式畫進緩衝區，並把圖像的寬度與列數存進 `data_fd2_graphics_rle_blit_cur_width`、`data_fd2_graphics_rle_blit_remaining_rows`。圖像是遊戲檔 BG.DAT、TAI.DAT 的真實資源（施法演出以這個函式畫它們），快照是 CH02 待命（函式不讀遊戲狀態，只需要能執行程式碼）。
 
-選的 10 張圖像與它們涵蓋的路徑同 `tests/timing/rle_blit_sprite.md`：只有連續填色、連續填色與逐像素複製（長度到 64）、寬度 318、101 列、10 × 3 的空白圖像（只有跳過）、寬度 154 的名牌（填色、複製與跳過）、用到隔點填色的三張、39 列的名牌。座標與列距照施法演出的兩種呼叫：背景 (0, 0x32)、名牌 (0xA4, 0x9D)，列距 0x140。每張各以三種 `palette_op` 一個案例：`0xFFFFFFFF` 原色、`0x21`（`HIT_FLASH_SILHOUETTE_COLOR`）剪影、`0x820`／`0x2B0`（施法演出受擊時的疊色，背景用前者、名牌用後者）疊色；疊色的兩個值 bit 8～15 不同，旋轉量的加法也有兩種。
+選的 10 張圖像與它們涵蓋的路徑同 `tests/timing/rle_blit_sprite.md`：只有連續填色、連續填色與逐像素複製（長度到 64）、寬度 318、101 列、10 × 3 的空白圖像（只有跳過）、寬度 154 的地形底座（填色、複製與跳過）、用到隔點填色的三張、39 列的地形底座。座標與列距照施法演出的兩種呼叫：背景 (0, 0x32)、地形底座 (0xA4, 0x9D)，列距 0x140。每張各以三種 `palette_op` 一個案例：`0xFFFFFFFF` 原色、`0x21`（`HIT_FLASH_SILHOUETTE_COLOR`）剪影、`0x820`／`0x2B0`（施法演出受擊時的疊色，背景用前者、地形底座用後者）疊色；疊色的兩個值 bit 8～15 不同，旋轉量的加法也有兩種。
 
 緩衝區：
 

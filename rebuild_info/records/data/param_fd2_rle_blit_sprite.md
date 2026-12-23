@@ -46,7 +46,7 @@ src/ 修改（只換常數名，FD2.EXE 應逐 byte 不變）：
 | src/anim/anicine.c | 163 | fd2_display_cinematic_image_with_fade |
 | src/anim/anicine.c | 253 | fd2_play_figani_char_intro_animation |
 | src/anim/anicine.c | 477、512、548 | fd2_play_full_combat_cinematic |
-| src/anim/anicine.c | 661、667、673 | fd2_play_char_intro_zoom_anim |
+| src/anim/anicine.c | 661、667、673 | fd2_play_char_intro_slide_in_anim |
 | src/anim/aniend.c | 98、126 | fd2_title_attract_and_main_menu |
 | src/anim/aniend.c | 652、702 | fd2_play_game_ending_cinematic |
 | src/anim/aniend.c | 816 | fd2_play_final_chapter_30_ending |

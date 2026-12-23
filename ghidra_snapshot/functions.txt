@@ -2276,7 +2276,7 @@
 00029117 | 0x4d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_restore_portrait_cache_from_tmp(void)
     var EAX:4 | /void * | fp
     var EAX:4 | /uint | cache_buf
-00029164 | 0x1f7 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_char_intro_zoom_anim(uint char_unit_id, uint mode_flag, uint char_sprite, int char_sprite2, int workspace, int bg_sprite, int name_banner_sprite)
+00029164 | 0x1f7 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_char_intro_slide_in_anim(uint char_unit_id, uint mode_flag, uint char_sprite, int char_sprite2, int workspace, int bg_sprite, int name_banner_sprite)
     var EAX:4 | /uint | tmp_arg
     var EBP:4 | /uint | blit_dst
     var ESI:4 | /uint | frame_iter

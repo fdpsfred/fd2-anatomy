@@ -31060,23 +31060,16 @@ Address-taken (array decays); never written. Precedes "FIGANI.DAT" @ 0x52388.
 FD2 game resource filename "FIGANI.DAT\0". size=11B (incl NUL). 19 fd2_* callers (play_full_combat_cinematic ×4, play_spell_cast_cinematic ×2, play_spell_cast_sequence ×4, execute_special_attack_skill ×3, play_figani_char_intro_animation ×2, execute_summon_spell_cast ×2, play_final_chapter_30_ending ×2) — passed to fd2_load_dat_resource for character/spell/skill animation sheets (fighter animations). caller_pool=fd2 (NOT vendor). data_kind=string (resource_filename). subsystem=resource. emit_action=emit_c_const. See resource_info/figani_dat.md.
 
 === 00052393 [PRE]
-data_string_fd2_resource_filename_tai_dat (8B char[8] "TAI.DAT\0", .object2 @ 0x52393)
+data_fd2_string_resource_filename_tai_dat (const char[8], "TAI.DAT"). First argument of
+fd2_load_dat_resource for TAI.DAT, the archive of the terrain platforms that the unit on
+the right side of a full-screen cinematic stands on (56 RLE images, indexed like BG.DAT;
+16 of them are an empty 10x3 image). The platform is drawn at (0xA4, 0x9D), over the
+backdrop and under the unit (0x291B9, 0x291CF).
 
-TAI.DAT resource filename string. TAI.DAT is the animation/cinematic
-byte-stream payload archive (see resource_info/tai_dat.md).
-
-Callers (6 — all combat cinematic / animation load paths):
-  fd2_play_full_combat_cinematic       @ 0x28C46  [DATA]
-  fd2_play_spell_cast_sequence         @ 0x2A935  [DATA]
-  fd2_execute_special_attack_skill     @ 0x278A4  [DATA]
-  fd2_play_figani_char_intro_animation @ 0x28837  [DATA]
-  fd2_execute_summon_spell_cast        @ 0x28058  [DATA]
-  fd2_play_final_chapter_30_ending     @ 0x2C58A  [DATA]
-
-Each call passes this filename to fd2_load_dat_resource / fopen to
-stream-load TAI.DAT entries for in-flight cinematic animations.
-
-emit_action = emit_c_const  (8-byte read-only ASCII filename)
+Load sites: 0x278A4 fd2_execute_special_attack_skill, 0x28058 fd2_execute_summon_spell_cast,
+0x28837 fd2_play_figani_char_intro_animation (TAI_EMPTY), 0x28C46
+fd2_play_full_combat_cinematic, 0x2A935 fd2_play_spell_cast_sequence, 0x2C58A
+fd2_play_final_chapter_30_ending (TAI_EMPTY).
 
 === 0005239b [PLATE]
 data_fd2_battle_job_crit_rate_table (const uint8[28]). Base critical-hit rate of each job in percent, indexed by job_id - 1 (0x1ED38-0x1ED3D, 0x1EE08-0x1EE0C; 0x2A00F-0x2A014, 0x2A0E1-0x2A0E5), zero-extended. job_id is 0x00-0x1A, so entries 0..25 are the ones in use; entries 24..27 are 0. The byte before the table is the NUL that ends "TAI.DAT" (0x5239A); two unreferenced zero bytes (0x523B7-0x523B8) follow it. No writers.

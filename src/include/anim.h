@@ -35,7 +35,7 @@ enum ani_rle_code {
 /* FIGANI.DAT resource index = runtime_char.form_id * FIGANI_SHEETS_PER_FORM
  * + slot. Each resource is one anim_sheet whose frames are the poses. */
 enum figani_sheet_slot {
-    FIGANI_SHEET_IDLE      = 0, /* idle poses: defender, spell target, promotion show, zoom-in layer; played as a loop */
+    FIGANI_SHEET_IDLE      = 0, /* idle poses: defender, spell target, promotion show, intro slide-in; played as a loop */
     FIGANI_SHEET_ATTACK    = 1, /* attack poses: combat close-up, intro show, summon caster; fallback when the cast sheet is empty */
     FIGANI_SHEET_CAST      = 2, /* cast poses: spell cast and special attack; may be an empty resource (first word 0) */
     FIGANI_SHEETS_PER_FORM = 3  /* resources per form */
@@ -515,7 +515,7 @@ extern uint8 *data_fd2_animation_ani_decoder_palette_buf;               /* 0x527
 extern void (*const data_fd2_animation_ani_decoder_frame_dispatch_table[10])(void);  /* 0x5276A */
 
 /* ---- src/anim/anicine.c ---- */
-void fd2_play_char_intro_zoom_anim(uint32 char_unit_id, uint32 mode_flag, uint32 char_sprite, uint32 char_sprite2, uint32 workspace, uint32 bg_sprite, uint32 name_banner_sprite);
+void fd2_play_char_intro_slide_in_anim(uint32 char_unit_id, uint32 mode_flag, uint32 char_sprite, uint32 char_sprite2, uint32 workspace, uint32 bg_sprite, uint32 name_banner_sprite);
 void fd2_display_cinematic_image_with_fade(uint32 image1_idx, uint32 palette_idx,
                                            uint32 src_buf, int32 row_idx);
 void fd2_play_full_combat_cinematic(uint32 attacker_idx, uint32 defender_idx);

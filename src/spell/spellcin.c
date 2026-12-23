@@ -971,7 +971,7 @@ void fd2_cast_screen_wide_spell_with_fade(uint32 epicenter_tile_x,
  *   - loads the caster's idle and cast pose sheets (FIGANI.DAT form_id * 3
  *     + FIGANI_SHEET_IDLE / FIGANI_SHEET_CAST), the SFX bank of the cast
  *     sheet, and each target's idle sheet; fades to black;
- *   - plays fd2_play_char_intro_zoom_anim (mode flag: spell is not 0x1C)
+ *   - plays fd2_play_char_intro_slide_in_anim (mode flag: spell is not 0x1C)
  *     and fd2_play_figani_animation_loop with the first target;
  *   - per target: copies the screen into the right half of the composite
  *     area, zooms the target background in (not for 0x1C), rewinds the
@@ -1120,8 +1120,8 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
 
     /* The mode flag is stored in i as well (0x27AB1). */
     i = spell_id != SPELL_BLEAK_RADIANCE_SLASH;
-    fd2_play_char_intro_zoom_anim(caster_idx, i, caster_idle_sheet, target_sheets[0],
-                                  composite, screen_buf, caster_fg);
+    fd2_play_char_intro_slide_in_anim(caster_idx, i, caster_idle_sheet, target_sheets[0],
+                                      composite, screen_buf, caster_fg);
     fd2_play_figani_animation_loop(caster_idx, spell_id, cast_sheet, (anim_sheet *)target_sheets[0],
                                    composite, screen_buf, caster_bg, caster_fg);
 
@@ -1360,7 +1360,7 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
         (uint32)data_fd2_string_resource_filename_fdother_dat, 0,
         (uint32)sfx_bank_index[spell_id - SPELL_SERAPH]);
 
-    fd2_play_char_intro_zoom_anim(caster_idx, 1, (uint32)idle_sheet, 0,
+    fd2_play_char_intro_slide_in_anim(caster_idx, 1, (uint32)idle_sheet, 0,
         composite, background, tai_image);
     fd2_play_figani_animation_loop(caster_idx, spell_id, attack_sheet,
         attack_sheet, composite, background, bg_image, tai_image);

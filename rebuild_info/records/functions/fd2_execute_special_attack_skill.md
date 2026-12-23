@@ -3,7 +3,7 @@
 判斷者：agent
 
 ## 參數
-- 第 1 個堆疊參數（入口 ESP +4，cdecl 堆疊呼叫，本函式以不帶位元組數的 RET 返回、不清除參數）：施法者的 `runtime_char` 陣列索引，讀進 EBP；乘 0x50 得施法者紀錄（讀 +0x48 `ap`、+0x00/+0x01 座標、+0x07 `form_id`），並以第 2 個參數傳給 fd2_flash_char_hit_sprite、以第 1 個參數傳給 fd2_play_char_intro_zoom_anim 與 fd2_play_figani_animation_loop；之後 EBP 改當子畫格計數。依據：00027700, 00027805-00027817, 00027978, 000279cc-000279dc, 00027ad9, 00027b10, 00027d72
+- 第 1 個堆疊參數（入口 ESP +4，cdecl 堆疊呼叫，本函式以不帶位元組數的 RET 返回、不清除參數）：施法者的 `runtime_char` 陣列索引，讀進 EBP；乘 0x50 得施法者紀錄（讀 +0x48 `ap`、+0x00/+0x01 座標、+0x07 `form_id`），並以第 2 個參數傳給 fd2_flash_char_hit_sprite、以第 1 個參數傳給 fd2_play_char_intro_slide_in_anim 與 fd2_play_figani_animation_loop；之後 EBP 改當子畫格計數。依據：00027700, 00027805-00027817, 00027978, 000279cc-000279dc, 00027ad9, 00027b10, 00027d72
 - 第 2 個堆疊參數（入口 ESP +8）：法術編號；0x18、0x1C、0x1D 與其他值選擇傷害倍率 0xF、0x14、0xC、0x12，0x1C 時改畫目標地形背景、不播 fd2_animate_bg_zoom_transition_in、傷害分 8 段，並原樣以第 2 個參數傳給 fd2_play_figani_animation_loop。依據：000277b5-000277fa, 00027982, 00027aa3, 00027b09, 00027b85, 00027c6d
 - 第 3 個堆疊參數（入口 ESP +0xC）：目標單位數；以第 1 個參數傳給 fd2_resolve_terrain_for_aoe_targets，並當載入、命中動畫與釋放三個迴圈的有號上界（目標 FIGANI 指標陣列只有 30 項，沒有範圍檢查）。依據：0002786d, 00027874, 00027a9a, 00027b34, 00027e77
 - 第 4 個堆疊參數（入口 ESP +0x10）：目標單位索引 byte 陣列的位址，每項是 `runtime_char` 陣列索引；以第 2 個參數傳給 fd2_resolve_terrain_for_aoe_targets，逐項用來讀頭像編號、HP、防禦力，並傳給 fd2_flash_char_hit_sprite、fd2_animate_bg_zoom_transition_in 與 fd2_apply_damage_and_award_xp。依據：00027866, 000279b8, 00027a43, 00027baf, 00027bea, 00027c34, 00027d51

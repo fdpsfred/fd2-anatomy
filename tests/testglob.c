@@ -1481,7 +1481,7 @@ uint32 fd2_load_figani_sfx_bank(uint32 figani_data)
     g_load_figani_sfx_bank_last_ret = h;
     return h;
 }
-/* fd2_play_char_intro_zoom_anim is now a real emitted function
+/* fd2_play_char_intro_slide_in_anim is now a real emitted function
  * (src/anim/anicine.c); its former spy stub here is retired. Sibling tests
  * (figani intro / combat cinematic) now exercise it for real. */
 /* fd2_apply_use_effect_dispatch: already in spellwk.c */
@@ -1935,7 +1935,7 @@ void fd2_step_figani_pose_animation(anim_sheet *pose_sheet, uint32 palette_op,
     uint32 dst_buf, int32 dst_stride) { }
 /* fd2_animate_bg_zoom_transition_in: now emitted for real in
  * src/anim/anispell.c (its former no-op linker stub was removed). */
-void fd2_play_char_intro_zoom_anim(uint32 caster_idx, uint32 mode_flag,
+void fd2_play_char_intro_slide_in_anim(uint32 caster_idx, uint32 mode_flag,
     uint32 caster_figani_a, uint32 target_figani0, uint32 workbuf2,
     uint32 workbuf1, uint32 tai_resource) { }
 void fd2_play_figani_animation_loop(uint32 caster_idx, uint32 spell_id,

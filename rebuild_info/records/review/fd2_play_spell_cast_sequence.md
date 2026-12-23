@@ -23,7 +23,7 @@
 | 0002aa63-0002aa63 | src/anim/anispell.c:667 | 行為相同 | 呼叫 fd2_play_palette_fade_to_black（0x1F882） |
 | 0002aa68-0002aab0 | src/anim/anispell.c:669-673 | 行為相同 | EDI 從 0 起與 `target_count` 有號比較 `JL`；每次以 `target_ids[i]` 的 `form_id`×3、上一次的緩衝區 `figani_buf[i]` 載入 FIGANI.DAT，回傳寫回 `figani_buf[i]` |
 | 0002aab2-0002aae8 | src/anim/anispell.c:675-683 | 行為相同 | `caster`（+0xD4）的 +6 `team` 為 0 時 EDI = MOVZX 框架 +0xB0 表（敵方）的第 `spell_id` 個 byte，否則 +0xBC 表（玩家方）；FDOTHER.DAT 以上一次的緩衝區 +0x114（0）、EDI 載入，回傳存 +0x114（`team_caster_sprite`） |
-| 0002aaef-0002ab17 | src/anim/anispell.c:685-686 | 行為相同 | fd2_play_char_intro_zoom_anim（0x29164）由右而左推入 `tai_resource`、`backbuf`、`work`、`figani_buf[0]`、`caster_figani_a`、0、`caster_idx`，`ADD ESP,0x1C` |
+| 0002aaef-0002ab17 | src/anim/anispell.c:685-686 | 行為相同 | fd2_play_char_intro_slide_in_anim（0x29164）由右而左推入 `tai_resource`、`backbuf`、`work`、`figani_buf[0]`、`caster_figani_a`、0、`caster_idx`，`ADD ESP,0x1C` |
 | 0002ab1a-0002ab48 | src/anim/anispell.c:687-689 | 行為相同 | fd2_play_figani_animation_loop（0x2B659）由右而左推入 `tai_resource`、`bg_resource`、`backbuf`、`work`、`figani_buf[0]`、`caster_figani_b`、`spell_id`、`caster_idx`，`ADD ESP,0x20` |
 | 0002ab4b-0002ab56 | src/anim/anispell.c:692-693 | 行為相同 | `spell_id` 不等於 9（`SPELL_DEATH_CURSE`）時跳到 0x2ABFB；否則 EDI = 0，`JMP` 到 0x2AB97 的條件 |
 | 0002ab58-0002ab96 | src/anim/anispell.c:700-701, 693 | 行為相同 | fd2_blit_indexed_sprite（0x2935B）參數 `figani_buf[0]`、0、EBX（`work + 0x140`）、0x280、−1；fd2_blit_rectangle（0x11EB0）參數 0xA0000、0x140、EBX、0x280、0x140、0xC8；`INC EDI` |

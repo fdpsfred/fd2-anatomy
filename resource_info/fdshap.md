@@ -106,7 +106,7 @@ ch1 sample (FDSHAP[0])：147,740 bytes，288 個 24×24 tile。
           fd2_execute_attack_damage_calculation @ 0x1ECC7、AI 評分 (btl_aisc.c)、
           地形 HUD 面板 fd2_render_terrain_info_hud_panel @ 0x1ACF3。
 +2  byte  terrain / animation-group enum (值域 0..0x37，非 bit 組合)。cinematic 合成時
-          當 BG.DAT / TAI.DAT 的地形背景 index（施法者腳下 tile 的此 byte 決定底圖／名牌，
+          當 BG.DAT / TAI.DAT 的地形背景 index（施法者腳下 tile 的此 byte 決定底圖／地形底座，
           見 codecs / bg / tai）。消費者讀 out+6（spellcin.c / anicine.c）。
 +3  byte  恆 0。reader 雖抄進 out+7，但無任何 consumer 讀取 out+7 → 純結構補齊的第 4 byte。
 ```

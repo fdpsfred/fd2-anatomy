@@ -3,15 +3,15 @@
 判斷者：agent
 
 ## 參數
-- 第 1 個堆疊參數（入口 ESP +4，cdecl 堆疊呼叫，本函式以不帶位元組數的 RET 返回、不清除參數）：攻擊方單位的 `runtime_char` 陣列索引，乘 0x50 得攻擊方紀錄 ESI（讀 +0x06 `team`、+0x07 `form_id`），並傳給 fd2_flash_char_hit_sprite、fd2_check_can_counter_attack 的第 1 個參數、fd2_play_char_intro_zoom_anim 的第 1 個參數，以及 fd2_execute_combat_hit_cinematic（第一輪當第 1 個參數、反擊輪當第 2 個參數）。依據：00028aaf, 00028ade, 00028b51, 00028ce2, 00028cf3, 00028e72, 00028e96, 00028ed8, 00029116
+- 第 1 個堆疊參數（入口 ESP +4，cdecl 堆疊呼叫，本函式以不帶位元組數的 RET 返回、不清除參數）：攻擊方單位的 `runtime_char` 陣列索引，乘 0x50 得攻擊方紀錄 ESI（讀 +0x06 `team`、+0x07 `form_id`），並傳給 fd2_flash_char_hit_sprite、fd2_check_can_counter_attack 的第 1 個參數、fd2_play_char_intro_slide_in_anim 的第 1 個參數，以及 fd2_execute_combat_hit_cinematic（第一輪當第 1 個參數、反擊輪當第 2 個參數）。依據：00028aaf, 00028ade, 00028b51, 00028ce2, 00028cf3, 00028e72, 00028e96, 00028ed8, 00029116
 - 第 2 個堆疊參數（入口 ESP +8）：防守方單位的 `runtime_char` 陣列索引，乘 0x50 得防守方紀錄（讀 +0x07 `form_id`），並傳給 fd2_check_can_counter_attack 的第 2 個參數、非接近段時的 fd2_flash_char_hit_sprite，以及 fd2_execute_combat_hit_cinematic（第一輪當第 2 個參數、反擊輪當第 1 個參數）。依據：00028ac6, 00028ad6, 00028cef, 00028d5d, 00028e92, 00028edc, 00028f13
 - 沒有回傳值：返回前最後一次寫 EAX 的是 callee 呼叫（fd2_play_palette_fade_in 或 free 等），本函式沒有設定結果。依據：0002910a, 0002910f-00029116
 
 ## 手寫組語函式
-- 否：入口是 `PUSH 0x64` 加 `CALL __CHK` 的編譯器序言，接著保存 EBX/ESI/EDI/EBP 並 `SUB ESP,0x30` 配置框架，其餘是一般的 cdecl 呼叫與 `ADD ESP` 清除；0x29112 起的 POP/RET 尾段另被 fd2_play_char_intro_zoom_anim 的 0x292EB JL 跳入共用，還原順序與兩個函式入口保存順序一致。依據：00028a6c, 00028a71, 00028a76-00028a7a, 00028e7b, 00029112-00029116
+- 否：入口是 `PUSH 0x64` 加 `CALL __CHK` 的編譯器序言，接著保存 EBX/ESI/EDI/EBP 並 `SUB ESP,0x30` 配置框架，其餘是一般的 cdecl 呼叫與 `ADD ESP` 清除；0x29112 起的 POP/RET 尾段另被 fd2_play_char_intro_slide_in_anim 的 0x292EB JL 跳入共用，還原順序與兩個函式入口保存順序一致。依據：00028a6c, 00028a71, 00028a76-00028a7a, 00028e7b, 00029112-00029116
 
 ## 時序敏感
-- 否：本體沒有迴圈，只依序配置緩衝區、載入資源與呼叫各段動畫；畫格動畫在 fd2_play_char_intro_zoom_anim 與 fd2_execute_combat_hit_cinematic 內，收尾以 fd2_wait_n_bios_ticks(6) 等待。依據：00028a7d-0002910f, 00028e76, 00028e9a, 0002909f
+- 否：本體沒有迴圈，只依序配置緩衝區、載入資源與呼叫各段動畫；畫格動畫在 fd2_play_char_intro_slide_in_anim 與 fd2_execute_combat_hit_cinematic 內，收尾以 fd2_wait_n_bios_ticks(6) 等待。依據：00028a7d-0002910f, 00028e76, 00028e9a, 0002909f
 
 ## 計算類函式
 - 否：只有 `runtime_char` 索引 ×0x50、頭像編號 ×3（+1）的資源編號與背景編號的條件選擇，不計算遊戲數值；傷害計算在 fd2_execute_combat_hit_cinematic。依據：00028ab3-00028aba, 00028c5b-00028c62, 00028b72-00028c3c
