@@ -305,9 +305,11 @@ int fd2_apply_damage_and_award_xp(uint32 target_idx, uint32 base_damage)
  *
  * Steps, in the original's order:
  *   1. Base damage = spell power (spell_effect.damage, read signed)
- *      times the defender job's entry in
- *      data_fd2_battle_job_magic_resist_table (index job_id - 1), then
- *      signed-divided by 10 (the table is in tenths of full damage).
+ *      times the defender job's entry of job_damage_tenths (index
+ *      job_id - 1), then signed-divided by 10. An entry is the part of
+ *      the spell power the job takes, in tenths: 10 is full damage, and
+ *      the magic resistance in percent is (10 - entry) * 10 (法師 7,
+ *      30%; 大法師 5, 50%).
  *   2. Only the three earth spells SPELL_STONE_BREAK..SPELL_FISSURE
  *      (碎岩術, 地震術, 裂地術) ask fd2_check_char_is_flying first;
  *      a flying defender takes nothing and no RNG draw is made.
@@ -318,47 +320,45 @@ int fd2_apply_damage_and_award_xp(uint32 target_idx, uint32 base_damage)
  * Returns the damage actually applied, or 0 when an earth spell targets
  * a flying defender or the hit misses (callers show "miss" for 0).
  *
- * The original copies the whole resist table into a local array and
- * indexes the copy; this reads the global table directly. The two agree
- * for every job_id a unit can hold: the only field stores of
- * runtime_char.job_id copy it from the character base table (0x10E84,
- * 0x113B7), the enemy data table (0x10DDE) or the class promotion
- * table (0x31573), and none of those tables holds JOB_DRAGON (0), so
- * index -1 is never formed. Jobs JOB_BLANK and JOB_UNKNOWN_1C do occur
- * and read the table's last two entries.
+ * job_damage_tenths has an entry for every job_id a unit can hold: the
+ * only field stores of runtime_char.job_id copy it from the character
+ * base table (0x10E84, 0x113B7), the enemy data table (0x10DDE) or the
+ * class promotion table (0x31573), and none of those tables holds
+ * JOB_DRAGON (0), so index -1 is never formed. Jobs JOB_BLANK and
+ * JOB_UNKNOWN_1C do occur and read the last two entries.
  * ---------------------------------------------------------------- */
 int fd2_calc_magic_damage(uint32 target_idx, uint32 spell_id)
 {
-    uint8 job_id;
+    int32 job_damage_tenths[28] = {
+        /* job 0x01 */ 10, /* job 0x02 */ 10, /* job 0x03 */ 10, /* job 0x04 */ 10,
+        /* job 0x05 */  7, /* job 0x06 */  7, /* job 0x07 */ 10, /* job 0x08 */ 10,
+        /* job 0x09 */ 10, /* job 0x0a */ 10, /* job 0x0b */  9, /* job 0x0c */ 10,
+        /* job 0x0d */  5, /* job 0x0e */  5, /* job 0x0f */  8, /* job 0x10 */ 10,
+        /* job 0x11 */  6, /* job 0x12 */  8, /* job 0x13 */ 10, /* job 0x14 */  9,
+        /* job 0x15 */  5, /* job 0x16 */  5, /* job 0x17 */ 10, /* job 0x18 */  8,
+        /* job 0x19 */  8, /* job 0x1a */  4, /* job 0x1b */ 10, /* job 0x1c */  7
+    };
+    int job_id;
     const spell_effect *spell_entry;
-    int16 spell_power;
-    int32 job_damage_tenths;
     int base_damage;
-    uint32 hit_rate;
-    uint32 roll;
-    int is_flying;
+    int hit_rate;
 
     job_id = data_fd2_battle_runtime_char_array_ptr[target_idx].job_id;
     spell_entry = fd2_get_spell_effect_entry(spell_id);
-    spell_power = *(const int16 *)&spell_entry->damage;
-    job_damage_tenths = data_fd2_battle_job_magic_resist_table[(uint32)job_id - 1];
-    base_damage = (int)((int)spell_power * (int)job_damage_tenths) / 10;
-    hit_rate = (uint32)spell_entry->hit_rate;
+    base_damage = *(const int16 *)&spell_entry->damage * job_damage_tenths[job_id - 1] / 10;
+    hit_rate = spell_entry->hit_rate;
 
     /* Signed range test: spell_id in SPELL_STONE_BREAK..SPELL_FISSURE. */
-    if (((int)spell_id > (int)SPELL_DEATH_CURSE) && ((int)spell_id < (int)SPELL_HEAL)) {
-        is_flying = fd2_check_char_is_flying(target_idx);
-        if (is_flying != 0) {
-            return 0;
-        }
-    }
-
-    roll = fd2_advance_rng_state();
-    if ((int)(roll % 100) >= (int)hit_rate) {
+    if ((int)spell_id > (int)SPELL_DEATH_CURSE && (int)spell_id < (int)SPELL_HEAL
+        && fd2_check_char_is_flying(target_idx) != 0) {
         return 0;
     }
 
-    return fd2_apply_damage_and_award_xp(target_idx, (uint32)base_damage);
+    if ((int)fd2_advance_rng_state() % 100 < hit_rate) {
+        return fd2_apply_damage_and_award_xp(target_idx, (uint32)base_damage);
+    }
+
+    return 0;
 }
 
 /* ----------------------------------------------------------------
