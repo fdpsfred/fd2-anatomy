@@ -108,7 +108,7 @@
 5. `memset(0xA0000, 0, 64000)` — 黑屏
 6. `fd2_save_runtime_char_to_template` + `current_chapter_id += 1`
 
-`fd2_scroll_static_bg_down_by_rows` 的參數非 0 時只設定每次捲動的列數，參數 0 才實際捲動；內層每個 frame 的捲動由 `fd2_composite_battle_frame` 經 `fd2_composite_battle_tile_map` 以參數 0 呼叫。`fd2_load_chapter_background_layers` 載入背景後也以參數 0 呼叫一次；chapter handler 中只有 ch24_end 呼叫它（end 內兩處）。
+`fd2_scroll_static_bg_down_by_rows` 的參數非 0 時只設定每次捲動的列數，參數 0 才實際捲動；內層每個 frame 的捲動由 `fd2_composite_battle_frame` 經 `fd2_composite_battle_tile_map` 以參數 0 呼叫。`fd2_load_chapter_background_layers` 載入背景後也以參數 0 呼叫一次。
 
 ## FDFIELD event script
 

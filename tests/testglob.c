@@ -160,8 +160,7 @@ void fd2_play_rising_pre_cast_effect(int a, int b, int c) { }
 void fd2_play_variant_b_slide_pre_effect(int a, int b) { }
 /* The four warp sub-animations (fd2_animate_warp_teleport_char,
  * fd2_animate_warp_portal_open_at, fd2_animate_warp_light_rise,
- * fd2_animate_warp_light_fade_out) now live in src/spell/spellcin.c; their former
- * stubs were removed. */
+ * fd2_animate_warp_light_fade_out) are in src/spell/spellcin.c and need no stub. */
 /* fd2_restore_portrait_cache_from_tmp: slated for src/rsrc/rsrc.c (not yet
  * emitted). The non-scripted cleanup path of fd2_play_full_combat_cinematic
  * reaches it, but the anicine.c unit tests exercise only the scripted path

@@ -546,7 +546,7 @@ void fd2_show_damage_number(uint32 amount, uint32 digit_zero_sprite, uint32 targ
 void fd2_show_miss_indicator(uint32 target_idx);
 void fd2_animate_spell_projectile_paths(void);
 void fd2_play_death_animation_and_mark_dead(void);
-uint32 fd2_animate_combat_speech_bubbles(uint32 ci, uint32 ti);
+uint32 fd2_animate_combat_speech_bubbles(uint32 attacker_idx, uint32 defender_idx);
 int fd2_animate_combat_hit_with_hp_drain(uint32 attacker_idx, uint32 defender_idx, uint32 panel_pos_ptr);
 void fd2_animate_attack_hit_sequence(uint32 attacker_idx, uint32 defender_idx);
 void fd2_animate_phase_banner_slide_in(uint32 banner_sprite_id);
@@ -591,14 +591,14 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id, uint32 tar
 /* ---- src/anim/anisummn.c ---- */
 void fd2_tick_sprite_animation_step(uint8 *p_frame_idx, uint8 *p_hold_ticks, uint32 dst_buf, int32 dst_stride, const anim_sheet *sheet);
 int fd2_tick_summon_spell_minor_animation_state(uint32 caster_unit_id, uint32 sprite_sheet, uint32 dst_origin, uint32 dst_stride, uint8 phase);
-int fd2_tick_summon_anim_variant_d_3slot(uint32 ci, uint32 sh, uint32 oy, uint32 rs, uint32 /* enum spell_cast_phase */ sc);
+int fd2_tick_summon_anim_variant_d_3slot(uint32 caster_unit_id, uint32 sprite_sheet, uint32 dst_origin, uint32 dst_stride, uint32 /* enum spell_cast_phase */ phase);
 int fd2_tick_summon_anim_variant_e_16slot(uint32 caster_unit_id, uint32 sprite_sheet, uint32 dst_origin, uint32 dst_stride, uint8 phase);
 int fd2_tick_summon_anim_variant_a_6slot(uint32 caster_unit_id, uint32 sprite_sheet, uint32 dst_buf_base, uint32 row_stride, uint8 phase);
-int fd2_tick_summon_anim_variant_b_6slot(uint32 ci, uint32 sh, uint32 oy, uint32 rs, uint32 /* enum spell_cast_phase */ sc);
+int fd2_tick_summon_anim_variant_b_6slot(uint32 caster_idx, uint32 sprite_sheet, uint32 dst_origin, uint32 dst_pitch, uint32 /* enum spell_cast_phase */ phase);
 int fd2_tick_summon_spell_animation_state(uint32 caster_unit_id, uint32 sprite_sheet, uint32 dst_origin, uint32 dst_stride, uint8 phase);
 int fd2_tick_summon_spell_main_animation_state(uint32 caster_unit_id, uint32 sprite_sheet, uint32 dst_origin, uint32 dst_stride, uint8 phase);
 int fd2_tick_summon_spell_setup_pre_animation_8slot(uint32 caster_unit_id, uint32 sprite_sheet, uint32 dst_buf_base, uint32 row_stride, uint8 phase);
-int fd2_tick_summon_anim_variant_c_5slot_radial(uint32 ci, uint32 sh, uint32 oy, uint32 rs, uint32 /* enum spell_cast_phase */ sc);
+int fd2_tick_summon_anim_variant_c_5slot_radial(uint32 caster_idx, uint32 sprite_sheet, uint32 dst_origin, uint32 dst_pitch, uint32 /* enum spell_cast_phase */ phase);
 
 /* ---- src/anim/aniui.c ---- */
 void fd2_animate_palette_flash_pulse_white(void);

@@ -460,10 +460,10 @@ void fd2_wait_input_with_status_panel_repaint(uint32 char_idx)
     int last_tick;          /* not assigned before the loop, see the header (0x18BC1) */
 
     if (data_fd2_battle_cursor_screen_x < 7) {
-        panel_offset = 5 * WORK_AREA_PITCH + 0x9C;
+        panel_offset = PIXEL_ADDR(0, WORK_AREA_PITCH, 0x9C, 5);
     }
     else {
-        panel_offset = 5 * WORK_AREA_PITCH + 5;
+        panel_offset = PIXEL_ADDR(0, WORK_AREA_PITCH, 5, 5);
     }
 
     while (fd2_check_keyboard_buffer_nonempty() == 0) {

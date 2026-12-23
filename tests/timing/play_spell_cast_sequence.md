@@ -15,7 +15,7 @@
 | `malloc`、`free` | `malloc` 回傳測試緩衝區 0 | 0x2A94E、0x2A964、0x2B56E 的配置。內容只交給 `memset`（0x2A976，長度固定）與不執行的繪圖函式 |
 | `fd2_load_dat_resource` | 回傳測試緩衝區 1 | 檔案 I/O（0x2A91C-0x2AAE0、0x2B592）。本函式只讀施法精靈表的前兩個 byte（0x2AA45、0x2ABFB） |
 | `cos`、`sin` | `EAX` 設為 0 | 轟雷術的階段處理函式呼叫，以 `FCOS`、`FSIN` 計算，模擬器沒有實作；結果只決定精靈座標（`summon_anim_variant_c_radial.md`） |
-| `fd2_calc_magic_damage` | 回傳 40，把清單中三個單位的 HP 寫成 1、0、5 | 0x2B114。本函式只從它得到兩件事：回傳值是否為 0（0x2B11C）與目標的 HP（0x2B128）。HP 只進算術與寫回，不影響路徑。它屬於別的單位，而且重建版的指令數與原版不同：原版先把整張職業抗性表複製到堆疊（0x1C76E-0x1C77A） |
+| `fd2_calc_magic_damage` | 回傳 40，把清單中三個單位的 HP 寫成 1、0、5 | 0x2B114。本函式只從它得到兩件事：回傳值是否為 0（0x2B11C）與目標的 HP（0x2B128）。HP 只進算術與寫回，不影響路徑。它屬於別的單位 |
 | `fd2_execute_summon_spell_cast`、`fd2_execute_special_attack_skill` | 無 | 0x2A7CE、0x2A7FB 轉交後就結束，屬於別的單位 |
 | `fd2_flash_char_hit_sprite`、`fd2_rle_blit_sprite`、`fd2_rle_blit_with_palette_remap`、`fd2_blit_rectangle`、`fd2_blit_indexed_sprite`、`fd2_play_char_intro_slide_in_anim`、`fd2_play_figani_animation_loop`、`fd2_play_palette_fade_to_black`、`fd2_play_palette_fade_in`、`fd2_restore_portrait_cache_from_tmp`、`fd2_composite_battle_frame` | 無 | 屬於別的單位的繪圖函式，本函式不用回傳值，計數各由自己的規格負責 |
 | `fd2_play_sfx_with_handle`、`fd2_play_sfx_sample_from_bank` | 無 | 音效（0x2B4D7 與階段處理函式），不用回傳值 |

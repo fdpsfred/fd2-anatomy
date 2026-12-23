@@ -15,7 +15,7 @@
 | `fd2_wait_for_input_dialog_with_blink` | 回傳 1 | `fd2_inventory_grid_input_step` 以它讀鍵，回傳值是掃描碼；1 是 Esc，選單回報取消（玩家開選單後按 Esc 的情形） |
 | `fd2_check_keyboard_buffer_nonempty` | 回傳 1 | 部隊總覽的等待迴圈（0x1B2F3 起）有鍵就離開；1 是原函式在緩衝區有鍵時的回傳值 |
 | `fd2_count_active_chars_for_team_filter` | 回傳 3 | 部隊總覽的三個人數；屬於別的單位，回傳值只當成要畫的數字傳給不執行的繪圖函式 |
-| `fd2_render_status_screen_slide_frame`、五個 `fd2_slide_panel_step_*` | 無 | 每一格實際搬像素的函式，屬於別的單位、尚未改寫，計數由它們自己的單位負責；只寫畫面與緩衝區的像素 |
+| `fd2_render_status_screen_slide_frame`、五個 `fd2_slide_panel_step_*` | 無 | 每一格實際搬像素的函式，屬於別的單位，計數由它們自己的單位負責；只寫畫面與緩衝區的像素 |
 | `fd2_composite_battle_tile_map`、`fd2_composite_all_chars_overlay`、`fd2_tick_chapter_palette_animation`、`fd2_update_palette_cycle_anim` | 無 | 部隊總覽重畫戰場與調色盤動畫，屬於別的單位；工作量隨兩邊快照不同的動畫相位改變 |
 | `fd2_blit_indexed_sprite_rle`、`fd2_blit_sheet_sprite_at_offset`、`fd2_render_decimal_number_to_buffer`、`fd2_render_hp_or_mp_bar_proportional`、`fd2_render_number_white_when_full` | 無 | 繪圖函式，屬於別的單位；只寫像素。手寫組語函式 `fd2_blit_glyph_1bpp_with_outline` 與查表的 `fd2_get_item_effect_entry` 照常執行（組語版的指令數等於原版），計入被追蹤的函式，每一格依真實的道具走它的分支 |
 | `fd2_clear_keyboard_buffer`、`fd2_play_sfx_with_handle` | 無 | 屬於別的單位；不影響路徑 |
