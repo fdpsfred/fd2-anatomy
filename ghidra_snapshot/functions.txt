@@ -937,14 +937,13 @@
     var EBX:4 | /int | row
     var ESI:4 | /int | row_count
 000197e5 | 0x16e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_dialog_page_advance_collapse(void)
-    var DF:1 | /byte | loop_dir_flag
-    var EAX:4 | /uint | frame_ctx
-    var EAX:4 | /uint | frame_iter_or_addr
-    var ECX:4 | /uint | tmp_ecx
-    var EDI:4 | /uint | yes_no_box_addr
-    var EDX:4 | /uint | tmp_edx
-    var ESI:4 | /uint | row_iter
-    var Stack[-0x1c]:12 | /byte[12] | corner_offsets
+    var EBP:4 | /int | frame
+    var ESI:4 | /int | i_box
+    var ESI:4 | /int | i
+    var ESI:4 | /int | i_screen_row
+    var HASH:3f29715b40:4 | /uchar * | work_area
+    var Stack[-0x18]:8 | /int[2] | box_shift
+    var Stack[-0x20]:8 | /int[2] | box_sprite
 00019953 | 0x4a4 | __cdecl | USER_DEFINED | 0x0 | - | - | dialog_prompt_result __cdecl fd2_dialog_yes_no_prompt_loop(void)
     var EAX:4 | /uint | rng_value
     var EAX:4 | /int | key_pending
