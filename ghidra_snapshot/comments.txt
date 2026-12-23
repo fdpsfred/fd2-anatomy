@@ -3962,27 +3962,24 @@ Neither argument is range-checked. A slot beyond the last one makes
 the byte count wrap to a huge unsigned value.
 
 === 0001b932 [PLATE]
-fd2_inventory_selection_modal_dispatch(char_idx, gate_flag) — 角色 inventory 選擇 modal.
+fd2_inventory_selection_modal_dispatch @ 0x1B932
 
-  fd2_open_status_screen_with_slide_in(char_idx)        // 開角色 status + inventory grid
-  current_menu_cursor_idx (0x53C57) = 0
-  do {
-     input_result = fd2_inventory_grid_input_step(char_idx, gate_flag, ...)  // 處理方向鍵 / 確認
-  } while (input_result == 0);                          // 0 = 仍在 grid 中
+Let the player pick one item of battle unit char_idx. The status
+screen slides in (fd2_open_status_screen_with_slide_in), the cursor
+starts at 0, and fd2_inventory_grid_input_step is called until its
+result is no longer INVENTORY_SELECT_PENDING.
 
-  for outro_iter in 0..0xC:                             // 12 frame close-screen 動畫
-     fd2_play_status_screen_outro_step(outro_iter,
-        render_workspace_a, _c, _b)
-  memmove(0xA0000, render_workspace_b, 64000)           // 還原 VGA snapshot
-  free(render_workspace_a / b / c)
-  return (input_result != -1) ? true : false            // true = 確認 (slot in current_menu_cursor_idx)，false = Esc 取消
+usable_only is passed on to fd2_inventory_grid_input_step: when it is
+not 0, only an item with a use effect can be confirmed. "Use" in the
+item command menu passes 1; give, drop and the item swaps pass 0.
 
-gate_flag 語義 (傳給 inventory_grid_input_step):
-  1 = 只允許可用 item (item command 用「使用」/「裝備」)
-  0 = 任何 slot 都可選 (swap / give / sort)
+The screen then slides out (fd2_render_status_screen_slide_frame,
+frames 0 to STATUS_SLIDE_FRAME_COUNT - 1, with no wait between two
+frames and no sound), is restored from the snapshot taken before the
+slide in, and the three slide buffers are freed.
 
-Callers (6 sites): tile_event swap, battle drop swap, item_command_menu (use/equip/give/swap).
-System=ui_menu (inventory modal orchestrator).
+Returns 1 when an item was confirmed; its position is left in
+data_fd2_ui_menu_cursor_idx. Returns 0 when the player pressed Esc.
 
 === 0001b9de [PLATE]
 fd2_inventory_grid_input_step @ 0x1B9DE

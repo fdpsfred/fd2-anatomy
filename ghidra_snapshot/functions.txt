@@ -1113,13 +1113,9 @@
     var EBX:4 | /int | count
 0001b8e7 | 0x4b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_remove_inventory_slot_at(uint char_idx, uint slot)
     var HASH:3f57e1638d:4 | /fd2/common/runtime_char * | runtime_chars
-0001b932 | 0xac | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_inventory_selection_modal_dispatch(uint param_1, uint param_2)
-    var EAX:4 | /uint | frame_or_zero
-    var EAX:4 | /uint | input_result
-    var EAX:4 | /uint | input_result_saved
-    var EBX:4 | /uint | outro_iter
-    var ECX:4 | /uint | tmp_ecx
-    var EDX:4 | /uint | tmp_edx
+0001b932 | 0xac | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_inventory_selection_modal_dispatch(uint char_idx, uint usable_only)
+    var EAX:4 | /int | result
+    var EBX:4 | /int | frame
 0001b9de | 0x1ae | __cdecl | USER_DEFINED | 0x0 | - | - | inventory_select_result __cdecl fd2_inventory_grid_input_step(uint char_idx, uint usable_only)
     var EAX:4 | /undefined4 | slot_or_key
     var EAX:4 | /undefined4 | item
