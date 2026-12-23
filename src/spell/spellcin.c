@@ -955,7 +955,8 @@ void fd2_cast_screen_wide_spell_with_fade(uint32 epicenter_tile_x,
  * Flow:
  *   - frees the portrait cache, the work area and the battle tile sheet;
  *   - reads the caster's tile: its cinematic_terrain selects the caster
- *     background (BG.DAT) and foreground overlay (TAI.DAT);
+ *     background (BG.DAT) and the terrain platform (TAI.DAT) that is drawn
+ *     under the unit on the right side of the screen;
  *     fd2_resolve_terrain_for_aoe_targets selects the target background
  *     (BG.DAT); the three special cinematic layers BG.DAT 0..2 are loaded
  *     into data_fd2_battle_special_cinematic_bg_layers;
@@ -967,10 +968,13 @@ void fd2_cast_screen_wide_spell_with_fade(uint32 epicenter_tile_x,
  *   - loads the caster's idle and cast pose sheets (FIGANI.DAT form_id * 3
  *     + FIGANI_SHEET_IDLE / FIGANI_SHEET_CAST), the SFX bank of the cast
  *     sheet, and each target's idle sheet; fades to black;
- *   - plays fd2_play_char_intro_slide_in_anim (mode flag: spell is not 0x1C)
- *     and fd2_play_figani_animation_loop with the first target;
+ *   - plays fd2_play_char_intro_slide_in_anim: the caster slides in, with
+ *     the first target on the other side for 0x1C only (skip_other_unit is
+ *     1 for the other spells); then fd2_play_figani_animation_loop with the
+ *     first target;
  *   - per target: copies the screen into the right half of the composite
- *     area, zooms the target background in (not for 0x1C), rewinds the
+ *     area, scrolls to the target in front of its background
+ *     (fd2_animate_bg_zoom_transition_in, not for 0x1C), rewinds the
  *     target pose sheet and resolves the damage; then plays the caster's
  *     cast poses from first_part_frame_count to frame_count - 1. A pose
  *     starts its SFX; an impact pose starts a 6-step horizontal shake, has
@@ -1003,7 +1007,7 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
     tile_info caster_tile;
     /* The four pointers that are handed to fd2_load_dat_resource as the
      * previous buffer start at 0 (0x27707-0x27728). */
-    uint32 caster_fg = 0;
+    uint32 platform = 0;
     uint32 target_bg = 0;
     anim_sheet *cast_sheet = 0;
     uint32 caster_idle_sheet = 0;
@@ -1068,8 +1072,8 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
      * caster background (0x2787F). */
     caster_bg = fd2_load_dat_resource((uint32)data_fd2_string_resource_filename_bg_dat,
                                       target_bg, bg_id);
-    caster_fg = fd2_load_dat_resource((uint32)data_fd2_string_resource_filename_tai_dat,
-                                      caster_fg, bg_id);
+    platform = fd2_load_dat_resource((uint32)data_fd2_string_resource_filename_tai_dat,
+                                     platform, bg_id);
     target_bg = fd2_load_dat_resource((uint32)data_fd2_string_resource_filename_bg_dat,
                                       target_bg, terrain);
 
@@ -1114,12 +1118,12 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
                 * FIGANI_SHEETS_PER_FORM);
     }
 
-    /* The mode flag is stored in i as well (0x27AB1). */
+    /* The skip_other_unit flag is stored in i as well (0x27AB1). */
     i = spell_id != SPELL_BLEAK_RADIANCE_SLASH;
     fd2_play_char_intro_slide_in_anim(caster_idx, i, caster_idle_sheet, target_sheets[0],
-                                      composite, screen_buf, caster_fg);
+                                      composite, screen_buf, platform);
     fd2_play_figani_animation_loop(caster_idx, spell_id, cast_sheet, (anim_sheet *)target_sheets[0],
-                                   composite, screen_buf, caster_bg, caster_fg);
+                                   composite, screen_buf, caster_bg, platform);
 
     for (i = 0; i < n_targets; i++) {
         memset((void *)composite, 0, COMPOSITE_AREA_SIZE);
@@ -1193,7 +1197,7 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
     }
     free((void *)caster_bg);
     free((void *)target_bg);
-    free((void *)caster_fg);
+    free((void *)platform);
     free((void *)caster_bg);            /* again: the original frees it twice */
     free((void *)screen_buf);
     free((void *)composite);

@@ -122,13 +122,13 @@ S:00027a9a:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標單�
 I:00027aa3:1	named_const	`SPELL_BLEAK_RADIANCE_SLASH`	00027aa3,00027aab,00027aae	agent	SETNZ 得「法術不是 0x1C」的旗標，成為 fd2_play_char_intro_slide_in_anim 的第 2 個參數（圖層旗標） 【中性寫法】法術編號 0x1C 淒煌斬（assets/proper_nouns.md 法術表識別字 BLEAK_RADIANCE_SLASH，src/ 尚無對應常數）
 S:00027aa3:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：法術編號	00027aa3	agent	ESP 為入口 −0xDC，[ESP+0xE4] 即入口 +8
 S:00027ab1:W	local_var	框架 −0x2C 的 dword 區域變數：法術不是 0x1C 的旗標（暫存）	00027aae,00027ab1,00027ad8,00027b19	agent	ESP 為入口 −0xDC，+0xB0 得 −0x2C；呼叫使用的是 0x27AD8 推入的 EAX，這個值在 0x27B19 被覆寫前沒有讀取
-S:00027ab8:R	local_var	框架 −0x4C 的 dword 區域變數：TAI.DAT RLE 圖像緩衝區指標	00027ab8,00027ada	agent	ESP 為入口 −0xDC，+0x90 得 −0x4C；最先推入，成為 fd2_play_char_intro_slide_in_anim 第 7 個參數（RLE 圖像）
+S:00027ab8:R	local_var	框架 −0x4C 的 dword 區域變數：TAI.DAT RLE 圖像緩衝區指標	00027ab8,00027ada	agent	ESP 為入口 −0xDC，+0x90 得 −0x4C；最先推入，成為 fd2_play_char_intro_slide_in_anim 第 7 個參數（地形底座的 RLE 圖像）
 S:00027abf:R	local_var	框架 −0x30 的 dword 區域變數：320×200 背景緩衝區指標	00027abf,00027ada	agent	一次 PUSH 後 ESP 為入口 −0xE0，+0xB0 得 −0x30；成為 fd2_play_char_intro_slide_in_anim 第 6 個參數（列距 0x140 的背景緩衝區）
 S:00027ac6:R	local_var	框架 −0x34 的 dword 區域變數：640×200 合成工作區指標	00027ac6,00027ada	agent	兩次 PUSH 後 ESP 為入口 −0xE4，+0xB0 得 −0x34；成為第 5 個參數（列距 0x280 的合成工作區）
 S:00027acd:R	local_array_elem	框架 −0xDC 起 30 個 dword 陣列第 0 項：第一個目標的 FIGANI 姿勢精靈表緩衝區指標	00027acd,00027ada	agent	三次 PUSH 後 ESP 為入口 −0xE8，+0xC 得 −0xDC；成為第 4 個參數（固定精靈層的精靈表）
 S:00027ad1:R	local_var	框架 −0x50 的 dword 區域變數：施法者 FIGANI 頭像×3 筆姿勢精靈表緩衝區指標	00027ad1,00027ada	agent	四次 PUSH 後 ESP 為入口 −0xEC，+0x9C 得 −0x50；成為第 3 個參數（滑動精靈層的精靈表）
-S:00027ae2:R	local_var	框架 −0x4C 的 dword 區域變數：TAI.DAT RLE 圖像緩衝區指標	00027adf,00027ae2,00027b11	agent	ESP 為入口 −0xDC，+0x90 得 −0x4C；最先推入，成為 fd2_play_figani_animation_loop 第 8 個參數（第二張施法背景，畫在 (0xA4,0x9D)）
-S:00027ae9:R	local_var	框架 −0x54 的 dword 區域變數：施法者格的 BG.DAT RLE 圖像緩衝區指標	00027ae9,00027b11	agent	一次 PUSH 後 ESP 為入口 −0xE0，+0x8C 得 −0x54；成為第 7 個參數（第一張施法背景，畫在 (0,0x32)）
+S:00027ae2:R	local_var	框架 −0x4C 的 dword 區域變數：TAI.DAT RLE 圖像緩衝區指標	00027adf,00027ae2,00027b11	agent	ESP 為入口 −0xDC，+0x90 得 −0x4C；最先推入，成為 fd2_play_figani_animation_loop 第 8 個參數（畫面右側單位腳下的地形底座，畫在 (0xA4,0x9D)）
+S:00027ae9:R	local_var	框架 −0x54 的 dword 區域變數：施法者格的 BG.DAT RLE 圖像緩衝區指標	00027ae9,00027b11	agent	一次 PUSH 後 ESP 為入口 −0xE0，+0x8C 得 −0x54；成為第 7 個參數（施法背景，畫在 (0,0x32)）
 S:00027af0:R	local_var	框架 −0x30 的 dword 區域變數：320×200 背景緩衝區指標	00027af0,00027b11	agent	兩次 PUSH 後 ESP 為入口 −0xE4，+0xB4 得 −0x30；成為第 6 個參數（背景緩衝區）
 S:00027af7:R	local_var	框架 −0x34 的 dword 區域變數：640×200 合成工作區指標	00027af7,00027b11	agent	三次 PUSH 後 ESP 為入口 −0xE8，+0xB4 得 −0x34；成為第 5 個參數（合成工作區）
 S:00027afe:R	local_array_elem	框架 −0xDC 起 30 個 dword 陣列第 0 項：第一個目標的 FIGANI 姿勢精靈表緩衝區指標	00027afe,00027b11	agent	四次 PUSH 後 ESP 為入口 −0xEC，+0x10 得 −0xDC；成為第 4 個參數（被包夾角色的精靈表）
