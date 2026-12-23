@@ -1,6 +1,6 @@
-7564533a4a1f90f4f8f2076ac59839574a951c37b1f5753c6e004553b378fe10
+8d2906609bb4a7697dab54e15aa54081d7e127a6ec0bc5a8b9b620a1ab93f4c3
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
-# 合併佇列寫入：主線合併 fd2_animate_warp_out_collapse 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_animate_warp_out_collapse` 的 commit 與它送件的機器碼比對。
+# 合併佇列寫入：主線合併 fd2_tick_summon_spell_minor_animation_state 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_tick_summon_spell_minor_animation_state` 的 commit 與它送件的機器碼比對。
 # ADVANCED 2026-12-09 (second): the merged stage-3 units looked at again under WPP386. Seven
 #   functions rewritten toward the original's instructions, behaviour unchanged:
 #   fd2_ai_score_item_use (0x1567E), fd2_blit_animated_tile_at_pos (0x12AC6),
