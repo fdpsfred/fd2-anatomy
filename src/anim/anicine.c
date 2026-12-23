@@ -189,102 +189,117 @@ void fd2_display_cinematic_image_with_fade(uint32 image1_idx, uint32 palette_idx
 /* ----------------------------------------------------------------
  * fd2_play_figani_char_intro_animation @ 0x28784  (1 caller)
  *
- * Plays the FIGANI character intro animation (full-screen pose with
- * name banner) for the runtime char given by char_idx. The sole live
- * trigger is the long-range branch of fd2_execute_ai_item_use: it is
- * the caster's spotlight pose shown just before a long-range item/spell
- * strike (char_idx is the caster).
+ * Full-screen show of one unit alone: it slides in over the backdrop of the
+ * terrain it stands on and then plays its attack poses once. The only
+ * caller is the straight-line path of fd2_execute_ai_item_use, which shows
+ * the unit using the item this way before the effect starts.
  *
- * Setup: free large_game_state_buffer + data_fd2_battle_scene_tile_gfx_ptr, allocate
- * a 64000-byte mode-13h framebuffer scratch (dst) and a 0x1F400 work
- * buffer (ptr), memset dst, read the tile attribute under the char's
- * grid position, then load four resources via fd2_load_dat_resource:
- *   TAI.DAT[3]                       -> ptr_00   (name-banner sprite)
- *   FIGANI.DAT[portrait_id*3]        -> ptr_01   (silhouette sprite)
- *   FIGANI.DAT[portrait_id*3 + 1]    -> figani_buf (animation stream)
- *   BG.DAT[tile_attr_byte]           -> spotlight bg buf (terrain backdrop)
- * and the FIGANI SFX bank.
+ * Params:
+ *   char_idx - runtime_char index of the unit.
  *
- * Reveal: fade to black, flash the silhouette on the backdrop, RLE-blit
- * the terrain, then zoom the pose in via fd2_play_char_intro_slide_in_anim.
+ * Setup: free the graphics work area and the battle tile graphics (the last
+ * pointer is cleared) to make room, allocate a SCREEN_SIZE backdrop buffer
+ * (cleared to 0) and a COMPOSITE_AREA_SIZE work buffer, then load
+ *   TAI.DAT[TAI_EMPTY]  - the terrain platform argument of the slide-in;
+ *                         this entry draws nothing, so the unit is shown
+ *                         without a platform
+ *   FIGANI.DAT[form_id * FIGANI_SHEETS_PER_FORM + FIGANI_SHEET_IDLE]
+ *   FIGANI.DAT[form_id * FIGANI_SHEETS_PER_FORM + FIGANI_SHEET_ATTACK]
+ *   BG.DAT[cinematic_terrain of the tile under the unit], loaded after the
+ *                         fade to black
+ * and the SFX bank of the attack sheet (0 when the sheet has none).
  *
- * Per-frame loop (figani_buf[0] frames): for each frame, read the
- * per-frame metadata entry at figani_buf + *(int*)(figani_buf+8+i*4);
- * if metadata[+5] != 0 trigger its SFX, restore the backdrop into the
- * work buffer, composite the frame, push the work buffer to VGA, then
- * hold for metadata[+6] BIOS ticks.
+ * Play: draw the unit's mini status panel and the BG.DAT picture (at row
+ * 0x32) into the backdrop buffer and slide the unit in with frame 0 of its
+ * idle sheet. Then for each frame of the attack sheet: play the frame's SFX
+ * when sfx_index is not 0, copy the backdrop to the work buffer, draw the
+ * frame over it, copy the result to the screen and wait hold_count BIOS
+ * ticks. The slide-in uses the work buffer with COMPOSITE_AREA_PITCH; this
+ * loop uses only its first SCREEN_SIZE bytes, with SCREEN_PITCH.
  *
- * Cleanup: free all scratch buffers + the loaded resources, reallocate
- * large_game_state_buffer (0x25680) and reload data_fd2_battle_scene_tile_gfx_ptr
- * from FDSHAP.DAT, settle 6 ticks, fade to black, clear VGA, recomposite
- * the battle frame, stop all FIGANI SFX, free the SFX bank, fade in.
+ * The frame index is never initialised in the original: the loop is entered
+ * at its test (0x288FB, 0x28960) with whatever EDI holds, and that is the
+ * target count of fd2_execute_ai_item_use (0x1511C). So the poses start at
+ * frame n_targets, and none is shown when n_targets >= frame_count.
  *
- * Sole caller: fd2_execute_ai_item_use @ 0x15055.
+ * Cleanup: free the buffers and the loaded resources, reallocate the
+ * graphics work area, reload the chapter's battle tile graphics from
+ * FDSHAP.DAT, wait 6 BIOS ticks, fade to black, clear the screen,
+ * recomposite the battle frame without the palette cycle, stop the FIGANI
+ * SFX, free the SFX bank and fade in.
  * ---------------------------------------------------------------- */
 void fd2_play_figani_char_intro_animation(uint32 char_idx)
 {
-    void *dst;
-    void *ptr;
-    uint32 ptr_00;
-    uint32 ptr_01;
-    uint32 figani_buf;
-    runtime_char *rt_char;
-    uint8 portrait_id;
-    uint8 tile_attr[8];     /* fd2_read_tile_attribute_at_pos fills +0..+7;
-                             * +6 (attr-flags byte 2) is the BG.DAT index */
-    int32 frame_iter;       /* never initialised: the original starts the
-                             * loop with the EDI of its caller (0x288FB) */
-    uint32 frame_entry;
+    void *backdrop;
+    void *workbuf;
+    uint32 platform;
+    anim_sheet *idle_sheet;
+    anim_sheet *attack_sheet;
+    const anim_frame *frame;
+    const runtime_char *rt_char;
+    uint32 form_id;
+    uint32 terrain;
+    tile_info tile;
+    int frame_idx;
 
     data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr = 0;
     rt_char = &data_fd2_battle_runtime_char_array_ptr[char_idx];
-    portrait_id = rt_char->form_id;
+    form_id = rt_char->form_id;
     free((void *)data_fd2_graphics_work_area_ptr);
     free((void *)data_fd2_battle_scene_tile_gfx_ptr);
     data_fd2_battle_scene_tile_gfx_ptr = 0;
-    dst = malloc(SCREEN_SIZE);
-    ptr = malloc(COMPOSITE_AREA_SIZE);
-    memset(dst, 0, SCREEN_SIZE);
-    fd2_read_tile_attribute_at_pos(rt_char->pos_x, rt_char->pos_y,
-                                   (tile_info *)tile_attr);
-    ptr_00 = fd2_load_dat_resource(
-                 (uint32)data_fd2_string_resource_filename_tai_dat, 0, TAI_EMPTY);
-    ptr_01 = fd2_load_dat_resource(
-                 (uint32)data_fd2_string_resource_filename_figani_dat, 0,
-                 (uint32)portrait_id * FIGANI_SHEETS_PER_FORM);
-    figani_buf = fd2_load_dat_resource(
-                 (uint32)data_fd2_string_resource_filename_figani_dat, 0,
-                 (uint32)portrait_id * FIGANI_SHEETS_PER_FORM + FIGANI_SHEET_ATTACK);
+    backdrop = malloc(SCREEN_SIZE);
+    workbuf = malloc(COMPOSITE_AREA_SIZE);
+    memset(backdrop, 0, SCREEN_SIZE);
+
+    fd2_read_tile_attribute_at_pos(rt_char->pos_x, rt_char->pos_y, &tile);
+    terrain = tile.attr.cinematic_terrain;
+    platform = fd2_load_dat_resource(
+        (uint32)data_fd2_string_resource_filename_tai_dat, 0, TAI_EMPTY);
+    idle_sheet = (anim_sheet *)fd2_load_dat_resource(
+        (uint32)data_fd2_string_resource_filename_figani_dat, 0,
+        form_id * FIGANI_SHEETS_PER_FORM + FIGANI_SHEET_IDLE);
+    attack_sheet = (anim_sheet *)fd2_load_dat_resource(
+        (uint32)data_fd2_string_resource_filename_figani_dat, 0,
+        form_id * FIGANI_SHEETS_PER_FORM + FIGANI_SHEET_ATTACK);
     fd2_play_palette_fade_to_black();
     data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr =
-        (uint8 *)(fd2_load_dat_resource(
+        (uint8 *)fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_bg_dat,
             (uint32)data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr,
-            tile_attr[6]));
-    fd2_flash_char_hit_sprite((uint32)dst, char_idx);
+            terrain);
+
+    fd2_flash_char_hit_sprite((uint32)backdrop, char_idx);
     fd2_rle_blit_sprite((uint32)data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr,
-                        0, 0x32, (uint32)dst, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
-    data_fd2_audio_figani_sfx_bank_buf_ptr = fd2_load_figani_sfx_bank((anim_sheet *)figani_buf);
-    fd2_play_char_intro_slide_in_anim(char_idx, 1, ptr_01, ptr_01, (uint32)ptr,
-                                      (uint32)dst, ptr_00);
-    for (; frame_iter < (int32)(uint32) * (uint8 *)figani_buf; frame_iter = frame_iter + 1) {
-        frame_entry =
-            *(uint32 *)(figani_buf + 8 + frame_iter * 4) + figani_buf;
-        if (*(uint8 *)(frame_entry + 5) != 0) {
+                        0, 0x32, (uint32)backdrop, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+    data_fd2_audio_figani_sfx_bank_buf_ptr = fd2_load_figani_sfx_bank(attack_sheet);
+    fd2_play_char_intro_slide_in_anim(char_idx, 1, (uint32)idle_sheet, (uint32)idle_sheet,
+                                      (uint32)workbuf, (uint32)backdrop, platform);
+
+    /* frame_idx is intentionally left uninitialised, see the header */
+    for (; frame_idx < attack_sheet->frame_count; frame_idx++) {
+        frame = (const anim_frame *)((uint8 *)attack_sheet +
+                                     attack_sheet->frame_offsets[frame_idx]);
+        if (frame->sfx_index) { /* CMP byte ptr [EBX+0x5],0x0: 0x2896F */
             fd2_play_sfx_with_handle((uint32)data_fd2_audio_figani_sfx_bank_buf_ptr,
-                                     *(uint8 *)(frame_entry + 5), 1);
+                                     frame->sfx_index, 1);
         }
-        fd2_blit_rectangle((uint32)ptr, SCREEN_PITCH, (uint32)dst, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
-        fd2_blit_indexed_sprite(figani_buf, frame_iter, (uint32)ptr, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
-        fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)ptr, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
-        fd2_wait_n_bios_ticks(*(uint8 *)(frame_entry + 6));
+        fd2_blit_rectangle((uint32)workbuf, SCREEN_PITCH, (uint32)backdrop, SCREEN_PITCH,
+                           SCREEN_WIDTH, SCREEN_HEIGHT);
+        fd2_blit_indexed_sprite((uint32)attack_sheet, frame_idx, (uint32)workbuf, SCREEN_PITCH,
+                                RLE_PALETTE_OP_PASSTHROUGH);
+        fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)workbuf, SCREEN_PITCH,
+                           SCREEN_WIDTH, SCREEN_HEIGHT);
+        fd2_wait_n_bios_ticks(frame->hold_count);
     }
-    free(dst);
-    free(ptr);
-    free((void *)ptr_01);
-    free((void *)figani_buf);
-    free((void *)(uint32)data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr);
-    free((void *)ptr_00);
+
+    free(backdrop);
+    free(workbuf);
+    free(idle_sheet);
+    free(attack_sheet);
+    free((void *)data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr);
+    free((void *)platform);
+
     data_fd2_graphics_work_area_ptr = (uint8 *)malloc(WORK_AREA_SIZE);
     data_fd2_battle_scene_tile_gfx_ptr =
         (void *)fd2_load_dat_resource(
@@ -296,8 +311,8 @@ void fd2_play_figani_char_intro_animation(uint32 char_idx)
     memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
     fd2_composite_battle_frame(1);
     fd2_play_sfx_with_handle((uint32)data_fd2_audio_figani_sfx_bank_buf_ptr, SFX_STOP, 1);
-    if ((uint32)data_fd2_audio_figani_sfx_bank_buf_ptr != 0) {
-        free((void *)(uint32)data_fd2_audio_figani_sfx_bank_buf_ptr);
+    if (data_fd2_audio_figani_sfx_bank_buf_ptr != 0) {
+        free((void *)data_fd2_audio_figani_sfx_bank_buf_ptr);
     }
     fd2_play_palette_fade_in();
 }
