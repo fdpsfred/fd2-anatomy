@@ -1,6 +1,6 @@
-21ee06c950905ee8a3a244f30a42f6be52348b97f149d6672e699b81d154352b
+d382be3113a39b8fbb6856f7e5cd9aa64c0b04bc5d9d904651329758b3d3c0cf
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
-# 合併佇列寫入：主線合併 fd2_play_spell_cast_sequence 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_play_spell_cast_sequence` 的 commit 與它送件的機器碼比對。
+# 合併佇列寫入：主線合併 fd2_step_figani_pose_animation 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_step_figani_pose_animation` 的 commit 與它送件的機器碼比對。
 # ADVANCED 2026-12-09 (second): the merged stage-3 units looked at again under WPP386. Seven
 #   functions rewritten toward the original's instructions, behaviour unchanged:
 #   fd2_ai_score_item_use (0x1567E), fd2_blit_animated_tile_at_pos (0x12AC6),
