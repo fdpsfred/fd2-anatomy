@@ -9670,10 +9670,10 @@ Args (cdecl, 8x on stack):
 === 00029c90 [PLATE]
 fd2_animate_bg_scroll_right_transition @ 0x29C90
 
-Slides the picture on the screen out to the right behind the moving
-background layers of the special cinematics, and brings in the scene of
-one unit from the left. Despite the name nothing is scaled: a 320x200
-window moves over the composite area and is copied to the screen.
+Scrolls the screen horizontally to the scene of one unit: a 320x200
+window moves left over the composite area and is copied to the screen,
+so the picture moves right. The old picture leaves to the right, the
+background layers pass by and the unit's scene comes in from the left.
 
 The caller leaves the picture shown so far in the right half of the
 workspace and has loaded the three layers into
@@ -9682,7 +9682,7 @@ data_fd2_battle_special_cinematic_bg_layers.
      and the window moves left from column 288 to column 0, 32 columns a
      frame. The old picture leaves to the right, the layers follow it.
   2. The scene of the unit: workspace and backdrop buffer are cleared,
-     terrain_bg is drawn in the backdrop buffer at row 0x32, then the
+     background is drawn in the backdrop buffer at row 0x32, then the
      mini status panel of the unit (fd2_flash_char_hit_sprite); the
      buffer is copied to the left half of the workspace and the first
      pose of the unit is drawn over it, in its own colours.
@@ -9700,13 +9700,14 @@ the next strike of a TEAM_ENEMY attacker (shows the attacker again,
 fd2_animate_bg_scroll_left_transition moves the window the other way.
 
 Args (cdecl, on the stack):
-  char_unit_id - index of the unit in
-                 data_fd2_battle_runtime_char_array_ptr
-  char_figani  - FIGANI.DAT pose sheet of the unit (anim_sheet)
-  clear_buf    - backdrop buffer of SCREEN_SIZE bytes; afterwards it
-                 holds the background and the panel without the unit
-  workspace    - composite area of COMPOSITE_AREA_SIZE bytes
-  terrain_bg   - BG.DAT background image (RLE) of the unit's scene
+  char_idx   - index of the unit in
+               data_fd2_battle_runtime_char_array_ptr
+  char_sheet - FIGANI.DAT pose sheet of the unit (anim_sheet)
+  backdrop   - buffer of SCREEN_SIZE bytes in which the background and
+               the panel are composed; it still holds them, without the
+               unit, afterwards
+  workspace  - composite area of COMPOSITE_AREA_SIZE bytes
+  background - BG.DAT image (RLE) of the unit's scene, only read
 
 === 00029ded [PLATE]
 fd2_animate_bg_scroll_left_transition(uint char_unit_id, uint char_sprite_idx, uint terrain_bg, int clear_buf, int workspace, ushort *name_banner_sprite) -> void  [__cdecl]

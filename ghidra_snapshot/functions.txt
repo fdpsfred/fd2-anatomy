@@ -2326,7 +2326,7 @@
     var Stack[-0x6c]:24 | /int[6] | shake_y
     var Stack[-0x84]:24 | /fd2/battle/combat_hit_outcome | outcome
     var Stack[-0x9c]:24 | /int[6] | shake_x
-00029c90 | 0x15d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_bg_scroll_right_transition(uint char_unit_id, uint char_figani, uint clear_buf, uint workspace, uint terrain_bg)
+00029c90 | 0x15d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_bg_scroll_right_transition(uint char_idx, uint char_sheet, uint backdrop, uint workspace, uint background)
     var ESI:4 | /int | frame_iter
     var ESI:4 | /int | scene_frame_iter
 00029ded | 0x185 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_bg_scroll_left_transition(uint char_unit_id, uint char_figani, uint name_banner_sprite, int clear_buf, int workspace, ushort * terrain_bg)
