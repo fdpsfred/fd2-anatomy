@@ -117,7 +117,7 @@ const uint8 data_fd2_ui_per_basic_portrait_class_change_key_item_id_table[18] = 
  * four 32-bit words into a local int32[4] array with a count-4 REP
  * MOVSD (MOV ECX,4; MOV ESI,0x526DA; REP MOVSD -> 32-bit elements), then per
  * animation frame computes each wing's blit destination as
- *     base + corner_offs[i] / divisor + 0xD430
+ *     base + table[i] / divisor + 0xD430
  * where the element is loaded as a signed dword and divided via IDIV (SAR
  * EDX,0x1F sign-extend then IDIV). The symmetric -39/-13/13/39 pairs place
  * the four wings around the panel center; divisor ramps 4..1 (open, argument
