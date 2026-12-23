@@ -565,32 +565,47 @@ void fd2_chapter_23_end(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_24_end @ 0x24C1E  — Chapter 24「在天空的彼方」end handler
- * (0 direct callers, dispatched via data_fd2_chapter_end_handler_table[24]).
+ * fd2_chapter_24_end @ 0x24C1E
  *
- * Text-scroll cinematic (no char added). Shows dialog page 2, then scrolls
- * text lines 2..9 with a 30-frame composite hold per line; shows dialog
- * page 3, then scrolls text lines 10..14 with a 12-frame palette fade-out
- * per line (brightness_sub continues across all five lines for 60 total
- * increments -> full fade-out). Finishes by blacking the framebuffer,
- * saving the runtime char templates, and advancing current_chapter_id.
+ * Closing scene of chapter 24 (CH24, 在天空的彼方): the flying rock falls
+ * out of the sky. No parameters and no return value; reached only through
+ * entry CH24 of data_fd2_chapter_end_handler_table. Nobody joins.
  *
- * Walkthrough SOT: chapters/chapter_24.md
+ * The battlefield of CH24 is drawn over a forest seen from above that
+ * scrolls down once per BIOS tick (fd2_composite_battle_tile_map). The
+ * fall is shown by raising the number of rows per scroll step by step;
+ * fd2_scroll_static_bg_down_by_rows only stores the number here, and the
+ * redraw of each frame does the scrolling.
+ *
+ * Steps:
+ *   - dialog page 2, cursor overlay off;
+ *   - rows per scroll 2..9: 30 frames of one BIOS tick each, with the
+ *     palette cycle animation held still;
+ *   - dialog page 3, cursor overlay off;
+ *   - rows per scroll 10..14: 12 frames of one BIOS tick each, with the
+ *     palette cycle animation running. Every frame darkens the whole
+ *     palette by one more level, 0..59 over the 60 frames, so color
+ *     components above 59 are not yet black at the end;
+ *   - clear the screen to 0, write the battlefield units back into the
+ *     party roster and advance the current chapter by one.
+ *
+ * Dialog pages are pages of the chapter's own text, drawn straight to the
+ * screen with the portrait blinking.
  * ---------------------------------------------------------------- */
 void fd2_chapter_24_end(void)
 {
-    uint32 brightness_sub;
-    uint32 line;
-    int f;
+    uint32 brightness_subtract;
+    int scroll_rows;
+    int frame;
 
-    brightness_sub = 0;
+    brightness_subtract = 0;
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 2, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
 
-    for (line = 2; (int32)line < 10; line++) {
-        fd2_scroll_static_bg_down_by_rows(line);
-        for (f = 0; f < 30; f++) {
+    for (scroll_rows = 2; scroll_rows < 10; scroll_rows++) {
+        fd2_scroll_static_bg_down_by_rows(scroll_rows);
+        for (frame = 0; frame < 30; frame++) {
             fd2_composite_battle_frame(1);
             fd2_wait_n_bios_ticks(1);
         }
@@ -600,13 +615,14 @@ void fd2_chapter_24_end(void)
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
 
-    for (; (int32)line < 15; line++) {
-        fd2_scroll_static_bg_down_by_rows(line);
-        for (f = 0; f < 12; f++) {
-            fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, brightness_sub);
+    /* the row count goes on from 10, where the first loop stopped */
+    for (; scroll_rows < 15; scroll_rows++) {
+        fd2_scroll_static_bg_down_by_rows(scroll_rows);
+        for (frame = 0; frame < 12; frame++) {
+            fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, brightness_subtract);
             fd2_composite_battle_frame(0);
             fd2_wait_n_bios_ticks(1);
-            brightness_sub++;
+            brightness_subtract++;
         }
     }
 
