@@ -99,8 +99,9 @@ class ExportOutput(unittest.TestCase):
 
     def test_loader_artifacts_are_counted_not_listed(self):
         counts = program_counts((self.a / "program.txt").read_text(encoding="utf-8"))
-        for key in ("counts.excluded.loaderFixupLabels", "counts.excluded.loaderFixupComments",
-                    "counts.excluded.loaderFixupTypes"):
+        # the fixup labels were deleted from the program: none may come back unnoticed
+        self.assertEqual(counts.get("counts.excluded.loaderFixupLabels"), 0)
+        for key in ("counts.excluded.loaderFixupComments", "counts.excluded.loaderFixupTypes"):
             with self.subTest(count=key):
                 self.assertGreater(counts.get(key, 0), 0)
         labels = (self.a / "labels.txt").read_text(encoding="utf-8")

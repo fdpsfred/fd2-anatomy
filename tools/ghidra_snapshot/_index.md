@@ -69,7 +69,7 @@ python tools/ghidra_snapshot/test_snapshot.py
 
 需要 Ghidra 開著 FD2.LE 並在 127.0.0.1:8089 服務。測試的暫存輸出依 `tools/` 的慣例寫到暫存區中以本工作命名的資料夾，每次都先清空，只讀自己剛寫入的資料：
 
-- 輸出恰好七個檔案，UTF-8、只有 LF、結尾有換行；`program.txt` 識別為 FD2.LE；三類 loader 產物筆數大於零且沒有出現在清單中；function 筆數與 Ghidra 回報的一致。
+- 輸出恰好七個檔案，UTF-8、只有 LF、結尾有換行；`program.txt` 識別為 FD2.LE；三類 loader 產物沒有出現在清單中，fixup 型別與註解的筆數大於零，fixup 標籤（已從程式刪除）是零；function 筆數與 Ghidra 回報的一致。
 - 同一狀態連續匯出兩次，七個檔案逐 byte 相同。
 - 對 Ghidra 中另一個開啟的程式執行時拋例外且不建立輸出目錄（Ghidra 只開 FD2.LE 時略過）；沒給輸出目錄時拋例外。
 - 以 `core.autocrlf=true` 從 index 強制取出 `ghidra_snapshot/*.txt`，換行仍是 LF、內容與 index 相同（快照須已 stage 或 commit）。
