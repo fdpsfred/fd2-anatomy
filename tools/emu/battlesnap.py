@@ -138,6 +138,18 @@ def sha1(p: Path) -> str:
     return hashlib.sha1(p.read_bytes()).hexdigest()
 
 
+def keep_build(d: Path, exe: Path, map_path: Path) -> tuple:
+    """Copy a build next to its snapshots in d and return the (EXE, map) there. Snapshots of another
+    EXE are discarded. The map is copied every time: a rename in src/ changes the map and not the EXE."""
+    if (d / "FD2.EXE").is_file() and sha1(d / "FD2.EXE") != sha1(exe):
+        shutil.rmtree(d)
+    d.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(map_path, d / "fd2.map")
+    if not (d / "FD2.EXE").is_file():
+        shutil.copyfile(exe, d / "FD2.EXE")
+    return d / "FD2.EXE", d / "fd2.map"
+
+
 def take(side: str, ch: int, exe: Path, map_path, syms: Y.Symbols, getds: int,
          snap_dir: Path) -> list:
     """Run the schedule on exe and write both states of chapter ch into snap_dir/<side>/; returns

@@ -135,14 +135,7 @@ def prepare_sides(texts: list, snap_dir: Path) -> dict:
             exe, mp = Path(exe), Path(mp)
         else:
             exe, mp = build_side(name, snap_dir)
-        d = snap_dir / name
-        if (d / "FD2.EXE").is_file() and sha1(d / "FD2.EXE") != sha1(exe):
-            shutil.rmtree(d)
-        d.mkdir(parents=True, exist_ok=True)
-        if not (d / "FD2.EXE").is_file():
-            shutil.copyfile(mp, d / "fd2.map")
-            shutil.copyfile(exe, d / "FD2.EXE")
-        out[name] = (d / "FD2.EXE", d / "fd2.map")
+        out[name] = B.keep_build(snap_dir / name, exe, mp)
     return out
 
 

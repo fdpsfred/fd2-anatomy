@@ -35,7 +35,7 @@ python tools/emu/emu.py run 函式 [--spec 檔案.md] [--chapters 2,5] [--mutate
 | `layout.py` | LE 物件在快照中的執行時基底與重定位驗證 |
 | `battlesnap.py` | 戰場快照的拍攝、狀態檢查與原版快照的快取，`timing`、`func_io` 共用 |
 | `origout.py` | 原版模擬輸出的快取，`timing`、`func_io` 共用 |
-| `test_emu.py`、`test_original_cache.py` | 測試；後者測 `battlesnap.py` 與 `origout.py` |
+| `test_emu.py`、`test_original_cache.py`、`test_battlesnap.py` | 測試；第二個測 `battlesnap.py` 與 `origout.py` 的快取，第三個測重建版的 EXE 與 map 存放（幾秒，不需要外部工具） |
 
 ## 測試
 

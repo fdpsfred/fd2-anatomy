@@ -184,14 +184,7 @@ def snap(chs: list, sides: list, exe: Path | None = None, map_path: Path | None 
             if build_fd2.build(build, with_map=True) != 0:
                 raise RuntimeError("rebuild build failed")
             exe, map_path = build / "out" / "FD2.EXE", build / "out" / "fd2.map"
-        rd = snap_dir / "rebuild"
-        if (rd / "FD2.EXE").is_file() and sha1(rd / "FD2.EXE") != sha1(exe):
-            shutil.rmtree(rd)               # snapshots of another rebuild
-        rd.mkdir(parents=True, exist_ok=True)
-        if not (rd / "FD2.EXE").is_file():
-            shutil.copyfile(map_path, rd / "fd2.map")
-            shutil.copyfile(exe, rd / "FD2.EXE")
-        exes["rebuild"] = (rd / "FD2.EXE", rd / "fd2.map")
+        exes["rebuild"] = B.keep_build(snap_dir / "rebuild", exe, map_path)
     osyms = original_symbols(snap_dir / "orig_symbols.tsv",
                              snapshot.le_objects(dosrun.ORIGINAL_EXE))
     syms = {"orig": osyms}
