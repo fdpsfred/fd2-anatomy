@@ -1305,8 +1305,8 @@ uint8 data_fd2_graphics_figani_pose_anim_pose_idx;
  * or an encoded tint / silhouette operation), so a silhouette in colour 0
  * cannot be drawn through this function.
  *
- * The hold counter is incremented before the compare with hold_count, both
- * zero-extended to int: a hold_count of 0 or 1 shows the pose for one call.
+ * Both counters are incremented before their compare, zero-extended to int
+ * (0x2B9ED, 0x2BA05): a hold_count of 0 or 1 shows the pose for one call.
  *
  * Args (cdecl, 4x on stack; void return, the caller pops them):
  *   pose_sheet -- FIGANI.DAT pose sheet
@@ -1322,25 +1322,28 @@ uint8 data_fd2_graphics_figani_pose_anim_pose_idx;
 void fd2_step_figani_pose_animation(anim_sheet *pose_sheet, uint32 palette_op,
                                     uint32 dst_buf, int32 dst_stride)
 {
-    if (palette_op != FIGANI_POSE_ANIM_REWIND) {
+    if (palette_op == FIGANI_POSE_ANIM_REWIND) {
+        data_fd2_graphics_figani_pose_anim_subframe_idx = 0;
+        data_fd2_graphics_figani_pose_anim_pose_idx = 0;
+    } else {
         fd2_blit_indexed_sprite((uint32)pose_sheet,
                                 data_fd2_graphics_figani_pose_anim_pose_idx,
                                 dst_buf, dst_stride, palette_op);
-        data_fd2_graphics_figani_pose_anim_subframe_idx++;
-        if (data_fd2_graphics_figani_pose_anim_subframe_idx <
+        /* The pose is pose_sheet + pose_sheet->frame_offsets[pose_idx]. Written
+           as byte arithmetic: indexing frame_offsets gives the same instructions
+           with other registers in the frame_count test below, where the original
+           reads pose_idx into EDX and frame_count into EAX (0x2BA0B-0x2BA15). */
+        if (++data_fd2_graphics_figani_pose_anim_subframe_idx >=
             ((anim_frame *)((uint8 *)pose_sheet
-                            + pose_sheet->frame_offsets[data_fd2_graphics_figani_pose_anim_pose_idx]))
-                ->hold_count) {
-            return;
-        }
-        data_fd2_graphics_figani_pose_anim_pose_idx++;
-        if (data_fd2_graphics_figani_pose_anim_pose_idx < pose_sheet->frame_count) {
+                + *(int32 *)((uint8 *)pose_sheet
+                             + data_fd2_graphics_figani_pose_anim_pose_idx * (int)sizeof(int32)
+                             + offsetof(anim_sheet, frame_offsets))))->hold_count) {
             data_fd2_graphics_figani_pose_anim_subframe_idx = 0;
-            return;
+            if (++data_fd2_graphics_figani_pose_anim_pose_idx >= pose_sheet->frame_count) {
+                data_fd2_graphics_figani_pose_anim_pose_idx = 0;
+            }
         }
     }
-    data_fd2_graphics_figani_pose_anim_pose_idx = 0;
-    data_fd2_graphics_figani_pose_anim_subframe_idx = 0;
 }
 
 /* ----------------------------------------------------------------
