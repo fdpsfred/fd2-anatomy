@@ -428,10 +428,10 @@ void fd2_blit_palette_remap_with_sprite_mask(uint8 *dst, uint16 *sprite_mask,
  * fd2_rle_blit_sprite @ 0x4E63D (20 callers)
  *
  * Draws an RLE image into a buffer in one of three palette modes. Its
- * callers draw the cinematic, spell and ending backgrounds and banners,
- * the town pictures, the status-screen backdrops, the sprite sheet icons of
- * fd2_blit_indexed_sprite_rle and the anim_sheet frames of
- * fd2_blit_indexed_sprite (unit sprites, summons, spell effects).
+ * callers draw the cinematic, spell and ending backgrounds, the terrain
+ * platforms under the units, the town pictures, the status backdrops, the
+ * sprite sheet icons of fd2_blit_indexed_sprite_rle and the anim_sheet
+ * frames of fd2_blit_indexed_sprite (unit sprites, summons, spell effects).
  *
  * rle_stream points at an image_header (width = pixels per row, height =
  * rows) followed by the command bytes. The two header words are stored
