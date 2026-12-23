@@ -14,7 +14,7 @@ block .object3 | 00060000-000634d1 | rw- | init=true | 0x34d2
 block .image | .image::00000000-.image::00054a19 | --- | init=true | 0x54a1a
 
 counts.bookmarks = 50
-counts.comments = 2833
+counts.comments = 2831
 counts.dataTypes = 314
 counts.definedData = 1084
 counts.excluded.loaderFixupComments = 7892

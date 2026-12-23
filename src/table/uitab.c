@@ -30,7 +30,7 @@
  * data_fd2_ui_per_job_revive_or_promote_cost_table @ 0x5266B  (60 bytes)
  *
  * Per-job cost multiplier used to price the revive/promote candidate grid:
- * 30 x int16 (signed short), indexed by (job_id - 1) where job_id is 1..0x1A.
+ * 30 x int16 (signed short), indexed by (job_id - 1).
  * Both readers compute the same price:
  *     price = char.bLevel * cost_table[char.bJob_id - 1]
  *   fd2_render_promote_members_grid @ 0x30A47 -- the price listed per
@@ -48,8 +48,10 @@
  * access uses a (signed short) load sign-extended to int -- a stride-2 / 16-bit
  * read (the older Ghidra plate showed BYTE_ARRAY[(job_id - 1) * 2], i.e. byte
  * stride 2). All stored values are positive (max 3000), so the sign extension
- * never alters the result. 26 meaningful job entries (indices 0..25) cover
- * job_id 1..0x1A; the final 4 entries are 100 filler. Read-only; never written.
+ * never alters the result. Every dead party member is a candidate, whatever
+ * the job, so entry 27 is read for JOB_UNKNOWN_1C, the job of CHAR_DAKSE.
+ * Job ids end there: the last 2 entries belong to none. Read-only; never
+ * written.
  */
 const int16 data_fd2_ui_per_job_revive_or_promote_cost_table[30] = {
      100,  150,  100,  100,  100,  100,  100,  100,

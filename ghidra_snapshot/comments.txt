@@ -31106,62 +31106,16 @@ data_fd2_battle_scripted_cinematic_mode_or_terrain_idx (@0x540FF), and calls
 fd2_play_full_combat_cinematic(0,1) to run that pre-scripted duel.
 Read-only (no writers) -> const. Flat uint8[20], one byte per duel.
 
-=== 00052618 [PRE]
-data_fd2_audio_footstep_sfx_per_job_cadence_class_table: byte[29] @ 0x52618
-
-Content (29 entries, indexed by `bJob_id - 1`, so jobs 1..29):
-  {1, 1, 2, 1, 0, 0, 1, 1, 1, 1, 2, 1, 0, 0, 3, 1, 1, 1, 3, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1}
-
-Cadence-class byte controlling the per-step footstep SFX rhythm during overworld walk_step. Decoded by the caller as:
-  0  → divisor 6, sfx_id 9  (slow cadence)
-  1  → divisor 4, sfx_id 9  (fast cadence)
-  ≥2 → divisor 9, sfx_id 11 (slowest cadence; "heavy / armoured"-style)
-
-The global counter `tutorial_progress_counter` (@0x540FE) is incremented every walk step; the SFX fires only when `counter % divisor == 0`. Per-job mapping by index (job_id - 1):
-
-  idx  job_id  value  class
-   0    1      1      fast      → divisor 4
-   1    2      1      fast
-   2    3      2      slowest   → divisor 9
-   3    4      1      fast
-   4    5      0      slow      → divisor 6
-   5    6      0      slow
-   6    7      1      fast
-   ...
-  14   15      3      slowest
-  18   19      3      slowest
-  ... (full table dump above)
-
-Special-case override: `fd2_check_char_status_immunity != 0` (flying/lifted characters) bypasses the table entirely and uses divisor 6 + sfx_id 10 (a distinct levitation SFX).
-
-Copy mechanism: 7×dword loop + 1×byte trailer at function entry copies the 29 bytes (rounded up to a 32-byte stack-local `job_modifier_tbl[32]`). All subsequent reads use the stack copy.
-
-Callers (1):
-- 0x2C9EC fd2_tick_tutorial_progress_with_sfx [DATA @ 0x2CA02 + READ @ 0x2CA07, 7×dword + 1×byte stack copy]
-  Indirect callers (the 5 walk-step trigger sites):
-  - 0x12EAA fd2_walk_step_down
-  - 0x1300D fd2_walk_step_left
-  - 0x13185 fd2_walk_step_up
-  - 0x13315 fd2_walk_step_right
-  - 0x1366A fd2_cutscene_event_trigger
-
-Note: 29-entry table covers job_id 1..29, but FD2's job catalogue stops at job 0x1A (= 26). Indices 27..29 (job_id 28..30) are unreachable in normal play; their values (1, 1, 1) match the default fast cadence and would not crash if some scripted scenario assigned them.
-
-The Ghidra label `tutorial_progress_counter` for the global @0x540FE is somewhat misleading — the counter ticks every walk step regardless of tutorial mode, and its modulo gates the standard footstep SFX. The "tutorial" naming reflects only that tutorial scripts later read this counter as a step-count milestone (e.g. show next hint after N steps).
-
-System: audio (footstep SFX rhythm per job class).
-emit_action: emit_c_const (29-byte initialised byte array, byte-exact reproducible).
-
 === 00052618 [PLATE]
-data_fd2_audio_footstep_sfx_per_job_cadence_class_table @ 0x52618 (byte[29])
-Per-job footstep-SFX cadence-class table. Read-only; sole reader
-fd2_tick_tutorial_progress_with_sfx indexes table[job_id - 1] (job_id 1..0x1C,
-i.e. game jobs 1..26 + slack) to pick the walk-step footstep cadence:
-  class 0 -> step every 6 frames (sfx 9)
-  class 1 -> step every 4 frames (sfx 9)
-  other   -> step every 9 frames (sfx 11)
-28 class bytes + 1 trailing byte swept by the reader's dword block-copy
-(7 dwords + 1 byte = 29) onto its stack-local copy.
+Initial value of fd2_tick_walk_step_footstep_sfx's local array cadence_class_by_job (29 bytes).
+Copied whole onto the stack on entry (7 dwords + 1 byte, 0x2C9FB-0x2CA09); only the copy is read,
+at index job_id - 1 (0x2CA57-0x2CA5C). Read-only.
+
+One footstep cadence class per job id 1..0x1D. Job ids run to 0x1C, and enemies hold 0x1B and 0x1C;
+no unit holds 0x1D, so the last entry is never read. A flying unit does not use the array.
+  class 0 -> sound 9 every 6th call
+  class 1 -> sound 9 every 4th call
+  other   -> sound 0xB every 9th call
 
 === 00052635 [PLATE]
 data_fd2_chapter_intro_portrait_pose_x_column_table: const byte[18] @ 0x52635
@@ -31218,29 +31172,14 @@ rebuild_info/equivalence/rules.md (cross-symbol read invariant).
 
 System: dialog (shop UI per-tier dialog text-id selection).
 
-=== 0005266b [PRE]
-short[30] per-job cost multiplier for revive / class-promotion menus.
-
-Bytes (30 × int16 = 60 bytes, .object2 .rodata, address 0x5266B..0x526A6):
-  [0]=100  [1]=150  [2]=100  [3]=100  [4]=100  [5]=100  [6]=100  [7]=100      // jobs 1..8 (basic classes)
-  [8]=1200 [9]=1600 [10]=1000 [11]=1000 [12]=1200 [13]=1400 [14]=1200 [15]=1600 // jobs 9..16 (promoted+special)
-  [16]=100 [17]=1800 [18]=1200 [19]=1000 [20]=3000 [21]=1000 [22]=1000 [23]=1400 // jobs 17..24
-  [24]=350 [25]=100                                                              // jobs 25..26 (last real entries)
-  [26]=100 [27]=100 [28]=100 [29]=100                                            // jobs 27..30 (placeholder; no game data; compiler dim)
-
-Indexing: cost_table[char.bJob_id - 1] short load. Final price = cost_table[bJob_id-1] * char.bLevel (5-digit decimal). Only entries [0..25] (jobs 1..0x1A) are reachable by game logic.
-
-Used by: fd2_render_promote_members_grid @ 0x30B5A (shared renderer for both revive_menu_main and class_promotion_menu_main) — at 0x30B5A site loads short via `*(short *)(&cost_table + (job_id - 1) * 2)`.
-
-System=ui (revive/promote menu candidate-grid cost display). Emit: emit_c_const short[30] = {100, 150, 100, 100, 100, 100, 100, 100, 1200, 1600, 1000, 1000, 1200, 1400, 1200, 1600, 100, 1800, 1200, 1000, 3000, 1000, 1000, 1400, 350, 100, 100, 100, 100, 100}.
-
 === 0005266b [PLATE]
 data_fd2_ui_per_job_revive_or_promote_cost_table: int16[30] @ 0x5266B (60 bytes)
 
 Per-job price multiplier for the church-revive service. Signed int16, indexed by
-(bJob_id - 1) with bJob_id 1..0x1A. Extent fixed at 60 bytes by the next symbol
-data_fd2_ui_per_basic_portrait_class_change_key_item_id_table @ 0x526A7: 26 meaningful
-entries (indices 0..25) cover job_id 1..0x1A, the trailing 4 are 100 filler.
+(job_id - 1). Extent fixed at 60 bytes by the next symbol
+data_fd2_ui_per_basic_portrait_class_change_key_item_id_table @ 0x526A7. Job ids run to 0x1C.
+Every dead party member is a candidate, whatever the job (0x30A1B-0x30A38), so entry 27 is read
+for job 0x1C, held by char 0x1C (joins in chapter 20). The last 2 entries belong to no job id.
 
 Content (word LE):
   {100, 150, 100, 100, 100, 100, 100, 100,
@@ -31248,19 +31187,19 @@ Content (word LE):
    100, 1800, 1200, 1000, 3000, 1000, 1000, 1400,
    350, 100, 100, 100, 100, 100}
 
-  price = runtime_char.bLevel * cost_table[bJob_id - 1]
+  price = runtime_char.level * cost_table[job_id - 1]
 
 Readers (2; both derive the same price from the same effective address, which is why the
 listed price and the charged price always agree. No writers -> const):
 - 0x30B5A fd2_render_promote_members_grid  candidate-grid LISTED price. Unfolded form:
-          DEC of bJob_id, then MOVSX word ptr [(bJob_id-1)*2 + 0x5266B].
+          DEC of job_id, then MOVSX word ptr [(job_id-1)*2 + 0x5266B].
 - 0x30EE1 fd2_run_revive_menu_main         price QUOTED and CHARGED. Folded form:
-          MOVSX word ptr [bJob_id*2 + 0x52669], where 0x52669 == this table - 2.
+          MOVSX word ptr [job_id*2 + 0x52669], where 0x52669 == this table - 2.
 
 *** FOLDED-BASE WARNING ***
 The folded base 0x52669 lands inside the PRECEDING symbol
 data_fd2_dialog_shop_inventory_full_dialog_text_id_table (0x5265F, int16[6]), so Ghidra
-attributes that second xref there and renders the access as neighbour[bJob_id + 5] --
+attributes that second xref there and renders the access as neighbour[job_id + 5] --
 which is also why this symbol shows only one xref. The attribution is an artifact of the
 two symbols being adjacent in this image: a rebuild that transcribes it as an index into
 the neighbour reads unrelated data as soon as the linker separates them, making the
