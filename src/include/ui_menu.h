@@ -400,7 +400,7 @@ int /* enum inline_action_result */ fd2_player_inline_action_menu_dispatch(int c
 /* ---- src/ui_menu/menucfg.c ---- */
 void fd2_open_settings_dialog_with_slide(int32 *menu_options, int32 *menu_state);
 int /* enum menu_select_result */ fd2_settings_menu_input_step(int32 *sprite_groups, int32 *disabled_flags);
-void fd2_close_settings_dialog_with_slide(int32 *menu_options, int32 *menu_state);
+void fd2_close_settings_dialog_with_slide(int32 *sprite_groups, int32 *disabled_flags);
 void fd2_game_options_menu_loop(void);
 void fd2_select_first_enabled_menu_slot(int32 *menu_state);
 void fd2_maybe_load_speed_mode_sfx_bank(void);
