@@ -6975,8 +6975,8 @@ as a plain return.
 fd2_animate_warp_portal_open_at @ 0x22470  (1 caller)
 
 Opening animation of the warp portal at one battle map tile: the first step
-of fd2_animate_warp_teleport_char, before the unit collapses into the
-portal and its position is changed.
+of fd2_animate_warp_teleport_char, before the light rises (0x22348) and the
+unit's position is changed (0x22359).
 
 Params (cdecl, 3 stack args; void return):
   tile_x    battle map tile the portal opens at; not checked against the
@@ -6990,7 +6990,7 @@ of the portrait sheet at the tile, draws the living units over it and copies the
 battle view to the screen. The sheet's sprite offset table starts at +6
 with 4 bytes per sprite, so the 11 entries read are at +0x1CE..+0x1F6.
 The caller reads the last one (+0x1F6, 0x222DE) again as the sprite that
-fd2_animate_warp_out_collapse draws at the tile.
+fd2_animate_warp_light_rise draws at the tile.
 
 The sprite's top left pixel is one pixel row below the top of the tile
 (0x224E9).
