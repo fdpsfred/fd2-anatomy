@@ -1035,82 +1035,77 @@ void fd2_animate_attack_hit_sequence(uint32 attacker_idx, uint32 defender_idx)
 }
 
 /* ----------------------------------------------------------------
- * fd2_animate_combat_speech_bubbles @ 0x1EB05 (1 caller)
+ * fd2_animate_combat_speech_bubbles @ 0x1EB05
  *
- * Pre-attack "vs" speech-bubble fade-in, a 10-frame animation played at
- * the start of an AI physical-attack sequence.
+ * Opens the combat panels at the start of a quick (no cinematic) physical
+ * attack: a 10-frame animation in which the panel frame grows from a small
+ * box to its full size next to each combatant. The only caller,
+ * fd2_execute_ai_physical_attack (0x1554C), then draws the HP bars into
+ * the open panels.
  *
- * Step 1: compute the attacker's bubble screen position into
- *         combat_speech_bubble_pos_pairs[0..1] (x, y) from defender_idx.
- * Step 2: if the defender can counter-attack, compute the counter bubble
- *         position into [2..3] from attacker_idx; otherwise store -1 in [2]
- *         as the "no counter" sentinel.
+ * 1. The two entries of data_fd2_battle_combat_speech_bubble_pos_pairs
+ *    are filled with the screen position of the panels:
+ *      [0] = the defender's panel, always shown;
+ *      [1] = the attacker's panel, shown only when the defender can
+ *            counter-attack (fd2_check_can_counter_attack returns 1);
+ *            otherwise its x is COMBAT_BUBBLE_POS_NONE and the panel is
+ *            left out of every step below.
+ * 2. Frame 0..9 draws sprite PORTRAIT_SHEET_COMBAT_PANEL_OPEN_FIRST +
+ *    frame at both positions directly on the screen, the defender's
+ *    first, and waits 25 ms. fd2_alloc_and_blit_indexed_sprite_chunk
+ *    returns a heap copy of the screen under the sprite;
+ *    fd2_cleanup_dialog_sprite_buffer puts it back and frees it before
+ *    the next frame, in the same order.
+ * 3. The last frame (PORTRAIT_SHEET_COMBAT_PANEL, the open panel) stays on
+ *    the screen: its saved blocks are freed without being restored.
  *
- * Frames 0..9 use portrait sprite ids 0x27..0x30 (frame + 0x27). Each frame
- * allocates+blits the attacker bubble (and the counter bubble when present),
- * waits ~25ms, and for frames 0..8 restores the previous frame's snapshot
- * before drawing the next. After the loop the bubble buffers are freed.
- *
- * Returns the address of combat_speech_bubble_pos_pairs (as a uint32); the
- * caller reads [0..1] via this pointer and [2..3] via pointer + 8.
- *
- * combat_speech_bubble_pos_pairs (0x53A30, 4 dwords = 16 bytes):
- *   [0] 0x53A30 attacker bubble x   [1] 0x53A34 attacker bubble y
- *   [2] 0x53A38 counter  bubble x   [3] 0x53A3C counter  bubble y
- *                        (-1 in [2] means no counter)
- *
- * Caller: fd2_execute_ai_physical_attack (sole caller).
+ * Args: attacker_idx, defender_idx = runtime_char indices.
+ * Returns: the address of data_fd2_battle_combat_speech_bubble_pos_pairs;
+ * the attacker's entry is at + sizeof(combat_bubble_pos).
  * ---------------------------------------------------------------- */
 uint32 fd2_animate_combat_speech_bubbles(uint32 attacker_idx, uint32 defender_idx)
 {
-    uint32 can_counter;
-    uint32 attacker_buf;
-    uint32 counter_buf;
-    uint32 frame_iter;
+    saved_screen_block_header *defender_block;
+    saved_screen_block_header *attacker_block; /* set only when the attacker's panel is shown */
+    int frame;
     uint32 sprite_id;
-
-    counter_buf = 0;
 
     fd2_compute_combat_bubble_screen_pos(
         &data_fd2_battle_combat_speech_bubble_pos_pairs[0], defender_idx);
-
-    can_counter = (uint32)fd2_check_can_counter_attack(attacker_idx, defender_idx);
-    if (can_counter == 1) {
+    if (fd2_check_can_counter_attack(attacker_idx, defender_idx) == 1) {
         fd2_compute_combat_bubble_screen_pos(
             &data_fd2_battle_combat_speech_bubble_pos_pairs[1], attacker_idx);
     } else {
         data_fd2_battle_combat_speech_bubble_pos_pairs[1].x = COMBAT_BUBBLE_POS_NONE;
     }
 
-    for (frame_iter = 0; (int)frame_iter < 10; frame_iter++) {
-        sprite_id = frame_iter + PORTRAIT_SHEET_COMBAT_PANEL_OPEN_FIRST;
+    for (frame = 0; frame < 10; frame++) {
+        sprite_id = frame + PORTRAIT_SHEET_COMBAT_PANEL_OPEN_FIRST;
 
-        attacker_buf = fd2_alloc_and_blit_indexed_sprite_chunk(
+        defender_block = (saved_screen_block_header *)fd2_alloc_and_blit_indexed_sprite_chunk(
             data_fd2_resource_portrait_sheet_ptr, SCREEN_BASE, SCREEN_PITCH,
             data_fd2_battle_combat_speech_bubble_pos_pairs[0].x,
             data_fd2_battle_combat_speech_bubble_pos_pairs[0].y, sprite_id);
-
         if (data_fd2_battle_combat_speech_bubble_pos_pairs[1].x != COMBAT_BUBBLE_POS_NONE) {
-            counter_buf = fd2_alloc_and_blit_indexed_sprite_chunk(
+            attacker_block = (saved_screen_block_header *)fd2_alloc_and_blit_indexed_sprite_chunk(
                 data_fd2_resource_portrait_sheet_ptr, SCREEN_BASE, SCREEN_PITCH,
                 data_fd2_battle_combat_speech_bubble_pos_pairs[1].x,
                 data_fd2_battle_combat_speech_bubble_pos_pairs[1].y, sprite_id);
         }
 
-        delay(0x19);
+        delay(25);
 
-        if ((int)frame_iter < 9) {
-            fd2_cleanup_dialog_sprite_buffer((saved_screen_block_header *)attacker_buf, SCREEN_BASE, SCREEN_PITCH);
-            if (data_fd2_battle_combat_speech_bubble_pos_pairs[1].x != COMBAT_BUBBLE_POS_NONE) {
-                fd2_cleanup_dialog_sprite_buffer((saved_screen_block_header *)counter_buf, SCREEN_BASE, SCREEN_PITCH);
-            }
+        /* the last frame stays on the screen */
+        if (frame < 9) {
+            fd2_cleanup_dialog_sprite_buffer(defender_block, SCREEN_BASE, SCREEN_PITCH);
+            if (data_fd2_battle_combat_speech_bubble_pos_pairs[1].x != COMBAT_BUBBLE_POS_NONE)
+                fd2_cleanup_dialog_sprite_buffer(attacker_block, SCREEN_BASE, SCREEN_PITCH);
         }
     }
 
-    free((void *)attacker_buf);
-    if (data_fd2_battle_combat_speech_bubble_pos_pairs[1].x != COMBAT_BUBBLE_POS_NONE) {
-        free((void *)counter_buf);
-    }
+    free(defender_block);
+    if (data_fd2_battle_combat_speech_bubble_pos_pairs[1].x != COMBAT_BUBBLE_POS_NONE)
+        free(attacker_block);
 
     return (uint32)data_fd2_battle_combat_speech_bubble_pos_pairs;
 }
