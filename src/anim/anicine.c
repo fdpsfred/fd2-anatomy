@@ -1105,8 +1105,9 @@ int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
  *                    draw order, and it is passed to fd2_deduct_caster_mp
  *                    and fd2_flash_char_hit_sprite
  *   spell_id      -- spell id (enum spell_id); selects the tint ramp, the
- *                    pose SFX, the cast background and whether the target
- *                    sheet is drawn, and indexes the palette flash tables
+ *                    pose SFX, the tinted backdrop and platform, and
+ *                    whether the target sheet is drawn, and indexes the
+ *                    palette flash tables
  *   caster_figani -- FIGANI.DAT pose sheet of the caster. The pose loop runs
  *                    over frames 0 .. first_part_frame_count - 1 (+2), not
  *                    frame_count (+0).
@@ -1119,10 +1120,12 @@ int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
  *                    caster_figani (0x2817F-0x28180).
  *   workspace     -- linear address of the 320-wide composite buffer
  *   dst_buf       -- linear address of the 320-wide background buffer
- *   bg_layer_a    -- first cast background RLE image, drawn at (0, 0x32)
- *   bg_layer_b    -- second cast background RLE image, drawn at (0xA4, 0x9D)
+ *   bg_layer_a    -- BG.DAT backdrop RLE image, drawn at (0, 0x32)
+ *   platform      -- TAI.DAT RLE image of the terrain platform under the unit on
+ *                    the right side of the screen, drawn at (0xA4, 0x9D) after
+ *                    the backdrop
  *
- * Tint ramp of the cast background: PALETTE_REMAP_WHITE_RAMP for
+ * Tint ramp of the backdrop and the platform: PALETTE_REMAP_WHITE_RAMP for
  * SPELL_HOLY_BOLT, SPELL_SERAPH and SPELL_SYLPH; PALETTE_REMAP_BLUE_RAMP for
  * any other spell id above SPELL_SKYFIRE (signed); PALETTE_REMAP_RED_RAMP
  * for spell ids 0 .. SPELL_SKYFIRE. The original also tests spell_id ==
@@ -1136,7 +1139,7 @@ int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
  *   2. On an ANIM_FRAME_KIND_IMPACT pose: deduct the caster's MP, flash the
  *      caster's hit sprite into dst_buf, and for attack spells (below
  *      SPELL_STONE_BREAK) and summons (SPELL_SERAPH and up) start a 6
- *      sub-frame palette flash, RLE-blit both cast background images into
+ *      sub-frame palette flash, RLE-blit the backdrop and the platform into
  *      dst_buf through the first table of the tint ramp, and start SFX 0 of
  *      the summon SFX bank (data_fd2_audio_summon_spell_sfx_bank_buf_ptr).
  *   3. For each of the pose's hold_count sub-frames (none when it is 0):
@@ -1156,7 +1159,7 @@ int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
 void fd2_play_figani_animation_loop(uint32 caster_idx, uint32 spell_id,
                                     anim_sheet *caster_figani, anim_sheet *target_figani,
                                     uint32 workspace, uint32 dst_buf,
-                                    uint32 bg_layer_a, uint32 bg_layer_b)
+                                    uint32 bg_layer_a, uint32 platform)
 {
     uint32 remap_table;
     uint32 remap_idx;
@@ -1205,7 +1208,7 @@ void fd2_play_figani_animation_loop(uint32 caster_idx, uint32 spell_id,
                               + data_fd2_tile_anim_table_base;
                 fd2_rle_blit_with_palette_remap((uint16 *)bg_layer_a, 0, 0x32,
                                                 (int32)dst_buf, SCREEN_PITCH, (int32)remap_table);
-                fd2_rle_blit_with_palette_remap((uint16 *)bg_layer_b, 0xA4, 0x9D,
+                fd2_rle_blit_with_palette_remap((uint16 *)platform, 0xA4, 0x9D,
                                                 (int32)dst_buf, SCREEN_PITCH, (int32)remap_table);
                 fd2_play_sfx_with_handle((uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
                                          0, 1);

@@ -527,7 +527,7 @@ void fd2_play_figani_char_intro_animation(uint32 char_idx);
 void fd2_play_figani_animation_loop(uint32 caster_idx, uint32 spell_id,
                                     anim_sheet *caster_figani, anim_sheet *target_figani,
                                     uint32 workspace, uint32 dst_buf,
-                                    uint32 bg_layer_a, uint32 bg_layer_b);
+                                    uint32 bg_layer_a, uint32 platform);
 void fd2_step_figani_pose_animation(anim_sheet *pose_sheet, uint32 palette_op,
                                     uint32 dst_buf, int32 dst_stride);
 void fd2_animate_spell_hit_cinematic(uint32 caster_idx, uint32 spell_effect_sheet,

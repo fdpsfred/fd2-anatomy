@@ -50,8 +50,8 @@ I:0002b740:1	named_const	`ANIM_FRAME_KIND_IMPACT`	0002b740, 0002b743	agent	【�
 S:0002b74a:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的角色索引	0002b749, 0002b74a, 0002b74e	agent	PUSH ESI 後 [ESP+0x38] 為入口 +4；以第 1 個參數傳給 fd2_deduct_caster_mp（施法者角色索引），ESI 是第 2 個參數（法術編號）	
 S:0002b756:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的角色索引	0002b756, 0002b75e	agent	ADD ESP,8 後 [ESP+0x34] 為入口 +4；以第 2 個參數傳給 fd2_flash_char_hit_sprite（單位編號）	
 S:0002b75a:R	stack_param	第 6 個堆疊參數（入口 ESP +0x18）：列距 0x140 的背景緩衝區基底線性位址（src/ 的 dst_buf）	0002b75a, 0002b75e	agent	一次 PUSH 後 [ESP+0x4c] 為入口 +0x18；以第 1 個參數傳給 fd2_flash_char_hit_sprite（目的緩衝區）	
-I:0002b766:1	named_const	`SPELL_STONE_BREAK`	0002b766, 0002b769	agent	法術編號 0～9 是攻擊法術 【中性寫法】法術編號 0xA（碎岩術）：有號小於它時畫施法背景	
-I:0002b76b:1	named_const	`SPELL_SERAPH`	0002b76b, 0002b76e	agent	0xA～0x1F 跳過背景與閃光 【中性寫法】法術編號 0x20（熾天使，召喚類的起點）：有號 ≥ 它時畫施法背景	
+I:0002b766:1	named_const	`SPELL_STONE_BREAK`	0002b766, 0002b769	agent	法術編號 0～9 是攻擊法術 【中性寫法】法術編號 0xA（碎岩術）：有號小於它時畫背景圖與地形底座	
+I:0002b76b:1	named_const	`SPELL_SERAPH`	0002b76b, 0002b76e	agent	0xA～0x1F 跳過背景與閃光 【中性寫法】法術編號 0x20（熾天使，召喚類的起點）：有號 ≥ 它時畫背景圖與地形底座	
 I:0002b770:1	plain_value	色盤閃光持續的子畫格數 6	0002b770, 0002b83b, 0002b8da	agent	每個子畫格減 1，之後 6 個子畫格寫閃光色	
 S:0002b770:W	local_var	框架 −0x1C 的 int32 區域變數：色盤閃光剩餘子畫格數	0002b770	agent	啟動閃光	
 S:0002b77e:R	local_var	框架 −0x2C 的 int32 區域變數：色盤轉換表項目索引	0002b77e, 0002b782	agent		
@@ -61,15 +61,15 @@ I:0002b78c:0	named_const	`SCREEN_PITCH`	0002b78c, 0002b79d	agent	【中性寫法
 S:0002b791:R	stack_param	第 6 個堆疊參數（入口 ESP +0x18）：背景緩衝區基底線性位址	0002b791, 0002b79d	agent	兩次 PUSH 後 [ESP+0x50] 為入口 +0x18；fd2_rle_blit_with_palette_remap 的第 4 個參數（目的緩衝區）	
 I:0002b795:0	plain_value	fd2_rle_blit_with_palette_remap 的第 3 個參數：目的 y 0x32（第 50 列）	0002b795, 0002b79d	agent	畫面座標	
 I:0002b797:0	plain_value	fd2_rle_blit_with_palette_remap 的第 2 個參數：目的 x 0	0002b797, 0002b79d	agent	畫面座標	
-S:0002b799:R	stack_param	第 7 個堆疊參數（入口 ESP +0x1C）：第一張施法背景 RLE 圖像的位址	0002b799, 0002b79d	agent	五次 PUSH 後 [ESP+0x60] 為入口 +0x1C；fd2_rle_blit_with_palette_remap 的第 1 個參數	
+S:0002b799:R	stack_param	第 7 個堆疊參數（入口 ESP +0x1C）：背景圖（BG.DAT）RLE 圖像的位址	0002b799, 0002b79d	agent	五次 PUSH 後 [ESP+0x60] 為入口 +0x1C；fd2_rle_blit_with_palette_remap 的第 1 個參數	
 S:0002b7a5:R	local_var	框架 −0x30 的 int32 區域變數：色盤轉換表位址	0002b7a5, 0002b7bf	agent	fd2_rle_blit_with_palette_remap 的第 6 個參數	
 I:0002b7a8:0	named_const	`SCREEN_PITCH`	0002b7a8, 0002b7bf	agent	【中性寫法】fd2_rle_blit_with_palette_remap 的第 5 個參數：目的緩衝區列距 0x140（320 byte，與 VGA mode 13h 畫面同寬）；src/ 寫成字面值 0x140，沒有具名常數	
 S:0002b7ad:R	stack_param	第 6 個堆疊參數（入口 ESP +0x18）：背景緩衝區基底線性位址	0002b7ad, 0002b7bf	agent	兩次 PUSH 後 [ESP+0x50] 為入口 +0x18；第 4 個參數（目的緩衝區）	
 I:0002b7b1:0	plain_value	fd2_rle_blit_with_palette_remap 的第 3 個參數：目的 y 0x9D（第 157 列）	0002b7b1, 0002b7bf	agent	畫面座標	
 I:0002b7b6:0	plain_value	fd2_rle_blit_with_palette_remap 的第 2 個參數：目的 x 0xA4（164）	0002b7b6, 0002b7bf	agent	畫面座標	
-S:0002b7bb:R	stack_param	第 8 個堆疊參數（入口 ESP +0x20）：第二張施法背景 RLE 圖像的位址	0002b7bb, 0002b7bf	agent	五次 PUSH 後 [ESP+0x64] 為入口 +0x20；fd2_rle_blit_with_palette_remap 的第 1 個參數	
+S:0002b7bb:R	stack_param	第 8 個堆疊參數（入口 ESP +0x20）：畫面右側單位腳下的地形底座（TAI.DAT）RLE 圖像的位址	0002b7bb, 0002b7bf	agent	五次 PUSH 後 [ESP+0x64] 為入口 +0x20；fd2_rle_blit_with_palette_remap 的第 1 個參數	
 I:0002b7c7:0	plain_value	fd2_play_sfx_with_handle 的第 3 個參數：播放次數 1	0002b7c7, 0002b7d1	agent		
-I:0002b7c9:0	named_const	`0`	0002b7c9, 0002b7cb, 0002b7d1	agent	施法背景出現時的音效 【中性寫法】`data_fd2_audio_summon_spell_sfx_bank_buf_ptr` 音效庫中的音效索引 0；src/ 寫成字面值 0，沒有具名常數	
+I:0002b7c9:0	named_const	`0`	0002b7c9, 0002b7cb, 0002b7d1	agent	背景圖與地形底座換色重畫時的音效 【中性寫法】`data_fd2_audio_summon_spell_sfx_bank_buf_ptr` 音效庫中的音效索引 0；src/ 寫成字面值 0，沒有具名常數	
 I:0002b7e0:1	named_const	`SPELL_STONE_BREAK`	0002b7e0, 0002b7e3	agent	施法者 team 為 0 的路徑 【中性寫法】法術編號 0xA：有號小於它時畫被包夾角色	
 I:0002b7e5:1	named_const	`SPELL_BLEAK_RADIANCE_SLASH`	0002b7e5, 0002b7e8	agent	【中性寫法】法術編號 0x1C（淒煌斬）：等於時也畫被包夾角色	
 I:0002b7ea:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	0002b7ea, 0002b7f9	agent	【中性寫法】fd2_blit_indexed_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1	
