@@ -6770,40 +6770,44 @@ No direct caller: reached only through entry 0xE of
 data_fd2_battle_spell_handler_table (see fd2_cast_spell_0d_variant_b).
 
 === 00021bd0 [PLATE]
-execute_aoe_spell_with_caster_portrait_radial_scatter — ORPHAN / UNREACHABLE — AoE 群體攻擊 with caster portrait + radial sprite scatter animation. Implemented but never invoked by any caller.
+fd2_execute_aoe_spell_with_caster_portrait_radial_scatter @ 0x21bd0
+  (0 callers)
 
-Status (verified by re-audit):
-  - get_function_callers returns no callers
-  - get_function_xrefs returns no references
-  - Address bytes (D0 1B 02 00) do NOT appear anywhere in the binary as a function-pointer reference
-  - Not in spell dispatch table @ 0x51D01 (24-entry table for ids 0..0x17 only)
-  - HOWEVER, body tail at 0x21DAD-0x21DB1 (ADD ESP, 0x10C + POP EBP/EDI/ESI/EBX + RET) is SHARED with fd2_render_filled_circle_band_anim @ 0x22046 (conditional JMP from 0x220FF → 0x21DAD). This is a Watcom shared-epilogue optimization between two adjacent functions with identical frame-cleanup shape.
+Effect of sprites that appear around a centre point and rise: each
+sprite recolors the battle view under it instead of being drawn in
+its own colors. Nothing in the original reaches the entry (no CALL
+or JMP goes to 0x21BD0 and no table or fixup holds its address), so
+the game never runs this function.
 
-The function is fully-implemented (121 inst, 20 BB) but unreachable. Likely a vestige from earlier development (planned AoE spell that was cut, or a debug entry that wasn't wired up).
+  origin_x, origin_y  scatter centre, in battle view pixels.
+  sprite_idx          sprite of the sheet at
+                      data_fd2_resource_portrait_sheet_ptr that
+                      serves as the recolor mask of every slot.
+  scatter_range_max   upper bound of the scatter radius, in pixels.
+  frame_count         number of frames to play; the frame counter is
+                      a byte, so a count above 255 never ends.
+  max_sprites         largest number of sprites shown at once. It is
+                      not checked against the 50 slots of the local
+                      arrays.
+  backdrop            WORK_AREA_SIZE bytes: the work area without the
+                      effect.
 
-Params:
-  origin_x, origin_y        = AoE center pixel coordinates
-  portrait_idx              = caster portrait_sheet index (FDICON / portrait_sheet entry)
-  scatter_range_max         = sprite radial scatter max radius
-  animation_frame_count     = total animation frames
-  max_active_sprites        = simultaneous active sprite cap (≤ 50)
-  ptr_game_state_snapshot   = source for memmove restore each frame
+Every frame:
+  1. While fewer than max_sprites slots are in use, one more slot is
+     opened and scattered around the centre.
+  2. The backdrop is copied over the work area.
+  3. Every slot with 0 < x < AOE_SCATTER_SPRITE_X_END and
+     0 < y < AOE_SCATTER_SPRITE_Y_END recolors the work area at its
+     position through palette-remap table 3 (one of the brightening
+     tables, see enum palette_remap_ramp) where the mask is not 0.
+  4. The battle view is copied to the screen.
+  5. Every slot rises by its own speed; one that is now above
+     AOE_SCATTER_RESCATTER_Y is scattered around the centre again.
+  6. Wait 10 ms.
 
-Body (CHK(0x13C), 121 inst, large stack frame for 50-entry sprite arrays):
-  Watcom prologue: PUSH EBX/ESI/EDI/EBP + SUB ESP, 0x10C
-  Initialize counters; portrait_pixel_ptr = portrait_sheet + portrait_sheet[6 + portrait_idx*4];
-  Outer loop (animation_frame_count iterations):
-    if (active_sprite_count < max_active_sprites): scatter_sprite_around_origin_with_random_offset(...) + active_sprite_count++
-    memmove(_large_game_state_buffer, ptr_game_state_snapshot, 0x25680);   // restore frame backdrop
-    Inner loop (active_sprite_count sprites): if in-bounds, fd2_blit_palette_remap_with_sprite_mask
-    fd2_blit_rectangle(0xA0504, 0x140, large_game_state_buffer + 0x8088, 0x1C8, 0x138, 0xC0);
-    Second inner loop: sprite_y -= sprite_type; if y < -10 → re-scatter
-    delay(10);
-  Epilogue at 0x21DAD: ADD ESP, 0x10C + POP regs + RET  ← shared with fd2_render_filled_circle_band_anim
-
-Shared-epilogue pattern (class 3): fd2_render_filled_circle_band_anim @ 0x22046 has a conditional JMP at 0x220FF that jumps to 0x21DAD (inside this function's body) to reuse the epilogue cleanup. Both functions share an identical frame layout (SUB ESP, 0x10C + 4 register saves).
-
-System=battle (orphan AoE spell with caster-portrait scatter — implemented but unreachable).
+The four POPs and the RET at the end (0x21DAD-0x21DB1) are also the end of
+fd2_render_filled_circle_band_anim, which jumps to them from 0x220FF:
+the compiler merged the identical function ends.
 
 === 00021db2 [PLATE]
 fd2_scatter_sprite_around_origin_with_random_offset @ 0x21db2  (1 caller)

@@ -1757,14 +1757,21 @@
     var EAX:4 | /undefined4 | healed
     var ESI:4 | /uint | i
 00021b99 | 0x37 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_spell_0e_variant_b(int caster, int target_count, uchar * target_indices)
-00021bd0 | 0x1e2 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_execute_aoe_spell_with_caster_portrait_radial_scatter(int origin_x, int origin_y, int portrait_idx, int scatter_range_max, int animation_frame_count, int max_active_sprites, uint * ptr_game_state_snapshot)
-    var Stack[-0x11c]:100 | /short[50] | sprite_y_array
-    var Stack[-0x14]:1 | /byte | outer_frame_idx
-    var Stack[-0x18]:1 | /byte | inner_sprite_idx
-    var Stack[-0x1c]:1 | /byte | active_sprite_count
-    var Stack[-0x20]:4 | /ushort * | portrait_pixel_ptr
-    var Stack[-0x54]:52 | /byte[52] | sprite_type_array
-    var Stack[-0xb8]:100 | /short[50] | sprite_x_array
+00021bd0 | 0x1e2 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_execute_aoe_spell_with_caster_portrait_radial_scatter(int origin_x, int origin_y, int sprite_idx, int scatter_range_max, int frame_count, int max_sprites, uint * backdrop)
+    var EAX:4 | /ushort * | sprite_mask_addr
+    var EAX:4 | /uint | slot
+    var EBX:4 | /int | x
+    var EDX:4 | /int | y
+    var EDX:4 | /uint | rise_slot
+    var HASH:5f7a6be0dd:2 | /short | prev_y
+    var HASH:5fccd3bdda:1 | /byte | rise_speed
+    var Stack[-0x11c]:100 | /short[50] | sprite_y
+    var Stack[-0x14]:1 | /byte | frame
+    var Stack[-0x18]:1 | /byte | i
+    var Stack[-0x1c]:1 | /byte | sprite_count
+    var Stack[-0x20]:4 | /ushort * | sprite_mask
+    var Stack[-0x54]:50 | /byte[50] | sprite_rise_speed
+    var Stack[-0xb8]:100 | /short[50] | sprite_x
 00021db2 | 0xff | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_scatter_sprite_around_origin_with_random_offset(int scatter_range_max, int sprite_idx, short * sprite_x, short * sprite_y, uchar * sprite_rise_speed, int origin_x, int origin_y)
     var EAX:4 | /undefined4 | rng_roll
     var EAX:4 | /undefined4 | radius
