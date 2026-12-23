@@ -2474,52 +2474,37 @@ fd2_player_inline_action_menu_dispatch (twice) and
 fd2_item_command_menu_dispatch.
 
 === 0001741c [PLATE]
-fd2_open_settings_dialog_with_slide(sprite_idx_arr_a, sprite_idx_arr_b) — open a 2-panel settings dialog at the cursor position with a 4-frame outward-corner slide animation.
+fd2_open_settings_dialog_with_slide @ 0x1741C  (5 callers:
+  fd2_field_command_menu_loop, fd2_field_menu_status_save_load_quit_dispatch,
+  fd2_game_options_menu_loop, fd2_item_command_menu_dispatch,
+  fd2_player_inline_action_menu_dispatch)
 
-Body:
-  __CHK(0x44);
-  saved_char_idx = fd2_find_char_at_cursor_pos();                  // remember char under cursor (for restamp later)
+Open a cross menu: play the menu sound, compose the battlefield view
+(tiles, units and the terrain info panel) in the work area, back up the
+area of the menu and slide its four option sprites away from the cursor
+tile in 4 frames. The counterpart of fd2_close_settings_dialog_with_slide.
 
-  panel_anchor = _large_game_state_buffer + 0x8088
-               + cursor_screen_x * 0x18
-               + cursor_screen_y * 0x2AC0;
+All four slots (enum menu_slot) start at the same offset, 2 rows below the
+top left pixel of the cursor tile. Every frame first moves the up and down
+sprites 5 rows and the left and right sprites 6 pixels outwards, so the
+starting position itself is not drawn. It then restores the area of the
+menu in the work area from the backup, draws the four sprites, draws the
+unit standing on the cursor tile, if any, again over them and copies the
+battlefield view to the screen. The frames are not timed: nothing waits
+between them.
 
-  // Initial 4-corner offsets (all start at same anchor — converge from center):
-  corner_offsets[0..3] = [0x390, 0x390, 0x390, 0x390];             // = 3*0x140 + 0x90 each
+In the last frame the left and right sprites are at their offsets in the
+open menu (enum settings_dialog_corner_offset), but the up and down
+sprites are still 2 rows closer to the tile (-0x2010 and 0x2730). They
+reach their places when fd2_repaint_settings_dialog_borders draws the menu.
 
-  fd2_play_sfx_with_handle(fdother_resource_buffer, 8, 1);          // open-chime SFX
-  fd2_tick_chapter_palette_animation();
+sprite_groups and disabled_flags are the int32[MENU_SLOT_COUNT] arrays of
+the cross menu; they are only read. The sprite number in the menu dialog
+sprite sheet is sprite_groups[slot] * 3 + disabled_flags[slot] * 2: a group
+holds three sprites, the enabled option first and the disabled option third.
 
-  // Pre-render base:
-  fd2_composite_battle_tile_map(_large_game_state_buffer + 0x8088, 0x1C8, 0xD, 8,
-                                  battle_window_origin_x, battle_window_origin_y);
-  fd2_composite_all_chars_overlay();
-  fd2_render_terrain_info_hud_panel(_large_game_state_buffer + 0x8088, 0x1C8);
-  fd2_backup_dialog_area_to_buffer();
-
-  // 4-frame outward-spread animation:
-  for frame = 0..3:
-    // Spread corners outward each frame:
-    corner_offsets[0] -= 0x8E8;       // TL: up-left by 0x8E8
-    corner_offsets[1] -= 6;            // TR: left by 6 (corner adjustment)
-    corner_offsets[2] += 6;            // BL: right by 6
-    corner_offsets[3] += 0x8E8;       // BR: down-right by 0x8E8
-
-    fd2_restore_dialog_area_from_buffer();
-    // Paint 4 corner sprites at their current offsets:
-    for c = 0..3:
-      sprite_id = sprite_idx_arr_a[c] * 3 + sprite_idx_arr_b[c] * 2;
-      sprite_addr = _menu_dialog_state_handle + *(int*)(_menu_dialog_state_handle + sprite_id * 4);
-      fd2_blit_sprite_with_stride_setup(panel_anchor + corner_offsets[c], sprite_addr, 0x1C8);
-
-    if (saved_char_idx != -1):
-      fd2_paint_char_sprite_at_world_pos(saved_char_idx);            // restamp char under cursor
-
-    fd2_blit_rectangle(0xA0504, 0x140, _large_game_state_buffer + 0x8088, 0x1C8, 0x138, 0xC0);
-
-Sprite indexing: param_1 array's int × 3 + param_2 array's int × 2 = atlas index into _menu_dialog_state_handle's offset table. Result is a 4-corner sprite pack indexed by 2 simultaneous variables (probably one for "panel type" and one for "frame state").
-
-Counterpart: fd2_close_settings_dialog_with_slide @ 0x176B4 (closes via 4-frame inward-converge animation).
+void __cdecl with the __CHK(0x44) stack-probe prologue; it ends in the
+epilogue shared with other functions at 0x13FCC.
 
 === 000175a9 [PLATE]
 fd2_backup_dialog_area_to_buffer @ 0x175A9
