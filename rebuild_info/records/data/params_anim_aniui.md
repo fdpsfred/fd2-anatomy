@@ -11,7 +11,7 @@ callee 只在一處用到這個參數：入口推了 4 個暫存器、`SUB ESP,0
 
 **決定：4 筆全部保留字面值，不新增 enum 或常數。** 理由沿用已審核通過的 `param_fd2_load_chapter_portraits_and_dump_tmp`：出場群組是各章出場資料中 +0x15 byte 的編號，意義依章而定，不是封閉的符號集合；呼叫處的函式名稱已寫明章節與事件，具名只會重寫一次位置與數字。同一個值在兩個函式的呼叫處用同一種寫法（字面值）。
 
-參數在 src/ 現在叫 `target_race_id`，標頭說它是 race 或 party slot，都與 asm 不符；改名與註解改寫交給第 36 張（與 `fd2_load_chapter_portraits_and_dump_tmp` 的同名參數一起處理），見「## 交出的事項」。
+參數在 src/ 叫 `spawn_group`，與接收它的 `fd2_load_chapter_portraits_and_dump_tmp` 的參數同名（0x329FE-0x32A02 原樣轉傳）。
 
 ## 型別、長度、邊界與依據
 

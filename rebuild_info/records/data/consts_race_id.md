@@ -26,7 +26,7 @@
 
 `runtime_char.race_id`（common.h，uint8）、`enemy_data.race_id` 與 `character_base.race_id`（table.h，uint8）加上 `/* enum race_id */`。三個欄位都是 1 byte，Ghidra 的 `race_id` 建立成 1 byte。
 
-`fd2_load_chapter_portraits_and_dump_tmp(uint32 spawn_group)` 與 `fd2_animate_party_addition_with_appear_effect(uint32 target_race_id)` 的參數不加註明：它們不是種族編號，而是出場群組。前者 0x10B5B `MOV EDI,dword ptr [ESP+0x10]` 讀進參數，與 0x10BE4 `MOVZX EAX,byte ptr [EAX+0x15]` 讀出的出場紀錄 `char_spawn_record.spawn_group` 做相等比較（0x10BE8 `CMP EAX,EDI`、0x10BEA `JNZ`）；後者在 0x329FE `PUSH dword ptr [ESP+0x24]` 把自己的參數原樣交給前者（0x32A02 `CALL 0x10B4E`）。
+`fd2_load_chapter_portraits_and_dump_tmp(uint32 spawn_group)` 與 `fd2_animate_party_addition_with_appear_effect(uint32 spawn_group)` 的參數不加註明：它們不是種族編號，而是出場群組。前者 0x10B5B `MOV EDI,dword ptr [ESP+0x10]` 讀進參數，與 0x10BE4 `MOVZX EAX,byte ptr [EAX+0x15]` 讀出的出場紀錄 `char_spawn_record.spawn_group` 做相等比較（0x10BE8 `CMP EAX,EDI`、0x10BEA `JNZ`）；後者在 0x329FE `PUSH dword ptr [ESP+0x24]` 把自己的參數原樣交給前者（0x32A02 `CALL 0x10B4E`）。
 
 ## 型別、長度、邊界與依據
 

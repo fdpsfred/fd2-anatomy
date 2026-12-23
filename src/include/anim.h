@@ -610,7 +610,7 @@ void fd2_animate_screen_shake(int32 num_frames);
 void fd2_animate_money_increment(uint32 delta);
 void fd2_animate_money_decrement(uint32 delta);
 void fd2_animate_chapter_intro_dialog_wings(uint32 open_or_close);
-void fd2_animate_party_addition_with_appear_effect(uint32 target_race_id);
+void fd2_animate_party_addition_with_appear_effect(uint32 spawn_group);
 
 /* ---- src/anim/aniwalk.c ---- */
 void fd2_tick_tile_event_animations(void);

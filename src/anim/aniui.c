@@ -607,196 +607,156 @@ void fd2_animate_shop_transaction_feedback(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_animate_party_addition_with_appear_effect @ 0x32999 (4 callers)
+ * fd2_animate_party_addition_with_appear_effect @ 0x32999
  *
- * Plays the "new char appearance" 12-frame animation with explosion
- * sprites + SFX for newly added party members. target_race_id is the
- * joining recruit / party-slot id used as the target race-id filter; it is
- * forwarded to fd2_load_chapter_portraits_and_dump_tmp, which spawns
- * only the field chars whose race byte matches it. The actual chapter
- * index is read separately from data_fd2_chapter_current_chapter_id
- * (inside that loader), NOT from this parameter.
+ * Bring the units of one spawn group onto the battle map with the appear
+ * animation: 12 frames of one BIOS tick each, a flash sprite over every new
+ * unit and, from frame 1, the appear sound.
  *
- * Setup:
- *   - fd2_load_dat_resource(0x51A4D = FDOTHER.DAT base, 0, 0x5F)
- *       -> sfx_buf (appearance chime).
- *   - fd2_load_dat_resource(0x51A4D, 0, 9) -> explosion_sprite
- *       (sparkle/explosion sprite-sheet; explosion_sprite[snapshot*4 + 6]
- *       = per-frame source offset into the sheet).
- *   - malloc(0x25680) -> backup buf; memmove(backup,
- *       large_game_state_buffer, 0x25680) (snapshot working surface).
- *   - old_char_count = party_member_count (record pre-join count).
- *   - fd2_load_chapter_portraits_and_dump_tmp(target_race_id) (spawns
- *       the field chars whose race byte matches target_race_id, so may
- *       grow party_member_count by adding the new chars).
+ * Args (cdecl, void return):
+ *   spawn_group  Forwarded unchanged to
+ *                fd2_load_chapter_portraits_and_dump_tmp, which places the
+ *                current chapter's spawn records of that group. The callers
+ *                pass 1 and 2 (fd2_chapter_01_init), 4
+ *                (fd2_chapter_event_handler_01__ch1_dialog_with_state) and 5
+ *                (fd2_chapter_event_handler_02__ch1_dialog_with_state).
  *
- * 12-frame loop (snapshot = 0..0xB):
- *   - if snapshot == 1: fd2_play_sfx_with_handle(sfx_buf, 0, 1).
- *   - memmove(large_game_state_buffer, backup, 0x25680): restore the
- *       working surface (each frame redraws from scratch).
- *   - src_off = explosion_sprite[snapshot*4 + 6].
- *   - For each newly added char (char_iter in [old_char_count,
- *       party_member_count)): if its (pos_x, pos_y) is inside the
- *       battle view window, blit the explosion sprite into the buffer at
- *       (pos_y - origin_y)*0x2AC0 + (pos_x - origin_x - 1)*0x18 + 0x75D8.
- *   - fd2_blit_rectangle(0xA0504, 0x140, buffer + 0x8088, 0x1C8, 0x138,
- *       0xC0): paint the frame to the mode13h primary.
- *   - Frame 6 special path: restore backup, paint old chars
- *       (iter < old_char_count, skip flags&1 = dead), shift buffer base
- *       by -0xE40, paint new chars (skip dead), shift base back +0xE40,
- *       fd2_redraw_terrain_tiles_under_chars, save back to backup.
- *   - Frame 7 special path: fd2_composite_battle_tile_map(buffer+0x8088,
- *       0x1C8, 0xD, 8, origin_x, origin_y), paint old chars, shift base
- *       by -0x8E8, paint new chars, shift base back +0x8E8,
- *       fd2_redraw_terrain_tiles_under_chars, save back to backup.
- *   - Frame 8 special path: fd2_composite_battle_tile_map(...),
- *       fd2_composite_all_chars_overlay (calls
- *       fd2_redraw_terrain_tiles_under_chars itself), save back to backup.
- *   - All frames: fd2_clear_keyboard_buffer; fd2_wait_n_bios_ticks(1).
+ * The work area is copied to a backup buffer before the units are placed, so
+ * the backup starts as the scene without them. The new units are the runtime
+ * char array entries from the count before the placement up to the count
+ * after it.
  *
- * Exit (snapshot > 0xB): free(explosion_sprite); free(backup);
- * free(sfx_buf); return.
+ * Every frame restores the work area from the backup, draws the frame's
+ * flash sprite over each new unit near the view window and copies the view
+ * to the screen. Three frames then build the scene the following frames start
+ * from and store it in the backup:
+ *   frame 6  the previous scene plus the old units in place and the new units
+ *            8 rows above their tiles;
+ *   frame 7  a freshly composed tile map, the old units in place and the new
+ *            units 5 rows above their tiles;
+ *   frame 8  a freshly composed tile map with every unit in place.
+ * So the new units show from frame 7 on, drop to 5 rows above the tile in
+ * frame 8 and stand on it from frame 9 on.
  *
- * The large_game_state_buffer pointer-shift trick (base -= 0xE40 / -=
- * 0x8E8 then restored) is a temporary offset adjustment so the existing
- * paint helper fd2_paint_char_sprite_at_world_pos writes to a shifted
- * base, achieving a layered composite without separate buffer args.
+ * The raised units are drawn by moving data_fd2_graphics_work_area_ptr back
+ * by whole rows around the drawing calls, because
+ * fd2_paint_char_sprite_at_world_pos takes no destination argument.
  *
- * Callers (4): fd2_chapter_01_init @ 0x3289B + 0x328BB,
- *   fd2_chapter_event_handler_01__ch1_dialog_with_state @ 0x342CE,
- *   fd2_chapter_event_handler_02__ch1_dialog_with_state @ 0x34336.
- *
- * Cdecl, 1 stack param (target_race_id); void return. The binary's
- * __CHK(0x3C) stack-probe prologue is compiler-generated and omitted
- * here.
- *
- * Args (cdecl):
- *   target_race_id — joining recruit / party-slot id, forwarded to
- *     fd2_load_chapter_portraits_and_dump_tmp as the race-match filter
- *     that selects which field chars spawn into the party. (The 4 call
- *     sites pass small slot ids 1, 2, 4, 5.) The chapter index itself
- *     comes from data_fd2_chapter_current_chapter_id, not this arg.
+ * The malloc result is not checked.
  * ---------------------------------------------------------------- */
-void fd2_animate_party_addition_with_appear_effect(uint32 target_race_id)
+void fd2_animate_party_addition_with_appear_effect(uint32 spawn_group)
 {
-    uint32 sfx_buf;
-    uint32 explosion_sprite;
-    uint32 backup;
-    int32 src_off;
-    uint32 src_ptr;
-    uint32 pos_x;
-    uint32 pos_y;
-    uint32 char_iter;
-    uint32 old_char_count;
-    uint32 snapshot;
+    uint32 sfx_bank;
+    uint8 *flash_sheet;
+    uint8 *scene_backup;
+    uint8 *flash_sprite;
+    uint32 flash_dst;
+    const runtime_char *unit;
+    int old_char_count;
+    int frame;
+    int char_idx;
+    int tile_x;
+    int tile_y;
 
-    sfx_buf = fd2_load_dat_resource(
+    sfx_bank = fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdother_dat, 0, FDOTHER_PARTY_JOIN_SFX_BANK);
-    explosion_sprite = fd2_load_dat_resource(
+    flash_sheet = (uint8 *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdother_dat, 0, FDOTHER_PARTY_JOIN_FLASH_SPRITES);
-    backup = (uint32)malloc(WORK_AREA_SIZE);
-    memmove((void *)backup,
-            (void *)data_fd2_graphics_work_area_ptr, WORK_AREA_SIZE);
+    scene_backup = (uint8 *)malloc(WORK_AREA_SIZE);
+    memmove(scene_backup, data_fd2_graphics_work_area_ptr, WORK_AREA_SIZE);
+
     old_char_count = data_fd2_battle_runtime_char_count;
-    fd2_load_chapter_portraits_and_dump_tmp(target_race_id);
+    fd2_load_chapter_portraits_and_dump_tmp(spawn_group);
 
-    snapshot = 0;
-    do {
-        if ((int32)snapshot > 0xB) {
-            free((void *)explosion_sprite);
-            free((void *)backup);
-            free((void *)sfx_buf);
-            return;
+    for (frame = 0; frame < 12; frame++) {
+        if (frame == 1) {
+            fd2_play_sfx_with_handle(sfx_bank, 0, 1);
         }
-        if (snapshot == 1) {
-            fd2_play_sfx_with_handle(sfx_buf, 0, 1);
-        }
-        memmove((void *)data_fd2_graphics_work_area_ptr,
-                (void *)backup, WORK_AREA_SIZE);
-        src_off = *(int32 *)(snapshot * 4 + explosion_sprite + 6);
-        src_ptr = explosion_sprite + src_off;
-        for (char_iter = old_char_count;
-             (int32)char_iter < (int32)data_fd2_battle_runtime_char_count;
-             char_iter++) {
-            pos_x = data_fd2_battle_runtime_char_array_ptr[char_iter].pos_x;
-            pos_y = data_fd2_battle_runtime_char_array_ptr[char_iter].pos_y;
-            if ((int32)data_fd2_battle_view_window_origin_x - 1 <= (int32)pos_x &&
-                (int32)pos_x <= (int32)(data_fd2_battle_view_window_origin_x +
-                                        data_fd2_battle_view_window_width_tiles) &&
-                (int32)data_fd2_battle_view_window_origin_y <= (int32)pos_y &&
-                (int32)pos_y <= (int32)(data_fd2_battle_view_window_origin_y +
-                                        data_fd2_battle_view_window_height_tiles + 1)) {
-                fd2_blit_sprite_with_decoded_pixels(
-                    (uint32)data_fd2_graphics_work_area_ptr +
-                        (pos_y - data_fd2_battle_view_window_origin_y) * 0x2AC0 +
-                        ((pos_x - data_fd2_battle_view_window_origin_x) - 1) * TILE_SIZE +
-                        (WORK_AREA_VIEW_OFFSET - 6 * WORK_AREA_PITCH),
-                    src_ptr, WORK_AREA_PITCH);
+        memmove(data_fd2_graphics_work_area_ptr, scene_backup, WORK_AREA_SIZE);
+
+        /* the sheet's frame offset table starts at +6 */
+        flash_sprite = flash_sheet + *(int32 *)(flash_sheet + 6 + frame * 4);
+        for (char_idx = old_char_count; char_idx < data_fd2_battle_runtime_char_count; char_idx++) {
+            unit = &data_fd2_battle_runtime_char_array_ptr[char_idx];
+            tile_x = unit->pos_x;
+            tile_y = unit->pos_y;
+            if (tile_x < (int)(data_fd2_battle_view_window_origin_x - 1) ||
+                tile_x > (int)(data_fd2_battle_view_window_origin_x +
+                               data_fd2_battle_view_window_width_tiles) ||
+                tile_y < (int)data_fd2_battle_view_window_origin_y ||
+                tile_y > (int)(data_fd2_battle_view_window_origin_y +
+                               data_fd2_battle_view_window_height_tiles + 1)) {
+                continue;
             }
+            /* one tile left of and 6 rows above the unit's tile; the row
+             * term is written first and the view base inside the
+             * parentheses as in the original (0x32A6E-0x32AA9) */
+            flash_dst = (tile_y - data_fd2_battle_view_window_origin_y) * (TILE_SIZE * WORK_AREA_PITCH) +
+                        ((uint32)(data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET) +
+                         (tile_x - data_fd2_battle_view_window_origin_x - 1) * TILE_SIZE) -
+                        6 * WORK_AREA_PITCH;
+            fd2_blit_sprite_with_decoded_pixels(flash_dst, (uint32)flash_sprite, WORK_AREA_PITCH);
         }
+        /* the view base is added to the pointer before the conversion here and
+         * at the two tile map calls; added after it, the compiler computes it
+         * once ahead of time, unlike 0x32AD1, 0x32C27 and 0x32CD0 */
         fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
-            (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
+                           (uint32)(data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET),
+                           WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
 
-        if (snapshot == 6) {
-            memmove((void *)data_fd2_graphics_work_area_ptr,
-                    (void *)backup, WORK_AREA_SIZE);
-            for (char_iter = 0; (int32)char_iter < (int32)old_char_count;
-                 char_iter++) {
-                if ((data_fd2_battle_runtime_char_array_ptr[char_iter].flags & CHARFLAG_DEAD)
-                        == 0) {
-                    fd2_paint_char_sprite_at_world_pos(char_iter);
+        if (frame == 6) {
+            memmove(data_fd2_graphics_work_area_ptr, scene_backup, WORK_AREA_SIZE);
+            for (char_idx = 0; char_idx < old_char_count; char_idx++) {
+                if ((data_fd2_battle_runtime_char_array_ptr[char_idx].flags & (int)CHARFLAG_DEAD) == 0) {
+                    fd2_paint_char_sprite_at_world_pos(char_idx);
                 }
             }
-            data_fd2_graphics_work_area_ptr -= 0xE40;
-            for (; (int32)char_iter < (int32)data_fd2_battle_runtime_char_count;
-                 char_iter++) {
-                if ((data_fd2_battle_runtime_char_array_ptr[char_iter].flags & CHARFLAG_DEAD)
-                        == 0) {
-                    fd2_paint_char_sprite_at_world_pos(char_iter);
+            /* the pointer is loaded, changed and stored as separate steps, as
+             * at 0x32B3B-0x32B45; -= would change it in memory */
+            data_fd2_graphics_work_area_ptr = data_fd2_graphics_work_area_ptr - 8 * WORK_AREA_PITCH;
+            for (; char_idx < data_fd2_battle_runtime_char_count; char_idx++) {
+                if ((data_fd2_battle_runtime_char_array_ptr[char_idx].flags & (int)CHARFLAG_DEAD) == 0) {
+                    fd2_paint_char_sprite_at_world_pos(char_idx);
                 }
             }
-            data_fd2_graphics_work_area_ptr += 0xE40;
+            data_fd2_graphics_work_area_ptr = data_fd2_graphics_work_area_ptr + 8 * WORK_AREA_PITCH;
             fd2_redraw_terrain_tiles_under_chars();
-            memmove((void *)backup,
-                    (void *)data_fd2_graphics_work_area_ptr, WORK_AREA_SIZE);
-        } else if (snapshot == 7) {
+            memmove(scene_backup, data_fd2_graphics_work_area_ptr, WORK_AREA_SIZE);
+        } else if (frame == 7) {
             fd2_composite_battle_tile_map(
-                (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
-                data_fd2_battle_view_window_origin_x,
-                data_fd2_battle_view_window_origin_y);
-            for (char_iter = 0; (int32)char_iter < (int32)old_char_count;
-                 char_iter++) {
-                if ((data_fd2_battle_runtime_char_array_ptr[char_iter].flags & CHARFLAG_DEAD)
-                        == 0) {
-                    fd2_paint_char_sprite_at_world_pos(char_iter);
+                (uint32)(data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET), WORK_AREA_PITCH,
+                BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
+                data_fd2_battle_view_window_origin_x, data_fd2_battle_view_window_origin_y);
+            for (char_idx = 0; char_idx < old_char_count; char_idx++) {
+                if ((data_fd2_battle_runtime_char_array_ptr[char_idx].flags & (int)CHARFLAG_DEAD) == 0) {
+                    fd2_paint_char_sprite_at_world_pos(char_idx);
                 }
             }
-            data_fd2_graphics_work_area_ptr -= 0x8E8;
-            for (; (int32)char_iter < (int32)data_fd2_battle_runtime_char_count;
-                 char_iter++) {
-                if ((data_fd2_battle_runtime_char_array_ptr[char_iter].flags & CHARFLAG_DEAD)
-                        == 0) {
-                    fd2_paint_char_sprite_at_world_pos(char_iter);
+            data_fd2_graphics_work_area_ptr = data_fd2_graphics_work_area_ptr - 5 * WORK_AREA_PITCH;
+            for (; char_idx < data_fd2_battle_runtime_char_count; char_idx++) {
+                if ((data_fd2_battle_runtime_char_array_ptr[char_idx].flags & (int)CHARFLAG_DEAD) == 0) {
+                    fd2_paint_char_sprite_at_world_pos(char_idx);
                 }
             }
-            data_fd2_graphics_work_area_ptr += 0x8E8;
+            data_fd2_graphics_work_area_ptr = data_fd2_graphics_work_area_ptr + 5 * WORK_AREA_PITCH;
             fd2_redraw_terrain_tiles_under_chars();
-            memmove((void *)backup,
-                    (void *)data_fd2_graphics_work_area_ptr, WORK_AREA_SIZE);
-        } else if (snapshot == 8) {
+            memmove(scene_backup, data_fd2_graphics_work_area_ptr, WORK_AREA_SIZE);
+        } else if (frame == 8) {
             fd2_composite_battle_tile_map(
-                (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
-                data_fd2_battle_view_window_origin_x,
-                data_fd2_battle_view_window_origin_y);
+                (uint32)(data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET), WORK_AREA_PITCH,
+                BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
+                data_fd2_battle_view_window_origin_x, data_fd2_battle_view_window_origin_y);
             fd2_composite_all_chars_overlay();
-            memmove((void *)backup,
-                    (void *)data_fd2_graphics_work_area_ptr, WORK_AREA_SIZE);
+            memmove(scene_backup, data_fd2_graphics_work_area_ptr, WORK_AREA_SIZE);
         }
 
         fd2_clear_keyboard_buffer();
         fd2_wait_n_bios_ticks(1);
-        snapshot++;
-    } while (1);
+    }
+
+    free(flash_sheet);
+    free(scene_backup);
+    free((void *)sfx_bank);
 }
 
 /* ----------------------------------------------------------------
