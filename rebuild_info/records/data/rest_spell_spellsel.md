@@ -8,10 +8,10 @@
 本單位是 src/spell/spellsel.c 中其他單位沒有列為候選的必要紀錄，共 21 筆（含 rest_ui_menu_menu 退回的 I:0001901b:1）。逐一讀過的函式：`fd2_build_usable_spell_list`（0x1C269）、`fd2_draw_spell_selection_list`（0x1CEED）、`fd2_spell_selection_menu_main`（0x1CFF0）、`fd2_spell_select_input_loop`（0x1D51D）、`fd2_play_spell_palette_flash_with_sfx`（0x1D6C8），以及 `fd2_spell_selection_menu_main` 唯一的呼叫者 `fd2_player_inline_action_menu_dispatch` 在 0x1900F 之後的回傳值比較。分成八類：
 
 1. **INT 16h 掃描碼：沿用 rest_input_input 在 input.h 定義的 `enum bios_scancode`（編排者定案）。** `fd2_spell_select_input_loop` 在 0x1D569 `CALL 0x16c57`（fd2_wait_for_input_dialog_with_blink）後直接以 EAX 比較：0x1D574 `CMP EAX,0x48`（↑，游標減 1，在 0 時 0x1D594 繞到 EDI = 法術數 − 1）、0x1D5BE `CMP EAX,0x50`（↓）、0x1D60B `CMP EAX,0x4b`（←，0x1D631 減 4）、0x1D63D `CMP EAX,0x4d`（→，0x1D665 加 4）、0x1D671 `CMP EAX,0x1c`／0x1D676 `CMP EAX,0x39`（Enter／空白鍵，進 0x1D67B 的 MP 檢查）、0x1D6B2 `CMP EAX,0x1`（Esc）。分別寫 `SCANCODE_UP`、`SCANCODE_DOWN`、`SCANCODE_LEFT`、`SCANCODE_RIGHT`、`SCANCODE_ENTER`、`SCANCODE_SPACE`、`SCANCODE_ESC`。全部是等值比較（`JNZ`／`JZ`），enum 常數不必轉型。
-2. **法術選單一次輸入的結果：spell.h 新增 `enum spell_select_result`。** `fd2_spell_select_input_loop` 只有三種回傳：0x1D6A8 `MOV EAX,0x1`（MP 足夠，確認目前游標的法術；0x1D6A4 `CMP ESI,EAX`／0x1D6A6 `JL` 不夠時落到 0）、0x1D6B7 `MOV EAX,0xffffffff`（Esc）、其餘路徑都是 `XOR EAX,EAX`（0x1D5B1、0x1D5FE、0x1D62F、0x1D663、0x1D6C1，留在選單）。呼叫者 `fd2_spell_selection_menu_main` 在 0x1D0D9 `TEST EAX,EAX`／0x1D0DB `JZ 0x1d0c8` 為 0 時再呼叫一次，0x1D144 `CMP EDI,-0x1`／0x1D147 `JNZ` 判斷取消。成員 `SPELL_SELECT_CANCELLED = -1`、`SPELL_SELECT_PENDING = 0`、`SPELL_SELECT_CONFIRMED = 1`。0 沒有立即數（`XOR`），不是候選紀錄，但它是同一組三值結果的一員，src/ 的 `return 0;` 與 `while (loop_result == 0)` 一併改寫成 `SPELL_SELECT_PENDING`。
+2. **法術選單一次輸入的結果：spell.h 新增 `enum spell_select_result`。** `fd2_spell_select_input_loop` 只有三種回傳：0x1D6A8 `MOV EAX,0x1`（MP 足夠，確認目前游標的法術；0x1D6A4 `CMP ESI,EAX`／0x1D6A6 `JL` 不夠時落到 0）、0x1D6B7 `MOV EAX,0xffffffff`（Esc）、其餘路徑都是 `XOR EAX,EAX`（0x1D5B1、0x1D5FE、0x1D62F、0x1D663、0x1D6C1，留在選單）。呼叫者 `fd2_spell_selection_menu_main` 在 0x1D0D9 `TEST EAX,EAX`／0x1D0DB `JZ 0x1d0c8` 為 0 時再呼叫一次，0x1D144 `CMP EDI,-0x1`／0x1D147 `JNZ` 判斷取消。成員 `SPELL_SELECT_CANCELLED = -1`、`SPELL_SELECT_PENDING = 0`、`SPELL_SELECT_CONFIRMED = 1`。0 沒有立即數（`XOR`），不是候選紀錄，但它是同一組三值結果的一員，src/ 的回傳與呼叫者迴圈的條件都寫 `SPELL_SELECT_PENDING`。
 3. **法術選單整體的結果：spell.h 新增 `enum spell_menu_result`。** `fd2_spell_selection_menu_main` 的回傳：0x1D149 `MOV EAX,EDI`（EDI 已確認是 −1，法術清單按 Esc）、0x1D3EC `XOR EAX,EAX`（0x1D3C4 選目標時取消）、0x1D4BB `MOV EAX,0x1`（已施法）。唯一呼叫者 0x1900F 之後 0x19017 `TEST EAX,EAX`／0x19019 `JZ 0x1900e` 為 0 時回到 0x1900E 再開一次法術選單、0x1901B `CMP EAX,-0x1`／0x1901E `JZ 0x18fac` 為 −1 時回到行動選單，其餘才繼續施法後的收尾。−1 與 0 的意義不同於 `spell_select_result`（0 在這裡是「重開法術選單」而不是「同一輪繼續等輸入」），所以另立 enum：`SPELL_MENU_CANCELLED = -1`、`SPELL_MENU_RETRY = 0`、`SPELL_MENU_CAST = 1`。src/ 第 392 行的 `return -1;` 對應 0x1D149 的 `MOV EAX,EDI`（傳回的是值 −1 的 EDI，沒有立即數），寫 `SPELL_MENU_CANCELLED`；第 473 行 `return 0;` 對應 0x1D3EC，寫 `SPELL_MENU_RETRY`。呼叫端 src/ui_menu/menu.c 的兩個比較也屬於本 enum（本單位認領 I:0001901b:1）：0x1900F `CALL 0x1cff0` 後 0x19017 `TEST EAX,EAX`／0x19019 `JZ 0x1900e`（回到 0x1900E `PUSH EBP` 重開法術選單）寫 `SPELL_MENU_RETRY`，0x1901B `CMP EAX,-0x1`／0x1901E `JZ 0x18fac` 寫 `SPELL_MENU_CANCELLED`；跳到的 0x18FAC `XOR EAX,EAX` 是 fd2_player_inline_action_menu_dispatch 自己的回傳值，屬於 rest_ui_menu_menu 的 `INLINE_ACTION_REOPEN`，不是本 enum。
 4. **目標選取的取消：沿用 rest_input_input 的 `TARGET_RESULT_CANCELLED`（input.h `enum target_select_result`）。** 0x1D1DA `CALL 0x115b6`（fd2_wait_for_action_target_input）後 0x1D1DF `MOV EBP,EAX`，0x1D229 `CMP EBP,-0x1`／0x1D22C `JZ` 跳過第二段；0x1D242 `CMP EDI,-0x1`／0x1D245 `JZ 0x1d3b6`；三個分支在 0x1D3B6 匯合後 0x1D3C4 `CMP EDI,-0x1`／0x1D3C7 `JNZ` 走取消路徑。依 rest_input_input 的定義（0x117B9）−1 是 Esc 取消。
-5. **狀態畫面滑動的畫格數：anim.h 新增 `enum status_slide_frame` 的 `STATUS_SLIDE_FRAME_COUNT = 0xC`。** 0x1D097 `MOV EBX,0xb` 起 0x1D0B1 `CALL 0x18409`（fd2_render_status_screen_slide_frame），0x1D0B9 `DEC EBX`／0x1D0BC `JGE`：畫格 0xB 倒數到 0；0x1D0DD `XOR EBX,EBX` 起 0x1D0FC `INC EBX`、0x1D0FD `CMP EBX,0xb`／0x1D100 `JLE`：畫格 0 到 0xB。fd2_render_status_screen_slide_frame 的畫格索引範圍是 0～0xB（src/anim/aniwalk.c 標頭）。常數取「畫格數 12」而不是「最後畫格 0xB」，這樣滑入的初值寫 `STATUS_SLIDE_FRAME_COUNT - 1`、滑出的條件寫 `< STATUS_SLIDE_FRAME_COUNT`，兩處都保持 HEAD 的運算式形式（`0xb`、`< 0xc`）與常數值，重建版的程式碼不變；status.c、promote.c 的同類迴圈都寫成 `< 0xc`，一樣可以沿用。放在 anim.h：`fd2_render_status_screen_slide_frame` 的原型在 anim.h。
+5. **狀態畫面滑動的畫格數：anim.h 新增 `enum status_slide_frame` 的 `STATUS_SLIDE_FRAME_COUNT = 0xC`。** 0x1D097 `MOV EBX,0xb` 起 0x1D0B1 `CALL 0x18409`（fd2_render_status_screen_slide_frame），0x1D0B9 `DEC EBX`／0x1D0BC `JGE`：畫格 0xB 倒數到 0；0x1D0DD `XOR EBX,EBX` 起 0x1D0FC `INC EBX`、0x1D0FD `CMP EBX,0xb`／0x1D100 `JLE`：畫格 0 到 0xB。fd2_render_status_screen_slide_frame 的畫格索引範圍是 0～0xB（src/anim/aniwalk.c 標頭）。常數取「畫格數 12」而不是「最後畫格 0xB」，這樣滑入的初值寫 `STATUS_SLIDE_FRAME_COUNT - 1`、滑出的條件寫 `<= STATUS_SLIDE_FRAME_COUNT - 1`（0x1D0FD `CMP EBX,0xb`／`JLE`，寫成 `<` 會編成 `CMP 0xC`／`JL`）；status.c、promote.c 的同類迴圈都寫成 `< 0xc`，一樣可以沿用。放在 anim.h：`fd2_render_status_screen_slide_frame` 的原型在 anim.h。
 6. **既有常數的沿用。**
    - 0x1CF39 `MOVZX EAX,byte ptr [ESP+ESI+0x1c]`（法術 ID）、0x1CF3E `ADD EAX,0x1b9`、0x1CF43 `PUSH EAX` 作 0x1CF4A `CALL 0x15f84`（fd2_display_dialog_scene）的頁編號，文字基底是 0x1CF44 推入的 [0x53A7D]（`data_fd2_all_game_text_ptr`）：沿用 dialog.h `enum game_text_page` 的 `GAME_TEXT_SPELL_NAME_BASE`（rest_battle_btl_turn 交給本單位）。
    - 0x1D33B `MOVZX EAX,byte ptr [EBP+0x3]`（`spell_effect.cast_range`）、0x1D33F `SUB EAX,0x10`，結果是 0x1D35C `CALL 0x149f8`（fd2_scan_chars_along_line_with_team_filter）的直線長度：沿用 common.h `enum range_code` 的 `RANGE_CODE_STRAIGHT_BASE`（params_battle_btl_aitg 與 spell_effect 交給本單位）。
@@ -24,13 +24,13 @@
 
 - 本單位的 ghidra.tsv 沒有項目，「## Ghidra 標籤」表沒有列；followups.tsv 沒有線索。
 - 不新增 struct、陣列或全域；本單位沒有自己的全域（`data_fd2_ui_menu_cursor_idx`、`data_fd2_battle_cursor_overlay_mode` 等屬於其他已 commit 的單位，本單位不改它們的型別），「## 全域型別」一節省略。
-- `enum spell_select_result`：新 enum，有負值成員。`fd2_spell_select_input_loop` 的回傳註明 `int /* enum spell_select_result */`；Ghidra 中還沒有這個 enum，腳本依註明的 4 byte 新建，回傳仍在 EAX（4 byte），storage 不變。src/ 的區域變數 `loop_result` 是 `int`，`== SPELL_SELECT_PENDING`、`== SPELL_SELECT_CANCELLED` 是等值比較，值是 `0`、`-1`。
+- `enum spell_select_result`：新 enum，有負值成員。`fd2_spell_select_input_loop` 的回傳註明 `int /* enum spell_select_result */`；Ghidra 中還沒有這個 enum，腳本依註明的 4 byte 新建，回傳仍在 EAX（4 byte），storage 不變。呼叫者的區域變數 `input_result` 是 `int`，`== SPELL_SELECT_PENDING`、`== SPELL_SELECT_CANCELLED` 是等值比較，值是 `0`、`-1`。
 - `enum spell_menu_result`：同上，`fd2_spell_selection_menu_main` 的回傳註明 `int /* enum spell_menu_result */`，Ghidra 新建 4 byte。
 - `enum spell_palette_flash`：新 enum，值 4，沒有註明處，Ghidra 新建 1 byte。0x1D793 `JL` 有號：迴圈變數 `flash_iter` 是 `int`，src/ 寫 `flash_iter < (int)SPELL_PALETTE_FLASH_COUNT`，比較本來就是有號的，這個 `(int)` 不影響指令（src_conventions.md「enum 常數在三種用法要寫成 `(int)常數`」）。
-- `enum status_slide_frame`：新 enum，值 0xC，沒有註明處，Ghidra 新建 1 byte。`frame` 是 `uint32`：`frame = STATUS_SLIDE_FRAME_COUNT - 1` 的值 11 與 HEAD 的 `0xb` 相同；`(int)frame < (int)STATUS_SLIDE_FRAME_COUNT` 與 HEAD 的 `(int)frame < 0xc` 同為有號比較、常數值相同（0x1D100 `JLE` 有號）。
+- `enum status_slide_frame`：新 enum，值 0xC，沒有註明處，Ghidra 新建 1 byte。`frame` 是 `int`：滑入的初值 `STATUS_SLIDE_FRAME_COUNT - 1` 是 11（0x1D097），滑出的條件 `frame <= STATUS_SLIDE_FRAME_COUNT - 1` 是有號比較（0x1D0FD `CMP EBX,0xb`、0x1D100 `JLE`）。
 - `GAME_TEXT_SPELL_NAME_BASE`（0x1B9）：`uint8` 法術 ID 提升成 int 後相加，與 HEAD 的 `+ 0x1b9` 相同。
-- `RANGE_CODE_STRAIGHT_BASE`（0x10）：`uint8 cast_range` 提升成 int 後相減，再轉 `uint32`，與 HEAD 的 `- 0x10` 相同。
-- `TARGET_RESULT_CANCELLED`（−1，有號 int）：`result_or_aoe` 是 `int`，與 HEAD 的 `-1` 相同。
+- `RANGE_CODE_STRAIGHT_BASE`（0x10）：`uint8 cast_range` 提升成 int 後相減（0x1D33B、0x1D33F），直接當引數。
+- `TARGET_RESULT_CANCELLED`（−1，有號 int）：`input_result` 是 `int`，等值比較（0x1D229、0x1D242、0x1D3C4）。
 - `SCANCODE_*`：`scancode` 是 `uint32`，等值比較；常數值與 HEAD 的字面值相同。
 - 預期 FD2.EXE 逐 byte 不變：所有替換都是值相同的常數，迴圈運算式的形式不變。
 
@@ -84,7 +84,7 @@ followups.tsv 沒有第 1 階段留給本票的線索。已 commit 的紀錄交�
 | ret:fd2_spell_select_input_loop | 0xffffffff | 2 | SPELL_SELECT_CANCELLED | 0001d6b7, 0001d0d7, 0001d144, 0001d147 | 法術清單按 Esc 的結果 |
 | expr:INT_SRIGHT | 0x1 | 1 | 1 | 0001c2ba, 0001c2bc, 0001c2bf | 右移後測第 0 位的一般位元遮罩，保留字面 |
 | local:fd2_play_spell_palette_flash_with_sfx:beep_iter | 0x4 | 1 | (int)SPELL_PALETTE_FLASH_COUNT | 0001d78f, 0001d790, 0001d793 | 色盤閃光次數，有號比較 |
-| local:fd2_spell_selection_menu_main:input_result | 0xb | 1 | (int)STATUS_SLIDE_FRAME_COUNT | 0001d0dd, 0001d0fc, 0001d0fd, 0001d100 | 滑出迴圈 0～0xB：原版 CMP 0xB／JLE 即小於畫格數 0xC，src/ 保持 HEAD 的 `<` 形式 |
+| local:fd2_spell_selection_menu_main:input_result | 0xb | 1 | STATUS_SLIDE_FRAME_COUNT - 1 | 0001d0dd, 0001d0fc, 0001d0fd, 0001d100 | 滑出迴圈 0～0xB：原版 CMP 0xB／JLE，src/ 寫 `<= STATUS_SLIDE_FRAME_COUNT - 1` |
 | local:fd2_spell_selection_menu_main:n_targets_or_x | 0xb | 1 | STATUS_SLIDE_FRAME_COUNT - 1 | 0001d097, 0001d0b1, 0001d0b9, 0001d0bc | 滑入迴圈的初值（最後畫格） |
 | m:b:ret:fd2_get_spell_effect_entry+0x3 | 0x10 | 1 | RANGE_CODE_STRAIGHT_BASE | 0001d33b, 0001d33f, 0001d35c | 施法距離代碼的直線基底（params_battle_btl_aitg 的名稱） |
 | m:stack[] | 0x1b9 | 1 | GAME_TEXT_SPELL_NAME_BASE | 0001cf39, 0001cf3e, 0001cf43, 0001cf4a | 法術名稱文字頁的基底（rest_battle_btl_turn 的名稱） |
@@ -112,7 +112,7 @@ followups.tsv 沒有第 1 階段留給本票的線索。已 commit 的紀錄交�
 | I:0001c2bc:1 | 1 | 右移後測第 0 位的一般位元遮罩，保留字面 |
 | I:0001cf3e:1 | GAME_TEXT_SPELL_NAME_BASE | 法術名稱文字頁的基底（rest_battle_btl_turn 的名稱） |
 | I:0001d097:1 | STATUS_SLIDE_FRAME_COUNT - 1 | 滑入迴圈的初值（最後畫格） |
-| I:0001d0fd:1 | (int)STATUS_SLIDE_FRAME_COUNT | 滑出迴圈 0～0xB：原版 CMP 0xB／JLE 即小於畫格數 0xC，src/ 保持 HEAD 的 `<` 形式 |
+| I:0001d0fd:1 | STATUS_SLIDE_FRAME_COUNT - 1 | 滑出迴圈 0～0xB：原版 CMP 0xB／JLE 即小於畫格數 0xC，src/ 保持 HEAD 的 `<` 形式 |
 | I:0001d144:1 | SPELL_SELECT_CANCELLED | 法術清單按 Esc 的結果 |
 | I:0001d229:1 | TARGET_RESULT_CANCELLED | 目標選取按 Esc 取消（rest_input_input 的名稱） |
 | I:0001d242:1 | TARGET_RESULT_CANCELLED | 目標選取按 Esc 取消（rest_input_input 的名稱） |

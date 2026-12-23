@@ -273,7 +273,7 @@ FD2_EXTERN_C_END
  *     MOV  EAX,[0x53C2F]                 ; active_spell_id
  *     CALL dword ptr [EAX*0x4 + 0x51D01] ; table[spell_id](caster,n_tgt,tgt_buf)
  *   fd2_spell_selection_menu_main  @ 0x1D479: same form, indexed by the
- *     player-selected spell id (spell_id_list[cursor]).
+ *     player-selected spell id (spell_ids[data_fd2_ui_menu_cursor_idx]).
  * Hence stride is 4 and the element type is void (*)(uint32,uint32,uint8 *).
  *
  * The two readers only reach this table on the status/special branch (spell id

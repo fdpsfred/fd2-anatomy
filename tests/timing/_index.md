@@ -109,6 +109,7 @@
 | `slide_panel_step_bottom_small.md` | CH01 待命快照，以測試緩衝區為來源、遊戲工作區為目的，以畫格索引 0～0xD 直接呼叫（呼叫者只傳 0～0xB） | `fd2_slide_panel_step_bottom_small` |
 | `chapter_24_end.md` | CH24 待命快照，呼叫一次 `fd2_chapter_24_end()`；顯示對話與重畫戰場的函式設為 `stub` | `fd2_chapter_24_end` |
 | `slide_panel_step_bottom_main.md` | CH02 待命快照，以測試緩衝區當來源，畫格 0～11 各直接呼叫一次 | `fd2_slide_panel_step_bottom_main` |
+| `spell_selection_menu_main.md` | CH02 待命快照，對學會一個法術的 1 號單位直接呼叫一次，選第一個法術、確認目標並施放；讀鍵、選目標、施法演出與戰場重畫設為 `stub` | `fd2_spell_selection_menu_main` |
 | `open_char_status_screen.md` | CH02 待命快照，對沒有學會法術的 0 號與學會法術的 1 號單位各直接呼叫一次；讀檔、讀鍵、音效與兩個繪圖函式設為 `stub` | `fd2_open_char_status_screen` |
 | `paint_char_sprite_at_world_with_mode.md` | 第 1、2 章待命快照，以 `set` 固定畫格計數後，對視窗內外的單位以剪影與原色各直接呼叫一次，再讓 0 號單位左、上、右各走一格並寫入行走相位；兩個繪圖函式設為 `stub` | `fd2_paint_char_sprite_at_world_with_mode` |
 

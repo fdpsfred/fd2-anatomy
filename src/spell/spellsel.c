@@ -282,92 +282,81 @@ int /* enum spell_select_result */ fd2_spell_select_input_loop(uint32 caster_idx
 }
 
 /* ----------------------------------------------------------------
- * fd2_spell_selection_menu_main(caster_idx) @ 0x1cff0  (1 caller)
+ * fd2_spell_selection_menu_main @ 0x1CFF0
  *
- * Battle in-combat spell-selection modal (main entry). Opened by
- * fd2_player_inline_action_menu_dispatch when the player picks "Spell".
+ * The spell command of a unit the player is moving: choose a spell from
+ * the caster's list, choose its target, cast it and settle the deaths
+ * and drops. caster_idx is the caster's index in the runtime_char array;
+ * the battle cursor stands on the caster's tile when this is called.
  *
- * Setup (same three-buffer layout as the status overview screen):
- *   alloc accumulator/snapshot/composed buffers (64000 each), snapshot
- *   the VGA frame at 0xA0000 into snapshot, copy into composed, render
- *   the static status layout + the spell list (highlight = -1) into it,
- *   then a 12-frame slide-in (frame 11..0) via the outro-step driver.
+ * Spell list: the screen is saved, the status layout with the spell list
+ * is composed off screen and slid in, fd2_spell_select_input_loop runs
+ * until it confirms or cancels, then the panels slide out again and the
+ * screen is restored. Nothing waits between the STATUS_SLIDE_FRAME_COUNT
+ * frames of a slide, so it runs as fast as the drawing does.
  *
- * Input loop: repeat fd2_spell_select_input_loop(caster_idx) until it
- * returns non-zero (1 = commit at current_menu_cursor_idx, -1 = Esc).
+ * Target selection, by the spell's cast_range (range code of the reach
+ * from the caster; the effect around the chosen tile is area):
+ *   - not 0, SPELL_TELEPORT: pick the unit to move within cast_range
+ *     (the caster's own tile is excluded), then its destination tile,
+ *     which is stored in data_fd2_battle_teleport_dest_world_x and _y
+ *     before the cursor goes back to the caster.
+ *   - not 0, any other spell: pick a tile within cast_range, then collect
+ *     the targets: SPELL_SONIC_BLADE those on a straight line from the
+ *     caster towards the tile, the others those within area of the tile.
+ *   - 0: the spell acts around the caster. The enemies within area are
+ *     collected at once and the player only confirms inside that area, or
+ *     can only cancel when it holds no enemy.
+ * data_fd2_battle_cursor_overlay_mode shows the effect area meanwhile
+ * (area + CURSOR_OVERLAY_AREA_0) and only the cursor when cast_range is 0.
  *
- * Teardown: 12-frame slide-out (frame 0..0xB), restore the VGA snapshot
- * to 0xA0000, free the three buffers. On Esc (loop == -1) return -1.
+ * Casting: SPELL_DEATH_CURSE to SPELL_PARALYZE except
+ * SPELL_DRAGON_BREAKER go to their entry of
+ * data_fd2_battle_spell_handler_table, between the loading and the freeing
+ * of the status spell sound bank and after the palette flash; every other
+ * spell is played by fd2_play_spell_cast_sequence. The spell id is read
+ * from the list again at each use.
  *
- * Spell dispatch (loop != -1):
- *   pSpell        = fd2_get_spell_effect_entry(spell_id_list[cursor])
- *   battle phase  = pSpell[4] + 2  (animation freeze period)
- *   aoe_kind      = pSpell[3]      (0 = single, !=0 = AoE)
- *   spell_id      = spell_id_list[cursor]
+ * fd2_build_usable_spell_list does not know that the list has room for 12
+ * spell ids only. 12 is also the most a party member can learn (CHAR_YUNI
+ * promoted to CHAR_YUNI_SUMMONER, by the initial spells and the learning
+ * table), so it does not overflow.
  *
- * Target-selection branch:
- *   - aoe_kind != 0 && spell_id == 0x17 (teleport-class): two-stage
- *     target pick (source range, then a free destination via wait mode
- *     6); on commit, record the teleport destination world coords and
- *     pan the cursor.
- *   - aoe_kind == 0 || spell_id == 0x17 (single target): pick within the
- *     spell range (wait mode 5 when no targets in range, else 4).
- *   - else (AoE, aoe_kind != 0 && spell_id != 0x17): pick the AoE anchor
- *     (wait mode = pSpell[6]); spell 0x1E uses a line scan to resolve the
- *     final hit list, all others a second AoE compute pass.
- *
- * On cancel (result == -1): restore the cursor, return 0.
- * On hit: composite the frame, then either
- *   - spell_id < 9 || == 0x18 || > 0x1B: fd2_play_spell_cast_sequence
- *     (ordinary attack / heal / full-party spells), or
- *   - 9 <= spell_id <= 0x1B && != 0x18 (status/special spells): load the
- *     status SFX, play the palette flash, invoke the per-spell status
- *     handler in data_fd2_battle_spell_handler_table[spell_id]
- *     (called with caster_idx, hit count, target buffer), free the SFX.
- * Then collect/animate/process death drops and return 1.
- *
- * Returns: 1 = cast performed, 0 = target cancelled, -1 = menu cancelled.
- *
- * Cdecl, 1 stack param. The binary's __CHK(0x108) stack-probe prologue is
- * compiler-injected and not part of the source.
- *
- * NOTE: the three "dropped-argument" CALLs flagged by the decompiler are
- * reconstructed from the disassembly here -- the per-spell status handler
- * table call passes (caster_idx, n_targets, target_buf), and the cast /
- * drops calls take the live target/drop counts -- matching the machine code.
+ * Returns SPELL_MENU_CANCELLED on Esc in the spell list, SPELL_MENU_RETRY
+ * when the target selection was cancelled (the cursor is back on the
+ * caster), SPELL_MENU_CAST once the spell was cast. The only caller,
+ * fd2_player_inline_action_menu_dispatch, calls this function again on
+ * SPELL_MENU_RETRY, which reopens the spell list, and goes back to the
+ * action menu on SPELL_MENU_CANCELLED.
  * ---------------------------------------------------------------- */
 int /* enum spell_menu_result */ fd2_spell_selection_menu_main(uint32 caster_idx)
 {
-    const spell_effect *pSpell;
-    uint32 aoe_kind;
-    uint32 spell_id;
-    uint32 aoe_target_count;
-    uint32 n_targets;
-    uint32 drops_count;
-    int    result_or_aoe;
-    int    loop_result;
-    int    wait_mode;
-    uint32 frame;
-    uint32 saved_cursor_x;
-    uint32 saved_cursor_y;
-    uint8  target_buf[100];
-    uint8  drops_buf[100];
-    uint8  spell_id_list[12];
+    uint8 targets[TARGET_CANDIDATE_BUFFER_SIZE];
+    uint8 drops[100];
+    uint8 spell_ids[12];
+    const spell_effect *effect;
+    int input_result;
+    int frame;
+    int n_candidates;
+    int n_targets;
+    int n_drops;
+    int cast_range;
+    int area;
+    uint32 caster_y;
 
+    /* Compose the status layout with the spell list and slide it in. */
     data_fd2_ui_slide_anim_accumulator_buf_ptr = (uint8 *)malloc(SCREEN_SIZE);
     data_fd2_ui_slide_bg_snapshot_buf_ptr = (uint8 *)malloc(SCREEN_SIZE);
     data_fd2_ui_slide_composed_target_buf_ptr = (uint8 *)malloc(SCREEN_SIZE);
-
-    memmove((void *)data_fd2_ui_slide_bg_snapshot_buf_ptr,
-            (void *)SCREEN_BASE, SCREEN_SIZE);
-    memmove((void *)data_fd2_ui_slide_composed_target_buf_ptr,
-            (void *)data_fd2_ui_slide_bg_snapshot_buf_ptr, SCREEN_SIZE);
+    memmove(data_fd2_ui_slide_bg_snapshot_buf_ptr, (void *)SCREEN_BASE, SCREEN_SIZE);
+    memmove(data_fd2_ui_slide_composed_target_buf_ptr,
+            data_fd2_ui_slide_bg_snapshot_buf_ptr, SCREEN_SIZE);
     fd2_render_status_screen_static_layout(
         caster_idx, (uint32)data_fd2_ui_slide_composed_target_buf_ptr);
     fd2_draw_spell_selection_list(
-        caster_idx, (uint32)SPELL_LIST_NO_HIGHLIGHT, (uint32)data_fd2_ui_slide_composed_target_buf_ptr);
-
-    for (frame = STATUS_SLIDE_FRAME_COUNT - 1; (int)frame >= 0; frame = frame - 1) {
+        caster_idx, (uint32)SPELL_LIST_NO_HIGHLIGHT,
+        (uint32)data_fd2_ui_slide_composed_target_buf_ptr);
+    for (frame = STATUS_SLIDE_FRAME_COUNT - 1; frame >= 0; frame--) {
         fd2_render_status_screen_slide_frame(
             frame, (uint32)data_fd2_ui_slide_anim_accumulator_buf_ptr,
             (uint32)data_fd2_ui_slide_composed_target_buf_ptr,
@@ -376,100 +365,105 @@ int /* enum spell_menu_result */ fd2_spell_selection_menu_main(uint32 caster_idx
 
     data_fd2_ui_menu_cursor_idx = 0;
     do {
-        loop_result = fd2_spell_select_input_loop(caster_idx);
-    } while (loop_result == SPELL_SELECT_PENDING);
+        input_result = fd2_spell_select_input_loop(caster_idx);
+    } while (input_result == SPELL_SELECT_PENDING);
 
-    for (frame = 0; (int)frame < (int)STATUS_SLIDE_FRAME_COUNT; frame = frame + 1) {
+    /* Slide the panels out and restore the screen. The comparison is
+     * with the last frame, as in the original (0x1D0FD: CMP EBX,0xB / JLE). */
+    for (frame = 0; frame <= STATUS_SLIDE_FRAME_COUNT - 1; frame++) {
         fd2_render_status_screen_slide_frame(
             frame, (uint32)data_fd2_ui_slide_anim_accumulator_buf_ptr,
             (uint32)data_fd2_ui_slide_composed_target_buf_ptr,
             (uint32)data_fd2_ui_slide_bg_snapshot_buf_ptr);
     }
-    memmove((void *)SCREEN_BASE,
-            (void *)data_fd2_ui_slide_bg_snapshot_buf_ptr, SCREEN_SIZE);
-    free((void *)data_fd2_ui_slide_anim_accumulator_buf_ptr);
-    free((void *)data_fd2_ui_slide_bg_snapshot_buf_ptr);
-    free((void *)data_fd2_ui_slide_composed_target_buf_ptr);
-
-    if (loop_result == SPELL_SELECT_CANCELLED) {
+    memmove((void *)SCREEN_BASE, data_fd2_ui_slide_bg_snapshot_buf_ptr, SCREEN_SIZE);
+    free(data_fd2_ui_slide_anim_accumulator_buf_ptr);
+    free(data_fd2_ui_slide_bg_snapshot_buf_ptr);
+    free(data_fd2_ui_slide_composed_target_buf_ptr);
+    if (input_result == SPELL_SELECT_CANCELLED) {
         return SPELL_MENU_CANCELLED;
     }
 
-    fd2_build_usable_spell_list(caster_idx, (uint32)spell_id_list);
-    pSpell = fd2_get_spell_effect_entry(
-        (int)spell_id_list[data_fd2_ui_menu_cursor_idx]);
-    data_fd2_battle_cursor_overlay_mode = (uint32)pSpell->area + CURSOR_OVERLAY_AREA_0;
-    aoe_kind = (uint32)pSpell->cast_range;
-    spell_id = (uint32)spell_id_list[data_fd2_ui_menu_cursor_idx];
+    fd2_build_usable_spell_list(caster_idx, (uint32)spell_ids);
+    effect = fd2_get_spell_effect_entry(spell_ids[data_fd2_ui_menu_cursor_idx]);
+    data_fd2_battle_cursor_overlay_mode = effect->area + CURSOR_OVERLAY_AREA_0;
+    cast_range = effect->cast_range;
 
-    if (aoe_kind != 0 && spell_id == SPELL_TELEPORT) {
-        /* teleport-class: source range pick, then free destination pick */
-        aoe_target_count = fd2_compute_aoe_targets(
+    if (cast_range != 0 &&
+        spell_ids[data_fd2_ui_menu_cursor_idx] == SPELL_TELEPORT) {
+        /* Pick the unit to move; the inner radius 1 leaves out the
+         * caster's own tile. */
+        n_candidates = fd2_compute_aoe_targets(
             data_fd2_battle_cursor_world_x, data_fd2_battle_cursor_world_y,
-            (uint32)target_buf, aoe_kind, 1, (uint32)pSpell->target_side);
-        result_or_aoe = fd2_wait_for_action_target_input(
-            (int)pSpell->target_side, aoe_target_count, target_buf);
+            (uint32)targets, cast_range, 1, effect->target_side);
+        input_result = fd2_wait_for_action_target_input(
+            effect->target_side, n_candidates, targets);
         fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
-
         n_targets = fd2_compute_aoe_targets(
             data_fd2_battle_cursor_world_x, data_fd2_battle_cursor_world_y,
-            (uint32)target_buf, (uint32)pSpell->area, 0, (uint32)pSpell->target_side);
+            (uint32)targets, effect->area, 0, effect->target_side);
         fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
 
-        if (result_or_aoe != TARGET_RESULT_CANCELLED) {
-            result_or_aoe = fd2_wait_for_action_target_input(
-                TARGET_SELECT_TELEPORT_DEST, (uint32)target_buf[0], (uint8 *)0);
+        /* Then the tile to move it to. */
+        if (input_result != TARGET_RESULT_CANCELLED) {
+            input_result = fd2_wait_for_action_target_input(
+                TARGET_SELECT_TELEPORT_DEST, targets[0], 0);
         }
-        if (result_or_aoe != TARGET_RESULT_CANCELLED) {
-            data_fd2_battle_teleport_dest_world_x =
-                data_fd2_battle_cursor_world_x;
-            data_fd2_battle_teleport_dest_world_y =
-                data_fd2_battle_cursor_world_y;
+        if (input_result != TARGET_RESULT_CANCELLED) {
+            data_fd2_battle_teleport_dest_world_x = data_fd2_battle_cursor_world_x;
+            data_fd2_battle_teleport_dest_world_y = data_fd2_battle_cursor_world_y;
             data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
             fd2_pan_cursor_to_char(caster_idx);
             data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
         }
     }
-    else if (aoe_kind == 0 || spell_id == SPELL_TELEPORT) {
-        /* single target */
+    /* The second test is always true here; the original has it too
+     * (0x1D28F-0x1D2A0). */
+    else if (cast_range != 0 &&
+             spell_ids[data_fd2_ui_menu_cursor_idx] != SPELL_TELEPORT) {
+        /* Pick the tile the spell is aimed at. */
+        n_candidates = fd2_compute_aoe_targets(
+            data_fd2_battle_cursor_world_x, data_fd2_battle_cursor_world_y,
+            (uint32)targets, cast_range, 0, effect->target_side);
+        /* n_targets holds the caster's column until the count replaces it,
+         * as in the original (ESI, 0x1D2C7 and 0x1D332). */
+        n_targets = data_fd2_battle_cursor_world_x;
+        caster_y = data_fd2_battle_cursor_world_y;
+        input_result = fd2_wait_for_action_target_input(
+            effect->target_side, n_candidates, targets);
+        fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
+
+        /* Collect the units it hits. */
+        if (spell_ids[data_fd2_ui_menu_cursor_idx] != SPELL_SONIC_BLADE) {
+            n_targets = fd2_compute_aoe_targets(
+                data_fd2_battle_cursor_world_x, data_fd2_battle_cursor_world_y,
+                (uint32)targets, effect->area, 0, effect->target_side);
+        }
+        else {
+            /* The last argument 1 selects the enemies. */
+            n_targets = fd2_scan_chars_along_line_with_team_filter(
+                data_fd2_battle_cursor_world_x, data_fd2_battle_cursor_world_y,
+                (uint32)targets, n_targets, caster_y,
+                effect->cast_range - RANGE_CODE_STRAIGHT_BASE, 1);
+        }
+    }
+    else {
+        /* Centred on the caster. The area is taken back from the overlay
+         * mode set above (0x1D366-0x1D36E). */
+        area = data_fd2_battle_cursor_overlay_mode - CURSOR_OVERLAY_AREA_0;
         data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
         n_targets = fd2_compute_aoe_targets(
             data_fd2_battle_cursor_world_x, data_fd2_battle_cursor_world_y,
-            (uint32)target_buf, (uint32)pSpell->area, 0, TEAM_FILTER_ENEMY);
-        wait_mode = TARGET_SELECT_MARKED_TILE;
+            (uint32)targets, area, 0, TEAM_FILTER_ENEMY);
+        input_result = TARGET_SELECT_MARKED_TILE;
         if (n_targets == 0) {
-            wait_mode = TARGET_SELECT_CANCEL_ONLY;
+            input_result = TARGET_SELECT_CANCEL_ONLY;
         }
-        result_or_aoe = fd2_wait_for_action_target_input(
-            wait_mode, 0, target_buf);
+        input_result = fd2_wait_for_action_target_input(input_result, 0, targets);
     }
-    else {
-        /* AoE (aoe_kind != 0 && spell_id != 0x17) */
-        aoe_target_count = fd2_compute_aoe_targets(
-            data_fd2_battle_cursor_world_x, data_fd2_battle_cursor_world_y,
-            (uint32)target_buf, aoe_kind, 0, (uint32)pSpell->target_side);
-        saved_cursor_x = data_fd2_battle_cursor_world_x;
-        saved_cursor_y = data_fd2_battle_cursor_world_y;
-        result_or_aoe = fd2_wait_for_action_target_input(
-            (int)pSpell->target_side, aoe_target_count, target_buf);
-        fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
-
-        if (spell_id == SPELL_SONIC_BLADE) {
-            n_targets = fd2_scan_chars_along_line_with_team_filter(
-                data_fd2_battle_cursor_world_x, data_fd2_battle_cursor_world_y,
-                (uint32)target_buf, saved_cursor_x, saved_cursor_y,
-                (uint32)(pSpell->cast_range - RANGE_CODE_STRAIGHT_BASE), 1);
-        }
-        else {
-            n_targets = fd2_compute_aoe_targets(
-                data_fd2_battle_cursor_world_x, data_fd2_battle_cursor_world_y,
-                (uint32)target_buf, (uint32)pSpell->area, 0, (uint32)pSpell->target_side);
-        }
-    }
-
     fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
 
-    if (result_or_aoe == TARGET_RESULT_CANCELLED) {
+    if (input_result == TARGET_RESULT_CANCELLED) {
         data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
         fd2_pan_cursor_to_char(caster_idx);
         data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
@@ -478,21 +472,25 @@ int /* enum spell_menu_result */ fd2_spell_selection_menu_main(uint32 caster_idx
 
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     fd2_composite_battle_frame(0);
-    spell_id = (uint32)spell_id_list[data_fd2_ui_menu_cursor_idx];
-    if (spell_id < SPELL_DEATH_CURSE || spell_id == SPELL_DRAGON_BREAKER || spell_id > SPELL_PARALYZE) {
+    if (spell_ids[data_fd2_ui_menu_cursor_idx] < SPELL_DEATH_CURSE ||
+        spell_ids[data_fd2_ui_menu_cursor_idx] == SPELL_DRAGON_BREAKER ||
+        spell_ids[data_fd2_ui_menu_cursor_idx] > SPELL_PARALYZE) {
         fd2_play_spell_cast_sequence(
-            caster_idx, spell_id, n_targets, (uint32)target_buf);
+            caster_idx, spell_ids[data_fd2_ui_menu_cursor_idx],
+            n_targets, (uint32)targets);
     }
     else {
         fd2_load_status_effect_sfx();
-        fd2_play_spell_palette_flash_with_sfx((int)spell_id);
-        data_fd2_battle_spell_handler_table[spell_id](
-            caster_idx, n_targets, target_buf);
+        fd2_play_spell_palette_flash_with_sfx(spell_ids[data_fd2_ui_menu_cursor_idx]);
+        data_fd2_battle_spell_handler_table[spell_ids[data_fd2_ui_menu_cursor_idx]](
+            caster_idx, n_targets, targets);
         fd2_stop_and_free_status_effect_sfx();
     }
-    drops_count = fd2_collect_pending_death_drops((uint32)drops_buf);
+
+    /* Settle the units the spell killed. */
+    n_drops = fd2_collect_pending_death_drops((uint32)drops);
     fd2_play_death_animation_and_mark_dead();
-    fd2_process_battle_drop_entries(caster_idx, drops_count, (uint32)drops_buf);
+    fd2_process_battle_drop_entries(caster_idx, n_drops, (uint32)drops);
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
     return SPELL_MENU_CAST;
 }

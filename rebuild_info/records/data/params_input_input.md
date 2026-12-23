@@ -29,7 +29,7 @@
 ## 型別、長度、邊界與依據
 
 - `fd2_wait_for_action_target_input` 的 `mode`：4 byte（0x115C7 以 dword 載入 EDI），只有相等比較（0x115D1、0x11637、0x11719、0x11747 都接 JZ／JNZ），號性無從區分，維持 src/ 現在的 `int`，加 `/* enum target_select_mode */`；Ghidra 端由 ghidra_apply.py 建立 4 byte 的 `target_select_mode`。轉傳到 `fd2_scan_chars_within_manhattan_range` 的參數由 params_battle_btl_aitg 註明為 `int /* enum team_filter */`，同樣 4 byte。值域：0～3 是 `enum team_filter`，4～6 是本 enum；其他值（例如 5 以外不合法的表值）走 0x1174C 的篩選，篩選比較都不成立，確認永遠不接受。
-- src/spell/spellsel.c 的 `wait_mode` 是 `int`，指定 enum 常數不改變產生的 `MOV EDI,imm`（0x1D398、0x1D3A1）。
+- src/spell/spellsel.c 的模式先存進 `input_result`（`int`，回傳值也存在同一個變數，原版都在 EDI：0x1D398、0x1D3B4），指定 enum 常數不改變產生的 `MOV EDI,imm`（0x1D398、0x1D3A1）。
 - `fd2_wait_input_with_chapter_dialog_blink` 的 `mode`：4 byte（0x2D8C3 以 dword 比較），只比較 0（JNZ），維持 `uint32`，加 `/* enum menu_panel_mode */`；Ghidra 中 `menu_panel_mode` 現在是 4 byte，與 `uint32` 相同，四個成員都已存在。
 - 全部替換都是等值的 enum 常數，只用於相等比較與推入參數，不涉及有號比較，不需轉型。
 - 本單位沒有全域，「## 全域型別」一節省略。

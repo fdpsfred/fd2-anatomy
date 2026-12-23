@@ -88,16 +88,17 @@
 - **選單主體** `fd2_spell_selection_menu_main` @ 0x1CFF0：玩家在戰鬥中選 spell 後開的 modal。
   配置三個 64000-byte 緩衝（accumulator／snapshot／composed），快照 VGA 畫面、疊上狀態版面與法術
   清單，做 12 幀滑入；反覆呼叫輸入迴圈直到提交或取消；再 12 幀滑出、還原畫面、釋放緩衝。
-  提交後讀 spell_effect 記錄決定目標選取模式：
-  - `pSpell[3]` = aoe_kind（0 = 單體、非 0 = AoE 範圍）
-  - `pSpell[4]` = 施法半徑／形狀（同時決定動畫凍結期 `battle_anim_phase = pSpell[4] + 2`）
-  - `pSpell[6]` = AoE 等待模式參數
-  目標分三支：**傳送類**（aoe_kind != 0 且 spell_id == 0x17）做兩段選取（先來源範圍、再自由目的
-  地，wait mode 6），把傳送目的座標記進 `data_fd2_battle_teleport_dest_world_x`／`_y`（0x51CF9、0x51CFD，
+  提交後讀 `spell_effect` 記錄決定怎麼選目標：
+  - `cast_range`（+3）：施法距離的範圍代碼（低於 0x10 是步數，0x10 以上是直線長度加 0x10）；0 表示以施法者為中心
+  - `area`（+4）：選定格周圍的效果範圍代碼（選目標時的游標疊圖模式 `data_fd2_battle_cursor_overlay_mode` = `area` + 2）
+  - `target_side`（+6）：隊伍篩選，同時是等待選目標函式的模式 0～3
+  目標分三支：**傳送術**（`cast_range` 不是 0 且法術編號 0x17）做兩段選取（先在施法距離內選被傳送的
+  單位、再選目的格，等待模式 6），把傳送目的座標記進 `data_fd2_battle_teleport_dest_world_x`／`_y`（0x51CF9、0x51CFD，
   初值都是 0x12；另一個寫入點是道具指令 `fd2_item_command_menu_dispatch`，讀取只有
-  `fd2_cast_spell_17_teleport`）；**單體**（aoe_kind == 0 或 spell_id == 0x17）在射程內選點
-  （射程內有敵 wait mode 4、無敵 5）；**AoE**（其餘）選 AoE 錨點（wait mode = pSpell[6]），
-  spell 0x1E 用直線掃描解算命中名單，其餘做第二次 AoE 計算。命中後依前述兩條路派遣，最後收集
+  `fd2_cast_spell_17_teleport`）；**其他施法距離不是 0 的法術**先在施法距離內選一格，
+  再收集命中的單位：音速刃（0x1E）沿施法者到選定格的直線掃描，其餘依 `area` 收集選定格周圍的單位；
+  **施法距離是 0** 的法術直接收集施法者周圍 `area` 範圍內的敵人，玩家只做確認（有敵人時等待模式 4、
+  沒有時 5，只能取消）。選目標時取消回到施法者的格子、回傳 0，呼叫者重新開啟法術選單。確定目標後依前述兩條路派遣，最後收集
   死亡掉落、播死亡動畫、處理掉落。
 - **狀態法術色閃** `fd2_play_spell_palette_flash_with_sfx` @ 0x1D6C8：狀態類法術的施法特效，
   播放狀態 SFX 後把 VGA DAC index 0 用該法術的招牌色閃 4 次。RGB 來自 108-byte（36×3）色表，
