@@ -1105,10 +1105,10 @@ void fd2_render_circle_anim_row(int cx, int cy, int r, int scale_num,
  * 1.6 = CIRCLE_BAND_RADIUS_SCALE (the literal at 0x50208).
  *
  * The original has no explicit RET: on loop exit (JGE 0x21DAD) it tail-
- * jumps into the shared POP EBP/EDI/ESI/EBX + RET that the orphan fn
- * @ 0x21BD0 ends with (same PUSH EBX/ESI/EDI/EBP frame shape, so Watcom
- * merges the register-restore epilogue); the C equivalent is the loop
- * simply running to completion.
+ * jumps into the POP EBP/EDI/ESI/EBX + RET at the end of
+ * fd2_execute_aoe_spell_with_caster_portrait_radial_scatter (0x21BD0):
+ * the compiler merged the two identical register-restore epilogues. The
+ * C equivalent is the loop simply running to completion.
  *
  * 5 callers (6 sites): fd2_play_variant_b_slide_pre_effect (x2),
  * fd2_animate_warp_teleport_char, fd2_animate_warp_out_collapse,

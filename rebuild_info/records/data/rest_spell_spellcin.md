@@ -20,10 +20,10 @@
 
 ### 3. 放射散布精靈動畫：enum `aoe_scatter_anim`（I:00021ccb:1、I:00021cdb:1、I:00021d82:1、I:00021e97:1）
 
-- `fd2_execute_aoe_spell_with_caster_portrait_radial_scatter`（沒有呼叫者）：0x21CC2 `MOVSX EBX,word [ESP+EAX+0x64]`、0x21CC7 `TEST EBX,EBX`／`JLE`、0x21CCB `CMP EBX,0x136`／0x21CD1 `JGE`；0x21CD3 `MOVSX EDX,word [ESP+EAX]`、0x21CD7 `TEST`／`JLE`、0x21CDB `CMP EDX,0xbe`／0x21CE1 `JGE`：x、y 都在開區間 (0, 0x136)、(0, 0xBE) 內才畫。繪製位址是工作區 + y × 0x1C8 + x + 0x8088（0x21CF8 `IMUL EDX,EDX,0x1c8`、src/ 第 444-445 行），所以座標是戰場視窗內的像素座標；0x136 = `BATTLE_VIEW_WIDTH` − 2、0xBE = `BATTLE_VIEW_HEIGHT` − 2（視窗 0x138 × 0xC0，0x21D17-0x21D1C 推給 `fd2_blit_rectangle` 的寬高）。值寫成 `BATTLE_VIEW_WIDTH - 2`、`BATTLE_VIEW_HEIGHT - 2`；為什麼少 2 沒有 asm 證據，註解不解釋。
+- `fd2_execute_aoe_spell_with_caster_portrait_radial_scatter`（沒有呼叫者）：0x21CC2 `MOVSX EBX,word [ESP+EAX+0x64]`、0x21CC7 `TEST EBX,EBX`／`JLE`、0x21CCB `CMP EBX,0x136`／0x21CD1 `JGE`；0x21CD3 `MOVSX EDX,word [ESP+EAX]`、0x21CD7 `TEST`／`JLE`、0x21CDB `CMP EDX,0xbe`／0x21CE1 `JGE`：x、y 都在開區間 (0, 0x136)、(0, 0xBE) 內才畫。繪製位址是工作區 + y × 0x1C8 + x + 0x8088（0x21CF8 `IMUL EDX,EDX,0x1c8`，src/ 寫成 `PIXEL_ADDR(data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, x, sprite_y[i])`），所以座標是戰場視窗內的像素座標；0x136 = `BATTLE_VIEW_WIDTH` − 2、0xBE = `BATTLE_VIEW_HEIGHT` − 2（視窗 0x138 × 0xC0，0x21D17-0x21D1C 推給 `fd2_blit_rectangle` 的寬高）。值寫成 `BATTLE_VIEW_WIDTH - 2`、`BATTLE_VIEW_HEIGHT - 2`；為什麼少 2 沒有 asm 證據，註解不解釋。
 - 0x21D6C-0x21D7F：y 減掉該精靈的上升速度後 `MOVSX`，0x21D82 `CMP EAX,-0xa`／0x21D85 `JGE`（有號）：新 y 小於 −10 時呼叫 `fd2_scatter_sprite_around_origin_with_random_offset` 重新散布。具名 `AOE_SCATTER_RESCATTER_Y = -10`。
 - `fd2_scatter_sprite_around_origin_with_random_offset`：0x21E90 呼叫 `fd2_advance_rng_state`，0x21E97 `MOV EBX,0x8`、0x21E9C-0x21E9F `IDIV EBX`、0x21EA1 `INC EDX`、0x21EA8 存成該精靈的上升速度 byte（呼叫者 0x21D6C 讀它減 y）。8 是上升速度的種類數（每格上升 1～8 像素），具名 `AOE_SCATTER_RISE_SPEED_COUNT = 8`。
-- 四個值屬於同一段動畫，放在一個 enum。比較不必轉型（`src_conventions.md`「enum 常數在三種用法要寫成 `(int)常數`」）；src/ 的兩個上界寫成 `(int)AOE_SCATTER_SPRITE_X_END`、`(int)AOE_SCATTER_SPRITE_Y_END`，與其他單位的寫法一致。
+- 四個值屬於同一段動畫，放在一個 enum。比較不必轉型（`src_conventions.md`「enum 常數在三種用法要寫成 `(int)常數`」）；src/ 的兩個上界與重新散布的門檻都直接寫常數，不轉型：比較的另一邊是 `int` 或 `int16`，條件跳躍是有號的（0x21CD1、0x21CE1、0x21D85 `JGE`）。
 
 ### 4. 必殺技：enum `special_attack_figani_slots`、`special_attack_damage_steps`（I:000277ab:1、I:00027c77:1、I:00027c81:1）
 

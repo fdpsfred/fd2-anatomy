@@ -345,124 +345,105 @@ void fd2_scatter_sprite_around_origin_with_random_offset(
 
 /* ----------------------------------------------------------------
  * fd2_execute_aoe_spell_with_caster_portrait_radial_scatter @ 0x21bd0
- *   (0 callers -- ORPHAN / UNREACHABLE)
+ *   (0 callers)
  *
- * AoE radial sprite-scatter cinematic with a caster portrait. Implemented in
- * the binary but never invoked by any caller, not present in the spell dispatch
- * table @ 0x51D01, and its address bytes never appear as a function pointer.
- * Emitted verbatim for completeness; it is a vestige of a cut/planned spell.
+ * Effect of sprites that appear around a centre point and rise: each
+ * sprite recolors the battle view under it instead of being drawn in
+ * its own colors. Nothing in the original reaches the entry (no CALL
+ * or JMP goes to 0x21BD0 and no table or fixup holds its address), so
+ * the game never runs this function.
  *
- * The body shares its frame-cleanup epilogue (0x21DAD: ADD ESP,0x10C + POP
- * regs + RET) with fd2_render_filled_circle_band_anim @ 0x22046, which has a
- * conditional JMP at 0x220FF into 0x21DAD (Watcom shared-epilogue between two
- * adjacent functions of identical frame shape). That is a binary layout detail;
- * each function is emitted as its own self-contained C routine.
+ *   origin_x, origin_y  scatter centre, in battle view pixels.
+ *   sprite_idx          sprite of the sheet at
+ *                       data_fd2_resource_portrait_sheet_ptr that
+ *                       serves as the recolor mask of every slot.
+ *   scatter_range_max   upper bound of the scatter radius, in pixels.
+ *   frame_count         number of frames to play; the frame counter is
+ *                       a byte, so a count above 255 never ends.
+ *   max_sprites         largest number of sprites shown at once. It is
+ *                       not checked against the 50 slots of the local
+ *                       arrays.
+ *   backdrop            WORK_AREA_SIZE bytes: the work area without the
+ *                       effect.
  *
- * Params (cdecl, 7 stack args):
- *   origin_x, origin_y       -- AoE center pixel coordinates
- *   portrait_idx             -- caster portrait_sheet entry index
- *   scatter_range_max        -- sprite radial scatter max radius
- *   animation_frame_count    -- total animation frames
- *   max_active_sprites       -- simultaneous active-sprite cap (<= 50)
- *   ptr_game_state_snapshot  -- backdrop source, memmove'd in each frame
+ * Every frame:
+ *   1. While fewer than max_sprites slots are in use, one more slot is
+ *      opened and scattered around the centre.
+ *   2. The backdrop is copied over the work area.
+ *   3. Every slot with 0 < x < AOE_SCATTER_SPRITE_X_END and
+ *      0 < y < AOE_SCATTER_SPRITE_Y_END recolors the work area at its
+ *      position through palette-remap table 3 (one of the brightening
+ *      tables, see enum palette_remap_ramp) where the mask is not 0.
+ *   4. The battle view is copied to the screen.
+ *   5. Every slot rises by its own speed; one that is now above
+ *      AOE_SCATTER_RESCATTER_Y is scattered around the centre again.
+ *   6. Wait 10 ms.
  *
- * sprite_mask is the caster portrait's pixel data, located via the portrait
- * sheet's self-relative offset table: *(int*)(sheet + 6 + portrait_idx*4) is
- * a sheet-relative offset, added back to the sheet base.
- *
- * Per animation frame:
- *   - if active_sprite_count < max_active_sprites: scatter one new sprite
- *     around the origin (random polar offset) and bump the count.
- *   - restore the backdrop into the large game-state buffer (memmove 0x25680).
- *   - draw every active sprite that lands inside [1,0x135]x[1,0xbd] into the
- *     buffer at +0x8088 via the palette-remap sprite blitter (remap table from
- *     the tile-anim table base + *(base+0x12)).
- *   - blit the composed buffer (+0x8088) to the mode-13h framebuffer 0xA0504.
- *   - move every sprite up by its per-sprite shrink rate (sprite_type); any
- *     sprite that rises past y < -10 is re-scattered.
- *   - delay 10 ticks.
- *
- * The binary's __CHK(0x13C) stack-probe prologue is compiler-injected and not
- * part of the source. Explicit RET at 0x21DB1 (cdecl, caller cleans the 7
- * args). The 50-entry sprite arrays live on the stack (sprite_type_array is 52
- * bytes in the binary's frame layout).
+ * The four POPs and the RET at the end (0x21DAD-0x21DB1) are also the end of
+ * fd2_render_filled_circle_band_anim, which jumps to them from 0x220FF:
+ * the compiler merged the identical function ends.
  * ---------------------------------------------------------------- */
 void fd2_execute_aoe_spell_with_caster_portrait_radial_scatter(
-    int origin_x, int origin_y, int portrait_idx, int scatter_range_max,
-    int animation_frame_count, int max_active_sprites,
-    uint32 *ptr_game_state_snapshot)
+    int origin_x, int origin_y, int sprite_idx, int scatter_range_max,
+    int frame_count, int max_sprites, uint32 *backdrop)
 {
-    short sprite_y_array[50];
-    short sprite_x_array[50];
-    uint8 sprite_type_array[52];
+    int16   sprite_y[50];
+    int16   sprite_x[50];
+    uint8   sprite_rise_speed[50];
     uint16 *sprite_mask;
-    uint8 active_sprite_count;
-    uint8 inner_sprite_idx;
-    uint8 outer_frame_idx;
-    uint32 idx;
-    int sprite_x;
-    int sprite_y;
-    uint8 shrink_rate;
-    short new_y;
+    uint8   sprite_count;
+    uint8   i;
+    uint8   frame;
+    int     x;
 
-    active_sprite_count = 0;
-    sprite_mask = (uint16 *)(*(int *)(data_fd2_resource_portrait_sheet_ptr +
-                                      6 + portrait_idx * 4) +
+    sprite_count = 0;
+
+    /* Entry sprite_idx of the sheet's offset table at +6, added back to
+     * the sheet start. Indexing an int32 pointer gives the original's
+     * MOV EDX,[sheet] / MOV EAX,[EDX+EAX*4+6] / ADD EAX,EDX (0x21C01). */
+    sprite_mask = (uint16 *)(((int32 *)(data_fd2_resource_portrait_sheet_ptr + 6))[sprite_idx] +
                              data_fd2_resource_portrait_sheet_ptr);
 
-    for (outer_frame_idx = 0;
-         (int)(uint32)outer_frame_idx < animation_frame_count;
-         outer_frame_idx++) {
-        if ((int)(uint32)active_sprite_count < max_active_sprites) {
+    for (frame = 0; frame < frame_count; frame++) {
+        if (sprite_count < max_sprites) {
             fd2_scatter_sprite_around_origin_with_random_offset(
-                scatter_range_max, (int)(uint32)active_sprite_count,
-                sprite_x_array, sprite_y_array,
-                sprite_type_array, origin_x, origin_y);
-            active_sprite_count++;
+                scatter_range_max, sprite_count, sprite_x, sprite_y,
+                sprite_rise_speed, origin_x, origin_y);
+            sprite_count++;
         }
 
-        memmove((void *)data_fd2_graphics_work_area_ptr,
-                (void *)ptr_game_state_snapshot, WORK_AREA_SIZE);
+        memmove(data_fd2_graphics_work_area_ptr, backdrop, WORK_AREA_SIZE);
 
-        for (inner_sprite_idx = 0;
-             (idx = (uint32)inner_sprite_idx,
-              idx < (uint32)active_sprite_count);
-             inner_sprite_idx++) {
-            sprite_x = (int)sprite_x_array[idx];
-            if (0 < sprite_x && sprite_x < (int)AOE_SCATTER_SPRITE_X_END &&
-                (sprite_y = (int)sprite_y_array[idx], 0 < sprite_y) &&
-                sprite_y < (int)AOE_SCATTER_SPRITE_Y_END) {
+        for (i = 0; i < sprite_count; i++) {
+            /* Only x is held in a variable (register use of 0x21CC2-0x21D0A). */
+            x = sprite_x[i];
+            if (x > 0 && x < AOE_SCATTER_SPRITE_X_END &&
+                sprite_y[i] > 0 && sprite_y[i] < AOE_SCATTER_SPRITE_Y_END) {
                 fd2_blit_palette_remap_with_sprite_mask(
-                    (uint8 *)((uint32)data_fd2_graphics_work_area_ptr +
-                              sprite_x + sprite_y * WORK_AREA_PITCH + WORK_AREA_VIEW_OFFSET),
+                    PIXEL_ADDR(data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
+                               WORK_AREA_PITCH, x, sprite_y[i]),
                     sprite_mask, WORK_AREA_PITCH,
                     data_fd2_tile_anim_table_base +
-                        *(int *)(data_fd2_tile_anim_table_base + 0x12));
+                        *(int32 *)(data_fd2_tile_anim_table_base + 6 + 3 * 4));
             }
         }
 
         fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
-            (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
+                           (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
+                           WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
 
-        for (inner_sprite_idx = 0;
-             (idx = (uint32)inner_sprite_idx,
-              idx < (uint32)active_sprite_count);
-             inner_sprite_idx++) {
-            shrink_rate = sprite_type_array[idx];
-            new_y = (short)(sprite_y_array[idx] - (uint16)shrink_rate);
-            sprite_y_array[idx] = new_y;
-            if (new_y < AOE_SCATTER_RESCATTER_Y) {
+        for (i = 0; i < sprite_count; i++) {
+            /* Not "-=", which subtracts in memory (0x21D75-0x21D7B). */
+            sprite_y[i] = (int16)(sprite_y[i] - sprite_rise_speed[i]);
+            if (sprite_y[i] < AOE_SCATTER_RESCATTER_Y) {
                 fd2_scatter_sprite_around_origin_with_random_offset(
-                    scatter_range_max, (int)idx,
-                    sprite_x_array, sprite_y_array,
-                    sprite_type_array, origin_x, origin_y);
+                    scatter_range_max, i, sprite_x, sprite_y,
+                    sprite_rise_speed, origin_x, origin_y);
             }
         }
 
         delay(10);
     }
-
-    return;
 }
 
 /* ----------------------------------------------------------------

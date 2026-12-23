@@ -1014,18 +1014,6 @@ void fd2_cinematic_warp_char_to_tile(uint32 char_id, uint32 tile_x, uint32 tile_
     g_warp_char_calls++;
 }
 
-/* Link-time stub for the still-unemitted callee of the orphan/unreachable
- * fd2_execute_aoe_spell_with_caster_portrait_radial_scatter (src/spell/spellcin.c).
- * That AoE cinematic has no caller and no test drives it (its per-frame work is
- * unconditional VRAM blits to the hardcoded mode-13h literal 0xA0504, deferred to
- * Phase 9 like the rest of spellcin.c). This stub only needs to resolve the
- * symbol; its real body is owned by its routing target
- * (fd2_blit_palette_remap_with_sprite_mask -> gfx/blitspr.c) and will replace
- * this when emitted. (The sibling scatter callee
- * fd2_scatter_sprite_around_origin_with_random_offset is now the real emitted
- * function in src/spell/spellcin.c; its former stub here was removed.) */
-/* fd2_blit_palette_remap_with_sprite_mask @ 0x4e445: real in src/gfx/blitspr.c; spy removed (recorders retained for Phase 3). */
-
 /* fd2_animate_party_addition_with_appear_effect (@0x32999) is not yet emitted.
  * It is a heavy 12-frame "new char appearance" explosion animation (real
  * FDOTHER.DAT reads, 0x25680-byte back-buffer snapshots, per-new-char sprite
