@@ -1385,7 +1385,7 @@ int fd2_tick_summon_anim_variant_c_5slot_radial(
         }
     }
 
-    if (state_code == CAST_PHASE_OPEN_BEGIN) {
+    if ((uint8)state_code == CAST_PHASE_OPEN_BEGIN) {
         fd2_play_sfx_with_handle(
             (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 2, 1);
         data_fd2_battle_summon_anim_variant_c_angle_accumulator = 0;
@@ -1393,7 +1393,7 @@ int fd2_tick_summon_anim_variant_c_5slot_radial(
         return 7;
     }
 
-    if (state_code == CAST_PHASE_HIT_BEGIN) {
+    if ((uint8)state_code == CAST_PHASE_HIT_BEGIN) {
         if (data_fd2_battle_summon_anim_variant_c_swap_done_latch == 0) {
             int x2;
             x2 = data_fd2_battle_summon_anim_variant_c_5slot_x_coord_array[2];
@@ -1415,15 +1415,15 @@ int fd2_tick_summon_anim_variant_c_5slot_radial(
         return 0xc;
     }
 
-    if (state_code == CAST_PHASE_CLOSE_BEGIN) {
+    if ((uint8)state_code == CAST_PHASE_CLOSE_BEGIN) {
         fd2_play_sfx_with_handle(
             (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 3, 1);
         data_fd2_battle_summon_anim_variant_c_angle_accumulator = 0x2a;
         return 7;
     }
 
-    if (state_code == CAST_PHASE_OPEN_BACK || state_code == CAST_PHASE_OPEN_FRONT ||
-        state_code == CAST_PHASE_CLOSE_BACK || state_code == CAST_PHASE_CLOSE_FRONT) {
+    if ((uint8)state_code == CAST_PHASE_OPEN_BACK || (uint8)state_code == CAST_PHASE_OPEN_FRONT ||
+        (uint8)state_code == CAST_PHASE_CLOSE_BACK || (uint8)state_code == CAST_PHASE_CLOSE_FRONT) {
         for (i = 0; i < (int)SUMMON_VARIANT_C_SLOT_COUNT; i++) {
             int coord;
 
@@ -1439,15 +1439,15 @@ int fd2_tick_summon_anim_variant_c_5slot_radial(
                       + SUMMON_RADIAL_Y_OFFSET);
 
             if (team == TEAM_ENEMY) {
-                if (state_code == CAST_PHASE_OPEN_FRONT || state_code == CAST_PHASE_CLOSE_FRONT) {
+                if ((uint8)state_code == CAST_PHASE_OPEN_FRONT || (uint8)state_code == CAST_PHASE_CLOSE_FRONT) {
                     coord = data_fd2_battle_summon_anim_variant_c_5slot_y_coord_array[i]
                             * (int)row_stride + (int)origin_y
                             + data_fd2_battle_summon_anim_variant_c_5slot_x_coord_array[i];
                     fd2_blit_indexed_sprite(
                         sprite_handle, 4, coord, (int)row_stride, RLE_PALETTE_OP_PASSTHROUGH);
                 }
-            } else if ((((state_code == CAST_PHASE_OPEN_BACK) || (state_code == CAST_PHASE_CLOSE_BACK)) && i < 2) ||
-                       (((state_code == CAST_PHASE_OPEN_FRONT) || (state_code == CAST_PHASE_CLOSE_FRONT)) && i > 1)) {
+            } else if (((((uint8)state_code == CAST_PHASE_OPEN_BACK) || ((uint8)state_code == CAST_PHASE_CLOSE_BACK)) && i < 2) ||
+                       ((((uint8)state_code == CAST_PHASE_OPEN_FRONT) || ((uint8)state_code == CAST_PHASE_CLOSE_FRONT)) && i > 1)) {
                 coord = data_fd2_battle_summon_anim_variant_c_5slot_x_coord_array[i]
                         + data_fd2_battle_summon_anim_variant_c_5slot_y_coord_array[i]
                           * (int)row_stride + (int)origin_y;
@@ -1456,15 +1456,15 @@ int fd2_tick_summon_anim_variant_c_5slot_radial(
             }
         }
 
-        if (state_code == CAST_PHASE_OPEN_FRONT)
+        if ((uint8)state_code == CAST_PHASE_OPEN_FRONT)
             data_fd2_battle_summon_anim_variant_c_angle_accumulator += 6;
-        else if (state_code == CAST_PHASE_CLOSE_FRONT)
+        else if ((uint8)state_code == CAST_PHASE_CLOSE_FRONT)
             data_fd2_battle_summon_anim_variant_c_angle_accumulator -= 6;
 
         return 0;
     }
 
-    if (state_code == CAST_PHASE_HIT_BACK || state_code == CAST_PHASE_HIT_FRONT) {
+    if ((uint8)state_code == CAST_PHASE_HIT_BACK || (uint8)state_code == CAST_PHASE_HIT_FRONT) {
         for (i = 0; i < (int)SUMMON_VARIANT_C_SLOT_COUNT; i++) {
             if (data_fd2_battle_summon_anim_variant_c_5slot_frame_counter_array[i]
                 < 0) {
@@ -1478,10 +1478,10 @@ int fd2_tick_summon_anim_variant_c_5slot_radial(
                     = SUMMON_VARIANT_C_EXTRA_FIRST_SPRITE;
 
             if (team == TEAM_ENEMY) {
-                if (state_code != CAST_PHASE_HIT_FRONT)
+                if ((uint8)state_code != CAST_PHASE_HIT_FRONT)
                     continue;
-            } else if (!(((state_code == CAST_PHASE_HIT_BACK) && i < 2) ||
-                         ((state_code == CAST_PHASE_HIT_FRONT) && i > 1))) {
+            } else if (!((((uint8)state_code == CAST_PHASE_HIT_BACK) && i < 2) ||
+                         (((uint8)state_code == CAST_PHASE_HIT_FRONT) && i > 1))) {
                 continue;
             }
 
@@ -1496,7 +1496,7 @@ int fd2_tick_summon_anim_variant_c_5slot_radial(
                 (int)row_stride, RLE_PALETTE_OP_PASSTHROUGH);
         }
 
-        if (state_code == CAST_PHASE_HIT_FRONT) {
+        if ((uint8)state_code == CAST_PHASE_HIT_FRONT) {
             for (i = 0; i < (int)SUMMON_VARIANT_C_SLOT_COUNT; i++) {
                 if (data_fd2_battle_summon_anim_variant_c_5slot_blit_counter_array[i]
                     != 0) {
