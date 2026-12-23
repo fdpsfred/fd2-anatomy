@@ -232,7 +232,8 @@ void fd2_play_figani_char_intro_animation(uint32 char_idx)
     uint8 portrait_id;
     uint8 tile_attr[8];     /* fd2_read_tile_attribute_at_pos fills +0..+7;
                              * +6 (attr-flags byte 2) is the BG.DAT index */
-    uint32 frame_iter;
+    int32 frame_iter;       /* never initialised: the original starts the
+                             * loop with the EDI of its caller (0x288FB) */
     uint32 frame_entry;
 
     data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr = 0;
@@ -266,9 +267,7 @@ void fd2_play_figani_char_intro_animation(uint32 char_idx)
     data_fd2_audio_figani_sfx_bank_buf_ptr = fd2_load_figani_sfx_bank((anim_sheet *)figani_buf);
     fd2_play_char_intro_slide_in_anim(char_idx, 1, ptr_01, ptr_01, (uint32)ptr,
                                       (uint32)dst, ptr_00);
-    for (frame_iter = 0;
-         (int32)frame_iter < (int32)(uint32) * (uint8 *)figani_buf;
-         frame_iter = frame_iter + 1) {
+    for (; frame_iter < (int32)(uint32) * (uint8 *)figani_buf; frame_iter = frame_iter + 1) {
         frame_entry =
             *(uint32 *)(figani_buf + 8 + frame_iter * 4) + figani_buf;
         if (*(uint8 *)(frame_entry + 5) != 0) {
