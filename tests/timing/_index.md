@@ -21,6 +21,7 @@
 | `animate_money_increment.md` | 補拍快照 `snap/town_shop_menu.md`，直接呼叫五次，每次先寫入加總前的金額（增量 0、兩個位數步數不同、9 繞回 0、跨多個位數的進位、一個位數推進 9 次） | `fd2_animate_money_increment` |
 | `animate_party_addition_with_appear_effect.md` | 第 1 章待命快照，以替身改寫單位人數與一個單位的座標後呼叫 `fd2_animate_party_addition_with_appear_effect` 八次（視窗的四個邊界內外、死亡的新單位與原有單位）；載入、音效、記憶體配置與四個場景重畫函式設為 `stub` | `fd2_animate_party_addition_with_appear_effect` |
 | `animate_chapter_intro_dialog_wings.md` | 補拍快照 `snap/town_shop_menu.md`，先後呼叫 `fd2_animate_chapter_intro_dialog_wings` 的收起（1）與打開（0） | `fd2_animate_chapter_intro_dialog_wings` |
+| `chapter_intro_dialog_panels.md` | 補拍快照 `snap/town_shop_menu_ch10.md`，每次先寫入面板畫格、動畫計數、游標、捲動位移與項目數，再以四種模式直接呼叫 15 次 | `fd2_render_chapter_intro_dialog_panels` |
 | `char_intro_slide_in.md` | CH02 待命快照，以 FIGANI.DAT 的兩張待機表與 TAI.DAT 的一張底座直接呼叫四次（我方與敵方、畫與不畫另一方單位）；沒有替身 | `fd2_play_char_intro_slide_in_anim`、`fd2_blit_indexed_sprite` |
 | `figani_char_intro.md` | CH02 待命快照，以 FIGANI.DAT 的攻擊姿勢表呼叫三次：直接呼叫（畫格索引從 0 開始）一次、經由 `fd2_execute_ai_item_use`（目標數 4）兩次，涵蓋從中間的畫格開始與一格都不播放；讀檔、配置記憶體與繪圖函式設為 `stub` | `fd2_play_figani_char_intro_animation` |
 | `cycle_sprite_anim_with_bg_frames.md` | CH02 待命快照，以 FIGANI.DAT 的七張待機姿勢表直接呼叫 `fd2_cycle_sprite_anim_with_bg_frames` 十次（三組真實轉職的 16 與 24 畫格、單一姿勢的表、畫格數 0、−1、1）；三個繪圖函式設為 `stub` | `fd2_cycle_sprite_anim_with_bg_frames` |

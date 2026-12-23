@@ -56,7 +56,7 @@
 ## 型別、長度、邊界與依據
 
 - 新增的 enum 只用於常數，沒有新的儲存位置，也沒有參數或欄位以 `/* enum X */` 註明，Ghidra 端只由 ghidra_apply.py 依 header 建立或補上 enum。
-- 比較與除法的號性：0x2EAC1、0x2DC71 是有號 `JLE`，0x304CC 是有號 `JGE`，0x340DF 是有號 `JL`，0x2EB55、0x2DF33、0x2DF45、0x31F98、0x31FB1 是有號 `IDIV`，0x2EB61-0x2EB6A 是有號除以 2 的移位序列。src/ 中與有號運算元比較或相除的常數一律寫成 `(int)常數`，運算元是 int 的乘數也寫成 `(int)常數`；這些 `(int)` 不影響指令（`src_conventions.md`「enum 常數在三種用法要寫成 `(int)常數`」）。運算元是 `uint32` 的乘法（`icon_iter`、`iter` 在肖像列、名單預覽、教會兩個格子中是 uint32）不加。0x3049C 只做相等比較（`JNZ`），不加。
+- 比較與除法的號性：0x2EAC1、0x2DC71 是有號 `JLE`，0x304CC 是有號 `JGE`，0x340DF 是有號 `JL`，0x2EB55、0x2DF33、0x2DF45、0x31F98、0x31FB1 是有號 `IDIV`，0x2EB61-0x2EB6A 是有號除以 2 的移位序列。src/ 中與有號運算元比較或相除的常數一律寫成 `(int)常數`，運算元是 int 的乘數也寫成 `(int)常數`；這些 `(int)` 不影響指令（`src_conventions.md`「enum 常數在三種用法要寫成 `(int)常數`」）。`fd2_render_chapter_intro_dialog_panels` 的肖像列以 `int` 的索引直接乘常數（0x2DC2C），不加；運算元是 `uint32` 的乘法（名單預覽、教會兩個格子的列索引）也不加。0x3049C 只做相等比較（`JNZ`），不加。
 - 邊界：`MENU_GRID_VISIBLE_CELLS - 1` = 5、`PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 240, 169)` = 0xAD430、`PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 14, 0)` = 0xA000E，都是編譯期常數，產生的立即數不變。章節 ID 0～29（CH01～CH30）：0x202 + 29 = 0x21F、0x226 + 29 = 0x243，都在 assets/text/global_text.md 所列的兩段頁範圍內。`SAVE_SLOT_AREA_OFFSET + SAVE_SLOT_COUNT × SAVE_SLOT_SIZE` = 0x312B + 4 × 0xA28 = 0x59CB = `SAVE_FILE_SIZE`。
 - 本單位沒有全域（唯一定義在 rndmenu.c 的 `data_fd2_chapter_intro_dialog_subframe_anim_counter` 已由 object2_00053f42 決定型別），「## 全域型別」一節省略。
 

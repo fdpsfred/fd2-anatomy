@@ -8,130 +8,160 @@
 #include "fd2.h"
 
 /* ----------------------------------------------------------------
- * fd2_render_chapter_intro_dialog_panels @ 0x2D9FE  (1 caller)
+ * fd2_render_chapter_intro_dialog_panels @ 0x2D9FE
  *
- * Render the chapter-intro dialog panels (background frame + animated
- * foreground), called per BIOS-tick from
- * fd2_wait_input_with_chapter_dialog_blink @ 0x2D85F. Three layout
- * modes are dispatched on `mode`.
+ * Draws the animated part of a town menu on the screen, one call per
+ * animation step. Sole caller: fd2_wait_input_with_chapter_dialog_blink
+ * @ 0x2D85F, which draws it once before it polls for a key (0x2D8BB) and
+ * again after every advance of the panel frame
+ * data_fd2_chapter_intro_dialog_anim_frame_idx (0..3, 0x2D942).
  *
- * Sub-frame cycler (runs first, every call):
- *   if (frame_idx & 1) subframe_counter++;
- *   if (subframe_counter == 4) subframe_counter = 0;     // unconditional
+ * corner_offs_ptr points to four int32 byte offsets, one per option of the
+ * four-way menu, counted from column 240, row 169 of the screen; only
+ * MENU_PANEL_CORNER_CURSOR reads it.
  *
- * mode 0  -- single-corner cursor indicator:
- *   blit corner_offs[cursor_idx]+0xAD430 with atlas sprite
- *   atlas[+6 + (frame_idx/2 + cursor_idx*2 + 3)*4].
+ * Every call first advances the portrait animation step
+ * data_fd2_chapter_intro_dialog_subframe_anim_counter when the panel frame
+ * is odd; it cycles through 0..3 and the steps show portrait frames
+ * 0,1,2,1. The rest depends on mode (enum menu_panel_mode); any other
+ * value draws nothing.
  *
- * mode 1 / 3 -- two scroll indicators (+ party roster overlay when mode 3):
- *   if mode 3: fd2_render_party_roster_grid(cursor_idx, 0xA0000).
- *   upper @ (298,120) : scroll==0 ? atlas[+0x4A] : atlas[+6+(frame_idx/2+0xB)*4]
- *   lower @ (298,181) : (scroll+6 < visible_count) ? atlas[+6+(frame_idx/2+0xD)*4]
- *                                                 : atlas[+0x4A]
+ *   MENU_PANEL_CORNER_CURSOR - the option under data_fd2_ui_menu_cursor_idx:
+ *     sprite MENU_SCREEN_SPRITE_CORNER_FIRST + 2 * cursor, or the lit one
+ *     after it while the panel frame is 2 or 3.
+ *   MENU_PANEL_SCROLL_ARROWS - the arrows of a list that shows
+ *     MENU_GRID_VISIBLE_CELLS cells at once. The upper one at (298,120) is
+ *     active when the list is scrolled down, the lower one at (298,181)
+ *     when entries remain below the visible cells. An active arrow
+ *     alternates between the two sprites from MENU_SCREEN_SPRITE_SCROLL_UP
+ *     or MENU_SCREEN_SPRITE_SCROLL_DOWN, an inactive one is
+ *     MENU_SCREEN_SPRITE_SCROLL_NONE.
+ *   MENU_PANEL_ROSTER_GRID - fd2_render_party_roster_grid with the cursor's
+ *     member highlighted, then the same arrows.
+ *   MENU_PANEL_PORTRAIT_ROW - the arrows of a list that shows
+ *     MENU_PORTRAIT_ROW_VISIBLE_CELLS entries at once, then the portraits
+ *     of the visible entries, one below the other from (14,117) every
+ *     MENU_LIST_ROW_HEIGHT rows. Each byte of
+ *     data_fd2_ui_menu_candidate_array_ptr is a member's runtime_char
+ *     index, which is also its portrait cache slot.
  *
- * mode 2  -- same two indicators (lower cap uses scroll+3 instead of +6) plus a
- *   3-icon party roster row:
- *     icon_count = min(3, visible_count)
- *     anim_phase = (subframe_counter == 3) ? 1 : subframe_counter  // 0,1,2,3->0,1,2,1
- *     for i in 0..icon_count-1:
- *       portrait_id = candidate_array[scroll + i]
- *       fd2_tile_blit_24x24_with_dialog_bg_fill(
- *           cache + cache[portrait_id*0x30 + anim_phase*4],
- *           0xA000E + (0x75 + i*0x1A)*0x140, 0x140)
- *
- * void __cdecl. corner_offs_ptr points at a u32[4] of corner offsets.
- * EBX/ESI/EDI/EBP are callee-saved; the __CHK(0x20) stack-probe
- * prologue is compiler-injected and omitted here. frame_idx/2 is a
- * signed divide (matches the SAR idiom in the disassembly).
+ * The sprites come from the menu-screen atlas
+ * data_fd2_ui_menu_screen_sprite_atlas_buf_ptr through its offset table at
+ * +6 (4 bytes per sprite, counted from the start of the atlas).
  * ---------------------------------------------------------------- */
 void fd2_render_chapter_intro_dialog_panels(uint32 corner_offs_ptr, uint32 /* enum menu_panel_mode */ mode)
 {
-    int32  sprite_off;
-    uint32 cursor_idx;
-    uint32 atlas;
-    uint32 icon_count;
-    uint32 icon_iter;
-    uint32 anim_phase;
-    uint32 portrait_id;
+    int    frame;       /* portrait frame; with MENU_PANEL_CORNER_CURSOR the corner's first sprite */
+    int    sprite_idx;
+    uint32 sprite;
+    int    portrait_count;
+    int    i;
+    uint32 cache_slot;
+    uint32 portrait;
 
-    if ((data_fd2_chapter_intro_dialog_anim_frame_idx & 1) != 0) {
+    if (data_fd2_chapter_intro_dialog_anim_frame_idx & 1) {
         data_fd2_chapter_intro_dialog_subframe_anim_counter++;
     }
     if (data_fd2_chapter_intro_dialog_subframe_anim_counter == 4) {
         data_fd2_chapter_intro_dialog_subframe_anim_counter = 0;
     }
 
-    atlas = (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr;
+    /* No mode uses this value: the portrait row computes it again. The
+     * original still loads the counter and compares it with 3 here, with
+     * nothing depending on the result (0x2DA32-0x2DA38). */
+    frame = data_fd2_chapter_intro_dialog_subframe_anim_counter;
+    if (frame == 3) {
+        frame = 1;
+    }
+    /* Computed before the mode is tested (0x2DA3B-0x2DA47). */
+    sprite_idx = data_fd2_chapter_intro_dialog_anim_frame_idx / 2;
 
+    /* Every sprite address below is the atlas pointer with the sprite's
+     * offset-table entry added in a second statement. Written as one sum,
+     * the arrows give the portrait row's loop at the end other registers
+     * than the original's (0x2DC01, 0x2DC2C). */
     if (mode == MENU_PANEL_CORNER_CURSOR) {
-        cursor_idx = data_fd2_ui_menu_cursor_idx;
-        sprite_off = *(int32 *)(atlas + 6
-            + ((int32)data_fd2_chapter_intro_dialog_anim_frame_idx / 2
-               + cursor_idx * 2 + MENU_SCREEN_SPRITE_CORNER_FIRST) * 4);
+        /* Kept in the variable of the portrait frame, as the original's
+         * EDI is (0x2DA4D-0x2DA58); a variable of its own goes to
+         * another register. */
+        frame = data_fd2_ui_menu_cursor_idx * 2 + MENU_SCREEN_SPRITE_CORNER_FIRST;
+        sprite_idx += frame;
+        sprite = (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr;
+        sprite += *(int32 *)(sprite + 6 + sprite_idx * 4);
         fd2_blit_sprite_with_stride_setup(
-            *(int32 *)(cursor_idx * 4 + corner_offs_ptr) + PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 240, 169),
-            atlas + sprite_off,
-            SCREEN_PITCH);
+            PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 240, 169)
+                + ((const int32 *)corner_offs_ptr)[data_fd2_ui_menu_cursor_idx],
+            sprite, SCREEN_PITCH);
     } else if (mode == MENU_PANEL_SCROLL_ARROWS || mode == MENU_PANEL_ROSTER_GRID) {
         if (mode == MENU_PANEL_ROSTER_GRID) {
             fd2_render_party_roster_grid(data_fd2_ui_menu_cursor_idx, SCREEN_BASE);
         }
 
-        /* upper scroll indicator */
-        if (data_fd2_ui_menu_scroll_offset == 0) {
-            sprite_off = *(int32 *)(atlas + 0x4A);
+        if (data_fd2_ui_menu_scroll_offset != 0) {
+            sprite_idx = data_fd2_chapter_intro_dialog_anim_frame_idx / 2 + MENU_SCREEN_SPRITE_SCROLL_UP;
+            sprite = (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr;
+            sprite += *(int32 *)(sprite + 6 + sprite_idx * 4);
+            fd2_dialog_sprite_blit_normal(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 298, 120), sprite, SCREEN_PITCH);
         } else {
-            sprite_off = *(int32 *)(atlas + 6
-                + ((int32)data_fd2_chapter_intro_dialog_anim_frame_idx / 2 + MENU_SCREEN_SPRITE_SCROLL_UP) * 4);
+            sprite = (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr;
+            sprite += *(int32 *)(sprite + 6 + MENU_SCREEN_SPRITE_SCROLL_NONE * 4);
+            fd2_dialog_sprite_blit_normal(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 298, 120), sprite, SCREEN_PITCH);
         }
-        fd2_dialog_sprite_blit_normal(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 298, 120), atlas + sprite_off, SCREEN_PITCH);
-
-        /* lower scroll indicator */
-        if ((int32)(data_fd2_ui_menu_scroll_offset + MENU_GRID_VISIBLE_CELLS)
-                < (int32)data_fd2_ui_menu_list_item_count) {
-            sprite_off = *(int32 *)(atlas + 6
-                + ((int32)data_fd2_chapter_intro_dialog_anim_frame_idx / 2 + MENU_SCREEN_SPRITE_SCROLL_DOWN) * 4);
+        if (data_fd2_ui_menu_scroll_offset + MENU_GRID_VISIBLE_CELLS
+                < data_fd2_ui_menu_list_item_count) {
+            sprite_idx = data_fd2_chapter_intro_dialog_anim_frame_idx / 2 + MENU_SCREEN_SPRITE_SCROLL_DOWN;
+            sprite = (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr;
+            sprite += *(int32 *)(sprite + 6 + sprite_idx * 4);
+            fd2_dialog_sprite_blit_normal(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 298, 181), sprite, SCREEN_PITCH);
         } else {
-            sprite_off = *(int32 *)(atlas + 0x4A);
+            sprite = (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr;
+            sprite += *(int32 *)(sprite + 6 + MENU_SCREEN_SPRITE_SCROLL_NONE * 4);
+            fd2_dialog_sprite_blit_normal(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 298, 181), sprite, SCREEN_PITCH);
         }
-        fd2_dialog_sprite_blit_normal(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 298, 181), atlas + sprite_off, SCREEN_PITCH);
     } else if (mode == MENU_PANEL_PORTRAIT_ROW) {
-        /* upper scroll indicator */
-        if (data_fd2_ui_menu_scroll_offset == 0) {
-            sprite_off = *(int32 *)(atlas + 0x4A);
+        if (data_fd2_ui_menu_scroll_offset != 0) {
+            sprite_idx = data_fd2_chapter_intro_dialog_anim_frame_idx / 2 + MENU_SCREEN_SPRITE_SCROLL_UP;
+            sprite = (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr;
+            sprite += *(int32 *)(sprite + 6 + sprite_idx * 4);
+            fd2_dialog_sprite_blit_normal(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 298, 120), sprite, SCREEN_PITCH);
         } else {
-            sprite_off = *(int32 *)(atlas + 6
-                + ((int32)data_fd2_chapter_intro_dialog_anim_frame_idx / 2 + MENU_SCREEN_SPRITE_SCROLL_UP) * 4);
+            sprite = (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr;
+            sprite += *(int32 *)(sprite + 6 + MENU_SCREEN_SPRITE_SCROLL_NONE * 4);
+            fd2_dialog_sprite_blit_normal(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 298, 120), sprite, SCREEN_PITCH);
         }
-        fd2_dialog_sprite_blit_normal(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 298, 120), atlas + sprite_off, SCREEN_PITCH);
-
-        /* lower scroll indicator (cap uses scroll+3) */
-        if ((int32)(data_fd2_ui_menu_scroll_offset + MENU_PORTRAIT_ROW_VISIBLE_CELLS)
-                < (int32)data_fd2_ui_menu_list_item_count) {
-            sprite_off = *(int32 *)(atlas + 6
-                + ((int32)data_fd2_chapter_intro_dialog_anim_frame_idx / 2 + MENU_SCREEN_SPRITE_SCROLL_DOWN) * 4);
+        if (data_fd2_ui_menu_scroll_offset + MENU_PORTRAIT_ROW_VISIBLE_CELLS
+                < data_fd2_ui_menu_list_item_count) {
+            sprite_idx = data_fd2_chapter_intro_dialog_anim_frame_idx / 2 + MENU_SCREEN_SPRITE_SCROLL_DOWN;
+            sprite = (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr;
+            sprite += *(int32 *)(sprite + 6 + sprite_idx * 4);
+            fd2_dialog_sprite_blit_normal(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 298, 181), sprite, SCREEN_PITCH);
         } else {
-            sprite_off = *(int32 *)(atlas + 0x4A);
+            sprite = (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr;
+            sprite += *(int32 *)(sprite + 6 + MENU_SCREEN_SPRITE_SCROLL_NONE * 4);
+            fd2_dialog_sprite_blit_normal(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 298, 181), sprite, SCREEN_PITCH);
         }
-        fd2_dialog_sprite_blit_normal(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 298, 181), atlas + sprite_off, SCREEN_PITCH);
 
-        /* 3-icon party roster row */
-        icon_count = data_fd2_ui_menu_list_item_count;
-        if ((int32)data_fd2_ui_menu_list_item_count > (int)MENU_PORTRAIT_ROW_VISIBLE_CELLS) {
-            icon_count = MENU_PORTRAIT_ROW_VISIBLE_CELLS;
+        portrait_count = data_fd2_ui_menu_list_item_count;
+        if (portrait_count > MENU_PORTRAIT_ROW_VISIBLE_CELLS) {
+            portrait_count = MENU_PORTRAIT_ROW_VISIBLE_CELLS;
         }
-        anim_phase = data_fd2_chapter_intro_dialog_subframe_anim_counter;
-        if (data_fd2_chapter_intro_dialog_subframe_anim_counter == 3) {
-            anim_phase = 1;
+        frame = data_fd2_chapter_intro_dialog_subframe_anim_counter;
+        if (frame == 3) {
+            frame = 1;
         }
-        for (icon_iter = 0; (int32)icon_iter < (int32)icon_count; icon_iter++) {
-            portrait_id = (uint32)data_fd2_ui_menu_candidate_array_ptr[
-                data_fd2_ui_menu_scroll_offset + icon_iter];
+        for (i = 0; i < portrait_count; i++) {
+            cache_slot = data_fd2_ui_menu_candidate_array_ptr[data_fd2_ui_menu_scroll_offset + i];
+            /* The table entry is read through a byte address: indexing the
+             * slot's part of the table as an int32 array swaps the
+             * registers of the original (0x2DC01-0x2DC25). */
+            portrait = *(const int32 *)(data_fd2_portrait_sprite_cache
+                           + cache_slot * (PORTRAIT_CACHE_SLOT_FRAME_COUNT * sizeof(int32))
+                           + frame * 4)
+                     + (uint32)data_fd2_portrait_sprite_cache;
             fd2_tile_blit_24x24_with_dialog_bg_fill(
-                *(int32 *)((uint32)data_fd2_portrait_sprite_cache
-                           + portrait_id * 0x30 + anim_phase * 4)
-                    + (uint32)data_fd2_portrait_sprite_cache,
-                (icon_iter * MENU_LIST_ROW_HEIGHT + 0x75) * 0x140 + PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 14, 0),
+                portrait,
+                PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 14, 0)
+                    + (i * MENU_LIST_ROW_HEIGHT + 0x75) * SCREEN_PITCH,
                 SCREEN_PITCH);
         }
     }

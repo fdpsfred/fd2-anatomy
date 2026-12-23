@@ -57,7 +57,7 @@
 
 ## 型別、長度、邊界與依據
 
-- 四個 enum 的值域是 0～0x89。所有使用處都是指派、加法、相等比較、傳參與回傳，沒有有號大小比較：0x16D2A `CMP ESI,0x14`／`JNZ`、0x1FF88 等 `CMP`／`JNZ`、0x18249／0x1824F `TEST`／`JNZ`。常數與 `int` 相加的地方不涉及有號的比較或除法：`(uint32)(step + UI_SPRITE_TURN_BANNER_FIRST)` 的和轉成 uint32，`fd2_animate_shop_transaction_feedback` 的 `frame + MENU_SCREEN_SPRITE_TRADE_ANIM_FIRST` 直接傳給 `fd2_blit_indexed_sprite_rle` 的 uint32 參數；`fd2_render_chapter_intro_dialog_panels` 的 `((int32)data_fd2_chapter_intro_dialog_anim_frame_idx / 2 + MENU_SCREEN_SPRITE_SCROLL_UP) * 4` 的除法在加上常數之前，在 int32 上做。
+- 四個 enum 的值域是 0～0x89。所有使用處都是指派、加法、相等比較、傳參與回傳，沒有有號大小比較：0x16D2A `CMP ESI,0x14`／`JNZ`、0x1FF88 等 `CMP`／`JNZ`、0x18249／0x1824F `TEST`／`JNZ`。常數與 `int` 相加的地方不涉及有號的比較或除法：`(uint32)(step + UI_SPRITE_TURN_BANNER_FIRST)` 的和轉成 uint32，`fd2_animate_shop_transaction_feedback` 的 `frame + MENU_SCREEN_SPRITE_TRADE_ANIM_FIRST` 直接傳給 `fd2_blit_indexed_sprite_rle` 的 uint32 參數；`fd2_render_chapter_intro_dialog_panels` 的 `data_fd2_chapter_intro_dialog_anim_frame_idx / 2 + MENU_SCREEN_SPRITE_SCROLL_UP` 的除法在加上常數之前，在 int32 的全域上做（0x2DAB7-0x2DAC5）。
 - 不在任何參數、回傳或欄位上註明 `/* enum X */`：這些索引經通用的繪製函式（`fd2_blit_sheet_sprite_at_offset` 等）傳給不同的精靈表，參數不屬於單一 enum；`fd2_render_decimal_number_to_buffer` 的第 4 個參數、`fd2_show_damage_number` 的第 2 個參數雖然只收一張表的值，但都是 `uint32`，只在 src/ 用常數，不改 Ghidra 的參數型別。所以不涉及既有 enum 的大小。
 - 本單位沒有全域，也沒有 struct。
 
