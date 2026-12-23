@@ -1444,14 +1444,12 @@
     var EBX:4 | /uint | step_iter
     var HASH:5fe784413e:1 | /byte | step_count
     var ZF:1 | /byte | not_miss
-0001eb05 | 0x125 | __cdecl | USER_DEFINED | 0x0 | - | - | undefined4 * __cdecl fd2_animate_combat_speech_bubbles(uint attacker_idx, uint defender_idx)
-    var EAX:4 | /uint | frame_or_tmp
-    var EAX:4 | /uint | pAttacker_bubble_buf
-    var EAX:4 | /uint | pAttacker_bubble_buf_iter
-    var EBP:4 | /uint | pCounter_bubble_buf
-    var EBX:4 | /uint | frame_iter
-    var EDI:4 | /uint | pAttacker_bubble_saved
-    var EDX:4 | /uint | tmp_edx
+0001eb05 | 0x125 | __cdecl | USER_DEFINED | 0x0 | - | - | uint __cdecl fd2_animate_combat_speech_bubbles(uint attacker_idx, uint defender_idx)
+    var EAX:4 | /int | can_counter
+    var EBP:4 | /fd2/gfx/saved_screen_block_header * | attacker_block
+    var EBX:4 | /int | frame
+    var EDI:4 | /fd2/gfx/saved_screen_block_header * | defender_block
+    var ESI:4 | /uint | sprite_id
 0001ec2a | 0x9d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_compute_combat_bubble_screen_pos(combat_bubble_pos * out_pos, uint char_idx)
     var EAX:4 | /undefined4 | raised_y
     var EBX:4 | /fd2/common/runtime_char * | rc

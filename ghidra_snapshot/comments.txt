@@ -5203,41 +5203,33 @@ Caller: fd2_animate_combat_hit_with_hp_drain (唯一 caller, combat 動畫子序
 System=battle (weapon attack animation).
 
 === 0001eb05 [PLATE]
-fd2_animate_combat_speech_bubbles(attacker_idx, defender_idx) -> &combat_speech_bubble_pos_pairs
--- Pre-attack "vs" speech-bubble 10-frame fade-in (start of an AI physical-attack sequence).
+fd2_animate_combat_speech_bubbles @ 0x1EB05
 
-Step 1: fd2_compute_combat_bubble_screen_pos(&pos_pairs[0] /*0x53A30*/, defender_idx)
-        // bubble screen pos -> pos_pairs[0..1] (x, y)
-Step 2: fd2_check_can_counter_attack(attacker_idx, defender_idx) -> can_counter
-        if can_counter == 1:
-           fd2_compute_combat_bubble_screen_pos(&pos_pairs[2] /*0x53A38*/, attacker_idx)
-           // counter bubble pos -> pos_pairs[2..3]
-        else:
-           pos_pairs[2] (0x53A38) = -1   // no-counter sentinel
+Opens the combat panels at the start of a quick (no cinematic) physical
+attack: a 10-frame animation in which the panel frame grows from a small
+box to its full size next to each combatant. The only caller,
+fd2_execute_ai_physical_attack (0x1554C), then draws the HP bars into
+the open panels.
 
-10-frame animation (frame_iter 0..9, sprite_id = frame_iter + 0x27 = 0x27..0x30):
-  for frame_iter in 0..9:
-     attacker_buf = fd2_alloc_and_blit_indexed_sprite_chunk(portrait_sheet, 0xA0000, 320,
-                                             pos_pairs[0], pos_pairs[1], frame_iter + 0x27)
-     if (pos_pairs[2] != -1):
-        counter_buf = fd2_alloc_and_blit_indexed_sprite_chunk(..., pos_pairs[2], pos_pairs[3],
-                                             frame_iter + 0x27)
-     delay(0x19)                          // ~25ms per frame
-     if frame_iter < 9:                          // undo this frame's blit before the next
-        fd2_cleanup_dialog_sprite_buffer(attacker_buf, 0xA0000, 320)  // restore bg + free buf
-        if (pos_pairs[2] != -1): fd2_cleanup_dialog_sprite_buffer(counter_buf, ...)
+1. The two entries of data_fd2_battle_combat_speech_bubble_pos_pairs
+   are filled with the screen position of the panels:
+     [0] = the defender's panel, always shown;
+     [1] = the attacker's panel, shown only when the defender can
+           counter-attack (fd2_check_can_counter_attack returns 1);
+           otherwise its x is COMBAT_BUBBLE_POS_NONE and the panel is
+           left out of every step below.
+2. Frame 0..9 draws sprite PORTRAIT_SHEET_COMBAT_PANEL_OPEN_FIRST +
+   frame at both positions directly on the screen, the defender's
+   first, and waits 25 ms. fd2_alloc_and_blit_indexed_sprite_chunk
+   returns a heap copy of the screen under the sprite;
+   fd2_cleanup_dialog_sprite_buffer puts it back and frees it before
+   the next frame, in the same order.
+3. The last frame (PORTRAIT_SHEET_COMBAT_PANEL, the open panel) stays on
+   the screen: its saved blocks are freed without being restored.
 
-After loop (frame 9 left on screen):
-  free(attacker_buf)
-  if (pos_pairs[2] != -1): free(counter_buf)
-  return &pos_pairs[0]                           // caller reads [0..1] via ptr, [2..3] via ptr+8
-
-Globals (data_fd2_battle_combat_speech_bubble_pos_pairs, 0x53A30..0x53A3F, 4 dword = 16 byte):
-  [0] 0x53A30 bubble x          [1] 0x53A34 bubble y
-  [2] 0x53A38 counter bubble x  [3] 0x53A3C counter bubble y   ([2] == -1 means no counter)
-
-Caller: fd2_execute_ai_physical_attack (sole caller, fast-path branch).
-System=battle (combat intro bubble animation).
+Args: attacker_idx, defender_idx = runtime_char indices.
+Returns: the address of data_fd2_battle_combat_speech_bubble_pos_pairs;
+the attacker's entry is at + sizeof(combat_bubble_pos).
 
 === 0001ec2a [PLATE]
 fd2_compute_combat_bubble_screen_pos @ 0x1EC2A  (2 callers)
