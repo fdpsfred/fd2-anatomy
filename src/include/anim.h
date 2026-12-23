@@ -469,9 +469,6 @@ extern int32  data_fd2_battle_summon_main_anim_12slot_color_idx_array[SUMMON_MAI
 extern uint8  data_fd2_battle_summon_main_anim_color_rotation_counter;           /* 0x53FE1 */
 extern uint8  data_fd2_battle_summon_main_anim_terminate_flag;                   /* 0x53FE2 */
 extern uint8  data_fd2_battle_summon_main_anim_odd_even_frame_toggle;            /* 0x53FE3 */
-extern const int32 data_fd2_battle_summon_main_anim_12color_x_offset_table[SUMMON_MAIN_ANIM_COLOR_COUNT];        /* 0x52460 */
-extern const uint8 data_fd2_battle_summon_main_anim_12color_v_offset_table[SUMMON_MAIN_ANIM_COLOR_COUNT];       /* 0x52490 */
-extern const uint8 data_fd2_battle_summon_main_anim_12color_sprite_offset_table[SUMMON_MAIN_ANIM_COLOR_COUNT];  /* 0x5249C */
 extern uint8  data_fd2_battle_summon_spell_anim_frame_idx;                      /* 0x53F7E */
 extern uint8  data_fd2_battle_summon_spell_anim_aux_state_byte_unread;           /* 0x53F7F */
 extern uint8  data_fd2_battle_summon_spell_sprite_anim_tick_counter;             /* 0x53F80 */

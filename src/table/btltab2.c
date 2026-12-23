@@ -11,48 +11,10 @@
 /* 0x52440-0x5245F (32 bytes) is the initial value of
  * fd2_render_summon_aura_sprite_ring's local array row_mul. */
 
-/* ----------------------------------------------------------------
- * data_fd2_battle_summon_main_anim_12color_x_offset_table @ 0x52460 (int32[12])
- *
- * Horizontal pixel offset of a sprite of
- * fd2_tick_summon_spell_main_animation_state (@ 0x26795), indexed by the
- * color index of its slot (0x268C5). The function copies the table to the
- * stack, adds 0x14 to every entry for the enemy team (0x267F7) and draws at
- *     dst + x_offset[color] - v_offset[color] * pitch     (0x268CB-0x268DD)
- * The value is added to the address without scaling. Signed entries.
- * Values (LE) = {30,0,70,40,130,70,-30,30,110,80,-10,30}.
- * ---------------------------------------------------------------- */
-const int32 data_fd2_battle_summon_main_anim_12color_x_offset_table[SUMMON_MAIN_ANIM_COLOR_COUNT] =
-    { 30, 0, 70, 40, 130, 70, -30, 30, 110, 80, -10, 30 };
-
-/* ----------------------------------------------------------------
- * data_fd2_battle_summon_main_anim_12color_v_offset_table @ 0x52490 (uint8[12])
- *
- * Per-color row-stride multiplier (vertical lift) for the 12-sprite main
- * summon-spell animation; sibling of the x-offset table @ 0x52460 and
- * the sprite-offset table @ 0x5249C. Read-only in
- * fd2_tick_summon_spell_main_animation_state (@ 0x26795): the address is
- * dst + x_offset[color] - v_offset[color] * pitch; the value is a
- * small unsigned count of framebuffer rows, byte-loaded with stride 1
- * (uint8[12], matches the Ghidra byte[12]). Values = {0,10,0,20,5,20,0,10,0,18,0,10}.
- * ---------------------------------------------------------------- */
-const uint8 data_fd2_battle_summon_main_anim_12color_v_offset_table[SUMMON_MAIN_ANIM_COLOR_COUNT] =
-    { 0, 10, 0, 20, 5, 20, 0, 10, 0, 18, 0, 10 };
-
-/* ----------------------------------------------------------------
- * data_fd2_battle_summon_main_anim_12color_sprite_offset_table @ 0x5249C
- * (uint8[12])
- *
- * Per-color base sprite-sheet index for the 12-sprite main summon-spell
- * animation; the rendered frame is sprite_offset[color] + frame_counter.
- * Read-only in fd2_tick_summon_spell_main_animation_state (@ 0x26795), which
- * also keys its SFX bucket on whether sprite_offset[color] is zero (0 -> the
- * sample-from-bank path on the done frame, non-zero -> the with-handle path on
- * frame 0). Byte-loaded with stride 1 (uint8[12], matches the Ghidra byte[12]).
- * Values = {0x16,0,0,0,0,0,0x0B,0,0x16,0,0,0}.
- * ---------------------------------------------------------------- */
-const uint8 data_fd2_battle_summon_main_anim_12color_sprite_offset_table[SUMMON_MAIN_ANIM_COLOR_COUNT] =
-    { 0x16, 0, 0, 0, 0, 0, 0x0B, 0, 0x16, 0, 0, 0 };
+/* The 72 bytes at 0x52460-0x524A7 are the initial values of local arrays,
+ * not globals: x_offset, rows_up and first_sprite of
+ * fd2_tick_summon_spell_main_animation_state, copied into its frame at
+ * 0x267B2-0x267D7. */
 
 /* The 40 bytes at 0x524A8-0x524CF are the initial values of a local array,
  * not a global: x_offset of fd2_tick_summon_anim_variant_a_6slot, copied

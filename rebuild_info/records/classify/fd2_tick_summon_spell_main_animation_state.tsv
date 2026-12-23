@@ -2,22 +2,22 @@ key	class	target	basis	judge	note	range
 S:000267a6:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目的緩衝區的列距（byte）	0002679f-000267a3,000267a6,000268c4,000268da	agent	四次 PUSH 加 SUB ESP,0x4C 後 ESP 為入口 −0x5C，[ESP+0x6C] 即入口 +0x10；載入 EBP 後整個函式保存，0x268C4 以 PUSH EBP 成為 fd2_blit_indexed_sprite 的第 4 個參數（該函式紀錄中為目的緩衝區的列距），0x268DA 乘每色列數位移；呼叫者推入 0x140 或 0x280（0x2AC11、0x2AC7A）	
 I:000267aa:1	flag_value	框架 −0x14 的完成旗標初值 0（偽）	000267aa,00026963,000269c3	agent	0x26963 在某個畫格計數加 1 後等於 3 時寫成 1，0x269C3 讀回當狀態 2、5、8 的回傳值；呼叫者在 0x2AEC0 以 CMP EAX,1 判斷，當布林用	
 S:000267aa:W	local_var	框架 −0x14：完成旗標（狀態 2、5、8 的回傳值）	000267a3,000267aa,00026963,000269c3	agent	ESP 為入口 −0x5C，[ESP+0x48] 即框架 −0x14；本次寫 0，0x26963 寫 1，0x269C3 讀回放進 EAX 回傳	
-I:000267b2:1	named_const	`sizeof(data_fd2_battle_summon_main_anim_12color_x_offset_table)`	000267b2,000267be	agent	等於陣列長度：ECX 是 REP MOVSD 的次數，12×4 = 48 byte 正好是 0x52460 的 int32[12] 表 【中性寫法】表長度 12：`data_fd2_battle_summon_main_anim_12color_x_offset_table` 的項數（以 dword 計的 REP MOVSD 次數）；src/ 寫成 memcpy 的長度字面值 48，沒有具名常數	
-M:000267be:R	block_range	`data_fd2_battle_summon_main_anim_12color_x_offset_table`	000267b2,000267b9,000267be	agent	REP MOVSD 從 ESI=0x52460 整段讀 12 個 dword，個別 byte 在這次搬移中沒有各自意義（之後才以色彩索引讀單一項） 【中性寫法】`data_fd2_battle_summon_main_anim_12color_x_offset_table`（0x52460）整段 48 byte	len=I:000267b2:1*4
+I:000267b2:1	named_const	`SUMMON_MAIN_ANIM_COLOR_COUNT`	000267b2,000267be	agent	等於陣列長度：ECX 是 REP MOVSD 的 dword 次數，12×4 = 48 byte 正好是 0x52460 的 int32[12] 初值，也就是區域陣列 x_offset 的元素數 12	
+M:000267be:R	block_range	0x52460（Ghidra 標籤）起 12 個 int32，區域陣列 x_offset 的初值，整段複製來源	000267b2,000267b9,000267be	agent	REP MOVSD 從 ESI=0x52460 整段讀 12 個 dword，個別 byte 在這次搬移中沒有各自意義（之後才以色彩索引讀單一項） 【中性寫法】0x52460（Ghidra 標籤）起 12 個 int32，區域陣列 x_offset 的初值，整段複製來源	len=I:000267b2:1*4
 M:000267be:W	block_range	框架 −0x5C 起 0x30 byte 區域陣列（每色水平位移表的堆疊複本，int32[12]）整段	000267a3,000267b2,000267b7,000267be	agent	同一條 REP MOVSD 的寫入端；0x267B7 MOV EDI,ESP 時 ESP 為入口 −0x5C，EDI 即框架 −0x5C	len=I:000267b2:1*4
 D:000267c0:1	local_array_elem	框架 −0x20 起 12 byte 區域陣列（每色列數位移表的堆疊複本，uint8[12]）的第 0 項（陣列位址）	000267a3,000267c0,000267c9	agent	ESP 為入口 −0x5C，+0x3C 得 −0x20；EDI 只當接著三條 MOVSD 的目的指標	
-M:000267c9:R	block_range	`data_fd2_battle_summon_main_anim_12color_v_offset_table`（0x52490）+0x0 起 4 byte	000267c4,000267c9	agent	三條 MOVSD 合起來整段複製 12 byte 表；個別 byte 在這次搬移中沒有各自意義	len=0x4
+M:000267c9:R	block_range	0x52490（Ghidra 標籤）起 12 個 uint8，區域陣列 rows_up 的初值，+0x0 起 4 byte	000267c4,000267c9	agent	三條 MOVSD 合起來整段複製 12 byte 表；個別 byte 在這次搬移中沒有各自意義	len=0x4
 M:000267c9:W	block_range	框架 −0x20 起區域陣列的 +0x0 起 4 byte	000267c0,000267c9	agent	同一條 MOVSD 的寫入端，EDI 由 0x267C0 設為框架 −0x20	len=0x4
-M:000267ca:R	block_range	`data_fd2_battle_summon_main_anim_12color_v_offset_table` +0x4 起 4 byte	000267c9,000267ca	agent	ESI 接續上一條 MOVSD 前進 4 byte	len=0x4
+M:000267ca:R	block_range	0x52490（Ghidra 標籤）起 12 個 uint8，區域陣列 rows_up 的初值，+0x4 起 4 byte	000267c9,000267ca	agent	ESI 接續上一條 MOVSD 前進 4 byte	len=0x4
 M:000267ca:W	block_range	框架 −0x20 起區域陣列的 +0x4 起 4 byte（框架 −0x1C）	000267c9,000267ca	agent	EDI 接續上一條 MOVSD 前進 4 byte	len=0x4
-M:000267cb:R	block_range	`data_fd2_battle_summon_main_anim_12color_v_offset_table` +0x8 起 4 byte	000267ca,000267cb	agent	ESI 接續前進，三條合計 12 byte 正好整張表	len=0x4
+M:000267cb:R	block_range	0x52490（Ghidra 標籤）起 12 個 uint8，區域陣列 rows_up 的初值，+0x8 起 4 byte	000267ca,000267cb	agent	ESI 接續前進，三條合計 12 byte 正好整張表	len=0x4
 M:000267cb:W	block_range	框架 −0x20 起區域陣列的 +0x8 起 4 byte（框架 −0x18）	000267ca,000267cb	agent	EDI 接續前進，寫完陣列最後 4 項	len=0x4
 D:000267cc:1	local_array_elem	框架 −0x2C 起 12 byte 區域陣列（每色精靈起點索引表的堆疊複本，uint8[12]）的第 0 項（陣列位址）	000267a3,000267cc,000267d5	agent	ESP 為入口 −0x5C，+0x30 得 −0x2C；EDI 只當接著三條 MOVSD 的目的指標	
-M:000267d5:R	block_range	`data_fd2_battle_summon_main_anim_12color_sprite_offset_table`（0x5249C）+0x0 起 4 byte	000267d0,000267d5	agent	三條 MOVSD 合起來整段複製 12 byte 表；個別 byte 在這次搬移中沒有各自意義	len=0x4
+M:000267d5:R	block_range	0x5249C（Ghidra 標籤）起 12 個 uint8，區域陣列 first_sprite 的初值，+0x0 起 4 byte	000267d0,000267d5	agent	三條 MOVSD 合起來整段複製 12 byte 表；個別 byte 在這次搬移中沒有各自意義	len=0x4
 M:000267d5:W	block_range	框架 −0x2C 起區域陣列的 +0x0 起 4 byte	000267cc,000267d5	agent	同一條 MOVSD 的寫入端，EDI 由 0x267CC 設為框架 −0x2C	len=0x4
-M:000267d6:R	block_range	`data_fd2_battle_summon_main_anim_12color_sprite_offset_table` +0x4 起 4 byte	000267d5,000267d6	agent	ESI 接續上一條 MOVSD 前進 4 byte	len=0x4
+M:000267d6:R	block_range	0x5249C（Ghidra 標籤）起 12 個 uint8，區域陣列 first_sprite 的初值，+0x4 起 4 byte	000267d5,000267d6	agent	ESI 接續上一條 MOVSD 前進 4 byte	len=0x4
 M:000267d6:W	block_range	框架 −0x2C 起區域陣列的 +0x4 起 4 byte（框架 −0x28）	000267d5,000267d6	agent	EDI 接續上一條 MOVSD 前進 4 byte	len=0x4
-M:000267d7:R	block_range	`data_fd2_battle_summon_main_anim_12color_sprite_offset_table` +0x8 起 4 byte	000267d6,000267d7	agent	ESI 接續前進，三條合計 12 byte 正好整張表	len=0x4
+M:000267d7:R	block_range	0x5249C（Ghidra 標籤）起 12 個 uint8，區域陣列 first_sprite 的初值，+0x8 起 4 byte	000267d6,000267d7	agent	ESI 接續前進，三條合計 12 byte 正好整張表	len=0x4
 M:000267d7:W	block_range	框架 −0x2C 起區域陣列的 +0x8 起 4 byte（框架 −0x24）	000267d6,000267d7	agent	EDI 接續前進，寫完陣列最後 4 項	len=0x4
 S:000267d8:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者在 `runtime_char` 陣列中的索引	000267a3,000267d8,000267dc-000267ec	agent	ESP 為入口 −0x5C，[ESP+0x60] 即入口 +4；乘 0x50 加到 [0x53A45]（`data_fd2_battle_runtime_char_array_ptr`）讀 +0x06；呼叫者 fd2_play_spell_cast_sequence 推入的是它自己的第 1 個參數（0x2AC1E），它在 0x2A87F 以同一值當施法者索引	
 I:000267de:1	stride_part	`runtime_char` 元素大小 0x50 的組成：SHL 2 得 ×4	000267dc,000267de,000267e1,000267e3	agent	EAX = i；SHL 2 後加 i 得 ×5，再 SHL 4 得 ×0x50（`RUNTIME_CHAR_SIZE`）	
