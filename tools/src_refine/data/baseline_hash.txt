@@ -1,6 +1,6 @@
-9fceb7785cdd4f0971c530044b49734a1d97e739c0f8b7e56f345497ff4b772f
+5a37eeb07f9cd3795336a3c3e4261f17daef8fc5369033c28e246cd51c811311
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
-# 合併佇列寫入：主線合併 fd2_animate_spell_overlay_blink 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_animate_spell_overlay_blink` 的 commit 與它送件的機器碼比對。
+# 合併佇列寫入：主線合併 fd2_animate_combat_speech_bubbles 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_animate_combat_speech_bubbles` 的 commit 與它送件的機器碼比對。
 # ADVANCED 2026-12-09 (second): the merged stage-3 units looked at again under WPP386. Seven
 #   functions rewritten toward the original's instructions, behaviour unchanged:
 #   fd2_ai_score_item_use (0x1567E), fd2_blit_animated_tile_at_pos (0x12AC6),
