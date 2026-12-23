@@ -776,13 +776,10 @@
 00017aa9 | 0x44 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_wait_n_bios_ticks(uint n_ticks)
     var EAX:4 | /uint | elapsed
 00017aed | 0x282 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_open_char_status_screen(uint char_idx)
-    var AL:1 | /byte | input_byte
-    var EAX:4 | /uint | frame_or_zero
-    var EAX:4 | /uint | spell_count_or_iter
-    var EAX:4 | /uint | blit_addr
-    var EBX:4 | /uint | intro_iter
-    var ECX:4 | /uint | tmp_ecx
-    var EDX:4 | /uint | tmp_edx
+    var EAX:4 | /int | learned_spell_count
+    var EBX:4 | /int | lower_panel_out_frame
+    var EBX:4 | /int | lower_panel_in_frame
+    var EBX:4 | /int | frame
 00017d6f | 0x9c | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_horizontal_bar_segments(uint dst_offset, uint dst_pitch, uint filled_count, uint sprite_base)
     var EAX:4 | /uint | dst
     var EBX:4 | /int | column

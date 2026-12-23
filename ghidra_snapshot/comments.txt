@@ -2697,46 +2697,42 @@ On the way out the global is set from a third read of the tick
 No return value.
 
 === 00017aed [PLATE]
-fd2_open_char_status_screen(char_idx) -> void
+fd2_open_char_status_screen @ 0x17AED
 
-Display character status screen modal — called on Space/Enter for own
-character, F2/F4 for any character (via fd2_game_main_loop). Also reachable
-from fd2_run_status_screen_member_menu.
+Show the character status screen of battle unit char_idx and return
+when the player has dismissed it.
 
-Pipeline:
-  1. fd2_open_status_screen_with_slide_in(char_idx) — populate stat display
-     data (HP/MP/AP/DP/EXP/Level + slide-in animation).
-  2. fd2_wait_for_input_dialog_with_blink(0) — wait for ACK (initial dwell).
-  3. spell_count = fd2_build_usable_spell_list(char_idx, NULL).
+  1. fd2_open_status_screen_with_slide_in slides the screen in and
+     leaves the three slide buffers for this function; then any key is
+     awaited (the scan code is not looked at, here and in step 2).
+  2. Only when the unit has learned a spell
+     (fd2_build_usable_spell_list counting without an output buffer):
+     the lower panel, which holds the inventory, slides down off the
+     finished screen; the empty panel and the spell list, without a
+     highlight, are drawn over it in
+     data_fd2_ui_slide_composed_target_buf_ptr; the panel slides back
+     up and any key is awaited again. The two upper panels stay at rest.
+  3. The whole screen slides out (fd2_render_status_screen_slide_frame,
+     frames 0 to STATUS_SLIDE_FRAME_COUNT - 1), the screen is restored
+     from data_fd2_ui_slide_bg_snapshot_buf_ptr and the three buffers
+     are freed. Their pointers are not cleared.
 
-  If has spells:
-    fd2_play_sfx_with_handle(fdother_resource_buffer, 6, 1) — open SFX.
-    7-frame slide-in (intro_iter 0..6):
-      memmove(render_workspace_a @ 0x53C5B, render_workspace_b @ 0x53C5F, 64000) — restore base.
-      fd2_paint_status_panel_layer_left(5, ws_a, ws_c @ 0x53C63) — paint layer 5.
-      fd2_paint_status_panel_layer_right(7, ws_a, ws_c) — paint layer 7.
-      fd2_slide_panel_up_partial_step(intro_iter*0x10 + 0x5E, ws_a, ws_c) — slide.
-      memmove(0xA0000, ws_a, 64000) — flush to mode13h.
-    Final static frame: same composite + dialog_sprite_blit_normal(ws_c+0x7585,
-      _ui_and_anim_sprite_sheet + sheet_offset[0x5A], 0x140) — spell list panel.
-    fd2_draw_spell_selection_list(char_idx, -1, ws_c) — read-only render.
-    fd2_play_sfx_with_handle(fdother_resource_buffer, 5, 1) — ready SFX.
-    7-frame slide-out (iVar1 6..0): same loop reverse.
-    fd2_wait_for_input_dialog_with_blink(0) — wait for input.
+Every frame of step 2 is composed in
+data_fd2_ui_slide_anim_accumulator_buf_ptr (background, left panel,
+right panel, lower panel) and copied to the screen. Nothing waits
+between the frames, so the slides run as fast as the copying does.
 
-  Outro (always runs, frame uVar2 0..0xB):
-    If uVar2 == 0 OR uVar2 == 7: fd2_play_sfx_with_handle(..., 6, 1).
-    fd2_play_status_screen_outro_step(uVar2, ws_a, ws_c, ws_b) — slide-out animation.
+COMMON_SFX_PANEL_SLIDE_OUT is played before the lower panel slides down
+and before frames 0 and 7 of the slide out; COMMON_SFX_PANEL_SLIDE_IN
+before the lower panel slides back up.
 
-  Cleanup: memmove(0xA0000, ws_b, 64000) (restore underlying screen),
-    free(ws_a), free(ws_b), free(ws_c).
+Called by fd2_game_main_loop, for the unit under the cursor (Space or
+Enter on a unit that cannot be given orders, F2 or Home on any), and by
+fd2_run_status_screen_member_menu.
 
-Globals:
-  render_workspace_a @ 0x53C5B — working composite (64000B for 320×200 mode13h)
-  render_workspace_b @ 0x53C5F — underlying screen snapshot
-  render_workspace_c @ 0x53C63 — UI overlay buffer
-  fdother_resource_buffer @ 0x53EEC — SFX bank
-  _ui_and_anim_sprite_sheet @ 0x53A81 — sprite sheet base for status panel
+In the original the last free pushes its argument and jumps (0x17D6A)
+to the tail of fd2_cleanup_dialog_sprite_buffer at 0x15E94 (CALL free,
+ADD ESP 4, POP EBX, RET); the rebuilt function has its own tail.
 
 === 00017d6f [PLATE]
 fd2_render_horizontal_bar_segments @ 0x17d6f (1 caller)
