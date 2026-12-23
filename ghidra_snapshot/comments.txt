@@ -36165,34 +36165,6 @@ by a load/init write before any read). Multi-writer across field/chend1.c,
 field/chend2.c, field/chinit.c, life/main.c, save/save.c; home src is
 field/chend1.c.
 
-=== 00053c07 [PRE]
-data_fd2_graphics_chapter_walk_anim_alt_palette_idx: dword @ 0x53C07
-
-Runtime state — alternate palette index used during character walk animation (cycles through values to produce the "walking" colour shift effect).
-
-Inside fd2_paint_char_sprite_at_world_pos:
-  if (char.walk_anim_phase != 0):
-      palette_idx = chapter_walk_anim_alt_palette_idx;     // this slot
-  else:
-      palette_idx = current_chapter_palette_idx;            // 0x53C0B
-
-Inside fd2_tick_chapter_palette_animation:
-  alt_palette_idx = (alt_palette_idx + 1) % N;             // cycle per palette tick
-
-Naming correction: previous Ghidra name `chapter_save_load_buffer_ptr` is misleading (no save/load semantics — actual usage is palette index state). Audit-corrected.
-
-Read consumers (sample):
-- 0x127BD fd2_paint_char_sprite_at_world_pos (READ — alt palette during walk)
-- 0x1DAA9 fd2_paint_char_sprite_at_world_with_mode (READ — same role in mode-aware paint variant)
-
-Update site:
-- 0x129BE fd2_tick_chapter_palette_animation (READ_WRITE + READ + WRITE — cycles alt palette per tick)
-
-Initial value: 0 (BSS); palette tick cycles it.
-
-System: graphics (walk-animation alt palette index state).
-emit_action: emit_c_const_zero (4-byte BSS-style writable state; zero-init).
-
 === 00053c07 [PLATE]
 data_fd2_graphics_chapter_walk_anim_alt_palette_idx @ 0x53C07
 Fast palette-animation phase (0..3), advanced once per call of
@@ -36776,34 +36748,17 @@ the sentinel that triggers a mirrored blit); 0xC88 status-screen portrait;
 to 0 on dialog-close (the 'no active dialog' sentinel). Accessed only as
 dword ptr. Pure runtime state, relies on zero-init; no static initializer.
 
-=== 00053c6b [PRE]
-data_fd2_battle_last_hit_or_miss_flag — byte (1 byte), BSS, 0-init.
-Physical-attack hit/miss flag set by core combat formula. Read by hit-animation sequence to choose hit vs whoosh SFX.
-
-Values:
-  - 0 : HIT (attack landed; damage applied)
-  - 1 : MISS (default at attack entry; hit roll failed)
-
-Writer: fd2_execute_attack_damage_calculation
-  - 0x1ecda : set to 1 at function entry (default = miss)
-  - 0x1eedd : set to 0 inside if-branch when hit roll succeeded (rand%100 < attacker_DX - defender_DX)
-
-Readers: fd2_animate_attack_hit_sequence @0x1ea32,0x1eac5,0x1eada — branches:
-  - if (flag != 0)  → play miss whoosh SFX + skip damage anim
-  - if (flag == 0)  → play hit SFX + hp-drain animation
-
-caller_pool=fd2  subsystem=battle  data_kind=state_var  emit_action=emit_c_const_zero
-
 === 00053c6b [PLATE]
 data_fd2_battle_last_hit_or_miss_flag @ 0x53C6B (.object2 BSS, 1 byte)
 
 Last physical-attack hit/miss result flag. Encoding: 0 = HIT, 1 = MISS.
-Written by fd2_execute_attack_damage_calculation (set 1=MISS at entry,
-then 0=HIT once the hit roll succeeds). Read by
-fd2_animate_attack_hit_sequence to force the miss whoosh SFX (id 4) and
-to suppress the attack pose on a miss. Always written before read, so the
-zero init carries no semantics. Byte-width access (CMP byte ptr / MOVZX,
-i.e. unsigned). System=battle.
+Written by fd2_execute_attack_damage_calculation (set 1=MISS at entry
+@ 0x1ECDA, then 0=HIT once the hit roll succeeds @ 0x1EEDD). Read by
+fd2_animate_attack_hit_sequence to play the miss sound (id 4) instead of
+the weapon's (0x1EAC5) and to flash the defender only on a hit (0x1EA32,
+0x1EADA). Always written before read, so the zero init carries no
+semantics. Byte-width access (CMP byte ptr / MOVZX, i.e. unsigned).
+System=battle.
 
 === 00053c6c [PRE]
 data_fd2_battle_floating_damage_sprite_id_queue — byte[200] array, BSS, 0-init.
