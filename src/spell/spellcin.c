@@ -1248,29 +1248,37 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
  *                                    SFX bank (0x5B..0x5E).
  *
  * Buffers:
- *   tai_image, bg_image  TAI.DAT and BG.DAT resources picked by the
+ *   platform, bg_image   TAI.DAT terrain platform under the unit on the
+ *                        right, and BG.DAT picture; both picked by the
  *                        cinematic_terrain byte of the caster's tile;
  *   idle_sheet,          FIGANI.DAT sheets FIGANI_SHEET_IDLE and
  *   attack_sheet         FIGANI_SHEET_ATTACK of the caster's form;
  *   summon_sheet         FDOTHER.DAT resource
  *                        spell_id + FDOTHER_SUMMON_SPRITE_SPELL_BIAS;
- *   background           SCREEN_SIZE buffer: bg_image drawn at row 0x32,
- *                        then the caster's hit flash;
+ *   background           SCREEN_SIZE buffer: bg_image drawn at row 0x32
+ *                        and the caster's mini status panel; the callees
+ *                        of step 2 add the platform to it;
  *   composite            COMPOSITE_AREA_SIZE buffer; the slide phases use
  *                        it as the 640-wide composite area, the summon
  *                        phases only its first SCREEN_SIZE bytes as a
  *                        320-wide screen copy.
- * tai_image, bg_image and idle_sheet each sit in two frame slots in the
+ * platform, bg_image and idle_sheet each sit in two frame slots in the
  * original (0x28062/0x28069, 0x2807D/0x28084, 0x280F8/0x280FF): one for
  * the drawing calls, one for free. The compiler makes both copies from
  * the one variable.
  *
  * Sequence:
- *   1. Frees the battle work area and tile sheet, loads the buffers above,
- *      draws the background, flashes the caster, fades to black.
- *   2. Caster intro zoom, then the attack-sheet pose loop, then 6 ticks.
- *   3. Idle sheet slides in, 0x14 bytes per frame, 8 frames of 1 tick.
- *   4. Summon sheet frame 0 slides out, 0x1E bytes per frame, 9 frames.
+ *   1. Frees the battle work area and tile sheet, draws the background
+ *      with the caster's status panel, fades to black, loads the sheets
+ *      and the SFX bank.
+ *   2. The caster slides in alone while the picture brightens
+ *      (fd2_play_char_intro_slide_in_anim, 0x2816D), then the attack-sheet
+ *      pose loop, then 6 ticks.
+ *   3. Idle sheet frame 0 slides out to the right: 8 frames of 1 tick,
+ *      frame * 0x14 pixels from its place (0x281C4, 0x28204).
+ *   4. Summon sheet frame 0 slides in from the right: 9 frames of 1 tick,
+ *      frame * 0x1E pixels from its place, frame 8 down to 0 (0x28236,
+ *      0x28273).
  *   5. 風妖精 and 破壞神 draw summon frame 0 into the background.
  *   6. Summon frames 1 .. frame_count-1 over the background, 2 ticks each;
  *      SFX hooks: 破壞神 frame 2 and 風妖精 frame 6 play sample 1,
@@ -1308,7 +1316,7 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
     runtime_char *caster;
     tile_info tile;
     uint8 terrain;
-    uint32 tai_image;
+    uint32 platform;
     uint32 bg_image;
     uint32 background;
     uint32 composite;
@@ -1330,7 +1338,7 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
         (uint32)caster->pos_y, &tile);
     terrain = tile.attr.cinematic_terrain;
 
-    tai_image = fd2_load_dat_resource(
+    platform = fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_tai_dat, 0,
         (uint32)terrain);
     bg_image = fd2_load_dat_resource(
@@ -1361,12 +1369,12 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
         (uint32)sfx_bank_index[spell_id - SPELL_SERAPH]);
 
     fd2_play_char_intro_slide_in_anim(caster_idx, 1, (uint32)idle_sheet, 0,
-        composite, background, tai_image);
+        composite, background, platform);
     fd2_play_figani_animation_loop(caster_idx, spell_id, attack_sheet,
-        attack_sheet, composite, background, bg_image, tai_image);
+        attack_sheet, composite, background, bg_image, platform);
     fd2_wait_n_bios_ticks(6);
 
-    /* Idle sheet slides in. */
+    /* Idle sheet slides out to the right. */
     for (frame = 0; frame < 8; frame++) {
         fd2_blit_rectangle(composite, COMPOSITE_AREA_PITCH, background,
             SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
@@ -1378,7 +1386,7 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
         fd2_wait_n_bios_ticks(1);
     }
 
-    /* Summon frame 0 slides out. */
+    /* Summon frame 0 slides in from the right. */
     for (frame = 8; frame >= 0; frame--) {
         fd2_blit_rectangle(composite, COMPOSITE_AREA_PITCH, background,
             SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
@@ -1449,7 +1457,7 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
 
     free((void *)summon_sheet);
     free((void *)bg_image);
-    free((void *)tai_image);
+    free((void *)platform);
     free((void *)background);
     free((void *)composite);
     free((void *)idle_sheet);
