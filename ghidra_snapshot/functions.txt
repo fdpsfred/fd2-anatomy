@@ -1290,18 +1290,24 @@
     var Stack[-0x14]:4 | /uint | spell_count_slot
     var Stack[-0x34]:32 | /byte[32] | spell_ids
 0001cff0 | 0x4db | __cdecl | USER_DEFINED | 0x0 | - | - | spell_menu_result __cdecl fd2_spell_selection_menu_main(uint caster_idx)
-    var EAX:4 | /uint | pBuf_alloc
-    var EAX:4 | /uint | pSpell
-    var EAX:4 | /uint | spell_aoe_or_target
-    var EAX:4 | /uint | result_or_aoe
-    var EAX:4 | /uint | ret_or_ecx
-    var EBX:4 | /uint | n_targets_or_x
-    var EBX:4 | /uint | input_result
-    var EDX:4 | /uint | tmp_edx
-    var Stack[-0x14]:4 | /uint | saved_cursor_y
-    var Stack[-0x20]:12 | /byte[12] | spell_id_list
-    var Stack[-0x84]:100 | /byte[100] | drops_buf
-    var Stack[-0xe8]:100 | /byte[100] | target_buf
+    var EAX:4 | /fd2/spell/spell_select_result | input_result
+    var EAX:4 | /fd2/table/spell_effect * | effect
+    var EAX:4 | /int | cast_range
+    var EAX:4 | /int | n_candidates
+    var EAX:4 | /fd2/input/target_select_result | target_result
+    var EAX:4 | /int | n_targets
+    var EAX:4 | /int | n_tile_candidates
+    var EAX:4 | /fd2/spell/spell_menu_result | menu_result
+    var EAX:4 | /int | n_drops
+    var EBX:4 | /int | frame
+    var EBX:4 | /int | frame_out
+    var EDI:4 | /fd2/input/target_select_mode | select_mode
+    var HASH:3f275d1b67:4 | /uint | caster_y
+    var HASH:3fec01c8c2:4 | /undefined4 | caster_x
+    var HASH:5fa0f817f2:1 | /byte | spell_id
+    var Stack[-0x20]:12 | /byte[12] | spell_ids
+    var Stack[-0x84]:100 | /byte[100] | drops
+    var Stack[-0xe8]:100 | /byte[100] | targets
 0001d4cb | 0x2b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_load_status_effect_sfx(void)
 0001d4f6 | 0x27 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_stop_and_free_status_effect_sfx(void)
 0001d51d | 0x1ab | __cdecl | USER_DEFINED | 0x0 | - | - | spell_select_result __cdecl fd2_spell_select_input_loop(uint caster_idx)

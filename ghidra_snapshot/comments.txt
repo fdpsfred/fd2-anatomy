@@ -4456,83 +4456,52 @@ limit how many it writes.
 Cdecl, 3 stack params; returns void.
 
 === 0001cff0 [PLATE]
-fd2_spell_selection_menu_main(caster_idx) — 戰鬥內法術選單 modal (主入口).
+fd2_spell_selection_menu_main @ 0x1CFF0
 
-由 fd2_player_inline_action_menu_dispatch 在玩家選「法術」時呼叫 (唯一 caller).
+The spell command of a unit the player is moving: choose a spell from
+the caster's list, choose its target, cast it and settle the deaths
+and drops. caster_idx is the caster's index in the runtime_char array;
+the battle cursor stands on the caster's tile when this is called.
 
-Setup (與 fd2_open_party_status_overview_screen 同 buffer 配置):
-  render_workspace_a/b/c = malloc(64000)
-  memmove(workspace_b, 0xA0000, 64000)         // snapshot
-  memmove(workspace_c, workspace_b, 64000)
-  fd2_render_status_screen_static_layout(caster_idx, workspace_c)
-  fd2_draw_spell_selection_list(caster_idx, -1, workspace_c)  // -1 = 無 cursor highlight
-  for n_targets_or_x in 11..0 (倒數):           // 12-frame slide-in
-     fd2_play_status_screen_outro_step(n_targets_or_x, workspace_a, _c, _b)
-  current_menu_cursor_idx = 0
+Spell list: the screen is saved, the status layout with the spell list
+is composed off screen and slid in, fd2_spell_select_input_loop runs
+until it confirms or cancels, then the panels slide out again and the
+screen is restored. Nothing waits between the STATUS_SLIDE_FRAME_COUNT
+frames of a slide, so it runs as fast as the drawing does.
 
-Input loop:
-  do { iVar2 = fd2_spell_select_input_loop(caster_idx) } while (iVar2 == 0)
+Target selection, by the spell's cast_range (range code of the reach
+from the caster; the effect around the chosen tile is area):
+  - not 0, SPELL_TELEPORT: pick the unit to move within cast_range
+    (the caster's own tile is excluded), then its destination tile,
+    which is stored in data_fd2_battle_teleport_dest_world_x and _y
+    before the cursor goes back to the caster.
+  - not 0, any other spell: pick a tile within cast_range, then collect
+    the targets: SPELL_SONIC_BLADE those on a straight line from the
+    caster towards the tile, the others those within area of the tile.
+  - 0: the spell acts around the caster. The enemies within area are
+    collected at once and the player only confirms inside that area, or
+    can only cancel when it holds no enemy.
+data_fd2_battle_cursor_overlay_mode shows the effect area meanwhile
+(area + CURSOR_OVERLAY_AREA_0) and only the cursor when cast_range is 0.
 
-Teardown:
-  for input_result in 0..0xC:                  // 12-frame slide-out
-     fd2_play_status_screen_outro_step(input_result, workspace_a, _c, _b)
-  memmove(0xA0000, workspace_b, 64000)         // 還原 snapshot
-  free(workspace_a / b / c)
-  if (iVar2 == -1) return -1                   // Esc 取消
+Casting: SPELL_DEATH_CURSE to SPELL_PARALYZE except
+SPELL_DRAGON_BREAKER go to their entry of
+data_fd2_battle_spell_handler_table, between the loading and the freeing
+of the status spell sound bank and after the palette flash; every other
+spell is played by fd2_play_spell_cast_sequence. The spell id is read
+from the list again at each use.
 
-Spell dispatch (iVar2 != -1):
-  fd2_build_usable_spell_list(caster_idx, spell_id_list)
-  pSpell = fd2_get_spell_effect_entry(spell_id_list[current_menu_cursor_idx])
-  battle_anim_phase = pSpell[+4] + 2     // 動畫定格期
-  aoe_kind = pSpell[+3]                  // 0 = 單體, !=0 = AoE
-  spell_id = spell_id_list[current_menu_cursor_idx]
+fd2_build_usable_spell_list does not know that the list has room for 12
+spell ids only. 12 is also the most a party member can learn (CHAR_YUNI
+promoted to CHAR_YUNI_SUMMONER, by the initial spells and the learning
+table), so it does not overflow.
 
-  // 目標選擇分支:
-  if (aoe_kind != 0 && spell_id == 0x17):       // 特殊 (傳送類, spell 0x17)
-     compute_aoe_targets + wait_for_action_target_input
-     再次 compute_aoe_targets + wait_for_action_target_input(6, ...) 二段目標
-     若選定: 記錄 DAT_00051CF9/CFD 起點，pan_cursor_to_char + battle_anim_phase 切換
-  elif (aoe_kind == 0 || spell_id == 0x17):     // 單體
-     compute_aoe_targets(kind=range, mode=0, 0)
-     wait_for_action_target_input(uVar3==0 ? 5 : 4, 0, target_buf)
-  else:                                          // AoE (aoe_kind != 0 且 spell_id != 0x17)
-     compute_aoe_targets(kind=aoe_kind, mode=0, pSpell[+6] /*aoe_pattern*/)
-     wait_for_action_target_input(pSpell[+6], n_options, target_buf)
-     if (spell_id == 0x1E /*淒煌斬*/):
-        fd2_scan_chars_along_line_with_team_filter — 線狀掃描
-     else:
-        二次 compute_aoe_targets refine 最終命中名單
-
-  if (result_or_aoe == -1):                     // 取消 (Esc)
-     pan_cursor_to_char + battle_anim_phase 還原
-     return 0
-  // 命中:
-  battle_anim_phase = 0
-  fd2_composite_battle_frame(0)
-  if (spell_id < 9 || spell_id == 0x18 || spell_id > 0x1B):
-     fd2_play_spell_cast_sequence(caster_idx, spell_id, n_targets, target_buf)
-     // (一般攻擊/治癒/全體 spell 走 cast_sequence)
-  else:    // 9 <= spell_id <= 0x1B 且 != 0x18: 狀態系/特殊 spell
-     fd2_load_status_effect_sfx
-     fd2_play_spell_palette_flash_with_sfx(spell_id)
-     fix_off32_00051D01[spell_id](caster_idx, n_targets, target_buf)  // 狀態 spell jump table
-     fd2_play_and_free_status_effect_sfx
-  uVar3 = fd2_collect_pending_death_drops()
-  fd2_play_death_animation_and_mark_dead
-  fd2_process_battle_drop_entries(caster_idx, uVar3, drops_buf)
-  battle_anim_phase = 1
-  return 1
-
-Returns: 1 = 成功施法, 0 = 取消目標, -1 = 取消選單.
-
-Globals:
-  render_workspace_a/b/c (0x53C5B/5F/63), runtime_char_array (0x53A45)
-  current_menu_cursor_idx (0x53C57), battle_anim_phase (0x51A83)
-  cursor_world_x/y (0x53AB1/AB5), battle_tile_map (0x53A51)
-  fix_off32_00051D01 = 狀態 spell jump table (32 entries × 4B)
-  DAT_00051CF9/CFD — spell 0x17 起點座標暫存
-
-System=ui_menu / battle (法術選單主流程).
+Returns SPELL_MENU_CANCELLED on Esc in the spell list, SPELL_MENU_RETRY
+when the target selection was cancelled (the cursor is back on the
+caster), SPELL_MENU_CAST once the spell was cast. The only caller,
+fd2_player_inline_action_menu_dispatch, calls this function again on
+SPELL_MENU_RETRY, which reopens the spell list, and goes back to the
+action menu on SPELL_MENU_CANCELLED.
 
 === 0001d4cb [PLATE]
 fd2_load_status_effect_sfx @ 0x1D4CB (5 callers, 6 call sites)
