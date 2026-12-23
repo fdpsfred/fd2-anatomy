@@ -1059,95 +1059,84 @@ void fd2_render_circle_anim_row(int cx, int cy, int r, int scale_num,
 }
 
 /* ----------------------------------------------------------------
- * fd2_render_filled_circle_band_anim @ 0x22046 (5 callers, 6 sites)
+ * fd2_render_filled_circle_band_anim @ 0x22046
  *
- * Render one frame of a filled circular band animation: a top arc, a
- * bottom arc, and a solid middle band, with the live party characters
- * composited on top (the AoE-with-chars overlay look). Built from two
- * fd2_render_circle_anim_row passes plus a straight rectangular fill.
+ * Draws one frame of the light-pillar effect into the battle view of the
+ * work area by recolouring pixels in place through palette_remap_src
+ * (indexed by the pixel value): a circle, and a straight band that runs
+ * from start_row down to the circle's centre row. The caller blits the
+ * work area to the screen afterwards.
  *
- * Param note (names reflect the overloaded roles, not size/coords):
- *   col_center        = column center cx (workspace pixels)
- *   bottom_row        = bottom row index (band-fill end, and the bottom
- *                       arc's vertical center / row start)
- *   radius_factor     = radius factor for the band half-width
- *   top_row           = top band-fill start row (also top arc's row start)
- *   row_loop_end      = arc row-loop exclusive end (5th arg)
- *   palette_remap_src = the palette-remap SOURCE pointer forwarded
- *                       straight through to every
- *                       fd2_apply_palette_remap_run / row call (a uint8*
- *                       color-remap table, not a length)
+ * cx, cy            : centre of the circle, in battle-view pixels.
+ * r                 : radius in rows; the circle is 1.6 times as wide as
+ *                     it is high.
+ * start_row         : first row that is touched (the top of the band).
+ * end_row           : row after the last one the circle may touch.
+ * palette_remap_src : 256-entry remap table.
  *
- * Sequence (asm order):
- *   fd2_render_circle_anim_row(col_center, bottom_row, radius_factor, 0x10, top_row, row_loop_end, palette_remap_src);
- *     // top arc rows
- *   fd2_composite_all_chars_overlay();        // paint party chars on top
- *   fd2_render_circle_anim_row(col_center, bottom_row, radius_factor, 0x10, bottom_row, row_loop_end, palette_remap_src);
- *     // bottom arc rows (5th arg = bottom_row = bottom_y, not top_row)
+ * Order:
+ *   1. The whole circle, limited to rows start_row..end_row - 1.
+ *   2. fd2_composite_all_chars_overlay paints the characters over it.
+ *   3. The circle again from row cy on (0x22084), so the part of its lower
+ *      half outside the characters is recoloured twice and the characters
+ *      there once.
+ *   4. The band: rows start_row..cy - 1, trunc(r * 1.6) pixels to either
+ *      side of cx, clipped to columns 0..BATTLE_VIEW_WIDTH - 1. It covers
+ *      the upper half of the circle, which is recoloured a second time the
+ *      same way.
  *
- *   // solid middle band:
- *   half_width = trunc( (double)radius_factor * 1.6 );
- *     // x87: FILD radius_factor / FMUL m64[0x50208]=1.6 then __CHP forces
- *     // RC=round-toward-zero before FRNDINT, so this is a TRUNCATION
- *     // toward zero, not a round-to-nearest (Ghidra ROUND() misleads).
- *   left_clip = col_center - half_width, right_off = half_width;
- *   if (left_clip < 0)  { left_clip = 0; right_off = col_center; }   // clamp left to 0
- *   if (col_center + half_width > 0x137) half_width = 0x138 - col_center; // clamp right to 0x138
- *   run_width = half_width + right_off;
- *   row_ptr = large_game_state_buffer + 0x8088 + top_row*0x1C8 + left_clip;
- *   for (; top_row < bottom_row; top_row++) {
- *       fd2_apply_palette_remap_run(palette_remap_src, run_width, row_ptr);
- *       row_ptr += 0x1C8;
- *   }
+ * On loop exit the original jumps (JGE at 0x220FF) to 0x21DAD, the
+ * register-restore epilogue inside
+ * fd2_execute_aoe_spell_with_caster_portrait_radial_scatter (0x21BD0): the
+ * compiler merged two identical function endings.
  *
- * 0x8088 = char-layer base in the render workspace, 0x1C8 = 456
- * (workspace pitch), 0x138 = 312 (visible clipped width).
- * 1.6 = CIRCLE_BAND_RADIUS_SCALE (the literal at 0x50208).
- *
- * The original has no explicit RET: on loop exit (JGE 0x21DAD) it tail-
- * jumps into the POP EBP/EDI/ESI/EBX + RET at the end of
- * fd2_execute_aoe_spell_with_caster_portrait_radial_scatter (0x21BD0):
- * the compiler merged the two identical register-restore epilogues. The
- * C equivalent is the loop simply running to completion.
- *
- * 5 callers (6 sites): fd2_play_variant_b_slide_pre_effect (x2),
+ * Callers: fd2_play_variant_b_slide_pre_effect (two calls),
  * fd2_animate_warp_teleport_char, fd2_animate_warp_out_collapse,
  * fd2_animate_warp_in_expand, fd2_cast_screen_wide_spell_with_fade.
  * ---------------------------------------------------------------- */
-void fd2_render_filled_circle_band_anim(uint32 col_center, uint32 bottom_row,
-                                        uint32 radius_factor, int top_row,
-                                        int row_loop_end, int palette_remap_src)
+void fd2_render_filled_circle_band_anim(int cx, int cy, int r, int start_row,
+                                        int end_row, uint8 *palette_remap_src)
 {
-    uint32 half_width;
-    uint32 left_clip;
-    uint32 right_off;
-    uint32 row_ptr;
+    int row;
+    int left;
+    int left_width;
+    int right_width;
+    int run_length;
+    uint8 *run;
 
-    fd2_render_circle_anim_row(col_center, bottom_row, radius_factor, 0x10,
-                               top_row, row_loop_end, (uint8 *)palette_remap_src);
+    /* 0x10: horizontal scale in tenths (CIRCLE_ANIM_DIVISOR), the same ratio
+     * as CIRCLE_BAND_RADIUS_SCALE. */
+    fd2_render_circle_anim_row(cx, cy, r, 0x10, start_row, end_row, palette_remap_src);
     fd2_composite_all_chars_overlay();
-    fd2_render_circle_anim_row(col_center, bottom_row, radius_factor, 0x10,
-                               bottom_row, row_loop_end, (uint8 *)palette_remap_src);
+    fd2_render_circle_anim_row(cx, cy, r, 0x10, cy, end_row, palette_remap_src);
 
-    half_width = (uint32)(int32)((double)(int32)radius_factor *
-                                 CIRCLE_BAND_RADIUS_SCALE);
+    row = start_row;
+    /* From here on r is the half width of the band: the original stores it
+     * back into the parameter (0x220AE). (float), not (double), as in
+     * fd2_render_circle_anim_row. */
+    r = (int)((float)r * CIRCLE_BAND_RADIUS_SCALE);
 
-    left_clip = col_center - half_width;
-    right_off = half_width;
-    if ((int32)left_clip < 0) {
-        left_clip = 0;
-        right_off = col_center;
+    left = cx - r;
+    if (left < 0) {
+        left = 0;
+        left_width = cx;
+    } else {
+        left_width = r;
     }
-    if ((int)BATTLE_VIEW_WIDTH - 1 < (int32)(half_width + col_center)) {
-        half_width = BATTLE_VIEW_WIDTH - col_center;
+    if (cx + r >= BATTLE_VIEW_WIDTH) {
+        right_width = BATTLE_VIEW_WIDTH - cx;
+    } else {
+        right_width = r;
     }
+    run_length = left_width + right_width;
 
-    row_ptr = left_clip + (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET +
-              (uint32)top_row * WORK_AREA_PITCH;
-    for (; top_row < (int32)bottom_row; top_row++) {
-        fd2_apply_palette_remap_run(palette_remap_src, half_width + right_off,
-                                    (uint8 *)row_ptr);
-        row_ptr += WORK_AREA_PITCH;
+    run = data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET + left + start_row * WORK_AREA_PITCH;
+    /* while, not for: the original tests at the top of the loop and jumps back
+     * unconditionally (0x220FB-0x2211A). */
+    while (row < cy) {
+        fd2_apply_palette_remap_run((uint32)palette_remap_src, run_length, run);
+        run += WORK_AREA_PITCH;
+        row++;
     }
 }
 

@@ -14,16 +14,16 @@ S:0002208a:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：圓的半�
 S:0002208e:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：圓心的列座標 cy	0002208e,00022093	agent	ESP 為入口 −0x24，[ESP+0x2C] 即入口 +8；成為第二次 fd2_render_circle_anim_row 的第 2 個參數	
 S:0002209b:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：起始列，讀進 ESI 當帶狀區的列游標	00022098,0002209b,000220fb,00022119	agent	ADD ESP,0x1C 後 ESP 回到入口 −0x10，[ESP+0x20] 即入口 +0x10；ESI 每輪 INC，與 cy 比較	
 S:0002209f:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：圓的半徑 r	0002209f,000220a3,000220a9,000220ae	agent	[ESP+0x1C] 即入口 +0xC；FILD 後乘 0x50208 的 double 1.6（`data_fd2_graphics_circle_band_radius_scale_16`），__CHP 改成向零捨入後 FISTP 寫回同一個槽	
-S:000220ae:W	stack_param	第 3 個堆疊參數槽（入口 ESP +0xC）：寫回帶狀區的半寬 trunc(r×1.6)（int32）	000220a3,000220a9,000220ae	agent	FISTP 把向零取整的 r×1.6 寫回半徑參數本身的槽，之後半徑不再被讀取，這個槽只存半寬；src/ 以另一個變數 half_width 表示，編譯器重用了已不再需要的參數槽	
+S:000220ae:W	stack_param	第 3 個堆疊參數槽（入口 ESP +0xC）：寫回帶狀區的半寬 trunc(r×1.6)（int32）	000220a3,000220a9,000220ae	agent	FISTP 把向零取整的 r×1.6 寫回半徑參數本身的槽，之後半徑不再被讀取，這個槽只存半寬；src/ 同樣把半寬存回參數 r	
 S:000220b4:R	stack_param	第 3 個堆疊參數槽（入口 ESP +0xC）：帶狀區的半寬	000220ae,000220b2,000220b4,000220b8,000220ba	agent	EDI = cx − 半寬即帶狀區左端欄；< 0 時 0x220BC 把左端設 0、0x220BE 以 cx 當左半段寬度	
 S:000220c2:R	stack_param	第 3 個堆疊參數槽（入口 ESP +0xC）：帶狀區的半寬，當左半段寬度	000220ba,000220c2,000220e3	agent	左端未越界的路徑（0x220BA JGE）以半寬當左半段寬度放進 EAX，0x220E3 加到右半段寬度上	
 S:000220c6:R	stack_param	第 3 個堆疊參數槽（入口 ESP +0xC）：帶狀區的半寬	000220c0,000220c6,000220ca,000220cc	agent	兩條路徑都在這裡讀半寬（左端越界的路徑從 0x220C0 跳來）；EDX = 半寬 + cx 與右側界限 0x138 比較	
-I:000220cc:1	named_const	`BATTLE_VIEW_WIDTH`	000220ca,000220cc,000220d2	agent	畫面幾何：cx + 半寬 ≥ 0x138 時改用 0x138 − cx 當右半段寬度（JL 0x220DF 為未越界）；src/ 的 0x137 < x 與 asm 的 x ≥ 0x138 等價；與 fd2_render_circle_anim_row 0x219D6 同一個界限 【中性寫法】工作區戰場視窗的可見寬度 0x138（312 pixel），右端裁切界限；src/ 寫成 `0x137 <` 的比較，沒有具名常數	
-I:000220d4:1	named_const	`BATTLE_VIEW_WIDTH`	000220d4,000220d9,000220db,000220e3	agent	畫面幾何：右端越界時右半段寬度 = 0x138 − cx，使整段止於第 0x138 欄之前 【中性寫法】工作區戰場視窗的可見寬度 0x138（312 pixel）；src/ 寫成字面值 0x138，沒有具名常數	
+I:000220cc:1	named_const	`BATTLE_VIEW_WIDTH`	000220ca,000220cc,000220d2	agent	畫面幾何：cx + 半寬 ≥ 0x138 時改用 0x138 − cx 當右半段寬度（JL 0x220DF 為未越界）；與 fd2_render_circle_anim_row 0x219D6 同一個界限 【中性寫法】工作區戰場視窗的可見寬度 0x138（312 pixel），右端裁切界限	
+I:000220d4:1	named_const	`BATTLE_VIEW_WIDTH`	000220d4,000220d9,000220db,000220e3	agent	畫面幾何：右端越界時右半段寬度 = 0x138 − cx，使整段止於第 0x138 欄之前 【中性寫法】工作區戰場視窗的可見寬度 0x138（312 pixel）	
 S:000220df:R	stack_param	第 3 個堆疊參數槽（入口 ESP +0xC）：帶狀區的半寬，當右半段寬度	000220d2,000220df,000220e3	agent	右端未越界的路徑（0x220D2 JL）以半寬當右半段寬度放進 EBP，0x220E3 加上左半段寬度 EAX 得每列要重對應的 byte 數	
-I:000220ea:1	named_const	`WORK_AREA_VIEW_OFFSET`	000220e5,000220ea,000220ef,000220f9	agent	畫面幾何：EDI = 左端欄 + [0x53A49]（`data_fd2_graphics_work_area_ptr`）+ 0x8088 + 起始列×0x1C8，成為 fd2_apply_palette_remap_run 的第 3 個參數（像素列緩衝區位址）；與 fd2_render_circle_anim_row 0x219FD 同一個位移 【中性寫法】工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	
-I:000220f1:2	named_const	`WORK_AREA_PITCH`	000220f1,000220f9	agent	畫面幾何：起始列乘列距得起始列位移，加到 EDI 【中性寫法】工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1c8，沒有具名常數	
+I:000220ea:1	named_const	`WORK_AREA_VIEW_OFFSET`	000220e5,000220ea,000220ef,000220f9	agent	畫面幾何：EDI = 左端欄 + [0x53A49]（`data_fd2_graphics_work_area_ptr`）+ 0x8088 + 起始列×0x1C8，成為 fd2_apply_palette_remap_run 的第 3 個參數（像素列緩衝區位址）；與 fd2_render_circle_anim_row 0x219FD 同一個位移 【中性寫法】工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）	
+I:000220f1:2	named_const	`WORK_AREA_PITCH`	000220f1,000220f9	agent	畫面幾何：起始列乘列距得起始列位移，加到 EDI 【中性寫法】工作區列距 0x1C8（456 byte）	
 S:000220f1:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：起始列	000220f1,000220f9	agent	ESP 為入口 −0x10，[ESP+0x20] 即入口 +0x10；乘列距 0x1C8 得帶狀區第一列的位移	
 S:000220fb:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：圓心的列座標 cy，當帶狀區的結束列（不含）	000220fb,000220ff,0002211a	agent	ESP 為入口 −0x10，[ESP+0x18] 即入口 +8；列游標 ESI ≥ cy 時 JGE 0x21DAD 跳進 fd2_execute_aoe_spell_with_caster_portrait_radial_scatter 的 POP EBP/EDI/ESI/EBX、RET 共用尾段	
 S:00022107:R	stack_param	第 6 個堆疊參數（入口 ESP +0x18）：色彩重對應表位址	00022105,00022106,00022107,0002210b	agent	兩次 PUSH 後 ESP 為入口 −0x18，[ESP+0x30] 即入口 +0x18；成為 fd2_apply_palette_remap_run 的第 1 個參數（該函式紀錄中為色彩重對應表）；EBP 的 byte 數為第 2 個、EDI 的列位址為第 3 個	
-I:00022113:1	named_const	`WORK_AREA_PITCH`	00022110,00022113,00022119	agent	畫面幾何：每處理一列把列位址 EDI 往下移一列 【中性寫法】工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1c8，沒有具名常數	
+I:00022113:1	named_const	`WORK_AREA_PITCH`	00022110,00022113,00022119	agent	畫面幾何：每處理一列把列位址 EDI 往下移一列 【中性寫法】工作區列距 0x1C8（456 byte）	

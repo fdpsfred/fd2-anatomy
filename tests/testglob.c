@@ -151,11 +151,10 @@ void fd2_render_circle_anim_row(int cx, int cy, int r, int scale_num,
     (void)cx; (void)cy; (void)r; (void)scale_num;
     (void)start_row; (void)end_row; (void)palette_remap_src;
 }
-void fd2_render_filled_circle_band_anim(uint32 param_1, uint32 param_2,
-                                        uint32 param_3, int cx, int cy,
-                                        int radius) {
-    (void)param_1; (void)param_2; (void)param_3;
-    (void)cx; (void)cy; (void)radius;
+void fd2_render_filled_circle_band_anim(int cx, int cy, int r, int start_row,
+                                        int end_row, uint8 *palette_remap_src) {
+    (void)cx; (void)cy; (void)r;
+    (void)start_row; (void)end_row; (void)palette_remap_src;
 }
 void fd2_play_rising_pre_cast_effect(int a, int b, int c) { }
 void fd2_play_variant_b_slide_pre_effect(int a, int b) { }

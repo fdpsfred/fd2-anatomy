@@ -487,7 +487,7 @@ void fd2_play_variant_b_slide_pre_effect(int radius, int radius_step)
         /* Remap table `frame`; the table base is the right operand (0x21F19-0x21F23). */
         remap = *(int32 *)(data_fd2_tile_anim_table_base + 6 + frame * 4) + data_fd2_tile_anim_table_base;
         memmove((void *)data_fd2_graphics_work_area_ptr, (void *)snapshot, WORK_AREA_SIZE);
-        fd2_render_filled_circle_band_anim(center_x, center_y, (uint32)radius, 0, BATTLE_VIEW_HEIGHT, (int)remap);
+        fd2_render_filled_circle_band_anim(center_x, center_y, radius, 0, BATTLE_VIEW_HEIGHT, (uint8 *)remap);
         fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
                            (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH,
                            BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
@@ -500,7 +500,7 @@ void fd2_play_variant_b_slide_pre_effect(int radius, int radius_step)
     for (frame = 3; frame < 10; frame++) {
         remap = *(int32 *)(data_fd2_tile_anim_table_base + 6 + frame * 4) + data_fd2_tile_anim_table_base;
         memmove((void *)data_fd2_graphics_work_area_ptr, (void *)snapshot, WORK_AREA_SIZE);
-        fd2_render_filled_circle_band_anim(center_x, center_y, (uint32)radius, 0, BATTLE_VIEW_HEIGHT, (int)remap);
+        fd2_render_filled_circle_band_anim(center_x, center_y, radius, 0, BATTLE_VIEW_HEIGHT, (uint8 *)remap);
         fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
                            (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH,
                            BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
@@ -609,7 +609,7 @@ void fd2_animate_warp_teleport_char(uint32 char_slot, uint32 new_pos_x,
 
     memmove((void *)data_fd2_graphics_work_area_ptr, (void *)snapshot, WORK_AREA_SIZE);
     fd2_render_filled_circle_band_anim(circle_x, circle_y, WARP_CIRCLE_RADIUS, 0,
-        BATTLE_VIEW_HEIGHT, palette_remap);
+        BATTLE_VIEW_HEIGHT, (uint8 *)palette_remap);
 
     /* Both copies start 6 pixel rows above the tile top (0x223CC, 0x223DC).
      * The work area start is written as (pointer + offset) + column so that
@@ -755,7 +755,7 @@ int fd2_animate_warp_out_collapse(int tile_x, int tile_y, void *snapshot,
             snapshot, WORK_AREA_SIZE);
         top_y_param = ((int)src_y / (int)WARP_OUT_COLLAPSE_LAST_FRAME) * frame_iter;
         fd2_render_filled_circle_band_anim(src_x, src_y, WARP_CIRCLE_RADIUS, top_y_param,
-            BATTLE_VIEW_HEIGHT, sprite_addr);
+            BATTLE_VIEW_HEIGHT, (uint8 *)sprite_addr);
         fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
             (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
         delay(10);
@@ -814,7 +814,7 @@ void fd2_animate_warp_in_expand(uint32 dst_tile_x, uint32 dst_tile_y,
         memmove((void *)data_fd2_graphics_work_area_ptr,
             (void *)snapshot, WORK_AREA_SIZE);
         fd2_render_filled_circle_band_anim(src_x, src_y, WARP_CIRCLE_RADIUS, 0, BATTLE_VIEW_HEIGHT,
-            sprite_addr);
+            (uint8 *)sprite_addr);
         fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
             (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
         fd2_wait_n_bios_ticks(1);
@@ -915,7 +915,7 @@ void fd2_cast_screen_wide_spell_with_fade(uint32 epicenter_tile_x,
         memmove((void *)data_fd2_graphics_work_area_ptr,
             (void *)snapshot, WORK_AREA_SIZE);
         fd2_render_filled_circle_band_anim(epicenter_screen_x,
-            epicenter_screen_y, radius, 0, BATTLE_VIEW_HEIGHT, (int)sprite_addr);
+            epicenter_screen_y, radius, 0, BATTLE_VIEW_HEIGHT, (uint8 *)sprite_addr);
         fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
             (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
         radius += radius_increment;
