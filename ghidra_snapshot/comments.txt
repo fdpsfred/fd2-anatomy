@@ -6995,35 +6995,46 @@ The sprite's top left pixel is one pixel row below the top of the tile
 (0x224E9).
 
 === 00022547 [PLATE]
-animate_warp_out_collapse(tile_x, tile_y, snapshot, src_x, src_y, initial_sprite_addr) -> int — 6-frame warp-OUT collapse animation (char vanishes into shrinking circle).
+fd2_animate_warp_light_rise @ 0x22547  (1 caller)
 
-Body (CHK(0x2c), 79 inst, 4 BB):
-  Standard Watcom prologue (PUSH EBX/ESI/EDI/EBP + SUB ESP).
-  Initial blit: fd2_blit_sprite_with_decoded_pixels at (snapshot + tile-screen position) with initial_sprite_addr.
+Light column of the warp, the second step of fd2_animate_warp_teleport_char:
+right after the portal has opened, a column of recoloured pixels grows from
+the circle up to the top of the battle view and brightens toward white. The
+caller changes the unit's position after it returns.
 
-  for frame_iter = 5..0 (6 frames, counting down):
-    sprite_addr = *(int*)(_tile_anim_table_base + 6 + frame_iter * 4) + _tile_anim_table_base;   // 6-entry sprite table
-    memmove(_large_game_state_buffer, snapshot, 0x25680);                                          // restore backdrop
-    top_y_param = (src_y / 5) * frame_iter;                                                        // shrinking radius (signed IDIV)
-    fd2_render_filled_circle_band_anim(src_x, src_y, 0xB, top_y_param, 0xC0, sprite_addr);
-    fd2_blit_rectangle(0xA0504, 0x140, large_game_state_buffer + 0x8088, 0x1C8, 0x138, 0xC0);
-    delay(10);
+Params (cdecl, 6 stack args):
+  tile_x         battle map tile of the portal; not checked against the
+  tile_y         battle view window.
+  snapshot       WORK_AREA_SIZE byte buffer laid out like the work area,
+                 holding the battle tile map without units; the caller
+                 allocates it. This function draws portal_sprite into it.
+  circle_x       centre of the circle in battle view pixels.
+  circle_y
+  portal_sprite  address of the sprite drawn at the tile: the last frame of
+                 the portal opening animation.
+Returns the address of the palette remap table of the last frame (table 0);
+the caller redraws the circle with it.
 
-  fd2_wait_n_bios_ticks(1) x 2 (final 2-tick hold).
-  return sprite_addr (the frame_iter=0 sprite — used by caller as warp-IN initial state).
-  Exit via JMP 0x1e5b9 (shared epilogue: MOV EAX,EDI; POP EBP/EDI/ESI/EBX; RET).
+portal_sprite is drawn into the snapshot itself, one pixel row below the
+top of the tile (0x22594), so the open portal stays in every frame, and in
+what the caller draws from the snapshot afterwards.
 
-Params (6 stack args, __cdecl):
-  tile_x               = battle-tile X arg (passed through to blit position math)
-  tile_y               = battle-tile Y arg
-  snapshot             = backup buffer ptr
-  src_x                = passed to render_filled_circle_band_anim
-  src_y                = also used as divisor for shrinking radius
-  initial_sprite_addr  = used for first blit
+WARP_LIGHT_RISE_LAST_FRAME + 1 (6) frames, frame_iter from 5 down to 0,
+10 ms wait each. Each frame restores the work area from the snapshot, lets
+fd2_render_filled_circle_band_anim recolour the circle and the band above it
+(it also draws the living units), and copies the battle view to the screen.
+frame_iter selects two things:
+  - the palette remap table: 5 down to 0, each brighter than the one before
+    (enum palette_remap_ramp describes the table resource);
+  - the first row recoloured, (circle_y / 5) * frame_iter with a signed
+    division (0x225DD-0x225EB): at or up to 4 rows above circle_y in the
+    first frame, row 0 in the last. The radius does not change.
+Two waits of one BIOS tick follow the last frame.
 
-Sole caller: fd2_animate_warp_teleport_char @ 0x22253 (1 site — second half of warp animation: source-side collapse). Caller pushes 6 args + ADD ESP,0x18.
-
-System=graphics (warp collapse animation primitive).
+The original has no RET: 0x22651 jumps to the end of
+fd2_roll_stat_gain_and_show_message (0x1E5B9: MOV EAX,EDI / POP
+EBP,EDI,ESI,EBX / RET); a compiler tail merge, written here as a plain
+return.
 
 === 00022656 [PLATE]
 fd2_animate_warp_light_fade_out @ 0x22656  (1 caller)
