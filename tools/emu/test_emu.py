@@ -18,6 +18,7 @@ import json
 import shutil
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -59,6 +60,20 @@ def setUpModule():
     LIVE["objs"] = objs
     LIVE["syms"] = {"orig": osyms,
                     "rebuild": Y.load_map(SNAP / "rebuild" / "fd2.map", objs["rebuild"], osyms)}
+
+
+def run_kept(*args, wait_s: float = 600, **kw) -> dict:
+    """emu.run_function on one chapter, for a test of the kept original's output: nothing is kept
+    while Ghidra has unsaved changes (origout.py), and another piece of work may have some, so the
+    run is repeated until they are saved."""
+    end = time.time() + wait_s
+    while True:
+        rep = emu.run_function(*args, **kw)[CH]
+        if rep["original"] != "produced unsaved":
+            return rep
+        if time.time() > end:
+            raise AssertionError("Ghidra still has unsaved changes after %d s: save FD2.LE" % wait_s)
+        time.sleep(10)
 
 
 def side(name: str, spec: emu.Spec) -> emu.Side:
@@ -553,7 +568,7 @@ class GhidraRunTest(unittest.TestCase):
                 got = {}
                 for mode, both in (("both", True), ("first", False), ("cached", False)):
                     out = TEST / "out" / "cache" / mode / p.stem
-                    rep = emu.run_function(spec, chs, SNAP, out, both=both)[CH]
+                    rep = run_kept(spec, chs, SNAP, out, both=both)
                     got[mode] = (rep.pop("original"), json.loads(json.dumps(rep)),
                                  (out / ("ch%02d.orig.tsv" % CH)).read_bytes())
                 self.assertEqual(got["both"][0], "run")
