@@ -427,170 +427,159 @@ int /* enum field_command_result */ fd2_field_menu_status_save_load_quit_dispatc
 }
 
 /* ----------------------------------------------------------------
- * fd2_open_tactical_overview_zoom @ 0x2000A  (1 caller: fd2_game_main_loop)
+ * fd2_open_tactical_overview_zoom @ 0x2000A (1 caller)
  *
- * TACTICAL OVERVIEW: a smooth-scaling zoom-out battlefield preview
- * centered on the cursor, with every unit drawn as a 1-byte
- * team-tinted square and a separate cursor square.
+ * The tactical overview of the battlefield, opened by F1 or Page Up in
+ * fd2_game_main_loop: the map shrinks to its overview size, squares of cycling
+ * colour mark the units and the cursor until a key is pressed, then the
+ * map grows back.
  *
- * Setup:
- *   Save data_fd2_battle_scene_tile_gfx_ptr, rebuild the tile cache at 24px
- *   (fd2_convert_battle_tiles_to_24px). Copy the 3-entry team-color
- *   base table. Pick zoom_level (4 for short maps <=0x28 tall, else 3)
- *   and scroll_origin (0x280 / 0x380). Compute the fixed-point camera
- *   base/max from the viewport window and map dimensions (16:6 fixed
- *   point: origin*0xC00 + max*0x600; max = dim*0x600). malloc a
- *   0x4000 per-tile sprite-pointer table and fill it with pointers
- *   into the 24px cache (one per (ix,iy) tile, stride 0x40 rows).
+ * The battle scene tiles are swapped for a copy unpacked to TILE_SIZE x
+ * TILE_SIZE bytes each (fd2_convert_battle_tiles_to_24px) and a table of
+ * pointers to the image of every map tile is built for
+ * fd2_blit_scaled_tile_map_view. The final size of a map tile is
+ * TACTICAL_OVERVIEW_TILE_PIXELS screen pixels, or
+ * TACTICAL_OVERVIEW_TALL_MAP_TILE_PIXELS on maps taller than
+ * TACTICAL_OVERVIEW_SHORT_MAP_MAX_ROWS.
  *
- * Intro 7-frame zoom-in (iVar6 = 1..7): interpolate the camera between
- *   base and max by ratio (iVar6+1)/8 (signed div-by-8 truncating toward
- *   zero, exactly what the binary's SHL/SBB/SAR idiom computes), with
- *   scale = scroll_origin*iVar6/7 + 0x80; blit the scaled map then
- *   memmove it to the VGA framebuffer at 0xA0000. Clear keyboard.
+ * Shrinking takes 7 frames, k = 1 to 7: the point drawn at the centre
+ * of the view moves from the centre of the battle view window to the
+ * centre of the map, (k + 1) / 8 of the way in frame k, and the source
+ * step per screen pixel grows to SCALED_BLIT_FP_PIXEL (1:1) plus k / 7
+ * of the step range. Growing back draws frames 6 to 1. No frame waits
+ * for a timer: the length of both animations is the time taken to draw
+ * them.
  *
- * Display loop (repaint every >=2 BIOS ticks until a key is pressed):
- *   Compute half-extents for centering. For each live party member
- *   (skip dead / portrait 0x79 / archetype 0x0A), draw a square at the
- *   unit's scaled map position with fd2_fill_screen_rect_with_byte, which
- *   fills (zoom_level - 1) x (zoom_level - 1) pixels (3 x 3 or 2 x 2), tinted
- *   team_color[team] + anim_phase. Then draw the cursor square tinted
- *   anim_phase + 0x18. Bounce anim_phase in 0..7 and latch last_tick.
+ * While the overview is shown the squares are drawn directly on the
+ * screen whenever the BIOS tick is at least
+ * TACTICAL_OVERVIEW_REPAINT_TICKS past the last repaint or has gone
+ * back. Dead units, UNIT_SWAMP_MONSTER and units of race RACE_DRAGON get
+ * no square. The side of a square is one pixel less than that of a map
+ * tile: fd2_fill_screen_rect_with_byte draws size - 1 rows and columns.
+ * Its colour is the base of the unit's team, or
+ * TACTICAL_OVERVIEW_CURSOR_COLOR_BASE for the cursor, plus a phase that
+ * moves one step per repaint and bounces between 0 and
+ * TACTICAL_OVERVIEW_COLOR_PHASE_MAX.
  *
- * On exit: consume the scancode via INT 16h; run a 6-frame zoom-out
- *   (reverse interpolation using ratio (iVar6+1)); free the tile table
- *   and the 24px cache; restore the original data_fd2_battle_scene_tile_gfx_ptr; and
- *   recomposite the battle frame.
- *
- * void __cdecl with the __CHK(0x60) stack-probe prologue (compiler-
- * injected, omitted). The repaint cadence reads the BIOS timer-tick
- * counter at fixed linear 0x46C as a signed word (BIOS_TICK_WORD).
+ * The key that ends the overview is taken out of the BIOS buffer; the
+ * original tiles are restored and the battle view is drawn again before
+ * returning.
  * ---------------------------------------------------------------- */
 void fd2_open_tactical_overview_zoom(void)
 {
-    int32   team_color_table[3];
-    uint8   attr_buf[20];
-    uint32  saved_tile_cache;
-    uint32  zoom_level;
-    uint32  scroll_origin;
-    int     anim_phase;
-    int     anim_dir;
-    uint32  src_cx_fp_base;
-    uint32  src_cy_fp_base;
-    int     src_cx_fp_max;
-    int     src_cy_fp;
-    uint32 *tile_data_table;
-    int     ix;
-    int     iy;
-    int     frame;
-    int     ratio;
-    int     last_tick;
-    int     half_w;
-    int     half_h;
-    int     i;
-    runtime_char *rt;
+    int tile_pixels = TACTICAL_OVERVIEW_TILE_PIXELS;  /* set before the array is copied, as at 0x2001B-0x20029 */
+    int32 team_colors[3] = { 0x20, 0x50, 0x48 };      /* square colour base by team: enemy, NPC, player */
+    tile_info tile;
+    void *saved_tile_gfx;
+    int zoom_step_range = TACTICAL_OVERVIEW_ZOOM_STEP_RANGE;
+    int color_phase = TACTICAL_OVERVIEW_COLOR_PHASE_MAX;
+    int color_phase_step = -1;
+    int view_center_x;
+    int view_center_y;
+    int map_center_x;
+    int map_center_y;
+    uint32 *tile_table;
+    int last_tick;
+    int elapsed;
+    int x;
+    int y;
+    int frame;
+    int i;
 
-    zoom_level = TACTICAL_OVERVIEW_TILE_PIXELS;
-    team_color_table[0] = data_fd2_ui_tactical_overview_team_colors_table[0];
-    team_color_table[1] = data_fd2_ui_tactical_overview_team_colors_table[1];
-    team_color_table[2] = data_fd2_ui_tactical_overview_team_colors_table[2];
-    scroll_origin = TACTICAL_OVERVIEW_ZOOM_STEP_RANGE;
-    anim_phase = TACTICAL_OVERVIEW_COLOR_PHASE_MAX;
-    anim_dir = -1;
-    saved_tile_cache = (uint32)data_fd2_battle_scene_tile_gfx_ptr;
+    saved_tile_gfx = data_fd2_battle_scene_tile_gfx_ptr;
     data_fd2_battle_scene_tile_gfx_ptr = fd2_convert_battle_tiles_to_24px();
 
     if ((int)data_fd2_battle_map_height_tiles > (int)TACTICAL_OVERVIEW_SHORT_MAP_MAX_ROWS) {
-        zoom_level = TACTICAL_OVERVIEW_TALL_MAP_TILE_PIXELS;
-        scroll_origin = TACTICAL_OVERVIEW_TALL_MAP_ZOOM_STEP_RANGE;
+        tile_pixels = TACTICAL_OVERVIEW_TALL_MAP_TILE_PIXELS;
+        zoom_step_range = TACTICAL_OVERVIEW_TALL_MAP_ZOOM_STEP_RANGE;
     }
 
-    src_cx_fp_base = data_fd2_battle_view_window_origin_x * 0xc00 +
-                     data_fd2_battle_view_window_width_tiles * 0x600;
-    src_cy_fp_base = data_fd2_battle_view_window_origin_y * 0xc00 +
-                     data_fd2_battle_view_window_height_tiles * 0x600;
-    src_cx_fp_max = (int)(data_fd2_battle_map_width_tiles * 0x600);
-    src_cy_fp = (int)(data_fd2_battle_map_height_tiles * 0x600);
+    view_center_x = data_fd2_battle_view_window_origin_x * SCALED_BLIT_FP_TILE
+        + data_fd2_battle_view_window_width_tiles * (SCALED_BLIT_FP_TILE / 2);
+    view_center_y = data_fd2_battle_view_window_origin_y * SCALED_BLIT_FP_TILE
+        + data_fd2_battle_view_window_height_tiles * (SCALED_BLIT_FP_TILE / 2);
+    map_center_x = data_fd2_battle_map_width_tiles * (SCALED_BLIT_FP_TILE / 2);
+    map_center_y = data_fd2_battle_map_height_tiles * (SCALED_BLIT_FP_TILE / 2);
 
-    tile_data_table = (uint32 *)malloc(SCALED_TILE_TABLE_SIZE);
-    for (iy = 0; iy < (int)data_fd2_battle_map_height_tiles; iy++) {
-        for (ix = 0; ix < (int)data_fd2_battle_map_width_tiles; ix++) {
-            fd2_read_tile_attribute_at_pos((uint32)ix, (uint32)iy,
-                (tile_info *)attr_buf);
-            tile_data_table[iy * SCALED_TILE_TABLE_COLS + ix] =
-                (uint32)data_fd2_battle_scene_tile_gfx_ptr +
-                (uint32)(*(uint16 *)attr_buf) * (TILE_SIZE * TILE_SIZE) + sizeof(tile_sheet_header);
+    tile_table = (uint32 *)malloc(SCALED_TILE_TABLE_SIZE);
+    for (y = 0; y < (int)data_fd2_battle_map_height_tiles; y++) {
+        for (x = 0; x < (int)data_fd2_battle_map_width_tiles; x++) {
+            fd2_read_tile_attribute_at_pos(x, y, &tile);
+            /* header offset added to the pointer first (0x20108-0x2011B) */
+            tile_table[y * SCALED_TILE_TABLE_COLS + x] =
+                (uint32)((uint8 *)data_fd2_battle_scene_tile_gfx_ptr + sizeof(tile_sheet_header))
+                + (uint32)tile.tile_id * (TILE_SIZE * TILE_SIZE);
         }
     }
 
-    /* Intro zoom-in: ratio (frame+1)/8, scale frame/7. */
+    /* shrink the map to its overview size */
     for (frame = 1; frame < 8; frame++) {
-        ratio = frame + 1;
         fd2_blit_scaled_tile_map_view(
-            (uint32)((src_cx_fp_max - (int)src_cx_fp_base) * ratio / 8 +
-                     (int)src_cx_fp_base),
-            (uint32)((src_cy_fp - (int)src_cy_fp_base) * ratio / 8 +
-                     (int)src_cy_fp_base),
-            (uint32)((int)scroll_origin * frame / 7 + SCALED_BLIT_FP_PIXEL),
-            (uint32)tile_data_table);
-        memmove((void *)SCREEN_BASE,
-            (void *)data_fd2_graphics_work_area_ptr, SCREEN_SIZE);
+            (map_center_x - view_center_x) * (frame + 1) / 8 + view_center_x,
+            (map_center_y - view_center_y) * (frame + 1) / 8 + view_center_y,
+            zoom_step_range * frame / 7 + SCALED_BLIT_FP_PIXEL,
+            (uint32)tile_table);
+        memmove((void *)SCREEN_BASE, data_fd2_graphics_work_area_ptr, SCREEN_SIZE);
     }
 
     fd2_clear_keyboard_buffer();
-    /* last_tick is intentionally left uninitialized: the binary seeds it
-       with garbage so the very first qualifying tick forces a repaint. */
+    /* last_tick has no value before the first repaint; the original reads it
+       uninitialized too (0x201E1), so the first repaint may come at once or
+       later. */
     while (fd2_check_keyboard_buffer_nonempty() == 0) {
-        if (((int)(int16)BIOS_TICK_WORD - last_tick > (int)TACTICAL_OVERVIEW_REPAINT_TICKS - 1) ||
-            ((int)(int16)BIOS_TICK_WORD - last_tick < 0)) {
-            half_w = (int)(data_fd2_battle_map_width_tiles * zoom_level) / 2;
-            half_h = (int)(data_fd2_battle_map_height_tiles * zoom_level) / 2;
+        elapsed = (int16)BIOS_TICK_WORD - last_tick;
+        if (elapsed >= (int)TACTICAL_OVERVIEW_REPAINT_TICKS || elapsed < 0) {
+            /* half the map size is written out in both calls: the original
+               computes it in the loop test, once per pass (0x201F3-0x2021B) */
             for (i = 0; i < (int)data_fd2_battle_runtime_char_count; i++) {
-                rt = &data_fd2_battle_runtime_char_array_ptr[i];
-                if ((rt->flags & CHARFLAG_DEAD) == 0 && rt->form_id != UNIT_SWAMP_MONSTER &&
-                    rt->race_id != RACE_DRAGON) {
-                    fd2_fill_screen_rect_with_byte(
-                        (rt->pos_x * zoom_level + SCREEN_WIDTH / 2) - half_w,
-                        (rt->pos_y * zoom_level + SCREEN_HEIGHT / 2) - half_h,
-                        (uint32)(team_color_table[rt->team] + anim_phase),
-                        zoom_level);
+                if (data_fd2_battle_runtime_char_array_ptr[i].flags & (int)CHARFLAG_DEAD) {
+                    continue;
                 }
+                if (data_fd2_battle_runtime_char_array_ptr[i].form_id == UNIT_SWAMP_MONSTER) {
+                    continue;
+                }
+                if (data_fd2_battle_runtime_char_array_ptr[i].race_id == RACE_DRAGON) {
+                    continue;
+                }
+                fd2_fill_screen_rect_with_byte(
+                    data_fd2_battle_runtime_char_array_ptr[i].pos_x * tile_pixels + SCREEN_WIDTH / 2
+                        - (int)(data_fd2_battle_map_width_tiles * tile_pixels) / 2,
+                    data_fd2_battle_runtime_char_array_ptr[i].pos_y * tile_pixels + SCREEN_HEIGHT / 2
+                        - (int)(data_fd2_battle_map_height_tiles * tile_pixels) / 2,
+                    team_colors[data_fd2_battle_runtime_char_array_ptr[i].team] + color_phase, tile_pixels);
             }
             fd2_fill_screen_rect_with_byte(
-                (data_fd2_battle_cursor_world_x * zoom_level + SCREEN_WIDTH / 2) - half_w,
-                (data_fd2_battle_cursor_world_y * zoom_level + SCREEN_HEIGHT / 2) - half_h,
-                (uint32)(anim_phase + TACTICAL_OVERVIEW_CURSOR_COLOR_BASE),
-                zoom_level);
-            anim_phase += anim_dir;
-            if (anim_phase < 0 || anim_phase > (int)TACTICAL_OVERVIEW_COLOR_PHASE_MAX) {
-                anim_dir = -anim_dir;
-                anim_phase += anim_dir;
+                data_fd2_battle_cursor_world_x * tile_pixels + SCREEN_WIDTH / 2
+                    - (int)(data_fd2_battle_map_width_tiles * tile_pixels) / 2,
+                data_fd2_battle_cursor_world_y * tile_pixels + SCREEN_HEIGHT / 2
+                    - (int)(data_fd2_battle_map_height_tiles * tile_pixels) / 2,
+                color_phase + TACTICAL_OVERVIEW_CURSOR_COLOR_BASE, tile_pixels);
+            color_phase += color_phase_step;
+            if (color_phase < 0 || color_phase > (int)TACTICAL_OVERVIEW_COLOR_PHASE_MAX) {
+                color_phase_step = -color_phase_step;
+                color_phase += color_phase_step;
             }
-            last_tick = (int)(int16)BIOS_TICK_WORD;
+            last_tick = (int16)BIOS_TICK_WORD;
         }
     }
 
     data_fd2_input_key_input_mode = BIOS_KBD_READ_EXTENDED_KEY;
     int386(INT_BIOS_KEYBOARD, (union REGS *)&data_fd2_input_last_key_pressed,
-                 (union REGS *)&data_fd2_input_last_key_pressed);
+           (union REGS *)&data_fd2_input_last_key_pressed);
 
-    /* Outro zoom-out: reverse interpolation, ratio (frame+1)/8. */
+    /* grow it back */
     for (frame = 6; frame > 0; frame--) {
-        ratio = frame + 1;
         fd2_blit_scaled_tile_map_view(
-            (uint32)((src_cx_fp_max - (int)src_cx_fp_base) * ratio / 8 +
-                     (int)src_cx_fp_base),
-            (uint32)((src_cy_fp - (int)src_cy_fp_base) * ratio / 8 +
-                     (int)src_cy_fp_base),
-            (uint32)((int)scroll_origin * frame / 7 + SCALED_BLIT_FP_PIXEL),
-            (uint32)tile_data_table);
-        memmove((void *)SCREEN_BASE,
-            (void *)data_fd2_graphics_work_area_ptr, SCREEN_SIZE);
+            (map_center_x - view_center_x) * (frame + 1) / 8 + view_center_x,
+            (map_center_y - view_center_y) * (frame + 1) / 8 + view_center_y,
+            zoom_step_range * frame / 7 + SCALED_BLIT_FP_PIXEL,
+            (uint32)tile_table);
+        memmove((void *)SCREEN_BASE, data_fd2_graphics_work_area_ptr, SCREEN_SIZE);
     }
 
-    free((void *)tile_data_table);
-    free((void *)data_fd2_battle_scene_tile_gfx_ptr);
-    data_fd2_battle_scene_tile_gfx_ptr = (void *)saved_tile_cache;
+    free(tile_table);
+    free(data_fd2_battle_scene_tile_gfx_ptr);
+    data_fd2_battle_scene_tile_gfx_ptr = saved_tile_gfx;
     fd2_composite_battle_frame(0);
 }
 
