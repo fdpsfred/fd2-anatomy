@@ -2187,7 +2187,7 @@
     var EDI:4 | /undefined4 | copy_dst
     var ESI:4 | /undefined4 | copy_src
     var Stack[-0x20]:16 | /byte[16] | sprite_base
-000275d6 | 0x116 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_tick_summon_spell_minor_animation_state(uint sprite_handle, int sprite_atlas, int origin_y, int row_stride, spell_cast_phase state_code)
+000275d6 | 0x116 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_tick_summon_spell_minor_animation_state(uint caster_unit_id, uint sprite_sheet, uint dst_origin, uint dst_stride, uchar phase)
 000276ec | 0x8dd | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_execute_special_attack_skill(uint caster_idx, uint spell_id, int n_targets, byte * target_idx_buf)
     var EAX:4 | /uint | terrain
     var EAX:4 | /uint | caster_bg
