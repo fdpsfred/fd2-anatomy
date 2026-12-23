@@ -233,55 +233,59 @@ void fd2_open_status_screen_with_slide_in(uint32 char_idx)
 }
 
 /* ----------------------------------------------------------------
- * fd2_open_char_status_screen @ 0x17AED  (2 callers)
+ * fd2_open_char_status_screen @ 0x17AED
  *
- * Display character status screen modal. Reached on Space/Enter for the
- * player's own character and on F2/F4 for any character (both via
- * fd2_game_main_loop), and from fd2_run_status_screen_member_menu.
+ * Show the character status screen of battle unit char_idx and return
+ * when the player has dismissed it.
  *
- * Pipeline:
- *   1. fd2_open_status_screen_with_slide_in(char_idx) — populate stat
- *      display (HP/MP/AP/DP/EXP/Level) with slide-in animation.
- *   2. fd2_wait_for_input_dialog_with_blink(0) — wait for ACK.
- *   3. spell_count = fd2_build_usable_spell_list(char_idx, NULL).
+ *   1. fd2_open_status_screen_with_slide_in slides the screen in and
+ *      leaves the three slide buffers for this function; then any key is
+ *      awaited (the scan code is not looked at, here and in step 2).
+ *   2. Only when the unit has learned a spell
+ *      (fd2_build_usable_spell_list counting without an output buffer):
+ *      the lower panel, which holds the inventory, slides down off the
+ *      finished screen; the empty panel and the spell list, without a
+ *      highlight, are drawn over it in
+ *      data_fd2_ui_slide_composed_target_buf_ptr; the panel slides back
+ *      up and any key is awaited again. The two upper panels stay at rest.
+ *   3. The whole screen slides out (fd2_render_status_screen_slide_frame,
+ *      frames 0 to STATUS_SLIDE_FRAME_COUNT - 1), the screen is restored
+ *      from data_fd2_ui_slide_bg_snapshot_buf_ptr and the three buffers
+ *      are freed. Their pointers are not cleared.
  *
- *   If the character has usable spells, play a 7-frame slide-in of the
- *   spell-list panel, render it read-only, then a 7-frame slide-out, with
- *   open/ready SFX bracketing.
+ * Every frame of step 2 is composed in
+ * data_fd2_ui_slide_anim_accumulator_buf_ptr (background, left panel,
+ * right panel, lower panel) and copied to the screen. Nothing waits
+ * between the frames, so the slides run as fast as the copying does.
  *
- *   The outro (always runs, frames 0..11) slides the status screen away.
- *   SFX fires on frame 0 and frame 7.
+ * COMMON_SFX_PANEL_SLIDE_OUT is played before the lower panel slides down
+ * and before frames 0 and 7 of the slide out; COMMON_SFX_PANEL_SLIDE_IN
+ * before the lower panel slides back up.
  *
- *   Cleanup restores the underlying screen snapshot to VRAM and frees the
- *   three workspace buffers.
+ * Called by fd2_game_main_loop, for the unit under the cursor (Space or
+ * Enter on a unit that cannot be given orders, F2 or Home on any), and by
+ * fd2_run_status_screen_member_menu.
  *
- * Globals:
- *   render_workspace_a @ 0x53C5B — working composite (64000B, mode 13h)
- *   render_workspace_b @ 0x53C5F — underlying screen snapshot
- *   render_workspace_c @ 0x53C63 — UI overlay buffer
- *   fdother_resource_buffer @ 0x53EEC — SFX bank
- *   ui_anim_sprite_sheet @ 0x53A81 — sprite sheet base for status panel
- *
- * void __cdecl with the __CHK(0x18) stack-probe prologue. In the original
- * the last free (of data_fd2_ui_slide_composed_target_buf_ptr) pushes its
- * argument and JMPs (0x17D6A) to the tail of
- * fd2_cleanup_dialog_sprite_buffer at 0x15E94 (CALL free, ADD ESP 4,
- * POP EBX, RET); the rebuilt function has its own tail.
+ * In the original the last free pushes its argument and jumps (0x17D6A)
+ * to the tail of fd2_cleanup_dialog_sprite_buffer at 0x15E94 (CALL free,
+ * ADD ESP 4, POP EBX, RET); the rebuilt function has its own tail.
  * ---------------------------------------------------------------- */
 void fd2_open_char_status_screen(uint32 char_idx)
 {
-    uint32 sprite_addr;
-    uint32 intro_iter;
-    int outro_back_iter;
-    uint32 outro_iter;
+    int frame;
+    uint32 panel_sprite;
 
     fd2_open_status_screen_with_slide_in(char_idx);
     fd2_wait_for_input_dialog_with_blink(0);
 
     if (fd2_build_usable_spell_list(char_idx, 0) != 0) {
-        fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_PANEL_SLIDE_OUT, 1);
+        fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr,
+            COMMON_SFX_PANEL_SLIDE_OUT, 1);
 
-        for (intro_iter = 0; (int)intro_iter < (int)STATUS_LOWER_PANEL_SLIDE_FRAME_COUNT; intro_iter++) {
+        /* The upper panels rest at column 5 (left) and row 7 (right), the
+         * lower panel at row 0x5E. Written as <= as the original compares
+         * (0x17BB5 CMP EBX,6 / JLE). */
+        for (frame = 0; frame <= (int)STATUS_LOWER_PANEL_SLIDE_FRAME_COUNT - 1; frame++) {
             memmove((void *)data_fd2_ui_slide_anim_accumulator_buf_ptr,
                     (void *)data_fd2_ui_slide_bg_snapshot_buf_ptr, SCREEN_SIZE);
             fd2_paint_status_panel_layer_left(5,
@@ -290,13 +294,15 @@ void fd2_open_char_status_screen(uint32 char_idx)
             fd2_paint_status_panel_layer_right(7,
                 (uint32)data_fd2_ui_slide_anim_accumulator_buf_ptr,
                 (uint32)data_fd2_ui_slide_composed_target_buf_ptr);
-            fd2_slide_panel_up_partial_step(intro_iter * 0x10 + 0x5E,
+            fd2_slide_panel_up_partial_step((uint32)(frame * 0x10 + 0x5E),
                 (uint32)data_fd2_ui_slide_anim_accumulator_buf_ptr,
                 (uint32)data_fd2_ui_slide_composed_target_buf_ptr);
             memmove((void *)SCREEN_BASE,
                     (void *)data_fd2_ui_slide_anim_accumulator_buf_ptr, SCREEN_SIZE);
         }
 
+        /* The last frame still shows the top rows of the lower panel; this
+         * one is drawn without it. */
         memmove((void *)data_fd2_ui_slide_anim_accumulator_buf_ptr,
                 (void *)data_fd2_ui_slide_bg_snapshot_buf_ptr, SCREEN_SIZE);
         fd2_paint_status_panel_layer_left(5,
@@ -308,16 +314,20 @@ void fd2_open_char_status_screen(uint32 char_idx)
         memmove((void *)SCREEN_BASE,
                 (void *)data_fd2_ui_slide_anim_accumulator_buf_ptr, SCREEN_SIZE);
 
-        sprite_addr = data_fd2_ui_anim_sprite_sheet_ptr +
-            (uint32)*(int32 *)(data_fd2_ui_anim_sprite_sheet_ptr + 0x5A);
+        /* Offset-table entry 0x15 at +6 + 0x15 * 4 = +0x5A (0x17C1C): the
+         * empty lower panel. */
+        panel_sprite = data_fd2_ui_anim_sprite_sheet_ptr
+                       + *(int32 *)(data_fd2_ui_anim_sprite_sheet_ptr + 0x5A);
         fd2_dialog_sprite_blit_normal(
-            (uint32)data_fd2_ui_slide_composed_target_buf_ptr + PIXEL_ADDR(0, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x5E),
-            sprite_addr, SCREEN_PITCH);
+            (uint32)data_fd2_ui_slide_composed_target_buf_ptr
+                + PIXEL_ADDR(0, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x5E),
+            panel_sprite, SCREEN_PITCH);
         fd2_draw_spell_selection_list(char_idx, (uint32)SPELL_LIST_NO_HIGHLIGHT,
             (uint32)data_fd2_ui_slide_composed_target_buf_ptr);
-        fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_PANEL_SLIDE_IN, 1);
 
-        for (outro_back_iter = STATUS_LOWER_PANEL_SLIDE_FRAME_COUNT - 1; outro_back_iter >= 0; outro_back_iter--) {
+        fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr,
+            COMMON_SFX_PANEL_SLIDE_IN, 1);
+        for (frame = STATUS_LOWER_PANEL_SLIDE_FRAME_COUNT - 1; frame >= 0; frame--) {
             memmove((void *)data_fd2_ui_slide_anim_accumulator_buf_ptr,
                     (void *)data_fd2_ui_slide_bg_snapshot_buf_ptr, SCREEN_SIZE);
             fd2_paint_status_panel_layer_left(5,
@@ -326,7 +336,7 @@ void fd2_open_char_status_screen(uint32 char_idx)
             fd2_paint_status_panel_layer_right(7,
                 (uint32)data_fd2_ui_slide_anim_accumulator_buf_ptr,
                 (uint32)data_fd2_ui_slide_composed_target_buf_ptr);
-            fd2_slide_panel_up_partial_step(outro_back_iter * 0x10 + 0x5E,
+            fd2_slide_panel_up_partial_step((uint32)(frame * 0x10 + 0x5E),
                 (uint32)data_fd2_ui_slide_anim_accumulator_buf_ptr,
                 (uint32)data_fd2_ui_slide_composed_target_buf_ptr);
             memmove((void *)SCREEN_BASE,
@@ -336,12 +346,14 @@ void fd2_open_char_status_screen(uint32 char_idx)
         fd2_wait_for_input_dialog_with_blink(0);
     }
 
-    for (outro_iter = 0; (int)outro_iter < (int)STATUS_SLIDE_FRAME_COUNT; outro_iter++) {
-        if (outro_iter == 0 || outro_iter == 7) {
+    /* Written as <= as the original compares (0x17D0E CMP EBX,0xB / JG). */
+    for (frame = 0; frame <= (int)STATUS_SLIDE_FRAME_COUNT - 1; frame++) {
+        if (frame == 0 || frame == 7) {
             fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr,
                 COMMON_SFX_PANEL_SLIDE_OUT, 1);
         }
-        fd2_render_status_screen_slide_frame(outro_iter,
+        fd2_render_status_screen_slide_frame(
+            (uint32)frame,
             (uint32)data_fd2_ui_slide_anim_accumulator_buf_ptr,
             (uint32)data_fd2_ui_slide_composed_target_buf_ptr,
             (uint32)data_fd2_ui_slide_bg_snapshot_buf_ptr);

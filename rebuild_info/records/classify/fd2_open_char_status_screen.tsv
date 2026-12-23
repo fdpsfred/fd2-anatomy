@@ -12,7 +12,7 @@ I:00017b8d:1	named_const	`0x10`	00017b8b-00017b94	agent	EAX = 畫格 EBX × 0x10
 I:00017b90:1	named_const	`0x5E`	00017b90-00017b94	agent	畫格 0 時列位移即 0x5E；與 fd2_render_status_screen_slide_frame 0x1849E 的 0x5E 同義，也與 0x17C2A 的 0x7585 = 0x5E × 0x140 + 5 對應 【中性寫法】中間面板停在定位時頂列的列位置，值 0x5E = 94；src/ 寫成字面值 0x5E，沒有具名常數
 I:00017b9c:0	named_const	`SCREEN_SIZE`	00017b9c,00017ba1,00017ba7,00017bac	agent	memmove 第 3 個參數（長度）：把合成好的工作緩衝區 [0x53C5B] 整塊推到 VGA 【中性寫法】320×200 畫面緩衝區的 byte 數 0xFA00；src/ 寫成字面值 64000，沒有具名常數
 I:00017ba7:0	named_const	`SCREEN_BASE`	00017ba7,00017bac	agent	memmove 第 1 個參數（目的）：每個畫格把工作緩衝區複製到畫面 【中性寫法】VGA 模式 13h 畫面記憶體線性位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數
-I:00017bb5:1	named_const	`STATUS_LOWER_PANEL_SLIDE_FRAME_COUNT`	00017b36-00017b38,00017bb4-00017bb8	agent	EBX 從 0 起 INC，有號比較 JLE 回 0x17B3A；與 0x17C5E 的反向起始畫格 6 成對的動畫時序常數；最後一格列位移 0xBE，依 fd2_slide_panel_up_partial_step 的紀錄仍畫 200 − 0xBE = 10 列 【中性寫法】中間面板滑出動畫的最後畫格索引，值 6（畫格 0～6 共 7 格）；src/ 寫成迴圈條件「小於字面值 7」，沒有具名常數
+I:00017bb5:1	named_const	`STATUS_LOWER_PANEL_SLIDE_FRAME_COUNT - 1`	00017b36-00017b38,00017bb4-00017bb8	agent	EBX 從 0 起 INC，有號比較 JLE 回 0x17B3A；與 0x17C5E 的反向起始畫格 6 成對的動畫時序常數；最後一格列位移 0xBE，依 fd2_slide_panel_up_partial_step 的紀錄仍畫 200 − 0xBE = 10 列 【中性寫法】中間面板滑出動畫的最後畫格索引，值 6（畫格 0～6 共 7 格）；src/ 寫成迴圈條件「小於字面值 7」，沒有具名常數
 I:00017bba:0	named_const	`SCREEN_SIZE`	00017bba,00017bbf,00017bc5,00017bcb	agent	memmove 第 3 個參數：滑出結束後再把背景快照 [0x53C5F] 複製到工作緩衝區 [0x53C5B]，接著只畫左右兩側面板 【中性寫法】320×200 畫面緩衝區的 byte 數 0xFA00；src/ 寫成字面值 64000，沒有具名常數
 I:00017bdf:0	named_const	`5`	00017bdf,00017be1	agent	fd2_paint_status_panel_layer_left 的第 1 個參數；與 0x17B5F 相同 【中性寫法】左側面板停在定位時的水平位移，值 5；src/ 寫成字面值 5，沒有具名常數
 I:00017bf5:0	named_const	`7`	00017bf5,00017bf7	agent	fd2_paint_status_panel_layer_right 的第 1 個參數；與 0x17B75 相同 【中性寫法】右側面板停在定位時的列位移，值 7；src/ 寫成字面值 7，沒有具名常數
@@ -34,7 +34,7 @@ I:00017cbb:1	named_const	`0x5E`	00017cbb-00017cbf	agent	與 0x17B90 同義；畫
 I:00017cc7:0	named_const	`SCREEN_SIZE`	00017cc7,00017ccc,00017cd2,00017cd7	agent	memmove 第 3 個參數：把工作緩衝區推到 VGA 【中性寫法】320×200 畫面緩衝區的 byte 數 0xFA00；src/ 寫成字面值 64000，沒有具名常數
 I:00017cd2:0	named_const	`SCREEN_BASE`	00017cd2,00017cd7	agent	memmove 第 1 個參數（目的） 【中性寫法】VGA 模式 13h 畫面記憶體線性位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數
 I:00017ce4:0	flag_value	fd2_wait_for_input_dialog_with_blink 的畫游標旗標，值 0（不畫動畫游標）	00017ce4,00017ce6	agent	法術面板滑入後等待按鍵；回傳的掃描碼本函式不讀，接著落入 0x17CEE 的收尾動畫
-I:00017d0e:1	named_const	`STATUS_SLIDE_FRAME_COUNT`	00017cee-00017cf0,00017d0d-00017d11	agent	EBX 從 0 起 INC，有號比較 JG 0x17D30 結束；依 fd2_render_status_screen_slide_frame 的紀錄畫格索引範圍是 0～0xB；與 fd2_open_status_screen_with_slide_in 0x17EA3 的起始畫格 0xB 同義 【中性寫法】狀態畫面滑出動畫的最後畫格索引 0xB（畫格 0～0xB 共 12 格）；src/ 寫成迴圈條件「小於字面值 0xc」，沒有具名常數
+I:00017d0e:1	named_const	`STATUS_SLIDE_FRAME_COUNT - 1`	00017cee-00017cf0,00017d0d-00017d11	agent	EBX 從 0 起 INC，有號比較 JG 0x17D30 結束；依 fd2_render_status_screen_slide_frame 的紀錄畫格索引範圍是 0～0xB；與 fd2_open_status_screen_with_slide_in 0x17EA3 的起始畫格 0xB 同義 【中性寫法】狀態畫面滑出動畫的最後畫格索引 0xB（畫格 0～0xB 共 12 格）；src/ 寫成迴圈條件「小於字面值 0xc」，沒有具名常數
 I:00017d17:1	plain_value	收尾動畫中第二次播放音效的畫格 7	00017d13-00017d1a,00017d1c	agent	EBX 為 0（TEST/JZ）或 7 時先播音效 6 再跳回 0x17CF2 畫該格，其他畫格直接 JNZ 0x17CF2；依 fd2_render_status_screen_slide_frame 的紀錄，畫格 6 起左側面板滑出、3～8 右側面板滑出，7 不是任何一段的邊界，只是音效的時機
 I:00017d1c:0	plain_value	播放次數 1	00017d1c,00017d26	agent	最先推入，成為 fd2_play_sfx_with_handle 的第 3 個參數
 I:00017d1e:0	named_const	`COMMON_SFX_PANEL_SLIDE_OUT`	00017d1e,00017d20,00017d26	agent	fd2_play_sfx_with_handle 的第 2 個參數；收尾動畫畫格 0 與 7 播放；與 0x17B26 同一音效 【中性寫法】0x53EEC 音效庫（`data_fd2_audio_fdother_sfx_bank_buf_ptr`）中的音效索引 6；src/ 寫成字面值 6，沒有具名常數

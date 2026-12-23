@@ -17,9 +17,9 @@
 
 **5. 隊伍狀態總覽的滑動畫格（新增 `enum party_overview_slide_frame`，ui_menu.h）。** `fd2_open_party_status_overview_screen`（0x1B1E7）滑入時 EBX 從 0 起每格 INC，0x1B2E9 `CMP EBX,0xc`／0x1B2EC `JL 0x1b294`；滑出時 0x1B38E `MOV EBX,0xb` 倒數到 0。畫格傳給 `fd2_slide_panel_step_*`（例如 aniwalk.c `fd2_slide_panel_step_right_main` 以 `frame_idx > 4` 判斷停住），與 `fd2_render_status_screen_slide_frame` 的 12 格（anim.h `STATUS_SLIDE_FRAME_COUNT`）是不同的動畫，所以另取 `PARTY_OVERVIEW_SLIDE_FRAME_COUNT = 0xC`；滑入條件寫 `< PARTY_OVERVIEW_SLIDE_FRAME_COUNT`、滑出初值寫 `PARTY_OVERVIEW_SLIDE_FRAME_COUNT - 1`。
 
-**6. 角色狀態畫面下方面板的滑動畫格（新增 `enum status_lower_panel_slide`，ui_menu.h）。** `fd2_open_char_status_screen`（0x17AED）有法術時把下方寬面板滑下（EBX 0～6：0x17B36 `XOR EBX,EBX`、0x17BB5 `CMP EBX,0x6`／0x17BB8 `JLE`），畫上法術清單後再滑上（0x17C5E `MOV EBX,0x6`，0x17CE0 `TEST EBX,EBX`／0x17CE2 `JGE`）；兩個迴圈是同一段 7 格。`STATUS_LOWER_PANEL_SLIDE_FRAME_COUNT = 7`；滑下條件寫 `< STATUS_LOWER_PANEL_SLIDE_FRAME_COUNT`，滑上初值寫 `STATUS_LOWER_PANEL_SLIDE_FRAME_COUNT - 1`。每格的列位移 0x10（0x17B8D、0x17CB8 `SHL EAX,0x4`）與停住的列 0x5E（0x17B90、0x17CBB `ADD EAX,0x5e`）保留字面：與已審核的 params_anim_aniwalk 對 `fd2_render_status_screen_slide_frame` 同一個公式（0x1849B、0x1849E）的決定一致，0x5E 也是 `PIXEL_ADDR(0, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x5E)`（0x17C2A）中保留的畫面座標。
+**6. 角色狀態畫面下方面板的滑動畫格（新增 `enum status_lower_panel_slide`，ui_menu.h）。** `fd2_open_char_status_screen`（0x17AED）有法術時把下方寬面板滑下（EBX 0～6：0x17B36 `XOR EBX,EBX`、0x17BB5 `CMP EBX,0x6`／0x17BB8 `JLE`），畫上法術清單後再滑上（0x17C5E `MOV EBX,0x6`，0x17CE0 `TEST EBX,EBX`／0x17CE2 `JGE`）；兩個迴圈是同一段 7 格。`STATUS_LOWER_PANEL_SLIDE_FRAME_COUNT = 7`；滑下條件照 0x17BB5 的 `CMP EBX,0x6` 寫 `frame <= (int)STATUS_LOWER_PANEL_SLIDE_FRAME_COUNT - 1`，滑上初值寫 `STATUS_LOWER_PANEL_SLIDE_FRAME_COUNT - 1`。每格的列位移 0x10（0x17B8D、0x17CB8 `SHL EAX,0x4`）與停住的列 0x5E（0x17B90、0x17CBB `ADD EAX,0x5e`）保留字面：與已審核的 params_anim_aniwalk 對 `fd2_render_status_screen_slide_frame` 同一個公式（0x1849B、0x1849E）的決定一致，0x5E 也是 `PIXEL_ADDR(0, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x5E)`（0x17C2A）中保留的畫面座標。
 
-**7. 狀態畫面滑入／滑出：沿用 anim.h `STATUS_SLIDE_FRAME_COUNT`（rest_spell_spellsel 定義，已在 HEAD）。** 滑入初值 0x17EA3 `MOV EBX,0xb` 與第一格的音效判斷 0x17ECA `CMP EBX,0xb` 寫 `STATUS_SLIDE_FRAME_COUNT - 1`；滑出迴圈 0x17D0E（`JG`）的 `CMP EBX,0xb` 是 src/ 的 `< 0xc`，寫 `(int)STATUS_SLIDE_FRAME_COUNT`；0x1B98A 與 0x1C0F9（`CMP EBX,0xb`／有號 `JLE`）寫 `frame <= (int)STATUS_SLIDE_FRAME_COUNT - 1`。
+**7. 狀態畫面滑入／滑出：沿用 anim.h `STATUS_SLIDE_FRAME_COUNT`（rest_spell_spellsel 定義，已在 HEAD）。** 滑入初值 0x17EA3 `MOV EBX,0xb` 與第一格的音效判斷 0x17ECA `CMP EBX,0xb` 寫 `STATUS_SLIDE_FRAME_COUNT - 1`；滑出迴圈 0x17D0E（`CMP EBX,0xb`／有號 `JG` 離開）、0x1B98A 與 0x1C0F9（`CMP EBX,0xb`／有號 `JLE`）寫 `frame <= (int)STATUS_SLIDE_FRAME_COUNT - 1`。
 
 **8. 對話框列帶滑出：沿用 dialog.h `enum dialog_slide_out` 與 `DIALOG_FRAME_BOTTOM_ROW`（rest_dialog_dialog 定義，已在 HEAD）。** `fd2_close_battle_dialog_with_slide_out`（0x196CB）的 0x196D6 `MOV EBX,0x1`、0x196E9 `IMUL EAX,EBX,0xd`、0x196EC `ADD EAX,0x70`、0x196F9 `CMP EBX,0x6`／`JL` 與 `fd2_close_intro_dialog_with_slide_out` 逐條相同（dialog.c 第 1198～1199 行），寫法照抄。
 
@@ -251,12 +251,12 @@ ASSERT_SIZE(equip_preview_stats, 0x10);
 | local:fd2_inventory_grid_input_step:saved_iter | 0x8 | 1 | INVENTORY_SLOT_COUNT | 0001ba1a, 0001ba1f, 0001ba22 | 背包格數 |
 | local:fd2_inventory_selection_modal_dispatch:outro_iter | 0xb | 1 | STATUS_SLIDE_FRAME_COUNT - 1 | 0001b96a, 0001b98a, 0001b98d | 狀態畫面滑出迴圈 `frame <= (int)STATUS_SLIDE_FRAME_COUNT - 1`（`CMP EBX,0xb`／有號 `JLE`） |
 | local:fd2_item_command_menu_dispatch:local_EAX_376\|ret:fd2_wait_for_action_target_input\|ret:fd2_wait_for_action_target_input | 0xffffffff | 1 | TARGET_RESULT_CANCELLED | 0001bd5c, 0001bdb4, 0001bdfa, 0001be32, 0001be35 | 目標選取結果（第一次或傳送目的格）是取消 |
-| local:fd2_open_char_status_screen:frame_idx | 0xb | 1 | STATUS_SLIDE_FRAME_COUNT | 00017cee, 00017d0e, 00017d11 | 狀態畫面滑出迴圈 `< STATUS_SLIDE_FRAME_COUNT` |
+| local:fd2_open_char_status_screen:frame_idx | 0xb | 1 | STATUS_SLIDE_FRAME_COUNT - 1 | 00017cee, 00017d0e, 00017d11 | 狀態畫面滑出迴圈 `frame <= (int)STATUS_SLIDE_FRAME_COUNT - 1`（`CMP EBX,0xb`／有號 `JG` 離開） |
 | local:fd2_open_char_status_screen:iVar1 | 0x4 | 1 | 0x10 | 00017cb6, 00017cb8, 00017cbb | 下方面板每畫格列位移 0x10 的 SHL 4，與 params_anim_aniwalk 一致保留字面 |
 | local:fd2_open_char_status_screen:iVar1 | 0x6 | 1 | STATUS_LOWER_PANEL_SLIDE_FRAME_COUNT - 1 | 00017c5e, 00017ce0, 00017ce2 | 下方面板滑上的起始畫格 |
 | local:fd2_open_char_status_screen:iVar1 | 0x5e | 1 | 0x5E | 00017cbb, 00017c2a | 下方面板停住的列（畫面座標），保留字面 |
 | local:fd2_open_char_status_screen:intro_iter | 0x4 | 1 | 0x10 | 00017b8b, 00017b8d, 00017b90 | 下方面板每畫格列位移 0x10 的 SHL 4，保留字面 |
-| local:fd2_open_char_status_screen:intro_iter | 0x6 | 1 | STATUS_LOWER_PANEL_SLIDE_FRAME_COUNT | 00017b36, 00017bb4, 00017bb5, 00017bb8 | 下方面板滑下迴圈 `< STATUS_LOWER_PANEL_SLIDE_FRAME_COUNT`（CMP 6／JLE） |
+| local:fd2_open_char_status_screen:intro_iter | 0x6 | 1 | STATUS_LOWER_PANEL_SLIDE_FRAME_COUNT - 1 | 00017b36, 00017bb4, 00017bb5, 00017bb8 | 下方面板滑下迴圈 `frame <= (int)STATUS_LOWER_PANEL_SLIDE_FRAME_COUNT - 1`（`CMP EBX,0x6`／有號 `JLE`） |
 | local:fd2_open_char_status_screen:intro_iter | 0x5e | 1 | 0x5E | 00017b90, 00017c2a | 下方面板停住的列（畫面座標），保留字面 |
 | local:fd2_open_party_status_overview_screen:frame_idx | 0xb | 1 | PARTY_OVERVIEW_SLIDE_FRAME_COUNT - 1 | 0001b38e, 0001b3ea | 隊伍狀態總覽滑出的起始畫格 |
 | local:fd2_open_party_status_overview_screen:frame_iter_or_tick | 0xc | 1 | PARTY_OVERVIEW_SLIDE_FRAME_COUNT | 0001b2e8, 0001b2e9, 0001b2ec | 隊伍狀態總覽滑入的畫格數 |
@@ -294,11 +294,11 @@ ASSERT_SIZE(equip_preview_stats, 0x10);
 | --- | --- | --- |
 | I:00017b8d:1 | 0x10 | 下方面板每畫格列位移 0x10 的 SHL 4，保留字面 |
 | I:00017b90:1 | 0x5E | 下方面板停住的列（畫面座標），保留字面 |
-| I:00017bb5:1 | STATUS_LOWER_PANEL_SLIDE_FRAME_COUNT | 下方面板滑下迴圈 `< STATUS_LOWER_PANEL_SLIDE_FRAME_COUNT`（CMP 6／JLE） |
+| I:00017bb5:1 | STATUS_LOWER_PANEL_SLIDE_FRAME_COUNT - 1 | 下方面板滑下迴圈 `frame <= (int)STATUS_LOWER_PANEL_SLIDE_FRAME_COUNT - 1`（`CMP EBX,0x6`／有號 `JLE`） |
 | I:00017c5e:1 | STATUS_LOWER_PANEL_SLIDE_FRAME_COUNT - 1 | 下方面板滑上的起始畫格 |
 | I:00017cb8:1 | 0x10 | 下方面板每畫格列位移 0x10 的 SHL 4，與 params_anim_aniwalk 一致保留字面 |
 | I:00017cbb:1 | 0x5E | 下方面板停住的列（畫面座標），保留字面 |
-| I:00017d0e:1 | STATUS_SLIDE_FRAME_COUNT | 狀態畫面滑出迴圈 `< STATUS_SLIDE_FRAME_COUNT` |
+| I:00017d0e:1 | STATUS_SLIDE_FRAME_COUNT - 1 | 狀態畫面滑出迴圈 `frame <= (int)STATUS_SLIDE_FRAME_COUNT - 1`（`CMP EBX,0xb`／有號 `JG` 離開） |
 | I:00017ea3:1 | STATUS_SLIDE_FRAME_COUNT - 1 | 狀態畫面滑入的起始畫格 |
 | I:00017eca:1 | STATUS_SLIDE_FRAME_COUNT - 1 | 狀態畫面滑入的起始畫格 |
 | I:00019062:1 | ITEM_MENU_CANCELLED | 0x19062 `CMP EAX,-0x1`／0x19065 `JZ 0x18fac`：rest_ui_menu_menu 退回，callee 的結果碼 |
