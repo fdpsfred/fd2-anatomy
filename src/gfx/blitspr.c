@@ -188,10 +188,11 @@ uint32 fd2_alloc_and_blit_indexed_sprite_chunk(uint32 sheet_base, uint32 dst,
 void fd2_blit_sheet_sprite_at_offset(uint32 dst, uint32 dst_pitch,
                                      uint32 sheet, uint32 sprite_idx)
 {
-    uint32 sprite_addr;
-
-    sprite_addr = sheet + *(int32 *)(sheet + 6 + sprite_idx * 4);
-    fd2_blit_sprite_raw_with_header(dst, sprite_addr, dst_pitch);
+    /* From the sheet to the sprite. Added to the parameter itself, as the
+     * original reads the table entry in one instruction (0x16867-0x1686F);
+     * a separate variable takes two more. */
+    sheet += *(int32 *)(sheet + 6 + sprite_idx * 4);
+    fd2_blit_sprite_raw_with_header(dst, sheet, dst_pitch);
 }
 
 /* ----------------------------------------------------------------

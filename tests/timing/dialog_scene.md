@@ -21,7 +21,7 @@
 | `fd2_check_keyboard_buffer_nonempty` | 回傳 0 | 0x16121、0x16486：沒有按鍵時逐字眨眼照常進行（旗標不被清掉），是玩家不按鍵時的值 |
 | `fd2_pan_cursor_to_tile_animated` | 無 | 0x165D6 把視窗捲到說話者，屬於別的單位、每一步重畫戰場；不執行時游標留在快照的位置，飛行動畫的步數（0x16604 游標欄加列）因此固定，兩邊相同（指紋含游標位置） |
 | `fd2_close_dialog_panels_then_slide_out_to_cursor`、`fd2_paint_portrait_to_dialog_area` | 無 | 屬於別的單位、尚未改寫，計數由它們自己的單位負責；不寫本函式之後讀的狀態 |
-| `fd2_blit_sheet_sprite_at_offset`、`fd2_blit_indexed_sprite_with_alloc`（回傳測試緩衝區 0）、`fd2_cleanup_dialog_sprite_buffer` | 無 | 繪圖的函式，屬於別的單位，指令數與原版不同；不設成不執行會把它們的差別算進被追蹤的函式。只寫像素。手寫組語函式 `fd2_blit_glyph_1bpp_with_outline`、`fd2_save_screen_block_to_buffer` 照常執行（組語版的指令數等於原版），計入被追蹤的函式 |
+| `fd2_blit_sheet_sprite_at_offset`、`fd2_blit_indexed_sprite_with_alloc`（回傳測試緩衝區 0）、`fd2_cleanup_dialog_sprite_buffer` | 無 | 繪圖的函式，屬於別的單位；不設成不執行會把它們的指令算進被追蹤的函式。只寫像素。手寫組語函式 `fd2_blit_glyph_1bpp_with_outline`、`fd2_save_screen_block_to_buffer` 照常執行（組語版的指令數等於原版），計入被追蹤的函式 |
 | `fd2_clear_keyboard_buffer`、`fd2_play_sfx_with_handle` | 無 | 屬於別的單位（後者進入 AIL）；不影響本函式的路徑 |
 
 套用的紀錄：`fd2_display_dialog_scene` 的共用結尾（0x164E3）與暫存器搬移（0x1635C，每次換行）、`fd2_assemble_dialog_frame_layered` 的暫存器搬移（0x16900，每畫一個框一次）。

@@ -21,7 +21,7 @@
 | --- | --- | --- |
 | `delay` | `marker` | CRT 的 `delay` 以 INT 21h 讀 DOS 時間忙等，模擬器不能執行 INT |
 | `fd2_animate_attack_hit_sequence` | `stub` | 有自己的計數規格（`animate_attack_hit_sequence.md`），會配置記憶體與播音效；沒有回傳值，不寫本函式讀的狀態 |
-| `fd2_blit_sheet_sprite_at_offset` | `stub` | 只寫像素的繪圖函式，屬於別的單位、指令數與原版不同 |
+| `fd2_blit_sheet_sprite_at_offset` | `stub` | 只寫像素的繪圖函式，屬於別的單位 |
 | `fd2_animate_combat_hit_with_hp_drain` | 指紋取前兩個參數的值與驅動呼叫的序號 | 兩邊的單位資料與種子相同，路徑由呼叫的序列決定（扣掉的 HP 會延續） |
 | `fd2_render_combat_hp_bar_segments` | 指紋取三個參數的值與驅動呼叫的序號 | 目的位址由面板座標決定，段數決定迴圈次數（0x1E757、0x1E79E）；同時證明兩邊畫的是同一串段數 |
 

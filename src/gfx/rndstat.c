@@ -513,11 +513,13 @@ void fd2_render_hp_or_mp_bar_proportional(uint32 dst_off, uint32 pitch,
 
     if (max == 0)
         return;
-    if (current == 0)
-        filled_count = 0;
-    else
+    /* "!= 0" first: the original jumps to the current == 0 case, which comes
+     * last (0x187AB, 0x187BE). */
+    if (current != 0)
         filled_count = (uint32)(((int32)current * (int)(STAT_BAR_FULL_SEGMENTS - 1))
                                 / (int32)max) + 1;
+    else
+        filled_count = 0;
     fd2_render_horizontal_bar_segments(dst_off, pitch, filled_count, sprite_base);
 }
 

@@ -11,7 +11,7 @@
 | `fd2_load_dat_resource` | 回傳測試緩衝區 1（DATO.DAT 第 0 筆肖像資源） | 0x17F28 讀單位的肖像，要做檔案 I/O；函式取回傳資源的第 1 個 byte 當位移（0x17F35）後畫出 |
 | `fd2_wait_for_input_dialog_with_blink` | 回傳 1 | 等待按鍵（0x17B06、0x17CE6）；回傳的掃描碼不被讀取，1 是 Esc |
 | `fd2_play_sfx_with_handle`、`fd2_clear_keyboard_buffer` | 無 | 音效驅動與鍵盤緩衝區；不影響路徑 |
-| `fd2_blit_sheet_sprite_at_offset`、`fd2_render_hp_or_mp_bar_proportional` | 無 | 屬於別的單位、指令數與原版不同的繪圖函式；只寫像素，都只在畫格迴圈之外畫靜態版面與法術清單時被呼叫 |
+| `fd2_blit_sheet_sprite_at_offset`、`fd2_render_hp_or_mp_bar_proportional` | 無 | 屬於別的單位的繪圖函式；只寫像素，都只在畫格迴圈之外畫靜態版面與法術清單時被呼叫 |
 
 套用的紀錄：`fd2_open_char_status_screen` 的共用結尾（0x17D6A）、`fd2_build_usable_spell_list` 的共用結尾（0x1C2D5）、`fd2_display_dialog_scene` 的共用結尾（0x164E3）、`fd2_assemble_dialog_frame_layered` 的暫存器搬移（0x16900）。
 
