@@ -7027,28 +7027,29 @@ Sole caller: fd2_animate_warp_teleport_char @ 0x22253 (1 site — second half of
 System=graphics (warp collapse animation primitive).
 
 === 00022656 [PLATE]
-animate_warp_in_expand -- 10-frame warp-IN expand animation (char materializes at destination).
+fd2_animate_warp_light_fade_out @ 0x22656  (1 caller)
 
-Params (cdecl, 7 stack args; only snapshot/src_x/src_y are read, the rest are vestigial -- preserved to match the call site):
-  dst_tile_x, dst_tile_y   -- vestigial (body never references them)
-  snapshot                 -- backdrop source, memmove'd into the large game-state buffer each frame
-  src_x, src_y             -- filled-circle band center
-  warp_in_sprite           -- vestigial
-  radius                   -- vestigial
+Last step of fd2_animate_warp_teleport_char: the light over the warp tile
+fades out. It is played after the unit's position has been changed, both
+where the unit leaves and where it arrives.
 
-Body (CHK(0x2c), 48 inst, 4 BB, explicit RET at 0x226E9):
-  for frame_iter = 0..9 (10 frames):
-    sprite_addr = *(int*)(_tile_anim_table_base + 6 + frame_iter * 4) + _tile_anim_table_base;  // 10-entry sprite table
-    memmove(_large_game_state_buffer, snapshot, 0x25680);                                       // restore backdrop
-    fd2_render_filled_circle_band_anim(src_x, src_y, 0xB, 0, 0xC0, sprite_addr);                // constant radius 0xB + band-top 0 (vs collapse's shrinking band)
-    fd2_blit_rectangle(0xA0504, 0x140, large_game_state_buffer + 0x8088, 0x1C8, 0x138, 0xC0);
-    fd2_wait_n_bios_ticks(1);
+Params (cdecl, 7 stack args; void return):
+  anim_tile_x    battle map tile of the animation; not read.
+  anim_tile_y
+  snapshot       WORK_AREA_SIZE byte buffer laid out like the work area,
+                 holding the background to restore; the caller allocates it.
+  circle_x       centre of the light circle, in battle view pixels.
+  circle_y
+  portal_sprite  last sprite of the portal animation; not read.
+  palette_remap  remap table of the previous step; not read.
 
-Counterpart to fd2_animate_warp_out_collapse @ 0x22547 (which counts down with a shrinking band); here the band runs at constant radius so the visible circle grows only as the sprite-table index advances.
-
-Sole caller: fd2_animate_warp_teleport_char @ 0x22253 (1 site -- third visual stage: destination-side expand after the "pop-in" row copy).
-
-System=graphics (warp expand animation primitive).
+10 frames, one BIOS tick wait each. Frame n restores the work area from
+the snapshot, lets fd2_render_filled_circle_band_anim draw the living units
+and recolour the light with palette remap table n (enum
+palette_remap_ramp), and copies the battle view to the screen. The lit area
+is the same in every frame: a circle of radius WARP_CIRCLE_RADIUS and the
+band above it up to row 0 of the view. Only the table changes; tables 0..9
+brighten less and less, so the light fades.
 
 === 000226ea [PLATE]
 fd2_cast_spell_11_ap_boost @ 0x226EA
