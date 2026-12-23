@@ -221,10 +221,11 @@ void fd2_blit_sheet_sprite_at_offset(uint32 dst, uint32 dst_pitch,
 void fd2_blit_indexed_sprite_rle(uint32 dst, uint32 dst_pitch,
                                    uint32 sheet, uint32 sprite_idx)
 {
-    uint32 sprite_addr;
-
-    sprite_addr = sheet + *(int32 *)(sheet + 6 + sprite_idx * 4);
-    fd2_rle_blit_sprite(sprite_addr, 0, 0, dst, dst_pitch, RLE_PALETTE_OP_PASSTHROUGH);
+    /* From the sheet to the sprite. Added to the parameter itself, as the
+     * original reads the table entry in one instruction (0x16891-0x16899);
+     * a separate variable takes two more. */
+    sheet += *(int32 *)(sheet + 6 + sprite_idx * 4);
+    fd2_rle_blit_sprite(sheet, 0, 0, dst, dst_pitch, RLE_PALETTE_OP_PASSTHROUGH);
 }
 
 /* ----------------------------------------------------------------

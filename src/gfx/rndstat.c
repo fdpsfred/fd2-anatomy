@@ -477,7 +477,10 @@ void fd2_render_number_white_when_full(uint32 dst_off, uint32 pitch,
 {
     uint32 digit_set;
 
-    digit_set = (current == max) ? UI_SPRITE_DIGITS_WHITE : UI_SPRITE_DIGITS_GREEN;
+    digit_set = UI_SPRITE_DIGITS_GREEN;
+    if (current == max) {
+        digit_set = UI_SPRITE_DIGITS_WHITE;
+    }
     fd2_render_decimal_number_to_buffer(dst_off, pitch, current, digit_set, digits);
 }
 
