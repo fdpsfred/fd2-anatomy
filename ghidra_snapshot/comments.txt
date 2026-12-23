@@ -29928,7 +29928,7 @@ elements (DWORD copy granularity is a memcpy optimisation, not a 4-byte
 stride). Read-only: single READ xref + the base-address DATA xref, no writers.
 
 === 00051f96 [PLATE]
-data_fd2_battle_job_magic_resist_table (int32[28] @ 0x51F96): spell power a defender of each job takes, in tenths, indexed by job_id - 1. fd2_calc_magic_damage copies the 28 dwords to the stack (MOV ECX,0x1C / REP MOVSD at 0x1C76E..0x1C77A) and computes (spell power * entry) / 10 with signed IMUL / IDIV (0x1C7AB..0x1C7BA). job_id 0x01..0x1A use entries 0..25; entries 26 and 27 are reached by no job id. Read-only.
+data_fd2_battle_job_magic_resist_table (int32[28] @ 0x51F96): spell power a defender of each job takes, in tenths, indexed by job_id - 1. fd2_calc_magic_damage copies the 28 dwords to the stack (MOV ECX,0x1C / REP MOVSD at 0x1C76E..0x1C77A) and computes (spell power * entry) / 10 with signed IMUL / IDIV (0x1C7AB..0x1C7BA). Entry i belongs to job_id i + 1, 0x01..0x1C; entry 26 is JOB_BLANK and entry 27 is JOB_UNKNOWN_1C, both held by units. Read-only.
 
 === 00052006 [PLATE]
 data_fd2_animation_spell_overlay_blink_color_base_table (uint8[30] @ 0x52006): first palette index of the 8-colour ramp each spell's hit overlay blinks in, one byte per spell id 0x00..0x1D. fd2_animate_spell_overlay_blink copies the table to the stack (0x1CD2C..0x1CD3A) and passes the byte of its spell id (0x1CDE9) as the color_base argument of fd2_tile_blit_24x24_with_tint_offset, which draws color_base + ((pixel + tint_offset) & 7). Read-only.
@@ -30694,7 +30694,7 @@ fd2_play_full_combat_cinematic, 0x2A935 fd2_play_spell_cast_sequence, 0x2C58A
 fd2_play_final_chapter_30_ending (TAI_EMPTY).
 
 === 0005239b [PLATE]
-data_fd2_battle_job_crit_rate_table (const uint8[28]). Base critical-hit rate of each job in percent, indexed by job_id - 1 (0x1ED38-0x1ED3D, 0x1EE08-0x1EE0C; 0x2A00F-0x2A014, 0x2A0E1-0x2A0E5), zero-extended. job_id is 0x00-0x1A, so entries 0..25 are the ones in use; entries 24..27 are 0. The byte before the table is the NUL that ends "TAI.DAT" (0x5239A); two unreferenced zero bytes (0x523B7-0x523B8) follow it. No writers.
+data_fd2_battle_job_crit_rate_table (const uint8[28]). Base critical-hit rate of each job in percent, indexed by job_id - 1 (0x1ED38-0x1ED3D, 0x1EE08-0x1EE0C; 0x2A00F-0x2A014, 0x2A0E1-0x2A0E5), zero-extended. Entry i belongs to job_id i + 1, 0x01..0x1C; entries 24..27 (JOB_MECH, JOB_UNKNOWN, JOB_BLANK, JOB_UNKNOWN_1C) are 0. The byte before the table is the NUL that ends "TAI.DAT" (0x5239A); two unreferenced zero bytes (0x523B7-0x523B8) follow it. No writers.
 
 === 000523b9 [PLATE]
 data_fd2_battle_spell_cast_cinematic_phase_handler_table @ 0x523B9
