@@ -581,7 +581,7 @@ void fd2_play_final_chapter_30_ending(void);
 /* ---- src/anim/anispell.c ---- */
 void fd2_animate_bg_zoom_transition_in(uint32 char_unit_id, uint32 char_figani, uint32 clear_buf, uint32 workspace, uint32 terrain_bg);
 void fd2_animate_bg_zoom_transition_out(uint32 char_unit_id, uint32 char_figani, uint32 name_banner_sprite, uint32 clear_buf, uint32 workspace, uint32 terrain_bg);
-void fd2_play_class_promotion_cinematic(uint32 promoting_char_idx, uint32 target_class_id);
+void fd2_play_class_promotion_cinematic(uint32 promoting_char_idx, uint32 target_form);
 void fd2_cycle_sprite_anim_with_bg_frames(anim_sheet *pose_sheet, uint8 *composite, int32 frame_total);
 void fd2_play_ani_file_animation_sequence(uint32 /* enum ani_animation */ anim_idx, uint32 per_frame_delay,
                                           uint32 skip_on_key);

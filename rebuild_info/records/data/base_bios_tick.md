@@ -23,8 +23,8 @@
   `BIOS_TICK_COUNT` 的兩個使用處對應的原版指令也是 16 bit 讀取：`fd2_read_bios_midnight_tick` 是 0x4DFC3 `MOV ESI,0x46c`、0x4DFC8 `LODSW`；`fd2_wait_n_bios_ticks` 迴圈內是 0x17AC4 `MOV EAX,0x46c`、0x17AC9 `MOVSX EAX,word ptr [EAX]`。所以 32 bit 的讀法沒有 asm 依據，兩處都改寫成 BIOS_TICK_WORD，巨集 `BIOS_TICK_COUNT` 刪除。
 - **不另取位址常數。** 49 筆立即數的值是位址 0x46C 本身，但 src/ 不單獨寫這個位址：位址包在巨集裡，重播建置（FD2_REPLAY）才能把每一次讀取換成虛擬時鐘 `fd2_replay_tick()`。遊戲程式若直接拿位址常數去讀，重播建置就換不掉那一次讀取。因此 49 筆立即數與緊接著的 49 筆記憶體讀取，寫法都是 BIOS_TICK_WORD（一次「載入位址加讀取」對應 src/ 的一個 BIOS_TICK_WORD）。
 - **型別維持 uint16。** 讀出的 word 多數以有號方式使用（MOVSX 或 CWDE 延伸後與 32 bit 的上次 tick 相減、比較），但 0x4DFC8 的 `LODSW` 之前先以 0x4DFC1 `XOR EAX,EAX` 把 EAX 清成 0，讀到的值零延伸後當回傳值；0x11AC6、0x11AEC 讀到的 AX 由下一條指令（0x11AC9、0x11AEF）原樣存進 16 bit 的全域。號性是每個使用處的事，不是這個位址的事：巨集維持無號的 word，使用處照現在的寫法以 `(int16)` 轉型表達有號延伸。把巨集改成 int16 不會讓任何一處更貼近 asm，還要逐處重寫轉型，所以不改。
-- **巨集留在 `common.h`。** 讀取處分布在 src/input/、src/gfx/、src/dialog/、src/field/、src/ui_menu/、src/life/ 六個子系統，是跨子系統共用的硬體位址，放共用 header。它是帶解參考的運算式，不是整數常數，所以是 `#define` 而不是 enum 常數；Ghidra 沒有對應的型別或標籤（0x46C 在所有記憶體區塊之外，最低的區塊從 0x10000 起）。
-- `fd2_play_class_promotion_cinematic` 的 0x2A46D、0x2A472：讀到的 tick 沒有被使用。0x2A475 的 `JZ` 看的是 0x2A46A `ADD ESP,0xc` 留下的旗標（`MOV`、`MOVSX` 不改旗標），之後 EAX 在 0x2A483 被覆寫。這筆立即數的意義仍是 tick 計數的位址，與同組其他成員相同，留在本組；src/ 沒有重現這次沒有作用的讀取，不影響行為。
+- **巨集留在 `common.h`。** 讀取處分布在 src/input/、src/gfx/、src/dialog/、src/field/、src/ui_menu/、src/life/、src/anim/ 七個子系統，是跨子系統共用的硬體位址，放共用 header。它是帶解參考的運算式，不是整數常數，所以是 `#define` 而不是 enum 常數；Ghidra 沒有對應的型別或標籤（0x46C 在所有記憶體區塊之外，最低的區塊從 0x10000 起）。
+- `fd2_play_class_promotion_cinematic` 的 0x2A46D、0x2A472：讀到的 tick 沒有被使用。0x2A475 的 `JZ` 看的是 0x2A46A `ADD ESP,0xc` 留下的旗標（`MOV`、`MOVSX` 不改旗標），之後 EAX 在 0x2A483 被覆寫。這筆立即數的意義仍是 tick 計數的位址，與同組其他成員相同，留在本組。src/ 寫成 `(int)(int16)BIOS_TICK_WORD != last_tick`，`last_tick` 是沒有指定初值的區域變數：WPP386 刪掉這種比較的 `CMP`、留下讀取與 `JZ`，編出的指令與原版逐條相同。
 - `fd2_wait_input_with_recruitment_repaint` 的 0x3202B、0x3203B：第 1 階段的說明比其他成員短（沒寫「線性」），asm 是 `MOV EAX,0x46c` 接 `MOVSX EAX,word ptr [EAX]`（0x32030、0x32040），前者與 0x54127 比較、後者存進 0x54127，與其他成員同義。
 
 ## 型別、長度、邊界與依據
@@ -148,7 +148,7 @@ Ghidra 沒有要套用的項目：本單位沒有型別、沒有全域、沒有�
 | M:000201de:R | BIOS_TICK_WORD | 讀 BIOS 資料區 0x46C 的 tick 計數 word：MOVSX EAX,word ptr [EAX] |
 | M:000202db:R | BIOS_TICK_WORD | 讀 BIOS 資料區 0x46C 的 tick 計數 word：MOVSX EAX,word ptr [EAX] |
 | M:00025d88:R | BIOS_TICK_WORD | 讀 BIOS 資料區 0x46C 的 tick 計數 word：MOVSX EAX,word ptr [EAX]；main 寫成 `(uint32)(int32)(int16)BIOS_TICK_WORD`，存進 0x53C0F（0x25D8B） |
-| M:0002a472:R | BIOS_TICK_WORD | 讀 BIOS 資料區 0x46C 的 tick 計數 word：MOVSX EAX,word ptr [EAX]；讀到的值沒有被使用，src/ 沒有這次讀取 |
+| M:0002a472:R | BIOS_TICK_WORD | 讀 BIOS 資料區 0x46C 的 tick 計數 word：MOVSX EAX,word ptr [EAX]；讀到的值沒有被使用，src/ 寫成與沒有指定初值的 `last_tick` 比較 |
 | M:0002cdc3:R | BIOS_TICK_WORD | 讀 BIOS 資料區 0x46C 的 tick 計數 word：MOV BX,[EBX] |
 | M:0002cdd4:R | BIOS_TICK_WORD | 讀 BIOS 資料區 0x46C 的 tick 計數 word：MOV AX,[EAX] |
 | M:0002ce0d:R | BIOS_TICK_WORD | 讀 BIOS 資料區 0x46C 的 tick 計數 word：MOV BX,[EAX] |
@@ -242,7 +242,7 @@ Ghidra 沒有要套用的項目：本單位沒有型別、沒有全域、沒有�
 | I:00025d83:1 | BIOS_TICK_WORD | tick 計數的位址載入 EAX，下一條指令以 word 讀取（MOVSX 34 處、MOV AX 6 處、MOV BX 1 處） |
 | M:00025d88:R | BIOS_TICK_WORD | 讀 BIOS 資料區 0x46C 的 tick 計數 word：MOVSX EAX,word ptr [EAX]；main 寫成 `(uint32)(int32)(int16)BIOS_TICK_WORD`，存進 0x53C0F（0x25D8B） |
 | I:0002a46d:1 | BIOS_TICK_WORD | tick 計數的位址載入 EAX，下一條指令以 word 讀取（MOVSX 34 處、MOV AX 6 處、MOV BX 1 處） |
-| M:0002a472:R | BIOS_TICK_WORD | 讀 BIOS 資料區 0x46C 的 tick 計數 word：MOVSX EAX,word ptr [EAX]；讀到的值沒有被使用，src/ 沒有這次讀取 |
+| M:0002a472:R | BIOS_TICK_WORD | 讀 BIOS 資料區 0x46C 的 tick 計數 word：MOVSX EAX,word ptr [EAX]；讀到的值沒有被使用，src/ 寫成與沒有指定初值的 `last_tick` 比較 |
 | I:0002cdbe:1 | BIOS_TICK_WORD | tick 計數的位址載入 EBX，下一條指令以 word 讀取 |
 | M:0002cdc3:R | BIOS_TICK_WORD | 讀 BIOS 資料區 0x46C 的 tick 計數 word：MOV BX,[EBX] |
 | I:0002cdcf:1 | BIOS_TICK_WORD | tick 計數的位址載入 EAX，下一條指令以 word 讀取（MOVSX 34 處、MOV AX 6 處、MOV BX 1 處） |

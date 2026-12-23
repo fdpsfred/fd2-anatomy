@@ -59,6 +59,7 @@
 | `attack_anim_pattern.md` | CH01 待命快照，以武器實際有的七種道具種類各直接呼叫一次 | `fd2_get_attack_anim_pattern_for_weapon` |
 | `spell_learning_entry.md` | CH01 待命快照，以成長表實際出現的 20 個法術學習表索引各直接呼叫一次 | `fd2_get_spell_learning_entry` |
 | `char_growth_entry.md` | CH01 待命快照，以呼叫者會傳的五個形態編號（0、5、0x1F、0x20、0x43）各直接呼叫一次 | `fd2_get_char_growth_entry` |
+| `play_class_promotion_cinematic.md` | CH02 待命快照，以 FIGANI.DAT 的兩張待機姿勢表直接呼叫 `fd2_play_class_promotion_cinematic` 三次（BIOS tick 為 0 與不為 0、單一姿勢的表）；讀檔、配置記憶體、淡入淡出與三個繪圖函式設為 `stub` | `fd2_play_class_promotion_cinematic` |
 | `class_promotion.md` | CH01 待命快照，以轉職實際會用到的七個目標形態各直接呼叫一次 | `fd2_get_class_promotion_data_entry` |
 | `char_base_entry.md` | CH01 待命快照，以角色基礎表的五個 char_id 各直接呼叫一次 | `fd2_get_char_base_entry` |
 | `movement_cost_table_for_job.md` | CH01 待命快照，以移動消耗表的五個職業編號各直接呼叫一次 | `fd2_get_movement_cost_table_for_job` |

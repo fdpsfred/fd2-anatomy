@@ -8,15 +8,15 @@ I:0002a33b:0	named_const	`BG_SPECIAL_CINEMATIC_LAYER_2`	0002a33b,0002a343,0002a3
 M:0002a33d:R	array_elem	`data_fd2_battle_special_cinematic_bg_layers` 的第 2 項：要先釋放的舊緩衝區指標	0002a307,0002a33d,0002a348	agent	以第 2 個參數傳給 fd2_load_dat_resource；0x2A307 剛寫入 0，實際不釋放	
 M:0002a350:W	array_elem	`data_fd2_battle_special_cinematic_bg_layers` 的第 2 項：BG.DAT 資源 2 的 RLE 圖像指標	0002a348,0002a350	agent	寫入 fd2_load_dat_resource 的回傳值；0x2A3F9 以輪替索引讀出，0x2A599 讀出後 free	
 I:0002a355:0	named_const	`COMPOSITE_AREA_SIZE`	0002a355,0002a35a,0002a362	agent	malloc 的唯一參數；回傳指標放在 EDI，全程當合成工作區（memset 長度同為 0x1F400，列距 0x280），0x2A5C0 free 【中性寫法】合成工作區的總 byte 數 0x1F400（列距 0x280 × 0xC8 列）；src/ 寫成字面值 0x1f400，沒有具名常數	
-S:0002a364:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：要轉職的角色在 `data_fd2_battle_runtime_char_array_ptr` 中的索引	0002a2f2-0002a2f6,0002a364,0002a368-0002a377	agent	四次 PUSH 與 SUB ESP,0xc 後 ESP 為入口 −0x1C，[ESP+0x20] 即入口 +4；乘 0x50 後加陣列基底讀 +0x7 的頭像 ID；呼叫者 0x31550 推入 EDI	
+S:0002a364:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：要轉職的角色在 `data_fd2_battle_runtime_char_array_ptr` 中的索引	0002a2f2-0002a2f6,0002a364,0002a368-0002a377	agent	四次 PUSH 與 SUB ESP,0xc 後 ESP 為入口 −0x1C，[ESP+0x20] 即入口 +4；乘 0x50 後加陣列基底讀 +0x7 的 `form_id`；呼叫者 0x31550 推入 EDI	
 I:0002a36a:1	stride_part	`runtime_char` 元素大小 0x50 的乘數組成：SHL EAX,2 得索引×4，加原值得×5	0002a368,0002a36a,0002a36d	agent	與 0x2A36F 的 SHL 4 合成 索引×0x50，作為 `data_fd2_battle_runtime_char_array_ptr` 的元素位移	
 I:0002a36f:1	stride_part	`runtime_char` 元素大小 0x50 的乘數組成：×5 後 SHL EDX,4 得×0x50	0002a36d,0002a36f,0002a377	agent	結果加上陣列基底 EAX 定址元素	
-M:0002a377:R	struct_field	`runtime_char.form_id`	0002a372,0002a377,0002a37c-0002a38a	agent	EAX 是 [0x53A45] 的陣列基底、EDX 是索引×0x50，+7 是 `form_id`；MOVZX 後×3 成為 FIGANI.DAT 的資源編號 【中性寫法】`runtime_char` +0x7（uint8 `form_id`）：要轉職角色的頭像 ID	
-I:0002a37e:1	stride_part	FIGANI.DAT 每個頭像佔 3 項資源的組距乘數：SHL EAX,2 得×4 後減回原值得×3	0002a37c,0002a37e,0002a381,0002a383,0002a38a	agent	頭像 ID×3 以第 3 個參數傳給 fd2_load_dat_resource（資源編號），檔名 0x52388 是 FIGANI.DAT；第 2 個參數是 EBP（0），不釋放舊緩衝區	
-S:0002a392:W	local_var	框架 −0x14 的指標區域變數：轉職前頭像的 FIGANI 動畫精靈表（FIGANI.DAT 資源 頭像 ID×3）	0002a38a,0002a392	agent	ESP 為入口 −0x1C，[ESP+0x8] 即入口 −0x14；寫入 fd2_load_dat_resource 的回傳值；之後在 0x2A417、0x2A494 當精靈表傳出，0x2A5A7 free	
-S:0002a396:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：轉職後的目標頭像 ID	0002a396,0002a39a-0002a3a8	agent	ESP 為入口 −0x1C，[ESP+0x24] 即入口 +8；×3 當 FIGANI.DAT 的資源編號，與第 1 個參數角色的 `form_id`×3 用同一種編號；呼叫者 0x3154C 推入的值在 src/ 名為 class_id，取自 fd2_build_promotion_candidates_with_targets 的目標清單（其紀錄：目標頭像 ID）	
-I:0002a39c:1	stride_part	FIGANI.DAT 每個頭像佔 3 項資源的組距乘數：SHL EAX,2 後減回原值得×3	0002a39a,0002a39c,0002a39f,0002a3a1,0002a3a8	agent	目標頭像 ID×3 以第 3 個參數傳給 fd2_load_dat_resource，檔名 0x52388 是 FIGANI.DAT	
-S:0002a3b0:W	local_var	框架 −0x18 的指標區域變數：轉職後頭像的 FIGANI 動畫精靈表（FIGANI.DAT 資源 目標頭像 ID×3）	0002a3a8,0002a3b0	agent	ESP 為入口 −0x1C，[ESP+0x4] 即入口 −0x18；寫入 fd2_load_dat_resource 的回傳值；之後在 0x2A504、0x2A546 當精靈表傳出，0x2A5B3 free	
+M:0002a377:R	struct_field	`runtime_char.form_id`	0002a372,0002a377,0002a37c-0002a38a	agent	EAX 是 [0x53A45] 的陣列基底、EDX 是索引×0x50，+7 是 `form_id`；MOVZX 後×3 成為 FIGANI.DAT 的資源編號 【中性寫法】`runtime_char` +0x7（uint8 `form_id`）：要轉職角色目前的形態	
+I:0002a37e:1	stride_part	FIGANI.DAT 每個形態佔 3 項資源的組距乘數：SHL EAX,2 得×4 後減回原值得×3	0002a37c,0002a37e,0002a381,0002a383,0002a38a	agent	形態×3 以第 3 個參數傳給 fd2_load_dat_resource（資源編號），檔名 0x52388 是 FIGANI.DAT；第 2 個參數是 EBP（0），不釋放舊緩衝區	
+S:0002a392:W	local_var	框架 −0x14 的指標區域變數：轉職前形態的 FIGANI 動畫精靈表（FIGANI.DAT 資源 形態×3，`FIGANI_SHEET_IDLE`）	0002a38a,0002a392	agent	ESP 為入口 −0x1C，[ESP+0x8] 即入口 −0x14；寫入 fd2_load_dat_resource 的回傳值；之後在 0x2A417、0x2A494 當精靈表傳出，0x2A5A7 free	
+S:0002a396:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：轉職後的目標形態	0002a396,0002a39a-0002a3a8	agent	ESP 為入口 −0x1C，[ESP+0x24] 即入口 +8；×3 當 FIGANI.DAT 的資源編號，與第 1 個參數角色的 `form_id`×3 用同一種編號；呼叫者 0x3154C 推入的 `target_form` 取自 fd2_build_promotion_candidates_with_targets 的目標形態清單，返回後由 0x3157A 寫進同一個欄位	
+I:0002a39c:1	stride_part	FIGANI.DAT 每個形態佔 3 項資源的組距乘數：SHL EAX,2 後減回原值得×3	0002a39a,0002a39c,0002a39f,0002a3a1,0002a3a8	agent	目標形態×3 以第 3 個參數傳給 fd2_load_dat_resource，檔名 0x52388 是 FIGANI.DAT	
+S:0002a3b0:W	local_var	框架 −0x18 的指標區域變數：轉職後形態的 FIGANI 動畫精靈表（FIGANI.DAT 資源 目標形態×3，`FIGANI_SHEET_IDLE`）	0002a3a8,0002a3b0	agent	ESP 為入口 −0x1C，[ESP+0x4] 即入口 −0x18；寫入 fd2_load_dat_resource 的回傳值；之後在 0x2A504、0x2A546 當精靈表傳出，0x2A5B3 free	
 I:0002a3b4:0	named_const	`SCREEN_SIZE`	0002a3b4,0002a3b9,0002a3c1	agent	malloc 的參數，配置演出前畫面的備份緩衝區 【中性寫法】VGA mode 13h 整個畫面的 byte 數 0xFA00（320×200）；src/ 寫成字面值 64000，沒有具名常數	
 S:0002a3c1:W	local_var	框架 −0x1C 的指標區域變數：演出前 VGA 畫面的 0xFA00 byte 備份緩衝區	0002a3b9,0002a3c1,0002a3ce	agent	ESP 為入口 −0x1C，[ESP] 即入口 −0x1C；寫入 malloc 回傳值，同一個 EAX 立刻當 memmove 的目的；0x2A55C 讀回當還原來源，0x2A572 free	
 I:0002a3c4:0	named_const	`SCREEN_SIZE`	0002a3c4,0002a3cf	agent	最先推入，是 memmove 的第 3 個參數（長度），把整個畫面備份起來 【中性寫法】VGA mode 13h 整個畫面的 byte 數 0xFA00（320×200）；src/ 寫成字面值 64000，沒有具名常數	
@@ -32,7 +32,7 @@ I:0002a408:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	0002a408,0002a41b	agent	�
 I:0002a40a:0	named_const	`COMPOSITE_AREA_PITCH`	0002a40a,0002a41b	agent	fd2_blit_indexed_sprite 的第 4 個參數（目的列距） 【中性寫法】合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	
 I:0002a40f:2	plain_value	滑入動畫每步的水平位移 10 byte（迴圈計數 ESI ×10）	0002a40f,0002a412,0002a414,0002a41b	agent	ESI×10 加工作區 EDI 成為 fd2_blit_indexed_sprite 的第 3 個參數（目的基底），精靈 x 位移從 80 逐步減到 0，畫面座標的比例	
 I:0002a415:0	plain_value	fd2_blit_indexed_sprite 的第 2 個參數：精靈表的第 0 個精靈	0002a415,0002a41b	agent	依 callee 紀錄是精靈表中的精靈索引；滑入段固定畫 FIGANI 動畫的第一個精靈	
-S:0002a417:R	local_var	框架 −0x14 的轉職前頭像 FIGANI 精靈表指標	0002a392,0002a417,0002a41b	agent	四次 PUSH 後 ESP 為入口 −0x2C，[ESP+0x18] 即入口 −0x14；成為 fd2_blit_indexed_sprite 的第 1 個參數（精靈表起點）	
+S:0002a417:R	local_var	框架 −0x14 的轉職前形態 FIGANI 精靈表指標	0002a392,0002a417,0002a41b	agent	四次 PUSH 後 ESP 為入口 −0x2C，[ESP+0x18] 即入口 −0x14；成為 fd2_blit_indexed_sprite 的第 1 個參數（精靈表起點）	
 I:0002a423:0	named_const	`SCREEN_HEIGHT`	0002a423,0002a43d	agent	最先推入，成為 fd2_blit_rectangle 的第 6 個參數（列數） 【中性寫法】複製到畫面的列數 0xC8（200 列，mode 13h 畫面高度）；src/ 寫成字面值 0xc8，沒有具名常數	
 I:0002a428:0	named_const	`SCREEN_WIDTH`	0002a428,0002a43d	agent	fd2_blit_rectangle 的第 5 個參數（每列 byte 數），只取工作區左邊 320 欄 【中性寫法】每列複製的 byte 數 0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	
 I:0002a42d:0	named_const	`COMPOSITE_AREA_PITCH`	0002a42d,0002a43d	agent	fd2_blit_rectangle 的第 4 個參數（來源列距）；第 3 個參數是 0x2A432 推入的 EDI（工作區） 【中性寫法】合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	
@@ -43,13 +43,13 @@ I:0002a449:0	named_const	`VGA_DAC_LAST_INDEX`	0002a449,0002a450	agent	fd2_set_vg
 I:0002a44e:0	plain_value	色盤第一個索引，值 0	0002a44e,0002a450	agent	fd2_set_vga_palette_range 的第 1 個參數	
 I:0002a45d:0	named_const	`COMPOSITE_AREA_SIZE`	0002a45d,0002a465	agent	最先推入，成為 memset 的第 3 個參數（長度），每個滑入畫格前把工作區清成 0；第 1 個參數是 0x2A464 推入的 EDI 【中性寫法】合成工作區的總 byte 數 0x1F400（列距 0x280 × 0xC8 列）；src/ 寫成字面值 0x1f400，沒有具名常數	
 I:0002a462:0	plain_value	memset 的填入值 0	0002a462,0002a465	agent	第 2 個參數，清空工作區	
-I:0002a46d:1	named_const	`BIOS_TICK_WORD`	0002a46d,0002a472	agent	MOV EAX,0x46C 後立刻當 word 讀取的位址；硬體位址 【中性寫法】BIOS 資料區 tick 計數的線性位址 0x46C；src/ 的 `BIOS_TICK_WORD` 讀同一位址，但本函式的 src/ 沒有重現這次讀取	
+I:0002a46d:1	named_const	`BIOS_TICK_WORD`	0002a46d,0002a472	agent	MOV EAX,0x46C 後立刻當 word 讀取的位址；硬體位址 【中性寫法】BIOS 資料區 tick 計數的線性位址 0x46C；src/ 寫成 `(int)(int16)BIOS_TICK_WORD != last_tick`，`last_tick` 沒有指定初值，編譯器刪掉 `CMP`、留下讀取與 `JZ`	
 M:0002a472:R	global	`BIOS_TICK_WORD`	0002a46a,0002a46d,0002a472,0002a475,0002a47b-0002a483	agent	讀進 EAX 後沒有比較或測試：0x2A475 的 JZ 看的是 0x2A46A ADD ESP,0xc 留下的旗標（MOV、MOVSX 不改旗標），ESP 不會加成 0 所以 JZ 不成立；落到 0x2A47B 後 0x2A483 以 EDX 覆蓋 EAX，讀到的值完全沒有使用 【中性寫法】BIOS 資料區 0x46C 的 tick 計數（int16 讀取，以 MOVSX 有號延伸）	
 D:0002a47b:1	plain_value	背景圖層輪替索引加 1	0002a47b,0002a483-0002a48a	agent	LEA EDX,[EBP+1]，再除以 3 取餘數寫回 EBP，使三個背景圖層每畫格輪替	
 I:0002a47e:1	named_const	`CINEMATIC_BG_LAYER_COUNT`	0002a3f9,0002a47e,0002a488,0002a48a	agent	IDIV EBP 的除數（EBP 暫時借來放 3），餘數 EDX 寫回 EBP 當 0x2A3F9 的陣列索引 【中性寫法】背景圖層指標陣列 `data_fd2_battle_special_cinematic_bg_layers` 的元素數 3；src/ 寫成字面值 % 3	
 I:0002a485:1	compiler_idiom	有號除法前的符號擴展 SAR EDX,31	0002a483,0002a485,0002a488	agent	把被除數的符號擴展到 EDX 供 IDIV 使用，沒有原始碼數值對應	
-I:0002a491:0	plain_value	fd2_cycle_sprite_anim_with_bg_frames 的第 3 個參數：要繪製的畫格數 0x10（16）	0002a491,0002a498	agent	依 callee 紀錄是要繪製的畫格數；第 2 個參數是 EDI 工作區、第 1 個是轉職前頭像的精靈表	
-S:0002a494:R	local_var	框架 −0x14 的轉職前頭像 FIGANI 精靈表指標	0002a392,0002a494,0002a498	agent	兩次 PUSH 後 ESP 為入口 −0x24，[ESP+0x10] 即入口 −0x14；成為 fd2_cycle_sprite_anim_with_bg_frames 的第 1 個參數（精靈表）	
+I:0002a491:0	plain_value	fd2_cycle_sprite_anim_with_bg_frames 的第 3 個參數：要繪製的畫格數 0x10（16）	0002a491,0002a498	agent	依 callee 紀錄是要繪製的畫格數；第 2 個參數是 EDI 工作區、第 1 個是轉職前形態的精靈表	
+S:0002a494:R	local_var	框架 −0x14 的轉職前形態 FIGANI 精靈表指標	0002a392,0002a494,0002a498	agent	兩次 PUSH 後 ESP 為入口 −0x24，[ESP+0x10] 即入口 −0x14；成為 fd2_cycle_sprite_anim_with_bg_frames 的第 1 個參數（精靈表）	
 I:0002a4a6:1	plain_value	閃光段每步的亮度增量 3 的乘數組成：SHL EAX,2 得 ESI×4 後減回 ESI 得×3	0002a4a4,0002a4a6,0002a4a9,0002a4ab,0002a4b3	agent	ESI×3 成為 fd2_set_vga_palette_range_with_add 的第 3 個參數（依 callee 紀錄：加到每個分量的亮度量，上限 0x3F），從 0 逐步加到 57；公式中的比例	
 I:0002a4ac:0	named_const	`VGA_DAC_LAST_INDEX`	0002a4ac,0002a4b3	agent	fd2_set_vga_palette_range_with_add 的第 2 個參數 【中性寫法】色盤最後一個索引 0xFF（256 色色盤的最大索引）；src/ 寫成字面值 0xff，沒有具名常數	
 I:0002a4b1:0	plain_value	fd2_set_vga_palette_range_with_add 第 1 個參數：色盤第一個索引，值 0	0002a4b1,0002a4b3	agent	色盤索引範圍起點	
@@ -64,8 +64,8 @@ I:0002a4e5:0	plain_value	背景圖層 RLE 圖像的目的 x 位移 0	0002a4e5,00
 I:0002a4f5:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	0002a4f5,0002a508	agent	最先推入，成為第 5 個參數 【中性寫法】fd2_blit_indexed_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1	
 I:0002a4f7:0	named_const	`COMPOSITE_AREA_PITCH`	0002a4f7,0002a508	agent	fd2_blit_indexed_sprite 的第 4 個參數（目的列距） 【中性寫法】合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	
 I:0002a4fc:2	plain_value	精靈水平位移的比例 10 byte（ESI ×10）	0002a4c6,0002a4fc,0002a4ff,0002a501,0002a508	agent	ESI 此時恆為閃光迴圈結束時的 0x14，所以 x 位移是 200；加工作區 EDI 成為 fd2_blit_indexed_sprite 的第 3 個參數（目的基底）；與滑入段同一個比例	
-I:0002a502:0	plain_value	fd2_blit_indexed_sprite 的第 2 個參數：精靈表的第 0 個精靈	0002a502,0002a508	agent	依 callee 紀錄是精靈索引；轉職後頭像 FIGANI 動畫的第一個精靈	
-S:0002a504:R	local_var	框架 −0x18 的轉職後頭像 FIGANI 精靈表指標	0002a3b0,0002a504,0002a508	agent	四次 PUSH 後 ESP 為入口 −0x2C，[ESP+0x14] 即入口 −0x18；成為 fd2_blit_indexed_sprite 的第 1 個參數	
+I:0002a502:0	plain_value	fd2_blit_indexed_sprite 的第 2 個參數：精靈表的第 0 個精靈	0002a502,0002a508	agent	依 callee 紀錄是精靈索引；轉職後形態 FIGANI 動畫的第一個精靈	
+S:0002a504:R	local_var	框架 −0x18 的轉職後形態 FIGANI 精靈表指標	0002a3b0,0002a504,0002a508	agent	四次 PUSH 後 ESP 為入口 −0x2C，[ESP+0x14] 即入口 −0x18；成為 fd2_blit_indexed_sprite 的第 1 個參數	
 I:0002a510:0	named_const	`SCREEN_HEIGHT`	0002a510,0002a52a	agent	fd2_blit_rectangle 的第 6 個參數（列數） 【中性寫法】複製到畫面的列數 0xC8（200 列，mode 13h 畫面高度）；src/ 寫成字面值 0xc8，沒有具名常數	
 I:0002a515:0	named_const	`SCREEN_WIDTH`	0002a515,0002a52a	agent	fd2_blit_rectangle 的第 5 個參數 【中性寫法】每列複製的 byte 數 0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	
 I:0002a51a:0	named_const	`COMPOSITE_AREA_PITCH`	0002a51a,0002a52a	agent	fd2_blit_rectangle 的第 4 個參數（來源列距）；第 3 個參數是 0x2A51F 推入的 EDI 【中性寫法】合成工作區列距 0x280（640 byte）；src/ 寫成字面值 0x280，沒有具名常數	
@@ -75,12 +75,12 @@ I:0002a532:0	plain_value	fd2_set_vga_palette_range 的第 3 個參數：亮度�
 I:0002a534:0	named_const	`VGA_DAC_LAST_INDEX`	0002a534,0002a53b	agent	fd2_set_vga_palette_range 的第 2 個參數 【中性寫法】色盤最後一個索引 0xFF（256 色色盤的最大索引）；src/ 寫成字面值 0xff，沒有具名常數	
 I:0002a539:0	plain_value	色盤第一個索引，值 0	0002a539,0002a53b	agent	fd2_set_vga_palette_range 的第 1 個參數	
 I:0002a543:0	plain_value	fd2_cycle_sprite_anim_with_bg_frames 的第 3 個參數：要繪製的畫格數 0x18（24）	0002a543,0002a54a	agent	依 callee 紀錄是要繪製的畫格數；第 2 個參數是 EDI 工作區	
-S:0002a546:R	local_var	框架 −0x18 的轉職後頭像 FIGANI 精靈表指標	0002a3b0,0002a546,0002a54a	agent	兩次 PUSH 後 ESP 為入口 −0x24，[ESP+0xC] 即入口 −0x18；成為 fd2_cycle_sprite_anim_with_bg_frames 的第 1 個參數	
+S:0002a546:R	local_var	框架 −0x18 的轉職後形態 FIGANI 精靈表指標	0002a3b0,0002a546,0002a54a	agent	兩次 PUSH 後 ESP 為入口 −0x24，[ESP+0xC] 即入口 −0x18；成為 fd2_cycle_sprite_anim_with_bg_frames 的第 1 個參數	
 I:0002a557:0	named_const	`SCREEN_SIZE`	0002a557,0002a565	agent	最先推入，是 memmove 的第 3 個參數（長度），把備份的畫面整個還原 【中性寫法】VGA mode 13h 整個畫面的 byte 數 0xFA00（320×200）；src/ 寫成字面值 64000，沒有具名常數	
 S:0002a55c:R	local_var	框架 −0x1C 的演出前畫面備份緩衝區指標	0002a3c1,0002a55c,0002a565	agent	一次 PUSH 後 ESP 為入口 −0x20，[ESP+0x4] 即入口 −0x1C；成為 memmove 的第 2 個參數（來源）	
 I:0002a560:0	named_const	`SCREEN_BASE`	0002a560,0002a565	agent	memmove 的第 1 個參數（目的），在淡出到黑後把演出前畫面寫回 【中性寫法】VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	
 S:0002a572:R	local_var	框架 −0x1C 的演出前畫面備份緩衝區指標	0002a3c1,0002a572,0002a575	agent	ESP 為入口 −0x1C，[ESP] 即入口 −0x1C；以 free 釋放	
 M:0002a58b:R	array_elem	`data_fd2_battle_special_cinematic_bg_layers` 的第 1 項：背景圖層 1 的 RLE 圖像指標	0002a336,0002a58b,0002a591	agent	以 free 釋放；陣列第 0 項在 0x2A57D、第 2 項在 0x2A599 同樣釋放，指標本身沒有清零	
 M:0002a599:R	array_elem	`data_fd2_battle_special_cinematic_bg_layers` 的第 2 項：背景圖層 2 的 RLE 圖像指標	0002a350,0002a599,0002a59f	agent	以 free 釋放，指標本身沒有清零	
-S:0002a5a7:R	local_var	框架 −0x14 的轉職前頭像 FIGANI 精靈表指標	0002a392,0002a5a7,0002a5ab	agent	ESP 為入口 −0x1C，[ESP+0x8] 即入口 −0x14；以 free 釋放	
-S:0002a5b3:R	local_var	框架 −0x18 的轉職後頭像 FIGANI 精靈表指標	0002a3b0,0002a5b3,0002a5b7	agent	ESP 為入口 −0x1C，[ESP+0x4] 即入口 −0x18；以 free 釋放	
+S:0002a5a7:R	local_var	框架 −0x14 的轉職前形態 FIGANI 精靈表指標	0002a392,0002a5a7,0002a5ab	agent	ESP 為入口 −0x1C，[ESP+0x8] 即入口 −0x14；以 free 釋放	
+S:0002a5b3:R	local_var	框架 −0x18 的轉職後形態 FIGANI 精靈表指標	0002a3b0,0002a5b3,0002a5b7	agent	ESP 為入口 −0x1C，[ESP+0x4] 即入口 −0x18；以 free 釋放	

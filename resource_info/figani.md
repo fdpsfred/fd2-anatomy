@@ -107,7 +107,7 @@ A0 3D 00 00  pose_offset[3] = 0x3DA0 (15776)
 | `fd2_execute_summon_spell_cast` | caster_portrait × 3 (basic) + spell_id-derived |
 | `fd2_play_full_combat_cinematic` | defender_portrait × 3, attacker_portrait × 3 |
 | `fd2_play_spell_cast_sequence` | char_portrait × 3 (caster), char_portrait × 3 + 2 (alt) |
-| `fd2_play_class_promotion_cinematic` | spell_id × 3 |
+| `fd2_play_class_promotion_cinematic` | 轉職前的 `form_id` × 3、目標形態 × 3（兩個形態各自的待機姿勢表） |
 | `fd2_play_figani_char_intro_animation` | portrait_id × 3 (+1)；portrait_id 由 char_unit_id 引數內部取 `runtime_char[char_unit_id].bPortrait_id` |
 | `fd2_play_final_chapter_30_ending` | iVar6 (loop-based portrait sequence) |
 

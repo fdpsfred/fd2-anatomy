@@ -248,122 +248,134 @@ void fd2_animate_bg_zoom_transition_out(uint32 char_unit_id,
 }
 
 /* ----------------------------------------------------------------
- * fd2_play_class_promotion_cinematic @ 0x2A2E8  (1 caller)
+ * fd2_play_class_promotion_cinematic @ 0x2A2E8
  *
- * The CLASS PROMOTION cinematic. Sole caller: fd2_run_class_promotion_menu_main
- * @ 0x31385, which invokes it as fd2_play_class_promotion_cinematic(char_idx,
- * class_id). The second arg is the target class id, used purely to index
- * FIGANI.DAT for a "becomes-this-class" silhouette — the fn does not care about
- * spell semantics.
+ * Plays the class promotion show at the church: the character's idle
+ * poses in the old form, a white flash, then the idle poses in the new
+ * form, over the three cycling background layers. The only caller is
+ * fd2_run_class_promotion_menu_main (0x31551), which writes target_form
+ * to the character's form_id only after this function has returned, so
+ * the old form is still read from the character here.
  *
- * Loads three parallax BGs from BG.DAT[0..2] into the 3-layer cache
- * (data_fd2_battle_special_cinematic_bg_layers @ 0x5410B/0F/13), loads the
- * caster silhouette FIGANI.DAT[caster.portrait_id*3] and the target-class
- * silhouette FIGANI.DAT[class_id*3], backs up the current VGA frame, then plays:
- *   Phase 1  fade out + 9-frame (iter 8..0) zoom-in slide of the caster figure,
- *            brightness ramping from 48 down to 0 (set_vga_palette_range iter*6);
- *   Phase 2  fd2_cycle_sprite_anim_with_bg_frames(caster, work, 0x10) — 16 anim
- *            frames over the cycling parallax BG;
- *   Phase 3  20-step additive palette flash (the "shine" burst), 10ms/step;
- *   Phase 4  swap to the target-class silhouette at the slide-in cap (0x14*10),
- *            restore full brightness, then anim it (0x18 = 24 frames);
- *   Phase 5  fade to black, restore the pre-cinematic VGA frame, fade in, free.
+ * Loads BG.DAT entries BG_SPECIAL_CINEMATIC_LAYER_0..2 into
+ * data_fd2_battle_special_cinematic_bg_layers and the FIGANI.DAT idle
+ * pose sheet (form * FIGANI_SHEETS_PER_FORM + FIGANI_SHEET_IDLE) of each
+ * form, allocates the composite area, saves the screen, fades to black
+ * and waits one BIOS tick. Then:
+ *   1. Slide-in, 9 frames with no wait between them: the first pose of
+ *      the old form moves left from x 80 to x 0, 10 pixels a frame,
+ *      while the amount subtracted from the palette drops from 48 to 0,
+ *      6 a frame, so the picture comes up from dark. The layer index is
+ *      advanced before each frame, so the first frame shows layer 1.
+ *   2. 16 frames of the old form's poses
+ *      (fd2_cycle_sprite_anim_with_bg_frames).
+ *   3. Flash, 20 steps of 10 ms: the amount added to the palette rises
+ *      from 0 to 57, 3 a step.
+ *   4. The first pose of the new form over layer 0, at x 200, shown when
+ *      the palette goes back to normal; then 24 frames of its poses,
+ *      which are drawn at x 0.
+ *   5. Fade to black, restore the saved screen, fade in and free every
+ *      buffer. The freed layer pointers stay in the global array.
  *
- * The three BG-layer pointers are a real uint32[3] array
- * (data_fd2_battle_special_cinematic_bg_layers), indexed directly so C
- * guarantees the ascending adjacency the BG cycling relies on.
- *
- * Phase-1 BG cycler note: in the disassembly the per-frame cycler
- * (bg_idx = (bg_idx+1) % 3) is reached via a JZ that tests the flags left by the
- * preceding `ADD ESP,0xC` (stack cleanup), which is never zero — so the branch is
- * never taken and the cycler advances every frame, exactly like the unconditional
- * cycler in fd2_cycle_sprite_anim_with_bg_frames. The dead `MOV EAX,0x46C; MOVSX`
- * BIOS-tick read that precedes the JZ has no effect (result discarded); it is not
- * reproduced. See tools/code_emit/data/emit_issues.json (0002a2e8).
- *
- * promoting_char_idx indexes data_fd2_battle_runtime_char_array_ptr (stride 0x50);
- * .portrait_id is at +0x07. cdecl, void return.
+ * Args (cdecl, on the stack):
+ *   promoting_char_idx - index of the character in
+ *                        data_fd2_battle_runtime_char_array_ptr
+ *   target_form        - form the character is promoted to (the form_id
+ *                        it is about to get)
  * ---------------------------------------------------------------- */
-void fd2_play_class_promotion_cinematic(uint32 promoting_char_idx, uint32 target_class_id)
+void fd2_play_class_promotion_cinematic(uint32 promoting_char_idx, uint32 target_form)
 {
-    void   *work;
-    void   *caster_figani;
-    void   *target_figani;
-    void   *vga_backup;
-    int     bg_idx;
-    int     zoom_iter;
-    int     flash_iter;
+    int         bg_layer_idx = 0;
+    int         last_tick;          /* never assigned; see the slide-in loop */
+    uint8      *composite;
+    anim_sheet *old_form_sheet;
+    anim_sheet *new_form_sheet;
+    void       *saved_screen;
+    int         step;
 
+    /* The layers are cleared first, so passing layers 1 and 2 as the old
+     * buffers to free (0x2A323, 0x2A33D) frees nothing. */
     data_fd2_battle_special_cinematic_bg_layers[0] = 0;
     data_fd2_battle_special_cinematic_bg_layers[1] = 0;
     data_fd2_battle_special_cinematic_bg_layers[2] = 0;
-
-    data_fd2_battle_special_cinematic_bg_layers[0] = (uint8 *)(fd2_load_dat_resource(
-        (uint32)data_fd2_string_resource_filename_bg_dat, 0, BG_SPECIAL_CINEMATIC_LAYER_0));
-    data_fd2_battle_special_cinematic_bg_layers[1] = (uint8 *)(fd2_load_dat_resource(
+    data_fd2_battle_special_cinematic_bg_layers[0] = (uint8 *)fd2_load_dat_resource(
+        (uint32)data_fd2_string_resource_filename_bg_dat, 0, BG_SPECIAL_CINEMATIC_LAYER_0);
+    data_fd2_battle_special_cinematic_bg_layers[1] = (uint8 *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_bg_dat,
-        (uint32)data_fd2_battle_special_cinematic_bg_layers[1], BG_SPECIAL_CINEMATIC_LAYER_1));
-    data_fd2_battle_special_cinematic_bg_layers[2] = (uint8 *)(fd2_load_dat_resource(
+        (uint32)data_fd2_battle_special_cinematic_bg_layers[1], BG_SPECIAL_CINEMATIC_LAYER_1);
+    data_fd2_battle_special_cinematic_bg_layers[2] = (uint8 *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_bg_dat,
-        (uint32)data_fd2_battle_special_cinematic_bg_layers[2], BG_SPECIAL_CINEMATIC_LAYER_2));
+        (uint32)data_fd2_battle_special_cinematic_bg_layers[2], BG_SPECIAL_CINEMATIC_LAYER_2);
 
-    work = malloc(COMPOSITE_AREA_SIZE);
-    caster_figani = (void *)fd2_load_dat_resource(
+    composite = (uint8 *)malloc(COMPOSITE_AREA_SIZE);
+    old_form_sheet = (anim_sheet *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_figani_dat, 0,
-        (uint32)data_fd2_battle_runtime_char_array_ptr[promoting_char_idx].form_id * FIGANI_SHEETS_PER_FORM);
-    target_figani = (void *)fd2_load_dat_resource(
+        (uint32)data_fd2_battle_runtime_char_array_ptr[promoting_char_idx].form_id
+            * FIGANI_SHEETS_PER_FORM + FIGANI_SHEET_IDLE);
+    new_form_sheet = (anim_sheet *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_figani_dat, 0,
-        target_class_id * FIGANI_SHEETS_PER_FORM);
-    vga_backup = malloc(SCREEN_SIZE);
-    memmove(vga_backup, (void *)SCREEN_BASE, SCREEN_SIZE);
+        target_form * FIGANI_SHEETS_PER_FORM + FIGANI_SHEET_IDLE);
+    saved_screen = malloc(SCREEN_SIZE);
+    memmove(saved_screen, (void *)SCREEN_BASE, SCREEN_SIZE);
 
     fd2_play_palette_fade_to_black();
     fd2_wait_n_bios_ticks(1);
 
-    /* Phase 1 — fade out, 9-frame zoom-in slide of the caster figure. */
-    bg_idx = 0;
-    for (zoom_iter = 8; zoom_iter >= 0; zoom_iter--) {
-        memset(work, 0, COMPOSITE_AREA_SIZE);
-        bg_idx = (bg_idx + 1) % (int)CINEMATIC_BG_LAYER_COUNT;
-        fd2_rle_blit_sprite((uint32)data_fd2_battle_special_cinematic_bg_layers[bg_idx], 0, 0x32, (uint32)work, COMPOSITE_AREA_PITCH,
+    /* 1. The old form slides in from the right and comes up from dark. */
+    for (step = 8; step >= 0; step--) {
+        memset(composite, 0, COMPOSITE_AREA_SIZE);
+        /* The background advances on every frame. The original reads the
+         * tick (0x2A46D-0x2A472) and then branches with JZ (0x2A475) with
+         * no compare in between: that is what WPP386 makes of a compare
+         * with a variable that is never assigned. The JZ sees the flags of
+         * the ADD ESP,0xC after memset (0x2A46A), which is never zero, so
+         * it is never taken. Assigning last_tick would change that. */
+        if ((int)(int16)BIOS_TICK_WORD != last_tick) {
+            bg_layer_idx = (bg_layer_idx + 1) % CINEMATIC_BG_LAYER_COUNT;
+        }
+        fd2_rle_blit_sprite((uint32)data_fd2_battle_special_cinematic_bg_layers[bg_layer_idx],
+                            0, 50, (uint32)composite, COMPOSITE_AREA_PITCH,
                             RLE_PALETTE_OP_PASSTHROUGH);
-        fd2_blit_indexed_sprite((uint32)caster_figani, 0,
-                                zoom_iter * 10 + (int)work, COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
-        fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)work, COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
-        fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, zoom_iter * 6);
+        fd2_blit_indexed_sprite((uint32)old_form_sheet, 0, (uint32)composite + step * 10,
+                                COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+        fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)composite, COMPOSITE_AREA_PITCH,
+                           SCREEN_WIDTH, SCREEN_HEIGHT);
+        fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, step * 6);
     }
 
-    /* Phase 2 — caster animation over cycling parallax BG (16 frames). */
-    fd2_cycle_sprite_anim_with_bg_frames((anim_sheet *)caster_figani, (uint8 *)work, 0x10);
+    /* 2. The old form's idle poses. */
+    fd2_cycle_sprite_anim_with_bg_frames(old_form_sheet, composite, 16);
 
-    /* Phase 3 — additive palette flash burst (20 steps, 10ms each). */
-    for (flash_iter = 0; flash_iter < 0x14; flash_iter++) {
-        fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, flash_iter * 3);
+    /* 3. Flash to white. */
+    for (step = 0; step < 20; step++) {
+        fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, step * 3);
         delay(10);
     }
 
-    /* Phase 4 — swap to the target-class silhouette at the slide-in cap. */
-    memset(work, 0, COMPOSITE_AREA_SIZE);
-    fd2_rle_blit_sprite((uint32)data_fd2_battle_special_cinematic_bg_layers[0], 0,
-                        0x32, (uint32)work, COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
-    fd2_blit_indexed_sprite((uint32)target_figani, 0,
-                            flash_iter * 10 + (int)work, COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
-    fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)work, COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
+    /* 4. The new form. step is still 20 here, which puts the first picture
+     * at x 200 (0x2A4FC). */
+    memset(composite, 0, COMPOSITE_AREA_SIZE);
+    fd2_rle_blit_sprite((uint32)data_fd2_battle_special_cinematic_bg_layers[0], 0, 50,
+                        (uint32)composite, COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+    fd2_blit_indexed_sprite((uint32)new_form_sheet, 0, (uint32)composite + step * 10,
+                            COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+    fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, (uint32)composite, COMPOSITE_AREA_PITCH,
+                       SCREEN_WIDTH, SCREEN_HEIGHT);
     fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, 0);
-    fd2_cycle_sprite_anim_with_bg_frames((anim_sheet *)target_figani, (uint8 *)work, 0x18);
+    fd2_cycle_sprite_anim_with_bg_frames(new_form_sheet, composite, 24);
 
-    /* Phase 5 — fade to black, restore the pre-cinematic frame, fade in, free. */
+    /* 5. Back to the screen that was showing before. */
     fd2_play_palette_fade_to_black();
-    memmove((void *)SCREEN_BASE, vga_backup, SCREEN_SIZE);
+    memmove((void *)SCREEN_BASE, saved_screen, SCREEN_SIZE);
     fd2_play_palette_fade_in();
 
-    free(vga_backup);
-    free((void *)(uint32)data_fd2_battle_special_cinematic_bg_layers[0]);
-    free((void *)(uint32)data_fd2_battle_special_cinematic_bg_layers[1]);
-    free((void *)(uint32)data_fd2_battle_special_cinematic_bg_layers[2]);
-    free(caster_figani);
-    free(target_figani);
-    free(work);
+    free(saved_screen);
+    free(data_fd2_battle_special_cinematic_bg_layers[0]);
+    free(data_fd2_battle_special_cinematic_bg_layers[1]);
+    free(data_fd2_battle_special_cinematic_bg_layers[2]);
+    free(old_form_sheet);
+    free(new_form_sheet);
+    free(composite);
 }
 
 /* ----------------------------------------------------------------
