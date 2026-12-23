@@ -39,11 +39,11 @@
 - `fd2_execute_summon_spell_cast` 0x28404 `MOV EDX,0x28`、0x28409 `SUB EDX,EAX`（EAX = 計數 × 4）推入成為 `fd2_interpolate_palette_range_toward_color` 的混合程度；0x2854B `CMP EBX,0x28`／0x2854E `JLE`（有號）讓混合程度從 0 走到 0x28（含）。兩處都是 `PALETTE_BLEND_FULL`（rest_gfx_palette 的交出事項）：第一處寫 `PALETTE_BLEND_FULL - frame * 4`，第二處照原版的 `JLE` 寫 `frame <= PALETTE_BLEND_FULL`（`frame` 是 `int`，與有號數比大小的常數不必轉型）。
 - 0x225AB `MOV EBX,0x5`：`fd2_animate_warp_light_rise` 的畫格計數起始值，與 0x225DD 的除數是同一個量，寫 HEAD 已有的 `WARP_LIGHT_RISE_LAST_FRAME`（params_spell_spellcin 的交出事項）。
 
-### 6. 傳送後的「彈出」複製：既有常數的算式（D:000223cc:1、D:000223dc:1、I:000223f5:1、I:000223fa:1、I:00022400:1）
+### 6. 改寫座標後的逐列複製：既有常數的算式（D:000223cc:1、D:000223dc:1、I:000223f5:1、I:000223fa:1、I:00022400:1）
 
-- `fd2_animate_warp_teleport_char` 0x223B9-0x223CA 算出工作區中目的格的左上角（src/ 的 `src_base`），0x223CC `LEA EBX,[EAX-0xAB0]` 從它往上 6 列（6 × `WORK_AREA_PITCH`）；0x223DC `LEA ESI,[EDI+0x9FD84]` 是畫面上戰場視窗左上角 0xA0504（`SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET`）往上 6 列（6 × `SCREEN_PITCH` = 0x780）加上格的欄位移；0x223E4 列數 0x18（`TILE_SIZE`）。所以預設是從格頂端上方 6 列起複製 `TILE_SIZE` 列，與其他單位畫角色時的 `WORK_AREA_VIEW_OFFSET - 6 * WORK_AREA_PITCH`（src/anim/anicombt.c 第 85 行等）同一個 6 列。
-- 0x223E9-0x223F3：目的格在視窗第 0 列（`dst_tile_y` 等於 `data_fd2_battle_view_window_origin_y`）時，0x223F5 列數改成 0x12、0x223FA `ADD EBX,0xab0`、0x22400 `ADD ESI,0x780`：從格的頂端開始，少複製視窗上方的 6 列。0x12 = `TILE_SIZE - 6`。
-- 寫法：0xAB0 → `6 * WORK_AREA_PITCH`、0x780 → `6 * SCREEN_PITCH`、0x9FD84 → `(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET - 6 * SCREEN_PITCH)`、0x12 → `TILE_SIZE - 6`。6 列保留字面，與既有寫法一致。0x223FA 的加法在 src/ 是 `src_row = src_base;`（第 700 行，沒有字面值），紀錄對應寫成它加回的量 `6 * WORK_AREA_PITCH`，src/ 不改。
+- `fd2_animate_warp_teleport_char` 0x223B9-0x223CA 算出工作區中動畫所在格的左上角，0x223CC `LEA EBX,[EAX-0xAB0]` 從它往上 6 列（6 × `WORK_AREA_PITCH`）；0x223DC `LEA ESI,[EDI+0x9FD84]` 是畫面上戰場視窗左上角 0xA0504（`SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET`）往上 6 列（6 × `SCREEN_PITCH` = 0x780）加上格的欄位移；0x223E4 列數 0x18（`TILE_SIZE`）。所以預設是從格頂端上方 6 列起複製 `TILE_SIZE` 列，與其他單位畫角色時的 `WORK_AREA_VIEW_OFFSET - 6 * WORK_AREA_PITCH`（src/anim/anicombt.c 第 85 行等）同一個 6 列。
+- 0x223E9-0x223F3：動畫所在格在視窗第 0 列（`anim_tile_y` 等於 `data_fd2_battle_view_window_origin_y`）時，0x223F5 列數改成 0x12、0x223FA `ADD EBX,0xab0`、0x22400 `ADD ESI,0x780`：從格的頂端開始，少複製視窗上方的 6 列。0x12 = `TILE_SIZE - 6`。
+- 寫法：0xAB0 → `6 * WORK_AREA_PITCH`、0x780 → `6 * SCREEN_PITCH`、0x9FD84 → `(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET - 6 * SCREEN_PITCH)`、0x12 → `TILE_SIZE - 6`。6 列保留字面，與既有寫法一致。0x223FA 的加法在 src/ 是 `work_row += 6 * WORK_AREA_PITCH;`。
 
 ### 7. 保留字面
 
@@ -192,12 +192,12 @@ Ghidra 的五個 enum 由 `ghidra_apply.py` 依 header 建在 `/fd2/spell`；都
 | 位置 | 值 | 筆數 | src/ 寫法 | 依據 | 說明 |
 | --- | --- | --- | --- | --- | --- |
 | local:fd2_execute_special_attack_skill:palette_color_or_neg1 | 0xffffffff | 2 | RLE_PALETTE_OP_PASSTHROUGH | 0002774a, 00027d76, 00027dd9 | fd2_step_figani_pose_animation 的 palette_op 初值與每個子畫格後的恢復值：原色 |
-| expr:INT_ADD | 0x780 | 1 | 6 * SCREEN_PITCH | 000223dc, 000223e9-000223f3, 00022400 | 目的格在視窗第 0 列時把畫面起點少掉的 6 列加回 |
+| expr:INT_ADD | 0x780 | 1 | 6 * SCREEN_PITCH | 000223dc, 000223e9-000223f3, 00022400 | 動畫所在格在視窗第 0 列時把畫面起點少掉的 6 列加回 |
 | expr:INT_SUB | 0xfffffff6 | 1 | AOE_SCATTER_RESCATTER_Y | 00021d6c-00021d85 | 散布精靈的 y 低於 −10 時重新散布 |
 | expr:TRUNC | 0x8 | 1 | AOE_SCATTER_RISE_SPEED_COUNT | 00021e90-00021ea8, 00021d6c-00021d79 | 亂數 % 8 + 1 得每格上升 1～8 像素 |
 | local:fd2_animate_warp_light_rise:frame_iter | 0x5 | 1 | WARP_LIGHT_RISE_LAST_FRAME | 000225ab, 000225dd-000225eb, 00022634-00022637 | 畫格計數的起始值，與 0x225DD 的除數同一個量 |
 | local:fd2_animate_warp_portal_open_at:frame_iter | 0xb | 1 | WARP_PORTAL_FRAME_COUNT | 00022482, 00022538-0002253c | 傳送門開啟動畫的畫格數；有號比較，計數是 int |
-| local:fd2_animate_warp_teleport_char:iVar1 | 0x12 | 1 | TILE_SIZE - 6 | 000223e4, 000223e9-000223f5, 0002242d | 目的格在視窗第 0 列時從格頂端起複製的列數 |
+| local:fd2_animate_warp_teleport_char:iVar1 | 0x12 | 1 | TILE_SIZE - 6 | 000223e4, 000223e9-000223f5, 0002242d | 動畫所在格在視窗第 0 列時從格頂端起複製的列數 |
 | local:fd2_cast_earthquake_spell_with_screen_shake:iVar3 | 0x3 | 1 | EARTHQUAKE_SLOW_SHAKE_FRAME_COUNT | 00021667-0002166f, 0002167e | 慢速抖動的畫格數，等於三個抖動參數陣列各自的項數；有號比較，寫 (int) 轉型 |
 | local:fd2_cast_earthquake_spell_with_screen_shake:iVar3 | 0x4 | 1 | EARTHQUAKE_TREMOR_CYCLE | 00021757-00021765 | 快速抖動輪替的緩衝區指標陣列長度；有號取餘，寫 (int) 轉型 |
 | local:fd2_cast_screen_wide_spell_with_fade:brightness_add | 0x40 | 1 | VGA_DAC_LEVEL_COUNT | 00024724, 00024742-00024748 | 加亮量的上限（不含）；有號比較，寫 (int) 轉型 |
@@ -217,9 +217,9 @@ Ghidra 的五個 enum 由 `ghidra_apply.py` 依 header 建在 `/fd2/spell`；都
 | key | src/ 寫法 | 說明 |
 | --- | --- | --- |
 | D:00021642:1 | sizeof(tile_sheet_header) | 圖塊庫的 6 byte 檔頭之後是第 0 個圖塊的像素 |
-| D:000223cc:1 | 6 * WORK_AREA_PITCH | 從工作區中目的格頂端往上 6 列開始複製 |
+| D:000223cc:1 | 6 * WORK_AREA_PITCH | 從工作區中動畫所在格頂端往上 6 列開始複製 |
 | D:000223dc:1 | SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET - 6 * SCREEN_PITCH | 畫面上戰場視窗左上角往上 6 列 |
-| I:000223fa:1 | 6 * WORK_AREA_PITCH | 目的格在視窗第 0 列時把 0x223CC 減掉的 6 列加回；src/ 寫成 src_row = src_base，沒有字面值 |
+| I:000223fa:1 | 6 * WORK_AREA_PITCH | 動畫所在格在視窗第 0 列時把 0x223CC 減掉的 6 列加回 |
 | D:00022489:1 | WARP_PORTAL_FIRST_SPRITE | 傳送門開啟動畫第 0 畫格的精靈編號 |
 
 ## 紀錄對應
@@ -233,11 +233,11 @@ Ghidra 的五個 enum 由 `ghidra_apply.py` 依 header 建在 `/fd2/spell`；都
 | I:00021cdb:1 | AOE_SCATTER_SPRITE_Y_END | 散布精靈 y 的繪製上界（不含）；有號比較，寫 (int) 轉型 |
 | I:00021d82:1 | AOE_SCATTER_RESCATTER_Y | 散布精靈的 y 低於 −10 時重新散布 |
 | I:00021e97:1 | AOE_SCATTER_RISE_SPEED_COUNT | 亂數 % 8 + 1 得每格上升 1～8 像素 |
-| D:000223cc:1 | 6 * WORK_AREA_PITCH | 從工作區中目的格頂端往上 6 列開始複製 |
+| D:000223cc:1 | 6 * WORK_AREA_PITCH | 從工作區中動畫所在格頂端往上 6 列開始複製 |
 | D:000223dc:1 | SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET - 6 * SCREEN_PITCH | 畫面上戰場視窗左上角往上 6 列 |
-| I:000223f5:1 | TILE_SIZE - 6 | 目的格在視窗第 0 列時從格頂端起複製的列數 |
-| I:000223fa:1 | 6 * WORK_AREA_PITCH | 目的格在視窗第 0 列時把 0x223CC 減掉的 6 列加回；src/ 寫成 src_row = src_base，沒有字面值 |
-| I:00022400:1 | 6 * SCREEN_PITCH | 目的格在視窗第 0 列時把畫面起點少掉的 6 列加回 |
+| I:000223f5:1 | TILE_SIZE - 6 | 動畫所在格在視窗第 0 列時從格頂端起複製的列數 |
+| I:000223fa:1 | 6 * WORK_AREA_PITCH | 動畫所在格在視窗第 0 列時把 0x223CC 減掉的 6 列加回 |
+| I:00022400:1 | 6 * SCREEN_PITCH | 動畫所在格在視窗第 0 列時把畫面起點少掉的 6 列加回 |
 | D:00022489:1 | WARP_PORTAL_FIRST_SPRITE | 傳送門開啟動畫第 0 畫格的精靈編號 |
 | I:00022539:1 | WARP_PORTAL_FRAME_COUNT | 傳送門開啟動畫的畫格數；有號比較，計數是 int |
 | I:000225ab:1 | WARP_LIGHT_RISE_LAST_FRAME | 畫格計數的起始值，與 0x225DD 的除數同一個量 |

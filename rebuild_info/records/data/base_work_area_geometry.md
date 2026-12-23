@@ -34,7 +34,7 @@
 
 裁決的幾處：
 
-- `fd2_animate_warp_teleport_char` 0x223E4 `MOV byte ptr [ESP+0x14],0x18`：迴圈逐列把工作區的一段複製到畫面，每列複製 0x18 byte（0x2240A `PUSH 0x18` 後 memmove），列數是 0x18；來源從格的頂端往上 6 列起（0x223CC `LEA EBX,[EAX−0xAB0]`），目的格在視窗第 0 列時列數改成 0x12 並跳過上面 6 列（0x223F5-0x22400）。複製的是一個圖塊寬、一個圖塊高的區塊，列數寫 TILE_SIZE。
+- `fd2_animate_warp_teleport_char` 0x223E4 `MOV byte ptr [ESP+0x14],0x18`：迴圈逐列把工作區的一段複製到畫面，每列複製 0x18 byte（0x2240A `PUSH 0x18` 後 memmove），列數是 0x18；來源從格的頂端往上 6 列起（0x223CC `LEA EBX,[EAX−0xAB0]`），動畫所在格在視窗第 0 列時列數改成 0x12 並跳過上面 6 列（0x223F5-0x22400）。複製的是一個圖塊寬、一個圖塊高的區塊，列數寫 TILE_SIZE。
 - `expr:INT_ADD` 0x18 那一組（2 筆）是兩種意義：0x1222B `ADD EDI,0x18` 是目的指標右移一個圖塊，寫 TILE_SIZE；0x15C17 是 AI 法術計分的權重，退回 rest_battle_btl_aisc。
 - `fd2_composite_battle_tile_map` 的 0x11FCF、0x1208A、0x120F1 以 IMUL 把 `data_fd2_battle_compose_parallax_scroll_y_rows` 乘 0x1C8：這三處不用函式自己的列距參數而寫死工作區的列距，值的意義仍是工作區列距，寫 WORK_AREA_PITCH。
 - 0x1C350 以 0x1C8 當 `fd2_tile_blit_24x24_solid_color` 的第 3 個引數：callee 把它當列距（0x4DDE6 減 0x18），它的低 byte 0xC8 同時是填色值。引數的來源是工作區列距，寫 WORK_AREA_PITCH；填色值只是這個數的低 byte，不另具名。
@@ -83,7 +83,7 @@ followups.tsv 沒有分派給本單位的事項。其他紀錄「交出的事項
 - param_fd2_composite_battle_tile_map：傳給 `fd2_composite_battle_tile_map` 的視窗格數 0xD 與 8（例如 0x11CD8 的呼叫）：BATTLE_VIEW_WIDTH 與 BATTLE_VIEW_HEIGHT 的值寫成 13 × TILE_SIZE 與 8 × TILE_SIZE，該單位為格數取名後可以改用它的名稱。往左、往上走時的合成起點 0x8070（0x130A6 之後的呼叫，`src/anim/aniwalk.c` 第 165 行）等於 `WORK_AREA_VIEW_OFFSET - TILE_SIZE`，0x55C8（0x132B3 之後的呼叫，第 245 行）等於 `WORK_AREA_VIEW_OFFSET - TILE_SIZE * WORK_AREA_PITCH`。
 - 含有本單位常數的合成值由持有該紀錄的單位以本單位的名稱表示。這些值在 asm 中是一個合成後的立即數（或移位與加法的結果），不含獨立的本單位常數，所以本單位不認領；每項列出位置、asm 位址與持有紀錄的單位（寫「推論」的拆法只有算術依據）：
   - 0x2AC0 = `TILE_SIZE * WORK_AREA_PITCH`（一列圖塊的 byte 數）：以移位與加法算出的地方沒有立即數，例如 0x223B4-0x223C8、0x128BD-0x128D1、0x176FD-0x17711（×0x2AC0）與 0x17A04 的 ×0x18 接 0x17A39 的 ×0x1C8；寫成立即數的是設定對話框的 I:0001772c:1、I:00017a22:1（見下）。src/ 寫成 `* 0x2ac0`／`* 0x2AC0` 的各行由持有該函式紀錄的 rest_ 單位改寫。
-  - 0xAB0 = `6 * WORK_AREA_PITCH`（6 條像素列）：I:0001c403:1（0x1C403）、0x1CCCF、0x1CE97、0x1DC23、0x32AA9；rest_spell_spellcin 的 D:000223cc:1（0x223CC `LEA EBX,[EAX-0xAB0]`，`src/spell/spellcin.c` 第 696 行）與 I:000223fa:1（0x223FA `ADD EBX,0xab0`：目的格在視窗第 0 列時把 0x223CC 減掉的 6 列加回；src/ 第 700 行寫成 `src_row = src_base;`，沒有字面值）。同一處 0x22400 `ADD ESI,0x780`（I:00022400:1，第 699 行）= `6 * SCREEN_PITCH`，是畫面那一側對應的 6 列。
+  - 0xAB0 = `6 * WORK_AREA_PITCH`（6 條像素列）：I:0001c403:1（0x1C403）、0x1CCCF、0x1CE97、0x1DC23、0x32AA9；rest_spell_spellcin 的 D:000223cc:1（0x223CC `LEA EBX,[EAX-0xAB0]`，`src/spell/spellcin.c` 的 `work_row`）與 I:000223fa:1（0x223FA `ADD EBX,0xab0`：動畫所在格在視窗第 0 列時把 0x223CC 減掉的 6 列加回；src/ 寫成 `work_row += 6 * WORK_AREA_PITCH;`）。同一處 0x22400 `ADD ESI,0x780`（I:00022400:1）= `6 * SCREEN_PITCH`，是畫面那一側對應的 6 列。
   - 0x720 = `4 * WORK_AREA_PITCH`（4 條像素列），四筆：rest_gfx_rndscene 的 I:00012893:1（0x12893 `MOV ECX,0x720`，面向 0）與 I:000128ab:1（0x128AB `MOV ECX,0xfffff8e0` = −0x720，面向 2），ECX 在 0x128E2 `IMUL EBX,ECX` 乘上行走相位後加進工作區中的目的位移（另兩個面向是 0x1289F 的 −4 與 0x128B2 的 4，往左、往右 4 欄），`src/gfx/rndscene.c` 第 295、299 行；object2_00053a81 的 I:00012f0c:1（0x12F0C `MOV EDI,0x720`，0x12F2F `ADD EBP,EDI` 每畫格加到初值 0x8088 的 blit 來源位移，0x12F40-0x12F45 加上工作區基底當 `fd2_blit_rectangle` 的來源，`src/anim/aniwalk.c` 第 83 行）與 I:000131f6:1（0x131F6 `MOV EBP,0xfffff8e0`，0x13241 `ADD EDI,EBP`，0x13252-0x13257，第 222 行，寫成 `-4 * WORK_AREA_PITCH`）。
   - 0x1560 = `12 * WORK_AREA_PITCH`（D:00013730:1）。
   - `fd2_paint_char_sprite_at_world_pos`（0x128D9、0x12961 所在的函式）的 0x75D8（`src/gfx/rndscene.c` 第 328 行）= `WORK_AREA_VIEW_OFFSET - 6 * WORK_AREA_PITCH`；0x808B 中的 +3（0x1E69B）。

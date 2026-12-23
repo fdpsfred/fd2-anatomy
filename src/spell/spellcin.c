@@ -516,9 +516,9 @@ void fd2_play_variant_b_slide_pre_effect(int radius, int radius_step)
  * fd2_animate_warp_teleport_char @ 0x22253  (4 callers)
  *
  * Warp animation of one battle unit at one tile, with the position change in
- * the middle: the portal opens at the tile, the unit collapses into a
- * shrinking circle, its runtime_char position is overwritten, and the tile is
- * then uncovered row by row and the circle expands again. Callers:
+ * the middle: the portal opens at the tile, a column of light rises there,
+ * the unit's runtime_char position is overwritten under the light, the tile
+ * is copied to the screen row by row, and the light fades out. Callers:
  * fd2_cast_spell_17_teleport (TELEPORT, twice: once at the target's tile with
  * BATTLE_POS_OFF_MAP as the new position, once at the destination tile with
  * the destination as the new position), fd2_cinematic_warp_char_to_tile,
@@ -538,8 +538,8 @@ void fd2_play_variant_b_slide_pre_effect(int radius, int radius_step)
  *
  * The circle centre is the battle cursor's screen tile, not the animation
  * tile: (cursor_screen_x * TILE_SIZE + 0xC, cursor_screen_y * TILE_SIZE + 0xF)
- * in battle view pixels. The sprite fd2_animate_warp_light_rise blits at
- * the tile before the collapse is the last frame of the portal animation
+ * in battle view pixels. The sprite fd2_animate_warp_light_rise draws at
+ * the tile before the light rises is the last frame of the portal animation
  * (sprite WARP_PORTAL_FIRST_SPRITE + WARP_PORTAL_FRAME_COUNT - 1 of the
  * portrait sheet, offset table at +6). fd2_animate_warp_light_rise returns
  * the address of the 256-byte palette remap table of its last frame; it is
