@@ -179,83 +179,94 @@ void fd2_animate_bg_scroll_right_transition(uint32 char_idx,
 }
 
 /* ----------------------------------------------------------------
- * fd2_animate_bg_scroll_left_transition @ 0x29DED  (1 caller, 2 call sites)
+ * fd2_animate_bg_scroll_left_transition @ 0x29DED
  *
- * BG zoom-out scroll transition for a combat cinematic -- the camera
- * pulls back from the unit, the mirror of fd2_animate_bg_scroll_right_transition.
- * Runs an outward scroll, repaints the unit (terrain backdrop + name banner
- * + mini status panel + pose) into the right half of the work buffer
- * (workspace + SCREEN_WIDTH at pitch COMPOSITE_AREA_PITCH), then a second outward
- * scroll with a rotated BG cycle, all over the 3-layer parallax BG cache
- * (data_fd2_battle_special_cinematic_bg_layers @ 0x5410B/0F/13) loaded by
- * the caller.
+ * Horizontal scroll from the picture on the screen to the scene of one
+ * unit, with the moving background layers of the special cinematics in
+ * between: the old picture leaves to the left and the scene comes in from
+ * the right. A 320x200 window moves to the right over the composite area
+ * and is copied to the screen, so the picture itself moves to the left.
  *
- * Called by fd2_execute_combat_hit_cinematic (enemy-team-attacker branches:
- * the charge-in section and the second-strike loop tail; the player/ally
- * branch at each site uses fd2_animate_bg_scroll_right_transition instead).
+ * The caller leaves the picture shown so far in the left half of the
+ * workspace; the three layers are already loaded in
+ * data_fd2_battle_special_cinematic_bg_layers.
+ *   1. 9 frames: the next layer is drawn in the right half at row 0x32,
+ *      and the window moves right from column 32 to column 288, 32 columns
+ *      a frame. The old picture leaves to the left, the layers follow it.
+ *   2. The scene of the unit: workspace and backdrop are cleared,
+ *      background is drawn in backdrop at row 0x32, then the terrain
+ *      platform at (0xA4, 0x9D) and the mini status panel of the unit
+ *      (fd2_flash_char_hit_sprite); backdrop is copied to the right half
+ *      of the workspace and the first pose of the unit is drawn over it,
+ *      in its own colours.
+ *   3. 10 frames: the window moves from column 32 to column 320 with the
+ *      layers drawn in the left half, so the layers leave to the left and
+ *      the scene of the unit follows them. The last frame shows the whole
+ *      scene.
  *
- * Params (__cdecl). Param roles proven via the caller chain
- * fd2_play_full_combat_cinematic and the blit coordinates:
- *   char_unit_id        runtime-char index of the unit (forwarded to
- *                       fd2_flash_char_hit_sprite, which paints its mini
- *                       status panel)
- *   char_figani         FIGANI/sprite-sheet stream pointer for the unit pose,
- *                       blitted (frame 0) straight into the right half
- *                       (passed as fd2_blit_indexed_sprite's sheet_ptr with
- *                       idx 0; 0x29F02).
- *   name_banner_sprite  TAI.DAT name-banner RLE sprite, painted at
- *                       (0xA4,0x9D) into clear_buf.
- *   clear_buf           64000-byte (mode-13h sized) scratch the terrain
- *                       backdrop, name banner and mini status panel
- *                       (0x29ECB) are composed into before being blitted
- *                       into the right half of the workspace
- *   workspace           128K (0x1F400) work buffer holding the scrolled BG;
- *                       the unit repaint targets workspace + 0x140, the
- *                       right half at pitch COMPOSITE_AREA_PITCH (0x280)
- *   terrain_bg          BG.DAT spotlight terrain backdrop RLE sprite, painted
- *                       at (0,0x32) into clear_buf (the same backdrop as the
- *                       zoom-in counterpart's terrain_bg param).
+ * There is no wait between the frames: the length of the transition is
+ * the time the drawing takes.
  *
- * The three BG-layer pointers are a real uint32[3] array
- * (data_fd2_battle_special_cinematic_bg_layers), indexed directly so C
- * guarantees the ascending adjacency the frame cycling relies on.
+ * Caller: fd2_execute_combat_hit_cinematic, after the lead-in scene of a
+ * TEAM_ENEMY attacker (shows the defender, 0x296FD) and before the next
+ * strike of an attacker of another team (shows the attacker again,
+ * 0x29C01). fd2_animate_bg_scroll_right_transition scrolls the other way;
+ * it takes no platform.
  *
- * Unlike the zoom-in counterpart, both scroll passes here count forward
- * (1..9 and 1..10) and the second pass blits into bare workspace while the
- * first pass and the unit repaint use workspace + 0x140.
+ * Args (cdecl, on the stack):
+ *   char_idx   - index of the unit in
+ *                data_fd2_battle_runtime_char_array_ptr
+ *   char_sheet - FIGANI.DAT pose sheet of the unit (anim_sheet)
+ *   platform   - TAI.DAT image (RLE) of the terrain platform under the unit
+ *   backdrop   - buffer of SCREEN_SIZE bytes the scene is composed in;
+ *                afterwards it holds the background, the platform and the
+ *                panel without the unit
+ *   workspace  - composite area of COMPOSITE_AREA_SIZE bytes
+ *   background - BG.DAT background image (RLE) of the unit's scene, only
+ *                read
  * ---------------------------------------------------------------- */
-void fd2_animate_bg_scroll_left_transition(uint32 char_unit_id,
-                                           uint32 char_figani,
-                                           uint32 name_banner_sprite,
-                                           uint32 clear_buf,
+void fd2_animate_bg_scroll_left_transition(uint32 char_idx,
+                                           uint32 char_sheet,
+                                           uint32 platform,
+                                           uint32 backdrop,
                                            uint32 workspace,
-                                           uint32 terrain_bg)
+                                           uint32 background)
 {
-    uint32 lower_band = workspace + SCREEN_WIDTH;
     int frame_iter;
 
-    /* Phase 1 — outward scroll, BG cycle (frame_iter = 1..9) */
+    /* 1. The picture shown so far leaves to the left. The window position is
+     * added as a byte offset to a pointer, in both passes: the original works
+     * it out in EAX and keeps the counter (0x29F4C-0x29F53); the sum of two
+     * integers shifts the counter itself and reads the layer table with two
+     * more instructions (0x29E20). */
     for (frame_iter = 1; frame_iter < 10; frame_iter++) {
-        fd2_rle_blit_sprite((uint32)data_fd2_battle_special_cinematic_bg_layers[frame_iter % (int)CINEMATIC_BG_LAYER_COUNT], 0, 0x32,
-                            lower_band, COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
-        fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, frame_iter * 0x20 + workspace,
+        fd2_rle_blit_sprite(
+            (uint32)data_fd2_battle_special_cinematic_bg_layers[frame_iter % CINEMATIC_BG_LAYER_COUNT],
+            0, 0x32, workspace + SCREEN_WIDTH, COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+        fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH,
+                           (uint32)((uint8 *)workspace + frame_iter * 32),
                            COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
     }
 
-    /* Phase 2 — reset buffers + paint terrain, banner, status panel and unit */
+    /* 2. The scene of the unit, in the right half. */
     memset((void *)workspace, 0, COMPOSITE_AREA_SIZE);
-    memset((void *)clear_buf, 0, SCREEN_SIZE);
-    fd2_rle_blit_sprite(terrain_bg, 0, 0x32, clear_buf, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
-    fd2_rle_blit_sprite(name_banner_sprite, 0xa4, 0x9d, clear_buf, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
-    fd2_flash_char_hit_sprite(clear_buf, char_unit_id);
-    fd2_blit_rectangle(lower_band, COMPOSITE_AREA_PITCH, clear_buf, SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
-    fd2_blit_indexed_sprite(char_figani, 0, (int)lower_band, COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+    memset((void *)backdrop, 0, SCREEN_SIZE);
+    fd2_rle_blit_sprite(background, 0, 0x32, backdrop, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+    fd2_rle_blit_sprite(platform, 0xA4, 0x9D, backdrop, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+    fd2_flash_char_hit_sprite(backdrop, char_idx);
+    fd2_blit_rectangle(workspace + SCREEN_WIDTH, COMPOSITE_AREA_PITCH, backdrop, SCREEN_PITCH,
+                       SCREEN_WIDTH, SCREEN_HEIGHT);
+    fd2_blit_indexed_sprite(char_sheet, 0, workspace + SCREEN_WIDTH, COMPOSITE_AREA_PITCH,
+                            RLE_PALETTE_OP_PASSTHROUGH);
 
-    /* Phase 3 — outward scroll with rotated BG cycling (frame_iter = 1..10) */
+    /* 3. The layers leave to the left. The first pass ended on layer 0;
+     * + 1 makes this one start on layer 2. */
     for (frame_iter = 1; frame_iter <= 10; frame_iter++) {
-        fd2_rle_blit_sprite((uint32)data_fd2_battle_special_cinematic_bg_layers[(frame_iter + 1) % (int)CINEMATIC_BG_LAYER_COUNT], 0, 0x32,
-                            workspace, COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
-        fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH, frame_iter * 0x20 + workspace,
+        fd2_rle_blit_sprite(
+            (uint32)data_fd2_battle_special_cinematic_bg_layers[(frame_iter + 1) % CINEMATIC_BG_LAYER_COUNT],
+            0, 0x32, workspace, COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+        fd2_blit_rectangle(SCREEN_BASE, SCREEN_PITCH,
+                           (uint32)((uint8 *)workspace + frame_iter * 32),
                            COMPOSITE_AREA_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
     }
 }
