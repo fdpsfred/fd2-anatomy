@@ -10931,76 +10931,38 @@ Args (cdecl):
   sprite_idx - first strip row: digit * MONEY_DIGIT_HEIGHT + frame
 
 === 0002d669 [PLATE]
-fd2_animate_tutorial_dialog_intro_or_outro(uint open_or_close) -> void  [__cdecl]
+fd2_animate_chapter_intro_dialog_wings @ 0x2D669
 
-NOTE: "tutorial" in the name is a misnomer -- this drives the CHAPTER-INTRO
-shop/menu dialog panel, not any tutorial. Rename candidate:
-fd2_animate_chapter_intro_dialog_wings.
+Plays the 4-frame opening or closing animation of the four option
+sprites ("wings") of the chapter-intro menus.
 
-4-frame "speech-bubble wing" deploy/retract animation for the chapter-intro
-dialog panel. Used by all three chapter-intro menu types when opening/closing
-the panel.
+open_or_close:
+  0        - open: frame f divides the option offsets by 4 - f
+             (4, 3, 2, 1), so the sprites spread from the middle to
+             their final places and stay on the screen;
+  non-zero - close: frame f divides the offsets by f + 1 (1, 2, 3, 4),
+             so the sprites move back to the middle; afterwards the
+             screen without the sprites is shown.
 
-Callers (3 sites): fd2_run_chapter_intro_menu_main, typeB, typeC.
+The current screen is copied into a malloc'd buffer and the band behind
+the sprites (enum chapter_intro_wing_band) is filled in that copy. Every
+frame starts from the copy in the work area
+(data_fd2_graphics_work_area_ptr), draws the four sprites there and
+copies the work area to the screen. The buffer is freed at the end; the
+malloc result is not checked.
 
-Param open_or_close (polarity confirmed against the body's cleanup branch and the
-3 call sites):
-  0        = OPEN/deploy : divisor ramps 4,3,2,1 -> corner offsets grow 1/4->full,
-             wings spread OUT from center; cleanup leaves band+wings on screen.
-             Menu-open call sites pass 0.
-  non-zero = CLOSE/retract: divisor ramps 1,2,3,4 -> corner offsets shrink full->1/4,
-             wings converge IN toward center; cleanup repaints band-only backdrop
-             (erasing the wings). Menu-close call sites pass 1.
+Option i is sprite MENU_SCREEN_SPRITE_CORNER_FIRST + 2i of
+data_fd2_ui_menu_screen_sprite_atlas_buf_ptr (the unlit one). It is drawn
+at column 240, row 169 plus its offset in
+data_fd2_ui_chapter_intro_dialog_corner_offset_table_a (-39, -13, 13, 39
+bytes) divided by the divisor, truncated toward zero.
 
-=== Setup ===
+There is no delay between the frames: the length of the animation is the
+time the copies and the sprite drawing take.
 
-  __CHK(0x34)
-  // Copy 16-byte corner offset table from [0x526DA..0x526E9] into stack:
-  for i in 0..3: corner_offs[i] = *(int *)(0x526DA + i*4)         // 4 corner i32 offsets (-39,-13,13,39)
-
-  dst = malloc(64000)
-  memmove(dst, 0xA0000, 64000)                                     // backup current framebuffer
-
-  // Fill 20-row dark band (y=0xA9..0xBC, x=0xC9..0x131, 0x68 px) with palette 0x4A:
-  for iVar2 in 0..0x13:
-    memset(dst + (iVar2 + 0xA9) * 0x140 + 0xC9, 0x4A, 0x68)
-
-  memmove(_large_game_state_buffer @ [0x53A49], dst, 64000)
-
-=== Per-frame "wing" loop (uVar3 = 0..3) ===
-
-  For uVar3 in 0..3:
-    memmove(_large_game_state_buffer, dst, 64000)                  // restore band-fill bg per frame
-
-    For corner_iter in 0..3:
-      divisor = (open_or_close != 0) ? (uVar3 + 1)                 // CLOSE: 1,2,3,4 (converge)
-                                     : (4 - uVar3)                  // OPEN : 4,3,2,1 (spread)
-      fd2_blit_sprite_with_stride_setup(
-          _large_game_state_buffer + corner_offs[corner_iter] / divisor + 0xD430,   // larger divisor -> closer to center
-          chapter_intro_sprite_atlas @ [0x54147]
-            + atlas[+6 + (corner_iter*2 + 3) * 4],                 // src = atlas-indexed corner sprite
-          0x140)
-
-    memmove(0xA0000, _large_game_state_buffer, 64000)              // commit frame
-
-=== Cleanup ===
-
-  if open_or_close != 0 (CLOSE):
-    memmove(0xA0000, dst, 64000)                                   // repaint band-only backdrop, wings erased
-  else (OPEN):
-    // leave the band+wings visible (no framebuffer restore)
-
-  free(dst)
-
-=== Globals touched ===
-
-[0x53A49]  _large_game_state_buffer       Working composite buffer.
-[0x54147]  chapter_intro_sprite_atlas      Source of corner sprites (atlas-indexed).
-[0x526DA]  speech_bubble_corner_offset_table   4x i32 corner-offset constants (-39,-13,13,39, .rodata);
-                                               this fn is the sole reader.
-
-System=ui_menu (chapter-intro dialog panel open/close animation; 4-frame wing
-deploy/retract over a band-fill backdrop).
+Callers: fd2_run_chapter_intro_menu_main, fd2_run_chapter_intro_menu_typeB
+and fd2_run_chapter_intro_menu_typeC pass 0 before
+fd2_chapter_intro_menu_input_loop and 1 after it.
 
 === 0002d7bd [PLATE]
 fd2_chapter_intro_menu_input_loop @ 0x2D7BD  (3 callers:
@@ -31992,15 +31954,14 @@ data_fd2_ui_chapter_intro_dialog_corner_offset_table_a @ 0x526DA  (const int32[4
 Speech-bubble "wing" corner offsets for the chapter-intro dialog panel
 open/close animation: 4 x signed int32 { -39, -13, 13, 39 } (.rodata).
 
-Sole reader: fd2_animate_tutorial_dialog_intro_or_outro @ 0x2D669
-(name's "tutorial" is a misnomer -- it drives the chapter-intro dialog).
+Sole reader: fd2_animate_chapter_intro_dialog_wings @ 0x2D669.
 The reader copies all four dwords into a local int32[4] array via a
 count-4 REP MOVSD, then per frame computes each wing's blit destination as
-    base + corner_offs[i] / divisor + 0xD430
+    base + table[i] / divisor + 0xD430
 loading the element as a signed dword and dividing with IDIV (SAR EDX,0x1F
 sign-extend then IDIV). The symmetric -39/-13/13/39 pairs place the four
 wings around the panel center; divisor ramps 4..1 (open) or 1..4 (close) to
-slide the wings in/out.
+slide the wings out/in.
 
 Stride 4, signed int32, never written -> const. Twin table_b @ 0x526EA holds
 the same four offsets for the chapter-intro input-wait blink loop.
