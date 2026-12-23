@@ -2221,7 +2221,7 @@
     var Stack[-0xdc]:120 | /uint[30] | target_sheets
 00027fc9 | 0x6f4 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_execute_summon_spell_cast(uint caster_idx, uint spell_id, uint n_targets, int target_id_array)
     var AL:1 | /byte | summon_idx_value
-    var EAX:4 | /uint | tai_image_ret
+    var EAX:4 | /uint | platform_ret
     var EAX:4 | /uint | bg_image_ret
     var EAX:4 | /uint | background
     var EAX:4 | /uint | composite
@@ -2245,10 +2245,10 @@
     var Stack[-0x14]:1 | /byte | summon_idx
     var Stack[-0x18]:4 | /fd2/anim/anim_sheet * | idle_sheet_copy
     var Stack[-0x1c]:4 | /uint | bg_image
-    var Stack[-0x20]:4 | /uint | tai_image
+    var Stack[-0x20]:4 | /uint | platform
     var Stack[-0x24]:4 | /uint | bg_image_copy
     var Stack[-0x28]:4 | /fd2/anim/anim_sheet * | attack_sheet_copy
-    var Stack[-0x2c]:4 | /uint | tai_image_copy
+    var Stack[-0x2c]:4 | /uint | platform_copy
     var Stack[-0x30]:4 | /fd2/anim/anim_sheet * | idle_sheet
     var Stack[-0x34]:4 | /byte[4] | sfx_bank_index
     var Stack[-0x38]:4 | /byte[4] | palette_r
