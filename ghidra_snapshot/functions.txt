@@ -2683,14 +2683,15 @@
     var EAX:4 | /int | scancode
     var EBX:4 | /int | frame_iter
     var ESI:4 | /fd2/ui_menu/menu_select_result | result
-0002ea90 | 0x150 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_party_roster_grid(uint param_1, uint param_2)
-    var AL:1 | /byte | border_glyph
-    var EAX:4 | /uint | row_off
-    var EBP:4 | /uint | col_off
+0002ea90 | 0x150 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_party_roster_grid(uint highlight_idx, uint surface_offset)
+    var EAX:4 | /int | row_off
+    var EAX:4 | /fd2/dialog/dialog_text_color | name_color
+    var EBP:4 | /int | col_x
     var EBX:4 | /uint | char_idx
-    var ESI:4 | /uint | iter
-    var HASH:3fe8f3d2b2:4 | /uint | rt_chars
-    var Stack[-0x18]:4 | /uint | draw_count
+    var ESI:4 | /int | cell
+    var HASH:3fe8f3d2b2:4 | /fd2/common/runtime_char * | runtime_chars
+    var Stack[-0x14]:4 | /int | row_y
+    var Stack[-0x18]:4 | /int | draw_count
     var Stack[-0x1c]:4 | /uint | blink_frame
 0002ebe0 | 0x3af | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_party_roster_with_item_stat_preview(uint candidate_count, uint candidate_array_ptr, uint item_id, int highlight_idx, int surface_offset)
     var AL:1 | /byte | name_color
