@@ -579,7 +579,7 @@ int /* enum title_menu_choice */ fd2_title_attract_and_main_menu(void);
 void fd2_play_final_chapter_30_ending(void);
 
 /* ---- src/anim/anispell.c ---- */
-void fd2_animate_bg_scroll_right_transition(uint32 char_unit_id, uint32 char_figani, uint32 clear_buf, uint32 workspace, uint32 terrain_bg);
+void fd2_animate_bg_scroll_right_transition(uint32 char_idx, uint32 char_sheet, uint32 backdrop, uint32 workspace, uint32 background);
 void fd2_animate_bg_scroll_left_transition(uint32 char_unit_id, uint32 char_figani, uint32 name_banner_sprite, uint32 clear_buf, uint32 workspace, uint32 terrain_bg);
 void fd2_play_class_promotion_cinematic(uint32 promoting_char_idx, uint32 target_form);
 void fd2_cycle_sprite_anim_with_bg_frames(anim_sheet *pose_sheet, uint8 *composite, int32 frame_total);

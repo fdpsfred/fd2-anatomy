@@ -101,10 +101,10 @@ void fd2_play_ani_file_animation_sequence(uint32 /* enum ani_animation */ anim_i
 /* ----------------------------------------------------------------
  * fd2_animate_bg_scroll_right_transition @ 0x29C90
  *
- * Slides the picture on the screen out to the right behind the moving
- * background layers of the special cinematics, and brings in the scene of
- * one unit from the left. Despite the name nothing is scaled: a 320x200
- * window moves over the composite area and is copied to the screen.
+ * Scrolls the screen horizontally to the scene of one unit: a 320x200
+ * window moves left over the composite area and is copied to the screen,
+ * so the picture moves right. The old picture leaves to the right, the
+ * background layers pass by and the unit's scene comes in from the left.
  *
  * The caller leaves the picture shown so far in the right half of the
  * workspace and has loaded the three layers into
@@ -113,7 +113,7 @@ void fd2_play_ani_file_animation_sequence(uint32 /* enum ani_animation */ anim_i
  *      and the window moves left from column 288 to column 0, 32 columns a
  *      frame. The old picture leaves to the right, the layers follow it.
  *   2. The scene of the unit: workspace and backdrop buffer are cleared,
- *      terrain_bg is drawn in the backdrop buffer at row 0x32, then the
+ *      background is drawn in the backdrop buffer at row 0x32, then the
  *      mini status panel of the unit (fd2_flash_char_hit_sprite); the
  *      buffer is copied to the left half of the workspace and the first
  *      pose of the unit is drawn over it, in its own colours.
@@ -131,19 +131,20 @@ void fd2_play_ani_file_animation_sequence(uint32 /* enum ani_animation */ anim_i
  * fd2_animate_bg_scroll_left_transition moves the window the other way.
  *
  * Args (cdecl, on the stack):
- *   char_unit_id - index of the unit in
- *                  data_fd2_battle_runtime_char_array_ptr
- *   char_figani  - FIGANI.DAT pose sheet of the unit (anim_sheet)
- *   clear_buf    - backdrop buffer of SCREEN_SIZE bytes; afterwards it
- *                  holds the background and the panel without the unit
- *   workspace    - composite area of COMPOSITE_AREA_SIZE bytes
- *   terrain_bg   - BG.DAT background image (RLE) of the unit's scene
+ *   char_idx   - index of the unit in
+ *                data_fd2_battle_runtime_char_array_ptr
+ *   char_sheet - FIGANI.DAT pose sheet of the unit (anim_sheet)
+ *   backdrop   - buffer of SCREEN_SIZE bytes in which the background and
+ *                the panel are composed; it still holds them, without the
+ *                unit, afterwards
+ *   workspace  - composite area of COMPOSITE_AREA_SIZE bytes
+ *   background - BG.DAT image (RLE) of the unit's scene, only read
  * ---------------------------------------------------------------- */
-void fd2_animate_bg_scroll_right_transition(uint32 char_unit_id,
-                                            uint32 char_figani,
-                                            uint32 clear_buf,
+void fd2_animate_bg_scroll_right_transition(uint32 char_idx,
+                                            uint32 char_sheet,
+                                            uint32 backdrop,
                                             uint32 workspace,
-                                            uint32 terrain_bg)
+                                            uint32 background)
 {
     int frame_iter;     /* frames left in the pass: 9 down to 0 */
 
@@ -158,12 +159,12 @@ void fd2_animate_bg_scroll_right_transition(uint32 char_unit_id,
 
     /* 2. The scene of the unit, in the left half. */
     memset((void *)workspace, 0, COMPOSITE_AREA_SIZE);
-    memset((void *)clear_buf, 0, SCREEN_SIZE);
-    fd2_rle_blit_sprite(terrain_bg, 0, 0x32, clear_buf, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
-    fd2_flash_char_hit_sprite(clear_buf, char_unit_id);
-    fd2_blit_rectangle(workspace, COMPOSITE_AREA_PITCH, clear_buf, SCREEN_PITCH,
+    memset((void *)backdrop, 0, SCREEN_SIZE);
+    fd2_rle_blit_sprite(background, 0, 0x32, backdrop, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+    fd2_flash_char_hit_sprite(backdrop, char_idx);
+    fd2_blit_rectangle(workspace, COMPOSITE_AREA_PITCH, backdrop, SCREEN_PITCH,
                        SCREEN_WIDTH, SCREEN_HEIGHT);
-    fd2_blit_indexed_sprite(char_figani, 0, workspace, COMPOSITE_AREA_PITCH,
+    fd2_blit_indexed_sprite(char_sheet, 0, workspace, COMPOSITE_AREA_PITCH,
                             RLE_PALETTE_OP_PASSTHROUGH);
 
     /* 3. The layers leave to the right. The first pass ended on layer 0;
