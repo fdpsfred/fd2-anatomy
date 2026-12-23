@@ -1,6 +1,6 @@
-e77f6cb72cd8bce44ecb54799b172d7448013a987a6c3e5c0e4329e127acca22
+8251ec9ce938cbb2a7386c4e9eb49fbba02dbc448a237603586484c73671b435
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
-# 合併佇列寫入：主線合併 fd2_animate_money_decrement 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_animate_money_decrement` 的 commit 與它送件的機器碼比對。
+# 合併佇列寫入：主線合併 fd2_paint_char_sprite_at_world_with_mode 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_paint_char_sprite_at_world_with_mode` 的 commit 與它送件的機器碼比對。
 # ADVANCED 2026-12-09 (second): the merged stage-3 units looked at again under WPP386. Seven
 #   functions rewritten toward the original's instructions, behaviour unchanged:
 #   fd2_ai_score_item_use (0x1567E), fd2_blit_animated_tile_at_pos (0x12AC6),
