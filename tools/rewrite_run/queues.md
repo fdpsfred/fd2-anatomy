@@ -52,6 +52,16 @@ python tools/rewrite_run/merge_queue.py attribution show
 
 合併 commit 的 trailer：`Rewrite-Unit` 是單位，`Rewrite-Base` 是送件時所接的主線 commit（改寫者跑關卡時的工具與文件版本），`Rewrite-Path` 是 `fast` 或 `full`。
 
+### 「只做靜態 review」清單的核對
+
+```
+python tools/rewrite_run/static_only.py check [--out FILE]
+python tools/rewrite_run/static_only.py add 函式=case|nocaller ...
+python tools/rewrite_run/static_only.py drop 函式 ...
+```
+
+送件只列得出機器碼有改變的函式，走快速通道而沒有案例進入的函式不會自己上清單。里程碑重產區塊涵蓋名單之後執行 `check`，結束碼 0 才算對齊：`MISSING` 由讀過 asm 的人決定理由後 `add`，`COVERED` 以 `drop` 移除，`UNKNOWN` 是 src/ 沒有的函式。`--out` 寫出清單上每個函式的案例數、執行過的區塊數與其他證據（golden、第 2 層、計數、輸入輸出規格）。
+
 ### 署名
 
 工具自己寫的 commit（合併、對齊、問題帳本）結尾的署名行，由啟動 workflow 的 session 在啟動前以 `attribution set` 設定，每個 `--line` 一行 git trailer。它存在共用快取，所有 worktree 共用，換 session 要重設。沒有設定時，會 commit 的指令在改動任何東西之前就拒絕。agent 自己下的 commit 不經這裡。

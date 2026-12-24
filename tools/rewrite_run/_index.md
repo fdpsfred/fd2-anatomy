@@ -37,6 +37,7 @@ python tools/rewrite_run/run_report.py <這次執行的 transcript 目錄>
 | `merge_queue.py` | worktree、送件、合併佇列、署名、耗時 | `queues.md` |
 | `ghidra_sync.py`、`GhidraSync.java` | Ghidra 對齊佇列；Java 腳本的操作清單、模式與結果格式寫在它的開頭 | `queues.md` |
 | `problems.py` | 問題回報、問題帳本、要求重看、結案檢查 | `problems.md` |
+| `static_only.py` | 以完整案例集的涵蓋名單核對「只做靜態 review」清單 | `queues.md` |
 | `rename.py` | 詞彙補充請求通過後，把改名轉錄到 src/、tests/、紀錄與 Ghidra | `problems.md` |
 | `rename_log.py` | 讀寫改名紀錄與退出紀錄（供其他工具呼叫） | `problems.md` |
 | `rewrite_common.py` | 共用：git、檔案鎖、trailer、完成的判定、耗時紀錄 | |
@@ -51,7 +52,7 @@ python tools/rewrite_run/test_<名稱>.py [-k 類別]
 
 | 測試 | 需要 |
 | --- | --- |
-| `test_rewrite_wf.py`、`test_problems.py`、`test_run_report.py`、`test_census.py` | 不需要外部工具 |
+| `test_rewrite_wf.py`、`test_problems.py`、`test_run_report.py`、`test_census.py`、`test_static_only.py` | 不需要外部工具 |
 | `test_detached.py` | 會啟動真實的 Windows 行程，約 12 秒 |
 | `test_plan.py` | Ghidra，約 8 分鐘；`test_plan.py RegisterState Families` 只跑不需要 Ghidra 的部分 |
 | `test_merge_queue.py` | `-k Unit` 不建置；`-k Queue` 在暫存的主線分支上實際建置與合併，需要 DOSBox-X、Watcom、Ghidra |
