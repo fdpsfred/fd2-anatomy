@@ -4,35 +4,36 @@
 
 #include "fd2.h"
 
-/* ----------------------------------------------------------------
- * data_fd2_animation_spell_palette_flash_r_table @ 0x51AAD  (36 bytes, uint8[36])
- * data_fd2_animation_spell_palette_flash_g_table @ 0x51AD1  (36 bytes, uint8[36])
- * data_fd2_animation_spell_palette_flash_b_table @ 0x51AF5  (36 bytes, uint8[36])
+/* data_fd2_animation_spell_palette_flash_r_table @ 0x51AAD
  *
- * Per-spell VGA DAC index-0 flash colour: three adjacent 36-byte tables, one
- * per colour component, each indexed by spell_id (0x00..0x23 == 0..35). Both
- * readers index every table with the same spell_id:
- *   fd2_play_spell_palette_flash_with_sfx @ 0x1D700
- *     outp(0x3C9, r_table[spell_id]);   // 0x1D700 [EBX+0x51AAD]
- *     outp(0x3C9, g_table[spell_id]);   // 0x1D715 [EBX+0x51AD1]
- *     outp(0x3C9, b_table[spell_id]);   // 0x1D72A [EBX+0x51AF5]
- *   fd2_play_figani_animation_loop @ 0x2B855
- *     outp(0x3C9, r_table[spell_id]);   // then g / b (0x2B855, 0x2B86A, 0x2B87F)
- * Each byte is fed to the 8-bit VGA palette DAC data port (0x3C9); values are
- * 6-bit (max 0x3F), confirming an unsigned byte per component.
+ * Red component of the colour that VGA palette entry 0 flashes in while a spell is
+ * cast, indexed by spell id (enum spell_id). The green and blue components are in
+ * data_fd2_animation_spell_palette_flash_g_table and
+ * data_fd2_animation_spell_palette_flash_b_table, with the same index. Values are
+ * 6-bit DAC levels (0-0x3F).
  *
- * Read-only (both xrefs are DATA reads; no writers); compiler rodata table.
- */
+ * fd2_play_spell_palette_flash_with_sfx and fd2_play_figani_animation_loop write
+ * the three bytes to the DAC and set the entry back to black after each flash. */
 const uint8 data_fd2_animation_spell_palette_flash_r_table[SPELL_COUNT] = {
     0x3f,0x3f,0x3f,0x3f,0x2b,0x2b,0x2b,0x2b,0x3f,0x23,0x2e,0x2e,
     0x2e,0x3f,0x3f,0x3f,0x3f,0x32,0x32,0x32,0x3f,0x3f,0x23,0x1e,
     0x00,0x3f,0x0a,0x23,0x3f,0x3f,0x3f,0x3f,0x2b,0x3f,0x3f,0x2b
 };
+
+/* data_fd2_animation_spell_palette_flash_g_table @ 0x51AD1
+ *
+ * Green component of the spell flash colour; see
+ * data_fd2_animation_spell_palette_flash_r_table. */
 const uint8 data_fd2_animation_spell_palette_flash_g_table[SPELL_COUNT] = {
     0x00,0x00,0x00,0x00,0x32,0x32,0x32,0x32,0x3f,0x10,0x28,0x28,
     0x28,0x3d,0x3d,0x28,0x28,0x32,0x32,0x32,0x28,0x28,0x00,0x2a,
     0x00,0x3d,0x1f,0x19,0x3f,0x3f,0x3f,0x3f,0x32,0x3f,0x00,0x32
 };
+
+/* data_fd2_animation_spell_palette_flash_b_table @ 0x51AF5
+ *
+ * Blue component of the spell flash colour; see
+ * data_fd2_animation_spell_palette_flash_r_table. */
 const uint8 data_fd2_animation_spell_palette_flash_b_table[SPELL_COUNT] = {
     0x00,0x00,0x00,0x00,0x3c,0x3c,0x3c,0x3c,0x3f,0x08,0x1e,0x1e,
     0x1e,0x2e,0x2e,0x1e,0x1e,0x32,0x32,0x32,0x1e,0x1e,0x00,0x23,
@@ -59,48 +60,19 @@ const uint8 data_fd2_animation_spell_palette_flash_b_table[SPELL_COUNT] = {
 /* 0x52539-0x52548 (16 bytes) is the initial value of
  * fd2_tick_summon_anim_variant_e_16slot's local array sprite_base. */
 
-/* ----------------------------------------------------------------
- * data_fd2_animation_ani_decoder_frame_dispatch_table @ 0x5276A
- *   (40 bytes, 10 x 4-byte function pointers)
- *
- * ANI.DAT frame-byte-stream opcode dispatch table. The decoder loop
- * fd2_ani_decoder_decode_frame_bytes (@ 0x36C9E) reads one opcode byte per
- * iteration and calls the handler at table[opcode]:
- *   00036cb2  LODSB ESI                       ; AL = opcode byte
- *   00036cb3  SUB AH,AH
- *   00036cb5  SHL AX,0x2                       ; *4  (4-byte pointer stride)
- *   00036cb9  MOVZX EBX,AX
- *   00036cbc  CALL dword ptr [EBX + 0x5276a]   ; dispatch -> handler
- * The "index * 4 then CALL [base+index*4]" addressing proves a flat array of
- * 4-byte function pointers, indexed by the opcode byte. Every handler is a
- * zero-argument void routine that operates on shared globals (the ANI cursor
- * and the target-size/dst/palette triple set by fd2_ani_decoder_set_target_buffer
- * @ 0x36C7D); none takes a parameter, so the element type is void (*)(void).
- * The Layer-2 consumer src/anim/anidec.c indexes this table by the chunk-type
- * byte and casts each slot to (void (*)(void)) -- equivalent.
- *
- * Extent: Ghidra types the symbol pointer[10] (len 40). The 10th pointer ends
- * at 0x52792, immediately followed by 4 zero bytes and the "Stack Overflow!"
- * literal -- not an 11th entry -- so the table is exactly 10 entries. (The
- * caller-function plate's "256-entry" wording refers to the conceptual
- * opcode-byte index space, not the allocated symbol size.)
- *
- * Entries, in address order (resolved from the 4-byte LE pointers):
- *   [0] 0x36AE7 fd2_ani_decoder_chunk_palette_fill_byte
- *   [1] 0x36B01 fd2_ani_decoder_chunk_palette_load_literal
- *   [2] 0x36B0F fd2_ani_decoder_chunk_palette_load_rle
- *   [3] 0x36B51 fd2_ani_decoder_chunk_palette_load_run_pairs
- *   [4] 0x36B8A fd2_ani_decoder_chunk_pixels_fill_byte
- *   [5] 0x36BB2 fd2_ani_decoder_chunk_pixels_copy_literal
- *   [6] 0x36BCE fd2_ani_decoder_chunk_pixels_decode_rle
- *   [7] 0x36C13 fd2_ani_decoder_chunk_sparse_set_byte
- *   [8] 0x36C2C fd2_ani_decoder_chunk_sparse_set_run_byte
- *   [9] 0x36C56 fd2_ani_decoder_chunk_sparse_copy_literal
- *
- * Read-only (single base-address DATA xref from the decoder loop; no writers);
- * compiler rodata function-pointer table.
- */
 FD2_EXTERN_C_BEGIN
+/* data_fd2_animation_ani_decoder_frame_dispatch_table @ 0x5276A
+ *
+ * Handlers of the chunk types of an ANI.DAT frame, indexed by the type byte at the
+ * start of each chunk (fd2_ani_decoder_decode_frame_bytes, 0x36CB2-0x36CBC). The
+ * index is not checked: a type above 9 calls through whatever follows the table.
+ *
+ * Types 0-3 change the palette, 4-6 fill or decode the whole picture, 7-9 change
+ * separate parts of it.
+ *
+ * The element type has no parameters because the handlers take none on the stack:
+ * the original passes the stream position in ESI, and each handler leaves it at
+ * the next chunk. */
 void (*const data_fd2_animation_ani_decoder_frame_dispatch_table[10])(void) = {
     fd2_ani_decoder_chunk_palette_fill_byte,
     fd2_ani_decoder_chunk_palette_load_literal,
@@ -115,23 +87,13 @@ void (*const data_fd2_animation_ani_decoder_frame_dispatch_table[10])(void) = {
 };
 FD2_EXTERN_C_END
 
-/* ----------------------------------------------------------------
- * data_fd2_animation_palette_cycle_rgb_table @ 0x60003  (.object3, 93 bytes)
+/* data_fd2_animation_palette_cycle_rgb_table @ 0x60003
  *
- * VGA palette-cycle RGB animation source for environment effects (water/lava/
- * fire). Read-only. Sole accessor fd2_update_palette_cycle_anim (@ 0x4DFCC):
- *   0004e001: LEA ESI,[0x60003]          ; base = this table
- *   0004dffd/dfff: MOV AH,3 / MUL AH      ; frame_idx (0..15) * 3
- *   0004e007: ADD ESI,EAX                 ; ESI = base + frame_idx*3
- *   0004e009: MOV ECX,0x10                ; 16 colors
- *   0004e019..e01e: LODSB / OUT 0x3C9     ; emit 3 consecutive bytes R,G,B per color
- * So the table is a flat uint8 stream consumed by LODSB (8-bit, unsigned VGA
- * 6-bit components). It is a sliding 48-byte window: frame f reads bytes
- * [f*3 .. f*3+47]. Max start offset 15*3=45, +48-1 => last byte 92 => exactly
- * 93 bytes (matches the symbol extent; the prior "768 bytes" plate note was a
- * mis-derivation of a non-overlapping 16x16x3 layout and is wrong).
- * Laid out below as the 31 RGB triples (byte-exact to memory @ 0x60003).
- */
+ * Colours that fd2_update_palette_cycle_anim cycles through VGA palette entries
+ * 0xE0-0xEF: 31 R, G, B triples of 6-bit DAC levels.
+ *
+ * Frame f (0-15) loads the 16 consecutive triples that start at triple f, so the
+ * colours move by one entry per frame, and frame 15 ends at the last triple. */
 const uint8 data_fd2_animation_palette_cycle_rgb_table[93] = {
     14, 21, 38,   13, 20, 37,   13, 20, 37,   13, 20, 37,
     12, 19, 36,   12, 19, 36,   11, 18, 35,   11, 18, 35,

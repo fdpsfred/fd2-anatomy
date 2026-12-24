@@ -720,167 +720,98 @@ int fd2_load_chapter_shop_item_ids(uint8 *out_buf)
     return count;
 }
 
-/* ----------------------------------------------------------------
- * data_fd2_chapter_char_spawn_pos_table @ 0x53A59 (zero-init BSS)
+/* data_fd2_chapter_char_spawn_pos_table @ 0x53A59
  *
- * Spawn positions of the current chapter (char_spawn_pos_table):
- * FDFIELD.DAT resource chapter * 3 + 2. Loaded while the chapter places
- * its units -- fd2_init_runtime_char_for_battle reads positions[i] for
- * spawn record i, fd2_load_chapter_battle_data reads
- * positions[spawn_record_count + k] for the k-th player unit -- then
- * freed and cleared to 0.
- * ---------------------------------------------------------------- */
+ * Spawn positions of the current chapter: FDFIELD.DAT resource
+ * chapter * FDFIELD_RESOURCES_PER_CHAPTER + FDFIELD_SPAWN_POS_TABLE.
+ * positions[i] belongs to spawn record i (fd2_init_runtime_char_for_battle);
+ * the positions of the player units follow those of the spawn records
+ * (fd2_load_chapter_battle_data, 0x10A5B-0x10A6A). Only the low byte of x and
+ * of y is read.
+ *
+ * Held only for a short time: each function that loads it frees it and sets it
+ * back to 0 before it returns. */
 char_spawn_pos_table *data_fd2_chapter_char_spawn_pos_table;
 
-/* ----------------------------------------------------------------
- * data_fd2_portrait_sprite_cache @ 0x53A61 (zero-init BSS)
+/* data_fd2_portrait_sprite_cache @ 0x53A61
  *
- * Sprite cache of the units' 24x24 FDICON.B24 sprites: malloc(0x32A00) by
- * fd2_load_portrait_to_cache, or reloaded whole from FD2.TMP by
- * fd2_restore_portrait_cache_from_tmp; freed on teardown. The first
- * PORTRAIT_CACHE_OFFSET_TABLE_SIZE bytes are 4-byte offsets, one per sprite,
- * PORTRAIT_CACHE_SLOT_FRAME_COUNT per cache slot, each counted from the start
- * of the buffer; the sprite data of the slots follows:
- *   sprite = base + *(int32 *)(base + (slot * 12 + frame) * 4)
- * ---------------------------------------------------------------- */
-uint8 *data_fd2_portrait_sprite_cache;
-
-/* ----------------------------------------------------------------
- * data_fd2_graphics_static_bg_buffer_ptr @ 0x53AFF (zero-init BSS)
- *
- * Base pointer to the heap-allocated static (non-animated) battle/chapter
- * background work buffer. NULL at program startup -- cleared by the CRT
- * BSS-zero loop -- then owned by fd2_load_chapter_background_layers, which on
- * each chapter load does free(old)/NULL then either malloc(bg_w*bg_h) (wide
- * parallax chapters and CH24) or assigns the result of
- * fd2_load_dat_resource("FDOTHER.DAT", idx) (single-sprite default path).
- * Read as a base address by:
- *   - fd2_composite_battle_tile_map: blit source for the background pass
- *     (src = ptr [+ scroll offset], strides 0x140 / 0x1CE / 0x198 / 0x138).
- *   - fd2_scroll_static_bg_down_by_rows: scrolls the 0xC0-row x 0x138-byte
- *     buffer of CH24 down in place; the bottom rows wrap to the top.
- * Stored/loaded as a full 32-bit dword everywhere (callers cast to void* / int
- * for the pointer arithmetic and free()); declared as a byte pointer, matching the
- * sibling data_fd2_graphics_animated_bg_buffer_ptr @ 0x53B03.
- * (sublabel @ .object2, 4 bytes.)
- * ---------------------------------------------------------------- */
-uint8 *data_fd2_graphics_static_bg_buffer_ptr;
-
-/* ----------------------------------------------------------------
- * data_fd2_graphics_animated_bg_buffer_ptr @ 0x53B03 (zero-init BSS)
- *
- * Base pointer to the heap-allocated animated background source buffer (the
- * 16-frame per-row-offset scroll source for the looping-water/lava chapters).
- * NULL at program startup -- cleared by the CRT BSS-zero loop -- then owned by
- * fd2_load_chapter_background_layers, which on each chapter load does
- * free(old)/NULL then, for animated chapters (9/0x18/0x19/0x1C/0x1D), assigns
- * malloc(64000) (a 320x200 work buffer). For the wide-parallax, CH24,
- * and 2-sprite widescreen paths it is left at NULL (the static buffer carries
- * the image), and the 2-sprite path also borrows this slot transiently to hold
- * each loaded FDOTHER sprite before free()/NULL.
- * Read as a base address by fd2_composite_battle_tile_map: on animated chapters
- * it is the destination of fd2_blit_buffer_with_per_row_offset, whose source is
- * data_fd2_graphics_static_bg_buffer_ptr, and the blit source (stride 0x140) for the background pass.
- * Stored/loaded as a full 32-bit dword everywhere (callers cast to
- * void* / ushort* for the pointer arithmetic and free()); declared as a byte pointer,
- * matching the sibling data_fd2_graphics_static_bg_buffer_ptr @ 0x53AFF.
- * (sublabel @ .object2, 4 bytes.)
- * ---------------------------------------------------------------- */
-uint8 *data_fd2_graphics_animated_bg_buffer_ptr;
-
-/* ----------------------------------------------------------------
- * data_fd2_resource_portrait_cache_id_list_base @ 0x53B17 (zero-init BSS)
- *
- * Parallel array of cached portrait IDs: id_list[k] == portrait_id of the
- * k-th slot in the portrait sprite cache. NULL/zero at program startup --
- * cleared by the CRT BSS-zero loop -- then filled at runtime by
- * fd2_load_portrait_to_cache, which writes id_list[portrait_cache_count]
- * on each first-time/append load and scans id_list[0 .. count-1] for a
- * cache hit. The writer/reader index this region with a 4-byte stride and
- * full dword (uint32) access: store is `*(uint32*)(base + k*4) = portrait_id`,
- * read is `CMP portrait_id, dword ptr [base + k*4]` (see fd2_load_portrait_to_cache
- * @ 0x1109d WRITE, @ 0x11129 READ, @ 0x11138 append). It is therefore a
- * uint32 array: one dword per cache slot.
- *
- * Capacity: the cache's frame-offset lookup table (0x780 bytes at the head of
- * the 200KB sprite buffer) holds 40 portraits x 12 sprites x 4 bytes, so the
- * engine's structural ceiling is 40 cached portraits; this parallel ID list
- * needs 40 uint32 entries = 160 bytes. (Ghidra typed it byte[40] = only the
- * first 10 entries; the reserved gap up to portrait_cache_count @ 0x53BDF is
- * 200 bytes, which absorbs the full 160-byte list in the original binary.)
- * (sublabel @ .object2.)
- * ---------------------------------------------------------------- */
-uint32 data_fd2_resource_portrait_cache_id_list_base[40];
-
-/* ----------------------------------------------------------------
- * data_fd2_resource_portrait_cache_count @ 0x53BDF (zero-init BSS)
- *
- * Runtime counter: number of portraits currently resident in the sprite
- * cache (data_fd2_portrait_sprite_cache @ 0x53A61). Range 0..40, where 40 is
- * the cache's structural capacity (frame-offset lookup table holds 40 x 12
- * sprites). Zero at program startup via the CRT BSS-zero loop; this zero is
- * the live signal for "cache empty / needs first-time alloc" inside
+ * Cache of the 24x24 map sprites (FDICON.B24) of the units in use, not of the
+ * dialog portraits: PORTRAIT_CACHE_SIZE bytes, allocated and filled by
  * fd2_load_portrait_to_cache.
  *
- * Accessed as a single 32-bit scalar (full dword) by every caller:
- *   - fd2_load_portrait_to_cache @ 0x11090: `CMP dword ptr [0x53BDF],0` gate,
- *     append index `IMUL ..,dword ptr [0x53BDF],0xc`, post-increment
- *     `INC dword ptr [0x53BDF]` / `MOV EDX,[0x53BDF]; LEA EAX,[EDX+1]; MOV [0x53BDF],EAX`,
- *     and signed loop bound `for (i=0; i < (int)count; i++)`.
- *   - reset to 0 on cache rebuild: fd2_chapter_transition_menu @ 0x2CBB3,
- *     fd2_load_state_from_selected_slot @ 0x30377, and the other re-init
- *     writers (engine init, class-promotion / recruitment screens) all do
- *     `MOV dword ptr [0x53BDF],0`.
- * Declared uint32 (matches the dword access width); signed comparisons are
- * expressed with explicit (int) casts at the use sites (see above in this file).
- * (sublabel @ .object2.)
- * ---------------------------------------------------------------- */
+ * The buffer starts with a table of int32 offsets, PORTRAIT_CACHE_SLOT_FRAME_COUNT
+ * per cache slot, each counted from the start of the buffer to one RLE sprite.
+ * The sprite data starts at PORTRAIT_CACHE_OFFSET_TABLE_SIZE:
+ *   sprite = base + ((int32 *)base)[slot * PORTRAIT_CACHE_SLOT_FRAME_COUNT + frame]
+ *
+ * fd2_play_full_combat_cinematic, fd2_play_spell_cast_sequence and
+ * fd2_execute_special_attack_skill free the buffer without clearing this pointer;
+ * at their end fd2_restore_portrait_cache_from_tmp allocates it again and reads the
+ * whole content back from FD2.TMP. */
+uint8 *data_fd2_portrait_sprite_cache;
+
+/* data_fd2_graphics_static_bg_buffer_ptr @ 0x53AFF
+ *
+ * Backdrop picture that the battle map of the current chapter is drawn over;
+ * 0 in chapters without one. fd2_load_chapter_background_layers replaces it for
+ * each chapter. What it points at depends on the chapter:
+ *   - CH10, CH25, CH26, CH29, CH30: the FDOTHER.DAT resource as stored, a 4-byte
+ *     header and rows of SCREEN_PITCH bytes; it is only the source of the wave
+ *     effect in data_fd2_graphics_animated_bg_buffer_ptr (0x4EB96-0x4EBBC).
+ *   - CH18, CH22, CH23, CH28: decoded pixels, PARALLAX_BG_WIDTH_* by
+ *     PARALLAX_BG_HEIGHT_*, larger than the battle view.
+ *   - CH24: decoded pixels, BATTLE_VIEW_PITCH by BATTLE_VIEW_HEIGHT, scrolled down
+ *     in place by fd2_scroll_static_bg_down_by_rows. */
+uint8 *data_fd2_graphics_static_bg_buffer_ptr;
+
+/* data_fd2_graphics_animated_bg_buffer_ptr @ 0x53B03
+ *
+ * Work buffer of the waving backdrop of CH10, CH25, CH26, CH29 and CH30:
+ * SCREEN_SIZE bytes, rows SCREEN_PITCH bytes apart, 0 in every other chapter.
+ * When the BIOS tick has changed, fd2_composite_battle_tile_map fills it from
+ * data_fd2_graphics_static_bg_buffer_ptr with each row shifted by its own offset
+ * (fd2_blit_buffer_with_per_row_offset, 0x11F6A-0x11F76), then draws the backdrop
+ * from it.
+ *
+ * While fd2_load_chapter_background_layers decodes the backdrop of CH18, CH22,
+ * CH23, CH24 or CH28, it holds the packed picture; it is freed and set to 0 after
+ * that. */
+uint8 *data_fd2_graphics_animated_bg_buffer_ptr;
+
+/* data_fd2_resource_portrait_cache_id_list_base @ 0x53B17
+ *
+ * Portrait id (runtime_char.form_id) of the sprites in each slot of
+ * data_fd2_portrait_sprite_cache, indexed by cache slot. Only the first
+ * data_fd2_resource_portrait_cache_count entries are valid.
+ * fd2_load_portrait_to_cache searches it and adds to it without checking the
+ * size.
+ *
+ * Inferred: 40 entries (PORTRAIT_CACHE_SLOT_CAPACITY), the number of slots the
+ * offset table of the cache has room for. */
+uint32 data_fd2_resource_portrait_cache_id_list_base[40];
+
+/* data_fd2_resource_portrait_cache_count @ 0x53BDF
+ *
+ * Number of slots in use in data_fd2_portrait_sprite_cache. 0 makes the next
+ * fd2_load_portrait_to_cache allocate a new cache buffer (0x11090), so the code
+ * that rebuilds the cache frees the old buffer and sets this to 0 first. It is
+ * not checked against PORTRAIT_CACHE_SLOT_CAPACITY.
+ *
+ * Signed: the search loop ends with JGE (0x11127). */
 int32 data_fd2_resource_portrait_cache_count;
 
-/* ----------------------------------------------------------------
- * data_fd2_resource_portrait_cache_buffer_used @ 0x539EC (zero-init BSS)
+/* data_fd2_resource_portrait_cache_buffer_used @ 0x539EC
  *
- * Running write cursor into the portrait sprite cache buffer
- * (data_fd2_portrait_sprite_cache @ 0x53A61): the byte offset of the
- * end of the packed sprite payload, i.e. where the next appended
- * portrait's sprite bytes start. Zero at program startup via the CRT
- * BSS-zero loop; never relies on the initializer at runtime because
- * fd2_load_portrait_to_cache seeds it on the first-time fill before any
- * append read.
- *
- * Accessed as a single 32-bit scalar (full dword), only by
- * fd2_load_portrait_to_cache:
- *   - first-time init @ 0x1110b: `MOV [0x539EC],EAX` (= data_size + 0x780,
- *     where 0x780 is the head frame-offset lookup table size).
- *   - append fread dest @ 0x1115f: `ADD EAX,dword ptr [0x539EC]`
- *     (cache_base + used = where the new portrait's sprites are read).
- *   - append per-frame offset @ 0x11178: `MOV EBX,dword ptr [0x539EC]`.
- *   - append advance @ 0x1119c: `ADD dword ptr [0x539EC],EAX`
- *     (used += data_size).
- * Holds a non-negative buffer byte-offset; declared uint32 to match the
- * dword access width. (sublabel @ .object2, 4 bytes.)
- * ---------------------------------------------------------------- */
+ * Bytes used in data_fd2_portrait_sprite_cache, counted from the start of the
+ * buffer and including the offset table: where fd2_load_portrait_to_cache puts
+ * the sprites of the next new slot. Set when the first slot is filled (0x1110B),
+ * so it is not valid while data_fd2_resource_portrait_cache_count is 0. Not
+ * checked against PORTRAIT_CACHE_SIZE. */
 uint32 data_fd2_resource_portrait_cache_buffer_used;
 
-/* ----------------------------------------------------------------
- * data_fd2_resource_last_loaded_resource_size @ 0x53BFF (zero-init BSS)
+/* data_fd2_resource_last_loaded_resource_size @ 0x53BFF
  *
- * Byte size of the most recently loaded DAT resource, computed and cached
- * by fd2_load_dat_resource on every load. Zero at program startup via the
- * CRT BSS-zero loop; never relies on the initializer at runtime because the
- * loader always writes it before any read (it is set = end - start from the
- * archive's 8-byte [start,end] offset pair, then immediately consumed as the
- * malloc / fread size in the same call).
- *
- * Accessed as a single 32-bit scalar (full dword) everywhere:
- *   - fd2_load_dat_resource @ 0x1123c: `SUB EAX,EDI; MOV [0x53BFF],EAX`
- *     (store size = header[1] - header[0]); then `PUSH dword ptr [0x53BFF]`
- *     @ 0x1124a (malloc arg) and @ 0x11285 (fread byte-count arg).
- *   - fd2_set_bgm_track_with_fade @ 0x25a07: `PUSH dword ptr [0x53BFF]`
- *     passed as the size arg to VMM_lock(buf, size) to DPMI-lock
- *     the just-loaded FDMUS sequence.
- * Holds a non-negative resource byte-count; declared uint32 to match the
- * dword access width and its use as a malloc/fread/lock size.
- * (sublabel @ .object2, 4 bytes.)
- * ---------------------------------------------------------------- */
+ * Size in bytes of the resource that fd2_load_dat_resource loaded last, set on
+ * every load. fd2_set_bgm_track_with_fade reads it right after loading a track,
+ * as the size of the memory to lock (0x25A07). */
 uint32 data_fd2_resource_last_loaded_resource_size;

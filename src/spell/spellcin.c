@@ -1536,34 +1536,36 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
     fd2_stop_and_free_status_effect_sfx();
 }
 
-/*
- * data_fd2_graphics_work_area_ptr @ 0x53A49  (.object2, pointer)
+/* data_fd2_graphics_work_area_ptr @ 0x53A49
  *
  * Work area the battle scene is composed in: WORK_AREA_SIZE bytes of pixels,
- * rows WORK_AREA_PITCH bytes apart, allocated once at startup by main. The
- * battle view starts WORK_AREA_VIEW_OFFSET bytes into it and is copied from
- * there to the screen; the pixel shown at screen (0,0) corresponds to
- * WORK_AREA_SCREEN_OFFSET. Some routines point it at a scratch buffer of the
- * same layout, or shift it by whole rows, while they draw, and restore it
- * afterwards. Zero until the startup allocation fills it in.
- */
+ * rows WORK_AREA_PITCH bytes apart. The battle view starts WORK_AREA_VIEW_OFFSET
+ * bytes into it and is copied from there to the screen; the pixel shown at
+ * screen (0,0) corresponds to WORK_AREA_SCREEN_OFFSET. The town menu composes its
+ * screen here too (fd2_render_chapter_intro_overlay, 0x2CF98).
+ *
+ * Allocated by main at startup. The full-screen combat and spell cinematics free
+ * it and allocate a new one when they end, so its address changes. Some routines
+ * point it at another buffer while they draw (fd2_play_death_animation_and_mark_dead,
+ * the earthquake spell) or move it up by whole rows to draw a unit higher
+ * (fd2_cutscene_event_trigger, fd2_animate_party_addition_with_appear_effect), and
+ * put it back afterwards. */
 uint8 *data_fd2_graphics_work_area_ptr;
 
-/*
- * data_fd2_battle_scene_tile_gfx_ptr @ 0x53A5D  (.object2, pointer)
+/* data_fd2_battle_scene_tile_gfx_ptr @ 0x53A5D
  *
  * Points, at different times, at one of three buffers:
- *   - the battle tile sheet, FDSHAP.DAT resource tile_set_id * 2: a
- *     tile_sheet_header, then one 4-byte offset per tile from the start of
- *     the sheet to its 24x24 RLE stream, tile = base + *(int32 *)(base + 6 +
- *     tile_id * 4);
- *   - an unpacked sheet returned by fd2_convert_battle_tiles_to_24px (the
- *     earthquake spell and the tactical overview swap it in and restore the
- *     tile sheet afterwards): the same header, then TILE_SIZE * TILE_SIZE
- *     bytes per tile;
- *   - a WORK_AREA_SIZE buffer with the work-area layout, used by the chapter
- *     transition menu.
- * Zero until the first load; freed and cleared by the cinematics and the
- * chapter transition.
- */
+ *   - the tile sheet of the battle map, FDSHAP.DAT resource
+ *     tile_set_id * FDSHAP_RESOURCES_PER_TILE_SET: a tile_sheet_header, then one
+ *     int32 per tile, the offset from the start of the sheet to its 24x24 RLE
+ *     stream;
+ *   - the unpacked sheet returned by fd2_convert_battle_tiles_to_24px: the same
+ *     header, then TILE_SIZE * TILE_SIZE bytes per tile. The earthquake spell and
+ *     the tactical overview use it for a while, then free it and put the tile
+ *     sheet back;
+ *   - in the town menu, a WORK_AREA_SIZE buffer with the layout of the work area
+ *     that holds the town picture (fd2_chapter_transition_menu, 0x2CD04-0x2CD79).
+ *
+ * The full-screen combat and spell cinematics free the tile sheet, set this to 0
+ * and load the sheet again when they end. void * because the layout varies. */
 void *data_fd2_battle_scene_tile_gfx_ptr;

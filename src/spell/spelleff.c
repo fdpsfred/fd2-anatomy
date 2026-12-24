@@ -1190,59 +1190,39 @@ void fd2_cast_status_inflict_spell(uint32 caster_idx, uint32 spell_id,
     }
 }
 
-/* ----------------------------------------------------------------
- * data_fd2_battle_spell_aoe_count_and_fx_queue_idx @ 0x53EC4  (4 bytes)
+/* data_fd2_battle_spell_aoe_count_and_fx_queue_idx @ 0x53EC4
  *
- * Dual-purpose 32-bit battle-FX state cell, shared by the spell/item
- * effect, animation and summon code paths.
+ * Number of slots in use in the three floating number queues,
+ * data_fd2_battle_floating_damage_sprite_id_queue, _x_offset_queue and
+ * _target_char_idx_queue; also the index where the next entry goes. It does not
+ * count targets.
  *
- *   1) Per-cast AOE hit counter: the use-effect dispatcher resets it to 0
- *      at the start of a cast, and the cure/inflict helpers test it (!= 0)
- *      before replaying projectile-path animation.
- *   2) FX-queue write cursor: the damage-number and miss-indicator
- *      routines load it as a base index/offset (MOV EAX,[0x53EC4]) into the
- *      parallel FX queue byte arrays at 0x53C6C / 0x53D34 / 0x53DFC, write
- *      a 4-entry batch (some sprite-id slots may be 0 for blank digits),
- *      then advance it (ADD dword [0x53EC4],4).
+ * The spell and item effect functions set it to 0 before they apply an effect.
+ * fd2_show_damage_number and fd2_show_miss_indicator each fill
+ * FLOATING_DAMAGE_SPRITES_PER_ENTRY slots and add that number, without checking
+ * FLOATING_DAMAGE_QUEUE_CAPACITY; for a unit outside the battle view they add
+ * nothing. fd2_animate_spell_projectile_paths plays all
+ * queued slots, does nothing when it is 0, and leaves it unchanged.
  *
- * Accessed exclusively as a full 32-bit cell: written via
- * MOV dword ptr [0x53EC4],0 and ADD dword ptr [0x53EC4],4; read via
- * MOV EAX,[0x53EC4]. Used unsigned (a non-negative running index/count).
- * Zero-initialized at load; first touch on every path is a write (the
- * dispatcher's reset), so it carries no static non-zero seed.
- *
- * Writers: fd2_apply_use_effect_dispatch, fd2_show_damage_number,
- * fd2_show_miss_indicator, fd2_execute_summon_spell_cast and the
- * earthquake / variant / staged / status-clear casts. Readers: the same
- * plus fd2_animate_spell_projectile_paths and fd2_cast_status_inflict_spell.
- * ---------------------------------------------------------------- */
+ * Signed: the loop over the slots ends with JGE (0x1E010). */
 int32 data_fd2_battle_spell_aoe_count_and_fx_queue_idx;
 
-/* ----------------------------------------------------------------
- * data_fd2_battle_pending_xp_credit @ 0x53EC8  (4 bytes)
+/* data_fd2_battle_pending_xp_credit @ 0x53EC8
  *
- * Battle-wide pending experience accumulator. Damage/heal/status appliers
- * add the XP earned by an action into this cell; the level-up handler
- * (fd2_process_xp_and_level_up_for_char) later drains it.
+ * EXP earned by the current action and not yet given to the unit.
  *
- *   - Writers accumulate: e.g. fd2_apply_damage_and_award_xp does
- *     ADD dword ptr [0x53EC8],EAX with the kill/damage XP value; the
- *     spell/item casts in this file add their per-action XP.
- *   - The level-up handler gates on it (!= 0), adds it (plus the carried
- *     remainder) to drive the level-up loop, mirrors it into
- *     data_fd2_dialog_last_action_value_param for the "gained N XP" dialog,
- *     then resets it to 0.
+ * A physical attack by a TEAM_PLAYER unit on a unit whose form_id is UNIT_ID_BASE or
+ * higher sets it (0x1F024, 0x2A25B); spell effects add to it for each target.
+ * fd2_player_inline_action_menu_dispatch then divides the sum of a spell by the
+ * caster's level, plus ADVANCED_JOB_LEVEL_BONUS for an advanced job
+ * (0x19029-0x19045). Item use and AI spells set it back to 0, so they give no EXP;
+ * two chapter event handlers also clear it (0x34B48, 0x35478).
  *
- * Accessed exclusively as a full 32-bit cell (ADD/MOV dword ptr [0x53EC8]),
- * used unsigned (a non-negative running XP total that can exceed 255 since
- * per-kill XP = enemy_xp * level products are summed). Zero-initialized at
- * load; first touch on every path is a write (an accumulate or the
- * handler's reset), so it carries no static non-zero seed.
+ * fd2_game_main_loop limits it to EXP_GAIN_PER_ACTION_MAX after a player action;
+ * the AI attack path, where the attacked unit can earn EXP, has no such limit.
+ * fd2_process_xp_and_level_up_for_char adds it to the unit's exp and sets it to 0;
+ * it returns early and leaves the value when the unit is dead or at its maximum
+ * level.
  *
- * Writers: fd2_apply_damage_and_award_xp, fd2_apply_hp_heal_and_award_xp,
- * fd2_execute_attack_damage_calculation, fd2_calculate_combat_hit_outcome,
- * the spell/item casts here (cast_status_inflict/cure, ap/dp/speed boost,
- * spell 17, status-clear holy word), and the chapter-event scripted credits.
- * Readers/drainers: fd2_process_xp_and_level_up_for_char.
- * ---------------------------------------------------------------- */
+ * Signed: compared with JLE (0x11960) and divided with IDIV (0x19043). */
 int32 data_fd2_battle_pending_xp_credit;
