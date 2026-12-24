@@ -669,7 +669,7 @@ extern vga_dac_color *data_fd2_vga_palette_data_ptr;                     /* 0x53
 
 extern uint16 data_fd2_animation_palette_cycle_last_tick;               /* 0x60000 */
 extern uint8  data_fd2_animation_palette_cycle_frame_idx;               /* 0x60002 */
-extern const uint8 data_fd2_animation_palette_cycle_rgb_table[93];      /* 0x60003  93B */
+extern const uint8 data_fd2_animation_palette_cycle_rgb_table[93];      /* 0x60003 */
 
 extern uint8 *data_fd2_graphics_work_area_ptr;                         /* 0x53A49  work area the battle scene is composed in (WORK_AREA_SIZE bytes) */
 

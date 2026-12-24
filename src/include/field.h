@@ -211,50 +211,50 @@ extern const uint8 data_fd2_chapter_ch30_end_scene_char_pos_y_table[20];   /* 0x
 extern const uint8 data_fd2_chapter_ch30_end_scene_char_facing_table[20];  /* enum facing */ /* 0x5234F */
 
 /* chapter 3 end recruit-scene char placement tables */
-extern const uint8 data_fd2_chapter_ch03_end_scene_char_pos_x_table[7];      /* 0x520BA  7 chars X */
-extern const uint8 data_fd2_chapter_ch03_end_scene_char_pos_y_table[7];   /* 0x520C1  7 chars Y */
-extern const uint8 data_fd2_chapter_ch03_end_scene_char_facing_table[7];     /* enum facing */ /* 0x520C8  7 chars facing */
+extern const uint8 data_fd2_chapter_ch03_end_scene_char_pos_x_table[7];      /* 0x520BA */
+extern const uint8 data_fd2_chapter_ch03_end_scene_char_pos_y_table[7];   /* 0x520C1 */
+extern const uint8 data_fd2_chapter_ch03_end_scene_char_facing_table[7];     /* enum facing */ /* 0x520C8 */
 
 /* chapter 5 end recruit-scene char placement tables */
-extern const uint8 data_fd2_chapter_ch05_end_scene_char_pos_x_table[7]; /* 0x520CF  7 chars X */
-extern const uint8 data_fd2_chapter_ch05_end_scene_char_pos_y_table[7]; /* 0x520D6  7 chars Y */
-extern const uint8 data_fd2_chapter_ch05_end_scene_char_facing_table[7]; /* enum facing */ /* 0x520DD  7 chars facing */
+extern const uint8 data_fd2_chapter_ch05_end_scene_char_pos_x_table[7]; /* 0x520CF */
+extern const uint8 data_fd2_chapter_ch05_end_scene_char_pos_y_table[7]; /* 0x520D6 */
+extern const uint8 data_fd2_chapter_ch05_end_scene_char_facing_table[7]; /* enum facing */ /* 0x520DD */
 
 /* chapter 7 end recruit-scene char placement tables */
-extern const uint8 data_fd2_chapter_ch07_end_scene_char_pos_x_table[9];      /* 0x520E4  9 chars X */
-extern const uint8 data_fd2_chapter_ch07_end_scene_char_pos_y_table[9];      /* 0x520ED  9 chars Y */
-extern const uint8 data_fd2_chapter_ch07_end_scene_char_facing_table[9]; /* enum facing */ /* 0x520F6  9 chars facing */
+extern const uint8 data_fd2_chapter_ch07_end_scene_char_pos_x_table[9];      /* 0x520E4 */
+extern const uint8 data_fd2_chapter_ch07_end_scene_char_pos_y_table[9];      /* 0x520ED */
+extern const uint8 data_fd2_chapter_ch07_end_scene_char_facing_table[9]; /* enum facing */ /* 0x520F6 */
 
 /* chapter 8 end scene char placement tables */
-extern const uint8 data_fd2_chapter_ch08_end_scene_char_pos_x_table[10]; /* 0x520FF  10 chars X */
-extern const uint8 data_fd2_chapter_ch08_end_scene_char_pos_y_table[10];   /* 0x52109  10 chars Y */
+extern const uint8 data_fd2_chapter_ch08_end_scene_char_pos_x_table[10]; /* 0x520FF */
+extern const uint8 data_fd2_chapter_ch08_end_scene_char_pos_y_table[10];   /* 0x52109 */
 
 /* chapter 10 end scene char placement tables */
-extern const uint8 data_fd2_chapter_ch10_end_scene_char_pos_x_table[11]; /* 0x52113  11 chars X */
-extern const uint8 data_fd2_chapter_ch10_end_scene_char_pos_y_table[11]; /* 0x5211E  11 chars Y */
+extern const uint8 data_fd2_chapter_ch10_end_scene_char_pos_x_table[11]; /* 0x52113 */
+extern const uint8 data_fd2_chapter_ch10_end_scene_char_pos_y_table[11]; /* 0x5211E */
 
 /* chapter 12 end scene char placement tables */
-extern const uint8 data_fd2_chapter_ch12_end_scene_char_pos_x_table[14];  /* 0x52129  14 chars X */
-extern const uint8 data_fd2_chapter_ch12_end_scene_char_pos_y_table[14];  /* 0x52137  14 chars Y */
-extern const uint8 data_fd2_chapter_ch12_end_scene_char_facing_table[14]; /* enum facing */ /* 0x52145  14 chars facing */
+extern const uint8 data_fd2_chapter_ch12_end_scene_char_pos_x_table[14];  /* 0x52129 */
+extern const uint8 data_fd2_chapter_ch12_end_scene_char_pos_y_table[14];  /* 0x52137 */
+extern const uint8 data_fd2_chapter_ch12_end_scene_char_facing_table[14]; /* enum facing */ /* 0x52145 */
 
 /* chapter 14 end scene char placement tables */
-extern const uint8 data_fd2_chapter_ch14_end_scene_char_pos_x_table[16];     /* 0x52153  16 chars X */
-extern const uint8 data_fd2_chapter_ch14_end_scene_char_pos_y_table[16];     /* 0x52163  16 chars Y */
-extern const uint8 data_fd2_chapter_ch14_end_scene_char_facing_table[16];    /* enum facing */ /* 0x52173  16 chars facing */
+extern const uint8 data_fd2_chapter_ch14_end_scene_char_pos_x_table[16];     /* 0x52153 */
+extern const uint8 data_fd2_chapter_ch14_end_scene_char_pos_y_table[16];     /* 0x52163 */
+extern const uint8 data_fd2_chapter_ch14_end_scene_char_facing_table[16];    /* enum facing */ /* 0x52173 */
 
 /* chapter 16 end scene char placement tables */
-extern const uint8 data_fd2_chapter_ch16_end_scene_char_pos_x_table[16];     /* 0x52183  16 chars X */
-extern const uint8 data_fd2_chapter_ch16_end_scene_char_pos_y_table[16];     /* 0x52193  16 chars Y */
+extern const uint8 data_fd2_chapter_ch16_end_scene_char_pos_x_table[16];     /* 0x52183 */
+extern const uint8 data_fd2_chapter_ch16_end_scene_char_pos_y_table[16];     /* 0x52193 */
 
 /* chapter 17 end scene char placement tables */
-extern const uint8 data_fd2_chapter_ch17_end_scene_char_pos_x_table[16];     /* 0x521A3  16 chars X */
-extern const uint8 data_fd2_chapter_ch17_end_scene_char_pos_y_table[16];     /* 0x521B3  16 chars Y */
+extern const uint8 data_fd2_chapter_ch17_end_scene_char_pos_x_table[16];     /* 0x521A3 */
+extern const uint8 data_fd2_chapter_ch17_end_scene_char_pos_y_table[16];     /* 0x521B3 */
 
 /* chapter 18 end scene char placement tables */
-extern const uint8 data_fd2_chapter_ch18_end_scene_char_pos_x_table[17];     /* 0x521C3  17 chars X */
-extern const uint8 data_fd2_chapter_ch18_end_scene_char_pos_y_table[17];     /* 0x521D4  17 chars Y */
-extern const uint8 data_fd2_chapter_ch18_end_scene_char_facing_table[17];    /* enum facing */ /* 0x521E5  17 chars facing */
+extern const uint8 data_fd2_chapter_ch18_end_scene_char_pos_x_table[17];     /* 0x521C3 */
+extern const uint8 data_fd2_chapter_ch18_end_scene_char_pos_y_table[17];     /* 0x521D4 */
+extern const uint8 data_fd2_chapter_ch18_end_scene_char_facing_table[17];    /* enum facing */ /* 0x521E5 */
 
 extern chapter_battle_setup *data_fd2_tile_event_data_table_ptr;          /* 0x53A55 */
 extern int16 *data_fd2_current_chapter_text_ptr;                                     /* 0x53A79  current chapter's FDTXT.DAT text resource (16-bit words) */

@@ -12,8 +12,8 @@
 
 ## 步驟
 
-1. `plan`：分單位並寫證據檔。`s` 單位是 src/ 的全域，一個檔案只屬於一個單位；`g` 單位是 src/ 沒有同名定義的資料，以及指令位址上含流程字樣的註解。單位在一輪工作中固定，`units.json` 已存在時拒絕執行。
-2. 以 Workflow 執行 `data_comments.wf.js`，`args` 是 `{units: [{id, kind, items}], lines: [署名行]}`。審核者最後執行 `done`：檢查通過才 commit 這個單位的 src/ 檔案（只能改註解）。
+1. `plan`：分單位並寫證據檔。`s` 單位是 src/ 的全域，一個檔案只屬於一個單位；`g` 單位是 src/ 沒有同名定義的資料，以及指令位址上含流程字樣的註解。
+2. 以 Workflow 執行 `data_comments.wf.js`，`args` 是 `{units: [{id, kind, items}], lines: [署名行]}`。審核者以 `done` 完成一個單位。
 3. `status` 看剩下的單位；`apply --trial` 試跑，`apply` 把已完成的單位寫進 Ghidra。
 4. Ghidra 存檔、重新匯出快照，並過 `rebuild_info/verification.md`「只改註解」的關卡。
 

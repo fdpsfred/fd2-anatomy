@@ -117,9 +117,9 @@ Header total = 3 + 16×3 + 16×2 + 16×3 = **131 bytes = 0x83** ✓
 | endgame_ch31 | 0x1F | 30 | 937 (+1 reserved) | 4 |
 | endgame_ch32 | 0x20 | 30 | 1171 (+10 records) | 0 |
 
-ch1 與 endgame_ch31 各多 1 個 reserved record (char_id=0x4C、race_id=0x0A，兩章
+ch1 與 endgame_ch31 各多 1 個 reserved record (char_id=0x4C、spawn_group=0x0A，兩章
 byte-identical)，永不被 load — 其 record idx 30 ≥ char_spawn_count 30，超出 loader
-迴圈上界（與下述 endgame_ch32 dead payload 同機制，非靠 race sentinel）。
+迴圈上界（與下述 endgame_ch32 dead payload 同機制，非靠群組編號）。
 endgame_ch32 的 char_spawn_count = 30 但實際 file payload 含 40 records (10 個
 額外 = 260 bytes)。
 
@@ -129,7 +129,7 @@ endgame_ch32 的 char_spawn_count = 30 但實際 file payload 含 40 records (10
 
 ```
 for (i = 0; i < char_spawn_count; i++) {
-  if (records[i].race_id == target_race_id) fd2_init_runtime_char_for_battle(i, ...)
+  if (records[i].spawn_group == 引數) fd2_init_runtime_char_for_battle(i, ...)
 }
 ```
 
@@ -167,7 +167,7 @@ struct char_spawn_record {
     uint8_t ai_aux;             // +0x12 (e.g., target char_idx for class 1/9/11)
     uint8_t ai_target_pos;      // +0x13 (e.g., destination tile for class 7 charge)
     uint8_t _pad14;             // +0x14 (always 0 observed)
-    uint8_t race_id;            // +0x15 (portrait_set filter — 見下方)
+    uint8_t spawn_group;            // +0x15 (出場群組 — 見下方)
     uint8_t pickup_kind;        // +0x16 (-> runtime_char.pCombat_aux_block[0x0A])
     uint8_t pickup_param_lo;    // +0x17 (-> [0x0B])
     uint8_t pickup_param_hi;    // +0x18 (-> [0x0C])
@@ -175,16 +175,16 @@ struct char_spawn_record {
 };
 ```
 
-### race_id (+0x15)：conditional spawn 機制的關鍵
+### spawn_group (+0x15)：conditional spawn 機制的關鍵
 
-`fd2_load_chapter_portraits_and_dump_tmp(target_race_id)` 在 chapter init / turn-event
-handler 內被呼叫時，loop 全 records 篩選 `record.race_id == target_race_id`，
+`fd2_load_chapter_portraits_and_dump_tmp(spawn_group)` 在 chapter init / turn-event
+handler 內被呼叫時，loop 全 records 篩選 `record.spawn_group == 引數`，
 匹配的 records 才呼 `fd2_init_runtime_char_for_battle` 載入到 battle map。
 
-- chapter init 不同階段 (prologue/intro/start) 可呼叫不同 race_id 載 cinematic 角色
-- turn-event handler 可在特定 turn 觸發新 race 載入 = 援軍 / 轉場
+- chapter init 不同階段 (prologue/intro/start) 可呼叫不同 spawn_group 載 cinematic 角色
+- turn-event handler 可在特定 turn 載入新的群組 = 援軍 / 轉場
 - ch1「turn 3 哈諾加入」 = handler_00 呼 `fd2_load_chapter_portraits_and_dump_tmp(3)`
-  載 race=3 records (含 char_id 0x01 = 哈諾)
+  載群組 3 的 records (含 char_id 0x01 = 哈諾)
 
 ## turn-event hook table (offset +0x03..+0x32)
 

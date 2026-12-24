@@ -1747,9 +1747,10 @@ class DataComments(unittest.TestCase):
         for t in ("emit_action = emit_c_const", "Emit action: byte_preserve", "Emit: link_vendor_lib",
                   "Pool: crt.", "caller_pool=fd2", "Re-verify", "Method C", "Phase G inferred",
                   "D3 follow-up audit", "Prior plate said", "legacy name is wrong",
-                  "inference_pending_verify"):
+                  "inference_pending_verify", "emit pipeline: relink", "createFunction rejects it",
+                  "Final category: ail", "DAT_00053F7E = 0"):
             self.assertIn("comment-process-word", kinds(t), t)
-        for t in ("the emitted sound", "thread pool: 3", "phase of the palette", "the prior frame",
+        for t in ("the emitted sound", "thread pool: 3", "DAT_file", "phase of the palette", "the prior frame",
                   "Method of images", "data_fd2_real, crt_real and data_fd2_x_* and fd2_chapter_<nn>"):
             self.assertEqual(kinds(t), [], t)
         self.assertEqual(ga.bad_words("bTeam bIsAName", known), [("comment-hungarian", "bTeam")])

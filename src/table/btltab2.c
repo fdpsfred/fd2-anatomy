@@ -45,8 +45,7 @@ const int32 data_fd2_battle_summon_anim_variant_b_x_offset_table[SUMMON_VARIANT_
  *
  * fd2_animate_combat_speech_bubbles sets both entries at the start of each such attack
  * (0x1EB13-0x1EB4C) and returns the address of the array, which
- * fd2_execute_ai_physical_attack passes on to the functions that draw into the panels
- * (0x15558, 0x15585, 0x155A1, 0x155FA, 0x15603). */
+ * fd2_execute_ai_physical_attack passes on to the functions that draw into the panels. */
 combat_bubble_pos data_fd2_battle_combat_speech_bubble_pos_pairs[2];
 
 /* data_fd2_battle_floating_damage_sprite_id_queue @ 0x53C6C

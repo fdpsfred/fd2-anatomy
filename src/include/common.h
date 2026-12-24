@@ -512,11 +512,11 @@ enum char_id {
     UNIT_FIRE_FIEND              = 0x7D, /* 火魔神 */
     UNIT_SKY_FIEND               = 0x7E, /* 空魔神 */
     UNIT_DARK_DRAGON             = 0x7F, /* 暗黑龍 */
-    UNIT_UNUSED_80               = 0x80, /* blank name page; DATO.DAT portrait of a chapter-intro-menu speaker, drawn at a fixed position by fd2_dialog_open_speaker_portrait */
-    UNIT_UNUSED_81               = 0x81, /* blank name page; DATO.DAT portrait of a chapter-intro-menu speaker, drawn at a fixed position by fd2_dialog_open_speaker_portrait */
-    UNIT_UNUSED_82               = 0x82, /* blank name page; DATO.DAT portrait of a chapter-intro-menu speaker, drawn at a fixed position by fd2_dialog_open_speaker_portrait */
-    UNIT_UNUSED_83               = 0x83, /* blank name page; DATO.DAT portrait of a chapter-intro-menu speaker, drawn at a fixed position by fd2_dialog_open_speaker_portrait */
-    UNIT_UNUSED_84               = 0x84, /* blank name page; DATO.DAT portrait of a chapter-intro-menu speaker, drawn at a fixed position by fd2_dialog_open_speaker_portrait */
+    UNIT_UNUSED_80               = 0x80, /* blank name page; DATO.DAT portrait of a town facility speaker, drawn at a fixed position by fd2_dialog_open_speaker_portrait */
+    UNIT_UNUSED_81               = 0x81, /* blank name page; DATO.DAT portrait of a town facility speaker, drawn at a fixed position by fd2_dialog_open_speaker_portrait */
+    UNIT_UNUSED_82               = 0x82, /* blank name page; DATO.DAT portrait of a town facility speaker, drawn at a fixed position by fd2_dialog_open_speaker_portrait */
+    UNIT_UNUSED_83               = 0x83, /* blank name page; DATO.DAT portrait of a town facility speaker, drawn at a fixed position by fd2_dialog_open_speaker_portrait */
+    UNIT_UNUSED_84               = 0x84, /* blank name page; DATO.DAT portrait of a town facility speaker, drawn at a fixed position by fd2_dialog_open_speaker_portrait */
     UNIT_VILLAGER_FEMALE         = 0x85, /* 女村民 */
     UNIT_VILLAGER_MALE           = 0x86, /* 男村民 */
     UNIT_CANAAN_III              = 0x87  /* 卡納恩三世 */
@@ -760,9 +760,9 @@ enum exp_rule {
 };
 
 /* Class-promotion rules. A form is a value of runtime_char.form_id (enum
- * char_id): forms 0x00-0x11 are the basic forms that can promote, 0x20-0x31
- * their default promoted forms and 0x32-0x43 the promoted forms reached with a
- * key item. Exceptions: form 0x02 has no key item, so 0x34 is reached from form
+ * char_id): forms 0x00-0x11 are the basic forms, all but 0x07 able to promote
+ * (0x317F0), 0x20-0x31 their default promoted forms and 0x32-0x43 the promoted
+ * forms reached with a key item. Exceptions: form 0x02 has no key item, so 0x34 is reached from form
  * 0x09 with item 0x5A instead (0x31829-0x31846), and forms 0x10 and 0x11 have
  * none either. */
 enum promotion_rule {

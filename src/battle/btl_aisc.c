@@ -753,8 +753,8 @@ uint32 data_fd2_battle_ai_best_spell_target_y;
  *
  * fd2_execute_ai_offensive_spell uses it as the index into
  * data_fd2_battle_spell_handler_table, unless it plays the full-screen cast
- * sequence, which only spells below SPELL_STONE_BREAK have. Signed: it is compared with JGE against
- * SPELL_EARTHQUAKE (0x14FC8) and SPELL_STONE_BREAK (0x153DE). */
+ * sequence, which only spells below SPELL_STONE_BREAK have. Signed: it is compared
+ * with JGE against SPELL_EARTHQUAKE (0x14FC8) and SPELL_STONE_BREAK (0x153DE). */
 int32 data_fd2_battle_ai_best_spell_id;
 
 /* data_fd2_battle_ai_best_item_score @ 0x53C33

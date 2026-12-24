@@ -57,8 +57,7 @@ uint8 *data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr;
  * BG.DAT images BG_SPECIAL_CINEMATIC_LAYER_0..2 (RLE, heap), the moving background
  * between two scenes and behind the class promotion. The readers cycle through the
  * layers, one per frame, with a frame counter modulo CINEMATIC_BG_LAYER_COUNT, and
- * index the three pointers as one array (0x29CC2, 0x29DAC, 0x29E20, 0x29F2E, 0x2A3F9,
- * 0x2A643).
+ * index the three pointers as one array (0x29CC2).
  * Loaded and freed by fd2_play_full_combat_cinematic (only when lead_in_scene of
  * the attacker's attack sheet is not 0), fd2_execute_special_attack_skill and
  * fd2_play_class_promotion_cinematic; the pointers are not cleared after the free. */

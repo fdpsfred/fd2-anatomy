@@ -130,7 +130,7 @@ end handler 收尾與 main loop 的章節切換路徑。
 | `0x205DA` | `fd2_init_battle_state_for_chapter` | 章節進入時設定 active FDTXT entry、`data_fd2_battle_turn_counter = 1` |
 | `0x135DD` | `fd2_pan_cursor_and_window` | cursor + window origin 移動到指定座標 |
 | `0x112A5` | `fd2_init_runtime_char_from_base_growth` | 由 character_base / character_growth 建一個 player-class runtime_char |
-| `0x10B4E` | `fd2_load_chapter_portraits_and_dump_tmp` | 依 race_id 篩 char_spawn_records，載 portrait set 並 dump 到 FD2.TMP |
+| `0x10B4E` | `fd2_load_chapter_portraits_and_dump_tmp` | 依 spawn_group（出場群組）篩 char_spawn_records，載 portrait set 並 dump 到 FD2.TMP |
 | `0x1366A` | `fd2_cutscene_event_trigger` | 觸發 milestone cutscene event（見 `dialog.md`） |
 | `0x32975` | `fd2_mark_char_as_dead` | 把指定 runtime_char 標 dead |
 | `0x2CAD7` | `fd2_chapter_transition_menu` | 章間 modal（save / continue，見 `town_menu.md`） |

@@ -1701,7 +1701,8 @@ PROCESS_WORDS = re.compile(
     r"|data_kind|inference_pending\w*|pending verif\w+|re-verif\w+|\bMethod [A-E]\b|\bPhase [A-Z]\b"
     r"|(?-i:\bPool: )|open_issues|\b[A-Z]\d follow-up|\bplaceholder comment|AUTO-CREATED|Best-effort"
     r"|\b(?:prior|previous|earlier|old|legacy) (?:\w+ )?(?:plate|name|label|note|layout|comment)\b"
-    r"|\bmisnomer\b", re.I)
+    r"|\bmisnomer\b|\bpipeline\b|\bcreateFunction\b|\bfinal category\b"
+    r"|(?-i:\b(?:DAT|FUN|LAB|SUB)_[0-9A-Fa-f]{4,8}\b)", re.I)
 SYMBOL_NAME = re.compile(r"\b(?:data_(?:fd2|ail|crt|align|orphan|dllload)|fd2|crt)_\w+")
 STRING_LABEL = re.compile(r"data_\w*string_\w+")
 ALIGN_LABEL = re.compile(r"data_align_\w+")

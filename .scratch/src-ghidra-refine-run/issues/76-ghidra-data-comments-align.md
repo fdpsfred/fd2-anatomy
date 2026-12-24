@@ -1,6 +1,6 @@
 # 76: Ghidra 資料位址的註解與 src/ 對齊
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 36, 63, 64
 
 ## What to build
@@ -22,13 +22,18 @@ Blocked by: 36, 63, 64
 
 ## Acceptance criteria
 
-- [ ] 資料位址註解的規則寫進 `rebuild_info/src_conventions.md`
-- [ ] 比對工具有測試（對執行中的 Ghidra 實跑、真實資料），報告零差異
-- [ ] 資料位址上沒有 `emit_action` 等流程字樣、驗證流水帳、已不存在的名稱
-- [ ] Ghidra 修改沒有 error bookmark，存檔後匯出的快照與修改在同一個 commit
-- [ ] 受影響的 `_index.md` 已更新
+- [x] 資料位址註解的規則寫進 `rebuild_info/src_conventions.md`
+- [x] 比對工具有測試（對執行中的 Ghidra 實跑、真實資料），報告零差異
+- [x] 資料位址上沒有 `emit_action` 等流程字樣、驗證流水帳、已不存在的名稱
+- [x] Ghidra 修改沒有 error bookmark，存檔後匯出的快照與修改在同一個 commit
+- [x] 受影響的 `_index.md` 已更新
 
 依據：[spec](../spec.md)；來源：[第 74 張](74-phase2-leftover-ghidra-and-tool-data.md)第 10 項。
 
 ## Comments
 - 第 33 張交接：為了讓英文檢查的資料範圍（`english_check.py --scope data`）歸零，0x5018D、0x50195、0x5029E、0x52549、0x52604、0x52618、0x619FD、0x61AF9、0x626B3 的 PRE 註解與 0x520E4、0x52549、0x526A7 的 plate 只把中文段落改成英文或對照表的名稱，內容沒有核對：其中仍有舊欄位名（0x5018D 的 `pStatus_flags_block[1]`／`[2]`）、流程字樣（「D3 follow-up audit」「A1 resolution (open_issues batch 2)」）與舊版面的欄位縮寫（0x619FD 的 DA／HT／DS／RN／MP／WH），由本票與 src/ 對齊時重寫。本票改寫註解後 `english_check.py --scope data` 要維持結束碼 0。
+- 結案：
+  - 規則在 `rebuild_info/src_conventions.md`「資料的註解」，比對用 `python tools/ghidra_align/ghidra_align.py --data`（零差異），改寫工具在 `tools/data_comments/`。
+  - 1133 個位址逐則改寫，每個單位一個撰寫者、一個審核者（70 個 agent，約 1,300 萬 token、約 30 分鐘），審核改正 136 則。票列的已知項目都已處理；0x50195、0x5029E 是字串字面值，依規則沒有註解。
+  - 範圍外的 211 筆發現：註解、標頭與知識庫的錯誤當下改正；其中 0x53C17 改成 `int32`、`hotkey_scancode` 不再標成 enum，`FD2.EXE` 等於 baseline。名稱與內容不符的遊戲識別字排成第 102 張，Ghidra 函式庫部分的標籤、型別、函式邊界、簽章與函式 plate 的流程字樣排成第 103 張。
+  - 完整的 `ghidra_align.py` 仍有 `global-no-src` 238 筆（由資料紀錄處理）與 `global-type` 7 筆（第 103 張），都先於本票存在。

@@ -8788,23 +8788,6 @@ it is declared uint8 because the original reads only its low byte, at
 every comparison from the argument slot (0x2656C, 0x265F0, 0x26618,
 0x2665D, 0x266C3 MOVZX byte).
 
-=== 00026575 [PLATE]
-init_chapter_misc_state_block() -> 0x1D (constant)
-
-Tiny 3-byte zero-init helper:
-  DAT_00053F7E = 0
-  DAT_00053F7F = 0
-  DAT_00053F80 = 0
-  return 0x1D
-
-Called from chapter init paths to reset a small per-chapter state block at
-0x53F7E..0x53F80 (3 bytes — probably battle counters/flags). Return value 0x1D
-purpose unclear — could be size of related struct or a fixed status code.
-
-DAT_00053F7E/F/80 are accessed from a tight 0x26575-0x26667 range that's part
-of the chapter prologue / battle init flow. Likely a small per-chapter state
-machine for tracking battle progression markers.
-
 === 0002673f [PLATE]
 fd2_tick_sprite_animation_step @ 0x2673F
 
@@ -8960,11 +8943,11 @@ On each FRONT phase every slot whose frame counter is 0..5 draws sprite
 (group start + frame counter); a slot at frame 0 starts a sound effect
 (slot 0 through fd2_play_sfx_with_handle, slot 3 through
 fd2_play_sfx_sample_from_bank, both sample 1 of the summon spell sound
-bank). Then the frame counter advances. Unless
-the terminate flag is set, a slot that reaches frame 7 restarts at frame
-0 with a new random sprite group and the next x offset index (rotation
-counter + 1, mod SUMMON_VARIANT_B_X_OFFSET_COUNT). Returns 1 when some slot reached
-frame 2 on this call, else 0. The BACK phases and other values return 0
+bank). Then the frame counter advances. Unless the terminate flag is
+set, a slot that reaches frame 7 restarts at frame 0 with a new random
+sprite group and the next x offset index (rotation counter + 1, mod
+SUMMON_VARIANT_B_X_OFFSET_COUNT). Returns 1 when some slot reached frame
+2 on this call, else 0. The BACK phases and other values return 0
 without touching any state.
 
 The original ends by jumping into the epilogue of
@@ -16390,9 +16373,6 @@ AIL_resume_sample(sample) public entry. Standard logged-AIL wrapper around AIL_i
 === 0003958f [PLATE]
 AIL_end_sample(sample) public entry. Standard logged-AIL wrapper around AIL_internal_end_sample_inner — waits for sample to finish then stops it. Logged form: "AIL_end_sample(0x%X)\n". Self-print fmt at 0x508c1. cc=__cdecl. Pool: ail; emit_action: link_vendor_lib.
 
-=== 00039590 [PLATE]
-AIL DIG sample end-of-life cleanup (sample_handle). Dead code in FD2. Identified by debug printf "AIL_end_sample(0x%X)" @ 0x508C1. Final category: ail.
-
 === 000395fc [PLATE]
 AIL_set_sample_playback_rate(sample, samples_per_sec) public entry. Standard logged-AIL wrapper around AIL_internal_set_sample_playback_rate_inner — sets sample playback rate in Hz (mixer reads to compute step). Logged form: "AIL_set_sample_playback_rate(0x%X,%d)\n". Self-print fmt at 0x508d7. cc=__cdecl. Pool: ail; emit_action: link_vendor_lib.
 
@@ -22744,9 +22724,6 @@ no index.
 FADD m32 (D8 /0): converts the operand to the 10-byte temporary at EBP + 0x6C, adds it
 to ST(0) and leaves through the rounding step at [EBP + 0x76].
 
-=== 0004a8e8 [EOL]
-5-byte JMP thunk into crt_dpmi_signal_handler_dispatch (0x49db4). Cannot become a Function entity in Ghidra (createFunction rejects single-JMP-into-existing-function); preserved as labeled disassembly. emit pipeline: vendor relink resolves automatically.
-
 === 0004a8f5 [PLATE]
 data_crt_emu387_int7_inline_dispatch_table_8ptrs_at_4a8f5 @ 0x4A8F5
 
@@ -28722,8 +28699,7 @@ no panel.
 
 fd2_animate_combat_speech_bubbles sets both entries at the start of each such attack
 (0x1EB13-0x1EB4C) and returns the address of the array, which
-fd2_execute_ai_physical_attack passes on to the functions that draw into the panels
-(0x15558, 0x15585, 0x155A1, 0x155FA, 0x15603).
+fd2_execute_ai_physical_attack passes on to the functions that draw into the panels.
 
 === 00053a40 [PLATE]
 data_fd2_graphics_bg_anim_flip_flag @ 0x53A40
@@ -29527,8 +29503,8 @@ The best spell (enum spell_id). See data_fd2_battle_ai_best_spell_score.
 
 fd2_execute_ai_offensive_spell uses it as the index into
 data_fd2_battle_spell_handler_table, unless it plays the full-screen cast
-sequence, which only spells below SPELL_STONE_BREAK have. Signed: it is compared with JGE against
-SPELL_EARTHQUAKE (0x14FC8) and SPELL_STONE_BREAK (0x153DE).
+sequence, which only spells below SPELL_STONE_BREAK have. Signed: it is compared
+with JGE against SPELL_EARTHQUAKE (0x14FC8) and SPELL_STONE_BREAK (0x153DE).
 
 === 00053c33 [PLATE]
 data_fd2_battle_ai_best_item_score @ 0x53C33
@@ -30260,8 +30236,7 @@ data_fd2_battle_special_cinematic_bg_layers @ 0x5410B
 BG.DAT images BG_SPECIAL_CINEMATIC_LAYER_0..2 (RLE, heap), the moving background
 between two scenes and behind the class promotion. The readers cycle through the
 layers, one per frame, with a frame counter modulo CINEMATIC_BG_LAYER_COUNT, and
-index the three pointers as one array (0x29CC2, 0x29DAC, 0x29E20, 0x29F2E, 0x2A3F9,
-0x2A643).
+index the three pointers as one array (0x29CC2).
 Loaded and freed by fd2_play_full_combat_cinematic (only when lead_in_scene of
 the attacker's attack sheet is not 0), fd2_execute_special_attack_skill and
 fd2_play_class_promotion_cinematic; the pointers are not cleared after the free.
