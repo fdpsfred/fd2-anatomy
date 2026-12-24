@@ -39,5 +39,5 @@ M:00012fdd:W	struct_field	`runtime_char.pos_y`	00012fd9,00012fdd	agent	寫入移
 S:00012fe0:R	local_var	框架 −0x14 的區域變數：視窗捲動格數（src 的 scroll_window_flag）	00012fe0,00012fe4	agent	ESP 為入口 −0x1C，[ESP+0x8] 即 −0x14；加到視窗原點 Y（0x53AAD）	
 M:00012ff0:W	struct_field	`runtime_char.walk_phase`	00012ff0,00013310	agent	共用尾段：本函式循序到達，fd2_walk_step_up 在 0x13310 以 JMP 跳入（ESP 同為入口 −0x1C、ESI 同為單位紀錄指標）；寫 0 回到站立相位 【中性寫法】`runtime_char` +0x04 `walk_phase`（uint8，行走相位）	
 I:00012ff0:1	plain_value	行走相位清為 0	00012ff0,00013310	agent	0 的初始化：步行結束回到站立；本函式與 fd2_walk_step_up 兩條進入路徑相同	
-I:00012ff4:1	plain_value	`data_fd2_battle_compose_walk_step_sub_pixel_offset` 清為 0	00012ff4,00013310	agent	0 的初始化：每畫格累加的捲動位移在步行結束時歸零；本函式與 fd2_walk_step_up 兩條進入路徑相同	
+I:00012ff4:1	plain_value	`data_fd2_battle_compose_walk_scroll_offset` 清為 0	00012ff4,00013310	agent	0 的初始化：每畫格累加的捲動位移在步行結束時歸零；本函式與 fd2_walk_step_up 兩條進入路徑相同	
 I:00012ffe:1	plain_value	`data_fd2_battle_walk_anim_y_scroll_rows` 清為 0	00012ffe,00013310	agent	0 的初始化：步行結束時歸零；本函式與 fd2_walk_step_up 兩條進入路徑相同	

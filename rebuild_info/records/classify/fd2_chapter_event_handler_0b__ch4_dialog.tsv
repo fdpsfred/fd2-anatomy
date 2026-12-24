@@ -1,5 +1,5 @@
 key	class	target	basis	judge	note	range
-I:0003456f:0	named_const	`2`	0003456f,00034571	agent	以第 1 個參數傳給 fd2_load_chapter_portraits_and_dump_tmp（其紀錄：每筆出場紀錄 +0x15 byte 等於它時以該紀錄建立戰場角色），是劇情資料中的群組識別碼；src/ 註解稱為 portrait set 2 【中性寫法】出場群組值 2：第 4 章此事件要建立的角色出場紀錄群組；src/ 寫成字面值 2，沒有具名常數	
+I:0003456f:0	named_const	`2`	0003456f,00034571	agent	以第 1 個參數傳給 fd2_place_spawn_group_and_dump_tmp（其紀錄：每筆出場紀錄 +0x15 byte 等於它時以該紀錄建立戰場角色），是劇情資料中的群組識別碼；src/ 註解稱為 portrait set 2 【中性寫法】出場群組值 2：第 4 章此事件要建立的角色出場紀錄群組；src/ 寫成字面值 2，沒有具名常數	
 I:00034579:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字輸出時呼叫 fd2_portrait_blink_animation_step 的肖像眨眼旗標），值 1（真）	00034579,00034592,00034535	agent	8 次 PUSH 中第一個推入，0x34592 JMP 到 fd2_chapter_event_handler_09__ch3_char_cond 的共用尾段，0x3452F 再推第 1 個參數後 0x34535 CALL，所以是第 9 個參數；callee 紀錄寫明此參數是眨眼動畫旗標	
 I:0003457b:0	named_const	`DIALOG_LINE_HEIGHT`	0003457b,00034592,00034535	agent	fd2_display_dialog_scene 第 8 個參數（每行文字的高度，換行位移 = 列距 × 行高 × 行數）；畫面幾何，與其他對話呼叫相同 【中性寫法】對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	
 I:0003457d:0	named_const	`DIALOG_TEXT_BG_COLOR`	0003457d,00034592,00034535	agent	fd2_display_dialog_scene 第 7 個參數（字形背景的色盤索引，原樣傳給 fd2_blit_glyph_1bpp_with_outline 第 7 個參數） 【中性寫法】對話文字的背景填色調色盤索引 0x4A；src/ 寫成字面值 0x4A，沒有具名常數	

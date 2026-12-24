@@ -1,5 +1,5 @@
 key	class	target	basis	judge	note	range
-I:00028795:1	plain_value	空指標 0：寫進 `data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr` 的初值	00028795,00028889,00028894	agent	0x28889 推入它當 BG.DAT 載入（fd2_load_dat_resource）的第 2 個參數（要先釋放的舊緩衝區），依 callee 紀錄 0 時不釋放	
+I:00028795:1	plain_value	空指標 0：寫進 `data_fd2_battle_combat_cinematic_main_bg_buf_ptr` 的初值	00028795,00028889,00028894	agent	0x28889 推入它當 BG.DAT 載入（fd2_load_dat_resource）的第 2 個參數（要先釋放的舊緩衝區），依 callee 紀錄 0 時不釋放	
 S:0002879f:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施放者單位的 `runtime_char` 陣列索引	00028792,0002879f-000287b3	agent	__CHK 以 RET 4 取走 PUSH 0x54，PUSH EBX/ESI/EDI/EBP 與 SUB ESP,0x24 後 ESP 為入口 −0x34，[ESP+0x38] 即入口 +4；×0x50 加上 `data_fd2_battle_runtime_char_array_ptr` 得角色紀錄 EBX	
 I:000287a5:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：索引 ×4（SHL 2）	000287a3-000287aa	agent	EAX = 索引，SHL 2 得 idx*4，ADD EBX 得 idx*5，再 SHL 4 得 idx*0x50；0x50 即 `RUNTIME_CHAR_SIZE`	
 I:000287aa:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：idx*5 ×16（SHL 4）	000287a8,000287aa,000287b3	agent	接在 SHL 2、ADD EBX 之後，idx*5*16 = idx*0x50，0x287B3 加到陣列基底	
@@ -25,7 +25,7 @@ I:00028856:0	plain_value	空指標 0：fd2_load_dat_resource 的舊緩衝區參�
 S:00028862:W	local_var	框架 −0x1C（指標）：FIGANI.DAT 第 頭像編號×3 筆資源（姿勢精靈表）指標（同一回傳值的兩份複本之一）	0002885d,00028862	agent	返回、ADD ESP 前 ESP 為入口 −0x40，+0x24 得 −0x1C；同一個回傳值在 0x28869 又存到 −0x24；本份在 0x288E5、0x288E9 讀出當 fd2_play_char_intro_slide_in_anim 第 4、3 個參數；src/ 只有一個變數 idle_sheet	
 S:00028869:W	local_var	框架 −0x24（指標）：FIGANI.DAT 第 頭像編號×3 筆資源（姿勢精靈表）指標（同一回傳值的兩份複本之一）	00028866,00028869	agent	ADD ESP 後 ESP 為入口 −0x34，+0x10 得 −0x24；本份只在 0x289A4 讀出交給 free	
 I:0002886f:0	plain_value	空指標 0：fd2_load_dat_resource 的舊緩衝區參數	0002886f,00028876	agent	第 2 個參數，依 callee 紀錄 0 時不釋放；第 3 個參數是 0x2886E 推入的 頭像編號×3+1，回傳存進 ESI 當姿勢串流	
-S:00028885:R	local_var	框架 −0x2C 的 dword 區域變數：BG.DAT 背景編號	00028885,00028894	agent	ESP 為入口 −0x34，+8 得 −0x2C；推入成為 fd2_load_dat_resource 第 3 個參數，檔名 0x52381 是 BG.DAT，回傳寫進 `data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr`	
+S:00028885:R	local_var	框架 −0x2C 的 dword 區域變數：BG.DAT 背景編號	00028885,00028894	agent	ESP 為入口 −0x34，+8 得 −0x2C；推入成為 fd2_load_dat_resource 第 3 個參數，檔名 0x52381 是 BG.DAT，回傳寫進 `data_fd2_battle_combat_cinematic_main_bg_buf_ptr`	
 S:000288a1:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施放者單位的 `runtime_char` 陣列索引	000288a1,000288a9	agent	ESP 為入口 −0x34，[ESP+0x38] 即入口 +4；先推入成為 fd2_flash_char_hit_sprite 的第 2 個參數（單位編號）	
 S:000288a5:R	local_var	框架 −0x18（指標）：320×200 背景緩衝區指標	000288a5,000288a9	agent	一次 PUSH 後 ESP 為入口 −0x38，+0x20 得 −0x18；成為 fd2_flash_char_hit_sprite 的第 1 個參數（列距 0x140 的目的緩衝區）	
 I:000288b1:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	000288b1,000288c6	agent	最先推入，成為第 6 個參數，屬列舉值 【中性寫法】fd2_rle_blit_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 0xFFFFFFFF	
@@ -62,7 +62,7 @@ S:0002898f:R	local_var	框架 −0x14（指標）：320×200 背景緩衝區指�
 S:000289a4:R	local_var	框架 −0x24（指標）：FIGANI 姿勢精靈表指標	000289a4,000289a8	agent	ESP 為入口 −0x34，+0x10 得 −0x24；推入 free	
 S:000289c7:R	local_var	框架 −0x28（指標）：TAI.DAT RLE 圖像緩衝區指標	000289c7,000289cb	agent	ESP 為入口 −0x34，+0xC 得 −0x28；推入 free	
 I:000289d3:0	named_const	`WORK_AREA_SIZE`	000289d3,000289d8,000289e0	agent	malloc 的唯一參數，回傳寫回 0x53A49（入口處 0x287BF 釋放的同一個緩衝區） 【中性寫法】戰場工作區的總 byte 數 0x25680（列距 0x1C8 × 0x150 列）；src/ 寫成字面值 0x25680，沒有具名常數	
-M:000289eb:R	struct_field	`chapter_battle_setup.tile_set_id`	000289e5,000289eb,000289ee,000289f0,000289fc	agent	×2（ADD EDI,EDI）推入成為 fd2_load_dat_resource 第 3 個參數，檔名是 FDSHAP.DAT（0x51A65），回傳寫回 `data_fd2_battle_scene_tile_gfx_ptr`；與 fd2_play_full_combat_cinematic 0x2907A 相同 【中性寫法】`data_fd2_tile_event_data_table_ptr` 指向的戰場資料區塊 +0x00 byte：戰場圖塊組編號	
+M:000289eb:R	struct_field	`chapter_battle_setup.tile_set_id`	000289e5,000289eb,000289ee,000289f0,000289fc	agent	×2（ADD EDI,EDI）推入成為 fd2_load_dat_resource 第 3 個參數，檔名是 FDSHAP.DAT（0x51A65），回傳寫回 `data_fd2_battle_scene_tile_gfx_ptr`；與 fd2_play_full_combat_cinematic 0x2907A 相同 【中性寫法】`data_fd2_chapter_battle_setup_ptr` 指向的戰場資料區塊 +0x00 byte：戰場圖塊組編號	
 I:00028a09:0	plain_value	等待的 BIOS tick 數 6	00028a09,00028a0b	agent	fd2_wait_n_bios_ticks 的唯一參數	
 I:00028a18:0	named_const	`SCREEN_SIZE`	00028a18,00028a24	agent	memset 的第 3 個參數（長度），目標是 0xA0000 【中性寫法】320×200 畫面的 byte 數 0xFA00；src/ 寫成字面值 64000，沒有具名常數	
 I:00028a1d:0	plain_value	memset 的填入值 0	00028a1d,00028a24	agent	memset 的第 2 個參數，把畫面清成 0	

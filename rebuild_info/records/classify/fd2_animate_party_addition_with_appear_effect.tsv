@@ -8,7 +8,7 @@ S:000329cf:W	local_var	框架 −0x1C：FDOTHER.DAT 資源 9 的閃光精靈表�
 I:000329d3:0	named_const	`WORK_AREA_SIZE`	000329d3,000329d8,000329e0	agent	malloc 大小：配置工作區備份緩衝區；回傳值沒有檢查是否為 0 就直接當 memmove 的目的 【中性寫法】戰場工作區的總 byte 數 0x25680（列距 0x1C8 × 0x150 列）
 S:000329e0:W	local_var	框架 −0x18：0x25680 byte 工作區備份緩衝區指標（src/ 的 scene_backup）	000329e0	agent	ESP 為入口 −0x20，+8 得 −0x18；存 malloc 的回傳值
 I:000329e4:0	named_const	`WORK_AREA_SIZE`	000329e4,000329e9,000329ef,000329f0	agent	memmove 第 3 個參數：把 [0x53A49]（`data_fd2_graphics_work_area_ptr`）的工作區存進備份（EAX 為第 1 個參數 dst） 【中性寫法】戰場工作區的總 byte 數 0x25680（列距 0x1C8 × 0x150 列）
-S:000329fe:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：出場群組值	000329fe,00032a02	agent	ESP 為入口 −0x20，+0x24 得 +4；推入成為 fd2_load_chapter_portraits_and_dump_tmp 的第 1 個參數（出場紀錄 +0x15 byte 等於它時建立戰場角色），本函式沒有其他用途
+S:000329fe:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：出場群組值	000329fe,00032a02	agent	ESP 為入口 −0x20，+0x24 得 +4；推入成為 fd2_place_spawn_group_and_dump_tmp 的第 1 個參數（出場紀錄 +0x15 byte 等於它時建立戰場角色），本函式沒有其他用途
 I:00032a0a:1	plain_value	畫格編號的初值 0	00032a0a	agent	寫入框架 −0x14 的畫格計數
 S:00032a0a:W	local_var	框架 −0x14：畫格編號（src/ 的 frame，0～0xB）	00032a0a	agent	ESP 為入口 −0x20，+0xC 得 −0x14
 I:00032a26:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：SHL 2 後加回原值得 ×5	00032a24-00032a29	agent	ESI 是角色索引

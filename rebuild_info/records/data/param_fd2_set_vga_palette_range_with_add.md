@@ -88,8 +88,8 @@ enum vga_dac {
 | src/field/chend2.c | 913 | fd2_chapter_29_end | 0x256EB | 不動 |
 | src/field/chend2.c | 919 | fd2_chapter_29_end | 0x25733 | 不動 |
 | src/field/chend2.c | 1017 | fd2_chapter_30_end | 0x258CD | 不動 |
-| src/field/chevt2.c | 299 | fd2_cinematic_chapter_portrait_dump_with_white_flash | 0x35863 | 不動（保留 `0xFF`） |
-| src/field/chevt2.c | 301 | fd2_cinematic_chapter_portrait_dump_with_white_flash | 0x35881 | 不動 |
+| src/field/chevt2.c | 299 | fd2_cinematic_place_spawn_group_with_white_flash | 0x35863 | 不動（保留 `0xFF`） |
+| src/field/chevt2.c | 301 | fd2_cinematic_place_spawn_group_with_white_flash | 0x35881 | 不動 |
 | src/field/chinit.c | 1267 | fd2_chapter_23_init | 0x3372D | 不動 |
 | src/field/chinit.c | 1285 | fd2_chapter_23_init | 0x33841 | 不動（保留 `0xff`） |
 | src/field/chinit.c | 1288 | fd2_chapter_23_init | 0x33866 | 不動 |

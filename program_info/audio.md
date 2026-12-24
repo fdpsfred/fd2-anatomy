@@ -12,8 +12,8 @@ Miles AIL (Audio Interface Library) vendor library 本體——完整函式 inve
   - `fd2_set_bgm_track_with_fade @ 0x25977` — BGM dispatcher
   - `fd2_play_sfx_with_handle @ 0x25A96` — SFX 播放器（sample slot 0）
   - `fd2_play_sfx_sample_from_bank @ 0x25B45` — SFX 播放器（sample slot 1）
-  - `fd2_load_status_effect_sfx @ 0x1D4CB` / `fd2_stop_and_free_status_effect_sfx @ 0x1D4F6`
-    — 狀態/法術 SFX bank 的載入與釋放配對
+  - `fd2_load_spell_sfx_bank @ 0x1D4CB` / `fd2_stop_and_free_spell_sfx_bank @ 0x1D4F6`
+    — 法術動畫 SFX bank 的載入與釋放配對
   - `fd2_load_figani_sfx_bank @ 0x2BC9A` — FIGANI 動畫 SFX bank 載入
   - BGM 表 `data_fd2_audio_per_chapter_player_turn_bgm_track[30] @ 0x51E63`、
     `data_fd2_audio_per_chapter_enemy_turn_bgm_track[30] @ 0x51E81`
@@ -66,9 +66,9 @@ sample 相對 bank base 的 byte offset、`entry+10` 的 dword 是結束 offset�
 再重設 sample slot 並 `AIL_start_sample` 播放。SFX sample bank 來自 `FDOTHER.DAT`。
 
 `fd2_play_sfx_sample_from_bank @ 0x25B45` 結構與上者相同，只是驅動第二個 sample slot；
-兩個 slot 讓不同 channel 的 SFX 不會互相截斷。狀態/法術 SFX bank 由
-`fd2_load_status_effect_sfx @ 0x1D4CB` 載入（`FDOTHER.DAT` entry 0x50）、由
-`fd2_stop_and_free_status_effect_sfx @ 0x1D4F6` 停止並釋放。動畫用的 SFX bank 由
+兩個 slot 讓不同 channel 的 SFX 不會互相截斷。法術動畫 SFX bank 由
+`fd2_load_spell_sfx_bank @ 0x1D4CB` 載入（`FDOTHER.DAT` entry 0x50）、由
+`fd2_stop_and_free_spell_sfx_bank @ 0x1D4F6` 停止並釋放。動畫用的 SFX bank 由
 `fd2_load_figani_sfx_bank @ 0x2BC9A` 依 FIGANI header 的參照 byte 查一張 6-byte 索引表
 後載入對應 `FDOTHER.DAT` entry。
 

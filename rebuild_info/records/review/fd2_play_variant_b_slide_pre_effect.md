@@ -9,7 +9,7 @@
 | 00021ede-00021eeb | src/spell/spellcin.c:497 | 行為相同 | `PUSH 0x25680`（`WORK_AREA_SIZE`）呼叫 malloc（0x36D16），結果放 EDI；不檢查是否為 0 |
 | 00021eed-00021f0d | src/spell/spellcin.c:498-501 | 行為相同 | 推入 `[0x53aad]`、`[0x53aa9]`、8、0xD、0x1C8、EAX + 0x8088 呼叫 fd2_composite_battle_tile_map（0x11EEE，cdecl 六個參數） |
 | 00021f10-00021f15 | src/spell/spellcin.c:503 | 行為相同 | `MOV EBX,9`、`JMP 0x21F8F` 先到測試 |
-| 00021f17-00021f25 | src/spell/spellcin.c:505 | 行為相同 | EDX = `[0x53a6d]` `data_fd2_tile_anim_table_base`；`MOV EAX,[EDX+EAX*4+6]`、`ADD EAX,EDX`，存 `[ESP]` |
+| 00021f17-00021f25 | src/spell/spellcin.c:505 | 行為相同 | EDX = `[0x53a6d]` `data_fd2_graphics_palette_remap_tables_base`；`MOV EAX,[EDX+EAX*4+6]`、`ADD EAX,EDX`，存 `[ESP]` |
 | 00021f28-00021f39 | src/spell/spellcin.c:506 | 行為相同 | 推入 0x25680、EDI、`[0x53a49]` `data_fd2_graphics_work_area_ptr` 呼叫 memmove（0x373C4） |
 | 00021f3c-00021f51 | src/spell/spellcin.c:507 | 行為相同 | 推入 `[ESP]`（對應表）、0xC0（`BATTLE_VIEW_HEIGHT`）、0、ESI（半徑）、EBP（圓心 y）、`[ESP+0x18]`（圓心 x）呼叫 fd2_render_filled_circle_band_anim（0x22046，cdecl 六個參數） |
 | 00021f54-00021f7d | src/spell/spellcin.c:508-510 | 行為相同 | 推入 0xC0、0x138、0x1C8、`[0x53a49]` + 0x8088、0x140、0xA0504 呼叫 fd2_blit_rectangle（0x11EB0，cdecl 六個參數） |

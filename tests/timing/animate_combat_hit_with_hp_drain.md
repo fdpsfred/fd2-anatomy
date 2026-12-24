@@ -25,30 +25,30 @@
 | `fd2_animate_combat_hit_with_hp_drain` | 指紋取前兩個參數的值與驅動呼叫的序號 | 兩邊的單位資料與種子相同，路徑由呼叫的序列決定（扣掉的 HP 會延續） |
 | `fd2_render_combat_hp_bar_segments` | 指紋取三個參數的值與驅動呼叫的序號 | 目的位址由面板座標決定，段數決定迴圈次數（0x1E757、0x1E79E）；同時證明兩邊畫的是同一串段數 |
 
-傷害計算 `fd2_execute_attack_damage_calculation` 與它的 callee 照常執行並計入。面板座標取呼叫者傳入的 `data_fd2_battle_combat_speech_bubble_pos_pairs` 第 0 筆，寫入 (100, 50)。
+傷害計算 `fd2_execute_attack_damage_calculation` 與它的 callee 照常執行並計入。面板座標取呼叫者傳入的 `data_fd2_battle_combat_panel_pos_pair` 第 0 筆，寫入 (100, 50)。
 
 ```timing
 snapshots idle 27
 marker delay
 stub fd2_animate_attack_hit_sequence
 stub fd2_blit_sheet_sprite_at_offset
-set data_fd2_battle_combat_speech_bubble_pos_pairs 0x64 0x00 0x00 0x00 0x32 0x00 0x00 0x00
+set data_fd2_battle_combat_panel_pos_pair 0x64 0x00 0x00 0x00 0x32 0x00 0x00 0x00
 set data_fd2_shared_rng_seed 0x3B 0x03
-call fd2_animate_combat_hit_with_hp_drain 1 39 &data_fd2_battle_combat_speech_bubble_pos_pairs
+call fd2_animate_combat_hit_with_hp_drain 1 39 &data_fd2_battle_combat_panel_pos_pair
 set data_fd2_shared_rng_seed 0x49 0xA6
-call fd2_animate_combat_hit_with_hp_drain 1 40 &data_fd2_battle_combat_speech_bubble_pos_pairs
+call fd2_animate_combat_hit_with_hp_drain 1 40 &data_fd2_battle_combat_panel_pos_pair
 set data_fd2_shared_rng_seed 0x3B 0x03
-call fd2_animate_combat_hit_with_hp_drain 15 41 &data_fd2_battle_combat_speech_bubble_pos_pairs
+call fd2_animate_combat_hit_with_hp_drain 15 41 &data_fd2_battle_combat_panel_pos_pair
 set data_fd2_shared_rng_seed 0x49 0xA6
-call fd2_animate_combat_hit_with_hp_drain 4 42 &data_fd2_battle_combat_speech_bubble_pos_pairs
+call fd2_animate_combat_hit_with_hp_drain 4 42 &data_fd2_battle_combat_panel_pos_pair
 set data_fd2_shared_rng_seed 0x85 0x58
-call fd2_animate_combat_hit_with_hp_drain 16 0 &data_fd2_battle_combat_speech_bubble_pos_pairs
+call fd2_animate_combat_hit_with_hp_drain 16 0 &data_fd2_battle_combat_panel_pos_pair
 set data_fd2_shared_rng_seed 0x85 0x58
-call fd2_animate_combat_hit_with_hp_drain 16 39 &data_fd2_battle_combat_speech_bubble_pos_pairs
+call fd2_animate_combat_hit_with_hp_drain 16 39 &data_fd2_battle_combat_panel_pos_pair
 set data_fd2_shared_rng_seed 0x7C 0xCA
-call fd2_animate_combat_hit_with_hp_drain 16 43 &data_fd2_battle_combat_speech_bubble_pos_pairs
+call fd2_animate_combat_hit_with_hp_drain 16 43 &data_fd2_battle_combat_panel_pos_pair
 set data_fd2_shared_rng_seed 0x3B 0x03
-call fd2_animate_combat_hit_with_hp_drain 31 2 &data_fd2_battle_combat_speech_bubble_pos_pairs
+call fd2_animate_combat_hit_with_hp_drain 31 2 &data_fd2_battle_combat_panel_pos_pair
 track fd2_animate_combat_hit_with_hp_drain arg0:v arg1:v drv
 track fd2_render_combat_hp_bar_segments arg0:v arg1:v arg2:v drv
 epilogue fd2_animate_combat_hit_with_hp_drain

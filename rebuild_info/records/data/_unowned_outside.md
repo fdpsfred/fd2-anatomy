@@ -13,7 +13,7 @@
 
 ### 2. 0x2755C 指向 0xA8174 的引用：刪除
 
-0x2755C `MOV EAX,[EAX+0x540ba]` 位在 `fd2_tick_summon_anim_variant_e_16slot` 內；EAX 是 0x2753B `SHL EAX,2` 算出的槽位索引 ×4，指令讀的是 `data_fd2_battle_summon_anim_variant_e_16slot_frame_counter_array`（0x540BA）的第 i 項。這條指令的 fixup 所指的 0x540BA 引用存在，Ghidra 另外把 EAX 錯推成 0x540BA，產生 0x540BA + 0x540BA = 0xA8174 這筆不存在的位址引用。0xA8174 不在任何記憶體區塊內，刪除這筆引用；指向 0x540BA 的引用保留（不在本單位範圍）。
+0x2755C `MOV EAX,[EAX+0x540ba]` 位在 `fd2_tick_cast_anim_holy_bolt` 內；EAX 是 0x2753B `SHL EAX,2` 算出的槽位索引 ×4，指令讀的是 `data_fd2_battle_cast_anim_holy_bolt_frame_counter_array`（0x540BA）的第 i 項。這條指令的 fixup 所指的 0x540BA 引用存在，Ghidra 另外把 EAX 錯推成 0x540BA，產生 0x540BA + 0x540BA = 0xA8174 這筆不存在的位址引用。0xA8174 不在任何記憶體區塊內，刪除這筆引用；指向 0x540BA 的引用保留（不在本單位範圍）。
 
 ### 3. AIL USE16 ISR 樣板內的 9 筆堆疊引用：刪除
 

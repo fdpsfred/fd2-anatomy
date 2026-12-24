@@ -9,7 +9,7 @@ I:00028a95:1	plain_value	空指標 0：框架 −0x1C 的防守方 FIGANI 姿勢
 S:00028a95:W	local_var	框架 −0x1C 的 dword 區域變數：防守方 FIGANI.DAT 第 頭像編號×3 筆資源（姿勢精靈表）的緩衝區指標	00028a95	agent	ESP 為入口 −0x40，+0x24 得 −0x1C；寫入初值 0	
 I:00028a9d:1	plain_value	空指標 0：框架 −0x14 的 TAI.DAT RLE 圖像緩衝區指標初值	00028a9d,00028c42,00028c4b	agent	0x28C42 推入當 fd2_load_dat_resource 的舊緩衝區，0 表示不釋放	
 S:00028a9d:W	local_var	框架 −0x14 的 dword 區域變數：TAI.DAT 資源（RLE 圖像，畫在 (0xA4, 0x9D)）的緩衝區指標	00028a9d	agent	ESP 為入口 −0x40，+0x2C 得 −0x14；寫入初值 0	
-I:00028aa5:1	plain_value	空指標 0：寫進 `data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr` 的初值	00028aa5,00028cc1,00028ccc	agent	0x28CC1 推入當 fd2_load_dat_resource 的舊緩衝區，0 表示不釋放	
+I:00028aa5:1	plain_value	空指標 0：寫進 `data_fd2_battle_combat_cinematic_main_bg_buf_ptr` 的初值	00028aa5,00028cc1,00028ccc	agent	0x28CC1 推入當 fd2_load_dat_resource 的舊緩衝區，0 表示不釋放	
 S:00028aaf:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：攻擊方單位的 `runtime_char` 陣列索引	00028aaf-00028ac3	agent	ESP 為入口 −0x40，[ESP+0x44] 即入口 +4；×0x50 加上 `data_fd2_battle_runtime_char_array_ptr` 得攻擊方紀錄 ESI	
 I:00028ab5:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：索引 ×4（SHL 2）	00028ab3-00028aba	agent	EAX = 索引，SHL 2 得 idx*4，ADD EDX 得 idx*5，再 SHL 4 得 idx*0x50；0x50 即 `RUNTIME_CHAR_SIZE`	
 I:00028aba:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：idx*5 ×16（SHL 4）	00028ab8,00028aba,00028ac3	agent	接在 SHL 2、ADD EDX 之後，idx*5*16 = idx*0x50，0x28AC3 加到陣列基底 EBX	
@@ -28,7 +28,7 @@ I:00028b32:0	named_const	`COMPOSITE_AREA_SIZE`	00028b32,00028b37,00028b3f	agent	
 I:00028b41:0	named_const	`SCREEN_SIZE`	00028b41,00028b49	agent	memset 的第 3 個參數（長度），目標是 EBP 的背景緩衝區 【中性寫法】320×200 一個畫面緩衝區的 byte 數 0xFA00；src/ 寫成字面值 64000，沒有具名常數	
 I:00028b46:0	plain_value	memset 的填入值 0	00028b46,00028b49	agent	成為 memset 的第 2 個參數，把背景緩衝區清成 0	
 M:00028b51:R	struct_field	`runtime_char.team`	00028b51-00028b5f	agent	為 0（`TEAM_ENEMY`）時 EAX = 攻擊方、EBX 保持防守方；否則 EAX = 防守方、EBX = 攻擊方；EAX 單位的背景編號存到框架 −0x28，EBX 單位的存到框架 −0x38 【中性寫法】`runtime_char` +0x06（uint8，`team`），元素為攻擊方	
-M:00028b67:R	array_elem	`data_fd2_chapter_combat_cinematic_mode_per_chapter` 以目前章節 chapter_id 為索引的 byte：章節預設的戰鬥過場背景編號	00028b61,00028b67,00028b6e	agent	EDX = `data_fd2_chapter_current_chapter_id`，MOVZX 讀 [EDX+0x52363]（每章 1 byte），存到框架 −0x28 當 EAX 單位背景編號的初值	
+M:00028b67:R	array_elem	`data_fd2_chapter_combat_cinematic_default_terrain_table` 以目前章節 chapter_id 為索引的 byte：章節預設的戰鬥過場背景編號	00028b61,00028b67,00028b6e	agent	EDX = `data_fd2_chapter_current_chapter_id`，MOVZX 讀 [EDX+0x52363]（每章 1 byte），存到框架 −0x28 當 EAX 單位背景編號的初值	
 S:00028b6e:W	local_var	框架 −0x28 的 dword 區域變數：EAX 單位（攻擊方隊伍為 0 時是攻擊方，否則是防守方）的 BG.DAT 背景編號	00028b67,00028b6e	agent	ESP 為入口 −0x40，+0x18 得 −0x28；寫入章節預設值	
 M:00028b72:R	struct_field	`runtime_char.job_id`	00028b72,00028b76,00028b79	agent	與 0x13 比較，相等時跳到 0x28B89 檢查是否保留章節預設值 【中性寫法】`runtime_char` +0x20（uint8，`job_id`），元素為 EAX 單位	
 I:00028b76:1	named_const	`JOB_DRAGON_KNIGHT`	00028b72,00028b76,00028b79	agent	job_id 等於 0x13 時跳到 0x28B89；與 fd2_check_char_is_flying 0x1F1B0 的同一條件 【中性寫法】職業編號（job_id）0x13，龍騎士（assets/proper_nouns.md 職業表識別字 DRAGON_KNIGHT，src/ 尚無對應常數）	
@@ -45,7 +45,7 @@ S:00028bad:R	local_array_elem	框架 −0x40 起 8 byte 輸出區塊（fd2_read_
 S:00028bb2:W	local_var	框架 −0x28 的 dword 區域變數：EAX 單位的 BG.DAT 背景編號（改為格屬性）	00028bad,00028bb2	agent	ESP 為入口 −0x40，+0x18 得 −0x28	
 M:00028bb9:R	struct_field	`runtime_char.pos_y`	00028bb9,00028bbd,00028bc2	agent	推入成為 fd2_read_tile_attribute_at_pos 的第 2 個參數（y 座標）；EBX 單位的格屬性一律先讀 【中性寫法】`runtime_char` +0x01（uint8，`pos_y`），元素為 EBX 單位	
 M:00028bbe:R	struct_field	`runtime_char.pos_x`	00028bbe,00028bc1,00028bc2	agent	最後推入，成為 fd2_read_tile_attribute_at_pos 的第 1 個參數（x 座標） 【中性寫法】`runtime_char` +0x00（uint8，`pos_x`），元素為 EBX 單位	
-M:00028bcf:R	array_elem	`data_fd2_chapter_combat_cinematic_mode_per_chapter` 以目前章節 chapter_id 為索引的 byte：章節預設的戰鬥過場背景編號（重讀）	00028bca,00028bcf,00028bd6,00028c41	agent	EAX = [0x53C03] 再讀 [EAX+0x52363]；同時存到框架 −0x38，EAX 本身在 0x28C0C 以外的路徑保留到 0x28C41 推入當 TAI.DAT 資源編號	
+M:00028bcf:R	array_elem	`data_fd2_chapter_combat_cinematic_default_terrain_table` 以目前章節 chapter_id 為索引的 byte：章節預設的戰鬥過場背景編號（重讀）	00028bca,00028bcf,00028bd6,00028c41	agent	EAX = [0x53C03] 再讀 [EAX+0x52363]；同時存到框架 −0x38，EAX 本身在 0x28C0C 以外的路徑保留到 0x28C41 推入當 TAI.DAT 資源編號	
 S:00028bd6:W	local_var	框架 −0x38 的 dword 區域變數：EBX 單位（攻擊方隊伍為 0 時是防守方，否則是攻擊方）的 BG.DAT 背景編號	00028bcf,00028bd6	agent	ESP 為入口 −0x40，+0x8 得 −0x38；寫入章節預設值；接近段旗標非 0 時在 0x28D97 當 BG.DAT 資源編號	
 M:00028bda:R	struct_field	`runtime_char.job_id`	00028bda,00028bde,00028be1	agent	等於 0x13 時跳到 0x28BF1 【中性寫法】`runtime_char` +0x20（uint8，`job_id`），元素為 EBX 單位	
 I:00028bde:1	named_const	`JOB_DRAGON_KNIGHT`	00028bde,00028be1	agent	job_id 等於 0x13 時跳到 0x28BF1 【中性寫法】職業編號（job_id）0x13，龍騎士（assets/proper_nouns.md 職業表識別字 DRAGON_KNIGHT，src/ 尚無對應常數）	
@@ -83,7 +83,7 @@ S:00028c9b:R	local_var	框架 −0x24 的 dword 區域變數：攻擊方姿勢�
 S:00028cac:W	local_var	框架 −0x24 的 dword 區域變數：攻擊方 FIGANI.DAT 第 頭像編號×3+1 筆資源（姿勢串流）的緩衝區指標	00028ca4,00028ca9,00028cac	agent	ESP 為入口 −0x40，+0x1C 得 −0x24；EAX 同值接著讀 +1	
 M:00028cb0:R	struct_field	`anim_sheet.lead_in_scene`	00028cac,00028cb0,00028cb4	agent	EAX 是剛載入的串流；fd2_execute_combat_hit_cinematic 的紀錄記 +1 非 0 時有接近段；本函式存到框架 −0x2C，決定背景載入方式並當 fd2_play_char_intro_slide_in_anim 的第 2 個參數（圖層旗標） 【中性寫法】攻擊方 FIGANI 姿勢串流（框架 −0x24 指向的緩衝區）+0x01 byte：非 0 表示有接近段	
 S:00028cb4:W	local_var	框架 −0x2C 的 dword 區域變數：攻擊方姿勢串流 +1 的接近段旗標	00028cb0,00028cb4	agent	ESP 為入口 −0x40，+0x14 得 −0x2C	
-S:00028cbd:R	local_var	框架 −0x28 的 dword 區域變數：EAX 單位的 BG.DAT 背景編號	00028cbd,00028ccc,00028cd4	agent	ESP 為入口 −0x40，+0x18 得 −0x28；最先推入成為 fd2_load_dat_resource 第 3 個參數，檔名是 BG.DAT（0x52381），回傳存進 `data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr`	
+S:00028cbd:R	local_var	框架 −0x28 的 dword 區域變數：EAX 單位的 BG.DAT 背景編號	00028cbd,00028ccc,00028cd4	agent	ESP 為入口 −0x40，+0x18 得 −0x28；最先推入成為 fd2_load_dat_resource 第 3 個參數，檔名是 BG.DAT（0x52381），回傳存進 `data_fd2_battle_combat_cinematic_main_bg_buf_ptr`	
 I:00028cd9:1	plain_value	與 0 比較：`data_fd2_battle_scripted_cinematic_mode_or_terrain_idx` 為 0 時才以攻擊方呼叫 fd2_flash_char_hit_sprite	00028cd9,00028ce0	agent	非 0 時跳到 0x28CEF；只區分 0 與非 0	
 S:00028ce2:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：攻擊方單位索引	00028ce2,00028ce6,00028ce7	agent	ESP 為入口 −0x40，+0x44 得 +4；先推入，成為 fd2_flash_char_hit_sprite 的第 2 個參數（單位編號），第 1 個參數是 EBP 的背景緩衝區	
 S:00028cef:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：防守方單位索引	00028cef,00028cf7	agent	ESP 為入口 −0x40，+0x48 得 +8；先推入，成為 fd2_check_can_counter_attack 的第 2 個參數（防守方索引）	
@@ -99,16 +99,16 @@ S:00028d2f:R	local_var	框架 −0x2C 的 dword 區域變數：攻擊方姿勢�
 I:00028d36:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	00028d36,00028d48	agent	最先推入，成為第 6 個參數；callee 紀錄中 0xFFFFFFFF 是原色複製模式，屬列舉值 【中性寫法】fd2_rle_blit_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 0xFFFFFFFF	
 I:00028d38:0	named_const	`SCREEN_PITCH`	00028d38,00028d48	agent	畫面幾何：fd2_rle_blit_sprite 第 5 個參數（目的列距），目的是 0x28D3D 推入的背景緩衝區 EBP 【中性寫法】320×200 緩衝區列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
 I:00028d3e:0	plain_value	背景 RLE 圖像的目的 y 座標 0x32（第 50 列）	00028d3e,00028d48	agent	fd2_rle_blit_sprite 第 3 個參數（目的 y），畫面座標	
-I:00028d40:0	plain_value	背景 RLE 圖像的目的 x 位移 0	00028d40,00028d48	agent	fd2_rle_blit_sprite 第 2 個參數；第 1 個參數是 0x28D42 推入的 `data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr`	
+I:00028d40:0	plain_value	背景 RLE 圖像的目的 x 位移 0	00028d40,00028d48	agent	fd2_rle_blit_sprite 第 2 個參數；第 1 個參數是 0x28D42 推入的 `data_fd2_battle_combat_cinematic_main_bg_buf_ptr`	
 I:00028d50:1	plain_value	與 0 比較：`data_fd2_battle_scripted_cinematic_mode_or_terrain_idx` 為 0 時才以防守方呼叫 fd2_flash_char_hit_sprite	00028d50,00028d57	agent	非 0 時跳到 0x28E35；只區分 0 與非 0	
 S:00028d5d:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：防守方單位索引	00028d5d,00028d61,00028d62	agent	ESP 為入口 −0x40，+0x48 得 +8；先推入，成為 fd2_flash_char_hit_sprite 的第 2 個參數（單位編號），第 1 個參數是 EBP 的背景緩衝區	
-I:00028d6f:1	plain_value	空指標 0：寫進 `data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr` 的初值	00028d6f,00028daa	agent	0x28D9B 推入的舊緩衝區是常數 0，不讀這個值；0x28DAA 寫入新的緩衝區	
+I:00028d6f:1	plain_value	空指標 0：寫進 `data_fd2_battle_combat_cinematic_attacker_bg_buf_ptr` 的初值	00028d6f,00028daa	agent	0x28D9B 推入的舊緩衝區是常數 0，不讀這個值；0x28DAA 寫入新的緩衝區	
 I:00028d79:1	plain_value	空指標 0：寫進 `data_fd2_battle_special_cinematic_bg_layers` 第 0 項的初值	00028d79,00028db1,00028dbc	agent	0x28DB1 推入當 fd2_load_dat_resource 的舊緩衝區，0 表示不釋放	
 M:00028d83:W	array_elem	`data_fd2_battle_special_cinematic_bg_layers`（0x5410B 起 3 個 uint32）第 1 項：背景圖層 1 的 RLE 圖像緩衝區指標	00028d83,00028dcb	agent	直接位址 0x5410F 落在陣列第 1 項；寫入 0，0x28DCB 讀出當舊緩衝區	
 I:00028d83:1	plain_value	空指標 0：`data_fd2_battle_special_cinematic_bg_layers` 第 1 項的初值	00028d83,00028dcb,00028dd6	agent	0x28DCB 推入當 fd2_load_dat_resource 的舊緩衝區，0 表示不釋放	
 M:00028d8d:W	array_elem	`data_fd2_battle_special_cinematic_bg_layers` 第 2 項（0x54113）：背景圖層 2 的 RLE 圖像緩衝區指標	00028d8d,00028de5	agent	直接位址 0x54113 落在陣列第 2 項；寫入 0，0x28DE5 讀出當舊緩衝區	
 I:00028d8d:1	plain_value	空指標 0：`data_fd2_battle_special_cinematic_bg_layers` 第 2 項的初值	00028d8d,00028de5,00028df0	agent	0x28DE5 推入當 fd2_load_dat_resource 的舊緩衝區，0 表示不釋放	
-S:00028d97:R	local_var	框架 −0x38 的 dword 區域變數：EBX 單位的 BG.DAT 背景編號	00028d97,00028da2,00028daa	agent	ESP 為入口 −0x40，+0x8 得 −0x38；最先推入成為 fd2_load_dat_resource 第 3 個參數，檔名 BG.DAT，回傳存進 `data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr`	
+S:00028d97:R	local_var	框架 −0x38 的 dword 區域變數：EBX 單位的 BG.DAT 背景編號	00028d97,00028da2,00028daa	agent	ESP 為入口 −0x40，+0x8 得 −0x38；最先推入成為 fd2_load_dat_resource 第 3 個參數，檔名 BG.DAT，回傳存進 `data_fd2_battle_combat_cinematic_attacker_bg_buf_ptr`	
 I:00028d9b:0	plain_value	空指標 0：不釋放舊緩衝區	00028d9b,00028da2	agent	成為 fd2_load_dat_resource 的第 2 個參數，依 callee 紀錄 0 時不釋放	
 I:00028daf:0	named_const	`BG_SPECIAL_CINEMATIC_LAYER_0`	00028daf,00028dbc,00028dc4	agent	fd2_load_dat_resource 第 3 個參數，回傳存進 `data_fd2_battle_special_cinematic_bg_layers` 第 0 項；三個圖層固定是 BG.DAT 第 0、1、2 筆 【中性寫法】BG.DAT 的資源編號 0（背景圖層 0）；src/ 寫成字面值 0，沒有具名常數	
 I:00028dc9:0	named_const	`BG_SPECIAL_CINEMATIC_LAYER_1`	00028dc9,00028dd6,00028dde	agent	fd2_load_dat_resource 第 3 個參數，回傳存進陣列第 1 項 【中性寫法】BG.DAT 的資源編號 1（背景圖層 1）；src/ 寫成字面值 1，沒有具名常數	
@@ -121,7 +121,7 @@ M:00028dfd:R	struct_field	`runtime_char.team`	00028dfd-00028e16	agent	ESI 仍是
 I:00028e1b:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	00028e1b,00028e2d	agent	最先推入，成為第 6 個參數，屬列舉值 【中性寫法】fd2_rle_blit_sprite 的繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 0xFFFFFFFF	
 I:00028e1d:0	named_const	`SCREEN_PITCH`	00028e1d,00028e2d	agent	畫面幾何：fd2_rle_blit_sprite 第 5 個參數（目的列距），目的是 0x28E22 推入的背景緩衝區 EBP 【中性寫法】320×200 緩衝區列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
 I:00028e23:0	plain_value	背景 RLE 圖像的目的 y 座標 0x32（第 50 列）	00028e23,00028e2d	agent	fd2_rle_blit_sprite 第 3 個參數，畫面座標	
-I:00028e25:0	plain_value	背景 RLE 圖像的目的 x 位移 0	00028e25,00028e2d	agent	fd2_rle_blit_sprite 第 2 個參數；第 1 個參數是 0x28E27 推入的 `data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr`（交換後）	
+I:00028e25:0	plain_value	背景 RLE 圖像的目的 x 位移 0	00028e25,00028e2d	agent	fd2_rle_blit_sprite 第 2 個參數；第 1 個參數是 0x28E27 推入的 `data_fd2_battle_combat_cinematic_attacker_bg_buf_ptr`（交換後）	
 I:00028e35:1	plain_value	與 0 比較：`data_fd2_battle_scripted_cinematic_mode_or_terrain_idx` 為 0 時才載入兩個 FIGANI 音效庫	00028e35,00028e3c	agent	非 0 時跳到 0x28E60，0x54117、0x5411B 保留先前的值；只區分 0 與非 0	
 S:00028e3e:R	local_var	框架 −0x24 的 dword 區域變數：攻擊方姿勢串流緩衝區指標	00028e3e,00028e42,00028e4a	agent	ESP 為入口 −0x40，+0x1C 得 −0x24；成為 fd2_load_figani_sfx_bank 的唯一參數，回傳存進 `data_fd2_audio_figani_sfx_bank_buf_ptr`	
 S:00028e4f:R	local_var	框架 −0x20 的 dword 區域變數：防守方姿勢串流緩衝區指標（未載入時為 0）	00028e4f,00028e53,00028e5b	agent	ESP 為入口 −0x40，+0x20 得 −0x20；成為 fd2_load_figani_sfx_bank 的唯一參數，回傳存進 `data_fd2_audio_figani_sfx_bank_defender_buf_ptr`	
@@ -187,7 +187,7 @@ M:0002903a:R	array_elem	`data_fd2_battle_special_cinematic_bg_layers` 第 1 項�
 M:00029048:R	array_elem	`data_fd2_battle_special_cinematic_bg_layers` 第 2 項（0x54113）：背景圖層 2 的 RLE 圖像緩衝區指標	00029048,0002904e	agent	推入後落到共用的 0x2904E 呼叫 free	
 I:00029056:1	plain_value	與 0 比較：`data_fd2_battle_scripted_cinematic_mode_or_terrain_idx` 為 0 時重建戰場狀態並淡入	00029056,0002905d	agent	非 0 時跳到 0x2910F 直接返回；只區分 0 與非 0	
 I:00029063:0	named_const	`WORK_AREA_SIZE`	00029063,00029068,00029070	agent	malloc 的唯一參數，回傳寫回 0x53A49（入口處 0x28B03 釋放的同一個緩衝區） 【中性寫法】戰場工作區的總 byte 數 0x25680（列距 0x1C8 × 0x150 列）；src/ 寫成字面值 0x25680，沒有具名常數	
-M:0002907a:R	struct_field	`chapter_battle_setup.tile_set_id`	00029075,0002907a,0002907d,0002908b	agent	×2（ADD EAX,EAX）推入成為 fd2_load_dat_resource 第 3 個參數，檔名是 FDSHAP.DAT（0x51A65），回傳寫回 `data_fd2_battle_scene_tile_gfx_ptr` 【中性寫法】`data_fd2_tile_event_data_table_ptr` 指向的戰場資料區塊 +0x00 byte：戰場圖塊組編號	
+M:0002907a:R	struct_field	`chapter_battle_setup.tile_set_id`	00029075,0002907a,0002907d,0002908b	agent	×2（ADD EAX,EAX）推入成為 fd2_load_dat_resource 第 3 個參數，檔名是 FDSHAP.DAT（0x51A65），回傳寫回 `data_fd2_battle_scene_tile_gfx_ptr` 【中性寫法】`data_fd2_chapter_battle_setup_ptr` 指向的戰場資料區塊 +0x00 byte：戰場圖塊組編號	
 I:0002909d:0	plain_value	等待的 BIOS tick 數 6	0002909d,0002909f	agent	fd2_wait_n_bios_ticks 的唯一參數	
 I:000290ac:0	named_const	`SCREEN_SIZE`	000290ac,000290b8	agent	memset 的第 3 個參數（長度），目標是 0xA0000 【中性寫法】320×200 畫面的 byte 數 0xFA00；src/ 寫成字面值 64000，沒有具名常數	
 I:000290b1:0	plain_value	memset 的填入值 0	000290b1,000290b8	agent	memset 的第 2 個參數，把畫面清成 0	

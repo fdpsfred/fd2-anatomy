@@ -1,8 +1,8 @@
 key	class	target	basis	judge	note	range
 S:0002df78:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：道具清單的道具數	0002df6b-0002df77,0002df78,0002df91,0002dfe6,0002e06b	agent	__CHK 以 RET 4 取走 PUSH 0x24，三個 PUSH 後 ESP 為入口 −0xC，[ESP+0x10] 即入口 +4；存進 EBX，算出最後索引（−1）與 −2 的界限，並以第 1 個參數傳給 fd2_render_shop_item_grid（其紀錄：道具數）	
 S:0002df7c:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：道具編號的 byte 陣列指標	0002df7c,0002dfe5,0002dfe7	agent	存進 ESI 後本函式不解參考，只以第 2 個參數原樣傳給 fd2_render_shop_item_grid（其紀錄：道具編號的 byte 陣列）	
-I:0002df82:0	named_const	`MENU_PANEL_SCROLL_ARROWS`	0002df82,0002df84,0002df89	agent	該函式紀錄：第 1 個參數是繪製模式，0 角落游標、1 左右捲動箭頭、2 箭頭加肖像列、3 名單格子加箭頭 【中性寫法】fd2_wait_input_with_chapter_dialog_blink 的繪製模式 1（左右捲動箭頭）；src/ 寫成字面值 1，沒有具名常數	
-I:0002df8c:1	named_const	`SCANCODE_RIGHT`	0002df84,0002df8c,0002df8f	agent	與 fd2_wait_input_with_chapter_dialog_blink 回傳的掃描碼比較；相等時游標 +1 【中性寫法】INT 16h 掃描碼 0x4D（→）；src/ 寫成字面值 0x4d	
+I:0002df82:0	named_const	`MENU_PANEL_SCROLL_ARROWS`	0002df82,0002df84,0002df89	agent	該函式紀錄：第 1 個參數是繪製模式，0 角落游標、1 左右捲動箭頭、2 箭頭加肖像列、3 名單格子加箭頭 【中性寫法】fd2_wait_input_with_town_menu_blink 的繪製模式 1（左右捲動箭頭）；src/ 寫成字面值 1，沒有具名常數	
+I:0002df8c:1	named_const	`SCANCODE_RIGHT`	0002df84,0002df8c,0002df8f	agent	與 fd2_wait_input_with_town_menu_blink 回傳的掃描碼比較；相等時游標 +1 【中性寫法】INT 16h 掃描碼 0x4D（→）；src/ 寫成字面值 0x4d	
 D:0002df91:1	plain_value	道具數 −1，即最後一項的索引	0002df91,0002df94,0002df9a	agent	游標已等於最後一項索引時不移動（JZ 到 0x2E0AF）；±1 的位移	
 I:0002dfa0:0	plain_value	fd2_play_sfx_with_handle 的第 3 個參數：播放次數 1	0002dfa0,0002dfaa	agent	最先推入；該函式紀錄中第 3 個參數是播放次數	
 I:0002dfa2:0	named_const	`COMMON_SFX_CURSOR_MOVE`	0002dfa2,0002dfa4,0002dfaa	agent	遊戲 ID：fd2_play_sfx_with_handle 的第 2 個參數，該函式紀錄中是音效庫內的樣本索引；四個移動方向都播同一個 【中性寫法】0x53EEC（`data_fd2_audio_fdother_sfx_bank_buf_ptr`）音效庫中的音效索引 0（游標移動音效）；src/ 寫成字面值 0，沒有具名常數	
@@ -25,8 +25,8 @@ D:0002e06b:1	named_const	`MENU_GRID_COLUMNS`	0002e06b,0002e06e,0002e074	agent	�
 I:0002e076:0	plain_value	fd2_play_sfx_with_handle 的第 3 個參數：播放次數 1	0002e076,0002e080	agent	最先推入；該函式紀錄中第 3 個參數是播放次數	
 I:0002e078:0	named_const	`COMMON_SFX_CURSOR_MOVE`	0002e078,0002e07a,0002e080	agent	遊戲 ID：fd2_play_sfx_with_handle 的第 2 個參數，音效庫內的樣本索引 【中性寫法】0x53EEC（`data_fd2_audio_fdother_sfx_bank_buf_ptr`）音效庫中的音效索引 0（游標移動音效）；src/ 寫成字面值 0，沒有具名常數	
 I:0002e088:1	named_const	`MENU_GRID_COLUMNS`	0002e088,0002e08f	agent	`data_fd2_ui_menu_cursor_idx` 加 2 後跳到 0x2DFB8 檢查是否要往上捲動 【中性寫法】商店道具格每列的欄數 2（游標下移一列）；src/ 寫成字面值 2，沒有具名常數	
-I:0002e094:1	named_const	`SCANCODE_ENTER`	0002e094,0002e097,0002e09e	agent	確定；fd2_wait_input_with_chapter_dialog_blink 紀錄中 0xE0 與 Insert 也改成 0x1C 【中性寫法】INT 16h 掃描碼 0x1C（Enter）；src/ 寫成字面值 0x1c	
+I:0002e094:1	named_const	`SCANCODE_ENTER`	0002e094,0002e097,0002e09e	agent	確定；fd2_wait_input_with_town_menu_blink 紀錄中 0xE0 與 Insert 也改成 0x1C 【中性寫法】INT 16h 掃描碼 0x1C（Enter）；src/ 寫成字面值 0x1c	
 I:0002e099:1	named_const	`SCANCODE_SPACE`	0002e099,0002e09c,0002e09e	agent	與 Enter 同樣是確定 【中性寫法】INT 16h 掃描碼 0x39（Space）；src/ 寫成字面值 0x39	
 I:0002e09e:1	named_const	`MENU_SELECT_CONFIRMED`	0002e09e,0002e0af,0002e0b7	agent	寫入 EDI 後非 0 結束迴圈並以 EAX 回傳；三個呼叫者（0x2F1DA、0x2F77E、0x2FA60）只把回傳值與 −1 比較，1 是取消以外的結果 【中性寫法】本函式回傳的結果碼 1（確定選擇）；src/ 寫成字面值 1，沒有具名常數	
-I:0002e0a5:1	named_const	`SCANCODE_ESC`	0002e0a5,0002e0a8,0002e0aa	agent	取消；fd2_wait_input_with_chapter_dialog_blink 紀錄中 Delete 也改成 0x01 【中性寫法】INT 16h 掃描碼 0x01（Esc）；src/ 寫成字面值 1	
+I:0002e0a5:1	named_const	`SCANCODE_ESC`	0002e0a5,0002e0a8,0002e0aa	agent	取消；fd2_wait_input_with_town_menu_blink 紀錄中 Delete 也改成 0x01 【中性寫法】INT 16h 掃描碼 0x01（Esc）；src/ 寫成字面值 1	
 I:0002e0aa:1	named_const	`MENU_SELECT_CANCELLED`	0002e0aa,0002e0af,0002e0b7	agent	哨兵值：呼叫者 0x2F786、0x2FA68 以 CMP EAX,-0x1 判斷取消 【中性寫法】本函式回傳的結果碼 −1（取消）；src/ 寫成字面值 -1，沒有具名常數	

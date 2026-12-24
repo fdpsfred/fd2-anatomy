@@ -15,10 +15,10 @@
 | 000128b7-000128dc | src/gfx/rndscene.c:317-318 | 行為相同 | `pos_y` 減 0x53AAD 後以 ×4 +1、×4 −1、×64、×9 分解成 ×0x2AC0（24 × 0x1C8），加上 `pos_x` 減 0x53AA9 後 `IMUL 0x18`。都是 32 位元加減乘，負的差值（視窗外一格）得負的位移。src/ 的 `* TILE_SIZE * WORK_AREA_PITCH` 合成同一個乘數，重建版的指令相同 |
 | 000128de-000128e5 | src/gfx/rndscene.c:319 | 行為相同 | [ESP+4]（`walk_phase`）`IMUL` ECX 後加圖塊位移，結果在 EBX（`blit_offset`） |
 | 000128e7-000128ef | src/gfx/rndscene.c:321-323 | 行為相同 | `MOVZX` 讀 +0x26（`status_turns[STATUS_PARALYSIS]`），不是 0 時 `ADD EBX,dword ptr [0x53A04]`，把 0 或 1 加進位移。全域是 uint32，重建版同為一條 dword 加法，沒有零擴展 |
-| 000128f5-00012904 | src/gfx/rndscene.c:325-329 | 行為相同 | `CMP dword ptr [ESP+4],0`：`walk_phase` 為 0 時取 0x53C0B `data_fd2_graphics_chapter_ambient_palette_anim_idx`，否則取 0x53C07 `data_fd2_graphics_chapter_walk_anim_alt_palette_idx`，都讀 dword 到 EDX（`frame`） |
+| 000128f5-00012904 | src/gfx/rndscene.c:325-329 | 行為相同 | `CMP dword ptr [ESP+4],0`：`walk_phase` 為 0 時取 0x53C0B `data_fd2_graphics_ambient_anim_phase`，否則取 0x53C07 `data_fd2_graphics_walk_anim_phase`，都讀 dword 到 EDX（`frame`） |
 | 0001290a-0001290f | src/gfx/rndscene.c:330-332 | 行為相同 | `CMP EDX,3`、`JNZ`：計數 3 換成畫格 1，相等比較，沒有號性問題。src/ 的 `CHAR_SPRITE_FRAMES_PER_FACING` 是 3 |
 | 00012914-0001291c | src/gfx/rndscene.c:333-335 | 行為相同 | 再讀一次 +0x26（`MOVZX`），不是 0 時 `XOR EDX,EDX`，麻痺的單位固定用畫格 0。src/ 同樣再讀一次欄位，而不是沿用前一次的結果 |
-| 0001291e-00012935 | src/gfx/rndscene.c:341-344 | 行為相同 | EDI × 0xC（`sprite_slot` × 4 個面向 × 3 畫格）＋ ESI × 3（×4 減 1）＋ EDX，當作 0x53A61 `data_fd2_portrait_sprite_cache` 開頭位移表的 dword 索引，讀出的位移加回快取起點。src/ 的索引累加在 `frame`，讀 `(int32 *)` 表後加起點，重建版的指令與暫存器相同 |
+| 0001291e-00012935 | src/gfx/rndscene.c:341-344 | 行為相同 | EDI × 0xC（`sprite_slot` × 4 個面向 × 3 畫格）＋ ESI × 3（×4 減 1）＋ EDX，當作 0x53A61 `data_fd2_map_sprite_cache` 開頭位移表的 dword 索引，讀出的位移加回快取起點。src/ 的索引累加在 `frame`，讀 `(int32 *)` 表後加起點，重建版的指令與暫存器相同 |
 | 00012937-0001293f | src/gfx/rndscene.c:346-347 | 行為相同 | `ADD EBX,0x75D8`（`WORK_AREA_VIEW_OFFSET - 6 * WORK_AREA_PITCH`）、`TEST EBX,EBX`、`JL 0x10B46`：位移是負的就不畫，0 仍要畫。`blit_offset` 是 int32，重建版同為 `JL` |
 | 00012945-0001295f | src/gfx/rndscene.c:351-353 | 行為相同 | `TEST byte ptr [ESP],0x80`（`CHARFLAG_ACTED`）為 0 時由右到左推入 0x1C8、工作區指標（0x53A49）加位移、來源位址，呼叫 0x4DEDA `fd2_tile_blit_24x24_passthrough`（cdecl 三個參數），再跳到共用的 `ADD ESP,0xC`。src/ 的參數順序與值相同 |
 | 00012961-00012970 | src/gfx/rndscene.c:354-357 | 行為相同 | 旗標成立時以同樣的三個參數呼叫 0x4DE56 `fd2_tile_blit_24x24_dimmed_grayscale` |

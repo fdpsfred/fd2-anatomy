@@ -24,13 +24,13 @@
 
 不併進 `enum team_filter`（編排者定案）。參數的值分屬兩個 enum，但 0～3 不在本函式內解讀，只原樣轉傳；本函式自己分派的是 4～6，所以參數註明 `/* enum target_select_mode */`，enum 的註解寫明低於 `TARGET_SELECT_MARKED_TILE` 的值是 `enum team_filter`。
 
-**2. `fd2_wait_input_with_chapter_dialog_blink`（0x2D85F）的第 1 個參數：沿用 `enum menu_panel_mode`。** 參數 [ESP+0x2C] 在 0x2D8B2 與 0x2D939 原樣推成 `fd2_render_chapter_intro_dialog_panels` 的第 2 個參數；本函式只在 0x2D8C3 `CMP dword ptr [ESP+0x2C],0x0`／`JNZ 0x2D901` 判斷是否為 0，0 時在四個角落畫游標精靈（0x2D8CA-0x2D8FF）。這就是 params_gfx_rndmenu 已審核通過、在 HEAD 的 src/include/ui_menu.h 的 `enum menu_panel_mode`（該紀錄以 0x2DA49-0x2DB4B 定義四個值，並在「## 交出的事項」交給本單位）。呼叫端：0x2D7CA `PUSH 0x0`（章節開頭選單）是 `MENU_PANEL_CORNER_CURSOR`，0x2DF82 `PUSH 0x1`（商店）是 `MENU_PANEL_SCROLL_ARROWS`，0x2E9BC、0x30D17、0x312D5 `PUSH 0x2`（三種一次顯示 3 列肖像的名單）是 `MENU_PANEL_PORTRAIT_ROW`，0x2E795 `PUSH 0x3`（隊員名單格子）是 `MENU_PANEL_ROSTER_GRID`。
+**2. `fd2_wait_input_with_town_menu_blink`（0x2D85F）的第 1 個參數：沿用 `enum menu_panel_mode`。** 參數 [ESP+0x2C] 在 0x2D8B2 與 0x2D939 原樣推成 `fd2_render_town_menu_panels` 的第 2 個參數；本函式只在 0x2D8C3 `CMP dword ptr [ESP+0x2C],0x0`／`JNZ 0x2D901` 判斷是否為 0，0 時在四個角落畫游標精靈（0x2D8CA-0x2D8FF）。這就是 params_gfx_rndmenu 已審核通過、在 HEAD 的 src/include/ui_menu.h 的 `enum menu_panel_mode`（該紀錄以 0x2DA49-0x2DB4B 定義四個值，並在「## 交出的事項」交給本單位）。呼叫端：0x2D7CA `PUSH 0x0`（章節開頭選單）是 `MENU_PANEL_OPTION_CURSOR`，0x2DF82 `PUSH 0x1`（商店）是 `MENU_PANEL_SCROLL_ARROWS`，0x2E9BC、0x30D17、0x312D5 `PUSH 0x2`（三種一次顯示 3 列肖像的名單）是 `MENU_PANEL_MEMBER_LIST`，0x2E795 `PUSH 0x3`（隊員名單格子）是 `MENU_PANEL_ROSTER_GRID`。
 
 ## 型別、長度、邊界與依據
 
 - `fd2_wait_for_action_target_input` 的 `mode`：4 byte（0x115C7 以 dword 載入 EDI），只有相等比較（0x115D1、0x11637、0x11719、0x11747 都接 JZ／JNZ），號性無從區分，維持 src/ 現在的 `int`，加 `/* enum target_select_mode */`；Ghidra 端由 ghidra_apply.py 建立 4 byte 的 `target_select_mode`。轉傳到 `fd2_scan_chars_within_manhattan_range` 的參數由 params_battle_btl_aitg 註明為 `int /* enum team_filter */`，同樣 4 byte。值域：0～3 是 `enum team_filter`，4～6 是本 enum；其他值（例如 5 以外不合法的表值）走 0x1174C 的篩選，篩選比較都不成立，確認永遠不接受。
 - src/spell/spellsel.c 的模式先存進 `input_result`（`int`，回傳值也存在同一個變數，原版都在 EDI：0x1D398、0x1D3B4），指定 enum 常數不改變產生的 `MOV EDI,imm`（0x1D398、0x1D3A1）。
-- `fd2_wait_input_with_chapter_dialog_blink` 的 `mode`：4 byte（0x2D8C3 以 dword 比較），只比較 0（JNZ），維持 `uint32`，加 `/* enum menu_panel_mode */`；Ghidra 中 `menu_panel_mode` 現在是 4 byte，與 `uint32` 相同，四個成員都已存在。
+- `fd2_wait_input_with_town_menu_blink` 的 `mode`：4 byte（0x2D8C3 以 dword 比較），只比較 0（JNZ），維持 `uint32`，加 `/* enum menu_panel_mode */`；Ghidra 中 `menu_panel_mode` 現在是 4 byte，與 `uint32` 相同，四個成員都已存在。
 - 全部替換都是等值的 enum 常數，只用於相等比較與推入參數，不涉及有號比較，不需轉型。
 - 本單位沒有全域，「## 全域型別」一節省略。
 
@@ -38,7 +38,7 @@
 
 followups.tsv 沒有任何一則。已 commit 或同批的設計紀錄中交給本單位的有兩項，逐項讀 asm 核對：
 
-- params_gfx_rndmenu.md「## 交出的事項」第 1 項（給 params_input_input，0x2D8C3 與呼叫端 0x2D7CA、0x2DF82、0x2E795、0x2E9BC、0x30D17、0x312D5）：成立。0x2D8B2、0x2D939 原樣把參數推給 `fd2_render_chapter_intro_dialog_panels`，0x2D8C3 只判斷 0；六個呼叫端都是 `PUSH imm` 接 `CALL 0x2D85F`。照它的要求沿用 `enum menu_panel_mode`，並在 src/include/input.h 與 src/input/input.c 的參數加 `/* enum menu_panel_mode */`（「## 套用」第 3、4 步）。enum 已在 HEAD 的 ui_menu.h，不必再插入。
+- params_gfx_rndmenu.md「## 交出的事項」第 1 項（給 params_input_input，0x2D8C3 與呼叫端 0x2D7CA、0x2DF82、0x2E795、0x2E9BC、0x30D17、0x312D5）：成立。0x2D8B2、0x2D939 原樣把參數推給 `fd2_render_town_menu_panels`，0x2D8C3 只判斷 0；六個呼叫端都是 `PUSH imm` 接 `CALL 0x2D85F`。照它的要求沿用 `enum menu_panel_mode`，並在 src/include/input.h 與 src/input/input.c 的參數加 `/* enum menu_panel_mode */`（「## 套用」第 3、4 步）。enum 已在 HEAD 的 ui_menu.h，不必再插入。
 - params_battle_btl_aitg.md「## 交出的事項」第 1 項（給 params_input_input，0x115C7、0x1174C、0x11637、0x11719、0x11747、0x18F74、0x1BED9）：成立。0x115C7 載入 EDI、0x1174C `PUSH EDI` 原樣轉傳，6、5、4 先在 0x11637、0x11719（以及 0x11747）分走。依編排者定案，I:00018f74:0 寫成 `TEAM_FILTER_ENEMY`、I:0001bed9:0 寫成 `TEAM_FILTER_PLAYER`，common.h 的 `enum team_filter` 段與該紀錄「## 套用」第 1 步逐字相同；4～6 命名為 `enum target_select_mode`（「## 設計」第 1 項）。
 
 ## 重大翻案
@@ -48,7 +48,7 @@ followups.tsv 沒有任何一則。已 commit 或同批的設計紀錄中交給�
 
 ## 交出的事項
 
-- 給第 36 張（逐函式改寫）：src/input/input.c `fd2_wait_for_action_target_input` 標頭第 545-549 行的 Mode 4／5／6／Other 改用 `enum target_select_mode` 的名稱與 `enum team_filter`，並改正「## 重大翻案」的兩點（模式 6 不接受的是任何存活單位，0x1164A-0x11693；範圍檢查是範圍標記，0x11722-0x11745）；`fd2_wait_input_with_chapter_dialog_blink` 標頭第 138-139 行的「mode==0」改用 `MENU_PANEL_CORNER_CURSOR`（0x2D8C3）。標頭是 plate 的正本，本設計不動它。
+- 給第 36 張（逐函式改寫）：src/input/input.c `fd2_wait_for_action_target_input` 標頭第 545-549 行的 Mode 4／5／6／Other 改用 `enum target_select_mode` 的名稱與 `enum team_filter`，並改正「## 重大翻案」的兩點（模式 6 不接受的是任何存活單位，0x1164A-0x11693；範圍檢查是範圍標記，0x11722-0x11745）；`fd2_wait_input_with_town_menu_blink` 標頭第 138-139 行的「mode==0」改用 `MENU_PANEL_OPTION_CURSOR`（0x2D8C3）。標頭是 plate 的正本，本設計不動它。
 
 ## 套用
 
@@ -89,10 +89,10 @@ enum target_select_mode {
 
 3. `src/include/input.h` 的原型：
    - 第 50 行 `int fd2_wait_for_action_target_input(int mode, uint32 n_options, uint8 *pTarget_array);` 改成 `int fd2_wait_for_action_target_input(int /* enum target_select_mode */ mode, uint32 n_options, uint8 *pTarget_array);`。
-   - 第 53 行 `int fd2_wait_input_with_chapter_dialog_blink(uint32 mode);` 改成 `int fd2_wait_input_with_chapter_dialog_blink(uint32 /* enum menu_panel_mode */ mode);`。
+   - 第 53 行 `int fd2_wait_input_with_town_menu_blink(uint32 mode);` 改成 `int fd2_wait_input_with_town_menu_blink(uint32 /* enum menu_panel_mode */ mode);`。
 4. `src/input/input.c`（函式標頭註解都不改）：
-   - 第 142 行 `int fd2_wait_input_with_chapter_dialog_blink(uint32 mode)` 改成 `int fd2_wait_input_with_chapter_dialog_blink(uint32 /* enum menu_panel_mode */ mode)`。
-   - 第 167 行 `    if (mode == 0) {` 改成 `    if (mode == MENU_PANEL_CORNER_CURSOR) {`（0x2D8C3）。
+   - 第 142 行 `int fd2_wait_input_with_town_menu_blink(uint32 mode)` 改成 `int fd2_wait_input_with_town_menu_blink(uint32 /* enum menu_panel_mode */ mode)`。
+   - 第 167 行 `    if (mode == 0) {` 改成 `    if (mode == MENU_PANEL_OPTION_CURSOR) {`（0x2D8C3）。
    - 第 551 行 `int fd2_wait_for_action_target_input(int mode, uint32 n_options,` 改成 `int fd2_wait_for_action_target_input(int /* enum target_select_mode */ mode, uint32 n_options,`（下一行不動）。
    - 第 567 行 `    if (mode == 6) {` 改成 `    if (mode == TARGET_SELECT_TELEPORT_DEST) {`（0x115D1）。
    - 第 593 行 `            if (mode == 6) {` 改成 `            if (mode == TARGET_SELECT_TELEPORT_DEST) {`（0x11637）。
@@ -108,12 +108,12 @@ enum target_select_mode {
 7. `src/ui_menu/menu.c`：
    - 第 383 行（`fd2_player_action_menu_loop`）`    target_result = fd2_wait_for_action_target_input(4, 0, (uint8 *)0);` 改成 `    target_result = fd2_wait_for_action_target_input(TARGET_SELECT_MARKED_TILE, 0, (uint8 *)0);`（0x1897F）。
    - 第 570 行（`fd2_player_inline_action_menu_dispatch`）`        sel = fd2_wait_for_action_target_input(0, n_targets,` 改成 `        sel = fd2_wait_for_action_target_input(TEAM_FILTER_ENEMY, n_targets,`（0x18F74）。第 529、569 行由 params_battle_btl_aitg 處理，本單位不動。
-8. `fd2_wait_input_with_chapter_dialog_blink` 的呼叫端，只換括號內的數字：
-   - `src/ui_menu/chintro.c` 第 40 行 `fd2_wait_input_with_chapter_dialog_blink(0);` 改成 `fd2_wait_input_with_chapter_dialog_blink(MENU_PANEL_CORNER_CURSOR);`（0x2D7CA）。
-   - `src/ui_menu/chintro.c` 第 597 行 `fd2_wait_input_with_chapter_dialog_blink(3);` 改成 `fd2_wait_input_with_chapter_dialog_blink(MENU_PANEL_ROSTER_GRID);`（0x2E795）。
-   - `src/ui_menu/chintro.c` 第 740 行 `fd2_wait_input_with_chapter_dialog_blink(2);` 改成 `fd2_wait_input_with_chapter_dialog_blink(MENU_PANEL_PORTRAIT_ROW);`（0x2E9BC）。
-   - `src/ui_menu/promote.c` 第 114 行與第 265 行 `fd2_wait_input_with_chapter_dialog_blink(2);` 都改成 `fd2_wait_input_with_chapter_dialog_blink(MENU_PANEL_PORTRAIT_ROW);`（0x30D17、0x312D5）。
-   - `src/ui_menu/shop.c` 第 90 行 `fd2_wait_input_with_chapter_dialog_blink(1);` 改成 `fd2_wait_input_with_chapter_dialog_blink(MENU_PANEL_SCROLL_ARROWS);`（0x2DF82）。
+8. `fd2_wait_input_with_town_menu_blink` 的呼叫端，只換括號內的數字：
+   - `src/ui_menu/chintro.c` 第 40 行 `fd2_wait_input_with_town_menu_blink(0);` 改成 `fd2_wait_input_with_town_menu_blink(MENU_PANEL_OPTION_CURSOR);`（0x2D7CA）。
+   - `src/ui_menu/chintro.c` 第 597 行 `fd2_wait_input_with_town_menu_blink(3);` 改成 `fd2_wait_input_with_town_menu_blink(MENU_PANEL_ROSTER_GRID);`（0x2E795）。
+   - `src/ui_menu/chintro.c` 第 740 行 `fd2_wait_input_with_town_menu_blink(2);` 改成 `fd2_wait_input_with_town_menu_blink(MENU_PANEL_MEMBER_LIST);`（0x2E9BC）。
+   - `src/ui_menu/promote.c` 第 114 行與第 265 行 `fd2_wait_input_with_town_menu_blink(2);` 都改成 `fd2_wait_input_with_town_menu_blink(MENU_PANEL_MEMBER_LIST);`（0x30D17、0x312D5）。
+   - `src/ui_menu/shop.c` 第 90 行 `fd2_wait_input_with_town_menu_blink(1);` 改成 `fd2_wait_input_with_town_menu_blink(MENU_PANEL_SCROLL_ARROWS);`（0x2DF82）。
 9. tests/：tests/ 的 .c 沒有呼叫這兩個函式，也沒有引用本設計的名稱，不必改。
 
 ### 手動
@@ -131,13 +131,13 @@ enum target_select_mode {
 | --- | --- | --- | --- | --- | --- |
 | param:fd2_wait_for_action_target_input#0 | 0x6 | 4 | TARGET_SELECT_TELEPORT_DEST | 000115d1, 000115d4, 000115d6, 00011637, 0001163a, 00011640-0001170f, 0001bdf0, 0001d236 | 目標選取模式 6：選傳送目的格，第 2 個參數是被傳送者 |
 | param:fd2_wait_for_action_target_input#0 | 0x4 | 3 | TARGET_SELECT_MARKED_TILE | 00011722-00011745, 00011747, 0001174a, 0004dc15, 0001897f, 0001d398 | 目標選取模式 4：游標格在標出的範圍內就接受 |
-| param:fd2_wait_input_with_chapter_dialog_blink#0 | 0x2 | 3 | MENU_PANEL_PORTRAIT_ROW | 0002d8b2, 0002d939, 0002e9bc, 00030d17, 000312d5 | 繪製模式 2：捲動箭頭加最多 3 個肖像，原樣傳給面板繪製 |
+| param:fd2_wait_input_with_town_menu_blink#0 | 0x2 | 3 | MENU_PANEL_MEMBER_LIST | 0002d8b2, 0002d939, 0002e9bc, 00030d17, 000312d5 | 繪製模式 2：捲動箭頭加最多 3 個肖像，原樣傳給面板繪製 |
 | param:fd2_wait_for_action_target_input#0 | 0x5 | 2 | TARGET_SELECT_CANCEL_ONLY | 00011719, 0001171c, 0001d39d-0001d3a1 | 目標選取模式 5：確認鍵永不接受，只能取消 |
-| param:fd2_wait_input_with_chapter_dialog_blink#0 | 0x0 | 2 | MENU_PANEL_CORNER_CURSOR | 0002d7ca, 0002d8c3, 0002d8c8, 0002d8ca-0002d8ff | 繪製模式 0：在四個角落畫游標精靈 |
+| param:fd2_wait_input_with_town_menu_blink#0 | 0x0 | 2 | MENU_PANEL_OPTION_CURSOR | 0002d7ca, 0002d8c3, 0002d8c8, 0002d8ca-0002d8ff | 繪製模式 0：在四個角落畫游標精靈 |
 | param:fd2_wait_for_action_target_input#0 | 0x0 | 1 | TEAM_FILTER_ENEMY | 00018f74, 0001174c, 0001175f | 隊伍篩選值 0（敵人），原樣轉傳給 fd2_scan_chars_within_manhattan_range |
 | param:fd2_wait_for_action_target_input#0 | 0x3 | 1 | TEAM_FILTER_PLAYER | 0001bed9, 0001174c, 0001175f | 隊伍篩選值 3（我方），原樣轉傳給 fd2_scan_chars_within_manhattan_range |
-| param:fd2_wait_input_with_chapter_dialog_blink#0 | 0x1 | 1 | MENU_PANEL_SCROLL_ARROWS | 0002df82, 0002d8b2 | 繪製模式 1：只畫捲動箭頭 |
-| param:fd2_wait_input_with_chapter_dialog_blink#0 | 0x3 | 1 | MENU_PANEL_ROSTER_GRID | 0002e795, 0002d8b2 | 繪製模式 3：隊員名單格子加捲動箭頭 |
+| param:fd2_wait_input_with_town_menu_blink#0 | 0x1 | 1 | MENU_PANEL_SCROLL_ARROWS | 0002df82, 0002d8b2 | 繪製模式 1：只畫捲動箭頭 |
+| param:fd2_wait_input_with_town_menu_blink#0 | 0x3 | 1 | MENU_PANEL_ROSTER_GRID | 0002e795, 0002d8b2 | 繪製模式 3：隊員名單格子加捲動箭頭 |
 
 ## 個別決定
 
@@ -159,10 +159,10 @@ enum target_select_mode {
 | I:0001d236:0 | TARGET_SELECT_TELEPORT_DEST | 目標選取模式 6：選傳送目的格，第 2 個參數是被傳送者 |
 | I:0001d398:1 | TARGET_SELECT_MARKED_TILE | 目標選取模式 4：游標格在標出的範圍內就接受 |
 | I:0001d3a1:1 | TARGET_SELECT_CANCEL_ONLY | 目標選取模式 5：確認鍵永不接受，只能取消 |
-| I:0002d7ca:0 | MENU_PANEL_CORNER_CURSOR | 繪製模式 0：在四個角落畫游標精靈 |
-| I:0002d8c3:1 | MENU_PANEL_CORNER_CURSOR | 繪製模式 0：在四個角落畫游標精靈 |
+| I:0002d7ca:0 | MENU_PANEL_OPTION_CURSOR | 繪製模式 0：在四個角落畫游標精靈 |
+| I:0002d8c3:1 | MENU_PANEL_OPTION_CURSOR | 繪製模式 0：在四個角落畫游標精靈 |
 | I:0002df82:0 | MENU_PANEL_SCROLL_ARROWS | 繪製模式 1：只畫捲動箭頭 |
 | I:0002e795:0 | MENU_PANEL_ROSTER_GRID | 繪製模式 3：隊員名單格子加捲動箭頭 |
-| I:0002e9bc:0 | MENU_PANEL_PORTRAIT_ROW | 繪製模式 2：捲動箭頭加最多 3 個肖像，原樣傳給面板繪製 |
-| I:00030d17:0 | MENU_PANEL_PORTRAIT_ROW | 繪製模式 2：捲動箭頭加最多 3 個肖像，原樣傳給面板繪製 |
-| I:000312d5:0 | MENU_PANEL_PORTRAIT_ROW | 繪製模式 2：捲動箭頭加最多 3 個肖像，原樣傳給面板繪製 |
+| I:0002e9bc:0 | MENU_PANEL_MEMBER_LIST | 繪製模式 2：捲動箭頭加最多 3 個肖像，原樣傳給面板繪製 |
+| I:00030d17:0 | MENU_PANEL_MEMBER_LIST | 繪製模式 2：捲動箭頭加最多 3 個肖像，原樣傳給面板繪製 |
+| I:000312d5:0 | MENU_PANEL_MEMBER_LIST | 繪製模式 2：捲動箭頭加最多 3 個肖像，原樣傳給面板繪製 |

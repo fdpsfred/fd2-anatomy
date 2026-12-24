@@ -29,9 +29,9 @@
  * One-time setup: AIL startup, the MIDI driver with one sequence
  * handle and the digital driver with two sample handles (each driver's
  * available flag is set only when it installs), the seven FDOTHER.DAT
- * resources and the FDTXT.DAT text bank, three work buffers (tile event
- * consumed flags, graphics work area, shared party roster), VGA mode
- * 13h through INT 10h, the ambient palette animation tick latch from
+ * resources and the FDTXT.DAT text bank, three work buffers (chapter event
+ * state, graphics work area, shared party roster), VGA mode
+ * 13h through INT 10h, the ambient animation tick latch from
  * the BIOS tick word, and an RNG warm-up of rand() % 0x100 calls to
  * fd2_advance_rng_state.
  *
@@ -94,10 +94,10 @@ void main(void)
         (uint8 *)(fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdother_dat,
             (uint32)data_fd2_menu_dialog_box_sprite_sheet_ptr, FDOTHER_MENU_DIALOG_BOX_SPRITES));
-    data_fd2_tile_anim_table_base =
+    data_fd2_graphics_palette_remap_tables_base =
         fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdother_dat,
-            data_fd2_tile_anim_table_base, FDOTHER_PALETTE_REMAP_TABLES);
+            data_fd2_graphics_palette_remap_tables_base, FDOTHER_PALETTE_REMAP_TABLES);
     data_fd2_chinese_font_sheet =
         (uint8 *)fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdother_dat,
@@ -110,19 +110,19 @@ void main(void)
         (int16 *)fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdtxt_dat,
             (uint32)data_fd2_all_game_text_ptr, FDTXT_ALL_GAME_TEXT);
-    data_fd2_resource_portrait_sheet_ptr =
+    data_fd2_resource_effect_sheet_ptr =
         fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdother_dat,
-            data_fd2_resource_portrait_sheet_ptr, FDOTHER_PORTRAIT_SPRITES);
+            data_fd2_resource_effect_sheet_ptr, FDOTHER_EFFECT_SPRITES);
 
-    data_fd2_field_map_tile_event_consumed_flags_ptr = (uint8 *)malloc(TILE_EVENT_FLAGS_SIZE);
+    data_fd2_chapter_event_state_ptr = (uint8 *)malloc(CHAPTER_EVENT_STATE_SIZE);
     data_fd2_graphics_work_area_ptr = (uint8 *)malloc(WORK_AREA_SIZE);
     data_fd2_shared_menu_party_roster_buffer_ptr = (uint32)malloc(ROSTER_CHAR_CAPACITY * RUNTIME_CHAR_SIZE);
 
     data_fd2_input_int16_regs.w.ax = VIDEO_MODE_VGA_320X200;
     int386(INT_BIOS_VIDEO, &data_fd2_input_int16_regs, &data_fd2_input_int16_regs);
 
-    data_fd2_graphics_chapter_ambient_palette_anim_tick_latch =
+    data_fd2_graphics_ambient_anim_tick_latch =
         (uint32)(int32)(int16)BIOS_TICK_WORD;
 #ifdef FD2_REPLAY
     rng_warmup_count = 0;   /* deterministic warm-up; script SEED sets state */
@@ -355,9 +355,9 @@ int /* enum main_menu_result */ fd2_main_menu_dispatcher(void)
  * The three allocations (the file buffer, the chapter battle setup and
  * the battle character array) end the program when they fail: text
  * mode through INT 10h, the message, exit(1). The roster buffer, the
- * consumed tile-event flags and the resource buffers handed to
+ * chapter event state bytes and the resource buffers handed to
  * fd2_load_dat_resource are the ones the engine already owns. The
- * portrait cache is rebuilt by loading the form of every saved battle
+ * map sprite cache is rebuilt by loading the form of every saved battle
  * character, each record getting its cache slot, and is then written
  * to FD2.TMP. The spawn position table is loaded and freed again
  * without being read.
@@ -423,16 +423,16 @@ void fd2_load_save_and_init_engine(void)
             (uint32)data_fd2_chapter_char_spawn_pos_table,
             data_fd2_chapter_current_chapter_id * FDFIELD_RESOURCES_PER_CHAPTER + FDFIELD_SPAWN_POS_TABLE);
 
-    if (data_fd2_tile_event_data_table_ptr != 0)
-        free((void *)data_fd2_tile_event_data_table_ptr);
-    data_fd2_tile_event_data_table_ptr = (chapter_battle_setup *)malloc(sizeof(chapter_battle_setup));
-    if (data_fd2_tile_event_data_table_ptr == 0) {
+    if (data_fd2_chapter_battle_setup_ptr != 0)
+        free((void *)data_fd2_chapter_battle_setup_ptr);
+    data_fd2_chapter_battle_setup_ptr = (chapter_battle_setup *)malloc(sizeof(chapter_battle_setup));
+    if (data_fd2_chapter_battle_setup_ptr == 0) {
         data_fd2_input_int16_regs.w.ax = VIDEO_MODE_TEXT_80X25;
         int386(INT_BIOS_VIDEO, &data_fd2_input_int16_regs, &data_fd2_input_int16_regs);
         printf(data_fd2_string_save_load_oom_msg_tile_event);
         exit(1);
     }
-    memmove((void *)data_fd2_tile_event_data_table_ptr, save, sizeof(chapter_battle_setup));
+    memmove((void *)data_fd2_chapter_battle_setup_ptr, save, sizeof(chapter_battle_setup));
 
     fd2_load_chapter_background_layers();
     data_fd2_current_chapter_text_ptr =
@@ -447,18 +447,18 @@ void fd2_load_save_and_init_engine(void)
             data_fd2_chapter_current_chapter_id * FDFIELD_RESOURCES_PER_CHAPTER);
     data_fd2_battle_map_width_tiles = (int)data_fd2_battle_tile_map_ptr->width;
     data_fd2_battle_map_height_tiles = (int)data_fd2_battle_tile_map_ptr->height;
-    tile_resource = (uint32)data_fd2_tile_event_data_table_ptr->tile_set_id * FDSHAP_RESOURCES_PER_TILE_SET;
+    tile_resource = (uint32)data_fd2_chapter_battle_setup_ptr->tile_set_id * FDSHAP_RESOURCES_PER_TILE_SET;
     data_fd2_battle_scene_tile_gfx_ptr =
         (void *)fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdshap_dat,
             (uint32)data_fd2_battle_scene_tile_gfx_ptr, tile_resource);
-    data_fd2_tile_attribute_flags_buffer_ptr =
+    data_fd2_tile_attribute_table_ptr =
         (tile_attribute *)fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdshap_dat,
-            (uint32)data_fd2_tile_attribute_flags_buffer_ptr, tile_resource + FDSHAP_TILE_ATTRIBUTES);
+            (uint32)data_fd2_tile_attribute_table_ptr, tile_resource + FDSHAP_TILE_ATTRIBUTES);
     fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
-    data_fd2_battle_party_slot_count = (uint32)data_fd2_tile_event_data_table_ptr->party_slot_count;
-    data_fd2_resource_field_char_record_count = (uint32)data_fd2_tile_event_data_table_ptr->spawn_record_count;
+    data_fd2_battle_party_slot_count = (uint32)data_fd2_chapter_battle_setup_ptr->party_slot_count;
+    data_fd2_chapter_spawn_record_count = (uint32)data_fd2_chapter_battle_setup_ptr->spawn_record_count;
     data_fd2_battle_runtime_char_count = (uint32)scalars->runtime_char_count;
 
     if (data_fd2_battle_runtime_char_array_ptr != NULL)
@@ -473,22 +473,22 @@ void fd2_load_save_and_init_engine(void)
     }
     memmove(data_fd2_battle_runtime_char_array_ptr, save->battle_chars,
             data_fd2_battle_runtime_char_count * RUNTIME_CHAR_SIZE);
-    memmove((void *)data_fd2_field_map_tile_event_consumed_flags_ptr, save->tile_event_flags,
-            TILE_EVENT_FLAGS_SIZE);
+    memmove((void *)data_fd2_chapter_event_state_ptr, save->chapter_event_state,
+            CHAPTER_EVENT_STATE_SIZE);
 
-    if (data_fd2_portrait_sprite_cache != 0)
-        free((void *)data_fd2_portrait_sprite_cache);
+    if (data_fd2_map_sprite_cache != 0)
+        free((void *)data_fd2_map_sprite_cache);
     icon_fp = fopen("FDICON.B24", "rb");
-    data_fd2_resource_portrait_cache_count = 0;
+    data_fd2_resource_map_sprite_cache_count = 0;
     for (i = 0; i < (int)data_fd2_battle_runtime_char_count; i++) {
         data_fd2_battle_runtime_char_array_ptr[i].sprite_slot =
-            (uint8)fd2_load_portrait_to_cache(
+            (uint8)fd2_load_map_sprites_to_cache(
                 (uint32)data_fd2_battle_runtime_char_array_ptr[i].form_id, (uint32)icon_fp);
     }
     fclose(icon_fp);
 
     fp = fopen("FD2.TMP", "wb");
-    fwrite((void *)data_fd2_portrait_sprite_cache, 1, PORTRAIT_CACHE_SIZE, fp);
+    fwrite((void *)data_fd2_map_sprite_cache, 1, MAP_SPRITE_CACHE_SIZE, fp);
     fclose(fp);
 
     data_fd2_battle_turn_counter = (uint32)scalars->turn_counter;
@@ -557,7 +557,7 @@ void fd2_load_save_and_init_engine(void)
 
     fd2_composite_battle_frame(0);
     delay(200);
-    data_fd2_battle_current_active_char_idx = 0;
+    data_fd2_battle_next_ready_unit_search_idx = 0;
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
     fd2_clear_keyboard_buffer();
 }
@@ -576,10 +576,10 @@ void fd2_load_save_and_init_engine(void)
  * for its scene and changes neither of the two. */
 int32 data_fd2_battle_map_height_tiles;
 
-/* data_fd2_resource_portrait_sheet_ptr @ 0x53AD1
+/* data_fd2_resource_effect_sheet_ptr @ 0x53AD1
  *
- * Address of the effect sprite sheet, FDOTHER.DAT resource FDOTHER_PORTRAIT_SPRITES,
- * loaded once by main. It holds the combat panel (enum portrait_sheet_sprite), the warp
+ * Address of the effect sprite sheet, FDOTHER.DAT resource FDOTHER_EFFECT_SPRITES,
+ * loaded once by main. It holds the combat panel (enum effect_sheet_sprite), the warp
  * portal (enum warp_portal_open_anim) and the hit and spell effect frames.
  *
  * "LMI1", uint16 sprite count, then at +6 one 4-byte offset per sprite, counted from the
@@ -587,13 +587,13 @@ int32 data_fd2_battle_map_height_tiles;
  *
  * uint32 because, when it is a pointer, the compiler adds the 6 of the table reads in an
  * instruction of its own, e.g. in fd2_animate_spell_impact_per_target (0x1C688). */
-uint32 data_fd2_resource_portrait_sheet_ptr;
+uint32 data_fd2_resource_effect_sheet_ptr;
 
-/* data_fd2_field_map_tile_event_consumed_flags_ptr @ 0x53AD5
+/* data_fd2_chapter_event_state_ptr @ 0x53AD5
  *
- * TILE_EVENT_FLAGS_SIZE state bytes of the current chapter, indexed by the tile event
+ * CHAPTER_EVENT_STATE_SIZE state bytes of the current chapter, indexed by the tile event
  * number (battle_tile.flags & BATTLE_TILE_EVENT_MASK). Allocated once by main, cleared
- * at the chapter start (0x2060B) and kept in save_battle_state.tile_event_flags.
+ * at the chapter start (0x2060B) and kept in save_battle_state.chapter_event_state.
  *
  * Nonzero at a pickup tile: the pickup is taken (0x1924B, 0x194F3; by an AI unit
  * 0x13D05). fd2_tick_tile_event_animations then draws a chest open, as the next tile id
@@ -601,7 +601,7 @@ uint32 data_fd2_resource_portrait_sheet_ptr;
  *
  * The chapter event handlers use bytes of their own as once-only marks, counters or a
  * spawn group number, mostly from index 0x10 up (e.g. 0x34B57, 0x34E36). */
-uint8 *data_fd2_field_map_tile_event_consumed_flags_ptr;
+uint8 *data_fd2_chapter_event_state_ptr;
 
 /* data_fd2_ui_game_speed_flag @ 0x53AF9
  *
@@ -613,14 +613,14 @@ uint8 *data_fd2_field_map_tile_event_consumed_flags_ptr;
  * The sounds for it are the bank data_fd2_audio_speed_mode_attack_sfx_bank_buf_ptr. */
 uint8 data_fd2_ui_game_speed_flag;
 
-/* data_fd2_resource_field_char_record_count @ 0x53BE3
+/* data_fd2_chapter_spawn_record_count @ 0x53BE3
  *
  * Copy of chapter_battle_setup.spawn_record_count: the used entries of spawn_records,
  * which are scanned for one spawn group at a time (0x10BCC).
  *
  * The spawn position table has one entry per record in the same order; the positions of
  * the party slots follow them (0x10A5B). */
-int32 data_fd2_resource_field_char_record_count;
+int32 data_fd2_chapter_spawn_record_count;
 
 /* data_fd2_battle_party_slot_count @ 0x53BE7
  *
@@ -682,15 +682,15 @@ uint32 data_fd2_shared_menu_party_roster_buffer_ptr;
  * Set to 0 for a new game (0x25EFA). The saves keep it as a byte. */
 int32 data_fd2_shared_menu_party_member_count;
 
-/* data_fd2_graphics_chapter_ambient_palette_anim_tick_latch @ 0x53C0F
+/* data_fd2_graphics_ambient_anim_tick_latch @ 0x53C0F
  *
  * BIOS tick word, sign-extended, at the last advance of
- * data_fd2_graphics_chapter_ambient_palette_anim_idx. Set by main (0x25D8B) and by
- * fd2_tick_chapter_palette_animation (0x129CD).
+ * data_fd2_graphics_ambient_anim_phase. Set by main (0x25D8B) and by
+ * fd2_tick_map_anim_phases (0x129CD).
  *
  * The index advances when more than 4 ticks have passed or the difference is negative,
  * i.e. the tick word went back (0x12995-0x129AA). */
-uint32 data_fd2_graphics_chapter_ambient_palette_anim_tick_latch;
+uint32 data_fd2_graphics_ambient_anim_tick_latch;
 
 /* data_fd2_audio_bgm_sequence_handle @ 0x53ED0
  *
@@ -798,7 +798,7 @@ uint8 data_fd2_audio_sfx_enabled_flag = 1;
  * global in fd2_blit_24x24_at_window_relative_pos (0x12779). */
 uint32 data_fd2_cursor_highlight_sprite_sheet_ptr;
 
-/* data_fd2_tile_event_data_table_ptr @ 0x53A55
+/* data_fd2_chapter_battle_setup_ptr @ 0x53A55
  *
  * Battle setup of the current chapter: the tile events and also the turn events, the
  * pickups and the unit spawn records. FDFIELD.DAT resource chapter id *
@@ -809,7 +809,7 @@ uint32 data_fd2_cursor_highlight_sprite_sheet_ptr;
  * handlers set turn_events[].turn to arm later events (0x34AB4, 0x34AC5).
  *
  * fd2_chapter_transition_menu frees the block and sets this to 0 (0x2CB25-0x2CB3C). */
-chapter_battle_setup *data_fd2_tile_event_data_table_ptr;
+chapter_battle_setup *data_fd2_chapter_battle_setup_ptr;
 
 /* data_fd2_vga_palette_data_ptr @ 0x53A65
  *
@@ -821,16 +821,16 @@ chapter_battle_setup *data_fd2_tile_event_data_table_ptr;
  * credits palette is in place and then restores it (0x2C24B, 0x2C33B). */
 vga_dac_color *data_fd2_vga_palette_data_ptr;
 
-/* data_fd2_tile_attribute_flags_buffer_ptr @ 0x53A69
+/* data_fd2_tile_attribute_table_ptr @ 0x53A69
  *
  * Tile attributes of the current map, indexed by the tile id (battle_tile.tile_word &
  * BATTLE_TILE_ID_MASK). FDSHAP.DAT resource tile set id * FDSHAP_RESOURCES_PER_TILE_SET +
  * FDSHAP_TILE_ATTRIBUTES (0x1096F, 0x1026B).
  *
  * Always loaded together with the tile images, data_fd2_battle_scene_tile_gfx_ptr. */
-tile_attribute *data_fd2_tile_attribute_flags_buffer_ptr;
+tile_attribute *data_fd2_tile_attribute_table_ptr;
 
-/* data_fd2_tile_anim_table_base @ 0x53A6D
+/* data_fd2_graphics_palette_remap_tables_base @ 0x53A6D
  *
  * Address of the palette-remap tables (layout at enum palette_remap_ramp), FDOTHER.DAT
  * resource FDOTHER_PALETTE_REMAP_TABLES, loaded once by main. Used to tint the marked
@@ -838,7 +838,7 @@ tile_attribute *data_fd2_tile_attribute_flags_buffer_ptr;
  *
  * uint32 because the table lookups in spellcin.c compile to another instruction order
  * when it is a pointer. */
-uint32 data_fd2_tile_anim_table_base;
+uint32 data_fd2_graphics_palette_remap_tables_base;
 
 /* data_fd2_chinese_font_sheet @ 0x53A75
  *

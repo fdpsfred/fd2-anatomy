@@ -9,7 +9,7 @@
 - 第 3 個參數（目標數，有號比較 0x2AAA9、0x2B096）：1 與 3，走到與不走 0x2B02C 的換目標演出。0 不放：0x2B18B 會讀 `target_sheets[-1]`。
 - 第 4 個參數（目標清單，`arg buf`）：單位 0x0C、0x14、2。以 `patch` 把 0x0C 的 HP 設成 1（一擊歸 0）、0x14 設成 0x7FFF（有號 16 位元的最大值，0x2B107、0x2B128 以 `MOVSX` 讀），2 用快照的值；HP 的分段下降（0x2AEDA-0x2AF08）因此有三種大小。
 - 亂數（fd2_advance_rng_state：fd2_calc_magic_damage 的命中與浮動、0x2AF40 的震動方向、處理函式的散布）：種子 0～3。
-- 起始快照：CH02 與 CH26 的戰場起點，兩章的 `data_fd2_chapter_combat_cinematic_mode_per_chapter` 與單位不同。
+- 起始快照：CH02 與 CH26 的戰場起點，兩章的 `data_fd2_chapter_combat_cinematic_default_terrain_table` 與單位不同。
 - 堆積擁有者與指標欄位：本函式釋放、重新配置或讀寫的五個指標（0x2A83A-0x2A864、0x2A890、0x2B346-0x2B350、0x2B569-0x2B59A），以及取地形的函式讀的地圖、圖塊屬性與事件資料。處理函式表的 10 項是函式位址，兩邊不同，所以也宣告成指標欄位。
 - 沒有回傳值。結果是目標的 `runtime_char` 欄位、經驗值累計、亂數種子與上述指標全域。
 
@@ -24,10 +24,10 @@
 | fd2_execute_summon_spell_cast、fd2_execute_special_attack_skill | 0x2A7CE、0x2A7FB | 有自己的規格；這裡只比轉交的參數與之後直接返回 |
 | fd2_flash_char_hit_sprite、fd2_rle_blit_sprite、fd2_rle_blit_with_palette_remap、fd2_blit_rectangle、fd2_blit_indexed_sprite | 0x2A986、0x2A9AF、0x2AB8E、0x2AB6C、0x2B371 等 | 只畫進工作區或 VGA 畫面 |
 | fd2_play_char_intro_slide_in_anim、fd2_play_figani_animation_loop | 0x2AB12、0x2AB43 | 演出的畫面，沒有使用回傳值 |
-| fd2_play_palette_fade_to_black、fd2_play_palette_fade_in、fd2_composite_battle_frame、fd2_restore_portrait_cache_from_tmp | 0x2AA63、0x2B5AE、0x2B5D1、0x2B5C9、0x2B59F | 調色盤、合成畫面與讀檔 |
+| fd2_play_palette_fade_to_black、fd2_play_palette_fade_in、fd2_composite_battle_frame、fd2_restore_map_sprite_cache_from_tmp | 0x2AA63、0x2B5AE、0x2B5D1、0x2B5C9、0x2B59F | 調色盤、合成畫面與讀檔 |
 | fd2_play_sfx_with_handle、fd2_play_sfx_sample_from_bank | 0x2B4D7 與處理函式 | 播音效 |
 | fd2_wait_n_bios_ticks、delay | 0x2ACBC、0x2AFC4、0x2B1E4、0x2B3F6、0x2B5A6；0x2ABF3 | 等待 |
-| cos、sin | fd2_tick_summon_anim_variant_c_5slot_radial（0x26FBB、0x2700D） | 內部的 `FCOS`、`FSIN` 模擬器沒有實作；只決定精靈座標。兩邊連結同一個數學庫 |
+| cos、sin | fd2_tick_cast_anim_thunderclap（0x26FBB、0x2700D） | 內部的 `FCOS`、`FSIN` 模擬器沒有實作；只決定精靈座標。兩邊連結同一個數學庫 |
 
 ```emu
 function fd2_play_spell_cast_sequence
@@ -50,14 +50,14 @@ owner data_fd2_battle_tile_map_ptr
 pointer data_fd2_battle_tile_map_ptr+0
 owner data_fd2_graphics_work_area_ptr
 pointer data_fd2_graphics_work_area_ptr+0
-owner data_fd2_portrait_sprite_cache
-pointer data_fd2_portrait_sprite_cache+0
-owner data_fd2_tile_anim_table_base
-pointer data_fd2_tile_anim_table_base+0
-owner data_fd2_tile_attribute_flags_buffer_ptr
-pointer data_fd2_tile_attribute_flags_buffer_ptr+0
-owner data_fd2_tile_event_data_table_ptr
-pointer data_fd2_tile_event_data_table_ptr+0
+owner data_fd2_map_sprite_cache
+pointer data_fd2_map_sprite_cache+0
+owner data_fd2_graphics_palette_remap_tables_base
+pointer data_fd2_graphics_palette_remap_tables_base+0
+owner data_fd2_tile_attribute_table_ptr
+pointer data_fd2_tile_attribute_table_ptr+0
+owner data_fd2_chapter_battle_setup_ptr
+pointer data_fd2_chapter_battle_setup_ptr+0
 pointer data_fd2_battle_spell_cast_cinematic_phase_handler_table+0x0
 pointer data_fd2_battle_spell_cast_cinematic_phase_handler_table+0x4
 pointer data_fd2_battle_spell_cast_cinematic_phase_handler_table+0x8
@@ -86,7 +86,7 @@ stub fd2_play_palette_fade_in
 stub fd2_play_sfx_with_handle
 stub fd2_play_sfx_sample_from_bank
 stub fd2_wait_n_bios_ticks
-stub fd2_restore_portrait_cache_from_tmp
+stub fd2_restore_map_sprite_cache_from_tmp
 stub fd2_composite_battle_frame
 stub cos eax=0
 stub sin eax=0

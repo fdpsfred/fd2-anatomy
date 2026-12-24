@@ -7,7 +7,7 @@
 /* data_fd2_battle_pathfind_tile_attribute_table_ptr @ 0x60060
  *
  * Tile attribute table of the current search; every caller passes
- * data_fd2_tile_attribute_flags_buffer_ptr. The two neighbour-step functions
+ * data_fd2_tile_attribute_table_ptr. The two neighbour-step functions
  * index it by tile id (low 10 bits of battle_tile.tile_word) and use the
  * record's terrain_class as the index into the movement cost row (0x4E17B,
  * 0x4E33D).
@@ -102,13 +102,13 @@ uint8 *data_fd2_battle_pathfind_path_output_buffer_ptr;
  * 1 (0x4E3C6), which only means found. */
 uint8 data_fd2_battle_pathfind_best_path_length;
 
-/* data_fd2_battle_pathfind_mode_flags @ 0x6017A
+/* data_fd2_battle_pathfind_mode @ 0x6017A
  *
  * Search mode of fd2_pathfind_to_destination, the low byte of its mode argument;
  * the range fill does not use it. One value of enum pathfind_mode, not a set of
  * bits: fd2_pathfind_neighbor_step_with_tiebreak only tests it for equality with
  * PATHFIND_MODE_PATH_TIEBREAK (0x4E35B) and PATHFIND_MODE_LOCATE (0x4E385). */
-uint8 data_fd2_battle_pathfind_mode_flags; /* enum pathfind_mode */
+uint8 data_fd2_battle_pathfind_mode; /* enum pathfind_mode */
 
 /* data_fd2_battle_pathfind_current_depth @ 0x60077
  *
@@ -672,7 +672,7 @@ uint32 fd2_pathfind_to_destination(uint32 move_cost_row, uint32 x, uint32 y,
     data_fd2_battle_pathfind_path_output_buffer_ptr = (uint8 *)path_out;
     data_fd2_battle_pathfind_dst_x = (uint8)dest_x;
     data_fd2_battle_pathfind_dst_y = (uint8)dest_y;
-    data_fd2_battle_pathfind_mode_flags = (uint8)mode;
+    data_fd2_battle_pathfind_mode = (uint8)mode;
     data_fd2_battle_pathfind_battle_tile_map_ptr = (battle_tile_map *)tile_map;
     data_fd2_battle_pathfind_map_width = (uint8)((battle_tile_map *)tile_map)->width;
     data_fd2_battle_pathfind_map_height = (uint8)((battle_tile_map *)tile_map)->height;
@@ -955,7 +955,7 @@ int fd2_pathfind_neighbor_step_with_tiebreak(uint8 x, uint8 y,
     if ((int8)steps > (int8)tile->range_mark) {
         weight = fd2_pathfind_count_unique_directions();
     } else {
-        if (data_fd2_battle_pathfind_mode_flags != PATHFIND_MODE_PATH_TIEBREAK) {
+        if (data_fd2_battle_pathfind_mode != PATHFIND_MODE_PATH_TIEBREAK) {
             return 0;
         }
         weight = fd2_pathfind_count_unique_directions();
@@ -965,7 +965,7 @@ int fd2_pathfind_neighbor_step_with_tiebreak(uint8 x, uint8 y,
     }
     *weight_byte = (uint8)(weight | (*weight_byte & (BATTLE_TILE_ID_MASK >> 8)));
 
-    if (data_fd2_battle_pathfind_mode_flags == PATHFIND_MODE_LOCATE) {
+    if (data_fd2_battle_pathfind_mode == PATHFIND_MODE_LOCATE) {
         tile->range_mark = steps;
         fd2_pathfind_record_destination_xy(x, y, tile_mark);
         *steps_after = steps;
@@ -1262,7 +1262,7 @@ void fd2_pathfind_check_destination_save_path(uint8 x, uint8 y)
     "mov eax,[ebp+20h]" \
     "mov data_fd2_battle_pathfind_dst_y,al" \
     "mov eax,[ebp+24h]" \
-    "mov data_fd2_battle_pathfind_mode_flags,al" \
+    "mov data_fd2_battle_pathfind_mode,al" \
     modify [eax];
 
 #pragma aux fd2_pathfind_to_destination_store_map = \
@@ -1400,7 +1400,7 @@ void fd2_pathfind_check_destination_save_path(uint8 x, uint8 y)
     "cmp cl,al" \
     "db 7ch,58h" /* JL M3 */ \
     "jg W1" \
-    "cmp byte ptr data_fd2_battle_pathfind_mode_flags,1" \
+    "cmp byte ptr data_fd2_battle_pathfind_mode,1" \
     "db 75h,4dh" /* JNZ M3 */ \
     "call fd2_pathfind_count_unique_directions" \
     "mov ah,[ebx-2]" \
@@ -1416,7 +1416,7 @@ void fd2_pathfind_check_destination_save_path(uint8 x, uint8 y)
     modify [eax ecx];
 
 #pragma aux fd2_pathfind_neighbor_step_with_tiebreak_commit = \
-    "cmp byte ptr data_fd2_battle_pathfind_mode_flags,2" \
+    "cmp byte ptr data_fd2_battle_pathfind_mode,2" \
     "jnz M1" \
     "mov [ebx],cl" \
     "call fd2_pathfind_record_destination_xy" \

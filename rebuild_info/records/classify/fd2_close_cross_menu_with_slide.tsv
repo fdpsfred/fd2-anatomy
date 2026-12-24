@@ -1,0 +1,54 @@
+key	class	target	basis	judge	note	range
+S:000176c5:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：指向 int32[4] 逐角落停用旗標陣列的指標	000176c2,000176c5,00017753	agent	PUSH 4 個暫存器與 SUB ESP,0x18 後 ESP 為入口 −40，+0x30 得 +8；存進 EBP，0x17753 以角落索引讀元素	
+I:000176c9:0	plain_value	fd2_play_sfx_with_handle 的第 3 個參數：播放次數 1	000176c9,000176d3	agent	最先推入；依 callee 紀錄第 3 個參數原樣當 AIL_set_sample_loop_count 的次數	
+I:000176cb:0	named_const	`COMMON_SFX_CROSS_MENU`	000176cb,000176cd,000176d3	agent	遊戲 ID：fd2_play_sfx_with_handle 的第 2 個參數，依 callee 紀錄是音效庫內的樣本索引 【中性寫法】0x53EEC（`data_fd2_audio_fdother_sfx_bank_buf_ptr`）音效庫中的音效索引 8（關閉設定對話框時播放的音效）；src/ 寫成字面值 8，沒有具名常數	
+S:000176e0:W	local_var	框架 −24 的 int32：fd2_find_char_at_cursor_pos 回傳的游標格上角色索引（沒有則 −1）	000176db,000176e0	agent	0x176DB 呼叫的回傳值 EAX 存入；ESP 為入口 −40，+0x10 得 −24；之後在 0x17781 與 −1 比較、0x17788 推入當 fd2_paint_char_sprite_at_world_pos 的參數	
+I:000176e9:2	named_const	`TILE_SIZE`	000176e9,000176f5	agent	EDI = `data_fd2_battle_cursor_screen_x` × 0x18，0x176F5 加上工作區戰場視窗原點 【中性寫法】戰場圖塊邊長 0x18（24 像素）：把游標畫面欄換成工作區列內的 byte 位移；src/ 寫成字面值 0x18，沒有具名常數	
+I:000176f0:1	named_const	`WORK_AREA_VIEW_OFFSET`	000176e4,000176f0,000176f5	agent	畫面幾何：EAX = [0x53A49]（`data_fd2_graphics_work_area_ptr`）+ 0x8088，加到 EDI 成為游標格在工作區的左上角位址 【中性寫法】工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	
+I:000176ff:1	stride_part	0x2AC0（一格 24 列 × 列距 0x1C8）的乘法分解：SHL 2 後加回原值得 ×5	000176f7-00017702	agent	EDX = EAX = `data_fd2_battle_cursor_screen_y`	
+I:00017704:1	stride_part	0x2AC0（一格 24 列 × 列距 0x1C8）的乘法分解：×5 後 SHL 2 再減回得 ×19	00017704,00017707	agent	游標畫面列 ×19	
+I:00017709:1	stride_part	0x2AC0（一格 24 列 × 列距 0x1C8）的乘法分解：×19 後 SHL 6 得 ×0x4C0	00017709,0001770c	agent	結果同時存進 EDX 供下一步加回	
+I:0001770e:1	stride_part	0x2AC0（一格 24 列 × 列距 0x1C8）的乘法分解：×0x4C0 後 SHL 3 再加回得 ×0x2AC0	0001770e,00017711,00017713	agent	游標畫面列 ×0x2AC0 加到 EDI，EDI 成為游標格左上角在工作區的位址，迴圈中 0x17770 加上角落位移	
+I:00017715:1	named_const	`CROSS_MENU_ICON_OFFSET_UP`	00017715,000177cb,0001776c	agent	寫進框架 −40 起的 int32[4] 第 0 項；0xFFFFDC60 = −0x23A0 = −20 × 0x1C8；每畫格先加 0x8E8，4 個畫格後為 0（游標格左上角）；與 fd2_repaint_cross_menu_icons 0x17A0B 的同一個位移 【中性寫法】角落 0（上）精靈相對游標格的工作區 byte 位移初值 −0x23A0（往上 20 列 × 列距 0x1C8、第 0 欄）；src/ 寫成字面值 −0x23A0，沒有具名常數	
+S:00017715:W	local_array_elem	框架 −40 起 int32[4] 角落位移陣列的第 0 項（框架 −40）	00017715	agent	ESP 為入口 −40，[ESP] 即 −40；0x1776C 以 [ESP+ESI*4+8]（兩次 PUSH 後）讀出	
+I:0001771c:1	named_const	`CROSS_MENU_ICON_OFFSET_LEFT`	0001771c,000177d2	agent	0x378 = 2 × 0x1C8 − 0x18；陣列第 1 項；每畫格加 6；與 fd2_repaint_cross_menu_icons 0x17A12 的同一個位移 【中性寫法】角落 1（左）精靈相對游標格的工作區 byte 位移初值 0x378（往下 2 列 × 列距 0x1C8、往左 24 byte）；src/ 寫成字面值 0x378，沒有具名常數	
+S:0001771c:W	local_array_elem	框架 −40 起 int32[4] 角落位移陣列的第 1 項（框架 −36）	0001771c	agent	[ESP+0x4]，ESP 為入口 −40，得 −36	
+I:00017724:1	named_const	`CROSS_MENU_ICON_OFFSET_RIGHT`	00017724,000177d7	agent	0x3A8 = 2 × 0x1C8 + 0x18；陣列第 2 項；每畫格減 6；與 fd2_repaint_cross_menu_icons 0x17A1A 的同一個位移 【中性寫法】角落 2（右）精靈相對游標格的工作區 byte 位移初值 0x3A8（往下 2 列 × 列距 0x1C8、往右 24 byte）；src/ 寫成字面值 0x3A8，沒有具名常數	
+S:00017724:W	local_array_elem	框架 −40 起 int32[4] 角落位移陣列的第 2 項（框架 −32）	00017724	agent	[ESP+0x8]，ESP 為入口 −40，得 −32	
+I:0001772c:1	named_const	`CROSS_MENU_ICON_OFFSET_DOWN`	0001772c,000177dc	agent	0x2AC0 = 24 × 0x1C8；陣列第 3 項；每畫格減 0x8E8；與 fd2_repaint_cross_menu_icons 0x17A22 的同一個位移 【中性寫法】角落 3（下）精靈相對游標格的工作區 byte 位移初值 0x2AC0（往下 24 列 × 列距 0x1C8，一格高）；src/ 寫成字面值 0x2AC0，沒有具名常數	
+S:0001772c:W	local_array_elem	框架 −40 起 int32[4] 角落位移陣列的第 3 項（框架 −28）	0001772c	agent	[ESP+0xC]，ESP 為入口 −40，得 −28	
+I:00017734:1	plain_value	畫格計數的初值 0	00017734,0001773c,000177c4	agent	寫進框架 −20 後跳到 0x177C4 的迴圈條件	
+S:00017734:W	local_var	框架 −20 的 int32：滑出動畫的畫格計數	00017734	agent	ESP 為入口 −40，+0x14 得 −20；0x177C0 遞增、0x177C4 與 4 比較	
+S:00017743:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：指向 int32[4] 逐角落精靈組編號陣列的指標	00017743,00017747	agent	ESP 為入口 −40，+0x2C 得 +4；0x17747 以角落索引 EAX = ESI 讀元素	
+M:00017747:R	array_elem	參數 1 指向的 int32[4] 第 ESI 項：該角落的精靈組編號（每組 3 張精靈）	00017741,00017743,00017747,0001774a-00017751	agent	EAX = ESI（角落索引 0～3）；讀出後在 0x1774A～0x1774F 乘 3 成為精靈編號的組起點	
+I:0001774c:1	stride_part	精靈組編號乘 3 的乘法分解：SHL 2 後減回原值	0001774a-00017751	agent	每組 3 張精靈，組編號 × 3 為組內第 0 張的編號；再乘 4（0x17761 的 SIB 倍率）即索引表每組 0xC byte	
+M:00017753:R	array_elem	參數 2 指向的 int32[4] 第 ESI 項：該角落的停用旗標（乘 2 後加到精靈編號，選組內第 2 張）	000176c5,00017753,00017757,00017759	agent	EBP 是第 2 個參數；讀出後 ADD EDX,EDX 乘 2 再加組起點；與 fd2_repaint_cross_menu_icons 0x17A76 讀同一種陣列	
+M:00017761:R	array_elem	`data_fd2_menu_dialog_box_sprite_sheet_ptr` 指向的精靈集開頭 dword 位移表的第（組編號 × 3 + 停用旗標 × 2）項：該精靈資料相對精靈集起點的 byte 位移	0001775b,00017761,00017764,0001776b	agent	EBX = [0x53A89] 精靈集基底，EDX 為 0x17759 算出的精靈編號；讀出的位移加回基底（0x17764）得精靈資料位址，以第 2 個參數傳給 fd2_blit_sprite_with_stride_setup（該函式紀錄中為精靈資料的起點位址）	
+I:00017766:0	named_const	`WORK_AREA_PITCH`	00017766,00017773	agent	畫面幾何：最先推入，以第 3 個參數傳給 fd2_blit_sprite_with_stride_setup，依其紀錄是目的區每列間隔 byte 數 【中性寫法】工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1C8，沒有具名常數	
+S:0001776c:R	local_array_elem	框架 −40 起 int32[4] 角落位移陣列的第 ESI 項（ESI = 角落索引 0～3）	00017766,0001776b,0001776c,00017770,00017772	agent	兩次 PUSH 後 ESP 為入口 −48，+8 得 −40，[ESP+ESI*4+8] 為陣列元素；加上 EDI（游標格左上角位址）推入成為 fd2_blit_sprite_with_stride_setup 的第 1 個參數（目的位址）	
+I:0001777c:1	named_const	`(int)MENU_SLOT_COUNT`	0001777b,0001777c,0001777f	agent	ESI 從 0（0x177E9 的 XOR）遞增，有號比較 JL，到 4 時離開角落迴圈 【中性寫法】角落數 4，等於框架 −40 起角落位移陣列與兩個參數陣列的長度；src/ 寫成字面值 4，沒有具名常數	
+I:00017781:1	named_const	`CHAR_IDX_NONE`	00017781,00017786	agent	依 fd2_find_char_at_cursor_pos 的紀錄，沒有符合的角色時回傳 −1；等於 −1 時 JZ 跳過重畫角色 【中性寫法】fd2_find_char_at_cursor_pos 的哨兵回傳值 −1（游標格上沒有角色）；src/ 寫成字面值 −1，沒有具名常數	
+S:00017781:R	local_var	框架 −24 的游標格上角色索引	00017781	agent	角落迴圈結束後 ESP 為入口 −40，+0x10 得 −24	
+S:00017788:R	local_var	框架 −24 的游標格上角色索引	00017788,0001778c	agent	ESP 為入口 −40，+0x10 得 −24；推入成為 fd2_paint_char_sprite_at_world_pos 的第 1 個參數（runtime_char 陣列索引）	
+I:00017794:0	named_const	`BATTLE_VIEW_HEIGHT`	00017794,000177b8	agent	畫面幾何：最先推入，fd2_blit_rectangle 的第 6 個參數（列數） 【中性寫法】複製的列數 0xC0（192，戰場視窗 8 格 × 24）；src/ 寫成字面值 0xc0，沒有具名常數	
+I:00017799:0	named_const	`BATTLE_VIEW_WIDTH`	00017799,000177b8	agent	畫面幾何：fd2_blit_rectangle 的第 5 個參數（每列複製的 byte 數） 【中性寫法】每列複製到畫面的 byte 數 0x138（312，戰場視窗 13 格 × 24）；src/ 寫成字面值 0x138，沒有具名常數	
+I:0001779e:0	named_const	`WORK_AREA_PITCH`	0001779e,000177b8	agent	畫面幾何：fd2_blit_rectangle 的第 4 個參數（來源列距） 【中性寫法】工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1c8，沒有具名常數	
+I:000177a8:1	named_const	`WORK_AREA_VIEW_OFFSET`	000177a3,000177a8,000177ad,000177b8	agent	畫面幾何：EAX = [0x53A49]（`data_fd2_graphics_work_area_ptr`）+ 0x8088，推入成 fd2_blit_rectangle 的第 3 個參數（來源矩形左上角位址） 【中性寫法】工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	
+I:000177ae:0	named_const	`SCREEN_PITCH`	000177ae,000177b8	agent	畫面幾何：fd2_blit_rectangle 的第 2 個參數（目的地列距） 【中性寫法】VGA 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
+I:000177b3:0	named_const	`SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET`	000177b3,000177b8	agent	硬體位址：最後推入，fd2_blit_rectangle 的第 1 個參數（目的地矩形左上角），把工作區戰場視窗推到畫面 (4,4) 起的 312×192 區域 【中性寫法】VGA 畫面 0xA0000 往下 4 列、往右 4 byte 的位址 0xA0504（4×0x140 + 4）；src/ 寫成字面值 0xa0504，沒有具名常數	
+S:000177c0:R	local_var	框架 −20 的滑出動畫畫格計數	000177c0	agent	ESP 為入口 −40，+0x14 得 −20；INC 讀改寫	
+S:000177c0:W	local_var	框架 −20 的滑出動畫畫格計數	000177c0	agent	INC 寫回遞增後的畫格計數	
+I:000177c4:1	plain_value	滑出動畫的畫格數 4	000177c4,000177c9	agent	有號比較 JGE：計數 ≥ 4 時跳到 0x177ED 結束；不是陣列長度（與角落數 4 無關），4 畫格 × 每格 5 列 = 20 列正好讓角落 0 由 −0x23A0 回到 0	
+S:000177c4:R	local_var	框架 −20 的滑出動畫畫格計數	000177c4	agent	ESP 為入口 −40，+0x14 得 −20	
+I:000177cb:1	plain_value	角落 0 每畫格往下移 5 列：0x8E8 = 5 × 0x1C8	000177cb	agent	滑出動畫的每畫格位移量，加到框架 −40 的角落 0 位移	
+S:000177cb:R	local_array_elem	框架 −40 起 int32[4] 角落位移陣列的第 0 項（框架 −40）	000177cb	agent	ESP 為入口 −40，[ESP] 即 −40；ADD 讀改寫	
+S:000177cb:W	local_array_elem	框架 −40 起 int32[4] 角落位移陣列的第 0 項（框架 −40）	000177cb	agent	ADD 寫回	
+I:000177d2:1	plain_value	角落 1 每畫格往右移 6 byte	000177d2	agent	滑出動畫的每畫格位移量，4 畫格後 0x378 + 24 = 0x390（往下 2 列、第 0 欄）	
+S:000177d2:R	local_array_elem	框架 −40 起 int32[4] 角落位移陣列的第 1 項（框架 −36）	000177d2	agent	[ESP+0x4]，ESP 為入口 −40，得 −36；ADD 讀改寫	
+S:000177d2:W	local_array_elem	框架 −40 起 int32[4] 角落位移陣列的第 1 項（框架 −36）	000177d2	agent	ADD 寫回	
+I:000177d7:1	plain_value	角落 2 每畫格往左移 6 byte	000177d7	agent	滑出動畫的每畫格位移量，4 畫格後 0x3A8 − 24 = 0x390	
+S:000177d7:R	local_array_elem	框架 −40 起 int32[4] 角落位移陣列的第 2 項（框架 −32）	000177d7	agent	[ESP+0x8]，ESP 為入口 −40，得 −32；SUB 讀改寫	
+S:000177d7:W	local_array_elem	框架 −40 起 int32[4] 角落位移陣列的第 2 項（框架 −32）	000177d7	agent	SUB 寫回	
+I:000177dc:1	plain_value	角落 3 每畫格往上移 5 列：0x8E8 = 5 × 0x1C8	000177dc	agent	滑出動畫的每畫格位移量，4 畫格後 0x2AC0 − 0x23A0 = 0x720（往下 4 列）	
+S:000177dc:R	local_array_elem	框架 −40 起 int32[4] 角落位移陣列的第 3 項（框架 −28）	000177dc	agent	[ESP+0xC]，ESP 為入口 −40，得 −28；SUB 讀改寫	
+S:000177dc:W	local_array_elem	框架 −40 起 int32[4] 角落位移陣列的第 3 項（框架 −28）	000177dc	agent	SUB 寫回	

@@ -70,7 +70,7 @@ enum battle_view_tiles {
 
 /* Width in pixels, which is also the row stride, of the two-part parallax
  * background that fd2_load_chapter_background_layers builds in
- * data_fd2_graphics_static_bg_buffer_ptr for chapter indices 0x11, 0x15,
+ * data_fd2_graphics_map_bg_buffer_ptr for chapter indices 0x11, 0x15,
  * 0x16 and 0x1B, and that fd2_composite_battle_tile_map copies the battle
  * view out of. The two chapter pairs differ in height as well; only the
  * width is shared within a pair. */
@@ -81,7 +81,7 @@ enum parallax_bg_width {
 
 /* Height in rows of the two-part parallax background that
  * fd2_load_chapter_background_layers builds in
- * data_fd2_graphics_static_bg_buffer_ptr: the buffer is width * height
+ * data_fd2_graphics_map_bg_buffer_ptr: the buffer is width * height
  * bytes (width from enum parallax_bg_width), the top half sprite is drawn
  * at row 0 and the bottom half at row height / 2. */
 enum parallax_bg_height {
@@ -106,9 +106,9 @@ enum char_sprite_paint_mode {
     CHAR_SPRITE_PAINT_SILHOUETTE = 2  /* every opaque pixel in one colour (fd2_tile_blit_24x24_solid_color) */
 };
 
-/* fd2_tick_chapter_palette_animation steps the two chapter animation phases
- * (data_fd2_graphics_chapter_ambient_palette_anim_idx,
- * data_fd2_graphics_chapter_walk_anim_alt_palette_idx) through this many
+/* fd2_tick_map_anim_phases steps the two map animation phases
+ * (data_fd2_graphics_ambient_anim_phase,
+ * data_fd2_graphics_walk_anim_phase) through this many
  * values. */
 enum chapter_palette_anim {
     CHAPTER_PALETTE_ANIM_PHASE_COUNT = 4
@@ -219,7 +219,7 @@ enum hp_bar_geometry {
 };
 
 /* Combat panel of fd2_render_combat_combatant_panels: its top left corner is
- * the combatant's combat_bubble_pos (screen coordinates), and its HP bar
+ * the combatant's combat_panel_pos (screen coordinates), and its HP bar
  * starts COMBAT_PANEL_HP_BAR_X columns right of and COMBAT_PANEL_HP_BAR_Y
  * rows below that corner. */
 enum combat_panel_geometry {
@@ -260,7 +260,7 @@ enum palette_cycle {
 };
 
 /* Palette-remap tables: FDOTHER.DAT resource 3, pointed to by
- * data_fd2_tile_anim_table_base. A 6-byte header ("LMI1", uint16 table
+ * data_fd2_graphics_palette_remap_tables_base. A 6-byte header ("LMI1", uint16 table
  * count 23) is followed at +6 by 4-byte offsets from the start of the
  * buffer; entry i locates 256-byte remap table i (palette index to palette
  * index). Tables 0..0x0A brighten toward white; 0x0B..0x0E tint toward red,
@@ -428,14 +428,14 @@ enum ui_sprite_layout {
     UI_PROMPT_ARROW_FRAME_COUNT = 2   /* frames of the blinking prompt arrow */
 };
 
-/* Sprite indices of the sheet at data_fd2_resource_portrait_sheet_ptr
- * (FDOTHER.DAT[6], FDOTHER_PORTRAIT_SPRITES) used by the combat panel and
+/* Sprite indices of the sheet at data_fd2_resource_effect_sheet_ptr
+ * (FDOTHER.DAT[6], FDOTHER_EFFECT_SPRITES) used by the combat panel and
  * fd2_animate_spell_full_screen_flash. */
-enum portrait_sheet_sprite {
-    PORTRAIT_SHEET_COMBAT_PANEL_OPEN_FIRST = 0x27, /* frame 0 of the 10-frame opening of the combat panel (0x27..0x30) */
-    PORTRAIT_SHEET_COMBAT_PANEL            = 0x30, /* the opened combat panel, last frame of the opening */
-    PORTRAIT_SHEET_SPELL_FLASH_A           = 0x4A, /* sprite composited on each target for the first flash image */
-    PORTRAIT_SHEET_SPELL_FLASH_B           = 0x4B  /* sprite composited on each target for the second flash image */
+enum effect_sheet_sprite {
+    EFFECT_SHEET_COMBAT_PANEL_OPEN_FIRST = 0x27, /* frame 0 of the 10-frame opening of the combat panel (0x27..0x30) */
+    EFFECT_SHEET_COMBAT_PANEL            = 0x30, /* the opened combat panel, last frame of the opening */
+    EFFECT_SHEET_SPELL_FLASH_A           = 0x4A, /* sprite composited on each target for the first flash image */
+    EFFECT_SHEET_SPELL_FLASH_B           = 0x4B  /* sprite composited on each target for the second flash image */
 };
 
 /* Sprite indices of the title main-menu sheet FDOTHER.DAT[7]
@@ -479,19 +479,19 @@ enum font_glyph_index {
     GLYPH_IDX_SKIPPED = 0x0A
 };
 
-/* fd2_render_summon_aura_sprite_ring draws a ring of
- * SUMMON_AURA_RING_SLOT_COUNT sprites, one per slot, whose frame counters are
- * data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[7..14]. A
+/* fd2_tick_cast_anim_blaze draws a ring of
+ * CAST_ANIM_BLAZE_SLOT_COUNT sprites, one per slot, whose frame counters are
+ * data_fd2_battle_cast_anim_fire_blaze_frame_counter_array[7..14]. A
  * slot draws sprite (group start + frame counter) while
- * 0 <= frame counter < SUMMON_AURA_RING_FRAME_COUNT; the two sprite groups
- * start at 0 and SUMMON_AURA_RING_FRAME_COUNT. */
-enum summon_aura_ring_layout {
-    SUMMON_AURA_RING_SLOT_COUNT  = 8,   /* slots: entries of the two ring tables */
-    SUMMON_AURA_RING_FRAME_COUNT = 0xF  /* frames of each sprite group (sprites 0..14, 15..29) */
+ * 0 <= frame counter < CAST_ANIM_BLAZE_FRAME_COUNT; the two sprite groups
+ * start at 0 and CAST_ANIM_BLAZE_FRAME_COUNT. */
+enum cast_anim_blaze_layout {
+    CAST_ANIM_BLAZE_SLOT_COUNT  = 8,   /* slots: entries of the two ring tables */
+    CAST_ANIM_BLAZE_FRAME_COUNT = 0xF  /* frames of each sprite group (sprites 0..14, 15..29) */
 };
 
 /* Fixed-point source coordinates of the scaled blitters
- * (fd2_blit_scaled_tile_map_view, fd2_blit_scaled_chapter_pose):
+ * (fd2_blit_scaled_tile_map_view, fd2_blit_scaled_town_picture):
  * SCALED_BLIT_FP_PIXEL units are one source pixel, so a scale step of
  * SCALED_BLIT_FP_PIXEL draws at 1:1. */
 enum scaled_blit_fixed_point {
@@ -614,7 +614,7 @@ ASSERT_SIZE(saved_screen_block_header, 8);
 
 #pragma pack()
 
-/* Battle preview screen (fd2_render_battle_scene_with_portrait_grid_layout):
+/* Battle preview screen (fd2_render_battle_preview_screen):
  * tiles of the atlas passed as its first argument. */
 enum battle_preview_layout {
     BATTLE_PREVIEW_DIGIT_TILE_BASE   = 0x40, /* tile of decimal digit d = base + d (the chapter number) */
@@ -640,30 +640,30 @@ extern void *data_fd2_battle_scene_tile_gfx_ptr;                                
 extern uint32 data_fd2_ui_terrain_hud_panel_offset; /* enum terrain_hud_panel_x */ /* 0x51A0C */
 
 extern uint32 data_fd2_graphics_forced_tile_anim_frame;                       /* 0x51A93  never written; not const, see its definition */
-extern const uint8 data_fd2_graphics_tile_anim_palette_phase_lookup[20]; /* 0x51A97 */
+extern const uint8 data_fd2_graphics_range_mark_remap_table_idx_lookup[20]; /* 0x51A97 */
 extern uint32 data_fd2_graphics_bg_animation_frame_idx;                 /* 0x539FC */
 extern int32  data_fd2_battle_tile_anim_last_advance_tick;              /* 0x539F4 */
 extern int32  data_fd2_battle_bg_anim_last_advance_tick;                /* 0x539F8 */
 extern int32  data_fd2_graphics_battle_compose_flip_tick_latch;         /* 0x53A00 */
-extern uint32 data_fd2_graphics_bg_anim_flip_flag;                      /* 0x53A40 */
+extern uint32 data_fd2_graphics_tile_anim_flip_flag;                      /* 0x53A40 */
 extern uint32 data_fd2_graphics_char_sprite_shake_jitter_bit;          /* 0x53A04 */
 extern int32  data_fd2_graphics_char_sprite_paint_jitter_tick_latch;    /* 0x53A08 */
-extern uint32 data_fd2_graphics_chapter_walk_anim_alt_palette_idx;      /* 0x53C07 */
-extern int32  data_fd2_graphics_chapter_ambient_palette_anim_idx;       /* 0x53C0B  signed: reader@0x121CF SAR/2 idiom */
-extern uint32 data_fd2_graphics_chapter_ambient_palette_anim_tick_latch; /* 0x53C0F */
+extern uint32 data_fd2_graphics_walk_anim_phase;      /* 0x53C07 */
+extern int32  data_fd2_graphics_ambient_anim_phase;       /* 0x53C0B  signed: reader@0x121CF SAR/2 idiom */
+extern uint32 data_fd2_graphics_ambient_anim_tick_latch; /* 0x53C0F */
 extern glyph_blit_state data_fd2_graphics_glyph_blit_state;             /* 0x627A3 */
 extern uint16 data_fd2_graphics_sprite_mask_blit_width;                 /* 0x6017B */
-extern uint16 data_fd2_graphics_rle_blit_cur_width;                     /* 0x627B4 */
-extern uint16 data_fd2_graphics_rle_blit_remaining_rows;                /* 0x627B6 */
+extern uint16 data_fd2_graphics_blit_width;                     /* 0x627B4 */
+extern uint16 data_fd2_graphics_blit_row_count;                /* 0x627B6 */
 extern sprite_scaler_loop_state data_fd2_graphics_sprite_blit_scaler_loop_state; /* 0x627BA */
 extern uint16 data_fd2_graphics_sprite_blit_src_width;                  /* 0x627C0 */
 extern uint16 data_fd2_graphics_sprite_blit_src_height;                 /* 0x627C2 */
-extern uint16 data_fd2_graphics_sprite_blit_scale_num;                  /* 0x627C4 */
-extern uint16 data_fd2_graphics_sprite_blit_scale_den;                  /* 0x627C6 */
+extern uint16 data_fd2_graphics_sprite_blit_dst_width;                  /* 0x627C4 */
+extern uint16 data_fd2_graphics_sprite_blit_dst_height;                  /* 0x627C6 */
 extern const uint8 data_fd2_graphics_shimmer_offset_table_16b[16];      /* 0x627C8 */
 
-extern int32  data_fd2_chapter_intro_dialog_anim_frame_idx;             /* 0x54133 */
-extern uint32 data_fd2_chapter_intro_dialog_subframe_anim_counter;      /* 0x54153 */
+extern int32  data_fd2_ui_town_menu_anim_step;             /* 0x54133 */
+extern uint32 data_fd2_ui_menu_char_sprite_anim_phase;      /* 0x54153 */
 
 extern vga_dac_color *data_fd2_vga_palette_data_ptr;                     /* 0x53A65  base palette, VGA_DAC_ENTRY_COUNT entries */
 
@@ -675,11 +675,11 @@ extern uint8 *data_fd2_graphics_work_area_ptr;                         /* 0x53A4
 
 extern uint32 data_fd2_ui_anim_sprite_sheet_ptr;                        /* 0x53A81 */
 
-extern uint32 data_fd2_tile_anim_table_base;                            /* 0x53A6D  palette-remap tables (enum palette_remap_ramp) */
+extern uint32 data_fd2_graphics_palette_remap_tables_base;                            /* 0x53A6D  palette-remap tables (enum palette_remap_ramp) */
 
 extern const char data_fd2_string_ui_render_decimal_format_template[6]; /* 0x51EBF  "%0.5d" */
 
-extern uint32 data_fd2_resource_portrait_sheet_ptr;                     /* 0x53AD1 */
+extern uint32 data_fd2_resource_effect_sheet_ptr;                     /* 0x53AD1 */
 
 /* ---- src/gfx/blitspr.c ---- */
 void fd2_blit_palette_remap_with_sprite_mask(uint8 *dst, uint16 *sprite_mask, uint32 stride, uint32 remap_table);
@@ -726,7 +726,7 @@ void fd2_blit_sprite_with_stride_loop(uint32 dst_buf, uint32 sprite_hdr);
 /* The original body changes EBX, ESI, EDI and BP without restoring them (ADR 0001; both versions
    in gfx/blitspr.c). EBP cannot be listed in modify; the only caller restores it with POPAD. */
 #pragma aux fd2_blit_sprite_with_stride_loop modify [eax ebx ecx edx esi edi];
-void fd2_blit_sprite_scaled_with_skip(uint32 sprite_hdr, uint32 dst_buf, uint32 stride, uint32 scale_num, uint32 scale_den);
+void fd2_blit_sprite_scaled_with_skip(uint32 sprite_hdr, uint32 dst_buf, uint32 stride, uint32 dst_width, uint32 dst_height);
 void fd2_blit_buffer_with_per_row_offset(uint32 src_buf, uint32 *dst_buf, uint32 offset_idx);
 #pragma aux fd2_blit_buffer_with_per_row_offset modify [eax ebx ecx edx];
 void fd2_blit_sprite_with_decoded_pixels(uint32 dst, uint32 sprite_hdr, uint32 stride);
@@ -759,7 +759,7 @@ void fd2_tile_blit_24x24_with_dialog_bg_fill(uint32 rle_stream, uint32 dst_buf, 
 #pragma aux fd2_tile_blit_24x24_with_dialog_bg_fill modify [eax ebx ecx edx];
 void fd2_blit_animated_tile_at_pos(uint32 buf, int32 tile_x, int32 tile_y);
 void fd2_blit_scaled_tile_map_view(uint32 src_cx_fp, uint32 src_cy_fp, uint32 scale, uint32 tile_data_table);
-void fd2_blit_scaled_chapter_pose(uint32 src_cx, uint32 src_cy, uint32 src_bitmap, int32 scale_fp_step);
+void fd2_blit_scaled_town_picture(uint32 src_cx, uint32 src_cy, uint32 src_bitmap, int32 scale_fp_step);
 void fd2_blit_24x24_tile_to_battle_grid_position(uint32 atlas_base, uint32 tile_index, uint32 dst_buffer, uint32 dst_row_stride, uint32 dst_x, uint32 dst_y);
 
 /* ---- src/gfx/palette.c ---- */
@@ -771,7 +771,7 @@ void fd2_interpolate_palette_range_toward_color(uint32 start_idx, uint32 end_idx
 void fd2_apply_palette_remap_run(uint32 remap_table, uint32 byte_count, uint8 *buf);
 #pragma aux fd2_apply_palette_remap_run modify [eax ebx ecx edx];
 void fd2_fill_palette_blink_pattern_6byte(int input_index, uint32 output_buffer_addr);
-void fd2_tick_chapter_palette_animation(void);
+void fd2_tick_map_anim_phases(void);
 void fd2_update_palette_cycle_anim(void);
 #pragma aux fd2_update_palette_cycle_anim modify [eax ebx ecx edx];
 void fd2_play_palette_fade_in(void);
@@ -779,19 +779,19 @@ void fd2_play_palette_fade_to_black(void);
 
 /* ---- src/gfx/rndmenu.c ---- */
 void fd2_render_save_slot_grid(uint32 highlight_slot, uint32 surface_offset, uint8 *sav_decrypted_buf);
-void fd2_render_chapter_intro_overlay(void);
-void fd2_render_chapter_intro_dialog_panels(uint32 corner_offs_ptr, uint32 /* enum menu_panel_mode */ mode);
+void fd2_render_town_screen(void);
+void fd2_render_town_menu_panels(uint32 option_offs_ptr, uint32 /* enum menu_panel_mode */ mode);
 void fd2_render_shop_item_grid(uint32 item_count, uint8 *item_id_array, uint32 highlight_slot, int32 surface_offset, int32 sell_mode_flag);
 void fd2_render_party_roster_grid(uint32 highlight_idx, uint32 surface_offset);
 void fd2_render_party_roster_with_item_stat_preview(uint32 candidate_count, uint32 candidate_array_ptr, uint32 item_id, int32 highlight_idx, int32 surface_offset);
-void fd2_render_promote_members_grid(uint32 candidate_count, uint32 surface_offset, uint32 highlight_idx, uint8 *candidate_idx_list);
+void fd2_render_revive_members_grid(uint32 candidate_count, uint32 surface_offset, uint32 highlight_idx, uint8 *candidate_idx_list);
 void fd2_render_promote_candidates_grid(uint32 candidate_count, uint32 surface_offset, uint32 highlight_idx, uint8 *candidate_idx_list, uint8 *target_form_list);
 void fd2_render_recruitment_select_screen(uint32 panel_buf, int32 required_count, uint32 sel_state, int32 cursor_idx);
-void fd2_render_battle_scene_with_portrait_grid_layout(uint32 tile_atlas_base, uint32 src_framebuffer, uint32 chapter_id, uint8 *player_tiles, int32 enemy_count, uint8 *enemy_tiles, int32 cursor_slot);
+void fd2_render_battle_preview_screen(uint32 tile_atlas_base, uint32 src_framebuffer, uint32 chapter_id, uint8 *player_tiles, int32 enemy_count, uint8 *enemy_tiles, int32 cursor_slot);
 
 /* ---- src/gfx/rndscene.c ---- */
 void fd2_composite_battle_frame(int skip_palette_cycle);
-int fd2_render_summon_aura_sprite_ring(int caster_unit_id, int sprite_sheet, int dst_buf_base, int row_stride, uint8 phase);
+int fd2_tick_cast_anim_blaze(int caster_unit_id, int sprite_sheet, int dst_buf_base, int row_stride, uint8 phase);
 void fd2_render_circle_anim_row(int cx, int cy, int r, int scale_num, int start_row, int end_row, uint8 *palette_remap_src);
 void fd2_render_filled_circle_band_anim(int cx, int cy, int r, int start_row, int end_row, uint8 *palette_remap_src);
 void fd2_render_combatant_hp_bar_proportional(uint32 d, uint32 s, uint32 ci, uint32 st);

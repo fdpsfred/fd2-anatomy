@@ -22,27 +22,27 @@ glyph_blit_state data_fd2_graphics_glyph_blit_state;
  * (0x4E46C). */
 uint16 data_fd2_graphics_sprite_mask_blit_width;
 
-/* data_fd2_graphics_rle_blit_cur_width @ 0x627B4
+/* data_fd2_graphics_blit_width @ 0x627B4
  *
  * Width in pixels of the image or screen block being copied, valid only during
  * a call. Set on entry by fd2_rle_blit_sprite, fd2_rle_blit_with_palette_remap,
  * fd2_restore_screen_block_from_buffer and fd2_save_screen_block_to_buffer, and
  * reloaded for every row; it does not count down. */
-uint16 data_fd2_graphics_rle_blit_cur_width;
+uint16 data_fd2_graphics_blit_width;
 
-/* data_fd2_graphics_rle_blit_remaining_rows @ 0x627B6
+/* data_fd2_graphics_blit_row_count @ 0x627B6
  *
- * Height in rows, set together with data_fd2_graphics_rle_blit_cur_width by the
+ * Height in rows, set together with data_fd2_graphics_blit_width by the
  * same four functions. The two RLE blits count it down to 0, one per row drawn
  * (0x4E62F, 0x4E6ED, 0x4E764, 0x4E7EA); the screen block loops copy it to a
  * register and leave it unchanged (0x4E956, 0x4E9A2). */
-uint16 data_fd2_graphics_rle_blit_remaining_rows;
+uint16 data_fd2_graphics_blit_row_count;
 
 /* data_fd2_graphics_sprite_blit_scaler_loop_state @ 0x627BA
  *
  * Destination stride and remaining output rows of
  * fd2_blit_sprite_scaled_with_skip, valid only during a call. rows_remaining
- * starts at data_fd2_graphics_sprite_blit_scale_den (0x4EB1E-0x4EB25). */
+ * starts at data_fd2_graphics_sprite_blit_dst_height (0x4EB1E-0x4EB25). */
 sprite_scaler_loop_state data_fd2_graphics_sprite_blit_scaler_loop_state;
 
 /* data_fd2_graphics_sprite_blit_src_width @ 0x627C0
@@ -60,22 +60,21 @@ uint16 data_fd2_graphics_sprite_blit_src_width;
  * subtracted for every output row (0x4EB35-0x4EB49). */
 uint16 data_fd2_graphics_sprite_blit_src_height;
 
-/* data_fd2_graphics_sprite_blit_scale_num @ 0x627C4
+/* data_fd2_graphics_sprite_blit_dst_width @ 0x627C4
  *
  * Output width in pixels of fd2_blit_sprite_scaled_with_skip (the low 16 bits of
- * its scale_num argument): the column count of every output row and the step of
+ * its dst_width argument): the column count of every output row and the step of
  * the column accumulator (0x4EB54-0x4EB67). The horizontal scale is this value /
  * data_fd2_graphics_sprite_blit_src_width. */
-uint16 data_fd2_graphics_sprite_blit_scale_num;
+uint16 data_fd2_graphics_sprite_blit_dst_width;
 
-/* data_fd2_graphics_sprite_blit_scale_den @ 0x627C6
+/* data_fd2_graphics_sprite_blit_dst_height @ 0x627C6
  *
  * Output height in rows of fd2_blit_sprite_scaled_with_skip (the low 16 bits of
- * its scale_den argument): the number of output rows and the step of the row
+ * its dst_height argument): the number of output rows and the step of the row
  * accumulator (0x4EB1E, 0x4EB40). The vertical scale is this value /
- * data_fd2_graphics_sprite_blit_src_height; it is not the denominator of
- * data_fd2_graphics_sprite_blit_scale_num. */
-uint16 data_fd2_graphics_sprite_blit_scale_den;
+ * data_fd2_graphics_sprite_blit_src_height. */
+uint16 data_fd2_graphics_sprite_blit_dst_height;
 
 /* data_fd2_graphics_shimmer_offset_table_16b @ 0x627C8
  *
@@ -240,7 +239,7 @@ uint32 fd2_alloc_and_blit_indexed_sprite_chunk(uint32 sheet_base, uint32 dst,
  * frame (fd2_assemble_dialog_frame_layered), the input-wait blink
  * marker, the stat panel, inventory and shop grids, the spell list and
  * the HP / bar segments. The other 2 (fd2_render_shop_item_grid at
- * 0x2DEAF, fd2_render_promote_members_grid at 0x30B4A) pass
+ * 0x2DEAF, fd2_render_revive_members_grid at 0x30B4A) pass
  * data_fd2_ui_menu_screen_sprite_atlas_buf_ptr for the gold sprite.
  * ---------------------------------------------------------------- */
 void fd2_blit_sheet_sprite_at_offset(uint32 dst, uint32 dst_pitch,
@@ -374,10 +373,10 @@ void fd2_blit_money_digit_sprite(uint32 dst_buf, uint32 dst_stride,
  * start of every row (0x4E46C).
  *
  * The only call is at 0x21D0D in
- * fd2_execute_aoe_spell_with_caster_portrait_radial_scatter, which
- * passes a frame of the effect sheet (data_fd2_resource_portrait_sheet_ptr)
+ * fd2_animate_radial_scatter_rising_sprites, which
+ * passes a frame of the effect sheet (data_fd2_resource_effect_sheet_ptr)
  * as the mask and one of the palette-remap tables at
- * data_fd2_tile_anim_table_base. That function has no caller in the
+ * data_fd2_graphics_palette_remap_tables_base. That function has no caller in the
  * original (no CALL, JMP or fixup reaches its entry 0x21BD0), so the
  * game never runs this one.
  *
@@ -493,8 +492,8 @@ void fd2_blit_palette_remap_with_sprite_mask(uint8 *dst, uint16 *sprite_mask,
  *
  * rle_stream points at an image_header (width = pixels per row, height =
  * rows) followed by the command bytes. The two header words are stored
- * in data_fd2_graphics_rle_blit_cur_width and
- * data_fd2_graphics_rle_blit_remaining_rows; every row reloads its
+ * in data_fd2_graphics_blit_width and
+ * data_fd2_graphics_blit_row_count; every row reloads its
  * column count from the first, and the second is the row counter. A
  * command byte holds the operation in bits 7..6 and the run length
  * minus 1 in bits 5..0 (len = 1..64):
@@ -526,7 +525,7 @@ void fd2_blit_palette_remap_with_sprite_mask(uint8 *dst, uint16 *sprite_mask,
  * example 0x4E6A9, 0x4E6C0, 0x4E6D5, 0x4E6E6): a command that runs past
  * the width wraps it and the row goes on reading commands, and a width
  * of 0 runs until the count wraps back to 0. The row counter is the
- * 16-bit word at data_fd2_graphics_rle_blit_remaining_rows (DEC / JNZ at
+ * 16-bit word at data_fd2_graphics_blit_row_count (DEC / JNZ at
  * 0x4E6ED, 0x4E764, 0x4E7EA), so a height of 0 runs 65536 rows.
  *
  * Hand-written assembly in the original (no __CHK stack probe): LODSW
@@ -574,11 +573,11 @@ void fd2_rle_blit_sprite(uint32 rle_stream, int32 dst_x, int32 dst_y,
     int tint;
     uint32 run_remain;
 
-    data_fd2_graphics_rle_blit_cur_width = ((image_header *)rle_stream)->width;
-    data_fd2_graphics_rle_blit_remaining_rows = ((image_header *)rle_stream)->height;
+    data_fd2_graphics_blit_width = ((image_header *)rle_stream)->width;
+    data_fd2_graphics_blit_row_count = ((image_header *)rle_stream)->height;
     stream = (const uint8 *)rle_stream + sizeof(image_header);
     dst = (uint8 *)(dst_buf + (uint32)dst_y * (uint32)stride + (uint32)dst_x);
-    row_advance = (uint32)stride - (uint32)data_fd2_graphics_rle_blit_cur_width;
+    row_advance = (uint32)stride - (uint32)data_fd2_graphics_blit_width;
     passthrough = (palette_op == (uint32)RLE_PALETTE_OP_PASSTHROUGH);
     tint = !passthrough && (uint16)palette_op > 0xFF;
     color_base = (uint8)palette_op;
@@ -591,7 +590,7 @@ void fd2_rle_blit_sprite(uint32 rle_stream, int32 dst_x, int32 dst_y,
      : color_base)
 
     do {
-        col_remain = data_fd2_graphics_rle_blit_cur_width;
+        col_remain = data_fd2_graphics_blit_width;
         do {
             cmd = *stream++;
             len = (uint8)((cmd & 0x3F) + 1);
@@ -631,8 +630,8 @@ void fd2_rle_blit_sprite(uint32 rle_stream, int32 dst_x, int32 dst_y,
             }
         } while (col_remain != 0);
         dst += row_advance;
-        data_fd2_graphics_rle_blit_remaining_rows--;
-    } while (data_fd2_graphics_rle_blit_remaining_rows != 0);
+        data_fd2_graphics_blit_row_count--;
+    } while (data_fd2_graphics_blit_row_count != 0);
 
 #undef RLE_SPRITE_COLOR
 }
@@ -662,9 +661,9 @@ extern void fd2_rle_blit_sprite_tint_copy_skip(void);
     "push ebx" \
     "mov esi,[ebp+8]" \
     "lodsw" \
-    "mov data_fd2_graphics_rle_blit_cur_width,ax" \
+    "mov data_fd2_graphics_blit_width,ax" \
     "lodsw" \
-    "mov data_fd2_graphics_rle_blit_remaining_rows,ax" \
+    "mov data_fd2_graphics_blit_row_count,ax" \
     "mov ecx,[ebp+0ch]" \
     "mov eax,[ebp+10h]" \
     "mov edi,[ebp+14h]" \
@@ -674,7 +673,7 @@ extern void fd2_rle_blit_sprite_tint_copy_skip(void);
     "add edi,eax" \
     "add edi,ecx" \
     "xor eax,eax" \
-    "mov ax,data_fd2_graphics_rle_blit_cur_width" \
+    "mov ax,data_fd2_graphics_blit_width" \
     "pop edx" \
     "sub edx,eax" \
     "xor ecx,ecx" \
@@ -688,7 +687,7 @@ extern void fd2_rle_blit_sprite_tint_copy_skip(void);
     modify [eax ecx edx];
 
 #pragma aux fd2_rle_blit_sprite_passthrough = \
-    "P1: mov bx,data_fd2_graphics_rle_blit_cur_width" \
+    "P1: mov bx,data_fd2_graphics_blit_width" \
     "P2: lodsb" \
     "mov cl,al" \
     "shl cl,1" \
@@ -730,7 +729,7 @@ extern void fd2_rle_blit_sprite_tint_copy_skip(void);
     "or bx,bx" \
     "jnz P2" \
     "P7: add edi,edx" \
-    "dec word ptr data_fd2_graphics_rle_blit_remaining_rows" \
+    "dec word ptr data_fd2_graphics_blit_row_count" \
     "jnz P1" \
     "pop ebx" \
     "pop esi" \
@@ -740,7 +739,7 @@ extern void fd2_rle_blit_sprite_tint_copy_skip(void);
     modify [eax ecx edx];
 
 #pragma aux fd2_rle_blit_sprite_silhouette_fill = \
-    "S1: mov bx,data_fd2_graphics_rle_blit_cur_width" \
+    "S1: mov bx,data_fd2_graphics_blit_width" \
     "S2: lodsb" \
     "mov cl,al" \
     "shl cl,1" \
@@ -789,7 +788,7 @@ extern void fd2_rle_blit_sprite_tint_copy_skip(void);
     "or bx,bx" \
     "db 75h,0a0h" /* JNZ S2 */ \
     "K3: add edi,edx" \
-    "dec word ptr data_fd2_graphics_rle_blit_remaining_rows" \
+    "dec word ptr data_fd2_graphics_blit_row_count" \
     "db 75h,8eh" /* JNZ S1 */ \
     "pop ebx" \
     "pop esi" \
@@ -800,7 +799,7 @@ extern void fd2_rle_blit_sprite_tint_copy_skip(void);
 
 #pragma aux fd2_rle_blit_sprite_tint_fill = \
     "T1: mov bx,ax" \
-    "T2: mov bp,data_fd2_graphics_rle_blit_cur_width" \
+    "T2: mov bp,data_fd2_graphics_blit_width" \
     "T3: lodsb" \
     "mov cl,al" \
     "shl cl,1" \
@@ -856,7 +855,7 @@ extern void fd2_rle_blit_sprite_tint_copy_skip(void);
     "or bp,bp" \
     "db 75h,94h" /* JNZ T3 */ \
     "U4: add edi,edx" \
-    "dec word ptr data_fd2_graphics_rle_blit_remaining_rows" \
+    "dec word ptr data_fd2_graphics_blit_row_count" \
     "db 75h,82h" /* JNZ T2 */ \
     "pop ebx" \
     "pop esi" \
@@ -1128,12 +1127,12 @@ uint16 fd2_decode_dialog_pixel_byte(uint16 state, uint8 **stream)
  * fd2_play_figani_animation_loop) draw the BG.DAT backdrop at (0, 0x32)
  * and the TAI.DAT terrain platform under the unit on the right at
  * (0xA4, 0x9D) with it, the table taken from the palette remap tables at
- * data_fd2_tile_anim_table_base.
+ * data_fd2_graphics_palette_remap_tables_base.
  *
  * rle_stream points at an image_header (width = pixels per row, height =
  * rows) followed by the command bytes. The two header words are stored
- * in data_fd2_graphics_rle_blit_cur_width and
- * data_fd2_graphics_rle_blit_remaining_rows; every row reloads its
+ * in data_fd2_graphics_blit_width and
+ * data_fd2_graphics_blit_row_count; every row reloads its
  * column count from the first, and the second is the row counter. A
  * command byte holds the operation in bits 7..6 and the run length
  * minus 1 in bits 5..0 (len = 1..64):
@@ -1153,7 +1152,7 @@ uint16 fd2_decode_dialog_pixel_byte(uint16 state, uint8 **stream)
  * 0x4E617, 0x4E628): a command that runs past the width wraps it and the
  * row goes on reading commands, and a width of 0 runs until the count
  * wraps back to 0. The row counter is the 16-bit word at
- * data_fd2_graphics_rle_blit_remaining_rows (DEC / JNZ at 0x4E62F), so a
+ * data_fd2_graphics_blit_row_count (DEC / JNZ at 0x4E62F), so a
  * height of 0 runs 65536 rows. The game's BG.DAT and TAI.DAT images all
  * end every row exactly at the width.
  *
@@ -1199,15 +1198,15 @@ void fd2_rle_blit_with_palette_remap(uint16 *rle_stream, int32 dst_x,
     uint8 color;
     uint32 run_remain;
 
-    data_fd2_graphics_rle_blit_cur_width = ((image_header *)rle_stream)->width;
-    data_fd2_graphics_rle_blit_remaining_rows = ((image_header *)rle_stream)->height;
+    data_fd2_graphics_blit_width = ((image_header *)rle_stream)->width;
+    data_fd2_graphics_blit_row_count = ((image_header *)rle_stream)->height;
     stream = (const uint8 *)rle_stream + sizeof(image_header);
     dst = (uint8 *)((uint32)dst_buf + (uint32)dst_y * (uint32)stride + (uint32)dst_x);
-    row_advance = (uint32)stride - (uint32)data_fd2_graphics_rle_blit_cur_width;
+    row_advance = (uint32)stride - (uint32)data_fd2_graphics_blit_width;
     remap = (const uint8 *)palette_remap;
 
     do {
-        col_remain = data_fd2_graphics_rle_blit_cur_width;
+        col_remain = data_fd2_graphics_blit_width;
         do {
             cmd = *stream++;
             len = (uint8)((cmd & 0x3F) + 1);
@@ -1244,8 +1243,8 @@ void fd2_rle_blit_with_palette_remap(uint16 *rle_stream, int32 dst_x,
             }
         } while (col_remain != 0);
         dst += row_advance;
-        data_fd2_graphics_rle_blit_remaining_rows--;
-    } while (data_fd2_graphics_rle_blit_remaining_rows != 0);
+        data_fd2_graphics_blit_row_count--;
+    } while (data_fd2_graphics_blit_row_count != 0);
 }
 #else
 /* The body is longer than one #pragma aux section may be, so it is three
@@ -1267,9 +1266,9 @@ extern void fd2_rle_blit_with_palette_remap_copy_skip(void);
     "push ebx" \
     "mov esi,[ebp+8]" \
     "lodsw" \
-    "mov data_fd2_graphics_rle_blit_cur_width,ax" \
+    "mov data_fd2_graphics_blit_width,ax" \
     "lodsw" \
-    "mov data_fd2_graphics_rle_blit_remaining_rows,ax" \
+    "mov data_fd2_graphics_blit_row_count,ax" \
     "mov ecx,[ebp+0ch]" \
     "mov eax,[ebp+10h]" \
     "mov edi,[ebp+14h]" \
@@ -1279,7 +1278,7 @@ extern void fd2_rle_blit_with_palette_remap_copy_skip(void);
     "add edi,eax" \
     "add edi,ecx" \
     "xor eax,eax" \
-    "mov ax,data_fd2_graphics_rle_blit_cur_width" \
+    "mov ax,data_fd2_graphics_blit_width" \
     "pop edx" \
     "sub edx,eax" \
     "xor ecx,ecx" \
@@ -1288,7 +1287,7 @@ extern void fd2_rle_blit_with_palette_remap_copy_skip(void);
     modify [eax ecx edx];
 
 #pragma aux fd2_rle_blit_with_palette_remap_fill = \
-    "F1: mov bx,data_fd2_graphics_rle_blit_cur_width" \
+    "F1: mov bx,data_fd2_graphics_blit_width" \
     "F2: lodsb" \
     "mov cl,al" \
     "shl cl,1" \
@@ -1339,7 +1338,7 @@ extern void fd2_rle_blit_with_palette_remap_copy_skip(void);
     "or bx,bx" \
     "db 75h,9bh" /* JNZ F2 */ \
     "C4: add edi,edx" \
-    "dec word ptr data_fd2_graphics_rle_blit_remaining_rows" \
+    "dec word ptr data_fd2_graphics_blit_row_count" \
     "db 75h,89h" /* JNZ F1 */ \
     "pop ebx" \
     "pop esi" \
@@ -1368,10 +1367,10 @@ void fd2_rle_blit_with_palette_remap(uint16 *rle_stream, int32 dst_x,
  * saved pixels (packed row after row, read straight through) to the
  * destination, which restarts each row at its row start (PUSH EDI /
  * POP EDI at 0x4E964, 0x4E967) and then advances by stride (ADD EDI,EBP
- * at 0x4E968). The width is read from data_fd2_graphics_rle_blit_cur_width
+ * at 0x4E968). The width is read from data_fd2_graphics_blit_width
  * at the top of every row (MOV CX at 0x4E95D, the target of the row
  * jump); the height is read once from
- * data_fd2_graphics_rle_blit_remaining_rows into the row counter
+ * data_fd2_graphics_blit_row_count into the row counter
  * (0x4E956). The caller has just stored both globals.
  *
  * The row loop tests at the bottom with the 16-bit DEC DX at 0x4E96A, so
@@ -1418,11 +1417,11 @@ void fd2_restore_block_loop(uint32 dst, uint32 src, uint32 stride)
     uint16 row_remain;
 
     src_pixel = (uint8 *)src;
-    row_remain = data_fd2_graphics_rle_blit_remaining_rows;
+    row_remain = data_fd2_graphics_blit_row_count;
     do {
         dst_pixel = (uint8 *)dst;
         /* REP MOVSB: front to back, nothing when the count is 0. */
-        for (col_remain = data_fd2_graphics_rle_blit_cur_width; col_remain != 0;
+        for (col_remain = data_fd2_graphics_blit_width; col_remain != 0;
              col_remain--) {
             *dst_pixel = *src_pixel;
             src_pixel++;
@@ -1436,8 +1435,8 @@ void fd2_restore_block_loop(uint32 dst, uint32 src, uint32 stride)
 extern void fd2_restore_block_loop_body(void);
 #pragma aux fd2_restore_block_loop_body = \
     "xor ecx,ecx" \
-    "mov dx,data_fd2_graphics_rle_blit_remaining_rows" \
-    "R1: mov cx,data_fd2_graphics_rle_blit_cur_width" \
+    "mov dx,data_fd2_graphics_blit_row_count" \
+    "R1: mov cx,data_fd2_graphics_blit_width" \
     "push edi" \
     "rep movsb" \
     "pop edi" \
@@ -1464,9 +1463,9 @@ void fd2_restore_block_loop(uint32 dst, uint32 src, uint32 stride)
  * start (PUSH ESI / POP ESI at 0x4E9B0, 0x4E9B3) and then advances by
  * stride (ADD ESI,EBP at 0x4E9B4); the destination is written straight
  * through, so the saved pixels are packed row after row. The width is
- * read from data_fd2_graphics_rle_blit_cur_width at the top of every row
+ * read from data_fd2_graphics_blit_width at the top of every row
  * (MOV CX at 0x4E9A9, the target of the row jump); the height is read
- * once from data_fd2_graphics_rle_blit_remaining_rows into the row
+ * once from data_fd2_graphics_blit_row_count into the row
  * counter (0x4E9A2). The caller has just stored both globals.
  *
  * The row loop tests at the bottom with the 16-bit DEC DX at 0x4E9B6, so
@@ -1513,11 +1512,11 @@ void fd2_save_block_loop(uint32 src, uint32 dst, uint32 stride)
     uint16 row_remain;
 
     dst_pixel = (uint8 *)dst;
-    row_remain = data_fd2_graphics_rle_blit_remaining_rows;
+    row_remain = data_fd2_graphics_blit_row_count;
     do {
         src_pixel = (uint8 *)src;
         /* REP MOVSB: front to back, nothing when the count is 0. */
-        for (col_remain = data_fd2_graphics_rle_blit_cur_width; col_remain != 0;
+        for (col_remain = data_fd2_graphics_blit_width; col_remain != 0;
              col_remain--) {
             *dst_pixel = *src_pixel;
             src_pixel++;
@@ -1531,8 +1530,8 @@ void fd2_save_block_loop(uint32 src, uint32 dst, uint32 stride)
 extern void fd2_save_block_loop_body(void);
 #pragma aux fd2_save_block_loop_body = \
     "xor ecx,ecx" \
-    "mov dx,data_fd2_graphics_rle_blit_remaining_rows" \
-    "V1: mov cx,data_fd2_graphics_rle_blit_cur_width" \
+    "mov dx,data_fd2_graphics_blit_row_count" \
+    "V1: mov cx,data_fd2_graphics_blit_width" \
     "push esi" \
     "rep movsb" \
     "pop esi" \
@@ -1989,7 +1988,7 @@ void fd2_blit_glyph_1bpp_with_outline(uint32 font_data, uint32 glyph_idx,
 /* ----------------------------------------------------------------
  * fd2_blit_sprite_scaled_with_skip @ 0x4EAE6 (no callers)
  *
- * Draws a raw image scaled to scale_num x scale_den pixels by nearest-
+ * Draws a raw image scaled to dst_width x dst_height pixels by nearest-
  * neighbour sampling, skipping transparent pixels: a sampled source
  * pixel of 0 leaves the destination byte untouched, any other value is
  * written. Nothing in the program calls it: there is no reference to
@@ -1999,25 +1998,25 @@ void fd2_blit_glyph_1bpp_with_outline(uint32 font_data, uint32 glyph_idx,
  * width x height pixel bytes, row after row. The arguments and the two
  * header words are first stored in memory operands
  * (data_fd2_graphics_sprite_blit_scaler_loop_state .dst_stride,
- * data_fd2_graphics_sprite_blit_scale_num, _scale_den, _src_width,
+ * data_fd2_graphics_sprite_blit_dst_width, _dst_height, _src_width,
  * _src_height) and read back from there. Both axes step a 16-bit
  * accumulator the same way:
- *   - rows: the accumulator starts at scale_den. Before each output row,
+ *   - rows: the accumulator starts at dst_height. Before each output row,
  *     while it is below the source height the source row advances by one
- *     (width bytes) and the accumulator grows by scale_den; then the
+ *     (width bytes) and the accumulator grows by dst_height; then the
  *     source height is subtracted. It carries over from row to row.
- *   - columns: the accumulator starts at scale_num at every output row.
+ *   - columns: the accumulator starts at dst_width at every output row.
  *     Before each output pixel, while it is below the source width the
  *     source pixel advances by one and the accumulator grows by
- *     scale_num; then the source width is subtracted.
+ *     dst_width; then the source width is subtracted.
  * The destination row advances by stride after each output row; the
- * output row count, scale_den, is counted down in
+ * output row count, dst_height, is counted down in
  * data_fd2_graphics_sprite_blit_scaler_loop_state.rows_remaining.
  *
  * Both outer loops test at the bottom. The column count is the 32-bit
  * ECX of a LOOP (0x4EB78; ECX is zeroed at 0x4EB0C and CX loaded with
- * scale_num at 0x4EB5B), so a scale_num of 0 runs 2^32 pixels per row;
- * the row count is the word DEC at 0x4EB84, so a scale_den of 0 runs
+ * dst_width at 0x4EB5B), so a dst_width of 0 runs 2^32 pixels per row;
+ * the row count is the word DEC at 0x4EB84, so a dst_height of 0 runs
  * 65536 rows. The two sampling loops test at the top (0x4EB35, 0x4EB61)
  * and never end when their step is 0 and the accumulator is below the
  * source size. The accumulators are 16-bit (DX, BP) and wrap without a
@@ -2041,13 +2040,13 @@ void fd2_blit_glyph_1bpp_with_outline(uint32 font_data, uint32 glyph_idx,
  *   sprite_hdr -- linear address of the image_header; the pixels follow
  *   dst_buf    -- linear address of the top-left destination pixel
  *   stride     -- bytes from one destination row to the next
- *   scale_num  -- output width in pixels (low 16 bits used)
- *   scale_den  -- output height in rows (low 16 bits used)
+ *   dst_width  -- output width in pixels (low 16 bits used)
+ *   dst_height -- output height in rows (low 16 bits used)
  * ---------------------------------------------------------------- */
 #ifdef FD2_PORTABLE_C
 void fd2_blit_sprite_scaled_with_skip(uint32 sprite_hdr, uint32 dst_buf,
-                                      uint32 stride, uint32 scale_num,
-                                      uint32 scale_den)
+                                      uint32 stride, uint32 dst_width,
+                                      uint32 dst_height)
 {
     const uint8 *src_row;
     const uint8 *src_pixel;
@@ -2060,24 +2059,24 @@ void fd2_blit_sprite_scaled_with_skip(uint32 sprite_hdr, uint32 dst_buf,
     uint16 row_acc;
 
     data_fd2_graphics_sprite_blit_scaler_loop_state.dst_stride = stride;
-    data_fd2_graphics_sprite_blit_scale_num = (uint16)scale_num;
-    data_fd2_graphics_sprite_blit_scale_den = (uint16)scale_den;
+    data_fd2_graphics_sprite_blit_dst_width = (uint16)dst_width;
+    data_fd2_graphics_sprite_blit_dst_height = (uint16)dst_height;
     data_fd2_graphics_sprite_blit_src_width = ((image_header *)sprite_hdr)->width;
     data_fd2_graphics_sprite_blit_src_height = ((image_header *)sprite_hdr)->height;
     src_row = (const uint8 *)sprite_hdr + sizeof(image_header);
     dst_row = (uint8 *)dst_buf;
 
-    row_acc = data_fd2_graphics_sprite_blit_scale_den;
+    row_acc = data_fd2_graphics_sprite_blit_dst_height;
     data_fd2_graphics_sprite_blit_scaler_loop_state.rows_remaining = row_acc;
     src_width = data_fd2_graphics_sprite_blit_src_width;
     do {
         while (row_acc < data_fd2_graphics_sprite_blit_src_height) {
             src_row += src_width;
-            row_acc = (uint16)(row_acc + data_fd2_graphics_sprite_blit_scale_den);
+            row_acc = (uint16)(row_acc + data_fd2_graphics_sprite_blit_dst_height);
         }
         row_acc = (uint16)(row_acc - data_fd2_graphics_sprite_blit_src_height);
 
-        col_step = data_fd2_graphics_sprite_blit_scale_num;
+        col_step = data_fd2_graphics_sprite_blit_dst_width;
         col_acc = col_step;
         col_remain = col_step;
         src_pixel = src_row;
@@ -2115,15 +2114,15 @@ extern void fd2_blit_sprite_scaled_with_skip_draw_rows(void);
     "mov eax,[ebp+10h]" \
     "mov dword ptr data_fd2_graphics_sprite_blit_scaler_loop_state,eax" \
     "mov ax,[ebp+14h]" \
-    "mov word ptr data_fd2_graphics_sprite_blit_scale_num,ax" \
+    "mov word ptr data_fd2_graphics_sprite_blit_dst_width,ax" \
     "mov ax,[ebp+18h]" \
-    "mov word ptr data_fd2_graphics_sprite_blit_scale_den,ax" \
+    "mov word ptr data_fd2_graphics_sprite_blit_dst_height,ax" \
     "xor ecx,ecx" \
     "lodsw" \
     "mov word ptr data_fd2_graphics_sprite_blit_src_width,ax" \
     "lodsw" \
     "mov word ptr data_fd2_graphics_sprite_blit_src_height,ax" \
-    "mov dx,word ptr data_fd2_graphics_sprite_blit_scale_den" \
+    "mov dx,word ptr data_fd2_graphics_sprite_blit_dst_height" \
     "mov word ptr data_fd2_graphics_sprite_blit_scaler_loop_state+4,dx" \
     "xor ebx,ebx" \
     "mov bx,word ptr data_fd2_graphics_sprite_blit_src_width" \
@@ -2133,13 +2132,13 @@ extern void fd2_blit_sprite_scaled_with_skip_draw_rows(void);
     "R1: cmp dx,word ptr data_fd2_graphics_sprite_blit_src_height" \
     "jae R2" \
     "add esi,ebx" \
-    "add dx,word ptr data_fd2_graphics_sprite_blit_scale_den" \
+    "add dx,word ptr data_fd2_graphics_sprite_blit_dst_height" \
     "jmp R1" \
     "R2: sub dx,word ptr data_fd2_graphics_sprite_blit_src_height" \
     "push edi" \
     "push esi" \
     "push dx" \
-    "mov bp,word ptr data_fd2_graphics_sprite_blit_scale_num" \
+    "mov bp,word ptr data_fd2_graphics_sprite_blit_dst_width" \
     "mov cx,bp" \
     "mov dx,bp" \
     "R3: cmp bp,bx" \
@@ -2166,8 +2165,8 @@ extern void fd2_blit_sprite_scaled_with_skip_draw_rows(void);
 
 #pragma off (check_stack)
 void fd2_blit_sprite_scaled_with_skip(uint32 sprite_hdr, uint32 dst_buf,
-                                      uint32 stride, uint32 scale_num,
-                                      uint32 scale_den)
+                                      uint32 stride, uint32 dst_width,
+                                      uint32 dst_height)
 {
     fd2_blit_sprite_scaled_with_skip_store_args();
     fd2_blit_sprite_scaled_with_skip_draw_rows();
@@ -2197,7 +2196,7 @@ void fd2_blit_sprite_scaled_with_skip(uint32 sprite_hdr, uint32 dst_buf,
  * back to 0 when it reaches 16. The only caller,
  * fd2_composite_battle_tile_map, calls it on those chapters whenever
  * the BIOS tick has changed since the last frame, passing
- * data_fd2_graphics_static_bg_buffer_ptr,
+ * data_fd2_graphics_map_bg_buffer_ptr,
  * data_fd2_graphics_animated_bg_buffer_ptr and
  * data_fd2_graphics_bg_animation_frame_idx (0..15), which it then
  * advances by one, so the ripple moves up one row per frame.
@@ -2329,7 +2328,7 @@ void fd2_blit_buffer_with_per_row_offset(uint32 src_buf, uint32 *dst_buf,
  * Draws a run-encoded sprite with transparency: every decoded pixel of
  * value 0 leaves the destination byte untouched, any other value is
  * written. Used for the battle effect sprites drawn over the work area
- * (spell impacts and projectiles, the death animation, the warp portal,
+ * (spell impacts, the floating numbers, the death animation, the warp portal,
  * the appear effect of a joining party member) and by
  * fd2_alloc_and_blit_indexed_sprite_chunk.
  *
@@ -2436,7 +2435,7 @@ void fd2_blit_sprite_with_decoded_pixels(uint32 dst, uint32 sprite_hdr, uint32 s
  * Draws a run-encoded sprite opaquely, left to right: every decoded
  * pixel is written, value 0 included. The general painter of dialog and
  * menu graphics that replace their background: portraits, status and
- * shop panels, party roster panels, chapter intro overlays, the save
+ * shop panels, party roster panels, town screen panels, the save
  * slot selector.
  *
  * sprite_hdr points at an image_header (width = pixels per row, height
@@ -2649,8 +2648,8 @@ void fd2_dialog_sprite_blit_mirrored(uint32 dst, uint32 sprite_hdr, uint32 strid
  * row, height = rows, offset = position of the block's top-left pixel
  * relative to the surface base) followed by width * height pixel bytes,
  * packed row after row. This function stores the width and height in
- * data_fd2_graphics_rle_blit_cur_width and
- * data_fd2_graphics_rle_blit_remaining_rows (0x4E935, 0x4E93D) and calls
+ * data_fd2_graphics_blit_width and
+ * data_fd2_graphics_blit_row_count (0x4E935, 0x4E93D) and calls
  * the copy loop fd2_restore_block_loop (0x4E94C) with the first saved
  * pixel in ESI, dst + offset in EDI and stride in EBP; the loop reads
  * the width and height back from the globals. That loop has no other
@@ -2687,8 +2686,8 @@ void fd2_restore_screen_block_from_buffer(uint32 saved_block, uint32 dst,
     saved_screen_block_header *header;
 
     header = (saved_screen_block_header *)saved_block;
-    data_fd2_graphics_rle_blit_cur_width = header->width;
-    data_fd2_graphics_rle_blit_remaining_rows = header->height;
+    data_fd2_graphics_blit_width = header->width;
+    data_fd2_graphics_blit_row_count = header->height;
     fd2_restore_block_loop(dst + header->offset,
                            saved_block + sizeof(saved_screen_block_header), stride);
 }
@@ -2700,9 +2699,9 @@ extern void fd2_restore_screen_block_from_buffer_body(void);
     "pushad" \
     "mov esi,[ebp+8]" \
     "lodsw" \
-    "mov data_fd2_graphics_rle_blit_cur_width,ax" \
+    "mov data_fd2_graphics_blit_width,ax" \
     "lodsw" \
-    "mov data_fd2_graphics_rle_blit_remaining_rows,ax" \
+    "mov data_fd2_graphics_blit_row_count,ax" \
     "mov edi,[ebp+0ch]" \
     "lodsd" \
     "add edi,eax" \
@@ -2738,8 +2737,8 @@ void fd2_restore_screen_block_from_buffer(uint32 saved_block, uint32 dst,
  * top-left pixel relative to src_base) followed by width * height pixel
  * bytes, packed row after row. This function stores the low 16 bits of
  * width and height both in the header and in
- * data_fd2_graphics_rle_blit_cur_width and
- * data_fd2_graphics_rle_blit_remaining_rows (0x4E979-0x4E98A), and calls
+ * data_fd2_graphics_blit_width and
+ * data_fd2_graphics_blit_row_count (0x4E979-0x4E98A), and calls
  * the copy loop fd2_save_block_loop (0x4E998) with src_base + src_offset
  * in ESI, the first pixel after the header in EDI and stride in EBP; the
  * loop reads the width and height back from the globals. That loop has
@@ -2781,9 +2780,9 @@ void fd2_save_screen_block_to_buffer(uint32 out_buf, uint32 width,
     saved_screen_block_header *header;
 
     header = (saved_screen_block_header *)out_buf;
-    data_fd2_graphics_rle_blit_cur_width = (uint16)width;
+    data_fd2_graphics_blit_width = (uint16)width;
     header->width = (uint16)width;
-    data_fd2_graphics_rle_blit_remaining_rows = (uint16)height;
+    data_fd2_graphics_blit_row_count = (uint16)height;
     header->height = (uint16)height;
     header->offset = src_offset;
     fd2_save_block_loop(src_base + src_offset,
@@ -2797,10 +2796,10 @@ extern void fd2_save_screen_block_to_buffer_body(void);
     "pushad" \
     "mov edi,[ebp+8]" \
     "mov eax,[ebp+0ch]" \
-    "mov data_fd2_graphics_rle_blit_cur_width,ax" \
+    "mov data_fd2_graphics_blit_width,ax" \
     "stosw" \
     "mov eax,[ebp+10h]" \
-    "mov data_fd2_graphics_rle_blit_remaining_rows,ax" \
+    "mov data_fd2_graphics_blit_row_count,ax" \
     "stosw" \
     "mov esi,[ebp+14h]" \
     "mov eax,[ebp+18h]" \
@@ -2827,8 +2826,8 @@ void fd2_save_screen_block_to_buffer(uint32 out_buf, uint32 width,
  *
  * Draws a raw-pixel sprite transparently: every pixel of value 0 is
  * skipped and every other value is copied. Used for the option boxes of
- * the yes/no prompt and the settings dialog (dialog box sprite sheet),
- * the corner sprites of the chapter intro dialog (menu screen sprite
+ * the yes/no prompt and the cross menus (dialog box sprite sheet),
+ * the option sprites of the town facility menus (menu screen sprite
  * atlas), and the sprites drawn by fd2_blit_indexed_sprite_with_alloc.
  *
  * sprite_hdr points at an image_header (width = pixels per row, height

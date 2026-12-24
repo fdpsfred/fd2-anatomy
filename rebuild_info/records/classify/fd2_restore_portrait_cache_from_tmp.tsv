@@ -1,4 +1,0 @@
-key	class	target	basis	judge	note	range
-I:00029136:0	named_const	`PORTRAIT_CACHE_SIZE`	00029136-00029143	agent	malloc(0x32A00) 的配置長度（唯一參數），回傳存進 `data_fd2_portrait_sprite_cache`；等於整個快取緩衝區的長度，與 fd2_load_portrait_to_cache 0x110A3 的配置長度相同 【中性寫法】肖像快取緩衝區總長度 0x32A00 byte
-I:00029149:0	named_const	`PORTRAIT_CACHE_SIZE`	00029148-00029151	agent	fread 的第 3 個參數（nmemb）；元素大小為 1，因此等於讀回整個快取緩衝區的 byte 數，與 0x29136 的配置長度是同一個數 【中性寫法】肖像快取緩衝區總長度 0x32A00 byte（fread 的元素個數）
-I:0002914e:0	plain_value	fread 的元素大小，值 1（以 byte 為單位讀取）	0002914e-00029151	agent	fread 的第 2 個參數（size）；以 1 byte 為元素、長度由 nmemb 給出的一般寫法，不需要名稱

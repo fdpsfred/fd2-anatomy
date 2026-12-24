@@ -44,7 +44,7 @@
 
 ## 商店
 
-story 章，intro 主選單提供武器店 / 道具店，另有以隱藏熱鍵（Shift+F7）開啟的神秘商店。品項（chapter_intro_metadata entry 6）：
+story 章，城鎮主選單提供武器店 / 道具店，另有以隱藏熱鍵（Shift+F7）開啟的神秘商店。品項（chapter_town_metadata entry 6）：
 
 - **武器店**：長劍 (0x02)、巨劍 (0x03)、騎槍 (0x15)、長戟 (0x16)、長弓 (0x2D)、戰斧 (0x22)、巨鎚 (0x36)、夜行裝 (0x86)、鎖子甲 (0x91)、僧侶袍 (0xA6)
 - **道具店**：草藥 (0xC0)、回復劑 (0xC1)
@@ -53,7 +53,7 @@ story 章，intro 主選單提供武器店 / 道具店，另有以隱藏熱鍵�
 ## 特殊機制
 
 - **失敗條件**：主角索爾陣亡即戰敗，由 `fd2_check_battle_end_default_handler` 判定（本章無自訂勝負條件）。
-- **雙重條件招募凱麗**（char_id 0x0C，武者 job 0x08）：end handler `fd2_chapter_07_end` 依序檢查兩條件——(a) `tile_event_consumed_flags[0x11] == 1`（戰鬥中觸發指定 tile event），(b) `fd2_check_char_is_dead(0x2B)` 判定 char[43]（凱麗本人）仍存活；兩者皆成立才 `fd2_display_dialog_scene(page=4)` 並呼叫 `fd2_init_runtime_char_from_base_growth(0xC)` 讓凱麗入隊，任一不成立則顯示 page 5 跳過招募。
+- **雙重條件招募凱麗**（char_id 0x0C，武者 job 0x08）：end handler `fd2_chapter_07_end` 依序檢查兩條件——(a) `chapter_event_state[0x11] == 1`（戰鬥中觸發指定 tile event），(b) `fd2_check_char_is_dead(0x2B)` 判定 char[43]（凱麗本人）仍存活；兩者皆成立才 `fd2_display_dialog_scene(page=4)` 並呼叫 `fd2_init_runtime_char_from_base_growth(0xC)` 讓凱麗入隊，任一不成立則顯示 page 5 跳過招募。
 
 ## Handler 流程
 
@@ -72,12 +72,12 @@ story 章，intro 主選單提供武器店 / 道具店，另有以隱藏熱鍵�
 `fd2_init_battle_state_for_chapter` 後依序：
 
 - `fd2_display_dialog_scene(page=0)`
-- `chapter_init_phase_flag = 1`; `fd2_load_chapter_portraits_and_dump_tmp(1)`（出場群組 1 進場）; `chapter_init_phase_flag = 0`
+- `data_fd2_chapter_spawn_exact_position_flag = 1`; `fd2_place_spawn_group_and_dump_tmp(1)`（出場群組 1 進場）; `data_fd2_chapter_spawn_exact_position_flag = 0`
 - `fd2_pan_cursor_and_window(8, 1)` + `fd2_cutscene_event_trigger(0x1C)`
 - `fd2_pan_cursor_and_window(8, 0)` + `fd2_cutscene_event_trigger(0x1D)`
 - `fd2_display_dialog_scene(page=1)` + `fd2_pan_cursor_to_char(0)`
 
-`chapter_init_phase_flag` 在 portrait load 期間短暫升起（可能影響 dialog rendering）。
+`data_fd2_chapter_spawn_exact_position_flag` 在 portrait load 期間短暫升起（可能影響 dialog rendering）。
 
 ### Dialog page 引用
 
@@ -108,12 +108,12 @@ End handler 條件式 `fd2_init_runtime_char_from_base_growth(0xC)` → 凱麗�
 1. 從 `data_fd2_chapter_ch07_end_scene_char_pos_x_table` / `_char_pos_y_table` / `_char_facing_table`
    (各 byte[9] @ 0x520E4/0x520ED/0x520F6) 讀 9 chars（char 0..8）位置
 2. `fd2_save_runtime_char_to_template`
-3. **Conditional 1**：`tile_event_consumed_flags[0x11] == 1`（某 tile event 已觸發）
+3. **Conditional 1**：`chapter_event_state[0x11] == 1`（某 tile event 已觸發）
    - 若是 → **Conditional 2**：`fd2_check_char_is_dead(0x2B)`（char 43）
      - 若 char[43] 活著 → `fd2_setup_chars_and_camera_for_intro(...)` + `fd2_display_dialog_scene(page=4)` +
        `fd2_init_runtime_char_from_base_growth(0xC)` — char 0x0C = 凱麗加入
      - 若 char[43] 已死 → `fd2_display_dialog_scene(page=5)`（skip recruit）
-   - 若 `tile_event_consumed_flags[0x11] != 1` → `fd2_display_dialog_scene(page=5)`
+   - 若 `chapter_event_state[0x11] != 1` → `fd2_display_dialog_scene(page=5)`
 4. `current_chapter_id += 1`
 
 雙重條件：必須觸發過特定 tile event 並保住 char[43] 才會加入凱麗。

@@ -17,7 +17,7 @@ const char data_fd2_string_save_load_oom_msg_load_pbuf[20] = {
 /* data_fd2_string_save_load_oom_msg_tile_event @ 0x50023
  *
  * Same text and use as data_fd2_string_save_load_oom_msg_load_pbuf, for the allocation of
- * data_fd2_tile_event_data_table_ptr. */
+ * data_fd2_chapter_battle_setup_ptr. */
 const char data_fd2_string_save_load_oom_msg_tile_event[20] = {
     0x20, 0x4f, 0x75, 0x74, 0x20, 0x6f, 0x66, 0x20, 0x4d, 0x65,
     0x6d, 0x6f, 0x72, 0x79, 0x20, 0x21, 0x21, 0x21, 0x0a, 0x00

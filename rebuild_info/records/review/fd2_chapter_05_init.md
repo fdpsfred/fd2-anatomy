@@ -10,7 +10,7 @@
 | 0003307f-0003307f | src/field/chinit.c:369 | 行為相同 | `MOV dword [0x51A83],0`：32 位元寫入 `data_fd2_battle_cursor_overlay_mode`，值是 `CURSOR_OVERLAY_NONE` |
 | 00033089-00033092 | src/field/chinit.c:370 | 行為相同 | 先推入 Y＝3、後推入 X＝3，呼叫 0x135DD fd2_pan_cursor_and_window（cdecl 兩個參數：目標 X、目標 Y），`ADD ESP,8` 清除。src/ 的引數順序 (3, 3) 相同 |
 | 00033095-0003309f | src/field/chinit.c:371 | 行為相同 | 推入 0xC8（200 毫秒），呼叫 0x375B2 delay（cdecl 一個參數），`ADD ESP,4` 清除 |
-| 000330a2-000330a9 | src/field/chinit.c:372 | 行為相同 | 推入出場群組 1，呼叫 0x10B4E fd2_load_chapter_portraits_and_dump_tmp（cdecl 一個參數），`ADD ESP,4` 清除 |
+| 000330a2-000330a9 | src/field/chinit.c:372 | 行為相同 | 推入出場群組 1，呼叫 0x10B4E fd2_place_spawn_group_and_dump_tmp（cdecl 一個參數），`ADD ESP,4` 清除 |
 | 000330ac-000330b3 | src/field/chinit.c:373 | 行為相同 | 推入 0（不略過調色盤循環），呼叫 0x11CAC fd2_composite_battle_frame（cdecl 一個參數），`ADD ESP,4` 清除 |
 | 000330b6-000330c0 | src/field/chinit.c:374 | 行為相同 | 推入 0xC8（200 毫秒），呼叫 0x375B2 delay（cdecl 一個參數），`ADD ESP,4` 清除 |
 | 000330c3-000330ca | src/field/chinit.c:375 | 行為相同 | 推入過場事件編號 0x16，呼叫 0x1366A fd2_cutscene_event_trigger（cdecl 一個參數），`ADD ESP,4` 清除 |

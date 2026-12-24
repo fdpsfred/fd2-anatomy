@@ -17,8 +17,8 @@
 
 ## 痕跡候選
 - 掃描碼 0x22（G 鍵）在開場選單中輪替播放 FDMUS.DAT 樂曲 0～9，沒有畫面提示，是除錯用的功能。依據：0002ce4d, 0002ce52-0002ce6d
-- 釋放 `data_fd2_portrait_sprite_cache` 後沒有把它清為 0（前四個指標都在釋放後清 0）。依據：0002cb88-0002cb9c
-- `data_fd2_chapter_intro_menu_overlay_buf_ptr` 在 0x2CD8A 寫 0 後，沒有被讀取就在 0x2CDA5 被 fd2_load_dat_resource 的結果覆寫。依據：0002cd8a, 0002cda5
+- 釋放 `data_fd2_map_sprite_cache` 後沒有把它清為 0（前四個指標都在釋放後清 0）。依據：0002cb88-0002cb9c
+- `data_fd2_ui_town_menu_sign_panel_buf_ptr` 在 0x2CD8A 寫 0 後，沒有被讀取就在 0x2CDA5 被 fd2_load_dat_resource 的結果覆寫。依據：0002cd8a, 0002cda5
 - 框架 −0x1C 的 dword 只在 0x2CAEC 寫入 0，唯一的讀取是 0x2CD4F 當 fd2_load_dat_resource 的舊緩衝區參數，值永遠是 0。依據：0002caec, 0002cd4f
 - 0x2CDDF `MOV EAX,EDX` 把 tick 差值複製到 EAX，之後沒有指令讀這個 EAX（兩個判斷都用 EDX，接下來的 0x2CDC6 或 0x2CE03 呼叫會覆寫 EAX）：差值另存進一個區域變數的寫法留下的複製。依據：0002cddd-0002cde8, 0002cdc6, 0002ce03
 - 存檔畫面用的圖集 `data_fd2_ui_menu_screen_sprite_atlas_buf_ptr` 在 0x2CCC4 釋放後沒有清為 0（fd2_main_menu_dispatcher 在 0x260C7 釋放同一個全域後有 0x260CF 清 0）；本函式 0x2CC9C 與其他函式把它的舊值當 fd2_load_dat_resource 的「先釋放的舊緩衝區」傳入，留下的舊指標會不會被再釋放一次是推論，沒有逐一讀過之後的路徑。依據：0002cc9c, 0002ccbe-0002ccc9, 000260c1-000260cf

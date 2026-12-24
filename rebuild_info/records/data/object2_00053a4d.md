@@ -7,7 +7,7 @@
 
 本單位是資料區 .object2 的 0x53A4D～0x53A5C，共 16 byte：四個未初始化的指標全域，都指向從 DAT 資源檔載入的緩衝區。四個全域保留原名；後三個改成指標型別，所指的版面在 src/ 還沒有型別，本單位訂出四個 struct（tile map 與它的格、章節戰場設定區塊與它的三種記錄、出場位置表）與兩組列舉。第一個（0x53A4D）維持 `uint32`，理由見第 1 項。
 
-**1. `data_fd2_cursor_highlight_sprite_sheet_ptr`（0x53A4D）：維持 `uint32`。** 指向 FDOTHER.DAT 資源 1（main 0x25C7D-0x25C92 載入後寫回）。這個資源的版面是：+0 uint16 寬 24、+2 uint16 高 24、+4 uint16 sprite 數，+6 起每個 sprite 一個 4 byte 位移，位移從緩衝區起點算到每個 24×24 RLE 圖塊。依據是實檔：fd2_load_dat_resource 以「資源編號 × 4 + 6」定位檔內的位移表項（0x11213-0x1121F），fd2_game_files/FDOTHER.DAT 的第 1 項指到檔內 0x4A6（到第 2 項的 0xD61 為止），那裡開頭是 `18 00 18 00 14 00`（寬 24、高 24、20 個 sprite），+6 起的第 0 項位移是 0x56，正好是 6 + 20 × 4。程式只從 +6 起查表（0x12783 `ADD EDX,[EDX+EAX*4+6]`），沒有任何指令讀開頭這 6 byte。檔案開頭的「LLLLLL」是 DAT 檔本身的簽名，不在這個資源裡。這 6 byte 與 object2_00053a5d 為 FDSHAP 圖塊組訂的 `tile_sheet_header`（寬、高、數量，0x139B1、0x139DE-0x139EC）同形，但本全域維持 `uint32`，不在這裡套用該型別。三個讀者（0x12779-0x12783、0x31F27-0x31F2D、0x3412C）都以「起點 + 位移表第 i 項」取得圖塊來源。依版面它應該是指標，但宣告成任何指標型別後，fd2_blit_24x24_at_window_relative_pos 都無法編出原本的指令：原版與目前的重建版是先讀全域、再讀參數（0x12779 `MOV EDX,[0x53A4D]`、0x1277F `MOV EAX,[ESP+0x14]`、0x12783 `ADD EDX,[EDX+EAX*4+6]`），全域是指標時 Watcom 9.5a 一律把參數的讀取排到全域之前；位址部分以指標運算寫的 22 種寫法（位移寫成 `+ 6 + idx * 4`、`+ (6 + idx * 4)`、`[idx]` 索引、`&...[...]`、加法交換、`int32`／`uint32` 讀取等）都是這兩條指令對調；位址部分以 `(uint32)`／`(int)` 轉回整數的 7 種寫法不再共用同一次讀取、也不再把位移併進定址模式（多出 `ADD EAX,6`、`SHL EDX,2` 與第二次讀全域）；拆成兩個敘述的 2 種寫法改變了暫存器配置與堆疊區域變數。唯一編得回原樣的寫法是把全域當整數重讀（`*(uint32 *)&data_fd2_cursor_highlight_sprite_sheet_ptr`），那是對全域取址的型別雙關，不比整數宣告清楚。這個全域所指的資源型別本來就要交給一個單位整批訂（同樣「6 byte 檔頭 + 位移表」、以 `base + 6 + idx * 4` 查表的緩衝區還有 `data_fd2_tile_anim_table_base`、`data_fd2_battle_scene_tile_gfx_ptr`、`data_fd2_resource_portrait_sheet_ptr` 等，src/gfx/blitspr.c、blittile.c、rndscene.c 都以 `base + 6 + idx * 4` 讀位移表），所以本單位不改它的型別，只改寫定義註解，把上述 codegen 限制交給那個單位（見「交出的事項」）。這些全域開頭 6 byte 是否都是寬、高、數量的檔頭，本單位只核對了 0x53A4D（上述實檔），其餘要由那個單位逐一核對。
+**1. `data_fd2_cursor_highlight_sprite_sheet_ptr`（0x53A4D）：維持 `uint32`。** 指向 FDOTHER.DAT 資源 1（main 0x25C7D-0x25C92 載入後寫回）。這個資源的版面是：+0 uint16 寬 24、+2 uint16 高 24、+4 uint16 sprite 數，+6 起每個 sprite 一個 4 byte 位移，位移從緩衝區起點算到每個 24×24 RLE 圖塊。依據是實檔：fd2_load_dat_resource 以「資源編號 × 4 + 6」定位檔內的位移表項（0x11213-0x1121F），fd2_game_files/FDOTHER.DAT 的第 1 項指到檔內 0x4A6（到第 2 項的 0xD61 為止），那裡開頭是 `18 00 18 00 14 00`（寬 24、高 24、20 個 sprite），+6 起的第 0 項位移是 0x56，正好是 6 + 20 × 4。程式只從 +6 起查表（0x12783 `ADD EDX,[EDX+EAX*4+6]`），沒有任何指令讀開頭這 6 byte。檔案開頭的「LLLLLL」是 DAT 檔本身的簽名，不在這個資源裡。這 6 byte 與 object2_00053a5d 為 FDSHAP 圖塊組訂的 `tile_sheet_header`（寬、高、數量，0x139B1、0x139DE-0x139EC）同形，但本全域維持 `uint32`，不在這裡套用該型別。三個讀者（0x12779-0x12783、0x31F27-0x31F2D、0x3412C）都以「起點 + 位移表第 i 項」取得圖塊來源。依版面它應該是指標，但宣告成任何指標型別後，fd2_blit_24x24_at_window_relative_pos 都無法編出原本的指令：原版與目前的重建版是先讀全域、再讀參數（0x12779 `MOV EDX,[0x53A4D]`、0x1277F `MOV EAX,[ESP+0x14]`、0x12783 `ADD EDX,[EDX+EAX*4+6]`），全域是指標時 Watcom 9.5a 一律把參數的讀取排到全域之前；位址部分以指標運算寫的 22 種寫法（位移寫成 `+ 6 + idx * 4`、`+ (6 + idx * 4)`、`[idx]` 索引、`&...[...]`、加法交換、`int32`／`uint32` 讀取等）都是這兩條指令對調；位址部分以 `(uint32)`／`(int)` 轉回整數的 7 種寫法不再共用同一次讀取、也不再把位移併進定址模式（多出 `ADD EAX,6`、`SHL EDX,2` 與第二次讀全域）；拆成兩個敘述的 2 種寫法改變了暫存器配置與堆疊區域變數。唯一編得回原樣的寫法是把全域當整數重讀（`*(uint32 *)&data_fd2_cursor_highlight_sprite_sheet_ptr`），那是對全域取址的型別雙關，不比整數宣告清楚。這個全域所指的資源型別本來就要交給一個單位整批訂（同樣「6 byte 檔頭 + 位移表」、以 `base + 6 + idx * 4` 查表的緩衝區還有 `data_fd2_graphics_palette_remap_tables_base`、`data_fd2_battle_scene_tile_gfx_ptr`、`data_fd2_resource_effect_sheet_ptr` 等，src/gfx/blitspr.c、blittile.c、rndscene.c 都以 `base + 6 + idx * 4` 讀位移表），所以本單位不改它的型別，只改寫定義註解，把上述 codegen 限制交給那個單位（見「交出的事項」）。這些全域開頭 6 byte 是否都是寬、高、數量的檔頭，本單位只核對了 0x53A4D（上述實檔），其餘要由那個單位逐一核對。
 
 **2. `data_fd2_battle_tile_map_ptr`（0x53A51）：`battle_tile_map *`。** 指向 FDFIELD.DAT 資源「章節 × 3」（0x1090C-0x10920）。新增於 `src/include/battle.h`（Ghidra `/fd2/battle`）：
 
@@ -36,7 +36,7 @@ typedef struct {
 
 加在格位址上的常數改用版面寫：0x7（起點 + 7 是第 0 格的 `range_mark`）寫成 `offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark)`；格指標每次前進 4 寫成 `sizeof(battle_tile)`。以「起點 + 格序 × 4」再加常數取一格時，加 4 是格的起點（`offsetof(battle_tile_map, tiles)`：0x122CA、0x12B44、0x12E64，之後以 [reg] 讀 `tile_word`、[reg+2] 讀 `flags`），加 6 是該格的 `flags`（`offsetof(battle_tile_map, tiles) + offsetof(battle_tile, flags)`：0x1469E `OR byte ptr [EAX],0x40`、0x146CA `OR byte ptr [EAX],0x80`），加 7 是該格的 `range_mark`（0x1471E，0x14733 寫入）。這些都是編譯期常數，摺成同一個立即數。
 
-**3. `data_fd2_tile_event_data_table_ptr`（0x53A55）：`chapter_battle_setup *`。** 指向 FDFIELD.DAT 資源「章節 × 3 + 1」（0x108F0-0x10907），讀檔時改指向 malloc(0x8A3) 後從存檔複製的同一份資料。新增於 `src/include/field.h`（Ghidra `/fd2/field`）：
+**3. `data_fd2_chapter_battle_setup_ptr`（0x53A55）：`chapter_battle_setup *`。** 指向 FDFIELD.DAT 資源「章節 × 3 + 1」（0x108F0-0x10907），讀檔時改指向 malloc(0x8A3) 後從存檔複製的同一份資料。新增於 `src/include/field.h`（Ghidra `/fd2/field`）：
 
 | 位移 | 長度 | 欄位 | 型別 | 依據 |
 | --- | --- | --- | --- | --- |
@@ -53,9 +53,9 @@ typedef struct {
 - `chapter_turn_event`（3 byte）：`turn`（+0，觸發回合，0x1A840 以 `MOVZX` 零擴展後在 0x1A844 與 dword 的 `data_fd2_battle_turn_counter` 比較相等（0x1A84A `JNZ`），asm 沒有任何地方特別處理 0xFF；出貨資料中有些項目是 0xFF，那只是資料中的值，註解照實寫、不寫成程式語意；劇情處理函式改寫它來排定事件，例如 0x34AB4、0x359BB）、`handler_idx`（+1，0x1A854-0x1A85A 以它索引 `data_fd2_chapter_event_handler_table` 呼叫）、`phase`（+2，0x1A84C 與 fd2_fire_chapter_turn_events_for_phase 的參數比較）。
 - `tile_step_event`（2 byte）：`handler_idx`（+0，0xFF 為沒有；0x13A87-0x13A95 不是 0xFF 時寫進 `data_fd2_battle_ai_post_action_consequence_idx`）、`trigger`（+1，0x13A8F 與 fd2_check_tile_event_post_action 的第 3 個參數比較；src/ 註解說 0 是走進格子、1 是在格子上行動）。
 - `pickups` 的元素用既有的 `drop_record`（common.h）：版面相同（種類 byte + 16 位元參數），種類的意義也相同：0 是道具（0x191D5 為 0 時把參數當道具 ID，0x19237-0x19239 交給 fd2_add_item_to_inventory）、1 是金錢（0x19429、0x194E3-0x194E8 加到金錢）、其他值以參數索引 `data_fd2_battle_ai_post_action_consequence_table`（0x1950E-0x19511），與 `DROP_EVENT` 用同一張表；而且 fd2_enemy_turn_action_dispatcher 把種類小於 2 的撿取項目原樣複製進 `runtime_char.drop`（0x13CDD-0x13CEC）。
-- `char_spawn_record`（0x1A byte）的欄位依 fd2_init_runtime_char_for_battle（0x10D6C-0x10FCB）：`team`（+0x00，0x10D92 → runtime_char +0x06）、`char_id`（+0x01，0x10D7F、0x10DA4，≥ 0x44 時減 `UNIT_ID_BASE` 查敵方資料）、`ai_tile_event`（+0x02，0x10FC8 → runtime_char +0x3D `ai_tile_event`）、`reserved_03`（+0x03，沒有讀取）、`level`（+0x04，0x10D8A）、`item_ids[INVENTORY_SLOT_COUNT]`（+0x05～+0x0C：+0x05 不是 0xFF 時第 0、1 格放 +0x05、+0x06，否則第 0 格放 +0x06、第 1 格空，0x10F06-0x10F31；第 2～7 格放 +0x07 + i，0x10F35-0x10F69）、`spells_known_bitmap[SPELLS_KNOWN_BITMAP_SIZE - 1]`（+0x0D～+0x10，0x10F7F-0x10F8D 以 memmove 4 byte 複製到 runtime_char +0x1A，第 5 個 byte 由 0x10F99 清成 0）、`ai_class`（+0x11 → +0x34）、`ai_param1`（+0x12 → +0x35）、`ai_param2`（+0x13 → +0x36）（0x10FB6-0x10FC5）、`reserved_14`（+0x14，沒有讀取）、`spawn_group`（+0x15，fd2_load_chapter_portraits_and_dump_tmp 只建立這個值等於其參數的紀錄，0x10BE4-0x10BEA）、`drop`（+0x16，`drop_record`，0x10FA8-0x10FB2 原樣複製到 runtime_char +0x31／+0x32）、`reserved_19`（+0x19，沒有讀取）。
+- `char_spawn_record`（0x1A byte）的欄位依 fd2_init_runtime_char_for_battle（0x10D6C-0x10FCB）：`team`（+0x00，0x10D92 → runtime_char +0x06）、`char_id`（+0x01，0x10D7F、0x10DA4，≥ 0x44 時減 `UNIT_ID_BASE` 查敵方資料）、`ai_tile_event`（+0x02，0x10FC8 → runtime_char +0x3D `ai_tile_event`）、`reserved_03`（+0x03，沒有讀取）、`level`（+0x04，0x10D8A）、`item_ids[INVENTORY_SLOT_COUNT]`（+0x05～+0x0C：+0x05 不是 0xFF 時第 0、1 格放 +0x05、+0x06，否則第 0 格放 +0x06、第 1 格空，0x10F06-0x10F31；第 2～7 格放 +0x07 + i，0x10F35-0x10F69）、`spells_known_bitmap[SPELLS_KNOWN_BITMAP_SIZE - 1]`（+0x0D～+0x10，0x10F7F-0x10F8D 以 memmove 4 byte 複製到 runtime_char +0x1A，第 5 個 byte 由 0x10F99 清成 0）、`ai_class`（+0x11 → +0x34）、`ai_param1`（+0x12 → +0x35）、`ai_param2`（+0x13 → +0x36）（0x10FB6-0x10FC5）、`reserved_14`（+0x14，沒有讀取）、`spawn_group`（+0x15，fd2_place_spawn_group_and_dump_tmp 只建立這個值等於其參數的紀錄，0x10BE4-0x10BEA）、`drop`（+0x16，`drop_record`，0x10FA8-0x10FB2 原樣複製到 runtime_char +0x31／+0x32）、`reserved_19`（+0x19，沒有讀取）。
 - `CHAPTER_TURN_EVENT_COUNT`、`CHAPTER_TILE_EVENT_COUNT` 都是 16：前者是 0x1A828 的迴圈上限；後者由版面決定（+0x33～+0x52 與 +0x53～+0x82 恰好各 16 項）。`CHAPTER_SPAWN_RECORD_CAPACITY` 是 80：（0x8A3 − 0x83）/ 0x1A。
-- 名稱：`data_fd2_tile_event_data_table_ptr` 所指的區塊不只格事件，也包含回合事件與出場紀錄，所以型別名取 `chapter_battle_setup`。全域本身不改名：它出現在 src/ 31 個檔與多個工具的資料中，改名只換名稱、不改正確性，留給命名一致性檢查決定（見「交出的事項」）。
+- 名稱：`data_fd2_chapter_battle_setup_ptr` 所指的區塊不只格事件，也包含回合事件與出場紀錄，所以型別名取 `chapter_battle_setup`。全域名稱跟著型別改成 `data_fd2_chapter_battle_setup_ptr`（第 61 則詞彙補充請求）。
 
 **4. `data_fd2_chapter_char_spawn_pos_table`（0x53A59）：`char_spawn_pos_table *`。** 指向 FDFIELD.DAT 資源「章節 × 3 + 2」（0x108CD-0x108EB），角色就位後釋放並清 0（0x10B24-0x10B32、0x10C01-0x10C0F）。程式只以「起點 + 索引 × 6」再讀 +2、+4 的 byte（0x10C85-0x10C9B；0x10A5B-0x10A86 以「出場紀錄數 + k」為索引、每筆加 6）。實際資料（fd2_game_files/FDFIELD.DAT 的 33 份資源全部檢查）的格式是「16 位元筆數 + 筆數 × 6 byte 記錄」，每筆是 16 位元的 x、y 與角色編號：33 份資源的筆數都等於（長度 − 2）/ 6，都等於（+1 我方欄位數 + +2 出場紀錄數）以上，x、y 都小於 256，前「出場紀錄數」筆的第三個 word 全部（1887 筆）等於對應出場紀錄的 `char_id`。所以「起點 + 索引 × 6 + 2」就是第「索引」筆記錄的 x。新增於 `src/include/rsrc.h`（Ghidra `/fd2/rsrc`）：
 
@@ -93,7 +93,7 @@ x、y 宣告成 `uint16` 是依資料檔的版面；程式只讀它們的低 byt
 
 - **整數加法併進記憶體運算元**：原本 `NAME + 變數項` 編成 `ADD reg,[全域]`（例如 0x14B31 一帶）。寫成 `(uint32)NAME + 變數項` 保持這個編法；寫成 `(uint8 *)NAME + 變數項` 會先 `MOV reg,[全域]` 再相加、或改用 `[reg+reg*4+k]` 定址，函式變長或改變指令（試過的建置中 fd2_mark_char_occupant_tiles_for_team、fd2_mark_tile_unit_adjacent、fd2_tick_tile_event_animations 等 13 個函式因此改變）。所以位移以變數項開頭的讀取一律寫 `(uint32)NAME`。
 - **常數位移併進定址模式**：原本 `*(T *)(NAME + k)` 編成 `MOV reg,[全域]` 加 `[reg+k]`。寫成 `(uint32)NAME + k` 時，指標轉整數的結果不再併進定址模式（多一條 `ADD reg,k`，套用者回報 fd2_chapter_event_handler_3e 等 11 個劇情處理函式、fd2_load_save_and_init_engine、fd2_load_chapter_battle_data、fd2_render_recruitment_select_screen、fd2_paint_cursor_overlay_pattern 因此改變）；寫成欄位存取或 `(uint8 *)NAME + k` 則與原本相同。所以位移以常數開頭的讀取寫欄位（有對應欄位時）或 `(uint8 *)NAME`。fd2_compute_aoe_targets 的起點加 7（src/battle/btl_aitg.c，0x14870-0x14876，結果存進區域指標 `range_mark`、不直接解參考）也寫成 `(uint8 *)data_fd2_battle_tile_map_ptr + (offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark))`，編出的 `MOV EBX,[全域]`、`ADD EBX,7` 與原版相同。
-- **fd2_fire_chapter_turn_events_for_phase**：原版每一項先 `MOV ECX,[全域]`（0x1A831）、算出 i × 3 後 `ADD EAX,ECX`（0x1A83E），再以 `[EAX+3]`、`[EAX+5]`、`[EAX+4]` 讀該項三個 byte。寫成欄位存取 `data_fd2_tile_event_data_table_ptr->turn_events[i].turn`（`phase`、`handler_idx` 同）編出的指令與原版逐條相同；寫成 `(uint8 *)((uint32)NAME + i * 3)` 是 `ADD EAX,[全域]`，少了 0x1A831 那一條；以區域指標取 `&NAME->turn_events[i]` 則先算 `LEA EAX,[ECX+3]` 再加 i × 3，多一條。
+- **fd2_fire_chapter_turn_events_for_phase**：原版每一項先 `MOV ECX,[全域]`（0x1A831）、算出 i × 3 後 `ADD EAX,ECX`（0x1A83E），再以 `[EAX+3]`、`[EAX+5]`、`[EAX+4]` 讀該項三個 byte。寫成欄位存取 `data_fd2_chapter_battle_setup_ptr->turn_events[i].turn`（`phase`、`handler_idx` 同）編出的指令與原版逐條相同；寫成 `(uint8 *)((uint32)NAME + i * 3)` 是 `ADD EAX,[全域]`，少了 0x1A831 那一條；以區域指標取 `&NAME->turn_events[i]` 則先算 `LEA EAX,[ECX+3]` 再加 i × 3，多一條。
 - 與 0 比較（`NAME == 0`、`!= 0`）、整個指標當 `(void *)`／`(uint8 *)`／`(int16 *)` 用、當 `uint32` 參數傳遞（寫 `(uint32)NAME`）都與原本相同。
 - 結果：以上寫法建置的 FD2.EXE 與套用前相比，每個函式的長度都相同，指令只差 29 個未初始化全域在各自模組內換位造成的位址（rsrc.c、dialog 一帶、AI 最佳目標、選單游標、尋路等模組的 BSS；包含 fd2_play_dialog_open_animation 中對 `data_fd2_dialog_frame_layer_save_buffer_ptrs` 取址的一個立即數）。換位與 FD2.EXE 是否合格由套用者的 `apply.py gate` 判定。0x53A4D 維持 `uint32` 的原因見「設計」第 1 項。
 
@@ -103,12 +103,12 @@ x、y 宣告成 `uint16` 是依資料檔的版面；程式只讀它們的低 byt
 | --- | --- | --- | --- |
 | 00053a4d | data_fd2_cursor_highlight_sprite_sheet_ptr | uint32 | 00025c7f-00025c92, 00012779-00012783, 00031f27-00031f2d, 0001277f |
 | 00053a51 | data_fd2_battle_tile_map_ptr | battle_tile_map * | 0001090d-0001092e, 00012e5c-00012e6d, 00014b2b-00014b57, 0004dc02-0004dc2d, 00031e54, 0001981b |
-| 00053a55 | data_fd2_tile_event_data_table_ptr | chapter_battle_setup * | 000108f4-00010907, 0001093c, 00010987-00010995, 0001a831-0001a85a, 00013a77-00013a83, 000191be-000191d0, 00010d6c-00010d92 |
+| 00053a55 | data_fd2_chapter_battle_setup_ptr | chapter_battle_setup * | 000108f4-00010907, 0001093c, 00010987-00010995, 0001a831-0001a85a, 00013a77-00013a83, 000191be-000191d0, 00010d6c-00010d92 |
 | 00053a59 | data_fd2_chapter_char_spawn_pos_table | char_spawn_pos_table * | 000108d8-000108eb, 00010c85-00010c9b, 00010a5b-00010a86 |
 
 ## 後續事項
 
-1. 第 35 則（fd2_check_tile_event_post_action 的 terrain_class）：成立。0x13A6B 讀的是 fd2_read_tile_attribute_at_pos 輸出區塊 +2 的 word，該函式在 0x12E6D-0x12E79 寫入的是格 `flags` 的低 5 bit（格事件編號），不是地形類別；0x13A70-0x13A83 以（編號 − 1）× 2 + 0x33 取 `step_events` 的一項。本單位改寫 `src/life/main.c` 中 `data_fd2_tile_event_data_table_ptr` 定義的註解（見「套用」），不再出現 terrain_class；`src/battle/btl_turn.c` 的區域變數名 `terrain_class` 與函式標頭屬於逐函式改寫，交給第 36 張（見「交出的事項」）。
+1. 第 35 則（fd2_check_tile_event_post_action 的 terrain_class）：成立。0x13A6B 讀的是 fd2_read_tile_attribute_at_pos 輸出區塊 +2 的 word，該函式在 0x12E6D-0x12E79 寫入的是格 `flags` 的低 5 bit（格事件編號），不是地形類別；0x13A70-0x13A83 以（編號 − 1）× 2 + 0x33 取 `step_events` 的一項。本單位改寫 `src/life/main.c` 中 `data_fd2_chapter_battle_setup_ptr` 定義的註解（見「套用」），不再出現 terrain_class；`src/battle/btl_turn.c` 的區域變數名 `terrain_class` 與函式標頭屬於逐函式改寫，交給第 36 張（見「交出的事項」）。
 2. 第 36 則（+0x33 與 +0x53 兩張表是否重疊、有多少項）：兩張表不重疊，各 16 項。+0x33～+0x52 是 16 項 2 byte 的 `step_events`，+0x53～+0x82 是 16 項 3 byte 的 `pickups`，+0x83 起是 0x1A byte 的出場紀錄（0x10D79 `LEA ESI,[EAX+0x83]`），三者合起來正好填滿 0x83 byte 的開頭。asm 沒有檢查格事件編號的上限（0x13A6B-0x13A7F、0x191C4-0x191D0），但出貨資料的格事件編號最大是 12（33 張 tile map 逐格檢查），不會讀到下一張表。
 3. object3_00060000「交出的事項」（給 object2_00053a4d：0x60064 `data_fd2_battle_pathfind_battle_tile_map_ptr` 存的就是 0x53A51 的值）：成立。fd2_init_movement_range_floodfill 把第 5 個參數寫進 0x60064（0x4E065-0x4E068），各呼叫點推入的就是 [0x53A51]（例如 0x14CB4、0x14843）；它解參考的 +0、+2 與「起點 + 格序 × 4 + 7」正是 `battle_tile_map` 的 `width`、`height` 與 `tiles[].range_mark`。本單位訂出 `battle_tile_map` 後，該全域應改成 `battle_tile_map *`；那是已 commit 單位的全域，交給編排者安排 object3_00060000 重看（見「交出的事項」）。`pathfind_step_frame.tile_mark_ptr` 指向某格的 `range_mark` byte，維持 `uint8 *`。
 4. runtime_char「交出的事項」（I:00013cdd:1 的 2 寫成 `DROP_EVENT`）：讀過 0x13CBF-0x13CEC，EDX 是本單位 `pickups[]` 的 `kind`，與 `drop_record` 的種類同義，這一點支持本單位以 `drop_record` 當撿取項目的型別；該 key 不是本單位的候選，寫法由 rest_battle_btl_ai 依 runtime_char 的建議處理，本單位不認領。
@@ -118,7 +118,7 @@ x、y 宣告成 `uint16` 是依資料檔的版面；程式只讀它們的低 byt
 ## 重大翻案
 
 - 出場位置表（0x53A59）不是「每筆 6 byte、+0 是圖像參照」：資料檔的格式是開頭 2 byte 筆數、之後每筆 6 byte（x、y、角色編號），程式讀的「起點 + 索引 × 6 + 2」就是第「索引」筆的 x；`src/rsrc/rsrc.c` 與 resource_info/fdfield.md 說的「+0 sprite/portrait reference」其實是筆數或前一筆的角色編號（0x10C85-0x10C9B；FDFIELD.DAT 33 份資源全部符合）。
-- 出場紀錄 +0x15 不是種族編號，而是「出場群組」：fd2_load_chapter_portraits_and_dump_tmp 只建立這個值等於呼叫參數的紀錄（0x10BE4-0x10BEA），src/ 與知識庫把參數與欄位叫 race_id，用途不符。
+- 出場紀錄 +0x15 不是種族編號，而是「出場群組」：fd2_place_spawn_group_and_dump_tmp 只建立這個值等於呼叫參數的紀錄（0x10BE4-0x10BEA），src/ 與知識庫把參數與欄位叫 race_id，用途不符。
 - 出場紀錄 +0x02 不是「初始 AI 目標角色」：它原樣複製到 runtime_char +0x3D `ai_tile_event`（0x10FC8-0x10FCB），是 AI 要去撿取的格事件編號。
 - `src/life/main.c` 註解中格事件後續處理表的索引「terrain_class」其實是格事件編號（格 +2 byte 的低 5 bit，0x12E6D-0x12E79）。
 
@@ -129,9 +129,9 @@ x、y 宣告成 `uint16` 是依資料檔的版面；程式只讀它們的低 byt
 - 給 rest_battle_btl_turn（或持有 I:0001a828:1 的單位）：fd2_fire_chapter_turn_events_for_phase 0x1A828 `CMP EBX,0x10` 的 16 是回合事件的項數，可寫成 `CHAPTER_TURN_EVENT_COUNT`。
 - 給持有下列紀錄的單位（param_malloc、param_memmove、rest_life_main、rest_ui_menu_menufld 等）：讀檔路徑 malloc 與複製的長度 0x8A3（main.c 的 `malloc(0x8A3)`、`memmove(..., pBuf, 0x8A3)`；menufld.c 的 `memmove(..., 0x8A3)`；asm 在 fd2_load_save_and_init_engine 0x10178-0x10193 一帶）等於 `sizeof(chapter_battle_setup)`；fd2_init_runtime_char_for_battle 0x10F7F `PUSH 0x4` 的 4 是 `sizeof` 出場紀錄的 `spells_known_bitmap`。
 - 給持有格旗標與 tile word 遮罩紀錄的單位：`battle_tile.flags` 的 0x1F（格事件編號，0x12E70、0x4DC1B）、0x40、0x80、0x60，`battle_tile.tile_word` 的 0x3FF／高 byte 0x3（圖塊編號，0x12E6A、0x4DC24）適合訂成遮罩常數；本單位只訂版面，遮罩值不是本單位的候選。
-- 給第 36 張（逐函式改寫）：`src/battle/btl_turn.c` fd2_check_tile_event_post_action 的區域變數 `terrain_class` 與函式標頭中的 terrain class 改成格事件編號（0x13A6B、0x12E6D-0x12E79）；fd2_load_chapter_portraits_and_dump_tmp 的參數 `target_race_id`（src/rsrc/rsrc.c，與局部變數 `char_race`）改成出場群組（0x10BE4-0x10BEA）；src/input/input.c 中存 0x4770／0x47A0 的區域變數 `blink_period` 名稱與用途不符（0x16C74-0x16C85）。
+- 給第 36 張（逐函式改寫）：`src/battle/btl_turn.c` fd2_check_tile_event_post_action 的區域變數 `terrain_class` 與函式標頭中的 terrain class 改成格事件編號（0x13A6B、0x12E6D-0x12E79）；fd2_place_spawn_group_and_dump_tmp 的參數 `target_race_id`（src/rsrc/rsrc.c，與局部變數 `char_race`）改成出場群組（0x10BE4-0x10BEA）；src/input/input.c 中存 0x4770／0x47A0 的區域變數 `blink_period` 名稱與用途不符（0x16C74-0x16C85）。
 - 給編排者（知識庫）：resource_info/fdfield.md 的出場位置表格式（開頭筆數 + 每筆 x、y、角色編號）、出場紀錄 +0x02（`ai_tile_event`）與 +0x15（出場群組），以及 program_info 中把 +0x15 稱為 race 的說法，依本紀錄更正。
-- 給編排者（全域名稱）：`data_fd2_tile_event_data_table_ptr` 所指的是整個章節戰場設定區塊（`chapter_battle_setup`），名稱只說了格事件；本單位沒有改名，是否改名交命名一致性檢查決定。
+- 給編排者（全域名稱）：`data_fd2_chapter_battle_setup_ptr` 所指的是整個章節戰場設定區塊（`chapter_battle_setup`），名稱只說了格事件；本單位沒有改名，是否改名交命名一致性檢查決定。
 - 給 rest_input_input：I:00016c74:1、I:00016c85:1（0x47A0、0x4770）退回（「設計」第 5 項；這兩筆現已不在本單位的候選中）。
 - 給 param_fd2_blit_24x24_at_window_relative_pos：I:000122ef:0（sprite 索引 0）退回。
 - 給 param_fd2_load_dat_resource：I:00025c7d:0（FDOTHER.DAT 資源編號 1）退回。
@@ -139,7 +139,7 @@ x、y 宣告成 `uint16` 是依資料檔的版面；程式只讀它們的低 byt
 
 ## 套用
 
-src/ 的修改是新增型別與列舉、三個全域改型別、把讀取改成「型別、長度、邊界與依據」一節「改成指標後的讀取寫法」所列的寫法（整數轉型、byte 指標或欄位存取）、把字面值換成值相同的常數運算式、改寫四段定義註解。這些寫法已在 src/ 複本上建置驗證：每個函式的長度與指令都與套用前相同，只有 29 個未初始化全域在各自模組內換位（以 `apply.py gate` 判定）。任何一項使 FD2.EXE 出現名稱與換位以外的差異時，還原那一項並回報，不自行改寫。函式標頭註解一律不動。行號以本紀錄寫成時的 src/ 為準（與本次執行開始時的 HEAD 相同），已移動時以原文定位。下文 BT、EV、SP、CU 分別指 `data_fd2_battle_tile_map_ptr`、`data_fd2_tile_event_data_table_ptr`、`data_fd2_chapter_char_spawn_pos_table`、`data_fd2_cursor_highlight_sprite_sheet_ptr`；表中的寫法一律寫出全名。
+src/ 的修改是新增型別與列舉、三個全域改型別、把讀取改成「型別、長度、邊界與依據」一節「改成指標後的讀取寫法」所列的寫法（整數轉型、byte 指標或欄位存取）、把字面值換成值相同的常數運算式、改寫四段定義註解。這些寫法已在 src/ 複本上建置驗證：每個函式的長度與指令都與套用前相同，只有 29 個未初始化全域在各自模組內換位（以 `apply.py gate` 判定）。任何一項使 FD2.EXE 出現名稱與換位以外的差異時，還原那一項並回報，不自行改寫。函式標頭註解一律不動。行號以本紀錄寫成時的 src/ 為準（與本次執行開始時的 HEAD 相同），已移動時以原文定位。下文 BT、EV、SP、CU 分別指 `data_fd2_battle_tile_map_ptr`、`data_fd2_chapter_battle_setup_ptr`、`data_fd2_chapter_char_spawn_pos_table`、`data_fd2_cursor_highlight_sprite_sheet_ptr`；表中的寫法一律寫出全名。
 
 1. `src/include/battle.h`：
    - 在 `enum target_candidate_buffer { ... };` 之後、`/* ---- globals ---- */` 之前加入（前後各空一行）：
@@ -186,7 +186,7 @@ enum battle_tile_map_ptr_mark {
 
 ```c
 /* Chapter battle setup: FDFIELD.DAT resource chapter * 3 + 1, pointed to by
- * data_fd2_tile_event_data_table_ptr (a save game restores the same block). */
+ * data_fd2_chapter_battle_setup_ptr (a save game restores the same block). */
 enum chapter_battle_setup_const {
     CHAPTER_TURN_EVENT_COUNT      = 16,  /* entries of chapter_battle_setup.turn_events */
     CHAPTER_TILE_EVENT_COUNT      = 16,  /* entries of step_events and of pickups */
@@ -227,7 +227,7 @@ typedef struct {
     uint8 ai_param1;       /* +0x12 */
     uint8 ai_param2;       /* +0x13 */
     uint8 reserved_14;     /* +0x14  never read */
-    uint8 spawn_group;     /* +0x15  fd2_load_chapter_portraits_and_dump_tmp places the records whose group equals its argument */
+    uint8 spawn_group;     /* +0x15  fd2_place_spawn_group_and_dump_tmp places the records whose group equals its argument */
     drop_record drop;      /* +0x16  copied to runtime_char.drop */
     uint8 reserved_19;     /* +0x19  never read */
 } char_spawn_record;
@@ -270,7 +270,7 @@ ASSERT_SIZE(chapter_battle_setup, 0x8A3);
 #pragma pack()
 ```
 
-   - `extern uint32 data_fd2_tile_event_data_table_ptr;                       /* 0x53A55 */` 改成 `extern chapter_battle_setup *data_fd2_tile_event_data_table_ptr;          /* 0x53A55 */`。
+   - `extern uint32 data_fd2_chapter_battle_setup_ptr;                       /* 0x53A55 */` 改成 `extern chapter_battle_setup *data_fd2_chapter_battle_setup_ptr;          /* 0x53A55 */`。
 3. `src/include/rsrc.h`：
    - 在 `/* Types, constants, globals and prototypes of the src/rsrc/ subsystem. */` 之後、`/* ---- globals ---- */` 之前加入（前後各空一行）：
 
@@ -320,7 +320,7 @@ ASSERT_SIZE(char_spawn_pos_table, 8);   /* header plus one entry */
  *   tile = base + *(int32 *)(base + 6 + tile_idx * 4)
  * fd2_blit_24x24_at_window_relative_pos draws the tile its caller names;
  * fd2_render_recruitment_select_screen and
- * fd2_render_battle_scene_with_portrait_grid_layout draw tile 0.
+ * fd2_render_battle_preview_screen draw tile 0.
  * Declared as an address (uint32): as a pointer, the compiler loads the
  * tile index before this global in fd2_blit_24x24_at_window_relative_pos,
  * where the original loads the global first.
@@ -328,11 +328,11 @@ ASSERT_SIZE(char_spawn_pos_table, 8);   /* header plus one entry */
 uint32 data_fd2_cursor_highlight_sprite_sheet_ptr;
 ```
 
-   - `src/life/main.c`：從 ` * data_fd2_tile_event_data_table_ptr @ 0x53A55 -- base pointer of the per-chapter` 所在註解的 `/*` 起、到 `uint32 data_fd2_tile_event_data_table_ptr;` 為止，換成：
+   - `src/life/main.c`：從 ` * data_fd2_chapter_battle_setup_ptr @ 0x53A55 -- base pointer of the per-chapter` 所在註解的 `/*` 起、到 `uint32 data_fd2_chapter_battle_setup_ptr;` 為止，換成：
 
 ```c
 /*
- * data_fd2_tile_event_data_table_ptr @ 0x53A55  (.object2, pointer)
+ * data_fd2_chapter_battle_setup_ptr @ 0x53A55  (.object2, pointer)
  *
  * Battle setup of the current chapter (chapter_battle_setup): FDFIELD.DAT
  * resource chapter * 3 + 1, loaded by fd2_load_chapter_battle_data; loading a
@@ -342,7 +342,7 @@ uint32 data_fd2_cursor_highlight_sprite_sheet_ptr;
  * battle_tile.flags) and the unit spawn records. Zero until the first load;
  * freed and cleared on a chapter transition.
  */
-chapter_battle_setup *data_fd2_tile_event_data_table_ptr;
+chapter_battle_setup *data_fd2_chapter_battle_setup_ptr;
 ```
 
    - `src/field/chtrans.c`：從 ` * Data symbol owned by this module (.object2 @ 0x53A51)` 所在註解的 `/* ---` 起、到 `uint32 data_fd2_battle_tile_map_ptr;` 為止，換成：
@@ -404,7 +404,7 @@ char_spawn_pos_table *data_fd2_chapter_char_spawn_pos_table;
 | `tests/testglob.c` 537 | `tg_saved_tile_map;` | `(battle_tile_map *)tg_saved_tile_map;` |
 
    CU（0x53A4D）維持 `uint32`，`src/life/main.c` 77 與 `tests/testglob.c` 516、536 的指定都不改。
-7. 當 `uint32` 參數傳遞的讀取（49 處）：下列每一行的那個全域整字改成 `(uint32)` 加全域名（例如 `fd2_battle_reset_tile_transient_state(data_fd2_battle_tile_map_ptr);` 變成 `fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);`），每行恰好一處：`src/battle/btl_ai.c` 的 `data_fd2_battle_tile_map_ptr`（273、373、435）、`src/battle/btl_aisc.c` 的 `data_fd2_battle_tile_map_ptr`（282、287、303、386、410、525、530、555）、`src/battle/btl_aitg.c` 的 `data_fd2_battle_tile_map_ptr`（443、448、452、456、460、486、490、517、522、525、588、704、706）、`src/battle/btl_init.c` 的 `data_fd2_battle_tile_map_ptr`（120）、`src/field/chend2.c` 的 `data_fd2_battle_tile_map_ptr`（462、469）、`src/life/main.c` 的 `data_fd2_chapter_char_spawn_pos_table`（363）、`src/life/main.c` 的 `data_fd2_battle_tile_map_ptr`（388、404）、`src/rsrc/rsrc.c` 的 `data_fd2_chapter_char_spawn_pos_table`（315、453）、`src/rsrc/rsrc.c` 的 `data_fd2_tile_event_data_table_ptr`（318）、`src/rsrc/rsrc.c` 的 `data_fd2_battle_tile_map_ptr`（321、336）、`src/spell/spellsel.c` 的 `data_fd2_battle_tile_map_ptr`（408、413、451、466）、`src/ui_menu/menu.c` 的 `data_fd2_battle_tile_map_ptr`（370、379、391、392、527、567）、`src/ui_menu/status.c` 的 `data_fd2_battle_tile_map_ptr`（691、728、735、792）。
+7. 當 `uint32` 參數傳遞的讀取（49 處）：下列每一行的那個全域整字改成 `(uint32)` 加全域名（例如 `fd2_battle_reset_tile_transient_state(data_fd2_battle_tile_map_ptr);` 變成 `fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);`），每行恰好一處：`src/battle/btl_ai.c` 的 `data_fd2_battle_tile_map_ptr`（273、373、435）、`src/battle/btl_aisc.c` 的 `data_fd2_battle_tile_map_ptr`（282、287、303、386、410、525、530、555）、`src/battle/btl_aitg.c` 的 `data_fd2_battle_tile_map_ptr`（443、448、452、456、460、486、490、517、522、525、588、704、706）、`src/battle/btl_init.c` 的 `data_fd2_battle_tile_map_ptr`（120）、`src/field/chend2.c` 的 `data_fd2_battle_tile_map_ptr`（462、469）、`src/life/main.c` 的 `data_fd2_chapter_char_spawn_pos_table`（363）、`src/life/main.c` 的 `data_fd2_battle_tile_map_ptr`（388、404）、`src/rsrc/rsrc.c` 的 `data_fd2_chapter_char_spawn_pos_table`（315、453）、`src/rsrc/rsrc.c` 的 `data_fd2_chapter_battle_setup_ptr`（318）、`src/rsrc/rsrc.c` 的 `data_fd2_battle_tile_map_ptr`（321、336）、`src/spell/spellsel.c` 的 `data_fd2_battle_tile_map_ptr`（408、413、451、466）、`src/ui_menu/menu.c` 的 `data_fd2_battle_tile_map_ptr`（370、379、391、392、527、567）、`src/ui_menu/status.c` 的 `data_fd2_battle_tile_map_ptr`（691、728、735、792）。
 8. 其餘的讀取與常數（下表 59 行；「原文」是該行中要取代的片段，每行恰好出現一次，同一行的其他文字不動）。寫法依「型別、長度、邊界與依據」一節「改成指標後的讀取寫法」：位移以變數項開頭的寫 `(uint32)`，位移以常數開頭的寫欄位或 `(uint8 *)`，`src/battle/btl_aitg.c` 第 591 行例外地寫 `(uint32)`（寫成 `(uint8 *)` 時 fd2_compute_aoe_targets 的暫存器配置改變、函式多 2 byte），fd2_fire_chapter_turn_events_for_phase 的第 651 行改回整數加法；最後三列是常數改寫。
 
 | 檔案與行 | 原文 | 改成 |
@@ -412,7 +412,7 @@ char_spawn_pos_table *data_fd2_chapter_char_spawn_pos_table;
 | `src/battle/battle.c` 583 | `data_fd2_battle_tile_map_ptr` | `(uint32)data_fd2_battle_tile_map_ptr` |
 | `src/gfx/blittile.c` 98 | `data_fd2_battle_tile_map_ptr` | `(uint32)data_fd2_battle_tile_map_ptr` |
 | `src/gfx/rndscene.c` 1541 | `data_fd2_battle_tile_map_ptr` | `(uint32)data_fd2_battle_tile_map_ptr` |
-| `src/battle/btl_turn.c` 257 | `data_fd2_tile_event_data_table_ptr` | `(uint32)data_fd2_tile_event_data_table_ptr` |
+| `src/battle/btl_turn.c` 257 | `data_fd2_chapter_battle_setup_ptr` | `(uint32)data_fd2_chapter_battle_setup_ptr` |
 | `src/dialog/dialog.c` 837 | `1 < data_fd2_battle_tile_map_ptr` | `BATTLE_TILE_MAP_DIALOG_ONLY < (uint32)data_fd2_battle_tile_map_ptr` |
 | `src/dialog/dialog.c` 959 | `1 < data_fd2_battle_tile_map_ptr` | `BATTLE_TILE_MAP_DIALOG_ONLY < (uint32)data_fd2_battle_tile_map_ptr` |
 | `src/dialog/dialog.c` 1011 | `1 < data_fd2_battle_tile_map_ptr` | `BATTLE_TILE_MAP_DIALOG_ONLY < (uint32)data_fd2_battle_tile_map_ptr` |
@@ -421,7 +421,7 @@ char_spawn_pos_table *data_fd2_chapter_char_spawn_pos_table;
 | `src/battle/btl_aitg.c` 591 | `(uint8 *)(data_fd2_battle_tile_map_ptr + 7)` | `(uint8 *)((uint32)data_fd2_battle_tile_map_ptr + (offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark)))` |
 | `src/gfx/rndscene.c` 194 | `(uint8 *)(data_fd2_battle_tile_map_ptr` | `(uint8 *)((uint8 *)data_fd2_battle_tile_map_ptr` |
 | `src/anim/aniwalk.c` 42 | `data_fd2_battle_tile_map_ptr` | `(uint32)data_fd2_battle_tile_map_ptr` |
-| `src/battle/btl_ai.c` 630 | `data_fd2_tile_event_data_table_ptr` | `(uint32)data_fd2_tile_event_data_table_ptr` |
+| `src/battle/btl_ai.c` 630 | `data_fd2_chapter_battle_setup_ptr` | `(uint32)data_fd2_chapter_battle_setup_ptr` |
 | `src/battle/btl_aitg.c` 136 | `data_fd2_battle_tile_map_ptr` | `(uint32)data_fd2_battle_tile_map_ptr` |
 | `src/battle/btl_aitg.c` 143 | `data_fd2_battle_tile_map_ptr` | `(uint32)data_fd2_battle_tile_map_ptr` |
 | `src/battle/btl_aitg.c` 304 | `data_fd2_battle_tile_map_ptr` | `(uint32)data_fd2_battle_tile_map_ptr` |
@@ -432,44 +432,44 @@ char_spawn_pos_table *data_fd2_chapter_char_spawn_pos_table;
 | `src/battle/btl_aitg.c` 638 | `data_fd2_battle_tile_map_ptr` | `(uint32)data_fd2_battle_tile_map_ptr` |
 | `src/battle/btl_init.c` 89 | `data_fd2_chapter_char_spawn_pos_table` | `(uint32)data_fd2_chapter_char_spawn_pos_table` |
 | `src/battle/btl_init.c` 104 | `data_fd2_battle_tile_map_ptr` | `(uint32)data_fd2_battle_tile_map_ptr` |
-| `src/battle/btl_init.c` 122 | `data_fd2_tile_event_data_table_ptr` | `(uint32)data_fd2_tile_event_data_table_ptr` |
+| `src/battle/btl_init.c` 122 | `data_fd2_chapter_battle_setup_ptr` | `(uint32)data_fd2_chapter_battle_setup_ptr` |
 | `src/input/input.c` 635 | `data_fd2_battle_tile_map_ptr` | `(uint32)data_fd2_battle_tile_map_ptr` |
 | `src/rsrc/rsrc.c` 370 | `data_fd2_chapter_char_spawn_pos_table` | `(uint32)data_fd2_chapter_char_spawn_pos_table` |
-| `src/rsrc/rsrc.c` 459 | `data_fd2_tile_event_data_table_ptr` | `(uint32)data_fd2_tile_event_data_table_ptr` |
-| `src/ui_menu/menufld.c` 86 | `data_fd2_tile_event_data_table_ptr` | `(uint32)data_fd2_tile_event_data_table_ptr` |
-| `src/ui_menu/menufld.c` 124 | `data_fd2_tile_event_data_table_ptr` | `(uint32)data_fd2_tile_event_data_table_ptr` |
-| `src/battle/btl_turn.c` 651 | `(uint8 *)data_fd2_tile_event_data_table_ptr + i * 3;` | `(uint8 *)((uint32)data_fd2_tile_event_data_table_ptr + i * 3);` |
+| `src/rsrc/rsrc.c` 459 | `data_fd2_chapter_battle_setup_ptr` | `(uint32)data_fd2_chapter_battle_setup_ptr` |
+| `src/ui_menu/menufld.c` 86 | `data_fd2_chapter_battle_setup_ptr` | `(uint32)data_fd2_chapter_battle_setup_ptr` |
+| `src/ui_menu/menufld.c` 124 | `data_fd2_chapter_battle_setup_ptr` | `(uint32)data_fd2_chapter_battle_setup_ptr` |
+| `src/battle/btl_turn.c` 651 | `(uint8 *)data_fd2_chapter_battle_setup_ptr + i * 3;` | `(uint8 *)((uint32)data_fd2_chapter_battle_setup_ptr + i * 3);` |
 | `src/life/main.c` 391 | `(int)*(int16 *)data_fd2_battle_tile_map_ptr` | `(int)data_fd2_battle_tile_map_ptr->width` |
 | `src/life/main.c` 393 | `(int)*(int16 *)(data_fd2_battle_tile_map_ptr + 2)` | `(int)data_fd2_battle_tile_map_ptr->height` |
-| `src/life/main.c` 394 | `*(uint8 *)data_fd2_tile_event_data_table_ptr` | `data_fd2_tile_event_data_table_ptr->tile_set_id` |
+| `src/life/main.c` 394 | `*(uint8 *)data_fd2_chapter_battle_setup_ptr` | `data_fd2_chapter_battle_setup_ptr->tile_set_id` |
 | `src/rsrc/rsrc.c` 324 | `(int)*(int16 *)data_fd2_battle_tile_map_ptr` | `(int)data_fd2_battle_tile_map_ptr->width` |
 | `src/rsrc/rsrc.c` 326 | `(int)*(int16 *)(data_fd2_battle_tile_map_ptr + 2)` | `(int)data_fd2_battle_tile_map_ptr->height` |
-| `src/rsrc/rsrc.c` 328 | `*(uint8 *)data_fd2_tile_event_data_table_ptr` | `data_fd2_tile_event_data_table_ptr->tile_set_id` |
-| `src/rsrc/rsrc.c` 339 | `((uint8 *)data_fd2_tile_event_data_table_ptr)[1]` | `data_fd2_tile_event_data_table_ptr->party_slot_count` |
-| `src/rsrc/rsrc.c` 341 | `((uint8 *)data_fd2_tile_event_data_table_ptr)[2]` | `data_fd2_tile_event_data_table_ptr->spawn_record_count` |
-| `src/anim/anicine.c` 282 | `(uint32) * (uint8 *)data_fd2_tile_event_data_table_ptr` | `(uint32)data_fd2_tile_event_data_table_ptr->tile_set_id` |
-| `src/anim/anicine.c` 575 | `(uint32) * (uint8 *)data_fd2_tile_event_data_table_ptr` | `(uint32)data_fd2_tile_event_data_table_ptr->tile_set_id` |
-| `src/anim/anispell.c` 837 | `(uint32)*(uint8 *)data_fd2_tile_event_data_table_ptr` | `(uint32)data_fd2_tile_event_data_table_ptr->tile_set_id` |
-| `src/spell/spellcin.c` 1280 | `(uint32)*(uint8 *)data_fd2_tile_event_data_table_ptr` | `(uint32)data_fd2_tile_event_data_table_ptr->tile_set_id` |
-| `src/spell/spellcin.c` 1527 | `(uint32)*(uint8 *)data_fd2_tile_event_data_table_ptr` | `(uint32)data_fd2_tile_event_data_table_ptr->tile_set_id` |
-| `src/field/chevt1.c` 1315 | `*((uint8 *)data_fd2_tile_event_data_table_ptr + 3)` | `data_fd2_tile_event_data_table_ptr->turn_events[0].turn` |
-| `src/field/chevt1.c` 1317 | `*((uint8 *)data_fd2_tile_event_data_table_ptr + 6)` | `data_fd2_tile_event_data_table_ptr->turn_events[1].turn` |
-| `src/field/chevt2.c` 722 | `*(uint8 *)(data_fd2_tile_event_data_table_ptr + 3)` | `data_fd2_tile_event_data_table_ptr->turn_events[0].turn` |
-| `src/field/chevt2.c` 844 | `*(uint8 *)(data_fd2_tile_event_data_table_ptr + 3)` | `data_fd2_tile_event_data_table_ptr->turn_events[0].turn` |
-| `src/field/chevt2.c` 917 | `*(uint8 *)(data_fd2_tile_event_data_table_ptr + 6)` | `data_fd2_tile_event_data_table_ptr->turn_events[1].turn` |
-| `src/field/chevt2.c` 991 | `*(uint8 *)(data_fd2_tile_event_data_table_ptr + 9)` | `data_fd2_tile_event_data_table_ptr->turn_events[2].turn` |
-| `src/field/chevt2.c` 1184 | `*(uint8 *)(data_fd2_tile_event_data_table_ptr + 3)` | `data_fd2_tile_event_data_table_ptr->turn_events[0].turn` |
-| `src/field/chevt2.c` 1250 | `*(uint8 *)(data_fd2_tile_event_data_table_ptr + 6)` | `data_fd2_tile_event_data_table_ptr->turn_events[1].turn` |
-| `src/field/chevt2.c` 1253 | `*(uint8 *)(data_fd2_tile_event_data_table_ptr + 3)` | `data_fd2_tile_event_data_table_ptr->turn_events[0].turn` |
-| `src/field/chevt2.c` 1302 | `*(uint8 *)(data_fd2_tile_event_data_table_ptr + 6)` | `data_fd2_tile_event_data_table_ptr->turn_events[1].turn` |
-| `src/field/chevt2.c` 1313 | `*(uint8 *)(data_fd2_tile_event_data_table_ptr + 9)` | `data_fd2_tile_event_data_table_ptr->turn_events[2].turn` |
-| `src/field/chevt2.c` 1420 | `*(uint8 *)(data_fd2_tile_event_data_table_ptr + 9)` | `data_fd2_tile_event_data_table_ptr->turn_events[2].turn` |
-| `src/field/chevt2.c` 1490 | `*(uint8 *)(data_fd2_tile_event_data_table_ptr + 3)` | `data_fd2_tile_event_data_table_ptr->turn_events[0].turn` |
+| `src/rsrc/rsrc.c` 328 | `*(uint8 *)data_fd2_chapter_battle_setup_ptr` | `data_fd2_chapter_battle_setup_ptr->tile_set_id` |
+| `src/rsrc/rsrc.c` 339 | `((uint8 *)data_fd2_chapter_battle_setup_ptr)[1]` | `data_fd2_chapter_battle_setup_ptr->party_slot_count` |
+| `src/rsrc/rsrc.c` 341 | `((uint8 *)data_fd2_chapter_battle_setup_ptr)[2]` | `data_fd2_chapter_battle_setup_ptr->spawn_record_count` |
+| `src/anim/anicine.c` 282 | `(uint32) * (uint8 *)data_fd2_chapter_battle_setup_ptr` | `(uint32)data_fd2_chapter_battle_setup_ptr->tile_set_id` |
+| `src/anim/anicine.c` 575 | `(uint32) * (uint8 *)data_fd2_chapter_battle_setup_ptr` | `(uint32)data_fd2_chapter_battle_setup_ptr->tile_set_id` |
+| `src/anim/anispell.c` 837 | `(uint32)*(uint8 *)data_fd2_chapter_battle_setup_ptr` | `(uint32)data_fd2_chapter_battle_setup_ptr->tile_set_id` |
+| `src/spell/spellcin.c` 1280 | `(uint32)*(uint8 *)data_fd2_chapter_battle_setup_ptr` | `(uint32)data_fd2_chapter_battle_setup_ptr->tile_set_id` |
+| `src/spell/spellcin.c` 1527 | `(uint32)*(uint8 *)data_fd2_chapter_battle_setup_ptr` | `(uint32)data_fd2_chapter_battle_setup_ptr->tile_set_id` |
+| `src/field/chevt1.c` 1315 | `*((uint8 *)data_fd2_chapter_battle_setup_ptr + 3)` | `data_fd2_chapter_battle_setup_ptr->turn_events[0].turn` |
+| `src/field/chevt1.c` 1317 | `*((uint8 *)data_fd2_chapter_battle_setup_ptr + 6)` | `data_fd2_chapter_battle_setup_ptr->turn_events[1].turn` |
+| `src/field/chevt2.c` 722 | `*(uint8 *)(data_fd2_chapter_battle_setup_ptr + 3)` | `data_fd2_chapter_battle_setup_ptr->turn_events[0].turn` |
+| `src/field/chevt2.c` 844 | `*(uint8 *)(data_fd2_chapter_battle_setup_ptr + 3)` | `data_fd2_chapter_battle_setup_ptr->turn_events[0].turn` |
+| `src/field/chevt2.c` 917 | `*(uint8 *)(data_fd2_chapter_battle_setup_ptr + 6)` | `data_fd2_chapter_battle_setup_ptr->turn_events[1].turn` |
+| `src/field/chevt2.c` 991 | `*(uint8 *)(data_fd2_chapter_battle_setup_ptr + 9)` | `data_fd2_chapter_battle_setup_ptr->turn_events[2].turn` |
+| `src/field/chevt2.c` 1184 | `*(uint8 *)(data_fd2_chapter_battle_setup_ptr + 3)` | `data_fd2_chapter_battle_setup_ptr->turn_events[0].turn` |
+| `src/field/chevt2.c` 1250 | `*(uint8 *)(data_fd2_chapter_battle_setup_ptr + 6)` | `data_fd2_chapter_battle_setup_ptr->turn_events[1].turn` |
+| `src/field/chevt2.c` 1253 | `*(uint8 *)(data_fd2_chapter_battle_setup_ptr + 3)` | `data_fd2_chapter_battle_setup_ptr->turn_events[0].turn` |
+| `src/field/chevt2.c` 1302 | `*(uint8 *)(data_fd2_chapter_battle_setup_ptr + 6)` | `data_fd2_chapter_battle_setup_ptr->turn_events[1].turn` |
+| `src/field/chevt2.c` 1313 | `*(uint8 *)(data_fd2_chapter_battle_setup_ptr + 9)` | `data_fd2_chapter_battle_setup_ptr->turn_events[2].turn` |
+| `src/field/chevt2.c` 1420 | `*(uint8 *)(data_fd2_chapter_battle_setup_ptr + 9)` | `data_fd2_chapter_battle_setup_ptr->turn_events[2].turn` |
+| `src/field/chevt2.c` 1490 | `*(uint8 *)(data_fd2_chapter_battle_setup_ptr + 3)` | `data_fd2_chapter_battle_setup_ptr->turn_events[0].turn` |
 | `src/battle/btl_aitg.c` 111 | `tile_ptr += 4;` | `tile_ptr += sizeof(battle_tile);` |
 | `src/battle/btl_aitg.c` 602 | `pTile += 4;` | `pTile += sizeof(battle_tile);` |
 | `src/battle/btl_aitg.c` 637 | `* 4 + 7;` | `* 4 + (offsetof(battle_tile_map, tiles) + offsetof(battle_tile, range_mark));` |
 
-9. 不改的使用處：做完第 6～8 項後，程式碼中（註解與 `src/include/` 的宣告以外）BT、EV、SP 只剩下列各行，原樣保留——與 0 比較（`== 0`、`!= 0`）、`(void *)`／`(uint8 *)` 轉型後整個使用、指定的左邊：`src/dialog/dialog.c` 1025、1039；`src/field/chtrans.c` 304、305、307、312、313、315、427、507；`src/input/input.c` 348；`src/life/main.c` 360、366、367、369、378、385、405、461、462；`src/rsrc/rsrc.c` 406、407、467、468；`src/ui_menu/menufld.c` 319；`src/ui_menu/promote.c` 961；`src/util/misc.c` 214。`tests/` 中：`tests/testglob.c` 480 的 `= data_fd2_battle_tile_map_ptr;` 改成 `= (uint32)data_fd2_battle_tile_map_ptr;`，1587 同樣改成 `(uint32)data_fd2_battle_tile_map_ptr`；`tests/play/replay.c` 295 的 `data_fd2_tile_event_data_table_ptr,` 改成 `(uint32)data_fd2_tile_event_data_table_ptr,`；`tests/testglob.c` 1584（`!= 0`）、1585（`(void *)`）與 `tests/play/replay.c` 291（`(uint8 *)`）不改。CU 的讀取一律不改。
+9. 不改的使用處：做完第 6～8 項後，程式碼中（註解與 `src/include/` 的宣告以外）BT、EV、SP 只剩下列各行，原樣保留——與 0 比較（`== 0`、`!= 0`）、`(void *)`／`(uint8 *)` 轉型後整個使用、指定的左邊：`src/dialog/dialog.c` 1025、1039；`src/field/chtrans.c` 304、305、307、312、313、315、427、507；`src/input/input.c` 348；`src/life/main.c` 360、366、367、369、378、385、405、461、462；`src/rsrc/rsrc.c` 406、407、467、468；`src/ui_menu/menufld.c` 319；`src/ui_menu/promote.c` 961；`src/util/misc.c` 214。`tests/` 中：`tests/testglob.c` 480 的 `= data_fd2_battle_tile_map_ptr;` 改成 `= (uint32)data_fd2_battle_tile_map_ptr;`，1587 同樣改成 `(uint32)data_fd2_battle_tile_map_ptr`；`tests/play/replay.c` 295 的 `data_fd2_chapter_battle_setup_ptr,` 改成 `(uint32)data_fd2_chapter_battle_setup_ptr,`；`tests/testglob.c` 1584（`!= 0`）、1585（`(void *)`）與 `tests/play/replay.c` 291（`(uint8 *)`）不改。CU 的讀取一律不改。
 10. Ghidra 資料定義缺陷：ghidra.tsv 的 141 筆 `undef:` 缺陷都是四個位址沒有定義資料、4 byte 存取落在預設 1 byte 單位之外。`ghidra_apply.py` 依「全域型別」表在四個位址定義 4 byte 的資料（0x53A4D 為 `uint32`，其餘三個為指標型別）後全部消失；沒有需要寫例外的缺陷。
 11. 重看時補認領的 8 筆（I:000122ca:1、I:00012b44:1、I:00012e64:1、I:0001469e:1、I:000146ca:1、I:0001471e:1、I:00010c91:1、I:00010bdf:1）的字面值改寫。第 1～10 項已套用，本項只做下表；行號以重看時的 HEAD 為準，已移動時以原文定位。「原文」是該行中要取代的片段，每行恰好出現一次，同一行的其他文字不動。新寫法都是與原字面值相等的編譯期常數（括號讓它與原本一樣整個當一個常數相加），任何一行使 FD2.EXE 出現名稱與換位以外的差異時，還原那一行並回報，不自行改寫。
 
@@ -498,7 +498,7 @@ char_spawn_pos_table *data_fd2_chapter_char_spawn_pos_table;
 | --- | --- | --- | --- | --- |
 | 00053a4d | data_fd2_cursor_highlight_sprite_sheet_ptr | 同名 |  | 00025c92, 00012779 |
 | 00053a51 | data_fd2_battle_tile_map_ptr | 同名 |  | 00010920, 00012e5c |
-| 00053a55 | data_fd2_tile_event_data_table_ptr | 同名 |  | 00010907, 0001a831 |
+| 00053a55 | data_fd2_chapter_battle_setup_ptr | 同名 |  | 00010907, 0001a831 |
 | 00053a59 | data_fd2_chapter_char_spawn_pos_table | 同名 |  | 000108eb, 00010c8a |
 
 ## 決定
@@ -510,7 +510,7 @@ char_spawn_pos_table *data_fd2_chapter_char_spawn_pos_table;
 | m:g:data_fd2_battle_tile_map_ptr | 0x4 | 3 | offsetof(battle_tile_map, tiles) | 000122c2-000122d0, 00012b3c-00012b47, 00012e5c-00012e6d | 起點 + 格序 × 4 再加 4 是該格的起點，之後以 [reg] 讀 tile_word、[reg+2] 讀 flags |
 | m:g:data_fd2_battle_tile_map_ptr | 0x6 | 2 | offsetof(battle_tile_map, tiles) + offsetof(battle_tile, flags) | 00014696-000146a1, 000146c3-000146cd | 起點 + 格序 × 4 再加 6 是該格的 flags，以 OR 設 0x40／0x80 |
 | m:g:data_fd2_chapter_char_spawn_pos_table | 0x2 | 1 | offsetof(char_spawn_pos_table, positions) | 00010c85-00010c9b | 起點 + 索引 × 6 再加 2 跳過 count，是第「索引」筆的 x（[EAX]），[EAX+2] 是 y |
-| m:g:data_fd2_tile_event_data_table_ptr | 0x83 | 1 | offsetof(chapter_battle_setup, spawn_records) | 00010bd4-00010bea | 區塊 + 索引 × 0x1A 再加 0x83 是第「索引」筆出場紀錄，之後讀 [EAX+0x15] 的 spawn_group |
+| m:g:data_fd2_chapter_battle_setup_ptr | 0x83 | 1 | offsetof(chapter_battle_setup, spawn_records) | 00010bd4-00010bea | 區塊 + 索引 × 0x1A 再加 0x83 是第「索引」筆出場紀錄，之後讀 [EAX+0x15] 的 spawn_group |
 
 ## 個別決定
 

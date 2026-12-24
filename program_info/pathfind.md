@@ -65,16 +65,16 @@ fill／尋路的 secondary 成本表引數。
 要查哪一列的 movement class **由呼叫端決定，不在 pathfnd.c 內**，慣例為：
 
 - 預設 = 該單位的 `job_id`（runtime_char +0x20）。
-- 受狀態免疫者（`fd2_check_char_status_immunity` 非 0，見 program_info/battle.md）強制改用
+- 飛行單位（`fd2_check_char_is_flying` 非 0，見 program_info/battle.md）強制改用
   class 0x13（飛行類成本列）。
 - 特定特殊單位（id 0x1C）改用專屬 class（0x10 特殊單位列）。
 
 覆寫的欄位與優先序依呼叫端略有差異：AI 走位 `fd2_ai_walk_to_target_tile` 查 char_id
-（+0x08）判 0x1C 後採 class 1、且此判斷排在狀態免疫之後（0x1C 蓋過免疫）；玩家行動選單
+（+0x08）判 0x1C 後採 class 1、且此判斷排在飛行判定之後（0x1C 蓋過飛行）；玩家行動選單
 `fd2_player_action_menu_loop` 查 portrait_id（+0x07）判 0x1C 後採 class 0x10、且以 else-if
-排在免疫之後（免疫優先）；target-input 檢查 `fd2_wait_for_action_target_input` 查
-portrait_id 採 class 1 但免疫最後判（免疫優先）。物理攻擊評分
-`fd2_ai_score_physical_attack` 只有免疫→0x13、否則 job_id 兩路，沒有 0x1C 分支。
+排在飛行判定之後（飛行優先）；target-input 檢查 `fd2_wait_for_action_target_input` 查
+portrait_id 採 class 1 但飛行最後判（飛行優先）。物理攻擊評分
+`fd2_ai_score_physical_attack` 只有飛行→0x13、否則 job_id 兩路，沒有 0x1C 分支。
 
 （此 accessor 另有非 pathfind 用途：`fd2_wait_for_action_target_input` 用它取回單一格的
 通行成本判斷該格能否落腳。）
@@ -207,7 +207,7 @@ flood fill 與尋路共用，每個欄位都由兩個 orchestrator 在任何讀�
 
 | 位址 | 全域 | 意義 |
 |---|---|---|
-| 0x60060 | `data_fd2_battle_pathfind_tile_cost_table_ptr` | primary「屬性→成本索引」查表 base（`af`） |
+| 0x60060 | `data_fd2_battle_pathfind_tile_attribute_table_ptr` | tile 屬性表 base（`af`） |
 | 0x60064 | `data_fd2_battle_pathfind_battle_tile_map_ptr` | 戰鬥 tile map base（`tm`） |
 | 0x60068 | `data_fd2_battle_pathfind_map_width` | 每列格數（tm[0]） |
 | 0x60069 | `data_fd2_battle_pathfind_map_height` | 列數（tm[2]） |
@@ -221,12 +221,12 @@ flood fill 與尋路共用，每個欄位都由兩個 orchestrator 在任何讀�
 | 0x60077 | `data_fd2_battle_pathfind_current_depth` | 目前 DFS 遞迴深度（兼候選步數） |
 | 0x60078 | `data_fd2_battle_pathfind_best_path_length` | 目前最佳步數，初值哨兵 0xFF，兼回傳值 |
 | 0x60079 | `data_fd2_battle_pathfind_step_stack` | 兩個遞迴體共用的純暫存 step stack（flood fill 每 frame 7 bytes、方向 DFS 每 frame 8 bytes；見上一節） |
-| 0x6017A | `data_fd2_battle_pathfind_mode_flags` | 尋路鄰格 step 模式（0/1/2；僅尋路寫入） |
+| 0x6017A | `data_fd2_battle_pathfind_mode` | 尋路鄰格 step 模式（0/1/2；僅尋路寫入） |
 
 ## 交叉引用
 
 - runtime_char +0x3B（MV）與 +0x20（job_id）等欄位定義：program_info/overview.md。
-- `fd2_check_char_status_immunity` 與 AI 評分／走位如何呼叫本子系統：program_info/battle.md。
+- `fd2_check_char_is_flying` 與 AI 評分／走位如何呼叫本子系統：program_info/battle.md。
 - 法師「移動後不能施法」的機制（施法者須原地）：program_info/spell.md。
 - tile map／地形屬性 buffer 的來源（章節戰鬥資料）：program_info/field.md、resource_info/fdfield.md。
 - per-job 成本表在資料表模組級索引中的位置：program_info/table.md。

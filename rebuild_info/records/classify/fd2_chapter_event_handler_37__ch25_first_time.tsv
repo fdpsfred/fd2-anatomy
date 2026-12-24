@@ -5,7 +5,7 @@ M:000353f2:R	block_range	0x5274B 掉落紀錄常數的第 2 byte：3 byte 整段
 M:000353f2:W	block_range	框架 −0xC 起掉落紀錄堆疊複本的第 2 byte（−0xA）：3 byte 整段搬移的尾端	000353e9,000353f0,000353f2	agent	EDI 接續 MOVSW 前進到 −0xA；之後整筆紀錄只以位址傳給 fd2_process_battle_drop_entries	
 I:000353f3:1	plain_value	第 1 個參數與 0 比較：參數為 0（`runtime_char` 索引 0 的角色）才進入事件	000353f3,000353f8	agent	CMP 後 JNZ 0x35478 跳過整段事件；0 的比較，src/ 寫成 `event_arg == 0`	
 S:000353f3:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：章節事件處理表 0x51B91 傳入的參數（`runtime_char` 陣列索引）；只有值為 0 時進入事件	000353df-000353e6,000353f3,000353f8	agent	PUSH 0x34／CALL __CHK 後 ESP 回到入口，PUSH ESI、PUSH EDI、SUB ESP,4 後為入口 −0xC，[ESP+0x10] 即入口 +4；不為 0 時 JNZ 到 0x35478 直接清除經驗值暫存後返回	
-M:00035403:R	array_elem	`data_fd2_field_map_tile_event_consumed_flags_ptr` 指向的格事件已觸發旗標陣列（每個事件編號 1 byte）第 0 項	000353fe,00035403,00035406	agent	EAX 是 0x353FE 從指標全域讀出的陣列起點，[EAX] 即第 0 項；不為 0（已觸發）時 JNZ 0x35478 跳過事件	
+M:00035403:R	array_elem	`data_fd2_chapter_event_state_ptr` 指向的格事件已觸發旗標陣列（每個事件編號 1 byte）第 0 項	000353fe,00035403,00035406	agent	EAX 是 0x353FE 從指標全域讀出的陣列起點，[EAX] 即第 0 項；不為 0（已觸發）時 JNZ 0x35478 跳過事件	
 I:00035403:1	plain_value	已觸發旗標第 0 項與 0 比較（未觸發）	00035403,00035406	agent	0 的比較：不為 0 時跳過整段事件	
 I:00035408:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字顯示時執行肖像眨眼動畫的旗標），值 1（真）	00035408,00035427,0001648f,00016497	agent	最先推入，0x35427 CALL 時成為第 9 個參數（callee 入口 +0x24），0x3542C ADD ESP,0x24 清除；依 callee 紀錄只當真假值使用	
 I:0003540a:0	named_const	`DIALOG_LINE_HEIGHT`	0003540a,00035427,0001634e	agent	畫面幾何：成為 fd2_display_dialog_scene 的第 8 個參數（callee 入口 +0x20，行高） 【中性寫法】對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	
@@ -18,7 +18,7 @@ I:0003541f:0	named_const	`0`	0003541f,00035421,00035427,00015fb5,00015fb9	agent	
 S:0003542f:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：在這條路徑上值為 0 的 `runtime_char` 索引，當戰鬥過場的防守方	0003542c,0003542f,00035433,00035435	agent	0x3542C 清掉對話呼叫的 0x24 byte 後 ESP 為入口 −0xC，[ESP+0x10] 即入口 +4；推入後 0x35433 再推 0x11，0x35435 CALL 時成為 fd2_play_full_combat_cinematic 的第 2 個參數（callee 紀錄：防守方 `runtime_char` 索引）	
 I:00035433:0	named_const	`0x11`	00035433,00035435	agent	遊戲 ID：最後推入，成為 fd2_play_full_combat_cinematic 的第 1 個參數（callee 紀錄：攻擊方 `runtime_char` 索引）；與 0x35442 推給 fd2_check_char_is_dead 的是同一個單位 【中性寫法】戰場 `runtime_char` 陣列索引 0x11：本章事件指定的攻擊方單位；src/ 寫成字面值 0x11，沒有具名常數	
 I:00035442:0	named_const	`0x11`	00035442,00035444,0003544c,0003544e	agent	遊戲 ID：成為 fd2_check_char_is_dead 的第 1 個參數（callee 紀錄：`runtime_char` 索引，回傳 `flags` 位元 0）；戰鬥與死亡動畫後該單位已死亡才交付道具 【中性寫法】戰場 `runtime_char` 陣列索引 0x11：與 0x35433 相同的攻擊方單位；src/ 寫成字面值 0x11，沒有具名常數	
-M:00035455:W	array_elem	`data_fd2_field_map_tile_event_consumed_flags_ptr` 指向的格事件已觸發旗標陣列第 0 項	00035450,00035455	agent	EAX 是 0x35450 重新從指標全域讀出的陣列起點；索引 0x11 的單位已死亡時標記事件已觸發，之後 0x35403 的檢查會跳過事件	
+M:00035455:W	array_elem	`data_fd2_chapter_event_state_ptr` 指向的格事件已觸發旗標陣列第 0 項	00035450,00035455	agent	EAX 是 0x35450 重新從指標全域讀出的陣列起點；索引 0x11 的單位已死亡時標記事件已觸發，之後 0x35403 的檢查會跳過事件	
 I:00035455:1	flag_value	寫進格事件已觸發旗標陣列第 0 項的值 1（已觸發）	00035455,00035403	agent	當真假值用：0x35403 只與 0 比較	
 I:0003545d:0	flag_value	fd2_composite_battle_frame 的第 1 個參數（略過調色盤循環動畫的旗標），值 1（真）：略過調色盤循環動畫	0003545d,0003545f,00011cbc,00011cc1	agent	推入後 0x3545F CALL 時成為第 1 個參數，0x35464 ADD ESP,4 清除；依 callee 紀錄只當布林使用	
 I:0003546a:0	plain_value	fd2_process_battle_drop_entries 的第 2 個參數：掉落紀錄筆數，值 1	0003546a,00035470,0001aa32,0001ac52	agent	推入後在 0x35470 CALL 時成為第 2 個參數（callee 入口 +8）；callee 以它當迴圈上限與 0 判斷；框架只放一筆紀錄，src/ 寫成字面值 1	

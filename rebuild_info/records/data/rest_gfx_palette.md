@@ -32,12 +32,12 @@
 
 **保留字面值的五筆。**
 
-- 兩個 tick 門檻：fd2_update_palette_cycle_anim 的 2（0x4DFDA `CMP AX,2`／0x4DFDE JC，16 bit 無號差值小於 2 就不前進）與 fd2_tick_chapter_palette_animation 的 4（0x12995 `CMP EAX,4`／0x12998 JG，有號差值大於 4 才前進）。兩者都只在各自函式的一個比較中出現，運算式本身（tick 差值與一個 tick 數比較）已經說明意義，取名不會更好讀，保留字面值。
+- 兩個 tick 門檻：fd2_update_palette_cycle_anim 的 2（0x4DFDA `CMP AX,2`／0x4DFDE JC，16 bit 無號差值小於 2 就不前進）與 fd2_tick_map_anim_phases 的 4（0x12995 `CMP EAX,4`／0x12998 JG，有號差值大於 4 才前進）。兩者都只在各自函式的一個比較中出現，運算式本身（tick 差值與一個 tick 數比較）已經說明意義，取名不會更好讀，保留字面值。
 - fd2_fill_palette_blink_pattern_6byte 的遮罩 0xF8（0x33FDB `AND CH,0xF8`）、除數 8（0x33FDE 存進堆疊槽、0x33FEA `IDIV dword ptr [ESP]`）與位移 2（0x33FF2 `MOV CL,2`）：三個數是同一條算式「base = 索引 & 0xF8；餘數 = 索引 % 8；餘數大於 3 時多加 2」的係數，函式標頭已寫出整條算式；這個函式沒有任何呼叫者（Ghidra 中沒有任何指向入口 0x33FC1 的引用），這幾個數所描述的色盤配置無從由其他程式碼印證，取名只能重述數字，保留字面值。
 **退回的四筆。**
 
 - fd2_update_palette_cycle_anim 的 VGA DAC 寫入索引埠 0x3C8（0x4E010 `MOV DX,0x3C8`，0x4E016 OUT，0x4E017 `INC DX` 成為資料埠 0x3C9）：埠位址的詞彙屬於 `param_outp`（outp 的第 1 個參數，全遊戲 50 多處），這一筆在 src/ 可攜 C 版的寫法正是 `outp(VGA_DAC_WRITE_INDEX_PORT, palette_idx)` 的第 1 個引數（組語版照原版寫 `mov dx,3c8h`），由該單位統一決定寫法。
-- fd2_tick_chapter_palette_animation 三次讀 BIOS tick 計數的 word（0x1298C、0x1299F、0x129CA 都是 `MOVSX EAX,word ptr [EAX]`，EAX 剛載入 0x46C）：存取的對象是 BIOS 資料區的計時器 tick 計數，屬於 `base_bios_tick`（該單位已有這三處載入位址 0x46C 的立即數 I:00012987:1、I:0001299a:1、I:000129c5:1）。src/ 現在的寫法是 `BIOS_TICK_WORD`。
+- fd2_tick_map_anim_phases 三次讀 BIOS tick 計數的 word（0x1298C、0x1299F、0x129CA 都是 `MOVSX EAX,word ptr [EAX]`，EAX 剛載入 0x46C）：存取的對象是 BIOS 資料區的計時器 tick 計數，屬於 `base_bios_tick`（該單位已有這三處載入位址 0x46C 的立即數 I:00012987:1、I:0001299a:1、I:000129c5:1）。src/ 現在的寫法是 `BIOS_TICK_WORD`。
 
 **同一個敘述中的另外三筆由本單位一併認領。** fd2_set_vga_palette_range_with_add 截斷後寫出的值 0x3F（0x11E4A、0x11E76、0x11EA6 的 `MOV EAX,0x3F`）是 `param_outp` 的候選（它之後成為 outp 的第 2 個引數），但它與本單位的三筆比較（0x11E45、0x11E71、0x11E9D）在 src/ 是同一個敘述 `if (component > VGA_DAC_COMPONENT_MAX) component = VGA_DAC_COMPONENT_MAX;` 的兩個數，意義就是同一個分量最大值，所以寫在「個別決定」由本單位認領成 `VGA_DAC_COMPONENT_MAX`，並請 `param_outp` 退回（見「交出的事項」）。
 
@@ -67,7 +67,7 @@
 下列各項中其他單位的 key，除了註明讀過 asm 的以外，都是依第 1 階段的說明列出，本單位沒有讀那些位置的 asm；寫法由各該單位讀 asm 後決定，這裡只是請它們沿用本單位定義的名稱。
 
 - 給 `param_outp`：（1）本單位退回 I:0004e010:1（0x4E010，fd2_update_palette_cycle_anim 的 `MOV DX,0x3C8`）；原版是手寫組語，src/ 寫成 `outp(0x3C8, palette_idx)`，同一個迴圈的三個 `outp(0x3C9, ...)` 在原版沒有各自的立即數（0x4E017 `INC DX`），該單位決定埠位址的寫法後，`src/gfx/palette.c` 這四個引數一起改。（2）該單位的候選 I:00011e4a:1、I:00011e76:1、I:00011ea6:1（0x11E4A、0x11E76、0x11EA6，本單位讀過 asm）已由本單位認領成 `VGA_DAC_COMPONENT_MAX`，請退回給 `rest_gfx_palette`。（3）其餘當成 outp 第 2 個引數的分量最大值 0x3F（例如 0x29944、0x29953、0x29962）請寫 `VGA_DAC_COMPONENT_MAX`。
-- 給 `base_bios_tick`：本單位退回 M:0001298c:R、M:0001299f:R、M:000129ca:R（0x1298C、0x1299F、0x129CA，fd2_tick_chapter_palette_animation 讀 0x46C 的 word 並有號擴展）；src/ 現在寫成 `(int)(int16)BIOS_TICK_WORD`。
+- 給 `base_bios_tick`：本單位退回 M:0001298c:R、M:0001299f:R、M:000129ca:R（0x1298C、0x1299F、0x129CA，fd2_tick_map_anim_phases 讀 0x46C 的 word 並有號擴展）；src/ 現在寫成 `(int)(int16)BIOS_TICK_WORD`。
 - 給 `param_fd2_set_vga_palette_range_with_add`：亮度增量 0x3F（0x1EEFB、0x1EF31、0x2440C、0x2BDD6）請寫 `VGA_DAC_COMPONENT_MAX`，0x40（0x1FD2C）請寫 `VGA_DAC_LEVEL_COUNT`。
 - 給 `params_gfx_palette`：fd2_set_vga_palette_range 第 3 個參數的亮度減量 0x40（0x23590、0x2D267、0x1F917、0x1F9EC）請寫 `VGA_DAC_LEVEL_COUNT`。色盤最後一個索引 0xFF（fd2_set_vga_palette_range 與 fd2_set_vga_palette_range_with_add 的第 2 個參數）若要具名，請加進本單位的 `enum vga_dac`（值等於 `VGA_DAC_ENTRY_COUNT - 1`）。
 - 給 `rest_rsrc_rsrc`：I:0001f51e:1（0x1F51E，fd2_play_palette_fade_to_black 跳入的共用淡出迴圈的上界 0x40）請寫 `VGA_DAC_LEVEL_COUNT`；它在 src/ 的位置是 `src/gfx/palette.c` fd2_play_palette_fade_to_black 的 `subtract < 0x40`（`int` 的比較，要不要 `(int)` 轉型依該處跳躍的號性）。
@@ -75,8 +75,8 @@
 - 給 `rest_spell_spellcin`：fd2_execute_summon_spell_cast 中混合程度的上限 I:00028404:1（0x28404）、I:0002854b:1（0x2854B）請寫 `PALETTE_BLEND_FULL`；fd2_cast_screen_wide_spell_with_fade 的加亮階數 I:00024745:1（0x24745）請寫 `VGA_DAC_LEVEL_COUNT`。
 - 給 `rest_anim_aniui`（I:00035e84:1、I:0002f5c4:1，0x35E84、0x2F5C4）、`rest_battle_btl_ai`（I:000151b7:1，0x151B7）、`rest_field_chend2`（I:00024a39:1、I:000256fe:1，0x24A39、0x256FE）、`object2_00053a81`（I:000138c1:1，0x138C1）：這些亮度量的階數或上限 0x40 請寫 `VGA_DAC_LEVEL_COUNT`。
 - 給 `param_malloc`（I:0002045b:0，0x2045B）與 `rest_anim_anidec`（I:00036b14:1，0x36B14）：調色盤緩衝區的 byte 數 0x300 是 256 項 × 3 byte，可以寫成 `VGA_DAC_ENTRY_COUNT * 3`。
-- 給 `object2_00053a81`（0x53C0B `data_fd2_graphics_chapter_ambient_palette_anim_idx`、0x53C0F 的 tick latch）：`src/gfx/palette.c` 中 `data_fd2_graphics_chapter_ambient_palette_anim_idx` 定義前的註解寫「every 4 BIOS ticks」，實際是 tick 差值大於 4 或為負時才前進（0x12995-0x12998、0x129A8-0x129AA）；該單位改這個全域的註解時一併改正。
-- 給逐函式改寫：（1）fd2_tick_chapter_palette_animation 的函式標頭「Slow cycle: every 4 BIOS ticks」同上，改寫該函式時改成「tick 差值大於 4 或為負」（0x12995-0x12998、0x129A8-0x129AA）；本單位不動函式標頭。（2）`src/gfx/palette.c` 各函式標頭中提到 0x3F、0x40、0x28、0xE0 的說明，改寫時可改用本單位的常數名。
+- 給 `object2_00053a81`（0x53C0B `data_fd2_graphics_ambient_anim_phase`、0x53C0F 的 tick latch）：`src/gfx/palette.c` 中 `data_fd2_graphics_ambient_anim_phase` 定義前的註解寫「every 4 BIOS ticks」，實際是 tick 差值大於 4 或為負時才前進（0x12995-0x12998、0x129A8-0x129AA）；該單位改這個全域的註解時一併改正。
+- 給逐函式改寫：（1）fd2_tick_map_anim_phases 的函式標頭「Slow cycle: every 4 BIOS ticks」同上，改寫該函式時改成「tick 差值大於 4 或為負」（0x12995-0x12998、0x129A8-0x129AA）；本單位不動函式標頭。（2）`src/gfx/palette.c` 各函式標頭中提到 0x3F、0x40、0x28、0xE0 的說明，改寫時可改用本單位的常數名。
 
 ## 套用
 
@@ -126,7 +126,7 @@ enum palette_cycle {
    - fd2_update_palette_cycle_anim：`palette_idx = 0xE0;` 改成 `palette_idx = PALETTE_CYCLE_FIRST_INDEX;`；`for (i = 0; i < 16; i++) {` 改成 `for (i = 0; i < (int)PALETTE_CYCLE_ENTRY_COUNT; i++) {`。同函式的 `< 2`、`outp(0x3C8, ...)`、`outp(0x3C9, ...)` 不動。
    - fd2_interpolate_palette_range_toward_color：三處 `* (int)blend / 0x28 + tgt);` 都改成 `* (int)blend / (int)PALETTE_BLEND_FULL + tgt);`。
    - fd2_play_palette_fade_in：`for (subtract = 0x40; subtract >= 0; subtract--) {` 改成 `for (subtract = VGA_DAC_LEVEL_COUNT; subtract >= 0; subtract--) {`。
-   - fd2_tick_chapter_palette_animation（`delta > 4`）、fd2_fill_palette_blink_pattern_6byte（`% 8`、`bump = 2`、`& 0xF8`）、fd2_play_palette_fade_to_black（`subtract < 0x40`，屬於 `rest_rsrc_rsrc` 的 key）都不動。
+   - fd2_tick_map_anim_phases（`delta > 4`）、fd2_fill_palette_blink_pattern_6byte（`% 8`、`bump = 2`、`& 0xF8`）、fd2_play_palette_fade_to_black（`subtract < 0x40`，屬於 `rest_rsrc_rsrc` 的 key）都不動。
 3. tests/ 與其他 .c 沒有要改的地方（新增的常數只用在上列各行；沒有改名）。
 
 ### 手動

@@ -277,33 +277,33 @@ int fd2_wait_input_with_recruitment_repaint(uint32 panel_buf,
 }
 
 /* ----------------------------------------------------------------
- * fd2_wait_input_with_chapter_dialog_blink @ 0x2D85F
+ * fd2_wait_input_with_town_menu_blink @ 0x2D85F
  *
- * Waits for a key in the town menus (chapter-intro menu, shop, party
+ * Waits for a key in the town menus (facility menu, shop, party
  * roster, revive and promote lists), keeping the menu panel animated and
  * the speaker portrait blinking.
  *
  * mode (enum menu_panel_mode) is passed unchanged to
- * fd2_render_chapter_intro_dialog_panels, which draws the animated part of
- * the panel; only MENU_PANEL_CORNER_CURSOR is also tested here. The
- * callers pass MENU_PANEL_CORNER_CURSOR (fd2_chapter_intro_menu_input_loop),
+ * fd2_render_town_menu_panels, which draws the animated part of
+ * the panel; only MENU_PANEL_OPTION_CURSOR is also tested here. The
+ * callers pass MENU_PANEL_OPTION_CURSOR (fd2_town_facility_menu_input_loop),
  * MENU_PANEL_SCROLL_ARROWS (fd2_shop_menu_input_loop),
  * MENU_PANEL_ROSTER_GRID (fd2_party_roster_single_select_loop) or
- * MENU_PANEL_PORTRAIT_ROW (fd2_party_roster_class_select_loop,
+ * MENU_PANEL_MEMBER_LIST (fd2_party_roster_class_select_loop,
  * fd2_revive_member_select_loop, fd2_promote_member_select_loop).
  *
  * Before the loop:
- *  - the four option offsets of data_fd2_ui_chapter_intro_dialog_corner_offset_table_b
+ *  - the four option offsets of data_fd2_ui_town_menu_option_x_offset_table_b
  *    (-39, -13, 13, 39: byte offsets from column 240, row 169 of the
  *    screen) are copied onto the stack; the panel renderer gets the
  *    address of the copy;
  *  - the first eye countdown is fd2_advance_rng_state() %
  *    CHAPTER_EYE_FIRST_OPEN_RANDOM_STEPS + CHAPTER_EYE_FIRST_OPEN_BASE_STEPS
  *    (8..57);
- *  - the panel animation frame data_fd2_chapter_intro_dialog_anim_frame_idx
+ *  - the panel animation frame data_fd2_ui_town_menu_anim_step
  *    is set to 2 and the panel is drawn once;
- *  - with MENU_PANEL_CORNER_CURSOR the four option sprites are drawn:
- *    option i at its offset with sprite MENU_SCREEN_SPRITE_CORNER_FIRST +
+ *  - with MENU_PANEL_OPTION_CURSOR the four option sprites are drawn:
+ *    option i at its offset with sprite MENU_SCREEN_SPRITE_OPTION_FIRST +
  *    2i of the menu-screen atlas, the option under
  *    data_fd2_ui_menu_cursor_idx with the next (lit) sprite.
  *
@@ -325,7 +325,7 @@ int fd2_wait_input_with_recruitment_repaint(uint32 panel_buf,
  *
  * Returns the resulting scancode (enum bios_scancode).
  * ---------------------------------------------------------------- */
-int fd2_wait_input_with_chapter_dialog_blink(uint32 /* enum menu_panel_mode */ mode)
+int fd2_wait_input_with_town_menu_blink(uint32 /* enum menu_panel_mode */ mode)
 {
     /* The table is copied as one 16-byte block (MOV ECX,4 / REP MOVSD at
      * 0x2D875-0x2D881), so the copy is a struct assignment. */
@@ -344,7 +344,7 @@ int fd2_wait_input_with_chapter_dialog_blink(uint32 /* enum menu_panel_mode */ m
 
     eyes_closed = 0;
     *(struct option_offsets *)option_offset =
-        *(const struct option_offsets *)data_fd2_ui_chapter_intro_dialog_corner_offset_table_b;
+        *(const struct option_offsets *)data_fd2_ui_town_menu_option_x_offset_table_b;
 
     last_step_tick = (int16)BIOS_TICK_WORD;
     /* Signed remainder, as the original (0x2D89B SAR EDX,0x1F, 0x2D89E
@@ -354,12 +354,12 @@ int fd2_wait_input_with_chapter_dialog_blink(uint32 /* enum menu_panel_mode */ m
     /* Kept in a local: the original loads it into EBP once (0x2D8A3). */
     option_row_base = PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 240, 169);
 
-    data_fd2_chapter_intro_dialog_anim_frame_idx = 2;
-    fd2_render_chapter_intro_dialog_panels((uint32)option_offset, mode);
+    data_fd2_ui_town_menu_anim_step = 2;
+    fd2_render_town_menu_panels((uint32)option_offset, mode);
 
-    if (mode == MENU_PANEL_CORNER_CURSOR) {
+    if (mode == MENU_PANEL_OPTION_CURSOR) {
         for (i = 0; i < 4; i++) {
-            sprite_idx = i * 2 + MENU_SCREEN_SPRITE_CORNER_FIRST;
+            sprite_idx = i * 2 + MENU_SCREEN_SPRITE_OPTION_FIRST;
             if (i == data_fd2_ui_menu_cursor_idx) {
                 sprite_idx++;
             }
@@ -382,11 +382,11 @@ int fd2_wait_input_with_chapter_dialog_blink(uint32 /* enum menu_panel_mode */ m
         current_tick = (int16)BIOS_TICK_WORD;
         ticks_since_step = current_tick - last_step_tick;
         if (ticks_since_step >= 2 || current_tick < last_step_tick) {
-            data_fd2_chapter_intro_dialog_anim_frame_idx++;
-            if (data_fd2_chapter_intro_dialog_anim_frame_idx == 4) {
-                data_fd2_chapter_intro_dialog_anim_frame_idx = 0;
+            data_fd2_ui_town_menu_anim_step++;
+            if (data_fd2_ui_town_menu_anim_step == 4) {
+                data_fd2_ui_town_menu_anim_step = 0;
             }
-            fd2_render_chapter_intro_dialog_panels((uint32)option_offset, mode);
+            fd2_render_town_menu_panels((uint32)option_offset, mode);
 
             if (eyes_closed != 0) {
                 fd2_paint_portrait_to_dialog_area(0);
@@ -470,7 +470,7 @@ void fd2_wait_input_with_status_panel_repaint(uint32 char_idx)
         fd2_update_palette_cycle_anim();
         if (last_tick != (int)(int16)BIOS_TICK_WORD) {
             fd2_update_palette_cycle_anim();
-            fd2_tick_chapter_palette_animation();
+            fd2_tick_map_anim_phases();
             fd2_composite_battle_tile_map(
                 (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
                 WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
@@ -515,7 +515,7 @@ void fd2_wait_input_with_status_panel_repaint(uint32 char_idx)
  *    (0x178F5), not from the read the difference was made with;
  *  - advances the chapter palette animation, then redraws the whole
  *    battlefield view in the work area (tile map, units, terrain info
- *    panel, and the menu sprites with fd2_repaint_settings_dialog_borders)
+ *    panel, and the menu sprites with fd2_repaint_cross_menu_icons)
  *    and copies the view to the screen.
  * There is no frame pacing: the view is redrawn on every pass.
  *
@@ -526,7 +526,7 @@ void fd2_wait_input_with_status_panel_repaint(uint32 char_idx)
  * sprite_groups and disabled_flags are not used here: both are the
  * int32[MENU_SLOT_COUNT] arrays of the cross menu (option sprite group and
  * disabled flag of each enum menu_slot) and are passed through to
- * fd2_repaint_settings_dialog_borders, which draws the menu.
+ * fd2_repaint_cross_menu_icons, which draws the menu.
  *
  * Returns the resulting scancode (enum bios_scancode).
  * ---------------------------------------------------------------- */
@@ -547,7 +547,7 @@ int fd2_wait_input_with_dialog_repaint(uint32 sprite_groups,
             data_fd2_dialog_blink_phase_oscillator_tick_latch =
                 (int32)(int16)BIOS_TICK_WORD;
         }
-        fd2_tick_chapter_palette_animation();
+        fd2_tick_map_anim_phases();
         fd2_composite_battle_tile_map(
             (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
             WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
@@ -557,7 +557,7 @@ int fd2_wait_input_with_dialog_repaint(uint32 sprite_groups,
         fd2_render_terrain_info_hud_panel(
             (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
             WORK_AREA_PITCH);
-        fd2_repaint_settings_dialog_borders(
+        fd2_repaint_cross_menu_icons(
             (const int32 *)sprite_groups, (const int32 *)disabled_flags);
         fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
             (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
@@ -1042,7 +1042,7 @@ int32 data_fd2_engine_wait_n_bios_ticks_last_seen;
  * Blink phase of the selected item in the cross menu and in the Yes/No
  * prompt. The two input loops share it, with different periods:
  *   - fd2_wait_input_with_dialog_repaint (cross menu): 0..1, one step when
- *     more than 3 ticks have passed. fd2_repaint_settings_dialog_borders adds
+ *     more than 3 ticks have passed. fd2_repaint_cross_menu_icons adds
  *     it to the sprite number of the selected option (0x17A85).
  *   - fd2_dialog_yes_no_prompt_loop: 0..3, one step when 2 or more ticks have
  *     passed. Half of it (0 or 1) is added to the sprite number of the

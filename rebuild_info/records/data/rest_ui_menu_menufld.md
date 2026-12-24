@@ -16,7 +16,7 @@
    - 0x19241 `CMP EAX,-0x1`（`fd2_add_item_to_inventory` 的「背包已滿」回傳值）不是本單位的候選：HEAD 的 menufld.c 第 103 行已寫成 `INVENTORY_ADD_FULL`，本單位不動這一行。
 2. **場上選單的存檔命令：沿用 rest_life_main 的 `save_battle_state`／`save_battle_scalars` 與 rest_save_save 的 `save_slot_record`（前置單位）。**
    - 0x19F7A-0x19F84 配置 `SAVE_FILE_SIZE` 的緩衝區（EBX、ESI），0x19F95 以 "rb" 開 FD2.SAV；開不了時（0x19FA1 `JZ 0x19FCD`）0x19FCD-0x19FE2 在 +0x3B2B、+0x4553、+0x4F7B、+0x59A3 各寫一個 0xFF。這四個位移正是 `SAVE_SLOT_AREA_OFFSET + n × SAVE_SLOT_SIZE + 0xA00`（n = 0～3），slot 紀錄 +0xA00 是 `save_slot_record.chapter_id`（rest_save_save 的版面：0x300DC `ADD EBX,0xa00`、0x300E7 寫章號；0x302AD、0x30495 讀它判斷空 slot），0xFF 是 `SAVE_SLOT_EMPTY`。緩衝區其餘部分沒有初始化，只有四個 slot 的章號被標成空的。src/ 寫成 `save_buf[SAVE_SLOT_AREA_OFFSET + n * SAVE_SLOT_SIZE + offsetof(save_slot_record, chapter_id)]`（rest_life_main「## 交出的事項」給本單位的寫法），整個索引是整數常數運算式，值與 HEAD 的字面值相同。
-   - 0x19FE9-0x1A0DD 把戰場狀態複製進緩衝區前段：+0（`chapter_battle_setup`，0x19FE9 `PUSH 0x8A3`）、+0x8A3（名冊，0x1A008 `LEA EAX,[ESI+0x8a3]`）、+0x12A3（戰場 runtime_char 陣列，0x1A02E）、+0x30A3（格事件旗標，0x1A045），再以 0x1A054 `LEA EAX,[ESI+0x30c3]` 為基底寫 18 byte 的純量（0x1A060-0x1A0DD 的 [EAX+k]）。這就是 rest_life_main 設計的 `save_battle_state`（欄位 `battle_setup`、`roster`、`battle_chars`、`tile_event_flags`、`scalars`）與 `save_battle_scalars`（+0x00 `turn_counter` 到 +0x11 `sfx_enabled_flag`），寫入端與它讀回端 `fd2_load_save_and_init_engine` 的 0x100A1、0x103DC-0x10446 逐欄相同：[EAX+0] ← `[0x53BEF]` 回合數、[EAX+1] ← `[0x53BEB]` 戰場陣列筆數、[EAX+2] ← `[0x53C03]` 章號、[EAX+3]～[EAX+8] ← `[0x53AA9]`、`[0x53AAD]`、`[0x53AB1]`、`[0x53AB5]`、`[0x53AB9]`、`[0x53ABD]`、[EAX+9] ← `[0x53BFB]` 名冊人數、[EAX+0xA] ← dword `[0x53BF3]` 金錢、[EAX+0xE]～[EAX+0x11] ← `[0x53AF9]`、`[0x51AAB]`、`[0x51E61]`、`[0x51E62]`。D: 紀錄（LEA 的位移）寫 `offsetof(save_battle_state, <欄位>)`，M: 紀錄寫 `offsetof(save_battle_scalars, <欄位>)`，與 rest_life_main 對讀回端的寫法一致。
+   - 0x19FE9-0x1A0DD 把戰場狀態複製進緩衝區前段：+0（`chapter_battle_setup`，0x19FE9 `PUSH 0x8A3`）、+0x8A3（名冊，0x1A008 `LEA EAX,[ESI+0x8a3]`）、+0x12A3（戰場 runtime_char 陣列，0x1A02E）、+0x30A3（格事件旗標，0x1A045），再以 0x1A054 `LEA EAX,[ESI+0x30c3]` 為基底寫 18 byte 的純量（0x1A060-0x1A0DD 的 [EAX+k]）。這就是 rest_life_main 設計的 `save_battle_state`（欄位 `battle_setup`、`roster`、`battle_chars`、`chapter_event_state`、`scalars`）與 `save_battle_scalars`（+0x00 `turn_counter` 到 +0x11 `sfx_enabled_flag`），寫入端與它讀回端 `fd2_load_save_and_init_engine` 的 0x100A1、0x103DC-0x10446 逐欄相同：[EAX+0] ← `[0x53BEF]` 回合數、[EAX+1] ← `[0x53BEB]` 戰場陣列筆數、[EAX+2] ← `[0x53C03]` 章號、[EAX+3]～[EAX+8] ← `[0x53AA9]`、`[0x53AAD]`、`[0x53AB1]`、`[0x53AB5]`、`[0x53AB9]`、`[0x53ABD]`、[EAX+9] ← `[0x53BFB]` 名冊人數、[EAX+0xA] ← dword `[0x53BF3]` 金錢、[EAX+0xE]～[EAX+0x11] ← `[0x53AF9]`、`[0x51AAB]`、`[0x51E61]`、`[0x51E62]`。D: 紀錄（LEA 的位移）寫 `offsetof(save_battle_state, <欄位>)`，M: 紀錄寫 `offsetof(save_battle_scalars, <欄位>)`，與 rest_life_main 對讀回端的寫法一致。
    - 第三個 memmove 的長度（0x1A017-0x1A024 以移位與加法把 `[0x53BEB]` 乘 0x50）是一筆 runtime_char 的大小，`* 0x50` 寫 `RUNTIME_CHAR_SIZE`（沒有立即數紀錄，與 rest_life_main 對讀回端第 425 行的寫法一致）。
 3. **場上選單子選單的結果：沿用 rest_ui_menu_menu 的 `enum field_command_result`（前置單位）。**
    - 本函式的回傳不經自己的尾段：0x19EF3 `XOR EAX,EAX`／`JMP 0x16FDD`（子選單按 Esc）、0x19F08 與 0x1A198 `JMP 0x16FD8`（0x16FD8 `MOV EAX,0x1`：狀態畫面、存讀檔完成、回答「否」）、0x1A301 `MOV EAX,0xffffffff`／0x1A306 `JMP 0x16FDD`（確認離開戰場），都落到 `fd2_field_command_menu_loop` 的共用尾段 0x16FDD-0x16FE3。該函式在 0x16FED 呼叫本函式後 0x16FF2 `JMP 0x16FDD`，把結果原樣傳回 `fd2_game_main_loop`（0x118CA 為 0 時重開選單、0x118CE 為 1 時改成 0）。所以三個值是 rest_ui_menu_menu 定義的 `FIELD_COMMAND_REOPEN`（0）、`FIELD_COMMAND_CLOSED`（1）、`FIELD_COMMAND_LEAVE_BATTLEFIELD`（−1），原型與定義的回傳註明 `int /* enum field_command_result */`。
@@ -139,7 +139,7 @@ enum tactical_overview_timing {
    - 第 327 行 `            memmove(save_buf + 0x8A3,` → `            memmove(((save_battle_state *)save_buf)->roster,`（0x1A008）。
    - 第 329 行 `            memmove(save_buf + 0x12A3,` → `            memmove(((save_battle_state *)save_buf)->battle_chars,`（0x1A02E）。
    - 第 331 行 `                data_fd2_battle_runtime_char_count * 0x50);` → `                data_fd2_battle_runtime_char_count * RUNTIME_CHAR_SIZE);`。
-   - 第 332 行 `            memmove(save_buf + 0x30A3,` → `            memmove(((save_battle_state *)save_buf)->tile_event_flags,`（0x1A045）。
+   - 第 332 行 `            memmove(save_buf + 0x30A3,` → `            memmove(((save_battle_state *)save_buf)->chapter_event_state,`（0x1A045）。
    - 第 335～349 行，每行只換 `=` 左邊（右邊與縮排不動）：
      - 335 `save_buf[0x30C3]` → `((save_battle_state *)save_buf)->scalars.turn_counter`（0x1A054、0x1A060）
      - 336 `save_buf[0x30C4]` → `((save_battle_state *)save_buf)->scalars.runtime_char_count`（0x1A068）
@@ -231,7 +231,7 @@ enum tactical_overview_timing {
 | D:00020118:1 | sizeof(tile_sheet_header) | 跳過 24 像素圖塊庫的檔頭 |
 | D:0001a008:1 | offsetof(save_battle_state, roster) | 名冊在戰場存檔中的位置 |
 | D:0001a02e:1 | offsetof(save_battle_state, battle_chars) | 戰場角色陣列在戰場存檔中的位置 |
-| D:0001a045:1 | offsetof(save_battle_state, tile_event_flags) | 格事件旗標在戰場存檔中的位置 |
+| D:0001a045:1 | offsetof(save_battle_state, chapter_event_state) | 格事件旗標在戰場存檔中的位置 |
 | D:0001a054:1 | offsetof(save_battle_state, scalars) | 純量區的基底 |
 | M:00019fcd:W | SAVE_SLOT_AREA_OFFSET + offsetof(save_slot_record, chapter_id) | slot 0 的章號 |
 | M:00019fd4:W | SAVE_SLOT_AREA_OFFSET + 1 * SAVE_SLOT_SIZE + offsetof(save_slot_record, chapter_id) | slot 1 的章號 |
@@ -279,7 +279,7 @@ enum tactical_overview_timing {
 | M:00019fe2:W | SAVE_SLOT_AREA_OFFSET + 3 * SAVE_SLOT_SIZE + offsetof(save_slot_record, chapter_id) | slot 3 的章號 |
 | D:0001a008:1 | offsetof(save_battle_state, roster) | 名冊在戰場存檔中的位置 |
 | D:0001a02e:1 | offsetof(save_battle_state, battle_chars) | 戰場角色陣列在戰場存檔中的位置 |
-| D:0001a045:1 | offsetof(save_battle_state, tile_event_flags) | 格事件旗標在戰場存檔中的位置 |
+| D:0001a045:1 | offsetof(save_battle_state, chapter_event_state) | 格事件旗標在戰場存檔中的位置 |
 | D:0001a054:1 | offsetof(save_battle_state, scalars) | 純量區的基底 |
 | M:0001a060:W | offsetof(save_battle_scalars, turn_counter) | 存入回合數 |
 | M:0001a068:W | offsetof(save_battle_scalars, runtime_char_count) | 存入戰場陣列筆數 |

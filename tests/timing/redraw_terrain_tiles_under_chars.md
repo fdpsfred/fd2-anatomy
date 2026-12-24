@@ -30,7 +30,7 @@ call fd2_walk_step_right 0
 marker fd2_wait_one_bios_tick
 stub fd2_tick_walk_step_footstep_sfx
 stub fd2_update_palette_cycle_anim
-stub fd2_tick_chapter_palette_animation
+stub fd2_tick_map_anim_phases
 stub fd2_composite_battle_tile_map
 stub fd2_paint_char_sprite_at_world_pos
 stub fd2_blit_animated_tile_at_pos

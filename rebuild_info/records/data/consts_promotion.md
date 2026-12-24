@@ -13,7 +13,7 @@
 
 | 常數 | 值 | 意義與依據 |
 | --- | --- | --- |
-| `PROMOTABLE_FORM_COUNT` | 0x12（18） | 可以轉職的基本形態個數：`form_id` 有號大於等於它就不是候選（0x317DE `MOVZX EBX,byte ptr [ESI+0x7]`、0x317EB `CMP EBX,0x12`、0x317EE `JGE 0x317ba`）。通過的 `form_id` 在 0x3180A 直接當 0x526A7 `data_fd2_ui_per_basic_portrait_class_change_key_item_id_table`（18 byte）的索引，所以它也是這張表的長度 |
+| `PROMOTABLE_FORM_COUNT` | 0x12（18） | 可以轉職的基本形態個數：`form_id` 有號大於等於它就不是候選（0x317DE `MOVZX EBX,byte ptr [ESI+0x7]`、0x317EB `CMP EBX,0x12`、0x317EE `JGE 0x317ba`）。通過的 `form_id` 在 0x3180A 直接當 0x526A7 `data_fd2_ui_per_basic_form_class_change_key_item_id_table`（18 byte）的索引，所以它也是這張表的長度 |
 | `PROMOTION_MIN_LEVEL` | 0x14（20） | 可以轉職的最低等級：+0x21 `level` 有號小於它就不是候選（0x317E2 `MOVZX EAX,byte ptr [ESI+0x21]`、0x317E6 `CMP EAX,0x14`、0x317E9 `JL 0x317ba`） |
 | `PROMOTED_FORM_BASE` | 0x20 | 第一個轉職後的形態。基本形態 b 預設的轉職目標是 b + 0x20（0x31800 `MOV DL,BL`、0x31802 `ADD DL,0x20`、0x31805-0x31808 寫進第 2 個參數的緩衝區）；轉職表 0x615FE `data_fd2_battle_class_promotion_data_table` 以「形態 − 0x20」為索引（0x4E490 讀參數、0x4E493 `SUB EAX,0x20`、0x4E496 `SHL EAX,0x1`、0x4E498-0x4E49E 加表基底） |
 | `PROMOTED_FORM_KEY_ITEM_BASE` | 0x32 | 持有該形態的轉職道具時，基本形態 b 的轉職目標改成 b + 0x32（0x3180A-0x31816 以表中的道具編號呼叫 0x31860 fd2_find_inventory_slot_with_item、0x3181E `CMP EAX,-0x1`、0x31821 `JZ` 沒有就跳過、0x31823 `MOV AL,BL`、0x31825 `ADD AL,0x32`、0x31827 覆寫同一格）。轉職選單主流程以同一個數判斷要不要消耗道具：選定的目標形態有號小於 0x32 就不消耗（0x3151A `CMP dword ptr [ESP+0x40],0x32`、0x3151F `JL 0x31540`），否則以角色的 `form_id` 查同一張道具表、找出並移除該道具（0x31521-0x31538） |
@@ -66,7 +66,7 @@
 
 - **rest_ui_menu_promote**：I:0003151a:1（fd2_run_class_promotion_menu_main 0x3151A `CMP dword ptr [ESP+0x40],0x32`）已由本單位認領成 `PROMOTED_FORM_KEY_ITEM_BASE`，該單位的決定把這一筆寫成 `-`、說明以 `→ consts_promotion` 開頭。同函式 0x3150F 的 0x34 依 consts_char_id.md 是 `CHAR_YUNI_SUMMONER`，0x31516 與候選函式 0x3182E 的 0x5A 是道具精靈契印（assets/proper_nouns.md 的 `SPIRIT_PACT_SEAL`），本單位沒有認領。
 - **params_table_table**：I:0004e493:1（fd2_get_class_promotion_data_entry 0x4E493 `SUB EAX,0x20`）已由本單位認領成 `PROMOTED_FORM_BASE`，該單位的決定把這一筆寫成 `-`、說明以 `→ consts_promotion` 開頭。
-- **object2_00052539**：0x526A7 `data_fd2_ui_per_basic_portrait_class_change_key_item_id_table` 的長度 18 就是 `PROMOTABLE_FORM_COUNT`（0x317EB-0x317EE 擋住索引、0x3180A 與 0x31525 讀表），宣告可以寫成 `[PROMOTABLE_FORM_COUNT]`；表名中的 `basic_portrait` 指的是基本形態（索引是 `form_id`，0x317DE、0x31521），要不要改名由該單位決定。該表的註解把 0x5A 叫 Sword、把 0x34 叫 class，見「重大翻案」。
+- **object2_00052539**：0x526A7 `data_fd2_ui_per_basic_form_class_change_key_item_id_table` 的長度 18 就是 `PROMOTABLE_FORM_COUNT`（0x317EB-0x317EE 擋住索引、0x3180A 與 0x31525 讀表），宣告可以寫成 `[PROMOTABLE_FORM_COUNT]`；表名中的 `basic_portrait` 指的是基本形態（索引是 `form_id`，0x317DE、0x31521），要不要改名由該單位決定。該表的註解把 0x5A 叫 Sword、把 0x34 叫 class，見「重大翻案」。
 - **第 36 張（逐函式改寫）**：
   - 後續事項 511 的改名（名稱見「後續事項」）：promote.c 的 `target_classes`／`class_id`／`out_targets`／`target_class_list_ptr`、src/gfx/rndmenu.c 的 `promotion_target_list`、src/table/table.c 的 `class_id`、src/anim/anispell.c 的 `target_class_id`，以及對應的 header 原型與 Ghidra 的參數、區域變數（0x31385 的 `target_class`、`target_classes`）。
   - src/ui_menu/promote.c fd2_build_promotion_candidates_with_targets 的 `(uint32)portrait_id < 0x12` 在原版是有號比較（0x317EB `CMP EBX,0x12`、0x317EE `JGE`）；fd2_run_class_promotion_menu_main 的 `class_id > 0x31` 在原版是 `CMP dword ptr [ESP+0x40],0x32`／`JL`（0x3151A-0x3151F），應寫成有號的 `>= (int)PROMOTED_FORM_KEY_ITEM_BASE`。
@@ -87,7 +87,7 @@
  * their default promoted forms and 0x32-0x43 the promoted forms reached with a
  * key item. */
 enum promotion_rule {
-    PROMOTABLE_FORM_COUNT       = 0x12, /* 18 basic forms; entries of data_fd2_ui_per_basic_portrait_class_change_key_item_id_table */
+    PROMOTABLE_FORM_COUNT       = 0x12, /* 18 basic forms; entries of data_fd2_ui_per_basic_form_class_change_key_item_id_table */
     PROMOTION_MIN_LEVEL         = 0x14, /* 20: lowest runtime_char.level that can promote */
     PROMOTED_FORM_BASE          = 0x20, /* first promoted form: basic form + this is the default promotion; index base of data_fd2_battle_class_promotion_data_table */
     PROMOTED_FORM_KEY_ITEM_BASE = 0x32  /* basic form + this is the promotion of a unit that holds its key item; a promotion to a form from here on consumes the item */

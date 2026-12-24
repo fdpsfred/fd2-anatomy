@@ -9,7 +9,7 @@
 
 **決定：0x49 沿用已審核通過的 param_memset 所定義的 `MENU_LIST_SCROLL_BG_COLOR`（`src/include/anim.h` 的 `enum menu_list_scroll_color`，HEAD 中已有），不另取名稱。** param_memset 在「交出的事項」把這個命令的填入值交給本單位，條件是「同義才沿用」。依據如下，兩者是同一塊畫面區域的同一個底色：
 
-- 本函式的 5 個呼叫者畫的都是城鎮清單面板中的角色頭像格。`fd2_render_party_roster_grid` 的目的是 `(列 / 2 × 0x1A + 0x75) × 0x140 + 繪製面 + 0xE + (列 % 2) × 0x84`（0x2EB61-0x2EBAD），即畫面第 117 列起、每格 26 列，第 14 或 146 欄起寬 24；`fd2_render_promote_members_grid` 是 `(i × 0x1A + 0x75) × 0x140 + 繪製面 + 0xE`（0x30BB7-0x30BF8）；`src/gfx/rndmenu.c` 中另外三個呼叫者（0x2DC43、0x2ECBE、0x311AC）的目的同樣是第 0x75 列加 0x1A 的倍數、第 0xE 欄起。
+- 本函式的 5 個呼叫者畫的都是城鎮清單面板中的角色頭像格。`fd2_render_party_roster_grid` 的目的是 `(列 / 2 × 0x1A + 0x75) × 0x140 + 繪製面 + 0xE + (列 % 2) × 0x84`（0x2EB61-0x2EBAD），即畫面第 117 列起、每格 26 列，第 14 或 146 欄起寬 24；`fd2_render_revive_members_grid` 是 `(i × 0x1A + 0x75) × 0x140 + 繪製面 + 0xE`（0x30BB7-0x30BF8）；`src/gfx/rndmenu.c` 中另外三個呼叫者（0x2DC43、0x2ECBE、0x311AC）的目的同樣是第 0x75 列加 0x1A 的倍數、第 0xE 欄起。
 - `MENU_LIST_SCROLL_BG_COLOR` 是清單捲動區的底色：`fd2_animate_scroll_up_in_shop_dialog`（0x2E19B）每次把 0xA8FCA 起（畫面第 115 列、第 10 欄）寬 0x11C 的區域上移，空出的列以 memset 填 0x49（0x2E1D9-0x2E1F0、0x2E244-0x2E25B），3 × 6 + 8 = 26 列，正好一格頭像的列距 0x1A。捲動區涵蓋第 115～195 列、第 10～293 欄，上述頭像格全部落在其中。
 - 兩者在同一個選單迴圈中先後執行：`fd2_party_roster_single_select_loop` 在 0x2E7E5 呼叫捲動函式，接著 0x2E7EA `PUSH 0xa0000`、0x2E7F5 呼叫 `fd2_render_party_roster_grid`，在捲動後的同一塊面板上重畫頭像格；捲動函式的呼叫者（`fd2_party_roster_class_select_loop`、`fd2_promote_member_select_loop`、`fd2_revive_member_select_loop`、`fd2_shop_menu_input_loop`）與本函式的呼叫者屬於同一組城鎮選單。所以頭像透明處填的 0x49 就是讓頭像融入清單面板底色，和捲動空出的列填的是同一個顏色。
 

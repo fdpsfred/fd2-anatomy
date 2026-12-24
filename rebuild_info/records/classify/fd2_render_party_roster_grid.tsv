@@ -1,5 +1,5 @@
 key	class	target	basis	judge	note	range
-S:0002eaa6:W	local_var	框架 −0x1C 的區域變數：肖像眨眼畫格索引（0～2）	0002eaa1,0002eaa6,0002eb89,0002eb8c	agent	SUB ESP,0xC 後 [ESP] 即入口 −0x1C；存入 `data_fd2_chapter_intro_dialog_subframe_anim_counter` 的值，0x2EB89 讀回當肖像位移表每個槽內的畫格索引
+S:0002eaa6:W	local_var	框架 −0x1C 的區域變數：肖像眨眼畫格索引（0～2）	0002eaa1,0002eaa6,0002eb89,0002eb8c	agent	SUB ESP,0xC 後 [ESP] 即入口 −0x1C；存入 `data_fd2_ui_menu_char_sprite_anim_phase` 的值，0x2EB89 讀回當肖像位移表每個槽內的畫格索引
 I:0002eaa9:1	plain_value	眨眼計數值 3（0,1,2,3 往返序列的第 4 步）	0002eaa9,0002eaac,0002eaae	agent	計數 0～3 對應畫格 0,1,2,1 的往返序列，等於 3 時改用畫格 1；是動畫序列中的單純數值
 I:0002eaae:1	plain_value	眨眼畫格索引 1（計數 3 改用的畫格）	0002eaae,0002eb89,0002eb8c	agent	往返序列第 4 步回到畫格 1，寫進框架 −0x1C 後當位移表索引
 S:0002eaae:W	local_var	框架 −0x1C 的區域變數：肖像眨眼畫格索引	0002eaae,0002eb89	agent	同 0x2EAA6 的區域變數，計數等於 3 時改寫成 1
@@ -35,10 +35,10 @@ I:0002eb6c:2	named_const	`MENU_LIST_ROW_HEIGHT`	0002eb6a,0002eb6c,0002eb6f	agent
 I:0002eb6f:1	plain_value	名單格子第 0 列肖像的畫面列 0x75（117）	0002eb6f,0002eb72	agent	畫面座標：肖像列 = 0x75 + 列偏移，存進框架 −0x14
 S:0002eb72:W	local_var	框架 −0x14 的區域變數：本格肖像左上角的畫面列	0002eb72,0002eb96,0002eaf5	agent	ESP 為入口 −0x1C，+8 即 −0x14；0x2EB96 讀回算肖像目的位址，0x2EAF5 讀回算名稱文字列
 I:0002eb78:1	stride_part	肖像快取位移表每槽 0x30 byte（12 項 × 4 byte）的乘法分解：SHL 2 減回原值得 ×3	0002eb76,0002eb78,0002eb7b	agent	(槽×4 − 槽) 再 SHL 4 得槽 × 0x30
-I:0002eb7d:1	stride_part	肖像快取位移表每槽 0x30 byte 的乘法分解：×3 後 SHL 4 得 ×0x30	0002eb7b,0002eb7d,0002eb86	agent	加上 `data_fd2_portrait_sprite_cache` 的快取起點得該槽位移表的位址
+I:0002eb7d:1	stride_part	肖像快取位移表每槽 0x30 byte 的乘法分解：×3 後 SHL 4 得 ×0x30	0002eb7b,0002eb7d,0002eb86	agent	加上 `data_fd2_map_sprite_cache` 的快取起點得該槽位移表的位址
 D:0002eb86:1	compiler_idiom	LEA [EDX+EAX*1] 的倍率 1 與位移 0	0002eb86	agent	只是快取起點與槽位移兩個暫存器相加
 S:0002eb89:R	local_var	框架 −0x1C 的區域變數：肖像眨眼畫格索引	0002eb89,0002eb8c	agent	ESP 為入口 −0x1C；當位移表中槽內的項目索引
-M:0002eb8c:R	array_elem	`data_fd2_portrait_sprite_cache` 指向的快取開頭位移表（每項 4 byte，從快取起點到該 sprite RLE 串流的 byte 位移），第「名單槽 × 0xC + 眨眼畫格」項	0002eb80,0002eb86,0002eb89,0002eb8c,0002eb8f,0002ebae	agent	EBX = 快取起點 + 名單槽 × 0x30，EAX = 畫格索引；讀出後加回起點 EDX 得 RLE 串流位址，成為 fd2_tile_blit_24x24_with_dialog_bg_fill 第 1 個參數；快取槽以名單槽（捲動位移 + 格索引）索引
+M:0002eb8c:R	array_elem	`data_fd2_map_sprite_cache` 指向的快取開頭位移表（每項 4 byte，從快取起點到該 sprite RLE 串流的 byte 位移），第「名單槽 × 0xC + 眨眼畫格」項	0002eb80,0002eb86,0002eb89,0002eb8c,0002eb8f,0002ebae	agent	EBX = 快取起點 + 名單槽 × 0x30，EAX = 畫格索引；讀出後加回起點 EDX 得 RLE 串流位址，成為 fd2_tile_blit_24x24_with_dialog_bg_fill 第 1 個參數；快取槽以名單槽（捲動位移 + 格索引）索引
 I:0002eb91:0	named_const	`SCREEN_PITCH`	0002eb91,0002ebaf	agent	畫面幾何：每列畫完 24 欄後前進 0x140 − 24 【中性寫法】fd2_tile_blit_24x24_with_dialog_bg_fill 第 3 個參數（目的列距）：0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數
 S:0002eb96:R	local_var	框架 −0x14 的區域變數：本格肖像左上角的畫面列	0002eb96,0002eb9a-0002eba1	agent	1 次推入後 ESP 為入口 −0x20，+0xC 即 −0x14；乘 0x140 得肖像列在畫面中的 byte 位移
 I:0002eb9c:1	stride_part	畫面列距 0x140 的乘法分解：SHL 2 加回原值得 ×5	0002eb9a,0002eb9c,0002eb9f	agent	(y×4 + y) 再 SHL 6 得 y×0x140

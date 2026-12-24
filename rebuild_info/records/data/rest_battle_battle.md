@@ -30,7 +30,7 @@ fd2_read_tile_attribute_at_pos（0x12E38）在 0x12E46 把第 3 個參數載入 
 | --- | --- | --- | --- |
 | +0 | `tile_id` | uint16 | 0x12E67 以 word 讀格 `battle_tile.tile_word`，0x12E6A `AND BH,0x3`（= `& 0x3FF`），0x12E76 寫 word；0x12E7D 以 MOVSX 擴展後 ×4 索引圖塊屬性表 |
 | +2 | `tile_event` | uint16 | 0x12E6D 讀格 `battle_tile.flags`，0x12E70 `AND AL,0x1F`，0x12E72 `MOVZX AX,AL`，0x12E79 寫 word：格事件編號（object2_00053a4d 的結論；不是地形類別） |
-| +4 | `attr` | `tile_attribute`（4 byte） | 0x12E8E-0x12EA2 把 `data_fd2_tile_attribute_flags_buffer_ptr` 中該圖塊的 4 byte 逐 byte 複製到 +4～+7，順序與 `tile_attribute` 的 +0～+3 相同（object2_00053a5d 的版面） |
+| +4 | `attr` | `tile_attribute`（4 byte） | 0x12E8E-0x12EA2 把 `data_fd2_tile_attribute_table_ptr` 中該圖塊的 4 byte 逐 byte 複製到 +4～+7，順序與 `tile_attribute` 的 +0～+3 相同（object2_00053a5d 的版面） |
 
 +4～+7 是整筆 `tile_attribute` 的複本，所以以內嵌的 `tile_attribute` 欄位宣告，不攤成 4 個 byte 欄位。呼叫者讀回的位置與意義與這個版面相符：+0 當 `data_fd2_battle_scene_tile_gfx_ptr` 位移表的索引（0x1ADA5），+4 測位元 0x60（0x1229E、0x13A64、0x190DD），+5 是地形類別、索引地形修正表（0x2A07B、0x2A0C0、0x1EDA2、0x143EC），+6 是戰鬥動畫背景（0x28BAD）。
 
@@ -57,7 +57,7 @@ fd2_read_tile_attribute_at_pos（0x12E38）在 0x12E46 把第 3 個參數載入 
 | `(int)JOB_BASIC_LAST`、`(int)JOB_ADVANCED_END` | 攻擊方 +0x20 有號 `> 8`（JLE）與 `< 0x19`（JL）：0x2A227-0x2A233、0x1EFF0-0x1EFFC | consts_job_id.md「交出的事項」的寫法 |
 | `CHAR_DAKSE` | 0x1EFFE `MOVZX EDX,[EDI+0x8]`、0x1F002 `CMP EDX,0x1C`／JNZ：攻擊方 `char_id` 是達克塞時也加等級；與 consts_char_id 對 0x2A239 的決定相同 | `enum char_id` |
 | `(int)INVENTORY_SLOT_COUNT` | 三個逐格迴圈的上限：0x1B868（fd2_find_equipped_item_by_kind，EDX）、0x1B7A7（fd2_recalculate_combat_stats，ESI）、0x114A0（fd2_recompute_runtime_char_total_stats，ESI），都是 `CMP reg,0x8` 接有號 JGE，迴圈內以 reg×2 + 0xA 取 `runtime_char.inventory` 的一格（0x1B86D-0x1B872、0x1B7AC-0x1B7B1、0x114A5-0x114AA） | `enum runtime_char_const` |
-| `(int)FACING_UP` | fd2_compute_combat_bubble_screen_pos 0x1EC70 `MOVZX EAX,[EBX+0x3]`、0x1EC74 `CMP EAX,0x2`／0x1EC77 JGE（有號）：面向小於 `FACING_UP`（向下、向左）時氣泡放在上方 | runtime_char.md「交出的事項」 |
+| `(int)FACING_UP` | fd2_compute_combat_panel_screen_pos 0x1EC70 `MOVZX EAX,[EBX+0x3]`、0x1EC74 `CMP EAX,0x2`／0x1EC77 JGE（有號）：面向小於 `FACING_UP`（向下、向左）時氣泡放在上方 | runtime_char.md「交出的事項」 |
 | `(int)SCREEN_WIDTH - 1` | 0x1EC8E `ADD EAX,0x6C`、0x1EC91 `CMP EAX,0x13F`／JLE：氣泡右緣超過畫面最右一欄時改往左放 | `enum screen_geometry` |
 | `(int)SCREEN_HEIGHT - 1` | 0x1ECA5 `ADD EAX,0x25`、0x1ECA8 `CMP EAX,0xC7`／JLE：氣泡下緣不超過畫面最下一列才往下放 | `enum screen_geometry` |
 
@@ -97,7 +97,7 @@ followups.tsv 沒有任何一則。
 
 ## 重大翻案
 
-- src/battle/battle.c fd2_compute_combat_bubble_screen_pos 的標頭註解把「面向小於 2」說成向下或向右、「大於等於 2」說成向上或向左；實際上面向 1 是向左、3 是向右（`enum facing`），所以氣泡放在上方的是向下、向左，放在下方的是向上、向右（0x1EC70-0x1EC77）。
+- src/battle/battle.c fd2_compute_combat_panel_screen_pos 的標頭註解把「面向小於 2」說成向下或向右、「大於等於 2」說成向上或向左；實際上面向 1 是向左、3 是向右（`enum facing`），所以氣泡放在上方的是向下、向左，放在下方的是向上、向右（0x1EC70-0x1EC77）。
 
 ## 交出的事項
 
@@ -107,7 +107,7 @@ followups.tsv 沒有任何一則。
 - **rest_util_pathfnd**（或持有 src/util/pathfnd.c `attr_word & 0x3FF` 紀錄的單位）：那裡的 0x3FF 若是 `battle_tile.tile_word` 的圖塊編號遮罩，可沿用 `BATTLE_TILE_ID_MASK`（object3_00060000.md 記錄該寫法保留了字面）；本單位沒有讀那一段的 asm。
 - **第 36 張（逐函式改寫）**：
   - fd2_read_tile_attribute_at_pos 的約 20 個呼叫者（src/anim/anicine.c、anispell.c、aniwalk.c，src/battle/battle.c、btl_aisc.c、btl_aitg.c、btl_turn.c，src/field/chevt2.c，src/gfx/rndstat.c，src/input/input.c，src/spell/spellcin.c，src/ui_menu/menufld.c）以 `uint8[8]` 區域陣列與 `[4]`／`[5]`／`[6]`、`*(uint16 *)(buf + 2)` 讀回，可改成 `tile_info` 區域變數與欄位存取，函式的第 3 個參數同時改成 `tile_info *`（Ghidra 參數型別一起改）。依據 00012e46-00012ea2。
-  - src/battle/battle.c 標頭註解：fd2_compute_combat_bubble_screen_pos 的面向描述（見「重大翻案」，0x1EC70-0x1EC77）；fd2_calculate_combat_hit_outcome 的「Output[0..5]」改成 `combat_hit_outcome` 的欄位；fd2_check_can_counter_attack 與 fd2_check_can_default_attack_target 的「kind 0 = physical」改成 `EQUIP_CLASS_WEAPON`、距離與射程改用 `MELEE_DISTANCE` 的說法；fd2_find_equipped_item_by_kind 的回傳說明改用 `EQUIPPED_SLOT_NONE`（0x1B89E）。
+  - src/battle/battle.c 標頭註解：fd2_compute_combat_panel_screen_pos 的面向描述（見「重大翻案」，0x1EC70-0x1EC77）；fd2_calculate_combat_hit_outcome 的「Output[0..5]」改成 `combat_hit_outcome` 的欄位；fd2_check_can_counter_attack 與 fd2_check_can_default_attack_target 的「kind 0 = physical」改成 `EQUIP_CLASS_WEAPON`、距離與射程改用 `MELEE_DISTANCE` 的說法；fd2_find_equipped_item_by_kind 的回傳說明改用 `EQUIPPED_SLOT_NONE`（0x1B89E）。
   - src/anim/anicine.c fd2_execute_combat_hit_cinematic 的標頭註解「outcome block (miss/crit/poison/reserved/double-hit/damage)」可改成 `combat_hit_outcome`。
 
 ## 套用
@@ -134,7 +134,7 @@ enum battle_tile_mask {
 typedef struct {
     uint16         tile_id;     /* +0  battle_tile.tile_word & BATTLE_TILE_ID_MASK */
     uint16         tile_event;  /* +2  battle_tile.flags & BATTLE_TILE_EVENT_MASK */
-    tile_attribute attr;        /* +4  copy of data_fd2_tile_attribute_flags_buffer_ptr[tile_id] */
+    tile_attribute attr;        /* +4  copy of data_fd2_tile_attribute_table_ptr[tile_id] */
 } tile_info;
 
 ASSERT_OFFSET(tile_info, tile_id,    0);
@@ -219,7 +219,7 @@ fd2_calculate_combat_hit_outcome：
 - 第 396 行 `        if ((pAttacker[0x20] > 8 && pAttacker[0x20] < 0x19)` → `        if ((pAttacker[0x20] > (int)JOB_BASIC_LAST && pAttacker[0x20] < (int)JOB_ADVANCED_END)`
 - 第 410 行 `    outcome_out_ptr[5] = damage;` → `    outcome->damage_value = damage;`
 
-fd2_compute_combat_bubble_screen_pos：
+fd2_compute_combat_panel_screen_pos：
 
 - 第 476 行 `    if (rc->facing < 2) {` → `    if (rc->facing < (int)FACING_UP) {`
 - 第 483 行 `        if (*(int32 *)out_xy_ptr + 0x6C > 0x13F) {` → `        if (*(int32 *)out_xy_ptr + 0x6C > (int)SCREEN_WIDTH - 1) {`
@@ -307,8 +307,8 @@ Ghidra 的 `battle_tile_mask`、`equipped_slot_result`、`melee_rule`、`weapon_
 | local:fd2_find_equipped_item_by_kind:slot_iter | 0x8 | 1 | (int)INVENTORY_SLOT_COUNT | 0001b863-0001b872 | 逐格迴圈上限（有號 JGE） |
 | local:fd2_recalculate_combat_stats:slot_iter | 0x8 | 1 | (int)INVENTORY_SLOT_COUNT | 0001b7a2-0001b7b1 | 逐格迴圈上限（有號 JGE） |
 | local:fd2_recompute_runtime_char_total_stats:slot_iter | 0x8 | 1 | (int)INVENTORY_SLOT_COUNT | 0001149b-000114aa | 逐格迴圈上限（有號 JGE） |
-| m:b:param:fd2_compute_combat_bubble_screen_pos#0+0x0 | 0x13f | 1 | (int)SCREEN_WIDTH - 1 | 0001ec8c-0001ec98 | 氣泡右緣與畫面最右一欄比較（有號 JLE） |
-| m:b:param:fd2_compute_combat_bubble_screen_pos#0+0x4 | 0xc7 | 1 | (int)SCREEN_HEIGHT - 1 | 0001eca2-0001ecb5 | 氣泡下緣與畫面最下一列比較（有號 JLE） |
+| m:b:param:fd2_compute_combat_panel_screen_pos#0+0x0 | 0x13f | 1 | (int)SCREEN_WIDTH - 1 | 0001ec8c-0001ec98 | 氣泡右緣與畫面最右一欄比較（有號 JLE） |
+| m:b:param:fd2_compute_combat_panel_screen_pos#0+0x4 | 0xc7 | 1 | (int)SCREEN_HEIGHT - 1 | 0001eca2-0001ecb5 | 氣泡下緣與畫面最下一列比較（有號 JLE） |
 | m:b:ptr:f:runtime_char[]+0x3 | 0x2 | 1 | (int)FACING_UP | 0001ec70-0001ec77 | 面向小於向上（向下、向左）時氣泡放在角色上方（有號 JGE） |
 | m:b:ptr:f:runtime_char[]+0x8 | 0x1c | 1 | CHAR_DAKSE | 0001effe-0001f005 | 攻擊方 char_id 是達克塞時也加等級，與 0x2A239 相同 |
 | m:f:battle_tile.flags | 0x1f | 1 | BATTLE_TILE_EVENT_MASK | 00012e6d-00012e79 | 格事件編號遮罩 |

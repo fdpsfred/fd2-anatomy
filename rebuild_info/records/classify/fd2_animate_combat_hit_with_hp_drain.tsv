@@ -38,12 +38,12 @@ I:0001e935:1	compiler_idiom	有號除法前的 SAR 31 符號擴展	0001e933-0001
 S:0001e938:R	local_var	框架 −0x1C（int32）：防守方最大 HP	0001e938	agent	IDIV 的除數	
 D:0001e93b:1	plain_value	段數公式的 +1	0001e938-0001e940	agent	EDI = 攻擊後 HP×0x45÷最大 HP + 1；迴圈在 EBX ≥ EDI（有號 JL 離開）時畫一格並把 EBX 減 1，所以畫到的最小段數是 EDI	
 I:0001e943:0	named_const	`SCREEN_PITCH`	0001e942-0001e963	agent	推入順序 EBX、0x140、目的位址，0x140 是第 2 個參數（目的區每列間隔） 【中性寫法】fd2_render_combat_hp_bar_segments 的第 2 個參數：VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
-M:0001e948:R	struct_field	`combat_bubble_pos.y`	0001e867,0001e948-0001e955	agent	加 6 後乘 0x140 得列偏移 【中性寫法】參數 3 指向的區塊 +4（int32，HP 條面板的 y 座標）	
+M:0001e948:R	struct_field	`combat_panel_pos.y`	0001e867,0001e948-0001e955	agent	加 6 後乘 0x140 得列偏移 【中性寫法】參數 3 指向的區塊 +4（int32，HP 條面板的 y 座標）	
 I:0001e94b:1	named_const	`COMBAT_PANEL_HP_BAR_Y`	0001e948-0001e94b	agent	畫面座標偏移：HP 條相對面板 y 座標往下 6 列	
 I:0001e950:1	stride_part	畫面列距 0x140 的分解：SHL 2 後加原值得 ×5	0001e94e-0001e955	agent	×5 再 SHL 6（×64）合成 ×0x140	
 I:0001e955:1	stride_part	畫面列距 0x140 的分解：×5 之後 SHL 6（×64）	0001e950-0001e955	agent	合成 (y+6)×0x140	
 I:0001e958:1	named_const	`SCREEN_BASE`	0001e955-0001e962	agent	列偏移加上 0xA0000、面板 x 與 7 得 HP 條第 0 段的畫面位址，以第 1 個參數傳給 fd2_render_combat_hp_bar_segments 【中性寫法】VGA 畫面記憶體基底 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	
-M:0001e95d:R	struct_field	`combat_bubble_pos.x`	0001e867,0001e95d	agent	加到位址上作為欄偏移 【中性寫法】參數 3 指向的區塊 +0（int32，HP 條面板的 x 座標）	
+M:0001e95d:R	struct_field	`combat_panel_pos.x`	0001e867,0001e95d	agent	加到位址上作為欄偏移 【中性寫法】參數 3 指向的區塊 +0（int32，HP 條面板的 x 座標）	
 I:0001e95f:1	named_const	`COMBAT_PANEL_HP_BAR_X`	0001e95d-0001e962	agent	畫面座標偏移：HP 條相對面板 x 座標往右 7 byte	
 I:0001e96b:0	plain_value	delay 的第 1 個參數：等待的毫秒數，值 8	0001e96b,0001e96d	agent	扣血動畫每畫一段後等待 8 毫秒	
 I:0001e978:1	plain_value	與 0 比較：防守方攻擊後 HP 是否為 0	0001e978,0001e97d	agent	不為 0 時回到 0x1E8DC 檢查剩餘攻擊次數，為 0（防守方倒下）時離開迴圈	

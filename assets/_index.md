@@ -21,9 +21,9 @@
 
 binary data table（`.object2` / `.object3`）的 struct layout：把 binary 位址對應到 `src/include/table.h`
 的欄名與攻略縮寫，只放 struct / 位址 / 邊界，數值內容一律引用上面的正典檔。涵蓋角色出場屬性、
-升級成長、道具、法術、敵人、法術習得、章 intro metadata、職業暴擊率與魔抗，以及地形移動花費
+升級成長、道具、法術、敵人、法術習得、各章城鎮 metadata、職業暴擊率與魔抗，以及地形移動花費
 （`movement_cost.md`）、職業可裝備（`job_allowed_items.md`）、轉職資料（`class_promotion.md`）、
-story/battle 章別分派（`chapter_category.md`）。逐表位址與欄位對照見 `tables/_index.md`。
+story/battle 章別分派（`chapter_no_town_flag.md`）。逐表位址與欄位對照見 `tables/_index.md`。
 
 ## chapters/ — 章節
 

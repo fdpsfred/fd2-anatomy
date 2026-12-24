@@ -8,7 +8,7 @@
 - 第 3 個堆疊參數（入口 ESP +0xC）：輸出區塊的位址，寫入 4 個 int32（+0 AP、+4 DP、+8 命中、+0xC 閃避）；唯一的呼叫者傳入自己的堆疊位址。依據：0002f094, 0002f098, 0002f09a, 0002f0a1, 0002f0a8, 0002ec3a
 
 ## 手寫組語函式
-- 否：入口是 `PUSH 0x2C` 加 `CALL __CHK` 的編譯器序言，接著 PUSH 四個暫存器與 `SUB ESP,0x14`，迴圈以 CMP、JGE 與 INC 寫成，結尾 JMP 到 0x2D7B5 與 fd2_animate_chapter_intro_dialog_wings 共用的 `ADD ESP,0x14`／POP／RET 尾段，是 Watcom 的尾段合併。依據：0002efb7-0002efc5, 0002f02b-0002f033, 0002f0ab, 0002d7b5-0002d7bc
+- 否：入口是 `PUSH 0x2C` 加 `CALL __CHK` 的編譯器序言，接著 PUSH 四個暫存器與 `SUB ESP,0x14`，迴圈以 CMP、JGE 與 INC 寫成，結尾 JMP 到 0x2D7B5 與 fd2_animate_town_menu_options_spread 共用的 `ADD ESP,0x14`／POP／RET 尾段，是 Watcom 的尾段合併。依據：0002efb7-0002efc5, 0002f02b-0002f033, 0002f0ab, 0002d7b5-0002d7bc
 
 ## 時序敏感
 - 否：只跑 8 格背包的迴圈計算預覽數值，沒有硬體存取或等待。依據：0002f030, 0002f043

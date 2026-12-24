@@ -26,7 +26,7 @@
 | `fd2_play_sfx_with_handle` | 無 | 進入 AIL 音效程式庫，而且待命快照沒有載入快速模式的音效庫；沒有回傳值，不寫本函式讀的狀態 |
 | `fd2_paint_char_sprite_at_world_with_mode` | 無 | 有自己的計數規格（`paint_char_sprite_at_world_with_mode.md`），沒有回傳值 |
 
-取武器與腳本的四個查詢函式、`fd2_alloc_and_blit_indexed_sprite_chunk` 與 `fd2_cleanup_dialog_sprite_buffer` 照常執行並計入；精靈表 `data_fd2_resource_portrait_sheet_ptr` 是遊戲啟動時載入的那一張。原版的 `fd2_alloc_and_blit_indexed_sprite_chunk` 多一條進入共用尾段的 `JMP`（0x15F7F，`epilogue`）。本函式自己以 0x1EAAD 的 `JGE` 直接跳到共用結尾（0x1317D），重建版的 `JGE` 跳到自己的結尾，條數相同。
+取武器與腳本的四個查詢函式、`fd2_alloc_and_blit_indexed_sprite_chunk` 與 `fd2_cleanup_dialog_sprite_buffer` 照常執行並計入；精靈表 `data_fd2_resource_effect_sheet_ptr` 是遊戲啟動時載入的那一張。原版的 `fd2_alloc_and_blit_indexed_sprite_chunk` 多一條進入共用尾段的 `JMP`（0x15F7F，`epilogue`）。本函式自己以 0x1EAAD 的 `JGE` 直接跳到共用結尾（0x1317D），重建版的 `JGE` 跳到自己的結尾，條數相同。
 
 | 函式 | 指紋 | 理由 |
 | --- | --- | --- |

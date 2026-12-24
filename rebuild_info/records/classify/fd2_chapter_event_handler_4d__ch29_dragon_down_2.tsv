@@ -1,3 +1,3 @@
 key	class	target	basis	judge	note	range
-M:00035ecd:W	array_elem	`data_fd2_field_map_tile_event_consumed_flags_ptr` 指向的格事件已觸發旗標陣列（每個事件編號 1 byte，共 0x20 byte）第 0x13 項	00035ec8,00035ecd	agent	EAX 是 0x35EC8 從指標全域讀出的陣列起點，以固定索引 0x13 寫 byte；這個陣列以事件編號為索引，每項各自記錄一個事件是否已觸發（fd2_tick_tile_event_animations 在 0x122AD 以格事件編號為索引讀同一陣列），本函式是章節事件處理表 0x51B91 的第 0x4D 項，把第 0x13 項標成已觸發	
+M:00035ecd:W	array_elem	`data_fd2_chapter_event_state_ptr` 指向的格事件已觸發旗標陣列（每個事件編號 1 byte，共 0x20 byte）第 0x13 項	00035ec8,00035ecd	agent	EAX 是 0x35EC8 從指標全域讀出的陣列起點，以固定索引 0x13 寫 byte；這個陣列以事件編號為索引，每項各自記錄一個事件是否已觸發（fd2_tick_tile_event_animations 在 0x122AD 以格事件編號為索引讀同一陣列），本函式是章節事件處理表 0x51B91 的第 0x4D 項，把第 0x13 項標成已觸發	
 I:00035ecd:1	flag_value	寫進已觸發旗標第 0x13 項的值 1（已觸發）	00035ecd	agent	當布林真值寫進旗標；同陣列的其他事件處理也以 1 標記已觸發（例如 fd2_chapter_event_handler_3e__ch27_dyn_turn_event 在 0x358C2）	

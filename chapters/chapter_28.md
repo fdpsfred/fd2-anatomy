@@ -61,7 +61,7 @@
 6. 500ms wait
 7. **3× `fd2_cutscene_event_trigger(0x55)`**：同一 event 觸發三次（3 個並行 group 各執行一次同 walk script）
 8. `fd2_clear_all_chars_facing` + `fd2_display_dialog_scene(page=0)`
-9. `fd2_cinematic_chapter_portrait_dump_with_white_flash(0, 0x10, 6)` + `fd2_cinematic_chapter_portrait_dump_with_white_flash(7, 0x10, 7)`：pan + load_chapter_portraits + palette flash + composite_battle_frame 過場 helper
+9. `fd2_cinematic_place_spawn_group_with_white_flash(0, 0x10, 6)` + `fd2_cinematic_place_spawn_group_with_white_flash(7, 0x10, 7)`：pan + 出場群組進場 + palette flash + composite_battle_frame 過場 helper
 10. `fd2_pan_cursor_to_char(0)`
 
 ### Dialog page 引用

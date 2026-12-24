@@ -16,9 +16,9 @@
 | 000323ac-000323d0 | src/field/chinit.c:70-71 | 行為相同 | 由右至左推入 1（第 9 個參數）、0x13 `DIALOG_LINE_HEIGHT`、0x4A `DIALOG_TEXT_BG_COLOR`、0x4C `DIALOG_TEXT_SHADOW_COLOR`、0xCD `DIALOG_TEXT_FILL_COLOR`、0x140 `SCREEN_PITCH`、0xA0000 `SCREEN_BASE`、頁編號 1，最後以 32 位元讀取推入 [0x53A79] `data_fd2_current_chapter_text_ptr`（第 1 個參數）；呼叫 0x15F84 fd2_display_dialog_scene（cdecl 九個參數），`ADD ESP,0x24` 清除，回傳值不使用。src/ 的九個引數順序與值相同，指標以 `(uint32)` 轉型後原值傳入 |
 | 000323d3-000323d3 | src/field/chinit.c:72 | 行為相同 | `MOV dword ptr [0x51A83],0` 以 32 位元寫入 `data_fd2_battle_cursor_overlay_mode`，值 0 即 `CURSOR_OVERLAY_NONE`；第 1 頁之後 |
 | 000323dd-000323e6 | src/field/chinit.c:73 | 行為相同 | 先推入播放次數 0、後推入樂曲編號 −1（`PUSH -0x1`），呼叫 0x25977 fd2_set_bgm_track_with_fade（cdecl 兩個參數：樂曲、播放次數），`ADD ESP,8` 清除。src/ 寫 `(BGM_TRACK_STOP, 0)`：`BGM_TRACK_STOP` 是 −1，以 uint32 傳入即 0xFFFFFFFF，與推入的 32 位元值相同；callee 在 −1 時淡出停止，不使用播放次數 |
-| 000323e9-000323e9 | src/field/chinit.c:74 | 行為相同 | `MOV dword ptr [0x53AFB],1` 以 32 位元寫入 `data_fd2_chapter_cutscene_event_state`（`uint32`）；在下一個過場之前設定，callee 讀它決定過場結尾變暗 |
+| 000323e9-000323e9 | src/field/chinit.c:74 | 行為相同 | `MOV dword ptr [0x53AFB],1` 以 32 位元寫入 `data_fd2_chapter_cutscene_fade_level`（`uint32`）；在下一個過場之前設定，callee 讀它決定過場結尾變暗 |
 | 000323f3-000323fa | src/field/chinit.c:75 | 行為相同 | 推入過場事件編號 0x64，呼叫 0x1366A fd2_cutscene_event_trigger（cdecl 一個參數），`ADD ESP,4` 清除 |
-| 000323fd-000323fd | src/field/chinit.c:76 | 行為相同 | `MOV dword ptr [0x53AFB],0` 以 32 位元寫入 `data_fd2_chapter_cutscene_event_state`（`uint32`）；過場返回後清除 |
+| 000323fd-000323fd | src/field/chinit.c:76 | 行為相同 | `MOV dword ptr [0x53AFB],0` 以 32 位元寫入 `data_fd2_chapter_cutscene_fade_level`（`uint32`）；過場返回後清除 |
 | 00032407-00032410 | src/field/chinit.c:78 | 行為相同 | 先推入 Y＝0x2B、後推入 X＝0，呼叫 0x135DD fd2_pan_cursor_and_window（cdecl 兩個參數：目標 X、目標 Y），`ADD ESP,8` 清除。src/ 的引數順序 (0, 0x2B) 相同 |
 | 00032413-0003241c | src/field/chinit.c:79 | 行為相同 | 先推入播放次數 0、後推入樂曲編號 0xB，呼叫 0x25977 fd2_set_bgm_track_with_fade（cdecl 兩個參數：樂曲、播放次數），`ADD ESP,8` 清除。src/ 寫 `(BGM_TRACK_TOWN, BGM_LOOP_FOREVER)`，兩個 enum 常數的值是 0xB 與 0 |
 | 0003241f-0003241f | src/field/chinit.c:80 | 行為相同 | 呼叫 0x1F525 fd2_play_palette_fade_in，沒有參數，不使用回傳值 |
@@ -33,15 +33,15 @@
 | 000324cb-000324cb | src/field/chinit.c:92 | 行為相同 | `MOV dword ptr [0x51A83],0` 以 32 位元寫入 `data_fd2_battle_cursor_overlay_mode`，值 0 即 `CURSOR_OVERLAY_NONE`；第 4 頁之後 |
 | 000324d5-000324dc | src/field/chinit.c:93 | 行為相同 | 推入過場事件編號 0x68，呼叫 0x1366A fd2_cutscene_event_trigger（cdecl 一個參數），`ADD ESP,4` 清除 |
 | 000324df-00032503 | src/field/chinit.c:94-95 | 行為相同 | 由右至左推入 1（第 9 個參數）、0x13 `DIALOG_LINE_HEIGHT`、0x4A `DIALOG_TEXT_BG_COLOR`、0x4C `DIALOG_TEXT_SHADOW_COLOR`、0xCD `DIALOG_TEXT_FILL_COLOR`、0x140 `SCREEN_PITCH`、0xA0000 `SCREEN_BASE`、頁編號 5，最後以 32 位元讀取推入 [0x53A79] `data_fd2_current_chapter_text_ptr`（第 1 個參數）；呼叫 0x15F84 fd2_display_dialog_scene（cdecl 九個參數），`ADD ESP,0x24` 清除，回傳值不使用。src/ 的九個引數順序與值相同，指標以 `(uint32)` 轉型後原值傳入 |
-| 00032506-00032506 | src/field/chinit.c:96 | 行為相同 | `MOV dword ptr [0x53AFB],1` 以 32 位元寫入 `data_fd2_chapter_cutscene_event_state`（`uint32`）；在第 5 頁之後、疊圖模式寫入之前，與 src/ 的敘述順序相同 |
+| 00032506-00032506 | src/field/chinit.c:96 | 行為相同 | `MOV dword ptr [0x53AFB],1` 以 32 位元寫入 `data_fd2_chapter_cutscene_fade_level`（`uint32`）；在第 5 頁之後、疊圖模式寫入之前，與 src/ 的敘述順序相同 |
 | 00032510-00032510 | src/field/chinit.c:97 | 行為相同 | `MOV dword ptr [0x51A83],0` 以 32 位元寫入 `data_fd2_battle_cursor_overlay_mode`，值 0 即 `CURSOR_OVERLAY_NONE`；接在變暗旗標之後 |
 | 0003251a-00032521 | src/field/chinit.c:98 | 行為相同 | 推入過場事件編號 0x69，呼叫 0x1366A fd2_cutscene_event_trigger（cdecl 一個參數），`ADD ESP,4` 清除 |
-| 00032524-00032524 | src/field/chinit.c:99 | 行為相同 | `MOV dword ptr [0x53AFB],0` 以 32 位元寫入 `data_fd2_chapter_cutscene_event_state`（`uint32`）；過場返回後清除 |
+| 00032524-00032524 | src/field/chinit.c:99 | 行為相同 | `MOV dword ptr [0x53AFB],0` 以 32 位元寫入 `data_fd2_chapter_cutscene_fade_level`（`uint32`）；過場返回後清除 |
 | 0003252e-0003252e | src/field/chinit.c:102 | 行為相同 | `MOV dword ptr [0x53C03],0x1F` 以 32 位元寫入 `data_fd2_chapter_current_chapter_id`（`int32`），值即 `CH01_PROLOGUE_MAP_B`（0x1F）；下一個呼叫依它重新初始化戰場 |
 | 00032538-00032538 | src/field/chinit.c:103 | 行為相同 | 呼叫 0x205DA fd2_init_battle_state_for_chapter，沒有參數，不使用回傳值；讀 [0x53C03] 的章節索引 |
 | 0003253d-0003253d | src/field/chinit.c:104 | 行為相同 | `MOV dword ptr [0x51A83],0` 以 32 位元寫入 `data_fd2_battle_cursor_overlay_mode`，值 0 即 `CURSOR_OVERLAY_NONE`；戰場初始化之後 |
 | 00032547-00032550 | src/field/chinit.c:105 | 行為相同 | 先推入 Y＝0x2A、後推入 X＝5，呼叫 0x135DD fd2_pan_cursor_and_window（cdecl 兩個參數：目標 X、目標 Y），`ADD ESP,8` 清除。src/ 的引數順序 (5, 0x2A) 相同 |
-| 00032553-0003255a | src/field/chinit.c:106 | 行為相同 | 推入出場群組 1，呼叫 0x10B4E fd2_load_chapter_portraits_and_dump_tmp（cdecl 一個參數：出場群組），`ADD ESP,4` 清除。src/ 的引數 1 相同 |
+| 00032553-0003255a | src/field/chinit.c:106 | 行為相同 | 推入出場群組 1，呼叫 0x10B4E fd2_place_spawn_group_and_dump_tmp（cdecl 一個參數：出場群組），`ADD ESP,4` 清除。src/ 的引數 1 相同 |
 | 0003255d-00032564 | src/field/chinit.c:107 | 行為相同 | 推入過場事件編號 0x5A，呼叫 0x1366A fd2_cutscene_event_trigger（cdecl 一個參數），`ADD ESP,4` 清除 |
 | 00032567-0003258b | src/field/chinit.c:108-109 | 行為相同 | 由右至左推入 1（第 9 個參數）、0x13 `DIALOG_LINE_HEIGHT`、0x4A `DIALOG_TEXT_BG_COLOR`、0x4C `DIALOG_TEXT_SHADOW_COLOR`、0xCD `DIALOG_TEXT_FILL_COLOR`、0x140 `SCREEN_PITCH`、0xA0000 `SCREEN_BASE`、頁編號 0，最後以 32 位元讀取推入 [0x53A79] `data_fd2_current_chapter_text_ptr`（第 1 個參數）；呼叫 0x15F84 fd2_display_dialog_scene（cdecl 九個參數），`ADD ESP,0x24` 清除，回傳值不使用。src/ 的九個引數順序與值相同，指標以 `(uint32)` 轉型後原值傳入 |
 | 0003258e-0003258e | src/field/chinit.c:110 | 行為相同 | `MOV dword ptr [0x51A83],0` 以 32 位元寫入 `data_fd2_battle_cursor_overlay_mode`，值 0 即 `CURSOR_OVERLAY_NONE`；第 0 頁之後 |
@@ -51,7 +51,7 @@
 | 000325d3-000325da | src/field/chinit.c:115 | 行為相同 | 推入過場事件編號 0x5C，呼叫 0x1366A fd2_cutscene_event_trigger（cdecl 一個參數），`ADD ESP,4` 清除 |
 | 000325dd-00032601 | src/field/chinit.c:116-117 | 行為相同 | 由右至左推入 1（第 9 個參數）、0x13 `DIALOG_LINE_HEIGHT`、0x4A `DIALOG_TEXT_BG_COLOR`、0x4C `DIALOG_TEXT_SHADOW_COLOR`、0xCD `DIALOG_TEXT_FILL_COLOR`、0x140 `SCREEN_PITCH`、0xA0000 `SCREEN_BASE`、頁編號 2，最後以 32 位元讀取推入 [0x53A79] `data_fd2_current_chapter_text_ptr`（第 1 個參數）；呼叫 0x15F84 fd2_display_dialog_scene（cdecl 九個參數），`ADD ESP,0x24` 清除，回傳值不使用。src/ 的九個引數順序與值相同，指標以 `(uint32)` 轉型後原值傳入 |
 | 00032604-00032604 | src/field/chinit.c:118 | 行為相同 | `MOV dword ptr [0x51A83],0` 以 32 位元寫入 `data_fd2_battle_cursor_overlay_mode`，值 0 即 `CURSOR_OVERLAY_NONE`；第 2 頁之後 |
-| 0003260e-00032615 | src/field/chinit.c:119 | 行為相同 | 推入出場群組 3，呼叫 0x10B4E fd2_load_chapter_portraits_and_dump_tmp（cdecl 一個參數：出場群組），`ADD ESP,4` 清除。src/ 的引數 3 相同 |
+| 0003260e-00032615 | src/field/chinit.c:119 | 行為相同 | 推入出場群組 3，呼叫 0x10B4E fd2_place_spawn_group_and_dump_tmp（cdecl 一個參數：出場群組），`ADD ESP,4` 清除。src/ 的引數 3 相同 |
 | 00032618-00032621 | src/field/chinit.c:120 | 行為相同 | 先推入 Y＝0x29、後推入 X＝4，呼叫 0x135DD fd2_pan_cursor_and_window（cdecl 兩個參數：目標 X、目標 Y），`ADD ESP,8` 清除。src/ 的引數順序 (4, 0x29) 相同 |
 | 00032624-00032648 | src/field/chinit.c:121-122 | 行為相同 | 由右至左推入 1（第 9 個參數）、0x13 `DIALOG_LINE_HEIGHT`、0x4A `DIALOG_TEXT_BG_COLOR`、0x4C `DIALOG_TEXT_SHADOW_COLOR`、0xCD `DIALOG_TEXT_FILL_COLOR`、0x140 `SCREEN_PITCH`、0xA0000 `SCREEN_BASE`、頁編號 3，最後以 32 位元讀取推入 [0x53A79] `data_fd2_current_chapter_text_ptr`（第 1 個參數）；呼叫 0x15F84 fd2_display_dialog_scene（cdecl 九個參數），`ADD ESP,0x24` 清除，回傳值不使用。src/ 的九個引數順序與值相同，指標以 `(uint32)` 轉型後原值傳入 |
 | 0003264b-0003264b | src/field/chinit.c:123 | 行為相同 | `MOV dword ptr [0x51A83],0` 以 32 位元寫入 `data_fd2_battle_cursor_overlay_mode`，值 0 即 `CURSOR_OVERLAY_NONE`；第 3 頁之後 |
@@ -59,7 +59,7 @@
 | 0003265f-00032683 | src/field/chinit.c:125-126 | 行為相同 | 由右至左推入 1（第 9 個參數）、0x13 `DIALOG_LINE_HEIGHT`、0x4A `DIALOG_TEXT_BG_COLOR`、0x4C `DIALOG_TEXT_SHADOW_COLOR`、0xCD `DIALOG_TEXT_FILL_COLOR`、0x140 `SCREEN_PITCH`、0xA0000 `SCREEN_BASE`、頁編號 4，最後以 32 位元讀取推入 [0x53A79] `data_fd2_current_chapter_text_ptr`（第 1 個參數）；呼叫 0x15F84 fd2_display_dialog_scene（cdecl 九個參數），`ADD ESP,0x24` 清除，回傳值不使用。src/ 的九個引數順序與值相同，指標以 `(uint32)` 轉型後原值傳入 |
 | 00032686-00032686 | src/field/chinit.c:127 | 行為相同 | `MOV dword ptr [0x51A83],0` 以 32 位元寫入 `data_fd2_battle_cursor_overlay_mode`，值 0 即 `CURSOR_OVERLAY_NONE`；第 4 頁之後 |
 | 00032690-00032697 | src/field/chinit.c:128 | 行為相同 | 推入角色槽 2，呼叫 0x32975 fd2_mark_char_as_dead（cdecl 一個參數：`runtime_char` 陣列的單位索引），`ADD ESP,4` 清除 |
-| 0003269a-000326a1 | src/field/chinit.c:129 | 行為相同 | 推入出場群組 5，呼叫 0x10B4E fd2_load_chapter_portraits_and_dump_tmp（cdecl 一個參數：出場群組），`ADD ESP,4` 清除。src/ 的引數 5 相同 |
+| 0003269a-000326a1 | src/field/chinit.c:129 | 行為相同 | 推入出場群組 5，呼叫 0x10B4E fd2_place_spawn_group_and_dump_tmp（cdecl 一個參數：出場群組），`ADD ESP,4` 清除。src/ 的引數 5 相同 |
 | 000326a4-000326c8 | src/field/chinit.c:130-131 | 行為相同 | 由右至左推入 1（第 9 個參數）、0x13 `DIALOG_LINE_HEIGHT`、0x4A `DIALOG_TEXT_BG_COLOR`、0x4C `DIALOG_TEXT_SHADOW_COLOR`、0xCD `DIALOG_TEXT_FILL_COLOR`、0x140 `SCREEN_PITCH`、0xA0000 `SCREEN_BASE`、頁編號 5，最後以 32 位元讀取推入 [0x53A79] `data_fd2_current_chapter_text_ptr`（第 1 個參數）；呼叫 0x15F84 fd2_display_dialog_scene（cdecl 九個參數），`ADD ESP,0x24` 清除，回傳值不使用。src/ 的九個引數順序與值相同，指標以 `(uint32)` 轉型後原值傳入 |
 | 000326cb-000326cb | src/field/chinit.c:132 | 行為相同 | `MOV dword ptr [0x51A83],0` 以 32 位元寫入 `data_fd2_battle_cursor_overlay_mode`，值 0 即 `CURSOR_OVERLAY_NONE`；第 5 頁之後 |
 | 000326d5-000326dc | src/field/chinit.c:133 | 行為相同 | 推入過場事件編號 0x5E，呼叫 0x1366A fd2_cutscene_event_trigger（cdecl 一個參數），`ADD ESP,4` 清除 |
@@ -75,9 +75,9 @@
 | 00032790-000327b4 | src/field/chinit.c:146-147 | 行為相同 | 由右至左推入 1（第 9 個參數）、0x13 `DIALOG_LINE_HEIGHT`、0x4A `DIALOG_TEXT_BG_COLOR`、0x4C `DIALOG_TEXT_SHADOW_COLOR`、0xCD `DIALOG_TEXT_FILL_COLOR`、0x140 `SCREEN_PITCH`、0xA0000 `SCREEN_BASE`、頁編號 9，最後以 32 位元讀取推入 [0x53A79] `data_fd2_current_chapter_text_ptr`（第 1 個參數）；呼叫 0x15F84 fd2_display_dialog_scene（cdecl 九個參數），`ADD ESP,0x24` 清除，回傳值不使用。src/ 的九個引數順序與值相同，指標以 `(uint32)` 轉型後原值傳入 |
 | 000327b7-000327c0 | src/field/chinit.c:148 | 行為相同 | 先推入播放次數 0、後推入樂曲編號 −1（`PUSH -0x1`），呼叫 0x25977 fd2_set_bgm_track_with_fade（cdecl 兩個參數：樂曲、播放次數），`ADD ESP,8` 清除。src/ 寫 `(BGM_TRACK_STOP, 0)`，與 0x323DD 相同 |
 | 000327c3-000327c3 | src/field/chinit.c:149 | 行為相同 | `MOV dword ptr [0x51A83],0` 以 32 位元寫入 `data_fd2_battle_cursor_overlay_mode`，值 0 即 `CURSOR_OVERLAY_NONE`；第 9 頁與停止音樂之後 |
-| 000327cd-000327cd | src/field/chinit.c:150 | 行為相同 | `MOV dword ptr [0x53AFB],1` 以 32 位元寫入 `data_fd2_chapter_cutscene_event_state`（`uint32`）；在下一個過場之前設定 |
+| 000327cd-000327cd | src/field/chinit.c:150 | 行為相同 | `MOV dword ptr [0x53AFB],1` 以 32 位元寫入 `data_fd2_chapter_cutscene_fade_level`（`uint32`）；在下一個過場之前設定 |
 | 000327d7-000327de | src/field/chinit.c:151 | 行為相同 | 推入過場事件編號 0x62，呼叫 0x1366A fd2_cutscene_event_trigger（cdecl 一個參數），`ADD ESP,4` 清除 |
-| 000327e1-000327e1 | src/field/chinit.c:152 | 行為相同 | `MOV dword ptr [0x53AFB],0` 以 32 位元寫入 `data_fd2_chapter_cutscene_event_state`（`uint32`）；過場返回後清除 |
+| 000327e1-000327e1 | src/field/chinit.c:152 | 行為相同 | `MOV dword ptr [0x53AFB],0` 以 32 位元寫入 `data_fd2_chapter_cutscene_fade_level`（`uint32`）；過場返回後清除 |
 | 000327eb-000327eb | src/field/chinit.c:155 | 行為相同 | `MOV dword ptr [0x53C03],0x0` 以 32 位元寫入 `data_fd2_chapter_current_chapter_id`（`int32`），值即 `CH01`（0x0）；之後 0x3281D 依它初始化戰場 |
 | 000327f5-000327fc | src/field/chinit.c:156 | 行為相同 | 推入角色編號 0x0，呼叫 0x112A5 fd2_init_runtime_char_from_base_growth（cdecl 一個參數：角色編號），`ADD ESP,4` 清除。src/ 的 `CHAR_SOL` 值為 0x0 |
 | 000327ff-00032806 | src/field/chinit.c:157 | 行為相同 | 推入角色編號 0x9，呼叫 0x112A5 fd2_init_runtime_char_from_base_growth（cdecl 一個參數：角色編號），`ADD ESP,4` 清除。src/ 的 `CHAR_YUNI` 值為 0x9 |
@@ -92,10 +92,10 @@
 | 00032876-00032876 | src/field/chinit.c:167 | 行為相同 | `MOV dword ptr [0x51A83],0` 以 32 位元寫入 `data_fd2_battle_cursor_overlay_mode`，值 0 即 `CURSOR_OVERLAY_NONE`；第 0 頁之後 |
 | 00032880-0003288a | src/field/chinit.c:168 | 行為相同 | 推入 0xC8（200 毫秒），呼叫 0x375B2 CRT 的 delay（cdecl），`ADD ESP,4` 清除。src/ 寫 `delay(200)` |
 | 0003288d-00032896 | src/field/chinit.c:169 | 行為相同 | 先推入 Y＝0、後推入 X＝0，呼叫 0x135DD fd2_pan_cursor_and_window（cdecl 兩個參數：目標 X、目標 Y），`ADD ESP,8` 清除。src/ 的引數順序 (0, 0) 相同 |
-| 00032899-000328a0 | src/field/chinit.c:170 | 行為相同 | 推入出場群組 1，呼叫 0x32999 fd2_animate_party_addition_with_appear_effect（cdecl 一個參數，原樣轉給 fd2_load_chapter_portraits_and_dump_tmp），`ADD ESP,4` 清除。src/ 的引數 1 相同 |
+| 00032899-000328a0 | src/field/chinit.c:170 | 行為相同 | 推入出場群組 1，呼叫 0x32999 fd2_animate_party_addition_with_appear_effect（cdecl 一個參數，原樣轉給 fd2_place_spawn_group_and_dump_tmp），`ADD ESP,4` 清除。src/ 的引數 1 相同 |
 | 000328a3-000328aa | src/field/chinit.c:171 | 行為相同 | 推入過場事件編號 1，呼叫 0x1366A fd2_cutscene_event_trigger（cdecl 一個參數），`ADD ESP,4` 清除 |
 | 000328ad-000328b6 | src/field/chinit.c:172 | 行為相同 | 先推入 Y＝0xF、後推入 X＝0，呼叫 0x135DD fd2_pan_cursor_and_window（cdecl 兩個參數：目標 X、目標 Y），`ADD ESP,8` 清除。src/ 的引數順序 (0, 0xF) 相同 |
-| 000328b9-000328c0 | src/field/chinit.c:173 | 行為相同 | 推入出場群組 2，呼叫 0x32999 fd2_animate_party_addition_with_appear_effect（cdecl 一個參數，原樣轉給 fd2_load_chapter_portraits_and_dump_tmp），`ADD ESP,4` 清除。src/ 的引數 2 相同 |
+| 000328b9-000328c0 | src/field/chinit.c:173 | 行為相同 | 推入出場群組 2，呼叫 0x32999 fd2_animate_party_addition_with_appear_effect（cdecl 一個參數，原樣轉給 fd2_place_spawn_group_and_dump_tmp），`ADD ESP,4` 清除。src/ 的引數 2 相同 |
 | 000328c3-000328ca | src/field/chinit.c:174 | 行為相同 | 推入過場事件編號 2，呼叫 0x1366A fd2_cutscene_event_trigger（cdecl 一個參數），`ADD ESP,4` 清除 |
 | 000328cd-000328f1 | src/field/chinit.c:175-176 | 行為相同 | 由右至左推入 1（第 9 個參數）、0x13 `DIALOG_LINE_HEIGHT`、0x4A `DIALOG_TEXT_BG_COLOR`、0x4C `DIALOG_TEXT_SHADOW_COLOR`、0xCD `DIALOG_TEXT_FILL_COLOR`、0x140 `SCREEN_PITCH`、0xA0000 `SCREEN_BASE`、頁編號 1，最後以 32 位元讀取推入 [0x53A79] `data_fd2_current_chapter_text_ptr`（第 1 個參數）；呼叫 0x15F84 fd2_display_dialog_scene（cdecl 九個參數），`ADD ESP,0x24` 清除，回傳值不使用。src/ 的九個引數順序與值相同，指標以 `(uint32)` 轉型後原值傳入 |
 | 000328f4-000328f4 | src/field/chinit.c:177 | 行為相同 | `MOV dword ptr [0x51A83],0` 以 32 位元寫入 `data_fd2_battle_cursor_overlay_mode`，值 0 即 `CURSOR_OVERLAY_NONE`；第 1 頁之後 |

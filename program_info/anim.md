@@ -24,7 +24,7 @@ FIGANI / 精靈圖 byte-stream 逐格合成到工作緩衝區，再以 mode-13h 
   `fd2_render_status_screen_slide_frame @ 0x18409` — 面板滑動
 - `fd2_ai_pass_turn_with_heal @ 0x13FD4` — 待機回復動畫
 
-**主要資料表**：`data_fd2_animation_spell_sprite_offset_table @ 0x51F33`、
+**主要資料表**：`data_fd2_animation_spell_impact_first_sprite_table @ 0x51F33`、
 `data_fd2_animation_spell_frame_count_table @ 0x51F54`、
 `data_fd2_animation_spell_sfx_id_table @ 0x51F75`、
 `data_fd2_animation_spell_overlay_blink_color_base_table @ 0x52006`、
@@ -45,7 +45,7 @@ target FIGANI 作為包覆的伴隨 pose：
   與 entry 分布見 `resource_info/figani.md`。
 - 當 spell_id 屬 `0x18`（必殺技）或 `0x1C..0x1E`（特殊技）且 pose 有 sfx hook 時，播放該 hook 音效。
 - pose type == 1（施法幀）：扣施法者 MP（`fd2_deduct_caster_mp`）、`fd2_flash_char_hit_sprite`
-  施法閃光；若 spell_id `< 10` 或 `> 0x1F`，以 remap 表（來源 `data_fd2_tile_anim_table_base @ 0x53A6D`）
+  施法閃光；若 spell_id `< 10` 或 `> 0x1F`，以 remap 表（來源 `data_fd2_graphics_palette_remap_tables_base @ 0x53A6D`）
   對背景做兩次 palette-remap blit（座標 (0, 0x32) 與 (0xA4, 0x9D)），並把 `palette_write_countdown` 設 6。
 - 每個 sub-frame：還原背景 → 依施法者 `bTeam` 決定 caster／target sprite 疊放順序合成 → flush 到 0xA0000。
   `palette_write_countdown > 0` 期間，由三張相鄰的表 `data_fd2_animation_spell_palette_flash_r_table @ 0x51AAD`、
@@ -72,7 +72,7 @@ target FIGANI 作為包覆的伴隨 pose：
 
 `fd2_animate_spell_impact_per_target` 由三張平行 byte-table 驅動（spell_id 0..35 索引）：
 
-- `data_fd2_animation_spell_sprite_offset_table @ 0x51F33` — sprite frame 起始偏移
+- `data_fd2_animation_spell_impact_first_sprite_table @ 0x51F33` — sprite frame 起始偏移
 - `data_fd2_animation_spell_frame_count_table @ 0x51F54` — 動畫 frame 數
 - `data_fd2_animation_spell_sfx_id_table @ 0x51F75` — 主 SFX 觸發 frame（frame 0 觸發；值為 0 表無）
 
@@ -135,7 +135,7 @@ main 每次回到頂層都會執行）也用它做紅／青 tint 漸變。
 - `aniui.c`：城鎮／UI 動畫（金錢增減滾動、商店卷動、螢幕震動、入隊 appear 特效、白光 palette pulse）。
 - `aniwalk.c`：角色四方向走一步（`fd2_walk_step_up/down/left/right`）與沿路徑走的
   `fd2_walk_path_animation_loop`，以及 tile 事件動畫 tick。
-- `anisummn.c`：召喚動畫各 variant 的 tick state machine（`fd2_tick_summon_anim_variant_a..e` 等）。
+- `anisummn.c`：法術 0x00～0x09 的施法動畫 tick state machine（`fd2_tick_cast_anim_fire` 等，烈炎術的 `fd2_tick_cast_anim_blaze` 在 `gfx/`）。
 - `aniend.c`：標題吸引畫面＋主選單、遊戲結束（戰敗）過場（`fd2_play_game_over_sequence`：主角索爾
   runtime_char[0] 死亡時播 2 幀 game-over sprite）、隱藏關解鎖過場、遊戲結局 cinematic。
 - `anicine.c`：戰鬥 hit cinematic、必殺技／召喚前置 cinematic、章節登場 FIGANI 動畫。

@@ -1,7 +1,0 @@
-key	class	target	basis	judge	note	range
-I:000358d1:0	named_const	`1`	000358d1,000358d7	agent	最先推入，成為 fd2_cinematic_chapter_portrait_dump_with_white_flash 的第 3 個參數；依其紀錄第 3 個參數是出場群組值，只用低 byte 傳給 fd2_load_chapter_portraits_and_dump_tmp 【中性寫法】出場群組值 1（fd2_load_chapter_portraits_and_dump_tmp 篩選出場紀錄 +0x15 byte 的值）；src/ 寫成字面 1，沒有具名常數	
-I:000358d3:0	plain_value	視窗平移的目標 Y（tile 單位），值 0x1B	000358d3,000358d7	agent	第 2 個推入，成為 fd2_cinematic_chapter_portrait_dump_with_white_flash 的第 2 個參數；依其紀錄原封轉交 fd2_pan_cursor_and_window 當目標 Y，是畫面座標	
-I:000358d5:0	plain_value	視窗平移的目標 X（tile 單位），值 3	000358d5,000358d7,000358dc	agent	最後推入，成為 fd2_cinematic_chapter_portrait_dump_with_white_flash 的第 1 個參數；依其紀錄原封轉交 fd2_pan_cursor_and_window 當目標 X，是畫面座標；0x358DC ADD ESP,0xc 清除	
-I:000358df:0	named_const	`2`	000358df,000358e5,00035318	agent	最先推入後 0x358E5 JMP 進共用尾段 0x35318，在其 CALL 時成為 fd2_cinematic_chapter_portrait_dump_with_white_flash 的第 3 個參數（出場群組值） 【中性寫法】出場群組值 2（fd2_load_chapter_portraits_and_dump_tmp 篩選出場紀錄 +0x15 byte 的值）；src/ 寫成字面 2，沒有具名常數	
-I:000358e1:0	plain_value	視窗平移的目標 Y（tile 單位），值 0x1B	000358e1,000358e5,00035318	agent	第 2 個推入，經 0x358E5 JMP 與 0x35318 CALL 成為 fd2_cinematic_chapter_portrait_dump_with_white_flash 的第 2 個參數；依其紀錄是 fd2_pan_cursor_and_window 的目標 Y，是畫面座標	
-I:000358e3:0	plain_value	視窗平移的目標 X（tile 單位），值 0xF	000358e3,000358e5,00035318,0003531d	agent	最後推入，經 0x358E5 JMP 與 0x35318 CALL 成為 fd2_cinematic_chapter_portrait_dump_with_white_flash 的第 1 個參數；依其紀錄是 fd2_pan_cursor_and_window 的目標 X，是畫面座標；0x3531D ADD ESP,0xc 清除	

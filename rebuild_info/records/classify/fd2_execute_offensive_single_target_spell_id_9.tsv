@@ -1,6 +1,6 @@
 key	class	target	basis	judge	note	range
 S:000214b8:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標角色的 runtime_char 索引 byte 陣列位址	000214b7,000214b8,000214e9,000214f9,00021507	agent	PUSH EBX 後 ESP 為入口 −4，+0x10 即入口 +0xC；載入 EBX 後推為 fd2_animate_spell_impact_per_target 的第 4 個參數（目標索引清單位址），並以 [EBX] 讀出第 0 項目標索引	
-I:000214bc:1	plain_value	寫進 0x53EC4（`data_fd2_battle_spell_aoe_count_and_fx_queue_idx`）的 0：清空效果佇列長度	000214bc,000214fd,0002150e,00021520	agent	0 的初始化；之後 fd2_show_miss_indicator／fd2_show_damage_number 把目標加入效果佇列，最後 fd2_animate_spell_projectile_paths 依 0x53EC4 播放，所以施法前先歸 0	
+I:000214bc:1	plain_value	寫進 0x53EC4（`data_fd2_battle_floating_damage_queue_count`）的 0：清空效果佇列長度	000214bc,000214fd,0002150e,00021520	agent	0 的初始化；之後 fd2_show_miss_indicator／fd2_show_damage_number 把目標加入效果佇列，最後 fd2_animate_floating_damage_queue 依 0x53EC4 播放，所以施法前先歸 0	
 S:000214c7:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：選取的目標數	000214c6,000214c7,000214d1	agent	PUSH EBX、PUSH EBX 後 ESP 為入口 −8，+0x10 即入口 +8；推為 fd2_animate_spell_impact_per_target 的第 3 個參數，依 callee 紀錄是每畫格目標迴圈的上限；本函式其餘部分只處理第 0 項目標	
 I:000214cb:0	named_const	`SPELL_DEATH_CURSE`	000214cb,000214d1	agent	推為 fd2_animate_spell_impact_per_target 的第 2 個參數，依 callee 紀錄是法術編號；本函式是法術處理表第 9 項，法術編號寫死在本體內，是遊戲 ID 【中性寫法】法術編號 9（咒殺術，專有名詞識別字 DEATH_CURSE；src/ 寫成字面值 9）	
 S:000214cd:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的 runtime_char 索引	000214c6-000214cb,000214cd,000214d1	agent	推入三個值後 ESP 為入口 −0x10，+0x14 即入口 +4；推為 fd2_animate_spell_impact_per_target 的第 1 個參數，依 callee 紀錄該參數本體不讀	

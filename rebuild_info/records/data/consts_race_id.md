@@ -26,7 +26,7 @@
 
 `runtime_char.race_id`（common.h，uint8）、`enemy_data.race_id` 與 `character_base.race_id`（table.h，uint8）加上 `/* enum race_id */`。三個欄位都是 1 byte，Ghidra 的 `race_id` 建立成 1 byte。
 
-`fd2_load_chapter_portraits_and_dump_tmp(uint32 spawn_group)` 與 `fd2_animate_party_addition_with_appear_effect(uint32 spawn_group)` 的參數不加註明：它們不是種族編號，而是出場群組。前者 0x10B5B `MOV EDI,dword ptr [ESP+0x10]` 讀進參數，與 0x10BE4 `MOVZX EAX,byte ptr [EAX+0x15]` 讀出的出場紀錄 `char_spawn_record.spawn_group` 做相等比較（0x10BE8 `CMP EAX,EDI`、0x10BEA `JNZ`）；後者在 0x329FE `PUSH dword ptr [ESP+0x24]` 把自己的參數原樣交給前者（0x32A02 `CALL 0x10B4E`）。
+`fd2_place_spawn_group_and_dump_tmp(uint32 spawn_group)` 與 `fd2_animate_party_addition_with_appear_effect(uint32 spawn_group)` 的參數不加註明：它們不是種族編號，而是出場群組。前者 0x10B5B `MOV EDI,dword ptr [ESP+0x10]` 讀進參數，與 0x10BE4 `MOVZX EAX,byte ptr [EAX+0x15]` 讀出的出場紀錄 `char_spawn_record.spawn_group` 做相等比較（0x10BE8 `CMP EAX,EDI`、0x10BEA `JNZ`）；後者在 0x329FE `PUSH dword ptr [ESP+0x24]` 把自己的參數原樣交給前者（0x32A02 `CALL 0x10B4E`）。
 
 ## 型別、長度、邊界與依據
 
@@ -53,7 +53,7 @@ followups.tsv 沒有任何一則。
 
 - **rest_anim_anicine**：fd2_play_full_combat_cinematic 與 +0x1F 比較的 4、5（I:00028b7f:1、I:00028b84:1、I:00028be7:1、I:00028bec:1；src/anim/anicine.c 的 `race_id != 4`、`race_id != 5`、`race_id == 4`、`race_id == 5`）推論是同一組種族值，該單位讀 asm 後沿用 `RACE_DRAGONKIN`、`RACE_DEMON` 或退回本單位（本單位沒有讀那一段 asm）。
 - **rest_ui_menu_menufld**：fd2_open_tactical_overview_zoom 與 +0x1F 比較的 0x0A（I:0002024a:1；src/ui_menu/menufld.c 的 `rt->race_id != 0x0a`）推論是 `RACE_DRAGON`，該單位讀 asm 後沿用或退回本單位。
-- **params_rsrc_rsrc（或擁有該參數的單位）**：`fd2_load_chapter_portraits_and_dump_tmp` 的參數是 `uint32 spawn_group`（出場群組，0x10B5B、0x10BE4-0x10BEA），不是種族編號。`fd2_animate_party_addition_with_appear_effect` 的參數在 src/ 叫 `target_race_id`，src/anim/aniui.c 的註解又說成「joining recruit / party-slot id」，兩者都不對：它在 0x329FE 原樣轉推給 `fd2_load_chapter_portraits_and_dump_tmp`，同樣是出場群組；這個參數名與註解由擁有該函式的單位更正。
+- **params_rsrc_rsrc（或擁有該參數的單位）**：`fd2_place_spawn_group_and_dump_tmp` 的參數是 `uint32 spawn_group`（出場群組，0x10B5B、0x10BE4-0x10BEA），不是種族編號。`fd2_animate_party_addition_with_appear_effect` 的參數在 src/ 叫 `target_race_id`，src/anim/aniui.c 的註解又說成「joining recruit / party-slot id」，兩者都不對：它在 0x329FE 原樣轉推給 `fd2_place_spawn_group_and_dump_tmp`，同樣是出場群組；這個參數名與註解由擁有該函式的單位更正。
 - **第 36 張（逐函式改寫）**：
   - src/battle/btl_turn.c fd2_count_active_chars_for_team_filter 標頭註解的「archetype_flag != 10 (exclude boss / special unit)」改成 race_id != RACE_DRAGON（種族龍不計入）。
   - src/battle/battle.c fd2_check_char_is_flying 標頭註解的「archetype_flag 4 or 5」改成 race_id 是 RACE_DRAGONKIN 或 RACE_DEMON。

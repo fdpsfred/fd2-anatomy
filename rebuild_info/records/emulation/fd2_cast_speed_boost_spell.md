@@ -20,7 +20,7 @@
   - fd2_show_miss_indicator（0x229DC）：畫出未命中圖示並等待；
   - fd2_show_damage_number（0x22A59）：畫出浮動數字並等待；
   - fd2_composite_battle_frame（0x22A73）：合成並送出戰場畫面；
-  - fd2_animate_spell_projectile_paths（0x22A7B）：法術彈道動畫。
+  - fd2_animate_floating_damage_queue（0x22A7B）：法術彈道動畫。
   替身的呼叫順序兩邊要相同，所以「已有增益時顯示未命中、否則顯示數字」的分支逐目標被比對；顯示的數值與目標索引是替身的參數，不在比對之內，由靜態 review 對照（0x22A51-0x22A57、0x229D8-0x229DB）。
 - 起始快照：CH02 的戰場起點（21 個單位，目標陣列用到的 0～7、0x14 都存在）。
 - 堆積擁有者與指標欄位：`data_fd2_battle_runtime_char_array_ptr`（0x22A01 讀出後當陣列基底）。
@@ -54,5 +54,5 @@ stub fd2_animate_status_effect_overlay_flicker
 stub fd2_show_miss_indicator
 stub fd2_show_damage_number
 stub fd2_composite_battle_frame
-stub fd2_animate_spell_projectile_paths
+stub fd2_animate_floating_damage_queue
 ```

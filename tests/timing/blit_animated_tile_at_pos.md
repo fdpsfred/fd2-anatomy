@@ -21,7 +21,7 @@
 不列入的輸入：
 
 - tile map 該格的圖塊編號與 +3 byte、圖塊屬性的 0x08 與 0x80（0x12B5C、0x12B6B、0x12BDA 的三個分支）：內容由同一份存檔與同一串按鍵決定，同一張快照兩邊相同（快照的狀態檢查含帶標記的格數），座標相同讀到的就是同一格。
-- `data_fd2_graphics_bg_anim_flip_flag`（0x12B61-0x12B69）與 `data_fd2_battle_tile_map_anim_frame_counter`（0x12B80-0x12B98）：隨 BIOS tick 推進、兩邊快照常常不同，但它們只算進圖塊編號與換色表位址，沒有分支看它們；繪圖函式不執行，所以也不影響計數。
+- `data_fd2_graphics_tile_anim_flip_flag`（0x12B61-0x12B69）與 `data_fd2_battle_tile_map_anim_frame_counter`（0x12B80-0x12B98）：隨 BIOS tick 推進、兩邊快照常常不同，但它們只算進圖塊編號與換色表位址，沒有分支看它們；繪圖函式不執行，所以也不影響計數。
 - 視窗的寬與高（0x51A87、0x51A8B）是唯讀常數。
 
 函式中沒有等待 BIOS tick 的呼叫，所以不需要 `marker`。

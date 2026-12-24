@@ -5,7 +5,7 @@
 
 ## 設計
 
-本單位是 `src/anim/anicombt.c` 七個函式（`fd2_animate_spell_overlay_blink`、`fd2_play_death_animation_and_mark_dead`、`fd2_show_damage_number`、`fd2_show_miss_indicator`、`fd2_animate_combat_hit_with_hp_drain`、`fd2_animate_attack_hit_sequence`、`fd2_animate_combat_speech_bubbles`）中沒有其他單位列為候選的 23 筆必要紀錄，另外認領兩筆不在候選中、但屬於本設計新 struct 的 array_elem 紀錄（M:0001ea63:R、M:0001eab5:R）。本單位沒有全域，也沒有 Ghidra 項目。設計分成下列幾項。
+本單位是 `src/anim/anicombt.c` 七個函式（`fd2_animate_spell_overlay_blink`、`fd2_play_death_animation_and_mark_dead`、`fd2_show_damage_number`、`fd2_show_miss_indicator`、`fd2_animate_combat_hit_with_hp_drain`、`fd2_animate_attack_hit_sequence`、`fd2_animate_combat_panels_open`）中沒有其他單位列為候選的 23 筆必要紀錄，另外認領兩筆不在候選中、但屬於本設計新 struct 的 array_elem 紀錄（M:0001ea63:R、M:0001eab5:R）。本單位沒有全域，也沒有 Ghidra 項目。設計分成下列幾項。
 
 **1. 攻擊動畫腳本的版面（`src/include/table.h`，新增 struct `attack_anim_step`、`attack_anim_script` 與 enum `attack_anim_sfx`）。** `fd2_get_attack_anim_pattern_for_weapon`（0x4E52D）回傳指標表 `data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21` 的一個元素（0x4E536 `MOV EAX,[EBX+0x61955]`），指向腳本池 `data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b` 中的一筆腳本。`fd2_animate_attack_hit_sequence` 把它存進 EDI（0x1E9D1），+0 讀成步數（0x1E9D3 `MOVZX EAX,byte ptr [EAX]`，0x1E9D6 存進 `[ESP+0x8]`，0x1EAA9 `CMP EBX,[ESP+0x8]`／0x1EAAD JGE 當迴圈上限），第 n 步讀 `[EDI + n×2 + 2]` 當音效（0x1EAB5）、`[EDI + n×2 + 1]` 當精靈索引（0x1EA63，0x1EA68 推入成為 fd2_alloc_and_blit_indexed_sprite_chunk 的最後一個參數）。所以一筆腳本是「步數 1 byte，接著步數筆（精靈索引、音效索引）各 1 byte 的步」，長度 1 + 2 × 步數。腳本池 84 byte 的實際內容（read_memory 0x619A9）是步數 6、6、6、8、8、5 的六筆腳本首尾相接（13 + 13 + 13 + 17 + 17 + 11 = 84），與這個版面一致。
 
@@ -19,14 +19,14 @@
 - 腳本是變長記錄：宣告的 `steps[1]` 只是陣列的起點，`ASSERT_SIZE(attack_anim_script, 3)` 是宣告的大小，不是一筆腳本的長度。腳本池本身維持 `const uint8[84]`（屬於 object3_00060000）；指標表 `data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21` 是 `const attack_anim_script *const [21]`，`fd2_get_attack_anim_pattern_for_weapon` 回傳 `const attack_anim_script *`（0x4E536），`fd2_animate_attack_hit_sequence` 直接存取回傳值的欄位（0x1E9D3、0x1EA63、0x1EAB5）。
 - `enum attack_anim_sfx` 只有一個成員 `ATTACK_ANIM_NO_SFX = 0xFF`：0x1EABA `CMP EAX,0xff`／0x1EABF JZ 跳過播放音效，直接到 0x1EA28 的姿勢判斷。音效索引的其他值是音效庫的索引（0x1EA1A-0x1EA20 推給 fd2_play_sfx_with_handle），不在這個 enum 中，所以 `sfx_id` 不加 `/* enum */` 註明。
 
-**2. 戰鬥面板座標的哨兵（`src/include/anim.h`，新增 enum `combat_bubble_pos_sentinel`）。** object2_000539a0 已把 0x53A30 定成 `combat_bubble_pos[2]`，第 1 筆（攻擊方）的 x 等於 −1 表示防守方不能反擊、這一筆不用：0x1EB2C 呼叫 fd2_check_can_counter_attack 的結果不是 1 時 0x1EB4C `MOV dword ptr [0x53a38],0xffffffff`，之後 0x1EB8E、0x1EBE0、0x1EC0E 三處 `CMP dword ptr [0x53a38],-0x1`／JZ 決定要不要畫、還原、釋放這一筆的氣泡。四筆是同一個哨兵，具名 `COMBAT_BUBBLE_POS_NONE = -1`。與 `int32 x` 比較與指定都是 32 位元的 −1，三處比較是相等比較，沒有號性問題。
+**2. 戰鬥面板座標的哨兵（`src/include/anim.h`，新增 enum `combat_panel_pos_sentinel`）。** object2_000539a0 已把 0x53A30 定成 `combat_panel_pos[2]`，第 1 筆（攻擊方）的 x 等於 −1 表示防守方不能反擊、這一筆不用：0x1EB2C 呼叫 fd2_check_can_counter_attack 的結果不是 1 時 0x1EB4C `MOV dword ptr [0x53a38],0xffffffff`，之後 0x1EB8E、0x1EBE0、0x1EC0E 三處 `CMP dword ptr [0x53a38],-0x1`／JZ 決定要不要畫、還原、釋放這一筆的氣泡。四筆是同一個哨兵，具名 `COMBAT_PANEL_POS_NONE = -1`。與 `int32 x` 比較與指定都是 32 位元的 −1，三處比較是相等比較，沒有號性問題。
 
-**3. HP 條面板的座標就是 `combat_bubble_pos`。** `fd2_animate_combat_hit_with_hp_drain` 的第 3 個參數（0x1E867 `MOV ESI,[ESP+0x28]`）是呼叫端 fd2_execute_ai_physical_attack 傳入的 `combat_bubble_pos` 位址：0x1554C 呼叫 fd2_animate_combat_speech_bubbles，回傳值（0x1EC20 `MOV EAX,0x53a30`）在 0x15556 存進 EDI，0x155A1 以 EDI（第 0 筆，防守方）、0x15603-0x15606 以 EDI + 8（第 1 筆，攻擊方）推入當第 3 個參數。所以 0x1E948 讀的 +4 是 `combat_bubble_pos.y`（加 6 後乘 0x140 得列位移，0x1E94B-0x1E955），0x1E95D 讀的 +0 是 `combat_bubble_pos.x`（加到位址上當欄位移）。src/ 的參數是 `uint32 panel_pos_ptr`，在函式開頭轉型成 `const combat_bubble_pos *` 區域指標（0x1E867 載入 ESI 後不再改變）。
+**3. HP 條面板的座標就是 `combat_panel_pos`。** `fd2_animate_combat_hit_with_hp_drain` 的第 3 個參數（0x1E867 `MOV ESI,[ESP+0x28]`）是呼叫端 fd2_execute_ai_physical_attack 傳入的 `combat_panel_pos` 位址：0x1554C 呼叫 fd2_animate_combat_panels_open，回傳值（0x1EC20 `MOV EAX,0x53a30`）在 0x15556 存進 EDI，0x155A1 以 EDI（第 0 筆，防守方）、0x15603-0x15606 以 EDI + 8（第 1 筆，攻擊方）推入當第 3 個參數。所以 0x1E948 讀的 +4 是 `combat_panel_pos.y`（加 6 後乘 0x140 得列位移，0x1E94B-0x1E955），0x1E95D 讀的 +0 是 `combat_panel_pos.x`（加到位址上當欄位移）。src/ 的參數是 `uint32 panel_pos_ptr`，在函式開頭轉型成 `const combat_panel_pos *` 區域指標（0x1E867 載入 ESI 後不再改變）。
 
 **4. 浮動數字的格子（`src/include/anim.h`，新增 enum `floating_damage_sprite_id` 與 `floating_damage_layout`；沿用 `FLOATING_DAMAGE_SPRITES_PER_ENTRY`）。**
 
 - 兩個入列函式的迴圈上限 4（fd2_show_damage_number 0x1E16B `CMP EBX,0x4`／0x1E16E JGE；fd2_show_miss_indicator 0x1E260 `CMP EDX,0x4`／0x1E263 JGE）就是每筆佔的佇列格數：迴圈結束後兩函式都把佇列長度加同樣的 4（0x1E1D0、0x1E286，object2_00053a81 已寫成 `FLOATING_DAMAGE_SPRITES_PER_ENTRY`）。寫 `FLOATING_DAMAGE_SPRITES_PER_ENTRY`；比較是有號的，寫成 `(int)FLOATING_DAMAGE_SPRITES_PER_ENTRY`。
-- 精靈編號 0 是「這格不畫」：fd2_show_damage_number 位數不夠的格在 0x1E162 寫 `MOV byte ptr [EAX+0x53c6c],0x0`；消費者 fd2_animate_spell_projectile_paths 在 0x1E012 讀出、0x1E019 `TEST EDX,EDX`／0x1E01B JZ 跳過該格，非 0 才當精靈索引（0x1E03D-0x1E045）。具名 `FLOATING_DAMAGE_SPRITE_NONE = 0`（enum `floating_damage_sprite_id`）。佇列元素的其他值是精靈索引，不在 enum 中，所以佇列宣告不加 `/* enum */`。
+- 精靈編號 0 是「這格不畫」：fd2_show_damage_number 位數不夠的格在 0x1E162 寫 `MOV byte ptr [EAX+0x53c6c],0x0`；消費者 fd2_animate_floating_damage_queue 在 0x1E012 讀出、0x1E019 `TEST EDX,EDX`／0x1E01B JZ 跳過該格，非 0 才當精靈索引（0x1E03D-0x1E045）。具名 `FLOATING_DAMAGE_SPRITE_NONE = 0`（enum `floating_damage_sprite_id`）。佇列元素的其他值是精靈索引，不在 enum 中，所以佇列宣告不加 `/* enum */`。
 - 水平間距 5：兩函式都以 `MOV AL,格序`、`MOV AH,0x5`、`MUL AH` 算格序 × 5（0x1E183-0x1E187；0x1E26D-0x1E271），再加 2（0x1E18B `ADD DL,0x2`；miss 的第 1 格以外是 0x1E282 `ADD AL,0x2`）或 3（miss 的第 1 格，0x1E278 `ADD AL,0x3`）後寫進 X 偏移佇列（0x1E193、0x1E27A）；消費者在 0x1E060-0x1E067 把 X 偏移直接加到目的像素位址。5 是相鄰兩個浮動圖示的像素間距，具名 `FLOATING_DAMAGE_SPRITE_STEP_X = 5`（enum `floating_damage_layout`）。加上的 2、3 是起點的位移，不是本單位的候選，保留字面；fd2_show_miss_indicator 第 1 格 src/ 寫成合併的 `8`（= 1 × 5 + 3），不動。
 
 **5. 法術命中標示的色帶旋轉（`src/include/gfx.h`，新增 enum `tint_ramp`）。** `fd2_tile_blit_24x24_with_tint_offset`（0x4DC34）把每個不透明像素畫成「((來源像素 + 第 5 個參數) & 7) + 第 4 個參數」（0x4DC49-0x4DC4E 把第 5 個參數放進 AH、7 放進 DH，0x4DC6B `ADD AL,AH`、0x4DC6D `AND AL,DH`、0x4DC6F `ADD AL,DL`；另兩種模式 0x4DC83-0x4DC87、0x4DC9F-0x4DCA3 相同）：色帶有 8 色，第 5 個參數是在色帶內的旋轉量。fd2_animate_spell_overlay_blink 的旋轉量是 `7 − 畫格 % 8`：0x1CDD3 `MOV ECX,0x8`、0x1CDD8-0x1CDDF 以畫格 ESI 有號 IDIV，0x1CDE1 `MOV EAX,0x7`、0x1CDE6 `SUB EAX,EDX`，0x1CDE8 最先推入成為第 5 個參數。新增 `TINT_RAMP_COLOR_COUNT = 8`：除數寫 `TINT_RAMP_COLOR_COUNT`（畫格計數是 `int`，IDIV 有號），7 寫 `TINT_RAMP_COLOR_COUNT - 1`（色帶內最大的旋轉量）。callee 的遮罩 7（I:0004dc4e:1）屬於 rest_gfx_blittile，建議沿用（見「交出的事項」）。
@@ -45,9 +45,9 @@
 
 - `attack_anim_step`：2 byte，`sprite_id` +0、`sfx_id` +1（0x1EA63 `[EDI+EAX*2+0x1]`、0x1EAB5 `[EDI+EAX*2+0x2]`，EDI 是腳本起點，步距 2）。`attack_anim_script`：`step_count` +0、`steps` +1，宣告大小 3（變長，實際長度 1 + 2 × `step_count`，腳本池中最長 17 byte）。步數是無號 byte（0x1E9D3 MOVZX），與步序以有號比較（0x1EAAD JGE），src/ 的步數與步序都是 `int`，直接比較。
 - 兩個 struct 都只以指標存取（沒有任何全域或欄位以值宣告成這兩個型別），Ghidra 由腳本建立在 `/fd2/table`；不改任何全域、參數或回傳的型別。
-- 新增的六個 enum：`attack_anim_sfx`（0xFF）、`combat_bubble_pos_sentinel`（−1）、`floating_damage_sprite_id`（0）、`floating_damage_layout`（5）、`tint_ramp`（8）、`combat_extra_hit_rule`（3，與 rest_anim_anicine 共用）。沒有任何儲存位置以 `/* enum */` 註明它們，Ghidra 端由腳本新建（取放得下的最小大小），不涉及既有 enum 的大小。`combat_extra_hit_rule` 在 Ghidra 中是 `/fd2/anim/combat_extra_hit_rule`，1 byte（3 放得下）；它只用在比較的運算元，沒有參數、回傳或欄位以它註明，所以大小不影響任何型別。
+- 新增的六個 enum：`attack_anim_sfx`（0xFF）、`combat_panel_pos_sentinel`（−1）、`floating_damage_sprite_id`（0）、`floating_damage_layout`（5）、`tint_ramp`（8）、`combat_extra_hit_rule`（3，與 rest_anim_anicine 共用）。沒有任何儲存位置以 `/* enum */` 註明它們，Ghidra 端由腳本新建（取放得下的最小大小），不涉及既有 enum 的大小。`combat_extra_hit_rule` 在 Ghidra 中是 `/fd2/anim/combat_extra_hit_rule`，1 byte（3 放得下）；它只用在比較的運算元，沒有參數、回傳或欄位以它註明，所以大小不影響任何型別。
 - `(int)fd2_advance_rng_state() % 100 < (int)EXTRA_HIT_CHANCE_PERCENT` 與原本的 `< 3` 一樣是有號 int 比較（0x1E8CF CMP／0x1E8D2 JGE），指令不變。
-- 號性與轉型：下列有號運算的 enum 常數在 src/ 寫不寫成 `(int)常數` 都不影響指令（`src_conventions.md`「enum 常數在三種用法要寫成 `(int)常數`」）：0x1E16B／0x1E16E 與 0x1E260／0x1E263（JGE）、0x1CDDF（IDIV，不轉型）、0x1DD15（IDIV）。`7 − 餘數` 的 7 寫成 `TINT_RAMP_COLOR_COUNT - 1`，餘數是 `int`，結果與字面值 7 的運算相同（0x1CDE1-0x1CDE6）。`COMBAT_BUBBLE_POS_NONE` 只用在相等比較與指定，不必轉型。`HP_BAR_FULL_SEGMENTS - 1` 是乘數（0x1E930 IMUL 取低 32 位元），HP 在 src/ 是 `int`，乘積直接做有號除法，號性不影響指令。`ATTACK_ANIM_NO_SFX` 與 `FLOATING_DAMAGE_SPRITE_NONE` 只用在相等比較與 byte 指定，`FLOATING_DAMAGE_SPRITE_STEP_X` 是乘數（0x1E187、0x1E271 8 位元 MUL，結果截成 uint8），不需要轉型。
+- 號性與轉型：下列有號運算的 enum 常數在 src/ 寫不寫成 `(int)常數` 都不影響指令（`src_conventions.md`「enum 常數在三種用法要寫成 `(int)常數`」）：0x1E16B／0x1E16E 與 0x1E260／0x1E263（JGE）、0x1CDDF（IDIV，不轉型）、0x1DD15（IDIV）。`7 − 餘數` 的 7 寫成 `TINT_RAMP_COLOR_COUNT - 1`，餘數是 `int`，結果與字面值 7 的運算相同（0x1CDE1-0x1CDE6）。`COMBAT_PANEL_POS_NONE` 只用在相等比較與指定，不必轉型。`HP_BAR_FULL_SEGMENTS - 1` 是乘數（0x1E930 IMUL 取低 32 位元），HP 在 src/ 是 `int`，乘積直接做有號除法，號性不影響指令。`ATTACK_ANIM_NO_SFX` 與 `FLOATING_DAMAGE_SPRITE_NONE` 只用在相等比較與 byte 指定，`FLOATING_DAMAGE_SPRITE_STEP_X` 是乘數（0x1E187、0x1E271 8 位元 MUL，結果截成 uint8），不需要轉型。
 - 邊界：旋轉量 0～7（畫格 0～9 依序為 7、6、5、4、3、2、1、0、7、6，0x1CD9C `CMP ESI,0xa` 跑 10 格）；面向 0～3；每筆浮動數字佔 4 格，X 偏移 2、8、12、17（miss）或 2、7、12、17（數字）。
 
 ## 後續事項
@@ -56,7 +56,7 @@
 
 1. consts_hp_bar_geometry「交出的事項」（I:0001e930:2，0x1E930）：成立。0x1E930-0x1E93B 是攻擊後 HP × 0x45 ÷ 最大 HP + 1，與 0x1E827 同式，寫 `HP_BAR_FULL_SEGMENTS - 1`。依據：0001e917, 0001e930-0001e93b
 2. runtime_char「交出的事項」（I:0001dd09:1，0x1DD09）：成立。除數 4 的餘數寫進 +0x03 `facing`，寫 `FACING_COUNT`（被除數是 `int`，有號 IDIV，不必轉型）。依據：0001dd09-0001dd17
-3. object2_000539a0 的設計第 1 項說 −1 哨兵「不是本單位的候選，維持 `0xffffffff` 的字面寫法」：那是該單位自己的範圍；這四筆是本單位的候選，本單位改寫成 `COMBAT_BUBBLE_POS_NONE`，與該單位定的 `combat_bubble_pos` 版面不衝突。依據：0001eb4c, 0001eb8e, 0001ebe0, 0001ec0e
+3. object2_000539a0 的設計第 1 項說 −1 哨兵「不是本單位的候選，維持 `0xffffffff` 的字面寫法」：那是該單位自己的範圍；這四筆是本單位的候選，本單位改寫成 `COMBAT_PANEL_POS_NONE`，與該單位定的 `combat_panel_pos` 版面不衝突。依據：0001eb4c, 0001eb8e, 0001ebe0, 0001ec0e
 4. rest_anim_anicine「交出的事項」給編排者的「3% 多打一下」（I:0002947b:1 與本單位的 I:0001e8cf:1）：成立。兩處 asm 逐指令相同：0x2946A／0x1E8BE `CALL 0x4E893`（fd2_advance_rng_state），0x29471／0x1E8C5 `MOV EBX,0x64`，0x29479／0x1E8CD `IDIV EBX`，0x2947B／0x1E8CF `CMP EDX,0x3`，0x2947E／0x1E8D2 `JGE`，0x29480／0x1E8D4 把剩餘攻擊次數設成 2。是同一條規則，兩處寫法應一致。編排者已定案具名 `EXTRA_HIT_CHANCE_PERCENT`（enum `combat_extra_hit_rule`，定義段兩份紀錄逐字相同），本單位改寫第 908 行與第 906 行的註解（已套用）。依據：0002946a-00029480, 0001e8be-0001e8d4
 5. rest_anim_anicine（7c9c0105）「交出的事項」：`enum combat_extra_hit_rule` 註解中 anicine 這一側的擲骰在 fd2_execute_combat_hit_cinematic，不在 fd2_play_full_combat_cinematic：成立。0x2946A `CALL 0x4E893`、0x29471 `MOV EBX,0x64`、0x29479 `IDIV EBX`、0x2947B `CMP EDX,0x3`、0x2947E `JGE 0x29488`、0x29480 `MOV dword ptr [ESP+0x4C],0x2` 都在 fd2_execute_combat_hit_cinematic（0x2939D-0x29C8F）內；本單位這一側 0x1E8CF `CMP EDX,0x3`／0x1E8D2 `JGE 0x1E8DC`／0x1E8D4 在 fd2_animate_combat_hit_with_hp_drain（0x1E856-0x1E98B）內。依編排者定案把 src/include/anim.h 該註解第 2 行改成逐字 ` * (fd2_animate_combat_hit_with_hp_drain, fd2_execute_combat_hit_cinematic). */`（見「套用」）。依據：0002946a-00029480, 0001e8cf-0001e8d4
 
@@ -70,7 +70,7 @@
 - 給逐函式改寫（第 36 張），`src/anim/anicombt.c`：
   1. fd2_animate_spell_overlay_blink 的函式標頭（第 309-310 行「the per-frame tint team-offset steps 7..0 across the loop so the mark fades out」）依「重大翻案」改寫；標頭與 Ghidra plate 是同一份文字，本單位不動。依據：0001cdd3-0001cde8, 0004dc6b-0004dc6f
   2. fd2_play_death_animation_and_mark_dead 的函式標頭第 420-421 行「an hp_current==0 char gets sprite_state[1] = f % 4 as a 4-frame blink key」：實際是把畫格 % 4 寫進 runtime_char +0x03 `facing`，陣亡角色輪流轉四個方向（程式碼已寫成 `.facing`）。依據：0001dd09-0001dd17
-  3. fd2_animate_combat_hit_with_hp_drain 的第 3 個參數 `uint32 panel_xy_ptr` 指向 `combat_bubble_pos`（呼叫端 0x155A1、0x15603-0x15606 推入 fd2_animate_combat_speech_bubbles 回傳的陣列位址與位址 + 8），可改成 `const combat_bubble_pos *` 並改名；函式標頭第 874-876 行「panel_xy is a 2-int (x, y) from the caller」一併改。src/include/anim.h 的原型與呼叫端 src/battle/ 的引數一起改，要以關卡確認不變。依據：0001e867, 0001e948-0001e95d, 00015556, 000155a1, 00015603-00015606
+  3. fd2_animate_combat_hit_with_hp_drain 的第 3 個參數 `uint32 panel_xy_ptr` 指向 `combat_panel_pos`（呼叫端 0x155A1、0x15603-0x15606 推入 fd2_animate_combat_panels_open 回傳的陣列位址與位址 + 8），可改成 `const combat_panel_pos *` 並改名；函式標頭第 874-876 行「panel_xy is a 2-int (x, y) from the caller」一併改。src/include/anim.h 的原型與呼叫端 src/battle/ 的引數一起改，要以關卡確認不變。依據：0001e867, 0001e948-0001e95d, 00015556, 000155a1, 00015603-00015606
   4. fd2_animate_attack_hit_sequence 的函式標頭（第 946、951-952 行 `pattern[0]`、`pattern[step*2 + 1]`、`pattern[step*2 + 2]`）可改用 `attack_anim_script` 的欄位名。`fd2_get_attack_anim_pattern_for_weapon` 的回傳型別（src/include/table.h、src/table/table.c）與 `data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21` 的元素型別（src/table/btltab3.c、src/include/table.h、tests/table/table.c）可改成 `const attack_anim_script *`，屆時本單位加的轉型可以拿掉；本單位不改，因為那兩項屬於已 commit 的 object3_00060000 與 table 子系統的函式簽章。依據：0004e52d-0004e536, 0001e9c9-0001e9d6
 
 ## 套用
@@ -97,7 +97,7 @@
 
 | 位置 | 值 | 筆數 | src/ 寫法 | 依據 | 說明 |
 | --- | --- | --- | --- | --- | --- |
-| m:g:data_fd2_battle_combat_speech_bubble_pos_pairs[1].x | 0xffffffff | 4 | COMBAT_BUBBLE_POS_NONE | 0001eb34-0001eb4c, 0001eb8e, 0001ebe0, 0001ec0e | 攻擊方那一筆座標不用（防守方不能反擊）的哨兵 −1；寫入一次、相等比較三次 |
+| m:g:data_fd2_battle_combat_panel_pos_pair[1].x | 0xffffffff | 4 | COMBAT_PANEL_POS_NONE | 0001eb34-0001eb4c, 0001eb8e, 0001ebe0, 0001ec0e | 攻擊方那一筆座標不用（防守方不能反擊）的哨兵 −1；寫入一次、相等比較三次 |
 | expr:INT_ADD | 0x30 | 1 | '0' | 0001e1bd-0001e1c7 | 數字字元轉成數值的字元碼，src/ 已寫成字元字面 |
 | expr:INT_SREM | 0x3 | 1 | EXTRA_HIT_CHANCE_PERCENT | 0001e8be-0001e8d4, 0002946a-00029480 | 亂數 % 100 小於 3 時剩餘攻擊次數設成 2（3% 多打一下）；與 rest_anim_anicine 的 0x2947B 同一條規則，有號比較（JGE），src/ 寫成 (int)EXTRA_HIT_CHANCE_PERCENT |
 | expr:INT_SREM | 0x7 | 1 | TINT_RAMP_COLOR_COUNT - 1 | 0001cde1-0001cde8, 0004dc6b-0004dc6f | 色帶內最大的旋轉量，src/ 寫成 TINT_RAMP_COLOR_COUNT - 1 |
@@ -118,8 +118,8 @@
 | M:0001e9d3:R | attack_anim_script.step_count | 攻擊動畫腳本 +0 的步數（MOVZX，當步序迴圈的上限，0x1EAA9-0x1EAAD） |
 | M:0001ea63:R | attack_anim_step.sprite_id | 不在候選中的 array_elem：腳本第 n 步 +0 的精靈索引（[EDI+n×2+1]），本設計把它定成新 struct 的欄位 |
 | M:0001eab5:R | attack_anim_step.sfx_id | 不在候選中的 array_elem：腳本第 n 步 +1 的音效索引（[EDI+n×2+2]），本設計把它定成新 struct 的欄位 |
-| M:0001e948:R | combat_bubble_pos.y | 第 3 個參數是呼叫端傳入的 combat_bubble_pos（0x15556、0x155A1、0x15603-0x15606），+4 是 y |
-| M:0001e95d:R | combat_bubble_pos.x | 同上，+0 是 x |
+| M:0001e948:R | combat_panel_pos.y | 第 3 個參數是呼叫端傳入的 combat_panel_pos（0x15556、0x155A1、0x15603-0x15606），+4 是 y |
+| M:0001e95d:R | combat_panel_pos.x | 同上，+0 是 x |
 | M:0001e115:R | runtime_char.pos_x | 目標角色的格 x（索引 × 0x50 + runtime_char 陣列，MOVZX +0） |
 | M:0001e118:R | runtime_char.pos_y | 目標角色的格 y（同一筆 +1） |
 | M:0001e206:R | runtime_char.pos_x | 目標角色的格 x（索引 × 0x50 + runtime_char 陣列，MOVZX +0） |
@@ -144,13 +144,13 @@
 | I:0001e26f:1 | FLOATING_DAMAGE_SPRITE_STEP_X | 相鄰浮動圖示的像素間距，與 fd2_show_damage_number 同義 |
 | I:0001e8cf:1 | EXTRA_HIT_CHANCE_PERCENT | 亂數 % 100 小於 3 時剩餘攻擊次數設成 2（3% 多打一下）；與 rest_anim_anicine 的 0x2947B 同一條規則，有號比較（JGE），src/ 寫成 (int)EXTRA_HIT_CHANCE_PERCENT |
 | I:0001e930:2 | HP_BAR_FULL_SEGMENTS - 1 | 扣血動畫下限段數的乘數，與 0x1E827 同式 |
-| M:0001e948:R | combat_bubble_pos.y | 第 3 個參數是呼叫端傳入的 combat_bubble_pos（0x15556、0x155A1、0x15603-0x15606），+4 是 y |
-| M:0001e95d:R | combat_bubble_pos.x | 同上，+0 是 x |
+| M:0001e948:R | combat_panel_pos.y | 第 3 個參數是呼叫端傳入的 combat_panel_pos（0x15556、0x155A1、0x15603-0x15606），+4 是 y |
+| M:0001e95d:R | combat_panel_pos.x | 同上，+0 是 x |
 | M:0001e9d3:R | attack_anim_script.step_count | 攻擊動畫腳本 +0 的步數（MOVZX，當步序迴圈的上限，0x1EAA9-0x1EAAD） |
 | M:0001ea63:R | attack_anim_step.sprite_id | 不在候選中的 array_elem：腳本第 n 步 +0 的精靈索引（[EDI+n×2+1]），本設計把它定成新 struct 的欄位 |
 | M:0001eab5:R | attack_anim_step.sfx_id | 不在候選中的 array_elem：腳本第 n 步 +1 的音效索引（[EDI+n×2+2]），本設計把它定成新 struct 的欄位 |
 | I:0001eaba:1 | ATTACK_ANIM_NO_SFX | 攻擊動畫腳本一步的「不播音效」值 |
-| I:0001eb4c:1 | COMBAT_BUBBLE_POS_NONE | 攻擊方那一筆座標不用（防守方不能反擊）的哨兵 −1；寫入一次、相等比較三次 |
-| I:0001eb8e:1 | COMBAT_BUBBLE_POS_NONE | 攻擊方那一筆座標不用（防守方不能反擊）的哨兵 −1；寫入一次、相等比較三次 |
-| I:0001ebe0:1 | COMBAT_BUBBLE_POS_NONE | 攻擊方那一筆座標不用（防守方不能反擊）的哨兵 −1；寫入一次、相等比較三次 |
-| I:0001ec0e:1 | COMBAT_BUBBLE_POS_NONE | 攻擊方那一筆座標不用（防守方不能反擊）的哨兵 −1；寫入一次、相等比較三次 |
+| I:0001eb4c:1 | COMBAT_PANEL_POS_NONE | 攻擊方那一筆座標不用（防守方不能反擊）的哨兵 −1；寫入一次、相等比較三次 |
+| I:0001eb8e:1 | COMBAT_PANEL_POS_NONE | 攻擊方那一筆座標不用（防守方不能反擊）的哨兵 −1；寫入一次、相等比較三次 |
+| I:0001ebe0:1 | COMBAT_PANEL_POS_NONE | 攻擊方那一筆座標不用（防守方不能反擊）的哨兵 −1；寫入一次、相等比較三次 |
+| I:0001ec0e:1 | COMBAT_PANEL_POS_NONE | 攻擊方那一筆座標不用（防守方不能反擊）的哨兵 −1；寫入一次、相等比較三次 |

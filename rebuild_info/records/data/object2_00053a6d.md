@@ -5,11 +5,11 @@
 
 ## 設計
 
-本單位是資料區 .object2 的 0x53A6D～0x53A78，共 12 byte：三個未初始化的 4 byte 指標全域。三個都保留原名；`data_fd2_tile_anim_table_base` 維持 `uint32`，`data_fd2_dialog_area_backup_buffer` 從 `void *`、`data_fd2_chinese_font_sheet` 從 `uint32` 改成 `uint8 *`；另訂一組列舉 `palette_remap_ramp`，給兩個施法動畫函式選色盤轉換表時用。
+本單位是資料區 .object2 的 0x53A6D～0x53A78，共 12 byte：三個未初始化的 4 byte 指標全域。三個都保留原名；`data_fd2_graphics_palette_remap_tables_base` 維持 `uint32`，`data_fd2_cross_menu_area_backup_buffer` 從 `void *`、`data_fd2_chinese_font_sheet` 從 `uint32` 改成 `uint8 *`；另訂一組列舉 `palette_remap_ramp`，給兩個施法動畫函式選色盤轉換表時用。
 
-**1. `data_fd2_tile_anim_table_base`（0x53A6D）：維持 `uint32`。** main 以 `fd2_load_dat_resource(FDOTHER.DAT, 舊值, 3)` 載入並寫回（0x25CB1-0x25CC6），程式中沒有別的寫入。所指的資源（實檔 FDOTHER.DAT 第 3 項，5990 byte）是 23 張色盤轉換表：+0 起 4 byte 簽名 `LMI1`、+4 是 uint16 表數 23，+6 起是 24 個 4 byte 位移（從緩衝區起點算起；第 0～22 項各指向一張 256 byte 的「色盤索引 → 色盤索引」轉換表，第 23 項等於資源長度）。11 個讀者全都以 `起點 + *(int32 *)(起點 + 6 + i × 4)` 取第 i 張表的位址（0x21CE3 的 `+0x12` 是第 3 項），再把它當轉換表傳給 blit 函式；沒有其他存取（Ghidra 對 0x53A6D 的引用：main 0x25CB3 讀、0x25CC6 寫，其餘 11 筆讀在 0x12170、0x12B8C、0x21922、0x21CE3、0x21F19、0x21FAD、0x225B7、0x22672、0x24696、0x2B346、0x2B778）。
+**1. `data_fd2_graphics_palette_remap_tables_base`（0x53A6D）：維持 `uint32`。** main 以 `fd2_load_dat_resource(FDOTHER.DAT, 舊值, 3)` 載入並寫回（0x25CB1-0x25CC6），程式中沒有別的寫入。所指的資源（實檔 FDOTHER.DAT 第 3 項，5990 byte）是 23 張色盤轉換表：+0 起 4 byte 簽名 `LMI1`、+4 是 uint16 表數 23，+6 起是 24 個 4 byte 位移（從緩衝區起點算起；第 0～22 項各指向一張 256 byte 的「色盤索引 → 色盤索引」轉換表，第 23 項等於資源長度）。11 個讀者全都以 `起點 + *(int32 *)(起點 + 6 + i × 4)` 取第 i 張表的位址（0x21CE3 的 `+0x12` 是第 3 項），再把它當轉換表傳給 blit 函式；沒有其他存取（Ghidra 對 0x53A6D 的引用：main 0x25CB3 讀、0x25CC6 寫，其餘 11 筆讀在 0x12170、0x12B8C、0x21922、0x21CE3、0x21F19、0x21FAD、0x225B7、0x22672、0x24696、0x2B346、0x2B778）。
 
-依讀者，它是 byte 緩衝區的指標，語意上應宣告成 `uint8 *`；但改成指標後 FD2.EXE 必定改變，所以維持 `uint32`。依據是本紀錄「改成指標後的建置比對」：fd2_play_rising_pre_cast_effect、fd2_play_variant_b_slide_pre_effect（兩處）、fd2_animate_warp_light_rise、fd2_animate_warp_light_fade_out、fd2_cast_screen_wide_spell_with_fade 這六處（src/spell/spellcin.c 211、538、555、824、884、985；原版 0x21920-0x2192C 一帶是 `MOV EAX,EBX`、`MOV EDX,[0x53a6d]`、`MOV EDI,[EDX+EAX*4+0x6]`、`ADD EDI,EDX`）在全域是指標時，Watcom 一律把 `MOV EDX,[0x53a6d]` 排到 `MOV EAX,EBX` 前面；試過的 8 種寫法中只有把全域當整數重讀的 `*(uint32 *)&data_fd2_tile_anim_table_base` 能回到原樣。這與 object2_00053a4d 讓 0x53A4D 維持 `uint32` 的理由相同（該紀錄「交出的事項」的共用型別一則：0x53A4D 改成指標後 fd2_blit_24x24_at_window_relative_pos 編不回 0x12779／0x1277F 的指令順序，同類全域改型別時要逐一建置比對）。本單位照那個做法逐一建置比對，結論相同，所以不為整數重讀的寫法改型別。所指資源的版面寫在 header 與定義的註解中，不訂 struct（理由見「交出的事項」的共用型別一則）。
+依讀者，它是 byte 緩衝區的指標，語意上應宣告成 `uint8 *`；但改成指標後 FD2.EXE 必定改變，所以維持 `uint32`。依據是本紀錄「改成指標後的建置比對」：fd2_play_rising_pre_cast_effect、fd2_play_variant_b_slide_pre_effect（兩處）、fd2_animate_warp_light_rise、fd2_animate_warp_light_fade_out、fd2_cast_screen_wide_spell_with_fade 這六處（src/spell/spellcin.c 211、538、555、824、884、985；原版 0x21920-0x2192C 一帶是 `MOV EAX,EBX`、`MOV EDX,[0x53a6d]`、`MOV EDI,[EDX+EAX*4+0x6]`、`ADD EDI,EDX`）在全域是指標時，Watcom 一律把 `MOV EDX,[0x53a6d]` 排到 `MOV EAX,EBX` 前面；試過的 8 種寫法中只有把全域當整數重讀的 `*(uint32 *)&data_fd2_graphics_palette_remap_tables_base` 能回到原樣。這與 object2_00053a4d 讓 0x53A4D 維持 `uint32` 的理由相同（該紀錄「交出的事項」的共用型別一則：0x53A4D 改成指標後 fd2_blit_24x24_at_window_relative_pos 編不回 0x12779／0x1277F 的指令順序，同類全域改型別時要逐一建置比對）。本單位照那個做法逐一建置比對，結論相同，所以不為整數重讀的寫法改型別。所指資源的版面寫在 header 與定義的註解中，不訂 struct（理由見「交出的事項」的共用型別一則）。
 
 以 FDOTHER.DAT 第 0 項的基本色盤檢視 23 張表的內容（資料事實，不是 asm）：第 0～0x0A 張把顏色往白色調亮，第 0 張最亮、第 0x0A 張幾乎不變（208 個索引對應到自己）；第 0x0B～0x0E 張往紅色偏，第 0x0F～0x12 張往藍色偏，兩組都是第一張最強；第 0x13～0x16 張與第 4、6、8、0x0A 張逐 byte 相同，是一組四張的往白色調亮。
 
@@ -30,11 +30,11 @@ enum palette_remap_ramp {
 
 名稱依表的色調而不依法術系別：藍色組也用在咒殺術（9）與召喚破壞神、暗邪鬼（0x22、0x23），白色組用在聖光彈與召喚熾天使、風妖精。第 0～0x0A 張的白色漸層由其他讀者以畫格或相位直接索引（例如 0x24694-0x246A0、0x12170-0x1217C），不是本單位的候選，不另訂常數。
 
-**3. `data_fd2_dialog_area_backup_buffer`（0x53A71）：`uint8 *`。** fd2_backup_dialog_area_to_buffer 先檢查非 0 就 free（0x175B5-0x175C4），再存入 `malloc(0x1440)` 的回傳值（0x175CC-0x175D9），然後以「緩衝區 + 列 × 0x48」當每列 0x48 byte 的 memmove 目的地（0x17616-0x1762C）；fd2_restore_dialog_area_from_buffer 以同樣的位址當來源（0x17689-0x1769D）。它是 0x48 × 0x48 個像素的 raw byte 緩衝區，所有讀者都以 byte 位址使用，宣告成 `uint8 *`；改型別後的使用處寫法與建置結果見「改成指標後的建置比對」。
+**3. `data_fd2_cross_menu_area_backup_buffer`（0x53A71）：`uint8 *`。** fd2_backup_cross_menu_area_to_buffer 先檢查非 0 就 free（0x175B5-0x175C4），再存入 `malloc(0x1440)` 的回傳值（0x175CC-0x175D9），然後以「緩衝區 + 列 × 0x48」當每列 0x48 byte 的 memmove 目的地（0x17616-0x1762C）；fd2_restore_cross_menu_area_from_buffer 以同樣的位址當來源（0x17689-0x1769D）。它是 0x48 × 0x48 個像素的 raw byte 緩衝區，所有讀者都以 byte 位址使用，宣告成 `uint8 *`；改型別後的使用處寫法與建置結果見「改成指標後的建置比對」。
 
 **4. `data_fd2_chinese_font_sheet`（0x53A75）：`uint8 *`。** main 以 `fd2_load_dat_resource(FDOTHER.DAT, 舊值, 4)` 載入並寫回（0x25CCB-0x25CE0）；唯一的讀者 fd2_display_dialog_scene 兩處都把它原樣當第 1 個參數傳給 fd2_blit_glyph_1bpp_with_outline（0x16113、0x16471），該函式把它存進 `glyph_blit_state`（0x4EA2E-0x4EA31）再依字號取字模，也就是以 byte 位址使用。資源是 1824 個 1bpp 16 × 16 字模、每字 32 byte（`resource_info/fdother.md`），宣告成 byte 緩衝區 `uint8 *`；建置結果見「改成指標後的建置比對」。
 
-三個全域都不改名。`data_fd2_tile_anim_table_base` 的名稱只說了 tile 動畫，實際是給 tile 動畫與施法動畫共用的色盤轉換表；是否改名交命名一致性檢查（見「交出的事項」）。
+本單位不改全域名稱。`data_fd2_graphics_palette_remap_tables_base`（第 61 則詞彙補充請求的新名）是給 tile 動畫與施法動畫共用的色盤轉換表；是否改名交命名一致性檢查（見「交出的事項」）。
 
 ## 型別、長度、邊界與依據
 
@@ -66,11 +66,11 @@ spellcin.c 那六處另外試了 7 種寫法（其他各行維持上表）：外
 
 | 位置 | 寫法 | 依據的規則 |
 | --- | --- | --- |
-| fd2_backup_dialog_area_to_buffer（0x175B5-0x175BC） | `NAME != NULL` | 與 0 比較 |
-| fd2_backup_dialog_area_to_buffer（0x175BE-0x175C4） | `free(NAME)` 不改 | 整個指標當 `void *` |
-| fd2_backup_dialog_area_to_buffer（0x175CC-0x175D9） | `NAME = (uint8 *)malloc(DIALOG_AREA_BACKUP_SIZE)` | `void *` 回傳值轉成全域的型別 |
-| fd2_backup_dialog_area_to_buffer（0x17616-0x1762C） | `NAME + row * DIALOG_AREA_BACKUP_WIDTH` | `uint8 *` 的指標運算，元素 1 byte，與整數加法編出相同的指令 |
-| fd2_restore_dialog_area_from_buffer（0x17689-0x1769D） | `NAME + row * DIALOG_AREA_BACKUP_WIDTH` | `uint8 *` 的指標運算，元素 1 byte；指標先載入 `EAX` 再加上列位移（0x17694、0x17699），指令與原版逐條相同 |
+| fd2_backup_cross_menu_area_to_buffer（0x175B5-0x175BC） | `NAME != NULL` | 與 0 比較 |
+| fd2_backup_cross_menu_area_to_buffer（0x175BE-0x175C4） | `free(NAME)` 不改 | 整個指標當 `void *` |
+| fd2_backup_cross_menu_area_to_buffer（0x175CC-0x175D9） | `NAME = (uint8 *)malloc(CROSS_MENU_AREA_BACKUP_SIZE)` | `void *` 回傳值轉成全域的型別 |
+| fd2_backup_cross_menu_area_to_buffer（0x17616-0x1762C） | `NAME + row * CROSS_MENU_AREA_BACKUP_WIDTH` | `uint8 *` 的指標運算，元素 1 byte，與整數加法編出相同的指令 |
+| fd2_restore_cross_menu_area_from_buffer（0x17689-0x1769D） | `NAME + row * CROSS_MENU_AREA_BACKUP_WIDTH` | `uint8 *` 的指標運算，元素 1 byte；指標先載入 `EAX` 再加上列位移（0x17694、0x17699），指令與原版逐條相同 |
 | fd2_display_dialog_scene（0x16113、0x16471） | `fd2_blit_glyph_1bpp_with_outline((uint32)NAME, ...)` | 整數參數 |
 | main（0x25CCB-0x25CE0） | `NAME = (uint8 *)fd2_load_dat_resource(..., (uint32)NAME, 4)` | 整數參數、回傳值轉成指標 |
 
@@ -80,8 +80,8 @@ spellcin.c 那六處另外試了 7 種寫法（其他各行維持上表）：外
 
 | 位址 | 全域 | 型別 | 依據 |
 | --- | --- | --- | --- |
-| 00053a6d | data_fd2_tile_anim_table_base | uint32 | 00025cb3-00025cc6, 00021920-0002192c, 0002b778-0002b786, 0002b346-0002b350, 00012170, 00021ce3 |
-| 00053a71 | data_fd2_dialog_area_backup_buffer | uint8 * | 000175b5-000175c4, 000175cc-000175d9, 00017623-0001762c, 00017694-0001769d |
+| 00053a6d | data_fd2_graphics_palette_remap_tables_base | uint32 | 00025cb3-00025cc6, 00021920-0002192c, 0002b778-0002b786, 0002b346-0002b350, 00012170, 00021ce3 |
+| 00053a71 | data_fd2_cross_menu_area_backup_buffer | uint8 * | 000175b5-000175c4, 000175cc-000175d9, 00017623-0001762c, 00017694-0001769d |
 | 00053a75 | data_fd2_chinese_font_sheet | uint8 * | 00025ccd-00025ce0, 00016113, 00016471, 0004ea2e-0004ea31 |
 
 ## 後續事項
@@ -98,11 +98,11 @@ followups.tsv 沒有分派給本單位的第 1 階段線索。已 commit 與正�
 
 ## 交出的事項
 
-- 給編排者（全域名稱）：`data_fd2_tile_anim_table_base` 所指的是色盤轉換表（tile 動畫與施法動畫共用），名稱只說了 tile 動畫、且以 base 結尾；本單位沒有改名，是否改名交命名一致性檢查決定。依據 0x25CB1-0x25CC6、0x2B778-0x2B786。
+- 給編排者（全域名稱）：`data_fd2_graphics_palette_remap_tables_base` 所指的是色盤轉換表（tile 動畫與施法動畫共用），名稱只說了 tile 動畫、且以 base 結尾；本單位沒有改名，是否改名交命名一致性檢查決定。依據 0x25CB1-0x25CC6、0x2B778-0x2B786。
 - 給編排者（共用型別）：object2_00053a4d 與 object2_00053a5d 交出的「+6 起位移表」資源緩衝區整批訂型別時，0x53A6D 不能併進 `tile_sheet_header`（寬、高、圖塊數）：它的 6 byte 檔頭是簽名 `LMI1` 加 uint16 表數 23（FDOTHER.DAT 第 3 項實檔），且沒有讀者讀這 6 byte（0x2B778-0x2B786、0x2B34C、0x12176、0x21CE8 只讀 `+6 + i × 4` 或 `+0x12`）。各緩衝區的檔頭意義要逐一依讀者與實檔決定。另外 0x53A6D 和 0x53A4D 一樣不能改成指標：src/spell/spellcin.c 六處（0x21922、0x21F19、0x21FAD、0x225B7、0x22672、0x24696）在全域是指標時編不回原版的指令順序，只有 `*(uint32 *)&` 整數重讀能回到原樣（本紀錄「改成指標後的建置比對」A）；整批訂型別的單位若要讓全域指向 struct，要先解決這個 codegen 限制。
 - 給編排者（知識庫）：`resource_info/fdother.md` 第 0x03 項的用途「tile 動畫表」改成「23 張色盤轉換表（LMI1 簽名、uint16 表數，+6 起位移表）」，內容見本紀錄「設計」第 1 項。依據 0x25CB1-0x25CC6、0x2B778-0x2B786。
 - 給第 36 張（逐函式改寫）：`src/spell/spellcin.c` fd2_animate_warp_light_rise、fd2_animate_warp_light_fade_out 等函式標頭中的「Sprite table」與區域變數 `sprite_addr`，以及 fd2_play_spell_cast_sequence（`src/anim/anispell.c`）的 `shine_remap` 等，取出的都是色盤轉換表的位址，名稱與註解應改成轉換表；`src/table/gfxtab.c` 註解中的「per-chapter tile-anim table」改成啟動時載入一次的色盤轉換表。依據 0x225B5-0x225C1、0x22670-0x2267C、0x25CB1-0x25CC6。
-- 給持有 0x1440 與 0x48 立即數紀錄的單位（rest_dialog_dialog 或 param_malloc、param_memmove）：fd2_backup_dialog_area_to_buffer 的 `malloc(0x1440)` 是 0x48 × 0x48 的對話區像素塊，每列 0x48 byte，適合訂成由寬、高組成的常數。依據 0x175CC、0x17616-0x1762C、0x17689-0x1769D。
+- 給持有 0x1440 與 0x48 立即數紀錄的單位（rest_dialog_dialog 或 param_malloc、param_memmove）：fd2_backup_cross_menu_area_to_buffer 的 `malloc(0x1440)` 是 0x48 × 0x48 的對話區像素塊，每列 0x48 byte，適合訂成由寬、高組成的常數。依據 0x175CC、0x17616-0x1762C、0x17689-0x1769D。
 - 給 param_fd2_load_dat_resource：I:00025cb1:0、I:00025ccb:0（FDOTHER.DAT 資源編號 3、4）退回，見「決定」。
 
 ## 套用
@@ -114,7 +114,7 @@ src/ 的修改是新增一個列舉、兩個全域改型別、改寫三段定義
 
 ```c
 /* Palette-remap tables: FDOTHER.DAT resource 3, pointed to by
- * data_fd2_tile_anim_table_base. A 6-byte header ("LMI1", uint16 table
+ * data_fd2_graphics_palette_remap_tables_base. A 6-byte header ("LMI1", uint16 table
  * count 23) is followed at +6 by 4-byte offsets from the start of the
  * buffer; entry i locates 256-byte remap table i (palette index to palette
  * index). Tables 0..0x0A brighten toward white; 0x0B..0x0E tint toward red,
@@ -127,16 +127,16 @@ enum palette_remap_ramp {
 };
 ```
 
-   - `extern uint32 data_fd2_tile_anim_table_base;                            /* 0x53A6D */` 改成 `extern uint32 data_fd2_tile_anim_table_base;                            /* 0x53A6D  palette-remap tables (enum palette_remap_ramp) */`（型別不變，只加註解）。
+   - `extern uint32 data_fd2_graphics_palette_remap_tables_base;                            /* 0x53A6D */` 改成 `extern uint32 data_fd2_graphics_palette_remap_tables_base;                            /* 0x53A6D  palette-remap tables (enum palette_remap_ramp) */`（型別不變，只加註解）。
 2. `src/include/dialog.h`：
-   - `extern void  *data_fd2_dialog_area_backup_buffer;                       /* 0x53A71 */` 改成 `extern uint8 *data_fd2_dialog_area_backup_buffer;                       /* 0x53A71  0x48 x 0x48 pixel patch */`。
+   - `extern void  *data_fd2_cross_menu_area_backup_buffer;                       /* 0x53A71 */` 改成 `extern uint8 *data_fd2_cross_menu_area_backup_buffer;                       /* 0x53A71  0x48 x 0x48 pixel patch */`。
    - `extern uint32 data_fd2_chinese_font_sheet;                              /* 0x53A75 */` 改成 `extern uint8 *data_fd2_chinese_font_sheet;                              /* 0x53A75  1bpp glyphs, 32 bytes each */`。
 3. `src/life/main.c` 的定義：
-   - 從 ` * data_fd2_tile_anim_table_base @ 0x53A6D -- base pointer of the tile animation` 所在註解的 `/*` 起、到 `uint32 data_fd2_tile_anim_table_base;` 為止，換成：
+   - 從 ` * data_fd2_graphics_palette_remap_tables_base @ 0x53A6D -- base pointer of the tile animation` 所在註解的 `/*` 起、到 `uint32 data_fd2_graphics_palette_remap_tables_base;` 為止，換成：
 
 ```c
 /*
- * data_fd2_tile_anim_table_base @ 0x53A6D -- the palette-remap tables
+ * data_fd2_graphics_palette_remap_tables_base @ 0x53A6D -- the palette-remap tables
  * (FDOTHER.DAT resource 3; layout at enum palette_remap_ramp). Zero-init
  * (BSS), loaded once at startup in main(). Every reader takes table i as
  *   base + *(int32 *)(base + 6 + i * 4)
@@ -147,7 +147,7 @@ enum palette_remap_ramp {
  * the six table lookups in spellcin.c no longer compile to the original
  * instruction order.
  */
-uint32 data_fd2_tile_anim_table_base;
+uint32 data_fd2_graphics_palette_remap_tables_base;
 ```
 
    - 從 ` * data_fd2_chinese_font_sheet @ 0x53A75 -- base pointer of the Chinese glyph` 所在註解的 `/*` 起、到 `uint32 data_fd2_chinese_font_sheet;` 為止，換成：
@@ -166,7 +166,7 @@ uint32 data_fd2_tile_anim_table_base;
 uint8 *data_fd2_chinese_font_sheet;
 ```
 
-4. `src/dialog/dialog.c` 的定義：在 ` * data_fd2_dialog_area_backup_buffer @ 0x53A71` 所在的註解中，` * Single heap pointer (void *) for the dialog "save under" snapshot.` 改成 ` * Single heap pointer (uint8 *) for the dialog "save under" snapshot.`；註解後的 `void *data_fd2_dialog_area_backup_buffer;` 改成 `uint8 *data_fd2_dialog_area_backup_buffer;`。這個全域的其他使用處（dialog.c 698、699、701、708、786）一字不改（逐行寫法見「改成指標後的建置比對」B）。
+4. `src/dialog/dialog.c` 的定義：在 ` * data_fd2_cross_menu_area_backup_buffer @ 0x53A71` 所在的註解中，` * Single heap pointer (void *) for the dialog "save under" snapshot.` 改成 ` * Single heap pointer (uint8 *) for the dialog "save under" snapshot.`；註解後的 `void *data_fd2_cross_menu_area_backup_buffer;` 改成 `uint8 *data_fd2_cross_menu_area_backup_buffer;`。這個全域的其他使用處（dialog.c 698、699、701、708、786）一字不改（逐行寫法見「改成指標後的建置比對」B）。
 5. `data_fd2_chinese_font_sheet` 的使用處（共 4 處修改，逐行已建置比對）：
    - `src/life/main.c` 第 89-92 行：`data_fd2_chinese_font_sheet =` 下一行的 `fd2_load_dat_resource(` 改成 `(uint8 *)fd2_load_dat_resource(`；第 92 行 `data_fd2_chinese_font_sheet, 4);` 改成 `(uint32)data_fd2_chinese_font_sheet, 4);`。
    - `src/dialog/dialog.c` 152、305：`fd2_blit_glyph_1bpp_with_outline(data_fd2_chinese_font_sheet,` 改成 `fd2_blit_glyph_1bpp_with_outline((uint32)data_fd2_chinese_font_sheet,`（兩處相同）。
@@ -174,7 +174,7 @@ uint8 *data_fd2_chinese_font_sheet;
 6. 常數：
    - `src/anim/anicine.c` fd2_play_figani_animation_loop：`remap_idx = 0x0B;` 改成 `remap_idx = PALETTE_REMAP_RED_RAMP;`；`remap_idx = 0x13;` 改成 `remap_idx = PALETTE_REMAP_WHITE_RAMP;`；`remap_idx = 0x0F;` 改成 `remap_idx = PALETTE_REMAP_BLUE_RAMP;`。
    - `src/anim/anispell.c` fd2_play_spell_cast_sequence：`shine_table_offset = 0xb;` 改成 `shine_table_offset = PALETTE_REMAP_RED_RAMP;`；`shine_table_offset = 0x13;` 改成 `shine_table_offset = PALETTE_REMAP_WHITE_RAMP;`；`shine_table_offset = 0xf;` 改成 `shine_table_offset = PALETTE_REMAP_BLUE_RAMP;`。同函式 509 行區域變數宣告的註解 `/* portrait_load_idx_offset, init 0x0B */` 不動（函式內容屬於逐函式改寫）。
-7. `data_fd2_tile_anim_table_base` 的使用處（main.c 85-88、anicine.c 1140-1142、anispell.c 801-803、blittile.c 121-122、rndscene.c 1533-1536、spellcin.c 的 14 處）一字不改：全域型別不變。`tests/` 中只有註解提到這三個名稱，不改。
+7. `data_fd2_graphics_palette_remap_tables_base` 的使用處（main.c 85-88、anicine.c 1140-1142、anispell.c 801-803、blittile.c 121-122、rndscene.c 1533-1536、spellcin.c 的 14 處）一字不改：全域型別不變。`tests/` 中只有註解提到這三個名稱，不改。
 8. Ghidra 資料定義缺陷：ghidra.tsv 的 22 筆 `undef:` 缺陷都是三個位址沒有定義資料、4 byte 存取落在預設 1 byte 單位之外。`ghidra_apply.py` 依「全域型別」表在三個位址定義 4 byte 的型別（0x53A6D 是 `uint32`，另兩個是 `uint8 *`）後全部消失；沒有需要寫例外的缺陷。
 
 ### 手動
@@ -185,8 +185,8 @@ uint8 *data_fd2_chinese_font_sheet;
 
 | 位址 | 標籤 | 處置 | src/ 寫法 | 依據 |
 | --- | --- | --- | --- | --- |
-| 00053a6d | data_fd2_tile_anim_table_base | 同名 | | 00025cc6 |
-| 00053a71 | data_fd2_dialog_area_backup_buffer | 同名 | | 000175d9 |
+| 00053a6d | data_fd2_graphics_palette_remap_tables_base | 同名 | | 00025cc6 |
+| 00053a71 | data_fd2_cross_menu_area_backup_buffer | 同名 | | 000175d9 |
 | 00053a75 | data_fd2_chinese_font_sheet | 同名 | | 00025ce0 |
 
 ## 決定

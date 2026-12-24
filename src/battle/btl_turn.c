@@ -285,9 +285,9 @@ void fd2_check_tile_event_post_action(uint32 world_x, uint32 world_y,
      * displacement. */
     tile_event--;
     handler_idx =
-        data_fd2_tile_event_data_table_ptr->step_events[tile_event].handler_idx;
+        data_fd2_chapter_battle_setup_ptr->step_events[tile_event].handler_idx;
     event_trigger =
-        data_fd2_tile_event_data_table_ptr->step_events[tile_event].trigger;
+        data_fd2_chapter_battle_setup_ptr->step_events[tile_event].trigger;
     if (handler_idx != CHAPTER_EVENT_HANDLER_NONE &&
         event_trigger == trigger) {
         data_fd2_chapter_pending_event_handler_idx = handler_idx;
@@ -791,7 +791,7 @@ void fd2_run_full_turn_cycle(void)
 
     fd2_composite_battle_frame(0);
     delay(200);
-    data_fd2_battle_current_active_char_idx = 0;
+    data_fd2_battle_next_ready_unit_search_idx = 0;
     fd2_fire_chapter_turn_events_for_phase(TEAM_PLAYER);
     fd2_tick_status_effects_and_show_messages(TEAM_PLAYER);
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
@@ -812,7 +812,7 @@ void fd2_run_full_turn_cycle(void)
  * fd2_tick_status_effects_and_show_messages for the same team.
  *
  * All CHAPTER_TURN_EVENT_COUNT entries of turn_events in the battle
- * setup that data_fd2_tile_event_data_table_ptr points to are scanned
+ * setup that data_fd2_chapter_battle_setup_ptr points to are scanned
  * in order. For each entry whose turn equals data_fd2_battle_turn_counter
  * and whose phase equals the argument, the chapter event handler
  * data_fd2_chapter_event_handler_table[handler_idx] is called with
@@ -831,11 +831,11 @@ void fd2_fire_chapter_turn_events_for_phase(uint32 phase)
     int i;
 
     for (i = 0; i < (int)CHAPTER_TURN_EVENT_COUNT; i++) {
-        if (data_fd2_tile_event_data_table_ptr->turn_events[i].turn ==
+        if (data_fd2_chapter_battle_setup_ptr->turn_events[i].turn ==
                 data_fd2_battle_turn_counter &&
-            data_fd2_tile_event_data_table_ptr->turn_events[i].phase == phase) {
+            data_fd2_chapter_battle_setup_ptr->turn_events[i].phase == phase) {
             data_fd2_chapter_event_handler_table
-                [data_fd2_tile_event_data_table_ptr->turn_events[i].handler_idx](0);
+                [data_fd2_chapter_battle_setup_ptr->turn_events[i].handler_idx](0);
         }
     }
 }

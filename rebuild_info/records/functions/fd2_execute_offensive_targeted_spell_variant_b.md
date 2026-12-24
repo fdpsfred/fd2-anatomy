@@ -7,7 +7,7 @@
 - 第 2 個堆疊參數（入口 ESP +8）：法術編號，轉給 fd2_animate_spell_impact_per_target、fd2_animate_spell_overlay_blink、fd2_deduct_caster_mp 與 fd2_calc_magic_damage 的第 2 個參數。依據：000212c7, 000212de, 000212f0, 000212fd, 00021326
 - 第 3 個堆疊參數（入口 ESP +0xC）：目標數，轉給兩個動畫函式的第 3 個參數，也是目標迴圈的有號上限。依據：000212cb, 000212dd, 000212ef, 0002131e, 00021320
 - 第 4 個堆疊參數（入口 ESP +0x10）：目標角色 runtime_char 索引 byte 陣列的位址，轉給兩個動畫函式的第 4 個參數，迴圈中逐項讀出目標索引。依據：000212d9, 000212eb, 00021327, 0002132b, 0002132d
-- 沒有回傳值：結尾以 JGE 跳進共用尾段 0x21190，EAX 是 fd2_animate_spell_projectile_paths 的殘值。依據：00021320, 00021190-000211a3
+- 沒有回傳值：結尾以 JGE 跳進共用尾段 0x21190，EAX 是 fd2_animate_floating_damage_queue 的殘值。依據：00021320, 00021190-000211a3
 
 ## 手寫組語函式
 - 否：入口是 `PUSH 0x24` 加 `CALL __CHK` 的編譯器序言，其餘是保存暫存器、全域清 0、cdecl 呼叫與 `ADD ESP` 清除，結尾併入編譯器的共用尾段。依據：000212b9-000212be, 000212c3-000212c6, 000212cf, 000212e3, 000212e8, 00021320

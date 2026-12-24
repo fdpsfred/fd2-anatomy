@@ -40,7 +40,7 @@
 
 followups.tsv 沒有分派給本單位的事項。其他紀錄「交出的事項」中交給本單位的：
 
-1. rest_gfx_palette：退回 M:0001298c:R、M:0001299f:R、M:000129ca:R（`fd2_tick_chapter_palette_animation` 讀 0x46C 的 word 並有號擴展）。結論：確認屬於本單位。0x12987、0x1299A、0x129C5 都是 `MOV EAX,0x46c`，下一條 0x1298C、0x1299F、0x129CA 都是 `MOVSX EAX,word ptr [EAX]`；前兩次減去 0x53C0F 的上次 tick（0x1298F、0x129A2），第三次存進 0x53C0F（0x129CD）。三筆都認領，寫法 BIOS_TICK_WORD。
+1. rest_gfx_palette：退回 M:0001298c:R、M:0001299f:R、M:000129ca:R（`fd2_tick_map_anim_phases` 讀 0x46C 的 word 並有號擴展）。結論：確認屬於本單位。0x12987、0x1299A、0x129C5 都是 `MOV EAX,0x46c`，下一條 0x1298C、0x1299F、0x129CA 都是 `MOVSX EAX,word ptr [EAX]`；前兩次減去 0x53C0F 的上次 tick（0x1298F、0x129A2），第三次存進 0x53C0F（0x129CD）。三筆都認領，寫法 BIOS_TICK_WORD。
 2. 同一種紀錄不只這三筆：49 處載入位址的指令後面各有一筆讀取紀錄（類別 `global`，說明都是「BIOS 資料區 0x46C 計時器 tick 計數的低 16 bit word」）。其餘 46 筆不在本單位的候選中，但存取的對象就是本單位的 tick 計數，逐筆讀過後一併在「個別決定」認領，免得它們散在十多個「其餘」單位再逐一退回。
 
 ## 重大翻案

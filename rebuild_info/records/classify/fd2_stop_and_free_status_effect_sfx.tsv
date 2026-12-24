@@ -1,3 +1,0 @@
-key	class	target	basis	judge	note	range
-I:0001d500:0	plain_value	傳給 fd2_play_sfx_with_handle 的第 3 個參數（播放次數），值 1	0001d500,0001d50a	agent	三個推入中的第 1 個，成為 fd2_play_sfx_with_handle 的第 3 個參數；依 callee 紀錄它原樣當 AIL_set_sample_loop_count 的次數，但本呼叫的第 2 個參數是 −1，callee 在 0x25AD5 比較相等後 JZ 0x25B40 返回，走不到讀第 3 個參數的 0x25B20，此值實際不被使用；次數 1 屬單純數值	
-I:0001d502:0	named_const	`SFX_STOP`	0001d502,0001d50a	agent	三個推入中的第 2 個，成為 fd2_play_sfx_with_handle 的第 2 個參數；依 callee 紀錄（0x25AC7-0x25ADA）−1 表示先停止樣本 0 再直接返回，屬哨兵值；第 1 個參數是音效庫指標 data_fd2_audio_status_effect_sfx_handle_ptr（0x1D504 推入） 【中性寫法】傳給 fd2_play_sfx_with_handle 的第 2 個參數（音效索引）的哨兵值 0xFFFFFFFF（−1）：只停止樣本 0、不啟動新樣本；src/ 寫成字面值 0xFFFFFFFF，沒有具名常數	

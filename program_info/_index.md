@@ -12,13 +12,13 @@ src 檔、主要 Ghidra 對象（函數名@位址）與相關資源檔，方便�
 | `spell.md` | `spell/` | 法術三層：28-slot dispatch、cinematic（召喚／必殺技）、effect applier；移動 XOR 施法 |
 | `pathfind.md` | `util/pathfnd.c` | 移動範圍 flood fill 與尋路、per-job 移動成本表、step stack 暫存性質與遞迴深度上限 |
 | `field.md` | `field/` | 30 章 init/end/post handler、chapter jump table、FDFIELD turn-event／tile-step hook 派遣、勝負判定 |
-| `dialog.md` | `dialog/dialog.c` | `fd2_display_dialog_scene` VM、portrait 快取、1bpp 字模、9-slice 對話框、speaker blit |
+| `dialog.md` | `dialog/dialog.c` | `fd2_display_dialog_scene` VM、地圖小圖快取、1bpp 字模、9-slice 對話框、speaker blit |
 | `gfx.md` | `gfx/` | mode13h + RLE blit、tile_attribute、palette FX、`fd2_composite_battle_frame` 七步 finalizer |
 | `anim.md` | `anim/` | FIGANI pose-stream 播放、法術視覺三段、panel/dialog slide、死亡/召喚動畫 |
 | `audio.md` | `audio/audio.c` | BGM dispatcher、SFX trigger、章節 BGM 表；AIL vendor library 見 `rebuild_info/ail/` |
 | `input.md` | `input/input.c` | BIOS 鍵盤直讀、scancode 表、wait-for-input 迴圈家族、BIOS tick pacing |
 | `ui_menu.md` | `ui_menu/{menu,cursor,menufld,menucfg}.c` | 戰場側 UI：per-frame scancode dispatch、3 層 cursor、玩家行動選單、field-command modal |
-| `town_menu.md` | `ui_menu/{chintro,shop,promote,status}.c` | 城鎮／章節交接選單樹：intro 畫面、商店、轉職、status 畫面 |
+| `town_menu.md` | `ui_menu/{chintro,shop,promote,status}.c` | 城鎮／章節交接選單樹：城鎮畫面、商店、轉職、status 畫面 |
 | `save.md` | `save/save.c` | FD2.SAV 存讀寫 helper、4-slot 選擇器、checksum／加解密、FD2.TMP portrait roundtrip |
 | `rsrc.md` | `rsrc/rsrc.c` | `fd2_load_dat_resource` 統一 loader 與各章資源載入 |
 | `table.md` | `table/`（14 檔） | 資料表模組級索引：14 個 table .c ↔ data_fd2_* 表 ↔ Ghidra 位址 ↔ assets/tables；10 個 `fd2_get_*_entry` accessor |

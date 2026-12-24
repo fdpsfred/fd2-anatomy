@@ -18,7 +18,7 @@
 - 其他讀到的遊戲資料用快照的值：每個單位的座標、旗標與隊伍（fd2_compute_aoe_targets、fd2_check_char_is_flying）、tile map 與圖塊屬性（洪水填充）、地圖寬高、法術表。
 - 亂數：函式與它呼叫的函式都不抽亂數，不設種子。
 - 起始快照：CH02 與 CH26 的戰場起點。CH02 是小地圖（27×21）、單位分成幾群；CH26 是大地圖（31×47）、57 個單位，有本來就會法術的敵方單位。
-- 堆積擁有者與指標欄位：`data_fd2_battle_runtime_char_array_ptr`（0x159C1 讀出當陣列基底）、`data_fd2_battle_tile_map_ptr`（0x15A49、0x15A78、0x15AB6 讀出傳給洪水填充與 fd2_battle_reset_tile_transient_state）、`data_fd2_tile_attribute_flags_buffer_ptr`（0x15A43 傳給洪水填充）；洪水填充把這三個區塊與消耗表的位址存進 `data_fd2_battle_pathfind_battle_tile_map_ptr`、`data_fd2_battle_pathfind_move_cost_table_ptr`、`data_fd2_battle_pathfind_tile_attribute_table_ptr`，所以這三個全域也是指標欄位。malloc 的格座標緩衝區不屬於任何擁有者，只計數。
+- 堆積擁有者與指標欄位：`data_fd2_battle_runtime_char_array_ptr`（0x159C1 讀出當陣列基底）、`data_fd2_battle_tile_map_ptr`（0x15A49、0x15A78、0x15AB6 讀出傳給洪水填充與 fd2_battle_reset_tile_transient_state）、`data_fd2_tile_attribute_table_ptr`（0x15A43 傳給洪水填充）；洪水填充把這三個區塊與消耗表的位址存進 `data_fd2_battle_pathfind_battle_tile_map_ptr`、`data_fd2_battle_pathfind_move_cost_table_ptr`、`data_fd2_battle_pathfind_tile_attribute_table_ptr`，所以這三個全域也是指標欄位。malloc 的格座標緩衝區不屬於任何擁有者，只計數。
 - 回傳值：兩條返回路徑都是 0（0x15B6D），比 32 位元。結果寫在 `data_fd2_battle_ai_best_spell_score`、`_target_x`、`_target_y`、`_id`（0x1599B、0x15AF5-0x15B12），由遊戲資料寫入的比對涵蓋。
 - 洪水填充在 `data_fd2_battle_pathfind_step_stack` 留下的內容兩邊不同，依例外紀錄 `exceptions/pathfind-step-stack-scratch.md` 不比對寫入。
 - 格座標緩衝區溢出是原版行為，照樣保留：malloc 只配置 0x190 byte（200 格，0x159D8），fd2_collect_unmarked_tile_positions（0x15A68）寫入時不檢查格數。CH26 起點的第 14 號單位（未改寫，用快照中原有的法術）洪水填充到 412 格、寫了 824 byte，蓋掉後面堆積區塊的標頭，0x15B65 的 free 依被蓋掉的標頭把堆積區塊位址寫到由格座標 byte 組成的位址 0x28092810、0x280B280E。兩邊寫入的位址相同，寫入的值是各自的堆積區塊位址（隨堆積佈局不同）；這兩個位址在快照 RAM 之外、不屬於任何擁有者或配置區，`tools/emu` 把它們當成野位址只計數不比對（`tools/emu/compare.md`「分類與比對」）。這是只讀 asm 與模擬得到的結果，實際遊玩時是否發生、有什麼後果沒有在原版 runtime 驗證，所以只記在 functions/ 紀錄的痕跡候選，不列進 program_info/known_bugs.md（該檔只收成因與後果都已確認的 bug）。
@@ -35,10 +35,10 @@ arg 0-2
 maxsteps 60000000
 owner data_fd2_battle_runtime_char_array_ptr
 owner data_fd2_battle_tile_map_ptr
-owner data_fd2_tile_attribute_flags_buffer_ptr
+owner data_fd2_tile_attribute_table_ptr
 pointer data_fd2_battle_runtime_char_array_ptr+0
 pointer data_fd2_battle_tile_map_ptr+0
-pointer data_fd2_tile_attribute_flags_buffer_ptr+0
+pointer data_fd2_tile_attribute_table_ptr+0
 pointer data_fd2_battle_pathfind_battle_tile_map_ptr+0
 pointer data_fd2_battle_pathfind_move_cost_table_ptr+0
 pointer data_fd2_battle_pathfind_tile_attribute_table_ptr+0

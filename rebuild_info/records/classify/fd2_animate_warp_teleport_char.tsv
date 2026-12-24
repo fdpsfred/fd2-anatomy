@@ -14,7 +14,7 @@ I:000222b8:1	stride_part	`runtime_char` 大小 0x50 的乘法分解：SHL 2 得 
 I:000222bd:1	stride_part	`runtime_char` 大小 0x50 的乘法分解：SHL 4 把 5×idx 乘 16 得 0x50×idx	000222bb,000222bd,000222c0,000222c6	agent	結果加上 data_fd2_battle_runtime_char_array_ptr 得第 idx 個角色的位址	
 S:000222c9:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：動畫所在格的戰場 y 座標（格）	000222c8,000222c9,000222d1	agent	PUSH ESI 後 ESP 為入口 −0x30，+0x44 得 +0x14；成為 fd2_animate_warp_portal_open_at 的第 2 個參數（傳送門所在的戰場 y 座標）	
 S:000222cd:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：動畫所在格的戰場 x 座標（格）	000222c9,000222cd,000222d1	agent	前一個 PUSH 後 ESP 為入口 −0x34，+0x44 得 +0x10；成為 fd2_animate_warp_portal_open_at 的第 1 個參數（傳送門所在的戰場 x 座標）	
-M:000222de:R	array_elem	`data_fd2_resource_portrait_sheet_ptr` 指向的精靈表 +6 起每項 4 byte 位移表的第 0x7C 項（+0x1F6，32 位元，從精靈表起點到該精靈資料的 byte 位移）	000222d9,000222de,000222e4,000222e6	agent	(0x1F6 − 6) / 4 = 0x7C；讀出的位移加回表起點得精靈位址存到框架 −0x28；依 fd2_animate_warp_light_rise 的紀錄，第 0x7C 項是傳送門開啟動畫（精靈 0x72～0x7C）的最後一個畫格	
+M:000222de:R	array_elem	`data_fd2_resource_effect_sheet_ptr` 指向的精靈表 +6 起每項 4 byte 位移表的第 0x7C 項（+0x1F6，32 位元，從精靈表起點到該精靈資料的 byte 位移）	000222d9,000222de,000222e4,000222e6	agent	(0x1F6 − 6) / 4 = 0x7C；讀出的位移加回表起點得精靈位址存到框架 −0x28；依 fd2_animate_warp_light_rise 的紀錄，第 0x7C 項是傳送門開啟動畫（精靈 0x72～0x7C）的最後一個畫格	
 S:000222e6:W	local_var	框架 −0x28：portrait sheet 精靈表第 0x7C 項的精靈位址（傳送門開啟動畫最後一個畫格）	000222de,000222e4,000222e6,00022333,00022348,00022439,0002244e	agent	ESP 為入口 −0x2C，+4 得 −0x28；以第 6 個參數傳給 fd2_animate_warp_light_rise 與 fd2_animate_warp_light_fade_out	
 I:000222ea:2	named_const	`TILE_SIZE`	000222ea	agent	0x53AB9 游標畫面欄 ×0x18 【中性寫法】戰場圖塊邊長 0x18（24 像素）：把游標的視窗欄換成像素；src/ 寫成字面值 0x18，沒有具名常數	
 I:000222f1:1	plain_value	圓心在格內的水平偏移 0xC（格寬的一半）	000222ea,000222f1,000222f4	agent	游標畫面欄 ×0x18 + 0xC 得圓心 x，存到框架 −0x1C	

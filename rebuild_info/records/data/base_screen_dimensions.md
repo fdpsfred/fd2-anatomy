@@ -40,7 +40,7 @@
 ## 型別、長度、邊界與依據
 
 - 三個常數都是整數常數，依 `src_conventions.md` 寫成 enum 常數；沒有任何儲存宣告成這個 enum，所以沒有 `/* enum screen_geometry */` 註記，也不影響任何版面。enum 常數在這些用法中編成立即數，與原本的字面值產生相同的指令（`PUSH 0x140`、`ADD reg,0x140`、`CMP reg,0xC8`、`LEA reg,[reg−0xC8]`），FD2.EXE 不變。
-- 寬 0x140：`fd2_blit_scaled_chapter_pose` 的欄計數從 0 起，0x2FC53 `CMP ECX,0x140`、0x2FC59 JGE 結束一列（有號比較）；`fd2_slide_panel_step_right_main` 0x1AFD2 `CMP EAX,0x140`、0x1AFD7 JLE（有號）。
+- 寬 0x140：`fd2_blit_scaled_town_picture` 的欄計數從 0 起，0x2FC53 `CMP ECX,0x140`、0x2FC59 JGE 結束一列（有號比較）；`fd2_slide_panel_step_right_main` 0x1AFD2 `CMP EAX,0x140`、0x1AFD7 JLE（有號）。
 - 高 0xC8：0x2FC07 `CMP dword ptr [ESP+4],0xC8`、0x2FC0F JGE；0x19A01 與 0x19CD6 `CMP ESI,0xC8` 接 JL；0x1977C、0x183B4 `CMP EAX,0xC8` 接 JL；0x1B0FA、0x1B196 `CMP EBX,0xC8` 接 JLE；全部是有號比較。0x1B102、0x1B19E 以 `LEA EBP,[EAX+0xFFFFFF38]` 算「目的列減 200」。
 - 列距 0x140：0x1F72C `ADD EBX,0x140`（`fd2_fill_screen_rect_with_byte`，目的是 0x1F713 的 0xA0000 加 y × 0x140 加 x）、0x2FBFD `ADD EDI,0x140`、0x1F691 `ADD dword ptr [ESP+0x14],0x140`、0x22418 `ADD ESI,0x140`（同一迴圈 0x2241E 以 0x1C8 前進工作區的列）。
 - 寬 × 高 = 0x140 × 0xC8 = 0xFA00，就是程式配置與整塊複製畫面時用的 byte 數（例如 0x1B1F7 `PUSH 0xFA00` 後 malloc、0x2FBDB `PUSH 0xFA00` 後 memset）；這個值屬於 base_screen_buffer。
@@ -137,7 +137,7 @@ enum screen_geometry {
    - `src/gfx/blitspr.c` `fd2_blit_battle_view_mosaic`：第 698 行 `row_wrap_advance = (uint16)(0x140 * (uint16)wrap_param);` 的 `0x140` → `SCREEN_PITCH`。
    - `src/gfx/blitspr.c` `fd2_blit_buffer_with_per_row_offset`：第 1445 行 `src_row_base += 0x140;` 的 `0x140` → `SCREEN_PITCH`。
    - `src/gfx/blittile.c` `fd2_blit_scaled_tile_map_view`：第 232 行 `out_row_ptr = out_row_ptr + 0x140;` 的 `0x140` → `SCREEN_PITCH`。
-   - `src/gfx/blittile.c` `fd2_blit_scaled_chapter_pose`：第 296 行 `for (out_row = 0; (int)out_row < 200; out_row = out_row + 1) {` 的 `200` → `SCREEN_HEIGHT`；第 300 行 `for (out_col = 0; (int)out_col < 0x140; out_col = out_col + 1) {` 的 `0x140` → `SCREEN_WIDTH`；第 309 行 `out_row_ptr = out_row_ptr + 0x140;` 的 `0x140` → `SCREEN_PITCH`。
+   - `src/gfx/blittile.c` `fd2_blit_scaled_town_picture`：第 296 行 `for (out_row = 0; (int)out_row < 200; out_row = out_row + 1) {` 的 `200` → `SCREEN_HEIGHT`；第 300 行 `for (out_col = 0; (int)out_col < 0x140; out_col = out_col + 1) {` 的 `0x140` → `SCREEN_WIDTH`；第 309 行 `out_row_ptr = out_row_ptr + 0x140;` 的 `0x140` → `SCREEN_PITCH`。
    - `src/spell/spellcin.c` `fd2_animate_warp_teleport_char`：第 705 行 `fb_dst_row = fb_dst_row + 0x140;` 的 `0x140` → `SCREEN_PITCH`。
    - `src/spell/spellcin.c` `fd2_execute_special_attack_skill`：第 1185 行 `fd2_blit_rectangle(pAnimWorkBuf2 + 0x140, 0x280, 0xa0000, 0x140,` 中 `pAnimWorkBuf2 + 0x140` 的 `0x140` → `SCREEN_WIDTH`（同一行第 4 個引數的 `0x140` 依第 2 項換成 `SCREEN_PITCH`）；第 1235 行 `wrkbuf = pAnimWorkBuf2 + 0x140;` 的 `0x140` → `SCREEN_WIDTH`。
    - `src/anim/anicine.c` `fd2_play_char_intro_slide_in_anim`：第 676 行 `base = workspace + 0x140;` 的 `0x140` → `SCREEN_WIDTH`；第 683 行 `fd2_blit_rectangle(0xA0000, 0x140, workspace + 0x140, 0x280, 0x140,` 中 `workspace + 0x140` 的 `0x140` → `SCREEN_WIDTH`（同一行第 2、5 個引數依第 2 項分別換成 `SCREEN_PITCH`、`SCREEN_WIDTH`）。
@@ -203,8 +203,8 @@ Ghidra 的 enum `screen_geometry`（`/fd2/gfx`）由 `ghidra_apply.py` 依 heade
 | param:fd2_slide_panel_up_partial_step#0 | 0xc8 | 2 | SCREEN_HEIGHT | 000183b4, 000183bb | 面板底緣與畫面高比較、畫面高減列位移 |
 | param:fd2_tile_blit_24x24_passthrough#2 | 0x140 | 2 | SCREEN_PITCH | 00031f63, 00031fd2 | 第 3 個引數：目的列距 |
 | param:memmove#2 | 0x140 | 2 | SCREEN_WIDTH | 000199c8, 00019ca0 | 複製長度：一整列的 byte 數（整個畫面寬） |
-| local:fd2_blit_scaled_chapter_pose:out_col | 0x140 | 1 | SCREEN_WIDTH | 0002fc53 | 輸出欄計數的上限 |
-| local:fd2_blit_scaled_chapter_pose:out_row | 0xc8 | 1 | SCREEN_HEIGHT | 0002fc07 | 輸出列計數的上限 |
+| local:fd2_blit_scaled_town_picture:out_col | 0x140 | 1 | SCREEN_WIDTH | 0002fc53 | 輸出欄計數的上限 |
+| local:fd2_blit_scaled_town_picture:out_row | 0xc8 | 1 | SCREEN_HEIGHT | 0002fc07 | 輸出列計數的上限 |
 | local:fd2_execute_special_attack_skill:pAnimWorkBuf2\|ret:malloc | 0x140 | 1 | SCREEN_WIDTH | 00027b77 | 列距 0x280 的合成工作區中右半邊的起點欄：一個畫面寬 |
 | local:fd2_dialog_yes_no_prompt_loop:iVar4 | 0xc8 | 1 | SCREEN_HEIGHT | 00019cd6 | 列索引的上限 |
 | local:fd2_dialog_yes_no_prompt_loop:scanline_or_pace | 0xc8 | 1 | SCREEN_HEIGHT | 00019a01 | 列索引的上限 |

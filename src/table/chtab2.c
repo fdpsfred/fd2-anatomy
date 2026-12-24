@@ -127,7 +127,7 @@ const uint8 /* enum facing */ data_fd2_chapter_ch18_end_scene_char_facing_table[
     FACING_LEFT
 };
 
-/* data_fd2_chapter_combat_cinematic_mode_per_chapter @ 0x52363
+/* data_fd2_chapter_combat_cinematic_default_terrain_table @ 0x52363
  *
  * Default terrain of the battle cinematics of each chapter, indexed by
  * data_fd2_chapter_current_chapter_id: the BG.DAT (backdrop) and TAI.DAT (terrain
@@ -143,39 +143,39 @@ const uint8 /* enum facing */ data_fd2_chapter_ch18_end_scene_char_facing_table[
  * fd2_play_full_combat_cinematic reads the byte behind the table. It has no effect:
  * the scripted terrain replaces it (0x28C1E), and no attack sheet played there has a
  * lead-in scene, the only case that uses the other unit's backdrop. */
-const uint8 data_fd2_chapter_combat_cinematic_mode_per_chapter[30] = {
+const uint8 data_fd2_chapter_combat_cinematic_default_terrain_table[30] = {
     3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
     3, 3, 3, 3, 3, 3, 3, 3, 0, 0, 0, 3, 0, 0
 };
 
-/* 0x525DC-0x52617 (60 bytes) is the initial value of fd2_play_game_ending_cinematic's local arrays top_form, bottom_form and duel_mode. */
+/* 0x525DC-0x52617 (60 bytes) is the initial value of fd2_play_game_ending_cinematic's local arrays top_form, bottom_form and duel_terrain. */
 
-/* data_fd2_chapter_intro_portrait_pose_x_column_table @ 0x52635
+/* data_fd2_chapter_town_facility_x_table @ 0x52635
  *
  * X of the spot of each facility on the town picture, in pixels. Index:
- * chapter_intro_metadata_entry.category * 6 + data_fd2_ui_town_menu_cursor (enum
+ * chapter_town_metadata_entry.category * 6 + data_fd2_ui_town_menu_cursor (enum
  * town_menu_option), i.e. one row of six facilities per town picture.
- * data_fd2_chapter_intro_portrait_pose_y_row_table holds the Y at the same index.
+ * data_fd2_chapter_town_facility_y_table holds the Y at the same index.
  *
  * (x, y) is used in two ways:
- * - fd2_render_chapter_intro_overlay draws the 24x24 sprite of party member 0 with
+ * - fd2_render_town_screen draws the 24x24 sprite of party member 0 with
  *   its top left corner at (x, y) of the battle view, which starts at screen (4, 4)
  *   (0x2D031-0x2D053).
- * - The zoom into a facility (fd2_chapter_transition_with_intro) and back out
- *   (fd2_run_chapter_intro_menu_main, _typeB, _typeC) moves the point of the town
- *   screen that is shown in the middle between the screen centre and (x + 10, y): the
+ * - The zoom into a facility (fd2_enter_town_facility) and back out
+ *   (fd2_run_town_shop_menu, fd2_run_town_tavern_menu,
+ *   fd2_run_town_church_menu) moves the point of the town screen that is shown in the middle between the screen centre and (x + 10, y): the
  *   offsets are x - 0x96 and y - 0x64, scaled by frame / 10 (0x2D1EB-0x2D227). */
-const uint8 data_fd2_chapter_intro_portrait_pose_x_column_table[18] = {
+const uint8 data_fd2_chapter_town_facility_x_table[18] = {
     29,  41,  59, 154, 182,  10,
     90,  33,  53, 148, 222, 196,
     59,  10,  59, 130, 242, 136
 };
 
-/* data_fd2_chapter_intro_portrait_pose_y_row_table @ 0x52647
+/* data_fd2_chapter_town_facility_y_table @ 0x52647
  *
  * Y of the spot of each facility on the town picture, in pixels; index and use are
- * described at data_fd2_chapter_intro_portrait_pose_x_column_table. */
-const uint8 data_fd2_chapter_intro_portrait_pose_y_row_table[18] = {
+ * described at data_fd2_chapter_town_facility_x_table. */
+const uint8 data_fd2_chapter_town_facility_y_table[18] = {
      46, 109, 163, 139,  65,  10,
      30, 105, 163, 139,  85,   8,
      26, 144, 163, 150,  31,  20

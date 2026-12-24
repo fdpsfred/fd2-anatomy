@@ -480,11 +480,11 @@ int /* enum spell_menu_result */ fd2_spell_selection_menu_main(uint32 caster_idx
             n_targets, (uint32)targets);
     }
     else {
-        fd2_load_status_effect_sfx();
+        fd2_load_spell_sfx_bank();
         fd2_play_spell_palette_flash_with_sfx(spell_ids[data_fd2_ui_menu_cursor_idx]);
         data_fd2_battle_spell_handler_table[spell_ids[data_fd2_ui_menu_cursor_idx]](
             caster_idx, n_targets, targets);
-        fd2_stop_and_free_status_effect_sfx();
+        fd2_stop_and_free_spell_sfx_bank();
     }
 
     /* Settle the units the spell killed. */
@@ -499,8 +499,8 @@ int /* enum spell_menu_result */ fd2_spell_selection_menu_main(uint32 caster_idx
  * fd2_play_spell_palette_flash_with_sfx(spell_id) @ 0x1d6c8 (1 caller)
  *
  * Cast effect of a status-class spell (fd2_spell_selection_menu_main,
- * between fd2_load_status_effect_sfx and the spell's handler): start
- * sample 0 of the spell SFX bank that fd2_load_status_effect_sfx loaded,
+ * between fd2_load_spell_sfx_bank and the spell's handler): start
+ * sample 0 of the spell SFX bank that fd2_load_spell_sfx_bank loaded,
  * then flash VGA palette entry 0 SPELL_PALETTE_FLASH_COUNT times in the
  * spell's flash colour.
  *
@@ -518,7 +518,7 @@ void fd2_play_spell_palette_flash_with_sfx(int spell_id)
     /* Sample 0 of the spell SFX bank, played once; the bank's samples
      * have no names of their own, so the index stays a literal. */
     fd2_play_sfx_with_handle(
-        (uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 0, 1);
+        (uint32)data_fd2_audio_spell_sfx_bank_buf_ptr, 0, 1);
     for (flash_iter = 0; flash_iter < (int)SPELL_PALETTE_FLASH_COUNT; flash_iter++) {
         /* Palette entry 0 in the spell's flash colour for one tick. */
         outp(VGA_DAC_WRITE_INDEX_PORT, 0);

@@ -3,7 +3,7 @@ S:0001bbed:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：行動角色
 I:0001bbf1:1	named_const	`MENU_SLOT_COUNT`	0001bbf1,0001bbfa,0001bbff	agent	等於陣列長度的數：ECX=4 讓 REP MOVSD 複製 4 個 int32，即 0x51F05 的整個 16 byte 表 【中性寫法】0x51F05 的 16 byte 範本（區域陣列的初值）的元素數 4（REP MOVSD 的 dword 個數）；src/ 寫成區域陣列 sprite_groups 的初值，長度寫成 `MENU_SLOT_COUNT`	
 D:0001bbf6:1	local_array_elem	框架 −0x44 起 16 byte 的 int32[4] 選單精靈組編號陣列（選項範本副本）的位址	0001bbea,0001bbf6,0001bbff	agent	ESP 為入口 −0x78，+0x34 得 −0x44；當 REP MOVSD 的目的位址	
 M:0001bbff:R	block_range	資料區 0x51F05 起整段 16 byte 範本：4 個 int32 選項精靈組編號（值 8、9、10、11），是區域陣列 sprite_groups 的初值	0001bbf1,0001bbfa,0001bbff	agent	REP MOVSD 以 ESI=0x51F05 讀 4 個 dword 整段複製到框架；複製本身不區分個別元素，元素意義在 callee 讀框架副本時決定	len=I:0001bbf1:1*4
-M:0001bbff:W	block_range	框架 −0x44 起 16 byte 的 int32[4] 選單精靈組編號陣列（區域陣列 sprite_groups，整段寫入）	0001bbf1,0001bbf6,0001bbff	agent	同一條 REP MOVSD 的寫入端；之後只以位址傳給 fd2_open_settings_dialog_with_slide、fd2_settings_menu_input_step、fd2_close_settings_dialog_with_slide 當第 1 個參數	len=I:0001bbf1:1*4
+M:0001bbff:W	block_range	框架 −0x44 起 16 byte 的 int32[4] 選單精靈組編號陣列（區域陣列 sprite_groups，整段寫入）	0001bbf1,0001bbf6,0001bbff	agent	同一條 REP MOVSD 的寫入端；之後只以位址傳給 fd2_open_cross_menu_with_slide、fd2_settings_menu_input_step、fd2_close_cross_menu_with_slide 當第 1 個參數	len=I:0001bbf1:1*4
 I:0001bc01:1	named_const	`MENU_SLOT_COUNT`	0001bc01,0001bc0a,0001bc0f	agent	等於陣列長度的數：ECX=4 讓 REP MOVSD 複製 4 個 int32，即 0x53F32 的整個 16 byte 表 【中性寫法】0x53F32 的 16 byte 範本（區域陣列的初值）的元素數 4（REP MOVSD 的 dword 個數）；src/ 寫成區域陣列 slot_disabled 的初值，長度寫成 `MENU_SLOT_COUNT`	
 D:0001bc06:1	local_array_elem	框架 −0x34 起 16 byte 的 int32[4] 選項停用旗標陣列（狀態範本副本）的位址	0001bbea,0001bc06,0001bc0f	agent	ESP 為入口 −0x78，+0x44 得 −0x34；當 REP MOVSD 的目的位址	
 M:0001bc0f:R	block_range	資料區 0x53F32 起整段 16 byte 範本：4 個 int32 選項停用旗標（全為 0），是區域陣列 slot_disabled 的初值	0001bc01,0001bc0a,0001bc0f	agent	REP MOVSD 以 ESI=0x53F32 讀 4 個 dword 整段複製到框架；複製本身不區分個別元素	len=I:0001bc01:1*4
@@ -16,12 +16,12 @@ I:0001bc2e:0	plain_value	空指標 0：fd2_compute_aoe_targets 的輸出緩衝�
 I:0001bc58:1	flag_value	選項停用旗標 1（真）：第 1 項「給予」停用	0001bc54,0001bc56,0001bc58	agent	相鄰格沒有我方單位（目標數為 0）時寫入；依 fd2_settings_menu_input_step 紀錄非 0 表示該方向槽不可選	
 S:0001bc58:W	local_array_elem	框架 −0x34 起 int32[4] 選項停用旗標陣列的第 1 項（−0x30）：「給予」選項的停用旗標	0001bc06,0001bc58	agent	ESP 為入口 −0x78，+0x48 得 −0x30，即 −0x34 起陣列的 +4	
 D:0001bc60:1	local_array_elem	框架 −0x34 起 int32[4] 選項停用旗標陣列的位址	0001bc60,0001bc64,0001bc65	agent	ESP 為入口 −0x78，+0x44 得 −0x34；以第 1 個參數傳給 fd2_select_first_enabled_menu_slot，它把游標設成第一個沒停用的選項	
-D:0001bc6d:1	local_array_elem	框架 −0x34 起 int32[4] 選項停用旗標陣列的位址	0001bc6d,0001bc71,0001bc77	agent	ESP 為入口 −0x78，+0x44 得 −0x34；先推入，成為 fd2_open_settings_dialog_with_slide 的第 2 個參數（停用旗標）	
-D:0001bc72:1	local_array_elem	框架 −0x44 起 int32[4] 選單精靈組編號陣列的位址	0001bc71,0001bc72,0001bc76,0001bc77	agent	一次 PUSH 後 ESP 為入口 −0x7C，+0x38 得 −0x44；成為 fd2_open_settings_dialog_with_slide 的第 1 個參數（精靈組編號）	
+D:0001bc6d:1	local_array_elem	框架 −0x34 起 int32[4] 選項停用旗標陣列的位址	0001bc6d,0001bc71,0001bc77	agent	ESP 為入口 −0x78，+0x44 得 −0x34；先推入，成為 fd2_open_cross_menu_with_slide 的第 2 個參數（停用旗標）	
+D:0001bc72:1	local_array_elem	框架 −0x44 起 int32[4] 選單精靈組編號陣列的位址	0001bc71,0001bc72,0001bc76,0001bc77	agent	一次 PUSH 後 ESP 為入口 −0x7C，+0x38 得 −0x44；成為 fd2_open_cross_menu_with_slide 的第 1 個參數（精靈組編號）	
 D:0001bc7f:1	local_array_elem	框架 −0x34 起 int32[4] 選項停用旗標陣列的位址	0001bc7f,0001bc83,0001bc89	agent	ESP 為入口 −0x78，+0x44 得 −0x34；成為 fd2_settings_menu_input_step 的第 2 個參數；迴圈回到 0x1BC7F 時 ESP 已由 0x1BC90 還原	
 D:0001bc84:1	local_array_elem	框架 −0x44 起 int32[4] 選單精靈組編號陣列的位址	0001bc83,0001bc84,0001bc88,0001bc89	agent	一次 PUSH 後 ESP 為入口 −0x7C，+0x38 得 −0x44；成為 fd2_settings_menu_input_step 的第 1 個參數	
-D:0001bc97:1	local_array_elem	框架 −0x34 起 int32[4] 選項停用旗標陣列的位址	0001bc97,0001bc9b,0001bca1	agent	ESP 為入口 −0x78，+0x44 得 −0x34；成為 fd2_close_settings_dialog_with_slide 的第 2 個參數	
-D:0001bc9c:1	local_array_elem	框架 −0x44 起 int32[4] 選單精靈組編號陣列的位址	0001bc9b,0001bc9c,0001bca0,0001bca1	agent	一次 PUSH 後 ESP 為入口 −0x7C，+0x38 得 −0x44；成為 fd2_close_settings_dialog_with_slide 的第 1 個參數	
+D:0001bc97:1	local_array_elem	框架 −0x34 起 int32[4] 選項停用旗標陣列的位址	0001bc97,0001bc9b,0001bca1	agent	ESP 為入口 −0x78，+0x44 得 −0x34；成為 fd2_close_cross_menu_with_slide 的第 2 個參數	
+D:0001bc9c:1	local_array_elem	框架 −0x44 起 int32[4] 選單精靈組編號陣列的位址	0001bc9b,0001bc9c,0001bca0,0001bca1	agent	一次 PUSH 後 ESP 為入口 −0x7C，+0x38 得 −0x44；成為 fd2_close_cross_menu_with_slide 的第 1 個參數	
 I:0001bca9:0	flag_value	fd2_composite_battle_frame 第 1 個參數：略過調色盤循環的旗標 0（假，推進調色盤循環動畫）	0001bca9,0001bcab	agent	依 callee 紀錄為 0 時呼叫 fd2_update_palette_cycle_anim，當布林使用	
 S:0001bcb8:W	local_var	框架 −0x1C：關閉選單時的游標 world X 座標（`data_fd2_battle_cursor_world_x` 的副本）	0001bcb3,0001bcb8,0001bf00,0001bf04	agent	ESP 為入口 −0x78，+0x5C 得 −0x1C；只在給予分支 0x1BF00 讀回，當 fd2_pan_cursor_to_tile_animated 的第 1 個參數把游標移回原處	
 S:0001bcc1:W	local_var	框架 −0x18：關閉選單時的游標 world Y 座標（`data_fd2_battle_cursor_world_y` 的副本）	0001bcbc,0001bcc1,0001befc,0001bf04	agent	ESP 為入口 −0x78，+0x60 得 −0x18；只在給予分支 0x1BEFC 讀回，當 fd2_pan_cursor_to_tile_animated 的第 2 個參數	
@@ -82,6 +82,6 @@ I:0001bf3b:1	named_const	`INVENTORY_ADD_FULL`	0001bf33,0001bf3b,0001bf3e	agent	�
 S:0001bf53:W	local_var	框架 −0x20：給予者選中的背包格索引（`data_fd2_ui_menu_cursor_idx` 的副本）	0001bf4e,0001bf53,0001bf5a,0001bf90	agent	ESP 為入口 −0x78，+0x58 得 −0x20；接著打開對象的背包會改寫 `data_fd2_ui_menu_cursor_idx`，所以先存起來	
 I:0001bf57:0	flag_value	fd2_inventory_selection_modal_dispatch 第 2 個參數：只接受有使用效果道具的旗標 0（假）	0001bf57,0001bf5a	agent	在對象背包中選任一道具交換	
 S:0001bf90:R	local_var	框架 −0x20：給予者選中的背包格索引	0001bf53,0001bf90,0001bf95	agent	ESP 為入口 −0x78，+0x58 得 −0x20；成為 fd2_remove_inventory_slot_at 的第 2 個參數，移除給予者原本那一格	
-I:0001bfa7:1	flag_value	`data_fd2_battle_player_action_result_code` 寫入 1（真，行動已執行）	0001bf4c,0001bfa4,0001bfa7	agent	給予完成（直接放入或交換）後寫入；fd2_player_action_menu_loop 只把它與 0 比較並回傳，當真假值使用	
+I:0001bfa7:1	flag_value	`data_fd2_battle_player_item_given_flag` 寫入 1（真，行動已執行）	0001bf4c,0001bfa4,0001bfa7	agent	給予完成（直接放入或交換）後寫入；fd2_player_action_menu_loop 只把它與 0 比較並回傳，當真假值使用	
 I:0001bfbc:1	named_const	`MENU_SLOT_RIGHT`	0001bfbc,0001bfc3,0001bfc6	agent	相等時呼叫 fd2_equip_unequip_inventory_menu；不相等（3，「丟棄」）時走 0x1BFCD 【中性寫法】道具指令選單的選項索引 2（「整理裝備」）；src/ 寫成字面值 2，沒有具名常數	
 I:0001bfcd:0	flag_value	fd2_inventory_selection_modal_dispatch 第 2 個參數：只接受有使用效果道具的旗標 0（假）	0001bfcd,0001bfd0	agent	丟棄時任何道具都可選；確認後 fd2_remove_inventory_slot_at 移除該格	

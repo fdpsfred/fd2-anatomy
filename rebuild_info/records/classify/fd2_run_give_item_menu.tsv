@@ -9,7 +9,7 @@ S:0002f915:W	local_array_elem	框架 −0x14 起 uint8[8] 可給道具 ID 清單
 I:0002f925:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：索引 ×4（SHL 2）	0002f923,0002f925,0002f928	agent	EDX = 給予者索引 EDI，SHL 2 得 idx*4，0x2F928 ADD EDX,EDI 得 idx*5，再由 0x2F92A SHL 4 得 idx*0x50	
 I:0002f92a:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：idx×5 再 ×16（SHL 4）	0002f928,0002f92a,0002f932	agent	SHL 4 得 idx*0x50，0x2F932 以 [EDX+EAX+8] 加到陣列基底	
 M:0002f932:R	struct_field	`runtime_char.char_id`	0002f923,0002f92d,0002f932,0002f937,0002f938	agent	EAX = `data_fd2_battle_runtime_char_array_ptr`，EDX = 給予者索引（EDI，0x2FA0B 從 `data_fd2_ui_menu_cursor_idx` 取得）×0x50；讀出後加 1 寫進 `data_fd2_dialog_last_action_text_id_param`，供「沒有可給的道具」對話引用給予者名稱 【中性寫法】`runtime_char` +0x08 `char_id`（uint8）	
-M:0002f942:R	array_elem	`data_fd2_ui_town_menu_cursor`	0002f93d,0002f942,0002f949,0002f94a	agent	以 0x5412B 的值當索引，MOVZX 讀表 0x52659 的 byte，以第 1 個參數傳給 fd2_dialog_open_speaker_portrait（DATO.DAT 肖像編號） 【中性寫法】`data_fd2_chapter_intro_menu_speaker_portrait_id_table` 第 `data_fd2_ui_town_menu_cursor` 項（uint8）：目前選單模式的說話者肖像編號	
+M:0002f942:R	array_elem	`data_fd2_ui_town_menu_cursor`	0002f93d,0002f942,0002f949,0002f94a	agent	以 0x5412B 的值當索引，MOVZX 讀表 0x52659 的 byte，以第 1 個參數傳給 fd2_dialog_open_speaker_portrait（DATO.DAT 肖像編號） 【中性寫法】`data_fd2_ui_town_menu_speaker_portrait_id_table` 第 `data_fd2_ui_town_menu_cursor` 項（uint8）：目前選單模式的說話者肖像編號	
 I:0002f952:0	flag_value	fd2_display_dialog_scene 第 9 個參數：肖像眨眼旗標 1（真）	0002f952,0002f974	agent	第一個 PUSH 是第 9 個參數；輸出字元時執行肖像眨眼	
 I:0002f954:0	named_const	`DIALOG_LINE_HEIGHT`	0002f954,0002f974	agent	fd2_display_dialog_scene 第 8 個參數 【中性寫法】遊戲文字的行高 0x13 列	
 I:0002f956:0	named_const	`DIALOG_TEXT_BG_COLOR`	0002f956,0002f974	agent	fd2_display_dialog_scene 第 7 個參數 【中性寫法】遊戲文字的背景色盤索引 0x4A	
@@ -19,7 +19,7 @@ I:0002f95f:0	named_const	`SCREEN_PITCH`	0002f95f,0002f974	agent	fd2_display_dial
 I:0002f964:0	named_const	`PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119)`	0002f964,0002f974	agent	fd2_display_dialog_scene 第 3 個參數 【中性寫法】下方對話框文字起點的 VGA 位址 0xA94CC（0xA0000 + 0x77×0x140 + 0xC）；src/ 寫成字面值 0xa94cc	
 I:0002f969:0	named_const	`GAME_TEXT_GIVER_HAS_NOTHING`	0002f91b,0002f91d,0002f969,0002f96e,0002f974	agent	只在收集數 EBX 為 0（0x2F91D 不跳）時走到；fd2_display_dialog_scene 第 2 個參數（頁編號），第 1 個參數是 0x53A7D `data_fd2_all_game_text_ptr` 【中性寫法】遊戲文字頁編號 0x1FF：給予者背包沒有道具時的對話頁；src/ 寫成字面值 0x1ff，沒有具名常數	
 I:0002f985:0	flag_value	fd2_wait_for_input_dialog_with_blink 第 1 個參數：畫動畫游標的旗標 1（真）	0002f97c,0002f985,0002f987,0002fb67	agent	callee 在參數等於 1 時畫並切換游標精靈；回傳的掃描碼沒有被使用；0x2F97C 起這段也是背包已滿分支（0x2FB67 JMP 到 0x2F97D）共用的收尾	
-M:0002f999:R	array_elem	`data_fd2_ui_town_menu_cursor`	0002f8fa,0002f994,0002f999,0002f9a0,0002f9a1	agent	迴圈開頭（入口 0x2F8FA JMP 與各分支跳回 0x2F994），以第 1 個參數傳給 fd2_dialog_open_speaker_portrait 【中性寫法】`data_fd2_chapter_intro_menu_speaker_portrait_id_table` 第 `data_fd2_ui_town_menu_cursor` 項（uint8）：目前選單模式的說話者肖像編號	
+M:0002f999:R	array_elem	`data_fd2_ui_town_menu_cursor`	0002f8fa,0002f994,0002f999,0002f9a0,0002f9a1	agent	迴圈開頭（入口 0x2F8FA JMP 與各分支跳回 0x2F994），以第 1 個參數傳給 fd2_dialog_open_speaker_portrait 【中性寫法】`data_fd2_ui_town_menu_speaker_portrait_id_table` 第 `data_fd2_ui_town_menu_cursor` 項（uint8）：目前選單模式的說話者肖像編號	
 I:0002f9a9:0	flag_value	fd2_display_dialog_scene 第 9 個參數：肖像眨眼旗標 1（真）	0002f9a9,0002f9cb	agent	第一個 PUSH 是第 9 個參數	
 I:0002f9ab:0	named_const	`DIALOG_LINE_HEIGHT`	0002f9ab,0002f9cb	agent	fd2_display_dialog_scene 第 8 個參數 【中性寫法】遊戲文字的行高 0x13 列	
 I:0002f9ad:0	named_const	`DIALOG_TEXT_BG_COLOR`	0002f9ad,0002f9cb	agent	fd2_display_dialog_scene 第 7 個參數 【中性寫法】遊戲文字的背景色盤索引 0x4A	
@@ -30,7 +30,7 @@ I:0002f9bb:0	named_const	`PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119)`	0002f9
 I:0002f9c0:0	named_const	`GAME_TEXT_GIVE_WHOSE_ITEM`	0002f9c0,0002f9c5,0002f9cb,0002f9f6	agent	fd2_display_dialog_scene 第 2 個參數（頁編號），第 1 個參數是 `data_fd2_all_game_text_ptr`；對話關閉後接著 fd2_party_roster_single_select_loop 選給予者 【中性寫法】遊戲文字頁編號 0x200：每輪開頭選給予者前的提示對話頁；src/ 寫成字面值 0x200，沒有具名常數	
 I:0002f9d3:0	plain_value	肖像畫格編號 0	0002f9d3,0002f9d5	agent	fd2_paint_portrait_to_dialog_area 第 1 個參數	
 I:0002f9dd:0	flag_value	fd2_wait_for_input_dialog_with_blink 第 1 個參數：畫動畫游標的旗標 1（真）	0002f9dd,0002f9df	agent	回傳的掃描碼沒有被使用	
-I:0002fa02:1	named_const	`MENU_SELECT_CANCELLED`	0002f9f6,0002f9fb,0002fa02,0002fa05	agent	EBX 是 callee 回傳值，跨 fd2_close_intro_dialog_with_slide_out 保留；等於 −1 時 JZ 到 0x2FF9E（fd2_run_chapter_intro_menu_typeB 內的共用尾段 ADD ESP,8／POP EDI、ESI、EBX／RET）離開函式 【中性寫法】fd2_party_roster_single_select_loop 的選擇結果碼 −1（以 Esc 取消）；src/ 寫成字面值 -1，沒有具名常數	
+I:0002fa02:1	named_const	`MENU_SELECT_CANCELLED`	0002f9f6,0002f9fb,0002fa02,0002fa05	agent	EBX 是 callee 回傳值，跨 fd2_close_intro_dialog_with_slide_out 保留；等於 −1 時 JZ 到 0x2FF9E（fd2_run_town_tavern_menu 內的共用尾段 ADD ESP,8／POP EDI、ESI、EBX／RET）離開函式 【中性寫法】fd2_party_roster_single_select_loop 的選擇結果碼 −1（以 Esc 取消）；src/ 寫成字面值 -1，沒有具名常數	
 I:0002fa15:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：索引 ×4（SHL 2）	0002fa0b,0002fa13,0002fa15,0002fa18	agent	EDI = `data_fd2_ui_menu_cursor_idx`（選中的名單槽，即給予者索引），EAX = EDI，SHL 2 後 0x2FA18 加 EDI 得 idx*5	
 I:0002fa1a:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：idx×5 再 ×16（SHL 4）	0002fa18,0002fa1a,0002fa1d,0002fa23	agent	SHL 4 得 idx*0x50，0x2FA23 加到 `data_fd2_battle_runtime_char_array_ptr` 得給予者角色紀錄位址 ESI	
 I:0002fa2e:1	plain_value	`data_fd2_ui_menu_cursor_idx` 初始化為 0	0002f91b,0002f91d,0002fa2e	agent	有可給道具時（EBX ≠ 0，0x2F91D JNZ）開道具選單前把游標設回第 0 項	
@@ -40,7 +40,7 @@ D:0002fa44:1	local_array_elem	框架 −0x14 起 uint8[8] 可給道具 ID 清單
 I:0002fa58:0	flag_value	fd2_shop_menu_input_loop 第 3 個參數：賣出模式旗標 1（真）	0002fa58,0002fa60	agent	三個推入中最先推入（0x2FA58，呼叫時位於 callee 入口 ESP +0xC），是 fd2_shop_menu_input_loop 的第 3 個參數；「第 5 個參數」指 callee 只取低 8 位元再傳給 fd2_render_shop_item_grid 的參數位置	
 D:0002fa5a:1	local_array_elem	框架 −0x14 起 uint8[8] 可給道具 ID 清單的位址（第 0 項）	0002fa58,0002fa5a,0002fa5e,0002fa5f,0002fa60	agent	PUSH 1 後 ESP 為入口 −0x18，+4 得 −0x14；以第 2 個參數傳給 fd2_shop_menu_input_loop，第 1 個參數是道具數 EBX	
 I:0002fa68:1	named_const	`MENU_SELECT_CANCELLED`	0002fa60,0002fa68,0002fa6b	agent	等於 −1 時 JZ 到 0x2F98F 關閉對話框後回到迴圈開頭重選給予者 【中性寫法】fd2_shop_menu_input_loop 的結果碼 −1（以 Esc 取消）；src/ 寫成字面值 -1，沒有具名常數	
-M:0002fa81:R	array_elem	`data_fd2_ui_town_menu_cursor`	0002fa7c,0002fa81,0002fa88,0002fa89	agent	選定道具後開選受贈者的提示對話，以第 1 個參數傳給 fd2_dialog_open_speaker_portrait 【中性寫法】`data_fd2_chapter_intro_menu_speaker_portrait_id_table` 第 `data_fd2_ui_town_menu_cursor` 項（uint8）：目前選單模式的說話者肖像編號	
+M:0002fa81:R	array_elem	`data_fd2_ui_town_menu_cursor`	0002fa7c,0002fa81,0002fa88,0002fa89	agent	選定道具後開選受贈者的提示對話，以第 1 個參數傳給 fd2_dialog_open_speaker_portrait 【中性寫法】`data_fd2_ui_town_menu_speaker_portrait_id_table` 第 `data_fd2_ui_town_menu_cursor` 項（uint8）：目前選單模式的說話者肖像編號	
 I:0002fa91:0	flag_value	fd2_display_dialog_scene 第 9 個參數：肖像眨眼旗標 1（真）	0002fa91,0002fab3	agent	第一個 PUSH 是第 9 個參數	
 I:0002fa93:0	named_const	`DIALOG_LINE_HEIGHT`	0002fa93,0002fab3	agent	fd2_display_dialog_scene 第 8 個參數 【中性寫法】遊戲文字的行高 0x13 列	
 I:0002fa95:0	named_const	`DIALOG_TEXT_BG_COLOR`	0002fa95,0002fab3	agent	fd2_display_dialog_scene 第 7 個參數 【中性寫法】遊戲文字的背景色盤索引 0x4A	
@@ -56,7 +56,7 @@ I:0002faf7:1	named_const	`INVENTORY_SLOT_COUNT`	0002fae9,0002faef,0002faf7,0002f
 I:0002fb04:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：索引 ×4（SHL 2）	0002fafc,0002fb02,0002fb04,0002fb07	agent	EDX = `data_fd2_ui_menu_cursor_idx`（受贈者索引），EAX = EDX，SHL 2 後 0x2FB07 加 EDX 得 idx*5	
 I:0002fb09:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：idx×5 再 ×16（SHL 4）	0002fb07,0002fb09,0002fb12	agent	SHL 4 得 idx*0x50，0x2FB12 以 [EDX+EAX+8] 加到陣列基底	
 M:0002fb12:R	struct_field	`runtime_char.char_id`	0002fafc,0002fb0c,0002fb12,0002fb17,0002fb18	agent	EDX = `data_fd2_battle_runtime_char_array_ptr`，EAX = 受贈者索引×0x50；讀出後加 1 寫進 `data_fd2_dialog_last_action_text_id_param`，供背包已滿對話引用受贈者名稱 【中性寫法】`runtime_char` +0x08 `char_id`（uint8）	
-M:0002fb22:R	array_elem	`data_fd2_ui_town_menu_cursor`	0002fb1d,0002fb22,0002fb29,0002fb2a	agent	以第 1 個參數傳給 fd2_dialog_open_speaker_portrait 【中性寫法】`data_fd2_chapter_intro_menu_speaker_portrait_id_table` 第 `data_fd2_ui_town_menu_cursor` 項（uint8）：目前選單模式的說話者肖像編號	
+M:0002fb22:R	array_elem	`data_fd2_ui_town_menu_cursor`	0002fb1d,0002fb22,0002fb29,0002fb2a	agent	以第 1 個參數傳給 fd2_dialog_open_speaker_portrait 【中性寫法】`data_fd2_ui_town_menu_speaker_portrait_id_table` 第 `data_fd2_ui_town_menu_cursor` 項（uint8）：目前選單模式的說話者肖像編號	
 I:0002fb32:0	flag_value	fd2_display_dialog_scene 第 9 個參數：肖像眨眼旗標 1（真）	0002fb32,0002fb5d	agent	第一個 PUSH 是第 9 個參數	
 I:0002fb34:0	named_const	`DIALOG_LINE_HEIGHT`	0002fb34,0002fb5d	agent	fd2_display_dialog_scene 第 8 個參數 【中性寫法】遊戲文字的行高 0x13 列	
 I:0002fb36:0	named_const	`DIALOG_TEXT_BG_COLOR`	0002fb36,0002fb5d	agent	fd2_display_dialog_scene 第 7 個參數 【中性寫法】遊戲文字的背景色盤索引 0x4A	

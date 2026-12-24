@@ -25,7 +25,7 @@
   - `fd2_set_full_vga_palette_to_color`（0x1EE66、0x1EE99）與 `fd2_set_vga_palette_range_with_add`（0x1EE81、0x1EEB4、0x1EF04、0x1EF1F、0x1EF3A、0x1EF55）：中毒與暴擊時的全畫面閃色，寫的是 VGA 的 I/O 埠，模擬器做不到；它們的回傳值沒有被使用，也不寫函式之後讀的遊戲資料。兩個都是 cdecl（呼叫後 `ADD ESP,0xC`），以 `RET` 返回。
   - `delay`（0x1EE70、0x1EE8B、0x1EEA3、0x1EF0E、0x1EF29、0x1EF44）：閃色之間的等待，只影響時間；cdecl（呼叫後 `ADD ESP,4`）。
 - 起始快照：CH02 與 CH26 的戰場起點。CH02 有三種隊伍與沒有武器的 NPC，數值小；CH26 有飛行單位、進階職業與四位數的能力值。
-- 堆積擁有者與指標欄位：`data_fd2_battle_runtime_char_array_ptr`（0x1ECEF 讀出當陣列基底，防守方的 HP 與中毒回合寫在它所指的區塊）、`data_fd2_battle_tile_map_ptr` 與 `data_fd2_tile_attribute_flags_buffer_ptr`（fd2_read_tile_attribute_at_pos 讀）。
+- 堆積擁有者與指標欄位：`data_fd2_battle_runtime_char_array_ptr`（0x1ECEF 讀出當陣列基底，防守方的 HP 與中毒回合寫在它所指的區塊）、`data_fd2_battle_tile_map_ptr` 與 `data_fd2_tile_attribute_table_ptr`（fd2_read_tile_attribute_at_pos 讀）。
 - 回傳值：防守方在這次攻擊後的 HP（0x1F041），比 32 位元。其他結果寫在防守方的 `runtime_char`（+0x40、+0x25）、`data_fd2_battle_last_hit_or_miss_flag`（0x1ECDA、0x1EEDD）、`data_fd2_battle_pending_xp_credit`（0x1F024、0x1F03C）與亂數種子，由遊戲資料寫入的比對涵蓋。
 
 每章 21 × 21 × 32 = 14112 次執行。
@@ -39,10 +39,10 @@ arg 0-20
 seed 0-31
 owner data_fd2_battle_runtime_char_array_ptr
 owner data_fd2_battle_tile_map_ptr
-owner data_fd2_tile_attribute_flags_buffer_ptr
+owner data_fd2_tile_attribute_table_ptr
 pointer data_fd2_battle_runtime_char_array_ptr+0
 pointer data_fd2_battle_tile_map_ptr+0
-pointer data_fd2_tile_attribute_flags_buffer_ptr+0
+pointer data_fd2_tile_attribute_table_ptr+0
 patch fd2_set_full_vga_palette_to_color+0=c3     # RET: VGA port writes only
 patch fd2_set_vga_palette_range_with_add+0=c3    # RET: VGA port writes only
 patch delay+0=c3                                 # RET: waits only

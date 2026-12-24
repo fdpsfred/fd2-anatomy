@@ -3,7 +3,7 @@
 判斷者：agent
 
 ## 參數
-- 無：本體不讀任何暫存器參數或入口 ESP 以上的堆疊位置，只讀全域 0x53B13、0x53A79、0x53A49 並以固定立即數呼叫 callee；結尾 0x33AA9 以 ESP 不變的 JMP 尾跳進 fd2_stop_and_free_status_effect_sfx（0x1D4F6），由它返回，沒有回傳值的用途。依據：0003396a-00033aa9
+- 無：本體不讀任何暫存器參數或入口 ESP 以上的堆疊位置，只讀全域 0x53B13、0x53A79、0x53A49 並以固定立即數呼叫 callee；結尾 0x33AA9 以 ESP 不變的 JMP 尾跳進 fd2_stop_and_free_spell_sfx_bank（0x1D4F6），由它返回，沒有回傳值的用途。依據：0003396a-00033aa9
 
 ## 手寫組語函式
 - 否：入口是 `PUSH 0x28` 加 `CALL __CHK` 的編譯器序言，其餘是一般的 cdecl 呼叫與 `ADD ESP` 清除，最後的 JMP 是編譯器的尾呼叫最佳化。依據：0003396a, 0003396f, 00033991, 00033aa9

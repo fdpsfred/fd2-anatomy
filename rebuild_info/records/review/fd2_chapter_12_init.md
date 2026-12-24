@@ -7,9 +7,9 @@
 | 000333f5-000333fa | src/field/chinit.c:659-660 | 行為相同 | `PUSH 0x28`／`CALL` 0x36CD7 __CHK 是編譯器的堆疊探測，回來時推入的值已清掉；不保存暫存器、不配置框架。整個執行路徑沒有指令讀入口 ESP 以上的位置或傳入的暫存器，與 `void (void)` 相符。重建版的探測量同為 0x28 |
 | 000333ff-000333ff | src/field/chinit.c:661 | 行為相同 | 呼叫 0x205DA fd2_init_battle_state_for_chapter，沒有參數，不使用回傳值 |
 | 00033404-0003340d | src/field/chinit.c:662 | 行為相同 | 先推入 Y＝4、後推入 X＝4，呼叫 0x135DD fd2_pan_cursor_and_window（cdecl 兩個參數：目標 X、目標 Y），`ADD ESP,8` 清除。src/ 的引數順序 (4, 4) 相同 |
-| 00033410-00033410 | src/field/chinit.c:663 | 行為相同 | `MOV byte [0x53AFA],1`：8 位元寫入 `data_fd2_chapter_init_phase_flag`（src/ 宣告為 `uint8`），寫入的先後與呼叫的相對位置與 src/ 相同 |
-| 00033417-0003341e | src/field/chinit.c:664 | 行為相同 | 推入出場群組 1，呼叫 0x10B4E fd2_load_chapter_portraits_and_dump_tmp（cdecl 一個參數），`ADD ESP,4` 清除 |
-| 00033421-00033421 | src/field/chinit.c:665 | 行為相同 | `MOV byte [0x53AFA],0`：8 位元寫入 `data_fd2_chapter_init_phase_flag`，寫入的先後與 src/ 相同 |
+| 00033410-00033410 | src/field/chinit.c:663 | 行為相同 | `MOV byte [0x53AFA],1`：8 位元寫入 `data_fd2_chapter_spawn_exact_position_flag`（src/ 宣告為 `uint8`），寫入的先後與呼叫的相對位置與 src/ 相同 |
+| 00033417-0003341e | src/field/chinit.c:664 | 行為相同 | 推入出場群組 1，呼叫 0x10B4E fd2_place_spawn_group_and_dump_tmp（cdecl 一個參數），`ADD ESP,4` 清除 |
+| 00033421-00033421 | src/field/chinit.c:665 | 行為相同 | `MOV byte [0x53AFA],0`：8 位元寫入 `data_fd2_chapter_spawn_exact_position_flag`，寫入的先後與 src/ 相同 |
 | 00033428-0003342f | src/field/chinit.c:666 | 行為相同 | 推入過場事件編號 0x28，呼叫 0x1366A fd2_cutscene_event_trigger（cdecl 一個參數），`ADD ESP,4` 清除 |
 | 00033432-0003343b | src/field/chinit.c:667 | 行為相同 | 先推入 Y＝0x28、後推入 X＝0xB，呼叫 0x135DD fd2_pan_cursor_and_window（cdecl 兩個參數：目標 X、目標 Y），`ADD ESP,8` 清除。src/ 的引數順序 (0xB, 0x28) 相同 |
 | 0003343e-00033445 | src/field/chinit.c:668 | 行為相同 | 推入過場事件編號 0x29，呼叫 0x1366A fd2_cutscene_event_trigger（cdecl 一個參數），`ADD ESP,4` 清除。0x33440 的 `CALL` 也是 fd2_chapter_22_init（0x3369B，已推入 0x43）跳進來的落點，不經過 0x3343E 的 `PUSH 0x29` |

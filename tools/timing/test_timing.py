@@ -724,11 +724,11 @@ class CountTest(unittest.TestCase):
         """The record's rows are checked against each side's code before anything is marked."""
         row = lambda fn, kind, addr, target: {"func": fn, "kind": kind, "addr": addr, "target": target,
                                               "judge": "agent", "note": "x"}
-        jmp = row("fd2_stop_and_free_status_effect_sfx", "jmp", "0001d518", "0001a80a")
+        jmp = row("fd2_stop_and_free_spell_sfx_bank", "jmp", "0001d518", "0001a80a")
         fall = row("fd2_load_and_fade_in_cinematic_image", "fall", "0001f882", "fd2_play_palette_fade_to_black")
         o, r = snap("orig", "idle"), snap("rebuild", "idle")
         m = T.epilogue_marks(o, [jmp["func"], fall["func"]], [jmp, fall])
-        self.assertEqual(m, {o.layout.to_linear(0x1d518): "fd2_stop_and_free_status_effect_sfx jmp 0001d518"})
+        self.assertEqual(m, {o.layout.to_linear(0x1d518): "fd2_stop_and_free_spell_sfx_bank jmp 0001d518"})
         m = T.epilogue_marks(r, [jmp["func"], fall["func"]], [jmp, fall])
         self.assertEqual(list(m.values()), ["fd2_load_and_fade_in_cinematic_image fall 0001f882"])
         (a,) = m
@@ -747,13 +747,13 @@ class CountTest(unittest.TestCase):
             T.epilogue_marks(r, [jmp["func"]], [row(jmp["func"], "fall", "0001d51d", "fd2_blit_rectangle")])
 
     def test_shared_epilogue_is_the_only_difference(self):
-        """fd2_stop_and_free_status_effect_sfx: the original leaves by a JMP into another function's
+        """fd2_stop_and_free_spell_sfx_bank: the original leaves by a JMP into another function's
         epilogue, the build by its own. Without the record row the counts differ by that one
         instruction; with it they are equal and the row is reported as run; a row that never runs
         fails the spec."""
-        body = ("snapshots idle %d\ncall fd2_stop_and_free_status_effect_sfx\nstub fd2_play_sfx_with_handle\n"
-                "stub free\ntrack fd2_stop_and_free_status_effect_sfx\n" % CH)
-        fn = "fd2_stop_and_free_status_effect_sfx"
+        body = ("snapshots idle %d\ncall fd2_stop_and_free_spell_sfx_bank\nstub fd2_play_sfx_with_handle\n"
+                "stub free\ntrack fd2_stop_and_free_spell_sfx_bank\n" % CH)
+        fn = "fd2_stop_and_free_spell_sfx_bank"
         plain = T.count(T.parse_spec("```timing\n%s```\n" % body, "t"), ["orig", "rebuild"],
                         TEST / "out" / "epi_plain", SNAP)
         self.assertFalse(plain["ok"])
@@ -1086,7 +1086,7 @@ def strip_ms(text: str) -> str:
 class FrameLoopsTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.res = T.loops(["fd2_tile_blit_24x24_passthrough", "fd2_render_summon_aura_sprite_ring",
+        cls.res = T.loops(["fd2_tile_blit_24x24_passthrough", "fd2_tick_cast_anim_blaze",
                            "fd2_ani_decoder_decode_frame_bytes",
                            "fd2_ani_decoder_chunk_palette_fill_byte"], TEST / "loops.tsv")
 
@@ -1124,7 +1124,7 @@ class FrameLoopsTest(unittest.TestCase):
         self.assertEqual(reach, sorted(reach))                # direct rows first
         # src/gfx/rndscene.c: no direct caller, reached through the spell-cast phase handler
         # table; the loops holding the table call reach it with a table hop marked "~"
-        aura = t["fd2_render_summon_aura_sprite_ring"]
+        aura = t["fd2_tick_cast_anim_blaze"]
         self.assertTrue(aura)
         self.assertTrue(all("~" in r["via_target"] for r in aura))
         # the ANI chunk handlers are only entries of the decoder's call table (0x36CBC)

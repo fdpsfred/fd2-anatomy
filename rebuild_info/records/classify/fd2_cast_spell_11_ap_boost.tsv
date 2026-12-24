@@ -1,5 +1,5 @@
 key	class	target	basis	judge	note	range
-I:000226f4:1	plain_value	寫進 0x53EC4（`data_fd2_battle_spell_aoe_count_and_fx_queue_idx`）的 0：清空效果佇列長度	000226f4	agent	0 的初始化；之後呼叫的 fd2_cast_ap_boost_spell 在逐目標迴圈中以 fd2_show_damage_number／fd2_show_miss_indicator 把佇列長度往上加，施法前先歸 0	
+I:000226f4:1	plain_value	寫進 0x53EC4（`data_fd2_battle_floating_damage_queue_count`）的 0：清空效果佇列長度	000226f4	agent	0 的初始化；之後呼叫的 fd2_cast_ap_boost_spell 在逐目標迴圈中以 fd2_show_damage_number／fd2_show_miss_indicator 把佇列長度往上加，施法前先歸 0	
 I:000226fe:0	named_const	`SPELL_MAGIC_ARMOR`	000226fe,00022704	agent	成為 fd2_deduct_caster_mp 的第 2 個參數，依其紀錄是法術編號，用來查 data_fd2_battle_spell_effect_table 讀 +0x05 的 MP 消耗；本函式處理的是法術 0x11（魔刃術，dispatch 表 0x51D45 的 0x11 項），卻以 0x12 查 MP 消耗。法術效果表 0x61A74（0x11 項）與 0x61A7B（0x12 項）的 +5 都是 5，扣的 MP 相同；遊戲法術 ID 【中性寫法】法術編號 0x12（魔鎧術，識別字 MAGIC_ARMOR 的法術編號），傳給扣 MP 函式	
 S:00022700:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的角色索引	000226ea,000226ef,000226fe,00022700,00022704	agent	__CHK 以 RET 4 清掉 PUSH 0x10 後 ESP 回到入口；PUSH 0x12 後 ESP 為入口 −4，[ESP+8] 即入口 +4；成為 fd2_deduct_caster_mp 的第 1 個參數（依其紀錄是施法者索引）	
 S:0002270c:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標角色 runtime_char 索引 byte 陣列的位址	00022709,0002270c,00022718	agent	ADD ESP,8 後 ESP 回到入口，[ESP+0xC] 即入口 +0xC；最先推入，成為 fd2_cast_ap_boost_spell 的第 3 個參數（依其紀錄是目標索引 byte 陣列位址）	

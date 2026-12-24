@@ -2,7 +2,7 @@
 
 `fd2_animate_warp_light_rise(tile_x, tile_y, snapshot, circle_x, circle_y, portal_sprite)`（`src/spell/spellcin.c`，原版 0x22547）是時序敏感的一般 C 函式：6 個畫格，每格只等固定的 `delay(10)`（0x2262C），格長是繪製時間加 10 毫秒。每格把工作區從快照還原（`memmove` 0x25680 byte）、以換色表重畫圓與圓以上的帶狀區（`fd2_render_filled_circle_band_anim`）、把戰場視窗拷到畫面（`fd2_blit_rectangle`）；這些都照常執行並計入，開頭畫傳送門精靈的 `fd2_blit_sprite_with_decoded_pixels` 也是。
 
-驅動：從 CH02 待命快照直接呼叫兩次，引數照唯一的呼叫者 `fd2_animate_warp_teleport_char` 的算法（圓心是游標格 × 0x18 加 0xC、0xF，0x222EA-0x22302；精靈是第 0x7C 項，0x222D9-0x222E6）：第 1 次是視窗內第 (6, 4) 格，第 2 次是左上角的格，帶狀區在左端裁切，每格往上只多 3 列。快照傳測試緩衝區 0（內容全 0）：函式只在上面畫一個精靈、再整塊複製進工作區，精靈解碼與拷貝都不看目的地原有的內容。精靈表 `data_fd2_resource_portrait_sheet_ptr` 與換色表 `data_fd2_tile_anim_table_base` 都是遊戲啟動時載入的。
+驅動：從 CH02 待命快照直接呼叫兩次，引數照唯一的呼叫者 `fd2_animate_warp_teleport_char` 的算法（圓心是游標格 × 0x18 加 0xC、0xF，0x222EA-0x22302；精靈是第 0x7C 項，0x222D9-0x222E6）：第 1 次是視窗內第 (6, 4) 格，第 2 次是左上角的格，帶狀區在左端裁切，每格往上只多 3 列。快照傳測試緩衝區 0（內容全 0）：函式只在上面畫一個精靈、再整塊複製進工作區，精靈解碼與拷貝都不看目的地原有的內容。精靈表 `data_fd2_resource_effect_sheet_ptr` 與換色表 `data_fd2_graphics_palette_remap_tables_base` 都是遊戲啟動時載入的。
 
 | 不執行的函式 | 效果 | 理由 |
 | --- | --- | --- |
@@ -18,8 +18,8 @@
 
 ```timing
 snapshots idle 2
-call fd2_animate_warp_light_rise *data_fd2_battle_view_window_origin_x+6 *data_fd2_battle_view_window_origin_y+4 buf0 0x9c 0x6f *data_fd2_resource_portrait_sheet_ptr+[*data_fd2_resource_portrait_sheet_ptr+0x1f6]
-call fd2_animate_warp_light_rise *data_fd2_battle_view_window_origin_x *data_fd2_battle_view_window_origin_y buf0 0xc 0xf *data_fd2_resource_portrait_sheet_ptr+[*data_fd2_resource_portrait_sheet_ptr+0x1f6]
+call fd2_animate_warp_light_rise *data_fd2_battle_view_window_origin_x+6 *data_fd2_battle_view_window_origin_y+4 buf0 0x9c 0x6f *data_fd2_resource_effect_sheet_ptr+[*data_fd2_resource_effect_sheet_ptr+0x1f6]
+call fd2_animate_warp_light_rise *data_fd2_battle_view_window_origin_x *data_fd2_battle_view_window_origin_y buf0 0xc 0xf *data_fd2_resource_effect_sheet_ptr+[*data_fd2_resource_effect_sheet_ptr+0x1f6]
 marker delay
 stub fd2_wait_n_bios_ticks
 stub fd2_composite_all_chars_overlay

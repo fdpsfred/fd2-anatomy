@@ -103,12 +103,12 @@ static void ev_install_safe_env(void)
     /* ch25-style real portrait reload: empty tile-event scan (alloc_offset 0
      * -> no per-record fd2_init_runtime_char_for_battle), fresh field buffer,
      * and a valid FDFIELD re-read index (chapter 4 -> 4*3+2 = 0xE). */
-    data_fd2_resource_field_char_record_count = 0;
-    data_fd2_tile_event_data_table_ptr = 0;
+    data_fd2_chapter_spawn_record_count = 0;
+    data_fd2_chapter_battle_setup_ptr = 0;
     data_fd2_chapter_char_spawn_pos_table = 0;
-    if (data_fd2_portrait_sprite_cache != 0) {
-        free((void *)data_fd2_portrait_sprite_cache);
-        data_fd2_portrait_sprite_cache = 0;
+    if (data_fd2_map_sprite_cache != 0) {
+        free((void *)data_fd2_map_sprite_cache);
+        data_fd2_map_sprite_cache = 0;
     }
     data_fd2_chapter_current_chapter_id = 4;
 }

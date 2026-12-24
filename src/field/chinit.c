@@ -43,7 +43,7 @@
  * the set of the chapter's spawn records carrying that group number. The
  * cursor overlay is turned off after every dialog page but the last one and
  * after the second and third battle state set-ups.
- * data_fd2_chapter_cutscene_event_state is 1 only around cutscenes 0x64,
+ * data_fd2_chapter_cutscene_fade_level is 1 only around cutscenes 0x64,
  * 0x69 and 0x62, which makes them end in a fade to black.
  *
  * The walk counter is a byte in the original (XOR BL,BL / INC BL /
@@ -71,9 +71,9 @@ void fd2_chapter_01_init(void)
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     fd2_set_bgm_track_with_fade(BGM_TRACK_STOP, 0);
-    data_fd2_chapter_cutscene_event_state = 1;
+    data_fd2_chapter_cutscene_fade_level = 1;
     fd2_cutscene_event_trigger(0x64);
-    data_fd2_chapter_cutscene_event_state = 0;
+    data_fd2_chapter_cutscene_fade_level = 0;
 
     fd2_pan_cursor_and_window(0, 0x2b);
     fd2_set_bgm_track_with_fade(BGM_TRACK_TOWN, BGM_LOOP_FOREVER);
@@ -93,17 +93,17 @@ void fd2_chapter_01_init(void)
     fd2_cutscene_event_trigger(0x68);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 5, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-    data_fd2_chapter_cutscene_event_state = 1;
+    data_fd2_chapter_cutscene_fade_level = 1;
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     fd2_cutscene_event_trigger(0x69);
-    data_fd2_chapter_cutscene_event_state = 0;
+    data_fd2_chapter_cutscene_fade_level = 0;
 
     /* prologue map B */
     data_fd2_chapter_current_chapter_id = CH01_PROLOGUE_MAP_B;
     fd2_init_battle_state_for_chapter();
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     fd2_pan_cursor_and_window(5, 0x2a);
-    fd2_load_chapter_portraits_and_dump_tmp(1);
+    fd2_place_spawn_group_and_dump_tmp(1);
     fd2_cutscene_event_trigger(0x5a);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
@@ -116,7 +116,7 @@ void fd2_chapter_01_init(void)
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 2, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
-    fd2_load_chapter_portraits_and_dump_tmp(3);
+    fd2_place_spawn_group_and_dump_tmp(3);
     fd2_pan_cursor_and_window(4, 0x29);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 3, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
@@ -126,7 +126,7 @@ void fd2_chapter_01_init(void)
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     fd2_mark_char_as_dead(2);
-    fd2_load_chapter_portraits_and_dump_tmp(5);
+    fd2_place_spawn_group_and_dump_tmp(5);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 5, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
@@ -147,9 +147,9 @@ void fd2_chapter_01_init(void)
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     fd2_set_bgm_track_with_fade(BGM_TRACK_STOP, 0);
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
-    data_fd2_chapter_cutscene_event_state = 1;
+    data_fd2_chapter_cutscene_fade_level = 1;
     fd2_cutscene_event_trigger(0x62);
-    data_fd2_chapter_cutscene_event_state = 0;
+    data_fd2_chapter_cutscene_fade_level = 0;
 
     /* chapter 1 */
     data_fd2_chapter_current_chapter_id = CH01;
@@ -200,7 +200,7 @@ void fd2_chapter_01_init(void)
  * 1, compose one battle frame (palette cycle advanced), wait 200 ms,
  * cutscene 0xB, dialog page 2, clear every character's facing, move the
  * view window to (6, 0xC), create the characters of spawn group 2 with
- * data_fd2_chapter_init_phase_flag set to 1 for the duration of that call,
+ * data_fd2_chapter_spawn_exact_position_flag set to 1 for the duration of that call,
  * cutscene 0xC, clear every character's facing again, dialog page 3 and
  * pan the cursor to character slot 0. The cursor overlay is turned off
  * after pages 0, 1 and 2 and is not turned back on here.
@@ -232,7 +232,7 @@ void fd2_chapter_02_init(void)
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     delay(200);
-    fd2_load_chapter_portraits_and_dump_tmp(1);
+    fd2_place_spawn_group_and_dump_tmp(1);
     fd2_composite_battle_frame(0);
     delay(200);
     fd2_cutscene_event_trigger(0xb);
@@ -241,9 +241,9 @@ void fd2_chapter_02_init(void)
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     fd2_clear_all_chars_facing();
     fd2_pan_cursor_and_window(6, 0xc);
-    data_fd2_chapter_init_phase_flag = 1;
-    fd2_load_chapter_portraits_and_dump_tmp(2);
-    data_fd2_chapter_init_phase_flag = 0;
+    data_fd2_chapter_spawn_exact_position_flag = 1;
+    fd2_place_spawn_group_and_dump_tmp(2);
+    data_fd2_chapter_spawn_exact_position_flag = 0;
     fd2_cutscene_event_trigger(0xc);
     fd2_clear_all_chars_facing();
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 3, SCREEN_BASE, SCREEN_PITCH,
@@ -285,7 +285,7 @@ void fd2_chapter_03_init(void)
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     fd2_cutscene_event_trigger(0x12);
-    fd2_load_chapter_portraits_and_dump_tmp(1);
+    fd2_place_spawn_group_and_dump_tmp(1);
     fd2_pan_cursor_and_window(3, 6);
     delay(200);
     fd2_cutscene_event_trigger(0x11);
@@ -336,7 +336,7 @@ void fd2_chapter_04_init(void)
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
-    fd2_load_chapter_portraits_and_dump_tmp(1);
+    fd2_place_spawn_group_and_dump_tmp(1);
     fd2_pan_cursor_and_window(4, 0);
     delay(200);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 1, SCREEN_BASE, SCREEN_PITCH,
@@ -381,7 +381,7 @@ void fd2_chapter_05_init(void)
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     fd2_pan_cursor_and_window(3, 3);
     delay(200);
-    fd2_load_chapter_portraits_and_dump_tmp(1);
+    fd2_place_spawn_group_and_dump_tmp(1);
     fd2_composite_battle_frame(0);
     delay(200);
     fd2_cutscene_event_trigger(0x16);
@@ -435,7 +435,7 @@ void fd2_chapter_06_init(void)
  *
  * Steps: set up the battle state, dialog page 0, turn the cursor overlay
  * off, create the characters of spawn group 1 with
- * data_fd2_chapter_init_phase_flag set to 1 for the duration of that call,
+ * data_fd2_chapter_spawn_exact_position_flag set to 1 for the duration of that call,
  * move the view window to tile (8, 1), cutscene 0x1C, move the view window
  * to (8, 0), cutscene 0x1D, dialog page 1 and pan the cursor to character
  * slot 0. The characters' facing is not cleared.
@@ -458,9 +458,9 @@ void fd2_chapter_07_init(void)
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
-    data_fd2_chapter_init_phase_flag = 1;
-    fd2_load_chapter_portraits_and_dump_tmp(1);
-    data_fd2_chapter_init_phase_flag = 0;
+    data_fd2_chapter_spawn_exact_position_flag = 1;
+    fd2_place_spawn_group_and_dump_tmp(1);
+    data_fd2_chapter_spawn_exact_position_flag = 0;
     fd2_pan_cursor_and_window(8, 1);
     fd2_cutscene_event_trigger(0x1c);
     fd2_pan_cursor_and_window(8, 0);
@@ -617,7 +617,7 @@ void fd2_chapter_11_init(void)
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     fd2_pan_cursor_and_window(10, 7);
-    fd2_load_chapter_portraits_and_dump_tmp(1);
+    fd2_place_spawn_group_and_dump_tmp(1);
     fd2_cutscene_event_trigger(0x26);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 1, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
@@ -637,7 +637,7 @@ void fd2_chapter_11_init(void)
  *
  * Steps: set up the battle state, move the view window to tile (4, 4),
  * create the characters of spawn group 1 with
- * data_fd2_chapter_init_phase_flag set to 1 for the duration of that call,
+ * data_fd2_chapter_spawn_exact_position_flag set to 1 for the duration of that call,
  * cutscene 0x28, move the view window to (0xB, 0x28), cutscene 0x29, clear
  * every character's facing, dialog page 0 and pan the cursor to character
  * slot 0. The cursor overlay mode is not written.
@@ -660,9 +660,9 @@ void fd2_chapter_12_init(void)
 {
     fd2_init_battle_state_for_chapter();
     fd2_pan_cursor_and_window(4, 4);
-    data_fd2_chapter_init_phase_flag = 1;
-    fd2_load_chapter_portraits_and_dump_tmp(1);
-    data_fd2_chapter_init_phase_flag = 0;
+    data_fd2_chapter_spawn_exact_position_flag = 1;
+    fd2_place_spawn_group_and_dump_tmp(1);
+    data_fd2_chapter_spawn_exact_position_flag = 0;
     fd2_cutscene_event_trigger(0x28);
     fd2_pan_cursor_and_window(0xb, 0x28);
     fd2_cutscene_event_trigger(0x29);
@@ -835,7 +835,7 @@ void fd2_chapter_17_init(void)
 {
     fd2_init_battle_state_for_chapter();
     if (fd2_check_party_has_char_id(CHAR_MITTI) == 0) {
-        fd2_load_chapter_portraits_and_dump_tmp(1);
+        fd2_place_spawn_group_and_dump_tmp(1);
     }
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
@@ -1012,7 +1012,7 @@ void fd2_chapter_23_init(void)
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     fd2_pan_cursor_and_window(0xe, 0xd);
-    fd2_load_chapter_portraits_and_dump_tmp(1);
+    fd2_place_spawn_group_and_dump_tmp(1);
     delay(200);
     fd2_set_vga_palette_range_with_add(0, VGA_DAC_LAST_INDEX, 0xff);
     delay(100);
@@ -1056,7 +1056,7 @@ void fd2_chapter_24_init(void)
     fd2_init_battle_state_for_chapter();
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-    fd2_load_chapter_portraits_and_dump_tmp(1);
+    fd2_place_spawn_group_and_dump_tmp(1);
     fd2_pan_cursor_and_window(0, 4);
     delay(400);
     fd2_pan_cursor_and_window(0, 0x16);
@@ -1079,7 +1079,7 @@ void fd2_chapter_24_init(void)
  *
  * Steps: set up the battle state, load sound bank
  * FDOTHER_EARTHQUAKE_SFX_BANK of FDOTHER.DAT into
- * data_fd2_audio_status_effect_sfx_handle_ptr, move the view window to
+ * data_fd2_audio_spell_sfx_bank_buf_ptr, move the view window to
  * tile (5, 0), dialog page 1, clear the whole battle work area, then four
  * quakes, each playing sound 1 of the bank once and shaking the view: three
  * shakes of 0x14 frames, each followed by a 600 ms pause, and a last
@@ -1094,30 +1094,30 @@ void fd2_chapter_24_init(void)
 void fd2_chapter_25_init(void)
 {
     fd2_init_battle_state_for_chapter();
-    data_fd2_audio_status_effect_sfx_handle_ptr = 0;
-    data_fd2_audio_status_effect_sfx_handle_ptr = (uint8 *)fd2_load_dat_resource(
+    data_fd2_audio_spell_sfx_bank_buf_ptr = 0;
+    data_fd2_audio_spell_sfx_bank_buf_ptr = (uint8 *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdother_dat, 0, FDOTHER_EARTHQUAKE_SFX_BANK);
     fd2_pan_cursor_and_window(5, 0);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 1, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     memset(data_fd2_graphics_work_area_ptr, 0, WORK_AREA_SIZE);
 
-    fd2_play_sfx_with_handle((uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 1, 1);
+    fd2_play_sfx_with_handle((uint32)data_fd2_audio_spell_sfx_bank_buf_ptr, 1, 1);
     fd2_animate_screen_shake(0x14);
     delay(600);
-    fd2_play_sfx_with_handle((uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 1, 1);
+    fd2_play_sfx_with_handle((uint32)data_fd2_audio_spell_sfx_bank_buf_ptr, 1, 1);
     fd2_animate_screen_shake(0x14);
     delay(600);
-    fd2_play_sfx_with_handle((uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 1, 1);
+    fd2_play_sfx_with_handle((uint32)data_fd2_audio_spell_sfx_bank_buf_ptr, 1, 1);
     fd2_animate_screen_shake(0x14);
     delay(600);
-    fd2_play_sfx_with_handle((uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 1, 1);
+    fd2_play_sfx_with_handle((uint32)data_fd2_audio_spell_sfx_bank_buf_ptr, 1, 1);
     fd2_animate_screen_shake(0x3c);
 
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 2, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     fd2_pan_cursor_to_char(0);
-    fd2_stop_and_free_status_effect_sfx();
+    fd2_stop_and_free_spell_sfx_bank();
 }
 
 /* ----------------------------------------------------------------
@@ -1246,7 +1246,7 @@ void fd2_chapter_27_init(void)
  *   6. cutscene 0x55 three times in a row, clear every character's
  *      facing, dialog page 0;
  *   7. turn the cursor overlay off, then two spawn scenes with a white
- *      flash (fd2_cinematic_chapter_portrait_dump_with_white_flash): view
+ *      flash (fd2_cinematic_place_spawn_group_with_white_flash): view
  *      window to (0, 0x10) placing spawn group 6, then to (7, 0x10)
  *      placing spawn group 7;
  *   8. cursor overlay back to CURSOR_OVERLAY_CURSOR_ONLY and pan the
@@ -1286,8 +1286,8 @@ void fd2_chapter_28_init(void)
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
-    fd2_cinematic_chapter_portrait_dump_with_white_flash(0, 0x10, 6);
-    fd2_cinematic_chapter_portrait_dump_with_white_flash(7, 0x10, 7);
+    fd2_cinematic_place_spawn_group_with_white_flash(0, 0x10, 6);
+    fd2_cinematic_place_spawn_group_with_white_flash(7, 0x10, 7);
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
     fd2_pan_cursor_to_char(0);
 }
@@ -1301,7 +1301,7 @@ void fd2_chapter_28_init(void)
  *
  * Steps: set up the battle state, turn the cursor overlay off, move the
  * view window to tile (9, 0x38), cutscene 0x56, dialog page 7,
- * fd2_cinematic_chapter_portrait_dump_with_white_flash(9, 0x13, 8) (view
+ * fd2_cinematic_place_spawn_group_with_white_flash(9, 0x13, 8) (view
  * window to (9, 0x13), spawn group 8), dialog page 8, clear every
  * character's facing and pan the cursor to character slot 0. The pages
  * shown here start at 7, not at 0.
@@ -1324,7 +1324,7 @@ void fd2_chapter_29_init(void)
     fd2_cutscene_event_trigger(0x56);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 7, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-    fd2_cinematic_chapter_portrait_dump_with_white_flash(9, 0x13, 8);
+    fd2_cinematic_place_spawn_group_with_white_flash(9, 0x13, 8);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 8, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     fd2_clear_all_chars_facing();

@@ -61,8 +61,8 @@ int fd2_tally_chars_with_zero_at_field(int len, uint32 char_idx_arr,
  *
  * fd2_enemy_turn_action_dispatcher is the only caller. For
  * AI_CLASS_ATTACK_LOOT_TILE it passes the unit's AI target id, which is
- * also its index into data_fd2_field_map_tile_event_consumed_flags_ptr
- * (checked just before) and data_fd2_tile_event_data_table_ptr, then
+ * also its index into data_fd2_chapter_event_state_ptr
+ * (checked just before) and data_fd2_chapter_battle_setup_ptr, then
  * walks the unit to the found chest to take its contents.
  * ---------------------------------------------------------------- */
 int fd2_find_tile_with_attribute_match(uint32 target_tag, uint32 out_pos)
@@ -548,7 +548,7 @@ int fd2_ai_walk_to_target_tile(uint32 target_x, uint32 target_y,
             (uint32)cost_table, start_x, start_y, move_range,
             (uint32)path, target_x, target_y, PATHFIND_MODE_PATH,
             (uint32)data_fd2_battle_tile_map_ptr,
-            (uint32)data_fd2_tile_attribute_flags_buffer_ptr)
+            (uint32)data_fd2_tile_attribute_table_ptr)
         == PATHFIND_UNREACHABLE) {
         fd2_battle_reset_tile_transient_state(
             (uint32)data_fd2_battle_tile_map_ptr);
@@ -556,7 +556,7 @@ int fd2_ai_walk_to_target_tile(uint32 target_x, uint32 target_y,
             (uint32)cost_table, start_x, start_y, AI_PATHFIND_EXTENDED_STEPS,
             (uint32)path, target_x, target_y, PATHFIND_MODE_PATH_TIEBREAK,
             (uint32)data_fd2_battle_tile_map_ptr,
-            (uint32)data_fd2_tile_attribute_flags_buffer_ptr);
+            (uint32)data_fd2_tile_attribute_table_ptr);
         if (count != PATHFIND_UNREACHABLE) {
             fd2_battle_reset_tile_transient_state(
                 (uint32)data_fd2_battle_tile_map_ptr);
@@ -564,7 +564,7 @@ int fd2_ai_walk_to_target_tile(uint32 target_x, uint32 target_y,
             fd2_init_movement_range_floodfill(
                 (uint32)cost_table, start_x, start_y, move_range,
                 (uint32)data_fd2_battle_tile_map_ptr,
-                (uint32)data_fd2_tile_attribute_flags_buffer_ptr);
+                (uint32)data_fd2_tile_attribute_table_ptr);
 
             /* Follow the long path and keep its last tile in range. */
             x = start_x;
@@ -601,7 +601,7 @@ int fd2_ai_walk_to_target_tile(uint32 target_x, uint32 target_y,
     fd2_init_movement_range_floodfill(
         (uint32)cost_table, start_x, start_y, move_range,
         (uint32)data_fd2_battle_tile_map_ptr,
-        (uint32)data_fd2_tile_attribute_flags_buffer_ptr);
+        (uint32)data_fd2_tile_attribute_table_ptr);
     fd2_mark_char_occupant_tiles_for_team(char_idx, team_selector);
     count = fd2_collect_unmarked_tile_positions((uint32)candidates);
 
@@ -635,7 +635,7 @@ int fd2_ai_walk_to_target_tile(uint32 target_x, uint32 target_y,
         (uint32)cost_table, start_x, start_y, move_range,
         (uint32)path, best_x, best_y, PATHFIND_MODE_PATH,
         (uint32)data_fd2_battle_tile_map_ptr,
-        (uint32)data_fd2_tile_attribute_flags_buffer_ptr);
+        (uint32)data_fd2_tile_attribute_table_ptr);
     fd2_battle_reset_tile_transient_state(
         (uint32)data_fd2_battle_tile_map_ptr);
 
@@ -697,7 +697,7 @@ int fd2_compute_aoe_targets(uint32 center_x, uint32 center_y,
             (uint32)fd2_get_movement_cost_table_for_job(JOB_DRAGON),
             center_x, center_y, range_code,
             (uint32)data_fd2_battle_tile_map_ptr,
-            (uint32)data_fd2_tile_attribute_flags_buffer_ptr);
+            (uint32)data_fd2_tile_attribute_table_ptr);
         if (exclude_radius != 0) {
             /* Walk the range marks of all tiles in map order. */
             range_mark = (uint8 *)data_fd2_battle_tile_map_ptr
@@ -823,7 +823,7 @@ int fd2_ai_seek_optimal_position(uint32 char_idx, uint32 team_selector)
             (uint32)cost_table, start_x, start_y, AI_PATHFIND_EXTENDED_STEPS,
             (uint32)dst_xy, 0, 0, PATHFIND_MODE_LOCATE,
             (uint32)data_fd2_battle_tile_map_ptr,
-            (uint32)data_fd2_tile_attribute_flags_buffer_ptr)
+            (uint32)data_fd2_tile_attribute_table_ptr)
         == PATHFIND_UNREACHABLE) {
         fd2_battle_reset_tile_transient_state(
             (uint32)data_fd2_battle_tile_map_ptr);
@@ -923,7 +923,7 @@ int fd2_ai_advance_to_nearest_team_target(uint32 char_idx,
  * target_count runtime_char indices in target_idx_array.
  *
  * The result starts as the chapter's backdrop byte
- * (data_fd2_chapter_combat_cinematic_mode_per_chapter[current chapter])
+ * (data_fd2_chapter_combat_cinematic_default_terrain_table[current chapter])
  * and the targets are visited from the last to the first. A target that
  * is not flying (fd2_check_char_is_flying) always replaces the result
  * with the cinematic_terrain byte of the tile it stands on. A flying
@@ -940,7 +940,7 @@ uint32 fd2_resolve_terrain_for_aoe_targets(int target_count,
     int i;
     tile_info tile;
 
-    backdrop = (uint32)data_fd2_chapter_combat_cinematic_mode_per_chapter[
+    backdrop = (uint32)data_fd2_chapter_combat_cinematic_default_terrain_table[
                    data_fd2_chapter_current_chapter_id];
     for (i = target_count - 1; i >= 0; i--) {
         target = &data_fd2_battle_runtime_char_array_ptr[target_idx_array[i]];

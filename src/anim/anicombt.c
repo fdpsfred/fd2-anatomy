@@ -61,7 +61,7 @@ void fd2_animate_status_effect_overlay_flicker(uint32 caster_idx, uint32 /* enum
 
     (void)caster_idx;
 
-    fd2_play_sfx_with_handle((uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 1, 1);
+    fd2_play_sfx_with_handle((uint32)data_fd2_audio_spell_sfx_bank_buf_ptr, 1, 1);
 
     snapshot = (uint8 *)malloc(WORK_AREA_SIZE);
     memmove(snapshot, (void *)data_fd2_graphics_work_area_ptr, WORK_AREA_SIZE);
@@ -96,16 +96,16 @@ void fd2_animate_status_effect_overlay_flicker(uint32 caster_idx, uint32 /* enum
         /* 12 offset table entries per sprite: 4 facings of
          * CHAR_SPRITE_FRAMES_PER_FACING frames; facing 0 is used. */
         frame *= 0xc;
-        if (data_fd2_graphics_chapter_ambient_palette_anim_idx == CHAR_SPRITE_FRAMES_PER_FACING) {
+        if (data_fd2_graphics_ambient_anim_phase == CHAR_SPRITE_FRAMES_PER_FACING) {
             frame += 2;
         } else {
-            frame += data_fd2_graphics_chapter_ambient_palette_anim_idx;
+            frame += data_fd2_graphics_ambient_anim_phase;
         }
 
         /* Written as a byte offset from the cache so the base is loaded
          * once (0x1C342-0x1C348). */
-        sprite_src = (uint32)data_fd2_portrait_sprite_cache +
-                     *(int32 *)((uint8 *)data_fd2_portrait_sprite_cache + frame * 4);
+        sprite_src = (uint32)data_fd2_map_sprite_cache +
+                     *(int32 *)((uint8 *)data_fd2_map_sprite_cache + frame * 4);
 
         fd2_tile_blit_24x24_solid_color(sprite_src, dst_addr, WORK_AREA_PITCH,
                                         color_template[spell_id]);
@@ -138,7 +138,7 @@ void fd2_animate_status_effect_overlay_flicker(uint32 caster_idx, uint32 /* enum
  * The battle frame is composed and the work area saved; running out of
  * memory for the copy ends the program. Each of frame_count[spell_id]
  * frames restores the work area, draws sprite first_sprite[spell_id] +
- * frame of the effect sheet (data_fd2_resource_portrait_sheet_ptr) on
+ * frame of the effect sheet (data_fd2_resource_effect_sheet_ptr) on
  * every target in or one tile outside the battle view, six rows above
  * the target's tile, copies the view to the screen and waits one BIOS
  * tick. Frame 0 plays sample frame0_sfx[spell_id] of the status effect
@@ -186,9 +186,9 @@ void fd2_animate_spell_impact_per_target(uint32 caster_idx, uint32 /* enum spell
 
     for (frame = 0; frame < frame_count[spell_id]; frame++) {
         /* The sheet pointer is the right operand of the sum (0x1C67B-0x1C68C). */
-        sprite = *(int32 *)(data_fd2_resource_portrait_sheet_ptr + sizeof(tile_sheet_header)
+        sprite = *(int32 *)(data_fd2_resource_effect_sheet_ptr + sizeof(tile_sheet_header)
                             + (first_sprite[spell_id] + frame) * 4)
-                 + data_fd2_resource_portrait_sheet_ptr;
+                 + data_fd2_resource_effect_sheet_ptr;
         memmove((void *)data_fd2_graphics_work_area_ptr, saved, WORK_AREA_SIZE);
 
         for (i = 0; i < (int)target_count; i++) {
@@ -217,24 +217,24 @@ void fd2_animate_spell_impact_per_target(uint32 caster_idx, uint32 /* enum spell
                            WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
 
         if (frame == 0 && frame0_sfx[spell_id]) {
-            fd2_play_sfx_with_handle((uint32)data_fd2_audio_status_effect_sfx_handle_ptr,
+            fd2_play_sfx_with_handle((uint32)data_fd2_audio_spell_sfx_bank_buf_ptr,
                                      frame0_sfx[spell_id], 1);
         } else if (spell_id == SPELL_SILENCE && frame == 7) {
-            fd2_play_sfx_with_handle((uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 3, 1);
+            fd2_play_sfx_with_handle((uint32)data_fd2_audio_spell_sfx_bank_buf_ptr, 3, 1);
         } else if (spell_id == SPELL_REACTIVATE) {
             if (frame == 3 || frame == 6)
-                fd2_play_sfx_with_handle((uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 5, 1);
+                fd2_play_sfx_with_handle((uint32)data_fd2_audio_spell_sfx_bank_buf_ptr, 5, 1);
         } else if (spell_id == SPELL_MAGIC_ARMOR && frame == 4) {
-            fd2_play_sfx_with_handle((uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 7, 1);
+            fd2_play_sfx_with_handle((uint32)data_fd2_audio_spell_sfx_bank_buf_ptr, 7, 1);
         } else if (spell_id == SPELL_HASTE) {
             if (frame == 3 || frame == 6)
-                fd2_play_sfx_with_handle((uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 8, 1);
+                fd2_play_sfx_with_handle((uint32)data_fd2_audio_spell_sfx_bank_buf_ptr, 8, 1);
         } else if (spell_id == SPELL_HOLY_BOLT) {
             if (frame == 3 || frame == 6)
-                fd2_play_sfx_with_handle((uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 10, 1);
+                fd2_play_sfx_with_handle((uint32)data_fd2_audio_spell_sfx_bank_buf_ptr, 10, 1);
         } else if (spell_id == SPELL_DEATH_CURSE) {
             if (frame == 0xF || frame == 0x13)
-                fd2_play_sfx_with_handle((uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 0xF, 1);
+                fd2_play_sfx_with_handle((uint32)data_fd2_audio_spell_sfx_bank_buf_ptr, 0xF, 1);
         }
 
         fd2_wait_n_bios_ticks(1);
@@ -254,8 +254,8 @@ void fd2_animate_spell_impact_per_target(uint32 caster_idx, uint32 /* enum spell
  *
  * Two images of the battle view are composited first: the tile map and
  * every char in the view, with each listed target drawn as spell-effect
- * sprite PORTRAIT_SHEET_SPELL_FLASH_A in the first image and
- * PORTRAIT_SHEET_SPELL_FLASH_B in the second. The first image goes into
+ * sprite EFFECT_SHEET_SPELL_FLASH_A in the first image and
+ * EFFECT_SHEET_SPELL_FLASH_B in the second. The first image goes into
  * the render work area, the second into a work-area-sized buffer taken
  * from malloc. The two are then copied to the battle view on the VGA
  * screen in turn, 4 rounds of A then B, each shown for 90 ms. Finally
@@ -288,13 +288,13 @@ void fd2_animate_spell_full_screen_flash(uint32 caster_idx, uint32 spell_id,
     /* Image A into the render work area. */
     fd2_composite_chars_with_spell_effect_overlay(
         (uint32)data_fd2_graphics_work_area_ptr, target_count,
-        target_idx_array, PORTRAIT_SHEET_SPELL_FLASH_A);
+        target_idx_array, EFFECT_SHEET_SPELL_FLASH_A);
 
     /* Image B into a second buffer with the same layout. */
     image_b = (uint8 *)malloc(WORK_AREA_SIZE);
     fd2_composite_chars_with_spell_effect_overlay(
         (uint32)image_b, target_count, target_idx_array,
-        PORTRAIT_SHEET_SPELL_FLASH_B);
+        EFFECT_SHEET_SPELL_FLASH_B);
 
     /* 4 rounds: show A for 90 ms, then B for 90 ms. */
     for (cycle = 0; cycle < 4; cycle++) {
@@ -397,15 +397,15 @@ void fd2_animate_spell_overlay_blink(uint32 caster_idx, uint32 /* enum spell_id 
             /* FACING_COUNT facings of CHAR_SPRITE_FRAMES_PER_FACING frames
              * per sprite; facing 0 is used. */
             sprite *= FACING_COUNT * CHAR_SPRITE_FRAMES_PER_FACING;
-            if (data_fd2_graphics_chapter_ambient_palette_anim_idx == CHAR_SPRITE_FRAMES_PER_FACING) {
+            if (data_fd2_graphics_ambient_anim_phase == CHAR_SPRITE_FRAMES_PER_FACING) {
                 sprite += 2;
             } else {
-                sprite += data_fd2_graphics_chapter_ambient_palette_anim_idx;
+                sprite += data_fd2_graphics_ambient_anim_phase;
             }
 
             /* The sprite's address replaces the index in the same variable;
              * the cache pointer is loaded once (0x1CDC8-0x1CDD1). */
-            cache = data_fd2_portrait_sprite_cache;
+            cache = data_fd2_map_sprite_cache;
             sprite = *(int32 *)(cache + sprite * 4) + (uint32)cache;
 
             fd2_tile_blit_24x24_with_tint_offset(sprite, dst_addr, WORK_AREA_PITCH,
@@ -589,12 +589,12 @@ void fd2_play_death_animation_and_mark_dead(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_animate_spell_projectile_paths @ 0x1DF58
+ * fd2_animate_floating_damage_queue @ 0x1DF58
  *
  * Play the queued floating sprites: the damage digits and marks that
  * fd2_show_damage_number and fd2_show_miss_indicator queued, each
  * hopping once in the tile of its target. Does nothing when the queue
- * (data_fd2_battle_spell_aoe_count_and_fx_queue_idx entries) is empty.
+ * (data_fd2_battle_floating_damage_queue_count entries) is empty.
  *
  * The work area is saved once. Each of the 22 frames restores it,
  * draws every queued sprite whose id is not 0 and copies the battle
@@ -607,7 +607,7 @@ void fd2_play_death_animation_and_mark_dead(void)
  * hop one frame apart in groups of four. After the last frame the saved
  * copy is freed, not restored, and the picture is held 500 ms.
  * ---------------------------------------------------------------- */
-void fd2_animate_spell_projectile_paths(void)
+void fd2_animate_floating_damage_queue(void)
 {
     /* Row offset + 3 per frame: from the resting row (0xF) the sprite
      * jumps to the top (0), falls back and bounces once, up to 8. The
@@ -628,7 +628,7 @@ void fd2_animate_spell_projectile_paths(void)
     uint32 x;
     uint32 y;
 
-    if (data_fd2_battle_spell_aoe_count_and_fx_queue_idx == 0)
+    if (data_fd2_battle_floating_damage_queue_count == 0)
         return;
 
     saved = malloc(WORK_AREA_SIZE);
@@ -636,7 +636,7 @@ void fd2_animate_spell_projectile_paths(void)
 
     for (frame = 0; frame < 22; frame++) {
         memmove((void *)data_fd2_graphics_work_area_ptr, saved, WORK_AREA_SIZE);
-        for (i = 0; i < (int)data_fd2_battle_spell_aoe_count_and_fx_queue_idx; i++) {
+        for (i = 0; i < (int)data_fd2_battle_floating_damage_queue_count; i++) {
             sprite_id = data_fd2_battle_floating_damage_sprite_id_queue[i];
             if (sprite_id == 0)
                 continue;
@@ -670,7 +670,7 @@ void fd2_animate_spell_projectile_paths(void)
  * HP restored or the amount of a stat bonus. The number takes four
  * entries of the floating sprite queue, one per slot from left to right,
  * and is right-aligned in them: a slot the number has no digit for holds
- * FLOATING_DAMAGE_SPRITE_NONE. fd2_animate_spell_projectile_paths plays
+ * FLOATING_DAMAGE_SPRITE_NONE. fd2_animate_floating_damage_queue plays
  * the queue.
  *
  *   amount             the number, printed with "%d"
@@ -691,7 +691,7 @@ void fd2_animate_spell_projectile_paths(void)
  * in order, so a number of more than four characters shows its first
  * four and a negative one would start with the sprite 3 below the digit
  * 0. The queue length
- * data_fd2_battle_spell_aoe_count_and_fx_queue_idx then grows by
+ * data_fd2_battle_floating_damage_queue_count then grows by
  * FLOATING_DAMAGE_SPRITES_PER_ENTRY; it is not checked against
  * FLOATING_DAMAGE_QUEUE_CAPACITY.
  *
@@ -728,27 +728,27 @@ void fd2_show_damage_number(uint32 amount, uint32 digit_zero_sprite, uint32 targ
         sprintf(digits, "%d", amount);
 
         data_fd2_battle_floating_damage_x_offset_queue
-            [data_fd2_battle_spell_aoe_count_and_fx_queue_idx + slot] =
+            [data_fd2_battle_floating_damage_queue_count + slot] =
                 (uint8)(slot * FLOATING_DAMAGE_SPRITE_STEP_X + 2);
         data_fd2_battle_floating_damage_target_char_idx_queue
-            [data_fd2_battle_spell_aoe_count_and_fx_queue_idx + slot] = (uint8)target_idx;
+            [data_fd2_battle_floating_damage_queue_count + slot] = (uint8)target_idx;
 
         len = strlen(digits);
         /* Unsigned, with the length on the left (0x1E1B9 CMP EDX,EDI / JBE). */
         if (len > slots_after) {
             data_fd2_battle_floating_damage_sprite_id_queue
-                [data_fd2_battle_spell_aoe_count_and_fx_queue_idx + slot] =
+                [data_fd2_battle_floating_damage_queue_count + slot] =
                     (uint8)(digit_zero_sprite + digits[next_digit] - '0');
             next_digit++;
         } else {
             data_fd2_battle_floating_damage_sprite_id_queue
-                [data_fd2_battle_spell_aoe_count_and_fx_queue_idx + slot] =
+                [data_fd2_battle_floating_damage_queue_count + slot] =
                     FLOATING_DAMAGE_SPRITE_NONE;
         }
         slots_after--;
     }
 
-    data_fd2_battle_spell_aoe_count_and_fx_queue_idx += FLOATING_DAMAGE_SPRITES_PER_ENTRY;
+    data_fd2_battle_floating_damage_queue_count += FLOATING_DAMAGE_SPRITES_PER_ENTRY;
 }
 
 /* ----------------------------------------------------------------
@@ -756,7 +756,7 @@ void fd2_show_damage_number(uint32 amount, uint32 digit_zero_sprite, uint32 targ
  *
  * Queue the floating "MISS" mark over one unit. The spell and item effect
  * functions call it for a target the effect failed on; the mark is drawn
- * later by fd2_animate_spell_projectile_paths, together with the damage
+ * later by fd2_animate_floating_damage_queue, together with the damage
  * numbers queued by fd2_show_damage_number.
  *
  * Parameters (cdecl, 1 stack argument):
@@ -778,7 +778,7 @@ void fd2_show_damage_number(uint32 amount, uint32 digit_zero_sprite, uint32 targ
  *                 edge of the unit's tile, one pixel more for slot 1: 2, 8,
  *                 12, 17 (the 'I' is one pixel narrower than the others)
  *   - target      target_idx
- * and the queue length (data_fd2_battle_spell_aoe_count_and_fx_queue_idx)
+ * and the queue length (data_fd2_battle_floating_damage_queue_count)
  * grows by FLOATING_DAMAGE_SPRITES_PER_ENTRY. The length is not checked
  * against FLOATING_DAMAGE_QUEUE_CAPACITY.
  * ---------------------------------------------------------------- */
@@ -813,23 +813,23 @@ void fd2_show_miss_indicator(uint32 target_idx)
          * or 2 (0x1E26D-0x1E282). */
         if (slot == 1) {
             data_fd2_battle_floating_damage_x_offset_queue
-                [data_fd2_battle_spell_aoe_count_and_fx_queue_idx + slot] =
+                [data_fd2_battle_floating_damage_queue_count + slot] =
                     (uint8)(slot * FLOATING_DAMAGE_SPRITE_STEP_X + 3);
         } else {
             data_fd2_battle_floating_damage_x_offset_queue
-                [data_fd2_battle_spell_aoe_count_and_fx_queue_idx + slot] =
+                [data_fd2_battle_floating_damage_queue_count + slot] =
                     (uint8)(slot * FLOATING_DAMAGE_SPRITE_STEP_X + 2);
         }
 
         data_fd2_battle_floating_damage_target_char_idx_queue
-            [data_fd2_battle_spell_aoe_count_and_fx_queue_idx + slot] =
+            [data_fd2_battle_floating_damage_queue_count + slot] =
                 (uint8)target_idx;
         data_fd2_battle_floating_damage_sprite_id_queue
-            [data_fd2_battle_spell_aoe_count_and_fx_queue_idx + slot] =
+            [data_fd2_battle_floating_damage_queue_count + slot] =
                 sprite_ids[slot];
     }
 
-    data_fd2_battle_spell_aoe_count_and_fx_queue_idx += FLOATING_DAMAGE_SPRITES_PER_ENTRY;
+    data_fd2_battle_floating_damage_queue_count += FLOATING_DAMAGE_SPRITES_PER_ENTRY;
 }
 
 /* ----------------------------------------------------------------
@@ -840,7 +840,7 @@ void fd2_show_miss_indicator(uint32 target_idx)
  * defender's HP bar shrinking to the new value, straight on the VGA screen.
  *
  * attacker_idx, defender_idx: indices into the runtime_char array.
- * panel_pos_ptr points at the defender's combat_bubble_pos, the screen
+ * panel_pos_ptr points at the defender's combat_panel_pos, the screen
  * position of the open combat panel that holds the HP bar.
  *
  * Number of strikes: 1, or 2 when the attacker's equipped weapon has
@@ -871,7 +871,7 @@ void fd2_show_miss_indicator(uint32 target_idx)
 int fd2_animate_combat_hit_with_hp_drain(uint32 attacker_idx, uint32 defender_idx,
                                          uint32 panel_pos_ptr)
 {
-    const combat_bubble_pos *panel_pos;
+    const combat_panel_pos *panel_pos;
     const runtime_char *defender;
     int strikes_left;
     int hp;           /* the defender's HP, first before and then after the strike */
@@ -879,7 +879,7 @@ int fd2_animate_combat_hit_with_hp_drain(uint32 attacker_idx, uint32 defender_id
     int segments;
     int end_segments;
 
-    panel_pos = (const combat_bubble_pos *)panel_pos_ptr;
+    panel_pos = (const combat_panel_pos *)panel_pos_ptr;
     strikes_left = 1;
     defender = &data_fd2_battle_runtime_char_array_ptr[defender_idx];
 
@@ -939,7 +939,7 @@ int fd2_animate_combat_hit_with_hp_drain(uint32 attacker_idx, uint32 defender_id
  *      the bank is played instead;
  *   2. on a hit only, flashes the defender: step 0 paints its map
  *      sprite as a silhouette, step 1 paints it normally again;
- *   3. draws the step's sprite of data_fd2_resource_portrait_sheet_ptr
+ *   3. draws the step's sprite of data_fd2_resource_effect_sheet_ptr
  *      over the defender, waits 80 ms and puts the covered pixels back.
  *
  * data_fd2_battle_last_hit_or_miss_flag tells whether the attack hit
@@ -1002,7 +1002,7 @@ void fd2_animate_attack_hit_sequence(uint32 attacker_idx, uint32 defender_idx)
         }
 
         covered_block = (saved_screen_block_header *)fd2_alloc_and_blit_indexed_sprite_chunk(
-            data_fd2_resource_portrait_sheet_ptr, SCREEN_BASE, SCREEN_PITCH,
+            data_fd2_resource_effect_sheet_ptr, SCREEN_BASE, SCREEN_PITCH,
             sprite_x, sprite_y, script->steps[step].sprite_id);
         delay(80);
         fd2_cleanup_dialog_sprite_buffer(covered_block, SCREEN_BASE, SCREEN_PITCH);
@@ -1010,7 +1010,7 @@ void fd2_animate_attack_hit_sequence(uint32 attacker_idx, uint32 defender_idx)
 }
 
 /* ----------------------------------------------------------------
- * fd2_animate_combat_speech_bubbles @ 0x1EB05
+ * fd2_animate_combat_panels_open @ 0x1EB05
  *
  * Opens the combat panels at the start of a quick (no cinematic) physical
  * attack: a 10-frame animation in which the panel frame grows from a small
@@ -1018,54 +1018,54 @@ void fd2_animate_attack_hit_sequence(uint32 attacker_idx, uint32 defender_idx)
  * fd2_execute_ai_physical_attack (0x1554C), then draws the HP bars into
  * the open panels.
  *
- * 1. The two entries of data_fd2_battle_combat_speech_bubble_pos_pairs
+ * 1. The two entries of data_fd2_battle_combat_panel_pos_pair
  *    are filled with the screen position of the panels:
  *      [0] = the defender's panel, always shown;
  *      [1] = the attacker's panel, shown only when the defender can
  *            counter-attack (fd2_check_can_counter_attack returns 1);
- *            otherwise its x is COMBAT_BUBBLE_POS_NONE and the panel is
+ *            otherwise its x is COMBAT_PANEL_POS_NONE and the panel is
  *            left out of every step below.
- * 2. Frame 0..9 draws sprite PORTRAIT_SHEET_COMBAT_PANEL_OPEN_FIRST +
+ * 2. Frame 0..9 draws sprite EFFECT_SHEET_COMBAT_PANEL_OPEN_FIRST +
  *    frame at both positions directly on the screen, the defender's
  *    first, and waits 25 ms. fd2_alloc_and_blit_indexed_sprite_chunk
  *    returns a heap copy of the screen under the sprite;
  *    fd2_cleanup_dialog_sprite_buffer puts it back and frees it before
  *    the next frame, in the same order.
- * 3. The last frame (PORTRAIT_SHEET_COMBAT_PANEL, the open panel) stays on
+ * 3. The last frame (EFFECT_SHEET_COMBAT_PANEL, the open panel) stays on
  *    the screen: its saved blocks are freed without being restored.
  *
  * Args: attacker_idx, defender_idx = runtime_char indices.
- * Returns: the address of data_fd2_battle_combat_speech_bubble_pos_pairs;
- * the attacker's entry is at + sizeof(combat_bubble_pos).
+ * Returns: the address of data_fd2_battle_combat_panel_pos_pair;
+ * the attacker's entry is at + sizeof(combat_panel_pos).
  * ---------------------------------------------------------------- */
-uint32 fd2_animate_combat_speech_bubbles(uint32 attacker_idx, uint32 defender_idx)
+uint32 fd2_animate_combat_panels_open(uint32 attacker_idx, uint32 defender_idx)
 {
     saved_screen_block_header *defender_block;
     saved_screen_block_header *attacker_block; /* set only when the attacker's panel is shown */
     int frame;
     uint32 sprite_id;
 
-    fd2_compute_combat_bubble_screen_pos(
-        &data_fd2_battle_combat_speech_bubble_pos_pairs[0], defender_idx);
+    fd2_compute_combat_panel_screen_pos(
+        &data_fd2_battle_combat_panel_pos_pair[0], defender_idx);
     if (fd2_check_can_counter_attack(attacker_idx, defender_idx) == 1) {
-        fd2_compute_combat_bubble_screen_pos(
-            &data_fd2_battle_combat_speech_bubble_pos_pairs[1], attacker_idx);
+        fd2_compute_combat_panel_screen_pos(
+            &data_fd2_battle_combat_panel_pos_pair[1], attacker_idx);
     } else {
-        data_fd2_battle_combat_speech_bubble_pos_pairs[1].x = COMBAT_BUBBLE_POS_NONE;
+        data_fd2_battle_combat_panel_pos_pair[1].x = COMBAT_PANEL_POS_NONE;
     }
 
     for (frame = 0; frame < 10; frame++) {
-        sprite_id = frame + PORTRAIT_SHEET_COMBAT_PANEL_OPEN_FIRST;
+        sprite_id = frame + EFFECT_SHEET_COMBAT_PANEL_OPEN_FIRST;
 
         defender_block = (saved_screen_block_header *)fd2_alloc_and_blit_indexed_sprite_chunk(
-            data_fd2_resource_portrait_sheet_ptr, SCREEN_BASE, SCREEN_PITCH,
-            data_fd2_battle_combat_speech_bubble_pos_pairs[0].x,
-            data_fd2_battle_combat_speech_bubble_pos_pairs[0].y, sprite_id);
-        if (data_fd2_battle_combat_speech_bubble_pos_pairs[1].x != COMBAT_BUBBLE_POS_NONE) {
+            data_fd2_resource_effect_sheet_ptr, SCREEN_BASE, SCREEN_PITCH,
+            data_fd2_battle_combat_panel_pos_pair[0].x,
+            data_fd2_battle_combat_panel_pos_pair[0].y, sprite_id);
+        if (data_fd2_battle_combat_panel_pos_pair[1].x != COMBAT_PANEL_POS_NONE) {
             attacker_block = (saved_screen_block_header *)fd2_alloc_and_blit_indexed_sprite_chunk(
-                data_fd2_resource_portrait_sheet_ptr, SCREEN_BASE, SCREEN_PITCH,
-                data_fd2_battle_combat_speech_bubble_pos_pairs[1].x,
-                data_fd2_battle_combat_speech_bubble_pos_pairs[1].y, sprite_id);
+                data_fd2_resource_effect_sheet_ptr, SCREEN_BASE, SCREEN_PITCH,
+                data_fd2_battle_combat_panel_pos_pair[1].x,
+                data_fd2_battle_combat_panel_pos_pair[1].y, sprite_id);
         }
 
         delay(25);
@@ -1073,16 +1073,16 @@ uint32 fd2_animate_combat_speech_bubbles(uint32 attacker_idx, uint32 defender_id
         /* the last frame stays on the screen */
         if (frame < 9) {
             fd2_cleanup_dialog_sprite_buffer(defender_block, SCREEN_BASE, SCREEN_PITCH);
-            if (data_fd2_battle_combat_speech_bubble_pos_pairs[1].x != COMBAT_BUBBLE_POS_NONE)
+            if (data_fd2_battle_combat_panel_pos_pair[1].x != COMBAT_PANEL_POS_NONE)
                 fd2_cleanup_dialog_sprite_buffer(attacker_block, SCREEN_BASE, SCREEN_PITCH);
         }
     }
 
     free(defender_block);
-    if (data_fd2_battle_combat_speech_bubble_pos_pairs[1].x != COMBAT_BUBBLE_POS_NONE)
+    if (data_fd2_battle_combat_panel_pos_pair[1].x != COMBAT_PANEL_POS_NONE)
         free(attacker_block);
 
-    return (uint32)data_fd2_battle_combat_speech_bubble_pos_pairs;
+    return (uint32)data_fd2_battle_combat_panel_pos_pair;
 }
 
 /* ----------------------------------------------------------------

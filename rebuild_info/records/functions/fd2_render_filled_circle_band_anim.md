@@ -20,7 +20,7 @@
 - 否：計算的是圓形帶狀動畫的畫面區段（帶狀區半寬與左右裁切）並做像素色號重對應，不計算遊戲數值。依據：0002209f-000220f9
 
 ## 痕跡候選
-- 函式本體沒有自己的結尾：迴圈結束時 0x220FF 的 `JGE 0x21DAD` 跳進 fd2_execute_aoe_spell_with_caster_portrait_radial_scatter 本體內的 POP EBP/EDI/ESI/EBX、RET 共用尾段，此時 ESP 為入口 −0x10，與本函式入口的四個 PUSH 對應。依據：000220ff, 00021dad
+- 函式本體沒有自己的結尾：迴圈結束時 0x220FF 的 `JGE 0x21DAD` 跳進 fd2_animate_radial_scatter_rising_sprites 本體內的 POP EBP/EDI/ESI/EBX、RET 共用尾段，此時 ESP 為入口 −0x10，與本函式入口的四個 PUSH 對應。依據：000220ff, 00021dad
 - EBX 在入口被保存（0x22050）並由共用尾段還原，但本體沒有任何指令讀寫 EBX。依據：00022050, 00021db0
 
 ## 只以位址傳出的堆疊實體

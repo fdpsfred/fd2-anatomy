@@ -295,11 +295,11 @@ static void dump_mem(void)
     if (map != (uint8 *)0) {
         map_len = 4 + (uint32)map[0] * (uint32)map[2] * 4;
     }
-    dump_block(f, "TILEEVT", (uint32)data_fd2_tile_event_data_table_ptr, 0x8A3);
+    dump_block(f, "TILEEVT", (uint32)data_fd2_chapter_battle_setup_ptr, 0x8A3);
     dump_block(f, "ROSTER", data_fd2_shared_menu_party_roster_buffer_ptr, 0xA00);
     dump_block(f, "RUNCHAR", (uint32)data_fd2_battle_runtime_char_array_ptr,
                data_fd2_battle_runtime_char_count * RUNTIME_CHAR_SIZE);
-    dump_block(f, "CONSUMED", (uint32)data_fd2_field_map_tile_event_consumed_flags_ptr, 0x20);
+    dump_block(f, "CONSUMED", (uint32)data_fd2_chapter_event_state_ptr, 0x20);
     dump_block(f, "TILEMAP", (uint32)map, map_len);
     fclose(f);
 }

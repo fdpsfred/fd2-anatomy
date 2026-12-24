@@ -12,7 +12,7 @@
 fd2_dialog_open_speaker_portrait 0x19576 把第 1 個參數放進 EBX，0x1966A-0x19676 原樣推給 fd2_load_dat_resource 讀 DATO.DAT（檔名 0x51A70），所以它是 DATO.DAT 的資源編號。已審核通過的 params_dialog_dialog 已裁定 DATO.DAT 的索引就是 `enum char_id` 的編號空間（fd2_display_dialog_scene 以 `runtime_char.form_id` 當索引），本單位沿用，不另訂肖像列舉。
 
 - **0x4B（9 筆）**：9 個呼叫處都是 `PUSH 0x4B` 緊接 `CALL 0x1956B`（0x100BD、0x171D0、0x19F1A、0x1A1AA、0x1A25B、0x2CC29、0x2D0D1、0x31D3C、0x31E0B），呼叫者是存檔錯誤、欄位指令選單、狀態／存檔／讀檔／離開選單、兩個章節轉換、出擊確認與必要角色不在隊伍的錯誤訊息。0x4B 在 `enum char_id` 是 `UNIT_UNUSED_4B`（名稱頁空白、沒有單位以它出場）；DATO.DAT 第 0x4B 筆是一張完整的 80×80 肖像（以 tools/decoders/dato_decoder.py 解出的 4 個表情），也就是系統對話框的說話者。寫成 `UNIT_UNUSED_4B`，並在 header 註解補上它的肖像用途。
-- **0x80～0x84（各 1 筆）**：0x195FC、0x19610、0x19624、0x19638、0x1964C 依序 `CMP EBX,0x80`～`CMP EBX,0x84`，相等時把肖像的繪製位置設成固定值（0x19604 的 0x10BB、0x19618 的 0x6AB、0x1962C 的 0xF63、0x19640 的 0x576、0x19654 的 0xE3C），其他值用 0x19660 的 0x9017。這五個值的來源是 data_fd2_chapter_intro_menu_speaker_portrait_id_table（read_memory 0x52659：81 80 00 82 83 84），由 0x2E3D8 等 20 處 `MOVZX EAX,byte ptr [EAX+0x52659]` 或 `[0x52659]`、`[0x5265D]` 讀出後推入。它們在 `enum char_id` 是 `UNIT_UNUSED_80`～`UNIT_UNUSED_84`（名稱頁空白），DATO.DAT 0x80～0x84 各是一張完整肖像。寫成這五個成員，header 註解補上肖像用途。
+- **0x80～0x84（各 1 筆）**：0x195FC、0x19610、0x19624、0x19638、0x1964C 依序 `CMP EBX,0x80`～`CMP EBX,0x84`，相等時把肖像的繪製位置設成固定值（0x19604 的 0x10BB、0x19618 的 0x6AB、0x1962C 的 0xF63、0x19640 的 0x576、0x19654 的 0xE3C），其他值用 0x19660 的 0x9017。這五個值的來源是 data_fd2_ui_town_menu_speaker_portrait_id_table（read_memory 0x52659：81 80 00 82 83 84），由 0x2E3D8 等 20 處 `MOVZX EAX,byte ptr [EAX+0x52659]` 或 `[0x52659]`、`[0x5265D]` 讀出後推入。它們在 `enum char_id` 是 `UNIT_UNUSED_80`～`UNIT_UNUSED_84`（名稱頁空白），DATO.DAT 0x80～0x84 各是一張完整肖像。寫成這五個成員，header 註解補上肖像用途。
 
 `UNIT_UNUSED_*` 這個名稱來自 assets/proper_nouns.md 的對照表（「名稱頁空白；未出場」），以單位身分說仍然正確；這些編號的肖像被當成系統對話框與章節開頭選單的說話者，是否改成依用途取的識別字要改對照表，交給編排者（見「交出的事項」）。
 
@@ -64,7 +64,7 @@ ANI.DAT 9 筆的內容互不相同（以 fd2_game_files/ANI.DAT 的位移表切�
 followups.tsv 沒有線索。其他單位交給本單位的事項逐項核對如下：
 
 1. params_anim_anispell「交出的事項」（rebuild_info/records/data/params_anim_anispell.md，0x1FAE6、0x1FB47、0x1FB55、0x1FB6A、0x1FB78、0x1FB8D）：fd2_load_and_fade_in_cinematic_image 第 1 個參數是 ANI.DAT 動畫編號。核對 0x1F872-0x1F87A 原樣轉交 0x20421，同意；0 用 `ANI_HIDDEN_STAGE_UNLOCK`，4～8 依捲動列補成 `ANI_ATTRACT_INSERT_*` 五個成員，參數註明 `/* enum ani_animation */`。該單位已 commit 並已套用（`src/include/anim.h` 已有 `enum ani_animation`），本紀錄不需要前置單位。
-2. consts_race_id「交出的事項」交給 params_rsrc_rsrc（或擁有該參數的單位）的一項：fd2_load_chapter_portraits_and_dump_tmp 的 `target_race_id` 是否真的是種族編號。已由擁有該參數的 param_fd2_load_chapter_portraits_and_dump_tmp（已 commit）裁決：不是種族，是出場紀錄 +0x15 的出場群組（0x10BE4-0x10BEA），改名交第 36 張。本單位沒有該參數的候選，不另處理。
+2. consts_race_id「交出的事項」交給 params_rsrc_rsrc（或擁有該參數的單位）的一項：fd2_place_spawn_group_and_dump_tmp 的 `target_race_id` 是否真的是種族編號。已由擁有該參數的 param_fd2_load_chapter_portraits_and_dump_tmp（已 commit）裁決：不是種族，是出場紀錄 +0x15 的出場群組（0x10BE4-0x10BEA），改名交第 36 張。本單位沒有該參數的候選，不另處理。
 
 ## 重大翻案
 
@@ -73,8 +73,8 @@ followups.tsv 沒有線索。其他單位交給本單位的事項逐項核對如
 
 ## 交出的事項
 
-- **編排者（交使用者定案）**：assets/proper_nouns.md 角色編號 0x4B 與 0x80～0x84 的識別字是 `UNUSED_4B`、`UNUSED_80`～`UNUSED_84`（名稱頁空白、未出場）。它們的 DATO.DAT 肖像實際被使用：0x4B 是 9 個系統對話框的說話者（0x100BD、0x171D0、0x19F1A、0x1A1AA、0x1A25B、0x2CC29、0x2D0D1、0x31D3C、0x31E0B），0x80～0x84 是章節開頭選單說話者表 data_fd2_chapter_intro_menu_speaker_portrait_id_table（0x52659，由 fd2_run_chapter_intro_menu_main、fd2_run_chapter_intro_menu_typeB 與買、賣、給、裝備、狀態、存檔、讀檔選單共 20 處讀取）的五個值，由 fd2_dialog_open_speaker_portrait 畫在固定位置（0x195FC-0x19654）。是否改成依用途取的識別字（例如系統說話者、各選單的說話者）要改對照表，本單位只在 header 註解寫出用途，src/ 暫用現有名稱。
-- **object2_00052539（已 commit）**：data_fd2_chapter_intro_menu_speaker_portrait_id_table（0x52659，src/table/chtab3.c）的初值 `{ 0x81, 0x80, 0x00, 0x82, 0x83, 0x84 }` 是 DATO.DAT 肖像編號（0x2E3D8 等讀出後推給 0x1956B），可寫成 `UNIT_UNUSED_81, UNIT_UNUSED_80, CHAR_SOL, UNIT_UNUSED_82, UNIT_UNUSED_83, UNIT_UNUSED_84`，在該單位重看時處理（若上一項改了識別字就用新名稱）。
+- **編排者（交使用者定案）**：assets/proper_nouns.md 角色編號 0x4B 與 0x80～0x84 的識別字是 `UNUSED_4B`、`UNUSED_80`～`UNUSED_84`（名稱頁空白、未出場）。它們的 DATO.DAT 肖像實際被使用：0x4B 是 9 個系統對話框的說話者（0x100BD、0x171D0、0x19F1A、0x1A1AA、0x1A25B、0x2CC29、0x2D0D1、0x31D3C、0x31E0B），0x80～0x84 是章節開頭選單說話者表 data_fd2_ui_town_menu_speaker_portrait_id_table（0x52659，由 fd2_run_town_shop_menu、fd2_run_town_tavern_menu 與買、賣、給、裝備、狀態、存檔、讀檔選單共 20 處讀取）的五個值，由 fd2_dialog_open_speaker_portrait 畫在固定位置（0x195FC-0x19654）。是否改成依用途取的識別字（例如系統說話者、各選單的說話者）要改對照表，本單位只在 header 註解寫出用途，src/ 暫用現有名稱。
+- **object2_00052539（已 commit）**：data_fd2_ui_town_menu_speaker_portrait_id_table（0x52659，src/table/chtab3.c）的初值 `{ 0x81, 0x80, 0x00, 0x82, 0x83, 0x84 }` 是 DATO.DAT 肖像編號（0x2E3D8 等讀出後推給 0x1956B），可寫成 `UNIT_UNUSED_81, UNIT_UNUSED_80, CHAR_SOL, UNIT_UNUSED_82, UNIT_UNUSED_83, UNIT_UNUSED_84`，在該單位重看時處理（若上一項改了識別字就用新名稱）。
 
 ## 套用
 
@@ -130,7 +130,7 @@ enum cinematic_palette_arg {
    - 函式標頭第 714 行 ` *   - load chapter-30 battle data (idx 0x1E); set the dialog portrait blit` 改成 ` *   - load the CH30_ENDING_MAP battle data (0x1E, the ending map after CH30); set the dialog portrait blit`（下一行 ` *     offset to 0xC88` 不動）。
    - 函式標頭第 743 行 ` *   chapter-30 battle data row (idx 0x1E)` 改成 ` *   CH30_ENDING_MAP battle data row (0x1E)`。
 7. 0x4B 的 9 個呼叫處，`fd2_dialog_open_speaker_portrait(0x4b);` 或 `(0x4B);` 一律改成 `fd2_dialog_open_speaker_portrait(UNIT_UNUSED_4B);`（只換常數，縮排不動）：
-   - `src/field/chtrans.c` 第 421 行（fd2_chapter_transition_menu）與第 501 行（fd2_chapter_transition_with_intro）。
+   - `src/field/chtrans.c` 第 421 行（fd2_chapter_transition_menu）與第 501 行（fd2_enter_town_facility）。
    - `src/life/main.c` 第 344 行（fd2_load_save_and_init_engine）。
    - `src/ui_menu/menu.c` 第 139 行（fd2_field_command_menu_loop）。
    - `src/ui_menu/menufld.c` 第 301、362、384 行（fd2_field_menu_status_save_load_quit_dispatch）。

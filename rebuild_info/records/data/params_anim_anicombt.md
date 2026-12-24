@@ -14,7 +14,7 @@
    - 單位清單有專屬的 consts_spell_id（法術編號的常數），object2_000514ca、object2_00053a81 也把法術編號退回該單位；同一套 `SPELL_` 常數由它統一訂，本單位不另訂。
 
 2. **UI 精靈表 [0x53A81] 的精靈索引（16 + 4 筆）→ consts_ui_sprite_index。**
-   - `fd2_show_damage_number`（0x1E0DB）的第 2 個參數（[ESP+0x20]）：0x1E1BD-0x1E1C7 把它加上數字字元減 0x30，寫進浮動數字佇列 0x53C6C；唯一讀這個佇列的 `fd2_animate_spell_projectile_paths` 在 0x1E012 讀出、0x1E03F-0x1E049 以 `[0x53A81] + [[0x53A81] + idx*4 + 6]` 取精靈。所以 0x5E、0x69 是 UI 精靈表中「數字 0」精靈的索引，分別是傷害用與回復／增益用的兩組數字。函式內沒有任何比較第 2 個參數的指令（0x1E0DB-0x1E1D7 全部讀過）。16 個呼叫端都是 `PUSH 目標`、`PUSH 0x5E／0x69`、`PUSH 數值` 後 CALL 0x1E0DB（0x20E03、0x20FAB、0x210DF、0x2115C、0x211F4、0x21280、0x21312、0x21410、0x2150B、0x2180E、0x21B84、0x227F5、0x2293A、0x22A55、0x22B9E、0x22DE2）。
+   - `fd2_show_damage_number`（0x1E0DB）的第 2 個參數（[ESP+0x20]）：0x1E1BD-0x1E1C7 把它加上數字字元減 0x30，寫進浮動數字佇列 0x53C6C；唯一讀這個佇列的 `fd2_animate_floating_damage_queue` 在 0x1E012 讀出、0x1E03F-0x1E049 以 `[0x53A81] + [[0x53A81] + idx*4 + 6]` 取精靈。所以 0x5E、0x69 是 UI 精靈表中「數字 0」精靈的索引，分別是傷害用與回復／增益用的兩組數字。函式內沒有任何比較第 2 個參數的指令（0x1E0DB-0x1E1D7 全部讀過）。16 個呼叫端都是 `PUSH 目標`、`PUSH 0x5E／0x69`、`PUSH 數值` 後 CALL 0x1E0DB（0x20E03、0x20FAB、0x210DF、0x2115C、0x211F4、0x21280、0x21312、0x21410、0x2150B、0x2180E、0x21B84、0x227F5、0x2293A、0x22A55、0x22B9E、0x22DE2）。
    - `fd2_animate_phase_banner_slide_in`（0x1F1CC）與 `fd2_animate_phase_banner_slide_out`（0x1F30A）的第 1 個參數：slide_in 在 0x1F274 推入、0x1F282 推 `[0x53A81]` 後 CALL 0x15F0E（`fd2_alloc_and_blit_indexed_sprite_chunk`），並傳給 0x1F42D（`fd2_render_phase_banner_frame`），後者 0x1F439-0x1F461 同樣以 `[0x53A81]` 畫它。呼叫端 `fd2_run_full_turn_cycle` 0x1A525/0x1A539 推 0x52（敵方回合）、0x1A5CF/0x1A5E6 推 0x50（我方回合）。所以是 UI 精靈表中兩張回合旗幟的索引。
    - param_fd2_blit_sheet_sprite_at_offset 與 object2_00053f42 已把 UI 精靈表 [0x53A81] 的索引退回 consts_ui_sprite_index，「同一張表的索引由該單位統一命名」；本單位沿用。
 

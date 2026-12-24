@@ -19,7 +19,7 @@
 | 00023fbe-00023fe2 | src/field/chend2.c:137-138 | 行為相同 | 與 0x23F83 段相同的九個參數，頁編號改為 0xC；呼叫 0x15F84 fd2_display_dialog_scene，`ADD ESP,0x24` 清除 |
 | 00023fe5-00023ff9 | src/field/chend2.c:139-141 | 行為相同 | [0x51A83] ← 0 `CURSOR_OVERLAY_NONE`；推入角色編號 0x19 `CHAR_SHEDO` 呼叫 0x112A5 fd2_init_runtime_char_from_base_growth，`ADD ESP,4` 清除；再呼叫 0x11506 fd2_save_runtime_char_to_template（沒有參數）。招募在寫回名冊之前，與 src/ 的順序相同，回傳值都不使用 |
 | 00023ffe-00024005 | src/field/chend2.c:145 | 行為相同 | `CMP dword ptr [0x53BEF],0xF`、`JG 0x240C6`：`data_fd2_battle_turn_counter`（int32）有號大於 15 時跳過達克塞的整段，跳到兩條路徑會合處的第 0xD 段對話。src/ 寫 `(int32)data_fd2_battle_turn_counter <= (int)CH20_DAKSE_RECRUIT_MAX_TURN`（0xF），有號比較，15 成立、16 不成立，負值也成立，與原版相同；比較的常數與跳躍方向也與原版相同 |
-| 0002400b-0002401c | src/field/chend2.c:146-147 | 行為相同 | 推入出場群組 1 呼叫 0x10B4E fd2_load_chapter_portraits_and_dump_tmp，`ADD ESP,4` 清除；推入過場事件編號 0x3C 呼叫 0x1366A fd2_cutscene_event_trigger，`ADD ESP,4` 清除 |
+| 0002400b-0002401c | src/field/chend2.c:146-147 | 行為相同 | 推入出場群組 1 呼叫 0x10B4E fd2_place_spawn_group_and_dump_tmp，`ADD ESP,4` 清除；推入過場事件編號 0x3C 呼叫 0x1366A fd2_cutscene_event_trigger，`ADD ESP,4` 清除 |
 | 0002401f-00024043 | src/field/chend2.c:148-149 | 行為相同 | 與 0x23F83 段相同的九個參數，頁編號改為 0xE；呼叫 0x15F84 fd2_display_dialog_scene，`ADD ESP,0x24` 清除 |
 | 00024046-00024057 | src/field/chend2.c:150-151 | 行為相同 | [0x51A83] ← 0 `CURSOR_OVERLAY_NONE`；推入過場事件編號 0x3D 呼叫 0x1366A fd2_cutscene_event_trigger，`ADD ESP,4` 清除 |
 | 0002405a-0002407e | src/field/chend2.c:152-153 | 行為相同 | 與 0x23F83 段相同的九個參數，頁編號改為 0xF；呼叫 0x15F84 fd2_display_dialog_scene，`ADD ESP,0x24` 清除 |

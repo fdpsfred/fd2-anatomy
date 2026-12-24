@@ -13,5 +13,5 @@
 | 0002d3cf-0002d3d3 | src/rsrc/rsrc.c:709-710 | 行為相同 | count（ESI）與 i（EDX）清 0，跳到迴圈條件；list_len 至少 8，第一次條件恆成立 |
 | 0002d3d5-0002d3df | src/rsrc/rsrc.c:716-717,710 | 行為相同 | 每次重新從入口 +4 讀 out_buf 進 EBX；EAX 仍是 0x2D3EB 算出的 src，再讀一次同一個 byte（src/ 的第二次 `*src`），寫到 out_buf[count]；count 與 i 各加 1。0xFF 只會結束迴圈，count 恆等於 i，寫入最多 list_len byte，不超過呼叫者 12 byte 的緩衝區 |
 | 0002d3e0-0002d3e2 | src/rsrc/rsrc.c:710 | 行為相同 | `CMP EDX,EBP`／`JGE`：int 與 int 的有號比較，`i < list_len`；迴圈最多 list_len 次 |
-| 0002d3e4-0002d3f6 | src/rsrc/rsrc.c:711-715 | 行為相同 | 每次重新讀全域指標 `data_fd2_chapter_intro_active_metadata_entry_ptr`（0x54137），依序加 list_offset 與 i 得 src，與 src/ 的相加順序相同；零擴展讀 byte 與 0xFF（`ITEM_ID_EMPTY`）比相等，不相等就跳回 0x2D3D5 複製，相等就落到結尾（break），0xFF 本身不複製 |
+| 0002d3e4-0002d3f6 | src/rsrc/rsrc.c:711-715 | 行為相同 | 每次重新讀全域指標 `data_fd2_chapter_town_active_metadata_entry_ptr`（0x54137），依序加 list_offset 與 i 得 src，與 src/ 的相加順序相同；零擴展讀 byte 與 0xFF（`ITEM_ID_EMPTY`）比相等，不相等就跳回 0x2D3D5 複製，相等就落到結尾（break），0xFF 本身不複製 |
 | 0002d3f8-0002d3fe | src/rsrc/rsrc.c:720-721 | 行為相同 | 回傳 count（ESI 進 EAX），還原 EBP、EDI、ESI、EBX 後 RET，堆疊參數由呼叫者清除；原版中這段結尾也被 fd2_party_roster_class_select_loop、fd2_save_slot_selector_ui、fd2_revive_member_select_loop、fd2_promote_member_select_loop 以 JMP 共用，是編譯器合併相同尾段的結果，不影響本函式的行為 |

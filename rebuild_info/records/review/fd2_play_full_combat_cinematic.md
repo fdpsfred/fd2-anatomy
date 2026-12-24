@@ -28,6 +28,6 @@
 | 00028fc1-0002900e | src/anim/anicine.c:589-595 | 行為相同 | 依序 free EBP、EDI、defender_idle_sheet、attacker_idle_sheet、attacker_attack_sheet、[0x54107]、platform |
 | 00029011-00029053 | src/anim/anicine.c:596-604 | 行為相同 | lead_in_scene 為 0 時 free(defender_attack_sheet)；否則 free 0x54103、0x5410B、0x5410F、0x54113，defender_attack_sheet 不釋放（原版的洩漏）。兩邊的最後一個 free 在原版與重建版都共用 0x2904E 的同一條 CALL（編譯器合併相同的結尾） |
 | 00029056-00029093 | src/anim/anicine.c:606-612 | 行為相同 | 0x540FF 為 0：malloc(0x25680) 寫 0x53A49；FDSHAP.DAT（0x51A65）以 0x53A55 所指 `tile_set_id`（+0，MOVZX）×2（`ADD EAX,EAX`）、舊緩衝區 0x53A5D 載入，寫回 0x53A5D |
-| 00029098-000290c7 | src/anim/anicine.c:613-617 | 行為相同 | fd2_restore_portrait_cache_from_tmp；fd2_wait_n_bios_ticks(6)；fd2_play_palette_fade_to_black；memset(0xA0000, 0, 0xFA00)；fd2_composite_battle_frame(1) |
+| 00029098-000290c7 | src/anim/anicine.c:613-617 | 行為相同 | fd2_restore_map_sprite_cache_from_tmp；fd2_wait_n_bios_ticks(6)；fd2_play_palette_fade_to_black；memset(0xA0000, 0, 0xFA00)；fd2_composite_battle_frame(1) |
 | 000290ca-0002910a | src/anim/anicine.c:618-625 | 行為相同 | fd2_play_sfx_with_handle([0x54117], −1, 1)；0x54117、0x5411B 各自非 0 時 free（`CMP dword,0`），不清 0；fd2_play_palette_fade_in |
 | 0002910f-00029116 | src/anim/anicine.c:626-627 | 行為相同 | `ADD ESP,0x30`、還原 EBP/EDI/ESI/EBX、RET；這段尾巴也被 fd2_play_char_intro_slide_in_anim 0x292EB 跳入共用，重建版各自有結尾，不影響本函式 |

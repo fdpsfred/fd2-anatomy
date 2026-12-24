@@ -7,7 +7,7 @@
 | 00021548-00021556 | src/spell/spellcin.c:69-86 | 行為相同 | 編譯器序言 `PUSH 0x6C`、`CALL __CHK`（0x36CD7）的堆疊探測，保存 EBX、ESI、EDI、EBP，`SUB ESP,0x40` 配置框架；重建版的探測同為 0x6C、框架同為 0x40。四個堆疊參數、cdecl，由呼叫者清除（`watcom_abi.md`），與 header 的原型 `(uint32, uint32, uint32, uint8 *)` 相同；唯一的呼叫者 fd2_cast_spell_0a_basic 的 0x2153F（0xB、0xC 的處理函式推入法術編號後跳到 0x2153B 共用這個呼叫） |
 | 00021559-0002157c | src/spell/spellcin.c:73-75 | 行為相同 | 三個帶初值的區域陣列：`LEA EDI` 指向框架上的陣列，`MOV ESI` 載入初值的位址，各接三個 MOVSD 複製 3 個 dword；依宣告順序是 `src_x_offsets`（0x52096：0x80、0、−0x80）、`src_y_offsets`（0x520A2：0x80、0、0x80）、`src_steps`（0x520AE：0x83、0x80、0x7D），第二、三次照原版重新載入 ESI。初值在 spellcin 模組的 `_DATA`（`original_compiler.md`「記憶體模型」）。框架位置：原版 x 偏移在 +0x1C、步長在 +0x10，重建版兩者對調（x 偏移 +0x10、步長 +0x1C，y 偏移同在 +0x28），各陣列只以自己的位移讀寫，行為相同；區域變數在堆疊上的先後不隨寫法改變（`original_compiler.md`「在個別函式上實測的寫法」末段），改變三個陣列彼此的宣告順序、以及它們與其他區域變數的前後，都不能讓兩者回到原版的位置 |
 | 0002157d-0002158b | src/spell/spellcin.c:88-89 | 行為相同 | 0x53A5D（`data_fd2_battle_scene_tile_gfx_ptr`）的原值存進框架 −0x14（`saved_tile_gfx`），呼叫 fd2_convert_battle_tiles_to_24px（0x1399C，無參數）後把回傳的 24px 圖塊庫寫回 0x53A5D |
-| 00021590 | src/spell/spellcin.c:90 | 行為相同 | 以 dword 把 0 寫進 0x53EC4（`data_fd2_battle_spell_aoe_count_and_fx_queue_idx`），清空這次施法的效果佇列 |
+| 00021590 | src/spell/spellcin.c:90 | 行為相同 | 以 dword 把 0 寫進 0x53EC4（`data_fd2_battle_floating_damage_queue_count`），清空這次施法的效果佇列 |
 | 0002159a-000215a7 | src/spell/spellcin.c:91 | 行為相同 | 由右至左推入 `spell_id`（[ESP+0x58]，入口 +8）與 `caster_idx`（一個 PUSH 後的 [ESP+0x58]，入口 +4），呼叫 fd2_deduct_caster_mp（0x1CA89），`ADD ESP,0x8` |
 | 000215aa-000215e5 | src/spell/spellcin.c:93-95 | 行為相同 | `malloc(SCREEN_SIZE)`（0xFA00，CRT malloc 0x36D16）存入 EBP（`screen`），為 0 時跳到 0x215E7；接著兩次 `malloc(WORK_AREA_SIZE)`（0x25680）各存入 `work_areas[1]`（框架 −0x4C）、`work_areas[2]`（−0x48），為 0 時跳到同一處；`\|\|` 的短路求值與原版的三個條件跳躍次序相同，第三個不為 0 時跳到 0x215FB |
 | 000215e7-000215f6 | src/spell/spellcin.c:96-97 | 行為相同 | 推入 0x501CF 的字串「Out of memory at Earth Quack !!\n」呼叫 printf（0x36DC1），`ADD ESP,0x4`；推入 0 後以 `JMP` 進入 exit（0x36DE4），不返回。重建版字串內容相同 |
@@ -30,7 +30,7 @@
 | 00021781-00021788 | src/spell/spellcin.c:139 | 行為相同 | 推入 10 呼叫 delay（0x375B2），`ADD ESP,0x4` |
 | 0002178b-0002178f | src/spell/spellcin.c:132 | 行為相同 | `i++`，與 0x3C 有號比較，`JGE` 到 0x217BC；共 60 個畫格 |
 | 00021791-000217a6 | src/spell/spellcin.c:133 | 行為相同 | `i` 與 0x2B 有號比較，`JGE` 跳過音效；否則 `i % 6` 以 `SAR`／`IDIV` 有號求餘，不為 0 時跳過（除數同樣原版在 ECX、重建版在 ESI）。播放的畫格是 0、6、…、0x2A，共 8 次 |
-| 000217a8-000217ba | src/spell/spellcin.c:134 | 行為相同 | 由右至左推入 1、0xD 與 0x53B13（`data_fd2_audio_status_effect_sfx_handle_ptr`）的值，呼叫 fd2_play_sfx_with_handle（0x25A96），`ADD ESP,0xC`，`JMP` 回到畫面複製 |
+| 000217a8-000217ba | src/spell/spellcin.c:134 | 行為相同 | 由右至左推入 1、0xD 與 0x53B13（`data_fd2_audio_spell_sfx_bank_buf_ptr`）的值，呼叫 fd2_play_sfx_with_handle（0x25A96），`ADD ESP,0xC`，`JMP` 回到畫面複製 |
 | 000217bc-000217da | src/spell/spellcin.c:142-144 | 行為相同 | 依序 free（0x37416）`screen`（EBP）、`work_areas[1]`、`work_areas[2]`，各 `ADD ESP,0x4` |
 | 000217dd-000217e0 | src/spell/spellcin.c:145 | 行為相同 | 0x53A49 = `work_areas[0]`（原本的工作區） |
 | 000217e5-000217f7 | src/spell/spellcin.c:146-147 | 行為相同 | free 0x53A5D 目前的值（24px 圖塊庫），再把 `saved_tile_gfx`（框架 −0x14）寫回 0x53A5D |
@@ -42,4 +42,4 @@
 | 00021836-00021838 | src/spell/spellcin.c:152 | 行為相同 | `TEST EAX,EAX`／`JNZ` 0x2180A：`damage == 0` 的相等比較，號性無關 |
 | 0002183a-00021846 | src/spell/spellcin.c:153 | 行為相同 | 回傳 0 時重讀 ESI 所指的目標索引（`MOVZX`），推入後呼叫 fd2_show_miss_indicator（0x1E1DC），`ADD ESP,0x4`，`JMP` 到 0x21819 的 `i++` |
 | 00021848-0002184f | src/spell/spellcin.c:159 | 行為相同 | 推入 0 呼叫 fd2_composite_battle_frame（0x11CAC），`ADD ESP,0x4` |
-| 00021852-0002185e | src/spell/spellcin.c:160-161 | 行為相同 | 呼叫 fd2_animate_spell_projectile_paths（0x1DF58），`ADD ESP,0x40` 釋放框架，還原 EBP、EDI、ESI、EBX，以不帶位元組數的 `RET` 返回；沒有設定 EAX，函式沒有回傳值 |
+| 00021852-0002185e | src/spell/spellcin.c:160-161 | 行為相同 | 呼叫 fd2_animate_floating_damage_queue（0x1DF58），`ADD ESP,0x40` 釋放框架，還原 EBP、EDI、ESI、EBX，以不帶位元組數的 `RET` 返回；沒有設定 EAX，函式沒有回傳值 |

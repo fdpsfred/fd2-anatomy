@@ -18,7 +18,7 @@
 - 亂數（fd2_advance_rng_state，0x2946A 抽一次決定是否加一次出手，其餘由 fd2_calculate_combat_hit_outcome 抽）：種子 0～31，有餘數小於 3 的種子（0x2947B 成立，兩次出手）。
 - `data_fd2_battle_scripted_cinematic_mode_or_terrain_idx` 以 `patch` 設成 0（非腳本模式；0x294A0、0x294EF、0x2975E、0x29B27 讀）：腳本模式下函式讀的是沒有寫入的框架槽（0x2973C、0x29C81），這個路徑由靜態 review 與整局差分負責。
 - 起始快照：CH02 的戰場起點。
-- 堆積擁有者與指標欄位：`data_fd2_battle_runtime_char_array_ptr`（攻守雙方的基底）、`data_fd2_battle_tile_map_ptr` 與 `data_fd2_tile_attribute_flags_buffer_ptr`（fd2_calculate_combat_hit_outcome 的地形修正讀）。
+- 堆積擁有者與指標欄位：`data_fd2_battle_runtime_char_array_ptr`（攻守雙方的基底）、`data_fd2_battle_tile_map_ptr` 與 `data_fd2_tile_attribute_table_ptr`（fd2_calculate_combat_hit_outcome 的地形修正讀）。
 - 回傳值：最後一個命中姿勢之後的防守方 HP（0x29C81 讀 0x58 槽），比 32 位元；呼叫端只測非 0（0x28EA2），但規格比全部位元。其他結果寫在防守方 `runtime_char` +0x40 與 fd2_calculate_combat_hit_outcome 寫的欄位、亂數種子，由遊戲資料寫入的比對涵蓋。
 
 ## 替身
@@ -79,8 +79,8 @@ stub outp
 stub delay
 owner data_fd2_battle_runtime_char_array_ptr
 owner data_fd2_battle_tile_map_ptr
-owner data_fd2_tile_attribute_flags_buffer_ptr
+owner data_fd2_tile_attribute_table_ptr
 pointer data_fd2_battle_runtime_char_array_ptr+0
 pointer data_fd2_battle_tile_map_ptr+0
-pointer data_fd2_tile_attribute_flags_buffer_ptr+0
+pointer data_fd2_tile_attribute_table_ptr+0
 ```

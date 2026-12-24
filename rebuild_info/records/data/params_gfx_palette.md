@@ -73,10 +73,10 @@ followups.tsv 沒有後續事項。其他單位交給本單位的事項：
    - `src/field/chend2.c` `fd2_chapter_24_end`：`fd2_set_vga_palette_range(0, 0xFF, brightness_sub);`。
    - `src/field/chtrans.c` `fd2_cutscene_event_trigger`：跨兩行的 `fd2_set_vga_palette_range(0, 0xFF,` 那一行的 `0xFF`。
    - `src/field/chtrans.c` `fd2_chapter_transition_menu`：`fd2_set_vga_palette_range(0, 0xff, 0);` 改成 `fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, 0);`；`fd2_set_vga_palette_range(0, 0xff, 0xff);` 改成 `fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, 0xff);`（第 3 個引數 0xff 保留字面）。
-   - `src/field/chtrans.c` `fd2_chapter_transition_with_intro`：`fd2_set_vga_palette_range(0, 0xff, (uint32)(iVar2 * 4));` 的 `0xff`；`fd2_set_vga_palette_range(0, 0xff, 0x40);` 改成 `fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, VGA_DAC_LEVEL_COUNT);`。
+   - `src/field/chtrans.c` `fd2_enter_town_facility`：`fd2_set_vga_palette_range(0, 0xff, (uint32)(iVar2 * 4));` 的 `0xff`；`fd2_set_vga_palette_range(0, 0xff, 0x40);` 改成 `fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, VGA_DAC_LEVEL_COUNT);`。
    - `src/anim/anicine.c` `fd2_play_char_intro_slide_in_anim`：兩處 `fd2_set_vga_palette_range(0, 0xFF, (uint32)frame * 6);`。
    - `src/anim/anispell.c` `fd2_play_class_promotion_cinematic`：`fd2_set_vga_palette_range(0, 0xff, zoom_iter * 6);` 與 `fd2_set_vga_palette_range(0, 0xff, 0);`。
-   - `src/ui_menu/chintro.c` `fd2_run_chapter_intro_menu_main`、`fd2_run_chapter_intro_menu_typeB`、`fd2_run_chapter_intro_menu_typeC`：各一處 `fd2_set_vga_palette_range(0, 0xff, (uint32)(iVar5 << 2));`。
+   - `src/ui_menu/chintro.c` `fd2_run_town_shop_menu`、`fd2_run_town_tavern_menu`、`fd2_run_town_church_menu`：各一處 `fd2_set_vga_palette_range(0, 0xff, (uint32)(iVar5 << 2));`。
    - `src/life/main.c` `fd2_main_menu_dispatcher`：`fd2_set_vga_palette_range(0, 0xFF, 0);`。
    - `src/rsrc/rsrc.c` `fd2_load_and_fade_in_cinematic_image`：程式碼中的 `fd2_set_vga_palette_range(0, 0xff, 0);`（函式標頭註解第 2 步的同一段文字不動）。
    - `src/gfx/palette.c` `fd2_play_palette_fade_in` 與 `fd2_play_palette_fade_to_black`：程式碼中各一處 `fd2_set_vga_palette_range(0, 0xFF, (uint32)subtract);`（I:0001f504:0 在 Ghidra 屬於 `fd2_load_and_fade_in_cinematic_image` 內的共用淡出迴圈，src/ 的對應處是 `fd2_play_palette_fade_to_black` 這一行）。函式標頭註解與 `fd2_play_palette_fade_to_black` 的 `subtract < 0x40` 不動。

@@ -8,16 +8,16 @@ D:000108d4:1	named_const	`FDFIELD_SPAWN_POS_TABLE`	000108d4,000108d7,000108e3,00
 D:000108f0:1	named_const	`FDFIELD_BATTLE_SETUP`	000108f0,000108f3,000108ff,00010907	agent	章號×3+1 當資源編號，結果寫入 0x53A55；第 0 項（tile map）在 0x1090C 直接推 EBX 【中性寫法】FDFIELD.DAT 每章資源組中的第 1 項（戰場資料區塊）	
 M:00010925:R	struct_field	`battle_tile_map.width`	00010920,00010925,00010928	agent	有號擴展後寫入 0x53AC1 【中性寫法】`data_fd2_battle_tile_map_ptr` 指向的 tile map +0x00（int16，地圖寬度格數）	
 M:0001092e:R	struct_field	`battle_tile_map.height`	0001092e,00010932	agent	有號擴展後寫入 0x53AC5 【中性寫法】`data_fd2_battle_tile_map_ptr` 指向的 tile map +0x02（int16，地圖高度格數）	
-M:0001093c:R	struct_field	`chapter_battle_setup.tile_set_id`	00010937,0001093c,0001093f,00010941,0001095a	agent	×2 與 ×2+1 當 FDSHAP.DAT（0x51A65）的資源編號，分別載入圖塊圖形（0x53A5D）與圖塊屬性（0x53A69） 【中性寫法】`data_fd2_tile_event_data_table_ptr` 指向的戰場資料區塊 +0x00 byte：戰場圖塊組編號	
-M:00010987:R	struct_field	`chapter_battle_setup.party_slot_count`	00010982,00010987,0001098b,0001099a	agent	寫入 0x53BE7 與 0x53BEB，也是下方複製迴圈的次數 【中性寫法】`data_fd2_tile_event_data_table_ptr` 指向的戰場資料區塊 +0x01 byte：本章戰場角色欄位數（我方出場欄位數）	
-M:00010991:R	struct_field	`chapter_battle_setup.spawn_record_count`	00010991,00010995	agent	寫入 0x53BE3；我方出場位置排在這麼多筆紀錄之後 【中性寫法】`data_fd2_tile_event_data_table_ptr` 指向的戰場資料區塊 +0x02 byte：角色出場紀錄數	
+M:0001093c:R	struct_field	`chapter_battle_setup.tile_set_id`	00010937,0001093c,0001093f,00010941,0001095a	agent	×2 與 ×2+1 當 FDSHAP.DAT（0x51A65）的資源編號，分別載入圖塊圖形（0x53A5D）與圖塊屬性（0x53A69） 【中性寫法】`data_fd2_chapter_battle_setup_ptr` 指向的戰場資料區塊 +0x00 byte：戰場圖塊組編號	
+M:00010987:R	struct_field	`chapter_battle_setup.party_slot_count`	00010982,00010987,0001098b,0001099a	agent	寫入 0x53BE7 與 0x53BEB，也是下方複製迴圈的次數 【中性寫法】`data_fd2_chapter_battle_setup_ptr` 指向的戰場資料區塊 +0x01 byte：本章戰場角色欄位數（我方出場欄位數）	
+M:00010991:R	struct_field	`chapter_battle_setup.spawn_record_count`	00010991,00010995	agent	寫入 0x53BE3；我方出場位置排在這麼多筆紀錄之後 【中性寫法】`data_fd2_chapter_battle_setup_ptr` 指向的戰場資料區塊 +0x02 byte：角色出場紀錄數	
 I:000109a0:1	plain_value	與 0 比較（頭像快取尚未配置）	000109a0,000109a7,000109a9,000109af	agent	非 0 時以 free 釋放 0x53A61	
 I:000109b7:1	plain_value	與 0 比較（runtime_char 陣列尚未配置）	000109b7,000109be,000109c0,000109c6	agent	非 0 時以 free 釋放 0x53A45	
 I:000109ce:0	named_const	`BATTLE_CHAR_CAPACITY * RUNTIME_CHAR_SIZE`	000109ce,000109d3,000109db	agent	malloc 大小，結果寫入 0x53A45 【中性寫法】runtime_char 陣列的 byte 數 0x1E00（0x60 筆 × `RUNTIME_CHAR_SIZE`）	
 M:000109e4:W	global	`data_fd2_input_int16_regs.w.ax`	000109e4,000109ed,000109f2,000109f9	agent	malloc 失敗路徑；以 int386(0x10, &regs, &regs) 呼叫（0x36D98）後印訊息 0x50064 並 JMP 0x10056 【中性寫法】`data_fd2_input_int16_regs`（0x53A8D，Watcom union REGS）+0 的 AX word：INT 10h 的輸入 AX	
 I:000109e4:1	named_const	`VIDEO_MODE_TEXT_80X25`	000109e4,000109f7,000109f9	agent	印錯誤訊息前切回文字模式 【中性寫法】INT 10h AX=0x0003：AH=0 設定顯示模式、AL=3 為 80×25 文字模式	
 I:000109f7:0	named_const	`INT_BIOS_VIDEO`	000109f7,000109f9	agent	最後推入成為 int386 的中斷號 【中性寫法】中斷號 0x10（BIOS 視訊服務 INT 10h），int386 的第 1 個參數	
-I:00010a11:1	plain_value	0：頭像快取數歸零	00010a11	agent	寫入 0x53BDF；之後由 fd2_load_portrait_to_cache 遞增	
+I:00010a11:1	plain_value	0：頭像快取數歸零	00010a11	agent	寫入 0x53BDF；之後由 fd2_load_map_sprites_to_cache 遞增	
 S:00010a2d:W	local_var	框架 −0x18：FDICON.B24 的 FILE*	00010a25,00010a2d,00010a30	agent	ESP 為入口 −0x18，+0 即 −0x18；fopen(0x5007B,"rb") 的回傳值	
 M:00010a34:W	global	`data_fd2_input_int16_regs.w.ax`	00010a34,00010a3d,00010a42,00010a49	agent	開檔失敗路徑；之後印訊息 0x50086 並 JMP 0x10056 【中性寫法】`data_fd2_input_int16_regs`（0x53A8D，Watcom union REGS）+0 的 AX word：INT 10h 的輸入 AX	
 I:00010a34:1	named_const	`VIDEO_MODE_TEXT_80X25`	00010a34,00010a47,00010a49	agent	印錯誤訊息前切回文字模式 【中性寫法】INT 10h AX=0x0003：AH=0 設定顯示模式、AL=3 為 80×25 文字模式	
@@ -29,10 +29,10 @@ M:00010a83:R	array_elem	`data_fd2_chapter_char_spawn_pos_table` 出場位置表�
 M:00010a86:R	array_elem	`data_fd2_chapter_char_spawn_pos_table` 出場位置表第（出場紀錄數 + k）筆的 +4 byte：第 k 個我方角色的出場 y 座標	00010a86,00010a8c	agent	ESI+2	
 M:00010a8a:W	struct_field	`runtime_char.pos_x`	00010a8a	agent	EBX 是目前的戰場紀錄 【中性寫法】`data_fd2_battle_runtime_char_array_ptr` 新配置陣列中第 EBP 筆 `runtime_char` +0x00 `pos_x`：出場 x 座標	
 M:00010a8c:W	struct_field	`runtime_char.pos_y`	00010a8c	agent	直接寫入常數或前一條讀出的值 【中性寫法】`data_fd2_battle_runtime_char_array_ptr` 新配置陣列中第 EBP 筆 `runtime_char` +0x01 `pos_y`：出場 y 座標	
-S:00010a8f:R	local_var	框架 −0x18：FDICON.B24 的 FILE*	00010a8f,00010a9a	agent	ESP 為入口 −0x18，+0 即 −0x18；fd2_load_portrait_to_cache 第 2 個參數	
-M:00010a92:R	struct_field	`runtime_char.form_id`	00010a92,00010a96,00010a9a	agent	fd2_load_portrait_to_cache 第 1 個參數 【中性寫法】`data_fd2_battle_runtime_char_array_ptr` 新配置陣列中第 EBP 筆 `runtime_char` +0x07 `form_id`（從名冊複製來的值）	
+S:00010a8f:R	local_var	框架 −0x18：FDICON.B24 的 FILE*	00010a8f,00010a9a	agent	ESP 為入口 −0x18，+0 即 −0x18；fd2_load_map_sprites_to_cache 第 2 個參數	
+M:00010a92:R	struct_field	`runtime_char.form_id`	00010a92,00010a96,00010a9a	agent	fd2_load_map_sprites_to_cache 第 1 個參數 【中性寫法】`data_fd2_battle_runtime_char_array_ptr` 新配置陣列中第 EBP 筆 `runtime_char` +0x07 `form_id`（從名冊複製來的值）	
 I:00010a97:1	named_const	`sizeof(char_spawn_pos)`	00010a97	agent	等於表的元素大小 【中性寫法】出場位置表每筆 6 byte，游標前進一筆	
-M:00010aa2:W	struct_field	`runtime_char.sprite_slot`	00010a9a,00010aa2	agent	fd2_load_portrait_to_cache 的回傳值 【中性寫法】`data_fd2_battle_runtime_char_array_ptr` 新配置陣列中第 EBP 筆 `runtime_char` +0x02 `sprite_slot`：肖像快取槽編號	
+M:00010aa2:W	struct_field	`runtime_char.sprite_slot`	00010a9a,00010aa2	agent	fd2_load_map_sprites_to_cache 的回傳值 【中性寫法】`data_fd2_battle_runtime_char_array_ptr` 新配置陣列中第 EBP 筆 `runtime_char` +0x02 `sprite_slot`：肖像快取槽編號	
 M:00010aa5:W	struct_field	`runtime_char.facing`	00010aa5	agent	直接寫入常數或前一條讀出的值 【中性寫法】`data_fd2_battle_runtime_char_array_ptr` 新配置陣列中第 EBP 筆 `runtime_char` +0x03 `facing`：清為 0	
 I:00010aa5:1	plain_value	0：清除 +0x03	00010aa5	agent	0 的寫入	
 M:00010aa9:W	struct_field	`runtime_char.walk_phase`	00010aa9	agent	直接寫入常數或前一條讀出的值 【中性寫法】`data_fd2_battle_runtime_char_array_ptr` 新配置陣列中第 EBP 筆 `runtime_char` +0x04 `walk_phase`：清為 0	
@@ -60,4 +60,4 @@ M:00010b13:W	struct_field	`runtime_char.flags`	00010b13	agent	寫入 1 【中性
 I:00010b13:1	named_const	`CHARFLAG_DEAD`	00010b13	agent	沒有角色的欄位當作已死亡 【中性寫法】`flags` 的死亡位元 0x01（src/ 寫成字面 1，對應 `CHARFLAG_DEAD`）	
 S:00010b19:R	local_var	框架 −0x18：FDICON.B24 的 FILE*	00010b19,00010b1c	agent	ESP 為入口 −0x18；以 fclose(0x37244) 關閉	
 I:00010b32:1	plain_value	0：釋放後把出場位置表指標清空	00010b24,00010b2a,00010b32	agent	0 的寫入	
-I:00010b3c:0	plain_value	出場群組值 0（章節開始時出場的角色）	00010b3c,00010b3e	agent	fd2_load_chapter_portraits_and_dump_tmp 第 1 個參數；與出場紀錄 +0x15 byte 比較	
+I:00010b3c:0	plain_value	出場群組值 0（章節開始時出場的角色）	00010b3c,00010b3e	agent	fd2_place_spawn_group_and_dump_tmp 第 1 個參數；與出場紀錄 +0x15 byte 比較	

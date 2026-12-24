@@ -1,6 +1,6 @@
 key	class	target	basis	judge	note	range
 I:00035123:1	compiler_idiom	有號除以 2 的符號修正：SAR EDX,0x1F 取出回合計數的符號位元	00035121,00035123,00035126	agent	0x35121 EDX＝EAX（`data_fd2_battle_turn_counter`）後右移 31 填滿符號位，0x35126 SUB EAX,EDX 在負數時加 1，讓 0x35128 的 SAR 1 向零取整；是 Watcom 編出有號 /2 的產物，沒有原始碼數值	
-I:00035128:1	plain_value	回合計數除以 2 的移位數 1：出場群組值 = `data_fd2_battle_turn_counter` / 2（有號）	0003511c,00035126,00035128,0003512a,0003512b	agent	SAR EAX,1 配合 0x35123/0x35126 的符號修正完成有號除以 2；結果推入當 fd2_load_chapter_portraits_and_dump_tmp 第 1 個參數（出場群組值：出場紀錄 +0x15 byte 等於它的紀錄建立戰場角色），所以回合 2、4、6、8 對應群組 1～4；除數 2 是公式中的比例，src/ 寫成 / 2	
+I:00035128:1	plain_value	回合計數除以 2 的移位數 1：出場群組值 = `data_fd2_battle_turn_counter` / 2（有號）	0003511c,00035126,00035128,0003512a,0003512b	agent	SAR EAX,1 配合 0x35123/0x35126 的符號修正完成有號除以 2；結果推入當 fd2_place_spawn_group_and_dump_tmp 第 1 個參數（出場群組值：出場紀錄 +0x15 byte 等於它的紀錄建立戰場角色），所以回合 2、4、6、8 對應群組 1～4；除數 2 是公式中的比例，src/ 寫成 / 2	
 I:00035133:0	plain_value	fd2_wait_n_bios_ticks 第 1 個參數（要等待的 BIOS tick 數），值 1	00035133,00035135	agent	唯一的 PUSH，CALL 0x35135 時位於 [ESP]；載入出場群組後等待 1 個 tick，是時間長度的字面值	
 I:0003513d:0	plain_value	fd2_pan_cursor_and_window 第 2 個參數（目標視窗原點 Y，tile 單位），值 0	0003513d,00035141	agent	第一個 PUSH，CALL 0x35141 時位於 [ESP+4]；與 0x3513F 的 X=0 合起來把視窗平移到地圖左上角，畫面座標	
 I:0003513f:0	plain_value	fd2_pan_cursor_and_window 第 1 個參數（目標視窗原點 X，tile 單位），值 0	0003513f,00035141	agent	最後一個 PUSH，CALL 0x35141 時位於 [ESP]；左上角的 X 座標，畫面座標	

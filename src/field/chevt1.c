@@ -73,7 +73,7 @@
  * fd2_chapter_event_handler_18__ch7_captain_defeat @ 0x348FC
  *     (0 direct callers; dispatched as idx 0x18 of the per-event
  *      handler table at 0x51B91)
- * fd2_show_chapter_intro_text_dialog_mode_3 @ 0x34906
+ * fd2_show_dialog_page_3 @ 0x34906
  *     (entered by a tail JMP from fd2_chapter_event_handler_16__ch6_char_cond
  *      @ 0x3483F, and by fall-through from the __CHK prologue of
  *      fd2_chapter_event_handler_18__ch7_captain_defeat @ 0x34901, which
@@ -173,7 +173,7 @@ void fd2_chapter_event_handler_00__ch1_dialog_with_state(uint32 event_arg)
     (void)event_arg;
 
     fd2_init_runtime_char_from_base_growth(CHAR_HANNO);
-    fd2_load_chapter_portraits_and_dump_tmp(3);
+    fd2_place_spawn_group_and_dump_tmp(3);
     fd2_pan_cursor_and_window(5, 8);
     fd2_composite_battle_frame(1);
     delay(100);
@@ -183,7 +183,7 @@ void fd2_chapter_event_handler_00__ch1_dialog_with_state(uint32 event_arg)
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
 
-    fd2_load_chapter_portraits_and_dump_tmp(7);
+    fd2_place_spawn_group_and_dump_tmp(7);
     fd2_composite_battle_frame(1);
     delay(100);
     fd2_cutscene_event_trigger(8);
@@ -209,7 +209,7 @@ void fd2_chapter_event_handler_00__ch1_dialog_with_state(uint32 event_arg)
  * uniform argument and is not read.
  *
  * 4 is a spawn_group value, not a party slot: the callee forwards it to
- * fd2_load_chapter_portraits_and_dump_tmp, which places the chapter's
+ * fd2_place_spawn_group_and_dump_tmp, which places the chapter's
  * spawn records of that group. In chapter 1 these are records 10..13,
  * four UNIT_THIEF enemies at level 2.
  *
@@ -298,7 +298,7 @@ void fd2_chapter_event_handler_02__ch1_dialog_with_state(uint32 event_arg)
  * The view pans to tile (0xB, 0xB), then
  * spawn group 6 is placed: in the chapter 1 FDFIELD.DAT spawn records
  * that group is records 19-22, four team-1 UNIT_SOLDIER_ALLY units.
- * data_fd2_chapter_init_phase_flag is 1 only around that call, so each
+ * data_fd2_chapter_spawn_exact_position_flag is 1 only around that call, so each
  * unit is placed on its record's desired tile without the free-tile
  * scan of fd2_init_runtime_char_for_battle (0x10CB7). The battle frame
  * is redrawn with the palette-cycle step skipped (argument 1), cutscene
@@ -328,9 +328,9 @@ void fd2_chapter_event_handler_03__ch1_dialog_with_state(uint32 event_arg)
     (void)event_arg;
 
     fd2_pan_cursor_and_window(0xB, 0xB);
-    data_fd2_chapter_init_phase_flag = 1;
-    fd2_load_chapter_portraits_and_dump_tmp(6);     /* spawn group 6 */
-    data_fd2_chapter_init_phase_flag = 0;
+    data_fd2_chapter_spawn_exact_position_flag = 1;
+    fd2_place_spawn_group_and_dump_tmp(6);     /* spawn group 6 */
+    data_fd2_chapter_spawn_exact_position_flag = 0;
     fd2_composite_battle_frame(1);
     fd2_cutscene_event_trigger(6);
     fd2_clear_all_chars_facing();
@@ -380,7 +380,7 @@ void fd2_chapter_event_handler_04__ch1_hawat_berserk(uint32 event_arg)
  * Chapter 2 second bandit wave. Steps:
  *   - pan the view window to (9, 1) and wait 100 ms;
  *   - place the characters of spawn group 3 (the six bandits of the
- *     second wave) with data_fd2_chapter_init_phase_flag set, so each
+ *     second wave) with data_fd2_chapter_spawn_exact_position_flag set, so each
  *     one stands on its spawn record's desired tile instead of the
  *     nearest free tile; the flag is cleared again afterwards;
  *   - play cutscene event 0xD, wait 200 ms and show dialog page 4 of
@@ -404,9 +404,9 @@ void fd2_chapter_event_handler_06__ch2_reinforcement(uint32 event_arg)
 
     fd2_pan_cursor_and_window(9, 1);
     delay(100);
-    data_fd2_chapter_init_phase_flag = 1;
-    fd2_load_chapter_portraits_and_dump_tmp(3);
-    data_fd2_chapter_init_phase_flag = 0;
+    data_fd2_chapter_spawn_exact_position_flag = 1;
+    fd2_place_spawn_group_and_dump_tmp(3);
+    data_fd2_chapter_spawn_exact_position_flag = 0;
     fd2_cutscene_event_trigger(0xD);
     delay(200);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 4, SCREEN_BASE, SCREEN_PITCH,
@@ -425,7 +425,7 @@ void fd2_chapter_event_handler_06__ch2_reinforcement(uint32 event_arg)
  * turn-event hooks of the chapter). Steps:
  *   - pan the view window to (0x1B, 5);
  *   - place the characters of spawn group 2 with
- *     data_fd2_chapter_init_phase_flag set, so each one stands on its
+ *     data_fd2_chapter_spawn_exact_position_flag set, so each one stands on its
  *     spawn record's desired tile instead of the nearest free tile; the
  *     flag is cleared again afterwards;
  *   - play cutscene event 0x2E and clear every character's facing;
@@ -447,9 +447,9 @@ void fd2_chapter_event_handler_07__ch13_dialog_with_state(uint32 event_arg)
     (void)event_arg;
 
     fd2_pan_cursor_and_window(0x1B, 5);
-    data_fd2_chapter_init_phase_flag = 1;
-    fd2_load_chapter_portraits_and_dump_tmp(2);
-    data_fd2_chapter_init_phase_flag = 0;
+    data_fd2_chapter_spawn_exact_position_flag = 1;
+    fd2_place_spawn_group_and_dump_tmp(2);
+    data_fd2_chapter_spawn_exact_position_flag = 0;
     fd2_cutscene_event_trigger(0x2E);
     fd2_clear_all_chars_facing();
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 8, SCREEN_BASE, SCREEN_PITCH,
@@ -478,11 +478,11 @@ void fd2_chapter_event_handler_08__ch13_first_time(uint32 char_idx)
 {
     if (char_idx == 0 &&
         fd2_count_occupied_inventory_slots(char_idx) != INVENTORY_SLOT_COUNT &&
-        data_fd2_field_map_tile_event_consumed_flags_ptr[0x10] == 0) {
+        data_fd2_chapter_event_state_ptr[0x10] == 0) {
         fd2_add_item_to_inventory(char_idx, ITEM_HERO_BADGE);
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0xB, SCREEN_BASE, SCREEN_PITCH,
                                  DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-        data_fd2_field_map_tile_event_consumed_flags_ptr[0x10] = 1;
+        data_fd2_chapter_event_state_ptr[0x10] = 1;
     }
 }
 
@@ -523,7 +523,7 @@ void fd2_chapter_event_handler_09__ch3_char_cond(uint32 event_arg)
     (void)event_arg;
 
     if (fd2_check_char_is_dead(6) == 0) {
-        fd2_load_chapter_portraits_and_dump_tmp(2);
+        fd2_place_spawn_group_and_dump_tmp(2);
         fd2_pan_cursor_and_window(3, 0);
         delay(800);
         fd2_pan_cursor_and_window(3, 0x11);
@@ -558,7 +558,7 @@ void fd2_chapter_event_handler_0b__ch4_dialog(uint32 event_arg)
 {
     (void)event_arg;
 
-    fd2_load_chapter_portraits_and_dump_tmp(2);
+    fd2_place_spawn_group_and_dump_tmp(2);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 2, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
 }
@@ -589,11 +589,11 @@ void fd2_chapter_event_handler_0c__ch4_orc_flee(uint32 event_arg)
 {
     (void)event_arg;
 
-    if (data_fd2_field_map_tile_event_consumed_flags_ptr[0x10] == 0) {
+    if (data_fd2_chapter_event_state_ptr[0x10] == 0) {
         fd2_set_combat_aux_block_byte_d_low4_for_char_range(0x18, 0x1B, AI_CLASS_ESCAPE_AT_TILE);
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 3, SCREEN_BASE, SCREEN_PITCH,
                                  DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-        data_fd2_field_map_tile_event_consumed_flags_ptr[0x10] = 1;
+        data_fd2_chapter_event_state_ptr[0x10] = 1;
     }
 }
 
@@ -668,7 +668,7 @@ void fd2_chapter_event_handler_0e__ch5_dialog_with_state(uint32 event_arg)
  * Chapter 5 turn event with reinforcements and an AI switch. Steps:
  *   - cursor overlay off (CURSOR_OVERLAY_NONE);
  *   - place the characters of spawn group 2 with
- *     data_fd2_chapter_init_phase_flag set, so each one stands on its
+ *     data_fd2_chapter_spawn_exact_position_flag set, so each one stands on its
  *     spawn record's desired tile instead of the nearest free tile; the
  *     flag is cleared again afterwards;
  *   - pan the view window to (0xE, 0), play cutscene event 0x17 and reset
@@ -700,9 +700,9 @@ void fd2_chapter_event_handler_0f__ch5_dialog_with_state(uint32 event_arg)
     (void)event_arg;
 
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
-    data_fd2_chapter_init_phase_flag = 1;
-    fd2_load_chapter_portraits_and_dump_tmp(2);
-    data_fd2_chapter_init_phase_flag = 0;
+    data_fd2_chapter_spawn_exact_position_flag = 1;
+    fd2_place_spawn_group_and_dump_tmp(2);
+    data_fd2_chapter_spawn_exact_position_flag = 0;
     fd2_pan_cursor_and_window(0xE, 0);
     fd2_cutscene_event_trigger(0x17);
     fd2_clear_all_chars_facing();
@@ -719,7 +719,7 @@ void fd2_chapter_event_handler_0f__ch5_dialog_with_state(uint32 event_arg)
  *
  * A straight-line beat with no branches: the characters of spawn
  * group 3 (spawn records whose spawn_group byte is 3, see
- * fd2_load_chapter_portraits_and_dump_tmp) enter the battlefield, then
+ * fd2_place_spawn_group_and_dump_tmp) enter the battlefield, then
  * dialog page 5 is shown. Neither call's return value is used.
  *
  * The handler table calls every entry as cdecl with one argument; this
@@ -737,7 +737,7 @@ void fd2_chapter_event_handler_10__ch5_dialog(uint32 event_arg)
 {
     (void)event_arg;
 
-    fd2_load_chapter_portraits_and_dump_tmp(3); /* spawn group 3 */
+    fd2_place_spawn_group_and_dump_tmp(3); /* spawn group 3 */
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 5, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
 }
@@ -942,7 +942,7 @@ void fd2_chapter_event_handler_15__ch6_char_cond(uint32 event_arg)
  * units it brings in is set by the chapter data, not by this code.
  *
  * In the original the alive path ends with a JMP (0x3483F) to
- * fd2_show_chapter_intro_text_dialog_mode_3 @ 0x34906 instead of a call,
+ * fd2_show_dialog_page_3 @ 0x34906 instead of a call,
  * and the dead path jumps (0x3482F) to the bare RET at 0x34C1D in the
  * tail of fd2_spawn_group_1_and_show_dialog_page_1. Both enter with ESP
  * equal to this handler's entry ESP, so both return straight to the
@@ -953,8 +953,8 @@ void fd2_chapter_event_handler_16__ch6_char_cond(uint32 event_arg)
     (void)event_arg;
 
     if (fd2_check_char_is_dead(8) == 0) {
-        fd2_load_chapter_portraits_and_dump_tmp(1);
-        fd2_show_chapter_intro_text_dialog_mode_3();
+        fd2_place_spawn_group_and_dump_tmp(1);
+        fd2_show_dialog_page_3();
     }
 }
 
@@ -999,7 +999,7 @@ void fd2_chapter_event_handler_17__ch6_captain_defeat(uint32 event_arg)
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 4, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     if (data_fd2_battle_turn_counter < 0xF) {
-        fd2_load_chapter_portraits_and_dump_tmp(2);     /* spawn group 2 */
+        fd2_place_spawn_group_and_dump_tmp(2);     /* spawn group 2 */
         fd2_pan_cursor_and_window(5, 0x11);
         fd2_cutscene_event_trigger(0x19);
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 5, SCREEN_BASE, SCREEN_PITCH,
@@ -1032,7 +1032,7 @@ void fd2_chapter_event_handler_17__ch6_captain_defeat(uint32 event_arg)
  *
  * In the original the body after the PUSH 0x28 / CALL __CHK prologue is
  * not part of this function: the CALL at 0x34901 returns into 0x34906
- * (fd2_show_chapter_intro_text_dialog_mode_3), which pushes the page-3
+ * (fd2_show_dialog_page_3), which pushes the page-3
  * arguments and JMPs at 0x3491F to the tail 0x34C0F of
  * fd2_spawn_group_1_and_show_dialog_page_1; that tail pushes the text
  * pointer, makes the call, removes the nine arguments and returns.
@@ -1049,14 +1049,14 @@ void fd2_chapter_event_handler_18__ch7_captain_defeat(uint32 event_arg)
 }
 
 /* ----------------------------------------------------------------
- * fd2_show_chapter_intro_text_dialog_mode_3 @ 0x34906
+ * fd2_show_dialog_page_3 @ 0x34906
  *   -- Shows page 3 of the current chapter text (data_fd2_current_chapter_text_ptr)
  *     with the standard dialog layout used by every chapter event handler.
  *
  * Entry paths in the original (no CALL reaches it):
  *   - fd2_chapter_event_handler_16__ch6_char_cond tail-JMPs here
  *     (0x3483F -> 0x34906) after placing spawn group 1 on the battlefield
- *     (fd2_load_chapter_portraits_and_dump_tmp(1) at 0x34837);
+ *     (fd2_place_spawn_group_and_dump_tmp(1) at 0x34837);
  *   - fd2_chapter_event_handler_18__ch7_captain_defeat (0x348FC) falls into
  *     0x34906 after its PUSH 0x28 / CALL __CHK prologue;
  *   - fd2_chapter_event_handler_22__ch10_boss_defeat pushes 0x28 and JMPs
@@ -1082,7 +1082,7 @@ void fd2_chapter_event_handler_18__ch7_captain_defeat(uint32 event_arg)
  *
  * Walkthrough SOT: chapters/chapter_06.md
  * ---------------------------------------------------------------- */
-void fd2_show_chapter_intro_text_dialog_mode_3(void)
+void fd2_show_dialog_page_3(void)
 {
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 3, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
@@ -1106,7 +1106,7 @@ void fd2_show_chapter_intro_text_dialog_mode_3(void)
  * not reached by turn 10 nothing happens.
  *
  * When the gate passes:
- *   - place the units of spawn group 2 with data_fd2_chapter_init_phase_flag
+ *   - place the units of spawn group 2 with data_fd2_chapter_spawn_exact_position_flag
  *     set, so each unit appears on its record's own tile without the search
  *     for a free tile (flag read at 0x10CB7), then clear the flag again.
  *     Chapter 7 group 2 is spawn records 25..34: an assault cavalry captain
@@ -1123,15 +1123,15 @@ void fd2_chapter_event_handler_19__ch7_first_time(uint32 event_arg)
 {
     (void)event_arg;
 
-    if (data_fd2_field_map_tile_event_consumed_flags_ptr[0x10] == 1) {
-        data_fd2_chapter_init_phase_flag = 1;
-        fd2_load_chapter_portraits_and_dump_tmp(2);   /* spawn group 2 */
-        data_fd2_chapter_init_phase_flag = 0;
+    if (data_fd2_chapter_event_state_ptr[0x10] == 1) {
+        data_fd2_chapter_spawn_exact_position_flag = 1;
+        fd2_place_spawn_group_and_dump_tmp(2);   /* spawn group 2 */
+        data_fd2_chapter_spawn_exact_position_flag = 0;
         fd2_pan_cursor_and_window(0x10, 10);
         fd2_cutscene_event_trigger(0x1E);
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 2, SCREEN_BASE, SCREEN_PITCH,
                                  DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-        data_fd2_field_map_tile_event_consumed_flags_ptr[0x11] = 1;
+        data_fd2_chapter_event_state_ptr[0x11] = 1;
     }
 }
 
@@ -1155,7 +1155,7 @@ void fd2_chapter_event_handler_1a__ch7_char_cond(uint32 stepping_char_id)
 {
     if (data_fd2_battle_runtime_char_array_ptr[stepping_char_id].team != TEAM_ENEMY) {
         fd2_set_combat_aux_block_byte_d_low4_for_char_range(9, 0x1B, AI_CLASS_ATTACK_SEEK_ADVANCE);
-        *(uint8 *)(data_fd2_field_map_tile_event_consumed_flags_ptr + 0x10) = 1;
+        *(uint8 *)(data_fd2_chapter_event_state_ptr + 0x10) = 1;
     }
 }
 
@@ -1183,7 +1183,7 @@ void fd2_chapter_event_handler_1b__ch8_cinematic(uint32 event_arg)
 
     fd2_pan_cursor_and_window(8, 2);
     delay(100);
-    fd2_load_chapter_portraits_and_dump_tmp(data_fd2_battle_turn_counter);
+    fd2_place_spawn_group_and_dump_tmp(data_fd2_battle_turn_counter);
     delay(100);   /* 0x34A07: PUSH 0x64; JMP 0x353D1 (shared tail) */
 }
 
@@ -1294,9 +1294,9 @@ void fd2_chapter_event_handler_1e__ch9_laiting_defeat(uint32 event_arg)
         data_fd2_battle_runtime_char_array_ptr[i].ai_class = AI_CLASS_ATTACK_SEEK_ADVANCE;
     }
 
-    data_fd2_tile_event_data_table_ptr->turn_events[0].turn =
+    data_fd2_chapter_battle_setup_ptr->turn_events[0].turn =
         (uint8)(data_fd2_battle_turn_counter + 1);
-    data_fd2_tile_event_data_table_ptr->turn_events[1].turn =
+    data_fd2_chapter_battle_setup_ptr->turn_events[1].turn =
         (uint8)(data_fd2_battle_turn_counter + 2);
 
     p = data_fd2_battle_runtime_char_array_ptr;
@@ -1310,12 +1310,12 @@ void fd2_chapter_event_handler_1e__ch9_laiting_defeat(uint32 event_arg)
 
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 2, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-    fd2_load_chapter_portraits_and_dump_tmp(1); /* spawn group 1 */
+    fd2_place_spawn_group_and_dump_tmp(1); /* spawn group 1 */
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 3, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
 
     data_fd2_battle_pending_xp_credit = 0;
-    data_fd2_field_map_tile_event_consumed_flags_ptr[0x10] = 2; /* next reinforcement spawn group */
+    data_fd2_chapter_event_state_ptr[0x10] = 2; /* next reinforcement spawn group */
 }
 
 /* ----------------------------------------------------------------
@@ -1328,8 +1328,8 @@ void fd2_chapter_event_handler_1e__ch9_laiting_defeat(uint32 event_arg)
  * for the next two turns, after it sets the wave counter to 2.
  *
  * The wave counter is byte [0x10] of the per-chapter event state block
- * (data_fd2_field_map_tile_event_consumed_flags_ptr). Its current value is
- * the spawn group handed to fd2_load_chapter_portraits_and_dump_tmp, then
+ * (data_fd2_chapter_event_state_ptr). Its current value is
+ * the spawn group handed to fd2_place_spawn_group_and_dump_tmp, then
  * it is incremented so the next call brings in the following group. The
  * view then pans to the four corners of the map in the order top-left,
  * top-right, bottom-right, bottom-left (window origins in tiles; 0xC and
@@ -1350,9 +1350,9 @@ void fd2_chapter_event_handler_1f__ch9_reinforcement(uint32 event_arg)
 {
     (void)event_arg;
 
-    fd2_load_chapter_portraits_and_dump_tmp(
-        data_fd2_field_map_tile_event_consumed_flags_ptr[0x10]);
-    data_fd2_field_map_tile_event_consumed_flags_ptr[0x10]++;
+    fd2_place_spawn_group_and_dump_tmp(
+        data_fd2_chapter_event_state_ptr[0x10]);
+    data_fd2_chapter_event_state_ptr[0x10]++;
 
     fd2_pan_cursor_and_window(0, 0);
     delay(200);
@@ -1377,7 +1377,7 @@ void fd2_chapter_event_handler_1f__ch9_reinforcement(uint32 event_arg)
  * stack-probe prologue; it falls into 0x34BE7, whose CALL __CHK consumes
  * the 0x28 and which is the body Ghidra names
  * fd2_spawn_group_1_and_show_dialog_page_1 (0x34BEC PUSH 1 /
- * CALL fd2_load_chapter_portraits_and_dump_tmp, then the dialog call
+ * CALL fd2_place_spawn_group_and_dump_tmp, then the dialog call
  * pushed from 0x34BF6 and made at 0x34C15). The final RET (0x34C1D)
  * returns straight to this handler's caller. The same two calls are
  * written here directly.
@@ -1394,7 +1394,7 @@ void fd2_chapter_event_handler_20__ch10_dialog(uint32 event_arg)
 {
     (void)event_arg;
 
-    fd2_load_chapter_portraits_and_dump_tmp(1);
+    fd2_place_spawn_group_and_dump_tmp(1);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 1, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
 }
@@ -1420,7 +1420,7 @@ void fd2_chapter_event_handler_20__ch10_dialog(uint32 event_arg)
  *   - 0x34BF6, the first argument push of the dialog call, skipping the
  *     spawn: fd2_chapter_event_handler_28__ch17_dialog_with_state (0x34FEB);
  *   - 0x34C0F, the push of data_fd2_current_chapter_text_ptr followed by
- *     the call, ADD ESP,0x24 and RET: fd2_show_chapter_intro_text_dialog_mode_3
+ *     the call, ADD ESP,0x24 and RET: fd2_show_dialog_page_3
  *     (0x3491F), fd2_chapter_event_handler_07__ch13_dialog_with_state
  *     (0x34DC8), fd2_chapter_event_handler_26__ch15_dialog (0x34F6F) and
  *     fd2_chapter_event_handler_2a__ch18_dialog (0x3508C);
@@ -1438,7 +1438,7 @@ void fd2_chapter_event_handler_20__ch10_dialog(uint32 event_arg)
  * ---------------------------------------------------------------- */
 void fd2_spawn_group_1_and_show_dialog_page_1(void)
 {
-    fd2_load_chapter_portraits_and_dump_tmp(1);
+    fd2_place_spawn_group_and_dump_tmp(1);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 1, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
 }
@@ -1510,7 +1510,7 @@ void fd2_chapter_event_handler_21__ch10_dialog_with_state(uint32 event_arg)
  * pushes its own stack-check size and jumps to the CALL __CHK of
  * fd2_chapter_event_handler_18__ch7_captain_defeat, then runs that
  * handler's body unchanged -- the page-3 argument pushes at 0x34906
- * (fd2_show_chapter_intro_text_dialog_mode_3) and the jump at 0x3491F to
+ * (fd2_show_dialog_page_3) and the jump at 0x3491F to
  * the tail 0x34C0F of fd2_spawn_group_1_and_show_dialog_page_1, which
  * pushes the text pointer, makes the call, removes the nine arguments
  * and returns. The compiler merges handlers with identical bodies; the
@@ -1533,7 +1533,7 @@ void fd2_chapter_event_handler_22__ch10_boss_defeat(uint32 event_arg)
  * view pans to tile (0xC, 5), then spawn group 2 is placed: in the
  * chapter 12 FDFIELD.DAT spawn records that group is records 11-18,
  * six UNIT_ORC and two UNIT_DARK_ARCHER enemies.
- * data_fd2_chapter_init_phase_flag is 1 only around that call, so each
+ * data_fd2_chapter_spawn_exact_position_flag is 1 only around that call, so each
  * unit is placed on its record's desired tile without the free-tile
  * scan of fd2_init_runtime_char_for_battle (0x10CB7). Cutscene event
  * 0x2A plays and every character's facing is cleared. No branch, and
@@ -1549,9 +1549,9 @@ void fd2_chapter_event_handler_23__ch12_cinematic(uint32 event_arg)
     (void)event_arg;
 
     fd2_pan_cursor_and_window(0xC, 5);
-    data_fd2_chapter_init_phase_flag = 1;
-    fd2_load_chapter_portraits_and_dump_tmp(2);     /* spawn group 2 */
-    data_fd2_chapter_init_phase_flag = 0;
+    data_fd2_chapter_spawn_exact_position_flag = 1;
+    fd2_place_spawn_group_and_dump_tmp(2);     /* spawn group 2 */
+    data_fd2_chapter_spawn_exact_position_flag = 0;
     fd2_cutscene_event_trigger(0x2A);
     fd2_clear_all_chars_facing();
 }
@@ -1592,7 +1592,7 @@ void fd2_chapter_event_handler_24__ch12_ai_ctrl(uint32 event_arg)
  * Effect, with no branches: dialog page 1 is shown (char 0x0F, the
  * dying 獸人隊長: "it is not over yet"). Then twice: the view pans
  * (first to (0xF, 0x22), then to (0, 0x1A)), a spawn group is placed
- * (3, then 4) with data_fd2_chapter_init_phase_flag set to 1 only around
+ * (3, then 4) with data_fd2_chapter_spawn_exact_position_flag set to 1 only around
  * that call, so each unit goes to its record's tile without the free-tile
  * search of fd2_init_runtime_char_for_battle, a cutscene event plays
  * (0x2B, then 0x2C) and every character's facing is cleared. Finally the
@@ -1611,16 +1611,16 @@ void fd2_chapter_event_handler_25__ch12_orc_leader_defeat(uint32 event_arg)
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
 
     fd2_pan_cursor_and_window(0xF, 0x22);
-    data_fd2_chapter_init_phase_flag = 1;
-    fd2_load_chapter_portraits_and_dump_tmp(3);     /* spawn group 3 */
-    data_fd2_chapter_init_phase_flag = 0;
+    data_fd2_chapter_spawn_exact_position_flag = 1;
+    fd2_place_spawn_group_and_dump_tmp(3);     /* spawn group 3 */
+    data_fd2_chapter_spawn_exact_position_flag = 0;
     fd2_cutscene_event_trigger(0x2B);
     fd2_clear_all_chars_facing();
 
     fd2_pan_cursor_and_window(0, 0x1A);
-    data_fd2_chapter_init_phase_flag = 1;
-    fd2_load_chapter_portraits_and_dump_tmp(4);     /* spawn group 4 */
-    data_fd2_chapter_init_phase_flag = 0;
+    data_fd2_chapter_spawn_exact_position_flag = 1;
+    fd2_place_spawn_group_and_dump_tmp(4);     /* spawn group 4 */
+    data_fd2_chapter_spawn_exact_position_flag = 0;
     fd2_cutscene_event_trigger(0x2C);
     fd2_clear_all_chars_facing();
 
@@ -1651,11 +1651,11 @@ void fd2_chapter_event_handler_0a__ch14_first_time(uint32 event_arg)
 {
     (void)event_arg;
 
-    if (data_fd2_field_map_tile_event_consumed_flags_ptr[0x10] == 0) {
+    if (data_fd2_chapter_event_state_ptr[0x10] == 0) {
         fd2_set_combat_aux_block_byte_d_low4_for_char_range(0x10, 0x47, AI_CLASS_ATTACK_SEEK_ADVANCE);
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 1, SCREEN_BASE, SCREEN_PITCH,
                                  DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-        data_fd2_field_map_tile_event_consumed_flags_ptr[0x10] = 1;
+        data_fd2_chapter_event_state_ptr[0x10] = 1;
     }
 }
 
@@ -1666,7 +1666,7 @@ void fd2_chapter_event_handler_0a__ch14_first_time(uint32 event_arg)
  *
  * A straight-line beat with no branches: the characters of spawn
  * group 1 (spawn records whose spawn_group byte is 1, see
- * fd2_load_chapter_portraits_and_dump_tmp) enter the battlefield, then
+ * fd2_place_spawn_group_and_dump_tmp) enter the battlefield, then
  * dialog page 10 (0xA) is shown. Neither call's return value is used.
  * It is the page-10 twin of fd2_spawn_group_1_and_show_dialog_page_1
  * @ 0x34BE7, which shows page 1 after the same spawn.
@@ -1686,7 +1686,7 @@ void fd2_chapter_event_handler_26__ch15_dialog(uint32 event_arg)
 {
     (void)event_arg;
 
-    fd2_load_chapter_portraits_and_dump_tmp(1); /* spawn group 1 */
+    fd2_place_spawn_group_and_dump_tmp(1); /* spawn group 1 */
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0xA, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
 }
@@ -1752,7 +1752,7 @@ void fd2_chapter_event_handler_28__ch17_dialog_with_state(uint32 event_arg)
 {
     (void)event_arg;
 
-    fd2_load_chapter_portraits_and_dump_tmp(2);
+    fd2_place_spawn_group_and_dump_tmp(2);
     fd2_pan_cursor_and_window(0x11, 0x25);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 1, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
@@ -1811,7 +1811,7 @@ void fd2_chapter_event_handler_2a__ch18_dialog(uint32 event_arg)
 {
     (void)event_arg;
 
-    fd2_load_chapter_portraits_and_dump_tmp(1);
+    fd2_place_spawn_group_and_dump_tmp(1);
     /* 0x3508C: JMP 0x34C0F (shared dialog tail) */
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 6, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
@@ -1921,13 +1921,13 @@ void fd2_chapter_event_handler_2e__ch19_reinforcement(uint32 event_arg)
 {
     (void)event_arg;
 
-    fd2_load_chapter_portraits_and_dump_tmp(1);
+    fd2_place_spawn_group_and_dump_tmp(1);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 1, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     fd2_init_runtime_char_from_base_growth(CHAR_BANAROSIA);
 }
 
-/* data_fd2_chapter_init_phase_flag @ 0x53AFA
+/* data_fd2_chapter_spawn_exact_position_flag @ 0x53AFA
  *
  * Placement mode of newly spawned battle units, read only by
  * fd2_init_runtime_char_for_battle (0x10CB7):
@@ -1935,5 +1935,5 @@ void fd2_chapter_event_handler_2e__ch19_reinforcement(uint32 event_arg)
  *   nonzero  the unit goes to the exact position of its spawn record, whether or
  *            not a unit stands there.
  * Chapter init and turn-event handlers set it to 1 only around a call of
- * fd2_load_chapter_portraits_and_dump_tmp that brings in a spawn group. */
-uint8 data_fd2_chapter_init_phase_flag;
+ * fd2_place_spawn_group_and_dump_tmp that brings in a spawn group. */
+uint8 data_fd2_chapter_spawn_exact_position_flag;

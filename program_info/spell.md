@@ -230,8 +230,8 @@ AP／DP／速度 buff（`fd2_cast_ap_boost_spell` @ 0x22721、`_dp_boost_spell` 
 
 ## 共用 FX 狀態
 
-- `data_fd2_battle_spell_aoe_count_and_fx_queue_idx` @ 0x53EC4：雙用途 32-bit cell。每次施法起始
-  reset 為 0；治療／狀態 worker 以其 != 0 判斷是否重播投射物路徑動畫；同時也是傷害數字／miss 指示
+- `data_fd2_battle_floating_damage_queue_count` @ 0x53EC4：雙用途 32-bit cell。每次施法起始
+  reset 為 0；治療／狀態 worker 以其 != 0 判斷是否先播完佇列中的飄動數字；同時也是傷害數字／miss 指示
   寫入 FX queue 的游標（每批 +4）。
 - `data_fd2_battle_pending_xp_credit` @ 0x53EC8：戰鬥全域待結算經驗累加器。各效果 worker 把該次
   行動賺得的 XP 加進去，升級處理再抽乾。玩家端在 Spell 提交後，會把累積值除以「施法者等級（+30

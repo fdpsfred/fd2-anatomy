@@ -37,7 +37,7 @@ int32 data_fd2_graphics_char_sprite_paint_jitter_tick_latch;
 /* data_fd2_battle_tile_map_anim_frame_counter @ 0x53C1F
  *
  * Animation frame of the range highlight, 0..19: index into
- * data_fd2_graphics_tile_anim_palette_phase_lookup, which selects the
+ * data_fd2_graphics_range_mark_remap_table_idx_lookup, which selects the
  * palette-remap table for the map tiles whose battle_tile.range_mark is not
  * BATTLE_TILE_NOT_IN_RANGE.
  * fd2_composite_battle_tile_map steps it when the BIOS tick is more than
@@ -91,7 +91,7 @@ uint32 data_fd2_graphics_forced_tile_anim_frame = (uint32)TILE_ANIM_FRAME_NOT_FO
  * ---------------------------------------------------------------- */
 void fd2_composite_battle_frame(int skip_palette_cycle)
 {
-    fd2_tick_chapter_palette_animation();
+    fd2_tick_map_anim_phases();
     if (skip_palette_cycle == 0) {
         fd2_update_palette_cycle_anim();
     }
@@ -321,9 +321,9 @@ void fd2_paint_char_sprite_at_world_pos(uint32 char_idx)
     }
 
     if (walk_phase == 0) {
-        frame = data_fd2_graphics_chapter_ambient_palette_anim_idx;
+        frame = data_fd2_graphics_ambient_anim_phase;
     } else {
-        frame = data_fd2_graphics_chapter_walk_anim_alt_palette_idx;
+        frame = data_fd2_graphics_walk_anim_phase;
     }
     if (frame == CHAR_SPRITE_FRAMES_PER_FACING) {
         frame = 1;
@@ -338,8 +338,8 @@ void fd2_paint_char_sprite_at_world_pos(uint32 char_idx)
      * (0x1291E-0x12935). */
     sprite_slot *= FACING_COUNT * CHAR_SPRITE_FRAMES_PER_FACING;
     frame += facing * CHAR_SPRITE_FRAMES_PER_FACING + sprite_slot;
-    sprite_ptr = ((int32 *)data_fd2_portrait_sprite_cache)[frame] +
-                 (uint32)data_fd2_portrait_sprite_cache;
+    sprite_ptr = ((int32 *)data_fd2_map_sprite_cache)[frame] +
+                 (uint32)data_fd2_map_sprite_cache;
 
     blit_offset += WORK_AREA_VIEW_OFFSET - 6 * WORK_AREA_PITCH;
     if (blit_offset >= 0) {
@@ -472,9 +472,9 @@ void fd2_mark_opposing_unit_tiles(uint32 acting_team)
  * of the current view, then every alive char inside the view. A char
  * whose runtime_char index is listed in target_array (n_targets bytes,
  * one index each) is drawn as the spell-effect sprite fx_sprite_idx of
- * the portrait sheet; every other char is drawn with its normal sprite.
+ * the effect sheet; every other char is drawn with its normal sprite.
  * The only caller, fd2_animate_spell_full_screen_flash, composes the
- * two images PORTRAIT_SHEET_SPELL_FLASH_A and _B into two buffers and
+ * two images EFFECT_SHEET_SPELL_FLASH_A and _B into two buffers and
  * then alternates them on screen.
  *
  * The view cull is the one of the normal char paint: one tile of margin
@@ -483,7 +483,7 @@ void fd2_mark_opposing_unit_tiles(uint32 acting_team)
  * the char's tile, as in fd2_paint_char_sprite_at_world_pos.
  *
  * The normal sprite is always facing 0 (no facing term in the index)
- * and frame data_fd2_graphics_chapter_ambient_palette_anim_idx, with
+ * and frame data_fd2_graphics_ambient_anim_phase, with
  * phase 3 holding frame 2. The target scan always runs to the end of
  * the list; a listed index only sets the hit flag.
  *
@@ -513,8 +513,8 @@ void fd2_composite_chars_with_spell_effect_overlay(uint32 dst_buf, uint32 n_targ
     /* Entry fx_sprite_idx of the sheet's offset table at +6, added back
      * to the sheet start. Indexing an int32 pointer gives the original's
      * MOV EDX,[sheet] / MOV EAX,[EDX+EAX*4+6] / ADD EAX,EDX (0x1CBD4). */
-    fx_sprite_addr = ((int32 *)(data_fd2_resource_portrait_sheet_ptr + 6))[fx_sprite_idx] +
-                     data_fd2_resource_portrait_sheet_ptr;
+    fx_sprite_addr = ((int32 *)(data_fd2_resource_effect_sheet_ptr + 6))[fx_sprite_idx] +
+                     data_fd2_resource_effect_sheet_ptr;
 
     for (char_idx = 0; char_idx < data_fd2_battle_runtime_char_count; char_idx++) {
         pchar = &data_fd2_battle_runtime_char_array_ptr[char_idx];
@@ -557,13 +557,13 @@ void fd2_composite_chars_with_spell_effect_overlay(uint32 dst_buf, uint32 n_targ
             /* FACING_COUNT facings of CHAR_SPRITE_FRAMES_PER_FACING
              * frames per sprite; facing 0. */
             sprite_idx *= FACING_COUNT * CHAR_SPRITE_FRAMES_PER_FACING;
-            if (data_fd2_graphics_chapter_ambient_palette_anim_idx == CHAR_SPRITE_FRAMES_PER_FACING) {
+            if (data_fd2_graphics_ambient_anim_phase == CHAR_SPRITE_FRAMES_PER_FACING) {
                 sprite_idx += 2;
             } else {
-                sprite_idx += data_fd2_graphics_chapter_ambient_palette_anim_idx;
+                sprite_idx += data_fd2_graphics_ambient_anim_phase;
             }
-            src_ptr = (uint32)data_fd2_portrait_sprite_cache +
-                      *(int32 *)(data_fd2_portrait_sprite_cache + sprite_idx * 4);
+            src_ptr = (uint32)data_fd2_map_sprite_cache +
+                      *(int32 *)(data_fd2_map_sprite_cache + sprite_idx * 4);
             fd2_tile_blit_24x24_passthrough(src_ptr, char_screen_addr, WORK_AREA_PITCH);
         }
     }
@@ -655,9 +655,9 @@ void fd2_paint_char_sprite_at_world_with_mode(uint32 dst_buf, uint32 dst_stride,
     }
 
     if (walk_phase == 0) {
-        frame = data_fd2_graphics_chapter_ambient_palette_anim_idx;
+        frame = data_fd2_graphics_ambient_anim_phase;
     } else {
-        frame = data_fd2_graphics_chapter_walk_anim_alt_palette_idx;
+        frame = data_fd2_graphics_walk_anim_phase;
     }
     if (frame == CHAR_SPRITE_FRAMES_PER_FACING) {
         frame = 1;
@@ -669,8 +669,8 @@ void fd2_paint_char_sprite_at_world_with_mode(uint32 dst_buf, uint32 dst_stride,
      * the original's registers (0x1DADF-0x1DAF6). */
     sprite_slot *= FACING_COUNT * CHAR_SPRITE_FRAMES_PER_FACING;
     facing = facing * CHAR_SPRITE_FRAMES_PER_FACING + sprite_slot + frame;
-    sprite_ptr = *(int32 *)(data_fd2_portrait_sprite_cache + facing * (int)sizeof(int32)) +
-                 (uint32)data_fd2_portrait_sprite_cache;
+    sprite_ptr = *(int32 *)(data_fd2_map_sprite_cache + facing * (int)sizeof(int32)) +
+                 (uint32)data_fd2_map_sprite_cache;
 
     /* walk_step is the left factor, as in the original's register use
      * (0x1DB21-0x1DB27). */
@@ -694,9 +694,9 @@ void fd2_paint_char_sprite_at_world_with_mode(uint32 dst_buf, uint32 dst_stride,
  * fd2_execute_ai_physical_attack, calls it before the defender's
  * counter-attack (0x155FB).
  *
- * xy_array_ptr points to the two combat_bubble_pos entries filled by
- * fd2_animate_combat_speech_bubbles: entry 0 is the defender's, entry 1
- * the attacker's (its x is COMBAT_BUBBLE_POS_NONE when the defender
+ * xy_array_ptr points to the two combat_panel_pos entries filled by
+ * fd2_animate_combat_panels_open: entry 0 is the defender's, entry 1
+ * the attacker's (its x is COMBAT_PANEL_POS_NONE when the defender
  * cannot counter-attack). defender_idx and attacker_idx are the
  * runtime_char indices shown in entry 0 and entry 1 (the caller passes
  * data_fd2_battle_ai_best_physical_target_idx as defender_idx and the
@@ -706,7 +706,7 @@ void fd2_paint_char_sprite_at_world_with_mode(uint32 dst_buf, uint32 dst_stride,
  *      the work area (no palette animation, cursor overlay or terrain
  *      panel, unlike fd2_composite_battle_frame);
  *   2. the defender's panel: the panel frame sprite
- *      PORTRAIT_SHEET_COMBAT_PANEL with its top left corner at the entry
+ *      EFFECT_SHEET_COMBAT_PANEL with its top left corner at the entry
  *      0 anchor, an HP bar with 0x37 filled segments, then the HP bar
  *      drawn from the defender's actual HP over it;
  *   3. when entry 1 is used, the attacker's panel frame and HP bar from
@@ -731,9 +731,9 @@ void fd2_paint_char_sprite_at_world_with_mode(uint32 dst_buf, uint32 dst_stride,
 void fd2_render_combat_combatant_panels(uint32 xy_array_ptr, uint32 attacker_idx,
                                         uint32 defender_idx)
 {
-    const combat_bubble_pos *pos;
+    const combat_panel_pos *pos;
 
-    pos = (const combat_bubble_pos *)xy_array_ptr;
+    pos = (const combat_panel_pos *)xy_array_ptr;
 
     fd2_composite_battle_tile_map((uint32)(data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET),
                                   WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
@@ -743,9 +743,9 @@ void fd2_render_combat_combatant_panels(uint32 xy_array_ptr, uint32 attacker_idx
 
     /* Defender's panel (entry 0). */
     fd2_alloc_and_blit_indexed_sprite_chunk(
-        data_fd2_resource_portrait_sheet_ptr,
+        data_fd2_resource_effect_sheet_ptr,
         (uint32)(data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET), WORK_AREA_PITCH,
-        (uint32)(pos[0].x - BATTLE_VIEW_SCREEN_X), (uint32)(pos[0].y - BATTLE_VIEW_SCREEN_Y), PORTRAIT_SHEET_COMBAT_PANEL);
+        (uint32)(pos[0].x - BATTLE_VIEW_SCREEN_X), (uint32)(pos[0].y - BATTLE_VIEW_SCREEN_Y), EFFECT_SHEET_COMBAT_PANEL);
 
     /* Pre-drawn bar with 0x37 filled segments, redrawn by the actual HP bar
        below unless hp_current is 0 (0x1E67A). The work area addresses of
@@ -768,14 +768,14 @@ void fd2_render_combat_combatant_panels(uint32 xy_array_ptr, uint32 attacker_idx
         defender_idx, xy_array_ptr);
 
     /* Attacker's panel (entry 1), when the defender can counter-attack. */
-    if (pos[1].x != COMBAT_BUBBLE_POS_NONE) {
+    if (pos[1].x != COMBAT_PANEL_POS_NONE) {
         fd2_alloc_and_blit_indexed_sprite_chunk(
-            data_fd2_resource_portrait_sheet_ptr,
+            data_fd2_resource_effect_sheet_ptr,
             (uint32)(data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET), WORK_AREA_PITCH,
-            (uint32)(pos[1].x - BATTLE_VIEW_SCREEN_X), (uint32)(pos[1].y - BATTLE_VIEW_SCREEN_Y), PORTRAIT_SHEET_COMBAT_PANEL);
+            (uint32)(pos[1].x - BATTLE_VIEW_SCREEN_X), (uint32)(pos[1].y - BATTLE_VIEW_SCREEN_Y), EFFECT_SHEET_COMBAT_PANEL);
         fd2_render_combatant_hp_bar_proportional(
             (uint32)(data_fd2_graphics_work_area_ptr + WORK_AREA_SCREEN_OFFSET), WORK_AREA_PITCH,
-            attacker_idx, xy_array_ptr + sizeof(combat_bubble_pos));
+            attacker_idx, xy_array_ptr + sizeof(combat_panel_pos));
     }
 
     fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
@@ -882,7 +882,7 @@ void fd2_render_combat_hp_bar_segments(uint32 dst_addr, uint32 stride,
  * VGA screen (SCREEN_BASE, SCREEN_PITCH) or the work area
  * (data_fd2_graphics_work_area_ptr + WORK_AREA_SCREEN_OFFSET,
  * WORK_AREA_PITCH). char_idx indexes the runtime character array and
- * panel_pos_ptr points at the combatant's combat_bubble_pos, the
+ * panel_pos_ptr points at the combatant's combat_panel_pos, the
  * screen position of the panel's top left corner.
  *
  * A combatant whose hp_current is 0 gets no bar: the function returns
@@ -909,7 +909,7 @@ void fd2_render_combatant_hp_bar_proportional(uint32 dst_origin, uint32 stride,
                                               uint32 char_idx, uint32 panel_pos_ptr)
 {
     runtime_char *pchar;
-    const combat_bubble_pos *panel_pos;
+    const combat_panel_pos *panel_pos;
     int32 hp_scaled;
     int32 filled_segments;
     uint32 bar_addr;
@@ -919,7 +919,7 @@ void fd2_render_combatant_hp_bar_proportional(uint32 dst_origin, uint32 stride,
         return;
     }
 
-    panel_pos = (const combat_bubble_pos *)panel_pos_ptr;
+    panel_pos = (const combat_panel_pos *)panel_pos_ptr;
     hp_scaled = (int32)pchar->hp_current * (HP_BAR_FULL_SEGMENTS - 1);
     filled_segments = hp_scaled / (int32)pchar->hp_max + 1;
 
@@ -1085,7 +1085,7 @@ void fd2_render_circle_anim_row(int cx, int cy, int r, int scale_num,
  *
  * On loop exit the original jumps (JGE at 0x220FF) to 0x21DAD, the
  * register-restore epilogue inside
- * fd2_execute_aoe_spell_with_caster_portrait_radial_scatter (0x21BD0): the
+ * fd2_animate_radial_scatter_rising_sprites (0x21BD0): the
  * compiler merged two identical function endings.
  *
  * Callers: fd2_play_variant_b_slide_pre_effect (two calls),
@@ -1139,26 +1139,26 @@ void fd2_render_filled_circle_band_anim(int cx, int cy, int r, int start_row,
 }
 
 /* ----------------------------------------------------------------
- * fd2_render_summon_aura_sprite_ring @ 0x262EF
+ * fd2_tick_cast_anim_blaze @ 0x262EF
  *
  * Hit-segment handler of entry 1 of
  * data_fd2_battle_spell_cast_cinematic_phase_handler_table (no direct
  * caller; fd2_play_spell_cast_sequence and fd2_animate_spell_hit_cinematic
- * call it through the table). A ring of SUMMON_AURA_RING_SLOT_COUNT
- * sprites, one per slot, plays SUMMON_AURA_RING_FRAME_COUNT frames with
+ * call it through the table). A ring of CAST_ANIM_BLAZE_SLOT_COUNT
+ * sprites, one per slot, plays CAST_ANIM_BLAZE_FRAME_COUNT frames with
  * staggered starts; the frame counter of ring slot i is
- * data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[i + 7]
+ * data_fd2_battle_cast_anim_fire_blaze_frame_counter_array[i + 7]
  * (the array's slots 0..6 belong to
- * fd2_tick_summon_spell_setup_pre_animation_8slot). A slot draws while
- * 0 <= frame counter < SUMMON_AURA_RING_FRAME_COUNT.
+ * fd2_tick_cast_anim_fire). A slot draws while
+ * 0 <= frame counter < CAST_ANIM_BLAZE_FRAME_COUNT.
  *
  * Ring position k is drawn at
  *   dst_buf_base + 0x50 + x_off[k] + row_mul[k] * row_stride
  * (0x50: the ring centre is 80 pixels right of dst_buf_base); when the
  * caster is on TEAM_ENEMY every x offset moves 0x94 pixels to the right.
  * Slots 0..3 draw their own frame at their own position; slots 4..7 draw
- * the second sprite group (frame + SUMMON_AURA_RING_FRAME_COUNT) at the
- * opposite position (i + 4) % SUMMON_AURA_RING_SLOT_COUNT.
+ * the second sprite group (frame + CAST_ANIM_BLAZE_FRAME_COUNT) at the
+ * opposite position (i + 4) % CAST_ANIM_BLAZE_SLOT_COUNT.
  *
  * phase takes the values of enum spell_cast_phase; only the low byte of
  * the pushed dword is read (0x26358). The other phases do nothing and
@@ -1178,7 +1178,7 @@ void fd2_render_filled_circle_band_anim(int cx, int cy, int r, int start_row,
  * is tested, so every phase pays for them although only BACK and FRONT
  * read them.
  * ---------------------------------------------------------------- */
-int fd2_render_summon_aura_sprite_ring(int caster_unit_id, int sprite_sheet,
+int fd2_tick_cast_anim_blaze(int caster_unit_id, int sprite_sheet,
                                        int dst_buf_base, int row_stride,
                                        uint8 phase)
 {
@@ -1186,22 +1186,22 @@ int fd2_render_summon_aura_sprite_ring(int caster_unit_id, int sprite_sheet,
      * (0x26304) before copying the ring tables. The two arrays' initial
      * values are at 0x52420 and 0x52440 (copied 0x2630C-0x26328). */
     int done_flag = 0;
-    int x_off[SUMMON_AURA_RING_SLOT_COUNT] = { -59, -39, 0, 39, 55, 39, 0, -39 };
-    int row_mul[SUMMON_AURA_RING_SLOT_COUNT] = { -10, -24, -30, -24, -10, 4, 10, 4 };
+    int x_off[CAST_ANIM_BLAZE_SLOT_COUNT] = { -59, -39, 0, 39, 55, 39, 0, -39 };
+    int row_mul[CAST_ANIM_BLAZE_SLOT_COUNT] = { -10, -24, -30, -24, -10, 4, 10, 4 };
     int i;
     int j;
     int pos;    /* offset of the drawn slot from dst_buf_base */
 
     if (data_fd2_battle_runtime_char_array_ptr[caster_unit_id].team
         == TEAM_ENEMY) {
-        for (i = 0; i < (int)SUMMON_AURA_RING_SLOT_COUNT; i++) {
+        for (i = 0; i < (int)CAST_ANIM_BLAZE_SLOT_COUNT; i++) {
             x_off[i] += 0x94;   /* enemy caster: shift the ring right */
         }
     }
 
     if (phase == CAST_PHASE_HIT_BEGIN) {
-        for (i = 0; i < (int)SUMMON_AURA_RING_SLOT_COUNT; i++) {
-            data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[i + 7]
+        for (i = 0; i < (int)CAST_ANIM_BLAZE_SLOT_COUNT; i++) {
+            data_fd2_battle_cast_anim_fire_blaze_frame_counter_array[i + 7]
                 = -i * 2;   /* negate, then double: 0x26366-0x2636A */
         }
         return 0x1f;
@@ -1210,33 +1210,33 @@ int fd2_render_summon_aura_sprite_ring(int caster_unit_id, int sprite_sheet,
     if (phase == CAST_PHASE_HIT_BACK) {
         /* slots 0..3: own frame, own position */
         for (i = 0; i < 4; i++) {
-            if (data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[
+            if (data_fd2_battle_cast_anim_fire_blaze_frame_counter_array[
                     i + 7] >= 0 &&
-                data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[
-                    i + 7] < (int)SUMMON_AURA_RING_FRAME_COUNT) {
+                data_fd2_battle_cast_anim_fire_blaze_frame_counter_array[
+                    i + 7] < (int)CAST_ANIM_BLAZE_FRAME_COUNT) {
                 /* the offset is summed before the arguments are pushed,
                  * dst_buf_base after them: 0x263AD-0x263C1 */
                 pos = row_mul[i] * row_stride + x_off[i] + 0x50;
                 fd2_blit_indexed_sprite(
                     (uint32)sprite_sheet,
-                    (uint32)data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[
+                    (uint32)data_fd2_battle_cast_anim_fire_blaze_frame_counter_array[
                         i + 7],
                     pos + dst_buf_base,
                     row_stride, RLE_PALETTE_OP_PASSTHROUGH);
             }
         }
         /* slots 4..7: second group, opposite position */
-        for (; i < (int)SUMMON_AURA_RING_SLOT_COUNT; i++) {
-            if (data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[
+        for (; i < (int)CAST_ANIM_BLAZE_SLOT_COUNT; i++) {
+            if (data_fd2_battle_cast_anim_fire_blaze_frame_counter_array[
                     i + 7] >= 0 &&
-                data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[
-                    i + 7] < (int)SUMMON_AURA_RING_FRAME_COUNT) {
-                j = (i + 4) % (int)SUMMON_AURA_RING_SLOT_COUNT;
+                data_fd2_battle_cast_anim_fire_blaze_frame_counter_array[
+                    i + 7] < (int)CAST_ANIM_BLAZE_FRAME_COUNT) {
+                j = (i + 4) % (int)CAST_ANIM_BLAZE_SLOT_COUNT;
                 pos = row_mul[j] * row_stride + x_off[j] + 0x50;
                 fd2_blit_indexed_sprite(
                     (uint32)sprite_sheet,
-                    (uint32)(data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[
-                        i + 7] + SUMMON_AURA_RING_FRAME_COUNT),
+                    (uint32)(data_fd2_battle_cast_anim_fire_blaze_frame_counter_array[
+                        i + 7] + CAST_ANIM_BLAZE_FRAME_COUNT),
                     pos + dst_buf_base,
                     row_stride, RLE_PALETTE_OP_PASSTHROUGH);
             }
@@ -1247,46 +1247,46 @@ int fd2_render_summon_aura_sprite_ring(int caster_unit_id, int sprite_sheet,
     if (phase == CAST_PHASE_HIT_FRONT) {
         /* slots 0..3: second group, opposite position */
         for (i = 0; i < 4; i++) {
-            if (data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[
+            if (data_fd2_battle_cast_anim_fire_blaze_frame_counter_array[
                     i + 7] >= 0 &&
-                data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[
-                    i + 7] < (int)SUMMON_AURA_RING_FRAME_COUNT) {
-                j = (i + 4) % (int)SUMMON_AURA_RING_SLOT_COUNT;
+                data_fd2_battle_cast_anim_fire_blaze_frame_counter_array[
+                    i + 7] < (int)CAST_ANIM_BLAZE_FRAME_COUNT) {
+                j = (i + 4) % (int)CAST_ANIM_BLAZE_SLOT_COUNT;
                 pos = row_mul[j] * row_stride + x_off[j] + 0x50;
                 fd2_blit_indexed_sprite(
                     (uint32)sprite_sheet,
-                    (uint32)(data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[
-                        i + 7] + SUMMON_AURA_RING_FRAME_COUNT),
+                    (uint32)(data_fd2_battle_cast_anim_fire_blaze_frame_counter_array[
+                        i + 7] + CAST_ANIM_BLAZE_FRAME_COUNT),
                     pos + dst_buf_base,
                     row_stride, RLE_PALETTE_OP_PASSTHROUGH);
             }
         }
         /* slots 4..7: own frame, own position */
-        for (; i < (int)SUMMON_AURA_RING_SLOT_COUNT; i++) {
-            if (data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[
+        for (; i < (int)CAST_ANIM_BLAZE_SLOT_COUNT; i++) {
+            if (data_fd2_battle_cast_anim_fire_blaze_frame_counter_array[
                     i + 7] >= 0 &&
-                data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[
-                    i + 7] < (int)SUMMON_AURA_RING_FRAME_COUNT) {
+                data_fd2_battle_cast_anim_fire_blaze_frame_counter_array[
+                    i + 7] < (int)CAST_ANIM_BLAZE_FRAME_COUNT) {
                 pos = row_mul[i] * row_stride + x_off[i] + 0x50;
                 fd2_blit_indexed_sprite(
                     (uint32)sprite_sheet,
-                    (uint32)data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[
+                    (uint32)data_fd2_battle_cast_anim_fire_blaze_frame_counter_array[
                         i + 7],
                     pos + dst_buf_base,
                     row_stride, RLE_PALETTE_OP_PASSTHROUGH);
             }
         }
-        for (i = 0; i < (int)SUMMON_AURA_RING_SLOT_COUNT; i++) {
-            data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[i + 7]
+        for (i = 0; i < (int)CAST_ANIM_BLAZE_SLOT_COUNT; i++) {
+            data_fd2_battle_cast_anim_fire_blaze_frame_counter_array[i + 7]
                 += 1;
-            if (data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[
+            if (data_fd2_battle_cast_anim_fire_blaze_frame_counter_array[
                     i + 7] == 9) {
                 done_flag = 1;
             }
-            if (data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[
+            if (data_fd2_battle_cast_anim_fire_blaze_frame_counter_array[
                     i + 7] == 5) {
                 fd2_play_sfx_with_handle(
-                    (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 1, 1);
+                    (uint32)data_fd2_audio_cast_cinematic_sfx_bank_buf_ptr, 1, 1);
             }
         }
         return done_flag;
@@ -1295,7 +1295,7 @@ int fd2_render_summon_aura_sprite_ring(int caster_unit_id, int sprite_sheet,
     return 0;
 }
 
-/* data_fd2_graphics_bg_anim_flip_flag @ 0x53A40
+/* data_fd2_graphics_tile_anim_flip_flag @ 0x53A40
  *
  * Two-step animation phase of the map tiles, 0 or 1.
  * fd2_composite_battle_tile_map flips it on each call that sees a new BIOS
@@ -1304,7 +1304,7 @@ int fd2_render_summon_aura_sprite_ring(int caster_unit_id, int sprite_sheet,
  * TILE_ATTR_ANIM_STEP_2 or TILE_ATTR_ANIM_AMBIENT is also set.
  * fd2_blit_animated_tile_at_pos applies only the STEP_2 rule. It has no effect
  * on the background picture. */
-uint32 data_fd2_graphics_bg_anim_flip_flag;
+uint32 data_fd2_graphics_tile_anim_flip_flag;
 
 /* data_fd2_battle_tile_anim_last_advance_tick @ 0x539F4
  *
@@ -1325,7 +1325,7 @@ int32 data_fd2_battle_bg_anim_last_advance_tick;
 /* data_fd2_graphics_battle_compose_flip_tick_latch @ 0x53A00
  *
  * BIOS tick word, sign-extended, at the last flip of
- * data_fd2_graphics_bg_anim_flip_flag, which is flipped only when the current
+ * data_fd2_graphics_tile_anim_flip_flag, which is flipped only when the current
  * tick differs from it. Used only by fd2_composite_battle_tile_map. */
 int32 data_fd2_graphics_battle_compose_flip_tick_latch;
 
@@ -1349,33 +1349,33 @@ int32 data_fd2_graphics_battle_compose_flip_tick_latch;
  * column or row. n_cols and n_rows are compared as signed numbers, so
  * zero or less draws no tile. There is no test against the map size.
  *
- * data_fd2_graphics_bg_anim_flip_flag alternates between 0 and 1 on each
+ * data_fd2_graphics_tile_anim_flip_flag alternates between 0 and 1 on each
  * call that sees a new BIOS tick.
  *
  * Background, BATTLE_VIEW_WIDTH x BATTLE_VIEW_HEIGHT pixels whatever
  * n_cols and n_rows are, drawn at dst_buf plus
- * data_fd2_battle_compose_left_edge_clip_offset,
- * data_fd2_battle_compose_walk_step_sub_pixel_offset and
- * data_fd2_battle_compose_parallax_scroll_y_rows rows (always counted in
+ * data_fd2_battle_compose_bg_dst_x_offset,
+ * data_fd2_battle_compose_walk_scroll_offset and
+ * data_fd2_battle_compose_bg_dst_y_rows rows (always counted in
  * WORK_AREA_PITCH, not in dst_stride):
  *   CH10, CH25, CH26, CH29, CH30
- *       data_fd2_graphics_animated_bg_buffer_ptr, rebuilt from the static
- *       picture with shifted rows on each new tick; the shift pattern
+ *       data_fd2_graphics_animated_bg_buffer_ptr, rebuilt from the map
+ *       background picture with shifted rows on each new tick; the shift pattern
  *       starts at data_fd2_graphics_bg_animation_frame_idx, which cycles
  *       through data_fd2_graphics_shimmer_offset_table_16b.
  *   CH18, CH22, CH23, CH28
- *       a window of the larger static picture (enum parallax_bg_width)
+ *       a window of the larger background picture (enum parallax_bg_width)
  *       that moves slower than the map: 3 pixels per tile column and 2
  *       rows per tile row of the view origin, 1/2 of
  *       data_fd2_battle_walk_anim_x_scroll_offset and 1/3 of
  *       data_fd2_battle_walk_anim_y_scroll_rows.
  *   CH24
- *       the static picture, scrolled down on each new tick.
+ *       the background picture, scrolled down on each new tick.
  *   other chapters
  *       none.
  *
  * Remap table for marked tiles: data_fd2_battle_tile_map_anim_frame_counter
- * selects an entry of data_fd2_graphics_tile_anim_palette_phase_lookup,
+ * selects an entry of data_fd2_graphics_range_mark_remap_table_idx_lookup,
  * which selects one of the palette-remap tables (enum palette_remap_ramp).
  * The counter steps when the tick is more than TILE_ANIM_ADVANCE_TICK_GAP
  * past the last step or has gone back, unless
@@ -1403,7 +1403,7 @@ void fd2_composite_battle_tile_map(uint32 dst_buf, uint32 dst_stride,
      * each latch takes the tick read after the work it guards (0x11F1B,
      * 0x11F83, 0x120BE, 0x12150), not the one that was compared. */
     if ((int16)BIOS_TICK_WORD != data_fd2_graphics_battle_compose_flip_tick_latch) {
-        data_fd2_graphics_bg_anim_flip_flag ^= 1;
+        data_fd2_graphics_tile_anim_flip_flag ^= 1;
         data_fd2_graphics_battle_compose_flip_tick_latch = (int16)BIOS_TICK_WORD;
     }
 
@@ -1415,7 +1415,7 @@ void fd2_composite_battle_tile_map(uint32 dst_buf, uint32 dst_stride,
         /* Shimmering background, redrawn once per tick. */
         if ((int16)BIOS_TICK_WORD != data_fd2_battle_bg_anim_last_advance_tick) {
             fd2_blit_buffer_with_per_row_offset(
-                (uint32)data_fd2_graphics_static_bg_buffer_ptr,
+                (uint32)data_fd2_graphics_map_bg_buffer_ptr,
                 (uint32 *)data_fd2_graphics_animated_bg_buffer_ptr,
                 data_fd2_graphics_bg_animation_frame_idx);
             data_fd2_battle_bg_anim_last_advance_tick = (int16)BIOS_TICK_WORD;
@@ -1426,9 +1426,9 @@ void fd2_composite_battle_tile_map(uint32 dst_buf, uint32 dst_stride,
             }
         }
         fd2_blit_rectangle(
-            dst_buf + data_fd2_battle_compose_left_edge_clip_offset +
-                data_fd2_battle_compose_walk_step_sub_pixel_offset +
-                data_fd2_battle_compose_parallax_scroll_y_rows * WORK_AREA_PITCH,
+            dst_buf + data_fd2_battle_compose_bg_dst_x_offset +
+                data_fd2_battle_compose_walk_scroll_offset +
+                data_fd2_battle_compose_bg_dst_y_rows * WORK_AREA_PITCH,
             dst_stride,
             (uint32)data_fd2_graphics_animated_bg_buffer_ptr, SCREEN_PITCH,
             BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
@@ -1446,11 +1446,11 @@ void fd2_composite_battle_tile_map(uint32 dst_buf, uint32 dst_stride,
             bg_stride = PARALLAX_BG_WIDTH_CH22_CH23;
         }
         fd2_blit_rectangle(
-            data_fd2_battle_compose_parallax_scroll_y_rows * WORK_AREA_PITCH +
-                (dst_buf + data_fd2_battle_compose_left_edge_clip_offset +
-                 data_fd2_battle_compose_walk_step_sub_pixel_offset),
+            data_fd2_battle_compose_bg_dst_y_rows * WORK_AREA_PITCH +
+                (dst_buf + data_fd2_battle_compose_bg_dst_x_offset +
+                 data_fd2_battle_compose_walk_scroll_offset),
             dst_stride,
-            (uint32)data_fd2_graphics_static_bg_buffer_ptr + win_origin_x * 3 +
+            (uint32)data_fd2_graphics_map_bg_buffer_ptr + win_origin_x * 3 +
                 win_origin_y * bg_stride * 2 +
                 data_fd2_battle_walk_anim_x_scroll_offset / 2 +
                 data_fd2_battle_walk_anim_y_scroll_rows / 3 * bg_stride,
@@ -1458,15 +1458,15 @@ void fd2_composite_battle_tile_map(uint32 dst_buf, uint32 dst_stride,
     } else if (data_fd2_chapter_current_chapter_id == CH24) {
         /* Background that scrolls down, moved once per tick. */
         if ((int16)BIOS_TICK_WORD != data_fd2_battle_bg_anim_last_advance_tick) {
-            fd2_scroll_static_bg_down_by_rows(STATIC_BG_SCROLL_RUN);
+            fd2_scroll_map_bg_down_by_rows(MAP_BG_SCROLL_RUN);
             data_fd2_battle_bg_anim_last_advance_tick = (int16)BIOS_TICK_WORD;
         }
         fd2_blit_rectangle(
-            dst_buf + data_fd2_battle_compose_left_edge_clip_offset +
-                data_fd2_battle_compose_walk_step_sub_pixel_offset +
-                data_fd2_battle_compose_parallax_scroll_y_rows * WORK_AREA_PITCH,
+            dst_buf + data_fd2_battle_compose_bg_dst_x_offset +
+                data_fd2_battle_compose_walk_scroll_offset +
+                data_fd2_battle_compose_bg_dst_y_rows * WORK_AREA_PITCH,
             dst_stride,
-            (uint32)data_fd2_graphics_static_bg_buffer_ptr, BATTLE_VIEW_PITCH,
+            (uint32)data_fd2_graphics_map_bg_buffer_ptr, BATTLE_VIEW_PITCH,
             BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
     }
 
@@ -1477,7 +1477,7 @@ void fd2_composite_battle_tile_map(uint32 dst_buf, uint32 dst_stride,
             (int16)BIOS_TICK_WORD < data_fd2_battle_tile_anim_last_advance_tick) {
             data_fd2_battle_tile_map_anim_frame_counter++;
             if (data_fd2_battle_tile_map_anim_frame_counter ==
-                sizeof(data_fd2_graphics_tile_anim_palette_phase_lookup)) {
+                sizeof(data_fd2_graphics_range_mark_remap_table_idx_lookup)) {
                 data_fd2_battle_tile_map_anim_frame_counter = 0;
             }
             data_fd2_battle_tile_anim_last_advance_tick = (int16)BIOS_TICK_WORD;
@@ -1488,10 +1488,10 @@ void fd2_composite_battle_tile_map(uint32 dst_buf, uint32 dst_stride,
     }
 
     remap_table =
-        *(int32 *)(data_fd2_tile_anim_table_base + 6 +
-                   data_fd2_graphics_tile_anim_palette_phase_lookup
+        *(int32 *)(data_fd2_graphics_palette_remap_tables_base + 6 +
+                   data_fd2_graphics_range_mark_remap_table_idx_lookup
                        [data_fd2_battle_tile_map_anim_frame_counter] * 4) +
-        data_fd2_tile_anim_table_base;
+        data_fd2_graphics_palette_remap_tables_base;
 
     for (row = 0; row < (int32)n_rows; row++) {
         /* tiles[(row + win_origin_y) * width + win_origin_x]: the header
@@ -1506,18 +1506,18 @@ void fd2_composite_battle_tile_map(uint32 dst_buf, uint32 dst_stride,
         for (col = 0; col < (int32)n_cols; col++) {
             tile_id = (uint16)(tile->tile_word & BATTLE_TILE_ID_MASK); /* masked as a word (0x1223C) */
 
-            /* The flags of data_fd2_tile_attribute_flags_buffer_ptr[tile_id],
+            /* The flags of data_fd2_tile_attribute_table_ptr[tile_id],
              * written as a byte offset: the original scales the index
              * before it loads the table (0x12244-0x1224C). */
-            if ((((const uint8 *)data_fd2_tile_attribute_flags_buffer_ptr)
+            if ((((const uint8 *)data_fd2_tile_attribute_table_ptr)
                      [tile_id * (int)sizeof(tile_attribute)] & TILE_ATTR_ANIM_STEP_2) != 0) {
-                tile_id += data_fd2_graphics_bg_anim_flip_flag * 2;
-            } else if ((((const uint8 *)data_fd2_tile_attribute_flags_buffer_ptr)
+                tile_id += data_fd2_graphics_tile_anim_flip_flag * 2;
+            } else if ((((const uint8 *)data_fd2_tile_attribute_table_ptr)
                      [tile_id * (int)sizeof(tile_attribute)] & TILE_ATTR_ANIM_AMBIENT) != 0) {
-                tile_id += data_fd2_graphics_chapter_ambient_palette_anim_idx / 2;
-            } else if ((((const uint8 *)data_fd2_tile_attribute_flags_buffer_ptr)
+                tile_id += data_fd2_graphics_ambient_anim_phase / 2;
+            } else if ((((const uint8 *)data_fd2_tile_attribute_table_ptr)
                      [tile_id * (int)sizeof(tile_attribute)] & TILE_ATTR_ANIM_STEP_1) != 0) {
-                tile_id += data_fd2_graphics_bg_anim_flip_flag;
+                tile_id += data_fd2_graphics_tile_anim_flip_flag;
             }
 
             image = ((const int32 *)((const uint8 *)data_fd2_battle_scene_tile_gfx_ptr +

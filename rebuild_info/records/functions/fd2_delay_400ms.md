@@ -15,7 +15,7 @@
 - 否：不計算任何遊戲數值，只以固定的 400 毫秒呼叫延遲函式。依據：000353cc, 000353d1
 
 ## 痕跡候選
-- 沒有 CALL 指向入口 0x353CC：唯一的參考是 fd2_cinematic_chapter_portrait_dump_with_white_flash 在 0x35893 的 JMP（Ghidra 把這筆參考標成 UNCONDITIONAL_CALL），另外 fd2_chapter_event_handler_36__ch24_cinematic 在 0x353C9 的 ADD ESP,0x8 之後直接落入入口。依據：000353cc
+- 沒有 CALL 指向入口 0x353CC：唯一的參考是 fd2_cinematic_place_spawn_group_with_white_flash 在 0x35893 的 JMP（Ghidra 把這筆參考標成 UNCONDITIONAL_CALL），另外 fd2_chapter_event_handler_36__ch24_cinematic 在 0x353C9 的 ADD ESP,0x8 之後直接落入入口。依據：000353cc
 - 本體中段 0x353D1 的 CALL 另被 fd2_chapter_event_handler_1b__ch8_cinematic（0x34A09，先 PUSH 0x64）與 fd2_chapter_event_handler_1f__ch9_reinforcement（0x34BDD，先 PUSH 0xC8）以 JMP 借用為共用尾段。依據：000353d1, 000353d6, 000353d9
 
 ## 只以位址傳出的堆疊實體

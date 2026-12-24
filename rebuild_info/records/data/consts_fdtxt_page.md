@@ -62,7 +62,7 @@ FDTXT.DAT 的文字以「頁」為單位：`fd2_display_dialog_scene`（0x15F84�
 - **道具名稱頁基底的其他使用處**：本單位只讀過 0x1857B（已認領為 `GAME_TEXT_ITEM_NAME_BASE`）。src/ 另有 `+ 0xB5` 的道具名稱頁寫法（src/gfx/rndmenu.c 第 304 行、src/ui_menu/menufld.c 第 93、131 行、src/ui_menu/shop.c 第 305、551 行、src/field/chevt2.c 第 563 行、src/battle/btl_turn.c 第 717 行；推論同義，本單位沒有讀這些位置的 asm）：擁有這些紀錄的單位讀 asm 後沿用 `GAME_TEXT_ITEM_NAME_BASE`，或以「→ consts_fdtxt_page」退回。
 - **其他名稱表的基底**（推論是同類常數，本單位沒有讀這些位置的 asm；assets/text/global_text.md 列出的公式有法術名 spell_id + 0x1B9、章號標題 chapter_id + 0x202、場景副標 chapter_id + 0x226、勝敗條件 chapter_id × 2 + 0x255）：擁有這些紀錄的單位讀 asm 後以「→ consts_fdtxt_page」退回，或沿用命名方式（`GAME_TEXT_ITEM_NAME_BASE` 這一類）加進 `enum game_text_page`。
 - **第 36 張（逐函式改寫）**：
-  - src/gfx/rndmenu.c fd2_render_promote_candidates_grid 標頭註解的「"-> 轉職" : page = 0x251」改成「轉職成」與常數名；同檔 fd2_render_promote_members_grid 標頭註解與 src/gfx/rndstat.c fd2_render_full_char_stat_panel 標頭註解的「archetype : page = char.archetype_flag + 0x8C」改成種族名稱與常數名（rndstat.c 的部分 consts_race_id.md 也已交出）。
+  - src/gfx/rndmenu.c fd2_render_promote_candidates_grid 標頭註解的「"-> 轉職" : page = 0x251」改成「轉職成」與常數名；同檔 fd2_render_revive_members_grid 標頭註解與 src/gfx/rndstat.c fd2_render_full_char_stat_panel 標頭註解的「archetype : page = char.archetype_flag + 0x8C」改成種族名稱與常數名（rndstat.c 的部分 consts_race_id.md 也已交出）。
   - src/ui_menu/promote.c fd2_execute_class_promotion_with_dialog 標頭註解的「dialog substitution sprite id = rt_chars[idx].job_id + 0x96 ("becomes [class]" portrait)」改成「內嵌的職業名稱頁編號」。
 - **第 39 張（知識庫翻新）**：assets/text/global_text.md「Page 語意分區」的種族列把索引公式的 archetype_flag 改成 race_id；頁 0x96 同時是種族 0x0A 與職業 0x00 的名稱（兩張表重疊一頁）可以補上。
 

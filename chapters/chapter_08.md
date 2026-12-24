@@ -35,7 +35,7 @@
 
 ## 商店
 
-story 章，intro 主選單提供武器店 / 道具店，另有以隱藏熱鍵（Ctrl+F8）開啟的神秘商店。品項（chapter_intro_metadata entry 7）：
+story 章，城鎮主選單提供武器店 / 道具店，另有以隱藏熱鍵（Ctrl+F8）開啟的神秘商店。品項（chapter_town_metadata entry 7）：
 
 - **武器店**：巨劍 (0x03)、長戟 (0x16)、戰鎚 (0x23)、黑暗弓 (0x2E)、鐵爪 (0x3F)、魔法皮甲 (0x87)、鱗甲 (0x92)、武鬥裝 (0xAD)
 - **道具店**：草藥 (0xC0)、回復劑 (0xC1)
@@ -48,7 +48,7 @@ story 章，intro 主選單提供武器店 / 道具店，另有以隱藏熱鍵�
 - **每回合援軍**：FDFIELD turn-event hook（event_code `0x1B`，handler
   `fd2_chapter_event_handler_1b__ch8_cinematic @ 0x000349D9`）在 turn 2-7 的 phase 0 各觸發一次：
   視窗平移到 (8,2)、等 100 ms，以 `data_fd2_battle_turn_counter` 當出場群組呼叫
-  `fd2_load_chapter_portraits_and_dump_tmp`，放上出場群組等於當回合數的出場紀錄，再等 100 ms。
+  `fd2_place_spawn_group_and_dump_tmp`，放上出場群組等於當回合數的出場紀錄，再等 100 ms。
   本章出場群組 2..7 各有 2 筆紀錄，所以第 N 回合出現群組 N 的 2 名援軍，共 6 波。
   此援軍鏈全由 FDFIELD turn-event hooks 驅動，不經 post-action handler。
 - **章末加入洛娜**：End handler 末段呼叫 `fd2_init_runtime_char_from_base_growth(5)`，

@@ -19,10 +19,10 @@ sub-entries 各自獨立索引。
 |---|---|---|---|
 | 0x01 | `data_fd2_cursor_highlight_sprite_sheet_ptr @ 0x53A4D` | battle tile sprite table | 2,235 |
 | 0x02 | `data_fd2_menu_dialog_box_sprite_sheet_ptr @ 0x53A89` | menu dialog state | 37,680 |
-| 0x03 | `data_fd2_tile_anim_table_base @ 0x53A6D` | tile 動畫表 (LMI1 magic) | 5,990 |
+| 0x03 | `data_fd2_graphics_palette_remap_tables_base @ 0x53A6D` | 換色表 (LMI1 magic) | 5,990 |
 | **0x04** | `data_fd2_chinese_font_sheet @ 0x53A75` | **1bpp 中文字模 (1824 glyphs × 32 bytes)** | 58,368 |
 | 0x05 | `data_fd2_ui_anim_sprite_sheet_ptr @ 0x53A81` | UI / 動畫 sprite sheet (LMI1 magic) | 44,181 |
-| **0x06** | `data_fd2_resource_portrait_sheet_ptr @ 0x53AD1` | portrait sheet (LMI1 magic) | 33,415 |
+| **0x06** | `data_fd2_resource_effect_sheet_ptr @ 0x53AD1` | 特效圖集：法術命中、飄動數字、戰鬥面板 (LMI1 magic) | 33,415 |
 | **0x1F** | `data_fd2_audio_fdother_sfx_bank_buf_ptr @ 0x53EEC` | UI/menu SFX bank (nested archive 13 sub-entries，全為 8-bit PCM 樣本) | 31,771 |
 
 `data_fd2_chinese_font_sheet` 是 **1bpp** (58368 ÷ 1824 ÷ 32 = 1.0)。
@@ -39,12 +39,12 @@ drop-shadow。
 | idx | caller | 用途 |
 |---|---|---|
 | 0x09 | `fd2_animate_party_addition_with_appear_effect` | 角色加入動畫 |
-| 0x0A | `fd2_chapter_transition_menu` | chapter_transition_menu_panel_buffer |
-| 0x0D | `fd2_chapter_transition_menu` / `fd2_main_menu_dispatcher` / `fd2_run_chapter_intro_menu_typeB` | chapter intro sprite 圖集 |
-| 0x0E | `fd2_run_chapter_intro_menu_typeC` | chapter intro typeC sprites |
+| 0x0A | `fd2_chapter_transition_menu` | 城鎮選單的招牌面板 |
+| 0x0D | `fd2_chapter_transition_menu` / `fd2_main_menu_dispatcher` / `fd2_run_town_tavern_menu` | 酒店背景與選項圖集（也用於存讀檔畫面）|
+| 0x0E | `fd2_run_town_church_menu` | 教會背景與選項圖集 |
 | 0x22 | `fd2_play_chapter_21_hidden_stage_unlock_cinematic` | chapter intro slideshow |
 | 0x2A | `fd2_load_chapter_background_layers` | chapter background |
-| 0x2D | `fd2_chapter_event_handler_3d__ch26_pickup` | ch26 pickup 動畫 |
+| 0x2D | `fd2_chapter_event_handler_3d__ch26_ward_recruit` | ch26 渥德加入動畫 |
 | 0x4F | `fd2_play_game_over_sequence` | game over screen (2-frame) |
 | 0x58 | `fd2_chapter_25_init` | earthquake_sfx (nested archive 2 sub-entries) |
 
@@ -69,7 +69,7 @@ drop-shadow。
 | idx | caller | 用途 |
 |---|---|---|
 | 0x40 | `fd2_maybe_load_speed_mode_sfx_bank` | nested archive 6 sub-entries — speed-mode attack-hit SFX bank |
-| 0x50 | `fd2_load_status_effect_sfx` | nested archive 16 sub-entries — status effect SFX bank |
+| 0x50 | `fd2_load_spell_sfx_bank` | nested archive 16 sub-entries — 法術動畫 SFX bank |
 | 0x51 | `fd2_animate_warp_teleport_char` | nested archive 2 sub-entries — warp teleport 動畫 |
 | 0x5F | `fd2_animate_party_addition_with_appear_effect` | nested archive 1 sub-entry |
 
@@ -113,7 +113,7 @@ cinematic `fd2_play_spell_cast_sequence @ 0x2A6BD` 內的 3 張，表內 idx 皆
 
 | 表 | 內容 idx | dispatcher | 索引方式 / 用途 |
 |---|---|---|---|
-| `town_picture_resource[3]`（function-local，初值 @ 0x526D7，Ghidra 標籤 `data_fd2_chapter_intro_panel_resource_idx_per_metadata_category_table`） | 0x0B / 0x3D / 0x3E | `fd2_chapter_transition_menu @ 0x2CAD7` | `table[bCategory]`（0/1/2）story 章 intro panel |
+| `town_picture_resource[3]`（function-local，初值 @ 0x526D7，Ghidra 標籤 `data_fd2_chapter_town_picture_resource_table`） | 0x0B / 0x3D / 0x3E | `fd2_chapter_transition_menu @ 0x2CAD7` | `table[bCategory]`（0/1/2）story 章的城鎮圖 |
 | `sfx_bank_index[4]`（function-local，初值 @ 0x5255B） | 0x5B / 0x5C / 0x5D / 0x5E | `fd2_execute_summon_spell_cast @ 0x27FC9` | `table[spell_id-0x20]`（spell 0x20..0x23）召喚系 SFX bank |
 | `fdother_index[6]`（`fd2_load_figani_sfx_bank` 的區域陣列，初值 @ 0x525D6，Ghidra 標籤 `data_fd2_audio_figani_sfx_bank_fdother_index_lut`） | 0x30..0x35 | `fd2_load_figani_sfx_bank @ 0x2BC9A`（3 caller）| `table[sfx_bank_id-1]` FIGANI 動畫 SFX bank |
 | `sfx_banks[10]`（function-local） | 0x52..0x5A | `fd2_play_spell_cast_sequence @ 0x2A6BD` | `table[spell_id]`（spell 0..9）施法前奏 SFX bank |
@@ -194,10 +194,10 @@ mid-ANI palette）渲染 0x61 得到相同藍調，佐證這張未用英文標�
 
 - **sprite 群組（3 個 archive、65 sprite）**：0x07（7）、0x0C（28）、0x3F（30），
   sub-entry 皆 RLE 4-op sprite（自帶 `[w][h]` header，見 `codecs.md` §A）。0x0C 與
-  0x3F 是近乎重複的 chapter-intro sprite 圖集 變體（前 23 個 sub-sprite 尺寸完全相同，
+  0x3F 是近乎重複的商店圖集（前 23 個 sub-sprite 尺寸完全相同，
   含 1 張 320×200 全景）。
 - **PCM 音訊 bank（26 個 archive、111 樣本）**：其餘全部，sub-entry 皆 8-bit unsigned
-  PCM 樣本（靜音值 0x80）；即各系 SFX bank（UI/menu、figani、status-effect、summon、
+  PCM 樣本（靜音值 0x80）；即各系 SFX bank（UI/menu、figani、法術動畫、summon、
   warp、speed-mode、ending、ANI chime、施法前奏 spell-intro 0x52-0x5A 等）。播放端
   `fd2_play_sfx_with_handle` /
   `fd2_play_sfx_sample_from_bank` 以 `base + 6 + id×4` 的 u32 offset 表取樣本位址
@@ -208,7 +208,7 @@ sub-entry 本身仍走 LLLLLL 容器格式（sig + u32 offset 表），與 outer
 | outer idx | size (bytes) | sub-entries | 用途 |
 |---|---|---|---|
 | 0x07 | 23377 | 7 | ending sprite (`fd2_title_attract_and_main_menu`) |
-| 0x0C | 51759 | 28 | chapter-intro sprite 圖集（RLE sprite） |
+| 0x0C | 51759 | 28 | 武器店背景與選項圖集（RLE sprite） |
 | 0x1F | 31771 | 13 | UI/menu SFX bank，PCM (`main` 啟動) |
 | 0x30 | 24183 | 6 | figani SFX bank (LUT @0x525D6) |
 | 0x31 | 27871 | 7 | figani SFX bank (LUT @0x525D6) |
@@ -216,11 +216,11 @@ sub-entry 本身仍走 LLLLLL 容器格式（sig + u32 offset 表），與 outer
 | 0x33 | 28106 | 5 | figani SFX bank (LUT @0x525D6) |
 | 0x34 | 26164 | 6 | figani SFX bank (LUT @0x525D6) |
 | 0x35 | 19394 | 4 | figani SFX bank (LUT @0x525D6) |
-| 0x3F | 60972 | 30 | chapter-intro sprite 圖集（RLE sprite，0x0C 近重複變體） |
+| 0x3F | 60972 | 30 | 神秘商店背景與選項圖集（RLE sprite，0x0C 近重複變體） |
 | 0x40 | 18791 | 6 | speed_mode_overlay |
 | 0x4D | 52031 | 4 | ending 序列 SFX bank，PCM |
 | 0x4E | 6492 | 1 | ANI 配套 |
-| 0x50 | 116165 | 16 | status_effect_sfx |
+| 0x50 | 116165 | 16 | 法術動畫 SFX bank |
 | 0x51 | 18710 | 2 | warp_teleport |
 | 0x52 | 20003 | 2 | 施法前奏 SFX bank，PCM (`sfx_banks[0/1]`, spell 0/1) |
 | 0x53 | 33848 | 4 | 施法前奏 SFX bank，PCM (`sfx_banks[2]`, spell 2) |

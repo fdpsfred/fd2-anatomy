@@ -5,7 +5,7 @@
 | asm | src | 判斷 | 理由 |
 | --- | --- | --- | --- |
 | 000351e9-000351ee | src/field/chevt2.c:102-104 | 行為相同 | 編譯器序言 `PUSH 0x28`、`CALL __CHK`（0x36CD7）的堆疊探測，由建置選項產生；本體不保存暫存器。不讀入口 ESP+4 的參數，與 src/ 的 `(void)event_arg` 相同；參數是事件處理表 0x51B91 第 0x31 項的單一 dword cdecl 參數，由呼叫端清除 |
-| 000351f3-00035207 | src/field/chevt2.c:106-107 | 行為相同 | `MOV EAX,[0x53BEF]` 讀整個 dword 的 `data_fd2_battle_turn_counter`（`int32`），`MOV EDX,EAX`、`SAR EDX,0x1F`、`SUB EAX,EDX`、`SAR EAX,1` 是有號除以 2、向零取整，對應 src/ 的 `int32` 除以 2；結果推入後 `CALL 0x10B4E`（`fd2_load_chapter_portraits_and_dump_tmp`）、`ADD ESP,4` 由呼叫端清除，回傳值不使用。參數是出場群組（callee 只建立出場紀錄 `spawn_group` 等於它的角色），`(uint32)` 轉型只是對齊 callee 原型，不改變推入的 32 位元值 |
+| 000351f3-00035207 | src/field/chevt2.c:106-107 | 行為相同 | `MOV EAX,[0x53BEF]` 讀整個 dword 的 `data_fd2_battle_turn_counter`（`int32`），`MOV EDX,EAX`、`SAR EDX,0x1F`、`SUB EAX,EDX`、`SAR EAX,1` 是有號除以 2、向零取整，對應 src/ 的 `int32` 除以 2；結果推入後 `CALL 0x10B4E`（`fd2_place_spawn_group_and_dump_tmp`）、`ADD ESP,4` 由呼叫端清除，回傳值不使用。參數是出場群組（callee 只建立出場紀錄 `spawn_group` 等於它的角色），`(uint32)` 轉型只是對齊 callee 原型，不改變推入的 32 位元值 |
 | 0003520a-00035213 | src/field/chevt2.c:109 | 行為相同 | 由右到左推入 0x23、0x20，`CALL 0x135DD`（`fd2_pan_cursor_and_window`）、`ADD ESP,8`；第 1 參數 X=0x20、第 2 參數 Y=0x23，與 src/ 相同，回傳值不使用 |
 | 00035216-0003521d | src/field/chevt2.c:110 | 行為相同 | `PUSH 0x8`、`CALL 0x17AA9`（`fd2_wait_n_bios_ticks`）、`ADD ESP,4` |
 | 00035220-00035229 | src/field/chevt2.c:111 | 行為相同 | 推入 0x23、0，`CALL 0x135DD`、`ADD ESP,8`：X=0、Y=0x23 |

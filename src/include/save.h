@@ -2,7 +2,7 @@
 #define SAVE_H
 
 #include "common.h"
-#include "field.h"   /* chapter_battle_setup, TILE_EVENT_FLAGS_SIZE */
+#include "field.h"   /* chapter_battle_setup, CHAPTER_EVENT_STATE_SIZE */
 
 /* Types, constants, globals and prototypes of the src/save/ subsystem. */
 
@@ -111,17 +111,17 @@ ASSERT_SIZE(save_battle_scalars, 0x12);
  * TITLE_MENU_LOAD_BATTLE_SAVE choice, which fd2_title_attract_and_main_menu
  * offers only when scalars.chapter_id is not SAVE_SLOT_EMPTY. */
 typedef struct {
-    chapter_battle_setup battle_setup;               /* +0x0000  *data_fd2_tile_event_data_table_ptr */
+    chapter_battle_setup battle_setup;               /* +0x0000  *data_fd2_chapter_battle_setup_ptr */
     runtime_char roster[ROSTER_CHAR_CAPACITY];       /* +0x08A3  party roster buffer (data_fd2_shared_menu_party_roster_buffer_ptr) */
     runtime_char battle_chars[BATTLE_CHAR_CAPACITY]; /* +0x12A3  battle array; scalars.runtime_char_count records are saved */
-    uint8 tile_event_flags[TILE_EVENT_FLAGS_SIZE];   /* +0x30A3  data_fd2_field_map_tile_event_consumed_flags_ptr */
+    uint8 chapter_event_state[CHAPTER_EVENT_STATE_SIZE];   /* +0x30A3  data_fd2_chapter_event_state_ptr */
     save_battle_scalars scalars;                     /* +0x30C3 */
     uint8 reserved_30d5[0x56];                       /* +0x30D5  no field access, up to the first slot record */
 } save_battle_state;
 ASSERT_OFFSET(save_battle_state, battle_setup,     0x0000);
 ASSERT_OFFSET(save_battle_state, roster,           0x08A3);
 ASSERT_OFFSET(save_battle_state, battle_chars,     0x12A3);
-ASSERT_OFFSET(save_battle_state, tile_event_flags, 0x30A3);
+ASSERT_OFFSET(save_battle_state, chapter_event_state, 0x30A3);
 ASSERT_OFFSET(save_battle_state, scalars,          0x30C3);
 ASSERT_OFFSET(save_battle_state, reserved_30d5,    0x30D5);
 ASSERT_SIZE(save_battle_state, 0x312B);

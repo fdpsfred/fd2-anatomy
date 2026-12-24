@@ -14,13 +14,13 @@
 - 0 是唯一有特殊意義的值，寫成具名常數；播放次數 1（升職、復活、遊戲結束等只播一次的樂曲，0x31540、0x30FF1、0x31002、0x2C1A8 等）是普通的次數，保留字面，不在本單位的候選中。
 - 樂曲編號是 `BGM_TRACK_STOP`（−1）時，函式在 0x2599C `CMP dword ptr [ESP+0x8],-0x1`、0x259A1 `JNZ` 不成立就走 0x259A3-0x259B9 淡出後返回，根本不讀第 2 個參數；這些呼叫處的 0 或 1（0x1A245、0x1A519、0x1A5C3、0x26124、0x323DD、0x327B7、0x22E67、0x25E12 等，第 1 階段都歸為 plain_value 並註明「停止時不使用」）沒有意義，保留字面。
 - 本單位 16 筆必要候選逐一核對了呼叫處：每一處都是 0 先推入（第 2 個參數）、樂曲編號後推入，樂曲編號是實際樂曲（立即數 0x0A、0x0B、0x0D、0x0E、0x0F、0x12，或從 0x51E63／0x51E81 的每章樂曲表、除錯選曲變數讀出），都不是 −1。另有 `fd2_play_final_chapter_30_ending` 的 0x2C5CB（`PUSH 0x0`，0x2C5CD 推入樂曲 4、0x2C5CF 呼叫）不在候選中（第 1 階段歸為 plain_value「BGM 的播放次數 0」），但同樣是實際樂曲的無限循環，由本物件一併認領，寫在「個別決定」。
-- src/ 中第 2 個引數寫成字面值 0、但原版以暫存器推入的 3 處（`main` 0x25E41 `PUSH ESI`、`fd2_main_menu_dispatcher` 0x260FC `PUSH ESI`，樂曲都是每章我方回合樂曲）沒有立即數紀錄；它們的 0 意義相同，src/ 一併改寫成常數（enum 常數 0 與字面值 0 的 codegen 相同，暫存器的重用不受影響）。`fd2_chapter_transition_with_intro` 0x2D0B9 `PUSH EBP` 那一處的樂曲是 −1，不改。
+- src/ 中第 2 個引數寫成字面值 0、但原版以暫存器推入的 3 處（`main` 0x25E41 `PUSH ESI`、`fd2_main_menu_dispatcher` 0x260FC `PUSH ESI`，樂曲都是每章我方回合樂曲）沒有立即數紀錄；它們的 0 意義相同，src/ 一併改寫成常數（enum 常數 0 與字面值 0 的 codegen 相同，暫存器的重用不受影響）。`fd2_enter_town_facility` 0x2D0B9 `PUSH EBP` 那一處的樂曲是 −1，不改。
 - 參數 `loop_count` 不加 `/* enum bgm_loop_count */` 註解：它的取值是任意的播放次數，`BGM_LOOP_FOREVER` 只是其中一個哨兵值；若註明 enum，Ghidra 會想把次數 1 也當成 enum 成員顯示。這與 `param_fd2_play_sfx_with_handle` 的 `enum sfx_index` 不註明在參數上的做法一致。
 
 **音效索引：保留字面值。** 3 筆必要候選的音效庫都是專用庫，依已審核通過的 `param_fd2_play_sfx_with_handle` 的原則（只有共用音效庫 FDOTHER.DAT 第 0x1F 項的索引具名，`enum common_sfx`；其他庫的索引只在該庫內有意義、內容無法由程式碼說出），保留數字：
 
-- I:00026d0e:0（`fd2_tick_summon_anim_variant_b_6slot`）：0x26D0E `PUSH 0x1`、0x26D10 `PUSH dword ptr [0x5411F]`（召喚與施法音效庫 `data_fd2_audio_summon_spell_sfx_bank_buf_ptr`）、0x26D16 呼叫。
-- I:00027599:0（`fd2_tick_summon_anim_variant_e_16slot`）：0x27599 `PUSH 0x2`、0x2759B `PUSH dword ptr [0x5411F]`、0x275A1 呼叫。
+- I:00026d0e:0（`fd2_tick_cast_anim_thunderbolt`）：0x26D0E `PUSH 0x1`、0x26D10 `PUSH dword ptr [0x5411F]`（召喚與施法音效庫 `data_fd2_audio_cast_cinematic_sfx_bank_buf_ptr`）、0x26D16 呼叫。
+- I:00027599:0（`fd2_tick_cast_anim_holy_bolt`）：0x27599 `PUSH 0x2`、0x2759B `PUSH dword ptr [0x5411F]`、0x275A1 呼叫。
 - I:0001fd1e:0（`fd2_title_attract_and_main_menu`）：0x1FD1E `PUSH 0x3`、0x1FD20 `PUSH dword ptr [ESP+0x5C]`（標題畫面的區域音效庫，與 `param_fd2_play_sfx_with_handle` 個別決定 I:0001fbcb:0 是同一個區域變數）、0x1FD24 呼叫。
 
 候選 I:00025b8f:1（`fd2_play_sfx_sample_from_bank` 0x25B8F `SHL EAX,0x2` 的步距）是 required=no 的 stride_part，本設計沒有改它 target 引用的名稱，不認領。
@@ -76,19 +76,19 @@ enum bgm_loop_count {
 | src/battle/btl_turn.c | fd2_run_full_turn_cycle | 548-550 | `(uint32)data_fd2_audio_per_chapter_enemy_turn_bgm_track[...]`（`, 0);` 在第 550 行） | 0x1A573 |
 | src/battle/btl_turn.c | fd2_run_full_turn_cycle | 572-574 | `(uint32)data_fd2_audio_per_chapter_player_turn_bgm_track[...]`（`, 0);` 在第 574 行） | 0x1A609 |
 | src/field/chinit.c | fd2_chapter_01_init | 62 | `BGM_TRACK_TOWN` | 0x32413 |
-| src/field/chtrans.c | fd2_chapter_transition_menu | 341 | `BGM_TRACK_CHAPTER_INTRO` | 0x2CD30 |
+| src/field/chtrans.c | fd2_chapter_transition_menu | 341 | `BGM_TRACK_TOWN_MENU` | 0x2CD30 |
 | src/field/chtrans.c | fd2_chapter_transition_menu | 382 | `(uint32)debug_bgm_idx` | 0x2CE65 |
-| src/field/chtrans.c | fd2_chapter_transition_with_intro | 556 | `BGM_TRACK_BATTLE_PREP` | 0x2D295 |
-| src/field/chtrans.c | fd2_chapter_transition_with_intro | 559 | `BGM_TRACK_TOWN` | 0x2D2B2 |
-| src/field/chtrans.c | fd2_chapter_transition_with_intro | 565 | `BGM_TRACK_ITEM_SHOP` | 0x2D2DE |
-| src/field/chtrans.c | fd2_chapter_transition_with_intro | 567 | `BGM_TRACK_SHOP` | 0x2D2D8 |
-| src/field/chtrans.c | fd2_chapter_transition_with_intro | 571 | `BGM_TRACK_CHAPTER_INTRO` | 0x2D2F5 |
+| src/field/chtrans.c | fd2_enter_town_facility | 556 | `BGM_TRACK_BATTLE_PREP` | 0x2D295 |
+| src/field/chtrans.c | fd2_enter_town_facility | 559 | `BGM_TRACK_TOWN` | 0x2D2B2 |
+| src/field/chtrans.c | fd2_enter_town_facility | 565 | `BGM_TRACK_ITEM_SHOP` | 0x2D2DE |
+| src/field/chtrans.c | fd2_enter_town_facility | 567 | `BGM_TRACK_SHOP` | 0x2D2D8 |
+| src/field/chtrans.c | fd2_enter_town_facility | 571 | `BGM_TRACK_TOWN_MENU` | 0x2D2F5 |
 | src/anim/aniend.c | fd2_play_game_ending_cinematic | 654 | `BGM_TRACK_TITLE` | 0x2C1F1 |
 | src/anim/aniend.c | fd2_play_final_chapter_30_ending | 818 | `BGM_TRACK_FINAL_ENDING` | 0x2C5CB |
 | src/ui_menu/promote.c | fd2_run_class_promotion_menu_main | 622 | `BGM_TRACK_TOWN` | 0x31559 |
 
 3. 不改的呼叫：第 1 個引數是 `BGM_TRACK_STOP` 的全部呼叫（第 2 個引數 0 或 1 都不動）、第 2 個引數是 1 的全部呼叫（`src/ui_menu/promote.c` 第 620、1051、1053 行等）。函式標頭註解（例如 `src/ui_menu/promote.c` 第 509-511 行的 `(0x10,1)`、`(0xB,0)`）不動，Ghidra 的 plate 因此不變。
-4. `fd2_play_sfx_sample_from_bank` 的 3 處呼叫（`fd2_tick_summon_anim_variant_b_6slot` 的索引 1、`fd2_tick_summon_anim_variant_e_16slot` 的索引 2、`fd2_title_attract_and_main_menu` 的索引 3）保留字面，不改。
+4. `fd2_play_sfx_sample_from_bank` 的 3 處呼叫（`fd2_tick_cast_anim_thunderbolt` 的索引 1、`fd2_tick_cast_anim_holy_bolt` 的索引 2、`fd2_title_attract_and_main_menu` 的索引 3）保留字面，不改。
 5. `src/include/audio.h` 的原型不動（`fd2_set_bgm_track_with_fade(uint32 /* enum bgm_track */ track_id, uint32 loop_count)`）。tests/ 沒有引用這些呼叫，不需修改。
 6. 建置後 FD2.EXE 應與套用前逐 byte 相同（關卡應為 identical）。
 

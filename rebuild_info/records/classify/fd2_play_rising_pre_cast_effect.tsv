@@ -16,7 +16,7 @@ I:00021905:0	named_const	`BATTLE_VIEW_ROWS`	00021905,00021914	agent	fd2_composit
 I:00021907:0	named_const	`BATTLE_VIEW_COLS`	00021907,00021914	agent	fd2_composite_battle_tile_map 第 3 個參數 【中性寫法】戰場視窗的圖塊欄數 0xD	
 I:00021909:0	named_const	`WORK_AREA_PITCH`	00021909,00021914	agent	fd2_composite_battle_tile_map 第 2 個參數 【中性寫法】工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1c8，沒有具名常數	
 I:0002190e:1	named_const	`WORK_AREA_VIEW_OFFSET`	0002190e,00021913,00021914	agent	背景快照 + 0x8088 當 fd2_composite_battle_tile_map 第 1 個參數 【中性寫法】工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	
-M:00021928:R	array_elem	`data_fd2_tile_anim_table_base`（0x53A6D）資料 +0x06 起每項 4 byte 的位移表第 EBX 項：第 EBX 畫格的色彩重對應表相對資料起點的位移	00021920-00021928,0002192c,00021942	agent	加上資料起點當 fd2_render_circle_anim_row 第 7 個參數	
+M:00021928:R	array_elem	`data_fd2_graphics_palette_remap_tables_base`（0x53A6D）資料 +0x06 起每項 4 byte 的位移表第 EBX 項：第 EBX 畫格的色彩重對應表相對資料起點的位移	00021920-00021928,0002192c,00021942	agent	加上資料起點當 fd2_render_circle_anim_row 第 7 個參數	
 I:0002192e:0	named_const	`WORK_AREA_SIZE`	0002192e,0002193a	agent	memmove 第 3 個參數：每格先以背景快照覆蓋 0x53A49 的工作區 【中性寫法】戰場工作區的總 byte 數 0x25680（列距 0x1C8 × 0x150 列）；src/ 寫成字面值 0x25680，沒有具名常數	
 I:00021943:0	named_const	`BATTLE_VIEW_HEIGHT`	00021943,00021955	agent	fd2_render_circle_anim_row 第 6 個參數（結束列） 【中性寫法】戰場視窗的像素高度 0xC0（8 格 × 24）	
 I:00021948:0	plain_value	起始列 0	00021948,00021955	agent	fd2_render_circle_anim_row 第 5 個參數	

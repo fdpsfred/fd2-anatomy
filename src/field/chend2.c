@@ -160,7 +160,7 @@ void fd2_chapter_20_end(void)
     /* CMP [turn counter],0xF / JG at 0x23FFE: the bound is the inclusive
      * maximum itself */
     if ((int32)data_fd2_battle_turn_counter <= (int)CH20_DAKSE_RECRUIT_MAX_TURN) {
-        fd2_load_chapter_portraits_and_dump_tmp(1);
+        fd2_place_spawn_group_and_dump_tmp(1);
         fd2_cutscene_event_trigger(0x3C);
         fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0xE, SCREEN_BASE, SCREEN_PITCH,
                                  DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
@@ -596,9 +596,9 @@ void fd2_chapter_23_end(void)
     data_fd2_battle_scene_tile_gfx_ptr = (void *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdshap_dat,
         (uint32)data_fd2_battle_scene_tile_gfx_ptr, 0x17 * FDSHAP_RESOURCES_PER_TILE_SET + FDSHAP_TILE_SHEET);
-    data_fd2_tile_attribute_flags_buffer_ptr = (tile_attribute *)fd2_load_dat_resource(
+    data_fd2_tile_attribute_table_ptr = (tile_attribute *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdshap_dat,
-        (uint32)data_fd2_tile_attribute_flags_buffer_ptr, 0x17 * FDSHAP_RESOURCES_PER_TILE_SET + FDSHAP_TILE_ATTRIBUTES);
+        (uint32)data_fd2_tile_attribute_table_ptr, 0x17 * FDSHAP_RESOURCES_PER_TILE_SET + FDSHAP_TILE_ATTRIBUTES);
     fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
     fd2_load_chapter_background_layers();
 
@@ -622,7 +622,7 @@ void fd2_chapter_23_end(void)
  * The battlefield of CH24 is drawn over a forest seen from above that
  * scrolls down once per BIOS tick (fd2_composite_battle_tile_map). The
  * fall is shown by raising the number of rows per scroll step by step;
- * fd2_scroll_static_bg_down_by_rows only stores the number here, and the
+ * fd2_scroll_map_bg_down_by_rows only stores the number here, and the
  * redraw of each frame does the scrolling.
  *
  * Steps:
@@ -652,7 +652,7 @@ void fd2_chapter_24_end(void)
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
 
     for (scroll_rows = 2; scroll_rows < 10; scroll_rows++) {
-        fd2_scroll_static_bg_down_by_rows(scroll_rows);
+        fd2_scroll_map_bg_down_by_rows(scroll_rows);
         for (frame = 0; frame < 30; frame++) {
             fd2_composite_battle_frame(1);
             fd2_wait_n_bios_ticks(1);
@@ -665,7 +665,7 @@ void fd2_chapter_24_end(void)
 
     /* the row count goes on from 10, where the first loop stopped */
     for (; scroll_rows < 15; scroll_rows++) {
-        fd2_scroll_static_bg_down_by_rows(scroll_rows);
+        fd2_scroll_map_bg_down_by_rows(scroll_rows);
         for (frame = 0; frame < 12; frame++) {
             fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, brightness_subtract);
             fd2_composite_battle_frame(0);
@@ -685,7 +685,7 @@ void fd2_chapter_24_end(void)
  *
  * Chapter 25 (CH25, Judgment of Flame) end handler. Straight-line steps:
  * dialog page 6, pan the view window to tile (4, 0x10), place the units of
- * spawn group 2 on the battle map (fd2_load_chapter_portraits_and_dump_tmp),
+ * spawn group 2 on the battle map (fd2_place_spawn_group_and_dump_tmp),
  * run cutscene event 0x4B, dialog page 7, add 聖寇拉斯 (CHAR_SAINT_KOLAS)
  * to the roster, persist the runtime-character state back to the template
  * store, add 亞齊梅吉 (CHAR_AZIMEGI) to the roster, then advance the
@@ -708,7 +708,7 @@ void fd2_chapter_25_end(void)
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 6, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     fd2_pan_cursor_and_window(4, 0x10);
-    fd2_load_chapter_portraits_and_dump_tmp(2);
+    fd2_place_spawn_group_and_dump_tmp(2);
     fd2_cutscene_event_trigger(0x4B);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 7, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
@@ -808,7 +808,7 @@ void fd2_chapter_26_end(void)
                                          0, 0xF, INTRO_NO_EXTRA_CHAR, 0, 0, FACING_DOWN, 9, 5);
 
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr,
-                             (uint32)data_fd2_field_map_tile_event_consumed_flags_ptr[0xC] + 5,
+                             (uint32)data_fd2_chapter_event_state_ptr[0xC] + 5,
                              SCREEN_BASE, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR,
                              DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
@@ -818,7 +818,7 @@ void fd2_chapter_26_end(void)
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     fd2_cutscene_event_trigger(0x4E);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr,
-                             (uint32)data_fd2_field_map_tile_event_consumed_flags_ptr[0xC] + 8,
+                             (uint32)data_fd2_chapter_event_state_ptr[0xC] + 8,
                              SCREEN_BASE, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR,
                              DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
@@ -1029,7 +1029,7 @@ void fd2_chapter_28_end(void)
  * to the last one (fd2_kill_runtime_chars_from_index_to_end), then turns slot
  * 0x14 into 空魔神 by writing UNIT_SKY_FIEND to both its form_id and its
  * char_id. It shows page 11, loads spawn group 9 of the chapter roster
- * (fd2_load_chapter_portraits_and_dump_tmp), pans the cursor/window to (9,8),
+ * (fd2_place_spawn_group_and_dump_tmp), pans the cursor/window to (9,8),
  * moves the cursor to tile (0xF,10), plays the warp animation that places the
  * last runtime_char (index runtime_char_count - 1) on tile (0xF,10), and shows
  * page 12.
@@ -1063,7 +1063,7 @@ void fd2_chapter_29_end(void)
     data_fd2_battle_runtime_char_array_ptr[0x14].char_id = UNIT_SKY_FIEND;
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 0xB, SCREEN_BASE, SCREEN_PITCH,
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
-    fd2_load_chapter_portraits_and_dump_tmp(9);
+    fd2_place_spawn_group_and_dump_tmp(9);
     fd2_pan_cursor_and_window(9, 8);
     fd2_pan_cursor_to_tile_animated(0xF, 10);
     fd2_animate_warp_teleport_char(data_fd2_battle_runtime_char_count - 1, 0xF, 10, 0xF, 10);

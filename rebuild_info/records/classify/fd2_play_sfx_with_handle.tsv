@@ -2,7 +2,7 @@ key	class	target	basis	judge	note	range
 I:00025aa4:1	plain_value	與 0 比較：`data_fd2_audio_sfx_driver_available_flag`（音效驅動可用旗標）為 0 時不播放	00025aa4,00025aab	agent	CMP byte ptr [0x53EF1],0x0 後 JZ 0x25B40 直接收尾返回；0 是旗標的假值，與 0 比較屬單純數值	
 I:00025ab1:1	plain_value	與 0 比較：`data_fd2_audio_sfx_enabled_flag`（音效開關旗標）為 0 時不播放	00025ab1,00025ab8	agent	CMP byte ptr [0x51E62],0x0 後 JZ 0x25B40 直接收尾返回；與 0 比較屬單純數值	
 I:00025abe:1	plain_value	與 0 比較：`data_fd2_battle_scripted_cinematic_mode_or_terrain_idx` 不為 0 時不播放	00025abe,00025ac5	agent	CMP dword ptr [0x540FF],0x0 後 JNZ 0x25B40 直接收尾返回；只區分 0 與非 0，與 0 比較屬單純數值	
-I:00025ad5:1	named_const	`SFX_STOP`	00025ac7-00025ada	agent	0x25AC7-0x25AD2 先無條件 AIL_stop_sample 停掉樣本 0，再 CMP [ESP+0x14],-0x1，相等時 JZ 0x25B40 返回；呼叫者（例如 fd2_stop_and_free_status_effect_sfx 在 0x1D50A 的呼叫）以 -1 表示只停止，屬哨兵值 【中性寫法】第 2 個參數（音效索引）的哨兵值 0xFFFFFFFF（−1）：只停止播放、不啟動新樣本；src/ 寫成字面值 -1，沒有具名常數	
+I:00025ad5:1	named_const	`SFX_STOP`	00025ac7-00025ada	agent	0x25AC7-0x25AD2 先無條件 AIL_stop_sample 停掉樣本 0，再 CMP [ESP+0x14],-0x1，相等時 JZ 0x25B40 返回；呼叫者（例如 fd2_stop_and_free_spell_sfx_bank 在 0x1D50A 的呼叫）以 -1 表示只停止，屬哨兵值 【中性寫法】第 2 個參數（音效索引）的哨兵值 0xFFFFFFFF（−1）：只停止播放、不啟動新樣本；src/ 寫成字面值 -1，沒有具名常數	
 S:00025ad5:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：音效索引，−1 表示只停止	00025aa0,00025aa1,00025ad5	agent	PUSH EBX 與 SUB ESP,0x8 後 ESP 為入口 −0xC，[ESP+0x14] 即入口 +8；與 −1 比較決定是否只停止	
 S:00025adc:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：音效索引	00025adc,00025ae0	agent	ESP 為入口 −0xC，[ESP+0x14] 即入口 +8；讀入 EAX 後 SHL 2 乘 4 作為位移表的 byte 位移	
 I:00025ae0:1	stride_part	音效庫 +6 起位移表每項 4 byte 的步距：SHL 2 把音效索引乘 4	00025adc-00025ae3	agent	EAX = 索引 << 2，加上第 1 個參數（音效庫起點）後以 [EAX+0x6]、[EAX+0xA] 讀第 i、i+1 項	

@@ -1,6 +1,6 @@
 # 原色 24 × 24 圖塊繪製
 
-`fd2_tile_blit_24x24_passthrough(src, dst, stride)`（`src/gfx/blittile.c`）把 24 × 24 的 RLE 精靈照原色畫進緩衝區。精靈取自遊戲檔 FDICON.B24（精靈快取由 `fd2_load_portrait_to_cache` 從這個檔讀入），目的緩衝區的原有內容取自 CH02 待命快照的戰場畫面，列距取呼叫者會傳的 0x1C8、0x140、0x18，都是遊戲的真實資料。
+`fd2_tile_blit_24x24_passthrough(src, dst, stride)`（`src/gfx/blittile.c`）把 24 × 24 的 RLE 精靈照原色畫進緩衝區。精靈取自遊戲檔 FDICON.B24（精靈快取由 `fd2_load_map_sprites_to_cache` 從這個檔讀入），目的緩衝區的原有內容取自 CH02 待命快照的戰場畫面，列距取呼叫者會傳的 0x1C8、0x140、0x18，都是遊戲的真實資料。
 
 選的 6 張精靈、列距與它們涵蓋的路徑同 `tests/timing/tile_blit_24x24_passthrough.md`：連續填色、字面複製與跳過；長度 24 的字面複製；長度 24 的連續填色；四種命令都有、含 8 個隔點填色（另以列距 0x140 與 0x18 各一次）；全部透明；肖像第 0～2 張中最長的一張。
 

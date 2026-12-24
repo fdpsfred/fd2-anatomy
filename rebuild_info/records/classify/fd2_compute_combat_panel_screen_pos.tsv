@@ -1,0 +1,43 @@
+key	class	target	basis	judge	note	range
+S:0001ec35:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：輸出用的 int32 座標對位址（+0 x、+4 y，像素）	0001ec2a,0001ec34,0001ec35	agent	__CHK 以 RET 4 取走 PUSH 0x8，PUSH EBX 後 ESP 為入口 −4，[ESP+0x8] 即入口 +4；讀進 EDX 後全程以 [EDX]、[EDX+0x4] 寫入結果；兩個呼叫者在 0x1EB17、0x1EB3D 推入 0x53A30、0x53A38（`data_fd2_battle_combat_panel_pos_pair` 的第 0、2 項）	
+S:0001ec39:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：角色在 runtime_char 陣列中的索引	0001ec34,0001ec39,0001ec3d-0001ec4d	agent	[ESP+0xC] 在 PUSH EBX 後即入口 +8；乘 0x50 後加上 `data_fd2_battle_runtime_char_array_ptr` 得該角色的 `runtime_char` 位址；呼叫者在 0x1EB13 推入防守者索引、0x1EB39 推入攻擊者索引	
+I:0001ec3f:1	stride_part	`runtime_char` 元素大小 0x50 的組成部分：SHL 2（×4，加回自身得 ×5）	0001ec3d-0001ec44	agent	idx×4 + idx = idx×5，再 SHL 4 得 idx×0x50，即 `runtime_char` 的 80 byte 步距	
+I:0001ec44:1	stride_part	`runtime_char` 元素大小 0x50 的組成部分：SHL 4（×0x10）	0001ec3f-0001ec4d	agent	接在 idx×5 之後乘 0x10，合成 idx×0x50，加到陣列起點	
+M:0001ec4f:R	struct_field	`runtime_char.pos_x`	0001ec47-0001ec4f,0001ec52,0001ec58	agent	EBX 是陣列起點 + idx×0x50；零擴展後減去 `data_fd2_battle_view_window_origin_x`，乘 0x18 換成視窗內像素 【中性寫法】`runtime_char` +0x00 `pos_x`（uint8），陣列元素由參數 2 索引：角色的戰場 x 座標（格）	
+I:0001ec58:2	named_const	`TILE_SIZE`	0001ec52,0001ec58	agent	畫面幾何：IMUL EAX,EAX,0x18 把 (pos_x − 視窗原點 x) 換成像素 【中性寫法】戰場圖塊邊長 0x18（24 像素）：把視窗內欄號換成像素 x；src/ 寫成字面值 0x18，沒有具名常數	
+I:0001ec5b:1	plain_value	氣泡錨點的 x 像素偏移 4：從圖塊左緣右移 4 像素	0001ec58-0001ec5e	agent	欄像素加 4 後寫進輸出座標對的 x；公式中的畫面座標偏移，src/ 寫成字面值 4	
+M:0001ec5e:W	array_elem	參數 1 指向的 int32 座標對 +0x0：氣泡的畫面 x（像素，有號）	0001ec35,0001ec5b,0001ec5e	agent	EDX 是參數 1；寫入 (pos_x − 視窗原點 x)×0x18 + 4 的基準 x；呼叫者傳入的是 `data_fd2_battle_combat_panel_pos_pair` 中某一對的第 0 項	
+M:0001ec60:R	struct_field	`runtime_char.pos_y`	0001ec4d,0001ec60,0001ec64,0001ec6a	agent	EBX 同上為該角色位址；零擴展後減去 `data_fd2_battle_view_window_origin_y`，乘 0x18 換成視窗內像素 【中性寫法】`runtime_char` +0x01 `pos_y`（uint8），陣列元素由參數 2 索引：角色的戰場 y 座標（格）	
+I:0001ec6a:2	named_const	`TILE_SIZE`	0001ec64,0001ec6a	agent	畫面幾何：IMUL EAX,EAX,0x18 把 (pos_y − 視窗原點 y) 換成像素 【中性寫法】戰場圖塊邊長 0x18（24 像素）：把視窗內列號換成像素 y；src/ 寫成字面值 0x18，沒有具名常數	
+M:0001ec6d:W	array_elem	參數 1 指向的 int32 座標對 +0x4：氣泡的畫面 y（像素，有號）	0001ec35,0001ec6a,0001ec6d	agent	寫入 (pos_y − 視窗原點 y)×0x18 的基準 y，之後依面向調整	
+M:0001ec70:R	struct_field	`runtime_char.facing`	0001ec70,0001ec74,0001ec77	agent	零擴展後與 2 做有號比較，小於 2（下、左）走把氣泡放在角色上方的分支，否則放在下方 【中性寫法】`runtime_char` +0x03 `facing`（uint8），陣列元素由參數 2 索引：面向（0 下、1 左、2 上、3 右）	
+I:0001ec74:1	named_const	`(int)FACING_UP`	0001ec70-0001ec77	agent	列舉值：CMP EAX,0x2 後 JGE 0x1ECA2 分成兩種放置 【中性寫法】面向值 2（向上）：小於它的下、左面向把氣泡放在角色上方；src/ 寫成字面值 2，沒有具名常數	
+M:0001ec79:R	array_elem	參數 1 指向的 int32 座標對 +0x4：氣泡的畫面 y	0001ec79,0001ec7c-0001ec81	agent	讀回基準 y 減 0x12，判斷上移後是否超出畫面頂端	
+I:0001ec7c:1	plain_value	氣泡上移量 0x12（18 像素）：放在角色上方時 y 減 18	0001ec79-0001ec81,0001ec89	agent	y − 0x12 有號不小於 0 時寫回當新 y；畫面座標偏移，src/ 寫成字面值 0x12	
+M:0001ec83:R	array_elem	參數 1 指向的 int32 座標對 +0x4：氣泡的畫面 y（讀改寫）	0001ec81,0001ec83	agent	y − 0x12 小於 0（會超出畫面頂端）時改成 y += 5 的讀改寫，讀的一半	
+M:0001ec83:W	array_elem	參數 1 指向的 int32 座標對 +0x4：氣泡的畫面 y（讀改寫）	0001ec81,0001ec83	agent	ADD [EDX+0x4],0x5 的寫入一半，寫回 y + 5	
+I:0001ec83:1	plain_value	上方放不下時的 y 偏移 5（像素）	0001ec81,0001ec83	agent	基準 y − 18 為負時改加 5；畫面座標偏移，src/ 寫成字面值 5	
+M:0001ec89:W	array_elem	參數 1 指向的 int32 座標對 +0x4：氣泡的畫面 y	0001ec7c-0001ec81,0001ec89	agent	y − 0x12 不為負時把它寫回 y	
+M:0001ec8c:R	array_elem	參數 1 指向的 int32 座標對 +0x0：氣泡的畫面 x	0001ec8c,0001ec8e-0001ec96	agent	讀出 x 加 0x6C 與 0x13F 比較，判斷放在右側的氣泡是否超出畫面右緣	
+I:0001ec8e:1	plain_value	右側放置的右緣檢查偏移 0x6C（108 像素）：等於右移量 0x1C 加 0x50	0001ec8c-0001ec96,0001ec9d	agent	x + 0x6C > 0x13F 時改放左側（x −= 0x56），否則 0x1EC9D 右移 0x1C；0x6C − 0x1C = 0x50 是氣泡占用的寬度，但程式只寫成合併後的字面值 0x6C；畫面座標偏移，src/ 寫成字面值 0x6C	
+I:0001ec91:1	named_const	`(int)SCREEN_WIDTH - 1`	0001ec8e-0001ec96	agent	畫面幾何：CMP EAX,0x13F 後 JLE，超過時右側放不下 【中性寫法】畫面最右像素 x 0x13F（319 = 320 − 1）；src/ 寫成字面值 0x13F，沒有具名常數	
+M:0001ec98:R	array_elem	參數 1 指向的 int32 座標對 +0x0：氣泡的畫面 x（讀改寫）	0001ec96,0001ec98	agent	面向下、左而右側放不下時 x −= 0x56 的讀的一半，之後直接 RET	
+M:0001ec98:W	array_elem	參數 1 指向的 int32 座標對 +0x0：氣泡的畫面 x（讀改寫）	0001ec96,0001ec98-0001ec9c	agent	SUB [EDX],0x56 的寫入一半	
+I:0001ec98:1	plain_value	上方放置時改放左側的 x 左移量 0x56（86 像素）	0001ec91-0001ec9c	agent	x + 0x6C > 0x13F 時 x −= 0x56；畫面座標偏移，src/ 寫成字面值 0x56	
+M:0001ec9d:R	array_elem	參數 1 指向的 int32 座標對 +0x0：氣泡的畫面 x（讀改寫）	0001ec96,0001ec9d,0001ecc0	agent	兩條路徑共用：上方放置且右側放得下（0x1EC96 JLE），或下方放置且 x − 0x56 為負（0x1ECC0 JL），讀的一半	
+M:0001ec9d:W	array_elem	參數 1 指向的 int32 座標對 +0x0：氣泡的畫面 x（讀改寫）	0001ec9d-0001eca1	agent	ADD [EDX],0x1C 的寫入一半，寫回 x + 0x1C 後 RET	
+I:0001ec9d:1	plain_value	氣泡放在右側時的 x 右移量 0x1C（28 像素）	0001ec96,0001ec9d,0001ecc0	agent	兩個分支共用的右側放置；畫面座標偏移，src/ 寫成字面值 0x1C	
+M:0001eca2:R	array_elem	參數 1 指向的 int32 座標對 +0x4：氣泡的畫面 y	0001ec77,0001eca2,0001eca5-0001ecad	agent	面向上、右時讀出基準 y 加 0x25 與 0xC7 比較，判斷放在下方是否超出畫面底端	
+I:0001eca5:1	plain_value	下方放置的底緣檢查偏移 0x25（37 像素）：等於下移量 0x16 加 0xF	0001eca2-0001ecad,0001ecb5	agent	y + 0x25 ≤ 0xC7 時 y += 0x16，否則 y += 5；0x25 − 0x16 = 0xF 是氣泡占用的高度，但程式只寫成合併後的字面值；畫面座標偏移，src/ 寫成字面值 0x25	
+I:0001eca8:1	named_const	`(int)SCREEN_HEIGHT - 1`	0001eca5-0001ecad	agent	畫面幾何：CMP EAX,0xC7 後 JLE，超過時下方放不下 【中性寫法】畫面最下像素 y 0xC7（199 = 200 − 1）；src/ 寫成字面值 0xC7，沒有具名常數	
+M:0001ecaf:R	array_elem	參數 1 指向的 int32 座標對 +0x4：氣泡的畫面 y（讀改寫）	0001ecad,0001ecaf	agent	y + 0x25 > 0xC7（下方放不下）時 y += 5 的讀的一半	
+M:0001ecaf:W	array_elem	參數 1 指向的 int32 座標對 +0x4：氣泡的畫面 y（讀改寫）	0001ecaf,0001ecb3	agent	ADD [EDX+0x4],0x5 的寫入一半	
+I:0001ecaf:1	plain_value	下方放不下時的 y 偏移 5（像素）	0001ecad,0001ecaf	agent	畫面座標偏移，src/ 寫成字面值 5	
+M:0001ecb5:R	array_elem	參數 1 指向的 int32 座標對 +0x4：氣泡的畫面 y（讀改寫）	0001ecad,0001ecb5	agent	y + 0x25 ≤ 0xC7 時 y += 0x16 的讀的一半	
+M:0001ecb5:W	array_elem	參數 1 指向的 int32 座標對 +0x4：氣泡的畫面 y（讀改寫）	0001ecb5	agent	ADD [EDX+0x4],0x16 的寫入一半	
+I:0001ecb5:1	plain_value	氣泡放在下方時的 y 下移量 0x16（22 像素）	0001ecad,0001ecb5	agent	畫面座標偏移，src/ 寫成字面值 0x16	
+M:0001ecb9:R	array_elem	參數 1 指向的 int32 座標對 +0x0：氣泡的畫面 x	0001ecb9,0001ecbb-0001ecc0	agent	讀出 x 減 0x56，判斷改放左側是否超出畫面左緣	
+I:0001ecbb:1	plain_value	下方放置的左緣檢查偏移 0x56（86 像素）	0001ecb9-0001ecc2	agent	x − 0x56 有號不小於 0 時 x −= 0x58，否則跳到 0x1EC9D 右移 0x1C；檢查量 0x56 與實際左移量 0x58 不同；畫面座標偏移，src/ 寫成字面值 0x56	
+M:0001ecc2:R	array_elem	參數 1 指向的 int32 座標對 +0x0：氣泡的畫面 x（讀改寫）	0001ecc0,0001ecc2	agent	x − 0x56 不為負時 x −= 0x58 的讀的一半	
+M:0001ecc2:W	array_elem	參數 1 指向的 int32 座標對 +0x0：氣泡的畫面 x（讀改寫）	0001ecc2-0001ecc6	agent	SUB [EDX],0x58 的寫入一半，之後 RET	
+I:0001ecc2:1	plain_value	下方放置時改放左側的 x 左移量 0x58（88 像素）	0001ecbb-0001ecc6	agent	畫面座標偏移，src/ 寫成字面值 0x58	

@@ -1,3 +1,3 @@
 key	class	target	basis	judge	note	range
 I:00034823:0	named_const	`0x8`	00034823,00034825,0003482a,0003482d,0003482f	agent	以第 1 個參數傳給 `fd2_check_char_is_dead`（其紀錄：參數是 `runtime_char` 陣列索引，回傳 flags 位元 0），0x3482A ADD ESP,0x4 清除；0x3482D TEST EAX,EAX／0x3482F JNZ：死亡時跳到借用尾段的 RET 0x34C1D 直接返回，存活才往下；屬劇情指定的角色槽編號 【中性寫法】`runtime_char` 陣列索引（角色編號）8：第 6 章此回合事件要求存活的角色槽，src/ 寫成字面 8，沒有具名常數	
-I:00034835:0	named_const	`1`	00034835,00034837,0003483c	agent	以第 1 個參數傳給 fd2_load_chapter_portraits_and_dump_tmp（其紀錄：每筆出場紀錄 +0x15 byte 等於它時以該紀錄建立戰場角色），0x3483C ADD ESP,0x4 清除；是劇情資料中的群組識別碼，不是布林，src/ 註解稱為 portrait set 1 【中性寫法】出場群組值 1：第 6 章此事件要建立的角色出場紀錄群組；src/ 寫成字面 1，沒有具名常數	
+I:00034835:0	named_const	`1`	00034835,00034837,0003483c	agent	以第 1 個參數傳給 fd2_place_spawn_group_and_dump_tmp（其紀錄：每筆出場紀錄 +0x15 byte 等於它時以該紀錄建立戰場角色），0x3483C ADD ESP,0x4 清除；是劇情資料中的群組識別碼，不是布林，src/ 註解稱為 portrait set 1 【中性寫法】出場群組值 1：第 6 章此事件要建立的角色出場紀錄群組；src/ 寫成字面 1，沒有具名常數	

@@ -1,9 +1,9 @@
 key	class	target	basis	judge	note	range
-M:00034b6c:R	array_elem	`data_fd2_field_map_tile_event_consumed_flags_ptr` 指向的格事件已觸發旗標陣列（每個事件編號 1 byte）第 0x10 項：本事件的批次計數，現值當出場群組值	00034b67,00034b6c,00034b70,00034b71	agent	EAX 是 0x34B67 從指標全域讀出的陣列起點，以固定索引 0x10 讀 byte 零擴展後推入，成為 fd2_load_chapter_portraits_and_dump_tmp 的第 1 個參數（出場群組值）；同一項在 0x34B82 加 1，下次觸發載入下一個群組	
+M:00034b6c:R	array_elem	`data_fd2_chapter_event_state_ptr` 指向的格事件已觸發旗標陣列（每個事件編號 1 byte）第 0x10 項：本事件的批次計數，現值當出場群組值	00034b67,00034b6c,00034b70,00034b71	agent	EAX 是 0x34B67 從指標全域讀出的陣列起點，以固定索引 0x10 讀 byte 零擴展後推入，成為 fd2_place_spawn_group_and_dump_tmp 的第 1 個參數（出場群組值）；同一項在 0x34B82 加 1，下次觸發載入下一個群組	
 I:00034b7e:0	plain_value	fd2_pan_cursor_and_window 第 2 個參數（目標視窗原點 Y，tile 單位），值 0	00034b7e,00034b85	agent	第一個 PUSH，CALL 0x34B85 時位於 [ESP+4]；與 0x34B80 的 X=0 合起來把視窗平移到地圖左上角，是畫面座標	
 I:00034b80:0	plain_value	fd2_pan_cursor_and_window 第 1 個參數（目標視窗原點 X，tile 單位），值 0	00034b80,00034b85	agent	最後一個 PUSH，CALL 0x34B85 時位於 [ESP]；左上角的 X 座標，畫面座標	
-M:00034b82:R	array_elem	`data_fd2_field_map_tile_event_consumed_flags_ptr` 指向的格事件已觸發旗標陣列（每個事件編號 1 byte）第 0x10 項：本事件的批次計數，讀出以加 1	00034b79,00034b82	agent	EAX 是 0x34B79 在呼叫後重新從指標全域讀出的陣列起點，INC byte 讀改寫同一項 0x10；與 0x34B6C 讀的是同一項	
-M:00034b82:W	array_elem	`data_fd2_field_map_tile_event_consumed_flags_ptr` 指向的格事件已觸發旗標陣列（每個事件編號 1 byte）第 0x10 項：本事件的批次計數，寫回加 1 後的值	00034b79,00034b82	agent	INC byte 的寫回；使下一次觸發時 0x34B6C 讀到下一個出場群組值	
+M:00034b82:R	array_elem	`data_fd2_chapter_event_state_ptr` 指向的格事件已觸發旗標陣列（每個事件編號 1 byte）第 0x10 項：本事件的批次計數，讀出以加 1	00034b79,00034b82	agent	EAX 是 0x34B79 在呼叫後重新從指標全域讀出的陣列起點，INC byte 讀改寫同一項 0x10；與 0x34B6C 讀的是同一項	
+M:00034b82:W	array_elem	`data_fd2_chapter_event_state_ptr` 指向的格事件已觸發旗標陣列（每個事件編號 1 byte）第 0x10 項：本事件的批次計數，寫回加 1 後的值	00034b79,00034b82	agent	INC byte 的寫回；使下一次觸發時 0x34B6C 讀到下一個出場群組值	
 I:00034b8d:0	plain_value	delay 第 1 個參數（等待毫秒數），值 0xC8（200 毫秒）	00034b8d,00034b92	agent	唯一的 PUSH，CALL 0x34B92 時位於 [ESP]；平移到左上角後停留的時間，src/ 寫成字面 200	
 I:00034b9a:0	plain_value	fd2_pan_cursor_and_window 第 2 個參數（目標視窗原點 Y），值 0	00034b9a,00034b9e	agent	第一個 PUSH，CALL 0x34B9E 時位於 [ESP+4]；與 X=0xC 合起來是右上角，畫面座標	
 I:00034b9c:0	plain_value	fd2_pan_cursor_and_window 第 1 個參數（目標視窗原點 X），值 0xC	00034b9c,00034b9e	agent	最後一個 PUSH，CALL 0x34B9E 時位於 [ESP]；第 9 章地圖右側的視窗原點 X（tile 單位），畫面座標	

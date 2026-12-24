@@ -1,6 +1,6 @@
 # 套色圖塊繪製的逐次呼叫計數
 
-`fd2_tile_blit_24x24_remap(rle_stream, dst_buf, stride, palette_remap)`（`src/gfx/blittile.c`，原版 0x4DCC6）把一個 24 × 24 的 RLE 圖塊經換色表畫進緩衝區。唯一的呼叫者 `fd2_composite_battle_tile_map` 對顯示中的移動範圍內的格子呼叫它，圖塊取自 FDSHAP.DAT 的圖塊表，列距是工作區的 0x1C8，換色表取 `data_fd2_tile_anim_table_base` 的換色表。執行的指令只取決於命令串流（0x4DCE3-0x4DD4B 依命令 byte 分派、以長度計數 `REP STOSB`／`LOOP`、以 BH 剩餘欄數決定換列，列數是固定的 0x18）；目的緩衝區、列距與換色表只決定讀寫的位址與寫入的值（0x4DCD8 算換列跳躍量、0x4DCF6 等四處查表、0x4DD3A 讀回的目的 byte 只拿來查表），不影響路徑。
+`fd2_tile_blit_24x24_remap(rle_stream, dst_buf, stride, palette_remap)`（`src/gfx/blittile.c`，原版 0x4DCC6）把一個 24 × 24 的 RLE 圖塊經換色表畫進緩衝區。唯一的呼叫者 `fd2_composite_battle_tile_map` 對顯示中的移動範圍內的格子呼叫它，圖塊取自 FDSHAP.DAT 的圖塊表，列距是工作區的 0x1C8，換色表取 `data_fd2_graphics_palette_remap_tables_base` 的換色表。執行的指令只取決於命令串流（0x4DCE3-0x4DD4B 依命令 byte 分派、以長度計數 `REP STOSB`／`LOOP`、以 BH 剩餘欄數決定換列，列數是固定的 0x18）；目的緩衝區、列距與換色表只決定讀寫的位址與寫入的值（0x4DCD8 算換列跳躍量、0x4DCF6 等四處查表、0x4DD3A 讀回的目的 byte 只拿來查表），不影響路徑。
 
 `composite_battle_frame.md` 從 30 章的移動範圍快照呼叫整格重繪，也追蹤這個函式，但每章範圍內的格子是哪些圖塊由地圖決定，不保證走到每一種命令。這份規格直接呼叫：函式不讀遊戲狀態，只用一張能執行程式碼、已載入換色表的快照（CH02 待命）；圖塊表以 `dat` 從 FDSHAP.DAT 讀進測試緩衝區，與遊戲以 `fd2_load_dat_resource` 載入的 bytes 相同，圖塊的位址是表的起點加上表中 `tile_sheet_header` 之後第 N 個位移的值（9、12、3、86 號依序是 0x1576、0x1BD2、0xA08、0x704B），目的緩衝區是另一個測試緩衝區。
 
@@ -22,9 +22,9 @@ FDSHAP.DAT 33 個圖塊表的每個圖塊逐列解碼：每列的命令都剛好
 ```timing
 snapshots idle 2
 dat fd2_game_files/FDSHAP.DAT 14 buf0
-call fd2_tile_blit_24x24_remap buf0+0x1576 buf1 0x1c8 *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0x6]
-call fd2_tile_blit_24x24_remap buf0+0x1bd2 buf1 0x1c8 *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0xa]
-call fd2_tile_blit_24x24_remap buf0+0xa08 buf1+0x10 0x140 *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0xe]
-call fd2_tile_blit_24x24_remap buf0+0x704b buf1 0x1c8 *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0x12]
+call fd2_tile_blit_24x24_remap buf0+0x1576 buf1 0x1c8 *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0x6]
+call fd2_tile_blit_24x24_remap buf0+0x1bd2 buf1 0x1c8 *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0xa]
+call fd2_tile_blit_24x24_remap buf0+0xa08 buf1+0x10 0x140 *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0xe]
+call fd2_tile_blit_24x24_remap buf0+0x704b buf1 0x1c8 *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0x12]
 track fd2_tile_blit_24x24_remap arg0:h0x400 arg1:x arg2:x arg3:x
 ```

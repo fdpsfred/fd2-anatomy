@@ -33,7 +33,7 @@ enum dialog_opcode {
 **3. 肖像對話框的文字區（沿用與擴充 `enum portrait_dialog_text_geometry`）。**
    - 行數 3（0x15FE5、0x1633A `CMP dword ptr [ESP+0x1c],0x3`）：行數到 3 時先上捲一行（0x15FEC、0x16341 CALL 0x16E24）再減 1。dialog.h 已有 `PORTRAIT_DIALOG_TEXT_LAST_LINE = 3`（四行中最下面一行的索引），意義相同，沿用。
    - 文字起點：上方框 0xA0B4F（0x16218、0x16220、0x16E59）是畫面第 9 列第 15 欄，下方框 0xA951F（0x162FD、0x16305、0x16E60）是第 119 列第 95 欄。依已審核通過的 param_fd2_display_dialog_scene_2 的寫法寫成 `PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 15, 9)` 與 `PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119)`（9 × 0x140 + 15 = 0xB4F，119 × 0x140 + 95 = 0x951F）。
-   - 上捲的列數 0x48：fd2_scroll_portrait_dialog_text_up_one_line 的兩個列迴圈（0x16E96、0x16EEC `CMP EBX,0x48`／JL）各搬 0x48 列（每列 0xD0 byte，0x16E69、0x16EBF），之後以 `DIALOG_TEXT_BG_COLOR` 填緊接其下的那一列（0x16EA2 `LEA EAX,[ESI+0x5A00]`、0x16EF8 `ADD ESI,0x5A00`，0x5A00 = 0x48 × 0x140，0x16EA9、0x16EFF CALL memset）。新增成員 `PORTRAIT_DIALOG_TEXT_SCROLL_ROWS = 0x48`，0x5A00 寫成 `PORTRAIT_DIALOG_TEXT_SCROLL_ROWS * SCREEN_PITCH`（base_screen_dimensions 交給持有者以 `SCREEN_PITCH` 表示的同一個值）。它與 `DIALOG_AREA_BACKUP_HEIGHT`（游標周圍 3 × 3 格）同值不同義，分開。
+   - 上捲的列數 0x48：fd2_scroll_portrait_dialog_text_up_one_line 的兩個列迴圈（0x16E96、0x16EEC `CMP EBX,0x48`／JL）各搬 0x48 列（每列 0xD0 byte，0x16E69、0x16EBF），之後以 `DIALOG_TEXT_BG_COLOR` 填緊接其下的那一列（0x16EA2 `LEA EAX,[ESI+0x5A00]`、0x16EF8 `ADD ESI,0x5A00`，0x5A00 = 0x48 × 0x140，0x16EA9、0x16EFF CALL memset）。新增成員 `PORTRAIT_DIALOG_TEXT_SCROLL_ROWS = 0x48`，0x5A00 寫成 `PORTRAIT_DIALOG_TEXT_SCROLL_ROWS * SCREEN_PITCH`（base_screen_dimensions 交給持有者以 `SCREEN_PITCH` 表示的同一個值）。它與 `CROSS_MENU_AREA_BACKUP_HEIGHT`（游標周圍 3 × 3 格）同值不同義，分開。
 
 **4. 數字字形（字面 `'0'`）。** 0x1610F `SUB EAX,0x30` 把 sprintf 輸出的數字字元換成字模表的字形編號，結果 0x16112 推成 fd2_blit_glyph_1bpp_with_outline 的第 2 個參數。KB（`resource_info/fdtxt.md`）記載數字字形是圖集索引 0～9；0x30 就是字元 '0'，寫成 C 的字元常數 `'0'`，不另取名。
 
@@ -48,7 +48,7 @@ enum dialog_opcode {
 
 **8. 說話者編號 0x27（保留字面）。** 0x161A2 `CMP EBP,0x27`／JZ：opcode −0x11 的運算元等於 0x27 時跳過 0x161A7-0x161AD（不讀說話者紀錄的 `form_id`），直接以 0x27 當 DATO.DAT 的肖像編號（0x161B1 PUSH EBP）。fd2_find_char_by_id_or_template 比對的是 +0x08 的 `char_id`（0x12C91、0x12CD1）；asm 只證明比較的對象是 `char_id`，至於有沒有單位的 `char_id` 會是 0x27，要看資料而不是 asm。推論（依據是 KB 的角色與敵人編號表：我方角色編號 0～0x1F，敵人單位的編號在另一段範圍，本單位沒有逐筆核對戰場資料）：沒有單位的 `char_id` 是 0x27，這個運算元找不到說話者（找不到時外框列號設 0，0x1619A），0x27 只當肖像編號使用。保留字面 0x27 的決定不依賴這個推論：不論找不找得到，0x161A2 的分支都讓 0x27 直接當肖像編號。0x27 在 `enum char_id` 的空間是蘭斯洛特（7）的轉職形態，但 KB（`assets/tables/class_promotion.md`）記載轉職資格排除蘭斯洛特，這個形態不會出現在任何單位上；DATO.DAT 第 0x27 張肖像畫的是誰，asm 沒有證據（推論：是不屬於任何單位、只在劇情對白出現的說話者）。說不出名字，保留字面 0x27，辨認工作交出（見「交出的事項」）。opcode −0x12 的路徑沒有這個例外（0x1628C 直接讀說話者紀錄）。
 
-**9. 眨眼的倒數（新增 `enum portrait_eye_blink_timing`）。** fd2_dialog_yes_no_prompt_loop 名稱與函式標頭說的「打字機」並不存在：它在等鍵期間讓說話者肖像眨眼。進入時倒數 = fd2_advance_rng_state() % 0x1E + 2（0x1997C-0x1998D）；每一步（0x19BFB-0x19C00）先取舊值再遞減，舊值是 0 時畫肖像的第 3 幀（0x19C02-0x19C07 `ADD EAX,[EAX+0xc]`，偏移表第 3 項，即閉眼幀）並設閉眼旗標（0x19C46）；下一步看到旗標就畫第 0 幀（0x19B9A-0x19BA2 `MOVZX EDX,byte ptr [EAX]`），倒數重抽成 亂數 % 0x1E + 10（0x19BE0-0x19BF1）並清旗標。fd2_wait_for_input_dialog_with_blink（`src/input/input.c`）用同一個機制：0x16C99-0x16CAA 與 0x16D69-0x16D7A 都是 亂數 % 0x1E + 2，0x16D8B 畫第 3 幀、0x16D61 畫第 0 幀。fd2_wait_input_with_chapter_dialog_blink（`src/input/input.c`，0x2D85F）也是同一個機制：0x2D978-0x2D97D 取舊值遞減，舊值是 0 時 0x2D97F-0x2D981 `PUSH 0x3`／`CALL 0x16559` 畫閉眼幀並設旗標（0x2D989）；下一步看到旗標（0x2D94A-0x2D951）就 0x2D953-0x2D955 `PUSH 0x0`／`CALL 0x16559` 畫睜眼幀，0x2D95D-0x2D96E `CALL 0x4e893`／`MOV ESI,0x1e`／`IDIV`／`LEA EDI,[EDX+0x2]` 以 亂數 % 0x1E + 2 重抽並清旗標（0x2D971）。只有它的第一次倒數不同：進入時 0x2D88F `CALL 0x4e893`、0x2D896 `MOV ESI,0x32`、0x2D89E `IDIV ESI`、0x2D8A0 `LEA EDI,[EDX+0x8]`，倒數 = 亂數 % 0x32 + 8，存進的就是 0x2D978 遞減的同一個 EDI。這兩個值是同一個眨眼倒數的範圍與基數，只是章節對話第一次的那一個；本 enum 已為只用一次的 10（提示框睜眼後的基數）具名，為了一致也為它們加成員，不保留字面：
+**9. 眨眼的倒數（新增 `enum portrait_eye_blink_timing`）。** fd2_dialog_yes_no_prompt_loop 名稱與函式標頭說的「打字機」並不存在：它在等鍵期間讓說話者肖像眨眼。進入時倒數 = fd2_advance_rng_state() % 0x1E + 2（0x1997C-0x1998D）；每一步（0x19BFB-0x19C00）先取舊值再遞減，舊值是 0 時畫肖像的第 3 幀（0x19C02-0x19C07 `ADD EAX,[EAX+0xc]`，偏移表第 3 項，即閉眼幀）並設閉眼旗標（0x19C46）；下一步看到旗標就畫第 0 幀（0x19B9A-0x19BA2 `MOVZX EDX,byte ptr [EAX]`），倒數重抽成 亂數 % 0x1E + 10（0x19BE0-0x19BF1）並清旗標。fd2_wait_for_input_dialog_with_blink（`src/input/input.c`）用同一個機制：0x16C99-0x16CAA 與 0x16D69-0x16D7A 都是 亂數 % 0x1E + 2，0x16D8B 畫第 3 幀、0x16D61 畫第 0 幀。fd2_wait_input_with_town_menu_blink（`src/input/input.c`，0x2D85F）也是同一個機制：0x2D978-0x2D97D 取舊值遞減，舊值是 0 時 0x2D97F-0x2D981 `PUSH 0x3`／`CALL 0x16559` 畫閉眼幀並設旗標（0x2D989）；下一步看到旗標（0x2D94A-0x2D951）就 0x2D953-0x2D955 `PUSH 0x0`／`CALL 0x16559` 畫睜眼幀，0x2D95D-0x2D96E `CALL 0x4e893`／`MOV ESI,0x1e`／`IDIV`／`LEA EDI,[EDX+0x2]` 以 亂數 % 0x1E + 2 重抽並清旗標（0x2D971）。只有它的第一次倒數不同：進入時 0x2D88F `CALL 0x4e893`、0x2D896 `MOV ESI,0x32`、0x2D89E `IDIV ESI`、0x2D8A0 `LEA EDI,[EDX+0x8]`，倒數 = 亂數 % 0x32 + 8，存進的就是 0x2D978 遞減的同一個 EDI。這兩個值是同一個眨眼倒數的範圍與基數，只是章節對話第一次的那一個；本 enum 已為只用一次的 10（提示框睜眼後的基數）具名，為了一致也為它們加成員，不保留字面：
 
 ```c
 enum portrait_eye_blink_timing {
@@ -75,7 +75,7 @@ enum dialog_slide_out {
 };
 ```
 
-**12. 游標周圍備份區的列數（沿用 `DIALOG_AREA_BACKUP_HEIGHT`）。** fd2_backup_dialog_area_to_buffer 與 fd2_restore_dialog_area_from_buffer 的列迴圈（0x1763B、0x176AC `CMP EBX,0x48`／JL）各搬 0x48 列；每列 0x48 byte（0x17616、0x17687 `PUSH 0x48`），備份緩衝區的列距也是 0x48（0x17619-0x17620、0x17689-0x17691 列 × 9 × 8）。param_memmove 交來：列數寫 `DIALOG_AREA_BACKUP_HEIGHT`，列距寫 `DIALOG_AREA_BACKUP_WIDTH`（列距是由 `SHL`／`ADD` 組成、沒有立即數的 stride_part，只改 src/ 文字，不寫紀錄）。
+**12. 游標周圍備份區的列數（沿用 `CROSS_MENU_AREA_BACKUP_HEIGHT`）。** fd2_backup_cross_menu_area_to_buffer 與 fd2_restore_cross_menu_area_from_buffer 的列迴圈（0x1763B、0x176AC `CMP EBX,0x48`／JL）各搬 0x48 列；每列 0x48 byte（0x17616、0x17687 `PUSH 0x48`），備份緩衝區的列距也是 0x48（0x17619-0x17620、0x17689-0x17691 列 × 9 × 8）。param_memmove 交來：列數寫 `CROSS_MENU_AREA_BACKUP_HEIGHT`，列距寫 `CROSS_MENU_AREA_BACKUP_WIDTH`（列距是由 `SHL`／`ADD` 組成、沒有立即數的 stride_part，只改 src/ 文字，不寫紀錄）。
 
 **13. 保留字面的一筆。** fd2_dialog_yes_no_prompt_loop 的步進門檻 2（0x19B21 `SUB EAX,[0x53C17]`、0x19B27 `CMP EAX,0x2`／JGE、0x19B2C `TEST EAX,EAX`／JGE）：BIOS tick 差值在 0～1 時繼續輪詢。與 rest_gfx_palette 對色盤動畫 tick 門檻的處理相同，只出現在這一個比較、運算式本身已說明意義，保留字面。
 
@@ -83,11 +83,11 @@ enum dialog_slide_out {
 
 - `enum dialog_opcode`、`enum dialog_prompt_result`、`enum char_idx_sentinel` 有負值成員。用法都是與 `int opcode`、`int found` 的相等比較（0x15FC4 等 `CMP EAX,imm`／JZ 或 JNZ）與 `return`（`int` 回傳），沒有號性問題，不轉型。
 - 其餘常數用在有號運算的地方（與有號數比較、有號除法），常數加不加 `(int)`／`(int32)` 轉型指令都相同（`src_conventions.md`「enum 常數在三種用法要寫成 `(int)常數`」之後的「其他用法不必轉型」）；src/ 的寫法：
-  - 有號 JL 的列迴圈：0x1763B、0x176AC（`row < DIALOG_AREA_BACKUP_HEIGHT`，`int row`），0x16E96（`(int32)row_iter < (int32)PORTRAIT_DIALOG_TEXT_SCROLL_ROWS`），0x16EEC（`iVar1 < (int32)PORTRAIT_DIALOG_TEXT_SCROLL_ROWS`），0x1989C、0x19949、0x19A8F、0x19C95（`i < (int)DIALOG_BAND_HEIGHT`），0x198CA、0x19ABD、0x19D05（`i < (int)DIALOG_CHOICE_COUNT`），0x2D349（`frame < DIALOG_SLIDE_OUT_FRAME_END`，`int32 frame`）。
+  - 有號 JL 的列迴圈：0x1763B、0x176AC（`row < CROSS_MENU_AREA_BACKUP_HEIGHT`，`int row`），0x16E96（`(int32)row_iter < (int32)PORTRAIT_DIALOG_TEXT_SCROLL_ROWS`），0x16EEC（`iVar1 < (int32)PORTRAIT_DIALOG_TEXT_SCROLL_ROWS`），0x1989C、0x19949、0x19A8F、0x19C95（`i < (int)DIALOG_BAND_HEIGHT`），0x198CA、0x19ABD、0x19D05（`i < (int)DIALOG_CHOICE_COUNT`），0x2D349（`frame < DIALOG_SLIDE_OUT_FRAME_END`，`int32 frame`）。
   - 有號 IDIV：0x19988-0x1998B、0x19BEC-0x19BEF（`% (int)PORTRAIT_EYE_OPEN_RANDOM_STEPS`），0x16BD9-0x16BEA 與 0x16BEC（`(int)WIDE_PANEL_MARGIN - ((int)WIDE_PANEL_MARGIN - end_x) * step / steps`，`int end_x`）。0x1661E 的 `(int)(pos_x - WIDE_PANEL_MARGIN)` 先以 uint32 相減再轉成 `int`。
 - 不需要轉型的：加法與指定（`+ PORTRAIT_EYE_OPEN_BASE_STEPS`、`frame_iter * DIALOG_SLIDE_ROWS_PER_FRAME + DIALOG_FRAME_BOTTOM_ROW`、位址運算中的 `PIXEL_ADDR`、`WIDE_PANEL_MARGIN`、`PORTRAIT_DIALOG_TEXT_SCROLL_ROWS * SCREEN_PITCH`）相等比較（`line == PORTRAIT_DIALOG_TEXT_LAST_LINE`，`int line`）。`sizeof(int16)` 是無號的 2，加到 uint32 的 `cur_op` 上與原本的 `+ 2` 相同。`'0'` 是 int 0x30。
 - 儲存註明：只有 fd2_dialog_yes_no_prompt_loop 的回傳值註明 `/* enum dialog_prompt_result */`（`int`，4 byte，EAX）。新 enum 在 Ghidra 由腳本建立：`dialog_prompt_result` 取註明的 4 byte，其餘新 enum 取放得下的最小大小；擴充的 `portrait_dialog_text_geometry`（Ghidra 現為 1 byte）放得下 0x48，`dialog_choice`（1 byte）放得下 2，都不改大小。opcode、倒數、列數沒有儲存位置以這些 enum 取值（opcode 是 VM 的區域變數），不加註明。
-- 邊界：控制碼只有上列十個，其餘負值不會出現（KB 統計 1016 頁）；函式不檢查。眨眼倒數 2～31 步（fd2_dialog_yes_no_prompt_loop 的第一次、fd2_wait_for_input_dialog_with_blink 的每一次、fd2_wait_input_with_chapter_dialog_blink 睜眼後的每一次）、10～39 步（提示框睜眼後）或 8～57 步（章節對話的第一次）。新成員 0x32 與 8 仍放得下 1 byte，Ghidra 由腳本建立的 enum 大小不受影響。滑出畫格 1～5，頂列 0x7D～0xB1，fd2_slide_panel_down_step 依 200 列裁切。
+- 邊界：控制碼只有上列十個，其餘負值不會出現（KB 統計 1016 頁）；函式不檢查。眨眼倒數 2～31 步（fd2_dialog_yes_no_prompt_loop 的第一次、fd2_wait_for_input_dialog_with_blink 的每一次、fd2_wait_input_with_town_menu_blink 睜眼後的每一次）、10～39 步（提示框睜眼後）或 8～57 步（章節對話的第一次）。新成員 0x32 與 8 仍放得下 1 byte，Ghidra 由腳本建立的 enum 大小不受影響。滑出畫格 1～5，頂列 0x7D～0xB1，fd2_slide_panel_down_step 依 200 列裁切。
 - 本單位沒有 src/ 全域、沒有 Ghidra 資料項目，「## 全域型別」一節省略。
 
 ## 後續事項
@@ -96,17 +96,17 @@ followups.tsv 沒有任何一則。已 commit 的設計紀錄的「## 交出的�
 
 1. object2_00053a49（0x19872、0x19A67、0x19C6D，0x8C05 寫 `PIXEL_ADDR(0, SCREEN_PITCH, 5, 112)`）：成立，值相同；依 params_anim_aniwalk 的建議與 object2_00053a81 已審核的寫法，第 5 欄寫 `WIDE_PANEL_MARGIN`、列寫 0x70（設計第 5 項）。依據：00019872, 00019a67, 00019c6d, 0001985d, 0001989c
 2. params_anim_aniwalk（同上三處，寫 `PIXEL_ADDR(0, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x70)`）：成立，照寫（設計第 5 項）。依據：00019872, 00019a67, 00019c6d
-3. param_memmove（1）對話框列帶列數 0x56 寫 `DIALOG_BAND_HEIGHT`、0x8C05／0xA8C05 與 0x1992A 的 +5 用 `WIDE_PANEL_MARGIN`：成立（設計第 5 項，I:0001992a:1 在個別決定認領）。（2）備份區列數 0x48 寫 `DIALOG_AREA_BACKUP_HEIGHT`、列距 `row * 0x48` 寫 `DIALOG_AREA_BACKUP_WIDTH`：成立（設計第 12 項）。另發現該單位已審核的 I:00017687:0（fd2_restore_dialog_area_from_buffer 的 memmove 長度 0x48，寫法 `DIALOG_AREA_BACKUP_WIDTH`）在 HEAD 的 `src/dialog/dialog.c` 第 790 行仍是字面 `0x48`，本單位套用時一併改（套用第 6 步）。依據：0001989c, 00019949, 00019a8f, 00019c95, 0001992a, 0001993a, 0001763b, 000176ac, 00017619-00017620, 00017687, 00017689-00017691
+3. param_memmove（1）對話框列帶列數 0x56 寫 `DIALOG_BAND_HEIGHT`、0x8C05／0xA8C05 與 0x1992A 的 +5 用 `WIDE_PANEL_MARGIN`：成立（設計第 5 項，I:0001992a:1 在個別決定認領）。（2）備份區列數 0x48 寫 `CROSS_MENU_AREA_BACKUP_HEIGHT`、列距 `row * 0x48` 寫 `CROSS_MENU_AREA_BACKUP_WIDTH`：成立（設計第 12 項）。另發現該單位已審核的 I:00017687:0（fd2_restore_cross_menu_area_from_buffer 的 memmove 長度 0x48，寫法 `CROSS_MENU_AREA_BACKUP_WIDTH`）在 HEAD 的 `src/dialog/dialog.c` 第 790 行仍是字面 `0x48`，本單位套用時一併改（套用第 6 步）。依據：0001989c, 00019949, 00019a8f, 00019c95, 0001992a, 0001993a, 0001763b, 000176ac, 00017619-00017620, 00017687, 00017689-00017691
 4. param_malloc（0x166FC 的 `+ 5` 寫 `WIDE_PANEL_MARGIN`；寬、高由 params_gfx_blitspr 認領）：成立，D:000166fc:1 在個別決定認領；同函式的 x 終點 0x1661E 與外框起始欄 0x16722 等五筆一併認領（設計第 6 項）。依據：000166fc, 000166ff, 0001661e, 00016722, 0001683a
 5. params_gfx_blitspr（0x166FC 的 `+ 5` 留給本單位）：同第 4 則。依據：000166fc
-6. object2_00053a6d（0x1440 與 0x48，建議以寬高組成常數）：0x1440 已由 param_malloc 寫成 `DIALOG_AREA_BACKUP_SIZE`；本單位的兩筆列數寫 `DIALOG_AREA_BACKUP_HEIGHT`（設計第 12 項）。依據：000175cc, 0001763b, 000176ac
+6. object2_00053a6d（0x1440 與 0x48，建議以寬高組成常數）：0x1440 已由 param_malloc 寫成 `CROSS_MENU_AREA_BACKUP_SIZE`；本單位的兩筆列數寫 `CROSS_MENU_AREA_BACKUP_HEIGHT`（設計第 12 項）。依據：000175cc, 0001763b, 000176ac
 7. param_fd2_display_dialog_scene_2（0xA0B4F、0xA951F 寫成 `PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, x, y)`）：成立，六筆照寫（設計第 3 項）。依據：00016218, 00016220, 000162fd, 00016305, 00016e59, 00016e60
 8. params_dialog_dialog（0x2D33C 的 0x70 寫 `DIALOG_FRAME_BOTTOM_ROW`）：成立（設計第 11 項）。依據：0002d339-0002d340
 9. object2_00053a81（0x19DA3 的結果碼 1 與 −1、0 用同一組 enum）：部分成立。本函式只回傳 1 與 −1，定義成 `enum dialog_prompt_result`（設計第 10 項）；本函式的回傳經 0x13FCC 的共用尾段，不是該則說的 0x2D3F8，chintro、promote、save 的結果碼（含 0）由各單位讀 asm 決定是否沿用（交出的事項）。依據：00019da3, 00019dc1, 00017053, 0002f2ae
 10. rest_battle_btl_ai（未 commit；opcode −0x11／−0x12 的兩個 −1 沿用 `CHAR_IDX_NONE`）：核對 0x16183-0x1618E、0x1626D-0x16278，比較的是 fd2_find_char_by_id_or_template 的回傳值，成立（設計第 2 項）。依據：0001618b, 00016275, 00012ce1
 11. rest_battle_btl_turn（已審核通過；「交出的事項」與決定表把 I:0001aac7:1 退回本單位）：核對 0x1AABA `CALL 0x19953`（fd2_dialog_yes_no_prompt_loop）、0x1AABF `MOV dword ptr [ESP],EAX` 存回傳值、0x1AAC2 `CALL 0x197E5` 不動 [ESP]、0x1AAC7 `CMP dword ptr [ESP],0x1`／0x1AACB JNZ，比較的是本函式的確認結果，成立。本單位在「個別決定」認領，寫 `DIALOG_PROMPT_CONFIRMED`，套用第 10 步改 `src/battle/btl_turn.c` fd2_process_battle_drop_entries 的 `typewriter_result == 1`（設計第 10 項）。依據：0001aaba, 0001aabf, 0001aac7, 0001aacb, 00019da3
 12. base_screen_dimensions（0x16EA2、0x16EF8 的 0x5A00 與 0x19A67、0x19872 的 0x8C05 由持有者以 `SCREEN_PITCH` 等表示）：成立，0x5A00 寫 `PORTRAIT_DIALOG_TEXT_SCROLL_ROWS * SCREEN_PITCH`、0x8C05 寫 `PIXEL_ADDR(0, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x70)`。依據：00016ea2, 00016ef8, 00019a67
-13. rest_input_input（未 commit；「## 交出的事項」第 3 項之（1），fd2_wait_input_with_chapter_dialog_blink 睜眼後的重抽沿用 `PORTRAIT_EYE_OPEN_RANDOM_STEPS`、`PORTRAIT_EYE_OPEN_BASE_STEPS`，請本單位把這個函式補進 enum 註解）：成立。本單位讀了 asm：0x2D953-0x2D955 `CALL 0x16559` 畫第 0 幀（睜眼），0x2D95D-0x2D96E `CALL 0x4e893`、`MOV ESI,0x1e`、`IDIV ESI`、`LEA EDI,[EDX+0x2]` 重抽倒數，0x2D978-0x2D97D 遞減，0x2D97F-0x2D981 `CALL 0x16559` 畫第 3 幀（閉眼），與 fd2_wait_for_input_dialog_with_blink 是同一個機制、同樣的值。「## 套用」第 3 步的 enum 註解與 `PORTRAIT_EYE_OPEN_BASE_STEPS` 的成員註解補上 fd2_wait_input_with_chapter_dialog_blink（設計第 9 項）。依據：0002d94a, 0002d953, 0002d955, 0002d95d, 0002d964, 0002d96c, 0002d96e, 0002d978, 0002d97d, 0002d981
+13. rest_input_input（未 commit；「## 交出的事項」第 3 項之（1），fd2_wait_input_with_town_menu_blink 睜眼後的重抽沿用 `PORTRAIT_EYE_OPEN_RANDOM_STEPS`、`PORTRAIT_EYE_OPEN_BASE_STEPS`，請本單位把這個函式補進 enum 註解）：成立。本單位讀了 asm：0x2D953-0x2D955 `CALL 0x16559` 畫第 0 幀（睜眼），0x2D95D-0x2D96E `CALL 0x4e893`、`MOV ESI,0x1e`、`IDIV ESI`、`LEA EDI,[EDX+0x2]` 重抽倒數，0x2D978-0x2D97D 遞減，0x2D97F-0x2D981 `CALL 0x16559` 畫第 3 幀（閉眼），與 fd2_wait_for_input_dialog_with_blink 是同一個機制、同樣的值。「## 套用」第 3 步的 enum 註解與 `PORTRAIT_EYE_OPEN_BASE_STEPS` 的成員註解補上 fd2_wait_input_with_town_menu_blink（設計第 9 項）。依據：0002d94a, 0002d953, 0002d955, 0002d95d, 0002d964, 0002d96c, 0002d96e, 0002d978, 0002d97d, 0002d981
 14. rest_input_input（同上第 3 項之（2），第一次的倒數 `% 0x32 + 8` 要不要加成員由本單位決定）：加成員。0x2D88F `CALL 0x4e893`、0x2D896 `MOV ESI,0x32`、0x2D89B `SAR EDX,0x1f`、0x2D89E `IDIV ESI`、0x2D8A0 `LEA EDI,[EDX+0x8]`，結果存進 EDI，就是 0x2D978-0x2D97D 遞減、到 0 時畫閉眼幀的同一個倒數；是同一個眨眼的第一次倒數，只是範圍與基數不同。本 enum 已把只出現一次的 10 具名為 `PROMPT_EYE_REOPEN_BASE_STEPS`，同樣理由加 `CHAPTER_EYE_FIRST_OPEN_RANDOM_STEPS = 0x32`、`CHAPTER_EYE_FIRST_OPEN_BASE_STEPS = 8`（設計第 9 項），並在 enum 註解寫明第一次倒數的例外；`src/input/input.c` 第 162 行的改寫交給 rest_input_input（「## 交出的事項」）。依據：0002d88f, 0002d896, 0002d89e, 0002d8a0, 0002d978
 
 ## 重大翻案
@@ -119,15 +119,15 @@ followups.tsv 沒有任何一則。已 commit 的設計紀錄的「## 交出的�
 
 下列各項中其他單位的位址，除了註明讀過 asm 的以外，都是依第 1 階段說明或其他紀錄列出，本單位沒有讀那些位置的 asm；寫法由各該單位讀 asm 後決定。
 
-- 給第 36 張（逐函式改寫）：（1）`fd2_display_dialog_scene` 標頭第 41、42 行「load ENEMY／ALLY sprite」改成依角色編號／依戰場陣列索引（本單位只改分支後的單行註解，不動標頭）。依據 0x16183、0x163A1-0x163B5。（2）`fd2_dialog_yes_no_prompt_loop` 的標頭、區域變數 `glyph_src`、`char_phase`、`pace_counter` 的名稱依眨眼的實際行為改寫（閉眼旗標、眨眼倒數），函式名稱本身也是誤導（「typewriter」）。依據 0x19B91-0x19C46（本單位讀過）。（3）`fd2_backup_dialog_area_to_buffer`、`fd2_restore_dialog_area_from_buffer`、`fd2_scroll_portrait_dialog_text_up_one_line`、`fd2_close_intro_dialog_with_slide_out` 標頭中的 0x48、0x5A00、0xD、0x70 等數字可改用本單位的常數名。
+- 給第 36 張（逐函式改寫）：（1）`fd2_display_dialog_scene` 標頭第 41、42 行「load ENEMY／ALLY sprite」改成依角色編號／依戰場陣列索引（本單位只改分支後的單行註解，不動標頭）。依據 0x16183、0x163A1-0x163B5。（2）`fd2_dialog_yes_no_prompt_loop` 的標頭、區域變數 `glyph_src`、`char_phase`、`pace_counter` 的名稱依眨眼的實際行為改寫（閉眼旗標、眨眼倒數），函式名稱本身也是誤導（「typewriter」）。依據 0x19B91-0x19C46（本單位讀過）。（3）`fd2_backup_cross_menu_area_to_buffer`、`fd2_restore_cross_menu_area_from_buffer`、`fd2_scroll_portrait_dialog_text_up_one_line`、`fd2_close_intro_dialog_with_slide_out` 標頭中的 0x48、0x5A00、0xD、0x70 等數字可改用本單位的常數名。
 - 給知識庫翻新：`program_info/dialog.md` 第 89、90 行（敵方／友方）與 `resource_info/fdtxt.md` 第 105～108 行（運算元是 portrait_id）依「重大翻案」前兩項改正。另外兩份文件把 0x728 稱為「左側槽」、0x9017 稱為「右側槽」；dialog.h 已審核的 `DIALOG_PORTRAIT_POS_TOP` 是第 5 列第 232 欄、`DIALOG_PORTRAIT_POS_BOTTOM` 是鏡射肖像最右欄的第 115 列第 87 欄，推論上方肖像在畫面右側、下方肖像在左側，與 KB 相反（本單位沒有讀貼圖函式 0x4E8AF／0x4E8E1 的 asm，pending verify）。
 - 給編排者：DATO.DAT 第 0x27 張肖像是誰，需要看圖辨認（例如以 `tools/` 中既有的 DATO.DAT 解碼工具輸出那一張）；辨認出來後在 `enum char_id` 或另一個肖像編號 enum 取名，`src/dialog/dialog.c` 0x161A2 的 `portrait_target != 0x27` 改用該名稱（I:000161a2:1 目前寫成字面 0x27）。依據：000161a2-000161b1
-- 給 `rest_input_input`：fd2_wait_for_input_dialog_with_blink 的眨眼倒數（本單位讀過 asm）：0x16CA0、0x16D70 `MOV EBP,0x1e` 請寫 `(int)PORTRAIT_EYE_OPEN_RANDOM_STEPS`，0x16CAA、0x16D7A `LEA EBP,[EDX+0x2]` 請寫 `PORTRAIT_EYE_OPEN_BASE_STEPS`（`src/input/input.c` 第 354、392 行的 `% 30) + 2`）；fd2_wait_input_with_chapter_dialog_blink 睜眼後的重抽（0x2D964 `MOV ESI,0x1e`、0x2D96E `LEA EDI,[EDX+0x2]`，第 196 行 `% 0x1E) + 2`）同樣寫這兩個名稱；同一函式第一次的倒數（0x2D896 `MOV ESI,0x32`、0x2D8A0 `LEA EDI,[EDX+0x8]`，第 162 行 `    blink_countdown = (int)(rng_val % 0x32) + 8;`，即該單位的 I:0002d896:1、D:0002d8a0:1）請改寫成 `    blink_countdown = (int)(rng_val % (int)CHAPTER_EYE_FIRST_OPEN_RANDOM_STEPS) + CHAPTER_EYE_FIRST_OPEN_BASE_STEPS;`（本單位在 `enum portrait_eye_blink_timing` 新增的成員，有號 IDIV 0x2D89E，除數轉 `(int)` 與另外兩處一致）；0x16CB9／0x16CC2 的 0xA0B4F／0xA951F 可與本單位同樣寫 `PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 15, 9)`／`PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119)`。
+- 給 `rest_input_input`：fd2_wait_for_input_dialog_with_blink 的眨眼倒數（本單位讀過 asm）：0x16CA0、0x16D70 `MOV EBP,0x1e` 請寫 `(int)PORTRAIT_EYE_OPEN_RANDOM_STEPS`，0x16CAA、0x16D7A `LEA EBP,[EDX+0x2]` 請寫 `PORTRAIT_EYE_OPEN_BASE_STEPS`（`src/input/input.c` 第 354、392 行的 `% 30) + 2`）；fd2_wait_input_with_town_menu_blink 睜眼後的重抽（0x2D964 `MOV ESI,0x1e`、0x2D96E `LEA EDI,[EDX+0x2]`，第 196 行 `% 0x1E) + 2`）同樣寫這兩個名稱；同一函式第一次的倒數（0x2D896 `MOV ESI,0x32`、0x2D8A0 `LEA EDI,[EDX+0x8]`，第 162 行 `    blink_countdown = (int)(rng_val % 0x32) + 8;`，即該單位的 I:0002d896:1、D:0002d8a0:1）請改寫成 `    blink_countdown = (int)(rng_val % (int)CHAPTER_EYE_FIRST_OPEN_RANDOM_STEPS) + CHAPTER_EYE_FIRST_OPEN_BASE_STEPS;`（本單位在 `enum portrait_eye_blink_timing` 新增的成員，有號 IDIV 0x2D89E，除數轉 `(int)` 與另外兩處一致）；0x16CB9／0x16CC2 的 0xA0B4F／0xA951F 可與本單位同樣寫 `PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 15, 9)`／`PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119)`。
 - 給 `rest_ui_menu_status`：fd2_close_battle_dialog_with_slide_out 的每格下移列數 0xD（0x196E9）與畫格上界 6（0x196F9）請沿用本單位的 `DIALOG_SLIDE_ROWS_PER_FRAME`、`DIALOG_SLIDE_OUT_FRAME_END`（`enum dialog_slide_out`）；起點列若同為 0x70 可寫 `DIALOG_FRAME_BOTTOM_ROW`。
 - 給 `rest_rsrc_rsrc`：fd2_dialog_open_speaker_portrait 滑入動畫的每格列數 0xD（0x196B5 附近）請沿用 `DIALOG_SLIDE_ROWS_PER_FRAME`。
 - 給 fd2_dialog_yes_no_prompt_loop 回傳值的比較者：0x17053 `CMP EBX,0x1`（本單位讀過）請寫 `DIALOG_PROMPT_CONFIRMED`，0x2F2AE `CMP dword ptr [ESP+0x50],-0x1`（本單位讀過）請寫 `DIALOG_PROMPT_CANCELLED`；其餘呼叫處（`src/field/chtrans.c` 第 427、507 行、`src/ui_menu/chintro.c` 第 333 行、`src/ui_menu/menu.c` 第 91、144 行、`src/ui_menu/menufld.c` 第 69、115、306、367、389 行、`src/ui_menu/promote.c` 第 599、965、1031 行、`src/ui_menu/shop.c` 第 349、414、570 行）與 1、−1 的比較同樣適用，所屬單位由編排者對照。
 - 給 `rest_ui_menu_chintro`、`rest_ui_menu_promote`、`rest_save_save`：object2_00053a81 交來的選單結果碼（0x2E8B1、0x31367、0x30DA5、0x30711）若與本單位的 1（確認）、−1（取消）同義，可沿用 `enum dialog_prompt_result`；0（繼續）不在本 enum 中，要加成員請在該單位的紀錄寫出並以本單位的定義為準。
-- 給 `param_memmove`：本單位套用第 6 步把 `src/dialog/dialog.c` 第 790 行的 `0x48);` 改成 `DIALOG_AREA_BACKUP_WIDTH);`，即該單位已審核的 I:00017687:0 的寫法（HEAD 漏套）；該單位不必另做。
+- 給 `param_memmove`：本單位套用第 6 步把 `src/dialog/dialog.c` 第 790 行的 `0x48);` 改成 `CROSS_MENU_AREA_BACKUP_WIDTH);`，即該單位已審核的 I:00017687:0 的寫法（HEAD 漏套）；該單位不必另做。
 - 給 `params_dialog_dialog`（或 `fd2_play_dialog_open_animation` 的逐函式改寫）：本單位在「個別決定」認領了 fd2_assemble_dialog_frame_layered 第 3 個參數 `col_offset` 的五筆 5（I:00016722:0 等），寫成 `WIDE_PANEL_MARGIN`；`fd2_dialog_open_speaker_portrait`（0x195E1 附近）、`fd2_play_final_chapter_30_ending`、`fd2_render_status_screen_static_layout` 傳的 `col_offset` 若也是寬面板的第 5 欄，可同樣寫（本單位沒有讀那些位置）。
 
 ## 套用
@@ -180,19 +180,19 @@ src/ 的修改只新增 enum 與成員、把字面值換成同值的常數或運
    };
 
    /* Eye blink of the speaker portrait while a dialog waits for a key
-    * (fd2_wait_for_input_dialog_with_blink, fd2_wait_input_with_chapter_dialog_blink,
+    * (fd2_wait_for_input_dialog_with_blink, fd2_wait_input_with_town_menu_blink,
     * fd2_dialog_yes_no_prompt_loop): the eyes stay open for a countdown of
     * base + fd2_advance_rng_state() % PORTRAIT_EYE_OPEN_RANDOM_STEPS steps, then
     * the eyes-closed frame (frame 3) is shown for one step. The one exception is
-    * the first countdown of fd2_wait_input_with_chapter_dialog_blink, which is
+    * the first countdown of fd2_wait_input_with_town_menu_blink, which is
     * CHAPTER_EYE_FIRST_OPEN_BASE_STEPS +
     * fd2_advance_rng_state() % CHAPTER_EYE_FIRST_OPEN_RANDOM_STEPS. */
    enum portrait_eye_blink_timing {
        PORTRAIT_EYE_OPEN_RANDOM_STEPS      = 0x1E,  /* random part of the countdown: 0..29 steps */
-       PORTRAIT_EYE_OPEN_BASE_STEPS        = 2,     /* base of every countdown of fd2_wait_for_input_dialog_with_blink, of each one after a blink of fd2_wait_input_with_chapter_dialog_blink and of the first one of fd2_dialog_yes_no_prompt_loop */
+       PORTRAIT_EYE_OPEN_BASE_STEPS        = 2,     /* base of every countdown of fd2_wait_for_input_dialog_with_blink, of each one after a blink of fd2_wait_input_with_town_menu_blink and of the first one of fd2_dialog_yes_no_prompt_loop */
        PROMPT_EYE_REOPEN_BASE_STEPS        = 10,    /* base of the countdown after each blink of fd2_dialog_yes_no_prompt_loop */
-       CHAPTER_EYE_FIRST_OPEN_RANDOM_STEPS = 0x32,  /* random part of the first countdown of fd2_wait_input_with_chapter_dialog_blink: 0..49 steps */
-       CHAPTER_EYE_FIRST_OPEN_BASE_STEPS   = 8      /* base of the first countdown of fd2_wait_input_with_chapter_dialog_blink */
+       CHAPTER_EYE_FIRST_OPEN_RANDOM_STEPS = 0x32,  /* random part of the first countdown of fd2_wait_input_with_town_menu_blink: 0..49 steps */
+       CHAPTER_EYE_FIRST_OPEN_BASE_STEPS   = 8      /* base of the first countdown of fd2_wait_input_with_town_menu_blink */
    };
 
    /* Result of fd2_dialog_yes_no_prompt_loop: how the yes/no prompt was left.
@@ -242,10 +242,10 @@ src/ 的修改只新增 enum 與成員、把字面值換成同值的常數或運
    - 第 435、441、447、453、459 行的 `fd2_assemble_dialog_frame_layered(SCREEN_BASE, SCREEN_PITCH, 5, dst_origin,` 中的 `5` → `WIDE_PANEL_MARGIN`（五行，其餘引數不動；0x16722、0x16768、0x167AE、0x167F4、0x1683A）。
    - 第 526 行 `                interp_y = 5 - ((5 - (src_x_px + BATTLE_VIEW_SCREEN_X)) * frame) / total_frames;` → `                interp_y = (int)WIDE_PANEL_MARGIN - (((int)WIDE_PANEL_MARGIN - (src_x_px + BATTLE_VIEW_SCREEN_X)) * frame) / total_frames;`（0x16BEC、0x16BD9）。
 
-6. `src/dialog/dialog.c` fd2_backup_dialog_area_to_buffer、fd2_scroll_portrait_dialog_text_up_one_line、fd2_restore_dialog_area_from_buffer：
-   - 第 708、787 行（原文相同）`    for (row = 0; (int32)row < 0x48; row++) {` → `    for (row = 0; (int32)row < (int32)DIALOG_AREA_BACKUP_HEIGHT; row++) {`（0x1763B、0x176AC）。
-   - 第 709 行 `        memmove((void *)(row * 0x48 + (uint32)data_fd2_dialog_area_backup_buffer),` → `        memmove((void *)(row * DIALOG_AREA_BACKUP_WIDTH + (uint32)data_fd2_dialog_area_backup_buffer),`；第 789 行 `                (void *)(row * 0x48 + (uint32)data_fd2_dialog_area_backup_buffer),` → `                (void *)(row * DIALOG_AREA_BACKUP_WIDTH + (uint32)data_fd2_dialog_area_backup_buffer),`（列距，0x17619-0x17620、0x17689-0x17691）。
-   - 第 790 行 `                0x48);` → `                DIALOG_AREA_BACKUP_WIDTH);`（param_memmove 已審核的 I:00017687:0）。
+6. `src/dialog/dialog.c` fd2_backup_cross_menu_area_to_buffer、fd2_scroll_portrait_dialog_text_up_one_line、fd2_restore_cross_menu_area_from_buffer：
+   - 第 708、787 行（原文相同）`    for (row = 0; (int32)row < 0x48; row++) {` → `    for (row = 0; (int32)row < (int32)CROSS_MENU_AREA_BACKUP_HEIGHT; row++) {`（0x1763B、0x176AC）。
+   - 第 709 行 `        memmove((void *)(row * 0x48 + (uint32)data_fd2_cross_menu_area_backup_buffer),` → `        memmove((void *)(row * CROSS_MENU_AREA_BACKUP_WIDTH + (uint32)data_fd2_cross_menu_area_backup_buffer),`；第 789 行 `                (void *)(row * 0x48 + (uint32)data_fd2_cross_menu_area_backup_buffer),` → `                (void *)(row * CROSS_MENU_AREA_BACKUP_WIDTH + (uint32)data_fd2_cross_menu_area_backup_buffer),`（列距，0x17619-0x17620、0x17689-0x17691）。
+   - 第 790 行 `                0x48);` → `                CROSS_MENU_AREA_BACKUP_WIDTH);`（param_memmove 已審核的 I:00017687:0）。
    - 第 739 行 `            fb_offset = 0xa0b4f;` → `            fb_offset = PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 15, 9);`（0x16E59）；第 742 行 `            fb_offset = 0xa951f;` → `            fb_offset = PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119);`（0x16E60）。
    - 第 745 行 `            for (row_iter = 0; (int32)row_iter < 0x48; row_iter = row_iter + 1) {` → `            for (row_iter = 0; (int32)row_iter < (int32)PORTRAIT_DIALOG_TEXT_SCROLL_ROWS; row_iter = row_iter + 1) {`（0x16E96）。
    - 第 749 行 `            memset((void *)(fb_offset + 0x5a00),` 與第 756 行 `        memset((void *)(fb_offset + 0x5a00),` 中的 `0x5a00` → `PORTRAIT_DIALOG_TEXT_SCROLL_ROWS * SCREEN_PITCH`（0x16EA2、0x16EF8）。
@@ -301,11 +301,11 @@ src/ 的修改只新增 enum 與成員、把字面值換成同值的常數或運
 | local:fd2_animate_dialog_page_advance_collapse:iVar3 | 0x2 | 1 | DIALOG_CHOICE_COUNT | 000197f8-000197fe, 000198ca | 是非提示框的框數，有號比較，src/ 寫成 (int)DIALOG_CHOICE_COUNT |
 | local:fd2_animate_dialog_page_advance_collapse:row_iter | 0x56 | 1 | DIALOG_BAND_HEIGHT | 0001985d, 0001989c | 對話框列帶的列數，有號比較，src/ 寫成 (int)DIALOG_BAND_HEIGHT |
 | local:fd2_animate_dialog_page_advance_collapse:row_iter | 0x8c05 | 1 | PIXEL_ADDR(0, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x70) | 00019872 | 320 寬合成緩衝區中對話框列帶的左上角 |
-| local:fd2_backup_dialog_area_to_buffer:row | 0x48 | 1 | DIALOG_AREA_BACKUP_HEIGHT | 00017616, 0001763b | 備份區的列數，有號比較，src/ 寫成 (int32)DIALOG_AREA_BACKUP_HEIGHT |
+| local:fd2_backup_cross_menu_area_to_buffer:row | 0x48 | 1 | CROSS_MENU_AREA_BACKUP_HEIGHT | 00017616, 0001763b | 備份區的列數，有號比較，src/ 寫成 (int32)CROSS_MENU_AREA_BACKUP_HEIGHT |
 | local:fd2_close_intro_dialog_with_slide_out:frame_iter | 0x6 | 1 | DIALOG_SLIDE_OUT_FRAME_END | 0002d326, 0002d349 | 滑出畫格的上界（畫格 1～5），有號比較，src/ 寫成 (int)DIALOG_SLIDE_OUT_FRAME_END |
 | local:fd2_close_intro_dialog_with_slide_out:frame_iter | 0xd | 1 | DIALOG_SLIDE_ROWS_PER_FRAME | 0002d339-0002d340 | 滑出時每格下移的列數 |
 | local:fd2_close_intro_dialog_with_slide_out:frame_iter | 0x70 | 1 | DIALOG_FRAME_BOTTOM_ROW | 0002d33c-0002d340 | 下方對話框的頂列，滑出的起點 |
-| local:fd2_restore_dialog_area_from_buffer:row | 0x48 | 1 | DIALOG_AREA_BACKUP_HEIGHT | 00017687, 000176ac | 備份區的列數，有號比較，src/ 的列索引是 int |
+| local:fd2_restore_cross_menu_area_from_buffer:row | 0x48 | 1 | CROSS_MENU_AREA_BACKUP_HEIGHT | 00017687, 000176ac | 備份區的列數，有號比較，src/ 的列索引是 int |
 | local:fd2_scroll_portrait_dialog_text_up_one_line:fb_offset | 0x5a00 | 1 | PORTRAIT_DIALOG_TEXT_SCROLL_ROWS * SCREEN_PITCH | 00016ef8-00016eff | 上捲區下方那一列的位移（0x48 列 × 0x140） |
 | local:fd2_scroll_portrait_dialog_text_up_one_line:iVar1 | 0x48 | 1 | PORTRAIT_DIALOG_TEXT_SCROLL_ROWS | 00016ebf, 00016eec | 每趟上捲的列數，有號比較，src/ 寫成 (int32)PORTRAIT_DIALOG_TEXT_SCROLL_ROWS |
 | local:fd2_scroll_portrait_dialog_text_up_one_line:iVar1 | 0xa0b4f | 1 | PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 15, 9) | 00016e59, 00016e7b | 上方肖像對話框文字起點 |
@@ -395,8 +395,8 @@ src/ 的修改只新增 enum 與成員、把字面值換成同值的常數或運
 | D:00016ea2:1 | PORTRAIT_DIALOG_TEXT_SCROLL_ROWS * SCREEN_PITCH | LEA EAX,[ESI+0x5A00]：上捲區下方那一列（0x48 列 × 0x140） |
 | I:00016eec:1 | PORTRAIT_DIALOG_TEXT_SCROLL_ROWS | 每趟上捲的列數，有號比較，src/ 寫成 (int32)PORTRAIT_DIALOG_TEXT_SCROLL_ROWS |
 | I:00016ef8:1 | PORTRAIT_DIALOG_TEXT_SCROLL_ROWS * SCREEN_PITCH | 上捲區下方那一列的位移（0x48 列 × 0x140） |
-| I:0001763b:1 | DIALOG_AREA_BACKUP_HEIGHT | 備份區的列數，有號比較，src/ 寫成 (int32)DIALOG_AREA_BACKUP_HEIGHT |
-| I:000176ac:1 | DIALOG_AREA_BACKUP_HEIGHT | 備份區的列數，有號比較，src/ 的列索引是 int |
+| I:0001763b:1 | CROSS_MENU_AREA_BACKUP_HEIGHT | 備份區的列數，有號比較，src/ 寫成 (int32)CROSS_MENU_AREA_BACKUP_HEIGHT |
+| I:000176ac:1 | CROSS_MENU_AREA_BACKUP_HEIGHT | 備份區的列數，有號比較，src/ 的列索引是 int |
 | I:00019872:1 | PIXEL_ADDR(0, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x70) | 320 寬合成緩衝區中對話框列帶的左上角 |
 | I:0001989c:1 | DIALOG_BAND_HEIGHT | 對話框列帶的列數，有號比較，src/ 寫成 (int)DIALOG_BAND_HEIGHT |
 | I:000198ca:1 | DIALOG_CHOICE_COUNT | 是非提示框的框數，有號比較，src/ 寫成 (int)DIALOG_CHOICE_COUNT |

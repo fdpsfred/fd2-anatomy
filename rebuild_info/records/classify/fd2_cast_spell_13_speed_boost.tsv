@@ -1,5 +1,5 @@
 key	class	target	basis	judge	note	range
-I:0002296a:1	plain_value	寫進 0x53EC4（`data_fd2_battle_spell_aoe_count_and_fx_queue_idx`）的 0：清空效果佇列長度	0002296a,0002298e	agent	0 的初始化；之後呼叫的 fd2_cast_speed_boost_spell 逐目標以 fd2_show_damage_number／fd2_show_miss_indicator 把佇列長度往上加，最後由 fd2_animate_spell_projectile_paths 播放，所以施法前先歸 0	
+I:0002296a:1	plain_value	寫進 0x53EC4（`data_fd2_battle_floating_damage_queue_count`）的 0：清空效果佇列長度	0002296a,0002298e	agent	0 的初始化；之後呼叫的 fd2_cast_speed_boost_spell 逐目標以 fd2_show_damage_number／fd2_show_miss_indicator 把佇列長度往上加，最後由 fd2_animate_floating_damage_queue 播放，所以施法前先歸 0	
 I:00022974:0	named_const	`SPELL_HASTE`	00022974,0002297a	agent	第一個推入，CALL 時位於 [ESP+4]，成為 fd2_deduct_caster_mp 的第 2 個參數，依 callee 紀錄是法術編號（查法術效果表取 MP 消耗）；遊戲 ID 【中性寫法】法術編號 0x13（風行術）；src/ 寫成字面值 0x13，沒有具名常數	
 S:00022976:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的 `runtime_char` 索引	00022974,00022976,0002297a	agent	PUSH 0x13 後 ESP 為入口 −4，+8 得入口 +4；最後推入，成為 fd2_deduct_caster_mp 的第 1 個參數，依 callee 紀錄是要扣 MP 的施法者索引	
 S:00022982:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標的 `runtime_char` 索引 byte 陣列位址	0002297f,00022982,0002298e	agent	ADD ESP,8 後 ESP 回到入口，+0xC 得入口 +0xC；第一個推入，成為 fd2_cast_speed_boost_spell 的第 3 個參數，依 callee 紀錄是目標索引 byte 陣列位址	

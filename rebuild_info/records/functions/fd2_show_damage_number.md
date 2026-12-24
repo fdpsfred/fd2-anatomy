@@ -11,7 +11,7 @@
 - 否：入口是 `PUSH 0x28` 加 `CALL __CHK` 的編譯器序言，接著保存 EBX／ESI／EDI／EBP 與 `SUB ESP,0x8`；5 byte 範本複製的 MOVSD＋MOVSB 是 Watcom 對固定長度複製的展開，其餘是一般 cdecl 呼叫，結尾跳進編譯器合併的共用尾段 0x10B46。依據：0001e0db-0001e0e9, 0001e0f7, 0001e0f8, 0001e1d7
 
 ## 時序敏感
-- 否：只把一個數字拆成 4 格寫進浮動數字佇列，固定 4 圈、每圈一次 sprintf 與 strlen，沒有畫面輸出、等待或硬體存取；動畫由 fd2_animate_spell_projectile_paths 另外播放。依據：0001e16b-0001e1d7
+- 否：只把一個數字拆成 4 格寫進浮動數字佇列，固定 4 圈、每圈一次 sprintf 與 strlen，沒有畫面輸出、等待或硬體存取；動畫由 fd2_animate_floating_damage_queue 另外播放。依據：0001e16b-0001e1d7
 
 ## 計算類函式
 - 否：不計算遊戲數值，只把呼叫者算好的數值格式化成十進位字串，換成精靈編號與畫面偏移入列。依據：0001e170-0001e1d0

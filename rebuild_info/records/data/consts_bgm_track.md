@@ -13,9 +13,9 @@
 | --- | --- | --- |
 | BGM_TRACK_STOP | -1 | 不是樂曲：哨兵值。0x2599C 與 −1 比較，相等時 0x259A3-0x259B0 以 AIL_set_sequence_volume(音量 0、4000 毫秒) 淡出後在 0x259B9 返回，不載入任何資源 |
 | BGM_TRACK_FINAL_ENDING | 0x04 | 第 30 章結局的隊伍逐一登場段落（`fd2_play_final_chapter_30_ending` 0x2C5CD）；同一編號也出現在每章樂曲表（第 10、17、23、27 章玩家回合與第 10 章敵方回合），常數名依程式碼中以字面值使用的唯一位置取 |
-| BGM_TRACK_CHAPTER_INTRO | 0x0A | 章節交接的 intro 選單（`fd2_chapter_transition_menu` 0x2CD32，進入五選項 radio 選單前），以及任一服務選單返回後（`fd2_chapter_transition_with_intro` 0x2D2F7） |
-| BGM_TRACK_TOWN | 0x0B | 城鎮服務選單 typeC（cursor_state 4，0x2D2B4 後 0x2D2BF 呼叫 `fd2_run_chapter_intro_menu_typeC`）；轉職動畫與復活音樂結束後切回（0x3155B、0x31004，兩者都只由 typeC 呼叫）；第 1 章序章的城鎮場景（`fd2_chapter_01_init` 0x32415） |
-| BGM_TRACK_BATTLE_PREP | 0x0D | cursor_state 0 的 typeB 選單（狀態／存檔／讀檔／開戰），0x2D297 後 0x2D2A2 呼叫 `fd2_run_chapter_intro_menu_typeB` |
+| BGM_TRACK_TOWN_MENU | 0x0A | 章節交接的 intro 選單（`fd2_chapter_transition_menu` 0x2CD32，進入五選項 radio 選單前），以及任一服務選單返回後（`fd2_enter_town_facility` 0x2D2F7） |
+| BGM_TRACK_TOWN | 0x0B | 城鎮服務選單 typeC（cursor_state 4，0x2D2B4 後 0x2D2BF 呼叫 `fd2_run_town_church_menu`）；轉職動畫與復活音樂結束後切回（0x3155B、0x31004，兩者都只由 typeC 呼叫）；第 1 章序章的城鎮場景（`fd2_chapter_01_init` 0x32415） |
+| BGM_TRACK_BATTLE_PREP | 0x0D | cursor_state 0 的 typeB 選單（狀態／存檔／讀檔／開戰），0x2D297 後 0x2D2A2 呼叫 `fd2_run_town_tavern_menu` |
 | BGM_TRACK_SHOP | 0x0E | 商店選單 main，cursor_state 不是 0、2、3、4 時（0x2D2C6、0x2D2CF 的比較之後落到 0x2D2DA）：即 cursor_state 1（武器，`fd2_load_chapter_shop_item_ids` 取 metadata +0x03）與 5（metadata +0x17 的第三種商品）共用 |
 | BGM_TRACK_ITEM_SHOP | 0x0F | 商店選單 main，cursor_state 3（0x2D2CF 比較 3、0x2D2D6 跳到 0x2D2E0；道具，metadata +0x0F） |
 | BGM_TRACK_PROMOTION | 0x10 | 轉職動畫的樂曲（`fd2_run_class_promotion_menu_main` 0x31542，播放次數 1）；`fd2_set_bgm_track_with_fade` 在 0x25A43 對它不做淡入、以 0x7F 音量立即播放 |
@@ -57,7 +57,7 @@ src/ 修改（只換常數名與加註解，FD2.EXE 應逐 byte 不變）：
 enum bgm_track {
     BGM_TRACK_STOP          = -1,   /* not a track: fade the current one out over 4000 ms */
     BGM_TRACK_FINAL_ENDING  = 0x04, /* chapter-30 ending party roll call; also a battle track in the per-chapter tables */
-    BGM_TRACK_CHAPTER_INTRO = 0x0A, /* between-chapter intro menu, and after every service menu */
+    BGM_TRACK_TOWN_MENU = 0x0A, /* between-chapter intro menu, and after every service menu */
     BGM_TRACK_TOWN          = 0x0B, /* town services menu (typeC), chapter-1 prologue town scene, after promotion / revive */
     BGM_TRACK_BATTLE_PREP   = 0x0D, /* intro menu typeB: status / save / load / begin battle */
     BGM_TRACK_SHOP          = 0x0E, /* shop menu for intro states 1 (weapons) and 5 */
@@ -72,7 +72,7 @@ enum bgm_track {
 3. `src/audio/audio.c`：`if (track_id == 0xFFFFFFFF) {` 改成 `if (track_id == BGM_TRACK_STOP) {`；`} else if (track_id == 0x10 || track_id == 0x11) {` 改成 `} else if (track_id == BGM_TRACK_PROMOTION || track_id == BGM_TRACK_REVIVE) {`；函式標頭註解中 `track_id == 0xFFFFFFFF: stop with a 4s fade-out` 改成 `track_id == BGM_TRACK_STOP: stop with a 4s fade-out`，`track 0x10 or 0x11  -> vol 0x7F, fade 0   (instant cues)` 改成 `PROMOTION / REVIVE -> vol 0x7F, fade 0   (instant cues)`。
 4. 呼叫端第 1 個引數的字面值逐一換成常數（第 2 個引數不動）：
    - `src/field/chinit.c`（`fd2_chapter_01_init`）：第 55 行與第 131 行 `0xffffffff` → `BGM_TRACK_STOP`；第 62 行 `0xb` → `BGM_TRACK_TOWN`。
-   - `src/field/chtrans.c`：`fd2_chapter_transition_menu` 第 341 行 `10` → `BGM_TRACK_CHAPTER_INTRO`；`fd2_chapter_transition_with_intro` 第 497 行 `0xffffffff` → `BGM_TRACK_STOP`、第 554 行 `0xd` → `BGM_TRACK_BATTLE_PREP`、第 557 行 `0xb` → `BGM_TRACK_TOWN`、第 563 行 `0xf` → `BGM_TRACK_ITEM_SHOP`、第 565 行 `0xe` → `BGM_TRACK_SHOP`、第 569 行 `10` → `BGM_TRACK_CHAPTER_INTRO`。第 382 行的 `(uint32)debug_bgm_idx` 不動。
+   - `src/field/chtrans.c`：`fd2_chapter_transition_menu` 第 341 行 `10` → `BGM_TRACK_TOWN_MENU`；`fd2_enter_town_facility` 第 497 行 `0xffffffff` → `BGM_TRACK_STOP`、第 554 行 `0xd` → `BGM_TRACK_BATTLE_PREP`、第 557 行 `0xb` → `BGM_TRACK_TOWN`、第 563 行 `0xf` → `BGM_TRACK_ITEM_SHOP`、第 565 行 `0xe` → `BGM_TRACK_SHOP`、第 569 行 `10` → `BGM_TRACK_TOWN_MENU`。第 382 行的 `(uint32)debug_bgm_idx` 不動。
    - `src/ui_menu/menufld.c`（`fd2_field_menu_status_save_load_quit_dispatch`）：第 367、385 行 `0xFFFFFFFF` → `BGM_TRACK_STOP`。
    - `src/life/main.c`：`main` 第 131 行 `0x12` → `BGM_TRACK_TITLE`、第 144 行 `0xFFFFFFFF` → `BGM_TRACK_STOP`；`fd2_main_menu_dispatcher` 第 297 行 `0xFFFFFFFF` → `BGM_TRACK_STOP`。以表格值傳入的呼叫（第 151、215、285、299、464 行）不動。
    - `src/anim/aniend.c`：`fd2_play_game_over_sequence` 第 355 行 `0xFFFFFFFF` → `BGM_TRACK_STOP`；`fd2_play_game_ending_cinematic` 第 648 行 `0xFFFFFFFF` → `BGM_TRACK_STOP`、第 654 行 `0x12` → `BGM_TRACK_TITLE`；`fd2_play_final_chapter_30_ending` 第 818 行 `4` → `BGM_TRACK_FINAL_ENDING`。
@@ -85,7 +85,7 @@ enum bgm_track {
 Ghidra 修改：
 
 1. 建立 category `/fd2/audio`（若不存在）。
-2. 在 `/fd2/audio` 建立 enum `bgm_track`，大小 4，成員：BGM_TRACK_STOP = -1（0xFFFFFFFF）、BGM_TRACK_FINAL_ENDING = 0x4、BGM_TRACK_CHAPTER_INTRO = 0xA、BGM_TRACK_TOWN = 0xB、BGM_TRACK_BATTLE_PREP = 0xD、BGM_TRACK_SHOP = 0xE、BGM_TRACK_ITEM_SHOP = 0xF、BGM_TRACK_PROMOTION = 0x10、BGM_TRACK_REVIVE = 0x11、BGM_TRACK_TITLE = 0x12；enum 描述寫 `FDMUS.DAT background-music track ids (track_id of fd2_set_bgm_track_with_fade)`。
+2. 在 `/fd2/audio` 建立 enum `bgm_track`，大小 4，成員：BGM_TRACK_STOP = -1（0xFFFFFFFF）、BGM_TRACK_FINAL_ENDING = 0x4、BGM_TRACK_TOWN_MENU = 0xA、BGM_TRACK_TOWN = 0xB、BGM_TRACK_BATTLE_PREP = 0xD、BGM_TRACK_SHOP = 0xE、BGM_TRACK_ITEM_SHOP = 0xF、BGM_TRACK_PROMOTION = 0x10、BGM_TRACK_REVIVE = 0x11、BGM_TRACK_TITLE = 0x12；enum 描述寫 `FDMUS.DAT background-music track ids (track_id of fd2_set_bgm_track_with_fade)`。
 3. `fd2_set_bgm_track_with_fade`（0x25977）的第 1 個參數（目前 `uint param_1`）型別改成 `bgm_track`、名稱改成 `track_id`，與 src/ 一致；第 2 個參數名稱改成 `loop_count`（型別 uint 不變）。呼叫慣例維持 `__cdecl`、兩個堆疊參數，改完對照 `rebuild_info/equivalence/watcom_abi.md` 確認沒變。
 4. 不改任何標籤、不刪任何引用（本單位沒有 Ghidra 標籤項目）。
 
@@ -101,13 +101,13 @@ Ghidra 修改：
 | I:000323df:0 | BGM_TRACK_STOP | |
 | I:00032415:0 | BGM_TRACK_TOWN | |
 | I:000327b9:0 | BGM_TRACK_STOP | |
-| I:0002cd32:0 | BGM_TRACK_CHAPTER_INTRO | |
+| I:0002cd32:0 | BGM_TRACK_TOWN_MENU | |
 | I:0002d0ba:0 | BGM_TRACK_STOP | |
 | I:0002d297:0 | BGM_TRACK_BATTLE_PREP | |
 | I:0002d2b4:0 | BGM_TRACK_TOWN | |
 | I:0002d2da:0 | BGM_TRACK_SHOP | |
 | I:0002d2e0:0 | BGM_TRACK_ITEM_SHOP | |
-| I:0002d2f7:0 | BGM_TRACK_CHAPTER_INTRO | |
+| I:0002d2f7:0 | BGM_TRACK_TOWN_MENU | |
 | I:0001a247:0 | BGM_TRACK_STOP | |
 | I:0001a2e5:0 | BGM_TRACK_STOP | |
 | I:00026126:0 | BGM_TRACK_STOP | |

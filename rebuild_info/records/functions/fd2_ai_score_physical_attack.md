@@ -5,7 +5,7 @@
 ## 參數
 - 第 1 個堆疊參數（入口 ESP +4，cdecl 堆疊呼叫、呼叫者 0x14F0B、0x13E26 之後以 ADD ESP,8 清除）：行動角色的 `runtime_char` 陣列索引，用來取攻擊力、防禦力、座標、移動力、職業與裝備武器，並傳給 fd2_find_equipped_item_by_kind、fd2_get_inventory_slot_item_id、fd2_check_char_is_flying，以及當 fd2_mark_char_occupant_tiles_for_team 要排除的角色。依據：00014258, 0001429d, 000142d1, 00014350, 000143c9
 - 第 2 個堆疊參數（入口 ESP +8）：行動方的隊伍選擇旗標，只判斷是否為 0；原樣傳給 fd2_mark_opposing_unit_tiles 與 fd2_mark_char_occupant_tiles_for_team，為 0 時傳給 fd2_compute_aoe_targets 的隊伍篩選值是 1（team 非 0 的單位），非 0 時是 0（team 為 0 的單位）。依據：00014316, 0001431d, 00014325, 0001434c, 00014430
-- 回傳值 EAX：兩條結束路徑都經 0x145C3 的 XOR EAX,EAX 回傳 0；評估結果寫在 `data_fd2_battle_ai_best_physical_target_x`、`data_fd2_battle_ai_best_physical_target_y`、`data_fd2_battle_ai_best_physical_target_idx`、`data_fd2_battle_ai_best_physical_score` 四個全域。依據：00014296, 0001427e, 000144dd, 000144e6, 000144ef, 000144f4, 000145c3
+- 回傳值 EAX：兩條結束路徑都經 0x145C3 的 XOR EAX,EAX 回傳 0；評估結果寫在 `data_fd2_battle_ai_best_physical_move_x`、`data_fd2_battle_ai_best_physical_move_y`、`data_fd2_battle_ai_best_physical_target_idx`、`data_fd2_battle_ai_best_physical_score` 四個全域。依據：00014296, 0001427e, 000144dd, 000144e6, 000144ef, 000144f4, 000145c3
 
 ## 手寫組語函式
 - 否：入口是 `PUSH 0x80` 加 `CALL __CHK` 的編譯器序言，保存 EBX、ESI、EDI、EBP 後 SUB ESP,0x54，其餘是一般 cdecl 呼叫、索引乘法分解與有號除法的編譯器編碼。依據：00014237, 0001423c, 00014241-00014245, 000145c5-000145cc

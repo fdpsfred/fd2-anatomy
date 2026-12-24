@@ -47,7 +47,7 @@
 
 ## 商店
 
-story 章，intro 主選單提供武器店 / 道具店，另有以隱藏熱鍵（Ctrl+F7）開啟的神秘商店。品項（chapter_intro_metadata entry 16）：
+story 章，城鎮主選單提供武器店 / 道具店，另有以隱藏熱鍵（Ctrl+F7）開啟的神秘商店。品項（chapter_town_metadata entry 16）：
 
 - **武器店**：忍者刀 (0x12)、黃金之戟 (0x1A)、閃電鎚 (0x26)、狙擊弓 (0x31)、魔法杖 (0x38)、毒爪 (0x41)、潛行服 (0x8A)、魔法鱗甲 (0x95)、霧之袍 (0xA9)、鎧甲 (0x9C)、武者鎧甲 (0xAF)
 - **道具店**：回復劑 (0xC1)、再生藥 (0xC2)、解毒劑 (0xC4)、退麻藥 (0xC5)
@@ -55,7 +55,7 @@ story 章，intro 主選單提供武器店 / 道具店，另有以隱藏熱鍵�
 
 ## 特殊機制
 
-- **蜜蒂條件式出戰**：init handler 以 `fd2_check_party_has_char_id(0x12)` 檢查隊伍是否已含蜜蒂 (char_id 0x12)。若無，呼叫 `fd2_load_chapter_portraits_and_dump_tmp(1)` 讓出場群組 1 進場，使她以 NPC (char[0x34]) 形式出戰。
+- **蜜蒂條件式出戰**：init handler 以 `fd2_check_party_has_char_id(0x12)` 檢查隊伍是否已含蜜蒂 (char_id 0x12)。若無，呼叫 `fd2_place_spawn_group_and_dump_tmp(1)` 讓出場群組 1 進場，使她以 NPC (char[0x34]) 形式出戰。
 - **失敗條件**：索爾死亡（default lose）。若蜜蒂未在上一章招募成功，`fd2_chapter_17_post_action` 增加一條 lose 判定：NPC 蜜蒂 (char[0x34]) 死亡也算敗。
 - **章末告別分支**：end handler 依 `fd2_check_party_has_char_id(0x12)` 分歧。若蜜蒂未入隊，走 page 7 + cutscene 0x32/0x33（蜜蒂告別）路徑；若蜜蒂已入隊，走 page 5（無告別）+ cutscene 0x34。兩路徑合流後（先觸發各自 event_id：無蜜蒂 0x33 / 有蜜蒂 0x34）共播 page 6 + cutscene 0x35 + page 8，並讓凱拉斯 (char_id 0x10) 加入。
 
@@ -79,7 +79,7 @@ Conditional：依隊上是否有蜜蒂 (char_id 0x12) 而分支載入其肖像�
 fd2_init_battle_state_for_chapter
 iVar3 = fd2_check_party_has_char_id(0x12)   // 蜜蒂?
 if (iVar3 == 0) {
-    fd2_load_chapter_portraits_and_dump_tmp(1)   // 隊伍無蜜蒂 → 出場群組 1 進場 (她以 NPC 出戰)
+    fd2_place_spawn_group_and_dump_tmp(1)   // 隊伍無蜜蒂 → 出場群組 1 進場 (她以 NPC 出戰)
 }
 fd2_display_dialog_scene(page=0)
 fd2_pan_cursor_to_char(0)
@@ -118,8 +118,8 @@ fd2_pan_cursor_to_char(0)
 1. 從 scene tables 讀位置
 2. `fd2_save_runtime_char_to_template`
 3. **Conditional**：`fd2_check_party_has_char_id(0x12)`
-   - 若 **無蜜蒂** → `fd2_setup_chars_and_camera_for_intro(...,0,0xF,0x34,0x17,0x17,2,0x11,0x11)` + `fd2_display_dialog_scene(page=7)` + `fd2_cutscene_event_trigger(0x32)` + pan + `fd2_load_chapter_portraits_and_dump_tmp(3)` + `event_id = 0x33`（蜜蒂告別；於合流時觸發）
-   - 若 **有蜜蒂** → `fd2_display_dialog_scene(page=5)` + pan + `fd2_load_chapter_portraits_and_dump_tmp(3)` + `event_id = 0x34`
+   - 若 **無蜜蒂** → `fd2_setup_chars_and_camera_for_intro(...,0,0xF,0x34,0x17,0x17,2,0x11,0x11)` + `fd2_display_dialog_scene(page=7)` + `fd2_cutscene_event_trigger(0x32)` + pan + `fd2_place_spawn_group_and_dump_tmp(3)` + `event_id = 0x33`（蜜蒂告別；於合流時觸發）
+   - 若 **有蜜蒂** → `fd2_display_dialog_scene(page=5)` + pan + `fd2_place_spawn_group_and_dump_tmp(3)` + `event_id = 0x34`
 4. （兩路徑合流）`fd2_cutscene_event_trigger(event_id)`（無蜜蒂 0x33 / 有蜜蒂 0x34）+ `fd2_display_dialog_scene(page=6)` + `fd2_cutscene_event_trigger(0x35)` + `fd2_display_dialog_scene(page=8)`
 5. `fd2_init_runtime_char_from_base_growth(0x10=16)` — 凱拉斯加入
 6. `current_chapter_id += 1`

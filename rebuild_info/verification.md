@@ -107,7 +107,7 @@ golden 只證明「與上一次凍結的重建版相同」，跑的是 replay �
   `tools/fd2_diff/run_original.py` 也用它送鍵。
 - **原版與重建版的對稱差分要用邏輯按鍵流**：重建版的機器碼與原版不完全相同，固定 cycles 下有些段落（如單位
   移動動畫、讀檔）慢 1～2 tick；而三個等待迴圈依等待時間抽亂數（`fd2_wait_for_input_dialog_with_blink`、
-  `fd2_wait_input_with_chapter_dialog_blink`、`fd2_dialog_yes_no_prompt_loop`：進入時抽 1 次，之後每 2 tick
+  `fd2_wait_input_with_town_menu_blink`、`fd2_dialog_yes_no_prompt_loop`：進入時抽 1 次，之後每 2 tick
   遞減的倒數歸零才再抽），動畫結束時 `fd2_clear_keyboard_buffer`（tail := head）也會丟掉提早到的鍵。所以
   依絕對 tick 送同一串鍵，兩邊會在讀鍵時刻差 1 tick 處分歧。送鍵 TSR 改成一次一鍵：緩衝區空了才送、被讀走
   （head 前進）才換下一鍵、被丟掉（tail 拉回）就重送，每個鍵都在其後第一個輸入等待開始的 1 tick 內被讀到。

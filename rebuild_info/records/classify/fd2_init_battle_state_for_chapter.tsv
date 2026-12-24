@@ -1,7 +1,7 @@
 key	class	target	basis	judge	note	range
 I:000205e5:1	named_const	`CURSOR_OVERLAY_NONE`	000205e5	agent	載入戰場資料前關閉游標疊圖 【中性寫法】`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 0（不畫疊圖）；src/ 寫成字面值 0	
 I:000205ef:1	plain_value	0：清除 `data_fd2_battle_end_code`（沒有結束碼）	000205ef	agent	0 的初始化；結束碼 1、2 由戰鬥判定寫入	
-I:00020607:0	named_const	`TILE_EVENT_FLAGS_SIZE`	00020607,0002060b,00020611	agent	memset(0x375C0) 第 3 個參數；fd2_load_save_and_init_engine 以同一長度從存檔複製這個緩衝區 【中性寫法】`data_fd2_field_map_tile_event_consumed_flags_ptr` 指向的已觸發事件旗標緩衝區長度 0x20 byte	
+I:00020607:0	named_const	`CHAPTER_EVENT_STATE_SIZE`	00020607,0002060b,00020611	agent	memset(0x375C0) 第 3 個參數；fd2_load_save_and_init_engine 以同一長度從存檔複製這個緩衝區 【中性寫法】`data_fd2_chapter_event_state_ptr` 指向的已觸發事件旗標緩衝區長度 0x20 byte	
 I:00020609:0	plain_value	memset 的填入值 0	00020609,00020611	agent	清除全部已觸發事件旗標	
 I:00020619:1	plain_value	0：視窗原點 x 歸零	00020619	agent	寫入 0x53AA9	
 I:00020623:1	plain_value	0：視窗原點 y 歸零	00020623	agent	寫入 0x53AAD	

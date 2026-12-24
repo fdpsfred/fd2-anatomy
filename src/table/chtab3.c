@@ -1,7 +1,7 @@
-/* chtab3.c -- chapter intro/transition menu read-only data tables (.object2). */
+/* chtab3.c -- town and chapter transition read-only data tables (.object2). */
 #include "fd2.h"
 
-/* data_fd2_chapter_intro_menu_speaker_portrait_id_table @ 0x52659
+/* data_fd2_ui_town_menu_speaker_portrait_id_table @ 0x52659
  *
  * DATO.DAT portrait (enum char_id) of the person who speaks in each town facility,
  * indexed by enum town_menu_option. The shop menus index it with
@@ -12,7 +12,7 @@
  * fd2_dialog_open_speaker_portrait draws these five ids at fixed positions in the
  * upper part of the screen. The entry of TOWN_MENU_EXIT is never read: that option
  * opens no menu (0x2D2C6). */
-const uint8 data_fd2_chapter_intro_menu_speaker_portrait_id_table[6] = {
+const uint8 data_fd2_ui_town_menu_speaker_portrait_id_table[6] = {
     UNIT_UNUSED_81,  /* TOWN_MENU_TAVERN */
     UNIT_UNUSED_80,  /* TOWN_MENU_WEAPON_SHOP */
     0x00,            /* TOWN_MENU_EXIT (not read) */
@@ -21,7 +21,7 @@ const uint8 data_fd2_chapter_intro_menu_speaker_portrait_id_table[6] = {
     UNIT_UNUSED_84   /* TOWN_MENU_MYSTERY_SHOP */
 };
 
-/* data_fd2_chapter_per_chapter_category_table @ 0x526B9
+/* data_fd2_chapter_no_town_flag_table @ 0x526B9
  *
  * 1 = there is no town before the battle of this chapter, 0 = there is one. Indexed
  * by chapter id (CH01 = 0); the 0 of CH01 has no meaning, as no town precedes it. The
@@ -31,25 +31,25 @@ const uint8 data_fd2_chapter_intro_menu_speaker_portrait_id_table[6] = {
  * - fd2_save_current_state_to_slot: 1 skips the message after saving (0x3017C).
  * - fd2_load_state_from_selected_slot: indexed by the chapter id in the save slot; 1
  *   refuses the slot with GAME_TEXT_LOAD_NOT_IN_SHOP (0x302BF). */
-const uint8 data_fd2_chapter_per_chapter_category_table[30] = {
+const uint8 data_fd2_chapter_no_town_flag_table[30] = {
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     1, 1, 1, 0, 0, 1, 1, 1
 };
 
-/* data_fd2_chapter_intro_metadata_table @ 0x6238D
+/* data_fd2_chapter_town_metadata_table @ 0x6238D
  *
  * Town before each battle: picture variant, hidden shop hotkey and the item ids of
  * the three shops. Entry i belongs to chapter id i + 1 (CH02..CH27); CH01, CH28,
- * CH29 and CH30 have no entry. fd2_get_chapter_intro_metadata_entry returns the
+ * CH29 and CH30 have no entry. fd2_get_chapter_town_metadata_entry returns the
  * entry of a chapter id.
  *
  * The entries of CH23..CH25 are all zero and never used: those chapters have no town
- * (data_fd2_chapter_per_chapter_category_table). In the other entries
+ * (data_fd2_chapter_no_town_flag_table). In the other entries
  * hotkey_scancode is a function key with Shift (0x54..0x5D), Ctrl (0x5E..0x67) or Alt
  * (0x68..0x71).
  *
  * The initializer lists the bytes of each entry in field order. */
-const chapter_intro_metadata_entry data_fd2_chapter_intro_metadata_table[26] = {
+const chapter_town_metadata_entry data_fd2_chapter_town_metadata_table[26] = {
     0x00, 0x00, 0x54, 0x80, 0x81, 0x84, 0xa5, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xc0, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x01, 0x16, 0x35, 0xc0, 0xc1, 0x84, 0xff, 0xff,  /* chapter id 1 */
     0x02, 0x01, 0x5f, 0x00, 0x01, 0x20, 0x84, 0xa5, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xc0, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xc1, 0xce, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,  /* chapter id 2 */
     0x00, 0x02, 0x6a, 0x01, 0x21, 0x2d, 0x35, 0x81, 0x84, 0x85, 0xa5, 0xff, 0xff, 0xff, 0xff, 0xc0, 0xc1, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x60, 0xce, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,  /* chapter id 3 */

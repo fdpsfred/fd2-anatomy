@@ -21,7 +21,7 @@
 - fd2_chapter_23_end 0x24A39、fd2_chapter_29_end 0x256FE 的 0x40：加亮迴圈的上界，亮度增量 EBX 從 0 起（0x24A18、0x256DF `XOR EBX,EBX`）、每圈加 2（0x24A36）或加 1（0x256FD），`CMP EBX,0x40`／`JL`（有號）。是 6 bit 分量的級數，寫 `VGA_DAC_LEVEL_COUNT`，與 `rest_gfx_palette` 交給本單位的要求一致。比較是有號的：fd2_chapter_23_end 的迴圈變數 `brightness` 是 `int`，src/ 寫 `(int)VGA_DAC_LEVEL_COUNT`（轉型不改變指令，標明比較是有號的）；fd2_chapter_29_end 的迴圈變數 `brightness` 是 `int`，直接寫 `VGA_DAC_LEVEL_COUNT`。
 - fd2_chapter_29_end 0x25724、fd2_chapter_30_end 0x258BE 的 0x3E：減亮迴圈的起始亮度增量，`MOV EBX,0x3E` 後每圈 `DEC EBX`、`TEST EBX,EBX`／`JGE`（0x25745-0x25748、0x258DF-0x258E2），亮度增量 0x3E～0 共 63 步。第 29 章的加亮迴圈最後一步已用 0x3F（`VGA_DAC_COMPONENT_MAX`）寫過色盤（0x256FD-0x25701 的上界 0x40 不含），減亮從下一階開始，寫成 `VGA_DAC_COMPONENT_MAX - 1`，與 `rest_anim_aniui` 對 fd2_animate_palette_flash_pulse_white 同形迴圈（0x35E96）的寫法相同。第 30 章的迴圈形狀相同；它之前的色盤是否已是全白，本單位沒有讀前面呼叫的函式，是推論，但起點同樣是「分量上限的前一階」，寫法一致。兩個函式的迴圈變數 `brightness` 都是 `int`，`brightness >= 0` 是有號比較，編成與原版相同的 `TEST EBX,EBX`／`JGE`，初值不需要轉型。
 
-**3. 第 26 章的對話頁基底 5 與 8（保留字面）。** fd2_chapter_26_end 0x24F30-0x24F3C 讀 `data_fd2_field_map_tile_event_consumed_flags_ptr` 指向的緩衝區 +0xC 的 byte、`ADD EAX,5` 後推入成為 fd2_display_dialog_scene 的頁編號；0x24FB1-0x24FBD 同樣讀 +0xC 後 `ADD EAX,8`。5 與 8 是章節文字的頁編號，`param_fd2_display_dialog_scene_1` 已決定各章頁編號保留字面，這裡的基底同樣是頁編號，保留字面 5、8。
+**3. 第 26 章的對話頁基底 5 與 8（保留字面）。** fd2_chapter_26_end 0x24F30-0x24F3C 讀 `data_fd2_chapter_event_state_ptr` 指向的緩衝區 +0xC 的 byte、`ADD EAX,5` 後推入成為 fd2_display_dialog_scene 的頁編號；0x24FB1-0x24FBD 同樣讀 +0xC 後 `ADD EAX,8`。5 與 8 是章節文字的頁編號，`param_fd2_display_dialog_scene_1` 已決定各章頁編號保留字面，這裡的基底同樣是頁編號，保留字面 5、8。
 
 **4. 收集道具的範圍與件數（退回 `consts_item_id`）。** fd2_chapter_21_end 的兩個迴圈都以道具編號 0xD1（黃金徽章 `GOLD_BADGE`）起（0x2418A、0x241D6 `MOV byte ptr [ESP+0x54],0xD1`），以 `CMP EAX,0xD7`／`JGE` 結束（0x2419A-0x2419F、0x241E6-0x241EB），範圍是 0xD1～0xD6（火之眼 `FIRE_EYE`）；計數 EBX 在 0x2413B 清 0、每次 fd2_find_inventory_slot_with_item 回傳不是 −1 就加 1（0x241C5-0x241CA），0x241CD `CMP EBX,0x6`／0x241D0 JNZ。6 等於這個範圍的道具數。這四筆都是道具編號或由道具編號範圍導出的數，src/include/ 還沒有道具編號的列舉；單位清單的 `consts_item_id`（道具編號的常數，收其他單位退回的同類常數）負責定義 `ITEM_GOLD_BADGE`、`ITEM_FIRE_EYE` 等名稱，所以退回給它，不在本單位另訂一套。建議寫法見「交出的事項」。
 
@@ -67,7 +67,7 @@ src/ 的修改只有新增兩個 enum、把字面值換成同值的常數（加�
 1. `src/include/field.h`：在 HEAD 的這一行
 
 ```c
-/* Buffer pointed to by data_fd2_field_map_tile_event_consumed_flags_ptr:
+/* Buffer pointed to by data_fd2_chapter_event_state_ptr:
 ```
 
    之前插入下列整段（只有本單位使用；檔中已有就確認逐字相同後跳過，不同就停下回報 blocked）：
@@ -118,8 +118,8 @@ enum ch23_rodman_recruit_rule {
 | local:fd2_chapter_29_end:uVar2 | 0x3e | 1 | VGA_DAC_COMPONENT_MAX - 1 | 00025724, 00025745-00025748 | 減亮起點：加亮最後一步已寫過分量上限，從前一階開始 |
 | local:fd2_chapter_29_end:uVar2 | 0x40 | 1 | VGA_DAC_LEVEL_COUNT | 000256df, 000256fd-00025701 | 加亮迴圈的上界：分量級數；有號比較，迴圈變數 brightness 是 int |
 | local:fd2_chapter_30_end:brightness_add | 0x3e | 1 | VGA_DAC_COMPONENT_MAX - 1 | 000258be, 000258df-000258e2 | 減亮起點：分量上限的前一階，與第 29 章同形 |
-| m:b:m:g:data_fd2_field_map_tile_event_consumed_flags_ptr+0x0[] | 0x5 | 1 | 5 | 00024f35-00024f3c | 章節文字的頁編號基底，頁編號保留字面 |
-| m:b:m:g:data_fd2_field_map_tile_event_consumed_flags_ptr+0x0[] | 0x8 | 1 | 8 | 00024fb6-00024fbd | 章節文字的頁編號基底，頁編號保留字面 |
+| m:b:m:g:data_fd2_chapter_event_state_ptr+0x0[] | 0x5 | 1 | 5 | 00024f35-00024f3c | 章節文字的頁編號基底，頁編號保留字面 |
+| m:b:m:g:data_fd2_chapter_event_state_ptr+0x0[] | 0x8 | 1 | 8 | 00024fb6-00024fbd | 章節文字的頁編號基底，頁編號保留字面 |
 
 ## 個別決定
 

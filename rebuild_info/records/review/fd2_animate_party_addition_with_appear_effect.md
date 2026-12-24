@@ -7,7 +7,7 @@
 | 00032999-000329a7 | src/anim/aniui.c:647-659 | 行為相同 | 入口 `PUSH 0x3C`、`CALL __CHK` 是編譯器的堆疊探測；保存 EBX、ESI、EDI、EBP，`SUB ESP,0x10` 配置四個堆疊區域變數：[ESP] 音效庫、+4 閃光精靈表、+8 場景備份、+0xC 畫格編號。唯一的參數在入口 +4，cdecl，沒有回傳值（返回時 EAX 是 `free` 留下的值）。重建版與原版同為 249 條指令，正規化後逐條相同 |
 | 000329aa-000329cf | src/anim/aniui.c:661-664 | 行為相同 | 兩次呼叫 fd2_load_dat_resource（0x111BA，cdecl 三個參數）：檔名 0x51A4D、舊緩衝區 0、編號 0x5F（`FDOTHER_PARTY_JOIN_SFX_BANK`）與 9（`FDOTHER_PARTY_JOIN_FLASH_SPRITES`），回傳值存 [ESP] 與 [ESP+4] |
 | 000329d3-000329f5 | src/anim/aniui.c:665-666 | 行為相同 | `malloc`（0x36D16）配置 0x25680（`WORK_AREA_SIZE`）byte，回傳值不檢查；`memmove`（0x373C4）把 0x53A49 `data_fd2_graphics_work_area_ptr` 指的工作區存進備份 |
-| 000329f8-00032a07 | src/anim/aniui.c:668-669 | 行為相同 | 先把 0x53BEB `data_fd2_battle_runtime_char_count` 存進 EDI，再把參數 [ESP+0x24] 原樣推入呼叫 fd2_load_chapter_portraits_and_dump_tmp（0x10B4E）；該函式在 0x10BE4-0x10BE8 拿它與出場紀錄的 `spawn_group` 比較，所以參數名是 `spawn_group` |
+| 000329f8-00032a07 | src/anim/aniui.c:668-669 | 行為相同 | 先把 0x53BEB `data_fd2_battle_runtime_char_count` 存進 EDI，再把參數 [ESP+0x24] 原樣推入呼叫 fd2_place_spawn_group_and_dump_tmp（0x10B4E）；該函式在 0x10BE4-0x10BE8 拿它與出場紀錄的 `spawn_group` 比較，所以參數名是 `spawn_group` |
 | 00032a0a-00032a12 | src/anim/aniui.c:671 | 行為相同 | 畫格編號設 0，`JMP` 到 0x32BB5 的測試 |
 | 00032a17-00032a1e | src/anim/aniui.c:679 | 行為相同 | 新單位迴圈的遞增與測試：`CMP ESI,[0x53BEB]`、`JGE` 離開，有號，人數每次重讀 |
 | 00032a24-00032a6c | src/anim/aniui.c:680-690 | 行為相同 | ESI × 0x50 加 0x53A45 `data_fd2_battle_runtime_char_array_ptr` 得到元素位址，`MOVZX` 讀 +0 `pos_x`、+1 `pos_y`；四個有號比較依序是欄小於原點欄減 1（`JL`）、欄大於原點欄加 0x51A87 的寬（`JG`）、列小於原點列（`JL`）、列大於原點列加 0x51A8B 的高加 1（`JG`），任一成立就跳回遞增。不測試死亡位元 |

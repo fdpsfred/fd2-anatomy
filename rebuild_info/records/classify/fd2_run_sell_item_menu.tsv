@@ -22,7 +22,7 @@ S:0002f683:W	local_array_elem	框架 −0x14 起 uint8[8] 可賣道具 ID 陣列
 I:0002f694:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：索引 ×4（SHL 2）	0002f692,0002f694,0002f697	agent	EAX = 賣方索引 EDI，SHL 2 得 idx*4，0x2F697 ADD EAX,EDI 得 idx*5，再由 0x2F699 SHL 4 得 idx*0x50
 I:0002f699:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：idx×5 再 ×16（SHL 4）	0002f697,0002f699,0002f6a2	agent	SHL 4 得 idx*0x50，0x2F6A2 以 [EDX+EAX+7] 加到陣列基底
 M:0002f6a2:R	struct_field	`runtime_char.form_id`	0002f69c,0002f6a2,0002f6a7,0002f6a8	agent	EDX = `data_fd2_battle_runtime_char_array_ptr`，EAX = 賣方索引×0x50；讀出後加 1 寫進 `data_fd2_dialog_last_action_text_id_param`，供「沒有可賣的道具」對話引用賣方名稱 【中性寫法】`runtime_char` +0x07 `form_id`（uint8）
-M:0002f6b2:R	array_elem	`data_fd2_ui_town_menu_cursor`	0002f6ad,0002f6b2,0002f6b9,0002f6ba	agent	以 0x5412B 的值當索引，MOVZX 讀表 0x52659 的 byte，以第 1 個參數傳給 fd2_dialog_open_speaker_portrait（DATO.DAT 肖像編號，表值 0x81、0x80、0、0x82、0x83、0x84） 【中性寫法】`data_fd2_chapter_intro_menu_speaker_portrait_id_table` 第 `data_fd2_ui_town_menu_cursor` 項（uint8）：目前商店模式的說話者肖像編號
+M:0002f6b2:R	array_elem	`data_fd2_ui_town_menu_cursor`	0002f6ad,0002f6b2,0002f6b9,0002f6ba	agent	以 0x5412B 的值當索引，MOVZX 讀表 0x52659 的 byte，以第 1 個參數傳給 fd2_dialog_open_speaker_portrait（DATO.DAT 肖像編號，表值 0x81、0x80、0、0x82、0x83、0x84） 【中性寫法】`data_fd2_ui_town_menu_speaker_portrait_id_table` 第 `data_fd2_ui_town_menu_cursor` 項（uint8）：目前商店模式的說話者肖像編號
 I:0002f6c2:0	flag_value	fd2_display_dialog_scene 第 9 個參數：肖像眨眼旗標 1（真）	0002f6c2,0002f6ea	agent	第一個 PUSH 是第 9 個參數；輸出字元時執行肖像眨眼
 I:0002f6c4:0	named_const	`DIALOG_LINE_HEIGHT`	0002f6c4,0002f6ea	agent	fd2_display_dialog_scene 第 8 個參數 【中性寫法】遊戲文字的行高 0x13 列
 I:0002f6c6:0	named_const	`DIALOG_TEXT_BG_COLOR`	0002f6c6,0002f6ea	agent	fd2_display_dialog_scene 第 7 個參數 【中性寫法】遊戲文字的背景色盤索引 0x4A
@@ -48,7 +48,7 @@ I:0002f7c4:1	plain_value	賣價公式 價格 × 3 ÷ 4 中乘 3 的分解：SHL 
 I:0002f7cb:1	compiler_idiom	有號除以 4 的捨入修正：SAR EDX,0x1F 取符號	0002f7c9,0002f7cb,0002f7ce,0002f7d1	agent	SAR 31、SHL 2、SBB 再 SAR 2 是編譯器對 int / 4 的編碼，沒有原始碼數值；價格×3 恆非負，修正量恆為 0
 I:0002f7ce:1	compiler_idiom	有號除以 4 的捨入修正：SHL EDX,2 把符號擴展轉成 −4 並以進位旗標補 1	0002f7cb,0002f7ce,0002f7d1	agent	與 0x2F7D1 SBB 合起來在被除數為負時加 3，讓 SAR 2 向零截斷；沒有原始碼數值
 I:0002f7d3:1	plain_value	賣價公式 價格 × 3 ÷ 4 的除數 4（SAR 2）	0002f7d1,0002f7d3,0002f7d6	agent	結果寫進 `data_fd2_dialog_last_action_value_param`，供確認對話顯示賣價，交易成立後以 fd2_animate_money_increment 的參數加到金錢
-M:0002f7e0:R	array_elem	`data_fd2_ui_town_menu_cursor`	0002f7db,0002f7e0,0002f7e7,0002f7e8	agent	同 0x2F6B2 的讀法，以第 1 個參數傳給 fd2_dialog_open_speaker_portrait 【中性寫法】`data_fd2_chapter_intro_menu_speaker_portrait_id_table` 第 `data_fd2_ui_town_menu_cursor` 項（uint8）：目前商店模式的說話者肖像編號
+M:0002f7e0:R	array_elem	`data_fd2_ui_town_menu_cursor`	0002f7db,0002f7e0,0002f7e7,0002f7e8	agent	同 0x2F6B2 的讀法，以第 1 個參數傳給 fd2_dialog_open_speaker_portrait 【中性寫法】`data_fd2_ui_town_menu_speaker_portrait_id_table` 第 `data_fd2_ui_town_menu_cursor` 項（uint8）：目前商店模式的說話者肖像編號
 I:0002f7f0:0	flag_value	fd2_display_dialog_scene 第 9 個參數：肖像眨眼旗標 1（真）	0002f7f0,0002f818	agent	第一個 PUSH 是第 9 個參數
 I:0002f7f2:0	named_const	`DIALOG_LINE_HEIGHT`	0002f7f2,0002f818	agent	fd2_display_dialog_scene 第 8 個參數 【中性寫法】遊戲文字的行高 0x13 列
 I:0002f7f4:0	named_const	`DIALOG_TEXT_BG_COLOR`	0002f7f4,0002f818	agent	fd2_display_dialog_scene 第 7 個參數 【中性寫法】遊戲文字的背景色盤索引 0x4A

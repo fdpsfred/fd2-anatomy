@@ -1,7 +1,7 @@
 key	class	target	basis	judge	note	range
 S:0002d62e:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：目的緩衝區的起點線性位址	0002d62a-0002d62d,0002d62e,0002d650,0002d659	agent	四個 PUSH 後 [ESP+0x14] 即入口 +4；放進 EDI 後每列以 PUSH EDI 成為 memmove 的第 1 個參數（目的），每列加上第 2 個參數的列距	
 S:0002d632:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目的緩衝區的列距（byte）	0002d632,0002d659	agent	[ESP+0x18] 即入口 +8；放進 EBP，每列 ADD EDI,EBP 推進目的位址；兩個呼叫者都傳 0x140（VGA 畫面寬度）	
-M:0002d63c:R	array_elem	`data_fd2_ui_menu_screen_sprite_atlas_buf_ptr` 指向的選單精靈圖集 +6 起的位移表第 2 項（+0xE，從圖集起點到金錢數字精靈資料的 byte 位移）	0002d636,0002d63c,0002d63f	agent	EBX 由 0x2D636 讀出圖集起點，ADD 後成為數字精靈資料的位址；+0xE = 6 + 2×4，與 fd2_render_chapter_intro_dialog_panels 讀同一張位移表的固定項一致	
+M:0002d63c:R	array_elem	`data_fd2_ui_menu_screen_sprite_atlas_buf_ptr` 指向的選單精靈圖集 +6 起的位移表第 2 項（+0xE，從圖集起點到金錢數字精靈資料的 byte 位移）	0002d636,0002d63c,0002d63f	agent	EBX 由 0x2D636 讀出圖集起點，ADD 後成為數字精靈資料的位址；+0xE = 6 + 2×4，與 fd2_render_town_menu_panels 讀同一張位移表的固定項一致	
 I:0002d63f:1	field_offset	`sizeof(image_header)`	0002d63c,0002d63f,0002d647,0002d651	agent	加到精靈資料指標上跳過標頭，得到像素資料第 0 列起點；之後的列由 sprite_idx×6 選擇 【中性寫法】數字精靈資料的 4 byte 標頭長度：加 4 後指向像素資料	
 I:0002d642:2	stride_part	`MONEY_DIGIT_WIDTH`	0002d642,0002d647	agent	IMUL 把起始列索引乘上每列 byte 數，加到像素資料起點；與 0x2D65B 每列推進 6 byte 一致，像素資料是寬 6 的連續列 【中性寫法】數字精靈像素資料的列距 6 byte（每列 6 個像素），乘上第 3 個參數得到起始列的位移	
 S:0002d642:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：數字精靈像素資料的起始列索引（數字值 ×9 + 捲動畫格）	0002d642,0002d647	agent	[ESP+0x1C] 即入口 +0xC；乘 6 後加到像素資料起點；呼叫者 0x2D4DC、0x2D605 傳入數字 ×9 加畫格的值	

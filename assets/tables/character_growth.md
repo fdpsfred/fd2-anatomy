@@ -93,7 +93,7 @@ spell_learning_idx = 0xFF（無）
 
 68 entries 涵蓋 32 角色的基礎 growth 與轉職後 growth，含少數 reserved slot。最後一筆
 （entry 67 = `08 0C 08 0A 03 03 0A 0F 00 00 FF`）結束於 `0x6238D`，其後緊接
-`data_fd2_chapter_intro_metadata_table @ 0x6238D`，兩表零 padding（`0x6238D` 起的
+`data_fd2_chapter_town_metadata_table @ 0x6238D`，兩表零 padding（`0x6238D` 起的
 `00 00 54 ...` 是 intro_metadata entry[0] 的 bCategory / hotkey，不屬本表）。
 
 ## 對應 spell_learning

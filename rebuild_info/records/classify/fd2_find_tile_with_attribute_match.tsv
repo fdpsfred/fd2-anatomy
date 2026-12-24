@@ -1,5 +1,5 @@
 key	class	target	basis	judge	note	range
-S:00015e03:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：要找的格事件編號	00015dfd-00015e00,00015e03,00015e53	agent	SUB ESP,0xc 與 3 個 PUSH 後 ESP 為入口 −0x18，[ESP+0x1c] 即入口 +4；載入 ESI 後只在 0x15E53 與輸出區塊 +2 的格事件編號（0x15E42 MOVZX 的 word）做 32 位元相等比較；唯一呼叫者 0x13C58 推入 EBP，EBP 同時是 0x13C47 讀 data_fd2_field_map_tile_event_consumed_flags_ptr 的索引	
+S:00015e03:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：要找的格事件編號	00015dfd-00015e00,00015e03,00015e53	agent	SUB ESP,0xc 與 3 個 PUSH 後 ESP 為入口 −0x18，[ESP+0x1c] 即入口 +4；載入 ESI 後只在 0x15E53 與輸出區塊 +2 的格事件編號（0x15E42 MOVZX 的 word）做 32 位元相等比較；唯一呼叫者 0x13C58 推入 EBP，EBP 同時是 0x13C47 讀 data_fd2_chapter_event_state_ptr 的索引	
 S:00015e07:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：呼叫者提供的 2 byte 輸出區塊位址（+0 x、+1 y）	00015e07,00015e57,00015e5d	agent	ESP 為入口 −0x18，[ESP+0x20] 即入口 +8；載入 EDI 後全程不變，找到時 0x15E57、0x15E5D 經 EDI 寫出；唯一呼叫者以 0x13C53 LEA EAX,[ESP+0x8] 取自己框架內的位址推入	
 I:00015e0b:1	plain_value	y 迴圈計數的初值 0	00015e0b	agent	MOV dword ptr [ESP+0x8],0x0 把 y 從第 0 列開始；0 的初始化	
 S:00015e0b:W	local_var	框架 −0x10：y 座標迴圈計數（外層迴圈，列）	00015e00,00015e0b	agent	ESP 為入口 −0x18，[ESP+0x8] 即框架 −0x10；初值 0，0x15E15 遞增，0x15E19 與 data_fd2_battle_map_height_tiles 比較，對應 src/ 的 y	

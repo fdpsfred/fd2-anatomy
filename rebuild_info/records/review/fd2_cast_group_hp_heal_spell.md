@@ -12,4 +12,4 @@
 | 000211de-000211ec | src/spell/spelleff.c:524 | 行為相同 | 推入 `base_heal`（[ESP+0x20]，迴圈頂的入口 +0x10），以 `MOVZX EAX,byte [ESI+EBP]` 零擴展讀出第 i 個目標索引推入，呼叫 fd2_apply_hp_heal_and_award_xp（0x1C916），`ADD ESP,0x8`；回傳的治療量留在 EAX，src/ 以 `int` 接收 |
 | 000211ef-000211fc | src/spell/spelleff.c:525-526 | 行為相同 | 重讀第 i 個目標索引到 EBX，由右至左推入它、0x69（`UI_SPRITE_FLOAT_DIGITS_GREEN`）與 EAX（治療量），呼叫 fd2_show_damage_number（0x1E0DB），`ADD ESP,0xC`；EAX 在兩次呼叫之間沒有被改寫 |
 | 000211ff-00021202 | src/spell/spelleff.c:523 | 行為相同 | `INC ESI`，`CMP ESI,EDI`／`JL` 有號比較，小於目標數時回到 0x211DE；`int32` 的 `<` 同樣是有號比較 |
-| 00021204 | src/spell/spelleff.c:529-531 | 行為相同 | `JMP` 0x21190 的共用尾段（fd2_composite_battle_frame(0)、fd2_animate_spell_projectile_paths、還原四個暫存器、`RET`）；src/ 寫成函式自己的兩個呼叫，重建版跳進同一個檔中共用的結尾，序列相同 |
+| 00021204 | src/spell/spelleff.c:529-531 | 行為相同 | `JMP` 0x21190 的共用尾段（fd2_composite_battle_frame(0)、fd2_animate_floating_damage_queue、還原四個暫存器、`RET`）；src/ 寫成函式自己的兩個呼叫，重建版跳進同一個檔中共用的結尾，序列相同 |

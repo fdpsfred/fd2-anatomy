@@ -17,7 +17,7 @@
 | 00033d59-00033d59 | src/field/chinit.c:1388 | 行為相同 | 呼叫 0x134E4 fd2_clear_all_chars_facing，沒有參數 |
 | 00033d5e-00033d82 | src/field/chinit.c:1389-1390 | 行為相同 | 由右至左推入 1（眨眼旗標）、0x13 `DIALOG_LINE_HEIGHT`、0x4A `DIALOG_TEXT_BG_COLOR`、0x4C `DIALOG_TEXT_SHADOW_COLOR`、0xCD `DIALOG_TEXT_FILL_COLOR`、0x140 `SCREEN_PITCH`、0xA0000 `SCREEN_BASE`、頁編號 0，最後推入 [0x53A79] `data_fd2_current_chapter_text_ptr` 的值；呼叫 0x15F84 fd2_display_dialog_scene（cdecl 九個參數），`ADD ESP,0x24` 清除，回傳值不使用 |
 | 00033d85-00033d85 | src/field/chinit.c:1391 | 行為相同 | 以 32 位元把 0 寫入 [0x51A83] `data_fd2_battle_cursor_overlay_mode`；src/ 寫 `CURSOR_OVERLAY_NONE`（值 0） |
-| 00033d8f-00033d9a | src/field/chinit.c:1392 | 行為相同 | 由右至左推入出場群組 6、目標 Y 0x10、目標 X 0，呼叫 0x35822 fd2_cinematic_chapter_portrait_dump_with_white_flash（cdecl 三個參數：目標 X、目標 Y、出場群組），`ADD ESP,0xc` 清除。src/ 的引數 (0, 0x10, 6) 順序相同 |
+| 00033d8f-00033d9a | src/field/chinit.c:1392 | 行為相同 | 由右至左推入出場群組 6、目標 Y 0x10、目標 X 0，呼叫 0x35822 fd2_cinematic_place_spawn_group_with_white_flash（cdecl 三個參數：目標 X、目標 Y、出場群組），`ADD ESP,0xc` 清除。src/ 的引數 (0, 0x10, 6) 順序相同 |
 | 00033d9d-00033da8 | src/field/chinit.c:1393 | 行為相同 | 同上，引數 (7, 0x10, 7) |
 | 00033dab-00033dab | src/field/chinit.c:1394 | 行為相同 | 以 32 位元把 1 寫入 [0x51A83]；src/ 寫 `CURSOR_OVERLAY_CURSOR_ONLY`（值 1） |
 | 00033db5-00033db5 | src/field/chinit.c:1395-1396 | 行為相同 | `JMP 0x33594`：此時 ESP 是入口值 −4（只剩入口推入的 EBX），跳進 fd2_chapter_15_init 的共用尾段：推入 0 呼叫 0x12D7B fd2_pan_cursor_to_char、`ADD ESP,4`、`POP EBX` 還原本函式入口保存的 EBX、`RET` 返回本函式的呼叫者。src/ 寫成 `fd2_pan_cursor_to_char(0)` 後返回，效果相同；重建版的機器碼與改寫前的建置相同 |

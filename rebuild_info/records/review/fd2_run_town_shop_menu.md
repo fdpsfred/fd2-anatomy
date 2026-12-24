@@ -1,0 +1,38 @@
+# fd2_run_town_shop_menu
+
+判斷者：agent
+
+| asm | src | 判斷 | 理由 |
+| --- | --- | --- | --- |
+| 0002e341-0002e35c | src/ui_menu/chintro.c:109-125 | 行為相同 | 編譯器序言 `PUSH 0x50`／`CALL __CHK`（0x36CD7）、保存 EBX/ESI/EDI/EBP、`SUB ESP,0x18`：框架 −0x28 起 0xC byte 是 `shop_item_ids`（`CHAPTER_SHOP_WEAPON_SLOTS`），−0x1C 是 `return_code`，−0x18 是 `select_result`，−0x14 是 `chapter_category`。`[ESP+0x2C]`（入口 +4）的 `town_picture_bitmap` 放 EBP；`confirmed_option` 放 EDI 並 `XOR` 成 0，同時把 0 存進 `return_code`；`scratch` 放 ESI，先設 0xC（`FDOTHER_SHOP_MENU_ATLAS`）。重建版的探測大小與框架大小相同，只有兩個 byte 區域變數的框架位置互換（`chapter_category` 在 −0x18、`select_result` 在 −0x14），試過調換宣告順序仍相同，只影響堆疊配置；結尾 `JMP 0x2D9F6` 進入 fd2_wait_input_with_town_menu_blink 的共用尾段，重建版是自己的尾段，兩者都是 `ADD ESP`、還原四個暫存器、`RET` |
+| 0002e361-0002e371 | src/ui_menu/chintro.c:127-129 | 行為相同 | 推入 0x53C03（`data_fd2_chapter_current_chapter_id`）的值呼叫 fd2_get_chapter_town_metadata_entry（0x4E4B9），`ADD ESP,0x4`；回傳的項目 +0 的 byte（`chapter_town_metadata_entry.category`）存進框架 byte |
+| 0002e375-0002e38e | src/ui_menu/chintro.c:131-135 | 行為相同 | 0x5412B（`data_fd2_ui_town_menu_cursor`）等於 3（`TOWN_MENU_ITEM_SHOP`）時 ESI=0x1D（`FDOTHER_SHOP_MENU_ATLAS_STATE_3`）跳過下一個比較；否則等於 5（`TOWN_MENU_MYSTERY_SHOP`）時 ESI=0x3F（`FDOTHER_SHOP_MENU_ATLAS_STATE_5`）；都不是時保留 0xC。只有相等比較，沒有號性問題 |
+| 0002e393-0002e3a7 | src/ui_menu/chintro.c:137-139 | 行為相同 | 由右至左推入 ESI、0x54147（`data_fd2_ui_menu_screen_sprite_atlas_buf_ptr`）的舊值、0x51A4D（`data_fd2_string_resource_filename_fdother_dat`）呼叫 fd2_load_dat_resource（0x111BA），`ADD ESP,0xC`；回傳值寫回 0x54147 |
+| 0002e3ac-0002e3be | src/ui_menu/chintro.c:140-141 | 行為相同 | 以剛載入、仍在 EAX 的圖集（src/ 寫成讀全域，編出的指令同樣直接用 EAX）推入 0（精靈 0：全畫面背景）、圖集、0x140（`SCREEN_PITCH`）、0xA0000（`SCREEN_BASE`）呼叫 fd2_blit_indexed_sprite_rle（0x16886），`ADD ESP,0x10` |
+| 0002e3c1-0002e3e5 | src/ui_menu/chintro.c:142-146 | 行為相同 | 呼叫 fd2_play_palette_fade_in（0x1F525）；推入 0xC8 呼叫 delay（0x375B2，200 ms），`ADD ESP,0x4`；以 0x5412B 為索引讀 0x52659（`data_fd2_ui_town_menu_speaker_portrait_id_table`）的 byte、零擴展後呼叫 fd2_dialog_open_speaker_portrait（0x1956B），`ADD ESP,0x4` |
+| 0002e3e8-0002e3f0 | src/ui_menu/chintro.c:148-152 | 行為相同 | 再從 0x54147 讀圖集位址到 EAX，ESI = [EAX+0xA]（位移表第 1 項，int32）+ EAX：金錢面板精靈的位址，存進 `scratch` |
+| 0002e3f2-0002e402 | src/ui_menu/chintro.c:153 | 行為相同 | 推入 0x140、ESI、0xA76C5（`PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 5, 95)`）呼叫 fd2_dialog_sprite_blit_normal（0x4E8AF），`ADD ESP,0xC` |
+| 0002e405-0002e41e | src/ui_menu/chintro.c:154-155 | 行為相同 | 推入 8（`GOLD_DISPLAY_DIGITS`）、0x1F（`UI_SPRITE_DIGITS_WHITE`）、0x53BF3（`data_fd2_shared_party_total_gold`）的值、0x140、0xA7BD0（`PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 16, 99)`）呼叫 fd2_render_decimal_number_to_buffer（0x187D6），`ADD ESP,0x14` |
+| 0002e421-0002e437 | src/ui_menu/chintro.c:156-158 | 行為相同 | 推入 0x140、ESI、0x53C5F（`data_fd2_ui_slide_bg_snapshot_buf_ptr`）的值 + 0x76C5（`PIXEL_ADDR(0, SCREEN_PITCH, 5, 95)`）呼叫 fd2_dialog_sprite_blit_normal，`ADD ESP,0xC` |
+| 0002e43a-0002e459 | src/ui_menu/chintro.c:159-161 | 行為相同 | 推入 8、0x1F、金錢、0x140、快照位址 + 0x7BD0（`PIXEL_ADDR(0, SCREEN_PITCH, 16, 99)`）呼叫 fd2_render_decimal_number_to_buffer，`ADD ESP,0x14` |
+| 0002e45c-0002e46c | src/ui_menu/chintro.c:163-167 | 行為相同 | 0x5412B 等於 1（`TOWN_MENU_WEAPON_SHOP`）時 ESI=0x1F5（`GAME_TEXT_SHOP_BUY_GREETING`），否則 0x1B8（`GAME_TEXT_SHOP_WELCOME`）。重建版的值放在 `scratch`，與原版同在 ESI |
+| 0002e471-0002e49e | src/ui_menu/chintro.c:168-170 | 行為相同 | 由右至左推入 1、0x13（`DIALOG_LINE_HEIGHT`）、0x4A（`DIALOG_TEXT_BG_COLOR`）、0x4C（`DIALOG_TEXT_SHADOW_COLOR`）、0xCD（`DIALOG_TEXT_FILL_COLOR`）、0x140、0xA94CC（`PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119)`）、ESI、0x53A7D（`data_fd2_all_game_text_ptr`）的值呼叫 fd2_display_dialog_scene（0x15F84），`ADD ESP,0x24`；推入 0 呼叫 fd2_paint_portrait_to_dialog_area（0x16559），`ADD ESP,0x4` |
+| 0002e4a1-0002e4ab | src/ui_menu/chintro.c:172-173 | 行為相同 | 0x5414B（`data_fd2_ui_menu_saved_cursor_idx`）與 0x5414F（`data_fd2_ui_menu_saved_scroll_offset`）各寫 dword 0，只在進入迴圈前一次 |
+| 0002e4b5-0002e4c2 | src/ui_menu/chintro.c:174-176 | 行為相同 | 迴圈頂端：EDI 寫進 0x53C57（`data_fd2_ui_menu_cursor_idx`），推入 0 呼叫 fd2_animate_town_menu_options_spread（0x2D669），`ADD ESP,0x4`。`do`／`while` 沒有先跳到測試 |
+| 0002e4c5-0002e4d6 | src/ui_menu/chintro.c:177-181 | 行為相同 | 呼叫 fd2_town_facility_menu_input_loop（0x2D7BD），AL 存進框架 byte（`select_result` 是 uint8，−1 存成 0xFF）；零擴展後與 1（`MENU_SELECT_CONFIRMED`）比較，相等時把 0x53C57 讀進 EDI（`confirmed_option`） |
+| 0002e4dc-0002e4fa | src/ui_menu/chintro.c:182-185 | 行為相同 | 推入 1 呼叫 fd2_animate_town_menu_options_spread，`ADD ESP,0x4`；以 `MOV EAX,ESP` 取框架 −0x28 的 `shop_item_ids` 位址推入呼叫 fd2_load_chapter_shop_item_ids（0x2D392），`ADD ESP,0x4`；回傳值的 AL 零擴展進 EBX（`shop_item_count`）寫進 0x5413F（`data_fd2_ui_menu_list_item_count`）；呼叫 fd2_close_intro_dialog_with_slide_out（0x2D31B）。不論確認或取消每輪都做 |
+| 0002e4ff-0002e522 | src/ui_menu/chintro.c:186-188 | 行為相同 | 框架 byte 零擴展與 1 比較，不等跳到迴圈測試 0x2E5A2；相等時 0x53C57 等於 0（`SHOP_OPTION_BUY`）就推入 `shop_item_ids` 位址與 EBX 呼叫 fd2_run_buy_item_menu（0x2F0B0），`ADD ESP,0x8`，再跳到 0x2E548 |
+| 0002e524-0002e543 | src/ui_menu/chintro.c:189-195 | 行為相同 | `CMP EAX,[0x53C57]` 借用 0x2E504 比較後留在 EAX 的 1（`SHOP_OPTION_SELL`），相等呼叫 fd2_run_sell_item_menu（0x2F642）；否則等於 2（`SHOP_OPTION_EQUIP`）呼叫 fd2_run_equip_member_menu（0x2F883）；其他值呼叫 fd2_run_give_item_menu（0x2F8EA）。重建版編出的指令相同 |
+| 0002e548-0002e555 | src/ui_menu/chintro.c:196-198 | 行為相同 | 再以 0x5412B 讀說話者頭像編號、零擴展後呼叫 fd2_dialog_open_speaker_portrait，`ADD ESP,0x4`。重建版讀全域時用 EDX 當索引暫存器（原版 EAX），只是暫存器配置不同 |
+| 0002e55a-0002e59f | src/ui_menu/chintro.c:199-207 | 行為相同 | `ADD ESP,0x4` 之後 0x5412B 等於 1 時 ESI=0x1F7（`GAME_TEXT_SHOP_ANYTHING_ELSE`），否則 0x1B8；以與 0x2E471 相同的九個參數呼叫 fd2_display_dialog_scene，`ADD ESP,0x24`；推入 0 呼叫 fd2_paint_portrait_to_dialog_area，`ADD ESP,0x4` |
+| 0002e5a2-0002e5aa | src/ui_menu/chintro.c:209 | 行為相同 | 迴圈條件：框架 byte 零擴展等於 1 時 `JZ 0x2E4B5` 再跑一輪；取消（0xFF）離開。迴圈至少一次，次數由按鍵決定 |
+| 0002e5b0-0002e5d7 | src/ui_menu/chintro.c:211-214 | 行為相同 | 推入 0、0x54147 的值、0x140、0xA0000 呼叫 fd2_blit_indexed_sprite_rle，`ADD ESP,0x10`；推入 0xC8 呼叫 delay，`ADD ESP,0x4`；呼叫 fd2_play_palette_fade_to_black（0x1F882） |
+| 0002e5dc-0002e5e6 | src/ui_menu/chintro.c:215 | 行為相同 | EBX=10（`frame`）、ESI=10（除數），跳到迴圈測試 0x2E67E |
+| 0002e5eb-0002e5fa | src/ui_menu/chintro.c:219,226 | 行為相同 | 先算第 4 個參數：0x80（`SCALED_BLIT_FP_PIXEL`）− 9×EBX（`SHL 3` 加回自己），推入；再推入 EBP（`town_picture_bitmap`） |
+| 0002e5fb-0002e627 | src/ui_menu/chintro.c:223-225 | 行為相同 | 索引 ECX = 0x5412B 的值 + `chapter_category`×6；0x52647（`data_fd2_chapter_town_facility_y_table`）的 byte 零擴展減 0x64（`SCREEN_HEIGHT / 2`），`IMUL EBX`、`CDQ` 等效的 `SAR EDX,0x1F` 後以 ESI 有號 `IDIV`，`SHL 7`（×0x80）加 0x3200，推入。重建版的索引以 `IMUL ECX` 加全域算出，原版先在 EAX 乘 6 再加到載入全域的 ECX，結果相同；試過把索引寫在引數中的指定運算式，編出的指令不變 |
+| 0002e628-0002e64d | src/ui_menu/chintro.c:219-222 | 行為相同 | 同一個 ECX 讀 0x52635（`data_fd2_chapter_town_facility_x_table`），減 0x96、乘 EBX、有號除以 10、×0x80、加 0x5000（`(SCREEN_WIDTH / 2) * SCALED_BLIT_FP_PIXEL`），推入後呼叫 fd2_blit_scaled_town_picture（0x2FB9F），`ADD ESP,0x10`。表值是 uint8，減去後可為負，除法是有號的，與 src/ 的 `(int)` 一致 |
+| 0002e650-0002e665 | src/ui_menu/chintro.c:227-228 | 行為相同 | 推入 0xFA00（`SCREEN_SIZE`）、0x53A49（`data_fd2_graphics_work_area_ptr`）的值、0xA0000 呼叫 memmove（0x373C4），`ADD ESP,0xC` |
+| 0002e668-0002e67a | src/ui_menu/chintro.c:229 | 行為相同 | 推入 EBX<<2、0xFF（`VGA_DAC_LAST_INDEX`）、0 呼叫 fd2_set_vga_palette_range（0x11D40），`ADD ESP,0xC` |
+| 0002e67d-0002e680 | src/ui_menu/chintro.c:215 | 行為相同 | `DEC EBX`，`TEST EBX,EBX`／`JGE`：有號比較，`frame` 從 10 到 0 共 11 次 |
+| 0002e686-0002e694 | src/ui_menu/chintro.c:232-233 | 行為相同 | 推入 0x54147 的值呼叫 free（0x37416），`ADD ESP,0x4`；0x54147 寫 dword 0 |
+| 0002e69e-0002e6b3 | src/ui_menu/chintro.c:234-238 | 行為相同 | 0x5412B 等於 0（`TOWN_MENU_TAVERN`）時把框架的 `return_code` 寫 1；讀出放進 EAX 後 `JMP 0x2D9F6` 共用尾段返回。重建版同樣放在框架 −0x1C，只是以自己的尾段返回，回傳值相同 |

@@ -32,14 +32,14 @@ FD2.LE 是 Watcom C/C++ 9.5a 編譯的 DOS 32-bit Linear Executable（見
                                                  低位址：字串表 / jump table / lookup 資料
                                                  高位址：runtime 變數（cursor、
                                                  runtime_char 陣列指標 @ 0x53A45、
-                                                 party_member_count @ 0x53BEB 等）
+                                                 data_fd2_battle_runtime_char_count @ 0x53BEB 等）
 0x00060000  .object3  0x00060000 - 0x000634D1   initialization image（遊戲資料表）
   0x000602AD data_fd2_battle_item_effect_table[215]        (0x17 B/entry)
   0x000619FD data_fd2_battle_spell_effect_table[36]        (7 B/entry)
   0x00061AF9 data_fd2_battle_enemy_data_table[68]          (0xA B/entry)
   0x00061DA1 data_fd2_battle_character_base_table[32]      (0x18 B/entry)
   0x000620A1 data_fd2_battle_character_growth_table[68]    (0xB B/entry)
-  0x0006238D data_fd2_chapter_intro_metadata_table[26]     (0x1F B/entry)
+  0x0006238D data_fd2_chapter_town_metadata_table[26]      (0x1F B/entry)
   0x000626B3 data_fd2_battle_spell_learning_table[20]      (0xC B/entry)
 ```
 
@@ -90,7 +90,7 @@ LE loader (EIP = 0x3C964)
    離開外層迴圈 → AIL_shutdown → INT 10h 還原 text mode 3
 ```
 
-`data_fd2_chapter_event_or_battle_end_code`（@ 0x53ECC）是主迴圈與戰鬥／章節系統之間
+`data_fd2_battle_end_code`（@ 0x53ECC）是主迴圈與戰鬥／章節系統之間
 的信號：`fd2_check_battle_end_condition` 預設判「敵全滅」寫 2、「主角索爾死」寫 1、
 其餘 0；各章 post-action handler（`field.md`）會依劇情覆寫勝敗（見「勝負判定覆寫」
 的 win-overrides-loss 機制）。值 1 是落敗（回主選單），值 2 是過關（跑章結束 handler
@@ -98,15 +98,15 @@ LE loader (EIP = 0x3C964)
 
 關鍵：FD2 沒有獨立的 `battle_loop()` function。戰鬥就是 `main` 的內迴圈反覆呼叫
 `fd2_game_main_loop`，每 frame 處理一個輸入或繼續動畫。chapter init 把地圖、敵人配置好
-之後，`fd2_game_main_loop` 自己跑，直到 `data_fd2_chapter_event_or_battle_end_code`
+之後，`fd2_game_main_loop` 自己跑，直到 `data_fd2_battle_end_code`
 變成 1 或 2。
 
 ### 亂數暖機
 
 `main` 啟動尾段跑一段 RNG 暖機：以 `rand() % 0x100` 決定迭代次數，重複呼叫
 `fd2_advance_rng_state()` 打散初始亂數序列。同一段也把 BIOS tick 計數（word @ 0x46C）
-latch 進 `data_fd2_graphics_chapter_ambient_palette_anim_tick_latch`，用來給章節環境
-palette 動畫定速。RNG 演算法本身與 seeding 細節見 `battle.md`。
+latch 進 `data_fd2_graphics_ambient_anim_tick_latch`，用來給地圖環境
+動畫定速。RNG 演算法本身與 seeding 細節見 `battle.md`。
 
 ## 遊戲子系統概觀
 
@@ -122,8 +122,8 @@ palette 動畫定速。RNG 演算法本身與 seeding 細節見 `battle.md`。
 | `spell.md` | 法術 dispatch / cinematic / effect 三層 | `fd2_attack_action_dispatch` |
 | `pathfind.md` | `fd2_init_movement_range_floodfill`、`fd2_pathfind_to_destination` | 選單／AI 走位 |
 | `ui_menu.md` | `fd2_game_main_loop`、cursor 移動、`fd2_player_action_menu_loop`、`fd2_field_command_menu_loop` | scancode dispatch |
-| `town_menu.md` | 商店 / 轉職 / status / chintro 選單樹 | 章節交接 |
-| `dialog.md` | `fd2_display_dialog_scene`、`fd2_blit_glyph_1bpp_with_outline`、portrait cache | `fd2_display_dialog_scene` |
+| `town_menu.md` | 商店 / 轉職 / status / 城鎮設施選單樹 | 章節交接 |
+| `dialog.md` | `fd2_display_dialog_scene`、`fd2_blit_glyph_1bpp_with_outline`、地圖小圖快取 | `fd2_display_dialog_scene` |
 | `anim.md` | `fd2_play_figani_animation_loop`、slide 動畫 | spell / cinematic 執行 |
 | `gfx.md` | `fd2_rle_blit_sprite`、`fd2_blit_rectangle`、`fd2_composite_battle_tile_map` | `fd2_composite_battle_frame` |
 | `audio.md` | AIL wrapper + `fd2_play_sfx_with_handle` | per-event |
@@ -146,7 +146,7 @@ inventory 見 `rebuild_info/crt/lookup_9.5a.json` 與 `matched_function_sources.
 
 每個玩家／敵人／NPC 的執行時狀態。指標 `data_fd2_battle_runtime_char_array_ptr`
 （@ 0x00053A45）指向 malloc 出來的 runtime_char 陣列；元素個數在
-`data_fd2_battle_party_member_count`（@ 0x00053BEB）。
+`data_fd2_battle_runtime_char_count`（@ 0x00053BEB）。
 
 ```
 +0x00 bPos_x          位置 X
@@ -229,7 +229,7 @@ inventory 見 `rebuild_info/crt/lookup_9.5a.json` 與 `matched_function_sources.
 | `data_fd2_battle_enemy_data_table` | 10 B | 68 | `assets/tables/enemy_data.md` |
 | `data_fd2_battle_character_base_table` | 24 B | 32 | `assets/tables/character_base.md` |
 | `data_fd2_battle_character_growth_table` | 11 B | 68 | `assets/tables/character_growth.md` |
-| `data_fd2_chapter_intro_metadata_table` | 31 B | 26 | `assets/tables/chapter_intro_metadata.md` |
+| `data_fd2_chapter_town_metadata_table` | 31 B | 26 | `assets/tables/chapter_town_metadata.md` |
 | `data_fd2_battle_spell_learning_table` | 12 B | 20 | `assets/tables/spell_learning.md` |
 | `data_fd2_battle_job_magic_resist_table` | dword × 28 | 28 | `assets/tables/job_magic_resist.md` |
 | `data_fd2_battle_job_crit_rate_table` | byte × 28 | 28 | `assets/tables/job_crit.md` |

@@ -2,19 +2,19 @@ key	class	target	basis	judge	note	range
 I:000117f8:1	named_const	`SCANCODE_ESC`	000117f3,000117f8,000117fb,0001180b	agent	比較 fd2_wait_for_input_with_idle 的回傳值（其紀錄：INT 16h 掃描碼，Delete 已改成 Esc），相等時跳到 0x1180B 走「游標移到下一個可行動我方角色」的分支 【中性寫法】Esc 鍵的掃描碼 0x01；src/ 寫成字面值 0x01，沒有具名常數
 I:000117fd:1	named_const	`SCANCODE_Z`	000117fd,00011800,0001180b	agent	掃描碼：相等時同樣跳到 0x1180B 的下一個角色分支 【中性寫法】Z 鍵的掃描碼 0x2C；src/ 寫成字面值 0x2c，沒有具名常數
 I:00011802:1	named_const	`SCANCODE_KEYPAD_5`	00011802,00011805,00011884	agent	掃描碼：相等時落到 0x1180B 的下一個角色分支，不相等時跳到 0x11884 繼續比較其他鍵 【中性寫法】數字鍵盤 5 的掃描碼 0x4C；src/ 寫成字面值 0x4c，沒有具名常數
-I:00011822:1	stride_part	角色索引乘 `RUNTIME_CHAR_SIZE`（0x50）分解中的 SHL 2（×4）	00011820-0001182a,00011830	agent	EAX=EBX（從 `data_fd2_battle_current_active_char_idx` 開始輪轉的角色索引），SHL 2 後 ADD EAX,EBX 得 ×5，再 SHL 4 成 ×0x50，0x11830 加上 `data_fd2_battle_runtime_char_array_ptr` 得第 EBX 個 `runtime_char`
+I:00011822:1	stride_part	角色索引乘 `RUNTIME_CHAR_SIZE`（0x50）分解中的 SHL 2（×4）	00011820-0001182a,00011830	agent	EAX=EBX（從 `data_fd2_battle_next_ready_unit_search_idx` 開始輪轉的角色索引），SHL 2 後 ADD EAX,EBX 得 ×5，再 SHL 4 成 ×0x50，0x11830 加上 `data_fd2_battle_runtime_char_array_ptr` 得第 EBX 個 `runtime_char`
 I:00011827:1	stride_part	角色索引乘 `RUNTIME_CHAR_SIZE`（0x50）分解中的 SHL 4（×16）	00011825,00011827,00011830	agent	接在 ×5 之後合成 ×0x50 的元素大小，加到陣列基底
 M:00011832:R	struct_field	`runtime_char.flags`	00011830,00011832,00011836	agent	TEST byte [EAX+5],0x85，任一位元為 1 時跳到 0x1186D 換下一個角色 【中性寫法】`runtime_char` +0x05（uint8，`flags`），元素為輪轉索引 EBX 所指的角色
 I:00011832:1	named_const	`CHARFLAG_DEAD | CHARFLAG_CANNOT_ACT | CHARFLAG_ACTED`	00011832,00011836	agent	遮罩運算元：死亡、不能行動、已行動三個位元都為 0 才是可行動的角色 【中性寫法】`runtime_char` +0x05 `flags` 的遮罩 0x85＝`CHARFLAG_DEAD`｜`CHARFLAG_CANNOT_ACT`｜`CHARFLAG_ACTED`；src/ 寫成字面值 0x85
 M:00011838:R	struct_field	`runtime_char.team`	00011838,0001183c,0001183f	agent	同一個元素指標 EAX，MOVZX 讀 byte [EAX+6] 後與 2 比較 【中性寫法】`runtime_char` +0x06（uint8，`team`），元素為輪轉索引 EBX 所指的角色
 I:0001183c:1	named_const	`TEAM_PLAYER`	0001183c,0001183f	agent	不是我方時跳到 0x1186D 換下一個角色 【中性寫法】`runtime_char` +0x06 `team` 的值 `TEAM_PLAYER`（2）；src/ 寫成字面值 2
-D:0001184e:1	plain_value	角色索引加 1（下一個起點）	00011845,0001184e,00011851	agent	LEA EAX,[EBX+1]：找到的角色索引加 1 寫進 `data_fd2_battle_current_active_char_idx`，下次從下一個角色開始找
-I:0001185e:1	plain_value	寫進 `data_fd2_battle_current_active_char_idx` 的 0：索引繞回第 0 個角色	00011856,0001185c,0001185e	agent	加 1 後等於 `data_fd2_battle_runtime_char_count` 時歸 0，是繞回起點的 0
+D:0001184e:1	plain_value	角色索引加 1（下一個起點）	00011845,0001184e,00011851	agent	LEA EAX,[EBX+1]：找到的角色索引加 1 寫進 `data_fd2_battle_next_ready_unit_search_idx`，下次從下一個角色開始找
+I:0001185e:1	plain_value	寫進 `data_fd2_battle_next_ready_unit_search_idx` 的 0：索引繞回第 0 個角色	00011856,0001185c,0001185e	agent	加 1 後等於 `data_fd2_battle_runtime_char_count` 時歸 0，是繞回起點的 0
 I:00011868:1	flag_value	ECX 的「已找到角色」旗標真值 1	0001180b,00011841,00011843,00011868	agent	0x1180B 以 XOR ECX,ECX 設為假，找到並平移游標後設成 1；0x11841 TEST ECX,ECX 不為 0 時不再處理其他角色，當布林用
 I:00011884:1	named_const	`SCANCODE_SPACE`	00011884,00011887,00011892	agent	比較 fd2_wait_for_input_with_idle 回傳的掃描碼，相等時跳到 0x11892 的確認／行動分支 【中性寫法】Space 鍵的掃描碼 0x39；src/ 寫成字面值 0x39，沒有具名常數
 I:00011889:1	named_const	`SCANCODE_ENTER`	00011889,0001188c,000119b5	agent	掃描碼（callee 已把 0xE0 與 Insert 改成 0x1C）：相等時落到 0x11892 的確認分支，不相等時跳到 0x119B5 繼續比較 【中性寫法】Enter 鍵的掃描碼 0x1C；src/ 寫成字面值 0x1c，沒有具名常數
-I:00011892:1	plain_value	`data_fd2_ui_click_debounce_skip_count`（uint8）與 0 比較	00011892,00011899,0001189b	agent	計數不為 0 時 DEC 減 1 並跳過等待章節初始化的迴圈；0 的比較
-I:000118a3:1	flag_value	`data_fd2_chapter_init_done_flag`（uint8）的假值 0	000118a3,000118aa,000118ac,000118b1	agent	旗標為 0 時呼叫 fd2_set_chapter_init_done_flag（其紀錄：把旗標寫成 1）後再判斷，直到為真；旗標當布林用
+I:00011892:1	plain_value	`data_fd2_ui_confirm_wait_skip_count`（uint8）與 0 比較	00011892,00011899,0001189b	agent	計數不為 0 時 DEC 減 1 並跳過等待章節初始化的迴圈；0 的比較
+I:000118a3:1	flag_value	`data_fd2_ui_confirm_wait_done_flag`（uint8）的假值 0	000118a3,000118aa,000118ac,000118b1	agent	旗標為 0 時呼叫 fd2_set_confirm_wait_done_flag（其紀錄：把旗標寫成 1）後再判斷，直到為真；旗標當布林用
 I:000118bc:1	named_const	`(uint32)CHAR_IDX_NONE`	000118b3,000118bc,000118bf,000118c1	agent	callee 紀錄：沒有活著的角色在游標格時回傳 −1；相等時進入戰場指令選單迴圈 【中性寫法】fd2_find_char_at_cursor_pos 回傳的「游標格沒有角色」哨兵 −1；src/ 寫成字面值 0xffffffff
 I:000118ce:1	named_const	`(uint32)FIELD_COMMAND_CLOSED`	000118c1-000118d5	agent	callee 紀錄：1 表示取消或完成；結果為 0 時 0x118CC 重呼叫，為 1 時 0x118D3 XOR EBX,EAX 改成 0，其餘（−1 離開戰場）原樣以 EAX 回傳 【中性寫法】fd2_field_command_menu_loop 的結果碼 1；src/ 寫成字面值 1，沒有具名常數
 I:000118da:1	stride_part	角色索引乘 `RUNTIME_CHAR_SIZE`（0x50）分解中的 SHL 2（×4）	000118b8,000118da-000118e8	agent	EAX 與 EDX 都是游標格角色索引，SHL 2 後 ADD EAX,EDX 得 ×5，再 SHL 4 成 ×0x50，加上 `data_fd2_battle_runtime_char_array_ptr`

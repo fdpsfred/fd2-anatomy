@@ -498,7 +498,7 @@ void fd2_play_game_ending_cinematic(void)
         0x56, 0x35, 0x50, 0x37, 0x78, 0x24, 0x6A, 0x3C, 0x7A, 0x32
     };
     /* staff roll: data_fd2_battle_scripted_cinematic_mode_or_terrain_idx per entry */
-    uint8   duel_mode[ENDING_CREDIT_ROLL_ENTRY_COUNT] = {
+    uint8   duel_terrain[ENDING_CREDIT_ROLL_ENTRY_COUNT] = {
         0x04, 0x03, 0x33, 0x0E, 0x19, 0x12, 0x28, 0x35, 0x16, 0x18,
         0x1C, 0x11, 0x1E, 0x1F, 0x32, 0x21, 0x22, 0x34, 0x24, 0x2F
     };
@@ -663,7 +663,7 @@ void fd2_play_game_ending_cinematic(void)
         }
         data_fd2_battle_runtime_char_array_ptr[1].form_id = bottom_form[i];
 
-        data_fd2_battle_scripted_cinematic_mode_or_terrain_idx = duel_mode[i];
+        data_fd2_battle_scripted_cinematic_mode_or_terrain_idx = duel_terrain[i];
         fd2_play_full_combat_cinematic(0, 1);
 
         data_fd2_vga_palette_data_ptr = (vga_dac_color *)credit_palette;

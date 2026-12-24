@@ -11,7 +11,7 @@
  * Redraw every taken chest open: for each tile of the battle map whose
  * tile attribute is a chest (pickup class TILE_ATTR_PICKUP_CHEST) and
  * whose tile event is marked taken in
- * data_fd2_field_map_tile_event_consumed_flags_ptr, advance the tile id
+ * data_fd2_chapter_event_state_ptr, advance the tile id
  * to the next tile (the open chest) and clear the tile's flags byte, so
  * the tile no longer carries a tile event number. Tiles of the other
  * pickup class (TILE_ATTR_PICKUP_BURIED) are left unchanged.
@@ -40,7 +40,7 @@ void fd2_tick_tile_event_animations(void)
             attr_flags = info.attr.flags;
             /* (int) masks: MOV AL / AND AL,0x60 / CMP AL,0x20 at 0x1229E-0x122A4 */
             if ((attr_flags & (int)TILE_ATTR_PICKUP_MASK) == (int)TILE_ATTR_PICKUP_CHEST &&
-                data_fd2_field_map_tile_event_consumed_flags_ptr[tile_event] != 0) {
+                data_fd2_chapter_event_state_ptr[tile_event] != 0) {
                 /* pointer + index * size + member offset, as at 0x122B5-0x122CA */
                 tile = (battle_tile *)((uint8 *)data_fd2_battle_tile_map_ptr +
                     (data_fd2_battle_map_width_tiles * row + col) * (int)sizeof(battle_tile) +
@@ -108,8 +108,8 @@ void fd2_walk_step_down(uint32 char_idx)
         fd2_tick_walk_step_footstep_sfx(char_idx);
         fd2_update_palette_cycle_anim();
         unit->walk_phase = (uint8)frame;
-        fd2_tick_chapter_palette_animation();
-        data_fd2_battle_compose_walk_step_sub_pixel_offset += scroll_step;
+        fd2_tick_map_anim_phases();
+        data_fd2_battle_compose_walk_scroll_offset += scroll_step;
         data_fd2_battle_walk_anim_y_scroll_rows += view_shift;
         /* One call per branch, as the original has (0x12F98-0x12FC0 and
          * 0x12FC5-0x12FD3); only the row count differs. */
@@ -140,7 +140,7 @@ void fd2_walk_step_down(uint32 char_idx)
     data_fd2_battle_view_window_origin_y += view_shift;
     data_fd2_battle_cursor_world_y++;
     unit->walk_phase = 0;
-    data_fd2_battle_compose_walk_step_sub_pixel_offset = 0;
+    data_fd2_battle_compose_walk_scroll_offset = 0;
     data_fd2_battle_walk_anim_y_scroll_rows = 0;
 
     fd2_check_tile_event_post_action(
@@ -164,7 +164,7 @@ void fd2_walk_step_down(uint32 char_idx)
  *
  * Whether scrolling or not, every frame composes one extra column of tiles
  * to the left of the view, starting at view origin x - 1, with
- * data_fd2_battle_compose_left_edge_clip_offset set to TILE_SIZE for the
+ * data_fd2_battle_compose_bg_dst_x_offset set to TILE_SIZE for the
  * duration of the compose call so the background lands at the view itself.
  * data_fd2_battle_walk_anim_x_scroll_offset starts at
  * WALK_STEP_FRAME_COUNT and counts down to 0 while scrolling.
@@ -201,9 +201,9 @@ void fd2_walk_step_left(uint32 char_idx)
         fd2_tick_walk_step_footstep_sfx(char_idx);
         fd2_update_palette_cycle_anim();
         unit->walk_phase = (uint8)frame;
-        fd2_tick_chapter_palette_animation();
-        data_fd2_battle_compose_left_edge_clip_offset = TILE_SIZE;
-        data_fd2_battle_compose_walk_step_sub_pixel_offset += scroll_step;
+        fd2_tick_map_anim_phases();
+        data_fd2_battle_compose_bg_dst_x_offset = TILE_SIZE;
+        data_fd2_battle_compose_walk_scroll_offset += scroll_step;
         data_fd2_battle_walk_anim_x_scroll_offset += view_shift;
         /* One column further left than the view, 14 columns wide. */
         fd2_composite_battle_tile_map(
@@ -211,7 +211,7 @@ void fd2_walk_step_left(uint32 char_idx)
             WORK_AREA_PITCH, BATTLE_VIEW_COLS + 1, BATTLE_VIEW_ROWS,
             data_fd2_battle_view_window_origin_x - 1,
             data_fd2_battle_view_window_origin_y);
-        data_fd2_battle_compose_left_edge_clip_offset = 0;
+        data_fd2_battle_compose_bg_dst_x_offset = 0;
         fd2_composite_all_chars_overlay();
         view_src_offset += scroll_step;
         fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
@@ -225,7 +225,7 @@ void fd2_walk_step_left(uint32 char_idx)
     data_fd2_battle_view_window_origin_x += view_shift;
     data_fd2_battle_cursor_world_x--;
     unit->walk_phase = 0;
-    data_fd2_battle_compose_walk_step_sub_pixel_offset = 0;
+    data_fd2_battle_compose_walk_scroll_offset = 0;
     data_fd2_battle_walk_anim_x_scroll_offset = 0;
 
     fd2_check_tile_event_post_action(
@@ -250,7 +250,7 @@ void fd2_walk_step_left(uint32 char_idx)
  * Every frame composes BATTLE_VIEW_ROWS + 1 rows of tiles. With the view
  * at the top of the map they start at the view origin (the extra row is
  * below the view). Otherwise they start one row above it, at view origin
- * y - 1, with data_fd2_battle_compose_parallax_scroll_y_rows set to
+ * y - 1, with data_fd2_battle_compose_bg_dst_y_rows set to
  * TILE_SIZE for the duration of the compose call so the background lands
  * at the view itself. data_fd2_battle_walk_anim_y_scroll_rows starts at
  * WALK_STEP_FRAME_COUNT unless the view is at the top of the map, and
@@ -294,20 +294,20 @@ void fd2_walk_step_up(uint32 char_idx)
         fd2_tick_walk_step_footstep_sfx(char_idx);
         fd2_update_palette_cycle_anim();
         unit->walk_phase = (uint8)frame;
-        fd2_tick_chapter_palette_animation();
-        data_fd2_battle_compose_walk_step_sub_pixel_offset += scroll_step;
+        fd2_tick_map_anim_phases();
+        data_fd2_battle_compose_walk_scroll_offset += scroll_step;
         data_fd2_battle_walk_anim_y_scroll_rows += view_shift;
 
         if (data_fd2_battle_view_window_origin_y != 0) {
             /* One row further up than the view. */
-            data_fd2_battle_compose_parallax_scroll_y_rows = TILE_SIZE;
+            data_fd2_battle_compose_bg_dst_y_rows = TILE_SIZE;
             fd2_composite_battle_tile_map(
                 (uint32)data_fd2_graphics_work_area_ptr +
                     (WORK_AREA_VIEW_OFFSET - TILE_SIZE * WORK_AREA_PITCH),
                 WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS + 1,
                 data_fd2_battle_view_window_origin_x,
                 data_fd2_battle_view_window_origin_y - 1);
-            data_fd2_battle_compose_parallax_scroll_y_rows = 0;
+            data_fd2_battle_compose_bg_dst_y_rows = 0;
         } else {
             /* No row above the view: the extra row is the one below it.
              * The origin y passed is the global, which is 0 here (0x13214). */
@@ -331,7 +331,7 @@ void fd2_walk_step_up(uint32 char_idx)
     data_fd2_battle_view_window_origin_y += view_shift;
     data_fd2_battle_cursor_world_y--;
     unit->walk_phase = 0;
-    data_fd2_battle_compose_walk_step_sub_pixel_offset = 0;
+    data_fd2_battle_compose_walk_scroll_offset = 0;
     data_fd2_battle_walk_anim_y_scroll_rows = 0;
 
     fd2_check_tile_event_post_action(
@@ -390,8 +390,8 @@ void fd2_walk_step_right(uint32 char_idx)
         fd2_tick_walk_step_footstep_sfx(char_idx);
         fd2_update_palette_cycle_anim();
         unit->walk_phase = (uint8)frame;
-        fd2_tick_chapter_palette_animation();
-        data_fd2_battle_compose_walk_step_sub_pixel_offset += scroll_step;
+        fd2_tick_map_anim_phases();
+        data_fd2_battle_compose_walk_scroll_offset += scroll_step;
         data_fd2_battle_walk_anim_x_scroll_offset += view_shift;
         /* One call per branch, as the original has (0x13402-0x1342A and
          * 0x1342F-0x1343F); only the column count differs. */
@@ -422,7 +422,7 @@ void fd2_walk_step_right(uint32 char_idx)
     data_fd2_battle_view_window_origin_x += view_shift;
     data_fd2_battle_cursor_world_x++;
     unit->walk_phase = 0;
-    data_fd2_battle_compose_walk_step_sub_pixel_offset = 0;
+    data_fd2_battle_compose_walk_scroll_offset = 0;
     data_fd2_battle_walk_anim_x_scroll_offset = 0;
 
     fd2_check_tile_event_post_action(
@@ -944,7 +944,7 @@ void fd2_render_status_screen_slide_frame(uint32 frame_idx,
     memmove((void *)SCREEN_BASE, (void *)workspace, SCREEN_SIZE);
 }
 
-/* data_fd2_battle_compose_left_edge_clip_offset @ 0x53AED
+/* data_fd2_battle_compose_bg_dst_x_offset @ 0x53AED
  *
  * Bytes (pixels) fd2_composite_battle_tile_map adds to the address in the work area at
  * which it draws the background; the tiles are not moved by it.
@@ -952,9 +952,9 @@ void fd2_render_status_screen_slide_frame(uint32 frame_idx,
  * fd2_walk_step_left composes one extra tile column to the left of the view. It sets
  * this to TILE_SIZE for the compose call, so that the background still starts at the
  * view itself, and back to 0 after it (0x130A6, 0x130E9). 0 at all other times. */
-uint32 data_fd2_battle_compose_left_edge_clip_offset;
+uint32 data_fd2_battle_compose_bg_dst_x_offset;
 
-/* data_fd2_battle_compose_parallax_scroll_y_rows @ 0x53AF1
+/* data_fd2_battle_compose_bg_dst_y_rows @ 0x53AF1
  *
  * Pixel rows fd2_composite_battle_tile_map moves the background down in the work area,
  * counted in WORK_AREA_PITCH. It applies to every chapter with a background, not only
@@ -963,10 +963,10 @@ uint32 data_fd2_battle_compose_left_edge_clip_offset;
  * fd2_walk_step_up composes one extra tile row above the view unless the view origin y
  * is 0. It sets this to TILE_SIZE for that compose call, so that the background still
  * starts at the view itself, and back to 0 after it (0x132B3, 0x132E6). 0 at all other
- * times. Vertical counterpart of data_fd2_battle_compose_left_edge_clip_offset. */
-uint32 data_fd2_battle_compose_parallax_scroll_y_rows;
+ * times. Vertical counterpart of data_fd2_battle_compose_bg_dst_x_offset. */
+uint32 data_fd2_battle_compose_bg_dst_y_rows;
 
-/* data_fd2_battle_compose_walk_step_sub_pixel_offset @ 0x53AF5
+/* data_fd2_battle_compose_walk_scroll_offset @ 0x53AF5
  *
  * Bytes the view has scrolled in the work area during the current walk step; whole
  * pixels, on either axis. fd2_composite_battle_tile_map adds it to the address at which
@@ -978,7 +978,7 @@ uint32 data_fd2_battle_compose_parallax_scroll_y_rows;
  * WALK_STEP_PIXELS_PER_FRAME for fd2_walk_step_right, minus that for _left, and the
  * same times WORK_AREA_PITCH for _down and _up; otherwise it stays 0. Every step ends
  * by setting it to 0. Negative steps wrap in the unsigned address sum. */
-uint32 data_fd2_battle_compose_walk_step_sub_pixel_offset;
+uint32 data_fd2_battle_compose_walk_scroll_offset;
 
 /* data_fd2_battle_walk_anim_x_scroll_offset @ 0x53B07
  *

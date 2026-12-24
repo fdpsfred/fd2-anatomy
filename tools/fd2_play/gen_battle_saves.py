@@ -24,7 +24,7 @@ the slot's own chapter byte, never assumed from the file name.
 
 The per-chapter dispatch (story chapter with a town radio menu vs battle
 chapter with a save prompt + deployment screen) is read live from the original
-binary's data_fd2_chapter_per_chapter_category_table (located through the
+binary's data_fd2_chapter_no_town_flag_table (located through the
 symbol's address comment in its src/include/ declaration, read from
 fd2_game_files/FD2.LE).
 
@@ -104,7 +104,7 @@ TOWN_TO_EXIT = [LEFT] * 3
 
 def chapter_category_table():
     """30-byte per-chapter category table read from the original binary."""
-    m = re.search(r"data_fd2_chapter_per_chapter_category_table\b[^\n]*?/\*\s*(0x[0-9A-Fa-f]+)",
+    m = re.search(r"data_fd2_chapter_no_town_flag_table\b[^\n]*?/\*\s*(0x[0-9A-Fa-f]+)",
                   header_text())
     if not m:
         raise SystemExit("category table address not found in src/include/")

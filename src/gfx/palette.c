@@ -21,23 +21,23 @@ uint16 data_fd2_animation_palette_cycle_last_tick;
  * starting at colour n (byte n * 3). */
 uint8 data_fd2_animation_palette_cycle_frame_idx;
 
-/* data_fd2_graphics_chapter_walk_anim_alt_palette_idx @ 0x53C07
+/* data_fd2_graphics_walk_anim_phase @ 0x53C07
  *
  * Fast animation phase of the map sprites, 0..3; phase 3 shows frame 1, so
- * the frames run 0, 1, 2, 1. fd2_tick_chapter_palette_animation steps it on
+ * the frames run 0, 1, 2, 1. fd2_tick_map_anim_phases steps it on
  * every call, whatever the BIOS tick. The two painters
  * fd2_paint_char_sprite_at_world_pos and fd2_paint_char_sprite_at_world_with_mode
  * use it for a character whose walk_phase is not 0; the others use
- * data_fd2_graphics_chapter_ambient_palette_anim_idx. The first painter keeps
+ * data_fd2_graphics_ambient_anim_phase. The first painter keeps
  * a paralysed character at frame 0 (0x12914-0x1291C). It selects a sprite
  * frame, not a palette. */
-uint32 data_fd2_graphics_chapter_walk_anim_alt_palette_idx;
+uint32 data_fd2_graphics_walk_anim_phase;
 
-/* data_fd2_graphics_chapter_ambient_palette_anim_idx @ 0x53C0B
+/* data_fd2_graphics_ambient_anim_phase @ 0x53C0B
  *
- * Slow animation phase, 0..3. fd2_tick_chapter_palette_animation steps it
+ * Slow animation phase, 0..3. fd2_tick_map_anim_phases steps it
  * when the BIOS tick is more than 4 past
- * data_fd2_graphics_chapter_ambient_palette_anim_tick_latch or has gone back.
+ * data_fd2_graphics_ambient_anim_tick_latch or has gone back.
  * It selects images, not a palette:
  * - the frame of a standing character's sprite. Phase 3 shows frame 1, so the
  *   frames run 0, 1, 2, 1, but frame 2 in fd2_animate_status_effect_overlay_flicker,
@@ -47,7 +47,7 @@ uint32 data_fd2_graphics_chapter_walk_anim_alt_palette_idx;
  * - the image of a map tile with TILE_ATTR_ANIM_AMBIENT: tile id + phase / 2.
  * Signed: fd2_composite_battle_tile_map halves it with a signed division
  * (0x121CF-0x121DB). */
-int32 data_fd2_graphics_chapter_ambient_palette_anim_idx;
+int32 data_fd2_graphics_ambient_anim_phase;
 
 /* ----------------------------------------------------------------
  * fd2_set_vga_palette_range @ 0x11D40
@@ -300,38 +300,38 @@ void fd2_update_palette_cycle_anim(void)
 #endif
 
 /* ----------------------------------------------------------------
- * fd2_tick_chapter_palette_animation @ 0x1297D
+ * fd2_tick_map_anim_phases @ 0x1297D
  *
- * Steps the two chapter animation phases.
+ * Steps the two map animation phases.
  *
- * Slow phase (data_fd2_graphics_chapter_ambient_palette_anim_idx): steps
+ * Slow phase (data_fd2_graphics_ambient_anim_phase): steps
  * when the signed BIOS tick word is more than 4 ticks past
- * data_fd2_graphics_chapter_ambient_palette_anim_tick_latch, i.e. at most
+ * data_fd2_graphics_ambient_anim_tick_latch, i.e. at most
  * once every 5 ticks, or when the difference is negative (the tick word
  * wrapped or was reset at midnight). A step latches the current tick.
- * Fast phase (data_fd2_graphics_chapter_walk_anim_alt_palette_idx): steps
+ * Fast phase (data_fd2_graphics_walk_anim_phase): steps
  * on every call.
  * Both phases count 0..CHAPTER_PALETTE_ANIM_PHASE_COUNT-1 and wrap.
  * ---------------------------------------------------------------- */
-void fd2_tick_chapter_palette_animation(void)
+void fd2_tick_map_anim_phases(void)
 {
     /* Each BIOS_TICK_WORD is a separate read of the tick: the negative
      * test reads it again (0x1299A-0x1299F) and so does the latch
      * (0x129C5-0x129CA). */
     if ((int)(int16)BIOS_TICK_WORD -
-            (int)data_fd2_graphics_chapter_ambient_palette_anim_tick_latch > 4 ||
+            (int)data_fd2_graphics_ambient_anim_tick_latch > 4 ||
         (int)(int16)BIOS_TICK_WORD -
-            (int)data_fd2_graphics_chapter_ambient_palette_anim_tick_latch < 0) {
-        data_fd2_graphics_chapter_ambient_palette_anim_idx++;
-        if (data_fd2_graphics_chapter_ambient_palette_anim_idx == CHAPTER_PALETTE_ANIM_PHASE_COUNT) {
-            data_fd2_graphics_chapter_ambient_palette_anim_idx = 0;
+            (int)data_fd2_graphics_ambient_anim_tick_latch < 0) {
+        data_fd2_graphics_ambient_anim_phase++;
+        if (data_fd2_graphics_ambient_anim_phase == CHAPTER_PALETTE_ANIM_PHASE_COUNT) {
+            data_fd2_graphics_ambient_anim_phase = 0;
         }
-        data_fd2_graphics_chapter_ambient_palette_anim_tick_latch =
+        data_fd2_graphics_ambient_anim_tick_latch =
             (uint32)(int)(int16)BIOS_TICK_WORD;
     }
-    data_fd2_graphics_chapter_walk_anim_alt_palette_idx++;
-    if (data_fd2_graphics_chapter_walk_anim_alt_palette_idx == CHAPTER_PALETTE_ANIM_PHASE_COUNT) {
-        data_fd2_graphics_chapter_walk_anim_alt_palette_idx = 0;
+    data_fd2_graphics_walk_anim_phase++;
+    if (data_fd2_graphics_walk_anim_phase == CHAPTER_PALETTE_ANIM_PHASE_COUNT) {
+        data_fd2_graphics_walk_anim_phase = 0;
     }
 }
 
@@ -436,7 +436,7 @@ void fd2_apply_palette_remap_run(uint32 remap_table,
  * blend = PALETTE_BLEND_FULL writes the base palette unchanged,
  * blend = 0 writes the flat target colour. Callers step blend down to
  * 0 to wash the screen into the colour (the red wash of
- * fd2_title_attract_and_main_menu, the summon strobe of the spell
+ * fd2_title_attract_and_main_menu, the strobe of the summon
  * cinematic) or up from 0 to bring the base palette back. The base
  * palette itself is not modified.
  *

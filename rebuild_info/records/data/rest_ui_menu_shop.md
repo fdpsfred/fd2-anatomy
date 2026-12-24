@@ -16,7 +16,7 @@
 
 **3. 是非提示框的取消：沿用 dialog.h 的 `DIALOG_PROMPT_CANCELLED`（rest_dialog_dialog 交出的事項）。** `fd2_dialog_yes_no_prompt_loop`（0x19953）只回傳 1 與 −1（rest_dialog_dialog 的依據 0x19DA3、0x19DC1），原型已註明 `int /* enum dialog_prompt_result */`。本單位三處都只與 −1 比較：0x2F2AE `CMP dword ptr [ESP+0x50],-0x1`／`JZ`（買：確認購買）、0x2F475 `CMP EBX,-0x1`／`JZ`（買：是否立即裝備）、0x2F836 `CMP EBX,-0x1`／`JZ`（賣：確認出售），寫 `DIALOG_PROMPT_CANCELLED`；接著的 `data_fd2_ui_menu_cursor_idx` 與 1、0 的比較（0x2F2B9、0x2F47A、0x2F83F）在 HEAD 已是 `DIALOG_CHOICE_NO`／`DIALOG_CHOICE_YES`，不是本單位的紀錄。本單位沒有與 1 比較的呼叫處。
 
-**4. 掃描碼：沿用 input.h 的 `enum bios_scancode`（編排者定案，rest_input_input）。** `fd2_shop_menu_input_loop` 以 0x2DF84 `CALL 0x2d85f`（`fd2_wait_input_with_chapter_dialog_blink`，已把 0xE0、0x52 換成 0x1C，0x53 換成 0x01）的回傳 EAX 比較：0x2DF8C `0x4d`、0x2DFF4 `0x4b`、0x2E039 `0x48`、0x2E066 `0x50`、0x2E094 `0x1c`、0x2E099 `0x39`、0x2E0A5 `0x1`，寫 `SCANCODE_RIGHT`、`SCANCODE_LEFT`、`SCANCODE_UP`、`SCANCODE_DOWN`、`SCANCODE_ENTER`、`SCANCODE_SPACE`、`SCANCODE_ESC`。全部是 `JZ`／`JNZ` 的等值比較。
+**4. 掃描碼：沿用 input.h 的 `enum bios_scancode`（編排者定案，rest_input_input）。** `fd2_shop_menu_input_loop` 以 0x2DF84 `CALL 0x2d85f`（`fd2_wait_input_with_town_menu_blink`，已把 0xE0、0x52 換成 0x1C，0x53 換成 0x01）的回傳 EAX 比較：0x2DF8C `0x4d`、0x2DFF4 `0x4b`、0x2E039 `0x48`、0x2E066 `0x50`、0x2E094 `0x1c`、0x2E099 `0x39`、0x2E0A5 `0x1`，寫 `SCANCODE_RIGHT`、`SCANCODE_LEFT`、`SCANCODE_UP`、`SCANCODE_DOWN`、`SCANCODE_ENTER`、`SCANCODE_SPACE`、`SCANCODE_ESC`。全部是 `JZ`／`JNZ` 的等值比較。
 
 **5. 商店道具格的幾何：沿用 ui_menu.h 的 `MENU_GRID_COLUMNS`、`MENU_GRID_VISIBLE_CELLS`（object2_00053f42 定義）。** 道具格每列 2 格、一頁 6 格，與 `fd2_render_shop_item_grid` 的畫法相同（rest_gfx_rndmenu 依 0x2DF27-0x2DF47 以 `MENU_GRID_COLUMNS` 取列與欄、0x2DC6E-0x2DC73 以 `MENU_GRID_VISIBLE_CELLS` 為一頁格數）：
    - ↑：0x2E03E `CMP [0x53c57],0x2`／0x2E045 `JL`（有號）第一列不動，0x2E05D `SUB [0x53c57],0x2` 上移一列；↓：0x2E06B `LEA EAX,[EBX-0x2]`（道具數 − 2）、0x2E06E `CMP EAX,[0x53c57]`／0x2E074 `JLE`（有號）時不動，0x2E088 `ADD [0x53c57],0x2` 下移一列。四筆都是每列格數，寫 `MENU_GRID_COLUMNS`；比較寫成 `data_fd2_ui_menu_cursor_idx >= MENU_GRID_COLUMNS`（`>=` 才編成原版的 `CMP 2`／`JL`）與 `data_fd2_ui_menu_cursor_idx < (int)(item_count - MENU_GRID_COLUMNS)`；chintro 的 `fd2_party_roster_single_select_loop` 同樣四筆（0x2E84C、0x2E86B、0x2E87E、0x2E89B）是同一組常數。捲動位移的 ±2（0x2DFC8、0x2E02B）在 HEAD 已是 `MENU_GRID_COLUMNS`。
@@ -142,13 +142,13 @@ src/ 修改只是把字面值換成值相同的常數與加回傳註明，FD2.EX
 | ret:fd2_pick_stat_compare_color | 0x1f | 1 | - | 0002ef9d-0002efa3, 00018862, 00018879 | → consts_ui_sprite_index：UI 精靈表 [0x53A81] 中數字精靈組（0x1F～0x29）的基底索引，與 param_fd2_render_decimal_number_to_buffer 退回的同值紀錄同義 |
 | ret:fd2_pick_stat_compare_color | 0x2a | 1 | - | 0002efa9, 0002efab, 00018862, 00018879 | → consts_ui_sprite_index：UI 精靈表 [0x53A81] 中一般數字精靈組（0x2A～0x34）的基底索引，與 param_fd2_render_decimal_number_to_buffer 退回的同值紀錄同義 |
 | ret:fd2_pick_stat_compare_color | 0x77 | 1 | - | 0002efa9, 0002efb1, 00018862, 00018879 | → consts_ui_sprite_index：UI 精靈表 [0x53A81] 中第三組數字精靈（0x77～0x81）的基底索引，與 param_fd2_render_decimal_number_to_buffer 退回的同值紀錄同義 |
-| ret:fd2_wait_input_with_chapter_dialog_blink | 0x1 | 1 | SCANCODE_ESC | 0002e0a5 | |
-| ret:fd2_wait_input_with_chapter_dialog_blink | 0x1c | 1 | SCANCODE_ENTER | 0002e094 | |
-| ret:fd2_wait_input_with_chapter_dialog_blink | 0x39 | 1 | SCANCODE_SPACE | 0002e099 | |
-| ret:fd2_wait_input_with_chapter_dialog_blink | 0x48 | 1 | SCANCODE_UP | 0002e039 | |
-| ret:fd2_wait_input_with_chapter_dialog_blink | 0x4b | 1 | SCANCODE_LEFT | 0002dff4 | |
-| ret:fd2_wait_input_with_chapter_dialog_blink | 0x4d | 1 | SCANCODE_RIGHT | 0002df8c | |
-| ret:fd2_wait_input_with_chapter_dialog_blink | 0x50 | 1 | SCANCODE_DOWN | 0002e066 | |
+| ret:fd2_wait_input_with_town_menu_blink | 0x1 | 1 | SCANCODE_ESC | 0002e0a5 | |
+| ret:fd2_wait_input_with_town_menu_blink | 0x1c | 1 | SCANCODE_ENTER | 0002e094 | |
+| ret:fd2_wait_input_with_town_menu_blink | 0x39 | 1 | SCANCODE_SPACE | 0002e099 | |
+| ret:fd2_wait_input_with_town_menu_blink | 0x48 | 1 | SCANCODE_UP | 0002e039 | |
+| ret:fd2_wait_input_with_town_menu_blink | 0x4b | 1 | SCANCODE_LEFT | 0002dff4 | |
+| ret:fd2_wait_input_with_town_menu_blink | 0x4d | 1 | SCANCODE_RIGHT | 0002df8c | |
+| ret:fd2_wait_input_with_town_menu_blink | 0x50 | 1 | SCANCODE_DOWN | 0002e066 | |
 
 ## 個別決定
 

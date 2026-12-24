@@ -6,7 +6,7 @@
 - 第 1 個堆疊參數（入口 ESP +4，堆疊呼叫、呼叫者清除，以不帶位元組數的 RET 返回）：施法者的 runtime_char 索引，推為 fd2_animate_spell_impact_per_target 與 fd2_deduct_caster_mp 的第 1 個參數。依據：000214cd, 000214d1, 000214db, 000214df, 00021526
 - 第 2 個堆疊參數（入口 ESP +8）：選取的目標數，只推為 fd2_animate_spell_impact_per_target 的第 3 個參數（每畫格目標迴圈上限）。依據：000214c7, 000214d1
 - 第 3 個堆疊參數（入口 ESP +0xC）：目標角色的 runtime_char 索引 byte 陣列位址，推為 fd2_animate_spell_impact_per_target 的第 4 個參數；只讀它的第 0 項作為傷害、未命中與數字顯示的目標。依據：000214b8, 000214c6, 000214e9, 000214f9, 00021507
-- 沒有回傳值的用途：最後呼叫 fd2_animate_spell_projectile_paths 後 POP EBX、RET，本函式沒有設定 EAX。依據：00021520, 00021525, 00021526
+- 沒有回傳值的用途：最後呼叫 fd2_animate_floating_damage_queue 後 POP EBX、RET，本函式沒有設定 EAX。依據：00021520, 00021525, 00021526
 
 ## 手寫組語函式
 - 否：入口是 `PUSH 0x18` 加 `CALL __CHK` 的編譯器序言，其餘是一般的堆疊呼叫與 `ADD ESP` 清除。依據：000214ad, 000214b2, 000214d6

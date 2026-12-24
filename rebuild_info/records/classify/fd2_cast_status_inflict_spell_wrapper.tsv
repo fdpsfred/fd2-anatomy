@@ -1,5 +1,5 @@
 key	class	target	basis	judge	note	range
-I:00022ce4:1	plain_value	寫進 0x53EC4（`data_fd2_battle_spell_aoe_count_and_fx_queue_idx`）的 0：清空效果佇列長度	00022ce4,00022d12	agent	0 的初始化；fd2_cast_status_inflict_spell 逐目標顯示數字與未命中標示時把佇列長度往上加，收尾在 0x22E2F 與 0 比較決定是否播放投射路徑動畫，所以施法前先歸 0	
+I:00022ce4:1	plain_value	寫進 0x53EC4（`data_fd2_battle_floating_damage_queue_count`）的 0：清空效果佇列長度	00022ce4,00022d12	agent	0 的初始化；fd2_cast_status_inflict_spell 逐目標顯示數字與未命中標示時把佇列長度往上加，收尾在 0x22E2F 與 0 比較決定是否播放投射路徑動畫，所以施法前先歸 0	
 S:00022cee:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：法術編號	00022cee,00022cf6	agent	入口後 ESP 未變，[ESP+8] 即入口 +8；先推入，成為 fd2_deduct_caster_mp 的第 2 個參數（法術編號，查法術效果表取 MP 消耗）	
 S:00022cf2:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的 `runtime_char` 索引	00022cf2,00022cf6	agent	前一個 PUSH 後 ESP 為入口 −4，[ESP+8] 即入口 +4；後推入，成為 fd2_deduct_caster_mp 的第 1 個參數（施法者角色索引，扣其 MP）	
 S:00022cfe:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：要附加的狀態在 `runtime_char` 內的 byte 位移	00022cfb,00022cfe,00022d12	agent	0x22CFB 的 ADD ESP,8 後 ESP 回到入口，[ESP+0x14] 即入口 +0x14；最先推入，成為 fd2_cast_status_inflict_spell 的第 5 個參數（狀態 byte 位移，呼叫者傳 0x25、0x26、0x27）	

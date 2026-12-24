@@ -53,7 +53,7 @@ fd2_chapter_event_handler_52__ch30_major_cinematic	src_structure	one compare the
 fd2_ai_score_item_use	regalloc	ESI/EDX and EBP/stack slot hold the same values in the original and under WCC386, other places under WPP386; two stack slots swapped (50 and 54 of 153)
 fd2_apply_damage_and_award_xp	signedness	original divides signed (SAR EDX,31 / IDIV); WPP386 divides unsigned (XOR EDX,EDX / DIV) for the types src gives the operands; both builds are far (58 and 78 of 63)
 fd2_attack_action_dispatch	mask_literal	original MOV BL / AND BL,0x40 / MOVZX; WPP386 widens first because src masks with an enum constant (AI_FLAG_PREFER_PHYSICAL); the other stretch is an address folded into the operand
-fd2_close_settings_dialog_with_slide	regalloc	EAX and EDX swapped through one address computation; one ADD of a constant WPP386 folds elsewhere (27 and 30 of 87)
+fd2_close_cross_menu_with_slide	regalloc	EAX and EDX swapped through one address computation; one ADD of a constant WPP386 folds elsewhere (27 and 30 of 87)
 fd2_execute_attack_damage_calculation	src_structure	both builds are far (186 and 187 of 270)
 fd2_play_chapter_21_hidden_stage_unlock_cinematic	regalloc	EBP and EDI swapped; the original ends by jumping into a shared tail, which WCC386 also emits and WPP386 does not
 fd2_process_xp_and_level_up_for_char	src_structure	both builds are far (200 and 212 of 188); a loop of the original that WPP386 lays out elsewhere

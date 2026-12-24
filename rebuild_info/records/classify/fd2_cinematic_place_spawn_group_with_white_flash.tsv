@@ -1,0 +1,13 @@
+key	class	target	basis	judge	note	range
+S:0003582c:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：視窗平移的目標 Y（tile 單位）	0003582c,00035834	agent	PUSH 0x10 與 CALL __CHK 返回後 ESP 回到入口值，[ESP+0x8] 即入口 +8；先推入，成為 fd2_pan_cursor_and_window 的第 2 個參數，依其紀錄是視窗原點要平移到的目標 Y	
+S:00035830:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：視窗平移的目標 X（tile 單位）	00035830,00035834,00035839	agent	前一個 PUSH 使 ESP 為入口 −4，[ESP+0x8] 即入口 +4；後推入，成為 fd2_pan_cursor_and_window 的第 1 個參數，依其紀錄是視窗原點要平移到的目標 X；0x35839 ADD ESP,0x8 清除	
+S:0003583c:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）的低 byte：出場群組值	0003583c,00035841,00035842,00035847	agent	ADD ESP,0x8 後 ESP 回到入口值，[ESP+0xc] 即入口 +0xC；MOVZX 只取低 byte 後 PUSH 給 fd2_place_spawn_group_and_dump_tmp，依其紀錄是與每筆角色出場紀錄 +0x15 byte 比較的出場群組值；src/ 的參數名為 spawn_group	
+I:0003584a:0	plain_value	delay 的第 1 個參數：等待的毫秒數，值 0x12C（300）	0003584a,0003584f,00035854	agent	依 CRT 的 delay 原型是等待的毫秒數（轉交 CRT __delay）；建立出場角色後、白閃之前的停留時間，是呼叫延遲函式時的字面數值	
+I:00035857:0	named_const	`0xFF`	00035857,00035863	agent	最先推入，成為 fd2_set_vga_palette_range_with_add 的第 3 個參數，依其紀錄是加到基底調色盤每個分量的亮度量，相加結果大於 0x3F 時寫 0x3F；值取 byte 最大值保證任何基底顏色都變成白色 【中性寫法】亮度增量 0xFF：遠大於 VGA DAC 6 bit 分量上限 0x3F，加上後每個分量都被截到 0x3F，整個色盤成為全白；src/ 寫成字面 0xFF	
+I:0003585c:0	named_const	`VGA_DAC_LAST_INDEX`	0003585c,00035863	agent	以第 2 個參數傳給 fd2_set_vga_palette_range_with_add，依其紀錄是最後一個要寫入的色盤索引（包含）；與第 1 個參數 0 合起來寫整個 256 色色盤 【中性寫法】色盤最後一個索引 0xFF（256 色色盤的最大索引）；src/ 寫成字面 0xFF	
+I:00035861:0	plain_value	色盤第一個索引，值 0	00035861,00035863,00035868	agent	最後推入，成為 fd2_set_vga_palette_range_with_add 的第 1 個參數，依其紀錄是第一個要寫入的色盤索引（迴圈起點）；0x35868 ADD ESP,0xc 清除	
+I:0003586b:0	plain_value	delay 的第 1 個參數：等待的毫秒數，值 0xC8（200）	0003586b,00035870,00035875	agent	依 CRT 的 delay 原型是等待的毫秒數；全白畫面維持的時間，是呼叫延遲函式時的字面數值	
+I:00035878:0	plain_value	亮度增量 0：不加亮，寫回基底調色盤原色	00035878,00035881	agent	最先推入，成為 fd2_set_vga_palette_range_with_add 的第 3 個參數，依其紀錄是加到每個分量的亮度量；0 使 DAC 回到基底調色盤，結束白閃	
+I:0003587a:0	named_const	`VGA_DAC_LAST_INDEX`	0003587a,00035881	agent	以第 2 個參數傳給 fd2_set_vga_palette_range_with_add，依其紀錄是最後一個要寫入的色盤索引（包含）；與第 1 個參數 0 合起來寫整個 256 色色盤 【中性寫法】色盤最後一個索引 0xFF（256 色色盤的最大索引）；src/ 寫成字面 0xFF	
+I:0003587f:0	plain_value	色盤第一個索引，值 0	0003587f,00035881,00035886	agent	最後推入，成為 fd2_set_vga_palette_range_with_add 的第 1 個參數，依其紀錄是第一個要寫入的色盤索引（迴圈起點）；0x35886 ADD ESP,0xc 清除	
+I:00035889:0	flag_value	fd2_composite_battle_frame 的第 1 個參數（略過調色盤循環動畫的旗標），值 0：要推進調色盤循環動畫	00035889,0003588b,00035890	agent	依 fd2_composite_battle_frame 的紀錄，第 1 個堆疊參數為 0 時呼叫 fd2_update_palette_cycle_anim、不為 0 時略過，是當布林用的旗標；白閃結束後重新合成並顯示戰場畫面（含新建立的出場角色）	

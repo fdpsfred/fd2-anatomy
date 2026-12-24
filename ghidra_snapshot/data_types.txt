@@ -282,21 +282,37 @@ enum /fd2/anim/attract_scroll | size=0x2
     ATTRACT_SCROLL_SEGMENT_COUNT = 0x5
     ATTRACT_SCROLL_SEGMENT_ROWS = 0x93
     ATTRACT_SCROLL_START_ROW = 0x217
-enum /fd2/anim/chapter_intro_wing_band | size=0x1
-    CHAPTER_INTRO_WING_BAND_COLOR = 0x4a
-    CHAPTER_INTRO_WING_BAND_HEIGHT = 0x14
-    CHAPTER_INTRO_WING_BAND_LEFT = 0xc9
-    CHAPTER_INTRO_WING_BAND_TOP = 0xa9
-    CHAPTER_INTRO_WING_BAND_WIDTH = 0x68
+enum /fd2/anim/cast_anim_layout | size=0x1
+    CAST_ANIM_DIVINE_THUNDER_FRAME_COUNT = 0x5
+    CAST_ANIM_DIVINE_THUNDER_SLOT_COUNT = 0x4
+    CAST_ANIM_FIRE_FRAME_COUNT = 0x10
+    CAST_ANIM_FIRE_SLOT_COUNT = 0x7
+    CAST_ANIM_HOLY_BOLT_FRAME_COUNT = 0x8
+    CAST_ANIM_HOLY_BOLT_SLOT_COUNT = 0x10
+    CAST_ANIM_SHOCK_FRAME_COUNT = 0x7
+    CAST_ANIM_SHOCK_SLOT_COUNT = 0x6
+    CAST_ANIM_SKYFIRE_FRAME_COUNT = 0xb
+    CAST_ANIM_SKYFIRE_SLOT_COUNT = 0xc
+    CAST_ANIM_THUNDERBOLT_FRAME_COUNT = 0x6
+    CAST_ANIM_THUNDERBOLT_SLOT_COUNT = 0x6
+    CAST_ANIM_THUNDERCLAP_EXTRA_END_SPRITE = 0xa
+    CAST_ANIM_THUNDERCLAP_EXTRA_FIRST_SPRITE = 0x5
+    CAST_ANIM_THUNDERCLAP_FRAME_COUNT = 0x5
+    CAST_ANIM_THUNDERCLAP_SLOT_COUNT = 0x5
+enum /fd2/anim/cast_anim_table_size | size=0x1
+    CAST_ANIM_DIVINE_THUNDER_X_OFFSET_COUNT = 0xa
+    CAST_ANIM_SHOCK_X_OFFSET_COUNT = 0xa
+    CAST_ANIM_SKYFIRE_SPOT_COUNT = 0xc
+    CAST_ANIM_THUNDERBOLT_X_OFFSET_COUNT = 0xa
 enum /fd2/anim/cinematic_bg_layer | size=0x1
     CINEMATIC_BG_LAYER_COUNT = 0x3
-struct /fd2/anim/combat_bubble_pos | size=0x8 | align=0x1 | packing=disabled
-    +0x000 | 0x4    | /int | x | screen x in pixels; -1 in the attacker's entry = the defender cannot counter-attack and the entry is unused
-    +0x004 | 0x4    | /int | y | screen y in pixels
-enum /fd2/anim/combat_bubble_pos_sentinel | size=0x1
-    COMBAT_BUBBLE_POS_NONE = 0xffffffffffffffff
 enum /fd2/anim/combat_extra_hit_rule | size=0x1
     EXTRA_HIT_CHANCE_PERCENT = 0x3
+struct /fd2/anim/combat_panel_pos | size=0x8 | align=0x1 | packing=disabled
+    +0x000 | 0x4    | /int | x | screen x in pixels; -1 in the attacker's entry = the defender cannot counter-attack and the entry is unused
+    +0x004 | 0x4    | /int | y | screen y in pixels
+enum /fd2/anim/combat_panel_pos_sentinel | size=0x1
+    COMBAT_PANEL_POS_NONE = 0xffffffffffffffff
 enum /fd2/anim/ending_credit_roll | size=0x1
     ENDING_CREDIT_ROLL_ENTRY_COUNT = 0x14
 enum /fd2/anim/figani_pose_anim_op | size=0x1
@@ -363,32 +379,16 @@ enum /fd2/anim/spell_overlay_blink | size=0x1
     SPELL_OVERLAY_BLINK_SPELL_COUNT = 0x1e
 enum /fd2/anim/status_slide_frame | size=0x1
     STATUS_SLIDE_FRAME_COUNT = 0xc
-enum /fd2/anim/summon_anim_layout | size=0x1
-    SUMMON_MAIN_ANIM_FRAME_COUNT = 0xb
-    SUMMON_MAIN_ANIM_SLOT_COUNT = 0xc
-    SUMMON_PRE_ANIM_FRAME_COUNT = 0x10
-    SUMMON_PRE_ANIM_SLOT_COUNT = 0x7
-    SUMMON_VARIANT_A_FRAME_COUNT = 0x7
-    SUMMON_VARIANT_A_SLOT_COUNT = 0x6
-    SUMMON_VARIANT_B_FRAME_COUNT = 0x6
-    SUMMON_VARIANT_B_SLOT_COUNT = 0x6
-    SUMMON_VARIANT_C_EXTRA_END_SPRITE = 0xa
-    SUMMON_VARIANT_C_EXTRA_FIRST_SPRITE = 0x5
-    SUMMON_VARIANT_C_FRAME_COUNT = 0x5
-    SUMMON_VARIANT_C_SLOT_COUNT = 0x5
-    SUMMON_VARIANT_D_FRAME_COUNT = 0x5
-    SUMMON_VARIANT_D_SLOT_COUNT = 0x4
-    SUMMON_VARIANT_E_FRAME_COUNT = 0x8
-    SUMMON_VARIANT_E_SLOT_COUNT = 0x10
-enum /fd2/anim/summon_anim_table_size | size=0x1
-    SUMMON_MAIN_ANIM_COLOR_COUNT = 0xc
-    SUMMON_VARIANT_A_X_OFFSET_COUNT = 0xa
-    SUMMON_VARIANT_B_X_OFFSET_COUNT = 0xa
-    SUMMON_VARIANT_D_X_OFFSET_COUNT = 0xa
 enum /fd2/anim/title_menu_choice | size=0x4
     TITLE_MENU_LOAD_BATTLE_SAVE = 0x2
     TITLE_MENU_LOAD_SLOT = 0x1
     TITLE_MENU_NEW_GAME = 0x0
+enum /fd2/anim/town_menu_option_band | size=0x1
+    TOWN_MENU_OPTION_BAND_COLOR = 0x4a
+    TOWN_MENU_OPTION_BAND_HEIGHT = 0x14
+    TOWN_MENU_OPTION_BAND_LEFT = 0xc9
+    TOWN_MENU_OPTION_BAND_TOP = 0xa9
+    TOWN_MENU_OPTION_BAND_WIDTH = 0x68
 enum /fd2/anim/walk_step | size=0x1
     WALK_STEP_FRAME_COUNT = 0x6
     WALK_STEP_PIXELS_PER_FRAME = 0x4
@@ -396,7 +396,6 @@ enum /fd2/audio/bgm_loop_count | size=0x1
     BGM_LOOP_FOREVER = 0x0
 enum /fd2/audio/bgm_track | size=0x4
     BGM_TRACK_BATTLE_PREP = 0xd
-    BGM_TRACK_CHAPTER_INTRO = 0xa
     BGM_TRACK_FINAL_ENDING = 0x4
     BGM_TRACK_ITEM_SHOP = 0xf
     BGM_TRACK_PROMOTION = 0x10
@@ -405,11 +404,13 @@ enum /fd2/audio/bgm_track | size=0x4
     BGM_TRACK_STOP = 0xffffffffffffffff
     BGM_TRACK_TITLE = 0x12
     BGM_TRACK_TOWN = 0xb
+    BGM_TRACK_TOWN_MENU = 0xa
     # FDMUS.DAT background-music track ids (track_id of fd2_set_bgm_track_with_fade)
 enum /fd2/audio/bgm_volume | size=0x1
     BGM_VOLUME_FULL = 0x7f
 enum /fd2/audio/common_sfx | size=0x1
     COMMON_SFX_CONFIRM = 0x1
+    COMMON_SFX_CROSS_MENU = 0x8
     COMMON_SFX_CURSOR_MOVE = 0x0
     COMMON_SFX_DEATH = 0x3
     COMMON_SFX_FOOTSTEP = 0x9
@@ -419,7 +420,6 @@ enum /fd2/audio/common_sfx | size=0x1
     COMMON_SFX_PANEL_SLIDE_IN = 0x5
     COMMON_SFX_PANEL_SLIDE_OUT = 0x6
     COMMON_SFX_SELECT = 0x7
-    COMMON_SFX_SETTINGS_DIALOG = 0x8
     COMMON_SFX_TEXT_TICK = 0x2
     COMMON_SFX_TREASURE = 0xc
 enum /fd2/audio/sfx_index | size=0x1
@@ -999,7 +999,7 @@ enum /fd2/common/range_code | size=0x1
 struct /fd2/common/runtime_char | size=0x50 | align=0x1 | packing=disabled
     +0x000 | 0x1    | /uchar | pos_x | map tile x
     +0x001 | 0x1    | /uchar | pos_y | map tile y
-    +0x002 | 0x1    | /uchar | sprite_slot | portrait cache slot
+    +0x002 | 0x1    | /uchar | sprite_slot | map sprite cache slot
     +0x003 | 0x1    | /fd2/common/facing | facing
     +0x004 | 0x1    | /uchar | walk_phase | walk animation phase
     +0x005 | 0x1    | /fd2/common/char_flag | flags
@@ -1102,10 +1102,10 @@ enum /fd2/common/team_filter | size=0x4
     TEAM_FILTER_NOT_ENEMY = 0x1
     TEAM_FILTER_NPC = 0x2
     TEAM_FILTER_PLAYER = 0x3
-enum /fd2/dialog/dialog_area_backup_geometry | size=0x2
-    DIALOG_AREA_BACKUP_HEIGHT = 0x48
-    DIALOG_AREA_BACKUP_SIZE = 0x1440
-    DIALOG_AREA_BACKUP_WIDTH = 0x48
+enum /fd2/dialog/cross_menu_area_backup_geometry | size=0x2
+    CROSS_MENU_AREA_BACKUP_HEIGHT = 0x48
+    CROSS_MENU_AREA_BACKUP_SIZE = 0x1440
+    CROSS_MENU_AREA_BACKUP_WIDTH = 0x48
 enum /fd2/dialog/dialog_band_geometry | size=0x1
     DIALOG_BAND_HEIGHT = 0x56
 enum /fd2/dialog/dialog_frame_geometry | size=0x1
@@ -1238,6 +1238,8 @@ enum /fd2/dialog/game_text_page | size=0x2
     GAME_TEXT_TREASURE_GOLD_FOUND = 0x1ae
     GAME_TEXT_TREASURE_ITEM_FOUND = 0x1ad
     GAME_TEXT_VICTORY_CONDITION_BASE = 0x255
+enum /fd2/dialog/map_bg_scroll_command | size=0x1
+    MAP_BG_SCROLL_RUN = 0x0
 enum /fd2/dialog/portrait_blink_timing | size=0x1
     PORTRAIT_BLINK_CALLS_PER_PHASE = 0x2
     PORTRAIT_BLINK_PHASE_COUNT = 0x4
@@ -1254,8 +1256,6 @@ enum /fd2/dialog/portrait_eye_blink_timing | size=0x1
 enum /fd2/dialog/portrait_frame_geometry | size=0x1
     PORTRAIT_FRAME_CELLS = 0x5
     PORTRAIT_FRAME_TOP_ROW = 0x7
-enum /fd2/dialog/static_bg_scroll_command | size=0x1
-    STATIC_BG_SCROLL_RUN = 0x0
 enum /fd2/field/ch16_mitti_recruit_rule | size=0x2
     CH16_MITTI_RECRUIT_MAX_DEAD = 0x4
     CH16_MITTI_RECRUIT_MAX_TURN = 0x12
@@ -1280,6 +1280,8 @@ enum /fd2/field/chapter_end_flash | size=0x1
     CHAPTER_END_FLASH_COLOR = 0xff
 enum /fd2/field/chapter_event_handler_idx | size=0x1
     CHAPTER_EVENT_HANDLER_NONE = 0xff
+enum /fd2/field/chapter_event_state_layout | size=0x1
+    CHAPTER_EVENT_STATE_SIZE = 0x20
 struct /fd2/field/chapter_turn_event | size=0x3 | align=0x1 | packing=disabled
     +0x000 | 0x1    | /uchar | turn
     +0x001 | 0x1    | /uchar | handler_idx
@@ -1310,8 +1312,6 @@ enum /fd2/field/cutscene_script_layout | size=0x1
     CUTSCENE_SCRIPT_HEADER_SIZE = 0x1
 enum /fd2/field/intro_extra_char | size=0x1
     INTRO_NO_EXTRA_CHAR = 0x0
-enum /fd2/field/tile_event_flags_layout | size=0x1
-    TILE_EVENT_FLAGS_SIZE = 0x20
 enum /fd2/field/tile_event_trigger | size=0x1
     TILE_EVENT_TRIGGER_ACTION = 0x1
     TILE_EVENT_TRIGGER_STEP_ON = 0x0
@@ -1337,6 +1337,9 @@ enum /fd2/gfx/battle_view_tiles | size=0x1
     BATTLE_VIEW_ROWS = 0x8
     BATTLE_VIEW_SCREEN_X = 0x4
     BATTLE_VIEW_SCREEN_Y = 0x4
+enum /fd2/gfx/cast_anim_blaze_layout | size=0x1
+    CAST_ANIM_BLAZE_FRAME_COUNT = 0xf
+    CAST_ANIM_BLAZE_SLOT_COUNT = 0x8
 enum /fd2/gfx/chapter_palette_anim | size=0x1
     CHAPTER_PALETTE_ANIM_PHASE_COUNT = 0x4
 enum /fd2/gfx/char_sprite_layout | size=0x1
@@ -1374,6 +1377,11 @@ enum /fd2/gfx/decimal_number_geometry | size=0x1
     DECIMAL_DIGIT_ADVANCE = 0x6
 enum /fd2/gfx/dimmed_tile_ramp | size=0x1
     DIMMED_TILE_RAMP_FIRST_COLOR = 0x18
+enum /fd2/gfx/effect_sheet_sprite | size=0x1
+    EFFECT_SHEET_COMBAT_PANEL = 0x30
+    EFFECT_SHEET_COMBAT_PANEL_OPEN_FIRST = 0x27
+    EFFECT_SHEET_SPELL_FLASH_A = 0x4a
+    EFFECT_SHEET_SPELL_FLASH_B = 0x4b
 enum /fd2/gfx/font_glyph_geometry | size=0x1
     GLYPH_HEIGHT = 0x10
     GLYPH_WIDTH = 0x10
@@ -1419,11 +1427,6 @@ enum /fd2/gfx/parallax_bg_height | size=0x2
 enum /fd2/gfx/parallax_bg_width | size=0x2
     PARALLAX_BG_WIDTH_CH18_CH28 = 0x1ce
     PARALLAX_BG_WIDTH_CH22_CH23 = 0x198
-enum /fd2/gfx/portrait_sheet_sprite | size=0x1
-    PORTRAIT_SHEET_COMBAT_PANEL = 0x30
-    PORTRAIT_SHEET_COMBAT_PANEL_OPEN_FIRST = 0x27
-    PORTRAIT_SHEET_SPELL_FLASH_A = 0x4a
-    PORTRAIT_SHEET_SPELL_FLASH_B = 0x4b
 enum /fd2/gfx/rle_palette_op | size=0x1
     RLE_PALETTE_OP_PASSTHROUGH = 0xffffffffffffffff
 enum /fd2/gfx/run_pixel_stream | size=0x1
@@ -1460,9 +1463,6 @@ enum /fd2/gfx/status_panel_geometry | size=0x1
     STATUS_PANEL_RIGHT_WIDTH = 0xdf
 enum /fd2/gfx/status_panel_lower_geometry | size=0x1
     STATUS_PANEL_LOWER_HEIGHT = 0x66
-enum /fd2/gfx/summon_aura_ring_layout | size=0x1
-    SUMMON_AURA_RING_FRAME_COUNT = 0xf
-    SUMMON_AURA_RING_SLOT_COUNT = 0x8
 enum /fd2/gfx/terrain_hud_cursor_zone | size=0x1
     TERRAIN_HUD_CLEAR_ROW_LAST = 0x5
     TERRAIN_HUD_LEFT_PANEL_COLS = 0x3
@@ -1649,11 +1649,11 @@ enum /fd2/rsrc/fdother_resource | size=0x1
     FDOTHER_CH28_BG_TOP = 0x2e
     FDOTHER_CH29_BG = 0x37
     FDOTHER_CH30_ENDING_BACKDROP = 0x38
-    FDOTHER_CHAPTER_INTRO_OVERLAY_SPRITES = 0xa
     FDOTHER_CHINESE_FONT = 0x4
     FDOTHER_COMMON_SFX_BANK = 0x1f
     FDOTHER_CURSOR_SPRITES = 0x1
     FDOTHER_EARTHQUAKE_SFX_BANK = 0x58
+    FDOTHER_EFFECT_SPRITES = 0x6
     FDOTHER_ENDING_CREDITS_INTRO_IMAGE = 0x3c
     FDOTHER_ENDING_CREDITS_PALETTE = 0x39
     FDOTHER_ENDING_CREDITS_SPRITES = 0x3a
@@ -1671,7 +1671,6 @@ enum /fd2/rsrc/fdother_resource | size=0x1
     FDOTHER_PALETTE_REMAP_TABLES = 0x3
     FDOTHER_PARTY_JOIN_FLASH_SPRITES = 0x9
     FDOTHER_PARTY_JOIN_SFX_BANK = 0x5f
-    FDOTHER_PORTRAIT_SPRITES = 0x6
     FDOTHER_SHOP_MENU_ATLAS = 0xc
     FDOTHER_SHOP_MENU_ATLAS_STATE_3 = 0x1d
     FDOTHER_SHOP_MENU_ATLAS_STATE_5 = 0x3f
@@ -1710,6 +1709,7 @@ enum /fd2/rsrc/fdother_resource | size=0x1
     FDOTHER_TITLE_SPLASH_IMAGE = 0x4a
     FDOTHER_TITLE_SPLASH_PALETTE = 0x4c
     FDOTHER_TOWN_MENU_ATLAS = 0xe
+    FDOTHER_TOWN_MENU_SIGN_PANEL_SPRITES = 0xa
     FDOTHER_TOWN_PICTURE_VARIANT_0 = 0xb
     FDOTHER_TOWN_PICTURE_VARIANT_1 = 0x3d
     FDOTHER_TOWN_PICTURE_VARIANT_2 = 0x3e
@@ -1724,15 +1724,15 @@ enum /fd2/rsrc/fdshap_resource | size=0x1
     FDSHAP_TILE_SHEET = 0x0
 enum /fd2/rsrc/fdtxt_resource | size=0x1
     FDTXT_ALL_GAME_TEXT = 0x0
-enum /fd2/rsrc/portrait_file_layout | size=0x2
-    PORTRAIT_FILE_HEADER_SIZE = 0x6
-    PORTRAIT_FILE_OFFSET_TABLE_SIZE = 0x1a40
-    PORTRAIT_FILE_SPRITE_COUNT = 0x690
-enum /fd2/rsrc/portrait_sprite_cache_layout | size=0x4
-    PORTRAIT_CACHE_OFFSET_TABLE_SIZE = 0x780
-    PORTRAIT_CACHE_SIZE = 0x32a00
-    PORTRAIT_CACHE_SLOT_CAPACITY = 0x28
-    PORTRAIT_CACHE_SLOT_FRAME_COUNT = 0xc
+enum /fd2/rsrc/map_sprite_cache_layout | size=0x4
+    MAP_SPRITE_CACHE_OFFSET_TABLE_SIZE = 0x780
+    MAP_SPRITE_CACHE_SIZE = 0x32a00
+    MAP_SPRITE_CACHE_SLOT_CAPACITY = 0x28
+    MAP_SPRITE_CACHE_SLOT_FRAME_COUNT = 0xc
+enum /fd2/rsrc/map_sprite_file_layout | size=0x2
+    MAP_SPRITE_FILE_HEADER_SIZE = 0x6
+    MAP_SPRITE_FILE_OFFSET_TABLE_SIZE = 0x1a40
+    MAP_SPRITE_FILE_SPRITE_COUNT = 0x690
 enum /fd2/rsrc/tai_resource | size=0x1
     TAI_EMPTY = 0x3
 struct /fd2/save/save_battle_scalars | size=0x12 | align=0x1 | packing=disabled
@@ -1755,7 +1755,7 @@ struct /fd2/save/save_battle_state | size=0x312b | align=0x1 | packing=disabled
     +0x000 | 0x8a3  | /fd2/field/chapter_battle_setup | battle_setup
     +0x8a3 | 0xa00  | /fd2/common/runtime_char[32] | roster
     +0x12a3 | 0x1e00 | /fd2/common/runtime_char[96] | battle_chars
-    +0x30a3 | 0x20   | /uchar[32] | tile_event_flags
+    +0x30a3 | 0x20   | /uchar[32] | chapter_event_state
     +0x30c3 | 0x12   | /fd2/save/save_battle_scalars | scalars
     +0x30d5 | 0x56   | /uchar[86] | reserved_30d5
 enum /fd2/save/save_file_layout | size=0x2
@@ -1825,7 +1825,7 @@ enum /fd2/table/attack_anim_sfx | size=0x1
 struct /fd2/table/attack_anim_step | size=0x2 | align=0x1 | packing=disabled
     +0x000 | 0x1    | /uchar | sprite_id
     +0x001 | 0x1    | /uchar | sfx_id
-struct /fd2/table/chapter_intro_metadata_entry | size=0x1f | align=0x1 | packing=disabled
+struct /fd2/table/chapter_town_metadata_entry | size=0x1f | align=0x1 | packing=disabled
     +0x000 | 0x1    | /byte | category
     +0x001 | 0x1    | /byte | hotkey_cursor
     +0x002 | 0x1    | /byte | hotkey_scancode
@@ -1954,7 +1954,7 @@ struct /fd2/table/stat_growth_range | size=0x2 | align=0x1 | packing=disabled
     +0x000 | 0x1    | /uchar | min
     +0x001 | 0x1    | /uchar | max
 enum /fd2/table/table_entry_count | size=0x1
-    CHAPTER_INTRO_COUNT = 0x1a
+    CHAPTER_TOWN_METADATA_COUNT = 0x1a
     CHARACTER_BASE_COUNT = 0x20
     CHARACTER_GROWTH_COUNT = 0x44
     ITEM_COUNT = 0xd7
@@ -1977,6 +1977,11 @@ enum /fd2/ui_menu/church_option | size=0x1
     CHURCH_OPTION_PROMOTE = 0x3
     CHURCH_OPTION_REVIVE = 0x2
     CHURCH_OPTION_STATUS = 0x0
+enum /fd2/ui_menu/cross_menu_icon_offset | size=0x2
+    CROSS_MENU_ICON_OFFSET_DOWN = 0x2ac0
+    CROSS_MENU_ICON_OFFSET_LEFT = 0x378
+    CROSS_MENU_ICON_OFFSET_RIGHT = 0x3a8
+    CROSS_MENU_ICON_OFFSET_UP = 0xffffffffffffdc60
 enum /fd2/ui_menu/dialog_choice | size=0x1
     DIALOG_CHOICE_COUNT = 0x2
     DIALOG_CHOICE_NO = 0x1
@@ -2014,17 +2019,17 @@ enum /fd2/ui_menu/item_menu_result | size=0x4
 enum /fd2/ui_menu/menu_list_geometry | size=0x1
     MENU_GRID_COLUMNS = 0x2
     MENU_GRID_VISIBLE_CELLS = 0x6
-    MENU_PORTRAIT_ROW_VISIBLE_CELLS = 0x3
+    MENU_MEMBER_LIST_VISIBLE_ROWS = 0x3
 enum /fd2/ui_menu/menu_list_row_geometry | size=0x1
     MENU_LIST_ROW_HEIGHT = 0x1a
 enum /fd2/ui_menu/menu_panel_mode | size=0x4
-    MENU_PANEL_CORNER_CURSOR = 0x0
-    MENU_PANEL_PORTRAIT_ROW = 0x2
+    MENU_PANEL_MEMBER_LIST = 0x2
+    MENU_PANEL_OPTION_CURSOR = 0x0
     MENU_PANEL_ROSTER_GRID = 0x3
     MENU_PANEL_SCROLL_ARROWS = 0x1
 enum /fd2/ui_menu/menu_screen_sprite | size=0x1
-    MENU_SCREEN_SPRITE_CORNER_FIRST = 0x3
     MENU_SCREEN_SPRITE_GOLD = 0xf
+    MENU_SCREEN_SPRITE_OPTION_FIRST = 0x3
     MENU_SCREEN_SPRITE_SCROLL_DOWN = 0xd
     MENU_SCREEN_SPRITE_SCROLL_NONE = 0x11
     MENU_SCREEN_SPRITE_SCROLL_UP = 0xb
@@ -2056,11 +2061,6 @@ enum /fd2/ui_menu/recruit_party_threshold | size=0x1
 enum /fd2/ui_menu/recruit_select_count | size=0x1
     RECRUIT_SELECT_COUNT = 0xf
     RECRUIT_SELECT_COUNT_CH28 = 0x13
-enum /fd2/ui_menu/settings_dialog_corner_offset | size=0x2
-    SETTINGS_CORNER_OFFSET_DOWN = 0x2ac0
-    SETTINGS_CORNER_OFFSET_LEFT = 0x378
-    SETTINGS_CORNER_OFFSET_RIGHT = 0x3a8
-    SETTINGS_CORNER_OFFSET_UP = 0xffffffffffffdc60
 enum /fd2/ui_menu/shop_option | size=0x1
     SHOP_OPTION_BUY = 0x0
     SHOP_OPTION_EQUIP = 0x2

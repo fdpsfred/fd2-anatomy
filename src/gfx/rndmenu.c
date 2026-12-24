@@ -1,5 +1,5 @@
 /*
- * rndmenu.c — chapter-intro / transition menu overlay rendering
+ * rndmenu.c — town screen and menu list rendering
  */
 
 #include <stdio.h>
@@ -8,26 +8,26 @@
 #include "fd2.h"
 
 /* ----------------------------------------------------------------
- * fd2_render_chapter_intro_dialog_panels @ 0x2D9FE
+ * fd2_render_town_menu_panels @ 0x2D9FE
  *
  * Draws the animated part of a town menu on the screen, one call per
- * animation step. Sole caller: fd2_wait_input_with_chapter_dialog_blink
+ * animation step. Sole caller: fd2_wait_input_with_town_menu_blink
  * @ 0x2D85F, which draws it once before it polls for a key (0x2D8BB) and
  * again after every advance of the panel frame
- * data_fd2_chapter_intro_dialog_anim_frame_idx (0..3, 0x2D942).
+ * data_fd2_ui_town_menu_anim_step (0..3, 0x2D942).
  *
- * corner_offs_ptr points to four int32 byte offsets, one per option of the
+ * option_offs_ptr points to four int32 byte offsets, one per option of the
  * four-way menu, counted from column 240, row 169 of the screen; only
- * MENU_PANEL_CORNER_CURSOR reads it.
+ * MENU_PANEL_OPTION_CURSOR reads it.
  *
- * Every call first advances the portrait animation step
- * data_fd2_chapter_intro_dialog_subframe_anim_counter when the panel frame
- * is odd; it cycles through 0..3 and the steps show portrait frames
+ * Every call first advances the map sprite animation step
+ * data_fd2_ui_menu_char_sprite_anim_phase when the panel frame
+ * is odd; it cycles through 0..3 and the steps show sprite frames
  * 0,1,2,1. The rest depends on mode (enum menu_panel_mode); any other
  * value draws nothing.
  *
- *   MENU_PANEL_CORNER_CURSOR - the option under data_fd2_ui_menu_cursor_idx:
- *     sprite MENU_SCREEN_SPRITE_CORNER_FIRST + 2 * cursor, or the lit one
+ *   MENU_PANEL_OPTION_CURSOR - the option under data_fd2_ui_menu_cursor_idx:
+ *     sprite MENU_SCREEN_SPRITE_OPTION_FIRST + 2 * cursor, or the lit one
  *     after it while the panel frame is 2 or 3.
  *   MENU_PANEL_SCROLL_ARROWS - the arrows of a list that shows
  *     MENU_GRID_VISIBLE_CELLS cells at once. The upper one at (298,120) is
@@ -38,59 +38,59 @@
  *     MENU_SCREEN_SPRITE_SCROLL_NONE.
  *   MENU_PANEL_ROSTER_GRID - fd2_render_party_roster_grid with the cursor's
  *     member highlighted, then the same arrows.
- *   MENU_PANEL_PORTRAIT_ROW - the arrows of a list that shows
- *     MENU_PORTRAIT_ROW_VISIBLE_CELLS entries at once, then the portraits
+ *   MENU_PANEL_MEMBER_LIST - the arrows of a list that shows
+ *     MENU_MEMBER_LIST_VISIBLE_ROWS entries at once, then the map sprites
  *     of the visible entries, one below the other from (14,117) every
  *     MENU_LIST_ROW_HEIGHT rows. Each byte of
  *     data_fd2_ui_menu_candidate_array_ptr is a member's runtime_char
- *     index, which is also its portrait cache slot.
+ *     index, which is also its map sprite cache slot.
  *
  * The sprites come from the menu-screen atlas
  * data_fd2_ui_menu_screen_sprite_atlas_buf_ptr through its offset table at
  * +6 (4 bytes per sprite, counted from the start of the atlas).
  * ---------------------------------------------------------------- */
-void fd2_render_chapter_intro_dialog_panels(uint32 corner_offs_ptr, uint32 /* enum menu_panel_mode */ mode)
+void fd2_render_town_menu_panels(uint32 option_offs_ptr, uint32 /* enum menu_panel_mode */ mode)
 {
-    int    frame;       /* portrait frame; with MENU_PANEL_CORNER_CURSOR the option's first sprite */
+    int    frame;       /* sprite frame; with MENU_PANEL_OPTION_CURSOR the option's first sprite */
     int    sprite_idx;
     uint32 sprite;
-    int    portrait_count;
+    int    row_count;
     int    i;
     uint32 cache_slot;
-    uint32 portrait;
+    uint32 char_sprite;
 
-    if (data_fd2_chapter_intro_dialog_anim_frame_idx & 1) {
-        data_fd2_chapter_intro_dialog_subframe_anim_counter++;
+    if (data_fd2_ui_town_menu_anim_step & 1) {
+        data_fd2_ui_menu_char_sprite_anim_phase++;
     }
-    if (data_fd2_chapter_intro_dialog_subframe_anim_counter == 4) {
-        data_fd2_chapter_intro_dialog_subframe_anim_counter = 0;
+    if (data_fd2_ui_menu_char_sprite_anim_phase == 4) {
+        data_fd2_ui_menu_char_sprite_anim_phase = 0;
     }
 
-    /* No mode uses this value: the portrait row computes it again. The
+    /* No mode uses this value: the member list computes it again. The
      * original still loads the counter and compares it with 3 here, with
      * nothing depending on the result (0x2DA32-0x2DA38). */
-    frame = data_fd2_chapter_intro_dialog_subframe_anim_counter;
+    frame = data_fd2_ui_menu_char_sprite_anim_phase;
     if (frame == 3) {
         frame = 1;
     }
     /* Computed before the mode is tested (0x2DA3B-0x2DA47). */
-    sprite_idx = data_fd2_chapter_intro_dialog_anim_frame_idx / 2;
+    sprite_idx = data_fd2_ui_town_menu_anim_step / 2;
 
     /* Every sprite address below is the atlas pointer with the sprite's
      * offset-table entry added in a second statement. Written as one sum,
-     * the arrows give the portrait row's loop at the end other registers
+     * the arrows give the member list's loop at the end other registers
      * than the original's (0x2DC01, 0x2DC2C). */
-    if (mode == MENU_PANEL_CORNER_CURSOR) {
-        /* Kept in the variable of the portrait frame, as the original's
+    if (mode == MENU_PANEL_OPTION_CURSOR) {
+        /* Kept in the variable of the sprite frame, as the original's
          * EDI is (0x2DA4D-0x2DA58); a variable of its own goes to
          * another register. */
-        frame = data_fd2_ui_menu_cursor_idx * 2 + MENU_SCREEN_SPRITE_CORNER_FIRST;
+        frame = data_fd2_ui_menu_cursor_idx * 2 + MENU_SCREEN_SPRITE_OPTION_FIRST;
         sprite_idx += frame;
         sprite = (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr;
         sprite += *(int32 *)(sprite + 6 + sprite_idx * 4);
         fd2_blit_sprite_with_stride_setup(
             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 240, 169)
-                + ((const int32 *)corner_offs_ptr)[data_fd2_ui_menu_cursor_idx],
+                + ((const int32 *)option_offs_ptr)[data_fd2_ui_menu_cursor_idx],
             sprite, SCREEN_PITCH);
     } else if (mode == MENU_PANEL_SCROLL_ARROWS || mode == MENU_PANEL_ROSTER_GRID) {
         if (mode == MENU_PANEL_ROSTER_GRID) {
@@ -98,7 +98,7 @@ void fd2_render_chapter_intro_dialog_panels(uint32 corner_offs_ptr, uint32 /* en
         }
 
         if (data_fd2_ui_menu_scroll_offset != 0) {
-            sprite_idx = data_fd2_chapter_intro_dialog_anim_frame_idx / 2 + MENU_SCREEN_SPRITE_SCROLL_UP;
+            sprite_idx = data_fd2_ui_town_menu_anim_step / 2 + MENU_SCREEN_SPRITE_SCROLL_UP;
             sprite = (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr;
             sprite += *(int32 *)(sprite + 6 + sprite_idx * 4);
             fd2_dialog_sprite_blit_normal(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 298, 120), sprite, SCREEN_PITCH);
@@ -109,7 +109,7 @@ void fd2_render_chapter_intro_dialog_panels(uint32 corner_offs_ptr, uint32 /* en
         }
         if (data_fd2_ui_menu_scroll_offset + MENU_GRID_VISIBLE_CELLS
                 < data_fd2_ui_menu_list_item_count) {
-            sprite_idx = data_fd2_chapter_intro_dialog_anim_frame_idx / 2 + MENU_SCREEN_SPRITE_SCROLL_DOWN;
+            sprite_idx = data_fd2_ui_town_menu_anim_step / 2 + MENU_SCREEN_SPRITE_SCROLL_DOWN;
             sprite = (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr;
             sprite += *(int32 *)(sprite + 6 + sprite_idx * 4);
             fd2_dialog_sprite_blit_normal(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 298, 181), sprite, SCREEN_PITCH);
@@ -118,9 +118,9 @@ void fd2_render_chapter_intro_dialog_panels(uint32 corner_offs_ptr, uint32 /* en
             sprite += *(int32 *)(sprite + 6 + MENU_SCREEN_SPRITE_SCROLL_NONE * 4);
             fd2_dialog_sprite_blit_normal(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 298, 181), sprite, SCREEN_PITCH);
         }
-    } else if (mode == MENU_PANEL_PORTRAIT_ROW) {
+    } else if (mode == MENU_PANEL_MEMBER_LIST) {
         if (data_fd2_ui_menu_scroll_offset != 0) {
-            sprite_idx = data_fd2_chapter_intro_dialog_anim_frame_idx / 2 + MENU_SCREEN_SPRITE_SCROLL_UP;
+            sprite_idx = data_fd2_ui_town_menu_anim_step / 2 + MENU_SCREEN_SPRITE_SCROLL_UP;
             sprite = (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr;
             sprite += *(int32 *)(sprite + 6 + sprite_idx * 4);
             fd2_dialog_sprite_blit_normal(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 298, 120), sprite, SCREEN_PITCH);
@@ -129,9 +129,9 @@ void fd2_render_chapter_intro_dialog_panels(uint32 corner_offs_ptr, uint32 /* en
             sprite += *(int32 *)(sprite + 6 + MENU_SCREEN_SPRITE_SCROLL_NONE * 4);
             fd2_dialog_sprite_blit_normal(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 298, 120), sprite, SCREEN_PITCH);
         }
-        if (data_fd2_ui_menu_scroll_offset + MENU_PORTRAIT_ROW_VISIBLE_CELLS
+        if (data_fd2_ui_menu_scroll_offset + MENU_MEMBER_LIST_VISIBLE_ROWS
                 < data_fd2_ui_menu_list_item_count) {
-            sprite_idx = data_fd2_chapter_intro_dialog_anim_frame_idx / 2 + MENU_SCREEN_SPRITE_SCROLL_DOWN;
+            sprite_idx = data_fd2_ui_town_menu_anim_step / 2 + MENU_SCREEN_SPRITE_SCROLL_DOWN;
             sprite = (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr;
             sprite += *(int32 *)(sprite + 6 + sprite_idx * 4);
             fd2_dialog_sprite_blit_normal(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 298, 181), sprite, SCREEN_PITCH);
@@ -141,25 +141,25 @@ void fd2_render_chapter_intro_dialog_panels(uint32 corner_offs_ptr, uint32 /* en
             fd2_dialog_sprite_blit_normal(PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 298, 181), sprite, SCREEN_PITCH);
         }
 
-        portrait_count = data_fd2_ui_menu_list_item_count;
-        if (portrait_count > MENU_PORTRAIT_ROW_VISIBLE_CELLS) {
-            portrait_count = MENU_PORTRAIT_ROW_VISIBLE_CELLS;
+        row_count = data_fd2_ui_menu_list_item_count;
+        if (row_count > MENU_MEMBER_LIST_VISIBLE_ROWS) {
+            row_count = MENU_MEMBER_LIST_VISIBLE_ROWS;
         }
-        frame = data_fd2_chapter_intro_dialog_subframe_anim_counter;
+        frame = data_fd2_ui_menu_char_sprite_anim_phase;
         if (frame == 3) {
             frame = 1;
         }
-        for (i = 0; i < portrait_count; i++) {
+        for (i = 0; i < row_count; i++) {
             cache_slot = data_fd2_ui_menu_candidate_array_ptr[data_fd2_ui_menu_scroll_offset + i];
             /* The table entry is read through a byte address: indexing the
              * slot's part of the table as an int32 array swaps the
              * registers of the original (0x2DC01-0x2DC25). */
-            portrait = *(const int32 *)(data_fd2_portrait_sprite_cache
-                           + cache_slot * (PORTRAIT_CACHE_SLOT_FRAME_COUNT * sizeof(int32))
+            char_sprite = *(const int32 *)(data_fd2_map_sprite_cache
+                           + cache_slot * (MAP_SPRITE_CACHE_SLOT_FRAME_COUNT * sizeof(int32))
                            + frame * 4)
-                     + (uint32)data_fd2_portrait_sprite_cache;
+                     + (uint32)data_fd2_map_sprite_cache;
             fd2_tile_blit_24x24_with_dialog_bg_fill(
-                portrait,
+                char_sprite,
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 14, 0)
                     + (i * MENU_LIST_ROW_HEIGHT + 0x75) * SCREEN_PITCH,
                 SCREEN_PITCH);
@@ -168,7 +168,7 @@ void fd2_render_chapter_intro_dialog_panels(uint32 corner_offs_ptr, uint32 /* en
 }
 
 /* ----------------------------------------------------------------
- * fd2_render_chapter_intro_overlay @ 0x2CF71  (1 caller)
+ * fd2_render_town_screen @ 0x2CF71  (1 caller)
  *
  * Redraws one frame of the town screen shown between chapters and
  * pushes it to the VGA screen. Sole caller: fd2_chapter_transition_menu
@@ -182,21 +182,21 @@ void fd2_render_chapter_intro_dialog_panels(uint32 corner_offs_ptr, uint32 /* en
  *   3. Draw the sign of the selected facility, FDTXT page
  *      GAME_TEXT_TOWN_SIGN_BASE + data_fd2_ui_town_menu_cursor, at
  *      screen (256,172).
- *   4. Draw the portrait in cache slot 0 (party roster member 0, loaded
+ *   4. Draw the map sprite in cache slot 0 (party roster member 0, loaded
  *      first by the caller) at the spot of the selected facility. The
  *      animation step 0,1,2,3 shows frames 0,1,2,1. The spot inside the
- *      battle view is entry town_variant * 6 + cursor of the two pose
- *      tables: x_column is the byte column, y_row the row.
+ *      battle view is entry town_variant * 6 + cursor of the two
+ *      facility position tables: x is the byte column, y the row.
  *   5. Push the battle view of the work area to the screen at (4,4).
  * ---------------------------------------------------------------- */
-void fd2_render_chapter_intro_overlay(void)
+void fd2_render_town_screen(void)
 {
-    const chapter_intro_metadata_entry *chapter_meta;
+    const chapter_town_metadata_entry *chapter_meta;
     uint8  town_variant;
     uint32 frame;
-    uint32 pose_idx;
+    uint32 facility_idx;
 
-    chapter_meta = fd2_get_chapter_intro_metadata_entry(
+    chapter_meta = fd2_get_chapter_town_metadata_entry(
         data_fd2_chapter_current_chapter_id);
     town_variant = chapter_meta->category;
 
@@ -206,7 +206,7 @@ void fd2_render_chapter_intro_overlay(void)
     fd2_dialog_sprite_blit_normal(
         (uint32)data_fd2_graphics_work_area_ptr
             + PIXEL_ADDR(WORK_AREA_SCREEN_OFFSET, WORK_AREA_PITCH, 248, 166),
-        (uint32)data_fd2_chapter_intro_menu_overlay_buf_ptr,
+        (uint32)data_fd2_ui_town_menu_sign_panel_buf_ptr,
         WORK_AREA_PITCH);
 
     fd2_display_dialog_scene(
@@ -217,20 +217,20 @@ void fd2_render_chapter_intro_overlay(void)
         WORK_AREA_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR,
         DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 0);
 
-    frame = data_fd2_chapter_intro_dialog_anim_frame_idx;
-    if (data_fd2_chapter_intro_dialog_anim_frame_idx == 3) {
+    frame = data_fd2_ui_town_menu_anim_step;
+    if (data_fd2_ui_town_menu_anim_step == 3) {
         frame = 1;
     }
 
-    /* Each town variant has one pose per town_menu_option. */
-    pose_idx = (uint32)town_variant * 6 + data_fd2_ui_town_menu_cursor;
+    /* Each town variant has one facility position per town_menu_option. */
+    facility_idx = (uint32)town_variant * 6 + data_fd2_ui_town_menu_cursor;
 
     fd2_tile_blit_24x24_passthrough(
-        *(int32 *)((uint32)data_fd2_portrait_sprite_cache + frame * 4)
-            + (uint32)data_fd2_portrait_sprite_cache,
+        *(int32 *)((uint32)data_fd2_map_sprite_cache + frame * 4)
+            + (uint32)data_fd2_map_sprite_cache,
         (uint32)data_fd2_graphics_work_area_ptr
-            + (uint32)data_fd2_chapter_intro_portrait_pose_y_row_table[pose_idx] * WORK_AREA_PITCH
-            + data_fd2_chapter_intro_portrait_pose_x_column_table[pose_idx]
+            + (uint32)data_fd2_chapter_town_facility_y_table[facility_idx] * WORK_AREA_PITCH
+            + data_fd2_chapter_town_facility_x_table[facility_idx]
             + WORK_AREA_VIEW_OFFSET,
         WORK_AREA_PITCH);
 
@@ -379,14 +379,14 @@ void fd2_render_shop_item_grid(uint32 item_count, uint8 *item_id_array,
  *
  * Draws the party member grid of the town menus that pick one member:
  * up to MENU_GRID_VISIBLE_CELLS cells in MENU_GRID_COLUMNS columns, each
- * showing a member's portrait and name. fd2_party_roster_single_select_loop
+ * showing a member's map sprite and name. fd2_party_roster_single_select_loop
  * @ 0x2E6B8 draws it into its slide-in buffer and redraws it on the
- * screen after every cursor move; fd2_render_chapter_intro_dialog_panels
+ * screen after every cursor move; fd2_render_town_menu_panels
  * @ 0x2D9FE (MENU_PANEL_ROSTER_GRID) redraws it on the screen at every
  * animation step while the menu waits for a key.
  *
  * Cell i shows party member data_fd2_ui_menu_scroll_offset + i, which is
- * both the runtime_char index and the portrait cache slot. The member
+ * both the runtime_char index and the map sprite cache slot. The member
  * equal to highlight_idx (the callers' cursor) gets its name in
  * DIALOG_TEXT_SELECTED_FILL_COLOR. surface_offset is the top-left of the
  * SCREEN_PITCH-wide target (screen or buffer).
@@ -397,8 +397,8 @@ void fd2_render_shop_item_grid(uint32 item_count, uint8 *item_id_array,
  *
  * Cell i has its top left at x = (i % MENU_GRID_COLUMNS) * 0x84,
  * y = 0x75 + (i / MENU_GRID_COLUMNS) * MENU_LIST_ROW_HEIGHT:
- *   - portrait at x + 0x0E; the animation step 0,1,2,3 of
- *     data_fd2_chapter_intro_dialog_subframe_anim_counter shows frames
+ *   - map sprite at x + 0x0E; the animation step 0,1,2,3 of
+ *     data_fd2_ui_menu_char_sprite_anim_phase shows frames
  *     0,1,2,1;
  *   - name (FDTXT page char_id + 1) at (x + 0x28, y + 4).
  * ---------------------------------------------------------------- */
@@ -410,12 +410,12 @@ void fd2_render_party_roster_grid(uint32 highlight_idx, uint32 surface_offset)
     uint32 char_idx;
     int32  col_x;
     int32  row_y;
-    uint32 portrait_src;
+    uint32 sprite_src;
     uint32 name_color;
     runtime_char *member;
 
-    blink_frame = data_fd2_chapter_intro_dialog_subframe_anim_counter;
-    if (data_fd2_chapter_intro_dialog_subframe_anim_counter == 3) {
+    blink_frame = data_fd2_ui_menu_char_sprite_anim_phase;
+    if (data_fd2_ui_menu_char_sprite_anim_phase == 3) {
         blink_frame = 1;
     }
 
@@ -443,12 +443,12 @@ void fd2_render_party_roster_grid(uint32 highlight_idx, uint32 surface_offset)
          * table. The byte offset of the slot is written out because one
          * flat index (slot * frame count + frame) compiles differently
          * from the original (0x2EB76-0x2EB8F). */
-        portrait_src = ((const int32 *)(data_fd2_portrait_sprite_cache
-                            + char_idx * (PORTRAIT_CACHE_SLOT_FRAME_COUNT
+        sprite_src = ((const int32 *)(data_fd2_map_sprite_cache
+                            + char_idx * (MAP_SPRITE_CACHE_SLOT_FRAME_COUNT
                                           * sizeof(int32))))[blink_frame]
-                     + (uint32)data_fd2_portrait_sprite_cache;
+                     + (uint32)data_fd2_map_sprite_cache;
         fd2_tile_blit_24x24_with_dialog_bg_fill(
-            portrait_src, row_y * SCREEN_PITCH + surface_offset + 0xe + col_x,
+            sprite_src, row_y * SCREEN_PITCH + surface_offset + 0xe + col_x,
             SCREEN_PITCH);
 
         name_color = DIALOG_TEXT_FILL_COLOR;
@@ -467,8 +467,8 @@ void fd2_render_party_roster_grid(uint32 highlight_idx, uint32 surface_offset)
  * fd2_render_party_roster_with_item_stat_preview @ 0x2EBE0  (1 caller)
  *
  * Draws the member list of the buy menu's "who gets the bought item"
- * panel: one column of up to MENU_PORTRAIT_ROW_VISIBLE_CELLS rows, each
- * showing a member's portrait and name and, for attack, defense, hit and
+ * panel: one column of up to MENU_MEMBER_LIST_VISIBLE_ROWS rows, each
+ * showing a member's map sprite and name and, for attack, defense, hit and
  * evasion, the current value next to the value the member would have
  * with the item equipped. Sole caller: fd2_party_roster_class_select_loop
  * @ 0x2E8CF, which draws it into its slide-in buffer and redraws it on
@@ -481,9 +481,9 @@ void fd2_render_party_roster_grid(uint32 highlight_idx, uint32 surface_offset)
  * is the top-left of the SCREEN_PITCH-wide target (screen or buffer).
  *
  * Row i has its top at y = 0x75 + i * MENU_LIST_ROW_HEIGHT:
- *   - portrait at x = 0x0E, from the member's portrait cache slot (cache
+ *   - map sprite at x = 0x0E, from the member's map sprite cache slot (cache
  *     slot = runtime_char index); the animation step 0,1,2,3 of
- *     data_fd2_chapter_intro_dialog_subframe_anim_counter shows frames
+ *     data_fd2_ui_menu_char_sprite_anim_phase shows frames
  *     0,1,2,1;
  *   - name (FDTXT page char_id + 1) at (0x28, y + 4);
  *   - attack and hit on line y + 3, defense and evasion on line y + 0xC.
@@ -514,7 +514,7 @@ void fd2_render_party_roster_with_item_stat_preview(uint32 candidate_count,
     uint32 cur_hit;
     uint32 cur_evade;
     uint32 row_y;
-    uint32 portrait_src;
+    uint32 sprite_src;
     uint8  name_color;
     uint32 upper_line;          /* surface_offset + (row_y + 3) * pitch: attack, hit */
     uint32 name_line;           /* row_y + 4: name; arrows of the upper line */
@@ -524,14 +524,14 @@ void fd2_render_party_roster_with_item_stat_preview(uint32 candidate_count,
     uint32 atlas;
     runtime_char *rt_chars;
 
-    blink_frame = data_fd2_chapter_intro_dialog_subframe_anim_counter;
-    if (data_fd2_chapter_intro_dialog_subframe_anim_counter == 3) {
+    blink_frame = data_fd2_ui_menu_char_sprite_anim_phase;
+    if (data_fd2_ui_menu_char_sprite_anim_phase == 3) {
         blink_frame = 1;
     }
 
     draw_count = candidate_count;
-    if ((int32)candidate_count > (int)MENU_PORTRAIT_ROW_VISIBLE_CELLS) {
-        draw_count = MENU_PORTRAIT_ROW_VISIBLE_CELLS;
+    if ((int32)candidate_count > (int)MENU_MEMBER_LIST_VISIBLE_ROWS) {
+        draw_count = MENU_MEMBER_LIST_VISIBLE_ROWS;
     }
 
     for (row = 0; (int32)row < (int32)draw_count; row++) {
@@ -548,12 +548,12 @@ void fd2_render_party_roster_with_item_stat_preview(uint32 candidate_count,
         row_y = row * MENU_LIST_ROW_HEIGHT + 0x75;
 
         /* Offset-table entry blink_frame of cache slot char_idx
-         * (PORTRAIT_CACHE_SLOT_FRAME_COUNT entries of 4 bytes per slot). */
-        portrait_src = *(int32 *)((uint32)data_fd2_portrait_sprite_cache
+         * (MAP_SPRITE_CACHE_SLOT_FRAME_COUNT entries of 4 bytes per slot). */
+        sprite_src = *(int32 *)((uint32)data_fd2_map_sprite_cache
                                   + char_idx * 0x30 + blink_frame * 4)
-                     + (uint32)data_fd2_portrait_sprite_cache;
+                     + (uint32)data_fd2_map_sprite_cache;
         fd2_tile_blit_24x24_with_dialog_bg_fill(
-            portrait_src, row_y * 0x140 + surface_offset + 0xe, SCREEN_PITCH);
+            sprite_src, row_y * 0x140 + surface_offset + 0xe, SCREEN_PITCH);
 
         name_color = DIALOG_TEXT_FILL_COLOR;
         if ((int32)(data_fd2_ui_menu_scroll_offset + row) == highlight_idx) {
@@ -695,11 +695,11 @@ void fd2_render_save_slot_grid(uint32 highlight_slot, uint32 surface_offset,
 }
 
 /* ----------------------------------------------------------------
- * fd2_render_promote_members_grid @ 0x30A47  (1 caller)
+ * fd2_render_revive_members_grid @ 0x30A47  (1 caller)
  *
  * Draws the member list of the church's revive panel: one column of up
- * to MENU_PORTRAIT_ROW_VISIBLE_CELLS rows, each showing a fallen
- * member's portrait, name, race and job and the revive price with a coin
+ * to MENU_MEMBER_LIST_VISIBLE_ROWS rows, each showing a fallen
+ * member's map sprite, name, race and job and the revive price with a coin
  * before it. Sole caller: fd2_revive_member_select_loop @ 0x30C22, which
  * draws it into its slide-in buffer and redraws it on the screen after
  * every cursor move. Class promotion draws its own list with
@@ -712,18 +712,18 @@ void fd2_render_save_slot_grid(uint32 highlight_slot, uint32 surface_offset,
  * is the top-left of the SCREEN_PITCH-wide target (screen or buffer).
  *
  * Row i has its top at y = 0x75 + i * MENU_LIST_ROW_HEIGHT:
- *   - portrait at x = 0x0E, from the member's portrait cache slot (cache
+ *   - map sprite at x = 0x0E, from the member's map sprite cache slot (cache
  *     slot = runtime_char index); the animation step 0,1,2,3 of
- *     data_fd2_chapter_intro_dialog_subframe_anim_counter shows frames
+ *     data_fd2_ui_menu_char_sprite_anim_phase shows frames
  *     0,1,2,1;
  *   - on line y + 4: name (FDTXT page char_id + 1) at x = 0x28, race at
  *     x = 0x82, job at x = 0xAF;
  *   - on line y + 8: coin sprite MENU_SCREEN_SPRITE_GOLD at x = 0xDC and
  *     the price, 5 yellow digits, at x = 0xE4. The price is level times
- *     the job's entry of data_fd2_ui_per_job_revive_or_promote_cost_table,
+ *     the job's entry of data_fd2_ui_per_job_revive_cost_table,
  *     the same price fd2_run_revive_menu_main charges.
  * ---------------------------------------------------------------- */
-void fd2_render_promote_members_grid(uint32 candidate_count,
+void fd2_render_revive_members_grid(uint32 candidate_count,
                                      uint32 surface_offset,
                                      uint32 highlight_idx,
                                      uint8 *candidate_idx_list)
@@ -735,20 +735,20 @@ void fd2_render_promote_members_grid(uint32 candidate_count,
     uint8  job_id;
     uint8  level;
     uint32 row_offset;          /* row * MENU_LIST_ROW_HEIGHT; the row top is 0x75 below */
-    uint32 portrait_src;
+    uint32 sprite_src;
     uint8  text_color;
     uint32 text_line;           /* row top + 4: name, race, job */
     uint32 price_line;          /* row top + 8: coin and price */
     runtime_char *rt_chars;
 
-    blink_frame = data_fd2_chapter_intro_dialog_subframe_anim_counter;
-    if (data_fd2_chapter_intro_dialog_subframe_anim_counter == 3) {
+    blink_frame = data_fd2_ui_menu_char_sprite_anim_phase;
+    if (data_fd2_ui_menu_char_sprite_anim_phase == 3) {
         blink_frame = 1;
     }
 
     draw_count = candidate_count;
-    if ((int32)candidate_count > (int)MENU_PORTRAIT_ROW_VISIBLE_CELLS) {
-        draw_count = MENU_PORTRAIT_ROW_VISIBLE_CELLS;
+    if ((int32)candidate_count > (int)MENU_MEMBER_LIST_VISIBLE_ROWS) {
+        draw_count = MENU_MEMBER_LIST_VISIBLE_ROWS;
     }
 
     /* The runtime_char array pointer is read in the loop condition:
@@ -763,12 +763,12 @@ void fd2_render_promote_members_grid(uint32 candidate_count,
         row_offset = row * MENU_LIST_ROW_HEIGHT;
 
         /* Offset-table entry blink_frame of cache slot char_idx
-         * (PORTRAIT_CACHE_SLOT_FRAME_COUNT entries of 4 bytes per slot). */
-        portrait_src = *(int32 *)((uint32)data_fd2_portrait_sprite_cache
+         * (MAP_SPRITE_CACHE_SLOT_FRAME_COUNT entries of 4 bytes per slot). */
+        sprite_src = *(int32 *)((uint32)data_fd2_map_sprite_cache
                                   + char_idx * 0x30 + blink_frame * 4)
-                     + (uint32)data_fd2_portrait_sprite_cache;
+                     + (uint32)data_fd2_map_sprite_cache;
         fd2_tile_blit_24x24_with_dialog_bg_fill(
-            portrait_src,
+            sprite_src,
             (row_offset + 0x75) * 0x140 + surface_offset + 0xe,
             SCREEN_PITCH);
 
@@ -801,7 +801,7 @@ void fd2_render_promote_members_grid(uint32 candidate_count,
         /* Job ids start at 1, the price table at job 1. */
         fd2_render_decimal_number_to_buffer(
             price_line + 0xe4, SCREEN_PITCH,
-            (int32)data_fd2_ui_per_job_revive_or_promote_cost_table[job_id - 1]
+            (int32)data_fd2_ui_per_job_revive_cost_table[job_id - 1]
                 * (uint32)level,
             UI_SPRITE_DIGITS_YELLOW, 5);
     }
@@ -811,7 +811,7 @@ void fd2_render_promote_members_grid(uint32 candidate_count,
  * fd2_render_promote_candidates_grid @ 0x31019  (1 caller)
  *
  * Draws the member list of the class-promotion menu: one column of up to
- * MENU_PORTRAIT_ROW_VISIBLE_CELLS rows, each showing a member's portrait,
+ * MENU_MEMBER_LIST_VISIBLE_ROWS rows, each showing a member's map sprite,
  * name and current job, the "promotes into" label and the job the member
  * would get from the promotion. Sole caller: fd2_promote_member_select_loop
  * @ 0x311DC, which draws it into its slide-in buffer and redraws it on the
@@ -826,9 +826,9 @@ void fd2_render_promote_members_grid(uint32 candidate_count,
  * SCREEN_PITCH-wide target (screen or buffer).
  *
  * Row i has its top at y = 0x75 + i * MENU_LIST_ROW_HEIGHT:
- *   - portrait at x = 0x0E, from the member's portrait cache slot (cache
+ *   - map sprite at x = 0x0E, from the member's map sprite cache slot (cache
  *     slot = runtime_char index); the animation step 0,1,2,3 of
- *     data_fd2_chapter_intro_dialog_subframe_anim_counter shows frames
+ *     data_fd2_ui_menu_char_sprite_anim_phase shows frames
  *     0,1,2,1;
  *   - four FDTXT pages on line y + 4:
  *       name                char_id + 1                       x = 0x28
@@ -850,20 +850,20 @@ void fd2_render_promote_candidates_grid(uint32 candidate_count,
     uint32 char_idx;
     uint32 row_y;
     uint32 cache;
-    uint32 portrait_src;
+    uint32 sprite_src;
     uint32 text_color;
     uint32 text_line;           /* surface_offset + (row_y + 4) * pitch */
     const class_promotion_data_entry *promotion;
     runtime_char *member;
 
-    blink_frame = data_fd2_chapter_intro_dialog_subframe_anim_counter;
-    if (data_fd2_chapter_intro_dialog_subframe_anim_counter == 3) {
+    blink_frame = data_fd2_ui_menu_char_sprite_anim_phase;
+    if (data_fd2_ui_menu_char_sprite_anim_phase == 3) {
         blink_frame = 1;
     }
 
     draw_count = candidate_count;
-    if ((int32)candidate_count > (int)MENU_PORTRAIT_ROW_VISIBLE_CELLS) {
-        draw_count = MENU_PORTRAIT_ROW_VISIBLE_CELLS;
+    if ((int32)candidate_count > (int)MENU_MEMBER_LIST_VISIBLE_ROWS) {
+        draw_count = MENU_MEMBER_LIST_VISIBLE_ROWS;
     }
 
     for (row = 0; (int32)row < (int32)draw_count; row++) {
@@ -873,15 +873,15 @@ void fd2_render_promote_candidates_grid(uint32 candidate_count,
         row_y = row * MENU_LIST_ROW_HEIGHT + 0x75;
 
         /* Offset-table entry blink_frame of cache slot char_idx
-         * (PORTRAIT_CACHE_SLOT_FRAME_COUNT entries of 4 bytes per slot).
+         * (MAP_SPRITE_CACHE_SLOT_FRAME_COUNT entries of 4 bytes per slot).
          * The cache start goes through a local: the original reads the
          * global once (0x3117E) and adds the loaded offset to it last
          * (0x3118B-0x3118E). */
-        cache = (uint32)data_fd2_portrait_sprite_cache;
-        portrait_src = cache
+        cache = (uint32)data_fd2_map_sprite_cache;
+        sprite_src = cache
                      + *(int32 *)(cache + char_idx * 0x30 + blink_frame * 4);
         fd2_tile_blit_24x24_with_dialog_bg_fill(
-            portrait_src, row_y * 0x140 + surface_offset + 0xe, SCREEN_PITCH);
+            sprite_src, row_y * 0x140 + surface_offset + 0xe, SCREEN_PITCH);
 
         text_color = DIALOG_TEXT_FILL_COLOR;
         if (data_fd2_ui_menu_scroll_offset + row == highlight_idx) {
@@ -941,13 +941,13 @@ void fd2_render_promote_candidates_grid(uint32 candidate_count,
  *   2. required_count as 2 digits; below it, required_count minus the
  *      picked count. fd2_count_selected_chars is called twice and only
  *      the second result is used.
- *   3. Advance the chapter ambient palette animation and take its phase
- *      0..3 as the portrait frame, with 3 shown as 1 (frames 0,1,2,1).
+ *   3. Advance the map animation phases and take the ambient phase
+ *      0..3 as the sprite frame, with 3 shown as 1 (frames 0,1,2,1).
  *   4. Stat panel of the cursor's member (runtime char cursor_idx + 1).
  *   5. Cursor brackets (CURSOR_SPRITE_BRACKETS of the cursor sprite
  *      sheet) at the cursor's cell.
  *   6. Cells 0 .. data_fd2_shared_menu_party_member_count - 2: the
- *      portrait of cache slot cell + 1 at the current frame; a picked
+ *      map sprite of cache slot cell + 1 at the current frame; a picked
  *      member drawn in full colour 3 rows lower, the others dimmed to
  *      grayscale.
  *
@@ -963,7 +963,7 @@ void fd2_render_recruitment_select_screen(uint32 panel_buf,
      * registers do; separate variables compile to other registers. */
     int    cell;        /* remaining count (ESI at 0x31EDB), then the grid cell (0x31F79) */
     int    frame;
-    uint32 sprite;      /* cursor brackets (EBX at 0x31F27), then the portrait index and sprite (0x31FBB) */
+    uint32 sprite;      /* cursor brackets (EBX at 0x31F27), then the map sprite index and address (0x31FBB) */
     uint32 cell_offset; /* surface offset of the cursor's cell (0x31F61), then of each cell (0x31FB9) */
 
     memmove(data_fd2_ui_slide_composed_target_buf_ptr, (void *)panel_buf, SCREEN_SIZE);
@@ -978,8 +978,8 @@ void fd2_render_recruitment_select_screen(uint32 panel_buf,
         (uint32)data_fd2_ui_slide_composed_target_buf_ptr + PIXEL_ADDR(0, SCREEN_PITCH, 61, 73),
         SCREEN_PITCH, cell, UI_SPRITE_DIGITS_GREEN, 2);
 
-    fd2_tick_chapter_palette_animation();
-    frame = data_fd2_graphics_chapter_ambient_palette_anim_idx;
+    fd2_tick_map_anim_phases();
+    frame = data_fd2_graphics_ambient_anim_phase;
     if (frame == CHAR_SPRITE_FRAMES_PER_FACING) {
         frame = 1;
     }
@@ -998,14 +998,14 @@ void fd2_render_recruitment_select_screen(uint32 panel_buf,
     for (cell = 0; cell < data_fd2_shared_menu_party_member_count - 1; cell++) {
         cell_offset = cell % (int)RECRUIT_GRID_COLUMNS * (int)RECRUIT_GRID_COLUMN_WIDTH + 0x17
                     + (cell / (int)RECRUIT_GRID_COLUMNS * (int)RECRUIT_GRID_ROW_HEIGHT + 100) * SCREEN_PITCH;
-        /* Cache slot cell + 1 holds the portrait of runtime char cell + 1.
+        /* Cache slot cell + 1 holds the map sprite of runtime char cell + 1.
          * The index is a statement of its own so that the slot's
-         * PORTRAIT_CACHE_SLOT_FRAME_COUNT is added before the load
+         * MAP_SPRITE_CACHE_SLOT_FRAME_COUNT is added before the load
          * (0x31FC0) instead of folded into the displacement. */
-        sprite = cell * (int)PORTRAIT_CACHE_SLOT_FRAME_COUNT + frame
-               + (int)PORTRAIT_CACHE_SLOT_FRAME_COUNT;
-        sprite = (uint32)data_fd2_portrait_sprite_cache
-               + ((int32 *)data_fd2_portrait_sprite_cache)[sprite];
+        sprite = cell * (int)MAP_SPRITE_CACHE_SLOT_FRAME_COUNT + frame
+               + (int)MAP_SPRITE_CACHE_SLOT_FRAME_COUNT;
+        sprite = (uint32)data_fd2_map_sprite_cache
+               + ((int32 *)data_fd2_map_sprite_cache)[sprite];
         /* Picked: full colour, 3 rows lower. Not picked: dimmed; the
          * pointer form keeps the address apart from the other branch's
          * (0x31FD7, 0x31FF4). */
@@ -1022,7 +1022,7 @@ void fd2_render_recruitment_select_screen(uint32 panel_buf,
 }
 
 /* ----------------------------------------------------------------
- * fd2_render_battle_scene_with_portrait_grid_layout @ 0x34010
+ * fd2_render_battle_preview_screen @ 0x34010
  *
  * Compose a battle preview screen on a copy of the background
  * src_framebuffer and show it. Every tile is a 24x24 RLE tile drawn
@@ -1050,7 +1050,7 @@ void fd2_render_recruitment_select_screen(uint32 panel_buf,
  * The original has no caller: no CALL, jump or fixup refers to the
  * entry 0x34010.
  * ---------------------------------------------------------------- */
-void fd2_render_battle_scene_with_portrait_grid_layout(
+void fd2_render_battle_preview_screen(
     uint32 tile_atlas_base, uint32 src_framebuffer, uint32 chapter_id,
     uint8 *player_tiles, int32 enemy_count, uint8 *enemy_tiles,
     int32 cursor_slot)
@@ -1101,11 +1101,11 @@ void fd2_render_battle_scene_with_portrait_grid_layout(
  * Module data definitions (owned by this translation unit)
  * ---------------------------------------------------------------- */
 
-/* data_fd2_chapter_intro_dialog_subframe_anim_counter @ 0x54153
+/* data_fd2_ui_menu_char_sprite_anim_phase @ 0x54153
  *
- * Animation phase of the character sprites (data_fd2_portrait_sprite_cache)
+ * Animation phase of the character sprites (data_fd2_map_sprite_cache)
  * in the menu screens, 0..3; phase 3 shows frame 1, so the frames run
- * 0, 1, 2, 1. fd2_render_chapter_intro_dialog_panels steps it on each call
- * that finds data_fd2_chapter_intro_dialog_anim_frame_idx odd. The party roster and
+ * 0, 1, 2, 1. fd2_render_town_menu_panels steps it on each call
+ * that finds data_fd2_ui_town_menu_anim_step odd. The party roster and
  * promotion grids only read it. */
-uint32 data_fd2_chapter_intro_dialog_subframe_anim_counter;
+uint32 data_fd2_ui_menu_char_sprite_anim_phase;

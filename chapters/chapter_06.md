@@ -42,7 +42,7 @@
 
 ## 商店
 
-story 章，intro 主選單提供武器店 / 道具店，另有以隱藏熱鍵（Alt+F6）開啟的神秘商店。品項（chapter_intro_metadata entry 5）：
+story 章，城鎮主選單提供武器店 / 道具店，另有以隱藏熱鍵（Alt+F6）開啟的神秘商店。品項（chapter_town_metadata entry 5）：
 
 - **武器店**：闊劍 (0x01)、長劍 (0x02)、騎槍 (0x15)、長戟 (0x16)、迴旋斧 (0x21)、戰斧 (0x22)、長弓 (0x2D)、釘頭鎚 (0x35)、巨鎚 (0x36)、硬皮甲 (0x85)、夜行裝 (0x86)、鎖子甲 (0x91)
 - **道具店**：草藥 (0xC0)、回復劑 (0xC1)
@@ -104,7 +104,7 @@ End handler 開頭 `fd2_init_runtime_char_from_base_growth(0xD)` → 貝克威�
 `fd2_chapter_06_end @ 0x00023296` (82 B)：
 
 1. `fd2_init_runtime_char_from_base_growth(0xD)` — char 13 = 貝克威加入
-2. `fd2_load_chapter_portraits_and_dump_tmp(3)` 讓出場群組 3 進場
+2. `fd2_place_spawn_group_and_dump_tmp(3)` 讓出場群組 3 進場
 3. `fd2_pan_cursor_and_window(5, 0xE)` + `fd2_cutscene_event_trigger(0x1B)`
 4. `fd2_display_dialog_scene(page=6)`
 5. `fd2_save_runtime_char_to_template` + `current_chapter_id += 1`

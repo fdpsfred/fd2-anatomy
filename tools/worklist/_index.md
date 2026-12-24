@@ -46,7 +46,7 @@ python tools/worklist/worklist.py --out DIR               # 輸出到 workspace/
 | `call` | 直接 `CALL` 到遊戲函式入口；caller 是本體含這條 `CALL` 的函式 |
 | `indirect` | 間接 `CALL` 的每個候選目標：`tools/frame/` 為這個呼叫找出的 fixup 段（`tables.tsv` 的 `first`..`last`）中每筆 fixup 存的程式碼位址。候選是整段 fixup，同一段裡相鄰的兩張表會互為候選，所以這是排序用的保守證據，不是實際會呼叫到的目標 |
 | `flow-to-entry` | 走訪從函式本體跳到或落入另一個遊戲函式的入口（`tools/frame/` `exits.tsv` 中目標是入口的邊）；caller 是走訪者 |
-| `entered-call` | 走訪跳進另一個函式本體後遇到的直接 `CALL`（`tools/frame/` `calls.tsv` 中 `walker` 與 `host` 不同的列）；caller 是走訪者，例如 `fd2_show_chapter_intro_text_dialog_mode_3` 跳進 `fd2_spawn_group_1_and_show_dialog_page_1` 的尾段，由尾段 0x34C15 呼叫 `fd2_display_dialog_scene` |
+| `entered-call` | 走訪跳進另一個函式本體後遇到的直接 `CALL`（`tools/frame/` `calls.tsv` 中 `walker` 與 `host` 不同的列）；caller 是走訪者，例如 `fd2_show_dialog_page_3` 跳進 `fd2_spawn_group_1_and_show_dialog_page_1` 的尾段，由尾段 0x34C15 呼叫 `fd2_display_dialog_scene` |
 | `entered-indirect` | 同上，遇到的是間接 `CALL`：caller 是走訪者，callee 是 `indirect` 的同一組候選 |
 
 跳進另一個函式中段的邊（共用尾段與共用結尾）本身不是呼叫，不當排序的邊：若把它當成「進入者在擁有者之後」，會把 134 個互不相干的函式串成一個環。這類邊列在兩邊單位的上下文與報告裡。但走訪在那段本體中遇到的 `CALL` 是走訪者發出的呼叫，判斷者要知道 callee 的參數意義，所以以 `entered-call`／`entered-indirect` 讓走訪者等 callee（不等擁有者）。
@@ -92,7 +92,7 @@ python tools/worklist/test_worklist.py
 - 同一狀態執行兩次全部輸出逐 byte 相同；本工具的檔案是 UTF-8、只有 LF、結尾有換行；真實的收集通過全部檢查。
 - 每個輸出檔的欄名與本文件「輸出」一節寫的完全相同，而且沒有任何歸類用的欄名。
 - 從寫出的檔案讀回：全部單位的清單合起來正好是 `universe.tsv` 的每個 key 各一次，每份依全集順序、只含成員的 key，函式、種類與指令文字與全集相同；立即數與位址欄與 `imm.tsv`、`addr.tsv` 相同，堆疊欄與 `frame.tsv` 中同一指令同方向的運算元相同。
-- 與工具不使用的資料交叉比對：以 capstone 直接反組譯 `fd2_game_files/FD2.LE` 中每個遊戲函式的本體（本體的位址範圍由 `BodyRanges.java` 從 Ghidra 讀出；本體可以分成幾段、入口不一定是最低位址，每一段都正好解碼成整段指令，全集的每條指令都在其中）：`call` 邊正好是直接 `CALL` 到遊戲函式入口的指令，間接呼叫正好是以記憶體運算元 `CALL` 的指令，函式本體內的 `flow-to-entry` 邊正好是跳到其他遊戲函式入口的跳躍與從本體某一段的結尾落入另一個函式入口的指令，其餘 `flow-to-entry` 邊所在的本體確實被該走訪者跳進過；每條 `entered-call` 邊的 `CALL` 依遊戲檔確實在另一個函式的本體裡、該本體在走訪者跳進的本體的傳遞閉包中，而且 `calls.tsv` 中每個走訪在別人本體遇到的直接 `CALL` 都成為 `entered-call` 邊（`fd2_show_chapter_intro_text_dialog_mode_3` 經 0x34C15 呼叫 `fd2_display_dialog_scene` 是其中一條），`entered-indirect` 邊正好是這類間接 `CALL` 的候選；間接呼叫的候選與以 `tools/coverage/test_coverage.py` 的獨立 LE 解析器讀出的 fixup 逐筆相同，目標都是遊戲函式入口，`indirect` 邊正好是這些目標。
+- 與工具不使用的資料交叉比對：以 capstone 直接反組譯 `fd2_game_files/FD2.LE` 中每個遊戲函式的本體（本體的位址範圍由 `BodyRanges.java` 從 Ghidra 讀出；本體可以分成幾段、入口不一定是最低位址，每一段都正好解碼成整段指令，全集的每條指令都在其中）：`call` 邊正好是直接 `CALL` 到遊戲函式入口的指令，間接呼叫正好是以記憶體運算元 `CALL` 的指令，函式本體內的 `flow-to-entry` 邊正好是跳到其他遊戲函式入口的跳躍與從本體某一段的結尾落入另一個函式入口的指令，其餘 `flow-to-entry` 邊所在的本體確實被該走訪者跳進過；每條 `entered-call` 邊的 `CALL` 依遊戲檔確實在另一個函式的本體裡、該本體在走訪者跳進的本體的傳遞閉包中，而且 `calls.tsv` 中每個走訪在別人本體遇到的直接 `CALL` 都成為 `entered-call` 邊（`fd2_show_dialog_page_3` 經 0x34C15 呼叫 `fd2_display_dialog_scene` 是其中一條），`entered-indirect` 邊正好是這類間接 `CALL` 的候選；間接呼叫的候選與以 `tools/coverage/test_coverage.py` 的獨立 LE 解析器讀出的 fixup 逐筆相同，目標都是遊戲函式入口，`indirect` 邊正好是這些目標。
 - 只從 `units.tsv` 與 `edges.tsv` 重新推算：編號是 1..N 且依（層級, 入口）排列，每條跨單位的邊都從編號較大者指向較小者，`deps` 與邊一致，層級等於最高的 `deps` 層級加 1；從 `tools/frame/` 的 `funcs.tsv`、`exits.tsv` 重新找出片段，每個片段與所有走到它入口的函式在同一單位；ANI 分派函式的單位正好是它與全部 `fd2_ani_decoder_chunk_*`。
 - 與片段反向列出成員的 `--group`、共用一個函式的兩個 `--group` 都正確併成一個單位且通過全部檢查；`--group` 把兩個函式併成一個單位、`--func` 只寫出該單位的清單，清單正好是兩個函式的 key；片段單位的上下文列出每個進入者與 ESP，跳進其他單位函式中段的邊列在擁有者單位的上下文。
 - 在真實輸入、單位與清單的複本上注入 26 種錯誤，每種都被對應的檢查擋下：兩次收集的全集不同、`tools/frame/` 檢查失敗；兩邊函式不同、key 屬於未知函式、`--func` 不是遊戲函式（也不寫出任何清單）；少了 `frame.tsv` 列、多了不屬於 key 的 `frame.tsv` 列、少了 `imm.tsv` 列、多了全集以外的 `imm.tsv` 列、`addr.tsv` 列重複、多了全集以外的 `addr.tsv` 列；間接呼叫少了候選；`--group` 含未知函式、ANI 分派函式不存在、函式在兩個單位、函式不在任何單位、強制併組被拆開、可以再拆的單位、caller 的編號較小、caller 的層級不高於 callee、編號有缺；清單少了 key、key 重複、含其他單位的 key、順序錯、key 掛在不存在的單位下。

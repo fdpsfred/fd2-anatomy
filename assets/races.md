@@ -25,10 +25,10 @@
 
 空魔神名字雖含「魔神」，race_id 卻是 9（魔物）而非 7（元素魔神），是資料本身的分類。
 
-## 與 FDFIELD 「race」欄位的區別
+## 與 FDFIELD `spawn_group` 欄位的區別
 
-FDFIELD 的 char_spawn_record 裡另有一個 loader 稱作「race / target_race_id」的 byte
-（record +0x15，entry-absolute +0x98），`fd2_load_chapter_portraits_and_dump_tmp` 依它篩選某個
+FDFIELD 的 char_spawn_record 裡另有一個 `spawn_group` byte
+（record +0x15，entry-absolute +0x98），`fd2_place_spawn_group_and_dump_tmp` 依它篩選某個
 過場時刻要載入哪些單位，值如 1 / 2 / 3 / 6 / 7。它是**登場分組（過場波次）選擇碼**，和本檔的種族
 `race_id` 是不同欄位：同一角色兩處的值並不一致（例如哈瓦特種族為人類 = 1，其 spawn record 的
-race = 7）。char_spawn_record layout 見 `resource_info/fdfield.md`，實際用法見各章 `chapters/`。
+spawn_group = 7）。char_spawn_record layout 見 `resource_info/fdfield.md`，實際用法見各章 `chapters/`。

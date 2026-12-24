@@ -26,8 +26,8 @@ I:0002a748:1	plain_value	晃動水平方向初值 −1	0002a748,0002ae20	agent	�
 S:0002a748:W	local_var	框架 −0x3C（int32）：晃動水平方向（1、0、−1），乘到水平位移表的值上	0002a748,0002ae20,0002af58	agent	ESP+0x104 即框架 −0x3C；src/ 的 shake_dir	
 I:0002a753:1	named_const	`SPELL_HIT_TINT_RAMP_EARLY_SPELLS`	0002a753,0002ae54	agent	與晃動計數 ×0x100 相加成為 fd2_step_figani_pose_animation 的繪製模式；callee 紀錄：低 16 bit 大於 0xFF 為疊色，輸出 =((來源+bit 8～15)&7)+bit 0～7 【中性寫法】疊色繪製模式的基底色號 0x20（bit 0～7），火系法術 0～3 用；src/ 寫成字面值 0x20，沒有具名常數	
 S:0002a753:W	local_var	框架 −0x54（int32）：疊色繪製模式的基底色號	0002a753,0002a807,0002a824,0002ae54	agent	ESP+0xEC 即框架 −0x54	
-I:0002a75e:1	named_const	`PALETTE_REMAP_RED_RAMP`	0002a75e,0002b33d-0002b34c	agent	收尾 3 個畫格以此值加畫格計數 1～3 索引換色表 【中性寫法】`data_fd2_tile_anim_table_base` 位移表的起始項 0xB（火系法術 0～3 的收尾換色表從第 0xC 項起）；src/ 寫成字面值 0xb，沒有具名常數	
-S:0002a75e:W	local_var	框架 −0x64（int32）：收尾換色表在 `data_fd2_tile_anim_table_base` 位移表中的起始項	0002a75e,0002a812,0002a82f,0002b33d	agent	ESP+0xDC 即框架 −0x64	
+I:0002a75e:1	named_const	`PALETTE_REMAP_RED_RAMP`	0002a75e,0002b33d-0002b34c	agent	收尾 3 個畫格以此值加畫格計數 1～3 索引換色表 【中性寫法】`data_fd2_graphics_palette_remap_tables_base` 位移表的起始項 0xB（火系法術 0～3 的收尾換色表從第 0xC 項起）；src/ 寫成字面值 0xb，沒有具名常數	
+S:0002a75e:W	local_var	框架 −0x64（int32）：收尾換色表在 `data_fd2_graphics_palette_remap_tables_base` 位移表中的起始項	0002a75e,0002a812,0002a82f,0002b33d	agent	ESP+0xDC 即框架 −0x64	
 I:0002a769:1	flag_value	交替切換旗標的初值 0	0002a769,0002ad59,0002ad85-0002ad96	agent	法術 7、3、9 每畫格以 XOR 1 切換，乘 0x280 當背景來源的上移量（0 或 1 列）	
 S:0002a769:W	local_var	框架 −0x30（dword，低 byte 以 XOR 切換）：背景交替上移旗標	0002a769,0002ad59,0002ad85	agent	ESP+0x110 即框架 −0x30	
 D:0002a774:1	local_array_elem	框架 −0xA8 起 10 byte 的 HP 分段數陣列（−0xA8～−0x9F）的起點位址，當複製目的	0002a774,0002a780	agent	ESP+0x98 即框架 −0xA8；EDI 是 0x2A780～0x2A782 兩個 MOVSD 加一個 MOVSW 的寫入端，從 0x525AF 複製 {7,8,6,13,6,6,5,5,16,20}	
@@ -70,12 +70,12 @@ S:0002a7f4:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的
 I:0002a802:1	named_const	`SPELL_HOLY_BOLT`	0002a802,0002a805	agent	等於 8 時基底色號 0xB0、換色表起始項 0x13 【中性寫法】法術編號 8 聖光彈（assets/proper_nouns.md 識別字 HOLY_BOLT，src/ 尚無對應常數）	
 I:0002a807:1	named_const	`SPELL_HIT_TINT_RAMP_LATER_SPELLS`	0002a807,0002ae54	agent	同 0x2A753 的 0x20，與晃動計數 ×0x100 相加成為繪製模式 【中性寫法】疊色繪製模式的基底色號 0xB0（bit 0～7），法術 4 以上用；src/ 寫成字面值 0xb0，沒有具名常數	
 S:0002a807:W	local_var	框架 −0x54（int32）：疊色繪製模式的基底色號	0002a807	agent	ESP+0xEC 即框架 −0x54	
-I:0002a812:1	named_const	`PALETTE_REMAP_WHITE_RAMP`	0002a812,0002b33d-0002b34c	agent	收尾 3 個畫格以此值加畫格計數 1～3 索引換色表 【中性寫法】`data_fd2_tile_anim_table_base` 位移表的起始項 0x13（聖光彈的收尾換色表從第 0x14 項起）；src/ 寫成字面值 0x13，沒有具名常數	
+I:0002a812:1	named_const	`PALETTE_REMAP_WHITE_RAMP`	0002a812,0002b33d-0002b34c	agent	收尾 3 個畫格以此值加畫格計數 1～3 索引換色表 【中性寫法】`data_fd2_graphics_palette_remap_tables_base` 位移表的起始項 0x13（聖光彈的收尾換色表從第 0x14 項起）；src/ 寫成字面值 0x13，沒有具名常數	
 S:0002a812:W	local_var	框架 −0x64（int32）：收尾換色表的起始項	0002a812	agent	ESP+0xDC 即框架 −0x64	
 I:0002a81f:1	named_const	`SPELL_SKYFIRE`	0002a81f,0002a822	agent	有號比較，大於 3 時基底色號 0xB0、換色表起始項 0xF 【中性寫法】法術編號 3 天火術（火系的最後一個，assets/proper_nouns.md 識別字 SKYFIRE，src/ 尚無對應常數）	
 I:0002a824:1	named_const	`SPELL_HIT_TINT_RAMP_LATER_SPELLS`	0002a824,0002ae54	agent	法術 4～7、9 用 【中性寫法】疊色繪製模式的基底色號 0xB0（bit 0～7）；src/ 寫成字面值 0xb0，沒有具名常數	
 S:0002a824:W	local_var	框架 −0x54（int32）：疊色繪製模式的基底色號	0002a824	agent	ESP+0xEC 即框架 −0x54	
-I:0002a82f:1	named_const	`PALETTE_REMAP_BLUE_RAMP`	0002a82f,0002b33d-0002b34c	agent	收尾 3 個畫格以此值加畫格計數 1～3 索引換色表 【中性寫法】`data_fd2_tile_anim_table_base` 位移表的起始項 0xF（法術 4～7、9 的收尾換色表從第 0x10 項起）；src/ 寫成字面值 0xf，沒有具名常數	
+I:0002a82f:1	named_const	`PALETTE_REMAP_BLUE_RAMP`	0002a82f,0002b33d-0002b34c	agent	收尾 3 個畫格以此值加畫格計數 1～3 索引換色表 【中性寫法】`data_fd2_graphics_palette_remap_tables_base` 位移表的起始項 0xF（法術 4～7、9 的收尾換色表從第 0x10 項起）；src/ 寫成字面值 0xf，沒有具名常數	
 S:0002a82f:W	local_var	框架 −0x64（int32）：收尾換色表的起始項	0002a82f	agent	ESP+0xDC 即框架 −0x64	
 I:0002a864:1	plain_value	空指標 0：寫進剛釋放的 `data_fd2_battle_scene_tile_gfx_ptr`	0002a856,0002a85c,0002a864	agent	free 之後清空，收尾在 0x2B587 當 fd2_load_dat_resource 的舊緩衝區推入	
 I:0002a872:1	plain_value	空指標 0：目標 FIGANI 緩衝區指標陣列元素的初值	0002a872,0002aa94	agent	載入迴圈把它當 fd2_load_dat_resource 的舊緩衝區推入	
@@ -88,7 +88,7 @@ S:0002a898:W	local_var	框架 −0x44（指標）：`runtime_char` 指標，先�
 D:0002a89f:1	local_array_elem	框架 −0x78 起 8 byte 輸出區塊（−0x78～−0x71）的位址，以第 3 個參數傳給 fd2_read_tile_attribute_at_pos	0002a89f,0002a8a6,0002a8b0	agent	ESP+0xC8 即框架 −0x78；callee 紀錄：+0 word 圖塊編號、+2 word 格事件編號、+4～+7 圖塊屬性項複本	
 M:0002a8a7:R	struct_field	`runtime_char.pos_y`	0002a8a7,0002a8ab,0002a8b0	agent	零擴展後以第 2 個參數傳給 fd2_read_tile_attribute_at_pos 【中性寫法】`runtime_char` +0x01（uint8，`pos_y`），元素為施法者	
 M:0002a8ac:R	struct_field	`runtime_char.pos_x`	0002a8ac,0002a8af,0002a8b0	agent	零擴展後以第 1 個參數傳給 fd2_read_tile_attribute_at_pos 【中性寫法】`runtime_char` +0x00（uint8，`pos_x`），元素為施法者	
-M:0002a8be:R	array_elem	`data_fd2_chapter_combat_cinematic_mode_per_chapter` 以目前章節 chapter_id 為索引的 byte：章節預設的戰鬥過場背景編號	0002a8b8,0002a8be,0002a8d8	agent	EBX 是 `data_fd2_chapter_current_chapter_id`；施法者沒有免疫或此值為 0 時改用施法者所在格的背景編號	
+M:0002a8be:R	array_elem	`data_fd2_chapter_combat_cinematic_default_terrain_table` 以目前章節 chapter_id 為索引的 byte：章節預設的戰鬥過場背景編號	0002a8b8,0002a8be,0002a8d8	agent	EBX 是 `data_fd2_chapter_current_chapter_id`；施法者沒有免疫或此值為 0 時改用施法者所在格的背景編號	
 S:0002a8c5:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的 `runtime_char` 陣列索引	0002a8c5,0002a8cc	agent	以第 1 個參數傳給 fd2_check_char_is_flying	
 S:0002a8dc:R	local_array_elem	框架 −0x78 起 8 byte 輸出區塊的 +6 byte（框架 −0x72）：施法者所在格的圖塊屬性項 +2 byte 複本，即該格的戰鬥過場背景編號	0002a8d4-0002a8dc	agent	ESP+0xCE 即框架 −0x72；fd2_check_char_is_flying 回傳 0 或章節值為 0 時取代 EBX	
 S:0002a8e4:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目標單位索引 byte 陣列的位址	0002a8e4,0002a8f2	agent	以第 2 個參數傳給 fd2_resolve_terrain_for_aoe_targets	
@@ -122,8 +122,8 @@ S:0002a9f6:W	local_var	框架 −0x58（指標）：施法者 FIGANI.DAT 第 頭
 D:0002a9fd:1	named_const	`FIGANI_SHEET_CAST`	0002a9fd,0002aa00,0002aa0d	agent	資源編號的組內位移 【中性寫法】FIGANI.DAT 每個頭像 3 筆資源中的第 2 筆（頭像×3+2，施法姿勢精靈表）；src/ 寫成 caster_anim_base + 2，沒有具名常數	
 S:0002aa01:R	local_var	框架 −0x40（指標）：施法者 FIGANI 第 頭像×3+2 筆資源緩衝區指標（初值 0），當舊緩衝區	0002aa00,0002aa01,0002aa0d	agent	已推入 1 個 dword，[ESP+0x104] 即框架 −0x40	
 S:0002aa17:W	local_var	框架 −0x40（指標）：施法者 FIGANI.DAT 第 頭像×3+2 筆資源（施法姿勢精靈表）指標	0002aa0d,0002aa12,0002aa17	agent	回傳值同時留在 EBX 供 0x2AA45 檢查	
-I:0002aa1e:1	plain_value	空指標 0：寫進 `data_fd2_audio_summon_spell_sfx_bank_buf_ptr` 的初值	0002aa1e,0002aa40	agent	緊接著被 FDOTHER.DAT 的載入結果覆寫	
-S:0002aa28:R	local_array_elem	框架 −0x9C 起 10 byte 法術音效庫資源編號陣列的第「法術編號」項	0002aa28,0002aa30,0002aa38	agent	[ESP+EBP+0xA4] 即框架 −0x9C + 法術編號；零擴展後當 FDOTHER.DAT（0x51A4D）的資源編號，結果存 `data_fd2_audio_summon_spell_sfx_bank_buf_ptr`；索引沒有範圍檢查	
+I:0002aa1e:1	plain_value	空指標 0：寫進 `data_fd2_audio_cast_cinematic_sfx_bank_buf_ptr` 的初值	0002aa1e,0002aa40	agent	緊接著被 FDOTHER.DAT 的載入結果覆寫	
+S:0002aa28:R	local_array_elem	框架 −0x9C 起 10 byte 法術音效庫資源編號陣列的第「法術編號」項	0002aa28,0002aa30,0002aa38	agent	[ESP+EBP+0xA4] 即框架 −0x9C + 法術編號；零擴展後當 FDOTHER.DAT（0x51A4D）的資源編號，結果存 `data_fd2_audio_cast_cinematic_sfx_bank_buf_ptr`；索引沒有範圍檢查	
 I:0002aa31:0	plain_value	空指標 0：不釋放舊緩衝區	0002aa31,0002aa38	agent	fd2_load_dat_resource 的第 2 個參數	
 M:0002aa45:R	struct_field	`anim_sheet.frame_count`	0002aa45,0002aa48,0002aa4a	agent	為 0（空資源）時改載第 頭像×3+1 筆，並以剛載入的緩衝區為舊緩衝區釋放 【中性寫法】施法者 FIGANI.DAT 第 頭像×3+2 筆資源 +0x00 的 int16（含精靈總數 byte 與 +1 byte）	
 S:0002aa5c:W	local_var	框架 −0x40（指標）：施法者 FIGANI.DAT 第 頭像×3+1 筆資源指標（取代空的 +2 筆）	0002aa4c-0002aa5c	agent	EDI 由頭像×3 遞增成 頭像×3+1	
@@ -440,7 +440,7 @@ I:0002b323:0	named_const	`SCREEN_PITCH`	0002b323,0002b335	agent	fd2_blit_rectang
 S:0002b328:R	local_var	框架 −0x28（指標）：320×200 背景緩衝區指標	0002b328,0002b335	agent	已推入 3 個 dword，[ESP+0x124] 即框架 −0x28	
 I:0002b32f:0	named_const	`SCREEN_PITCH`	0002b32f,0002b334,0002b335	agent	fd2_blit_rectangle 的第 2 個參數，目的是工作區起點 ESI 【中性寫法】320×200 緩衝區列距 0x140（320 byte，工作區起點改當 320 寬的畫面用）；src/ 寫成字面值 0x140，沒有具名常數	
 S:0002b33d:R	local_var	框架 −0x64（int32）：收尾換色表的起始項	0002b33d,0002b344	agent	加上畫格計數	
-M:0002b34c:R	array_elem	`data_fd2_tile_anim_table_base` 指向的 tile 動畫表 +6 起每項 4 byte 的位移表中第「起始項 + 畫格計數」項（32 位元，從表起點到 256 byte 換色表的 byte 位移）	0002b33d-0002b352	agent	加回表基底得換色表位址，存框架 −0x70	
+M:0002b34c:R	array_elem	`data_fd2_graphics_palette_remap_tables_base` 指向的 tile 動畫表 +6 起每項 4 byte 的位移表中第「起始項 + 畫格計數」項（32 位元，從表起點到 256 byte 換色表的 byte 位移）	0002b33d-0002b352	agent	加回表基底得換色表位址，存框架 −0x70	
 S:0002b352:W	local_var	框架 −0x70（指標）：本畫格的 256 byte 換色表位址	0002b352,0002b359,0002b379	agent	ESP+0xD0 即框架 −0x70；以第 6 個參數傳給兩次 fd2_rle_blit_with_palette_remap	
 I:0002b35a:0	named_const	`SCREEN_PITCH`	0002b35a,0002b371	agent	fd2_rle_blit_with_palette_remap 的第 5 個參數，目的是背景緩衝區 【中性寫法】320×200 緩衝區列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
 S:0002b35f:R	local_var	框架 −0x28（指標）：320×200 背景緩衝區指標	0002b35f,0002b371	agent	已推入 2 個 dword，[ESP+0x120] 即框架 −0x28；第 4 個參數	
@@ -499,7 +499,7 @@ I:0002b4b5:0	named_const	`SCREEN_PITCH`	0002b4b5,0002b4c5	agent	fd2_blit_rectang
 I:0002b4bb:0	named_const	`SCREEN_PITCH`	0002b4bb,0002b4c5	agent	fd2_blit_rectangle 的第 2 個參數 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
 I:0002b4c0:0	named_const	`SCREEN_BASE`	0002b4c0,0002b4c5	agent	fd2_blit_rectangle 的第 1 個參數 【中性寫法】VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	
 I:0002b4cd:0	plain_value	傳給 fd2_play_sfx_with_handle 的第 3 個參數（播放次數），值 1	0002b4cd,0002b4d7	agent	音效索引為 −1，callee 只停止樣本 0、不啟動新樣本	
-I:0002b4cf:0	named_const	`SFX_STOP`	0002b4cf,0002b4d7	agent	第 2 個參數；第 1 個參數是 `data_fd2_audio_summon_spell_sfx_bank_buf_ptr` 【中性寫法】fd2_play_sfx_with_handle 的音效索引 −1（只停止樣本 0、不啟動新樣本）；src/ 寫成字面值 -1，沒有具名常數	
+I:0002b4cf:0	named_const	`SFX_STOP`	0002b4cf,0002b4d7	agent	第 2 個參數；第 1 個參數是 `data_fd2_audio_cast_cinematic_sfx_bank_buf_ptr` 【中性寫法】fd2_play_sfx_with_handle 的音效索引 −1（只停止樣本 0、不啟動新樣本）；src/ 寫成字面值 -1，沒有具名常數	
 S:0002b4ed:R	local_var	框架 −0x2C（指標）：法術效果精靈表指標	0002b4ed,0002b4f4	agent	傳給 free	
 S:0002b500:R	local_array_elem	框架 −0x140 起目標 FIGANI 指標陣列第 EDI 項	0002b500,0002b503	agent	[ESP+EDI*4] 即框架 −0x140 + EDI×4；逐一傳給 free	
 S:0002b50c:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標數	0002b50c,0002b513	agent	釋放迴圈的有號上界	
@@ -509,7 +509,7 @@ S:0002b53c:R	local_var	框架 −0x40（指標）：施法者施法姿勢精靈�
 S:0002b54b:R	local_var	框架 −0x60（指標）：BG.DAT RLE 圖像指標	0002b54b,0002b552	agent	傳給 free	
 S:0002b55a:R	local_var	框架 −0x5C（指標）：TAI.DAT RLE 圖像指標	0002b55a,0002b561	agent	傳給 free	
 I:0002b569:0	named_const	`WORK_AREA_SIZE`	0002b569,0002b56e,0002b576	agent	malloc 的參數，回傳寫回 `data_fd2_graphics_work_area_ptr`（函式開頭 0x2A84E 釋放的那個緩衝區） 【中性寫法】戰場工作區的總 byte 數 0x25680（列距 0x1C8 × 0x150 列）；src/ 寫成字面值 0x25680，沒有具名常數	
-M:0002b581:R	struct_field	`chapter_battle_setup.tile_set_id`	0002b57b-0002b592	agent	×2 當 FDSHAP.DAT（0x51A65）的資源編號，結果寫回 `data_fd2_battle_scene_tile_gfx_ptr` 【中性寫法】`data_fd2_tile_event_data_table_ptr` 指向的戰場資料區塊 +0x00 byte：戰場圖塊組編號	
+M:0002b581:R	struct_field	`chapter_battle_setup.tile_set_id`	0002b57b-0002b592	agent	×2 當 FDSHAP.DAT（0x51A65）的資源編號，結果寫回 `data_fd2_battle_scene_tile_gfx_ptr` 【中性寫法】`data_fd2_chapter_battle_setup_ptr` 指向的戰場資料區塊 +0x00 byte：戰場圖塊組編號	
 I:0002b5a4:0	plain_value	等待的 BIOS tick 數 8	0002b5a4,0002b5a6	agent	fd2_wait_n_bios_ticks 的參數	
 I:0002b5b3:0	named_const	`SCREEN_SIZE`	0002b5b3,0002b5bf	agent	memset 的第 3 個參數（長度），目標是 VGA 畫面 【中性寫法】320×200 一個畫面緩衝區的 byte 數 0xFA00；src/ 寫成字面值 64000，沒有具名常數	
 I:0002b5b8:0	plain_value	memset 的填入值 0	0002b5b8,0002b5bf	agent	清空 VGA 畫面	

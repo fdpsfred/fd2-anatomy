@@ -127,7 +127,7 @@ enum table_record_dim {
     CHARACTER_BASE_CARRIED_SLOTS     = 4,  /* character_base.carried_items */
     JOB_ALLOWED_ITEM_TYPE_SLOTS = 6,   /* item types one job may equip */
     SPELL_LEARNING_PAIR_COUNT   = 6,   /* (level, spell) pairs of one spell_learning_entry */
-    CHAPTER_SHOP_WEAPON_SLOTS   = 12,  /* chapter_intro_metadata_entry.weapon_shop_items */
+    CHAPTER_SHOP_WEAPON_SLOTS   = 12,  /* chapter_town_metadata_entry.weapon_shop_items */
     CHAPTER_SHOP_ITEM_SLOTS     = 8    /* item_shop_items and mystery_shop_items */
 };
 ```

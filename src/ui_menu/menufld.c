@@ -16,7 +16,7 @@
  * Chest / buried-treasure interaction of the unit char_idx on the cursor
  * tile. The tile's tile_attribute.flags must carry a pickup class
  * (TILE_ATTR_PICKUP_MASK) and the tile event number must not be marked
- * taken in data_fd2_field_map_tile_event_consumed_flags_ptr; otherwise the
+ * taken in data_fd2_chapter_event_state_ptr; otherwise the
  * function returns at once.
  *
  * The unit's portrait asks "open the chest?" (TILE_ATTR_PICKUP_CHEST set)
@@ -59,7 +59,7 @@ void fd2_handle_tile_event_interaction(uint32 char_idx)
     attr_flags = cursor_tile.attr.flags;
     if ((attr_flags & TILE_ATTR_PICKUP_MASK) == 0)
         return;
-    if (data_fd2_field_map_tile_event_consumed_flags_ptr[tile_event] != 0)
+    if (data_fd2_chapter_event_state_ptr[tile_event] != 0)
         return;
 
     ch = &data_fd2_battle_runtime_char_array_ptr[char_idx];
@@ -81,8 +81,8 @@ void fd2_handle_tile_event_interaction(uint32 char_idx)
         fd2_play_sfx_sample_from_bank((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr,
             COMMON_SFX_TREASURE, 1);
         delay(300);
-        pickup_param = data_fd2_tile_event_data_table_ptr->pickups[tile_event].param;
-        pickup_kind = data_fd2_tile_event_data_table_ptr->pickups[tile_event].kind;
+        pickup_param = data_fd2_chapter_battle_setup_ptr->pickups[tile_event].param;
+        pickup_kind = data_fd2_chapter_battle_setup_ptr->pickups[tile_event].kind;
         if (pickup_kind == DROP_ITEM) {
             data_fd2_dialog_last_action_text_id_param = pickup_param + GAME_TEXT_ITEM_NAME_BASE;
             if (attr_flags & TILE_ATTR_PICKUP_CHEST)
@@ -94,7 +94,7 @@ void fd2_handle_tile_event_interaction(uint32 char_idx)
                     PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 99, 146), SCREEN_PITCH,
                     DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
             if (fd2_add_item_to_inventory(char_idx, pickup_param) != INVENTORY_ADD_FULL) {
-                data_fd2_field_map_tile_event_consumed_flags_ptr[tile_event] = 1;
+                data_fd2_chapter_event_state_ptr[tile_event] = 1;
                 fd2_paint_portrait_to_dialog_area(0);
                 fd2_wait_for_input_dialog_with_blink(0);
                 fd2_close_battle_dialog_with_slide_out();
@@ -121,7 +121,7 @@ void fd2_handle_tile_event_interaction(uint32 char_idx)
                         fd2_remove_inventory_slot_at(char_idx, data_fd2_ui_menu_cursor_idx);
                         fd2_add_item_to_inventory(char_idx, pickup_param);
                         /* the swapped-out item stays in the chest; the event is not marked taken */
-                        data_fd2_tile_event_data_table_ptr->pickups[tile_event].param = swapped_item_id;
+                        data_fd2_chapter_battle_setup_ptr->pickups[tile_event].param = swapped_item_id;
                         delay(100);
                         fd2_dialog_open_speaker_portrait(ch->form_id);
                         data_fd2_dialog_drop_swap_text_id_param = swapped_item_id + GAME_TEXT_ITEM_NAME_BASE;
@@ -174,7 +174,7 @@ void fd2_handle_tile_event_interaction(uint32 char_idx)
             fd2_close_battle_dialog_with_slide_out();
             /* with param 0 this adds the value left by an earlier pickup or drop */
             data_fd2_shared_party_total_gold += data_fd2_dialog_last_action_value_param;
-            data_fd2_field_map_tile_event_consumed_flags_ptr[tile_event] = 1;
+            data_fd2_chapter_event_state_ptr[tile_event] = 1;
             fd2_tick_tile_event_animations();
         } else {
             delay(200);
@@ -256,12 +256,12 @@ int /* enum field_command_result */ fd2_field_menu_status_save_load_quit_dispatc
         slot_disabled[MENU_SLOT_LEFT] = 1;
     }
 
-    fd2_open_settings_dialog_with_slide(sprite_groups, slot_disabled);
+    fd2_open_cross_menu_with_slide(sprite_groups, slot_disabled);
     do {
         input_result = fd2_settings_menu_input_step(sprite_groups,
             slot_disabled);
     } while (input_result == MENU_SELECT_PENDING);
-    fd2_close_settings_dialog_with_slide(sprite_groups, slot_disabled);
+    fd2_close_cross_menu_with_slide(sprite_groups, slot_disabled);
     fd2_composite_battle_frame(0);
 
     if (input_result == MENU_SELECT_CANCELLED) {
@@ -301,7 +301,7 @@ int /* enum field_command_result */ fd2_field_menu_status_save_load_quit_dispatc
             }
 
             memmove(save,
-                (void *)data_fd2_tile_event_data_table_ptr,
+                (void *)data_fd2_chapter_battle_setup_ptr,
                 sizeof(chapter_battle_setup));
             memmove(save->roster,
                 (void *)data_fd2_shared_menu_party_roster_buffer_ptr,
@@ -309,9 +309,9 @@ int /* enum field_command_result */ fd2_field_menu_status_save_load_quit_dispatc
             memmove(save->battle_chars,
                 (void *)data_fd2_battle_runtime_char_array_ptr,
                 data_fd2_battle_runtime_char_count * RUNTIME_CHAR_SIZE);
-            memmove(save->tile_event_flags,
-                (void *)data_fd2_field_map_tile_event_consumed_flags_ptr,
-                TILE_EVENT_FLAGS_SIZE);
+            memmove(save->chapter_event_state,
+                (void *)data_fd2_chapter_event_state_ptr,
+                CHAPTER_EVENT_STATE_SIZE);
 
             scalars = &save->scalars;
             scalars->turn_counter = (uint8)data_fd2_battle_turn_counter;

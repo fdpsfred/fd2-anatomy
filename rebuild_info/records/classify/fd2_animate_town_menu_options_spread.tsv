@@ -1,0 +1,42 @@
+key	class	target	basis	judge	note	range
+I:0002d67a:1	named_const	`4`	0002d67a,0002d686	agent	等於陣列長度的數：ECX=4 讓 REP MOVSD 複製 4 個 int32，即整個 16 byte 表；工作清單把它連到畫格迴圈變數是誤配，畫格計數在 EDI，0x2D6FF 才設為 0 【中性寫法】`data_fd2_ui_town_menu_option_x_offset_table_a` 的元素數 4（REP MOVSD 的 dword 個數）；src/ 以 16 byte 的 struct 指派整段複製，4 是表與框架副本宣告的維度，沒有具名常數
+M:0002d686:R	block_range	0x526DA（`data_fd2_ui_town_menu_option_x_offset_table_a`）起整段 16 byte：4 個 int32 翅膀位移（值 −39、−13、13、39）	0002d67a,0002d681,0002d686	agent	REP MOVSD 以 ESI=0x526DA 讀 4 個 dword 整段複製到框架；複製本身不區分個別元素，元素意義在框架副本被讀時決定（0x2D76C）	len=I:0002d67a:1*4
+M:0002d686:W	block_range	框架 −0x24 起 16 byte 的區域陣列：4 個 int32 翅膀位移的副本（整段寫入）	0002d677,0002d67a,0002d67f,0002d686	agent	同一條 REP MOVSD 的寫入端；PUSH 4 個暫存器加 SUB ESP,0x14 後 ESP 為入口 −0x24，0x2D67F MOV EDI,ESP 讓 EDI 即框架 −0x24；之後只在 0x2D76C 逐項讀取，沒有以位址傳出	len=I:0002d67a:1*4
+I:0002d688:0	named_const	`SCREEN_SIZE`	0002d688,0002d68d,0002d695	agent	推入成為 malloc 的唯一參數，回傳位址存進框架 −0x14；等於畫面緩衝區長度 【中性寫法】320×200 一個畫面緩衝區的 byte 數，值 0xFA00；src/ 寫成字面值 64000，沒有具名常數
+S:0002d695:W	local_var	框架 −0x14 的區域變數：malloc 取得的 64000 byte 畫面暫存緩衝區指標（存放 VGA 快照加上深色帶）	0002d677,0002d68d,0002d692,0002d695	agent	ADD ESP,4 後 ESP 為入口 −0x24，+0x10 得 −0x14；之後當 memset 目的基底、memmove 來源，最後交給 free
+I:0002d699:0	named_const	`SCREEN_SIZE`	0002d699,0002d69e,0002d6a3,0002d6a4	agent	最先推入，成為 memmove 的第 3 個參數（長度）：把整個 VGA 畫面複製到暫存緩衝區；等於畫面緩衝區長度 【中性寫法】320×200 一個畫面緩衝區的 byte 數，值 0xFA00；src/ 寫成字面值 64000，沒有具名常數
+I:0002d69e:0	named_const	`SCREEN_BASE`	0002d69e,0002d6a3,0002d6a4	agent	第二個推入，成為 memmove 的第 2 個參數（來源）；目的是 0x2D6A3 推入的 malloc 回傳值；硬體位址 【中性寫法】mode 13h VGA 顯示記憶體位址，值 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數
+I:0002d6b0:0	named_const	`TOWN_MENU_OPTION_BAND_WIDTH`	0002d6b0,0002d6ce	agent	畫面幾何：最先推入，成為 memset 的第 3 個參數（長度），每列從第 201 欄起填 104 byte 【中性寫法】深色帶的寬度 0x68（104 byte）；src/ 寫成字面值 0x68，沒有具名常數
+I:0002d6b2:0	named_const	`TOWN_MENU_OPTION_BAND_COLOR`	0002d6b2,0002d6ce	agent	調色盤索引：第二個推入，成為 memset 的第 2 個參數（填入值） 【中性寫法】深色帶的填色調色盤索引 0x4A；src/ 寫成字面值 0x4A，沒有具名常數
+D:0002d6b4:1	named_const	`TOWN_MENU_OPTION_BAND_TOP`	0002d6b4,0002d6ba-0002d6c1,0002d6d7	agent	畫面幾何：EDX = 列計數 + 0xA9 後乘 320 成為列起點位移；與 0x2D6F9 的 0xD430（第 169 列）同一列，深色帶從翅膀基準列開始 【中性寫法】深色帶的頂列 y = 0xA9（169）；src/ 寫成 row + 0xA9，沒有具名常數
+I:0002d6bc:1	stride_part	列距 320 的乘法分解：(y×4 + y)×64 的第一段 SHL 2	0002d6ba,0002d6bc,0002d6bf,0002d6c1	agent	MOV EAX,EDX；SHL 2；ADD EDX；SHL 6 合起來是 y×0x140，mode 13h 一列 320 byte
+I:0002d6c1:1	stride_part	列距 320 的乘法分解：(y×4 + y)×64 的第二段 SHL 6	0002d6bc,0002d6bf,0002d6c1	agent	與 0x2D6BC 合起來是 y×0x140
+S:0002d6c4:R	local_var	框架 −0x14 的區域變數：畫面暫存緩衝區指標	0002d6b0,0002d6b2,0002d6c4,0002d6cd	agent	兩次 PUSH 後 ESP 為入口 −0x2C，+0x18 得 −0x14；加上列起點與欄位移後以 PUSH EAX 成為 memset 的第 1 個參數（目的）
+I:0002d6c8:1	named_const	`TOWN_MENU_OPTION_BAND_LEFT`	0002d6c8,0002d6cd	agent	畫面幾何：加到列起點位址上，成為每列 memset 的起點欄 【中性寫法】深色帶的左欄 x = 0xC9（201）；src/ 寫成 + 0xC9，沒有具名常數
+I:0002d6d7:1	named_const	`TOWN_MENU_OPTION_BAND_HEIGHT`	0002d6ac,0002d6d6,0002d6d7,0002d6da	agent	畫面幾何：ESI 從 0 起每次加 1，到 20 結束填色迴圈 【中性寫法】深色帶的列數 0x14（20 列，y = 169～188）；src/ 寫成 row < 0x14，沒有具名常數
+I:0002d6dc:0	named_const	`SCREEN_SIZE`	0002d6dc,0002d6e1,0002d6e5,0002d6eb	agent	最先推入，成為 memmove 的第 3 個參數（長度）：把加了深色帶的暫存緩衝區整個複製到 `data_fd2_graphics_work_area_ptr` 指向的合成緩衝區；等於畫面緩衝區長度 【中性寫法】320×200 一個畫面緩衝區的 byte 數，值 0xFA00；src/ 寫成字面值 64000，沒有具名常數
+S:0002d6e1:R	local_var	框架 −0x14 的區域變數：畫面暫存緩衝區指標	0002d6dc,0002d6e1,0002d6eb	agent	一次 PUSH 後 ESP 為入口 −0x28，+0x14 得 −0x14；推入成為 memmove 的第 2 個參數（來源）
+I:0002d6f9:1	named_const	`PIXEL_ADDR(0, SCREEN_PITCH, 240, 169)`	0002d6f3,0002d6f9,0002d777,0002d779	agent	畫面幾何：加到 `data_fd2_graphics_work_area_ptr` 指向的合成緩衝區基底存進 EBP，每個翅膀再加上位移÷除數，成為 fd2_blit_sprite_with_stride_setup 的第 1 個參數；與 fd2_wait_input_with_town_menu_blink 0x2D8A3 的 VGA 位址 0xAD430 是同一畫面位置 【中性寫法】翅膀繪製的基準位移 0xD430（第 169 列第 240 欄，169×320 + 240）；src/ 寫成 + 0xD430，沒有具名常數
+I:0002d703:0	named_const	`SCREEN_SIZE`	0002d703,0002d708,0002d70e,0002d713	agent	最先推入，成為 memmove 的第 3 個參數（長度）：每個畫格把合成緩衝區整個送到 VGA；等於畫面緩衝區長度 【中性寫法】320×200 一個畫面緩衝區的 byte 數，值 0xFA00；src/ 寫成字面值 64000，沒有具名常數
+I:0002d70e:0	named_const	`SCREEN_BASE`	0002d70e,0002d713	agent	最後推入，成為 memmove 的第 1 個參數（目的）；來源是 0x2D708 推入的合成緩衝區；硬體位址 【中性寫法】mode 13h VGA 顯示記憶體位址，值 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數
+I:0002d71d:1	plain_value	畫格數 4：畫格計數 EDI 從 0 起到 4 結束動畫迴圈；src/ 寫成 frame < 4	0002d6ff,0002d71b,0002d71d,0002d720	agent	不等於陣列長度的計數；與 0x2D765 的 4（打開時除數 = 4 − 畫格）是同一個畫格數
+I:0002d722:0	named_const	`SCREEN_SIZE`	0002d722,0002d727,0002d72b,0002d731	agent	最先推入，成為 memmove 的第 3 個參數（長度）：每個畫格先把加了深色帶的暫存緩衝區整個複製回合成緩衝區，擦掉上一格的翅膀；等於畫面緩衝區長度 【中性寫法】320×200 一個畫面緩衝區的 byte 數，值 0xFA00；src/ 寫成字面值 64000，沒有具名常數
+S:0002d727:R	local_var	框架 −0x14 的區域變數：畫面暫存緩衝區指標	0002d722,0002d727,0002d731	agent	一次 PUSH 後 ESP 為入口 −0x28，+0x14 得 −0x14；推入成為 memmove 的第 2 個參數（來源）
+D:0002d73e:1	plain_value	畫格計數加 1：EBX = 畫格 + 1，同時是收合時的除數與下一個畫格值	0002d71b,0002d73e,0002d76c,0002d775,0002d78a	agent	LEA EBX,[EDI+1]；參數非 0 時經 0x2D78A 直接跳到 0x2D76C，EBX 不被改寫而當 IDIV 的除數（1～4）；參數為 0 時 0x2D765 改寫 EBX，但迴圈回到 0x2D73E 重算，內層結束後 0x2D71B 以它當下一個畫格
+I:0002d741:1	named_const	`4`	0002d739,0002d73d,0002d741,0002d744	agent	等於陣列長度的數：ESI 從 0 起每次加 1，到 4 結束內層迴圈，逐一畫四個翅膀 【中性寫法】翅膀數 4（等於翅膀位移陣列的元素數）；src/ 寫成 i < 4，沒有具名常數
+D:0002d746:1	named_const	`MENU_SCREEN_SPRITE_OPTION_FIRST`	0002d746,0002d74f	agent	精靈索引：LEA EDX,[ESI+ESI+3]；與 fd2_wait_input_with_town_menu_blink 0x2D8F2 的角落精靈起始索引 3 相同（那裡選中的角落再加 1，這裡不加） 【中性寫法】翅膀精靈在選單精靈圖集中的起始索引 3（翅膀 i 的精靈為 i×2 + 3）；src/ 寫成字面值 3，沒有具名常數
+M:0002d74f:R	array_elem	`data_fd2_ui_menu_screen_sprite_atlas_buf_ptr` 指向的選單精靈圖集 +6 起的位移表（每項 4 byte，從圖集起點到該精靈資料的 byte 位移），第 i×2 + 3 項	0002d746,0002d74a,0002d74f,0002d764,0002d789	agent	EAX 由 0x2D74A 讀出圖集起點，ADD 後成為精靈資料位址，兩條路徑都以 PUSH EAX 成為 fd2_blit_sprite_with_stride_setup 的第 2 個參數（依 callee 紀錄是精靈資料起點）
+I:0002d755:1	stride_part	翅膀位移陣列元素大小 4 byte 的移位量 2（ESI×4）	0002d753,0002d755,0002d76c	agent	EDX = 翅膀索引 ×4，在 0x2D76C 當框架陣列的 byte 索引
+I:0002d758:1	plain_value	第 1 個參數與 0 比較	0002d758,0002d75d	agent	0 的比較：參數為 0（打開）時走 0x2D75F 把除數設為 4 − 畫格，非 0（收合）時跳到 0x2D784 保留 EBX = 畫格 + 1
+S:0002d758:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：0 為打開動畫、非 0 為收合動畫	0002d758,0002d75d	agent	內層迴圈內 ESP 為入口 −0x24，+0x28 即入口 +4
+I:0002d75f:0	named_const	`SCREEN_PITCH`	0002d75f,0002d77a	agent	畫面幾何：最先推入，依 cdecl 是第 3 個參數；依 callee 紀錄是目的區每列的間隔 byte 數 【中性寫法】fd2_blit_sprite_with_stride_setup 第 3 個參數（目的列距）：0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數
+I:0002d765:1	plain_value	打開動畫除數 4 − 畫格中的 4（畫格數）	0002d765,0002d76a,0002d775	agent	EBX = 4 − EDI，畫格 0～3 時除數為 4、3、2、1，翅膀位移從 1/4 漸增到全長；4 與 0x2D71D 的畫格數相同
+S:0002d76c:R	local_array_elem	框架 −0x24 起 4 個 int32 翅膀位移陣列的第 i 項（EDX = 翅膀索引 ×4）	0002d764,0002d76c,0002d775,0002d777,0002d779,0002d789	agent	兩條路徑都是兩次 PUSH 後到達，ESP 為入口 −0x2C，+8 + EDX 得 −0x24 + i×4；有號除以 EBX 後加上 EBP（合成緩衝區 + 0xD430），以 PUSH EAX 成為 fd2_blit_sprite_with_stride_setup 的第 1 個參數（目的區第 0 列起點）
+I:0002d772:1	compiler_idiom	IDIV 前以 SAR EDX,0x1F 把被除數有號延伸到 EDX	0002d770,0002d772,0002d775	agent	MOV EDX,EAX 後 SAR 31 是 Watcom 有號除法的符號延伸，沒有原始碼數值對應
+I:0002d784:0	named_const	`SCREEN_PITCH`	0002d77a,0002d784,0002d78a	agent	畫面幾何：收合路徑最先推入，跳回 0x2D76C 後與打開路徑共用同一個 CALL；依 callee 紀錄是目的區每列的間隔 byte 數 【中性寫法】fd2_blit_sprite_with_stride_setup 第 3 個參數（目的列距）：0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數
+I:0002d78c:1	plain_value	第 1 個參數與 0 比較	0002d78c,0002d791	agent	0 的比較：參數為 0（打開）時跳過還原，翅膀留在畫面上；非 0（收合）時把只含深色帶的暫存緩衝區送回 VGA
+S:0002d78c:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：0 為打開動畫、非 0 為收合動畫	0002d78c,0002d791	agent	動畫迴圈結束後 ESP 為入口 −0x24，+0x28 即入口 +4
+I:0002d793:0	named_const	`SCREEN_SIZE`	0002d793,0002d798,0002d79c,0002d7a1	agent	最先推入，成為 memmove 的第 3 個參數（長度）：收合時把暫存緩衝區整個送回 VGA；等於畫面緩衝區長度 【中性寫法】320×200 一個畫面緩衝區的 byte 數，值 0xFA00；src/ 寫成字面值 64000，沒有具名常數
+S:0002d798:R	local_var	框架 −0x14 的區域變數：畫面暫存緩衝區指標	0002d793,0002d798,0002d7a1	agent	一次 PUSH 後 ESP 為入口 −0x28，+0x14 得 −0x14；推入成為 memmove 的第 2 個參數（來源）
+I:0002d79c:0	named_const	`SCREEN_BASE`	0002d79c,0002d7a1	agent	最後推入，成為 memmove 的第 1 個參數（目的）；硬體位址 【中性寫法】mode 13h VGA 顯示記憶體位址，值 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數
+S:0002d7a9:R	local_var	框架 −0x14 的區域變數：畫面暫存緩衝區指標	0002d7a6,0002d7a9,0002d7ad	agent	ESP 為入口 −0x24，+0x10 得 −0x14；推入成為 free 的唯一參數，釋放 0x2D68D 配置的緩衝區

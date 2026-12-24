@@ -24,8 +24,8 @@
 | 000133d2-000133db | src/anim/aniwalk.c:386 | 行為相同 | 推入入口 +4 的 char_idx，呼叫 fd2_tick_walk_step_footstep_sfx（0x2C9EC），`ADD ESP,4` 清除 |
 | 000133de | src/anim/aniwalk.c:387 | 行為相同 | 呼叫 fd2_update_palette_cycle_anim（0x4DFCC），沒有參數，回傳值不用 |
 | 000133e3-000133e6 | src/anim/aniwalk.c:388 | 行為相同 | frame 的低 byte 寫入 `unit->walk_phase`（+4） |
-| 000133e9 | src/anim/aniwalk.c:389 | 行為相同 | 呼叫 fd2_tick_chapter_palette_animation（0x1297D） |
-| 000133ee | src/anim/aniwalk.c:390 | 行為相同 | `data_fd2_battle_compose_walk_step_sub_pixel_offset`（0x53AF5）加 scroll_step（EDI） |
+| 000133e9 | src/anim/aniwalk.c:389 | 行為相同 | 呼叫 fd2_tick_map_anim_phases（0x1297D） |
+| 000133ee | src/anim/aniwalk.c:390 | 行為相同 | `data_fd2_battle_compose_walk_scroll_offset`（0x53AF5）加 scroll_step（EDI） |
 | 000133f4-000133f8 | src/anim/aniwalk.c:391 | 行為相同 | `data_fd2_battle_walk_anim_x_scroll_offset`（0x53B07）加 view_shift（0 或 1） |
 | 000133fe-00013400 | src/anim/aniwalk.c:394 | 行為相同 | `TEST EDI,EDI`／`JNZ`：scroll_step 為 0 走第一個分支，不為 0 跳到 0x1342F |
 | 00013402-0001342a | src/anim/aniwalk.c:395-399 | 行為相同 | 不捲動：依序推入視窗原點 Y（0x53AAD）、原點 X（0x53AA9）、8（`BATTLE_VIEW_ROWS`）、0xD（`BATTLE_VIEW_COLS`）、0x1C8（`WORK_AREA_PITCH`）、`data_fd2_graphics_work_area_ptr`（0x53A49）加 0x8088，呼叫 fd2_composite_battle_tile_map（0x11EEE），`ADD ESP,0x18` 清除，跳回 0x13394。0x13412 起的後兩個推入與呼叫也是捲動分支跳來共用的一段，兩條路徑推入的值相同 |
@@ -33,4 +33,4 @@
 | 00013441-00013449 | src/anim/aniwalk.c:416-417 | 行為相同 | 迴圈結束：pos_x 加 1，低 byte 寫回 `unit->pos_x`（+0） |
 | 0001344b-0001344f | src/anim/aniwalk.c:418 | 行為相同 | 視窗原點 X（0x53AA9）加 view_shift（0 或 1） |
 | 00013455 | src/anim/aniwalk.c:419 | 行為相同 | `INC` `data_fd2_battle_cursor_world_x`（0x53AB1） |
-| 0001345b | src/anim/aniwalk.c:420-427 | 行為相同 | 共用尾段：跳到 fd2_walk_step_left 的 0x1314F，在那裡把 `unit->walk_phase`、`data_fd2_battle_compose_walk_step_sub_pixel_offset`、`data_fd2_battle_walk_anim_x_scroll_offset` 清為 0，接著循序到 0x13167 呼叫 fd2_check_tile_event_post_action（參數 `data_fd2_battle_cursor_world_x`、`data_fd2_battle_cursor_world_y`、`TILE_EVENT_TRIGGER_STEP_ON`）、釋放框架並 `RET`；跳入時 ESP 是入口 −0x1C、ESI 是 unit，與該函式自己循序到達時相同；src/ 各函式各寫一份相同的敘述，編譯器合併成同一段 |
+| 0001345b | src/anim/aniwalk.c:420-427 | 行為相同 | 共用尾段：跳到 fd2_walk_step_left 的 0x1314F，在那裡把 `unit->walk_phase`、`data_fd2_battle_compose_walk_scroll_offset`、`data_fd2_battle_walk_anim_x_scroll_offset` 清為 0，接著循序到 0x13167 呼叫 fd2_check_tile_event_post_action（參數 `data_fd2_battle_cursor_world_x`、`data_fd2_battle_cursor_world_y`、`TILE_EVENT_TRIGGER_STEP_ON`）、釋放框架並 `RET`；跳入時 ESP 是入口 −0x1C、ESI 是 unit，與該函式自己循序到達時相同；src/ 各函式各寫一份相同的敘述，編譯器合併成同一段 |

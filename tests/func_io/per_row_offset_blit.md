@@ -2,7 +2,7 @@
 
 `fd2_blit_buffer_with_per_row_offset`（`src/gfx/blitspr.c`）把章節靜態背景的戰場視窗範圍（0xC0 列、每列 0x138 bytes）複製到列距 0x140 的動畫背景緩衝區，第 r 列的來源起點是標頭之後第 r 列再加上 `data_fd2_graphics_shimmer_offset_table_16b` 中第（起始索引 + r）mod 16 項的位移（0～4）。輸入取自 CH10 待命快照，都是遊戲的真實資料：唯一的呼叫者 `fd2_composite_battle_tile_map` 在這一章傳入的兩個緩衝區（0x11F6A、0x11F70）。
 
-- 緩衝區 0 是來源：從快照複製 `data_fd2_graphics_static_bg_buffer_ptr` 起的 0xFA04 bytes，即整個 FDOTHER.DAT 背景資源（4 byte 標頭加 0x140 × 0xC8 像素）。函式只讀它，最後一列最多讀到起點後 4 + 0xBF × 0x140 + 4 + 0x138 = 0xF000 bytes，不超過資源。
+- 緩衝區 0 是來源：從快照複製 `data_fd2_graphics_map_bg_buffer_ptr` 起的 0xFA04 bytes，即整個 FDOTHER.DAT 背景資源（4 byte 標頭加 0x140 × 0xC8 像素）。函式只讀它，最後一列最多讀到起點後 4 + 0xBF × 0x140 + 4 + 0x138 = 0xF000 bytes，不超過資源。
 - 緩衝區 1 是目的：從快照複製 `data_fd2_graphics_animated_bg_buffer_ptr` 起的 0xF000 bytes（0xC0 列 × 0x140）。目的區是輸入：每列最後 8 bytes 不寫，以原有的內容比對，看得出每列寬度與列距是否正確。
 - 起始索引取 0、1、7、15（案例的參數只能是數字與緩衝區）：涵蓋第一列就歸 0 的 15 與從 0 開始的整段循環。函式只有一條路徑（每列一次 `REP MOVSD`，索引到 16 歸 0），起始索引決定每列的位移。起始索引 16 以上不在遊戲中出現（呼叫者在 0x11F91-0x11F9A 讓它保持在 0～15），不放進規格。
 
@@ -12,19 +12,19 @@
 snapshot idle 10
 returns fd2_blit_buffer_with_per_row_offset void
 case start_0
-buf 0 snap 0xfa04 *data_fd2_graphics_static_bg_buffer_ptr
+buf 0 snap 0xfa04 *data_fd2_graphics_map_bg_buffer_ptr
 buf 1 snap 0xf000 *data_fd2_graphics_animated_bg_buffer_ptr
 call fd2_blit_buffer_with_per_row_offset buf0 buf1 0
 case start_1
-buf 0 snap 0xfa04 *data_fd2_graphics_static_bg_buffer_ptr
+buf 0 snap 0xfa04 *data_fd2_graphics_map_bg_buffer_ptr
 buf 1 snap 0xf000 *data_fd2_graphics_animated_bg_buffer_ptr
 call fd2_blit_buffer_with_per_row_offset buf0 buf1 1
 case start_7
-buf 0 snap 0xfa04 *data_fd2_graphics_static_bg_buffer_ptr
+buf 0 snap 0xfa04 *data_fd2_graphics_map_bg_buffer_ptr
 buf 1 snap 0xf000 *data_fd2_graphics_animated_bg_buffer_ptr
 call fd2_blit_buffer_with_per_row_offset buf0 buf1 7
 case start_15
-buf 0 snap 0xfa04 *data_fd2_graphics_static_bg_buffer_ptr
+buf 0 snap 0xfa04 *data_fd2_graphics_map_bg_buffer_ptr
 buf 1 snap 0xf000 *data_fd2_graphics_animated_bg_buffer_ptr
 call fd2_blit_buffer_with_per_row_offset buf0 buf1 15
 ```

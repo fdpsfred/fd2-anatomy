@@ -44,8 +44,8 @@
 | 0001d3f3-0001d404 | src/spell/spellsel.c:473-474 | 行為相同 | 疊圖模式設 0，推入 0 呼叫 fd2_composite_battle_frame（0x11CAC） |
 | 0001d407-0001d421 | src/spell/spellsel.c:475-477 | 行為相同 | 重新讀法術編號（`MOVZX`）：`CMP 9`／`JL`（`SPELL_DEATH_CURSE`）、`CMP 0x18`／`JZ`（`SPELL_DRAGON_BREAKER`）、`CMP 0x1B`／`JLE`（`SPELL_PARALYZE`）；`uint8` 提升成 `int`，比大小是有號比較，與原版相同 |
 | 0001d423-0001d444 | src/spell/spellsel.c:478-481 | 行為相同 | 推入 `targets`、`n_targets`、重讀的法術編號、`caster_idx` 呼叫 fd2_play_spell_cast_sequence（0x2A6BD） |
-| 0001d446-0001d45e | src/spell/spellsel.c:483-484 | 行為相同 | 呼叫 fd2_load_status_effect_sfx（0x1D4CB），再以重讀的法術編號呼叫 fd2_play_spell_palette_flash_with_sfx（0x1D6C8） |
-| 0001d461-0001d483 | src/spell/spellsel.c:485-488 | 行為相同 | 推入 `targets`、`n_targets`、`caster_idx`，以重讀的法術編號為索引間接呼叫 `data_fd2_battle_spell_handler_table`（0x51D01）的項目，cdecl 清 0xC；再呼叫 fd2_stop_and_free_status_effect_sfx（0x1D4F6） |
+| 0001d446-0001d45e | src/spell/spellsel.c:483-484 | 行為相同 | 呼叫 fd2_load_spell_sfx_bank（0x1D4CB），再以重讀的法術編號呼叫 fd2_play_spell_palette_flash_with_sfx（0x1D6C8） |
+| 0001d461-0001d483 | src/spell/spellsel.c:485-488 | 行為相同 | 推入 `targets`、`n_targets`、`caster_idx`，以重讀的法術編號為索引間接呼叫 `data_fd2_battle_spell_handler_table`（0x51D01）的項目，cdecl 清 0xC；再呼叫 fd2_stop_and_free_spell_sfx_bank（0x1D4F6） |
 | 0001d488-0001d494 | src/spell/spellsel.c:491 | 行為相同 | 推入 `drops`（[ESP+0x64]）呼叫 fd2_collect_pending_death_drops（0x1B6B7），筆數 `n_drops` 存 EBX |
 | 0001d497-0001d4ae | src/spell/spellsel.c:492-493 | 行為相同 | 呼叫 fd2_play_death_animation_and_mark_dead（0x1DB65），再推入 `drops`、`n_drops`、`caster_idx` 呼叫 fd2_process_battle_drop_entries（0x1AA1D） |
 | 0001d4b1-0001d4ca | src/spell/spellsel.c:494-496 | 行為相同 | 疊圖模式設 1，回傳 1（`SPELL_MENU_CAST`）；0x1D4C0 起是各條返回路徑共用的結尾：`ADD ESP,0xD8`、還原四個暫存器、RET |

@@ -13,7 +13,7 @@
 | `free` | 無 | 釋放的是測試緩衝區與快照中原有的區塊，不影響路徑 |
 | `fopen`（回傳 1）、`fread`、`fwrite`、`fclose` | 無 | 檔案 I/O（INT 21h）；函式不檢查它們的回傳值 |
 | `fd2_load_dat_resource` | 回傳測試緩衝區 1（FDFIELD.DAT 第 3 筆：CH02 的戰場地圖） | 六次載入（調色盤、出場位置表、本章文字、地圖、圖塊圖形、圖塊屬性）都是檔案 I/O。函式自己只讀地圖的寬與高（0x10221、0x1022A），所以放真實的地圖；其他五個指標只交給不執行的函式 |
-| `fd2_load_portrait_to_cache` | 回傳 0 | 逐單位從 FDICON.B24 讀頭像（檔案 I/O），回傳快取的格號；0 是第一格 |
+| `fd2_load_map_sprites_to_cache` | 回傳 0 | 逐單位從 FDICON.B24 讀頭像（檔案 I/O），回傳快取的格號；0 是第一格 |
 | `fd2_battle_reset_tile_transient_state`、`fd2_tick_tile_event_animations`、`fd2_composite_battle_frame`、`fd2_play_palette_fade_in` | 無 | 屬於別的單位，或工作量隨動畫相位改變；計數由它們自己的單位與 `composite_battle_frame.md` 負責 |
 | `fd2_set_bgm_track_with_fade` | 無 | 進入 AIL 音效程式庫（硬體 I/O 與計時器）；本單位的這個函式不是時序敏感函式 |
 | `fd2_alloc_and_blit_indexed_sprite_chunk`（回傳測試緩衝區 2）、`fd2_render_decimal_number_to_buffer`、`fd2_cleanup_dialog_sprite_buffer` | 無 | 橫幅的繪圖與還原，屬於別的單位；回傳值（備份區）只交給同樣不執行的還原函式 |
@@ -39,7 +39,7 @@ stub fread
 stub fwrite
 stub fclose
 stub fd2_load_dat_resource eax=buf1
-stub fd2_load_portrait_to_cache eax=0
+stub fd2_load_map_sprites_to_cache eax=0
 stub fd2_set_bgm_track_with_fade
 stub fd2_tick_tile_event_animations
 stub fd2_composite_battle_frame

@@ -13,26 +13,26 @@
 | `save_crypt_buffer.md` | 30 份真實存檔各解密一次、再加密解出的明文一次 | `fd2_save_crypt_buffer` |
 | `apply_palette_remap_run.md` | 第 1 章待命快照，施法特效用的 10 張換色表各換一列，另換一個像素 | `fd2_apply_palette_remap_run` |
 | `dialog_pixel_blits.md` | 補拍快照 `snap/battle_march_prompt.md`，直接呼叫三個繪製函式：死亡動畫 12 格、兩張狀態面板、已載入肖像的四格（正向與鏡像各一次） | `fd2_blit_sprite_with_decoded_pixels`、`fd2_dialog_sprite_blit_normal`、`fd2_dialog_sprite_blit_mirrored`、`fd2_decode_dialog_pixel_byte` |
-| `restore_dialog_area_from_buffer.md` | 補拍快照 `snap/battle_field_menu.md`，以快照中的游標格與戰場視窗的左上、右下兩格各直接呼叫一次 | `fd2_restore_dialog_area_from_buffer` |
-| `open_settings_dialog_with_slide.md` | 補拍快照 `snap/battle_field_menu.md`，以選單自己的兩個陣列直接呼叫兩次（游標格上沒有單位、有單位）；讀 BIOS tick 的函式與單位層的重畫設為 `stub` | `fd2_open_settings_dialog_with_slide` |
-| `close_settings_dialog_with_slide.md` | 補拍快照 `snap/battle_field_menu.md`，以選單自己的兩個陣列呼叫一次 `fd2_close_settings_dialog_with_slide` | `fd2_close_settings_dialog_with_slide`、`fd2_restore_dialog_area_from_buffer` |
+| `restore_dialog_area_from_buffer.md` | 補拍快照 `snap/battle_field_menu.md`，以快照中的游標格與戰場視窗的左上、右下兩格各直接呼叫一次 | `fd2_restore_cross_menu_area_from_buffer` |
+| `open_settings_dialog_with_slide.md` | 補拍快照 `snap/battle_field_menu.md`，以選單自己的兩個陣列直接呼叫兩次（游標格上沒有單位、有單位）；讀 BIOS tick 的函式與單位層的重畫設為 `stub` | `fd2_open_cross_menu_with_slide` |
+| `close_settings_dialog_with_slide.md` | 補拍快照 `snap/battle_field_menu.md`，以選單自己的兩個陣列呼叫一次 `fd2_close_cross_menu_with_slide` | `fd2_close_cross_menu_with_slide`、`fd2_restore_cross_menu_area_from_buffer` |
 | `animate_dialog_page_advance_collapse.md` | 補拍快照 `snap/battle_march_prompt.md`，呼叫一次 `fd2_animate_dialog_page_advance_collapse` | `fd2_animate_dialog_page_advance_collapse` |
 | `dialog_yes_no_prompt_loop.md` | 補拍快照 `snap/battle_march_prompt.md`，呼叫一次 `fd2_dialog_yes_no_prompt_loop`；鍵盤以 `stub` 的效果代替（有鍵、掃描碼 Enter），初始化的戰場重畫、畫框的 `fd2_blit_sprite_with_stride_setup` 與 `fd2_advance_rng_state` 設為 `stub` | `fd2_dialog_yes_no_prompt_loop` |
 | `animate_money_increment.md` | 補拍快照 `snap/town_shop_menu.md`，直接呼叫五次，每次先寫入加總前的金額（增量 0、兩個位數步數不同、9 繞回 0、跨多個位數的進位、一個位數推進 9 次） | `fd2_animate_money_increment` |
 | `animate_party_addition_with_appear_effect.md` | 第 1 章待命快照，以替身改寫單位人數與一個單位的座標後呼叫 `fd2_animate_party_addition_with_appear_effect` 八次（視窗的四個邊界內外、死亡的新單位與原有單位）；載入、音效、記憶體配置與四個場景重畫函式設為 `stub` | `fd2_animate_party_addition_with_appear_effect` |
-| `animate_chapter_intro_dialog_wings.md` | 補拍快照 `snap/town_shop_menu.md`，先後呼叫 `fd2_animate_chapter_intro_dialog_wings` 的收起（1）與打開（0） | `fd2_animate_chapter_intro_dialog_wings` |
-| `chapter_intro_dialog_panels.md` | 補拍快照 `snap/town_shop_menu_ch10.md`，每次先寫入面板畫格、動畫計數、游標、捲動位移與項目數，再以四種模式直接呼叫 15 次 | `fd2_render_chapter_intro_dialog_panels` |
+| `animate_chapter_intro_dialog_wings.md` | 補拍快照 `snap/town_shop_menu.md`，先後呼叫 `fd2_animate_town_menu_options_spread` 的收起（1）與打開（0） | `fd2_animate_town_menu_options_spread` |
+| `chapter_intro_dialog_panels.md` | 補拍快照 `snap/town_shop_menu_ch10.md`，每次先寫入面板畫格、動畫計數、游標、捲動位移與項目數，再以四種模式直接呼叫 15 次 | `fd2_render_town_menu_panels` |
 | `char_intro_slide_in.md` | CH02 待命快照，以 FIGANI.DAT 的兩張待機表與 TAI.DAT 的一張底座直接呼叫四次（我方與敵方、畫與不畫另一方單位）；沒有替身 | `fd2_play_char_intro_slide_in_anim`、`fd2_blit_indexed_sprite` |
 | `figani_char_intro.md` | CH02 待命快照，以 FIGANI.DAT 的攻擊姿勢表呼叫三次：直接呼叫（畫格索引從 0 開始）一次、經由 `fd2_execute_ai_item_use`（目標數 4）兩次，涵蓋從中間的畫格開始與一格都不播放；讀檔、配置記憶體與繪圖函式設為 `stub` | `fd2_play_figani_char_intro_animation` |
 | `animate_bg_scroll_left_transition.md` | CH02 待命快照，以 BG.DAT 的三張圖層、三張場景背景、FIGANI.DAT 的兩張待機表與 TAI.DAT 的兩張底座直接呼叫三次；沒有替身 | `fd2_animate_bg_scroll_left_transition` |
 | `cycle_sprite_anim_with_bg_frames.md` | CH02 待命快照，以 FIGANI.DAT 的七張待機姿勢表直接呼叫 `fd2_cycle_sprite_anim_with_bg_frames` 十次（三組真實轉職的 16 與 24 畫格、單一姿勢的表、畫格數 0、−1、1）；三個繪圖函式設為 `stub` | `fd2_cycle_sprite_anim_with_bg_frames` |
 | `animate_bg_scroll_right_transition.md` | CH02 待命快照，以 BG.DAT 的三張背景圖層、三張場景背景與 FIGANI.DAT 的兩張待機姿勢表直接呼叫三次（敵方與我方單位）；沒有替身 | `fd2_animate_bg_scroll_right_transition` |
 | `blit_animated_tile_at_pos.md` | 30 章兩種計時快照各呼叫一次 `fd2_redraw_terrain_tiles_under_chars()`，再以視窗外的五個座標與視窗內的 13 × 8 格直接呼叫；兩個繪圖函式設為 `stub` | `fd2_blit_animated_tile_at_pos` |
-| `blit_scaled_chapter_pose.md` | CH02 待命計時快照，以測試緩衝區為來源直接呼叫七次（縮放動畫實際傳的六組中心與步長，以及縮小一半） | `fd2_blit_scaled_chapter_pose` |
+| `blit_scaled_chapter_pose.md` | CH02 待命計時快照，以測試緩衝區為來源直接呼叫七次（縮放動畫實際傳的六組中心與步長，以及縮小一半） | `fd2_blit_scaled_town_picture` |
 | `blit_24x24_at_window_relative_pos.md` | 30 章待命計時快照，游標模式設成半徑 3 的範圍後呼叫一次 `fd2_paint_cursor_overlay_pattern()`，再以視窗的兩個角、四條邊界外與負座標直接呼叫八次；繪圖函式設為 `stub` | `fd2_blit_24x24_at_window_relative_pos` |
 | `party_roster_grid.md` | 補拍快照 `snap/town_shop_menu_ch10.md`，每次先寫入隊員數、捲動位移與動畫計數再直接呼叫七次（整頁、中段、尾端 5 格、剛好滿頁、不足一頁、沒有隊員） | `fd2_render_party_roster_grid` |
 | `blit_money_digit_sprite.md` | 補拍快照 `snap/town_shop_menu.md`，以測試緩衝區為目的直接呼叫六次（數字條的第一列、捲動中的一列、中段、兩個呼叫者各自的最大值，以及列距 1） | `fd2_blit_money_digit_sprite` |
-| `animate_combat_speech_bubbles.md` | CH01 待命快照，以相鄰的兩個單位（兩種順序）與不相鄰的一對直接呼叫三次（防守方能反擊與不能反擊）；繪圖、還原與釋放設為 `stub` | `fd2_animate_combat_speech_bubbles` |
+| `animate_combat_speech_bubbles.md` | CH01 待命快照，以相鄰的兩個單位（兩種順序）與不相鄰的一對直接呼叫三次（防守方能反擊與不能反擊）；繪圖、還原與釋放設為 `stub` | `fd2_animate_combat_panels_open` |
 | `animate_money_decrement.md` | 補拍快照 `snap/town_shop_menu.md`，每次先寫入金額再直接呼叫五次（不變、步數不同、由 0 繞回 9、跨多位借位、一個位數後退 9 次） | `fd2_animate_money_decrement` |
 | `blit_rectangle.md` | CH01 待命計時快照，以測試緩衝區直接呼叫 16 次（呼叫者實際傳的四種形狀、列數 0 與 -1、每列 0～7 bytes、來源與目的重疊的三種先後） | `fd2_blit_rectangle` |
 | `paint_status_panel_layer_right.md` | CH01 待命計時快照，以測試緩衝區直接呼叫八次（滑動動畫實際傳的六種列位移，以及剛好沒有列可畫的兩種） | `fd2_paint_status_panel_layer_right` |
@@ -45,17 +45,17 @@
 | `load_save_and_init_engine.md` | CH02 待命快照，以真實存檔 `tests/saves/battle/ch02.sav` 呼叫一次 `fd2_load_save_and_init_engine()`；檔案 I/O、配置、別的單位的繪圖與戰場重畫設為 `stub` | `fd2_load_save_and_init_engine` |
 | `dialog_scene.md` | CH02 待命快照，直接呼叫 `fd2_display_dialog_scene` 十一次（共用文字的人名、勝敗條件與四張訊息頁，本章劇情文字第 1～4 頁）與 `fd2_play_dialog_open_animation` 三次；肖像以 DATO.DAT 的真實資源代替檔案讀取 | `fd2_display_dialog_scene`、`fd2_play_dialog_open_animation` |
 | `scroll_portrait_dialog_text.md` | CH02 待命快照，直接呼叫三次，每次先寫入肖像位置（上方框、下方框、沒有開著的框） | `fd2_scroll_portrait_dialog_text_up_one_line` |
-| `scroll_static_bg_down.md` | CH24 待命快照，先以列數初值 1 捲動一次，再依結尾事件的順序設定 2～14 並各捲動一次；`malloc`、`free` 設為 `stub` | `fd2_scroll_static_bg_down_by_rows` |
+| `scroll_static_bg_down.md` | CH24 待命快照，先以列數初值 1 捲動一次，再依結尾事件的順序設定 2～14 並各捲動一次；`malloc`、`free` 設為 `stub` | `fd2_scroll_map_bg_down_by_rows` |
 | `status_screens.md` | CH02 待命快照，呼叫 `fd2_equip_unequip_inventory_menu(0)`（讀到 Esc 離開）、`fd2_open_party_status_overview_screen()`（有鍵離開）與 `fd2_inventory_selection_modal_dispatch(0, 0)`、`(0, 1)`（按 Esc 取消） | `fd2_open_status_screen_with_slide_in`、`fd2_equip_unequip_inventory_menu`、`fd2_open_party_status_overview_screen`、`fd2_inventory_selection_modal_dispatch` |
 | `slide_panel_step_left_main.md` | CH02 待命快照，以測試緩衝區當來源，畫格 11 遞減到 0 各直接呼叫一次 | `fd2_slide_panel_step_left_main` |
 | `slide_panel_step_right_main.md` | CH02 待命計時快照，以測試緩衝區為來源、畫格 0～0xB 各直接呼叫一次 | `fd2_slide_panel_step_right_main` |
-| `tick_summon_spell_main_animation_state.md` | CH02 待命快照，對我方與敵方施法者各走一次天火術演出的全部階段（開場 2 格、命中 40 格、收尾 20 格），精靈表取自 FDOTHER.DAT；兩個音效函式設為 `stub` | `fd2_tick_summon_spell_main_animation_state` |
-| `spell_target_animations.md` | CH02 待命快照，`fd2_animate_spell_projectile_paths()` 在空佇列與排入一筆三位數飄字後各呼叫一次，`fd2_animate_spell_impact_per_target` 以四個法術直接呼叫 | `fd2_animate_spell_projectile_paths`、`fd2_animate_spell_impact_per_target` |
+| `tick_summon_spell_main_animation_state.md` | CH02 待命快照，對我方與敵方施法者各走一次天火術演出的全部階段（開場 2 格、命中 40 格、收尾 20 格），精靈表取自 FDOTHER.DAT；兩個音效函式設為 `stub` | `fd2_tick_cast_anim_skyfire` |
+| `spell_target_animations.md` | CH02 待命快照，`fd2_animate_floating_damage_queue()` 在空佇列與排入一筆三位數飄字後各呼叫一次，`fd2_animate_spell_impact_per_target` 以四個法術直接呼叫 | `fd2_animate_floating_damage_queue`、`fd2_animate_spell_impact_per_target` |
 | `animate_spell_overlay_blink.md` | CH02 待命快照，直接呼叫：待命畫格計數 0～3、目標數 0／1／3，以及目標落在視窗四個邊界之外 | `fd2_animate_spell_overlay_blink` |
-| `tick_summon_spell_minor_animation_state.md` | CH02 待命快照，以 FDOTHER.DAT 的真實精靈表直接呼叫 20 次（階段碼 0～9 與高位不為 0 的 0x100、隔次繪製的兩種旗標、命中段畫格計數的音效與回傳值邊界）；兩個音效函式設為 `stub` | `fd2_tick_summon_spell_minor_animation_state` |
+| `tick_summon_spell_minor_animation_state.md` | CH02 待命快照，以 FDOTHER.DAT 的真實精靈表直接呼叫 20 次（階段碼 0～9 與高位不為 0 的 0x100、隔次繪製的兩種旗標、命中段畫格計數的音效與回傳值邊界）；兩個音效函式設為 `stub` | `fd2_tick_cast_anim_death_curse` |
 | `play_death_animation.md` | CH02 待命快照，以 `fd2_kill_runtime_chars_from_index_to_end` 由後往前分批讓單位倒下（沒有單位、全在視窗外、一到四個在視窗內，涵蓋四個邊界）；各合成函式與音效設為 `stub` | `fd2_play_death_animation_and_mark_dead` |
 | `render_circle_anim_row.md` | CH02 待命快照，以兩個呼叫者實際傳的半徑與比例，加上左右端裁切、上下端截斷與不畫任何一列的情形，直接呼叫十次 | `fd2_render_circle_anim_row` |
-| `summon_anim_variant_c_radial.md` | CH02 待命快照，以 FDOTHER.DAT 的轟雷術精靈表照一次施放的階段順序直接呼叫，我方與敵方施法者各 60 次；`cos`、`sin` 與音效設為 `stub` | `fd2_tick_summon_anim_variant_c_5slot_radial` |
+| `summon_anim_variant_c_radial.md` | CH02 待命快照，以 FDOTHER.DAT 的轟雷術精靈表照一次施放的階段順序直接呼叫，我方與敵方施法者各 60 次；`cos`、`sin` 與音效設為 `stub` | `fd2_tick_cast_anim_thunderclap` |
 | `animate_warp_portal_open_at.md` | CH02 待命快照，在視窗內兩格各直接呼叫一次；重畫單位的函式設為 `stub` | `fd2_animate_warp_portal_open_at` |
 | `render_filled_circle_band_anim.md` | CH02 待命快照，以傳送動畫的半徑、三種起始列、左右端裁切與起始列等於圓心列的情形，直接呼叫七次；`fd2_composite_all_chars_overlay` 設為 `stub` | `fd2_render_filled_circle_band_anim` |
 | `animate_warp_light_fade_out.md` | CH02 待命快照，以視窗中間、左上角與右下角三格的圓心各直接呼叫一次；重畫單位的函式設為 `stub` | `fd2_animate_warp_light_fade_out` |
@@ -76,7 +76,7 @@
 | `movement_cost_table_for_job.md` | CH01 待命快照，以移動消耗表的五個職業編號各直接呼叫一次 | `fd2_get_movement_cost_table_for_job` |
 | `enemy_data_entry.md` | CH01 待命快照，以敵方資料表的全部 68 個索引各直接呼叫一次 | `fd2_get_enemy_data_entry` |
 | `item_effect_entry.md` | CH01 待命快照，以道具效果表的全部 215 個道具編號各直接呼叫一次 | `fd2_get_item_effect_entry` |
-| `chapter_intro_metadata_entry.md` | CH01 待命快照，以 `CH02`、`CH06`、`CH14`、`CH23`、`CH27` 各直接呼叫一次 | `fd2_get_chapter_intro_metadata_entry` |
+| `chapter_town_metadata_entry.md` | CH01 待命快照，以 `CH02`、`CH06`、`CH14`、`CH23`、`CH27` 各直接呼叫一次 | `fd2_get_chapter_town_metadata_entry` |
 | `job_allowed_items_entry.md` | CH01 待命快照，以職業可裝備道具表的五個職業編號（0、1、0x0E、0x0F、0x1C）各直接呼叫一次 | `fd2_get_job_allowed_items_table_entry` |
 | `spell_effect_entry.md` | CH01 待命快照，以法術效果表的全部 36 個法術編號各直接呼叫一次 | `fd2_get_spell_effect_entry` |
 | `cutscene_event_script.md` | CH01 待命快照，以過場事件 0、10、24、84、105 各直接呼叫一次 | `fd2_get_cutscene_event_script` |

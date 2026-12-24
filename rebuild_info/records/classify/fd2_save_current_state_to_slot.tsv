@@ -27,7 +27,7 @@ I:00030141:0	named_const	`SAVE_FILE_SIZE`	00030141-00030147	agent	fd2_save_crypt
 I:00030150:0	named_const	`SAVE_FILE_SIZE`	0003014f-00030158	agent	fwrite(0x3744B) 第 3 個參數：把整個加密後的緩衝區寫到 0x30123 開啟的檔案 【中性寫法】FD2.SAV 存檔的 byte 數 0x59CB（含尾端 4 byte 檢查碼）	
 I:00030155:0	plain_value	fwrite 的元素大小 1	00030155,00030158	agent	fwrite 第 2 個參數；以 byte 為單位寫入	
 I:00030169:0	named_const	`SAVE_FILE_SIZE`	00030169-0003016f	agent	fd2_save_crypt_buffer 第 2 個參數：寫檔後再解密一次，讓緩衝區在下一輪迴圈中保持明文 【中性寫法】FD2.SAV 存檔的 byte 數 0x59CB（含尾端 4 byte 檢查碼）	
-M:0003017c:R	array_elem	`data_fd2_chapter_per_chapter_category_table` 的 u8 元素，索引為目前章節 ID	00030177,0003017c,00030183	agent	EAX = 0x53C03 `data_fd2_chapter_current_chapter_id` 的 dword；元素為 0 時才顯示「記錄儲存完畢！」對話	
+M:0003017c:R	array_elem	`data_fd2_chapter_no_town_flag_table` 的 u8 元素，索引為目前章節 ID	00030177,0003017c,00030183	agent	EAX = 0x53C03 `data_fd2_chapter_current_chapter_id` 的 dword；元素為 0 時才顯示「記錄儲存完畢！」對話	
 I:0003017c:1	plain_value	章節分類 byte 與 0 比較	0003017c,00030183	agent	不等於 0 時 JNZ 到 0x301D8，跳過儲存完成的肖像對話	
 I:0003019a:0	flag_value	fd2_display_dialog_scene 第 9 個參數：肖像眨眼旗標 1（真）	0003019a,000301bc	agent	第一個 PUSH 是第 9 個參數；輸出字元時執行肖像眨眼	
 I:0003019c:0	named_const	`DIALOG_LINE_HEIGHT`	0003019c,000301bc	agent	fd2_display_dialog_scene 第 8 個參數 【中性寫法】遊戲文字的行高 0x13 列	

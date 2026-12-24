@@ -38,11 +38,11 @@ followups.tsv 沒有任何一則。已 commit 的設計紀錄中提到本單位�
 ## 重大翻案
 
 - `src/field/chevt2.c` 中 `fd2_chapter_event_handler_3a__ch26_pickup` 的標頭說 `table[idx] + 0xB5` 是「道具的精靈編號」，其實是道具名稱的文字頁：0x355C0 寫進 `data_fd2_dialog_last_action_text_id_param` 後，0x355DC 的文字頁 0x1A6 把它當內嵌頁顯示道具名稱。
-- `fd2_chapter_event_handler_4a__ch29_dyn_turn_event` 與 `fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger` 的標頭把第 29 章格事件旗標第 0x10 項叫做「8 階段的頭像計數、以 chapter id 播頭像」，其實它是出場群組值：0x35C41-0x35C4A 把它交給 `fd2_cinematic_chapter_portrait_dump_with_white_flash` 當出場群組，4b 在 0x35D4D 寫入 4，4a 每次加 1（0x35997），到 7 時 0x35C5B 不再排定下一回合（0x35C64-0x35C71 被跳過）。推論（依 src/ 註解，本單位沒有讀章節出場資料）：第 29 章回合事件第 0 項只由 4b 在 0x35D5C 排定，所以 4a 實際用到的群組只有 4～7。
+- `fd2_chapter_event_handler_4a__ch29_dyn_turn_event` 與 `fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger` 的標頭把第 29 章格事件旗標第 0x10 項叫做「8 階段的頭像計數、以 chapter id 播頭像」，其實它是出場群組值：0x35C41-0x35C4A 把它交給 `fd2_cinematic_place_spawn_group_with_white_flash` 當出場群組，4b 在 0x35D4D 寫入 4，4a 每次加 1（0x35997），到 7 時 0x35C5B 不再排定下一回合（0x35C64-0x35C71 被跳過）。推論（依 src/ 註解，本單位沒有讀章節出場資料）：第 29 章回合事件第 0 項只由 4b 在 0x35D5C 排定，所以 4a 實際用到的群組只有 4～7。
 
 ## 交出的事項
 
-- 給第 36 張（逐函式改寫）：`src/field/chevt2.c` 中 `fd2_chapter_event_handler_34__ch23_portrait_cutscene` 標頭（第 205-211 行）的「portrait id／pair」、`fd2_chapter_event_handler_4a__ch29_dyn_turn_event` 標頭（第 1156-1160 行）的「8-stage rotating portrait／chapter id = the current stage value」與 `fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger` 標頭（第 1224-1225 行）的「prime handler_4A's 8-stage counter to 4」改成出場群組（spawn group）的說法；依據 0x352EC-0x352FD、0x35305-0x35318、0x35C41-0x35C4A、0x35C5B、0x35D4D。`params_field_chevt2` 已把 callee 參數 `portrait_set_id` 的改名交給同一張票。
+- 給第 36 張（逐函式改寫）：`src/field/chevt2.c` 中 `fd2_chapter_event_handler_34__ch23_spawn_cutscene` 標頭（第 205-211 行）的「portrait id／pair」、`fd2_chapter_event_handler_4a__ch29_dyn_turn_event` 標頭（第 1156-1160 行）的「8-stage rotating portrait／chapter id = the current stage value」與 `fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger` 標頭（第 1224-1225 行）的「prime handler_4A's 8-stage counter to 4」改成出場群組（spawn group）的說法；依據 0x352EC-0x352FD、0x35305-0x35318、0x35C41-0x35C4A、0x35C5B、0x35D4D。`params_field_chevt2` 已把 callee 參數 `portrait_set_id` 的改名交給同一張票。
 
 ## 套用
 
@@ -73,18 +73,18 @@ followups.tsv 沒有任何一則。已 commit 的設計紀錄中提到本單位�
 
 | 位置 | 值 | 筆數 | src/ 寫法 | 依據 | 說明 |
 | --- | --- | --- | --- | --- | --- |
-| m:b:m:g:data_fd2_field_map_tile_event_consumed_flags_ptr+0x0[] | 0x4 | 3 | 4 | 00035d4d, 00035c41, 00035c45, 00035c4a, 00035c5b | 保留字面：第 29 章寫進格事件旗標第 0x10 項的出場群組值 4（4a 下一次載入的群組），劇情資料 |
+| m:b:m:g:data_fd2_chapter_event_state_ptr+0x0[] | 0x4 | 3 | 4 | 00035d4d, 00035c41, 00035c45, 00035c4a, 00035c5b | 保留字面：第 29 章寫進格事件旗標第 0x10 項的出場群組值 4（4a 下一次載入的群組），劇情資料 |
 | local:fd2_chapter_event_handler_4f__ch29_dyn_turn_event:in_EAX | 0x3 | 2 | 3 | 00035f19, 00035f23, 00035f3e, 00035f48, 00035ddb | 保留字面：第 29 章從最後三個角色槽中挑選的候選數（IDIV 除數），與 0x35DDB 的 3 一致，runtime_char 已對 0x35DDB 保留字面 |
-| m:b:m:g:data_fd2_field_map_tile_event_consumed_flags_ptr+0x0[] | 0x2 | 2 | 2 | 000358f9, 0003595d, 00035960, 00035979 | 保留字面：第 27 章擊倒計數 2（第 3 次擊倒時演出段落 2），劇情資料 |
-| m:b:m:g:data_fd2_field_map_tile_event_consumed_flags_ptr+0x0[] | 0x18 | 2 | 0x18 | 00035ffd, 00036002, 00036005, 0003602f, 00036034, 00036038 | 保留字面：第 30 章依階段值算出的角色槽基準（角色槽 = 0x18 − 階段值），劇情決定的角色槽 |
+| m:b:m:g:data_fd2_chapter_event_state_ptr+0x0[] | 0x2 | 2 | 2 | 000358f9, 0003595d, 00035960, 00035979 | 保留字面：第 27 章擊倒計數 2（第 3 次擊倒時演出段落 2），劇情資料 |
+| m:b:m:g:data_fd2_chapter_event_state_ptr+0x0[] | 0x18 | 2 | 0x18 | 00035ffd, 00036002, 00036005, 0003602f, 00036034, 00036038 | 保留字面：第 30 章依階段值算出的角色槽基準（角色槽 = 0x18 − 階段值），劇情決定的角色槽 |
 | m:g:data_fd2_battle_turn_counter | 0xe | 2 | 0x0E | 000352ec, 000352f1, 000352f3, 000352fd, 00035305, 0003530a, 0003530e, 00035318 | 保留字面：第 23 章的基準回合（出場群組 =（回合 − 0xE）× 2，第二次再加 1），劇情資料 |
 | local:fd2_chapter_event_handler_3a__ch26_pickup:bVar2 | 0x5 | 1 | 5 | 0003562d, 00035630, 00035633, 00035627 | 保留字面：第 26 章可拾取格的格事件數（把旗標 0～4 設成已觸發），不是道具 ID 表的索引 |
 | local:fd2_chapter_event_handler_3d__ch26_ward_recruit:uVar1 | 0x3b | 1 | 0x3B | 000357a3, 000357b3, 000357c8, 000357cb | 保留字面：FDOTHER.DAT 資源 0x2D 的畫格數，只用在這個迴圈 |
 | local:fd2_chapter_event_handler_4c__ch29_major_cinematic:bStack_8 | 0x3 | 1 | 3 | 00035e18, 00035e1c, 00035e3a | 保留字面：第 29 章頁迴圈的第一個對話段落，段落編號在 src/ 一律寫字面 |
-| m:b:m:g:data_fd2_field_map_tile_event_consumed_flags_ptr+0x0[] | 0x1 | 1 | 1 | 000358f9, 000358fd, 00035900, 00035918 | 保留字面：第 27 章擊倒計數 1（第 2 次擊倒時演出段落 1），劇情資料 |
-| m:b:m:g:data_fd2_field_map_tile_event_consumed_flags_ptr+0x0[] | 0x7 | 1 | 7 | 00035c57, 00035c5b, 00035c5e, 00035c64 | 保留字面：第 29 章最後一個出場群組，劇情資料 |
-| m:b:m:g:data_fd2_field_map_tile_event_consumed_flags_ptr+0x0[] | 0x19 | 1 | 0x19 | 0003604d, 0003604f, 00036052, 00036053 | 保留字面：第 30 章階段 0 第一名同行角色的角色槽（角色槽 = 階段值 × 2 + 0x19） |
-| m:b:m:g:data_fd2_field_map_tile_event_consumed_flags_ptr+0x0[] | 0x1a | 1 | 0x1A | 00036068, 0003606a, 0003606d, 0003606e | 保留字面：第 30 章階段 0 第二名同行角色的角色槽（角色槽 = 階段值 × 2 + 0x1A） |
+| m:b:m:g:data_fd2_chapter_event_state_ptr+0x0[] | 0x1 | 1 | 1 | 000358f9, 000358fd, 00035900, 00035918 | 保留字面：第 27 章擊倒計數 1（第 2 次擊倒時演出段落 1），劇情資料 |
+| m:b:m:g:data_fd2_chapter_event_state_ptr+0x0[] | 0x7 | 1 | 7 | 00035c57, 00035c5b, 00035c5e, 00035c64 | 保留字面：第 29 章最後一個出場群組，劇情資料 |
+| m:b:m:g:data_fd2_chapter_event_state_ptr+0x0[] | 0x19 | 1 | 0x19 | 0003604d, 0003604f, 00036052, 00036053 | 保留字面：第 30 章階段 0 第一名同行角色的角色槽（角色槽 = 階段值 × 2 + 0x19） |
+| m:b:m:g:data_fd2_chapter_event_state_ptr+0x0[] | 0x1a | 1 | 0x1A | 00036068, 0003606a, 0003606d, 0003606e | 保留字面：第 30 章階段 0 第二名同行角色的角色槽（角色槽 = 階段值 × 2 + 0x1A） |
 | m:b:ptr:stack+? | 0xb5 | 1 | GAME_TEXT_ITEM_NAME_BASE | 000355b6, 000355bb, 000355c0, 000355dc, 000355e7 | 道具名稱頁 = 道具 ID + 0xB5，當文字頁 0x1A6 的內嵌頁 |
 | m:g:data_fd2_battle_turn_counter | 0x2 | 1 | 2 | 00035195, 0003519c | 保留字面：第 21 章只在回合 2 顯示對話，劇情資料 |
 | m:g:data_fd2_battle_turn_counter | 0x3 | 1 | 3 | 00035236, 0003523d | 保留字面：第 22 章只在回合 3 顯示對話，劇情資料 |

@@ -14,7 +14,7 @@
 | 000317f0-000317f3 | src/ui_menu/promote.c:462-464 | 行為相同 | `CMP EBX,7`（`CHAR_LANCELOT`）、`JZ` 回到遞增；相等比較，號性無關 |
 | 000317f5-000317fd | src/ui_menu/promote.c:465 | 行為相同 | `MOVZX` 讀 count 當索引，char_idx 的低 byte 寫入 out_chars（EBP）第 count 個元素；src/ 的 `(uint8)char_idx` 同樣只存低 byte |
 | 00031800-00031808 | src/ui_menu/promote.c:466 | 行為相同 | `MOV DL,BL`、`ADD DL,0x20`（`PROMOTED_FORM_BASE`）以 8 位元相加，`LEA ESI,[EDI+EAX]` 得 &out_target_forms[count] 並寫入；ESI 留到 0x31827 再用。form_id < 0x12，和不會溢出 byte |
-| 0003180a-00031821 | src/ui_menu/promote.c:467-469 | 行為相同 | `MOVZX` 讀 0x526A7（`data_fd2_ui_per_basic_portrait_class_change_key_item_id_table`）第 form_id 個元素零擴展，推入當第 2 個參數，`PUSH dword ptr [ESP+4]`（推入一個之後即 char_idx）當第 1 個參數，呼叫 fd2_find_inventory_slot_with_item（0x31860，cdecl，`ADD ESP,8` 自行清除）；回傳的 int 與 -1（`INVENTORY_SLOT_NOT_FOUND`）`CMP`、`JZ` 跳過覆寫。表值 0xFF 的形態也照樣以 0xFF 搜尋，src/ 相同 |
+| 0003180a-00031821 | src/ui_menu/promote.c:467-469 | 行為相同 | `MOVZX` 讀 0x526A7（`data_fd2_ui_per_basic_form_class_change_key_item_id_table`）第 form_id 個元素零擴展，推入當第 2 個參數，`PUSH dword ptr [ESP+4]`（推入一個之後即 char_idx）當第 1 個參數，呼叫 fd2_find_inventory_slot_with_item（0x31860，cdecl，`ADD ESP,8` 自行清除）；回傳的 int 與 -1（`INVENTORY_SLOT_NOT_FOUND`）`CMP`、`JZ` 跳過覆寫。表值 0xFF 的形態也照樣以 0xFF 搜尋，src/ 相同 |
 | 00031823-00031827 | src/ui_menu/promote.c:470 | 行為相同 | `MOV AL,BL`、`ADD AL,0x32`（`PROMOTED_FORM_KEY_ITEM_BASE`），寫回 ESI 所指的同一格（count 是沒有取位址的區域變數，呼叫不會改變它，ESI 由 callee 保存） |
 | 00031829-0003183f | src/ui_menu/promote.c:472-474 | 行為相同 | `CMP EBX,9`（`CHAR_YUNI`）、`JNZ` 到 count 遞增；相等時推入 0x5A（`ITEM_SPIRIT_PACT_SEAL`）與 char_idx 呼叫 fd2_find_inventory_slot_with_item，`ADD ESP,8`，回傳值與 -1 比較、`JZ` 跳過 |
 | 00031841-00031846 | src/ui_menu/promote.c:475 | 行為相同 | 重讀零擴展的 count，byte 寫 0x34（`CHAR_YUNI_SUMMONER`）到 out_target_forms（EDI）第 count 個元素 |

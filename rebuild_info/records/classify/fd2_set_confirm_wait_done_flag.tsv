@@ -1,0 +1,2 @@
+key	class	target	basis	judge	note	range
+I:00033fb9:1	flag_value	`data_fd2_ui_confirm_wait_done_flag`（0x53A44，uint8）寫入的真值 1	00033fb9	agent	MOV byte ptr [0x53A44],1 無條件寫入；唯一的讀取者 fd2_game_main_loop 在 0x118A3 以 CMP byte [0x53A44],0 加 JNZ 只判斷是否為 0，值當布林用	

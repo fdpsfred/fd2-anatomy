@@ -1,6 +1,6 @@
 key	class	target	basis	judge	note	range
-M:000358a7:R	array_elem	`data_fd2_field_map_tile_event_consumed_flags_ptr` 指向的格事件已觸發旗標陣列（每個事件編號 1 byte，共 0x20 byte）第 0x11 項	000358a2,000358a7,000358ab	agent	EAX 是陣列起點，以固定索引 0x11 讀 byte；不是 0 就跳到 0x358C6 直接返回，所以這一項是本事件是否已經處理過的旗標，同一項在 0x358C2 寫成 1	
+M:000358a7:R	array_elem	`data_fd2_chapter_event_state_ptr` 指向的格事件已觸發旗標陣列（每個事件編號 1 byte，共 0x20 byte）第 0x11 項	000358a2,000358a7,000358ab	agent	EAX 是陣列起點，以固定索引 0x11 讀 byte；不是 0 就跳到 0x358C6 直接返回，所以這一項是本事件是否已經處理過的旗標，同一項在 0x358C2 寫成 1	
 I:000358a7:1	plain_value	與已觸發旗標第 0x11 項比較的值 0（尚未觸發）	000358a7,000358ab	agent	CMP 後 JNZ：等於 0 才往下排定回合事件；是旗標與 0 的比較，src/ 寫成字面值 0	
-M:000358ba:W	struct_field	`chapter_battle_setup.turn_events[0].turn`	000358ad,000358b3,000358b5,000358ba,0001a831-0001a844	agent	DL 是 `data_fd2_battle_turn_counter` 的低 byte 以 8 bit 加 1，寫到區塊 +3；fd2_fire_chapter_turn_events_for_phase 以 i×3 走這張表，在 0x1A840 讀每項 +3 的 byte 與回合計數比較，所以這筆把第 0 項回合事件排在下一個回合觸發 【中性寫法】`data_fd2_tile_event_data_table_ptr` 指向的戰場資料區塊 +0x03 起每項 3 byte 的回合事件表第 0 項的 +0 byte：觸發回合	
-M:000358c2:W	array_elem	`data_fd2_field_map_tile_event_consumed_flags_ptr` 指向的格事件已觸發旗標陣列第 0x11 項	000358bd,000358c2	agent	排定回合事件後把同一項設為已觸發，之後再進來時 0x358A7 的檢查會直接返回	
+M:000358ba:W	struct_field	`chapter_battle_setup.turn_events[0].turn`	000358ad,000358b3,000358b5,000358ba,0001a831-0001a844	agent	DL 是 `data_fd2_battle_turn_counter` 的低 byte 以 8 bit 加 1，寫到區塊 +3；fd2_fire_chapter_turn_events_for_phase 以 i×3 走這張表，在 0x1A840 讀每項 +3 的 byte 與回合計數比較，所以這筆把第 0 項回合事件排在下一個回合觸發 【中性寫法】`data_fd2_chapter_battle_setup_ptr` 指向的戰場資料區塊 +0x03 起每項 3 byte 的回合事件表第 0 項的 +0 byte：觸發回合	
+M:000358c2:W	array_elem	`data_fd2_chapter_event_state_ptr` 指向的格事件已觸發旗標陣列第 0x11 項	000358bd,000358c2	agent	排定回合事件後把同一項設為已觸發，之後再進來時 0x358A7 的檢查會直接返回	
 I:000358c2:1	flag_value	寫進已觸發旗標第 0x11 項的值 1（已觸發）	000358c2	agent	當布林真值寫進旗標；src/field/chend1.c 以同一項等於 1 作為條件	

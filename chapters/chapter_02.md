@@ -40,7 +40,7 @@
 
 ## 商店
 
-story 章，intro 主選單提供武器店 / 道具店，另有以隱藏熱鍵（Ctrl+F2）開啟的神秘商店。品項（chapter_intro_metadata entry 1）：
+story 章，城鎮主選單提供武器店 / 道具店，另有以隱藏熱鍵（Ctrl+F2）開啟的神秘商店。品項（chapter_town_metadata entry 1）：
 
 - **武器店**：短劍 (0x00)、闊劍 (0x01)、手斧 (0x20)、皮甲 (0x84)、法師袍 (0xA5)
 - **道具店**：草藥 (0xC0)
@@ -72,10 +72,10 @@ story 章，intro 主選單提供武器店 / 道具店，另有以隱藏熱鍵�
 - `fd2_pan_cursor_and_window(0xD, 0xB)` 移到場景
 - `fd2_cutscene_event_trigger(9)` + `fd2_display_dialog_scene(page=0)` 第一段對話
 - `fd2_cutscene_event_trigger(0xA)` + `fd2_display_dialog_scene(page=1)`
-- `fd2_load_chapter_portraits_and_dump_tmp(1)` 讓出場群組 1 進場
+- `fd2_place_spawn_group_and_dump_tmp(1)` 讓出場群組 1 進場
 - `fd2_cutscene_event_trigger(0xB)` + `fd2_display_dialog_scene(page=2)`
 - `fd2_pan_cursor_and_window(6, 0xC)` 鏡頭移
-- `chapter_init_phase_flag = 1` (transient) + `fd2_load_chapter_portraits_and_dump_tmp(2)` 讓出場群組 2 進場
+- `data_fd2_chapter_spawn_exact_position_flag = 1` (transient) + `fd2_place_spawn_group_and_dump_tmp(2)` 讓出場群組 2 進場
 - `fd2_cutscene_event_trigger(0xC)` + `fd2_display_dialog_scene(page=3)`
 - `fd2_pan_cursor_to_char(0)` 鏡頭聚焦索爾，戰鬥開始
 
@@ -119,7 +119,7 @@ End handler 末段 `fd2_init_runtime_char_from_base_growth(8)` → 希莉亞加�
 2. **Conditional**：
    - 若全活 (`bVar == 0`) → `fd2_display_dialog_scene(page=6)` + `fd2_give_item_to_first_player_char(0xC6)` (item 198 = 力量藥水, AP+9)
    - 若有人死 (`bVar == 1`) → `fd2_display_dialog_scene(page=7)` (alternate ending，無 reward)
-3. `fd2_pan_cursor_and_window(0xE, 2)` + `fd2_load_chapter_portraits_and_dump_tmp(4)`
+3. `fd2_pan_cursor_and_window(0xE, 2)` + `fd2_place_spawn_group_and_dump_tmp(4)`
 4. `fd2_cutscene_event_trigger(0xE)` + `fd2_display_dialog_scene(page=8)`
 5. `fd2_cutscene_event_trigger(0xF)` + `fd2_display_dialog_scene(page=9)`
 6. `fd2_pan_cursor_and_window(0xE, 1)` + `fd2_cutscene_event_trigger(0x10)` + `fd2_display_dialog_scene(page=10)`

@@ -127,7 +127,7 @@ I:0001a757:1	plain_value	步數 5：跳到最後一步	0001a757,0001a75a	agent	�
 I:0001a760:1	plain_value	最後一步 9（目的列 0x54 + 81）	0001a751,0001a760,0001a765	agent	畫完後 INC 成 10，大於 6 而結束	
 I:0001a76a:0	flag_value	fd2_composite_battle_frame 的第 1 個參數：布林旗標假（0），要推進調色盤循環動畫	0001a76a,0001a76c	agent	同 0x1A4BB	
 I:0001a774:0	plain_value	結束前等待 200 毫秒	0001a774,0001a779	agent	delay 的毫秒數 0xC8	
-I:0001a781:1	named_const	`0x0`	0001a781	agent	寫入 `data_fd2_battle_current_active_char_idx`：新的我方回合從第 0 個角色開始 【中性寫法】角色索引 0（主角，`runtime_char` 陣列第 0 個角色槽）；src/ 寫成字面值 0，沒有具名常數	
+I:0001a781:1	named_const	`0x0`	0001a781	agent	寫入 `data_fd2_battle_next_ready_unit_search_idx`：新的我方回合從第 0 個角色開始 【中性寫法】角色索引 0（主角，`runtime_char` 陣列第 0 個角色槽）；src/ 寫成字面值 0，沒有具名常數	
 I:0001a78b:0	named_const	`TEAM_PLAYER`	0001a78b,0001a78d	agent	fd2_fire_chapter_turn_events_for_phase 第 1 個參數 【中性寫法】回合事件階段值 2（我方回合開始前；與隊伍編號 `TEAM_PLAYER` 同值）；src/ 寫成字面值 2	
 I:0001a795:0	named_const	`TEAM_PLAYER`	0001a795,0001a797	agent	fd2_tick_status_effects_and_show_messages 第 1 個參數：處理我方陣營的狀態效果 【中性寫法】隊伍編號 `TEAM_PLAYER`（值 2）	
 I:0001a79f:1	named_const	`CURSOR_OVERLAY_CURSOR_ONLY`	0001a79f	agent	我方回合恢復游標疊圖 【中性寫法】`data_fd2_battle_cursor_overlay_mode` 的游標疊圖模式值 1（只在游標格畫 sprite 0）；src/ 寫成字面值 1	

@@ -11,7 +11,7 @@ addresses sit on a stack together with stale ones, globals the checks read, and 
 The original's cache is kept in a temporary FD2_CACHE and the take replaced by one that writes
 files. The live test takes tests/timing/snap/battle_field_menu.md on the original (into a cache
 namespace of its own, emptied at start and end) and on the rebuild built from src/, counts
-fd2_close_settings_dialog_with_slide from it on both sides, and opens it from tools/emu and
+fd2_close_cross_menu_with_slide from it on both sides, and opens it from tools/emu and
 tools/func_io; it needs DOSBox-X, Watcom, LLVM and Ghidra with FD2.LE open.
 """
 from __future__ import annotations
@@ -637,16 +637,16 @@ class LiveTest(TempDir, unittest.TestCase):
             self.assertEqual(sn[s].ram[a:a + 16], want, s)
         # a count from it: the call runs to its end on both sides and is compared
         spec_t = T.parse_spec(
-            "```timing\nsnapshot %s\ncall fd2_close_settings_dialog_with_slide "
+            "```timing\nsnapshot %s\ncall fd2_close_cross_menu_with_slide "
             "frame:fd2_settings_menu_input_step:0 frame:fd2_settings_menu_input_step:1\n"
-            "track fd2_close_settings_dialog_with_slide arg0:h0x10 arg1:h0x10\n```\n" % FIELD_MENU,
+            "track fd2_close_cross_menu_with_slide arg0:h0x10 arg1:h0x10\n```\n" % FIELD_MENU,
             "live")
         rep = T.count(spec_t, ["orig", "rebuild"], TEST / "count", snap)
         e = rep["snapshots"][FIELD_MENU_NAME]
         for s in sides:
             self.assertEqual((e["drivers"][s]["n"], e["drivers"][s]["not_ok"], e["drivers"][s]["open"]),
                              (1, [], []), s)
-        g = rep["functions"]["rebuild"]["fd2_close_settings_dialog_with_slide"]
+        g = rep["functions"]["rebuild"]["fd2_close_cross_menu_with_slide"]
         self.assertEqual((g["common"], g["calls"]), (1, [1, 1]))
         # the original's CallCount output from the shared cache equals running it (tools/timing:
         # the report but its 'original' field, the output but the wall-clock ms of each D line)

@@ -15,14 +15,14 @@ runtime_char 欄位（portrait_id、pos_x/y 等）佈局見 `overview.md`。
   - `fd2_scroll_portrait_dialog_text_up_one_line @ 0x16E24` — 有肖像時文字區上捲一行
   - `fd2_close_dialog_panels_then_slide_out_to_cursor @ 0x16B43` — 關框並滑回游標
   - `fd2_dialog_yes_no_prompt_loop @ 0x19953` / `fd2_animate_dialog_page_advance_collapse @ 0x197E5` — Yes/No 確認框（輸入迴圈 / 兩個選項框收起）
-  - `fd2_backup_dialog_area_to_buffer @ 0x175A9` / `fd2_restore_dialog_area_from_buffer @ 0x17643` — 設定/狀態框的 save-under
-  - `fd2_show_portrait_dialog_with_input @ 0x2C39B`、`fd2_close_intro_dialog_with_slide_out @ 0x2D31B`、`fd2_scroll_static_bg_down_by_rows @ 0x24D22`、`fd2_cleanup_dialog_sprite_buffer @ 0x15E71`
+  - `fd2_backup_cross_menu_area_to_buffer @ 0x175A9` / `fd2_restore_cross_menu_area_from_buffer @ 0x17643` — 十字選單的 save-under
+  - `fd2_show_portrait_dialog_with_input @ 0x2C39B`、`fd2_close_intro_dialog_with_slide_out @ 0x2D31B`、`fd2_scroll_map_bg_down_by_rows @ 0x24D22`、`fd2_cleanup_dialog_sprite_buffer @ 0x15E71`
 - **相依（非 dialog.c）Ghidra 對象**：`fd2_blit_glyph_1bpp_with_outline @ 0x4EA2A`（字模渲染）、
   `fd2_paint_portrait_to_dialog_area @ 0x16559`（肖像 blit）、`fd2_wait_for_input_dialog_with_blink @ 0x16C57`
   （翻頁提示）、`fd2_dialog_open_speaker_portrait @ 0x1956B`（開講者肖像框）、
-  `fd2_load_portrait_to_cache @ 0x11019`（FDICON.B24 肖像快取）。
+  `fd2_load_map_sprites_to_cache @ 0x11019`（FDICON.B24 地圖小圖快取）。
 - **相關資源檔**：FDTXT.DAT（對話文字 / opcode 流）、FDOTHER.DAT[4]（中文字模 sheet）、
-  DATO.DAT（對話講者肖像 sprite）、FDICON.B24（角色肖像 sprite 快取來源）。
+  DATO.DAT（對話講者肖像 sprite）、FDICON.B24（地圖小圖快取來源）。
 
 ## 對話流程
 
@@ -62,7 +62,7 @@ Yes/No 確認框走另一組（`fd2_dialog_yes_no_prompt_loop` +
 | `0x16E24` | `fd2_scroll_portrait_dialog_text_up_one_line` | 有肖像時文字區上捲一行 |
 | `0x16B43` | `fd2_close_dialog_panels_then_slide_out_to_cursor` | 拆 5 層框並滑回游標 |
 | `0x1956B` | `fd2_dialog_open_speaker_portrait` | DATO.DAT 載肖像 + 組框 + slide-down |
-| `0x11019` | `fd2_load_portrait_to_cache` | FDICON.B24 肖像 200KB 線性比對快取 |
+| `0x11019` | `fd2_load_map_sprites_to_cache` | FDICON.B24 地圖小圖 200KB 線性比對快取 |
 | `0x4EA2A` | `fd2_blit_glyph_1bpp_with_outline` | 16x16 字模渲染含 outline |
 
 ## fd2_display_dialog_scene 的 opcode VM
@@ -170,30 +170,30 @@ sprite tile 組出任意 (n_cols, n_rows) 大小的對話框，來源 sheet
 戰場中（`data_fd2_battle_tile_map_ptr > 1`）兩者都會先重建戰場底景（palette tick + tile map
 composite + 角色 overlay），對應 pipeline 見 `gfx.md`。
 
-## save-under（設定 / 狀態框）
+## save-under（十字選單）
 
-覆蓋式設定 / 狀態小框以 save-under 保存底圖：`fd2_backup_dialog_area_to_buffer` 釋放舊 buffer 後
+十字選單以 save-under 保存游標周圍 3 × 3 格的底圖：`fd2_backup_cross_menu_area_to_buffer` 釋放舊 buffer 後
 `malloc(0x1440)`（0x48 × 0x48 = 5184 bytes），自游標左上一格起逐列（stride 0x1C8）拷入
-`data_fd2_dialog_area_backup_buffer @ 0x53A71`；關框時 `fd2_restore_dialog_area_from_buffer`
+`data_fd2_cross_menu_area_backup_buffer @ 0x53A71`；選單關閉時 `fd2_restore_cross_menu_area_from_buffer`
 把同一塊貼回。
 
-## Portrait 快取（FDICON.B24）
+## 地圖小圖快取（FDICON.B24）
 
-`fd2_load_portrait_to_cache(portrait_id, file_handle)` 把某 portrait 的 12 個 sprite frame 從
+`fd2_load_map_sprites_to_cache(form_id, file_handle)` 把某個形態（form_id）的 12 個 sprite frame 從
 FDICON.B24 載入全域 200KB（`0x32A00`）快取，重複呼叫同 id 直接回既有 idx（idempotent）。章節載入時
 `fd2_load_chapter_battle_data` 對每個上場角色呼叫它，回傳的 idx 存進 runtime_char.pSprite_state[0]。
 
-快取結構（`data_fd2_portrait_sprite_cache @ 0x53A61`）：
+快取結構（`data_fd2_map_sprite_cache @ 0x53A61`）：
 
 ```
-[0 .. 0x77F]   sprite-offset 查表：容量 40 portrait × 12 sprite × 4-byte 絕對 offset（= 0x780）
+[0 .. 0x77F]   sprite-offset 查表：容量 40 形態 × 12 sprite × 4-byte 絕對 offset（= 0x780）
 [0x780 ..]     依序排放的 sprite raw data
-data_fd2_resource_portrait_cache_buffer_used  @ 0x539EC  已用 byte 數（= data 尾端 offset）
-data_fd2_resource_portrait_cache_count        @ 0x53BDF  已快取 portrait 數
-data_fd2_resource_portrait_cache_id_list_base @ 0x53B17  第 N 個快取的 portrait_id（線性比對用）
+data_fd2_resource_map_sprite_cache_buffer_used  @ 0x539EC  已用 byte 數（= data 尾端 offset）
+data_fd2_resource_map_sprite_cache_count        @ 0x53BDF  已快取形態數
+data_fd2_resource_map_sprite_cache_form_id_list @ 0x53B17  第 N 個快取的 form_id（線性比對用）
 ```
 
-流程：先 `fseek` 跳 6-byte 檔頭，讀 `0x1A40`（= 140 × 12 × 4）header 表取本 portrait 的 12 個
+流程：先 `fseek` 跳 6-byte 檔頭，讀 `0x1A40`（= 140 × 12 × 4）header 表取該形態的 12 個
 frame offset（+1 個尾標）。首次呼叫 `malloc` 200KB，sprite data 放到 buffer + `0x780`，建 12 個
 offset entry。之後線性掃 `0x53B17` 找命中；命中回 idx，未命中則 append 到尾端。此快取來自
 FDICON.B24，與對話 VM 用 DATO.DAT 載入的講者肖像（`data_fd2_portrait_sprite_buf_ptr`）是兩套資源。
@@ -202,19 +202,19 @@ FDICON.B24，與對話 VM 用 DATO.DAT 載入的講者肖像（`data_fd2_portrai
 
 | 位址 | 名稱 | 用途 |
 |---|---|---|
-| `0x53C67` | `data_fd2_dialog_active_portrait_blit_offset` | 肖像 mode13h 線性 offset 兼 active 旗標：0=無、0x728=左槽、0x9017=右槽(mirror)、0xC88=狀態畫面、0x10BB/0x6AB/0xF63/0x576/0xE3C=五個 intro 定位 |
+| `0x53C67` | `data_fd2_dialog_active_portrait_blit_offset` | 肖像 mode13h 線性 offset 兼 active 旗標：0=無、0x728=左槽、0x9017=右槽(mirror)、0xC88=狀態畫面、0x10BB/0x6AB/0xF63/0x576/0xE3C=五個城鎮畫面定位 |
 | `0x53A85` | `data_fd2_portrait_sprite_buf_ptr` | 目前 DATO.DAT 講者肖像 sprite blob（首 byte = header 大小）|
 | `0x53A75` | `data_fd2_chinese_font_sheet` | 中文字模 sheet（FDOTHER.DAT[4]，每字 0x20 bytes）|
 | `0x53A7D` | `data_fd2_all_game_text_ptr` | 全遊戲共用文字 buffer；-4/-5 sub-dialog 的 text_base |
 | `0x53A79` | `data_fd2_current_chapter_text_ptr` | 本章文字（FDTXT.DAT[chapter_id+1]，`fd2_load_chapter_battle_data` 載入），VM 典型 text_base |
 | `0x53A81` | `data_fd2_ui_anim_sprite_sheet_ptr` | 對話框 17-tile + ▼ 箭頭 sprite sheet（與 UI / death anim 共用）|
 | `0x53A18` | `data_fd2_dialog_frame_layer_save_buffer_ptrs` | 5 個 frame-layer save buffer 指標（void*[5]，各 `malloc(0x682C)`）|
-| `0x53A71` | `data_fd2_dialog_area_backup_buffer` | save-under 快照（0x48×0x48 = 0x1440 bytes）|
+| `0x53A71` | `data_fd2_cross_menu_area_backup_buffer` | save-under 快照（0x48×0x48 = 0x1440 bytes）|
 | `0x53AD9` | `data_fd2_dialog_last_action_text_id_param` | opcode -4 sub-dialog 的 page index |
 | `0x53ADD` | `data_fd2_dialog_drop_swap_text_id_param` | opcode -5 sub-dialog 的 page index |
 | `0x53AE1` | `data_fd2_dialog_last_action_value_param` | opcode -6 代入的整數（金錢 / 數量 等）|
 | `0x53A10` | `data_fd2_dialog_portrait_blink_frame_idx` | 講者嘴巴動畫 frame（畫面序列 0/1/2/1）|
 | `0x53A14` | `data_fd2_dialog_portrait_blink_subtick_counter` | 嘴巴動畫 2-call 分頻器 |
 
-肖像快取的四個全域見「Portrait 快取」節。Yes/No 游標 `data_fd2_ui_menu_cursor_idx`、slide workspace
+地圖小圖快取的四個全域見「地圖小圖快取」節。Yes/No 游標 `data_fd2_ui_menu_cursor_idx`、slide workspace
 `data_fd2_ui_slide_*_buf_ptr`（0x53C5B/0x53C5F/0x53C63）為 UI 共用，正典見 `ui_menu.md`。

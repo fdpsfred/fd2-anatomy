@@ -36,12 +36,12 @@ S:0001328b:R	local_var	框架 −0x1C 的區域變數：畫格計數器（src �
 M:0001328e:W	struct_field	`runtime_char.walk_phase`	0001328b,0001328e	agent	寫入目前畫格 1～6；繪圖端以它乘朝向位移得逐像素的行走位置 【中性寫法】`runtime_char` +0x04 `walk_phase`（uint8，行走相位）	
 S:0001329c:R	local_var	框架 −0x14 的區域變數：視窗捲動格數（src 的 view_shift）	0001329c,000132a0	agent	ESP 為入口 −0x1C，[ESP+0x8] 即 −0x14；加到 0x53B0B（`data_fd2_battle_walk_anim_y_scroll_rows`）	
 I:000132a6:1	plain_value	與 0 比較：視窗原點 Y 為 0 時合成從第 0 列起畫	000132a6,000132ad	agent	0 的比較：等於 0 時 JZ 到 0x13214 以原點 Y 與 0x8088 合成；不為 0 時從原點 Y − 1 與 0x55C8 合成	
-I:000132b3:1	named_const	`TILE_SIZE`	000132b3,000132d8,000132de,000132e6	agent	畫面幾何：合成時目的地往上移一列圖塊（0x55C8 = 0x8088 − 24×0x1C8）、從原點 Y − 1 起畫，fd2_composite_battle_tile_map 的背景分支把這個值乘 0x1C8 加回背景的目的地；呼叫後在 0x132E6 清回 0 【中性寫法】`data_fd2_battle_compose_parallax_scroll_y_rows` 設為 0x18（一列圖塊高 24 像素列）；src/ 寫成字面值 0x18，沒有具名常數	
+I:000132b3:1	named_const	`TILE_SIZE`	000132b3,000132d8,000132de,000132e6	agent	畫面幾何：合成時目的地往上移一列圖塊（0x55C8 = 0x8088 − 24×0x1C8）、從原點 Y − 1 起畫，fd2_composite_battle_tile_map 的背景分支把這個值乘 0x1C8 加回背景的目的地；呼叫後在 0x132E6 清回 0 【中性寫法】`data_fd2_battle_compose_bg_dst_y_rows` 設為 0x18（一列圖塊高 24 像素列）；src/ 寫成字面值 0x18，沒有具名常數	
 I:000132ca:0	named_const	`BATTLE_VIEW_ROWS + 1`	000132bd-000132c3,000132ca,000132de	agent	畫面幾何：視窗原點 Y 不為 0 的路徑推入成為 fd2_composite_battle_tile_map 的第 4 個參數（圖塊列數），第 6 個參數是原點 Y − 1 【中性寫法】合成的圖塊列數 9（戰場視窗 8 列再多上方一列）；src/ 寫成字面值 9，沒有具名常數	
 I:000132cc:0	named_const	`BATTLE_VIEW_COLS`	000132cc,000132de	agent	畫面幾何：成為 fd2_composite_battle_tile_map 的第 3 個參數（每列圖塊欄數） 【中性寫法】合成的圖塊欄數 0xD（戰場視窗 13 欄）；src/ 寫成字面值 0xD，沒有具名常數	
 I:000132ce:0	named_const	`WORK_AREA_PITCH`	000132ce,000132de	agent	畫面幾何：成為 fd2_composite_battle_tile_map 的第 2 個參數（目的緩衝區列距） 【中性寫法】工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1C8，沒有具名常數	
 I:000132d8:1	named_const	`WORK_AREA_VIEW_OFFSET - TILE_SIZE * WORK_AREA_PITCH`	000132d3-000132de	agent	畫面幾何：[0x53A49] + 0x55C8 以第 1 個參數傳給 fd2_composite_battle_tile_map（目的緩衝區中合成區左上角），配合第 6 個參數原點 Y − 1 【中性寫法】工作區中戰場視窗原點上方一列圖塊的 byte 位移 0x55C8（0x8088 − 24 × 0x1C8）；src/ 寫成字面值 0x55C8，沒有具名常數	
-I:000132e6:1	plain_value	`data_fd2_battle_compose_parallax_scroll_y_rows` 清為 0	000132b3,000132e6	agent	0 的初始化：合成呼叫結束後還原，只在本次合成時生效	
+I:000132e6:1	plain_value	`data_fd2_battle_compose_bg_dst_y_rows` 清為 0	000132b3,000132e6	agent	0 的初始化：合成呼叫結束後還原，只在本次合成時生效	
 S:000132f5:R	local_var	框架 −0x18 的區域變數：移動前的 pos_y（src 的 pos_y）	000132f5	agent	迴圈結束 JGE 跳來時 ESP 為入口 −0x1C，[ESP+0x4] 即 −0x18；減 1 成為新的 Y	
 S:000132f5:W	local_var	框架 −0x18 的區域變數：移動後的 pos_y（src 的 pos_y）	000132f5,000132f9	agent	DEC 的寫入端	
 S:000132f9:R	local_var	框架 −0x18 的區域變數：移動後的 pos_y（src 的 pos_y）	000132f9,000132fd	agent	取低 byte 寫回 +0x01	

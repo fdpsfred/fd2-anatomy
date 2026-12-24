@@ -29,14 +29,14 @@ I:000128d9:2	stride_part	視窗內圖塊欄距 0x18：每格圖塊寬 24 像素�
 S:000128de:R	local_var	框架 −0x14：runtime_char +0x04 行走相位	0001283d,000128de,000128e2,000128e5	agent	ESP 為入口 −0x18，[ESP+0x4] 即框架 −0x14；IMUL EBX,ECX 乘上依面向選的位移後加到圖塊位移	
 M:000128e7:R	struct_field	`runtime_char.status_turns[STATUS_PARALYSIS]`	000128e7-000128ef	agent	EAX 仍是 0x12828 算出的元素位址；不為 0 時把抖動位元加到目的位移（0x128EF），使 sprite 隨 tick 左右晃動 1 像素 【中性寫法】`runtime_char` +0x26 `status_turns`[4]（uint8），陣列元素由參數索引	
 M:000128ef:R	global	`data_fd2_graphics_char_sprite_shake_jitter_bit`	000128e7-000128ef,00012801	agent	ADD EBX,dword ptr [0x53A04] 讀 4 byte，讀取整個 4 byte 全域（src/ 宣告成 `uint32`）；初值為 0，唯一寫入 0x12801 只翻轉最低 bit，所以讀出的 dword 等於 0 或 1 【中性寫法】`data_fd2_graphics_char_sprite_shake_jitter_bit` 本身，以 dword 讀 0x53A04～0x53A07	
-I:000128f5:1	plain_value	0：行走相位是否為 0 的比較值	000128f5,000128fa	agent	CMP [ESP+0x4],0 後 JNZ；相位為 0 用 data_fd2_graphics_chapter_ambient_palette_anim_idx，否則用 data_fd2_graphics_chapter_walk_anim_alt_palette_idx	
+I:000128f5:1	plain_value	0：行走相位是否為 0 的比較值	000128f5,000128fa	agent	CMP [ESP+0x4],0 後 JNZ；相位為 0 用 data_fd2_graphics_ambient_anim_phase，否則用 data_fd2_graphics_walk_anim_phase	
 S:000128f5:R	local_var	框架 −0x14：runtime_char +0x04 行走相位	0001283d,000128f5,000128fa	agent	ESP 為入口 −0x18，[ESP+0x4] 即框架 −0x14；決定畫格計數取哪一個 0～3 循環的全域	
 I:0001290a:1	named_const	`CHAR_SPRITE_FRAMES_PER_FACING`	000128fc-0001290d,0001292a	agent	等於陣列長度：sprite 位移表每個面向 3 項（0x12923-0x12926 乘 3），計數 0～3 中的 3 超出範圍，折返成 1，形成 0、1、2、1 的循環 【中性寫法】畫格計數值 3（每個面向的 sprite 畫格數，0～3 循環計數的折返點）	
 I:0001290f:1	plain_value	1：計數值 3 折返後使用的畫格索引	0001290f,0001292a	agent	0、1、2、1 來回循環中的中間畫格；之後若 +0x26 不為 0 再被 0x1291C 清成 0	
 M:00012914:R	struct_field	`runtime_char.status_turns[STATUS_PARALYSIS]`	00012914-0001291c	agent	與 0x128E7 讀同一個 byte；不為 0 時 XOR EDX,EDX 把畫格索引固定為 0 【中性寫法】`runtime_char` +0x26 `status_turns`[4]（uint8），陣列元素由參數索引	
 I:0001291e:2	stride_part	sprite 位移表每個圖像 0xC 項（4 面向 × 3 畫格）	0001291e,00012928	agent	EDI 是 runtime_char +0x02 的圖像編號，乘 0xC 後加到索引	
 I:00012923:1	stride_part	每個面向 3 項的乘法分解：SHL 2 得 facing×4，減 facing 得 facing×3	00012921-00012928	agent	EAX=ESI=面向，左移 2 後 SUB EAX,ESI	
-M:00012932:R	array_elem	`data_fd2_portrait_sprite_cache` 指向的 sprite 快取開頭的位移表（每項 4 byte，從快取起點到該 sprite RLE 串流的 byte 位移），第「圖像編號×0xC + 面向×3 + 畫格」項	0001292c-00012935,00012959,0001296f	agent	讀 [EDX+EAX*4]，EDX 是快取起點；加回起點得 RLE 串流位址，以第 1 個參數傳給兩個繪圖函式（兩者紀錄中第 1 個參數都是 24×24 RLE 來源串流）	
+M:00012932:R	array_elem	`data_fd2_map_sprite_cache` 指向的 sprite 快取開頭的位移表（每項 4 byte，從快取起點到該 sprite RLE 串流的 byte 位移），第「圖像編號×0xC + 面向×3 + 畫格」項	0001292c-00012935,00012959,0001296f	agent	讀 [EDX+EAX*4]，EDX 是快取起點；加回起點得 RLE 串流位址，以第 1 個參數傳給兩個繪圖函式（兩者紀錄中第 1 個參數都是 24×24 RLE 來源串流）	
 I:00012937:1	named_const	`WORK_AREA_VIEW_OFFSET - 6 * WORK_AREA_PITCH`	00012937-0001293f,00012956,0001296c	agent	畫面幾何：66×0x1C8 + 72 = 0x75D8，比地形圖塊用的 0x8088（72×0x1C8 + 72）少 6 條像素列，角色 sprite 畫在所在格上方 6 像素處；加完後為負時不畫 【中性寫法】目的緩衝區中視窗原點格的角色 sprite 左上角 byte 位移 0x75D8（第 66 列 × 列距 0x1C8 + 第 72 欄）	
 I:00012945:1	named_const	`CHARFLAG_ACTED`	00012945,00012949	agent	位元遮罩：TEST byte ptr [ESP],0x80 後 JNZ 0x12961，位元 7 為 1 時呼叫 fd2_tile_blit_24x24_dimmed_grayscale，否則呼叫 fd2_tile_blit_24x24_passthrough 【中性寫法】runtime_char +0x05 `flags` 的位元 7（0x80）：已行動旗標，成立時改用灰階繪圖	
 S:00012945:R	local_var	框架 −0x18：runtime_char +0x05 `flags`	00012845,00012945,00012949	agent	ESP 為入口 −0x18，[ESP] 即框架 −0x18；讀回 0x12845 存的旗標	

@@ -146,14 +146,14 @@
    - `mask_ptr = (uint8 *)(sprite_mask + 2);` 換成 `mask_ptr = (uint8 *)sprite_mask + sizeof(image_header);`
    - `row_remain = sprite_mask[1];` 換成 `row_remain = ((image_header *)sprite_mask)->height;`
 9. `src/gfx/blitspr.c`，fd2_rle_blit_sprite（第 467 行起）：
-   - `data_fd2_graphics_rle_blit_cur_width = *(uint16 *)rle_stream;` 換成 `data_fd2_graphics_rle_blit_cur_width = ((image_header *)rle_stream)->width;`
-   - `data_fd2_graphics_rle_blit_remaining_rows = *(uint16 *)(rle_stream + 2);` 換成 `data_fd2_graphics_rle_blit_remaining_rows = ((image_header *)rle_stream)->height;`
+   - `data_fd2_graphics_blit_width = *(uint16 *)rle_stream;` 換成 `data_fd2_graphics_blit_width = ((image_header *)rle_stream)->width;`
+   - `data_fd2_graphics_blit_row_count = *(uint16 *)(rle_stream + 2);` 換成 `data_fd2_graphics_blit_row_count = ((image_header *)rle_stream)->height;`
    - `stream = (uint8 *)(rle_stream + 4);` 換成 `stream = (uint8 *)(rle_stream + sizeof(image_header));`
    - 三處 `((src_byte + rotation_key) & 7) + color_base;` 換成 `((src_byte + rotation_key) & (TINT_RAMP_COLOR_COUNT - 1)) + color_base;`；第 541 行註解 `/* TRANSLUCENT OVERLAY: out = ((src + rot) & 7) + base. */` 換成 `/* TRANSLUCENT OVERLAY: out = ((src + rot) & (TINT_RAMP_COLOR_COUNT - 1)) + base. */`。
 10. `src/gfx/blitspr.c`，fd2_decode_dialog_pixel_byte（第 776 行起）：`if (b <= 0xC0) {` 換成 `if (b <= RUN_PIXEL_LITERAL_MAX) {`；`return (uint16)(((b - 0xC1) << 8) | next);` 換成 `return (uint16)(((b - RUN_PIXEL_TAG_BASE) << 8) | next);`。標頭註解不改。
 11. `src/gfx/blitspr.c`，fd2_rle_blit_with_palette_remap（第 845 行起）：
-    - `data_fd2_graphics_rle_blit_cur_width = *rle_stream;` 換成 `data_fd2_graphics_rle_blit_cur_width = ((image_header *)rle_stream)->width;`
-    - `data_fd2_graphics_rle_blit_remaining_rows = rle_stream[1];` 換成 `data_fd2_graphics_rle_blit_remaining_rows = ((image_header *)rle_stream)->height;`
+    - `data_fd2_graphics_blit_width = *rle_stream;` 換成 `data_fd2_graphics_blit_width = ((image_header *)rle_stream)->width;`
+    - `data_fd2_graphics_blit_row_count = rle_stream[1];` 換成 `data_fd2_graphics_blit_row_count = ((image_header *)rle_stream)->height;`
     - `stream = (uint8 *)(rle_stream + 2);` 換成 `stream = (uint8 *)rle_stream + sizeof(image_header);`
 12. `src/gfx/blitspr.c`，fd2_blit_sprite_raw_with_header（第 1059 行起）與 fd2_blit_sprite_with_stride_loop（第 1114 行起），兩個函式各自：
     - `width = *(uint16 *)sprite_hdr;` 換成 `width = ((image_header *)sprite_hdr)->width;`
@@ -176,8 +176,8 @@
     - `row_remain = *(uint16 *)(sprite_hdr + 2);` 換成 `row_remain = ((image_header *)sprite_hdr)->height;`
     - `cursor = (uint8 *)(sprite_hdr + 4);` 換成 `cursor = (uint8 *)(sprite_hdr + sizeof(image_header));`
 18. `src/gfx/blitspr.c`，fd2_restore_screen_block_from_buffer（第 1741 行起）：
-    - `data_fd2_graphics_rle_blit_cur_width = *(uint16 *)saved_block;` 換成 `data_fd2_graphics_rle_blit_cur_width = ((saved_screen_block_header *)saved_block)->width;`
-    - `data_fd2_graphics_rle_blit_remaining_rows = *(uint16 *)(saved_block + 2);` 換成 `data_fd2_graphics_rle_blit_remaining_rows = ((saved_screen_block_header *)saved_block)->height;`
+    - `data_fd2_graphics_blit_width = *(uint16 *)saved_block;` 換成 `data_fd2_graphics_blit_width = ((saved_screen_block_header *)saved_block)->width;`
+    - `data_fd2_graphics_blit_row_count = *(uint16 *)(saved_block + 2);` 換成 `data_fd2_graphics_blit_row_count = ((saved_screen_block_header *)saved_block)->height;`
     - `restore_dst = dst + *(uint32 *)(saved_block + 4);` 換成 `restore_dst = dst + ((saved_screen_block_header *)saved_block)->offset;`
     - `src = saved_block + 8;` 換成 `src = saved_block + sizeof(saved_screen_block_header);`
 19. `src/gfx/blitspr.c`，fd2_save_screen_block_to_buffer（第 1814 行起）：
@@ -225,18 +225,18 @@
 | M:00015f31:R | image_header.height | MOVSX 有號讀出，src/ 寫成 (int16) 轉型 |
 | M:0004e459:R | image_header.width | 遮罩的寬，零擴展後存進 data_fd2_graphics_sprite_mask_blit_width |
 | M:0004e463:R | image_header.height | 遮罩的列數，DX 倒數 |
-| M:0004e58c:R | image_header.width | RLE 圖像的寬，存進 data_fd2_graphics_rle_blit_cur_width |
-| M:0004e594:R | image_header.height | RLE 圖像的列數，存進 data_fd2_graphics_rle_blit_remaining_rows |
-| M:0004e646:R | image_header.width | RLE 圖像的寬，存進 data_fd2_graphics_rle_blit_cur_width |
-| M:0004e64e:R | image_header.height | RLE 圖像的列數，存進 data_fd2_graphics_rle_blit_remaining_rows |
+| M:0004e58c:R | image_header.width | RLE 圖像的寬，存進 data_fd2_graphics_blit_width |
+| M:0004e594:R | image_header.height | RLE 圖像的列數，存進 data_fd2_graphics_blit_row_count |
+| M:0004e646:R | image_header.width | RLE 圖像的寬，存進 data_fd2_graphics_blit_width |
+| M:0004e64e:R | image_header.height | RLE 圖像的列數，存進 data_fd2_graphics_blit_row_count |
 | M:0004e868:R | image_header.width | 連續段編碼圖的寬，每列 LOOP 次數 |
 | M:0004e86d:R | image_header.height | 連續段編碼圖的列數，DX 倒數 |
 | M:0004e8bc:R | image_header.width | 連續段編碼圖的寬，每列 LOOP 次數 |
 | M:0004e8c1:R | image_header.height | 連續段編碼圖的列數，DX 倒數 |
 | M:0004e8ee:R | image_header.width | 連續段編碼圖（左右鏡像）的寬，每列 LOOP 次數 |
 | M:0004e8f3:R | image_header.height | 連續段編碼圖（左右鏡像）的列數，DX 倒數 |
-| M:0004e933:R | saved_screen_block_header.width | 備份區塊的寬，存進 data_fd2_graphics_rle_blit_cur_width |
-| M:0004e93b:R | saved_screen_block_header.height | 備份區塊的高，存進 data_fd2_graphics_rle_blit_remaining_rows |
+| M:0004e933:R | saved_screen_block_header.width | 備份區塊的寬，存進 data_fd2_graphics_blit_width |
+| M:0004e93b:R | saved_screen_block_header.height | 備份區塊的高，存進 data_fd2_graphics_blit_row_count |
 | M:0004e946:R | saved_screen_block_header.offset | 區塊左上角相對基底的位移，加到還原目的基底 |
 | M:0004e97f:W | saved_screen_block_header.width | STOSW 寫入區塊寬 |
 | M:0004e98a:W | saved_screen_block_header.height | STOSW 寫入區塊高 |
@@ -265,10 +265,10 @@
 | I:0002d65f:1 | MONEY_DIGIT_HEIGHT | 每次複製的列數；有號比較，src/ 寫成 (int)MONEY_DIGIT_HEIGHT |
 | M:0004e459:R | image_header.width | 遮罩的寬，零擴展後存進 data_fd2_graphics_sprite_mask_blit_width |
 | M:0004e463:R | image_header.height | 遮罩的列數，DX 倒數 |
-| M:0004e58c:R | image_header.width | RLE 圖像的寬，存進 data_fd2_graphics_rle_blit_cur_width |
-| M:0004e594:R | image_header.height | RLE 圖像的列數，存進 data_fd2_graphics_rle_blit_remaining_rows |
-| M:0004e646:R | image_header.width | RLE 圖像的寬，存進 data_fd2_graphics_rle_blit_cur_width |
-| M:0004e64e:R | image_header.height | RLE 圖像的列數，存進 data_fd2_graphics_rle_blit_remaining_rows |
+| M:0004e58c:R | image_header.width | RLE 圖像的寬，存進 data_fd2_graphics_blit_width |
+| M:0004e594:R | image_header.height | RLE 圖像的列數，存進 data_fd2_graphics_blit_row_count |
+| M:0004e646:R | image_header.width | RLE 圖像的寬，存進 data_fd2_graphics_blit_width |
+| M:0004e64e:R | image_header.height | RLE 圖像的列數，存進 data_fd2_graphics_blit_row_count |
 | I:0004e792:1 | TINT_RAMP_COLOR_COUNT - 1 | 疊色模式 8 色色帶內的色號遮罩，與 fd2_tile_blit_24x24_with_tint_offset 同一個色帶 |
 | I:0004e7ad:1 | TINT_RAMP_COLOR_COUNT - 1 | 疊色模式 8 色色帶內的色號遮罩，與 fd2_tile_blit_24x24_with_tint_offset 同一個色帶 |
 | I:0004e7cb:1 | TINT_RAMP_COLOR_COUNT - 1 | 疊色模式 8 色色帶內的色號遮罩，與 fd2_tile_blit_24x24_with_tint_offset 同一個色帶 |
@@ -280,8 +280,8 @@
 | M:0004e8f3:R | image_header.height | 連續段編碼圖（左右鏡像）的列數，DX 倒數 |
 | I:0004e91e:1 | RUN_PIXEL_LITERAL_MAX | 直接像素值的上限（無號 JA） |
 | I:0004e927:1 | RUN_PIXEL_TAG_BASE | 第一個連續段標記值，標記減去它是之後還要重複的次數 |
-| M:0004e933:R | saved_screen_block_header.width | 備份區塊的寬，存進 data_fd2_graphics_rle_blit_cur_width |
-| M:0004e93b:R | saved_screen_block_header.height | 備份區塊的高，存進 data_fd2_graphics_rle_blit_remaining_rows |
+| M:0004e933:R | saved_screen_block_header.width | 備份區塊的寬，存進 data_fd2_graphics_blit_width |
+| M:0004e93b:R | saved_screen_block_header.height | 備份區塊的高，存進 data_fd2_graphics_blit_row_count |
 | M:0004e946:R | saved_screen_block_header.offset | 區塊左上角相對基底的位移，加到還原目的基底 |
 | M:0004e97f:W | saved_screen_block_header.width | STOSW 寫入區塊寬 |
 | M:0004e98a:W | saved_screen_block_header.height | STOSW 寫入區塊高 |

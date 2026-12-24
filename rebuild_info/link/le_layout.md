@@ -125,7 +125,7 @@ initial ESP = 0x556B0）。`_cstart_` 在 startup 早期把 PSP cmdline 與環�
 | `0x61AF9..0x61DA0` | `data_fd2_battle_enemy_data_table`（68 × 10）|
 | `0x61DA1..0x620A0` | `data_fd2_battle_character_base_table`（32 × 24）|
 | `0x620A1..0x6238C` | `data_fd2_battle_character_growth_table`（68 × 11 = 748 byte）|
-| `0x6238D..0x626B2` | `data_fd2_chapter_intro_metadata_table`（26 × 31 = 806 byte，各章商店/hotkey metadata）|
+| `0x6238D..0x626B2` | `data_fd2_chapter_town_metadata_table`（26 × 31 = 806 byte，各章商店/hotkey metadata）|
 | `0x626B3..0x627A2` | `data_fd2_battle_spell_learning_table`（20 × 12 = 240 byte）|
 | `0x627A3..0x627C4` | `data_fd2_graphics_glyph_blit_state` + RNG seed |
 | `0x627D8..0x6297F` | `data_fd2_chapter_cutscene_event_script_ptr_table_106`（106 × 4 = 424 byte，無尾端對齊）|

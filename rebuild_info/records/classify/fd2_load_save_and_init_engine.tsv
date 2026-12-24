@@ -36,9 +36,9 @@ I:000101c3:0	named_const	`sizeof(chapter_battle_setup)`	000101c3,000101cf	agent	
 I:00010203:1	stride_part	FDFIELD.DAT 每章 3 個資源的乘數組成：SHL 2 後減回原值得 ×3	000101fb-00010206,00010208,00010214	agent	章號 ×3 是本章 tile map 的資源編號，結果寫入 0x53A51	
 M:00010221:R	struct_field	`battle_tile_map.width`	0001021c,00010221,00010224	agent	有號擴展後寫入 0x53AC1 【中性寫法】`data_fd2_battle_tile_map_ptr` 指向的 tile map +0x00（int16，地圖寬度格數）	
 M:0001022a:R	struct_field	`battle_tile_map.height`	0001022a,0001022e	agent	有號擴展後寫入 0x53AC5 【中性寫法】`data_fd2_battle_tile_map_ptr` 指向的 tile map +0x02（int16，地圖高度格數）	
-M:00010238:R	struct_field	`chapter_battle_setup.tile_set_id`	00010233,00010238,0001023b,00010256	agent	×2 與 ×2+1 當 FDSHAP.DAT 的資源編號 【中性寫法】`data_fd2_tile_event_data_table_ptr` 指向的戰場資料區塊 +0x00 byte：戰場圖塊組編號	
-M:00010283:R	struct_field	`chapter_battle_setup.party_slot_count`	0001027e,00010283,00010287	agent	寫入 0x53BE7 【中性寫法】`data_fd2_tile_event_data_table_ptr` 指向的戰場資料區塊 +0x01 byte：本章戰場角色欄位數	
-M:0001028d:R	struct_field	`chapter_battle_setup.spawn_record_count`	0001028d,00010291	agent	寫入 0x53BE3 【中性寫法】`data_fd2_tile_event_data_table_ptr` 指向的戰場資料區塊 +0x02 byte：角色出場紀錄數	
+M:00010238:R	struct_field	`chapter_battle_setup.tile_set_id`	00010233,00010238,0001023b,00010256	agent	×2 與 ×2+1 當 FDSHAP.DAT 的資源編號 【中性寫法】`data_fd2_chapter_battle_setup_ptr` 指向的戰場資料區塊 +0x00 byte：戰場圖塊組編號	
+M:00010283:R	struct_field	`chapter_battle_setup.party_slot_count`	0001027e,00010283,00010287	agent	寫入 0x53BE7 【中性寫法】`data_fd2_chapter_battle_setup_ptr` 指向的戰場資料區塊 +0x01 byte：本章戰場角色欄位數	
+M:0001028d:R	struct_field	`chapter_battle_setup.spawn_record_count`	0001028d,00010291	agent	寫入 0x53BE3 【中性寫法】`data_fd2_chapter_battle_setup_ptr` 指向的戰場資料區塊 +0x02 byte：角色出場紀錄數	
 M:00010296:R	struct_field	`offsetof(save_battle_scalars, runtime_char_count)`	00010296,0001029a	agent	寫入 0x53BEB，也決定複製的 runtime_char 筆數與肖像載入次數 【中性寫法】存檔緩衝區 +0x30C3 起的狀態區（ESI） +0x01 byte：戰場角色數	
 I:0001029f:1	plain_value	與 0 比較（runtime_char 陣列尚未配置）	0001029f,000102a6,000102a8,000102ae	agent	非 0 時以 free 釋放 0x53A45	
 I:000102b6:0	named_const	`BATTLE_CHAR_CAPACITY * RUNTIME_CHAR_SIZE`	000102b6,000102bb,000102c3	agent	malloc 大小，結果寫入 0x53A45 【中性寫法】runtime_char 陣列的 byte 數 0x1E00（0x60 筆 × `RUNTIME_CHAR_SIZE`）	
@@ -48,18 +48,18 @@ I:000102df:0	named_const	`INT_BIOS_VIDEO`	000102df,000102e1	agent	最後推入�
 I:000102fb:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：SHL 2 後加回原值得 ×5	000102f3-000102fe	agent	戰場角色數 ×5	
 I:00010300:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：×5 後 SHL 4 得 ×0x50	00010300,00010303,00010311	agent	memmove 第 3 個參數（複製的 byte 數）	
 D:00010304:1	field_offset	`offsetof(save_battle_state, battle_chars)`	00010304,0001030a,00010311	agent	memmove 第 2 個參數，目的是新配置的 0x53A45 【中性寫法】存檔緩衝區（EBP，malloc 0x59CB byte，FD2.SAV 解密後的內容） 中戰場 runtime_char 區塊的位移 0x12A3	
-I:00010319:0	named_const	`TILE_EVENT_FLAGS_SIZE`	00010319,00010328	agent	memmove 第 3 個參數；fd2_init_battle_state_for_chapter 以同一長度清除 【中性寫法】`data_fd2_field_map_tile_event_consumed_flags_ptr` 指向的已觸發事件旗標緩衝區長度 0x20 byte	
-D:0001031b:1	field_offset	`offsetof(save_battle_state, tile_event_flags)`	0001031b,00010321,00010328	agent	memmove 第 2 個參數，目的是 0x53AD5 【中性寫法】存檔緩衝區（EBP，malloc 0x59CB byte，FD2.SAV 解密後的內容） 中已觸發事件旗標的位移 0x30A3	
+I:00010319:0	named_const	`CHAPTER_EVENT_STATE_SIZE`	00010319,00010328	agent	memmove 第 3 個參數；fd2_init_battle_state_for_chapter 以同一長度清除 【中性寫法】`data_fd2_chapter_event_state_ptr` 指向的已觸發事件旗標緩衝區長度 0x20 byte	
+D:0001031b:1	field_offset	`offsetof(save_battle_state, chapter_event_state)`	0001031b,00010321,00010328	agent	memmove 第 2 個參數，目的是 0x53AD5 【中性寫法】存檔緩衝區（EBP，malloc 0x59CB byte，FD2.SAV 解密後的內容） 中已觸發事件旗標的位移 0x30A3	
 I:00010330:1	plain_value	與 0 比較（頭像快取尚未配置）	00010330,00010337,00010339,0001033f	agent	非 0 時以 free 釋放 0x53A61	
 S:00010359:W	local_var	框架 −0x14：FDICON.B24 的 FILE*	00010351,00010359	agent	SUB ESP,4 後 ESP 為入口 −0x14，+0 即 −0x14；fopen(0x5004E,"rb") 的回傳值	
-I:0001035c:1	plain_value	0：頭像快取數歸零	0001035c	agent	寫入 0x53BDF；之後由 fd2_load_portrait_to_cache 遞增	
-S:0001036a:R	local_var	框架 −0x14：FDICON.B24 的 FILE*	0001036a,00010382	agent	ESP 為入口 −0x14；fd2_load_portrait_to_cache 第 2 個參數	
+I:0001035c:1	plain_value	0：頭像快取數歸零	0001035c	agent	寫入 0x53BDF；之後由 fd2_load_map_sprites_to_cache 遞增	
+S:0001036a:R	local_var	框架 −0x14：FDICON.B24 的 FILE*	0001036a,00010382	agent	ESP 為入口 −0x14；fd2_load_map_sprites_to_cache 第 2 個參數	
 I:0001036f:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：SHL 2 後加回原值得 ×5	0001036d-00010372	agent	迴圈索引 EBX ×5	
 I:00010374:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：×5 後 SHL 4 得 ×0x50	00010374,0001037c,00010391	agent	EDI 是元素位移，與 0x53A45 的基底以 SIB 相加	
-M:0001037c:R	struct_field	`runtime_char.form_id`	00010377,0001037c,00010381,00010382	agent	fd2_load_portrait_to_cache 第 1 個參數 【中性寫法】`data_fd2_battle_runtime_char_array_ptr` 陣列中第 EBX 筆 `runtime_char` +0x07 `form_id`	
-M:00010391:W	struct_field	`runtime_char.sprite_slot`	00010382,00010387,0001038c,00010391	agent	fd2_load_portrait_to_cache 的回傳值 【中性寫法】`data_fd2_battle_runtime_char_array_ptr` 陣列中第 EBX 筆 `runtime_char` +0x02 `sprite_slot`：肖像快取槽編號	
+M:0001037c:R	struct_field	`runtime_char.form_id`	00010377,0001037c,00010381,00010382	agent	fd2_load_map_sprites_to_cache 第 1 個參數 【中性寫法】`data_fd2_battle_runtime_char_array_ptr` 陣列中第 EBX 筆 `runtime_char` +0x07 `form_id`	
+M:00010391:W	struct_field	`runtime_char.sprite_slot`	00010382,00010387,0001038c,00010391	agent	fd2_load_map_sprites_to_cache 的回傳值 【中性寫法】`data_fd2_battle_runtime_char_array_ptr` 陣列中第 EBX 筆 `runtime_char` +0x02 `sprite_slot`：肖像快取槽編號	
 S:0001039e:R	local_var	框架 −0x14：FDICON.B24 的 FILE*	0001039e,000103a1	agent	ESP 為入口 −0x14；以 fclose(0x37244) 關閉	
-I:000103be:0	named_const	`PORTRAIT_CACHE_SIZE`	000103be,000103cb	agent	fwrite(0x3744B) 第 3 個參數：把 0x53A61 的頭像快取寫進 FD2.TMP（0x5005C） 【中性寫法】頭像快取的 byte 數 0x32A00	
+I:000103be:0	named_const	`MAP_SPRITE_CACHE_SIZE`	000103be,000103cb	agent	fwrite(0x3744B) 第 3 個參數：把 0x53A61 的頭像快取寫進 FD2.TMP（0x5005C） 【中性寫法】頭像快取的 byte 數 0x32A00	
 I:000103c3:0	plain_value	fwrite 的元素大小 1	000103c3,000103cb	agent	以 byte 為單位	
 M:000103dc:R	struct_field	`offsetof(save_battle_scalars, turn_counter)`	000103dc,000103df	agent	寫入 0x53BEF 【中性寫法】存檔緩衝區 +0x30C3 起的狀態區（ESI） +0x00 byte：回合數	
 M:000103e4:R	struct_field	`offsetof(save_battle_scalars, view_window_origin_x)`	000103e4,000103e8	agent	寫入 0x53AA9 【中性寫法】存檔緩衝區 +0x30C3 起的狀態區（ESI） +0x03 byte：視窗原點 x	

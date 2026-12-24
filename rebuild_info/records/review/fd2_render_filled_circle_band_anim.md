@@ -18,6 +18,6 @@
 | 000220df-000220df | src/gfx/rndscene.c:1128-1130 | 行為相同 | 沒有越界時 `right_width` = 半寬 |
 | 000220e3-000220e3 | src/gfx/rndscene.c:1131 | 行為相同 | `run_length`（EBP）= `right_width` + `left_width`，在算位址之前先算好 |
 | 000220e5-000220f9 | src/gfx/rndscene.c:1133 | 行為相同 | 讀 `data_fd2_graphics_work_area_ptr`（0x53A49），加 0x8088（`WORK_AREA_VIEW_OFFSET`），加到 `left` 上，再加 `start_row` × 0x1C8（`WORK_AREA_PITCH`，`IMUL` 取低 32 位元）；都是低 32 位元加法，次序不影響結果 |
-| 000220fb-000220ff | src/gfx/rndscene.c:1136 | 行為相同 | 迴圈頂端以有號比較 `row` 與 `cy`，`JGE` 離開，`start_row` >= `cy` 時一次都不跑。原版直接跳進 fd2_execute_aoe_spell_with_caster_portrait_radial_scatter 本體內 0x21DAD 的結尾（`POP EBP`、`POP EDI`、`POP ESI`、`POP EBX`、`RET`），重建版的同一條 `JGE` 跳到自己這一邊的同一組指令，執行的指令數相同 |
+| 000220fb-000220ff | src/gfx/rndscene.c:1136 | 行為相同 | 迴圈頂端以有號比較 `row` 與 `cy`，`JGE` 離開，`start_row` >= `cy` 時一次都不跑。原版直接跳進 fd2_animate_radial_scatter_rising_sprites 本體內 0x21DAD 的結尾（`POP EBP`、`POP EDI`、`POP ESI`、`POP EBX`、`RET`），重建版的同一條 `JGE` 跳到自己這一邊的同一組指令，執行的指令數相同 |
 | 00022105-00022110 | src/gfx/rndscene.c:1137 | 行為相同 | 由右到左推入 `run`、`run_length`、`palette_remap_src`，呼叫 fd2_apply_palette_remap_run（0x4DB9C，cdecl 三個參數，header 的 `modify` 是 EAX、EBX、ECX、EDX，迴圈的變數都在 ESI、EDI、EBP），`ADD ESP,0xC` 清除。長度 0 會讓 callee 跑 2^32 次，兩邊相同；呼叫者的半徑最小是 1（`fd2_play_variant_b_slide_pre_effect(1, 2)`），半寬至少 1，長度大於 0 |
 | 00022113-0002211a | src/gfx/rndscene.c:1138-1140 | 行為相同 | `run` 加 0x1C8（`WORK_AREA_PITCH`），`row` 加 1，無條件跳回 0x220FB 的測試 |

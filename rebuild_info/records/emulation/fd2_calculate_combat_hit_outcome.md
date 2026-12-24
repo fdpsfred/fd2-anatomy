@@ -24,7 +24,7 @@
 - 亂數（fd2_advance_rng_state；中毒判定 0x2A104、中毒回合 0x2A11B、命中 0x2A147、暴擊 0x2A16E、傷害浮動 0x2A1E0）：種子 0～31。每次執行最多抽五次，32 個種子讓命中與否、暴擊與否、中毒與否在同一組攻守上各自出現。
 - 不執行的函式：無。函式不碰 VGA 埠、不等待，callee 都在模擬器中照常執行。
 - 起始快照：CH02 與 CH26 的戰場起點。CH02 有三種隊伍與沒有武器的單位，數值小；CH26 有飛行單位、進階職業與四位數的能力值。
-- 堆積擁有者與指標欄位：`data_fd2_battle_runtime_char_array_ptr`（0x29FC6 讀出當陣列基底，防守方的中毒回合寫在它所指的區塊）、`data_fd2_battle_tile_map_ptr` 與 `data_fd2_tile_attribute_flags_buffer_ptr`（fd2_read_tile_attribute_at_pos 讀）。
+- 堆積擁有者與指標欄位：`data_fd2_battle_runtime_char_array_ptr`（0x29FC6 讀出當陣列基底，防守方的中毒回合寫在它所指的區塊）、`data_fd2_battle_tile_map_ptr` 與 `data_fd2_tile_attribute_table_ptr`（fd2_read_tile_attribute_at_pos 讀）。
 - 回傳值：無（`RET` 前 EAX 是剛寫進輸出第 5 項的傷害值，唯一的呼叫者 fd2_execute_combat_hit_cinematic 在 0x294C8 呼叫後直接 `ADD ESP,0xC`、接著讀自己的區域變數，不使用 EAX；以 `void` 不比）。結果寫在輸出緩衝區、防守方的 `runtime_char` +0x25、`data_fd2_battle_pending_xp_credit`（0x2A25B、0x2A275）與亂數種子，由遊戲資料寫入的比對涵蓋。
 
 每章 21 × 21 × 32 = 14112 次執行。
@@ -39,10 +39,10 @@ arg buf
 seed 0-31
 owner data_fd2_battle_runtime_char_array_ptr
 owner data_fd2_battle_tile_map_ptr
-owner data_fd2_tile_attribute_flags_buffer_ptr
+owner data_fd2_tile_attribute_table_ptr
 pointer data_fd2_battle_runtime_char_array_ptr+0
 pointer data_fd2_battle_tile_map_ptr+0
-pointer data_fd2_tile_attribute_flags_buffer_ptr+0
+pointer data_fd2_tile_attribute_table_ptr+0
 patch *data_fd2_battle_runtime_char_array_ptr+0x37a=400e   # unit 11 slot 0: equipped 0x0E (poison, 30%)
 patch *data_fd2_battle_runtime_char_array_ptr+0x3ca=402b   # unit 12 slot 0: equipped 0x2B (critical bonus 80)
 patch *data_fd2_battle_runtime_char_array_ptr+0x41a=4047   # unit 13 slot 0: equipped 0x47 (double attack)

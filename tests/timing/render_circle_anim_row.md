@@ -17,15 +17,15 @@
 
 ```timing
 snapshots idle 2
-call fd2_render_circle_anim_row 0x84 0x5a 0xf 0xc 0 0xc0 *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0x6]
-call fd2_render_circle_anim_row 0x84 0x5a 0x69 0xc 0 0xc0 *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0x2a]
-call fd2_render_circle_anim_row 0x84 0x5a 0xae 0xc 0 0xc0 *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0x2a]
-call fd2_render_circle_anim_row 0xc 0x12 0x1e 0xc 0 0xc0 *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0x6]
-call fd2_render_circle_anim_row 0x12c 0xba 0x1e 0xc 0 0xc0 *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0x6]
-call fd2_render_circle_anim_row 0x84 0x5a 0xb 0x10 0 0xc0 *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0x6]
-call fd2_render_circle_anim_row 0x84 0x5a 0xb 0x10 0x5a 0xc0 *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0x6]
-call fd2_render_circle_anim_row 0x84 0x5a 0x1 0x10 0 0xc0 *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0x6]
-call fd2_render_circle_anim_row 0x84 0x5a 0x0 0xc 0 0xc0 *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0x6]
-call fd2_render_circle_anim_row 0x84 0x5a 0xb 0xc 0xc0 0xc0 *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0x6]
+call fd2_render_circle_anim_row 0x84 0x5a 0xf 0xc 0 0xc0 *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0x6]
+call fd2_render_circle_anim_row 0x84 0x5a 0x69 0xc 0 0xc0 *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0x2a]
+call fd2_render_circle_anim_row 0x84 0x5a 0xae 0xc 0 0xc0 *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0x2a]
+call fd2_render_circle_anim_row 0xc 0x12 0x1e 0xc 0 0xc0 *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0x6]
+call fd2_render_circle_anim_row 0x12c 0xba 0x1e 0xc 0 0xc0 *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0x6]
+call fd2_render_circle_anim_row 0x84 0x5a 0xb 0x10 0 0xc0 *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0x6]
+call fd2_render_circle_anim_row 0x84 0x5a 0xb 0x10 0x5a 0xc0 *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0x6]
+call fd2_render_circle_anim_row 0x84 0x5a 0x1 0x10 0 0xc0 *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0x6]
+call fd2_render_circle_anim_row 0x84 0x5a 0x0 0xc 0 0xc0 *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0x6]
+call fd2_render_circle_anim_row 0x84 0x5a 0xb 0xc 0xc0 0xc0 *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0x6]
 track fd2_render_circle_anim_row arg0:v arg1:v arg2:v arg3:v arg4:v arg5:v arg6:x
 ```

@@ -45,13 +45,13 @@ enum cursor_overlay_mode {
 
 /* Tile attribute record: FDSHAP.DAT resource tile_set_id * 2 + 1 holds one per
  * tile id of the tile sheet, pointed to by
- * data_fd2_tile_attribute_flags_buffer_ptr. fd2_read_tile_attribute_at_pos
+ * data_fd2_tile_attribute_table_ptr. fd2_read_tile_attribute_at_pos
  * copies the four bytes to bytes 4..7 of its output. */
 #pragma pack(1)
 
 typedef struct {
     /* flags: bit 0x10 advances the tile id by half of
-     * data_fd2_graphics_chapter_ambient_palette_anim_idx;
+     * data_fd2_graphics_ambient_anim_phase;
      * bit 0x80 is enum tile_attribute_layer; bits 0x60
      * give the pickup class (enum tile_attribute_pickup). */
     uint8 flags;              /* +0 */ /* enum tile_attribute_flag */
@@ -69,12 +69,12 @@ ASSERT_SIZE(tile_attribute, 4);
 #pragma pack()
 
 /* Bits of tile_attribute.flags that animate a tile: the tile is drawn as
- * another tile id depending on data_fd2_graphics_bg_anim_flip_flag (0 or 1)
- * or on data_fd2_graphics_chapter_ambient_palette_anim_idx. */
+ * another tile id depending on data_fd2_graphics_tile_anim_flip_flag (0 or 1)
+ * or on data_fd2_graphics_ambient_anim_phase. */
 enum tile_attribute_flag {
-    TILE_ATTR_ANIM_AMBIENT = 0x10, /* drawn as tile id + data_fd2_graphics_chapter_ambient_palette_anim_idx / 2; tested only when TILE_ATTR_ANIM_STEP_2 is clear */
-    TILE_ATTR_ANIM_STEP_1 = 0x04,  /* drawn as tile id + flip flag */
-    TILE_ATTR_ANIM_STEP_2 = 0x08   /* drawn as tile id + 2 * flip flag */
+    TILE_ATTR_ANIM_AMBIENT = 0x10, /* drawn as tile id + data_fd2_graphics_ambient_anim_phase / 2; tested only when TILE_ATTR_ANIM_STEP_2 is clear */
+    TILE_ATTR_ANIM_STEP_1  = 0x04,  /* drawn as tile id + flip flag */
+    TILE_ATTR_ANIM_STEP_2  = 0x08   /* drawn as tile id + 2 * flip flag */
 };
 
 /* Pickup class of a tile: bits 5-6 of tile_attribute.flags. A tile with
@@ -143,7 +143,7 @@ enum battle_tile_mask {
 typedef struct {
     uint16         tile_id;     /* +0  battle_tile.tile_word & BATTLE_TILE_ID_MASK */
     uint16         tile_event;  /* +2  battle_tile.flags & BATTLE_TILE_EVENT_MASK */
-    tile_attribute attr;        /* +4  copy of data_fd2_tile_attribute_flags_buffer_ptr[tile_id] */
+    tile_attribute attr;        /* +4  copy of data_fd2_tile_attribute_table_ptr[tile_id] */
 } tile_info;
 
 ASSERT_OFFSET(tile_info, tile_id,    0);
@@ -293,7 +293,7 @@ ASSERT_SIZE(combat_hit_outcome, 0x18);
 #define AI_ENEMY_SPELL_SCORE_MULTIPLIER 1.5
 
 /* ---- globals ---- */
-extern uint8  data_fd2_chapter_init_done_flag;                  /* 0x53A44 */
+extern uint8  data_fd2_ui_confirm_wait_done_flag;                  /* 0x53A44 */
 extern runtime_char *data_fd2_battle_runtime_char_array_ptr;            /* 0x53A45 */
 extern int32  data_fd2_battle_party_slot_count;                        /* 0x53BE7  party slots of the chapter (chapter_battle_setup.party_slot_count) */
 extern int32  data_fd2_battle_runtime_char_count;                      /* 0x53BEB  used entries of the runtime char array (all teams) */
@@ -310,13 +310,13 @@ extern int32 data_fd2_battle_ai_best_item_score;                        /* 0x53C
 extern uint32 data_fd2_battle_ai_best_item_target_x;                    /* 0x53C37 */
 extern uint32 data_fd2_battle_ai_best_item_target_y;                    /* 0x53C3B */
 extern uint32 data_fd2_battle_ai_best_item_slot;                        /* 0x53C3F */
-extern uint32 data_fd2_battle_ai_best_physical_target_x;                /* 0x53C43 */
-extern uint32 data_fd2_battle_ai_best_physical_target_y;                /* 0x53C47 */
+extern uint32 data_fd2_battle_ai_best_physical_move_x;                /* 0x53C43 */
+extern uint32 data_fd2_battle_ai_best_physical_move_y;                /* 0x53C47 */
 extern uint32 data_fd2_battle_ai_best_physical_target_idx;              /* 0x53C4B */
 extern int32 data_fd2_battle_ai_best_physical_score;                    /* 0x53C4F */
 
 extern battle_tile_map *data_fd2_battle_tile_map_ptr;                    /* 0x53A51  0, a tile map, or BATTLE_TILE_MAP_DIALOG_ONLY */
-extern tile_attribute *data_fd2_tile_attribute_flags_buffer_ptr;         /* 0x53A69  indexed by tile id */
+extern tile_attribute *data_fd2_tile_attribute_table_ptr;         /* 0x53A69  indexed by tile id */
 
 extern int32 data_fd2_battle_map_width_tiles;                           /* 0x53AC1 */
 extern int32 data_fd2_battle_map_height_tiles;                          /* 0x53AC5 */
@@ -345,7 +345,7 @@ int fd2_apply_hp_heal_and_award_xp(uint32 target_idx, int base_heal);
 int fd2_apply_heal_spell_to_target(uint32 target_idx, uint32 spell_id);
 int fd2_apply_damage_and_award_xp(uint32 target_idx, uint32 base_damage);
 int fd2_apply_mp_heal_and_award_xp(uint32 target_idx, int base_heal);
-void fd2_compute_combat_bubble_screen_pos(combat_bubble_pos *out_pos, uint32 char_idx);
+void fd2_compute_combat_panel_screen_pos(combat_panel_pos *out_pos, uint32 char_idx);
 void fd2_calculate_combat_hit_outcome(uint32 attacker_idx, uint32 defender_idx, combat_hit_outcome *outcome);
 void fd2_flash_char_hit_sprite(uint32 workspace_buf, uint32 char_unit_id);
 int fd2_calc_magic_damage(uint32 target_idx, uint32 spell_id);
@@ -398,7 +398,7 @@ int fd2_compute_aoe_targets(uint32 center_x, uint32 center_y, uint32 out_buf,
 int fd2_scan_chars_within_manhattan_range(uint32 center_x, uint32 center_y, uint32 max_range, uint32 out_buf, int /* enum team_filter */ team_filter);
 
 /* ---- src/battle/btl_init.c ---- */
-void fd2_set_chapter_init_done_flag(void);
+void fd2_set_confirm_wait_done_flag(void);
 void fd2_clear_all_chars_facing(void);
 void fd2_clear_all_chars_acted_flag(void);
 void fd2_init_runtime_char_for_battle(uint32 spawn_idx, uint32 fdicon_fp);

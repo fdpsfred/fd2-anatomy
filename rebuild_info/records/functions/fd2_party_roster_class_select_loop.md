@@ -12,7 +12,7 @@
 - 否：入口是 `PUSH 0x28` 加 `CALL __CHK` 的編譯器序言，其餘是一般的 cdecl 呼叫與 `ADD ESP` 清除，結尾以 JMP 進另一函式的相同暫存器恢復序列，是編譯器的尾段合併。依據：0002e8cf-0002e8dc, 0002ea8b, 0002d3f8-0002d3fe
 
 ## 時序敏感
-- 否：滑入只是 6 圈呼叫 fd2_slide_panel_down_step，每格耗時由 callee 決定；輸入迴圈每圈阻塞在 fd2_wait_input_with_chapter_dialog_blink 等按鍵，按鍵後的處理只是一次性的音效、捲動動畫與重畫呼叫；沒有直接存取硬體。依據：0002e99c-0002e9ba, 0002e9bc-0002ea85
+- 否：滑入只是 6 圈呼叫 fd2_slide_panel_down_step，每格耗時由 callee 決定；輸入迴圈每圈阻塞在 fd2_wait_input_with_town_menu_blink 等按鍵，按鍵後的處理只是一次性的音效、捲動動畫與重畫呼叫；沒有直接存取硬體。依據：0002e99c-0002e9ba, 0002e9bc-0002ea85
 
 ## 計算類函式
 - 否：運算只有面板起始列 = 畫格×0xD + 0x70、游標與捲動位移的加減與比較，不計算遊戲數值。依據：0002e9a8-0002e9ab, 0002e9ec-0002ea08, 0002ea48-0002ea61

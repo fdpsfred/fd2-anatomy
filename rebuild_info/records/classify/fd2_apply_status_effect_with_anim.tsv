@@ -1,5 +1,5 @@
 key	class	target	basis	judge	note	range
-I:00022ab2:1	plain_value	寫進 0x53EC4（`data_fd2_battle_spell_aoe_count_and_fx_queue_idx`）的 0：清空效果佇列長度	00022ab2	agent	0 的初始化；fd2_cast_status_cure_spell 期間顯示數字與未命中標示會把佇列長度往上加，0x22AE8 再與 0 比較決定是否播放佇列，所以施法前先歸 0	
+I:00022ab2:1	plain_value	寫進 0x53EC4（`data_fd2_battle_floating_damage_queue_count`）的 0：清空效果佇列長度	00022ab2	agent	0 的初始化；fd2_cast_status_cure_spell 期間顯示數字與未命中標示會把佇列長度往上加，0x22AE8 再與 0 比較決定是否播放佇列，所以施法前先歸 0	
 S:00022abc:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：法術編號	00022abc,00022ac4	agent	此時 ESP 為入口值，[ESP+8] 即入口 +8；推入後成為 fd2_deduct_caster_mp 的第 2 個參數（法術編號，用來取 MP 消耗）	
 S:00022ac0:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的 `runtime_char` 索引	00022ac0,00022ac4	agent	前一個 PUSH 後 ESP 為入口 −4，[ESP+8] 即入口 +4；推入後成為 fd2_deduct_caster_mp 的第 1 個參數（施法者角色索引，扣其 +0x44 的 MP）	
 S:00022acc:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：要檢查並清除的狀態 byte 在 `runtime_char` 內的位移	00022ac9,00022acc,00022ae0	agent	0x22AC9 清掉兩個參數後 ESP 回到入口值，[ESP+0x14] 即入口 +0x14；成為 fd2_cast_status_cure_spell 的第 5 個參數	
@@ -7,4 +7,4 @@ S:00022ad0:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目標的
 S:00022ad4:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標數	00022ad4,00022ae0	agent	ESP 為入口 −8，[ESP+0x14] 即入口 +0xC；成為 fd2_cast_status_cure_spell 的第 3 個參數（逐目標迴圈的上限）	
 S:00022ad8:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：法術編號	00022ad8,00022ae0	agent	ESP 為入口 −0xC，[ESP+0x14] 即入口 +8；成為 fd2_cast_status_cure_spell 的第 2 個參數（轉給動畫函式）	
 S:00022adc:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的 `runtime_char` 索引	00022adc,00022ae0	agent	ESP 為入口 −0x10，[ESP+0x14] 即入口 +4；成為 fd2_cast_status_cure_spell 的第 1 個參數	
-I:00022ae8:1	plain_value	與 0 比較（效果佇列是空的）	00022ae8,00022aef,00022af5	agent	0x53EC4 不為 0 時 JNZ 以 ESP 為入口值跳到 fd2_animate_spell_projectile_paths 入口（尾呼叫，由它返回呼叫者），為 0 時直接 RET	
+I:00022ae8:1	plain_value	與 0 比較（效果佇列是空的）	00022ae8,00022aef,00022af5	agent	0x53EC4 不為 0 時 JNZ 以 ESP 為入口值跳到 fd2_animate_floating_damage_queue 入口（尾呼叫，由它返回呼叫者），為 0 時直接 RET	

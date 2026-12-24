@@ -42,13 +42,13 @@ CONTINUE／遊戲中存檔的完整狀態序列化。欄位對應以載入端
 
 ```
 offset     size      global / 內容
-+0x0000    0x8A3     data_fd2_tile_event_data_table_ptr 內容 (tile-event 資料表)
++0x0000    0x8A3     data_fd2_chapter_battle_setup_ptr 內容（章節戰鬥設定）
 +0x08A3    0xA00     data_fd2_shared_menu_party_roster_buffer_ptr 內容 (選單隊伍 roster)
 +0x12A3    0x1E00    data_fd2_battle_runtime_char_array_ptr (runtime 角色陣列;
-                     實寫 data_fd2_battle_party_member_count × 0x50，容量 96 entry)
-+0x30A3    0x20      data_fd2_field_map_tile_event_consumed_flags_ptr 內容 (事件已觸發旗標)
+                     實寫 data_fd2_battle_runtime_char_count × 0x50，容量 96 entry)
++0x30A3    0x20      data_fd2_chapter_event_state_ptr 內容（章節事件狀態）
 +0x30C3    u8        data_fd2_battle_turn_counter
-+0x30C4    u8        data_fd2_battle_party_member_count
++0x30C4    u8        data_fd2_battle_runtime_char_count
 +0x30C5    u8        data_fd2_chapter_current_chapter_id
 +0x30C6    u8        data_fd2_battle_view_window_origin_x
 +0x30C7    u8        data_fd2_battle_view_window_origin_y

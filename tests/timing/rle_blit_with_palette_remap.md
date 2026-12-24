@@ -1,6 +1,6 @@
 # 套色 RLE 繪製的逐次呼叫計數
 
-`fd2_rle_blit_with_palette_remap(rle_stream, dst_x, dst_y, dst_buf, stride, palette_remap)`（`src/gfx/blitspr.c`，原版 0x4E583）把 RLE 圖像經換色表畫進緩衝區。施法演出（`fd2_play_spell_cast_sequence`、`fd2_play_figani_animation_loop`）每次連續呼叫兩次：BG.DAT 的背景畫在 (0, 0x32)、TAI.DAT 的地形底座畫在 (0xA4, 0x9D)，列距 0x140，換色表取 `data_fd2_tile_anim_table_base` 的換色表。執行的指令只取決於圖像標頭的寬度與列數和命令串流（0x4E58C-0x4E596 讀標頭，0x4E5C8-0x4E636 依命令 byte 分派、以長度計數 `REP STOSB`／`LOOP`、以剩餘欄數與列數決定換列與結束）；座標、列距、目的緩衝區與換色表只決定讀寫的位址與寫入的值（0x4E59C-0x4E5BC 算起點與換列跳躍量、0x4E5DC 等三處查表），不影響路徑。
+`fd2_rle_blit_with_palette_remap(rle_stream, dst_x, dst_y, dst_buf, stride, palette_remap)`（`src/gfx/blitspr.c`，原版 0x4E583）把 RLE 圖像經換色表畫進緩衝區。施法演出（`fd2_play_spell_cast_sequence`、`fd2_play_figani_animation_loop`）每次連續呼叫兩次：BG.DAT 的背景畫在 (0, 0x32)、TAI.DAT 的地形底座畫在 (0xA4, 0x9D)，列距 0x140，換色表取 `data_fd2_graphics_palette_remap_tables_base` 的換色表。執行的指令只取決於圖像標頭的寬度與列數和命令串流（0x4E58C-0x4E596 讀標頭，0x4E5C8-0x4E636 依命令 byte 分派、以長度計數 `REP STOSB`／`LOOP`、以剩餘欄數與列數決定換列與結束）；座標、列距、目的緩衝區與換色表只決定讀寫的位址與寫入的值（0x4E59C-0x4E5BC 算起點與換列跳躍量、0x4E5DC 等三處查表），不影響路徑。
 
 兩種計時快照都不會進入施法演出，所以直接呼叫。函式不讀遊戲狀態，只用一張能執行程式碼、已載入換色表的快照（CH02 待命）；圖像以 `dat` 從 BG.DAT、TAI.DAT 讀進測試緩衝區，與遊戲以 `fd2_load_dat_resource` 載入的 bytes 相同，目的緩衝區是另一個測試緩衝區。
 
@@ -34,15 +34,15 @@ dat fd2_game_files/TAI.DAT 17 buf6
 dat fd2_game_files/TAI.DAT 24 buf7
 dat fd2_game_files/TAI.DAT 29 buf8
 dat fd2_game_files/TAI.DAT 32 buf9
-call fd2_rle_blit_with_palette_remap buf0 0 0x32 buf10 0x140 *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0x6]
-call fd2_rle_blit_with_palette_remap buf1 0 0x32 buf10 0x140 *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0xa]
-call fd2_rle_blit_with_palette_remap buf2 0 0x32 buf10 0x140 *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0xe]
-call fd2_rle_blit_with_palette_remap buf3 0 0x32 buf10 0x140 *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0x12]
-call fd2_rle_blit_with_palette_remap buf4 0 0x32 buf10 0x140 *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0x16]
-call fd2_rle_blit_with_palette_remap buf5 0xa4 0x9d buf10 0x140 *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0x1a]
-call fd2_rle_blit_with_palette_remap buf6 0xa4 0x9d buf10 0x140 *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0x1e]
-call fd2_rle_blit_with_palette_remap buf7 0xa4 0x9d buf10 0x140 *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0x22]
-call fd2_rle_blit_with_palette_remap buf8 0xa4 0x9d buf10 0x140 *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0x26]
-call fd2_rle_blit_with_palette_remap buf9 0xa4 0x9d buf10 0x140 *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0x2a]
+call fd2_rle_blit_with_palette_remap buf0 0 0x32 buf10 0x140 *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0x6]
+call fd2_rle_blit_with_palette_remap buf1 0 0x32 buf10 0x140 *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0xa]
+call fd2_rle_blit_with_palette_remap buf2 0 0x32 buf10 0x140 *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0xe]
+call fd2_rle_blit_with_palette_remap buf3 0 0x32 buf10 0x140 *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0x12]
+call fd2_rle_blit_with_palette_remap buf4 0 0x32 buf10 0x140 *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0x16]
+call fd2_rle_blit_with_palette_remap buf5 0xa4 0x9d buf10 0x140 *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0x1a]
+call fd2_rle_blit_with_palette_remap buf6 0xa4 0x9d buf10 0x140 *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0x1e]
+call fd2_rle_blit_with_palette_remap buf7 0xa4 0x9d buf10 0x140 *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0x22]
+call fd2_rle_blit_with_palette_remap buf8 0xa4 0x9d buf10 0x140 *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0x26]
+call fd2_rle_blit_with_palette_remap buf9 0xa4 0x9d buf10 0x140 *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0x2a]
 track fd2_rle_blit_with_palette_remap arg0:h0x6580 arg1:x arg2:x arg3:x arg4:x arg5:x
 ```

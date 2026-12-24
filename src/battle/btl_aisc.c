@@ -315,7 +315,7 @@ int fd2_ai_score_offensive_spell(uint32 caster_idx, uint32 team)
             (uint32)move_cost_row, caster_x, caster_y,
             (uint32)spell->cast_range,
             (uint32)data_fd2_battle_tile_map_ptr,
-            (uint32)data_fd2_tile_attribute_flags_buffer_ptr);
+            (uint32)data_fd2_tile_attribute_table_ptr);
         n_cast_tiles = fd2_collect_unmarked_tile_positions((uint32)cast_tiles);
         fd2_battle_reset_tile_transient_state(
             (uint32)data_fd2_battle_tile_map_ptr);
@@ -509,7 +509,7 @@ int fd2_ai_score_item_use(uint32 caster_idx, uint32 team)
  * AI physical attack planner: scores an attack with the unit's equipped
  * weapon from every tile the unit can move to, on every unit the weapon
  * reaches from there, and keeps the best candidate in
- * data_fd2_battle_ai_best_physical_score, _target_x, _target_y and
+ * data_fd2_battle_ai_best_physical_score, _move_x, _move_y and
  * _target_idx. The paired executor is fd2_execute_ai_physical_attack.
  *
  * caster_idx: runtime_char index of the unit that would attack.
@@ -635,7 +635,7 @@ int fd2_ai_score_physical_attack(uint32 caster_idx, uint32 team)
     fd2_init_movement_range_floodfill(
         (uint32)move_cost_row, caster_x, caster_y, move_range,
         (uint32)data_fd2_battle_tile_map_ptr,
-        (uint32)data_fd2_tile_attribute_flags_buffer_ptr);
+        (uint32)data_fd2_tile_attribute_table_ptr);
     fd2_mark_char_occupant_tiles_for_team(caster_idx, team);
     n_move_tiles = fd2_collect_unmarked_tile_positions((uint32)move_tiles);
     fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
@@ -704,8 +704,8 @@ int fd2_ai_score_physical_attack(uint32 caster_idx, uint32 team)
                 || (score == data_fd2_battle_ai_best_physical_score
                     && damage > best_damage)) {
                 best_damage = damage;
-                data_fd2_battle_ai_best_physical_target_x = move_x;
-                data_fd2_battle_ai_best_physical_target_y = move_y;
+                data_fd2_battle_ai_best_physical_move_x = move_x;
+                data_fd2_battle_ai_best_physical_move_y = move_y;
                 data_fd2_battle_ai_best_physical_target_idx = target_idx;
                 data_fd2_battle_ai_best_physical_score = score;
             }
@@ -779,19 +779,19 @@ int32 data_fd2_battle_ai_best_item_score;
  * data_fd2_battle_ai_best_item_score. */
 uint32 data_fd2_battle_ai_best_item_slot;
 
-/* data_fd2_battle_ai_best_physical_target_x @ 0x53C43
+/* data_fd2_battle_ai_best_physical_move_x @ 0x53C43
  *
  * Map tile x the attacker walks to before the best physical attack
  * (fd2_ai_walk_to_target_tile), not the tile of the unit it attacks; that unit is
  * data_fd2_battle_ai_best_physical_target_idx. See
  * data_fd2_battle_ai_best_physical_score. */
-uint32 data_fd2_battle_ai_best_physical_target_x;
+uint32 data_fd2_battle_ai_best_physical_move_x;
 
-/* data_fd2_battle_ai_best_physical_target_y @ 0x53C47
+/* data_fd2_battle_ai_best_physical_move_y @ 0x53C47
  *
  * Map tile y the attacker walks to before the best physical attack. See
- * data_fd2_battle_ai_best_physical_target_x. */
-uint32 data_fd2_battle_ai_best_physical_target_y;
+ * data_fd2_battle_ai_best_physical_move_x. */
+uint32 data_fd2_battle_ai_best_physical_move_y;
 
 /* data_fd2_battle_ai_best_physical_target_idx @ 0x53C4B
  *
@@ -819,6 +819,6 @@ uint32 data_fd2_battle_ai_best_physical_target_idx;
  * It is compared with AI_SCORE_ACTION_THRESHOLD and with the best spell and item
  * scores in the same way as data_fd2_battle_ai_best_spell_score.
  *
- * data_fd2_battle_ai_best_physical_target_x, _target_y and _target_idx are written
+ * data_fd2_battle_ai_best_physical_move_x, _move_y and _target_idx are written
  * together with it and are not reset. */
 int32 data_fd2_battle_ai_best_physical_score;

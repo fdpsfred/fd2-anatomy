@@ -92,11 +92,11 @@ Ghidra 分析時誤建的參考。它們不影響涵蓋率。
 | 函式 | 指令 | 指向 | 數值的實際意義 |
 |---|---|---|---|
 | `fd2_wait_n_bios_ticks` | 0x17AD6 `ADD EAX,0x10000` | 0x10000 | BIOS 計時（0x46C 的 16 位元值）倒轉時補上 65536 |
-| `fd2_tick_summon_spell_setup_pre_animation_8slot` | 0x26178 `MOVSD` | 0x10000 | 從 0x523E1 複製的資料值 0x10000（0x523E1 沒有 fixup） |
+| `fd2_tick_cast_anim_fire` | 0x26178 `MOVSD` | 0x10000 | 從 0x523E1 複製的資料值 0x10000（0x523E1 沒有 fixup） |
 | `fd2_load_save_and_init_engine` | 0x103BE `PUSH 0x32a00` | 0x32A00 | `fwrite` 的筆數，207360 byte = `FD2.TMP` 的大小 |
-| `fd2_load_portrait_to_cache` | 0x110A3 `PUSH 0x32a00` | 0x32A00 | `malloc` 的大小（同上） |
-| `fd2_restore_portrait_cache_from_tmp` | 0x29136 `PUSH 0x32a00` | 0x32A00 | `malloc` 的大小（同上） |
-| `fd2_restore_portrait_cache_from_tmp` | 0x29149 `PUSH 0x32a00` | 0x32A00 | `fread` 的筆數（同上） |
+| `fd2_load_map_sprites_to_cache` | 0x110A3 `PUSH 0x32a00` | 0x32A00 | `malloc` 的大小（同上） |
+| `fd2_restore_map_sprite_cache_from_tmp` | 0x29136 `PUSH 0x32a00` | 0x32A00 | `malloc` 的大小（同上） |
+| `fd2_restore_map_sprite_cache_from_tmp` | 0x29149 `PUSH 0x32a00` | 0x32A00 | `fread` 的筆數（同上） |
 | `fd2_play_final_chapter_30_ending` | 0x2C449 `PUSH 0x36b00` | 0x36B00 | `malloc` 的大小，224000 byte |
 | `fd2_play_final_chapter_30_ending` | 0x2C45A `PUSH 0x36b00` | 0x36B00 | `memset` 的長度（同上） |
 

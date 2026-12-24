@@ -21,7 +21,7 @@ vaddr，會隨 Ghidra 重分析穩定不變，但若要引用具體數值請即�
 | 模組 | `.c` 檔 | 代表 Ghidra 符號 | 對應 program_info |
 |---|---|---|---|
 | `ail` | dllload | `VMM_lock` @0x36316、`MEM_alloc_DOS` @0x361cc、`DLL_load` @0x3647b、`FILE_read` @0x36955；全域 `MEM_alloc` @0x52758 | `ail.md`（vendor 的支援模組 `DLLLOAD.C`）；程式庫本體見 `ail/`，編譯設定見 `original_compiler.md` |
-| `anim` | anicine, anicombt, anidec, aniend, anispell, anisummn, aniui, aniwalk | `fd2_walk_path_animation_loop` @0x13488、`fd2_animate_spell_projectile_paths` @0x1df58、`fd2_animate_bg_scroll_right_transition` @0x29c90 | `anim.md` |
+| `anim` | anicine, anicombt, anidec, aniend, anispell, anisummn, aniui, aniwalk | `fd2_walk_path_animation_loop` @0x13488、`fd2_animate_floating_damage_queue` @0x1df58、`fd2_animate_bg_scroll_right_transition` @0x29c90 | `anim.md` |
 | `audio` | audio | `fd2_set_bgm_track_with_fade` @0x25977、`fd2_play_sfx_with_handle` @0x25a96 | `audio.md`（game 端）；Miles AIL vendor 見 `ail/` |
 | `battle` | battle, btl_ai, btl_aisc, btl_aitg, btl_init, btl_turn | `fd2_game_main_loop` @0x117e7、`fd2_calculate_combat_hit_outcome` @0x29f72 | `battle.md` |
 | `crt` | crt | `crt_equivalent_get_eflags` @0x3ed58、`crt_equivalent_get_eflags_thunk` @0x37f86，以及 atexit／fpe／matherr 的預設處理函式（共 6 個 `crt_equivalent_*`）| 無（CRT 層，見 `crt/symbol_inventory.md`）|

@@ -49,8 +49,8 @@ void fd2_apply_use_effect_dispatch(uint32 caster_idx, uint32 inv_slot,
     uint32 saved_exp;
     int i;
 
-    fd2_load_status_effect_sfx();
-    data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;
+    fd2_load_spell_sfx_bank();
+    data_fd2_battle_floating_damage_queue_count = 0;
     entry = fd2_get_item_effect_entry(
         fd2_get_inventory_slot_item_id(caster_idx, (int)inv_slot));
     effect_param = (uint16)entry->use_param;
@@ -67,16 +67,16 @@ void fd2_apply_use_effect_dispatch(uint32 caster_idx, uint32 inv_slot,
         fd2_cast_status_cure_spell(caster_idx, SPELL_CURE_POISON,
             target_count, p_target_array,
             offsetof(runtime_char, status_turns) + STATUS_POISON);
-        if (data_fd2_battle_spell_aoe_count_and_fx_queue_idx != 0) {
-            fd2_animate_spell_projectile_paths();
+        if (data_fd2_battle_floating_damage_queue_count != 0) {
+            fd2_animate_floating_damage_queue();
         }
         fd2_remove_inventory_slot_at(caster_idx, inv_slot);
     } else if (effect_code == USE_EFFECT_CURE_PARALYSIS) {
         fd2_cast_status_cure_spell(caster_idx, SPELL_CURE_PARALYSIS,
             target_count, p_target_array,
             offsetof(runtime_char, status_turns) + STATUS_PARALYSIS);
-        if (data_fd2_battle_spell_aoe_count_and_fx_queue_idx != 0) {
-            fd2_animate_spell_projectile_paths();
+        if (data_fd2_battle_floating_damage_queue_count != 0) {
+            fd2_animate_floating_damage_queue();
         }
         fd2_remove_inventory_slot_at(caster_idx, inv_slot);
     } else if (effect_code == USE_EFFECT_RAISE_AP) {
@@ -112,7 +112,7 @@ void fd2_apply_use_effect_dispatch(uint32 caster_idx, uint32 inv_slot,
             }
         }
         fd2_composite_battle_frame(0);
-        fd2_animate_spell_projectile_paths();
+        fd2_animate_floating_damage_queue();
         fd2_remove_inventory_slot_at(caster_idx, inv_slot);
     } else if (effect_code == USE_EFFECT_DX_UP) {
         fd2_cast_speed_boost_spell(caster_idx, target_count, p_target_array);
@@ -165,7 +165,7 @@ void fd2_apply_use_effect_dispatch(uint32 caster_idx, uint32 inv_slot,
             }
         }
         fd2_composite_battle_frame(0);
-        fd2_animate_spell_projectile_paths();
+        fd2_animate_floating_damage_queue();
     } else if (effect_code == USE_EFFECT_FLASH_SPELL_DAMAGE) {
         fd2_apply_attack_spell_damage(caster_idx, (int32)target_count,
             p_target_array, effect_param);
@@ -180,7 +180,7 @@ void fd2_apply_use_effect_dispatch(uint32 caster_idx, uint32 inv_slot,
     }
 
     data_fd2_battle_pending_xp_credit = 0;
-    fd2_stop_and_free_status_effect_sfx();
+    fd2_stop_and_free_spell_sfx_bank();
     pending_drops = fd2_collect_pending_death_drops((uint32)drops_buf);
     fd2_play_death_animation_and_mark_dead();
     fd2_process_battle_drop_entries(caster_idx, (uint32)pending_drops,
@@ -237,7 +237,7 @@ void fd2_apply_item_stat_modifier_with_anim(
     fd2_show_damage_number(stat_delta, UI_SPRITE_FLOAT_DIGITS_WHITE,
                            (uint32)target_id);
     fd2_composite_battle_frame(0);
-    fd2_animate_spell_projectile_paths();
+    fd2_animate_floating_damage_queue();
     fd2_recalculate_combat_stats(caster_idx);
     fd2_remove_inventory_slot_at(caster_idx, inv_slot);
 }
@@ -260,11 +260,11 @@ void fd2_apply_item_stat_modifier_with_anim(
  * for every target lets fd2_calc_magic_damage roll the damage and subtract
  * it from HP: a return of 0 shows the miss indicator, any other value is
  * shown as a number in the white digits. Ends by composing the battle frame
- * and running the queued spell projectile paths. The function itself reads
+ * and running the queued floating numbers. The function itself reads
  * or writes no game state; it does not clear
- * data_fd2_battle_spell_aoe_count_and_fx_queue_idx and does not deduct MP.
+ * data_fd2_battle_floating_damage_queue_count and does not deduct MP.
  *
- * The tail (compose the frame, run the projectile paths, restore the
+ * The tail (compose the frame, run the floating numbers, restore the
  * registers and return) is the one at 0x21190 that the other spell workers
  * of this group jump into.
  *
@@ -297,7 +297,7 @@ void fd2_apply_attack_spell_damage(uint32 caster_idx, int32 target_count,
     }
 
     fd2_composite_battle_frame(0);
-    fd2_animate_spell_projectile_paths();
+    fd2_animate_floating_damage_queue();
 }
 
 /* ----------------------------------------------------------------
@@ -313,13 +313,13 @@ void fd2_apply_attack_spell_damage(uint32 caster_idx, int32 target_count,
  *   target_idx_array   address of the byte array of target runtime_char
  *                      indices.
  *
- * Clears data_fd2_battle_spell_aoe_count_and_fx_queue_idx (the queue of
- * effects fd2_animate_spell_projectile_paths plays at the end), plays the
+ * Clears data_fd2_battle_floating_damage_queue_count (the queue of
+ * effects fd2_animate_floating_damage_queue plays at the end), plays the
  * impact and flash animations of the spell, deducts the spell's MP from
  * the caster, then for every target lets fd2_calc_magic_damage roll the
  * damage and subtract it from HP: a return of 0 shows the miss indicator,
  * any other value is shown as a number in the white digits. Ends by
- * composing the battle frame and running the queued projectile paths.
+ * composing the battle frame and running the queued floating numbers.
  *
  * The same steps as fd2_execute_offensive_targeted_spell except the second
  * animation (fd2_animate_spell_full_screen_flash instead of
@@ -338,7 +338,7 @@ void fd2_execute_offensive_full_screen_flash_spell(
     int32 i;
     int damage;
 
-    data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;
+    data_fd2_battle_floating_damage_queue_count = 0;
 
     fd2_animate_spell_impact_per_target(caster_idx, spell_id, target_count, target_idx_array);
     fd2_animate_spell_full_screen_flash(caster_idx, spell_id, target_count, target_idx_array);
@@ -358,7 +358,7 @@ void fd2_execute_offensive_full_screen_flash_spell(
     }
 
     fd2_composite_battle_frame(0);
-    fd2_animate_spell_projectile_paths();
+    fd2_animate_floating_damage_queue();
 }
 
 /* ----------------------------------------------------------------
@@ -381,19 +381,19 @@ void fd2_execute_offensive_full_screen_flash_spell(
  * that the caster has enough), and lets fd2_cast_status_cure_spell animate
  * and cure the targets, which queues a number or a miss indicator per
  * target. When the queue is not empty it is played by
- * fd2_animate_spell_projectile_paths (a tail jump in the original, 0x22AEF).
+ * fd2_animate_floating_damage_queue (a tail jump in the original, 0x22AEF).
  * All parameters are only forwarded.
  * ---------------------------------------------------------------- */
 void fd2_apply_status_effect_with_anim(uint32 caster_idx,
     uint32 /* enum spell_id */ spell_id, uint32 target_count,
     uint32 target_idx_array, uint32 status_byte_offset)
 {
-    data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;
+    data_fd2_battle_floating_damage_queue_count = 0;
     fd2_deduct_caster_mp(caster_idx, spell_id);
     fd2_cast_status_cure_spell(caster_idx, spell_id,
         target_count, target_idx_array, status_byte_offset);
-    if (data_fd2_battle_spell_aoe_count_and_fx_queue_idx != 0) {
-        fd2_animate_spell_projectile_paths();
+    if (data_fd2_battle_floating_damage_queue_count != 0) {
+        fd2_animate_floating_damage_queue();
     }
 }
 
@@ -568,8 +568,8 @@ void fd2_cast_spell_17_teleport(uint32 caster, uint32 target_count,
  * own), then for every target lets fd2_apply_hp_heal_and_award_xp heal it
  * and credit the EXP, and shows the amount it returns (the heal before the
  * hp_max cap) as a number in the green digits. Ends by composing the
- * battle frame and running the queued spell projectile paths. It does not
- * clear data_fd2_battle_spell_aoe_count_and_fx_queue_idx.
+ * battle frame and running the queued floating numbers. It does not
+ * clear data_fd2_battle_floating_damage_queue_count.
  *
  * The tail is the shared one at 0x21190 (0x21204 JMP).
  *
@@ -596,7 +596,7 @@ void fd2_cast_group_hp_heal_spell(uint32 caster_idx, int32 target_count,
     }
 
     fd2_composite_battle_frame(0);
-    fd2_animate_spell_projectile_paths();
+    fd2_animate_floating_damage_queue();
 }
 
 /* ----------------------------------------------------------------
@@ -612,13 +612,13 @@ void fd2_cast_group_hp_heal_spell(uint32 caster_idx, int32 target_count,
  *   target_idx_array   address of the byte array of target runtime_char
  *                      indices.
  *
- * Clears data_fd2_battle_spell_aoe_count_and_fx_queue_idx (the queue of
- * effects fd2_animate_spell_projectile_paths plays at the end), plays the
+ * Clears data_fd2_battle_floating_damage_queue_count (the queue of
+ * effects fd2_animate_floating_damage_queue plays at the end), plays the
  * impact and blink animations of the spell, deducts the spell's MP from
  * the caster, then for every target lets fd2_calc_magic_damage roll the
  * damage and subtract it from HP: a return of 0 shows the miss indicator,
  * any other value is shown as a number in the white digits. Ends by
- * composing the battle frame and running the queued projectile paths.
+ * composing the battle frame and running the queued floating numbers.
  *
  * The tail is the shared one at 0x21190 (0x2128E JGE).
  * fd2_execute_offensive_targeted_spell_variant_b is a second copy of this
@@ -637,7 +637,7 @@ void fd2_execute_offensive_targeted_spell(uint32 caster_idx,
     int32 i;
     int damage;
 
-    data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;
+    data_fd2_battle_floating_damage_queue_count = 0;
 
     fd2_animate_spell_impact_per_target(caster_idx, spell_id, target_count, target_idx_array);
     fd2_animate_spell_overlay_blink(caster_idx, spell_id, target_count, target_idx_array);
@@ -657,7 +657,7 @@ void fd2_execute_offensive_targeted_spell(uint32 caster_idx,
     }
 
     fd2_composite_battle_frame(0);
-    fd2_animate_spell_projectile_paths();
+    fd2_animate_floating_damage_queue();
 }
 
 /* ----------------------------------------------------------------
@@ -671,12 +671,12 @@ void fd2_execute_offensive_targeted_spell(uint32 caster_idx,
  *                      on to the impact animation.
  *   target_idx_array   byte array of target runtime_char indices.
  *
- * Clears data_fd2_battle_spell_aoe_count_and_fx_queue_idx, plays the impact
+ * Clears data_fd2_battle_floating_damage_queue_count, plays the impact
  * animation of SPELL_DEATH_CURSE on every selected target and deducts its
  * MP, then lets fd2_calc_magic_damage roll the damage on the first target
  * only: a return of 0 shows the miss indicator, any other value is shown as
  * a number in the white digits. Ends by composing the battle frame and
- * running the queued spell projectile paths.
+ * running the queued floating numbers.
  *
  * The spell's area radius is 0, so the target array holds one unit. Unlike
  * fd2_execute_offensive_targeted_spell it has no second (blink) animation
@@ -688,7 +688,7 @@ void fd2_execute_offensive_single_target_spell_id_9(uint32 caster_idx, uint32 ta
 {
     int damage;
 
-    data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;
+    data_fd2_battle_floating_damage_queue_count = 0;
 
     fd2_animate_spell_impact_per_target(caster_idx, SPELL_DEATH_CURSE, target_count,
                                         (uint32)target_idx_array);
@@ -704,7 +704,7 @@ void fd2_execute_offensive_single_target_spell_id_9(uint32 caster_idx, uint32 ta
     }
 
     fd2_composite_battle_frame(0);
-    fd2_animate_spell_projectile_paths();
+    fd2_animate_floating_damage_queue();
 }
 
 /* ----------------------------------------------------------------
@@ -728,7 +728,7 @@ void fd2_execute_offensive_targeted_spell_variant_b(
     int32 i;
     int damage;
 
-    data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;
+    data_fd2_battle_floating_damage_queue_count = 0;
 
     fd2_animate_spell_impact_per_target(caster_idx, spell_id, target_count, target_idx_array);
     fd2_animate_spell_overlay_blink(caster_idx, spell_id, target_count, target_idx_array);
@@ -748,7 +748,7 @@ void fd2_execute_offensive_targeted_spell_variant_b(
     }
 
     fd2_composite_battle_frame(0);
-    fd2_animate_spell_projectile_paths();
+    fd2_animate_floating_damage_queue();
 }
 
 /* ----------------------------------------------------------------
@@ -779,7 +779,7 @@ void fd2_execute_offensive_targeted_spell_variant_b(
  *   - otherwise the boost does not stack: the MISS mark is queued, and
  *     neither the timer nor the experience changes.
  * Finally the battle frame is composited (the palette cycle advances) and
- * fd2_animate_spell_projectile_paths plays the queued numbers and marks.
+ * fd2_animate_floating_damage_queue plays the queued numbers and marks.
  *
  * The target index is read from the array at each use instead of being
  * kept in a local: the original keeps the address of the entry in EDI
@@ -832,7 +832,7 @@ void fd2_cast_ap_boost_spell(int caster_unit_id, int num_targets,
     }
 
     fd2_composite_battle_frame(0);
-    fd2_animate_spell_projectile_paths();
+    fd2_animate_floating_damage_queue();
 }
 
 
@@ -865,7 +865,7 @@ void fd2_cast_ap_boost_spell(int caster_unit_id, int num_targets,
  *   - otherwise the boost does not stack: the MISS mark is queued, and
  *     neither the timer nor the experience changes.
  * Finally the battle frame is composited (the palette cycle advances) and
- * fd2_animate_spell_projectile_paths plays the queued numbers and marks.
+ * fd2_animate_floating_damage_queue plays the queued numbers and marks.
  *
  * The target index is read from the array at each use for the reason
  * given at fd2_cast_ap_boost_spell (0x228F7-0x228FB, 0x228A7, 0x22936).
@@ -912,7 +912,7 @@ void fd2_cast_dp_boost_spell(int caster_unit_id, int num_targets,
     }
 
     fd2_composite_battle_frame(0);
-    fd2_animate_spell_projectile_paths();
+    fd2_animate_floating_damage_queue();
 }
 
 
@@ -941,7 +941,7 @@ void fd2_cast_dp_boost_spell(int caster_unit_id, int num_targets,
  * The original ends by jumping to the shared POP/RET tail at 0x22BBE
  * (inside fd2_composite_battle_frame_zero), and
  * fd2_cast_status_inflict_spell jumps into this body at 0x22A7B to reuse
- * the fd2_animate_spell_projectile_paths call; both are compiler tail
+ * the fd2_animate_floating_damage_queue call; both are compiler tail
  * merging, written here as an ordinary end of function.
  *
  * Callers: fd2_apply_use_effect_dispatch (0x20E65),
@@ -985,7 +985,7 @@ void fd2_cast_speed_boost_spell(uint32 caster_idx, uint32 target_count,
     }
 
     fd2_composite_battle_frame(0);
-    fd2_animate_spell_projectile_paths();
+    fd2_animate_floating_damage_queue();
 }
 
 
@@ -994,7 +994,7 @@ void fd2_cast_speed_boost_spell(uint32 caster_idx, uint32 target_count,
  *
  * Effect of SPELL_REACTIVATE (行動術): lets a unit that has already acted
  * this turn act again. Empties the floating damage queue
- * (data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0), deducts the caster's
+ * (data_fd2_battle_floating_damage_queue_count = 0), deducts the caster's
  * MP for SPELL_REACTIVATE, and plays the impact and status-overlay
  * animations for SPELL_REACTIVATE. Then for each target:
  *   - a target without CHARFLAG_ACTED in flags has nothing to re-enable
@@ -1003,7 +1003,7 @@ void fd2_cast_speed_boost_spell(uint32 caster_idx, uint32 target_count,
  *     8 * xp_level pending XP is credited, where xp_level is the target's
  *     level plus ADVANCED_JOB_LEVEL_BONUS for an advanced job.
  * The spell draws no RNG. After compositing the battle frame,
- * fd2_animate_spell_projectile_paths draws the queued miss marks; it runs
+ * fd2_animate_floating_damage_queue draws the queued miss marks; it runs
  * only when the queue is not empty (fd2_show_miss_indicator queues nothing
  * for a unit outside the battle view).
  *
@@ -1021,7 +1021,7 @@ void fd2_execute_reactivate_spell_id_25(int caster_idx, int target_count,
     runtime_char *target;
     uint32 xp_level;
 
-    data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;
+    data_fd2_battle_floating_damage_queue_count = 0;
     fd2_deduct_caster_mp((uint32)caster_idx, SPELL_REACTIVATE);
     fd2_animate_spell_impact_per_target(
         (uint32)caster_idx, SPELL_REACTIVATE,
@@ -1051,8 +1051,8 @@ void fd2_execute_reactivate_spell_id_25(int caster_idx, int target_count,
     }
 
     fd2_composite_battle_frame(0);
-    if (data_fd2_battle_spell_aoe_count_and_fx_queue_idx != 0) {
-        fd2_animate_spell_projectile_paths();
+    if (data_fd2_battle_floating_damage_queue_count != 0) {
+        fd2_animate_floating_damage_queue();
     }
 }
 
@@ -1088,7 +1088,7 @@ void fd2_cast_status_inflict_spell_wrapper(uint32 caster_idx,
     uint32 /* enum spell_id */ spell_id, uint32 target_count,
     uint32 target_idx_array, uint32 status_byte_offset)
 {
-    data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;
+    data_fd2_battle_floating_damage_queue_count = 0;
     fd2_deduct_caster_mp(caster_idx, spell_id);
     fd2_cast_status_inflict_spell(caster_idx, spell_id,
         target_count, target_idx_array, status_byte_offset);
@@ -1127,8 +1127,8 @@ void fd2_cast_status_inflict_spell_wrapper(uint32 caster_idx,
  * both are only passed on to the two animation functions.
  *
  * The original ends by jumping into fd2_cast_speed_boost_spell at
- * 0x22A7B (its fd2_animate_spell_projectile_paths call) when
- * data_fd2_battle_spell_aoe_count_and_fx_queue_idx is not 0, and
+ * 0x22A7B (its fd2_animate_floating_damage_queue call) when
+ * data_fd2_battle_floating_damage_queue_count is not 0, and
  * otherwise straight to the shared POP/RET tail at 0x22BBE (inside
  * fd2_composite_battle_frame_zero); both are compiler tail merging,
  * written here as an ordinary end of function.
@@ -1186,12 +1186,12 @@ void fd2_cast_status_inflict_spell(uint32 caster_idx, uint32 spell_id,
     }
 
     fd2_composite_battle_frame(0);
-    if (data_fd2_battle_spell_aoe_count_and_fx_queue_idx != 0) {
-        fd2_animate_spell_projectile_paths();
+    if (data_fd2_battle_floating_damage_queue_count != 0) {
+        fd2_animate_floating_damage_queue();
     }
 }
 
-/* data_fd2_battle_spell_aoe_count_and_fx_queue_idx @ 0x53EC4
+/* data_fd2_battle_floating_damage_queue_count @ 0x53EC4
  *
  * Number of slots in use in the three floating number queues,
  * data_fd2_battle_floating_damage_sprite_id_queue, _x_offset_queue and
@@ -1202,11 +1202,11 @@ void fd2_cast_status_inflict_spell(uint32 caster_idx, uint32 spell_id,
  * fd2_show_damage_number and fd2_show_miss_indicator each fill
  * FLOATING_DAMAGE_SPRITES_PER_ENTRY slots and add that number, without checking
  * FLOATING_DAMAGE_QUEUE_CAPACITY; for a unit outside the battle view they add
- * nothing. fd2_animate_spell_projectile_paths plays all
+ * nothing. fd2_animate_floating_damage_queue plays all
  * queued slots, does nothing when it is 0, and leaves it unchanged.
  *
  * Signed: the loop over the slots ends with JGE (0x1E010). */
-int32 data_fd2_battle_spell_aoe_count_and_fx_queue_idx;
+int32 data_fd2_battle_floating_damage_queue_count;
 
 /* data_fd2_battle_pending_xp_credit @ 0x53EC8
  *

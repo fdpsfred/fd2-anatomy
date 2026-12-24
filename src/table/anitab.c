@@ -51,14 +51,14 @@ const uint8 data_fd2_animation_spell_palette_flash_b_table[SPELL_COUNT] = {
  * fd2_cast_earthquake_spell_with_screen_shake. */
 
 /* 0x524F8-0x52510 (20 + 5 bytes) are the initial values of
- * fd2_tick_summon_anim_variant_c_5slot_radial's local arrays x_offsets and
+ * fd2_tick_cast_anim_thunderclap's local arrays x_offsets and
  * row_offsets. */
 
 /* 0x52511-0x52538 (40 bytes) is the initial value of
- * fd2_tick_summon_anim_variant_d_3slot's local array x_offsets. */
+ * fd2_tick_cast_anim_divine_thunder's local array x_offsets. */
 
 /* 0x52539-0x52548 (16 bytes) is the initial value of
- * fd2_tick_summon_anim_variant_e_16slot's local array sprite_base. */
+ * fd2_tick_cast_anim_holy_bolt's local array sprite_base. */
 
 FD2_EXTERN_C_BEGIN
 /* data_fd2_animation_ani_decoder_frame_dispatch_table @ 0x5276A

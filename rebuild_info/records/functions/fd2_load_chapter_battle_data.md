@@ -4,7 +4,7 @@
 
 ## 參數
 - 第 1 個堆疊參數（入口 ESP +4，堆疊呼叫，呼叫者以 ADD ESP 清除）：章號；加 1 當 FDTXT.DAT 的資源編號，乘 3 加 0／1／2 當 FDFIELD.DAT 的 tile map、戰場資料區塊、出場位置表，小於 0xD 時第 6 個我方欄位只給角色 2。依據：000108ab, 000108c9, 000108cd-000108d4, 000108f0, 0001090c, 00010ae1
-- 沒有回傳值的用途：最後 `PUSH 0` 呼叫 fd2_load_chapter_portraits_and_dump_tmp 後落入共用尾段 fd2_noop_stub_b43。依據：00010b3c, 00010b3e, 00010b43
+- 沒有回傳值的用途：最後 `PUSH 0` 呼叫 fd2_place_spawn_group_and_dump_tmp 後落入共用尾段 fd2_noop_stub_b43。依據：00010b3c, 00010b3e, 00010b43
 
 ## 手寫組語函式
 - 否：入口是 `PUSH 0x28` 加 `CALL __CHK` 的編譯器序言，保存四個暫存器並 `SUB ESP,8`，其餘是 cdecl 呼叫；兩條錯誤路徑推入訊息後 JMP 0x10056 共用的印出並結束程式。依據：0001088d-0001089b, 00010a01, 00010a06, 00010a51, 00010a56

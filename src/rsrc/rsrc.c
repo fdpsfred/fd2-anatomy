@@ -73,7 +73,7 @@ uint32 fd2_load_dat_resource(uint32 fname, uint32 buf, uint32 index)
  *
  * Load the backdrop that the battle map of the current chapter is
  * drawn over, from FDOTHER.DAT. Both backdrop buffers
- * (data_fd2_graphics_static_bg_buffer_ptr and
+ * (data_fd2_graphics_map_bg_buffer_ptr and
  * data_fd2_graphics_animated_bg_buffer_ptr) are freed and cleared
  * first; what is loaded depends on data_fd2_chapter_current_chapter_id:
  *
@@ -95,8 +95,8 @@ uint32 fd2_load_dat_resource(uint32 fname, uint32 buf, uint32 index)
  *                     static buffer of BATTLE_VIEW_PITCH by
  *                     BATTLE_VIEW_HEIGHT bytes; the animated buffer is left
  *                     0. The picture is then scrolled down once, by the row
- *                     count in effect (fd2_scroll_static_bg_down_by_rows
- *                     with STATIC_BG_SCROLL_RUN).
+ *                     count in effect (fd2_scroll_map_bg_down_by_rows
+ *                     with MAP_BG_SCROLL_RUN).
  *   any other chapter Nothing is loaded; both buffers stay 0.
  * ---------------------------------------------------------------- */
 void fd2_load_chapter_background_layers(void)
@@ -111,10 +111,10 @@ void fd2_load_chapter_background_layers(void)
     bg_height = PARALLAX_BG_HEIGHT_CH18;
     top_idx = FDOTHER_CH18_BG_TOP;
 
-    if (data_fd2_graphics_static_bg_buffer_ptr != 0) {
-        free((void *)data_fd2_graphics_static_bg_buffer_ptr);
+    if (data_fd2_graphics_map_bg_buffer_ptr != 0) {
+        free((void *)data_fd2_graphics_map_bg_buffer_ptr);
     }
-    data_fd2_graphics_static_bg_buffer_ptr = 0;
+    data_fd2_graphics_map_bg_buffer_ptr = 0;
 
     if (data_fd2_graphics_animated_bg_buffer_ptr != 0) {
         free((void *)data_fd2_graphics_animated_bg_buffer_ptr);
@@ -124,9 +124,9 @@ void fd2_load_chapter_background_layers(void)
     if (data_fd2_chapter_current_chapter_id == CH10 ||
         data_fd2_chapter_current_chapter_id == CH25 ||
         data_fd2_chapter_current_chapter_id == CH26) {
-        data_fd2_graphics_static_bg_buffer_ptr = (uint8 *)fd2_load_dat_resource(
+        data_fd2_graphics_map_bg_buffer_ptr = (uint8 *)fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdother_dat,
-            (uint32)data_fd2_graphics_static_bg_buffer_ptr, FDOTHER_CH10_BG);
+            (uint32)data_fd2_graphics_map_bg_buffer_ptr, FDOTHER_CH10_BG);
         data_fd2_graphics_animated_bg_buffer_ptr = (uint8 *)malloc(SCREEN_SIZE);
     } else if (data_fd2_chapter_current_chapter_id == CH18 ||
                data_fd2_chapter_current_chapter_id == CH22 ||
@@ -146,7 +146,7 @@ void fd2_load_chapter_background_layers(void)
             top_idx = FDOTHER_CH28_BG_TOP;
         }
 
-        data_fd2_graphics_static_bg_buffer_ptr =
+        data_fd2_graphics_map_bg_buffer_ptr =
             (uint8 *)malloc(bg_width * bg_height);
 
         half_idx = top_idx;
@@ -154,127 +154,127 @@ void fd2_load_chapter_background_layers(void)
             (uint32)data_fd2_string_resource_filename_fdother_dat,
             (uint32)data_fd2_graphics_animated_bg_buffer_ptr, half_idx);
         fd2_rle_blit_sprite((uint32)data_fd2_graphics_animated_bg_buffer_ptr, 0, 0,
-            (uint32)data_fd2_graphics_static_bg_buffer_ptr, bg_width, RLE_PALETTE_OP_PASSTHROUGH);
+            (uint32)data_fd2_graphics_map_bg_buffer_ptr, bg_width, RLE_PALETTE_OP_PASSTHROUGH);
 
         bottom = fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdother_dat,
             (uint32)data_fd2_graphics_animated_bg_buffer_ptr, half_idx + 1);
         data_fd2_graphics_animated_bg_buffer_ptr = (uint8 *)bottom;
         fd2_rle_blit_sprite(bottom, 0, bg_height / 2,
-            (uint32)data_fd2_graphics_static_bg_buffer_ptr, bg_width, RLE_PALETTE_OP_PASSTHROUGH);
+            (uint32)data_fd2_graphics_map_bg_buffer_ptr, bg_width, RLE_PALETTE_OP_PASSTHROUGH);
 
         free((void *)data_fd2_graphics_animated_bg_buffer_ptr);
         data_fd2_graphics_animated_bg_buffer_ptr = 0;
         return;
     } else if (data_fd2_chapter_current_chapter_id == CH24) {
-        data_fd2_graphics_static_bg_buffer_ptr = (uint8 *)malloc(BATTLE_VIEW_PITCH * BATTLE_VIEW_HEIGHT);
+        data_fd2_graphics_map_bg_buffer_ptr = (uint8 *)malloc(BATTLE_VIEW_PITCH * BATTLE_VIEW_HEIGHT);
 
         data_fd2_graphics_animated_bg_buffer_ptr = (uint8 *)(fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdother_dat,
             (uint32)data_fd2_graphics_animated_bg_buffer_ptr, FDOTHER_CH24_BG));
         fd2_rle_blit_sprite((uint32)data_fd2_graphics_animated_bg_buffer_ptr, 0, 0,
-            (uint32)data_fd2_graphics_static_bg_buffer_ptr, BATTLE_VIEW_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
+            (uint32)data_fd2_graphics_map_bg_buffer_ptr, BATTLE_VIEW_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
 
         free((void *)data_fd2_graphics_animated_bg_buffer_ptr);
         data_fd2_graphics_animated_bg_buffer_ptr = 0;
-        fd2_scroll_static_bg_down_by_rows(STATIC_BG_SCROLL_RUN);
+        fd2_scroll_map_bg_down_by_rows(MAP_BG_SCROLL_RUN);
         return;
     } else if (data_fd2_chapter_current_chapter_id == CH29 ||
                data_fd2_chapter_current_chapter_id == CH30) {
-        data_fd2_graphics_static_bg_buffer_ptr = (uint8 *)fd2_load_dat_resource(
+        data_fd2_graphics_map_bg_buffer_ptr = (uint8 *)fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdother_dat,
-            (uint32)data_fd2_graphics_static_bg_buffer_ptr, FDOTHER_CH29_BG);
+            (uint32)data_fd2_graphics_map_bg_buffer_ptr, FDOTHER_CH29_BG);
         data_fd2_graphics_animated_bg_buffer_ptr = (uint8 *)malloc(SCREEN_SIZE);
     }
 }
 
 /* ----------------------------------------------------------------
- * fd2_load_portrait_to_cache @ 0x11019
+ * fd2_load_map_sprites_to_cache @ 0x11019
  *
- * Make sure the sprites of one portrait of FDICON.B24 are in the sprite
- * cache (data_fd2_portrait_sprite_cache) and return the cache slot that
- * holds them. portrait_id selects the PORTRAIT_CACHE_SLOT_FRAME_COUNT
+ * Make sure the sprites of one form of FDICON.B24 are in the sprite
+ * cache (data_fd2_map_sprite_cache) and return the cache slot that
+ * holds them. form_id selects the MAP_SPRITE_CACHE_SLOT_FRAME_COUNT
  * consecutive sprites of the file that start at sprite
- * portrait_id * PORTRAIT_CACHE_SLOT_FRAME_COUNT. fp is the open file, a
+ * form_id * MAP_SPRITE_CACHE_SLOT_FRAME_COUNT. fp is the open file, a
  * FILE *.
  *
  * Every call first reads the offset table of the file into a temporary
- * buffer and takes the file offsets of the portrait's sprites and the
+ * buffer and takes the file offsets of the form's sprites and the
  * entry after them, which is where their data ends. Then:
  *
- *   - No slot is in use (data_fd2_resource_portrait_cache_count is 0):
+ *   - No slot is in use (data_fd2_resource_map_sprite_cache_count is 0):
  *     the cache buffer is allocated, the sprite data is read to
- *     PORTRAIT_CACHE_OFFSET_TABLE_SIZE in it, right after the cache's
+ *     MAP_SPRITE_CACHE_OFFSET_TABLE_SIZE in it, right after the cache's
  *     own offset table, and the result is slot 0.
- *   - portrait_id is in data_fd2_resource_portrait_cache_id_list_base:
+ *   - form_id is in data_fd2_resource_map_sprite_cache_form_id_list:
  *     the result is its slot and nothing changes.
  *   - Otherwise the sprite data is read to the end of the data already
- *     in the cache (data_fd2_resource_portrait_cache_buffer_used) and
+ *     in the cache (data_fd2_resource_map_sprite_cache_buffer_used) and
  *     the result is the next slot.
  *
- * A new slot gets portrait_id in the id list and its
- * PORTRAIT_CACHE_SLOT_FRAME_COUNT entries of the cache's offset table:
+ * A new slot gets form_id in the id list and its
+ * MAP_SPRITE_CACHE_SLOT_FRAME_COUNT entries of the cache's offset table:
  * where each sprite starts, counted from the start of the cache buffer.
  *
  * Nothing is checked: not the results of malloc, fseek and fread, not
- * the slot count against PORTRAIT_CACHE_SLOT_CAPACITY, and not the data
- * against PORTRAIT_CACHE_SIZE. The buffer read from the file holds
- * PORTRAIT_FILE_SPRITE_COUNT entries, so for the last portrait of the
+ * the slot count against MAP_SPRITE_CACHE_SLOT_CAPACITY, and not the data
+ * against MAP_SPRITE_CACHE_SIZE. The buffer read from the file holds
+ * MAP_SPRITE_FILE_SPRITE_COUNT entries, so for the last form of the
  * file (139) the entry after its sprites is read from past the end of
  * the buffer; the file itself has that entry (the file size).
  * ---------------------------------------------------------------- */
-int fd2_load_portrait_to_cache(uint32 portrait_id, uint32 fp)
+int fd2_load_map_sprites_to_cache(uint32 form_id, uint32 fp)
 {
-    int32  sprite_file_offsets[PORTRAIT_CACHE_SLOT_FRAME_COUNT + 1];
+    int32  sprite_file_offsets[MAP_SPRITE_CACHE_SLOT_FRAME_COUNT + 1];
     int32  sprite_data_size;
     int32 *file_offset_table;
     /* A variable, not the constant at each use: the original loads 0x780
      * into EDI once (0x1102E) and adds the register (0x110D6, 0x110EB,
      * 0x11109). */
-    int    first_slot_data_start = PORTRAIT_CACHE_OFFSET_TABLE_SIZE;
+    int    first_slot_data_start = MAP_SPRITE_CACHE_OFFSET_TABLE_SIZE;
     int    i;
     int    slot;
 
-    fseek((FILE *)fp, PORTRAIT_FILE_HEADER_SIZE, SEEK_SET);
-    file_offset_table = (int32 *)malloc(PORTRAIT_FILE_OFFSET_TABLE_SIZE);
-    fread(file_offset_table, 1, PORTRAIT_FILE_OFFSET_TABLE_SIZE, (FILE *)fp);
-    for (i = 0; i < (int)PORTRAIT_CACHE_SLOT_FRAME_COUNT + 1; i++) {
+    fseek((FILE *)fp, MAP_SPRITE_FILE_HEADER_SIZE, SEEK_SET);
+    file_offset_table = (int32 *)malloc(MAP_SPRITE_FILE_OFFSET_TABLE_SIZE);
+    fread(file_offset_table, 1, MAP_SPRITE_FILE_OFFSET_TABLE_SIZE, (FILE *)fp);
+    for (i = 0; i < (int)MAP_SPRITE_CACHE_SLOT_FRAME_COUNT + 1; i++) {
         sprite_file_offsets[i] =
-            file_offset_table[portrait_id * PORTRAIT_CACHE_SLOT_FRAME_COUNT + i];
+            file_offset_table[form_id * MAP_SPRITE_CACHE_SLOT_FRAME_COUNT + i];
     }
-    sprite_data_size = sprite_file_offsets[PORTRAIT_CACHE_SLOT_FRAME_COUNT] - sprite_file_offsets[0];
+    sprite_data_size = sprite_file_offsets[MAP_SPRITE_CACHE_SLOT_FRAME_COUNT] - sprite_file_offsets[0];
     free(file_offset_table);
 
-    if (data_fd2_resource_portrait_cache_count == 0) {
-        data_fd2_resource_portrait_cache_id_list_base[0] = portrait_id;
-        data_fd2_portrait_sprite_cache = (uint8 *)malloc(PORTRAIT_CACHE_SIZE);
+    if (data_fd2_resource_map_sprite_cache_count == 0) {
+        data_fd2_resource_map_sprite_cache_form_id_list[0] = form_id;
+        data_fd2_map_sprite_cache = (uint8 *)malloc(MAP_SPRITE_CACHE_SIZE);
         fseek((FILE *)fp, sprite_file_offsets[0], SEEK_SET);
         /* The destination of this fread and of the one below is integer
          * arithmetic on the cache pointer: written as pointer arithmetic,
          * the registers of the loops come out different from the original
          * (0x110D1-0x110D8, 0x1115A-0x11165). */
-        fread((void *)((uint32)data_fd2_portrait_sprite_cache + first_slot_data_start), 1,
+        fread((void *)((uint32)data_fd2_map_sprite_cache + first_slot_data_start), 1,
               sprite_data_size, (FILE *)fp);
-        for (i = 0; i < (int)PORTRAIT_CACHE_SLOT_FRAME_COUNT; i++) {
-            ((int32 *)data_fd2_portrait_sprite_cache)[i] =
+        for (i = 0; i < (int)MAP_SPRITE_CACHE_SLOT_FRAME_COUNT; i++) {
+            ((int32 *)data_fd2_map_sprite_cache)[i] =
                 sprite_file_offsets[i] - sprite_file_offsets[0] + first_slot_data_start;
         }
-        data_fd2_resource_portrait_cache_count++;
-        data_fd2_resource_portrait_cache_buffer_used = sprite_data_size + first_slot_data_start;
+        data_fd2_resource_map_sprite_cache_count++;
+        data_fd2_resource_map_sprite_cache_buffer_used = sprite_data_size + first_slot_data_start;
         return 0;
     }
 
-    for (i = 0; i < data_fd2_resource_portrait_cache_count; i++) {
-        if (portrait_id == data_fd2_resource_portrait_cache_id_list_base[i]) {
+    for (i = 0; i < data_fd2_resource_map_sprite_cache_count; i++) {
+        if (form_id == data_fd2_resource_map_sprite_cache_form_id_list[i]) {
             return i;
         }
     }
-    data_fd2_resource_portrait_cache_id_list_base[i] = portrait_id;
+    data_fd2_resource_map_sprite_cache_form_id_list[i] = form_id;
     fseek((FILE *)fp, sprite_file_offsets[0], SEEK_SET);
-    fread((void *)((uint32)data_fd2_portrait_sprite_cache
-                   + data_fd2_resource_portrait_cache_buffer_used),
+    fread((void *)((uint32)data_fd2_map_sprite_cache
+                   + data_fd2_resource_map_sprite_cache_buffer_used),
           1, sprite_data_size, (FILE *)fp);
-    for (i = 0; i < (int)PORTRAIT_CACHE_SLOT_FRAME_COUNT; i++) {
+    for (i = 0; i < (int)MAP_SPRITE_CACHE_SLOT_FRAME_COUNT; i++) {
         /* The slot's row of the cache's offset table, written as byte
          * arithmetic on the cache pointer where the first slot's loop
          * above indexes it as an int32 array, and with the stride as the
@@ -282,16 +282,16 @@ int fd2_load_portrait_to_cache(uint32 portrait_id, uint32 fp)
          * here, the compiler allocates the registers of the whole function
          * differently from the original (0x1106A-0x11073,
          * 0x11172-0x1118F, 0x111A2-0x111B0). */
-        *(int32 *)(data_fd2_portrait_sprite_cache
-                   + (data_fd2_resource_portrait_cache_count * PORTRAIT_CACHE_SLOT_FRAME_COUNT + i) * 4) =
-            data_fd2_resource_portrait_cache_buffer_used
+        *(int32 *)(data_fd2_map_sprite_cache
+                   + (data_fd2_resource_map_sprite_cache_count * MAP_SPRITE_CACHE_SLOT_FRAME_COUNT + i) * 4) =
+            data_fd2_resource_map_sprite_cache_buffer_used
             + (sprite_file_offsets[i] - sprite_file_offsets[0]);
     }
-    data_fd2_resource_portrait_cache_buffer_used += sprite_data_size;
+    data_fd2_resource_map_sprite_cache_buffer_used += sprite_data_size;
     /* Not slot = count++: the original loads the count, stores it plus 1
      * with LEA and returns the loaded value (0x111A2-0x111B0). */
-    slot = data_fd2_resource_portrait_cache_count;
-    data_fd2_resource_portrait_cache_count = slot + 1;
+    slot = data_fd2_resource_map_sprite_cache_count;
+    data_fd2_resource_map_sprite_cache_count = slot + 1;
     return slot;
 }
 
@@ -323,7 +323,7 @@ int fd2_load_portrait_to_cache(uint32 portrait_id, uint32 fp)
  *      member that would go there is not 鐵諾: that slot is kept for
  *      him, and the member goes to the next slot.
  *   9. The spawn position table is freed, and
- *      fd2_load_chapter_portraits_and_dump_tmp(0) places the units of
+ *      fd2_place_spawn_group_and_dump_tmp(0) places the units of
  *      spawn group 0.
  *
  * When the unit array cannot be allocated or FDICON.B24 cannot be
@@ -356,9 +356,9 @@ void fd2_load_chapter_battle_data(uint32 /* enum chapter_id */ chapter_id)
     data_fd2_chapter_char_spawn_pos_table = (char_spawn_pos_table *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdfield_dat,
         (uint32)data_fd2_chapter_char_spawn_pos_table, fdfield_first + FDFIELD_SPAWN_POS_TABLE);
-    data_fd2_tile_event_data_table_ptr = (chapter_battle_setup *)fd2_load_dat_resource(
+    data_fd2_chapter_battle_setup_ptr = (chapter_battle_setup *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdfield_dat,
-        (uint32)data_fd2_tile_event_data_table_ptr, fdfield_first + FDFIELD_BATTLE_SETUP);
+        (uint32)data_fd2_chapter_battle_setup_ptr, fdfield_first + FDFIELD_BATTLE_SETUP);
     data_fd2_battle_tile_map_ptr = (battle_tile_map *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdfield_dat,
         (uint32)data_fd2_battle_tile_map_ptr, fdfield_first);
@@ -368,25 +368,25 @@ void fd2_load_chapter_battle_data(uint32 /* enum chapter_id */ chapter_id)
     data_fd2_battle_map_height_tiles =
         (int)data_fd2_battle_tile_map_ptr->height;
 
-    fdshap_first = data_fd2_tile_event_data_table_ptr->tile_set_id * FDSHAP_RESOURCES_PER_TILE_SET;
+    fdshap_first = data_fd2_chapter_battle_setup_ptr->tile_set_id * FDSHAP_RESOURCES_PER_TILE_SET;
     data_fd2_battle_scene_tile_gfx_ptr = (void *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdshap_dat,
         (uint32)data_fd2_battle_scene_tile_gfx_ptr, fdshap_first);
-    data_fd2_tile_attribute_flags_buffer_ptr = (tile_attribute *)fd2_load_dat_resource(
+    data_fd2_tile_attribute_table_ptr = (tile_attribute *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdshap_dat,
-        (uint32)data_fd2_tile_attribute_flags_buffer_ptr, fdshap_first + FDSHAP_TILE_ATTRIBUTES);
+        (uint32)data_fd2_tile_attribute_table_ptr, fdshap_first + FDSHAP_TILE_ATTRIBUTES);
 
     fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
 
     data_fd2_battle_party_slot_count =
-        (uint32)data_fd2_tile_event_data_table_ptr->party_slot_count;
-    data_fd2_resource_field_char_record_count =
-        (uint32)data_fd2_tile_event_data_table_ptr->spawn_record_count;
+        (uint32)data_fd2_chapter_battle_setup_ptr->party_slot_count;
+    data_fd2_chapter_spawn_record_count =
+        (uint32)data_fd2_chapter_battle_setup_ptr->spawn_record_count;
     data_fd2_battle_runtime_char_count =
         data_fd2_battle_party_slot_count;
 
-    if (data_fd2_portrait_sprite_cache != 0)
-        free((void *)data_fd2_portrait_sprite_cache);
+    if (data_fd2_map_sprite_cache != 0)
+        free((void *)data_fd2_map_sprite_cache);
     if (data_fd2_battle_runtime_char_array_ptr != NULL)
         free(data_fd2_battle_runtime_char_array_ptr);
 
@@ -401,7 +401,7 @@ void fd2_load_chapter_battle_data(uint32 /* enum chapter_id */ chapter_id)
     }
     unit = data_fd2_battle_runtime_char_array_ptr;
 
-    data_fd2_resource_portrait_cache_count = 0;
+    data_fd2_resource_map_sprite_cache_count = 0;
     fdicon_fp = fopen("FDICON.B24", "rb");
     if (fdicon_fp == NULL) {
         data_fd2_input_int16_regs.w.ax = VIDEO_MODE_TEXT_80X25;
@@ -414,7 +414,7 @@ void fd2_load_chapter_battle_data(uint32 /* enum chapter_id */ chapter_id)
     /* positions[spawn_record_count]: the party's positions follow the
      * one position of each spawn record. Read a byte at a time, the low
      * byte of x and of y (0x10A83, 0x10A86). */
-    spawn_pos = data_fd2_resource_field_char_record_count * sizeof(char_spawn_pos)
+    spawn_pos = data_fd2_chapter_spawn_record_count * sizeof(char_spawn_pos)
         + (const uint8 *)data_fd2_chapter_char_spawn_pos_table
         + offsetof(char_spawn_pos_table, positions);
     member = (const runtime_char *)data_fd2_shared_menu_party_roster_buffer_ptr;
@@ -432,7 +432,7 @@ void fd2_load_chapter_battle_data(uint32 /* enum chapter_id */ chapter_id)
             unit->pos_x = (uint8)x;
             unit->pos_y = (uint8)y;
             spawn_pos += sizeof(char_spawn_pos);
-            unit->sprite_slot = (uint8)fd2_load_portrait_to_cache(
+            unit->sprite_slot = (uint8)fd2_load_map_sprites_to_cache(
                 (uint32)unit->form_id, (uint32)fdicon_fp);
             unit->facing = 0;
             unit->walk_phase = 0;
@@ -449,11 +449,11 @@ void fd2_load_chapter_battle_data(uint32 /* enum chapter_id */ chapter_id)
     fclose(fdicon_fp);
     free((void *)data_fd2_chapter_char_spawn_pos_table);
     data_fd2_chapter_char_spawn_pos_table = 0;
-    fd2_load_chapter_portraits_and_dump_tmp(0);
+    fd2_place_spawn_group_and_dump_tmp(0);
 }
 
 /* ----------------------------------------------------------------
- * fd2_load_chapter_portraits_and_dump_tmp @ 0x10B4E
+ * fd2_place_spawn_group_and_dump_tmp @ 0x10B4E
  *
  * Place the units of one spawn group on the battle map, then write the
  * sprite cache to FD2.TMP.
@@ -469,8 +469,8 @@ void fd2_load_chapter_battle_data(uint32 /* enum chapter_id */ chapter_id)
  * is loaded again from FDFIELD.DAT for the current chapter and freed
  * afterwards. FDICON.B24 is opened for the sprites of the new units.
  * After the units are placed, the whole sprite cache
- * (PORTRAIT_CACHE_SIZE bytes) is written to FD2.TMP, from which
- * fd2_restore_portrait_cache_from_tmp reads it back. The result of
+ * (MAP_SPRITE_CACHE_SIZE bytes) is written to FD2.TMP, from which
+ * fd2_restore_map_sprite_cache_from_tmp reads it back. The result of
  * opening FD2.TMP is not checked.
  *
  * When FDICON.B24 cannot be opened, the screen is put back in text
@@ -479,7 +479,7 @@ void fd2_load_chapter_battle_data(uint32 /* enum chapter_id */ chapter_id)
  * fd2_load_save_and_init_engine for this (0x10B99 -> 0x10056); the two
  * calls are written out here.
  * ---------------------------------------------------------------- */
-void fd2_load_chapter_portraits_and_dump_tmp(uint32 spawn_group)
+void fd2_place_spawn_group_and_dump_tmp(uint32 spawn_group)
 {
     FILE *fp;
     int spawn_idx;
@@ -499,13 +499,13 @@ void fd2_load_chapter_portraits_and_dump_tmp(uint32 spawn_group)
         (uint32)data_fd2_chapter_char_spawn_pos_table,
         data_fd2_chapter_current_chapter_id * FDFIELD_RESOURCES_PER_CHAPTER + FDFIELD_SPAWN_POS_TABLE);
 
-    for (spawn_idx = 0; spawn_idx < data_fd2_resource_field_char_record_count; spawn_idx++) {
+    for (spawn_idx = 0; spawn_idx < data_fd2_chapter_spawn_record_count; spawn_idx++) {
         /* spawn_records[spawn_idx], formed as the original does: the
          * index times the record size plus the setup pointer, then the
          * offset of spawn_records (0x10BD4-0x10BE4). */
         record = (const char_spawn_record *)(
             spawn_idx * sizeof(char_spawn_record)
-            + (const uint8 *)data_fd2_tile_event_data_table_ptr);
+            + (const uint8 *)data_fd2_chapter_battle_setup_ptr);
         record = (const char_spawn_record *)(
             (const uint8 *)record + offsetof(chapter_battle_setup, spawn_records));
         if (record->spawn_group == spawn_group) {
@@ -518,7 +518,7 @@ void fd2_load_chapter_portraits_and_dump_tmp(uint32 spawn_group)
     data_fd2_chapter_char_spawn_pos_table = 0;
 
     fp = fopen("FD2.TMP", "wb");
-    fwrite((void *)data_fd2_portrait_sprite_cache, 1, PORTRAIT_CACHE_SIZE, fp);
+    fwrite((void *)data_fd2_map_sprite_cache, 1, MAP_SPRITE_CACHE_SIZE, fp);
     fclose(fp);
 }
 
@@ -635,12 +635,12 @@ void fd2_load_and_fade_in_cinematic_image(uint32 /* enum ani_animation */ anim_i
 }
 
 /* ----------------------------------------------------------------
- * fd2_restore_portrait_cache_from_tmp @ 0x29117
+ * fd2_restore_map_sprite_cache_from_tmp @ 0x29117
  *
- * Allocate a new portrait sprite cache (data_fd2_portrait_sprite_cache,
- * PORTRAIT_CACHE_SIZE bytes) and fill it from FD2.TMP, the copy of the
+ * Allocate a new map sprite cache (data_fd2_map_sprite_cache,
+ * MAP_SPRITE_CACHE_SIZE bytes) and fill it from FD2.TMP, the copy of the
  * whole cache that fd2_load_save_and_init_engine and
- * fd2_load_chapter_portraits_and_dump_tmp write.
+ * fd2_place_spawn_group_and_dump_tmp write.
  *
  * The combat and spell cinematics free the cache before they load their
  * own graphics; fd2_play_full_combat_cinematic,
@@ -648,13 +648,13 @@ void fd2_load_and_fade_in_cinematic_image(uint32 /* enum ani_animation */ anim_i
  * this at the end to bring it back. Neither the fopen nor the malloc
  * result is checked.
  * ---------------------------------------------------------------- */
-void fd2_restore_portrait_cache_from_tmp(void)
+void fd2_restore_map_sprite_cache_from_tmp(void)
 {
     FILE *fp;
 
     fp = fopen("FD2.TMP", "rb");
-    data_fd2_portrait_sprite_cache = (uint8 *)malloc(PORTRAIT_CACHE_SIZE);
-    fread((void *)data_fd2_portrait_sprite_cache, 1, PORTRAIT_CACHE_SIZE, fp);
+    data_fd2_map_sprite_cache = (uint8 *)malloc(MAP_SPRITE_CACHE_SIZE);
+    fread((void *)data_fd2_map_sprite_cache, 1, MAP_SPRITE_CACHE_SIZE, fp);
     fclose(fp);
 }
 
@@ -662,8 +662,8 @@ void fd2_restore_portrait_cache_from_tmp(void)
  * fd2_load_chapter_shop_item_ids @ 0x2D392  (1 caller)
  *
  * Copies the goods list of the shop chosen on the town menu out of the
- * current town's chapter-intro metadata entry
- * (data_fd2_chapter_intro_active_metadata_entry_ptr) into out_buf and
+ * current town's metadata entry
+ * (data_fd2_chapter_town_active_metadata_entry_ptr) into out_buf and
  * returns how many item ids it copied. The shop is picked by
  * data_fd2_ui_town_menu_cursor:
  *   TOWN_MENU_WEAPON_SHOP: weapon_shop_items, at most
@@ -676,7 +676,7 @@ void fd2_restore_portrait_cache_from_tmp(void)
  * not copied.
  *
  * out_buf: buffer of at least CHAPTER_SHOP_WEAPON_SLOTS bytes. The sole
- * caller, fd2_run_chapter_intro_menu_main (call at 0x2E4E9), passes a
+ * caller, fd2_run_town_shop_menu (call at 0x2E4E9), passes a
  * 12-byte stack buffer and hands it to fd2_run_buy_item_menu as the
  * shop's item-id list.
  *
@@ -699,16 +699,16 @@ int fd2_load_chapter_shop_item_ids(uint8 *out_buf)
     list_len = CHAPTER_SHOP_ITEM_SLOTS;
     if (data_fd2_ui_town_menu_cursor == TOWN_MENU_WEAPON_SHOP) {
         list_len = CHAPTER_SHOP_WEAPON_SLOTS;
-        list_offset = offsetof(chapter_intro_metadata_entry, weapon_shop_items);
+        list_offset = offsetof(chapter_town_metadata_entry, weapon_shop_items);
     } else if (data_fd2_ui_town_menu_cursor == TOWN_MENU_ITEM_SHOP) {
-        list_offset = offsetof(chapter_intro_metadata_entry, item_shop_items);
+        list_offset = offsetof(chapter_town_metadata_entry, item_shop_items);
     } else {
-        list_offset = offsetof(chapter_intro_metadata_entry, mystery_shop_items);
+        list_offset = offsetof(chapter_town_metadata_entry, mystery_shop_items);
     }
 
     count = 0;
     for (i = 0; i < list_len; i++) {
-        src = (const uint8 *)data_fd2_chapter_intro_active_metadata_entry_ptr
+        src = (const uint8 *)data_fd2_chapter_town_active_metadata_entry_ptr
               + list_offset + i;
         if (*src == ITEM_ID_EMPTY) {
             break;
@@ -733,24 +733,23 @@ int fd2_load_chapter_shop_item_ids(uint8 *out_buf)
  * back to 0 before it returns. */
 char_spawn_pos_table *data_fd2_chapter_char_spawn_pos_table;
 
-/* data_fd2_portrait_sprite_cache @ 0x53A61
+/* data_fd2_map_sprite_cache @ 0x53A61
  *
- * Cache of the 24x24 map sprites (FDICON.B24) of the units in use, not of the
- * dialog portraits: PORTRAIT_CACHE_SIZE bytes, allocated and filled by
- * fd2_load_portrait_to_cache.
+ * Cache of the 24x24 map sprites (FDICON.B24) of the units in use: MAP_SPRITE_CACHE_SIZE bytes, allocated and filled by
+ * fd2_load_map_sprites_to_cache.
  *
- * The buffer starts with a table of int32 offsets, PORTRAIT_CACHE_SLOT_FRAME_COUNT
+ * The buffer starts with a table of int32 offsets, MAP_SPRITE_CACHE_SLOT_FRAME_COUNT
  * per cache slot, each counted from the start of the buffer to one RLE sprite.
- * The sprite data starts at PORTRAIT_CACHE_OFFSET_TABLE_SIZE:
- *   sprite = base + ((int32 *)base)[slot * PORTRAIT_CACHE_SLOT_FRAME_COUNT + frame]
+ * The sprite data starts at MAP_SPRITE_CACHE_OFFSET_TABLE_SIZE:
+ *   sprite = base + ((int32 *)base)[slot * MAP_SPRITE_CACHE_SLOT_FRAME_COUNT + frame]
  *
  * fd2_play_full_combat_cinematic, fd2_play_spell_cast_sequence and
  * fd2_execute_special_attack_skill free the buffer without clearing this pointer;
- * at their end fd2_restore_portrait_cache_from_tmp allocates it again and reads the
+ * at their end fd2_restore_map_sprite_cache_from_tmp allocates it again and reads the
  * whole content back from FD2.TMP. */
-uint8 *data_fd2_portrait_sprite_cache;
+uint8 *data_fd2_map_sprite_cache;
 
-/* data_fd2_graphics_static_bg_buffer_ptr @ 0x53AFF
+/* data_fd2_graphics_map_bg_buffer_ptr @ 0x53AFF
  *
  * Backdrop picture that the battle map of the current chapter is drawn over;
  * 0 in chapters without one. fd2_load_chapter_background_layers replaces it for
@@ -761,15 +760,15 @@ uint8 *data_fd2_portrait_sprite_cache;
  *   - CH18, CH22, CH23, CH28: decoded pixels, PARALLAX_BG_WIDTH_* by
  *     PARALLAX_BG_HEIGHT_*, larger than the battle view.
  *   - CH24: decoded pixels, BATTLE_VIEW_PITCH by BATTLE_VIEW_HEIGHT, scrolled down
- *     in place by fd2_scroll_static_bg_down_by_rows. */
-uint8 *data_fd2_graphics_static_bg_buffer_ptr;
+ *     in place by fd2_scroll_map_bg_down_by_rows. */
+uint8 *data_fd2_graphics_map_bg_buffer_ptr;
 
 /* data_fd2_graphics_animated_bg_buffer_ptr @ 0x53B03
  *
  * Work buffer of the waving backdrop of CH10, CH25, CH26, CH29 and CH30:
  * SCREEN_SIZE bytes, rows SCREEN_PITCH bytes apart, 0 in every other chapter.
  * When the BIOS tick has changed, fd2_composite_battle_tile_map fills it from
- * data_fd2_graphics_static_bg_buffer_ptr with each row shifted by its own offset
+ * data_fd2_graphics_map_bg_buffer_ptr with each row shifted by its own offset
  * (fd2_blit_buffer_with_per_row_offset, 0x11F6A-0x11F76), then draws the backdrop
  * from it.
  *
@@ -778,36 +777,36 @@ uint8 *data_fd2_graphics_static_bg_buffer_ptr;
  * that. */
 uint8 *data_fd2_graphics_animated_bg_buffer_ptr;
 
-/* data_fd2_resource_portrait_cache_id_list_base @ 0x53B17
+/* data_fd2_resource_map_sprite_cache_form_id_list @ 0x53B17
  *
- * Portrait id (runtime_char.form_id) of the sprites in each slot of
- * data_fd2_portrait_sprite_cache, indexed by cache slot. Only the first
- * data_fd2_resource_portrait_cache_count entries are valid.
- * fd2_load_portrait_to_cache searches it and adds to it without checking the
+ * runtime_char.form_id of the sprites in each slot of
+ * data_fd2_map_sprite_cache, indexed by cache slot. Only the first
+ * data_fd2_resource_map_sprite_cache_count entries are valid.
+ * fd2_load_map_sprites_to_cache searches it and adds to it without checking the
  * size.
  *
- * Inferred: 40 entries (PORTRAIT_CACHE_SLOT_CAPACITY), the number of slots the
+ * Inferred: 40 entries (MAP_SPRITE_CACHE_SLOT_CAPACITY), the number of slots the
  * offset table of the cache has room for. */
-uint32 data_fd2_resource_portrait_cache_id_list_base[40];
+uint32 data_fd2_resource_map_sprite_cache_form_id_list[40];
 
-/* data_fd2_resource_portrait_cache_count @ 0x53BDF
+/* data_fd2_resource_map_sprite_cache_count @ 0x53BDF
  *
- * Number of slots in use in data_fd2_portrait_sprite_cache. 0 makes the next
- * fd2_load_portrait_to_cache allocate a new cache buffer (0x11090), so the code
+ * Number of slots in use in data_fd2_map_sprite_cache. 0 makes the next
+ * fd2_load_map_sprites_to_cache allocate a new cache buffer (0x11090), so the code
  * that rebuilds the cache frees the old buffer and sets this to 0 first. It is
- * not checked against PORTRAIT_CACHE_SLOT_CAPACITY.
+ * not checked against MAP_SPRITE_CACHE_SLOT_CAPACITY.
  *
  * Signed: the search loop ends with JGE (0x11127). */
-int32 data_fd2_resource_portrait_cache_count;
+int32 data_fd2_resource_map_sprite_cache_count;
 
-/* data_fd2_resource_portrait_cache_buffer_used @ 0x539EC
+/* data_fd2_resource_map_sprite_cache_buffer_used @ 0x539EC
  *
- * Bytes used in data_fd2_portrait_sprite_cache, counted from the start of the
- * buffer and including the offset table: where fd2_load_portrait_to_cache puts
+ * Bytes used in data_fd2_map_sprite_cache, counted from the start of the
+ * buffer and including the offset table: where fd2_load_map_sprites_to_cache puts
  * the sprites of the next new slot. Set when the first slot is filled (0x1110B),
- * so it is not valid while data_fd2_resource_portrait_cache_count is 0. Not
- * checked against PORTRAIT_CACHE_SIZE. */
-uint32 data_fd2_resource_portrait_cache_buffer_used;
+ * so it is not valid while data_fd2_resource_map_sprite_cache_count is 0. Not
+ * checked against MAP_SPRITE_CACHE_SIZE. */
+uint32 data_fd2_resource_map_sprite_cache_buffer_used;
 
 /* data_fd2_resource_last_loaded_resource_size @ 0x53BFF
  *

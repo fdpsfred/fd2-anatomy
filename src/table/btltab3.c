@@ -1,8 +1,8 @@
 /*
  * btltab3.c -- battle animation state and battle rule tables
  *
- * Runtime state: the sprite slots of the summon-spell animations
- * fd2_tick_summon_anim_variant_a_6slot and fd2_tick_summon_anim_variant_b_6slot, and
+ * Runtime state: the sprite slots of the cast animations
+ * fd2_tick_cast_anim_shock and fd2_tick_cast_anim_thunderbolt, and
  * the frame stack of the map searches.
  *
  * Read-only tables: items, class promotions, movement costs, equippable item types,
@@ -12,55 +12,55 @@
 
 #include "fd2.h"
 
-/* data_fd2_battle_summon_anim_variant_a_6slot_x_offset_idx_array @ 0x53FFC
+/* data_fd2_battle_cast_anim_shock_x_offset_idx_array @ 0x53FFC
  *
- * One index per slot of fd2_tick_summon_anim_variant_a_6slot, 0 ..
- * SUMMON_VARIANT_A_X_OFFSET_COUNT - 1, into its local array x_offset; the selected
+ * One index per slot of fd2_tick_cast_anim_shock, 0 ..
+ * CAST_ANIM_SHOCK_X_OFFSET_COUNT - 1, into its local array x_offset; the selected
  * offset is added to the address the slot's sprite is drawn at (0x26B0C-0x26B16).
  * CAST_PHASE_OPEN_BEGIN gives slot i the index i (0x26A4E); a slot that restarts at
  * frame 8 takes the next value of
- * data_fd2_battle_summon_anim_variant_a_x_offset_rotation_counter (0x26BB8). */
-int32 data_fd2_battle_summon_anim_variant_a_6slot_x_offset_idx_array[SUMMON_VARIANT_A_SLOT_COUNT];
+ * data_fd2_battle_cast_anim_shock_x_offset_rotation_counter (0x26BB8). */
+int32 data_fd2_battle_cast_anim_shock_x_offset_idx_array[CAST_ANIM_SHOCK_SLOT_COUNT];
 
-/* data_fd2_battle_summon_anim_variant_a_6slot_sprite_base_array @ 0x54014
+/* data_fd2_battle_cast_anim_shock_sprite_base_array @ 0x54014
  *
- * First sprite of the group each slot of fd2_tick_summon_anim_variant_a_6slot shows: 0
- * or SUMMON_VARIANT_A_FRAME_COUNT (7), drawn at random in CAST_PHASE_OPEN_BEGIN
+ * First sprite of the group each slot of fd2_tick_cast_anim_shock shows: 0
+ * or CAST_ANIM_SHOCK_FRAME_COUNT (7), drawn at random in CAST_PHASE_OPEN_BEGIN
  * (0x26A71) and each time the slot restarts (0x26BE4). The sprite drawn is this value
  * plus the slot's frame counter (0x26B1F-0x26B26), so a pass shows sprites 0-6 or
  * 7-13. */
-uint8 data_fd2_battle_summon_anim_variant_a_6slot_sprite_base_array[SUMMON_VARIANT_A_SLOT_COUNT];
+uint8 data_fd2_battle_cast_anim_shock_sprite_base_array[CAST_ANIM_SHOCK_SLOT_COUNT];
 
-/* data_fd2_battle_summon_anim_variant_b_6slot_frame_counter_array @ 0x5401C
+/* data_fd2_battle_cast_anim_thunderbolt_frame_counter_array @ 0x5401C
  *
- * Frame counter of each slot of fd2_tick_summon_anim_variant_b_6slot. A negative value
+ * Frame counter of each slot of fd2_tick_cast_anim_thunderbolt. A negative value
  * means the slot has not started: CAST_PHASE_OPEN_BEGIN sets slot i to -2 * i
  * (0x26C71), so the slots start two frames apart. Every call in a FRONT phase adds 1.
- * The slot is drawn while 0 <= counter < SUMMON_VARIANT_B_FRAME_COUNT (signed
+ * The slot is drawn while 0 <= counter < CAST_ANIM_THUNDERBOLT_FRAME_COUNT (signed
  * compares, 0x26DB9-0x26DC9) and goes back to 0 when the counter reaches 7, unless
- * data_fd2_battle_summon_anim_variant_b_terminate_flag is set (0x26D3F-0x26D7B); then
+ * data_fd2_battle_cast_anim_thunderbolt_terminate_flag is set (0x26D3F-0x26D7B); then
  * it counts on and the slot stays undrawn. */
-int32 data_fd2_battle_summon_anim_variant_b_6slot_frame_counter_array[SUMMON_VARIANT_B_SLOT_COUNT];
+int32 data_fd2_battle_cast_anim_thunderbolt_frame_counter_array[CAST_ANIM_THUNDERBOLT_SLOT_COUNT];
 
-/* data_fd2_battle_summon_anim_variant_b_6slot_x_offset_idx_array @ 0x54034
+/* data_fd2_battle_cast_anim_thunderbolt_x_offset_idx_array @ 0x54034
  *
- * One index per slot of fd2_tick_summon_anim_variant_b_6slot, 0 ..
- * SUMMON_VARIANT_B_X_OFFSET_COUNT - 1, into
- * data_fd2_battle_summon_anim_variant_b_x_offset_table; the selected offset is added
+ * One index per slot of fd2_tick_cast_anim_thunderbolt, 0 ..
+ * CAST_ANIM_THUNDERBOLT_X_OFFSET_COUNT - 1, into
+ * data_fd2_battle_cast_anim_thunderbolt_x_offset_table; the selected offset is added
  * to the address the slot's sprite is drawn at (0x26DD1-0x26DDB).
  * CAST_PHASE_OPEN_BEGIN gives slot i the index i (0x26C78); a slot that restarts at
  * frame 7 takes the next value of
- * data_fd2_battle_summon_anim_variant_b_x_offset_rotation_counter (0x26D75). */
-int32 data_fd2_battle_summon_anim_variant_b_6slot_x_offset_idx_array[SUMMON_VARIANT_B_SLOT_COUNT];
+ * data_fd2_battle_cast_anim_thunderbolt_x_offset_rotation_counter (0x26D75). */
+int32 data_fd2_battle_cast_anim_thunderbolt_x_offset_idx_array[CAST_ANIM_THUNDERBOLT_SLOT_COUNT];
 
-/* data_fd2_battle_summon_anim_variant_b_6slot_sprite_base_array @ 0x5404C
+/* data_fd2_battle_cast_anim_thunderbolt_sprite_base_array @ 0x5404C
  *
- * First sprite of the group each slot of fd2_tick_summon_anim_variant_b_6slot shows: 0
- * or SUMMON_VARIANT_B_FRAME_COUNT (6), drawn at random in CAST_PHASE_OPEN_BEGIN
+ * First sprite of the group each slot of fd2_tick_cast_anim_thunderbolt shows: 0
+ * or CAST_ANIM_THUNDERBOLT_FRAME_COUNT (6), drawn at random in CAST_PHASE_OPEN_BEGIN
  * (0x26C97) and each time the slot restarts (0x26D9D). The sprite drawn is this value
  * plus the slot's frame counter (0x26DE4-0x26DEB), so a pass shows sprites 0-5 or
  * 6-11. */
-uint8 data_fd2_battle_summon_anim_variant_b_6slot_sprite_base_array[SUMMON_VARIANT_B_SLOT_COUNT];
+uint8 data_fd2_battle_cast_anim_thunderbolt_sprite_base_array[CAST_ANIM_THUNDERBOLT_SLOT_COUNT];
 
 /* data_fd2_battle_pathfind_step_stack @ 0x60079
  *
@@ -316,7 +316,7 @@ const item_effect data_fd2_battle_item_effect_table[215] = {
  * Entries 0-17 are the default promotions of the basic forms 0x00-0x11. Entries 18-35
  * are, in the same order, the promotions of a unit that holds the key item of its form
  * (PROMOTED_FORM_KEY_ITEM_BASE, 0x31825), listed in
- * data_fd2_ui_per_basic_portrait_class_change_key_item_id_table. Exceptions:
+ * data_fd2_ui_per_basic_form_class_change_key_item_id_table. Exceptions:
  *   - Form 0x02 has no key item (0xFF). Its place, entry 20, is CHAR_YUNI_SUMMONER,
  *     the second key-item promotion of CHAR_YUNI (0x31829-0x31846).
  *   - Forms 0x10 and 0x11 have no key item either (0xFF). Inferred: their entries 34

@@ -77,7 +77,7 @@
 ### 6. 其餘全域與常數
 
 - 0x51A0C `data_fd2_ui_terrain_hud_panel_offset`（`uint32`）：地形資訊面板的 x 位移。fd2_render_terrain_info_hud_panel 在游標畫面座標 y > 5 且 x < 3 時寫 0xF2（0x1AD2A-0x1AD3C）、y > 5 且 x > 9 時寫 1（0x1AD48-0x1AD5A），其他情況沿用上次的值，再加到面板左上角的位址（0x1AD64-0x1AD6C）。新增 `enum terrain_hud_panel_x`：`TERRAIN_HUD_PANEL_X_LEFT = 1`、`TERRAIN_HUD_PANEL_X_RIGHT = 0xF2`（`gfx.h`）。這個全域只會被寫入這兩個值（0x1AD3C 寫 0xF2、0x1AD5A 寫 1，初值也是 1），取值集合正好等於這個 enum，所以全域註明 `/* enum terrain_hud_panel_x */`（extern 與定義兩處），Ghidra 端宣告成 4 byte 的 `enum terrain_hud_panel_x`。
-- 0x51A93 `data_fd2_graphics_forced_tile_anim_frame`（`uint32`）與 0x51A97 `data_fd2_graphics_tile_anim_palette_phase_lookup`（`const uint8[20]`）：0x12106 與 −1 比較，等於 −1 時由 tick 推進畫格計數（0x1210F-0x12158，計數到 0x14 歸 0：0x12138-0x12141），否則把它的值直接寫進畫格計數（0x1215A-0x1215F）；畫格計數再當 20 項相位表的索引（0x12164-0x12169、0x12B80-0x12B85）。新增 `enum tile_anim_frame`：`TILE_ANIM_FRAME_NOT_FORCED = -1`（`gfx.h`）；循環上限 0x14 寫成 `sizeof(data_fd2_graphics_tile_anim_palette_phase_lookup)`（相等比較，`sizeof` 的無號型別不改變跳躍）。0x51A93 在整個程式中沒有任何寫入（資料證據 2 筆讀、0 筆寫），所以執行時永遠是 −1，0x1215A 的分支走不到。它在 src/ 不加 `const`（見下一小節）。
+- 0x51A93 `data_fd2_graphics_forced_tile_anim_frame`（`uint32`）與 0x51A97 `data_fd2_graphics_range_mark_remap_table_idx_lookup`（`const uint8[20]`）：0x12106 與 −1 比較，等於 −1 時由 tick 推進畫格計數（0x1210F-0x12158，計數到 0x14 歸 0：0x12138-0x12141），否則把它的值直接寫進畫格計數（0x1215A-0x1215F）；畫格計數再當 20 項相位表的索引（0x12164-0x12169、0x12B80-0x12B85）。新增 `enum tile_anim_frame`：`TILE_ANIM_FRAME_NOT_FORCED = -1`（`gfx.h`）；循環上限 0x14 寫成 `sizeof(data_fd2_graphics_range_mark_remap_table_idx_lookup)`（相等比較，`sizeof` 的無號型別不改變跳躍）。0x51A93 在整個程式中沒有任何寫入（資料證據 2 筆讀、0 筆寫），所以執行時永遠是 −1，0x1215A 的分支走不到。它在 src/ 不加 `const`（見下一小節）。
 
 ### 6a. 沒有寫入而不加 `const` 的三個純量
 
@@ -129,11 +129,11 @@
 | 位址 | 全域 | 型別 | 依據 |
 | --- | --- | --- | --- |
 | 00051a0c | data_fd2_ui_terrain_hud_panel_offset | uint32 /* enum terrain_hud_panel_x */ | 0001ad3c, 0001ad5a, 0001ad6c |
-| 00051a10 | data_fd2_graphics_static_bg_scroll_row_count | uint8 | 00024d39, 00024d41, 00024d86 |
+| 00051a10 | data_fd2_graphics_map_bg_scroll_row_count | uint8 | 00024d39, 00024d41, 00024d86 |
 | 00051a11 | data_fd2_audio_bgm_last_set_track_id | uint8 | 00025982, 00025997 |
 | 00051a12 | data_fd2_battle_tile_attr_ap_modifier_table | const int32[6] | 0001ed08-0001ed0c, 0001eda7-0001edbf, 000143f1-0001440f |
 | 00051a2a | data_fd2_battle_tile_attr_dp_modifier_table | const int32[6] | 0001ed10-0001ed14, 0001edec-0001ee04, 00014413-0001442c |
-| 00051a42 | data_fd2_ui_click_debounce_skip_count | uint8 | 00011892, 0001189b |
+| 00051a42 | data_fd2_ui_confirm_wait_skip_count | uint8 | 00011892, 0001189b |
 | 00051a43 | data_fd2_string_resource_filename_fdtxt_dat | const char[10] | 000101e9, 000108b7 |
 | 00051a4d | data_fd2_string_resource_filename_fdother_dat | const char[12] | 00010131, 00010753 |
 | 00051a59 | data_fd2_string_resource_filename_fdfield_dat | const char[12] | 0001015d, 0001020f |
@@ -145,7 +145,7 @@
 | 00051a8b | data_fd2_battle_view_window_height_tiles | uint32 | 00012736-00012745, 00012ef9-00012f0a, 000200a1-000200ae |
 | 00051a8f | data_fd2_chapter_pending_event_handler_idx | uint32 | 00013a7f-00013a95, 0001198a-000119a6 |
 | 00051a93 | data_fd2_graphics_forced_tile_anim_frame | uint32 | 00012106-0001210d, 0001215a-0001215f |
-| 00051a97 | data_fd2_graphics_tile_anim_palette_phase_lookup | const uint8[20] | 00012138-00012141, 00012164-00012169, 00012b80-00012b85 |
+| 00051a97 | data_fd2_graphics_range_mark_remap_table_idx_lookup | const uint8[20] | 00012138-00012141, 00012164-00012169, 00012b80-00012b85 |
 | 00051aab | data_fd2_ui_terrain_hud_user_enabled | uint8 | 0001ad0c-0001ad15, 000173ba, 00017306 |
 | 00051aac | data_fd2_ui_play_active_flag | uint8 | 0001ad1b-0001ad24, 000135b4, 000135d4 |
 | 00051aad | data_fd2_animation_spell_palette_flash_r_table | const uint8[36] | 0001d700, 0002b855 |
@@ -174,8 +174,8 @@
 - 350：成立，改名 `data_fd2_battle_view_window_width_tiles`、`data_fd2_battle_view_window_height_tiles`（設計第 2 部分）。依據：00012715-00012724, 000216b9-000216c6, 00021692-0002169f
 - 398：統一為模式值。0x24CB5 的 `MOV dword ptr [0x51A83],0` 與同函式 0x24C54 以 ESI（0x24C2B `XOR ESI,ESI`）寫入的 0 是同一個值 `CURSOR_OVERLAY_NONE`；現行第 1 階段紀錄中 I:00024cb5:1 已是 named_const，本單位以「決定」表認領。
 - 405：同 398；0x23021、0x23069、0x23971、0x24CB5 都是 `CURSOR_OVERLAY_NONE`。
-- 537：成立。0x174FB-0x17511：fd2_open_settings_dialog_with_slide 以「第 1 個參數的第 i 項 × 3 + 第 2 個參數的第 i 項 × 2」算精靈編號，所以範本的值是精靈組編號（每組 3 個精靈），不是文字 ID；0x172C4-0x17318 每一圈以 0x12、0x14、0x16、0x18 加上開關狀態重算四項。`src/table/uitab.c` 的資料註解由本單位改正（見「套用」）；`src/ui_menu/menucfg.c` fd2_game_options_menu_loop 的函式標頭（「text-token labels」）交給逐函式改寫。
-- 556：成立。0x18DA7-0x18DB5 把範本複製到框架，0x18E5B-0x18E67 把這份複本的位址當第 1 個參數傳給 fd2_open_settings_dialog_with_slide（0x1741C），與 537 是同一個參數：每個角落的精靈組編號。`src/table/uitab.c` 的資料註解由本單位改正；`src/ui_menu/menu.c` fd2_player_inline_action_menu_dispatch 的函式標頭交給逐函式改寫。
+- 537：成立。0x174FB-0x17511：fd2_open_cross_menu_with_slide 以「第 1 個參數的第 i 項 × 3 + 第 2 個參數的第 i 項 × 2」算精靈編號，所以範本的值是精靈組編號（每組 3 個精靈），不是文字 ID；0x172C4-0x17318 每一圈以 0x12、0x14、0x16、0x18 加上開關狀態重算四項。`src/table/uitab.c` 的資料註解由本單位改正（見「套用」）；`src/ui_menu/menucfg.c` fd2_game_options_menu_loop 的函式標頭（「text-token labels」）交給逐函式改寫。
+- 556：成立。0x18DA7-0x18DB5 把範本複製到框架，0x18E5B-0x18E67 把這份複本的位址當第 1 個參數傳給 fd2_open_cross_menu_with_slide（0x1741C），與 537 是同一個參數：每個角落的精靈組編號。`src/table/uitab.c` 的資料註解由本單位改正；`src/ui_menu/menu.c` fd2_player_inline_action_menu_dispatch 的函式標頭交給逐函式改寫。
 
 其他紀錄交給本單位的事項：
 
@@ -204,7 +204,7 @@
 ## 交出的事項
 
 - 給 `consts_spell_id`：I:0001d414:1（0x1D414 的 9）與 I:0001d41e:1（0x1D41E 的 0x1B）是法術編號，本單位退回。兩者夾出走 `data_fd2_battle_spell_handler_table` 的範圍（9～0x1B，0x1D419 另外排除 0x18）；0x1B 同時是這張 28 項表的最後一個索引。
-- 給 `object2_00053a81`：I:00012138:1（0x12138 的 0x14，`data_fd2_battle_tile_map_anim_frame_counter` 的循環上限）已由本單位認領成 `sizeof(data_fd2_graphics_tile_anim_palette_phase_lookup)`，該單位不必再處理。
+- 給 `object2_00053a81`：I:00012138:1（0x12138 的 0x14，`data_fd2_battle_tile_map_anim_frame_counter` 的循環上限）已由本單位認領成 `sizeof(data_fd2_graphics_range_mark_remap_table_idx_lookup)`，該單位不必再處理。
 - 給 `rest_battle_btl_turn`：fd2_check_tile_event_post_action 中 0x13A87 `CMP EDX,0xFF` 的 0xFF（格事件紀錄 +0x33 的處理函式索引的「沒有」值）與本單位的 `CHAPTER_EVENT_HANDLER_NONE` 同義，請寫同一個常數。
 - 給 `rest_input_input`：fd2_wait_for_action_target_input 中 0x115E5 的 1 是 `CURSOR_OVERLAY_CURSOR_ONLY`（模式大於它時減 1 得掃描距離，也就是範圍值 + 1）；`src/input/input.c` 的區域變數 `anim_phase_ref` 的名稱在逐函式改寫時一併改掉。
 - 給 `rest_ui_menu_menucfg`：fd2_game_options_menu_loop 中 0x172D3、0x172E9、0x172FF、0x17315 的 0x12、0x14、0x16、0x18 與 `data_fd2_ui_game_options_menu_slots_template` 的四個值相同，都是精靈組編號的基底（加上開關狀態 0 或 1），框架上的範本複本每一圈都被它們重算覆寫（0x172D6、0x172EC、0x17302、0x17318）。
@@ -320,11 +320,11 @@ const int32 data_fd2_ui_game_options_menu_slots_template[4] = { OPTIONS_SPRITE_G
 | 000519c8 | data_crt_scale10_value_1e108_519c8 | 外部 | Watcom C 執行期函式庫的 10 的次方表第 1 筆的 double；只被 _Scale10V 讀取 | 0004d5d5, 0004d5e7 |
 | 000519d0 | data_crt_scale10_lookup_table_continuation_519d0 | 外部 | Watcom C 執行期函式庫的 10 的次方表第 2 筆起；_Scale10V 以每筆 10 byte 逐筆前進讀取 | 0004d5e7, 0004d5cb |
 | 00051a0c | data_fd2_ui_terrain_hud_panel_offset | 同名 | data_fd2_ui_terrain_hud_panel_offset | 0001ad3c, 0001ad5a, 0001ad6c |
-| 00051a10 | data_fd2_graphics_static_bg_scroll_row_count | 同名 | data_fd2_graphics_static_bg_scroll_row_count | 00024d39, 00024d41 |
+| 00051a10 | data_fd2_graphics_map_bg_scroll_row_count | 同名 | data_fd2_graphics_map_bg_scroll_row_count | 00024d39, 00024d41 |
 | 00051a11 | data_fd2_audio_bgm_last_set_track_id | 同名 | data_fd2_audio_bgm_last_set_track_id | 00025982, 00025997 |
 | 00051a12 | data_fd2_battle_tile_attr_mv_modifier_table | 刪除 |  | 0001eda7-0001edbf |
 | 00051a2a | data_fd2_battle_tile_attr_def_modifier_table | 刪除 |  | 0001edec-0001ee04 |
-| 00051a42 | data_fd2_ui_click_debounce_skip_count | 同名 | data_fd2_ui_click_debounce_skip_count | 00011892, 0001189b |
+| 00051a42 | data_fd2_ui_confirm_wait_skip_count | 同名 | data_fd2_ui_confirm_wait_skip_count | 00011892, 0001189b |
 | 00051a43 | data_fd2_string_resource_filename_fdtxt_dat | 同名 | data_fd2_string_resource_filename_fdtxt_dat | 000101e9 |
 | 00051a4d | data_fd2_string_resource_filename_fdother_dat | 同名 | data_fd2_string_resource_filename_fdother_dat | 00010131 |
 | 00051a59 | data_fd2_string_resource_filename_fdfield_dat | 同名 | data_fd2_string_resource_filename_fdfield_dat | 0001015d |
@@ -336,7 +336,7 @@ const int32 data_fd2_ui_game_options_menu_slots_template[4] = { OPTIONS_SPRITE_G
 | 00051a8b | data_fd2_battle_view_window_max_y | 刪除 |  | 00012736-00012745, 00012ef9-00012f0a |
 | 00051a8f | data_fd2_battle_ai_post_action_consequence_idx | 刪除 |  | 00013a7f-00013a95, 0001198a-000119a6 |
 | 00051a93 | data_fd2_graphics_forced_tile_anim_frame | 同名 | data_fd2_graphics_forced_tile_anim_frame | 00012106, 0001215a |
-| 00051a97 | data_fd2_graphics_tile_anim_palette_phase_lookup | 同名 | data_fd2_graphics_tile_anim_palette_phase_lookup | 00012169, 00012b85 |
+| 00051a97 | data_fd2_graphics_range_mark_remap_table_idx_lookup | 同名 | data_fd2_graphics_range_mark_remap_table_idx_lookup | 00012169, 00012b85 |
 | 00051aab | data_fd2_ui_terrain_hud_user_enabled | 同名 | data_fd2_ui_terrain_hud_user_enabled | 0001ad0c, 000173ba |
 | 00051aac | data_fd2_ui_play_active_flag | 同名 | data_fd2_ui_play_active_flag | 0001ad1b, 000135b4 |
 | 00051aad | data_fd2_animation_spell_palette_flash_table | 刪除 |  | 0001d700, 0001d715, 0001d72a |
@@ -446,9 +446,9 @@ const int32 data_fd2_ui_game_options_menu_slots_template[4] = { OPTIONS_SPRITE_G
 | m:g:data_fd2_battle_cursor_overlay_mode | 0x3 | 1 | CURSOR_OVERLAY_AREA_1 | 00012309-00012312 | switch 的 case：半徑 1 的菱形 |
 | m:g:data_fd2_battle_cursor_overlay_mode | 0x4 | 1 | CURSOR_OVERLAY_AREA_2 | 00012385-00012392 | switch 的 case：半徑 2 的菱形 |
 | m:g:data_fd2_battle_cursor_overlay_mode | 0x5 | 1 | CURSOR_OVERLAY_AREA_3 | 000124b8-000124c5 | switch 的 case：半徑 3 的菱形（畫 21 格，距離 1 的 4 個同軸格不畫） |
-| m:g:data_fd2_battle_tile_map_anim_frame_counter | 0x14 | 1 | sizeof(data_fd2_graphics_tile_anim_palette_phase_lookup) | 00012132-00012141, 00012164-00012169 | 畫格計數的循環上限等於相位表的項數 20；相等比較 |
+| m:g:data_fd2_battle_tile_map_anim_frame_counter | 0x14 | 1 | sizeof(data_fd2_graphics_range_mark_remap_table_idx_lookup) | 00012132-00012141, 00012164-00012169 | 畫格計數的循環上限等於相位表的項數 20；相等比較 |
 | m:g:data_fd2_graphics_forced_tile_anim_frame | 0xffffffff | 1 | TILE_ANIM_FRAME_NOT_FORCED | 00012106-0001210d | 沒有指定畫格的值 −1；src/ 寫成 (uint32)TILE_ANIM_FRAME_NOT_FORCED |
-| m:g:data_fd2_graphics_static_bg_scroll_row_count | 0xbf | 1 | BATTLE_VIEW_HEIGHT - 1 | 00024d67-00024d6c, 00024d86-00024d96 | 背景緩衝區最後一列的列號；同函式的 0xC0 已由 base_work_area_geometry 定為 BATTLE_VIEW_HEIGHT |
+| m:g:data_fd2_graphics_map_bg_scroll_row_count | 0xbf | 1 | BATTLE_VIEW_HEIGHT - 1 | 00024d67-00024d6c, 00024d86-00024d96 | 背景緩衝區最後一列的列號；同函式的 0xC0 已由 base_work_area_geometry 定為 BATTLE_VIEW_HEIGHT |
 | m:g:data_fd2_ui_terrain_hud_panel_offset | 0x1 | 1 | TERRAIN_HUD_PANEL_X_LEFT | 0001ad48-0001ad5a, 0001ad6c | 面板在左側時的 x 位移 |
 | m:g:data_fd2_ui_terrain_hud_panel_offset | 0xf2 | 1 | TERRAIN_HUD_PANEL_X_RIGHT | 0001ad2a-0001ad3c, 0001ad6c | 面板在右側時的 x 位移 |
 
@@ -493,7 +493,7 @@ const int32 data_fd2_ui_game_options_menu_slots_template[4] = { OPTIONS_SPRITE_G
 | I:00011c98:1 | CURSOR_OVERLAY_NONE | 游標疊圖模式「不畫疊圖」；118 筆都是對 0x51A83 的立即數寫入或相等比較，說明一致 |
 | I:00012106:1 | TILE_ANIM_FRAME_NOT_FORCED | 沒有指定畫格的值 −1；src/ 寫成 (uint32)TILE_ANIM_FRAME_NOT_FORCED |
 | M:00012106:R | data_fd2_graphics_forced_tile_anim_frame | 全域本身，與 TILE_ANIM_FRAME_NOT_FORCED 比較 |
-| I:00012138:1 | sizeof(data_fd2_graphics_tile_anim_palette_phase_lookup) | 畫格計數的循環上限等於相位表的項數 20；相等比較 |
+| I:00012138:1 | sizeof(data_fd2_graphics_range_mark_remap_table_idx_lookup) | 畫格計數的循環上限等於相位表的項數 20；相等比較 |
 | M:0001215a:R | data_fd2_graphics_forced_tile_anim_frame | 全域本身，原樣寫進畫格計數 |
 | I:000122e6:1 | CURSOR_OVERLAY_CURSOR_ONLY | 只在游標格畫精靈 0；26 筆寫入與 0x122E6 的比較 |
 | I:000122fc:1 | CURSOR_OVERLAY_AREA_0 | switch 的 case：效果範圍 0，游標格畫精靈 1 |

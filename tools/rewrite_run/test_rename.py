@@ -108,6 +108,27 @@ class Text(unittest.TestCase):
                 RN.rename(*bad, repo=self.r, ghidra="skip")
 
 
+    def test_list(self):
+        """Many names in one step: every pair replaced and logged; a pair that is refused changes nothing."""
+        lst = self.r / "names.txt"
+        lst.write_text("# comment\n\nfd2_old fd2_new\nfd2_old_more fd2_more text\n", encoding="utf-8")
+        pairs, text_only = RN.read_list(lst)
+        self.assertEqual((pairs, text_only), ([("fd2_old", "fd2_new"), ("fd2_old_more", "fd2_more")], {"fd2_old_more"}))
+        before = (self.r / "src/x/a.c").read_text(encoding="utf-8")
+        for bad in ([("fd2_old", "fd2_z"), ("fd2_old_more", "x")], [("fd2_old", "fd2_z"), ("fd2_old_more", "fd2_z")],
+                    [("fd2_old", "fd2_old_more"), ("fd2_old_more", "fd2_z")], []):
+            with self.assertRaises(RN.Refused):                            # x is used; a name given twice; none
+                RN.rename_all(bad, self.r, "skip")
+        self.assertEqual((self.r / "src/x/a.c").read_text(encoding="utf-8"), before)
+        RN.rename_text_all(pairs, self.r)
+        self.assertEqual((self.r / "src/x/a.c").read_text(encoding="utf-8"),
+                         "int fd2_new;\nint fd2_more; /* fd2_new */\nx.fd2_new = 1;\n")
+        self.assertEqual(C.read_renames(self.r), pairs)
+        lst.write_text("fd2_old fd2_new skip\n", encoding="utf-8")
+        with self.assertRaises(RN.Refused):
+            RN.read_list(lst)
+
+
 def overlap_objects() -> set[str]:
     """The objects that roll-call --overlap requires in the targets of recorded keys that became
     direct-address closed facts (those must keep the Ghidra label's name)."""

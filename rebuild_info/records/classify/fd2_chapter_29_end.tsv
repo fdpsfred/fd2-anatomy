@@ -21,7 +21,7 @@ I:000254e4:0	named_const	`DIALOG_TEXT_FILL_COLOR`	000254e4,000254fb	agent	fd2_di
 I:000254e9:0	named_const	`SCREEN_PITCH`	000254e9,000254ee,000254fb	agent	fd2_display_dialog_scene 第 4 個參數（輸出區的列距）；輸出目的是 VGA 畫面 0xA0000（0x254EE） 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
 I:000254ee:0	named_const	`SCREEN_BASE`	000254ee,000254fb	agent	硬體位址：fd2_display_dialog_scene 第 3 個參數（起始輸出位址） 【中性寫法】VGA mode 13h 畫面緩衝區的線性起點位址 0xA0000；src/ 寫成字面值 0xA0000，沒有具名常數	
 I:000254f3:0	named_const	`0xB`	000254f3,000254f5,000254fb	agent	fd2_display_dialog_scene 第 2 個參數（頁編號）；第 1 個參數是 0x254F5 推入的 [0x53A79]（`data_fd2_current_chapter_text_ptr`） 【中性寫法】章節文字中的對話段落編號 0xB；src/ 寫成字面值 0xB，沒有具名常數	
-I:00025503:0	named_const	`9`	00025503,00025505,0002550a	agent	fd2_load_chapter_portraits_and_dump_tmp 第 1 個參數；依該函式紀錄，出場紀錄 +0x15 byte 等於它時以該紀錄建立戰場角色，群組值是章節資料的識別碼 【中性寫法】出場群組值 9（fd2_load_chapter_portraits_and_dump_tmp 篩選出場紀錄 +0x15 byte 的值）；src/ 寫成字面值 9，沒有具名常數	
+I:00025503:0	named_const	`9`	00025503,00025505,0002550a	agent	fd2_place_spawn_group_and_dump_tmp 第 1 個參數；依該函式紀錄，出場紀錄 +0x15 byte 等於它時以該紀錄建立戰場角色，群組值是章節資料的識別碼 【中性寫法】出場群組值 9（fd2_place_spawn_group_and_dump_tmp 篩選出場紀錄 +0x15 byte 的值）；src/ 寫成字面值 9，沒有具名常數	
 I:0002550d:0	plain_value	fd2_pan_cursor_and_window 第 2 個參數：視窗原點要平移到的目標 Y 座標 8（tile 單位）	0002550d,00025511,00025516	agent	先推入的是第 2 個參數；地圖座標字面值	
 I:0002550f:0	plain_value	fd2_pan_cursor_and_window 第 1 個參數：視窗原點要平移到的目標 X 座標 9（tile 單位）	0002550f,00025511,00025516	agent	地圖座標字面值	
 I:00025519:0	plain_value	fd2_pan_cursor_to_tile_animated 第 2 個參數：游標目標格的 world Y 座標 0xA	00025519,0002551d,00025522	agent	與 0x25525／0x25529 傳給傳送動畫的 y 座標相同；地圖座標字面值	

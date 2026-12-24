@@ -10,7 +10,7 @@
 | 000210bb-000210d8 | src/spell/spelleff.c:197-204 | 行為相同 | `MOVZX EDX,byte [EBX]` 零擴展讀目標陣列第 0 項（src/ 的 `uint8 target_id` 轉 `uint32`）；`SHL 2`、`ADD`、`SHL 4` 得索引 ×0x50（`runtime_char` 的大小），加上 `[0x53A45]` 即 `data_fd2_battle_runtime_char_array_ptr` 的值，再加入口 +0xC 的 `field_offset`；`ADD word ptr [EAX],DX` 把入口 +8 的 `stat_delta` 低 16 bit 加到該 word，先讀後寫、無上限、16 bit 迴繞，與 src/ 的 `int16` 讀出加 `(int16)stat_delta` 再寫回相同（加法的低 16 bit 與號性無關）。只處理第一個目標 |
 | 000210db-000210ea | src/spell/spelleff.c:206-207 | 行為相同 | `MOVZX EAX,byte [EBX]` 重新讀目標陣列第 0 項並零擴展；推入它、0x5E `UI_SPRITE_FLOAT_DIGITS_WHITE`、入口 +8 的整個 `stat_delta` dword，呼叫 0x1E0DB fd2_show_damage_number，`ADD ESP,0xC` 清除。src/ 用 0x210BB 讀到的 `target_id`；兩次讀之間只有 0x210D8 寫 `runtime_char` 陣列的一個 word，呼叫者的目標陣列是另外的緩衝區，所以讀到同一值 |
 | 000210ed-000210f4 | src/spell/spelleff.c:208 | 行為相同 | 推入 0，呼叫 0x11CAC fd2_composite_battle_frame，`ADD ESP,4` 清除 |
-| 000210f7-000210f7 | src/spell/spelleff.c:209 | 行為相同 | 呼叫 0x1DF58 fd2_animate_spell_projectile_paths，沒有參數 |
+| 000210f7-000210f7 | src/spell/spelleff.c:209 | 行為相同 | 呼叫 0x1DF58 fd2_animate_floating_damage_queue，沒有參數 |
 | 000210fc-00021105 | src/spell/spelleff.c:210 | 行為相同 | 推入入口 +4 的 `caster_idx`（不是第一個目標），呼叫 0x1B750 fd2_recalculate_combat_stats，`ADD ESP,4` 清除；src/ 同樣傳 `caster_idx`，標頭記下重算對象是使用者 |
 | 00021108-00021115 | src/spell/spelleff.c:211 | 行為相同 | 推入入口 +0x10 的 `inv_slot`、入口 +4 的 `caster_idx`，呼叫 0x1B8E7 fd2_remove_inventory_slot_at，`ADD ESP,8` 清除，不使用回傳值 |
 | 00021118-00021119 | src/spell/spelleff.c:212 | 行為相同 | `POP EBX` 還原、`RET`，沒有回傳值，與 `void` 相符 |

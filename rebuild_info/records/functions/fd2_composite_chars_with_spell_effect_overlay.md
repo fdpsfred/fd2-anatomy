@@ -6,7 +6,7 @@
 - 第 1 個堆疊參數（入口 ESP +4，cdecl 堆疊呼叫，經 0x1317D 的共用尾段以不帶位元組數的 RET 返回，呼叫者以 `ADD ESP,0x10` 清除）：目的工作區緩衝區的起點（列距 0x1C8）；加 0x8088 後交給 fd2_composite_battle_tile_map 合成戰場圖塊，再加 0x75D8 與格位移得每個角色的繪製位址；呼叫者 0x1CADD 傳 [0x53A49]、0x1CB04 傳 malloc(0x25680) 的回傳值。依據：0001cbc2, 0001cbc6, 0001cbcb, 0001cc9e, 0001cca2, 0001cccf, 0001cadd, 0001cae8, 0001cb04, 0001cb0a, 0001317d, 00013184
 - 第 2 個堆疊參數（入口 ESP +8）：目標角色索引清單的項數，內層掃描索引的有號比較上限；呼叫者轉傳自己的第 3 個參數。依據：0001cba5, 0001cbec, 0001cbee, 0001cad9, 0001cb00
 - 第 3 個堆疊參數（入口 ESP +0xC）：目標角色索引清單的位址，每項 1 byte，是 runtime_char 陣列中的索引；角色索引出現在清單中時改畫法術效果精靈；呼叫者轉傳自己的第 4 個參數。依據：0001cba9, 0001cbf0, 0001cbf4, 0001cad5, 0001cafc
-- 第 4 個堆疊參數（入口 ESP +0x10）：法術效果精靈在 `data_fd2_resource_portrait_sheet_ptr` 精靈表 +6 位移表中的項次；呼叫者傳 0x4A 與 0x4B 兩種。依據：0001cbda, 0001cbde, 0001cad3, 0001cafa
+- 第 4 個堆疊參數（入口 ESP +0x10）：法術效果精靈在 `data_fd2_resource_effect_sheet_ptr` 精靈表 +6 位移表中的項次；呼叫者傳 0x4A 與 0x4B 兩種。依據：0001cbda, 0001cbde, 0001cad3, 0001cafa
 - 沒有回傳值：ESI 達到 `data_fd2_battle_runtime_char_count` 時以 JGE 跳到 0x1317D 的共用尾段返回，EAX 是殘值，呼叫者 0x1CAE8、0x1CB0A 清堆疊後不讀 EAX。依據：0001cc1d, 0001cc23, 0001317d, 0001cae8, 0001caeb, 0001cb0a, 0001cb0d
 
 ## 手寫組語函式

@@ -1,0 +1,26 @@
+# fd2_tick_cast_anim_thunderbolt
+
+判斷者：agent
+
+| asm | src | 判斷 | 理由 |
+| --- | --- | --- | --- |
+| 00026bfd-00026c0e | src/anim/anisummn.c:691-701 | 行為相同 | `PUSH 0x54`、`CALL 0x36CD7`（__CHK）的堆疊探測，保存 EBX、ESI、EDI、EBP，`SUB ESP,0x2C` 配置框架：[ESP]～[ESP+0x27] 是位移表複本、[ESP+0x28] 是 `i`。cdecl 五個堆疊參數在入口 +4～+0x14（框架內 +0x40～+0x50），呼叫者以 `ADD ESP,0x14` 清除（`watcom_abi.md`）。`XOR EBP,EBP` 是 `done = 0`，`done` 整個函式留在 EBP。重建版探測量、保存的暫存器與框架大小相同 |
+| 00026c10-00026c1c | src/anim/anisummn.c:695-697, 687 | 行為相同 | `MOV ECX,0xA`、`MOV EDI,ESP`、`MOV ESI,0x524D0`、`REP MOVSD`：`data_fd2_battle_cast_anim_thunderbolt_x_offset_table` 的 10 個 int32 複製到框架。src/ 以 10 個 int32 的區域 struct `x_offsets` 整塊指定，重建版同樣是這四條、ESI 的 fixup 指向同一張表；之後只讀寫複本，全遊戲沒有寫入這張表 |
+| 00026c1e-00026c38 | src/anim/anisummn.c:704 | 行為相同 | 入口 +4 的 `caster_idx`（uint32）乘 0x50（`SHL 2`、`ADD`、`SHL 4`），加上 `[0x53A45]`（`data_fd2_battle_runtime_char_array_ptr`）讀 +6 的 `team`（MOVZX byte），`TEST`／`JNZ`：不是 0（`TEAM_ENEMY`）就跳過加位移。索引不檢查範圍。重建版是同樣的 7 條，只有乘積與指標所在的暫存器對調（乘積在 EAX、指標在 EDX），定址的 byte 相同 |
+| 00026c3a-00026c54 | src/anim/anisummn.c:705-706 | 行為相同 | `i = 0`（存 EBP，此時是 0）、跳到測試；本體 `ADD dword [ESP+i*4],0x8F` 把複本第 i 項加 0x8F；`CMP [ESP+0x28],0xA`／`JL` 是 `i < CAST_ANIM_THUNDERBOLT_X_OFFSET_COUNT` 的有號比較，正好 10 次。0x8F 依資料物件紀錄 rest_anim_anisummn 保留字面值。重建版相同，`i` 同在 [ESP+0x28] |
+| 00026c56-00026c63 | src/anim/anisummn.c:709-712 | 行為相同 | `MOVZX EAX,byte ptr [ESP+0x50]` 只讀第 5 個參數的低 byte，`TEST`／`JNZ`：不是 `CAST_PHASE_OPEN_BEGIN` 就跳到 0x26CC2。src/ 以 `(uint8)phase` 比較，重建版同樣是 MOVZX byte、比較值留在 EAX 供後面的比較使用；呼叫者只傳 0～8，與整個 dword 比較的結果也相同。`i = 0`（存 EAX，此時是 0）、跳到 0x26CA1 的測試 |
+| 00026c65-00026c78 | src/anim/anisummn.c:713-714 | 行為相同 | `NEG`、`ADD EDX,EDX` 算 −2i，寫 `data_fd2_battle_cast_anim_thunderbolt_frame_counter_array[i]`（0x5401C）；`i` 寫 `data_fd2_battle_cast_anim_thunderbolt_x_offset_idx_array[i]`（0x54034）。src/ 寫成 `-i * 2`，重建版同樣是 NEG 再 ADD |
+| 00026c7f-00026ca6 | src/anim/anisummn.c:715-718 | 行為相同 | `CALL 0x4E893`（fd2_advance_rng_state，每個槽抽 1 次，共 6 次），回傳值 `SAR EDX,0x1F`／`IDIV 2` 取有號餘數，`IMUL 6`（`CAST_ANIM_THUNDERBOLT_FRAME_COUNT`），低 byte 寫 `data_fd2_battle_cast_anim_thunderbolt_sprite_base_array[i]`（0x5404C）。回傳值是 16 位元種子的零擴展，餘數只有 0、1，精靈組起點是 0 或 6。src/ 以 `(int)` 轉型後取餘數，重建版同樣是 IDIV／IMUL。`INC`、`CMP [ESP+0x28],6`／`JL` 是 `i < CAST_ANIM_THUNDERBOLT_SLOT_COUNT`，正好 6 次 |
+| 00026ca8-00026cbd | src/anim/anisummn.c:719-724 | 行為相同 | `MOV AL,[ESP+0x28]`、`MOV [0x54052],AL`：迴圈結束時的 `i`（6）的低 byte 寫 `data_fd2_battle_cast_anim_thunderbolt_x_offset_rotation_counter`；`MOV byte [0x54053],0` 清 `data_fd2_battle_cast_anim_thunderbolt_terminate_flag`；EDX = 1 跳到 0x26E32 回傳。src/ 寫 `(uint8)i`，重建版同樣從框架讀 `i` 的低 byte |
+| 00026cc2-00026ccc | src/anim/anisummn.c:726-727 | 行為相同 | `CMP EAX,3`／`JNZ`：`CAST_PHASE_HIT_BEGIN` 時 EDX = 0xC 跳到回傳。重建版相同 |
+| 00026cd1-00026ce2 | src/anim/anisummn.c:728-731 | 行為相同 | `CMP EAX,6`／`JNZ`：`CAST_PHASE_CLOSE_BEGIN` 時 terminate flag 寫 1，EDX = 8 跳到回傳。重建版相同 |
+| 00026ce7-00026d02 | src/anim/anisummn.c:732-734 | 行為相同 | EAX 依序與 2、5、8 比較（`CAST_PHASE_OPEN_FRONT`、`CAST_PHASE_HIT_FRONT`、`CAST_PHASE_CLOSE_FRONT`），都不是就跳到 0x26E30 回傳 0（BACK 階段與其他值不讀寫任何狀態）；是的話 `i = 0`、跳到 0x26DA7 的測試。重建版相同 |
+| 00026d07-00026d1b | src/anim/anisummn.c:750-752 | 行為相同 | 畫格計數為 0 而 `i` 不是 0 時由 0x26E12 跳來：`CMP EAX,3`／`JNZ`，槽 3 推入 1、1、`[0x5411F]`（`data_fd2_audio_cast_cinematic_sfx_bank_buf_ptr`）呼叫 0x25B45（fd2_play_sfx_sample_from_bank，cdecl 三個 dword），`ADD ESP,0xC`（0x26E27 的另一條音效路徑也跳回這裡共用）。其他槽不播。重建版相同 |
+| 00026d1e-00026d33 | src/anim/anisummn.c:754-756 | 行為相同 | `INC dword [i*4+0x5401C]` 推進畫格計數，`CMP` 2／`JNZ`：等於 2 時 EBP（`done`）= 1。重建版相同 |
+| 00026d38-00026d51 | src/anim/anisummn.c:757-758 | 行為相同 | EBX = i×4，畫格計數 `CMP 7`／`JNZ`，terminate flag `MOVZX`／`TEST`／`JNZ`：計數是 7 而且旗標是 0 才往下；`== 0` 編成 MOVZX、TEST。重建版相同 |
+| 00026d53-00026d75 | src/anim/anisummn.c:759-764 | 行為相同 | `INC byte [0x54052]`、`MOVZX` 讀回、`SAR`／`IDIV 0xA` 有號餘數（`CAST_ANIM_THUNDERBOLT_X_OFFSET_COUNT`），餘數低 byte 寫回計數，再零擴展寫 `x_offset_idx_array[i]`。計數 0～255，不為負。重建版相同（除數同在 ECX） |
+| 00026d7b-00026d9d | src/anim/anisummn.c:765-768 | 行為相同 | 畫格計數歸 0；再抽 1 次 fd2_advance_rng_state，`IDIV 2`、`IMUL 6` 的低 byte 寫 `sprite_base_array[i]`，與初始化同一種寫法；只有旗標是 0 時才換位移索引，旗標是 1 時這一段（含抽亂數）整個不執行。重建版相同 |
+| 00026da3-00026dc9 | src/anim/anisummn.c:734-737 | 行為相同 | `INC [ESP+0x28]`；`CMP [ESP+0x28],6`／`JGE` 0x26E2C：`i < CAST_ANIM_THUNDERBOLT_SLOT_COUNT`，正好 6 次。畫格計數 `CMP 0`／`JL`、`CMP 6`／`JGE`（有號）：0～5 才繪製，每次重讀全域。重建版相同 |
+| 00026dcb-00026dfb | src/anim/anisummn.c:738-744 | 行為相同 | 由右而左推入 −1（`RLE_PALETTE_OP_PASSTHROUGH`）、入口 +0x10 的 `dst_pitch`、`dst_origin` 加複本第 `x_offset_idx_array[i]` 項（索引不檢查，只有 0～9）、`sprite_base_array[i]`（MOVZX）加畫格計數、入口 +8 的 `sprite_sheet`，呼叫 0x2935B（fd2_blit_indexed_sprite，cdecl 五個 dword），`ADD ESP,0x14`。重建版逐條相同 |
+| 00026dfe-00026e27 | src/anim/anisummn.c:746-749 | 行為相同 | 畫格計數重讀，不是 0 就跳到 0x26D1E；是 0 時 `TEST EAX,EAX`／`JNZ` 0x26D07（`i` 不是 0 的路徑）；槽 0 推入 1、1、`[0x5411F]` 呼叫 0x25A96（fd2_play_sfx_with_handle），跳到 0x26D1B 共用 `ADD ESP,0xC`。判斷用的是推進前的畫格計數。重建版相同 |
+| 00026e2c-00026e34 | src/anim/anisummn.c:770-773 | 行為相同 | 迴圈結束 EDX = EBP（`done`）；0x26E30 其他階段 EDX = 0；`MOV EAX,EDX` 後 `JMP 0x26BF5` 跳進 fd2_tick_cast_anim_shock 的尾段（`ADD ESP,0x2C`、`POP` EBP、EDI、ESI、EBX、`RET`），跳入時的框架深度相同，是編譯器合併相同結尾的結果。重建版同樣在 `MOV EAX,EDX` 後以 `JMP` 跳進 fd2_tick_cast_anim_shock 的同一段尾段（`ADD ESP,0x2C`、四個 `POP`、`RET`），兩個函式的框架都是 0x2C、保存的暫存器順序相同，回傳值、還原的暫存器與返回都相同 |

@@ -11,7 +11,7 @@ I:00021efb:0	named_const	`BATTLE_VIEW_COLS`	00021efb,00021f08	agent	fd2_composit
 I:00021efd:0	named_const	`WORK_AREA_PITCH`	00021efd,00021f08	agent	fd2_composite_battle_tile_map 第 2 個參數 【中性寫法】工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1c8，沒有具名常數	
 I:00021f02:1	named_const	`WORK_AREA_VIEW_OFFSET`	00021f02,00021f07,00021f08	agent	背景快照 + 0x8088 當 fd2_composite_battle_tile_map 第 1 個參數 【中性寫法】工作區中戰場視窗左上角的 byte 位移 0x8088（第 72 列 × 列距 0x1C8 + 第 72 欄）；src/ 寫成字面值 0x8088，沒有具名常數	
 I:00021f10:1	plain_value	第一階段的起始畫格 9（倒數到 1，共 9 格）	00021f10,00021f8e,00021f8f,00021f91	agent	EBX 也是重對應表位移表的索引	
-M:00021f1f:R	array_elem	`data_fd2_tile_anim_table_base`（0x53A6D）資料 +0x06 起每項 4 byte 的位移表第 EBX 項：第 EBX 畫格的色彩重對應表相對資料起點的位移	00021f17-00021f1f,00021f23,00021f25	agent	加上資料起點存框架 −0x18	
+M:00021f1f:R	array_elem	`data_fd2_graphics_palette_remap_tables_base`（0x53A6D）資料 +0x06 起每項 4 byte 的位移表第 EBX 項：第 EBX 畫格的色彩重對應表相對資料起點的位移	00021f17-00021f1f,00021f23,00021f25	agent	加上資料起點存框架 −0x18	
 S:00021f25:W	local_var	框架 −0x18：本畫格的色彩重對應表位址（src/ 的 sprite_addr）	00021f25	agent	ESP 為入口 −0x18，+0 即 −0x18	
 I:00021f28:0	named_const	`WORK_AREA_SIZE`	00021f28,00021f34	agent	memmove 第 3 個參數：每格先以背景快照覆蓋 0x53A49 的工作區 【中性寫法】戰場工作區的總 byte 數 0x25680（列距 0x1C8 × 0x150 列）；src/ 寫成字面值 0x25680，沒有具名常數	
 S:00021f3c:R	local_var	框架 −0x18：本畫格的色彩重對應表位址（src/ 的 sprite_addr）	00021f3c,00021f4c	agent	ESP 為入口 −0x18；fd2_render_filled_circle_band_anim 第 6 個參數	
@@ -29,7 +29,7 @@ I:00021f84:0	plain_value	每畫格等待 5 毫秒	00021f84,00021f86	agent	delay(
 I:00021f93:0	plain_value	兩個階段之間等待 200 毫秒	00021f93,00021f98	agent	delay 的毫秒數	
 S:00021fa0:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：半徑增量	00021fa0	agent	ESP 為入口 −0x18，+0x20 得 +8；ESI 減回一次增量，第二階段固定用這個半徑	
 I:00021fa4:1	plain_value	第二階段的起始畫格 3（數到 9，共 7 格）	00021fa4,0002201e,0002201f,00022022	agent	EBX 也是重對應表位移表的索引	
-M:00021fb3:R	array_elem	`data_fd2_tile_anim_table_base`（0x53A6D）資料 +0x06 起每項 4 byte 的位移表第 EBX 項：第 EBX 畫格的色彩重對應表相對資料起點的位移	00021fab-00021fb3,00021fb7,00021fb9	agent	加上資料起點存框架 −0x18	
+M:00021fb3:R	array_elem	`data_fd2_graphics_palette_remap_tables_base`（0x53A6D）資料 +0x06 起每項 4 byte 的位移表第 EBX 項：第 EBX 畫格的色彩重對應表相對資料起點的位移	00021fab-00021fb3,00021fb7,00021fb9	agent	加上資料起點存框架 −0x18	
 S:00021fb9:W	local_var	框架 −0x18：本畫格的色彩重對應表位址（src/ 的 sprite_addr）	00021fb9	agent	ESP 為入口 −0x18，+0 即 −0x18	
 I:00021fbc:0	named_const	`WORK_AREA_SIZE`	00021fbc,00021fc8	agent	memmove 第 3 個參數：每格先以背景快照覆蓋工作區 【中性寫法】戰場工作區的總 byte 數 0x25680（列距 0x1C8 × 0x150 列）；src/ 寫成字面值 0x25680，沒有具名常數	
 S:00021fd0:R	local_var	框架 −0x18：本畫格的色彩重對應表位址（src/ 的 sprite_addr）	00021fd0,00021fe0	agent	ESP 為入口 −0x18；fd2_render_filled_circle_band_anim 第 6 個參數	

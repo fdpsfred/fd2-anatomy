@@ -7,11 +7,11 @@
  *   fd2_run_sell_item_menu, fd2_run_give_item_menu)
  * fd2_pick_stat_compare_color @ 0x2EF8F (1 caller:
  *   fd2_render_party_roster_with_item_stat_preview)
- * fd2_run_buy_item_menu @ 0x2F0B0 (1 caller: fd2_run_chapter_intro_menu_main)
- * fd2_run_sell_item_menu @ 0x2F642 (1 caller: fd2_run_chapter_intro_menu_main)
- * fd2_run_equip_member_menu @ 0x2F883 (1 caller: fd2_run_chapter_intro_menu_main)
- * fd2_run_give_item_menu @ 0x2F8EA (2 callers: fd2_run_chapter_intro_menu_main,
- *   fd2_run_chapter_intro_menu_typeC)
+ * fd2_run_buy_item_menu @ 0x2F0B0 (1 caller: fd2_run_town_shop_menu)
+ * fd2_run_sell_item_menu @ 0x2F642 (1 caller: fd2_run_town_shop_menu)
+ * fd2_run_equip_member_menu @ 0x2F883 (1 caller: fd2_run_town_shop_menu)
+ * fd2_run_give_item_menu @ 0x2F8EA (2 callers: fd2_run_town_shop_menu,
+ *   fd2_run_town_church_menu)
  */
 
 #include "fd2.h"
@@ -57,7 +57,7 @@ uint32 fd2_pick_stat_compare_color(int current_stat, int preview_stat)
  * both and opens the panel with fd2_open_shop_dialog_panel first.
  *
  * Each pass waits for one key with
- * fd2_wait_input_with_chapter_dialog_blink(MENU_PANEL_SCROLL_ARROWS),
+ * fd2_wait_input_with_town_menu_blink(MENU_PANEL_SCROLL_ARROWS),
  * which keeps the grid's scroll arrows animated, and handles it:
  *   Right: unless on the last item, move to the next one.
  *   Left:  unless on the first item, move to the previous one.
@@ -90,7 +90,7 @@ int /* enum menu_select_result */ fd2_shop_menu_input_loop(uint32 item_count, ui
 
     result = MENU_SELECT_PENDING;
     do {
-        scancode = fd2_wait_input_with_chapter_dialog_blink(MENU_PANEL_SCROLL_ARROWS);
+        scancode = fd2_wait_input_with_town_menu_blink(MENU_PANEL_SCROLL_ARROWS);
         if (scancode == SCANCODE_RIGHT) {
             if (item_count - 1 != data_fd2_ui_menu_cursor_idx) {
                 fd2_play_sfx_with_handle(
@@ -215,7 +215,7 @@ void fd2_open_shop_dialog_panel(uint32 item_count, uint8 *item_id_array,
 }
 
 /* ----------------------------------------------------------------
- * fd2_run_buy_item_menu @ 0x2F0B0  (1 caller: fd2_run_chapter_intro_menu_main)
+ * fd2_run_buy_item_menu @ 0x2F0B0  (1 caller: fd2_run_town_shop_menu)
  *
  * The BUY option of a town shop. Each round opens the item grid of the shop
  * (shop_item_count items, ids in shop_item_id_array; sell_mode_flag 0) at
@@ -345,7 +345,7 @@ void fd2_run_buy_item_menu(uint32 shop_item_count, uint8 *shop_item_id_array)
 
         if (item->type < (int)ITEM_TYPE_CONSUMABLE && candidate_count == 0) {
             fd2_dialog_open_speaker_portrait(
-                data_fd2_chapter_intro_menu_speaker_portrait_id_table[
+                data_fd2_ui_town_menu_speaker_portrait_id_table[
                     data_fd2_ui_town_menu_cursor]);
             fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
                 no_equip_page[data_fd2_ui_town_menu_cursor],
@@ -363,7 +363,7 @@ void fd2_run_buy_item_menu(uint32 shop_item_count, uint8 *shop_item_id_array)
         data_fd2_ui_menu_candidate_array_ptr = candidates;
 
         fd2_dialog_open_speaker_portrait(
-            data_fd2_chapter_intro_menu_speaker_portrait_id_table[
+            data_fd2_ui_town_menu_speaker_portrait_id_table[
                 data_fd2_ui_town_menu_cursor]);
         fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
             buy_for_page[data_fd2_ui_town_menu_cursor],
@@ -419,7 +419,7 @@ void fd2_run_buy_item_menu(uint32 shop_item_count, uint8 *shop_item_id_array)
                 data_fd2_battle_runtime_char_array_ptr[
                     candidates[data_fd2_ui_menu_cursor_idx]].form_id + 1;
             fd2_dialog_open_speaker_portrait(
-                data_fd2_chapter_intro_menu_speaker_portrait_id_table[
+                data_fd2_ui_town_menu_speaker_portrait_id_table[
                     data_fd2_ui_town_menu_cursor]);
             fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
                 data_fd2_dialog_shop_inventory_full_dialog_text_id_table[
@@ -437,7 +437,7 @@ void fd2_run_buy_item_menu(uint32 shop_item_count, uint8 *shop_item_id_array)
             shop_item_id_array[data_fd2_ui_menu_saved_cursor_idx]);
         if (item->type < (int)ITEM_TYPE_CONSUMABLE) {
             fd2_dialog_open_speaker_portrait(
-                data_fd2_chapter_intro_menu_speaker_portrait_id_table[
+                data_fd2_ui_town_menu_speaker_portrait_id_table[
                     data_fd2_ui_town_menu_cursor]);
             fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
                 equip_now_page[data_fd2_ui_town_menu_cursor],
@@ -465,7 +465,7 @@ void fd2_run_buy_item_menu(uint32 shop_item_count, uint8 *shop_item_id_array)
 }
 
 /* ----------------------------------------------------------------
- * fd2_run_sell_item_menu @ 0x2F642  (1 caller: fd2_run_chapter_intro_menu_main)
+ * fd2_run_sell_item_menu @ 0x2F642  (1 caller: fd2_run_town_shop_menu)
  *
  * The SELL option of a town shop. Unlike fd2_run_buy_item_menu it picks the
  * seller first, lists that character's items, and sells the chosen one for
@@ -552,7 +552,7 @@ void fd2_run_sell_item_menu(void)
             data_fd2_dialog_last_action_text_id_param =
                 data_fd2_battle_runtime_char_array_ptr[seller].form_id + 1;
             fd2_dialog_open_speaker_portrait(
-                data_fd2_chapter_intro_menu_speaker_portrait_id_table[
+                data_fd2_ui_town_menu_speaker_portrait_id_table[
                     data_fd2_ui_town_menu_cursor]);
             fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
                 nothing_to_sell_pages.page[data_fd2_ui_town_menu_cursor],
@@ -585,7 +585,7 @@ void fd2_run_sell_item_menu(void)
             item_entry->price * 3 / 4;
 
         fd2_dialog_open_speaker_portrait(
-            data_fd2_chapter_intro_menu_speaker_portrait_id_table[
+            data_fd2_ui_town_menu_speaker_portrait_id_table[
                 data_fd2_ui_town_menu_cursor]);
         fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
             sell_for_pages.page[data_fd2_ui_town_menu_cursor],
@@ -611,7 +611,7 @@ void fd2_run_sell_item_menu(void)
  * fd2_run_equip_member_menu @ 0x2F883  (1 caller)
  *
  * The SHOP_OPTION_EQUIP service of the town menu: sole caller
- * fd2_run_chapter_intro_menu_main. Repeats until the player presses Esc
+ * fd2_run_town_shop_menu. Repeats until the player presses Esc
  * on the roster:
  *
  *   1. Publishes the party size as data_fd2_ui_menu_list_item_count and
@@ -628,7 +628,7 @@ void fd2_run_sell_item_menu(void)
  *   4. Reloads the town speaker's portrait from DATO.DAT into
  *      data_fd2_portrait_sprite_buf_ptr (fd2_load_dat_resource frees the
  *      old buffer): entry data_fd2_ui_town_menu_cursor of
- *      data_fd2_chapter_intro_menu_speaker_portrait_id_table.
+ *      data_fd2_ui_town_menu_speaker_portrait_id_table.
  *
  * The original has no epilogue of its own: on Esc it JZs (0x2F8A7) into
  * the shared tail of fd2_run_sell_item_menu at 0x2F881 (POP EBX / RET).
@@ -655,7 +655,7 @@ void fd2_run_equip_member_menu(void)
             (uint8 *)fd2_load_dat_resource(
                 (uint32)data_fd2_string_resource_filename_dato_dat,
                 (uint32)data_fd2_portrait_sprite_buf_ptr,
-                data_fd2_chapter_intro_menu_speaker_portrait_id_table[
+                data_fd2_ui_town_menu_speaker_portrait_id_table[
                     data_fd2_ui_town_menu_cursor]);
     }
 }
@@ -665,8 +665,8 @@ void fd2_run_equip_member_menu(void)
  *
  * The "give" option of the town menu: moves one item from one party
  * member (the giver) to another (the receiver). Called from
- * fd2_run_chapter_intro_menu_main (SHOP_OPTION_GIVE) and
- * fd2_run_chapter_intro_menu_typeC (CHURCH_OPTION_GIVE).
+ * fd2_run_town_shop_menu (SHOP_OPTION_GIVE) and
+ * fd2_run_town_church_menu (CHURCH_OPTION_GIVE).
  *
  * Each pass of the loop:
  *   1. Show the "whose item?" prompt (GAME_TEXT_GIVE_WHOSE_ITEM) with the
@@ -699,7 +699,7 @@ void fd2_run_equip_member_menu(void)
  * free slot.
  *
  * In the original, the Esc exit after the giver roster jumps (0x2FA05) to
- * the epilogue of fd2_run_chapter_intro_menu_typeB at 0x2FF9E, a tail the
+ * the epilogue of fd2_run_town_tavern_menu at 0x2FF9E, a tail the
  * compiler shared across functions; here the function has its own.
  * ---------------------------------------------------------------- */
 void fd2_run_give_item_menu(void)
@@ -716,7 +716,7 @@ void fd2_run_give_item_menu(void)
 
     for (;;) {
         fd2_dialog_open_speaker_portrait(
-            data_fd2_chapter_intro_menu_speaker_portrait_id_table[
+            data_fd2_ui_town_menu_speaker_portrait_id_table[
                 data_fd2_ui_town_menu_cursor]);
         fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_GIVE_WHOSE_ITEM,
             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
@@ -753,7 +753,7 @@ void fd2_run_give_item_menu(void)
             data_fd2_dialog_last_action_text_id_param =
                 data_fd2_battle_runtime_char_array_ptr[giver_idx].char_id + 1;
             fd2_dialog_open_speaker_portrait(
-                data_fd2_chapter_intro_menu_speaker_portrait_id_table[
+                data_fd2_ui_town_menu_speaker_portrait_id_table[
                     data_fd2_ui_town_menu_cursor]);
             fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_GIVER_HAS_NOTHING,
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
@@ -777,7 +777,7 @@ void fd2_run_give_item_menu(void)
         fd2_close_intro_dialog_with_slide_out();
 
         fd2_dialog_open_speaker_portrait(
-            data_fd2_chapter_intro_menu_speaker_portrait_id_table[
+            data_fd2_ui_town_menu_speaker_portrait_id_table[
                 data_fd2_ui_town_menu_cursor]);
         fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_GIVE_TO_WHOM,
             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
@@ -796,7 +796,7 @@ void fd2_run_give_item_menu(void)
                 data_fd2_battle_runtime_char_array_ptr[
                     data_fd2_ui_menu_cursor_idx].char_id + 1;
             fd2_dialog_open_speaker_portrait(
-                data_fd2_chapter_intro_menu_speaker_portrait_id_table[
+                data_fd2_ui_town_menu_speaker_portrait_id_table[
                     data_fd2_ui_town_menu_cursor]);
             fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr,
                 data_fd2_dialog_shop_inventory_full_dialog_text_id_table[
@@ -832,7 +832,7 @@ uint32 data_fd2_dialog_last_action_text_id_param;
  * Index of the first visible entry of the scrolling menu list on screen. The item
  * and party roster grids show MENU_GRID_VISIBLE_CELLS entries and scroll by
  * MENU_GRID_COLUMNS; the lists with a portrait row show
- * MENU_PORTRAIT_ROW_VISIBLE_CELLS and scroll by one. Set to 0 when a list is
+ * MENU_MEMBER_LIST_VISIBLE_ROWS and scroll by one. Set to 0 when a list is
  * opened, except that fd2_run_buy_item_menu takes it from
  * data_fd2_ui_menu_saved_scroll_offset, so that the shop list keeps its position
  * (0x2F1BF). Signed: compared with data_fd2_ui_menu_cursor_idx by JL and JGE. */
@@ -842,7 +842,7 @@ int32 data_fd2_ui_menu_scroll_offset;
  *
  * Number of entries of the scrolling menu list on screen, all of them and not only
  * the visible ones: shop items, inventory items, party members or candidate
- * characters. fd2_render_chapter_intro_dialog_panels uses it to choose the
+ * characters. fd2_render_town_menu_panels uses it to choose the
  * scroll-down arrow and to limit the portrait row (0x2DAFD, 0x2DB92, 0x2DBD8).
  * fd2_run_buy_item_menu saves the shop's count while the buyer is chosen and then
  * restores it (0x2F23E, 0x2F342). Signed: compared by JGE and JLE. */

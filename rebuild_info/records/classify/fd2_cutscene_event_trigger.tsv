@@ -97,8 +97,8 @@ S:000138a6:R	local_var	框架 −0x20（uint8）：群組內的對索引（每�
 S:000138a6:W	local_var	框架 −0x20（uint8）：群組內的對索引（每對是一個角色索引與一個方向）	000138a6,000138aa	agent	INC 寫回	
 S:000138aa:R	local_var	框架 −0x20（uint8）：群組內的對索引（每對是一個角色索引與一個方向）	000138aa,00013882,00013897,000138b4	agent	讀出的值當兩個框架陣列的索引（EDX）與迴圈比較值；0x1392B 以初值 0 跳進這裡	
 S:000138af:R	local_var	框架 −0x28（uint8）：本群組的對數（同時處理的角色數）	000138af,000138b4,000138b6	agent	寫面向與相位迴圈的上限	
-I:000138b8:1	plain_value	與 0 比較：`data_fd2_chapter_cutscene_event_state` 為 0 表示沒有啟動逐步變暗	000138b8,000138bf,000138f1	agent	為 0 時只以旗標 0 合成畫格；不為 0 也不是 0x40 時才遞增並套用變暗	
-I:000138c1:1	named_const	`VGA_DAC_LEVEL_COUNT`	000138c1,000138c8,000138cc,000138da,000138e7	agent	遞增後的值以第 3 個參數傳給 fd2_set_vga_palette_range（callee 紀錄：從每個 R、G、B 分量減去的亮度量，結果小於 0 時寫 0），所以每個相位畫面變暗 1 級，到 0x40 停在全黑 【中性寫法】`data_fd2_chapter_cutscene_event_state` 的上限 0x40：從基底調色盤每個分量減去的亮度量達 0x40 時全黑（VGA DAC 6 bit 分量的級數），不再遞增；src/ 寫成字面值 0x40，沒有具名常數	
+I:000138b8:1	plain_value	與 0 比較：`data_fd2_chapter_cutscene_fade_level` 為 0 表示沒有啟動逐步變暗	000138b8,000138bf,000138f1	agent	為 0 時只以旗標 0 合成畫格；不為 0 也不是 0x40 時才遞增並套用變暗	
+I:000138c1:1	named_const	`VGA_DAC_LEVEL_COUNT`	000138c1,000138c8,000138cc,000138da,000138e7	agent	遞增後的值以第 3 個參數傳給 fd2_set_vga_palette_range（callee 紀錄：從每個 R、G、B 分量減去的亮度量，結果小於 0 時寫 0），所以每個相位畫面變暗 1 級，到 0x40 停在全黑 【中性寫法】`data_fd2_chapter_cutscene_fade_level` 的上限 0x40：從基底調色盤每個分量減去的亮度量達 0x40 時全黑（VGA DAC 6 bit 分量的級數），不再遞增；src/ 寫成字面值 0x40，沒有具名常數	
 I:000138ca:0	flag_value	fd2_composite_battle_frame 的第 1 個參數：布林旗標真（1），略過調色盤循環動畫	000138ca,000138d2	agent	callee 紀錄：不為 0 時略過 fd2_update_palette_cycle_anim；變暗期間由本函式自己寫整個色盤（0x138E7）	
 I:000138e0:0	named_const	`VGA_DAC_LAST_INDEX`	000138e0,000138e7	agent	成為 fd2_set_vga_palette_range 的第 2 個參數（callee 紀錄：最後一個要寫入的色盤索引，包含） 【中性寫法】色盤最後一個索引 0xFF（256 色色盤的最大索引）；src/ 寫成字面值 0xFF，沒有具名常數	
 I:000138e5:0	plain_value	色盤第一個索引，值 0	000138e5,000138e7	agent	成為 fd2_set_vga_palette_range 的第 1 個參數（callee 紀錄：第一個要寫入的色盤索引），與 0xFF 一起寫整個色盤	

@@ -87,7 +87,7 @@ int fd2_wait_for_input_v2(void);
 int /* enum target_select_result */ fd2_wait_for_action_target_input(int /* enum target_select_mode */ mode, uint32 n_candidates, uint8 *candidates);
 int fd2_wait_input_with_dialog_repaint(uint32 sprite_groups, uint32 disabled_flags);
 void fd2_wait_input_with_status_panel_repaint(uint32 char_idx);
-int fd2_wait_input_with_chapter_dialog_blink(uint32 /* enum menu_panel_mode */ mode);
+int fd2_wait_input_with_town_menu_blink(uint32 /* enum menu_panel_mode */ mode);
 int fd2_wait_input_with_recruitment_repaint(uint32 panel_buf, int32 required_count, uint32 sel_state, int32 cursor_idx);
 
 #endif /* INPUT_H */

@@ -6,13 +6,13 @@
 - 第 1 個堆疊參數（入口 ESP +4，cdecl 堆疊呼叫，呼叫者清除；結尾經 fd2_cast_ap_boost_spell 的共用收尾與 0x1317D 的 `ADD ESP,0xC`、POP 四個暫存器與不帶位元組數的 RET 返回）：施法者的 `runtime_char` 索引，只原樣轉傳給 fd2_animate_spell_impact_per_target 與 fd2_animate_status_effect_overlay_flicker 的第 1 個參數，而兩者都不讀它。依據：00022881, 00022885, 00022897, 0002289b, 000228b8, 0002282a
 - 第 2 個堆疊參數（入口 ESP +8）：目標數，轉傳給兩個動畫函式當第 3 個參數，並當逐目標迴圈的有號上限。依據：0002287b, 00022891, 000228b4, 000228b8
 - 第 3 個堆疊參數（入口 ESP +0xC）：目標的 `runtime_char` 索引 byte 陣列位址，轉傳給兩個動畫函式當第 4 個參數，迴圈中每項乘 0x50 取目標紀錄。依據：00022877, 0002288d, 000228be, 000228c2, 000228f7
-- 沒有回傳值的用途：迴圈結束以 JGE 跳到 0x2281B，呼叫 fd2_composite_battle_frame(0) 與 fd2_animate_spell_projectile_paths 後 JMP 到 0x1317D，不設定 EAX。依據：000228b8, 0002281b-0002282a
+- 沒有回傳值的用途：迴圈結束以 JGE 跳到 0x2281B，呼叫 fd2_composite_battle_frame(0) 與 fd2_animate_floating_damage_queue 後 JMP 到 0x1317D，不設定 EAX。依據：000228b8, 0002281b-0002282a
 
 ## 手寫組語函式
 - 否：入口是 `PUSH 0x30` 加 `CALL __CHK` 的編譯器序言，保存四個暫存器並 `SUB ESP,0xC`，與 fd2_cast_ap_boost_spell 的框架相同，所以能以 JGE 共用它 0x2281B 起的收尾；浮點轉整數是 Watcom 的 FILD／FMUL／FLD1／FADDP／__CHP／FISTP 寫法，有號取餘用 SAR 31 加 IDIV，都是編譯器產生的寫法。依據：00022866, 0002286b, 00022870-00022874, 000228b8, 0002290d, 00022918-00022933
 
 ## 時序敏感
-- 否：本體的逐目標迴圈只讀寫 `runtime_char` 欄位、呼叫直線的亂數函式與只入列不繪製的 fd2_show_damage_number／fd2_show_miss_indicator，沒有等待或硬體存取；畫格節奏由另外認定的 fd2_animate_spell_impact_per_target、fd2_animate_spell_projectile_paths 決定。依據：00022825, 00022885, 000228b4-0002295b
+- 否：本體的逐目標迴圈只讀寫 `runtime_char` 欄位、呼叫直線的亂數函式與只入列不繪製的 fd2_show_damage_number／fd2_show_miss_indicator，沒有等待或硬體存取；畫格節奏由另外認定的 fd2_animate_spell_impact_per_target、fd2_animate_floating_damage_queue 決定。依據：00022825, 00022885, 000228b4-0002295b
 
 ## 計算類函式
 - 是：對每個防禦增益計時為 0 的目標以亂數 %4 +2 設定 2～5 回合計時、以 (int)(1.0 + 防禦力 ×0.15) 的浮點截斷算出防禦力增加量加到 uint16 防禦力，並把（等級，職業 9～0x18 再加 30）×2 累加到 data_fd2_battle_pending_xp_credit；輸入包含防禦力、等級、職業、計時與亂數種子，空間大，需要函式級模擬差分確認浮點截斷、16 位元環繞與有號取餘。依據：000228d8-000228ee, 00022901-00022915, 00022918-00022933, 0002294b, 0002294f-00022955

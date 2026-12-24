@@ -8,7 +8,7 @@ I:0001980b:1	plain_value	第 0 個選項框精靈的起始水平 byte 位移 −
 S:0001980b:W	local_array_elem	框架選項框狀態陣列第 2 項（−0x18）：第 0 個選項框精靈的水平 byte 位移	0001980b,000198ba	agent	ESP 為入口 −0x20，+8 得 −0x18；0x198BA 以 [ESP+ESI*4+0x10]（推入兩個參數後 ESP 為入口 −0x28，ESI=0）讀回
 I:00019813:1	plain_value	第 1 個選項框精靈的起始水平 byte 位移 +16	00019813,00019908,000198ba,000198be	agent	畫面座標：寫入框架 −0x14，每畫格 −4，第 4 畫格為 0；兩個精靈從基準兩側向中間收合
 S:00019813:W	local_array_elem	框架選項框狀態陣列第 3 項（−0x14）：第 1 個選項框精靈的水平 byte 位移	00019813,000198ba	agent	ESP 為入口 −0x20，+0xC 得 −0x14；0x198BA 在 ESI=1 時讀回
-I:0001981b:1	named_const	`BATTLE_TILE_MAP_DIALOG_ONLY`	0001981b,00019822	agent	哨兵值：無號比較 JBE，值 ≤ 1（0 或其他函式寫入的哨兵 1）時跳過戰場重繪，只有真正的 tile map 指標才呼叫 fd2_tick_chapter_palette_animation、fd2_composite_battle_tile_map 與 fd2_composite_all_chars_overlay 【中性寫法】`data_fd2_battle_tile_map_ptr` 的哨兵值 1（沒有載入 tile map 但標成非零）；src/ 寫成字面值 1，沒有具名常數
+I:0001981b:1	named_const	`BATTLE_TILE_MAP_DIALOG_ONLY`	0001981b,00019822	agent	哨兵值：無號比較 JBE，值 ≤ 1（0 或其他函式寫入的哨兵 1）時跳過戰場重繪，只有真正的 tile map 指標才呼叫 fd2_tick_map_anim_phases、fd2_composite_battle_tile_map 與 fd2_composite_all_chars_overlay 【中性寫法】`data_fd2_battle_tile_map_ptr` 的哨兵值 1（沒有載入 tile map 但標成非零）；src/ 寫成字面值 1，沒有具名常數
 I:00019835:0	named_const	`BATTLE_VIEW_ROWS`	00019835,00019849	agent	畫面幾何：第 3 個推入、成為 fd2_composite_battle_tile_map 的第 4 個參數（該函式紀錄中為要繪製的圖塊列數） 【中性寫法】要繪製的圖塊列數 8（戰場視窗高 8 格）；src/ 寫成字面值 8，沒有具名常數
 I:00019837:0	named_const	`BATTLE_VIEW_COLS`	00019837,00019849	agent	畫面幾何：成為 fd2_composite_battle_tile_map 的第 3 個參數（該函式紀錄中為每列要繪製的圖塊欄數） 【中性寫法】每列要繪製的圖塊欄數 0xD（戰場視窗寬 13 格）；src/ 寫成字面值 0xD，沒有具名常數
 I:00019839:0	named_const	`WORK_AREA_PITCH`	00019839,00019849	agent	畫面幾何：成為 fd2_composite_battle_tile_map 的第 2 個參數（該函式紀錄中為目的緩衝區的列距） 【中性寫法】工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1C8，沒有具名常數

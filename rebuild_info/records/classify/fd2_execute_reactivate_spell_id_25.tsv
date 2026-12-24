@@ -1,7 +1,7 @@
 key	class	target	basis	judge	note	range
 S:00022c11:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目標數，逐目標迴圈的上限	00022c0e-00022c11,00022c31,00022c41,00022c5f,00022c61	agent	PUSH 三個暫存器後 ESP 為入口 −0xC，[ESP+0x14] 即入口 +8；放進 EDI，推入成為 fd2_animate_spell_impact_per_target 與 fd2_animate_status_effect_overlay_flicker 的第 3 個參數（兩者紀錄都是目標數），並在 0x22C5F 與從 0 起的索引 EBX 有號比較（JGE 離開）
 S:00022c15:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標的 `runtime_char` 索引 byte 陣列位址	00022c15,00022c31,00022c41,00022c63	agent	ESP 為入口 −0xC，[ESP+0x18] 即入口 +0xC；放進 ESI，推入成為兩個動畫函式的第 4 個參數（兩者紀錄都是目標角色索引 byte 陣列位址），0x22C63 以 [ESI+EBX] 逐項讀出
-I:00022c19:1	plain_value	寫進 0x53EC4（`data_fd2_battle_spell_aoe_count_and_fx_queue_idx`）的 0：清空效果佇列長度	00022c19,00022c56,00022cad,00022cb6	agent	0 的初始化；逐目標呼叫 fd2_show_miss_indicator 時佇列長度往上加，收尾在 0x22CAD 與 0 比較決定是否呼叫 fd2_animate_spell_projectile_paths，所以施法前先歸 0
+I:00022c19:1	plain_value	寫進 0x53EC4（`data_fd2_battle_floating_damage_queue_count`）的 0：清空效果佇列長度	00022c19,00022c56,00022cad,00022cb6	agent	0 的初始化；逐目標呼叫 fd2_show_miss_indicator 時佇列長度往上加，收尾在 0x22CAD 與 0 比較決定是否呼叫 fd2_animate_floating_damage_queue，所以施法前先歸 0
 I:00022c23:0	named_const	`SPELL_REACTIVATE`	00022c23,00022c29	agent	最先推入，成為 fd2_deduct_caster_mp 的第 2 個參數，依 callee 紀錄是法術編號，用來取法術效果表元素的 MP 消耗；遊戲 ID 【中性寫法】法術編號 0x19（行動術）；src/ 寫成字面值 0x19，沒有具名常數
 S:00022c25:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的 `runtime_char` 索引	00022c23,00022c25,00022c29	agent	PUSH 0x19 後 ESP 為入口 −0x10，[ESP+0x14] 即入口 +4；成為 fd2_deduct_caster_mp 的第 1 個參數，依 callee 紀錄是施法者的角色索引，扣它的目前 MP
 I:00022c33:0	named_const	`SPELL_REACTIVATE`	00022c33,00022c39	agent	成為 fd2_animate_spell_impact_per_target 的第 2 個參數，依 callee 紀錄是法術編號，當精靈位移、畫格數、音效三個表的索引；遊戲 ID 【中性寫法】法術編號 0x19（行動術）；src/ 寫成字面值 0x19，沒有具名常數
@@ -24,4 +24,4 @@ I:00022c90:1	named_const	`JOB_ADVANCED_END`	00022c90,00022c93	agent	CMP EAX,0x19
 I:00022c95:1	named_const	`ADVANCED_JOB_LEVEL_BONUS`	00022c95	agent	ADD EDX,0x1E 加到 0x22C83 讀到的等級上；遊戲規則數值，與 fd2_apply_hp_heal_and_award_xp 的同一個加成相同 【中性寫法】進階職業的等級加成 0x1E（30）：職業 9～0x18 的目標以等級 +30 計算經驗值；src/ 寫成字面值 0x1e，沒有具名常數
 I:00022c98:1	plain_value	經驗值係數 8：SHL 3 把（加成後的）目標等級乘 8	00022c98,00022c9b	agent	成功時經驗值 = 等級×8，ADD 累加到 data_fd2_battle_pending_xp_credit；公式中的比例，移位數 3 對應 ×8；與 fd2_cast_status_inflict_spell 0x22E08 的係數相同
 I:00022ca3:0	flag_value	傳給 fd2_composite_battle_frame 的旗標 0：要推進調色盤循環動畫	00022ca3,00022ca5	agent	依 callee 紀錄第 1 個參數為 0 時呼叫 fd2_update_palette_cycle_anim
-I:00022cad:1	plain_value	與 0 比較：data_fd2_battle_spell_aoe_count_and_fx_queue_idx 為 0 時略過投射路徑動畫	00022cad,00022cb4,00022cb6	agent	等於 0 時 JZ 到 0x22CBB 的 POP、RET；不為 0 時呼叫 fd2_animate_spell_projectile_paths
+I:00022cad:1	plain_value	與 0 比較：data_fd2_battle_floating_damage_queue_count 為 0 時略過投射路徑動畫	00022cad,00022cb4,00022cb6	agent	等於 0 時 JZ 到 0x22CBB 的 POP、RET；不為 0 時呼叫 fd2_animate_floating_damage_queue

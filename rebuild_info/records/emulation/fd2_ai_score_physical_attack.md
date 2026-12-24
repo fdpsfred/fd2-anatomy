@@ -13,7 +13,7 @@
 - 其他讀到的遊戲資料用快照的值：地圖與圖塊屬性、各單位的座標與能力值、移動消耗表、地形的 AP 與 DP 修正表（0x143F1、0x14413、0x1455B、0x14573）、道具表。
 - 亂數：不抽。不執行的函式：無；`malloc`（0x142F9、0x1430A、0x1437C）與 `free`（0x145A3、0x145AF、0x145BB）在模擬器中照常執行，配置在快照的 near heap。
 - 起始快照：CH02 與 CH26 的戰場起點。CH02 有三種隊伍、沒有武器的單位與可擊殺的組合；CH26 有飛行單位、遠距武器與四位數的能力值。
-- 堆積擁有者與指標欄位：`data_fd2_battle_runtime_char_array_ptr`（0x14266、0x14523）、`data_fd2_battle_tile_map_ptr` 與 `data_fd2_tile_attribute_flags_buffer_ptr`（0x14337、0x14331 推給洪水填充，0x1436C 推給 fd2_battle_reset_tile_transient_state）；路徑搜尋三張表的指標 `data_fd2_battle_pathfind_battle_tile_map_ptr`、`data_fd2_battle_pathfind_move_cost_table_ptr`、`data_fd2_battle_pathfind_tile_attribute_table_ptr` 由 fd2_init_movement_range_floodfill 寫入，記成指標欄位比對。
+- 堆積擁有者與指標欄位：`data_fd2_battle_runtime_char_array_ptr`（0x14266、0x14523）、`data_fd2_battle_tile_map_ptr` 與 `data_fd2_tile_attribute_table_ptr`（0x14337、0x14331 推給洪水填充，0x1436C 推給 fd2_battle_reset_tile_transient_state）；路徑搜尋三張表的指標 `data_fd2_battle_pathfind_battle_tile_map_ptr`、`data_fd2_battle_pathfind_move_cost_table_ptr`、`data_fd2_battle_pathfind_tile_attribute_table_ptr` 由 fd2_init_movement_range_floodfill 寫入，記成指標欄位比對。
 - 回傳值：一律 0（0x145C3 `XOR EAX,EAX`），比 32 位元。結果寫在 `data_fd2_battle_ai_best_physical_*`（0x1427E、0x144DD-0x144F4），由遊戲資料寫入的比對涵蓋。洪水填充的 `data_fd2_battle_pathfind_step_stack` 依例外紀錄 `pathfind-step-stack-scratch.md` 不比寫入。
 - 指令上限：CH02 每次最多約 133 萬步；CH26 的 3、10、12 號（職業 0x13 飛行，移動力 8～9）陣營 1、2 時最多約 668 萬步，上限設 2000 萬。
 
@@ -28,10 +28,10 @@ arg 0-2
 maxsteps 20000000
 owner data_fd2_battle_runtime_char_array_ptr
 owner data_fd2_battle_tile_map_ptr
-owner data_fd2_tile_attribute_flags_buffer_ptr
+owner data_fd2_tile_attribute_table_ptr
 pointer data_fd2_battle_runtime_char_array_ptr+0
 pointer data_fd2_battle_tile_map_ptr+0
-pointer data_fd2_tile_attribute_flags_buffer_ptr+0
+pointer data_fd2_tile_attribute_table_ptr+0
 pointer data_fd2_battle_pathfind_battle_tile_map_ptr+0
 pointer data_fd2_battle_pathfind_move_cost_table_ptr+0
 pointer data_fd2_battle_pathfind_tile_attribute_table_ptr+0

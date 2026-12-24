@@ -52,7 +52,7 @@ S:0001c650:R	local_array_elem	框架 −0x60 音效表複本的第（法術編�
 I:0001c664:0	plain_value	每畫格等待 1 個 BIOS tick	0001c664,0001c666	agent	fd2_wait_n_bios_ticks(0x17AA9) 的 tick 數	
 S:0001c66f:R	local_array_elem	框架 −0x84 畫格數表複本的第（法術編號）byte：這個法術的畫格數	0001c66f,0001c673,0001c675	agent	ESP 為入口 −0x84，+EBP；畫格 EDI 達到它時結束	
 S:0001c67b:R	local_array_elem	框架 −0x3C 精靈位移表複本的第（法術編號）byte：這個法術第 0 畫格在精靈表中的索引	0001c67b,0001c680	agent	ESP 為入口 −0x84，+0x48 得 −0x3C，再加 EBP；加上畫格 EDI 得本畫格精靈索引	
-M:0001c688:R	array_elem	`data_fd2_resource_portrait_sheet_ptr`（0x53AD1）精靈表 +0x06 起位移表的第（精靈索引）項：精靈相對精靈表起點的位移	0001c682,0001c688,0001c68c	agent	加上精靈表起點存框架 −0x14	
+M:0001c688:R	array_elem	`data_fd2_resource_effect_sheet_ptr`（0x53AD1）精靈表 +0x06 起位移表的第（精靈索引）項：精靈相對精靈表起點的位移	0001c682,0001c688,0001c68c	agent	加上精靈表起點存框架 −0x14	
 S:0001c68e:W	local_var	框架 −0x14：本畫格精靈位址（src/ 的 frame_sprite_addr）	0001c68e	agent	ESP 為入口 −0x84，+0x70 得 −0x14	
 I:0001c692:0	named_const	`WORK_AREA_SIZE`	0001c692,0001c6a1	agent	memmove 第 3 個參數：每格先以備份還原工作區 【中性寫法】戰場工作區的總 byte 數 0x25680（列距 0x1C8 × 0x150 列）；src/ 寫成字面值 0x25680，沒有具名常數	
 S:0001c697:R	local_var	框架 −0x18：0x25680 byte 背景備份緩衝區指標（src/ 的 backup_buf）	0001c697,0001c6a1	agent	PUSH 後 ESP 為入口 −0x88，+0x70 得 −0x18；memmove 第 2 個參數	

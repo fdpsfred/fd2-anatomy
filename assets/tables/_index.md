@@ -79,15 +79,15 @@ intro 等大表在 `0x6xxxx`（`.object3`）。
   72 bytes（36 × 2；Ghidra 型別 `class_promotion_data_entry[36]`）。轉職後 job_id + 升職移動力加成。
 
 ### 章節資料
-- `chapter_intro_metadata.md` — `data_fd2_chapter_intro_metadata_table` `.object3 @ 0x6238D`，
-  26 entries × 31 B。story 章節 intro 畫面外觀變體碼 / hotkey + 內嵌的三家商店物品清單。
-- `chapter_category.md` — `data_fd2_chapter_per_chapter_category_table` `.object2 @ 0x526B9`，
-  byte[30]。以 chapter_id 索引的 story / battle 分派旗標。
+- `chapter_town_metadata.md` — `data_fd2_chapter_town_metadata_table` `.object3 @ 0x6238D`，
+  26 entries × 31 B。各章城鎮的外觀變體碼 / hotkey + 內嵌的三家商店物品清單。
+- `chapter_no_town_flag.md` — `data_fd2_chapter_no_town_flag_table` `.object2 @ 0x526B9`，
+  byte[30]。以 chapter_id 索引，0 = 有城鎮的 story 章、非 0 = 沒有城鎮的 battle 章。
 
 ### 文字
 - `glyph_id_to_character.csv` — glyph id ↔ 字元對照表（欄位 `glyph_id_hex,character`）。
   FDOTHER.DAT[4] 的 1824 個 16×16 glyph 各對應一個字元，FDTXT 對話文字解碼用。
   由 `tools/glyph/` 渲染 + ET3 STDFONT pixel-match 產生。
 
-商店資料沒有獨立的表：每章的三家商店物品清單直接內嵌在 `chapter_intro_metadata` 的
-31-byte entry 內（+3 武器 / +15 道具 / +23 神秘），詳 `chapter_intro_metadata.md`。
+商店資料沒有獨立的表：每章的三家商店物品清單直接內嵌在 `chapter_town_metadata` 的
+31-byte entry 內（+3 武器 / +15 道具 / +23 神秘），詳 `chapter_town_metadata.md`。

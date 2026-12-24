@@ -22,11 +22,11 @@
 enum bgm_track {
     BGM_TRACK_STOP          = -1,   /* not a track: fade the current one out over 4000 ms */
     BGM_TRACK_FINAL_ENDING  = 0x04, /* chapter-30 ending party roll call; also a battle track in the per-chapter tables */
-    BGM_TRACK_CHAPTER_INTRO = 0x0A, /* between-chapter intro menu, and after every service menu */
-    BGM_TRACK_TOWN          = 0x0B, /* town services menu (typeC), chapter-1 prologue town scene, after promotion / revive */
-    BGM_TRACK_BATTLE_PREP   = 0x0D, /* intro menu typeB: status / save / load / begin battle */
-    BGM_TRACK_SHOP          = 0x0E, /* shop menu for intro states 1 (weapons) and 5 */
-    BGM_TRACK_ITEM_SHOP     = 0x0F, /* shop menu for intro state 3 (items) */
+    BGM_TRACK_TOWN_MENU     = 0x0A, /* town menu, also after every facility menu */
+    BGM_TRACK_TOWN          = 0x0B, /* church menu, chapter-1 prologue town scene, after promotion / revive */
+    BGM_TRACK_BATTLE_PREP   = 0x0D, /* tavern menu: status / save / load / begin battle */
+    BGM_TRACK_SHOP          = 0x0E, /* weapon shop and mystery shop menus */
+    BGM_TRACK_ITEM_SHOP     = 0x0F, /* item shop menu */
     BGM_TRACK_PROMOTION     = 0x10, /* class-promotion fanfare; starts at full volume, no fade-in */
     BGM_TRACK_REVIVE        = 0x11, /* church revive jingle; starts at full volume, no fade-in */
     BGM_TRACK_TITLE         = 0x12  /* main menu and post-ending title screen */
@@ -64,7 +64,7 @@ enum common_sfx {
     COMMON_SFX_PANEL_SLIDE_IN         = 0x05, /* a status / save / recruitment panel slides in */
     COMMON_SFX_PANEL_SLIDE_OUT        = 0x06, /* a status / recruitment panel slides out */
     COMMON_SFX_SELECT                 = 0x07, /* pick a unit to act, step the save-slot cursor, toggle a recruit */
-    COMMON_SFX_SETTINGS_DIALOG        = 0x08, /* settings dialog slides open or closed */
+    COMMON_SFX_CROSS_MENU             = 0x08, /* the cross menu slides open or closed */
     COMMON_SFX_FOOTSTEP               = 0x09, /* walk step, cadence classes 0 and 1 */
     COMMON_SFX_FOOTSTEP_FLYING        = 0x0A, /* walk step of flying units (fd2_check_char_is_flying) */
     COMMON_SFX_FOOTSTEP_SLOW          = 0x0B, /* walk step of the remaining cadence classes, every 9 frames */
@@ -89,11 +89,11 @@ extern uint8  data_fd2_audio_sfx_driver_available_flag;                  /* 0x53
 extern void  *data_fd2_audio_sfx_sample_handle_0;                      /* 0x53EE4 */
 extern void  *data_fd2_audio_sfx_sample_handle_1;                      /* 0x53EE8 */
 extern uint8 *data_fd2_audio_fdother_sfx_bank_buf_ptr;                  /* 0x53EEC */
-extern uint8 *data_fd2_audio_status_effect_sfx_handle_ptr;              /* 0x53B13 */
+extern uint8 *data_fd2_audio_spell_sfx_bank_buf_ptr;              /* 0x53B13 */
 
 /* ---- src/audio/audio.c ---- */
-void fd2_load_status_effect_sfx(void);
-void fd2_stop_and_free_status_effect_sfx(void);
+void fd2_load_spell_sfx_bank(void);
+void fd2_stop_and_free_spell_sfx_bank(void);
 void fd2_play_sfx_with_handle(uint32, int, int);
 uint8 *fd2_load_figani_sfx_bank(anim_sheet *pose_sheet);
 void fd2_play_sfx_sample_from_bank(uint32 bank_ptr, uint32 sfx_id, uint32 loop_count);

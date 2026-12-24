@@ -33,7 +33,7 @@ COPY = 0x10000            # bytes copied behind every source pointer (covers the
                           # streams: the remap blit's counter can wrap past one tile)
 TABLE = 0x100             # a remap table
 DST_LEN = 0x1C8 * 0x100   # destination region hashed (stride x 256 rows, past any overrun)
-RLE_GLOBALS = "data_fd2_graphics_rle_blit_cur_width:2;data_fd2_graphics_rle_blit_remaining_rows:2"
+RLE_GLOBALS = "data_fd2_graphics_blit_width:2;data_fd2_graphics_blit_row_count:2"
 
 
 def main():

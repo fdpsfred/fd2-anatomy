@@ -3,7 +3,7 @@
 判斷者：agent
 
 ## 參數
-- 無：本體在 __CHK 與 fd2_init_battle_state_for_chapter（無參數）之後只推入常數呼叫 fd2_check_party_has_char_id 與 fd2_load_chapter_portraits_and_dump_tmp，EAX 只用來測試前者的回傳值，再經 0x335C5 或 0x335D5 跳到 0x3344D 的共用尾段；全程不讀任何暫存器參數或入口 ESP 以上的堆疊參數。依據：000335aa-000335d5, 0003344d-00033466, 00033206, 00033140
+- 無：本體在 __CHK 與 fd2_init_battle_state_for_chapter（無參數）之後只推入常數呼叫 fd2_check_party_has_char_id 與 fd2_place_spawn_group_and_dump_tmp，EAX 只用來測試前者的回傳值，再經 0x335C5 或 0x335D5 跳到 0x3344D 的共用尾段；全程不讀任何暫存器參數或入口 ESP 以上的堆疊參數。依據：000335aa-000335d5, 0003344d-00033466, 00033206, 00033140
 
 ## 手寫組語函式
 - 否：入口是 `PUSH 0x28` 加 `CALL __CHK` 的編譯器序言，其餘是 cdecl 呼叫、`ADD ESP` 清除與 TEST／JNZ 條件分支，兩條出路都跳進同一編譯單元 fd2_chapter_12_init 的共用尾段。依據：000335aa, 000335af, 000335c0, 000335c3, 000335c5, 000335d5

@@ -1,0 +1,92 @@
+key	class	target	basis	judge	note	range
+I:00026c10:1	named_const	`sizeof(data_fd2_battle_cast_anim_thunderbolt_x_offset_table)`	00026c10,00026c1c	agent	ECX 是 REP MOVSD 的 dword 數，等於表的元素數（10 個 int32）；同一個數也是 0x26C4F 的迴圈上界與 0x26D60 的模數 【中性寫法】位移表 `data_fd2_battle_cast_anim_thunderbolt_x_offset_table` 的元素數 10（REP MOVSD 的 dword 數）；src/ 寫成 memcpy 40 byte，沒有具名常數
+M:00026c1c:R	block_range	`data_fd2_battle_cast_anim_thunderbolt_x_offset_table`	00026c10,00026c17,00026c1c	agent	ESI = 0x524D0，REP MOVSD 整段複製到框架；複製本身不區分元素 【中性寫法】`data_fd2_battle_cast_anim_thunderbolt_x_offset_table`（0x524D0）整個 10 個 int32（0x28 byte）	len=I:00026c10:1*4
+M:00026c1c:W	block_range	框架 −0x3C 起 10 個 int32 位移表複本整段 0x28 byte	00026c0b,00026c10,00026c15,00026c1c	agent	EDI 由 0x26C15 `MOV EDI,ESP` 指向框架 −0x3C（四個 PUSH 與 SUB ESP,0x2C 後的 ESP），同一條 REP MOVSD 的寫入端	len=I:00026c10:1*4
+S:00026c1e:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的 runtime_char 索引	00026c0b,00026c1e,00026c22-00026c31	agent	ESP 為入口 −0x3C，+0x40 得 +4；乘 0x50 後加 `data_fd2_battle_runtime_char_array_ptr` 讀 +0x06 隊伍；呼叫者 fd2_play_spell_cast_sequence 在 0x2AC1E 推入自己的第 1 個參數（0x2A87F 也以它乘 0x50 索引 runtime_char）
+I:00026c24:1	stride_part	runtime_char 元素大小 0x50（`RUNTIME_CHAR_SIZE`）的組成：SHL 2 得 ×4，加原值得 ×5	00026c22,00026c24,00026c27,00026c29	agent	(idx<<2)+idx 後再 SHL 4，合起來是 idx×0x50
+I:00026c29:1	stride_part	runtime_char 元素大小 0x50（`RUNTIME_CHAR_SIZE`）的組成：×5 後 SHL 4 得 ×0x50	00026c27,00026c29,00026c31	agent	EDX = idx×0x50 當 runtime_char 陣列內的位移
+M:00026c31:R	struct_field	`runtime_char.team`	00026c2c,00026c31,00026c36,00026c38	agent	EAX 是 `data_fd2_battle_runtime_char_array_ptr` 的值，EDX 是索引×0x50；值為 0（`TEAM_ENEMY`）時不跳過 0x26C3A 的迴圈，把 10 項位移全部加 0x8F 【中性寫法】`runtime_char` +0x06（byte，隊伍編號）
+S:00026c3a:W	local_var	框架 −0x14 的迴圈索引 i（int32），寫入 0	00026c0e,00026c3a	agent	ESP 為入口 −0x3C，+0x28 得 −0x14；EBP 在 0x26C0E 以 XOR 清為 0（同時是之後的完成旗標初值），這裡借它寫入 i = 0
+S:00026c40:R	local_var	框架 −0x14 的迴圈索引 i	00026c40,00026c44	agent	取 i 當位移表複本的索引
+I:00026c44:1	named_const	`0x8F`	00026c36,00026c38,00026c44	agent	只在隊伍為 0（`TEAM_ENEMY`）時執行；位移之後直接加到繪製基準位址（0x26DDB），不乘列距，所以是橫向 byte 位移，屬畫面幾何 【中性寫法】敵方施法時加到每項位移上的橫向偏移 0x8F；src/ 寫成字面值 0x8F
+S:00026c44:R	local_array_elem	框架 −0x3C 起 10 個 int32 位移表複本的第 i 項	00026c40,00026c44	agent	[ESP+EAX*4]，ESP 為入口 −0x3C，EAX = i；ADD 讀改寫的讀取端
+S:00026c44:W	local_array_elem	框架 −0x3C 起 10 個 int32 位移表複本的第 i 項	00026c40,00026c44	agent	同一條 ADD 的寫入端，寫回原項加 0x8F
+S:00026c4b:R	local_var	框架 −0x14 的迴圈索引 i	00026c4b	agent	INC 讀改寫的讀取端
+S:00026c4b:W	local_var	框架 −0x14 的迴圈索引 i	00026c4b	agent	INC 讀改寫的寫入端
+I:00026c4f:1	named_const	`(int)CAST_ANIM_THUNDERBOLT_X_OFFSET_COUNT`	00026c4f,00026c54	agent	i 從 0 到 9 走過位移表複本的全部 10 項 【中性寫法】位移表的元素數 10（迴圈上界）；src/ 寫成字面值 10
+S:00026c4f:R	local_var	框架 −0x14 的迴圈索引 i	00026c4f,00026c54	agent	與 10 比較，JL 回迴圈本體
+S:00026c56:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：狀態碼，只讀低 byte	00026c56,00026c5b,00026c5d	agent	ESP 為入口 −0x3C，+0x50 得 +0x14；MOVZX byte 後依值分派：0 初始化、3、6 設定下一階段、2、5、8 逐格更新，其他值回傳 0
+S:00026c5f:W	local_var	框架 −0x14 的迴圈索引 i，寫入 0	00026c5b,00026c5d,00026c5f	agent	走到這裡時 EAX（狀態碼）為 0，借它寫入 i = 0
+S:00026c65:R	local_var	框架 −0x14 的迴圈索引 i	00026c65,00026c69,00026c6b	agent	EDX = −2×i，當槽的畫格計數初值
+S:00026c6d:R	local_var	框架 −0x14 的迴圈索引 i	00026c6d,00026c71,00026c78	agent	EAX = i 當兩個陣列的索引，也當寫入 0x54034 的值
+M:00026c71:W	array_elem	`data_fd2_battle_cast_anim_thunderbolt_frame_counter_array`（0x5401C，int32[6]）的第 i 項，寫入 −2×i	00026c65-00026c71	agent	槽 i 的畫格計數從 −2×i 開始，負值表示尚未開始繪製（0x26DB9 只繪 0～5）
+M:00026c78:W	array_elem	`data_fd2_battle_cast_anim_thunderbolt_x_offset_idx_array`	00026c6d,00026c78	agent	槽 i 一開始用位移表第 i 項（0x26DD1、0x26DDB 以它索引位移表複本） 【中性寫法】`data_fd2_battle_cast_anim_thunderbolt_x_offset_idx_array`（0x54034，int32[6]）的第 i 項，寫入 i
+I:00026c86:1	plain_value	亂數取餘數的除數 2	00026c7f,00026c84-00026c8e	agent	fd2_advance_rng_state 回傳的新種子 IDIV 2 取餘數 0 或 1，是二選一的擲骰
+I:00026c8b:1	compiler_idiom	IDIV 前的 SAR 31 符號擴展	00026c84,00026c8b,00026c8e	agent	EDX = EAX 的符號位，組成 EDX:EAX 被除數
+I:00026c90:2	named_const	`CAST_ANIM_THUNDERBOLT_FRAME_COUNT`	00026c8e,00026c90,00026c97,00026de4-00026df6	agent	寫入的值在 0x26DE4 讀回後加上畫格計數（0～5）當 fd2_blit_indexed_sprite 的第 2 個參數（精靈索引），所以 6 是一組精靈的格數，與 0x26DC2 的可繪畫格上界 6 是同一個量 【中性寫法】每組精靈的畫格數 6：餘數乘 6 得 0 或 6，選第 1 組或第 2 組 6 格精靈；src/ 寫成字面值 6
+S:00026c93:R	local_var	框架 −0x14 的迴圈索引 i	00026c93,00026c97	agent	當 0x5404C 的索引
+M:00026c97:W	array_elem	`data_fd2_battle_cast_anim_thunderbolt_sprite_base_array`	00026c90,00026c93,00026c97	agent	槽 i 的精靈組起點（精靈索引的加數） 【中性寫法】`data_fd2_battle_cast_anim_thunderbolt_sprite_base_array`（0x5404C，uint8[6]）的第 i 項，寫入 0 或 6
+S:00026c9d:R	local_var	框架 −0x14 的迴圈索引 i	00026c9d	agent	INC 讀改寫的讀取端
+S:00026c9d:W	local_var	框架 −0x14 的迴圈索引 i	00026c9d	agent	INC 讀改寫的寫入端
+I:00026ca1:1	named_const	`(int)CAST_ANIM_THUNDERBOLT_SLOT_COUNT`	00026ca1,00026ca6	agent	i 從 0 到 5 初始化 6 個槽 【中性寫法】槽數 6（0x5401C、0x54034、0x5404C 三個陣列的元素數，迴圈上界）；src/ 寫成字面值 6
+S:00026ca1:R	local_var	框架 −0x14 的迴圈索引 i	00026ca1,00026ca6	agent	與 6 比較，JL 回迴圈本體
+S:00026ca8:R	local_var	框架 −0x14 的迴圈索引 i 的低 byte（迴圈結束時值為 6）	00026ca1,00026ca6,00026ca8,00026cac	agent	寫入 `data_fd2_battle_cast_anim_thunderbolt_x_offset_rotation_counter`；src/ 寫成字面值 6，編譯器改用迴圈結束時的 i
+I:00026cb1:1	flag_value	`data_fd2_battle_cast_anim_thunderbolt_terminate_flag` 寫入的假值 0	00026cb1,00026d48,00026d51	agent	初始化時清除結束旗標；0x26D48 讀它，非 0 時停止槽的循環
+I:00026cb8:1	named_const	`1`	00026cb8,00026cbd,00026e32	agent	呼叫者 fd2_play_spell_cast_sequence 在 0x2AC2F 存回傳值，0x2ACC5 以它當狀態 1、2 迴圈的次數 【中性寫法】狀態 0 的回傳值 1：下一階段（狀態 1、2）的畫格數；src/ 寫成字面值 1
+I:00026cc2:1	named_const	`CAST_PHASE_HIT_BEGIN`	00026cc2,00026cc5	agent	狀態碼的列舉值；呼叫者在 0x2B0A3 推入 3 【中性寫法】狀態碼 3（設定狀態 4、5 階段）；src/ 寫成字面值 3
+I:00026cc7:1	named_const	`0xC`	00026cc7,00026ccc,00026e32	agent	呼叫者在 0x2B0C2 存回傳值，0x2AFCD 以它當狀態 4、5 迴圈的次數 【中性寫法】狀態 3 的回傳值 0xC：下一階段（狀態 4、5）的畫格數；src/ 寫成字面值 0xC
+I:00026cd1:1	named_const	`CAST_PHASE_CLOSE_BEGIN`	00026cd1,00026cd4	agent	狀態碼的列舉值；呼叫者在 0x2B150 推入 6 【中性寫法】狀態碼 6（設定狀態 7、8 階段）；src/ 寫成字面值 6
+I:00026cd6:1	flag_value	`data_fd2_battle_cast_anim_thunderbolt_terminate_flag` 寫入的真值 1	00026cd6,00026d48,00026d51	agent	狀態 6 設定結束旗標，之後狀態 8 逐格時槽到畫格 7 不再循環
+I:00026cdd:1	named_const	`8`	00026cdd,00026ce2,00026e32	agent	呼叫者在 0x2B16F 存回傳值，0x2B1ED 以它當狀態 7、8 迴圈的次數 【中性寫法】狀態 6 的回傳值 8：下一階段（狀態 7、8）的畫格數；src/ 寫成字面值 8
+I:00026ce7:1	named_const	`CAST_PHASE_OPEN_FRONT`	00026ce7,00026cea	agent	狀態碼的列舉值；呼叫者在 0x2AC78 推入 2 【中性寫法】狀態碼 2（逐格更新）；src/ 寫成字面值 2
+I:00026cec:1	named_const	`CAST_PHASE_HIT_FRONT`	00026cec,00026cef	agent	狀態碼的列舉值；呼叫者在 0x2AE97、0x2AF77 推入 5 【中性寫法】狀態碼 5（逐格更新）；src/ 寫成字面值 5
+I:00026cf1:1	named_const	`CAST_PHASE_CLOSE_FRONT`	00026cf1,00026cf4	agent	狀態碼的列舉值；呼叫者在 0x2B1A0 推入 8；不是 2、5、8 時跳到 0x26E30 回傳 0 【中性寫法】狀態碼 8（逐格更新）；src/ 寫成字面值 8
+I:00026cfa:1	plain_value	迴圈索引的初值 0	00026cfa	agent	逐格更新迴圈從槽 0 開始
+S:00026cfa:W	local_var	框架 −0x14 的迴圈索引 i，寫入 0	00026cfa,00026d02	agent	ESP 為入口 −0x3C，+0x28 得 −0x14
+I:00026d07:1	named_const	`3`	00026d07,00026d0a,00026dfe,00026e10,00026e12	agent	EAX = i（0x26DFE）；槽 0 呼叫 fd2_play_sfx_with_handle（樣本 0），槽 3 呼叫 fd2_play_sfx_sample_from_bank（`data_fd2_audio_sfx_sample_handle_1`），其餘槽不播音效 【中性寫法】槽索引 3：此槽畫格計數為 0 時以第 2 個音效通道播放音效；src/ 寫成字面值 3
+I:00026d0c:0	plain_value	fd2_play_sfx_sample_from_bank 的第 3 個參數：播放次數 1	00026d0c,00026d16	agent	第一個推入的是最後一個參數；依 callee 紀錄第 3 個參數是播放次數
+I:00026d0e:0	named_const	`1`	00026d0e,00026d16	agent	依 callee 紀錄第 2 個參數是音效庫中的音效索引；音效庫是 `data_fd2_audio_cast_cinematic_sfx_bank_buf_ptr`（0x26D10 推入） 【中性寫法】fd2_play_sfx_sample_from_bank 的第 2 個參數：音效索引 1；src/ 寫成字面值 1
+S:00026d1e:R	local_var	框架 −0x14 的迴圈索引 i	00026d1e,00026d22	agent	兩條音效路徑與不播音效的路徑都在這裡會合
+M:00026d22:R	array_elem	`data_fd2_battle_cast_anim_thunderbolt_frame_counter_array`（0x5401C，int32[6]）的第 i 項	00026d1e,00026d22	agent	INC 讀改寫的讀取端：槽 i 的畫格計數加 1
+M:00026d22:W	array_elem	`data_fd2_battle_cast_anim_thunderbolt_frame_counter_array`（0x5401C，int32[6]）的第 i 項	00026d1e,00026d22	agent	INC 讀改寫的寫入端
+M:00026d29:R	array_elem	`data_fd2_battle_cast_anim_thunderbolt_frame_counter_array`（0x5401C，int32[6]）的第 i 項	00026d1e,00026d29,00026d31	agent	與 2 比較，相等時設完成旗標
+I:00026d29:1	named_const	`2`	00026d29,00026d31,00026d33	agent	逐格更新的回傳值是 EBP（0x26E2C），呼叫者在 0x2AEC0 以狀態 5 的回傳值是否為 1 決定是否進入命中處理，所以 2 是動畫時序的設計值 【中性寫法】畫格門檻 2：任一槽的畫格計數加到 2 時本格回傳 1；src/ 寫成字面值 2
+I:00026d33:1	flag_value	完成旗標（EBP）的真值 1	00026d33,00026e2c,00026e32	agent	EBP 在 0x26C0E 清為 0，逐格更新結束時以 EDX = EBP 回傳
+S:00026d38:R	local_var	框架 −0x14 的迴圈索引 i	00026d38,00026d3c	agent	EBX = i×4 當三個陣列的 byte 位移
+I:00026d3c:1	stride_part	int32 陣列元素大小 4 的移位量 2	00026d3c,00026d3f,00026d75,00026d7b	agent	EBX = i<<2 當 0x5401C、0x54034 的元素位移
+M:00026d3f:R	array_elem	`data_fd2_battle_cast_anim_thunderbolt_frame_counter_array`（0x5401C，int32[6]）的第 i 項	00026d38-00026d46	agent	與 7 比較，相等且結束旗標為 0 時讓槽重新循環
+I:00026d3f:1	named_const	`7`	00026d3f,00026d46,00026d7b	agent	動畫時序的設計值；可繪畫格是 0～5（0x26DC2），6 是不繪的間隔 【中性寫法】畫格門檻 7：槽的畫格計數到 7 時換位移、歸 0 重新開始；src/ 寫成字面值 7
+I:00026d60:1	named_const	`CAST_ANIM_THUNDERBOLT_X_OFFSET_COUNT`	00026d53-00026d6c	agent	`data_fd2_battle_cast_anim_thunderbolt_x_offset_rotation_counter` 加 1 後 IDIV 10 取餘數，結果當位移表索引，所以 10 是表的元素數 【中性寫法】位移表的元素數 10（輪替計數的模數）；src/ 寫成 `% 10`
+I:00026d67:1	compiler_idiom	IDIV 前的 SAR 31 符號擴展	00026d65,00026d67,00026d6a	agent	EDX = EAX 的符號位，組成 EDX:EAX 被除數（MOVZX 後恆為 0）
+M:00026d75:W	array_elem	`data_fd2_battle_cast_anim_thunderbolt_x_offset_idx_array`	00026d6c,00026d72,00026d75	agent	EBX = i×4；槽 i 換用位移表的下一項 【中性寫法】`data_fd2_battle_cast_anim_thunderbolt_x_offset_idx_array`（0x54034，int32[6]）的第 i 項，寫入輪替計數
+M:00026d7b:W	array_elem	`data_fd2_battle_cast_anim_thunderbolt_frame_counter_array`（0x5401C，int32[6]）的第 i 項，寫入 0	00026d3c,00026d7b	agent	槽 i 的畫格計數歸 0 重新開始
+I:00026d7b:1	plain_value	畫格計數歸零的 0	00026d7b	agent	0 的初始化
+I:00026d8c:1	plain_value	亂數取餘數的除數 2	00026d85,00026d8a-00026d94	agent	同 0x26C86，二選一的擲骰
+I:00026d91:1	compiler_idiom	IDIV 前的 SAR 31 符號擴展	00026d8a,00026d91,00026d94	agent	EDX = EAX 的符號位
+I:00026d96:2	named_const	`CAST_ANIM_THUNDERBOLT_FRAME_COUNT`	00026d94,00026d96,00026d9d	agent	同 0x26C90 【中性寫法】每組精靈的畫格數 6：餘數乘 6 得精靈組起點 0 或 6；src/ 寫成字面值 6
+S:00026d99:R	local_var	框架 −0x14 的迴圈索引 i	00026d99,00026d9d	agent	當 0x5404C 的索引
+M:00026d9d:W	array_elem	`data_fd2_battle_cast_anim_thunderbolt_sprite_base_array`	00026d96,00026d99,00026d9d	agent	槽重新循環時重擲精靈組 【中性寫法】`data_fd2_battle_cast_anim_thunderbolt_sprite_base_array`（0x5404C，uint8[6]）的第 i 項，寫入 0 或 6
+S:00026da3:R	local_var	框架 −0x14 的迴圈索引 i	00026da3	agent	INC 讀改寫的讀取端
+S:00026da3:W	local_var	框架 −0x14 的迴圈索引 i	00026da3	agent	INC 讀改寫的寫入端
+I:00026da7:1	named_const	`(int)CAST_ANIM_THUNDERBOLT_SLOT_COUNT`	00026da7,00026dac	agent	i 到 6 時跳到 0x26E2C 回傳完成旗標 【中性寫法】槽數 6（三個 6 項陣列的元素數，迴圈上界）；src/ 寫成字面值 6
+S:00026da7:R	local_var	框架 −0x14 的迴圈索引 i	00026da7,00026dac	agent	與 6 比較
+S:00026db2:R	local_var	框架 −0x14 的迴圈索引 i	00026db2,00026db6	agent	EAX = i×4 當陣列元素位移
+I:00026db6:1	stride_part	int32 陣列元素大小 4 的移位量 2	00026db6,00026db9,00026dc2,00026dd1,00026deb	agent	EAX = i<<2 當 0x5401C、0x54034 的元素位移
+M:00026db9:R	array_elem	`data_fd2_battle_cast_anim_thunderbolt_frame_counter_array`（0x5401C，int32[6]）的第 i 項	00026db6,00026db9,00026dc0	agent	小於 0（尚未開始）時不繪
+I:00026db9:1	plain_value	畫格計數的下限 0	00026db9,00026dc0	agent	有號比較 JL，負值表示延遲開始
+M:00026dc2:R	array_elem	`data_fd2_battle_cast_anim_thunderbolt_frame_counter_array`（0x5401C，int32[6]）的第 i 項	00026dc2,00026dc9	agent	大於等於 6 時不繪
+I:00026dc2:1	named_const	`(int)CAST_ANIM_THUNDERBOLT_FRAME_COUNT`	00026dc2,00026dc9,00026de4-00026df6	agent	畫格計數 0～5 加精靈組起點（0 或 6）當精靈索引，與 0x26C90 的乘數 6 是同一個量 【中性寫法】每組精靈的畫格數 6（可繪畫格的上界）；src/ 寫成字面值 6
+I:00026dcb:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	00026dcb,00026df6	agent	依 callee 紀錄第 5 個參數 0xFFFFFFFF 是原色複製 【中性寫法】fd2_blit_indexed_sprite 的第 5 個參數：繪製模式 −1（0xFFFFFFFF 原色複製）；src/ 寫成字面值 −1
+S:00026dcd:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目的緩衝區的列距（byte）	00026dcb,00026dcd,00026df6	agent	推入 −1 後 ESP 為入口 −0x40，+0x50 得 +0x10；原樣當 fd2_blit_indexed_sprite 的第 4 個參數（列距）
+M:00026dd1:R	array_elem	`data_fd2_battle_cast_anim_thunderbolt_x_offset_idx_array`	00026db6,00026dd1,00026ddb	agent	EDX 當位移表複本的索引 【中性寫法】`data_fd2_battle_cast_anim_thunderbolt_x_offset_idx_array`（0x54034，int32[6]）的第 i 項
+S:00026dd7:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目的緩衝區中繪製基準點的線性位址	00026dcd,00026dd7,00026ddb,00026ddf,00026df6	agent	兩次推入後 ESP 為入口 −0x44，+0x50 得 +0xC；加上位移表複本的一項後當 fd2_blit_indexed_sprite 的第 3 個參數（目的緩衝區基底位址）
+S:00026ddb:R	local_array_elem	框架 −0x3C 起 10 個 int32 位移表複本的第 (槽 i 的 0x54034 值) 項	00026dd1,00026ddb,00026ddf	agent	[ESP+EDX*4+8]，ESP 為入口 −0x44，+8 得 −0x3C；值直接加到基準位址，不乘列距
+S:00026de0:R	local_var	框架 −0x14 的迴圈索引 i	00026ddf,00026de0,00026de4	agent	推入 EBX 後 ESP 為入口 −0x48，+0x34 得 −0x14；當 0x5404C 的索引
+M:00026de4:R	array_elem	`data_fd2_battle_cast_anim_thunderbolt_sprite_base_array`	00026de0,00026de4,00026deb,00026df1	agent	精靈組起點，加畫格計數得精靈索引 【中性寫法】`data_fd2_battle_cast_anim_thunderbolt_sprite_base_array`（0x5404C，uint8[6]）的第 i 項
+M:00026deb:R	array_elem	`data_fd2_battle_cast_anim_thunderbolt_frame_counter_array`（0x5401C，int32[6]）的第 i 項	00026db6,00026deb,00026df1	agent	EAX 仍是 i×4；畫格計數加精靈組起點當 fd2_blit_indexed_sprite 的第 2 個參數（精靈索引）
+S:00026df2:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：精靈表的起點位址	00026df1,00026df2,00026df6	agent	四次推入後 ESP 為入口 −0x4C，+0x54 得 +8；原樣當 fd2_blit_indexed_sprite 的第 1 個參數（精靈表）
+S:00026dfe:R	local_var	框架 −0x14 的迴圈索引 i	00026dfe,00026e02,00026e10	agent	EAX = i 同時當陣列索引與 0x26E10、0x26D07 的槽號比較
+M:00026e02:R	array_elem	`data_fd2_battle_cast_anim_thunderbolt_frame_counter_array`（0x5401C，int32[6]）的第 i 項	00026dfe,00026e02,00026e0a	agent	畫格計數為 0（槽剛開始）時才考慮播音效
+I:00026e02:1	plain_value	畫格計數 0 的比較	00026e02,00026e0a	agent	0 的比較：槽剛開始的那一格
+I:00026e18:0	plain_value	fd2_play_sfx_with_handle 的第 3 個參數：播放次數 1	00026e18,00026e22	agent	第一個推入的是最後一個參數；依 callee 紀錄第 3 個參數是播放次數
+I:00026e1a:0	named_const	`1`	00026e1a,00026e22	agent	依 callee 紀錄第 2 個參數是音效庫中的音效索引；音效庫是 `data_fd2_audio_cast_cinematic_sfx_bank_buf_ptr`（0x26E1C 推入）；呼叫後 JMP 0x26D1B 與另一條音效路徑共用 ADD ESP,0xC 【中性寫法】fd2_play_sfx_with_handle 的第 2 個參數：音效索引 1；src/ 寫成字面值 1

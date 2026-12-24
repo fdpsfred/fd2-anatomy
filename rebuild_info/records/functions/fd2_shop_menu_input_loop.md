@@ -12,7 +12,7 @@
 - 否：入口是 `PUSH 0x24` 加 `CALL __CHK` 的編譯器序言，其餘是一般的 cdecl 呼叫、比較與分支。依據：0002df6b, 0002df70, 0002e0b9-0002e0bc
 
 ## 時序敏感
-- 否：每次迴圈都阻塞在 fd2_wait_input_with_chapter_dialog_blink 等按鍵，本體只做少量比較與加減，畫格與動畫的時間由 callee 決定。依據：0002df84, 0002e0b1
+- 否：每次迴圈都阻塞在 fd2_wait_input_with_town_menu_blink 等按鍵，本體只做少量比較與加減，畫格與動畫的時間由 callee 決定。依據：0002df84, 0002e0b1
 
 ## 計算類函式
 - 否：只依掃描碼移動選單游標與捲動位移並重畫，不計算遊戲數值。依據：0002df8c-0002e0aa

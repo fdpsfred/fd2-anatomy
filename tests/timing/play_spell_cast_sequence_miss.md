@@ -12,7 +12,7 @@
 | `cos`、`sin` | `EAX` 設為 0 | 轟雷術的階段處理函式呼叫，以 `FCOS`、`FSIN` 計算，模擬器沒有實作；結果只決定精靈座標（`summon_anim_variant_c_radial.md`） |
 | `fd2_calc_magic_damage` | 回傳 0，不改 HP | 0x2B114。本函式只從它得到兩件事：回傳值是否為 0（0x2B11C）與目標的 HP（0x2B128）。HP 只進算術與寫回，不影響路徑。它屬於別的單位 |
 | `fd2_execute_summon_spell_cast`、`fd2_execute_special_attack_skill` | 無 | 0x2A7CE、0x2A7FB 轉交後就結束，屬於別的單位 |
-| `fd2_flash_char_hit_sprite`、`fd2_rle_blit_sprite`、`fd2_rle_blit_with_palette_remap`、`fd2_blit_rectangle`、`fd2_blit_indexed_sprite`、`fd2_play_char_intro_slide_in_anim`、`fd2_play_figani_animation_loop`、`fd2_play_palette_fade_to_black`、`fd2_play_palette_fade_in`、`fd2_restore_portrait_cache_from_tmp`、`fd2_composite_battle_frame` | 無 | 屬於別的單位的繪圖函式，本函式不用回傳值，計數各由自己的規格負責 |
+| `fd2_flash_char_hit_sprite`、`fd2_rle_blit_sprite`、`fd2_rle_blit_with_palette_remap`、`fd2_blit_rectangle`、`fd2_blit_indexed_sprite`、`fd2_play_char_intro_slide_in_anim`、`fd2_play_figani_animation_loop`、`fd2_play_palette_fade_to_black`、`fd2_play_palette_fade_in`、`fd2_restore_map_sprite_cache_from_tmp`、`fd2_composite_battle_frame` | 無 | 屬於別的單位的繪圖函式，本函式不用回傳值，計數各由自己的規格負責 |
 | `fd2_play_sfx_with_handle`、`fd2_play_sfx_sample_from_bank` | 無 | 音效（0x2B4D7 與階段處理函式），不用回傳值 |
 
 `fd2_read_tile_attribute_at_pos`、`fd2_check_char_is_flying`、`fd2_resolve_terrain_for_aoe_targets`、`fd2_advance_rng_state`、`fd2_animate_spell_hit_cinematic`、`fd2_step_figani_pose_animation`、十個階段處理函式與 `memset` 照常執行並計入。
@@ -23,46 +23,46 @@
 
 ```timing
 snapshots idle 2
-set data_fd2_battle_combat_speech_bubble_pos_pairs 0x0C 0x14 0x02 0x00     # the target list
+set data_fd2_battle_combat_panel_pos_pair 0x0C 0x14 0x02 0x00     # the target list
 dat fd2_game_files/FIGANI.DAT 96 buf1     # form 32, 4 poses
 set data_fd2_shared_rng_seed 0x00 0x00
-call fd2_play_spell_cast_sequence 11 0 2 &data_fd2_battle_combat_speech_bubble_pos_pairs
+call fd2_play_spell_cast_sequence 11 0 2 &data_fd2_battle_combat_panel_pos_pair
 set data_fd2_shared_rng_seed 0x01 0x00
-call fd2_play_spell_cast_sequence 11 1 3 &data_fd2_battle_combat_speech_bubble_pos_pairs
+call fd2_play_spell_cast_sequence 11 1 3 &data_fd2_battle_combat_panel_pos_pair
 set data_fd2_shared_rng_seed 0x3B 0x03
-call fd2_play_spell_cast_sequence 11 2 1 &data_fd2_battle_combat_speech_bubble_pos_pairs
+call fd2_play_spell_cast_sequence 11 2 1 &data_fd2_battle_combat_panel_pos_pair
 set data_fd2_shared_rng_seed 0x49 0xA6
-call fd2_play_spell_cast_sequence 11 3 2 &data_fd2_battle_combat_speech_bubble_pos_pairs
+call fd2_play_spell_cast_sequence 11 3 2 &data_fd2_battle_combat_panel_pos_pair
 set data_fd2_shared_rng_seed 0x85 0x58
-call fd2_play_spell_cast_sequence 11 4 3 &data_fd2_battle_combat_speech_bubble_pos_pairs
+call fd2_play_spell_cast_sequence 11 4 3 &data_fd2_battle_combat_panel_pos_pair
 set data_fd2_shared_rng_seed 0x00 0x00
-call fd2_play_spell_cast_sequence 11 5 1 &data_fd2_battle_combat_speech_bubble_pos_pairs
+call fd2_play_spell_cast_sequence 11 5 1 &data_fd2_battle_combat_panel_pos_pair
 set data_fd2_shared_rng_seed 0x01 0x00
-call fd2_play_spell_cast_sequence 11 6 2 &data_fd2_battle_combat_speech_bubble_pos_pairs
+call fd2_play_spell_cast_sequence 11 6 2 &data_fd2_battle_combat_panel_pos_pair
 set data_fd2_shared_rng_seed 0x3B 0x03
-call fd2_play_spell_cast_sequence 11 7 3 &data_fd2_battle_combat_speech_bubble_pos_pairs
+call fd2_play_spell_cast_sequence 11 7 3 &data_fd2_battle_combat_panel_pos_pair
 set data_fd2_shared_rng_seed 0x49 0xA6
-call fd2_play_spell_cast_sequence 11 8 1 &data_fd2_battle_combat_speech_bubble_pos_pairs
+call fd2_play_spell_cast_sequence 11 8 1 &data_fd2_battle_combat_panel_pos_pair
 set data_fd2_shared_rng_seed 0x85 0x58
-call fd2_play_spell_cast_sequence 11 9 2 &data_fd2_battle_combat_speech_bubble_pos_pairs
+call fd2_play_spell_cast_sequence 11 9 2 &data_fd2_battle_combat_panel_pos_pair
 set data_fd2_shared_rng_seed 0x00 0x00
-call fd2_play_spell_cast_sequence 1 0 1 &data_fd2_battle_combat_speech_bubble_pos_pairs
+call fd2_play_spell_cast_sequence 1 0 1 &data_fd2_battle_combat_panel_pos_pair
 set data_fd2_shared_rng_seed 0x01 0x00
-call fd2_play_spell_cast_sequence 1 1 1 &data_fd2_battle_combat_speech_bubble_pos_pairs
+call fd2_play_spell_cast_sequence 1 1 1 &data_fd2_battle_combat_panel_pos_pair
 set data_fd2_shared_rng_seed 0x3B 0x03
-call fd2_play_spell_cast_sequence 1 2 1 &data_fd2_battle_combat_speech_bubble_pos_pairs
+call fd2_play_spell_cast_sequence 1 2 1 &data_fd2_battle_combat_panel_pos_pair
 set data_fd2_shared_rng_seed 0x49 0xA6
-call fd2_play_spell_cast_sequence 1 3 1 &data_fd2_battle_combat_speech_bubble_pos_pairs
+call fd2_play_spell_cast_sequence 1 3 1 &data_fd2_battle_combat_panel_pos_pair
 set data_fd2_shared_rng_seed 0x85 0x58
-call fd2_play_spell_cast_sequence 1 4 1 &data_fd2_battle_combat_speech_bubble_pos_pairs
+call fd2_play_spell_cast_sequence 1 4 1 &data_fd2_battle_combat_panel_pos_pair
 set data_fd2_shared_rng_seed 0x00 0x00
-call fd2_play_spell_cast_sequence 1 5 1 &data_fd2_battle_combat_speech_bubble_pos_pairs
+call fd2_play_spell_cast_sequence 1 5 1 &data_fd2_battle_combat_panel_pos_pair
 set data_fd2_shared_rng_seed 0x01 0x00
-call fd2_play_spell_cast_sequence 1 6 1 &data_fd2_battle_combat_speech_bubble_pos_pairs
+call fd2_play_spell_cast_sequence 1 6 1 &data_fd2_battle_combat_panel_pos_pair
 set data_fd2_shared_rng_seed 0x3B 0x03
-call fd2_play_spell_cast_sequence 1 7 1 &data_fd2_battle_combat_speech_bubble_pos_pairs
+call fd2_play_spell_cast_sequence 1 7 1 &data_fd2_battle_combat_panel_pos_pair
 set data_fd2_shared_rng_seed 0x49 0xA6
-call fd2_play_spell_cast_sequence 1 8 1 &data_fd2_battle_combat_speech_bubble_pos_pairs
+call fd2_play_spell_cast_sequence 1 8 1 &data_fd2_battle_combat_panel_pos_pair
 marker fd2_wait_n_bios_ticks
 marker delay
 stub malloc eax=buf0
@@ -84,7 +84,7 @@ stub fd2_play_palette_fade_to_black
 stub fd2_play_palette_fade_in
 stub fd2_play_sfx_with_handle
 stub fd2_play_sfx_sample_from_bank
-stub fd2_restore_portrait_cache_from_tmp
+stub fd2_restore_map_sprite_cache_from_tmp
 stub fd2_composite_battle_frame
 track fd2_play_spell_cast_sequence arg0:v arg1:v arg2:v drv
 ```

@@ -3,8 +3,8 @@
 判斷者：agent
 
 ## 參數
-- 第 1 個堆疊參數（入口 ESP +4，cdecl 堆疊呼叫，呼叫者 0x30E90 以 `ADD ESP,8` 清除）：候選角色人數，寫入 `data_fd2_ui_menu_list_item_count`、以第 1 個參數傳給 fd2_render_promote_members_grid，並以 count−1 當游標下移的上限。依據：00030c30, 00030cb3, 00030ce7, 00030d6d, 00030e97
-- 第 2 個堆疊參數（入口 ESP +8）：候選角色索引清單（uint8 陣列）的位址，寫入 `data_fd2_ui_menu_candidate_array_ptr` 並以第 4 個參數傳給 fd2_render_promote_members_grid。依據：00030c34, 00030cad, 00030cda, 00030d51
+- 第 1 個堆疊參數（入口 ESP +4，cdecl 堆疊呼叫，呼叫者 0x30E90 以 `ADD ESP,8` 清除）：候選角色人數，寫入 `data_fd2_ui_menu_list_item_count`、以第 1 個參數傳給 fd2_render_revive_members_grid，並以 count−1 當游標下移的上限。依據：00030c30, 00030cb3, 00030ce7, 00030d6d, 00030e97
+- 第 2 個堆疊參數（入口 ESP +8）：候選角色索引清單（uint8 陣列）的位址，寫入 `data_fd2_ui_menu_candidate_array_ptr` 並以第 4 個參數傳給 fd2_render_revive_members_grid。依據：00030c34, 00030cad, 00030cda, 00030d51
 - 回傳值 EAX：結果碼，Enter 或空白鍵為 1（選定位置留在 `data_fd2_ui_menu_cursor_idx`）、Esc 為 −1，由 ESI 經 0x2D3F8 共用尾段的 MOV EAX,ESI 傳回。依據：00030da5, 00030db1, 00030dbe, 0002d3f8
 
 ## 手寫組語函式

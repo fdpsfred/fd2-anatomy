@@ -21,5 +21,5 @@
 - fd2_find_char_at_cursor_pos 的回傳值（沒有角色時為 −1）不經檢查就以第 2 個參數傳給 fd2_face_char_toward_target 與 fd2_play_full_combat_cinematic。依據：00018fb3, 00018fb8, 00018fba, 00018fc4
 
 ## 只以位址傳出的堆疊實體
-- 框架 −0x30 起 0x10 byte 的 int32[4] 選單精靈組編號陣列（由 0x51ED5 的範本以 REP MOVSD 複製，值 0、1、2、3）：位址以第 1 個參數傳給 fd2_open_settings_dialog_with_slide、fd2_settings_menu_input_step 與 fd2_close_settings_dialog_with_slide。依據：00018dac, 00018db5, 00018e62, 00018e67, 00018ee5, 00018eea, 00018eff, 00018f04
+- 框架 −0x30 起 0x10 byte 的 int32[4] 選單精靈組編號陣列（由 0x51ED5 的範本以 REP MOVSD 複製，值 0、1、2、3）：位址以第 1 個參數傳給 fd2_open_cross_menu_with_slide、fd2_settings_menu_input_step 與 fd2_close_cross_menu_with_slide。依據：00018dac, 00018db5, 00018e62, 00018e67, 00018ee5, 00018eea, 00018eff, 00018f04
 - 框架 −0x94 起的掉落紀錄區塊（`SUB ESP,0x84` 配置區域的開頭，到 −0x30 的選單陣列之前共 0x64 byte）：0x18FD3 `MOV EAX,ESP`（此時 ESP 為入口 −0x94）以第 1 個參數傳給 fd2_collect_pending_death_drops 填入每筆 3 byte 的掉落紀錄，0x18FE5 `MOV EAX,ESP` 再以第 3 個參數傳給 fd2_process_battle_drop_entries，筆數是前者的回傳值（EBX）。依據：00018d9a, 00018fd3, 00018fd5, 00018fd6, 00018fdb, 00018fe5, 00018fe7, 00018fea

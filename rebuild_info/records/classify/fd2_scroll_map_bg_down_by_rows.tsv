@@ -1,0 +1,13 @@
+key	class	target	basis	judge	note	range
+I:00024d2e:1	plain_value	`MAP_BG_SCROLL_RUN`	00024d2e,00024d33	agent	CMP [ESP+0xc],0 後 JZ 0x24D41；不等於 0 時只把低 byte 存入 data_fd2_graphics_map_bg_scroll_row_count 並返回，等於 0 時走捲動路徑 【中性寫法】0：第 1 個參數的模式判斷比較值（非 0 為設定每次捲動的列數、0 為執行捲動）	
+S:00024d2e:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：列數；非 0 時設定之後捲動的列數，0 時以已設定的列數執行捲動	00024d22-00024d2e,00024d33	agent	__CHK 以 RET 4 取走 PUSH 0x18 的參數，PUSH EBX、PUSH ESI 後 ESP 為入口 −8，[ESP+0xc] 即入口 +4；以 32 位元與 0 比較；四個呼叫者都只推 1 個參數並 ADD ESP,0x4（0x1083B/0x10842、0x120AF/0x120B6、0x24C81/0x24C87、0x24CF2/0x24CF8）	
+S:00024d35:R	stack_param	第 1 個堆疊參數（入口 ESP +4）的低 byte：要記住的捲動列數	00024d35,00024d39	agent	ESP 仍為入口 −8，[ESP+0xc] 即入口 +4；只讀 1 byte 存入 data_fd2_graphics_map_bg_scroll_row_count（byte 全域），32 位元參數的高位被捨棄	
+I:00024d48:2	stride_part	背景緩衝區每列 0x138 byte（312）的乘數：N 列 × 0x138 得暫存區大小	00024d41-00024d4f	agent	EAX = 每次捲動的列數 N（MOVZX byte）× 0x138，以第 1 個參數傳給 malloc，配置容納 N 列的暫存區；回傳值存入 ESI（0x24D57）	
+I:00024d60:2	stride_part	背景緩衝區每列 0x138 byte 的乘數：N 列 × 0x138 得複製長度	00024d59-00024d66,00024d7e	agent	EBX = N × 0x138 推入作 memmove 第 3 個參數（長度），把底部 N 列複製進暫存區	
+I:00024d67:1	named_const	`BATTLE_VIEW_HEIGHT`	00024d67-00024d7c	agent	畫面幾何：EBX = 0xC0 − N 為底部 N 列的第一列列號，乘 0x138 加上 data_fd2_graphics_map_bg_buffer_ptr 得來源位址，作 memmove 第 2 個參數 【中性寫法】背景緩衝區的總列數 0xC0（192 列）；src/ 寫成字面值 0xC0，沒有具名常數	
+I:00024d6e:2	stride_part	背景緩衝區列距 0x138 byte 的乘數：列號 (0xC0 − N) × 0x138 得列起點位移	00024d67-00024d7c	agent	EDX = (0xC0 − N) × 0x138 + 背景緩衝區起點，以第 2 個參數（來源）傳給 memmove（0x24D7E），目的是 ESI 的暫存區	
+I:00024d8d:1	named_const	`BATTLE_VIEW_HEIGHT - 1`	00024d86-00024d96,00024dc4-00024dc7	agent	畫面幾何：EBX = 0xBF − N 為逐列下移迴圈的起始列號，迴圈每次 DEC EBX，EBX ≥ 0 時繼續（有號比較 JGE） 【中性寫法】背景緩衝區的最後一列列號 0xBF（總列數 0xC0 − 1）；src/ 寫成字面值 0xBF，沒有具名常數	
+I:00024d98:0	named_const	`BATTLE_VIEW_WIDTH`	00024d98,00024dbc	agent	等於列長度的數：迴圈每次以 memmove 搬移整整一列 【中性寫法】背景緩衝區一列的長度 0x138 byte（312）；以第 3 個參數（長度）傳給 memmove；src/ 寫成字面值 0x138，沒有具名常數	
+I:00024d9d:2	stride_part	背景緩衝區列距 0x138 byte 的乘數：列號 i × 0x138 得列起點位移	00024d9d-00024dab,00024dbc	agent	EAX = i × 0x138 + data_fd2_graphics_map_bg_buffer_ptr 為第 i 列起點，推入作 memmove 第 2 個參數（來源）	
+I:00024db3:2	stride_part	背景緩衝區列距 0x138 byte 的乘數：N × 0x138 為 N 列的位移	00024dac-00024dbc	agent	EAX = 第 i 列起點 + N × 0x138 即第 i+N 列起點，推入作 memmove 第 1 個參數（目的）；第 i 列內容移到第 i+N 列	
+I:00024dd0:2	stride_part	背景緩衝區每列 0x138 byte 的乘數：N 列 × 0x138 得複製長度	00024dc9-00024dde	agent	EAX = N × 0x138 作 memmove 第 3 個參數；來源是 ESI 暫存區，目的是背景緩衝區起點（第 0 列），把先前存起的底部 N 列放到頂端；之後 free(ESI)（0x24DE6-0x24DE7）	

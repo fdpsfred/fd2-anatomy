@@ -1,7 +1,7 @@
 key	class	target	basis	judge	note	range
 S:000213c5:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：法術編號	000213c1-000213c4,000213c5,000213dc,000213ee,000213fb,00021424	agent	PUSH 四個暫存器後 ESP 為入口 −0x10，+0x18 即入口 +8；載入 EDI 後推為 fd2_animate_spell_impact_per_target 與 fd2_animate_spell_full_screen_flash 的第 2 個參數、fd2_deduct_caster_mp 與 fd2_calc_magic_damage 的第 2 個參數，callee 紀錄都是法術編號	
 S:000213c9:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標數	000213c9,000213db,000213ed,0002141c,0002141e	agent	ESP 為入口 −0x10，+0x1C 即入口 +0xC；載入 EBP 後推為兩個動畫函式的第 3 個參數（目標數），也是 CMP ESI,EBP／JGE 的有號迴圈上限	
-I:000213cd:1	plain_value	寫進 0x53EC4（`data_fd2_battle_spell_aoe_count_and_fx_queue_idx`）的 0：清空效果佇列長度	000213cd	agent	0 的初始化；fd2_show_miss_indicator 每次把它加 4、fd2_animate_spell_projectile_paths 為 0 時直接返回，所以施法前先歸 0	
+I:000213cd:1	plain_value	寫進 0x53EC4（`data_fd2_battle_floating_damage_queue_count`）的 0：清空效果佇列長度	000213cd	agent	0 的初始化；fd2_show_miss_indicator 每次把它加 4、fd2_animate_floating_damage_queue 為 0 時直接返回，所以施法前先歸 0	
 S:000213d7:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目標角色的 runtime_char 索引 byte 陣列位址	000213d7,000213e1	agent	ESP 為入口 −0x10，+0x20 即入口 +0x10；成為 fd2_animate_spell_impact_per_target 的第 4 個參數（目標索引清單位址）	
 S:000213dd:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的 runtime_char 索引	000213d7-000213dc,000213dd,000213e1	agent	推入三個值後 ESP 為入口 −0x1C，+0x20 即入口 +4；成為 fd2_animate_spell_impact_per_target 的第 1 個參數，依 callee 紀錄該參數本體不讀	
 S:000213e9:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目標角色的 runtime_char 索引 byte 陣列位址	000213e6,000213e9,000213f3	agent	前一呼叫 ADD ESP,0x10 後 ESP 回到入口 −0x10，+0x20 即入口 +0x10；成為 fd2_animate_spell_full_screen_flash 的第 4 個參數（目標索引清單位址）	

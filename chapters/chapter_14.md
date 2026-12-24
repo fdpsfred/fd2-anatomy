@@ -31,7 +31,7 @@
 
 ## 商店
 
-story 章，intro 主選單提供武器店 / 道具店，另有以隱藏熱鍵（Ctrl+F4）開啟的神秘商店。品項（chapter_intro_metadata entry 13）：
+story 章，城鎮主選單提供武器店 / 道具店，另有以隱藏熱鍵（Ctrl+F4）開啟的神秘商店。品項（chapter_town_metadata entry 13）：
 
 - **武器店**：巨魔劍 (0x06)、惡魔之矛 (0x19)、血之斧 (0x25)、精靈弓 (0x30)、忍者裝 (0x89)、合金鎖甲 (0x94)、聖者袍 (0xA8)、鬥士服 (0xAE)
 - **道具店**：回復劑 (0xC1)、再生藥 (0xC2)、解毒劑 (0xC4)、退麻藥 (0xC5)
@@ -90,7 +90,7 @@ Init handler 內無 `fd2_init_runtime_char_from_base_growth` 呼叫；End handle
 `fd2_chapter_14_end @ 0x238DC`：
 
 1. 從 scene tables（`data_fd2_chapter_ch14_end_scene_char_pos_x_table` / `_pos_y_table` / `_facing_table`，各 @0x52153/0x52163/0x52173）讀 4 chars 位置
-2. `fd2_load_chapter_portraits_and_dump_tmp(1)`
+2. `fd2_place_spawn_group_and_dump_tmp(1)`
 3. `fd2_setup_chars_and_camera_for_intro(0xF, 0, 0, 0, 0, 0xC, 10)`
 4. `fd2_display_dialog_scene(page=2)`
 5. `fd2_cutscene_event_trigger(0x2F)`

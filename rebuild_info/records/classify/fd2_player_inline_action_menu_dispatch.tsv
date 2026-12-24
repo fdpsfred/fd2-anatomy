@@ -2,8 +2,8 @@ key	class	target	basis	judge	note	range
 S:00018da0:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：行動角色的 `runtime_char` 陣列索引	00018d96-00018da0	agent	PUSH 4 個暫存器加 SUB ESP,0x84 後 ESP 為入口 −0x94，+0x98 得入口 +4；載入 EBP 後全程不變，傳給每個以角色索引為參數的 callee，並在 0x18EA7-0x18EB7 乘 0x50 取得角色紀錄	
 I:00018da7:1	named_const	`MENU_SLOT_COUNT`	00018da7,00018db0,00018db5	agent	等於陣列長度的數：ECX=4 讓 REP MOVSD 複製 4 個 int32，即 0x51ED5 的整個 16 byte 表 【中性寫法】0x51ED5 的 16 byte 範本（區域陣列的初值）的元素數 4（REP MOVSD 的 dword 個數）；src/ 寫成區域陣列初值，陣列長度是 MENU_SLOT_COUNT	
 D:00018dac:1	local_array_elem	框架 −0x30 起 16 byte 的 int32[4] 選單精靈組編號陣列（選項範本副本）的位址	00018d9a,00018dac,00018db5	agent	ESP 為入口 −0x94，+0x64 得 −0x30；當 REP MOVSD 的目的位址	
-M:00018db5:R	block_range	資料區 0x51ED5 起整段 16 byte 範本：4 個 int32 選項精靈組編號（值 0、1、2、3），是區域陣列 sprite_groups 的初值	00018da7,00018db0,00018db5	agent	REP MOVSD 以 ESI=0x51ED5 讀 4 個 dword 整段複製到框架；複製本身不區分個別元素，元素意義在 callee 讀框架副本時決定（fd2_open_settings_dialog_with_slide 紀錄中為每個角落的精靈組編號）	len=I:00018da7:1*4
-M:00018db5:W	block_range	框架 −0x30 起 16 byte 的 int32[4] 選單精靈組編號陣列（區域陣列 sprite_groups，整段寫入）	00018da7,00018dac,00018db5	agent	同一條 REP MOVSD 的寫入端；之後只以位址傳給 fd2_open_settings_dialog_with_slide、fd2_settings_menu_input_step、fd2_close_settings_dialog_with_slide 當第 1 個參數	len=I:00018da7:1*4
+M:00018db5:R	block_range	資料區 0x51ED5 起整段 16 byte 範本：4 個 int32 選項精靈組編號（值 0、1、2、3），是區域陣列 sprite_groups 的初值	00018da7,00018db0,00018db5	agent	REP MOVSD 以 ESI=0x51ED5 讀 4 個 dword 整段複製到框架；複製本身不區分個別元素，元素意義在 callee 讀框架副本時決定（fd2_open_cross_menu_with_slide 紀錄中為每個角落的精靈組編號）	len=I:00018da7:1*4
+M:00018db5:W	block_range	框架 −0x30 起 16 byte 的 int32[4] 選單精靈組編號陣列（區域陣列 sprite_groups，整段寫入）	00018da7,00018dac,00018db5	agent	同一條 REP MOVSD 的寫入端；之後只以位址傳給 fd2_open_cross_menu_with_slide、fd2_settings_menu_input_step、fd2_close_cross_menu_with_slide 當第 1 個參數	len=I:00018da7:1*4
 S:00018db7:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：選項停用旗標 int32[4] 的指標	00018db7,00018dbe	agent	ESP 為入口 −0x94，+0x9C 得入口 +8；指標指向呼叫者框架內的 4 個 int32 停用旗標（0 攻擊、1 法術、2 道具、3 待機）	
 M:00018dbe:W	array_elem	參數 2 指向的區塊 +0：int32[4] 選項停用旗標陣列的第 0 項（攻擊）	00018db7,00018dbe	agent	EAX 是第 2 個參數；先清為可選，後面依武器與目標數再設 1	
 I:00018dbe:1	flag_value	選項停用旗標 0（假）：第 0 項「攻擊」先設為可選	00018dbe	agent	依 fd2_settings_menu_input_step 紀錄 0 表示該方向槽可選	
@@ -23,8 +23,8 @@ S:00018e31:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：選項停用
 M:00018e38:W	array_elem	參數 2 指向的區塊 +0：int32[4] 選項停用旗標陣列的第 0 項（攻擊）	00018e2d-00018e38	agent	武器範圍內沒有敵人（目標數為 0）時停用攻擊	
 I:00018e38:1	flag_value	選項停用旗標 1（真）：第 0 項「攻擊」停用	00018e38	agent	武器範圍內沒有敵方單位	
 S:00018e4c:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：選項停用旗標 int32[4] 的指標	00018e4c,00018e53	agent	ESP 為入口 −0x94（0x18DEB 跳來時也是），+0x9C 得入口 +8；以第 1 個參數傳給 fd2_select_first_enabled_menu_slot，它把游標設成第一個沒停用的選項	
-S:00018e5b:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：選項停用旗標 int32[4] 的指標	00018e5b,00018e66,00018e67	agent	ESP 為入口 −0x94，+0x9C 得入口 +8；先推入，成為 fd2_open_settings_dialog_with_slide 的第 2 個參數（停用旗標）	
-D:00018e62:1	local_array_elem	框架 −0x30 起 int32[4] 選單精靈組編號陣列的位址	00018e5b,00018e62,00018e66,00018e67	agent	一次 PUSH 後 ESP 為入口 −0x98，+0x68 得 −0x30；成為 fd2_open_settings_dialog_with_slide 的第 1 個參數（精靈組編號）	
+S:00018e5b:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：選項停用旗標 int32[4] 的指標	00018e5b,00018e66,00018e67	agent	ESP 為入口 −0x94，+0x9C 得入口 +8；先推入，成為 fd2_open_cross_menu_with_slide 的第 2 個參數（停用旗標）	
+D:00018e62:1	local_array_elem	框架 −0x30 起 int32[4] 選單精靈組編號陣列的位址	00018e5b,00018e62,00018e66,00018e67	agent	一次 PUSH 後 ESP 為入口 −0x98，+0x68 得 −0x30；成為 fd2_open_cross_menu_with_slide 的第 1 個參數（精靈組編號）	
 S:00018e7c:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：選項停用旗標 int32[4] 的指標	00018e7c,00018e83	agent	ESP 為入口 −0x94，+0x9C 得入口 +8	
 M:00018e83:W	array_elem	參數 2 指向的區塊 +8：int32[4] 選項停用旗標陣列的第 2 項（道具）	00018e70,00018e78-00018e83	agent	依 fd2_count_occupied_inventory_slots 紀錄回傳非空格數；為 0 時停用道具	
 I:00018e83:1	flag_value	選項停用旗標 1（真）：第 2 項「道具」停用	00018e83	agent	背包沒有非空格	
@@ -41,8 +41,8 @@ I:00018ec8:1	flag_value	選項停用旗標 1（真）：第 1 項「法術」停
 S:00018ecf:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：選項停用旗標 int32[4] 的指標	00018ecf,00018ed6	agent	ESP 為入口 −0x94，+0x9C 得入口 +8；以第 1 個參數傳給 fd2_select_first_enabled_menu_slot，在法術、道具的停用旗標更新後重新定位游標	
 S:00018ede:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：選項停用旗標 int32[4] 的指標	00018ede,00018ee9,00018eea,00018ef6	agent	ESP 為入口 −0x94（迴圈回到 0x18EDE 時已由 0x18EF1 還原），+0x9C 得入口 +8；成為 fd2_settings_menu_input_step 的第 2 個參數	
 D:00018ee5:1	local_array_elem	框架 −0x30 起 int32[4] 選單精靈組編號陣列的位址	00018ede,00018ee5,00018ee9,00018eea	agent	一次 PUSH 後 ESP 為入口 −0x98，+0x68 得 −0x30；成為 fd2_settings_menu_input_step 的第 1 個參數	
-S:00018ef8:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：選項停用旗標 int32[4] 的指標	00018ef8,00018f03,00018f04	agent	ESP 為入口 −0x94，+0x9C 得入口 +8；成為 fd2_close_settings_dialog_with_slide 的第 2 個參數	
-D:00018eff:1	local_array_elem	框架 −0x30 起 int32[4] 選單精靈組編號陣列的位址	00018ef8,00018eff,00018f03,00018f04	agent	一次 PUSH 後 ESP 為入口 −0x98，+0x68 得 −0x30；成為 fd2_close_settings_dialog_with_slide 的第 1 個參數	
+S:00018ef8:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：選項停用旗標 int32[4] 的指標	00018ef8,00018f03,00018f04	agent	ESP 為入口 −0x94，+0x9C 得入口 +8；成為 fd2_close_cross_menu_with_slide 的第 2 個參數	
+D:00018eff:1	local_array_elem	框架 −0x30 起 int32[4] 選單精靈組編號陣列的位址	00018ef8,00018eff,00018f03,00018f04	agent	一次 PUSH 後 ESP 為入口 −0x98，+0x68 得 −0x30；成為 fd2_close_cross_menu_with_slide 的第 1 個參數	
 I:00018f0c:0	flag_value	fd2_composite_battle_frame 第 1 個參數：略過調色盤循環的旗標 0（假，推進調色盤循環動畫）	00018f0c,00018f0e	agent	依 callee 紀錄為 0 時呼叫 fd2_update_palette_cycle_anim，當布林使用	
 I:00018f16:1	named_const	`MENU_SELECT_CANCELLED`	00018eea,00018eef,00018f16-00018f1d	agent	EBX 是選單輸入的結果（0 時 0x18EF6 重新輪詢）；−1 時原樣以 EAX 回傳 −1，成為本函式的「整個取消」結果碼 【中性寫法】fd2_settings_menu_input_step 的結果碼 −1（按 Esc 取消）；src/ 寫成字面 -1，沒有具名常數	
 I:00018f22:1	named_const	`MENU_SLOT_UP`	00018f22,00018f29	agent	選單游標槽 0 是攻擊；不是 0 時跳到 0x19005 比較其他選項 【中性寫法】`data_fd2_ui_menu_cursor_idx` 的選項編號 0（攻擊）；src/ 寫成字面 0，沒有具名常數	

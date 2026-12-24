@@ -21,7 +21,7 @@ M:0002157b:W	local_array_elem	縮放步長陣列第 1 項（−0x3C）：第 1 �
 M:0002157c:R	array_elem	資料區 0x520AE 起的第 2 項（區域陣列 `src_steps` 第 2 項的初值，int32，值 0x7D）：第 2 格的來源步長（略小於 1:1，畫面略為放大）	0002157b,0002157c	agent	ESI = 0x520B6，讀步長組的 +8	
 M:0002157c:W	local_array_elem	縮放步長陣列第 2 項（−0x38）：第 2 格的來源步長	0002157b,0002157c,0002167e	agent	EDI 為入口 −0x38；0x2167E 在 ESI=2 時讀回	
 S:00021582:W	local_var	框架 −0x14 的 dword：呼叫前 `data_fd2_battle_scene_tile_gfx_ptr`（0x53A5D）的原值（原本的戰場圖塊資料指標）	0002157d,00021582,000217f3,000217f7	agent	ESP 為入口 −0x50，+0x3C 得 −0x14；存入 0x53A5D 原值後 0x21586 呼叫 fd2_convert_battle_tiles_to_24px 並在 0x2158B 把新圖塊庫寫回 0x53A5D，結束時 0x217F3 讀回並在 0x217F7 還原全域	
-I:00021590:1	plain_value	0 的初始化：把 `data_fd2_battle_spell_aoe_count_and_fx_queue_idx`（0x53EC4）的效果佇列長度清為 0	00021590,00021811,0002183e,00021852	agent	佇列由之後的 fd2_show_damage_number／fd2_show_miss_indicator 逐目標加入，最後由 fd2_animate_spell_projectile_paths 依 0x53EC4 的佇列長度播放（該函式紀錄）	
+I:00021590:1	plain_value	0 的初始化：把 `data_fd2_battle_floating_damage_queue_count`（0x53EC4）的效果佇列長度清為 0	00021590,00021811,0002183e,00021852	agent	佇列由之後的 fd2_show_damage_number／fd2_show_miss_indicator 逐目標加入，最後由 fd2_animate_floating_damage_queue 依 0x53EC4 的佇列長度播放（該函式紀錄）	
 S:0002159a:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：法術編號	0002159a,000215a2	agent	ESP 為入口 −0x50，+0x58 得入口 +8；最先推入，成為 fd2_deduct_caster_mp 的第 2 個參數（該函式紀錄中為法術編號，讀其 MP 消耗）	
 S:0002159e:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者的角色索引	0002159a,0002159e,000215a2	agent	上一個 PUSH 後 ESP 為入口 −0x54，+0x58 得入口 +4；成為 fd2_deduct_caster_mp 的第 1 個參數（該函式紀錄中為施法者的角色索引，扣其目前 MP）；本函式其他地方不再讀它	
 I:000215aa:0	named_const	`SCREEN_SIZE`	000215aa,000215af,000215b7	agent	等於 mode 13h 整個畫面的大小：malloc 的參數，回傳值存入 EBP，之後在 0x21675 暫時設為 `data_fd2_graphics_work_area_ptr` 供 fd2_blit_scaled_tile_map_view 繪製，再以列距 0x140 讀出 【中性寫法】320×200 畫面緩衝區的 byte 數 0xFA00（64000）；src/ 寫成 malloc(64000)，沒有具名常數	
@@ -80,7 +80,7 @@ I:00021791:1	plain_value	播放音效的畫格上限 0x2B：畫格計數 < 0x2B 
 I:00021796:1	plain_value	音效播放間隔 6 畫格（畫格計數 mod 6 為 0 時播放）	00021796-000217a6	agent	IDIV ECX=6 的餘數 EDX 為 0 時繼續到 0x217A8 播放音效	
 I:0002179f:1	compiler_idiom	有號除法前的符號擴展 SAR EDX,0x1F	0002179d,0002179f,000217a2	agent	IDIV 前把 EBX 的符號延伸到 EDX，原始碼沒有對應的 0x1F	
 I:000217a8:0	plain_value	fd2_play_sfx_with_handle 的第 3 個參數：播放次數 1	000217a8,000217b2	agent	最先推入、成為第 3 個參數（該函式紀錄中為播放次數，原樣傳給 AIL_set_sample_loop_count）	
-I:000217aa:0	named_const	`0xd`	000217aa,000217ac,000217b2	agent	遊戲資源編號：成為 fd2_play_sfx_with_handle 的第 2 個參數（音效索引），第 1 個參數是 0x217AC 推入的 0x53B13 音效庫 【中性寫法】`data_fd2_audio_status_effect_sfx_handle_ptr`（0x53B13）音效庫中的音效索引 0xD；src/ 寫成字面值 0xd，沒有具名常數	
+I:000217aa:0	named_const	`0xd`	000217aa,000217ac,000217b2	agent	遊戲資源編號：成為 fd2_play_sfx_with_handle 的第 2 個參數（音效索引），第 1 個參數是 0x217AC 推入的 0x53B13 音效庫 【中性寫法】`data_fd2_audio_spell_sfx_bank_buf_ptr`（0x53B13）音效庫中的音效索引 0xD；src/ 寫成字面值 0xd，沒有具名常數	
 S:000217c5:R	local_array_elem	工作區指標陣列第 1 項（−0x4C）：第 1 個額外工作區指標	000217c2,000217c5,000217c9	agent	ADD ESP,4 後 ESP 為入口 −0x50，+4 得 −0x4C；推入成為 free 的參數	
 S:000217d1:R	local_array_elem	工作區指標陣列第 2 項（−0x48）：第 2 個額外工作區指標	000217ce,000217d1,000217d5	agent	ESP 為入口 −0x50，+8 得 −0x48；推入成為 free 的參數	
 S:000217dd:R	local_array_elem	`data_fd2_graphics_work_area_ptr`	000217da,000217dd,000217e0	agent	ESP 為入口 −0x50；寫回 0x53A49 還原工作區指標 【中性寫法】工作區指標陣列第 0 項（−0x50）：原本的 `data_fd2_graphics_work_area_ptr` 值	
@@ -93,4 +93,4 @@ S:00021820:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：法術編號
 S:00021824:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目標的 runtime_char 索引 byte 陣列位址	00021820,00021824,00021828	agent	上一個 PUSH 後 ESP 為入口 −0x54，+0x64 得入口 +0x10；加上 EBX 得本目標那一 byte 的位址	
 M:0002182a:R	array_elem	第 4 個參數指向的目標索引 byte 陣列第 EBX 項：本目標的 runtime_char 索引	00021824,00021828,0002182a,0002182d,0002182e	agent	零擴展後推入成為 fd2_calc_magic_damage 的第 1 個參數（該函式紀錄中為目標單位在 runtime_char 陣列中的索引）	
 M:0002183a:R	array_elem	第 4 個參數指向的目標索引 byte 陣列第 EBX 項：本目標的 runtime_char 索引	00021836,00021838,0002183a,0002183d,0002183e	agent	fd2_calc_magic_damage 回傳 0（免疫或未命中）時重讀同一 byte，推入成為 fd2_show_miss_indicator 的第 1 個參數（目標角色索引）	
-I:00021848:0	flag_value	fd2_composite_battle_frame 的旗標參數，值 0（不略過調色盤循環動畫）	00021848,0002184a	agent	成為 fd2_composite_battle_frame 的第 1 個參數；所有目標的數字與未命中指示加入佇列後重新合成畫面，再呼叫 fd2_animate_spell_projectile_paths	
+I:00021848:0	flag_value	fd2_composite_battle_frame 的旗標參數，值 0（不略過調色盤循環動畫）	00021848,0002184a	agent	成為 fd2_composite_battle_frame 的第 1 個參數；所有目標的數字與未命中指示加入佇列後重新合成畫面，再呼叫 fd2_animate_floating_damage_queue	

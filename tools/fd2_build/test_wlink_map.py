@@ -43,11 +43,11 @@ CXX_STATIC = {
 }
 CXX_PUBLIC = {
     "0002:00004884  long near data_fd2_battle_map_height_tiles": "data_fd2_battle_map_height_tiles",
-    "0002:0000488c  char unsigned near * near data_fd2_field_map_tile_event_consumed_flags_ptr":
-        "data_fd2_field_map_tile_event_consumed_flags_ptr",
+    "0002:0000488c  char unsigned near * near data_fd2_chapter_event_state_ptr":
+        "data_fd2_chapter_event_state_ptr",
     "0002:000048b5+ void near * near data_fd2_audio_bgm_driver_handle": "data_fd2_audio_bgm_driver_handle",
-    "0002:000048cf  __4j2m0gchapter_battle_setup near * near data_fd2_tile_event_data_table_ptr":
-        "data_fd2_tile_event_data_table_ptr",
+    "0002:000048cf  __4j2m0gchapter_battle_setup near * near data_fd2_chapter_battle_setup_ptr":
+        "data_fd2_chapter_battle_setup_ptr",
     "0002:000048f3  REGS near data_fd2_input_int16_regs": "data_fd2_input_int16_regs",
     "0002:00004920  char unsigned near * near data_fd2_battle_special_cinematic_bg_layers[]":
         "data_fd2_battle_special_cinematic_bg_layers",

@@ -29,47 +29,47 @@ snapshot range 2
 returns fd2_init_movement_range_floodfill void
 case game_fill_again
 buf 0 snap 0x8e0 *data_fd2_battle_tile_map_ptr
-buf 1 snap 0x400 *data_fd2_tile_attribute_flags_buffer_ptr
+buf 1 snap 0x400 *data_fd2_tile_attribute_table_ptr
 buf 2 snap 0x244 &data_fd2_battle_movement_cost_table
 call fd2_init_movement_range_floodfill buf2+0x14 20 14 4 buf0 buf1
 case walk_far
 buf 0 snap 0x8e0 *data_fd2_battle_tile_map_ptr
-buf 1 snap 0x400 *data_fd2_tile_attribute_flags_buffer_ptr
+buf 1 snap 0x400 *data_fd2_tile_attribute_table_ptr
 buf 2 snap 0x244 &data_fd2_battle_movement_cost_table
 call fd2_init_movement_range_floodfill buf2+0x14 20 14 9 buf0 buf1
 case fly_far
 buf 0 snap 0x8e0 *data_fd2_battle_tile_map_ptr
-buf 1 snap 0x400 *data_fd2_tile_attribute_flags_buffer_ptr
+buf 1 snap 0x400 *data_fd2_tile_attribute_table_ptr
 buf 2 snap 0x244 &data_fd2_battle_movement_cost_table
 call fd2_init_movement_range_floodfill buf2+0x17C 20 14 12 buf0 buf1
 case walk_near_enemies
 buf 0 snap 0x8e0 *data_fd2_battle_tile_map_ptr
-buf 1 snap 0x400 *data_fd2_tile_attribute_flags_buffer_ptr
+buf 1 snap 0x400 *data_fd2_tile_attribute_table_ptr
 buf 2 snap 0x244 &data_fd2_battle_movement_cost_table
 call fd2_init_movement_range_floodfill buf2+0x14 10 15 8 buf0 buf1
 case job5_left_cluster
 buf 0 snap 0x8e0 *data_fd2_battle_tile_map_ptr
-buf 1 snap 0x400 *data_fd2_tile_attribute_flags_buffer_ptr
+buf 1 snap 0x400 *data_fd2_tile_attribute_table_ptr
 buf 2 snap 0x244 &data_fd2_battle_movement_cost_table
 call fd2_init_movement_range_floodfill buf2+0x64 3 12 6 buf0 buf1
 case job0_top_left_corner
 buf 0 snap 0x8e0 *data_fd2_battle_tile_map_ptr
-buf 1 snap 0x400 *data_fd2_tile_attribute_flags_buffer_ptr
+buf 1 snap 0x400 *data_fd2_tile_attribute_table_ptr
 buf 2 snap 0x244 &data_fd2_battle_movement_cost_table
 call fd2_init_movement_range_floodfill buf2 0 0 5 buf0 buf1
 case walk_bottom_right_corner
 buf 0 snap 0x8e0 *data_fd2_battle_tile_map_ptr
-buf 1 snap 0x400 *data_fd2_tile_attribute_flags_buffer_ptr
+buf 1 snap 0x400 *data_fd2_tile_attribute_table_ptr
 buf 2 snap 0x244 &data_fd2_battle_movement_cost_table
 call fd2_init_movement_range_floodfill buf2+0x14 26 20 5 buf0 buf1
 case no_steps
 buf 0 snap 0x8e0 *data_fd2_battle_tile_map_ptr
-buf 1 snap 0x400 *data_fd2_tile_attribute_flags_buffer_ptr
+buf 1 snap 0x400 *data_fd2_tile_attribute_table_ptr
 buf 2 snap 0x244 &data_fd2_battle_movement_cost_table
 call fd2_init_movement_range_floodfill buf2+0x14 20 14 0 buf0 buf1
 case fly_centre
 buf 0 snap 0x8e0 *data_fd2_battle_tile_map_ptr
-buf 1 snap 0x400 *data_fd2_tile_attribute_flags_buffer_ptr
+buf 1 snap 0x400 *data_fd2_tile_attribute_table_ptr
 buf 2 snap 0x244 &data_fd2_battle_movement_cost_table
 call fd2_init_movement_range_floodfill buf2+0x17C 13 10 10 buf0 buf1
 ```

@@ -107,24 +107,24 @@ ASSERT_SIZE(anim_frame, 9);
 
 #pragma pack(1)
 
-/* combat_bubble_pos -- screen anchor of one combatant in the quick (no
- * cinematic) physical-attack sequence: where the pre-attack speech bubble is
- * drawn, and the origin the combat panel and the HP bar are placed from.
- * fd2_compute_combat_bubble_screen_pos fills one entry from a runtime_char's
+/* combat_panel_pos -- screen anchor of one combatant in the quick (no
+ * cinematic) physical-attack sequence: where the combat panel is
+ * drawn, and the origin its HP bar is placed from.
+ * fd2_compute_combat_panel_screen_pos fills one entry from a runtime_char's
  * map position and facing. */
 typedef struct {
     int32 x;  /* +0  screen x in pixels; -1 in the attacker's entry = the defender cannot counter-attack and the entry is unused */
     int32 y;  /* +4  screen y in pixels */
-} combat_bubble_pos;
+} combat_panel_pos;
 
-ASSERT_OFFSET(combat_bubble_pos, x, 0);
-ASSERT_OFFSET(combat_bubble_pos, y, 4);
-ASSERT_SIZE(combat_bubble_pos, 8);
+ASSERT_OFFSET(combat_panel_pos, x, 0);
+ASSERT_OFFSET(combat_panel_pos, y, 4);
+ASSERT_SIZE(combat_panel_pos, 8);
 
-/* x of a combat_bubble_pos entry that is not used (the attacker's entry when
+/* x of a combat_panel_pos entry that is not used (the attacker's entry when
  * the defender cannot counter-attack). */
-enum combat_bubble_pos_sentinel {
-    COMBAT_BUBBLE_POS_NONE = -1
+enum combat_panel_pos_sentinel {
+    COMBAT_PANEL_POS_NONE = -1
 };
 
 #pragma pack()
@@ -185,33 +185,33 @@ enum cinematic_bg_layer {
 /* Entries of the offset tables of the spell cast animations (the lengths
  * of those tables); the rotation counters of the animations wrap at these
  * counts. */
-enum summon_anim_table_size {
-    SUMMON_MAIN_ANIM_COLOR_COUNT    = 12, /* colours of the main animation (its three per-colour tables) */
-    SUMMON_VARIANT_A_X_OFFSET_COUNT = 10, /* x offsets of variant A */
-    SUMMON_VARIANT_B_X_OFFSET_COUNT = 10, /* x offsets of variant B */
-    SUMMON_VARIANT_D_X_OFFSET_COUNT = 10  /* x offsets of variant D */
+enum cast_anim_table_size {
+    CAST_ANIM_SKYFIRE_SPOT_COUNT            = 12, /* spots of fd2_tick_cast_anim_skyfire: entries of its three spot tables */
+    CAST_ANIM_SHOCK_X_OFFSET_COUNT          = 10, /* x offsets of fd2_tick_cast_anim_shock */
+    CAST_ANIM_THUNDERBOLT_X_OFFSET_COUNT    = 10, /* x offsets of fd2_tick_cast_anim_thunderbolt */
+    CAST_ANIM_DIVINE_THUNDER_X_OFFSET_COUNT = 10  /* x offsets of fd2_tick_cast_anim_divine_thunder */
 };
 
 /* Slots and sprite groups of the spell cast animations of src/anim/anisummn.c.
  * Each slot has its own frame counter; on a frame it draws sprite
  * (group start + frame counter) while 0 <= frame counter < the frame count. */
-enum summon_anim_layout {
-    SUMMON_PRE_ANIM_SLOT_COUNT          = 7,    /* slots of fd2_tick_summon_spell_setup_pre_animation_8slot: entries of its three slot tables */
-    SUMMON_PRE_ANIM_FRAME_COUNT         = 0x10, /* its frames; the frame counter is the sprite index */
-    SUMMON_MAIN_ANIM_SLOT_COUNT         = 12,   /* slots of the main animation */
-    SUMMON_MAIN_ANIM_FRAME_COUNT        = 11,   /* frames of one colour's sprite group (groups start at 0, 11, 22) */
-    SUMMON_VARIANT_A_SLOT_COUNT         = 6,
-    SUMMON_VARIANT_A_FRAME_COUNT        = 7,    /* frames of each of its two sprite groups (sprites 0..6, 7..13) */
-    SUMMON_VARIANT_B_SLOT_COUNT         = 6,
-    SUMMON_VARIANT_B_FRAME_COUNT        = 6,    /* frames of each of its two sprite groups (sprites 0..5, 6..11) */
-    SUMMON_VARIANT_C_SLOT_COUNT         = 5,
-    SUMMON_VARIANT_C_FRAME_COUNT        = 5,    /* its frames, sprites 0..4 (sprite 4 is also the resting sprite) */
-    SUMMON_VARIANT_C_EXTRA_FIRST_SPRITE = 5,    /* extra effect a slot plays once from its frame 1: sprites 5..9 */
-    SUMMON_VARIANT_C_EXTRA_END_SPRITE   = 10,   /* one past the last sprite of the extra effect */
-    SUMMON_VARIANT_D_SLOT_COUNT         = 4,    /* slots seeded at the start; the frames advance only the first 3 */
-    SUMMON_VARIANT_D_FRAME_COUNT        = 5,    /* its frames; the frame counter is the sprite index */
-    SUMMON_VARIANT_E_SLOT_COUNT         = 16,
-    SUMMON_VARIANT_E_FRAME_COUNT        = 8     /* frames of each sprite group (groups start at 0, 8, 16, 24) */
+enum cast_anim_layout {
+    CAST_ANIM_FIRE_SLOT_COUNT                = 7,    /* slots of fd2_tick_cast_anim_fire: entries of its three slot tables */
+    CAST_ANIM_FIRE_FRAME_COUNT               = 0x10, /* its frames; the frame counter is the sprite index */
+    CAST_ANIM_SKYFIRE_SLOT_COUNT             = 12,   /* slots of fd2_tick_cast_anim_skyfire */
+    CAST_ANIM_SKYFIRE_FRAME_COUNT            = 11,   /* frames of one sprite group (groups start at 0, 11, 22) */
+    CAST_ANIM_SHOCK_SLOT_COUNT               = 6,
+    CAST_ANIM_SHOCK_FRAME_COUNT              = 7,    /* frames of each of its two sprite groups (sprites 0..6, 7..13) */
+    CAST_ANIM_THUNDERBOLT_SLOT_COUNT         = 6,
+    CAST_ANIM_THUNDERBOLT_FRAME_COUNT        = 6,    /* frames of each of its two sprite groups (sprites 0..5, 6..11) */
+    CAST_ANIM_THUNDERCLAP_SLOT_COUNT         = 5,
+    CAST_ANIM_THUNDERCLAP_FRAME_COUNT        = 5,    /* its frames, sprites 0..4 (sprite 4 is also the resting sprite) */
+    CAST_ANIM_THUNDERCLAP_EXTRA_FIRST_SPRITE = 5,    /* extra effect a slot plays once from its frame 1: sprites 5..9 */
+    CAST_ANIM_THUNDERCLAP_EXTRA_END_SPRITE   = 10,   /* one past the last sprite of the extra effect */
+    CAST_ANIM_DIVINE_THUNDER_SLOT_COUNT      = 4,    /* slots seeded at the start; the frames advance only the first 3 */
+    CAST_ANIM_DIVINE_THUNDER_FRAME_COUNT     = 5,    /* its frames; the frame counter is the sprite index */
+    CAST_ANIM_HOLY_BOLT_SLOT_COUNT           = 16,
+    CAST_ANIM_HOLY_BOLT_FRAME_COUNT          = 8     /* frames of each sprite group (groups start at 0, 8, 16, 24) */
 };
 
 /* Cadence class of a job, the values of fd2_tick_walk_step_footstep_sfx's
@@ -234,19 +234,19 @@ enum footstep_sfx_period {
 
 /* Background of the town menu list scroll area: fd2_animate_scroll_up_in_shop_dialog
  * and fd2_animate_scroll_down_in_shop_dialog clear the rows they uncover to it, and
- * fd2_tile_blit_24x24_with_dialog_bg_fill paints the portrait cells' transparent runs with it. */
+ * fd2_tile_blit_24x24_with_dialog_bg_fill paints the member sprites' transparent runs with it. */
 enum menu_list_scroll_color {
     MENU_LIST_SCROLL_BG_COLOR = 0x49  /* palette index */
 };
 
-/* Band fd2_animate_chapter_intro_dialog_wings paints into its backup of the
- * screen before drawing the wings over it: rows 0xA9..0xBC, columns 0xC9..0x130. */
-enum chapter_intro_wing_band {
-    CHAPTER_INTRO_WING_BAND_LEFT   = 0xC9,  /* first column */
-    CHAPTER_INTRO_WING_BAND_TOP    = 0xA9,  /* first row */
-    CHAPTER_INTRO_WING_BAND_WIDTH  = 0x68,  /* 104 bytes per row */
-    CHAPTER_INTRO_WING_BAND_HEIGHT = 0x14,  /* 20 rows */
-    CHAPTER_INTRO_WING_BAND_COLOR  = 0x4A   /* palette index */
+/* Band fd2_animate_town_menu_options_spread paints into its backup of the
+ * screen before drawing the four options over it: rows 0xA9..0xBC, columns 0xC9..0x130. */
+enum town_menu_option_band {
+    TOWN_MENU_OPTION_BAND_LEFT   = 0xC9,  /* first column */
+    TOWN_MENU_OPTION_BAND_TOP    = 0xA9,  /* first row */
+    TOWN_MENU_OPTION_BAND_WIDTH  = 0x68,  /* 104 bytes per row */
+    TOWN_MENU_OPTION_BAND_HEIGHT = 0x14,  /* 20 rows */
+    TOWN_MENU_OPTION_BAND_COLOR  = 0x4A   /* palette index */
 };
 
 /* One walking step scrolls the battle view by one tile in
@@ -257,7 +257,7 @@ enum walk_step {
 };
 
 /* Floating damage numbers: three parallel queues of
- * FLOATING_DAMAGE_QUEUE_CAPACITY bytes; data_fd2_battle_spell_aoe_count_and_fx_queue_idx
+ * FLOATING_DAMAGE_QUEUE_CAPACITY bytes; data_fd2_battle_floating_damage_queue_count
  * is the number of used slots, and every number or miss mark takes
  * FLOATING_DAMAGE_SPRITES_PER_ENTRY slots. */
 enum floating_damage_queue {
@@ -407,15 +407,15 @@ enum ending_credit_roll {
     ENDING_CREDIT_ROLL_ENTRY_COUNT = 20
 };
 
-/* y coordinate of a slot of the 5-slot radial summon animation:
- * angle_accumulator * sin(angle) * scale + offset
- * (fd2_tick_summon_anim_variant_c_5slot_radial, FMUL at 0x27033 and FADD at
+/* y coordinate of a slot of the cast animation of SPELL_THUNDERCLAP:
+ * radius * sin(angle) * scale + offset
+ * (fd2_tick_cast_anim_thunderclap, FMUL at 0x27033 and FADD at
  * 0x27039; the original's literals are the doubles at 0x5022B and 0x50233). */
-#define SUMMON_RADIAL_Y_AMPLITUDE_SCALE 1.2
-#define SUMMON_RADIAL_Y_OFFSET          30.0
+#define CAST_ANIM_THUNDERCLAP_Y_AMPLITUDE_SCALE 1.2
+#define CAST_ANIM_THUNDERCLAP_Y_OFFSET          30.0
 
 /* ---- globals ---- */
-extern const uint8 data_fd2_chapter_combat_cinematic_mode_per_chapter[30];   /* 0x52363 */
+extern const uint8 data_fd2_chapter_combat_cinematic_default_terrain_table[30];   /* 0x52363 */
 
 extern const int32 data_fd2_animation_title_attract_flash_trigger_rows[15];    /* 0x5204E */
 
@@ -423,19 +423,19 @@ extern uint8  data_fd2_battle_floating_damage_sprite_id_queue[FLOATING_DAMAGE_QU
 extern uint8  data_fd2_battle_floating_damage_x_offset_queue[FLOATING_DAMAGE_QUEUE_CAPACITY];      /* 0x53D34 */
 extern uint8  data_fd2_battle_floating_damage_target_char_idx_queue[FLOATING_DAMAGE_QUEUE_CAPACITY]; /* 0x53DFC */
 extern uint32 data_fd2_battle_scripted_cinematic_mode_or_terrain_idx;   /* 0x540FF */
-extern uint8 *data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr;      /* 0x54103 */
-extern uint8 *data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr;    /* 0x54107 */
+extern uint8 *data_fd2_battle_combat_cinematic_attacker_bg_buf_ptr;      /* 0x54103 */
+extern uint8 *data_fd2_battle_combat_cinematic_main_bg_buf_ptr;    /* 0x54107 */
 extern uint8 *data_fd2_battle_special_cinematic_bg_layers[CINEMATIC_BG_LAYER_COUNT];           /* 0x5410B  indexed by a frame counter modulo 3 */
-extern combat_bubble_pos data_fd2_battle_combat_speech_bubble_pos_pairs[2]; /* 0x53A30  [0] = defender, [1] = attacker */
+extern combat_panel_pos data_fd2_battle_combat_panel_pos_pair[2]; /* 0x53A30  [0] = defender, [1] = attacker */
 
-extern uint32 data_fd2_battle_compose_left_edge_clip_offset;            /* 0x53AED */
-extern uint32 data_fd2_battle_compose_parallax_scroll_y_rows;          /* 0x53AF1 */
-extern uint32 data_fd2_battle_compose_walk_step_sub_pixel_offset;     /* 0x53AF5 */
+extern uint32 data_fd2_battle_compose_bg_dst_x_offset;            /* 0x53AED */
+extern uint32 data_fd2_battle_compose_bg_dst_y_rows;          /* 0x53AF1 */
+extern uint32 data_fd2_battle_compose_walk_scroll_offset;     /* 0x53AF5 */
 extern int32  data_fd2_battle_walk_anim_x_scroll_offset;                /* 0x53B07  signed: divided as signed */
 extern int32  data_fd2_battle_walk_anim_y_scroll_rows;                  /* 0x53B0B  signed: divided as signed */
 
-extern const int32 data_fd2_ui_chapter_intro_dialog_corner_offset_table_a[4]; /* 0x526DA */
-extern const int32 data_fd2_ui_chapter_intro_dialog_corner_offset_table_b[4]; /* 0x526EA */
+extern const int32 data_fd2_ui_town_menu_option_x_offset_table_a[4]; /* 0x526DA */
+extern const int32 data_fd2_ui_town_menu_option_x_offset_table_b[4]; /* 0x526EA */
 
 extern uint8 *data_fd2_audio_figani_sfx_bank_buf_ptr;                  /* 0x54117 */
 extern uint8  data_fd2_audio_walk_step_sfx_cadence_counter;             /* 0x540FE */
@@ -444,43 +444,43 @@ extern uint8 *data_fd2_audio_figani_sfx_bank_defender_buf_ptr;          /* 0x541
 extern const uint8 data_fd2_animation_spell_palette_flash_r_table[SPELL_COUNT]; /* 0x51AAD */
 extern const uint8 data_fd2_animation_spell_palette_flash_g_table[SPELL_COUNT]; /* 0x51AD1 */
 extern const uint8 data_fd2_animation_spell_palette_flash_b_table[SPELL_COUNT]; /* 0x51AF5 */
-extern uint8  data_fd2_battle_summon_minor_anim_state5_frame_counter;    /* 0x540FA */
-extern uint8  data_fd2_battle_summon_minor_anim_alternating_blit_toggle; /* 0x540FB */
+extern uint8  data_fd2_battle_cast_anim_death_curse_hit_frame_counter;    /* 0x540FA */
+extern uint8  data_fd2_battle_cast_anim_death_curse_alternating_blit_toggle; /* 0x540FB */
 extern uint8  data_fd2_graphics_figani_pose_anim_subframe_idx;           /* 0x540FC */
 extern uint8  data_fd2_graphics_figani_pose_anim_pose_idx;               /* 0x540FD */
-extern uint8 *data_fd2_audio_summon_spell_sfx_bank_buf_ptr;             /* 0x5411F */
-extern int32  data_fd2_battle_summon_spell_shared_15slot_frame_counter_array[15]; /* 0x53F42 */
-extern int32  data_fd2_battle_summon_main_anim_12slot_frame_counter_array[SUMMON_MAIN_ANIM_SLOT_COUNT];    /* 0x53F81 */
-extern int32  data_fd2_battle_summon_main_anim_12slot_color_idx_array[SUMMON_MAIN_ANIM_SLOT_COUNT];       /* 0x53FB1 */
-extern uint8  data_fd2_battle_summon_main_anim_color_rotation_counter;           /* 0x53FE1 */
-extern uint8  data_fd2_battle_summon_main_anim_terminate_flag;                   /* 0x53FE2 */
-extern uint8  data_fd2_battle_summon_main_anim_odd_even_frame_toggle;            /* 0x53FE3 */
-extern uint8  data_fd2_battle_summon_spell_anim_frame_idx;                      /* 0x53F7E */
-extern uint8  data_fd2_battle_summon_spell_anim_aux_state_byte_unread;           /* 0x53F7F */
-extern uint8  data_fd2_battle_summon_spell_sprite_anim_tick_counter;             /* 0x53F80 */
-extern int32  data_fd2_battle_summon_anim_variant_a_6slot_frame_counter_array[SUMMON_VARIANT_A_SLOT_COUNT]; /* 0x53FE4 */
-extern int32  data_fd2_battle_summon_anim_variant_a_6slot_x_offset_idx_array[SUMMON_VARIANT_A_SLOT_COUNT];    /* 0x53FFC */
-extern uint8  data_fd2_battle_summon_anim_variant_a_6slot_sprite_base_array[SUMMON_VARIANT_A_SLOT_COUNT];  /* 0x54014 */
-extern uint8  data_fd2_battle_summon_anim_variant_a_x_offset_rotation_counter;      /* 0x5401A */
-extern uint8  data_fd2_battle_summon_anim_variant_a_terminate_flag;              /* 0x5401B */
-extern int32  data_fd2_battle_summon_anim_variant_b_6slot_frame_counter_array[SUMMON_VARIANT_B_SLOT_COUNT]; /* 0x5401C */
-extern int32  data_fd2_battle_summon_anim_variant_b_6slot_x_offset_idx_array[SUMMON_VARIANT_B_SLOT_COUNT];    /* 0x54034 */
-extern uint8  data_fd2_battle_summon_anim_variant_b_6slot_sprite_base_array[SUMMON_VARIANT_B_SLOT_COUNT];  /* 0x5404C */
-extern uint8  data_fd2_battle_summon_anim_variant_b_x_offset_rotation_counter;      /* 0x54052 */
-extern uint8  data_fd2_battle_summon_anim_variant_b_terminate_flag;              /* 0x54053 */
-extern const int32 data_fd2_battle_summon_anim_variant_b_x_offset_table[SUMMON_VARIANT_B_X_OFFSET_COUNT];  /* 0x524D0 */
-extern int32  data_fd2_battle_summon_anim_variant_d_4slot_frame_counter_array[SUMMON_VARIANT_D_SLOT_COUNT]; /* 0x54097 */
-extern int32  data_fd2_battle_summon_anim_variant_d_4slot_x_offset_idx_array[SUMMON_VARIANT_D_SLOT_COUNT];    /* 0x540A7 */
-extern uint8  data_fd2_battle_summon_anim_variant_d_x_offset_rotation_counter;      /* 0x540B7 */
-extern uint8  data_fd2_battle_summon_anim_variant_d_terminate_flag;              /* 0x540B8 */
-extern uint8  data_fd2_battle_summon_anim_variant_d_odd_even_frame_toggle;       /* 0x540B9 */
-extern int32  data_fd2_battle_summon_anim_variant_e_16slot_frame_counter_array[SUMMON_VARIANT_E_SLOT_COUNT]; /* 0x540BA */
-extern int32  data_fd2_battle_summon_anim_variant_c_5slot_x_coord_array[SUMMON_VARIANT_C_SLOT_COUNT];      /* 0x54054 */
-extern int32  data_fd2_battle_summon_anim_variant_c_5slot_y_coord_array[SUMMON_VARIANT_C_SLOT_COUNT];      /* 0x54068 */
-extern int32  data_fd2_battle_summon_anim_variant_c_5slot_frame_counter_array[SUMMON_VARIANT_C_SLOT_COUNT]; /* 0x5407C */
-extern uint8  data_fd2_battle_summon_anim_variant_c_5slot_blit_counter_array[SUMMON_VARIANT_C_SLOT_COUNT]; /* 0x54090 */
-extern uint8  data_fd2_battle_summon_anim_variant_c_angle_accumulator;           /* 0x54095 */
-extern uint8  data_fd2_battle_summon_anim_variant_c_swap_done_latch;             /* 0x54096 */
+extern uint8 *data_fd2_audio_cast_cinematic_sfx_bank_buf_ptr;             /* 0x5411F */
+extern int32  data_fd2_battle_cast_anim_fire_blaze_frame_counter_array[15]; /* 0x53F42 */
+extern int32  data_fd2_battle_cast_anim_skyfire_frame_counter_array[CAST_ANIM_SKYFIRE_SLOT_COUNT];    /* 0x53F81 */
+extern int32  data_fd2_battle_cast_anim_skyfire_spot_idx_array[CAST_ANIM_SKYFIRE_SLOT_COUNT];       /* 0x53FB1 */
+extern uint8  data_fd2_battle_cast_anim_skyfire_spot_rotation_counter;           /* 0x53FE1 */
+extern uint8  data_fd2_battle_cast_anim_skyfire_terminate_flag;                   /* 0x53FE2 */
+extern uint8  data_fd2_battle_cast_anim_skyfire_odd_even_frame_toggle;            /* 0x53FE3 */
+extern uint8  data_fd2_battle_cast_anim_flame_dragon_sprite_idx;                      /* 0x53F7E */
+extern uint8  data_fd2_battle_cast_anim_flame_dragon_aux_state_byte_unread;           /* 0x53F7F */
+extern uint8  data_fd2_battle_cast_anim_flame_dragon_hold_tick_counter;             /* 0x53F80 */
+extern int32  data_fd2_battle_cast_anim_shock_frame_counter_array[CAST_ANIM_SHOCK_SLOT_COUNT]; /* 0x53FE4 */
+extern int32  data_fd2_battle_cast_anim_shock_x_offset_idx_array[CAST_ANIM_SHOCK_SLOT_COUNT];    /* 0x53FFC */
+extern uint8  data_fd2_battle_cast_anim_shock_sprite_base_array[CAST_ANIM_SHOCK_SLOT_COUNT];  /* 0x54014 */
+extern uint8  data_fd2_battle_cast_anim_shock_x_offset_rotation_counter;      /* 0x5401A */
+extern uint8  data_fd2_battle_cast_anim_shock_terminate_flag;              /* 0x5401B */
+extern int32  data_fd2_battle_cast_anim_thunderbolt_frame_counter_array[CAST_ANIM_THUNDERBOLT_SLOT_COUNT]; /* 0x5401C */
+extern int32  data_fd2_battle_cast_anim_thunderbolt_x_offset_idx_array[CAST_ANIM_THUNDERBOLT_SLOT_COUNT];    /* 0x54034 */
+extern uint8  data_fd2_battle_cast_anim_thunderbolt_sprite_base_array[CAST_ANIM_THUNDERBOLT_SLOT_COUNT];  /* 0x5404C */
+extern uint8  data_fd2_battle_cast_anim_thunderbolt_x_offset_rotation_counter;      /* 0x54052 */
+extern uint8  data_fd2_battle_cast_anim_thunderbolt_terminate_flag;              /* 0x54053 */
+extern const int32 data_fd2_battle_cast_anim_thunderbolt_x_offset_table[CAST_ANIM_THUNDERBOLT_X_OFFSET_COUNT];  /* 0x524D0 */
+extern int32  data_fd2_battle_cast_anim_divine_thunder_frame_counter_array[CAST_ANIM_DIVINE_THUNDER_SLOT_COUNT]; /* 0x54097 */
+extern int32  data_fd2_battle_cast_anim_divine_thunder_x_offset_idx_array[CAST_ANIM_DIVINE_THUNDER_SLOT_COUNT];    /* 0x540A7 */
+extern uint8  data_fd2_battle_cast_anim_divine_thunder_x_offset_rotation_counter;      /* 0x540B7 */
+extern uint8  data_fd2_battle_cast_anim_divine_thunder_terminate_flag;              /* 0x540B8 */
+extern uint8  data_fd2_battle_cast_anim_divine_thunder_odd_even_frame_toggle;       /* 0x540B9 */
+extern int32  data_fd2_battle_cast_anim_holy_bolt_frame_counter_array[CAST_ANIM_HOLY_BOLT_SLOT_COUNT]; /* 0x540BA */
+extern int32  data_fd2_battle_cast_anim_thunderclap_x_coord_array[CAST_ANIM_THUNDERCLAP_SLOT_COUNT];      /* 0x54054 */
+extern int32  data_fd2_battle_cast_anim_thunderclap_y_coord_array[CAST_ANIM_THUNDERCLAP_SLOT_COUNT];      /* 0x54068 */
+extern int32  data_fd2_battle_cast_anim_thunderclap_frame_counter_array[CAST_ANIM_THUNDERCLAP_SLOT_COUNT]; /* 0x5407C */
+extern uint8  data_fd2_battle_cast_anim_thunderclap_extra_sprite_idx_array[CAST_ANIM_THUNDERCLAP_SLOT_COUNT]; /* 0x54090 */
+extern uint8  data_fd2_battle_cast_anim_thunderclap_radius_or_sprite_idx;           /* 0x54095 */
+extern uint8  data_fd2_battle_cast_anim_thunderclap_swap_done_latch;             /* 0x54096 */
 
 extern int (*const data_fd2_battle_spell_cast_cinematic_phase_handler_table[10])(
     uint32, uint32, uint32, uint32, uint32); /* 0x523B9 */
@@ -523,9 +523,9 @@ void fd2_animate_spell_full_screen_flash(uint32 caster_idx, uint32 spell_id, uin
 void fd2_animate_spell_overlay_blink(uint32 caster_idx, uint32 /* enum spell_id */ spell_id, uint32 target_count, uint32 target_idx_array);
 void fd2_show_damage_number(uint32 amount, uint32 digit_zero_sprite, uint32 target_idx);
 void fd2_show_miss_indicator(uint32 target_idx);
-void fd2_animate_spell_projectile_paths(void);
+void fd2_animate_floating_damage_queue(void);
 void fd2_play_death_animation_and_mark_dead(void);
-uint32 fd2_animate_combat_speech_bubbles(uint32 attacker_idx, uint32 defender_idx);
+uint32 fd2_animate_combat_panels_open(uint32 attacker_idx, uint32 defender_idx);
 int fd2_animate_combat_hit_with_hp_drain(uint32 attacker_idx, uint32 defender_idx, uint32 panel_pos_ptr);
 void fd2_animate_attack_hit_sequence(uint32 attacker_idx, uint32 defender_idx);
 void fd2_animate_phase_banner_slide_in(uint32 banner_sprite_id);
@@ -569,15 +569,15 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id, uint32 tar
 
 /* ---- src/anim/anisummn.c ---- */
 void fd2_tick_sprite_animation_step(uint8 *p_frame_idx, uint8 *p_hold_ticks, uint32 dst_buf, int32 dst_stride, const anim_sheet *sheet);
-int fd2_tick_summon_spell_minor_animation_state(uint32 caster_unit_id, uint32 sprite_sheet, uint32 dst_origin, uint32 dst_stride, uint8 phase);
-int fd2_tick_summon_anim_variant_d_3slot(uint32 caster_unit_id, uint32 sprite_sheet, uint32 dst_origin, uint32 dst_stride, uint32 /* enum spell_cast_phase */ phase);
-int fd2_tick_summon_anim_variant_e_16slot(uint32 caster_unit_id, uint32 sprite_sheet, uint32 dst_origin, uint32 dst_stride, uint8 phase);
-int fd2_tick_summon_anim_variant_a_6slot(uint32 caster_unit_id, uint32 sprite_sheet, uint32 dst_buf_base, uint32 row_stride, uint8 phase);
-int fd2_tick_summon_anim_variant_b_6slot(uint32 caster_idx, uint32 sprite_sheet, uint32 dst_origin, uint32 dst_pitch, uint32 /* enum spell_cast_phase */ phase);
-int fd2_tick_summon_spell_animation_state(uint32 caster_unit_id, uint32 sprite_sheet, uint32 dst_origin, uint32 dst_stride, uint8 phase);
-int fd2_tick_summon_spell_main_animation_state(uint32 caster_unit_id, uint32 sprite_sheet, uint32 dst_origin, uint32 dst_stride, uint8 phase);
-int fd2_tick_summon_spell_setup_pre_animation_8slot(uint32 caster_unit_id, uint32 sprite_sheet, uint32 dst_buf_base, uint32 row_stride, uint8 phase);
-int fd2_tick_summon_anim_variant_c_5slot_radial(uint32 caster_idx, uint32 sprite_sheet, uint32 dst_origin, uint32 dst_pitch, uint32 /* enum spell_cast_phase */ phase);
+int fd2_tick_cast_anim_death_curse(uint32 caster_unit_id, uint32 sprite_sheet, uint32 dst_origin, uint32 dst_stride, uint8 phase);
+int fd2_tick_cast_anim_divine_thunder(uint32 caster_unit_id, uint32 sprite_sheet, uint32 dst_origin, uint32 dst_stride, uint32 /* enum spell_cast_phase */ phase);
+int fd2_tick_cast_anim_holy_bolt(uint32 caster_unit_id, uint32 sprite_sheet, uint32 dst_origin, uint32 dst_stride, uint8 phase);
+int fd2_tick_cast_anim_shock(uint32 caster_unit_id, uint32 sprite_sheet, uint32 dst_buf_base, uint32 row_stride, uint8 phase);
+int fd2_tick_cast_anim_thunderbolt(uint32 caster_idx, uint32 sprite_sheet, uint32 dst_origin, uint32 dst_pitch, uint32 /* enum spell_cast_phase */ phase);
+int fd2_tick_cast_anim_flame_dragon(uint32 caster_unit_id, uint32 sprite_sheet, uint32 dst_origin, uint32 dst_stride, uint8 phase);
+int fd2_tick_cast_anim_skyfire(uint32 caster_unit_id, uint32 sprite_sheet, uint32 dst_origin, uint32 dst_stride, uint8 phase);
+int fd2_tick_cast_anim_fire(uint32 caster_unit_id, uint32 sprite_sheet, uint32 dst_buf_base, uint32 row_stride, uint8 phase);
+int fd2_tick_cast_anim_thunderclap(uint32 caster_idx, uint32 sprite_sheet, uint32 dst_origin, uint32 dst_pitch, uint32 /* enum spell_cast_phase */ phase);
 
 /* ---- src/anim/aniui.c ---- */
 void fd2_animate_palette_flash_pulse_white(void);
@@ -589,7 +589,7 @@ void fd2_tick_walk_step_footstep_sfx(uint32 walking_char_idx);
 void fd2_animate_screen_shake(int32 num_frames);
 void fd2_animate_money_increment(uint32 delta);
 void fd2_animate_money_decrement(uint32 delta);
-void fd2_animate_chapter_intro_dialog_wings(uint32 open_or_close);
+void fd2_animate_town_menu_options_spread(uint32 open_or_close);
 void fd2_animate_party_addition_with_appear_effect(uint32 spawn_group);
 
 /* ---- src/anim/aniwalk.c ---- */

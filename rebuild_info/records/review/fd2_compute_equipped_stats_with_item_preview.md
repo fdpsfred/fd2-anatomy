@@ -19,4 +19,4 @@
 | 0002f052-0002f06e | src/ui_menu/status.c:60-63 | 行為相同 | 四個比較都是與 0x14（`ITEM_TYPE_WEAPON_LAST`）的 32 位元有號比較：preview_type ≤ 0x14（0x2F057 `JG` 不成立）而且 `slot_effect->type`（`MOVZX` 零延伸）> 0x14（0x2F05F `JG`）時加總；否則 preview_type > 0x14（0x2F066 `JLE` 不成立）而且格的類型 ≤ 0x14（0x2F06E `JG` 不成立）時加總，其餘換下一格。src/ 的兩邊都是 int、常數寫成 `(int)ITEM_TYPE_WEAPON_LAST`，短路順序與 asm 相同；只在走到的那一側讀 `slot_effect->type` |
 | 0002f070-0002f08e | src/ui_menu/status.c:64-69 | 行為相同 | `slot_effect` 的 `ap`（+1）、`dp`（+5）、`ht`（+3）、`ev`（+7）各以 `MOVSX` 有號延伸後，依序加到 ap（[ESP+0xC]）、dp（EBP）、hit（[ESP+0x10]）、evade（[ESP+8]），32 位元加法；然後 `JMP` 回 0x2F02F |
 | 0002f090-0002f0a8 | src/ui_menu/status.c:71-74 | 行為相同 | 入口 +0xC 的 stats_out 放在 EDX，四個 32 位元合計不截斷地寫到 +0 `ap`、+4 `dp`、+8 `hit`、+0xC `evade`；除此之外函式沒有記憶體寫入 |
-| 0002f0ab | src/ui_menu/status.c:75 | 行為相同 | `JMP 0x2D7B5`：跳到與 fd2_animate_chapter_intro_dialog_wings 共用的尾段（`ADD ESP,0x14`、還原 EBP、EDI、ESI、EBX、`RET`），是編譯器的尾段合併；不清除參數（cdecl），沒有回傳值 |
+| 0002f0ab | src/ui_menu/status.c:75 | 行為相同 | `JMP 0x2D7B5`：跳到與 fd2_animate_town_menu_options_spread 共用的尾段（`ADD ESP,0x14`、還原 EBP、EDI、ESI、EBX、`RET`），是編譯器的尾段合併；不清除參數（cdecl），沒有回傳值 |

@@ -21,9 +21,9 @@ mode13h primary。工作 buffer 多用 0x140 (320)、0x1C8 (456) 或 0x280 (640)
 
 ```
 0xA0000     VGA mode13h primary (visible)
-0x53A49     large_game_state_buffer (0x25680 = 153216 bytes, ~150 KiB)
+0x53A49     data_fd2_graphics_work_area_ptr (0x25680 = 153216 bytes, ~150 KiB)
 0x53A5D     data_fd2_battle_scene_tile_gfx_ptr (FDSHAP.DAT)
-0x53AFF     static_bg_buffer (chapter background)
+0x53AFF     data_fd2_graphics_map_bg_buffer_ptr (chapter background picture)
 0x53B03     animated_bg_buffer (cycling chapters 9 / 0x18 / ...)
 0x53C5B/5F/63   render_workspace_a/b/c (3 × 64000 bytes UI render)
 ```
@@ -39,8 +39,8 @@ mode13h primary。工作 buffer 多用 0x140 (320)、0x1C8 (456) 或 0x280 (640)
 | `0b10xxxxxx` | literal copy：從串流複製 len 個 byte |
 | `0b11xxxxxx` | skip len 個像素 (透明) |
 
-每行寬度由 `data_fd2_graphics_rle_blit_cur_width @ 0x627B4` 計數，遇 0 換行並
-`data_fd2_graphics_rle_blit_remaining_rows @ 0x627B6 --`。
+每行寬度由 `data_fd2_graphics_blit_width @ 0x627B4` 計數，遇 0 換行並
+`data_fd2_graphics_blit_row_count @ 0x627B6 --`。
 
 ### Palette 模式 (`fd2_rle_blit_sprite` 的 `param_6`)
 
@@ -76,27 +76,27 @@ mode13h primary。工作 buffer 多用 0x140 (320)、0x1C8 (456) 或 0x280 (640)
 - 章節 0x11 / 0x15 / 0x16 / 0x1B：extra-wide parallax 版本 (src stride 0x1CE 用於
   0x11/0x1B、0x198 用於 0x15/0x16；依 walk_anim x/y scroll 取來源偏移)
 - 章節 0x17：背景是一張 312×192 的森林圖，每 tick 呼叫
-  `fd2_scroll_static_bg_down_by_rows(0) @ 0x24D22` 把它往下捲動，底部的列從頂端繞回
+  `fd2_scroll_map_bg_down_by_rows(0) @ 0x24D22` 把它往下捲動，底部的列從頂端繞回
 - 預設：靜態背景，跳過此 pass
 
 每個 tile 4 bytes 元資料 (位於 `battle_tile_map`)；屬性位元 (從
-`tile_attribute_flags_buffer @ 0x53A69`) 控制：
+`data_fd2_tile_attribute_table_ptr @ 0x53A69`) 控制：
 
 - bit 0x04 → 每隔 frame 切換 +1 (一般動畫)
 - bit 0x08 → 每隔 frame 切換 +2 (雙速動畫)
-- bit 0x10 → chapter palette half-step
+- bit 0x10 → 加上 `data_fd2_graphics_ambient_anim_phase / 2`（慢速兩格動畫）
 
 每格依 byte +3（移動範圍 marker，見 program_info/pathfind.md）選繪製函式：`0xFF` 用
-`fd2_tile_blit_24x24_passthrough`，其他值用 `fd2_tile_blit_24x24_remap`，後者以 tile-anim
-palette phase 表把像素換色，就是移動範圍的變色效果。開戰時
+`fd2_tile_blit_24x24_passthrough`，其他值用 `fd2_tile_blit_24x24_remap`，後者以 `data_fd2_graphics_range_mark_remap_table_idx_lookup`
+選出的換色表把像素換色，就是移動範圍的變色效果。開戰時
 `fd2_battle_reset_tile_transient_state` 把每格 marker 設成 `0xFF`，所以一般待命畫面完全不會呼叫
 `remap`；30 章戰場起點讀檔後待命，地圖上的 marker 全是 `0xFF`，讀檔後按 `Esc`、`Enter` 顯示第一個
 單位的移動範圍，每章有 19～76 格不是 `0xFF`（第 1 章一格重繪 30 格走 `remap`、84 格走 `passthrough`）。
 
 Tile-anim 計數器：`data_fd2_battle_tile_map_anim_frame_counter @ 0x53C1F` (0..0x14，
-每 3 BIOS tick 進 1、於 0x14 回捲)，做為 tile palette-remap phase 查表索引；可由
+每 3 BIOS tick 進 1、於 0x14 回捲)，做為移動範圍變色表的查表索引；可由
 `data_fd2_graphics_forced_tile_anim_frame @ 0x51A93` 強制鎖定到特定 frame；它是唯讀常數，
-值固定是 sentinel 0xFFFFFFFF（全程式沒有任何寫入），所以鎖定的分支實際上走不到。`data_fd2_graphics_bg_anim_flip_flag @ 0x53A40` 是「每隔一
+值固定是 sentinel 0xFFFFFFFF（全程式沒有任何寫入），所以鎖定的分支實際上走不到。`data_fd2_graphics_tile_anim_flip_flag @ 0x53A40` 是「每隔一
 frame 翻轉」flip flag。
 
 ## Palette FX
@@ -112,11 +112,11 @@ VGA palette 來源：`vga_palette_data @ 0x53A65` — 768-byte 標準 256×3 RGB
 ## Battle frame finalizer：`fd2_composite_battle_frame @ 0x11CAC`
 
 戰鬥畫面的 frame finalizer，幾乎每個 UI 狀態變更後都被呼叫。合成目標是 render
-workspace `ws = data_fd2_large_game_state_buffer_ptr + 0x8088`，最後才 blit 到 mode13h
+workspace `ws = data_fd2_graphics_work_area_ptr + 0x8088`，最後才 blit 到 mode13h
 primary。唯一引數是 `skip_palette_cycle`：0 = 本 frame 推進 palette 循環動畫；非 0 =
 跳過（呼叫端自行掌控 palette 時序）。Pipeline（依 asm 順序）：
 
-1. `fd2_tick_chapter_palette_animation @ 0x1297D` — 推進章節綁定的 palette 動畫計數
+1. `fd2_tick_map_anim_phases @ 0x1297D` — 推進地圖動畫的兩個相位（每次呼叫進一格的走路相位、每 5 個 tick 進一格的環境相位）
 2. 若 `skip_palette_cycle == 0`：`fd2_update_palette_cycle_anim @ 0x4DFCC` — 推進
    水/熔岩/火的 VGA palette 循環（見下方 Palette FX）
 3. `fd2_composite_battle_tile_map(ws, 456, 13, 8, origin_x, origin_y)` — 畫 13×8
@@ -129,7 +129,7 @@ primary。唯一引數是 `skip_palette_cycle`：0 = 本 frame 推進 palette �
    blit 到 mode13h primary
 
 像素常數：
-- `0x8088` = render workspace 在 large_game_state_buffer 內的起點 (ws)
+- `0x8088` = render workspace 在畫面工作區內的起點 (ws)
 - `0x1C8 = 456` = render workspace pitch (含 padding)
 - `0x140 = 320` = mode13h stride
 - `0x138 = 312` = visible width clipping

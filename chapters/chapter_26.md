@@ -33,7 +33,7 @@
 - 道具：水晶粒 (0xCF)、神聖之水 (0xC3)、力量藥水 (0xC6)、速度藥水 (0xC8)、魔力水晶 (0x5F)
 - 金錢：50000、50000
 
-畫面最上方 5 個最強武器寶箱是 tile_pickup 表的 5 筆 kind≥2 事件 tile（tile[0..4]，皆 consequence 0x3A → handler `@ 0x354FE`）：五格各對應一件 AP 400 武器（戰神戟 0x1D／魔神斧 0x2B／風神弓 0x33／光之杖 0x3D／魔龍爪 0x47；item-id 表 @ 0x5274E），依踩上的 tile 屬性決定拿哪一件。**踩任一格即取得該武器，並把 `tile_event_consumed_flags[0..4]` 一次全設 1**（其餘四格同時鎖定）；全程只顯示單一「取得道具」對話（`_all_game_text` page 0x1A6）——不會有五種對話。（注意：end handler 的對話分支由**另一個** flag `tile_event_consumed_flags[0xC]`（渥德招募旗標）驅動，與這 5 寶箱選擇完全無關，見 §特殊機制。）
+畫面最上方 5 個最強武器寶箱是 tile_pickup 表的 5 筆 kind≥2 事件 tile（tile[0..4]，皆 consequence 0x3A → handler `@ 0x354FE`）：五格各對應一件 AP 400 武器（戰神戟 0x1D／魔神斧 0x2B／風神弓 0x33／光之杖 0x3D／魔龍爪 0x47；item-id 表 @ 0x5274E），依踩上的 tile 屬性決定拿哪一件。**踩任一格即取得該武器，並把 `chapter_event_state[0..4]` 一次全設 1**（其餘四格同時鎖定）；全程只顯示單一「取得道具」對話（`_all_game_text` page 0x1A6）——不會有五種對話。（注意：end handler 的對話分支由**另一個** flag `chapter_event_state[0xC]`（渥德招募旗標）驅動，與這 5 寶箱選擇完全無關，見 §特殊機制。）
 
 敵人掉落（擊殺帶有掉落的敵人可得）：
 
@@ -42,7 +42,7 @@
 
 ## 商店
 
-story 章，intro 主選單提供武器店 / 道具店，另有以隱藏熱鍵（Ctrl+F6）開啟的神秘商店。品項（chapter_intro_metadata entry 25）：
+story 章，城鎮主選單提供武器店 / 道具店，另有以隱藏熱鍵（Ctrl+F6）開啟的神秘商店。品項（chapter_town_metadata entry 25）：
 
 - **武器店**：龍神劍 (0x0A)、巨神戟 (0x1F)、大地之鎚 (0x2A)、火神弓 (0x68)、龍之杖 (0x3C)、鬥神指環 (0x69)、雷神服 (0x8F)、惡魔鱗甲 (0x9A)、大地鎧甲 (0xA2)、天之袍 (0xAB)、武神鬥服 (0xB1)
 - **道具店**：神聖之水 (0xC3)、水晶粒 (0xCF)
@@ -50,10 +50,10 @@ story 章，intro 主選單提供武器店 / 道具店，另有以隱藏熱鍵�
 
 ## 特殊機制
 
-- **渥德招募 + 動態 dialog**：`tile_event_consumed_flags[0xC]` 是 binary 渥德招募旗標（0=未招募、1=已招募）——由 tile-step handler `fd2_chapter_event_handler_3d__ch26_ward_recruit @ 0x356B7`（step_events[2]，即 tile event 3，consequence 0x3D、trigger 1 = 在該格完成行動）在攜帶 key item 0xD0 的單位於該格完成行動時，消耗 0xD0 + 播 FDOTHER.DAT[0x2D] cinematic + `fd2_init_runtime_char_from_base_growth(0x1F)` spawn 渥德後設為 1（未帶 0xD0 則顯示 page 2 不消耗、可重試）。`fd2_chapter_26_end` 據此決定兩段 dialog page：Dynamic #1 = flag[0xC]+5 → page 5（未招募渥德）或 6（已招募）；Dynamic #2 = flag[0xC]+8 → page 8 或 9。（此旗標為 binary 0/1，非「5 寶箱 0-4 選擇器」；5 寶箱另由 consequence 0x3A 處理。）
+- **渥德招募 + 動態 dialog**：`chapter_event_state[0xC]` 是 binary 渥德招募旗標（0=未招募、1=已招募）——由 tile-step handler `fd2_chapter_event_handler_3d__ch26_ward_recruit @ 0x356B7`（step_events[2]，即 tile event 3，consequence 0x3D、trigger 1 = 在該格完成行動）在攜帶 key item 0xD0 的單位於該格完成行動時，消耗 0xD0 + 播 FDOTHER.DAT[0x2D] cinematic + `fd2_init_runtime_char_from_base_growth(0x1F)` spawn 渥德後設為 1（未帶 0xD0 則顯示 page 2 不消耗、可重試）。`fd2_chapter_26_end` 據此決定兩段 dialog page：Dynamic #1 = flag[0xC]+5 → page 5（未招募渥德）或 6（已招募）；Dynamic #2 = flag[0xC]+8 → page 8 或 9。（此旗標為 binary 0/1，非「5 寶箱 0-4 選擇器」；5 寶箱另由 consequence 0x3A 處理。）
 - **悠妮喚醒機甲兵渥德**：通道內 tile event，悠妮輸入啟動碼 `01E0C244-FE2C5-1932`，機甲兵渥德 (`01279943渥德`) 加入隊伍替己方作戰。此加入由 FDFIELD tile-step / dialog event 處理，非 init/end handler 直接載入（見對話 page 4）。
 - **勝負條件**：標準 default（全敵死 = 勝、索爾死 = 負）外，`fd2_chapter_26_post_action` 另判 chars[1]（亞齊梅吉）或 chars[2]（悠妮）死即負。runtime index 由編成畫面 per-chapter pin 決定（見 Post-action handler）。
-- **援軍密集 turn**：第 2、4、6、8、10、12、15、16、17 回合敵方 turn intro 各觸發一次援軍出場（event_code 0x39、handler `fd2_chapter_event_handler_39__ch26_cinematic @ 0x354DD`：以當前回合數為 spawn group 呼叫 `fd2_load_chapter_portraits_and_dump_tmp`，讓 spawn_group 等於該回合數的 FDFIELD spawn records 出場，再 pan (9,0) + 400ms），共 9 個 turn-event hook（見 FDFIELD event script）。
+- **援軍密集 turn**：第 2、4、6、8、10、12、15、16、17 回合敵方 turn intro 各觸發一次援軍出場（event_code 0x39、handler `fd2_chapter_event_handler_39__ch26_cinematic @ 0x354DD`：以當前回合數為 spawn group 呼叫 `fd2_place_spawn_group_and_dump_tmp`，讓 spawn_group 等於該回合數的 FDFIELD spawn records 出場，再 pan (9,0) + 400ms），共 9 個 turn-event hook（見 FDFIELD event script）。
 
 ## Handler 流程
 
@@ -103,7 +103,7 @@ runtime char index 隨章節而變，由編成畫面 per-chapter pin 決定：ch
 
 ### End handler events
 
-`fd2_chapter_26_end @ 0x00024E80` (466 B) — `tile_event_consumed_flags[0xC]` 動態 dialog page selection：
+`fd2_chapter_26_end @ 0x00024E80` (466 B) — `chapter_event_state[0xC]` 動態 dialog page selection：
 
 1. 從 `data_fd2_chapter_ch26_end_scene_char_pos_x_table` / `_char_pos_y_table` / `_char_facing_table`（各 byte[16] @ 0x522D6/0x522E6/0x522F6）讀位置
 2. **Reposition NPCs**：迴圈 chars[0x10..party_member_count]，若 `bPortrait_id == 0x1F` → 設 bPos = (0x10, 6)
@@ -120,7 +120,7 @@ runtime char index 隨章節而變，由編成畫面 per-chapter pin 決定：ch
 
 flag[0xC] 為 binary 渥德招募旗標（唯一 writer 為 tile-step handler `fd2_chapter_event_handler_3d__ch26_ward_recruit @ 0x356B7`，攜鑰匙道具 0xD0 的單位在 tile event 3 完成行動時設常數 1；本章 pickups[12] 是空項），故只有 0 / 1 兩種取值：
 
-| `tile_event_consumed_flags[0xC]` | Dynamic #1 (page) | Dynamic #2 (page) |
+| `chapter_event_state[0xC]` | Dynamic #1 (page) | Dynamic #2 (page) |
 |---|---|---|
 | 0（未招募渥德） | 5 | 8 |
 | 1（已招募渥德） | 6 | 9 |
@@ -147,7 +147,7 @@ FDFIELD entry idx **76**（= chapter_id × 3 + 1，chapter_id = 25），entry si
 
 ## 對話
 
-對話文字 12 pages 來自 FDTXT.DAT entry 26。Init handler 引用 page 0；End handler 依 `tile_event_consumed_flags[0xC]`（渥德招募旗標 0/1）動態引用 page 5或6（Dynamic #1）與 page 8或9（Dynamic #2），另加固定 page 7、10、11。Page 1-4 由 FDFIELD tile-step / dialog event 引用（handler 0x356B7：page 2 = 未攜 key item 0xD0、page 3 = 交出 0xD0、page 4 = 渥德加入後）。roster 與機制描述用正名「亞齊梅吉」，對話 transcript 內維持「亞奇梅吉」係遊戲內部變體，不改。
+對話文字 12 pages 來自 FDTXT.DAT entry 26。Init handler 引用 page 0；End handler 依 `chapter_event_state[0xC]`（渥德招募旗標 0/1）動態引用 page 5或6（Dynamic #1）與 page 8或9（Dynamic #2），另加固定 page 7、10、11。Page 1-4 由 FDFIELD tile-step / dialog event 引用（handler 0x356B7：page 2 = 未攜 key item 0xD0、page 3 = 交出 0xD0、page 4 = 渥德加入後）。roster 與機制描述用正名「亞齊梅吉」，對話 transcript 內維持「亞奇梅吉」係遊戲內部變體，不改。
 
 ### Page 0
 

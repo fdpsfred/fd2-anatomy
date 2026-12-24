@@ -5,7 +5,7 @@
 | asm | src | 判斷 | 理由 |
 | --- | --- | --- | --- |
 | 0001d6c8-0001d6d4 | src/spell/spellsel.c:502-504 | 行為相同 | 入口 `PUSH 0x18`、`CALL __CHK`（0x36CD7）是編譯器的堆疊探測；保存 EBX、ESI，沒有堆疊框架，ESP 為入口 −8，`MOV EBX,[ESP+0xC]` 讀唯一的 cdecl 堆疊參數 spell_id（入口 +4），整個函式不再改寫 EBX；回傳 void，呼叫者清除參數。src/ 的參數是 `int`，重建版序言逐條相同（堆疊探測同為 0x18） |
-| 0001d6d8-0001d6e7 | src/spell/spellsel.c:508-509 | 行為相同 | 依 cdecl 由右往左推入播放次數 1、樣本索引 0 與 `[0x53B13]`（`data_fd2_audio_status_effect_sfx_handle_ptr`，fixup 指向這個全域），`CALL fd2_play_sfx_with_handle`（0x25A96），`ADD ESP,0xC` 由呼叫者清除；回傳值不使用。只在迴圈之前呼叫一次。src/ 的三個引數與原型 `(uint32, int, int)` 一致，索引依資料物件設計保留字面 0 |
+| 0001d6d8-0001d6e7 | src/spell/spellsel.c:508-509 | 行為相同 | 依 cdecl 由右往左推入播放次數 1、樣本索引 0 與 `[0x53B13]`（`data_fd2_audio_spell_sfx_bank_buf_ptr`，fixup 指向這個全域），`CALL fd2_play_sfx_with_handle`（0x25A96），`ADD ESP,0xC` 由呼叫者清除；回傳值不使用。只在迴圈之前呼叫一次。src/ 的三個引數與原型 `(uint32, int, int)` 一致，索引依資料物件設計保留字面 0 |
 | 0001d6ea-0001d6ec | src/spell/spellsel.c:510 | 行為相同 | `XOR ESI,ESI` 把 flash_iter 設成 0，`JMP 0x1D790` 先跳到條件判斷（Watcom 的 for 迴圈版面）。src/ 的 flash_iter 是 `int`，重建版逐條相同 |
 | 0001d6f1-0001d6fd | src/spell/spellsel.c:512 | 行為相同 | 推入 0 與 0x3C8，`CALL outp`（0x37795，cdecl）、`ADD ESP,8`：把 VGA DAC 寫入索引設成色盤項目 0。src/ `outp(VGA_DAC_WRITE_INDEX_PORT, 0)` 的引數順序相同 |
 | 0001d700-0001d712 | src/spell/spellsel.c:513-514 | 行為相同 | `MOVZX EAX,byte ptr [EBX+0x51AAD]` 以 spell_id 為索引讀 `data_fd2_animation_spell_palette_flash_r_table` 的 byte（零延伸，不檢查範圍），與 0x3C9 一起推入呼叫 outp、`ADD ESP,8`。src/ 的表是 `const uint8[]`、索引是 int，升成 int 後傳給 outp，重建版逐條相同 |

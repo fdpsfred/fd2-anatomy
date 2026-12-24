@@ -4,7 +4,7 @@
 
 它只在法術的圓形特效中被呼叫（`src/gfx/rndscene.c` 的 `fd2_render_circle_anim_row` 與 `fd2_render_filled_circle_band_anim`），兩種計時快照都不會呼叫到，所以以快照中遊戲真正使用的資料直接呼叫。函式不讀遊戲狀態，只用一張快照：
 
-- 換色表：`src/spell/spellcin.c` 的施法特效以 `data_fd2_tile_anim_table_base` 為底、第 i 格取 `base + [base + 6 + i*4]`，共 10 張；
+- 換色表：`src/spell/spellcin.c` 的施法特效以 `data_fd2_graphics_palette_remap_tables_base` 為底、第 i 格取 `base + [base + 6 + i*4]`，共 10 張；
 - 緩衝區：戰場畫面的工作區第一列（`data_fd2_graphics_work_area_ptr + 0x8088`，與 `fd2_render_circle_anim_row` 相同）；
 - 長度：一整列的可見寬度 0x138（`fd2_render_circle_anim_row` 的右界），另以 1 涵蓋圓的上下端只換一個像素、迴圈只跑一次的列。
 
@@ -16,16 +16,16 @@
 
 ```timing
 snapshots idle 1
-call fd2_apply_palette_remap_run *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0x6] 0x138 *data_fd2_graphics_work_area_ptr+0x8088
-call fd2_apply_palette_remap_run *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0xa] 0x138 *data_fd2_graphics_work_area_ptr+0x8088
-call fd2_apply_palette_remap_run *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0xe] 0x138 *data_fd2_graphics_work_area_ptr+0x8088
-call fd2_apply_palette_remap_run *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0x12] 0x138 *data_fd2_graphics_work_area_ptr+0x8088
-call fd2_apply_palette_remap_run *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0x16] 0x138 *data_fd2_graphics_work_area_ptr+0x8088
-call fd2_apply_palette_remap_run *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0x1a] 0x138 *data_fd2_graphics_work_area_ptr+0x8088
-call fd2_apply_palette_remap_run *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0x1e] 0x138 *data_fd2_graphics_work_area_ptr+0x8088
-call fd2_apply_palette_remap_run *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0x22] 0x138 *data_fd2_graphics_work_area_ptr+0x8088
-call fd2_apply_palette_remap_run *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0x26] 0x138 *data_fd2_graphics_work_area_ptr+0x8088
-call fd2_apply_palette_remap_run *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0x2a] 0x138 *data_fd2_graphics_work_area_ptr+0x8088
-call fd2_apply_palette_remap_run *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0x6] 0x1 *data_fd2_graphics_work_area_ptr+0x8088
+call fd2_apply_palette_remap_run *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0x6] 0x138 *data_fd2_graphics_work_area_ptr+0x8088
+call fd2_apply_palette_remap_run *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0xa] 0x138 *data_fd2_graphics_work_area_ptr+0x8088
+call fd2_apply_palette_remap_run *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0xe] 0x138 *data_fd2_graphics_work_area_ptr+0x8088
+call fd2_apply_palette_remap_run *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0x12] 0x138 *data_fd2_graphics_work_area_ptr+0x8088
+call fd2_apply_palette_remap_run *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0x16] 0x138 *data_fd2_graphics_work_area_ptr+0x8088
+call fd2_apply_palette_remap_run *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0x1a] 0x138 *data_fd2_graphics_work_area_ptr+0x8088
+call fd2_apply_palette_remap_run *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0x1e] 0x138 *data_fd2_graphics_work_area_ptr+0x8088
+call fd2_apply_palette_remap_run *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0x22] 0x138 *data_fd2_graphics_work_area_ptr+0x8088
+call fd2_apply_palette_remap_run *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0x26] 0x138 *data_fd2_graphics_work_area_ptr+0x8088
+call fd2_apply_palette_remap_run *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0x2a] 0x138 *data_fd2_graphics_work_area_ptr+0x8088
+call fd2_apply_palette_remap_run *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0x6] 0x1 *data_fd2_graphics_work_area_ptr+0x8088
 track fd2_apply_palette_remap_run arg0:x arg1:v arg2:x
 ```

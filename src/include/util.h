@@ -7,7 +7,7 @@
 /* Types, constants, globals and prototypes of the src/util/ subsystem. */
 
 /* Search mode of fd2_pathfind_to_destination (its 8th argument, kept in
- * data_fd2_battle_pathfind_mode_flags and tested by
+ * data_fd2_battle_pathfind_mode and tested by
  * fd2_pathfind_neighbor_step_with_tiebreak). */
 enum pathfind_mode {
     PATHFIND_MODE_PATH          = 0, /* a neighbour is taken only when its residual step count improves */
@@ -93,7 +93,7 @@ extern uint8 *data_fd2_battle_pathfind_path_output_buffer_ptr;           /* 0x60
 extern uint8  data_fd2_battle_pathfind_current_depth;                    /* 0x60077 */
 extern uint8  data_fd2_battle_pathfind_best_path_length;                 /* 0x60078 */
 extern uint8  data_fd2_battle_pathfind_step_stack[256];                  /* 0x60079 scratch recursion step-stack, 8B(path)/7B(floodfill) frames */
-extern uint8  data_fd2_battle_pathfind_mode_flags; /* enum pathfind_mode */ /* 0x6017A */
+extern uint8  data_fd2_battle_pathfind_mode; /* enum pathfind_mode */ /* 0x6017A */
 
 /* ---- src/util/misc.c ---- */
 uint32 fd2_check_party_has_char_id(uint32 char_id);

@@ -10,7 +10,7 @@
 | 000218ea-000218f7 | src/spell/spellcin.c:188 | 行為相同 | `PUSH 0x25680`（`WORK_AREA_SIZE`）呼叫 malloc（0x36D16），結果放 EBP；不檢查是否為 0 |
 | 000218f9-00021919 | src/spell/spellcin.c:189-192 | 行為相同 | 推入 `[0x53aad]`、`[0x53aa9]`、8（`BATTLE_VIEW_ROWS`）、0xD（`BATTLE_VIEW_COLS`）、0x1C8（`WORK_AREA_PITCH`）、EAX + 0x8088（`WORK_AREA_VIEW_OFFSET`）呼叫 fd2_composite_battle_tile_map（0x11EEE，cdecl 六個參數）：背景畫進剛配置的緩衝區 |
 | 0002191c-0002191e | src/spell/spellcin.c:194 | 行為相同 | `XOR EBX,EBX`、`JMP 0x21993` 先到測試 |
-| 00021920-0002192c | src/spell/spellcin.c:196 | 行為相同 | EDX = `[0x53a6d]` `data_fd2_tile_anim_table_base`；`MOV EDI,[EDX+EAX*4+6]`（第 EBX 項位移，dword）、`ADD EDI,EDX` |
+| 00021920-0002192c | src/spell/spellcin.c:196 | 行為相同 | EDX = `[0x53a6d]` `data_fd2_graphics_palette_remap_tables_base`；`MOV EDI,[EDX+EAX*4+6]`（第 EBX 項位移，dword）、`ADD EDI,EDX` |
 | 0002192e-0002193f | src/spell/spellcin.c:197 | 行為相同 | 推入 0x25680、EBP、`[0x53a49]` `data_fd2_graphics_work_area_ptr` 呼叫 memmove（0x373C4）：背景複製回工作區 |
 | 00021942-0002195a | src/spell/spellcin.c:198 | 行為相同 | 推入 EDI、0xC0（`BATTLE_VIEW_HEIGHT`）、0、0xC、ESI（半徑）、`[ESP+0x18]` 兩次（依序是 `[ESP+4]` 的 y 與 `[ESP]` 的 x）呼叫 fd2_render_circle_anim_row（0x219AD，cdecl 七個參數） |
 | 0002195d-0002195d | src/spell/spellcin.c:199 | 行為相同 | 呼叫 fd2_composite_all_chars_overlay（0x127A9，沒有參數） |

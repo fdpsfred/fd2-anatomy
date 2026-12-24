@@ -13,7 +13,7 @@
 | 00022f9a-00022fa7 | src/field/chend1.c:78-79 | 行為相同 | 推入 0xC6 `ITEM_POWER_POTION`，呼叫 0x1C220 fd2_give_item_to_first_player_char（cdecl 一個參數），`ADD ESP,4` 清除，回傳值不使用；`JMP 0x22FD0` 跳過陣亡分支 |
 | 00022fa9-00022fcd | src/field/chend1.c:80-83 | 行為相同 | 與 0x22F73 段相同的九個參數，只有頁編號是 7；呼叫 fd2_display_dialog_scene，`ADD ESP,0x24` 清除，落到會合點 0x22FD0 |
 | 00022fd0-00022fd9 | src/field/chend1.c:85 | 行為相同 | 先推入 2（目標 Y）再推入 0xE（目標 X），呼叫 0x135DD fd2_pan_cursor_and_window，`ADD ESP,8` 清除；src/ 的引數順序 `(0xe, 2)` 相同 |
-| 00022fdc-00022fe3 | src/field/chend1.c:86 | 行為相同 | 推入出場群組 4，呼叫 0x10B4E fd2_load_chapter_portraits_and_dump_tmp，`ADD ESP,4` 清除，回傳值不使用 |
+| 00022fdc-00022fe3 | src/field/chend1.c:86 | 行為相同 | 推入出場群組 4，呼叫 0x10B4E fd2_place_spawn_group_and_dump_tmp，`ADD ESP,4` 清除，回傳值不使用 |
 | 00022fe6-00022fed | src/field/chend1.c:87 | 行為相同 | 推入 0x64（100），呼叫 0x375B2 delay，`ADD ESP,4` 清除 |
 | 00022ff0-00022ff7 | src/field/chend1.c:88 | 行為相同 | 推入過場事件編號 0xE，呼叫 0x1366A fd2_cutscene_event_trigger，`ADD ESP,4` 清除，回傳值不使用 |
 | 00022ffa-0002301e | src/field/chend1.c:90-91 | 行為相同 | 與 0x22F73 段相同的九個參數，頁編號 8；呼叫 fd2_display_dialog_scene，`ADD ESP,0x24` 清除 |

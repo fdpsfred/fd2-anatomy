@@ -644,12 +644,12 @@ void fd2_flash_char_hit_sprite(uint32 workspace_buf,
 }
 
 /* ----------------------------------------------------------------
- * fd2_compute_combat_bubble_screen_pos @ 0x1EC2A  (2 callers)
+ * fd2_compute_combat_panel_screen_pos @ 0x1EC2A  (2 callers)
  *
- * Compute where the pre-attack speech bubble of one combatant is drawn
+ * Compute where the combat panel of one combatant is drawn
  * and store it in *out_pos (signed screen pixels). The only caller,
- * fd2_animate_combat_speech_bubbles, fills
- * data_fd2_battle_combat_speech_bubble_pos_pairs[0] for the defender
+ * fd2_animate_combat_panels_open, fills
+ * data_fd2_battle_combat_panel_pos_pair[0] for the defender
  * and [1] for the attacker when the defender can counter-attack.
  *
  * The anchor is the char's tile inside the battle view window:
@@ -657,15 +657,15 @@ void fd2_flash_char_hit_sprite(uint32 workspace_buf,
  *   y = (pos_y - view_origin_y) * TILE_SIZE
  *
  * The facing then picks the side, kept inside the 320x200 screen:
- *   facing down or left (< FACING_UP): bubble above the char
+ *   facing down or left (< FACING_UP): panel above the char
  *     y -= 18, or y += 5 when y - 18 would be negative
  *     x -= 0x56 when x + 0x6C > 319, otherwise x += 0x1C
- *   facing up or right (>= FACING_UP): bubble below the char
+ *   facing up or right (>= FACING_UP): panel below the char
  *     y += 0x16 when y + 0x25 <= 199, otherwise y += 5
  *     x -= 0x58 when x - 0x56 >= 0, otherwise x += 0x1C
  * The left-shift test checks 0x56 but shifts by 0x58.
  * ---------------------------------------------------------------- */
-void fd2_compute_combat_bubble_screen_pos(combat_bubble_pos *out_pos,
+void fd2_compute_combat_panel_screen_pos(combat_panel_pos *out_pos,
                                            uint32 char_idx)
 {
     runtime_char *rc;
@@ -822,7 +822,7 @@ void fd2_read_tile_attribute_at_pos(uint32 x, uint32 y, tile_info *info)
     info->tile_event = tile_event;
 
     /* Copied one byte at a time, as the original does. */
-    attr = &data_fd2_tile_attribute_flags_buffer_ptr[(int16)tile_id];
+    attr = &data_fd2_tile_attribute_table_ptr[(int16)tile_id];
     info->attr.flags = attr->flags;
     info->attr.terrain_class = attr->terrain_class;
     info->attr.cinematic_terrain = attr->cinematic_terrain;

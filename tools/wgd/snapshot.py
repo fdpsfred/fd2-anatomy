@@ -264,8 +264,8 @@ SCALARS = [SEED, CHAPTER, END, TURN, ACTIVE,
            "data_fd2_audio_bgm_enabled_flag", "data_fd2_audio_sfx_enabled_flag", COUNT] + VIEW
 POINTERS = {"RUNCHAR": "data_fd2_battle_runtime_char_array_ptr",
             "ROSTER": "data_fd2_shared_menu_party_roster_buffer_ptr",
-            "TILEEVT": "data_fd2_tile_event_data_table_ptr",
-            "CONSUMED": "data_fd2_field_map_tile_event_consumed_flags_ptr",
+            "TILEEVT": "data_fd2_chapter_battle_setup_ptr",
+            "CONSUMED": "data_fd2_chapter_event_state_ptr",
             "TILEMAP": "data_fd2_battle_tile_map_ptr"}
 BLOCKS = list(POINTERS)
 NAMES = SCALARS + list(POINTERS.values())

@@ -34,7 +34,7 @@ S:00021e80:W	spill	框架 −0xC（int）：截斷後的精靈 Y	00021e7b,00021e
 S:00021e84:R	spill	框架 −0xC（int）：截斷後的精靈 Y	00021e80,00021e84,00021e8c	agent	讀回 0x21E80 的整數，低 16 bit 寫進 Y 陣列	
 S:00021e88:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：精靈 Y 座標陣列（int16）的位址	00021e88,00021e8c	agent	ESP 為入口 −0x2C，+0x3C 得 +0x10；當 0x21E8C 寫入的基底	
 M:00021e8c:W	array_elem	參數 4 指向的 int16 精靈 Y 座標陣列的第 index 項（index 為參數 2 低 byte）	00021e45,00021e84,00021e88,00021e8c	agent	[EDX+EBX*2]，EBX 是 0x21E45 由 ESI 複製的索引，經 cos、sin、__CHP 呼叫保留（Watcom 慣例 EBX 由被呼叫者保存）；寫入截斷後 Y 的低 16 bit	
-I:00021e97:1	named_const	`AOE_SCATTER_RISE_SPEED_COUNT`	00021e90,00021e95,00021e97,00021e9f,00021ea1,00021ea8	agent	EBX=8 當 IDIV 除數，餘數加 1 存成類型陣列的 byte；呼叫者 fd2_execute_aoe_spell_with_caster_portrait_radial_scatter 每格把 Y 減掉這個值，是動畫規則數值 【中性寫法】精靈上升速度的種類數 8：亂數 % 8 + 1 得每格上升 1～8 像素；src/ 寫成字面值 8，沒有具名常數	
+I:00021e97:1	named_const	`AOE_SCATTER_RISE_SPEED_COUNT`	00021e90,00021e95,00021e97,00021e9f,00021ea1,00021ea8	agent	EBX=8 當 IDIV 除數，餘數加 1 存成類型陣列的 byte；呼叫者 fd2_animate_radial_scatter_rising_sprites 每格把 Y 減掉這個值，是動畫規則數值 【中性寫法】精靈上升速度的種類數 8：亂數 % 8 + 1 得每格上升 1～8 像素；src/ 寫成字面值 8，沒有具名常數	
 I:00021e9c:1	compiler_idiom	IDIV 前的 SAR EDX,31 符號擴展	00021e95,00021e9c,00021e9f	agent	EDX 由第 3 次亂數 EAX 複製後右移 31，供 0x21E9F 的 IDIV EBX	
 S:00021ea4:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：精靈上升速度陣列（byte）的位址	00021ea4,00021ea8	agent	ESP 為入口 −0x2C，+0x40 得 +0x14；當 0x21EA8 寫入的基底	
 M:00021ea8:W	array_elem	參數 5 指向的 byte 精靈上升速度陣列的第 index 項（index 為參數 2 低 byte）	00021e40,00021e9f-00021ea8	agent	[EDX+ESI]，ESI=參數 2 低 byte；寫入 rng%8+1（1～8）	

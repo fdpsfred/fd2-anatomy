@@ -6,7 +6,7 @@
  *   fd2_play_rising_pre_cast_effect @ 0x2189a (6 callers)
  *   fd2_execute_variant_b_heal_cast @ 0x21b18 (1 caller)
  *   fd2_scatter_sprite_around_origin_with_random_offset @ 0x21db2 (1 caller)
- *   fd2_execute_aoe_spell_with_caster_portrait_radial_scatter @ 0x21bd0 (0 callers)
+ *   fd2_animate_radial_scatter_rising_sprites @ 0x21bd0 (0 callers)
  *   fd2_play_variant_b_slide_pre_effect @ 0x21eb1 (4 callers)
  *   fd2_animate_warp_teleport_char @ 0x22253 (4 callers)
  *   fd2_animate_warp_portal_open_at @ 0x22470 (1 caller)
@@ -56,7 +56,7 @@
  * and the battle frame is composed again. Each target then gets
  * fd2_calc_magic_damage: a result of 0 shows the miss indicator, any
  * other the damage number. The queued effects are played by
- * fd2_animate_spell_projectile_paths after the frame is composed once
+ * fd2_animate_floating_damage_queue after the frame is composed once
  * more.
  *
  * If one of the three buffers cannot be allocated, the game prints
@@ -87,7 +87,7 @@ void fd2_cast_earthquake_spell_with_screen_shake(
 
     saved_tile_gfx = data_fd2_battle_scene_tile_gfx_ptr;
     data_fd2_battle_scene_tile_gfx_ptr = fd2_convert_battle_tiles_to_24px();
-    data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;
+    data_fd2_battle_floating_damage_queue_count = 0;
     fd2_deduct_caster_mp(caster_idx, spell_id);
 
     if ((screen = (uint8 *)malloc(SCREEN_SIZE)) == NULL
@@ -131,7 +131,7 @@ void fd2_cast_earthquake_spell_with_screen_shake(
 
     for (i = 0; i < 0x3c; i++) {
         if (i < 0x2b && i % 6 == 0) {
-            fd2_play_sfx_with_handle((uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 0xd, 1);
+            fd2_play_sfx_with_handle((uint32)data_fd2_audio_spell_sfx_bank_buf_ptr, 0xd, 1);
         }
         fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
             work_areas[i % (int)EARTHQUAKE_TREMOR_CYCLE] + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH,
@@ -157,7 +157,7 @@ void fd2_cast_earthquake_spell_with_screen_shake(
     }
 
     fd2_composite_battle_frame(0);
-    fd2_animate_spell_projectile_paths();
+    fd2_animate_floating_damage_queue();
 }
 
 /* ----------------------------------------------------------------
@@ -197,7 +197,7 @@ void fd2_play_rising_pre_cast_effect(int caster_idx, int radius, int radius_step
 
     for (frame = 0; frame < 10; frame++) {
         /* Remap table `frame`; the table base is the right operand (0x21922-0x2192C). */
-        remap = *(int32 *)(data_fd2_tile_anim_table_base + 6 + frame * 4) + data_fd2_tile_anim_table_base;
+        remap = *(int32 *)(data_fd2_graphics_palette_remap_tables_base + 6 + frame * 4) + data_fd2_graphics_palette_remap_tables_base;
         memmove((void *)data_fd2_graphics_work_area_ptr, (void *)snapshot, WORK_AREA_SIZE);
         fd2_render_circle_anim_row(center_x, center_y, radius, 0xC, 0, BATTLE_VIEW_HEIGHT, (uint8 *)remap);
         fd2_composite_all_chars_overlay();
@@ -223,14 +223,14 @@ void fd2_play_rising_pre_cast_effect(int caster_idx, int radius, int radius_step
  *   target_idx_array   address of the byte array of target runtime_char
  *                      indices.
  *
- * Clears data_fd2_battle_spell_aoe_count_and_fx_queue_idx (the queue of
- * effects fd2_animate_spell_projectile_paths plays at the end), plays the
+ * Clears data_fd2_battle_floating_damage_queue_count (the queue of
+ * effects fd2_animate_floating_damage_queue plays at the end), plays the
  * impact animation and the status overlay flicker of the spell, deducts
  * the spell's MP from the caster, then for every target lets
  * fd2_apply_heal_spell_to_target heal it by the spell's recovery power and
  * shows the amount it returns (the heal before the hp_max cap) as a number
  * in the green digits. Ends by composing the battle frame and running the
- * queued projectile paths.
+ * queued floating numbers.
  *
  * The original ends with a JMP (0x21B94) into the tail at 0x21190 that the
  * spell workers of src/spell/spelleff.c share; written here as this
@@ -246,7 +246,7 @@ void fd2_execute_variant_b_heal_cast(uint32 caster_idx, uint32 /* enum spell_id 
     int32 i;
     int healed;
 
-    data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;
+    data_fd2_battle_floating_damage_queue_count = 0;
 
     fd2_animate_spell_impact_per_target(caster_idx, spell_id, target_count, target_idx_array);
     fd2_animate_status_effect_overlay_flicker(caster_idx, spell_id, target_count,
@@ -261,7 +261,7 @@ void fd2_execute_variant_b_heal_cast(uint32 caster_idx, uint32 /* enum spell_id 
     }
 
     fd2_composite_battle_frame(0);
-    fd2_animate_spell_projectile_paths();
+    fd2_animate_floating_damage_queue();
 }
 
 /* ----------------------------------------------------------------
@@ -304,7 +304,7 @@ void fd2_execute_variant_b_heal_cast(uint32 caster_idx, uint32 /* enum spell_id 
  * read where each array is indexed.
  *
  * Its only caller is
- * fd2_execute_aoe_spell_with_caster_portrait_radial_scatter (when a new
+ * fd2_animate_radial_scatter_rising_sprites (when a new
  * slot opens, and again when a sprite has risen above
  * AOE_SCATTER_RESCATTER_Y), which itself has no caller, so the original
  * never executes this function. The original returns with the stored
@@ -344,7 +344,7 @@ void fd2_scatter_sprite_around_origin_with_random_offset(
 }
 
 /* ----------------------------------------------------------------
- * fd2_execute_aoe_spell_with_caster_portrait_radial_scatter @ 0x21bd0
+ * fd2_animate_radial_scatter_rising_sprites @ 0x21bd0
  *   (0 callers)
  *
  * Effect of sprites that appear around a centre point and rise: each
@@ -355,7 +355,7 @@ void fd2_scatter_sprite_around_origin_with_random_offset(
  *
  *   origin_x, origin_y  scatter centre, in battle view pixels.
  *   sprite_idx          sprite of the sheet at
- *                       data_fd2_resource_portrait_sheet_ptr that
+ *                       data_fd2_resource_effect_sheet_ptr that
  *                       serves as the recolor mask of every slot.
  *   scatter_range_max   upper bound of the scatter radius, in pixels.
  *   frame_count         number of frames to play; the frame counter is
@@ -383,7 +383,7 @@ void fd2_scatter_sprite_around_origin_with_random_offset(
  * fd2_render_filled_circle_band_anim, which jumps to them from 0x220FF:
  * the compiler merged the identical function ends.
  * ---------------------------------------------------------------- */
-void fd2_execute_aoe_spell_with_caster_portrait_radial_scatter(
+void fd2_animate_radial_scatter_rising_sprites(
     int origin_x, int origin_y, int sprite_idx, int scatter_range_max,
     int frame_count, int max_sprites, uint32 *backdrop)
 {
@@ -401,8 +401,8 @@ void fd2_execute_aoe_spell_with_caster_portrait_radial_scatter(
     /* Entry sprite_idx of the sheet's offset table at +6, added back to
      * the sheet start. Indexing an int32 pointer gives the original's
      * MOV EDX,[sheet] / MOV EAX,[EDX+EAX*4+6] / ADD EAX,EDX (0x21C01). */
-    sprite_mask = (uint16 *)(((int32 *)(data_fd2_resource_portrait_sheet_ptr + 6))[sprite_idx] +
-                             data_fd2_resource_portrait_sheet_ptr);
+    sprite_mask = (uint16 *)(((int32 *)(data_fd2_resource_effect_sheet_ptr + 6))[sprite_idx] +
+                             data_fd2_resource_effect_sheet_ptr);
 
     for (frame = 0; frame < frame_count; frame++) {
         if (sprite_count < max_sprites) {
@@ -423,8 +423,8 @@ void fd2_execute_aoe_spell_with_caster_portrait_radial_scatter(
                     PIXEL_ADDR(data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
                                WORK_AREA_PITCH, x, sprite_y[i]),
                     sprite_mask, WORK_AREA_PITCH,
-                    data_fd2_tile_anim_table_base +
-                        *(int32 *)(data_fd2_tile_anim_table_base + 6 + 3 * 4));
+                    data_fd2_graphics_palette_remap_tables_base +
+                        *(int32 *)(data_fd2_graphics_palette_remap_tables_base + 6 + 3 * 4));
             }
         }
 
@@ -485,7 +485,7 @@ void fd2_play_variant_b_slide_pre_effect(int radius, int radius_step)
 
     for (frame = 9; frame > 0; frame--) {
         /* Remap table `frame`; the table base is the right operand (0x21F19-0x21F23). */
-        remap = *(int32 *)(data_fd2_tile_anim_table_base + 6 + frame * 4) + data_fd2_tile_anim_table_base;
+        remap = *(int32 *)(data_fd2_graphics_palette_remap_tables_base + 6 + frame * 4) + data_fd2_graphics_palette_remap_tables_base;
         memmove((void *)data_fd2_graphics_work_area_ptr, (void *)snapshot, WORK_AREA_SIZE);
         fd2_render_filled_circle_band_anim(center_x, center_y, radius, 0, BATTLE_VIEW_HEIGHT, (uint8 *)remap);
         fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
@@ -498,7 +498,7 @@ void fd2_play_variant_b_slide_pre_effect(int radius, int radius_step)
 
     radius -= radius_step;
     for (frame = 3; frame < 10; frame++) {
-        remap = *(int32 *)(data_fd2_tile_anim_table_base + 6 + frame * 4) + data_fd2_tile_anim_table_base;
+        remap = *(int32 *)(data_fd2_graphics_palette_remap_tables_base + 6 + frame * 4) + data_fd2_graphics_palette_remap_tables_base;
         memmove((void *)data_fd2_graphics_work_area_ptr, (void *)snapshot, WORK_AREA_SIZE);
         fd2_render_filled_circle_band_anim(center_x, center_y, radius, 0, BATTLE_VIEW_HEIGHT, (uint8 *)remap);
         fd2_blit_rectangle(SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET, SCREEN_PITCH,
@@ -541,7 +541,7 @@ void fd2_play_variant_b_slide_pre_effect(int radius, int radius_step)
  * in battle view pixels. The sprite fd2_animate_warp_light_rise draws at
  * the tile before the light rises is the last frame of the portal animation
  * (sprite WARP_PORTAL_FIRST_SPRITE + WARP_PORTAL_FRAME_COUNT - 1 of the
- * portrait sheet, offset table at +6). fd2_animate_warp_light_rise returns
+ * effect sheet, offset table at +6). fd2_animate_warp_light_rise returns
  * the address of the 256-byte palette remap table of its last frame; it is
  * used for the redraw after the move. fd2_animate_warp_light_fade_out does not
  * read its arguments 1, 2, 6 and 7.
@@ -590,9 +590,9 @@ void fd2_animate_warp_teleport_char(uint32 char_slot, uint32 new_pos_x,
     fd2_animate_warp_portal_open_at(anim_tile_x, anim_tile_y, snapshot);
 
     portal_sprite =
-        *(uint32 *)(data_fd2_resource_portrait_sheet_ptr + 6 +
+        *(uint32 *)(data_fd2_resource_effect_sheet_ptr + 6 +
                     (WARP_PORTAL_FIRST_SPRITE + WARP_PORTAL_FRAME_COUNT - 1) * 4) +
-        data_fd2_resource_portrait_sheet_ptr;
+        data_fd2_resource_effect_sheet_ptr;
     circle_x = data_fd2_battle_cursor_screen_x * TILE_SIZE + 0xc;
     circle_y = data_fd2_battle_cursor_screen_y * TILE_SIZE + 0xf;
 
@@ -655,7 +655,7 @@ void fd2_animate_warp_teleport_char(uint32 char_slot, uint32 new_pos_x,
  *
  * WARP_PORTAL_FRAME_COUNT frames, one BIOS tick wait each. Frame n restores
  * the work area from the snapshot, draws sprite WARP_PORTAL_FIRST_SPRITE + n
- * of the portrait sheet at the tile, draws the living units over it and copies the
+ * of the effect sheet at the tile, draws the living units over it and copies the
  * battle view to the screen. The sheet's sprite offset table starts at +6
  * with 4 bytes per sprite, so the 11 entries read are at +0x1CE..+0x1F6.
  * The caller reads the last one (+0x1F6, 0x222DE) again as the sprite that
@@ -677,8 +677,8 @@ void fd2_animate_warp_portal_open_at(uint32 tile_x, uint32 tile_y,
          * the 0x72 is folded into the displacement (0x22489-0x22492). */
         sprite_idx = frame + WARP_PORTAL_FIRST_SPRITE;
         portal_sprite =
-            *(uint32 *)(data_fd2_resource_portrait_sheet_ptr + 6 + sprite_idx * 4) +
-            data_fd2_resource_portrait_sheet_ptr;
+            *(uint32 *)(data_fd2_resource_effect_sheet_ptr + 6 + sprite_idx * 4) +
+            data_fd2_resource_effect_sheet_ptr;
 
         memmove((void *)data_fd2_graphics_work_area_ptr, (void *)snapshot, WORK_AREA_SIZE);
 
@@ -757,8 +757,8 @@ int fd2_animate_warp_light_rise(int tile_x, int tile_y, void *snapshot,
 
     for (frame_iter = WARP_LIGHT_RISE_LAST_FRAME; frame_iter >= 0; frame_iter--) {
         palette_remap =
-            *(uint32 *)(data_fd2_tile_anim_table_base + 6 + frame_iter * 4) +
-            data_fd2_tile_anim_table_base;
+            *(uint32 *)(data_fd2_graphics_palette_remap_tables_base + 6 + frame_iter * 4) +
+            data_fd2_graphics_palette_remap_tables_base;
 
         memmove((void *)data_fd2_graphics_work_area_ptr, snapshot, WORK_AREA_SIZE);
 
@@ -817,8 +817,8 @@ void fd2_animate_warp_light_fade_out(uint32 anim_tile_x, uint32 anim_tile_y,
 
     for (frame = 0; frame < 10; frame++) {
         /* Remap table `frame`; the table base is the right operand (0x22670-0x2267C). */
-        frame_remap = *(uint32 *)(data_fd2_tile_anim_table_base + 6 + frame * 4) +
-            data_fd2_tile_anim_table_base;
+        frame_remap = *(uint32 *)(data_fd2_graphics_palette_remap_tables_base + 6 + frame * 4) +
+            data_fd2_graphics_palette_remap_tables_base;
         memmove((void *)data_fd2_graphics_work_area_ptr, (void *)background, WORK_AREA_SIZE);
         fd2_render_filled_circle_band_anim(circle_x, center_y, WARP_CIRCLE_RADIUS, 0,
                                            BATTLE_VIEW_HEIGHT, (uint8 *)frame_remap);
@@ -868,7 +868,7 @@ void fd2_animate_warp_light_fade_out(uint32 anim_tile_x, uint32 anim_tile_y,
  *
  * On return the VGA palette is still nearly white; the caller restores it or
  * goes on from white. Neither load frees the bank loaded before it (see
- * fd2_load_status_effect_sfx), so the first one stays allocated. The result
+ * fd2_load_spell_sfx_bank), so the first one stays allocated. The result
  * of malloc is not checked.
  *
  * The original has no RET: 0x2474F jumps to 0x10B46 (ADD ESP,8 / POP
@@ -886,7 +886,7 @@ void fd2_cast_screen_wide_spell_with_fade(uint32 epicenter_tile_x,
     int frame_iter;
     int brightness_add;
 
-    fd2_load_status_effect_sfx();
+    fd2_load_spell_sfx_bank();
 
     /* Circle centre in battle view pixels: the middle column of the cell, 4
      * rows below its middle. */
@@ -898,14 +898,14 @@ void fd2_cast_screen_wide_spell_with_fade(uint32 epicenter_tile_x,
                                   BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
                                   data_fd2_battle_view_window_origin_x,
                                   data_fd2_battle_view_window_origin_y);
-    fd2_play_sfx_with_handle((uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 0xb, 1);
+    fd2_play_sfx_with_handle((uint32)data_fd2_audio_spell_sfx_bank_buf_ptr, 0xb, 1);
 
     for (frame_iter = 9; frame_iter > 0; frame_iter--) {
         /* Remap table `frame_iter`; the table base is the right operand
          * (0x24694-0x246A0). */
         palette_remap =
-            *(uint32 *)(data_fd2_tile_anim_table_base + 6 + frame_iter * 4) +
-            data_fd2_tile_anim_table_base;
+            *(uint32 *)(data_fd2_graphics_palette_remap_tables_base + 6 + frame_iter * 4) +
+            data_fd2_graphics_palette_remap_tables_base;
 
         memmove((void *)data_fd2_graphics_work_area_ptr, (void *)snapshot, WORK_AREA_SIZE);
         fd2_render_filled_circle_band_anim(circle_x, circle_y, radius, 0,
@@ -925,7 +925,7 @@ void fd2_cast_screen_wide_spell_with_fade(uint32 epicenter_tile_x,
         delay(4);
     }
 
-    fd2_load_status_effect_sfx();
+    fd2_load_spell_sfx_bank();
 }
 
 /* ----------------------------------------------------------------
@@ -953,7 +953,7 @@ void fd2_cast_screen_wide_spell_with_fade(uint32 epicenter_tile_x,
  * hp_before.
  *
  * Flow:
- *   - frees the portrait cache, the work area and the battle tile sheet;
+ *   - frees the map sprite cache, the work area and the battle tile sheet;
  *   - reads the caster's tile: its cinematic_terrain selects the caster
  *     background (BG.DAT) and the terrain platform (TAI.DAT) that is drawn
  *     under the unit on the right side of the screen;
@@ -987,7 +987,7 @@ void fd2_cast_screen_wide_spell_with_fade(uint32 epicenter_tile_x,
  *     pose over it and copies the result to the screen;
  *   - frees everything, stops the sample of the SFX bank and frees it,
  *     reallocates the work area, reloads the battle tile sheet and the
- *     portrait cache, waits 6 ticks, fades to black, clears the screen,
+ *     map sprite cache, waits 6 ticks, fades to black, clears the screen,
  *     composes the battle frame and fades in.
  *
  * Original quirks kept:
@@ -1039,7 +1039,7 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
     shake_step = 0;
     palette_op = RLE_PALETTE_OP_PASSTHROUGH;
 
-    free((void *)data_fd2_portrait_sprite_cache);
+    free((void *)data_fd2_map_sprite_cache);
     free((void *)data_fd2_graphics_work_area_ptr);
     free((void *)data_fd2_battle_scene_tile_gfx_ptr);
     data_fd2_battle_scene_tile_gfx_ptr = 0;
@@ -1214,11 +1214,11 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
 
     data_fd2_graphics_work_area_ptr = (uint8 *)malloc(WORK_AREA_SIZE);
     /* The tile set id is stored in i as well (0x27F65). */
-    i = data_fd2_tile_event_data_table_ptr->tile_set_id;
+    i = data_fd2_chapter_battle_setup_ptr->tile_set_id;
     data_fd2_battle_scene_tile_gfx_ptr = (void *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdshap_dat,
         (uint32)data_fd2_battle_scene_tile_gfx_ptr, i * 2);
-    fd2_restore_portrait_cache_from_tmp();
+    fd2_restore_map_sprite_cache_from_tmp();
     fd2_wait_n_bios_ticks(6);
     fd2_play_palette_fade_to_black();
     memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
@@ -1302,7 +1302,7 @@ void fd2_execute_special_attack_skill(uint32 caster_idx, uint32 spell_id,
  *               argument is the byte offset of the status counter in
  *               runtime_char, emptying the queue between them.
  *
- * data_fd2_audio_summon_spell_sfx_bank_buf_ptr is cleared before the bank
+ * data_fd2_audio_cast_cinematic_sfx_bank_buf_ptr is cleared before the bank
  * is loaded (0x28133) and keeps pointing at the freed bank afterwards
  * (0x28568).
  * ---------------------------------------------------------------- */
@@ -1363,8 +1363,8 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
     summon_sheet = (anim_sheet *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdother_dat, 0,
         spell_id + FDOTHER_SUMMON_SPRITE_SPELL_BIAS);
-    data_fd2_audio_summon_spell_sfx_bank_buf_ptr = 0;
-    data_fd2_audio_summon_spell_sfx_bank_buf_ptr = (uint8 *)fd2_load_dat_resource(
+    data_fd2_audio_cast_cinematic_sfx_bank_buf_ptr = 0;
+    data_fd2_audio_cast_cinematic_sfx_bank_buf_ptr = (uint8 *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdother_dat, 0,
         (uint32)sfx_bank_index[spell_id - SPELL_SERAPH]);
 
@@ -1412,17 +1412,17 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
             SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
         if (spell_id == SPELL_DESTROYER && frame == 2) {
             fd2_play_sfx_with_handle(
-                (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 1, 1);
+                (uint32)data_fd2_audio_cast_cinematic_sfx_bank_buf_ptr, 1, 1);
         } else if (spell_id == SPELL_DARK_WRAITH && frame == 1) {
             fd2_play_sfx_sample_from_bank(
-                (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 2,
+                (uint32)data_fd2_audio_cast_cinematic_sfx_bank_buf_ptr, 2,
                 frame);
         } else if (spell_id == SPELL_SYLPH && frame == 6) {
             fd2_play_sfx_with_handle(
-                (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 1, 1);
+                (uint32)data_fd2_audio_cast_cinematic_sfx_bank_buf_ptr, 1, 1);
         } else if (spell_id == SPELL_SERAPH && frame == 1) {
             fd2_play_sfx_sample_from_bank(
-                (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr, 2,
+                (uint32)data_fd2_audio_cast_cinematic_sfx_bank_buf_ptr, 2,
                 frame);
         }
         fd2_wait_n_bios_ticks(2);
@@ -1437,7 +1437,7 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
         for (frame = 0; frame <= 10; frame++) {
             if (frame % 2 == 0) {
                 fd2_play_sfx_with_handle(
-                    (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
+                    (uint32)data_fd2_audio_cast_cinematic_sfx_bank_buf_ptr,
                     1, 1);
             }
             memmove((void *)composite, (void *)background, SCREEN_SIZE);
@@ -1467,7 +1467,7 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
     data_fd2_battle_scene_tile_gfx_ptr = (void *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdshap_dat,
         (uint32)data_fd2_battle_scene_tile_gfx_ptr,
-        (uint32)data_fd2_tile_event_data_table_ptr->tile_set_id * 2);
+        (uint32)data_fd2_chapter_battle_setup_ptr->tile_set_id * 2);
 
     fd2_interpolate_palette_range_toward_color(0, VGA_DAC_LAST_INDEX, 0,
         (uint32)palette_r[summon_idx],
@@ -1488,11 +1488,11 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
     }
 
     fd2_play_sfx_with_handle(
-        (uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr, SFX_STOP, 1);
-    free((void *)data_fd2_audio_summon_spell_sfx_bank_buf_ptr);
+        (uint32)data_fd2_audio_cast_cinematic_sfx_bank_buf_ptr, SFX_STOP, 1);
+    free((void *)data_fd2_audio_cast_cinematic_sfx_bank_buf_ptr);
 
-    data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;
-    fd2_load_status_effect_sfx();
+    data_fd2_battle_floating_damage_queue_count = 0;
+    fd2_load_spell_sfx_bank();
 
     if (spell_id == SPELL_SERAPH) {
         fd2_apply_attack_spell_damage(caster_idx, n_targets,
@@ -1513,27 +1513,27 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
     } else if (spell_id == SPELL_DESTROYER) {
         fd2_cast_ap_boost_spell((int)caster_idx, (int)n_targets,
             (uint8 *)target_id_array);
-        data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;
+        data_fd2_battle_floating_damage_queue_count = 0;
         fd2_cast_dp_boost_spell((int)caster_idx, (int)n_targets,
             (uint8 *)target_id_array);
-        data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;
+        data_fd2_battle_floating_damage_queue_count = 0;
         fd2_cast_speed_boost_spell(caster_idx, n_targets,
             (uint32)target_id_array);
     } else if (spell_id == SPELL_DARK_WRAITH) {
         fd2_cast_status_inflict_spell(caster_idx, SPELL_POISON_STRIKE,
             n_targets, (uint32)target_id_array,
             offsetof(runtime_char, status_turns) + STATUS_POISON);
-        data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;
+        data_fd2_battle_floating_damage_queue_count = 0;
         fd2_cast_status_inflict_spell(caster_idx, SPELL_SILENCE,
             n_targets, (uint32)target_id_array,
             offsetof(runtime_char, status_turns) + STATUS_SILENCE);
-        data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;
+        data_fd2_battle_floating_damage_queue_count = 0;
         fd2_cast_status_inflict_spell(caster_idx, SPELL_PARALYZE,
             n_targets, (uint32)target_id_array,
             offsetof(runtime_char, status_turns) + STATUS_PARALYSIS);
     }
 
-    fd2_stop_and_free_status_effect_sfx();
+    fd2_stop_and_free_spell_sfx_bank();
 }
 
 /* data_fd2_graphics_work_area_ptr @ 0x53A49
@@ -1542,7 +1542,7 @@ void fd2_execute_summon_spell_cast(uint32 caster_idx, uint32 spell_id,
  * rows WORK_AREA_PITCH bytes apart. The battle view starts WORK_AREA_VIEW_OFFSET
  * bytes into it and is copied from there to the screen; the pixel shown at
  * screen (0,0) corresponds to WORK_AREA_SCREEN_OFFSET. The town menu composes its
- * screen here too (fd2_render_chapter_intro_overlay, 0x2CF98).
+ * screen here too (fd2_render_town_screen, 0x2CF98).
  *
  * Allocated by main at startup. The full-screen combat and spell cinematics free
  * it and allocate a new one when they end, so its address changes. Some routines

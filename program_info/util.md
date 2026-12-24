@@ -26,7 +26,7 @@ misc.c：
 | `fd2_require_char_id_in_active_party` | 0x31DBE | 檢查現役隊伍缺角則跳錯誤對話 |
 | `fd2_count_selected_chars` | 0x320CE | 數招募畫面已選人數 |
 | `fd2_reorder_party_by_selection` | 0x320FC | 依選取旗標把名冊已選者集中到前段 |
-| `fd2_pin_required_char_to_party_slot1` | 0x321C8 | 把必帶角色釘進名冊 slot 1 並重載 portrait 快取 |
+| `fd2_pin_required_char_to_party_slot1` | 0x321C8 | 把必帶角色釘進名冊 slot 1 並重載地圖小圖快取 |
 | `fd2_delay_400ms` | 0x353CC | 固定 400ms 延遲 |
 
 noop.c：
@@ -37,7 +37,7 @@ noop.c：
 
 **相關資源**
 
-- `FDICON.B24`：`fd2_pin_required_char_to_party_slot1` 釘完角色後會重開此檔重載 portrait 快取
+- `FDICON.B24`：`fd2_pin_required_char_to_party_slot1` 釘完角色後會重開此檔重載地圖小圖快取
   （格式見 resource_info/fdicon.md）。
 
 ## misc.c
@@ -86,9 +86,9 @@ entry 內 char_id 在 +0x08、portrait_id 在 +0x07（名冊 entry 與 runtime_c
   （`data_fd2_battle_runtime_char_array_ptr` slot 1..member_count）找 char_id 相符的
   match_idx（迴圈不早退、以最後一個 match 為準；實務上 char_id 唯一故只有 0 或 1 個 match），
   snapshot template 名冊進 0xA00-byte 暫存，把 match entry 複製進 slot 1，再把其餘 entry
-  （略過 match_idx）依序填 slot 2..，暫存 `free`。之後重載 portrait 快取以對齊新順序：
+  （略過 match_idx）依序填 slot 2..，暫存 `free`。之後重載地圖小圖快取以對齊新順序：
   free 舊快取、重開 `FDICON.B24`、快取計數歸 0、對每個名冊 slot 呼叫
-  `fd2_load_portrait_to_cache(roster[slot].portrait_id, fp)`、`fclose`。呼叫端為
+  `fd2_load_map_sprites_to_cache(roster[slot].form_id, fp)`、`fclose`。呼叫端為
   `fd2_run_recruitment_or_branch_screen`（確認必帶角色後）。此「per-chapter pin 必帶角色」機制
   決定了各章開戰時 battle `chars[i]` 的身分（例：第 22/23 章 slot 1 = 希爾法、第 27/28 章 = 悠妮、
   第 26 章先釘悠妮再釘亞奇梅吉使 slot 1 = 亞奇梅吉、slot 2 = 悠妮）；per-chapter 對照見
@@ -100,7 +100,7 @@ entry 內 char_id 在 +0x08、portrait_id 在 +0x07（名冊 entry 與 runtime_c
 @ 0x3DCCD），不是遊戲函式；src/ 直接呼叫 `<i86.h>` 宣告的 `delay`。城鎮選單、對話/戰鬥/AI/法術動畫、
 存讀檔、回合流程到處都直接呼叫它做固定停頓（如 `delay(0x50)` 約 80ms）。`fd2_delay_400ms()` @ 0x353CC
 是固定 400ms 版：`delay(400)`，供
-`fd2_cinematic_chapter_portrait_dump_with_white_flash` 呼叫（同一段 body 也是
+`fd2_cinematic_place_spawn_group_with_white_flash` 呼叫（同一段 body 也是
 `fd2_chapter_event_handler_36__ch24_cinematic` 的 fall-through tail）。
 
 ## noop.c

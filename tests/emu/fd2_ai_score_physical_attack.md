@@ -13,10 +13,10 @@ arg 0-2
 maxsteps 3000000
 owner data_fd2_battle_runtime_char_array_ptr
 owner data_fd2_battle_tile_map_ptr
-owner data_fd2_tile_attribute_flags_buffer_ptr
+owner data_fd2_tile_attribute_table_ptr
 pointer data_fd2_battle_runtime_char_array_ptr+0
 pointer data_fd2_battle_tile_map_ptr+0
-pointer data_fd2_tile_attribute_flags_buffer_ptr+0
+pointer data_fd2_tile_attribute_table_ptr+0
 pointer data_fd2_battle_pathfind_battle_tile_map_ptr+0
 pointer data_fd2_battle_pathfind_move_cost_table_ptr+0
 pointer data_fd2_battle_pathfind_tile_attribute_table_ptr+0

@@ -12,7 +12,7 @@
 
 `remap` 會讀目的地的 byte 來查表（原版 0x4DD3A），所以目的地是清零的輸入，不是只寫的輸出。串流與換色表複製的長度只是上限：案例讀到複製範圍以外的 byte 就失敗，所以長度不夠會被發現。
 
-`fd2_rle_blit_sprite` 依 `palette_op` 走三條路徑：`0xFFFFFFFF` 原樣複製、低 16 位元大於 0xFF 是半透明疊色、其餘是剪影填色。一格戰場畫面的精靈都是原樣複製，所以每個精靈另外以 `0x45`（剪影，填色 0x45）與 `0x312`（半透明，底色 0x12、旋轉 3）各跑一次；串流是真實資料，模式值只用來走另外兩條路徑。它寫的 `data_fd2_graphics_rle_blit_cur_width`、`data_fd2_graphics_rle_blit_remaining_rows` 另外讀出比對。
+`fd2_rle_blit_sprite` 依 `palette_op` 走三條路徑：`0xFFFFFFFF` 原樣複製、低 16 位元大於 0xFF 是半透明疊色、其餘是剪影填色。一格戰場畫面的精靈都是原樣複製，所以每個精靈另外以 `0x45`（剪影，填色 0x45）與 `0x312`（半透明，底色 0x12、旋轉 3）各跑一次；串流是真實資料，模式值只用來走另外兩條路徑。它寫的 `data_fd2_graphics_blit_width`、`data_fd2_graphics_blit_row_count` 另外讀出比對。
 
 三個函式都沒有回傳值（`void`），EAX 不比。
 
@@ -26,6 +26,6 @@ vary fd2_rle_blit_sprite 5 0x45 0x312
 returns fd2_tile_blit_24x24_passthrough void
 returns fd2_tile_blit_24x24_remap void
 returns fd2_rle_blit_sprite void
-global data_fd2_graphics_rle_blit_cur_width 2
-global data_fd2_graphics_rle_blit_remaining_rows 2
+global data_fd2_graphics_blit_width 2
+global data_fd2_graphics_blit_row_count 2
 ```

@@ -2,7 +2,7 @@
 
 `fd2_animate_warp_portal_open_at(tile_x, tile_y, snapshot)`（`src/spell/spellcin.c`，原版 0x22470）是時序敏感的一般 C 函式：11 個畫格，每格等 1 個 BIOS tick（0x22530），格長是繪製時間取整到 tick 邊界。每格把工作區從快照還原（`memmove` 0x25680 byte）、畫傳送門精靈（`fd2_blit_sprite_with_decoded_pixels`）、重畫全部單位、把戰場視窗拷到畫面（`fd2_blit_rectangle`）；除了重畫單位都照常執行並計入。
 
-驅動：從 CH02 待命快照直接呼叫兩次，圖塊取視窗內的兩格。第 3 個參數傳測試緩衝區 0（內容全 0）：函式只把它整塊複製進工作區，精靈解碼與拷貝都不看目的地原有的內容。精靈表 `data_fd2_resource_portrait_sheet_ptr` 是遊戲啟動時載入、快照中已經在的那一張。
+驅動：從 CH02 待命快照直接呼叫兩次，圖塊取視窗內的兩格。第 3 個參數傳測試緩衝區 0（內容全 0）：函式只把它整塊複製進工作區，精靈解碼與拷貝都不看目的地原有的內容。精靈表 `data_fd2_resource_effect_sheet_ptr` 是遊戲啟動時載入、快照中已經在的那一張。
 
 | 不執行的函式 | 效果 | 理由 |
 | --- | --- | --- |

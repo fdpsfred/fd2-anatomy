@@ -1,6 +1,6 @@
 # 移動範圍內蓋住角色的圖塊繪製
 
-`fd2_tile_blit_24x24_with_remap_table(src, dst, stride, remap_table)`（`src/gfx/blittile.c`）把一張 24 × 24 的圖塊圖像經換色表畫進緩衝區。圖像取自 CH27 待命快照中 `data_fd2_battle_scene_tile_gfx_ptr` 的圖塊表（FDSHAP.DAT 第 52 筆），換色表取自同一張快照中 `data_fd2_tile_anim_table_base` 的換色表，都是遊戲的真實資料。
+`fd2_tile_blit_24x24_with_remap_table(src, dst, stride, remap_table)`（`src/gfx/blittile.c`）把一張 24 × 24 的圖塊圖像經換色表畫進緩衝區。圖像取自 CH27 待命快照中 `data_fd2_battle_scene_tile_gfx_ptr` 的圖塊表（FDSHAP.DAT 第 52 筆），換色表取自同一張快照中 `data_fd2_graphics_palette_remap_tables_base` 的換色表，都是遊戲的真實資料。
 
 第 27 章圖塊表中屬性帶 `TILE_ATTR_OVER_CHARS` 的圖塊會傳進來的圖像有 22 張，四種命令都有用到（`tests/timing/tile_blit_24x24_with_remap_table.md` 的解碼）。選的 7 張（以圖像編號表示）：
 
@@ -27,37 +27,37 @@ snapshot idle 27
 returns fd2_tile_blit_24x24_with_remap_table void
 case img225_spaced_fill
 buf 0 snap 0x258 *data_fd2_battle_scene_tile_gfx_ptr+[*data_fd2_battle_scene_tile_gfx_ptr+0x38a]
-buf 1 snap 0x100 *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0x6]
+buf 1 snap 0x100 *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0x6]
 buf 2 zero
 call fd2_tile_blit_24x24_with_remap_table buf0 buf2 0x1c8 buf1
 case img33_anim_step
 buf 0 snap 0x258 *data_fd2_battle_scene_tile_gfx_ptr+[*data_fd2_battle_scene_tile_gfx_ptr+0x8a]
-buf 1 snap 0x100 *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0xa]
+buf 1 snap 0x100 *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0xa]
 buf 2 zero
 call fd2_tile_blit_24x24_with_remap_table buf0 buf2 0x1c8 buf1
 case img41_no_skip
 buf 0 snap 0x258 *data_fd2_battle_scene_tile_gfx_ptr+[*data_fd2_battle_scene_tile_gfx_ptr+0xaa]
-buf 1 snap 0x100 *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0xe]
+buf 1 snap 0x100 *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0xe]
 buf 2 zero
 call fd2_tile_blit_24x24_with_remap_table buf0 buf2 0x1c8 buf1
 case img183_copy_skip
 buf 0 snap 0x258 *data_fd2_battle_scene_tile_gfx_ptr+[*data_fd2_battle_scene_tile_gfx_ptr+0x2e2]
-buf 1 snap 0x100 *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0x12]
+buf 1 snap 0x100 *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0x12]
 buf 2 zero
 call fd2_tile_blit_24x24_with_remap_table buf0 buf2 0x1c8 buf1
 case img189_longest
 buf 0 snap 0x258 *data_fd2_battle_scene_tile_gfx_ptr+[*data_fd2_battle_scene_tile_gfx_ptr+0x2fa]
-buf 1 snap 0x100 *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0x16]
+buf 1 snap 0x100 *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0x16]
 buf 2 zero
 call fd2_tile_blit_24x24_with_remap_table buf0 buf2 0x1c8 buf1
 case img171_fill_copy
 buf 0 snap 0x258 *data_fd2_battle_scene_tile_gfx_ptr+[*data_fd2_battle_scene_tile_gfx_ptr+0x2b2]
-buf 1 snap 0x100 *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0x1a]
+buf 1 snap 0x100 *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0x1a]
 buf 2 zero
 call fd2_tile_blit_24x24_with_remap_table buf0 buf2 0x1c8 buf1
 case img45_two_skips
 buf 0 snap 0x258 *data_fd2_battle_scene_tile_gfx_ptr+[*data_fd2_battle_scene_tile_gfx_ptr+0xba]
-buf 1 snap 0x100 *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0x1e]
+buf 1 snap 0x100 *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0x1e]
 buf 2 zero
 call fd2_tile_blit_24x24_with_remap_table buf0 buf2 0x1c8 buf1
 ```

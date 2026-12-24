@@ -87,7 +87,7 @@ A0 3D 00 00  pose_offset[3] = 0x3DA0 (15776)
 
 | Table | Address | 用途 |
 |---|---|---|
-| `data_fd2_animation_spell_sprite_offset_table` | 0x51F33 | sprite frame 偏移 |
+| `data_fd2_animation_spell_impact_first_sprite_table` | 0x51F33 | sprite frame 偏移 |
 | `data_fd2_animation_spell_frame_count_table` | 0x51F54 | frame count |
 | `data_fd2_animation_spell_sfx_id_table` | 0x51F75 | SFX 觸發 frame index |
 

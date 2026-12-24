@@ -55,11 +55,11 @@ vendor lib 直接 link 的自然副產物，不需額外努力。
 哪些一般 C 函式是時序敏感，由判斷者讀 asm 逐個認定（函式層級判斷的「時序敏感」一節），證據是
 `tools/timing/` 列出的「這個函式在哪些等 BIOS tick 的畫格迴圈中被呼叫」。
 
-實證（商店進入腳步聲被對話音效打斷）：`fd2_blit_scaled_chapter_pose` 的 pose 縮放除法若
+實證（商店進入腳步聲被對話音效打斷）：`fd2_blit_scaled_town_picture` 的 pose 縮放除法若
 emit 成 `>>7`（2 指令）而非原版 `/128`（6 指令），每像素少約 4 指令，過場從約 0.93 秒縮到
 約 0.80 秒，短於固定 0.9 秒的商店腳步聲 SFX（AIL DMA real-time、不隨 DOSBox cycles），
 導致後續 SFX 的 `AIL_stop_sample` 把腳步聲切掉。`src/gfx/blittile.c` 的
-`fd2_blit_scaled_chapter_pose` 因此保留有號除法（`/ SCALED_BLIT_FP_PIXEL`，除數 128）。詳見 `../build_test/playtest_bugs.md` D 類。
+`fd2_blit_scaled_town_picture` 因此保留有號除法（`/ SCALED_BLIT_FP_PIXEL`，除數 128）。詳見 `../build_test/playtest_bugs.md` D 類。
 
 時序敏感函式以逐次呼叫計數驗收：同一組驅動呼叫在原版與重建版各自的計時快照上逐指令模擬，同一函式、
 同一輸入指紋的每次呼叫，指令數與字串重複次數都必須分別等於原版；指紋取哪些輸入由判斷者附 asm 理由寫在
@@ -243,9 +243,9 @@ C 就指向錯誤的符號。判準是：**還原出的索引最大值若超出�
 實證（教會復活收費）：`fd2_run_revive_menu_main` 的確認/扣款價若照字面抄成
 `data_fd2_dialog_shop_inventory_full_dialog_text_id_table[job_id + 5]`（該表只有 6 個元素），
 症狀是清單顯示的價格正確、確認對白與實際扣款卻是另一個金額 —— 原版這裡與清單渲染
-`fd2_render_promote_members_grid` 讀同一個位址所以兩者必定一致，rebuild 把兩個符號隔開
+`fd2_render_revive_members_grid` 讀同一個位址所以兩者必定一致，rebuild 把兩個符號隔開
 0x2E4 bytes 之後就改讀鄰居的 dialog-id 表。正解是與清單端同表同索引的
-`data_fd2_ui_per_job_revive_or_promote_cost_table[job_id - 1]`。
+`data_fd2_ui_per_job_revive_cost_table[job_id - 1]`。
 
 **(b) 宣告元素數短於索引定義域。** 表的宣告長度必須涵蓋 reader 索引變數的完整值域，不能只
 取 Ghidra 依「下一個符號起點」推出的 extent。實證：`data_fd2_battle_job_crit_rate_table` 由

@@ -1,6 +1,6 @@
 # 畫面區塊保存的設定與複製迴圈
 
-`fd2_save_screen_block_to_buffer`（`src/gfx/blitspr.c`）把寬、高的低 16 位元寫進緩衝區開頭的 `saved_screen_block_header` 與 `data_fd2_graphics_rle_blit_cur_width`、`data_fd2_graphics_rle_blit_remaining_rows`，位移寫進檔頭，再呼叫複製迴圈 `fd2_save_block_loop`，從「表面基底 + 位移」起、每列相隔列距，把寬 × 高 byte 像素連續寫在檔頭之後。輸入與 `tests/timing/screen_block_save.md` 相同：取自 CH02 待命快照中的戰場畫面（`data_fd2_graphics_work_area_ptr`），尺寸照遊戲的三種（對話框精靈表的圖蓋住的 24 × 20、24 × 16，對話框開啟動畫的一層 0x136 × 0x56）：
+`fd2_save_screen_block_to_buffer`（`src/gfx/blitspr.c`）把寬、高的低 16 位元寫進緩衝區開頭的 `saved_screen_block_header` 與 `data_fd2_graphics_blit_width`、`data_fd2_graphics_blit_row_count`，位移寫進檔頭，再呼叫複製迴圈 `fd2_save_block_loop`，從「表面基底 + 位移」起、每列相隔列距，把寬 × 高 byte 像素連續寫在檔頭之後。輸入與 `tests/timing/screen_block_save.md` 相同：取自 CH02 待命快照中的戰場畫面（`data_fd2_graphics_work_area_ptr`），尺寸照遊戲的三種（對話框精靈表的圖蓋住的 24 × 20、24 × 16，對話框開啟動畫的一層 0x136 × 0x56）：
 
 - 緩衝區 1 是保存的來源表面，從快照複製：戰場視窗左上角（`data_fd2_graphics_work_area_ptr + 0x8088`）或工作區開頭起，長度涵蓋「位移 + (高 − 1) × 列距 + 寬」。函式只讀它。
 - 緩衝區 0 是保存的結果，只寫（`zero`）：8 byte 檔頭加寬 × 高 byte 像素。寫入的範圍或順序不對、或少寫多寫，比對的緩衝區內容就會不同。

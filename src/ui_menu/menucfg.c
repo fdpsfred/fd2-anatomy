@@ -55,12 +55,12 @@ void fd2_game_options_menu_loop(void)
         sprite_groups[MENU_SLOT_DOWN] = OPTIONS_SPRITE_GROUP_TERRAIN_HUD_ON
             + (data_fd2_ui_terrain_hud_user_enabled == 0);
 
-        fd2_open_settings_dialog_with_slide(sprite_groups, slot_disabled);
+        fd2_open_cross_menu_with_slide(sprite_groups, slot_disabled);
         do {
             input_result = fd2_settings_menu_input_step(sprite_groups,
                 slot_disabled);
         } while (input_result == MENU_SELECT_PENDING);
-        fd2_close_settings_dialog_with_slide(sprite_groups, slot_disabled);
+        fd2_close_cross_menu_with_slide(sprite_groups, slot_disabled);
 
         if (input_result == MENU_SELECT_CANCELLED) {
             return;
@@ -90,7 +90,7 @@ void fd2_game_options_menu_loop(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_open_settings_dialog_with_slide @ 0x1741C  (5 callers:
+ * fd2_open_cross_menu_with_slide @ 0x1741C  (5 callers:
  *   fd2_field_command_menu_loop, fd2_field_menu_status_save_load_quit_dispatch,
  *   fd2_game_options_menu_loop, fd2_item_command_menu_dispatch,
  *   fd2_player_inline_action_menu_dispatch)
@@ -98,7 +98,7 @@ void fd2_game_options_menu_loop(void)
  * Open a cross menu: play the menu sound, compose the battlefield view
  * (tiles, units and the terrain info panel) in the work area, back up the
  * area of the menu and slide its four option sprites away from the cursor
- * tile in 4 frames. The counterpart of fd2_close_settings_dialog_with_slide.
+ * tile in 4 frames. The counterpart of fd2_close_cross_menu_with_slide.
  *
  * All four slots (enum menu_slot) start at the same offset, 2 rows below the
  * top left pixel of the cursor tile. Every frame first moves the up and down
@@ -110,9 +110,9 @@ void fd2_game_options_menu_loop(void)
  * between them.
  *
  * In the last frame the left and right sprites are at their offsets in the
- * open menu (enum settings_dialog_corner_offset), but the up and down
+ * open menu (enum cross_menu_icon_offset), but the up and down
  * sprites are still 2 rows closer to the tile (-0x2010 and 0x2730). They
- * reach their places when fd2_repaint_settings_dialog_borders draws the menu.
+ * reach their places when fd2_repaint_cross_menu_icons draws the menu.
  *
  * sprite_groups and disabled_flags are the int32[MENU_SLOT_COUNT] arrays of
  * the cross menu; they are only read. The sprite number in the menu dialog
@@ -122,7 +122,7 @@ void fd2_game_options_menu_loop(void)
  * void __cdecl with the __CHK(0x44) stack-probe prologue; it ends in the
  * epilogue shared with other functions at 0x13FCC.
  * ---------------------------------------------------------------- */
-void fd2_open_settings_dialog_with_slide(int32 *sprite_groups, int32 *disabled_flags)
+void fd2_open_cross_menu_with_slide(int32 *sprite_groups, int32 *disabled_flags)
 {
     int32 slot_offsets[MENU_SLOT_COUNT];
     int cursor_char_idx;
@@ -146,8 +146,8 @@ void fd2_open_settings_dialog_with_slide(int32 *sprite_groups, int32 *disabled_f
     slot_offsets[MENU_SLOT_DOWN]  = 2 * WORK_AREA_PITCH;
 
     fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr,
-        COMMON_SFX_SETTINGS_DIALOG, 1);
-    fd2_tick_chapter_palette_animation();
+        COMMON_SFX_CROSS_MENU, 1);
+    fd2_tick_map_anim_phases();
 
     fd2_composite_battle_tile_map(
         (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
@@ -158,7 +158,7 @@ void fd2_open_settings_dialog_with_slide(int32 *sprite_groups, int32 *disabled_f
     fd2_render_terrain_info_hud_panel(
         (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
         WORK_AREA_PITCH);
-    fd2_backup_dialog_area_to_buffer();
+    fd2_backup_cross_menu_area_to_buffer();
 
     for (frame = 0; frame < 4; frame++) {
         slot_offsets[MENU_SLOT_UP]    -= 5 * WORK_AREA_PITCH;
@@ -166,7 +166,7 @@ void fd2_open_settings_dialog_with_slide(int32 *sprite_groups, int32 *disabled_f
         slot_offsets[MENU_SLOT_RIGHT] += 6;
         slot_offsets[MENU_SLOT_DOWN]  += 5 * WORK_AREA_PITCH;
 
-        fd2_restore_dialog_area_from_buffer();
+        fd2_restore_cross_menu_area_from_buffer();
 
         for (slot = 0; slot < (int)MENU_SLOT_COUNT; slot++) {
             sprite = sprite_groups[slot] * 3 + disabled_flags[slot] * 2;
@@ -192,17 +192,17 @@ void fd2_open_settings_dialog_with_slide(int32 *sprite_groups, int32 *disabled_f
 }
 
 /* ----------------------------------------------------------------
- * fd2_close_settings_dialog_with_slide @ 0x176B4  (5 callers:
+ * fd2_close_cross_menu_with_slide @ 0x176B4  (5 callers:
  *   fd2_field_command_menu_loop, fd2_field_menu_status_save_load_quit_dispatch,
  *   fd2_game_options_menu_loop, fd2_item_command_menu_dispatch,
  *   fd2_player_inline_action_menu_dispatch)
  *
  * Close a cross menu: play the menu sound and slide its four option sprites
  * towards the cursor tile in 4 frames. The counterpart of
- * fd2_open_settings_dialog_with_slide.
+ * fd2_open_cross_menu_with_slide.
  *
  * Each slot (enum menu_slot) starts at its offset in the open menu (enum
- * settings_dialog_corner_offset, from the top left pixel of the cursor tile).
+ * cross_menu_icon_offset, from the top left pixel of the cursor tile).
  * Every frame first moves the up and down sprites 5 rows and the left and
  * right sprites 6 pixels inwards, so the starting position itself is not
  * drawn. It then restores the area of the menu in the work area from the
@@ -223,7 +223,7 @@ void fd2_open_settings_dialog_with_slide(int32 *sprite_groups, int32 *disabled_f
  * void __cdecl with the __CHK(0x44) stack-probe prologue; it ends in the
  * epilogue shared with other functions at 0x13FCC.
  * ---------------------------------------------------------------- */
-void fd2_close_settings_dialog_with_slide(int32 *sprite_groups, int32 *disabled_flags)
+void fd2_close_cross_menu_with_slide(int32 *sprite_groups, int32 *disabled_flags)
 {
     int32 slot_offsets[MENU_SLOT_COUNT];
     int cursor_char_idx;
@@ -234,7 +234,7 @@ void fd2_close_settings_dialog_with_slide(int32 *sprite_groups, int32 *disabled_
     uint32 sprite_addr;
 
     fd2_play_sfx_with_handle((uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr,
-        COMMON_SFX_SETTINGS_DIALOG, 1);
+        COMMON_SFX_CROSS_MENU, 1);
     cursor_char_idx = fd2_find_char_at_cursor_pos();
 
     /* Top left pixel of the cursor tile in the work area. Pointer arithmetic
@@ -244,10 +244,10 @@ void fd2_close_settings_dialog_with_slide(int32 *sprite_groups, int32 *disabled_
         data_fd2_battle_cursor_screen_x * (int)TILE_SIZE +
         data_fd2_battle_cursor_screen_y * (int)(TILE_SIZE * WORK_AREA_PITCH));
 
-    slot_offsets[MENU_SLOT_UP]    = SETTINGS_CORNER_OFFSET_UP;
-    slot_offsets[MENU_SLOT_LEFT]  = SETTINGS_CORNER_OFFSET_LEFT;
-    slot_offsets[MENU_SLOT_RIGHT] = SETTINGS_CORNER_OFFSET_RIGHT;
-    slot_offsets[MENU_SLOT_DOWN]  = SETTINGS_CORNER_OFFSET_DOWN;
+    slot_offsets[MENU_SLOT_UP]    = CROSS_MENU_ICON_OFFSET_UP;
+    slot_offsets[MENU_SLOT_LEFT]  = CROSS_MENU_ICON_OFFSET_LEFT;
+    slot_offsets[MENU_SLOT_RIGHT] = CROSS_MENU_ICON_OFFSET_RIGHT;
+    slot_offsets[MENU_SLOT_DOWN]  = CROSS_MENU_ICON_OFFSET_DOWN;
 
     for (frame = 0; frame < 4; frame++) {
         slot_offsets[MENU_SLOT_UP]    += 5 * WORK_AREA_PITCH;
@@ -255,7 +255,7 @@ void fd2_close_settings_dialog_with_slide(int32 *sprite_groups, int32 *disabled_
         slot_offsets[MENU_SLOT_RIGHT] -= 6;
         slot_offsets[MENU_SLOT_DOWN]  -= 5 * WORK_AREA_PITCH;
 
-        fd2_restore_dialog_area_from_buffer();
+        fd2_restore_cross_menu_area_from_buffer();
 
         for (slot = 0; slot < (int)MENU_SLOT_COUNT; slot++) {
             sprite = sprite_groups[slot] * 3 + disabled_flags[slot] * 2;
@@ -279,7 +279,7 @@ void fd2_close_settings_dialog_with_slide(int32 *sprite_groups, int32 *disabled_
             WORK_AREA_PITCH, BATTLE_VIEW_WIDTH, BATTLE_VIEW_HEIGHT);
     }
 
-    fd2_restore_dialog_area_from_buffer();
+    fd2_restore_cross_menu_area_from_buffer();
     fd2_clear_keyboard_buffer();
 }
 
@@ -378,7 +378,7 @@ int /* enum menu_select_result */ fd2_settings_menu_input_step(int32 *sprite_gro
 }
 
 /* ----------------------------------------------------------------
- * fd2_repaint_settings_dialog_borders @ 0x179D5  (1 caller:
+ * fd2_repaint_cross_menu_icons @ 0x179D5  (1 caller:
  *   fd2_wait_input_with_dialog_repaint)
  *
  * Draw the four option sprites of an open cross menu around the cursor tile.
@@ -386,7 +386,7 @@ int /* enum menu_select_result */ fd2_settings_menu_input_step(int32 *sprite_gro
  * while it waits for a key, then calls this to put the menu back on top.
  *
  * Each slot (enum menu_slot) has its sprite at a fixed offset from the top
- * left pixel of the cursor tile (enum settings_dialog_corner_offset: above,
+ * left pixel of the cursor tile (enum cross_menu_icon_offset: above,
  * left of, right of and below the tile). The sprite number in the menu
  * dialog sprite sheet is sprite_groups[slot] * 3 + disabled_flags[slot] * 2:
  * a group holds three sprites, the enabled option first and the disabled
@@ -403,7 +403,7 @@ int /* enum menu_select_result */ fd2_settings_menu_input_step(int32 *sprite_gro
  * void __cdecl with the __CHK(0x38) stack-probe prologue; it ends in the
  * epilogue shared with other functions at 0x13FCC.
  * ---------------------------------------------------------------- */
-void fd2_repaint_settings_dialog_borders(const int32 *sprite_groups,
+void fd2_repaint_cross_menu_icons(const int32 *sprite_groups,
                                          const int32 *disabled_flags)
 {
     int32 slot_offsets[MENU_SLOT_COUNT];
@@ -422,10 +422,10 @@ void fd2_repaint_settings_dialog_borders(const int32 *sprite_groups,
     /* Top left pixel of the cursor tile in the view: byte column and pixel row. */
     cursor_col = data_fd2_battle_cursor_screen_x * TILE_SIZE;
     cursor_row = data_fd2_battle_cursor_screen_y * TILE_SIZE;
-    slot_offsets[MENU_SLOT_UP]    = SETTINGS_CORNER_OFFSET_UP;
-    slot_offsets[MENU_SLOT_LEFT]  = SETTINGS_CORNER_OFFSET_LEFT;
-    slot_offsets[MENU_SLOT_RIGHT] = SETTINGS_CORNER_OFFSET_RIGHT;
-    slot_offsets[MENU_SLOT_DOWN]  = SETTINGS_CORNER_OFFSET_DOWN;
+    slot_offsets[MENU_SLOT_UP]    = CROSS_MENU_ICON_OFFSET_UP;
+    slot_offsets[MENU_SLOT_LEFT]  = CROSS_MENU_ICON_OFFSET_LEFT;
+    slot_offsets[MENU_SLOT_RIGHT] = CROSS_MENU_ICON_OFFSET_RIGHT;
+    slot_offsets[MENU_SLOT_DOWN]  = CROSS_MENU_ICON_OFFSET_DOWN;
 
     for (slot = 0; slot < (int)MENU_SLOT_COUNT; slot++) {
         sprite = sprite_groups[slot] * 3 + disabled_flags[slot] * 2;
@@ -494,7 +494,7 @@ void fd2_maybe_load_speed_mode_sfx_bank(void)
  * with a fd2_maybe_load_speed_mode_sfx_bank call before that turn.
  *
  * In the original, the `CALL free; ADD ESP,4; RET` tail at 0x1A80A is also
- * the tail of fd2_stop_and_free_status_effect_sfx, which pushes its own
+ * the tail of fd2_stop_and_free_spell_sfx_bank, which pushes its own
  * pointer and jumps there from 0x1D518 (compiler tail merging).
  *
  * No parameters, no return value.

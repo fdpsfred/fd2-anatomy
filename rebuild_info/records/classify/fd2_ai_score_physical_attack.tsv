@@ -93,8 +93,8 @@ I:000144bc:1	compiler_idiom	有號除以 2 的捨入修正：SAR EDX,0x1F 取符
 I:000144c1:1	plain_value	除以 2 的移位數 1：估計值 ×3/2 的除 2 部分	000144bf,000144c1,000144c3	agent	配合 0x144BC 的符號修正完成有號除以 2；除數 2 是公式中的比例	
 S:000144cf:R	local_var	框架 −0x24 的 int：目前最佳的同級比較分數	000144c5-000144d3	agent	ESP 為入口 −0x64，+0x40 得 −0x24；分數等級與最佳相等時，估計值以有號 JLE 比較，大於才更新	
 S:000144d5:W	local_var	框架 −0x24 的 int：目前最佳的同級比較分數	000144cb,000144d3,000144d5	agent	等級較高（0x144CB JG）或同級且估計值較大時寫入 ESI	
-S:000144d9:R	local_var	框架 −0x20：候選格 x 座標	000144d9,000144dd	agent	+0x44 得 −0x20；寫進 `data_fd2_battle_ai_best_physical_target_x`	
-S:000144e2:R	local_var	框架 −0x1C：候選格 y 座標	000144e2,000144e6	agent	+0x48 得 −0x1C；寫進 `data_fd2_battle_ai_best_physical_target_y`	
+S:000144d9:R	local_var	框架 −0x20：候選格 x 座標	000144d9,000144dd	agent	+0x44 得 −0x20；寫進 `data_fd2_battle_ai_best_physical_move_x`	
+S:000144e2:R	local_var	框架 −0x1C：候選格 y 座標	000144e2,000144e6	agent	+0x48 得 −0x1C；寫進 `data_fd2_battle_ai_best_physical_move_y`	
 S:000144eb:R	local_var	框架 −0x14：目標單位的 `runtime_char` 陣列索引	000144eb,000144ef	agent	+0x50 得 −0x14；寫進 `data_fd2_battle_ai_best_physical_target_idx`	
 S:000144fa:R	local_var	框架 −0x18 的 int：內層目標迴圈索引	000144fa	agent	INC 讀寫	
 S:000144fa:W	local_var	框架 −0x18 的 int：內層目標迴圈索引	000144fa	agent	INC 讀寫	

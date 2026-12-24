@@ -64,7 +64,7 @@ def classify_pickup(kind: int, param: int) -> dict | None:
 
 
 # A spawn record only ever spawns when a chapter handler calls
-# fd2_load_chapter_portraits_and_dump_tmp(target_race_id) with target_race_id ==
+# fd2_place_spawn_group_and_dump_tmp(target_race_id) with target_race_id ==
 # record.race_id (record +0x15). No handler ever passes 0xFF (verified: 68 call
 # sites in src, none with a 0xFF arg), and that function is the sole caller of
 # fd2_init_runtime_char_for_battle, so race_id == 0xFF records never spawn — they

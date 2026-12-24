@@ -32,7 +32,7 @@
 
 ## 商店
 
-story 章，intro 主選單提供武器店 / 道具店，另有以隱藏熱鍵（Shift+F4）開啟的神秘商店。品項（chapter_intro_metadata entry 3）：
+story 章，城鎮主選單提供武器店 / 道具店，另有以隱藏熱鍵（Shift+F4）開啟的神秘商店。品項（chapter_town_metadata entry 3）：
 
 - **武器店**：闊劍 (0x01)、長劍 (0x02)、刺矛 (0x14)、騎槍 (0x15)、硬皮甲 (0x85)、環狀甲 (0x90)
 - **道具店**：草藥 (0xC0)、回復劑 (0xC1)、解毒劑 (0xC4)
@@ -61,7 +61,7 @@ story 章，intro 主選單提供武器店 / 道具店，另有以隱藏熱鍵�
 
 - `fd2_pan_cursor_and_window(4, 0xB)`
 - `fd2_cutscene_event_trigger(0x14)` + `fd2_display_dialog_scene(page=0)`
-- `fd2_load_chapter_portraits_and_dump_tmp(1)`（出場群組 1 進場） + `fd2_pan_cursor_and_window(4, 0)`
+- `fd2_place_spawn_group_and_dump_tmp(1)`（出場群組 1 進場） + `fd2_pan_cursor_and_window(4, 0)`
 - `fd2_display_dialog_scene(page=1)` + `fd2_pan_cursor_to_char(0)`
 
 ### Dialog page 引用

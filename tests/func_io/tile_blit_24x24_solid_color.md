@@ -1,6 +1,6 @@
 # 單色剪影圖塊繪製
 
-`fd2_tile_blit_24x24_solid_color(src, dst, color_or_stride, unused_color)`（`src/gfx/blittile.c`）把 24×24 的 RLE 精靈畫成單色剪影，填色是列距參數的低 byte。精靈是遊戲檔 FDICON.B24 的真實資料，也就是遊戲讀進單位圖像快取 `data_fd2_portrait_sprite_cache`、傳給這個函式的那些精靈。
+`fd2_tile_blit_24x24_solid_color(src, dst, color_or_stride, unused_color)`（`src/gfx/blittile.c`）把 24×24 的 RLE 精靈畫成單色剪影，填色是列距參數的低 byte。精靈是遊戲檔 FDICON.B24 的真實資料，也就是遊戲讀進單位圖像快取 `data_fd2_map_sprite_cache`、傳給這個函式的那些精靈。
 
 選的 6 張精靈與它們涵蓋的路徑同 `tests/timing/tile_blit_24x24_solid_color.md`：長度 24 的跳過、隔 byte 填色（1 個與 8 個）、長度 24 的逐 byte 填色、長度 24 的連續填色。列距照遊戲的兩種呼叫：0x1C8（填色 0xC8）與 0x140（填色 0x40）；第 4 個參數照呼叫者推入的 0xFD。
 

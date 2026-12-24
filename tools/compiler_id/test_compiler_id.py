@@ -794,7 +794,7 @@ class JumpsAndUnits(unittest.TestCase):
         game's C code is tied into one stretch that ends before the separately compiled DLLLOAD.C module."""
         orig = cid.Original()
         found = units.ties(orig)
-        self.assertIn((0x1D518, 0x1A80A), found["fd2_stop_and_free_status_effect_sfx"])
+        self.assertIn((0x1D518, 0x1A80A), found["fd2_stop_and_free_spell_sfx_bank"])
         self.assertIn((0x219A8, 0x10B43), found["fd2_play_rising_pre_cast_effect"])
         for name, v in found.items():
             a, sz = orig.extent(name)

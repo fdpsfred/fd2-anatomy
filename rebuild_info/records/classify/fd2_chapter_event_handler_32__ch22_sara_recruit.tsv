@@ -1,5 +1,5 @@
 key	class	target	basis	judge	note	range
-I:0003526b:0	named_const	`2`	0003526b,0003526d	agent	以第 1 個參數傳給 fd2_load_chapter_portraits_and_dump_tmp（其紀錄：每筆出場紀錄 +0x15 byte 等於它時以該紀錄建立戰場角色），是劇情資料中的群組識別碼；src/ 註解稱為 portrait set 2 【中性寫法】出場群組值 2：第 22 章此事件要建立的角色出場紀錄群組；src/ 寫成字面值 2，沒有具名常數	
+I:0003526b:0	named_const	`2`	0003526b,0003526d	agent	以第 1 個參數傳給 fd2_place_spawn_group_and_dump_tmp（其紀錄：每筆出場紀錄 +0x15 byte 等於它時以該紀錄建立戰場角色），是劇情資料中的群組識別碼；src/ 註解稱為 portrait set 2 【中性寫法】出場群組值 2：第 22 章此事件要建立的角色出場紀錄群組；src/ 寫成字面值 2，沒有具名常數	
 I:00035275:0	plain_value	視窗原點平移的目標 Y 座標 0x2A（tile 單位）	00035275,00035279	agent	先推入、是 fd2_pan_cursor_and_window 第 2 個參數（其紀錄：視窗原點要平移到的目標 Y，與 `data_fd2_battle_view_window_origin_y` 比較）；地圖座標，屬畫面座標類的字面值	
 I:00035277:0	plain_value	視窗原點平移的目標 X 座標 0x10（tile 單位）	00035277,00035279	agent	後推入、是 fd2_pan_cursor_and_window 第 1 個參數（其紀錄：視窗原點要平移到的目標 X，與 `data_fd2_battle_view_window_origin_x` 比較）；地圖座標，屬畫面座標類的字面值	
 I:00035281:0	plain_value	等待的 BIOS tick 數 8	00035281,00035283	agent	以第 1 個參數傳給 fd2_wait_n_bios_ticks（其紀錄：要等待的 BIOS tick 數）；演出停頓的時間長度，是單純計數	

@@ -302,9 +302,9 @@ class Collection(unittest.TestCase):
                     if int(x["target"], 16) in ent:
                         want_ind.add((r["walker"], ent[int(x["target"], 16)], r["instr"]))
         self.assertEqual(ours["entered-indirect"], want_ind)
-        # fd2_show_chapter_intro_text_dialog_mode_3 jumps into the tail of
+        # fd2_show_dialog_page_3 jumps into the tail of
         # fd2_spawn_group_1_and_show_dialog_page_1, which calls fd2_display_dialog_scene at 0x34C15
-        self.assertIn(("fd2_show_chapter_intro_text_dialog_mode_3", "fd2_display_dialog_scene", "00034c15"),
+        self.assertIn(("fd2_show_dialog_page_3", "fd2_display_dialog_scene", "00034c15"),
                       ours["entered-call"])
 
     def test_indirect_candidates_agree_with_the_game_file(self):

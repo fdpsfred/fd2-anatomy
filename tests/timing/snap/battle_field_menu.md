@@ -1,6 +1,6 @@
 # 戰場指令選單開著的狀態快照
 
-CH02 戰場讀檔後，游標所在的格子沒有單位（第 21、14 格；`idle_ch02` 快照的 runtime_char 中沒有單位在這格），按 `Enter` 時 `fd2_game_main_loop` 找不到游標下的角色，進入 `fd2_field_command_menu_loop`（`src/ui_menu/menu.c`）。它以 `fd2_open_settings_dialog_with_slide` 滑出四角選單，然後反覆呼叫 `fd2_settings_menu_input_step(sprite_groups, slot_disabled)` 等鍵。這個等待不抽亂數，所以檢查點會穩定。
+CH02 戰場讀檔後，游標所在的格子沒有單位（第 21、14 格；`idle_ch02` 快照的 runtime_char 中沒有單位在這格），按 `Enter` 時 `fd2_game_main_loop` 找不到游標下的角色，進入 `fd2_field_command_menu_loop`（`src/ui_menu/menu.c`）。它以 `fd2_open_cross_menu_with_slide` 滑出四角選單，然後反覆呼叫 `fd2_settings_menu_input_step(sprite_groups, slot_disabled)` 等鍵。這個等待不抽亂數，所以檢查點會穩定。
 
 狀態檢查：
 

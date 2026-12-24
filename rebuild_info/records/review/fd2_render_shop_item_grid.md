@@ -28,4 +28,4 @@
 | 0002df08-0002df25 | src/gfx/rndmenu.c:270-271 | 行為相同 | `item_id_array[data_fd2_ui_menu_scroll_offset + cell]` 以 byte 零擴展讀出、存成 `item_id`；推入後 `CALL 0x4E56C`（fd2_get_item_effect_entry，cdecl，`ADD ESP,4`），回傳的 `item_entry` 同時放在 ECX 與 EBX |
 | 0002df27-0002df4a | src/gfx/rndmenu.c:272-273 | 行為相同 | 兩次 `SAR EDX,31`／`IDIV EDI`（EDI = 2）是 int 的 `cell % (int)MENU_GRID_COLUMNS` 與 `cell / (int)MENU_GRID_COLUMNS`；`col_x` = 餘數 × 0x94 + 10（EBP），`row_y` = 商 × `MENU_LIST_ROW_HEIGHT`（0x1A）+ 0x77（EDI） |
 | 0002df4d-0002df5e | src/gfx/rndmenu.c:275-276 | 行為相同 | `MOVZX EAX,byte [ECX]` 是 `item_entry->type`；`CMP EAX,0x15`、`JGE 0x2DC98` 有號，是 `< (int)ITEM_TYPE_ARMOR_FIRST`；成立時 `UI_SPRITE_ITEM_BOX_WEAPON`（0x3B），`JMP 0x2DCA9` 到類別框的呼叫 |
-| 0002df63-0002df6a | src/gfx/rndmenu.c:345 | 行為相同 | `ADD ESP,0x1C`、還原四個暫存器、`RET`；沒有回傳值。重建版中同檔的 fd2_render_promote_members_grid 的迴圈出口跳進這段結尾（同一編譯單位內合併相同的結尾，`original_compiler.md`「編譯單位」），原版沒有別的函式跳到 0x2DF63；這是重建版的檔案分法造成的差別，不影響本函式 |
+| 0002df63-0002df6a | src/gfx/rndmenu.c:345 | 行為相同 | `ADD ESP,0x1C`、還原四個暫存器、`RET`；沒有回傳值。重建版中同檔的 fd2_render_revive_members_grid 的迴圈出口跳進這段結尾（同一編譯單位內合併相同的結尾，`original_compiler.md`「編譯單位」），原版沒有別的函式跳到 0x2DF63；這是重建版的檔案分法造成的差別，不影響本函式 |

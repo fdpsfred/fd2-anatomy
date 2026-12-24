@@ -6,7 +6,7 @@
 | --- | --- | --- | --- |
 | 000344c2-000344c7 | src/field/chevt1.c:507-509 | 行為相同 | 編譯器序言 `PUSH 0x28`、`CALL __CHK`（0x36CD7）的堆疊探測，src/ 沒有對應的敘述；函式以 cdecl 從堆疊取 1 個參數 event_arg，本體與尾段都不讀入口 ESP 以上的位置（src/ 以 `(void)event_arg` 表示），宣告為 void；EBX 沒有使用 |
 | 000344cc-000344d8 | src/field/chevt1.c:511 | 行為相同 | 推入角色槽 6、`CALL fd2_check_char_is_dead`（0x3453E）、`ADD ESP,0x4`；`TEST EAX,EAX`／`JNZ 0x3453D` 在回傳非 0（死亡）時直接跳到 RET，與 src/ 的 `== 0` 條件包住整個區塊相同；這是唯一使用回傳值的地方，比較是 32 位元的零測試，沒有號性問題 |
-| 000344da-000344e1 | src/field/chevt1.c:512 | 行為相同 | 推入出場群組 2、`CALL fd2_load_chapter_portraits_and_dump_tmp`（0x10B4E）、`ADD ESP,0x4`；回傳值不使用；與 handler_0f 不同，這裡沒有寫 `data_fd2_chapter_init_phase_flag`，src/ 也沒有 |
+| 000344da-000344e1 | src/field/chevt1.c:512 | 行為相同 | 推入出場群組 2、`CALL fd2_place_spawn_group_and_dump_tmp`（0x10B4E）、`ADD ESP,0x4`；回傳值不使用；與 handler_0f 不同，這裡沒有寫 `data_fd2_chapter_spawn_exact_position_flag`，src/ 也沒有 |
 | 000344e4-000344ed | src/field/chevt1.c:513 | 行為相同 | 由右到左推入 Y 0、X 3，`CALL fd2_pan_cursor_and_window`（0x135DD），`ADD ESP,0x8` |
 | 000344f0-000344fa | src/field/chevt1.c:514 | 行為相同 | 推入 0x320（800）、`CALL delay`（0x375B2，CRT 的毫秒等待），`ADD ESP,0x4` |
 | 000344fd-00034506 | src/field/chevt1.c:515 | 行為相同 | 由右到左推入 Y 0x11、X 3，呼叫 0x135DD，`ADD ESP,0x8` |

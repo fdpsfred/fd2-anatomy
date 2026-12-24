@@ -35,7 +35,7 @@ src/ 在 fd2_walk_step_down 與 fd2_walk_step_right 用區域變數 `composite_h
 | PARALLAX_BG_WIDTH_CH18_CH28 | 0x1CE | 第 18、28 章（章節索引 0x11、0x1B）背景圖的寬（462 像素），也是它的列距 |
 | PARALLAX_BG_WIDTH_CH22_CH23 | 0x198 | 第 22、23 章（章節索引 0x15、0x16）背景圖的寬（408 像素），也是它的列距 |
 
-這兩章組的背景圖載入在 `data_fd2_graphics_static_bg_buffer_ptr`（0x53AFF）指向的緩衝區：`fd2_load_chapter_background_layers` 以 EDI 為寬（0x10660 `MOV EDI,0x1ce` 是預設、0x10701／0x10718 `MOV EDI,0x198` 是索引 0x15、0x16，0x11、0x1B 沿用預設），0x10736-0x10744 配置寬 × 高 byte，再以 EDI 當 `fd2_rle_blit_sprite` 的目的列距解出上下兩半（0x10767、0x10799 `PUSH EDI`）。合成時 `fd2_composite_battle_tile_map` 依同一組章節選 EBX（0x12018 `MOV EBX,0x1ce` 是 0x11、0x1B，0x1201F `MOV EBX,0x198` 是 0x15、0x16），0x1202E `PUSH EBX` 成為 `fd2_blit_rectangle` 的來源列距，0x12046、0x12070 以 EBX 把原點 Y 與縱向捲動量換成 byte 位移。值既是寬也是列距，名稱用 WIDTH（同一個值在載入端是 malloc 大小的寬因數）。兩章組的高不同（0xE2、0xF4 與 0x114、0x100，0x10665、0x1072F、0x10706、0x1071D），所以只依寬分組命名，章號依 GLOSSARY.md 的 CH 寫法。
+這兩章組的背景圖載入在 `data_fd2_graphics_map_bg_buffer_ptr`（0x53AFF）指向的緩衝區：`fd2_load_chapter_background_layers` 以 EDI 為寬（0x10660 `MOV EDI,0x1ce` 是預設、0x10701／0x10718 `MOV EDI,0x198` 是索引 0x15、0x16，0x11、0x1B 沿用預設），0x10736-0x10744 配置寬 × 高 byte，再以 EDI 當 `fd2_rle_blit_sprite` 的目的列距解出上下兩半（0x10767、0x10799 `PUSH EDI`）。合成時 `fd2_composite_battle_tile_map` 依同一組章節選 EBX（0x12018 `MOV EBX,0x1ce` 是 0x11、0x1B，0x1201F `MOV EBX,0x198` 是 0x15、0x16），0x1202E `PUSH EBX` 成為 `fd2_blit_rectangle` 的來源列距，0x12046、0x12070 以 EBX 把原點 Y 與縱向捲動量換成 byte 位移。值既是寬也是列距，名稱用 WIDTH（同一個值在載入端是 malloc 大小的寬因數）。兩章組的高不同（0xE2、0xF4 與 0x114、0x100，0x10665、0x1072F、0x10706、0x1071D），所以只依寬分組命名，章號依 GLOSSARY.md 的 CH 寫法。
 
 0x10660、0x10701、0x10718 屬於 rest_rsrc_rsrc 的候選（`src/rsrc/rsrc.c` 第 99、123、127 行），本單位不認領，在「交出的事項」請該單位沿用這兩個名稱。
 
@@ -77,7 +77,7 @@ src/ 修改（只換常數名與加宣告，FD2.EXE 應逐 byte 不變）：
    ```c
    /* Width in pixels, which is also the row stride, of the two-part parallax
     * background that fd2_load_chapter_background_layers builds in
-    * data_fd2_graphics_static_bg_buffer_ptr for chapter indices 0x11, 0x15,
+    * data_fd2_graphics_map_bg_buffer_ptr for chapter indices 0x11, 0x15,
     * 0x16 and 0x1B, and that fd2_composite_battle_tile_map copies the battle
     * view out of. The two chapter pairs differ in height as well; only the
     * width is shared within a pair. */

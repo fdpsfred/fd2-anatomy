@@ -27,7 +27,7 @@
     var HASH:5f2f4eddde:2 | /undefined2 | y
     var Stack[-0x14]:4 | /int | roster_used
 00010b43 | 0xb | __cdecl | ANALYSIS | 0x0 | - | - | void __cdecl fd2_noop_stub_b43(void)
-00010b4e | 0xfb | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_load_chapter_portraits_and_dump_tmp(uint spawn_group)
+00010b4e | 0xfb | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_place_spawn_group_and_dump_tmp(uint spawn_group)
     var EAX:4 | /undefined4 | fp
     var EBX:4 | /undefined4 | spawn_idx
 00010c49 | 0x7 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_noop_stub_c49(void)
@@ -63,7 +63,7 @@
     var Stack[-0x30]:4 | /int | hp
     var Stack[-0x34]:4 | /int | mp
 00011011 | 0x8 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_noop_stub_1011(void)
-00011019 | 0x1a1 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_load_portrait_to_cache(uint portrait_id, uint fp)
+00011019 | 0x1a1 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_load_map_sprites_to_cache(uint form_id, uint fp)
     var EAX:4 | /uint | iter_or_size
     var EAX:4 | /uint | header_buf
     var EAX:4 | /int * | file_offset_table
@@ -197,7 +197,7 @@
     var ESI:4 | /int | facing
     var Stack[-0x14]:4 | /int | walk_phase
     var Stack[-0x18]:4 | /int | flags
-0001297d | 0x6f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_tick_chapter_palette_animation(void)
+0001297d | 0x6f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_tick_map_anim_phases(void)
 000129ec | 0xda | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_redraw_terrain_tiles_under_chars(void)
     var EAX:4 | /int | is_flying
     var EAX:4 | /int | is_dead
@@ -552,7 +552,7 @@
 0001548e | 0x1f0 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_execute_ai_physical_attack(uint attacker_idx, uint team_selector)
     var EAX:4 | /uint | fx_preset_or_tmp
     var EAX:4 | /uint | can_counter
-    var EAX:4 | /uint | bubble_pos
+    var EAX:4 | /uint | panel_pos_pair
     var EAX:4 | /undefined4 | can_counter_again
     var EAX:4 | /uint | defender_hp_left
     var EAX:4 | /uint | n_drops
@@ -737,7 +737,7 @@
     var Stack[-0x1c]:16 | /int[4] | sprite_groups
     var Stack[-0x2c]:16 | /int[4] | slot_disabled
 000173e7 | 0x35 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_select_first_enabled_menu_slot(int * menu_state)
-0001741c | 0x18d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_open_settings_dialog_with_slide(int * sprite_groups, int * disabled_flags)
+0001741c | 0x18d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_open_cross_menu_with_slide(int * sprite_groups, int * disabled_flags)
     var EAX:4 | /int | cursor_char_idx
     var EDX:4 | /int | tile_x_offset
     var ESI:4 | /int | slot
@@ -745,14 +745,14 @@
     var HASH:41f86e6684f:4 | /int | tile_y_offset
     var Stack[-0x14]:4 | /int | frame
     var Stack[-0x28]:16 | /int[4] | slot_offsets
-000175a9 | 0x9a | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_backup_dialog_area_to_buffer(void)
+000175a9 | 0x9a | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_backup_cross_menu_area_to_buffer(void)
     var EAX:4 | /uint | buf_addr
     var EBX:4 | /int | row
     var ESI:4 | /uchar * | src_row
-00017643 | 0x71 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_restore_dialog_area_from_buffer(void)
+00017643 | 0x71 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_restore_cross_menu_area_from_buffer(void)
     var EBX:4 | /int | row
     var ESI:4 | /uchar * | dst_row
-000176b4 | 0x148 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_close_settings_dialog_with_slide(int * sprite_groups, int * disabled_flags)
+000176b4 | 0x148 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_close_cross_menu_with_slide(int * sprite_groups, int * disabled_flags)
     var EAX:4 | /int | cursor_char_idx
     var EDI:4 | /int | tile_x_offset
     var ESI:4 | /int | slot
@@ -765,7 +765,7 @@
 00017898 | 0x13d | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_wait_input_with_dialog_repaint(uint sprite_groups, uint disabled_flags)
     var EAX:4 | /uint | tick_or_buf
     var EAX:4 | /undefined4 | key_available
-000179d5 | 0xd4 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_repaint_settings_dialog_borders(int * sprite_groups, int * disabled_flags)
+000179d5 | 0xd4 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_repaint_cross_menu_icons(int * sprite_groups, int * disabled_flags)
     var EAX:4 | /int | cursor_char_idx
     var EAX:4 | /undefined4 | sprite
     var EDI:4 | /undefined4 | cursor_col
@@ -1308,8 +1308,8 @@
     var Stack[-0x20]:12 | /byte[12] | spell_ids
     var Stack[-0x84]:100 | /byte[100] | drops
     var Stack[-0xe8]:100 | /byte[100] | targets
-0001d4cb | 0x2b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_load_status_effect_sfx(void)
-0001d4f6 | 0x27 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_stop_and_free_status_effect_sfx(void)
+0001d4cb | 0x2b | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_load_spell_sfx_bank(void)
+0001d4f6 | 0x27 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_stop_and_free_spell_sfx_bank(void)
 0001d51d | 0x1ab | __cdecl | USER_DEFINED | 0x0 | - | - | spell_select_result __cdecl fd2_spell_select_input_loop(uint caster_idx)
     var AL:1 | /byte | scancode_byte
     var EAX:4 | /uint | frame_ctx
@@ -1365,7 +1365,7 @@
     var EAX:4 | /undefined4 | weapon_slot
     var EAX:4 | /fd2/table/item_effect * | weapon_entry
     var EBX:4 | /fd2/common/runtime_char * | rc
-0001df58 | 0x183 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_spell_projectile_paths(void)
+0001df58 | 0x183 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_floating_damage_queue(void)
     var EAX:4 | /undefined4 | saved
     var ECX:4 | /undefined4 | copy_count_or_frame
     var EDI:4 | /undefined4 | table_dst
@@ -1453,13 +1453,13 @@
     var Stack[-0x14]:4 | /int | step_count
     var Stack[-0x18]:4 | /uint | sprite_x
     var Stack[-0x1c]:4 | /uint | sprite_y
-0001eb05 | 0x125 | __cdecl | USER_DEFINED | 0x0 | - | - | uint __cdecl fd2_animate_combat_speech_bubbles(uint attacker_idx, uint defender_idx)
+0001eb05 | 0x125 | __cdecl | USER_DEFINED | 0x0 | - | - | uint __cdecl fd2_animate_combat_panels_open(uint attacker_idx, uint defender_idx)
     var EAX:4 | /int | can_counter
     var EBP:4 | /fd2/gfx/saved_screen_block_header * | attacker_block
     var EBX:4 | /int | frame
     var EDI:4 | /fd2/gfx/saved_screen_block_header * | defender_block
     var ESI:4 | /uint | sprite_id
-0001ec2a | 0x9d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_compute_combat_bubble_screen_pos(combat_bubble_pos * out_pos, uint char_idx)
+0001ec2a | 0x9d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_compute_combat_panel_screen_pos(combat_panel_pos * out_pos, uint char_idx)
     var EAX:4 | /undefined4 | raised_y
     var EBX:4 | /fd2/common/runtime_char * | rc
 0001ecc7 | 0x383 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_execute_attack_damage_calculation(int attacker_idx, int defender_idx)
@@ -1700,7 +1700,7 @@
     var EAX:4 | /undefined4 | damage
     var ESI:4 | /uint | i
     var HASH:41c36b8a78:4 | /uint | target_id
-00021190 | 0x14 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_composite_then_animate_projectiles(void)
+00021190 | 0x14 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_composite_then_animate_floating_damage(void)
 000211a4 | 0x62 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_group_hp_heal_spell(uint caster_idx, int target_count, uint target_idx_array, int base_heal)
     var EAX:4 | /uint | heal_amount
     var EAX:4 | /undefined4 | healed
@@ -1768,7 +1768,7 @@
     var EAX:4 | /undefined4 | healed
     var ESI:4 | /uint | i
 00021b99 | 0x37 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cast_spell_0e_variant_b(int caster, int target_count, uchar * target_indices)
-00021bd0 | 0x1e2 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_execute_aoe_spell_with_caster_portrait_radial_scatter(int origin_x, int origin_y, int sprite_idx, int scatter_range_max, int frame_count, int max_sprites, uint * backdrop)
+00021bd0 | 0x1e2 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_radial_scatter_rising_sprites(int origin_x, int origin_y, int sprite_idx, int scatter_range_max, int frame_count, int max_sprites, uint * backdrop)
     var EAX:4 | /ushort * | sprite_mask_addr
     var EAX:4 | /uint | slot
     var EBX:4 | /int | x
@@ -2030,7 +2030,7 @@
     var EBX:4 | /undefined4 | frame
     var EDI:4 | /int | scroll_rows
     var ESI:4 | /uint | brightness_subtract
-00024d22 | 0xd0 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_scroll_static_bg_down_by_rows(uint rows)
+00024d22 | 0xd0 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_scroll_map_bg_down_by_rows(uint rows)
     var EAX:4 | /byte * | wrapped_rows
     var EAX:4 | /undefined4 | row
 00024df2 | 0x8e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_25_end(void)
@@ -2102,7 +2102,7 @@
     var EAX:4 | /void * | fp
     var EAX:4 | /int | slot_result
     var EBX:4 | /byte * | slot
-00026152 | 0x19d | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_tick_summon_spell_setup_pre_animation_8slot(uint caster_unit_id, uint sprite_sheet, uint dst_buf_base, uint row_stride, uchar phase)
+00026152 | 0x19d | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_tick_cast_anim_fire(uint caster_unit_id, uint sprite_sheet, uint dst_buf_base, uint row_stride, uchar phase)
     var ECX:4 | /undefined4 | i
     var EDI:4 | /undefined4 | x_off_dst
     var EDI:4 | /undefined4 | row_mul_dst
@@ -2112,7 +2112,7 @@
     var Stack[-0x1c]:7 | /uchar[7] | back_layer
     var Stack[-0x38]:28 | /uint[7] | x_off
     var Stack[-0x54]:28 | /int[7] | row_mul
-000262ef | 0x239 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_render_summon_aura_sprite_ring(int caster_unit_id, int sprite_sheet, int dst_buf_base, int row_stride, uchar phase)
+000262ef | 0x239 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_tick_cast_anim_blaze(int caster_unit_id, int sprite_sheet, int dst_buf_base, int row_stride, uchar phase)
     var ECX:4 | /undefined4 | i
     var EDI:4 | /undefined4 | copy_dst
     var EDX:4 | /undefined4 | j
@@ -2120,12 +2120,12 @@
     var Stack[-0x14]:4 | /int | done_flag
     var Stack[-0x34]:32 | /int[8] | row_mul
     var Stack[-0x54]:32 | /int[8] | x_off
-00026528 | 0x217 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_tick_summon_spell_animation_state(uint caster_unit_id, uint sprite_sheet, uint dst_origin, uint dst_stride, uchar phase)
+00026528 | 0x217 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_tick_cast_anim_flame_dragon(uint caster_unit_id, uint sprite_sheet, uint dst_origin, uint dst_stride, uchar phase)
     var HASH:3fe0ad50fd:4 | /uint | sprite_idx
     var ZF:1 | /bool | caster_is_enemy
 0002673f | 0x56 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_tick_sprite_animation_step(uchar * p_frame_idx, uchar * p_hold_ticks, uint dst_buf, int dst_stride, anim_sheet * sheet)
     var HASH:5f99f9b050:4 | /uint | frame_offset
-00026795 | 0x23e | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_tick_summon_spell_main_animation_state(uint caster_unit_id, uint sprite_sheet, uint dst_origin, uint dst_stride, uchar phase)
+00026795 | 0x23e | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_tick_cast_anim_skyfire(uint caster_unit_id, uint sprite_sheet, uint dst_origin, uint dst_stride, uchar phase)
     var EBX:4 | /int | offset_idx
     var EBX:4 | /int | init_slot_idx
     var EBX:4 | /int | slot_idx
@@ -2138,7 +2138,7 @@
     var Stack[-0x20]:12 | /byte[12] | rows_up
     var Stack[-0x2c]:12 | /byte[12] | first_sprite
     var Stack[-0x5c]:48 | /int[12] | x_offset
-000269d3 | 0x22a | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_tick_summon_anim_variant_a_6slot(uint caster_unit_id, uint sprite_sheet, uint dst_buf_base, uint row_stride, uchar phase)
+000269d3 | 0x22a | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_tick_cast_anim_shock(uint caster_unit_id, uint sprite_sheet, uint dst_buf_base, uint row_stride, uchar phase)
     var EAX:4 | /undefined4 | tmp
     var EBP:4 | /undefined4 | done_flag
     var ECX:4 | /undefined4 | copy_count
@@ -2146,7 +2146,7 @@
     var ESI:4 | /undefined4 | copy_src
     var Stack[-0x14]:4 | /int | i
     var Stack[-0x3c]:40 | /undefined1[40] | x_offset
-00026bfd | 0x23c | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_tick_summon_anim_variant_b_6slot(uint caster_idx, uint sprite_sheet, uint dst_origin, uint dst_pitch, spell_cast_phase phase)
+00026bfd | 0x23c | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_tick_cast_anim_thunderbolt(uint caster_idx, uint sprite_sheet, uint dst_origin, uint dst_pitch, spell_cast_phase phase)
     var EAX:4 | /undefined4 | phase_byte
     var EAX:4 | /undefined4 | scratch
     var EBP:4 | /undefined4 | done
@@ -2155,7 +2155,7 @@
     var ESI:4 | /undefined4 | copy_src
     var Stack[-0x14]:4 | /uint | i
     var Stack[-0x3c]:40 | /undefined1[40] | x_offsets
-00026e39 | 0x47f | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_tick_summon_anim_variant_c_5slot_radial(uint caster_idx, uint sprite_sheet, uint dst_origin, uint dst_pitch, spell_cast_phase phase)
+00026e39 | 0x47f | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_tick_cast_anim_thunderclap(uint caster_idx, uint sprite_sheet, uint dst_origin, uint dst_pitch, spell_cast_phase phase)
     var EAX:4 | /fd2/anim/spell_cast_phase | phase_byte
     var EAX:4 | /uint | dst
     var EBX:4 | /int | i
@@ -2181,7 +2181,7 @@
     var Stack[-0x38]:8 | /double | angle_slot
     var Stack[-0x40]:8 | /double | cos_slot
     var Stack[-0x54]:20 | /int[5] | x_offsets
-000272b8 | 0x1f8 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_tick_summon_anim_variant_d_3slot(uint caster_unit_id, uint sprite_sheet, uint dst_origin, uint dst_stride, spell_cast_phase phase)
+000272b8 | 0x1f8 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_tick_cast_anim_divine_thunder(uint caster_unit_id, uint sprite_sheet, uint dst_origin, uint dst_stride, spell_cast_phase phase)
     var EAX:4 | /undefined4 | phase_low_byte
     var EBP:4 | /undefined4 | done_flag
     var ECX:4 | /undefined4 | slot
@@ -2189,13 +2189,13 @@
     var EDX:4 | /undefined4 | rotation_counter
     var ESI:4 | /undefined4 | x_offsets_init_src
     var Stack[-0x38]:40 | /int[10] | x_offsets
-000274b0 | 0x126 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_tick_summon_anim_variant_e_16slot(uint caster_unit_id, uint sprite_sheet, uint dst_origin, uint dst_stride, uchar phase)
+000274b0 | 0x126 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_tick_cast_anim_holy_bolt(uint caster_unit_id, uint sprite_sheet, uint dst_origin, uint dst_stride, uchar phase)
     var EBX:4 | /undefined4 | slot
     var ECX:4 | /undefined4 | result
     var EDI:4 | /undefined4 | copy_dst
     var ESI:4 | /undefined4 | copy_src
     var Stack[-0x20]:16 | /byte[16] | sprite_base
-000275d6 | 0x116 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_tick_summon_spell_minor_animation_state(uint caster_unit_id, uint sprite_sheet, uint dst_origin, uint dst_stride, uchar phase)
+000275d6 | 0x116 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_tick_cast_anim_death_curse(uint caster_unit_id, uint sprite_sheet, uint dst_origin, uint dst_stride, uchar phase)
 000276ec | 0x8dd | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_execute_special_attack_skill(uint caster_idx, uint spell_id, int n_targets, byte * target_idx_buf)
     var EAX:4 | /uint | terrain
     var EAX:4 | /uint | caster_bg
@@ -2297,7 +2297,7 @@
     var Stack[-0x28]:4 | /uint | spotlight_terrain
     var Stack[-0x38]:4 | /uint | other_terrain
     var Stack[-0x40]:8 | /fd2/battle/tile_info | tile
-00029117 | 0x4d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_restore_portrait_cache_from_tmp(void)
+00029117 | 0x4d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_restore_map_sprite_cache_from_tmp(void)
     var EAX:4 | /void * | fp
     var EAX:4 | /uint | cache_buf
 00029164 | 0x1f7 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_char_intro_slide_in_anim(uint char_idx, uint skip_other_unit, uint char_sheet, uint other_sheet, uint workspace, uint backdrop, uint platform)
@@ -2511,7 +2511,7 @@
     var Stack[-0x28]:4 | /uint | frame_phase_slot
     var Stack[-0x3c]:20 | /byte[20] | top_form
     var Stack[-0x50]:20 | /byte[20] | bottom_form
-    var Stack[-0x64]:20 | /byte[20] | duel_mode
+    var Stack[-0x64]:20 | /byte[20] | duel_terrain
 0002c39b | 0x6a | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_show_portrait_dialog_with_input(uint portrait_id, uint page_idx)
 0002c405 | 0x5e7 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_play_final_chapter_30_ending(void)
     var BL:1 | /byte | slot
@@ -2562,14 +2562,14 @@
     var Stack[-0x14]:1 | /byte | menu_done
     var Stack[-0x18]:3 | /byte[3] | town_picture_resource
     var Stack[-0x1c]:4 | /uint | town_picture_old_buf
-0002cf71 | 0x122 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_chapter_intro_overlay(void)
+0002cf71 | 0x122 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_town_screen(void)
     var EAX:4 | /uint | chapter_meta
     var EAX:4 | /uint | frame
     var EAX:4 | /uint | pose_idx
     var HASH:5fb9cc9074:1 | /byte | town_variant
     var Stack[-0x8]:1 | /undefined1 | town_variant_spill
     var Stack[-0xc]:4 | /undefined4 | portrait_frame_ptr
-0002d093 | 0x288 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_chapter_transition_with_intro(void)
+0002d093 | 0x288 | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_enter_town_facility(void)
     var EAX:4 | /uint | chapter_meta
     var EAX:4 | /uint | prompt_result
     var EAX:4 | /uint | recruit_result
@@ -2606,7 +2606,7 @@
 0002d620 | 0x49 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_money_digit_sprite(uint dst_buf, uint dst_stride, uint sprite_idx)
     var EBX:4 | /uint | src_row
     var ESI:4 | /uint | row
-0002d669 | 0x154 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_chapter_intro_dialog_wings(uint open_or_close)
+0002d669 | 0x154 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_animate_town_menu_options_spread(uint open_or_close)
     var EAX:4 | /void * | banded_screen
     var EBX:4 | /int | divisor
     var ECX:4 | /uint | copy_count
@@ -2618,10 +2618,10 @@
     var HASH:3fda7b186b:4 | /uchar * | work_area
     var Stack[-0x14]:4 | /void * | banded_screen_kept
     var Stack[-0x24]:16 | /int[4] | option_offset
-0002d7bd | 0xa2 | __cdecl | USER_DEFINED | 0x0 | - | - | menu_select_result __cdecl fd2_chapter_intro_menu_input_loop(void)
+0002d7bd | 0xa2 | __cdecl | USER_DEFINED | 0x0 | - | - | menu_select_result __cdecl fd2_town_facility_menu_input_loop(void)
     var EAX:4 | /int | scancode
     var EBX:4 | /int | result
-0002d85f | 0x19f | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_wait_input_with_chapter_dialog_blink(menu_panel_mode mode)
+0002d85f | 0x19f | __cdecl | USER_DEFINED | 0x0 | - | - | int __cdecl fd2_wait_input_with_town_menu_blink(menu_panel_mode mode)
     var EAX:4 | /uint | first_open_rng
     var EAX:4 | /uint | reopen_rng
     var EAX:4 | /int | key_ready
@@ -2636,7 +2636,7 @@
     var HASH:79fc5c556e9:2 | /short | last_step_tick
     var Stack[-0x28]:16 | /int[4] | option_offset
     var ZF:1 | /undefined1 | old_countdown_zero
-0002d9fe | 0x257 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_chapter_intro_dialog_panels(uint corner_offs_ptr, menu_panel_mode mode)
+0002d9fe | 0x257 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_town_menu_panels(uint option_offs_ptr, menu_panel_mode mode)
     var EBP:4 | /int | portrait_count
     var EDI:4 | /int | frame
     var ESI:4 | /int | i
@@ -2685,7 +2685,7 @@
     var EBX:4 | /int | last_shift_row
     var EBX:4 | /int | last_fill_row
     var ESI:4 | /int | step
-0002e341 | 0x377 | __cdecl | USER_DEFINED | 0x0 | - | - | uint __cdecl fd2_run_chapter_intro_menu_main(uint pose_bitmap)
+0002e341 | 0x377 | __cdecl | USER_DEFINED | 0x0 | - | - | uint __cdecl fd2_run_town_shop_menu(uint town_picture_bitmap)
     var EAX:4 | /uint | metadata_entry
     var EAX:4 | /uint | sprite_atlas
     var EAX:4 | /uint | tmp_or_idx
@@ -2814,14 +2814,14 @@
     var HASH:3f5f2883b0:4 | /undefined4 | giver_idx
     var HASH:3f73bc04f4:4 | /uint | giver_char_idx
     var Stack[-0x14]:8 | /uchar[8] | item_ids
-0002fb9f | 0xe6 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_scaled_chapter_pose(uint src_cx, uint src_cy, uint src_bitmap, int scale_fp_step)
+0002fb9f | 0xe6 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_scaled_town_picture(uint src_cx, uint src_cy, uint src_bitmap, int scale_fp_step)
     var EBX:4 | /int | src_x
     var ECX:4 | /int | out_col
     var EDI:4 | /byte * | out_row_ptr
     var Stack[-0x10]:4 | /int | src_y
     var Stack[-0x14]:4 | /int | out_row
     var Stack[-0x18]:4 | /int | left_src_x
-0002fc85 | 0x320 | __cdecl | USER_DEFINED | 0x0 | - | - | uint __cdecl fd2_run_chapter_intro_menu_typeB(uint snapshot_buf)
+0002fc85 | 0x320 | __cdecl | USER_DEFINED | 0x0 | - | - | uint __cdecl fd2_run_town_tavern_menu(uint snapshot_buf)
     var EAX:4 | /uint | chapter_meta
     var EAX:4 | /uint | atlas
     var EAX:4 | /uint | tmp_or_idx
@@ -2882,7 +2882,7 @@
     var ECX:4 | /uint | tmp_ecx
     var EDX:4 | /uint | tmp_edx
     var ESI:4 | /uint | result
-0003072f | 0x2d0 | __cdecl | USER_DEFINED | 0x0 | - | - | uint __cdecl fd2_run_chapter_intro_menu_typeC(uint pose_bitmap)
+0003072f | 0x2d0 | __cdecl | USER_DEFINED | 0x0 | - | - | uint __cdecl fd2_run_town_church_menu(uint town_picture_bitmap)
     var EAX:4 | /uint | chapter_meta
     var EAX:4 | /uint | atlas
     var EAX:4 | /uint | tmp_or_idx
@@ -2902,7 +2902,7 @@
     var EAX:4 | /undefined4 | is_dead
     var EBX:4 | /int | slot
     var Stack[-0xc]:1 | /byte | count
-00030a47 | 0x1db | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_promote_members_grid(uint candidate_count, uint surface_offset, uint highlight_idx, uchar * candidate_idx_list)
+00030a47 | 0x1db | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_revive_members_grid(uint candidate_count, uint surface_offset, uint highlight_idx, uchar * candidate_idx_list)
     var BL:1 | /byte | text_color
     var EAX:4 | /uint | name_page
     var EAX:4 | /uint | row_offset
@@ -3092,14 +3092,14 @@
 00033e3c | 0x13c | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_30_init(void)
     var EAX:4 | /uint | dialog_ret
 00033f78 | 0x37 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cinematic_warp_char_to_tile(uint char_slot, uint tile_x, uint tile_y)
-00033faf | 0x12 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_set_chapter_init_done_flag(void)
+00033faf | 0x12 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_set_confirm_wait_done_flag(void)
 00033fc1 | 0x4f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_fill_palette_blink_pattern_6byte(int input_index, uint output_buffer_addr)
     var CL:1 | /undefined1 | bump
     var DL:1 | /undefined1 | i_low
     var DL:1 | /undefined1 | i
     var DX:2 | /undefined2 | base_and_i
     var Stack[-0x8]:4 | /undefined4 | divisor
-00034010 | 0x14e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_battle_scene_with_portrait_grid_layout(uint tile_atlas_base, uint src_framebuffer, uint chapter_id, uchar * player_tiles, int enemy_count, uchar * enemy_tiles, int cursor_slot)
+00034010 | 0x14e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_render_battle_preview_screen(uint tile_atlas_base, uint src_framebuffer, uint chapter_id, uchar * player_tiles, int enemy_count, uchar * enemy_tiles, int cursor_slot)
     var EAX:4 | /undefined4 | canvas
     var EAX:4 | /undefined4 | slot
     var Stack[-0x14]:1 | /byte | i
@@ -3135,7 +3135,7 @@
     var EAX:4 | /undefined4 | is_dead
 00034844 | 0xb8 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_17__ch6_captain_defeat(uint event_arg)
 000348fc | 0xa | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_18__ch7_captain_defeat(uint event_arg)
-00034906 | 0x1e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_show_chapter_intro_text_dialog_mode_3(void)
+00034906 | 0x1e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_show_dialog_page_3(void)
 00034924 | 0x77 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_19__ch7_first_time(uint event_arg)
 0003499b | 0x3e | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_1a__ch7_char_cond(uint stepping_char_id)
 000349d9 | 0x35 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_1b__ch8_cinematic(uint event_arg)
@@ -3179,8 +3179,8 @@
 00035261 | 0x39 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_32__ch22_sara_recruit(uint event_arg)
 0003529a | 0x48 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_33__ch22_teleport_staff_drop(uint stepping_char_id)
     var Stack[-0xc]:3 | /fd2/common/drop_record[1] | drop_entry
-000352e2 | 0x36 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_34__ch23_portrait_cutscene(uint event_arg)
-00035318 | 0x9 | __cdecl | USER_DEFINED | 0x0 | customstorage | - | void __cdecl fd2_wrap_cinematic_chapter_portrait_dump_with_white_flash(int target_origin_x, int target_origin_y, uint spawn_group)
+000352e2 | 0x36 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_34__ch23_spawn_cutscene(uint event_arg)
+00035318 | 0x9 | __cdecl | USER_DEFINED | 0x0 | customstorage | - | void __cdecl fd2_wrap_cinematic_place_spawn_group_with_white_flash(int target_origin_x, int target_origin_y, uint spawn_group)
     storage return=<UNASSIGNED> target_origin_x=Stack[0x0]:4 target_origin_y=Stack[0x4]:4 spawn_group=Stack[0x8]:4
 00035321 | 0x3c | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_35__ch23_mech_boss_defeat(uint event_arg)
 0003535d | 0x6f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_36__ch24_cinematic(uint event_arg)
@@ -3201,9 +3201,9 @@
     var EAX:4 | /int | slot
     var EAX:4 | /uint | join_anim
     var EBX:4 | /int | frame
-00035822 | 0x76 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cinematic_chapter_portrait_dump_with_white_flash(int target_origin_x, int target_origin_y, uint spawn_group)
+00035822 | 0x76 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_cinematic_place_spawn_group_with_white_flash(int target_origin_x, int target_origin_y, uint spawn_group)
 00035898 | 0x2f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_3e__ch27_dyn_turn_event(uint event_arg)
-000358c7 | 0x23 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_3f__ch27_portrait_cutscene(uint event_arg)
+000358c7 | 0x23 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_3f__ch27_spawn_cutscene(uint event_arg)
 000358ea | 0xb1 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_40__ch27_mech_defeat_seq(uint event_arg)
 0003599b | 0x2d | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_41__ch28_dyn_turn_event(uint event_arg)
 000359c8 | 0x67 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_42__ch28_dialog_only(uint event_arg)
@@ -3213,7 +3213,7 @@
 00035b05 | 0x66 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_46__ch28_dialog_with_state(uint event_arg)
 00035b6b | 0x4f | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_47__ch28_mech_defeat_seq(uint event_arg)
 00035bba | 0x38 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_kill_runtime_chars_from_index_to_end(int start_char_idx)
-00035bf2 | 0x23 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_48__ch29_portrait_cutscene(uint event_arg)
+00035bf2 | 0x23 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_48__ch29_spawn_cutscene(uint event_arg)
 00035c15 | 0xe | __cdecl | ANALYSIS | 0x0 | - | - | void __cdecl fd2_set_battle_anim_phase_to_1(void)
 00035c23 | 0xf | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_49__ch29_dragon_down_1(uint event_arg)
 00035c32 | 0x47 | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_chapter_event_handler_4a__ch29_dyn_turn_event(uint event_arg)
@@ -4305,7 +4305,7 @@
     var ESI:4 | /uint | mask_iter
 0004e48d | 0x15 | __cdecl | USER_DEFINED | 0x0 | - | - | class_promotion_data_entry * __cdecl fd2_get_class_promotion_data_entry(int form_id)
 0004e4a2 | 0x17 | __cdecl | USER_DEFINED | 0x0 | - | - | uchar * __cdecl fd2_get_spell_learning_entry(int idx)
-0004e4b9 | 0x18 | __cdecl | USER_DEFINED | 0x0 | - | - | chapter_intro_metadata_entry * __cdecl fd2_get_chapter_intro_metadata_entry(chapter_id chapter_id)
+0004e4b9 | 0x18 | __cdecl | USER_DEFINED | 0x0 | - | - | chapter_town_metadata_entry * __cdecl fd2_get_chapter_town_metadata_entry(chapter_id chapter_id)
 0004e4d1 | 0x17 | __cdecl | USER_DEFINED | 0x0 | - | - | character_growth * __cdecl fd2_get_char_growth_entry(int idx)
 0004e4e8 | 0x17 | __cdecl | USER_DEFINED | 0x0 | - | - | character_base * __cdecl fd2_get_char_base_entry(uint idx)
 0004e4ff | 0x17 | __cdecl | USER_DEFINED | 0x0 | - | - | enemy_data * __cdecl fd2_get_enemy_data_entry(int idx)
@@ -4449,7 +4449,7 @@
     var ESI:4 | /uint | glyph_row_ptr
     var HASH:3f797db3f8:1 | /byte | outline_byte
     var HASH:3ffd3279cd:1 | /byte | fill_byte
-0004eae6 | 0xaa | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_sprite_scaled_with_skip(uint sprite_hdr, uint dst_buf, uint stride, uint scale_num, uint scale_den)
+0004eae6 | 0xaa | __cdecl | USER_DEFINED | 0x0 | - | - | void __cdecl fd2_blit_sprite_scaled_with_skip(uint sprite_hdr, uint dst_buf, uint stride, uint dst_width, uint dst_height)
     var BP:2 | /ushort | col_acc
     var ECX:4 | /uint | col_remain
     var EDI:4 | /uint | dst_pixel

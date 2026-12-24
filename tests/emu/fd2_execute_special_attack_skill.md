@@ -29,7 +29,7 @@ stub fd2_play_figani_animation_loop
 stub fd2_play_palette_fade_in
 stub fd2_play_palette_fade_to_black
 stub fd2_play_sfx_with_handle
-stub fd2_restore_portrait_cache_from_tmp
+stub fd2_restore_map_sprite_cache_from_tmp
 stub fd2_rle_blit_sprite
 stub fd2_wait_n_bios_ticks
 seed 0
@@ -41,11 +41,11 @@ owner data_fd2_battle_tile_map_ptr
 pointer data_fd2_battle_tile_map_ptr+0
 owner data_fd2_graphics_work_area_ptr
 pointer data_fd2_graphics_work_area_ptr+0
-owner data_fd2_portrait_sprite_cache
-pointer data_fd2_portrait_sprite_cache+0
-owner data_fd2_tile_attribute_flags_buffer_ptr
-pointer data_fd2_tile_attribute_flags_buffer_ptr+0
-owner data_fd2_tile_event_data_table_ptr
-pointer data_fd2_tile_event_data_table_ptr+0
+owner data_fd2_map_sprite_cache
+pointer data_fd2_map_sprite_cache+0
+owner data_fd2_tile_attribute_table_ptr
+pointer data_fd2_tile_attribute_table_ptr+0
+owner data_fd2_chapter_battle_setup_ptr
+pointer data_fd2_chapter_battle_setup_ptr+0
 maxsteps 20000000
 ```

@@ -44,12 +44,12 @@ int /* enum field_command_result */ fd2_field_command_menu_loop(void)
     int unit_y;
 
     data_fd2_ui_menu_cursor_idx = MENU_SLOT_UP;
-    fd2_open_settings_dialog_with_slide(sprite_groups, slot_disabled);
+    fd2_open_cross_menu_with_slide(sprite_groups, slot_disabled);
     do {
         input_result = fd2_settings_menu_input_step(sprite_groups,
             slot_disabled);
     } while (input_result == MENU_SELECT_PENDING);
-    fd2_close_settings_dialog_with_slide(sprite_groups, slot_disabled);
+    fd2_close_cross_menu_with_slide(sprite_groups, slot_disabled);
     fd2_composite_battle_frame(0);
 
     if (input_result == MENU_SELECT_CANCELLED) {
@@ -175,7 +175,7 @@ int /* enum field_command_result */ fd2_field_command_menu_loop(void)
  *
  *   Esc, Z, keypad 5   pan the cursor to the next player unit that can
  *                      still act this turn, searching round-robin from
- *                      data_fd2_battle_current_active_char_idx.
+ *                      data_fd2_battle_next_ready_unit_search_idx.
  *   Space, Enter       on an empty tile, open the field command menu;
  *                      on a unit that can be selected (not the swamp
  *                      monster, not a dragon), open the action menu of a
@@ -213,7 +213,7 @@ int /* enum play_loop_result */ fd2_game_main_loop(void)
         /* Next unit that can act. The scan still runs through every unit
          * after one is found; found_actor makes the rest no-ops. */
         found_actor = 0;
-        j = data_fd2_battle_current_active_char_idx;
+        j = data_fd2_battle_next_ready_unit_search_idx;
         for (i = 0; (int)i < (int)data_fd2_battle_runtime_char_count;
              i = i + 1) {
             pchar = data_fd2_battle_runtime_char_array_ptr + j;
@@ -222,10 +222,10 @@ int /* enum play_loop_result */ fd2_game_main_loop(void)
                 && (found_actor == 0)) {
                 fd2_pan_cursor_to_char(j);
                 /* the next search starts after this unit */
-                data_fd2_battle_current_active_char_idx = j + 1;
-                if (data_fd2_battle_current_active_char_idx
+                data_fd2_battle_next_ready_unit_search_idx = j + 1;
+                if (data_fd2_battle_next_ready_unit_search_idx
                         == data_fd2_battle_runtime_char_count) {
-                    data_fd2_battle_current_active_char_idx = 0;
+                    data_fd2_battle_next_ready_unit_search_idx = 0;
                 }
                 found_actor = 1;
             }
@@ -240,13 +240,13 @@ int /* enum play_loop_result */ fd2_game_main_loop(void)
 
     if ((scancode == SCANCODE_SPACE) || (scancode == SCANCODE_ENTER)) {
         /* if (x) rather than x != 0: CMP byte [mem],0 @ 0x11892 / 0x118A3 */
-        if (data_fd2_ui_click_debounce_skip_count) {
-            data_fd2_ui_click_debounce_skip_count =
-                data_fd2_ui_click_debounce_skip_count - 1;
+        if (data_fd2_ui_confirm_wait_skip_count) {
+            data_fd2_ui_confirm_wait_skip_count =
+                data_fd2_ui_confirm_wait_skip_count - 1;
         }
         else {
-            while (!data_fd2_chapter_init_done_flag) {
-                fd2_set_chapter_init_done_flag();
+            while (!data_fd2_ui_confirm_wait_done_flag) {
+                fd2_set_confirm_wait_done_flag();
             }
         }
 
@@ -368,12 +368,12 @@ int /* enum play_loop_result */ fd2_game_main_loop(void)
  *
  * Returns 0 only when the action menu after not moving, or after moving
  * and undoing the move, is left with Esc while
- * data_fd2_battle_player_action_result_code is 0; the caller then calls
+ * data_fd2_battle_player_item_given_flag is 0; the caller then calls
  * this function again. Every other path returns non-zero: 1 when the
  * destination pick is cancelled (0x189BE), when the destination is not
  * reachable (0x18B29) and when an action is carried out without moving;
  * the action menu's result when an action is carried out after moving;
- * data_fd2_battle_player_action_result_code (non-zero) when Esc leaves
+ * data_fd2_battle_player_item_given_flag (non-zero) when Esc leaves
  * the menu after an action already counted. On the unreachable path the
  * step buffer is not freed (0x18B29 jumps straight to 0x18B77).
  * ---------------------------------------------------------------- */
@@ -393,7 +393,7 @@ int fd2_player_action_menu_loop(uint32 char_idx)
     uint32 steps;
     int dispatch_result;
 
-    data_fd2_battle_player_action_result_code = 0;
+    data_fd2_battle_player_item_given_flag = 0;
     data_fd2_chapter_pending_event_handler_idx = CHAPTER_EVENT_HANDLER_NONE;
 
     pchar = data_fd2_battle_runtime_char_array_ptr + char_idx;
@@ -413,7 +413,7 @@ int fd2_player_action_menu_loop(uint32 char_idx)
     fd2_init_movement_range_floodfill((uint32)move_cost_table,
         data_fd2_battle_cursor_world_x, data_fd2_battle_cursor_world_y,
         move_range, (uint32)data_fd2_battle_tile_map_ptr,
-        (uint32)data_fd2_tile_attribute_flags_buffer_ptr);
+        (uint32)data_fd2_tile_attribute_table_ptr);
     fd2_mark_char_occupant_tiles_for_team(char_idx, 1);
 
     origin_x = data_fd2_battle_cursor_world_x;
@@ -433,7 +433,7 @@ int fd2_player_action_menu_loop(uint32 char_idx)
     path_len = fd2_pathfind_to_destination((uint32)move_cost_table,
         origin_x, origin_y, move_range, (uint32)path_buf,
         data_fd2_battle_cursor_world_x, data_fd2_battle_cursor_world_y, PATHFIND_MODE_PATH,
-        (uint32)data_fd2_battle_tile_map_ptr, (uint32)data_fd2_tile_attribute_flags_buffer_ptr);
+        (uint32)data_fd2_battle_tile_map_ptr, (uint32)data_fd2_tile_attribute_table_ptr);
     steps = path_len;
     fd2_battle_reset_tile_transient_state((uint32)data_fd2_battle_tile_map_ptr);
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
@@ -453,7 +453,7 @@ int fd2_player_action_menu_loop(uint32 char_idx)
         } while (dispatch_result == INLINE_ACTION_REOPEN);
         if (dispatch_result == INLINE_ACTION_CANCELLED) {
             free(path_buf_copy);
-            if (data_fd2_battle_player_action_result_code == 0) {
+            if (data_fd2_battle_player_item_given_flag == 0) {
                 /* Undo the move. */
                 pchar = data_fd2_battle_runtime_char_array_ptr + char_idx;
                 pchar->pos_x = (uint8)origin_x;
@@ -464,7 +464,7 @@ int fd2_player_action_menu_loop(uint32 char_idx)
                 fd2_mark_char_acted_this_turn(char_idx);
                 fd2_check_tile_event_post_action(pchar->pos_x, pchar->pos_y, TILE_EVENT_TRIGGER_ACTION);
             }
-            return data_fd2_battle_player_action_result_code;
+            return data_fd2_battle_player_item_given_flag;
         }
         fd2_check_tile_event_post_action(pchar->pos_x, pchar->pos_y, TILE_EVENT_TRIGGER_ACTION);
         free(path_buf_copy);
@@ -477,11 +477,11 @@ int fd2_player_action_menu_loop(uint32 char_idx)
         } while (dispatch_result == INLINE_ACTION_REOPEN);
         if (dispatch_result == INLINE_ACTION_CANCELLED) {
             free(path_buf_copy);
-            if (data_fd2_battle_player_action_result_code != 0) {
+            if (data_fd2_battle_player_item_given_flag != 0) {
                 fd2_mark_char_acted_this_turn(char_idx);
                 fd2_check_tile_event_post_action(pchar->pos_x, pchar->pos_y, TILE_EVENT_TRIGGER_ACTION);
             }
-            return data_fd2_battle_player_action_result_code;
+            return data_fd2_battle_player_item_given_flag;
         }
         fd2_check_tile_event_post_action(pchar->pos_x, pchar->pos_y, TILE_EVENT_TRIGGER_ACTION);
         free(path_buf_copy);
@@ -510,7 +510,7 @@ int fd2_player_action_menu_loop(uint32 char_idx)
  *   - item is disabled when the inventory is empty;
  *   - spell is disabled when the unit has no usable spell or is silenced.
  * data_fd2_battle_pending_xp_credit is cleared first. sprite_groups holds
- * the sprite group number of each corner of the menu dialog (up, left,
+ * the sprite group number of each slot of the cross menu (up, left,
  * right, down); its initializer is the 16 bytes at 0x51ED5, copied into the
  * frame with REP MOVSD before the first call.
  *
@@ -576,7 +576,7 @@ int /* enum inline_action_result */ fd2_player_inline_action_menu_dispatch(int c
     }
 
     fd2_select_first_enabled_menu_slot(slot_disabled);
-    fd2_open_settings_dialog_with_slide(sprite_groups, slot_disabled);
+    fd2_open_cross_menu_with_slide(sprite_groups, slot_disabled);
 
     if (fd2_count_occupied_inventory_slots(char_idx) == 0) {
         slot_disabled[MENU_SLOT_RIGHT] = 1;
@@ -593,7 +593,7 @@ int /* enum inline_action_result */ fd2_player_inline_action_menu_dispatch(int c
     do {
         input_result = fd2_settings_menu_input_step(sprite_groups, slot_disabled);
     } while (input_result == MENU_SELECT_PENDING);
-    fd2_close_settings_dialog_with_slide(sprite_groups, slot_disabled);
+    fd2_close_cross_menu_with_slide(sprite_groups, slot_disabled);
     fd2_composite_battle_frame(0);
     if (input_result == MENU_SELECT_CANCELLED) {
         return INLINE_ACTION_CANCELLED;
@@ -660,15 +660,15 @@ int /* enum inline_action_result */ fd2_player_inline_action_menu_dispatch(int c
 
 /* ---- file-scope data owned by menu.c ---- */
 
-/* data_fd2_ui_click_debounce_skip_count @ 0x51A42
+/* data_fd2_ui_confirm_wait_skip_count @ 0x51A42
  *
  * Number of Space or Enter presses that fd2_game_main_loop still handles without
- * running its wait for data_fd2_chapter_init_done_flag. Each press decrements it
+ * running its wait for data_fd2_ui_confirm_wait_done_flag. Each press decrements it
  * down to 0 (0x11892-0x1189B); nothing sets it again.
  *
  * It has no effect on the game: no press is dropped, and the wait it holds back
  * sets the flag itself and ends at once. */
-uint8  data_fd2_ui_click_debounce_skip_count = 3;
+uint8  data_fd2_ui_confirm_wait_skip_count = 3;
 
 /* data_fd2_chapter_pending_event_handler_idx @ 0x51A8F
  *
@@ -683,16 +683,16 @@ uint8  data_fd2_ui_click_debounce_skip_count = 3;
  * action replaces an earlier one. */
 uint32 data_fd2_chapter_pending_event_handler_idx = CHAPTER_EVENT_HANDLER_NONE;
 
-/* data_fd2_battle_current_active_char_idx @ 0x53AE9
+/* data_fd2_battle_next_ready_unit_search_idx @ 0x53AE9
  *
  * Index in data_fd2_battle_runtime_char_array_ptr where fd2_game_main_loop starts
  * looking for the next player unit that can still act (Esc, Z or keypad 5). It
  * is one past the unit found last, 0 after the last unit of the array (0x1184E);
  * it is not the unit that is acting. Loading a battle save and the start of a
  * player turn set it to 0. */
-uint32 data_fd2_battle_current_active_char_idx;
+uint32 data_fd2_battle_next_ready_unit_search_idx;
 
-/* data_fd2_battle_player_action_result_code @ 0x53C53
+/* data_fd2_battle_player_item_given_flag @ 0x53C53
  *
  * 1 when the player's unit has given an item away in the current action menu,
  * otherwise 0. fd2_player_action_menu_loop sets it to 0 on entry (0x188B3);
@@ -702,4 +702,4 @@ uint32 data_fd2_battle_current_active_char_idx;
  * the unit can be ordered again; with 1 the unit stays where it is and counts as
  * having acted (0x18AA1, 0x18B50). fd2_player_action_menu_loop returns the value
  * on that path. */
-uint32 data_fd2_battle_player_action_result_code;
+uint32 data_fd2_battle_player_item_given_flag;

@@ -1,0 +1,39 @@
+key	class	target	basis	judge	note	range
+S:000274c1:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目的緩衝區的列距（byte）	000274be,000274c1,00027552,00027569	agent	四次 PUSH 與 SUB ESP,0x10 後 ESP 為入口 −0x20，+0x30 得 +0x10；存進 EBP，0x27552 PUSH EBP 原樣當 fd2_blit_indexed_sprite 的第 4 個參數（依 callee 紀錄是列距）
+I:000274c5:1	named_const	`CAST_ANIM_HOLY_BOLT_SLOT_COUNT`	000274c5,000274d1	agent	ECX=4 後 REP MOVSD 搬 4 個 dword = 16 byte，正好是區域陣列 `sprite_base`（16 個 uint8）的整個長度 【中性寫法】區域陣列 `sprite_base` 的長度 16 byte 換成 dword 數 4（REP MOVSD 的計數）；src/ 中是區域陣列的 byte 數除以 4，由編譯器從陣列維度產生
+M:000274d1:R	block_range	0x52539（Ghidra 標籤 `data_fd2_battle_cast_anim_holy_bolt_sprite_base_table`）起 16 個 uint8，區域陣列 `sprite_base` 的初值，整段複製來源	000274c5,000274cc,000274d1	agent	ESI 由 0x274CC 指向表格起點；REP MOVSD 把整張表搬到框架區域陣列，對應區域陣列 `sprite_base` 的初值；個別元素的意義在讀取副本的 0x27557 決定	len=I:000274c5:1*4
+M:000274d1:W	block_range	框架 −0x20 起 0x10 byte 的區域陣列（16 個 uint8，表格的副本）	000274be,000274ca,000274d1	agent	SUB ESP,0x10 後 ESP 為入口 −0x20，0x274CA MOV EDI,ESP 讓 EDI 指向它；REP MOVSD 填滿整個陣列	len=I:000274c5:1*4
+S:000274d5:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：動畫狀態碼（以 byte 讀取；0 初始化、3 與 6 回傳畫格數、2 與 5 每格更新，其餘回傳 0）	000274d5,000274da,000274dc,000274ff,0002750e,0002751d,00027522,00027525	agent	ESP 為入口 −0x20，+0x34 得 +0x14，MOVZX byte；EAX 依序和 0、3、6、2、5 比較
+M:000274e8:W	array_elem	`data_fd2_battle_cast_anim_holy_bolt_frame_counter_array` 第 i 項（int32 槽位畫格計數），寫入 −2×i	000274e2,000274e4,000274e6,000274e8	agent	SIB 倍率 4，EBX 是迴圈索引；各槽起始畫格錯開 2 格，負值表示還沒開始
+I:000274f0:1	named_const	`(int)CAST_ANIM_HOLY_BOLT_SLOT_COUNT`	000274ef,000274f0,000274f3	agent	CMP/JL：i 小於 16 才繼續，走遍 int32[16] 陣列 【中性寫法】槽位數 16（畫格計數陣列的元素數）；src/ 寫成字面值 16
+I:000274f5:1	plain_value	狀態 0 的回傳值 3：呼叫者下一段的畫格迴圈次數	000274f5,000274fa,000275ce,000275d5	agent	JMP 到 0x275CE 收尾返回；和 fd2_tick_cast_anim_shock 狀態 0 回傳的畫格數用途相同（呼叫者存成下一段迴圈上限）
+I:000274ff:1	named_const	`CAST_PHASE_HIT_BEGIN`	000274ff,00027502	agent	和第 5 個參數比較，相等時回傳 0x22 【中性寫法】動畫狀態碼 3（第二段的初始化）；src/ 寫成字面值 3
+I:00027504:1	plain_value	狀態 3 的回傳值 0x22：呼叫者下一段的畫格迴圈次數	00027504,00027509	agent	跳到 0x275CE 收尾返回
+I:0002750e:1	named_const	`CAST_PHASE_CLOSE_BEGIN`	0002750e,00027511	agent	相等時回傳 2 【中性寫法】動畫狀態碼 6（第三段的初始化）；src/ 寫成字面值 6
+I:00027513:1	plain_value	狀態 6 的回傳值 2：呼叫者下一段的畫格迴圈次數	00027513,00027518	agent	跳到 0x275CE 收尾返回
+I:0002751d:1	named_const	`CAST_PHASE_OPEN_FRONT`	0002751d,00027520	agent	相等時跳到 0x2752B 的每格更新 【中性寫法】動畫狀態碼 2（第一段的每格更新）；src/ 寫成字面值 2
+I:00027522:1	named_const	`CAST_PHASE_HIT_FRONT`	00027522,00027525	agent	不相等時跳到 0x275CC 回傳 0 【中性寫法】動畫狀態碼 5（第二段的每格更新）；src/ 寫成字面值 5
+I:00027530:1	named_const	`(int)CAST_ANIM_HOLY_BOLT_SLOT_COUNT`	00027530,00027533	agent	CMP/JGE：i 到 16 時跳到 0x275C8 回傳 ESI 旗標 【中性寫法】槽位數 16（畫格計數陣列與區域陣列的元素數）；src/ 寫成字面值 16
+I:0002753b:1	stride_part	int32 畫格計數陣列元素大小 4 的移位量 2	00027539,0002753b,0002753e	agent	EAX = i×4，之後以倍率 1 索引 0x540BA
+M:0002753e:R	array_elem	`data_fd2_battle_cast_anim_holy_bolt_frame_counter_array` 第 i 項（int32 槽位畫格計數）	0002753b,0002753e,00027545	agent	有號比較，小於 0 時跳過繪製
+I:0002753e:1	plain_value	畫格計數的下限 0（負值表示這個槽還沒開始）	0002753e,00027545	agent	CMP/JL 的有號零比較
+M:00027547:R	array_elem	`data_fd2_battle_cast_anim_holy_bolt_frame_counter_array` 第 i 項（int32 槽位畫格計數）	00027547,0002754e	agent	有號比較，大於等於 8 時跳過繪製
+I:00027547:1	named_const	`(int)CAST_ANIM_HOLY_BOLT_FRAME_COUNT`	00027547,0002754e,00027557,00027562	agent	畫格數加上區域陣列的精靈索引基底（0、8、16、24，都是 8 的倍數）當精靈索引，每組 8 格 【中性寫法】每組精靈的畫格數 8（畫格計數 0～7 才繪製）；src/ 寫成字面值 8
+I:00027550:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	00027550,00027569	agent	依 fd2_blit_indexed_sprite 的紀錄，0xFFFFFFFF 是原色複製模式 【中性寫法】fd2_blit_indexed_sprite 第 5 個參數繪製模式 0xFFFFFFFF（原色複製）；src/ 寫成字面值 -1
+S:00027553:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目的緩衝區的基底線性位址	00027550,00027552,00027553,00027569	agent	兩次 PUSH 後 ESP 為入口 −0x28，+0x34 得 +0xC；原樣推入成 fd2_blit_indexed_sprite 的第 3 個參數（依 callee 紀錄是目的緩衝區基底）
+S:00027557:R	local_array_elem	框架 −0x20 起 16 個 uint8 區域陣列（表格副本）的第 i 項：該槽的精靈索引基底	00027553,00027557,00027562,00027564	agent	三次 PUSH 後 ESP 為入口 −0x2C，+0xC 得 −0x20，EBX 是迴圈索引、倍率 1、MOVZX byte；加畫格計數後當精靈索引
+M:0002755c:R	array_elem	`data_fd2_battle_cast_anim_holy_bolt_frame_counter_array` 第 i 項（int32 槽位畫格計數）	0002753b,0002755c,00027562,00027564	agent	EAX 仍是 i×4；與精靈索引基底相加後以第 2 個參數（精靈索引）傳給 fd2_blit_indexed_sprite
+S:00027565:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：精靈表的起點位址	00027564,00027565,00027569	agent	四次 PUSH 後 ESP 為入口 −0x30，+0x38 得 +8；原樣以第 1 個參數傳給 fd2_blit_indexed_sprite（依 callee 紀錄是精靈表起點）
+M:00027571:R	array_elem	`data_fd2_battle_cast_anim_holy_bolt_frame_counter_array` 第 i 項（int32 槽位畫格計數）	00027571,00027579	agent	SIB 倍率 4；等於 0 時播放第一個音效
+I:00027571:1	plain_value	畫格計數 0（槽位的第一格）	00027571,00027579	agent	CMP/JNZ 的零比較，只在第一格播放音效
+I:0002757b:0	plain_value	fd2_play_sfx_with_handle 第 3 個參數：播放次數 1	0002757b,00027585	agent	依 fd2_play_sfx_with_handle 的紀錄，第 3 個參數是播放次數
+I:0002757d:0	named_const	`1`	0002757d,0002757f,00027585	agent	第 1 個參數是 0x5411F 的召喚音效庫指標；依 callee 紀錄第 2 個參數是音效索引 【中性寫法】fd2_play_sfx_with_handle 第 2 個參數：音效庫中的音效索引 1；src/ 寫成字面值 1
+M:0002758d:R	array_elem	`data_fd2_battle_cast_anim_holy_bolt_frame_counter_array` 第 i 項（int32 槽位畫格計數）	0002758d,00027595	agent	SIB 倍率 4；等於 4 時播放第二個音效
+I:0002758d:1	named_const	`4`	0002758d,00027595,00027597,000275a1	agent	畫格計數（遞增前）等於 4 時呼叫 fd2_play_sfx_sample_from_bank 【中性寫法】播放第二個音效的畫格 4；src/ 寫成字面值 4
+I:00027597:0	plain_value	fd2_play_sfx_sample_from_bank 第 3 個參數：播放次數 1	00027597,000275a1	agent	依 fd2_play_sfx_sample_from_bank 的紀錄，第 3 個參數是播放次數
+I:00027599:0	named_const	`2`	00027599,0002759b,000275a1	agent	第 1 個參數是 0x5411F 的召喚音效庫指標；依 callee 紀錄第 2 個參數是音效索引 【中性寫法】fd2_play_sfx_sample_from_bank 第 2 個參數：音效庫中的音效索引 2；src/ 寫成字面值 2
+M:000275a9:R	array_elem	`data_fd2_battle_cast_anim_holy_bolt_frame_counter_array` 第 i 項（int32 槽位畫格計數）	000275a9	agent	INC 遞增一格；不論是否繪製都遞增，沒有重設
+M:000275a9:W	array_elem	`data_fd2_battle_cast_anim_holy_bolt_frame_counter_array` 第 i 項（int32 槽位畫格計數）	000275a9	agent	INC 遞增一格
+M:000275b0:R	array_elem	`data_fd2_battle_cast_anim_holy_bolt_frame_counter_array` 第 i 項（int32 槽位畫格計數）	000275b0,000275b8	agent	遞增後等於 4 時設回傳旗標
+I:000275b0:1	named_const	`4`	000275b0,000275b8,000275be,000275c8	agent	等於 4 時 ESI 設 1，迴圈結束時 0x275C8 以 ESI 當回傳值 【中性寫法】通知呼叫者的畫格 4（任一槽遞增後到達畫格 4 時這一格回傳 1）；src/ 寫成字面值 4
+I:000275be:1	flag_value	回傳旗標 ESI 設為 1（真）	000275be,000275c8	agent	初值是 0x274D3 的 XOR ESI,ESI；迴圈結束時當回傳值

@@ -18,7 +18,7 @@
 
 ## 痕跡候選
 - 框架 −0x24（最近目標的 y 座標）在迴圈前沒有初始化指令，只在找到目標時於 0x13F5D 寫入；src/ 的 `best_y` 同樣不設初值。依據：00013ead-00013ebd, 00013f5d
-- 本函式的尾段 0x13FCC 被 fd2_open_settings_dialog_with_slide、fd2_close_settings_dialog_with_slide、fd2_repaint_settings_dialog_borders、fd2_dialog_yes_no_prompt_loop 共用（它們的框架同為入口 −0x28）。依據：00013fcc
+- 本函式的尾段 0x13FCC 被 fd2_open_cross_menu_with_slide、fd2_close_cross_menu_with_slide、fd2_repaint_cross_menu_icons、fd2_dialog_yes_no_prompt_loop 共用（它們的框架同為入口 −0x28）。依據：00013fcc
 
 ## 只以位址傳出的堆疊實體
 - 無：沒有任何把堆疊位址複製到暫存器的指令，框架變數都以 [ESP+n] 直接讀寫並以值推入給 callee。依據：00013f90, 00013f9c-00013fa8

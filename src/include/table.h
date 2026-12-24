@@ -10,10 +10,10 @@ enum table_record_dim {
     CHARACTER_BASE_SPELL_BITMAP_SIZE = 4,  /* character_base.initial_spell_bitmap: one byte short of SPELLS_KNOWN_BITMAP_SIZE */
     CHARACTER_BASE_EQUIPPED_SLOTS    = 2,  /* character_base.equipped_items */
     CHARACTER_BASE_CARRIED_SLOTS     = 4,  /* character_base.carried_items */
-    JOB_ALLOWED_ITEM_TYPE_SLOTS = 6,   /* item types one job may equip */
-    SPELL_LEARNING_PAIR_COUNT   = 6,   /* (level, spell) pairs of one spell_learning_entry */
-    CHAPTER_SHOP_WEAPON_SLOTS   = 12,  /* chapter_intro_metadata_entry.weapon_shop_items */
-    CHAPTER_SHOP_ITEM_SLOTS     = 8    /* item_shop_items and mystery_shop_items */
+    JOB_ALLOWED_ITEM_TYPE_SLOTS      = 6,   /* item types one job may equip */
+    SPELL_LEARNING_PAIR_COUNT        = 6,   /* (level, spell) pairs of one spell_learning_entry */
+    CHAPTER_SHOP_WEAPON_SLOTS        = 12,  /* chapter_town_metadata_entry.weapon_shop_items */
+    CHAPTER_SHOP_ITEM_SLOTS          = 8    /* item_shop_items and mystery_shop_items */
 };
 
 /* ========================================================================
@@ -345,7 +345,7 @@ ASSERT_OFFSET(spell_learning_entry, pairs, 0);
 ASSERT_SIZE(spell_learning_entry, 12);
 
 /* ========================================================================
- * chapter_intro_metadata_entry  (31 bytes)
+ * chapter_town_metadata_entry  (31 bytes)
  *
  * .object3 table @ 0x6238D, 26 entries, indexed by (chapter id - 1): entry 0
  * belongs to chapter id 1, the town before CH02.
@@ -357,15 +357,15 @@ typedef struct {
     uint8  weapon_shop_items[CHAPTER_SHOP_WEAPON_SLOTS];  /* +0x03  item ids, 0xFF ends the list */
     uint8  item_shop_items[CHAPTER_SHOP_ITEM_SLOTS];      /* +0x0F  item ids, 0xFF ends the list */
     uint8  mystery_shop_items[CHAPTER_SHOP_ITEM_SLOTS];   /* +0x17  item ids, 0xFF ends the list */
-} chapter_intro_metadata_entry;
+} chapter_town_metadata_entry;
 
-ASSERT_OFFSET(chapter_intro_metadata_entry, category,           0x00);
-ASSERT_OFFSET(chapter_intro_metadata_entry, hotkey_cursor,      0x01);
-ASSERT_OFFSET(chapter_intro_metadata_entry, hotkey_scancode,    0x02);
-ASSERT_OFFSET(chapter_intro_metadata_entry, weapon_shop_items,  0x03);
-ASSERT_OFFSET(chapter_intro_metadata_entry, item_shop_items,    0x0F);
-ASSERT_OFFSET(chapter_intro_metadata_entry, mystery_shop_items, 0x17);
-ASSERT_SIZE(chapter_intro_metadata_entry, 31);
+ASSERT_OFFSET(chapter_town_metadata_entry, category,           0x00);
+ASSERT_OFFSET(chapter_town_metadata_entry, hotkey_cursor,      0x01);
+ASSERT_OFFSET(chapter_town_metadata_entry, hotkey_scancode,    0x02);
+ASSERT_OFFSET(chapter_town_metadata_entry, weapon_shop_items,  0x03);
+ASSERT_OFFSET(chapter_town_metadata_entry, item_shop_items,    0x0F);
+ASSERT_OFFSET(chapter_town_metadata_entry, mystery_shop_items, 0x17);
+ASSERT_SIZE(chapter_town_metadata_entry, 31);
 
 /* ========================================================================
  * attack_anim_script  (variable length)
@@ -406,12 +406,12 @@ ASSERT_SIZE(attack_anim_script, 3);
 /* Entry counts of the .object3 record tables; each equals the length of the
  * table's declaration below and the distance to the next table. */
 enum table_entry_count {
-    ITEM_COUNT             = 215, /* data_fd2_battle_item_effect_table, item ids 0x00-0xD6 */
-    SPELL_COUNT            = 36,  /* data_fd2_battle_spell_effect_table, spell ids 0x00-0x23 */
-    CHARACTER_BASE_COUNT   = 32,  /* data_fd2_battle_character_base_table */
-    CHARACTER_GROWTH_COUNT = 68,  /* data_fd2_battle_character_growth_table */
-    SPELL_LEARNING_COUNT   = 20,  /* data_fd2_battle_spell_learning_table */
-    CHAPTER_INTRO_COUNT    = 26   /* data_fd2_chapter_intro_metadata_table, chapter ids 1..26 */
+    ITEM_COUNT                  = 215, /* data_fd2_battle_item_effect_table, item ids 0x00-0xD6 */
+    SPELL_COUNT                 = 36,  /* data_fd2_battle_spell_effect_table, spell ids 0x00-0x23 */
+    CHARACTER_BASE_COUNT        = 32,  /* data_fd2_battle_character_base_table */
+    CHARACTER_GROWTH_COUNT      = 68,  /* data_fd2_battle_character_growth_table */
+    SPELL_LEARNING_COUNT        = 20,  /* data_fd2_battle_spell_learning_table */
+    CHAPTER_TOWN_METADATA_COUNT = 26   /* data_fd2_chapter_town_metadata_table, chapter ids 1..26 */
 };
 
 /* Entry of data_fd2_battle_movement_cost_table for terrain closed to the job. The
@@ -437,7 +437,7 @@ extern const uint8 data_fd2_battle_weapon_attack_anim_pattern_script_pool_84b[84
 extern const attack_anim_script *const data_fd2_battle_weapon_attack_anim_pattern_ptr_table_21[21]; /* 0x61955 */
 extern const uint8 *const data_fd2_chapter_cutscene_event_script_ptr_table_106[106];   /* 0x627D8 */
 
-extern const chapter_intro_metadata_entry data_fd2_chapter_intro_metadata_table[26];         /* 0x6238D */
+extern const chapter_town_metadata_entry data_fd2_chapter_town_metadata_table[26];         /* 0x6238D */
 extern const spell_learning_entry data_fd2_battle_spell_learning_table[20];                  /* 0x626B3 */
 extern const uint8 data_fd2_orphan_packed3_table[300];                   /* 0x60181  3B per entry (orphan) */
 
@@ -455,8 +455,8 @@ const character_base *fd2_get_char_base_entry(uint32 idx);
 #pragma aux fd2_get_char_base_entry modify [eax ebx ecx edx];
 const character_growth *fd2_get_char_growth_entry(int idx);
 #pragma aux fd2_get_char_growth_entry modify [eax ebx ecx edx];
-const chapter_intro_metadata_entry *fd2_get_chapter_intro_metadata_entry(int /* enum chapter_id */ chapter_id);
-#pragma aux fd2_get_chapter_intro_metadata_entry modify [eax ebx ecx edx];
+const chapter_town_metadata_entry *fd2_get_chapter_town_metadata_entry(int /* enum chapter_id */ chapter_id);
+#pragma aux fd2_get_chapter_town_metadata_entry modify [eax ebx ecx edx];
 uint8 *fd2_get_spell_learning_entry(int idx);
 #pragma aux fd2_get_spell_learning_entry modify [eax ebx ecx edx];
 const class_promotion_data_entry *fd2_get_class_promotion_data_entry(int form_id);

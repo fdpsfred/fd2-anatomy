@@ -1,5 +1,5 @@
 key	class	target	basis	judge	note	range
-I:000350d6:0	named_const	`1`	000350d6,000350d8	agent	以第 1 個參數傳給 fd2_load_chapter_portraits_and_dump_tmp（其紀錄：每筆出場紀錄 +0x15 byte 等於它時以該紀錄建立戰場角色），是劇情資料中的群組識別碼；呼叫後 0x350DD 以 ADD ESP,0x4 清除 【中性寫法】出場群組值 1：第 19 章此事件要建立的角色出場紀錄群組；src/ 寫成字面值 1，沒有具名常數	
+I:000350d6:0	named_const	`1`	000350d6,000350d8	agent	以第 1 個參數傳給 fd2_place_spawn_group_and_dump_tmp（其紀錄：每筆出場紀錄 +0x15 byte 等於它時以該紀錄建立戰場角色），是劇情資料中的群組識別碼；呼叫後 0x350DD 以 ADD ESP,0x4 清除 【中性寫法】出場群組值 1：第 19 章此事件要建立的角色出場紀錄群組；src/ 寫成字面值 1，沒有具名常數	
 I:000350e0:0	flag_value	fd2_display_dialog_scene 第 9 個參數（逐字輸出時呼叫 fd2_portrait_blink_animation_step 的肖像眨眼旗標），值 1（真）	000350e0,000350ff	agent	第一個推入的值，到 0x350FF 的 CALL 前共推 9 個 dword，所以是第 9 個參數（入口 ESP +0x24）；當布林用	
 I:000350e2:0	named_const	`DIALOG_LINE_HEIGHT`	000350e2,000350ff	agent	fd2_display_dialog_scene 第 8 個參數（每行文字的高度，換行位移 = 列距 × 行高 × 行數）；畫面幾何，與其他章節事件的對話呼叫相同 【中性寫法】對話文字每行的高度 0x13（19 條像素列）；src/ 寫成字面值 0x13，沒有具名常數	
 I:000350e4:0	named_const	`DIALOG_TEXT_BG_COLOR`	000350e4,000350ff	agent	fd2_display_dialog_scene 第 7 個參數（字形背景的色盤索引，原樣傳給 fd2_blit_glyph_1bpp_with_outline 第 7 個參數） 【中性寫法】對話文字的背景填色調色盤索引 0x4A；src/ 寫成字面值 0x4A，沒有具名常數	

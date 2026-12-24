@@ -7,7 +7,7 @@
 - 第 2 個堆疊參數（入口 ESP +8）：法術編號，傳給 fd2_deduct_caster_mp 的第 2 個參數，並在每個目標傳給 fd2_calc_magic_damage 的第 2 個參數。依據：0002159a, 000215a2, 00021820, 0002182e
 - 第 3 個堆疊參數（入口 ESP +0xC）：目標數，目標迴圈計數 EBX 的有號上限，≤ 0 時不處理任何目標。依據：0002181a, 0002181e
 - 第 4 個堆疊參數（入口 ESP +0x10）：目標的 runtime_char 索引 byte 陣列位址，第 EBX 個 byte 是第 EBX 個目標，零擴展後傳給 fd2_calc_magic_damage、fd2_show_damage_number 或 fd2_show_miss_indicator。依據：00021824, 0002182a, 0002180a, 0002183a
-- 沒有回傳值：返回前 EAX 是 fd2_animate_spell_projectile_paths 留下的值，本函式沒有設定結果。依據：00021852, 0002185e
+- 沒有回傳值：返回前 EAX 是 fd2_animate_floating_damage_queue 留下的值，本函式沒有設定結果。依據：00021852, 0002185e
 
 ## 手寫組語函式
 - 否：入口是 `PUSH 0x6c` 加 `CALL __CHK` 的編譯器序言，保存暫存器、`SUB ESP,0x40` 配置框架，以 MOVSD 複製常數表到區域陣列、IDIV 前 SAR 31 符號擴展與 cdecl 呼叫後 `ADD ESP` 清除都是編譯器寫法。依據：00021548, 0002154d, 00021556, 00021562, 00021760, 000215a7

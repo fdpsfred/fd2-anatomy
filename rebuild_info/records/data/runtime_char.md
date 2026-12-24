@@ -13,7 +13,7 @@
 | --- | --- | --- | --- | --- |
 | +0x00 | 1 | `pos_x` | uint8 | 戰場格 x（0x10EC5 寫、0x13EDA 讀） |
 | +0x01 | 1 | `pos_y` | uint8 | 戰場格 y（0x10ECB 寫、0x13EE1 讀） |
-| +0x02 | 1 | `sprite_slot` | uint8 | fd2_load_portrait_to_cache 回傳的肖像快取槽（0x10EE2、0x10391）；讀出後乘 0xC 當 sprite 位移表索引（0x1C38B、0x1CE2D） |
+| +0x02 | 1 | `sprite_slot` | uint8 | fd2_load_map_sprites_to_cache 回傳的肖像快取槽（0x10EE2、0x10391）；讀出後乘 0xC 當 sprite 位移表索引（0x1C38B、0x1CE2D） |
 | +0x03 | 1 | `facing` | uint8 `/* enum facing */` | 面向：四個走步函式各寫 0、1、2、3（0x12EDF、0x13040、0x131BA、0x13349），fd2_face_char_toward_target 依目標方位寫同一組值（0x1F0B0-0x1F0D4） |
 | +0x04 | 1 | `walk_phase` | uint8 | 走步動畫相位（0x12F7C 寫、0x12A73 讀；0x1394C 清 0） |
 | +0x05 | 1 | `flags` | uint8 `/* enum char_flag */` | 位元 0 死亡（0x3455F AND 1 回傳、0x32993 寫 1）、位元 2 不能行動（只被測試：0x11832、0x13ACA、0x170E4，沒有任何指令設它）、位元 7 本回合已行動（0x13530 OR 0x80、0x13555 AND 0x7F） |
@@ -166,7 +166,7 @@ fd2_enemy_turn_action_dispatcher 取出低 4 bit（0x13AD4-0x13AD9）後依序�
   - rest_gfx_rndscene，fd2_paint_char_sprite_at_world_pos（ESI 是 0x12835 MOVZX 讀出的 +0x03）：I:0001289a:1（0x1289A CMP ESI,0x1，成立時行走位移 −4）寫 `FACING_LEFT`；I:000128a6:1（0x128A6 CMP ESI,0x2，成立時 −0x720）寫 `FACING_UP`。
   - rest_gfx_rndscene，fd2_paint_char_sprite_at_world_with_mode：I:0001daa3:1（0x1DAA3 CMP EDX,0x1，成立時 −4）寫 `FACING_LEFT`；I:0001daaf:1（0x1DAAF CMP EDX,0x2，成立時列距取負再 ×4）寫 `FACING_UP`。
   - rest_gfx_rndscene，fd2_redraw_terrain_tiles_under_chars（EBP 是 0x12A6F MOVZX 讀出的 +0x03；0x12AA7 TEST EBP,EBP 為 0 時重畫 y+1 的格）：I:00012a01:1（0x12A01 CMP EBP,0x1，成立時 0x12A0B SUB ESI,EBP 得 x−1，重畫左邊兩格）寫 `FACING_LEFT`；I:00012ab6:1（0x12AB6 CMP EBP,0x2，成立時 0x12ABB SUB EBX,EBP 得 y−2；不成立走 0x12ABF-0x12AC0 的 x+1）寫 `FACING_UP`。
-  - rest_battle_battle，fd2_compute_combat_bubble_screen_pos：I:0001ec74:1（0x1EC70 MOVZX 讀 +0x03、0x1EC74 CMP EAX,0x2、0x1EC77 JGE）寫 `FACING_UP`（條件是 `facing < FACING_UP`，即向下或向左）。
+  - rest_battle_battle，fd2_compute_combat_panel_screen_pos：I:0001ec74:1（0x1EC70 MOVZX 讀 +0x03、0x1EC74 CMP EAX,0x2、0x1EC77 JGE）寫 `FACING_UP`（條件是 `facing < FACING_UP`，即向下或向左）。
   - params_field_chtrans，傳給 fd2_setup_chars_and_camera_for_intro 第 9 個參數（額外角色的面向，callee 0x23454-0x23458 取低 byte 寫進 +0x03；每筆都是該次呼叫第 3 個 PUSH，之後還有 8 個 PUSH 才到 CALL）：I:00023231:0（0x23231 PUSH 0x0，CALL 0x2324C）`FACING_DOWN`；I:0002333e:0（0x2333E PUSH 0x2，CALL 0x23358）`FACING_UP`；I:000234e6:0（0x234E6 PUSH 0x0，CALL 0x234FE）`FACING_DOWN`；I:00023810:0（0x23810 PUSH 0x0，CALL 0x2382B）`FACING_DOWN`；I:00023a46:0（0x23A46 PUSH 0x2，CALL 0x23A5E）`FACING_UP`；I:00023bee:0（0x23BEE PUSH 0x2，CALL 0x23C04）`FACING_UP`；I:00023d1e:0（0x23D1E PUSH 0x1，CALL 0x23D39）`FACING_LEFT`；I:00024141:0（0x24141 PUSH 0x1，CALL 0x2415B）`FACING_LEFT`；I:000244f7:0（0x244F7 PUSH 0x2，CALL 0x24512）`FACING_UP`；I:00024799:0（0x24799 PUSH 0x2，CALL 0x247B4）`FACING_UP`；I:00025799:0（0x25799 PUSH 0x0，CALL 0x257B4）`FACING_DOWN`（這次呼叫第 6 個參數是 0x2579D 推入的 0，callee 在 0x2342B-0x23430 判定沒有額外角色，這個面向值沒有被用到；它仍在面向參數的位置，照面向值寫）。
   - params_field_chtrans，傳給同一個函式第 3 個參數（全部角色共用的面向，callee 0x23412 無號小於 4 時由 0x23419-0x2341D 取低 byte 寫進 +0x03；每筆之後還有 2 個 PUSH 才到 CALL）：I:000234f2:0（0x234F2 PUSH 0x2，CALL 0x234FE）`FACING_UP`；I:00023a52:0（0x23A52 PUSH 0x0，CALL 0x23A5E）`FACING_DOWN`；I:00025135:0（0x25135 PUSH 0x2，CALL 0x25141）`FACING_UP`。
   - 面向值的個數 4，寫 `FACING_COUNT`（本次在 `enum facing` 新增的成員，見「套用」）：params_field_chtrans 的 I:00023412:1（fd2_setup_chars_and_camera_for_intro，0x23412 CMP dword ptr [ESP+0x1C],0x4／0x23417 JNC：第 3 個參數無號小於 4 是面向值，否則是每個角色一個面向 byte 的陣列位址，0x23422-0x23426）；rest_anim_anicombt 的 I:0001dd09:1（fd2_play_death_animation_and_mark_dead，0x1DD09 MOV ECX,0x4、0x1DD0E-0x1DD15 以 EDI 的畫格索引 IDIV ECX、0x1DD17 把餘數 DL 寫進 +0x03，讓陣亡角色輪流轉四個方向）。
@@ -272,7 +272,7 @@ enum facing {
 | local:fd2_chapter_event_handler_1e__ch9_laiting_defeat:iVar2 | 0xc | 1 | 0xC | 00034a85,00034a8a,00034a8c-00034a9c,00034aa1-00034aa5 | 保留字面：章節劇情指定的 runtime_char 陣列角色槽編號，由出場資料順序決定，沒有可重用的名稱 |
 | local:fd2_load_chapter_battle_data:pTemplate\|m:g:data_fd2_shared_menu_party_roster_buffer_ptr | 0x50 | 1 | RUNTIME_CHAR_SIZE | 00010ace |  |
 | local:fd2_render_full_char_stat_panel:iVar1 | 0x3 | 1 | STATUS_SLOT_COUNT - STATUS_POISON | 00018271,00018275,00018276,00018279 |  |
-| local:fd2_tick_summon_anim_variant_c_5slot_radial:var_14\|m:f:runtime_char.team | 0x0 | 2 | TEAM_ENEMY | 00027053,00027058 |  |
+| local:fd2_tick_cast_anim_thunderclap:var_14\|m:f:runtime_char.team | 0x0 | 2 | TEAM_ENEMY | 00027053,00027058 |  |
 | m:b:m:g:data_fd2_battle_runtime_char_array_ptr+0x3 | 0x0 | 1 | FACING_DOWN | 000134f7 |  |
 | m:b:m:g:data_fd2_battle_runtime_char_array_ptr+0x5 | 0x1 | 1 | CHARFLAG_DEAD | 00014721,00014725 |  |
 | m:b:ptr:f:runtime_char[]+0x3 | 0x0 | 1 | FACING_DOWN | 0001f0ca,0001f0d4 |  |
@@ -332,7 +332,7 @@ enum facing {
 | m:f:runtime_char.form_id | 0x6 | 1 | - | 00034ada | → consts_char_id：屬於角色編號列舉（char_id 編號空間的 CHAR_／UNIT_ 常數，含 0x20–0x43 轉職形態）的資料物件：值是 form_id／char_id 的特定編號，不是 runtime_char 的版面或欄位列舉（寫進 form_id 的 6 萊汀） |
 | m:f:runtime_char.form_id | 0x7 | 1 | - | 000317f0,000317f3 | → consts_char_id：屬於角色編號列舉（char_id 編號空間的 CHAR_／UNIT_ 常數，含 0x20–0x43 轉職形態）的資料物件：值是 form_id／char_id 的特定編號，不是 runtime_char 的版面或欄位列舉（7 蘭斯洛特） |
 | m:f:runtime_char.form_id | 0x9 | 1 | - | 00031829,0003182c | → consts_char_id：屬於角色編號列舉（char_id 編號空間的 CHAR_／UNIT_ 常數，含 0x20–0x43 轉職形態）的資料物件：值是 form_id／char_id 的特定編號，不是 runtime_char 的版面或欄位列舉（9 悠妮） |
-| m:f:runtime_char.form_id | 0x12 | 1 | - | 000317eb,000317ee,0003180a | → consts_promotion：屬於轉職資料（基本形態編號上限 0x12，等於 data_fd2_ui_per_basic_portrait_class_change_key_item_id_table 的長度）的資料物件 |
+| m:f:runtime_char.form_id | 0x12 | 1 | - | 000317eb,000317ee,0003180a | → consts_promotion：屬於轉職資料（基本形態編號上限 0x12，等於 data_fd2_ui_per_basic_form_class_change_key_item_id_table 的長度）的資料物件 |
 | m:f:runtime_char.form_id | 0x1a | 1 | - | 00028c27,00028c2c | → consts_char_id：屬於角色編號列舉（char_id 編號空間的 CHAR_／UNIT_ 常數，含 0x20–0x43 轉職形態）的資料物件：值是 form_id／char_id 的特定編號，不是 runtime_char 的版面或欄位列舉（形態 0x1A） |
 | m:f:runtime_char.form_id | 0x1c | 2 | - | 0001f1a3,0001f1a7,0001f1aa,0001f1c9 | → consts_char_id：屬於角色編號列舉（char_id 編號空間的 CHAR_／UNIT_ 常數，含 0x20–0x43 轉職形態）的資料物件：值是 form_id／char_id 的特定編號，不是 runtime_char 的版面或欄位列舉（0x1C） |
 | m:f:runtime_char.form_id | 0x1e | 2 | - | 0001e2e0,0001e2e3,0001e2ea | → consts_char_id：屬於角色編號列舉（char_id 編號空間的 CHAR_／UNIT_ 常數，含 0x20–0x43 轉職形態）的資料物件：值是 form_id／char_id 的特定編號，不是 runtime_char 的版面或欄位列舉（形態 0x1E） |
@@ -366,7 +366,7 @@ enum facing {
 | m:f:runtime_char.team | 0x0 | 9 | TEAM_ENEMY | 00014ae4,00014ae8 |  |
 | m:f:runtime_char.team | 0x1 | 4 | TEAM_NPC | 0001ae40,0001ae44,0001ae47 |  |
 | m:f:runtime_char.team | 0x2 | 12 | TEAM_PLAYER | 00010aad |  |
-| m:g:data_fd2_battle_current_active_char_idx | 0x0 | 1 | 0x0 | 0001a781 | 保留字面：戰場陣列的第 0 個角色槽（0x10A6D-0x10A7B 從名冊第 0 筆複製而來；推論：就是主角），是陣列索引 0，沒有可重用的名稱；0x1A781 把它寫進 0x53AE9，我方回合從槽 0 開始 |
+| m:g:data_fd2_battle_next_ready_unit_search_idx | 0x0 | 1 | 0x0 | 0001a781 | 保留字面：戰場陣列的第 0 個角色槽（0x10A6D-0x10A7B 從名冊第 0 筆複製而來；推論：就是主角），是陣列索引 0，沒有可重用的名稱；0x1A781 把它寫進 0x53AE9，我方回合從槽 0 開始 |
 | m:g:data_fd2_battle_party_member_count | 0x3 | 1 | 0x3 | 00035dd6,00035ddb,00035de3,00035f12,00035f25 | 保留字面：第 29 章劇情的候選角色槽個數（0x35DD6-0x35DE3 把角色總數的低 byte 減 3 存進格事件旗標第 0x15 項，當最後三個角色槽的第一個），是該章劇情的數，不是角色槽編號，也沒有可重用的名稱 |
 | m:g:data_fd2_battle_party_member_count | 0x10 | 1 | 0x10 | 00024ebe,00024ec3,00024ec6,00024ecc,00024efe,00024f00 | 保留字面：第 26 章掃描迴圈的起始角色槽，即我方之後的第一個角色槽：迴圈本體（0x24ECE-0x24EF0）只以 EDX×0x50 取戰場陣列元素、比對 +0x07 並寫 +0x00／+0x01，沒有索引 0x24EB7 複製的 16 byte 場景表，所以它是角色槽編號而不是表的長度（兩者同值是因為場景表每個我方角色槽一項）。16 是第 26 章出場資料檔頭 +1 的我方角色槽數（FDFIELD.DAT 的值；我方角色槽數不是固定常數：0x1098B 把該章出場資料檔頭 +1 載入 0x53BE7，0x10AD9 以它當我方填入迴圈的上限），是該章劇情寫死的數，不設全域常數 |
 | m:g:data_fd2_battle_runtime_char_array_ptr | 0xb | 1 | offsetof(runtime_char, inventory) + offsetof(inventory_slot, item_id) | 0001b73f,0001b745-0001b74c |  |
@@ -2505,7 +2505,7 @@ enum facing {
 | M:000317de:R | runtime_char.form_id |  |
 | M:000317e2:R | runtime_char.level |  |
 | I:000317e6:1 | - | → consts_promotion：屬於轉職規則數值的資料物件（可轉職的最低等級 20） |
-| I:000317eb:1 | - | → consts_promotion：屬於轉職資料（基本形態編號上限 0x12，等於 data_fd2_ui_per_basic_portrait_class_change_key_item_id_table 的長度）的資料物件 |
+| I:000317eb:1 | - | → consts_promotion：屬於轉職資料（基本形態編號上限 0x12，等於 data_fd2_ui_per_basic_form_class_change_key_item_id_table 的長度）的資料物件 |
 | I:000317f0:1 | - | → consts_char_id：屬於角色編號列舉（char_id 編號空間的 CHAR_／UNIT_ 常數，含 0x20–0x43 轉職形態）的資料物件：值是 form_id／char_id 的特定編號，不是 runtime_char 的版面或欄位列舉（7 蘭斯洛特） |
 | I:00031802:1 | - | → consts_promotion：屬於轉職資料（基本形態到預設轉職形態的編號位移 0x20）的資料物件 |
 | I:00031825:1 | - | → consts_promotion：屬於轉職資料（基本形態到持道具轉職形態的編號位移 0x32）的資料物件：角色編號空間的算術，不是 runtime_char 的版面 |

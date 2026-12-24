@@ -148,7 +148,7 @@ uint32 fd2_check_party_has_char_id(uint32 char_id)
  * The scan reads records 1 .. max_chars through
  * data_fd2_battle_runtime_char_array_ptr. Before calling the
  * recruitment screen, fd2_chapter_transition_menu and
- * fd2_chapter_transition_with_intro point that
+ * fd2_enter_town_facility point that
  * pointer at the party roster buffer, and fd2_reorder_party_by_selection
  * has just moved the picked members to roster entries 1 .. max_chars,
  * so the scan covers exactly the picked members. Entry 0 (the lord) is
@@ -224,7 +224,7 @@ int fd2_require_char_id_in_active_party(uint32 max_chars, uint8 /* enum char_id 
  *     count reaches the cap after a toggle.
  *
  * In the original the loop exits into the MOV EAX,EBX / POP EBX / RET
- * tail of fd2_chapter_intro_menu_input_loop (0x2D85B), which lives in
+ * tail of fd2_town_facility_menu_input_loop (0x2D85B), which lives in
  * another source file; here the function has its own.
  * ---------------------------------------------------------------- */
 int fd2_count_selected_chars(uint32 sel_state)
@@ -325,7 +325,7 @@ void fd2_reorder_party_by_selection(const uint8 *selected)
  *
  * The roster order decides which sprite fills each slot of the
  * FDICON.B24 sprite cache, so the cache is rebuilt: the old cache is
- * freed, the count reset to 0, and fd2_load_portrait_to_cache loads the
+ * freed, the count reset to 0, and fd2_load_map_sprites_to_cache loads the
  * form_id of every roster slot 0 .. member_count - 1 in order. The
  * fopen result is used without a NULL check.
  *
@@ -375,15 +375,15 @@ void fd2_pin_required_char_to_party_slot1(uint8 /* enum char_id */ char_id)
 
     free(snapshot);
 
-    free(data_fd2_portrait_sprite_cache);
+    free(data_fd2_map_sprite_cache);
     fp = fopen("FDICON.B24", "rb");
-    data_fd2_resource_portrait_cache_count = 0;
+    data_fd2_resource_map_sprite_cache_count = 0;
     /* form_id of roster slot iter, as a byte offset from the roster
      * pointer with the field offset first: the original loads the pointer
      * into ECX before computing iter * 0x50 (0x322E5-0x322F5); the other
      * forms load it after the index or add it from memory. */
     for (iter = 0; iter < data_fd2_shared_menu_party_member_count; iter++) {
-        fd2_load_portrait_to_cache(
+        fd2_load_map_sprites_to_cache(
             *(*(uint8 **)&data_fd2_shared_menu_party_roster_buffer_ptr
               + offsetof(runtime_char, form_id) + iter * RUNTIME_CHAR_SIZE),
             (uint32)fp);
@@ -398,7 +398,7 @@ void fd2_pin_required_char_to_party_slot1(uint8 /* enum char_id */ char_id)
  *
  * No instruction in the original calls 0x353CC. It is entered three ways:
  *   - JMP 0x353CC at 0x35893, the tail of
- *     fd2_cinematic_chapter_portrait_dump_with_white_flash (its src/ writes
+ *     fd2_cinematic_place_spawn_group_with_white_flash (its src/ writes
  *     the tail as a call to this function);
  *   - falling through from fd2_chapter_event_handler_36__ch24_cinematic,
  *     whose last pan ends at 0x353C9 just before this entry;

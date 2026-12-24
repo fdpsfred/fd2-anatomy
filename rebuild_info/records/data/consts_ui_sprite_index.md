@@ -26,25 +26,25 @@
 - **回合旗幟 0x50～0x52**：`fd2_render_phase_banner_frame`（0x1F42D）把第 2 個參數的精靈畫在左邊（x = 0x55 − 位移，0x1F439-0x1F461），固定的 0x51 畫在右邊（x = 位移 + 0xA5，0x1F46B-0x1F48F）；滑入、滑出同樣以參數加 0x51（0x1F274-0x1F2AE）。呼叫者 `fd2_run_full_turn_cycle` 在敵方回合前傳 0x52（0x1A525、0x1A539）、我方回合傳 0x50（0x1A5CF、0x1A5E6）。命名 `UI_SPRITE_PHASE_BANNER_PLAYER`、`UI_SPRITE_PHASE_BANNER_ENEMY`、`UI_SPRITE_PHASE_BANNER_RIGHT`。同函式 0x1F43D、0x1F46D 的 0x52 是 y 座標，與敵方旗幟只是同值，不是本單位的候選。
 - **回合數動畫 0x53～0x5B**：0x1A63D／0x104BE `LEA EAX,[ESI/EBX+0x53]` 畫第 0～8 格（0x1A638／0x104B9 `CMP ...,0x9`），之後的放大動畫固定畫最後一格 0x5B（0x1A6AD、0x1052E）。命名 `UI_SPRITE_TURN_BANNER_FIRST`、`UI_SPRITE_TURN_BANNER_LAST`。
 - **0x5C**：`fd2_draw_spell_selection_list` 0x1CF52 在每個法術的 MP 消耗數字（0x1CF89，綠色 2 位數）左邊畫的 20×8 圖示，命名 `UI_SPRITE_SPELL_LIST_MP`。
-- **飄浮數字 0x5E、0x69**：`fd2_show_damage_number` 的第 2 個參數。0x1E1BD-0x1E1C7 把它加上 sprintf 出的每位 ASCII 數字再減 0x30，存進 0x53C6C 的佇列；`fd2_animate_spell_projectile_paths` 0x1E03F-0x1E049 以 [0x53A81] 的位移表取精靈，0x1E0B0 交給 `fd2_blit_sprite_with_decoded_pixels`（0x4E85B）畫。它在 0x4E87B 逐像素呼叫 `fd2_decode_dialog_pixel_byte`（0x4E916），像素為 0 時不畫（0x4E880-0x4E884）。所以這兩組精靈不是其他精靈的 RLE 格式，而是「大於 0xC0 的 byte 為後一 byte 的重複次數」的像素串（用 `tools/decoders/rle_decoder.py` 的 `dialog_pixel_decode` 解出）。兩組各 11 張 6×7（0x6C 是 5×7）：'0'～'9' 之後一張「?」（0x68、0x73），字形相同，只有顏色不同——0x5E 組是 palette 0xC8、0xCA（基本色盤下是白色帶淡藍陰影，與白色數字組的 0xA9、0xAD 相近），0x69 組是 0x11、0x13（綠色，與綠色數字組的 0x10、0x12 相近），外框都是 0xFE（黑）。用途不能拿來命名：0x5E 組除了傷害（道具的攻擊效果、攻擊法術、全畫面閃光法術、目標法術兩型、異常狀態附加的傷害、地震），`fd2_apply_item_stat_modifier_with_anim` 在 0x210D8 `ADD word ptr [EAX],DX` 把道具的永久能力提升加到能力值之後，0x210DF `PUSH 0x5e`、0x210E5 呼叫 `fd2_show_damage_number`，也用它畫提升量（src/spell/spelleff.c 第 185 行，`USE_EFFECT_RAISE_AP`／`_DP`／`_DX`／`_HP_MAX`／`_MP_MAX`／`_MOVE_RANGE`）；0x69 組用於回復（MP 回復道具、解除異常狀態的回復、群體回復、回復法術）與暫時增益（AP、DP、DX 提升法術）。所以依字形與顏色命名 `UI_SPRITE_FLOAT_DIGITS_WHITE`（0x5E）、`UI_SPRITE_FLOAT_DIGITS_GREEN`（0x69），比照 param_fd2_blit_24x24_at_window_relative_pos 的 `enum cursor_sprite`（名稱描述精靈畫出的樣子，不是它在某個用途中的角色）與本 enum 三組數字的 `_WHITE`／`_GREEN`／`_YELLOW`。
+- **飄浮數字 0x5E、0x69**：`fd2_show_damage_number` 的第 2 個參數。0x1E1BD-0x1E1C7 把它加上 sprintf 出的每位 ASCII 數字再減 0x30，存進 0x53C6C 的佇列；`fd2_animate_floating_damage_queue` 0x1E03F-0x1E049 以 [0x53A81] 的位移表取精靈，0x1E0B0 交給 `fd2_blit_sprite_with_decoded_pixels`（0x4E85B）畫。它在 0x4E87B 逐像素呼叫 `fd2_decode_dialog_pixel_byte`（0x4E916），像素為 0 時不畫（0x4E880-0x4E884）。所以這兩組精靈不是其他精靈的 RLE 格式，而是「大於 0xC0 的 byte 為後一 byte 的重複次數」的像素串（用 `tools/decoders/rle_decoder.py` 的 `dialog_pixel_decode` 解出）。兩組各 11 張 6×7（0x6C 是 5×7）：'0'～'9' 之後一張「?」（0x68、0x73），字形相同，只有顏色不同——0x5E 組是 palette 0xC8、0xCA（基本色盤下是白色帶淡藍陰影，與白色數字組的 0xA9、0xAD 相近），0x69 組是 0x11、0x13（綠色，與綠色數字組的 0x10、0x12 相近），外框都是 0xFE（黑）。用途不能拿來命名：0x5E 組除了傷害（道具的攻擊效果、攻擊法術、全畫面閃光法術、目標法術兩型、異常狀態附加的傷害、地震），`fd2_apply_item_stat_modifier_with_anim` 在 0x210D8 `ADD word ptr [EAX],DX` 把道具的永久能力提升加到能力值之後，0x210DF `PUSH 0x5e`、0x210E5 呼叫 `fd2_show_damage_number`，也用它畫提升量（src/spell/spelleff.c 第 185 行，`USE_EFFECT_RAISE_AP`／`_DP`／`_DX`／`_HP_MAX`／`_MP_MAX`／`_MOVE_RANGE`）；0x69 組用於回復（MP 回復道具、解除異常狀態的回復、群體回復、回復法術）與暫時增益（AP、DP、DX 提升法術）。所以依字形與顏色命名 `UI_SPRITE_FLOAT_DIGITS_WHITE`（0x5E）、`UI_SPRITE_FLOAT_DIGITS_GREEN`（0x69），比照 param_fd2_blit_24x24_at_window_relative_pos 的 `enum cursor_sprite`（名稱描述精靈畫出的樣子，不是它在某個用途中的角色）與本 enum 三組數字的 `_WHITE`／`_GREEN`／`_YELLOW`。
 - **正負號 0x83、0x84**：`fd2_render_signed_modifier_with_icon` 0x1AEBC 預設 0x83，值為負時 0x1AECC 改 0x84，0x1AEE3 起以位移表取精靈。精靈是「+」與「−」。命名 `UI_SPRITE_SIGN_PLUS`、`UI_SPRITE_SIGN_MINUS`。
 - **部隊總覽 0x85～0x88**：`fd2_render_party_status_overview_content` 依序把 0x85 畫在 (0x6D,0x13)、0x86 在 (0x4B,0x25)、0x87 在 (0x4B,0x9B)、0x88 在 (0x81,0xAC)（0x1B432-0x1B491）。依寬高：0x85（102×17）蓋住章號 (0x8F,0x18) 與回合數 (0xBC,0x18)；0x86（170×117）蓋住勝利與敗北條件文字（y 0x3D、0x74）；0x87（170×16）蓋住三隊存活數（y 0x9F）；0x88（63×15）蓋住金錢（(0x8C,0xB0)）。所以它們依序是章與回合的標題列、條件面板、存活數列、金錢欄（由位置與大小推得，未看圖確認文字內容）。命名 `UI_SPRITE_OVERVIEW_CHAPTER_TURN`、`UI_SPRITE_OVERVIEW_CONDITIONS`、`UI_SPRITE_OVERVIEW_TEAM_COUNTS`、`UI_SPRITE_OVERVIEW_GOLD`。
 - **0x89**：`fd2_run_recruitment_or_branch_screen` 0x3199F 把它（86×86）畫在招募畫面面板緩衝區 +0x8C5，即第 7 列第 5 欄，狀態畫面左上面板（肖像框）的位置；命名 `UI_SPRITE_RECRUIT_LEFT_PANEL`。
 
-### 2. 角色資源精靈表 `enum portrait_sheet_sprite`（gfx.h，FDOTHER.DAT[6]，`data_fd2_resource_portrait_sheet_ptr`）
+### 2. 角色資源精靈表 `enum effect_sheet_sprite`（gfx.h，FDOTHER.DAT[6]，`data_fd2_resource_effect_sheet_ptr`）
 
-- 0x27～0x30：`fd2_animate_combat_speech_bubbles` 0x1EB64 `LEA ESI,[EBX+0x27]`，EBX 0～9（0x1EB5B `CMP EBX,0xA`），畫在戰鬥者的 `combat_bubble_pos`，精靈表是 [0x53AD1]（0x1EB7E）。這 10 格的寬高由 43×9 長到 82×16，最後一格 0x30 就是 `fd2_render_combat_combatant_panels` 在同一位置畫的戰鬥面板底框（0x1E64D、0x1E6CA，精靈表 [0x53AD1]）。所以這段動畫是戰鬥面板展開的過程。命名 `PORTRAIT_SHEET_COMBAT_PANEL_OPEN_FIRST`（0x27）、`PORTRAIT_SHEET_COMBAT_PANEL`（0x30）。
-- 0x4A、0x4B：`fd2_animate_spell_full_screen_flash` 0x1CAD3、0x1CAFA 推給 `fd2_composite_chars_with_spell_effect_overlay` 的第 4 個參數（在每個目標上合成的 24×24 精靈），兩張分別合成到兩個緩衝區再交替顯示。命名 `PORTRAIT_SHEET_SPELL_FLASH_A`、`PORTRAIT_SHEET_SPELL_FLASH_B`。
+- 0x27～0x30：`fd2_animate_combat_panels_open` 0x1EB64 `LEA ESI,[EBX+0x27]`，EBX 0～9（0x1EB5B `CMP EBX,0xA`），畫在戰鬥者的 `combat_panel_pos`，精靈表是 [0x53AD1]（0x1EB7E）。這 10 格的寬高由 43×9 長到 82×16，最後一格 0x30 就是 `fd2_render_combat_combatant_panels` 在同一位置畫的戰鬥面板底框（0x1E64D、0x1E6CA，精靈表 [0x53AD1]）。所以這段動畫是戰鬥面板展開的過程。命名 `EFFECT_SHEET_COMBAT_PANEL_OPEN_FIRST`（0x27）、`EFFECT_SHEET_COMBAT_PANEL`（0x30）。
+- 0x4A、0x4B：`fd2_animate_spell_full_screen_flash` 0x1CAD3、0x1CAFA 推給 `fd2_composite_chars_with_spell_effect_overlay` 的第 4 個參數（在每個目標上合成的 24×24 精靈），兩張分別合成到兩個緩衝區再交替顯示。命名 `EFFECT_SHEET_SPELL_FLASH_A`、`EFFECT_SHEET_SPELL_FLASH_B`。
 - 沿用 spell.h `enum warp_portal_open_anim` 的寫法：同一張表的其他索引由各自的子系統命名，本 enum 只放本單位的四個值。
 
 ### 3. 選單畫面圖集 `enum menu_screen_sprite`（ui_menu.h，`data_fd2_ui_menu_screen_sprite_atlas_buf_ptr` [0x54147]）
 
 這張圖集依畫面載入不同的 FDOTHER.DAT 項目，解出的幾個項目在下列索引的寬高都相同（0：320×200 背景；3～0xA：24×20；0xB～0xE：8×9；0xF：6×8；0x11：8×9），程式也不分載入的是哪一項就用同一組索引（object2_00053f42 的設計第 6 項）。
 
-- 0：全畫面背景（0x2E3AC、0x2E5B0）。同一張圖集在 `fd2_run_chapter_intro_menu_typeB`／`typeC` 的同一用法（0x2FCC6、0x2FEAE、0x30770、0x30924）在第 1 階段歸為 `plain_value`、src/ 是字面 0；本單位的兩筆也保留字面 0，與它們一致。
-- 3：角落精靈。`fd2_render_chapter_intro_dialog_panels` 0x2DA4D-0x2DA58 以 游標×2 + 3 + 畫格/2 取精靈；`fd2_wait_input_with_chapter_dialog_blink` 0x2D8F2 `LEA EDX,[ESI+ESI+3]`，ESI 等於游標時 0x2D8FE 加 1；`fd2_animate_chapter_intro_dialog_wings` 0x2D746 同樣是 i×2+3。角落 i 是 3+2i（未選）與 4+2i（選中）。命名 `MENU_SCREEN_SPRITE_CORNER_FIRST`。
-- 0xB、0xD：`fd2_render_chapter_intro_dialog_panels` 在捲動位置不為 0 時以 0xB + 畫格/2 畫在 0xA972A（第 120 列第 298 欄，0x2DAC5、0x2DB5A，0x2DAE8），在 捲動位置 + 可見格數 < 項目數 時以 0xD + 畫格/2 畫在 0xAE36A（第 181 列第 298 欄，0x2DB13、0x2DBA8，0x2DB26）；不能捲動時兩處都改畫位移表 +0x4A 的精靈（索引 0x11，0x2DADF、0x2DB3D、0x2DB74、0x2DBC2）。所以 0xB／0xC 是上方的「上面還有」箭頭、0xD／0xE 是下方的「下面還有」箭頭，不是第 1 階段說的左右箭頭。命名 `MENU_SCREEN_SPRITE_SCROLL_UP`、`MENU_SCREEN_SPRITE_SCROLL_DOWN`，0x11 一併定義為 `MENU_SCREEN_SPRITE_SCROLL_NONE`（它的使用處是位移表的位移 +0x4A，不是本單位的候選，src/ 不改）。
-- 0xF：價格左邊的金幣圖示（`fd2_render_shop_item_grid` 0x2DE89、`fd2_render_promote_members_grid` 0x30B1F，精靈表 0x2DE8B、0x30B21 `PUSH [0x54147]`）。命名 `MENU_SCREEN_SPRITE_GOLD`。它與 UI 精靈表的 0xF（0x16A07，外框右邊第一格）是不同表的不同精靈。
+- 0：全畫面背景（0x2E3AC、0x2E5B0）。同一張圖集在 `fd2_run_town_tavern_menu`／`typeC` 的同一用法（0x2FCC6、0x2FEAE、0x30770、0x30924）在第 1 階段歸為 `plain_value`、src/ 是字面 0；本單位的兩筆也保留字面 0，與它們一致。
+- 3：角落精靈。`fd2_render_town_menu_panels` 0x2DA4D-0x2DA58 以 游標×2 + 3 + 畫格/2 取精靈；`fd2_wait_input_with_town_menu_blink` 0x2D8F2 `LEA EDX,[ESI+ESI+3]`，ESI 等於游標時 0x2D8FE 加 1；`fd2_animate_town_menu_options_spread` 0x2D746 同樣是 i×2+3。角落 i 是 3+2i（未選）與 4+2i（選中）。命名 `MENU_SCREEN_SPRITE_OPTION_FIRST`。
+- 0xB、0xD：`fd2_render_town_menu_panels` 在捲動位置不為 0 時以 0xB + 畫格/2 畫在 0xA972A（第 120 列第 298 欄，0x2DAC5、0x2DB5A，0x2DAE8），在 捲動位置 + 可見格數 < 項目數 時以 0xD + 畫格/2 畫在 0xAE36A（第 181 列第 298 欄，0x2DB13、0x2DBA8，0x2DB26）；不能捲動時兩處都改畫位移表 +0x4A 的精靈（索引 0x11，0x2DADF、0x2DB3D、0x2DB74、0x2DBC2）。所以 0xB／0xC 是上方的「上面還有」箭頭、0xD／0xE 是下方的「下面還有」箭頭，不是第 1 階段說的左右箭頭。命名 `MENU_SCREEN_SPRITE_SCROLL_UP`、`MENU_SCREEN_SPRITE_SCROLL_DOWN`，0x11 一併定義為 `MENU_SCREEN_SPRITE_SCROLL_NONE`（它的使用處是位移表的位移 +0x4A，不是本單位的候選，src/ 不改）。
+- 0xF：價格左邊的金幣圖示（`fd2_render_shop_item_grid` 0x2DE89、`fd2_render_revive_members_grid` 0x30B1F，精靈表 0x2DE8B、0x30B21 `PUSH [0x54147]`）。命名 `MENU_SCREEN_SPRITE_GOLD`。它與 UI 精靈表的 0xF（0x16A07，外框右邊第一格）是不同表的不同精靈。
 - 0x17：`fd2_animate_shop_transaction_feedback` 武器店、道具店、教會、神秘商店四個分支的交易動畫都從 0x17 起（0x2F4DE、0x2F51F、0x2F577、0x2F60F）。命名 `MENU_SCREEN_SPRITE_TRADE_ANIM_FIRST`。
 
 ### 4. 標題主選單精靈表 `enum title_menu_sprite`（gfx.h，FDOTHER.DAT[7]，`FDOTHER_TITLE_MENU_SPRITES`）
@@ -57,7 +57,7 @@
 
 ## 型別、長度、邊界與依據
 
-- 四個 enum 的值域是 0～0x89。所有使用處都是指派、加法、相等比較、傳參與回傳，沒有有號大小比較：0x16D2A `CMP ESI,0x14`／`JNZ`、0x1FF88 等 `CMP`／`JNZ`、0x18249／0x1824F `TEST`／`JNZ`。常數與 `int` 相加的地方不涉及有號的比較或除法：`(uint32)(step + UI_SPRITE_TURN_BANNER_FIRST)` 的和轉成 uint32，`fd2_animate_shop_transaction_feedback` 的 `frame + MENU_SCREEN_SPRITE_TRADE_ANIM_FIRST` 直接傳給 `fd2_blit_indexed_sprite_rle` 的 uint32 參數；`fd2_render_chapter_intro_dialog_panels` 的 `data_fd2_chapter_intro_dialog_anim_frame_idx / 2 + MENU_SCREEN_SPRITE_SCROLL_UP` 的除法在加上常數之前，在 int32 的全域上做（0x2DAB7-0x2DAC5）。
+- 四個 enum 的值域是 0～0x89。所有使用處都是指派、加法、相等比較、傳參與回傳，沒有有號大小比較：0x16D2A `CMP ESI,0x14`／`JNZ`、0x1FF88 等 `CMP`／`JNZ`、0x18249／0x1824F `TEST`／`JNZ`。常數與 `int` 相加的地方不涉及有號的比較或除法：`(uint32)(step + UI_SPRITE_TURN_BANNER_FIRST)` 的和轉成 uint32，`fd2_animate_shop_transaction_feedback` 的 `frame + MENU_SCREEN_SPRITE_TRADE_ANIM_FIRST` 直接傳給 `fd2_blit_indexed_sprite_rle` 的 uint32 參數；`fd2_render_town_menu_panels` 的 `data_fd2_ui_town_menu_anim_step / 2 + MENU_SCREEN_SPRITE_SCROLL_UP` 的除法在加上常數之前，在 int32 的全域上做（0x2DAB7-0x2DAC5）。
 - 不在任何參數、回傳或欄位上註明 `/* enum X */`：這些索引經通用的繪製函式（`fd2_blit_sheet_sprite_at_offset` 等）傳給不同的精靈表，參數不屬於單一 enum；`fd2_render_decimal_number_to_buffer` 的第 4 個參數、`fd2_show_damage_number` 的第 2 個參數雖然只收一張表的值，但都是 `uint32`，只在 src/ 用常數，不改 Ghidra 的參數型別。所以不涉及既有 enum 的大小。
 - 本單位沒有全域，也沒有 struct。
 
@@ -72,9 +72,9 @@ followups.tsv 沒有內容。其他紀錄「## 交出的事項」中交給本單
 5. param_fd2_render_decimal_number_to_buffer（43 筆，0x2A、0x1F、0x77 與 0x18813 的 +10）：成立，全部認領。它要求一併改的 src/ 註解與參數名 `color`／`dx_color`（0x18767、0x18776、0x1AF02、0x30B54、0x180FD-0x18178）屬於函式標頭或區域變數，本單位只換常數，交逐函式改寫（「## 交出的事項」）。
 6. params_anim_anicombt（0x5E 9 筆、0x69 7 筆、0x50、0x52 各 2 筆，並請一併核對 0x51）：成立，全部認領；0x51 是右半邊的固定精靈（0x1F299、0x1F37B、0x1F46B，三筆都在候選中）；0x1F43D、0x1F46D 的 0x52 是 y 座標，不合併（設計第 1 節）。
 7. params_gfx_blitspr（0x5B 2 筆、0x51 3 筆、0x30 2 筆）：成立，全部認領。
-8. params_gfx_rndscene（0x1CAD3、0x1CAFA 的 0x4A、0x4B）：成立，認領為 `PORTRAIT_SHEET_SPELL_FLASH_A`／`_B`。
+8. params_gfx_rndscene（0x1CAD3、0x1CAFA 的 0x4A、0x4B）：成立，認領為 `EFFECT_SHEET_SPELL_FLASH_A`／`_B`。
 9. params_gfx_rndstat（0x17、0x1A 4 筆）：成立，認領。
-10. rest_anim_aniui（D:0002d746:1 的 3）：成立，認領為 `MENU_SCREEN_SPRITE_CORNER_FIRST`。
+10. rest_anim_aniui（D:0002d746:1 的 3）：成立，認領為 `MENU_SCREEN_SPRITE_OPTION_FIRST`。
 11. rest_battle_btl_turn（D:0001a63d:1 的 0x53）：成立，認領為 `UI_SPRITE_TURN_BANNER_FIRST`。
 12. rest_gfx_rndstat（D:00018288:1、I:0001850c:1、I:0001aebc:1、I:0001aecc:1）：成立，認領。
 13. rest_input_input（I:00016c6d:1、I:00016d2a:1、D:0002d8f2:1）：成立，認領。
@@ -88,13 +88,13 @@ followups.tsv 沒有內容。其他紀錄「## 交出的事項」中交給本單
 3. 對話框外框精靈 5～8 與 0xE～0x11 是四條邊的第一格與最後一格（16×3、3×16），不是第 1 階段說的「內側角」「次要角」。依據：0001697e-000169ed, 000169f5-00016a52。
 4. 章節開場選單的捲動箭頭 0xB、0xD 是畫在上方與下方的「上面還有」「下面還有」箭頭，不是左右（上一頁、下一頁）箭頭。依據：0002dae8, 0002db26。
 5. 部隊總覽畫面的 0x85～0x88 依位置與大小是「章與回合」標題列、勝敗條件面板、三隊存活數列與金錢欄，不是 rndstat.c 註解寫的「章標籤、回合標籤、金錢標籤、名冊標籤」。依據：0001b432-0001b491。
-6. `fd2_animate_combat_speech_bubbles` 播的不是對話氣泡：10 格精靈逐漸長大，最後一格就是戰鬥面板底框 0x30，這段是戰鬥面板展開的動畫。依據：0001eb64, 0001e64d。
+6. `fd2_animate_combat_panels_open` 播的不是對話氣泡：10 格精靈逐漸長大，最後一格就是戰鬥面板底框 0x30，這段是戰鬥面板展開的動畫。依據：0001eb64, 0001e64d。
 
 ## 交出的事項
 
-- 給逐函式改寫（第 36 張）：下列標頭註解與名稱和本設計矛盾，改寫該函式時更正（本單位只換常數，不動函式標頭，以免與 Ghidra plate 不一致）——src/gfx/rndstat.c `fd2_render_decimal_number_to_buffer` 標頭的「MAX」「99+」與顏色（0x18813、0x18838）、`fd2_render_number_white_when_full` 標頭的「red」與區域變數 `color`（0x18767、0x18776）、`fd2_render_full_char_stat_panel` 標頭的顏色與區域變數 `color`、`dx_color`（0x180FD-0x18178）、`fd2_render_party_status_overview_content` 標頭的四個標籤說明（0x1B432-0x1B491）、`fd2_render_title_menu_options` 標頭的「chapter-overview status tabs」（它是標題主選單的三個選項，0x1FF79）；src/ui_menu/shop.c `fd2_pick_stat_compare_color` 標頭的顏色（0x2EF9D-0x2EFB1）；src/gfx/rndmenu.c 第 731 行「orange (colour 0x77)」（0x30B54）；src/anim/anicombt.c `fd2_show_damage_number` 標頭把 0x5E／0x69 寫成字元 '^'／'i' 與紅綠色（實際是白色與綠色兩組飄浮數字，且 0x5E 組也用於道具的永久能力提升 0x210DF；0x1E0DB、0x1E1BD）、`fd2_animate_combat_speech_bubbles` 標頭的「speech-bubble」（0x1EB64）。
+- 給逐函式改寫（第 36 張）：下列標頭註解與名稱和本設計矛盾，改寫該函式時更正（本單位只換常數，不動函式標頭，以免與 Ghidra plate 不一致）——src/gfx/rndstat.c `fd2_render_decimal_number_to_buffer` 標頭的「MAX」「99+」與顏色（0x18813、0x18838）、`fd2_render_number_white_when_full` 標頭的「red」與區域變數 `color`（0x18767、0x18776）、`fd2_render_full_char_stat_panel` 標頭的顏色與區域變數 `color`、`dx_color`（0x180FD-0x18178）、`fd2_render_party_status_overview_content` 標頭的四個標籤說明（0x1B432-0x1B491）、`fd2_render_title_menu_options` 標頭的「chapter-overview status tabs」（它是標題主選單的三個選項，0x1FF79）；src/ui_menu/shop.c `fd2_pick_stat_compare_color` 標頭的顏色（0x2EF9D-0x2EFB1）；src/gfx/rndmenu.c 第 731 行「orange (colour 0x77)」（0x30B54）；src/anim/anicombt.c `fd2_show_damage_number` 標頭把 0x5E／0x69 寫成字元 '^'／'i' 與紅綠色（實際是白色與綠色兩組飄浮數字，且 0x5E 組也用於道具的永久能力提升 0x210DF；0x1E0DB、0x1E1BD）、`fd2_animate_combat_panels_open` 標頭的「speech-bubble」（0x1EB64）。
 - 給逐函式改寫（第 36 張）：以位移表位移直接取精靈的地方可改用本設計的常數（`sheet + 6 + 索引 × 4`），它們是其他單位的 `array_elem`／`field_offset` 紀錄，本單位不改——UI 精靈表 +0x56（索引 0x14，狀態畫面右上面板，0x17F31 等與 src/gfx/rndstat.c 第 154 行、src/ui_menu/promote.c 第 776 行）、+0x5A（0x15，下方面板）、+0x5E（0x16，src/gfx/rndstat.c 第 726 行）、+0x20E（0x82，src/gfx/rndstat.c 第 820 行）；選單畫面圖集 +0x4A（`MENU_SCREEN_SPRITE_SCROLL_NONE`，0x2DADF、0x2DB3D、0x2DB74、0x2DBC2，src/gfx/rndmenu.c 第 113、128、132、147 行一帶）與 +0x4E～+0x5E（0x12～0x16，`fd2_render_party_roster_with_item_stat_preview` 0x2ED35-0x2EE89）。要命名時把對應索引加進本設計的 enum。
-- 給編排者（第 74 張，函式改名）：`fd2_animate_combat_speech_bubbles`（0x1EB05）播的是戰鬥面板展開動畫（「## 重大翻案」第 6 項），函式名稱與行為不符；`fd2_render_title_menu_options`（0x1FF79）畫的是標題主選單的選項，名稱已由詞彙補充請求 15 更正。依據：0001eb64, 0001ff83。
+- 給編排者（第 74 張，函式改名）：`fd2_animate_combat_panels_open`（0x1EB05）播的是戰鬥面板展開動畫（「## 重大翻案」第 6 項），函式名稱與行為不符；`fd2_render_title_menu_options`（0x1FF79）畫的是標題主選單的選項，名稱已由詞彙補充請求 15 更正。依據：0001eb64, 0001ff83。
 - 給痕跡調查（第 68 張）：`fd2_render_inventory_item_grid` 0x18505-0x1850C 對類型 ≥ 0x20 的道具也在旗標 0x40 時把框加 3，結果是攻擊力圖示 0x40；推論消耗品不會有已裝備旗標，這條路徑不會走到，未驗證。依據：00018500, 00018505, 0001850c。
 
 ## 套用
@@ -176,14 +176,14 @@ enum ui_sprite_layout {
     UI_PROMPT_ARROW_FRAME_COUNT = 2   /* frames of the blinking prompt arrow */
 };
 
-/* Sprite indices of the sheet at data_fd2_resource_portrait_sheet_ptr
- * (FDOTHER.DAT[6], FDOTHER_PORTRAIT_SPRITES) used by the combat panel and
+/* Sprite indices of the sheet at data_fd2_resource_effect_sheet_ptr
+ * (FDOTHER.DAT[6], FDOTHER_EFFECT_SPRITES) used by the combat panel and
  * fd2_animate_spell_full_screen_flash. */
-enum portrait_sheet_sprite {
-    PORTRAIT_SHEET_COMBAT_PANEL_OPEN_FIRST = 0x27, /* frame 0 of the 10-frame opening of the combat panel (0x27..0x30) */
-    PORTRAIT_SHEET_COMBAT_PANEL            = 0x30, /* the opened combat panel, last frame of the opening */
-    PORTRAIT_SHEET_SPELL_FLASH_A           = 0x4A, /* sprite composited on each target for the first flash image */
-    PORTRAIT_SHEET_SPELL_FLASH_B           = 0x4B  /* sprite composited on each target for the second flash image */
+enum effect_sheet_sprite {
+    EFFECT_SHEET_COMBAT_PANEL_OPEN_FIRST = 0x27, /* frame 0 of the 10-frame opening of the combat panel (0x27..0x30) */
+    EFFECT_SHEET_COMBAT_PANEL            = 0x30, /* the opened combat panel, last frame of the opening */
+    EFFECT_SHEET_SPELL_FLASH_A           = 0x4A, /* sprite composited on each target for the first flash image */
+    EFFECT_SHEET_SPELL_FLASH_B           = 0x4B  /* sprite composited on each target for the second flash image */
 };
 
 /* Sprite indices of the title main-menu sheet FDOTHER.DAT[7]
@@ -207,7 +207,7 @@ enum title_menu_sprite {
  * data_fd2_ui_menu_screen_sprite_atlas_buf_ptr: every atlas uses these
  * indices for the same sprites. Sprite 0 is the full-screen background. */
 enum menu_screen_sprite {
-    MENU_SCREEN_SPRITE_CORNER_FIRST     = 0x03, /* corner i (0..3) of the intro dialog: 3 + 2i, lit 4 + 2i */
+    MENU_SCREEN_SPRITE_OPTION_FIRST     = 0x03, /* corner i (0..3) of the intro dialog: 3 + 2i, lit 4 + 2i */
     MENU_SCREEN_SPRITE_SCROLL_UP        = 0x0B, /* 2 frames: arrow above a list that scrolls up */
     MENU_SCREEN_SPRITE_SCROLL_DOWN      = 0x0D, /* 2 frames: arrow below a list that scrolls down */
     MENU_SCREEN_SPRITE_GOLD             = 0x0F, /* coin before a price */
@@ -237,7 +237,7 @@ enum menu_screen_sprite {
    - 第 671 行 `0xd);`（獨占一行）→ `UI_SPRITE_FRAME_FILL);`
    套用前以 HEAD 核對每一行確實是該位置的那一個字面值（第 601～671 行之間的 `fd2_blit_sheet_sprite_at_offset` 呼叫依序是 1、2、3、4、5、6、7、8、0xe、0xf、0x10、0x11、9、0xc、0xa、0xb、0xd）。
 4. **src/input/input.c**：
-   - 第 169 行 `            sprite_idx = i * 2 + 3;` → `            sprite_idx = i * 2 + MENU_SCREEN_SPRITE_CORNER_FIRST;`（0x2D8F2）
+   - 第 169 行 `            sprite_idx = i * 2 + 3;` → `            sprite_idx = i * 2 + MENU_SCREEN_SPRITE_OPTION_FIRST;`（0x2D8F2）
    - 第 344 行 `    arrow_sprite_idx = 0x12;` → `    arrow_sprite_idx = UI_SPRITE_PROMPT_ARROW;`（0x16C6D）
    - 第 365 行 `            data_fd2_ui_anim_sprite_sheet_ptr, 0x12);` → `            data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_PROMPT_ARROW);`（0x16CD0）
    - 第 378 行 `                    if (arrow_sprite_idx == 0x14) {` → `                    if (arrow_sprite_idx == UI_SPRITE_PROMPT_ARROW + UI_PROMPT_ARROW_FRAME_COUNT) {`（0x16D2A）
@@ -269,11 +269,11 @@ enum menu_screen_sprite {
    - 第 984、987、990 行 `0x2a, 2);` → `UI_SPRITE_DIGITS_GREEN, 2);`
    - 第 1045、1047、1052、1054、1060、1062 行 `sprite_idx = 1;`／`2;`／`3;`／`4;`／`5;`／`6;` → `sprite_idx = TITLE_MENU_SPRITE_NEW_GAME;`／`TITLE_MENU_SPRITE_NEW_GAME_SELECTED;`／`TITLE_MENU_SPRITE_LOAD_SLOT;`／`TITLE_MENU_SPRITE_LOAD_SLOT_SELECTED;`／`TITLE_MENU_SPRITE_LOAD_BATTLE_SAVE;`／`TITLE_MENU_SPRITE_LOAD_BATTLE_SAVE_SELECTED;`
 6. **src/gfx/rndscene.c**：
-   - 第 746、762 行 `0x30);` → `PORTRAIT_SHEET_COMBAT_PANEL);`
+   - 第 746、762 行 `0x30);` → `EFFECT_SHEET_COMBAT_PANEL);`
    - 第 819、843 行 `0x1d);` → `UI_SPRITE_BAR_EMPTY);`；第 824 行 `0x17);` → `UI_SPRITE_HP_BAR_START);`；第 828 行 `0x18);` → `UI_SPRITE_HP_BAR_MIDDLE);`；第 832 行 `0x19);` → `UI_SPRITE_HP_BAR_END);`；第 849 行 `0x1e);` → `UI_SPRITE_BAR_EMPTY_END);`
    - 第 960 行 `x_offset + 0xa5, 0x52, 0x51);` → `x_offset + 0xa5, 0x52, UI_SPRITE_PHASE_BANNER_RIGHT);`（只換最後的 0x51；0x52 是 y 座標，不動）
 7. **src/gfx/rndmenu.c**：
-   - 第 101 行 `+ cursor_idx * 2 + 3) * 4);` → `+ cursor_idx * 2 + MENU_SCREEN_SPRITE_CORNER_FIRST) * 4);`
+   - 第 101 行 `+ cursor_idx * 2 + 3) * 4);` → `+ cursor_idx * 2 + MENU_SCREEN_SPRITE_OPTION_FIRST) * 4);`
    - 第 116、135 行 `/ 2 + 0xB) * 4);` → `/ 2 + MENU_SCREEN_SPRITE_SCROLL_UP) * 4);`；第 124、143 行 `/ 2 + 0xD) * 4);` → `/ 2 + MENU_SCREEN_SPRITE_SCROLL_DOWN) * 4);`
    - 第 288、290、292 行 `category_icon = 0x3b;`／`0x3c;`／`0x3d;` → `UI_SPRITE_ITEM_BOX_WEAPON;`／`UI_SPRITE_ITEM_BOX_ARMOR;`／`UI_SPRITE_ITEM_BOX_OTHER;`
    - 第 313、319、325、331 行行尾 `0x40);`／`0x41);`／`0x42);`／`0x43);` → `UI_SPRITE_ICON_AP);`／`UI_SPRITE_ICON_DP);`／`UI_SPRITE_ICON_HP);`／`UI_SPRITE_ICON_MP);`
@@ -283,12 +283,12 @@ enum menu_screen_sprite {
    - 第 350 行 `price, 0x77, 5);` → `price, UI_SPRITE_DIGITS_YELLOW, 5);`；第 810 行 `            0x77, 5);` → `            UI_SPRITE_DIGITS_YELLOW, 5);`
    - 第 986 行 `max_chars, 0x1f, 2);` → `max_chars, UI_SPRITE_DIGITS_WHITE, 2);`；第 991 行 `max_chars - count, 0x2a, 2);` → `max_chars - count, UI_SPRITE_DIGITS_GREEN, 2);`
 8. **src/anim/anicombt.c**：
-   - 第 279 行 `char_idx_array, 0x4a);` → `char_idx_array, PORTRAIT_SHEET_SPELL_FLASH_A);`；第 284 行 `char_idx_array, 0x4b);` → `char_idx_array, PORTRAIT_SHEET_SPELL_FLASH_B);`
+   - 第 279 行 `char_idx_array, 0x4a);` → `char_idx_array, EFFECT_SHEET_SPELL_FLASH_A);`；第 284 行 `char_idx_array, 0x4b);` → `char_idx_array, EFFECT_SHEET_SPELL_FLASH_B);`
    - 第 537、555 行 `(frame_iter + 0x44) * 4 + 6)` → `(frame_iter + UI_SPRITE_DEATH_ANIM_FIRST) * 4 + 6)`
-   - 第 1080 行 `sprite_id = frame_iter + 0x27;` → `sprite_id = frame_iter + PORTRAIT_SHEET_COMBAT_PANEL_OPEN_FIRST;`
+   - 第 1080 行 `sprite_id = frame_iter + 0x27;` → `sprite_id = frame_iter + EFFECT_SHEET_COMBAT_PANEL_OPEN_FIRST;`
    - 第 1172、1236 行 `0xa9, 0x56, 0x51);` → `0xa9, 0x56, UI_SPRITE_PHASE_BANNER_RIGHT);`
 9. **src/anim/aniui.c**：
-   - 第 372 行 `+ 6 + (corner_iter * 2 + 3) * 4),` → `+ 6 + (corner_iter * 2 + MENU_SCREEN_SPRITE_CORNER_FIRST) * 4),`
+   - 第 372 行 `+ 6 + (corner_iter * 2 + 3) * 4),` → `+ 6 + (corner_iter * 2 + MENU_SCREEN_SPRITE_OPTION_FIRST) * 4),`
    - 第 579、596、615 行 `(uint32)(frame + 0x17));` → `(uint32)(frame + MENU_SCREEN_SPRITE_TRADE_ANIM_FIRST));`；第 586 行 `atlas_buf_ptr, 0x17);` → `atlas_buf_ptr, MENU_SCREEN_SPRITE_TRADE_ANIM_FIRST);`
 10. **src/battle/btl_turn.c**：
     - 第 536、538 行 `(0x52);` → `(UI_SPRITE_PHASE_BANNER_ENEMY);`；第 566、568 行 `(0x50);` → `(UI_SPRITE_PHASE_BANNER_PLAYER);`
@@ -308,10 +308,10 @@ enum menu_screen_sprite {
 15. **src/ui_menu/promote.c**（同批 rest_ui_menu_promote 也改這個檔，以字串定位）：`data_fd2_ui_anim_sprite_sheet_ptr, 0x89);` → `data_fd2_ui_anim_sprite_sheet_ptr, UI_SPRITE_RECRUIT_LEFT_PANEL);`；`data_fd2_shared_party_total_gold, 0x1f, GOLD_DISPLAY_DIGITS);` → `data_fd2_shared_party_total_gold, UI_SPRITE_DIGITS_WHITE, GOLD_DISPLAY_DIGITS);`（兩個字串在 HEAD 各出現一次）。
 16. **src/ui_menu/shop.c**（同批 rest_ui_menu_shop 也改這個檔，以字串定位）：`        return 0x1f;` → `        return UI_SPRITE_DIGITS_WHITE;`、`        return 0x2a;` → `        return UI_SPRITE_DIGITS_GREEN;`、`    return 0x77;` → `    return UI_SPRITE_DIGITS_YELLOW;`（各出現一次）。標頭註解不動。
 17. src/anim/aniend.c 不改（0x1FD3D 的背景索引 0 保留字面）。
-18. 所有 .c 都只 include `fd2.h`，它帶入 gfx.h 與 ui_menu.h，不需新增 include。tests/：本設計只新增名稱；套用前以 `grep -rnw "ui_sprite\|ui_sprite_layout\|portrait_sheet_sprite\|title_menu_sprite\|menu_screen_sprite" src tests` 與 `grep -rn "UI_SPRITE_\|UI_DIGIT_SET_OVERFLOW\|UI_ITEM_BOX_EQUIPPED_OFFSET\|UI_PROMPT_ARROW_FRAME_COUNT\|PORTRAIT_SHEET_\|TITLE_MENU_SPRITE_\|MENU_SCREEN_SPRITE_" src tests` 確認除了本設計的插入與使用處沒有撞名。
-19. 若 `apply.py gate` 不是 identical：先找出哪個檔的哪一段不同。若差異落在 `fd2_render_chapter_intro_dialog_panels`（rndmenu.c 第 101、116、124、135、143 行）、`fd2_wait_input_with_chapter_dialog_blink`（input.c 第 169 行）、`fd2_animate_chapter_intro_dialog_wings`（aniui.c 第 372 行）或 `fd2_animate_shop_transaction_feedback`（aniui.c 第 579、596、615 行），把該處的常數寫成 `(int)常數`（例如 `(int)MENU_SCREEN_SPRITE_SCROLL_UP`）再 gate；仍不同就回報 blocked。
+18. 所有 .c 都只 include `fd2.h`，它帶入 gfx.h 與 ui_menu.h，不需新增 include。tests/：本設計只新增名稱；套用前以 `grep -rnw "ui_sprite\|ui_sprite_layout\|effect_sheet_sprite\|title_menu_sprite\|menu_screen_sprite" src tests` 與 `grep -rn "UI_SPRITE_\|UI_DIGIT_SET_OVERFLOW\|UI_ITEM_BOX_EQUIPPED_OFFSET\|UI_PROMPT_ARROW_FRAME_COUNT\|PORTRAIT_SHEET_\|TITLE_MENU_SPRITE_\|MENU_SCREEN_SPRITE_" src tests` 確認除了本設計的插入與使用處沒有撞名。
+19. 若 `apply.py gate` 不是 identical：先找出哪個檔的哪一段不同。若差異落在 `fd2_render_town_menu_panels`（rndmenu.c 第 101、116、124、135、143 行）、`fd2_wait_input_with_town_menu_blink`（input.c 第 169 行）、`fd2_animate_town_menu_options_spread`（aniui.c 第 372 行）或 `fd2_animate_shop_transaction_feedback`（aniui.c 第 579、596、615 行），把該處的常數寫成 `(int)常數`（例如 `(int)MENU_SCREEN_SPRITE_SCROLL_UP`）再 gate；仍不同就回報 blocked。
 
-Ghidra：五個 enum 由 `ghidra_apply.py` 依 header 建立（`ui_sprite`、`ui_sprite_layout`、`portrait_sheet_sprite`、`title_menu_sprite` 在 `/fd2/gfx`，`menu_screen_sprite` 在 `/fd2/ui_menu`；Ghidra 中目前沒有這些名稱，`search_data_types` 查過 "sprite" 與 "menu"）。本設計沒有 `/* enum X */` 註明，沒有全域、沒有標籤項目。
+Ghidra：五個 enum 由 `ghidra_apply.py` 依 header 建立（`ui_sprite`、`ui_sprite_layout`、`effect_sheet_sprite`、`title_menu_sprite` 在 `/fd2/gfx`，`menu_screen_sprite` 在 `/fd2/ui_menu`；Ghidra 中目前沒有這些名稱，`search_data_types` 查過 "sprite" 與 "menu"）。本設計沒有 `/* enum X */` 註明，沒有全域、沒有標籤項目。
 
 ### 手動
 
@@ -335,9 +335,9 @@ Ghidra：五個 enum 由 `ghidra_apply.py` 依 header 建立（`ui_sprite`、`ui
 | param:fd2_blit_indexed_sprite_rle#3 | 0x0 | 3 | 0 | 0002e3ac, 0002e5b0, 0001fd3d | 各圖集的全畫面背景；與 typeB／typeC 同一用法（第 1 階段 `plain_value`）一致，保留字面 |
 | param:fd2_blit_sheet_sprite_at_offset#3 | 0xf | 3 | MENU_SCREEN_SPRITE_GOLD | 0002de89, 0002de8b, 00030b1f, 00030b21 | 選單畫面圖集的金幣圖示；0x16A07 是 UI 精靈表，另見「## 個別決定」 |
 | param:fd2_blit_sheet_sprite_at_offset#3 | 0x1d | 3 | UI_SPRITE_BAR_EMPTY | 00017de0, 0001e7ae, 0001e7ca | 橫條的空段 |
-| m:g:data_fd2_chapter_intro_dialog_anim_frame_idx | 0xb | 2 | MENU_SCREEN_SPRITE_SCROLL_UP | 0002dac5, 0002dae8, 0002db5a | 上方的捲動箭頭（第 120 列），不是左箭頭 |
-| m:g:data_fd2_chapter_intro_dialog_anim_frame_idx | 0xd | 2 | MENU_SCREEN_SPRITE_SCROLL_DOWN | 0002db13, 0002db26, 0002dba8 | 下方的捲動箭頭（第 181 列），不是右箭頭 |
-| param:fd2_alloc_and_blit_indexed_sprite_chunk#5 | 0x30 | 2 | PORTRAIT_SHEET_COMBAT_PANEL | 0001e64d, 0001e6ca | 角色資源精靈表的戰鬥面板底框 |
+| m:g:data_fd2_ui_town_menu_anim_step | 0xb | 2 | MENU_SCREEN_SPRITE_SCROLL_UP | 0002dac5, 0002dae8, 0002db5a | 上方的捲動箭頭（第 120 列），不是左箭頭 |
+| m:g:data_fd2_ui_town_menu_anim_step | 0xd | 2 | MENU_SCREEN_SPRITE_SCROLL_DOWN | 0002db13, 0002db26, 0002dba8 | 下方的捲動箭頭（第 181 列），不是右箭頭 |
+| param:fd2_alloc_and_blit_indexed_sprite_chunk#5 | 0x30 | 2 | EFFECT_SHEET_COMBAT_PANEL | 0001e64d, 0001e6ca | 角色資源精靈表的戰鬥面板底框 |
 | param:fd2_alloc_and_blit_indexed_sprite_chunk#5 | 0x5b | 2 | UI_SPRITE_TURN_BANNER_LAST | 0001052e, 00010546, 0001a6ad, 0001a6c5 | 回合數動畫的最後一格 |
 | param:fd2_blit_indexed_sprite_rle#3 | 0x29 | 2 | UI_SPRITE_VALUE_UNKNOWN | 000186af, 0002de5b | 沒有主數值的道具畫「???」 |
 | param:fd2_blit_sheet_sprite_at_offset#3 | 0xd | 2 | UI_SPRITE_FRAME_FILL | 00016b02, 00016db2 | 外框內部底色；0x16DB2 用它蓋掉提示箭頭，是同一張精靈 |
@@ -357,7 +357,7 @@ Ghidra：五個 enum 由 `ghidra_apply.py` 依 header 建立（`ui_sprite`、`ui
 | local:fd2_render_signed_modifier_with_icon:sign_sprite_idx | 0x84 | 1 | UI_SPRITE_SIGN_MINUS | 0001aecc | 「−」 |
 | local:fd2_wait_for_input_dialog_with_blink:arrow_sprite_idx | 0x12 | 1 | UI_SPRITE_PROMPT_ARROW | 00016c6d | 提示箭頭第一格 |
 | local:fd2_wait_for_input_dialog_with_blink:arrow_sprite_idx | 0x14 | 1 | UI_SPRITE_PROMPT_ARROW + UI_PROMPT_ARROW_FRAME_COUNT | 00016d29, 00016d2a, 00016d2f | 兩格循環的結束值 |
-| m:g:data_fd2_ui_menu_cursor_idx | 0x3 | 1 | MENU_SCREEN_SPRITE_CORNER_FIRST | 0002da4d, 0002da55, 0002da60 | 角落 i 是 3 + 2i |
+| m:g:data_fd2_ui_menu_cursor_idx | 0x3 | 1 | MENU_SCREEN_SPRITE_OPTION_FIRST | 0002da4d, 0002da55, 0002da60 | 角落 i 是 3 + 2i |
 | param:fd2_animate_phase_banner_slide_in#0 | 0x50 | 1 | UI_SPRITE_PHASE_BANNER_PLAYER | 0001a5cf, 0001f274 | 我方回合旗幟左半邊 |
 | param:fd2_animate_phase_banner_slide_in#0 | 0x52 | 1 | UI_SPRITE_PHASE_BANNER_ENEMY | 0001a525, 0001f274 | 敵方回合旗幟左半邊 |
 | param:fd2_animate_phase_banner_slide_out#0 | 0x50 | 1 | UI_SPRITE_PHASE_BANNER_PLAYER | 0001a5e6 | 我方回合旗幟左半邊 |
@@ -399,8 +399,8 @@ Ghidra：五個 enum 由 `ghidra_apply.py` 依 header 建立（`ui_sprite`、`ui
 | param:fd2_blit_sheet_sprite_at_offset#3 | 0x3c | 1 | UI_SPRITE_ITEM_BOX_ARMOR | 0002dc9d | |
 | param:fd2_blit_sheet_sprite_at_offset#3 | 0x3d | 1 | UI_SPRITE_ITEM_BOX_OTHER | 0002dca4 | |
 | param:fd2_blit_sheet_sprite_at_offset#3 | 0x5c | 1 | UI_SPRITE_SPELL_LIST_MP | 0001cf52 | |
-| param:fd2_composite_chars_with_spell_effect_overlay#3 | 0x4a | 1 | PORTRAIT_SHEET_SPELL_FLASH_A | 0001cad3 | |
-| param:fd2_composite_chars_with_spell_effect_overlay#3 | 0x4b | 1 | PORTRAIT_SHEET_SPELL_FLASH_B | 0001cafa | |
+| param:fd2_composite_chars_with_spell_effect_overlay#3 | 0x4a | 1 | EFFECT_SHEET_SPELL_FLASH_A | 0001cad3 | |
+| param:fd2_composite_chars_with_spell_effect_overlay#3 | 0x4b | 1 | EFFECT_SHEET_SPELL_FLASH_B | 0001cafa | |
 | param:fd2_render_decimal_number_to_buffer#3 | 0xa | 1 | UI_DIGIT_SET_OVERFLOW | 0001880f, 00018813 | 數字組的「???」相對基底的位置 |
 
 ## 個別決定
@@ -408,14 +408,14 @@ Ghidra：五個 enum 由 `ghidra_apply.py` 依 header 建立（`ui_sprite`、`ui
 | key | src/ 寫法 | 說明 |
 | --- | --- | --- |
 | I:00016a07:0 | UI_SPRITE_FRAME_RIGHT_FIRST | 0xF 這一組中只有它的精靈表是 [0x53A81]（0x16A09）：外框右邊第一列，不是金幣 |
-| D:0001eb64:1 | PORTRAIT_SHEET_COMBAT_PANEL_OPEN_FIRST | 0x1EB64 `LEA ESI,[EBX+0x27]`，精靈表 [0x53AD1]（0x1EB7E） |
+| D:0001eb64:1 | EFFECT_SHEET_COMBAT_PANEL_OPEN_FIRST | 0x1EB64 `LEA ESI,[EBX+0x27]`，精靈表 [0x53AD1]（0x1EB7E） |
 | D:0001ddb6:1 | UI_SPRITE_DEATH_ANIM_FIRST | 0x1DDB6 `LEA EBX,[EDI+0x44]`，0x1DDBF 查 [0x53A81] 的位移表 |
 | D:0001de23:1 | UI_SPRITE_DEATH_ANIM_FIRST | 0x1DE23，畫格 6～11 |
 | D:00018288:1 | UI_SPRITE_STATUS_ICON_FIRST | 0x18288 `LEA EAX,[ESI+0x37]` |
 | D:0001a63d:1 | UI_SPRITE_TURN_BANNER_FIRST | 0x1A63D `LEA EAX,[ESI+0x53]` |
 | D:000104be:1 | UI_SPRITE_TURN_BANNER_FIRST | 0x104BE `LEA EAX,[EBX+0x53]`；rest_life_main 交來，不在本單位候選中 |
-| D:0002d746:1 | MENU_SCREEN_SPRITE_CORNER_FIRST | 0x2D746 `LEA EDX,[ESI+ESI+3]`，0x2D74F 查 [0x54147] 的位移表 |
-| D:0002d8f2:1 | MENU_SCREEN_SPRITE_CORNER_FIRST | 0x2D8F2 `LEA EDX,[ESI+ESI+3]`，選中的角落 0x2D8FE 加 1 |
+| D:0002d746:1 | MENU_SCREEN_SPRITE_OPTION_FIRST | 0x2D746 `LEA EDX,[ESI+ESI+3]`，0x2D74F 查 [0x54147] 的位移表 |
+| D:0002d8f2:1 | MENU_SCREEN_SPRITE_OPTION_FIRST | 0x2D8F2 `LEA EDX,[ESI+ESI+3]`，選中的角落 0x2D8FE 加 1 |
 | D:0002f4de:1 | MENU_SCREEN_SPRITE_TRADE_ANIM_FIRST | 0x2F4DE `LEA EAX,[EBX+0x17]`（武器店），0x2F4E2 推入 [0x54147] |
 | D:0002f577:1 | MENU_SCREEN_SPRITE_TRADE_ANIM_FIRST | 教會分支 |
 | D:0002f60f:1 | MENU_SCREEN_SPRITE_TRADE_ANIM_FIRST | 神秘商店分支 |
@@ -511,21 +511,21 @@ Ghidra：五個 enum 由 `ghidra_apply.py` 依 header 建立（`ui_sprite`、`ui
 | I:0001b514:0 | UI_SPRITE_DIGITS_GREEN | 綠色數字組（0x2A～0x33）的基底；全部成員的說明都是數字 0 的基底索引 |
 | I:0001b538:0 | UI_SPRITE_DIGITS_GREEN | 綠色數字組（0x2A～0x33）的基底；全部成員的說明都是數字 0 的基底索引 |
 | I:0001b559:0 | UI_SPRITE_DIGITS_GREEN | 綠色數字組（0x2A～0x33）的基底；全部成員的說明都是數字 0 的基底索引 |
-| I:0001cad3:0 | PORTRAIT_SHEET_SPELL_FLASH_A |  |
-| I:0001cafa:0 | PORTRAIT_SHEET_SPELL_FLASH_B |  |
+| I:0001cad3:0 | EFFECT_SHEET_SPELL_FLASH_A |  |
+| I:0001cafa:0 | EFFECT_SHEET_SPELL_FLASH_B |  |
 | I:0001cf52:0 | UI_SPRITE_SPELL_LIST_MP |  |
 | I:0001cf89:0 | UI_SPRITE_DIGITS_GREEN | 綠色數字組（0x2A～0x33）的基底；全部成員的說明都是數字 0 的基底索引 |
 | D:0001ddb6:1 | UI_SPRITE_DEATH_ANIM_FIRST | 0x1DDB6 `LEA EBX,[EDI+0x44]`，0x1DDBF 查 [0x53A81] 的位移表 |
 | D:0001de23:1 | UI_SPRITE_DEATH_ANIM_FIRST | 0x1DE23，畫格 6～11 |
-| I:0001e64d:0 | PORTRAIT_SHEET_COMBAT_PANEL | 角色資源精靈表的戰鬥面板底框 |
-| I:0001e6ca:0 | PORTRAIT_SHEET_COMBAT_PANEL | 角色資源精靈表的戰鬥面板底框 |
+| I:0001e64d:0 | EFFECT_SHEET_COMBAT_PANEL | 角色資源精靈表的戰鬥面板底框 |
+| I:0001e6ca:0 | EFFECT_SHEET_COMBAT_PANEL | 角色資源精靈表的戰鬥面板底框 |
 | I:0001e759:0 | UI_SPRITE_HP_BAR_START |  |
 | I:0001e772:0 | UI_SPRITE_HP_BAR_MIDDLE |  |
 | I:0001e78c:0 | UI_SPRITE_HP_BAR_END |  |
 | I:0001e7ae:0 | UI_SPRITE_BAR_EMPTY | 橫條的空段 |
 | I:0001e7ca:0 | UI_SPRITE_BAR_EMPTY | 橫條的空段 |
 | I:0001e7df:0 | UI_SPRITE_BAR_EMPTY_END | 空段之後的右端 |
-| D:0001eb64:1 | PORTRAIT_SHEET_COMBAT_PANEL_OPEN_FIRST | 0x1EB64 `LEA ESI,[EBX+0x27]`，精靈表 [0x53AD1]（0x1EB7E） |
+| D:0001eb64:1 | EFFECT_SHEET_COMBAT_PANEL_OPEN_FIRST | 0x1EB64 `LEA ESI,[EBX+0x27]`，精靈表 [0x53AD1]（0x1EB7E） |
 | I:0001f299:0 | UI_SPRITE_PHASE_BANNER_RIGHT | 回合旗幟右半邊的固定精靈 |
 | I:0001f37b:0 | UI_SPRITE_PHASE_BANNER_RIGHT | 回合旗幟右半邊的固定精靈 |
 | I:0001f46b:0 | UI_SPRITE_PHASE_BANNER_RIGHT | 回合旗幟右半邊的固定精靈 |
@@ -552,9 +552,9 @@ Ghidra：五個 enum 由 `ghidra_apply.py` 依 header 建立（`ui_sprite`、`ui
 | I:00022a55:0 | UI_SPRITE_FLOAT_DIGITS_GREEN | 綠色飄浮數字組（0x69～0x72、「?」0x73）；用於回復與暫時增益，依顏色命名 |
 | I:00022b9e:0 | UI_SPRITE_FLOAT_DIGITS_GREEN | 綠色飄浮數字組（0x69～0x72、「?」0x73）；用於回復與暫時增益，依顏色命名 |
 | I:00022de2:0 | UI_SPRITE_FLOAT_DIGITS_WHITE | 白色飄浮數字組（0x5E～0x67、「?」0x68）；用於傷害，也用於道具的永久能力提升（0x210D8 加到能力值後 0x210DF 推入 0x5E），所以依顏色命名 |
-| D:0002d746:1 | MENU_SCREEN_SPRITE_CORNER_FIRST | 0x2D746 `LEA EDX,[ESI+ESI+3]`，0x2D74F 查 [0x54147] 的位移表 |
-| D:0002d8f2:1 | MENU_SCREEN_SPRITE_CORNER_FIRST | 0x2D8F2 `LEA EDX,[ESI+ESI+3]`，選中的角落 0x2D8FE 加 1 |
-| I:0002da55:1 | MENU_SCREEN_SPRITE_CORNER_FIRST | 角落 i 是 3 + 2i |
+| D:0002d746:1 | MENU_SCREEN_SPRITE_OPTION_FIRST | 0x2D746 `LEA EDX,[ESI+ESI+3]`，0x2D74F 查 [0x54147] 的位移表 |
+| D:0002d8f2:1 | MENU_SCREEN_SPRITE_OPTION_FIRST | 0x2D8F2 `LEA EDX,[ESI+ESI+3]`，選中的角落 0x2D8FE 加 1 |
+| I:0002da55:1 | MENU_SCREEN_SPRITE_OPTION_FIRST | 角落 i 是 3 + 2i |
 | I:0002dac5:1 | MENU_SCREEN_SPRITE_SCROLL_UP | 上方的捲動箭頭（第 120 列），不是左箭頭 |
 | I:0002db13:1 | MENU_SCREEN_SPRITE_SCROLL_DOWN | 下方的捲動箭頭（第 181 列），不是右箭頭 |
 | I:0002db5a:1 | MENU_SCREEN_SPRITE_SCROLL_UP | 上方的捲動箭頭（第 120 列），不是左箭頭 |

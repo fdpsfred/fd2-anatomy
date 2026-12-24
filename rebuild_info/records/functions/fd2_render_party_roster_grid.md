@@ -10,7 +10,7 @@
 - 否：入口是 `PUSH 0x44` 加 `CALL __CHK` 的編譯器序言，保存四個暫存器並 `SUB ESP,0xC`，除法用編譯器的 SAR 31 符號擴展寫法，呼叫都是 cdecl 並以 `ADD ESP` 清除。依據：0002ea90, 0002ea95, 0002ea9a-0002ea9e, 0002eb52, 0002eb21, 0002ebb4
 
 ## 時序敏感
-- 是：fd2_party_roster_single_select_loop 以模式 3 呼叫 fd2_wait_input_with_chapter_dialog_blink 等待按鍵，其間的對話框動畫繪製經 fd2_render_chapter_intro_dialog_panels（0x2DAA6）每個眨眼畫格呼叫本函式，依眨眼計數重畫最多 6 格的肖像 RLE 與名稱文字，指令數影響每個眨眼畫格的長度。依據：0002eaa1, 0002eb25-0002ebd3, 0002e795, 0002e797, 0002d8bb, 0002daa6
+- 是：fd2_party_roster_single_select_loop 以模式 3 呼叫 fd2_wait_input_with_town_menu_blink 等待按鍵，其間的對話框動畫繪製經 fd2_render_town_menu_panels（0x2DAA6）每個眨眼畫格呼叫本函式，依眨眼計數重畫最多 6 格的肖像 RLE 與名稱文字，指令數影響每個眨眼畫格的長度。依據：0002eaa1, 0002eb25-0002ebd3, 0002e795, 0002e797, 0002d8bb, 0002daa6
 
 ## 計算類函式
 - 否：只依捲動位移與格索引算出畫面座標，畫肖像與名稱，不計算遊戲數值。依據：0002eb2f-0002ebaf

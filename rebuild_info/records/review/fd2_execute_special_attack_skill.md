@@ -8,7 +8,7 @@
 | 00027707-00027728 | src/spell/spellcin.c:1010-1013 | 行為相同 | 框架 +0x90（`platform`）、+0x98（`target_bg`）、+0xB4（`cast_sheet`）、+0x8C（`caster_idle_sheet`）寫 0，就是四個宣告的初值；之後都以「上一次的緩衝區」傳給 fd2_load_dat_resource（0x2787F、0x2789D、0x27A08、0x279E9） |
 | 00027733-00027740 | src/spell/spellcin.c:1021 | 行為相同 | `LEA EDI,[ESP+0x80]`、`MOV ESI,0x52549`、`MOVSD`、`MOVSW`：把 6 byte 初值 `00 04 09 0E 12 0E` 複製到框架 +0x80，就是區域陣列 `shake_x` 的初值 `{ 0, 4, 9, 14, 18, 14 }`（Ghidra 標籤 `data_fd2_battle_special_attack_shake_x_offset_table`，請求第 33 則）。重建版同樣在第一個呼叫之前以 MOVSD、MOVSW 從自己的 `_DATA` 複製 |
 | 00027742-0002774a | src/spell/spellcin.c:1039-1040 | 行為相同 | byte `shake_step` 寫 0；`palette_op`（+0xBC）寫 −1＝`RLE_PALETTE_OP_PASSTHROUGH` |
-| 00027755-0002777f | src/spell/spellcin.c:1042-1045 | 行為相同 | 依序 `free` `data_fd2_portrait_sprite_cache`（0x53A61）、`data_fd2_graphics_work_area_ptr`（0x53A49）、`data_fd2_battle_scene_tile_gfx_ptr`（0x53A5D），每次 `ADD ESP,4`；再把 0x53A5D 寫 0 |
+| 00027755-0002777f | src/spell/spellcin.c:1042-1045 | 行為相同 | 依序 `free` `data_fd2_map_sprite_cache`（0x53A61）、`data_fd2_graphics_work_area_ptr`（0x53A49）、`data_fd2_battle_scene_tile_gfx_ptr`（0x53A5D），每次 `ADD ESP,4`；再把 0x53A5D 寫 0 |
 | 00027789-000277b3 | src/spell/spellcin.c:1047-1049 | 行為相同 | `i`（+0xB0）從 0 起，有號 `CMP 0x1E`／`JL`：`target_sheets[0..29]`（`[ESP+EAX*4]`）寫 0，30 次＝`SPECIAL_ATTACK_FIGANI_SLOT_COUNT`（比較寫成 `(int)` 常數，有號，與 `JL` 一致） |
 | 000277b5-000277fa | src/spell/spellcin.c:1054-1062 | 行為相同 | `spell_id`（`[ESP+0xE4]`）依序與 0x18、0x1C、0x1D 比相等（`SPELL_DRAGON_BREAKER`、`SPELL_BLEAK_RADIANCE_SLASH`、`SPELL_BLAZING_BLADE`），倍率寫進 `i` 的位置 +0xB0：0xF、0x14、0xC，其他 0x12，即四個 `SPECIAL_ATTACK_MULTIPLIER_*` |
 | 00027805-00027836 | src/spell/spellcin.c:1064-1065 | 行為相同 | `unit` = `data_fd2_battle_runtime_char_array_ptr`（0x53A45）+ `caster_idx`×0x50（SHL 2、ADD、SHL 4），存 +0xA4；`MOVSX` word +0x48（`ap`）`IMUL` `[+0xB0]`（`i`，倍率）取低 32 位元，`SAR EDX,31`／`IDIV 10` 有號除法，商存 +0x94＝`base_damage` |
@@ -56,8 +56,8 @@
 | 00027f22-00027f31 | src/spell/spellcin.c:1210 | 行為相同 | fd2_play_sfx_with_handle 參數 `[0x54117]`、−1（`SFX_STOP`）、1 |
 | 00027f34-00027f48 | src/spell/spellcin.c:1211-1213 | 行為相同 | `[0x54117]` 不為 0 時 `free` 它 |
 | 00027f4b-00027f58 | src/spell/spellcin.c:1215 | 行為相同 | `malloc(0x25680)`（`WORK_AREA_SIZE`）寫 `data_fd2_graphics_work_area_ptr` |
-| 00027f5d-00027f82 | src/spell/spellcin.c:1216-1220 | 行為相同 | MOVZX 讀 `data_fd2_tile_event_data_table_ptr`（0x53A55）所指的 +0（`tile_set_id`），存 `i`（+0xB0），×2（`ADD EAX,EAX`）；fd2_load_dat_resource 參數 `data_fd2_string_resource_filename_fdshap_dat`（0x51A65）、`[0x53A5D]`、該值，回傳寫 0x53A5D |
-| 00027f87-00027f87 | src/spell/spellcin.c:1221 | 行為相同 | 呼叫 fd2_restore_portrait_cache_from_tmp（0x29117） |
+| 00027f5d-00027f82 | src/spell/spellcin.c:1216-1220 | 行為相同 | MOVZX 讀 `data_fd2_chapter_battle_setup_ptr`（0x53A55）所指的 +0（`tile_set_id`），存 `i`（+0xB0），×2（`ADD EAX,EAX`）；fd2_load_dat_resource 參數 `data_fd2_string_resource_filename_fdshap_dat`（0x51A65）、`[0x53A5D]`、該值，回傳寫 0x53A5D |
+| 00027f87-00027f87 | src/spell/spellcin.c:1221 | 行為相同 | 呼叫 fd2_restore_map_sprite_cache_from_tmp（0x29117） |
 | 00027f8c-00027f93 | src/spell/spellcin.c:1222 | 行為相同 | fd2_wait_n_bios_ticks 參數 6 |
 | 00027f96-00027f96 | src/spell/spellcin.c:1223 | 行為相同 | 呼叫 fd2_play_palette_fade_to_black |
 | 00027f9b-00027fac | src/spell/spellcin.c:1224 | 行為相同 | `memset(0xA0000, 0, 0xFA00)`（`SCREEN_BASE`、`SCREEN_SIZE`） |

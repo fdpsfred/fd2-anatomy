@@ -33,15 +33,15 @@
 snapshots idle 2
 set data_fd2_battle_view_window_origin_x 0x0A 0x00 0x00 0x00
 set data_fd2_battle_view_window_origin_y 0x0D 0x00 0x00 0x00
-set data_fd2_graphics_chapter_ambient_palette_anim_idx 0x00 0x00 0x00 0x00
+set data_fd2_graphics_ambient_anim_phase 0x00 0x00 0x00 0x00
 call fd2_animate_spell_overlay_blink 0 0 1 buf2
-set data_fd2_graphics_chapter_ambient_palette_anim_idx 0x01 0x00 0x00 0x00
+set data_fd2_graphics_ambient_anim_phase 0x01 0x00 0x00 0x00
 call fd2_animate_spell_overlay_blink 0 1 1 buf2
-set data_fd2_graphics_chapter_ambient_palette_anim_idx 0x02 0x00 0x00 0x00
+set data_fd2_graphics_ambient_anim_phase 0x02 0x00 0x00 0x00
 call fd2_animate_spell_overlay_blink 0 2 1 buf2
-set data_fd2_graphics_chapter_ambient_palette_anim_idx 0x03 0x00 0x00 0x00
+set data_fd2_graphics_ambient_anim_phase 0x03 0x00 0x00 0x00
 call fd2_animate_spell_overlay_blink 0 3 1 buf2
-set data_fd2_graphics_chapter_ambient_palette_anim_idx 0x00 0x00 0x00 0x00
+set data_fd2_graphics_ambient_anim_phase 0x00 0x00 0x00 0x00
 call fd2_animate_spell_overlay_blink 0 8 3 buf2
 call fd2_animate_spell_overlay_blink 0 8 0 buf2
 # the target beyond the left, right, top and bottom edge of the view
@@ -57,5 +57,5 @@ call fd2_animate_spell_overlay_blink 0 8 1 buf2
 marker fd2_wait_n_bios_ticks
 stub malloc eax=buf0
 stub free
-track fd2_animate_spell_overlay_blink arg0:x arg1:v arg2:v arg3:x mem:data_fd2_graphics_chapter_ambient_palette_anim_idx+0:4 mem:data_fd2_battle_view_window_origin_x+0:4 mem:data_fd2_battle_view_window_origin_y+0:4
+track fd2_animate_spell_overlay_blink arg0:x arg1:v arg2:v arg3:x mem:data_fd2_graphics_ambient_anim_phase+0:4 mem:data_fd2_battle_view_window_origin_x+0:4 mem:data_fd2_battle_view_window_origin_y+0:4
 ```

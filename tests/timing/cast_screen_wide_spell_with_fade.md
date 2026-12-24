@@ -17,7 +17,7 @@
 | `delay`（`marker`） | 無 | CRT 的 `delay` 以 INT 21h 讀 DOS 時間忙等，模擬器不能執行 INT；它只等待，不寫本函式讀的狀態 |
 | `malloc` | 回傳測試緩衝區 0 | 0x24649 配置 0x25680 byte 的快照；快照的 heap 不夠時 CRT 以 INT 31h 要記憶體，模擬器停在那裡。回傳值沒有檢查，位址是哪裡不影響路徑 |
 | `free` | 無 | 釋放上一列的區塊（0x2470F） |
-| `fd2_load_status_effect_sfx` | 無 | 從 FDOTHER.DAT 讀音效庫（0x2462D、0x2474A），檔案 I/O 以 INT 進行；指標只傳給下一列的函式 |
+| `fd2_load_spell_sfx_bank` | 無 | 從 FDOTHER.DAT 讀音效庫（0x2462D、0x2474A），檔案 I/O 以 INT 進行；指標只傳給下一列的函式 |
 | `fd2_play_sfx_with_handle` | 無 | 進入 AIL 音效程式庫（0x24685），沒有回傳值 |
 | `fd2_composite_battle_tile_map` | 無 | 只寫快照的像素（0x24673）；工作量隨 tick 推進的動畫相位改變，它的計數由 `composite_battle_tile_map.md` 負責 |
 | `fd2_composite_all_chars_overlay` | 無 | 每格重畫全部單位（由 `fd2_render_filled_circle_band_anim` 呼叫），工作量隨兩邊快照不同的動畫相位改變；它的計數由 `composite_all_chars_overlay.md` 負責 |
@@ -38,7 +38,7 @@ call fd2_cast_screen_wide_spell_with_fade 12 7 10 8
 marker delay
 stub malloc eax=buf0
 stub free
-stub fd2_load_status_effect_sfx
+stub fd2_load_spell_sfx_bank
 stub fd2_play_sfx_with_handle
 stub fd2_composite_battle_tile_map
 stub fd2_composite_all_chars_overlay

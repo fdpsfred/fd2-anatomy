@@ -40,4 +40,4 @@ S:00022e16:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目標的
 S:00022e1a:R	local_var	區域變數：目標迴圈索引（框架 −0x14）	00022e1a,00022e1d	agent	加到陣列起點取本輪目標項
 M:00022e1d:R	array_elem	參數 4 所指目標索引 byte 陣列的第「迴圈索引」項（目標的 `runtime_char` 索引）	00022d68,00022d69,00022e16-00022e20	agent	MOVZX 讀進 EAX 後 JMP 到 0x22D68，推入成為 fd2_show_miss_indicator 的第 1 個參數
 I:00022e25:0	flag_value	傳給 fd2_composite_battle_frame 的旗標 0：要推進調色盤循環動畫	00022e25,00022e27	agent	依 callee 紀錄第 1 個參數為 0 時呼叫 fd2_update_palette_cycle_anim
-I:00022e2f:1	plain_value	與 0 比較：data_fd2_battle_spell_aoe_count_and_fx_queue_idx 為 0 時略過投射路徑動畫	00022e2f,00022e36,00022e3c	agent	等於 0 時 JZ 到 0x22BBE（ADD ESP,4、POP、RET）；不為 0 時 JMP 到 0x22A7B 呼叫 fd2_animate_spell_projectile_paths 後再到 0x22BBE
+I:00022e2f:1	plain_value	與 0 比較：data_fd2_battle_floating_damage_queue_count 為 0 時略過投射路徑動畫	00022e2f,00022e36,00022e3c	agent	等於 0 時 JZ 到 0x22BBE（ADD ESP,4、POP、RET）；不為 0 時 JMP 到 0x22A7B 呼叫 fd2_animate_floating_damage_queue 後再到 0x22BBE

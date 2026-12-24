@@ -11,7 +11,7 @@
 | `fd2_walk_step_up` | 324：差 ≥ 2，只移動游標（0x131EB 跳走）；328：捲動；295：視窗原點 Y 為 0（0x131CA、0x131F4 跳走，每畫格走 0x13214 的分支，第 16 章） |
 | `fd2_walk_step_right` | 295：差 ≤ 10，只移動游標（0x13361 跳走）；299：差 > 10 但視窗已到地圖右緣（0x13374 跳走，第 21 章）；307：捲動，每畫格走 0x1342F 的 14 欄分支 |
 
-被呼叫的函式都不執行：`fd2_wait_one_bios_tick` 是 `marker`（等待 BIOS tick，切分畫格）；`fd2_tick_walk_step_footstep_sfx`、`fd2_update_palette_cycle_anim`、`fd2_tick_chapter_palette_animation`、`fd2_composite_battle_tile_map`、`fd2_composite_all_chars_overlay`、`fd2_blit_rectangle`、`fd2_check_tile_event_post_action` 設為 `stub`。它們是各自的處理單位，這份規格只數四個函式自己的指令（含每個 `CALL` 前後的推入與收尾）；它們的回傳值本函式都不用，沒有分支看它們的結果。
+被呼叫的函式都不執行：`fd2_wait_one_bios_tick` 是 `marker`（等待 BIOS tick，切分畫格）；`fd2_tick_walk_step_footstep_sfx`、`fd2_update_palette_cycle_anim`、`fd2_tick_map_anim_phases`、`fd2_composite_battle_tile_map`、`fd2_composite_all_chars_overlay`、`fd2_blit_rectangle`、`fd2_check_tile_event_post_action` 設為 `stub`。它們是各自的處理單位，這份規格只數四個函式自己的指令（含每個 `CALL` 前後的推入與收尾）；它們的回傳值本函式都不用，沒有分支看它們的結果。
 
 指紋：
 
@@ -54,7 +54,7 @@ call fd2_walk_step_right 0
 marker fd2_wait_one_bios_tick
 stub fd2_tick_walk_step_footstep_sfx
 stub fd2_update_palette_cycle_anim
-stub fd2_tick_chapter_palette_animation
+stub fd2_tick_map_anim_phases
 stub fd2_composite_battle_tile_map
 stub fd2_composite_all_chars_overlay
 stub fd2_blit_rectangle

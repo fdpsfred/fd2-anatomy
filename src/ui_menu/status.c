@@ -390,7 +390,7 @@ void fd2_open_char_status_screen(uint32 char_idx)
  *      advances the palette cycle animation.
  *
  * Steps 1 to 3 are the same as fd2_close_intro_dialog_with_slide_out,
- * which closes the same box on the town and chapter-intro screens.
+ * which closes the same box on the town screens.
  * fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger reaches this
  * function by a tail jump (0x35D03) instead of a call.
  * ---------------------------------------------------------------- */
@@ -476,7 +476,7 @@ void fd2_open_party_status_overview_screen(void)
     do {
         key_pending = (uint8)fd2_check_keyboard_buffer_nonempty();
         if ((int32)(int16)BIOS_TICK_WORD != last_tick) {
-            fd2_tick_chapter_palette_animation();
+            fd2_tick_map_anim_phases();
             fd2_update_palette_cycle_anim();
             fd2_composite_battle_tile_map(
                 (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
@@ -622,7 +622,7 @@ int fd2_inventory_selection_modal_dispatch(uint32 char_idx, uint32 usable_only)
  * user. If the recipient has a free slot the item moves there; if not, an
  * item of the recipient is picked and the two items are exchanged. A
  * completed give sets
- * data_fd2_battle_player_action_result_code. Sort/Equip opens
+ * data_fd2_battle_player_item_given_flag. Sort/Equip opens
  * fd2_equip_unequip_inventory_menu. Drop removes the picked item. Give and
  * Drop recompute the user's combat stats even when nothing was picked;
  * all three return ITEM_MENU_RETRY.
@@ -673,11 +673,11 @@ int /* enum item_menu_result */ fd2_item_command_menu_dispatch(uint32 char_idx)
     }
 
     fd2_select_first_enabled_menu_slot(slot_disabled);
-    fd2_open_settings_dialog_with_slide(sprite_groups, slot_disabled);
+    fd2_open_cross_menu_with_slide(sprite_groups, slot_disabled);
     do {
         menu_result = fd2_settings_menu_input_step(sprite_groups, slot_disabled);
     } while (menu_result == MENU_SELECT_PENDING);
-    fd2_close_settings_dialog_with_slide(sprite_groups, slot_disabled);
+    fd2_close_cross_menu_with_slide(sprite_groups, slot_disabled);
     fd2_composite_battle_frame(0);
 
     menu_x = (int32)data_fd2_battle_cursor_world_x;
@@ -773,7 +773,7 @@ int /* enum item_menu_result */ fd2_item_command_menu_dispatch(uint32 char_idx)
                         != INVENTORY_ADD_FULL) {
                     fd2_remove_inventory_slot_at(char_idx,
                         data_fd2_ui_menu_cursor_idx);
-                    data_fd2_battle_player_action_result_code = 1;
+                    data_fd2_battle_player_item_given_flag = 1;
                 }
                 else {
                     giver_slot = data_fd2_ui_menu_cursor_idx;
@@ -787,7 +787,7 @@ int /* enum item_menu_result */ fd2_item_command_menu_dispatch(uint32 char_idx)
                         fd2_remove_inventory_slot_at(char_idx, giver_slot);
                         fd2_add_item_to_inventory(char_idx,
                             (uint32)swapped_item_id);
-                        data_fd2_battle_player_action_result_code = 1;
+                        data_fd2_battle_player_item_given_flag = 1;
                     }
                 }
             }
@@ -1066,7 +1066,7 @@ void fd2_give_item_to_first_player_char(uint32 item_id)
  * (fd2_render_status_screen_static_layout) loads the member's portrait
  * into data_fd2_portrait_sprite_buf_ptr and moves the portrait blit
  * offset, so the saved offset is restored and the speaker's portrait
- * (data_fd2_chapter_intro_menu_speaker_portrait_id_table[0]) is
+ * (data_fd2_ui_town_menu_speaker_portrait_id_table[0]) is
  * reloaded from DATO.DAT. Loops until Esc.
  *
  * Called from the tavern and church facility screens
@@ -1097,7 +1097,7 @@ void fd2_run_status_screen_member_menu(void)
             data_fd2_portrait_sprite_buf_ptr = (uint8 *)fd2_load_dat_resource(
                 (uint32)data_fd2_string_resource_filename_dato_dat,
                 (uint32)data_fd2_portrait_sprite_buf_ptr,
-                (uint32)data_fd2_chapter_intro_menu_speaker_portrait_id_table[0]);
+                (uint32)data_fd2_ui_town_menu_speaker_portrait_id_table[0]);
         }
     } while (sel != MENU_SELECT_CANCELLED);
 }

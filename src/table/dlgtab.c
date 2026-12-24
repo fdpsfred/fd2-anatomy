@@ -36,7 +36,7 @@ const int32 data_fd2_dialog_prompt_expand_template[2] = { 0x10, 0x11 };
  * are never read.
  *
  * The read at 0x30EE1 with base 0x52669 is not of this table: it is
- * data_fd2_ui_per_job_revive_or_promote_cost_table[job_id - 1] with the -1 folded into
+ * data_fd2_ui_per_job_revive_cost_table[job_id - 1] with the -1 folded into
  * the address. */
 const int16 data_fd2_dialog_shop_inventory_full_dialog_text_id_table[6] = {
     0x0001,                       /* TOWN_MENU_TAVERN (not read) */

@@ -1,6 +1,6 @@
 key	class	target	basis	judge	note	range
 S:00020c80:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目標的 `runtime_char` 索引 byte 陣列位址	00020c79-00020c7d,00020c80	agent	__CHK 自行彈出 0x9C，PUSH 四個暫存器與 SUB ESP,0x6C 後 ESP 為入口 −0x7C，+0x8C 得入口 +0x10；載入 EBP 後在各分支以 PUSH EBP 傳給 callee 當目標陣列參數，並在 0x20E18、0x20FC4 當逐目標索引的基底、0x20F0F 讀第 0 項	
-I:00020c8c:1	plain_value	寫進 0x53EC4（`data_fd2_battle_spell_aoe_count_and_fx_queue_idx`）的 0：清空效果佇列長度	00020c8c,00020d16	agent	0 的初始化；各分支的 callee 逐目標顯示數字或未命中標示時把佇列長度往上加，本函式在 0x20D16 與 0 比較決定是否播放投射路徑動畫	
+I:00020c8c:1	plain_value	寫進 0x53EC4（`data_fd2_battle_floating_damage_queue_count`）的 0：清空效果佇列長度	00020c8c,00020d16	agent	0 的初始化；各分支的 callee 逐目標顯示數字或未命中標示時把佇列長度往上加，本函式在 0x20D16 與 0 比較決定是否播放投射路徑動畫	
 S:00020c96:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：要使用的道具所在背包格索引	00020c96,00020ca4	agent	ESP 為入口 −0x7C，+0x84 得入口 +8；先推入，成為 fd2_get_inventory_slot_item_id 的第 2 個參數（依 callee 紀錄是背包格索引）	
 S:00020c9d:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：使用者（持有道具、施放效果者）的 `runtime_char` 索引	00020c96,00020c9d,00020ca4	agent	前一個 PUSH 後 ESP 為入口 −0x80，+0x84 得入口 +4；成為 fd2_get_inventory_slot_item_id 的第 1 個參數（依 callee 紀錄是 runtime_char 陣列索引）	
 M:00020cb5:R	struct_field	`item_effect.use_param`	00020cad,00020cb5,00020cb9	agent	依 callee 紀錄 fd2_get_item_effect_entry 回傳該筆（`type` 欄）的位址，所以 EAX+0xE 是表項 +0xE；以 word 零擴展讀出後存到框架 −0x14 【中性寫法】`item_effect` +0xE `use_param`（以 uint16 讀出，使用效果參數）	
@@ -17,7 +17,7 @@ I:00020cfb:0	field_offset	`offsetof(runtime_char, status_turns[STATUS_POISON])`	
 S:00020cfe:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目標數	00020cfb,00020cfd,00020cfe,00020d0e	agent	推入兩個值後 ESP 為入口 −0x84，+0x90 得入口 +0xC；成為 fd2_cast_status_cure_spell 的第 3 個參數（目標數）	
 I:00020d05:0	named_const	`SPELL_CURE_POISON`	00020d05,00020d07,00020d0e	agent	成為 fd2_cast_status_cure_spell 的第 2 個參數，依 callee 紀錄是法術編號（轉給兩個動畫函式）；遊戲 ID 【中性寫法】法術編號 0x14（解毒術）；src/ 寫成字面值 0x14，沒有具名常數	
 S:00020d07:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：使用者的 `runtime_char` 索引	00020d05,00020d07,00020d0e,00020d4e,00020d50	agent	效果 6 與效果 7（0x20D50 JMP 進來）都已推入四個值，ESP 為入口 −0x8C，+0x90 得入口 +4；成為 fd2_cast_status_cure_spell 的第 1 個參數（施法者索引）	
-I:00020d16:1	plain_value	與 0x53EC4（`data_fd2_battle_spell_aoe_count_and_fx_queue_idx`）比較的 0：效果佇列是否為空	00020d16,00020d1d,00020d1f	agent	0 的比較；為 0 時 JZ 跳過、不為 0 時呼叫 fd2_animate_spell_projectile_paths 播放佇列中的效果	
+I:00020d16:1	plain_value	與 0x53EC4（`data_fd2_battle_floating_damage_queue_count`）比較的 0：效果佇列是否為空	00020d16,00020d1d,00020d1f	agent	0 的比較；為 0 時 JZ 跳過、不為 0 時呼叫 fd2_animate_floating_damage_queue 播放佇列中的效果	
 S:00020d24:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：使用的道具所在背包格索引	00020cf4,00020d1d,00020d1f,00020d24,00020d32,00020e4c	agent	進入點 0x20CF4（效果 5）、0x20D1D（效果 6／7）與 0x20D1F 落下（效果 6／7，以及 0x20E4C 跳進來的效果 0xB）時 ESP 都是入口 −0x7C，+0x84 得入口 +8；成為 fd2_remove_inventory_slot_at 的第 2 個參數（要移除的背包格）	
 S:00020d2b:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：使用者的 `runtime_char` 索引	00020d24,00020d2b,00020d32	agent	前一個 PUSH 後 ESP 為入口 −0x80，+0x84 得入口 +4；成為 fd2_remove_inventory_slot_at 的第 1 個參數（要移除道具的單位索引）	
 I:00020d3f:1	named_const	`USE_EFFECT_CURE_PARALYSIS`	00020d3f,00020d42,00020d50	agent	相等時推入狀態位移 0x26、法術 0x15 後 JMP 到 0x20D07，共用 fd2_cast_status_cure_spell 呼叫與之後的移除道具 【中性寫法】使用效果代碼 0x07：解除麻痺並消耗道具；src/ 寫成字面值 0x07	

@@ -32,8 +32,8 @@
 ```timing
 snapshots idle 1,2
 # standing units facing down, ambient phase 0; units inside and on each side of the view
-set data_fd2_graphics_chapter_ambient_palette_anim_idx 0x00 0x00 0x00 0x00
-set data_fd2_graphics_chapter_walk_anim_alt_palette_idx 0x01 0x00 0x00 0x00
+set data_fd2_graphics_ambient_anim_phase 0x00 0x00 0x00 0x00
+set data_fd2_graphics_walk_anim_phase 0x01 0x00 0x00 0x00
 call fd2_paint_char_sprite_at_world_with_mode *data_fd2_graphics_work_area_ptr+0x8088 0x1C8 0 2 0xFD
 call fd2_paint_char_sprite_at_world_with_mode *data_fd2_graphics_work_area_ptr+0x8088 0x1C8 0 0 0
 call fd2_paint_char_sprite_at_world_with_mode *data_fd2_graphics_work_area_ptr+0x8088 0x1C8 4 2 0xFD
@@ -45,14 +45,14 @@ call fd2_paint_char_sprite_at_world_with_mode *data_fd2_graphics_work_area_ptr+0
 call fd2_paint_char_sprite_at_world_with_mode *data_fd2_graphics_work_area_ptr+0x8088 0x1C8 10 2 0xFD
 call fd2_paint_char_sprite_at_world_with_mode *data_fd2_graphics_work_area_ptr+0x8088 0x1C8 10 0 0
 # the screen as destination, ambient phase 3
-set data_fd2_graphics_chapter_ambient_palette_anim_idx 0x03 0x00 0x00 0x00
+set data_fd2_graphics_ambient_anim_phase 0x03 0x00 0x00 0x00
 call fd2_paint_char_sprite_at_world_with_mode 0xA0504 0x140 0 2 0xFD
 call fd2_paint_char_sprite_at_world_with_mode 0xA0504 0x140 0 0 0
 # walk phase 3 facing down, walk phase counter 1 and 3
 call fd2_update_palette_cycle_anim
 call fd2_paint_char_sprite_at_world_with_mode *data_fd2_graphics_work_area_ptr+0x8088 0x1C8 0 2 0xFD
 call fd2_paint_char_sprite_at_world_with_mode *data_fd2_graphics_work_area_ptr+0x8088 0x1C8 0 0 0
-set data_fd2_graphics_chapter_walk_anim_alt_palette_idx 0x03 0x00 0x00 0x00
+set data_fd2_graphics_walk_anim_phase 0x03 0x00 0x00 0x00
 call fd2_paint_char_sprite_at_world_with_mode *data_fd2_graphics_work_area_ptr+0x8088 0x1C8 0 2 0xFD
 call fd2_paint_char_sprite_at_world_with_mode *data_fd2_graphics_work_area_ptr+0x8088 0x1C8 0 0 0
 # facing left: standing after a step, then walk phase 3
@@ -80,7 +80,7 @@ marker fd2_wait_one_bios_tick
 # writes walk_phase of unit 0
 stub fd2_update_palette_cycle_anim *data_fd2_battle_runtime_char_array_ptr+4=03
 stub fd2_tick_walk_step_footstep_sfx
-stub fd2_tick_chapter_palette_animation
+stub fd2_tick_map_anim_phases
 stub fd2_composite_all_chars_overlay
 stub fd2_composite_battle_tile_map
 stub fd2_redraw_terrain_tiles_under_chars
@@ -88,6 +88,6 @@ stub fd2_blit_rectangle
 stub fd2_check_tile_event_post_action
 stub fd2_tile_blit_24x24_passthrough
 stub fd2_tile_blit_24x24_solid_color
-track fd2_paint_char_sprite_at_world_with_mode arg0:x arg1:v arg2:v arg3:v arg4:v drv seq mem:data_fd2_graphics_chapter_ambient_palette_anim_idx+0:4 mem:data_fd2_graphics_chapter_walk_anim_alt_palette_idx+0:4 mem:data_fd2_battle_view_window_origin_x+0:4 mem:data_fd2_battle_view_window_origin_y+0:4
+track fd2_paint_char_sprite_at_world_with_mode arg0:x arg1:v arg2:v arg3:v arg4:v drv seq mem:data_fd2_graphics_ambient_anim_phase+0:4 mem:data_fd2_graphics_walk_anim_phase+0:4 mem:data_fd2_battle_view_window_origin_x+0:4 mem:data_fd2_battle_view_window_origin_y+0:4
 epilogue fd2_paint_char_sprite_at_world_with_mode
 ```

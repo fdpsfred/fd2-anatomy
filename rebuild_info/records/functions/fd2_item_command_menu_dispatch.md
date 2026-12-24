@@ -23,6 +23,6 @@
 - 目標選取模式與隊伍篩選值讀道具表項 +0x15（`item_effect` 的 `player_target_side`）。依據：0001bd24, 0001bd4f, 0001bd76
 
 ## 只以位址傳出的堆疊實體
-- 框架 −0x44 起 16 byte 的 int32[4] 選單精靈組編號陣列（區域陣列 sprite_groups，初值在 0x51F05）：以第 1 個參數傳給 fd2_open_settings_dialog_with_slide、fd2_settings_menu_input_step、fd2_close_settings_dialog_with_slide。依據：0001bbf6, 0001bc72, 0001bc84, 0001bc9c
-- 框架 −0x34 起 16 byte 的 int32[4] 選項停用旗標陣列（區域陣列 slot_disabled，初值在 0x53F32，0x1BC58 另寫第 1 項）：以第 1 個參數傳給 fd2_select_first_enabled_menu_slot，以第 2 個參數傳給 fd2_open_settings_dialog_with_slide、fd2_settings_menu_input_step、fd2_close_settings_dialog_with_slide。依據：0001bc06, 0001bc58, 0001bc60, 0001bc6d, 0001bc7f, 0001bc97
+- 框架 −0x44 起 16 byte 的 int32[4] 選單精靈組編號陣列（區域陣列 sprite_groups，初值在 0x51F05）：以第 1 個參數傳給 fd2_open_cross_menu_with_slide、fd2_settings_menu_input_step、fd2_close_cross_menu_with_slide。依據：0001bbf6, 0001bc72, 0001bc84, 0001bc9c
+- 框架 −0x34 起 16 byte 的 int32[4] 選項停用旗標陣列（區域陣列 slot_disabled，初值在 0x53F32，0x1BC58 另寫第 1 項）：以第 1 個參數傳給 fd2_select_first_enabled_menu_slot，以第 2 個參數傳給 fd2_open_cross_menu_with_slide、fd2_settings_menu_input_step、fd2_close_cross_menu_with_slide。依據：0001bc06, 0001bc58, 0001bc60, 0001bc6d, 0001bc7f, 0001bc97
 - 框架 −0x78 起 0x34 byte 的目標 `runtime_char` 索引 byte 陣列：以第 3 個參數傳給 fd2_compute_aoe_targets 兩次（0x1BD32、0x1BD82 `LEA EAX,[ESP+0xc]`），以第 3 個參數傳給 fd2_wait_for_action_target_input（0x1BD4B `MOV EDI,ESP`），以第 4 個參數傳給 fd2_apply_use_effect_dispatch（0x1BE37 `MOV EAX,ESP`）；0x1BDEA 另直接讀第 0 項。依據：0001bd32, 0001bd43, 0001bd4b, 0001bd54, 0001bd82, 0001bd93, 0001bdea, 0001be37, 0001be45

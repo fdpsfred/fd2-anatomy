@@ -45,7 +45,7 @@ class Live(unittest.TestCase):
         self.assertLessEqual(commented, set(got))
 
     def test_references(self):
-        i = next(i for i in self.src if i["name"] == "data_fd2_chapter_cutscene_event_state")
+        i = next(i for i in self.src if i["name"] == "data_fd2_chapter_cutscene_fade_level")
         a = int(i["addr"], 16)
         (TEST / "r.txt").write_text(f"{a:08x} {a + 3:08x}\n", encoding="utf-8")
         dc.script("DataRefs.java", f"{(TEST / 'r.txt').as_posix()} {(TEST / 'r.tsv').as_posix()}")

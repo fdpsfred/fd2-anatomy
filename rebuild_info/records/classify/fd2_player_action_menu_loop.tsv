@@ -3,7 +3,7 @@ S:000188a1:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：行動角色
 I:000188a5:1	named_const	`MENU_SLOT_COUNT`	000188a5,000188b1	agent	等於陣列長度的數：ECX=4 讓 0x188B1 的 REP MOVSD 複製 4 個 int32，即整個 16 byte 範本；工作清單把它連到 result_or_iter 是誤配，這個 ECX 只當 REP 次數 【中性寫法】0x53F12 的 16 byte 範本（區域陣列的初值）的元素數 4（REP MOVSD 的 dword 個數）；src/ 寫成帶初值的區域陣列，長度寫成 `MENU_SLOT_COUNT`
 M:000188b1:R	block_range	資料區 0x53F12 起整段 16 byte 範本：4 個 int32 選項停用旗標（全為 0），是區域陣列 slot_disabled 的初值	000188a5,000188ac,000188b1	agent	REP MOVSD 以 ESI=0x53F12 讀 4 個 dword 整段複製到框架；複製本身不區分個別元素，元素意義在 fd2_player_inline_action_menu_dispatch 讀框架副本時決定	len=I:000188a5:1*4
 M:000188b1:W	block_range	框架 −0x3C 起 16 byte 的 int32[4] 選項停用旗標陣列 slot_disabled（第 0～3 項依序是攻擊、法術、道具、待機，非 0 表示停用），整段寫入	000188a5,000188aa,000188b1	agent	同一條 REP MOVSD 的寫入端；0x188AA MOV EDI,ESP 時 ESP 為入口 −0x3C，EDI 即框架 −0x3C；本函式之後只在 0x18A72 寫第 1 項，並把陣列位址以第 2 個參數傳給 fd2_player_inline_action_menu_dispatch	len=I:000188a5:1*4
-I:000188b3:1	flag_value	`data_fd2_battle_player_action_result_code` 的初始值 0（假，尚未執行行動）	000188b3,00018aa1,00018af7,00018b50	agent	進入時清為 0；其他函式在行動執行後寫 1，本函式只把它與 0 比較並以它當回傳值，當真假值使用
+I:000188b3:1	flag_value	`data_fd2_battle_player_item_given_flag` 的初始值 0（假，尚未執行行動）	000188b3,00018aa1,00018af7,00018b50	agent	進入時清為 0；其他函式在行動執行後寫 1，本函式只把它與 0 比較並以它當回傳值，當真假值使用
 I:000188bd:1	named_const	`CHAPTER_EVENT_HANDLER_NONE`	000188bd	agent	行動前重設成哨兵；fd2_check_tile_event_post_action 在格事件後續紀錄符合時才寫入有效索引，其他函式的紀錄把同一全域的 0xFF 歸為「無事件」哨兵 【中性寫法】寫入 `data_fd2_chapter_pending_event_handler_idx` 的「沒有待處理事件」哨兵值 0xFF；src/ 寫成字面值 0xFF，沒有具名常數
 I:000188c9:1	stride_part	`runtime_char` 元素大小 0x50 的分解：索引 ×4（SHL 2）	000188c7-000188d7	agent	EAX = idx；SHL 2 得 ×4，ADD EBP 得 ×5，SHL 4 得 ×0x50，加上陣列基底指標得角色紀錄位址
 I:000188ce:1	stride_part	`runtime_char` 元素大小 0x50 的分解：×5 後 ×16（SHL 4）	000188c7-000188d7	agent	與 0x188C9 的 SHL 2、0x188CC 的 ADD 合成 idx×0x50
@@ -32,7 +32,7 @@ S:000189a2:R	local_var	框架 −0x18 的 dword：出發格 y	000189a2,000189aa	
 S:000189a6:R	local_var	框架 −0x14 的 dword：出發格 x	000189a6,000189aa	agent	PUSH 後 ESP 為入口 −0x40，+0x2C 得 −0x14；成為 fd2_pan_cursor_to_tile_animated 的第 1 個參數（目標 world X）
 S:000189b2:R	local_var	框架 −0x20 的 dword：路徑方向碼緩衝區指標	000189af,000189b2,000189b6	agent	ADD ESP,8 後 ESP 為入口 −0x3C，+0x1C 得 −0x20；推入當 free（0x37416）的參數，之後跳到 0x18B77 回傳 1
 I:000189c3:0	flag_value	傳給 fd2_mark_opposing_unit_tiles 的隊伍選擇旗標 1（非 0：標記隊伍為 0 的存活角色）	000189c3,000189c5	agent	路徑搜尋前重新標記敵方角色；callee 只判斷是否為 0
-I:000189d9:0	named_const	`PATHFIND_MODE_PATH`	000189d9,000189f8	agent	第 8 個參數；callee 把低 byte 存進 `data_fd2_battle_pathfind_mode_flags`，呼叫者推入 0、1、2 三種模式 【中性寫法】fd2_pathfind_to_destination 的鄰格步驟模式值 0（一般模式）；src/ 寫成字面 0，沒有具名常數
+I:000189d9:0	named_const	`PATHFIND_MODE_PATH`	000189d9,000189f8	agent	第 8 個參數；callee 把低 byte 存進 `data_fd2_battle_pathfind_mode`，呼叫者推入 0、1、2 三種模式 【中性寫法】fd2_pathfind_to_destination 的鄰格步驟模式值 0（一般模式）；src/ 寫成字面 0，沒有具名常數
 S:000189e7:R	local_var	框架 −0x20 的 dword：路徑方向碼緩衝區指標	000189cd-000189e1,000189e7,000189f8	agent	五次 PUSH 後 ESP 為入口 −0x50，+0x30 得 −0x20；成為 fd2_pathfind_to_destination 的第 5 個參數（路徑輸出緩衝區）
 S:000189eb:R	local_var	框架 −0x24 的 dword：剩餘移動步數	000189eb,000189f8	agent	ESP 為入口 −0x54，+0x30 得 −0x24；成為 fd2_pathfind_to_destination 的第 4 個參數（可用移動步數）
 S:000189ef:R	local_var	框架 −0x18 的 dword：出發格 y	000189ef,000189f8	agent	ESP 為入口 −0x58，+0x40 得 −0x18；成為 fd2_pathfind_to_destination 的第 3 個參數（起點 y）；目的地座標由游標全域推入
@@ -54,7 +54,7 @@ I:00018a7a:0	flag_value	傳給 fd2_player_inline_action_menu_dispatch 第 3 個�
 D:00018a7c:1	local_array_elem	框架 −0x3C 起 16 byte int32[4] 選項停用旗標陣列的第 0 項位址	00018a7a,00018a7c,00018a80,00018a82	agent	PUSH 1 後 ESP 為入口 −0x40，+4 得 −0x3C；位址以第 2 個參數傳給 fd2_player_inline_action_menu_dispatch
 I:00018a90:1	named_const	`INLINE_ACTION_CANCELLED`	00018a87,00018a8c,00018a8e,00018a90,00018a93	agent	回傳 0 時重開選單（0x18A8E 回到 0x18A7A）；−1 時 free 後依結果碼撤回移動或結束行動；其他值是已執行行動 【中性寫法】fd2_player_inline_action_menu_dispatch 回傳的「在行動選單按 Esc」值 −1；src/ 寫成字面 −1，沒有具名常數
 S:00018a95:R	local_var	框架 −0x1C 的 dword：路徑方向碼緩衝區指標（第二份）	00018a95,00018a99	agent	ESP 為入口 −0x3C，+0x20 得 −0x1C；當 free 的參數
-I:00018aa1:1	plain_value	與 `data_fd2_battle_player_action_result_code` 比較的 0	00018aa1,00018aa8	agent	0 的比較：結果碼為 0（沒有執行行動）時撤回移動，非 0 時跳到 0x18ADB 標記已行動
+I:00018aa1:1	plain_value	與 `data_fd2_battle_player_item_given_flag` 比較的 0	00018aa1,00018aa8	agent	0 的比較：結果碼為 0（沒有執行行動）時撤回移動，非 0 時跳到 0x18ADB 標記已行動
 I:00018aac:1	stride_part	`runtime_char` 元素大小 0x50 的分解：索引 ×4（SHL 2）	00018aaa-00018aba	agent	重新以 EBP（角色索引）算角色紀錄位址：×4、+1 份、×16 得 ×0x50
 I:00018ab1:1	stride_part	`runtime_char` 元素大小 0x50 的分解：×5 後 ×16（SHL 4）	00018aaa-00018aba	agent	與 0x18AAC 的 SHL 2、0x18AAF 的 ADD 合成 idx×0x50
 S:00018abc:R	local_var	框架 −0x14 的 dword：出發格 x（讀低 byte）	00018abc,00018ac0	agent	ESP 為入口 −0x3C，+0x28 得 −0x14；byte 讀取後寫回角色 +0x00
@@ -76,7 +76,7 @@ I:00018b2b:0	flag_value	傳給 fd2_player_inline_action_menu_dispatch 第 3 個�
 D:00018b2d:1	local_array_elem	框架 −0x3C 起 16 byte int32[4] 選項停用旗標陣列的第 0 項位址	00018b2b,00018b2d,00018b31,00018b33	agent	PUSH 0 後 ESP 為入口 −0x40，+4 得 −0x3C；位址以第 2 個參數傳給 fd2_player_inline_action_menu_dispatch
 I:00018b3f:1	named_const	`INLINE_ACTION_CANCELLED`	00018b3b,00018b3d,00018b3f,00018b42	agent	回傳 0 時重開選單；−1 時 free 後依結果碼結束；其他值跳到 0x18B5B 【中性寫法】fd2_player_inline_action_menu_dispatch 回傳的「在行動選單按 Esc」值 −1；src/ 寫成字面 −1，沒有具名常數
 S:00018b44:R	local_var	框架 −0x1C 的 dword：路徑方向碼緩衝區指標（第二份）	00018b44,00018b48	agent	ESP 為入口 −0x3C，+0x20 得 −0x1C；當 free 的參數
-I:00018b50:1	plain_value	與 `data_fd2_battle_player_action_result_code` 比較的 0	00018b50,00018b57,00018b59	agent	0 的比較：為 0 時跳到 0x18AF7 回傳 0，非 0 時跳到 0x18ADB 標記已行動
+I:00018b50:1	plain_value	與 `data_fd2_battle_player_item_given_flag` 比較的 0	00018b50,00018b57,00018b59	agent	0 的比較：為 0 時跳到 0x18AF7 回傳 0，非 0 時跳到 0x18ADB 標記已行動
 I:00018b5b:0	named_const	`TILE_EVENT_TRIGGER_ACTION`	00018b5b,00018b66	agent	沒有移動而執行行動成功的分支；第 3 個參數 【中性寫法】fd2_check_tile_event_post_action 的觸發來源 1（在格上行動）；src/ 寫成字面值 1，沒有具名常數
 M:00018b5d:R	struct_field	`runtime_char.pos_y`	000188d7,00018b5d,00018b61,00018b66	agent	ESI 仍是 0x188D7 的角色紀錄；fd2_check_tile_event_post_action 的第 2 個參數 【中性寫法】`runtime_char` +0x01（uint8，`pos_y`）：角色所在格 y
 M:00018b62:R	struct_field	`runtime_char.pos_x`	00018b62,00018b65,00018b66	agent	同 0x18B5D，第 1 個參數 【中性寫法】`runtime_char` +0x00（uint8，`pos_x`）：角色所在格 x

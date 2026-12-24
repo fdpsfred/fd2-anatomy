@@ -9,7 +9,7 @@
 
 ### 1. 傳送門開啟動畫：enum `warp_portal_open_anim`（D:00022489:1、I:00022539:1）
 
-- `fd2_animate_warp_portal_open_at`：0x22482 `XOR ESI,ESI` 起，0x22489 `LEA EAX,[ESI+0x72]`、0x2248C 讀 `data_fd2_resource_portrait_sheet_ptr`（0x53AD1）、0x22492 `MOV EDI,[EDX+EAX*4+0x6]`、0x22496 `ADD EDI,EDX`：畫格 n 用的是這張精靈表（FDOTHER.DAT 資源 6）的第 0x72 + n 個精靈；0x22538 `INC ESI`、0x22539 `CMP ESI,0xb`／0x2253C `JL`（有號）共 11 個畫格。
+- `fd2_animate_warp_portal_open_at`：0x22482 `XOR ESI,ESI` 起，0x22489 `LEA EAX,[ESI+0x72]`、0x2248C 讀 `data_fd2_resource_effect_sheet_ptr`（0x53AD1）、0x22492 `MOV EDI,[EDX+EAX*4+0x6]`、0x22496 `ADD EDI,EDX`：畫格 n 用的是這張精靈表（FDOTHER.DAT 資源 6）的第 0x72 + n 個精靈；0x22538 `INC ESI`、0x22539 `CMP ESI,0xb`／0x2253C `JL`（有號）共 11 個畫格。
 - 兩個值描述同一段動畫：`WARP_PORTAL_FIRST_SPRITE = 0x72`（第 0 畫格的精靈編號）、`WARP_PORTAL_FRAME_COUNT = 0xB`（畫格數，精靈 0x72～0x7C）。精靈編號先存進區域變數（`sprite_idx = frame + WARP_PORTAL_FIRST_SPRITE;`）再乘 4 加上精靈表 +6 的位移表起點：寫在索引裡時 0x72 會併進定址的位移，原版 0x22489 是獨立的 `LEA`。比較是有號的，畫格計數宣告成 `int`，寫 `frame < WARP_PORTAL_FRAME_COUNT`。
 
 ### 2. 地震法術的畫面抖動：enum `earthquake_shake_anim`（I:0002166c:1、I:00021757:1）
@@ -20,7 +20,7 @@
 
 ### 3. 放射散布精靈動畫：enum `aoe_scatter_anim`（I:00021ccb:1、I:00021cdb:1、I:00021d82:1、I:00021e97:1）
 
-- `fd2_execute_aoe_spell_with_caster_portrait_radial_scatter`（沒有呼叫者）：0x21CC2 `MOVSX EBX,word [ESP+EAX+0x64]`、0x21CC7 `TEST EBX,EBX`／`JLE`、0x21CCB `CMP EBX,0x136`／0x21CD1 `JGE`；0x21CD3 `MOVSX EDX,word [ESP+EAX]`、0x21CD7 `TEST`／`JLE`、0x21CDB `CMP EDX,0xbe`／0x21CE1 `JGE`：x、y 都在開區間 (0, 0x136)、(0, 0xBE) 內才畫。繪製位址是工作區 + y × 0x1C8 + x + 0x8088（0x21CF8 `IMUL EDX,EDX,0x1c8`，src/ 寫成 `PIXEL_ADDR(data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, x, sprite_y[i])`），所以座標是戰場視窗內的像素座標；0x136 = `BATTLE_VIEW_WIDTH` − 2、0xBE = `BATTLE_VIEW_HEIGHT` − 2（視窗 0x138 × 0xC0，0x21D17-0x21D1C 推給 `fd2_blit_rectangle` 的寬高）。值寫成 `BATTLE_VIEW_WIDTH - 2`、`BATTLE_VIEW_HEIGHT - 2`；為什麼少 2 沒有 asm 證據，註解不解釋。
+- `fd2_animate_radial_scatter_rising_sprites`（沒有呼叫者）：0x21CC2 `MOVSX EBX,word [ESP+EAX+0x64]`、0x21CC7 `TEST EBX,EBX`／`JLE`、0x21CCB `CMP EBX,0x136`／0x21CD1 `JGE`；0x21CD3 `MOVSX EDX,word [ESP+EAX]`、0x21CD7 `TEST`／`JLE`、0x21CDB `CMP EDX,0xbe`／0x21CE1 `JGE`：x、y 都在開區間 (0, 0x136)、(0, 0xBE) 內才畫。繪製位址是工作區 + y × 0x1C8 + x + 0x8088（0x21CF8 `IMUL EDX,EDX,0x1c8`，src/ 寫成 `PIXEL_ADDR(data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH, x, sprite_y[i])`），所以座標是戰場視窗內的像素座標；0x136 = `BATTLE_VIEW_WIDTH` − 2、0xBE = `BATTLE_VIEW_HEIGHT` − 2（視窗 0x138 × 0xC0，0x21D17-0x21D1C 推給 `fd2_blit_rectangle` 的寬高）。值寫成 `BATTLE_VIEW_WIDTH - 2`、`BATTLE_VIEW_HEIGHT - 2`；為什麼少 2 沒有 asm 證據，註解不解釋。
 - 0x21D6C-0x21D7F：y 減掉該精靈的上升速度後 `MOVSX`，0x21D82 `CMP EAX,-0xa`／0x21D85 `JGE`（有號）：新 y 小於 −10 時呼叫 `fd2_scatter_sprite_around_origin_with_random_offset` 重新散布。具名 `AOE_SCATTER_RESCATTER_Y = -10`。
 - `fd2_scatter_sprite_around_origin_with_random_offset`：0x21E90 呼叫 `fd2_advance_rng_state`，0x21E97 `MOV EBX,0x8`、0x21E9C-0x21E9F `IDIV EBX`、0x21EA1 `INC EDX`、0x21EA8 存成該精靈的上升速度 byte（呼叫者 0x21D6C 讀它減 y）。8 是上升速度的種類數（每格上升 1～8 像素），具名 `AOE_SCATTER_RISE_SPEED_COUNT = 8`。
 - 四個值屬於同一段動畫，放在一個 enum。比較不必轉型（`src_conventions.md`「enum 常數在三種用法要寫成 `(int)常數`」）；src/ 的兩個上界與重新散布的門檻都直接寫常數，不轉型：比較的另一邊是 `int` 或 `int16`，條件跳躍是有號的（0x21CD1、0x21CE1、0x21D85 `JGE`）。
@@ -83,7 +83,7 @@ followups.tsv 沒有內容。其他設計紀錄「交出的事項」中點名本
 
 ## 交出的事項
 
-- 給第 36 張（逐函式改寫）：`src/spell/spellcin.c` `fd2_animate_warp_teleport_char` 第 668 行 `*(uint32 *)(data_fd2_resource_portrait_sheet_ptr + 0x1f6)` 讀的是精靈表第 0x7C 個精靈（(0x1F6 − 6) / 4），即傳送門動畫最後一個畫格的精靈 `WARP_PORTAL_FIRST_SPRITE + WARP_PORTAL_FRAME_COUNT - 1`；這筆（M:000222de:R）是 array_elem，不是本單位的必要候選，改寫時可改成以這兩個常數表達。依據：000222d9-000222e6, 00022489-00022496, 00022539。
+- 給第 36 張（逐函式改寫）：`src/spell/spellcin.c` `fd2_animate_warp_teleport_char` 第 668 行 `*(uint32 *)(data_fd2_resource_effect_sheet_ptr + 0x1f6)` 讀的是精靈表第 0x7C 個精靈（(0x1F6 − 6) / 4），即傳送門動畫最後一個畫格的精靈 `WARP_PORTAL_FIRST_SPRITE + WARP_PORTAL_FRAME_COUNT - 1`；這筆（M:000222de:R）是 array_elem，不是本單位的必要候選，改寫時可改成以這兩個常數表達。依據：000222d9-000222e6, 00022489-00022496, 00022539。
 
 ## 套用
 
@@ -95,7 +95,7 @@ src/ 修改：新增五個 enum 與一行 include，字面值換成名稱。FD2.
 ```c
 /* Warp portal of fd2_animate_warp_portal_open_at: WARP_PORTAL_FRAME_COUNT
  * frames; frame n draws sprite WARP_PORTAL_FIRST_SPRITE + n of the sheet at
- * data_fd2_resource_portrait_sheet_ptr (FDOTHER_PORTRAIT_SPRITES). */
+ * data_fd2_resource_effect_sheet_ptr (FDOTHER_EFFECT_SPRITES). */
 enum warp_portal_open_anim {
     WARP_PORTAL_FIRST_SPRITE = 0x72, /* sprite of frame 0 */
     WARP_PORTAL_FRAME_COUNT  = 0xB   /* 11 frames: sprites 0x72..0x7C */
@@ -111,7 +111,7 @@ enum earthquake_shake_anim {
     EARTHQUAKE_TREMOR_CYCLE           = 4
 };
 
-/* Radial sprite scatter of fd2_execute_aoe_spell_with_caster_portrait_radial_scatter
+/* Radial sprite scatter of fd2_animate_radial_scatter_rising_sprites
  * and fd2_scatter_sprite_around_origin_with_random_offset, in battle view
  * pixel coordinates. A sprite is drawn only when 0 < x < AOE_SCATTER_SPRITE_X_END
  * and 0 < y < AOE_SCATTER_SPRITE_Y_END. It rises 1..AOE_SCATTER_RISE_SPEED_COUNT
@@ -147,7 +147,7 @@ enum special_attack_damage_steps {
    - 第 101 行 `    for (i = 0; i < 3; i++) {` 改成 `    for (i = 0; i < (int)EARTHQUAKE_SLOW_SHAKE_FRAME_COUNT; i++) {`。
    - 第 127 行中的 `buf_table[i % 4]` 改成 `buf_table[i % (int)EARTHQUAKE_TREMOR_CYCLE]`，該行其他文字不動。
 4. `src/spell/spellcin.c`，`fd2_scatter_sprite_around_origin_with_random_offset`：第 351 行 `    *(uint8 *)(sprite_type_array_addr + index) = (uint8)((rng3 % 8) + 1);` 改成 `    *(uint8 *)(sprite_type_array_addr + index) = (uint8)((rng3 % AOE_SCATTER_RISE_SPEED_COUNT) + 1);`。第 298 行註解中的 `(rng3 % 8) + 1` 不動。
-5. `src/spell/spellcin.c`，`fd2_execute_aoe_spell_with_caster_portrait_radial_scatter`：
+5. `src/spell/spellcin.c`，`fd2_animate_radial_scatter_rising_sprites`：
    - 第 440 行 `            if (0 < sprite_x && sprite_x < 0x136 &&` 改成 `            if (0 < sprite_x && sprite_x < (int)AOE_SCATTER_SPRITE_X_END &&`。
    - 第 442 行 `                sprite_y < 0xbe) {` 改成 `                sprite_y < (int)AOE_SCATTER_SPRITE_Y_END) {`。
    - 第 462 行 `            if (new_y < -10) {` 改成 `            if (new_y < AOE_SCATTER_RESCATTER_Y) {`。

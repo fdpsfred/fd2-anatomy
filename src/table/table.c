@@ -305,13 +305,13 @@ const character_growth *fd2_get_char_growth_entry(int idx)
 #endif
 
 /* ----------------------------------------------------------------
- * fd2_get_chapter_intro_metadata_entry @ 0x4E4B9  (7 callers)
+ * fd2_get_chapter_town_metadata_entry @ 0x4E4B9  (7 callers)
  *
- * Returns the address of the chapter_intro_metadata_entry (town screen
+ * Returns the address of the chapter_town_metadata_entry (town screen
  * variant, hidden-shop hotkey and the three shop item lists) for a
  * chapter id. chapter_id takes enum chapter_id values, which count from
  * 0 (CH01 = 0); the table has no entry for CH01, so entry 0 belongs to
- * CH02 and the entry is data_fd2_chapter_intro_metadata_table
+ * CH02 and the entry is data_fd2_chapter_town_metadata_table
  * [chapter_id - CH02]. All seven callers push
  * data_fd2_chapter_current_chapter_id, which is at least CH02 by then:
  * a new game sets it to CH01 (0x25ED6) and the end-of-chapter handling
@@ -337,32 +337,32 @@ const character_growth *fd2_get_char_growth_entry(int idx)
  *
  * Args:    chapter_id  chapter id (enum chapter_id values; read as a full
  *                      32-bit stack argument)
- * Returns: data_fd2_chapter_intro_metadata_table + 0x1F * (chapter_id - 1)
+ * Returns: data_fd2_chapter_town_metadata_table + 0x1F * (chapter_id - 1)
  * ---------------------------------------------------------------- */
 #ifdef FD2_PORTABLE_C
-const chapter_intro_metadata_entry *fd2_get_chapter_intro_metadata_entry(int /* enum chapter_id */ chapter_id)
+const chapter_town_metadata_entry *fd2_get_chapter_town_metadata_entry(int /* enum chapter_id */ chapter_id)
 {
-    return &data_fd2_chapter_intro_metadata_table[chapter_id - CH02];
+    return &data_fd2_chapter_town_metadata_table[chapter_id - CH02];
 }
 #else
-extern const chapter_intro_metadata_entry *fd2_get_chapter_intro_metadata_entry_body(void);
-#pragma aux fd2_get_chapter_intro_metadata_entry_body = \
+extern const chapter_town_metadata_entry *fd2_get_chapter_town_metadata_entry_body(void);
+#pragma aux fd2_get_chapter_town_metadata_entry_body = \
     "push ebp" \
     "mov ebp,esp" \
     "mov eax,[ebp+8]" \
     "dec eax" \
     "mov edx,1fh" \
     "mul edx" \
-    "lea edx,dword ptr data_fd2_chapter_intro_metadata_table" \
+    "lea edx,dword ptr data_fd2_chapter_town_metadata_table" \
     "add eax,edx" \
     "pop ebp" \
     value [eax] \
     modify [eax edx];
 
 #pragma off (check_stack)
-const chapter_intro_metadata_entry *fd2_get_chapter_intro_metadata_entry(int /* enum chapter_id */ chapter_id)
+const chapter_town_metadata_entry *fd2_get_chapter_town_metadata_entry(int /* enum chapter_id */ chapter_id)
 {
-    return fd2_get_chapter_intro_metadata_entry_body();
+    return fd2_get_chapter_town_metadata_entry_body();
 }
 #pragma on (check_stack)
 #endif

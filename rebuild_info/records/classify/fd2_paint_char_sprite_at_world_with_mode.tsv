@@ -15,13 +15,13 @@ I:0001daa8:1	named_const	`-WALK_STEP_PIXELS_PER_FRAME`	0001daa8,0001daad,0001db2
 I:0001daaf:1	named_const	`FACING_UP`	0001daaf,0001dab2,0001dab4	agent	列舉值：CMP EDX,0x2 成立時把列距取負再左移 2，得 −列距×4（向上 4 條像素列） 【中性寫法】面向值 2（向上）；src/ 寫成字面值 2，沒有具名常數	
 S:0001dab4:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目的緩衝區的列距（byte）	0001da9e,0001dab4,0001dab8,0001daba	agent	ESP 為入口 −0x14，[ESP+0x1C] 即入口 +8；面向 2 時讀進 ECX、NEG 後跳回 0x1DA9E 左移 2，得 −列距×4	
 I:0001dabc:1	named_const	`WALK_STEP_PIXELS_PER_FRAME`	0001dab2,0001dabc,0001db24	agent	畫面幾何：面向不是 0、1、2 時落到這裡，乘上行走相位使角色每一相位向右偏移 4 像素 【中性寫法】面向 3（向右，以及 0～2 以外的任何值）時每一行走相位的目的位移 +4（4 像素）；src/ 寫成字面值 4，沒有具名常數	
-I:0001dac1:1	plain_value	0：行走相位是否為 0 的比較值	0001dac1,0001dac5	agent	CMP [ESP],0 後 JNZ；相位為 0 用 data_fd2_graphics_chapter_ambient_palette_anim_idx，否則用 data_fd2_graphics_chapter_walk_anim_alt_palette_idx	
+I:0001dac1:1	plain_value	0：行走相位是否為 0 的比較值	0001dac1,0001dac5	agent	CMP [ESP],0 後 JNZ；相位為 0 用 data_fd2_graphics_ambient_anim_phase，否則用 data_fd2_graphics_walk_anim_phase	
 S:0001dac1:R	local_var	框架 −0x14：runtime_char +0x04 行走相位	0001da50,0001dac1,0001dac5	agent	ESP 為入口 −0x14，[ESP] 即框架 −0x14；決定畫格計數取哪一個 0～3 循環的全域	
 I:0001dad5:1	named_const	`CHAR_SPRITE_FRAMES_PER_FACING`	0001dac7-0001dad8,0001daeb	agent	等於陣列長度：sprite 位移表每個面向 3 項（0x1DAE2-0x1DAE7 乘 3），計數 0～3 中的 3 超出範圍，折返成 1，形成 0、1、2、1 的循環 【中性寫法】畫格計數值 3（每個面向的 sprite 畫格數，0～3 循環計數的折返點）；src/ 寫成字面值 3，沒有具名常數	
 I:0001dada:1	plain_value	1：計數值 3 折返後使用的畫格索引	0001dada,0001daeb	agent	0、1、2、1 來回循環中的中間畫格，直接加到 sprite 位移表索引	
 I:0001dadf:2	stride_part	sprite 位移表每個圖像 0xC 項（4 面向 × 3 畫格）	0001dadf,0001dae9	agent	EDI 是 runtime_char +0x02 的圖像編號，乘 0xC 後加到索引	
 I:0001dae4:1	stride_part	每個面向 3 項的乘法分解：SHL 2 得 facing×4，減 facing 得 facing×3	0001dae2-0001dae9	agent	EAX=EDX=面向，左移 2 後 SUB EAX,EDX	
-M:0001daf3:R	array_elem	`data_fd2_portrait_sprite_cache` 指向的 sprite 快取開頭的位移表（每項 4 byte，從快取起點到該 sprite RLE 串流的 byte 位移），第「圖像編號×0xC + 面向×3 + 畫格」項	0001dadf-0001daf6,0001db35,0001db57	agent	讀 [EDX+EAX*4]，EDX 是 [0x53A61] 的快取起點；加回起點得 RLE 串流位址，以第 1 個參數傳給兩個繪圖函式（兩者紀錄中第 1 個參數都是 24×24 RLE 來源串流）	
+M:0001daf3:R	array_elem	`data_fd2_map_sprite_cache` 指向的 sprite 快取開頭的位移表（每項 4 byte，從快取起點到該 sprite RLE 串流的 byte 位移），第「圖像編號×0xC + 面向×3 + 畫格」項	0001dadf-0001daf6,0001db35,0001db57	agent	讀 [EDX+EAX*4]，EDX 是 [0x53A61] 的快取起點；加回起點得 RLE 串流位址，以第 1 個參數傳給兩個繪圖函式（兩者紀錄中第 1 個參數都是 24×24 RLE 來源串流）	
 S:0001db00:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：目的緩衝區的列距（byte）	0001daf8-0001db05	agent	ESP 為入口 −0x14，[ESP+0x1C] 即入口 +8；(y − 視窗原點 y) 乘列距，再乘 0x18 得視窗內圖塊列位移	
 I:0001db05:2	stride_part	視窗內圖塊列距 24×列距：每格圖塊高 24 條像素列	0001db00,0001db05,0001db13	agent	EDX =（y − 原點 y）× 列距，IMUL 0x18 得列位移存進 EBX，在 0x1DB13 加到基底	
 I:0001db08:2	named_const	`6`	0001db08,0001db0d,0001db11	agent	畫面幾何：與 fd2_paint_char_sprite_at_world_pos 的 0x75D8（比地形圖塊位移 0x8088 少 6 條像素列）是同一個 6 像素的上移 【中性寫法】角色 sprite 畫在所在格上方 6 條像素列：列距乘 6 後從目的緩衝區基底減去；src/ 寫成 `dst_stride * 6`，沒有具名常數	

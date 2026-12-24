@@ -671,7 +671,7 @@ void fd2_render_mini_char_status_panel(uint32 buf, uint32 stride, uint32 char_id
  * tile under the cursor (tile image, attack and defence modifiers of its
  * terrain class) and, when a unit stands there, the unit's map sprite and
  * HP. Called by fd2_composite_battle_frame,
- * fd2_open_settings_dialog_with_slide, fd2_wait_input_with_dialog_repaint
+ * fd2_open_cross_menu_with_slide, fd2_wait_input_with_dialog_repaint
  * and fd2_wait_input_with_status_panel_repaint.
  *
  * Nothing is drawn unless both data_fd2_ui_terrain_hud_user_enabled (the
@@ -698,10 +698,10 @@ void fd2_render_mini_char_status_panel(uint32 buf, uint32 stride, uint32 char_id
  * none, when its form_id is UNIT_SWAMP_MONSTER, or when it is a RACE_DRAGON
  * unit of TEAM_NPC. Otherwise its facing-0 map sprite is drawn over the tile
  * image at (6, 5): sprite_slot * 0xC + the frame from
- * data_fd2_graphics_chapter_ambient_palette_anim_idx, whose count
+ * data_fd2_graphics_ambient_anim_phase, whose count
  * CHAR_SPRITE_FRAMES_PER_FACING is shown as frame 1 (frames cycle
  * 0, 1, 2, 1), looked up in the offset table at the start of
- * data_fd2_portrait_sprite_cache. hp_current and hp_max follow as 3 digits
+ * data_fd2_map_sprite_cache. hp_current and hp_max follow as 3 digits
  * at (9, 0x15) through fd2_render_number_white_when_full.
  *
  * Cdecl, 2 stack params; void return. The binary's __CHK(0x38) stack-probe
@@ -782,12 +782,12 @@ void fd2_render_terrain_info_hud_panel(uint32 buf, uint32 stride)
      * slot is scaled before the frame is picked (0x1AE4D-0x1AE63). */
     sprite_idx = rc->sprite_slot;
     sprite_idx *= 0xc;
-    frame = data_fd2_graphics_chapter_ambient_palette_anim_idx;
+    frame = data_fd2_graphics_ambient_anim_phase;
     if (frame == CHAR_SPRITE_FRAMES_PER_FACING) {
         frame = 1;
     }
-    char_sprite_src = (uint32)(data_fd2_portrait_sprite_cache
-                    + *(int32 *)(data_fd2_portrait_sprite_cache
+    char_sprite_src = (uint32)(data_fd2_map_sprite_cache
+                    + *(int32 *)(data_fd2_map_sprite_cache
                                  + (frame + sprite_idx) * 4));
     fd2_tile_blit_24x24_passthrough(char_sprite_src, buf + stride * 5 + 6,
                                     stride);

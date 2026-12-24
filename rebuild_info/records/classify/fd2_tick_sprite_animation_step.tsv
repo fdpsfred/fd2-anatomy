@@ -1,6 +1,6 @@
 key	class	target	basis	judge	note	range
-S:0002674b:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：指向目前畫格索引 byte 的指標	00026749,0002674a,0002674b	agent	PUSH EBX、PUSH ESI 後 ESP 為入口 −8，[ESP+0xC] 即入口 +4；載入 ESI 後以 byte 讀取與遞增；兩個呼叫者都推入 0x53F7E（`data_fd2_battle_summon_spell_anim_frame_idx`）的位址	
-S:0002674f:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：指向本畫格保持計數 byte 的指標	00026749,0002674a,0002674f	agent	ESP 為入口 −8，[ESP+0x10] 即入口 +8；載入 EBX 後以 byte 遞增、比較與清 0；兩個呼叫者都推入 0x53F80（`data_fd2_battle_summon_spell_sprite_anim_tick_counter`）的位址	
+S:0002674b:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：指向目前畫格索引 byte 的指標	00026749,0002674a,0002674b	agent	PUSH EBX、PUSH ESI 後 ESP 為入口 −8，[ESP+0xC] 即入口 +4；載入 ESI 後以 byte 讀取與遞增；兩個呼叫者都推入 0x53F7E（`data_fd2_battle_cast_anim_flame_dragon_sprite_idx`）的位址	
+S:0002674f:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：指向本畫格保持計數 byte 的指標	00026749,0002674a,0002674f	agent	ESP 為入口 −8，[ESP+0x10] 即入口 +8；載入 EBX 後以 byte 遞增、比較與清 0；兩個呼叫者都推入 0x53F80（`data_fd2_battle_cast_anim_flame_dragon_hold_tick_counter`）的位址	
 I:00026753:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	00026753,00026765	agent	依 fd2_blit_indexed_sprite 的紀錄，第 5 個參數原樣傳給 fd2_rle_blit_sprite，0xFFFFFFFF 選原色複製模式，是模式列舉值 【中性寫法】fd2_blit_indexed_sprite 第 5 個參數的繪製模式值 −1（0xFFFFFFFF，原色複製），src/ 寫成字面 −1	
 S:00026755:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目的緩衝區的列距（byte）	00026753,00026755,00026765	agent	PUSH -1 後 ESP 為入口 −0xC，[ESP+0x1C] 即入口 +0x10；原樣推入成為 fd2_blit_indexed_sprite 的第 4 個參數（列距）	
 S:00026759:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目的緩衝區的基底線性位址	00026755,00026759,00026765	agent	前一個 PUSH 後 ESP 為入口 −0x10，[ESP+0x1C] 即入口 +0xC；原樣推入成為 fd2_blit_indexed_sprite 的第 3 個參數（目的緩衝區基底）	

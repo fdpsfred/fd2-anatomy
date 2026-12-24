@@ -1,9 +1,9 @@
 key	class	target	basis	judge	note	range
-M:00020b81:R	array_elem	`data_fd2_field_map_tile_event_consumed_flags_ptr` 指向的格事件已觸發旗標陣列（每個事件編號 1 byte）第 0x12 項：第 29 章三隻龍中第一隻已被擊倒的旗標	00020b7c,00020b81,00020b85	agent	EAX 是 0x20B7C 從指標全域讀出的陣列起點，以固定索引 0x12 讀 byte；等於 0 就在 0x20B85 JZ 跳過勝利結束碼的寫入；src/ 的 fd2_chapter_event_handler_49__ch29_dragon_down_1 把這一項寫成 1	
+M:00020b81:R	array_elem	`data_fd2_chapter_event_state_ptr` 指向的格事件已觸發旗標陣列（每個事件編號 1 byte）第 0x12 項：第 29 章三隻龍中第一隻已被擊倒的旗標	00020b7c,00020b81,00020b85	agent	EAX 是 0x20B7C 從指標全域讀出的陣列起點，以固定索引 0x12 讀 byte；等於 0 就在 0x20B85 JZ 跳過勝利結束碼的寫入；src/ 的 fd2_chapter_event_handler_49__ch29_dragon_down_1 把這一項寫成 1	
 I:00020b81:1	plain_value	已觸發旗標第 0x12 項與 0 比較（未觸發）	00020b81,00020b85	agent	byte 旗標與 0 比較，等於 0 時 JZ 到 0x20B9D 跳過後兩項檢查（短路 AND）	
-M:00020b87:R	array_elem	`data_fd2_field_map_tile_event_consumed_flags_ptr` 指向的格事件已觸發旗標陣列第 0x13 項：第 29 章三隻龍中第二隻已被擊倒的旗標	00020b7c,00020b87,00020b8b	agent	沿用 0x20B7C 讀到的陣列起點（EAX 期間未改），以固定索引 0x13 讀 byte；fd2_chapter_event_handler_4d__ch29_dragon_down_2 在 0x35ECD 把同一項寫成 1	
+M:00020b87:R	array_elem	`data_fd2_chapter_event_state_ptr` 指向的格事件已觸發旗標陣列第 0x13 項：第 29 章三隻龍中第二隻已被擊倒的旗標	00020b7c,00020b87,00020b8b	agent	沿用 0x20B7C 讀到的陣列起點（EAX 期間未改），以固定索引 0x13 讀 byte；fd2_chapter_event_handler_4d__ch29_dragon_down_2 在 0x35ECD 把同一項寫成 1	
 I:00020b87:1	plain_value	已觸發旗標第 0x13 項與 0 比較（未觸發）	00020b87,00020b8b	agent	等於 0 時 JZ 到 0x20B9D 跳過第 0x14 項檢查與勝利結束碼	
-M:00020b8d:R	array_elem	`data_fd2_field_map_tile_event_consumed_flags_ptr` 指向的格事件已觸發旗標陣列第 0x14 項：第 29 章三隻龍中第三隻已被擊倒的旗標	00020b7c,00020b8d,00020b91	agent	沿用 0x20B7C 讀到的陣列起點，以固定索引 0x14 讀 byte；fd2_chapter_event_handler_4e__ch29_dragon_down_3 在 0x35EE1 把同一項寫成 1	
+M:00020b8d:R	array_elem	`data_fd2_chapter_event_state_ptr` 指向的格事件已觸發旗標陣列第 0x14 項：第 29 章三隻龍中第三隻已被擊倒的旗標	00020b7c,00020b8d,00020b91	agent	沿用 0x20B7C 讀到的陣列起點，以固定索引 0x14 讀 byte；fd2_chapter_event_handler_4e__ch29_dragon_down_3 在 0x35EE1 把同一項寫成 1	
 I:00020b8d:1	plain_value	已觸發旗標第 0x14 項與 0 比較（未觸發）	00020b8d,00020b91	agent	等於 0 時 JZ 到 0x20B9D 跳過勝利結束碼；三項都非 0 才落到 0x20B93	
 I:00020b93:1	named_const	`BATTLE_END_VICTORY`	00020b85,00020b8b,00020b91,00020b93	agent	三個已觸發旗標都非 0（三隻龍都被擊倒）時寫入；之後 0x20BAB、0x20BEA 的敗北碼 1 會覆蓋它；與其他章節回合後處理寫的勝利結束碼 2 屬同一組結束碼列舉值 【中性寫法】`data_fd2_battle_end_code` 的戰鬥結束碼 2：勝利，src/ 寫成字面 2	
 I:00020b9d:0	named_const	`0x0`	00020b9d-00020ba4,00020ba9	agent	以第 1 個參數傳給 `fd2_check_char_is_dead`（其紀錄：參數是 `runtime_char` 陣列索引），0x20BA4 `ADD ESP,0x4` 清除；回傳非 0（死亡）時落到 0x20BAB 寫敗北碼，屬遊戲劇情指定的角色編號 【中性寫法】`runtime_char` 陣列索引（角色編號）0：主角，src/ 寫成字面 0	

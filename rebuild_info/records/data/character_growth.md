@@ -237,11 +237,11 @@ fd2_init_runtime_char_from_base_growth (0x112A5). No writers -> const.
 ```
 
 - 0x61DA1 的 PRE 註解中引用成長表欄位的三處：`(effective HP = HP + (LV-1)*HP_min)` 改成 `(effective HP = HP + (LV-1)*growth.hp.min)`、`(effective MP = MP + (LV-1)*MP_min)` 改成 `(effective MP = MP + (LV-1)*growth.mp.min)`、`(effective AP = AP + LV*AP_min)` 改成 `(effective AP = AP + LV*growth.ap.min)`（依據 0x10E42-0x10E54、0x10E58-0x10E65、0x10E87-0x10E93）。PRE 其他內容（`char_base_entry`、`bRA` 等）屬 character_base，見「交出的事項」。
-- 0x620A1（`data_fd2_battle_character_growth_table`）的 PRE 註解整段替換。原文以舊欄位名 `AP_min`…`MP_max`、`char_growth_entry`、`bAP_min` 描述，說「per-portrait」，並說表後有 3 byte 對齊填充（0x6238D-0x6238F）；但 0x620A1 + 68 × 11 = 0x6238D 正是 `data_fd2_chapter_intro_metadata_table` 的起點（fd2_get_chapter_intro_metadata_entry 以 0x6238D 為基底，src/table/table.c 第 81 行），兩表之間沒有填充。改後全文：
+- 0x620A1（`data_fd2_battle_character_growth_table`）的 PRE 註解整段替換。原文以舊欄位名 `AP_min`…`MP_max`、`char_growth_entry`、`bAP_min` 描述，說「per-portrait」，並說表後有 3 byte 對齊填充（0x6238D-0x6238F）；但 0x620A1 + 68 × 11 = 0x6238D 正是 `data_fd2_chapter_town_metadata_table` 的起點（fd2_get_chapter_town_metadata_entry 以 0x6238D 為基底，src/table/table.c 第 81 行），兩表之間沒有填充。改後全文：
 
 ```text
 data_fd2_battle_character_growth_table — read-only per-form stat-growth table.
-Layout: const character_growth[68] (748 B at 0x620A1..0x6238C; abuts data_fd2_chapter_intro_metadata_table at 0x6238D); entry stride 11 B:
+Layout: const character_growth[68] (748 B at 0x620A1..0x6238C; abuts data_fd2_chapter_town_metadata_table at 0x6238D); entry stride 11 B:
   +0  ap  stat_growth_range  per-level AP gain
   +2  dp  stat_growth_range  per-level DP gain
   +4  dx  stat_growth_range  per-level DX gain

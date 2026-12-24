@@ -41,7 +41,7 @@ void fd2_chapter_01_end(void)
  *     力量藥水 (ITEM_POWER_POTION); someone dead: dialog page 7 only;
  *   - pan the view window to (0xE, 2); the characters of spawn group 4
  *     (spawn records whose spawn_group byte is 4, see
- *     fd2_load_chapter_portraits_and_dump_tmp) enter the battlefield;
+ *     fd2_place_spawn_group_and_dump_tmp) enter the battlefield;
  *     wait 100 ms and play cutscene event 0xE;
  *   - dialog page 8, then cutscene event 0xF after a 200 ms wait;
  *   - dialog page 9, pan the view window up to (0xE, 1) and play
@@ -83,7 +83,7 @@ void fd2_chapter_02_end(void)
     }
 
     fd2_pan_cursor_and_window(0xe, 2);
-    fd2_load_chapter_portraits_and_dump_tmp(4);
+    fd2_place_spawn_group_and_dump_tmp(4);
     delay(100);
     fd2_cutscene_event_trigger(0xe);
 
@@ -262,7 +262,7 @@ void fd2_chapter_05_end(void)
 void fd2_chapter_06_end(void)
 {
     fd2_init_runtime_char_from_base_growth(CHAR_BECKWITH);
-    fd2_load_chapter_portraits_and_dump_tmp(3);
+    fd2_place_spawn_group_and_dump_tmp(3);
     fd2_pan_cursor_and_window(5, 0xe);
     fd2_cutscene_event_trigger(0x1b);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 6, SCREEN_BASE, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
@@ -309,7 +309,7 @@ void fd2_chapter_07_end(void)
 
     /* 0x2B: runtime char slot of 凱麗 on the chapter-7 battlefield, fixed by
      * the chapter's unit placement data. */
-    if (data_fd2_field_map_tile_event_consumed_flags_ptr[0x11] == 1 &&
+    if (data_fd2_chapter_event_state_ptr[0x11] == 1 &&
         fd2_check_char_is_dead(0x2b) == 0) {
         /* The range start 0 is pushed from EAX (0x23348), which still holds
          * the zero result of fd2_check_char_is_dead. */
@@ -343,7 +343,7 @@ void fd2_chapter_07_end(void)
  * facing FACING_DOWN, view window and cursor at (8, 0xE). Then:
  *   dialog page 3, cursor overlay off, cutscene 0x21;
  *   dialog page 4, cursor overlay off, cutscene 0x22 with the step-by-step
- *   darkening switched on (data_fd2_chapter_cutscene_event_state starts
+ *   darkening switched on (data_fd2_chapter_cutscene_fade_level starts
  *   at 1 and is cleared afterwards);
  *   black out the palette and clear the screen;
  *   洛娜 (CHAR_LORNA) joins, write the battlefield units back into the
@@ -384,10 +384,10 @@ void fd2_chapter_08_end(void)
                              DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
     /* nonzero: each walk phase of the cutscene raises it by one and
      * subtracts it from the palette, darkening the screen step by step */
-    data_fd2_chapter_cutscene_event_state = 1;
+    data_fd2_chapter_cutscene_fade_level = 1;
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     fd2_cutscene_event_trigger(0x22);
-    data_fd2_chapter_cutscene_event_state = 0;
+    data_fd2_chapter_cutscene_fade_level = 0;
 
     fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX, VGA_DAC_LEVEL_COUNT);
     memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
@@ -428,7 +428,7 @@ void fd2_chapter_09_end(void)
     /* slot 0xB: 萊汀, placed by the chapter's spawn records */
     data_fd2_battle_runtime_char_array_ptr[0xb].flags = 0;
     fd2_pan_cursor_and_window(6, 1);
-    fd2_load_chapter_portraits_and_dump_tmp(4);
+    fd2_place_spawn_group_and_dump_tmp(4);
     fd2_cutscene_event_trigger(0x24);
     fd2_display_dialog_scene((uint32)data_fd2_current_chapter_text_ptr, 4, SCREEN_BASE, SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR,
                              DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
@@ -667,7 +667,7 @@ void fd2_chapter_13_end(void)
  *   - copy the three 16-byte end-scene tables (X, Y and facing per char
  *     slot) into the frame;
  *   - the characters of spawn group 1 (spawn records whose spawn_group
- *     byte is 1, see fd2_load_chapter_portraits_and_dump_tmp) enter the
+ *     byte is 1, see fd2_place_spawn_group_and_dump_tmp) enter the
  *     battlefield;
  *   - place chars 0..0xF from the copied tables with no extra char, and
  *     move the view window and the world cursor to (0xC, 0xA)
@@ -702,7 +702,7 @@ void fd2_chapter_14_end(void)
     *(struct scene_column *)pos_y = *(const struct scene_column *)data_fd2_chapter_ch14_end_scene_char_pos_y_table;
     *(struct scene_column *)facing = *(const struct scene_column *)data_fd2_chapter_ch14_end_scene_char_facing_table;
 
-    fd2_load_chapter_portraits_and_dump_tmp(1);
+    fd2_place_spawn_group_and_dump_tmp(1);
     fd2_setup_chars_and_camera_for_intro((uint32)pos_x, (uint32)pos_y, (uint32)facing,
                                          0, 0xf, INTRO_NO_EXTRA_CHAR, 0, 0, FACING_DOWN, 0xc, 0xa);
 
@@ -808,7 +808,7 @@ void fd2_chapter_17_end(void)
                                  DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
         data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
         fd2_pan_cursor_and_window(0x11, 0xe);
-        fd2_load_chapter_portraits_and_dump_tmp(3);
+        fd2_place_spawn_group_and_dump_tmp(3);
         fd2_cutscene_event_trigger(0x34);
     }
     else {
@@ -821,7 +821,7 @@ void fd2_chapter_17_end(void)
         data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
         fd2_cutscene_event_trigger(0x32);
         fd2_pan_cursor_and_window(0x11, 0xe);
-        fd2_load_chapter_portraits_and_dump_tmp(3);
+        fd2_place_spawn_group_and_dump_tmp(3);
         fd2_cutscene_event_trigger(0x33);
     }
 
@@ -1019,7 +1019,7 @@ void fd2_chapter_19_end(void)
     data_fd2_chapter_current_chapter_id = data_fd2_chapter_current_chapter_id + 1;
 }
 
-/* data_fd2_chapter_cutscene_event_state @ 0x53AFB
+/* data_fd2_chapter_cutscene_fade_level @ 0x53AFB
  *
  * Fade to black during a cutscene: how many brightness levels
  * fd2_cutscene_event_trigger darkens the whole palette by (the
@@ -1029,7 +1029,7 @@ void fd2_chapter_19_end(void)
  * is to fade and back to 0 after it. In between, each walk phase of the event
  * raises it by 1 and then applies it (0x138B8-0x138E7), so 2 is the first
  * level applied. */
-uint32 data_fd2_chapter_cutscene_event_state;
+uint32 data_fd2_chapter_cutscene_fade_level;
 
 
 /* data_fd2_chapter_current_chapter_id @ 0x53C03

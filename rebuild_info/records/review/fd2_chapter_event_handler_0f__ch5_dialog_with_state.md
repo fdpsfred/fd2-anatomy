@@ -6,7 +6,7 @@
 | --- | --- | --- | --- |
 | 0003462e-00034633 | src/field/chevt1.c:684-686 | 行為相同 | 編譯器序言 `PUSH 0x28`、`CALL __CHK`（0x36CD7）的堆疊探測，src/ 沒有對應的敘述；函式以 cdecl 從堆疊取 1 個參數 event_arg，本體與借用的尾段都不讀它（src/ 以 `(void)event_arg` 表示），宣告為 void；EBX 沒有使用 |
 | 00034638-00034638 | src/field/chevt1.c:688 | 行為相同 | `MOV dword ptr [0x51A83],0x0`：以 dword 寫入 `data_fd2_battle_cursor_overlay_mode` 值 `CURSOR_OVERLAY_NONE`（0），與 src/ 的指定相同 |
-| 00034642-00034653 | src/field/chevt1.c:689-691 | 行為相同 | `MOV byte ptr [0x53AFA],0x1`（`data_fd2_chapter_init_phase_flag`）、推入出場群組 2、`CALL fd2_load_chapter_portraits_and_dump_tmp`（0x10B4E）、`ADD ESP,0x4`、`MOV byte ptr [0x53AFA],0x0`；byte 寫入、先後順序與 src/ 相同，回傳值不使用 |
+| 00034642-00034653 | src/field/chevt1.c:689-691 | 行為相同 | `MOV byte ptr [0x53AFA],0x1`（`data_fd2_chapter_spawn_exact_position_flag`）、推入出場群組 2、`CALL fd2_place_spawn_group_and_dump_tmp`（0x10B4E）、`ADD ESP,0x4`、`MOV byte ptr [0x53AFA],0x0`；byte 寫入、先後順序與 src/ 相同，回傳值不使用 |
 | 0003465a-00034663 | src/field/chevt1.c:692 | 行為相同 | 由右到左推入 Y 0、X 0xE，`CALL fd2_pan_cursor_and_window`（0x135DD），`ADD ESP,0x8` |
 | 00034666-0003466d | src/field/chevt1.c:693 | 行為相同 | 推入過場事件 0x17、`CALL fd2_cutscene_event_trigger`（0x1366A）、`ADD ESP,0x4`；回傳值不使用 |
 | 00034670-00034670 | src/field/chevt1.c:694 | 行為相同 | `CALL fd2_clear_all_chars_facing`（0x134E4），沒有參數 |

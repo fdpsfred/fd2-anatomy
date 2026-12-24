@@ -31,61 +31,61 @@ snapshot range 2
 returns fd2_pathfind_to_destination value
 case menu_path
 buf 0 snap 0x8e0 *data_fd2_battle_tile_map_ptr
-buf 1 snap 0x400 *data_fd2_tile_attribute_flags_buffer_ptr
+buf 1 snap 0x400 *data_fd2_tile_attribute_table_ptr
 buf 2 snap 0x244 &data_fd2_battle_movement_cost_table
 buf 3 zero
 call fd2_pathfind_to_destination buf2+0x14 20 14 5 buf3 22 15 0 buf0 buf1
 case tiebreak_path
 buf 0 snap 0x8e0 *data_fd2_battle_tile_map_ptr
-buf 1 snap 0x400 *data_fd2_tile_attribute_flags_buffer_ptr
+buf 1 snap 0x400 *data_fd2_tile_attribute_table_ptr
 buf 2 snap 0x244 &data_fd2_battle_movement_cost_table
 buf 3 zero
 call fd2_pathfind_to_destination buf2+0x14 20 14 8 buf3 17 12 1 buf0 buf1
 case locate_unit
 buf 0 snap 0x8e0 *data_fd2_battle_tile_map_ptr
-buf 1 snap 0x400 *data_fd2_tile_attribute_flags_buffer_ptr
+buf 1 snap 0x400 *data_fd2_tile_attribute_table_ptr
 buf 2 snap 0x244 &data_fd2_battle_movement_cost_table
 buf 3 zero
 call fd2_pathfind_to_destination buf2+0x14 20 14 28 buf3 0 0 2 buf0 buf1
 case locate_near_enemies
 buf 0 snap 0x8e0 *data_fd2_battle_tile_map_ptr
-buf 1 snap 0x400 *data_fd2_tile_attribute_flags_buffer_ptr
+buf 1 snap 0x400 *data_fd2_tile_attribute_table_ptr
 buf 2 snap 0x244 &data_fd2_battle_movement_cost_table
 buf 3 zero
 call fd2_pathfind_to_destination buf2+0x64 10 15 12 buf3 0 0 2 buf0 buf1
 case start_is_destination
 buf 0 snap 0x8e0 *data_fd2_battle_tile_map_ptr
-buf 1 snap 0x400 *data_fd2_tile_attribute_flags_buffer_ptr
+buf 1 snap 0x400 *data_fd2_tile_attribute_table_ptr
 buf 2 snap 0x244 &data_fd2_battle_movement_cost_table
 buf 3 zero
 call fd2_pathfind_to_destination buf2+0x14 20 14 4 buf3 20 14 0 buf0 buf1
 case unreachable
 buf 0 snap 0x8e0 *data_fd2_battle_tile_map_ptr
-buf 1 snap 0x400 *data_fd2_tile_attribute_flags_buffer_ptr
+buf 1 snap 0x400 *data_fd2_tile_attribute_table_ptr
 buf 2 snap 0x244 &data_fd2_battle_movement_cost_table
 buf 3 zero
 call fd2_pathfind_to_destination buf2+0x14 20 14 3 buf3 0 0 0 buf0 buf1
 case top_left_corner
 buf 0 snap 0x8e0 *data_fd2_battle_tile_map_ptr
-buf 1 snap 0x400 *data_fd2_tile_attribute_flags_buffer_ptr
+buf 1 snap 0x400 *data_fd2_tile_attribute_table_ptr
 buf 2 snap 0x244 &data_fd2_battle_movement_cost_table
 buf 3 zero
 call fd2_pathfind_to_destination buf2 0 0 6 buf3 2 3 1 buf0 buf1
 case bottom_right_corner
 buf 0 snap 0x8e0 *data_fd2_battle_tile_map_ptr
-buf 1 snap 0x400 *data_fd2_tile_attribute_flags_buffer_ptr
+buf 1 snap 0x400 *data_fd2_tile_attribute_table_ptr
 buf 2 snap 0x244 &data_fd2_battle_movement_cost_table
 buf 3 zero
 call fd2_pathfind_to_destination buf2+0x14 26 20 5 buf3 24 19 0 buf0 buf1
 case fly_far_tiebreak
 buf 0 snap 0x8e0 *data_fd2_battle_tile_map_ptr
-buf 1 snap 0x400 *data_fd2_tile_attribute_flags_buffer_ptr
+buf 1 snap 0x400 *data_fd2_tile_attribute_table_ptr
 buf 2 snap 0x244 &data_fd2_battle_movement_cost_table
 buf 3 zero
 call fd2_pathfind_to_destination buf2+0x17C 20 14 12 buf3 10 15 1 buf0 buf1
 case ai_extended_tiebreak
 buf 0 snap 0x8e0 *data_fd2_battle_tile_map_ptr
-buf 1 snap 0x400 *data_fd2_tile_attribute_flags_buffer_ptr
+buf 1 snap 0x400 *data_fd2_tile_attribute_table_ptr
 buf 2 snap 0x244 &data_fd2_battle_movement_cost_table
 buf 3 zero
 call fd2_pathfind_to_destination buf2+0x14 10 15 28 buf3 3 12 1 buf0 buf1

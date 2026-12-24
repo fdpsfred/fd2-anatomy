@@ -48,17 +48,17 @@ FIGANI、BG、TAI。走獨立 fopen (但同 LLLLLL 格式) 的只有 ANI (`fopen
 - **FD2.SAV** — 22987-byte 存檔，前段是 live-state header（tile-event 資料 + 隊伍
   roster + runtime 角色陣列），後段是 4 個存檔 slot（各存一份隊伍 roster + 章節／設定
   欄位），末端 4-byte checksum。詳 `save_format.md`。
-- **FD2.TMP** — runtime swap file (portrait cache dump，由 chapter handler 使用，
-  不是靜態資源檔)。檔案格式見 `fd2_tmp.md`。
+- **FD2.TMP** — runtime swap file （地圖小圖快取 dump，由 chapter handler 使用，
+  不是靜態資源檔）。檔案格式見 `fd2_tmp.md`。
 
 ## 與 program 端的對應
 
 每個 chapter 開戰前 `fd2_load_chapter_battle_data @ 0x1088D` 載入該章對應的：
 - FDFIELD `chapter_id × 3 + 0` / `+1` / `+2` → tile_map / tile_event / char_spawn_pos_table
-- FDSHAP `shap_id × 2 + 0` / `+1` → data_fd2_battle_scene_tile_gfx_ptr / data_fd2_tile_attribute_flags_buffer_ptr
-  (其中 `shap_id = tile_event_data_table[0]`)
+- FDSHAP `shap_id × 2 + 0` / `+1` → data_fd2_battle_scene_tile_gfx_ptr / data_fd2_tile_attribute_table_ptr
+  (其中 `shap_id = chapter_battle_setup[0]`)
 - FDTXT `chapter_id + 1` → data_fd2_current_chapter_text_ptr
-- FDICON.B24 全檔 → portrait cache 載入該章用到的 24×24 icons
+- FDICON.B24 → 地圖小圖快取載入該章用到的 24×24 icons
 
 完整的 chapter ↔ DAT idx 對照見 `fdfield.md` 與 `fdshap.md`。
 

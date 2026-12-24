@@ -77,16 +77,16 @@
 開場 4 連震 cutscene + game state buffer 清空：
 
 1. `fd2_init_battle_state_for_chapter`
-2. `data_fd2_audio_status_effect_sfx_handle_ptr = NULL` 清空
-3. `data_fd2_audio_status_effect_sfx_handle_ptr = fd2_load_dat_resource("FDOTHER.DAT", idx=0x58)` — 載入地震 sfx wave
+2. `data_fd2_audio_spell_sfx_bank_buf_ptr = NULL` 清空
+3. `data_fd2_audio_spell_sfx_bank_buf_ptr = fd2_load_dat_resource("FDOTHER.DAT", idx=0x58)` — 載入地震 sfx wave
 4. `fd2_pan_cursor_and_window(5, 0)`
 5. `fd2_display_dialog_scene(page=1)`（從 page 1 起，非 page 0）
-6. `memset(large_game_state_buffer, 0, 0x25680)` — 清 game state buffer（0x25680 bytes ≈ 150 KiB）
-7. **4× 連續地震**：`fd2_play_sfx_with_handle(data_fd2_audio_status_effect_sfx_handle_ptr)` + `fd2_animate_screen_shake(strength)` + 約 600ms 等待
+6. `memset(data_fd2_graphics_work_area_ptr, 0, 0x25680)` — 清畫面工作區（0x25680 bytes ≈ 150 KiB）
+7. **4× 連續地震**：`fd2_play_sfx_with_handle(data_fd2_audio_spell_sfx_bank_buf_ptr)` + `fd2_animate_screen_shake(strength)` + 約 600ms 等待
    - 第 1、2、3 次：strength = 0x14
    - 第 4 次：strength = 0x3C（三倍長度 climax）
 8. `fd2_display_dialog_scene(page=2)`
-9. `fd2_pan_cursor_to_char(0)` + `fd2_stop_and_free_status_effect_sfx`
+9. `fd2_pan_cursor_to_char(0)` + `fd2_stop_and_free_spell_sfx_bank`
 
 Page 0 在此 init 路徑未被引用，實際由 tile-step handler `fd2_chapter_event_handler_37__ch25_first_time @0x353DA` 引用（領主首次踩 gated tile 觸發）；page 0 transcript 為火魔神被打擾的睡眠對白。
 
@@ -119,7 +119,7 @@ End handler 內：
 `fd2_chapter_25_end @ 0x00024DF2` (142 B) — 2 chars 加入（其中 1 在 save 後）：
 
 1. `fd2_display_dialog_scene(page=6)`
-2. `fd2_pan_cursor_and_window(4, 0x10)` + `fd2_load_chapter_portraits_and_dump_tmp(2)`
+2. `fd2_pan_cursor_and_window(4, 0x10)` + `fd2_place_spawn_group_and_dump_tmp(2)`
 3. `fd2_cutscene_event_trigger(0x4B)`
 4. `fd2_display_dialog_scene(page=7)`
 5. `fd2_init_runtime_char_from_base_growth(0x1A)` — 聖寇拉斯加入 (char 26)

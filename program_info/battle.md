@@ -16,7 +16,7 @@
     `fd2_ai_score_item_use @ 0x1567E`
   - `fd2_score_spell_candidate @ 0x15B77`、`fd2_score_item_candidate @ 0x15880`、
     `fd2_tally_chars_with_zero_at_field @ 0x15DA2`
-  - `fd2_check_char_status_immunity @ 0x1F183`
+  - `fd2_check_char_is_flying @ 0x1F183`
   - `fd2_execute_attack_damage_calculation @ 0x1ECC7`、`fd2_calculate_combat_hit_outcome @ 0x29F72`、
     `fd2_execute_combat_hit_cinematic @ 0x2939D`
   - `fd2_calc_magic_damage @ 0x1C75E`、`fd2_apply_damage_and_award_xp @ 0x1C81F`
@@ -81,7 +81,7 @@ player 來源 `character_base +7`、enemy 來源 `enemy_data +8`，升職再加 
 
 `fd2_run_full_turn_cycle @ 0x1A30B` 是「玩家 → NPC → 敵方 → 新玩家回合」的總排程，由
 `fd2_check_all_player_acted_or_incapacitated`（所有玩家單位都死亡／已行動／麻痹時）與 field command menu
-觸發。各 phase 之間任一 `data_fd2_chapter_event_or_battle_end_code != 0` 就提前結束：
+觸發。各 phase 之間任一 `data_fd2_battle_end_code != 0` 就提前結束：
 
 1. **Phase A**：玩家陣營自動回血 —— 每個合格單位（team 2、未死未行動、無中毒無麻痹、HP 未滿）
    回 `hp_max/5`（夾到上限）並標記已行動。
@@ -108,8 +108,8 @@ AI 與玩家共用同一條物理傷害公式，由兩個等價函式實作（�
 公式（單次命中）：
 
 ```
-AP_eff = AP + (data_fd2_battle_tile_attr_mv_modifier_table[tile_id]  * AP) / 100   # 攻擊者免疫則跳過
-DP_eff = DP + (data_fd2_battle_tile_attr_def_modifier_table[tile_id] * DP) / 100   # 防禦者免疫則跳過
+AP_eff = AP + (data_fd2_battle_tile_attr_ap_modifier_table[class] * AP) / 100   # 攻擊者飛行則跳過
+DP_eff = DP + (data_fd2_battle_tile_attr_dp_modifier_table[class] * DP) / 100   # 防禦者飛行則跳過
 命中: rng % 100 < attacker.+0x4C - defender.+0x4E                  # 不命中則傷害 0
 爆擊: rng % 100 < data_fd2_battle_job_crit_rate_table[attacker.job_id - 1]  # 爆擊把 DP_eff 折半
 damage = (AP_eff - DP_eff) * 9 / 10           # < 0 取 0
@@ -193,10 +193,10 @@ return fd2_apply_damage_and_award_xp(target, damage);
     fd2_score_spell_candidate        @ 0x15B77
 
   Per-action postlude（phase 迴圈內）:
-    if (data_fd2_battle_ai_post_action_consequence_idx != 0xFF):
-        data_fd2_battle_ai_post_action_consequence_table[idx](i)  ← 反擊 / 死亡 / 狀態
+    if (data_fd2_chapter_pending_event_handler_idx != 0xFF):
+        data_fd2_chapter_event_handler_table[idx](i)  ← 反擊 / 死亡 / 狀態
     data_fd2_chapter_post_action_handler_table[current_chapter_id](i) ← 章節觸發事件
-    if (data_fd2_chapter_event_or_battle_end_code != 0): break loop
+    if (data_fd2_battle_end_code != 0): break loop
 ```
 
 ## AI 評分三路
@@ -212,7 +212,7 @@ return fd2_apply_damage_and_award_xp(target, damage);
 ### 物理評分公式
 
 ```
-effective_AP/target_DP = 各自 base + 地形 % 修正（僅在該單位「狀態免疫」時套用）
+effective_AP/target_DP = 各自 base + 地形 % 修正（僅在該單位飛行時套用）
 raw_dmg     = effective_AP - target_DP
 score_class = 0     若 raw_dmg <= 2
             = 8     一般命中
@@ -222,7 +222,7 @@ score_class = 0     若 raw_dmg <= 2
 best 由 (score_class, 再 raw_dmg tie-break) 決定
 ```
 
-注意：此 scorer 的地形修正只在 `fd2_check_char_status_immunity != 0`（該單位狀態免疫，如 job 0x13）時套用，與實際傷害函式 `fd2_execute_attack_damage_calculation`（免疫則跳過、未免疫才套地形）方向相反——AI 評分與真正傷害結算對地形加成的處理並不一致。
+注意：此 scorer 的地形修正只在 `fd2_check_char_is_flying != 0`（該單位飛行，如 job 0x13）時套用，與實際傷害函式 `fd2_execute_attack_damage_calculation`（飛行則跳過、非飛行才套地形）方向相反——AI 評分與真正傷害結算對地形加成的處理並不一致。
 
 ### 三類 executor
 
@@ -256,7 +256,7 @@ best 由 (score_class, 再 raw_dmg tie-break) 決定
 | spell_id | 類別 | 評分邏輯 |
 |---|---|---|
 | 0..9 | 基本攻擊法術 | 每目標：`HP_current(+0x40) < spell base_power` → **0x18** (kill shot)，否則 8；目標為主角（char_id 0，`pChar[8]==0`）→ ×`AI_ENEMY_SPELL_SCORE_MULTIPLIER`（1.5）|
-| 10..12 | 攻擊法術（排除免疫目標）| 同 0..9，但每個目標先過 `fd2_check_char_status_immunity`；免疫者直接跳過不計分 |
+| 10..12 | 攻擊法術（排除飛行目標）| 同 0..9，但每個目標先過 `fd2_check_char_is_flying`；飛行單位直接跳過不計分 |
 | 13..16 (0xD..0x10) | 治療法術 | `HP < max/3` → 8；`HP < max/2` → 3；heal-boost 旗標（`pChar[0x34] & 1`）×2 |
 | 17..19 (0x11..0x13) | 強化 buff | `fd2_tally_chars_with_zero_at_field(n_targets, targets, spell_id+0x11, 3)`：對尚未帶該 buff（runtime_char +0x22/+0x23/+0x24 欄為 0）的每個目標各 +3 |
 | 0x14 | 解毒 | 每目標：`+0x25(毒) != 0` → +6 |
@@ -266,8 +266,8 @@ best 由 (score_class, 再 raw_dmg tie-break) 決定
 | 0x1B | 麻痹攻擊 | `fd2_tally_chars_with_zero_at_field(n_targets, targets, 0x26, 4)`：對 `+0x26(麻痹)` 欄為 0 的每個目標各 +4 |
 | 其他 | 無 | return 0 |
 
-其中 `fd2_check_char_status_immunity @ 0x1F183`（**狀態免疫檢查**，非視線 LoS）：`job_id == 0x13` 或
-`archetype_flag` 為 4/5（portrait 0x1C 例外）時回 1，代表該單位免疫狀態效果與地形加成。
+其中 `fd2_check_char_is_flying @ 0x1F183`（飛行判定）：`job_id == 0x13` 或
+`archetype_flag` 為 4/5（portrait 0x1C 例外）時回 1，代表該單位飛行，不受地形加成與三個土系法術影響；函式不看任何狀態欄。
 `fd2_tally_chars_with_zero_at_field @ 0x15DA2` 的實簽名是
 `(int len, char_idx_arr, int field_offset, int weight)`：對 `char_idx_arr[0..len-1]` 中該欄為 0 的每個
 單位累加 `weight` 並回傳總分（一個清空的狀態欄代表效果尚未施加，該目標值得計分）。
@@ -305,7 +305,7 @@ AI class（常見 0/3/7）。
 
 ## 死亡掉落與 post-action consequence dispatch
 
-兩條獨立 path 都會 dispatch `data_fd2_battle_ai_post_action_consequence_table @ 0x51B91` 內的 handler，
+兩條獨立 path 都會 dispatch `data_fd2_chapter_event_handler_table @ 0x51B91` 內的 handler，
 但機制不同：
 
 ### Path 1 — Tile-step trigger（透過全域 state 延遲觸發）
@@ -313,12 +313,12 @@ AI class（常見 0/3/7）。
 `fd2_check_tile_event_post_action @ 0x13A44` 在 player/AI 走到或在 tile 上行動時呼叫：
 
 1. 讀 tile attribute；`(tile_buf[4] & 0x60) == 0` 且 terrain_class != 0 才處理。
-2. 從 `tile_event_data_table + (terrain_class - 1) * 2` 取 record，讀 `+0x33` = consequence_idx、
+2. 從 `chapter_battle_setup + (terrain_class - 1) * 2` 取 record，讀 `+0x33` = consequence_idx、
    `+0x34` = event_type。
 3. `consequence_idx != 0xFF` 且 event_type 匹配（0 = 走進 tile、1 = 在 tile 行動）→ 把 idx latch 進
-   `data_fd2_battle_ai_post_action_consequence_idx`。
+   `data_fd2_chapter_pending_event_handler_idx`。
 4. 下一輪 phase 迴圈看到該 global != 0xFF，dispatch
-   `data_fd2_battle_ai_post_action_consequence_table[idx]()` 後 reset 為 0xFF。
+   `data_fd2_chapter_event_handler_table[idx]()` 後 reset 為 0xFF。
 
 ### Path 2 — Death drop（`fd2_process_battle_drop_entries` 直接觸發）
 
@@ -328,8 +328,8 @@ count, drops)` 逐筆依 type byte 派發：
 
 - `0` = ITEM：dialog 0x1B0 / `fd2_add_item_to_inventory`（team==2 才收）。
 - `1` = GOLD：dialog 0x1B3 / `party_total_gold += value`（team==2 才收）。
-- `2` = BATTLE EVENT：**直接** `data_fd2_battle_ai_post_action_consequence_table[value](recipient)`，
-  **不**經過 `data_fd2_battle_ai_post_action_consequence_idx` global。
+- `2` = BATTLE EVENT：**直接** `data_fd2_chapter_event_handler_table[value](recipient)`，
+  **不**經過 `data_fd2_chapter_pending_event_handler_idx` global。
 - `3` = SCRIPTED DIALOG：`fd2_display_dialog_scene(current_chapter_text, page=value, ...)`。
 
 ### 為什麼 type 2 不走 Path 1？
@@ -359,7 +359,7 @@ off-by-one，見 assets/tables/character_growth.md。
 | 位址 | 名稱 |
 |---|---|
 | `0x00022E5C` | `fd2_play_game_over_sequence` |
-| `0x00010B4E` | `fd2_load_chapter_portraits_and_dump_tmp` |
+| `0x00010B4E` | `fd2_place_spawn_group_and_dump_tmp` |
 | `0x000205DA` | `fd2_init_battle_state_for_chapter`（清旗標、載 battle data、首次 paint、fade-in、turn=1）|
 
 ## runtime_char 存取 helper

@@ -38,7 +38,7 @@ CH01 的三個案例以 `cases.py run --cov`（`fixed 20000` turbo）跑原版�
 
 `town.tsv` 每章三個值由判斷者依 src/ 與 `tools/wgd/town.py info`、`probe` 的結果決定：
 
-- **是否有出戰編成畫面**：戰鬥章一定有（`fd2_chapter_transition_menu` 的戰鬥章分支在取消「存檔嗎」後直接進編成）；劇情章在隊伍超過 0x10 人（chapter_id 0x1B 起超過 0x14 人）時才有（`fd2_chapter_transition_with_intro`）。CH02～CH15 的隊伍 5～16 人，沒有；CH16 起都有。
+- **是否有出戰編成畫面**：戰鬥章一定有（`fd2_chapter_transition_menu` 的戰鬥章分支在取消「存檔嗎」後直接進編成）；劇情章在隊伍超過 0x10 人（chapter_id 0x1B 起超過 0x14 人）時才有（`fd2_enter_town_facility`）。CH02～CH15 的隊伍 5～16 人，沒有；CH16 起都有。
 - **右移次數**：編成畫面列出隊伍第 2 人起的成員，Enter 勾選游標所在的成員並右移（到尾端繞回開頭），勾滿 0x0F 人（chapter_id 0x1A 之後 0x13 人）就確定，所以 Enter 連按選中的是從游標起連續的一段。`fd2_run_recruitment_or_branch_screen` 依章節檢查必帶成員，不在選中的那段裡就拒絕並重來。從第 0 格起的那段不含必帶成員時，先右移到必帶成員的位置：CH17 的 0x12 在第 16 格、CH19 的 0x10 在第 17 格、CH21 的 0x15 在第 18 格、CH22 的 0x18 在第 23 格；CH26 要 0x09（第 0 格）與 0x1D（第 28 格），右移 28 格選中第 28、0～13 格。其餘有必帶成員的章，成員本來就在前 15 格內。
 - **開場的 Enter 數 K**：`probe` 以原版（`fixed 20000` turbo）跑一次，抵達點的已讀鍵數減去前段鍵數。29 章都讀完全部按鍵、沒有讀不出的快照；每章抵達點的前一組快照都是 play-active 0、runtime_char 已指向 0x1E00 的戰場陣列（開場劇情在戰場上進行），抵達點上 play-active 變成 1。
 
@@ -79,7 +79,7 @@ CH01 的三個案例以 `cases.py run --cov`（`fixed 20000` turbo）跑原版�
 | CH30 | 戰鬥 | 是 | 50 | 61 | 1655 | 3／3 | 142 |
 
 - 每個執行都讀完全部按鍵。地點選單與編成畫面的檢查點上 runtime_char 指標為 0 或指向 roster（可用長度 0xA00），只有事件已觸發旗標區塊依例外紀錄 `rebuild_info/records/exceptions/town-consumed-flags.md` 不比對；兩個戰場檢查點都是 play-active 1、回合 1、章節正確，戰場人數等於 `tests/saves/battle/chNN.sav` 的人數。
-- 29 份涵蓋名單的聯集是 188 個遊戲函式，其中 62 個不在 CH01 三個戰場案例的涵蓋名單裡：讀城鎮欄位（`fd2_save_slot_selector_ui`）、章節轉場（`fd2_chapter_transition_menu`、`fd2_chapter_transition_with_intro`）、出戰編成（`fd2_run_recruitment_or_branch_screen`、`fd2_pin_required_char_to_party_slot1` 等）、29 章各自的 `_init`（CH19～CH21 共用一個），以及開場演出用到的傳送、震動、閃白等動畫。
+- 29 份涵蓋名單的聯集是 188 個遊戲函式，其中 62 個不在 CH01 三個戰場案例的涵蓋名單裡：讀城鎮欄位（`fd2_save_slot_selector_ui`）、章節轉場（`fd2_chapter_transition_menu`、`fd2_enter_town_facility`）、出戰編成（`fd2_run_recruitment_or_branch_screen`、`fd2_pin_required_char_to_party_slot1` 等）、29 章各自的 `_init`（CH19～CH21 共用一個），以及開場演出用到的傳送、震動、閃白等動畫。
 
 ## CH01 新遊戲
 
@@ -135,4 +135,4 @@ CH01 的三個案例以 `cases.py run --cov`（`fixed 20000` turbo）跑原版�
 
 - 每個檢查點都在地點選單上（runtime_char 可用長度 0、play-active 0、章節正確）。兩邊唯一不同的是事件已觸發旗標區塊，920 個比對過的檢查點上這個區塊都不同，依例外紀錄 `rebuild_info/records/exceptions/town-consumed-flags.md` 不比對；種子、金錢、名單等其他欄位逐 byte 相同。
 - CH07：兩位陣亡者被復活（陣亡位元清除、HP 回到最大值），第 0、1、2 位轉職（等級從 38、40、32 重設為 1，形態 +0x07 `form_id` 0、9、4 換成 32、59、36），金錢從 15425 變成 11376。
-- 涵蓋名單：CH02～CH05、CH18～CH22、CH26、CH27 是 117 個函式，函式集合完全相同；CH06～CH17 多了實際轉職的 11 個（`fd2_execute_class_promotion_with_dialog`、`fd2_play_class_promotion_cinematic`、`fd2_roll_stat_gain_and_show_message` 等），這 12 章的城鎮欄位都有轉職候選人（`fd2_build_promotion_candidates_with_targets` 的條件：等級 +0x21 ≥ 0x14、形態 +0x07 `form_id` < 0x12 且不是 7），其餘 11 章沒有；CH07 再多復活的 `fd2_revive_member_select_loop` 與 `fd2_render_promote_members_grid`，共 130 個。23 份名單的聯集是 130 個函式，其中 41 個是 CH01 的三個戰場案例、CH01 新遊戲與 29 個城鎮到戰場案例都沒走到的：商店的買、賣、裝備、贈送，狀態畫面，酒店存檔，酒店與教會選單，復活與轉職。
+- 涵蓋名單：CH02～CH05、CH18～CH22、CH26、CH27 是 117 個函式，函式集合完全相同；CH06～CH17 多了實際轉職的 11 個（`fd2_execute_class_promotion_with_dialog`、`fd2_play_class_promotion_cinematic`、`fd2_roll_stat_gain_and_show_message` 等），這 12 章的城鎮欄位都有轉職候選人（`fd2_build_promotion_candidates_with_targets` 的條件：等級 +0x21 ≥ 0x14、形態 +0x07 `form_id` < 0x12 且不是 7），其餘 11 章沒有；CH07 再多復活的 `fd2_revive_member_select_loop` 與 `fd2_render_revive_members_grid`，共 130 個。23 份名單的聯集是 130 個函式，其中 41 個是 CH01 的三個戰場案例、CH01 新遊戲與 29 個城鎮到戰場案例都沒走到的：商店的買、賣、裝備、贈送，狀態畫面，酒店存檔，酒店與教會選單，復活與轉職。

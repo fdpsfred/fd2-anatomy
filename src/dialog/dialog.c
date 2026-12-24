@@ -597,45 +597,45 @@ void fd2_assemble_dialog_frame_layered(uint32 dst, uint32 pitch,
 }
 
 /* ----------------------------------------------------------------
- * fd2_backup_dialog_area_to_buffer @ 0x175A9
+ * fd2_backup_cross_menu_area_to_buffer @ 0x175A9
  *
  * Save the 3 x 3 battle tiles centred on the cursor tile from the work
- * area, so that fd2_restore_dialog_area_from_buffer can put them back.
+ * area, so that fd2_restore_cross_menu_area_from_buffer can put them back.
  *
  * A backup left by an earlier call is freed first. The new buffer of
- * DIALOG_AREA_BACKUP_SIZE bytes is stored in
- * data_fd2_dialog_area_backup_buffer and written to without a check
+ * CROSS_MENU_AREA_BACKUP_SIZE bytes is stored in
+ * data_fd2_cross_menu_area_backup_buffer and written to without a check
  * for a failed allocation. The saved block starts one tile left of
  * and one tile above the cursor tile of the view
  * (data_fd2_battle_cursor_screen_x, data_fd2_battle_cursor_screen_y)
- * and is DIALOG_AREA_BACKUP_HEIGHT rows of DIALOG_AREA_BACKUP_WIDTH
+ * and is CROSS_MENU_AREA_BACKUP_HEIGHT rows of CROSS_MENU_AREA_BACKUP_WIDTH
  * bytes. Its rows are WORK_AREA_PITCH bytes apart in the work area and
  * follow one another without a gap in the buffer.
  *
- * fd2_open_settings_dialog_with_slide is the only caller. It takes the
+ * fd2_open_cross_menu_with_slide is the only caller. It takes the
  * backup once the battle scene is composed in the work area and before
  * it draws the four sliding dialog corners over these tiles; it and
- * fd2_close_settings_dialog_with_slide restore the tiles before every
+ * fd2_close_cross_menu_with_slide restore the tiles before every
  * frame of the slide.
  * ---------------------------------------------------------------- */
-void fd2_backup_dialog_area_to_buffer(void)
+void fd2_backup_cross_menu_area_to_buffer(void)
 {
     uint8 *src_row;
     int    row;
 
-    if (data_fd2_dialog_area_backup_buffer != NULL) {
-        free(data_fd2_dialog_area_backup_buffer);
+    if (data_fd2_cross_menu_area_backup_buffer != NULL) {
+        free(data_fd2_cross_menu_area_backup_buffer);
     }
-    data_fd2_dialog_area_backup_buffer = (uint8 *)malloc(DIALOG_AREA_BACKUP_SIZE);
+    data_fd2_cross_menu_area_backup_buffer = (uint8 *)malloc(CROSS_MENU_AREA_BACKUP_SIZE);
 
     /* A row of tiles is TILE_SIZE pixel rows of the work area. */
     src_row = data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET +
               (data_fd2_battle_cursor_screen_x - 1) * TILE_SIZE +
               (data_fd2_battle_cursor_screen_y - 1) * (TILE_SIZE * WORK_AREA_PITCH);
 
-    for (row = 0; row < DIALOG_AREA_BACKUP_HEIGHT; row++) {
-        memmove(data_fd2_dialog_area_backup_buffer + row * DIALOG_AREA_BACKUP_WIDTH, src_row,
-                DIALOG_AREA_BACKUP_WIDTH);
+    for (row = 0; row < CROSS_MENU_AREA_BACKUP_HEIGHT; row++) {
+        memmove(data_fd2_cross_menu_area_backup_buffer + row * CROSS_MENU_AREA_BACKUP_WIDTH, src_row,
+                CROSS_MENU_AREA_BACKUP_WIDTH);
         src_row += WORK_AREA_PITCH;
     }
 }
@@ -705,29 +705,29 @@ void fd2_scroll_portrait_dialog_text_up_one_line(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_restore_dialog_area_from_buffer @ 0x17643
+ * fd2_restore_cross_menu_area_from_buffer @ 0x17643
  *
  * Put the 3 x 3 battle tiles centred on the cursor tile back into the
- * work area, from the backup that fd2_backup_dialog_area_to_buffer
+ * work area, from the backup that fd2_backup_cross_menu_area_to_buffer
  * took.
  *
  * The block starts one tile left of and one tile above the cursor tile
  * of the view (data_fd2_battle_cursor_screen_x,
- * data_fd2_battle_cursor_screen_y) and is DIALOG_AREA_BACKUP_HEIGHT
- * rows of DIALOG_AREA_BACKUP_WIDTH bytes. Its rows follow one another
- * without a gap in data_fd2_dialog_area_backup_buffer and are
+ * data_fd2_battle_cursor_screen_y) and is CROSS_MENU_AREA_BACKUP_HEIGHT
+ * rows of CROSS_MENU_AREA_BACKUP_WIDTH bytes. Its rows follow one another
+ * without a gap in data_fd2_cross_menu_area_backup_buffer and are
  * WORK_AREA_PITCH bytes apart in the work area. The position is
  * computed from the current cursor position, not from the one at the
  * time of the backup. The buffer is only read: it stays allocated, so
  * one backup can be restored any number of times.
  *
- * fd2_open_settings_dialog_with_slide and
- * fd2_close_settings_dialog_with_slide call it in every frame of the
+ * fd2_open_cross_menu_with_slide and
+ * fd2_close_cross_menu_with_slide call it in every frame of the
  * slide, before they draw the four dialog corners at their next
  * position; the closing slide calls it once more after the last frame
  * to remove the corners from the work area.
  * ---------------------------------------------------------------- */
-void fd2_restore_dialog_area_from_buffer(void)
+void fd2_restore_cross_menu_area_from_buffer(void)
 {
     uint8 *dst_row;
     int    row;
@@ -737,9 +737,9 @@ void fd2_restore_dialog_area_from_buffer(void)
               (data_fd2_battle_cursor_screen_x - 1) * TILE_SIZE +
               (data_fd2_battle_cursor_screen_y - 1) * (TILE_SIZE * WORK_AREA_PITCH);
 
-    for (row = 0; row < DIALOG_AREA_BACKUP_HEIGHT; row++) {
-        memmove(dst_row, data_fd2_dialog_area_backup_buffer + row * DIALOG_AREA_BACKUP_WIDTH,
-                DIALOG_AREA_BACKUP_WIDTH);
+    for (row = 0; row < CROSS_MENU_AREA_BACKUP_HEIGHT; row++) {
+        memmove(dst_row, data_fd2_cross_menu_area_backup_buffer + row * CROSS_MENU_AREA_BACKUP_WIDTH,
+                CROSS_MENU_AREA_BACKUP_WIDTH);
         dst_row += WORK_AREA_PITCH;
     }
 }
@@ -786,7 +786,7 @@ void fd2_animate_dialog_page_advance_collapse(void)
 
     /* The constant is cast so that the compare is unsigned (JBE at 0x19822). */
     if ((uint32)data_fd2_battle_tile_map_ptr > (uint32)BATTLE_TILE_MAP_DIALOG_ONLY) {
-        fd2_tick_chapter_palette_animation();
+        fd2_tick_map_anim_phases();
         fd2_composite_battle_tile_map(
             (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH,
             BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
@@ -921,7 +921,7 @@ int /* enum dialog_prompt_result */ fd2_dialog_yes_no_prompt_loop(void)
     /* The constant is cast so that the compare is unsigned (JBE at 0x19A10;
      * also 0x19B5D and 0x19C52 below). */
     if ((uint32)data_fd2_battle_tile_map_ptr > (uint32)BATTLE_TILE_MAP_DIALOG_ONLY) {
-        fd2_tick_chapter_palette_animation();
+        fd2_tick_map_anim_phases();
         fd2_composite_battle_tile_map(
             (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET, WORK_AREA_PITCH,
             BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
@@ -979,7 +979,7 @@ int /* enum dialog_prompt_result */ fd2_dialog_yes_no_prompt_loop(void)
             data_fd2_dialog_blink_phase_oscillator_tick_latch = (int32)(int16)BIOS_TICK_WORD;
 
             if ((uint32)data_fd2_battle_tile_map_ptr > (uint32)BATTLE_TILE_MAP_DIALOG_ONLY) {
-                fd2_tick_chapter_palette_animation();
+                fd2_tick_map_anim_phases();
                 fd2_composite_battle_tile_map(
                     (uint32)data_fd2_graphics_work_area_ptr + WORK_AREA_VIEW_OFFSET,
                     WORK_AREA_PITCH, BATTLE_VIEW_COLS, BATTLE_VIEW_ROWS,
@@ -1098,18 +1098,18 @@ int /* enum dialog_prompt_result */ fd2_dialog_yes_no_prompt_loop(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_scroll_static_bg_down_by_rows @ 0x24D22 (3 callers, 4 call sites)
+ * fd2_scroll_map_bg_down_by_rows @ 0x24D22 (3 callers, 4 call sites)
  *
  * Scroll the forest background of CH24 down, or set how far it scrolls.
  *
  * rows: a nonzero value only sets the number of rows per scroll (its low
- *       byte is kept in data_fd2_graphics_static_bg_scroll_row_count, so a
- *       multiple of 0x100 would store 0) and returns. STATIC_BG_SCROLL_RUN
+ *       byte is kept in data_fd2_graphics_map_bg_scroll_row_count, so a
+ *       multiple of 0x100 would store 0) and returns. MAP_BG_SCROLL_RUN
  *       scrolls the background once by the number set last; that number is
  *       not cleared, so every later scroll uses it again.
  *
  * One scroll moves every row of the BATTLE_VIEW_PITCH x BATTLE_VIEW_HEIGHT
- * image at data_fd2_graphics_static_bg_buffer_ptr down by the row count, and
+ * image at data_fd2_graphics_map_bg_buffer_ptr down by the row count, and
  * the rows pushed off the bottom come back in at the top. The rows are moved
  * from the bottom up so that none is overwritten before it has been moved.
  *
@@ -1119,42 +1119,42 @@ int /* enum dialog_prompt_result */ fd2_dialog_yes_no_prompt_loop(void)
  *
  * The result of malloc is not checked, as in the original.
  * ---------------------------------------------------------------- */
-void fd2_scroll_static_bg_down_by_rows(uint32 rows)
+void fd2_scroll_map_bg_down_by_rows(uint32 rows)
 {
     uint8 *wrapped_rows;
     int row;
 
-    if (rows != STATIC_BG_SCROLL_RUN) {
-        data_fd2_graphics_static_bg_scroll_row_count = (uint8)rows;
+    if (rows != MAP_BG_SCROLL_RUN) {
+        data_fd2_graphics_map_bg_scroll_row_count = (uint8)rows;
         return;
     }
 
     /* save the bottom rows, which wrap around to the top */
-    wrapped_rows = (uint8 *)malloc(data_fd2_graphics_static_bg_scroll_row_count * BATTLE_VIEW_PITCH);
+    wrapped_rows = (uint8 *)malloc(data_fd2_graphics_map_bg_scroll_row_count * BATTLE_VIEW_PITCH);
     memmove(wrapped_rows,
-            data_fd2_graphics_static_bg_buffer_ptr +
-                (BATTLE_VIEW_HEIGHT - data_fd2_graphics_static_bg_scroll_row_count) * BATTLE_VIEW_PITCH,
-            data_fd2_graphics_static_bg_scroll_row_count * BATTLE_VIEW_PITCH);
+            data_fd2_graphics_map_bg_buffer_ptr +
+                (BATTLE_VIEW_HEIGHT - data_fd2_graphics_map_bg_scroll_row_count) * BATTLE_VIEW_PITCH,
+            data_fd2_graphics_map_bg_scroll_row_count * BATTLE_VIEW_PITCH);
 
     /* The addresses are byte pointer arithmetic on the global itself: the
      * original loads the pointer into a register before adding it (0x24D74,
      * 0x24DA3), and pushes the length before computing them (0x24D98). */
-    for (row = BATTLE_VIEW_HEIGHT - 1 - data_fd2_graphics_static_bg_scroll_row_count; row >= 0; row--) {
-        memmove(data_fd2_graphics_static_bg_buffer_ptr + row * BATTLE_VIEW_PITCH +
-                    data_fd2_graphics_static_bg_scroll_row_count * BATTLE_VIEW_PITCH,
-                data_fd2_graphics_static_bg_buffer_ptr + row * BATTLE_VIEW_PITCH,
+    for (row = BATTLE_VIEW_HEIGHT - 1 - data_fd2_graphics_map_bg_scroll_row_count; row >= 0; row--) {
+        memmove(data_fd2_graphics_map_bg_buffer_ptr + row * BATTLE_VIEW_PITCH +
+                    data_fd2_graphics_map_bg_scroll_row_count * BATTLE_VIEW_PITCH,
+                data_fd2_graphics_map_bg_buffer_ptr + row * BATTLE_VIEW_PITCH,
                 BATTLE_VIEW_WIDTH);
     }
 
-    memmove(data_fd2_graphics_static_bg_buffer_ptr, wrapped_rows,
-            data_fd2_graphics_static_bg_scroll_row_count * BATTLE_VIEW_PITCH);
+    memmove(data_fd2_graphics_map_bg_buffer_ptr, wrapped_rows,
+            data_fd2_graphics_map_bg_scroll_row_count * BATTLE_VIEW_PITCH);
     free(wrapped_rows);
 }
 
 /* ----------------------------------------------------------------
  * fd2_close_intro_dialog_with_slide_out @ 0x2D31B (19 callers, 42 call sites)
  *
- * Close the bottom dialog band of the town and chapter-intro screens
+ * Close the bottom dialog band of the town screens
  * (portrait dialogs, shop, save / load, party roster, revive, class
  * promotion) by sliding it down off the screen, then put the screen
  * back and release the three slide workspaces that the band's opener
@@ -1230,12 +1230,12 @@ void fd2_show_portrait_dialog_with_input(uint32 portrait_id, uint32 page_idx)
     fd2_clear_keyboard_buffer();
 }
 
-/* data_fd2_graphics_static_bg_scroll_row_count @ 0x51A10
+/* data_fd2_graphics_map_bg_scroll_row_count @ 0x51A10
  *
  * Number of pixel rows the CH24 background moves down per scroll, set and used by
- * fd2_scroll_static_bg_down_by_rows. fd2_chapter_24_end raises it from 2 to 14;
+ * fd2_scroll_map_bg_down_by_rows. fd2_chapter_24_end raises it from 2 to 14;
  * until then the initial value 1 applies. A scroll does not reset it. */
-uint8 data_fd2_graphics_static_bg_scroll_row_count = 1;
+uint8 data_fd2_graphics_map_bg_scroll_row_count = 1;
 
 /* data_fd2_dialog_portrait_blink_frame_idx @ 0x53A10
  *
@@ -1266,17 +1266,17 @@ uint32 data_fd2_dialog_portrait_blink_subtick_counter;
  * saved under the marker instead. */
 saved_screen_block_header *data_fd2_dialog_frame_layer_save_buffer_ptrs[DIALOG_FRAME_LAYER_COUNT];
 
-/* data_fd2_dialog_area_backup_buffer @ 0x53A71
+/* data_fd2_cross_menu_area_backup_buffer @ 0x53A71
  *
  * Copy of the 3 x 3 battle tiles around the cursor tile in the work area
- * (DIALOG_AREA_BACKUP_SIZE bytes, DIALOG_AREA_BACKUP_WIDTH per row).
- * fd2_open_settings_dialog_with_slide and fd2_close_settings_dialog_with_slide put
+ * (CROSS_MENU_AREA_BACKUP_SIZE bytes, CROSS_MENU_AREA_BACKUP_WIDTH per row).
+ * fd2_open_cross_menu_with_slide and fd2_close_cross_menu_with_slide put
  * it back before each frame of the slide of the four menu icons.
  *
- * fd2_backup_dialog_area_to_buffer allocates it when the menu opens. It stays
+ * fd2_backup_cross_menu_area_to_buffer allocates it when the menu opens. It stays
  * allocated after the menu closes and is freed at the next backup; NULL before
  * the first one. */
-uint8 *data_fd2_dialog_area_backup_buffer;
+uint8 *data_fd2_cross_menu_area_backup_buffer;
 
 /* data_fd2_portrait_sprite_buf_ptr @ 0x53A85
  *

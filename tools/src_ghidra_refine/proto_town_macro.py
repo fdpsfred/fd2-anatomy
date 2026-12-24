@@ -14,7 +14,7 @@ contract in src/:
             chapter's metadata hotkey (+2 scancode) sets the cursor to 5 when the cursor
             equals metadata +1; Enter on 5 opens the mystery shop (main, state 5). The
             cursor keeps its value when a location returns.
-  service   fd2_chapter_intro_menu_input_loop (src/ui_menu/chintro.c): the 4-way menu of
+  service   fd2_town_facility_menu_input_loop (src/ui_menu/chintro.c): the 4-way menu of
             the location starts at 0 on every entry; Left/Right move it with wrap, Enter
             commits, Esc leaves the location. Shops: 0 buy, 1 sell, 2 equip, 3 give.
             Church: 0 status, 1 give, 2 revive, 3 promote. Tavern: 0 status, 1 save,
@@ -36,7 +36,7 @@ any key on an acknowledge wait), so Esc*M with M above the deepest nesting ends 
 location menu; spare Esc are read and ignored there.
 
 Rests are only on the location menu: it is the one wait in town that does not draw random
-numbers (every service wait goes through fd2_wait_input_with_chapter_dialog_blink /
+numbers (every service wait goes through fd2_wait_input_with_town_menu_blink /
 fd2_wait_for_input_dialog_with_blink / the typewriter, which draw on elapsed time). Macro keys
 use the --gap delay (run with --gap 1), so each key is queued right after the previous read.
 The two blink waits restart their countdown on every call (one call per key), so a key queued
@@ -47,7 +47,7 @@ keys it swallows and a long run of them makes the draw count depend on per-key p
 (six arrows in a sell confirm drew once more on the rebuild than on the original).
 Hence a random run of non-Enter keys is cut at MAX_RUN by a forced Enter.
 
-Story chapters (data_fd2_chapter_per_chapter_category_table == 0), the town-save slot and the
+Story chapters (data_fd2_chapter_no_town_flag_table == 0), the town-save slot and the
 metadata hotkey are read from the real files at run time (FD2.LE via the src/include/ address
 comments, tests/saves/town/*.sav via each slot's chapter byte).
 
@@ -69,7 +69,7 @@ from expect import LEImage           # noqa: E402
 sys.path.insert(0, str(ROOT / "tools" / "src_ghidra_refine"))
 import proto_keyinj_run as kr        # noqa: E402  (parse_sched)
 
-META_STRIDE = 31                     # chapter_intro_metadata_entry (src/table/chtab3.c)
+META_STRIDE = 31                     # chapter_town_metadata_entry (src/table/chtab3.c)
 REST = 400                           # ticks of the rest window on the location menu
 TAVERN, WEAPONS, EXIT, ITEMS, CHURCH, MYSTERY = 0, 1, 2, 3, 4, 5
 FULL = ["up", "down", "left", "right", "enter"]
@@ -79,8 +79,8 @@ MAX_RUN = 2                          # longest run of non-Enter random keys (see
 
 def metadata(chapter):
     """(hotkey state, hotkey scancode) of the chapter's intro metadata entry; the accessor
-    fd2_get_chapter_intro_metadata_entry indexes the table by chapter_id - 1."""
-    m = re.search(r"data_fd2_chapter_intro_metadata_table\b[^\n]*?/\*\s*(0x[0-9A-Fa-f]+)",
+    fd2_get_chapter_town_metadata_entry indexes the table by chapter_id - 1."""
+    m = re.search(r"data_fd2_chapter_town_metadata_table\b[^\n]*?/\*\s*(0x[0-9A-Fa-f]+)",
                   gbs.header_text())
     if not m:
         raise SystemExit("metadata table address not found in src/include/")

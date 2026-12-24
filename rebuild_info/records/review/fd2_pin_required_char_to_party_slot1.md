@@ -13,9 +13,9 @@
 | 0003223a-0003225c | src/util/misc.c:346-347 | 行為相同 | `memmove([0x53BF7] + 0x50, snapshot + match_idx × 0x50, 0x50)`：來源以 `MOVZX` 讀 match_idx、乘 0x50 加到 EBX（快照），目的是名冊指標載入 EAX 後加 0x50（第 1 格）；src/ 的 `&snapshot[match_idx]` 與 `*(uint8 **)&ptr + RUNTIME_CHAR_SIZE` 位址相同 |
 | 0003225f-000322a9 | src/util/misc.c:348-355 | 行為相同 | EBX 從 1 起有號比較成員數（`JGE`），`MOVZX` 讀 match_idx 與 EBX 相等時跳過（0x32275），與 src/ `iter != match_idx` 相同；其餘的以 `memmove([0x53BF7] + out_slot × 0x50, ESI + EBX × 0x50, 0x50)` 複製，out_slot 以 `MOVZX` 讀出（無號擴展，與 uint8 相同）；`INC byte ptr [ESP+4]` 是 uint8 的 out_slot++，只在複製後執行 |
 | 000322ab-000322b1 | src/util/misc.c:357 | 行為相同 | `free(ESI)`（0x37416）釋放快照 |
-| 000322b4-000322bf | src/util/misc.c:359 | 行為相同 | `free([0x53A61])`（`data_fd2_portrait_sprite_cache`），推入的是全域的值 |
+| 000322b4-000322bf | src/util/misc.c:359 | 行為相同 | `free([0x53A61])`（`data_fd2_map_sprite_cache`），推入的是全域的值 |
 | 000322c2-000322d4 | src/util/misc.c:360 | 行為相同 | `fopen(0x502BA "FDICON.B24", 0x502B7 "rb")`（0x36FCC），回傳值存在 ESI，不檢查 NULL，與 src/ 相同 |
-| 000322d6 | src/util/misc.c:361 | 行為相同 | `data_fd2_resource_portrait_cache_count`（0x53BDF，int32）以 dword 寫 0 |
-| 000322e0-0003230a | src/util/misc.c:366-371 | 行為相同 | EBX 從 0 起，`CMP EBX,[0x53BFB]` 加 `JL` 有號比較，成員數 ≤ 0 時 0 次；每次先推入 ESI（fp）作第 2 個參數，再以 `[0x53BF7] + EBX × 0x50 + 7` 的 `MOVZX` 讀 `runtime_char.form_id` 推入作第 1 個參數，呼叫 `fd2_load_portrait_to_cache`（0x11019），`ADD ESP,0x8` 清除，回傳值不用；src/ 的 `offsetof(runtime_char, form_id)` 是 7 |
+| 000322d6 | src/util/misc.c:361 | 行為相同 | `data_fd2_resource_map_sprite_cache_count`（0x53BDF，int32）以 dword 寫 0 |
+| 000322e0-0003230a | src/util/misc.c:366-371 | 行為相同 | EBX 從 0 起，`CMP EBX,[0x53BFB]` 加 `JL` 有號比較，成員數 ≤ 0 時 0 次；每次先推入 ESI（fp）作第 2 個參數，再以 `[0x53BF7] + EBX × 0x50 + 7` 的 `MOVZX` 讀 `runtime_char.form_id` 推入作第 1 個參數，呼叫 `fd2_load_map_sprites_to_cache`（0x11019），`ADD ESP,0x8` 清除，回傳值不用；src/ 的 `offsetof(runtime_char, form_id)` 是 7 |
 | 0003230c-00032312 | src/util/misc.c:372 | 行為相同 | `fclose(ESI)`（0x37244） |
 | 00032315-0003231a | src/util/misc.c:373 | 行為相同 | 釋放 8 byte 區域變數、還原 ESI、EBX，一般 `RET`，不清除參數，與 cdecl 相同 |

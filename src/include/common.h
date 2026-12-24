@@ -664,7 +664,7 @@ ASSERT_SIZE(drop_record, 3);
 typedef struct {
     uint8  pos_x;               /* +0x00  map tile x */
     uint8  pos_y;               /* +0x01  map tile y */
-    uint8  sprite_slot;         /* +0x02  portrait cache slot */
+    uint8  sprite_slot;         /* +0x02  map sprite cache slot */
     uint8  facing;              /* +0x03 */ /* enum facing */
     uint8  walk_phase;          /* +0x04  walk animation phase */
     uint8  flags;               /* +0x05 */ /* enum char_flag */
@@ -766,7 +766,7 @@ enum exp_rule {
  * 0x09 with item 0x5A instead (0x31829-0x31846), and forms 0x10 and 0x11 have
  * none either. */
 enum promotion_rule {
-    PROMOTABLE_FORM_COUNT       = 0x12, /* 18 basic forms; entries of data_fd2_ui_per_basic_portrait_class_change_key_item_id_table */
+    PROMOTABLE_FORM_COUNT       = 0x12, /* 18 basic forms; entries of data_fd2_ui_per_basic_form_class_change_key_item_id_table */
     PROMOTION_MIN_LEVEL         = 0x14, /* 20: lowest runtime_char.level that can promote */
     PROMOTED_FORM_BASE          = 0x20, /* first promoted form: basic form + this is the default promotion; index base of data_fd2_battle_class_promotion_data_table */
     PROMOTED_FORM_KEY_ITEM_BASE = 0x32  /* basic form + this is the promotion of a unit that holds its key item; a promotion to a form from here on consumes the item */

@@ -17,7 +17,7 @@ FD2 的鍵盤輸入不走一般的 INT 16h 阻塞讀取，而是直接讀寫 BIO
   - `fd2_wait_for_action_target_input` @ 0x115B6
   - `fd2_wait_for_input_dialog_with_blink` @ 0x16C57、`fd2_wait_input_with_dialog_repaint` @ 0x17898
   - `fd2_wait_input_with_status_panel_repaint` @ 0x18B84
-  - `fd2_wait_input_with_chapter_dialog_blink` @ 0x2D85F、`fd2_wait_input_with_recruitment_repaint` @ 0x32004
+  - `fd2_wait_input_with_town_menu_blink` @ 0x2D85F、`fd2_wait_input_with_recruitment_repaint` @ 0x32004
   - `fd2_wait_ticks_or_keypress_with_palette` @ 0x1E5C0
   - scancode 消費端 `fd2_game_main_loop` @ 0x117E7（正典歸 ui_menu.md）
 - 資源檔：無專屬資源檔（直接讀寫 BIOS data area）；游標移動與選單開啟的音效經 FDOTHER
@@ -51,10 +51,10 @@ FD2 的鍵盤輸入不走一般的 INT 16h 阻塞讀取，而是直接讀寫 BIO
 | `0x11AA8` | `fd2_wait_for_input_with_idle` | 主輸入迴圈：palette cycling + 每 tick 重繪戰場 frame（游標閃爍） |
 | `0x12DAC` | `fd2_wait_for_input_v2` | 同 idle 版，但重繪 tick 只存在暫存器內、逐次呼叫各自追蹤 |
 | `0x115B6` | `fd2_wait_for_action_target_input` | 選取目標格/角色的游標互動迴圈，回傳 1=確定、-1=ESC 取消 |
-| `0x16C57` | `fd2_wait_for_input_dialog_with_blink` | 對話中變體：立繪眨眼 + 可選 ▼ 箭頭動畫 |
+| `0x16C57` | `fd2_wait_for_input_dialog_with_blink` | 對話中變體：講者頭像眨眼 + 可選 ▼ 箭頭動畫 |
 | `0x17898` | `fd2_wait_input_with_dialog_repaint` | 設定/選項對話：每 frame 重繪十字選單邊框 |
 | `0x18B84` | `fd2_wait_input_with_status_panel_repaint` | 重繪戰場 + 迷你狀態面板，只等按鍵**不讀取** |
-| `0x2D85F` | `fd2_wait_input_with_chapter_dialog_blink` | 章節 intro 對話：4-frame 面板循環 + 立繪眨眼 |
+| `0x2D85F` | `fd2_wait_input_with_town_menu_blink` | 城鎮設施選單：選項閃爍或名單小圖動畫 + 講者頭像眨眼 |
 | `0x32004` | `fd2_wait_input_with_recruitment_repaint` | 招募畫面節流重繪；額外把 ASCII space (0x20) 也映射成 Enter |
 
 scancode 消費端 `fd2_game_main_loop` @ 0x117E7 每 frame 呼叫 `fd2_wait_for_input_with_idle`

@@ -9,6 +9,6 @@
 | 00012e67-00012e6a | src/battle/battle.c:627 | 行為相同 | 原版讀格 +0 word 到 BX，`AND BH,0x3` 只留低 10 bit；src/ 讀 `tile->tile_word`（+0，uint16）與 `BATTLE_TILE_ID_MASK`（0x3FF）相交，結果相同。 |
 | 00012e6d-00012e72 | src/battle/battle.c:628 | 行為相同 | 原版讀格 +2 byte、`AND AL,0x1F`、`MOVZX` 成 word；src/ 讀 `tile->flags`（+2，uint8）與 `BATTLE_TILE_EVENT_MASK`（0x1F）相交，以 `(uint8)` 轉型讓遮罩在位元組上做完再零擴展成 uint16，順序與原版相同；先擴展再遮罩得到的值也相同（遮罩只留低 5 bit）。這筆讀取在兩筆寫入之前，與原版的讀寫順序相同。 |
 | 00012e76-00012e79 | src/battle/battle.c:629-630 | 行為相同 | 原版依序寫輸出 +0 word（圖塊編號）與 +2 word（格事件編號）；src/ 依序寫 `info->tile_id`（+0）與 `info->tile_event`（+2），順序與寬度相同。 |
-| 00012e7d-00012e8b | src/battle/battle.c:633 | 行為相同 | 原版 `MOVSX` 圖塊編號、左移 2、經框架 −8 暫存後加 `data_fd2_tile_attribute_flags_buffer_ptr`（0x53A69）；src/ 以 `(int16)tile_id` 保留有號擴展（值不超過 0x3FF，擴展後不變）索引 `tile_attribute`（每項 4 byte），位址相同。原版用框架槽暫存位移、重建版不用，只是暫存位置不同，沒有可觀察的差異。 |
+| 00012e7d-00012e8b | src/battle/battle.c:633 | 行為相同 | 原版 `MOVSX` 圖塊編號、左移 2、經框架 −8 暫存後加 `data_fd2_tile_attribute_table_ptr`（0x53A69）；src/ 以 `(int16)tile_id` 保留有號擴展（值不超過 0x3FF，擴展後不變）索引 `tile_attribute`（每項 4 byte），位址相同。原版用框架槽暫存位移、重建版不用，只是暫存位置不同，沒有可觀察的差異。 |
 | 00012e8e-00012ea2 | src/battle/battle.c:632, 634-637 | 行為相同 | 原版逐 byte 讀屬性項 +0～+3，依序寫到輸出 +4～+7；src/ 依序把 `attr->flags`、`terrain_class`、`cinematic_terrain`、`reserved_03`（+0～+3）寫到 `info->attr` 的同名欄位（輸出 +4～+7），以 4 筆 byte 寫入保持原版的寬度與順序。 |
 | 00012ea5-00012ea9 | src/battle/battle.c:638 | 行為相同 | 原版 `ADD ESP,0x4`、`POP EBX`、`RET`（呼叫者清參數）；函式沒有回傳值，src/ 的 `void` 函式結尾產生相同的收尾。 |

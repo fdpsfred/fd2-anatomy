@@ -10,15 +10,15 @@ The input rules it models (src/field/chtrans.c, src/ui_menu/chintro.c):
 
   place menu   fd2_chapter_transition_menu: Left = cursor + 1, Right = cursor - 1, both wrapping
                over 0..4; Enter opens the place under the cursor; Esc and the other keys sent here
-               are ignored. 0 tavern (fd2_run_chapter_intro_menu_typeB), 1 weapon shop, 2 exit,
-               3 item shop (fd2_run_chapter_intro_menu_main), 4 church
-               (fd2_run_chapter_intro_menu_typeC). The chapter's intro metadata entry (+1 cursor,
+               are ignored. 0 tavern (fd2_run_town_tavern_menu), 1 weapon shop, 2 exit,
+               3 item shop (fd2_run_town_shop_menu), 4 church
+               (fd2_run_town_church_menu). The chapter's intro metadata entry (+1 cursor,
                +2 scan code) is a hotkey: that scan code read while the cursor equals +1 sets the
                cursor to 5, and Enter on 5 opens the mystery shop (menu_main). The cursor keeps its
                value when a place returns. The hotkey test comes after the arrows and before the
                Enter test, so a hotkey with the scan code of Esc or Enter would turn those keys
                into the hotkey; such a chapter is refused.
-  service menu fd2_chapter_intro_menu_input_loop: the place's four-way menu starts at 0 on every
+  service menu fd2_town_facility_menu_input_loop: the place's four-way menu starts at 0 on every
                entry into the place, Left / Right move it with wrap, Enter commits, Esc leaves the
                place. Shops: 0 buy, 1 sell, 2 equip, 3 give. Church: 0 status, 1 give, 2 revive,
                3 promote. Tavern: 0 status, 1 save, 2 load, 3 begin battle.
@@ -46,7 +46,7 @@ service wait does (rebuild_info/verification.md). The yes/no typewriter
 across them, so a long run of keys it swallows makes the number of draws depend on per-key
 processing time; a run of non-Enter random keys is therefore cut at MAX_RUN by a forced Enter.
 
-Story chapters (category 0 in data_fd2_chapter_per_chapter_category_table), each chapter's town
+Story chapters (category 0 in data_fd2_chapter_no_town_flag_table), each chapter's town
 slot and its hotkey are read at run time from FD2.LE (via the src/include/ address comments) and the
 town saves (each slot's own chapter byte).
 
@@ -89,9 +89,9 @@ TAVERN_KEYS = ("up", "down", "enter")
 # scan codes of the keys the macro sends on the place menu that the hotkey test could swallow
 # (Esc 0x01, Enter 0x1C; the arrows are tested before the hotkey). Public PC/AT scan codes.
 PLACE_MENU_SCANS = (0x01, 0x1C)
-METADATA = re.compile(r"\bchapter_intro_metadata_entry\s+data_fd2_chapter_intro_metadata_table\[\s*(\d+)\s*\]"
+METADATA = re.compile(r"\bchapter_intro_metadata_entry\s+data_fd2_chapter_town_metadata_table\[\s*(\d+)\s*\]"
                       r"[^\n]*?/\*\s*(0x[0-9A-Fa-f]+)")
-METADATA_SIZE = re.compile(r"\bASSERT_SIZE\(\s*chapter_intro_metadata_entry\s*,\s*(\d+)\s*\)")
+METADATA_SIZE = re.compile(r"\bASSERT_SIZE\(\s*chapter_town_metadata_entry\s*,\s*(\d+)\s*\)")
 
 
 @dataclass(frozen=True)
@@ -104,11 +104,11 @@ class Town:
 
 def hotkey(chapter: int) -> tuple[int, int]:
     """(+1 cursor, +2 scan code) of the chapter's intro metadata entry. The table is indexed by
-    chapter_id - 1 (fd2_get_chapter_intro_metadata_entry); its entry count and address come from
+    chapter_id - 1 (fd2_get_chapter_town_metadata_entry); its entry count and address come from
     its src/include/ declaration, its stride from the ASSERT_SIZE of its entry type."""
     m, s = METADATA.search(gbs.header_text()), METADATA_SIZE.search(gbs.header_text())
     if not m or not s:
-        raise SystemExit("data_fd2_chapter_intro_metadata_table or the size of its entry type not "
+        raise SystemExit("data_fd2_chapter_town_metadata_table or the size of its entry type not "
                          "found in src/include/")
     entries, stride, base = int(m.group(1)), int(s.group(1)), int(m.group(2), 16)
     index = chapter - 2

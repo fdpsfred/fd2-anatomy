@@ -311,10 +311,10 @@ void fd2_animate_money_decrement(uint32 delta)
 }
 
 /* ----------------------------------------------------------------
- * fd2_animate_chapter_intro_dialog_wings @ 0x2D669
+ * fd2_animate_town_menu_options_spread @ 0x2D669
  *
  * Plays the 4-frame opening or closing animation of the four option
- * sprites ("wings") of the chapter-intro menus.
+ * sprites of the town facility menus.
  *
  * open_or_close:
  *   0        - open: frame f divides the option offsets by 4 - f
@@ -325,26 +325,26 @@ void fd2_animate_money_decrement(uint32 delta)
  *              screen without the sprites is shown.
  *
  * The current screen is copied into a malloc'd buffer and the band behind
- * the sprites (enum chapter_intro_wing_band) is filled in that copy. Every
+ * the sprites (enum town_menu_option_band) is filled in that copy. Every
  * frame starts from the copy in the work area
  * (data_fd2_graphics_work_area_ptr), draws the four sprites there and
  * copies the work area to the screen. The buffer is freed at the end; the
  * malloc result is not checked.
  *
- * Option i is sprite MENU_SCREEN_SPRITE_CORNER_FIRST + 2i of
+ * Option i is sprite MENU_SCREEN_SPRITE_OPTION_FIRST + 2i of
  * data_fd2_ui_menu_screen_sprite_atlas_buf_ptr (the unlit one). It is drawn
  * at column 240, row 169 plus its offset in
- * data_fd2_ui_chapter_intro_dialog_corner_offset_table_a (-39, -13, 13, 39
+ * data_fd2_ui_town_menu_option_x_offset_table_a (-39, -13, 13, 39
  * bytes) divided by the divisor, truncated toward zero.
  *
  * There is no delay between the frames: the length of the animation is the
  * time the copies and the sprite drawing take.
  *
- * Callers: fd2_run_chapter_intro_menu_main, fd2_run_chapter_intro_menu_typeB
- * and fd2_run_chapter_intro_menu_typeC pass 0 before
- * fd2_chapter_intro_menu_input_loop and 1 after it.
+ * Callers: fd2_run_town_shop_menu, fd2_run_town_tavern_menu
+ * and fd2_run_town_church_menu pass 0 before
+ * fd2_town_facility_menu_input_loop and 1 after it.
  * ---------------------------------------------------------------- */
-void fd2_animate_chapter_intro_dialog_wings(uint32 open_or_close)
+void fd2_animate_town_menu_options_spread(uint32 open_or_close)
 {
     /* The table is copied as one 16-byte block (MOV ECX,4 / REP MOVSD at
      * 0x2D67A-0x2D686), so the copy is a struct assignment. */
@@ -357,14 +357,14 @@ void fd2_animate_chapter_intro_dialog_wings(uint32 open_or_close)
     int i; /* band row, then option; the original keeps both in ESI (0x2D6AC, 0x2D739) */
 
     *(struct option_offsets *)option_offset =
-        *(const struct option_offsets *)data_fd2_ui_chapter_intro_dialog_corner_offset_table_a;
+        *(const struct option_offsets *)data_fd2_ui_town_menu_option_x_offset_table_a;
 
     banded_screen = malloc(SCREEN_SIZE);
     memmove(banded_screen, (void *)SCREEN_BASE, SCREEN_SIZE);
-    for (i = 0; i < CHAPTER_INTRO_WING_BAND_HEIGHT; i++) {
+    for (i = 0; i < TOWN_MENU_OPTION_BAND_HEIGHT; i++) {
         memset((void *)PIXEL_ADDR((uint32)banded_screen, SCREEN_PITCH,
-                                  CHAPTER_INTRO_WING_BAND_LEFT, i + CHAPTER_INTRO_WING_BAND_TOP),
-               CHAPTER_INTRO_WING_BAND_COLOR, CHAPTER_INTRO_WING_BAND_WIDTH);
+                                  TOWN_MENU_OPTION_BAND_LEFT, i + TOWN_MENU_OPTION_BAND_TOP),
+               TOWN_MENU_OPTION_BAND_COLOR, TOWN_MENU_OPTION_BAND_WIDTH);
     }
     memmove(data_fd2_graphics_work_area_ptr, banded_screen, SCREEN_SIZE);
 
@@ -377,7 +377,7 @@ void fd2_animate_chapter_intro_dialog_wings(uint32 open_or_close)
         for (i = 0; i < 4; i++) {
             sprite = (uint32)data_fd2_ui_menu_screen_sprite_atlas_buf_ptr
                 + *(uint32 *)(data_fd2_ui_menu_screen_sprite_atlas_buf_ptr
-                              + 6 + (i * 2 + MENU_SCREEN_SPRITE_CORNER_FIRST) * 4);
+                              + 6 + (i * 2 + MENU_SCREEN_SPRITE_OPTION_FIRST) * 4);
             /* Each branch has its own call: the original pushes the
                arguments in both and shares the end of the call
                (0x2D75F-0x2D76A, 0x2D784-0x2D78A). */
@@ -615,7 +615,7 @@ void fd2_animate_shop_transaction_feedback(void)
  *
  * Args (cdecl, void return):
  *   spawn_group  Forwarded unchanged to
- *                fd2_load_chapter_portraits_and_dump_tmp, which places the
+ *                fd2_place_spawn_group_and_dump_tmp, which places the
  *                current chapter's spawn records of that group. The callers
  *                pass 1 and 2 (fd2_chapter_01_init), 4
  *                (fd2_chapter_event_handler_01__ch1_dialog_with_state) and 5
@@ -666,7 +666,7 @@ void fd2_animate_party_addition_with_appear_effect(uint32 spawn_group)
     memmove(scene_backup, data_fd2_graphics_work_area_ptr, WORK_AREA_SIZE);
 
     old_char_count = data_fd2_battle_runtime_char_count;
-    fd2_load_chapter_portraits_and_dump_tmp(spawn_group);
+    fd2_place_spawn_group_and_dump_tmp(spawn_group);
 
     for (frame = 0; frame < 12; frame++) {
         if (frame == 1) {

@@ -8,9 +8,9 @@
 本單位的 41 筆必要候選都在 `src/life/main.c` 的三個函式（`main`、`fd2_main_menu_dispatcher`、`fd2_load_save_and_init_engine`）與 rest_anim_aniend 退回的 `fd2_title_attract_and_main_menu` 兩筆裡，分成存檔緩衝區的版面、四組流程結果碼、一個資源編號與一個精靈索引。
 
 1. **存檔緩衝區前段的戰場存檔：新增 struct `save_battle_state`（0x312B byte）與 `save_battle_scalars`（0x12 byte），放 `src/include/save.h`。**
-   - 寫入端只有一處：`fd2_field_menu_status_save_load_quit_dispatch` 的存檔命令 0x19FE9-0x1A0DD，依序把 `*data_fd2_tile_event_data_table_ptr`（0x8A3 byte，0x19FE9-0x19FF5，目的是緩衝區 +0）、名冊緩衝區 `[0x53BF7]`（0xA00 byte，0x19FFD-0x1A00F，目的 +0x8A3）、戰場 runtime_char 陣列 `[0x53A45]`（`[0x53BEB]` × 0x50 byte，0x1A017-0x1A035，目的 +0x12A3）、格事件旗標 `[0x53AD5]`（0x20 byte，0x1A03D-0x1A04C，目的 +0x30A3）複製進去，再以 0x1A054 `LEA EAX,[ESI+0x30c3]` 為基底寫 18 byte 的純量（0x1A05A-0x1A0DD）。
+   - 寫入端只有一處：`fd2_field_menu_status_save_load_quit_dispatch` 的存檔命令 0x19FE9-0x1A0DD，依序把 `*data_fd2_chapter_battle_setup_ptr`（0x8A3 byte，0x19FE9-0x19FF5，目的是緩衝區 +0）、名冊緩衝區 `[0x53BF7]`（0xA00 byte，0x19FFD-0x1A00F，目的 +0x8A3）、戰場 runtime_char 陣列 `[0x53A45]`（`[0x53BEB]` × 0x50 byte，0x1A017-0x1A035，目的 +0x12A3）、格事件旗標 `[0x53AD5]`（0x20 byte，0x1A03D-0x1A04C，目的 +0x30A3）複製進去，再以 0x1A054 `LEA EAX,[ESI+0x30c3]` 為基底寫 18 byte 的純量（0x1A05A-0x1A0DD）。
    - 讀回端是 `fd2_load_save_and_init_engine`：0x101C3-0x101CF 從 +0 複製 0x8A3 byte、0x1010F-0x10121 從 +0x8A3 複製 0xA00 byte、0x102F3-0x10311 從 +0x12A3 複製 `[0x53BEB]` × 0x50 byte、0x10319-0x10328 從 +0x30A3 複製 0x20 byte，純量以 0x100A1 `LEA ESI,[EBP+0x30c3]` 為基底讀回（0x10143、0x10296、0x103DC-0x10446）。`fd2_title_attract_and_main_menu` 0x1FDD8 `LEA EDI,[ESI+0x30c3]`、0x1FDFC 讀 +2（章號）決定是否顯示第 3 個選項。
-   - 四段的長度剛好接起來：0x8A3 + 0xA00 = 0x12A3，+ 0x60 × 0x50（0x1E00，讀回端 0x102B6 配置的容量）= 0x30A3，+ 0x20 = 0x30C3，+ 0x12 = 0x30D5；其後 0x56 byte 到 slot 區起點 0x312B（`SAVE_SLOT_AREA_OFFSET`）。所以這一段是一個多欄位記錄，依 src_conventions「struct 版面」寫成 struct：`battle_setup`（`chapter_battle_setup`）、`roster`（`runtime_char[ROSTER_CHAR_CAPACITY]`）、`battle_chars`（`runtime_char[BATTLE_CHAR_CAPACITY]`）、`tile_event_flags`（`uint8[TILE_EVENT_FLAGS_SIZE]`）、`scalars`（`save_battle_scalars`）、`reserved_30d5[0x56]`。名冊與戰場陣列的元素是 runtime_char 記錄（名冊緩衝區與戰場陣列在 src/ 都是 `runtime_char` 版面），依「同質記錄用記錄 struct 陣列」宣告成 `runtime_char` 陣列。
+   - 四段的長度剛好接起來：0x8A3 + 0xA00 = 0x12A3，+ 0x60 × 0x50（0x1E00，讀回端 0x102B6 配置的容量）= 0x30A3，+ 0x20 = 0x30C3，+ 0x12 = 0x30D5；其後 0x56 byte 到 slot 區起點 0x312B（`SAVE_SLOT_AREA_OFFSET`）。所以這一段是一個多欄位記錄，依 src_conventions「struct 版面」寫成 struct：`battle_setup`（`chapter_battle_setup`）、`roster`（`runtime_char[ROSTER_CHAR_CAPACITY]`）、`battle_chars`（`runtime_char[BATTLE_CHAR_CAPACITY]`）、`chapter_event_state`（`uint8[CHAPTER_EVENT_STATE_SIZE]`）、`scalars`（`save_battle_scalars`）、`reserved_30d5[0x56]`。名冊與戰場陣列的元素是 runtime_char 記錄（名冊緩衝區與戰場陣列在 src/ 都是 `runtime_char` 版面），依「同質記錄用記錄 struct 陣列」宣告成 `runtime_char` 陣列。
    - 以 byte 樣式搜尋整個程式碼區：`c3 30 00 00` 命中 0x100A3、0x1A056、0x1FDDA，`a3 12 00 00` 命中 0x10306、0x1A030，`a3 30 00 00` 命中 0x1031D、0x1A047（其餘命中在 overlay 空間 `.image`，不是 FD2.LE 的程式碼）。所以這個區段只有上述三個函式以欄位方式存取。
    - 純量區（`save_battle_scalars`）的 15 個欄位依寫入端與讀回端一一對應的全域命名：+0x00 回合數（0x1A05A `[0x53BEF]`／0x103DC）、+0x01 戰場陣列的筆數（0x1A062 `[0x53BEB]`／0x10296，讀回後也決定 0x102F3 複製的筆數與 0x10396 載入肖像的次數）、+0x02 章號（0x1A06B `[0x53C03]`／0x10143）、+0x03～+0x08 視窗原點與游標的世界、畫面座標（0x1A074-0x1A0A7 `[0x53AA9]`～`[0x53ABD]`／0x103E4-0x10415）、+0x09 名冊人數（0x1A0AA `[0x53BFB]`／0x1041A）、+0x0A 金錢（0x1A0B3-0x1A0B9 dword `[0x53BF3]`／0x10423）、+0x0E 遊戲速度（`[0x53AF9]`，0x1A0BC／0x1042B）、+0x0F 地形資訊顯示（`[0x51AAB]`，0x1A0C5／0x10433）、+0x10 背景音樂開關（`[0x51E61]`，0x1A0CE／0x1043B）、+0x11 音效開關（`[0x51E62]`，0x1A0D7／0x10443）。欄位名稱沿用所對應全域的名稱主幹；金錢欄位與 rest_save_save 的 `save_slot_record.party_gold` 同名，寫 `party_gold`。
    - 0x30C3 是 struct 內的子 struct 位移：寫入端與讀回端都先算出 +0x30C3 的基底、再以 [基底+k] 存取（0x1A054、0x100A1、0x1FDD8），三處的 k 正好是 18 byte 純量區內的位移。把純量區設計成子 struct，D: 紀錄（0x30C3）寫成 `offsetof(save_battle_state, scalars)`，M: 紀錄（[ESI+k]）寫成 `offsetof(save_battle_scalars, <欄位>)`，與 asm 的兩段位移一一對應。
@@ -32,8 +32,8 @@
 
 - `save_battle_scalars` 的 14 個 byte 欄位全部宣告成 `uint8`：讀回端 13 個以 `MOVZX` 零延伸（0x10143、0x10296、0x103DC-0x1041E）或 byte `MOV`（0x1042B-0x10443，目的全域是 uint8）讀取。畫面座標的全域是 `int32`（`data_fd2_battle_cursor_screen_x/y`），但存檔中的 byte 讀回時是零延伸（0x10408、0x10411），欄位仍是 `uint8`。金錢以 dword 寫入與讀回（0x1A0B9、0x10423），只有複製、沒有比較或運算，號性沒有 asm 依據可裁決，宣告成與 `data_fd2_shared_party_total_gold` 相同的 `int32`。
 - `save_slot_record`（rest_save_save 定義）的讀取寬度在本函式也一致：章號、人數以 `MOVZX` 讀（0x26064、0x2606C），其餘四個 byte 以 byte `MOV` 讀（0x2607D-0x26095），對應的 `uint8` 欄位；金錢 dword（0x26075），對應 `int32 party_gold`。`((save_slot_record *)src)->chapter_id` 提升到 `uint32` 是零延伸，與 `MOVZX` 相同。
-- 位移與大小（全部由上面的 asm 位址取得，不從 src/ 抄）：`save_battle_state` 欄位 +0x0000、+0x08A3、+0x12A3、+0x30A3、+0x30C3、+0x30D5，大小 0x312B；`save_battle_scalars` +0x00～+0x09 各 1 byte、+0x0A 4 byte、+0x0E～+0x11 各 1 byte，大小 0x12。金錢欄位落在奇數位移（+0x0A、+0x30CD），兩個 struct 以 `#pragma pack(1)` 包住；原版也是以 dword 直接存取奇數位址（0x10423）。`save_battle_scalars.chapter_id` 的值是 `enum chapter_id` 或 `SAVE_SLOT_EMPTY`，與 rest_save_save 的 `save_slot_record.chapter_id` 一樣只在註解說明、不加 `/* enum */` 註明（`enum chapter_id` 在 Ghidra 是 4 byte，欄位是 1 byte）。`sizeof(chapter_battle_setup)` = 0x8A3（field.h 已有 `ASSERT_SIZE`），`runtime_char` = 0x50（common.h），`TILE_EVENT_FLAGS_SIZE` = 0x20（field.h）。
-- save.h 因此要 include `field.h`（`chapter_battle_setup`、`TILE_EVENT_FLAGS_SIZE`）；`runtime_char`、`ROSTER_CHAR_CAPACITY`、`BATTLE_CHAR_CAPACITY` 在 common.h。field.h 只 include common.h 與 table.h，沒有循環。
+- 位移與大小（全部由上面的 asm 位址取得，不從 src/ 抄）：`save_battle_state` 欄位 +0x0000、+0x08A3、+0x12A3、+0x30A3、+0x30C3、+0x30D5，大小 0x312B；`save_battle_scalars` +0x00～+0x09 各 1 byte、+0x0A 4 byte、+0x0E～+0x11 各 1 byte，大小 0x12。金錢欄位落在奇數位移（+0x0A、+0x30CD），兩個 struct 以 `#pragma pack(1)` 包住；原版也是以 dword 直接存取奇數位址（0x10423）。`save_battle_scalars.chapter_id` 的值是 `enum chapter_id` 或 `SAVE_SLOT_EMPTY`，與 rest_save_save 的 `save_slot_record.chapter_id` 一樣只在註解說明、不加 `/* enum */` 註明（`enum chapter_id` 在 Ghidra 是 4 byte，欄位是 1 byte）。`sizeof(chapter_battle_setup)` = 0x8A3（field.h 已有 `ASSERT_SIZE`），`runtime_char` = 0x50（common.h），`CHAPTER_EVENT_STATE_SIZE` = 0x20（field.h）。
+- save.h 因此要 include `field.h`（`chapter_battle_setup`、`CHAPTER_EVENT_STATE_SIZE`）；`runtime_char`、`ROSTER_CHAR_CAPACITY`、`BATTLE_CHAR_CAPACITY` 在 common.h。field.h 只 include common.h 與 table.h，沒有循環。
 - 新 enum 的值與號性：`title_menu_choice`（0～2，非負）、沿用的 `menu_select_result`（−1～1）、`main_menu_result`（−1～1）、`play_loop_result`（−1～1）。所有使用處都是相等比較、指派或回傳（0x25ECD、0x25F3F、0x26023、0x260A9、0x260B0、0x260D9、0x25DFB、0x25E59、0x25E7C、0x25E81、0x25E88），沒有有號大小比較，不需要 `(int)` 轉型。與 uint32 區域變數比較時（`menu_result == MAIN_MENU_BACK`），−1 依一般算術轉換成 0xFFFFFFFF，與原本的 `0xFFFFFFFF` 字面值相同。
 - Ghidra 的 enum 大小：`title_menu_choice`、`main_menu_result` 都註明在 `int` 回傳值上，Ghidra 中是 4 byte 的 enum（由 ghidra_apply 建立）。
 - Ghidra 中被註明的函式簽章：`fd2_main_menu_dispatcher`（0x25EBB）是 `main_menu_result __cdecl fd2_main_menu_dispatcher(void)`，`fd2_title_attract_and_main_menu`（0x1F894）是 `title_menu_choice __cdecl fd2_title_attract_and_main_menu(void)`，回傳都是 4 byte 的 enum，與 src/ 的 `int /* enum main_menu_result */`、`int /* enum title_menu_choice */` 寬度相同。asm 證明 0x1F894 以 EAX 回傳 32 位元的值：選單迴圈的選取索引放在 EBP（0x1F8B5 `XOR EBP,EBP` 起始、0x1FE88／0x1FE8C／0x1FEA8／0x1FEAC 移動游標），結束時 0x1FF72 `MOV EAX,EBP` 後 0x1FF74 `JMP 0x13994`（共用尾段）回傳；唯一的呼叫者 `fd2_main_menu_dispatcher` 在 0x25EC8 呼叫後 0x25ECD `TEST EAX,EAX` 與 0x25F3F `CMP EAX,0x1` 以整個 EAX 比較。這兩個函式都沒有參數，沒有其他要改的 storage。
@@ -50,7 +50,7 @@ followups.tsv 沒有內容。已 commit 與同批紀錄中交給本單位或提�
 3. `rebuild_info/records/data/params_gfx_rndmenu.md`「交出的事項」（D:00026042:1，0x26042；0xA28）：成立。0x26042 `LEA EAX,[EDI+0x312b]` 是 `SAVE_SLOT_AREA_OFFSET`，0x2602C-0x26040 的移位與加法算出 slot 編號 × 0xA28（`SAVE_SLOT_SIZE`）。`src/life/main.c` 第 253、254 行換成這兩個名稱（0xA28 沒有立即數紀錄）。`SAVE_FILE_SIZE` 的改寫不是本單位的事。
 4. `rebuild_info/records/data/rest_gfx_rndmenu.md`（已審核通過）「交出的事項」給本單位的一項（0x304C9、0x304D2-0x304ED）：成立。`0xA28` 寫 `SAVE_SLOT_SIZE`；`[0xA00]` 起的讀取沿用 rest_save_save 設計的平面 `save_slot_record`（0x2605E 寫 `offsetof(save_slot_record, chapter_id)`，0x26064-0x26095 寫各欄位，設計第 2 項），前置單位是 rest_save_save；`src/life/main.c` 沒有 slot 數 4 的使用處（0x25F48-0x26123 只以游標選定的一個 slot 計算），不需要 `SAVE_SLOT_COUNT`。
 5. `rebuild_info/records/data/param_fd2_load_dat_resource.md`「交出的事項」（I:00010153:1，0x10153；0x101FB-0x10214；0x10233-0x10256）：成立。0x10153 的 2 寫 `FDFIELD_SPAWN_POS_TABLE`；乘 3 與 FDSHAP 的 ×2、×2+1 換成 `FDFIELD_RESOURCES_PER_CHAPTER`、`FDSHAP_RESOURCES_PER_TILE_SET`、`FDSHAP_TILE_ATTRIBUTES`（設計第 7 項）。
-6. `rebuild_info/records/data/param_malloc.md`「交出的事項」（I:000103be:0，0x103BE 的 0x32A00）與 `params_library.md`「後續事項」第 1 則：已由 params_library 認領為 `PORTRAIT_CACHE_SIZE`，HEAD 的 `src/life/main.c` 第 444 行已是這個寫法，本單位不用再做。
+6. `rebuild_info/records/data/param_malloc.md`「交出的事項」（I:000103be:0，0x103BE 的 0x32A00）與 `params_library.md`「後續事項」第 1 則：已由 params_library 認領為 `MAP_SPRITE_CACHE_SIZE`，HEAD 的 `src/life/main.c` 第 444 行已是這個寫法，本單位不用再做。
 7. `rebuild_info/records/data/object2_00053a4d.md`「交出的事項」（0x10178-0x10193 一帶的 0x8A3）：已由 param_malloc、param_memmove 認領為 `sizeof(chapter_battle_setup)`，HEAD 的第 369、379 行已是這個寫法。0x10114 的 +0x8A3 位移（本單位 D:00010114:1）是名冊在存檔中的位移，不是長度，寫 `offsetof(save_battle_state, roster)`。
 8. `rebuild_info/records/data/base_save_file.md` 提到本單位的檢查碼讀取（M:000100b5:R，0x100B5）：已由 base_save_file 認領為 `SAVE_FILE_CHECKSUM_OFFSET`，不是本單位的事。
 9. `rebuild_info/records/data/rest_save_save.md`「交出的事項」給本單位的一則（第 251、279 行與第 259 行起；0x26023、0x260D9、0x2605E-0x26095、0x300DC-0x30116）：成立。0x26023 `CMP EAX,-0x1` 與 0x260D9 `CMP ESI,0x1` 比較的是 `fd2_save_slot_selector_ui` 的結果，那個函式 0x30711 設 1、0x3071D 設 −1、共用尾段 0x2D3F8 回傳，與 chintro 的選取迴圈同型，所以第 251 行寫 `MENU_SELECT_CANCELLED`、第 279 行寫 `MENU_SELECT_CONFIRMED`，並依 0x260A9／0x260B0 把第 270、273 行的 0 寫 `MENU_SELECT_PENDING`（設計第 4 項）；本單位上一版沿用的 `save_slot_select_result` 撤回。第 253-254 行寫 `SAVE_SLOT_SIZE`、`SAVE_SLOT_AREA_OFFSET`（0x2602C-0x26042），第 259 行起寫平面 `save_slot_record` 的欄位（0x2605E-0x26095，與它「## 套用」第 1 項的版面逐欄相同）。這些定義由 rest_save_save（`save_slot_record`、照抄的 `menu_select_result`）與 rest_ui_menu_chintro（`menu_select_result`）新增，寫成「## 套用」開頭的前置單位。
@@ -74,12 +74,12 @@ followups.tsv 沒有內容。已 commit 與同批紀錄中交給本單位或提�
 
 ## 套用
 
-**前置單位**：rest_save_save（`enum menu_select_result` 的定義者是 rest_ui_menu_chintro，但 rest_save_save 會逐字照抄插入，所以只等 rest_save_save）。本單位第 6 項用到 rest_save_save 新增的 struct `save_slot_record`（save.h，它「## 套用」第 1 項），以及 rest_ui_menu_chintro 定義（rest_save_save「## 套用」第 3 項逐字照抄）的 `enum menu_select_result`（ui_menu.h 的 `MENU_SELECT_CANCELLED`、`MENU_SELECT_PENDING`、`MENU_SELECT_CONFIRMED`）；本單位不插入這兩個定義，也不改 `fd2_save_slot_selector_ui` 原型與 save.c 第 495 行的回傳註明（屬於 rest_save_save）。rest_save_save commit 前回報 blocked；它 commit 後 ui_menu.h 已有 `menu_select_result`（不論 rest_ui_menu_chintro 是否已套用）。其他用到的既有名稱 `SAVE_SLOT_AREA_OFFSET`、`SAVE_SLOT_SIZE`、`SAVE_SLOT_EMPTY`（save.h）、`chapter_battle_setup`、`TILE_EVENT_FLAGS_SIZE`（field.h）、`runtime_char`、`ROSTER_CHAR_CAPACITY`、`BATTLE_CHAR_CAPACITY`、`RUNTIME_CHAR_SIZE`（common.h）、`FDFIELD_RESOURCES_PER_CHAPTER`、`FDFIELD_SPAWN_POS_TABLE`、`FDSHAP_RESOURCES_PER_TILE_SET`、`FDSHAP_TILE_ATTRIBUTES`（rsrc.h）都已在 HEAD。
+**前置單位**：rest_save_save（`enum menu_select_result` 的定義者是 rest_ui_menu_chintro，但 rest_save_save 會逐字照抄插入，所以只等 rest_save_save）。本單位第 6 項用到 rest_save_save 新增的 struct `save_slot_record`（save.h，它「## 套用」第 1 項），以及 rest_ui_menu_chintro 定義（rest_save_save「## 套用」第 3 項逐字照抄）的 `enum menu_select_result`（ui_menu.h 的 `MENU_SELECT_CANCELLED`、`MENU_SELECT_PENDING`、`MENU_SELECT_CONFIRMED`）；本單位不插入這兩個定義，也不改 `fd2_save_slot_selector_ui` 原型與 save.c 第 495 行的回傳註明（屬於 rest_save_save）。rest_save_save commit 前回報 blocked；它 commit 後 ui_menu.h 已有 `menu_select_result`（不論 rest_ui_menu_chintro 是否已套用）。其他用到的既有名稱 `SAVE_SLOT_AREA_OFFSET`、`SAVE_SLOT_SIZE`、`SAVE_SLOT_EMPTY`（save.h）、`chapter_battle_setup`、`CHAPTER_EVENT_STATE_SIZE`（field.h）、`runtime_char`、`ROSTER_CHAR_CAPACITY`、`BATTLE_CHAR_CAPACITY`、`RUNTIME_CHAR_SIZE`（common.h）、`FDFIELD_RESOURCES_PER_CHAPTER`、`FDFIELD_SPAWN_POS_TABLE`、`FDSHAP_RESOURCES_PER_TILE_SET`、`FDSHAP_TILE_ATTRIBUTES`（rsrc.h）都已在 HEAD。
 
 src/ 修改只新增型別與常數、把字面值換成名稱、加 enum 註明，FD2.EXE 應逐 byte 不變。行號以 HEAD 為準，每一項都以寫出的原文定位；原文找不到（或不只一處）就停下回報 blocked；同一行的其他文字若已被別的單位改寫，只替換本項指名的那段文字。
 
 1. `src/include/save.h`：
-   - 在第 4 行 `#include "common.h"` 之後插入一行 `#include "field.h"   /* chapter_battle_setup, TILE_EVENT_FLAGS_SIZE */`（檔中已有逐字相同的這一行就跳過）。
+   - 在第 4 行 `#include "common.h"` 之後插入一行 `#include "field.h"   /* chapter_battle_setup, CHAPTER_EVENT_STATE_SIZE */`（檔中已有逐字相同的這一行就跳過）。
    - 下面這一段（只有本單位定義）若檔中還沒有 `save_battle_state`，就插在 HEAD 已有的一行 `/* ---- src/save/save.c ---- */` 之前（前後各留一個空行）；已有就確認逐字相同後跳過，不同就停下回報 blocked。與 rest_save_save 插在同一錨點前的段落各自獨立，先後不影響結果。
 
 ```c
@@ -127,17 +127,17 @@ ASSERT_SIZE(save_battle_scalars, 0x12);
  * TITLE_MENU_LOAD_BATTLE_SAVE choice, which fd2_title_attract_and_main_menu
  * offers only when scalars.chapter_id is not SAVE_SLOT_EMPTY. */
 typedef struct {
-    chapter_battle_setup battle_setup;               /* +0x0000  *data_fd2_tile_event_data_table_ptr */
+    chapter_battle_setup battle_setup;               /* +0x0000  *data_fd2_chapter_battle_setup_ptr */
     runtime_char roster[ROSTER_CHAR_CAPACITY];       /* +0x08A3  party roster buffer (data_fd2_shared_menu_party_roster_buffer_ptr) */
     runtime_char battle_chars[BATTLE_CHAR_CAPACITY]; /* +0x12A3  battle array; scalars.runtime_char_count records are saved */
-    uint8 tile_event_flags[TILE_EVENT_FLAGS_SIZE];   /* +0x30A3  data_fd2_field_map_tile_event_consumed_flags_ptr */
+    uint8 chapter_event_state[CHAPTER_EVENT_STATE_SIZE];   /* +0x30A3  data_fd2_chapter_event_state_ptr */
     save_battle_scalars scalars;                     /* +0x30C3 */
     uint8 reserved_30d5[0x56];                       /* +0x30D5  no field access, up to the first slot record */
 } save_battle_state;
 ASSERT_OFFSET(save_battle_state, battle_setup,     0x0000);
 ASSERT_OFFSET(save_battle_state, roster,           0x08A3);
 ASSERT_OFFSET(save_battle_state, battle_chars,     0x12A3);
-ASSERT_OFFSET(save_battle_state, tile_event_flags, 0x30A3);
+ASSERT_OFFSET(save_battle_state, chapter_event_state, 0x30A3);
 ASSERT_OFFSET(save_battle_state, scalars,          0x30C3);
 ASSERT_OFFSET(save_battle_state, reserved_30d5,    0x30D5);
 ASSERT_SIZE(save_battle_state, 0x312B);
@@ -228,7 +228,7 @@ enum play_loop_result {
    - 第 409 行 `    data_fd2_battle_runtime_char_count = (uint32)pBuf[0x30C4];` → `    data_fd2_battle_runtime_char_count = (uint32)((save_battle_state *)pBuf)->scalars.runtime_char_count;`（0x10296）。
    - 第 424 行 `    memmove(data_fd2_battle_runtime_char_array_ptr, pBuf + 0x12A3,` → `    memmove(data_fd2_battle_runtime_char_array_ptr, ((save_battle_state *)pBuf)->battle_chars,`（0x10304）。
    - 第 425 行 `            data_fd2_battle_runtime_char_count * 0x50);` → `            data_fd2_battle_runtime_char_count * RUNTIME_CHAR_SIZE);`。
-   - 第 427 行 `            pBuf + 0x30A3, TILE_EVENT_FLAGS_SIZE);` → `            ((save_battle_state *)pBuf)->tile_event_flags, TILE_EVENT_FLAGS_SIZE);`（0x1031B）。
+   - 第 427 行 `            pBuf + 0x30A3, CHAPTER_EVENT_STATE_SIZE);` → `            ((save_battle_state *)pBuf)->chapter_event_state, CHAPTER_EVENT_STATE_SIZE);`（0x1031B）。
    - 第 447～459 行，每行只換 `=` 右邊（左邊的全域與縮排不動）：
      - 447 `(uint32)pBuf[0x30C3]` → `(uint32)((save_battle_state *)pBuf)->scalars.turn_counter`（0x103DC）
      - 448 `(uint32)pBuf[0x30C6]` → `(uint32)((save_battle_state *)pBuf)->scalars.view_window_origin_x`（0x103E4）
@@ -282,7 +282,7 @@ Ghidra 的兩個 struct `save_battle_scalars`、`save_battle_state`（`/fd2/save
 | D:000100a1:1 | offsetof(save_battle_state, scalars) | 戰場存檔純量子 struct 的位移，ESI 是它的基底（0x100A1） |
 | D:00010114:1 | offsetof(save_battle_state, roster) | 名冊在戰場存檔中的位移，memmove 來源（0x10114-0x10121） |
 | D:00010304:1 | offsetof(save_battle_state, battle_chars) | 戰場 runtime_char 陣列在戰場存檔中的位移（0x102F3-0x10311） |
-| D:0001031b:1 | offsetof(save_battle_state, tile_event_flags) | 格事件旗標在戰場存檔中的位移（0x10319-0x10328） |
+| D:0001031b:1 | offsetof(save_battle_state, chapter_event_state) | 格事件旗標在戰場存檔中的位移（0x10319-0x10328） |
 | M:00010143:R | offsetof(save_battle_scalars, chapter_id) | 章號，零延伸寫 0x53C03（0x10143-0x10147） |
 | M:00010296:R | offsetof(save_battle_scalars, runtime_char_count) | 戰場陣列的筆數，寫 0x53BEB（0x10296-0x1029A） |
 | M:000103dc:R | offsetof(save_battle_scalars, turn_counter) | 回合數，寫 0x53BEF（0x103DC-0x103DF） |
@@ -320,7 +320,7 @@ Ghidra 的兩個 struct `save_battle_scalars`、`save_battle_state`（`/fd2/save
 | I:00010153:1 | FDFIELD_SPAWN_POS_TABLE | FDFIELD.DAT 每章資源組的出場位置表，章號 × FDFIELD_RESOURCES_PER_CHAPTER + 2 |
 | M:00010296:R | offsetof(save_battle_scalars, runtime_char_count) | 戰場陣列的筆數，寫 0x53BEB（0x10296-0x1029A） |
 | D:00010304:1 | offsetof(save_battle_state, battle_chars) | 戰場 runtime_char 陣列在戰場存檔中的位移（0x102F3-0x10311） |
-| D:0001031b:1 | offsetof(save_battle_state, tile_event_flags) | 格事件旗標在戰場存檔中的位移（0x10319-0x10328） |
+| D:0001031b:1 | offsetof(save_battle_state, chapter_event_state) | 格事件旗標在戰場存檔中的位移（0x10319-0x10328） |
 | M:000103dc:R | offsetof(save_battle_scalars, turn_counter) | 回合數，寫 0x53BEF（0x103DC-0x103DF） |
 | M:000103e4:R | offsetof(save_battle_scalars, view_window_origin_x) | 視窗原點 x，寫 0x53AA9 |
 | M:000103ed:R | offsetof(save_battle_scalars, view_window_origin_y) | 視窗原點 y，寫 0x53AAD |

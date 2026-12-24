@@ -1,13 +1,13 @@
 """Format per-chapter §商店 markdown for chapters/chapter_NN.md, decoded from the
-chapter_intro_metadata table (the authoritative shop-item source; consumer
-fd2_load_chapter_shop_item_ids / fd2_run_chapter_intro_menu_main in src/ui_menu).
+chapter_town_metadata table (the authoritative shop-item source; consumer
+fd2_load_chapter_shop_item_ids / fd2_run_town_shop_menu in src/ui_menu).
 
 Ground truth (all verified against Ghidra + src, see workspace/kb_overhaul/batch5_shop_findings.md):
-  - table = data_fd2_chapter_intro_metadata_table @ 0x6238D, 26 entries x 31 B.
+  - table = data_fd2_chapter_town_metadata_table @ 0x6238D, 26 entries x 31 B.
     entry layout: +0 bCategory, +1 bHotkey_state, +2 bHotkey_scancode,
                   +3 weapons[12], +15 items[8], +23 mystery[8]  (0xFF = empty slot)
   - entry_index = chapter_n - 1  (entry0 = ch1 starting gear .. entry25 = ch26 endgame gear).
-  - shop is shown only for STORY chapters (data_fd2_chapter_per_chapter_category_table
+  - shop is shown only for STORY chapters (data_fd2_chapter_no_town_flag_table
     @ 0x526B9, chapter_id byte == 0). BATTLE chapters (byte != 0 = ch23,24,25,28,29,30)
     skip the intro menu -> no shop, even if their entry is populated.
   - the three shops map to the intro-menu cursor_state: weapons(+3)=武器店, items(+15)=道具店,
@@ -102,8 +102,8 @@ def fmt_shop(n: int, intro: bytes, cat: bytes, item_names, missing) -> str:
         lines.append("本章 intro entry 為空，無商店品項。")
         return "\n".join(lines)
     hotkey = scancode_label(entry[SCANCODE_OFF])
-    lines.append(f"story 章，intro 主選單提供武器店 / 道具店，另有以隱藏熱鍵（{hotkey}）"
-                 f"開啟的神秘商店。品項（chapter_intro_metadata entry {chapter_id}）：")
+    lines.append(f"story 章，城鎮主選單提供武器店 / 道具店，另有以隱藏熱鍵（{hotkey}）"
+                 f"開啟的神秘商店。品項（chapter_town_metadata entry {chapter_id}）：")
     lines.append("")
     if weapons:
         lines.append(f"- **武器店**：{'、'.join(weapons)}")

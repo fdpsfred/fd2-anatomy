@@ -6,7 +6,7 @@
 | --- | --- | --- | --- |
 | 00021227-00021234 | src/spell/spelleff.c:564-569 | 行為相同 | 編譯器序言 `PUSH 0x24`、`CALL __CHK`（0x36CD7）的堆疊探測，接著保存 EBX、ESI、EDI、EBP；四個堆疊參數、cdecl，由呼叫者清除（`watcom_abi.md`），結尾經 0x21190 的共用尾段以不帶位元組數的 `RET` 返回。重建版的探測同為 0x24，沒有堆疊區域變數 |
 | 00021235-00021239 | src/spell/spelleff.c:564-566 | 行為相同 | 入口 +8（`spell_id`）載入 EDI、入口 +0xC（`target_count`）載入 EBP，整個函式中不再改寫；入口 +4 的 `caster_idx` 與入口 +0x10 的 `target_idx_array` 留在堆疊，每次使用時讀取 |
-| 0002123d | src/spell/spelleff.c:571 | 行為相同 | 以 dword 把 0 寫進 0x53EC4（`data_fd2_battle_spell_aoe_count_and_fx_queue_idx`），清空這次施法的效果佇列 |
+| 0002123d | src/spell/spelleff.c:571 | 行為相同 | 以 dword 把 0 寫進 0x53EC4（`data_fd2_battle_floating_damage_queue_count`），清空這次施法的效果佇列 |
 | 00021247-00021256 | src/spell/spelleff.c:573 | 行為相同 | 由右至左推入 `target_idx_array`（[ESP+0x20]）、`target_count`（EBP）、`spell_id`（EDI）、`caster_idx`（[ESP+0x20]，三個 PUSH 後的入口 +4），呼叫 fd2_animate_spell_impact_per_target（0x1C4CC），`ADD ESP,0x10`；參數順序與原型一致 |
 | 00021259-00021268 | src/spell/spelleff.c:574 | 行為相同 | 同樣四個參數呼叫 fd2_animate_spell_overlay_blink（0x1CD17），`ADD ESP,0x10` |
 | 0002126b-00021275 | src/spell/spelleff.c:575 | 行為相同 | 由右至左推入 `spell_id`（EDI）與 `caster_idx`（[ESP+0x18]，一個 PUSH 後的入口 +4），呼叫 fd2_deduct_caster_mp（0x1CA89），`ADD ESP,0x8` |

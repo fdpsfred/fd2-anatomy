@@ -11,14 +11,14 @@
   - `flags` 0x80（只有已行動位元）、0xFF 與 0x81（清除後其他位元要保留）、0xC0（已行動）、0x7F 與 0（未行動：顯示未命中，0x22C7D）；
   - 職業 8、9、0x18、0x19（0x22C8E 的 `JLE` 與 0x22C93 的 `JGE`，有號）與 0x10、0；
   - 等級 0xFF（加 30 後乘 8 仍在 32 位元內）、1。
-- 全域：`data_fd2_battle_pending_xp_credit`（0x22C9B 讀加寫），每次執行前設成 0xFFFFFFF0，檢查 32 位元環繞。`data_fd2_battle_spell_aoe_count_and_fx_queue_idx` 由函式在 0x22C19 歸 0，不需設定。
+- 全域：`data_fd2_battle_pending_xp_credit`（0x22C9B 讀加寫），每次執行前設成 0xFFFFFFF0，檢查 32 位元環繞。`data_fd2_battle_floating_damage_queue_count` 由函式在 0x22C19 歸 0，不需設定。
 - 亂數：函式與照常執行的 callee 都不抽亂數，不設定種子。
 - 照常執行的 callee：fd2_deduct_caster_mp（0x22C29，只讀法術效果表、寫施法者的 `mp_current`）與 fd2_show_miss_indicator（0x22C56，只依單位座標與戰場視窗寫浮動數字佇列與佇列長度）。後者照常執行，佇列長度在收尾（0x22CAD）決定要不要呼叫投射路徑動畫，所以兩個分支都被比對；CH02 的單位有在視窗內與視窗外的。
 - 替身（都是畫面與音效的過場，不寫受測函式讀寫的任何位置，也不回傳受測函式用到的值）：
   - fd2_animate_spell_impact_per_target（0x22C39）：逐畫格畫出命中特效並等待；
   - fd2_animate_status_effect_overlay_flicker（0x22C49）：狀態特效的閃爍動畫；
   - fd2_composite_battle_frame（0x22CA5）：合成並送出戰場畫面；
-  - fd2_animate_spell_projectile_paths（0x22CB6）：畫出佇列中的浮動標記。
+  - fd2_animate_floating_damage_queue（0x22CB6）：畫出佇列中的浮動標記。
   替身的呼叫順序兩邊要相同，所以佇列長度不為 0 時才呼叫投射路徑動畫的條件被比對。
 - 起始快照：CH02 的戰場起點（21 個單位，目標陣列用到的 0～7、0x14 都存在）。
 - 堆積擁有者與指標欄位：`data_fd2_battle_runtime_char_array_ptr`（0x22C72 讀出後當陣列基底）。
@@ -52,5 +52,5 @@ patch *data_fd2_battle_runtime_char_array_ptr+0x200=0014   # unit 6: job 0, leve
 stub fd2_animate_spell_impact_per_target
 stub fd2_animate_status_effect_overlay_flicker
 stub fd2_composite_battle_frame
-stub fd2_animate_spell_projectile_paths
+stub fd2_animate_floating_damage_queue
 ```

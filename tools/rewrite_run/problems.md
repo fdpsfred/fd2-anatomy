@@ -40,7 +40,10 @@ python tools/rewrite_run/problems.py check
 
 ```
 python tools/rewrite_run/rename.py 舊名 新名 [--repo DIR] [--ghidra apply|skip|probe] [--probe-out DIR]
+python tools/rewrite_run/rename.py --list 檔 [同樣的選項]
 ```
+
+`--list` 一次改一整批，全有或全無：檔案每行一組 `舊名 新名 [text]`，`text` 標示 Ghidra 沒有的名稱（巨集、參數、區域變數），`#` 開頭是註解。
 
 詞彙補充請求通過、header 與資料物件紀錄的定義改完之後，由審核者在 Ghidra 對齊佇列的時段執行。它以完整識別字取代 `src/`、`tests/`、`rebuild_info/records/` 與 Ghidra 中的舊名，以函式名為檔名的紀錄一併改名，並記進改名紀錄。請求紀錄（`requests/`）維持原文。`skip` 不動 Ghidra，`probe` 是測試用。
 

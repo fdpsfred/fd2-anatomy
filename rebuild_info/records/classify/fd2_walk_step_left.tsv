@@ -19,13 +19,13 @@ S:0001307c:W	local_var	框架 −0x18 的區域變數：畫格計數器（src �
 S:00013089:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：走動單位索引，原樣轉傳	00013089,0001308d	agent	ESP 為入口 −0x1C，[ESP+0x20] 即入口 +4；推入成為 fd2_tick_walk_step_footstep_sfx 的第 1 個參數（該函式紀錄中是走動單位在 `runtime_char` 陣列中的索引）	
 S:0001309a:R	local_var	框架 −0x18 的區域變數：畫格計數器（src 的 frame）	00013092,0001309a,0001309e	agent	ADD ESP,0x4 後 ESP 為入口 −0x1C，[ESP+0x4] 即 −0x18；取低 byte 寫入 +0x04 行走相位	
 M:0001309e:W	struct_field	`runtime_char.walk_phase`	0001309a,0001309e	agent	寫入目前畫格 1～6；繪圖端以它乘朝向位移得逐像素的行走位置 【中性寫法】`runtime_char` +0x04 `walk_phase`（uint8，行走相位）	
-I:000130a6:1	named_const	`TILE_SIZE`	000130a6,000130db,000130e1,000130e9	agent	畫面幾何：合成時目的地往左移一欄（0x8070 = 0x8088 − 0x18）、多畫一欄，fd2_composite_battle_tile_map 的背景分支把這個值加回背景的目的地；呼叫後在 0x130E9 清回 0 【中性寫法】`data_fd2_battle_compose_left_edge_clip_offset` 設為 0x18（一欄圖塊寬 24 像素）；src/ 寫成字面值 0x18，沒有具名常數	
+I:000130a6:1	named_const	`TILE_SIZE`	000130a6,000130db,000130e1,000130e9	agent	畫面幾何：合成時目的地往左移一欄（0x8070 = 0x8088 − 0x18）、多畫一欄，fd2_composite_battle_tile_map 的背景分支把這個值加回背景的目的地；呼叫後在 0x130E9 清回 0 【中性寫法】`data_fd2_battle_compose_bg_dst_x_offset` 設為 0x18（一欄圖塊寬 24 像素）；src/ 寫成字面值 0x18，沒有具名常數	
 S:000130b6:R	local_var	框架 −0x14 的區域變數：視窗捲動格數（src 的 view_shift）	000130b6,000130ba	agent	ESP 為入口 −0x1C，[ESP+0x8] 即 −0x14；加到 0x53B07（`data_fd2_battle_walk_anim_x_scroll_offset`）	
 I:000130cd:0	named_const	`BATTLE_VIEW_ROWS`	000130cd,000130e1	agent	畫面幾何：推入成為 fd2_composite_battle_tile_map 的第 4 個參數（圖塊列數） 【中性寫法】合成的圖塊列數 8（戰場視窗列數）；src/ 寫成字面值 8，沒有具名常數	
 I:000130cf:0	named_const	`BATTLE_VIEW_COLS + 1`	000130c6-000130cc,000130cf,000130e1	agent	畫面幾何：成為 fd2_composite_battle_tile_map 的第 3 個參數（每列圖塊欄數）；第 5 個參數是視窗原點 X − 1，從左側一欄起畫 【中性寫法】合成的圖塊欄數 0xE（戰場視窗 13 欄再多左側一欄）；src/ 寫成字面值 0xE，沒有具名常數	
 I:000130d1:0	named_const	`WORK_AREA_PITCH`	000130d1,000130e1	agent	畫面幾何：成為 fd2_composite_battle_tile_map 的第 2 個參數（目的緩衝區列距） 【中性寫法】工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1C8，沒有具名常數	
 I:000130db:1	named_const	`WORK_AREA_VIEW_OFFSET - TILE_SIZE`	000130d6-000130e1	agent	畫面幾何：[0x53A49] + 0x8070 以第 1 個參數傳給 fd2_composite_battle_tile_map（目的緩衝區中合成區左上角），配合第 5 個參數視窗原點 X − 1 【中性寫法】工作區中戰場視窗原點左邊一欄圖塊的 byte 位移 0x8070（0x8088 − 0x18）；src/ 寫成字面值 0x8070，沒有具名常數	
-I:000130e9:1	plain_value	`data_fd2_battle_compose_left_edge_clip_offset` 清為 0	000130a6,000130e9	agent	0 的初始化：合成呼叫結束後還原，只在本次合成時生效	
+I:000130e9:1	plain_value	`data_fd2_battle_compose_bg_dst_x_offset` 清為 0	000130a6,000130e9	agent	0 的初始化：合成呼叫結束後還原，只在本次合成時生效	
 I:000130fa:0	named_const	`BATTLE_VIEW_HEIGHT`	000130fa,0001311b	agent	畫面幾何：最先推入成為 fd2_blit_rectangle 的第 6 個參數（列數） 【中性寫法】blit 的列數 0xC0（192 列 = 戰場視窗 8 列圖塊 × 24）；src/ 寫成字面值 0xC0，沒有具名常數	
 I:000130ff:0	named_const	`BATTLE_VIEW_WIDTH`	000130ff,0001311b	agent	畫面幾何：成為 fd2_blit_rectangle 的第 5 個參數（每列 byte 數） 【中性寫法】blit 每列複製的 byte 數 0x138（312 = 戰場視窗 13 欄圖塊 × 24）；src/ 寫成字面值 0x138，沒有具名常數	
 I:00013104:0	named_const	`WORK_AREA_PITCH`	00013104,0001311b	agent	畫面幾何：成為 fd2_blit_rectangle 的第 4 個參數（來源列距），來源是 0x13110 推入的工作區位址 【中性寫法】工作區列距 0x1C8（456 byte）；src/ 寫成字面值 0x1C8，沒有具名常數	
@@ -42,6 +42,6 @@ M:0001313d:W	struct_field	`runtime_char.pos_x`	0001313a,0001313d	agent	寫入移
 S:0001313f:R	local_var	框架 −0x14 的區域變數：視窗捲動格數（src 的 view_shift）	0001313f,00013143	agent	ESP 為入口 −0x1C，[ESP+0x8] 即 −0x14；加到視窗原點 X（0x53AA9）	
 M:0001314f:W	struct_field	`runtime_char.walk_phase`	0001314f,0001345b	agent	共用尾段：本函式循序到達，fd2_walk_step_right 在 0x1345B 以 JMP 跳入（ESP 同為入口 −0x1C、ESI 同為單位紀錄指標）；寫 0 回到站立相位 【中性寫法】`runtime_char` +0x04 `walk_phase`（uint8，行走相位）	
 I:0001314f:1	plain_value	行走相位清為 0	0001314f,0001345b	agent	0 的初始化：步行結束回到站立；本函式與 fd2_walk_step_right 兩條進入路徑相同	
-I:00013153:1	plain_value	`data_fd2_battle_compose_walk_step_sub_pixel_offset` 清為 0	00013153,0001345b	agent	0 的初始化：每畫格累加的捲動位移在步行結束時歸零；本函式與 fd2_walk_step_right 兩條進入路徑相同	
+I:00013153:1	plain_value	`data_fd2_battle_compose_walk_scroll_offset` 清為 0	00013153,0001345b	agent	0 的初始化：每畫格累加的捲動位移在步行結束時歸零；本函式與 fd2_walk_step_right 兩條進入路徑相同	
 I:0001315d:1	plain_value	`data_fd2_battle_walk_anim_x_scroll_offset` 清為 0	0001315d,0001345b	agent	0 的初始化：步行結束時歸零；本函式與 fd2_walk_step_right 兩條進入路徑相同	
 I:00013167:0	named_const	`TILE_EVENT_TRIGGER_STEP_ON`	00013008,00013167,00013175	agent	遊戲列舉值：最先推入成為第 3 個參數，該函式紀錄中 0 是走進格子、1 是在格子上行動；共用尾段由本函式循序、fd2_walk_step_right 經 0x1345B→0x1314F 循序、fd2_walk_step_down 在 0x13008 與 fd2_walk_step_up 經 0x13310→0x12FF0→0x13008 以 JMP 進入，四條路徑 ESP 都是入口 −0x1C、推入的值相同 【中性寫法】fd2_check_tile_event_post_action 的觸發來源 0（走進格子）；src/ 寫成字面值 0，沒有具名常數	

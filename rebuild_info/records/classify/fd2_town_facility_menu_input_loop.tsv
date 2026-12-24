@@ -1,0 +1,17 @@
+key	class	target	basis	judge	note	range
+I:0002d7ca:0	named_const	`MENU_PANEL_OPTION_CURSOR`	0002d7ca,0002d7cc,0002d7d1	agent	以第 1 個參數傳給 fd2_wait_input_with_town_menu_blink；依其紀錄 0 是角落游標模式（另畫四個角落精靈），與 1、2、3 構成模式列舉 【中性寫法】繪製模式 0（角落游標）；src/ 寫成字面值 0，沒有具名常數	
+I:0002d7d4:1	named_const	`SCANCODE_LEFT`	0002d7cc,0002d7d4,0002d7d7	agent	掃描碼：比較 fd2_wait_input_with_town_menu_blink 的回傳值（其紀錄：INT 16h 掃描碼），相等時播放音效並把游標減 1 【中性寫法】← 鍵的掃描碼 0x4B；src/ 寫成字面值 0x4b，沒有具名常數	
+I:0002d7d9:0	plain_value	播放次數 1	0002d7d9,0002d7e3	agent	以第 3 個參數傳給 fd2_play_sfx_with_handle；依其紀錄是 AIL_set_sample_loop_count 的播放次數，只播一次	
+I:0002d7db:0	named_const	`COMMON_SFX_CURSOR_MOVE`	0002d7db,0002d7dd,0002d7e3	agent	以第 2 個參數傳給 fd2_play_sfx_with_handle；依其紀錄是音效庫位移表的樣本索引，音效庫是第 1 個參數 `data_fd2_audio_fdother_sfx_bank_buf_ptr` 【中性寫法】音效索引 0（FDOTHER 音效庫中的游標移動音效）；src/ 寫成字面值 0，沒有具名常數	
+I:0002d7f1:1	plain_value	與 0 比較（游標減 1 後是否為負）	0002d7eb,0002d7f1,0002d7f8	agent	`data_fd2_ui_menu_cursor_idx` 減 1 後有號比較 JGE，小於 0 時繞回最後一項	
+I:0002d7fa:1	named_const	`FACILITY_OPTION_COUNT - 1`	0002d7f8,0002d7fa,0002d804	agent	游標從 0 往左繞回時設成最後一項；游標值範圍 0～3，與 0x2D823 的上界 3 是同一個常數 【中性寫法】4 項選單最後一項的游標值 3（項數 4 − 1）寫進 `data_fd2_ui_menu_cursor_idx`；src/ 寫成字面值 3，沒有具名常數	
+I:0002d806:1	named_const	`SCANCODE_RIGHT`	0002d806,0002d809	agent	掃描碼：比較回傳的掃描碼，相等時播放音效並把游標加 1 【中性寫法】→ 鍵的掃描碼 0x4D；src/ 寫成字面值 0x4d，沒有具名常數	
+I:0002d80b:0	plain_value	播放次數 1	0002d80b,0002d815	agent	以第 3 個參數傳給 fd2_play_sfx_with_handle；依其紀錄是播放次數，只播一次	
+I:0002d80d:0	named_const	`COMMON_SFX_CURSOR_MOVE`	0002d80d,0002d80f,0002d815	agent	以第 2 個參數傳給 fd2_play_sfx_with_handle；與 0x2D7DB 是同一個音效 【中性寫法】音效索引 0（FDOTHER 音效庫中的游標移動音效）；src/ 寫成字面值 0，沒有具名常數	
+I:0002d823:1	named_const	`FACILITY_OPTION_COUNT - 1`	0002d81d,0002d823,0002d82a	agent	`data_fd2_ui_menu_cursor_idx` 加 1 後有號比較 JLE，大於 3 時繞回第 0 項；與 0x2D7FA 的 3 是同一個常數 【中性寫法】4 項選單最後一項的游標值 3（項數 4 − 1）；src/ 寫成字面值 3，沒有具名常數	
+I:0002d82c:1	plain_value	游標繞回第 0 項，寫進 `data_fd2_ui_menu_cursor_idx` 的 0	0002d82a,0002d82c,0002d836	agent	游標超過最後一項時重設為 0	
+I:0002d838:1	named_const	`SCANCODE_ENTER`	0002d838,0002d83b	agent	掃描碼：相等時跳到 0x2D842 設結果 1；callee 已把 0xE0 與 0x52 改成 0x1C 【中性寫法】Enter 鍵的掃描碼 0x1C；src/ 寫成字面值 0x1c，沒有具名常數	
+I:0002d83d:1	named_const	`SCANCODE_SPACE`	0002d83d,0002d840	agent	掃描碼：相等時落到 0x2D842 設結果 1 【中性寫法】Space 鍵的掃描碼 0x39；src/ 寫成字面值 0x39，沒有具名常數	
+I:0002d842:1	named_const	`MENU_SELECT_CONFIRMED`	0002d842,0002d853,0002d85b	agent	EBX 是結果變數（0x2D7C8 以 XOR 設 0 表示繼續）；非 0 時離開迴圈並以 EAX 回傳，與 −1（取消）、0（繼續）構成三值結果碼 【中性寫法】選單結果碼 1（確認）寫進 EBX 的結果變數；src/ 寫成字面值 1，沒有具名常數	
+I:0002d849:1	named_const	`SCANCODE_ESC`	0002d849,0002d84c	agent	掃描碼：相等時設結果 −1；callee 已把 0x53（Delete）改成 0x01 【中性寫法】Esc 鍵的掃描碼 0x01；src/ 寫成字面值 0x01，沒有具名常數	
+I:0002d84e:1	named_const	`MENU_SELECT_CANCELLED`	0002d84e,0002d853,0002d85b	agent	按下 Esc 時設定，迴圈在 0x2D853 測到非 0 後離開並以 EAX 回傳 【中性寫法】選單結果碼 −1（0xFFFFFFFF，取消）寫進 EBX 的結果變數；src/ 寫成字面值 -1，沒有具名常數	

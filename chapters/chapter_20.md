@@ -49,7 +49,7 @@
 
 ## 商店
 
-story 章，intro 主選單提供武器店 / 道具店，另有以隱藏熱鍵（Ctrl+F10）開啟的神秘商店。品項（chapter_intro_metadata entry 19）：
+story 章，城鎮主選單提供武器店 / 道具店，另有以隱藏熱鍵（Ctrl+F10）開啟的神秘商店。品項（chapter_town_metadata entry 19）：
 
 - **武器店**：地獄刀 (0x13)、黃金之戟 (0x1A)、狂暴之斧 (0x27)、十字弓 (0x61)、封咒杖 (0x39)、金鋼指環 (0x44)、暗殺服 (0x8C)、金鋼鎖甲 (0x97)、黑暗之袍 (0xAA)、魔法鎧甲 (0x9E)、妖魔鬥服 (0xB0)
 - **道具店**：回復劑 (0xC1)、再生藥 (0xC2)、神聖之水 (0xC3)、解毒劑 (0xC4)、退麻藥 (0xC5)
@@ -136,7 +136,7 @@ Shared minimal init (同 ch19)：
 7. `fd2_init_runtime_char_from_base_growth(0x19=25)` (謝多 — always)
 8. `fd2_save_runtime_char_to_template`
 9. **Conditional 達克塞招募**：if `data_fd2_battle_turn_counter < 0x10` (16 回合內，TURN 1..15)：
-   - `fd2_load_chapter_portraits_and_dump_tmp(1)` + `fd2_cutscene_event_trigger(0x3C)` + `fd2_display_dialog_scene(page=0xE)`
+   - `fd2_place_spawn_group_and_dump_tmp(1)` + `fd2_cutscene_event_trigger(0x3C)` + `fd2_display_dialog_scene(page=0xE)`
    - `fd2_cutscene_event_trigger(0x3D)` + `fd2_display_dialog_scene(page=0xF)`
    - `fd2_cutscene_event_trigger(0x3E)` + `fd2_display_dialog_scene(page=0x10)`
    - `fd2_init_runtime_char_from_base_growth(0x1C=28)` (達克塞)

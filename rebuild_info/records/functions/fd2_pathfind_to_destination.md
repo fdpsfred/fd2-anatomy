@@ -10,7 +10,7 @@
 - 第 5 個堆疊參數（入口 ESP +0x14）：路徑輸出緩衝區位址，存進 `data_fd2_battle_pathfind_path_output_buffer_ptr`，由兩個目的地輔助函式寫入，本函式不經它存取。依據：0004e1cb, 0004e1ce
 - 第 6 個堆疊參數（入口 ESP +0x18）：目的地 x 座標（格），低 byte 存進 `data_fd2_battle_pathfind_dst_x`。依據：0004e1d3, 0004e1d6
 - 第 7 個堆疊參數（入口 ESP +0x1C）：目的地 y 座標（格），低 byte 存進 `data_fd2_battle_pathfind_dst_y`。依據：0004e1db, 0004e1de
-- 第 8 個堆疊參數（入口 ESP +0x20）：鄰格步驟模式值（呼叫者推入 0、1、2），低 byte 存進 `data_fd2_battle_pathfind_mode_flags`。依據：0004e1e3, 0004e1e6
+- 第 8 個堆疊參數（入口 ESP +0x20）：鄰格步驟模式值（呼叫者推入 0、1、2），低 byte 存進 `data_fd2_battle_pathfind_mode`。依據：0004e1e3, 0004e1e6
 - 第 9 個堆疊參數（入口 ESP +0x24）：戰場 tile map 起點位址（header +0 寬度、+2 高度，之後每格 4 byte），存進 `data_fd2_battle_pathfind_battle_tile_map_ptr` 並讀出寬度、高度。依據：0004e1eb, 0004e1ee, 0004e1f3, 0004e1fb
 - 第 10 個堆疊參數（入口 ESP +0x28）：圖塊屬性表位址，存進 `data_fd2_battle_pathfind_tile_attribute_table_ptr`。依據：0004e204, 0004e207
 - 回傳：EAX 為零擴展的 `data_fd2_battle_pathfind_best_path_length`，0xFF 表示找不到路徑；其餘暫存器由 POPAD 與 POP EBP 還原。依據：0004e272, 0004e273, 0004e275, 0004e27a

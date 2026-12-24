@@ -12,9 +12,9 @@
 | 000172da-000172ec | src/ui_menu/menucfg.c:51-52 | 行為相同 | 同樣的形狀讀 `data_fd2_audio_sfx_enabled_flag`（0x51E62），`SETZ` 加 0x14（`OPTIONS_SPRITE_GROUP_SFX_ON`）存入 `sprite_groups[MENU_SLOT_LEFT]`（`[ESP+0x14]`） |
 | 000172f0-00017302 | src/ui_menu/menucfg.c:53-54 | 行為相同 | 讀 `data_fd2_ui_game_speed_flag`（0x53AF9），這一槽是 `SETNZ`：`!= 0` 加 0x16（`OPTIONS_SPRITE_GROUP_SPEED_NORMAL`），旗標為 1（快）時是 0x17；存入 `sprite_groups[MENU_SLOT_RIGHT]`（`[ESP+0x18]`） |
 | 00017306-00017318 | src/ui_menu/menucfg.c:55-56 | 行為相同 | 讀 `data_fd2_ui_terrain_hud_user_enabled`（0x51AAB），`SETZ` 加 0x18（`OPTIONS_SPRITE_GROUP_TERRAIN_HUD_ON`）存入 `sprite_groups[MENU_SLOT_DOWN]`（`[ESP+0x1C]`） |
-| 0001731c-00017329 | src/ui_menu/menucfg.c:58 | 行為相同 | cdecl 由右到左推入 `slot_disabled`（`MOV EAX,ESP`）與 `sprite_groups`（推入一個參數後 `LEA EAX,[ESP+0x14]`，仍是框架 −0x1C），`CALL fd2_open_settings_dialog_with_slide`（0x1741C），`ADD ESP,8` 由呼叫者清除 |
+| 0001731c-00017329 | src/ui_menu/menucfg.c:58 | 行為相同 | cdecl 由右到左推入 `slot_disabled`（`MOV EAX,ESP`）與 `sprite_groups`（推入一個參數後 `LEA EAX,[ESP+0x14]`，仍是框架 −0x1C），`CALL fd2_open_cross_menu_with_slide`（0x1741C），`ADD ESP,8` 由呼叫者清除 |
 | 0001732c-00017340 | src/ui_menu/menucfg.c:59-62 | 行為相同 | 同樣推入兩個陣列位址後 `CALL fd2_settings_menu_input_step`（0x177FC），回傳值存進 EBX（`input_result`，跨越之後的呼叫保留），`TEST EAX,EAX`／`JZ 0x1732C`：結果為 0（`MENU_SELECT_PENDING`）就再呼叫一次，迴圈至少執行一次 |
-| 00017342-0001734f | src/ui_menu/menucfg.c:63 | 行為相同 | 推入同樣兩個位址，`CALL fd2_close_settings_dialog_with_slide`（0x176B4），`ADD ESP,8` |
+| 00017342-0001734f | src/ui_menu/menucfg.c:63 | 行為相同 | 推入同樣兩個位址，`CALL fd2_close_cross_menu_with_slide`（0x176B4），`ADD ESP,8` |
 | 00017352-00017355 | src/ui_menu/menucfg.c:65-67 | 行為相同 | `CMP EBX,-1`（`MENU_SELECT_CANCELLED`，int 相等比較）／`JZ 0x16FDD`：原版跳進 `fd2_field_command_menu_loop` 的共用尾段（`ADD ESP,0x20`、`POP EDI`／`ESI`／`EBX`、`RET`），框架與保存的暫存器相同；重建版的 `return` 產生自己的同樣五條指令，兩個函式在 src/ 不同檔所以不會合併，行為相同 |
 | 0001735b-00017362 | src/ui_menu/menucfg.c:69 | 行為相同 | `CMP dword [0x53C57],0`／`JNZ 0x1739C`：游標是 0（上槽）才進 BGM 分支 |
 | 00017364-0001736e | src/ui_menu/menucfg.c:70 | 行為相同 | `CMP byte [0x51E61],0`、`SETZ AL`、`MOV [0x51E61],AL`：`data_fd2_audio_bgm_enabled_flag = !flag`，寫回 0 或 1 |

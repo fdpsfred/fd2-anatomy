@@ -22,7 +22,7 @@
  * last impact frame (0x29B27). Nothing sets it back to 0. */
 uint32 data_fd2_battle_scripted_cinematic_mode_or_terrain_idx;
 
-/* data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr @ 0x54103
+/* data_fd2_battle_combat_cinematic_attacker_bg_buf_ptr @ 0x54103
  *
  * BG.DAT image (RLE, heap) of the attacker's scene in a combat cinematic that shows
  * the two units in separate scenes. fd2_play_full_combat_cinematic loads it only
@@ -30,12 +30,12 @@ uint32 data_fd2_battle_scripted_cinematic_mode_or_terrain_idx;
  * end without clearing the pointer.
  * It is loaded with the backdrop number of the unit that is not the spotlight unit
  * (0x28DAA); when the attacker is on TEAM_ENEMY it is then swapped with
- * data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr (0x28DFD-0x28E16), so that
+ * data_fd2_battle_combat_cinematic_main_bg_buf_ptr (0x28DFD-0x28E16), so that
  * it always ends up as the attacker's. fd2_execute_combat_hit_cinematic uses it to
  * scroll back to the attacker before another strike (0x29BDE, 0x29C58). */
-uint8 *data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr;
+uint8 *data_fd2_battle_combat_cinematic_attacker_bg_buf_ptr;
 
-/* data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr @ 0x54107
+/* data_fd2_battle_combat_cinematic_main_bg_buf_ptr @ 0x54107
  *
  * BG.DAT image (RLE, heap) of the main backdrop of a cinematic. Freed at the end
  * of each cinematic without clearing the pointer.
@@ -43,14 +43,14 @@ uint8 *data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr;
  * fd2_play_full_combat_cinematic: the backdrop number of the spotlight unit, which is
  * the attacker when it is on TEAM_ENEMY and the defender otherwise. The number comes
  * from the unit's tile or, for units that ignore terrain, from
- * data_fd2_chapter_combat_cinematic_mode_per_chapter (0x28B61-0x28BB2); in scripted
+ * data_fd2_chapter_combat_cinematic_default_terrain_table (0x28B61-0x28BB2); in scripted
  * mode it is data_fd2_battle_scripted_cinematic_mode_or_terrain_idx. This image is the
  * only backdrop when lead_in_scene of the attacker's attack sheet is 0.
  * Otherwise it is the defender's scene, after a swap with
- * data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr when the attacker is on
+ * data_fd2_battle_combat_cinematic_attacker_bg_buf_ptr when the attacker is on
  * TEAM_ENEMY, and fd2_execute_combat_hit_cinematic scrolls to it after the lead-in
  * (0x295F8, 0x296D4). */
-uint8 *data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr;
+uint8 *data_fd2_battle_combat_cinematic_main_bg_buf_ptr;
 
 /* data_fd2_battle_special_cinematic_bg_layers @ 0x5410B
  *
@@ -205,7 +205,7 @@ void fd2_play_figani_char_intro_animation(uint32 char_idx)
     tile_info tile;
     int frame_idx;
 
-    data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr = 0;
+    data_fd2_battle_combat_cinematic_main_bg_buf_ptr = 0;
     rt_char = &data_fd2_battle_runtime_char_array_ptr[char_idx];
     form_id = rt_char->form_id;
     free((void *)data_fd2_graphics_work_area_ptr);
@@ -226,14 +226,14 @@ void fd2_play_figani_char_intro_animation(uint32 char_idx)
         (uint32)data_fd2_string_resource_filename_figani_dat, 0,
         form_id * FIGANI_SHEETS_PER_FORM + FIGANI_SHEET_ATTACK);
     fd2_play_palette_fade_to_black();
-    data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr =
+    data_fd2_battle_combat_cinematic_main_bg_buf_ptr =
         (uint8 *)fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_bg_dat,
-            (uint32)data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr,
+            (uint32)data_fd2_battle_combat_cinematic_main_bg_buf_ptr,
             terrain);
 
     fd2_flash_char_hit_sprite((uint32)backdrop, char_idx);
-    fd2_rle_blit_sprite((uint32)data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr,
+    fd2_rle_blit_sprite((uint32)data_fd2_battle_combat_cinematic_main_bg_buf_ptr,
                         0, 0x32, (uint32)backdrop, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
     data_fd2_audio_figani_sfx_bank_buf_ptr = fd2_load_figani_sfx_bank(attack_sheet);
     fd2_play_char_intro_slide_in_anim(char_idx, 1, (uint32)idle_sheet, (uint32)idle_sheet,
@@ -260,7 +260,7 @@ void fd2_play_figani_char_intro_animation(uint32 char_idx)
     free(workbuf);
     free(idle_sheet);
     free(attack_sheet);
-    free((void *)data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr);
+    free((void *)data_fd2_battle_combat_cinematic_main_bg_buf_ptr);
     free((void *)platform);
 
     data_fd2_graphics_work_area_ptr = (uint8 *)malloc(WORK_AREA_SIZE);
@@ -268,7 +268,7 @@ void fd2_play_figani_char_intro_animation(uint32 char_idx)
         (void *)fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdshap_dat,
             (uint32)data_fd2_battle_scene_tile_gfx_ptr,
-            (uint32)data_fd2_tile_event_data_table_ptr->tile_set_id * 2);
+            (uint32)data_fd2_chapter_battle_setup_ptr->tile_set_id * 2);
     fd2_wait_n_bios_ticks(6);
     fd2_play_palette_fade_to_black();
     memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
@@ -293,7 +293,7 @@ void fd2_play_figani_char_intro_animation(uint32 char_idx)
  *   attacker_idx - runtime_char index of the attacking unit.
  *   defender_idx - runtime_char index of the defending unit.
  *
- * Setup: outside scripted mode free the portrait cache, the graphics work
+ * Setup: outside scripted mode free the map sprite cache, the graphics work
  * area and the battle tile graphics (the last pointer is cleared) to make
  * room. Allocate a SCREEN_SIZE backdrop buffer (cleared to 0) and a
  * COMPOSITE_AREA_SIZE composite work area.
@@ -303,7 +303,7 @@ void fd2_play_figani_char_intro_animation(uint32 char_idx)
  * cinematic terrain is the cinematic_terrain of the tile under it, except
  * for a unit that is JOB_DRAGON_KNIGHT, RACE_DRAGONKIN or RACE_DEMON and not
  * CHAR_DAKSE (a unit that may stand over terrain it does not touch): it takes
- * the chapter default data_fd2_chapter_combat_cinematic_mode_per_chapter
+ * the chapter default data_fd2_chapter_combat_cinematic_default_terrain_table
  * when that byte is non-zero. The other unit's terrain is kept twice: the
  * BG.DAT index of the lead-in backdrop and the TAI.DAT index of the terrain
  * platform under it. When such a unit falls back to the tile because the
@@ -346,7 +346,7 @@ void fd2_play_figani_char_intro_animation(uint32 char_idx)
  * non-zero the split backdrop and the three layers are freed but the
  * defender's attack sheet is not: the original leaks it (0x29011-0x2904E).
  * Outside scripted mode reallocate the work area, reload the chapter's
- * battle tile graphics from FDSHAP.DAT, restore the portrait cache, wait 6
+ * battle tile graphics from FDSHAP.DAT, restore the map sprite cache, wait 6
  * BIOS ticks, fade to black, clear the screen, recomposite the battle frame
  * without the palette cycle, stop the FIGANI SFX, free both SFX banks and
  * fade in.
@@ -379,13 +379,13 @@ void fd2_play_full_combat_cinematic(uint32 attacker_idx, uint32 defender_idx)
     attacker_idle_sheet = 0;
     defender_idle_sheet = 0;
     platform = 0;
-    data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr = 0;
+    data_fd2_battle_combat_cinematic_main_bg_buf_ptr = 0;
     p_attacker = &data_fd2_battle_runtime_char_array_ptr[attacker_idx];
     p_defender = &data_fd2_battle_runtime_char_array_ptr[defender_idx];
     defender_form = p_defender->form_id;
     attacker_form = p_attacker->form_id;
     if (data_fd2_battle_scripted_cinematic_mode_or_terrain_idx == 0) {
-        free((void *)data_fd2_portrait_sprite_cache);
+        free((void *)data_fd2_map_sprite_cache);
         free((void *)data_fd2_graphics_work_area_ptr);
         free((void *)data_fd2_battle_scene_tile_gfx_ptr);
         data_fd2_battle_scene_tile_gfx_ptr = 0;
@@ -403,7 +403,7 @@ void fd2_play_full_combat_cinematic(uint32 attacker_idx, uint32 defender_idx)
     }
 
     spotlight_terrain =
-        data_fd2_chapter_combat_cinematic_mode_per_chapter
+        data_fd2_chapter_combat_cinematic_default_terrain_table
             [data_fd2_chapter_current_chapter_id];
     if ((((p_spotlight->job_id != JOB_DRAGON_KNIGHT) && (p_spotlight->race_id != RACE_DRAGONKIN)) &&
          (p_spotlight->race_id != RACE_DEMON)) ||
@@ -414,7 +414,7 @@ void fd2_play_full_combat_cinematic(uint32 attacker_idx, uint32 defender_idx)
 
     fd2_read_tile_attribute_at_pos(p_other->pos_x, p_other->pos_y, &tile);
     platform_idx =
-        data_fd2_chapter_combat_cinematic_mode_per_chapter
+        data_fd2_chapter_combat_cinematic_default_terrain_table
             [data_fd2_chapter_current_chapter_id];
     other_terrain = platform_idx;
     if ((((p_other->job_id == JOB_DRAGON_KNIGHT) || (p_other->race_id == RACE_DRAGONKIN)) ||
@@ -451,10 +451,10 @@ void fd2_play_full_combat_cinematic(uint32 attacker_idx, uint32 defender_idx)
         attacker_form * FIGANI_SHEETS_PER_FORM + FIGANI_SHEET_ATTACK);
     lead_in_scene = attacker_attack_sheet->lead_in_scene;
     fd2_play_palette_fade_to_black();
-    data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr =
+    data_fd2_battle_combat_cinematic_main_bg_buf_ptr =
         (uint8 *)(fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_bg_dat,
-            (uint32)data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr,
+            (uint32)data_fd2_battle_combat_cinematic_main_bg_buf_ptr,
             spotlight_terrain));
     if (data_fd2_battle_scripted_cinematic_mode_or_terrain_idx == 0) {
         fd2_flash_char_hit_sprite((uint32)backdrop, attacker_idx);
@@ -468,17 +468,17 @@ void fd2_play_full_combat_cinematic(uint32 attacker_idx, uint32 defender_idx)
 
     if (lead_in_scene == 0) {
         fd2_rle_blit_sprite(
-            (uint32)data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr,
+            (uint32)data_fd2_battle_combat_cinematic_main_bg_buf_ptr,
             0, 0x32, (uint32)backdrop, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
         if (data_fd2_battle_scripted_cinematic_mode_or_terrain_idx == 0) {
             fd2_flash_char_hit_sprite((uint32)backdrop, defender_idx);
         }
     } else {
-        data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr = 0;
+        data_fd2_battle_combat_cinematic_attacker_bg_buf_ptr = 0;
         data_fd2_battle_special_cinematic_bg_layers[0] = 0;
         data_fd2_battle_special_cinematic_bg_layers[1] = 0;
         data_fd2_battle_special_cinematic_bg_layers[2] = 0;
-        data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr =
+        data_fd2_battle_combat_cinematic_attacker_bg_buf_ptr =
             (uint8 *)(fd2_load_dat_resource(
                 (uint32)data_fd2_string_resource_filename_bg_dat, 0,
                 other_terrain));
@@ -495,14 +495,14 @@ void fd2_play_full_combat_cinematic(uint32 attacker_idx, uint32 defender_idx)
                 (uint32)data_fd2_string_resource_filename_bg_dat,
                 (uint32)data_fd2_battle_special_cinematic_bg_layers[2], BG_SPECIAL_CINEMATIC_LAYER_2));
         if (p_attacker->team == 0) {
-            uint8 *swap_tmp = data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr;
+            uint8 *swap_tmp = data_fd2_battle_combat_cinematic_main_bg_buf_ptr;
 
-            data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr =
-                data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr;
-            data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr = swap_tmp;
+            data_fd2_battle_combat_cinematic_main_bg_buf_ptr =
+                data_fd2_battle_combat_cinematic_attacker_bg_buf_ptr;
+            data_fd2_battle_combat_cinematic_attacker_bg_buf_ptr = swap_tmp;
         }
         fd2_rle_blit_sprite(
-            (uint32)data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr,
+            (uint32)data_fd2_battle_combat_cinematic_attacker_bg_buf_ptr,
             0, 0x32, (uint32)backdrop, SCREEN_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
     }
 
@@ -554,13 +554,13 @@ void fd2_play_full_combat_cinematic(uint32 attacker_idx, uint32 defender_idx)
     free(defender_idle_sheet);
     free(attacker_idle_sheet);
     free(attacker_attack_sheet);
-    free((void *)data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr);
+    free((void *)data_fd2_battle_combat_cinematic_main_bg_buf_ptr);
     free((void *)platform);
     if (lead_in_scene == 0) {
         free(defender_attack_sheet);
     } else {
         /* defender_attack_sheet is leaked on this path (0x2901E-0x2904E) */
-        free((void *)data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr);
+        free((void *)data_fd2_battle_combat_cinematic_attacker_bg_buf_ptr);
         free((void *)data_fd2_battle_special_cinematic_bg_layers[0]);
         free((void *)data_fd2_battle_special_cinematic_bg_layers[1]);
         free((void *)data_fd2_battle_special_cinematic_bg_layers[2]);
@@ -572,8 +572,8 @@ void fd2_play_full_combat_cinematic(uint32 attacker_idx, uint32 defender_idx)
             (void *)fd2_load_dat_resource(
                 (uint32)data_fd2_string_resource_filename_fdshap_dat,
                 (uint32)data_fd2_battle_scene_tile_gfx_ptr,
-                (uint32)data_fd2_tile_event_data_table_ptr->tile_set_id * 2);
-        fd2_restore_portrait_cache_from_tmp();
+                (uint32)data_fd2_chapter_battle_setup_ptr->tile_set_id * 2);
+        fd2_restore_map_sprite_cache_from_tmp();
         fd2_wait_n_bios_ticks(6);
         fd2_play_palette_fade_to_black();
         memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
@@ -679,7 +679,7 @@ void fd2_play_char_intro_slide_in_anim(uint32 char_idx, uint32 skip_other_unit,
  * fd2_blit_indexed_sprite @ 0x2935B
  *
  * Draws frame frame_idx of an anim_sheet (a FIGANI.DAT pose sheet or an
- * FDOTHER.DAT summon / spell-effect sheet) into a destination buffer. The
+ * FDOTHER.DAT spell-effect sheet) into a destination buffer. The
  * frame block lies at sheet_ptr + frame_offsets[frame_idx] (the index is
  * not range-checked); its anim_frame header gives the draw position and
  * the RLE image (fd2_rle_blit_sprite format: width word, row-count word,
@@ -888,7 +888,7 @@ int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
                 }
                 fd2_animate_bg_scroll_right_transition(
                     defender_idx, (uint32)defender_sheet, backdrop, workspace,
-                    (uint32)data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr);
+                    (uint32)data_fd2_battle_combat_cinematic_main_bg_buf_ptr);
             } else {
                 for (; pose < attacker_sheet->first_part_frame_count; pose++) {
                     frame = (anim_frame *)((uint8 *)attacker_sheet
@@ -906,7 +906,7 @@ int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
                 }
                 fd2_animate_bg_scroll_left_transition(
                     defender_idx, (uint32)defender_sheet, platform, backdrop, workspace,
-                    (uint32)data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr);
+                    (uint32)data_fd2_battle_combat_cinematic_main_bg_buf_ptr);
             }
         }
 
@@ -1043,7 +1043,7 @@ int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
                                         RLE_PALETTE_OP_PASSTHROUGH);
                 fd2_animate_bg_scroll_left_transition(
                     attacker_idx, (uint32)attacker_sheet, platform, backdrop, workspace,
-                    (uint32)data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr);
+                    (uint32)data_fd2_battle_combat_cinematic_attacker_bg_buf_ptr);
             } else {
                 fd2_blit_rectangle(workspace + SCREEN_WIDTH, COMPOSITE_AREA_PITCH, backdrop,
                                    SCREEN_PITCH, SCREEN_WIDTH, SCREEN_HEIGHT);
@@ -1051,7 +1051,7 @@ int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
                                         COMPOSITE_AREA_PITCH, RLE_PALETTE_OP_PASSTHROUGH);
                 fd2_animate_bg_scroll_right_transition(
                     attacker_idx, (uint32)attacker_sheet, backdrop, workspace,
-                    (uint32)data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr);
+                    (uint32)data_fd2_battle_combat_cinematic_attacker_bg_buf_ptr);
             }
         }
     }
@@ -1107,7 +1107,7 @@ int fd2_execute_combat_hit_cinematic(uint32 attacker_idx, uint32 defender_idx,
  *      SPELL_STONE_BREAK) and summons (SPELL_SERAPH and up) start a 6
  *      sub-frame palette flash, RLE-blit the backdrop and the platform into
  *      dst_buf through the first table of the tint ramp, and start SFX 0 of
- *      the summon SFX bank (data_fd2_audio_summon_spell_sfx_bank_buf_ptr).
+ *      the spell's SFX bank (data_fd2_audio_cast_cinematic_sfx_bank_buf_ptr).
  *   3. For each of the pose's hold_count sub-frames (none when it is 0):
  *      copy dst_buf into workspace; draw the target sheet's current pose
  *      (only for attack spells and SPELL_BLEAK_RADIANCE_SLASH) and the
@@ -1173,13 +1173,13 @@ void fd2_play_figani_animation_loop(uint32 caster_idx, uint32 spell_id,
                 palette_write_countdown = 6;
                 /* entry remap_idx of the offset table at +6, relative to the
                  * buffer start; the start is added last (0x2B778-0x2B786) */
-                remap_table = *(int32 *)(data_fd2_tile_anim_table_base + 6 + remap_idx * 4)
-                              + data_fd2_tile_anim_table_base;
+                remap_table = *(int32 *)(data_fd2_graphics_palette_remap_tables_base + 6 + remap_idx * 4)
+                              + data_fd2_graphics_palette_remap_tables_base;
                 fd2_rle_blit_with_palette_remap((uint16 *)bg_layer_a, 0, 0x32,
                                                 (int32)dst_buf, SCREEN_PITCH, (int32)remap_table);
                 fd2_rle_blit_with_palette_remap((uint16 *)platform, 0xA4, 0x9D,
                                                 (int32)dst_buf, SCREEN_PITCH, (int32)remap_table);
-                fd2_play_sfx_with_handle((uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr,
+                fd2_play_sfx_with_handle((uint32)data_fd2_audio_cast_cinematic_sfx_bank_buf_ptr,
                                          0, 1);
             }
         }

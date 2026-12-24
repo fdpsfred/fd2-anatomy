@@ -1,6 +1,6 @@
 # 城鎮清單面板頭像格繪製
 
-`fd2_tile_blit_24x24_with_dialog_bg_fill(rle_stream, dst_buf, stride)`（`src/gfx/blittile.c`）把一張 24 × 24 的角色圖示畫進城鎮清單面板的頭像格，透明處填成面板底色 0x49。圖像取自遊戲檔 FDICON.B24，就是 `fd2_load_portrait_to_cache` 讀進頭像快取、呼叫者傳進來的圖像。
+`fd2_tile_blit_24x24_with_dialog_bg_fill(rle_stream, dst_buf, stride)`（`src/gfx/blittile.c`）把一張 24 × 24 的角色圖示畫進城鎮清單面板的頭像格，透明處填成面板底色 0x49。圖像取自遊戲檔 FDICON.B24，就是 `fd2_load_map_sprites_to_cache` 讀進頭像快取、呼叫者傳進來的圖像。
 
 FDICON.B24 140 個頭像的第 0～2 張圖像四種命令都有用到（`tests/timing/tile_blit_24x24_with_dialog_bg_fill.md` 的解碼）。選的 9 張與計數規格相同（以頭像編號與畫格表示，括號內是圖像在檔案中的位移）：
 

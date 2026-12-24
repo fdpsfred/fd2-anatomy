@@ -9,7 +9,7 @@
 
 1. **第 4 個參數：數字精靈的基底索引 0x2A、0x1F、0x77（42 筆）與函式內的 +10（1 筆）**。這些都是 UI 精靈表 [0x53A81] 的精靈索引：0x18862 `ADD EAX,[ESP+0x3C]` 把第 4 個參數加到 ASCII 數字上，0x18866 減 0x30，0x1886A 推入 [0x53A81] 當精靈表，結果以精靈索引傳給 `fd2_blit_indexed_sprite_rle`（0x18879）。三組基底各佔 11 張精靈（'0'～'9' 與 3 位數溢位圖），+10 就是這個版面中溢位圖相對基底的位置。全部 43 筆成員的第 1 階段說明都是「數字 0 圖示在 UI 精靈表中的基底索引」（或其 +10 的版面距離），逐筆讀過推入位置（見「## 決定」的依據），沒有不同義的成員。精靈表索引已由 `consts_ui_sprite_index` 為每張精靈表統一命名（`param_fd2_blit_indexed_sprite_rle`、`param_fd2_blit_sheet_sprite_at_offset`、`object2_00053a81` 都把同一張表的索引退回那裡），所以這 43 筆整組退回 `consts_ui_sprite_index`，本單位不另取名。
 2. **第 1 個參數：VGA 畫面上的起點（4 筆）**。0xA726B = 0xA0000 + 91 × 0x140 + 171，是回合數字在畫面上的位置（0x104E9／0x1A668 推入回合數 [0x53BEF]，0x104F4／0x1A673 推入位址，0x104EF／0x1A66E 推入列距 0x140）；0xA7BD0 = 0xA0000 + 99 × 0x140 + 16，是金錢數字在畫面上的位置（0x2E409／0x307C8 推入金錢 [0x53BF3]，0x2E40F／0x307CE 推入列距 0x140）。依「畫面位址」規則寫成 `PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, x, y)`，與 `param_fd2_dialog_sprite_blit_normal` 的 0xA76C5（金錢面板）、`object2_00053a81` 的快照位移 `PIXEL_ADDR(0, SCREEN_PITCH, 16, 99)` 一致；座標只在這兩個位置使用，不另取名。
-3. **第 5 個參數：金錢的顯示位數 8（5 筆）**。金錢 [0x53BF3] 每次都以 8 位數顯示：`fd2_run_chapter_intro_menu_main`（0x2E405、0x2E43A）、`fd2_run_chapter_intro_menu_typeC`（0x307C4、0x307F9）、`fd2_run_revive_menu_main`（0x30FCA），以及不在候選中、`fd2_render_party_status_overview_content` 的 0x1B4F0（0x1B4F4 推入 [0x53BF3]）。`fd2_animate_money_increment`／`fd2_animate_money_decrement` 也以 8 位數處理同一個金錢數字（0x2D548、0x2D578、0x2D58C、0x2D5D9 等）。這是「金錢在畫面上顯示幾位數」這一條遊戲規則，新增 enum 常數 `GOLD_DISPLAY_DIGITS = 8`，放在宣告 `data_fd2_shared_party_total_gold` 的 `src/include/ui_menu.h`。
+3. **第 5 個參數：金錢的顯示位數 8（5 筆）**。金錢 [0x53BF3] 每次都以 8 位數顯示：`fd2_run_town_shop_menu`（0x2E405、0x2E43A）、`fd2_run_town_church_menu`（0x307C4、0x307F9）、`fd2_run_revive_menu_main`（0x30FCA），以及不在候選中、`fd2_render_party_status_overview_content` 的 0x1B4F0（0x1B4F4 推入 [0x53BF3]）。`fd2_animate_money_increment`／`fd2_animate_money_decrement` 也以 8 位數處理同一個金錢數字（0x2D548、0x2D578、0x2D58C、0x2D5D9 等）。這是「金錢在畫面上顯示幾位數」這一條遊戲規則，新增 enum 常數 `GOLD_DISPLAY_DIGITS = 8`，放在宣告 `data_fd2_shared_party_total_gold` 的 `src/include/ui_menu.h`。
 4. **0x18840 的 0x30（1 筆）**：`ADD BL,0x30` 把位數變成字元 '0' + 位數，寫進格式範本 "%0.5d" 的第 3 byte（0x18843），是字元碼。src/ 已寫成字元字面 `'0' + digit_count`，保留。
 
 ## 型別、長度、邊界與依據
@@ -24,11 +24,11 @@
 
 ## 重大翻案
 
-- src/ 有幾處註解把第 4 個參數 0x1F／0x2A／0x77 當成「顏色」（`fd2_render_number_white_when_full` 的 "digit color"、`fd2_render_signed_modifier_with_icon` 的 "color 0x1F"、`fd2_render_promote_members_grid` 的 "orange colour 0x77"），參數也叫 `color`；其實它是 UI 精靈表中一組數字精靈的起始索引，函式把它加上數字後當精靈索引畫出（0x18862-0x18879），不是色盤索引。
+- src/ 有幾處註解把第 4 個參數 0x1F／0x2A／0x77 當成「顏色」（`fd2_render_number_white_when_full` 的 "digit color"、`fd2_render_signed_modifier_with_icon` 的 "color 0x1F"、`fd2_render_revive_members_grid` 的 "orange colour 0x77"），參數也叫 `color`；其實它是 UI 精靈表中一組數字精靈的起始索引，函式把它加上數字後當精靈索引畫出（0x18862-0x18879），不是色盤索引。
 
 ## 交出的事項
 
-- 給 `consts_ui_sprite_index`：本單位退回的 43 筆 UI 精靈表 [0x53A81] 索引——數字精靈組的基底 0x2A（27 筆）、0x1F（10 筆）、0x77（5 筆），以及 `fd2_render_decimal_number_to_buffer` 0x18813 的 +10（3 位數溢位圖相對基底的位置；三組各佔 11 張：0x1F～0x29、0x2A～0x34、0x77～0x81）。命名時一併把上一節所列 src/ 註解與參數名 `color` 改成精靈索引的說法（0x18767／0x18776 `fd2_render_number_white_when_full`、0x1AF02 `fd2_render_signed_modifier_with_icon`、0x30B54 `fd2_render_promote_members_grid`、0x180FD-0x18178 `fd2_render_full_char_stat_panel` 的 `color`／`dx_color`）。同函式 0x18838 的 0x5D（2 位數溢位圖）已由 `param_fd2_blit_indexed_sprite_rle` 退回同一單位。
+- 給 `consts_ui_sprite_index`：本單位退回的 43 筆 UI 精靈表 [0x53A81] 索引——數字精靈組的基底 0x2A（27 筆）、0x1F（10 筆）、0x77（5 筆），以及 `fd2_render_decimal_number_to_buffer` 0x18813 的 +10（3 位數溢位圖相對基底的位置；三組各佔 11 張：0x1F～0x29、0x2A～0x34、0x77～0x81）。命名時一併把上一節所列 src/ 註解與參數名 `color` 改成精靈索引的說法（0x18767／0x18776 `fd2_render_number_white_when_full`、0x1AF02 `fd2_render_signed_modifier_with_icon`、0x30B54 `fd2_render_revive_members_grid`、0x180FD-0x18178 `fd2_render_full_char_stat_panel` 的 `color`／`dx_color`）。同函式 0x18838 的 0x5D（2 位數溢位圖）已由 `param_fd2_blit_indexed_sprite_rle` 退回同一單位。
 - 給 `rest_anim_aniui`：`fd2_animate_money_increment`／`fd2_animate_money_decrement` 處理金錢位數的迴圈上限 8（例如 0x2D548、0x2D578、0x2D58C、0x2D5D9，以及 increment 中對應的位置）與本單位的 `GOLD_DISPLAY_DIGITS` 同義，請沿用；迴圈變數是 `int32`、原版是有號跳躍（`JL`／`JGE`）時要寫成 `(int)GOLD_DISPLAY_DIGITS`。
 
 ## 套用
@@ -46,7 +46,7 @@
    ```
 
 2. `src/ui_menu/chintro.c`：
-   - `fd2_run_chapter_intro_menu_main`（第 148 行）與 `fd2_run_chapter_intro_menu_typeC`（第 458 行）的 `fd2_render_decimal_number_to_buffer(0xa7bd0, SCREEN_PITCH,` 中 `0xa7bd0` 改成 `PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 16, 99)`。
+   - `fd2_run_town_shop_menu`（第 148 行）與 `fd2_run_town_church_menu`（第 458 行）的 `fd2_render_decimal_number_to_buffer(0xa7bd0, SCREEN_PITCH,` 中 `0xa7bd0` 改成 `PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 16, 99)`。
    - 第 149、155、459、465 行 `data_fd2_shared_party_total_gold, 0x1f, 8);` 的 `8` 改成 `GOLD_DISPLAY_DIGITS`（`0x1f` 不改，由 `consts_ui_sprite_index` 處理）。
 3. `src/ui_menu/promote.c`：`fd2_run_revive_menu_main` 第 1041 行 `data_fd2_shared_party_total_gold, 0x1f, 8);` 的 `8` 改成 `GOLD_DISPLAY_DIGITS`。
 4. `src/gfx/rndstat.c`：`fd2_render_party_status_overview_content` 第 977 行 `data_fd2_shared_party_total_gold, 0x1f, 8);` 的 `8` 改成 `GOLD_DISPLAY_DIGITS`。

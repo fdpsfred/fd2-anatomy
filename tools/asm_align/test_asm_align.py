@@ -71,7 +71,7 @@ PL = "fd2_ani_decoder_chunk_palette_load_rle"
 # of that file may read them too: the tests take those functions from the build's fixups.
 STATIC_FN = "fd2_rle_blit_sprite"
 STATIC_FILE = "gfx/blitspr.c"
-STATIC_NAMES = ("data_fd2_graphics_rle_blit_cur_width", "data_fd2_graphics_rle_blit_remaining_rows")
+STATIC_NAMES = ("data_fd2_graphics_blit_width", "data_fd2_graphics_blit_row_count")
 STATIC_LINE = re.compile(r"^[0-9a-fA-F]{4}:[0-9a-fA-F]{8}s.*(?:\r?\n)?", re.M)
 LIVE = {}
 

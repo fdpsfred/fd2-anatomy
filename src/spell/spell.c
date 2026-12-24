@@ -248,7 +248,7 @@ void fd2_cast_spell_0b_with_prefx(
     int caster, int target_count, uint8 *target_indices)
 {
     fd2_play_sfx_with_handle(
-        (uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 2, 1);
+        (uint32)data_fd2_audio_spell_sfx_bank_buf_ptr, 2, 1);
     fd2_play_rising_pre_cast_effect(caster, 0xf, 0xa);
     fd2_cast_earthquake_spell_with_screen_shake(
         caster, SPELL_EARTHQUAKE, target_count, target_indices);
@@ -275,7 +275,7 @@ void fd2_cast_spell_0c_with_prefx(
     int caster, int target_count, uint8 *target_indices)
 {
     fd2_play_sfx_with_handle(
-        (uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 2, 1);
+        (uint32)data_fd2_audio_spell_sfx_bank_buf_ptr, 2, 1);
     fd2_play_rising_pre_cast_effect(caster, 0x1e, 0x10);
     fd2_cast_earthquake_spell_with_screen_shake(
         caster, SPELL_FISSURE, target_count, target_indices);
@@ -312,7 +312,7 @@ void fd2_cast_spell_0d_variant_b(
     int caster, int target_count, uint8 *target_indices)
 {
     fd2_play_sfx_with_handle(
-        (uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 0xb, 1);
+        (uint32)data_fd2_audio_spell_sfx_bank_buf_ptr, 0xb, 1);
     fd2_play_variant_b_slide_pre_effect(1, 2);
     fd2_execute_variant_b_heal_cast(
         caster, SPELL_HEAL, target_count, (uint32)target_indices);
@@ -339,7 +339,7 @@ void fd2_cast_spell_0e_variant_b(
     int caster, int target_count, uint8 *target_indices)
 {
     fd2_play_sfx_with_handle(
-        (uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 0xb, 1);
+        (uint32)data_fd2_audio_spell_sfx_bank_buf_ptr, 0xb, 1);
     fd2_play_variant_b_slide_pre_effect(2, 4);
     fd2_execute_variant_b_heal_cast(
         caster, SPELL_RECOVER, target_count, (uint32)target_indices);
@@ -366,7 +366,7 @@ void fd2_cast_spell_0f_variant_b(
     int caster, int target_count, uint8 *target_indices)
 {
     fd2_play_sfx_with_handle(
-        (uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 0xb, 1);
+        (uint32)data_fd2_audio_spell_sfx_bank_buf_ptr, 0xb, 1);
     fd2_play_variant_b_slide_pre_effect(8, 4);
     fd2_execute_variant_b_heal_cast(
         caster, SPELL_REGENERATE, target_count, (uint32)target_indices);
@@ -395,7 +395,7 @@ void fd2_cast_spell_10_variant_b(
     int caster, int target_count, uint8 *target_indices)
 {
     fd2_play_sfx_with_handle(
-        (uint32)data_fd2_audio_status_effect_sfx_handle_ptr, 0xb, 1);
+        (uint32)data_fd2_audio_spell_sfx_bank_buf_ptr, 0xb, 1);
     fd2_play_variant_b_slide_pre_effect(6, 6);
     fd2_execute_variant_b_heal_cast(
         caster, SPELL_DIVINE_GRACE, target_count, (uint32)target_indices);
@@ -431,7 +431,7 @@ void fd2_cast_spell_10_variant_b(
 void fd2_cast_spell_11_ap_boost(
     int caster, int target_count, uint8 *target_indices)
 {
-    data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;
+    data_fd2_battle_floating_damage_queue_count = 0;
     /* SPELL_MAGIC_ARMOR as in the original (0x226FE), see the header. */
     fd2_deduct_caster_mp(caster, SPELL_MAGIC_ARMOR);
     fd2_cast_ap_boost_spell(caster, target_count, target_indices);
@@ -461,7 +461,7 @@ void fd2_cast_spell_11_ap_boost(
 void fd2_cast_spell_12_dp_boost(
     int caster, int target_count, uint8 *target_indices)
 {
-    data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;
+    data_fd2_battle_floating_damage_queue_count = 0;
     fd2_deduct_caster_mp(caster, SPELL_MAGIC_ARMOR);
     fd2_cast_dp_boost_spell(caster, target_count, target_indices);
 }
@@ -490,7 +490,7 @@ void fd2_cast_spell_12_dp_boost(
 void fd2_cast_spell_13_speed_boost(
     uint32 caster, uint32 target_count, uint8 *target_indices)
 {
-    data_fd2_battle_spell_aoe_count_and_fx_queue_idx = 0;
+    data_fd2_battle_floating_damage_queue_count = 0;
     fd2_deduct_caster_mp(caster, SPELL_HASTE);
     /* fd2_cast_speed_boost_spell takes the array address as a uint32; the
      * original pushes the same dword unchanged (0x22982). */

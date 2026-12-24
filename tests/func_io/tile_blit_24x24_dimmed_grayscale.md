@@ -1,6 +1,6 @@
 # 暗色圖塊繪製
 
-`fd2_tile_blit_24x24_dimmed_grayscale(src, dst, stride)`（`src/gfx/blittile.c`）把 24 × 24 的 RLE 精靈畫進緩衝區，每個畫出的像素換成 `(來源像素 & 7) + 0x18`。精靈取自遊戲檔 FDICON.B24（精靈快取由 `fd2_load_portrait_to_cache` 從這個檔讀入），列距取兩個呼叫者傳的 0x1C8（`fd2_paint_char_sprite_at_world_pos`，0x12961）與 0x140（`fd2_render_recruitment_select_screen`，0x31FEF），都是遊戲的真實資料。
+`fd2_tile_blit_24x24_dimmed_grayscale(src, dst, stride)`（`src/gfx/blittile.c`）把 24 × 24 的 RLE 精靈畫進緩衝區，每個畫出的像素換成 `(來源像素 & 7) + 0x18`。精靈取自遊戲檔 FDICON.B24（精靈快取由 `fd2_load_map_sprites_to_cache` 從這個檔讀入），列距取兩個呼叫者傳的 0x1C8（`fd2_paint_char_sprite_at_world_pos`，0x12961）與 0x140（`fd2_render_recruitment_select_screen`，0x31FEF），都是遊戲的真實資料。
 
 選的 6 張精靈與它們涵蓋的路徑同 `tests/timing/tile_blit_24x24_dimmed_grayscale.md`：連續填色、逐像素上色與長度 24 的跳過；長度 24 的逐像素上色；長度 24 的連續填色；四種命令都有、含 8 個隔點填色；全部透明；整個檔最長的一張。
 

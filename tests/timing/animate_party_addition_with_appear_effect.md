@@ -2,7 +2,7 @@
 
 `fd2_animate_party_addition_with_appear_effect(spawn_group)`（`src/anim/aniui.c`，原版 0x32999）是時序敏感的一般 C 函式：12 個畫格，每格以 `memmove` 還原工作區、在視窗附近的每個新單位上畫閃光精靈、把戰場視窗拷到畫面，再等 1 個 BIOS tick（0x32BA7-0x32BA9）；第 6、7、8 畫格另外重畫場景並存回備份。
 
-驅動：從第 1 章待命快照直接呼叫。快照中有 12 個單位，第 9 個已死亡（`flags` 位元 0）。每次呼叫前把 `data_fd2_battle_runtime_char_count` 寫成較小的值，放置單位的 `fd2_load_chapter_portraits_and_dump_tmp` 的替身再把它寫回 12，所以索引從寫入的值到 11 的單位就是「新單位」，與原版在 0x329F8 先記下人數、呼叫後再讀人數的用法相同。第 11 個單位的欄座標由同一個替身寫成 0x0E：視窗寬 13 格（`data_fd2_battle_view_window_width_tiles`），其餘單位的欄座標都在 11 以下，原點欄是 0 時沒有單位落在右邊界之外。
+驅動：從第 1 章待命快照直接呼叫。快照中有 12 個單位，第 9 個已死亡（`flags` 位元 0）。每次呼叫前把 `data_fd2_battle_runtime_char_count` 寫成較小的值，放置單位的 `fd2_place_spawn_group_and_dump_tmp` 的替身再把它寫回 12，所以索引從寫入的值到 11 的單位就是「新單位」，與原版在 0x329F8 先記下人數、呼叫後再讀人數的用法相同。第 11 個單位的欄座標由同一個替身寫成 0x0E：視窗寬 13 格（`data_fd2_battle_view_window_width_tiles`），其餘單位的欄座標都在 11 以下，原點欄是 0 時沒有單位落在右邊界之外。
 
 新單位的座標（索引：欄, 列）：4：(1, 4)、5：(2, 2)、6：(4, 2)、7：(6, 1)、8：(3, 18)、9：(4, 23)、10：(2, 18)、11：(14, 19)。
 
@@ -26,7 +26,7 @@
 | `fd2_play_sfx_with_handle` | 無 | 進入 AIL 音效程式庫；沒有回傳值，不寫本函式讀的狀態 |
 | `malloc` | 回傳測試緩衝區 1 | 0x329D8 配置工作區備份；快照的 heap 不夠時 CRT 以 INT 31h 要記憶體。位址不影響路徑 |
 | `free` | 無 | 釋放上面三個緩衝區 |
-| `fd2_load_chapter_portraits_and_dump_tmp` | 寫人數與第 11 個單位的欄座標 | 讀寫檔案需要 DOS；效果見「驅動」 |
+| `fd2_place_spawn_group_and_dump_tmp` | 寫人數與第 11 個單位的欄座標 | 讀寫檔案需要 DOS；效果見「驅動」 |
 | `fd2_paint_char_sprite_at_world_pos`、`fd2_composite_battle_tile_map`、`fd2_composite_all_chars_overlay`、`fd2_redraw_terrain_tiles_under_chars` | 無 | 工作量隨兩邊快照不同的 BIOS tick 與動畫相位改變；各有自己的計數規格，沒有回傳值，不寫本函式讀的狀態 |
 
 `memmove`、`fd2_blit_sprite_with_decoded_pixels`、`fd2_blit_rectangle`、`fd2_clear_keyboard_buffer` 照常執行並計入。
@@ -70,7 +70,7 @@ stub fd2_load_dat_resource eax=buf0
 stub fd2_play_sfx_with_handle
 stub malloc eax=buf1
 stub free
-stub fd2_load_chapter_portraits_and_dump_tmp &data_fd2_battle_runtime_char_count=0C000000 *data_fd2_battle_runtime_char_array_ptr+0x370=0E
+stub fd2_place_spawn_group_and_dump_tmp &data_fd2_battle_runtime_char_count=0C000000 *data_fd2_battle_runtime_char_array_ptr+0x370=0E
 stub fd2_paint_char_sprite_at_world_pos
 stub fd2_composite_battle_tile_map
 stub fd2_composite_all_chars_overlay

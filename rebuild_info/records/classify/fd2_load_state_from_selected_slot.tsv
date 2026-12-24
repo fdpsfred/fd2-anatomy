@@ -14,7 +14,7 @@ I:000302a0:1	stride_part	slot 索引 ×0xA28 的一部分：×0x28 之後 SHL 6 
 D:000302a5:1	field_offset	`SAVE_SLOT_AREA_OFFSET`	000302a5,000302ab	agent	EBX = EDI（存檔緩衝區）+ 0x312B + slot 索引 ×0xA28，是選定 slot 紀錄的起點 【中性寫法】存檔緩衝區中存檔 slot 區的起始位移 0x312B
 M:000302ad:R	struct_field	`save_slot_record.chapter_id`	000302ab,000302ad	agent	EBX 是 slot 紀錄起點，+0xA00 是固定欄位位移；以 MOVZX 讀入 EAX，接著當 0x526B9 表的索引 【中性寫法】存檔 slot 紀錄（每筆 0xA28 byte）+0xA00 的 u8：該 slot 存的章節 ID，0xFF 表示空 slot
 I:000302b4:1	named_const	`SAVE_SLOT_EMPTY`	000302b4,000302b9,00030421	agent	等於 0xFF 時跳到 0x30421，此時 ESI 是 selector 回傳的 1，迴圈回到 0x30271 重新選擇，不顯示訊息 【中性寫法】空存檔 slot 的哨兵值 0xFF（章節 ID 欄位）
-M:000302bf:R	array_elem	`data_fd2_chapter_per_chapter_category_table` 的 u8 元素，索引為選定 slot 存的章節 ID	000302ad,000302bf,000302c6	agent	EAX 是 slot +0xA00 的章節 ID；元素為 0（故事章節）時跳 0x302F9 載入，非 0 時落到 0x302C8 顯示第 0x1DF 頁訊息
+M:000302bf:R	array_elem	`data_fd2_chapter_no_town_flag_table` 的 u8 元素，索引為選定 slot 存的章節 ID	000302ad,000302bf,000302c6	agent	EAX 是 slot +0xA00 的章節 ID；元素為 0（故事章節）時跳 0x302F9 載入，非 0 時落到 0x302C8 顯示第 0x1DF 頁訊息
 I:000302bf:1	plain_value	章節分類 byte 與 0 比較	000302bf,000302c6	agent	0 表示可以讀取的章節（跳 0x302F9），非 0 表示不能在這裡讀取
 I:000302d8:0	flag_value	fd2_display_dialog_scene 第 9 個參數：肖像眨眼旗標 1（真）	000302d8,000302f4,00030400	agent	不能讀取的路徑在 0x302D8～0x302EF 推入第 9～2 個參數後 JMP 0x303FA 推第 1 個參數並呼叫
 I:000302da:0	named_const	`DIALOG_LINE_HEIGHT`	000302da,000302f4,00030400	agent	fd2_display_dialog_scene 第 8 個參數（每行文字的高度） 【中性寫法】遊戲文字的行高 0x13 列
@@ -33,11 +33,11 @@ M:0003032c:R	struct_field	`save_slot_record.terrain_hud_user_enabled`	0003032c,0
 M:00030334:R	struct_field	`save_slot_record.game_speed_flag`	00030334,00030337	agent	寫進 0x53AF9 `data_fd2_ui_game_speed_flag` 【中性寫法】存檔 slot 紀錄 +0xA07 的 u8：遊戲速度旗標
 M:0003033c:R	struct_field	`save_slot_record.bgm_enabled_flag`	0003033c,0003033f	agent	寫進 0x51E61 `data_fd2_audio_bgm_enabled_flag` 【中性寫法】存檔 slot 紀錄 +0xA08 的 u8：背景音樂開關
 M:00030344:R	struct_field	`save_slot_record.sfx_enabled_flag`	00030344,00030347	agent	寫進 0x51E62 `data_fd2_audio_sfx_enabled_flag` 【中性寫法】存檔 slot 紀錄 +0xA09 的 u8：音效開關
-I:0003034c:1	plain_value	肖像精靈快取指標與 0（NULL）比較	0003034c,00030353,0003035b	agent	`data_fd2_portrait_sprite_cache` 非 0 時推入並呼叫 free（0x37416），為 0 時跳過
-I:00030377:1	plain_value	肖像快取數的初始值 0	00030377	agent	寫進 0x53BDF `data_fd2_resource_portrait_cache_count`，接著逐個成員重新以 fd2_load_portrait_to_cache 填快取
+I:0003034c:1	plain_value	肖像精靈快取指標與 0（NULL）比較	0003034c,00030353,0003035b	agent	`data_fd2_map_sprite_cache` 非 0 時推入並呼叫 free（0x37416），為 0 時跳過
+I:00030377:1	plain_value	肖像快取數的初始值 0	00030377	agent	寫進 0x53BDF `data_fd2_resource_map_sprite_cache_count`，接著逐個成員重新以 fd2_load_map_sprites_to_cache 填快取
 I:0003038e:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：索引 ×4（SHL 2）	0003038c-00030391	agent	EBX 是迴圈索引，SHL 2 + EBX = ×5
 I:00030393:1	stride_part	`runtime_char` 陣列元素大小 0x50 的乘法分解：×5 之後 SHL 4 得 ×0x50	00030393,00030396	agent	×0x50 即 `RUNTIME_CHAR_SIZE`，當 [ECX+EAX+7] 的索引項
-M:00030396:R	struct_field	`runtime_char.form_id`	00030386,00030396,0003039b,0003039c	agent	ECX = `data_fd2_shared_menu_party_roster_buffer_ptr`，EAX = EBX×0x50；讀到的肖像編號推為 fd2_load_portrait_to_cache 第 1 個參數，第 2 個參數 ESI 是 0x3036D 開啟的 FDICON.B24 FILE*；迴圈到 `data_fd2_shared_menu_party_member_count` 為止（0x303A5 有號比較） 【中性寫法】`runtime_char` +0x07（uint8，`form_id`），元素為名冊緩衝區第 EBX 筆
+M:00030396:R	struct_field	`runtime_char.form_id`	00030386,00030396,0003039b,0003039c	agent	ECX = `data_fd2_shared_menu_party_roster_buffer_ptr`，EAX = EBX×0x50；讀到的肖像編號推為 fd2_load_map_sprites_to_cache 第 1 個參數，第 2 個參數 ESI 是 0x3036D 開啟的 FDICON.B24 FILE*；迴圈到 `data_fd2_shared_menu_party_member_count` 為止（0x303A5 有號比較） 【中性寫法】`runtime_char` +0x07（uint8，`form_id`），元素為名冊緩衝區第 EBX 筆
 I:000303c9:1	named_const	`MENU_SELECT_CANCELLED`	000303c9,00030421,00030424	agent	讀取成功後把 ESI 設成 −1，顯示訊息後在 0x30421 與 −1 比較而離開迴圈 【中性寫法】fd2_save_slot_selector_ui 的選取結果碼 −1（取消），在這裡當迴圈結束值；src/ 寫成字面值 0xffffffff，沒有具名常數
 I:000303de:0	flag_value	fd2_display_dialog_scene 第 9 個參數：肖像眨眼旗標 1（真）	000303de,00030400	agent	讀取成功路徑，接著推第 8～2 個參數再落到 0x303FA
 I:000303e0:0	named_const	`DIALOG_LINE_HEIGHT`	000303e0,00030400	agent	fd2_display_dialog_scene 第 8 個參數（每行文字的高度） 【中性寫法】遊戲文字的行高 0x13 列

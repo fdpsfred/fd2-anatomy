@@ -19,7 +19,7 @@ S:00014bf5:W	local_var	框架 −0x28：malloc(0x20) 配置的路徑方向緩衝
 I:00014bf9:0	named_const	`AI_MOVE_RANGE_TILE_POS_BUFFER_SIZE`	00014bf9,00014bfe	agent	以第 1 個參數傳給 malloc；緩衝區交給 fd2_collect_unmarked_tile_positions 寫入 【中性寫法】候選格座標緩衝區的大小 0x800 byte（每項 2 byte）；src/ 寫成字面 0x800，沒有具名常數	
 S:00014c06:W	local_var	框架 −0x2C：malloc(0x800) 配置的候選格座標緩衝區位址	00014bfe,00014c03,00014c06	agent	ESP 為入口 −0x44，+0x18 得 −0x2C	
 S:00014c0a:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：隊伍選擇旗標，原樣傳給 fd2_mark_opposing_unit_tiles 與 fd2_mark_char_occupant_tiles_for_team 的第 2 個參數	00014c0a,00014c0e	agent	ESP 為入口 −0x44，+0x54 得 +0x10；以第 1 個參數傳給 fd2_mark_opposing_unit_tiles	
-I:00014c22:0	named_const	`PATHFIND_MODE_PATH`	00014c22,00014c3a	agent	以第 8 個參數傳入；callee 存進 `data_fd2_battle_pathfind_mode_flags`，模式值 0、1、2 是列舉值 【中性寫法】fd2_pathfind_to_destination 的鄰格步驟模式值 0（一般模式）；src/ 寫成字面 0，沒有具名常數	
+I:00014c22:0	named_const	`PATHFIND_MODE_PATH`	00014c22,00014c3a	agent	以第 8 個參數傳入；callee 存進 `data_fd2_battle_pathfind_mode`，模式值 0、1、2 是列舉值 【中性寫法】fd2_pathfind_to_destination 的鄰格步驟模式值 0（一般模式）；src/ 寫成字面 0，沒有具名常數	
 S:00014c24:R	stack_param	第 2 個堆疊參数（入口 ESP +8）：目標格 y 座標	00014c16-00014c24,00014c3a	agent	三次 PUSH 後 ESP 為入口 −0x50，+0x58 得 +8；以第 7 個參數（目的地 y）傳給 fd2_pathfind_to_destination	
 S:00014c28:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：目標格 x 座標	00014c24,00014c28,00014c3a	agent	四次 PUSH 後 ESP 為入口 −0x54，+0x58 得 +4；以第 6 個參數（目的地 x）傳入	
 S:00014c2d:R	local_var	框架 −0x38：移動力（`runtime_char` +0x3B）	00014c2c,00014c2d,00014c3a	agent	六次 PUSH 後 ESP 為入口 −0x5C，+0x24 得 −0x38；以第 4 個參數（可用移動步數）傳入	

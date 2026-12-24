@@ -24,22 +24,22 @@ S:00010d24:R	local_var	框架 −0x14：目前最小的曼哈頓距離	00010d20,
 S:00010d40:W	local_var	框架 −0x14：目前最小的曼哈頓距離	00010d2a-00010d3e,00010d40	agent	重算兩個 abs 相加後寫回	
 S:00010d44:W	local_var	框架 −0x24：出場 x 座標	00010d44,00010ebd	agent	ESP 為入口 −0x44，+0x20 得 −0x24；寫入目前格的行（EBX）	
 S:00010d48:W	local_var	框架 −0x1C：出場 y 座標	00010d48,00010ec7	agent	ESP 為入口 −0x44，+0x28 得 −0x1C；寫入目前格的列（ESI）	
-S:00010d4e:R	local_var	框架 −0x20：希望的出場 x 座標	00010cb7-00010cc0,00010d4e,00010d52	agent	`data_fd2_chapter_init_phase_flag` 不為 0 時直接以希望座標當出場座標	
+S:00010d4e:R	local_var	框架 −0x20：希望的出場 x 座標	00010cb7-00010cc0,00010d4e,00010d52	agent	`data_fd2_chapter_spawn_exact_position_flag` 不為 0 時直接以希望座標當出場座標	
 S:00010d52:W	local_var	框架 −0x24：出場 x 座標	00010d4e,00010d52	agent	ESP 為入口 −0x44，+0x20 得 −0x24	
 S:00010d56:R	local_var	框架 −0x18：希望的出場 y 座標	00010d56,00010d5a	agent	ESP 為入口 −0x44，+0x2C 得 −0x18	
 S:00010d5a:W	local_var	框架 −0x1C：出場 y 座標	00010d56,00010d5a	agent	ESP 為入口 −0x44，+0x28 得 −0x1C	
-I:00010d6c:2	stride_part	角色出場紀錄每筆 0x1A byte 的乘數	00010d6c-00010d79	agent	IMUL EAX,[參數 1],0x1A 後加上 `data_fd2_tile_event_data_table_ptr`，再加 0x83 得到該筆	
+I:00010d6c:2	stride_part	角色出場紀錄每筆 0x1A byte 的乘數	00010d6c-00010d79	agent	IMUL EAX,[參數 1],0x1A 後加上 `data_fd2_chapter_battle_setup_ptr`，再加 0x83 得到該筆	
 S:00010d6c:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：角色出場紀錄索引	00010d69,00010d6c	agent	ADD ESP,4 後 ESP 為入口 −0x44，+0x48 得 +4	
 D:00010d79:1	field_offset	`offsetof(chapter_battle_setup, spawn_records)`	00010d6c-00010d79,00010d7f	agent	ESI = 區塊起點 + 索引×0x1A + 0x83，是出場紀錄指標；0x10D7F 直接以 +0x84 讀紀錄 +1 【中性寫法】戰場資料區塊中角色出場紀錄陣列的起始位移 0x83（header 之後）	
-M:00010d7f:R	struct_field	`char_spawn_record.char_id`	00010d77,00010d7f,00010d86	agent	EAX 是區塊起點 + 索引×0x1A，+0x84 = 0x83 + 1；存進框架 −0x3C 【中性寫法】`data_fd2_tile_event_data_table_ptr` 指向的戰場資料區塊 +0x83 起每筆 0x1A byte 的角色出場紀錄中第 1 個參數那一筆 +0x01 byte：角色編號	
+M:00010d7f:R	struct_field	`char_spawn_record.char_id`	00010d77,00010d7f,00010d86	agent	EAX 是區塊起點 + 索引×0x1A，+0x84 = 0x83 + 1；存進框架 −0x3C 【中性寫法】`data_fd2_chapter_battle_setup_ptr` 指向的戰場資料區塊 +0x83 起每筆 0x1A byte 的角色出場紀錄中第 1 個參數那一筆 +0x01 byte：角色編號	
 S:00010d86:W	local_var	框架 −0x3C：角色編號（出場紀錄 +0x01）	00010d7f,00010d86,00010d99,00010e28,00010ed2,00010ef8	agent	ESP 為入口 −0x44，+8 得 −0x3C	
-M:00010d8a:R	struct_field	`char_spawn_record.level`	00010d79,00010d8a,00010d8e	agent	存進框架 −0x2C 【中性寫法】`data_fd2_tile_event_data_table_ptr` 指向的戰場資料區塊 +0x83 起每筆 0x1A byte 的角色出場紀錄中第 1 個參數那一筆 +0x04 byte：等級	
+M:00010d8a:R	struct_field	`char_spawn_record.level`	00010d79,00010d8a,00010d8e	agent	存進框架 −0x2C 【中性寫法】`data_fd2_chapter_battle_setup_ptr` 指向的戰場資料區塊 +0x83 起每筆 0x1A byte 的角色出場紀錄中第 1 個參數那一筆 +0x04 byte：等級	
 S:00010d8e:W	local_var	框架 −0x2C：等級（出場紀錄 +0x04）	00010d8a,00010d8e,00010f9d	agent	ESP 為入口 −0x44，+0x18 得 −0x2C	
-M:00010d92:R	struct_field	`char_spawn_record.team`	00010d79,00010d92,00010d95	agent	存進框架 −0x38，之後寫進 runtime_char +0x06 `team` 【中性寫法】`data_fd2_tile_event_data_table_ptr` 指向的戰場資料區塊 +0x83 起每筆 0x1A byte 的角色出場紀錄中第 1 個參數那一筆 +0x00 byte：隊伍編號	
+M:00010d92:R	struct_field	`char_spawn_record.team`	00010d79,00010d92,00010d95	agent	存進框架 −0x38，之後寫進 runtime_char +0x06 `team` 【中性寫法】`data_fd2_chapter_battle_setup_ptr` 指向的戰場資料區塊 +0x83 起每筆 0x1A byte 的角色出場紀錄中第 1 個參數那一筆 +0x00 byte：隊伍編號	
 S:00010d95:W	local_var	框架 −0x38：隊伍編號（出場紀錄 +0x00）	00010d92,00010d95,00010ef1	agent	ESP 為入口 −0x44，+0xC 得 −0x38	
 I:00010d99:1	named_const	`UNIT_ID_BASE`	00010d99,00010d9e,00010da8	agent	CMP 後 JL 跳到 0x10E28 的角色表分支；與 0x10DA8 的 SUB 0x44 是同一個分界 【中性寫法】角色編號的分界 0x44：小於它以 `character_base`／`character_growth` 表建立，0x44 起以 `enemy_data` 表（索引為編號 −0x44）建立；src/ 寫成字面 0x44，沒有具名常數	
 S:00010d99:R	local_var	框架 −0x3C：角色編號	00010d86,00010d99	agent	ESP 為入口 −0x44，+8 得 −0x3C	
-M:00010da4:R	struct_field	`char_spawn_record.char_id`	00010d79,00010da4,00010da8,00010dab	agent	從紀錄重讀編號，減 0x44 後傳給 fd2_get_enemy_data_entry 【中性寫法】`data_fd2_tile_event_data_table_ptr` 指向的戰場資料區塊 +0x83 起每筆 0x1A byte 的角色出場紀錄中第 1 個參數那一筆 +0x01 byte：角色編號	
+M:00010da4:R	struct_field	`char_spawn_record.char_id`	00010d79,00010da4,00010da8,00010dab	agent	從紀錄重讀編號，減 0x44 後傳給 fd2_get_enemy_data_entry 【中性寫法】`data_fd2_chapter_battle_setup_ptr` 指向的戰場資料區塊 +0x83 起每筆 0x1A byte 的角色出場紀錄中第 1 個參數那一筆 +0x01 byte：角色編號	
 I:00010da8:1	named_const	`UNIT_ID_BASE`	00010da8,00010dab,00010dac	agent	fd2_get_enemy_data_entry 的參數是角色編號減 0x44 【中性寫法】角色編號的分界 0x44：減去它得到 `enemy_data` 表的索引；src/ 寫成字面 0x44，沒有具名常數	
 M:00010db4:R	struct_field	`enemy_data.hp_per_level`	00010dac,00010db4,00010dbc,00010dbf	agent	乘以等級後存進框架 −0x30（HP 總值） 【中性寫法】fd2_get_enemy_data_entry 回傳的 `enemy_data` 紀錄（每筆 0xA byte） +0x02 `hp_per_level`（uint16）	
 S:00010db8:R	local_var	框架 −0x2C：等級	00010db8,00010dbc	agent	ESP 為入口 −0x44，+0x18 得 −0x2C	
@@ -96,15 +96,15 @@ M:00010eaa:W	struct_field	`runtime_char.move_range`	00010ea7,00010eaa	agent	【�
 M:00010ead:R	struct_field	`character_growth.dx.min`	00010ead,00010eb2	agent	MOVZX AX 後乘以等級 【中性寫法】fd2_get_char_growth_entry 回傳的 `character_growth` 紀錄（每筆 0xB byte） +0x04 `dx.min`	
 S:00010eb2:R	local_var	框架 −0x2C：等級	00010eb2	agent	ESP 為入口 −0x44，+0x18 得 −0x2C	
 M:00010eb9:W	struct_field	`runtime_char.base_dx`	00010e74,00010ead-00010eb9	agent	= growth `dx.min` × 等級 + base `dx` 【中性寫法】`runtime_char` +0x3E（uint16，`base_dx`）：DX 基值	
-S:00010ebd:R	local_var	框架 −0x24：出場 x 座標（只取低 byte）	00010d44,00010d52,00010ebd,00010ec5	agent	ESP 為入口 −0x44，+0x20 得 −0x24；兩個分支在此匯合。`data_fd2_chapter_init_phase_flag` 為 0 而且沒有任何空格距離 ≤ 0xFF 時，這個槽沒有被寫過	
+S:00010ebd:R	local_var	框架 −0x24：出場 x 座標（只取低 byte）	00010d44,00010d52,00010ebd,00010ec5	agent	ESP 為入口 −0x44，+0x20 得 −0x24；兩個分支在此匯合。`data_fd2_chapter_spawn_exact_position_flag` 為 0 而且沒有任何空格距離 ≤ 0xFF 時，這個槽沒有被寫過	
 S:00010ec1:R	local_var	框架 −0x28：本次初始化的 `runtime_char` 紀錄位址	00010ec1,00010ec5	agent	ESP 為入口 −0x44，+0x1C 得 −0x28	
 M:00010ec5:W	struct_field	`runtime_char.pos_x`	00010ebd-00010ec5	agent	【中性寫法】`runtime_char` +0x00 `pos_x`（uint8）：出場 x 座標	
 S:00010ec7:R	local_var	框架 −0x1C：出場 y 座標（只取低 byte）	00010d48,00010d5a,00010ec7,00010ecb	agent	ESP 為入口 −0x44，+0x28 得 −0x1C	
 M:00010ecb:W	struct_field	`runtime_char.pos_y`	00010ec7,00010ecb	agent	【中性寫法】`runtime_char` +0x01 `pos_y`（uint8）：出場 y 座標	
-S:00010ece:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：已開啟的肖像資源檔（FDICON.B24）FILE*	00010ece,00010ed6	agent	ESP 為入口 −0x44，+0x4C 得 +8；只以第 2 個參數傳給 fd2_load_portrait_to_cache	
-S:00010ed2:R	local_var	框架 −0x3C：角色編號	00010ece,00010ed2,00010ed6	agent	PUSH 後 ESP 為入口 −0x48，+0xC 得 −0x3C；以第 1 個參數（肖像編號）傳給 fd2_load_portrait_to_cache	
+S:00010ece:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：已開啟的肖像資源檔（FDICON.B24）FILE*	00010ece,00010ed6	agent	ESP 為入口 −0x44，+0x4C 得 +8；只以第 2 個參數傳給 fd2_load_map_sprites_to_cache	
+S:00010ed2:R	local_var	框架 −0x3C：角色編號	00010ece,00010ed2,00010ed6	agent	PUSH 後 ESP 為入口 −0x48，+0xC 得 −0x3C；以第 1 個參數（肖像編號）傳給 fd2_load_map_sprites_to_cache	
 S:00010ede:R	local_var	框架 −0x28：本次初始化的 `runtime_char` 紀錄位址	00010edb,00010ede	agent	ADD ESP,8 後 ESP 為入口 −0x44，+0x1C 得 −0x28；EDX 沿用到 0x10FCB	
-M:00010ee2:W	struct_field	`runtime_char.sprite_slot`	00010ed6,00010ee2	agent	AL 是 fd2_load_portrait_to_cache 回傳的快取槽編號 【中性寫法】`runtime_char` +0x02 `sprite_slot`（uint8）：肖像快取槽編號	
+M:00010ee2:W	struct_field	`runtime_char.sprite_slot`	00010ed6,00010ee2	agent	AL 是 fd2_load_map_sprites_to_cache 回傳的快取槽編號 【中性寫法】`runtime_char` +0x02 `sprite_slot`（uint8）：肖像快取槽編號	
 M:00010ee5:W	struct_field	`runtime_char.facing`	00010ee5	agent	【中性寫法】`runtime_char` +0x03 `facing`（uint8）：清為 0	
 I:00010ee5:1	plain_value	0：清除 +0x03	00010ee5	agent	初始化為 0	
 M:00010ee9:W	struct_field	`runtime_char.walk_phase`	00010ee9	agent	【中性寫法】`runtime_char` +0x04 `walk_phase`（uint8）：清為 0	
@@ -118,19 +118,19 @@ M:00010efc:W	struct_field	`runtime_char.form_id`	00010ef8,00010efc	agent	【中�
 M:00010eff:W	struct_field	`runtime_char.char_id`	00010ef8,00010eff	agent	【中性寫法】`runtime_char` +0x08 `char_id`（uint8）：寫入角色編號	
 M:00010f02:W	struct_field	`runtime_char.reserved_09`	00010f02	agent	【中性寫法】`runtime_char` +0x09 `reserved_09`（uint8）：清為 0	
 I:00010f02:1	plain_value	0：清除 +0x09	00010f02	agent	初始化為 0	
-M:00010f06:R	struct_field	`char_spawn_record.item_ids[0]`	00010f06,00010f0a,00010f0f	agent	等於 0xFF 時跳到 0x10F27，背包第 0 格改用 +0x06、第 1 格標成空 【中性寫法】`data_fd2_tile_event_data_table_ptr` 指向的戰場資料區塊 +0x83 起每筆 0x1A byte 的角色出場紀錄中第 1 個參數那一筆 +0x05 byte：第一個道具編號（0xFF 表示沒有）	
+M:00010f06:R	struct_field	`char_spawn_record.item_ids[0]`	00010f06,00010f0a,00010f0f	agent	等於 0xFF 時跳到 0x10F27，背包第 0 格改用 +0x06、第 1 格標成空 【中性寫法】`data_fd2_chapter_battle_setup_ptr` 指向的戰場資料區塊 +0x83 起每筆 0x1A byte 的角色出場紀錄中第 1 個參數那一筆 +0x05 byte：第一個道具編號（0xFF 表示沒有）	
 I:00010f0a:1	named_const	`ITEM_ID_EMPTY`	00010f06,00010f0a,00010f0f	agent	【中性寫法】出場紀錄道具欄的空值哨兵 0xFF；src/ 寫成字面 -1（int8 比較），沒有具名常數；逐函式改寫時改成原版的讀法：`MOVZX` 零延伸後 `CMP r32,0xff`（uint8 欄位直接與 `ITEM_ID_EMPTY` 比較），不再是 `(int8)` 轉型後與 −1 比較	
 M:00010f11:W	struct_field	`runtime_char.inventory[0].flags`	00010f11	agent	+0x05 不是 0xFF 的分支 【中性寫法】`runtime_char` +0x0A `inventory` 第 0 格的旗標 byte	
 I:00010f11:1	named_const	`SLOT_EQUIPPED`	00010f11	agent	【中性寫法】背包格旗標的已裝備位元 0x40（src/ 寫成字面 0x40，對應 `SLOT_EQUIPPED`）	
-M:00010f15:R	struct_field	`char_spawn_record.item_ids[0]`	00010f15,00010f18	agent	【中性寫法】`data_fd2_tile_event_data_table_ptr` 指向的戰場資料區塊 +0x83 起每筆 0x1A byte 的角色出場紀錄中第 1 個參數那一筆 +0x05 byte：第一個道具編號	
+M:00010f15:R	struct_field	`char_spawn_record.item_ids[0]`	00010f15,00010f18	agent	【中性寫法】`data_fd2_chapter_battle_setup_ptr` 指向的戰場資料區塊 +0x83 起每筆 0x1A byte 的角色出場紀錄中第 1 個參數那一筆 +0x05 byte：第一個道具編號	
 M:00010f18:W	struct_field	`runtime_char.inventory[0].item_id`	00010f15,00010f18	agent	【中性寫法】`runtime_char` +0x0B `inventory` 第 0 格的道具編號	
 M:00010f1b:W	struct_field	`runtime_char.inventory[1].flags`	00010f1b	agent	【中性寫法】`runtime_char` +0x0C `inventory` 第 1 格的旗標 byte	
 I:00010f1b:1	named_const	`SLOT_EQUIPPED`	00010f1b	agent	【中性寫法】背包格旗標的已裝備位元 0x40（src/ 寫成字面 0x40，對應 `SLOT_EQUIPPED`）	
-M:00010f1f:R	struct_field	`char_spawn_record.item_ids[1]`	00010f1f,00010f22	agent	【中性寫法】`data_fd2_tile_event_data_table_ptr` 指向的戰場資料區塊 +0x83 起每筆 0x1A byte 的角色出場紀錄中第 1 個參數那一筆 +0x06 byte：第二個道具編號	
+M:00010f1f:R	struct_field	`char_spawn_record.item_ids[1]`	00010f1f,00010f22	agent	【中性寫法】`data_fd2_chapter_battle_setup_ptr` 指向的戰場資料區塊 +0x83 起每筆 0x1A byte 的角色出場紀錄中第 1 個參數那一筆 +0x06 byte：第二個道具編號	
 M:00010f22:W	struct_field	`runtime_char.inventory[1].item_id`	00010f1f,00010f22	agent	【中性寫法】`runtime_char` +0x0D `inventory` 第 1 格的道具編號	
 M:00010f27:W	struct_field	`runtime_char.inventory[0].flags`	00010f0f,00010f27	agent	+0x05 是 0xFF 的分支 【中性寫法】`runtime_char` +0x0A `inventory` 第 0 格的旗標 byte	
 I:00010f27:1	named_const	`SLOT_EQUIPPED`	00010f27	agent	【中性寫法】背包格旗標的已裝備位元 0x40（src/ 寫成字面 0x40，對應 `SLOT_EQUIPPED`）	
-M:00010f2b:R	struct_field	`char_spawn_record.item_ids[1]`	00010f2b,00010f2e	agent	【中性寫法】`data_fd2_tile_event_data_table_ptr` 指向的戰場資料區塊 +0x83 起每筆 0x1A byte 的角色出場紀錄中第 1 個參數那一筆 +0x06 byte：第二個道具編號	
+M:00010f2b:R	struct_field	`char_spawn_record.item_ids[1]`	00010f2b,00010f2e	agent	【中性寫法】`data_fd2_chapter_battle_setup_ptr` 指向的戰場資料區塊 +0x83 起每筆 0x1A byte 的角色出場紀錄中第 1 個參數那一筆 +0x06 byte：第二個道具編號	
 M:00010f2e:W	struct_field	`runtime_char.inventory[0].item_id`	00010f2b,00010f2e	agent	【中性寫法】`runtime_char` +0x0B `inventory` 第 0 格的道具編號	
 M:00010f31:W	struct_field	`runtime_char.inventory[1].flags`	00010f31,00010f35	agent	這個分支不寫 +0x0D 道具編號 【中性寫法】`runtime_char` +0x0C `inventory` 第 1 格的旗標 byte	
 I:00010f31:1	named_const	`SLOT_EMPTY`	00010f31	agent	【中性寫法】背包格旗標的空格位元 0x80（src/ 寫成字面 0x80，對應 `SLOT_EMPTY`）	
@@ -138,10 +138,10 @@ M:00010f39:W	array_elem	`inventory_slot.flags`	00010f39,00010f51-00010f63	agent	
 I:00010f39:1	named_const	`SLOT_EMPTY`	00010f39	agent	【中性寫法】背包格旗標的空格位元 0x80（src/ 寫成字面 0x80，對應 `SLOT_EMPTY`）	
 D:00010f3d:1	stride_part	背包每格 2 byte（旗標、道具編號）的步距：LEA [EAX+EAX] 把 i 乘 2	00010f3d,00010f40,00010f48	agent		
 S:00010f40:R	local_var	框架 −0x28：本次初始化的 `runtime_char` 紀錄位址	00010f40,00010f48	agent	ESP 為入口 −0x44，+0x1C 得 −0x28	
-M:00010f44:R	array_elem	`data_fd2_tile_event_data_table_ptr` 指向的戰場資料區塊 +0x83 起每筆 0x1A byte 的角色出場紀錄中第 1 個參數那一筆 +0x07 起 6 個道具編號中的第 i 個（+0x07 + i）	00010f44,00010f48	agent		
+M:00010f44:R	array_elem	`data_fd2_chapter_battle_setup_ptr` 指向的戰場資料區塊 +0x83 起每筆 0x1A byte 的角色出場紀錄中第 1 個參數那一筆 +0x07 起 6 個道具編號中的第 i 個（+0x07 + i）	00010f44,00010f48	agent		
 M:00010f48:W	array_elem	`inventory_slot.item_id`	00010f3d-00010f48	agent	空格時寫入的是 0xFF 【中性寫法】`runtime_char` `inventory` 第（2 + i）格的道具編號（+0x0F + 2i）	
 I:00010f4c:1	named_const	`(int)INVENTORY_SLOT_COUNT - 2`	00010f35,00010f4b,00010f4c,00010f4f	agent	i 從 0 到 5，對應出場紀錄 +0x07～+0x0C 與背包第 2～7 格 【中性寫法】背包第 2～7 格的格數 6（`INVENTORY_SLOT_COUNT` 減去前 2 格）；src/ 寫成字面 6	
-M:00010f51:R	array_elem	`data_fd2_tile_event_data_table_ptr` 指向的戰場資料區塊 +0x83 起每筆 0x1A byte 的角色出場紀錄中第 1 個參數那一筆 +0x07 起 6 個道具編號中的第 i 個（+0x07 + i）	00010f51,00010f5d,00010f63	agent		
+M:00010f51:R	array_elem	`data_fd2_chapter_battle_setup_ptr` 指向的戰場資料區塊 +0x83 起每筆 0x1A byte 的角色出場紀錄中第 1 個參數那一筆 +0x07 起 6 個道具編號中的第 i 個（+0x07 + i）	00010f51,00010f5d,00010f63	agent		
 D:00010f56:1	stride_part	背包每格 2 byte（旗標、道具編號）的步距：LEA [EAX+EAX] 把 i 乘 2	00010f56,00010f59,00010f65	agent		
 S:00010f59:R	local_var	框架 −0x28：本次初始化的 `runtime_char` 紀錄位址	00010f59,00010f65	agent	ESP 為入口 −0x44，+0x1C 得 −0x28	
 I:00010f5d:1	named_const	`ITEM_ID_EMPTY`	00010f51,00010f5d,00010f63	agent	【中性寫法】出場紀錄道具欄的空值哨兵 0xFF；src/ 寫成字面 -1（int8 比較），沒有具名常數；逐函式改寫時改成原版的讀法：`MOVZX` 零延伸後 `CMP r32,0xff`（uint8 欄位直接與 `ITEM_ID_EMPTY` 比較），不再是 `(int8)` 轉型後與 −1 比較	
@@ -161,17 +161,17 @@ I:00010f99:1	plain_value	0：清除法術位元圖第 5 個 byte	00010f99	agent
 S:00010f9d:R	local_var	框架 −0x2C：等級（只取低 byte）	00010d8e,00010f9d,00010fa5	agent	ESP 為入口 −0x44，+0x18 得 −0x2C	
 S:00010fa1:R	local_var	框架 −0x28：本次初始化的 `runtime_char` 紀錄位址	00010fa1,00010fa5	agent	ESP 為入口 −0x44，+0x1C 得 −0x28；EDX 沿用到 0x10FDD	
 M:00010fa5:W	struct_field	`runtime_char.level`	00010f9d-00010fa5	agent	【中性寫法】`runtime_char` +0x21 `level`：等級	
-M:00010fa8:R	struct_field	`char_spawn_record.drop.kind`	00010fa8,00010fab	agent	原樣複製到 runtime_char +0x31 【中性寫法】`data_fd2_tile_event_data_table_ptr` 指向的戰場資料區塊 +0x83 起每筆 0x1A byte 的角色出場紀錄中第 1 個參數那一筆 +0x16 byte	
+M:00010fa8:R	struct_field	`char_spawn_record.drop.kind`	00010fa8,00010fab	agent	原樣複製到 runtime_char +0x31 【中性寫法】`data_fd2_chapter_battle_setup_ptr` 指向的戰場資料區塊 +0x83 起每筆 0x1A byte 的角色出場紀錄中第 1 個參數那一筆 +0x16 byte	
 M:00010fab:W	struct_field	`runtime_char.drop.kind`	00010fa8,00010fab	agent	【中性寫法】`runtime_char` +0x31（uint8，`drop.kind`）：寫入出場紀錄 +0x16	
-M:00010fae:R	struct_field	`char_spawn_record.drop.param`	00010fae,00010fb2	agent	以 16 bit 原樣複製到 runtime_char +0x32 【中性寫法】`data_fd2_tile_event_data_table_ptr` 指向的戰場資料區塊 +0x83 起每筆 0x1A byte 的角色出場紀錄中第 1 個參數那一筆 +0x17（uint16）	
+M:00010fae:R	struct_field	`char_spawn_record.drop.param`	00010fae,00010fb2	agent	以 16 bit 原樣複製到 runtime_char +0x32 【中性寫法】`data_fd2_chapter_battle_setup_ptr` 指向的戰場資料區塊 +0x83 起每筆 0x1A byte 的角色出場紀錄中第 1 個參數那一筆 +0x17（uint16）	
 M:00010fb2:W	struct_field	`runtime_char.drop.param`	00010fae,00010fb2	agent	【中性寫法】`runtime_char` +0x32（uint16，`drop.param`）：寫入出場紀錄 +0x17 word	
-M:00010fb6:R	struct_field	`char_spawn_record.ai_class`	00010fb6,00010fb9	agent	原樣複製到 runtime_char +0x34 【中性寫法】`data_fd2_tile_event_data_table_ptr` 指向的戰場資料區塊 +0x83 起每筆 0x1A byte 的角色出場紀錄中第 1 個參數那一筆 +0x11 byte	
+M:00010fb6:R	struct_field	`char_spawn_record.ai_class`	00010fb6,00010fb9	agent	原樣複製到 runtime_char +0x34 【中性寫法】`data_fd2_chapter_battle_setup_ptr` 指向的戰場資料區塊 +0x83 起每筆 0x1A byte 的角色出場紀錄中第 1 個參數那一筆 +0x11 byte	
 M:00010fb9:W	struct_field	`runtime_char.ai_class`	00010fb6,00010fb9	agent	【中性寫法】`runtime_char` +0x34（uint8，`ai_class`：AI 類別與旗標）：寫入出場紀錄 +0x11	
-M:00010fbc:R	struct_field	`char_spawn_record.ai_param1`	00010fbc,00010fbf	agent	原樣複製到 runtime_char +0x35 【中性寫法】`data_fd2_tile_event_data_table_ptr` 指向的戰場資料區塊 +0x83 起每筆 0x1A byte 的角色出場紀錄中第 1 個參數那一筆 +0x12 byte	
+M:00010fbc:R	struct_field	`char_spawn_record.ai_param1`	00010fbc,00010fbf	agent	原樣複製到 runtime_char +0x35 【中性寫法】`data_fd2_chapter_battle_setup_ptr` 指向的戰場資料區塊 +0x83 起每筆 0x1A byte 的角色出場紀錄中第 1 個參數那一筆 +0x12 byte	
 M:00010fbf:W	struct_field	`runtime_char.ai_param1`	00010fbc,00010fbf	agent	【中性寫法】`runtime_char` +0x35（uint8，`ai_param1`）：寫入出場紀錄 +0x12	
-M:00010fc2:R	struct_field	`char_spawn_record.ai_param2`	00010fc2,00010fc5	agent	原樣複製到 runtime_char +0x36 【中性寫法】`data_fd2_tile_event_data_table_ptr` 指向的戰場資料區塊 +0x83 起每筆 0x1A byte 的角色出場紀錄中第 1 個參數那一筆 +0x13 byte	
+M:00010fc2:R	struct_field	`char_spawn_record.ai_param2`	00010fc2,00010fc5	agent	原樣複製到 runtime_char +0x36 【中性寫法】`data_fd2_chapter_battle_setup_ptr` 指向的戰場資料區塊 +0x83 起每筆 0x1A byte 的角色出場紀錄中第 1 個參數那一筆 +0x13 byte	
 M:00010fc5:W	struct_field	`runtime_char.ai_param2`	00010fc2,00010fc5	agent	【中性寫法】`runtime_char` +0x36（uint8，`ai_param2`）：寫入出場紀錄 +0x13	
-M:00010fc8:R	struct_field	`char_spawn_record.ai_tile_event`	00010fc8,00010fcb	agent	原樣複製到 runtime_char +0x3D 【中性寫法】`data_fd2_tile_event_data_table_ptr` 指向的戰場資料區塊 +0x83 起每筆 0x1A byte 的角色出場紀錄中第 1 個參數那一筆 +0x02 byte	
+M:00010fc8:R	struct_field	`char_spawn_record.ai_tile_event`	00010fc8,00010fcb	agent	原樣複製到 runtime_char +0x3D 【中性寫法】`data_fd2_chapter_battle_setup_ptr` 指向的戰場資料區塊 +0x83 起每筆 0x1A byte 的角色出場紀錄中第 1 個參數那一筆 +0x02 byte	
 M:00010fcb:W	struct_field	`runtime_char.ai_tile_event`	00010fc8,00010fcb	agent	【中性寫法】`runtime_char` +0x3D（uint8，`ai_tile_event`：AI 目標）：寫入出場紀錄 +0x02	
 M:00010fce:R	struct_field	`runtime_char.team`	00010ef5,00010fce,00010fd2,00010fd5	agent	讀回 0x10EF5 剛寫入的隊伍編號 【中性寫法】`runtime_char` +0x06 `team`（uint8 隊伍編號）	
 I:00010fd2:1	named_const	`TEAM_PLAYER`	00010fce,00010fd2,00010fd5	agent	等於 2 時 +0x3C 寫 0，否則寫 0xFF 【中性寫法】隊伍編號 2：玩家方（src/ 寫成字面 2，對應 `TEAM_PLAYER`）	

@@ -16,7 +16,7 @@
 
 ## 痕跡候選
 - 傳入的事件參數沒有被讀取。依據：00034fcb-00034feb
-- fd2_load_chapter_portraits_and_dump_tmp 與 fd2_pan_cursor_and_window 的回傳值 EAX 都沒有被使用。依據：00034fd7, 00034fdc, 00034fe3, 00034fe8
+- fd2_place_spawn_group_and_dump_tmp 與 fd2_pan_cursor_and_window 的回傳值 EAX 都沒有被使用。依據：00034fd7, 00034fdc, 00034fe3, 00034fe8
 
 ## 只以位址傳出的堆疊實體
 - 無：沒有任何堆疊位址的複製，推給 callee 的都是立即數。依據：00034fcb-00034feb

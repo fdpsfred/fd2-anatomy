@@ -6,7 +6,7 @@
 - 第 1 個堆疊參數（入口 ESP +4，堆疊呼叫、呼叫者清除）：章節事件處理表 0x51B91 統一傳入的事件參數（本函式是表的第 0x22 項 0x51C19），本體與借用的 0x34901、0x34906-0x3491F、0x34C0F-0x34C1D 都沒有讀取入口 ESP 以上的堆疊位置；呼叫者如 0x1AC19 推入 EDI 後在 0x1AC1A 間接呼叫，0x1AC21 以 ADD ESP,4 清除。依據：00034c6c, 00034c71, 00034901, 00034906-0003491f, 00034c0f-00034c1d, 0001ac19, 0001ac1a, 0001ac21
 
 ## 手寫組語函式
-- 否：本體只有 `PUSH 0x28` 加 `JMP 0x34901`，跳進 fd2_chapter_event_handler_18__ch7_captain_defeat 的 `CALL __CHK` 序言，之後落入 fd2_show_chapter_intro_text_dialog_mode_3 的推參數本體與 fd2_spawn_group_1_and_show_dialog_page_1 的呼叫與清除尾段，是編譯器合併相同函式本體的產物。依據：00034c6c, 00034c71, 00034901, 00034906, 0003491f, 00034c0f-00034c1d
+- 否：本體只有 `PUSH 0x28` 加 `JMP 0x34901`，跳進 fd2_chapter_event_handler_18__ch7_captain_defeat 的 `CALL __CHK` 序言，之後落入 fd2_show_dialog_page_3 的推參數本體與 fd2_spawn_group_1_and_show_dialog_page_1 的呼叫與清除尾段，是編譯器合併相同函式本體的產物。依據：00034c6c, 00034c71, 00034901, 00034906, 0003491f, 00034c0f-00034c1d
 
 ## 時序敏感
 - 否：自己與借用的指令都沒有迴圈、沒有直接存取硬體，只以固定參數呼叫 fd2_display_dialog_scene 一次；第 9 個參數推入 1 讓 callee 逐字輸出時執行肖像眨眼動畫，顯示節奏由 callee 的逐字迴圈與按鍵決定。依據：00034c6c, 00034c71, 00034906, 00034c15

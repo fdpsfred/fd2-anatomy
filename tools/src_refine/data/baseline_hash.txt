@@ -1,5 +1,7 @@
-30027a449d4c5725b8be301a58896ae818a54ca0e210d14c7a47ef7133dbaa68
+6c8eb172e9214fb51d22aac640686f2a2e1b370174472d41d58a76e5d9e5c873
 # FD2.EXE production build sha256 (sha256sum of workspace/fd2_build/exe/out/FD2.EXE)
+# ADVANCED 2026-12-25: rename only (vocabulary request 61, eqcheck PASS[STRICT] against the prior
+#   baseline: code, data and header byte-identical, only the order of the fixup records differs).
 # 合併佇列寫入：主線合併 fd2_calc_magic_damage 之後的正式建置；改了哪些函式與資料見帶有 `Rewrite-Unit: fd2_calc_magic_damage` 的 commit 與它送件的機器碼比對。
 # ADVANCED 2026-12-09 (second): the merged stage-3 units looked at again under WPP386. Seven
 #   functions rewritten toward the original's instructions, behaviour unchanged:

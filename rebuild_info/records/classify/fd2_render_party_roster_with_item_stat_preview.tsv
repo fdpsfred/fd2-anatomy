@@ -1,12 +1,12 @@
 key	class	target	basis	judge	note	range
-S:0002ebf6:W	local_var	框架 −0x28 的區域變數：肖像眨眼畫格索引（0～2）	0002ebf1,0002ebf6,0002ec99,0002ec9d	agent	SUB ESP,0x38 後 ESP 為入口 −0x48，+0x20 即 −0x28；存入 `data_fd2_chapter_intro_dialog_subframe_anim_counter` 的值，0x2EC99 讀回當肖像位移表每槽內的項目索引	
+S:0002ebf6:W	local_var	框架 −0x28 的區域變數：肖像眨眼畫格索引（0～2）	0002ebf1,0002ebf6,0002ec99,0002ec9d	agent	SUB ESP,0x38 後 ESP 為入口 −0x48，+0x20 即 −0x28；存入 `data_fd2_ui_menu_char_sprite_anim_phase` 的值，0x2EC99 讀回當肖像位移表每槽內的項目索引	
 I:0002ebfa:1	plain_value	眨眼計數值 3（0,1,2,3 往返序列的第 4 步）	0002ebf1,0002ebfa,0002ebfd,0002ebff	agent	計數 0～3 對應畫格 0,1,2,1，等於 3 時改用畫格 1；與 fd2_render_party_roster_grid 0x2EAA9 相同的序列，是動畫序列中的單純數值	
 I:0002ebff:1	plain_value	眨眼畫格索引 1（計數 3 改用的畫格）	0002ebff,0002ec99,0002ec9d	agent	往返序列第 4 步回到畫格 1，寫進框架 −0x28 後當位移表索引	
 S:0002ebff:W	local_var	框架 −0x28 的區域變數：肖像眨眼畫格索引	0002ebff,0002ec99	agent	同 0x2EBF6 的區域變數，計數等於 3 時改寫成 1	
 S:0002ec07:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：候選角色的人數	0002ec07,0002ec0b,0002ec0f,0002e98c,0002ea1d	agent	ESP 為入口 −0x48，+0x4C 即入口 +4；截成最多 3 後當迴圈上限；呼叫者 0x2E98C、0x2EA1D 推入自己的第 1 個參數 EDI	
 S:0002ec0b:W	local_var	框架 −0x2C 的區域變數：本次要畫的列數	0002ec07,0002ec0b,0002ec21	agent	ESP 為入口 −0x48，+0x1C 即 −0x2C；初值是候選人數，0x2EC21 當迴圈上限	
-I:0002ec0f:1	named_const	`MENU_PORTRAIT_ROW_VISIBLE_CELLS`	0002ec0f,0002ec12,0002ec14,0002e9fd	agent	候選人數大於 3（有號 JLE）時把要畫的列數截成 3；呼叫者 0x2E9FD 以游標 − 捲動位移 ≥ 3 捲動，是同一個一頁列數 【中性寫法】名單一頁可見的列數 3；src/ 寫成字面值 3，沒有具名常數	
-I:0002ec14:1	named_const	`MENU_PORTRAIT_ROW_VISIBLE_CELLS`	0002ec14,0002ec21	agent	寫進框架 −0x2C 當迴圈上限 【中性寫法】名單一頁可見的列數 3；src/ 寫成字面值 3，沒有具名常數	
+I:0002ec0f:1	named_const	`MENU_MEMBER_LIST_VISIBLE_ROWS`	0002ec0f,0002ec12,0002ec14,0002e9fd	agent	候選人數大於 3（有號 JLE）時把要畫的列數截成 3；呼叫者 0x2E9FD 以游標 − 捲動位移 ≥ 3 捲動，是同一個一頁列數 【中性寫法】名單一頁可見的列數 3；src/ 寫成字面值 3，沒有具名常數	
+I:0002ec14:1	named_const	`MENU_MEMBER_LIST_VISIBLE_ROWS`	0002ec14,0002ec21	agent	寫進框架 −0x2C 當迴圈上限 【中性寫法】名單一頁可見的列數 3；src/ 寫成字面值 3，沒有具名常數	
 S:0002ec14:W	local_var	框架 −0x2C 的區域變數：本次要畫的列數	0002ec14,0002ec21	agent	同 0x2EC0B 的區域變數，截成一頁的 3 列	
 S:0002ec21:R	local_var	框架 −0x2C 的區域變數：本次要畫的列數	0002ec21,0002ec25	agent	ESP 為入口 −0x48，+0x1C 即 −0x2C；EBP（列索引）達到它時（有號 JGE）跳到 0x2EF87 結束	
 S:0002ec33:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：候選角色索引 byte 陣列的位址	0002ec2b-0002ec37	agent	ESP 為入口 −0x48，+0x50 即入口 +8；加上 `data_fd2_ui_menu_scroll_offset` 與列索引後讀 byte	
@@ -26,10 +26,10 @@ I:0002ec7c:2	named_const	`MENU_LIST_ROW_HEIGHT`	0002ec7c,0002ec7f,0002ec82	agent
 I:0002ec7f:1	plain_value	第 0 列肖像的畫面列 0x75（117）	0002ec7f,0002ec82	agent	畫面座標：肖像列 = 0x75 + 列偏移，存進框架 −0x14	
 S:0002ec82:W	local_var	框架 −0x14 的區域變數：本列肖像左上角的畫面列（0x75 + 列索引 × 0x1A）	0002ec82,0002eca7,0002ecec,0002ed3e,0002edd9,0002ee28	agent	ESP 為入口 −0x48，+0x34 即 −0x14；之後讀回加 0、4、3、0xC、0xD 列後乘 0x140	
 I:0002ec88:1	stride_part	肖像快取位移表每槽 0x30 byte（12 項 × 4 byte）的乘法分解：SHL 2 減回原值得 ×3	0002ec86,0002ec88,0002ec8b	agent	(索引×4 − 索引) 再 SHL 4 得索引 × 0x30	
-I:0002ec8d:1	stride_part	肖像快取位移表每槽 0x30 byte 的乘法分解：×3 後 SHL 4 得 ×0x30	0002ec8b,0002ec8d,0002ec96	agent	加上 `data_fd2_portrait_sprite_cache` 的快取起點得該槽位移表的位址	
+I:0002ec8d:1	stride_part	肖像快取位移表每槽 0x30 byte 的乘法分解：×3 後 SHL 4 得 ×0x30	0002ec8b,0002ec8d,0002ec96	agent	加上 `data_fd2_map_sprite_cache` 的快取起點得該槽位移表的位址	
 D:0002ec96:1	compiler_idiom	LEA [EDX+EAX*1] 的倍率 1 與位移 0	0002ec96	agent	只是快取起點與槽位移兩個暫存器相加	
 S:0002ec99:R	local_var	框架 −0x28 的區域變數：肖像眨眼畫格索引	0002ec99,0002ec9d	agent	ESP 為入口 −0x48，+0x20 即 −0x28；當槽內位移表的項目索引	
-M:0002ec9d:R	array_elem	`data_fd2_portrait_sprite_cache` 指向的快取開頭位移表（每項 4 byte，從快取起點到該 sprite RLE 串流的 byte 位移），第「角色索引 × 0xC + 眨眼畫格」項	0002ec90,0002ec96,0002ec99,0002ec9d,0002eca0,0002ecbd,0002ecbe	agent	EDI = 快取起點 + 角色索引 × 0x30，EAX = 畫格索引；讀出後加回起點 EDX 得 RLE 串流位址，以 PUSH EDI 成為 fd2_tile_blit_24x24_with_dialog_bg_fill 第 1 個參數（24×24 RLE 圖塊來源串流）；快取槽以候選陣列取出的角色索引索引	
+M:0002ec9d:R	array_elem	`data_fd2_map_sprite_cache` 指向的快取開頭位移表（每項 4 byte，從快取起點到該 sprite RLE 串流的 byte 位移），第「角色索引 × 0xC + 眨眼畫格」項	0002ec90,0002ec96,0002ec99,0002ec9d,0002eca0,0002ecbd,0002ecbe	agent	EDI = 快取起點 + 角色索引 × 0x30，EAX = 畫格索引；讀出後加回起點 EDX 得 RLE 串流位址，以 PUSH EDI 成為 fd2_tile_blit_24x24_with_dialog_bg_fill 第 1 個參數（24×24 RLE 圖塊來源串流）；快取槽以候選陣列取出的角色索引索引	
 I:0002eca2:0	named_const	`SCREEN_PITCH`	0002eca2,0002ecbe	agent	畫面幾何：每列畫完 24 欄後前進 0x140 − 24 【中性寫法】fd2_tile_blit_24x24_with_dialog_bg_fill 第 3 個參數（目的列距）：0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	
 S:0002eca7:R	local_var	框架 −0x14 的區域變數：本列肖像左上角的畫面列	0002eca7,0002ecab-0002ecb2	agent	1 次推入後 ESP 為入口 −0x4C，+0x38 即 −0x14；乘 0x140 得肖像列在畫面中的 byte 位移	
 I:0002ecad:1	stride_part	畫面列距 0x140 的乘法分解：SHL 2 加回原值得 ×5	0002ecab,0002ecad,0002ecb0	agent	(y×4 + y) 再 SHL 6 得 y×0x140	

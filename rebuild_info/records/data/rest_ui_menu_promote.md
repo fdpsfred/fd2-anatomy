@@ -13,9 +13,9 @@
 
 **2. 是非提示框的取消：沿用 dialog.h 的 `DIALOG_PROMPT_CANCELLED`（編排者轉交的 rest_dialog_dialog 事項）。** 三處都是 `fd2_dialog_yes_no_prompt_loop`（0x19953）的回傳值與 −1 比較：0x30F1F `CALL 0x19953`／0x30F24 `MOV ESI,EAX`／0x30F2B `CMP ESI,-0x1`／`JZ 0x30f84`；0x314E8／0x314ED `MOV EBX,EAX`／0x314F9 `CMP EBX,-0x1`／`JZ 0x31396`；0x31D89／0x31D8E `MOV EBX,EAX`／0x31DA4 `CMP EBX,-0x1`／`JZ 0x31db2`。callee 只回傳 1 與 −1（rest_dialog_dialog 的依據 0x19DA3、0x19DC1），與 `enum dialog_prompt_result` 同義。本單位沒有與 1 比較的呼叫處。
 
-**3. 掃描碼：沿用 input.h 的 `enum bios_scancode`（編排者定案，rest_input_input）。** 兩個名單迴圈比較 `fd2_wait_input_with_chapter_dialog_blink`（0x2D85F）的回傳值，它是 `MOVZX EAX,byte ptr [0x53a8e]`（0x2D9EF），即 INT 16h 的 AH，已把 0xE0、0x52 改成 0x1C、0x53 改成 0x01（chintro 設計第 3 項的依據）。招募畫面比較 `fd2_wait_input_with_recruitment_repaint`（0x32004）的回傳值：0x32081 `CALL 0x36d98`（INT 16h，AH=0x10）後，0xE0、0x52 或 AL=0x20 改成 0x1C（0x32090-0x320A8），0x53 改成 0x01（0x320B6-0x320BB），0x320C2 `MOVZX EAX,byte ptr [0x53a8e]` 回傳。0x01、0x1C、0x39、0x48、0x4B、0x4D、0x50 寫 `SCANCODE_ESC`、`SCANCODE_ENTER`、`SCANCODE_SPACE`、`SCANCODE_UP`、`SCANCODE_LEFT`、`SCANCODE_RIGHT`、`SCANCODE_DOWN`。0x31A58 `MOV EBX,0x4d` 是 Enter 處理後把掃描碼改成 → 鍵、讓接下來 0x31AA2 的 → 處理也執行，同一個值寫 `SCANCODE_RIGHT`。全部是 `JZ`／`JNZ` 的等值比較或指定，不必轉型。
+**3. 掃描碼：沿用 input.h 的 `enum bios_scancode`（編排者定案，rest_input_input）。** 兩個名單迴圈比較 `fd2_wait_input_with_town_menu_blink`（0x2D85F）的回傳值，它是 `MOVZX EAX,byte ptr [0x53a8e]`（0x2D9EF），即 INT 16h 的 AH，已把 0xE0、0x52 改成 0x1C、0x53 改成 0x01（chintro 設計第 3 項的依據）。招募畫面比較 `fd2_wait_input_with_recruitment_repaint`（0x32004）的回傳值：0x32081 `CALL 0x36d98`（INT 16h，AH=0x10）後，0xE0、0x52 或 AL=0x20 改成 0x1C（0x32090-0x320A8），0x53 改成 0x01（0x320B6-0x320BB），0x320C2 `MOVZX EAX,byte ptr [0x53a8e]` 回傳。0x01、0x1C、0x39、0x48、0x4B、0x4D、0x50 寫 `SCANCODE_ESC`、`SCANCODE_ENTER`、`SCANCODE_SPACE`、`SCANCODE_UP`、`SCANCODE_LEFT`、`SCANCODE_RIGHT`、`SCANCODE_DOWN`。0x31A58 `MOV EBX,0x4d` 是 Enter 處理後把掃描碼改成 → 鍵、讓接下來 0x31AA2 的 → 處理也執行，同一個值寫 `SCANCODE_RIGHT`。全部是 `JZ`／`JNZ` 的等值比較或指定，不必轉型。
 
-**4. 名單捲動：沿用 ui_menu.h 的 `MENU_PORTRAIT_ROW_VISIBLE_CELLS`（object2_00053f42 交來的寫法）。** `fd2_promote_member_select_loop` 0x31340-0x3134E `游標 − 捲動位移`、`CMP EAX,0x3`／`JL`，不跳時捲動位移加 1（0x31350）並呼叫 0x2E19B 上捲；讀鍵模式是 2（0x312D5 `PUSH 0x2`，`MENU_PANEL_PORTRAIT_ROW`），與 revive 迴圈 0x30D89（object2_00053f42 已認領成同一個名稱）同型。游標與捲動位移都是 `int32`，寫 `data_fd2_ui_menu_cursor_idx - data_fd2_ui_menu_scroll_offset >= MENU_PORTRAIT_ROW_VISIBLE_CELLS`，有號比較編成同一個 `CMP EAX,0x3`／`JL`。
+**4. 名單捲動：沿用 ui_menu.h 的 `MENU_MEMBER_LIST_VISIBLE_ROWS`（object2_00053f42 交來的寫法）。** `fd2_promote_member_select_loop` 0x31340-0x3134E `游標 − 捲動位移`、`CMP EAX,0x3`／`JL`，不跳時捲動位移加 1（0x31350）並呼叫 0x2E19B 上捲；讀鍵模式是 2（0x312D5 `PUSH 0x2`，`MENU_PANEL_MEMBER_LIST`），與 revive 迴圈 0x30D89（object2_00053f42 已認領成同一個名稱）同型。游標與捲動位移都是 `int32`，寫 `data_fd2_ui_menu_cursor_idx - data_fd2_ui_menu_scroll_offset >= MENU_MEMBER_LIST_VISIBLE_ROWS`，有號比較編成同一個 `CMP EAX,0x3`／`JL`。
 
 **5. 面板滑入：沿用 dialog.h 的 `DIALOG_FRAME_BOTTOM_ROW`、`DIALOG_SLIDE_ROWS_PER_FRAME`，畫格初值 5 保留字面（同 chintro 設計第 6 項）。** 兩個名單迴圈先把面板畫在合成緩衝區的第 0x70 列（0x30CCC、0x31286 `ADD EAX,0x8c05`），再以 EBX = 5（0x30CF0、0x312AE）遞減到 0（0x30D12-0x30D15、0x312D0-0x312D3）呼叫 0x1974C `fd2_slide_panel_down_step`，第 1 個參數是 `EBX × 0xD + 0x70`（0x30D03-0x30D09、0x312C1-0x312C7）。0x70 是下方對話框列帶的頂列，0xD 是每格移動的列數，與 rest_dialog_dialog 為 `fd2_close_intro_dialog_with_slide_out`（0x2D339-0x2D33C）訂的寫法相同，寫 `frame_iter * DIALOG_SLIDE_ROWS_PER_FRAME + DIALOG_FRAME_BOTTOM_ROW`。revive 迴圈的 0xD（I:00030d03:2）第 1 階段歸為 plain_value，不在候選中，因 src/ 改寫而認領（同 chintro 的 I:0002e781:2）。畫格初值 5 不是 `DIALOG_SLIDE_OUT_FRAME_END`（滑出是 1～5，滑入是 5～0），asm 中沒有可以連結的名稱，保留字面（promote 迴圈的 I:000312ae:1 在決定表寫 5；revive 迴圈的 I:00030cf0:1 是 plain_value，不認領）。
 
@@ -33,11 +33,11 @@
 
 ## 型別、長度、邊界與依據
 
-- 沒有新增任何 enum、struct 或全域。`INVENTORY_SLOT_NOT_FOUND`（ui_menu.h `enum inventory_slot_search`，值 −1）由 rest_ui_menu_status 新增，本單位依賴它先套用（「## 套用」的前置單位）；與 `int` 回傳值做等值比較（0x3181E、0x3183C `CMP EAX,-0x1`／`JZ`），號性不涉及。其餘沿用的常數都在 HEAD 的 header 中：`MENU_SELECT_*`、`MENU_PORTRAIT_ROW_VISIBLE_CELLS`、`RECRUIT_GRID_COLUMNS`（ui_menu.h）；`DIALOG_PROMPT_CANCELLED`、`DIALOG_FRAME_BOTTOM_ROW`、`DIALOG_SLIDE_ROWS_PER_FRAME`（dialog.h）；`SCANCODE_*`（input.h）；`STATUS_SLIDE_FRAME_COUNT`（anim.h）；`CHAR_YUNI_SUMMONER`（common.h）；`PIXEL_ADDR`、`SCREEN_BASE`、`SCREEN_PITCH`、`WIDE_PANEL_MARGIN`（gfx.h）。
+- 沒有新增任何 enum、struct 或全域。`INVENTORY_SLOT_NOT_FOUND`（ui_menu.h `enum inventory_slot_search`，值 −1）由 rest_ui_menu_status 新增，本單位依賴它先套用（「## 套用」的前置單位）；與 `int` 回傳值做等值比較（0x3181E、0x3183C `CMP EAX,-0x1`／`JZ`），號性不涉及。其餘沿用的常數都在 HEAD 的 header 中：`MENU_SELECT_*`、`MENU_MEMBER_LIST_VISIBLE_ROWS`、`RECRUIT_GRID_COLUMNS`（ui_menu.h）；`DIALOG_PROMPT_CANCELLED`、`DIALOG_FRAME_BOTTOM_ROW`、`DIALOG_SLIDE_ROWS_PER_FRAME`（dialog.h）；`SCANCODE_*`（input.h）；`STATUS_SLIDE_FRAME_COUNT`（anim.h）；`CHAR_YUNI_SUMMONER`（common.h）；`PIXEL_ADDR`、`SCREEN_BASE`、`SCREEN_PITCH`、`WIDE_PANEL_MARGIN`（gfx.h）。
 - `enum menu_select_result` 有負值成員；Ghidra 中已有 `/fd2/ui_menu/menu_select_result`，大小 4，與兩個函式在 EAX 的 4 byte 回傳（0x2D3F8 `MOV EAX,ESI`）相同，`ghidra_apply.py` 依原型的 `int /* enum menu_select_result */` 套用回傳型別，不需手動。`result`、`sel`、`result_flag` 是 `int`，與它的指定與等值比較（0x30E9F、0x31472、0x31BCE、0x31CD4 都是 `JZ`／`JNZ`）沒有號性問題。
 - `DIALOG_PROMPT_CANCELLED`：與 `int typewriter_ret` 的等值比較（`JZ`）。
 - `SCANCODE_*`：只用在等值比較與指定，指令不變。
-- `MENU_PORTRAIT_ROW_VISIBLE_CELLS`、`RECRUIT_GRID_COLUMNS`、`STATUS_SLIDE_FRAME_COUNT`：0x3134E `JL`、0x31ACE `JLE`、0x31AF4 `JGE`、0x31B61 `JG` 都是有號比較，另一個運算元都是有號數，src/ 的常數不轉型（`src_conventions.md`：與有號數比大小的 enum 常數加不加 `(int)` 指令都相同）；`cursor_idx -= RECRUIT_GRID_COLUMNS`、`+=` 是指定，`int ± 常數` 存回 int，位元同 0x31AE2 `SUB`、0x31B08 `ADD`；`i = STATUS_SLIDE_FRAME_COUNT - 1` 與 `i == STATUS_SLIDE_FRAME_COUNT - 1` 是指定與等值比較，位元與 0x319D4、0x319FB 相同。
+- `MENU_MEMBER_LIST_VISIBLE_ROWS`、`RECRUIT_GRID_COLUMNS`、`STATUS_SLIDE_FRAME_COUNT`：0x3134E `JL`、0x31ACE `JLE`、0x31AF4 `JGE`、0x31B61 `JG` 都是有號比較，另一個運算元都是有號數，src/ 的常數不轉型（`src_conventions.md`：與有號數比大小的 enum 常數加不加 `(int)` 指令都相同）；`cursor_idx -= RECRUIT_GRID_COLUMNS`、`+=` 是指定，`int ± 常數` 存回 int，位元同 0x31AE2 `SUB`、0x31B08 `ADD`；`i = STATUS_SLIDE_FRAME_COUNT - 1` 與 `i == STATUS_SLIDE_FRAME_COUNT - 1` 是指定與等值比較，位元與 0x319D4、0x319FB 相同。
 - `frame_iter * DIALOG_SLIDE_ROWS_PER_FRAME + DIALOG_FRAME_BOTTOM_ROW`：`frame_iter` 是 `int`，乘加 enum 常數後整體轉 `(uint32)` 當參數，低 32 位元與 `* 0xd + 0x70` 相同（0x30D03-0x30D09、0x312C1-0x312C7）。
 - `CHAR_YUNI_SUMMONER`：0x31846 是 byte 寫入（`out_target_forms[count]` 是 `uint8`），0x3150F 是 32 位元區域變數的等值比較，值 0x34 放得下，號性不涉及。
 - `PIXEL_ADDR(...)` 都是常數運算式：`PIXEL_ADDR(0, SCREEN_PITCH, 0x5c, 7)` = 0x91C、`PIXEL_ADDR(0, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x5E)` = 0x7585、`PIXEL_ADDR(0, SCREEN_PITCH, 5, 7)` = 0x8C5、`PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 95, 119)` = 0xA951F，加到 `uint32` 上，位元不變。
@@ -52,7 +52,7 @@ followups.tsv 沒有第 1 階段留給本票的線索。前一次執行的意見
 2. 編排者轉交 rest_dialog_dialog（7d880b94）「## 交出的事項」（`fd2_dialog_yes_no_prompt_loop` 回傳值與 1、−1 的比較沿用 `DIALOG_PROMPT_*`；該紀錄列出本檔第 599、965、1031 行，是三個呼叫行，比較在 HEAD 第 602、969、1034 行）：同意，三處 −1 比較寫 `DIALOG_PROMPT_CANCELLED`（設計第 2 項）；本檔沒有與 1 比較的呼叫處。同一紀錄的另一則（0x31367、0x30DA5 的選單結果碼若同義可沿用 `enum dialog_prompt_result`）：不沿用，改用 `enum menu_select_result`（設計第 1 項；0 是迴圈條件）。依據：00030f1f, 00030f24, 00030f2b, 000314e8, 000314ed, 000314f9, 00031d89, 00031d8e, 00031da4, 00030db6, 00031378。
 3. object2_00053a81.md「## 交出的事項」（選取結果碼 1 與 −1、0 用同一組 enum，0x31367、0x30DA5 共用 0x2D3F8 的尾段）與 rest_ui_menu_chintro.md「## 交出的事項」（照抄 `enum menu_select_result`）：成立。該 enum 已在 HEAD 的 ui_menu.h（chintro 已 commit），本單位直接沿用，不必照抄插入（設計第 1 項）。依據：000311f2, 00031367, 00031373, 00031378, 00031380, 00030c38, 00030da5, 00030db1, 00030db6, 00030dbe, 0002d3f8。
 4. rest_save_save.md「## 交出的事項」第 1 則（`fd2_save_slot_selector_ui` 的結果碼改用 `enum menu_select_result`，並請編排者一併定案 0x31367、0x30DA5）：本單位的兩筆讀過 asm，與 0x30566／0x30711／0x3071D／0x3072A 的存檔選單迴圈同型，用 `enum menu_select_result`，與該紀錄的提議一致。enum 註解只列 chintro 的三個函式，本單位不改它（避免與其他單位的修改重疊），交給編排者（交出的事項）。依據：00031367, 00031380, 00030da5, 00030dbe, 0002d3f8。
-5. object2_00053f42.md「## 交出的事項」（I:0003134b:1 寫 `MENU_PORTRAIT_ROW_VISIBLE_CELLS`，promote.c 第 283 行 `> 2` 改成 `> (int)MENU_PORTRAIT_ROW_VISIBLE_CELLS - 1`）：成立，照做（設計第 4 項）。依據：00031340, 00031345, 0003134b, 0003134e, 00031350, 000312d5。
+5. object2_00053f42.md「## 交出的事項」（I:0003134b:1 寫 `MENU_MEMBER_LIST_VISIBLE_ROWS`，promote.c 第 283 行 `> 2` 改成 `> (int)MENU_MEMBER_LIST_VISIBLE_ROWS - 1`）：成立，照做（設計第 4 項）。依據：00031340, 00031345, 0003134b, 0003134e, 00031350, 000312d5。
 6. params_gfx_rndmenu.md「## 交出的事項」（I:00031ae2:1、I:00031b08:1、I:00031acb:1、I:00031aef:1 寫 `RECRUIT_GRID_COLUMNS` 的運算式；標頭第 666、689 行的 0x13／0x0F 可改用常數名）：前半成立，照做，號性依 asm 加 `(int)`（設計第 7 項）。標頭的改寫該紀錄也交給第 36 張，本單位不改函式標頭（標頭是 plate 的正本），留給第 36 張。依據：00031acb, 00031ace, 00031ae2, 00031aea-00031af4, 00031b08。
 7. rest_spell_spellsel.md「## 交出的事項」（promote.c 第 794、853 行附近的狀態畫面滑動迴圈用 `STATUS_SLIDE_FRAME_COUNT`）：成立，照做，滑出條件加 `(int)`（設計第 6 項）；實際位置是第 789、790、853 行。依據：000319d4, 000319f6-000319f9, 000319fb, 00031b3e, 00031b5e, 00031b61。
 8. consts_char_id.md「## 交出的事項」rest_ui_menu_promote 一則（I:00031846:1 與 0x3150F 寫 `CHAR_YUNI_SUMMONER` 或退回）：成立，本單位認領並寫 `CHAR_YUNI_SUMMONER`（設計第 9 項）。同紀錄「其他單位候選中的角色編號」一則（0x31C93、0x31D05、0x31CB6、0x31D28、0x31CC7、0x31D32）已由 params_util_misc 認領（該紀錄後續事項第 2 項），src/ 已是 `CHAR_JONAH`、`CHAR_YUNI`、`CHAR_AZIMEGI`；`fd2_check_party_has_char_id(0x12)` 在 promote.c 已是 `CHAR_MITTI`（0x31C49）。都不是本單位的紀錄，不處理。依據：00031829, 0003182e-0003183f, 00031846, 0003150f, 00031514, 00031c49。
@@ -77,7 +77,7 @@ followups.tsv 沒有第 1 階段留給本票的線索。前一次執行的意見
 
 ## 套用
 
-**前置單位**：rest_ui_menu_status（第 6 項用到它在 ui_menu.h 新增的 `INVENTORY_SLOT_NOT_FOUND`；rest_ui_menu_status commit 前回報 blocked）。其他用到的名稱（`MENU_SELECT_*`、`MENU_PORTRAIT_ROW_VISIBLE_CELLS`、`RECRUIT_GRID_COLUMNS`、`DIALOG_PROMPT_CANCELLED`、`DIALOG_FRAME_BOTTOM_ROW`、`DIALOG_SLIDE_ROWS_PER_FRAME`、`SCANCODE_*`、`STATUS_SLIDE_FRAME_COUNT`、`CHAR_YUNI_SUMMONER`、`PIXEL_ADDR`、`SCREEN_BASE`、`SCREEN_PITCH`、`WIDE_PANEL_MARGIN`）都已在 HEAD 的 header 中。本單位不新增共用定義。
+**前置單位**：rest_ui_menu_status（第 6 項用到它在 ui_menu.h 新增的 `INVENTORY_SLOT_NOT_FOUND`；rest_ui_menu_status commit 前回報 blocked）。其他用到的名稱（`MENU_SELECT_*`、`MENU_MEMBER_LIST_VISIBLE_ROWS`、`RECRUIT_GRID_COLUMNS`、`DIALOG_PROMPT_CANCELLED`、`DIALOG_FRAME_BOTTOM_ROW`、`DIALOG_SLIDE_ROWS_PER_FRAME`、`SCANCODE_*`、`STATUS_SLIDE_FRAME_COUNT`、`CHAR_YUNI_SUMMONER`、`PIXEL_ADDR`、`SCREEN_BASE`、`SCREEN_PITCH`、`WIDE_PANEL_MARGIN`）都已在 HEAD 的 header 中。本單位不新增共用定義。
 
 src/ 修改只是把字面值換成值相同的常數、改兩個原型的註明與補一段註解，FD2.EXE 預期逐 byte 不變，以 `apply.py gate` 判定（應為 identical）；任何一項使 FD2.EXE 改變時，還原那一項並回報 blocked。行號是 HEAD 的行號，以引號中的原文定位；同一行的其他文字若已被別的單位改寫，只替換本項指名的那個值。
 
@@ -108,7 +108,7 @@ src/ 修改只是把字面值換成值相同的常數、改兩個原型的註明
    - 第 259 行 `        fd2_slide_panel_down_step((uint32)(frame_iter * 0xd + 0x70),` → `        fd2_slide_panel_down_step((uint32)(frame_iter * DIALOG_SLIDE_ROWS_PER_FRAME + DIALOG_FRAME_BOTTOM_ROW),`（0x312C1、0x312C4）。第 258 行的 `frame_iter = 5` 不動。
    - 第 266 行 `scancode == 0x48` → `scancode == SCANCODE_UP`（0x312DF）。
    - 第 279 行 `scancode == 0x50` → `scancode == SCANCODE_DOWN`（0x3132A）。
-   - 第 283 行 `                          data_fd2_ui_menu_scroll_offset) > 2) {` → `                          data_fd2_ui_menu_scroll_offset) > (int)MENU_PORTRAIT_ROW_VISIBLE_CELLS - 1) {`（0x3134B）。
+   - 第 283 行 `                          data_fd2_ui_menu_scroll_offset) > 2) {` → `                          data_fd2_ui_menu_scroll_offset) > (int)MENU_MEMBER_LIST_VISIBLE_ROWS - 1) {`（0x3134B）。
    - 第 292 行 `scancode == 0x1c || scancode == 0x39` → `scancode == SCANCODE_ENTER || scancode == SCANCODE_SPACE`（0x3135D、0x31362）。
    - 第 293 行 `            result = 1;` → `            result = MENU_SELECT_CONFIRMED;`（0x31367）。
    - 第 295 行 `scancode == 1` → `scancode == SCANCODE_ESC`（0x3136E）。
@@ -171,13 +171,13 @@ src/ 修改只是把字面值換成值相同的常數、改兩個原型的註明
 | local:fd2_run_recruitment_or_branch_screen:iter | 0xb | 2 | STATUS_SLIDE_FRAME_COUNT - 1 | 000319d4, 000319ee, 000319f6-000319f9, 000319fb | 狀態畫面滑入的第一格（最後畫格索引） |
 | local:fd2_run_recruitment_or_branch_screen:result_flag | 0x1 | 2 | MENU_SELECT_CONFIRMED | 00031a6c, 00031b36, 00031bce | 招募選取確定 |
 | ret:fd2_find_inventory_slot_with_item | 0xffffffff | 2 | INVENTORY_SLOT_NOT_FOUND | 00031816, 0003181e, 00031821, 00031834, 0003183c, 0003183f, 000318a3 | 背包中找不到該道具（callee 0x318A3 的回傳值）；名稱由 rest_ui_menu_status 新增 |
-| ret:fd2_wait_input_with_chapter_dialog_blink | 0x1 | 2 | SCANCODE_ESC | 0002d9ef, 00030dac, 0003136e | Esc 掃描碼（Delete 已由 callee 改成它） |
-| ret:fd2_wait_input_with_chapter_dialog_blink | 0x1c | 2 | SCANCODE_ENTER | 0002d9ef, 00030d9b, 0003135d | Enter 掃描碼 |
-| ret:fd2_wait_input_with_chapter_dialog_blink | 0x39 | 2 | SCANCODE_SPACE | 0002d9ef, 00030da0, 00031362 | 空白鍵掃描碼 |
-| ret:fd2_wait_input_with_chapter_dialog_blink | 0x48 | 2 | SCANCODE_UP | 0002d9ef, 00030d21, 000312df | ↑ 掃描碼 |
-| ret:fd2_wait_input_with_chapter_dialog_blink | 0x50 | 2 | SCANCODE_DOWN | 0002d9ef, 00030d68, 0003132a | ↓ 掃描碼 |
+| ret:fd2_wait_input_with_town_menu_blink | 0x1 | 2 | SCANCODE_ESC | 0002d9ef, 00030dac, 0003136e | Esc 掃描碼（Delete 已由 callee 改成它） |
+| ret:fd2_wait_input_with_town_menu_blink | 0x1c | 2 | SCANCODE_ENTER | 0002d9ef, 00030d9b, 0003135d | Enter 掃描碼 |
+| ret:fd2_wait_input_with_town_menu_blink | 0x39 | 2 | SCANCODE_SPACE | 0002d9ef, 00030da0, 00031362 | 空白鍵掃描碼 |
+| ret:fd2_wait_input_with_town_menu_blink | 0x48 | 2 | SCANCODE_UP | 0002d9ef, 00030d21, 000312df | ↑ 掃描碼 |
+| ret:fd2_wait_input_with_town_menu_blink | 0x50 | 2 | SCANCODE_DOWN | 0002d9ef, 00030d68, 0003132a | ↓ 掃描碼 |
 | ret:fd2_wait_input_with_recruitment_repaint | 0x4d | 2 | SCANCODE_RIGHT | 000320c2, 00031a58, 00031aa2 | → 掃描碼；0x31A58 是 Enter 後改成 → 鍵的指定 |
-| expr:INT_SUB | 0x3 | 1 | MENU_PORTRAIT_ROW_VISIBLE_CELLS | 00031340-0003134e, 00031350, 000312d5 | 肖像列一頁 3 格；src/ 寫 > (int)MENU_PORTRAIT_ROW_VISIBLE_CELLS - 1 |
+| expr:INT_SUB | 0x3 | 1 | MENU_MEMBER_LIST_VISIBLE_ROWS | 00031340-0003134e, 00031350, 000312d5 | 肖像列一頁 3 格；src/ 寫 > (int)MENU_MEMBER_LIST_VISIBLE_ROWS - 1 |
 | expr:INT_XOR\|local:fd2_run_recruitment_or_branch_screen:cursor_idx\|m:g:data_fd2_shared_menu_party_member_count | 0x9 | 1 | RECRUIT_GRID_COLUMNS - 1 | 00031acb, 00031ace, 00031ae2 | 招募格子第一列最後一格；有號 JLE，src/ 寫 cursor_idx > RECRUIT_GRID_COLUMNS - 1 |
 | local:fd2_promote_member_select_loop:frame_iter | 0x5 | 1 | 5 | 000312ae, 000312d0-000312d3 | 滑入畫格初值，保留字面（不是 DIALOG_SLIDE_OUT_FRAME_END） |
 | local:fd2_promote_member_select_loop:frame_iter | 0xd | 1 | DIALOG_SLIDE_ROWS_PER_FRAME | 000312c1, 000312c4, 000312c8 | 滑入面板每格移動 13 列 |
@@ -231,7 +231,7 @@ src/ 修改只是把字面值換成值相同的常數、改兩個原型的註明
 | I:000312c4:1 | DIALOG_FRAME_BOTTOM_ROW | 滑入面板最後停留的頂列 |
 | I:000312df:1 | SCANCODE_UP | ↑ 掃描碼 |
 | I:0003132a:1 | SCANCODE_DOWN | ↓ 掃描碼 |
-| I:0003134b:1 | MENU_PORTRAIT_ROW_VISIBLE_CELLS | 肖像列一頁 3 格；src/ 寫 >= MENU_PORTRAIT_ROW_VISIBLE_CELLS（原版 CMP EAX,3／JL） |
+| I:0003134b:1 | MENU_MEMBER_LIST_VISIBLE_ROWS | 肖像列一頁 3 格；src/ 寫 >= MENU_MEMBER_LIST_VISIBLE_ROWS（原版 CMP EAX,3／JL） |
 | I:0003135d:1 | SCANCODE_ENTER | Enter 掃描碼 |
 | I:00031362:1 | SCANCODE_SPACE | 空白鍵掃描碼 |
 | I:00031367:1 | MENU_SELECT_CONFIRMED | 選取迴圈的確認結果 |

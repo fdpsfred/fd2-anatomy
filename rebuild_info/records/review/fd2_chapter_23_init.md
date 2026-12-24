@@ -23,7 +23,7 @@
 | 000337e1-00033805 | src/field/chinit.c:1114-1115 | 行為相同 | 同 0x33742 段的九個參數，頁編號 3 |
 | 00033808-00033808 | src/field/chinit.c:1116 | 行為相同 | 以 32 位元把 0 寫入 [0x51A83] `data_fd2_battle_cursor_overlay_mode`；src/ 寫 `CURSOR_OVERLAY_NONE`（值 0） |
 | 00033812-0003381b | src/field/chinit.c:1117 | 行為相同 | 先推入 Y＝0xD、後推入 X＝0xE，呼叫 fd2_pan_cursor_and_window，`ADD ESP,8` 清除 |
-| 0003381e-00033825 | src/field/chinit.c:1118 | 行為相同 | 推入出場群組 1，呼叫 0x10B4E fd2_load_chapter_portraits_and_dump_tmp（cdecl 一個參數），`ADD ESP,4` 清除 |
+| 0003381e-00033825 | src/field/chinit.c:1118 | 行為相同 | 推入出場群組 1，呼叫 0x10B4E fd2_place_spawn_group_and_dump_tmp（cdecl 一個參數），`ADD ESP,4` 清除 |
 | 00033828-00033832 | src/field/chinit.c:1119 | 行為相同 | delay(0xC8)，200 毫秒 |
 | 00033835-00033846 | src/field/chinit.c:1120 | 行為相同 | 由右至左推入亮度增量 0xFF、最後索引 0xFF `VGA_DAC_LAST_INDEX`、起始索引 0，呼叫 fd2_set_vga_palette_range_with_add，`ADD ESP,0xc` 清除 |
 | 00033849-00033850 | src/field/chinit.c:1121 | 行為相同 | delay(0x64)，100 毫秒 |

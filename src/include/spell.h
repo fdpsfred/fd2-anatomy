@@ -44,7 +44,7 @@ enum spell_list_highlight {
 
 /* Warp portal of fd2_animate_warp_portal_open_at: WARP_PORTAL_FRAME_COUNT
  * frames; frame n draws sprite WARP_PORTAL_FIRST_SPRITE + n of the sheet at
- * data_fd2_resource_portrait_sheet_ptr (FDOTHER_PORTRAIT_SPRITES). */
+ * data_fd2_resource_effect_sheet_ptr (FDOTHER_EFFECT_SPRITES). */
 enum warp_portal_open_anim {
     WARP_PORTAL_FIRST_SPRITE = 0x72, /* sprite of frame 0 */
     WARP_PORTAL_FRAME_COUNT  = 0xB   /* 11 frames: sprites 0x72..0x7C */
@@ -60,7 +60,7 @@ enum earthquake_shake_anim {
     EARTHQUAKE_TREMOR_CYCLE           = 4
 };
 
-/* Radial sprite scatter of fd2_execute_aoe_spell_with_caster_portrait_radial_scatter
+/* Radial sprite scatter of fd2_animate_radial_scatter_rising_sprites
  * and fd2_scatter_sprite_around_origin_with_random_offset, in battle view
  * pixel coordinates. A sprite is drawn only when 0 < x < AOE_SCATTER_SPRITE_X_END
  * and 0 < y < AOE_SCATTER_SPRITE_Y_END. It rises 1..AOE_SCATTER_RISE_SPEED_COUNT
@@ -130,7 +130,7 @@ enum spell_palette_flash {
 /* ---- globals ---- */
 extern uint32 data_fd2_battle_teleport_dest_world_x;                    /* 0x51CF9 */
 extern uint32 data_fd2_battle_teleport_dest_world_y;                    /* 0x51CFD */
-extern int32 data_fd2_battle_spell_aoe_count_and_fx_queue_idx;          /* 0x53EC4 */
+extern int32 data_fd2_battle_floating_damage_queue_count;          /* 0x53EC4 */
 
 extern void (*const data_fd2_battle_spell_handler_table[28])(uint32, uint32, uint8 *); /* 0x51D01 */
 
@@ -166,7 +166,7 @@ void fd2_execute_variant_b_heal_cast(uint32 caster_idx, uint32 /* enum spell_id 
 void fd2_cast_screen_wide_spell_with_fade(uint32 epicenter_tile_x, uint32 epicenter_tile_y, uint32 starting_radius, int radius_increment);
 void fd2_play_rising_pre_cast_effect(int caster_idx, int radius, int radius_step);
 void fd2_play_variant_b_slide_pre_effect(int radius, int radius_step);
-void fd2_execute_aoe_spell_with_caster_portrait_radial_scatter(int, int, int, int, int, int, uint32 *);
+void fd2_animate_radial_scatter_rising_sprites(int, int, int, int, int, int, uint32 *);
 void fd2_scatter_sprite_around_origin_with_random_offset(int scatter_range_max, int sprite_idx, int16 *sprite_x, int16 *sprite_y, uint8 *sprite_rise_speed, int origin_x, int origin_y);
 void fd2_animate_warp_teleport_char(uint32, uint32, uint32, uint32, uint32);
 void fd2_animate_warp_portal_open_at(uint32, uint32, uint32);

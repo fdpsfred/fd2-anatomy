@@ -7,7 +7,7 @@
 
 本單位的 7 筆必要候選都是 `fd2_pathfind_to_destination`（0x4E1A6）呼叫點推入的立即數，分成兩種參數：
 
-1. **第 8 個參數（鄰格步驟模式）的 0、1、2，共 5 筆：沿用 HEAD 中 `src/include/util.h` 已有的 `enum pathfind_mode`（object3_00060000 定義並已審核通過），不另取名稱。** callee 在 0x4E1E3 `MOV EAX,[EBP+0x24]`、0x4E1E6 `MOV [0x6017A],AL` 把這個參數的低 byte 存進 `data_fd2_battle_pathfind_mode_flags`，該全域已註明 `/* enum pathfind_mode */`，只做相等比較（0x4E35B 與 1、0x4E385 與 2）。各呼叫點（引數由右往左推入，第 8 個參數是緊接在 `[0x53A69]`、`[0x53A51]` 兩個 dword 之後推入的那一個）：
+1. **第 8 個參數（鄰格步驟模式）的 0、1、2，共 5 筆：沿用 HEAD 中 `src/include/util.h` 已有的 `enum pathfind_mode`（object3_00060000 定義並已審核通過），不另取名稱。** callee 在 0x4E1E3 `MOV EAX,[EBP+0x24]`、0x4E1E6 `MOV [0x6017A],AL` 把這個參數的低 byte 存進 `data_fd2_battle_pathfind_mode`，該全域已註明 `/* enum pathfind_mode */`，只做相等比較（0x4E35B 與 1、0x4E385 與 2）。各呼叫點（引數由右往左推入，第 8 個參數是緊接在 `[0x53A69]`、`[0x53A51]` 兩個 dword 之後推入的那一個）：
    - 0x14C22 `PUSH 0x0`（fd2_ai_walk_to_target_tile 第一次直接尋路，可用步數是角色的剩餘移動力）、0x14E81 `PUSH 0x0`（同函式最後走向選定格的尋路）、0x189D9 `PUSH 0x0`（fd2_player_action_menu_loop 玩家移動）：`PATHFIND_MODE_PATH`。
    - 0x14C67 `PUSH 0x1`（fd2_ai_walk_to_target_tile 第一次回傳 0xFF 後的長距離重試，0x14C42 `CMP EAX,0xff`／0x14C47 JNZ）：`PATHFIND_MODE_PATH_TIEBREAK`。
    - 0x1419D `PUSH 0x2`（fd2_ai_seek_optimal_position，目的地引數是 0x1419F、0x141A1 的兩個 0，輸出緩衝區是 0x141A3 `LEA EAX,[ESP+0x18]` 的 2 byte 區域變數 `dst_xy`，0x141E2、0x141E7 讀回 x、y）：`PATHFIND_MODE_LOCATE`。

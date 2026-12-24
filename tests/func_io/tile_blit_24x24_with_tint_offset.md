@@ -1,6 +1,6 @@
 # 法術命中標示圖塊繪製
 
-`fd2_tile_blit_24x24_with_tint_offset(rle_stream, dst_buf, stride, color_base, tint_offset)`（`src/gfx/blittile.c`）把 24 × 24 的 RLE 精靈畫進緩衝區，每個畫出的像素換成 `((來源像素 + tint_offset) & 7) + color_base`。精靈取自遊戲檔 FDICON.B24（精靈快取由 `fd2_load_portrait_to_cache` 從這個檔讀入），色帶起點取 `data_fd2_animation_spell_overlay_blink_color_base_table` 中出現的值、旋轉量取呼叫者 `fd2_animate_spell_overlay_blink` 會傳的 0～7、列距是它傳的 0x1C8，都是遊戲的真實資料。
+`fd2_tile_blit_24x24_with_tint_offset(rle_stream, dst_buf, stride, color_base, tint_offset)`（`src/gfx/blittile.c`）把 24 × 24 的 RLE 精靈畫進緩衝區，每個畫出的像素換成 `((來源像素 + tint_offset) & 7) + color_base`。精靈取自遊戲檔 FDICON.B24（精靈快取由 `fd2_load_map_sprites_to_cache` 從這個檔讀入），色帶起點取 `data_fd2_animation_spell_overlay_blink_color_base_table` 中出現的值、旋轉量取呼叫者 `fd2_animate_spell_overlay_blink` 會傳的 0～7、列距是它傳的 0x1C8，都是遊戲的真實資料。
 
 選的 6 張精靈與它們涵蓋的路徑同 `tests/timing/tile_blit_24x24_with_tint_offset.md`：連續填色、逐像素上色與長度 24 的跳過；長度 24 的逐像素上色；長度 24 的連續填色；四種命令都有、含 8 個隔點填色；全部透明；肖像第 0～2 張中最長的一張。
 

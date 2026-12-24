@@ -6,7 +6,7 @@
 - 第 1 個堆疊參數（入口 ESP +4，cdecl 堆疊呼叫、呼叫者清除，經 0x22BBE 的共用尾段以不帶位元組數的 RET 返回）：施法者的 `runtime_char` 索引，本體只原樣轉傳給 fd2_animate_spell_impact_per_target 與 fd2_animate_status_effect_overlay_flicker 的第 1 個參數，而兩者依各自紀錄都不讀它。依據：000229b2, 000229b6, 000229c8, 000229cc, 00022bbe
 - 第 2 個堆疊參數（入口 ESP +8）：目標數，轉傳給兩個動畫函式當目標數，並當目標迴圈的有號上限。依據：000229ac, 000229c2, 000229e5, 000229e9
 - 第 3 個堆疊參數（入口 ESP +0xC）：目標的戰場 `runtime_char` 索引 byte 陣列位址，轉傳給兩個動畫函式，迴圈內每項乘 0x50 取目標紀錄，並把該 byte 傳給 fd2_show_miss_indicator 或 fd2_show_damage_number。依據：000229a8, 000229be, 000229ef, 000229f3, 00022a26, 000229d8, 00022a51
-- 沒有回傳值的用途：最後呼叫 fd2_animate_spell_projectile_paths 後 JMP 到 0x22BBE 的 ADD ESP,0x4、POP 四個暫存器、RET，本體沒有設定 EAX 結果。依據：00022a7b, 00022a80, 00022bbe
+- 沒有回傳值的用途：最後呼叫 fd2_animate_floating_damage_queue 後 JMP 到 0x22BBE 的 ADD ESP,0x4、POP 四個暫存器、RET，本體沒有設定 EAX 結果。依據：00022a7b, 00022a80, 00022bbe
 
 ## 手寫組語函式
 - 否：入口是 `PUSH 0x28` 加 `CALL __CHK` 的編譯器序言，之後保存 EBX/ESI/EDI/EBP、SUB ESP,0x4 配置區域槽，有號除法以 SAR 31 加 IDIV 編碼，結尾跳到其他函式共用的編譯器尾段。依據：00022997, 0002299c, 000229a1-000229a5, 00022a3c, 00022a3f, 00022a80
@@ -19,7 +19,7 @@
 
 ## 痕跡候選
 - 第 1 個參數（施法者索引）本體從不使用，只轉傳給兩個依各自紀錄都不讀第 1 個參數的動畫函式。依據：000229b2, 000229c8
-- 本體尾段 0x22A7B（CALL fd2_animate_spell_projectile_paths 與 JMP 0x22BBE）也是 fd2_cast_status_inflict_spell 在 0x22E3C 以 JMP 跳入的共用尾段。依據：00022a7b, 00022a80
+- 本體尾段 0x22A7B（CALL fd2_animate_floating_damage_queue 與 JMP 0x22BBE）也是 fd2_cast_status_inflict_spell 在 0x22E3C 以 JMP 跳入的共用尾段。依據：00022a7b, 00022a80
 
 ## 只以位址傳出的堆疊實體
 - 無：函式中沒有把堆疊位址複製到其他暫存器或傳給 callee，傳給 callee 的都是參數值、常數與目標索引。依據：000229a8-000229b2, 00022a51-00022a57

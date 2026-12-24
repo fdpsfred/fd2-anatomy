@@ -54,8 +54,8 @@ len = (cmd & 0x3F) + 1        (1..64)
 
 decoder 維護兩個 state global (blitspr.c:19-20、486-487)：
 
-- `data_fd2_graphics_rle_blit_cur_width @ 0x627B4` — 目前 row 寬度
-- `data_fd2_graphics_rle_blit_remaining_rows @ 0x627B6` — 剩餘 row 數
+- `data_fd2_graphics_blit_width @ 0x627B4` — 目前 row 寬度
+- `data_fd2_graphics_blit_row_count @ 0x627B6` — 剩餘 row 數
 
 每個 command 從 row 寬度計數扣掉它消耗的欄數 (stretched 扣 `2*len`，其餘扣
 `len`)。計數歸零時，dst 前進到下一列 (`dst += stride - width`)，剩餘 row 數遞減，

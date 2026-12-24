@@ -14,8 +14,8 @@
  * (data_fd2_chapter_current_chapter_id) from its beginning.
  *
  * The battle end code is reset to BATTLE_END_CONTINUE, the chapter's
- * battle data is loaded (fd2_load_chapter_battle_data), the tile event
- * consumed flags are cleared, and the view window and the cursor are
+ * battle data is loaded (fd2_load_chapter_battle_data), the event
+ * state bytes are cleared, and the view window and the cursor are
  * put at the top left corner of the map. The first frame is composed
  * with the cursor overlay off (CURSOR_OVERLAY_NONE) while the palette
  * is still black; the overlay is then set to
@@ -27,8 +27,8 @@ void fd2_init_battle_state_for_chapter(void)
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     data_fd2_battle_end_code = BATTLE_END_CONTINUE;
     fd2_load_chapter_battle_data(data_fd2_chapter_current_chapter_id);
-    memset((void *)data_fd2_field_map_tile_event_consumed_flags_ptr,
-           0, TILE_EVENT_FLAGS_SIZE);
+    memset((void *)data_fd2_chapter_event_state_ptr,
+           0, CHAPTER_EVENT_STATE_SIZE);
     data_fd2_battle_view_window_origin_x = 0;
     data_fd2_battle_view_window_origin_y = 0;
     data_fd2_battle_cursor_world_x = 0;
@@ -52,12 +52,12 @@ void fd2_init_battle_state_for_chapter(void)
  * spawn_idx selects chapter_battle_setup.spawn_records[spawn_idx] and
  * the matching char_spawn_pos_table.positions[spawn_idx]; fdicon_fp is
  * the open FDICON.B24 FILE *, only passed on to
- * fd2_load_portrait_to_cache.
+ * fd2_load_map_sprites_to_cache.
  *
  * Position. Every living unit already placed is marked on the tile map
  * first (fd2_mark_opposing_unit_tiles, once with each selector
  * value; the marks are cleared again once the position is chosen).
- * While data_fd2_chapter_init_phase_flag is 0 the unit goes to the tile
+ * While data_fd2_chapter_spawn_exact_position_flag is 0 the unit goes to the tile
  * without BATTLE_TILE_FLAG_UNIT that is nearest to the wanted position
  * by Manhattan distance; of equally near tiles the last one in row
  * order wins, and tiles further than 0xFF are not taken. When no tile
@@ -133,7 +133,7 @@ void fd2_init_runtime_char_for_battle(uint32 spawn_idx, uint32 fdicon_fp)
     fd2_mark_opposing_unit_tiles(0);
     fd2_mark_opposing_unit_tiles(1);
 
-    if (data_fd2_chapter_init_phase_flag == 0) {
+    if (data_fd2_chapter_spawn_exact_position_flag == 0) {
         for (y = 0; y < data_fd2_battle_map_height_tiles; y++) {
             for (x = 0; x < data_fd2_battle_map_width_tiles; x++) {
                 if (data_fd2_battle_tile_map_ptr
@@ -162,11 +162,11 @@ void fd2_init_runtime_char_for_battle(uint32 spawn_idx, uint32 fdicon_fp)
      * read through the address expression itself, not through record
      * (0x10D6C-0x10D7F). */
     record = (const char_spawn_record *)(
-        (const uint8 *)data_fd2_tile_event_data_table_ptr
+        (const uint8 *)data_fd2_chapter_battle_setup_ptr
         + spawn_idx * sizeof(char_spawn_record)
         + offsetof(chapter_battle_setup, spawn_records));
     char_id = ((const char_spawn_record *)(
-        (const uint8 *)data_fd2_tile_event_data_table_ptr
+        (const uint8 *)data_fd2_chapter_battle_setup_ptr
         + spawn_idx * sizeof(char_spawn_record)
         + offsetof(chapter_battle_setup, spawn_records)))->char_id;
     level = record->level;
@@ -201,7 +201,7 @@ void fd2_init_runtime_char_for_battle(uint32 spawn_idx, uint32 fdicon_fp)
 
     unit->pos_x = (uint8)spawn_x;
     unit->pos_y = (uint8)spawn_y;
-    unit->sprite_slot = (uint8)fd2_load_portrait_to_cache((uint32)char_id, fdicon_fp);
+    unit->sprite_slot = (uint8)fd2_load_map_sprites_to_cache((uint32)char_id, fdicon_fp);
     unit->facing = FACING_DOWN;
     unit->walk_phase = 0;
     unit->flags = 0;
@@ -450,22 +450,22 @@ void fd2_clear_all_chars_acted_flag(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_set_chapter_init_done_flag @ 0x33FAF
+ * fd2_set_confirm_wait_done_flag @ 0x33FAF
  *
- * Unconditionally set chapter_init_done_flag (byte @ 0x53A44) to 1.
+ * Unconditionally set data_fd2_ui_confirm_wait_done_flag (byte @ 0x53A44) to 1.
  *
  * Sole caller fd2_game_main_loop runs this in a
- *   while (chapter_init_done_flag == 0) fd2_set_chapter_init_done_flag();
+ *   while (data_fd2_ui_confirm_wait_done_flag == 0) fd2_set_confirm_wait_done_flag();
  * spin on the action/confirm (Space/Enter) key path. Because the flag is
  * BSS-cleared at load and this setter always writes 1, the loop body runs
- * exactly once -- on the first confirm press while the click-debounce skip
+ * exactly once -- on the first confirm press while the skip
  * count is zero -- latching the flag 0 -> 1; later confirm presses skip it.
  * The flag has exactly one reader (that loop condition) and one writer
  * (this function).
  * ---------------------------------------------------------------- */
-void fd2_set_chapter_init_done_flag(void)
+void fd2_set_confirm_wait_done_flag(void)
 {
-    data_fd2_chapter_init_done_flag = 1;
+    data_fd2_ui_confirm_wait_done_flag = 1;
 }
 
 /* ----------------------------------------------------------------
@@ -523,12 +523,11 @@ void *fd2_convert_battle_tiles_to_24px(void)
     return sheet;
 }
 
-/* data_fd2_chapter_init_done_flag @ 0x53A44
+/* data_fd2_ui_confirm_wait_done_flag @ 0x53A44
  *
  * Becomes 1 at the first Space or Enter that fd2_game_main_loop handles while
- * data_fd2_ui_click_debounce_skip_count is 0, and is never cleared again.
+ * data_fd2_ui_confirm_wait_skip_count is 0, and is never cleared again.
  *
- * The only reader is the loop there that calls fd2_set_chapter_init_done_flag
- * until the flag is set (0x118A3), so it has no effect on the game: in spite of
- * the name it neither follows nor controls the initialisation of a chapter. */
-uint8  data_fd2_chapter_init_done_flag;
+ * The only reader is the loop there that calls fd2_set_confirm_wait_done_flag
+ * until the flag is set (0x118A3), so it has no effect on the game. */
+uint8  data_fd2_ui_confirm_wait_done_flag;

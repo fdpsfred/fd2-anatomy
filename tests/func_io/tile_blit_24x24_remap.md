@@ -1,6 +1,6 @@
 # 套色圖塊繪製
 
-`fd2_tile_blit_24x24_remap(rle_stream, dst_buf, stride, palette_remap)`（`src/gfx/blittile.c`）把一個 24 × 24 的 RLE 圖塊經換色表畫進緩衝區。輸入取自 CH08 待命快照：圖塊表是遊戲為這一章從 FDSHAP.DAT 載入的圖塊表 7（`data_fd2_battle_scene_tile_gfx_ptr` 所指），換色表是 `data_fd2_tile_anim_table_base` 的換色表，都是遊戲的真實資料。
+`fd2_tile_blit_24x24_remap(rle_stream, dst_buf, stride, palette_remap)`（`src/gfx/blittile.c`）把一個 24 × 24 的 RLE 圖塊經換色表畫進緩衝區。輸入取自 CH08 待命快照：圖塊表是遊戲為這一章從 FDSHAP.DAT 載入的圖塊表 7（`data_fd2_battle_scene_tile_gfx_ptr` 所指），換色表是 `data_fd2_graphics_palette_remap_tables_base` 的換色表，都是遊戲的真實資料。
 
 選的 4 個圖塊與它們涵蓋的路徑同 `tests/timing/tile_blit_24x24_remap.md`：圖塊 9（四種命令，真實資料中的全部路徑）、圖塊 12（連續填色長度 24）、圖塊 3（逐像素轉換長度 24）、圖塊 86（就地轉換長度 24）。列距照遊戲的工作區 0x1C8，另有一個案例用 0x140。
 
@@ -17,22 +17,22 @@ snapshot idle 8
 returns fd2_tile_blit_24x24_remap void
 case tile9_all_commands
 buf 0 snap 0x2d484 *data_fd2_battle_scene_tile_gfx_ptr
-buf 1 snap 0x100 *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0x6]
+buf 1 snap 0x100 *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0x6]
 buf 2 zero
 call fd2_tile_blit_24x24_remap buf0+0x1576 buf2 0x1c8 buf1
 case tile12_fill_row
 buf 0 snap 0x2d484 *data_fd2_battle_scene_tile_gfx_ptr
-buf 1 snap 0x100 *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0xa]
+buf 1 snap 0x100 *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0xa]
 buf 2 zero
 call fd2_tile_blit_24x24_remap buf0+0x1bd2 buf2 0x1c8 buf1
 case tile3_copy_row
 buf 0 snap 0x2d484 *data_fd2_battle_scene_tile_gfx_ptr
-buf 1 snap 0x100 *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0xe]
+buf 1 snap 0x100 *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0xe]
 buf 2 zero
 call fd2_tile_blit_24x24_remap buf0+0xa08 buf2+0x10 0x140 buf1
 case tile86_in_place_row
 buf 0 snap 0x2d484 *data_fd2_battle_scene_tile_gfx_ptr
-buf 1 snap 0x100 *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0x12]
+buf 1 snap 0x100 *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0x12]
 buf 2 zero
 call fd2_tile_blit_24x24_remap buf0+0x704b buf2 0x1c8 buf1
 ```

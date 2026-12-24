@@ -14,14 +14,14 @@
   - 等級 0xFF（乘 8 後仍在 32 位元內）、1、0x63、0x14；
   - 計時 0（可附加）、2、3、0xFF（已帶狀態：不抽亂數、顯示未命中，0x22DAB）；單位 4 與 6 的三個計時值不同，同一個單位依第 5 個參數走不同的分支。
 - 亂數：每次執行前把種子設成 0～15。每個通過狀態與職業檢查的目標在 0x22DBA 抽一次（有號 mod 100 與 50 比較），附加成功時 fd2_apply_damage_and_award_xp 在其中再抽一次、0x22DED 再抽一次（有號 mod 4 加 2 寫進計時），16 個種子讓成功與失敗兩種結果都出現。
-- 全域：`data_fd2_battle_pending_xp_credit`（0x22E0B 讀加寫），每次執行前設成 0xFFFFFFF0，檢查 32 位元環繞。`data_fd2_battle_spell_aoe_count_and_fx_queue_idx`（0x22E2F 只讀）用快照的值，只決定要不要呼叫 fd2_animate_spell_projectile_paths 的替身；另一個分支由靜態 review 對照。
+- 全域：`data_fd2_battle_pending_xp_credit`（0x22E0B 讀加寫），每次執行前設成 0xFFFFFFF0，檢查 32 位元環繞。`data_fd2_battle_floating_damage_queue_count`（0x22E2F 只讀）用快照的值，只決定要不要呼叫 fd2_animate_floating_damage_queue 的替身；另一個分支由靜態 review 對照。
 - 替身（都是畫面與音效的過場，不寫受測函式讀寫的任何位置，也不回傳受測函式用到的值）：
   - fd2_animate_spell_impact_per_target（0x22D3C）：逐畫格畫出命中特效並等待；
   - fd2_animate_status_effect_overlay_flicker（0x22D54）：狀態特效的閃爍動畫；
   - fd2_show_miss_indicator（0x22D69）：畫出未命中圖示並等待；
   - fd2_show_damage_number（0x22DE5）：畫出浮動數字並等待；
   - fd2_composite_battle_frame（0x22E27）：合成並送出戰場畫面；
-  - fd2_animate_spell_projectile_paths（0x22E3C 跳到 0x22A7B 的呼叫）：法術彈道動畫。
+  - fd2_animate_floating_damage_queue（0x22E3C 跳到 0x22A7B 的呼叫）：法術彈道動畫。
   替身的呼叫順序兩邊要相同，所以「未命中或顯示數字」的分支逐目標被比對；顯示的數值與目標索引是替身的參數，不在比對之內，由靜態 review 對照（0x22DDE-0x22DE5、0x22D65-0x22D69、0x22E16-0x22E20）。
 - 起始快照：CH02 的戰場起點（21 個單位，目標陣列用到的 0～7、0x14 都存在）。
 - 堆積擁有者與指標欄位：`data_fd2_battle_runtime_char_array_ptr`（0x22D94 讀出後當陣列基底）。
@@ -54,5 +54,5 @@ stub fd2_animate_status_effect_overlay_flicker
 stub fd2_show_miss_indicator
 stub fd2_show_damage_number
 stub fd2_composite_battle_frame
-stub fd2_animate_spell_projectile_paths
+stub fd2_animate_floating_damage_queue
 ```

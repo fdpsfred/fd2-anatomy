@@ -24,10 +24,10 @@
    - 0x2CA21 `MOV dword ptr [ESP+0x20],0x6`：`fd2_check_char_is_flying` 回傳非 0（0x2CA16-0x2CA18）時的除數，0x2CA2E `IDIV` 取計數器 0x540FE 的餘數，0 才播 0xA 號音效（0x2CA3A-0x2CA3C）。0x2CAA4 的 9：類別不是 0 也不是 1 時的除數，餘數 0 才播 0xB 號（0x2CAB9-0x2CABB）。兩者正是 object2_00053f42 定的兩個週期（其「交出的事項」指定本單位沿用）。
    - 0x2CA87 `CMP EAX,0x1`：EAX 是 0x2CA5C 從節奏類別表副本（0x52618 的 29 byte，`job_id − 1` 為索引）讀出的類別；0 在 0x2CA61 以 `TEST` 判斷，1 走週期 4，其他值走週期 9。讀表的內容（`read_memory` 0x52618）：值有 0、1、2、3 四種，2 與 3 在本函式中走同一條路徑。類別是一組值，依 `src_conventions.md` 寫成 enum 常數；名稱與已有的 `FOOTSTEP_SFX_PERIOD_CLASS_0`／`_CLASS_1` 對應。只為 0 與 1 訂成員：2、3 在全部程式中只有這個函式讀，沒有指令區分它們，enum 註解寫明「其他值走 `FOOTSTEP_SFX_PERIOD_OTHER`」。節奏類別表（區域陣列 `cadence_class_by_job`，`uint8[29]`，初值在 0x52618，請求第 13 則）不加 `/* enum footstep_cadence_class */` 註明（表中有 enum 沒有列出的值 2、3）。0 的比較（0x2CA61，不是候選）一併改成 `FOOTSTEP_CADENCE_CLASS_0`，讓兩個分支用同一組名稱；比較 0 仍編成 `TEST`，程式碼不變。
 
-4. **章節開場選單的翅膀（`fd2_animate_chapter_intro_dialog_wings` 0x2D669，6 筆）：色帶的頂列、左欄、列數沿用 param_memset 定的 `CHAPTER_INTRO_WING_BAND_TOP`、`_LEFT`、`_HEIGHT`；翅膀基準位移 0xD430 寫 `PIXEL_ADDR(0, SCREEN_PITCH, 240, 169)`；翅膀數 4 保留字面；翅膀精靈的起始索引 3 退回 consts_ui_sprite_index。**
-   - 色帶：0x2D6B4 `LEA EDX,[ESI+0xa9]` 後乘 320（0x2D6BA-0x2D6C1）是列起點，0x2D6C8 `ADD EAX,0xc9` 是起始欄，0x2D6D7 `CMP ESI,0x14`／`JL` 跑 20 列，每列 memset 0x68 byte 的 0x4A（0x2D6B0-0x2D6CE）。param_memset 已在 `enum chapter_intro_wing_band` 訂出這三個值並交給本單位。
-   - 0xD430：0x2D6F3-0x2D6F9 把工作區指標 [0x53A49] 加 0xD430 存進 EBP，每個翅膀以 `位移表元素 ÷ 除數 + EBP`（0x2D76C-0x2D777）當 `fd2_blit_sprite_with_stride_setup` 的第 1 個參數、列距 0x140（0x2D75F、0x2D784）。這塊工作區此時存的是整個畫面的複本（0x2D6DC-0x2D6EB、0x2D722-0x2D731 memmove 0xFA00 byte），之後整塊搬回 0xA0000（0x2D703-0x2D713），所以 0xD430 是 320 寬畫面中的位移：169 × 320 + 240，第 169 列第 240 欄，與已 commit 紀錄對同類工作區位移的寫法相同（`PIXEL_ADDR(0, SCREEN_PITCH, x, y)`）。第 169 列與色帶頂列同值，但沒有指令把兩者連在一起，「翅膀基準列就是色帶頂列」只是推論，不寫成 `CHAPTER_INTRO_WING_BAND_TOP`。
-   - 翅膀數 4（0x2D741 `CMP ESI,0x4`／`JGE`）：等於位移表 `data_fd2_ui_chapter_intro_dialog_corner_offset_table_a[4]` 與框架副本（4 個 `int32`）的長度。已 commit 的 object2_00052539 對同一張表的項數 4（I:0002d67a:1）決定保留字面，本單位沿用，迴圈上界保留字面 `4`。
+4. **章節開場選單的翅膀（`fd2_animate_town_menu_options_spread` 0x2D669，6 筆）：色帶的頂列、左欄、列數沿用 param_memset 定的 `TOWN_MENU_OPTION_BAND_TOP`、`_LEFT`、`_HEIGHT`；翅膀基準位移 0xD430 寫 `PIXEL_ADDR(0, SCREEN_PITCH, 240, 169)`；翅膀數 4 保留字面；翅膀精靈的起始索引 3 退回 consts_ui_sprite_index。**
+   - 色帶：0x2D6B4 `LEA EDX,[ESI+0xa9]` 後乘 320（0x2D6BA-0x2D6C1）是列起點，0x2D6C8 `ADD EAX,0xc9` 是起始欄，0x2D6D7 `CMP ESI,0x14`／`JL` 跑 20 列，每列 memset 0x68 byte 的 0x4A（0x2D6B0-0x2D6CE）。param_memset 已在 `enum town_menu_option_band` 訂出這三個值並交給本單位。
+   - 0xD430：0x2D6F3-0x2D6F9 把工作區指標 [0x53A49] 加 0xD430 存進 EBP，每個翅膀以 `位移表元素 ÷ 除數 + EBP`（0x2D76C-0x2D777）當 `fd2_blit_sprite_with_stride_setup` 的第 1 個參數、列距 0x140（0x2D75F、0x2D784）。這塊工作區此時存的是整個畫面的複本（0x2D6DC-0x2D6EB、0x2D722-0x2D731 memmove 0xFA00 byte），之後整塊搬回 0xA0000（0x2D703-0x2D713），所以 0xD430 是 320 寬畫面中的位移：169 × 320 + 240，第 169 列第 240 欄，與已 commit 紀錄對同類工作區位移的寫法相同（`PIXEL_ADDR(0, SCREEN_PITCH, x, y)`）。第 169 列與色帶頂列同值，但沒有指令把兩者連在一起，「翅膀基準列就是色帶頂列」只是推論，不寫成 `TOWN_MENU_OPTION_BAND_TOP`。
+   - 翅膀數 4（0x2D741 `CMP ESI,0x4`／`JGE`）：等於位移表 `data_fd2_ui_town_menu_option_x_offset_table_a[4]` 與框架副本（4 個 `int32`）的長度。已 commit 的 object2_00052539 對同一張表的項數 4（I:0002d67a:1）決定保留字面，本單位沿用，迴圈上界保留字面 `4`。
    - 3（0x2D746 `LEA EDX,[ESI+ESI*1+0x3]`，0x2D74F 以它 × 4 + 6 讀選單畫面圖集 [0x54147] 的位移表）：翅膀 i 的精靈是圖集第 i × 2 + 3 個。這是選單畫面圖集的精靈索引，屬於單位清單中的 consts_ui_sprite_index（「UI 精靈表、選單畫面圖集……的精靈索引」），退回該單位。
 
 5. **色盤閃光（`fd2_animate_palette_flash_pulse_white` 0x35E5A、`fd2_animate_shop_transaction_feedback` 0x2F4C6，4 筆）：加亮迴圈的上界 0x40 寫 `VGA_DAC_LEVEL_COUNT`；減亮迴圈的起點 0x3E 在 pulse_white 寫 `VGA_DAC_COMPONENT_MAX - 1`、在 shop_transaction_feedback 寫 `VGA_DAC_LEVEL_COUNT - 2`。**
@@ -48,7 +48,7 @@
 
 followups.tsv 沒有任何一則。已 commit 紀錄的「## 交出的事項」中給本單位的項目逐一核對如下：
 
-1. param_memset「交出的事項」（0x2D6B4、0x2D6C8、0x2D6D7）：色帶的頂列 0xA9、左欄 0xC9、列數 0x14 寫 `CHAPTER_INTRO_WING_BAND_TOP`、`_LEFT`、`_HEIGHT`。結論：照辦。0x2D6B4 `LEA EDX,[ESI+0xa9]` 是列號、0x2D6C8 `ADD EAX,0xc9` 是欄號、0x2D6D7 `CMP ESI,0x14` 是列數，與 memset 的寬 0x68（0x2D6B0）、色 0x4A（0x2D6B2）是同一塊矩形（設計第 4 項）。同則提到函式標頭的「dark」是推論：本單位不改函式標頭，交給逐函式改寫時處理（param_memset 已寫明交給誰，本單位不重複交出）。
+1. param_memset「交出的事項」（0x2D6B4、0x2D6C8、0x2D6D7）：色帶的頂列 0xA9、左欄 0xC9、列數 0x14 寫 `TOWN_MENU_OPTION_BAND_TOP`、`_LEFT`、`_HEIGHT`。結論：照辦。0x2D6B4 `LEA EDX,[ESI+0xa9]` 是列號、0x2D6C8 `ADD EAX,0xc9` 是欄號、0x2D6D7 `CMP ESI,0x14` 是列數，與 memset 的寬 0x68（0x2D6B0）、色 0x4A（0x2D6B2）是同一塊矩形（設計第 4 項）。同則提到函式標頭的「dark」是推論：本單位不改函式標頭，交給逐函式改寫時處理（param_memset 已寫明交給誰，本單位不重複交出）。
 2. object2_00053f42「交出的事項」（0x2CA21、0x2CAA4）：沿用 `FOOTSTEP_SFX_PERIOD_FLYING`、`FOOTSTEP_SFX_PERIOD_OTHER`。結論：照辦，兩者分別是飛行單位與其他類別的 IDIV 除數（0x2CA21-0x2CA2E、0x2CAA4-0x2CAB1）。
 3. param_fd2_render_decimal_number_to_buffer「交出的事項」（0x2D548、0x2D578、0x2D58C、0x2D5D9 與 increment 對應位置）：位數 8 寫 `GOLD_DISPLAY_DIGITS`，有號跳躍處寫 `(int)GOLD_DISPLAY_DIGITS`。結論：照辦，八處都是 `CMP reg,0x8` 加 `JL`／`JGE`（0x2D431、0x2D461、0x2D475、0x2D4B1、0x2D548、0x2D578、0x2D58C、0x2D5D9）。
 4. rest_gfx_palette「交出的事項」（0x35E84、0x2F5C4）：亮度的上限 0x40 寫 `VGA_DAC_LEVEL_COUNT`。結論：照辦（0x35E84、0x2F5C4 的 `CMP EBX,0x40`／`JL`，設計第 5 項）。
@@ -137,9 +137,9 @@ followups.tsv 沒有任何一則。已 commit 紀錄的「## 交出的事項」�
    - `                for (digit_iter = 0; (int32)digit_iter < 8; digit_iter++) {` → `                for (digit_iter = 0; (int32)digit_iter < (int)GOLD_DISPLAY_DIGITS; digit_iter++) {`（1 處）
    - `                        screen_pos = digit_iter * 6 + 0xA7A90;` → `                        screen_pos = digit_iter * 6 + PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 16, 98);`（1 處）
 
-6. `src/anim/aniui.c` `fd2_animate_chapter_intro_dialog_wings`：
-   - `    for (row = 0; row < 0x14; row++) {` → `    for (row = 0; row < (int)CHAPTER_INTRO_WING_BAND_HEIGHT; row++) {`
-   - `        memset((void *)((int32)dst + (row + 0xA9) * 0x140 + 0xC9),` → `        memset((void *)((int32)dst + (row + CHAPTER_INTRO_WING_BAND_TOP) * 0x140 + CHAPTER_INTRO_WING_BAND_LEFT),`
+6. `src/anim/aniui.c` `fd2_animate_town_menu_options_spread`：
+   - `    for (row = 0; row < 0x14; row++) {` → `    for (row = 0; row < (int)TOWN_MENU_OPTION_BAND_HEIGHT; row++) {`
+   - `        memset((void *)((int32)dst + (row + 0xA9) * 0x140 + 0xC9),` → `        memset((void *)((int32)dst + (row + TOWN_MENU_OPTION_BAND_TOP) * 0x140 + TOWN_MENU_OPTION_BAND_LEFT),`
    - `                    + corner_offs[corner_iter] / divisor + 0xD430,` → `                    + corner_offs[corner_iter] / divisor + PIXEL_ADDR(0, SCREEN_PITCH, 240, 169),`
    - `corner_iter < 4`、圖集索引的 `+ 3` 與函式標頭不動。
 
@@ -256,9 +256,9 @@ followups.tsv 沒有任何一則。已 commit 紀錄的「## 交出的事項」�
 | local:fd2_animate_money_decrement:iVar1 | 0x8 | 2 | GOLD_DISPLAY_DIGITS | 0002d578, 0002d57b, 0002d58c, 0002d58f | 金錢顯示的位數；有號比較，與有號數比較不加轉型 |
 | local:fd2_animate_money_increment:iVar1 | 0x8 | 2 | GOLD_DISPLAY_DIGITS | 0002d461, 0002d464, 0002d475, 0002d478 | 金錢顯示的位數；有號比較，與有號數比較不加轉型 |
 | local:fd2_animate_scroll_down_in_shop_dialog:iVar1 | 0xa8fca | 2 | PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, MENU_LIST_SCROLL_LEFT, MENU_LIST_SCROLL_TOP) | 0002e2ba, 0002e2c0, 0002e32a, 0002e330 | 清單捲動區左上角（第 115 列第 10 欄），下捲時清除區的起點 |
-| local:fd2_animate_chapter_intro_dialog_wings:corner_iter | 0x4 | 1 | 4 | 0002d741, 0002d744, 0002d67a-0002d686 | 翅膀數，等於位移表的項數；沿用 object2_00052539 對同一張表項數的決定，保留字面 |
-| local:fd2_animate_chapter_intro_dialog_wings:iVar2 | 0x14 | 1 | CHAPTER_INTRO_WING_BAND_HEIGHT | 0002d6d7, 0002d6da | 色帶的列數；與 `int` 的列計數做有號比較，不需要轉型 |
-| local:fd2_animate_chapter_intro_dialog_wings:iVar2 | 0xc9 | 1 | CHAPTER_INTRO_WING_BAND_LEFT | 0002d6c8, 0002d6cd | 色帶的起始欄 |
+| local:fd2_animate_town_menu_options_spread:corner_iter | 0x4 | 1 | 4 | 0002d741, 0002d744, 0002d67a-0002d686 | 翅膀數，等於位移表的項數；沿用 object2_00052539 對同一張表項數的決定，保留字面 |
+| local:fd2_animate_town_menu_options_spread:iVar2 | 0x14 | 1 | TOWN_MENU_OPTION_BAND_HEIGHT | 0002d6d7, 0002d6da | 色帶的列數；與 `int` 的列計數做有號比較，不需要轉型 |
+| local:fd2_animate_town_menu_options_spread:iVar2 | 0xc9 | 1 | TOWN_MENU_OPTION_BAND_LEFT | 0002d6c8, 0002d6cd | 色帶的起始欄 |
 | local:fd2_animate_money_decrement:digit_iter | 0x8 | 1 | GOLD_DISPLAY_DIGITS | 0002d5d9, 0002d5dc | 金錢顯示的位數；有號比較，與有號數比較不加轉型 |
 | local:fd2_animate_money_decrement:digit_iter | 0xa7a90 | 1 | PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 16, 98) | 0002d5fc-0002d605 | 金錢第 0 位數字在畫面上的左上角（第 98 列第 16 欄） |
 | local:fd2_animate_money_decrement:iVar1 | 0x9 | 1 | MONEY_DIGIT_HEIGHT | 0002d5cf, 0002d5d2, 0002d5e7-0002d5f5 | 畫格數：每格捲一列，捲過一個數字圖的高度；有號比較，與有號數比較不加轉型 |
@@ -296,7 +296,7 @@ followups.tsv 沒有任何一則。已 commit 紀錄的「## 交出的事項」�
 
 | key | src/ 寫法 | 說明 |
 | --- | --- | --- |
-| D:0002d6b4:1 | CHAPTER_INTRO_WING_BAND_TOP | 色帶的頂列 0xA9（LEA 列號 + 0xA9） |
+| D:0002d6b4:1 | TOWN_MENU_OPTION_BAND_TOP | 色帶的頂列 0xA9（LEA 列號 + 0xA9） |
 | D:0002d746:1 | - | → consts_ui_sprite_index：翅膀 i 的精靈是選單畫面圖集第 i × 2 + 3 個，3 是圖集的精靈索引（0x2D746-0x2D74F） |
 | I:0002d6f9:1 | PIXEL_ADDR(0, SCREEN_PITCH, 240, 169) | 翅膀繪製的基準：畫面複本中第 169 列第 240 欄 |
 | D:0002e1ba:1 | PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, MENU_LIST_SCROLL_LEFT, MENU_LIST_SCROLL_TOP + MENU_LIST_SCROLL_STEP_ROWS) | 每趟上捲的來源：捲動區頂端下方 6 列 |
@@ -332,9 +332,9 @@ followups.tsv 沒有任何一則。已 commit 紀錄的「## 交出的事項」�
 | I:0002d5d9:1 | GOLD_DISPLAY_DIGITS | 金錢顯示的位數；有號比較，與有號數比較不加轉型 |
 | I:0002d5fc:2 | MONEY_DIGIT_WIDTH | 不在候選中（stride_part）：相鄰兩位數字的間距，等於數字圖的寬度 |
 | I:0002d5ff:1 | PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 16, 98) | 金錢第 0 位數字在畫面上的左上角（第 98 列第 16 欄） |
-| D:0002d6b4:1 | CHAPTER_INTRO_WING_BAND_TOP | 色帶的頂列 0xA9（LEA 列號 + 0xA9） |
-| I:0002d6c8:1 | CHAPTER_INTRO_WING_BAND_LEFT | 色帶的起始欄 |
-| I:0002d6d7:1 | CHAPTER_INTRO_WING_BAND_HEIGHT | 色帶的列數；與 `int` 的列計數做有號比較，不需要轉型 |
+| D:0002d6b4:1 | TOWN_MENU_OPTION_BAND_TOP | 色帶的頂列 0xA9（LEA 列號 + 0xA9） |
+| I:0002d6c8:1 | TOWN_MENU_OPTION_BAND_LEFT | 色帶的起始欄 |
+| I:0002d6d7:1 | TOWN_MENU_OPTION_BAND_HEIGHT | 色帶的列數；與 `int` 的列計數做有號比較，不需要轉型 |
 | I:0002d6f9:1 | PIXEL_ADDR(0, SCREEN_PITCH, 240, 169) | 翅膀繪製的基準：畫面複本中第 169 列第 240 欄 |
 | I:0002d741:1 | 4 | 翅膀數，等於位移表的項數；沿用 object2_00052539 對同一張表項數的決定，保留字面 |
 | D:0002d746:1 | - | → consts_ui_sprite_index：翅膀 i 的精靈是選單畫面圖集第 i × 2 + 3 個，3 是圖集的精靈索引（0x2D746-0x2D74F） |

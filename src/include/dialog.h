@@ -152,11 +152,11 @@ enum portrait_frame_geometry {
     PORTRAIT_FRAME_TOP_ROW = 7   /* screen row of the top edge */
 };
 
-/* Argument of fd2_scroll_static_bg_down_by_rows: a nonzero value only sets
+/* Argument of fd2_scroll_map_bg_down_by_rows: a nonzero value only sets
  * the number of rows per scroll; this value scrolls the background down by
  * that number. */
-enum static_bg_scroll_command {
-    STATIC_BG_SCROLL_RUN = 0
+enum map_bg_scroll_command {
+    MAP_BG_SCROLL_RUN = 0
 };
 
 /* Line advance of fd2_display_dialog_scene (its line_height argument): the
@@ -186,14 +186,14 @@ enum dialog_text_color {
     DIALOG_TEXT_FILL_COLOR          = 0xCD   /* fill of all other game text */
 };
 
-/* Backup of the work area around the cursor (fd2_backup_dialog_area_to_buffer,
- * fd2_restore_dialog_area_from_buffer): the 3 x 3 battle tiles centred on the
- * cursor tile. The backup buffer is DIALOG_AREA_BACKUP_SIZE bytes, rows
- * DIALOG_AREA_BACKUP_WIDTH bytes apart. */
-enum dialog_area_backup_geometry {
-    DIALOG_AREA_BACKUP_WIDTH  = 3 * TILE_SIZE,  /* 0x48 = 72 bytes per row */
-    DIALOG_AREA_BACKUP_HEIGHT = 3 * TILE_SIZE,  /* 0x48 = 72 rows */
-    DIALOG_AREA_BACKUP_SIZE   = DIALOG_AREA_BACKUP_WIDTH * DIALOG_AREA_BACKUP_HEIGHT  /* 0x1440 bytes */
+/* Backup of the work area around the cursor (fd2_backup_cross_menu_area_to_buffer,
+ * fd2_restore_cross_menu_area_from_buffer): the 3 x 3 battle tiles centred on the
+ * cursor tile. The backup buffer is CROSS_MENU_AREA_BACKUP_SIZE bytes, rows
+ * CROSS_MENU_AREA_BACKUP_WIDTH bytes apart. */
+enum cross_menu_area_backup_geometry {
+    CROSS_MENU_AREA_BACKUP_WIDTH  = 3 * TILE_SIZE,  /* 0x48 = 72 bytes per row */
+    CROSS_MENU_AREA_BACKUP_HEIGHT = 3 * TILE_SIZE,  /* 0x48 = 72 rows */
+    CROSS_MENU_AREA_BACKUP_SIZE   = CROSS_MENU_AREA_BACKUP_WIDTH * CROSS_MENU_AREA_BACKUP_HEIGHT  /* 0x1440 bytes */
 };
 
 /* Text area of the portrait dialog (fd2_scroll_portrait_dialog_text_up_one_line). */
@@ -229,19 +229,19 @@ enum dialog_opcode {
 };
 
 /* Eye blink of the speaker portrait while a dialog waits for a key
- * (fd2_wait_for_input_dialog_with_blink, fd2_wait_input_with_chapter_dialog_blink,
+ * (fd2_wait_for_input_dialog_with_blink, fd2_wait_input_with_town_menu_blink,
  * fd2_dialog_yes_no_prompt_loop): the eyes stay open for a countdown of
  * base + fd2_advance_rng_state() % PORTRAIT_EYE_OPEN_RANDOM_STEPS steps, then
  * the eyes-closed frame (frame 3) is shown for one step. The one exception is
- * the first countdown of fd2_wait_input_with_chapter_dialog_blink, which is
+ * the first countdown of fd2_wait_input_with_town_menu_blink, which is
  * CHAPTER_EYE_FIRST_OPEN_BASE_STEPS +
  * fd2_advance_rng_state() % CHAPTER_EYE_FIRST_OPEN_RANDOM_STEPS. */
 enum portrait_eye_blink_timing {
     PORTRAIT_EYE_OPEN_RANDOM_STEPS      = 0x1E,  /* random part of the countdown: 0..29 steps */
-    PORTRAIT_EYE_OPEN_BASE_STEPS        = 2,     /* base of every countdown of fd2_wait_for_input_dialog_with_blink, of each one after a blink of fd2_wait_input_with_chapter_dialog_blink and of the first one of fd2_dialog_yes_no_prompt_loop */
+    PORTRAIT_EYE_OPEN_BASE_STEPS        = 2,     /* base of every countdown of fd2_wait_for_input_dialog_with_blink, of each one after a blink of fd2_wait_input_with_town_menu_blink and of the first one of fd2_dialog_yes_no_prompt_loop */
     PROMPT_EYE_REOPEN_BASE_STEPS        = 10,    /* base of the countdown after each blink of fd2_dialog_yes_no_prompt_loop */
-    CHAPTER_EYE_FIRST_OPEN_RANDOM_STEPS = 0x32,  /* random part of the first countdown of fd2_wait_input_with_chapter_dialog_blink: 0..49 steps */
-    CHAPTER_EYE_FIRST_OPEN_BASE_STEPS   = 8      /* base of the first countdown of fd2_wait_input_with_chapter_dialog_blink */
+    CHAPTER_EYE_FIRST_OPEN_RANDOM_STEPS = 0x32,  /* random part of the first countdown of fd2_wait_input_with_town_menu_blink: 0..49 steps */
+    CHAPTER_EYE_FIRST_OPEN_BASE_STEPS   = 8      /* base of the first countdown of fd2_wait_input_with_town_menu_blink */
 };
 
 /* Result of fd2_dialog_yes_no_prompt_loop: how the yes/no prompt was left.
@@ -264,7 +264,7 @@ enum dialog_slide_out {
 extern const int32 data_fd2_dialog_advance_collapse_template[2];        /* 0x51EE5  sprite groups of the Yes / No boxes, closing */
 extern const int32 data_fd2_dialog_prompt_expand_template[2];           /* 0x51EED  sprite groups of the Yes / No boxes, opening and choice */
 
-extern uint8  data_fd2_graphics_static_bg_scroll_row_count;             /* 0x51A10 */
+extern uint8  data_fd2_graphics_map_bg_scroll_row_count;             /* 0x51A10 */
 
 extern int16 *data_fd2_all_game_text_ptr;                               /* 0x53A7D  FDTXT.DAT entry FDTXT_ALL_GAME_TEXT */
 extern runtime_char *data_fd2_dialog_current_speaker_char_ptr;          /* 0x53C1B */
@@ -276,7 +276,7 @@ extern uint32 data_fd2_dialog_active_portrait_blit_offset;              /* 0x53C
 extern saved_screen_block_header *data_fd2_dialog_frame_layer_save_buffer_ptrs[DIALOG_FRAME_LAYER_COUNT];   /* 0x53A18 */
 extern uint32 data_fd2_dialog_portrait_blink_frame_idx;                 /* 0x53A10 */
 extern uint32 data_fd2_dialog_portrait_blink_subtick_counter;           /* 0x53A14 */
-extern uint8 *data_fd2_dialog_area_backup_buffer;                       /* 0x53A71  0x48 x 0x48 pixel patch */
+extern uint8 *data_fd2_cross_menu_area_backup_buffer;                       /* 0x53A71  0x48 x 0x48 pixel patch */
 
 extern int32 data_fd2_dialog_blink_phase_oscillator;                    /* 0x53C13 */
 extern int32  data_fd2_dialog_blink_phase_oscillator_tick_latch;        /* 0x53C17 */
@@ -288,7 +288,7 @@ extern uint8 *data_fd2_chinese_font_sheet;                              /* 0x53A
 /* ---- src/dialog/dialog.c ---- */
 int /* enum dialog_prompt_result */ fd2_dialog_yes_no_prompt_loop(void);
 void fd2_animate_dialog_page_advance_collapse(void);
-void fd2_scroll_static_bg_down_by_rows(uint32 rows);
+void fd2_scroll_map_bg_down_by_rows(uint32 rows);
 void fd2_close_intro_dialog_with_slide_out(void);
 uint32 fd2_display_dialog_scene(uint32 text_base, uint32 page_idx, uint32 render_pos, uint32 render_pitch, uint32 /* enum dialog_text_color */ glyph_fill_color, uint32 /* enum dialog_text_color */ glyph_outline_color, uint32 /* enum dialog_text_bg */ glyph_bg_color, uint32 /* enum dialog_line_height */ line_height, uint32 blink_flag);
 uint32 fd2_play_dialog_open_animation(uint32 pos_x, uint32 pos_y, uint32 dst_origin);
@@ -299,7 +299,7 @@ void fd2_portrait_blink_animation_step(void);
 void fd2_show_portrait_dialog_with_input(uint32 portrait_id, uint32 page_idx);
 void fd2_cleanup_dialog_sprite_buffer(saved_screen_block_header *saved_block, uint32 dst,
                                       uint32 stride);
-void fd2_backup_dialog_area_to_buffer(void);
-void fd2_restore_dialog_area_from_buffer(void);
+void fd2_backup_cross_menu_area_to_buffer(void);
+void fd2_restore_cross_menu_area_from_buffer(void);
 
 #endif /* DIALOG_H */

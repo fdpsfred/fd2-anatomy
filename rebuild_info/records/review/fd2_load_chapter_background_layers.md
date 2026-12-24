@@ -6,7 +6,7 @@
 | --- | --- | --- | --- |
 | 00010652-0001065f | src/rsrc/rsrc.c:103-109 | 行為相同 | 入口 `PUSH 0x2C`、`CALL __CHK` 是編譯器的堆疊探測；保存 EBX、ESI、EDI、EBP，沒有堆疊上的區域變數。沒有參數，cdecl |
 | 00010660-0001066a | src/rsrc/rsrc.c:111-113 | 行為相同 | EDI = 0x1CE（`PARALLAX_BG_WIDTH_CH18_CH28`）、ESI = 0xE2（`PARALLAX_BG_HEIGHT_CH18`）、BL = 0x10（`FDOTHER_CH18_BG_TOP`）：三個區域變數的初值，BL 是 8 位元變數，src/ 宣告成 uint8 |
-| 0001066c-00010683 | src/rsrc/rsrc.c:115-118 | 行為相同 | `CMP dword [0x53AFF],0`、`JE`：`data_fd2_graphics_static_bg_buffer_ptr` 不是 0 時以它呼叫 free（0x37416），之後不論哪條路徑都寫入 0 |
+| 0001066c-00010683 | src/rsrc/rsrc.c:115-118 | 行為相同 | `CMP dword [0x53AFF],0`、`JE`：`data_fd2_graphics_map_bg_buffer_ptr` 不是 0 時以它呼叫 free（0x37416），之後不論哪條路徑都寫入 0 |
 | 0001068d-000106a4 | src/rsrc/rsrc.c:120-123 | 行為相同 | 0x53B03 `data_fd2_graphics_animated_bg_buffer_ptr` 同樣的處理：不是 0 時 free，之後寫入 0 |
 | 000106ae-000106cb | src/rsrc/rsrc.c:125-130 | 行為相同 | 0x53C03 `data_fd2_chapter_current_chapter_id` 依序與 9（`CH10`）、0x18（`CH25`）、0x19（`CH26`）比較，任一相等就 `PUSH 0xF`（`FDOTHER_CH10_BG`）後 `JMP 0x1085E`，與 0x1085C 的 `PUSH 0x37` 共用之後的載入與配置（0x1085E-0x10883）。src/ 兩個分支各寫一次同樣的兩個敘述，重建版同樣合併成一份 |
 | 000106d0-000106f2 | src/rsrc/rsrc.c:132-135 | 行為相同 | 章號依序與 0x11（`CH18`）、0x15（`CH22`）、0x16（`CH23`）、0x1B（`CH28`）比較，都不相等時 `JNE 0x107D4` |
@@ -20,7 +20,7 @@
 | 000107d4-000107ea | src/rsrc/rsrc.c:170-171 | 行為相同 | 章號與 0x17（`CH24`）比較，不相等時 `JNE 0x1084A`；相等時 `PUSH 0xEA00` 呼叫 malloc，結果寫入 0x53AFF。0xEA00 = 0x138 × 0xC0，src/ 的 `BATTLE_VIEW_PITCH * BATTLE_VIEW_HEIGHT` |
 | 000107ef-00010804 | src/rsrc/rsrc.c:173-175 | 行為相同 | 推入 0x2A（`FDOTHER_CH24_BG`）、0x53B03 的值、檔名，呼叫 fd2_load_dat_resource，結果寫入 0x53B03 |
 | 00010809-00010820 | src/rsrc/rsrc.c:176-177 | 行為相同 | 推入 −1、0x138（`BATTLE_VIEW_PITCH`）、0x53AFF 的值、0、0、EAX，呼叫 fd2_rle_blit_sprite |
-| 00010823-00010849 | src/rsrc/rsrc.c:179-182 | 行為相同 | 以 0x53B03 的值呼叫 free，寫入 0；`PUSH 0`（`STATIC_BG_SCROLL_RUN`）呼叫 fd2_scroll_static_bg_down_by_rows（0x24D22，cdecl 一個參數），當場把剛解碼的背景往下捲一次，列數是 0x51A10 現在的值；四條 `POP` 與 `RET` |
+| 00010823-00010849 | src/rsrc/rsrc.c:179-182 | 行為相同 | 以 0x53B03 的值呼叫 free，寫入 0；`PUSH 0`（`MAP_BG_SCROLL_RUN`）呼叫 fd2_scroll_map_bg_down_by_rows（0x24D22，cdecl 一個參數），當場把剛解碼的背景往下捲一次，列數是 0x51A10 現在的值；四條 `POP` 與 `RET` |
 | 0001084a-0001085c | src/rsrc/rsrc.c:183-187 | 行為相同 | 章號與 0x1C（`CH29`）、0x1D（`CH30`）比較：都不相等時 `JNE 0x10888` 直接到結尾，什麼都不載入，兩個緩衝區指標維持 0；相等時 `PUSH 0x37`（`FDOTHER_CH29_BG`） |
 | 0001085e-00010883 | src/rsrc/rsrc.c:128-131、185-188 | 行為相同 | 兩個分支共用：推入 0x53AFF 的值（此時是 0）與檔名（資源編號已在堆疊上），呼叫 fd2_load_dat_resource，結果寫入 0x53AFF；`PUSH 0xFA00`（`SCREEN_SIZE`）呼叫 malloc，結果寫入 0x53B03，不檢查是否為 0 |
 | 00010888-0001088c | src/rsrc/rsrc.c:189-190 | 行為相同 | `POP EBP`、`POP EDI`、`POP ESI`、`POP EBX`、`RET` 不清除參數。重建版與原版 155 條指令逐條相同 |

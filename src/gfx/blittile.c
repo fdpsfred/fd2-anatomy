@@ -112,10 +112,10 @@ void fd2_blit_animated_tile_at_pos(uint32 buf, int32 tile_x, int32 tile_y)
             (tile_y * data_fd2_battle_map_width_tiles + tile_x) * sizeof(battle_tile) +
             offsetof(battle_tile_map, tiles));
         tile_id = (uint16)(tile->tile_word & BATTLE_TILE_ID_MASK); /* masked as a word (0x12B47) */
-        attr_flags = data_fd2_tile_attribute_flags_buffer_ptr[tile_id].flags;
+        attr_flags = data_fd2_tile_attribute_table_ptr[tile_id].flags;
 
         if ((attr_flags & TILE_ATTR_ANIM_STEP_2) != 0) {
-            tile_id += data_fd2_graphics_bg_anim_flip_flag * 2;
+            tile_id += data_fd2_graphics_tile_anim_flip_flag * 2;
         }
 
         if ((attr_flags & TILE_ATTR_OVER_CHARS) != 0) {
@@ -126,9 +126,9 @@ void fd2_blit_animated_tile_at_pos(uint32 buf, int32 tile_x, int32 tile_y)
 
             /* Looked up before the range test, so also for a tile that is
              * drawn without it (0x12B80-0x12B98). */
-            remap_table = data_fd2_tile_anim_table_base +
-                *(int32 *)(data_fd2_tile_anim_table_base + 6 +
-                           data_fd2_graphics_tile_anim_palette_phase_lookup
+            remap_table = data_fd2_graphics_palette_remap_tables_base +
+                *(int32 *)(data_fd2_graphics_palette_remap_tables_base + 6 +
+                           data_fd2_graphics_range_mark_remap_table_idx_lookup
                                [data_fd2_battle_tile_map_anim_frame_counter] * 4);
 
             dst = buf + WORK_AREA_VIEW_OFFSET +
@@ -252,7 +252,7 @@ void fd2_blit_scaled_tile_map_view(uint32 src_cx_fp, uint32 src_cy_fp,
 }
 
 /* ----------------------------------------------------------------
- * fd2_blit_scaled_chapter_pose @ 0x2FB9F (4 callers)
+ * fd2_blit_scaled_town_picture @ 0x2FB9F (4 callers)
  *
  * Draw a scaled view of a 320x200 bitmap over the whole graphics work
  * area (data_fd2_graphics_work_area_ptr, SCREEN_WIDTH x SCREEN_HEIGHT,
@@ -261,8 +261,9 @@ void fd2_blit_scaled_tile_map_view(uint32 src_cx_fp, uint32 src_cy_fp,
  * falls on (nearest neighbour), and pixels that fall outside the bitmap
  * stay colour 0. The callers copy the result to the VGA screen: once per
  * frame of the zoom into a town facility
- * (fd2_chapter_transition_with_intro) and of the zoom back out
- * (fd2_run_chapter_intro_menu_main, _typeB, _typeC).
+ * (fd2_enter_town_facility) and of the zoom back out
+ * (fd2_run_town_shop_menu, fd2_run_town_tavern_menu,
+ * fd2_run_town_church_menu).
  *
  * Bitmap positions are fixed point, SCALED_BLIT_FP_PIXEL units per pixel.
  * One output pixel to the right or down moves the position by
@@ -282,7 +283,7 @@ void fd2_blit_scaled_tile_map_view(uint32 src_cx_fp, uint32 src_cy_fp,
  * with a signed division, as in the original (0x2FC19-0x2FC23,
  * 0x2FC67-0x2FC73), although a shift would pick the same pixels.
  * ---------------------------------------------------------------- */
-void fd2_blit_scaled_chapter_pose(uint32 src_cx, uint32 src_cy,
+void fd2_blit_scaled_town_picture(uint32 src_cx, uint32 src_cy,
                                   uint32 src_bitmap, int32 scale_fp_step)
 {
     int32 left_src_x;
@@ -334,7 +335,7 @@ void fd2_blit_scaled_chapter_pose(uint32 src_cx, uint32 src_cy,
  * leaves transparent runs untouched; dst_row_stride is also its pitch.
  * Nothing is returned.
  *
- * Its only caller, fd2_render_battle_scene_with_portrait_grid_layout,
+ * Its only caller, fd2_render_battle_preview_screen,
  * calls it from 5 call sites with dst_row_stride = SCREEN_PITCH: the
  * tens and ones digits of the chapter number (0x34085, 0x340A4), the
  * player tile row (0x340CB), the enemy tile row (0x340FF) and the
@@ -369,7 +370,7 @@ void fd2_blit_24x24_tile_to_battle_grid_position(uint32 atlas_base,
  * family; the siblings recolour the pixels of the same stream format.
  * Its callers draw the battle map tiles (fd2_composite_battle_tile_map
  * @ 0x1220C, fd2_blit_animated_tile_at_pos @ 0x12BE9), the unit sprites
- * from the portrait sprite cache (fd2_paint_char_sprite_at_world_pos
+ * from the map sprite cache (fd2_paint_char_sprite_at_world_pos
  * @ 0x1295A, fd2_paint_char_sprite_at_world_with_mode @ 0x1DB36), the
  * cursor sprites, the terrain panel, the recruitment select screen
  * (SCREEN_PITCH, 0x31F71, 0x31FE5) and the 24-pixel tile library that
@@ -565,7 +566,7 @@ void fd2_tile_blit_24x24_passthrough(uint32 src, uint32 dst, uint32 stride)
  * tint_offset rotates the source pixel within the ramp and color_base is
  * the ramp's first palette index; only the low byte of each is used. The
  * sole caller, the spell-hit overlay fd2_animate_spell_overlay_blink
- * @ 0x1CD17, draws the sprite of every targeted unit from the portrait
+ * @ 0x1CD17, draws the sprite of every targeted unit from the map
  * sprite cache, with color_base taken from its local array color_base
  * (initial value at 0x52006) by spell id and
  * tint_offset = 7 - (frame % 8) (0x1CDD3-0x1CDE8), so its 10 frames rotate
@@ -590,7 +591,7 @@ void fd2_tile_blit_24x24_passthrough(uint32 src, uint32 dst, uint32 stride)
  * 0x4DCA8, 0x4DCB7): a command that runs past the end of the row wraps
  * the count and the row goes on reading commands. The row count is the
  * 8-bit BL set once to TILE_SIZE (0x4DC54, DEC BL / JNZ at 0x4DCBD). All
- * 1680 sprites of FDICON.B24, the file the portrait sprite cache is read
+ * 1680 sprites of FDICON.B24, the file the map sprite cache is read
  * from, end every row exactly at TILE_SIZE columns.
  *
  * Hand-written assembly in the original (no __CHK stack probe): LODSB
@@ -797,7 +798,7 @@ void fd2_tile_blit_24x24_with_tint_offset(uint32 rle_stream, uint32 dst_buf,
  * caller, fd2_composite_battle_tile_map, uses it for the map cells whose
  * byte +3 is not BATTLE_TILE_NOT_IN_RANGE, i.e. the cells of a displayed
  * movement range; the table is the palette remap table it picks from
- * data_fd2_tile_anim_table_base for the current animation phase. Cells
+ * data_fd2_graphics_palette_remap_tables_base for the current animation phase. Cells
  * outside the range go through fd2_tile_blit_24x24_passthrough, so an
  * idle battle screen never calls this function.
  *
@@ -1225,13 +1226,13 @@ void fd2_tile_blit_24x24_solid_color(uint32 src, uint32 dst,
  * portrait cells of the town menu list panel, with the transparent runs
  * painted in the panel background colour MENU_LIST_SCROLL_BG_COLOR
  * (0x49) instead of being left unchanged. The five callers draw the
- * cells of the list with it: fd2_render_chapter_intro_dialog_panels
+ * cells of the list with it: fd2_render_town_menu_panels
  * (call at 0x2DC43), fd2_render_party_roster_grid (0x2EBAF),
  * fd2_render_party_roster_with_item_stat_preview (0x2ECBE),
- * fd2_render_promote_members_grid (0x30BFA) and
+ * fd2_render_revive_members_grid (0x30BFA) and
  * fd2_render_promote_candidates_grid (0x311AC). Each passes one of the
- * first three animation frames of a portrait cache slot
- * (data_fd2_portrait_sprite_cache, sprites of FDICON.B24), a destination
+ * first three animation frames of a map sprite cache slot
+ * (data_fd2_map_sprite_cache, sprites of FDICON.B24), a destination
  * in the panel and SCREEN_PITCH. The panel's scroll functions clear the
  * rows they uncover to the same colour. fd2_tile_blit_24x24_passthrough
  * has the same first three operations and leaves the transparent runs
@@ -1257,7 +1258,7 @@ void fd2_tile_blit_24x24_solid_color(uint32 src, uint32 dst,
  * that runs past the end of the row wraps it and the row goes on reading
  * commands. The row count is the 8-bit BL, set to TILE_SIZE once
  * (0x4DF60) and decremented after every row (0x4DFB7), so every call
- * draws TILE_SIZE rows. In frames 0..2 of every portrait of FDICON.B24,
+ * draws TILE_SIZE rows. In frames 0..2 of every form of FDICON.B24,
  * the frames the callers draw, every row ends exactly at TILE_SIZE
  * columns.
  *
@@ -1665,7 +1666,7 @@ void fd2_tile_blit_24x24_with_remap_table(uint32 src, uint32 dst,
  * rotation fixed at 0 and the ramp start fixed at
  * DIMMED_TILE_RAMP_FIRST_COLOR: same stream syntax and same four
  * operations. Whether those palette entries are gray depends on the
- * palette loaded at run time. Both callers draw a sprite from the portrait
+ * palette loaded at run time. Both callers draw a sprite from the map
  * sprite cache in its dimmed form:
  *   - fd2_paint_char_sprite_at_world_pos @ 0x127E0 draws a battle map unit
  *     that has CHARFLAG_ACTED set this way (stride WORK_AREA_PITCH pushed
@@ -1693,7 +1694,7 @@ void fd2_tile_blit_24x24_with_remap_table(uint32 src, uint32 dst,
  * 0x4DEBC, 0x4DECB): a command that runs past the end of the row wraps
  * the count and the row goes on reading commands. The row count is the
  * 8-bit BL set once to TILE_SIZE (0x4DE6E, DEC BL / JNZ at 0x4DED1). All
- * 1680 sprites of FDICON.B24, the file the portrait sprite cache is read
+ * 1680 sprites of FDICON.B24, the file the map sprite cache is read
  * from, end every row exactly at TILE_SIZE columns.
  *
  * Hand-written assembly in the original (no __CHK stack probe): LODSB

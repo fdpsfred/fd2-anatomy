@@ -32,14 +32,14 @@ snapshots idle 1-30
 # the tick has moved on once, then stays; the four ambient phases
 bda 0x46C 0x8E 0x02 0x00 0x00
 set data_fd2_graphics_char_sprite_paint_jitter_tick_latch 0x8D 0x02 0x00 0x00
-set data_fd2_graphics_chapter_ambient_palette_anim_idx 0x00 0x00 0x00 0x00
-set data_fd2_graphics_chapter_walk_anim_alt_palette_idx 0x01 0x00 0x00 0x00
+set data_fd2_graphics_ambient_anim_phase 0x00 0x00 0x00 0x00
+set data_fd2_graphics_walk_anim_phase 0x01 0x00 0x00 0x00
 call fd2_composite_all_chars_overlay
-set data_fd2_graphics_chapter_ambient_palette_anim_idx 0x01 0x00 0x00 0x00
+set data_fd2_graphics_ambient_anim_phase 0x01 0x00 0x00 0x00
 call fd2_composite_all_chars_overlay
-set data_fd2_graphics_chapter_ambient_palette_anim_idx 0x02 0x00 0x00 0x00
+set data_fd2_graphics_ambient_anim_phase 0x02 0x00 0x00 0x00
 call fd2_composite_all_chars_overlay
-set data_fd2_graphics_chapter_ambient_palette_anim_idx 0x03 0x00 0x00 0x00
+set data_fd2_graphics_ambient_anim_phase 0x03 0x00 0x00 0x00
 call fd2_composite_all_chars_overlay
 # a tick whose low word is negative: equal to the sign-extended latch, then not
 bda 0x46C 0x01 0x80 0x00 0x00
@@ -50,7 +50,7 @@ call fd2_paint_char_sprite_at_world_pos 0
 # a walking unit: six phases in each direction, walk phase counter 1 and 3
 call fd2_walk_step_up 0
 call fd2_walk_step_down 0
-set data_fd2_graphics_chapter_walk_anim_alt_palette_idx 0x03 0x00 0x00 0x00
+set data_fd2_graphics_walk_anim_phase 0x03 0x00 0x00 0x00
 call fd2_walk_step_right 0
 call fd2_walk_step_left 0
 # a unit that has acted
@@ -66,13 +66,13 @@ call fd2_composite_all_chars_overlay
 marker fd2_wait_one_bios_tick
 stub fd2_tick_walk_step_footstep_sfx
 stub fd2_update_palette_cycle_anim
-stub fd2_tick_chapter_palette_animation
+stub fd2_tick_map_anim_phases
 stub fd2_composite_battle_tile_map
 stub fd2_redraw_terrain_tiles_under_chars
 stub fd2_blit_rectangle
 stub fd2_check_tile_event_post_action
 stub fd2_tile_blit_24x24_passthrough
 stub fd2_tile_blit_24x24_dimmed_grayscale
-track fd2_paint_char_sprite_at_world_pos arg0:v drv seq mem:data_fd2_graphics_chapter_ambient_palette_anim_idx+0:4 mem:data_fd2_graphics_chapter_walk_anim_alt_palette_idx+0:4 mem:data_fd2_battle_view_window_origin_x+0:4 mem:data_fd2_battle_view_window_origin_y+0:4
+track fd2_paint_char_sprite_at_world_pos arg0:v drv seq mem:data_fd2_graphics_ambient_anim_phase+0:4 mem:data_fd2_graphics_walk_anim_phase+0:4 mem:data_fd2_battle_view_window_origin_x+0:4 mem:data_fd2_battle_view_window_origin_y+0:4
 epilogue fd2_paint_char_sprite_at_world_pos
 ```

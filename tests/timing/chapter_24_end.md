@@ -4,7 +4,7 @@
 
 驅動：遊戲中只由章節結束處理表的 CH24 項間接呼叫，函式沒有參數，所以從 CH24 待命快照直接呼叫一次就走完整個本體；四個條件跳躍都是固定次數迴圈的判斷（0x24C79、0x24C7F、0x24CEA、0x24CF0），沒有分支取決於遊戲狀態。
 
-`fd2_scroll_static_bg_down_by_rows`（參數非 0，只存下列數）、`fd2_set_vga_palette_range`、`memset` 與 `fd2_save_runtime_char_to_template` 照常執行並計入。
+`fd2_scroll_map_bg_down_by_rows`（參數非 0，只存下列數）、`fd2_set_vga_palette_range`、`memset` 與 `fd2_save_runtime_char_to_template` 照常執行並計入。
 
 | 不執行的函式 | 效果 | 理由 |
 | --- | --- | --- |

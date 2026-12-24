@@ -11,7 +11,7 @@ LLLLLL archive (詳 `overview.md`)。
 
 ```
 chapter_id × 3 + 0  →  tile_map               (battle_tile_map: map dimensions + tile data)
-chapter_id × 3 + 1  →  tile_event             (tile_event_data_table: shap_id + event hooks + char spawns)
+chapter_id × 3 + 1  →  tile_event             (chapter_battle_setup: shap_id + event hooks + char spawns)
 chapter_id × 3 + 2  →  char_spawn_pos_table   (data_fd2_chapter_char_spawn_pos_table: 每 char 戰場 spawn 位置表，讀 +2 desired_x / +4 desired_y；+0 sprite ref 未被讀取)
 ```
 
@@ -123,7 +123,7 @@ byte-identical)，永不被 load — 其 record idx 30 ≥ char_spawn_count 30�
 endgame_ch32 的 char_spawn_count = 30 但實際 file payload 含 40 records (10 個
 額外 = 260 bytes)。
 
-**Loader 行為**：`fd2_load_chapter_portraits_and_dump_tmp @ 0x10b4e` 的核心 loop
+**Loader 行為**：`fd2_place_spawn_group_and_dump_tmp @ 0x10b4e` 的核心 loop
 用 `field_char_record_count = char_spawn_count` (header byte +2) 當迭代
 上限：
 
@@ -177,13 +177,13 @@ struct char_spawn_record {
 
 ### spawn_group (+0x15)：conditional spawn 機制的關鍵
 
-`fd2_load_chapter_portraits_and_dump_tmp(spawn_group)` 在 chapter init / turn-event
+`fd2_place_spawn_group_and_dump_tmp(spawn_group)` 在 chapter init / turn-event
 handler 內被呼叫時，loop 全 records 篩選 `record.spawn_group == 引數`，
 匹配的 records 才呼 `fd2_init_runtime_char_for_battle` 載入到 battle map。
 
 - chapter init 不同階段 (prologue/intro/start) 可呼叫不同 spawn_group 載 cinematic 角色
 - turn-event handler 可在特定 turn 載入新的群組 = 援軍 / 轉場
-- ch1「turn 3 哈諾加入」 = handler_00 呼 `fd2_load_chapter_portraits_and_dump_tmp(3)`
+- ch1「turn 3 哈諾加入」 = handler_00 呼 `fd2_place_spawn_group_and_dump_tmp(3)`
   載群組 3 的 records (含 char_id 0x01 = 哈諾)
 
 ## turn-event hook table (offset +0x03..+0x32)
@@ -193,7 +193,7 @@ handler 內被呼叫時，loop 全 records 篩選 `record.spawn_group == 引數`
 ```c
 struct turn_event_hook {
     uint8_t turn;        // matches save_metadata_block (1-based player turn)
-    uint8_t event_code;  // index into data_fd2_battle_ai_post_action_consequence_table @ 0x51B91
+    uint8_t event_code;  // index into data_fd2_chapter_event_handler_table @ 0x51B91
     uint8_t phase;       // 0=enemy_turn_intro, 1=end_of_player_turn,
                          // 2=new_player_turn_intro
 };
@@ -209,7 +209,7 @@ ch9 / ch27 / ch28 / ch29 / ch30 有 `(turn=0xFF, event_code≠0xFF)` 形態，�
 
 ```c
 struct tile_step_event_hook {
-    uint8_t consequence_idx;   // event_code 索引 data_fd2_battle_ai_post_action_consequence_table
+    uint8_t consequence_idx;   // event_code 索引 data_fd2_chapter_event_handler_table
     uint8_t event_type;        // 觸發 context (0/1/2 對應 post-walk/post-attack/etc.)
 };
 ```

@@ -23,7 +23,7 @@
 | 0x22A57 | fd2_cast_speed_boost_spell | `PUSH 0xf`，最後推入，成為 0x22A59 `CALL 0x1e0db`（fd2_show_damage_number）的第 1 個參數：畫面上顯示的增益量 |
 
 - 四處是同一個數、同一條規則：施法當下 fd2_cast_speed_boost_spell 直接把 15 加到 `hit` 與 `evade` 並顯示 15；之後任何一次 fd2_recalculate_combat_stats 重算時，只要 +0x24 不為 0 就從 `base_dx` 重新加上同一個 15，兩邊的結果一致（施法時加的量 = 重算時加的量）。所以用同一個名稱。
-- 以 `ADD` 加立即數 0xf 搜尋整個程式：遊戲規則的命中只有 0x1B796、0x22A47、0x22A4C 三處（其餘命中是 0x222FF、0x26422、0x2648B 的 `ADD EAX,0xf`，分別在 fd2_animate_warp_teleport_char 與 fd2_render_summon_aura_sprite_ring 兩個動畫繪製函式中，本單位沒有讀它們的 asm，也不是本單位的候選；以及 CRT 與 AIL 的對齊運算）。
+- 以 `ADD` 加立即數 0xf 搜尋整個程式：遊戲規則的命中只有 0x1B796、0x22A47、0x22A4C 三處（其餘命中是 0x222FF、0x26422、0x2648B 的 `ADD EAX,0xf`，分別在 fd2_animate_warp_teleport_char 與 fd2_tick_cast_anim_blaze 兩個動畫繪製函式中，本單位沒有讀它們的 asm，也不是本單位的候選；以及 CRT 與 AIL 的對齊運算）。
 - 0x22A57 不在本單位的候選中（它是 params_anim_anicombt 的候選，用途是 fd2_show_damage_number 的第 1 個參數）；它推入的就是這個增益量，由本單位認領，寫在「個別決定」，讓 4 處用同一個名稱。
 - 名稱沿用 `enum status_slot` 的 `STATUS_DX_UP`（rebuild_info/records/data/runtime_char.md 定案的速度增益狀態），加 `_BONUS`。
 - 攻擊力、防禦力增益的倍率不是立即數：fd2_recalculate_combat_stats 以 0x1B7F3、0x1B80E 的 `FMUL double ptr [0x5018d]` 乘上資料區的 double，那是資料項目，不屬於本單位（本單位只有 key 清單指派的立即數）。

@@ -46,7 +46,7 @@ typedef struct {
 
 ## 型別、長度、邊界與依據
 
-- struct 大小 17 byte：最後一個欄位 +13 是 dword（0x4EA39 的 `MOV [0x627B0],EAX`），結束於 0x627B4；0x627B4 是下一個全域 `data_fd2_graphics_rle_blit_cur_width`。前一個物件 `data_fd2_battle_spell_learning_table` 結束於 0x627A3。`ASSERT_SIZE(glyph_blit_state, 17)` 與 7 個 `ASSERT_OFFSET` 的值取自下列 asm 的存取位址減 0x627A3，也與 Ghidra 現有 struct 的版面（`get_struct_layout`：0、2、3、4、5、9、13，大小 17）相同。
+- struct 大小 17 byte：最後一個欄位 +13 是 dword（0x4EA39 的 `MOV [0x627B0],EAX`），結束於 0x627B4；0x627B4 是下一個全域 `data_fd2_graphics_blit_width`。前一個物件 `data_fd2_battle_spell_learning_table` 結束於 0x627A3。`ASSERT_SIZE(glyph_blit_state, 17)` 與 7 個 `ASSERT_OFFSET` 的值取自下列 asm 的存取位址減 0x627A3，也與 Ghidra 現有 struct 的版面（`get_struct_layout`：0、2、3、4、5、9、13，大小 17）相同。
 - `pitch`（+0，word）：`MOV [0x627A3],AX`（0x4E9F1、0x4EA49）、`MOV BX,word ptr [0x627A3]`（0x4EA0D）、`MOV BP,word ptr [0x627A3]`（0x4EA69）。兩處讀取都先把 32 位元暫存器清 0（0x4EA0B、0x4EA67），是零擴展，`uint16`。
 - `fill_color`（+2，byte）：`MOV [0x627A5],AL`（0x4EA52）、`MOV DL,byte ptr [0x627A5]`（0x4EAB4）。只原樣寫到像素，沒有號性問題，`uint8`。
 - `bg_color`（+3，byte）：`MOV [0x627A6],AL`（0x4EA62），沒有讀取。`uint8`。

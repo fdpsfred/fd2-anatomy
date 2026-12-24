@@ -535,7 +535,7 @@ void fd2_cycle_sprite_anim_with_bg_frames(anim_sheet *pose_sheet, uint8 *composi
  *                             slides of SPELL_DEATH_CURSE in the right half.
  *
  * Sequence:
- *   1. Frees the portrait cache, the work area and the battle tile sheet,
+ *   1. Frees the map sprite cache, the work area and the battle tile sheet,
  *      loads and prepares the buffers above and the SFX bank of the spell,
  *      fades to black.
  *   2. fd2_play_char_intro_slide_in_anim, then
@@ -557,7 +557,7 @@ void fd2_cycle_sprite_anim_with_bg_frames(anim_sheet *pose_sheet, uint8 *composi
  *      weakening tables of the spell's ramp (enum palette_remap_ramp), then
  *      one in their own colours.
  *   9. Stops the sound, frees the buffers, reallocates the work area,
- *      reloads the battle tile sheet and the portrait cache, waits 8 ticks,
+ *      reloads the battle tile sheet and the map sprite cache, waits 8 ticks,
  *      fades to black, clears the screen, composes the battle frame and
  *      fades in.
  *
@@ -667,7 +667,7 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
         remap_ramp = PALETTE_REMAP_BLUE_RAMP;
     }
 
-    free((void *)data_fd2_portrait_sprite_cache);
+    free((void *)data_fd2_map_sprite_cache);
     free((void *)data_fd2_graphics_work_area_ptr);
     free((void *)data_fd2_battle_scene_tile_gfx_ptr);
     data_fd2_battle_scene_tile_gfx_ptr = 0;
@@ -682,7 +682,7 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
     unit = &data_fd2_battle_runtime_char_array_ptr[caster_idx];
     fd2_read_tile_attribute_at_pos((uint32)unit->pos_x, (uint32)unit->pos_y,
                                    &caster_tile);
-    caster_terrain = data_fd2_chapter_combat_cinematic_mode_per_chapter
+    caster_terrain = data_fd2_chapter_combat_cinematic_default_terrain_table
                          [data_fd2_chapter_current_chapter_id];
     if (fd2_check_char_is_flying(caster_idx) == 0 || caster_terrain == 0) {
         caster_terrain = caster_tile.attr.cinematic_terrain;
@@ -715,8 +715,8 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
                                        idle_sheet, i);
     cast_sheet = fd2_load_dat_resource((uint32)data_fd2_string_resource_filename_figani_dat,
                                        cast_sheet, i + FIGANI_SHEET_CAST);
-    data_fd2_audio_summon_spell_sfx_bank_buf_ptr = 0;
-    data_fd2_audio_summon_spell_sfx_bank_buf_ptr = (uint8 *)fd2_load_dat_resource(
+    data_fd2_audio_cast_cinematic_sfx_bank_buf_ptr = 0;
+    data_fd2_audio_cast_cinematic_sfx_bank_buf_ptr = (uint8 *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdother_dat, 0,
         (uint32)sfx_banks[spell_id]);
     /* A form without a cast sheet has an empty resource there. */
@@ -925,8 +925,8 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
     for (i = 1; i < 4; i++) {
         fd2_blit_rectangle(composite, SCREEN_PITCH, backdrop, SCREEN_PITCH,
                            SCREEN_WIDTH, SCREEN_HEIGHT);
-        remap_table = *(uint32 *)(data_fd2_tile_anim_table_base + 6 + (remap_ramp + i) * 4)
-                      + data_fd2_tile_anim_table_base;
+        remap_table = *(uint32 *)(data_fd2_graphics_palette_remap_tables_base + 6 + (remap_ramp + i) * 4)
+                      + data_fd2_graphics_palette_remap_tables_base;
         fd2_rle_blit_with_palette_remap((uint16 *)bg_image, 0, 0x32, (int32)backdrop,
                                         SCREEN_PITCH, (int32)remap_table);
         fd2_rle_blit_with_palette_remap((uint16 *)platform_image, 0xA4, 0x9D, (int32)backdrop,
@@ -951,8 +951,8 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
                        SCREEN_WIDTH, SCREEN_HEIGHT);
 
     /* Free everything and return to the battle map. */
-    fd2_play_sfx_with_handle((uint32)data_fd2_audio_summon_spell_sfx_bank_buf_ptr, SFX_STOP, 1);
-    free(data_fd2_audio_summon_spell_sfx_bank_buf_ptr);
+    fd2_play_sfx_with_handle((uint32)data_fd2_audio_cast_cinematic_sfx_bank_buf_ptr, SFX_STOP, 1);
+    free(data_fd2_audio_cast_cinematic_sfx_bank_buf_ptr);
     free((void *)effect_sheet);
     for (i = 0; i < (int)target_count; i++) {
         free((void *)target_sheets[i]);
@@ -965,12 +965,12 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
     free((void *)platform_image);
 
     data_fd2_graphics_work_area_ptr = (uint8 *)malloc(WORK_AREA_SIZE);
-    i = (uint32)data_fd2_tile_event_data_table_ptr->tile_set_id;
+    i = (uint32)data_fd2_chapter_battle_setup_ptr->tile_set_id;
     i *= 2;
     data_fd2_battle_scene_tile_gfx_ptr = (void *)fd2_load_dat_resource(
         (uint32)data_fd2_string_resource_filename_fdshap_dat,
         (uint32)data_fd2_battle_scene_tile_gfx_ptr, i);
-    fd2_restore_portrait_cache_from_tmp();
+    fd2_restore_map_sprite_cache_from_tmp();
     fd2_wait_n_bios_ticks(8);
     fd2_play_palette_fade_to_black();
     memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
@@ -982,12 +982,11 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
  * Module data
  * ------------------------------------------------------------------------ */
 
-/* data_fd2_audio_summon_spell_sfx_bank_buf_ptr @ 0x5411F
+/* data_fd2_audio_cast_cinematic_sfx_bank_buf_ptr @ 0x5411F
  *
- * SFX bank (FDOTHER.DAT entry, heap) of the spell being cast. In spite of the name
- * it serves ordinary spells too: fd2_play_spell_cast_sequence loads the bank of
+ * SFX bank (FDOTHER.DAT entry, heap) of the spell being cast. fd2_play_spell_cast_sequence loads the bank of
  * spells 0x00-0x09 (0x2AA40), fd2_execute_summon_spell_cast the one of the summons
  * 0x20-0x23 (0x28156). Both free it at the end without clearing the pointer.
  * Sample 0 is the sound of the cast itself (0x2B7CB); the animation handlers of the
  * spells and fd2_execute_summon_spell_cast play the others. */
-uint8 *data_fd2_audio_summon_spell_sfx_bank_buf_ptr;
+uint8 *data_fd2_audio_cast_cinematic_sfx_bank_buf_ptr;

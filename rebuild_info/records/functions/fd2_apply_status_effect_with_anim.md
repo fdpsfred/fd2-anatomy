@@ -8,7 +8,7 @@
 - 第 3 個堆疊參數（入口 ESP +0xC）：目標數，轉傳給 fd2_cast_status_cure_spell 的第 3 個參數。依據：00022ad4, 00022ae0
 - 第 4 個堆疊參數（入口 ESP +0x10）：目標的 `runtime_char` 索引 byte 陣列位址，轉傳給 fd2_cast_status_cure_spell 的第 4 個參數。依據：00022ad0, 00022ae0
 - 第 5 個堆疊參數（入口 ESP +0x14）：要檢查並清除的狀態 byte 在 `runtime_char` 內的位移，轉傳給 fd2_cast_status_cure_spell 的第 5 個參數。依據：00022acc, 00022ae0
-- 沒有回傳值的用途：佇列非空時尾跳到 fd2_animate_spell_projectile_paths 由它返回，否則直接 RET，兩條路徑都不設定 EAX。依據：00022aef, 00022af5
+- 沒有回傳值的用途：佇列非空時尾跳到 fd2_animate_floating_damage_queue 由它返回，否則直接 RET，兩條路徑都不設定 EAX。依據：00022aef, 00022af5
 
 ## 手寫組語函式
 - 否：入口是 `PUSH 0x18` 加 `CALL __CHK` 的編譯器序言，其餘是一般的 cdecl 呼叫、`ADD ESP` 清除與條件尾呼叫。依據：00022aa8, 00022aad, 00022ac9, 00022ae5, 00022aef

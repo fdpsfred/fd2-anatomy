@@ -66,7 +66,7 @@ FD2_GAME_TABLE_ADDRS = {
     "00061af9": ("data_fd2_battle_enemy_data_table",      "battle",  68, 10),
     "00061da1": ("data_fd2_battle_character_base_table",  "battle",  32, 24),
     "000620a1": ("data_fd2_battle_character_growth_table","battle",  68, 11),
-    "0006238d": ("data_fd2_chapter_intro_metadata_table", "chapter", 26, 31),
+    "0006238d": ("data_fd2_chapter_town_metadata_table", "chapter", 26, 31),
     "000626b3": ("data_fd2_battle_spell_learning_table",  "battle",  20, 12),
 }
 

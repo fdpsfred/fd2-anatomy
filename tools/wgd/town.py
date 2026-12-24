@@ -24,7 +24,7 @@ fd2_run_recruitment_or_branch_screen):
 Only waits that draw no random numbers carry a rest: the place menu, the deployment screen and
 the battlefield idle wait; the yes/no dialogs and the opening's dialogs draw random numbers while
 they wait (rebuild_info/verification.md). The category comes from the original binary's
-data_fd2_chapter_per_chapter_category_table. Whether a deployment screen appears, J and K are
+data_fd2_chapter_no_town_flag_table. Whether a deployment screen appears, J and K are
 decided per chapter by whoever writes tests/wgd/town.tsv: `info` prints the facts for the first
 two, `probe` runs the original once with one Enter every PROBE_GAP ticks and reports the arrival,
 the number of keys read when the battlefield input wait is first seen (play-active flag 1 and

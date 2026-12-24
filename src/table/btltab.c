@@ -125,7 +125,7 @@ void (*const data_fd2_chapter_event_handler_table[90])(uint32) = {
     fd2_chapter_event_handler_31__ch22_turn_gated,
     fd2_chapter_event_handler_32__ch22_sara_recruit,
     fd2_chapter_event_handler_33__ch22_teleport_staff_drop,
-    fd2_chapter_event_handler_34__ch23_portrait_cutscene,
+    fd2_chapter_event_handler_34__ch23_spawn_cutscene,
     fd2_chapter_event_handler_35__ch23_mech_boss_defeat,
     fd2_chapter_event_handler_36__ch24_cinematic,
     fd2_chapter_event_handler_37__ch25_first_time,
@@ -136,7 +136,7 @@ void (*const data_fd2_chapter_event_handler_table[90])(uint32) = {
     fd2_chapter_event_handler_3c__ch26_ai_ctrl,
     fd2_chapter_event_handler_3d__ch26_ward_recruit,
     fd2_chapter_event_handler_3e__ch27_dyn_turn_event,
-    fd2_chapter_event_handler_3f__ch27_portrait_cutscene,
+    fd2_chapter_event_handler_3f__ch27_spawn_cutscene,
     fd2_chapter_event_handler_40__ch27_mech_defeat_seq,
     fd2_chapter_event_handler_41__ch28_dyn_turn_event,
     fd2_chapter_event_handler_42__ch28_dialog_only,
@@ -145,7 +145,7 @@ void (*const data_fd2_chapter_event_handler_table[90])(uint32) = {
     fd2_chapter_event_handler_45__ch28_dyn_turn_event,
     fd2_chapter_event_handler_46__ch28_dialog_with_state,
     fd2_chapter_event_handler_47__ch28_mech_defeat_seq,
-    fd2_chapter_event_handler_48__ch29_portrait_cutscene,
+    fd2_chapter_event_handler_48__ch29_spawn_cutscene,
     fd2_chapter_event_handler_49__ch29_dragon_down_1,
     fd2_chapter_event_handler_4a__ch29_dyn_turn_event,
     fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger,
@@ -256,21 +256,21 @@ const uint8 data_fd2_battle_job_crit_rate_table[28] = {
 FD2_EXTERN_C_BEGIN
 int (*const data_fd2_battle_spell_cast_cinematic_phase_handler_table[10])(
         uint32, uint32, uint32, uint32, uint32) = {
-    /* 0 0x26152 */ (int (*)(uint32, uint32, uint32, uint32, uint32)) fd2_tick_summon_spell_setup_pre_animation_8slot,
-    /* 1 0x262EF */ (int (*)(uint32, uint32, uint32, uint32, uint32)) fd2_render_summon_aura_sprite_ring,
-    /* 2 0x26528 */ (int (*)(uint32, uint32, uint32, uint32, uint32)) fd2_tick_summon_spell_animation_state,
-    /* 3 0x26795 */ (int (*)(uint32, uint32, uint32, uint32, uint32)) fd2_tick_summon_spell_main_animation_state,
-    /* 4 0x269D3 */ (int (*)(uint32, uint32, uint32, uint32, uint32)) fd2_tick_summon_anim_variant_a_6slot,
-    /* 5 0x26BFD */ (int (*)(uint32, uint32, uint32, uint32, uint32)) fd2_tick_summon_anim_variant_b_6slot,
-    /* 6 0x26E39 */ (int (*)(uint32, uint32, uint32, uint32, uint32)) fd2_tick_summon_anim_variant_c_5slot_radial,
-    /* 7 0x272B8 */ (int (*)(uint32, uint32, uint32, uint32, uint32)) fd2_tick_summon_anim_variant_d_3slot,
-    /* 8 0x274B0 */ (int (*)(uint32, uint32, uint32, uint32, uint32)) fd2_tick_summon_anim_variant_e_16slot,
-    /* 9 0x275D6 */ (int (*)(uint32, uint32, uint32, uint32, uint32)) fd2_tick_summon_spell_minor_animation_state
+    /* 0 0x26152 */ (int (*)(uint32, uint32, uint32, uint32, uint32)) fd2_tick_cast_anim_fire,
+    /* 1 0x262EF */ (int (*)(uint32, uint32, uint32, uint32, uint32)) fd2_tick_cast_anim_blaze,
+    /* 2 0x26528 */ (int (*)(uint32, uint32, uint32, uint32, uint32)) fd2_tick_cast_anim_flame_dragon,
+    /* 3 0x26795 */ (int (*)(uint32, uint32, uint32, uint32, uint32)) fd2_tick_cast_anim_skyfire,
+    /* 4 0x269D3 */ (int (*)(uint32, uint32, uint32, uint32, uint32)) fd2_tick_cast_anim_shock,
+    /* 5 0x26BFD */ (int (*)(uint32, uint32, uint32, uint32, uint32)) fd2_tick_cast_anim_thunderbolt,
+    /* 6 0x26E39 */ (int (*)(uint32, uint32, uint32, uint32, uint32)) fd2_tick_cast_anim_thunderclap,
+    /* 7 0x272B8 */ (int (*)(uint32, uint32, uint32, uint32, uint32)) fd2_tick_cast_anim_divine_thunder,
+    /* 8 0x274B0 */ (int (*)(uint32, uint32, uint32, uint32, uint32)) fd2_tick_cast_anim_holy_bolt,
+    /* 9 0x275D6 */ (int (*)(uint32, uint32, uint32, uint32, uint32)) fd2_tick_cast_anim_death_curse
 };
 FD2_EXTERN_C_END
 
 /* 0x523E1-0x5241F (63 bytes) are the initial values of the three local
  * arrays back_layer, x_off and row_mul of
- * fd2_tick_summon_spell_setup_pre_animation_8slot; 0x52420-0x5243F and
+ * fd2_tick_cast_anim_fire; 0x52420-0x5243F and
  * 0x52440-0x5245F (src/table/btltab2.c) are those of x_off and row_mul of
- * fd2_render_summon_aura_sprite_ring. */
+ * fd2_tick_cast_anim_blaze. */

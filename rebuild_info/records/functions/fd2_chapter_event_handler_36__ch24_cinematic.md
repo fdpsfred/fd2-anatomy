@@ -16,7 +16,7 @@
 
 ## 痕跡候選
 - 傳入的事件參數沒有被讀取。依據：0003535d-000353c9
-- 以 `data_fd2_battle_turn_counter` 的值直接當出場群組值傳給 fd2_load_chapter_portraits_and_dump_tmp。依據：00035367, 0003536d
+- 以 `data_fd2_battle_turn_counter` 的值直接當出場群組值傳給 fd2_place_spawn_group_and_dump_tmp。依據：00035367, 0003536d
 
 ## 只以位址傳出的堆疊實體
 - 無：沒有任何堆疊位址的複製，只以值推入常數與全域值。依據：00035367-000353c9

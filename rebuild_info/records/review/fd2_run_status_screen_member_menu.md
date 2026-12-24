@@ -11,5 +11,5 @@
 | 0002ffd0-0002ffd3 | src/ui_menu/status.c:1098 | 行為相同 | `CMP EBX,-0x1`（`MENU_SELECT_CANCELLED`）／`JE 0x30009`：相等比較沒有號性，取消時跳過狀態畫面與重新載入肖像，直接到迴圈測試 |
 | 0002ffd5-0002ffe0 | src/ui_menu/status.c:1099 | 行為相同 | 推入 dword [0x53C57] `data_fd2_ui_menu_cursor_idx`，呼叫 0x17AED `fd2_open_char_status_screen`，`ADD ESP,4` 由呼叫者清除；`int32` 游標以 32 位元原值傳給 `uint32 char_idx` |
 | 0002ffe3 | src/ui_menu/status.c:1100 | 行為相同 | EDI 寫回 dword [0x53C67]：只在非取消路徑還原狀態畫面改過的肖像繪製位移 |
-| 0002ffe9-00030004 | src/ui_menu/status.c:1101-1104 | 行為相同 | `MOVZX EAX, byte [0x52659]`（`data_fd2_chapter_intro_menu_speaker_portrait_id_table[0]`，`uint8` 零擴展）推入，再推入 dword [0x53A85] `data_fd2_portrait_sprite_buf_ptr` 與 0x51A70 `data_fd2_string_resource_filename_dato_dat`，參數由右至左；呼叫 0x111BA `fd2_load_dat_resource`，`ADD ESP,0xC`，回傳的 EAX 寫回 [0x53A85] |
+| 0002ffe9-00030004 | src/ui_menu/status.c:1101-1104 | 行為相同 | `MOVZX EAX, byte [0x52659]`（`data_fd2_ui_town_menu_speaker_portrait_id_table[0]`，`uint8` 零擴展）推入，再推入 dword [0x53A85] `data_fd2_portrait_sprite_buf_ptr` 與 0x51A70 `data_fd2_string_resource_filename_dato_dat`，參數由右至左；呼叫 0x111BA `fd2_load_dat_resource`，`ADD ESP,0xC`，回傳的 EAX 寫回 [0x53A85] |
 | 00030009-00030011 | src/ui_menu/status.c:1105-1107 | 行為相同 | `CMP ESI,-0x1`（`MENU_SELECT_CANCELLED`）／`JNZ 0x2FFBC`：`do`-`while` 的迴圈條件以 ESI 中同一個 `sel` 再比一次，只有取消時落下；POP EDI、ESI、EBX，`RET` |

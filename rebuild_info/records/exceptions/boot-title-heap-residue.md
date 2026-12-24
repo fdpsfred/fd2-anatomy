@@ -1,7 +1,7 @@
 # 開機後第一次標題主選單的名單與事件已觸發旗標區塊
 
 - 範圍：整局差分（`tools/wgd/`）的全部案例，開機後還沒有讀檔、也還沒有開始新遊戲時的標題主選單檢查點。
-- 對象：`ROSTER` 區塊，也就是 `data_fd2_shared_menu_party_roster_buffer_ptr`（0x53BF7）指向的 0xA00 byte 名單，以及 `CONSUMED` 區塊，也就是 `data_fd2_field_map_tile_event_consumed_flags_ptr`（0x53AD5）指向的 0x20 byte 事件已觸發旗標；條件是 runtime_char 指向標題 attract 的 0xA0 區塊（`RUNCHAR_ALLOC=0xA0`）、回合數（`data_fd2_battle_turn_counter`，0x53BEF）為 0、選單隊伍人數（`data_fd2_shared_menu_party_member_count`，0x53BFB）為 0。
+- 對象：`ROSTER` 區塊，也就是 `data_fd2_shared_menu_party_roster_buffer_ptr`（0x53BF7）指向的 0xA00 byte 名單，以及 `CONSUMED` 區塊，也就是 `data_fd2_chapter_event_state_ptr`（0x53AD5）指向的 0x20 byte 事件已觸發旗標；條件是 runtime_char 指向標題 attract 的 0xA0 區塊（`RUNCHAR_ALLOC=0xA0`）、回合數（`data_fd2_battle_turn_counter`，0x53BEF）為 0、選單隊伍人數（`data_fd2_shared_menu_party_member_count`，0x53BFB）為 0。
 - 理由：
   - 兩塊都由 `main` 以 `malloc` 配置、不初始化：名單在 0x25D54 `PUSH 0xA00`、0x25D59 `CALL malloc`、0x25D61 寫指標；事件已觸發旗標在 0x25D33～0x25D3D（`malloc(0x20)`）。兩個指標的寫入都只有 `main` 這一處。
   - 開機到標題主選單之間執行的是 `main` 與 `fd2_title_attract_and_main_menu`。原版引用 0x53BF7 的 28 處與引用 0x53AD5 的 61 處中，屬於這兩個函式的只有 `main` 的兩處指標寫入；`fd2_main_menu_dispatcher` 對名單的引用（0x26050）在標題選單返回後的讀檔分支。所以這時兩塊的內容都是堆積殘值。實測 `ch01_new_game` 的這個檢查點上，名單第 0 筆不同的 byte 原版對重建版是 +0～+2、+5，原版對涵蓋率版是 +0、+1、+5、+6，事件已觸發旗標區塊也有多個 byte 不同，反映各自不同的堆積配置；名單不同的位置超出 +0～+4，所以整塊不比對。

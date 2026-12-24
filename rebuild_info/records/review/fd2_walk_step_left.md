@@ -19,12 +19,12 @@
 | 00013089-00013092 | src/anim/aniwalk.c:197 | 行為相同 | 推入入口 +4 的 char_idx，呼叫 fd2_tick_walk_step_footstep_sfx（0x2C9EC），`ADD ESP,4` 清除 |
 | 00013095 | src/anim/aniwalk.c:198 | 行為相同 | 呼叫 fd2_update_palette_cycle_anim（0x4DFCC），沒有參數，回傳值不用 |
 | 0001309a-0001309e | src/anim/aniwalk.c:199 | 行為相同 | frame 的低 byte 寫入 `unit->walk_phase`（+4） |
-| 000130a1 | src/anim/aniwalk.c:200 | 行為相同 | 呼叫 fd2_tick_chapter_palette_animation（0x1297D） |
-| 000130a6 | src/anim/aniwalk.c:201 | 行為相同 | `data_fd2_battle_compose_left_edge_clip_offset`（0x53AED）寫入 dword 0x18（`TILE_SIZE`） |
-| 000130b0 | src/anim/aniwalk.c:202 | 行為相同 | `data_fd2_battle_compose_walk_step_sub_pixel_offset`（0x53AF5）加 scroll_step（EBP），32 位元 |
+| 000130a1 | src/anim/aniwalk.c:200 | 行為相同 | 呼叫 fd2_tick_map_anim_phases（0x1297D） |
+| 000130a6 | src/anim/aniwalk.c:201 | 行為相同 | `data_fd2_battle_compose_bg_dst_x_offset`（0x53AED）寫入 dword 0x18（`TILE_SIZE`） |
+| 000130b0 | src/anim/aniwalk.c:202 | 行為相同 | `data_fd2_battle_compose_walk_scroll_offset`（0x53AF5）加 scroll_step（EBP），32 位元 |
 | 000130b6-000130ba | src/anim/aniwalk.c:203 | 行為相同 | `data_fd2_battle_walk_anim_x_scroll_offset`（0x53B07）加 view_shift（0 或 −1），32 位元加法 |
 | 000130c0-000130e6 | src/anim/aniwalk.c:205-209 | 行為相同 | 依序推入視窗原點 Y（0x53AAD）、原點 X 減 1（`DEC EAX`）、8（`BATTLE_VIEW_ROWS`）、0xE（`BATTLE_VIEW_COLS + 1`）、0x1C8（`WORK_AREA_PITCH`）、`data_fd2_graphics_work_area_ptr`（0x53A49）加 0x8070（`WORK_AREA_VIEW_OFFSET - TILE_SIZE`），呼叫 fd2_composite_battle_tile_map（0x11EEE），`ADD ESP,0x18` 清除；捲動與否都走這一段 |
-| 000130e9 | src/anim/aniwalk.c:210 | 行為相同 | `data_fd2_battle_compose_left_edge_clip_offset`（0x53AED）寫回 dword 0 |
+| 000130e9 | src/anim/aniwalk.c:210 | 行為相同 | `data_fd2_battle_compose_bg_dst_x_offset`（0x53AED）寫回 dword 0 |
 | 000130f3 | src/anim/aniwalk.c:211 | 行為相同 | 呼叫 fd2_composite_all_chars_overlay（0x127A9） |
 | 000130f8 | src/anim/aniwalk.c:212 | 行為相同 | view_src_offset 加 scroll_step（EDI += EBP） |
 | 000130fa-00013120 | src/anim/aniwalk.c:213-215 | 行為相同 | 依序推入 0xC0（`BATTLE_VIEW_HEIGHT`）、0x138（`BATTLE_VIEW_WIDTH`）、0x1C8（`WORK_AREA_PITCH`）、`data_fd2_graphics_work_area_ptr`（0x53A49）加 view_src_offset（EDI）、0x140（`SCREEN_PITCH`）、0xA0504（`SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET`），呼叫 fd2_blit_rectangle（0x11EB0），`ADD ESP,0x18` 由呼叫者清除 6 個參數；參數順序與 src/ 相同，沒有回傳值 |
@@ -34,7 +34,7 @@
 | 0001313f-00013143 | src/anim/aniwalk.c:221 | 行為相同 | 視窗原點 X（0x53AA9）加 view_shift（0 或 −1） |
 | 00013149 | src/anim/aniwalk.c:222 | 行為相同 | `DEC` `data_fd2_battle_cursor_world_x`（0x53AB1） |
 | 0001314f | src/anim/aniwalk.c:223 | 行為相同 | `unit->walk_phase`（+4）寫入 byte 0；這裡也是 fd2_walk_step_right 在 0x1345B 跳入的位置（ESP 與 ESI 相同） |
-| 00013153 | src/anim/aniwalk.c:224 | 行為相同 | `data_fd2_battle_compose_walk_step_sub_pixel_offset`（0x53AF5）寫入 dword 0 |
+| 00013153 | src/anim/aniwalk.c:224 | 行為相同 | `data_fd2_battle_compose_walk_scroll_offset`（0x53AF5）寫入 dword 0 |
 | 0001315d | src/anim/aniwalk.c:225 | 行為相同 | `data_fd2_battle_walk_anim_x_scroll_offset`（0x53B07）寫入 dword 0 |
 | 00013167-0001317a | src/anim/aniwalk.c:227-229 | 行為相同 | 依序推入 0（`TILE_EVENT_TRIGGER_STEP_ON`）、`data_fd2_battle_cursor_world_y`（0x53AB5）、`data_fd2_battle_cursor_world_x`（0x53AB1），呼叫 fd2_check_tile_event_post_action（0x13A44），`ADD ESP,0xC` 清除 3 個參數；0x13167 也是 fd2_walk_step_down 在 0x13008 跳入的位置，四個走步函式最後都執行這一段，src/ 各寫一份 |
 | 0001317d-00013184 | src/anim/aniwalk.c:230 | 行為相同 | 釋放 0xC bytes 的區域變數，還原 EBP、EDI、ESI、EBX 後 `RET`，不清除參數（cdecl），沒有回傳值 |

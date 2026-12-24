@@ -17,7 +17,7 @@
 | 0001b2d0-0001b2ec | src/ui_menu/status.c:453-455、446 | 行為相同 | 推入 0xFA00、0x53A49 的值、0xA0000（`SCREEN_BASE`）呼叫 memmove：工作區的開頭複製到畫面；`INC EBX`；`CMP EBX,0xC`（`PARTY_OVERVIEW_SLIDE_FRAME_COUNT`）、`JL`：有號，畫格 0 到 0xB 共 12 次 |
 | 0001b2ee-0001b2f3 | src/ui_menu/status.c:457-458 | 行為相同 | 呼叫 fd2_check_keyboard_buffer_nonempty（0x10620），`MOV byte [ESP],AL`：回傳值的低 byte 存進堆疊上的旗標。src/ 的 `key_pending` 是 uint8（行為修正「fd2_open_party_status_overview_screen 等待迴圈比較 BIOS tick 與未寫入的暫存器」） |
 | 0001b2f6-0001b300 | src/ui_menu/status.c:459 | 行為相同 | `MOV EBX,0x46C`、`MOVSX EAX,word [EBX]`：BIOS tick 的低 word 有號延伸；`CMP EAX,EBP`、`JE 0x1B37D`：與 EBP 比較，EBP 在本函式中從未寫入，是呼叫者留下的值。src/ 的 `last_tick` 從未指定，重建版同樣編成 `CMP EAX,EBP`（EBP 同樣沒有保存與寫入）。原本不同、已由同一個行為修正 commit 修正：修正前重建版沒有這條比較 |
-| 0001b302-0001b307 | src/ui_menu/status.c:460-461 | 行為相同 | 呼叫 fd2_tick_chapter_palette_animation（0x1297D）、fd2_update_palette_cycle_anim（0x4DFCC），都沒有參數 |
+| 0001b302-0001b307 | src/ui_menu/status.c:460-461 | 行為相同 | 呼叫 fd2_tick_map_anim_phases（0x1297D）、fd2_update_palette_cycle_anim（0x4DFCC），都沒有參數 |
 | 0001b30c-0001b334 | src/ui_menu/status.c:462-466 | 行為相同 | 以同一組六個參數呼叫 fd2_composite_battle_tile_map，再呼叫 fd2_composite_all_chars_overlay |
 | 0001b339-0001b34e | src/ui_menu/status.c:467-468 | 行為相同 | 推入 0x1C8、工作區加 0x7964（`WORK_AREA_SCREEN_OFFSET`：畫面左上角在工作區中的位置）呼叫 fd2_render_party_status_overview_content |
 | 0001b351-0001b37a | src/ui_menu/status.c:469-471 | 行為相同 | 推入 0xC0、0x138、0x1C8、工作區加 0x8088、0x140、0xA0504（`SCREEN_BASE + BATTLE_VIEW_SCREEN_OFFSET`）呼叫 fd2_blit_rectangle：戰場視窗複製到畫面 |

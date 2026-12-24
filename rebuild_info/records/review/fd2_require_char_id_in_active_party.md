@@ -15,6 +15,6 @@
 | 00031e4a-00031e51 | src/util/misc.c:202 | 行為相同 | 推入 0，`CALL 0x16559` 呼叫 fd2_paint_portrait_to_dialog_area（畫格 0），`ADD ESP,4`。重建版相同 |
 | 00031e54 | src/util/misc.c:203 | 行為相同 | 0x53A51 `data_fd2_battle_tile_map_ptr` 寫入 dword 1（`BATTLE_TILE_MAP_DIALOG_ONLY`），不保存原值。重建版相同 |
 | 00031e5e-00031e65 | src/util/misc.c:204 | 行為相同 | 推入 0，`CALL 0x16C57` 呼叫 fd2_wait_for_input_dialog_with_blink（不畫動畫游標），`ADD ESP,4`；回傳的掃描碼不用。重建版相同 |
-| 00031e68 | src/util/misc.c:205 | 行為相同 | `data_fd2_battle_tile_map_ptr` 寫入 dword 0，不是還原原值；呼叫時機（fd2_chapter_transition_menu 開頭釋放 tile map 並清成 0，之後才直接或經 fd2_chapter_transition_with_intro 進入招募畫面）下原值就是 0。重建版同樣寫 0 |
+| 00031e68 | src/util/misc.c:205 | 行為相同 | `data_fd2_battle_tile_map_ptr` 寫入 dword 0，不是還原原值；呼叫時機（fd2_chapter_transition_menu 開頭釋放 tile map 並清成 0，之後才直接或經 fd2_enter_town_facility 進入招募畫面）下原值就是 0。重建版同樣寫 0 |
 | 00031e72 | src/util/misc.c:206 | 行為相同 | `CALL 0x2D31B` 呼叫 fd2_close_intro_dialog_with_slide_out（沒有參數）。重建版相同 |
 | 00031e77-00031e7f | src/util/misc.c:208-209 | 行為相同 | `MOVZX EAX,byte [ESP]` 是 `return found`：函式回傳 `int`，callee 自己把 byte 的 `found`（0 或 1）零擴展成整個 EAX，呼叫者（0x31CC1、0x31CD2 `MOV EDI,EAX`）直接用整個暫存器，`ADD ESP,4`、`POP EBX`、`RET`（不帶 byte 數，cdecl）。全域寫入只有上面三處（0x53AD9、0x53A51 兩次），都在沒找到的分支內。重建版相同 |

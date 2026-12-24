@@ -644,9 +644,9 @@ void fd2_chapter_29_post_action(uint32 event_arg)
     (void)event_arg;
 
     /* event state bytes 0x12-0x14 = the three dragons are down (see header) */
-    if (data_fd2_field_map_tile_event_consumed_flags_ptr[0x12] != 0 &&
-        data_fd2_field_map_tile_event_consumed_flags_ptr[0x13] != 0 &&
-        data_fd2_field_map_tile_event_consumed_flags_ptr[0x14] != 0) {
+    if (data_fd2_chapter_event_state_ptr[0x12] != 0 &&
+        data_fd2_chapter_event_state_ptr[0x13] != 0 &&
+        data_fd2_chapter_event_state_ptr[0x14] != 0) {
         data_fd2_battle_end_code = BATTLE_END_VICTORY;
     }
 

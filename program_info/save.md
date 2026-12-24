@@ -4,15 +4,15 @@ FD2.SAV 檔案的存讀寫，4-slot 選擇器，game-time 與 main-menu 兩條�
 
 ## 驗證對象
 
-- **src 檔**：`save/save.c`（章末角色狀態回存、checksum、XOR 加解密、4-slot 存讀寫與 slot 選擇器 UI）。存讀入口與 portrait 快取 swap helper 另散於 lifecycle / rsrc 模組。
+- **src 檔**：`save/save.c`（章末角色狀態回存、checksum、XOR 加解密、4-slot 存讀寫與 slot 選擇器 UI）。存讀入口與 地圖小圖快取 swap helper 另散於 lifecycle / rsrc 模組。
 - **主要 Ghidra 對象**（函數名 @ 位址，皆即時核對）：
   - `fd2_load_save_and_init_engine` @ 0x10010、`fd2_field_menu_status_save_load_quit_dispatch` @ 0x19DF7、`fd2_main_menu_dispatcher` @ 0x25EBB — 三條存讀入口
   - `fd2_save_current_state_to_slot` @ 0x30012、`fd2_load_state_from_selected_slot` @ 0x301F4、`fd2_save_slot_selector_ui` @ 0x30550 — slot 寫入/讀取/選擇器
   - `fd2_save_compute_checksum` @ 0x4DBB9、`fd2_save_crypt_buffer` @ 0x4DBD8 — checksum 與 XOR involution
   - `fd2_title_attract_and_main_menu` @ 0x1F894 — 讀檔判通關（lifecycle，正典見 overview.md）
-  - `fd2_load_chapter_portraits_and_dump_tmp` @ 0x10B4E、`fd2_restore_portrait_cache_from_tmp` @ 0x29117 — FD2.TMP portrait 快取 swap
-  - `data_fd2_portrait_sprite_cache` @ 0x53A61（0x32A00-byte portrait 快取區）
-- **相關資源檔**：`FD2.SAV`（存檔，完整 byte-level layout 見 resource_info/save_format.md）、`FD2.TMP`（換章 portrait swap 檔）、`FDICON.B24`（讀檔時重建 portrait 快取的來源）。
+  - `fd2_place_spawn_group_and_dump_tmp` @ 0x10B4E、`fd2_restore_map_sprite_cache_from_tmp` @ 0x29117 — FD2.TMP 地圖小圖快取 swap
+  - `data_fd2_map_sprite_cache` @ 0x53A61（0x32A00-byte 地圖小圖快取區）
+- **相關資源檔**：`FD2.SAV`（存檔，完整 byte-level layout 見 resource_info/save_format.md）、`FD2.TMP`（地圖小圖快取 swap 檔）、`FDICON.B24`（讀檔時重建地圖小圖快取的來源）。
 
 ## 主要 functions
 
@@ -36,10 +36,10 @@ checksum，再看 `pBuf[0x30C5] != 0xFF` 通關旗標決定主選單顯示 2 或
 完整 byte-level layout 見 `resource_info/save_format.md`。摘要：
 
 - 22987 bytes (0x59CB)
-- `+0x0000` 起 0x8A3 bytes 是 tile-event 資料表（`data_fd2_tile_event_data_table_ptr` 內容）
+- `+0x0000` 起 0x8A3 bytes 是章節戰鬥設定（`data_fd2_chapter_battle_setup_ptr` 內容）
 - `+0x08A3` 起 0xA00 bytes 是選單/隊伍角色 roster（`data_fd2_shared_menu_party_roster_buffer_ptr`；
   地圖/地形不進存檔，載入時由 FDFIELD.DAT 重載）
-- `+0x12A3` 起 N × 0x50 bytes 是 runtime_char_array (N = party_member_count)
+- `+0x12A3` 起 N × 0x50 bytes 是 runtime_char_array (N = data_fd2_battle_runtime_char_count)
 - `+0x312B` 起是 4 個 slot snapshot (各 0xA28 bytes)
 - `+0x59C7` 是 4-byte checksum (在 EOF 之前 4 byte)
 
@@ -81,7 +81,7 @@ if (computed != buffer[0x59C7]) → 顯示錯誤
 
 ## FD2.TMP swap file
 
-`fd2_load_chapter_portraits_and_dump_tmp @ 0x10B4E` 與
-`fd2_restore_portrait_cache_from_tmp @ 0x29117` 兩個 helper 用 FD2.TMP 暫存
-data_fd2_portrait_sprite_cache (`0x53A61` 起的 0x32A00-byte 快取區)。換章節時把當前 portrait
-set dump 到 FD2.TMP，之後再 restore。
+`fd2_place_spawn_group_and_dump_tmp @ 0x10B4E` 與
+`fd2_restore_map_sprite_cache_from_tmp @ 0x29117` 兩個 helper 用 FD2.TMP 暫存
+data_fd2_map_sprite_cache (`0x53A61` 起的 0x32A00-byte 快取區)。每次讓出場群組進場後把整份快取
+dump 到 FD2.TMP，戰鬥過場釋放快取之後再 restore。

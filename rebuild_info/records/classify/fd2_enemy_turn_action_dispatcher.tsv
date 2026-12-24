@@ -27,7 +27,7 @@ I:00013be1:1	named_const	`CURSOR_OVERLAY_NONE`	00013be1	agent	類別 4 在平移
 S:00013bf6:R	local_var	框架 −0x1C：AI 參數 2（目的格 y）	00013bf4,00013bf6,00013bfe	agent	ADD ESP,4 後 ESP 為入口 −0x1C，推 EDI、ESI 後為 −0x24，+8 得 −0x1C；推入成為 fd2_ai_walk_to_target_tile 的第 2 個參數（目標格 y）；類別 10 經 0x13DFD 跳進同一段，ESP 相同	
 S:00013bfa:R	local_var	框架 −0x18：AI 參數 1（目的格 x）	00013bfa,00013bfe	agent	ESP 為入口 −0x28，+0x10 得 −0x18；推入成為 fd2_ai_walk_to_target_tile 的第 1 個參數（目標格 x）	
 I:00013c19:1	named_const	`AI_CLASS_ATTACK_LOOT_TILE`	00013c19-00013d24	agent	列舉值：格事件已觸發或找不到格時改走 0x13B05 的移動段；撿到後把類別改成 7 【中性寫法】AI 行為類別值 5：先試攻擊，沒有行動就走去撿 +0x3D 指定格事件的寶物；src/ 寫成字面 5，沒有具名常數	
-M:00013c47:R	array_elem	`data_fd2_field_map_tile_event_consumed_flags_ptr` 指向的格事件已觸發旗標陣列（每個事件編號 1 byte）第 EBP 項（EBP 為 `runtime_char` +0x3D 的格事件編號）	00013c42-00013c4d	agent	非 0（已被取走）時跳到 0x13B05 不去撿	
+M:00013c47:R	array_elem	`data_fd2_chapter_event_state_ptr` 指向的格事件已觸發旗標陣列（每個事件編號 1 byte）第 EBP 項（EBP 為 `runtime_char` +0x3D 的格事件編號）	00013c42-00013c4d	agent	非 0（已被取走）時跳到 0x13B05 不去撿	
 D:00013c53:1	local_array_elem	框架 −0x14 起 2 byte 格座標輸出區塊的第 0 byte（區塊位址）	00013c3f,00013c53,00013c57,00013c59	agent	ADD ESP,4 後 ESP 為入口 −0x1C，+8 得 −0x14；推入成為 fd2_find_tile_with_attribute_match 的第 2 個參數（該函式紀錄中為 2 byte 輸出區塊：+0 x、+1 y）	
 S:00013c6b:R	local_array_elem	框架 −0x14 起 2 byte 格座標輸出區塊的 +1 byte（找到的格 y）	00013c69-00013c6b,00013c77	agent	ESP 為入口 −0x24，+0x11 得 −0x13；推入成為 fd2_ai_walk_to_target_tile 的第 2 個參數	
 S:00013c71:R	local_array_elem	框架 −0x14 起 2 byte 格座標輸出區塊的 +0 byte（找到的格 x）	00013c70-00013c71,00013c77	agent	ESP 為入口 −0x28，+0x14 得 −0x14；推入成為 fd2_ai_walk_to_target_tile 的第 1 個參數	
@@ -37,10 +37,10 @@ M:00013c9e:R	struct_field	`runtime_char.pos_x`	00013c8c-00013ca8	agent	與輸出
 S:00013ca1:R	local_array_elem	框架 −0x14 起 2 byte 格座標輸出區塊的 +0 byte（寶物格 x）	00013c89,00013ca1-00013ca8	agent	ESP 為入口 −0x1C，+8 得 −0x14	
 M:00013cae:R	struct_field	`runtime_char.pos_y`	00013cae-00013cb9	agent	與輸出區塊 +1 的寶物格 y 比較，不同就跳到收尾 【中性寫法】行動角色 `runtime_char` +0x01 `pos_y`	
 S:00013cb2:R	local_array_elem	框架 −0x14 起 2 byte 格座標輸出區塊的 +1 byte（寶物格 y）	00013cb2-00013cb9	agent	ESP 為入口 −0x1C，+9 得 −0x13；讀進 EDI 覆寫了隊伍旗標，之後收尾段不再用 EDI	
-I:00013cc7:1	stride_part	撿取表每項 3 byte 的乘法分解：格事件編號 SHL 2 後減編號得 ×3	00013cc5-00013ccc	agent	EBP×3 加 `data_fd2_tile_event_data_table_ptr` 區塊起點，再以 +0x53／+0x54 取該項	
-M:00013cce:R	array_elem	`data_fd2_tile_event_data_table_ptr` 指向的 FDFIELD 章節區塊 +0x53 起每項 3 byte 的撿取表第 EBP 項 +0 byte（撿取種類）	00013cbf-00013cd2	agent	EAX = 區塊起點 + 格事件編號×3；零擴展後存進框架 −0x18，0x13CDD 與 2 比較	
+I:00013cc7:1	stride_part	撿取表每項 3 byte 的乘法分解：格事件編號 SHL 2 後減編號得 ×3	00013cc5-00013ccc	agent	EBP×3 加 `data_fd2_chapter_battle_setup_ptr` 區塊起點，再以 +0x53／+0x54 取該項	
+M:00013cce:R	array_elem	`data_fd2_chapter_battle_setup_ptr` 指向的 FDFIELD 章節區塊 +0x53 起每項 3 byte 的撿取表第 EBP 項 +0 byte（撿取種類）	00013cbf-00013cd2	agent	EAX = 區塊起點 + 格事件編號×3；零擴展後存進框架 −0x18，0x13CDD 與 2 比較	
 S:00013cd2:W	local_var	框架 −0x18：撿取種類（撿取表項 +0 byte 的零擴展值）	00013cd2	agent	ESP 為入口 −0x1C，+4 得 −0x18；與 AI 參數 1 共用同一個槽（類別 5 路徑不再用 AI 參數 1）	
-M:00013cd6:R	array_elem	`data_fd2_tile_event_data_table_ptr` 指向的 FDFIELD 章節區塊 +0x53 起每項 3 byte 的撿取表第 EBP 項 +1 起的 uint16（撿取參數）	00013cd6,00013cda	agent	零擴展後存進框架 −0x1C；種類 0 時當道具 ID 傳給 fd2_add_item_to_inventory	
+M:00013cd6:R	array_elem	`data_fd2_chapter_battle_setup_ptr` 指向的 FDFIELD 章節區塊 +0x53 起每項 3 byte 的撿取表第 EBP 項 +1 起的 uint16（撿取參數）	00013cd6,00013cda	agent	零擴展後存進框架 −0x1C；種類 0 時當道具 ID 傳給 fd2_add_item_to_inventory	
 S:00013cda:W	local_var	框架 −0x1C：撿取參數（撿取表項 +1 uint16 的零擴展值）	00013cda	agent	[ESP] 即入口 −0x1C；與 AI 參數 2 共用同一個槽	
 I:00013cdd:1	named_const	`DROP_EVENT`	00013cdd,00013ce0	agent	遊戲規則值：≥2 的種類只標記已觸發、不複製 【中性寫法】撿取種類界限 2：有號小於 2 的種類 0、1 才複製到角色的陣亡掉落紀錄；src/ 寫成字面 2，沒有具名常數	
 S:00013ce2:R	local_var	框架 −0x18：撿取種類的低 byte	00013ce2,00013ce6	agent	ESP 為入口 −0x1C，+4 得 −0x18；寫進行動角色 +0x31	
@@ -48,7 +48,7 @@ M:00013ce6:W	struct_field	`runtime_char.drop.kind`	00013c9c,00013ce6	agent	EBX �
 S:00013ce9:R	local_var	框架 −0x1C：撿取參數	00013ce9,00013cec	agent	[ESP] 即入口 −0x1C；低 16 bit 寫進行動角色 +0x32	
 M:00013cec:W	struct_field	`runtime_char.drop.param`	00013cec	agent	寫入撿到的參數，與 +0x31 組成 3 byte 掉落紀錄 【中性寫法】行動角色 `runtime_char` +0x32（uint16，`drop.param`：陣亡掉落參數）	
 S:00013cf4:R	local_var	框架 −0x1C：撿取參數（道具 ID）	00013cf0-00013cf4,00013cf8	agent	只在種類為 0 時執行；ESP 為入口 −0x1C，推入成為 fd2_add_item_to_inventory 的第 2 個參數（道具 ID）	
-M:00013d05:W	array_elem	`data_fd2_field_map_tile_event_consumed_flags_ptr` 指向的格事件已觸發旗標陣列第 EBP 項（`runtime_char` +0x3D 的格事件編號）	00013d00,00013d05	agent	站上寶物格後不論種類都標記為已取走	
+M:00013d05:W	array_elem	`data_fd2_chapter_event_state_ptr` 指向的格事件已觸發旗標陣列第 EBP 項（`runtime_char` +0x3D 的格事件編號）	00013d00,00013d05	agent	站上寶物格後不論種類都標記為已取走	
 I:00013d05:1	flag_value	寫進格事件已觸發旗標陣列的值 1（已取走）	00013d05	agent	與 0x13C47 的非 0 判斷配對	
 I:00013d09:0	plain_value	fd2_play_sfx_sample_from_bank 第 3 個參數：播放次數 1	00013d09,00013d13	agent		
 I:00013d0b:0	named_const	`COMMON_SFX_TREASURE`	00013d0b,00013d0d,00013d13	agent	推入成為第 2 個參數（音效索引） 【中性寫法】`data_fd2_audio_fdother_sfx_bank_buf_ptr` 音效庫中的音效索引 0xC（撿到寶物的音效）；src/ 寫成字面值 0xc，沒有具名常數	

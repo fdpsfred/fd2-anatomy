@@ -19,7 +19,7 @@
 | 00014305-00014312 | src/battle/btl_aisc.c:629 | 行為相同 | 推入 0x800（`AI_MOVE_RANGE_TILE_POS_BUFFER_SIZE`）呼叫 malloc，位址存進框架 −0x44；不檢查是否為 0，src/ 也不檢查 |
 | 00014316-0001431d | src/battle/btl_aisc.c:630-632 | 行為相同 | `CMP dword [ESP+0x6C],0`（第 2 個參數，入口 +8）、`JNZ`：為 0（`TEAM_ENEMY`）時框架 −0x48＝1（`TEAM_FILTER_NOT_ENEMY`）。src/ 的 `team == TEAM_ENEMY` 是相等比較 |
 | 00014325-0001432e | src/battle/btl_aisc.c:634 | 行為相同 | 推入第 2 個參數呼叫 fd2_mark_opposing_unit_tiles（0x145CD，cdecl 一個參數） |
-| 00014331-00014349 | src/battle/btl_aisc.c:635-638 | 行為相同 | 由右到左推入 0x53A69 `data_fd2_tile_attribute_flags_buffer_ptr` 的值、0x53A51 `data_fd2_battle_tile_map_ptr` 的值、移動力、`pos_y`、`pos_x`、移動消耗列，呼叫 fd2_init_movement_range_floodfill（0x4E040，cdecl 六個參數），`ADD ESP,0x18`。src/ 的六個引數依序相同；重建版推入的暫存器與堆疊槽依上面的分配 |
+| 00014331-00014349 | src/battle/btl_aisc.c:635-638 | 行為相同 | 由右到左推入 0x53A69 `data_fd2_tile_attribute_table_ptr` 的值、0x53A51 `data_fd2_battle_tile_map_ptr` 的值、移動力、`pos_y`、`pos_x`、移動消耗列，呼叫 fd2_init_movement_range_floodfill（0x4E040，cdecl 六個參數），`ADD ESP,0x18`。src/ 的六個引數依序相同；重建版推入的暫存器與堆疊槽依上面的分配 |
 | 0001434c-00014359 | src/battle/btl_aisc.c:639 | 行為相同 | 由右到左推入第 2 個參數、第 1 個參數，呼叫 fd2_mark_char_occupant_tiles_for_team（0x146D1，cdecl 兩個參數） |
 | 0001435c-00014368 | src/battle/btl_aisc.c:640 | 行為相同 | 推入框架 −0x44 的格座標緩衝區呼叫 fd2_collect_unmarked_tile_positions（0x14B16），回傳的格數存進框架 −0x4C |
 | 0001436c-00014377 | src/battle/btl_aisc.c:641 | 行為相同 | 推入 `data_fd2_battle_tile_map_ptr` 的值呼叫 fd2_battle_reset_tile_transient_state（0x4DBFC，cdecl 一個參數） |
@@ -39,7 +39,7 @@
 | 0001448a-000144a9 | src/battle/btl_aisc.c:696-699 | 行為相同 | 由右到左推入 y、x、目標索引呼叫 fd2_check_can_default_attack_target（0x1DEBE，cdecl 三個參數）；`CMP EAX,1`、`JNZ`：等於 1 時估計值加上「有效防禦力 − 目標的有效攻擊力（EBP）」。src/ 的 `== 1` 與 int 加減相同 |
 | 000144ab-000144c3 | src/battle/btl_aisc.c:700-702 | 行為相同 | `MOVZX byte [EBX+8]`（`char_id`）、`TEST`、`JNZ`：為 0（`CHAR_SOL`）時估計值 ×3（`SHL 2`、`SUB`），`SAR EDX,0x1F`、`SUB`、`SAR 1` 有號除以 2、向 0 截斷。src/ 的 `damage * 3 / 2` 是 int 運算，重建版指令相同 |
 | 000144c5-000144d3 | src/battle/btl_aisc.c:703-705 | 行為相同 | `CMP EDI,[0x53C4F]`、`JG` 有號：分數等級大於最佳就更新；`JNZ` 不相等就略過；相等時 `CMP ESI,[ESP+0x40]`、`JLE` 有號，估計值大於框架 −0x24 才更新。src/ 的 score、全域（int32）、damage、best_damage 都是有號 |
-| 000144d5-000144f4 | src/battle/btl_aisc.c:706-710 | 行為相同 | 依序寫框架 −0x24（估計值）、0x53C43（x）、0x53C47（y）、0x53C4B（目標索引）、0x53C4F（分數等級），都是整個 dword；重建版的 fixup 指向 `data_fd2_battle_ai_best_physical_target_x`、`_target_y`、`_target_idx`、`data_fd2_battle_ai_best_physical_score`，寫入順序相同 |
+| 000144d5-000144f4 | src/battle/btl_aisc.c:706-710 | 行為相同 | 依序寫框架 −0x24（估計值）、0x53C43（x）、0x53C47（y）、0x53C4B（目標索引）、0x53C4F（分數等級），都是整個 dword；重建版的 fixup 指向 `data_fd2_battle_ai_best_physical_move_x`、`_target_y`、`_target_idx`、`data_fd2_battle_ai_best_physical_score`，寫入順序相同 |
 | 000144fa-00014506 | src/battle/btl_aisc.c:669 | 行為相同 | `INC dword [ESP+0x4C]`；`CMP EAX,[ESP+0x30]`、`JGE 0x14392` 有號，索引 ≥ 目標數時回到外層的遞增。src/ 的 target_i、n_targets 都是 int |
 | 0001450c-00014528 | src/battle/btl_aisc.c:670-671 | 行為相同 | 緩衝區位址加索引，`MOVZX byte` 讀目標的 `runtime_char` 索引存進框架 −0x14，乘 0x50 加上陣列基底指標得目標紀錄（EBX）。重建版乘積算在 EAX、基底載入 EBX 再相加，結果同在 EBX |
 | 0001452a-0001452e | src/battle/btl_aisc.c:672-673 | 行為相同 | `MOVZX word` 讀目標的 `ap`（EBP）、`dp`（EDI） |

@@ -277,7 +277,7 @@ I:00027f22:0	plain_value	傳給 fd2_play_sfx_with_handle 的第 3 個參數（�
 I:00027f24:0	named_const	`SFX_STOP`	00027f24,00027f26,00027f2c	agent	fd2_play_sfx_with_handle 的第 2 個參數；第 1 個是 0x27F26 推入的 `data_fd2_audio_figani_sfx_bank_buf_ptr` 【中性寫法】音效索引哨兵 −1（只停止樣本 0、不啟動新樣本）；src/ 寫成字面值 0xffffffff，沒有具名常數
 I:00027f34:1	plain_value	與 0 比較：`data_fd2_audio_figani_sfx_bank_buf_ptr` 非空時才釋放	00027f34,00027f3b	agent	空指標比較
 I:00027f4b:0	named_const	`WORK_AREA_SIZE`	00027f4b,00027f50,00027f58	agent	malloc 的唯一參數，回傳寫回 0x53A49（入口 0x27763 釋放的同一個緩衝區） 【中性寫法】戰場工作區的總 byte 數 0x25680（列距 0x1C8 × 0x150 列）；src/ 寫成字面值 0x25680，沒有具名常數
-M:00027f62:R	struct_field	`chapter_battle_setup.tile_set_id`	00027f5d,00027f62,00027f6c,00027f7a	agent	×2（ADD EAX,EAX）推入成為 fd2_load_dat_resource 第 3 個參數，檔名 FDSHAP.DAT（0x51A65），回傳寫回 `data_fd2_battle_scene_tile_gfx_ptr` 【中性寫法】`data_fd2_tile_event_data_table_ptr` 指向的戰場資料區塊 +0x00 byte：戰場圖塊組編號
+M:00027f62:R	struct_field	`chapter_battle_setup.tile_set_id`	00027f5d,00027f62,00027f6c,00027f7a	agent	×2（ADD EAX,EAX）推入成為 fd2_load_dat_resource 第 3 個參數，檔名 FDSHAP.DAT（0x51A65），回傳寫回 `data_fd2_battle_scene_tile_gfx_ptr` 【中性寫法】`data_fd2_chapter_battle_setup_ptr` 指向的戰場資料區塊 +0x00 byte：戰場圖塊組編號
 S:00027f65:W	local_var	框架 −0x2C 的 dword 區域變數：戰場圖塊組編號（暫存）	00027f62,00027f65,00027fbe	agent	ESP 為入口 −0xDC，+0xB0 得 −0x2C；之後到返回都沒有讀取這個槽
 I:00027f8c:0	plain_value	等待的 BIOS tick 數 6	00027f8c,00027f8e	agent	fd2_wait_n_bios_ticks 的唯一參數
 I:00027f9b:0	named_const	`SCREEN_SIZE`	00027f9b,00027fa7	agent	memset 的第 3 個參數（長度），目標是 0xA0000 【中性寫法】320×200 畫面的 byte 數 0xFA00；src/ 寫成字面值 64000，沒有具名常數

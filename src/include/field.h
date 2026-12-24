@@ -2,7 +2,7 @@
 #define FIELD_H
 
 #include "common.h"
-#include "table.h"   /* chapter_intro_metadata_entry */
+#include "table.h"   /* chapter_town_metadata_entry */
 
 /* Types, constants, globals and prototypes of the src/field/ subsystem. */
 
@@ -24,11 +24,11 @@ enum ch23_rodman_recruit_rule {
     CH23_RODMAN_RECRUIT_TURN_LIMIT = 0xF /* 15: data_fd2_battle_turn_counter must be below this */
 };
 
-/* Buffer pointed to by data_fd2_field_map_tile_event_consumed_flags_ptr:
+/* Buffer pointed to by data_fd2_chapter_event_state_ptr:
  * per-chapter event state bytes, cleared when a chapter starts and kept in the
  * save file. */
-enum tile_event_flags_layout {
-    TILE_EVENT_FLAGS_SIZE = 0x20 /* bytes */
+enum chapter_event_state_layout {
+    CHAPTER_EVENT_STATE_SIZE = 0x20 /* bytes */
 };
 
 /* data_fd2_chapter_pending_event_handler_idx while no tile event is pending;
@@ -38,7 +38,7 @@ enum chapter_event_handler_idx {
 };
 
 /* Chapter battle setup: FDFIELD.DAT resource chapter * 3 + 1, pointed to by
- * data_fd2_tile_event_data_table_ptr (a save game restores the same block). */
+ * data_fd2_chapter_battle_setup_ptr (a save game restores the same block). */
 enum chapter_battle_setup_const {
     CHAPTER_TURN_EVENT_COUNT      = 16,  /* entries of chapter_battle_setup.turn_events */
     CHAPTER_TILE_EVENT_COUNT      = 16,  /* entries of step_events and of pickups */
@@ -86,7 +86,7 @@ typedef struct {
     uint8 ai_param1;       /* +0x12 */
     uint8 ai_param2;       /* +0x13 */
     uint8 reserved_14;     /* +0x14  never read */
-    uint8 spawn_group;     /* +0x15  fd2_load_chapter_portraits_and_dump_tmp places the records whose group equals its argument */
+    uint8 spawn_group;     /* +0x15  fd2_place_spawn_group_and_dump_tmp places the records whose group equals its argument */
     drop_record drop;      /* +0x16  copied to runtime_char.drop */
     uint8 reserved_19;     /* +0x19  never read */
 } char_spawn_record;
@@ -173,7 +173,7 @@ enum town_debug_bgm {
 
 /* ---- globals ---- */
 extern int32 data_fd2_chapter_current_chapter_id;                       /* enum chapter_id */ /* 0x53C03 */
-extern uint32 data_fd2_chapter_cutscene_event_state;                    /* 0x53AFB */
+extern uint32 data_fd2_chapter_cutscene_fade_level;                    /* 0x53AFB */
 
 /* chapter 20 end scene char placement tables */
 extern const uint8 data_fd2_chapter_ch20_end_scene1_char_pos_x_table[16];  /* 0x521F6 */
@@ -256,17 +256,17 @@ extern const uint8 data_fd2_chapter_ch18_end_scene_char_pos_x_table[17];     /* 
 extern const uint8 data_fd2_chapter_ch18_end_scene_char_pos_y_table[17];     /* 0x521D4 */
 extern const uint8 data_fd2_chapter_ch18_end_scene_char_facing_table[17];    /* enum facing */ /* 0x521E5 */
 
-extern chapter_battle_setup *data_fd2_tile_event_data_table_ptr;          /* 0x53A55 */
+extern chapter_battle_setup *data_fd2_chapter_battle_setup_ptr;          /* 0x53A55 */
 extern int16 *data_fd2_current_chapter_text_ptr;                                     /* 0x53A79  current chapter's FDTXT.DAT text resource (16-bit words) */
 
-extern uint8  data_fd2_chapter_init_phase_flag;                         /* 0x53AFA */
+extern uint8  data_fd2_chapter_spawn_exact_position_flag;                         /* 0x53AFA */
 
-extern const uint8 data_fd2_chapter_per_chapter_category_table[30];                  /* 0x526B9 */
+extern const uint8 data_fd2_chapter_no_town_flag_table[30];                  /* 0x526B9 */
 
-extern uint8 *data_fd2_chapter_intro_menu_overlay_buf_ptr;              /* 0x5413B */
-extern const chapter_intro_metadata_entry *data_fd2_chapter_intro_active_metadata_entry_ptr; /* 0x54137  metadata entry of the current chapter's town */
+extern uint8 *data_fd2_ui_town_menu_sign_panel_buf_ptr;              /* 0x5413B */
+extern const chapter_town_metadata_entry *data_fd2_chapter_town_active_metadata_entry_ptr; /* 0x54137  metadata entry of the current chapter's town */
 
-extern uint8 *data_fd2_field_map_tile_event_consumed_flags_ptr;         /* 0x53AD5 */
+extern uint8 *data_fd2_chapter_event_state_ptr;         /* 0x53AD5 */
 
 extern void (*const data_fd2_chapter_init_handler_table[30])(void);     /* 0x51D71 */
 extern void (*const data_fd2_chapter_end_handler_table[30])(void);      /* 0x51DE9 */
@@ -333,7 +333,7 @@ void fd2_chapter_event_handler_15__ch6_char_cond(uint32 event_arg);
 void fd2_chapter_event_handler_16__ch6_char_cond(uint32 event_arg);
 void fd2_chapter_event_handler_17__ch6_captain_defeat(uint32 event_arg);
 void fd2_chapter_event_handler_18__ch7_captain_defeat(uint32 event_arg);
-void fd2_show_chapter_intro_text_dialog_mode_3(void);
+void fd2_show_dialog_page_3(void);
 void fd2_chapter_event_handler_19__ch7_first_time(uint32 event_arg);
 void fd2_chapter_event_handler_1a__ch7_char_cond(uint32 stepping_char_id);
 void fd2_chapter_event_handler_1b__ch8_cinematic(uint32 event_arg);
@@ -365,7 +365,7 @@ void fd2_chapter_event_handler_30__ch21_ai_ctrl(uint32 event_arg);
 void fd2_chapter_event_handler_31__ch22_turn_gated(uint32 event_arg);
 void fd2_chapter_event_handler_32__ch22_sara_recruit(uint32 event_arg);
 void fd2_chapter_event_handler_33__ch22_teleport_staff_drop(uint32 stepping_char_id);
-void fd2_chapter_event_handler_34__ch23_portrait_cutscene(uint32 event_arg);
+void fd2_chapter_event_handler_34__ch23_spawn_cutscene(uint32 event_arg);
 void fd2_chapter_event_handler_35__ch23_mech_boss_defeat(uint32 event_arg);
 void fd2_chapter_event_handler_36__ch24_cinematic(uint32 event_arg);
 void fd2_chapter_event_handler_37__ch25_first_time(uint32 event_arg);
@@ -376,7 +376,7 @@ void fd2_chapter_event_handler_3b__ch26_ai_ctrl(uint32 stepper_idx);
 void fd2_chapter_event_handler_3c__ch26_ai_ctrl(uint32 stepping_char_id);
 void fd2_chapter_event_handler_3d__ch26_ward_recruit(uint32 stepping_char_id);
 void fd2_chapter_event_handler_3e__ch27_dyn_turn_event(uint32 event_arg);
-void fd2_chapter_event_handler_3f__ch27_portrait_cutscene(uint32 event_arg);
+void fd2_chapter_event_handler_3f__ch27_spawn_cutscene(uint32 event_arg);
 void fd2_chapter_event_handler_40__ch27_mech_defeat_seq(uint32 event_arg);
 void fd2_chapter_event_handler_41__ch28_dyn_turn_event(uint32 event_arg);
 void fd2_chapter_event_handler_42__ch28_dialog_only(uint32 event_arg);
@@ -385,7 +385,7 @@ void fd2_chapter_event_handler_44__ch28_dialog_with_state(uint32 event_arg);
 void fd2_chapter_event_handler_45__ch28_dyn_turn_event(uint32 stepping_char_id);
 void fd2_chapter_event_handler_46__ch28_dialog_with_state(uint32 event_arg);
 void fd2_chapter_event_handler_47__ch28_mech_defeat_seq(uint32 event_arg);
-void fd2_chapter_event_handler_48__ch29_portrait_cutscene(uint32 event_arg);
+void fd2_chapter_event_handler_48__ch29_spawn_cutscene(uint32 event_arg);
 void fd2_chapter_event_handler_49__ch29_dragon_down_1(uint32 event_arg);
 void fd2_chapter_event_handler_4a__ch29_dyn_turn_event(uint32 event_arg);
 void fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger(uint32 stepping_char_id);
@@ -403,7 +403,7 @@ void fd2_chapter_event_handler_56__unref_sentinel(uint32 event_arg);
 void fd2_chapter_event_handler_57__unref_sentinel(uint32 event_arg);
 void fd2_chapter_event_handler_58__unref_sentinel(uint32 event_arg);
 void fd2_chapter_event_handler_59__unref_sentinel(uint32 event_arg);
-void fd2_cinematic_chapter_portrait_dump_with_white_flash(int target_origin_x, int target_origin_y, uint32 spawn_group);
+void fd2_cinematic_place_spawn_group_with_white_flash(int target_origin_x, int target_origin_y, uint32 spawn_group);
 
 /* ---- src/field/chinit.c ---- */
 void fd2_chapter_01_init(void);
@@ -465,6 +465,6 @@ void fd2_setup_chars_and_camera_for_intro(uint32 pos_x_table,
                                           int extra_facing,
                                           int origin_x, int origin_y);
 int fd2_chapter_transition_menu(void);
-int fd2_chapter_transition_with_intro(void);
+int fd2_enter_town_facility(void);
 
 #endif /* FIELD_H */

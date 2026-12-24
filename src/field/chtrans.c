@@ -38,7 +38,7 @@
  * FACING_DOWN, FACING_LEFT or FACING_RIGHT moves the char one tile that
  * way after the last phase; any other value moves it up.
  *
- * While data_fd2_chapter_cutscene_event_state is neither 0 nor
+ * While data_fd2_chapter_cutscene_fade_level is neither 0 nor
  * VGA_DAC_LEVEL_COUNT, each walk phase raises it by 1 and applies it as
  * the brightness subtracted from the whole palette, so the screen darkens
  * by one level per phase and stays black from VGA_DAC_LEVEL_COUNT on.
@@ -139,12 +139,12 @@ void fd2_cutscene_event_trigger(uint32 event_id)
                         unit->walk_phase = phase;
                     }
                     /* Darkening block first, as in the original (0x138B8-0x138EF). */
-                    if (data_fd2_chapter_cutscene_event_state != 0
-                        && data_fd2_chapter_cutscene_event_state != VGA_DAC_LEVEL_COUNT) {
-                        data_fd2_chapter_cutscene_event_state++;
+                    if (data_fd2_chapter_cutscene_fade_level != 0
+                        && data_fd2_chapter_cutscene_fade_level != VGA_DAC_LEVEL_COUNT) {
+                        data_fd2_chapter_cutscene_fade_level++;
                         fd2_composite_battle_frame(1);
                         fd2_set_vga_palette_range(0, VGA_DAC_LAST_INDEX,
-                                                  data_fd2_chapter_cutscene_event_state);
+                                                  data_fd2_chapter_cutscene_fade_level);
                     } else {
                         fd2_composite_battle_frame(0);
                     }
@@ -268,19 +268,19 @@ void fd2_setup_chars_and_camera_for_intro(uint32 pos_x_table,
  * Returns 0 when the player is to enter the battle of the current
  * chapter: both callers then run its chapter init handler. Returns 1 when
  * the town menu ended on an option other than TOWN_MENU_EXIT, i.e. a town
- * screen run by fd2_chapter_transition_with_intro returned nonzero; main
+ * screen run by fd2_enter_town_facility returned nonzero; main
  * and fd2_main_menu_dispatcher then skip the init handler and the program
  * ends (MAIN_MENU_QUIT).
  *
  * Steps, in the original's order:
  *   1. Free the battle buffers: runtime char array, battle setup block,
- *      tile sheet, tile map and portrait sprite cache. The first four
- *      pointers are cleared; data_fd2_portrait_sprite_cache is left
- *      dangling (0x2CB88-0x2CB9C) and fd2_load_portrait_to_cache assigns
+ *      tile sheet, tile map and map sprite cache. The first four
+ *      pointers are cleared; data_fd2_map_sprite_cache is left
+ *      dangling (0x2CB88-0x2CB9C) and fd2_load_map_sprites_to_cache assigns
  *      it again in step 2 when the party has at least one member.
- *   2. Rebuild the portrait sprite cache from FDICON.B24 with the form of
+ *   2. Rebuild the map sprite cache from FDICON.B24 with the form of
  *      every roster member.
- *   3. data_fd2_chapter_per_chapter_category_table[chapter] nonzero (no
+ *   3. data_fd2_chapter_no_town_flag_table[chapter] nonzero (no
  *      town): clear the screen, ask "save?" (GAME_TEXT_BATTLE_SAVE_PROMPT)
  *      and on Yes run the save screen, then repeat the sortie screen
  *      (fd2_run_recruitment_or_branch_screen) until it returns nonzero,
@@ -288,7 +288,7 @@ void fd2_setup_chars_and_camera_for_intro(uint32 pos_x_table,
  *   4. Otherwise (town): allocate a work area, draw the town picture of
  *      the chapter's appearance variant into it, load the menu overlay
  *      sprites and run the town menu until
- *      fd2_chapter_transition_with_intro reports that the menu is over.
+ *      fd2_enter_town_facility reports that the menu is over.
  *
  * Town menu keys (INT 16h AH=10h, scan code in AH):
  *   keypad Enter (AH 0xE0) and Insert are turned into Enter;
@@ -313,7 +313,7 @@ int fd2_chapter_transition_menu(void)
     uint16 saved_tick;
     uint16 now_tick;
     int elapsed;
-    const chapter_intro_metadata_entry *entry;
+    const chapter_town_metadata_entry *entry;
     int dialog_result;
     int sortie_result;
     /* The four initialised locals below live in the frame in the
@@ -324,7 +324,7 @@ int fd2_chapter_transition_menu(void)
      * at 0x2CD4F. */
     uint32 town_picture_old_buf = 0;
     /* FDOTHER.DAT resource of the town picture for each
-     * chapter_intro_metadata_entry.category (0..2). The original copies
+     * chapter_town_metadata_entry.category (0..2). The original copies
      * these 3 bytes from 0x526D7 into the frame (0x2CAF3-0x2CAFE). */
     uint8 town_picture_resource[3] = {
         FDOTHER_TOWN_PICTURE_VARIANT_0, FDOTHER_TOWN_PICTURE_VARIANT_1,
@@ -336,10 +336,10 @@ int fd2_chapter_transition_menu(void)
         free(data_fd2_battle_runtime_char_array_ptr);
     }
     data_fd2_battle_runtime_char_array_ptr = (runtime_char *)0;
-    if (data_fd2_tile_event_data_table_ptr != 0) {
-        free((void *)data_fd2_tile_event_data_table_ptr);
+    if (data_fd2_chapter_battle_setup_ptr != 0) {
+        free((void *)data_fd2_chapter_battle_setup_ptr);
     }
-    data_fd2_tile_event_data_table_ptr = 0;
+    data_fd2_chapter_battle_setup_ptr = 0;
     if (data_fd2_battle_scene_tile_gfx_ptr != 0) {
         free((void *)data_fd2_battle_scene_tile_gfx_ptr);
     }
@@ -349,17 +349,17 @@ int fd2_chapter_transition_menu(void)
     }
     data_fd2_battle_tile_map_ptr = 0;
     /* Freed but not cleared (0x2CB88-0x2CB9C). */
-    if (data_fd2_portrait_sprite_cache != 0) {
-        free((void *)data_fd2_portrait_sprite_cache);
+    if (data_fd2_map_sprite_cache != 0) {
+        free((void *)data_fd2_map_sprite_cache);
     }
 
     fp = fopen("FDICON.B24", "rb");
-    data_fd2_resource_portrait_cache_count = 0;
+    data_fd2_resource_map_sprite_cache_count = 0;
     for (i = 0; i < (int)data_fd2_shared_menu_party_member_count; i++) {
         /* The roster pointer is loaded inside the argument, after fp is
          * pushed, and kept in its own register while the index is
          * scaled (0x2CBC1-0x2CBD2). */
-        fd2_load_portrait_to_cache(
+        fd2_load_map_sprites_to_cache(
             (uint32)(roster = (runtime_char *)data_fd2_shared_menu_party_roster_buffer_ptr,
                      roster[i].form_id),
             (uint32)fp);
@@ -368,7 +368,7 @@ int fd2_chapter_transition_menu(void)
 
     /* The original tests the byte in memory and puts the no-town branch
      * first (0x2CBF7-0x2CBFE). */
-    if (data_fd2_chapter_per_chapter_category_table[
+    if (data_fd2_chapter_no_town_flag_table[
             data_fd2_chapter_current_chapter_id]) {
         /* No town before this battle: save prompt, then the sortie screen. */
         memset((void *)SCREEN_BASE, 0, SCREEN_SIZE);
@@ -406,12 +406,12 @@ int fd2_chapter_transition_menu(void)
     } else {
         /* Town menu. */
         data_fd2_battle_scene_tile_gfx_ptr = malloc(WORK_AREA_SIZE);
-        data_fd2_chapter_intro_active_metadata_entry_ptr =
-            fd2_get_chapter_intro_metadata_entry(
+        data_fd2_chapter_town_active_metadata_entry_ptr =
+            fd2_get_chapter_town_metadata_entry(
                 (int)data_fd2_chapter_current_chapter_id);
-        town_variant = data_fd2_chapter_intro_active_metadata_entry_ptr->category;
+        town_variant = data_fd2_chapter_town_active_metadata_entry_ptr->category;
         fd2_play_palette_fade_to_black();
-        fd2_set_bgm_track_with_fade(BGM_TRACK_CHAPTER_INTRO, BGM_LOOP_FOREVER);
+        fd2_set_bgm_track_with_fade(BGM_TRACK_TOWN_MENU, BGM_LOOP_FOREVER);
         data_fd2_ui_town_menu_cursor = TOWN_MENU_TAVERN;
 
         town_picture = (void *)fd2_load_dat_resource(
@@ -423,16 +423,16 @@ int fd2_chapter_transition_menu(void)
         free(town_picture);
 
         /* Cleared, then overwritten without being read (0x2CD8A, 0x2CDA5). */
-        data_fd2_chapter_intro_menu_overlay_buf_ptr = 0;
-        data_fd2_chapter_intro_menu_overlay_buf_ptr = (uint8 *)fd2_load_dat_resource(
+        data_fd2_ui_town_menu_sign_panel_buf_ptr = 0;
+        data_fd2_ui_town_menu_sign_panel_buf_ptr = (uint8 *)fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdother_dat, 0,
-            FDOTHER_CHAPTER_INTRO_OVERLAY_SPRITES);
-        fd2_render_chapter_intro_overlay();
+            FDOTHER_TOWN_MENU_SIGN_PANEL_SPRITES);
+        fd2_render_town_screen();
         fd2_play_palette_fade_in();
         fd2_clear_keyboard_buffer();
 
         do {
-            fd2_render_chapter_intro_overlay();
+            fd2_render_town_screen();
             saved_tick = BIOS_TICK_WORD;
             while (fd2_check_keyboard_buffer_nonempty() == 0) {
                 /* One tick read per poll; both ticks are taken as signed
@@ -444,11 +444,11 @@ int fd2_chapter_transition_menu(void)
                 elapsed = (int16)saved_tick;
                 elapsed = (int16)now_tick - elapsed;
                 if (elapsed >= 4 || elapsed < 0) {
-                    data_fd2_chapter_intro_dialog_anim_frame_idx++;
-                    if (data_fd2_chapter_intro_dialog_anim_frame_idx == 4) {
-                        data_fd2_chapter_intro_dialog_anim_frame_idx = 0;
+                    data_fd2_ui_town_menu_anim_step++;
+                    if (data_fd2_ui_town_menu_anim_step == 4) {
+                        data_fd2_ui_town_menu_anim_step = 0;
                     }
-                    fd2_render_chapter_intro_overlay();
+                    fd2_render_town_screen();
                     /* Read again: the redraw may have taken ticks. */
                     saved_tick = BIOS_TICK_WORD;
                 }
@@ -482,7 +482,7 @@ int fd2_chapter_transition_menu(void)
             } else {
                 /* Hidden hotkey of the chapter: it only moves the cursor;
                  * the mystery shop opens on the next Enter or Space. */
-                entry = data_fd2_chapter_intro_active_metadata_entry_ptr;
+                entry = data_fd2_chapter_town_active_metadata_entry_ptr;
                 if (data_fd2_input_key_input_mode == entry->hotkey_scancode
                     && entry->hotkey_cursor == data_fd2_ui_town_menu_cursor) {
                     data_fd2_ui_town_menu_cursor = TOWN_MENU_MYSTERY_SHOP;
@@ -493,16 +493,16 @@ int fd2_chapter_transition_menu(void)
             if (data_fd2_input_key_input_mode == SCANCODE_ENTER
                 || data_fd2_input_last_key_pressed == ' ') {
                 /* The exit option gets no confirm sound here:
-                 * fd2_chapter_transition_with_intro asks first. */
+                 * fd2_enter_town_facility asks first. */
                 if (data_fd2_ui_town_menu_cursor != TOWN_MENU_EXIT) {
                     fd2_play_sfx_with_handle(
                         (uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr, COMMON_SFX_CONFIRM, 3);
                 }
-                menu_done = (uint8)fd2_chapter_transition_with_intro();
+                menu_done = (uint8)fd2_enter_town_facility();
             }
         } while (menu_done == 0);
 
-        free((void *)data_fd2_chapter_intro_menu_overlay_buf_ptr);
+        free((void *)data_fd2_ui_town_menu_sign_panel_buf_ptr);
         if (data_fd2_ui_town_menu_cursor == TOWN_MENU_EXIT) {
             return 0;
         }
@@ -511,7 +511,7 @@ int fd2_chapter_transition_menu(void)
 }
 
 /* ----------------------------------------------------------------
- * fd2_chapter_transition_with_intro @ 0x2D093  (1 caller)
+ * fd2_enter_town_facility @ 0x2D093  (1 caller)
  *
  * Opens the facility picked on the town menu between chapters. Sole
  * caller: fd2_chapter_transition_menu, on Enter or space. The facility is
@@ -521,8 +521,8 @@ int fd2_chapter_transition_menu(void)
  * facilities, the return value of the facility's menu.
  *
  * Flow:
- *   1. Read the chapter's town variant (chapter_intro_metadata_entry
- *      .category; it picks the row of the pose tables) and fade the music
+ *   1. Read the chapter's town variant (chapter_town_metadata_entry
+ *      .category; it picks the row of the facility position tables) and fade the music
  *      out (BGM_TRACK_STOP).
  *   2. TOWN_MENU_EXIT only: ask GAME_TEXT_ENTER_BATTLEFIELD_PROMPT with the
  *      UNIT_UNUSED_4B portrait. data_fd2_battle_tile_map_ptr is
@@ -537,8 +537,8 @@ int fd2_chapter_transition_menu(void)
  *   3. Point data_fd2_battle_runtime_char_array_ptr at the town roster
  *      (the facility menus read the members through it), copy the town
  *      screen into a SCREEN_SIZE snapshot and zoom it into the facility in
- *      10 frames (frame 1 .. 10): fd2_blit_scaled_chapter_pose centred on
- *      the facility's pose point moved frame/10 of the way from the screen
+ *      10 frames (frame 1 .. 10): fd2_blit_scaled_town_picture centred on
+ *      the facility's position moved frame/10 of the way from the screen
  *      centre, with a source step of SCALED_BLIT_FP_PIXEL - frame * 9
  *      (the picture grows each frame). Each frame is copied from
  *      data_fd2_graphics_work_area_ptr to the screen and the palette is set
@@ -547,12 +547,12 @@ int fd2_chapter_transition_menu(void)
  *      screen is cleared.
  *   4. TOWN_MENU_TAVERN, TOWN_MENU_CHURCH and the shops start the music of
  *      the facility and run its menu (the snapshot is the source of the
- *      menu's exit zoom); afterwards BGM_TRACK_CHAPTER_INTRO is started
+ *      menu's exit zoom); afterwards BGM_TRACK_TOWN_MENU is started
  *      again. TOWN_MENU_EXIT runs no menu and returns the 1 of step 2.
  *   5. Free the snapshot and clear data_fd2_battle_runtime_char_array_ptr.
  *
- * The pose point is (x, y) = data_fd2_chapter_intro_portrait_pose_x_column_table
- * and _y_row_table at [town_variant * 6 + data_fd2_ui_town_menu_cursor];
+ * The position is (x, y) = data_fd2_chapter_town_facility_x_table
+ * and _y_table at [town_variant * 6 + data_fd2_ui_town_menu_cursor];
  * the x offset is taken from 0x96 (the screen centre minus 10) and the
  * y offset from SCREEN_HEIGHT / 2, both signed (IDIV at 0x2D1FD, 0x2D21D),
  * and the result is in SCALED_BLIT_FP_PIXEL units around the screen
@@ -560,9 +560,9 @@ int fd2_chapter_transition_menu(void)
  * snapshot, EBX the prompt result and then the zoom frame, ESI the
  * divisor 10.
  * ---------------------------------------------------------------- */
-int fd2_chapter_transition_with_intro(void)
+int fd2_enter_town_facility(void)
 {
-    const chapter_intro_metadata_entry *chapter_meta;
+    const chapter_town_metadata_entry *chapter_meta;
     uint8 town_variant;
     int prompt_result;
     int recruit_result;
@@ -571,7 +571,7 @@ int fd2_chapter_transition_with_intro(void)
     int result;
 
     result = 0;
-    chapter_meta = fd2_get_chapter_intro_metadata_entry(
+    chapter_meta = fd2_get_chapter_town_metadata_entry(
         (int)data_fd2_chapter_current_chapter_id);
     town_variant = chapter_meta->category;
     fd2_set_bgm_track_with_fade(BGM_TRACK_STOP, 0);
@@ -624,12 +624,12 @@ int fd2_chapter_transition_with_intro(void)
     for (frame = 1; frame <= 10; frame++) {
         /* The table index is written inside the arguments: the original
          * computes it after pushing the step and the bitmap (0x2D1DB). */
-        fd2_blit_scaled_chapter_pose(
-            (uint32)(((int)(data_fd2_chapter_intro_portrait_pose_x_column_table[
+        fd2_blit_scaled_town_picture(
+            (uint32)(((int)(data_fd2_chapter_town_facility_x_table[
                                 data_fd2_ui_town_menu_cursor + (uint32)town_variant * 6]
                             - 0x96) * frame / 10) * SCALED_BLIT_FP_PIXEL
                      + (SCREEN_WIDTH / 2) * SCALED_BLIT_FP_PIXEL),
-            (uint32)(((int)(data_fd2_chapter_intro_portrait_pose_y_row_table[
+            (uint32)(((int)(data_fd2_chapter_town_facility_y_table[
                                 data_fd2_ui_town_menu_cursor + (uint32)town_variant * 6]
                             - SCREEN_HEIGHT / 2) * frame / 10) * SCALED_BLIT_FP_PIXEL
                      + (SCREEN_HEIGHT / 2) * SCALED_BLIT_FP_PIXEL),
@@ -644,10 +644,10 @@ int fd2_chapter_transition_with_intro(void)
 
     if (data_fd2_ui_town_menu_cursor == TOWN_MENU_TAVERN) {
         fd2_set_bgm_track_with_fade(BGM_TRACK_BATTLE_PREP, BGM_LOOP_FOREVER);
-        result = fd2_run_chapter_intro_menu_typeB(snapshot_buf);
+        result = fd2_run_town_tavern_menu(snapshot_buf);
     } else if (data_fd2_ui_town_menu_cursor == TOWN_MENU_CHURCH) {
         fd2_set_bgm_track_with_fade(BGM_TRACK_TOWN, BGM_LOOP_FOREVER);
-        result = fd2_run_chapter_intro_menu_typeC(snapshot_buf);
+        result = fd2_run_town_church_menu(snapshot_buf);
     } else if (data_fd2_ui_town_menu_cursor == TOWN_MENU_EXIT) {
         /* No menu and no music change: keep the 1 of the prompt. */
         goto free_snapshot;
@@ -659,9 +659,9 @@ int fd2_chapter_transition_with_intro(void)
         } else {
             fd2_set_bgm_track_with_fade(BGM_TRACK_ITEM_SHOP, BGM_LOOP_FOREVER);
         }
-        result = fd2_run_chapter_intro_menu_main(snapshot_buf);
+        result = fd2_run_town_shop_menu(snapshot_buf);
     }
-    fd2_set_bgm_track_with_fade(BGM_TRACK_CHAPTER_INTRO, BGM_LOOP_FOREVER);
+    fd2_set_bgm_track_with_fade(BGM_TRACK_TOWN_MENU, BGM_LOOP_FOREVER);
 
 free_snapshot:
     free((void *)snapshot_buf);
@@ -709,7 +709,7 @@ battle_tile_map *data_fd2_battle_tile_map_ptr;
  * entries of the speaker portrait and dialog page tables. */
 int32 data_fd2_ui_town_menu_cursor; /* enum town_menu_option */
 
-/* data_fd2_chapter_intro_dialog_anim_frame_idx @ 0x54133
+/* data_fd2_ui_town_menu_anim_step @ 0x54133
  *
  * Animation step of the town screens, cycling 0..3. It advances every 4 BIOS
  * ticks on the town menu (0x2CDE1-0x2CDF9) and every 2 while a facility menu
@@ -718,24 +718,24 @@ int32 data_fd2_ui_town_menu_cursor; /* enum town_menu_option */
  * showing frame 1 again (0x2D001-0x2D016). In the facility menus step / 2
  * selects one of two frames of the highlighted option and the scroll arrows
  * (signed division, 0x2DA3B-0x2DA47), and every redraw on an odd step advances
- * data_fd2_chapter_intro_dialog_subframe_anim_counter (0x2DA10). */
-int32 data_fd2_chapter_intro_dialog_anim_frame_idx;
+ * data_fd2_ui_menu_char_sprite_anim_phase (0x2DA10). */
+int32 data_fd2_ui_town_menu_anim_step;
 
-/* data_fd2_chapter_intro_active_metadata_entry_ptr @ 0x54137
+/* data_fd2_chapter_town_active_metadata_entry_ptr @ 0x54137
  *
  * Metadata entry of the current town, as returned by
- * fd2_get_chapter_intro_metadata_entry for data_fd2_chapter_current_chapter_id.
+ * fd2_get_chapter_town_metadata_entry for data_fd2_chapter_current_chapter_id.
  * Set when the town opens (fd2_chapter_transition_menu, 0x2CD24) and when a
  * saved game is loaded in town (fd2_load_state_from_selected_slot, 0x303C4).
  * The town menu reads the hidden hotkey through it (hotkey_scancode,
  * hotkey_cursor), fd2_load_chapter_shop_item_ids the shop item lists. */
-const chapter_intro_metadata_entry *data_fd2_chapter_intro_active_metadata_entry_ptr;
+const chapter_town_metadata_entry *data_fd2_chapter_town_active_metadata_entry_ptr;
 
-/* data_fd2_chapter_intro_menu_overlay_buf_ptr @ 0x5413B
+/* data_fd2_ui_town_menu_sign_panel_buf_ptr @ 0x5413B
  *
  * Sprite of the panel behind the facility sign on the town menu: FDOTHER.DAT
- * resource FDOTHER_CHAPTER_INTRO_OVERLAY_SPRITES on the heap. Valid only while
+ * resource FDOTHER_TOWN_MENU_SIGN_PANEL_SPRITES on the heap. Valid only while
  * fd2_chapter_transition_menu runs its menu loop, which loads it (0x2CDA5) and
  * frees it without clearing the pointer (0x2CF4A);
- * fd2_render_chapter_intro_overlay draws it. */
-uint8 *data_fd2_chapter_intro_menu_overlay_buf_ptr;
+ * fd2_render_town_screen draws it. */
+uint8 *data_fd2_ui_town_menu_sign_panel_buf_ptr;

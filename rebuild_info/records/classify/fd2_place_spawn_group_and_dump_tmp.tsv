@@ -1,0 +1,13 @@
+key	class	target	basis	judge	note	range
+S:00010b5b:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：要建立的出場紀錄群組值，與每筆出場紀錄 +0x15 byte 比較	00010b58-00010b5b,00010be8	agent	三個 PUSH 後 [ESP+0x10] 即入口 +4，存 EDI；fd2_load_chapter_battle_data 在 0x10B3C 傳 0	
+M:00010b77:W	global	`data_fd2_input_int16_regs.w.ax`	00010b77,00010b80,00010b85,00010b8c	agent	開檔失敗路徑；之後以 int386(0x10, &regs, &regs) 呼叫（0x36D98） 【中性寫法】`data_fd2_input_int16_regs`（0x53A8D，Watcom union REGS）+0 的 AX word：INT 10h 的輸入 AX	
+I:00010b77:1	named_const	`VIDEO_MODE_TEXT_80X25`	00010b77,00010b8a,00010b8c	agent	系統服務參數；印錯誤訊息前切回文字模式 【中性寫法】INT 10h AX=0x0003：AH=0 設定顯示模式、AL=3 為 80×25 文字模式	
+I:00010b8a:0	named_const	`INT_BIOS_VIDEO`	00010b8a,00010b8c	agent	最後推入成為 int386 的中斷號 【中性寫法】中斷號 0x10（BIOS 視訊服務 INT 10h），int386 的第 1 個參數	
+I:00010ba6:1	stride_part	FDFIELD.DAT 每章 3 個資源的乘數組成：SHL 2 後減回原值得 ×3	00010b9e-00010ba9	agent	目前章號（0x53C03）×3	
+I:00010bab:1	named_const	`FDFIELD_SPAWN_POS_TABLE`	00010bab,00010bae,00010bba,00010bc2	agent	章號×3+2 當 fd2_load_dat_resource 的資源編號，結果寫入 0x53A59 【中性寫法】FDFIELD.DAT 每章資源組中的第 2 項（角色出場位置表）	
+I:00010bd4:2	stride_part	角色出場紀錄每筆 0x1A byte 的乘數	00010bc7,00010bd4	agent	EBX 是出場紀錄索引	
+I:00010bdf:1	field_offset	`offsetof(chapter_battle_setup, spawn_records)`	00010bd7,00010bdd,00010bdf	agent	加到 0x53A55 的戰場資料區塊位址 【中性寫法】戰場資料區塊中角色出場紀錄陣列的起始位移 0x83（header 之後）	
+M:00010be4:R	struct_field	`char_spawn_record.spawn_group`	00010be4,00010be8,00010bea,00010bec-00010bf3	agent	等於參數時以（索引, FDICON.B24 FILE*）呼叫 fd2_init_runtime_char_for_battle 建立這個角色；src/ 把參數稱為 target_race_id 【中性寫法】`data_fd2_chapter_battle_setup_ptr` 指向的戰場資料區塊 +0x83 起每筆 0x1A byte 的角色出場紀錄中第 EBX 筆 +0x15 byte：出場群組值	
+I:00010c0f:1	plain_value	0：釋放後把出場位置表指標清空	00010c01,00010c07,00010c0f	agent	0 的寫入	
+I:00010c2e:0	named_const	`MAP_SPRITE_CACHE_SIZE`	00010c2e,00010c35,00010c3b	agent	fwrite(0x3744B) 第 3 個參數；把 0x53A61 的頭像快取整塊寫進 FD2.TMP 【中性寫法】頭像快取的 byte 數 0x32A00	
+I:00010c33:0	plain_value	fwrite 的元素大小 1	00010c33,00010c3b	agent	以 byte 為單位	

@@ -5,14 +5,14 @@
 | asm | src | 判斷 | 理由 |
 | --- | --- | --- | --- |
 | 0002ebe0-0002ebee | src/gfx/rndmenu.c:473-498 | 行為相同 | `PUSH 0x70`／`CALL __CHK` 是編譯器的堆疊探測；保存 EBX、ESI、EDI、EBP，`SUB ESP,0x38` 配置區域變數，框架 +0 起 0x10 byte 是 `equip_preview_stats preview`。五個參數都從堆疊讀（入口 ESP +4～+0x14），cdecl，沒有回傳值，與原型 `void (uint32, uint32, uint32, int32, int32)` 相符 |
-| 0002ebf1-0002ebff | src/gfx/rndmenu.c:499-502 | 行為相同 | 讀 dword 全域 [0x54153]（`data_fd2_chapter_intro_dialog_subframe_anim_counter`）存進眨眼畫格，等於 3（`CMP EAX,3`／`JNZ`，相等比較沒有號性）時改成 1 |
-| 0002ec07-0002ec14 | src/gfx/rndmenu.c:504-507 | 行為相同 | 第 1 個參數存進列數，`CMP EAX,3`／`JLE` 是有號比較，大於 3 時寫 3；src/ 以 `(int32)candidate_count > (int)MENU_PORTRAIT_ROW_VISIBLE_CELLS` 寫出有號比較 |
+| 0002ebf1-0002ebff | src/gfx/rndmenu.c:499-502 | 行為相同 | 讀 dword 全域 [0x54153]（`data_fd2_ui_menu_char_sprite_anim_phase`）存進眨眼畫格，等於 3（`CMP EAX,3`／`JNZ`，相等比較沒有號性）時改成 1 |
+| 0002ec07-0002ec14 | src/gfx/rndmenu.c:504-507 | 行為相同 | 第 1 個參數存進列數，`CMP EAX,3`／`JLE` 是有號比較，大於 3 時寫 3；src/ 以 `(int32)candidate_count > (int)MENU_MEMBER_LIST_VISIBLE_ROWS` 寫出有號比較 |
 | 0002ec1c-0002ec25 | src/gfx/rndmenu.c:509 | 行為相同 | 列索引在 EBP，從 0 開始，`CMP EBP,[列數]`／`JGE` 有號比較；列數為 0 或負時一次都不執行，直接到 0x2EF87 結尾 |
 | 0002ec2b-0002ec37 | src/gfx/rndmenu.c:510-511 | 行為相同 | [0x5412F]（`data_fd2_ui_menu_scroll_offset`）+ 列索引 + 第 2 個參數，`MOVZX` 讀一個 byte 當角色索引（EDI） |
 | 0002ec3a-0002ec47 | src/gfx/rndmenu.c:513 | 行為相同 | `MOV EAX,ESP` 取框架 +0 的 `preview` 位址（只以位址傳出的堆疊實體），依序推入 &preview、第 3 個參數、角色索引，呼叫 0x2EFB7 `fd2_compute_equipped_stats_with_item_preview`，`ADD ESP,0xC` 清除 |
 | 0002ec4a-0002ec78 | src/gfx/rndmenu.c:515-519 | 行為相同 | 角色索引 × 0x50（SHL 2、ADD、SHL 4）加 [0x53A45]（`data_fd2_battle_runtime_char_array_ptr`）；`MOVZX` 讀 word +0x48 `ap`、+0x4A `dp`、+0x4C `hit`、+0x4E `evade`，零擴展後存進四個區域變數 |
 | 0002ec7c-0002ec82 | src/gfx/rndmenu.c:520 | 行為相同 | `IMUL EAX,EBP,0x1a`（`MENU_LIST_ROW_HEIGHT`）`ADD EAX,0x75` 存成肖像列 `row_y` |
-| 0002ec86-0002ecc3 | src/gfx/rndmenu.c:524-528 | 行為相同 | 角色索引 × 0x30（SHL 2、SUB、SHL 4）加 [0x53A61]（`data_fd2_portrait_sprite_cache`），讀第「眨眼畫格」項 dword 再加回快取起點，得 RLE 串流；目的 `row_y` × 0x140 + 第 5 個參數 + 0xE；推入 0x140、目的、串流，呼叫 0x4DF4C `fd2_tile_blit_24x24_with_dialog_bg_fill`，`ADD ESP,0xC` |
+| 0002ec86-0002ecc3 | src/gfx/rndmenu.c:524-528 | 行為相同 | 角色索引 × 0x30（SHL 2、SUB、SHL 4）加 [0x53A61]（`data_fd2_map_sprite_cache`），讀第「眨眼畫格」項 dword 再加回快取起點，得 RLE 串流；目的 `row_y` × 0x140 + 第 5 個參數 + 0xE；推入 0x140、目的、串流，呼叫 0x4DF4C `fd2_tile_blit_24x24_with_dialog_bg_fill`，`ADD ESP,0xC` |
 | 0002ecc6-0002ecd9 | src/gfx/rndmenu.c:530-533 | 行為相同 | 名稱顏色預設 0xCD（`DIALOG_TEXT_FILL_COLOR`）；捲動位移 + 列索引與第 4 個參數相等（`CMP`／`JNZ`，相等比較）時改成 0xC9（`DIALOG_TEXT_SELECTED_FILL_COLOR`） |
 | 0002ecde-0002ed1c | src/gfx/rndmenu.c:536, 540-545 | 行為相同 | 推入 0（`blink_flag`）、0（`line_height`）、0（`DIALOG_TEXT_BG_NONE`）、0x4C（`DIALOG_TEXT_SHADOW_COLOR`）、名稱顏色、0x140；(`row_y` + 4) × 0x140 + 第 5 個參數存成 `name_line`（框架 +0x10），推入 `name_line` + 0x28；`runtime_char.char_id`（`MOVZX byte [ESI+8]`）+ 1 為頁；推入 [0x53A7D]（`data_fd2_all_game_text_ptr`），呼叫 0x15F84 `fd2_display_dialog_scene`，`ADD ESP,0x24`；回傳值不讀。src/ 的 `upper_line`、`lower_line`、`lower_arrow_line` 與 `atlas` 寫在這之前，原版在各自第一次使用處才計算，三者都是區域運算、`atlas` 每次使用前重新讀全域，順序不影響行為 |
 | 0002ed1f-0002ed2d | src/gfx/rndmenu.c:548 | 行為相同 | 推入 `preview.ap`（框架 +0）再推入目前攻擊力，呼叫 0x2EF8F `fd2_pick_stat_compare_color`（參數 `int`、`int`），結果存在 EDI 當數字組 |

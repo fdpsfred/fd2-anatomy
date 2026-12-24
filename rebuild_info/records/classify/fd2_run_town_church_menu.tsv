@@ -1,0 +1,78 @@
+key	class	target	basis	judge	note	range
+S:0003073f:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：呼叫者的 320×200 畫面快照（來源位圖）位址	00030739-0003073f,0003096e,000309bc	agent	__CHK 返回後 ESP 回到入口，PUSH EBX/ESI/EDI 與 SUB ESP,0x8 後 ESP 為入口 −0x14，[ESP+0x18] 即入口 +4；存在 EDI 整個函式不改寫，退場動畫每畫格在 0x3096E 推入成為 fd2_blit_scaled_town_picture 第 3 個參數（來源位圖位址）	
+M:00030751:R	struct_field	`chapter_town_metadata_entry.category`	00030743,00030749,00030751,00030753	agent	第 1 個參數是 0x53C03 `data_fd2_chapter_current_chapter_id`，EAX 是 callee 回傳的項目指標；讀出的 byte 存框架 −0x14，只在退場動畫 0x3096F 讀回乘 6 當姿勢表的列索引 【中性寫法】fd2_get_chapter_town_metadata_entry 回傳的章節開場中繼資料項目（`data_fd2_chapter_town_metadata_table` 中 0x1F byte 一筆）+0：章節類別碼（0/1/2）	
+S:00030753:W	local_var	框架 −0x14 的 uint8：章節類別碼（中繼資料項目 +0 的複本）	00030751,00030753,0003096f	agent	ESP 為入口 −0x14，[ESP] 即 −0x14；選單迴圈中沒有改寫，退場動畫 0x3096F 讀回	
+I:00030756:0	named_const	`FDOTHER_TOWN_MENU_ATLAS`	00030756,00030758,0003075e,00030763,0003076b	agent	最先推入，是 fd2_load_dat_resource 第 3 個參數（資源編號）；第 2 個參數是舊的 `data_fd2_ui_menu_screen_sprite_atlas_buf_ptr`（先釋放），第 1 個是 0x51A4D `data_fd2_string_resource_filename_fdother_dat`；回傳寫回 0x54147；資源編號是遊戲資源 ID 【中性寫法】FDOTHER.DAT 資源編號 0xE（本選單的背景精靈表，位移表第 1 項是金錢面板精靈）；src/ 寫成字面值 0x0e，沒有具名常數	
+I:00030770:0	plain_value	fd2_blit_indexed_sprite_rle 第 4 個參數：精靈索引 0（背景精靈表的第一張圖）	00030770,0003077d	agent	最先推入，是第 4 個參數；第 3 個參數是 0x30772 推入的 EAX（剛載入的資源 0xE 緩衝區），取表中第一個精靈	
+I:00030773:0	named_const	`SCREEN_PITCH`	00030773,0003077d	agent	畫面幾何；目的是 0x30778 推入的 VGA 位址 0xA0000 【中性寫法】fd2_blit_indexed_sprite_rle 第 2 個參數（目的列距）：0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	
+I:00030778:0	named_const	`SCREEN_BASE`	00030778,0003077d	agent	fd2_blit_indexed_sprite_rle 第 1 個參數（目的緩衝區基底）；硬體位址 【中性寫法】VGA 顯示記憶體起點 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	
+I:0003078a:0	plain_value	delay 第 1 個參數：等待的毫秒數，值 0xC8（200）	0003078a,0003078f	agent	背景淡入（0x30785 fd2_play_palette_fade_in）後停 200 毫秒	
+M:00030797:R	array_elem	`data_fd2_ui_town_menu_speaker_portrait_id_table` 第 4 項（0x5265D，Ghidra 標籤 data_fd2_chapter_intro_menu_typeC_portrait_id）：本選單說話者的 DATO.DAT 肖像編號，值 0x83	00030797,0003079e,0003079f	agent	以固定索引 4 讀表（表起點 0x52659，6 byte 0x81 0x80 0x00 0x82 0x83 0x84）；零擴展後推入成為 fd2_dialog_open_speaker_portrait 第 1 個參數（依 callee 紀錄 0x80～0x84 各有固定的肖像位置）；索引 4 與呼叫者以 `data_fd2_ui_town_menu_cursor` == 4 選中本函式（0x2D2A9）一致	
+M:000307ac:R	array_elem	`data_fd2_ui_menu_screen_sprite_atlas_buf_ptr` 指向的資源 0xE 精靈表 +6 起的位移表第 1 項（+0xA，從精靈表起點到金錢面板精靈資料的 byte 位移）	000307a7-000307af,000307b6,000307e5	agent	+0xA = 6 + 1×4，與 fd2_run_revive_menu_main 0x30FAE 對同一位移表固定項的存取一致；加回精靈表起點得 ESI，兩次推入成為 fd2_dialog_sprite_blit_normal 的第 2 個參數（精靈資料指標）	
+I:000307b1:0	named_const	`SCREEN_PITCH`	000307b1,000307bc	agent	畫面幾何；目的是 VGA 【中性寫法】fd2_dialog_sprite_blit_normal 第 3 個參數（目的列距）：0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	
+I:000307b7:0	named_const	`PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 5, 95)`	000307b7,000307bc	agent	fd2_dialog_sprite_blit_normal 第 1 個參數（精靈第一列左上角的線性位址）；畫面幾何，與 0x307EB 在背景快照中的位移 0x76C5 同一位置 【中性寫法】VGA 上金錢面板左上角的位址 0xA76C5（0xA0000 + 0x5F×0x140 + 5）；src/ 寫成字面值 0xa76c5，沒有具名常數	
+I:000307c4:0	named_const	`GOLD_DISPLAY_DIGITS`	000307c4,000307d8	agent	fd2_render_decimal_number_to_buffer 第 5 個參數（顯示的位數）；第 3 個參數是 0x307C8 推入的 `data_fd2_shared_party_total_gold` 【中性寫法】金錢顯示的位數 8；src/ 寫成字面值 8，沒有具名常數	
+I:000307c6:0	named_const	`UI_SPRITE_DIGITS_WHITE`	000307c6,000307d8	agent	依 callee 紀錄是 '0' 圖示在 UI 精靈表中的基底索引，每位畫基底加該位數字；是精靈表版面上的固定 ID 【中性寫法】fd2_render_decimal_number_to_buffer 第 4 個參數的數字圖示基底索引 0x1F：UI 精靈表中數字 0 的圖示；src/ 寫成字面值 0x1f，沒有具名常數	
+I:000307ce:0	named_const	`SCREEN_PITCH`	000307ce,000307d8	agent	畫面幾何 【中性寫法】fd2_render_decimal_number_to_buffer 第 2 個參數（目的緩衝區列距）：0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	
+I:000307d3:0	named_const	`PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 16, 99)`	000307d3,000307d8	agent	fd2_render_decimal_number_to_buffer 第 1 個參數（顯示起點）；畫面幾何，與 0x3080D 在背景快照中的位移 0x7BD0 同一位置 【中性寫法】VGA 上金錢數字第 0 位左上角的位址 0xA7BD0（0xA0000 + 0x63×0x140 + 0x10）；src/ 寫成字面值 0xa7bd0，沒有具名常數	
+I:000307e0:0	named_const	`SCREEN_PITCH`	000307e0,000307f1	agent	畫面幾何；目的是 `data_fd2_ui_slide_bg_snapshot_buf_ptr` 的 320 byte 列距畫面快照 【中性寫法】fd2_dialog_sprite_blit_normal 第 3 個參數（目的列距）：0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	
+I:000307eb:1	named_const	`PIXEL_ADDR(0, SCREEN_PITCH, 5, 95)`	000307e6-000307f1	agent	畫面幾何：加到 0x307E6 讀出的 `data_fd2_ui_slide_bg_snapshot_buf_ptr` 上，成為 fd2_dialog_sprite_blit_normal 的第 1 個參數；讓 fd2_close_intro_dialog_with_slide_out 把快照寫回畫面時金錢面板仍在 【中性寫法】背景快照中金錢面板左上角的 byte 位移 0x76C5（第 0x5F 列 × 0x140 + 第 5 欄）；src/ 寫成字面值 0x76c5，沒有具名常數	
+I:000307f9:0	named_const	`GOLD_DISPLAY_DIGITS`	000307f9,00030813	agent	fd2_render_decimal_number_to_buffer 第 5 個參數（顯示的位數）；第 3 個參數是 0x307FD 推入的 `data_fd2_shared_party_total_gold` 【中性寫法】金錢顯示的位數 8；src/ 寫成字面值 8，沒有具名常數	
+I:000307fb:0	named_const	`UI_SPRITE_DIGITS_WHITE`	000307fb,00030813	agent	依 callee 紀錄是 '0' 圖示的基底索引；精靈表版面上的固定 ID 【中性寫法】fd2_render_decimal_number_to_buffer 第 4 個參數的數字圖示基底索引 0x1F：UI 精靈表中數字 0 的圖示；src/ 寫成字面值 0x1f，沒有具名常數	
+I:00030803:0	named_const	`SCREEN_PITCH`	00030803,00030813	agent	畫面幾何；目的是背景快照 【中性寫法】fd2_render_decimal_number_to_buffer 第 2 個參數（目的緩衝區列距）：0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	
+I:0003080d:1	named_const	`PIXEL_ADDR(0, SCREEN_PITCH, 16, 99)`	00030808-00030813	agent	畫面幾何：加到 0x30808 讀出的 `data_fd2_ui_slide_bg_snapshot_buf_ptr` 上，成為 fd2_render_decimal_number_to_buffer 的第 1 個參數（顯示起點） 【中性寫法】背景快照中金錢數字第 0 位左上角的 byte 位移 0x7BD0（第 0x63 列 × 0x140 + 第 0x10 欄）；src/ 寫成字面值 0x7bd0，沒有具名常數	
+I:0003081b:0	flag_value	fd2_display_dialog_scene 第 9 個參數：肖像眨眼旗標 1（真）	0003081b,0003083d	agent	第一個 PUSH 是第 9 個參數；依 callee 紀錄輸出字元時執行肖像眨眼動畫	
+I:0003081d:0	named_const	`DIALOG_LINE_HEIGHT`	0003081d,0003083d	agent	fd2_display_dialog_scene 第 8 個參數 【中性寫法】遊戲文字的行高 0x13 列	
+I:0003081f:0	named_const	`DIALOG_TEXT_BG_COLOR`	0003081f,0003083d	agent	fd2_display_dialog_scene 第 7 個參數 【中性寫法】遊戲文字的背景色盤索引 0x4A	
+I:00030821:0	named_const	`DIALOG_TEXT_SHADOW_COLOR`	00030821,0003083d	agent	fd2_display_dialog_scene 第 6 個參數 【中性寫法】遊戲文字的陰影色盤索引 0x4C	
+I:00030823:0	named_const	`DIALOG_TEXT_FILL_COLOR`	00030823,0003083d	agent	fd2_display_dialog_scene 第 5 個參數 【中性寫法】遊戲文字的字形色盤索引 0xCD	
+I:00030828:0	named_const	`SCREEN_PITCH`	00030828,0003083d	agent	fd2_display_dialog_scene 第 4 個參數；畫面幾何 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
+I:0003082d:0	named_const	`PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119)`	0003082d,0003083d	agent	fd2_display_dialog_scene 第 3 個參數（起始輸出位址） 【中性寫法】下方對話框文字起點的 VGA 位址 0xA94CC（0xA0000 + 0x77×0x140 + 0xC）；src/ 寫成字面值 0xa94cc	
+I:00030832:0	named_const	`GAME_TEXT_ASK_BUSINESS`	00030832,0003083d	agent	fd2_display_dialog_scene 第 2 個參數（頁編號），第 1 個參數是 0x30837 推入的 0x53A7D `data_fd2_all_game_text_ptr`；assets/text/global_text.md 第 585 頁「有什麼事嗎？」 【中性寫法】遊戲文字頁編號 0x249：進入選單時的招呼頁；src/ 寫成字面值 0x249，沒有具名常數	
+I:00030845:0	plain_value	肖像畫格編號 0	00030845,00030847	agent	fd2_paint_portrait_to_dialog_area 第 1 個參數（其紀錄：畫格編號），畫出第 0 格	
+I:00030857:0	flag_value	fd2_animate_town_menu_options_spread 第 1 個參數 0：打開動畫	00030857,00030859	agent	依 callee 紀錄 0 為打開、非 0 為收合，當真假值使用；迴圈每輪開頭 0x30851 先把 EBX 保存的游標寫回 `data_fd2_ui_menu_cursor_idx`	
+S:00030866:W	local_var	框架 −0x10 的 uint8：本輪的選單結果碼（fd2_town_facility_menu_input_loop 回傳值的低 byte，1 確認、−1 取消為 0xFF）	00030861,00030866,00030887,00030916	agent	ESP 為入口 −0x14，+4 得 −0x10；0x30887 決定是否分派，0x30916 決定是否再跑一輪	
+I:0003086d:1	named_const	`MENU_SELECT_CONFIRMED`	00030861,0003086a-00030872	agent	依 callee 紀錄 1 表示確認、−1 表示取消；確認時 0x30872 把 `data_fd2_ui_menu_cursor_idx` 存進 EBX，下一輪 0x30851 寫回 【中性寫法】fd2_town_facility_menu_input_loop 的結果碼 1（確認）	
+I:00030878:0	flag_value	fd2_animate_town_menu_options_spread 第 1 個參數 1：收合動畫	00030878,0003087a	agent	依 callee 紀錄非 0 為收合動畫；之後 0x30882 無條件呼叫 fd2_close_intro_dialog_with_slide_out	
+S:00030887:R	local_var	框架 −0x10 的 uint8：本輪的選單結果碼	00030887,0003088c,0003088f	agent	ESP 為入口 −0x14，+4 得 −0x10；零擴展後與 1 比較	
+I:0003088c:1	named_const	`MENU_SELECT_CONFIRMED`	00030887-0003088f,000308a5	agent	不等於 1（取消）時跳到 0x30916 的迴圈條件；等於 1 時 EAX 保持 1，0x308A5 直接以 EAX 和游標比較選單項目 1（贈：fd2_run_give_item_menu） 【中性寫法】fd2_town_facility_menu_input_loop 的結果碼 1（確認）	
+I:00030895:1	named_const	`CHURCH_OPTION_STATUS`	00030895,0003089c,0003089e,000308a3	agent	游標為 0 時呼叫狀態畫面後跳到 0x308D2 重新顯示招呼頁；選單項目編號是列舉值 【中性寫法】`data_fd2_ui_menu_cursor_idx` 的選單項目 0（狀態：呼叫 fd2_run_status_screen_member_menu）	
+I:000308b4:1	named_const	`CHURCH_OPTION_REVIVE`	000308a5-000308b2,000308b4,000308bb,000308bd	agent	項目 1 在 0x308A5 以 EAX（=1）比較並呼叫 fd2_run_give_item_menu；項目 2 呼叫復活選單後跳到 0x308D2 【中性寫法】`data_fd2_ui_menu_cursor_idx` 的選單項目 2（復活：呼叫 fd2_run_revive_menu_main）	
+I:000308c4:1	named_const	`CHURCH_OPTION_PROMOTE`	000308c4,000308cb,000308cd	agent	不是 3 時不呼叫任何子選單，直接落到 0x308D2；選單項目編號是列舉值 【中性寫法】`data_fd2_ui_menu_cursor_idx` 的選單項目 3（轉職：呼叫 fd2_run_class_promotion_menu_main）	
+M:000308d2:R	array_elem	`data_fd2_ui_town_menu_speaker_portrait_id_table` 第 4 項（0x5265D，Ghidra 標籤 data_fd2_chapter_intro_menu_typeC_portrait_id）：本選單說話者的 DATO.DAT 肖像編號，值 0x83	000308d2,000308d9,000308da	agent	與 0x30797 讀同一個 byte；每次選單動作後零擴展推入成為 fd2_dialog_open_speaker_portrait 第 1 個參數，重開說話者肖像	
+I:000308e2:0	flag_value	fd2_display_dialog_scene 第 9 個參數：肖像眨眼旗標 1（真）	000308e2,00030904	agent	第一個 PUSH 是第 9 個參數；依 callee 紀錄輸出字元時執行肖像眨眼動畫	
+I:000308e4:0	named_const	`DIALOG_LINE_HEIGHT`	000308e4,00030904	agent	fd2_display_dialog_scene 第 8 個參數 【中性寫法】遊戲文字的行高 0x13 列	
+I:000308e6:0	named_const	`DIALOG_TEXT_BG_COLOR`	000308e6,00030904	agent	fd2_display_dialog_scene 第 7 個參數 【中性寫法】遊戲文字的背景色盤索引 0x4A	
+I:000308e8:0	named_const	`DIALOG_TEXT_SHADOW_COLOR`	000308e8,00030904	agent	fd2_display_dialog_scene 第 6 個參數 【中性寫法】遊戲文字的陰影色盤索引 0x4C	
+I:000308ea:0	named_const	`DIALOG_TEXT_FILL_COLOR`	000308ea,00030904	agent	fd2_display_dialog_scene 第 5 個參數 【中性寫法】遊戲文字的字形色盤索引 0xCD	
+I:000308ef:0	named_const	`SCREEN_PITCH`	000308ef,00030904	agent	fd2_display_dialog_scene 第 4 個參數；畫面幾何 【中性寫法】VGA mode 13h 畫面列距 0x140（320 byte）；src/ 寫成字面值 0x140，沒有具名常數	
+I:000308f4:0	named_const	`PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119)`	000308f4,00030904	agent	fd2_display_dialog_scene 第 3 個參數（起始輸出位址） 【中性寫法】下方對話框文字起點的 VGA 位址 0xA94CC（0xA0000 + 0x77×0x140 + 0xC）；src/ 寫成字面值 0xa94cc	
+I:000308f9:0	named_const	`GAME_TEXT_ASK_MORE_BUSINESS`	000308f9,00030904	agent	fd2_display_dialog_scene 第 2 個參數（頁編號），第 1 個參數是 0x308FE 推入的 `data_fd2_all_game_text_ptr`；assets/text/global_text.md 第 586 頁「還有事嗎？」 【中性寫法】遊戲文字頁編號 0x24A：每次選單動作後的招呼頁；src/ 寫成字面值 0x24a，沒有具名常數	
+I:0003090c:0	plain_value	肖像畫格編號 0	0003090c,0003090e	agent	fd2_paint_portrait_to_dialog_area 第 1 個參數（畫格編號），畫出第 0 格	
+S:00030916:R	local_var	框架 −0x10 的 uint8：本輪的選單結果碼	00030916,0003091b,0003091e	agent	ESP 為入口 −0x14，+4 得 −0x10；do-while 條件	
+I:0003091b:1	named_const	`MENU_SELECT_CONFIRMED`	00030916-0003091e	agent	等於 1 時 JZ 回 0x30851 再跑一輪；取消時往下進入退場 【中性寫法】fd2_town_facility_menu_input_loop 的結果碼 1（確認）	
+I:00030924:0	plain_value	fd2_blit_indexed_sprite_rle 第 4 個參數：精靈索引 0（背景精靈表的第一張圖）	00030924,00030926,00030936	agent	最先推入，是第 4 個參數；第 3 個參數是 0x30926 推入的 `data_fd2_ui_menu_screen_sprite_atlas_buf_ptr`；重畫背景蓋掉對話框與金錢面板	
+I:0003092c:0	named_const	`SCREEN_PITCH`	0003092c,00030936	agent	畫面幾何 【中性寫法】fd2_blit_indexed_sprite_rle 第 2 個參數（目的列距）：0x140（320，mode 13h 畫面寬度）；src/ 寫成字面值 0x140，沒有具名常數	
+I:00030931:0	named_const	`SCREEN_BASE`	00030931,00030936	agent	fd2_blit_indexed_sprite_rle 第 1 個參數；硬體位址 【中性寫法】VGA 顯示記憶體起點 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	
+I:0003093e:0	plain_value	delay 第 1 個參數：等待的毫秒數，值 0xC8（200）	0003093e,00030943	agent	接著 0x3094B 呼叫 fd2_play_palette_fade_to_black	
+I:00030950:1	plain_value	退場動畫畫格計數 EBX 的初值 10	00030950,0003095a,000309f1-000309f4	agent	EBX 從 10 遞減到 0（TEST/JGE），共 11 畫格；同時是插值比例 i/10 的分子，不是陣列長度	
+I:00030955:1	plain_value	插值比例 i/10 的除數 10	00030955,00030991,000309b1	agent	ESI 在兩次 IDIV 當除數，(表值 − 中心)×i/10 使姿勢中心由目標位置漸回畫面中心；公式中的比例	
+I:00030961:1	compiler_idiom	i×9 的乘法分解：SHL 3 得 ×8 再加回 EBX	0003095f-0003096b	agent	原始碼是 0x80 − i×9（每畫格步長變化 9 是公式係數）；移位數 3 沒有原始碼數值對應	
+I:00030966:1	named_const	`SCALED_BLIT_FP_PIXEL`	00030966-0003096d,000309bc	agent	依 callee 紀錄 0x80 為 1:1、小於 0x80 放大；步長 = 0x80 − i×9，i=10 時 0x26（放大），i=0 時回到 0x80 原尺寸；定點格式的 1.0 【中性寫法】fd2_blit_scaled_town_picture 第 4 個參數的 1:1 定點步長 0x80	
+S:0003096f:R	local_var	框架 −0x14 的 uint8：章節類別碼	0003096d-00030974	agent	兩次 PUSH 後 ESP 為入口 −0x1C，+8 得 −0x14；零擴展後乘 6	
+I:00030974:2	stride_part	姿勢表每個章節類別一列 6 byte 的列距 6	0003096f-0003097d	agent	類別×6 加 `data_fd2_ui_town_menu_cursor`（0x5412B，6 種值）得 18 byte 姿勢表的索引，即 [類別][選單種類] 的二維表	
+M:0003097f:R	array_elem	`data_fd2_ui_town_menu_cursor`	00030974-0003097f,00030986,0003099b	agent	ECX = cursor_state + 類別×6；減 0x64 乘 i 除 10 再 ×0x80 加 0x3200，於 0x3099B 推入成為 fd2_blit_scaled_town_picture 第 2 個參數（畫面中心對應的來源 y 定點座標） 【中性寫法】`data_fd2_chapter_town_facility_y_table` 第（類別×6 + `data_fd2_ui_town_menu_cursor`）項：姿勢位置的 y 像素	
+I:00030986:1	named_const	`SCREEN_HEIGHT / 2`	00030986,00030989,00030996	agent	表值減中心得姿勢位置到畫面中心的 y 距離，乘 i/10 後再加回中心 0x3200（定點）；畫面幾何 【中性寫法】畫面中心 y 0x64（100，200 列的一半）	
+I:0003098e:1	compiler_idiom	有號除法前的符號擴展 SAR EDX,0x1F	0003098c-00030991	agent	IDIV ESI 前把 EDX 設成 EAX 的符號	
+I:00030993:1	plain_value	乘 0x80 的移位數 7：像素換成定點座標（0x80 = 一個來源像素）	00030993,00030996	agent	原始碼是 ×0x80，單位換算係數	
+I:00030996:1	named_const	`(SCREEN_HEIGHT / 2) * SCALED_BLIT_FP_PIXEL`	00030996,0003099b	agent	i=0 時第 2 個參數正好是 0x3200，畫面中心對應來源中心；畫面幾何 【中性寫法】畫面中心 y 的定點座標 0x3200（100×0x80）	
+M:0003099c:R	array_elem	`data_fd2_ui_town_menu_cursor`	0003097d,0003099c,000309a3,000309bb	agent	ECX 與 0x3097F 相同；減 0x96 乘 i 除 10 再 ×0x80 加 0x5000，於 0x309BB 推入成為 fd2_blit_scaled_town_picture 第 1 個參數（畫面中心對應的來源 x 定點座標） 【中性寫法】`data_fd2_chapter_town_facility_x_table` 第（類別×6 + `data_fd2_ui_town_menu_cursor`）項：姿勢位置的 x 像素	
+I:000309a3:1	named_const	`0x96`	000309a3,000309a9,000309b6	agent	表值 − 0x96 = （表值 + 10）− 0xA0，i=10 時來源中心 x 為表值 + 10；配合 0x5000（0xA0×0x80）的畫面中心；畫面幾何 【中性寫法】姿勢 x 的中心基準 0x96（150 = 畫面中心 x 0xA0 − 10）	
+I:000309ae:1	compiler_idiom	有號除法前的符號擴展 SAR EDX,0x1F	000309ac-000309b1	agent	IDIV ESI 前把 EDX 設成 EAX 的符號	
+I:000309b3:1	plain_value	乘 0x80 的移位數 7：像素換成定點座標（0x80 = 一個來源像素）	000309b3,000309b6	agent	原始碼是 ×0x80，單位換算係數	
+I:000309b6:1	named_const	`(SCREEN_WIDTH / 2) * SCALED_BLIT_FP_PIXEL`	000309b6,000309bb	agent	i=0 時第 1 個參數正好是 0x5000；畫面幾何 【中性寫法】畫面中心 x 的定點座標 0x5000（160×0x80）	
+I:000309c4:0	named_const	`SCREEN_SIZE`	000309c4,000309d4	agent	memmove 第 3 個參數（長度），把 0x53A49 `data_fd2_graphics_work_area_ptr`（fd2_blit_scaled_town_picture 的輸出畫面）整張送到 VGA 【中性寫法】320×200 畫面的 byte 數 0xFA00；src/ 寫成字面值 64000，沒有具名常數	
+I:000309cf:0	named_const	`SCREEN_BASE`	000309cf,000309d4	agent	memmove 第 1 個參數（目的）；硬體位址 【中性寫法】VGA 顯示記憶體起點 0xA0000；src/ 寫成字面值 0xa0000，沒有具名常數	
+I:000309de:1	plain_value	亮度減量 i×4 的移位數 2	000309dc-000309e1,000309e9	agent	原始碼是 i<<2（i×4），推入成為 fd2_set_vga_palette_range 第 3 個參數（依 callee 紀錄是從每個分量減去的亮度量）；i=10 時減 40，i=0 時恢復原亮度；公式係數	
+I:000309e2:0	named_const	`VGA_DAC_LAST_INDEX`	000309e2,000309e9	agent	fd2_set_vga_palette_range 第 2 個參數（最後一個要寫入的索引，包含）；與第 1 個參數 0 合起來是整個 DAC 範圍 【中性寫法】VGA DAC 最後一個色盤索引 0xFF（256 色色盤的最後一項）	
+I:000309e7:0	plain_value	fd2_set_vga_palette_range 第 1 個參數：色盤第一個索引，值 0	000309e7,000309e9	agent	從索引 0 起整個色盤；迴圈結束後 0x309FA JMP 到 fd2_run_town_tavern_menu 的共用尾段 0x2FF84	

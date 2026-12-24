@@ -1,0 +1,71 @@
+key	class	target	basis	judge	note	range
+S:00026163:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目的緩衝區的列距（byte）	00026160,00026163,0002624a,00026257,000262a6,000262b3	agent	PUSH 0x6C／CALL __CHK 返回後 ESP 回到入口，四次 PUSH 加 SUB ESP,0x44 後 ESP 為入口 −0x54，+0x64 得 +0x10；載入 EBP 後在 0x2624A／0x262A6 以第 4 個參數傳給 fd2_blit_indexed_sprite（該函式紀錄為目的緩衝區列距），並在 0x26257／0x262B3 乘上每槽列數得到列位移；狀態 3 路徑在 0x261D7 起把 EBP 改作暫存，之後不再讀它	
+I:00026167:1	flag_value	完成旗標的初值 0（假）	00026167,000262dc,000262e6	agent	框架 −0x14 的完成旗標先清為 0，只有狀態 5 在某槽計數遞增到 9 時於 0x262DC 寫 1，0x262E6 讀出當回傳值	
+S:00026167:W	local_var	框架 −0x14 的 int32 區域變數：完成旗標（狀態 5 的回傳值）	00026160,00026167,000262dc,000262e6,000262ea	agent	ESP 為入口 −0x54，+0x40 得 −0x14；0x262E6 載入 EAX 後跳到 0x270F9 的共用收尾返回	
+D:0002616f:1	local_array_elem	框架 −0x1C 起 7 byte 每槽繪製時段 byte 陣列的第 0 byte（陣列位址）	0002616f,00026173,00026178,00026179,0002617b	agent	ESP 為入口 −0x54，+0x38 得 −0x1C；EDI 是 MOVSD／MOVSW／MOVSB 從 0x523E1（區域陣列 `back_layer` 的初值）複製 7 byte 的目的位址；陣列只在本函式內以 [ESP+EBX+0x38] 讀取，位址沒有傳出	
+M:00026178:R	block_range	0x523E1 起 7 byte（區域陣列 `back_layer` 的初值）的整段複製來源，本指令讀第 0～3 byte	00026173,00026178,00026179,0002617b	agent	MOVSD＋MOVSW＋MOVSB 共 4＋2＋1 = 7 byte，是區域陣列初始化的整段複製；複製中個別 byte 沒有各自意義	len=0x7
+M:00026178:W	block_range	框架 −0x1C 起 7 byte 陣列的整段複製目的，本指令寫第 0～3 byte	0002616f,00026178,00026179,0002617b	agent	同一段 7 byte 複製的寫入端；EDI 由 0x2616F 設定	len=0x7
+M:00026179:R	block_range	同一段 7 byte 複製來源（0x523E1 起）的第 4～5 byte	00026178,00026179,0002617b	agent	MOVSW 接續 MOVSD 之後的 ESI；區塊範圍寫在 M:00026178:R	
+M:00026179:W	block_range	同一段 7 byte 複製目的（框架 −0x1C 起）的第 4～5 byte	00026178,00026179,0002617b	agent	MOVSW 接續 MOVSD 之後的 EDI；區塊範圍寫在 M:00026178:W	
+M:0002617b:R	block_range	同一段 7 byte 複製來源（0x523E1 起）的第 6 byte	00026178,00026179,0002617b	agent	MOVSB 讀最後 1 byte；區塊範圍寫在 M:00026178:R	
+M:0002617b:W	block_range	同一段 7 byte 複製目的（框架 −0x1C 起）的第 6 byte	00026178,00026179,0002617b	agent	MOVSB 寫最後 1 byte；區塊範圍寫在 M:00026178:W	
+I:0002617c:1	named_const	`CAST_ANIM_FIRE_SLOT_COUNT`	0002617c,00026181,00026185,0002618a	agent	等於表的長度：7 個 int32 共 0x1C byte；與 0x261C4／0x26202／0x2627F 的迴圈上限 7 是同一個槽數 【中性寫法】槽數 7：區域陣列 `x_off` 的項數（REP MOVSD 的 dword 次數）	
+D:00026181:1	local_array_elem	框架 −0x38 起 7 項 int32 每槽水平位移陣列的第 0 項（陣列位址）	00026181,00026185,0002618a	agent	ESP 為入口 −0x54，+0x1C 得 −0x38；REP MOVSD 從 0x523E8 複製 7 項的目的位址；陣列只在本函式內讀寫，位址沒有傳出	
+M:0002618a:R	block_range	0x523E8 起 7 項 32 位元值（區域陣列 `x_off` 的初值）整段：每槽相對目的基底的水平位移（40、70、120、80、50、100、70）	0002617c,00026185,0002618a	agent	整段複製，個別元素在複製中沒有各自意義；值直接加到目的線性位址（0x2624F／0x262AB），敵方時副本再加 0x94，所以是水平（x）位移	len=I:0002617c:1*4
+M:0002618a:W	block_range	框架 −0x38 起 7 項 int32 每槽水平位移陣列整段	0002617c,00026181,0002618a	agent	同一段複製的寫入端	len=I:0002617c:1*4
+I:0002618c:1	named_const	`CAST_ANIM_FIRE_SLOT_COUNT`	0002618c,00026191,00026193,00026198	agent	等於表的長度：7 個 int32 共 0x1C byte 【中性寫法】槽數 7：區域陣列 `row_mul` 的項數（REP MOVSD 的 dword 次數）	
+M:00026198:R	block_range	0x52404 起 7 項 int32（區域陣列 `row_mul` 的初值）整段：每槽的列數（0、−10、−20、0、−15、−5、0）	0002618c,00026193,00026198	agent	整段複製，個別元素在複製中沒有各自意義；表值在 0x26257／0x262B3 乘列距	len=I:0002618c:1*4
+M:00026198:W	block_range	框架 −0x54 起 7 項 int32 每槽列數陣列整段	0002618c,00026191,00026198	agent	0x26191 MOV EDI,ESP：此時 ESP 為入口 −0x54，EDI 是複製目的	len=I:0002618c:1*4
+S:0002619a:R	stack_param	第 1 個堆疊參數（入口 ESP +4）：施法者在 `data_fd2_battle_runtime_char_array_ptr` 指向的 `runtime_char` 陣列中的索引	0002619a,0002619e-000261ae	agent	ESP 為入口 −0x54，+0x58 得 +4；乘 0x50 後加到 0x53A45 讀出的陣列基底，讀該元素的 +0x06	
+I:000261a0:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：SHL 2 後加回原值得 ×5	0002619e,000261a0,000261a3,000261a5	agent	與 0x261A5 的 SHL 4 合成 ×0x50（`RUNTIME_CHAR_SIZE`）	
+I:000261a5:1	stride_part	`runtime_char` 元素大小 0x50 的組成移位：×5 後 SHL 4 得 ×0x50	000261a3,000261a5,000261ae	agent	0x50 即 `RUNTIME_CHAR_SIZE`；結果在 0x261AE 以 SIB 倍率 1 加到陣列基底	
+M:000261ae:R	struct_field	`runtime_char.team`	000261a8,000261ae,000261b3,000261b5	agent	EDX 是陣列基底、EAX 是索引 ×0x50，固定位移 6；等於 0（`TEAM_ENEMY`）時走 0x261B7 迴圈把 7 個水平位移各加 0x94，否則跳過 【中性寫法】`data_fd2_battle_runtime_char_array_ptr` 指向的 `runtime_char` 陣列中施法者元素的 +0x06 `team`（uint8 隊伍編號）	
+I:000261bb:1	named_const	`0x94`	000261b3,000261b5,000261bb,000261c3,000261c4	agent	只在施法者 `team` 為 0 時加，把整組槽位移到畫面另一側；fd2_tick_cast_anim_blaze 在 0x2634B 用同一個值 【中性寫法】敵方施法者時每槽水平位移的加值 0x94（148 像素）：畫面幾何；src/ 寫成字面 0x94	
+S:000261bb:R	local_array_elem	框架 −0x38 起 7 項 int32 每槽水平位移陣列的第 EBX 項	000261b7,000261bb,000261c3,000261c4,000261c7	agent	ESP 為入口 −0x54，[ESP+EBX*4+0x1C] = −0x38 + EBX×4；EBX 為 0～6	
+S:000261bb:W	local_array_elem	框架 −0x38 起 7 項 int32 每槽水平位移陣列的第 EBX 項	000261b7,000261bb,000261c3,000261c4,000261c7	agent	ADD 的寫回端，加上 0x94 後存回同一項	
+I:000261c4:1	named_const	`(int)CAST_ANIM_FIRE_SLOT_COUNT`	000261b7,000261c3,000261c4,000261c7	agent	迴圈 EBX 0～6 走完 7 項水平位移；等於表的長度 【中性寫法】槽數 7（每槽表的項數）	
+S:000261c9:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：狀態碼，只讀低 byte（3 初始化、4 與 5 繪製，其他值不做事回傳 0）	000261c9,000261ce,000261f4,00026271,00026274	agent	ESP 為入口 −0x54，+0x68 得 +0x14；MOVZX byte 後依序與 3、4、5 比較，都不符時 0x26274 跳到 0x270F7 XOR EAX,EAX 返回	
+I:000261ce:1	named_const	`CAST_PHASE_HIT_BEGIN`	000261ce,000261d1,000261d3-000261ef	agent	列舉值：與第 5 個參數比較的狀態碼；呼叫者 fd2_play_spell_cast_sequence 在 0x2B0A3 推入 3 【中性寫法】狀態碼 3：把每槽畫格計數設成錯開的負初值並回傳 0x1C	
+M:000261dd:W	array_elem	`data_fd2_battle_cast_anim_fire_blaze_frame_counter_array` 的第 EBX 項（int32，第 EBX 槽的畫格計數），寫入 −2×EBX	000261d3,000261d7,000261d9,000261db,000261dd,000261e4,000261e5	agent	EBP = −EBX 再加倍得 −2×EBX；EBX 為 0～7，共寫 8 項（含第 7 項 0x53F5E）；錯開的負值讓各槽依序晚 2 格才進入 0～15 的繪製範圍	
+I:000261e5:1	plain_value	初始化的畫格計數項數 8	000261d3,000261e4,000261e5,000261e8	agent	本函式自己的每槽表都是 7 項、狀態 4／5 的迴圈只走第 0～6 項，8 不等於本函式使用的任何陣列長度；多寫的第 7 項（0x53F5E）是 fd2_tick_cast_anim_blaze 的第 0 槽（見痕跡候選）	
+I:000261ea:1	named_const	`0x1C`	000261ea,000261ef,000270f9,00027100,0002b0b9,0002b0c2	agent	EAX 經 0x270F9 的共用收尾返回；呼叫者 fd2_play_spell_cast_sequence 以狀態 3 呼叫（0x2B0B9）後在 0x2B0C2 存入框架 [ESP+0xF8]，0x2ACC5 以同一位置作為計數 EDI 的上限（推論為後續畫格迴圈的次數） 【中性寫法】狀態 3 的回傳值 0x1C（28）：本段動畫的畫格次數	
+I:000261f4:1	named_const	`CAST_PHASE_HIT_BACK`	000261f4,000261f7,000261fd-0002626f	agent	列舉值：與第 5 個參數比較的狀態碼；不遞增計數，迴圈結束由 0x26205 跳到 0x270F7 回傳 0 【中性寫法】狀態碼 4：繪製繪製時段 byte 為 1 的槽，並在計數為 3 時播放音效	
+I:00026202:1	named_const	`(int)CAST_ANIM_FIRE_SLOT_COUNT`	000261fd,00026201,00026202,00026205	agent	狀態 4 的迴圈 EBX 0～6 【中性寫法】槽數 7（每槽表的項數）	
+M:0002620b:R	array_elem	`data_fd2_battle_cast_anim_fire_blaze_frame_counter_array` 的第 EBX 項（int32，第 EBX 槽的畫格計數）	00026202,0002620b,00026213	agent	與 3 比較，相等時呼叫 fd2_play_sfx_with_handle	
+I:0002620b:1	named_const	`3`	0002620b,00026213,00026215-0002621f	agent	遊戲演出規則：任一槽計數等於 3 時播放一次音效；狀態 4 不改變計數 【中性寫法】觸發音效的畫格計數值 3	
+I:00026215:0	plain_value	fd2_play_sfx_with_handle 的第 3 個參數：播放次數 1	00026215,00026217,00026219,0002621f,00026224	agent	最先推入成為第 3 個參數；該函式紀錄為原樣當 AIL_set_sample_loop_count 的次數	
+I:00026217:0	named_const	`1`	00026215,00026217,00026219,0002621f	agent	遊戲 ID：第 1 個參數是 0x5411F（`data_fd2_audio_cast_cinematic_sfx_bank_buf_ptr`）存的音效庫起點，索引 1 選其中第 1 個樣本 【中性寫法】fd2_play_sfx_with_handle 的第 2 個參數：音效庫中的音效索引 1	
+I:00026229:1	stride_part	int32 畫格計數陣列的元素大小 4（SHL 2）	00026227,00026229,0002622c	agent	EAX = EBX×4，供 0x2622C 起的 [EAX+0x53F42] 與框架陣列的 [ESP+EAX+…] 使用	
+M:0002622c:R	array_elem	`data_fd2_battle_cast_anim_fire_blaze_frame_counter_array` 的第 EBX 項（int32，第 EBX 槽的畫格計數）	00026227,00026229,0002622c,00026233	agent	有號比較，小於 0（還沒輪到）時不繪製	
+I:0002622c:1	plain_value	0：畫格計數的下限（有號比較）	0002622c,00026233	agent	JL 跳過負值的槽	
+M:00026235:R	array_elem	`data_fd2_battle_cast_anim_fire_blaze_frame_counter_array` 的第 EBX 項（int32，第 EBX 槽的畫格計數）	00026235,0002623c	agent	大於等於 0x10 時不繪製	
+I:00026235:1	named_const	`(int)CAST_ANIM_FIRE_FRAME_COUNT`	00026235,0002623c,0002625d,00026267	agent	計數直接當 fd2_blit_indexed_sprite 的精靈索引，0x10 是精靈表中可用的畫格數 【中性寫法】本動畫精靈的畫格數 0x10：計數 0～15 才繪製	
+S:0002623e:R	local_array_elem	框架 −0x1C 起 7 byte 每槽繪製時段 byte 陣列的第 EBX byte	0002623e,00026243,00026246	agent	ESP 為入口 −0x54，[ESP+EBX+0x38] = −0x1C + EBX；值為 1 的槽在狀態 4 繪製	
+I:00026243:1	flag_value	繪製時段 byte 的真值 1：狀態 4 只繪製此 byte 為 1 的槽	00026243,00026246	agent	表內容只有 0 與 1（0x523E1：0,0,1,0,1,0,0）；狀態 5 在 0x262A0 以 TEST 選 0 的槽，兩個狀態各畫一半	
+I:00026248:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	00026248,00026267	agent	最先推入成為第 5 個參數；該函式紀錄為 0xFFFFFFFF 原色複製 【中性寫法】fd2_blit_indexed_sprite 的第 5 個參數：繪製模式 0xFFFFFFFF（原色複製）	
+S:0002624b:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目的緩衝區的基底線性位址	00026248,0002624a,0002624b,0002624f,00026257,0002625a,0002625c,00026267	agent	兩次 PUSH 後 ESP 為入口 −0x5C，+0x68 得 +0xC；加上本槽水平位移與 列數×列距 後以第 3 個參數傳給 fd2_blit_indexed_sprite（目的緩衝區基底線性位址）	
+S:0002624f:R	local_array_elem	框架 −0x38 起 7 項 int32 每槽水平位移陣列的第 EBX 項	00026227,00026229,00026248,0002624a,0002624f	agent	EAX = EBX×4；兩次 PUSH 後 [ESP+EAX+0x24] = −0x5C + 0x24 + EAX = −0x38 + EBX×4	
+S:00026253:R	local_array_elem	框架 −0x54 起 7 項 int32 每槽列數陣列的第 EBX 項	00026227,00026229,00026248,0002624a,00026253,00026257	agent	兩次 PUSH 後 [ESP+EAX+0x8] = −0x5C + 8 + EAX = −0x54 + EBX×4；乘上列距 EBP	
+M:0002625d:R	array_elem	`data_fd2_battle_cast_anim_fire_blaze_frame_counter_array` 的第 EBX 項（int32，第 EBX 槽的畫格計數）	00026227,00026229,0002625d,00026267	agent	推入成為 fd2_blit_indexed_sprite 的第 2 個參數（精靈索引）	
+S:00026263:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：精靈表起點位址	00026248,0002624a,0002625c,0002625d,00026263,00026267	agent	四次 PUSH 後 ESP 為入口 −0x64，+0x6C 得 +8；推入成為 fd2_blit_indexed_sprite 的第 1 個參數（精靈表起點）	
+I:00026271:1	named_const	`CAST_PHASE_HIT_FRONT`	00026271,00026274,0002627a-000262ea	agent	列舉值：與第 5 個參數比較的狀態碼；回傳完成旗標 【中性寫法】狀態碼 5：繪製繪製時段 byte 為 0 的槽並遞增每槽畫格計數	
+I:0002627f:1	named_const	`(int)CAST_ANIM_FIRE_SLOT_COUNT`	0002627a,0002627e,0002627f,00026282	agent	狀態 5 的迴圈 EBX 0～6；結束時 0x26282 跳到 0x262E6 回傳完成旗標 【中性寫法】槽數 7（每槽表的項數）	
+I:00026286:1	stride_part	int32 畫格計數陣列的元素大小 4（SHL 2）	00026284,00026286,00026289	agent	EAX = EBX×4，供 [EAX+0x53F42] 與框架陣列的 [ESP+EAX+…] 使用	
+M:00026289:R	array_elem	`data_fd2_battle_cast_anim_fire_blaze_frame_counter_array` 的第 EBX 項（int32，第 EBX 槽的畫格計數）	00026284,00026286,00026289,00026290	agent	有號比較，小於 0 時跳過繪製直接遞增	
+I:00026289:1	plain_value	0：畫格計數的下限（有號比較）	00026289,00026290	agent	JL 跳到 0x262CB 遞增	
+M:00026292:R	array_elem	`data_fd2_battle_cast_anim_fire_blaze_frame_counter_array` 的第 EBX 項（int32，第 EBX 槽的畫格計數）	00026292,00026299	agent	大於等於 0x10 時跳過繪製	
+I:00026292:1	named_const	`(int)CAST_ANIM_FIRE_FRAME_COUNT`	00026292,00026299,000262b9,000262c3	agent	與 0x26235 同一個上限 【中性寫法】本動畫精靈的畫格數 0x10：計數 0～15 才繪製	
+S:0002629b:R	local_array_elem	框架 −0x1C 起 7 byte 每槽繪製時段 byte 陣列的第 EBX byte	0002629b,000262a0,000262a2	agent	[ESP+EBX+0x38] = −0x1C + EBX；TEST 後非 0 跳過，只繪製值為 0 的槽	
+I:000262a4:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	000262a4,000262c3	agent	最先推入成為第 5 個參數 【中性寫法】fd2_blit_indexed_sprite 的第 5 個參數：繪製模式 0xFFFFFFFF（原色複製）	
+S:000262a7:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目的緩衝區的基底線性位址	000262a4,000262a6,000262a7,000262ab,000262b3,000262b6,000262b8,000262c3	agent	兩次 PUSH 後 ESP 為入口 −0x5C，+0x68 得 +0xC；與狀態 4 相同的位址算式，以第 3 個參數傳給 fd2_blit_indexed_sprite	
+S:000262ab:R	local_array_elem	框架 −0x38 起 7 項 int32 每槽水平位移陣列的第 EBX 項	00026284,00026286,000262a4,000262a6,000262ab	agent	兩次 PUSH 後 [ESP+EAX+0x24] = −0x38 + EBX×4	
+S:000262af:R	local_array_elem	框架 −0x54 起 7 項 int32 每槽列數陣列的第 EBX 項	00026284,00026286,000262a4,000262a6,000262af,000262b3	agent	兩次 PUSH 後 [ESP+EAX+0x8] = −0x54 + EBX×4；乘上列距 EBP	
+M:000262b9:R	array_elem	`data_fd2_battle_cast_anim_fire_blaze_frame_counter_array` 的第 EBX 項（int32，第 EBX 槽的畫格計數）	00026284,00026286,000262b9,000262c3	agent	推入成為 fd2_blit_indexed_sprite 的第 2 個參數（精靈索引）	
+S:000262bf:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：精靈表起點位址	000262a4,000262a6,000262b8,000262b9,000262bf,000262c3	agent	四次 PUSH 後 ESP 為入口 −0x64，+0x6C 得 +8；推入成為 fd2_blit_indexed_sprite 的第 1 個參數	
+M:000262cb:R	array_elem	`data_fd2_battle_cast_anim_fire_blaze_frame_counter_array` 的第 EBX 項（int32，第 EBX 槽的畫格計數）	00026290,00026299,000262a2,000262c8,000262cb	agent	INC 的讀取端；不論是否繪製都遞增	
+M:000262cb:W	array_elem	`data_fd2_battle_cast_anim_fire_blaze_frame_counter_array` 的第 EBX 項（int32，第 EBX 槽的畫格計數）	000262cb,000262d2	agent	INC 的寫回端	
+M:000262d2:R	array_elem	`data_fd2_battle_cast_anim_fire_blaze_frame_counter_array` 的第 EBX 項（int32，第 EBX 槽的畫格計數）	000262cb,000262d2,000262da	agent	遞增後與 9 比較	
+I:000262d2:1	named_const	`9`	000262d2,000262da,000262dc	agent	遊戲演出規則數值：第 0 槽初值 0，第 9 次狀態 5 呼叫後達到 9；其後各槽依序到 9 時也會再設旗標 【中性寫法】結束畫格計數值 9：任一槽遞增後等於 9 就設完成旗標	
+I:000262dc:1	flag_value	完成旗標的真值 1	000262dc,000262e6	agent	寫入框架 −0x14，0x262E6 讀出成為回傳值；呼叫者在 0x2AEC0 以 CMP EAX,1 判斷	
+S:000262dc:W	local_var	框架 −0x14 的 int32 區域變數：完成旗標	000262dc,000262e6	agent	ESP 為入口 −0x54，+0x40 得 −0x14	
+S:000262e6:R	local_var	框架 −0x14 的 int32 區域變數：完成旗標（回傳值）	00026282,000262e6,000262ea,000264eb,00026502	agent	本指令所在的兩條指令是共用尾段：本函式狀態 5 迴圈結束（0x26282）與 fd2_tick_cast_anim_blaze 狀態 5 迴圈結束（0x264EB）都跳進來，兩者的 ESP 都是入口 −0x54，[ESP+0x40] 都是各自的完成旗標（後者在 0x26304／0x26502 寫入）；讀入 EAX 後跳到 0x270F9 收尾返回	

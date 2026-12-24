@@ -64,9 +64,9 @@ int fd2_build_dead_chars_list_for_revive(uint8 *out_list_buf)
  * portrait row into the composed copy, and slides the panel in over six
  * frames (frames 5 down to 0, top row frame * 13 + 0x70).
  *
- * Loop: fd2_wait_input_with_chapter_dialog_blink(MENU_PANEL_PORTRAIT_ROW)
+ * Loop: fd2_wait_input_with_town_menu_blink(MENU_PANEL_MEMBER_LIST)
  * returns the scancode. Up / Down move the cursor unless it is on the
- * first / last candidate; the row shows MENU_PORTRAIT_ROW_VISIBLE_CELLS
+ * first / last candidate; the row shows MENU_MEMBER_LIST_VISIBLE_ROWS
  * cells, so a cursor that leaves the visible cells scrolls the list one
  * cell with the matching scroll animation. The row is then redrawn
  * straight onto SCREEN_BASE. Other keys are ignored. The bound tests are
@@ -112,7 +112,7 @@ int /* enum menu_select_result */ fd2_revive_member_select_loop(uint32 candidate
     fd2_dialog_sprite_blit_normal(
         (uint32)data_fd2_ui_slide_composed_target_buf_ptr + PIXEL_ADDR(0, SCREEN_PITCH, WIDE_PANEL_MARGIN, 0x70),
         panel_sprite, SCREEN_PITCH);
-    fd2_render_promote_members_grid(candidate_count,
+    fd2_render_revive_members_grid(candidate_count,
         (uint32)data_fd2_ui_slide_composed_target_buf_ptr,
         data_fd2_ui_menu_cursor_idx, candidate_idx_list);
     for (frame = 5; frame >= 0; frame--) {
@@ -122,7 +122,7 @@ int /* enum menu_select_result */ fd2_revive_member_select_loop(uint32 candidate
     }
 
     do {
-        scancode = fd2_wait_input_with_chapter_dialog_blink(MENU_PANEL_PORTRAIT_ROW);
+        scancode = fd2_wait_input_with_town_menu_blink(MENU_PANEL_MEMBER_LIST);
         if (scancode == SCANCODE_UP) {
             if (data_fd2_ui_menu_cursor_idx != 0) {
                 data_fd2_ui_menu_cursor_idx--;
@@ -130,18 +130,18 @@ int /* enum menu_select_result */ fd2_revive_member_select_loop(uint32 candidate
                     data_fd2_ui_menu_scroll_offset--;
                     fd2_animate_scroll_down_in_shop_dialog();
                 }
-                fd2_render_promote_members_grid(candidate_count, SCREEN_BASE,
+                fd2_render_revive_members_grid(candidate_count, SCREEN_BASE,
                     data_fd2_ui_menu_cursor_idx, candidate_idx_list);
             }
         } else if (scancode == SCANCODE_DOWN) {
             if (data_fd2_ui_menu_cursor_idx < (int)(candidate_count - 1)) {
                 data_fd2_ui_menu_cursor_idx++;
                 if (data_fd2_ui_menu_cursor_idx - data_fd2_ui_menu_scroll_offset >=
-                        MENU_PORTRAIT_ROW_VISIBLE_CELLS) {
+                        MENU_MEMBER_LIST_VISIBLE_ROWS) {
                     data_fd2_ui_menu_scroll_offset++;
                     fd2_animate_scroll_up_in_shop_dialog();
                 }
-                fd2_render_promote_members_grid(candidate_count, SCREEN_BASE,
+                fd2_render_revive_members_grid(candidate_count, SCREEN_BASE,
                     data_fd2_ui_menu_cursor_idx, candidate_idx_list);
             }
         } else if (scancode == SCANCODE_ENTER || scancode == SCANCODE_SPACE) {
@@ -180,9 +180,9 @@ int /* enum menu_select_result */ fd2_revive_member_select_loop(uint32 candidate
  * and slides the panel in over six frames (frames 5 down to 0, top row
  * frame * 13 + 0x70).
  *
- * Loop: fd2_wait_input_with_chapter_dialog_blink(MENU_PANEL_PORTRAIT_ROW)
+ * Loop: fd2_wait_input_with_town_menu_blink(MENU_PANEL_MEMBER_LIST)
  * returns the scancode. Up / Down move the cursor unless it is on the
- * first / last candidate; the row shows MENU_PORTRAIT_ROW_VISIBLE_CELLS
+ * first / last candidate; the row shows MENU_MEMBER_LIST_VISIBLE_ROWS
  * cells, so a cursor that leaves the visible cells scrolls the list one
  * cell with the matching scroll animation. The row is then redrawn
  * straight onto SCREEN_BASE (the composed copy is not updated). Other
@@ -241,7 +241,7 @@ int /* enum menu_select_result */ fd2_promote_member_select_loop(int char_count,
     }
 
     do {
-        scancode = fd2_wait_input_with_chapter_dialog_blink(MENU_PANEL_PORTRAIT_ROW);
+        scancode = fd2_wait_input_with_town_menu_blink(MENU_PANEL_MEMBER_LIST);
         if (scancode == SCANCODE_UP) {
             if (data_fd2_ui_menu_cursor_idx != 0) {
                 data_fd2_ui_menu_cursor_idx--;
@@ -257,7 +257,7 @@ int /* enum menu_select_result */ fd2_promote_member_select_loop(int char_count,
             if (data_fd2_ui_menu_cursor_idx < char_count - 1) {
                 data_fd2_ui_menu_cursor_idx++;
                 if (data_fd2_ui_menu_cursor_idx - data_fd2_ui_menu_scroll_offset >=
-                        MENU_PORTRAIT_ROW_VISIBLE_CELLS) {
+                        MENU_MEMBER_LIST_VISIBLE_ROWS) {
                     data_fd2_ui_menu_scroll_offset++;
                     fd2_animate_scroll_up_in_shop_dialog();
                 }
@@ -379,7 +379,7 @@ void fd2_execute_class_promotion_with_dialog(uint32 char_idx)
  *   out_target_forms[n] = form + PROMOTED_FORM_BASE (default promotion),
  *     replaced by form + PROMOTED_FORM_KEY_ITEM_BASE when the member holds
  *     the form's key item
- *     (data_fd2_ui_per_basic_portrait_class_change_key_item_id_table[form]),
+ *     (data_fd2_ui_per_basic_form_class_change_key_item_id_table[form]),
  *     and for 悠妮 (CHAR_YUNI) replaced again by CHAR_YUNI_SUMMONER when she
  *     holds 精靈契印 (ITEM_SPIRIT_PACT_SEAL).
  * Forms whose key-item entry is 0xFF are searched for item 0xFF like any
@@ -423,7 +423,7 @@ int fd2_build_promotion_candidates_with_targets(uint8 *out_chars,
         out_chars[count] = (uint8)char_idx;
         out_target_forms[count] = (uint8)(form_id + PROMOTED_FORM_BASE);
         if (fd2_find_inventory_slot_with_item(char_idx,
-                data_fd2_ui_per_basic_portrait_class_change_key_item_id_table[form_id])
+                data_fd2_ui_per_basic_form_class_change_key_item_id_table[form_id])
             != INVENTORY_SLOT_NOT_FOUND) {
             out_target_forms[count] = (uint8)(form_id + PROMOTED_FORM_KEY_ITEM_BASE);
         }
@@ -442,9 +442,9 @@ int fd2_build_promotion_candidates_with_targets(uint8 *out_chars,
  * fd2_run_class_promotion_menu_main @ 0x31385  (1 caller)
  *
  * The town's class promotion service. Sole caller:
- * fd2_run_chapter_intro_menu_typeC @ 0x3072F (its promotion option).
+ * fd2_run_town_church_menu @ 0x3072F (its promotion option).
  * The speaker is the town menu's portrait
- * data_fd2_chapter_intro_menu_speaker_portrait_id_table[4].
+ * data_fd2_ui_town_menu_speaker_portrait_id_table[4].
  *
  * Each round:
  *   1. fd2_build_promotion_candidates_with_targets fills the parallel
@@ -461,21 +461,21 @@ int fd2_build_promotion_candidates_with_targets(uint8 *out_chars,
  *   5. Consume the promotion's key item: 精靈契印 (ITEM_SPIRIT_PACT_SEAL)
  *      for 悠妮's promotion to 召喚師 (CHAR_YUNI_SUMMONER); the basic
  *      form's key item
- *      (data_fd2_ui_per_basic_portrait_class_change_key_item_id_table)
+ *      (data_fd2_ui_per_basic_form_class_change_key_item_id_table)
  *      for any other target form from PROMOTED_FORM_KEY_ITEM_BASE on
  *      (signed test, 0x3151A JL); nothing for a default promotion.
  *   6. Play the promotion cinematic under BGM_TRACK_PROMOTION (once),
  *      then switch back to BGM_TRACK_TOWN.
  *   7. Write the new job (the target form's class_promotion_data_entry)
  *      and the target form into the member's runtime_char, then rebuild
- *      the portrait cache from FDICON.B24 for every party member.
+ *      the map sprite cache from FDICON.B24 for every party member.
  *   8. fd2_execute_class_promotion_with_dialog applies the stat gains;
  *      then the next round starts.
  *
  * Frame: target_forms[32] at ESP+0, candidate_chars[32] at ESP+0x20 and
  * target_form at ESP+0x40; EDI holds char_idx, ESI the member's
  * runtime_char (the candidate count and the selection result before it,
- * the portrait reload index after it), EBX the yes/no result and EBP the
+ * the sprite reload index after it), EBX the yes/no result and EBP the
  * FDICON.B24 FILE*.
  * ---------------------------------------------------------------- */
 void fd2_run_class_promotion_menu_main(void)
@@ -497,7 +497,7 @@ void fd2_run_class_promotion_menu_main(void)
             candidate_chars, target_forms);
         if (candidate_count == 0) {
             fd2_dialog_open_speaker_portrait(
-                data_fd2_chapter_intro_menu_speaker_portrait_id_table[4]);
+                data_fd2_ui_town_menu_speaker_portrait_id_table[4]);
             fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_NO_ONE_TO_PROMOTE,
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
                 SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
@@ -508,7 +508,7 @@ void fd2_run_class_promotion_menu_main(void)
         }
 
         fd2_dialog_open_speaker_portrait(
-            data_fd2_chapter_intro_menu_speaker_portrait_id_table[4]);
+            data_fd2_ui_town_menu_speaker_portrait_id_table[4]);
         fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_PROMOTE_WHOM,
             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
             SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
@@ -525,7 +525,7 @@ void fd2_run_class_promotion_menu_main(void)
         }
 
         fd2_dialog_open_speaker_portrait(
-            data_fd2_chapter_intro_menu_speaker_portrait_id_table[4]);
+            data_fd2_ui_town_menu_speaker_portrait_id_table[4]);
         char_idx = candidate_chars[data_fd2_ui_menu_cursor_idx];
         target_form = target_forms[data_fd2_ui_menu_cursor_idx];
         unit = &data_fd2_battle_runtime_char_array_ptr[char_idx];
@@ -550,7 +550,7 @@ void fd2_run_class_promotion_menu_main(void)
         } else if (target_form >= (int)PROMOTED_FORM_KEY_ITEM_BASE) {
             fd2_remove_inventory_slot_at(char_idx,
                 fd2_find_inventory_slot_with_item(char_idx,
-                    data_fd2_ui_per_basic_portrait_class_change_key_item_id_table[unit->form_id]));
+                    data_fd2_ui_per_basic_form_class_change_key_item_id_table[unit->form_id]));
         }
 
         fd2_set_bgm_track_with_fade(BGM_TRACK_PROMOTION, 1);
@@ -560,17 +560,17 @@ void fd2_run_class_promotion_menu_main(void)
         unit->job_id = fd2_get_class_promotion_data_entry(target_form)->job_id;
         unit->form_id = (uint8)target_form;
 
-        if (data_fd2_portrait_sprite_cache != 0) {
-            free(data_fd2_portrait_sprite_cache);
+        if (data_fd2_map_sprite_cache != 0) {
+            free(data_fd2_map_sprite_cache);
         }
         fp = fopen("FDICON.B24", "rb");
-        data_fd2_resource_portrait_cache_count = 0;
+        data_fd2_resource_map_sprite_cache_count = 0;
         for (i = 0; i < data_fd2_shared_menu_party_member_count; i++) {
             /* The roster pointer is taken inside the argument: the
              * original reads it into EBX after pushing fp and indexes
              * [EBX+EAX+7] (0x315B6-0x315C7); assigning roster on a line of
              * its own reads it before the PUSH. */
-            fd2_load_portrait_to_cache(
+            fd2_load_map_sprites_to_cache(
                 (roster = (runtime_char *)data_fd2_shared_menu_party_roster_buffer_ptr)[i].form_id,
                 (uint32)fp);
         }
@@ -591,7 +591,7 @@ void fd2_run_class_promotion_menu_main(void)
  * entry i + 1, and roster entry 0 is not on the grid. Returns 1 when the
  * pick is accepted and the player answers yes to "enter the
  * battlefield?", else 0; both callers (fd2_chapter_transition_menu,
- * fd2_chapter_transition_with_intro) open the screen again on 0.
+ * fd2_enter_town_facility) open the screen again on 0.
  *
  *   - selection_state holds one byte per cell, 1 while that member is
  *     picked. Only its first 0x1E cells are cleared, but a full roster of
@@ -623,7 +623,7 @@ void fd2_run_class_promotion_menu_main(void)
  *   - Slides the panel out (frames 0 .. STATUS_SLIDE_FRAME_COUNT - 1,
  *     COMMON_SFX_PANEL_SLIDE_OUT at frames 0 and 7), restores the screen
  *     from the background snapshot and frees the four buffers.
- *   - On MENU_SELECT_CONFIRMED, reloads the portrait cache from FDICON.B24
+ *   - On MENU_SELECT_CONFIRMED, reloads the map sprite cache from FDICON.B24
  *     in the new roster order and checks the chapter's required members
  *     among the picked ones with fd2_require_char_id_in_active_party,
  *     which shows an error dialog and returns 0 when one is missing:
@@ -774,12 +774,12 @@ int fd2_run_recruitment_or_branch_screen(void)
     free((void *)data_fd2_ui_slide_composed_target_buf_ptr);
 
     if (result_flag == MENU_SELECT_CONFIRMED) {
-        /* the portrait cache follows the roster order */
-        free((void *)data_fd2_portrait_sprite_cache);
+        /* the map sprite cache follows the roster order */
+        free((void *)data_fd2_map_sprite_cache);
         fp = fopen("FDICON.B24", "rb");
-        data_fd2_resource_portrait_cache_count = 0;
+        data_fd2_resource_map_sprite_cache_count = 0;
         for (i = 0; i < data_fd2_shared_menu_party_member_count; i++) {
-            fd2_load_portrait_to_cache(
+            fd2_load_map_sprites_to_cache(
                 ((runtime_char *)data_fd2_shared_menu_party_roster_buffer_ptr)[i].form_id,
                 (uint32)fp);
         }
@@ -859,7 +859,7 @@ int fd2_run_recruitment_or_branch_screen(void)
  * The church's revive service: lets the player pick a dead party
  * member, charges a fee and brings the member back with full HP, and
  * repeats until no one is dead or the player cancels. Sole caller:
- * fd2_run_chapter_intro_menu_typeC (call at 0x308BD), as the church
+ * fd2_run_town_church_menu (call at 0x308BD), as the church
  * menu's CHURCH_OPTION_REVIVE.
  *
  * Each round:
@@ -869,8 +869,8 @@ int fd2_run_recruitment_or_branch_screen(void)
  *   - Show GAME_TEXT_REVIVE_WHOM, then run fd2_revive_member_select_loop;
  *     MENU_SELECT_CANCELLED returns.
  *   - The fee is the member's level times the member's job entry of
- *     data_fd2_ui_per_job_revive_or_promote_cost_table (index
- *     job_id - 1), the same entry fd2_render_promote_members_grid
+ *     data_fd2_ui_per_job_revive_cost_table (index
+ *     job_id - 1), the same entry fd2_render_revive_members_grid
  *     quotes. The asm folds the -1 into the base address
  *     (MOVSX ESI, word ptr [EAX*2 + 0x52669] at 0x30EE1). The member's
  *     name (char_id + 1) and the fee go into the two dialog parameter
@@ -898,7 +898,7 @@ void fd2_run_revive_menu_main(void)
         dead_count = fd2_build_dead_chars_list_for_revive(dead_slots);
         if (dead_count == 0) {
             fd2_dialog_open_speaker_portrait(
-                (uint32)data_fd2_chapter_intro_menu_speaker_portrait_id_table[TOWN_MENU_CHURCH]);
+                (uint32)data_fd2_ui_town_menu_speaker_portrait_id_table[TOWN_MENU_CHURCH]);
             fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_NO_ONE_TO_REVIVE,
                 PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
                 SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
@@ -909,7 +909,7 @@ void fd2_run_revive_menu_main(void)
         }
 
         fd2_dialog_open_speaker_portrait(
-            (uint32)data_fd2_chapter_intro_menu_speaker_portrait_id_table[TOWN_MENU_CHURCH]);
+            (uint32)data_fd2_ui_town_menu_speaker_portrait_id_table[TOWN_MENU_CHURCH]);
         fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_REVIVE_WHOM,
             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
             SCREEN_PITCH, DIALOG_TEXT_FILL_COLOR, DIALOG_TEXT_SHADOW_COLOR, DIALOG_TEXT_BG_COLOR, DIALOG_LINE_HEIGHT, 1);
@@ -924,11 +924,11 @@ void fd2_run_revive_menu_main(void)
         }
 
         fd2_dialog_open_speaker_portrait(
-            (uint32)data_fd2_chapter_intro_menu_speaker_portrait_id_table[TOWN_MENU_CHURCH]);
+            (uint32)data_fd2_ui_town_menu_speaker_portrait_id_table[TOWN_MENU_CHURCH]);
         member = &data_fd2_battle_runtime_char_array_ptr[dead_slots[data_fd2_ui_menu_cursor_idx]];
         data_fd2_dialog_last_action_text_id_param = (uint32)member->char_id + 1;
         data_fd2_dialog_last_action_value_param =
-            member->level * data_fd2_ui_per_job_revive_or_promote_cost_table[member->job_id - 1];
+            member->level * data_fd2_ui_per_job_revive_cost_table[member->job_id - 1];
 
         fd2_display_dialog_scene((uint32)data_fd2_all_game_text_ptr, GAME_TEXT_REVIVE_COST_CONFIRM,
             PIXEL_ADDR(SCREEN_BASE, SCREEN_PITCH, 12, 119),
@@ -1012,13 +1012,13 @@ uint8 *data_fd2_ui_slide_composed_target_buf_ptr;
 
 /* data_fd2_ui_menu_candidate_array_ptr @ 0x54143
  *
- * Members offered by the open portrait list: one byte per entry, the member's
- * runtime_char index, which is also its portrait cache slot. The number of
+ * Members offered by the open member list: one byte per entry, the member's
+ * runtime_char index, which is also its map sprite cache slot. The number of
  * entries is data_fd2_ui_menu_list_item_count.
  *
  * It points to an array on the stack of the menu function that shows the list
  * (fd2_run_buy_item_menu, fd2_run_revive_menu_main,
  * fd2_run_class_promotion_menu_main) and is not cleared when that returns. Only
- * fd2_render_chapter_intro_dialog_panels reads it, in mode
- * MENU_PANEL_PORTRAIT_ROW. */
+ * fd2_render_town_menu_panels reads it, in mode
+ * MENU_PANEL_MEMBER_LIST. */
 uint8 *data_fd2_ui_menu_candidate_array_ptr;

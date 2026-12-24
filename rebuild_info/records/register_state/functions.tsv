@@ -38,7 +38,7 @@ fd2_pathfind_check_destination_save_path	pathfind	0004e401, 0004e409, 0004e240-0
 fd2_blit_palette_remap_with_sprite_mask	-	0004e44b-0004e454	agent	參數全部從堆疊讀（PUSH EBP／MOV EBP,ESP 之後的 [EBP+n]），入口不讀任何傳入的暫存器；沒有回傳值。呼叫者都不是手寫組語函式。
 fd2_get_class_promotion_data_entry	-	0004e490	agent	參數全部從堆疊讀（PUSH EBP／MOV EBP,ESP 之後的 [EBP+n]），入口不讀任何傳入的暫存器；結果只以 EAX 傳回。呼叫者都不是手寫組語函式。
 fd2_get_spell_learning_entry	-	0004e4a5	agent	參數全部從堆疊讀（PUSH EBP／MOV EBP,ESP 之後的 [EBP+n]），入口不讀任何傳入的暫存器；結果只以 EAX 傳回。呼叫者都不是手寫組語函式。
-fd2_get_chapter_intro_metadata_entry	-	0004e4bc	agent	參數全部從堆疊讀（PUSH EBP／MOV EBP,ESP 之後的 [EBP+n]），入口不讀任何傳入的暫存器；結果只以 EAX 傳回。呼叫者都不是手寫組語函式。
+fd2_get_chapter_town_metadata_entry	-	0004e4bc	agent	參數全部從堆疊讀（PUSH EBP／MOV EBP,ESP 之後的 [EBP+n]），入口不讀任何傳入的暫存器；結果只以 EAX 傳回。呼叫者都不是手寫組語函式。
 fd2_get_char_growth_entry	-	0004e4d4	agent	參數全部從堆疊讀（PUSH EBP／MOV EBP,ESP 之後的 [EBP+n]），入口不讀任何傳入的暫存器；結果只以 EAX 傳回。呼叫者都不是手寫組語函式。
 fd2_get_char_base_entry	-	0004e4eb	agent	參數全部從堆疊讀（PUSH EBP／MOV EBP,ESP 之後的 [EBP+n]），入口不讀任何傳入的暫存器；結果只以 EAX 傳回。呼叫者都不是手寫組語函式。
 fd2_get_enemy_data_entry	-	0004e502	agent	參數全部從堆疊讀（PUSH EBP／MOV EBP,ESP 之後的 [EBP+n]），入口不讀任何傳入的暫存器；結果只以 EAX 傳回。呼叫者都不是手寫組語函式。

@@ -1,0 +1,38 @@
+key	class	target	basis	judge	note	range
+S:000275e0:R	stack_param	第 5 個堆疊參數（入口 ESP +0x14）：動畫階段代碼（只讀低 byte）	000275e0,000275e5,000275fd,00027608,0002760d,00027612,00027648,00027668	agent	本函式沒有 PUSH 也沒有 SUB ESP（__CHK 呼叫已平衡），ESP 即入口，[ESP+0x14] 即入口 +0x14；MOVZX byte 後依 0、3、6、1/7、4、5 分派，其餘回傳 0；呼叫者 fd2_play_spell_cast_sequence 在 0x2AC0F、0x2AC78、0x2ACFD、0x2ADA3、0x2AE97、0x2AF77、0x2B0A3、0x2B150、0x2B1A0、0x2B225 推入 0～8 的常數
+I:000275e9:1	plain_value	`data_fd2_battle_cast_anim_death_curse_alternating_blit_toggle` 的初值 0	000275e9,00027617,0002762a,0002763e	agent	0 的初始化：這個 byte 只在 0x2763E 以 XOR 1 在 0 與 1 之間交替，0 的畫格才繪製；狀態 0 時清成 0 讓狀態 1 的第一個畫格就繪製
+I:000275f0:1	plain_value	`data_fd2_battle_cast_anim_death_curse_hit_frame_counter` 的初值 1	000275f0,0002767b-00027689,000276cc	agent	計數初值：狀態 5 每次以「計數 ÷ 2」當精靈索引後 INC，初值 1 使第一次繪製精靈 0；不等於陣列長度的計數
+I:000275f7:1	plain_value	狀態 0 與狀態 6 共用的回傳值 0x14：下一階段的畫格數 20	000275f7,000275fc,00027608,0002760b,0002ac2f,0002b16f	agent	狀態 0 直接走到此、狀態 6 由 0x2760B JZ 跳回此；呼叫者 0x2AC2F 存進 [ESP+0xF8] 當狀態 1、2 迴圈次數，0x2B16F 存進同一槽當狀態 7、8 迴圈次數；不等於陣列長度的計數
+I:000275fd:1	named_const	`CAST_PHASE_HIT_BEGIN`	000275fd,00027600,0002b0a3	agent	列舉值：呼叫者 fd2_play_spell_cast_sequence 在 0x2B0A3 以 PUSH 3 呼叫，回傳值存為下一段迴圈次數 【中性寫法】動畫階段代碼 3（呼叫者協定中進入狀態 4、5 迴圈前的設定階段）
+I:00027602:1	plain_value	狀態 3 的回傳值 0x3C：下一階段（狀態 4、5）的畫格數 60	00027602,00027607,0002b0c2	agent	呼叫者 0x2B0C2 存進 [ESP+0xF8]，0x2AFCD 以它當狀態 4、5 迴圈的次數上限；不等於陣列長度的計數
+I:00027608:1	named_const	`CAST_PHASE_CLOSE_BEGIN`	00027608,0002760b,0002b150	agent	列舉值：呼叫者在 0x2B150 以 PUSH 6 呼叫；相等時跳回 0x275F7 與狀態 0 共用回傳 0x14 【中性寫法】動畫階段代碼 6（呼叫者協定中進入狀態 7、8 迴圈前的設定階段）
+I:0002760d:1	named_const	`CAST_PHASE_OPEN_BACK`	0002760d,00027610,0002acfd	agent	列舉值：呼叫者在 0x2ACFD 以 PUSH 1 呼叫；與 7 走同一段隔畫格繪製 【中性寫法】動畫階段代碼 1（狀態 1、2 迴圈中先呼叫的每畫格階段）
+I:00027612:1	named_const	`CAST_PHASE_CLOSE_BACK`	00027612,00027615,0002b225	agent	列舉值：呼叫者在 0x2B225 以 PUSH 7 呼叫；與 1 走同一段隔畫格繪製 【中性寫法】動畫階段代碼 7（狀態 7、8 迴圈中先呼叫的每畫格階段）
+I:00027617:1	plain_value	`data_fd2_battle_cast_anim_death_curse_alternating_blit_toggle` 與 0 的比較	00027617,0002761e	agent	0 的比較：不等於 0 時 JNZ 跳過繪製直接翻轉，等於 0 時繪製精靈
+I:00027620:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	00027620,00027636	agent	最先推入，成為 fd2_blit_indexed_sprite 的第 5 個參數（該函式紀錄中 0xFFFFFFFF 為原色複製） 【中性寫法】fd2_blit_indexed_sprite 的繪製模式 0xFFFFFFFF（原色複製）
+S:00027622:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目的緩衝區的列距（byte）	00027620,00027622,00027636	agent	一次 PUSH 後 ESP 為入口 −4，[ESP+0x14] 即入口 +0x10；原樣推入成為 fd2_blit_indexed_sprite 的第 4 個參數（該函式紀錄中為目的緩衝區的列距）；呼叫者推入 0x140 或 0x280（0x2AC11、0x2ACFF）
+S:00027626:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目的緩衝區的繪製基底線性位址	00027622,00027626,00027636	agent	兩次 PUSH 後 ESP 為入口 −8，[ESP+0x14] 即入口 +0xC；原樣推入成為 fd2_blit_indexed_sprite 的第 3 個參數（該函式紀錄中為目的緩衝區的基底線性位址）；呼叫者推入工作區 ESI 或 ESI 加位移的 EBX（0x2AC16、0x2AD04）
+S:00027632:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：精靈表的起點位址	0002762a,00027631,00027632,00027636	agent	四次 PUSH 後 ESP 為入口 −0x10，[ESP+0x18] 即入口 +8；原樣推入成為 fd2_blit_indexed_sprite 的第 1 個參數（該函式紀錄中為精靈表的起點位址）；第 2 個參數是 0x2762A 讀出的翻轉 byte，這條路徑上它必為 0，即精靈 0
+I:0002763e:1	plain_value	1：`data_fd2_battle_cast_anim_death_curse_alternating_blit_toggle` 每次狀態 1、7 在 0 與 1 之間交替的 XOR 值	0002763e,00027617	agent	XOR byte 1 使它只取 0 或 1，0 的畫格繪製、1 的畫格不繪製，形成隔畫格閃爍；與 0x11F0F 的翻轉旗標同一寫法
+I:00027648:1	named_const	`CAST_PHASE_HIT_BACK`	00027648,0002764b,0002ada3	agent	列舉值：呼叫者在 0x2ADA3 以 PUSH 4 呼叫；每畫格繪製精靈 0 【中性寫法】動畫階段代碼 4（狀態 4、5 迴圈中先呼叫的每畫格階段）
+I:0002764d:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	0002764d,0002765d	agent	最先推入，成為 fd2_blit_indexed_sprite 的第 5 個參數（該函式紀錄中 0xFFFFFFFF 為原色複製） 【中性寫法】fd2_blit_indexed_sprite 的繪製模式 0xFFFFFFFF（原色複製）
+S:0002764f:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目的緩衝區的列距（byte）	0002764d,0002764f,0002765d	agent	一次 PUSH 後 ESP 為入口 −4，[ESP+0x14] 即入口 +0x10；原樣推入成為 fd2_blit_indexed_sprite 的第 4 個參數（列距）
+S:00027653:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目的緩衝區的繪製基底線性位址	0002764f,00027653,0002765d	agent	兩次 PUSH 後 ESP 為入口 −8，[ESP+0x14] 即入口 +0xC；原樣推入成為 fd2_blit_indexed_sprite 的第 3 個參數（目的緩衝區的基底線性位址）
+I:00027657:0	plain_value	精靈索引 0（精靈表的第一個精靈）	00027657,0002765d	agent	成為 fd2_blit_indexed_sprite 的第 2 個參數（該函式紀錄中為精靈表中的精靈索引）；索引 0 的字面值
+S:00027659:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：精靈表的起點位址	00027657,00027659,0002765d	agent	四次 PUSH 後 ESP 為入口 −0x10，[ESP+0x18] 即入口 +8；原樣推入成為 fd2_blit_indexed_sprite 的第 1 個參數（精靈表的起點位址）
+I:00027668:1	named_const	`CAST_PHASE_HIT_FRONT`	00027668,0002766b,0002ae97,0002af77	agent	列舉值：呼叫者在 0x2AE97、0x2AF77 以 PUSH 5 呼叫，0x2AEC0 檢查回傳值是否為 1；不是 5 時跳到 0x276E9 回傳 0 【中性寫法】動畫階段代碼 5（狀態 4、5 迴圈中後呼叫的每畫格階段）
+I:00027671:0	named_const	`RLE_PALETTE_OP_PASSTHROUGH`	00027671,00027690	agent	最先推入，成為 fd2_blit_indexed_sprite 的第 5 個參數（該函式紀錄中 0xFFFFFFFF 為原色複製） 【中性寫法】fd2_blit_indexed_sprite 的繪製模式 0xFFFFFFFF（原色複製）
+S:00027673:R	stack_param	第 4 個堆疊參數（入口 ESP +0x10）：目的緩衝區的列距（byte）	00027671,00027673,00027690	agent	一次 PUSH 後 ESP 為入口 −4，[ESP+0x14] 即入口 +0x10；原樣推入成為 fd2_blit_indexed_sprite 的第 4 個參數（列距）
+S:00027677:R	stack_param	第 3 個堆疊參數（入口 ESP +0xC）：目的緩衝區的繪製基底線性位址	00027673,00027677,00027690	agent	兩次 PUSH 後 ESP 為入口 −8，[ESP+0x14] 即入口 +0xC；原樣推入成為 fd2_blit_indexed_sprite 的第 3 個參數（目的緩衝區的基底線性位址）
+I:00027684:1	compiler_idiom	有號除以 2 前的符號擴展 SAR EDX,0x1F	0002767b,00027682,00027684,00027687,00027689	agent	EDX 是零擴充後的 byte，右移 31 得 0，SUB 後 SAR 1 是編譯器對有號 /2 的捨入修正；src/ 的 / 2 沒有對應數值
+I:00027689:1	plain_value	除數 2 的移位數 1：精靈索引 = 狀態 5 畫格計數 ÷ 2	00027687,00027689,0002768b,00027690	agent	公式中的係數：每兩個畫格換下一個精靈，結果以 PUSH EAX 成為 fd2_blit_indexed_sprite 的第 2 個參數（精靈索引）
+S:0002768c:R	stack_param	第 2 個堆疊參數（入口 ESP +8）：精靈表的起點位址	0002768b,0002768c,00027690	agent	四次 PUSH 後 ESP 為入口 −0x10，[ESP+0x18] 即入口 +8；原樣推入成為 fd2_blit_indexed_sprite 的第 1 個參數（精靈表的起點位址）
+I:0002769f:1	plain_value	狀態 5 畫格計數 6：播放第一個音效的畫格	00027698,0002769f,000276a2,000276ae	agent	畫格編號的字面值：繪製後、推進前的計數等於 6 時呼叫 fd2_play_sfx_with_handle
+I:000276a4:0	plain_value	播放次數 1	000276a4,000276ae	agent	最先推入，成為 fd2_play_sfx_with_handle 的第 3 個參數（該函式紀錄中為播放次數）
+I:000276a6:0	named_const	`1`	000276a6,000276a8,000276ae	agent	fd2_play_sfx_with_handle 第 2 個參數（該函式紀錄中為音效索引）；第 1 個參數是 0x276A8 推入的 [0x5411F] 音效庫起點 【中性寫法】`data_fd2_audio_cast_cinematic_sfx_bank_buf_ptr` 音效庫中的音效索引 1
+I:000276b5:1	plain_value	狀態 5 畫格計數 0x24（36）：播放第二個音效的畫格	000276b5,000276b8,000276c4	agent	畫格編號的字面值：計數不是 6 而等於 0x24 時呼叫 fd2_play_sfx_sample_from_bank；其他值跳到 0x276CC 只推進計數
+I:000276ba:0	plain_value	播放次數 1	000276ba,000276c4	agent	最先推入，成為 fd2_play_sfx_sample_from_bank 的第 3 個參數（該函式紀錄中為播放次數）
+I:000276bc:0	named_const	`2`	000276bc,000276be,000276c4	agent	fd2_play_sfx_sample_from_bank 第 2 個參數（該函式紀錄中為音效索引）；第 1 個參數是 0x276BE 推入的 [0x5411F] 音效庫起點 【中性寫法】`data_fd2_audio_cast_cinematic_sfx_bank_buf_ptr` 音效庫中的音效索引 2
+I:000276d9:1	plain_value	狀態 5 回傳 1 的畫格窗上界 0x2C（推進後計數小於 0x2C）	000276cc,000276d2,000276d9,000276dc	agent	畫格編號的字面值：推進後計數有號大於等於 0x2C 時 JGE 跳到 0x276E9 回傳 0
+I:000276de:1	plain_value	狀態 5 回傳 1 的畫格窗下界 0x10（推進後計數大於 0x10）	000276de,000276e1	agent	畫格編號的字面值：推進後計數有號小於等於 0x10 時 JLE 跳到 0x276E9 回傳 0；計數 0x11～0x2B 時回傳 1
+I:000276e3:1	flag_value	狀態 5 的回傳值 1（真）：本畫格在畫格窗內	000276e3,000276e8,0002aec0	agent	其餘路徑在 0x276E9 以 XOR EAX,EAX 回 0；呼叫者 0x2AEC0 以 CMP EAX,1 判斷，成立時推進目標 HP 的扣減，當布林用

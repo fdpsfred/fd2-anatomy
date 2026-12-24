@@ -53,7 +53,7 @@ field-command modal。城鎮側選單（商店/轉職/status/章節交接）另�
 
 行動結束後：composite frame、pending_xp_credit 夾到上限 99、`fd2_process_xp_and_level_up_for_char`、
 呼叫該章 post-action handler、`fd2_check_all_player_acted_or_incapacitated`、必要時派
-ai_post_action_consequence，最後清鍵盤緩衝。
+待處理的章節事件，最後清鍵盤緩衝。
 
 ## 三層 cursor 座標（cursor.c）
 
@@ -87,7 +87,7 @@ scroll 分支被 `origin != 0` 守衛擋掉時，screen 座標會變負值。若
 收到 Space/Enter 後進入，讓玩家選移動目標格與行動：
 
 1. 以 0x53F12 的 16 byte 初值（全為 0）建立 4 個 int32 的選項停用旗標區域陣列 slot_disabled（0x188A5-0x188B1 `REP MOVSD`）；
-   `data_fd2_battle_player_action_result_code @ 0x53C53` 歸零；
+   `data_fd2_battle_player_item_given_flag @ 0x53C53` 歸零；
    `data_fd2_chapter_pending_event_handler_idx` 設 0xFF（0x188BD）。
 2. 移動預算 = 角色 runtime +0x3B（combat_aux_block[0x14] 移動力）。移動成本表按 bJob_id 選，遇
    `fd2_check_char_is_flying != 0`（飛行，0x188E6）改用 job 0x13、否則遇 form_id == 0x1C（達克塞，0x188F9）改用 0x10；
@@ -110,9 +110,9 @@ scroll 分支被 `origin != 0` 守衛擋掉時，screen 座標會變負值。若
     時重開，直到執行了行動（非 0、非 -1）或按 Esc（-1）。
 11. 執行了行動：`fd2_check_tile_event_post_action(pos_x, pos_y, 1)`（0x13A44）檢查落點格事件，free
     後回傳選單分派的結果（移動後，0x18B20）或 1（沒有移動，0x18B77）。按 Esc：free 後看
-    `data_fd2_battle_player_action_result_code`，為 0 時移動過的角色撤回出發格（0x18AAA-0x18AD9），
-    非 0 時 `fd2_mark_char_acted_this_turn` 標記本回合已行動並檢查格事件；都回傳這個結果碼
-    （0x18AF7），所以只有結果碼為 0 時回傳 0、讓 fd2_game_main_loop 重開本函式。
+    `data_fd2_battle_player_item_given_flag`，為 0 時移動過的角色撤回出發格（0x18AAA-0x18AD9），
+    非 0 時 `fd2_mark_char_acted_this_turn` 標記本回合已行動並檢查格事件；都回傳這個旗標
+    （0x18AF7），所以只有旗標為 0 時回傳 0、讓 fd2_game_main_loop 重開本函式。
 
 `fd2_player_inline_action_menu_dispatch` 依 have_moved 旗標調整可選動作集：Attack 無武器或射程內無
 目標時 disable、Item 無可用道具時 disable、Spell 無可用法術或被沉默（combat_aux_block[0] != 0）時

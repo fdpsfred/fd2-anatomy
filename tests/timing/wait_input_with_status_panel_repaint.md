@@ -33,7 +33,7 @@ bda 0x41A 0x1E 0x00 0x1E 0x00
 set data_fd2_battle_cursor_screen_x 0x0C 0x00 0x00 0x00
 call fd2_wait_input_with_status_panel_repaint 0
 stub fd2_update_palette_cycle_anim 0x41C=20
-stub fd2_tick_chapter_palette_animation
+stub fd2_tick_map_anim_phases
 stub fd2_composite_battle_tile_map
 stub fd2_paint_cursor_overlay_pattern
 stub fd2_composite_all_chars_overlay

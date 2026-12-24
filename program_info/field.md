@@ -18,8 +18,8 @@ handler（部分共用），戰鬥中的劇情事件則由 FDFIELD 資料驅動�
   - `fd2_check_tile_event_post_action @ 0x13A44`（tile-step latcher）
   - `fd2_init_runtime_char_for_battle @ 0x10C50`（由 char_spawn_record 建 runtime_char）
   - `data_fd2_chapter_post_action_handler_table @ 0x51B19`（30-entry 勝負判定表）
-  - `data_fd2_battle_ai_post_action_consequence_table @ 0x51B91`（90-entry 事件 handler 表）
-  - `data_fd2_battle_turn_counter @ 0x53BEF`、`data_fd2_chapter_event_or_battle_end_code @ 0x53ECC`
+  - `data_fd2_chapter_event_handler_table @ 0x51B91`（90-entry 事件 handler 表）
+  - `data_fd2_battle_turn_counter @ 0x53BEF`、`data_fd2_battle_end_code @ 0x53ECC`
 - 相關資源檔：`FDFIELD.DAT`（章節戰場/事件資料，layout 見 `resource_info/fdfield.md`）、
   `FDTXT.DAT`（章節對話）。
 
@@ -32,7 +32,7 @@ handler（部分共用），戰鬥中的劇情事件則由 FDFIELD 資料驅動�
 | `0x51D71` | `chapter_init_jump_table` | 進入章節時呼叫對應 init handler |
 | `0x51DE9` | `chapter_end_jump_table` | 結束章節時呼叫對應 end handler |
 | `0x51B19` | `data_fd2_chapter_post_action_handler_table` | 每回合 turn-cycle 結束時的勝負判定（見下） |
-| `0x51B91` | `data_fd2_battle_ai_post_action_consequence_table` | 90-entry 事件 handler 表，由 FDFIELD turn-event / tile-step hook 與 AI post-action consequence idx 索引（見「FDFIELD 事件派遣機制」）|
+| `0x51B91` | `data_fd2_chapter_event_handler_table` | 90-entry 事件 handler 表，由 FDFIELD turn-event / tile-step hook 與 AI post-action consequence idx 索引（見「FDFIELD 事件派遣機制」）|
 
 前兩張表的 dispatch 序列（`CALL [id*4 + 0x51DE9]`、`CALL [id*4 + 0x51D71]`）位於
 end handler 收尾與 main loop 的章節切換路徑。
@@ -130,7 +130,7 @@ end handler 收尾與 main loop 的章節切換路徑。
 | `0x205DA` | `fd2_init_battle_state_for_chapter` | 章節進入時設定 active FDTXT entry、`data_fd2_battle_turn_counter = 1` |
 | `0x135DD` | `fd2_pan_cursor_and_window` | cursor + window origin 移動到指定座標 |
 | `0x112A5` | `fd2_init_runtime_char_from_base_growth` | 由 character_base / character_growth 建一個 player-class runtime_char |
-| `0x10B4E` | `fd2_load_chapter_portraits_and_dump_tmp` | 依 spawn_group（出場群組）篩 char_spawn_records，載 portrait set 並 dump 到 FD2.TMP |
+| `0x10B4E` | `fd2_place_spawn_group_and_dump_tmp` | 依 spawn_group（出場群組）篩 char_spawn_records，把該群組放上戰場（含載入地圖小圖）並把小圖快取 dump 到 FD2.TMP |
 | `0x1366A` | `fd2_cutscene_event_trigger` | 觸發 milestone cutscene event（見 `dialog.md`） |
 | `0x32975` | `fd2_mark_char_as_dead` | 把指定 runtime_char 標 dead |
 | `0x2CAD7` | `fd2_chapter_transition_menu` | 章間 modal（save / continue，見 `town_menu.md`） |
@@ -144,8 +144,8 @@ init handler 依 `current_chapter_id` 的寫入值切段：prologue 段把它設
 id（0x20 / 0x1F），正式章節段才設成真正的 chapter id（0..0x1D）。整體流程大致為：
 
 - **Prologue**（`current_chapter_id = 0x20 / 0x1F`）：清畫面 + palette、
-  `fd2_cutscene_event_trigger(...)` 配 cutscene cue、`fd2_load_chapter_portraits_and_dump_tmp`
-  載該章 portrait set、`fd2_display_dialog_scene` 播開場對話。
+  `fd2_cutscene_event_trigger(...)` 配 cutscene cue、`fd2_place_spawn_group_and_dump_tmp`
+  讓該章的出場群組進場、`fd2_display_dialog_scene` 播開場對話。
 - **正式進入章節**（`current_chapter_id = 0..0x1D`）：先依序
   `fd2_init_runtime_char_from_base_growth(char_id)` 建立出戰隊伍角色，**之後才**呼叫
   `fd2_init_battle_state_for_chapter`（切正式戰鬥模式、設 turn=1），再
@@ -247,9 +247,9 @@ post-action 內的 `char_idx` 是 `runtime_char_array` 的 index（runtime 隊�
 | ch20 | `< 16` → 達克塞招募 gate | 「15 回合內」 |
 | ch23 | `< 15` → 羅德曼招募 gate | 「15 回合內」（binary 實為 turn 1..14） |
 
-## `data_fd2_chapter_event_or_battle_end_code` 三態
+## `data_fd2_battle_end_code` 三態
 
-`data_fd2_chapter_event_or_battle_end_code @ 0x53ECC`（4-byte，zero-init，首次存取恆為寫入）：
+`data_fd2_battle_end_code @ 0x53ECC`（4-byte，zero-init，首次存取恆為寫入）：
 
 - **0** = 戰鬥進行中（default）
 - **1** = 失敗 → game over：主角或必護對象死；`main` 觸發 over 畫面後重置 0
@@ -258,10 +258,10 @@ post-action 內的 `char_idx` 是 `runtime_char_array` 的 index（runtime 隊�
 由 `fd2_check_battle_end_condition` 與各章 post-action handler 寫入；
 `fd2_run_full_turn_cycle` 多處以 `if (code == 0)` 在每階段切換前檢查是否提前結束。
 
-## `tile_event_consumed_flags` 用途
+## `chapter_event_state` 用途
 
-`data_fd2_field_map_tile_event_consumed_flags_ptr @ 0x53AD5` 指向章節事件的 once-only /
-狀態旗標陣列。post-action 中唯一直接讀它的是 `fd2_chapter_29_post_action`：三個祭壇 tile
+`data_fd2_chapter_event_state_ptr @ 0x53AD5` 指向章節事件的狀態陣列（32 bytes，
+各章自訂用途：once-only 旗標、計數器或出場群組編號）。post-action 中唯一直接讀它的是 `fd2_chapter_29_post_action`：三個祭壇 tile
 旗標 `flags[0x12] / [0x13] / [0x14]` 全 set → code=2（勝利），對應「啟動 3 個控制台」。
 end handler 也用到（如 ch7_end 以 `flags[0x11]==1` 條件招募凱麗、ch26_end 以 `flags[0xC]`
 決定寶箱路線 dialog page）。它同時是 FDFIELD 動態 turn-event 的 first-time gate（見下）。
@@ -283,11 +283,11 @@ FDFIELD 每章 entry（entry index = `chapter_id*3+1`）內的 hook table 記錄
 | `0x13A44` | `fd2_check_tile_event_post_action` | tile-step latcher |
 | `0x10C50` | `fd2_init_runtime_char_for_battle` | 由 char_spawn_record 建 runtime_char |
 
-執行期的 FDFIELD entry 由 `data_fd2_tile_event_data_table_ptr @ 0x53A55` 指向。
+執行期的 FDFIELD entry 由 `data_fd2_chapter_battle_setup_ptr @ 0x53A55` 指向。
 
 ### 90-entry consequence handler table（`0x51B91`）
 
-`data_fd2_battle_ai_post_action_consequence_table @ 0x51B91`：90 entries（idx 0x00..0x59），
+`data_fd2_chapter_event_handler_table @ 0x51B91`：90 entries（idx 0x00..0x59），
 4-byte LE 函式指標，指向 `.text 0x34000-0x36100` 範圍的 `fd2_chapter_event_handler_*`
 （`chevt1.c` / `chevt2.c`）。**雙重用途**：FDFIELD chapter event hook 與 tile-step
 consequence 共用同一張表。turn-event 派遣時引數傳 0；tile-step consequence 派遣時傳
@@ -312,7 +312,7 @@ sentinel slot `(turn=0xFF, event_code=0xFF, phase=0)`：turn=0xFF 永不等於 t
 過濾：0=走入該 tile、1=在該 tile 行動）。char 移動/行動到有 terrain class 的 tile 時，
 `fd2_check_tile_event_post_action(world_x, world_y, expected_event_type)` 讀 tile attribute，
 以 `(terrain_class-1)` 為索引取該 tile-step hook；當 `consequence_idx != 0xFF` 且
-`event_type` 與 expected 相符，就把值 latch 進 `data_fd2_battle_ai_post_action_consequence_idx`，
+`event_type` 與 expected 相符，就把值 latch 進 `data_fd2_chapter_pending_event_handler_idx`，
 由接下來的 AI phase loop iteration 派遣 `consequence_table[consequence_idx]()`。
 
 ### 回合各 phase 觸發時點（per `fd2_run_full_turn_cycle`）
@@ -334,8 +334,8 @@ turn 1 沒有 phase 1/0 fire（沒有「上一回合 end」），但有 phase 2 
 ch27..30 的「turn=0xFF 但 event_code≠0xFF」turn-event entries 是動態啟動候選，由該章
 tile-step handler（category `state_machine_mutator`）改寫其 turn byte 觸發。以 ch27 為例，
 `fd2_chapter_event_handler_3e__ch27_dyn_turn_event @ 0x35898` 在 tile 首次被踏（
-`tile_event_consumed_flags[0x11] == 0`）時，把 `turn_counter + 1` 寫入
-`tile_event_data_table[+3]`（turn-event hook 0 的 turn byte），使該 sentinel hook 變成
+`chapter_event_state[0x11] == 0`）時，把 `turn_counter + 1` 寫入
+`chapter_battle_setup[+3]`（turn-event hook 0 的 turn byte），使該 sentinel hook 變成
 「下一個 player turn 才 fire」的 live hook，並設 `flags[0x11] = 1` 消費該 slot（once-only）。
 被啟動的 hook 於下一回合 `fire(phase=...)` 觸發其 event_code handler，接續 cinematic 鏈；
 ch28/29/30 以同型 state-machine-mutator handler 控制變身序列、final boss 分階段增援與過場
@@ -345,7 +345,7 @@ ch28/29/30 以同型 state-machine-mutator handler 控制變身序列、final bo
 
 命名規則：`fd2_chapter_event_handler_NN__chC_<purpose>` / `__shared_<purpose>` /
 `__unref_<purpose>` / `__sentinel`。「refs」= 該 handler 被 FDFIELD 資料引用而可被分派到的次數，
-共四條分派路徑，index 皆取自各章 `tile_event_data_table` 的不同子區：
+共四條分派路徑，index 皆取自各章 `chapter_battle_setup` 的不同子區：
 
 - **turn-event hook**（`fd2_fire_chapter_turn_events_for_phase`，+0x03 區的 event_id）
 - **tile-step latch**（`fd2_check_tile_event_post_action`，+0x33 區的 consequence_idx）
@@ -417,7 +417,7 @@ ch28/29/30 以同型 state-machine-mutator handler 控制變身序列、final bo
 | 0x31 | `0x351E9` | `fd2_chapter_event_handler_31__ch22_turn_gated` | turn_conditional | ch22 | 2 |
 | 0x32 | `0x35261` | `fd2_chapter_event_handler_32__ch22_sara_recruit` | char_recruit | ch22 | 1 |
 | 0x33 | `0x3529A` | `fd2_chapter_event_handler_33__ch22_teleport_staff_drop` | drop_dialog | ch22 | 1 |
-| 0x34 | `0x352E2` | `fd2_chapter_event_handler_34__ch23_portrait_cutscene` | portrait_cinematic | ch23 | 4 |
+| 0x34 | `0x352E2` | `fd2_chapter_event_handler_34__ch23_spawn_cutscene` | spawn_cinematic | ch23 | 4 |
 | 0x35 | `0x35321` | `fd2_chapter_event_handler_35__ch23_mech_boss_defeat` | dialog_with_state | ch23 | 1 |
 | 0x36 | `0x3535D` | `fd2_chapter_event_handler_36__ch24_cinematic` | cinematic_no_dialog | ch24 | 4 |
 | 0x37 | `0x353DA` | `fd2_chapter_event_handler_37__ch25_first_time` | first_time_gated | ch25 | 1 |
@@ -428,7 +428,7 @@ ch28/29/30 以同型 state-machine-mutator handler 控制變身序列、final bo
 | 0x3C | `0x35675` | `fd2_chapter_event_handler_3c__ch26_ai_ctrl` | ai_setup | ch26 | 1 |
 | 0x3D | `0x356B7` | `fd2_chapter_event_handler_3d__ch26_ward_recruit` | char_recruit | ch26 | 1 |
 | 0x3E | `0x35898` | `fd2_chapter_event_handler_3e__ch27_dyn_turn_event` | state_machine_mutator | ch27 | 1 |
-| 0x3F | `0x358C7` | `fd2_chapter_event_handler_3f__ch27_portrait_cutscene` | portrait_cinematic | ch27 | 1 |
+| 0x3F | `0x358C7` | `fd2_chapter_event_handler_3f__ch27_spawn_cutscene` | spawn_cinematic | ch27 | 1 |
 | 0x40 | `0x358EA` | `fd2_chapter_event_handler_40__ch27_mech_defeat_seq` | state_machine_mutator | ch27 | 3 |
 | 0x41 | `0x3599B` | `fd2_chapter_event_handler_41__ch28_dyn_turn_event` | state_machine_mutator | ch28 | 1 |
 | 0x42 | `0x359C8` | `fd2_chapter_event_handler_42__ch28_dialog_only` | dialog_only | ch28 | 1 |
@@ -437,7 +437,7 @@ ch28/29/30 以同型 state-machine-mutator handler 控制變身序列、final bo
 | 0x45 | `0x35AB8` | `fd2_chapter_event_handler_45__ch28_dyn_turn_event` | state_machine_mutator | ch28 | 1 |
 | 0x46 | `0x35B05` | `fd2_chapter_event_handler_46__ch28_dialog_with_state` | dialog_with_state | ch28 | 1 |
 | 0x47 | `0x35B6B` | `fd2_chapter_event_handler_47__ch28_mech_defeat_seq` | state_machine_mutator | ch28 | 2 |
-| 0x48 | `0x35BF2` | `fd2_chapter_event_handler_48__ch29_portrait_cutscene` | portrait_cinematic | ch29 | 1 |
+| 0x48 | `0x35BF2` | `fd2_chapter_event_handler_48__ch29_spawn_cutscene` | spawn_cinematic | ch29 | 1 |
 | 0x49 | `0x35C23` | `fd2_chapter_event_handler_49__ch29_dragon_down_1` | dragon_progress_flag | ch29 | 1 |
 | 0x4A | `0x35C32` | `fd2_chapter_event_handler_4a__ch29_dyn_turn_event` | state_machine_mutator | ch29 | 1 |
 | 0x4B | `0x35C79` | `fd2_chapter_event_handler_4b__ch29_yuni_endgame_trigger` | state_machine_mutator | ch29 | 1 |

@@ -11,13 +11,13 @@
 | 00018ded-00018e0f | src/ui_menu/menu.c:525-528 | 行為相同 | 推入 `weapon_slot`（EAX）與 `char_idx` 呼叫 fd2_get_inventory_slot_item_id（0x1B722），回傳值原樣推入呼叫 fd2_get_item_effect_entry（0x4E56C）；表項指標的 `range_min`（+0xB byte，`MOVZX`）存 EBX 與 [ESP+0x80]，`range_max`（+0xC byte，`MOVZX`）存 EAX 與 [ESP+0x7C]，兩者零擴展成 `uint32` |
 | 00018e13-00018e38 | src/ui_menu/menu.c:529-533 | 行為相同 | fd2_compute_aoe_targets（0x14818）的六個參數由右到左推入：0（`TEAM_FILTER_ENEMY`）、`weapon_range_min`、`weapon_range_max`、0（不寫輸出緩衝區，只計數）、`data_fd2_battle_cursor_world_y`（0x53AB5）、`data_fd2_battle_cursor_world_x`（0x53AB1）；`ADD ESP,0x18`；回傳 0（`TEST`／`JNE`）時 `slot_disabled[MENU_SLOT_UP]` 寫 1 |
 | 00018e3e-00018e49 | src/ui_menu/menu.c:534 | 行為相同 | 推入 `data_fd2_battle_tile_map_ptr`（0x53A51）呼叫 fd2_battle_reset_tile_transient_state（0x4DBFC），只在有武器的分支執行 |
-| 00018e4c-00018e6c | src/ui_menu/menu.c:537-538 | 行為相同 | 推入 `slot_disabled` 呼叫 fd2_select_first_enabled_menu_slot（0x173E7）；推入 `slot_disabled` 與 `sprite_groups` 的位址（多推了 4 byte，`[ESP+0x68]` 仍是 [ESP+0x64] 的框架陣列）呼叫 fd2_open_settings_dialog_with_slide（0x1741C） |
+| 00018e4c-00018e6c | src/ui_menu/menu.c:537-538 | 行為相同 | 推入 `slot_disabled` 呼叫 fd2_select_first_enabled_menu_slot（0x173E7）；推入 `slot_disabled` 與 `sprite_groups` 的位址（多推了 4 byte，`[ESP+0x68]` 仍是 [ESP+0x64] 的框架陣列）呼叫 fd2_open_cross_menu_with_slide（0x1741C） |
 | 00018e6f-00018e83 | src/ui_menu/menu.c:540-542 | 行為相同 | 推入 `char_idx` 呼叫 fd2_count_occupied_inventory_slots（0x1B8A6）；回傳 0 時 `slot_disabled[MENU_SLOT_RIGHT]`（[EAX+8]）寫 1 |
 | 00018e8a-00018ea0 | src/ui_menu/menu.c:543-545 | 行為相同 | 推入 0 與 `char_idx` 呼叫 fd2_build_usable_spell_list（0x1C269）；回傳 0 時 `slot_disabled[MENU_SLOT_LEFT]`（[EAX+4]）寫 1 |
 | 00018ea7-00018ec8 | src/ui_menu/menu.c:546-549 | 行為相同 | `char_idx`×0x50（SHL 2、ADD、SHL 4）加 `data_fd2_battle_runtime_char_array_ptr`（0x53A45）得 `pchar`，存 ESI；ESI 之後只在攻擊分支被改寫，法術分支沿用。`pchar->status_turns[STATUS_SILENCE]`（+0x27 byte，`MOVZX`）非 0 時 `slot_disabled[MENU_SLOT_LEFT]` 寫 1 |
 | 00018ecf-00018edb | src/ui_menu/menu.c:550 | 行為相同 | 再次推入 `slot_disabled` 呼叫 fd2_select_first_enabled_menu_slot |
 | 00018ede-00018ef6 | src/ui_menu/menu.c:552-554 | 行為相同 | 迴圈：推入 `slot_disabled` 與 `sprite_groups` 的位址呼叫 fd2_settings_menu_input_step（0x177FC），回傳存 EBX；回傳 0（`MENU_SELECT_PENDING`）時跳回 0x18EDE 再呼叫，至少一次 |
-| 00018ef8-00018f13 | src/ui_menu/menu.c:555-556 | 行為相同 | 推入同樣兩個參數呼叫 fd2_close_settings_dialog_with_slide（0x176B4）；推入 0 呼叫 fd2_composite_battle_frame（0x11CAC） |
+| 00018ef8-00018f13 | src/ui_menu/menu.c:555-556 | 行為相同 | 推入同樣兩個參數呼叫 fd2_close_cross_menu_with_slide（0x176B4）；推入 0 呼叫 fd2_composite_battle_frame（0x11CAC） |
 | 00018f16-00018f1d | src/ui_menu/menu.c:557-559 | 行為相同 | `input_result`（EBX）與 −1（`MENU_SELECT_CANCELLED`）相等時 `MOV EAX,EBX` 回傳 −1（`INLINE_ACTION_CANCELLED`），跳到結尾 0x190A1 |
 | 00018f22-00018f3d | src/ui_menu/menu.c:561-563 | 行為相同 | `data_fd2_ui_menu_cursor_idx`（0x53C57，dword）與 0（`MENU_SLOT_UP`）比較，不等時跳到 0x19005。攻擊分支先把 `data_fd2_battle_cursor_world_x`、`data_fd2_battle_cursor_world_y` 存進 [ESP+0x78]、[ESP+0x74]（`saved_cursor_x`、`saved_cursor_y`） |
 | 00018f41-00018f4a | src/ui_menu/menu.c:564 | 行為相同 | 推入 100（`TARGET_CANDIDATE_BUFFER_SIZE`）呼叫 malloc（0x36D16），位址存 ESI 當 `candidates` |

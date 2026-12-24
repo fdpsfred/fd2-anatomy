@@ -9,14 +9,14 @@ I:0002bd0e:1	plain_value	空指標 0：框架 −0x20 資源緩衝區指標的�
 S:0002bd0e:W	local_var	框架 −0x20：FDOTHER.DAT 0x3A 資源（片尾名單精靈表）的緩衝區指標（src/ 的 credit_sprites），初值 0	0002bd0e,0002c1c0,0002c230,0002c2e3,0002c359	agent	[ESP+0x44] 即 −0x20；載入 0x3C 時以 0 當舊緩衝區傳出，之後存放 0x3A 資源的回傳指標	
 I:0002bd16:1	compiler_idiom	20 byte 表複製的 REP MOVSD dword 數 5（5 × 4 = 0x14 byte）	0002bd16,0002bd24	agent	編譯器把 20 byte 區域陣列的初值複製拆成 5 個 dword 的產物；src/ 以帶初值的區域陣列 top_form 表示，原始碼沒有對應的 5	
 D:0002bd1b:1	local_array_elem	框架 −0x3C 起 0x14 byte 上方（攻擊方）肖像編號表複本的第 0 byte（陣列位址）	0002bd1b,0002bd24	agent	指令前 ESP 為入口 −0x64，+0x28 得 −0x3C；EDI 當 REP MOVSD 的目的	
-M:0002bd24:R	block_range	資料區 0x525DC（Ghidra 標籤 `data_fd2_chapter_ending_credit_roll_top_portrait_id_table`）起的區域陣列 `top_form` 初值，整段 0x14 byte	0002bd16,0002bd1f,0002bd24	agent	整張表一次複製到堆疊，個別 byte 在這裡沒有各自意義	len=I:0002bd16:1*4
+M:0002bd24:R	block_range	資料區 0x525DC（Ghidra 標籤 `data_fd2_chapter_ending_credit_roll_top_form_id_table`）起的區域陣列 `top_form` 初值，整段 0x14 byte	0002bd16,0002bd1f,0002bd24	agent	整張表一次複製到堆疊，個別 byte 在這裡沒有各自意義	len=I:0002bd16:1*4
 M:0002bd24:W	block_range	框架 −0x3C 起 0x14 byte 的上方（攻擊方）肖像編號表複本	0002bd16,0002bd1b,0002bd24	agent	同一段複製的寫入端；之後 0x2C268、0x2C31E 以 EBX 索引逐 byte 讀出	len=I:0002bd16:1*4
 I:0002bd26:1	compiler_idiom	20 byte 表複製的 REP MOVSD dword 數 5（5 × 4 = 0x14 byte）	0002bd26,0002bd34	agent	編譯器把 20 byte 區域陣列的初值複製拆成 5 個 dword 的產物；src/ 以帶初值的區域陣列 bottom_form 表示	
 D:0002bd2b:1	local_array_elem	框架 −0x50 起 0x14 byte 下方（防守方）肖像編號表複本的第 0 byte（陣列位址）	0002bd2b,0002bd34	agent	指令前 ESP 為入口 −0x64，+0x14 得 −0x50；EDI 當 REP MOVSD 的目的	
-M:0002bd34:R	block_range	資料區 0x525F0（Ghidra 標籤 `data_fd2_chapter_ending_credit_roll_bottom_portrait_id_table`）起的區域陣列 `bottom_form` 初值，整段 0x14 byte	0002bd26,0002bd2f,0002bd34	agent	整張表一次複製到堆疊	len=I:0002bd26:1*4
+M:0002bd34:R	block_range	資料區 0x525F0（Ghidra 標籤 `data_fd2_chapter_ending_credit_roll_bottom_form_id_table`）起的區域陣列 `bottom_form` 初值，整段 0x14 byte	0002bd26,0002bd2f,0002bd34	agent	整張表一次複製到堆疊	len=I:0002bd26:1*4
 M:0002bd34:W	block_range	框架 −0x50 起 0x14 byte 的下方（防守方）肖像編號表複本	0002bd26,0002bd2b,0002bd34	agent	同一段複製的寫入端；之後 0x2C26F、0x2C295 以 EBX 索引逐 byte 讀出	len=I:0002bd26:1*4
-I:0002bd36:1	compiler_idiom	20 byte 表複製的 REP MOVSD dword 數 5（5 × 4 = 0x14 byte）	0002bd36,0002bd42	agent	編譯器把 20 byte 區域陣列的初值複製拆成 5 個 dword 的產物；src/ 以帶初值的區域陣列 duel_mode 表示	
-M:0002bd42:R	block_range	資料區 0x52604（Ghidra 標籤 `data_fd2_chapter_ending_credit_roll_scripted_outcome_table`）起的區域陣列 `duel_mode` 初值，整段 0x14 byte	0002bd36,0002bd3d,0002bd42	agent	整張表一次複製到堆疊	len=I:0002bd36:1*4
+I:0002bd36:1	compiler_idiom	20 byte 表複製的 REP MOVSD dword 數 5（5 × 4 = 0x14 byte）	0002bd36,0002bd42	agent	編譯器把 20 byte 區域陣列的初值複製拆成 5 個 dword 的產物；src/ 以帶初值的區域陣列 duel_terrain 表示	
+M:0002bd42:R	block_range	資料區 0x52604（Ghidra 標籤 `data_fd2_chapter_ending_credit_roll_terrain_table`）起的區域陣列 `duel_terrain` 初值，整段 0x14 byte	0002bd36,0002bd3d,0002bd42	agent	整張表一次複製到堆疊	len=I:0002bd36:1*4
 M:0002bd42:W	block_range	框架 −0x64 起 0x14 byte 的每場決鬥演出模式表複本	0002bd36,0002bd3b,0002bd42	agent	目的 EDI 由 0x2BD3B MOV EDI,ESP 取得，此時 ESP 為入口 −0x64；之後 0x2C29C 以 EBX 索引逐 byte 讀出	len=I:0002bd36:1*4
 I:0002bd44:0	named_const	`COMPOSITE_AREA_SIZE`	0002bd44,0002bd49,0002bd4e	agent	malloc 的唯一參數，回傳存 ESI；捲動迴圈以列距 0x280 使用，0x2C173 釋放 【中性寫法】合成工作區的總 byte 數 0x1F400（列距 0x280 × 0xC8 列）；src/ 寫成字面值 0x1F400，沒有具名常數	
 I:0002bd53:0	named_const	`SCREEN_SIZE`	0002bd53,0002bd58,0002bd62	agent	malloc 的唯一參數，回傳存 EBX 與框架 −0x1C，是標題畫面的備份緩衝區 【中性寫法】VGA 畫面的總 byte 數 0xFA00（64000 = 320 × 200）；src/ 寫成字面值 64000，沒有具名常數	

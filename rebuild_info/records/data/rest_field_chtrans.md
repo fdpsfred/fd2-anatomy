@@ -5,7 +5,7 @@
 
 ## 設計
 
-本單位是 `src/field/chtrans.c` 各函式中沒有其他單位列為候選的 20 筆必要紀錄（17 筆立即數、2 筆 `LEA` 位移、1 筆沒有用途資訊的立即數），分屬三個函式：過場腳本直譯器 `fd2_cutscene_event_trigger`（0x1366A）的腳本版面、群組模式與行走相位，`fd2_chapter_transition_menu`（0x2CAD7）的對話結果、tick 門檻與除錯換曲，以及 `fd2_chapter_transition_with_intro`（0x2D093）的對話結果、招募畫面人數門檻與姿勢縮放的定點座標。本單位沒有全域、沒有 Ghidra 項目。
+本單位是 `src/field/chtrans.c` 各函式中沒有其他單位列為候選的 20 筆必要紀錄（17 筆立即數、2 筆 `LEA` 位移、1 筆沒有用途資訊的立即數），分屬三個函式：過場腳本直譯器 `fd2_cutscene_event_trigger`（0x1366A）的腳本版面、群組模式與行走相位，`fd2_chapter_transition_menu`（0x2CAD7）的對話結果、tick 門檻與除錯換曲，以及 `fd2_enter_town_facility`（0x2D093）的對話結果、招募畫面人數門檻與姿勢縮放的定點座標。本單位沒有全域、沒有 Ghidra 項目。
 
 **1. 過場腳本的版面（新增 `enum cutscene_script_layout`，`src/include/field.h`）。** fd2_get_cutscene_event_script 回傳的腳本是一段 byte 串，直譯器以游標 EBP 逐 byte 讀：0x13687 讀第 0 byte（群組數），0x13692 `LEA EBP,[EAX+0x1]` 越過它；每個群組先在 0x13844、0x1384B 讀兩 byte 的群組標頭（模式 byte、對數），0x13857 `ADD EBP,0x2` 越過它；再對每一對在 0x1369A、0x136A1 讀角色索引與方向，0x136A7 `ADD EBP,0x2` 前進一對。三個長度都是腳本記錄的大小，具名：
 
@@ -49,7 +49,7 @@ enum cutscene_lift {
 **7. 招募畫面的人數門檻（新增 `enum recruit_party_threshold`，`src/include/ui_menu.h`）。** 0x2D13D `CMP [0x53C03],0x1b`／JGE：章節 < `CH28` 時 0x2D146 `CMP dword ptr [0x53BFB],0x10`／0x2D14D JG，隊伍人數（`data_fd2_shared_menu_party_member_count`）有號大於 0x10 就跳到 0x2D161 進 fd2_run_recruitment_or_branch_screen；章節 >= `CH28` 時 0x2D158 `CMP ...,0x14`／0x2D15F JLE，不大於 0x14 就跳到 0x2D182 不進招募畫面。招募畫面本身也以同一個章節分界選人數：0x318BE `MOV EBP,0xf`，0x318D7 `CMP [0x53C03],0x1a`／JLE，否則 0x318E0 `MOV EBP,0x13`，0x31A68 `CMP EAX,EBP` 選滿這個數才結束（ui_menu.h 已有的 `RECRUIT_SELECT_COUNT` 0x0F、`RECRUIT_SELECT_COUNT_CH28` 0x13）。兩個門檻是同一個規則的另一半（隊伍超過它才要挑人）。門檻比必選人數多 1 的那一位是名冊第 0 人：fd2_count_selected_chars（0x320CE）在 0x320E4-0x320EB 只掃選取狀態第 0 格到「人數 − 2」格；fd2_reorder_party_by_selection（0x320FC）在 0x3210E `MOV ESI,0x1` 從名冊第 1 筆開始寫回，0x3214D-0x32170 把選取狀態第 i 格對應到暫存名冊第 i+1 人（`(i+1) × 0x50`），名冊第 0 筆不被覆寫。所以招募格子只列名冊第 1 人起的成員，名冊第 0 人不在格子上、一定出戰；隊伍人數大於「必選人數 + 1」時才需要挑人。門檻因此寫成 `RECRUIT_SELECT_COUNT + 1`／`RECRUIT_SELECT_COUNT_CH28 + 1`（值 0x10、0x14 與 asm 相同；兩個名稱是 HEAD 的 ui_menu.h 中、定義在 `/* ---- globals ---- */` 之前的 `enum recruit_select_count` 成員，rest_ui_menu_promote 只改它的註解、不改名），新增於同一個 header、緊接在全域段之前：
 
 ```c
-/* Party size above which fd2_chapter_transition_with_intro sends the party
+/* Party size above which fd2_enter_town_facility sends the party
  * through the recruitment screen (fd2_run_recruitment_or_branch_screen)
  * before the battle; a party of at most this many skips it. The extra one
  * over the pick count is roster entry 0, which is not on the grid and
@@ -60,13 +60,13 @@ enum recruit_party_threshold {
 };
 ```
 
-**8. 姿勢縮放的定點座標（沿用 `enum scaled_blit_fixed_point` 的 `SCALED_BLIT_FP_PIXEL`，`src/include/gfx.h`，HEAD 已有；沿用 `SCREEN_WIDTH`、`SCREEN_HEIGHT`）。** callee fd2_blit_scaled_chapter_pose（0x2FB9F）的座標是 7 位小數的定點數：0x2FBB3-0x2FBC1 左上角 x = src_cx − 步長 × 0xA0，0x2FBC3-0x2FBCC y = src_cy − 步長 × 0x64，0x2FC19-0x2FC23 與 0x2FC67-0x2FC73 以有號除以 0x80 取回整數像素，0x2FC4E 每個輸出像素加一次步長；所以 0x80 是一個來源像素，也是 1:1 的步長。呼叫端 0x2D1CB-0x2D1D9 傳 0x80 − i × 9（i = 1～10，逐格放大），0x2D1FF、0x2D21F `SHL EAX,0x7` 把整數像素換成定點，0x2D202 `ADD EAX,0x3200`（100 × 0x80）、0x2D222 `ADD EAX,0x5000`（160 × 0x80）是 i = 0 時的來源中心，也就是畫面中心。這個 0x80 就是 rest_gfx_blittile（已審核通過、bbdfaa28 已套用）在 gfx.h 定義的 `SCALED_BLIT_FP_PIXEL`（「one source pixel」，同一個 callee 的同一組除法），rest_ui_menu_chintro（409fd934）的同一個公式也已改用它；依編排者定案沿用，本單位不另定義 enum。
+**8. 姿勢縮放的定點座標（沿用 `enum scaled_blit_fixed_point` 的 `SCALED_BLIT_FP_PIXEL`，`src/include/gfx.h`，HEAD 已有；沿用 `SCREEN_WIDTH`、`SCREEN_HEIGHT`）。** callee fd2_blit_scaled_town_picture（0x2FB9F）的座標是 7 位小數的定點數：0x2FBB3-0x2FBC1 左上角 x = src_cx − 步長 × 0xA0，0x2FBC3-0x2FBCC y = src_cy − 步長 × 0x64，0x2FC19-0x2FC23 與 0x2FC67-0x2FC73 以有號除以 0x80 取回整數像素，0x2FC4E 每個輸出像素加一次步長；所以 0x80 是一個來源像素，也是 1:1 的步長。呼叫端 0x2D1CB-0x2D1D9 傳 0x80 − i × 9（i = 1～10，逐格放大），0x2D1FF、0x2D21F `SHL EAX,0x7` 把整數像素換成定點，0x2D202 `ADD EAX,0x3200`（100 × 0x80）、0x2D222 `ADD EAX,0x5000`（160 × 0x80）是 i = 0 時的來源中心，也就是畫面中心。這個 0x80 就是 rest_gfx_blittile（已審核通過、bbdfaa28 已套用）在 gfx.h 定義的 `SCALED_BLIT_FP_PIXEL`（「one source pixel」，同一個 callee 的同一組除法），rest_ui_menu_chintro（409fd934）的同一個公式也已改用它；依編排者定案沿用，本單位不另定義 enum。
 
    - 0x80 的步長（0x2D1D2）寫 `SCALED_BLIT_FP_PIXEL`；0x3200 寫 `(SCREEN_HEIGHT / 2) * SCALED_BLIT_FP_PIXEL`，0x5000 寫 `(SCREEN_WIDTH / 2) * SCALED_BLIT_FP_PIXEL`；src/ 中兩處 `SHL 7` 寫成的 `* 0x80`（沒有立即數紀錄的移位）一併寫 `* SCALED_BLIT_FP_PIXEL`。
    - y 的基準 0x64（0x2D1F2 `SUB EDX,0x64`）：表值減它乘 i/10 再加回中心，i = 10 時來源中心正好是表值；它就是畫面中心列，寫 `SCREEN_HEIGHT / 2`。
-   - x 的基準 0x96（0x2D20F `SUB EDX,0x96`）保留字面：150 比畫面中心欄 160 少 10，i = 10 時來源中心 x 是表值 + 10。asm 沒有說明這 10 像素是什麼（姿勢在 fd2_render_chapter_intro_overlay 中以表值為工作區視窗內的欄位繪製，0x2D031-0x2D055，畫面上再位移 `BATTLE_VIEW_SCREEN_X`，兩者都不是 10），說不出意義，不取名。
+   - x 的基準 0x96（0x2D20F `SUB EDX,0x96`）保留字面：150 比畫面中心欄 160 少 10，i = 10 時來源中心 x 是表值 + 10。asm 沒有說明這 10 像素是什麼（姿勢在 fd2_render_town_screen 中以表值為工作區視窗內的欄位繪製，0x2D031-0x2D055，畫面上再位移 `BATTLE_VIEW_SCREEN_X`，兩者都不是 10），說不出意義，不取名。
 
-**9. 除錯換曲的曲數（新增 `enum town_debug_bgm`，`src/include/field.h`）。** 城鎮選單按 G 鍵時 0x2CE52 遞增框架上的曲號，0x2CE5B `CMP EAX,0xa`／0x2CE5E JNZ，等於 10 就 0x2CE60 清為 0，0x2CE6D 以它呼叫 fd2_set_bgm_track_with_fade；所以只輪替 FDMUS.DAT 樂曲 0～9。這個 10 與 `BGM_TRACK_CHAPTER_INTRO`（0x0A）同值不同義（它是曲數，不是曲號），另訂：
+**9. 除錯換曲的曲數（新增 `enum town_debug_bgm`，`src/include/field.h`）。** 城鎮選單按 G 鍵時 0x2CE52 遞增框架上的曲號，0x2CE5B `CMP EAX,0xa`／0x2CE5E JNZ，等於 10 就 0x2CE60 清為 0，0x2CE6D 以它呼叫 fd2_set_bgm_track_with_fade；所以只輪替 FDMUS.DAT 樂曲 0～9。這個 10 與 `BGM_TRACK_TOWN_MENU`（0x0A）同值不同義（它是曲數，不是曲號），另訂：
 
 ```c
 enum town_debug_bgm {
@@ -104,7 +104,7 @@ followups.tsv 沒有任何一則。已 commit 的設計紀錄的「## 交出的�
 6. rest_gfx_blittile（bbdfaa28，已審核通過；設計第 2 項、「## 套用」第 4 項、「## 交出的事項」甲案）與 rest_ui_menu_chintro（409fd934；後續事項第 6 項、「## 交出的事項」）：同值同義的 0x80 改用 `SCALED_BLIT_FP_PIXEL`，成立，依編排者定案照做。本單位讀了 asm：0x2D1D2 `MOV EAX,0x80`／0x2D1D7 `SUB EAX,ECX` 是傳給 0x2D228 `CALL 0x2FB9F` 的步長，0x2D1FF／0x2D21F `SHL EAX,0x7` 後 0x2D202 `ADD EAX,0x3200`、0x2D222 `ADD EAX,0x5000`；callee 0x2FC19-0x2FC23、0x2FC67-0x2FC73 以有號除以 0x80 取回來源像素，與 gfx.h 的「one source pixel」同義。該 enum 已在 HEAD 的 gfx.h（第 399 行），本單位不再新增 enum（設計第 8 項）。依據：0002d1d2, 0002d1d7, 0002d1ff, 0002d202, 0002d21f, 0002d222, 0002d228, 0002fc19-0002fc23, 0002fc67-0002fc73
 7. rest_ui_menu_chintro（409fd934）後續事項第 7 項與「## 交出的事項」：招募門檻與必選人數的關係，該單位指出 fd2_run_recruitment_or_branch_screen（0x318AD，本單位 fd2_chapter_transition_menu 在 0x2CCD6 呼叫它）在 src/ui_menu/promote.c，屬於 rest_ui_menu_promote。成立；該單位已讀 asm 回覆（下一則），本單位不再交出。依據：000318ad, 000318be, 000318e0
 8. rest_ui_menu_promote（尚未 commit；「## 交出的事項」給本單位：門檻與必選人數差 1 的那一位是名冊第 0 人，`RECRUIT_PARTY_THRESHOLD` 可引用它或寫成 `RECRUIT_SELECT_COUNT + 1`）：本單位讀了 asm，成立。0x320E4-0x320EB fd2_count_selected_chars 的迴圈上限是 `[0x53BFB] − 1`，只掃選取狀態第 0 到人數 − 2 格；0x3210E `MOV ESI,0x1` 讓 fd2_reorder_party_by_selection 從名冊第 1 筆開始寫；0x3214D-0x32170 以 `(EBX+1) × 0x50` 取暫存名冊的來源，選取狀態第 i 格就是名冊第 i+1 人，名冊第 0 筆不被覆寫。所以門檻 = 必選人數 + 1，多的是名冊第 0 人；兩組門檻 0x10 = 0x0F + 1、0x14 = 0x13 + 1，章節分界相同（0x2D13D `CMP [0x53C03],0x1b`／JGE 與 0x318D7 `CMP [0x53C03],0x1a`／JLE）。設計第 7 項把成員寫成 `RECRUIT_SELECT_COUNT + 1`、`RECRUIT_SELECT_COUNT_CH28 + 1`，並在 enum 註解寫明名冊第 0 人；給 rest_ui_menu_promote 的交出事項已刪除。該單位改的是 `enum recruit_select_count` 前的註解第 77 行，本單位插在 `/* ---- globals ---- */` 之前，兩者不重疊、順序無關。依據：000320e4-000320eb, 0003210e, 0003214d-00032170, 0002d13d, 0002d146, 0002d158, 000318d7
-9. rest_life_main（尚未 commit 的紀錄，「## 交出的事項」給本單位：fd2_chapter_transition_menu 回傳值 0／非 0 可與 life.h 的 `enum main_menu_result`／`play_loop_result` 對照）：本單位讀了 asm。回傳 1 是 0x2CF65 `MOV EAX,0x1`（0x2CF34 呼叫 fd2_chapter_transition_with_intro 回傳非 0、0x2CF58 城鎮游標不等於 2 時），回傳 0 是 0x2CCFD `XOR EAX,EAX`（戰鬥章節的招募／分歧畫面結束後，或游標為 2 時 0x2CF5F 跳來）。這兩個值都不是本單位的候選紀錄（records.tsv 沒有 0x2CF65；0 是 XOR），是 0／1 的旗標，呼叫端 main 只做零判斷；本單位不具名、不改 src/。要不要以 life.h 的列舉表示，屬於呼叫端的寫法，rest_life_main 已決定第 148、282 行的零判斷不動，不必再交出。依據：0002ccfd, 0002cf34, 0002cf58, 0002cf5f, 0002cf65
+9. rest_life_main（尚未 commit 的紀錄，「## 交出的事項」給本單位：fd2_chapter_transition_menu 回傳值 0／非 0 可與 life.h 的 `enum main_menu_result`／`play_loop_result` 對照）：本單位讀了 asm。回傳 1 是 0x2CF65 `MOV EAX,0x1`（0x2CF34 呼叫 fd2_enter_town_facility 回傳非 0、0x2CF58 城鎮游標不等於 2 時），回傳 0 是 0x2CCFD `XOR EAX,EAX`（戰鬥章節的招募／分歧畫面結束後，或游標為 2 時 0x2CF5F 跳來）。這兩個值都不是本單位的候選紀錄（records.tsv 沒有 0x2CF65；0 是 XOR），是 0／1 的旗標，呼叫端 main 只做零判斷；本單位不具名、不改 src/。要不要以 life.h 的列舉表示，屬於呼叫端的寫法，rest_life_main 已決定第 148、282 行的零判斷不動，不必再交出。依據：0002ccfd, 0002cf34, 0002cf58, 0002cf5f, 0002cf65
 
 ## 重大翻案
 
@@ -115,7 +115,7 @@ followups.tsv 沒有任何一則。已 commit 的設計紀錄的「## 交出的�
 下列其他單位的位址，除了註明讀過 asm 的以外，都是本單位讀 callee 或呼叫端時看到的，寫法由各該單位讀 asm 後決定。
 
 - 給編排者（共用定義的衝突，已依定案結案）：同值同義的 0x80 已依審核通過、已 commit 的 rest_gfx_blittile（bbdfaa28）定案為 gfx.h 的 `SCALED_BLIT_FP_PIXEL`，本單位改用它、不定義 `enum chapter_pose_fixed_point`（設計第 8 項）；rest_ui_menu_chintro（409fd934）已跟著改名並重看，套用後 src/ 中不會有 `CHAPTER_POSE_FP_ONE`。編排者不必再處理。依據：0002fc19-0002fc23, 0002fc4e, 0002fc67-0002fc73, 0002d1d2, 0002d1d7, 0002d202, 0002d222
-- 給第 36 張（逐函式改寫）：`fd2_cutscene_event_trigger` 標頭第 20～28 行的 `walk_count_or_flags`／`bit7 = special mode`、`dir: 0 = south ...`、「sprite-refresh blit pass」可改用本單位的名稱與實際行為（位元 7 = `CUTSCENE_GROUP_NO_WALK`，低 7 位元為 0 時是把被點名的角色抬高 `CUTSCENE_LIFT_ROWS` 列重畫，方向值是 `enum facing`）；`fd2_chapter_transition_with_intro` 標頭第 479～481 行「*0x80, +screen_base」可改成 `SCALED_BLIT_FP_PIXEL` 與畫面中心。本單位不動函式標頭。依據：000136bc, 000136c7, 00013730, 0001389a, 0002d202, 0002d222
+- 給第 36 張（逐函式改寫）：`fd2_cutscene_event_trigger` 標頭第 20～28 行的 `walk_count_or_flags`／`bit7 = special mode`、`dir: 0 = south ...`、「sprite-refresh blit pass」可改用本單位的名稱與實際行為（位元 7 = `CUTSCENE_GROUP_NO_WALK`，低 7 位元為 0 時是把被點名的角色抬高 `CUTSCENE_LIFT_ROWS` 列重畫，方向值是 `enum facing`）；`fd2_enter_town_facility` 標頭第 479～481 行「*0x80, +screen_base」可改成 `SCALED_BLIT_FP_PIXEL` 與畫面中心。本單位不動函式標頭。依據：000136bc, 000136c7, 00013730, 0001389a, 0002d202, 0002d222
 
 ## 套用
 
@@ -159,7 +159,7 @@ src/ 的修改只新增 enum、把字面值換成同值的常數或常數運算�
 2. `src/include/ui_menu.h`：在 HEAD 中已有的 `/* ---- globals ---- */` 這一行之前插入下面這一段（段前段後各留一個空行；同上，與別的單位插在同一行之前的段落順序無關）：
 
    ```c
-   /* Party size above which fd2_chapter_transition_with_intro sends the party
+   /* Party size above which fd2_enter_town_facility sends the party
     * through the recruitment screen (fd2_run_recruitment_or_branch_screen)
     * before the battle; a party of at most this many skips it. The extra one
     * over the pick count is roster entry 0, which is not on the grid and
@@ -188,7 +188,7 @@ src/ 的修改只新增 enum、把字面值換成同值的常數或常數運算�
    - 第 379 行 `                if (debug_bgm_idx == 10) {` → `                if (debug_bgm_idx == TOWN_DEBUG_BGM_TRACK_COUNT) {`（0x2CE5B）。
    - 第 431 行 `        if (dialog_result != -1 && data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_YES) {` → `        if (dialog_result != DIALOG_PROMPT_CANCELLED && data_fd2_ui_menu_cursor_idx == DIALOG_CHOICE_YES) {`（0x2CC8C）。
    - 第 361 行（`> 3`）不動。
-5. `src/field/chtrans.c` fd2_chapter_transition_with_intro：
+5. `src/field/chtrans.c` fd2_enter_town_facility：
    - 第 512 行 `        if (typewriter_result == -1 || data_fd2_ui_menu_cursor_idx != DIALOG_CHOICE_YES) {` → `        if (typewriter_result == DIALOG_PROMPT_CANCELLED || data_fd2_ui_menu_cursor_idx != DIALOG_CHOICE_YES) {`（0x2D12F）。
    - 第 517 行 `             && (int)data_fd2_shared_menu_party_member_count > 0x10)` → `             && (int)data_fd2_shared_menu_party_member_count > (int)RECRUIT_PARTY_THRESHOLD)`（0x2D146）。
    - 第 519 行 `                && (int)data_fd2_shared_menu_party_member_count > 0x14)) {` → `                && (int)data_fd2_shared_menu_party_member_count > (int)RECRUIT_PARTY_THRESHOLD_CH28)) {`（0x2D158）。
@@ -216,13 +216,13 @@ src/ 的修改只新增 enum、把字面值換成同值的常數或常數運算�
 | expr:INT_MULT | 0x3200 | 1 | (SCREEN_HEIGHT / 2) * SCALED_BLIT_FP_PIXEL | 0002d1ff, 0002d202, 0002fbc3-0002fbcc | 畫面中心列（100）的定點座標，i = 0 時的來源中心 y |
 | expr:INT_MULT | 0x5000 | 1 | (SCREEN_WIDTH / 2) * SCALED_BLIT_FP_PIXEL | 0002d21f, 0002d222, 0002fbb3-0002fbc1 | 畫面中心欄（160）的定點座標，i = 0 時的來源中心 x |
 | expr:INT_SUB | 0x4 | 1 | 3 | 0002cddd-0002cde8 | 開場選單動畫的 tick 門檻，只在這一個比較出現，保留字面；src/ 寫成 `> 3`，與 `>= 4` 編出同一個 CMP 4／JGE |
-| local:fd2_chapter_transition_menu:debug_bgm_idx | 0xa | 1 | TOWN_DEBUG_BGM_TRACK_COUNT | 0002ce52, 0002ce5b, 0002ce60, 0002ce6d | 除錯鍵 G 輪替的 FDMUS.DAT 曲數（曲號 0～9），與 BGM_TRACK_CHAPTER_INTRO 同值不同義 |
-| local:fd2_chapter_transition_with_intro:iVar2 | 0x80 | 1 | SCALED_BLIT_FP_PIXEL | 0002d1cb-0002d1d9, 0002fc19-0002fc23, 0002fc4e | fd2_blit_scaled_chapter_pose 的 1:1 定點步長（一個來源像素），沿用 rest_gfx_blittile 在 gfx.h 定義的 enum scaled_blit_fixed_point |
+| local:fd2_chapter_transition_menu:debug_bgm_idx | 0xa | 1 | TOWN_DEBUG_BGM_TRACK_COUNT | 0002ce52, 0002ce5b, 0002ce60, 0002ce6d | 除錯鍵 G 輪替的 FDMUS.DAT 曲數（曲號 0～9），與 BGM_TRACK_TOWN_MENU 同值不同義 |
+| local:fd2_enter_town_facility:iVar2 | 0x80 | 1 | SCALED_BLIT_FP_PIXEL | 0002d1cb-0002d1d9, 0002fc19-0002fc23, 0002fc4e | fd2_blit_scaled_town_picture 的 1:1 定點步長（一個來源像素），沿用 rest_gfx_blittile 在 gfx.h 定義的 enum scaled_blit_fixed_point |
 | local:fd2_cutscene_event_trigger:frame_iter | 0x7 | 1 | WALK_STEP_FRAME_COUNT + 1 | 00013878, 0001389e-000138a2, 00013913, 00013916 | 行走相位 1～6 的上界（不含），有號比較，src/ 寫成 (int)(WALK_STEP_FRAME_COUNT + 1) |
 | m:b:local:fd2_cutscene_event_trigger:step_ptr\|ret:fd2_get_cutscene_event_script+0x0 | 0x7f | 1 | CUTSCENE_GROUP_FRAMES_MASK | 000136c7, 000136d1, 000136d3, 00013825 | 群組模式 byte 的低 7 位元：0 是抬高重畫，否則是轉向後的停留畫格數 |
 | m:b:local:fd2_cutscene_event_trigger:step_ptr\|ret:fd2_get_cutscene_event_script+0x0 | 0x80 | 1 | CUTSCENE_GROUP_NO_WALK | 000136bc, 000136c1, 0001386f | 群組模式 byte 的位元 7：成立時不走格 |
-| m:g:data_fd2_chapter_intro_portrait_pose_x_column_table[] | 0x96 | 1 | 0x96 | 0002d208-0002d222 | 姿勢 x 的基準 150（畫面中心欄減 10），那 10 像素的意義 asm 沒有證據，保留字面 |
-| m:g:data_fd2_chapter_intro_portrait_pose_y_row_table[] | 0x64 | 1 | SCREEN_HEIGHT / 2 | 0002d1eb-0002d202 | 姿勢 y 的基準：畫面中心列，i = 10 時來源中心正好是表值 |
+| m:g:data_fd2_chapter_town_facility_x_table[] | 0x96 | 1 | 0x96 | 0002d208-0002d222 | 姿勢 x 的基準 150（畫面中心欄減 10），那 10 像素的意義 asm 沒有證據，保留字面 |
+| m:g:data_fd2_chapter_town_facility_y_table[] | 0x64 | 1 | SCREEN_HEIGHT / 2 | 0002d1eb-0002d202 | 姿勢 y 的基準：畫面中心列，i = 10 時來源中心正好是表值 |
 | m:g:data_fd2_shared_menu_party_member_count | 0x10 | 1 | RECRUIT_PARTY_THRESHOLD | 0002d13d, 0002d146, 0002d14d, 000320e4-000320eb, 0003210e, 0003214d-00032170 | CH27 以前隊伍有號大於 16 人（必選 15 人加名冊第 0 人）時進招募畫面；src/ 寫成 (int)RECRUIT_PARTY_THRESHOLD |
 | m:g:data_fd2_shared_menu_party_member_count | 0x14 | 1 | RECRUIT_PARTY_THRESHOLD_CH28 | 0002d14f, 0002d158, 0002d15f, 000320e4-000320eb, 0003210e, 0003214d-00032170 | CH28 起隊伍有號大於 20 人（必選 19 人加名冊第 0 人）時進招募畫面；src/ 寫成 (int)RECRUIT_PARTY_THRESHOLD_CH28 |
 | m:stack[] | 0x1 | 1 | FACING_LEFT | 0001389a, 0001397d-00013983, 00013937, 0001393c | 方向陣列的元素是面向值；1 時 x 減 1 |
@@ -252,11 +252,11 @@ src/ 的修改只新增 enum、把字面值換成同值的常數或常數運算�
 | I:00013940:1 | FACING_RIGHT | 方向陣列的元素是面向值；3 時 x 加 1 |
 | I:0002cc8c:1 | DIALOG_PROMPT_CANCELLED | fd2_dialog_yes_no_prompt_loop 的取消結果 −1，沿用 rest_dialog_dialog 的 enum dialog_prompt_result |
 | I:0002cde1:1 | 4 | 開場選單動畫的 tick 門檻，只在這一個比較出現，保留字面；src/ 寫成 `>= 4`，編出原版的 CMP 4／JGE |
-| I:0002ce5b:1 | TOWN_DEBUG_BGM_TRACK_COUNT | 除錯鍵 G 輪替的 FDMUS.DAT 曲數（曲號 0～9），與 BGM_TRACK_CHAPTER_INTRO 同值不同義 |
+| I:0002ce5b:1 | TOWN_DEBUG_BGM_TRACK_COUNT | 除錯鍵 G 輪替的 FDMUS.DAT 曲數（曲號 0～9），與 BGM_TRACK_TOWN_MENU 同值不同義 |
 | I:0002d12f:1 | DIALOG_PROMPT_CANCELLED | fd2_dialog_yes_no_prompt_loop 的取消結果 −1，沿用 rest_dialog_dialog 的 enum dialog_prompt_result |
 | I:0002d146:1 | RECRUIT_PARTY_THRESHOLD | CH27 以前隊伍有號大於 16 人（必選 15 人加名冊第 0 人）時進招募畫面；src/ 寫成 (int)RECRUIT_PARTY_THRESHOLD |
 | I:0002d158:1 | RECRUIT_PARTY_THRESHOLD_CH28 | CH28 起隊伍有號大於 20 人（必選 19 人加名冊第 0 人）時進招募畫面；src/ 寫成 (int)RECRUIT_PARTY_THRESHOLD_CH28 |
-| I:0002d1d2:1 | SCALED_BLIT_FP_PIXEL | fd2_blit_scaled_chapter_pose 的 1:1 定點步長（一個來源像素），沿用 rest_gfx_blittile 在 gfx.h 定義的 enum scaled_blit_fixed_point |
+| I:0002d1d2:1 | SCALED_BLIT_FP_PIXEL | fd2_blit_scaled_town_picture 的 1:1 定點步長（一個來源像素），沿用 rest_gfx_blittile 在 gfx.h 定義的 enum scaled_blit_fixed_point |
 | I:0002d1f2:1 | SCREEN_HEIGHT / 2 | 姿勢 y 的基準：畫面中心列，i = 10 時來源中心正好是表值 |
 | I:0002d202:1 | (SCREEN_HEIGHT / 2) * SCALED_BLIT_FP_PIXEL | 畫面中心列（100）的定點座標，i = 0 時的來源中心 y |
 | I:0002d20f:1 | 0x96 | 姿勢 x 的基準 150（畫面中心欄減 10），那 10 像素的意義 asm 沒有證據，保留字面 |

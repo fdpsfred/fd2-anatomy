@@ -1,7 +1,7 @@
 # town-to-battle cases (tools/wgd/town.py): chapter, deploy, right, enters, note
 # deploy: whether the deployment screen appears -- always in a battle chapter; in a story chapter
 # when the party exceeds 0x10 members (chapter_id < 0x1B) or 0x14 (src/field/chtrans.c
-# fd2_chapter_transition_with_intro). right: Right presses so that the run of members the Enters
+# fd2_enter_town_facility). right: Right presses so that the run of members the Enters
 # select (quota 0x0F, 0x13 past chapter_id 0x1A, wrapping) holds the chapter's required members
 # (src/ui_menu/promote.c fd2_run_recruitment_or_branch_screen; grid = party members 1.., town.py
 # info). enters: K from one original probe (town.py probe, fixed 20000 turbo).

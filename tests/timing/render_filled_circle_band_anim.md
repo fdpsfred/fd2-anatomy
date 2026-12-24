@@ -20,12 +20,12 @@
 ```timing
 snapshots idle 2
 stub fd2_composite_all_chars_overlay
-call fd2_render_filled_circle_band_anim 0x84 0x5a 0xb 0 0xc0 *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0x6]
-call fd2_render_filled_circle_band_anim 0x84 0x5a 0xb 0x12 0xc0 *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0x6]
-call fd2_render_filled_circle_band_anim 0x84 0x5a 0xb 0x48 0xc0 *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0x6]
-call fd2_render_filled_circle_band_anim 0xc 0x5a 0xb 0 0xc0 *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0x6]
-call fd2_render_filled_circle_band_anim 0x12c 0x5a 0xb 0 0xc0 *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0x6]
-call fd2_render_filled_circle_band_anim 0x84 0x5a 0x69 0 0xc0 *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0x6]
-call fd2_render_filled_circle_band_anim 0x84 0x5a 0xb 0x5a 0xc0 *data_fd2_tile_anim_table_base+[*data_fd2_tile_anim_table_base+0x6]
+call fd2_render_filled_circle_band_anim 0x84 0x5a 0xb 0 0xc0 *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0x6]
+call fd2_render_filled_circle_band_anim 0x84 0x5a 0xb 0x12 0xc0 *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0x6]
+call fd2_render_filled_circle_band_anim 0x84 0x5a 0xb 0x48 0xc0 *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0x6]
+call fd2_render_filled_circle_band_anim 0xc 0x5a 0xb 0 0xc0 *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0x6]
+call fd2_render_filled_circle_band_anim 0x12c 0x5a 0xb 0 0xc0 *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0x6]
+call fd2_render_filled_circle_band_anim 0x84 0x5a 0x69 0 0xc0 *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0x6]
+call fd2_render_filled_circle_band_anim 0x84 0x5a 0xb 0x5a 0xc0 *data_fd2_graphics_palette_remap_tables_base+[*data_fd2_graphics_palette_remap_tables_base+0x6]
 track fd2_render_filled_circle_band_anim arg0:v arg1:v arg2:v arg3:v arg4:v arg5:x
 ```

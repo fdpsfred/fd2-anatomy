@@ -12,8 +12,8 @@
 | 0001cd9b-0001cd9f | src/anim/anicombt.c:367 | 行為相同 | `INC ESI`；`CMP ESI,0xA`、`JGE`（有號）到 0x1CEB9：固定 10 格 |
 | 0001cda5-0001cdb9 | src/anim/anicombt.c:368 | 行為相同 | `memmove([0x53a49], snapshot, 0x25680)`：每格先把工作區還原成快照 |
 | 0001cdbc-0001cdbe | src/anim/anicombt.c:370 | 行為相同 | `XOR EDI,EDI`（`i` = 0）、`JMP 0x1CE02` 先到測試 |
-| 0001cdc0-0001cdc0 | src/anim/anicombt.c:402-403 | 行為相同 | `ADD EBX,[0x53c0b]`：待命畫格計數不是 3 的那一支，`sprite` 加上 `data_fd2_graphics_chapter_ambient_palette_anim_idx` |
-| 0001cdc6-0001cdd1 | src/anim/anicombt.c:406-409 | 行為相同 | `MOV EAX,EBX`、`MOV EDX,[0x53a61]`、`MOV EBX,[EDX+EAX*4]`、`ADD EBX,EDX`：`data_fd2_portrait_sprite_cache` 開頭位移表第 `sprite` 項（dword）加上快取起點，32 位元環繞加法。指令差別（行為相同）：重建版 `MOV EDX,[0x53a61]` 在 `MOV EAX,EBX` 之前，其餘相同；兩條讀寫的暫存器與記憶體互不相關，先後不影響任何值，指令條數相等。試過而仍相反的寫法：索引先存進另一個變數、加號兩邊對調、指標改成 `uint32` 或 `int32 *`、分成兩個敘述 |
+| 0001cdc0-0001cdc0 | src/anim/anicombt.c:402-403 | 行為相同 | `ADD EBX,[0x53c0b]`：待命畫格計數不是 3 的那一支，`sprite` 加上 `data_fd2_graphics_ambient_anim_phase` |
+| 0001cdc6-0001cdd1 | src/anim/anicombt.c:406-409 | 行為相同 | `MOV EAX,EBX`、`MOV EDX,[0x53a61]`、`MOV EBX,[EDX+EAX*4]`、`ADD EBX,EDX`：`data_fd2_map_sprite_cache` 開頭位移表第 `sprite` 項（dword）加上快取起點，32 位元環繞加法。指令差別（行為相同）：重建版 `MOV EDX,[0x53a61]` 在 `MOV EAX,EBX` 之前，其餘相同；兩條讀寫的暫存器與記憶體互不相關，先後不影響任何值，指令條數相等。試過而仍相反的寫法：索引先存進另一個變數、加號兩邊對調、指標改成 `uint32` 或 `int32 *`、分成兩個敘述 |
 | 0001cdd3-0001cdfe | src/anim/anicombt.c:411-413 | 行為相同 | 由右到左推入：`7 - frame % 8`（`MOV ECX,8`、`SAR EDX,0x1F`、`IDIV` 有號取餘數，`frame` 為 0～9，得 7、6、5、4、3、2、1、0、7、6）；`MOVZX EAX,byte [ESP+EBP+4]` 即 `color_base[spell_id]` 零延伸，沒有範圍檢查；0x1C8（`WORK_AREA_PITCH`）；`dst_addr`；`sprite`。呼叫 `fd2_tile_blit_24x24_with_tint_offset`（0x4DC34），`ADD ESP,0x14` |
 | 0001ce01-0001ce06 | src/anim/anicombt.c:370、385 | 行為相同 | `INC EDI`（`i++`，`continue` 也跳到這裡）；`CMP EDI,[ESP+0x44]`、`JGE`：有號比較 `i < (int)target_count`，`target_count` ≤ 0 時內層 0 次，仍照樣複製畫面與等待 |
 | 0001ce0c-0001ce2d | src/anim/anicombt.c:371-377 | 行為相同 | 第 4 個參數 `target_idx_array` 加 `i` 讀 1 byte 零延伸，×5、`SHL 4` 得 ×0x50（`runtime_char` 的大小），加 `[0x53a45]` `data_fd2_battle_runtime_char_array_ptr`；`MOVZX` 讀 +0 `pos_x`、+1 `pos_y`、+2 `sprite_slot`，三個都在視窗檢查之前讀，重建版的暫存器與先後相同 |

@@ -91,13 +91,13 @@ void fd2_set_bgm_track_with_fade(uint32 /* enum bgm_track */ track_id,
 }
 
 /* ----------------------------------------------------------------
- * fd2_load_status_effect_sfx @ 0x1D4CB (5 callers, 6 call sites)
+ * fd2_load_spell_sfx_bank @ 0x1D4CB (5 callers, 6 call sites)
  *
  * Loads the spell-effect SFX bank (FDOTHER.DAT resource
  * FDOTHER_SPELL_SFX_BANK) and keeps it in
- * data_fd2_audio_status_effect_sfx_handle_ptr, the bank the spell
+ * data_fd2_audio_spell_sfx_bank_buf_ptr, the bank the spell
  * animations pass to fd2_play_sfx_with_handle;
- * fd2_stop_and_free_status_effect_sfx frees it again.
+ * fd2_stop_and_free_spell_sfx_bank frees it again.
  *
  * Callers: fd2_spell_selection_menu_main, fd2_apply_use_effect_dispatch,
  * fd2_execute_ai_offensive_spell, fd2_cast_screen_wide_spell_with_fade
@@ -114,21 +114,21 @@ void fd2_set_bgm_track_with_fade(uint32 /* enum bgm_track */ track_id,
  * No parameters. The original leaves the loaded pointer in EAX, but no
  * caller reads it, so the rebuild returns void.
  * ---------------------------------------------------------------- */
-void fd2_load_status_effect_sfx(void)
+void fd2_load_spell_sfx_bank(void)
 {
-    data_fd2_audio_status_effect_sfx_handle_ptr = 0;
-    data_fd2_audio_status_effect_sfx_handle_ptr =
+    data_fd2_audio_spell_sfx_bank_buf_ptr = 0;
+    data_fd2_audio_spell_sfx_bank_buf_ptr =
         (uint8 *)fd2_load_dat_resource(
             (uint32)data_fd2_string_resource_filename_fdother_dat,
             0, FDOTHER_SPELL_SFX_BANK);
 }
 
 /* ----------------------------------------------------------------
- * fd2_stop_and_free_status_effect_sfx @ 0x1d4f6 (5 callers)
+ * fd2_stop_and_free_spell_sfx_bank @ 0x1d4f6 (5 callers)
  *
- * Teardown counterpart to fd2_load_status_effect_sfx: stop SFX
+ * Teardown counterpart to fd2_load_spell_sfx_bank: stop SFX
  * sample slot 0 and free the bank held in
- * data_fd2_audio_status_effect_sfx_handle_ptr. Callers: the spell
+ * data_fd2_audio_spell_sfx_bank_buf_ptr. Callers: the spell
  * selection menu, the use-effect dispatcher, the AI offensive spell,
  * the summon cast, and fd2_chapter_25_init (which loaded its
  * earthquake bank into the same pointer).
@@ -144,11 +144,11 @@ void fd2_load_status_effect_sfx(void)
  * the compiler; that function lives in another file here, so the
  * rebuild keeps its own epilogue).
  * ---------------------------------------------------------------- */
-void fd2_stop_and_free_status_effect_sfx(void)
+void fd2_stop_and_free_spell_sfx_bank(void)
 {
     fd2_play_sfx_with_handle(
-        (uint32)data_fd2_audio_status_effect_sfx_handle_ptr, SFX_STOP, 1);
-    free((void *)data_fd2_audio_status_effect_sfx_handle_ptr);
+        (uint32)data_fd2_audio_spell_sfx_bank_buf_ptr, SFX_STOP, 1);
+    free((void *)data_fd2_audio_spell_sfx_bank_buf_ptr);
 }
 
 /* ----------------------------------------------------------------
@@ -213,9 +213,9 @@ void fd2_play_sfx_with_handle(uint32 sfx_table_base, int sfx_id,
  * sample slot, data_fd2_audio_sfx_sample_handle_1. It is the twin of
  * fd2_play_sfx_with_handle, which drives slot 0; having two slots lets a
  * sound on this slot play without cutting off one on the other. Callers:
- * the summon-spell animations (fd2_tick_summon_spell_main_animation_state,
- * fd2_tick_summon_spell_minor_animation_state, the four
- * fd2_tick_summon_anim_variant_* functions, fd2_execute_summon_spell_cast),
+ * the cast animations (fd2_tick_cast_anim_skyfire,
+ * fd2_tick_cast_anim_death_curse, _shock,
+ * _thunderbolt, _divine_thunder and _holy_bolt, fd2_execute_summon_spell_cast),
  * fd2_enemy_turn_action_dispatcher and fd2_handle_tile_event_interaction
  * (both play COMMON_SFX_TREASURE when a unit takes a tile-event treasure),
  * fd2_run_recruitment_or_branch_screen and the title
@@ -331,16 +331,15 @@ uint8 *fd2_load_figani_sfx_bank(anim_sheet *pose_sheet)
  * request is never skipped. */
 uint8 data_fd2_audio_bgm_last_set_track_id = 0xFF;
 
-/* data_fd2_audio_status_effect_sfx_handle_ptr @ 0x53B13
+/* data_fd2_audio_spell_sfx_bank_buf_ptr @ 0x53B13
  *
- * Loaded SFX bank of the spell animations, passed to fd2_play_sfx_with_handle: a
- * pointer to the bank data, not a handle. fd2_load_status_effect_sfx loads
+ * Loaded SFX bank of the spell animations, passed to fd2_play_sfx_with_handle. fd2_load_spell_sfx_bank loads
  * FDOTHER_SPELL_SFX_BANK into it. fd2_chapter_25_init loads
  * FDOTHER_EARTHQUAKE_SFX_BANK instead, for its earthquake.
  *
- * fd2_stop_and_free_status_effect_sfx frees the bank and leaves the old address here;
+ * fd2_stop_and_free_spell_sfx_bank frees the bank and leaves the old address here;
  * the next load overwrites it. */
-uint8 *data_fd2_audio_status_effect_sfx_handle_ptr;
+uint8 *data_fd2_audio_spell_sfx_bank_buf_ptr;
 
 /* data_fd2_audio_bgm_sequence_data_buf_ptr @ 0x53EE0
  *

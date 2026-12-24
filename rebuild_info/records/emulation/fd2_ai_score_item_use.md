@@ -18,7 +18,7 @@
 - 其他讀到的遊戲資料用快照的值：每個單位的座標、旗標與隊伍（fd2_compute_aoe_targets、fd2_scan_chars_along_line_with_team_filter）、tile map 與圖塊屬性（範圍的洪水填充）、地圖寬高、游標的世界座標（直線掃描借用後還原）、道具表與法術表。
 - 亂數：函式與它呼叫的函式都不抽亂數，不設種子。
 - 起始快照：CH02 與 CH26 的戰場起點。CH02 是小地圖（27×21）、單位分成幾群；CH26 是大地圖（31×47）、57 個單位，整局差分的案例 ch26_end_turn 也在這一章進入本函式。
-- 堆積擁有者與指標欄位：`data_fd2_battle_runtime_char_array_ptr`（0x156B1 讀出當陣列基底）、`data_fd2_battle_tile_map_ptr`（0x15772、0x157DE 讀出傳給 fd2_battle_reset_tile_transient_state，範圍標記寫在它所指的區塊）、`data_fd2_tile_attribute_flags_buffer_ptr`（fd2_compute_aoe_targets 傳給洪水填充）；洪水填充把這三個區塊與消耗表的位址存進 `data_fd2_battle_pathfind_battle_tile_map_ptr`、`data_fd2_battle_pathfind_move_cost_table_ptr`、`data_fd2_battle_pathfind_tile_attribute_table_ptr`，所以這三個全域也是指標欄位。malloc 的瞄準格緩衝區不屬於任何擁有者，只計數。
+- 堆積擁有者與指標欄位：`data_fd2_battle_runtime_char_array_ptr`（0x156B1 讀出當陣列基底）、`data_fd2_battle_tile_map_ptr`（0x15772、0x157DE 讀出傳給 fd2_battle_reset_tile_transient_state，範圍標記寫在它所指的區塊）、`data_fd2_tile_attribute_table_ptr`（fd2_compute_aoe_targets 傳給洪水填充）；洪水填充把這三個區塊與消耗表的位址存進 `data_fd2_battle_pathfind_battle_tile_map_ptr`、`data_fd2_battle_pathfind_move_cost_table_ptr`、`data_fd2_battle_pathfind_tile_attribute_table_ptr`，所以這三個全域也是指標欄位。malloc 的瞄準格緩衝區不屬於任何擁有者，只計數。
 - 回傳值：兩條返回路徑都是 0（0x156F2、0x15876），比 32 位元。結果寫在 `data_fd2_battle_ai_best_item_score`、`_target_x`、`_target_y`、`_slot`（0x1568F、0x15808-0x15823），由遊戲資料寫入的比對涵蓋。
 - 洪水填充在 `data_fd2_battle_pathfind_step_stack` 留下的內容兩邊不同，依例外紀錄 `exceptions/pathfind-step-stack-scratch.md` 不比對寫入。
 - 指令上限：8 格全滿的單位在大地圖上每個瞄準格都要重設整張 tile map，放寬到 30000000。
@@ -34,10 +34,10 @@ arg 0-2
 maxsteps 30000000
 owner data_fd2_battle_runtime_char_array_ptr
 owner data_fd2_battle_tile_map_ptr
-owner data_fd2_tile_attribute_flags_buffer_ptr
+owner data_fd2_tile_attribute_table_ptr
 pointer data_fd2_battle_runtime_char_array_ptr+0
 pointer data_fd2_battle_tile_map_ptr+0
-pointer data_fd2_tile_attribute_flags_buffer_ptr+0
+pointer data_fd2_tile_attribute_table_ptr+0
 pointer data_fd2_battle_pathfind_battle_tile_map_ptr+0
 pointer data_fd2_battle_pathfind_move_cost_table_ptr+0
 pointer data_fd2_battle_pathfind_tile_attribute_table_ptr+0

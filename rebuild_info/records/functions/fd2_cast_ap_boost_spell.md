@@ -6,13 +6,13 @@
 - 第 1 個堆疊參數（入口 ESP +4，cdecl 堆疊呼叫，呼叫者清除；結尾經 0x1317D 的 `ADD ESP,0xC`、POP 四個暫存器與不帶位元組數的 RET 返回）：施法者的 `runtime_char` 索引，只原樣轉傳給 fd2_animate_spell_impact_per_target 與 fd2_animate_status_effect_overlay_flicker 的第 1 個參數，而兩者都不讀它。依據：0002273c, 00022740, 00022752, 00022756, 0002282a
 - 第 2 個堆疊參數（入口 ESP +8）：目標數，轉傳給兩個動畫函式當第 3 個參數，並當逐目標迴圈的有號上限。依據：00022736, 0002274c, 0002276f, 00022773
 - 第 3 個堆疊參數（入口 ESP +0xC）：目標的 `runtime_char` 索引 byte 陣列位址，轉傳給兩個動畫函式當第 4 個參數，迴圈中每項乘 0x50 取目標紀錄。依據：00022732, 00022748, 00022779, 0002277d, 000227b2
-- 沒有回傳值的用途：收尾呼叫 fd2_composite_battle_frame(0) 與 fd2_animate_spell_projectile_paths 後 JMP 到 0x1317D 的共用框架釋放段，不設定 EAX。依據：0002281b-0002282a
+- 沒有回傳值的用途：收尾呼叫 fd2_composite_battle_frame(0) 與 fd2_animate_floating_damage_queue 後 JMP 到 0x1317D 的共用框架釋放段，不設定 EAX。依據：0002281b-0002282a
 
 ## 手寫組語函式
 - 否：入口是 `PUSH 0x30` 加 `CALL __CHK` 的編譯器序言，保存四個暫存器並 `SUB ESP,0xC`；浮點轉整數是 Watcom 的 FILD／FMUL／FLD1／FADDP／__CHP／FISTP 寫法，有號取餘用 SAR 31 加 IDIV，0x2281B 起的收尾被 fd2_cast_dp_boost_spell 以 JGE 共用，結尾 JMP 到其他函式共用的 0x1317D 框架釋放段，都是編譯器產生的寫法。依據：00022721, 00022726, 0002272b-0002272f, 000227c8, 000227d3-000227ee, 0002281b, 0002282a
 
 ## 時序敏感
-- 否：本體的逐目標迴圈只讀寫 `runtime_char` 欄位、呼叫直線的亂數函式與只入列不繪製的 fd2_show_damage_number／fd2_show_miss_indicator，沒有等待或硬體存取；畫格節奏由另外認定的 fd2_animate_spell_impact_per_target、fd2_animate_spell_projectile_paths 決定。依據：00022740, 0002276f-00022816, 00022825
+- 否：本體的逐目標迴圈只讀寫 `runtime_char` 欄位、呼叫直線的亂數函式與只入列不繪製的 fd2_show_damage_number／fd2_show_miss_indicator，沒有等待或硬體存取；畫格節奏由另外認定的 fd2_animate_spell_impact_per_target、fd2_animate_floating_damage_queue 決定。依據：00022740, 0002276f-00022816, 00022825
 
 ## 計算類函式
 - 是：對每個增益計時為 0 的目標以亂數 %4 +2 設定 2～5 回合計時、以 (int)(1.0 + 攻擊力 ×0.15) 的浮點截斷算出攻擊力增加量加到 uint16 攻擊力，並把（等級，職業 9～0x18 再加 30）×2 累加到 data_fd2_battle_pending_xp_credit；輸入包含攻擊力、等級、職業、計時與亂數種子，空間大，需要函式級模擬差分確認浮點截斷、16 位元環繞與有號取餘。依據：00022793-000227a9, 000227bc-000227d0, 000227d3-000227ee, 00022806, 0002280a-00022810

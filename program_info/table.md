@@ -15,7 +15,7 @@ Ghidra 位址、由誰消費，欄位語意細節一律引到對應的 assets �
   核心表 `data_fd2_battle_item_effect_table` @0x602AD、`data_fd2_battle_spell_effect_table` @0x619FD、
   `data_fd2_battle_enemy_data_table` @0x61AF9、`data_fd2_battle_character_base_table` @0x61DA1、
   `data_fd2_battle_character_growth_table` @0x620A1、`data_fd2_battle_spell_learning_table` @0x626B3、
-  `data_fd2_chapter_intro_metadata_table` @0x6238D。
+  `data_fd2_chapter_town_metadata_table` @0x6238D。
 - 相關資源：無外部資源檔；所有表均編譯進 FD2.LE 的唯讀資料段。欄位值細節見
   `assets/tables/*.md` 與 `assets/{items,spells,enemies,characters,jobs}.md`。
 
@@ -25,14 +25,14 @@ Ghidra 位址、由誰消費，欄位語意細節一律引到對應的 assets �
 |---|---|---|---|---|
 | `table.c` | 13 個 leaf accessor 函數（無資料） | accessor @0x4DB84、0x4E48D–0x4E7F8 | — | 各子系統（透過 accessor） |
 | `orphan.c` | orphan 唯讀表 | `data_fd2_orphan_packed3_table` @0x60181（byte[300]） | — | 無（dead accessor） |
-| `btltab.c` | 戰鬥數值常數／修正表／召喚動畫 | `data_fd2_battle_job_magic_resist_table` @0x51F96（dword[28]） | `job_magic_resist.md`、`job_crit.md` | `battle.md` |
-| `btltab2.c` | 召喚／受擊動畫參數、浮動傷害佇列 | `data_fd2_battle_summon_main_anim_12slot_y_offset_table` @0x52460（int[12]） | — | `battle.md`、`anim.md` |
+| `btltab.c` | 戰鬥數值常數／修正表／施法動畫 handler 表 | `data_fd2_battle_job_magic_resist_table` @0x51F96（dword[28]） | `job_magic_resist.md`、`job_crit.md` | `battle.md` |
+| `btltab2.c` | 施法動畫參數、戰鬥面板位置、浮動傷害佇列 | `data_fd2_battle_cast_anim_thunderbolt_x_offset_table`（int[10]） | — | `battle.md`、`anim.md` |
 | `btltab3.c` | 10 張核心玩法資料表（+ 少量 BSS 暫存） | 見下方「核心玩法資料表與 accessor」 | `item_effect.md`、`spell_effect.md`、`enemy_data.md`、`character_base.md`、`character_growth.md`、`spell_learning.md` | `battle.md`、`spell.md`、`field.md`、`town_menu.md`、`ui_menu.md` |
-| `chtab.c` | 章末演出座標（ch03–12）、片尾配樂觸發幀 | `data_fd2_chapter_ending_music_trigger_frames` @0x5204E（int[15]） | — | `field.md`、`anim.md` |
-| `chtab2.c` | 章末演出座標（ch12–18）、片尾 credit、intro 立繪座標 | `data_fd2_chapter_combat_cinematic_mode_per_chapter` @0x52363（byte[30]） | — | `field.md`、`anim.md` |
-| `chtab3.c` | 章節 intro metadata、cutscene 腳本指標表 | `data_fd2_chapter_intro_metadata_table` @0x6238D（26×31 bytes） | `chapter_intro_metadata.md` | `field.md`、`town_menu.md` |
-| `gfxtab.c` | 圓形／散射動畫浮點常數、tile 動畫 palette | `data_fd2_graphics_tile_anim_palette_phase_lookup` @0x51A97（byte[20]） | — | `gfx.md` |
-| `anitab.c` | 法術／召喚動畫參數、palette 循環表 | `data_fd2_animation_palette_cycle_rgb_table` @0x60003（byte[93]） | — | `anim.md` |
+| `chtab.c` | 章末演出座標（ch03–12）、標題片頭閃光觸發列 | `data_fd2_animation_title_attract_flash_trigger_rows` @0x5204E（int[15]） | — | `field.md`、`anim.md` |
+| `chtab2.c` | 章末演出座標（ch12–18）、片尾 credit、城鎮設施位置 | `data_fd2_chapter_combat_cinematic_default_terrain_table` @0x52363（byte[30]） | — | `field.md`、`anim.md` |
+| `chtab3.c` | 各章城鎮 metadata、cutscene 腳本指標表 | `data_fd2_chapter_town_metadata_table` @0x6238D（26×31 bytes） | `chapter_town_metadata.md` | `field.md`、`town_menu.md` |
+| `gfxtab.c` | 圓形／散射動畫浮點常數、移動範圍變色表索引 | `data_fd2_graphics_range_mark_remap_table_idx_lookup` @0x51A97（byte[20]） | — | `gfx.md` |
+| `anitab.c` | 法術動畫參數、palette 循環表 | `data_fd2_animation_palette_cycle_rgb_table` @0x60003（byte[93]） | — | `anim.md` |
 | `audtab.c` | 章節 BGM 音軌、SFX bank、腳步聲節奏 | `data_fd2_audio_per_chapter_player_turn_bgm_track` @0x51E63（byte[30]） | — | `audio.md` |
 | `dlgtab.c` | 對話框模板、商店對話文字 id 表 | `data_fd2_dialog_shop_buy_for_dialog_text_id_table` @0x526FA（short[6]） | — | `dialog.md` |
 | `strtab.c` | OOM 訊息、資源檔名、格式模板等字串常數 | `data_fd2_string_resource_filename_fdtxt_dat` @0x51A43（string） | — | `save.md`、`rsrc.md`、`ui_menu.md`、`field.md` |
@@ -55,8 +55,8 @@ town_menu / ui_menu 各子系統以統一入口取表。並非每張表都有專
 |---|---|---|---|
 | `fd2_get_class_promotion_data_entry` @0x4E48D | `data_fd2_battle_class_promotion_data_table` @0x615FE | 36 × 2 B | `class_id - 0x20`（class_id >= 0x20） |
 | `fd2_get_spell_learning_entry` @0x4E4A2 | `data_fd2_battle_spell_learning_table` @0x626B3 | 20 × 12 B | 學法索引（來自 growth +0x0A） |
-| `fd2_get_chapter_intro_metadata_entry` @0x4E4B9 | `data_fd2_chapter_intro_metadata_table` @0x6238D | 26 × 31 B | `chapter_id - 1`（1-based 章號） |
-| `fd2_get_char_growth_entry` @0x4E4D1 | `data_fd2_battle_character_growth_table` @0x620A1 | 68 × 11 B | 立繪／角色 id（0..67） |
+| `fd2_get_chapter_town_metadata_entry` @0x4E4B9 | `data_fd2_chapter_town_metadata_table` @0x6238D | 26 × 31 B | `chapter_id - 1`（1-based 章號） |
+| `fd2_get_char_growth_entry` @0x4E4D1 | `data_fd2_battle_character_growth_table` @0x620A1 | 68 × 11 B | form_id（0..67） |
 | `fd2_get_char_base_entry` @0x4E4E8 | `data_fd2_battle_character_base_table` @0x61DA1 | 32 × 24 B | `char_id`（0..0x1F） |
 | `fd2_get_enemy_data_entry` @0x4E4FF | `data_fd2_battle_enemy_data_table` @0x61AF9 | 68 × 10 B | 敵人相對 idx =（class/portrait id − 0x44），0..0x43 |
 | `fd2_get_spell_effect_entry` @0x4E516 | `data_fd2_battle_spell_effect_table` @0x619FD | 36 × 7 B | `spell_id`（0..0x23） |
@@ -89,10 +89,10 @@ town_menu / ui_menu 各子系統以統一入口取表。並非每張表都有專
 - **character_growth**（0x620A1，68×11）：每 stat 佔 2 byte，`byte[0]` = 每級最小成長、`byte[1]` =
   exclusive 上界（實際最大成長 = byte−1；`byte == min` 時成長固定為 min）；`+0x0A` = 學法索引
   （0xFF = 無）。公式與特例見 `assets/tables/character_growth.md`。
-- **chapter_intro_metadata**（0x6238D，26×31）：`+0 bCategory` 是 intro 畫面外觀變體碼（值域 0/1/2，
-  決定 intro panel 背景資源與立繪座標列），**不是** story/battle 章節旗標；story/battle 分派由
-  `data_fd2_chapter_per_chapter_category_table`（chtab3.c）決定。細節見
-  `assets/tables/chapter_intro_metadata.md`。
+- **chapter_town_metadata**（0x6238D，26×31）：`+0 bCategory` 是城鎮畫面外觀變體碼（值域 0/1/2，
+  決定城鎮圖資源與設施位置表的列），**不是** story/battle 章節旗標；story/battle 分派由
+  `data_fd2_chapter_no_town_flag_table`（chtab3.c）決定。細節見
+  `assets/tables/chapter_town_metadata.md`。
 - **movement_cost**（0x61646，29×20）：每列是某 job 的 per-tile-type 移動成本；回傳指標交給 flood-fill／
   尋路常式當成本表。移動範圍與尋路機制見 `pathfind.md`。
 

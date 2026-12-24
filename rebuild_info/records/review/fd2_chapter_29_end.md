@@ -9,7 +9,7 @@
 | 000254be-000254c5 | src/field/chend2.c:881 | 行為相同 | 推入起始角色索引 0x14，呼叫 0x35BBA fd2_kill_runtime_chars_from_index_to_end（cdecl 一個參數，`int32`），`ADD ESP,4` 清除 |
 | 000254c8-000254d8 | src/field/chend2.c:882-883 | 行為相同 | 32 位元讀取 [0x53A45] `data_fd2_battle_runtime_char_array_ptr` 到 EBX，加 0x640（0x14 × `runtime_char` 大小 0x50）指向第 0x14 個元素；`MOV byte [EBX+7],0x7E` 寫 `form_id`、`MOV byte [EBX+8],0x7E` 寫 `char_id`，值都是 `UNIT_SKY_FIEND`。src/ 以 `[0x14]` 索引兩次寫入同一元素的兩個 `uint8` 欄位，寫入順序與寬度相同；指標在兩次寫入之間不會改變，編譯器只讀一次 |
 | 000254dc-00025500 | src/field/chend2.c:884-885 | 行為相同 | 同第 2 段的九個參數，頁編號 0xB；呼叫 0x15F84 fd2_display_dialog_scene，`ADD ESP,0x24` 清除 |
-| 00025503-0002550a | src/field/chend2.c:886 | 行為相同 | 推入出場群組 9，呼叫 0x10B4E fd2_load_chapter_portraits_and_dump_tmp（cdecl 一個參數），`ADD ESP,4` 清除 |
+| 00025503-0002550a | src/field/chend2.c:886 | 行為相同 | 推入出場群組 9，呼叫 0x10B4E fd2_place_spawn_group_and_dump_tmp（cdecl 一個參數），`ADD ESP,4` 清除 |
 | 0002550d-00025516 | src/field/chend2.c:887 | 行為相同 | 先推入目標 Y＝8、後推入目標 X＝9，呼叫 0x135DD fd2_pan_cursor_and_window（cdecl 兩個參數），`ADD ESP,8` 清除。src/ 的引數順序 (9, 8) 相同 |
 | 00025519-00025522 | src/field/chend2.c:888 | 行為相同 | 先推入 Y＝0xA、後推入 X＝0xF，呼叫 0x12CEA fd2_pan_cursor_to_tile_animated（cdecl 兩個參數），`ADD ESP,8` 清除。src/ 的引數 (0xF, 10) 相同 |
 | 00025525-0002553a | src/field/chend2.c:889 | 行為相同 | 由右至左推入 0xA、0xF、0xA、0xF（第 5～2 個參數），再以 32 位元讀取 [0x53BEB] `data_fd2_battle_runtime_char_count`（`int32`）到 EBX、`DEC EBX` 後推入當第 1 個參數；呼叫 0x22253 fd2_animate_warp_teleport_char（cdecl 五個參數），`ADD ESP,0x14` 清除。src/ 的 `data_fd2_battle_runtime_char_count - 1` 是 32 位元減 1，傳給 `uint32` 參數時位元相同；其餘四個引數順序與值相同 |

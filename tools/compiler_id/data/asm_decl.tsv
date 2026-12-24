@@ -24,7 +24,7 @@ fd2_pathfind_to_destination	5	0	4	3	491	455	492	450	modify [eax ebx ecx edx]	dir
 fd2_blit_palette_remap_with_sprite_mask	1	1	1	1	110	110	79	79	modify [eax ebx ecx edx]	uniform	工具標出的 1 處（0x21D0D）是 MOVZX BX 之後 SUB ECX,EBX 讀到高半部，結果只取低 16 位元，不是留值
 fd2_get_class_promotion_data_entry	3	0	3	3	296	265	264	231	modify [eax ebx ecx edx]	direct	-
 fd2_get_spell_learning_entry	1	0	1	1	211	211	187	187	modify [eax ebx ecx edx]	uniform	-
-fd2_get_chapter_intro_metadata_entry	7	0	5	7	562	562	534	534	modify [eax ebx ecx edx]	uniform	-
+fd2_get_chapter_town_metadata_entry	7	0	5	7	562	562	534	534	modify [eax ebx ecx edx]	uniform	-
 fd2_get_char_growth_entry	4	0	4	4	824	723	789	702	modify [eax ebx ecx edx]	direct	-
 fd2_get_char_base_entry	2	0	2	2	536	480	524	470	modify [eax ebx ecx edx]	direct	-
 fd2_get_enemy_data_entry	4	0	4	4	904	878	853	850	modify [eax ebx ecx edx]	direct	-

@@ -123,7 +123,7 @@ walk 後正確 → 收斂到 cursor_move 的號性。
 
 **症狀**：進入村莊商店時，腳步聲還沒播完就被店主問候的對話音效切斷。純功能看一切正常 —— 這是時序問題。
 
-**根因（一句）**：`fd2_blit_scaled_chapter_pose`（chapter-intro pose zoom 過場的純 CPU 縮放 loop）的
+**根因（一句）**：`fd2_blit_scaled_town_picture`（離開城鎮設施時縮放過場的純 CPU 縮放 loop）的
 取整除法，`src/` 誤 emit 成 `>>7`（2 指令）而非原版有號 `/128`（6 指令）；in-bounds guard 保證結果
 相同（功能等價），但每像素少約 4 指令 → 進場過場變快、短於固定時長的腳步聲 SFX → 店主問候的
 typewriter SFX 一啟動，它的 `AIL_stop_sample` 就把還沒播完的腳步聲切掉。
@@ -226,7 +226,7 @@ Layer-2 例外亦見 `../equivalence/rules.md`。
 
 | 位置 | 指令 | 索引暫存器 |
 |---|---|---|
-| 清單 `fd2_render_promote_members_grid` @ `0x30B5A` | `MOVSX EAX, word ptr [EAX*2 + 0x5266B]` | `job_id - 1`（另有 DEC） |
+| 清單 `fd2_render_revive_members_grid` @ `0x30B5A` | `MOVSX EAX, word ptr [EAX*2 + 0x5266B]` | `job_id - 1`（另有 DEC） |
 | 確認 `fd2_run_revive_menu_main` @ `0x30EE1` | `MOVSX ESI, word ptr [EAX*2 + 0x52669]` | `job_id`（-1 已折進基底） |
 
 兩式都等於 `0x52669 + 2 * job_id`。重建版讀到的鄰居值使金額完全走樣：`job_id = 1` 讀到
@@ -234,7 +234,7 @@ Layer-2 例外亦見 `../equivalence/rules.md`。
 `job_id` 再大就一路讀進浮點常數的位元組。
 
 **修法**（commit `0c3ffe12`）：改成與清單端同表同索引的
-`data_fd2_ui_per_job_revive_or_promote_cost_table[job_id - 1]`。改動只影響 EXE 4 個 byte、
+`data_fd2_ui_per_job_revive_cost_table[job_id - 1]`。改動只影響 EXE 4 個 byte、
 兩處（該 load 的 disp32 與其 fixup record 的 target）。
 
 **教訓 / 正典**：**eqcheck 驗不出這一類修正** —— 改動落在 fixup site 與其 record 上，正好是

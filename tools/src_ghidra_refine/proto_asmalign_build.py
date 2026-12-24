@@ -111,8 +111,8 @@ REMAP2 = [
 ]
 
 # ---- fd2_rle_blit_sprite @ 0x4E63D -------------------------------------------------------
-W = "data_fd2_graphics_rle_blit_cur_width"
-R = "data_fd2_graphics_rle_blit_remaining_rows"
+W = "data_fd2_graphics_blit_width"
+R = "data_fd2_graphics_blit_row_count"
 RLE = [
     "push ebp", "mov ebp,esp", "push edi", "push esi", "push ebx",
     "mov esi,[ebp+8]", "lodsw", "mov %s,ax" % W, "lodsw", "mov %s,ax" % R,

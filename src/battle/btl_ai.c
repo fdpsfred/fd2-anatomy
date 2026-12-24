@@ -148,7 +148,7 @@ void fd2_enemy_turn_phase_team0(void)
  *
  * The target comes from the selection globals that
  * fd2_ai_score_physical_attack leaves behind:
- * data_fd2_battle_ai_best_physical_target_x/_y (the tile to walk to)
+ * data_fd2_battle_ai_best_physical_move_x/_y (the tile to walk to)
  * and data_fd2_battle_ai_best_physical_target_idx (the defender). The
  * defender index is read from its global at every use, as the
  * original does (each use is a PUSH dword [0x53C4B]).
@@ -161,8 +161,8 @@ void fd2_enemy_turn_phase_team0(void)
  *      target tile, restore the cursor-only overlay, pan the cursor to
  *      the defender and turn the attacker toward it;
  *   2. game speed flag set (fast mode): redraw the battle frame, turn
- *      the defender toward the attacker if it can counter, show the
- *      speech bubbles, draw the defender's HP bar (and the attacker's
+ *      the defender toward the attacker if it can counter, open the
+ *      combat panels, draw the defender's HP bar (and the attacker's
  *      when the defender can counter) straight onto the VGA screen,
  *      then play the hit with HP drain. If the defender survived and
  *      can counter, turn both to face each other, draw both panels and
@@ -178,15 +178,15 @@ void fd2_enemy_turn_phase_team0(void)
 int fd2_execute_ai_physical_attack(uint32 attacker_idx,
                                     uint32 team_selector)
 {
-    uint32 bubble_pos;
+    uint32 panel_pos_pair;
     int n_drops;
     uint8 drops_buf[12];
 
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
     fd2_pan_cursor_to_char(attacker_idx);
     fd2_ai_walk_to_target_tile(
-        data_fd2_battle_ai_best_physical_target_x,
-        data_fd2_battle_ai_best_physical_target_y,
+        data_fd2_battle_ai_best_physical_move_x,
+        data_fd2_battle_ai_best_physical_move_y,
         attacker_idx, team_selector);
     data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_CURSOR_ONLY;
     fd2_pan_cursor_to_char(data_fd2_battle_ai_best_physical_target_idx);
@@ -205,18 +205,18 @@ int fd2_execute_ai_physical_attack(uint32 attacker_idx,
             fd2_face_char_toward_target(
                 data_fd2_battle_ai_best_physical_target_idx, attacker_idx);
 
-        /* bubble_pos points at the {x, y} pairs: the first is the
+        /* panel_pos_pair points at the {x, y} pairs: the first is the
          * defender's panel, the next one the attacker's. */
-        bubble_pos = fd2_animate_combat_speech_bubbles(
+        panel_pos_pair = fd2_animate_combat_panels_open(
             attacker_idx, data_fd2_battle_ai_best_physical_target_idx);
         fd2_render_combatant_hp_bar_proportional(
             SCREEN_BASE, SCREEN_PITCH,
-            data_fd2_battle_ai_best_physical_target_idx, bubble_pos);
+            data_fd2_battle_ai_best_physical_target_idx, panel_pos_pair);
         if (fd2_check_can_counter_attack(
                 attacker_idx, data_fd2_battle_ai_best_physical_target_idx) == 1)
             fd2_render_combatant_hp_bar_proportional(
                 SCREEN_BASE, SCREEN_PITCH, attacker_idx,
-                bubble_pos + sizeof(combat_bubble_pos));
+                panel_pos_pair + sizeof(combat_panel_pos));
 
         fd2_clear_all_chars_facing();
         /* The hit returns the defender's remaining HP (0 = it died).
@@ -226,7 +226,7 @@ int fd2_execute_ai_physical_attack(uint32 attacker_idx,
          * original (0x155B1-0x155D3). */
         if ((fd2_animate_combat_hit_with_hp_drain(
                  attacker_idx, data_fd2_battle_ai_best_physical_target_idx,
-                 bubble_pos) != 0) &
+                 panel_pos_pair) != 0) &
             (fd2_check_can_counter_attack(
                  attacker_idx, data_fd2_battle_ai_best_physical_target_idx) == 1)) {
             fd2_face_char_toward_target(
@@ -234,11 +234,11 @@ int fd2_execute_ai_physical_attack(uint32 attacker_idx,
             fd2_face_char_toward_target(
                 data_fd2_battle_ai_best_physical_target_idx, attacker_idx);
             fd2_render_combat_combatant_panels(
-                bubble_pos, attacker_idx,
+                panel_pos_pair, attacker_idx,
                 data_fd2_battle_ai_best_physical_target_idx);
             fd2_animate_combat_hit_with_hp_drain(
                 data_fd2_battle_ai_best_physical_target_idx, attacker_idx,
-                bubble_pos + sizeof(combat_bubble_pos));
+                panel_pos_pair + sizeof(combat_panel_pos));
         }
     } else {
         fd2_play_full_combat_cinematic(
@@ -339,11 +339,11 @@ int fd2_execute_ai_offensive_spell(uint32 caster_idx, uint32 team)
                 data_fd2_battle_ai_best_spell_id,
                 (uint32)n_targets, (uint32)target_buf);
         } else {
-            fd2_load_status_effect_sfx();
+            fd2_load_spell_sfx_bank();
             data_fd2_battle_spell_handler_table
                 [data_fd2_battle_ai_best_spell_id](
                     caster_idx, (uint32)n_targets, target_buf);
-            fd2_stop_and_free_status_effect_sfx();
+            fd2_stop_and_free_spell_sfx_bank();
         }
 
         n_drops = fd2_collect_dead_char_drops((uint32)drops_buf);
@@ -725,7 +725,7 @@ rest_if_idle:
             goto end_turn;
         data_fd2_battle_cursor_overlay_mode = CURSOR_OVERLAY_NONE;
         fd2_pan_cursor_to_char(char_idx);
-        if (data_fd2_field_map_tile_event_consumed_flags_ptr[tile_event] != 0)
+        if (data_fd2_chapter_event_state_ptr[tile_event] != 0)
             goto seek_advance;
         if (fd2_find_tile_with_attribute_match(tile_event,
                                                (uint32)pickup_pos) != 0)
@@ -736,15 +736,15 @@ rest_if_idle:
         actor = (runtime_char *)((uint8 *)data_fd2_battle_runtime_char_array_ptr
                             + char_idx * RUNTIME_CHAR_SIZE);
         if (actor->pos_x == pickup_pos[0] && actor->pos_y == pickup_pos[1]) {
-            ai_param1 = data_fd2_tile_event_data_table_ptr->pickups[tile_event].kind;
-            ai_param2 = data_fd2_tile_event_data_table_ptr->pickups[tile_event].param;
+            ai_param1 = data_fd2_chapter_battle_setup_ptr->pickups[tile_event].kind;
+            ai_param2 = data_fd2_chapter_battle_setup_ptr->pickups[tile_event].param;
             if (ai_param1 < DROP_EVENT) {
                 actor->drop.kind = (uint8)ai_param1;
                 actor->drop.param = (uint16)ai_param2;
                 if (ai_param1 == DROP_ITEM)
                     fd2_add_item_to_inventory(char_idx, ai_param2);
             }
-            data_fd2_field_map_tile_event_consumed_flags_ptr[tile_event] = 1;
+            data_fd2_chapter_event_state_ptr[tile_event] = 1;
             fd2_play_sfx_sample_from_bank(
                 (uint32)data_fd2_audio_fdother_sfx_bank_buf_ptr,
                 COMMON_SFX_TREASURE, 1);

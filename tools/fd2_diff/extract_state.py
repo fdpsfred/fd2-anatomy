@@ -105,10 +105,10 @@ def extract(sav_path):
 # DGROUP physical base (DGROUP is loaded page-aligned). The block set and
 # lengths mirror tests/play/replay.c DUMPMEM so MEM.BIN compares 1:1.
 PTR_GLOBALS = {
-    "TILEEVT": "data_fd2_tile_event_data_table_ptr",
+    "TILEEVT": "data_fd2_chapter_battle_setup_ptr",
     "ROSTER": "data_fd2_shared_menu_party_roster_buffer_ptr",
     "RUNCHAR": "data_fd2_battle_runtime_char_array_ptr",
-    "CONSUMED": "data_fd2_field_map_tile_event_consumed_flags_ptr",
+    "CONSUMED": "data_fd2_chapter_event_state_ptr",
     "TILEMAP": "data_fd2_battle_tile_map_ptr",
     "COUNT": "data_fd2_battle_runtime_char_count",
 }

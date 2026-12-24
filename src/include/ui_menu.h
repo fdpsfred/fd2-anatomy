@@ -19,7 +19,7 @@ enum gold_display {
  * GAME_TEXT_TOWN_SIGN_BASE + option; the per-option tables of the town
  * screens are indexed by it. Left/right cycle through TOWN_MENU_TAVERN ..
  * TOWN_MENU_CYCLE_LAST; the mystery shop is reached only with the hidden
- * hotkey of the chapter (chapter_intro_metadata_entry.hotkey_scancode). */
+ * hotkey of the chapter (chapter_town_metadata_entry.hotkey_scancode). */
 enum town_menu_option {
     TOWN_MENU_TAVERN       = 0, /* tavern */
     TOWN_MENU_WEAPON_SHOP  = 1, /* weapon shop */
@@ -32,11 +32,11 @@ enum town_menu_option {
 
 /* Geometry of the scrolling menu lists; data_fd2_ui_menu_scroll_offset
  * counts cells. Shop item lists and party roster grids have two cells per
- * row and show six cells; the member portrait row shows three. */
+ * row and show six cells; the member list shows three. */
 enum menu_list_geometry {
-    MENU_GRID_COLUMNS               = 2, /* cells per grid row: one scroll step */
-    MENU_GRID_VISIBLE_CELLS         = 6, /* cells a grid shows at once */
-    MENU_PORTRAIT_ROW_VISIBLE_CELLS = 3  /* cells the portrait row shows at once */
+    MENU_GRID_COLUMNS             = 2, /* cells per grid row: one scroll step */
+    MENU_GRID_VISIBLE_CELLS       = 6, /* cells a grid shows at once */
+    MENU_MEMBER_LIST_VISIBLE_ROWS = 3  /* rows the member list shows at once */
 };
 
 /* Cross menus (fd2_settings_menu_input_step): the arrow keys select one of
@@ -49,18 +49,18 @@ enum menu_slot {
     MENU_SLOT_COUNT = 4
 };
 
-/* Cross menu dialogs (fd2_repaint_settings_dialog_borders,
- * fd2_close_settings_dialog_with_slide): byte offset in the work area of the
+/* Cross menu dialogs (fd2_repaint_cross_menu_icons,
+ * fd2_close_cross_menu_with_slide): byte offset in the work area of the
  * option sprite of each slot, from the top left pixel of the cursor tile,
  * while the dialog is fully open. Indexed by enum menu_slot. The close slide
  * starts from these offsets; the open slide starts all four at
  * 2 * WORK_AREA_PITCH and ends the up and down sprites two rows short of
  * them. */
-enum settings_dialog_corner_offset {
-    SETTINGS_CORNER_OFFSET_UP    = -(int)(20 * WORK_AREA_PITCH),  /* -0x23A0: 20 rows above the tile */
-    SETTINGS_CORNER_OFFSET_LEFT  = 2 * WORK_AREA_PITCH - TILE_SIZE, /* 0x378: 2 rows down, one tile to the left */
-    SETTINGS_CORNER_OFFSET_RIGHT = 2 * WORK_AREA_PITCH + TILE_SIZE, /* 0x3A8: 2 rows down, one tile to the right */
-    SETTINGS_CORNER_OFFSET_DOWN  = TILE_SIZE * WORK_AREA_PITCH      /* 0x2AC0: one tile below */
+enum cross_menu_icon_offset {
+    CROSS_MENU_ICON_OFFSET_UP    = -(int)(20 * WORK_AREA_PITCH),  /* -0x23A0: 20 rows above the tile */
+    CROSS_MENU_ICON_OFFSET_LEFT  = 2 * WORK_AREA_PITCH - TILE_SIZE, /* 0x378: 2 rows down, one tile to the left */
+    CROSS_MENU_ICON_OFFSET_RIGHT = 2 * WORK_AREA_PITCH + TILE_SIZE, /* 0x3A8: 2 rows down, one tile to the right */
+    CROSS_MENU_ICON_OFFSET_DOWN  = TILE_SIZE * WORK_AREA_PITCH      /* 0x2AC0: one tile below */
 };
 
 /* Sprite groups of the four options of the game options menu
@@ -99,7 +99,7 @@ enum field_command_result {
 /* Result of fd2_player_inline_action_menu_dispatch, the action menu
  * (attack, spell, item, wait) of fd2_player_action_menu_loop, which opens
  * it again on INLINE_ACTION_REOPEN and, on INLINE_ACTION_CANCELLED, undoes
- * the move unless data_fd2_battle_player_action_result_code is set. */
+ * the move unless data_fd2_battle_player_item_given_flag is set. */
 enum inline_action_result {
     INLINE_ACTION_CANCELLED = -1, /* Esc in the action menu */
     INLINE_ACTION_REOPEN    = 0,  /* a target pick, the spell list or the item menu was cancelled */
@@ -112,13 +112,13 @@ enum battle_cursor_scroll {
     BATTLE_CURSOR_SCROLL_MARGIN = 2
 };
 
-/* Layout argument of fd2_wait_input_with_chapter_dialog_blink and
- * fd2_render_chapter_intro_dialog_panels: what the panel renderer draws
+/* Layout argument of fd2_wait_input_with_town_menu_blink and
+ * fd2_render_town_menu_panels: what the panel renderer draws
  * on every animation tick while the menu waits for a key. */
 enum menu_panel_mode {
-    MENU_PANEL_CORNER_CURSOR = 0, /* sprite of the selected option, blinking between plain and lit */
+    MENU_PANEL_OPTION_CURSOR = 0, /* sprite of the selected option, blinking between plain and lit */
     MENU_PANEL_SCROLL_ARROWS = 1, /* scroll arrows of a grid of MENU_GRID_VISIBLE_CELLS cells */
-    MENU_PANEL_PORTRAIT_ROW  = 2, /* scroll arrows plus up to MENU_PORTRAIT_ROW_VISIBLE_CELLS member portraits */
+    MENU_PANEL_MEMBER_LIST   = 2, /* scroll arrows plus up to MENU_MEMBER_LIST_VISIBLE_ROWS member sprites */
     MENU_PANEL_ROSTER_GRID   = 3  /* party roster grid plus its scroll arrows */
 };
 
@@ -140,14 +140,14 @@ enum recruit_grid_geometry {
 };
 
 /* Row pitch of the scrolling menu lists: each row of a two-column grid,
- * of the member portrait row and of the one-column roster lists is drawn
+ * of the member list and of the one-column roster lists is drawn
  * MENU_LIST_ROW_HEIGHT pixels below the previous one. A list scroll moves
  * the list area by the same number of rows. */
 enum menu_list_row_geometry {
     MENU_LIST_ROW_HEIGHT = 0x1A  /* 26 pixels from one list row to the next */
 };
 
-/* Result of the menu selection loops (fd2_chapter_intro_menu_input_loop,
+/* Result of the menu selection loops (fd2_town_facility_menu_input_loop,
  * fd2_party_roster_single_select_loop, fd2_party_roster_class_select_loop):
  * the loop runs while the result is MENU_SELECT_PENDING and returns the
  * confirm or cancel key that ended it. */
@@ -157,16 +157,16 @@ enum menu_select_result {
     MENU_SELECT_CONFIRMED = 1   /* Enter or Space (or keypad Enter, Insert) */
 };
 
-/* Town facility screens (fd2_run_chapter_intro_menu_main,
- * fd2_run_chapter_intro_menu_typeB, fd2_run_chapter_intro_menu_typeC): four
- * options in one row; fd2_chapter_intro_menu_input_loop
+/* Town facility screens (fd2_run_town_shop_menu,
+ * fd2_run_town_tavern_menu, fd2_run_town_church_menu): four
+ * options in one row; fd2_town_facility_menu_input_loop
  * moves data_fd2_ui_menu_cursor_idx through them with left/right, wrapping
  * around. */
 enum facility_option_count {
     FACILITY_OPTION_COUNT = 4
 };
 
-/* Options of the shop screen (fd2_run_chapter_intro_menu_main: weapon shop,
+/* Options of the shop screen (fd2_run_town_shop_menu: weapon shop,
  * item shop and mystery shop). */
 enum shop_option {
     SHOP_OPTION_BUY   = 0, /* fd2_run_buy_item_menu */
@@ -175,7 +175,7 @@ enum shop_option {
     SHOP_OPTION_GIVE  = 3  /* fd2_run_give_item_menu */
 };
 
-/* Options of the tavern screen (fd2_run_chapter_intro_menu_typeB). */
+/* Options of the tavern screen (fd2_run_town_tavern_menu). */
 enum tavern_option {
     TAVERN_OPTION_STATUS = 0, /* fd2_run_status_screen_member_menu */
     TAVERN_OPTION_SAVE   = 1, /* fd2_save_current_state_to_slot */
@@ -183,7 +183,7 @@ enum tavern_option {
     TAVERN_OPTION_DEPART = 3  /* asks whether to leave; yes starts the battle */
 };
 
-/* Options of the church screen (fd2_run_chapter_intro_menu_typeC). */
+/* Options of the church screen (fd2_run_town_church_menu). */
 enum church_option {
     CHURCH_OPTION_STATUS  = 0, /* fd2_run_status_screen_member_menu */
     CHURCH_OPTION_GIVE    = 1, /* fd2_run_give_item_menu */
@@ -191,7 +191,7 @@ enum church_option {
     CHURCH_OPTION_PROMOTE = 3  /* fd2_run_class_promotion_menu_main */
 };
 
-/* Party size above which fd2_chapter_transition_with_intro sends the party
+/* Party size above which fd2_enter_town_facility sends the party
  * through the recruitment screen (fd2_run_recruitment_or_branch_screen)
  * before the battle; a party of at most this many skips it. The extra one
  * over the pick count is roster entry 0, which is not on the grid and
@@ -205,7 +205,7 @@ enum recruit_party_threshold {
  * data_fd2_ui_menu_screen_sprite_atlas_buf_ptr: every atlas uses these
  * indices for the same sprites. Sprite 0 is the full-screen background. */
 enum menu_screen_sprite {
-    MENU_SCREEN_SPRITE_CORNER_FIRST     = 0x03, /* option i (0..3) of a facility menu: 3 + 2i, lit 4 + 2i */
+    MENU_SCREEN_SPRITE_OPTION_FIRST     = 0x03, /* option i (0..3) of a facility menu: 3 + 2i, lit 4 + 2i */
     MENU_SCREEN_SPRITE_SCROLL_UP        = 0x0B, /* 2 frames: arrow above a list that scrolls up */
     MENU_SCREEN_SPRITE_SCROLL_DOWN      = 0x0D, /* 2 frames: arrow below a list that scrolls down */
     MENU_SCREEN_SPRITE_GOLD             = 0x0F, /* coin before a price */
@@ -308,9 +308,9 @@ enum tactical_overview_timing {
 };
 
 /* ---- globals ---- */
-extern uint32 data_fd2_battle_current_active_char_idx;                  /* 0x53AE9 */
+extern uint32 data_fd2_battle_next_ready_unit_search_idx;                  /* 0x53AE9 */
 
-extern uint32 data_fd2_battle_player_action_result_code;                /* 0x53C53 */
+extern uint32 data_fd2_battle_player_item_given_flag;                /* 0x53C53 */
 extern uint8 *data_fd2_audio_speed_mode_attack_sfx_bank_buf_ptr;               /* 0x53B0F */
 
 extern uint32 data_fd2_battle_view_window_origin_x;                     /* 0x53AA9 */
@@ -320,7 +320,7 @@ extern uint32 data_fd2_battle_cursor_world_y;                           /* 0x53A
 extern int32  data_fd2_battle_cursor_screen_x;                          /* 0x53AB9  signed, can be negative */
 extern int32  data_fd2_battle_cursor_screen_y;                          /* 0x53ABD  signed, can be negative */
 
-extern uint8  data_fd2_ui_click_debounce_skip_count;                    /* 0x51A42 */
+extern uint8  data_fd2_ui_confirm_wait_skip_count;                    /* 0x51A42 */
 extern uint8  data_fd2_ui_terrain_hud_user_enabled;                     /* 0x51AAB */
 extern uint8  data_fd2_ui_game_speed_flag;                              /* 0x53AF9 */
 extern int32 data_fd2_ui_menu_cursor_idx;                               /* 0x53C57  selected entry of the open menu or prompt */
@@ -335,19 +335,19 @@ extern uint8 *data_fd2_ui_slide_composed_target_buf_ptr;                /* 0x53C
 extern uint32 data_fd2_battle_view_window_width_tiles;                        /* 0x51A87  never written; not const, see its definition */
 extern uint32 data_fd2_battle_view_window_height_tiles;                       /* 0x51A8B  never written; not const, see its definition */
 
-extern const uint8 data_fd2_chapter_intro_menu_speaker_portrait_id_table[6];  /* 0x52659 */
+extern const uint8 data_fd2_ui_town_menu_speaker_portrait_id_table[6];  /* 0x52659 */
 
 extern const int16 data_fd2_dialog_shop_inventory_full_dialog_text_id_table[6]; /* 0x5265F */
 
-extern const uint8 data_fd2_ui_per_basic_portrait_class_change_key_item_id_table[18]; /* 0x526A7 */
+extern const uint8 data_fd2_ui_per_basic_form_class_change_key_item_id_table[18]; /* 0x526A7 */
 
-extern const uint8 data_fd2_chapter_intro_portrait_pose_x_column_table[18];     /* 0x52635 */
-extern const uint8 data_fd2_chapter_intro_portrait_pose_y_row_table[18];  /* 0x52647 */
+extern const uint8 data_fd2_chapter_town_facility_x_table[18];     /* 0x52635 */
+extern const uint8 data_fd2_chapter_town_facility_y_table[18];  /* 0x52647 */
 
 extern int32  data_fd2_ui_town_menu_cursor; /* enum town_menu_option */  /* 0x5412B  facility selected on the town menu */
 extern uint8 *data_fd2_ui_menu_screen_sprite_atlas_buf_ptr;             /* 0x54147  FDOTHER.DAT sprite set of the current town, save or load screen */
 extern uint8 *data_fd2_ui_menu_candidate_array_ptr;                     /* 0x54143 */
-extern const int16 data_fd2_ui_per_job_revive_or_promote_cost_table[30]; /* 0x5266B  int16 per job */
+extern const int16 data_fd2_ui_per_job_revive_cost_table[30]; /* 0x5266B  int16 per job */
 
 extern const int16 data_fd2_dialog_shop_sell_for_dialog_text_id_table[6];       /* 0x5272A */
 extern const int16 data_fd2_dialog_shop_sell_nothing_to_sell_text_id_table[6];  /* 0x52736 */
@@ -357,10 +357,10 @@ extern int32  data_fd2_shared_party_total_gold;                         /* 0x53B
 /* ---- src/ui_menu/chintro.c ---- */
 int /* enum menu_select_result */ fd2_party_roster_class_select_loop(uint32 candidate_count, uint32 candidate_array_ptr, uint32 item_id);
 int /* enum menu_select_result */ fd2_party_roster_single_select_loop(void);
-int /* enum menu_select_result */ fd2_chapter_intro_menu_input_loop(void);
-uint32 fd2_run_chapter_intro_menu_main(uint32 pose_bitmap);
-uint32 fd2_run_chapter_intro_menu_typeB(uint32 snapshot_buf);
-uint32 fd2_run_chapter_intro_menu_typeC(uint32 pose_bitmap);
+int /* enum menu_select_result */ fd2_town_facility_menu_input_loop(void);
+uint32 fd2_run_town_shop_menu(uint32 town_picture_bitmap);
+uint32 fd2_run_town_tavern_menu(uint32 snapshot_buf);
+uint32 fd2_run_town_church_menu(uint32 town_picture_bitmap);
 
 /* ---- src/ui_menu/cursor.c ---- */
 void fd2_cursor_move_up(void);
@@ -379,14 +379,14 @@ int /* enum inline_action_result */ fd2_player_inline_action_menu_dispatch(int c
     int32 *slot_disabled, int have_moved);
 
 /* ---- src/ui_menu/menucfg.c ---- */
-void fd2_open_settings_dialog_with_slide(int32 *sprite_groups, int32 *disabled_flags);
+void fd2_open_cross_menu_with_slide(int32 *sprite_groups, int32 *disabled_flags);
 int /* enum menu_select_result */ fd2_settings_menu_input_step(int32 *sprite_groups, int32 *disabled_flags);
-void fd2_close_settings_dialog_with_slide(int32 *sprite_groups, int32 *disabled_flags);
+void fd2_close_cross_menu_with_slide(int32 *sprite_groups, int32 *disabled_flags);
 void fd2_game_options_menu_loop(void);
 void fd2_select_first_enabled_menu_slot(int32 *menu_state);
 void fd2_maybe_load_speed_mode_sfx_bank(void);
 void fd2_maybe_free_speed_mode_sfx_bank(void);
-void fd2_repaint_settings_dialog_borders(const int32 *sprite_groups, const int32 *disabled_flags);
+void fd2_repaint_cross_menu_icons(const int32 *sprite_groups, const int32 *disabled_flags);
 
 /* ---- src/ui_menu/menufld.c ---- */
 int /* enum field_command_result */ fd2_field_menu_status_save_load_quit_dispatch(void);

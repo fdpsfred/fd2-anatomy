@@ -11,7 +11,7 @@ LLLLLL archive (詳 `overview.md`)。
 ## idx 公式
 
 ```
-shap_id = tile_event_data_table[0]   // FDFIELD chapter_id × 3 + 1 entry 的 first byte
+shap_id = chapter_battle_setup[0]   // FDFIELD chapter_id × 3 + 1 entry 的 first byte
 FDSHAP[shap_id × 2 + 0] = data_fd2_battle_scene_tile_gfx_ptr   (24×24 tile sheet)
 FDSHAP[shap_id × 2 + 1] = tile_attribute_flags    (4 bytes/tile)
 ```
@@ -99,8 +99,8 @@ ch1 sample (FDSHAP[0])：147,740 bytes，288 個 24×24 tile。
           消費者：fd2_blit_animated_tile_at_pos（0x08 動畫、0x80 renderable）、
           fd2_composite_battle_tile_map、fd2_read_tile_attribute_at_pos。
 +1  byte  terrain 戰鬥修正 class (值域 0..5)。索引兩張 const int32[6] 修正表：
-            data_fd2_battle_tile_attr_mv_modifier_table  = {5, 0, -5, -5, -5, 0}  → AP %
-            data_fd2_battle_tile_attr_def_modifier_table = {0, 0, 10, 10, -5, 0}  → DP %
+            data_fd2_battle_tile_attr_ap_modifier_table  = {5, 0, -5, -5, -5, 0}  → AP %
+            data_fd2_battle_tile_attr_dp_modifier_table = {0, 0, 10, 10, -5, 0}  → DP %
           攻方 AP、守方 DP 各按站立 tile 的此 class 加成 ±%。消費者（皆讀 out+5）：
           命中／傷害結算 fd2_calculate_combat_hit_outcome @ 0x29F72 與
           fd2_execute_attack_damage_calculation @ 0x1ECC7、AI 評分 (btl_aisc.c)、

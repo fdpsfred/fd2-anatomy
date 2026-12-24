@@ -7,11 +7,11 @@
 
 本單位的 4 筆候選都是 `fd2_animate_party_addition_with_appear_effect`（0x32999）唯一參數的字面值。`get_xrefs_to` 0x32999 列出的 4 處呼叫全部是 `PUSH imm8` 後緊接 `CALL 0x32999`、`ADD ESP,4`：0x32899 `PUSH 0x1`／0x3289B（`fd2_chapter_01_init`）、0x328B9 `PUSH 0x2`／0x328BB（同函式）、0x342CC `PUSH 0x4`／0x342CE（`fd2_chapter_event_handler_01__ch1_dialog_with_state`）、0x34334 `PUSH 0x5`／0x34336（`fd2_chapter_event_handler_02__ch1_dialog_with_state`）。
 
-callee 只在一處用到這個參數：入口推了 4 個暫存器、`SUB ESP,0x10`，所以 0x329FE `PUSH dword ptr [ESP+0x24]` 推的就是第 1 個參數，0x32A02 原樣交給 `fd2_load_chapter_portraits_and_dump_tmp`（0x10B4E），函式內沒有其他讀取、比較或分支用到它。0x329F8 先把當時的角色數 [0x53BEB] 存進 EDI，之後的動畫迴圈只處理 EDI 之後新增的角色，與參數的值無關。因此這個參數的意義完全等於 `fd2_load_chapter_portraits_and_dump_tmp` 的參數：出場群組（該函式 0x10BE4 讀出場紀錄 +0x15 的 `spawn_group`、0x10BE8 與參數比較，見已審核通過的 `param_fd2_load_chapter_portraits_and_dump_tmp`）。
+callee 只在一處用到這個參數：入口推了 4 個暫存器、`SUB ESP,0x10`，所以 0x329FE `PUSH dword ptr [ESP+0x24]` 推的就是第 1 個參數，0x32A02 原樣交給 `fd2_place_spawn_group_and_dump_tmp`（0x10B4E），函式內沒有其他讀取、比較或分支用到它。0x329F8 先把當時的角色數 [0x53BEB] 存進 EDI，之後的動畫迴圈只處理 EDI 之後新增的角色，與參數的值無關。因此這個參數的意義完全等於 `fd2_place_spawn_group_and_dump_tmp` 的參數：出場群組（該函式 0x10BE4 讀出場紀錄 +0x15 的 `spawn_group`、0x10BE8 與參數比較，見已審核通過的 `param_fd2_load_chapter_portraits_and_dump_tmp`）。
 
 **決定：4 筆全部保留字面值，不新增 enum 或常數。** 理由沿用已審核通過的 `param_fd2_load_chapter_portraits_and_dump_tmp`：出場群組是各章出場資料中 +0x15 byte 的編號，意義依章而定，不是封閉的符號集合；呼叫處的函式名稱已寫明章節與事件，具名只會重寫一次位置與數字。同一個值在兩個函式的呼叫處用同一種寫法（字面值）。
 
-參數在 src/ 叫 `spawn_group`，與接收它的 `fd2_load_chapter_portraits_and_dump_tmp` 的參數同名（0x329FE-0x32A02 原樣轉傳）。
+參數在 src/ 叫 `spawn_group`，與接收它的 `fd2_place_spawn_group_and_dump_tmp` 的參數同名（0x329FE-0x32A02 原樣轉傳）。
 
 ## 型別、長度、邊界與依據
 
@@ -27,7 +27,7 @@ followups.tsv 沒有任何一則。已 commit 的設計紀錄中指名本單位�
 
 ## 重大翻案
 
-- src/ 說傳給 `fd2_animate_party_addition_with_appear_effect` 的 1、2、4、5 是「party slot（隊伍欄位）」或「race（種族）」，其實是「出場群組」：函式只把這個數字原樣交給 `fd2_load_chapter_portraits_and_dump_tmp`，由它建立出場紀錄 +0x15 等於這個數字的角色（0x329FE-0x32A02、0x10BE4-0x10BEA）。
+- src/ 說傳給 `fd2_animate_party_addition_with_appear_effect` 的 1、2、4、5 是「party slot（隊伍欄位）」或「race（種族）」，其實是「出場群組」：函式只把這個數字原樣交給 `fd2_place_spawn_group_and_dump_tmp`，由它建立出場紀錄 +0x15 等於這個數字的角色（0x329FE-0x32A02、0x10BE4-0x10BEA）。
 
 ## 交出的事項
 
