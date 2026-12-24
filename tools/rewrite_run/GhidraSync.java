@@ -20,7 +20,8 @@
 //   rename    old new
 //             every symbol named old (functions, labels, any namespace), every /fd2 data type named
 //             old, every field named old of a /fd2 struct or union and every member named old of a
-//             /fd2 enum get the name new; nothing named old is a failure
+//             /fd2 enum get the name new, and every comment that writes old as a whole identifier writes new
+//             instead; nothing named old is a failure (a comment alone does not count)
 //   fail      when (trial | apply | always)       fails in that mode (tests of the rollback)
 // Types are descriptors of the grammar of tools/ghidra_align/AlignFacts.java without typedefs; a src/
 // integer annotated with an enum arrives as enum:<name>:<size>.
@@ -35,6 +36,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import ghidra.app.script.GhidraScript;
+import ghidra.program.model.address.*;
 import ghidra.program.model.data.*;
 import ghidra.program.model.listing.*;
 import ghidra.program.model.symbol.*;
@@ -45,6 +47,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class GhidraSync extends GhidraScript {
 	private static final char T = '\t';
@@ -363,6 +367,29 @@ public class GhidraSync extends GhidraScript {
 			}
 		}
 		if (said.isEmpty()) throw new Refused("nothing in Ghidra is named " + oldName);
+		int comments = renameInComments(oldName, newName);
+		if (comments > 0) said.add("comments " + comments);
 		change(oldName + " -> " + newName + ": " + String.join(", ", said));
+	}
+
+	/** Writes newName for every whole identifier oldName in the program's comments; the number changed. */
+	private int renameInComments(String oldName, String newName) throws Exception {
+		Pattern word = Pattern.compile("(?<![A-Za-z0-9_])" + Pattern.quote(oldName) + "(?![A-Za-z0-9_])");
+		Listing listing = currentProgram.getListing();
+		List<Address> at = new ArrayList<>();
+		AddressIterator it = listing.getCommentAddressIterator(currentProgram.getMemory(), true);
+		while (it.hasNext()) at.add(it.next());
+		int n = 0;
+		for (Address a : at) {
+			for (CommentType t : CommentType.values()) {
+				String was = listing.getComment(t, a);
+				if (was == null || !was.contains(oldName)) continue;
+				String now = word.matcher(was).replaceAll(Matcher.quoteReplacement(newName));
+				if (now.equals(was)) continue;
+				listing.setComment(a, t, now);
+				n++;
+			}
+		}
+		return n;
 	}
 }

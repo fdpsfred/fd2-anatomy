@@ -43,9 +43,9 @@ python tools/rewrite_run/rename.py 舊名 新名 [--repo DIR] [--ghidra apply|sk
 python tools/rewrite_run/rename.py --list 檔 [同樣的選項]
 ```
 
-`--list` 一次改一整批，全有或全無：檔案每行一組 `舊名 新名 [text]`，`text` 標示 Ghidra 沒有的名稱（巨集、參數、區域變數），`#` 開頭是註解。
+`--list` 一次改一整批，全有或全無：檔案每行一組 `舊名 新名 [text]`，`text` 標示 Ghidra 沒有的名稱（巨集、參數、區域變數；這些名稱在 Ghidra 註解中要另外改），`#` 開頭是註解。
 
-詞彙補充請求通過、header 與資料物件紀錄的定義改完之後，由審核者在 Ghidra 對齊佇列的時段執行。它以完整識別字取代 `src/`、`tests/`、`rebuild_info/records/` 與 Ghidra 中的舊名，以函式名為檔名的紀錄一併改名，並記進改名紀錄。請求紀錄（`requests/`）維持原文。`skip` 不動 Ghidra，`probe` 是測試用。
+詞彙補充請求通過、header 與資料物件紀錄的定義改完之後，由審核者在 Ghidra 對齊佇列的時段執行。它以完整識別字取代 `src/`、`tests/`、`rebuild_info/records/` 與 Ghidra（名稱與註解）中的舊名，以函式名為檔名的紀錄一併改名，並記進改名紀錄。請求紀錄（`requests/`）維持原文。`skip` 不動 Ghidra，`probe` 是測試用。
 
 - 結束碼 2：拒絕，什麼都沒有改（新名已經有人用、目標檔已存在，或 Ghidra 沒有東西叫舊名）。
 - 結束碼 1：檔案已經改了而後面的步驟失敗，依訊息還原。

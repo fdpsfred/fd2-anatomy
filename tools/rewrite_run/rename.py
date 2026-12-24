@@ -19,7 +19,7 @@ identifier, everywhere it is written (it decides nothing, and refuses when NEW i
 - the function lists keyed by name: tools/fd2_play/golden_cov.py rename and tools/wgd/cases.py
   rename (a name the lists do not have changes nothing there);
 - Ghidra (tools/rewrite_run/GhidraSync.java, one transaction): every symbol, /fd2 data type, /fd2
-  struct or union field and /fd2 enum member named OLD. --ghidra skip leaves Ghidra; probe makes the
+  struct or union field and /fd2 enum member named OLD, and OLD in every comment. --ghidra skip leaves Ghidra; probe makes the
   change, collects tools/ghidra_align/AlignFacts.java facts of the changed program into --probe-out
   and rolls everything back (tests). Ghidra is changed only from the main checkout, inside the
   Ghidra queue's lock (workspace/rewrite_run/ghidra.lock), and saved by its finish step.
