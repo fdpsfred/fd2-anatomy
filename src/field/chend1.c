@@ -1019,43 +1019,31 @@ void fd2_chapter_19_end(void)
     data_fd2_chapter_current_chapter_id = data_fd2_chapter_current_chapter_id + 1;
 }
 
-/* ----------------------------------------------------------------
- * data_fd2_chapter_cutscene_event_state @ 0x53AFB  (.object2, 4 bytes)
+/* data_fd2_chapter_cutscene_event_state @ 0x53AFB
  *
- * Cutscene fade to black: brightness decrement. Read+written as a
- * 32-bit dword by fd2_cutscene_event_trigger @ 0x138B8 (CMP ==0, CMP ==0x40,
- * INC, then PUSH as the brightness decrement (third argument of fd2_set_vga_palette_range, subtracted from every component; VGA_DAC_LEVEL_COUNT is black)).
- * fd2_chapter_08_end (@ 0x23568/0x23586) and fd2_chapter_01_init set the starting
- * decrement 1 and later reset it to 0; value range 0..0x40.
- *
- * Zero-initialized runtime state (memory image all-zero; first touched by an
- * init handler write before any read). Lives here with chend1.c per the
- * data-emit home assignment. Accessed across three field/ files: written
- * (arm=1 / disarm=0) by fd2_chapter_01_init in field/chinit.c and by
- * fd2_chapter_08_end in this file (field/chend1.c); read + incremented (the
- * fade to black) by fd2_cutscene_event_trigger in field/chtrans.c.
- * ---------------------------------------------------------------- */
+ * Fade to black during a cutscene: how many brightness levels
+ * fd2_cutscene_event_trigger darkens the whole palette by (the
+ * brightness_subtract argument of fd2_set_vga_palette_range). 0 = no fade;
+ * VGA_DAC_LEVEL_COUNT = black, the value then stays there.
+ * fd2_chapter_01_init and fd2_chapter_08_end set it to 1 before the event that
+ * is to fade and back to 0 after it. In between, each walk phase of the event
+ * raises it by 1 and then applies it (0x138B8-0x138E7), so 2 is the first
+ * level applied. */
 uint32 data_fd2_chapter_cutscene_event_state;
 
 
-/* ----------------------------------------------------------------
- * data_fd2_chapter_current_chapter_id @ 0x53C03  (.object2, 4 bytes)
+/* data_fd2_chapter_current_chapter_id @ 0x53C03
  *
- * Current chapter id (0-based engine chapter index). Read+written as a 32-bit
- * dword. Used everywhere as an unsigned index: resource loads
- * (FDFIELD.DAT idx = id*3, FDTXT.DAT idx = id+1) in
- * fd2_load_save_and_init_engine @ 0x10147, and per-chapter dispatch tables
- * (CALL [id*4 + 0x51DE9], CALL [id*4 + 0x51D71], MOVZX [id + 0x51E63]) in
- * fd2_main_menu_dispatcher @ 0x25E1E/0x25E35/0x25E42.
- *
- * Writers set it from the save header byte pBuf[0x30C5] (load), or to a chapter
- * constant on chapter entry/exit: fd2_chapter_01_init @ 0x32326/0x3252E/0x327EB
- * (MOV dword [0x53C03], 0x20 / 0x1F / 0), the chapter-end handlers in this file
- * (INC current_chapter_id), and fd2_load_state_from_selected_slot @ 0x30316.
- *
- * Zero-initialized runtime state (memory image all-zero; first touched by a
- * load/init handler write before any read). Lives here with chend1.c per the
- * data-emit home assignment (multi-writer across field/chend1.c, field/chend2.c,
- * field/chinit.c, life/main.c, save/save.c).
- * ---------------------------------------------------------------- */
+ * The current chapter as an enum chapter_id value: counted from 0, one less
+ * than the chapter number the player sees. CH01-CH30 index the per-chapter
+ * tables (CHAPTER_COUNT entries); the values above CH30 only select extra maps
+ * and their dialog text: the two prologue maps set by fd2_chapter_01_init, which
+ * then sets CH01, and the ending map that fd2_chapter_30_end advances to.
+ * A new game sets CH01, each chapter end handler moves on to the next chapter
+ * (fd2_chapter_27_end only when the game does not end there), and loading a save
+ * restores it from a byte. fd2_main_menu_dispatcher loads a slot before testing
+ * it, so after an empty slot was picked the value is SAVE_SLOT_EMPTY until the
+ * player picks another slot or starts a game from the title menu
+ * (0x26067-0x260B2).
+ * Signed: the range tests use signed jumps (0x2D144, 0x318DE). */
 int32 data_fd2_chapter_current_chapter_id; /* enum chapter_id */
