@@ -75,7 +75,7 @@ class Rules(unittest.TestCase):
         known = {"data_ail_x"}
         self.assertEqual(dc.check_text("data_ail_x", "00053afb", "data_ail_x @ 0x53AFB\n\nText.", known), [])
         for bad in ("data_ail_x @ 0x53afb\n\nText.", "data_ail_x @ 0x53AFB", "data_ail_x @ 0x53AFB\nText.",
-                    "data_ail_x @ 0x53AFB\n\nPool: ail.", "data_ail_x @ 0x53AFB\n\nSee data_ail_gone."):
+                    "data_ail_x @ 0x53AFB\n\nPool: ail.", "data_ail_x @ 0x53AFB\n\n" + "a" * 101, "data_ail_x @ 0x53AFB\n\nSee data_ail_gone."):
             self.assertNotEqual(dc.check_text("data_ail_x", "00053afb", bad, known), [], bad)
 
     def test_set_extern(self):

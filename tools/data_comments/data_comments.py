@@ -244,6 +244,8 @@ def check_text(name: str, addr: str, text: str, known: set[str]) -> list[str]:
         out.append(f"{name}: first line {lines[0]!r}, expected {title!r}")
     if len(lines) < 3 or lines[1] or not lines[2]:
         out.append(f"{name}: the title must be followed by an empty line and a description")
+    out += [f"{name}: line of {len(ln)} characters (at most 100): {ln[:40]!r}" for ln in lines[1:]
+            if len(ln) > 100]
     return out + [f"{name}: {k} {w}" for k, w in ga.bad_words(text, known)]
 
 
