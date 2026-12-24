@@ -133,7 +133,7 @@ workspace/fd2_build/exe/out/FD2.EXE
 - [`GLOSSARY.md`](GLOSSARY.md) — 專案領域用詞表（原版執行檔、重建版、行為一致、差分測試等的定義與應避免的同義詞）
 - [`docs/`](docs) — GitHub Pages 發佈目錄（非知識庫），目前放角色成長數值比較頁，由 [`tools/growth_table/`](tools/growth_table) 產生
 - [`docs/adr/`](docs/adr) — 架構決策紀錄（ADR），記錄難以反悔、事後看來會意外的取捨，例如手寫組語函式以內嵌組語對齊原版
-- `workspace/` — 真 scratch 區域，POC 與一次性 sanity test 才放這。**知識庫與 _index.md 不能引用其中的路徑；tool script 可以在執行時寫入並讀回自己剛產生的暫存資料，但不能引用其中的程式，也不能假設其中已有任何資料**
+- `workspace/` — 真 scratch 區域，POC 與一次性 sanity test 才放這。**其中的東西都是暫時的，隨時可能消失。寫知識庫文件（含 _index.md）時不能假設它們會永久存在；tool script 可以在執行時寫入並讀回自己剛產生的暫存資料，但不能引用其中的程式，也不能假設其中已有任何資料**
 - `legacy/` — 凍結的舊資料 (workflow 過程紀錄、舊 catalog、舊 ground_truth)；
   新文件不引用此目錄，裡面的所有內容都已過時，工作時絕對不能閱讀和參考
 
