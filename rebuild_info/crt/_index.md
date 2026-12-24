@@ -10,7 +10,7 @@ toolchain 用 9.5a，與原 binary 同版）。
   來源分布、命名規範。識別 pipeline 細節見
   `tools/program_analysis/crt_fid_match/_index.md`。
 - `symbol_inventory.md` — CRT 命名約定（Watcom 真符號 / `crt_equivalent_*`），以及必須在
-  `src/` 以 C 重寫的 `crt_equivalent_*` 具名清單、CRT 初始化／結束常式表、fptan worker 歸屬、static-link duplicates。
+  `src/` 以 C 重寫的 `crt_equivalent_*` 具名清單、CRT 初始化／結束常式表、三角函數 worker 歸屬、static-link duplicates。
 
 ## Lookup 資料
 

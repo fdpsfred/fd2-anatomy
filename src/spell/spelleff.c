@@ -502,8 +502,9 @@ void fd2_cast_status_cure_spell(uint32 caster_idx, uint32 /* enum spell_id */ sp
  *
  * Callers: fd2_apply_use_effect_dispatch (0x2103E, USE_EFFECT_TELEPORT) and,
  * through entry 0x17 of data_fd2_battle_spell_handler_table,
- * fd2_execute_ai_offensive_spell (0x1541F) and fd2_spell_selection_menu_main
- * (0x1D479).
+ * fd2_spell_selection_menu_main (0x1D479). fd2_execute_ai_offensive_spell
+ * (0x1541F) uses the same table, but the AI scores this spell 0 (0x15D83)
+ * and casts only from a score of 6 (0x1534F).
  * ---------------------------------------------------------------- */
 void fd2_cast_spell_17_teleport(uint32 caster, uint32 target_count,
                                uint32 p_target_byte)

@@ -1,7 +1,7 @@
 # 47: 知識庫：重建資訊、工具、測試
 
 Status: ready-for-agent
-Blocked by: 46
+Blocked by: 46, 103
 
 ## What to build
 

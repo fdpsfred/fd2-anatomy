@@ -82,10 +82,11 @@ tail-JMP 進另一個獨立符號，其相對位移無法用純 `#pragma aux` �
 去重的 JMP-to-shared-target 結構是 Layer 3 細節，本專案不追求。細節見
 `src/crt/crt.c` 每個函式的註解。
 
-## fptan worker 歸屬（正典）
+## 三角函數 worker 歸屬（正典）
 
-`crt_emu387_int7_fptan_opcode_worker_4c630 @ 0x4C630`（503 bytes）是 x87 `FPTAN`
-opcode 的軟體模擬 worker，位在 `__int7`（EMU387 software-FPU emulator，`emu387.obj`）
+`crt_emu387_int7_fptan_opcode_worker_4c630 @ 0x4C630`（503 bytes）是 x87 `FSIN`、`FCOS`、
+`FSINCOS`、`FPTAN` 共用的軟體模擬 worker（ESI = 0 正弦、2 餘弦、1 正切，入口 0x4C827、0x4C831、
+0x4C83E），位在 `__int7`（EMU387 software-FPU emulator，`emu387.obj`）
 已 byte-match 的 PUBDEF body（0x49D98..0x4CBCD）內部。它無獨立 PUBDEF，是 `__int7`
 的內部 subroutine（Ghidra 只是額外把它 carve 成一個 Function entity），靠連結同一
 `__int7` module 解析（emit_class = link_vendor_lib），**不 emit C source，也不屬

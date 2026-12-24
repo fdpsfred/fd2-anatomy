@@ -185,9 +185,9 @@ void fd2_wait_one_bios_tick(void)
  * loop reads the tick again and subtracts that start value. The tick
  * is a 16-bit word, sign-extended to 32 bits at each of the three
  * reads (MOVSX at 0x17ABC, 0x17AC9 and 0x17AE4), so the difference
- * goes negative when the word wraps past 0x7FFF or 0xFFFF; a negative
- * difference gets 0x10000 added, which leaves the elapsed tick count
- * in 0..0xFFFF.
+ * goes negative when the word goes from 0x7FFF to 0x8000 (not from
+ * 0xFFFF to 0, which is -1 to 0); a negative difference gets 0x10000
+ * added, which gives the elapsed tick count.
  *
  * n_ticks is compared as a signed value (JL at 0x17ADD): 0, or a
  * value of 0x80000000 and above, returns after a single pass.
@@ -508,8 +508,9 @@ void fd2_wait_input_with_status_panel_repaint(uint32 char_idx)
  *  - advances the palette cycle (fd2_update_palette_cycle_anim);
  *  - advances the blink phase data_fd2_dialog_blink_phase_oscillator,
  *    which alternates between 0 and 1, when the current tick minus the
- *    tick latched at the previous step is above 3, or negative after the
- *    tick word wrapped (signed compare, 0x178CE-0x178D5). The tick word is
+ *    tick latched at the previous step is above 3, or negative, as
+ *    after the tick word has gone from 0x7FFF to 0x8000 (signed compare,
+ *    0x178CE-0x178D5). The tick word is
  *    sign-extended; the latch is taken from a second read of the tick
  *    (0x178F5), not from the read the difference was made with;
  *  - advances the chapter palette animation, then redraws the whole
@@ -537,14 +538,14 @@ int fd2_wait_input_with_dialog_repaint(uint32 sprite_groups,
 
         fd2_update_palette_cycle_anim();
         ticks_since_step = (int)(int16)BIOS_TICK_WORD
-            - (int)data_fd2_dialog_blink_phase_oscillator_tick_latch;
+            - data_fd2_dialog_blink_phase_oscillator_tick_latch;
         if (ticks_since_step > 3 || ticks_since_step < 0) {
             data_fd2_dialog_blink_phase_oscillator++;
             if (data_fd2_dialog_blink_phase_oscillator == 2) {
                 data_fd2_dialog_blink_phase_oscillator = 0;
             }
             data_fd2_dialog_blink_phase_oscillator_tick_latch =
-                (uint32)(int16)BIOS_TICK_WORD;
+                (int32)(int16)BIOS_TICK_WORD;
         }
         fd2_tick_chapter_palette_animation();
         fd2_composite_battle_tile_map(
@@ -1036,18 +1037,6 @@ int32 data_fd2_engine_wait_one_bios_tick_last_seen;
  * to 32 bits, so it is negative for tick words of 0x8000 and above. */
 int32 data_fd2_engine_wait_n_bios_ticks_last_seen;
 
-/* data_fd2_input_key_input_mode (orig 0x53A8E) is byte 1 (AH / scancode) of the
- * shared union REGS data_fd2_input_int16_regs (home life/main.c); it is a macro
- * over that union in input.h, NOT a standalone global -- see the input.h
- * comment for why the two byte aliases must share one REGS scratch (the linker
- * is free to separate two independent uint8 globals, which breaks the vendor
- * union-REGS overlap and silently kills both SFX and keyboard input).
- * Every input-wait routine writes 0x10 here (INT 16h AH=10h "read enhanced
- * keyboard" preset), calls int386(0x16, (union REGS *)&data_fd2_input_last_key_pressed,
- * ...), then reads the AH scancode back from this same byte and remaps special
- * scancodes (SCANCODE_KEYPAD_ENTER / SCANCODE_INSERT -> SCANCODE_ENTER;
- * SCANCODE_DELETE -> SCANCODE_ESC). */
-
 /* data_fd2_dialog_blink_phase_oscillator @ 0x53C13
  *
  * Blink phase of the selected item in the cross menu and in the Yes/No
@@ -1070,7 +1059,7 @@ int32 data_fd2_dialog_blink_phase_oscillator;
  * advance the phase (0x178F8, 0x19B51). They take the current tick minus this
  * value as a signed number and also advance when it is negative (0x178CE-0x178D5,
  * 0x19B27-0x19B2E), as it is once the tick word has gone from 0x7FFF to 0x8000. */
-uint32 data_fd2_dialog_blink_phase_oscillator_tick_latch;
+int32 data_fd2_dialog_blink_phase_oscillator_tick_latch;
 
 /* data_fd2_ui_recruitment_screen_repaint_tick_latch @ 0x54127
  *

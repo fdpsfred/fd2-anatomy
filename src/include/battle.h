@@ -50,7 +50,8 @@ enum cursor_overlay_mode {
 #pragma pack(1)
 
 typedef struct {
-    /* flags: bit 0x10 advances the tile id by half the ambient palette phase;
+    /* flags: bit 0x10 advances the tile id by half of
+     * data_fd2_graphics_chapter_ambient_palette_anim_idx;
      * bit 0x80 is enum tile_attribute_layer; bits 0x60
      * give the pickup class (enum tile_attribute_pickup). */
     uint8 flags;              /* +0 */ /* enum tile_attribute_flag */
@@ -69,7 +70,7 @@ ASSERT_SIZE(tile_attribute, 4);
 
 /* Bits of tile_attribute.flags that animate a tile: the tile is drawn as
  * another tile id depending on data_fd2_graphics_bg_anim_flip_flag (0 or 1)
- * or on the ambient palette phase. */
+ * or on data_fd2_graphics_chapter_ambient_palette_anim_idx. */
 enum tile_attribute_flag {
     TILE_ATTR_ANIM_AMBIENT = 0x10, /* drawn as tile id + data_fd2_graphics_chapter_ambient_palette_anim_idx / 2; tested only when TILE_ATTR_ANIM_STEP_2 is clear */
     TILE_ATTR_ANIM_STEP_1 = 0x04,  /* drawn as tile id + flip flag */
@@ -320,7 +321,6 @@ extern tile_attribute *data_fd2_tile_attribute_flags_buffer_ptr;         /* 0x53
 extern int32 data_fd2_battle_map_width_tiles;                           /* 0x53AC1 */
 extern int32 data_fd2_battle_map_height_tiles;                          /* 0x53AC5 */
 
-/* battle turn counter, serialized to FD2.SAV header +0x30C3 */
 extern int32 data_fd2_battle_turn_counter;                              /* 0x53BEF */
 
 extern const uint8  data_fd2_audio_per_chapter_player_turn_bgm_track[30];     /* 0x51E63 */

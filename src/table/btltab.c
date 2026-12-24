@@ -1,7 +1,8 @@
 /*
- * btltab.c -- battle-system read-only data tables (.object2)
+ * btltab.c -- battle tables (.object2)
  *
- * Constant scoring/weight values consumed by the enemy-turn battle AI.
+ * Terrain modifiers, the size of the battle view, the handler tables of chapter events,
+ * spells and spell cinematics, and the crit rate of each job.
  */
 
 #include "fd2.h"

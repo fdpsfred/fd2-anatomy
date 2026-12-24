@@ -258,12 +258,14 @@ item_id byte。status.c 收錄一組被城鎮選單與戰鬥道具指令共用�
 ## 本檔擁有的 global 狀態
 
 - `data_fd2_ui_menu_cursor_idx` @ 0x53C57、`data_fd2_ui_menu_scroll_offset` @ 0x5412F、
-  `data_fd2_ui_menu_visible_item_count` @ 0x5413F、`data_fd2_ui_menu_candidate_array_ptr` @ 0x54143：
-  各模態選單共用的游標 / 捲動 / 可見列數 / 候選陣列指標（皆 BSS，開單時歸零）。
+  `data_fd2_ui_menu_list_item_count` @ 0x5413F、`data_fd2_ui_menu_candidate_array_ptr` @ 0x54143：
+  各模態選單共用的游標 / 捲動 / 清單總項數 / 候選陣列指標（皆 BSS）。開單時游標與捲動歸零
+  （買道具選單改由下列存檔副本還原，0x2F1B0-0x2F1BF），總項數與指標設成該清單的值。
 - `data_fd2_ui_menu_saved_cursor_idx` @ 0x5414B、`data_fd2_ui_menu_saved_scroll_offset` @ 0x5414F：
   買道具面板重開之間持存游標/捲動的存檔副本。
 - `data_fd2_ui_menu_screen_sprite_atlas_buf_ptr` @ 0x54147：從 FDOTHER.DAT 載入的選單 sprite atlas
-  緩衝（用畢 free、寫回 0）。
+  緩衝，用畢 free 並寫回 0；例外是 `fd2_chapter_transition_menu`（0x2CCBE）只 free 不清除，
+  酒館的出發路徑（0x2FE52）兩者都跳過。
 - `data_fd2_ui_slide_anim_accumulator_buf_ptr` @ 0x53C5B、`data_fd2_ui_slide_bg_snapshot_buf_ptr`
   @ 0x53C5F、`data_fd2_ui_slide_composed_target_buf_ptr` @ 0x53C63：滑入/滑出過場的三個 64000-byte
   工作緩衝（開單時 malloc、關單時 free）。

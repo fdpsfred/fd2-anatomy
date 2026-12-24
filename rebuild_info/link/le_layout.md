@@ -99,11 +99,11 @@ loader zero-fill。`_BSS` 的前段 `0x539EC..0x53FFF` 位於 file image 內（�
 
 #### Stack 與 cmdline buffer 重疊
 
-`data_crt_cmdline_and_env_path_buffer_4kb @ 0x546B0` 是 cstart 在 startup 早期填入 PSP
-cmdline + env path 的 4 KB 緩衝區。它的虛擬地址 `0x546B0..0x556AF` 與 initial ESP = 0x556B0
-開始往下長的 stack 完全重疊。Watcom 9.5a `system dos4g` cstart 的設計是：先把 PSP cmdline
-解析後寫進 buffer（起點等於 stack 底），main 把 cmdline 複製到自己的 argv 後，stack 用滿即
-自動覆蓋這塊 buffer。實際 stack size = 4 KB，對應 wlink `option stack=4K`（Watcom dos4g 預設
+`data_crt_cmdline_and_env_path_buffer_4kb @ 0x546B0` 就是 4 KB 的程式 stack（`0x546B0..0x556AF`，
+initial ESP = 0x556B0）。`_cstart_` 在 startup 早期把 PSP cmdline 與環境區塊後的程式路徑寫在 stack
+的最底端，並把字串之後的位址存進 0x52814（0x3CB46）；`__STK` 拿它當 stack 的下限（0x36CF2），所以
+有 stack 檢查的函式不會長到覆蓋這兩個字串。cmdline 之後由 `__Init_Argv` 拆成 argv
+（0x46157-0x46189）。實際 stack size = 4 KB，對應 wlink `option stack=4K`（Watcom dos4g 預設
 是 8K，FD2 顯式縮成 4K）。
 
 ### Object 3（FAR_DATA, 0x60000..0x634D1）

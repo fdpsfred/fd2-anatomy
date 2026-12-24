@@ -175,48 +175,37 @@ enum town_debug_bgm {
 extern int32 data_fd2_chapter_current_chapter_id;                       /* enum chapter_id */ /* 0x53C03 */
 extern uint32 data_fd2_chapter_cutscene_event_state;                    /* 0x53AFB */
 
-/* ch20 end-scene char position tables (private to fd2_chapter_20_end) */
+/* chapter 20 end scene char placement tables */
 extern const uint8 data_fd2_chapter_ch20_end_scene1_char_pos_x_table[16];  /* 0x521F6 */
 extern const uint8 data_fd2_chapter_ch20_end_scene1_char_pos_y_table[16];  /* 0x52206 */
 extern const uint8 data_fd2_chapter_ch20_end_scene2_char_pos_x_table[9];   /* 0x52216 */
 extern const uint8 data_fd2_chapter_ch20_end_scene2_char_pos_y_table[9];   /* 0x5221F */
 
-/* ch21 end-scene char tables (private to fd2_chapter_21_end); 25-byte tables
- * (one byte per char slot, slots 0..0x18), copied onto stack before the camera/intro setup */
+/* chapter 21 end scene char placement tables */
 extern const uint8 data_fd2_chapter_ch21_end_scene_char_pos_x_table[25];   /* 0x52228 */
 extern const uint8 data_fd2_chapter_ch21_end_scene_char_pos_y_table[25];   /* 0x52241 */
 extern const uint8 data_fd2_chapter_ch21_end_scene_char_facing_table[25];  /* enum facing */ /* 0x5225A */
 
-/* ch22 end-scene char tables (private to fd2_chapter_22_end); 16-byte tables
- * (one byte per char slot, slots 0..0xF), copied onto stack as 4 dwords
- * before fd2_setup_chars_and_camera_for_intro indexes them by char slot */
+/* chapter 22 end scene char placement tables */
 extern const uint8 data_fd2_chapter_ch22_end_scene_char_pos_x_table[16];   /* 0x52273 */
 extern const uint8 data_fd2_chapter_ch22_end_scene_char_pos_y_table[16];   /* 0x52283 */
 extern const uint8 data_fd2_chapter_ch22_end_scene_char_facing_table[16];  /* enum facing */ /* 0x52293 */
 
-/* ch23 end-scene char tables (private to fd2_chapter_23_end); 17-byte extent
- * (one byte per char slot, slots 0..0x10), copied onto stack as 4 dwords + 1
- * byte before fd2_setup_chars_and_camera_for_intro indexes them by char slot */
+/* chapter 23 end scene char placement tables */
 extern const uint8 data_fd2_chapter_ch23_end_scene_char_pos_x_table[17];   /* 0x522A3 */
 extern const uint8 data_fd2_chapter_ch23_end_scene_char_pos_y_table[17];   /* 0x522B4 */
 extern const uint8 data_fd2_chapter_ch23_end_scene_char_facing_table[17];  /* enum facing */ /* 0x522C5 */
 
-/* ch26 end-scene char tables (private to fd2_chapter_26_end); 16-byte tables
- * (one byte per char slot), copied onto stack as 4 dwords before
- * fd2_setup_chars_and_camera_for_intro indexes them by char slot */
+/* chapter 26 end scene char placement tables */
 extern const uint8 data_fd2_chapter_ch26_end_scene_char_pos_x_table[16];   /* 0x522D6 */
 extern const uint8 data_fd2_chapter_ch26_end_scene_char_pos_y_table[16];   /* 0x522E6 */
 extern const uint8 data_fd2_chapter_ch26_end_scene_char_facing_table[16];  /* enum facing */ /* 0x522F6 */
 
-/* ch27 end-scene char tables (private to fd2_chapter_27_end); two 16-byte
- * tables (one byte per char slot, slots 0..15), copied onto stack as 4 dwords
- * before fd2_setup_chars_and_camera_for_intro indexes them by char slot. */
+/* chapter 27 end scene char placement tables */
 extern const uint8 data_fd2_chapter_ch27_end_scene_char_pos_x_table[16];   /* 0x52306 */
 extern const uint8 data_fd2_chapter_ch27_end_scene_char_pos_y_table[16];   /* 0x52316 */
 
-/* ch30 end-scene char tables (private to fd2_chapter_30_end); three 20-byte
- * tables (one byte per char slot, slots 0..0x13), copied onto stack as 5 dwords
- * each before fd2_setup_chars_and_camera_for_intro indexes them by char slot */
+/* chapter 30 end scene char placement tables */
 extern const uint8 data_fd2_chapter_ch30_end_scene_char_pos_x_table[20];   /* 0x52327 */
 extern const uint8 data_fd2_chapter_ch30_end_scene_char_pos_y_table[20];   /* 0x5233B */
 extern const uint8 data_fd2_chapter_ch30_end_scene_char_facing_table[20];  /* enum facing */ /* 0x5234F */
@@ -236,13 +225,11 @@ extern const uint8 data_fd2_chapter_ch07_end_scene_char_pos_x_table[9];      /* 
 extern const uint8 data_fd2_chapter_ch07_end_scene_char_pos_y_table[9];      /* 0x520ED  9 chars Y */
 extern const uint8 data_fd2_chapter_ch07_end_scene_char_facing_table[9]; /* enum facing */ /* 0x520F6  9 chars facing */
 
-/* chapter 8 end recruit-scene char placement tables; facing is an inline
- * fixed value (2), so there is no facing table */
+/* chapter 8 end scene char placement tables */
 extern const uint8 data_fd2_chapter_ch08_end_scene_char_pos_x_table[10]; /* 0x520FF  10 chars X */
 extern const uint8 data_fd2_chapter_ch08_end_scene_char_pos_y_table[10];   /* 0x52109  10 chars Y */
 
-/* chapter 10 end scene char placement tables; facing is an inline fixed
- * value (2), so there is no facing table */
+/* chapter 10 end scene char placement tables */
 extern const uint8 data_fd2_chapter_ch10_end_scene_char_pos_x_table[11]; /* 0x52113  11 chars X */
 extern const uint8 data_fd2_chapter_ch10_end_scene_char_pos_y_table[11]; /* 0x5211E  11 chars Y */
 
@@ -274,9 +261,6 @@ extern int16 *data_fd2_current_chapter_text_ptr;                                
 
 extern uint8  data_fd2_chapter_init_phase_flag;                         /* 0x53AFA */
 
-/* per-chapter transition table, indexed by chapter id (0..29): nonzero =
- * the chapter has no chapter-intro (town) menu (chapter ids 22..24 and
- * 27..29, i.e. CH23..CH25 and CH28..CH30). */
 extern const uint8 data_fd2_chapter_per_chapter_category_table[30];                  /* 0x526B9 */
 
 extern uint8 *data_fd2_chapter_intro_menu_overlay_buf_ptr;              /* 0x5413B */

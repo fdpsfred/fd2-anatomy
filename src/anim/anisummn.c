@@ -590,10 +590,10 @@ uint8 data_fd2_battle_summon_anim_variant_b_terminate_flag;
  * (group start + frame counter); a slot at frame 0 starts a sound effect
  * (slot 0 through fd2_play_sfx_with_handle, slot 3 through
  * fd2_play_sfx_sample_from_bank, both sample 1 of the summon spell sound
- * bank). Then the frame counter advances. A slot that reaches frame 7
- * restarts at frame 0 with a new random sprite group and, unless the
- * terminate flag is set, the next x offset index (rotation counter + 1,
- * mod SUMMON_VARIANT_B_X_OFFSET_COUNT). Returns 1 when some slot reached
+ * bank). Then the frame counter advances. Unless
+ * the terminate flag is set, a slot that reaches frame 7 restarts at frame
+ * 0 with a new random sprite group and the next x offset index (rotation
+ * counter + 1, mod SUMMON_VARIANT_B_X_OFFSET_COUNT). Returns 1 when some slot reached
  * frame 2 on this call, else 0. The BACK phases and other values return 0
  * without touching any state.
  *

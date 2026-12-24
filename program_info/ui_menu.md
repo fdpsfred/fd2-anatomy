@@ -74,9 +74,10 @@ ai_post_action_consequence，最後清鍵盤緩衝。
 游標；其餘情形（scroll 分支、動畫進行中、或頂／左邊界 world 座標已達 0）都一律立即 trigger
 `fd2_composite_battle_frame`。
 
-`cursor_screen_x/y` 是**有號 int**（move handler 以 JGE/JLE 有號分支和視窗邊緣比較）。當游標
-或行走中的角色捲到地圖頂／左邊緣（origin 已到 0、walk-step 的 scroll 分支被 `origin != 0`
-守衛擋掉而改走 inner 分支持續遞減）時，screen 座標會變負值。若誤宣告成無號，邊緣比較會把
+`cursor_screen_x/y` 是**有號 int**（move handler 以 JGE/JLE 有號分支和視窗邊緣比較）。
+walk-step 依行走中的角色相對於視窗的位置（不是依游標）決定捲動或遞減 screen 座標
+（0x131DE-0x13205、0x13053-0x13076），所以游標不在該角色身上，或 origin 已到 0 而
+scroll 分支被 `origin != 0` 守衛擋掉時，screen 座標會變負值。若誤宣告成無號，邊緣比較會把
 負值座標當成極大值、取錯 scroll/inner 分支——這正是第一章開場走位動畫「對話框跳出時畫面捲到
 地圖底部」的成因。
 

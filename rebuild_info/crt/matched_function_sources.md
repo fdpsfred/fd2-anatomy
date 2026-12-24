@@ -216,7 +216,7 @@ Total entries（= `lookup_9.5a.json` 的 `by_address` 條目數）: **199**
 註：`__int7 @ 0x49D98`（emu387.obj）body 內部的
 `crt_emu387_int7_fptan_opcode_worker_4c630 @ 0x4C630` 是 `__int7` 的內部
 subroutine，無獨立 PUBDEF，靠連結同一 `__int7` module 解析，不 emit C source。
-歸屬詳見 `symbol_inventory.md` 的 fptan worker 段。
+歸屬詳見 `symbol_inventory.md` 的「三角函數 worker 歸屬」段。
 
 ## 依 source lib + 版本彙總
 

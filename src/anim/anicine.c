@@ -287,7 +287,7 @@ void fd2_play_figani_char_intro_animation(uint32 char_idx)
  * Full-screen combat close-up of one attack: the attacker's strike and, when
  * it lands, the defender's counter-attack. Called for the AI and the player
  * physical attacks, by the chapter 25 first-time event and by the ending
- * epilogue; the last two run it in scripted mode
+ * epilogue; only the ending runs it in scripted mode
  * (data_fd2_battle_scripted_cinematic_mode_or_terrain_idx non-zero).
  *
  * Params:

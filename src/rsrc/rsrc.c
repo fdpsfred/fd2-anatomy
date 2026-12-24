@@ -544,7 +544,7 @@ void fd2_load_chapter_portraits_and_dump_tmp(uint32 spawn_group)
  * first byte is the offset of the frame) is drawn mirrored at
  * data_fd2_dialog_active_portrait_blit_offset. The offset is
  * DIALOG_PORTRAIT_POS_BOTTOM, except for the five ids UNIT_UNUSED_80
- * to UNIT_UNUSED_84, the speakers of the chapter-intro menus, which
+ * to UNIT_UNUSED_84, the speakers of the town facilities, which
  * are drawn at fixed positions in the upper part of the screen.
  *
  * The slide is six frames: fd2_slide_panel_down_step with the box

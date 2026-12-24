@@ -57,7 +57,7 @@ Ghidra MCP 的 `find_code_gaps` 對本程式無效：Ghidra 的 LE loader 沒有
 | 22 | 0x46AA4..0x46AC8 | 37 | 字串 `0123456789abcdefghijklmnopqrstuvwxyz` | `utoa`（有 fixup） | CRT 字串 |
 | 23 | 0x46B4D..0x46B71 | 37 | 同上字串 | `ultoa`（有 fixup） | CRT 字串 |
 | 24 | 0x47635..0x47A37 | 1027 | 未定義 3 byte `00` + 兩張 AIL mixer 分派表（各 `pointer[128]`） | `AIL_internal_mix_dispatch_format`、`AIL_internal_mix_dispatch_sample`、`AIL_internal_register_mix_globals`（有 fixup） | AIL 分派表 |
-| 25 | 0x499FA..0x49D73 | 890 | 2 byte `00` 對齊，接著是 EMU387 `emu387.obj` 的 `_TEXT` 開頭資料：預設狀態字、常數庫（174）、x87 opcode 分派表（`pointer[176]`） | `__int7`（有 fixup） | CRT 資料。`emu387.obj` 的 `__int7` 在段內偏移 0x39C、FD2.LE 0x49D98，所以段起點是 0x499FC |
+| 25 | 0x499FA..0x49D73 | 890 | 2 byte `00` 對齊，接著是 EMU387 `emu387.obj` 的 `_TEXT` 開頭資料：常數 0.0、常數庫（174）、x87 opcode 分派表（`pointer[176]`） | `__int7`（有 fixup） | CRT 資料。`emu387.obj` 的 `__int7` 在段內偏移 0x39C、FD2.LE 0x49D98，所以段起點是 0x499FC |
 | 26 | 0x49D95..0x49D97 | 3 | `data_align_49d95`：`87 DB 90`（`XCHG EBX,EBX; NOP`） | 無 | `__int7_pl3` 與 `__int7` 之間的對齊填充 |
 | 27 | 0x4CBCF | 1 | 未定義 `00`（標籤 `align_fill_4cbcf`） | 無 | 對齊填充 |
 | 28 | 0x4D33D..0x4D33F | 3 | `data_align_4d33d`：全 `00` | 無 | 對齊填充 |
@@ -78,7 +78,7 @@ Ghidra 對 `__int7`（0x49D98..0x4CBCD）內部的定義有已知的不準確，
 
 - 指令被定義成資料：0x4A915、0x4AAD5..0x4ACC7、0x4ADFA..0x4AEE9、0x4AF12..0x4AF72、0x4C33C..0x4C354（例如 0x4A915 的 `E9 9A F4 FF FF`）。
 - 跳躍表被反組譯成指令：0x4AF7B、0x4B184（0x4B17C `JMP CS:[EBX*4+0x4b184]` 讀的表）。
-- 常數被反組譯成指令：0x4BF35、0x4BF3A 是 10 byte 延伸精度常數 +1/5（0x4BF36..0x4BF3F）的前半。
+- 常數被反組譯成指令：0x4BEFA..0x4BF53 是 9 個 10 byte 延伸精度的反正切係數（唯一的使用在 0x4C112），從 0x4BEFA 起被反組譯；0x4BF35、0x4BF3A 落在其中的 +1/5（0x4BF36..0x4BF3F）。
 - 名稱與內容不符的標籤：0x4BF3B（常數的後半，不是 INT3 填充）、0x4BD47（32 個 dword 的遮罩，不是 16 個）、0x4C2F5 與 0x4C569（只有第 1 個 byte 是 NOP，其後是延伸精度常數）；各標籤的實際內容寫在 `rebuild_info/records/data/_unowned_object1.md`。
 - 以 EBP 存取 EMU387 狀態區塊（0x53924 起）、Ghidra 沒有建立引用的指令，例如 0x49F57、0x49F68、0x4A114、0x4A12C、0x4AFA7..0x4AFC2、0x4B435（`rebuild_info/records/data/object2_00053924.md`）。
 

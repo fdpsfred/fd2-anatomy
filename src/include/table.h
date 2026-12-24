@@ -353,7 +353,7 @@ ASSERT_SIZE(spell_learning_entry, 12);
 typedef struct {
     uint8  category;            /* +0x00  town screen appearance variant (0..2) */
     uint8  hotkey_cursor;       /* +0x01  menu cursor value at which the hidden-option hotkey works */
-    uint8  hotkey_scancode;     /* +0x02  scan code of the hidden-option hotkey */ /* enum bios_scancode */
+    uint8  hotkey_scancode;     /* +0x02  scan code of the hidden-option hotkey, a function key with Shift, Ctrl or Alt (0x54..0x71) */
     uint8  weapon_shop_items[CHAPTER_SHOP_WEAPON_SLOTS];  /* +0x03  item ids, 0xFF ends the list */
     uint8  item_shop_items[CHAPTER_SHOP_ITEM_SLOTS];      /* +0x0F  item ids, 0xFF ends the list */
     uint8  mystery_shop_items[CHAPTER_SHOP_ITEM_SLOTS];   /* +0x17  item ids, 0xFF ends the list */
@@ -414,9 +414,10 @@ enum table_entry_count {
     CHAPTER_INTRO_COUNT    = 26   /* data_fd2_chapter_intro_metadata_table, chapter ids 1..26 */
 };
 
-/* Entry of data_fd2_battle_movement_cost_table for terrain the job cannot
- * enter; fd2_wait_for_action_target_input refuses such a tile as a teleport
- * destination (TARGET_SELECT_TELEPORT_DEST). */
+/* Entry of data_fd2_battle_movement_cost_table for terrain closed to the job. The
+ * path searches only subtract it (0x4E188, 0x4E34A), so an AI search with 28 steps
+ * (0x14C72) can still cross one such tile. fd2_wait_for_action_target_input refuses
+ * it as a teleport destination (TARGET_SELECT_TELEPORT_DEST). */
 enum movement_cost {
     MOVEMENT_COST_IMPASSABLE = 0x14
 };

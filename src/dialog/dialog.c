@@ -967,7 +967,7 @@ int /* enum dialog_prompt_result */ fd2_dialog_yes_no_prompt_loop(void)
 
             /* One step every 2 ticks; also when the tick word is behind the latch. */
             elapsed_ticks = (int)(int16)BIOS_TICK_WORD
-                          - (int)data_fd2_dialog_blink_phase_oscillator_tick_latch;
+                          - data_fd2_dialog_blink_phase_oscillator_tick_latch;
             if (elapsed_ticks < 2 && elapsed_ticks >= 0) {
                 continue;
             }
@@ -976,7 +976,7 @@ int /* enum dialog_prompt_result */ fd2_dialog_yes_no_prompt_loop(void)
             if (data_fd2_dialog_blink_phase_oscillator == 4) {
                 data_fd2_dialog_blink_phase_oscillator = 0;
             }
-            data_fd2_dialog_blink_phase_oscillator_tick_latch = (uint32)(int16)BIOS_TICK_WORD;
+            data_fd2_dialog_blink_phase_oscillator_tick_latch = (int32)(int16)BIOS_TICK_WORD;
 
             if ((uint32)data_fd2_battle_tile_map_ptr > (uint32)BATTLE_TILE_MAP_DIALOG_ONLY) {
                 fd2_tick_chapter_palette_animation();

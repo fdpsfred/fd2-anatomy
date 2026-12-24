@@ -379,7 +379,7 @@ enum status_effect_rule {
 enum drop_kind {
     DROP_ITEM   = 0,     /* param = item_id */
     DROP_GOLD   = 1,     /* param = gold amount */
-    DROP_EVENT  = 2,     /* param = index into the drop event handler table */
+    DROP_EVENT  = 2,     /* param = index into data_fd2_chapter_event_handler_table */
     DROP_DIALOG = 3,     /* param = text page */
     DROP_NONE   = 0xFF
 };
@@ -762,7 +762,9 @@ enum exp_rule {
 /* Class-promotion rules. A form is a value of runtime_char.form_id (enum
  * char_id): forms 0x00-0x11 are the basic forms that can promote, 0x20-0x31
  * their default promoted forms and 0x32-0x43 the promoted forms reached with a
- * key item. */
+ * key item. Exceptions: form 0x02 has no key item, so 0x34 is reached from form
+ * 0x09 with item 0x5A instead (0x31829-0x31846), and forms 0x10 and 0x11 have
+ * none either. */
 enum promotion_rule {
     PROMOTABLE_FORM_COUNT       = 0x12, /* 18 basic forms; entries of data_fd2_ui_per_basic_portrait_class_change_key_item_id_table */
     PROMOTION_MIN_LEVEL         = 0x14, /* 20: lowest runtime_char.level that can promote */

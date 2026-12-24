@@ -26,7 +26,6 @@ enum play_loop_result {
 /* ---- globals ---- */
 extern uint8  data_fd2_ui_play_active_flag;                             /* 0x51AAC */
 
-/* save/load OOM message strings: three separate copies of the same text, one per allocation-failure path of fd2_load_save_and_init_engine */
 extern const char data_fd2_string_save_load_oom_msg_load_pbuf[20];   /* 0x50004  " Out of Memory !!!\n" */
 extern const char data_fd2_string_save_load_oom_msg_tile_event[20];  /* 0x50023  " Out of Memory !!!\n" */
 extern const char data_fd2_string_save_load_oom_msg_runtime_char[20]; /* 0x50037  " Out of Memory !!!\n" */

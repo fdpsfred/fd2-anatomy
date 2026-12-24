@@ -18,7 +18,7 @@ char_spawn_record (0x1A bytes; derived from fd2_init_runtime_char_for_battle @ 0
     +0x11 ai_class+flags     (low 4 = ai_class 0..11; high 4 = flags)
     +0x12 ai_aux
     +0x13 ai_target_pos
-    +0x15 race_id            (portrait_set conditional spawn filter)
+    +0x15 spawn_group        (placed when the group equals the one requested)
     +0x16 pickup_kind
     +0x17..+0x18 pickup_param (u16 LE)
 
@@ -94,7 +94,7 @@ def decode_record(entry: bytes, record_idx: int) -> dict | None:
         "ai_aux": rec[0x12],
         "ai_target_pos": rec[0x13],
         "_pad14": rec[0x14],
-        "race_id": rec[0x15],
+        "spawn_group": rec[0x15],
         "pickup_kind": rec[0x16],
         "pickup_param": rec[0x17] | (rec[0x18] << 8),
         "_pad19": rec[0x19],
@@ -135,7 +135,7 @@ def fmt_record(idx: int, r: dict) -> list[str]:
              if r["ai_class_flags"] else "flags=0")
     lines.append(
         f"  [{idx:2d}] @+0x{r['_offset_in_entry']:03X}  team={r['team']} "
-        f"{cl_lbl} lv{r['level']} race={r['race_id']:2d}  ai={ai_name}({flags}) "
+        f"{cl_lbl} lv{r['level']} group={r['spawn_group']:2d}  ai={ai_name}({flags}) "
         f"aux=0x{r['ai_aux']:02X} target_pos=0x{r['ai_target_pos']:02X} "
         f"ai_target_id=0x{r['ai_target_id']:02X}"
     )

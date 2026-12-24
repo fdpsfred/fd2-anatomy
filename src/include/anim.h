@@ -415,12 +415,8 @@ enum ending_credit_roll {
 #define SUMMON_RADIAL_Y_OFFSET          30.0
 
 /* ---- globals ---- */
-/* Default backdrop number of the combat cinematics of each chapter, indexed by
- * chapter_id; used for chars that ignore terrain, 0 = none (use the backdrop of
- * the tile the char stands on). (.object2 const, byte[30]) */
 extern const uint8 data_fd2_chapter_combat_cinematic_mode_per_chapter[30];   /* 0x52363 */
 
-/* title attract scroll: rows at which a sound effect and a palette flash are triggered */
 extern const int32 data_fd2_animation_title_attract_flash_trigger_rows[15];    /* 0x5204E */
 
 extern uint8  data_fd2_battle_floating_damage_sprite_id_queue[FLOATING_DAMAGE_QUEUE_CAPACITY];     /* 0x53C6C */
@@ -429,12 +425,6 @@ extern uint8  data_fd2_battle_floating_damage_target_char_idx_queue[FLOATING_DAM
 extern uint32 data_fd2_battle_scripted_cinematic_mode_or_terrain_idx;   /* 0x540FF */
 extern uint8 *data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr;      /* 0x54103 */
 extern uint8 *data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr;    /* 0x54107 */
-/* Three parallax BG sub-layer heap pointers @ 0x5410B/0F/13, indexed as an
- * array of three pointers by the BG scroll cinematic readers (PUSH dword [idx*4 +
- * 0x5410B]). Defined as a real array so C guarantees ascending adjacency:
- * separate scalars do NOT -- their order in _BSS is the compiler's choice
- * (WCC386 does not keep the definition order), and another order feeds
- * garbage pointers to the RLE blitter (the special-attack cinematic crash). */
 extern uint8 *data_fd2_battle_special_cinematic_bg_layers[CINEMATIC_BG_LAYER_COUNT];           /* 0x5410B  indexed by a frame counter modulo 3 */
 extern combat_bubble_pos data_fd2_battle_combat_speech_bubble_pos_pairs[2]; /* 0x53A30  [0] = defender, [1] = attacker */
 
@@ -444,8 +434,6 @@ extern uint32 data_fd2_battle_compose_walk_step_sub_pixel_offset;     /* 0x53AF5
 extern int32  data_fd2_battle_walk_anim_x_scroll_offset;                /* 0x53B07  signed: divided as signed */
 extern int32  data_fd2_battle_walk_anim_y_scroll_rows;                  /* 0x53B0B  signed: divided as signed */
 
-/* chapter intro dialog corner offsets: table_a is signed (used with IDIV in the wing slide-in/out animation:
- * base + corner_offs[i]/divisor); table_b is sign-agnostic (additive). */
 extern const int32 data_fd2_ui_chapter_intro_dialog_corner_offset_table_a[4]; /* 0x526DA */
 extern const int32 data_fd2_ui_chapter_intro_dialog_corner_offset_table_b[4]; /* 0x526EA */
 
@@ -453,8 +441,6 @@ extern uint8 *data_fd2_audio_figani_sfx_bank_buf_ptr;                  /* 0x5411
 extern uint8  data_fd2_audio_walk_step_sfx_cadence_counter;             /* 0x540FE */
 extern uint8 *data_fd2_audio_figani_sfx_bank_defender_buf_ptr;          /* 0x5411B */
 
-/* The colour VGA DAC entry 0 is flashed to while a spell is cast: one table
- * per component, indexed by spell id. */
 extern const uint8 data_fd2_animation_spell_palette_flash_r_table[SPELL_COUNT]; /* 0x51AAD */
 extern const uint8 data_fd2_animation_spell_palette_flash_g_table[SPELL_COUNT]; /* 0x51AD1 */
 extern const uint8 data_fd2_animation_spell_palette_flash_b_table[SPELL_COUNT]; /* 0x51AF5 */
@@ -496,13 +482,6 @@ extern uint8  data_fd2_battle_summon_anim_variant_c_5slot_blit_counter_array[SUM
 extern uint8  data_fd2_battle_summon_anim_variant_c_angle_accumulator;           /* 0x54095 */
 extern uint8  data_fd2_battle_summon_anim_variant_c_swap_done_latch;             /* 0x54096 */
 
-/* Cast-cinematic handlers of spells 0x00-0x09, indexed by spell id. Only these
- * ids reach the table: fd2_play_spell_cast_sequence sends 0x18 and 0x1C-0x1F to
- * fd2_execute_special_attack_skill and 0x20+ to fd2_execute_summon_spell_cast,
- * and its two callers pass only 0x00-0x09, 0x18 and 0x1C and above. Each entry takes (caster char index, sprite sheet, destination address,
- * destination pitch, phase code) and returns an int: the frame count of the
- * segment for the BEGIN phases, 1 on a damage frame for CAST_PHASE_HIT_FRONT.
- * The 5th argument is an enum spell_cast_phase value. */
 extern int (*const data_fd2_battle_spell_cast_cinematic_phase_handler_table[10])(
     uint32, uint32, uint32, uint32, uint32); /* 0x523B9 */
 extern uint16 data_fd2_animation_ani_decoder_target_size;               /* 0x52760  byte count of the whole pixel output area */

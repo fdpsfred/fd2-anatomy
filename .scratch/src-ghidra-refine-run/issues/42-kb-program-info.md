@@ -1,7 +1,7 @@
 # 42: 知識庫：程式資訊
 
 Status: ready-for-agent
-Blocked by: 39
+Blocked by: 39, 102
 
 ## What to build
 

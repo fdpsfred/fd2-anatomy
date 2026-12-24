@@ -2178,7 +2178,7 @@ data_fd2_portrait_sprite_buf_ptr holds the speaker's portrait sprites; it
 starts with a table of dword offsets, one per frame, each relative to the
 start of the buffer. Callers draw frame 0 or 3;
 fd2_portrait_blink_animation_step paints frames 0, 1, 2 and 1 in turn.
-fd2_text_dialog_typewriter_loop reads only the low byte of the frame 0
+fd2_dialog_yes_no_prompt_loop reads only the low byte of the frame 0
 entry (0x19B9F); this function reads the whole dword (0x16579).
 
 data_fd2_dialog_active_portrait_blit_offset is the portrait position:
@@ -2591,8 +2591,9 @@ key, does the following:
  - advances the palette cycle (fd2_update_palette_cycle_anim);
  - advances the blink phase data_fd2_dialog_blink_phase_oscillator,
    which alternates between 0 and 1, when the current tick minus the
-   tick latched at the previous step is above 3, or negative after the
-   tick word wrapped (signed compare, 0x178CE-0x178D5). The tick word is
+   tick latched at the previous step is above 3, or negative, as
+   after the tick word has gone from 0x7FFF to 0x8000 (signed compare,
+   0x178CE-0x178D5). The tick word is
    sign-extended; the latch is taken from a second read of the tick
    (0x178F5), not from the read the difference was made with;
  - advances the chapter palette animation, then redraws the whole
@@ -2650,9 +2651,9 @@ data_fd2_engine_wait_n_bios_ticks_last_seen, and every pass of the
 loop reads the tick again and subtracts that start value. The tick
 is a 16-bit word, sign-extended to 32 bits at each of the three
 reads (MOVSX at 0x17ABC, 0x17AC9 and 0x17AE4), so the difference
-goes negative when the word wraps past 0x7FFF or 0xFFFF; a negative
-difference gets 0x10000 added, which leaves the elapsed tick count
-in 0..0xFFFF.
+goes negative when the word goes from 0x7FFF to 0x8000 (not from
+0xFFFF to 0, which is -1 to 0); a negative difference gets 0x10000
+added, which gives the elapsed tick count.
 
 n_ticks is compared as a signed value (JL at 0x17ADD): 0, or a
 value of 0x80000000 and above, returns after a single pass.
@@ -3170,7 +3171,7 @@ data_fd2_portrait_sprite_buf_ptr and its first frame (the buffer's
 first byte is the offset of the frame) is drawn mirrored at
 data_fd2_dialog_active_portrait_blit_offset. The offset is
 DIALOG_PORTRAIT_POS_BOTTOM, except for the five ids UNIT_UNUSED_80
-to UNIT_UNUSED_84, the speakers of the chapter-intro menus, which
+to UNIT_UNUSED_84, the speakers of the town facilities, which
 are drawn at fixed positions in the upper part of the screen.
 
 The slide is six frames: fd2_slide_panel_down_step with the box
@@ -6822,8 +6823,9 @@ another character standing on it.
 
 Callers: fd2_apply_use_effect_dispatch (0x2103E, USE_EFFECT_TELEPORT) and,
 through entry 0x17 of data_fd2_battle_spell_handler_table,
-fd2_execute_ai_offensive_spell (0x1541F) and fd2_spell_selection_menu_main
-(0x1D479).
+fd2_spell_selection_menu_main (0x1D479). fd2_execute_ai_offensive_spell
+(0x1541F) uses the same table, but the AI scores this spell 0 (0x15D83)
+and casts only from a score of 6 (0x1534F).
 
 === 00022253 [PLATE]
 fd2_animate_warp_teleport_char @ 0x22253  (4 callers)
@@ -8958,10 +8960,10 @@ On each FRONT phase every slot whose frame counter is 0..5 draws sprite
 (group start + frame counter); a slot at frame 0 starts a sound effect
 (slot 0 through fd2_play_sfx_with_handle, slot 3 through
 fd2_play_sfx_sample_from_bank, both sample 1 of the summon spell sound
-bank). Then the frame counter advances. A slot that reaches frame 7
-restarts at frame 0 with a new random sprite group and, unless the
-terminate flag is set, the next x offset index (rotation counter + 1,
-mod SUMMON_VARIANT_B_X_OFFSET_COUNT). Returns 1 when some slot reached
+bank). Then the frame counter advances. Unless
+the terminate flag is set, a slot that reaches frame 7 restarts at frame
+0 with a new random sprite group and the next x offset index (rotation
+counter + 1, mod SUMMON_VARIANT_B_X_OFFSET_COUNT). Returns 1 when some slot reached
 frame 2 on this call, else 0. The BACK phases and other values return 0
 without touching any state.
 
@@ -9361,7 +9363,7 @@ fd2_play_full_combat_cinematic @ 0x28A6C  (4 callers)
 Full-screen combat close-up of one attack: the attacker's strike and, when
 it lands, the defender's counter-attack. Called for the AI and the player
 physical attacks, by the chapter 25 first-time event and by the ending
-epilogue; the last two run it in scripted mode
+epilogue; only the ending runs it in scripted mode
 (data_fd2_battle_scripted_cinematic_mode_or_terrain_idx non-zero).
 
 Params:
@@ -10563,11 +10565,11 @@ fd2_chapter_intro_menu_input_loop @ 0x2D7BD  (3 callers:
   fd2_run_chapter_intro_menu_main, fd2_run_chapter_intro_menu_typeB,
   fd2_run_chapter_intro_menu_typeC)
 
-Option selection of the town facility screens: the four options sit at
-the corners of the dialog box, and the selected one is
+Option selection of the town facility screens: the four options stand
+in one row, and the selected one is
 data_fd2_ui_menu_cursor_idx (0..FACILITY_OPTION_COUNT - 1). Each pass
 waits for one key with fd2_wait_input_with_chapter_dialog_blink, which
-draws the corner cursor and blinks the speaker's eyes while waiting and
+draws the selected option and blinks the speaker's eyes while waiting and
 maps keypad Enter / Insert to Enter and Delete to Esc:
   Left         play the cursor sound, select the previous option
                (the first one wraps around to the last)

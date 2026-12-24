@@ -775,7 +775,7 @@
 00053c0b | 0x4 | /int | data_fd2_graphics_chapter_ambient_palette_anim_idx | USER_DEFINED
 00053c0f | 0x4 | /uint | data_fd2_graphics_chapter_ambient_palette_anim_tick_latch | USER_DEFINED
 00053c13 | 0x4 | /int | data_fd2_dialog_blink_phase_oscillator | USER_DEFINED
-00053c17 | 0x4 | /uint | data_fd2_dialog_blink_phase_oscillator_tick_latch | USER_DEFINED
+00053c17 | 0x4 | /int | data_fd2_dialog_blink_phase_oscillator_tick_latch | USER_DEFINED
 00053c1b | 0x4 | /fd2/common/runtime_char * | data_fd2_dialog_current_speaker_char_ptr | USER_DEFINED
 00053c1f | 0x4 | /uint | data_fd2_battle_tile_map_anim_frame_counter | USER_DEFINED
 00053c23 | 0x4 | /int | data_fd2_battle_ai_best_spell_score | USER_DEFINED

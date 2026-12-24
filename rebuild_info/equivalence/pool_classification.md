@@ -40,7 +40,7 @@ function。命名分三類：
   符號 fast-path，用於 Ghidra 已還原公開符號但未進 lookup 的情形。
 
 `crt_equivalent_*` 具名清單，以及
-EMU387 `__int7` 內部 subroutine（含 x87 `FPTAN` opcode 的軟體模擬 worker）的
+EMU387 `__int7` 內部 subroutine（含 `FSIN`、`FCOS`、`FSINCOS`、`FPTAN` 共用的軟體模擬 worker）的
 歸屬，一律以 `../crt/symbol_inventory.md` 為正典。
 
 ## fd2 pool

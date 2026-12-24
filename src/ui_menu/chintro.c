@@ -11,11 +11,11 @@
  *   fd2_run_chapter_intro_menu_main, fd2_run_chapter_intro_menu_typeB,
  *   fd2_run_chapter_intro_menu_typeC)
  *
- * Option selection of the town facility screens: the four options sit at
- * the corners of the dialog box, and the selected one is
+ * Option selection of the town facility screens: the four options stand
+ * in one row, and the selected one is
  * data_fd2_ui_menu_cursor_idx (0..FACILITY_OPTION_COUNT - 1). Each pass
  * waits for one key with fd2_wait_input_with_chapter_dialog_blink, which
- * draws the corner cursor and blinks the speaker's eyes while waiting and
+ * draws the selected option and blinks the speaker's eyes while waiting and
  * maps keypad Enter / Insert to Enter and Delete to Esc:
  *   Left         play the cursor sound, select the previous option
  *                (the first one wraps around to the last)

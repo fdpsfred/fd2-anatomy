@@ -116,7 +116,7 @@ enum battle_cursor_scroll {
  * fd2_render_chapter_intro_dialog_panels: what the panel renderer draws
  * on every animation tick while the menu waits for a key. */
 enum menu_panel_mode {
-    MENU_PANEL_CORNER_CURSOR = 0, /* cursor sprite at the corner of the selected option */
+    MENU_PANEL_CORNER_CURSOR = 0, /* sprite of the selected option, blinking between plain and lit */
     MENU_PANEL_SCROLL_ARROWS = 1, /* scroll arrows of a grid of MENU_GRID_VISIBLE_CELLS cells */
     MENU_PANEL_PORTRAIT_ROW  = 2, /* scroll arrows plus up to MENU_PORTRAIT_ROW_VISIBLE_CELLS member portraits */
     MENU_PANEL_ROSTER_GRID   = 3  /* party roster grid plus its scroll arrows */
@@ -158,8 +158,8 @@ enum menu_select_result {
 };
 
 /* Town facility screens (fd2_run_chapter_intro_menu_main,
- * fd2_run_chapter_intro_menu_typeB, fd2_run_chapter_intro_menu_typeC): one
- * option at each corner of the dialog box; fd2_chapter_intro_menu_input_loop
+ * fd2_run_chapter_intro_menu_typeB, fd2_run_chapter_intro_menu_typeC): four
+ * options in one row; fd2_chapter_intro_menu_input_loop
  * moves data_fd2_ui_menu_cursor_idx through them with left/right, wrapping
  * around. */
 enum facility_option_count {
@@ -205,7 +205,7 @@ enum recruit_party_threshold {
  * data_fd2_ui_menu_screen_sprite_atlas_buf_ptr: every atlas uses these
  * indices for the same sprites. Sprite 0 is the full-screen background. */
 enum menu_screen_sprite {
-    MENU_SCREEN_SPRITE_CORNER_FIRST     = 0x03, /* corner i (0..3) of the intro dialog: 3 + 2i, lit 4 + 2i */
+    MENU_SCREEN_SPRITE_CORNER_FIRST     = 0x03, /* option i (0..3) of a facility menu: 3 + 2i, lit 4 + 2i */
     MENU_SCREEN_SPRITE_SCROLL_UP        = 0x0B, /* 2 frames: arrow above a list that scrolls up */
     MENU_SCREEN_SPRITE_SCROLL_DOWN      = 0x0D, /* 2 frames: arrow below a list that scrolls down */
     MENU_SCREEN_SPRITE_GOLD             = 0x0F, /* coin before a price */
@@ -337,36 +337,18 @@ extern uint32 data_fd2_battle_view_window_height_tiles;                       /*
 
 extern const uint8 data_fd2_chapter_intro_menu_speaker_portrait_id_table[6];  /* 0x52659 */
 
-/* Shop "inventory full" FDTXT page table (int16, indexed by
- * data_fd2_ui_town_menu_cursor in the buy and give menus). The
- * revive menu does not read it: its [job_id*2 + 0x52669] is the cost table
- * at 0x5266B with the -1 of (job_id - 1) folded into the base. */
 extern const int16 data_fd2_dialog_shop_inventory_full_dialog_text_id_table[6]; /* 0x5265F */
 
-/* Key-item id for the item-based promotion of each basic form, indexed
- * directly by runtime_char.form_id (0..0x11). 18 entries =
- * PROMOTABLE_FORM_COUNT. */
 extern const uint8 data_fd2_ui_per_basic_portrait_class_change_key_item_id_table[18]; /* 0x526A7 */
 
-/* chapter-intro pose position tables, indexed by
- * (data_fd2_ui_town_menu_cursor + metadata_category*6). The
- * "x_column" value feeds the first argument of fd2_blit_scaled_chapter_pose
- * (-0x96, *0x80, +0x5000) and is added directly to the destination in
- * fd2_render_chapter_intro_overlay; the "y_row" value feeds the second
- * argument (-0x64, *0x80, +0x3200) and is multiplied by the row pitch
- * there. */
 extern const uint8 data_fd2_chapter_intro_portrait_pose_x_column_table[18];     /* 0x52635 */
 extern const uint8 data_fd2_chapter_intro_portrait_pose_y_row_table[18];  /* 0x52647 */
 
 extern int32  data_fd2_ui_town_menu_cursor; /* enum town_menu_option */  /* 0x5412B  facility selected on the town menu */
 extern uint8 *data_fd2_ui_menu_screen_sprite_atlas_buf_ptr;             /* 0x54147  FDOTHER.DAT sprite set of the current town, save or load screen */
 extern uint8 *data_fd2_ui_menu_candidate_array_ptr;                     /* 0x54143 */
-/* per-job revive/promote price multiplier (signed int16), indexed by
- * job_id-1; promote/revive grid price = char.level * table[job_id-1]. */
 extern const int16 data_fd2_ui_per_job_revive_or_promote_cost_table[30]; /* 0x5266B  int16 per job */
 
-/* per-shop-tier dialog text-id tables (short[6], indexed by
- * data_fd2_ui_town_menu_cursor) */
 extern const int16 data_fd2_dialog_shop_sell_for_dialog_text_id_table[6];       /* 0x5272A */
 extern const int16 data_fd2_dialog_shop_sell_nothing_to_sell_text_id_table[6];  /* 0x52736 */
 

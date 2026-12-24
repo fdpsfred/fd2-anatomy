@@ -1,9 +1,8 @@
 /*
- * btltab2.c -- battle summon-spell read-only data tables (.object2)
+ * btltab2.c -- spell cinematic and floating damage data (.object2)
  *
- * Per-summon SFX-bank data for the summon-spell cinematic, indexed by
- * summon_idx = spell_id - 0x20. Other adjacent per-summon battle-animation
- * tables are emitted into this file as those symbols are individually processed.
+ * An x offset table and frame counters of the spell cast cinematics, the queue of
+ * floating damage numbers and the positions of the quick-attack combat panels.
  */
 
 #include "fd2.h"

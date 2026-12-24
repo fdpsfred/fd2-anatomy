@@ -183,7 +183,7 @@ def plan() -> int:
             for i in d["items"]:
                 a = i["addr"]
                 f.write(f"## {i['name'] or '(no label)'} @ {a}\n\n")
-                if i["where"] == "data" and no_plate(i["name"]):
+                if "path" not in i and no_plate(i["name"]):
                     f.write("string literal or padding: gets no comment\n\n")
                     continue
                 f.write(f"- where: {i['where']}; type: {i['type']}; size: {sizes.get(a, '?')}\n")

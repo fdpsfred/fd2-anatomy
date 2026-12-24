@@ -51,7 +51,7 @@
  * ---------------------------------------------------------------- */
 void fd2_render_chapter_intro_dialog_panels(uint32 corner_offs_ptr, uint32 /* enum menu_panel_mode */ mode)
 {
-    int    frame;       /* portrait frame; with MENU_PANEL_CORNER_CURSOR the corner's first sprite */
+    int    frame;       /* portrait frame; with MENU_PANEL_CORNER_CURSOR the option's first sprite */
     int    sprite_idx;
     uint32 sprite;
     int    portrait_count;

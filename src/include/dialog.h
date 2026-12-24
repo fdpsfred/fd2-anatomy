@@ -279,7 +279,7 @@ extern uint32 data_fd2_dialog_portrait_blink_subtick_counter;           /* 0x53A
 extern uint8 *data_fd2_dialog_area_backup_buffer;                       /* 0x53A71  0x48 x 0x48 pixel patch */
 
 extern int32 data_fd2_dialog_blink_phase_oscillator;                    /* 0x53C13 */
-extern uint32 data_fd2_dialog_blink_phase_oscillator_tick_latch;        /* 0x53C17 */
+extern int32  data_fd2_dialog_blink_phase_oscillator_tick_latch;        /* 0x53C17 */
 
 extern uint8 *data_fd2_portrait_sprite_buf_ptr;                          /* 0x53A85 */
 extern uint8 *data_fd2_menu_dialog_box_sprite_sheet_ptr;                        /* 0x53A89 */

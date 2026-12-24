@@ -83,8 +83,7 @@ const chapter_intro_metadata_entry data_fd2_chapter_intro_metadata_table[26] = {
  * (@ 0x627D8) points at script i; fd2_get_cutscene_event_script returns
  * table[event_id] and fd2_cutscene_event_trigger interprets it byte by byte.
  * No instruction addresses this block directly, so it stays a file-local
- * byte array. Ghidra defines each script as its own byte[] item labelled
- * data_fd2_chapter_cutscene_event_script_NNN (NNN = event id, decimal).
+ * byte array.
  *
  * Script format (variable length, all fields unsigned bytes):
  *   [group_count]
@@ -94,7 +93,7 @@ const chapter_intro_metadata_entry data_fd2_chapter_intro_metadata_table[26] = {
  *                        all characters once, otherwise hold for that many
  *                        frames.
  *
- * Original data quirks, kept byte-identical:
+ * Quirks of the original data:
  *   script 24 declares 5 pairs but holds 4; the 5th pair is read from the
  *   first 2 bytes of script 25 (char 1, direction 5).
  *   script 84 declares 1 group; its trailing 4 bytes (a second group) are

@@ -161,9 +161,9 @@ src/、tests/ 不需要任何修改；FD2.EXE 不變。Ghidra 的標籤刪除與
 | 00047838 | data_ail_dig_mixer_per_sample_dispatch_table_b | 外部 | AIL：混音器的分派表，128 個指標，AIL_internal_mix_dispatch_sample 以 [0x538A0] 的旗標組合 *4 索引呼叫 | 00049476-0004947c |
 | 00048548 | LE_PAGE_59 | 刪除 | | 00048546 |
 | 000499fa | data_align_499fa_inter_block_zero_word | 外部 | 對齊空白：2 byte 00，在 CRT __unhook387 結尾與 EMU387 emu387.obj 段起點 0x499FC 之間，沒有引用 | 000499fa |
-| 000499fc | data_crt_emu387_default_state_word_at_off_6c | 外部 | CRT（EMU387）：__int7 以 CS: 讀出的預設狀態值（dword） | 0004aa6e |
-| 00049a00 | data_crt_emu387_default_state_word_at_off_70 | 外部 | CRT（EMU387）：__int7 以 CS: 讀出的預設狀態值（dword） | 0004aa78 |
-| 00049a04 | data_crt_emu387_default_state_word_at_off_74 | 外部 | CRT（EMU387）：__int7 以 CS: 讀出的預設狀態值（word） | 0004aa82 |
+| 000499fc | data_crt_emu387_default_state_word_at_off_6c | 外部 | CRT（EMU387）：__int7 的 FTST 以 CS: 讀出的 80 位元常數 0.0 的一段（dword） | 0004aa6e |
+| 00049a00 | data_crt_emu387_default_state_word_at_off_70 | 外部 | CRT（EMU387）：__int7 的 FTST 以 CS: 讀出的 80 位元常數 0.0 的一段（dword） | 0004aa78 |
+| 00049a04 | data_crt_emu387_default_state_word_at_off_74 | 外部 | CRT（EMU387）：__int7 的 FTST 以 CS: 讀出的 80 位元常數 0.0 的一段（word） | 0004aa82 |
 | 00049a06 | data_crt_emu387_internal_constant_database_174b | 外部 | CRT（EMU387）：__int7 的常數與遮罩表，174 byte，以 CS: 加位移讀取 | 00049f61-00049f7a |
 | 00049ab4 | data_crt_emu387_x87_opcode_dispatch_table_176ptrs | 外部 | CRT（EMU387）：__int7 的 x87 opcode 分派表，176 個指標 | 00049dfe |
 | 00049d95 | data_align_49d95 | 外部 | 對齊空白：3 byte（87 DB 90，XCHG EBX,EBX 與 NOP），在 __int7_pl3 與 __int7（0x49D98）之間，沒有引用 | 00049d95, 00049d98 |
@@ -184,7 +184,7 @@ src/、tests/ 不需要任何修改；FD2.EXE 不變。Ghidra 的標籤刪除與
 | 0004c2f5 | data_align_nop1_within_int7_at_4c2f5 | 外部 | CRT（EMU387）：__int7 內 0x4C2F4 的 RET 之後 1 byte NOP，接著是延伸精度常數與被定義成資料的指令，到 0x4C354 為止 | 0004c2f4, 0004c2f5 |
 | 0004c548 | LE_PAGE_63 | 刪除 | | 0004c544 |
 | 0004c569 | data_align_nop1_within_int7_at_4c569 | 外部 | CRT（EMU387）：__int7 內 0x4C568 的 RET 之後 1 byte NOP，接著是 18 個延伸精度常數 | 0004c568, 0004c569 |
-| 0004c61e | data_crt_emu387_int7_word_lookup_table_9entries_at_4c61e | 外部 | CRT（EMU387）：FPTAN worker 以 ECX*2 索引的 9 個 word | 0004c703-0004c70d |
+| 0004c61e | data_crt_emu387_int7_word_lookup_table_9entries_at_4c61e | 外部 | CRT（EMU387）：sin／cos／tan 共用的 0x4C630 以 ECX*2 索引的 9 個 word | 0004c703-0004c70d |
 | 0004c84b | data_align_nop1_within_int7_at_4c84b | 外部 | 對齊空白：1 byte 90，在 0x4C84A 的 RET 與常數 0x4C84C 之間，沒有引用 | 0004c84a, 0004c84b |
 | 0004c84c | data_crt_emu387_int7_const_pow2_one_sixteenth_at_4c84c | 外部 | CRT（EMU387）：延伸精度常數 2^(1/16) 的低 dword，常數迴圈的起點 | 0004c9e9, 0004ca0e |
 | 0004c850 | data_crt_emu387_int7_const_pow2_one_sixteenth_mantissa_high_at_4c850 | 外部 | CRT（EMU387）：同一常數的高 dword（+4） | 0004ca0a |
@@ -200,7 +200,7 @@ src/、tests/ 不需要任何修改；FD2.EXE 不變。Ghidra 的標籤刪除與
 | 0004d548 | LE_PAGE_64 | 刪除 | | 0004d546 |
 | 0004d7ba | data_align_4d7ba | 外部 | 對齊空白：2 byte 00，在 CRT __cvt 與 __ModF（0x4D7BC）之間，沒有引用 | 0004d7ba, 0004d7bc |
 | 0004d939 | data_align_4d939 | 外部 | 對齊空白：3 byte 00，在 CRT __log87_err 與 __CmpBigInt（0x4D93C）之間，沒有引用 | 0004d939, 0004d93c |
-| 0004da58 | data_crt_inline_pow10_table_inside_Bin2String_body | 外部 | CRT：Bin2String 內的 10 的次方表（8 byte 整數，0、1、10、100…），176 byte，沒有 Ghidra 引用 | 0004da58 |
+| 0004da58 | data_crt_inline_pow10_table_inside_Bin2String_body | 外部 | CRT：__CmpBigInt 用的 10 的次方表（22 個 8 byte 整數，高位 dword 在前，0x4D94E、0x4D953），經 0x4D93E 的 CALL 取得位址；在 __Bin2String 的 RET（0x4DA52）之後，不屬於它 | 0004da58 |
 | 0004db62 | data_align_4db62 | 外部 | 對齊空白：2 byte 00，在 CRT frexp 與 modf（0x4DB64）之間，沒有引用 | 0004db62, 0004db64 |
 | 0004e548 | LE_PAGE_65 | 刪除 | | 0004e544 |
 | 00032a00 | ref:000103be | 刪除引用 | | 000103be-000103cb |

@@ -642,7 +642,6 @@ extern uint32 data_fd2_ui_terrain_hud_panel_offset; /* enum terrain_hud_panel_x 
 extern uint32 data_fd2_graphics_forced_tile_anim_frame;                       /* 0x51A93  never written; not const, see its definition */
 extern const uint8 data_fd2_graphics_tile_anim_palette_phase_lookup[20]; /* 0x51A97 */
 extern uint32 data_fd2_graphics_bg_animation_frame_idx;                 /* 0x539FC */
-/* per-frame BIOS-tick latches owned by fd2_composite_battle_tile_map (mutable) */
 extern int32  data_fd2_battle_tile_anim_last_advance_tick;              /* 0x539F4 */
 extern int32  data_fd2_battle_bg_anim_last_advance_tick;                /* 0x539F8 */
 extern int32  data_fd2_graphics_battle_compose_flip_tick_latch;         /* 0x53A00 */
@@ -652,7 +651,6 @@ extern int32  data_fd2_graphics_char_sprite_paint_jitter_tick_latch;    /* 0x53A
 extern uint32 data_fd2_graphics_chapter_walk_anim_alt_palette_idx;      /* 0x53C07 */
 extern int32  data_fd2_graphics_chapter_ambient_palette_anim_idx;       /* 0x53C0B  signed: reader@0x121CF SAR/2 idiom */
 extern uint32 data_fd2_graphics_chapter_ambient_palette_anim_tick_latch; /* 0x53C0F */
-/* blit scratch state (verified game-side WRITE xrefs -> mutable, zero-init) */
 extern glyph_blit_state data_fd2_graphics_glyph_blit_state;             /* 0x627A3 */
 extern uint16 data_fd2_graphics_sprite_mask_blit_width;                 /* 0x6017B */
 extern uint16 data_fd2_graphics_rle_blit_cur_width;                     /* 0x627B4 */
@@ -662,10 +660,6 @@ extern uint16 data_fd2_graphics_sprite_blit_src_width;                  /* 0x627
 extern uint16 data_fd2_graphics_sprite_blit_src_height;                 /* 0x627C2 */
 extern uint16 data_fd2_graphics_sprite_blit_scale_num;                  /* 0x627C4 */
 extern uint16 data_fd2_graphics_sprite_blit_scale_den;                  /* 0x627C6 */
-/* Per-row x displacement table for the background shimmer / heat-haze blit
- * (fd2_blit_buffer_with_per_row_offset); a smooth 0..4..0..1 up/down ramp
- * cycled by row. One reader, no writers -> read-only const.
- * {2,3,3,4,4,4,3,3,2,1,1,0,0,0,1,1} */
 extern const uint8 data_fd2_graphics_shimmer_offset_table_16b[16];      /* 0x627C8 */
 
 extern int32  data_fd2_chapter_intro_dialog_anim_frame_idx;             /* 0x54133 */

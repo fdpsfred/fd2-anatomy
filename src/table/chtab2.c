@@ -1,10 +1,12 @@
 /*
- * chtab2.c -- chapter end-scene character placement tables (.object2)
+ * chtab2.c -- chapter tables: end-scene placement, backdrops, town positions (.object2)
  *
- * Read-only lookup tables consumed by per-chapter end handlers. Each handler
- * copies a flat byte table onto an on-stack placement block (MOVSD x N) and
+ * End-scene placement tables: each chapter end handler copies a flat byte table onto an on-stack placement block (MOVSD x N) and
  * passes it to fd2_setup_chars_and_camera_for_intro. X/Y entries are
  * battle-tile coordinates, facing entries are sprite directions (0..3).
+ *
+ * The rest: the default backdrop of each chapter's combat cinematics, and the positions
+ * of the town facilities on the town pictures.
  */
 
 #include "fd2.h"
