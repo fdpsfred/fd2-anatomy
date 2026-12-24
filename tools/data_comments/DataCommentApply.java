@@ -1,9 +1,10 @@
 // Writes the comments of an operation list to FD2.LE, all or nothing. Decides nothing.
 // Arguments: <operation list> <trial | apply>. Each line of the list (UTF-8, tab separated, text
 // escaped: \\ \t \n):
-//   data  <address> <plate>     the address gets this plate ("" = none) and loses every other
-//                               comment except the loader's fixup note
-//   code  <address> <plate>     only the plate of an instruction address changes ("" = none)
+//   data  <address> <plate>     an address outside instructions
+//   code  <address> <plate>     an instruction address that is no function entry
+// The address gets this plate ("" = none) and loses every other comment except the loader's fixup
+// note.
 // "data" on an address inside an instruction, "code" on any other address or on a function entry is
 // an error; an error or trial mode rolls the transaction back. Never saves the program.
 import ghidra.app.script.GhidraScript;
@@ -35,7 +36,6 @@ public class DataCommentApply extends GhidraScript {
 					throw new IllegalStateException(c[0] + " at " + a);
 				}
 				set(a, CommentType.PLATE, unesc(c[2]));
-				if (code) continue;
 				for (CommentType t : CommentType.values()) {
 					if (t == CommentType.PLATE) continue;
 					String old = currentProgram.getListing().getComment(t, a);
