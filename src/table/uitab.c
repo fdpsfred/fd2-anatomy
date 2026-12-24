@@ -1,9 +1,9 @@
 /*
  * uitab.c -- UI menu read-only data tables (.object2)
  *
- * Static templates for the in-field command menu and related UI dialogs.
- * Each template is copied (not referenced) into a local stack buffer at
- * menu-open time, then handed to the settings-dialog renderer.
+ * Tables of the church (revive price, promotion item) and the option
+ * offsets of the town facility menus. The notes below name the functions
+ * whose local array initializers hold the other data of these ranges.
  */
 
 #include "fd2.h"
@@ -26,33 +26,17 @@
 /* 0x5208A-0x52095 (12 bytes) is the initial value of
  * fd2_open_tactical_overview_zoom's local array team_colors. */
 
-/* ----------------------------------------------------------------
- * data_fd2_ui_per_job_revive_or_promote_cost_table @ 0x5266B  (60 bytes)
+/* data_fd2_ui_per_job_revive_or_promote_cost_table @ 0x5266B
  *
- * Per-job cost multiplier used to price the revive/promote candidate grid:
- * 30 x int16 (signed short), indexed by (job_id - 1).
- * Both readers compute the same price:
- *     price = char.bLevel * cost_table[char.bJob_id - 1]
- *   fd2_render_promote_members_grid @ 0x30A47 -- the price listed per
- *     candidate in the revive grid; renders it as 5 yellow digits
- *     beside a coin icon. Encodes the base directly: [job_id*2 + 0x5266B]
- *     with a separate DEC of job_id.
- *   fd2_run_revive_menu_main @ 0x30DC3 -- the price quoted in the "pay X
- *     gold?" confirmation and then deducted from party gold. Here the
- *     compiler folded the -1 into the base: [job_id*2 + 0x52669], and
- *     0x52669 == this table - 2 falls inside the preceding int16[6] table
- *     @ 0x5265F. That is a folded-base encoding artifact only; reading it
- *     as an index into that neighbour would make the charged price diverge
- *     from the listed one.
- * The element
- * access uses a (signed short) load sign-extended to int -- a stride-2 / 16-bit
- * read (the older Ghidra plate showed BYTE_ARRAY[(job_id - 1) * 2], i.e. byte
- * stride 2). All stored values are positive (max 3000), so the sign extension
- * never alters the result. Every dead party member is a candidate, whatever
- * the job, so entry 27 is read for JOB_UNKNOWN_1C, the job of CHAR_DAKSE.
- * Job ids end there: the last 2 entries belong to none. Read-only; never
- * written.
- */
+ * Price per level of reviving a dead party member at the church, indexed by
+ * runtime_char.job_id - 1: price in gold = level * entry. Promotion is free and does
+ * not use the table.
+ * fd2_render_promote_members_grid (0x30B5A) shows the price in the list of dead members;
+ * fd2_run_revive_menu_main (0x30EE1) quotes and charges it. The second reader has the -1
+ * folded into the base address (job_id * 2 + 0x52669); it reads this table, not the one
+ * in front of it.
+ * Entry 27 is for JOB_UNKNOWN_1C, the job of CHAR_DAKSE. The last two entries belong to
+ * no job id. */
 const int16 data_fd2_ui_per_job_revive_or_promote_cost_table[30] = {
      100,  150,  100,  100,  100,  100,  100,  100,
     1200, 1600, 1000, 1000, 1200, 1400, 1200, 1600,
@@ -60,73 +44,40 @@ const int16 data_fd2_ui_per_job_revive_or_promote_cost_table[30] = {
      350,  100,  100,  100,  100,  100
 };
 
-/* ----------------------------------------------------------------
- * data_fd2_ui_per_basic_portrait_class_change_key_item_id_table @ 0x526A7
- *   (18 bytes, = 0x5266B + 0x3C, immediately after the cost table above)
+/* data_fd2_ui_per_basic_portrait_class_change_key_item_id_table @ 0x526A7
  *
- * Per-basic-class required class-change key-item id, indexed directly by
- * runtime_char.form_id. Form ids 0..0x11 (PROMOTABLE_FORM_COUNT) are the 18 early-game
- * recruitable characters in their basic (un-promoted) form, so each table
- * entry names the key item that unlocks that character's *alternate* (special)
- * promotion path. Both readers load a single byte and zero-extend it (MOVZX
- * EAX, byte ptr [idx + 0x526A7]) to use as an item id:
- *   - fd2_build_promotion_candidates_with_targets (@ 0x3180A) passes
- *       table[form_id] to fd2_find_inventory_slot_with_item; carrying that
- *       item switches the target form from the default
- *       form_id + PROMOTED_FORM_BASE to form_id + PROMOTED_FORM_KEY_ITEM_BASE.
- *   - fd2_run_class_promotion_menu_main (@ 0x31525) reads table[form_id]
- *       as the item to consume when the chosen target form is
- *       >= PROMOTED_FORM_KEY_ITEM_BASE (0x3151A-0x3151F) and not
- *       CHAR_YUNI_SUMMONER.
- * Stride 1, unsigned byte, never written -> const uint8 flat table.
- * All values except 0xFF are real class-change item ids:
- *   0x58 聖者之戒 (priest/mage->saint), 0x59 勇者徽章 (Sol->hero),
- *   0x5B 領悟之書 (monk->martial-saint), 0x5C 心眼之書 (archer->sniper),
- *   0x5D 白金徽章 (soldier->magic-warrior), 0xCD 飛龍卵 (knight->dragon-knight).
- * Index meaning: [0]索爾 0x59, [1]哈諾/[3]哈瓦特 0x5D, [4]亞雷斯/[5]洛娜/[6]萊汀
- * 0xCD (the three knight chars), [8]希莉亞/[13]貝克威 0x5C, [9]悠妮/[10]瑪琳/
- * [11]索菲亞/[14]珊 0x58, [12]凱麗/[15]塞可邦勒 0x5B. 0xFF (idx 2,16,17) marks
- * characters with no table-driven alt item. Index 7 (蘭斯洛特) is the one entry
- * never read: the candidate loop skips form_id == 7. (悠妮/idx 9 has an
- * extra hard-coded path: carrying item 0x5A 精靈契印 gives the target form 0x34.)
- */
+ * Item (enum item_id) that opens the second promotion of each basic form, indexed by
+ * runtime_char.form_id 0 .. PROMOTABLE_FORM_COUNT - 1 (enum char_id).
+ * fd2_build_promotion_candidates_with_targets (0x3180A): a member who holds the item
+ * promotes to form_id + PROMOTED_FORM_KEY_ITEM_BASE instead of
+ * form_id + PROMOTED_FORM_BASE. fd2_run_class_promotion_menu_main (0x31525) then takes
+ * the item from the inventory.
+ * 0xFF: the form has no such item (CHAR_TINO, CHAR_KAILAS, CHAR_MIASTOD). The entry of
+ * CHAR_LANCELOT is never read, he is no candidate (0x317F0). CHAR_YUNI has a further
+ * promotion, to CHAR_YUNI_SUMMONER with ITEM_SPIRIT_PACT_SEAL, which is written in the
+ * code of both functions and not in this table. */
 const uint8 data_fd2_ui_per_basic_portrait_class_change_key_item_id_table[18] = {
     0x59, 0x5D, 0xFF, 0x5D, 0xCD, 0xCD, 0xCD, 0xCD, 0x5C,
     0x58, 0x58, 0x58, 0x5B, 0x5C, 0x58, 0x5B, 0xFF, 0xFF
 };
 
-/* ----------------------------------------------------------------
- * data_fd2_ui_chapter_intro_dialog_corner_offset_table_a @ 0x526DA  (16 bytes)
+/* data_fd2_ui_chapter_intro_dialog_corner_offset_table_a @ 0x526DA
  *
- * Speech-bubble "wing" corner offsets for the chapter-intro dialog panel
- * open/close animation: 4 x int32 (signed) { -39, -13, 13, 39 }. The sole
- * reader fd2_animate_chapter_intro_dialog_wings (@ 0x2D669) copies all
- * four 32-bit words into a local int32[4] array with a count-4 REP
- * MOVSD (MOV ECX,4; MOV ESI,0x526DA; REP MOVSD -> 32-bit elements), then per
- * animation frame computes each wing's blit destination as
- *     base + table[i] / divisor + 0xD430
- * where the element is loaded as a signed dword and divided via IDIV (SAR
- * EDX,0x1F sign-extend then IDIV). The symmetric -39/-13/13/39 pairs place
- * the four wings around the panel center; divisor ramps 4..1 (open, argument
- * 0) or 1..4 (close) to slide the wings out/in. Stride 4, signed int32, never written.
- */
+ * Horizontal offsets in pixels of the four option sprites of a town facility menu,
+ * indexed by option (0..3, left to right), from column 240 of row 169 on the screen.
+ * fd2_animate_chapter_intro_dialog_wings copies the table to its stack and divides each
+ * offset (signed, 0x2D775) by 4, 3, 2, 1 in the four frames of the opening animation and
+ * by 1, 2, 3, 4 in those of the closing one, so the sprites spread from the middle and
+ * gather there again. */
 const int32 data_fd2_ui_chapter_intro_dialog_corner_offset_table_a[4] = { -39, -13, 13, 39 };
 
-/* ----------------------------------------------------------------
- * data_fd2_ui_chapter_intro_dialog_corner_offset_table_b @ 0x526EA  (16 bytes)
+/* data_fd2_ui_chapter_intro_dialog_corner_offset_table_b @ 0x526EA
  *
- * Twin of table_a above (immediately adjacent: 0x526DA + 0x10 = 0x526EA),
- * with the same four signed corner offsets { -39, -13, 13, 39 }. Used by the
- * chapter-intro dialog input-wait loop fd2_wait_input_with_chapter_dialog_blink
- * (@ 0x2D85F): it copies all four 32-bit words into a local int32[4]
- * array with a count-4 REP MOVSD (MOV ECX,4; MOV ESI,0x526EA; REP MOVSD ->
- * 32-bit elements), then on each frame passes that buffer to
- * fd2_render_chapter_intro_dialog_panels. When mode==0 it also indexes the
- * local copy by corner i (0..3) with stride 4, loading each element as a signed
- * dword (MOV EAX,[ESP+i*4+8]) and adding the framebuffer base 0xAD430 to place
- * the four cursor-corner indicator sprites. Stride 4, signed int32, never
- * written -> const int32 flat table.
- */
+ * The same four option offsets as data_fd2_ui_chapter_intro_dialog_corner_offset_table_a,
+ * for the open menu. fd2_wait_input_with_chapter_dialog_blink copies them to its stack,
+ * draws the option sprites at the full offsets and passes the copy to
+ * fd2_render_chapter_intro_dialog_panels, which redraws the selected option. Both use
+ * them only in mode MENU_PANEL_CORNER_CURSOR. */
 const int32 data_fd2_ui_chapter_intro_dialog_corner_offset_table_b[4] = { -39, -13, 13, 39 };
 
 /* 0x53EF2-0x53F01 (16 bytes) is the initial value of

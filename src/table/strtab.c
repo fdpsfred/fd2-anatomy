@@ -3,51 +3,50 @@
  * list (byte-exact with FD2.LE); the decoded text appears in the comment. */
 #include "fd2.h"
 
-/* 0x50004  " Out of Memory !!!\n" + NUL (20 bytes).
- * Message printed by fd2_load_save_and_init_engine on the save-buffer
- * malloc(0x59CB) failure path before exit(1) (BIOS int 10h text-mode reset
- * then printf). Read-only; consumed as a char* by printf. Distinct literal
- * copy from the sibling OOM strings at 0x50023/0x50037 in the same function. */
+/* data_fd2_string_save_load_oom_msg_load_pbuf @ 0x50004
+ *
+ * " Out of Memory !!!\n". fd2_load_save_and_init_engine prints it in text mode and exits
+ * with code 1 when the buffer for FD2.SAV (SAVE_FILE_SIZE bytes) cannot be allocated.
+ * The other three allocations that fail with this text have their own copy of it: see the
+ * next three strings. */
 const char data_fd2_string_save_load_oom_msg_load_pbuf[20] = {
     0x20, 0x4f, 0x75, 0x74, 0x20, 0x6f, 0x66, 0x20, 0x4d, 0x65,
     0x6d, 0x6f, 0x72, 0x79, 0x20, 0x21, 0x21, 0x21, 0x0a, 0x00
 };
 
-/* 0x50023  " Out of Memory !!!\n" + NUL (20 bytes).
- * Distinct literal copy used on the tile_event_data_table malloc(0x8a3)
- * failure path inside fd2_load_save_and_init_engine, printed (after a BIOS
- * int 10h text-mode reset) before exit(1). Read-only; consumed as a char* by
- * printf. Sibling OOM copies in the same function: 0x50004 (pBuf malloc),
- * 0x50037 (runtime_char_array malloc). */
+/* data_fd2_string_save_load_oom_msg_tile_event @ 0x50023
+ *
+ * Same text and use as data_fd2_string_save_load_oom_msg_load_pbuf, for the allocation of
+ * data_fd2_tile_event_data_table_ptr. */
 const char data_fd2_string_save_load_oom_msg_tile_event[20] = {
     0x20, 0x4f, 0x75, 0x74, 0x20, 0x6f, 0x66, 0x20, 0x4d, 0x65,
     0x6d, 0x6f, 0x72, 0x79, 0x20, 0x21, 0x21, 0x21, 0x0a, 0x00
 };
 
-/* 0x50037  " Out of Memory !!!\n" + NUL (20 bytes).
- * Distinct literal copy used on the runtime_char_array malloc(0x1e00)
- * failure path inside fd2_load_save_and_init_engine, printed before exit(1).
- * Read-only; consumed as a char* by printf. */
+/* data_fd2_string_save_load_oom_msg_runtime_char @ 0x50037
+ *
+ * Same text and use as data_fd2_string_save_load_oom_msg_load_pbuf, for the allocation of
+ * data_fd2_battle_runtime_char_array_ptr. */
 const char data_fd2_string_save_load_oom_msg_runtime_char[20] = {
     0x20, 0x4f, 0x75, 0x74, 0x20, 0x6f, 0x66, 0x20, 0x4d, 0x65,
     0x6d, 0x6f, 0x72, 0x79, 0x20, 0x21, 0x21, 0x21, 0x0a, 0x00
 };
 
-/* 0x50064  " Out of Memory !!!\n" + NUL (20 bytes).
- * malloc-failure message printed by fd2_load_chapter_battle_data on the
- * runtime_char_array malloc(0x1e00) failure path (after an int386(0x10,...)
- * text-mode reset) before exit. Read-only; loaded as a char* and consumed
- * directly by printf. Distinct literal copy from the 0x50004/23/37 ones. */
+/* data_fd2_string_chapter_battle_oom_msg_runtime_char @ 0x50064
+ *
+ * Same text as data_fd2_string_save_load_oom_msg_load_pbuf. fd2_load_chapter_battle_data
+ * prints it in text mode and exits with code 1 when
+ * data_fd2_battle_runtime_char_array_ptr cannot be allocated. */
 const char data_fd2_string_chapter_battle_oom_msg_runtime_char[20] = {
     0x20, 0x4f, 0x75, 0x74, 0x20, 0x6f, 0x66, 0x20, 0x4d, 0x65,
     0x6d, 0x6f, 0x72, 0x79, 0x20, 0x21, 0x21, 0x21, 0x0a, 0x00
 };
 
-/* 0x50086  "\n\n File not found 'FDICON.B24!! \n\n" + NUL (35 bytes).
- * fopen("FDICON.B24","rb") failure message printed by
- * fd2_load_chapter_battle_data on the portrait-sheet open-fail path (after an
- * int386(0x10,...) text-mode reset) before exit. Read-only; loaded as a char*
- * and consumed directly by printf. */
+/* data_fd2_string_field_map_fdicon_not_found_err @ 0x50086
+ *
+ * "\n\n File not found 'FDICON.B24!! \n\n" (the original has no closing quote mark).
+ * fd2_load_chapter_battle_data prints it in text mode and exits with code 1 when
+ * FDICON.B24 cannot be opened. */
 const char data_fd2_string_field_map_fdicon_not_found_err[35] = {
     0x0a, 0x0a, 0x20, 0x46, 0x69, 0x6c, 0x65, 0x20, 0x6e, 0x6f,
     0x74, 0x20, 0x66, 0x6f, 0x75, 0x6e, 0x64, 0x20, 0x27, 0x46,
@@ -55,148 +54,94 @@ const char data_fd2_string_field_map_fdicon_not_found_err[35] = {
     0x21, 0x20, 0x0a, 0x0a, 0x00
 };
 
-/* 0x51A43  "FDTXT.DAT" + NUL (10 bytes).
- * Resource filename passed as the first argument to fd2_load_dat_resource to
- * open the chapter/dialog text archive FDTXT.DAT. Readers: main (idx 0 ->
- * all-game-text), fd2_load_save_and_init_engine and fd2_load_chapter_battle_data
- * (idx chapter+1 -> current-chapter-text). Read-only; consumed as a char* path.
- * Immediately precedes the "FDOTHER.DAT" filename string at 0x51A4D. */
+/* data_fd2_string_resource_filename_fdtxt_dat @ 0x51A43
+ *
+ * "FDTXT.DAT", the game text: the file name argument of fd2_load_dat_resource. Resource
+ * FDTXT_ALL_GAME_TEXT is the text used in every chapter, resource chapter_id + 1 the text
+ * of one chapter. */
 const char data_fd2_string_resource_filename_fdtxt_dat[10] = {
     0x46, 0x44, 0x54, 0x58, 0x54, 0x2e, 0x44, 0x41, 0x54, 0x00
 };
 
-/* 0x51A4D  "FDOTHER.DAT" + NUL (12 bytes).
- * Resource filename passed as the first argument to fd2_load_dat_resource to
- * open the misc/global resource archive FDOTHER.DAT (palettes, SFX banks,
- * cinematic sprite sheets, ending art, etc.). Heavily referenced read-only
- * path: fd2_load_save_and_init_engine loads idx 0 -> vga_palette_data, and
- * dozens of animation / cinematic / chapter-intro / ending routines load other
- * indices. The address is taken (array decays) and consumed as a char* path;
- * never written. Immediately follows the "FDTXT.DAT" string at 0x51A43 and
- * precedes the "FDFIELD.DAT" string at 0x51A59. */
+/* data_fd2_string_resource_filename_fdother_dat @ 0x51A4D
+ *
+ * "FDOTHER.DAT", the mixed resources (palettes, sprite sheets, images, sound effect
+ * banks): the file name argument of fd2_load_dat_resource. The resource indices are in
+ * rsrc.h. */
 const char data_fd2_string_resource_filename_fdother_dat[12] = {
     0x46, 0x44, 0x4f, 0x54, 0x48, 0x45, 0x52, 0x2e, 0x44, 0x41,
     0x54, 0x00
 };
 
-/* 0x51A59  "FDFIELD.DAT" + NUL (12 bytes).
- * Resource filename passed as the first argument to fd2_load_dat_resource to
- * open the per-chapter field/battle archive FDFIELD.DAT, indexed by chapter:
- * chapter*3 -> battle tile map, chapter*3+1 -> tile-event data table,
- * chapter*3+2 -> portrait load buffer. Readers: fd2_load_chapter_battle_data
- * loads all three indices; fd2_load_save_and_init_engine loads chapter*3 and
- * chapter*3+2 (it restores the tile-event table from FD2.SAV instead);
- * fd2_load_chapter_portraits_and_dump_tmp re-loads chapter*3+2; and
- * fd2_chapter_23_end loads the fixed index 0x45 for the chapter's second
- * battlefield. The address is taken (array decays) and consumed as a char*
- * path; never written. Immediately follows the "FDOTHER.DAT" string at
- * 0x51A4D. */
+/* data_fd2_string_resource_filename_fdfield_dat @ 0x51A59
+ *
+ * "FDFIELD.DAT", the battlefields: the file name argument of fd2_load_dat_resource. Three
+ * resources per chapter, see enum fdfield_resource. */
 const char data_fd2_string_resource_filename_fdfield_dat[12] = {
     0x46, 0x44, 0x46, 0x49, 0x45, 0x4c, 0x44, 0x2e, 0x44, 0x41,
     0x54, 0x00
 };
 
-/* 0x51A65  "FDSHAP.DAT" + NUL (11 bytes).
- * Resource filename passed as the first argument to fd2_load_dat_resource to
- * open the battle scene/shape archive FDSHAP.DAT. Readers:
- * fd2_load_save_and_init_engine and fd2_load_chapter_battle_data load
- * idx scene_id*2 -> battle_scene_snapshot and idx scene_id*2+1 ->
- * tile_attribute_flags_buffer, plus combat/spell/skill cinematic routines
- * (fd2_play_full_combat_cinematic, fd2_play_spell_cast_sequence,
- * fd2_execute_special_attack_skill, fd2_play_figani_char_intro_animation,
- * fd2_execute_summon_spell_cast) and fd2_chapter_23_end. The address is taken
- * (array decays) and consumed as a char* path; never written. Immediately
- * follows the "FDFIELD.DAT" string at 0x51A59 and precedes the "DATO.DAT"
- * string at 0x51A70. */
+/* data_fd2_string_resource_filename_fdshap_dat @ 0x51A65
+ *
+ * "FDSHAP.DAT", the map tile sets: the file name argument of fd2_load_dat_resource. Two
+ * resources per tile set, see enum fdshap_resource. The battle and spell cinematics load
+ * the tile images again when they return to the map. */
 const char data_fd2_string_resource_filename_fdshap_dat[11] = {
     0x46, 0x44, 0x53, 0x48, 0x41, 0x50, 0x2e, 0x44, 0x41, 0x54,
     0x00
 };
 
-/* 0x51A70  "DATO.DAT" + NUL (9 bytes).
- * Resource filename passed as the first argument to fd2_load_dat_resource to
- * open the portrait/character sprite archive DATO.DAT. Readers load a portrait
- * sprite by id into portrait_sprite_buffer: fd2_display_dialog_scene (dialog VM
- * LOAD ENEMY/ALLY SPRITE opcodes), fd2_play_final_chapter_30_ending, plus the
- * equip / status-screen member menus (fd2_run_equip_member_menu,
- * fd2_run_status_screen_member_menu, fd2_render_status_screen_static_layout) and
- * fd2_dialog_open_speaker_portrait. The address is taken (array decays) and consumed as
- * a char* path; never written. Immediately follows the "FDSHAP.DAT" string at
- * 0x51A65 and precedes the "FDMUS.DAT" string at 0x51A79. */
+/* data_fd2_string_resource_filename_dato_dat @ 0x51A70
+ *
+ * "DATO.DAT", the speaker and status screen portraits: the file name argument of
+ * fd2_load_dat_resource. The resource index is the portrait number; for a unit that is
+ * runtime_char.form_id. */
 const char data_fd2_string_resource_filename_dato_dat[9] = {
     0x44, 0x41, 0x54, 0x4f, 0x2e, 0x44, 0x41, 0x54, 0x00
 };
 
-/* 0x51A79  "FDMUS.DAT" + NUL (10 bytes).
- * Resource filename passed as the first argument to fd2_load_dat_resource to
- * open the BGM/music sequence archive FDMUS.DAT. Sole reader is
- * fd2_set_bgm_track_with_fade, which loads FDMUS.DAT[track_id] into the BGM
- * sequence data buffer (then DPMI-locks it and hands it to AIL_init_sequence).
- * The address is taken (PUSH 0x51A79) and consumed as a char* path via
- * fopen(...,"rb"); never written. Immediately follows the "DATO.DAT" string at
- * 0x51A70. */
+/* data_fd2_string_resource_filename_fdmus_dat @ 0x51A79
+ *
+ * "FDMUS.DAT", the music: the file name argument of fd2_load_dat_resource. The resource
+ * index is the track_id of fd2_set_bgm_track_with_fade, the only user. */
 const char data_fd2_string_resource_filename_fdmus_dat[10] = {
     0x46, 0x44, 0x4d, 0x55, 0x53, 0x2e, 0x44, 0x41, 0x54, 0x00
 };
 
-/* 0x51EBF  "%0.5d" + NUL (6 bytes).
- * printf-style zero-padded decimal format template. Sole reader is
- * fd2_render_decimal_number_to_buffer, which copies all 6 bytes to a local
- * stack buffer and overwrites byte[3] ('5') with ('0' + digit_count) to form
- * "%0.Nd", then sprintf()s the value with it before blitting the digit glyphs.
- * Read-only; the symbol itself is never written (the mutation is on the local
- * copy), consumed byte-wise as a char[]. */
+/* data_fd2_string_ui_render_decimal_format_template @ 0x51EBF
+ *
+ * "%0.5d", the sprintf format of fd2_render_decimal_number_to_buffer. The function copies
+ * the 6 bytes to its stack and replaces the 5 in the copy with its digit_count
+ * (0x18843). */
 const char data_fd2_string_ui_render_decimal_format_template[6] = {
     0x25, 0x30, 0x2e, 0x35, 0x64, 0x00
 };
 
-/* 0x52381  "BG.DAT" + NUL (7 bytes).
- * Resource filename passed as the first argument to fd2_load_dat_resource to
- * open the parallax-background archive BG.DAT. The combat/spell/skill cinematic
- * routines (fd2_play_full_combat_cinematic, fd2_play_class_promotion_cinematic,
- * fd2_play_spell_cast_sequence, fd2_execute_special_attack_skill,
- * fd2_play_figani_char_intro_animation, fd2_execute_summon_spell_cast) load
- * indices 0/1/2 into special_attack_bg_layer_0/1/2 as the three parallax BG
- * planes. The address is taken (PUSH 0x52381 / array decays) and consumed as a
- * char* path; never written. Immediately precedes the "FIGANI.DAT" string at
- * 0x52388. */
+/* data_fd2_string_resource_filename_bg_dat @ 0x52381
+ *
+ * "BG.DAT", the backdrops of the battle and spell cinematics: the file name argument of
+ * fd2_load_dat_resource. The resource index is a tile_attribute.cinematic_terrain value or
+ * one of enum bg_resource. */
 const char data_fd2_string_resource_filename_bg_dat[7] = {
     0x42, 0x47, 0x2e, 0x44, 0x41, 0x54, 0x00
 };
 
-/* 0x52388  "FIGANI.DAT" + NUL (11 bytes).
- * Resource filename passed as the first argument to fd2_load_dat_resource to
- * open the character figure-animation archive FIGANI.DAT. The combat/spell/
- * skill cinematic routines (fd2_play_full_combat_cinematic,
- * fd2_play_class_promotion_cinematic, fd2_play_spell_cast_sequence,
- * fd2_execute_special_attack_skill, fd2_play_figani_char_intro_animation,
- * fd2_execute_summon_spell_cast, fd2_play_final_chapter_30_ending) load a pair
- * of indices per character: portrait_id*3 -> silhouette/skeleton sprite and
- * portrait_id*3+1 -> animation byte stream (poses + per-pose SFX/hold-tick
- * metadata). The address is taken (PUSH 0x52388 / array decays) and consumed as
- * a char* path; never written. Immediately follows the "BG.DAT" string at
- * 0x52381. */
+/* data_fd2_string_resource_filename_figani_dat @ 0x52388
+ *
+ * "FIGANI.DAT", the unit pose sheets of the cinematics: the file name argument of
+ * fd2_load_dat_resource. FIGANI_SHEETS_PER_FORM resources per runtime_char.form_id, see
+ * enum figani_sheet_slot. */
 const char data_fd2_string_resource_filename_figani_dat[11] = {
     0x46, 0x49, 0x47, 0x41, 0x4e, 0x49, 0x2e, 0x44, 0x41, 0x54,
     0x00
 };
 
-/* 0x52393  "TAI.DAT" + NUL (8 bytes).
- * Resource filename passed as the first argument to fd2_load_dat_resource to
- * open TAI.DAT, the archive of the terrain platforms that the unit on the
- * right side of a full-screen cinematic stands on (56 entries, indexed like
- * BG.DAT; 16 of them are an empty 10x3 image -- see resource_info/tai.md).
- * The platform is drawn at (0xA4, 0x9D), over the backdrop and under the
- * unit. fd2_play_full_combat_cinematic, fd2_play_spell_cast_sequence,
- * fd2_execute_special_attack_skill and fd2_execute_summon_spell_cast pick the
- * entry by terrain (tile_attribute.cinematic_terrain or a chapter or scripted
- * value) and hand it to fd2_play_char_intro_slide_in_anim and the cinematic
- * that follows. fd2_play_figani_char_intro_animation and
- * fd2_play_final_chapter_30_ending always load TAI_EMPTY, which draws nothing;
- * so does fd2_play_full_combat_cinematic for some units in scripted mode. The
- * unit's own poses come from FIGANI.DAT. The address is taken
- * (PUSH 0x52393 / array decays) and consumed as a char* path; never written.
- * Immediately follows the "FIGANI.DAT" string at 0x52388. */
+/* data_fd2_string_resource_filename_tai_dat @ 0x52393
+ *
+ * "TAI.DAT", the terrain platforms drawn in the cinematics under the unit on the right:
+ * the file name argument of fd2_load_dat_resource. The resource index is a
+ * tile_attribute.cinematic_terrain value, as for BG.DAT, or TAI_EMPTY for no platform. */
 const char data_fd2_string_resource_filename_tai_dat[8] = {
     0x54, 0x41, 0x49, 0x2e, 0x44, 0x41, 0x54, 0x00
 };
