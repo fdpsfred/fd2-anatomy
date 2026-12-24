@@ -566,662 +566,344 @@ void fd2_load_save_and_init_engine(void)
  * Owned global data
  * ---------------------------------------------------------------- */
 
-/*
- * data_fd2_battle_map_height_tiles @ 0x53AC5 -- height of the current battle map
- * in tiles. Companion of data_fd2_battle_map_width_tiles @ 0x53AC1. Loaded at
- * chapter/save-load time from the FDFIELD.DAT tile-map header: both writers
- * (fd2_load_chapter_battle_data @ 0x10932 and
- * fd2_load_save_and_init_engine @ 0x1022e) do
- *   data_fd2_battle_map_height_tiles = (int)*(short *)(_battle_tile_map + 2);
- * i.e. read the second 16-bit field of the decrypted tile map (MOVSX, signed)
- * and widen it into this 32-bit slot. It is then consumed by ~17 readers as the
- * row count / y-axis bottom-edge limit for tile-grid traversal, e.g. cursor
- * clamping uses `data_fd2_battle_map_height_tiles - 1`. Every access is a full 32-bit
- * dword load/store and the value is a small positive tile count. Zero-initialized
- * in the image; the first use is the load-time write, so this is a zero-init
- * (BSS) scalar.
- */
+/* data_fd2_battle_map_height_tiles @ 0x53AC5
+ *
+ * Height of the current battle map in tiles. Copied from battle_tile_map.height
+ * (int16, sign-extended) when a chapter's battle data or the battle save is loaded
+ * (0x10932, 0x1022E).
+ *
+ * The width is data_fd2_battle_map_width_tiles. fd2_chapter_23_end loads another map
+ * for its scene and changes neither of the two. */
 int32 data_fd2_battle_map_height_tiles;
 
-/*
- * data_fd2_resource_portrait_sheet_ptr @ 0x53AD1 -- base pointer of the loaded
- * portrait / combat-panel sprite sheet (FDOTHER.DAT resource index 6). Holds the
- * malloc'd resource buffer returned by fd2_load_dat_resource; stored as a 32-bit
- * address slot (uint32), matching the engine-wide convention for DAT resource
- * pointers (siblings data_fd2_ui_anim_sprite_sheet_ptr / data_fd2_all_game_text_ptr
- * in the same main load block). The sole writer main @ 0x25BF4 does
- *   data_fd2_resource_portrait_sheet_ptr =
- *       fd2_load_dat_resource(<FDOTHER.DAT name>, data_fd2_resource_portrait_sheet_ptr, 6);
- * passing the prior value (NULL on first call) so the loader frees-then-reloads.
- * Readers (fd2_render_combat_combatant_panels @ 0x1E66C, the combat/spell animation
- * routines in anicombt.c / rndscene.c / spellcin.c) treat it as the sprite-sheet
- * base address: passed directly to fd2_alloc_and_blit_indexed_sprite_chunk, and
- * indexed via the in-buffer offset table, e.g.
- *   *(uint32 *)(data_fd2_resource_portrait_sheet_ptr + 6 + idx*4)
- *       + data_fd2_resource_portrait_sheet_ptr
- * to resolve each packed sub-sprite. Zero-initialized in the image; the first use
- * is the load-time write, so this is a zero-init (BSS) pointer slot.
- */
+/* data_fd2_resource_portrait_sheet_ptr @ 0x53AD1
+ *
+ * Address of the effect sprite sheet, FDOTHER.DAT resource FDOTHER_PORTRAIT_SPRITES,
+ * loaded once by main. It holds the combat panel (enum portrait_sheet_sprite), the warp
+ * portal (enum warp_portal_open_anim) and the hit and spell effect frames.
+ *
+ * "LMI1", uint16 sprite count, then at +6 one 4-byte offset per sprite, counted from the
+ * start of the buffer.
+ *
+ * uint32 because, when it is a pointer, the compiler adds the 6 of the table reads in an
+ * instruction of its own, e.g. in fd2_animate_spell_impact_per_target (0x1C688). */
 uint32 data_fd2_resource_portrait_sheet_ptr;
 
-/*
- * data_fd2_field_map_tile_event_consumed_flags_ptr @ 0x53AD5 -- base pointer of
- * the per-tile-event "consumed" flag block: a 32-byte heap array of one-byte
- * booleans (one slot per field-map tile event), recording which events have
- * already been triggered so they fire only once. Stored as a 32-bit address slot
- * (uint32), matching the engine-wide convention for malloc'd buffer pointers
- * (siblings data_fd2_large_game_state_buffer_ptr / data_fd2_resource_portrait_sheet_ptr).
- * The sole writer main @ 0x25BF4 does
- *   data_fd2_field_map_tile_event_consumed_flags_ptr = (uint32)malloc(0x20);
- * allocating the 32-byte block once at startup. fd2_load_save_and_init_engine
- * @ 0x10010 then memmove's 0x20 bytes from the save buffer (pBuf + 0x30A3) into
- * it to restore per-event state on load. Readers index it as a byte array,
- *   MOV EAX,[0x53AD5]; MOVZX EAX,byte ptr [tile_id + EAX]; TEST EAX,EAX
- * (e.g. fd2_handle_tile_event_interaction @ 0x190F1, fd2_tick_tile_event_animations
- * @ 0x122A8), and writers set a flag with
- *   MOV byte ptr [tile_id + EAX],0x1
- * (fd2_handle_tile_event_interaction @ 0x19246/0x194EE); the ~60 chapter event
- * handlers test/set individual slots the same way. Element stride is 1 byte; the
- * index is the tile's 5-bit terrain_class (0..31), which is why the block is
- * exactly 32 bytes -- one consumed-flag slot per terrain_class. Zero-initialized
- * in the image; the first use is the startup malloc write, so this is a zero-init
- * (BSS) pointer slot.
- */
+/* data_fd2_field_map_tile_event_consumed_flags_ptr @ 0x53AD5
+ *
+ * TILE_EVENT_FLAGS_SIZE state bytes of the current chapter, indexed by the tile event
+ * number (battle_tile.flags & BATTLE_TILE_EVENT_MASK). Allocated once by main, cleared
+ * at the chapter start (0x2060B) and kept in save_battle_state.tile_event_flags.
+ *
+ * Nonzero at a pickup tile: the pickup is taken (0x1924B, 0x194F3; by an AI unit
+ * 0x13D05). fd2_tick_tile_event_animations then draws a chest open, as the next tile id
+ * (0x122A2-0x122CD).
+ *
+ * The chapter event handlers use bytes of their own as once-only marks, counters or a
+ * spawn group number, mostly from index 0x10 up (e.g. 0x34B57, 0x34E36). */
 uint8 *data_fd2_field_map_tile_event_consumed_flags_ptr;
 
-/*
- * data_fd2_ui_game_speed_flag @ 0x53AF9 -- one-byte game-speed toggle set from the
- * options menu (Slow = 0 / Fast = 1). Single-byte boolean accessed only at 8-bit
- * width: the options menu fd2_game_options_menu_loop @ 0x172F0 renders the label as
- *   menu_slot_2_speed = 0x16 + (data_fd2_ui_game_speed_flag != 0)   (Slow 0x16 / Fast 0x17)
- * and toggles it with data_fd2_ui_game_speed_flag ^= 1; the battle AI gates the fast
- * (animation-skipping) cast path on it, e.g. fd2_execute_ai_offensive_spell @ 0x153E7
- *   if (spell_id < 10 && data_fd2_ui_game_speed_flag == '\0') play full cast sequence
- * and likewise fd2_execute_ai_physical_attack @ 0x154F5. The flag is persisted in the
- * save slot: fd2_load_save_and_init_engine @ 0x10010 restores it with a byte copy
- *   MOV AL,byte ptr [ESI + 0xE]; MOV [0x53AF9],AL
- * fd2_load_state_from_selected_slot @ 0x30337 does data_fd2_ui_game_speed_flag =
- * *(uint8 *)(slot_base + 0xA07), and fd2_save_current_state_to_slot @ 0x30101 /
- * fd2_main_menu_dispatcher @ 0x26088 read/write it back. Zero in the image;
- * the first runtime touch is the engine-init byte write that loads it from the saved
- * default state, so this is a zero-init (BSS) byte flag.
- */
+/* data_fd2_ui_game_speed_flag @ 0x53AF9
+ *
+ * Game speed option: 0 = normal, 1 = fast. Toggled in fd2_game_options_menu_loop
+ * (0x173A5) and kept in both the save slots and the battle save.
+ *
+ * When set, AI units act on the map without the combat cinematic: a physical attack
+ * (0x154F5) and a spell with an id below 0xA (0x153DE-0x15426; higher ids always do).
+ * The sounds for it are the bank data_fd2_audio_speed_mode_attack_sfx_bank_buf_ptr. */
 uint8 data_fd2_ui_game_speed_flag;
 
-/*
- * data_fd2_resource_field_char_record_count @ 0x53BE3 -- per-chapter count of
- * field-character spawn records (the chapter's NPC/enemy definitions). Taken from
- * the third byte of the loaded FDFIELD.DAT tile-event table (tile_event_data_table[2]).
- * Distinct from the portrait sprite cache: the actual portrait-cache fill
- * counter is the separate sibling data_fd2_resource_portrait_cache_count
- * @ 0x53BDF (driven by fd2_load_portrait_to_cache).
- * Stored as a 32-bit scalar (uint32). Both writers widen a zero-extended byte into
- * the full dword slot:
- *   fd2_load_chapter_battle_data @ 0x10991  MOVZX EAX,byte ptr [EAX+2]; MOV [0x53BE3],EAX
- *   fd2_load_save_and_init_engine @ 0x10291 (same MOVZX byte -> MOV dword) i.e.
- *   data_fd2_resource_field_char_record_count = (uint32)tile_event_data_table[2];
- * so the value is an unsigned record count. It is consumed at 32-bit width in two
- * dual roles:
- *   - As a loop bound: fd2_load_chapter_portraits_and_dump_tmp @ 0x10BCC scans the
- *     tile-event records (stride 0x1A, spawn group byte at +0x98) for indices 0..count and
- *     spawns each entry of the requested spawn group via fd2_init_runtime_char_for_battle.
- *   - As a position-table index base: fd2_load_chapter_battle_data @ 0x10A5B does
- *     IMUL EAX,dword ptr [0x53BE3],0x6 to seed the field-position pointer
- *     (char_spawn_pos_table + count*6 + 2); player-party positions begin
- *     after these N field-character position records.
- * Every access is a full dword load/store of a small positive count. Zero-initialized
- * in the image; the first use on every path is the load-time write, so this is a
- * zero-init (BSS) scalar.
- */
+/* data_fd2_resource_field_char_record_count @ 0x53BE3
+ *
+ * Copy of chapter_battle_setup.spawn_record_count: the used entries of spawn_records,
+ * which are scanned for one spawn group at a time (0x10BCC).
+ *
+ * The spawn position table has one entry per record in the same order; the positions of
+ * the party slots follow them (0x10A5B). */
 int32 data_fd2_resource_field_char_record_count;
 
-/*
- * data_fd2_battle_party_slot_count @ 0x53BE7 -- number of party slots of the
- * chapter (chapter battle setup block +1), taken from the second byte of the
- * loaded FDFIELD.DAT tile-event table (tile_event_data_table[1]). It bounds the
- * loop that fills the party runtime_char entries; it is not a portrait cache size. The actual portrait-cache fill counter is the
- * separate sibling data_fd2_resource_portrait_cache_count @ 0x53BDF. Sibling also of
- * data_fd2_resource_field_char_record_count @ 0x53BE3 in the same load block; both
- * writers widen a zero-extended byte into the full dword slot:
- *   fd2_load_chapter_battle_data    @ 0x10987 MOVZX EDX,byte ptr [EAX+1]
- *                                   @ 0x1098B MOV dword ptr [0x53BE7],EDX
- *   fd2_load_save_and_init_engine   @ 0x10287 (same MOVZX byte -> MOV dword) i.e.
- *   data_fd2_battle_party_slot_count = (uint32)tile_event_data_table[1];
- * The value is immediately copied into data_fd2_battle_runtime_char_count and is
- * consumed at 32-bit width as a signed loop bound: fd2_load_chapter_battle_data
- * @ 0x10AD9 does CMP EBP,dword ptr [0x53BE7]; JGE (the per-slot runtime_char fill
- * loop). Every access is a full dword load/store of a small positive count.
- * Zero-initialized in the image; the first use on every path is the load-time
- * write, so this is a zero-init (BSS) scalar.
- */
+/* data_fd2_battle_party_slot_count @ 0x53BE7
+ *
+ * Copy of chapter_battle_setup.party_slot_count: the entries at the start of
+ * data_fd2_battle_runtime_char_array_ptr that fd2_load_chapter_battle_data fills from
+ * the party roster.
+ *
+ * A slot without a party member still takes its entry, zeroed and marked absent
+ * (0x10B06-0x10B13). */
 int32 data_fd2_battle_party_slot_count;
 
-/*
- * data_fd2_battle_runtime_char_count @ 0x53BEB -- number of used entries of the
- * runtime char array in the current battle (the full roster across all teams:
- * player team 2, enemy team 0, NPC team 1 -- not only the player's party; readers
- * such as fd2_check_battle_end_condition iterate 0..count and test bTeam to find
- * enemies). Established at chapter/save load time and then consumed throughout the
- * battle as both a loop bound and the runtime_char_array element count. Every
- * access is a full 32-bit dword load/store of a small positive count;
- * it is widened from a byte at write time and used signed as a loop bound, so the
- * declared width is int32 (not byte). Writers, in order of init:
- *   fd2_load_chapter_battle_data  @ 0x1099A  data_fd2_battle_runtime_char_count =
- *                                            data_fd2_battle_party_slot_count;
- *                                            (the FDFIELD.DAT tile_event_data_table[1] count)
- *   fd2_load_save_and_init_engine @ 0x1029A  = (uint32)pBuf[0x30C4]; i.e. the saved
- *                                            party_member_count byte from FD2.SAV +0x30C4
- *   fd2_init_runtime_char_for_battle @ 0x1100B  INC dword ptr [0x53BEB] -- post-add
- *                                            increment when a member is appended.
- * Representative reads (all dword): fd2_init_runtime_char_for_battle @ 0x10C69 uses
- *   MOV EBX,dword ptr [0x53BEB]; (member_count*0x50) to index runtime_char_array
- *   (data_fd2_battle_runtime_char_array_ptr @ 0x53A45, 0x50-byte stride), and
- *   @ 0x10FFD PUSH dword ptr [0x53BEB] passes it as a count argument. Zero in the
- *   image; the first use on every path is the load-time write, so this is a
- *   zero-init (BSS) scalar.
- */
+/* data_fd2_battle_runtime_char_count @ 0x53BEB
+ *
+ * Used entries of data_fd2_battle_runtime_char_array_ptr: the units of all teams,
+ * including dead and absent ones.
+ *
+ * Starts as data_fd2_battle_party_slot_count (0x1099A); fd2_init_runtime_char_for_battle
+ * adds 1 per spawned unit (0x1100B) without checking BATTLE_CHAR_CAPACITY. Restored from
+ * the battle save. */
 int32 data_fd2_battle_runtime_char_count;
 
-/*
- * data_fd2_battle_turn_counter @ 0x53BEF -- current battle turn number (starts at
- * 1, +1 each completed player->NPC->enemy->player cycle). A full 32-bit dword slot:
- * every store is a MOV dword and reads use the whole 32-bit value (rendered as a
- * decimal "TURN N", compared as both unsigned and (int32) by chapter turn-gated
- * event handlers). Writers:
- *   fd2_init_battle_state_for_chapter @ 0x2066E  MOV dword ptr [0x53BEF],1
- *                                                (data_fd2_battle_turn_counter = 1)
- *   fd2_run_full_turn_cycle           @ 0x1A5B9  data_fd2_battle_turn_counter += 1
- *                                                (new-player-turn phase)
- *   fd2_load_save_and_init_engine     @ 0x103DF  restored from FD2.SAV (pBuf[0x30C3])
- * Representative read: fd2_run_full_turn_cycle @ 0x1A668 passes it to
- *   fd2_render_decimal_number_to_buffer(..., data_fd2_battle_turn_counter, 0x2A, 3).
- * Zero in the image; the first use on every path is the chapter/load-time write, so
- * this is a zero-init (BSS) scalar. Storage width is uint32; signed vs unsigned is
- * a per-callsite cast (matches the battle.h extern).
- */
+/* data_fd2_battle_turn_counter @ 0x53BEF
+ *
+ * Number of the current battle turn: 1 at the chapter start (0x2066E), +1 in
+ * fd2_run_full_turn_cycle after the enemy phase (0x1A5B9). Compared with
+ * chapter_battle_setup.turn_events[].turn (0x1A844).
+ *
+ * The battle save keeps only the low byte. */
 int32 data_fd2_battle_turn_counter;
 
-/*
- * data_fd2_shared_party_total_gold @ 0x53BF3 -- the party's gold/money total. A
- * full 32-bit dword slot: every store is a MOV/ADD/SUB dword and reads use the whole
- * 32-bit value. The type is SIGNED int32, proven by caller usage (storage authority,
- * not the per-callsite-cast pattern of the turn counter): the shop affordability test
- * in fd2_run_buy_item_menu does
- *   @ 0x2F2C6  MOV EAX,[0x53BF3]; CMP EAX,[price]; JGE ...
- * where JGE is the signed conditional (an unsigned compare would emit JAE); and both
- * money animators render it with a signed sprintf("%0.8d", gold). No unsigned compare
- * of this global exists at any reader.
- * Writers:
- *   fd2_chapter_01_init               @ 0x32969  MOV dword ptr [0x53BF3],0 (start gold)
- *   fd2_load_save_and_init_engine     @ 0x10426  restored from FD2.SAV
- *   fd2_main_menu_dispatcher @ 0x26078  restored on continue
- *   fd2_load_state_from_selected_slot @ 0x30327  restored from save slot
- *   fd2_animate_money_increment       @ 0x2D43A  gold += delta (ADD dword)
- *   fd2_animate_money_decrement       @ 0x2D551  gold -= delta (SUB dword)
- *   fd2_handle_tile_event_interaction @ 0x194E8  field-event gold gain (READ_WRITE)
- *   fd2_process_battle_drop_entries   @ 0x1ABFD  battle-drop gold gain (READ_WRITE)
- * Zero in the image; the first use on every path is a chapter/load-time write, so this
- * is a zero-init (BSS) scalar.
- */
+/* data_fd2_shared_party_total_gold @ 0x53BF3
+ *
+ * Gold of the party. Signed: the price checks compare it as signed (0x2F2C6, 0x30F44).
+ *
+ * fd2_chapter_01_init sets it to 0 (0x32969). Kept in both the save slots and the battle
+ * save. */
 int32 data_fd2_shared_party_total_gold;
 
-/*
- * data_fd2_shared_menu_party_roster_buffer_ptr @ 0x53BF7 -- base pointer of the
- * out-of-battle "menu / template" party roster: a heap buffer of 0xA00 bytes =
- * 32 entries of 0x50-byte runtime_char (the permanent recruited party, distinct
- * from data_fd2_battle_runtime_char_array_ptr @ 0x53A45 which is the per-chapter
- * active-battle copy). Stored as a 32-bit address slot (uint32), matching the
- * engine-wide convention for malloc'd buffer pointers (siblings
- * data_fd2_large_game_state_buffer_ptr / data_fd2_field_map_tile_event_consumed_flags_ptr).
- * The sole writer main @ 0x25BF4 does
- *   data_fd2_shared_menu_party_roster_buffer_ptr = (uint32)malloc(0xA00);
- * allocating the buffer once at startup. Readers (~28 sites across the
- * menu/save/load/recruit/promotion code) all treat it as the base of an array of
- * 0x50-byte runtime_char records walked with member_count
- * (data_fd2_shared_menu_party_member_count @ 0x53BFB):
- *   fd2_find_char_by_id_or_template @ 0x12CBB
- *     pChar = data_fd2_shared_menu_party_roster_buffer_ptr;
- *     for (i = 0; i < member_count; i++) { if (*(byte *)(pChar+8)==id) ...; pChar += 0x50; }
- *   fd2_init_runtime_char_from_base_growth @ 0x112C6
- *     slot = data_fd2_shared_menu_party_roster_buffer_ptr + member_count * 0x50;
- *     (then fills the 0x50-byte runtime_char slot field-by-field)
- *   fd2_reorder_party_by_selection @ 0x32127
- *     memmove(tmp, data_fd2_shared_menu_party_roster_buffer_ptr, 0xA00); (snapshot all 32 slots)
- *     memmove(roster + out*0x50, tmp + (i+1)*0x50, 0x50); (reorder by 0x50 stride)
- * The whole buffer is also block-copied to/from the save image as one 0xA00 chunk
- * (fd2_main_menu_dispatcher @ 0x26050 memmove from FD2.SAV slot,
- * fd2_save_current_state_to_slot / fd2_load_state_from_selected_slot the reverse).
- * Element stride is 0x50 (runtime_char); the index is the menu party member count.
- * Zero-initialized in the image; the first use is the startup malloc write, so this
- * is a zero-init (BSS) pointer slot.
- */
+/* data_fd2_shared_menu_party_roster_buffer_ptr @ 0x53BF7
+ *
+ * Address of the permanent party: ROSTER_CHAR_CAPACITY runtime_char records, allocated
+ * once by main. data_fd2_shared_menu_party_member_count of them are used.
+ *
+ * fd2_load_chapter_battle_data copies members into the battle array, and
+ * fd2_save_runtime_char_to_template copies them back by character id (0x11555-0x11576).
+ * Between two battles the town menu (0x2D195) and the sortie screen (0x2CCD1, 0x2D166)
+ * point data_fd2_battle_runtime_char_array_ptr at this buffer.
+ *
+ * uint32 because several functions, such as fd2_init_runtime_char_from_base_growth,
+ * compile differently when it is a pointer. */
 uint32 data_fd2_shared_menu_party_roster_buffer_ptr;
 
-/*
- * data_fd2_shared_menu_party_member_count @ 0x53BFB -- number of members in the
- * out-of-battle "menu / template" party roster (the live count of recruited
- * characters held in data_fd2_shared_menu_party_roster_buffer_ptr @ 0x53BF7).
- * A full 32-bit dword slot: every store is a MOV/INC dword and every read uses
- * the whole 32-bit value, so the type is uint32 (the value range is small, a
- * party member count, but storage and access width are 32-bit). It serves dual
- * duty as both the roster element count and the append index.
- * Writers:
- *   fd2_main_menu_dispatcher @ 0x25EFA  MOV dword ptr [0x53BFB],0 (new-game reset)
- *   fd2_main_menu_dispatcher @ 0x26070  restored from FD2.SAV slot byte
- *   fd2_load_save_and_init_engine     @ 0x1041E  restored from FD2.SAV (= pBuf[0x30CC])
- *   fd2_load_state_from_selected_slot @ 0x3031F  restored from save slot
- *   fd2_init_runtime_char_from_base_growth @ 0x1144C  INC dword (append a new member, READ_WRITE)
- * Index/count reads (representative):
- *   fd2_init_runtime_char_from_base_growth @ 0x112B6
- *     slot = roster_buffer_ptr + member_count * 0x50; (member_count used as append index)
- *   fd2_find_char_by_id_or_template @ 0x12CC9
- *     for (i = 0; i < member_count; i++) { ...; pChar += 0x50; } (member_count used as loop bound)
- * Zero in the image; the first use on every path is a write (the new-game reset
- * to 0, or a load-time restore from the save buffer), so this is a zero-init
- * (BSS) scalar.
- */
+/* data_fd2_shared_menu_party_member_count @ 0x53BFB
+ *
+ * Used entries of data_fd2_shared_menu_party_roster_buffer_ptr, and so the index of the
+ * next new member: fd2_init_runtime_char_from_base_growth fills that entry and adds 1
+ * (0x112B6, 0x1144C) without checking ROSTER_CHAR_CAPACITY.
+ *
+ * Set to 0 for a new game (0x25EFA). The saves keep it as a byte. */
 int32 data_fd2_shared_menu_party_member_count;
 
-/*
- * data_fd2_graphics_chapter_ambient_palette_anim_tick_latch @ 0x53C0F -- the
- * BIOS-tick snapshot used to pace the slow chapter ambient-palette animation
- * cycle (data_fd2_graphics_chapter_ambient_palette_anim_idx @ 0x53C0B). Holds
- * the value of the BDA tick counter at word [0x46C], sign-extended to 32 bits;
- * every access is a full 32-bit dword (MOV/SUB), so the type is a 4-byte slot.
- * The latch is read via signed elapsed-tick deltas (SUB EAX,[0x53C0F] then a
- * signed CMP/JG/JGE against 4), so it behaves as a signed timer snapshot, but
- * storage and access width are 32-bit (kept uint32 to match the slot width).
- * Writers:
- *   main @ 0x25D8B  MOV [0x53C0F],EAX  (startup: latch = (int32)*(int16*)0x46C)
- *   fd2_tick_chapter_palette_animation @ 0x129CD  re-latch to the current tick
- *     when it advances the ambient-palette index
- * Readers:
- *   fd2_tick_chapter_palette_animation @ 0x1298F, 0x129A2
- *     advance when (int16)tick - latch > 4, or when (int16)tick - latch < 0;
- *     each of the two tests reads the tick word again.
- * Zero in the image; the first use on every path is the startup write in main
- * (latched before the animation tick ever reads it), so this is a zero-init (BSS)
- * scalar.
- */
+/* data_fd2_graphics_chapter_ambient_palette_anim_tick_latch @ 0x53C0F
+ *
+ * BIOS tick word, sign-extended, at the last advance of
+ * data_fd2_graphics_chapter_ambient_palette_anim_idx. Set by main (0x25D8B) and by
+ * fd2_tick_chapter_palette_animation (0x129CD).
+ *
+ * The index advances when more than 4 ticks have passed or the difference is negative,
+ * i.e. the tick word went back (0x12995-0x129AA). */
 uint32 data_fd2_graphics_chapter_ambient_palette_anim_tick_latch;
 
-/*
- * data_fd2_audio_bgm_sequence_handle @ 0x53ED0 -- the AIL (Miles Sound
- * System) sequence handle used for all BGM playback. Allocated once at
- * startup and then handed to every AIL sequence call as an opaque 4-byte
- * handle. Every access is a full 32-bit dword (the writer stores EAX, every
- * reader does PUSH dword ptr [0x53ED0]), so the slot is a 4-byte value;
- * declared void * to match the opaque handle width (the byte_data size hint
- * was wrong -- caller width is dword, not byte).
- * Writer:
- *   main @ 0x25C26  MOV [0x53ED0],EAX
- *     handle = AIL_allocate_sequence_handle(data_fd2_audio_bgm_driver_handle),
- *     done only when the MDI driver installed successfully.
- * Readers (all in fd2_set_bgm_track_with_fade @ 0x259AA..0x25A86, passed as
- * the sequence argument):
- *   AIL_set_sequence_volume / AIL_stop_sequence / AIL_init_sequence /
- *   AIL_start_sequence / AIL_set_sequence_loop_count.
- * Also read once in fd2_game_options_menu_loop @ 0x17380 for live volume.
- * Zero in the image; the first write on every path is the startup allocation
- * in main (before any BGM playback reads it), so this is a zero-init (BSS)
- * scalar.
- */
+/* data_fd2_audio_bgm_sequence_handle @ 0x53ED0
+ *
+ * AIL sequence handle that plays all music, allocated once by main on
+ * data_fd2_audio_bgm_driver_handle.
+ *
+ * NULL without a MIDI driver; BGM_TRACK_STOP (0x259AA) and the options menu (0x17380)
+ * pass it to AIL_set_sequence_volume even then. */
 void *data_fd2_audio_bgm_sequence_handle;
 
-/*
- * data_fd2_audio_bgm_driver_handle @ 0x53ED8 -- the AIL (Miles Sound System)
- * MDI driver handle for BGM. Installed once at startup and then used only as
- * the opaque mdi_driver argument to AIL_allocate_sequence_handle. Every access
- * is a full 32-bit pointer; declared void * to match the install return value
- * and the AIL_allocate_sequence_handle(void *mdi_driver) parameter type.
- * Writer:
- *   main @ 0x25C0D  MOV [0x53ED8],EAX
- *     data_fd2_audio_bgm_driver_handle = (void *)AIL_install_MDI_INI().
- * Reader (same function, gated on a non-NULL install):
- *   main @ 0x25C1D  passes the handle to
- *     data_fd2_audio_bgm_sequence_handle = AIL_allocate_sequence_handle(handle);
- *     it also sets data_fd2_audio_bgm_driver_available_flag = 1.
- * Zero in the image; the first access is the startup install write, so this is
- * a zero-init (BSS) scalar pointer.
- */
+/* data_fd2_audio_bgm_driver_handle @ 0x53ED8
+ *
+ * AIL MIDI driver of the music, from AIL_install_MDI_INI; NULL when none was installed.
+ * Only main uses it, to allocate data_fd2_audio_bgm_sequence_handle. */
 void *data_fd2_audio_bgm_driver_handle;
 
-/*
- * data_fd2_audio_sfx_dig_driver_handle @ 0x53EDC -- the AIL (Miles Sound
- * System) DIG driver handle for digital SFX. Installed once at startup and
- * then used only as the opaque dig_driver argument to
- * AIL_allocate_sample_handle (twice, for the two SFX channels). Every access
- * is a full 32-bit pointer; declared void * to match the install return value
- * and the AIL_allocate_sample_handle(void *dig_driver) parameter type.
- * Writer:
- *   main @ 0x25C32  MOV [0x53EDC],EAX
- *     data_fd2_audio_sfx_dig_driver_handle = (uint32)AIL_install_DIG_INI().
- * Readers (same function, gated on a non-NULL install):
- *   main @ 0x25C50  passes the handle to AIL_allocate_sample_handle for
- *     data_fd2_audio_sfx_sample_handle_1 (channel 1); the channel-0 allocation
- *     at 0x25C42 reuses the value still live in EAX from the install. It also
- *     sets data_fd2_audio_sfx_driver_available_flag = 1.
- * Zero in the image; the first access is the startup install write, so this is
- * a zero-init (BSS) scalar handle.
- */
+/* data_fd2_audio_sfx_dig_driver_handle @ 0x53EDC
+ *
+ * AIL digital driver of the sound effects, from AIL_install_DIG_INI; NULL when none was
+ * installed. Only main uses it, to allocate the two sample handles. */
 void *data_fd2_audio_sfx_dig_driver_handle;
 
-/*
- * data_fd2_audio_sfx_sample_handle_0 @ 0x53EE4 -- the AIL (Miles Sound
- * System) sample handle for SFX channel 0. Allocated once at startup from
- * the DIG driver and then used only as the opaque sample handle argument to
- * the AIL one-shot sample calls. Every access is a full 32-bit dword; kept
- * uint32 to match the handle width (the byte_data size hint was wrong --
- * caller width is dword, not byte).
- * Writer:
- *   main @ 0x25C4B  MOV [0x53EE4],EAX
- *     data_fd2_audio_sfx_sample_handle_0 = AIL_allocate_sample_handle(
- *         data_fd2_audio_sfx_dig_driver_handle); gated on a non-NULL DIG
- *     install (the value is the return still live in EAX from the install).
- * Readers:
- *   fd2_play_sfx_with_handle @ 0x25AC7/0x25AFD/0x25B12/0x25B24/0x25B32
- *     passes the handle to AIL_stop_sample, AIL_init_sample,
- *     AIL_set_sample_address, AIL_set_sample_loop_count, AIL_start_sample.
- * Zero in the image; the first access is the startup allocation write, so
- * this is a zero-init (BSS) scalar handle.
- */
+/* data_fd2_audio_sfx_sample_handle_0 @ 0x53EE4
+ *
+ * AIL sample handle of fd2_play_sfx_with_handle, which plays most sound effects. NULL
+ * without a digital driver.
+ *
+ * A new sound stops the previous one on the same handle. The second handle,
+ * data_fd2_audio_sfx_sample_handle_1, lets another sound play at the same time. */
 void *data_fd2_audio_sfx_sample_handle_0;
 
-/*
- * data_fd2_audio_sfx_sample_handle_1 @ 0x53EE8 -- the AIL (Miles Sound
- * System) sample handle for SFX channel 1. Allocated once at startup from
- * the DIG driver and then used only as the opaque sample handle argument to
- * the AIL one-shot sample calls. Every access is a full 32-bit dword; kept
- * uint32 to match the handle width and the sibling channel-0 handle (the
- * byte_data size hint was wrong -- caller width is dword, not byte).
- * Writer:
- *   main @ 0x25C5E  MOV [0x53EE8],EAX
- *     data_fd2_audio_sfx_sample_handle_1 = AIL_allocate_sample_handle(
- *         data_fd2_audio_sfx_dig_driver_handle); gated on a non-NULL DIG
- *     install.
- * Readers:
- *   fd2_play_sfx_sample_from_bank @ 0x25B76/0x25BAC/0x25BC1/0x25BD3/0x25BE1
- *     passes the handle by value to AIL_stop_sample, AIL_init_sample,
- *     AIL_set_sample_address (cast to int), AIL_set_sample_loop_count,
- *     AIL_start_sample.
- * Zero in the image; the first access is the startup allocation write, so
- * this is a zero-init (BSS) scalar handle.
- */
+/* data_fd2_audio_sfx_sample_handle_1 @ 0x53EE8
+ *
+ * AIL sample handle of fd2_play_sfx_sample_from_bank; see
+ * data_fd2_audio_sfx_sample_handle_0. */
 void *data_fd2_audio_sfx_sample_handle_1;
 
-/*
- * data_fd2_audio_fdother_sfx_bank_buf_ptr @ 0x53EEC -- base pointer of the
- * loaded SFX sample bank (FDOTHER.DAT resource index 0x1F). Holds the malloc'd
- * resource buffer returned by fd2_load_dat_resource; stored as a 32-bit address
- * slot, declared as a byte pointer to the raw resource (the sprite sheet
- * siblings data_fd2_resource_portrait_sheet_ptr / data_fd2_ui_anim_sprite_sheet_ptr stay uint32).
- * The sole writer main @ 0x25BF4 does
- *   data_fd2_audio_fdother_sfx_bank_buf_ptr =
- *       fd2_load_dat_resource(<FDOTHER.DAT name>,
- *           data_fd2_audio_fdother_sfx_bank_buf_ptr, 0x1F);
- * passing the prior value (NULL on first call) so the loader frees-then-reloads.
- * Every reader (~50 sites across battle / field / menu / dialog / save / anim)
- * passes it as the bank_base_ptr (first) argument of the two AIL one-shot
- * dispatchers, which treat it as the base of the in-bank sample directory:
- *   fd2_play_sfx_with_handle(data_fd2_audio_fdother_sfx_bank_buf_ptr, sfx_id, loop)
- *   fd2_play_sfx_sample_from_bank @ 0x25B76 (param_1 = bank base):
- *     entry         = param_1 + sample_index*4;   (4-byte directory stride)
- *     sample_offset = *(uint *)(entry + 6);
- *     sample_end    = *(uint *)(entry + 10);
- *     AIL_set_sample_address(handle, param_1 + sample_offset,
- *                            sample_end - sample_offset);
- * i.e. the sample PCM lives at bank_base + per-entry offset. Every access is a
- * full 32-bit dword load/store of the buffer address. Zero-initialized in the
- * image; the first use is the startup load-time write, so this is a zero-init
- * (BSS) pointer slot.
- */
+/* data_fd2_audio_fdother_sfx_bank_buf_ptr @ 0x53EEC
+ *
+ * Bank of the common sound effects (enum common_sfx), FDOTHER.DAT resource
+ * FDOTHER_COMMON_SFX_BANK, loaded once by main.
+ *
+ * At +6 a table of uint32 offsets from the start of the bank: sample i runs from offset
+ * i to offset i + 1 (0x25AE7-0x25AF8). */
 uint8 *data_fd2_audio_fdother_sfx_bank_buf_ptr;
 
-/*
- * data_fd2_audio_bgm_driver_available_flag @ 0x53EF0 -- boolean "MDI (BGM)
- * driver installed" flag. Set to 1 once at startup only when the Miles MDI
- * driver installs successfully, and then tested as a gate before any BGM
- * track load/playback. Every access is byte-width, so the slot is a single
- * uint8 used as a boolean (the byte_data size hint is correct here).
- * Writer:
- *   main @ 0x25C16  MOV byte ptr [0x53EF0],0x1
- *     done only inside the AIL_install_MDI_INI() != NULL branch (right after
- *     storing data_fd2_audio_bgm_driver_handle and allocating
- *     data_fd2_audio_bgm_sequence_handle).
- * Reader:
- *   fd2_set_bgm_track_with_fade @ 0x259BA  CMP byte ptr [0x53EF0],0
- *     if non-zero (driver present) the function proceeds to stop/load/init/
- *     start the requested FDMUS.DAT sequence; if zero it skips all BGM work.
- * Zero in the image; the value 1 is written only at runtime when the driver
- * installs (the image never carries a non-zero initializer), so this is a
- * zero-init (BSS) byte flag.
- */
+/* data_fd2_audio_bgm_driver_available_flag @ 0x53EF0
+ *
+ * 1 when main could install the MIDI driver. While it is 0, fd2_set_bgm_track_with_fade
+ * loads and starts no track (0x259BA). */
 uint8 data_fd2_audio_bgm_driver_available_flag;
 
-/*
- * data_fd2_audio_sfx_driver_available_flag @ 0x53EF1 -- boolean "DIG (SFX)
- * driver installed" flag. Set to 1 once at startup only when the Miles DIG
- * driver installs successfully, and then tested as a gate before any one-shot
- * SFX sample playback. Every access is byte-width, so the slot is a single
- * uint8 used as a boolean (the byte_data size hint is correct here).
- * Writer:
- *   main @ 0x25C3B  MOV byte ptr [0x53EF1],0x1
- *     done only inside the AIL_install_DIG_INI() != 0 branch (right after
- *     storing data_fd2_audio_sfx_dig_driver_handle and allocating
- *     data_fd2_audio_sfx_sample_handle_0 / data_fd2_audio_sfx_sample_handle_1).
- * Readers (byte gate, CMP byte ptr [0x53EF1],0):
- *   fd2_play_sfx_with_handle      @ 0x25AA4
- *   fd2_play_sfx_sample_from_bank @ 0x25B53
- *     each proceeds to AIL stop/init/set-address/start the requested sample
- *     only when this flag (and the SFX-enabled flag) is non-zero; otherwise it
- *     is a silent no-op.
- * Zero in the image; the value 1 is written only at runtime when the driver
- * installs (the image never carries a non-zero initializer), so this is a
- * zero-init (BSS) byte flag.
- */
+/* data_fd2_audio_sfx_driver_available_flag @ 0x53EF1
+ *
+ * 1 when main could install the digital driver. While it is 0, both sound effect players
+ * return at once (0x25AA4, 0x25B53). */
 uint8 data_fd2_audio_sfx_driver_available_flag;
 
-/*
- * data_fd2_ui_terrain_hud_user_enabled @ 0x51AAB -- user toggle for the
- * battle terrain-info HUD panel. uint8 boolean; ships enabled (image value 1).
- * Gated by the options menu and restored from FD2.SAV (+0xA06 / +0x30D2).
- */
+/* data_fd2_ui_terrain_hud_user_enabled @ 0x51AAB
+ *
+ * Terrain panel option: 1 = fd2_render_terrain_info_hud_panel draws the panel, 0 = off.
+ * Toggled in fd2_game_options_menu_loop (0x173BA) and kept in both the save slots and the
+ * battle save.
+ *
+ * The panel also needs data_fd2_ui_play_active_flag. */
 uint8 data_fd2_ui_terrain_hud_user_enabled = 1;
 
-/*
- * data_fd2_ui_play_active_flag @ 0x51AAC -- "gameplay active" gate. uint8
- * boolean; ships set (image value 1). Sole reader is the terrain-info HUD
- * panel render in fd2_render_terrain_info_hud_panel (gfx/rndstat.c): the
- * panel is suppressed while this flag is 0. Cleared (0) then re-set (1) around
- * any transition where that HUD must not draw -- the player-turn -> enemy-turn
- * cycle (fd2_check_all_player_acted_or_incapacitated / fd2_field_command_menu_loop),
- * chapter init/end + clear fanfare here in main, and the chapter
- * transition / save-load paths in fd2_main_menu_dispatcher.
- */
+/* data_fd2_ui_play_active_flag @ 0x51AAC
+ *
+ * 0 hides the terrain panel whatever the player's option is; its only reader is
+ * fd2_render_terrain_info_hud_panel (0x1AD1B).
+ *
+ * It is 0 while the player has no control of the battle map: from the end of the player's
+ * turn through the other phases (0x135B4-0x135D4, 0x170BA-0x17163, 0x1726B-0x17277), from
+ * the end of a battle until the next chapter has started or the game over sequence is done
+ * (0x25E0B-0x25E5E, 0x25DDE-0x25DEA), and while a new game or a loaded save slot starts its
+ * chapter (0x25F04-0x25F2E, 0x260DE-0x26112). */
 uint8 data_fd2_ui_play_active_flag = 1;
 
-/*
- * data_fd2_audio_bgm_enabled_flag @ 0x51E61 -- user "music on" option. uint8
- * boolean; ships enabled (image value 1). Restored from FD2.SAV (+0xA08 /
- * +0x30D3); gates BGM track changes.
- */
+/* data_fd2_audio_bgm_enabled_flag @ 0x51E61
+ *
+ * Music option: 1 = on, 0 = off. Toggled in fd2_game_options_menu_loop, which fades the
+ * playing track to BGM_VOLUME_FULL or 0 (0x17364-0x1739A). Kept in both the save slots
+ * and the battle save.
+ *
+ * When it is 0, tracks are still loaded and started, at volume 0 (0x25A3A, 0x25A70). */
 uint8 data_fd2_audio_bgm_enabled_flag = 1;
 
-/*
- * data_fd2_audio_sfx_enabled_flag @ 0x51E62 -- user "sound effects on" option.
- * uint8 boolean; ships enabled (image value 1). Restored from FD2.SAV (+0xA09 /
- * +0x30D4); gates one-shot SFX playback.
- */
+/* data_fd2_audio_sfx_enabled_flag @ 0x51E62
+ *
+ * Sound effect option: 1 = on, 0 = both sound effect players return at once (0x25AB1,
+ * 0x25B60). Toggled in fd2_game_options_menu_loop and kept in both the save slots and
+ * the battle save. */
 uint8 data_fd2_audio_sfx_enabled_flag = 1;
 
-/*
- * data_fd2_cursor_highlight_sprite_sheet_ptr @ 0x53A4D  (.object2, pointer)
+/* data_fd2_cursor_highlight_sprite_sheet_ptr @ 0x53A4D
  *
- * Cursor / highlight tiles: FDOTHER.DAT resource 1, loaded once by main. The
- * buffer starts with three uint16 -- sprite width (24), height (24) and
- * sprite count (never read) -- followed at +6 by a table of 4-byte offsets,
- * one per 24x24 RLE tile, counted from the start of the buffer:
- *   tile = base + *(int32 *)(base + 6 + tile_idx * 4)
- * fd2_blit_24x24_at_window_relative_pos draws the tile its caller names;
- * fd2_render_recruitment_select_screen and
- * fd2_render_battle_scene_with_portrait_grid_layout draw tile 0.
- * Declared as an address (uint32): as a pointer, the compiler loads the
- * tile index before this global in fd2_blit_24x24_at_window_relative_pos,
- * where the original loads the global first.
- */
+ * Address of the cursor and area outline sprites (enum cursor_sprite), FDOTHER.DAT
+ * resource FDOTHER_CURSOR_SPRITES, loaded once by main.
+ *
+ * uint16 width 24, height 24 and sprite count (never read), then at +6 one 4-byte offset
+ * per 24x24 sprite, counted from the start of the buffer (0x12783).
+ *
+ * uint32 because, when it is a pointer, the compiler loads the sprite index before this
+ * global in fd2_blit_24x24_at_window_relative_pos (0x12779). */
 uint32 data_fd2_cursor_highlight_sprite_sheet_ptr;
 
-/*
- * data_fd2_tile_event_data_table_ptr @ 0x53A55  (.object2, pointer)
+/* data_fd2_tile_event_data_table_ptr @ 0x53A55
  *
- * Battle setup of the current chapter (chapter_battle_setup): FDFIELD.DAT
- * resource chapter * 3 + 1, loaded by fd2_load_chapter_battle_data; loading a
- * game instead allocates sizeof(chapter_battle_setup) bytes and copies the
- * block saved at the start of FD2.SAV. It holds the tile set id, the turn
- * events, the tile events (indexed by the tile event number in
- * battle_tile.flags) and the unit spawn records. Zero until the first load;
- * freed and cleared on a chapter transition.
- */
+ * Battle setup of the current chapter: the tile events and also the turn events, the
+ * pickups and the unit spawn records. FDFIELD.DAT resource chapter id *
+ * FDFIELD_RESOURCES_PER_CHAPTER + 1 (0x10907); when the battle save is loaded, a new
+ * block with a copy of save_battle_state.battle_setup (0x1018B-0x101CF).
+ *
+ * Not const: a pickup takes the item the unit leaves behind (0x19357), and chapter event
+ * handlers set turn_events[].turn to arm later events (0x34AB4, 0x34AC5).
+ *
+ * fd2_chapter_transition_menu frees the block and sets this to 0 (0x2CB25-0x2CB3C). */
 chapter_battle_setup *data_fd2_tile_event_data_table_ptr;
 
-/*
- * data_fd2_vga_palette_data_ptr @ 0x53A65  (.object2, pointer)
+/* data_fd2_vga_palette_data_ptr @ 0x53A65
  *
- * Base palette: VGA_DAC_ENTRY_COUNT vga_dac_color entries loaded from
- * FDOTHER.DAT (resource 0 on the new-game, continue and load paths; the
- * cinematics and the ending load other palettes, some of them saving and
- * restoring the previous pointer). The palette routines read entry idx as
- * the source colour of their fade, flash and tint writes to the DAC. Zero
- * until the first load.
- */
+ * Current base palette, VGA_DAC_ENTRY_COUNT entries with 6-bit components. The palette
+ * functions take the source colours of their DAC writes and fades from it.
+ *
+ * FDOTHER.DAT resource FDOTHER_BASE_PALETTE for maps and menus; the title and some
+ * cinematics load others. fd2_play_game_ending_cinematic keeps the old pointer while the
+ * credits palette is in place and then restores it (0x2C24B, 0x2C33B). */
 vga_dac_color *data_fd2_vga_palette_data_ptr;
 
-/*
- * data_fd2_tile_attribute_flags_buffer_ptr @ 0x53A69  (.object2, pointer)
+/* data_fd2_tile_attribute_flags_buffer_ptr @ 0x53A69
  *
- * Tile attributes of the current battle: FDSHAP.DAT resource
- * tile_set_id * 2 + 1, one tile_attribute per tile id of the tile sheet
- * (the low 10 bits of battle_tile.tile_word). Read by the tile compositor
- * (flags), fd2_read_tile_attribute_at_pos (all four bytes) and the path
- * search (terrain_class). Zero until the first load; reloaded with the tile
- * sheet.
- */
+ * Tile attributes of the current map, indexed by the tile id (battle_tile.tile_word &
+ * BATTLE_TILE_ID_MASK). FDSHAP.DAT resource tile set id * FDSHAP_RESOURCES_PER_TILE_SET +
+ * FDSHAP_TILE_ATTRIBUTES (0x1096F, 0x1026B).
+ *
+ * Always loaded together with the tile images, data_fd2_battle_scene_tile_gfx_ptr. */
 tile_attribute *data_fd2_tile_attribute_flags_buffer_ptr;
 
-/*
- * data_fd2_tile_anim_table_base @ 0x53A6D -- the palette-remap tables
- * (FDOTHER.DAT resource 3; layout at enum palette_remap_ramp). Zero-init
- * (BSS), loaded once at startup in main(). Every reader takes table i as
- *   base + *(int32 *)(base + 6 + i * 4)
- * and passes it to a blitter as a 256-byte palette-remap table: the battle
- * tile animation and the spell-cast animations share it.
+/* data_fd2_tile_anim_table_base @ 0x53A6D
  *
- * Kept as uint32 although it addresses a byte buffer: declared as a pointer,
- * the six table lookups in spellcin.c no longer compile to the original
- * instruction order.
- */
+ * Address of the palette-remap tables (layout at enum palette_remap_ramp), FDOTHER.DAT
+ * resource FDOTHER_PALETTE_REMAP_TABLES, loaded once by main. Used to tint the marked
+ * tiles of the battle map and by the spell and warp effects.
+ *
+ * uint32 because the table lookups in spellcin.c compile to another instruction order
+ * when it is a pointer. */
 uint32 data_fd2_tile_anim_table_base;
 
-/*
- * data_fd2_chinese_font_sheet @ 0x53A75 -- the Chinese glyph sheet
- * (FDOTHER.DAT resource 4: 1bpp 16x16 glyphs, 32 bytes each). Zero-init
- * (BSS), written once at startup in main(). Game-mutable (not const).
+/* data_fd2_chinese_font_sheet @ 0x53A75
  *
- * Passed as the font_data argument to fd2_blit_glyph_1bpp_with_outline, which
- * indexes into the sheet by glyph id to render each character (the dialog VM
- * fd2_display_dialog_scene uses it for both the literal-number path and the
- * general text path).
- */
+ * Font of the dialog text, FDOTHER.DAT resource FDOTHER_CHINESE_FONT, loaded once by
+ * main: 1bpp 16x16 glyphs of 32 bytes, indexed by the glyph codes of the text.
+ *
+ * Glyphs 0 to 9 are the digits: fd2_display_dialog_scene draws a number with the digit
+ * value as the glyph index (0x1610A-0x16113). */
 uint8 *data_fd2_chinese_font_sheet;
 
-/*
- * data_fd2_current_chapter_text_ptr @ 0x53A79  (.object2, pointer)
+/* data_fd2_current_chapter_text_ptr @ 0x53A79
  *
- * The current chapter's FDTXT.DAT text resource (entry chapter_id + 1; entry 31
- * holds the ending text after chapter 30), reloaded with fd2_load_dat_resource
- * whenever a chapter's battle data is loaded. The resource is a sequence of
- * 16-bit words: a table of byte offsets indexed by page number, followed by the
- * dialog opcode streams. Passed as the text_base argument of
- * fd2_display_dialog_scene. Zero until the first chapter load fills it in.
- */
+ * Dialog text of the current chapter: FDTXT.DAT entry chapter id + 1, loaded with the
+ * battle data (0x108AF, 0x101E1).
+ *
+ * An int16 table, indexed by page number, of byte offsets from the start of the buffer,
+ * then the int16 text codes and opcodes of the pages (enum dialog_opcode).
+ *
+ * Entries beyond the 30 chapters: fd2_play_final_chapter_30_ending loads entry 31 (enum
+ * ending_text_page, 0x2C435), and fd2_chapter_01_init loads entries 33 and 32 for its
+ * prologue scenes (0x32326, 0x3252E). */
 int16 *data_fd2_current_chapter_text_ptr;
 
-/*
- * data_fd2_all_game_text_ptr @ 0x53A7D  (.object2, pointer)
+/* data_fd2_all_game_text_ptr @ 0x53A7D
  *
- * Game-wide text bank: FDTXT.DAT entry 0, loaded once at startup by main
- * (the previous value is passed back to the loader, which frees it before
- * reloading). The buffer is a run of int16 words: a table indexed by page
- * number (enum game_text_page) whose entries are byte offsets from the start
- * of the buffer, followed by the pages' int16 dialog opcode streams. Every
- * reader passes it as the text_base of fd2_display_dialog_scene. The text of
- * the current chapter is in data_fd2_current_chapter_text_ptr. Zero until the
- * startup load fills it in.
- */
+ * Text used in every chapter (enum game_text_page), FDTXT.DAT entry FDTXT_ALL_GAME_TEXT,
+ * loaded once by main. Same layout as data_fd2_current_chapter_text_ptr. */
 int16 *data_fd2_all_game_text_ptr;
 
-/*
- * data_fd2_ui_anim_sprite_sheet_ptr @ 0x53A81 -- base pointer of the UI/menu
- * animation sprite sheet (FDOTHER.DAT resource index 5). Holds the malloc'd
- * resource buffer returned by fd2_load_dat_resource; uint32 address slot,
- * zero-init (BSS), matching the engine-wide convention for DAT resource
- * pointers (siblings data_fd2_resource_portrait_sheet_ptr /
- * data_fd2_all_game_text_ptr in the same main load block). Sole writer main @
- * 0x25BF4 does
- *   data_fd2_ui_anim_sprite_sheet_ptr =
- *       fd2_load_dat_resource(<FDOTHER.DAT name>,
- *                             data_fd2_ui_anim_sprite_sheet_ptr, 5);
- * (passing the prior value so the loader frees-then-reloads). ~70 readers pass
- * it as the sprite-sheet argument of the blit helpers
- * (fd2_blit_sheet_sprite_at_offset / fd2_alloc_and_blit_indexed_sprite_chunk):
- * the dialog/window frame is composed from 17 tiles in this sheet (corners,
- * stretchable edges, center fill), and the rest of the menu UI, status/inventory
- * panels, HP/phase banners, projectile animations, shop and recruitment screens
- * index further sprites out of it.
- */
+/* data_fd2_ui_anim_sprite_sheet_ptr @ 0x53A81
+ *
+ * Address of the user interface sprites (enum ui_sprite), FDOTHER.DAT resource
+ * FDOTHER_UI_ANIM_SPRITES, loaded once by main: dialog frame, status and inventory
+ * panels, digits and others.
+ *
+ * "LMI1", uint16 sprite count, then at +6 one 4-byte offset per sprite, counted from the
+ * start of the buffer.
+ *
+ * uint32 because, when it is a pointer, the compiler adds the 6 of the table reads in an
+ * instruction of its own, e.g. in fd2_render_signed_modifier_with_icon. */
 uint32 data_fd2_ui_anim_sprite_sheet_ptr;
 
-/*
- * data_fd2_menu_dialog_box_sprite_sheet_ptr @ 0x53A89 -- base pointer of the dialog/menu
- * box sprite sheet (FDOTHER.DAT resource index 2), a sibling resource pointer of
- * data_fd2_ui_anim_sprite_sheet_ptr in the same main load block. Byte pointer
- * slot; zero-init (BSS), filled once by the sole writer main @ 0x25BF4:
- *   data_fd2_menu_dialog_box_sprite_sheet_ptr =
- *       fd2_load_dat_resource(<FDOTHER.DAT name>,
- *                             data_fd2_menu_dialog_box_sprite_sheet_ptr, 2);
- * (the prior value is passed so the loader frees-then-reloads). The buffer begins
- * with an int32 offset table; a sprite's pixel data is
- *   data_fd2_menu_dialog_box_sprite_sheet_ptr
- *     + *(int32 *)(data_fd2_menu_dialog_box_sprite_sheet_ptr + index * stride)
- * where readers use stride 4 (index*4: settings-panel 4-corner blit in
- * fd2_open/close_settings_dialog_with_slide) or 0xC (3 ints/entry: the 2 Yes/No
- * box corners in the page-advance / typewriter dialog). The sheet supplies the
- * dialog/menu box corner+border sprites.
- */
+/* data_fd2_menu_dialog_box_sprite_sheet_ptr @ 0x53A89
+ *
+ * Sprites of the four-way command and option menus and of the yes/no prompt, FDOTHER.DAT
+ * resource FDOTHER_MENU_DIALOG_BOX_SPRITES, loaded once by main.
+ *
+ * Starts with an int32 table of offsets from the start of the buffer (0x17513), without a
+ * header in front. Each option has three sprites, group * 3 + n: n = 0 normal, 1 the
+ * other blink frame of the selected option, 2 disabled (0x174FF-0x17511). */
 uint8 *data_fd2_menu_dialog_box_sprite_sheet_ptr;
 
-/*
- * data_fd2_input_int16_regs @ 0x53A8D -- the shared 28-byte union REGS scratch
- * every int386() INT 10h/16h call reuses (video-mode set, keyboard read). Its
- * two byte aliases data_fd2_input_last_key_pressed (byte 0 = AL / ascii) and
- * data_fd2_input_key_input_mode (byte 1 = AH / scancode) are macros over this
- * union in input.h, which preserves the vendor union-REGS overlap the original
- * relies on (see that comment). zero-init (BSS).
- */
+/* data_fd2_input_int16_regs @ 0x53A8D
+ *
+ * Registers of every int386 call of the game, used as input and output: INT 10h for the
+ * video mode and INT 16h for the keyboard.
+ *
+ * After a key read, AL is the character and AH the scan code
+ * (data_fd2_input_last_key_pressed and data_fd2_input_key_input_mode in input.h). The
+ * input functions replace AH to treat one key as another (0x11B25, 0x11B38). */
 union REGS data_fd2_input_int16_regs;
 
-/*
- * data_fd2_battle_map_width_tiles @ 0x53AC1 -- width of the current battle map in
- * tiles. Companion of data_fd2_battle_map_height_tiles @ 0x53AC5. Loaded at
- * chapter\save-load time from the FDFIELD.DAT tile-map header: both writers
- * (fd2_load_chapter_battle_data @ 0x10932 and
- * fd2_load_save_and_init_engine @ 0x1022e) do
- *   data_fd2_battle_map_width_tiles = (int)*(short *)_battle_tile_map;
- * i.e. read the first 16-bit field of the decrypted tile map (MOVSX, signed) and
- * widen it into this 32-bit slot. It is then consumed by many readers as the
- * row-major column stride for tile-grid addressing -- e.g. the render loop indexes
- * `((row + win_y) * data_fd2_battle_map_width_tiles + win_x) * 4` -- and as the
- * right-edge limit for cursor clamping (`data_fd2_battle_map_width_tiles - 1`).
- * uint32; zero-init (BSS) scalar.
- */
+/* data_fd2_battle_map_width_tiles @ 0x53AC1
+ *
+ * Width of the current battle map in tiles, and so the row stride of the map: tile index
+ * = y * width + x. Copied from battle_tile_map.width together with
+ * data_fd2_battle_map_height_tiles. */
 int32 data_fd2_battle_map_width_tiles;

@@ -266,7 +266,7 @@ extern const int32 data_fd2_dialog_prompt_expand_template[2];           /* 0x51E
 
 extern uint8  data_fd2_graphics_static_bg_scroll_row_count;             /* 0x51A10 */
 
-extern int16 *data_fd2_all_game_text_ptr;                               /* 0x53A7D  FDTXT.DAT entry 0: int16 page offset table, then int16 dialog opcode streams */
+extern int16 *data_fd2_all_game_text_ptr;                               /* 0x53A7D  FDTXT.DAT entry FDTXT_ALL_GAME_TEXT */
 extern runtime_char *data_fd2_dialog_current_speaker_char_ptr;          /* 0x53C1B */
 extern uint32 data_fd2_dialog_last_action_text_id_param;              /* 0x53AD9 */
 extern uint32 data_fd2_dialog_drop_swap_text_id_param;                  /* 0x53ADD */

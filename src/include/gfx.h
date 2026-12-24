@@ -631,7 +631,7 @@ enum battle_preview_layout {
 #define CIRCLE_BAND_RADIUS_SCALE 1.6
 
 /* ---- globals ---- */
-extern uint32 data_fd2_cursor_highlight_sprite_sheet_ptr;                        /* 0x53A4D  address of FDOTHER.DAT resource 1: uint16 width 24, height 24, sprite count, then one 4-byte offset per 24x24 sprite */
+extern uint32 data_fd2_cursor_highlight_sprite_sheet_ptr;                        /* 0x53A4D  FDOTHER.DAT resource FDOTHER_CURSOR_SPRITES */
 
 extern uint32 data_fd2_battle_tile_map_anim_frame_counter;              /* 0x53C1F */
 
