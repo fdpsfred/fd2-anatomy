@@ -6,25 +6,14 @@
 
 #include "fd2.h"
 
-/* ----------------------------------------------------------------
- * data_fd2_graphics_tile_anim_palette_phase_lookup @ 0x51A97  (20 bytes, uint8[20])
+/* data_fd2_graphics_tile_anim_palette_phase_lookup @ 0x51A97
  *
- * Triangle-wave phase lookup that maps the 20-frame tile-animation frame
- * counter (data_fd2_battle_tile_map_anim_frame_counter, wraps 0..0x13) to a
- * ping-pong palette-remap slot in the per-chapter tile-anim table:
- *   slot   = data_fd2_graphics_tile_anim_palette_phase_lookup[frame_counter];
- *   remap  = *(int*)(_data_fd2_tile_anim_table_base + slot*4 + 6)
- *            + _data_fd2_tile_anim_table_base;
- * Values rise 0..10 then fall 9..1, so the palette cycles forward then back
- * for a smooth shimmer instead of a hard wrap.
- *
- * Type/width proof (two readers, no writers -> read-only const):
- *   fd2_composite_battle_tile_map @0x12169 / fd2_blit_animated_tile_at_pos:
- *     MOV   EAX,[battle_tile_map_anim_frame_counter]
- *     MOVZX EAX,byte ptr [EAX + 0x51A97]      ; unsigned 8-bit load, stride 1
- *     MOV   EAX,dword ptr [EDX + EAX*0x4 + 6] ; slot used as *4 table index
- *   MOVZX of a single byte => uint8; counter wrap at 0x14 matches len 20.
- */
+ * Number of the palette-remap table (enum palette_remap_ramp, in the buffer at
+ * data_fd2_tile_anim_table_base) through which map tiles marked as in range are drawn,
+ * indexed by data_fd2_battle_tile_map_anim_frame_counter. Remap tables 0 to 10 brighten
+ * the picture less and less, so the marked tiles fade from bright to nearly normal and
+ * back in one cycle of the counter. The length is also the limit at which
+ * fd2_composite_battle_tile_map sets the counter back to 0 (0x12138). */
 const uint8 data_fd2_graphics_tile_anim_palette_phase_lookup[20] = {
     0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1
 };

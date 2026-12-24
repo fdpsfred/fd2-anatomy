@@ -261,8 +261,8 @@ enum dialog_slide_out {
 };
 
 /* ---- globals ---- */
-extern const int32 data_fd2_dialog_advance_collapse_template[2];        /* 0x51EE5  {0x10,0x11}: sprite group numbers of the two prompt option boxes, for fd2_animate_dialog_page_advance_collapse */
-extern const int32 data_fd2_dialog_prompt_expand_template[2];           /* 0x51EED  {0x10,0x11}: the same two sprite group numbers, for fd2_dialog_yes_no_prompt_loop */
+extern const int32 data_fd2_dialog_advance_collapse_template[2];        /* 0x51EE5  sprite groups of the Yes / No boxes, closing */
+extern const int32 data_fd2_dialog_prompt_expand_template[2];           /* 0x51EED  sprite groups of the Yes / No boxes, opening and choice */
 
 extern uint8  data_fd2_graphics_static_bg_scroll_row_count;             /* 0x51A10 */
 
