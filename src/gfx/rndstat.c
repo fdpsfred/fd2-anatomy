@@ -969,19 +969,12 @@ void fd2_render_title_menu_options(uint32 sheet, int32 selected_option,
     }
 }
 
-/* ----------------------------------------------------------------
- * Terrain-info HUD panel X-offset latch @ 0x51A0C.
- * Horizontal placement of the corner "terrain info" HUD panel,
- * relative to (panel_dst_base + render_stride*0x9D), so the panel
- * does not cover the cursor. fd2_render_terrain_info_hud_panel
- * latches it to 0xF2 (right side) when the cursor is top-left, to
- * 1 (left side) when the cursor is bottom-right, and otherwise
- * keeps the previous value.
+/* data_fd2_ui_terrain_hud_panel_offset @ 0x51A0C
  *
- * uint32: both writers use a 32-bit immediate store
- * (MOV dword ptr [0x51A0C], 0xF2 / 0x1) and the reader adds it with
- * a plain 32-bit load (ADD EBP, dword ptr [0x51A0C]); no sign idiom.
- * .object2 scalar with a non-zero static seed of 1 (the panel
- * defaults to the left position before the first latch write).
- * ---------------------------------------------------------------- */
+ * Pixel column of the terrain-info panel in the battle view.
+ * fd2_render_terrain_info_hud_panel moves the panel away from the cursor: to
+ * the right when data_fd2_battle_cursor_screen_y > 5 and
+ * data_fd2_battle_cursor_screen_x < 3, to the left when the row is > 5 and the
+ * column > 9 (0x1AD2A-0x1AD5A). Otherwise the panel stays where
+ * it was; it starts at the left. */
 uint32 data_fd2_ui_terrain_hud_panel_offset = TERRAIN_HUD_PANEL_X_LEFT; /* enum terrain_hud_panel_x */

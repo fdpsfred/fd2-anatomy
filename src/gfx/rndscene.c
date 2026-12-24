@@ -15,56 +15,54 @@
 #include <math.h>
 
 /* ----------------------------------------------------------------
- * File-scope render state (zero-initialized at startup)
+ * File-scope render state
  * ---------------------------------------------------------------- */
 
-/* @ 0x53A04 -- character-sprite paralysis shake-jitter toggle (value 0 or
- * 1). Read/written by fd2_paint_char_sprite_at_world_pos: when the BIOS tick
- * changes the value is flipped (^= 1, 0x12801), and when the painted char has
- * status_turns[STATUS_PARALYSIS] != 0 it is added onto blit_offset (a +0 or
- * +1 pixel shake, 0x128E7-0x128EF). It is a 4-byte integer: 0x128EF reads
- * it as a dword (ADD EBX,dword ptr [0x53A04]), and the byte XOR at 0x12801 is
- * how the compiler shortens ^= 1.
- * Zero-initialized at startup. Sibling of the tick latch below at 0x53A08. */
+/* data_fd2_graphics_char_sprite_shake_jitter_bit @ 0x53A04
+ *
+ * Shake of paralysed characters: 0 or 1, the number of pixels
+ * fd2_paint_char_sprite_at_world_pos moves the sprite to the right when
+ * status_turns[STATUS_PARALYSIS] is not 0 (0x128E7-0x128EF). The same function
+ * flips it when it sees a new BIOS tick. */
 uint32 data_fd2_graphics_char_sprite_shake_jitter_bit;
 
-/* @ 0x53A08 -- last BIOS tick (signed, sign-extended from the 16-bit
- * counter at 0x46C) that toggled the paralysis shake jitter bit. Read/
- * written by fd2_paint_char_sprite_at_world_pos to flip the jitter bit
- * at most once per tick. Accessed as a 32-bit dword: the writer does
- * MOVSX EAX,word[0x46C] then CMP EAX,[0x53A08] / MOV [0x53A08],EAX, so
- * it holds a sign-extended tick. Zero-initialized at startup. */
+/* data_fd2_graphics_char_sprite_paint_jitter_tick_latch @ 0x53A08
+ *
+ * BIOS tick word, sign-extended, at the last flip of
+ * data_fd2_graphics_char_sprite_shake_jitter_bit. The flip happens only when
+ * the current tick differs from it, so at most once per tick however many
+ * characters are painted. Used only by fd2_paint_char_sprite_at_world_pos. */
 int32 data_fd2_graphics_char_sprite_paint_jitter_tick_latch;
 
-/* @ 0x53C1F -- battle tile-map animation sub-counter (the "compose
- * state_b" frame index). Free-running 0..19 cycle that advances once
- * every 3 BIOS ticks; wraps at 0x14 (20). Used as a byte index into
- * data_fd2_graphics_tile_anim_palette_phase_lookup[20] to pick the
- * per-frame tile palette-remap phase. Accessed as a 32-bit dword:
- * fd2_composite_battle_tile_map does INC/CMP/MOV dword[0x53C1F] for the
- * free-running advance (or loads it from the forced-frame override),
- * and fd2_execute_ai_item_use resets it to 0 then drives it 1..8 for
- * the long-range item-cast burst animation. Zero-initialized at
- * startup (memory image is all zero; first free-running use is a
- * read-modify-write increment). Multi-writer (also written from
- * battle AI item-use path). */
+/* data_fd2_battle_tile_map_anim_frame_counter @ 0x53C1F
+ *
+ * Animation frame of the range highlight, 0..19: index into
+ * data_fd2_graphics_tile_anim_palette_phase_lookup, which selects the
+ * palette-remap table for the map tiles whose battle_tile.range_mark is not
+ * BATTLE_TILE_NOT_IN_RANGE.
+ * fd2_composite_battle_tile_map steps it when the BIOS tick is more than
+ * TILE_ANIM_ADVANCE_TICK_GAP past data_fd2_battle_tile_anim_last_advance_tick
+ * or has gone back. fd2_execute_ai_item_use sets it to 0 and then to 1..8,
+ * drawing a battle frame after each of the eight (0x15271, 0x152A0). */
 uint32 data_fd2_battle_tile_map_anim_frame_counter;
 
-/* @ 0x539FC -- background shimmer animation frame index (u32). Passed by
- * fd2_composite_battle_tile_map to fd2_blit_buffer_with_per_row_offset as the
- * starting per-row offset into the 16-entry shimmer table; incremented once
- * per tick and wrapped at 0x10 on the animated-background chapters (9, 0x18,
- * 0x19, 0x1C, 0x1D). Zero-initialized at startup. */
+/* data_fd2_graphics_bg_animation_frame_idx @ 0x539FC
+ *
+ * Frame of the shimmering background of CH10, CH25, CH26, CH29 and CH30,
+ * 0..15: the entry of data_fd2_graphics_shimmer_offset_table_16b that
+ * fd2_blit_buffer_with_per_row_offset applies to the top row; each row below
+ * takes the next entry. fd2_composite_battle_tile_map steps it each time it
+ * redraws that background, once per new BIOS tick. */
 uint32 data_fd2_graphics_bg_animation_frame_idx;
 
-/* @ 0x51A93 -- forced tile-animation frame override (u32). The default
- * sentinel 0xFFFFFFFF lets the tile-map palette-phase counter free-run; any
- * other value would be copied into data_fd2_battle_tile_map_anim_frame_counter
- * by fd2_composite_battle_tile_map to pin the tile palette phase. The shipped
- * binary only reads this (no writer), so it stays at the sentinel;
- * initialized to 0xFFFFFFFF. Not const although nothing writes it: the
- * original keeps it in the data object, where its compiler puts a scalar only
- * when it is not const. */
+/* data_fd2_graphics_forced_tile_anim_frame @ 0x51A93
+ *
+ * Fixed value for data_fd2_battle_tile_map_anim_frame_counter, or
+ * TILE_ANIM_FRAME_NOT_FORCED to let that counter follow the BIOS tick. Nothing
+ * writes it, so no frame is ever forced and the copy at 0x1215A-0x1215F never
+ * runs. Not const all the same: the original keeps this scalar in the data
+ * object and still has the compare at 0x12106, which the compiler would fold
+ * away for a const scalar of the same module. */
 uint32 data_fd2_graphics_forced_tile_anim_frame = (uint32)TILE_ANIM_FRAME_NOT_FORCED;
 
 /* ----------------------------------------------------------------
@@ -1297,22 +1295,39 @@ int fd2_render_summon_aura_sprite_ring(int caster_unit_id, int sprite_sheet,
     return 0;
 }
 
-/* Background-animation flip flag (0x53A40). Every-other-frame toggle used by
-   the battle tile-map compositor to swap animated tile sprites. Owned and
-   driven by fd2_composite_battle_tile_map, which toggles it (flag ^= 1) once
-   per BIOS-tick change; readers add it (or it*2) onto the tile id. Storage is
-   a 32-bit slot read as a dword; the writer touches only the low byte (the
-   value never leaves 0/1), so the upper bytes stay zero. Established at
-   runtime, zero-initialized. */
+/* data_fd2_graphics_bg_anim_flip_flag @ 0x53A40
+ *
+ * Two-step animation phase of the map tiles, 0 or 1.
+ * fd2_composite_battle_tile_map flips it on each call that sees a new BIOS
+ * tick. A tile with TILE_ATTR_ANIM_STEP_2 is drawn with the image of tile id +
+ * 2 * flag; one with TILE_ATTR_ANIM_STEP_1 with tile id + flag, unless
+ * TILE_ATTR_ANIM_STEP_2 or TILE_ATTR_ANIM_AMBIENT is also set.
+ * fd2_blit_animated_tile_at_pos applies only the STEP_2 rule. It has no effect
+ * on the background picture. */
 uint32 data_fd2_graphics_bg_anim_flip_flag;
 
-/* BIOS-tick latches of fd2_composite_battle_tile_map, their only reader and
- * writer: the tick word, sign-extended, of the last step of the tile
- * animation, of the background animation and of the flip flag. Zero at
- * startup. */
-int32 data_fd2_battle_tile_anim_last_advance_tick;       /* 0x539F4 */
-int32 data_fd2_battle_bg_anim_last_advance_tick;         /* 0x539F8 */
-int32 data_fd2_graphics_battle_compose_flip_tick_latch;  /* 0x53A00 */
+/* data_fd2_battle_tile_anim_last_advance_tick @ 0x539F4
+ *
+ * BIOS tick word, sign-extended, at the last step of
+ * data_fd2_battle_tile_map_anim_frame_counter. Used only by
+ * fd2_composite_battle_tile_map. Signed: a current tick below it (the word
+ * wrapped or was reset at midnight) also makes the counter step (0x1212A). */
+int32 data_fd2_battle_tile_anim_last_advance_tick;
+
+/* data_fd2_battle_bg_anim_last_advance_tick @ 0x539F8
+ *
+ * BIOS tick word, sign-extended, at the last change of the animated
+ * background; the next change waits for a different tick. Used only by
+ * fd2_composite_battle_tile_map, for the shimmer of CH10, CH25, CH26, CH29 and
+ * CH30 (0x11F5C) and for the scrolling background of CH24 (0x120A7). */
+int32 data_fd2_battle_bg_anim_last_advance_tick;
+
+/* data_fd2_graphics_battle_compose_flip_tick_latch @ 0x53A00
+ *
+ * BIOS tick word, sign-extended, at the last flip of
+ * data_fd2_graphics_bg_anim_flip_flag, which is flipped only when the current
+ * tick differs from it. Used only by fd2_composite_battle_tile_map. */
+int32 data_fd2_graphics_battle_compose_flip_tick_latch;
 
 /* ----------------------------------------------------------------
  * fd2_composite_battle_tile_map @ 0x11EEE (22 callers)

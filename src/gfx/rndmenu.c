@@ -1101,9 +1101,11 @@ void fd2_render_battle_scene_with_portrait_grid_layout(
  * Module data definitions (owned by this translation unit)
  * ---------------------------------------------------------------- */
 
-/* @ 0x54153  Sub-frame animation counter for the chapter-intro dialog
- * panels. Advanced by fd2_render_chapter_intro_dialog_panels on every
- * odd master frame_idx, wrapping 0->1->2->3->0 (reset at 4). Read by
- * the dialog/roster renderers to pick the portrait animation phase.
- * Zero-initialized; first runtime use is the increment/reset path. */
+/* data_fd2_chapter_intro_dialog_subframe_anim_counter @ 0x54153
+ *
+ * Animation phase of the character sprites (data_fd2_portrait_sprite_cache)
+ * in the menu screens, 0..3; phase 3 shows frame 1, so the frames run
+ * 0, 1, 2, 1. fd2_render_chapter_intro_dialog_panels steps it on each call
+ * that finds data_fd2_chapter_intro_dialog_anim_frame_idx odd. The party roster and
+ * promotion grids only read it. */
 uint32 data_fd2_chapter_intro_dialog_subframe_anim_counter;
