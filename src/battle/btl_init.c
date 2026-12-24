@@ -522,13 +522,13 @@ void *fd2_convert_battle_tiles_to_24px(void)
 
     return sheet;
 }
-/* ----------------------------------------------------------------
- * data_fd2_chapter_init_done_flag @ 0x53A44  (.object2, zero-bss)
+
+/* data_fd2_chapter_init_done_flag @ 0x53A44
  *
- * Single-byte runtime state flag. Cleared (0) at program load; set to 1
- * by fd2_set_chapter_init_done_flag (this file, MOV byte [0x53A44],1).
- * Read byte-wide by fd2_game_main_loop (compares == 0) to gate the
- * transition from chapter-init into active gameplay. Mutable (game-side
- * writer exists) -> not const; zero initial value -> tentative definition.
- * ---------------------------------------------------------------- */
+ * Becomes 1 at the first Space or Enter that fd2_game_main_loop handles while
+ * data_fd2_ui_click_debounce_skip_count is 0, and is never cleared again.
+ *
+ * The only reader is the loop there that calls fd2_set_chapter_init_done_flag
+ * until the flag is set (0x118A3), so it has no effect on the game: in spite of
+ * the name it neither follows nor controls the initialisation of a chapter. */
 uint8  data_fd2_chapter_init_done_flag;

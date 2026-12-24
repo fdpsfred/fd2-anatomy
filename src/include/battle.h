@@ -301,7 +301,7 @@ extern uint32 data_fd2_battle_cursor_overlay_mode; /* enum cursor_overlay_mode *
 extern uint8  data_fd2_battle_last_hit_or_miss_flag;                    /* 0x53C6B */
 extern int32 data_fd2_battle_pending_xp_credit;                        /* 0x53EC8 */
 
-extern int32 data_fd2_battle_ai_best_spell_score;                       /* 0x53C23  signed max accumulator (writer @0x15AE8 uses JG) */
+extern int32 data_fd2_battle_ai_best_spell_score;                       /* 0x53C23  compared signed */
 extern uint32 data_fd2_battle_ai_best_spell_target_x;                   /* 0x53C27 */
 extern uint32 data_fd2_battle_ai_best_spell_target_y;                   /* 0x53C2B */
 extern int32 data_fd2_battle_ai_best_spell_id;                          /* 0x53C2F */

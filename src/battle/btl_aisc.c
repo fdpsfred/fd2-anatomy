@@ -718,93 +718,107 @@ int fd2_ai_score_physical_attack(uint32 caster_idx, uint32 team)
     return 0;
 }
 
-/* ----------------------------------------------------------------
- * Battle AI scratch state (zero-initialized BSS scalars).
- * fd2_ai_score_offensive_spell @ 0x1598A resets this to 0 at the start
- * of each evaluation pass, then accumulates the best offensive spell
- * candidate. Read by attack/turn dispatchers (compared signed).
- * ---------------------------------------------------------------- */
-
-/* 0x53C23: best offensive-spell candidate score (signed max accumulator) */
+/* data_fd2_battle_ai_best_spell_score @ 0x53C23
+ *
+ * Highest score fd2_ai_score_offensive_spell has found for the unit it evaluates:
+ * the sum over the units one cast would affect of their AI_SCORE_SPELL_* values,
+ * which fd2_score_spell_candidate raises for some targets. Reset to 0 at the start
+ * of each evaluation (0x1599B). Of equal scores the spell with the higher damage
+ * wins (0x15AEC).
+ *
+ * The callers cast only at AI_SCORE_ACTION_THRESHOLD or more, and
+ * fd2_attack_action_dispatch compares the value with the best physical attack and
+ * item scores to choose the action. All comparisons are signed.
+ *
+ * data_fd2_battle_ai_best_spell_target_x, _target_y and _id are written together
+ * with it whenever a candidate replaces the best. They are not reset, so they
+ * mean something only when the score is not 0. */
 int32 data_fd2_battle_ai_best_spell_score;
 
-/* 0x53C27: best offensive-spell target tile X (zero-extended tile coord; full dword store @0x15AFF) */
+/* data_fd2_battle_ai_best_spell_target_x @ 0x53C27
+ *
+ * Map tile x at which the best spell is cast (the centre of its area, not
+ * necessarily the tile of a unit). See data_fd2_battle_ai_best_spell_score. */
 uint32 data_fd2_battle_ai_best_spell_target_x;
 
-/* 0x53C2B: best offensive-spell target tile Y (zero-extended tile coord; full dword store @0x15B08) */
+/* data_fd2_battle_ai_best_spell_target_y @ 0x53C2B
+ *
+ * Map tile y at which the best spell is cast. See
+ * data_fd2_battle_ai_best_spell_score. */
 uint32 data_fd2_battle_ai_best_spell_target_y;
 
-/* 0x53C2F: chosen offensive-spell id (zero-extended spell id 0x00-0x23; full dword store @0x15B12;
-            readers compare signed against 0xB/10 and index the spell handler table) */
+/* data_fd2_battle_ai_best_spell_id @ 0x53C2F
+ *
+ * The best spell (enum spell_id). See data_fd2_battle_ai_best_spell_score.
+ *
+ * fd2_execute_ai_offensive_spell uses it as the index into
+ * data_fd2_battle_spell_handler_table, unless it plays the full-screen cast
+ * sequence, which only spells below SPELL_STONE_BREAK have. Signed: it is compared with JGE against
+ * SPELL_EARTHQUAKE (0x14FC8) and SPELL_STONE_BREAK (0x153DE). */
 int32 data_fd2_battle_ai_best_spell_id;
 
-/* ----------------------------------------------------------------
- * Battle AI scratch state for offensive ITEM use (zero-initialized BSS scalars).
- * fd2_ai_score_item_use @ 0x1568F resets the score to 0 at the start of each
- * evaluation pass, then keeps the best item candidate. Read by attack/turn
- * dispatchers (compared signed against the spell/physical scores and 0x6).
- * ---------------------------------------------------------------- */
-
-/* 0x53C33: best item candidate score (signed max accumulator).
-            Writer @0x1568F (init 0) and @0x15808 (store best); attack dispatch
-            @0x14F74.. compares it as a full signed dword against 0x6 and the
-            sibling spell/physical scores. Item-use analogue of
-            data_fd2_battle_ai_best_spell_score @0x53C23. */
+/* data_fd2_battle_ai_best_item_score @ 0x53C33
+ *
+ * Highest score fd2_ai_score_item_use has found for the unit it evaluates: the
+ * sum over the units one use would affect of their AI_SCORE_ITEM_* values, tripled
+ * for a healing target with AI_FLAG_HEAL_ITEM_PRIORITY. Reset to 0 at the start of
+ * each evaluation (0x1568F); only a higher score replaces it, so the first of equal
+ * candidates wins (signed, 0x15806).
+ *
+ * It is compared with AI_SCORE_ACTION_THRESHOLD and with the best spell and
+ * physical attack scores in the same way as data_fd2_battle_ai_best_spell_score.
+ *
+ * data_fd2_battle_ai_best_item_target_x, _target_y and _slot are written together
+ * with it and are not reset. */
 int32 data_fd2_battle_ai_best_item_score;
 
-/* 0x53C3F: best item candidate inventory slot index (zero-init BSS scalar).
-            Writer @0x15823 stores the winning loop counter slot_iter as a full
-            dword (MOV [0x53C3F],EAX) when a candidate beats the running best
-            score; fd2_execute_ai_item_use reads it @0x1507C (passed to
-            fd2_get_inventory_slot_item_id) and @0x152E9 (passed to
-            fd2_apply_use_effect_dispatch) as the selected slot. Unsigned slot
-            index. Item-use analogue of data_fd2_battle_ai_best_spell_slot. */
+/* data_fd2_battle_ai_best_item_slot @ 0x53C3F
+ *
+ * Inventory slot, from 0, of the best item in the evaluated unit's inventory.
+ * fd2_execute_ai_item_use uses the item in it. See
+ * data_fd2_battle_ai_best_item_score. */
 uint32 data_fd2_battle_ai_best_item_slot;
 
-/* 0x53C43: best physical-attack target tile X coordinate (zero-init BSS scalar).
-            Writer @0x144DD stores candidate_x as a full dword (MOV [0x53C43],EAX)
-            when a candidate beats the running best score; fd2_execute_ai_physical_attack
-            reads it @0x154C0 (PUSH dword [0x53C43]) and passes it to
-            fd2_ai_walk_to_target_tile. Unsigned tile coordinate (byte value
-            zero-extended into the dword slot). First member of the
-            ai_best_physical_* result group (X @0x53C43, Y @0x53C47,
-            idx @0x53C4B, score @0x53C4F). */
+/* data_fd2_battle_ai_best_physical_target_x @ 0x53C43
+ *
+ * Map tile x the attacker walks to before the best physical attack
+ * (fd2_ai_walk_to_target_tile), not the tile of the unit it attacks; that unit is
+ * data_fd2_battle_ai_best_physical_target_idx. See
+ * data_fd2_battle_ai_best_physical_score. */
 uint32 data_fd2_battle_ai_best_physical_target_x;
 
-/* 0x53C47: best physical-attack target tile Y coordinate (zero-init BSS scalar).
-            Writer @0x144E6 stores candidate_y as a full dword (MOV [0x53C47],EAX)
-            when a candidate beats the running best score; fd2_execute_ai_physical_attack
-            reads it @0x154BA (PUSH dword [0x53C47]) and passes it to
-            fd2_ai_walk_to_target_tile. Unsigned tile coordinate (byte value
-            zero-extended into the dword slot). Second member of the
-            ai_best_physical_* result group (X @0x53C43, Y @0x53C47,
-            idx @0x53C4B, score @0x53C4F). */
+/* data_fd2_battle_ai_best_physical_target_y @ 0x53C47
+ *
+ * Map tile y the attacker walks to before the best physical attack. See
+ * data_fd2_battle_ai_best_physical_target_x. */
 uint32 data_fd2_battle_ai_best_physical_target_y;
 
-/* 0x53C4B: best physical-attack target runtime_char index (zero-init BSS scalar).
-            Writer @0x144EF stores target_idx as a full dword (MOV [0x53C4B],EAX)
-            when a candidate beats the running best score; the source value is the
-            byte target-id zero-extended into the dword, so it is an unsigned index.
-            fd2_execute_ai_physical_attack reads it as a full dword many times
-            (PUSH dword [0x53C4B] @0x154D8/0x154E6/0x15522/.../0x15664) and passes
-            it as the runtime_char index of the chosen target to the attack /
-            animation / counter routines; runtime_char address is computed as
-            idx*0x50 + data_fd2_battle_runtime_char_array_ptr. Third member of the
-            ai_best_physical_* result group (X @0x53C43, Y @0x53C47,
-            idx @0x53C4B, score @0x53C4F). */
+/* data_fd2_battle_ai_best_physical_target_idx @ 0x53C4B
+ *
+ * Index into data_fd2_battle_runtime_char_array_ptr of the unit to attack in the
+ * best physical attack. See data_fd2_battle_ai_best_physical_score.
+ *
+ * fd2_attack_action_dispatch also takes this unit's DP for the damage it weighs
+ * against a spell of equal score (0x14F3A).
+ *
+ * fd2_execute_ai_offensive_spell also passes it to fd2_process_battle_drop_entries
+ * as the unit that receives the drops (0x15452), although the spell was not aimed
+ * by it. The value is not reset, so when the last evaluation found no physical
+ * attack, or none was made for this unit, it is the target of an earlier one. */
 uint32 data_fd2_battle_ai_best_physical_target_idx;
 
-/* 0x53C4F: best physical-attack candidate score / priority class (zero-init BSS scalar).
-            fd2_ai_score_physical_attack @0x14237 resets it to 0 at entry
-            (MOV dword [0x53C4F],0x0 @0x1427E), then stores the winning score class
-            score_class as a full dword (MOV [0x53C4F],EDI @0x144F4) when a candidate
-            beats the running best (CMP EDI,[0x53C4F]; JG @0x144C5 -- signed compare).
-            Values are the priority classes 0 (negligible) / 8 (normal hit) /
-            0x12 (kill shot). fd2_attack_action_dispatch @0x14F62 reads it as a full
-            dword and compares it signed against 0x6 and the sibling spell/physical
-            scores to pick the winning action. Signed score accumulator, same shape
-            as data_fd2_battle_ai_best_spell_score @0x53C23 and
-            data_fd2_battle_ai_best_item_score @0x53C33. Fourth and last member of the
-            ai_best_physical_* result group (X @0x53C43, Y @0x53C47,
-            idx @0x53C4B, score @0x53C4F). */
+/* data_fd2_battle_ai_best_physical_score @ 0x53C4F
+ *
+ * Class of the best physical attack fd2_ai_score_physical_attack has found for the
+ * unit it evaluates: AI_SCORE_PHYSICAL_KO (the estimated damage is above the
+ * target's current HP), otherwise AI_SCORE_PHYSICAL_HIT, or 0 for an estimate of
+ * AI_PHYSICAL_NEGLIGIBLE_DAMAGE or less. Reset to 0 at the start of each
+ * evaluation (0x1427E). Candidates of the same class are ranked by a
+ * damage estimate that is local to that function.
+ *
+ * It is compared with AI_SCORE_ACTION_THRESHOLD and with the best spell and item
+ * scores in the same way as data_fd2_battle_ai_best_spell_score.
+ *
+ * data_fd2_battle_ai_best_physical_target_x, _target_y and _target_idx are written
+ * together with it and are not reset. */
 int32 data_fd2_battle_ai_best_physical_score;

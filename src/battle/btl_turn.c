@@ -1241,34 +1241,32 @@ void fd2_kill_runtime_chars_from_index_to_end(int32 start_char_idx)
     fd2_play_death_animation_and_mark_dead();
 }
 
-/* ----------------------------------------------------------------
- * data_fd2_dialog_last_action_value_param @ 0x53AE1 (.object2, 4 bytes)
+/* data_fd2_dialog_last_action_value_param @ 0x53AE1
  *
- * Transient 32-bit staging value passed to the dialog VM. Written just
- * before a dialog that shows a number (gold amount, poison damage, XP
- * gained, stat-gain delta, shop price, promote cost, save-slot index),
- * then read by fd2_display_dialog_scene -6 LITERAL-NUMBER opcode via
- * sprintf("%d", ...) and by gold/price arithmetic. Always written
- * before first read on every path, so the binary stores it zero-init.
+ * The number that DIALOG_OP_EMBED_NUMBER prints in a page drawn by
+ * fd2_display_dialog_scene (sprintf "%d", 0x160AE). The code that shows such a page
+ * stores the number first: gold found, poison damage, experience, the gain of a
+ * stat or of the movement range, the price of an item, the fee of a revival, or
+ * the number (1..4) of a save slot.
  *
- * Home owner: btl_turn.c. Also written from gfx/rndmenu.c,
- * ui_menu/menufld.c, ui_menu/promote.c, ui_menu/shop.c (multi-writer).
- * ---------------------------------------------------------------- */
+ * Several writers read it back after the page to apply the amount to the gold or
+ * the stat. An empty chest or treasure spot (gold 0) does not store it, yet
+ * fd2_handle_tile_event_interaction still adds the old value to the gold
+ * (0x19432, 0x194E3).
+ *
+ * Signed: compared with the party's gold with JGE (0x2F2CB, 0x30F3E). */
 int32 data_fd2_dialog_last_action_value_param = 0;
 
-/* ----------------------------------------------------------------
- * data_fd2_dialog_current_speaker_char_ptr @ 0x53C1B (.object2, 4 bytes)
+/* data_fd2_dialog_current_speaker_char_ptr @ 0x53C1B
  *
- * Cached pointer to the dialog speaker's character record, used to fetch
- * the portrait/name when the dialog VM loads an ally sprite. Written by
- * fd2_find_char_by_id_or_template: cleared to NULL at entry, then set to
- * either a runtime_char* (alive/dead battle slot whose bChar_id matched)
- * or a menu-roster template* (battle miss, found in the menu party).
- * Read by fd2_display_dialog_scene in the -0x11/-0x12 sprite-load opcodes
- * (only when the opcode's char_id != 0x27), right after it calls
- * fd2_find_char_by_id_or_template: dereferenced as runtime_char* to read
- * ->bPortrait_id (+7) and ->bPos_x/y (+0/+1) for the speaker portrait.
- * Always cleared before first use each call, so the binary stores it
- * zero-init (NULL). Home owner: btl_turn.c (alongside the writer).
- * ---------------------------------------------------------------- */
+ * Record of the character fd2_find_char_by_id_or_template looked up last: a unit
+ * of data_fd2_battle_runtime_char_array_ptr (the first living one, otherwise the
+ * last dead one) or, when no unit has the char_id, a member of
+ * data_fd2_shared_menu_party_roster_buffer_ptr. NULL when neither has it.
+ *
+ * fd2_display_dialog_scene reads it right after the lookup, for the speaker's
+ * portrait (form_id) and map position (pos_x, pos_y) in
+ * DIALOG_OP_SPEAKER_TOP_BY_CHAR_ID and DIALOG_OP_SPEAKER_BOTTOM_BY_CHAR_ID, without
+ * a check for NULL. The top opcode does not read it for the operand 0x27. The
+ * enemy AI's lookups set it too, but only use the returned index. */
 runtime_char *data_fd2_dialog_current_speaker_char_ptr = 0;

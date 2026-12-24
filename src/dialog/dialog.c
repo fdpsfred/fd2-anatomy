@@ -1230,129 +1230,82 @@ void fd2_show_portrait_dialog_with_input(uint32 portrait_id, uint32 page_idx)
     fd2_clear_keyboard_buffer();
 }
 
-/* ----------------------------------------------------------------
- * data_fd2_graphics_static_bg_scroll_row_count @ 0x51A10
+/* data_fd2_graphics_static_bg_scroll_row_count @ 0x51A10
  *
- * Rows per scroll of the CH24 background, set and used by
- * fd2_scroll_static_bg_down_by_rows. It is not cleared after a scroll, so it
- * applies until the next value is set; the initial value 1 applies until
- * fd2_chapter_24_end sets another.
- * ---------------------------------------------------------------- */
+ * Number of pixel rows the CH24 background moves down per scroll, set and used by
+ * fd2_scroll_static_bg_down_by_rows. fd2_chapter_24_end raises it from 2 to 14;
+ * until then the initial value 1 applies. A scroll does not reset it. */
 uint8 data_fd2_graphics_static_bg_scroll_row_count = 1;
 
-/* ----------------------------------------------------------------
- * data_fd2_dialog_portrait_blink_frame_idx @ 0x53A10
+/* data_fd2_dialog_portrait_blink_frame_idx @ 0x53A10
  *
- * Internal frame counter for the talking-portrait mouth animation in
- * fd2_portrait_blink_animation_step. Advanced once every 2 calls
- * (gated by the subtick divider at 0x53A14); cycles 0 -> 1 -> 2 -> 3
- * -> 0, with frame 3 collapsed to 1 when painted (visible sequence
- * 0/1/2/1). Accessed exclusively as dword ptr (INC / CMP ...,0x4 /
- * MOV ...,0 / MOV EAX,[...]) -> unsigned 32-bit. Pure runtime state:
- * relies on zero-initialization at startup (the 0..3 cycle is correct
- * only from initial 0); no static initializer.
- * ---------------------------------------------------------------- */
+ * Phase of the talking portrait's mouth animation, 0 to
+ * PORTRAIT_BLINK_PHASE_COUNT - 1. The phases show the portrait frames 0, 1, 2 and
+ * 1. Used only by fd2_portrait_blink_animation_step, which advances it on every
+ * PORTRAIT_BLINK_CALLS_PER_PHASE-th call; it is not reset between dialogs. */
 uint32 data_fd2_dialog_portrait_blink_frame_idx;
 
-/* ----------------------------------------------------------------
- * data_fd2_dialog_portrait_blink_subtick_counter @ 0x53A14
+/* data_fd2_dialog_portrait_blink_subtick_counter @ 0x53A14
  *
- * 2-call subtick divider gating the talking-portrait mouth animation
- * in fd2_portrait_blink_animation_step. Incremented every call; when
- * it reaches 2 the frame counter at 0x53A10 advances and it resets to
- * 0 (cycles 0/1 across calls, so the visible frame updates once per 2
- * calls). Accessed exclusively as dword ptr (INC [...] / CMP ...,0x2 /
- * MOV ...,0) -> unsigned 32-bit. Pure runtime state: relies on
- * zero-initialization at startup (first call INCs from 0); no static
- * initializer.
- * ---------------------------------------------------------------- */
+ * Calls of fd2_portrait_blink_animation_step since
+ * data_fd2_dialog_portrait_blink_frame_idx last advanced. Reset to 0 when it
+ * reaches PORTRAIT_BLINK_CALLS_PER_PHASE; not reset between dialogs. */
 uint32 data_fd2_dialog_portrait_blink_subtick_counter;
 
-/* ----------------------------------------------------------------
- * data_fd2_dialog_frame_layer_save_buffer_ptrs @ 0x53A18
+/* data_fd2_dialog_frame_layer_save_buffer_ptrs @ 0x53A18
  *
- * 5-entry array of save-buffer pointers (saved_screen_block_header *[5], 20 bytes total),
- * one per assemble stage of the layered dialog frame. Populated at
- * runtime by fd2_play_dialog_open_animation: the open loop fills each
- * slot via malloc(0x682C) (asm: MOV [ESI*4 + 0x53A18], EAX, stride 4,
- * ESI = 0..4), then every slot is read back as a 32-bit pointer arg to
- * fd2_save_screen_block_to_buffer (slots 0x53A18 / 0x53A1C / 0x53A20 /
- * 0x53A24 / 0x53A28) to snapshot the band of screen each stage covers.
- * fd2_close_dialog_panels_then_slide_out_to_cursor later frees the buffers in
- * reverse-Z order to restore the screen when the dialog closes; the
- * array head address is returned to the caller as the restore handle.
- * Pure runtime state: every slot is written (malloc / blit result)
- * before it is read, so it relies on zero-initialization at startup;
- * no static initializer.
- * ---------------------------------------------------------------- */
+ * The screen under a dialog box, saved once before each stage of its opening
+ * animation; the index is the stage, from the smallest frame to the full one. Each
+ * entry is a malloc block of DIALOG_FRAME_LAYER_SAVE_SIZE bytes that holds the
+ * whole dialog band.
+ *
+ * fd2_play_dialog_open_animation fills the array and returns its address as the
+ * handle of the box. fd2_close_dialog_panels_then_slide_out_to_cursor restores and
+ * frees the entries from the last to the first; the pointers are not cleared.
+ * While the box marker flies to or from the speaker, entry 0 holds the block
+ * saved under the marker instead. */
 saved_screen_block_header *data_fd2_dialog_frame_layer_save_buffer_ptrs[DIALOG_FRAME_LAYER_COUNT];
 
-/* ----------------------------------------------------------------
- * data_fd2_dialog_area_backup_buffer @ 0x53A71
+/* data_fd2_dialog_area_backup_buffer @ 0x53A71
  *
- * Single heap pointer (uint8 *) for the dialog "save under" snapshot.
- * fd2_backup_dialog_area_to_buffer frees any prior buffer, then sets
- * this to malloc(0x1440) (a 0x48 x 0x48 = 5184-byte pixel patch) and
- * fills it row by row from the working framebuffer at the cursor
- * corner; fd2_restore_dialog_area_from_buffer reads it back as the
- * memmove source to repaint the hidden background when the dialog
- * closes. Accessed exclusively as dword ptr (CMP [...] ,0x0 / PUSH
- * dword ptr [...] to free / MOV [...] ,EAX from malloc / MOV EDX,
- * dword ptr [...] base) -> a 4-byte pointer. Pure runtime state:
- * first use is a write (the malloc store after a NULL check), so it
- * relies on zero-initialization at startup; no static initializer.
- * ---------------------------------------------------------------- */
+ * Copy of the 3 x 3 battle tiles around the cursor tile in the work area
+ * (DIALOG_AREA_BACKUP_SIZE bytes, DIALOG_AREA_BACKUP_WIDTH per row).
+ * fd2_open_settings_dialog_with_slide and fd2_close_settings_dialog_with_slide put
+ * it back before each frame of the slide of the four menu icons.
+ *
+ * fd2_backup_dialog_area_to_buffer allocates it when the menu opens. It stays
+ * allocated after the menu closes and is freed at the next backup; NULL before
+ * the first one. */
 uint8 *data_fd2_dialog_area_backup_buffer;
 
-/* ----------------------------------------------------------------
- * data_fd2_portrait_sprite_buf_ptr @ 0x53A85
+/* data_fd2_portrait_sprite_buf_ptr @ 0x53A85
  *
- * Single heap pointer (uint8 *) to the currently loaded portrait
- * sprite blob (a DATO.DAT resource). The dialog/status-screen open
- * paths reload it with the running pattern
- *   data_fd2_portrait_sprite_buf_ptr =
- *       fd2_load_dat_resource("DATO.DAT",
- *                             (uint32)data_fd2_portrait_sprite_buf_ptr,
- *                             portrait_id);
- * i.e. the prior pointer is handed back to the loader as the reusable
- * buffer and the fresh pointer is stored. Consumers then dereference
- * it as a byte buffer that starts with a table of 32-bit frame offsets from
- * its start (frame 3 is the eyes-closed frame); some readers take only the low
- * byte of entry 0, which equals the table size, to reach frame 0.
- * Accessed exclusively as dword ptr (asm: MOV [0x53A85],EAX from the
- * loader return; PUSH dword ptr [0x53A85] back into the loader; MOVZX
- * EBX,byte ptr [EAX] to read the low byte of entry 0) -> a 4-byte pointer.
- * Writers: fd2_display_dialog_scene, fd2_dialog_open_speaker_portrait,
- * fd2_render_status_screen_static_layout, fd2_run_equip_member_menu,
- * fd2_run_status_screen_member_menu, fd2_play_final_chapter_30_ending.
- * Pure runtime state: first use is the loader-return write, so it
- * relies on zero-initialization at startup; no static initializer.
- * ---------------------------------------------------------------- */
+ * The portrait loaded last: one resource of DATO.DAT, in a malloc block. It starts
+ * with a table of int32 frame offsets from the start of the block. Frames 0, 1 and
+ * 2 are the mouth positions, frame 3 has the eyes closed. Readers that need only
+ * frame 0 take the low byte of its entry.
+ *
+ * Every load passes the old pointer to fd2_load_dat_resource, which frees it, and
+ * stores the new one here. NULL until the first load. The status screen replaces
+ * it, so fd2_run_equip_member_menu and fd2_run_status_screen_member_menu load the
+ * portrait of the town menu's speaker again afterwards. */
 uint8 *data_fd2_portrait_sprite_buf_ptr;
 
-/* ----------------------------------------------------------------
- * data_fd2_dialog_active_portrait_blit_offset @ 0x53C67
+/* data_fd2_dialog_active_portrait_blit_offset @ 0x53C67
  *
- * Active dialog/portrait blit offset: a mode-13h (320x200) linear
- * pixel offset added to a framebuffer base (0xA0000 VRAM or a 64000-
- * byte composed-overlay workspace) to position the current portrait /
- * dialog panel. Also doubles as the active-dialog-mode selector that
- * readers test to pick a rendering path.
+ * Position of the current portrait: byte offset of its first pixel in a surface of
+ * SCREEN_PITCH bytes per row (the screen or a buffer of the same size).
  *
- * Writers set it to one of a small set of slot offsets per scene:
- *   0x728  in-field NPC dialog slot      0x9017 status/wide slot
- *   0xC88  status-screen portrait slot   0x10BB/0x6AB/0xF63/0x576/
- *   0xE3C  five chapter-intro special-positioned portraits
- * and reset it to 0 on the dialog-close path (the "no active dialog"
- * sentinel that readers compare against, e.g. != 0x9017 / == 0x728).
+ *   DIALOG_PORTRAIT_POS_TOP      speaker box at the top of the screen
+ *   DIALOG_PORTRAIT_POS_BOTTOM   speaker box at the bottom; the portrait is drawn
+ *                                mirrored, so this is its rightmost column
+ *   row 10, column 8 (0xC88)     status screen and the cards of the ending
+ *   five other positions         portraits 0x80..0x84 (town menu speakers), set in
+ *                                fd2_dialog_open_speaker_portrait
+ *   0                            no speaker box
  *
- * Accessed exclusively as dword ptr (asm: MOV dword ptr [0x53C67],imm
- * to set a slot; CMP dword ptr [0x53C67],0x728 / 0x9017 to branch;
- * ADD EAX,dword ptr [0x53C67] to bias the blit base) -> unsigned
- * 32-bit. The largest value 0x9017 (36887) exceeds a signed 16-bit
- * range, confirming a >=32-bit unsigned cell; tests round-trip a full
- * 0xABCD1234 through it. Pure runtime state: every scene writes a slot
- * (or 0) before the readers run, so it relies on zero-initialization
- * at startup; no static initializer.
- * ---------------------------------------------------------------- */
+ * The dialog code also tests it for the first two values to tell whether a speaker
+ * box is open and which one. It returns to 0 only when fd2_display_dialog_scene
+ * closes a box that the page itself opened (0x164D7); after any other portrait the
+ * last position stays. */
 uint32 data_fd2_dialog_active_portrait_blit_offset;
