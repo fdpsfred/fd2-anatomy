@@ -28,24 +28,41 @@
 #include <string.h>
 #include "fd2.h"
 
-/* ----------------------------------------------------------------
- * Chapter-20 end-scene position tables (FD2.LE data @ 0x521F6 /
- * 0x52206 / 0x52216 / 0x5221F), read only by fd2_chapter_20_end, which
- * copies each one onto the stack before placing the units:
- *   scene 1, battlefield slots 0..0xF    : 16-byte X + 16-byte Y
- *   scene 2, battlefield slots 0x34..0x3C: 9-byte X + 9-byte Y
- * ---------------------------------------------------------------- */
+/* data_fd2_chapter_ch20_end_scene1_char_pos_x_table @ 0x521F6
+ *
+ * Scene 1 of fd2_chapter_20_end: map tile X of battlefield slots 0..0xF (the
+ * party), indexed by slot and written to runtime_char.pos_x. Y is in
+ * data_fd2_chapter_ch20_end_scene1_char_pos_y_table. There is no facing table:
+ * the function turns all of them FACING_LEFT (0x23EE7). */
 const uint8 data_fd2_chapter_ch20_end_scene1_char_pos_x_table[16] = {
     0x21, 0x21, 0x21, 0x22, 0x22, 0x22, 0x23, 0x23,
     0x23, 0x23, 0x23, 0x24, 0x24, 0x24, 0x24, 0x24
 };
+
+/* data_fd2_chapter_ch20_end_scene1_char_pos_y_table @ 0x52206
+ *
+ * Map tile Y of the slots of
+ * data_fd2_chapter_ch20_end_scene1_char_pos_x_table. */
 const uint8 data_fd2_chapter_ch20_end_scene1_char_pos_y_table[16] = {
     0x23, 0x24, 0x22, 0x22, 0x23, 0x24, 0x21, 0x22,
     0x23, 0x24, 0x25, 0x21, 0x22, 0x23, 0x24, 0x25
 };
+
+/* data_fd2_chapter_ch20_end_scene2_char_pos_x_table @ 0x52216
+ *
+ * Scene 2 of fd2_chapter_20_end: map tile X of battlefield slots 0x34..0x3C
+ * (謝多 and the eight allied 精靈). Entry i belongs to slot 0x34 + i (0x23EF5)
+ * and is written to runtime_char.pos_x. Y is in
+ * data_fd2_chapter_ch20_end_scene2_char_pos_y_table; the function turns all of
+ * them FACING_RIGHT (0x23F17). */
 const uint8 data_fd2_chapter_ch20_end_scene2_char_pos_x_table[9] = {
     0x1E, 0x1C, 0x1C, 0x1C, 0x1C, 0x1C, 0x1D, 0x1D, 0x1D
 };
+
+/* data_fd2_chapter_ch20_end_scene2_char_pos_y_table @ 0x5221F
+ *
+ * Map tile Y of the slots of
+ * data_fd2_chapter_ch20_end_scene2_char_pos_x_table. */
 const uint8 data_fd2_chapter_ch20_end_scene2_char_pos_y_table[9] = {
     0x23, 0x25, 0x24, 0x23, 0x22, 0x21, 0x24, 0x23, 0x22
 };
@@ -163,28 +180,37 @@ void fd2_chapter_20_end(void)
     data_fd2_chapter_current_chapter_id = data_fd2_chapter_current_chapter_id + 1;
 }
 
-/* ----------------------------------------------------------------
- * Chapter-21 end-scene character tables (FD2.LE data @ 0x52228 /
- * 0x52241 / 0x5225A). Private read-only tables referenced only by
- * fd2_chapter_21_end. Each is a 25-byte array; the Watcom prologue
- * copies them onto stack scratch as six dwords plus a trailing byte
- * (25 bytes) before passing pointers into
- * fd2_setup_chars_and_camera_for_intro, which reads the bytes indexed
- * by char slot. pos_x @ 0x52228 is arg1, pos_y @ 0x52241 is arg2,
- * facing @ 0x5225A is arg3.
- * ---------------------------------------------------------------- */
+/* data_fd2_chapter_ch21_end_scene_char_pos_x_table @ 0x52228
+ *
+ * Closing scene of chapter 21: map tile X of battlefield slots 0..0x18, indexed by
+ * slot. fd2_chapter_21_end passes this table, the Y table and the facing table
+ * to fd2_setup_chars_and_camera_for_intro, which writes them to pos_x, pos_y
+ * and facing of each runtime_char (0x23407..0x2341D).
+ * Slots 0..0xF are the party, 0x10 is 希爾法, 0x11 is 羅蘭 and 0x12..0x18 are
+ * allied 精靈. The last 精靈 (slot 0x19) also stands in the scene; its tile and
+ * facing are arguments of the call. */
 const uint8 data_fd2_chapter_ch21_end_scene_char_pos_x_table[25] = {
     0x15, 0x14, 0x16, 0x16, 0x13, 0x13, 0x13, 0x13,
     0x12, 0x14, 0x14, 0x14, 0x12, 0x15, 0x15, 0x15,
     0x15, 0x13, 0x12, 0x16, 0x11, 0x11, 0x11, 0x17,
     0x17
 };
+
+/* data_fd2_chapter_ch21_end_scene_char_pos_y_table @ 0x52241
+ *
+ * Map tile Y of the slots of
+ * data_fd2_chapter_ch21_end_scene_char_pos_x_table. */
 const uint8 data_fd2_chapter_ch21_end_scene_char_pos_y_table[25] = {
     0x0E, 0x0E, 0x0D, 0x0E, 0x0E, 0x0F, 0x10, 0x11,
     0x0E, 0x0F, 0x10, 0x11, 0x0D, 0x0F, 0x10, 0x11,
     0x0B, 0x0B, 0x0B, 0x0B, 0x0C, 0x0D, 0x0E, 0x0C,
     0x0D
 };
+
+/* data_fd2_chapter_ch21_end_scene_char_facing_table @ 0x5225A
+ *
+ * enum facing of the slots of
+ * data_fd2_chapter_ch21_end_scene_char_pos_x_table. */
 const uint8 /* enum facing */ data_fd2_chapter_ch21_end_scene_char_facing_table[25] = {
     FACING_UP, FACING_UP, FACING_LEFT, FACING_LEFT, FACING_UP, FACING_UP, FACING_UP, FACING_UP,
     FACING_RIGHT, FACING_UP, FACING_UP, FACING_UP, FACING_RIGHT, FACING_UP, FACING_UP, FACING_UP,
@@ -293,22 +319,34 @@ void fd2_chapter_21_end(void)
     data_fd2_chapter_current_chapter_id = data_fd2_chapter_current_chapter_id + 1;
 }
 
-/* ----------------------------------------------------------------
- * Chapter-22 end-scene character tables (FD2.LE data @ 0x52273 /
- * 0x52283 / 0x52293). Private read-only tables referenced only by
- * fd2_chapter_22_end; the Watcom prologue copies each 16-byte table onto
- * stack scratch as four dwords before fd2_setup_chars_and_camera_for_intro
- * indexes them by char slot. The facing table is uniform FACING_UP except slot 1
- * (希爾法) which faces FACING_DOWN.
- * ---------------------------------------------------------------- */
+/* data_fd2_chapter_ch22_end_scene_char_pos_x_table @ 0x52273
+ *
+ * Closing scene of chapter 22: map tile X of battlefield slots 0..0xF, indexed by
+ * slot. fd2_chapter_22_end passes this table, the Y table and the facing table
+ * to fd2_setup_chars_and_camera_for_intro, which writes them to pos_x, pos_y
+ * and facing of each runtime_char (0x23407..0x2341D).
+ * These slots are the party. Slot 0x48, where 莎拉 is created on turn 5, also
+ * stands in the scene; its tile and facing are arguments of the call. */
 const uint8 data_fd2_chapter_ch22_end_scene_char_pos_x_table[16] = {
     0x16, 0x16, 0x15, 0x17, 0x14, 0x15, 0x16, 0x17,
     0x18, 0x14, 0x15, 0x16, 0x17, 0x18, 0x15, 0x17
 };
+
+/* data_fd2_chapter_ch22_end_scene_char_pos_y_table @ 0x52283
+ *
+ * Map tile Y of the slots of
+ * data_fd2_chapter_ch22_end_scene_char_pos_x_table. */
 const uint8 data_fd2_chapter_ch22_end_scene_char_pos_y_table[16] = {
     0x16, 0x14, 0x16, 0x16, 0x17, 0x17, 0x17, 0x17,
     0x17, 0x18, 0x18, 0x18, 0x18, 0x18, 0x19, 0x19
 };
+
+/* data_fd2_chapter_ch22_end_scene_char_facing_table @ 0x52293
+ *
+ * enum facing of the slots of
+ * data_fd2_chapter_ch22_end_scene_char_pos_x_table. Everyone faces up
+ * except slot 1, which holds 希爾法 in this battle (put there by
+ * fd2_pin_required_char_to_party_slot1). */
 const uint8 /* enum facing */ data_fd2_chapter_ch22_end_scene_char_facing_table[16] = {
     FACING_UP, FACING_DOWN, FACING_UP, FACING_UP, FACING_UP, FACING_UP, FACING_UP, FACING_UP,
     FACING_UP, FACING_UP, FACING_UP, FACING_UP, FACING_UP, FACING_UP, FACING_UP, FACING_UP
@@ -389,25 +427,35 @@ void fd2_chapter_22_end(void)
     data_fd2_chapter_current_chapter_id = data_fd2_chapter_current_chapter_id + 1;
 }
 
-/* ----------------------------------------------------------------
- * Chapter-23 end-scene character tables (FD2.LE data @ 0x522A3 /
- * 0x522B4 / 0x522C5). Private read-only tables referenced only by
- * fd2_chapter_23_end, which copies each 17-byte table onto the stack as
- * one block and passes the copies to fd2_setup_chars_and_camera_for_intro
- * as the per-slot X, Y and facing of runtime chars 0..0x10. Every slot
- * faces FACING_DOWN except slot 0x10 (卡里斯 on this battlefield), which
- * faces FACING_UP.
- * ---------------------------------------------------------------- */
+/* data_fd2_chapter_ch23_end_scene_char_pos_x_table @ 0x522A3
+ *
+ * Closing scene of chapter 23: map tile X of battlefield slots 0..0x10, indexed by
+ * slot. fd2_chapter_23_end passes this table, the Y table and the facing table
+ * to fd2_setup_chars_and_camera_for_intro, which writes them to pos_x, pos_y
+ * and facing of each runtime_char (0x23407..0x2341D).
+ * Slots 0..0xF are the party, slot 0x10 is 卡里斯. 羅德曼 (slot 0x11) also
+ * stands in the scene; his tile and facing are arguments of the call. */
 const uint8 data_fd2_chapter_ch23_end_scene_char_pos_x_table[17] = {
     0x14, 0x14, 0x12, 0x13, 0x14, 0x15, 0x16, 0x12,
     0x16, 0x12, 0x13, 0x15, 0x16, 0x13, 0x14, 0x15,
     0x13
 };
+
+/* data_fd2_chapter_ch23_end_scene_char_pos_y_table @ 0x522B4
+ *
+ * Map tile Y of the slots of
+ * data_fd2_chapter_ch23_end_scene_char_pos_x_table. */
 const uint8 data_fd2_chapter_ch23_end_scene_char_pos_y_table[17] = {
     0x13, 0x11, 0x12, 0x12, 0x12, 0x12, 0x12, 0x11,
     0x11, 0x10, 0x10, 0x10, 0x10, 0x0F, 0x0F, 0x0F,
     0x15
 };
+
+/* data_fd2_chapter_ch23_end_scene_char_facing_table @ 0x522C5
+ *
+ * enum facing of the slots of
+ * data_fd2_chapter_ch23_end_scene_char_pos_x_table. The party faces
+ * down; 卡里斯 (slot 0x10) faces up. */
 const uint8 /* enum facing */ data_fd2_chapter_ch23_end_scene_char_facing_table[17] = {
     FACING_DOWN, FACING_DOWN, FACING_DOWN, FACING_DOWN, FACING_DOWN, FACING_DOWN, FACING_DOWN, FACING_DOWN,
     FACING_DOWN, FACING_DOWN, FACING_DOWN, FACING_DOWN, FACING_DOWN, FACING_DOWN, FACING_DOWN, FACING_DOWN,
@@ -670,21 +718,33 @@ void fd2_chapter_25_end(void)
     data_fd2_chapter_current_chapter_id = data_fd2_chapter_current_chapter_id + 1;
 }
 
-/* ----------------------------------------------------------------
- * Chapter-26 end-scene tables (FD2.LE data @ 0x522D6 / 0x522E6 /
- * 0x522F6), read only by fd2_chapter_26_end, which copies each one onto
- * the stack before fd2_setup_chars_and_camera_for_intro places
- * battlefield slots 0..0xF from them. Every slot faces up except slots 0
- * and 2, which face down.
- * ---------------------------------------------------------------- */
+/* data_fd2_chapter_ch26_end_scene_char_pos_x_table @ 0x522D6
+ *
+ * Closing scene of chapter 26: map tile X of battlefield slots 0..0xF, indexed by
+ * slot. fd2_chapter_26_end passes this table, the Y table and the facing table
+ * to fd2_setup_chars_and_camera_for_intro, which writes them to pos_x, pos_y
+ * and facing of each runtime_char (0x23407..0x2341D). */
 const uint8 data_fd2_chapter_ch26_end_scene_char_pos_x_table[16] = {
     0x0E, 0x0F, 0x0F, 0x0E, 0x10, 0x0E, 0x0F, 0x10,
     0x0D, 0x0E, 0x0F, 0x10, 0x11, 0x0E, 0x0F, 0x10
 };
+
+/* data_fd2_chapter_ch26_end_scene_char_pos_y_table @ 0x522E6
+ *
+ * Map tile Y of the slots of
+ * data_fd2_chapter_ch26_end_scene_char_pos_x_table. */
 const uint8 data_fd2_chapter_ch26_end_scene_char_pos_y_table[16] = {
     0x06, 0x09, 0x06, 0x09, 0x09, 0x0A, 0x0A, 0x0A,
     0x0B, 0x0B, 0x0B, 0x0B, 0x0B, 0x0C, 0x0C, 0x0C
 };
+
+/* data_fd2_chapter_ch26_end_scene_char_facing_table @ 0x522F6
+ *
+ * enum facing of the slots of
+ * data_fd2_chapter_ch26_end_scene_char_pos_x_table. Everyone faces up
+ * except slot 0 (索爾) and slot 2, which holds 悠妮 in this battle:
+ * fd2_run_recruitment_or_branch_screen pins her to slot 1 and then 亞齊梅吉,
+ * which moves her to slot 2 (0x31D28..0x31D34). */
 const uint8 /* enum facing */ data_fd2_chapter_ch26_end_scene_char_facing_table[16] = {
     FACING_DOWN, FACING_UP, FACING_DOWN, FACING_UP, FACING_UP, FACING_UP, FACING_UP, FACING_UP,
     FACING_UP, FACING_UP, FACING_UP, FACING_UP, FACING_UP, FACING_UP, FACING_UP, FACING_UP
@@ -774,25 +834,22 @@ void fd2_chapter_26_end(void)
     data_fd2_chapter_current_chapter_id = data_fd2_chapter_current_chapter_id + 1;
 }
 
-/* ----------------------------------------------------------------
- * Chapter-27 end-scene character tables (FD2.LE data @ 0x52306 /
- * 0x52316 / 0x52326). Private read-only data referenced only by
- * fd2_chapter_27_end; the Watcom prologue copies each 16-byte table onto
- * stack scratch as four dwords (the placement of slots 0..15) before
- * fd2_setup_chars_and_camera_for_intro indexes them by char slot.
+/* data_fd2_chapter_ch27_end_scene_char_pos_x_table @ 0x52306
  *
- * The byte that follows them @ 0x52326 (value 0x01) is the initial value of
- * fd2_chapter_27_end's local one-element char-index array for the bad-ending
- * status-flicker: the function passes the array (with count 1) to
- * fd2_animate_status_effect_overlay_flicker, which dereferences element 0 and
- * uses it as a runtime_char slot index (byte * 0x50 + runtime_char_array
- * base). Value 0x01 selects slot 1 = 悠妮, so her on-field status sprite
- * flickers right before she is warped off the field. Not vestigial.
- * ---------------------------------------------------------------- */
+ * Closing scene of chapter 27: map tile X of battlefield slots 0..0xF, indexed by
+ * slot. fd2_chapter_27_end passes this table and the Y table to
+ * fd2_setup_chars_and_camera_for_intro, which writes them to pos_x and pos_y of
+ * each runtime_char. There is no facing table: the call passes FACING_UP for
+ * all of them (0x25135). */
 const uint8 data_fd2_chapter_ch27_end_scene_char_pos_x_table[16] = {
     0x0F, 0x0F, 0x0C, 0x0D, 0x11, 0x12, 0x0D, 0x0E,
     0x10, 0x11, 0x0E, 0x0F, 0x10, 0x0E, 0x0F, 0x10
 };
+
+/* data_fd2_chapter_ch27_end_scene_char_pos_y_table @ 0x52316
+ *
+ * Map tile Y of the slots of
+ * data_fd2_chapter_ch27_end_scene_char_pos_x_table. */
 const uint8 data_fd2_chapter_ch27_end_scene_char_pos_y_table[16] = {
     0x0D, 0x0B, 0x0C, 0x0C, 0x0C, 0x0C, 0x0D, 0x0D,
     0x0D, 0x0D, 0x0E, 0x0E, 0x0E, 0x0F, 0x0F, 0x0F
@@ -850,6 +907,8 @@ void fd2_chapter_27_end(void)
 
     *(struct scene_column *)pos_x = *(const struct scene_column *)data_fd2_chapter_ch27_end_scene_char_pos_x_table;
     *(struct scene_column *)pos_y = *(const struct scene_column *)data_fd2_chapter_ch27_end_scene_char_pos_y_table;
+    /* slot 1 = 悠妮; the callee reads each element as a runtime_char slot index
+     * (0x1C36E) */
     uint8 status_flicker_char_idx[1] = { 0x01 };
 
     /* uint8 counter: XOR BL,BL / INC BL / MOVZX EAX,BL at 0x25103-0x2511D */
@@ -1060,23 +1119,32 @@ void fd2_chapter_29_end(void)
     data_fd2_chapter_current_chapter_id = data_fd2_chapter_current_chapter_id + 1;
 }
 
-/* ----------------------------------------------------------------
- * Chapter-30 end-scene character tables (FD2.LE data @ 0x52327 /
- * 0x5233B / 0x5234F). Private read-only data referenced only by
- * fd2_chapter_30_end; three 20-byte tables (one byte per char slot,
- * slots 0..0x13) that fd2_chapter_30_end copies onto its stack as one
- * block each before fd2_setup_chars_and_camera_for_intro indexes them by
- * char slot. The facing table's slot-1 byte is FACING_DOWN
- * (the remaining 19 are FACING_UP).
- * ---------------------------------------------------------------- */
+/* data_fd2_chapter_ch30_end_scene_char_pos_x_table @ 0x52327
+ *
+ * Closing scene of chapter 30: map tile X of battlefield slots 0..0x13, indexed by
+ * slot. fd2_chapter_30_end passes this table, the Y table and the facing table
+ * to fd2_setup_chars_and_camera_for_intro, which writes them to pos_x, pos_y
+ * and facing of each runtime_char (0x23407..0x2341D). */
 const uint8 data_fd2_chapter_ch30_end_scene_char_pos_x_table[20] = {
     0x16, 0x16, 0x14, 0x15, 0x17, 0x18, 0x14, 0x15, 0x17, 0x18,
     0x14, 0x15, 0x16, 0x17, 0x18, 0x14, 0x15, 0x16, 0x17, 0x18
 };
+
+/* data_fd2_chapter_ch30_end_scene_char_pos_y_table @ 0x5233B
+ *
+ * Map tile Y of the slots of
+ * data_fd2_chapter_ch30_end_scene_char_pos_x_table. */
 const uint8 data_fd2_chapter_ch30_end_scene_char_pos_y_table[20] = {
     0x17, 0x13, 0x16, 0x16, 0x16, 0x16, 0x17, 0x17, 0x17, 0x17,
     0x18, 0x18, 0x18, 0x18, 0x18, 0x19, 0x19, 0x19, 0x19, 0x19
 };
+
+/* data_fd2_chapter_ch30_end_scene_char_facing_table @ 0x5234F
+ *
+ * enum facing of the slots of
+ * data_fd2_chapter_ch30_end_scene_char_pos_x_table. Everyone faces up
+ * except slot 1, which holds 悠妮 in this battle (put there by
+ * fd2_pin_required_char_to_party_slot1). */
 const uint8 /* enum facing */ data_fd2_chapter_ch30_end_scene_char_facing_table[20] = {
     FACING_UP, FACING_DOWN, FACING_UP, FACING_UP, FACING_UP, FACING_UP, FACING_UP, FACING_UP, FACING_UP, FACING_UP,
     FACING_UP, FACING_UP, FACING_UP, FACING_UP, FACING_UP, FACING_UP, FACING_UP, FACING_UP, FACING_UP, FACING_UP
