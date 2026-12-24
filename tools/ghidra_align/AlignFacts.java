@@ -6,7 +6,8 @@
 // (required; the script is copied to ~/ghidra_scripts before it runs, so it cannot find the repo
 // from its own path), then optionally a comma separated list of function names to restrict the
 // game functions to. Refuses any program other than FD2.LE. Test mode: a second argument of
-// "@types" writes only builtin_types.tsv (descriptors of a fixed set of built-in types).
+// "@types" writes only builtin_types.tsv (descriptors of a fixed set of built-in types). A second
+// argument of "@data" writes only data_comments.tsv and labels.tsv (nothing is decompiled).
 //
 // Output (UTF-8, LF, tab separated, header line first; text fields escaped: \ -> \\, TAB -> \t,
 // LF -> \n, CR -> \r):
@@ -48,6 +49,17 @@
 //   data_addr       start of the top-level defined data item ("" for none)
 //   type, length    the item at the label (top / component) or the innermost item containing
 //                   it (inside); signature descriptor; "" for none
+// data_comments.tsv  addr ctype data data_addr label type text
+//                                                      every comment at an address that is not a
+//                                                      function entry, the loader's fixup notes
+//                                                      ("fixup to -> <address>") excluded
+//   ctype           PLATE | PRE | POST | EOL | REPEATABLE
+//   data            code when an instruction contains the address, otherwise as in globals.tsv
+//   label           primary symbol at the address ("" when none or derived from the address)
+//   type            signature descriptor of the item at the address, as in globals.tsv
+// labels.tsv     name addr kind data type              every function and every label that is not
+//                                                      derived from its address, in the default space
+//   kind            function | label; data, type as in data_comments.tsv
 //
 // Type descriptor grammar (facts only; the Python side decides what matches):
 //   void | undef:<len> | bool:<len> | char:<len> | s<len> | u<len> | float:<len>
@@ -61,6 +73,7 @@
 import ghidra.app.decompiler.*;
 import ghidra.app.script.GhidraScript;
 import ghidra.program.model.address.Address;
+import ghidra.program.model.address.AddressIterator;
 import ghidra.program.model.data.*;
 import ghidra.program.model.listing.*;
 import ghidra.program.model.pcode.*;
@@ -86,6 +99,14 @@ public class AlignFacts extends GhidraScript {
 		Path outDir = Paths.get(args[0]);
 		if (args.length > 1 && args[1].equals("@types")) {
 			builtinTypes(outDir);
+			return;
+		}
+		if (args.length > 1 && args[1].equals("@data")) {
+			StringBuilder comments = dataCommentFacts(), names = labelFacts();
+			Files.createDirectories(outDir);
+			write(outDir, "data_comments.tsv", comments);
+			write(outDir, "labels.tsv", names);
+			println("data_comments=" + comments.chars().filter(c -> c == '\n').count());
 			return;
 		}
 		Set<String> only = null;
@@ -182,6 +203,8 @@ public class AlignFacts extends GhidraScript {
 
 		StringBuilder[] typeFacts = typeFacts();
 		StringBuilder globals = globalFacts();
+		StringBuilder dataComments = dataCommentFacts();
+		StringBuilder labels = labelFacts();
 
 		Files.createDirectories(outDir);
 		write(outDir, "functions.tsv", funcs);
@@ -197,6 +220,8 @@ public class AlignFacts extends GhidraScript {
 		write(outDir, "fields.tsv", typeFacts[1]);
 		write(outDir, "enum_values.tsv", typeFacts[2]);
 		write(outDir, "globals.tsv", globals);
+		write(outDir, "data_comments.tsv", dataComments);
+		write(outDir, "labels.tsv", labels);
 		println("funcs=" + nf + " decompile_failed=" + fail);
 	}
 
@@ -278,6 +303,64 @@ public class AlignFacts extends GhidraScript {
 			rows.put(s.getName() + T + a, r.toString());
 		}
 		StringBuilder sb = header("name", "addr", "primary", "data", "data_addr", "type", "length");
+		for (String r : rows.values()) sb.append(r);
+		return sb;
+	}
+
+	// What is at an address: { state, start of the top-level data, type descriptor }.
+	private String[] itemAt(Address a) {
+		Listing listing = currentProgram.getListing();
+		if (listing.getInstructionContaining(a) != null) return new String[] { "code", "", "" };
+		Data top = listing.getDefinedDataContaining(a);
+		if (top == null) return new String[] { "none", "", "" };
+		Data cur = top;
+		while (!cur.getAddress().equals(a)) {
+			Data c = cur.getComponentContaining((int) a.subtract(cur.getAddress()));
+			if (c == null) break;
+			cur = c;
+		}
+		String state = !cur.getAddress().equals(a) ? "inside" : cur == top ? "top" : "component";
+		return new String[] { state, top.getAddress().toString(), desc(cur.getDataType(), true) };
+	}
+
+	// data_comments.tsv
+	private StringBuilder dataCommentFacts() {
+		Listing listing = currentProgram.getListing();
+		StringBuilder sb = header("addr", "ctype", "data", "data_addr", "label", "type", "text");
+		AddressIterator it = listing.getCommentAddressIterator(currentProgram.getMemory(), true);
+		while (it.hasNext()) {
+			Address a = it.next();
+			if (currentProgram.getFunctionManager().getFunctionAt(a) != null) continue;
+			String[] item = itemAt(a);
+			Symbol s = currentProgram.getSymbolTable().getPrimarySymbol(a);
+			String label = s == null || s.isDynamic() ? "" : s.getName();
+			for (CommentType ct : CommentType.values()) {
+				String text = listing.getComment(ct, a);
+				if (text == null) continue;
+				if (ct == CommentType.PRE && text.matches("fixup to -> [0-9a-f]{8}")) continue;
+				row(sb, a, ct, item[0], item[1], label, item[2], text);
+			}
+		}
+		return sb;
+	}
+
+	// labels.tsv
+	private StringBuilder labelFacts() {
+		TreeMap<String, String> rows = new TreeMap<>();
+		SymbolIterator si = currentProgram.getSymbolTable().getAllSymbols(false);
+		while (si.hasNext()) {
+			Symbol s = si.next();
+			Address a = s.getAddress();
+			boolean fn = s.getSymbolType() == SymbolType.FUNCTION;
+			if (!fn && s.getSymbolType() != SymbolType.LABEL) continue;
+			if (!a.isMemoryAddress() || !a.getAddressSpace().equals(
+					currentProgram.getAddressFactory().getDefaultAddressSpace())) continue;
+			String[] item = itemAt(a);
+			StringBuilder r = new StringBuilder();
+			row(r, s.getName(), a, fn ? "function" : "label", item[0], item[2]);
+			rows.put(a + "\t" + s.getName(), r.toString());
+		}
+		StringBuilder sb = header("name", "addr", "kind", "data", "type");
 		for (String r : rows.values()) sb.append(r);
 		return sb;
 	}

@@ -1,6 +1,6 @@
 # ghidra_align — Ghidra 對齊比對
 
-機械比對 Ghidra 與 src/ 的兩個層級：每個遊戲函式（名稱以 `fd2_` 開頭的函式與 `main`）的簽章、呼叫慣例、plate、區域變數與 flow override；以及 struct、union、enum、整數常數與 `data_fd2_` 全域。名稱、型別與標頭以 src/ 為準，Ghidra 跟隨。腳本只比對與點名，不做決定，也不改 Ghidra 或 src/。寫法規則見 [`rebuild_info/src_conventions.md`](../../rebuild_info/src_conventions.md) 與 [ADR 0002](../../docs/adr/0002-enum-names-fixed-width-storage.md)。
+機械比對 Ghidra 與 src/ 的兩個層級：每個遊戲函式（名稱以 `fd2_` 開頭的函式與 `main`）的簽章、呼叫慣例、plate、區域變數與 flow override；以及 struct、union、enum、整數常數、`data_fd2_` 全域，與資料位址上的註解。名稱、型別與標頭以 src/ 為準，Ghidra 跟隨。腳本只比對與點名，不做決定，也不改 Ghidra 或 src/。寫法規則見 [`rebuild_info/src_conventions.md`](../../rebuild_info/src_conventions.md) 與 [ADR 0002](../../docs/adr/0002-enum-names-fixed-width-storage.md)。
 
 ## 要做某件事時讀哪一份
 
@@ -17,18 +17,19 @@ python tools/ghidra_align/ghidra_align.py                 # 全部遊戲函式�
 python tools/ghidra_align/ghidra_align.py --list          # 另外印出每一筆差異
 python tools/ghidra_align/ghidra_align.py --only A,B      # 只比對列出的函式
 python tools/ghidra_align/ghidra_align.py --out DIR       # 輸出到 workspace/ 底下的其他目錄
+python tools/ghidra_align/ghidra_align.py --data          # 只比對全域的標頭與資料位址的註解，幾秒完成
 python tools/ghidra_align/ghidra_align.py --src-only [--only A,B]   # 只做不需要 Ghidra 的檢查
 ```
 
 - 除了 `--src-only`，都需要 Ghidra 開著 FD2.LE，Ghidra MCP 在 127.0.0.1:8089 服務。每次執行先清空輸出目錄，再重新收集。
 - 有任何差異或紀錄錯誤時結束碼是 1。
 - `--only` 不比對型別、常數與全域，也不檢查清單外函式的紀錄是否過期。
-- `--src-only` 只讀 src/，逐行印出差異，不寫檔。它檢查函式的 `proto-type`、`enum-width`、`header-missing`、`hungarian-name` 與標頭不只一份的 `src-ambiguous`；不加 `--only` 時另外檢查型別層級的 `enum-width` 與 `stale-name`。第 3 階段的送件以它檢查單位改寫的函式。
+- `--src-only` 只讀 src/，逐行印出差異，不寫檔。它檢查函式的 `proto-type`、`enum-width`、`header-missing`、`hungarian-name` 與標頭不只一份的 `src-ambiguous`；不加 `--only` 時另外檢查型別層級的 `enum-width` 與 `stale-name`，以及 `global-header`。第 3 階段的送件以它檢查單位改寫的函式。
 - src/ 程式碼中的 `hungarian-name` 只有 `--src-only` 會檢查；完整執行只檢查 Ghidra 的區域變數。
 
 ## 輸出
 
-寫到 `workspace/ghidra_align/`。`report.tsv` 每筆差異一列，欄位是 `scope name where kind detail`：`scope` 是 `func`、`type`（型別、enum、常數）或 `global`；`where` 是函式入口、標籤位址、src/ 的 `檔案:行` 或 Ghidra 的型別路徑。其餘檔案是從 Ghidra 收集的事實，欄位與型別描述的寫法見 `AlignFacts.java` 開頭。
+寫到 `workspace/ghidra_align/`（`--data` 是 `workspace/ghidra_align_data/`）。`report.tsv` 每筆差異一列，欄位是 `scope name where kind detail`：`scope` 是 `func`、`type`（型別、enum、常數）、`global` 或 `data`（資料的註解）；`where` 是函式入口、標籤位址、src/ 的 `檔案:行` 或 Ghidra 的型別路徑。其餘檔案是從 Ghidra 收集的事實，欄位與型別描述的寫法見 `AlignFacts.java` 開頭。
 
 ## 判斷者紀錄
 
@@ -52,4 +53,4 @@ python tools/ghidra_align/ghidra_align.py --src-only [--only A,B]   # 只做不�
 python tools/ghidra_align/test_ghidra_align.py [類別 ...]
 ```
 
-需要 Ghidra 開著 FD2.LE；只跑 `SrcParsing TypeParsing`（解析 src/ 的部分）時不需要。輸出寫到 `workspace/ghidra_align/test/`，每次先清空。
+需要 Ghidra 開著 FD2.LE；只跑 `SrcParsing TypeParsing`（解析 src/ 的部分）時不需要。輸出寫到 `workspace/ghidra_align/test/`，每次先清空；指定類別或測試名時各用自己的 `test_<雜湊>/`，所以不同的類別可以同時跑。

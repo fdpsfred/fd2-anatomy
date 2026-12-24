@@ -39,7 +39,9 @@ PROGRAM = "FD2.LE"
 
 FACT_FILES = ("functions.tsv", "params.tsv", "locals.tsv", "decomp.tsv", "plates.tsv",
               "callers.tsv", "overrides.tsv", "instructions.txt", "error_bookmarks.tsv",
-              "types.tsv", "fields.tsv", "enum_values.tsv", "globals.tsv")
+              "types.tsv", "fields.tsv", "enum_values.tsv", "globals.tsv",
+              "data_comments.tsv", "labels.tsv")
+DATA_FACT_FILES = ("data_comments.tsv", "labels.tsv")
 
 OVERRIDE_COLS = ["instr", "func", "override", "reason", "basis", "judge"]
 NO_SRC_COLS = ["func", "reason", "basis", "judge"]
@@ -59,24 +61,25 @@ def post_script(args: str, program: str = PROGRAM, timeout: int = 3600) -> dict:
         return json.loads(r.read().decode("utf-8"))
 
 
-def collect(out_dir: Path, only: list[str] | None = None) -> str:
+def collect(out_dir: Path, only: list[str] | None = None, data_only: bool = False) -> str:
     """Empties out_dir (which must be inside workspace/), then fills it with the facts of
-    AlignFacts.java. Raises when the script did not run on FD2.LE or did not complete."""
+    AlignFacts.java (data_only: DATA_FACT_FILES alone, without decompiling). Raises when the script did not run on FD2.LE or did not complete."""
     out_dir = out_dir.resolve()
     if not out_dir.is_relative_to(WORKSPACE):
         raise ValueError(f"output directory must be inside {WORKSPACE}: {out_dir}")
     if only is not None and (not only or any(not n or "," in n or " " in n for n in only)):
         raise ValueError(f"bad function list: {only}")
     shutil.rmtree(out_dir, ignore_errors=True)
-    args = out_dir.as_posix() + ("" if only is None else " " + ",".join(only))
+    args = out_dir.as_posix() + (" @data" if data_only else "" if only is None else " " + ",".join(only))
+    done = r"^data_comments=\d+" if data_only else r"^funcs=\d+ decompile_failed=\d+"
     resp = post_script(args)
     console = resp.get("console_output", resp.get("error", ""))
     ran_on = re.search(r"^Program: (\S+)", console, re.M)
     if not (ran_on and ran_on.group(1) == PROGRAM):
         raise RuntimeError(f"script did not run on {PROGRAM}: {console[:400]}")
-    if not resp.get("success") or not re.search(r"^funcs=\d+ decompile_failed=\d+", console, re.M):
+    if not resp.get("success") or not re.search(done, console, re.M):
         raise RuntimeError(f"AlignFacts.java did not complete: {console[-1500:]}")
-    for name in FACT_FILES:
+    for name in DATA_FACT_FILES if data_only else FACT_FILES:
         if not (out_dir / name).is_file():
             raise RuntimeError(f"AlignFacts.java wrote no {name}: {console[-1500:]}")
     return console
@@ -1026,6 +1029,20 @@ class Layout:
     fields: list         # (offset, size, name, desc)
 
 
+def global_header(stmt: list[Tok], name: str) -> str | None:
+    """The header of a global: the last block comment in front of its definition whose text starts
+    with its name (stmt holds the comments after the end of the previous statement)."""
+    out = None
+    for t in stmt:
+        if t.kind == "comment":
+            text = header_text(t.text)
+            if re.match(re.escape(name) + r"\b", text):
+                out = text
+        elif t.kind != "lcomment":
+            break
+    return out
+
+
 @dataclass
 class SrcGlobal:
     name: str
@@ -1033,6 +1050,7 @@ class SrcGlobal:
     line: int
     desc: str
     extern: bool
+    header: str | None = None   # definition: the block comment in front that starts with the name
 
 
 class SrcTypes:
@@ -1130,7 +1148,8 @@ class SrcTypes:
                 desc = "unparsed:two enum comments"
             elif enums:
                 desc = annotate(desc, enums[0])
-            self.globals[name].append(SrcGlobal(name, d.path, d.line, desc, extern))
+            self.globals[name].append(SrcGlobal(name, d.path, d.line, desc, extern,
+                                                None if extern else global_header(d.stmt, name)))
 
     # -- declarations
 
@@ -1676,6 +1695,110 @@ def compare_globals(grows: list[dict], st: SrcTypes) -> list["Diff"]:
     return diffs
 
 
+# Words of the finished analysis and emit pipelines, and of notes about earlier analysis states
+PROCESS_WORDS = re.compile(
+    r"emit[ _-]?action|emit_\w+|\bemit:|link_vendor\w*|byte_preserve|caller_pool|skip_unreachable\w*"
+    r"|data_kind|inference_pending\w*|pending verif\w+|re-verif\w+|\bMethod [A-E]\b|\bPhase [A-Z]\b"
+    r"|(?-i:\bPool: )|open_issues|\b[A-Z]\d follow-up|\bplaceholder comment|AUTO-CREATED|Best-effort"
+    r"|\b(?:prior|previous|earlier|old|legacy) (?:\w+ )?(?:plate|name|label|note|layout|comment)\b"
+    r"|\bmisnomer\b", re.I)
+SYMBOL_NAME = re.compile(r"\b(?:data_(?:fd2|ail|crt|align|orphan|dllload)|fd2|crt)_\w+")
+STRING_LABEL = re.compile(r"data_\w*string_\w+")
+ALIGN_LABEL = re.compile(r"data_align_\w+")
+
+
+def bad_words(text: str, known: set[str]) -> list[tuple[str, str]]:
+    """(kind, detail) of what no comment on data may contain: process words, names with a type
+    prefix, and names that exist neither in Ghidra nor in src/. A name written as a pattern
+    (ending in "_", followed by "*" or "<") is not checked."""
+    out = [("comment-process-word", w) for w in dict.fromkeys(PROCESS_WORDS.findall(text))]
+    out += [("comment-hungarian", w) for w in dict.fromkeys(re.findall(r"\w+", text))
+            if HUNGARIAN.fullmatch(w) and w not in known]
+    for m in SYMBOL_NAME.finditer(text):
+        n = m.group(0)
+        if n not in known and not n.endswith("_") and text[m.end():m.end() + 1] not in ("*", "<"):
+            out.append(("comment-stale-name", n))
+    return list(dict.fromkeys(out))
+
+
+def global_headers(st: "SrcTypes") -> dict[str, "SrcGlobal"]:
+    """data_fd2_ global -> its definition."""
+    return {n: d for n, gs in st.globals.items() if n.startswith("data_fd2_")
+            for d in gs if not d.extern}
+
+
+def compare_global_headers(st: "SrcTypes") -> list["Diff"]:
+    """`global-header`: a data_fd2_ definition without a header whose first line is
+    "<name> @ 0x<address>"."""
+    out = []
+    for n, g in sorted(global_headers(st).items()):
+        first = (g.header or "").split("\n")[0]
+        if not re.fullmatch(re.escape(n) + r" @ 0x[0-9A-F]+", first):
+            out.append(Diff(n, f"{g.path}:{g.line}", "global-header",
+                            f"first line {first[:80]!r}" if g.header else "no header", "data"))
+    return out
+
+
+def src_identifiers(root: Path) -> set[str]:
+    """Every identifier in the code of root (comments excluded)."""
+    out: set[str] = set()
+    for p in root.rglob("*"):
+        if p.suffix in (".c", ".h") and p.is_file():
+            for t in tokenize(p.read_text(encoding="utf-8", errors="replace")):
+                if t.kind == "id":
+                    out.add(t.text)
+                elif t.kind == "pp":
+                    out.update(re.findall(r"\w+", t.text))
+    return out
+
+
+def compare_data_comments(rows: list[dict], labels: list[dict], st: "SrcTypes",
+                          src_ids: set[str]) -> list["Diff"]:
+    """The comments of Ghidra at addresses that are no function entry, against the rules of
+    rebuild_info/src_conventions.md (see kinds.md)."""
+    diffs: list[Diff] = []
+    known = {r["name"] for r in labels} | src_ids
+    headers = global_headers(st)
+    plates = {r["addr"]: r["text"] for r in rows if r["ctype"] == "PLATE"}
+
+    def d(name: str, where: str, kind: str, detail: str = "") -> None:
+        diffs.append(Diff(name or "-", where, kind, detail, "data"))
+
+    for r in rows:
+        for kind, detail in bad_words(r["text"], known):
+            d(r["label"], r["addr"], kind, f"{r['ctype']}: {detail}")
+        if r["data"] == "code":
+            continue
+        if r["ctype"] != "PLATE":
+            d(r["label"], r["addr"], "comment-kind", r["ctype"])
+        if r["data"] != "top":
+            d(r["label"], r["addr"], "comment-not-at-start", f"{r['ctype']}: {r['data']} {r['data_addr']}")
+        elif not r["label"]:
+            d(r["label"], r["addr"], "comment-no-label", r["ctype"])
+    seen = set()
+    for r in labels:
+        name, addr = r["name"], r["addr"]
+        if r["kind"] != "label" or r["data"] != "top" or addr in seen:
+            continue
+        seen.add(addr)
+        plate = plates.get(addr)
+        if name not in headers and (STRING_LABEL.fullmatch(name) or ALIGN_LABEL.fullmatch(name)):
+            if plate is not None:
+                d(name, addr, "comment-not-wanted", "a string literal or alignment padding")
+            continue
+        if plate is None:
+            if name in headers:
+                d(name, addr, "comment-missing")
+            continue
+        text, title = norm_plate(plate), f"{name} @ 0x{int(addr, 16):X}"
+        if text.split("\n")[0] != title:
+            d(name, addr, "comment-title", f"first line {text.split(chr(10))[0][:80]!r}")
+        if name in headers and text != (headers[name].header or ""):
+            d(name, addr, "comment-differs", first_diff(text, headers[name].header or "")
+              .replace("/ header", "/ src"))
+    return diffs
+
+
 # ---------------------------------------------------------------------------------------------
 # Judge records
 
@@ -1780,7 +1903,7 @@ class Diff:
     where: str           # function entry or label address, or src/ file:line, or Ghidra type path
     kind: str
     detail: str
-    scope: str = "func"  # func | type | global
+    scope: str = "func"  # func | type | global | data
 
 
 def plate_expected(header: str, callers: set[str]) -> list[str]:
@@ -2098,7 +2221,10 @@ TYPE_KIND_ORDER = ["src-ambiguous", "src-unparsed", "type-missing", "type-duplic
                    "enum-value", "typedef-type", "ghidra-only-type", "enum-undefined", "enum-width",
                    "stale-name", "define-int",
                    "global-no-src", "global-no-ghidra", "global-duplicate", "global-undefined",
-                   "global-mid-data", "global-type"]
+                   "global-mid-data", "global-type", "global-header",
+                   "comment-differs", "comment-missing", "comment-title", "comment-kind",
+                   "comment-not-at-start", "comment-no-label", "comment-not-wanted",
+                   "comment-process-word", "comment-hungarian", "comment-stale-name"]
 
 
 def write_report(diffs: list[Diff], path: Path) -> None:
@@ -2143,6 +2269,10 @@ def analyze(facts_dir: Path, src_root: Path = SRC, rec_dir: Path = RECORDS,
         diffs += compare_enum_widths(src)
         diffs += stale_header_names(src_root)
         diffs += compare_globals(grows, src.types)
+        diffs += compare_global_headers(src.types)
+        diffs += compare_data_comments(read_facts_tsv(facts_dir / "data_comments.tsv"),
+                                       read_facts_tsv(facts_dir / "labels.tsv"), src.types,
+                                       src_identifiers(src_root))
     return Result(funcs, src, kept, no_src, diffs, errs, gtypes, grows)
 
 
@@ -2177,7 +2307,7 @@ def run(out_dir: Path, only: list[str] | None, show_all: bool) -> int:
               f"Ghidra data_fd2_ labels: {len(grows)}")
         tdiffs = [x for x in diffs if x.scope != "func"]
         tcounts = collections.Counter(x.kind for x in tdiffs)
-        print(f"types, constants and globals with a difference: {len({x.name for x in tdiffs})}")
+        print(f"types, constants, globals and data comments with a difference: {len({x.name for x in tdiffs})}")
         for k in TYPE_KIND_ORDER + sorted(set(tcounts) - set(TYPE_KIND_ORDER)):
             if tcounts[k]:
                 print(f"  {k:18} {tcounts[k]:6}  ({len({x.name for x in tdiffs if x.kind == k})} names)")
@@ -2192,8 +2322,8 @@ def run(out_dir: Path, only: list[str] | None, show_all: bool) -> int:
 
 def run_src_only(only: list[str] | None, src_root: Path = SRC) -> int:
     """The checks that need src/ alone (no Ghidra): compare_src_signatures, compare_src_headers
-    and compare_src_names of the functions in only (None: all), and with no --only compare_enum_widths and
-    stale_header_names as well. One line per difference."""
+    and compare_src_names of the functions in only (None: all), and with no --only compare_enum_widths,
+    stale_header_names and compare_global_headers as well. One line per difference."""
     src = parse_src(src_root)
     diffs = compare_src_signatures(src, only)     # a name src/ does not define has nothing to compare
     diffs += compare_src_headers(src, only)
@@ -2201,9 +2331,30 @@ def run_src_only(only: list[str] | None, src_root: Path = SRC) -> int:
     if only is None:
         diffs += compare_enum_widths(src)
         diffs += stale_header_names(src_root)
+        diffs += compare_global_headers(src.types)
     for x in diffs:
         print(f"{x.scope} {x.where} {x.name} {x.kind} {x.detail}")
     print(f"src-only differences: {len(diffs)}")
+    return 1 if diffs else 0
+
+
+def run_data(out_dir: Path, show_all: bool) -> int:
+    """Only the comments on data: compare_global_headers and compare_data_comments."""
+    collect(out_dir, data_only=True)
+    st = parse_src().types
+    diffs = compare_global_headers(st) + compare_data_comments(
+        read_facts_tsv(out_dir / "data_comments.tsv"), read_facts_tsv(out_dir / "labels.tsv"), st,
+        src_identifiers(SRC))
+    write_report(diffs, out_dir / "report.tsv")
+    counts = collections.Counter(x.kind for x in diffs)
+    print(f"globals and data comments with a difference: {len({(x.name, x.where) for x in diffs})}")
+    for k in TYPE_KIND_ORDER:
+        if counts[k]:
+            print(f"  {k:22} {counts[k]:6}")
+    if show_all:
+        for x in diffs:
+            print(f"{x.scope} {x.where} {x.name} {x.kind} {x.detail}")
+    print(f"report: {out_dir / 'report.tsv'}")
     return 1 if diffs else 0
 
 
@@ -2214,7 +2365,13 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--list", action="store_true", help="print every difference")
     ap.add_argument("--src-only", action="store_true",
                     help="only the checks that read src/ alone (proto-type, header-missing, hungarian-name, enum-width); no Ghidra")
+    ap.add_argument("--data", action="store_true",
+                    help="only the comments on data (global-header, comment-*); nothing is decompiled")
     a = ap.parse_args(argv)
+    if a.data and (a.only or a.src_only):
+        ap.error("--data takes neither --only nor --src-only")
+    if a.data:
+        return run_data(WORKSPACE / "ghidra_align_data" if a.out == WORK else a.out, a.list)
     only = a.only.split(",") if a.only else None
     if a.src_only:
         return run_src_only(only)

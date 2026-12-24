@@ -58,3 +58,20 @@ src/ 定義的每個 struct、union、enum 以名稱找 Ghidra 中任何 categor
 | `global-duplicate` | Ghidra 有不只一個同名標籤 |
 | `global-undefined`／`global-mid-data` | 標籤處沒有已定義的資料；標籤不在最上層資料的開頭 |
 | `global-type` | 標籤處資料的型別與 src/ 不同；Ghidra 的 `string` 型別不等於 `char[N]` |
+
+## 比對項目：資料的註解
+
+報告的 `scope` 是 `data`。規則見 `rebuild_info/src_conventions.md`「資料的註解」。函式入口以外的每則註解都檢查用詞；其他項目只檢查不在指令上的位址。loader 的 fixup 註解不算。
+
+| kind | 條件 |
+| --- | --- |
+| `global-header` | src/ 的 `data_fd2_` 全域定義沒有標頭，或標頭第一行不是「`<名稱> @ 0x<位址>`」 |
+| `comment-missing` | src/ 有定義的全域在 Ghidra 沒有 PLATE |
+| `comment-differs` | src/ 有定義的全域，PLATE 不等於標頭（行尾空白與結尾空行不計） |
+| `comment-title` | PLATE 的第一行不是「`<標籤> @ 0x<位址>`」，或位址不對 |
+| `comment-kind` | 資料位址上有 PLATE 以外的註解 |
+| `comment-not-at-start`／`comment-no-label` | 註解不在最上層資料的開頭；資料沒有標籤卻有註解 |
+| `comment-not-wanted` | 字串字面值或對齊空白有 PLATE |
+| `comment-process-word` | 含分析與產出流程的字樣（`PROCESS_WORDS`） |
+| `comment-hungarian` | 含帶型別前綴的名稱，而它不是 Ghidra 或 src/ 的識別字 |
+| `comment-stale-name` | 提到的 `fd2_`、`crt_`、`data_<類別>_` 名稱在 Ghidra 與 src/ 都不存在；以 `_` 結尾、後面接 `*` 或 `<` 的樣式寫法不算 |

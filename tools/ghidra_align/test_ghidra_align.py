@@ -18,12 +18,15 @@ import re
 import shutil
 import sys
 import unittest
+import zlib
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ghidra_align as ga  # noqa: E402
 
-TEST = ga.WORKSPACE / "ghidra_align" / "test"
+# a run of named classes has its own directory, so runs of different classes can go at the same time
+CLASSES = [a for a in sys.argv[1:] if not a.startswith("-")]
+TEST = ga.WORKSPACE / "ghidra_align" / (f"test_{zlib.crc32(' '.join(CLASSES).encode()):08x}" if CLASSES else "test")
 SNAP = ga.REPO / "ghidra_snapshot"
 F = "fd2_tick_status_effects_and_show_messages"   # a real function with one parameter and a header
 
@@ -83,6 +86,8 @@ def independent_defs(root: Path) -> collections.Counter:
     for p in sorted(root.rglob("*.c")):
         text = re.sub(r"/\*.*?\*/", lambda m: re.sub(r"[^\n]", " ", m.group()),
                       p.read_text(encoding="utf-8", errors="replace"), flags=re.S)
+        # preprocessor lines, with the lines they continue on
+        text = re.sub(r"^[ \t]*#(?:[^\n]*\\\n)*[^\n]*", "", text, flags=re.M)
         for m in pat.finditer(text):
             names[m.group(1)] += 1
     return names
@@ -1139,7 +1144,7 @@ class InjectedTypes(unittest.TestCase):
     def diffs(self) -> list:
         res = ga.analyze(self.d, self.src_root, self.rec)
         self.assertEqual(res.errs, [])
-        return [x for x in res.diffs if x.scope != "func"]
+        return [x for x in res.diffs if x.scope not in ("func", "data")]
 
     def kinds(self, name: str) -> list[str]:
         return sorted(x.kind for x in self.diffs() if x.name == name)
@@ -1593,6 +1598,197 @@ class TypeParsing(unittest.TestCase):
         self.assertEqual(ga.pragma_pack("#pragma pack(push, 2)", 1, stack, 4), 2)
         self.assertEqual(ga.pragma_pack("#pragma pack(pop)", 2, stack, 4), 1)
         self.assertEqual(ga.pragma_pack("#pragma aux x modify [eax]", 1, stack, 4), 1)
+
+
+def snapshot_data_comments() -> dict[tuple[str, str], str]:
+    """(address, type) -> text of every comment of ghidra_snapshot/comments.txt whose address is
+    no function entry."""
+    entries = {v["entry"] for v in snapshot_functions().values()}
+    text = (SNAP / "comments.txt").read_text(encoding="utf-8")
+    parts = re.split(r"^=== ((?:\.image::)?[0-9a-f]{8}) \[(\w+)\]\n", text, flags=re.M)[1:]
+    return {(parts[i], parts[i + 1]): parts[i + 2].rstrip("\n") for i in range(0, len(parts), 3)
+            if parts[i] not in entries}
+
+
+class DataComments(unittest.TestCase):
+    """The comments on data: the real facts against the snapshot, and changes injected into a copy
+    of them in which one real global is made aligned."""
+    G = "data_fd2_battle_party_slot_count"
+
+    @classmethod
+    def setUpClass(cls):
+        cls.a, cls.b = TEST / "data_a", TEST / "data_b"
+        ga.collect(cls.a, data_only=True)
+        ga.collect(cls.b, data_only=True)
+        cls.real_rows = ga.read_facts_tsv(cls.a / "data_comments.tsv")
+        cls.real_labels = ga.read_facts_tsv(cls.a / "labels.tsv")
+        cls.st = ga.parse_src().types
+        cls.ids = ga.src_identifiers(ga.SRC)
+        cls.addr = next(r["addr"] for r in cls.real_labels if r["name"] == cls.G)
+        cls.title = f"{cls.G} @ 0x{int(cls.addr, 16):X}"
+
+    def setUp(self):
+        d = next(g for g in self.st.globals[self.G] if not g.extern)
+        self.addCleanup(setattr, d, "header", d.header)
+        self.text = self.title + "\n\nParty slots of the chapter."
+        d.header = self.text
+        self.definition = d
+        self.rows = [dict(r) for r in self.real_rows if r["addr"] != self.addr]
+        self.labels = [dict(r) for r in self.real_labels]
+        self.put(self.addr, "PLATE", self.text, self.G)
+
+    def put(self, addr, ctype, text, label, data="top"):
+        self.rows.append({"addr": addr, "ctype": ctype, "data": data, "data_addr": addr,
+                          "label": label, "type": "", "text": text})
+
+    def at(self, addr) -> list[str]:
+        return sorted(x.kind for x in ga.compare_data_comments(self.rows, self.labels, self.st, self.ids)
+                      if x.where == addr)
+
+    def label(self, pattern) -> tuple[str, str]:
+        """The first real label on defined data that matches, is alone there and has no src/ global."""
+        n = collections.Counter(r["addr"] for r in self.labels)
+        return next((r["name"], r["addr"]) for r in self.labels if re.fullmatch(pattern, r["name"])
+                    and r["data"] == "top" and n[r["addr"]] == 1 and r["name"] not in self.st.globals)
+
+    def clear(self, addr):
+        self.rows = [r for r in self.rows if r["addr"] != addr]
+
+    def test_deterministic(self):
+        for n in ga.DATA_FACT_FILES:
+            raw = (self.a / n).read_bytes()
+            self.assertEqual(raw, (self.b / n).read_bytes(), n)
+            self.assertNotIn(b"\r", raw)
+
+    def test_comments_match_snapshot(self):
+        got = {(r["addr"], r["ctype"]): r["text"].replace("\r\n", "\n").rstrip("\n")
+               for r in self.real_rows}
+        self.assertEqual(len(got), len(self.real_rows))
+        self.assertEqual(got, snapshot_data_comments())
+
+    def test_labels_match_snapshot(self):
+        funcs = {(n, v["entry"]) for n, v in snapshot_functions().items()}
+        self.assertEqual({(r["name"], r["addr"]) for r in self.real_labels if r["kind"] == "function"},
+                         funcs)
+        data = {}
+        for ln in (SNAP / "data.txt").read_text(encoding="utf-8").split("\n"):
+            c = ln.split(" | ")
+            if re.fullmatch(r"[0-9a-f]{8}", c[0]) and len(c) == 5 and c[4] == "USER_DEFINED":
+                data[c[0]] = c[3].split("::")[-1]
+        labels = collections.defaultdict(set)
+        for r in self.real_labels:
+            if r["data"] == "top":
+                labels[r["addr"]].add(r["name"])
+        self.assertGreater(len(data), 0)
+        for a, n in data.items():
+            self.assertIn(n, labels[a], a)
+
+    def test_aligned(self):
+        self.assertEqual(self.at(self.addr), [])
+
+    def test_text_differs(self):
+        self.rows[-1]["text"] += "\nMore."
+        self.assertEqual(self.at(self.addr), ["comment-differs"])
+
+    def test_trailing_blanks_do_not_count(self):
+        self.rows[-1]["text"] = self.text.replace("\n", "  \r\n") + "\n\n"
+        self.assertEqual(self.at(self.addr), [])
+
+    def test_missing(self):
+        self.clear(self.addr)
+        self.assertEqual(self.at(self.addr), ["comment-missing"])
+
+    def test_header_with_wrong_address(self):
+        self.definition.header = self.rows[-1]["text"] = self.text.replace("0x5", "0x6")
+        self.assertEqual(self.at(self.addr), ["comment-title"])
+
+    def test_other_comment_types(self):
+        for t in ("PRE", "POST", "EOL", "REPEATABLE"):
+            self.put(self.addr, t, "x", self.G)
+        self.assertEqual(self.at(self.addr), ["comment-kind"] * 4)
+
+    def test_not_at_start_and_no_label(self):
+        for state in ("component", "inside", "none"):
+            self.put("00053af0", "PLATE", "x", "", state)
+        self.assertEqual([k for k in self.at("00053af0") if k == "comment-not-at-start"],
+                         ["comment-not-at-start"] * 3)
+        addr = next(r["addr"] for r in self.labels if r["name"] == self.G)
+        self.clear(addr)
+        self.put(addr, "PLATE", self.text, "")
+        self.assertEqual(self.at(addr), ["comment-no-label"])
+
+    def test_string_and_padding(self):
+        for pattern in (r"data_ail_string_\w+", r"data_fd2_string_\w+", r"data_align_\w+"):
+            name, addr = self.label(pattern)
+            self.clear(addr)
+            self.assertEqual(self.at(addr), [], name)
+            self.put(addr, "PLATE", f"{name} @ 0x{int(addr, 16):X}", name)
+            self.assertEqual(self.at(addr), ["comment-not-wanted"], name)
+
+    def test_vendor_data(self):
+        name, addr = self.label(r"data_ail_mix_\w+")
+        self.clear(addr)
+        self.assertEqual(self.at(addr), [])
+        self.put(addr, "PLATE", f"{name} @ 0x{int(addr, 16):X}\n\nFact.", name)
+        self.assertEqual(self.at(addr), [])
+        self.rows[-1]["text"] = "Fact."
+        self.assertEqual(self.at(addr), ["comment-title"])
+
+    def test_comment_on_code(self):
+        self.put("00010011", "PRE", "Reads the save.", "", "code")
+        self.assertEqual(self.at("00010011"), [])
+        self.rows[-1]["text"] = "emit_action: x"
+        self.assertEqual(self.at("00010011"), ["comment-process-word"])
+
+    def test_words(self):
+        known = {"data_fd2_real", "crt_real", "bIsAName"}
+        def kinds(t):
+            return [k for k, _ in ga.bad_words(t, known)]
+        for t in ("emit_action = emit_c_const", "Emit action: byte_preserve", "Emit: link_vendor_lib",
+                  "Pool: crt.", "caller_pool=fd2", "Re-verify", "Method C", "Phase G inferred",
+                  "D3 follow-up audit", "Prior plate said", "legacy name is wrong",
+                  "inference_pending_verify"):
+            self.assertIn("comment-process-word", kinds(t), t)
+        for t in ("the emitted sound", "thread pool: 3", "phase of the palette", "the prior frame",
+                  "Method of images", "data_fd2_real, crt_real and data_fd2_x_* and fd2_chapter_<nn>"):
+            self.assertEqual(kinds(t), [], t)
+        self.assertEqual(ga.bad_words("bTeam bIsAName", known), [("comment-hungarian", "bTeam")])
+        self.assertEqual(ga.bad_words("data_fd2_gone", known), [("comment-stale-name", "data_fd2_gone")])
+
+    def test_global_header(self):
+        root = TEST / "data_hdr"
+        shutil.rmtree(root, ignore_errors=True)
+        (root / "include").mkdir(parents=True)
+        (root / "a.c").write_text(
+            "/* data_fd2_a @ 0x5000A\n *\n * Text. */\nint data_fd2_a;\n"
+            "/* data_fd2_b @ 0x5000B */\n/* Between. */\nint data_fd2_b; /* data_fd2_c @ 0x5000C */\n"
+            "int data_fd2_c;\n/* data_fd2_d -- text */\nint data_fd2_d;\n"
+            "/* data_fd2_ee @ 0x5000E */\nint data_fd2_e;\nextern int data_fd2_a;\n"
+            "void fd2_f(void)\n{\n}\n/* data_fd2_g @ 0x50010 */\n#ifdef X\nint data_fd2_g;\n#endif\n",
+            encoding="utf-8")
+        st = ga.parse_src(root).types
+        self.assertEqual([x.name for x in ga.compare_global_headers(st)],
+                         ["data_fd2_c", "data_fd2_d", "data_fd2_e"])
+        self.assertEqual(ga.global_headers(st)["data_fd2_a"].header, "data_fd2_a @ 0x5000A\n\nText.")
+
+    def test_real_report(self):
+        """Every kind is listed, and the plates of the globals reported as equal are the headers."""
+        diffs = ga.compare_data_comments(self.real_rows, self.real_labels, self.st, self.ids)
+        self.assertLessEqual({x.kind for x in diffs}, set(ga.TYPE_KIND_ORDER))
+        bad = {x.name for x in diffs}
+        snap = snapshot_data_comments()
+        addrs = {r["name"]: r["addr"] for r in self.real_labels}
+        for n, g in ga.global_headers(self.st).items():
+            if n not in bad and n != self.G:
+                self.assertEqual(snap[(addrs[n], "PLATE")], g.header, n)
+
+    def test_command(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = ga.main(["--data", "--out", str(TEST / "data_cli")])
+        rows = ga.read_facts_tsv(TEST / "data_cli" / "report.tsv")
+        self.assertEqual(code, 1 if rows else 0)
+        self.assertLessEqual({r["scope"] for r in rows}, {"data"})
 
 
 if __name__ == "__main__":

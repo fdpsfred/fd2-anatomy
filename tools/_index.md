@@ -35,7 +35,7 @@
 | 資料夾 | 做什麼、什麼時候用 |
 |---|---|
 | `rewrite_run/` | 第 3 階段逐函式改寫的派工、worktree、合併佇列、Ghidra 對齊佇列、改名轉錄與問題帳本。先讀它的 `_index.md`，它指出做哪件事要讀哪一份 |
-| `ghidra_align/` | 比對 Ghidra 與 src/ 的函式簽章、plate、區域變數、型別、常數與全域，列出每一筆差異。改過 Ghidra 或 src/ 的名稱、型別、標頭後用 |
+| `ghidra_align/` | 比對 Ghidra 與 src/ 的函式簽章、plate、區域變數、型別、常數、全域與資料位址的註解，列出每一筆差異。改過 Ghidra 或 src/ 的名稱、型別、標頭後用 |
 | `ghidra_snapshot/` | 把 Ghidra 的分析狀態匯出成進版控的文字快照 `ghidra_snapshot/`。改過 FD2.LE 並存檔後要跑 |
 | `english_check/` | 列出 src/ 與 Ghidra 中還沒改成英文的文字；註解中的遊戲專有名詞放行 |
 | `proper_noun_inventory/` | 由遊戲檔解出名稱表，與人工撰寫的識別字表合併，產出 `assets/proper_nouns.md` |
