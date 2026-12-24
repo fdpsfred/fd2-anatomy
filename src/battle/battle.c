@@ -20,31 +20,23 @@
  * rejects a definition that follows such a use (E042).
  * ---------------------------------------------------------------- */
 
-/*
- * data_fd2_battle_last_hit_or_miss_flag @ 0x53C6B
+/* data_fd2_battle_last_hit_or_miss_flag @ 0x53C6B
  *
- * Last physical-attack hit/miss result flag. Encoding: 0 = HIT, 1 = MISS.
- * Written by fd2_execute_attack_damage_calculation (set to 1 = MISS at
- * entry, then 0 = HIT when the hit roll succeeds), read by
- * fd2_animate_attack_hit_sequence to play the miss sound instead of the
- * weapon's and to flash the defender only on a hit. Runtime state: always
- * written before read, so zero-initialized (the static value carries no
- * semantics).
- * Accessed as a single byte (MOV/CMP byte ptr, MOVZX => unsigned).
- */
+ * Result of the last fd2_execute_attack_damage_calculation: 0 = hit, 1 = miss. That
+ * function sets 1 on entry and 0 when the hit roll succeeds (0x1ECDA, 0x1EEDD).
+ *
+ * fd2_animate_attack_hit_sequence, which runs after it, plays the miss sound instead of
+ * the weapon's on a miss and flashes the defender only on a hit. */
 uint8 data_fd2_battle_last_hit_or_miss_flag;
 
-/*
- * data_fd2_shared_rng_seed @ 0x627B8 (.object3)
+/* data_fd2_shared_rng_seed @ 0x627B8
  *
- * Shared 16-bit pseudorandom number generator state. The sole accessor
- * fd2_advance_rng_state reads it, applies seed = ROL16(seed + 0x9014, 3),
- * and writes it back (read-modify-write in place). No other code reads or
- * writes this address, so there is no explicit initializer: the seed starts
- * at the C default of 0, and the first advance yields ROL16(0x9014, 3) =
- * 0x80A4. Hence zero-initialized (BSS) runtime state.
- * Accessed as a whole 16-bit word (MOV AX,[..] / MOV [..],AX => unsigned).
- */
+ * State of the pseudorandom generator all random rolls of the game share. Only
+ * fd2_advance_rng_state touches it: seed = ROL16(seed + 0x9014, 3), and the new seed is
+ * the random number.
+ *
+ * It starts at 0; main then advances it rand() % 0x100 times (0x25D90-0x25DAF). Any
+ * 16-bit value is a valid state. */
 uint16 data_fd2_shared_rng_seed;
 
 /* ----------------------------------------------------------------

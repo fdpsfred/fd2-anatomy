@@ -823,17 +823,12 @@ void fd2_animate_palette_flash_pulse_white(void)
     }
 }
 
-/* ----------------------------------------------------------------
- * data_fd2_audio_walk_step_sfx_cadence_counter @ 0x540FE  (.object2)
+/* data_fd2_audio_walk_step_sfx_cadence_counter @ 0x540FE
  *
- * Free-running footstep cadence counter; the sole state of
- * fd2_tick_walk_step_footstep_sfx. Each call plays the footstep sound
- * when counter % period == 0 (period 4, 6 or 9, chosen by the walker),
- * then increments it.
+ * Number of footstep ticks so far, modulo 256. fd2_tick_walk_step_footstep_sfx, its
+ * only user, plays the footstep sound when the counter is a multiple of the unit's
+ * period (enum footstep_sfx_period: 4, 6 or 9) and then adds 1 (0x2CACB).
  *
- * uint8 scalar, accessed only as a byte (MOVZX = unsigned).
- * Zero-init (BSS); not const -- written by the increment on each call.
- * fd2_tick_walk_step_footstep_sfx is its only reader and writer
- * (0x2CA1A, 0x2CA65, 0x2CA8C, 0x2CA9D, 0x2CACB).
- * ---------------------------------------------------------------- */
+ * One counter serves all units and is never reset, so a walk starts at any phase.
+ * 256 is not a multiple of 6 or 9, so one interval at the wrap is shorter. */
 uint8 data_fd2_audio_walk_step_sfx_cadence_counter;

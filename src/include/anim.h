@@ -441,8 +441,8 @@ extern combat_bubble_pos data_fd2_battle_combat_speech_bubble_pos_pairs[2]; /* 0
 extern uint32 data_fd2_battle_compose_left_edge_clip_offset;            /* 0x53AED */
 extern uint32 data_fd2_battle_compose_parallax_scroll_y_rows;          /* 0x53AF1 */
 extern uint32 data_fd2_battle_compose_walk_step_sub_pixel_offset;     /* 0x53AF5 */
-extern int32  data_fd2_battle_walk_anim_x_scroll_offset;                /* 0x53B07 -- signed: reader does signed /2 (SAR) and left-scroll stores negatives */
-extern int32  data_fd2_battle_walk_anim_y_scroll_rows;                  /* 0x53B0B -- signed: reader does SAR EDX,0x1f + IDIV signed divide-by-3 */
+extern int32  data_fd2_battle_walk_anim_x_scroll_offset;                /* 0x53B07  signed: divided as signed */
+extern int32  data_fd2_battle_walk_anim_y_scroll_rows;                  /* 0x53B0B  signed: divided as signed */
 
 /* chapter intro dialog corner offsets: table_a is signed (used with IDIV in the wing slide-in/out animation:
  * base + corner_offs[i]/divisor); table_b is sign-agnostic (additive). */

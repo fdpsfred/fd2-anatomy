@@ -322,31 +322,32 @@ uint8 *fd2_load_figani_sfx_bank(anim_sheet *pose_sheet)
 
 /* data_fd2_audio_bgm_last_set_track_id @ 0x51A11
  *
- * Cache of the most recently requested BGM track id, used by
- * fd2_set_bgm_track_with_fade to skip reloading a track that is
- * already playing. Read via MOVZX byte and written via MOV AL
- * (unsigned 8-bit). Static initial value 0xFF marks "no track set
- * yet": it zero-extends to 0x000000FF, so it never matches the
- * 0xFFFFFFFF fade-out/stop request. */
+ * Track (enum bgm_track, low 8 bits) of the last fd2_set_bgm_track_with_fade call that
+ * was not skipped; a call for the same track again does nothing. It is stored even when
+ * no music driver is present.
+ *
+ * 0xFF is the initial value and what BGM_TRACK_STOP (-1) leaves here. The comparison
+ * zero-extends the byte (0x25982), so 0xFF never equals BGM_TRACK_STOP and a stop
+ * request is never skipped. */
 uint8 data_fd2_audio_bgm_last_set_track_id = 0xFF;
 
 /* data_fd2_audio_status_effect_sfx_handle_ptr @ 0x53B13
  *
- * Runtime-loaded pointer to the status-effect / spell SFX sample bank
- * (an FDOTHER.DAT entry buffer). Zero in the image; first use is a
- * write. fd2_load_status_effect_sfx and fd2_chapter_25_init clear it to
- * 0 then store the fd2_load_dat_resource() return pointer; many spell /
- * battle SFX readers pass it as the sample-bank base to
- * fd2_play_sfx_with_handle, and fd2_stop_and_free_status_effect_sfx
- * free()s it. Accessed as a single 32-bit value (MOV dword ptr). */
+ * Loaded SFX bank of the spell animations, passed to fd2_play_sfx_with_handle: a
+ * pointer to the bank data, not a handle. fd2_load_status_effect_sfx loads
+ * FDOTHER_SPELL_SFX_BANK into it. fd2_chapter_25_init loads
+ * FDOTHER_EARTHQUAKE_SFX_BANK instead, for its earthquake.
+ *
+ * fd2_stop_and_free_status_effect_sfx frees the bank and leaves the old address here;
+ * the next load overwrites it. */
 uint8 *data_fd2_audio_status_effect_sfx_handle_ptr;
 
 /* data_fd2_audio_bgm_sequence_data_buf_ptr @ 0x53EE0
  *
- * Runtime-loaded pointer to the current BGM sequence (an FDMUS.DAT
- * entry buffer) used by fd2_set_bgm_track_with_fade. Zero in the image;
- * the first access is a NULL test (skip AIL_stop_sequence on the very
- * first track), then it is overwritten by the fd2_load_dat_resource()
- * return pointer and passed to VMM_lock / AIL_init_sequence.
- * Accessed as a single 32-bit value (CMP/PUSH/MOV dword ptr [0x53EE0]). */
+ * Loaded FDMUS.DAT resource of the current music track, which the sequence handle
+ * data_fd2_audio_bgm_sequence_handle plays from; 0 until the first track is loaded.
+ *
+ * Only fd2_set_bgm_track_with_fade uses it. When it is not 0 the sequence is stopped
+ * first; fd2_load_dat_resource then frees the old buffer and returns the new one.
+ * BGM_TRACK_STOP only fades the volume and leaves the buffer loaded. */
 uint8 *data_fd2_audio_bgm_sequence_data_buf_ptr;

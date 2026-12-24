@@ -944,86 +944,71 @@ void fd2_render_status_screen_slide_frame(uint32 frame_idx,
     memmove((void *)SCREEN_BASE, (void *)workspace, SCREEN_SIZE);
 }
 
-/* ----------------------------------------------------------------
- * Walk-step composite left-edge clip offset @ 0x53AED  (.object2, zero-init)
+/* data_fd2_battle_compose_left_edge_clip_offset @ 0x53AED
  *
- * Per-frame X clip offset added into the battle tile-map composite source
- * byte offset. fd2_walk_step_left sets it to 0x18 (24px = one tile column)
- * just before each of the 6 composite passes (clips the leftmost column while
- * the +1-column-wide map slides in) and clears it to 0 right after, so the
- * static image is zero. Only the left-walk path touches it.
- * Read by fd2_composite_battle_tile_map at all three background branches as a
- * dword added directly into the source byte offset (next to the sub-pixel
- * offset @0x53AF5; the parallax row offset @0x53AF1 is scaled separately).
- * Mutable BSS (game has WRITE xrefs); all accesses are dword.
- * ---------------------------------------------------------------- */
+ * Bytes (pixels) fd2_composite_battle_tile_map adds to the address in the work area at
+ * which it draws the background; the tiles are not moved by it.
+ *
+ * fd2_walk_step_left composes one extra tile column to the left of the view. It sets
+ * this to TILE_SIZE for the compose call, so that the background still starts at the
+ * view itself, and back to 0 after it (0x130A6, 0x130E9). 0 at all other times. */
 uint32 data_fd2_battle_compose_left_edge_clip_offset;
 
-/* ----------------------------------------------------------------
- * Walk-step composite parallax scroll Y-row count @ 0x53AF1  (.object2, zero-init)
+/* data_fd2_battle_compose_parallax_scroll_y_rows @ 0x53AF1
  *
- * Top-margin row count for the scroll-up battle tile-map composite.
- * fd2_walk_step_up sets it to 0x18 just before each composite pass
- * (scroll-up render uses a +1 top-margin row from the lower workspace
- * position) and clears it to 0 right after, so the static image is zero.
- * Read by fd2_composite_battle_tile_map as a dword multiplied by 0x1C8
- * (dst stride) and added into the source/dst offset for parallax chapters.
- * ---------------------------------------------------------------- */
+ * Pixel rows fd2_composite_battle_tile_map moves the background down in the work area,
+ * counted in WORK_AREA_PITCH. It applies to every chapter with a background, not only
+ * to those with a parallax background; the tiles are not moved by it.
+ *
+ * fd2_walk_step_up composes one extra tile row above the view unless the view origin y
+ * is 0. It sets this to TILE_SIZE for that compose call, so that the background still
+ * starts at the view itself, and back to 0 after it (0x132B3, 0x132E6). 0 at all other
+ * times. Vertical counterpart of data_fd2_battle_compose_left_edge_clip_offset. */
 uint32 data_fd2_battle_compose_parallax_scroll_y_rows;
 
-/* ----------------------------------------------------------------
- * Walk-step composite sub-pixel scroll offset @ 0x53AF5  (.object2, zero-init)
+/* data_fd2_battle_compose_walk_step_sub_pixel_offset @ 0x53AF5
  *
- * Shared smooth-scroll byte-offset accumulator for the walk-step slide; one
- * global serves whichever axis is currently stepping (only one walk-step runs
- * at a time). Each of the four direction steps adds its per-frame scroll delta
- * once per slide frame (6 frames) and resets it to 0 at step end:
- *   fd2_walk_step_down  : += +0x720 (vertical)   / 0 when not scrolling
- *   fd2_walk_step_up    : += -0x720 (vertical)   / 0
- *   fd2_walk_step_right : += +4     (horizontal) / 0
- *   fd2_walk_step_left  : += -4     (horizontal) / 0
- * Read by fd2_composite_battle_tile_map as a dword added unscaled into the
- * background-blit source byte offset, alongside the left-edge clip offset
- * (@0x53AED). Mutable BSS (game has WRITE xrefs); all accesses are dword.
+ * Bytes the view has scrolled in the work area during the current walk step; whole
+ * pixels, on either axis. fd2_composite_battle_tile_map adds it to the address at which
+ * it draws the background. The walk step copies the view to the screen from an address
+ * moved by the same amount, so the background rectangle keeps its place on the screen
+ * while the tiles scroll.
  *
- * NOTE: the name omits an axis on purpose -- this single accumulator is
- * axis-agnostic, carrying the X byte-offset during left/right steps and the
- * Y offset during up/down, so no per-axis name would be accurate.
- * ---------------------------------------------------------------- */
+ * When the view scrolls with the unit, each of the WALK_STEP_FRAME_COUNT frames adds
+ * WALK_STEP_PIXELS_PER_FRAME for fd2_walk_step_right, minus that for _left, and the
+ * same times WORK_AREA_PITCH for _down and _up; otherwise it stays 0. Every step ends
+ * by setting it to 0. Negative steps wrap in the unsigned address sum. */
 uint32 data_fd2_battle_compose_walk_step_sub_pixel_offset;
 
-/* ----------------------------------------------------------------
- * Walk-step horizontal (X) parallax scroll offset @ 0x53B07  (.object2, zero-init)
+/* data_fd2_battle_walk_anim_x_scroll_offset @ 0x53B07
  *
- * Cumulative window/sub-pixel X scroll accumulator for the smooth walk-step
- * slide; horizontal counterpart of data_fd2_battle_walk_anim_y_scroll_rows.
- * fd2_walk_step_left seeds it to 6, fd2_walk_step_right seeds it to 0; both
- * then add the per-frame window-scroll flag into it on each of the 6 slide
- * frames (left: -1 when scrolling, else 0; right: +1 when scrolling, else 0)
- * and clear it to 0 after the step completes, so the static image is zero.
- * In practice the value stays in [0, 6].
- * Read by fd2_composite_battle_tile_map for the extra-wide parallax chapters
- * (0x11/0x15/0x16/0x1B): declared signed int (dword accesses); the reader
- * does a signed divide by 2 (SAR/SUB/SAR idiom @ 0x12055) and adds the result
- * into the static-background source offset.
- * ---------------------------------------------------------------- */
+ * Horizontal position of the view during a walk step, in sixths of a tile (0 to
+ * WALK_STEP_FRAME_COUNT) to the right of the view origin that the step passes to
+ * fd2_composite_battle_tile_map. Half of it is added to the source column of the
+ * parallax background (CH18, CH22, CH23, CH28), which moves 3 pixels per tile column;
+ * other chapters do not use it.
+ *
+ * fd2_walk_step_right starts at 0 and adds 1 per frame while the view scrolls.
+ * fd2_walk_step_left passes view origin x - 1, so it starts at WALK_STEP_FRAME_COUNT
+ * and subtracts 1 per frame while the view scrolls. Without scrolling the value stays
+ * at its start. Both set it to 0 at the end of the step.
+ *
+ * Signed because the reader divides it as a signed number (0x1204E-0x1205A); it is
+ * never negative. */
 int32 data_fd2_battle_walk_anim_x_scroll_offset;
 
-/* ----------------------------------------------------------------
- * Walk-step vertical (Y) parallax scroll row counter @ 0x53B0B  (.object2, zero-init)
+/* data_fd2_battle_walk_anim_y_scroll_rows @ 0x53B0B
  *
- * Cumulative row-scroll counter for the smooth 6-frame walk-step slide, the
- * Y/row counterpart of data_fd2_battle_walk_anim_x_scroll_offset.
- * fd2_walk_step_down clears it to 0 before the slide loop and adds the
- * per-frame window-scroll flag (0 / +1) into it each of the 6 slide frames;
- * fd2_walk_step_up seeds it to 6 (or 0 when view_window_origin_y == 0) and
- * adds the per-frame delta (-1 / 0) each frame. Both reset it to 0 after the
- * step completes, so the static image is zero.
- * Read by fd2_composite_battle_tile_map for the extra-wide parallax chapters
- * (0x11/0x15/0x16/0x1B) only: the value is signed-divided by 3 (asm uses the
- * MOV/SAR EDX,0x1f + IDIV signed-divide idiom), multiplied by the row stride,
- * and added into the background source offset. Typed signed int because of the
- * IDIV read idiom, not the range: the writers keep it in [0,6], never negative
- * at the read site. All accesses are dword (32-bit).
- * ---------------------------------------------------------------- */
+ * Vertical position of the view during a walk step, in sixths of a tile (0 to
+ * WALK_STEP_FRAME_COUNT) below the view origin that the step passes; counterpart of
+ * data_fd2_battle_walk_anim_x_scroll_offset. A third of it is added to the source row
+ * of the parallax background, which moves 2 rows per tile row.
+ *
+ * fd2_walk_step_down starts at 0 and adds 1 per frame while the view scrolls.
+ * fd2_walk_step_up passes view origin y - 1, so it starts at WALK_STEP_FRAME_COUNT and
+ * subtracts 1 per frame while the view scrolls. When origin y is 0 it passes the origin
+ * itself and starts at 0. Both set it to 0 at the end of the step.
+ *
+ * Signed because the reader divides it with IDIV (0x12064-0x1206E); it is never
+ * negative. */
 int32 data_fd2_battle_walk_anim_y_scroll_rows;
