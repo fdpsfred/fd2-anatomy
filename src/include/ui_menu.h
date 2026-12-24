@@ -317,13 +317,13 @@ extern uint32 data_fd2_battle_view_window_origin_x;                     /* 0x53A
 extern uint32 data_fd2_battle_view_window_origin_y;                     /* 0x53AAD */
 extern uint32 data_fd2_battle_cursor_world_x;                           /* 0x53AB1 */
 extern uint32 data_fd2_battle_cursor_world_y;                           /* 0x53AB5 */
-extern int32  data_fd2_battle_cursor_screen_x;                          /* 0x53AB9 -- signed: move handlers compare JGE/JLE; goes negative scrolling to map left edge */
-extern int32  data_fd2_battle_cursor_screen_y;                          /* 0x53ABD -- signed: move handlers compare JGE/JLE; goes negative scrolling to map top edge */
+extern int32  data_fd2_battle_cursor_screen_x;                          /* 0x53AB9  signed, can be negative */
+extern int32  data_fd2_battle_cursor_screen_y;                          /* 0x53ABD  signed, can be negative */
 
 extern uint8  data_fd2_ui_click_debounce_skip_count;                    /* 0x51A42 */
 extern uint8  data_fd2_ui_terrain_hud_user_enabled;                     /* 0x51AAB */
 extern uint8  data_fd2_ui_game_speed_flag;                              /* 0x53AF9 */
-extern int32 data_fd2_ui_menu_cursor_idx;                               /* 0x53C57  cursor of the current menu: a menu_slot in cross menus, a dialog_choice after a yes/no prompt */
+extern int32 data_fd2_ui_menu_cursor_idx;                               /* 0x53C57  selected entry of the open menu or prompt */
 extern int32  data_fd2_ui_menu_scroll_offset;                           /* 0x5412F  first visible cell of the list */
 extern int32  data_fd2_ui_menu_list_item_count;                         /* 0x5413F  number of entries of the list on screen */
 extern uint32 data_fd2_ui_menu_saved_cursor_idx;                        /* 0x5414B */
@@ -359,7 +359,7 @@ extern const uint8 data_fd2_chapter_intro_portrait_pose_x_column_table[18];     
 extern const uint8 data_fd2_chapter_intro_portrait_pose_y_row_table[18];  /* 0x52647 */
 
 extern int32  data_fd2_ui_town_menu_cursor; /* enum town_menu_option */  /* 0x5412B  facility selected on the town menu */
-extern uint8 *data_fd2_ui_menu_screen_sprite_atlas_buf_ptr;             /* 0x54147  FDOTHER.DAT sprite set of the current town screen */
+extern uint8 *data_fd2_ui_menu_screen_sprite_atlas_buf_ptr;             /* 0x54147  FDOTHER.DAT sprite set of the current town, save or load screen */
 extern uint8 *data_fd2_ui_menu_candidate_array_ptr;                     /* 0x54143 */
 /* per-job revive/promote price multiplier (signed int16), indexed by
  * job_id-1; promote/revive grid price = char.level * table[job_id-1]. */

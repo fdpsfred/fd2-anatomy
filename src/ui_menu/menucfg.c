@@ -506,23 +506,12 @@ void fd2_maybe_free_speed_mode_sfx_bank(void)
     }
 }
 
-/* ----------------------------------------------------------------
- * data_fd2_audio_speed_mode_attack_sfx_bank_buf_ptr @ 0x53B0F  (4 bytes, .object2)
+/* data_fd2_audio_speed_mode_attack_sfx_bank_buf_ptr @ 0x53B0F
  *
- * Speed-mode attack-hit SFX sample bank pointer (NOT a walk-animation
- * overlay -- the only reader uses it solely as an SFX bank base). Holds
- * FDOTHER.DAT resource index 0x40, the SFX sample bank used for weapon
- * attack-hit sounds while fast/speed mode is on. Sibling of the audio-domain
- * SFX banks (data_fd2_audio_fdother_sfx_bank_buf_ptr = FDOTHER.DAT[0x1F],
- * the default bank loaded at startup); this one is loaded lazily only in
- * fast mode and holds index 0x40 instead.
+ * SFX bank FDOTHER_SPEED_MODE_HIT_SFX_BANK of FDOTHER.DAT, with the hit and miss
+ * sounds that fd2_animate_attack_hit_sequence plays in fast mode.
  *
- * NULL in the initial image (zero-bss); first touched by a write. When fast
- * mode is on, fd2_maybe_load_speed_mode_sfx_bank stores NULL then assigns the
- * fd2_load_dat_resource(FDOTHER.DAT, 0, 0x40) result here;
- * fd2_maybe_free_speed_mode_sfx_bank frees it; fd2_animate_attack_hit_sequence
- * passes it as the sfx_table_base (arg1) to fd2_play_sfx_with_handle. When
- * fast mode is off it stays NULL and is never read. Accessor: MOV dword ptr
- * [0x53B0F] (32-bit), a single pointer-sized SFX-bank handle.
- * ---------------------------------------------------------------- */
+ * Allocated only while data_fd2_ui_game_speed_flag is set, and only for the NPC
+ * and the enemy phase: fd2_run_full_turn_cycle loads it before each of them and
+ * frees it after. The pointer is not cleared by the free (0x1A804). */
 uint8 *data_fd2_audio_speed_mode_attack_sfx_bank_buf_ptr;

@@ -335,95 +335,75 @@ void fd2_pan_cursor_and_window(int target_origin_x, int target_origin_y)
     }
 }
 
-/* ----------------------------------------------------------------
- * Battle viewport window origin X (tile column of left edge) @ 0x53AA9
+/* data_fd2_battle_view_window_origin_x @ 0x53AA9
  *
- * Runtime camera-scroll state, not a constant. Zero at load (BSS);
- * first set by battle/chapter init + save-load, then incremented/
- * decremented by the cursor-move and pan functions above as the
- * viewport scrolls horizontally. uint32 matches the DWORD access
- * width seen in the writers (INC/CMP dword ptr [0x53AA9]); range is a
- * small non-negative tile column (0 .. map_width_tiles - 13).
- * ---------------------------------------------------------------- */
+ * Map column shown at the left edge of the battle view, in tiles. A map column
+ * minus this value is the column in the view.
+ *
+ * The cursor moves and the walk steps scroll it one tile at a time and stop at 0
+ * and at data_fd2_battle_map_width_tiles - BATTLE_VIEW_COLS.
+ * fd2_pan_cursor_and_window moves it to any target without checking the map
+ * edge. Loading a battle save, the start of a battle and some chapter scenes set
+ * it directly.
+ *
+ * The original compares it signed (0x12709). It is declared uint32 because
+ * fd2_cast_earthquake_spell_with_screen_shake needs unsigned operands to
+ * compile to the original's order of evaluation (0x21682-0x216CB); code that
+ * depends on the sign casts to int. */
 uint32 data_fd2_battle_view_window_origin_x;
 
-/* ----------------------------------------------------------------
- * Battle viewport window origin Y (tile row of top edge) @ 0x53AAD
+/* data_fd2_battle_view_window_origin_y @ 0x53AAD
  *
- * Runtime camera-scroll state, not a constant. Zero at load (BSS);
- * first set by battle/chapter init + save-load, then incremented/
- * decremented by the cursor-move and pan functions above as the
- * viewport scrolls vertically. uint32 matches the DWORD access width
- * seen in the writers (DEC/INC/CMP/MOV dword ptr [0x53AAD]); range is
- * a small non-negative tile row (0 .. map_height_tiles - 8).
- * ---------------------------------------------------------------- */
+ * Map row shown at the top edge of the battle view, in tiles; the vertical
+ * counterpart of data_fd2_battle_view_window_origin_x. The scrolling stops at 0
+ * and at data_fd2_battle_map_height_tiles - BATTLE_VIEW_ROWS. */
 uint32 data_fd2_battle_view_window_origin_y;
 
-/* ----------------------------------------------------------------
- * Battle cursor world X (tile column the cursor points at) @ 0x53AB1
+/* data_fd2_battle_cursor_world_x @ 0x53AB1
  *
- * Runtime cursor state, not a constant. Zero at load (BSS); first set
- * by battle/chapter init + save-load (engine init loads it from the
- * map header via MOVZX byte->dword), then incremented/decremented by
- * the cursor-move, walk-step and pan functions as the cursor traverses
- * the map. uint32 matches the DWORD access width seen in every
- * reader/writer (INC/CMP/MOV dword ptr [0x53AB1]); range is a small
- * non-negative tile column (0 .. map_width_tiles - 1).
- * ---------------------------------------------------------------- */
+ * Map column of the battle cursor, in tiles. It equals
+ * data_fd2_battle_view_window_origin_x + data_fd2_battle_cursor_screen_x; the
+ * cursor moves, the walk steps and fd2_pan_cursor_and_window change it together
+ * with one of the two.
+ *
+ * The arrow keys keep it within 0..data_fd2_battle_map_width_tiles - 1. A walk
+ * step moves it with the unit even when the cursor is on another tile.
+ * fd2_scan_chars_along_line_with_team_filter borrows it to step along a line of
+ * tiles and restores it (0x14A5A-0x14B0A).
+ *
+ * The original compares it signed (0x12D09). It is declared uint32 because
+ * fd2_execute_ai_item_use needs unsigned operands to compile to the original's
+ * order of evaluation (0x151EC-0x15242). */
 uint32 data_fd2_battle_cursor_world_x;
 
-/* ----------------------------------------------------------------
- * Battle cursor world Y (tile row the cursor points at) @ 0x53AB5
+/* data_fd2_battle_cursor_world_y @ 0x53AB5
  *
- * Runtime cursor state, not a constant. Zero at load (BSS); first set
- * by battle/chapter init + save-load (engine init / chapter-end
- * handlers store it, init zeroes the whole cursor/window block at
- * 0x53AA9..0x53ABD), then incremented/decremented by the cursor-move,
- * walk-step and pan functions as the cursor traverses the map. uint32
- * matches the DWORD access width seen in every reader/writer
- * (DEC/INC/CMP/MOV dword ptr [0x53AB5]); range is a small
- * non-negative tile row (0 .. map_height_tiles - 1).
- * ---------------------------------------------------------------- */
+ * Map row of the battle cursor, in tiles; the vertical counterpart of
+ * data_fd2_battle_cursor_world_x. The arrow keys keep it within
+ * 0..data_fd2_battle_map_height_tiles - 1. */
 uint32 data_fd2_battle_cursor_world_y;
 
-/* ----------------------------------------------------------------
- * Battle cursor screen X (cursor column within the 13-tile viewport) @ 0x53AB9
+/* data_fd2_battle_cursor_screen_x @ 0x53AB9
  *
- * Runtime cursor state, not a constant. SIGNED int: the move handlers
- * fd2_cursor_move_left/right compare it against the viewport edges with
- * SIGNED branches (JGE/JLE), and it DOES go negative when the cursor or a
- * walking char reaches the map's left edge -- once view_window_origin_x
- * hits 0 the walk-step inner branch keeps decrementing cursor_screen_x
- * past 0. Declaring it unsigned makes those edge comparisons unsigned
- * (JAE/JB), which mis-classifies a negative column as a huge value and
- * takes the wrong scroll-vs-inner-step branch.
+ * Column of the battle cursor in the battle view, in tiles: 0 is the left edge,
+ * BATTLE_VIEW_COLS - 1 the right edge. It keeps its value while the view
+ * scrolls under the cursor.
  *
- * Zero at load (BSS); first set by engine init / save-load (MOVZX
- * byte->dword from the map header at 0x1040C), then INC/DEC by the
- * cursor-move and walk-step functions. Width is dword (every access is
- * dword ptr [0x53AB9]).
- * ---------------------------------------------------------------- */
+ * Signed: the cursor moves compare it with JLE and JGE (0x11C19, 0x11C73), and it
+ * can be negative. fd2_walk_step_left chooses between scrolling and
+ * decrementing this value by the column of the walking unit, not by this value,
+ * so it can fall below 0 when a chapter scene walks a unit that the cursor is not
+ * on. */
 int32 data_fd2_battle_cursor_screen_x;
 
-/* ----------------------------------------------------------------
- * Battle cursor screen Y (cursor row within the on-screen viewport) @ 0x53ABD
+/* data_fd2_battle_cursor_screen_y @ 0x53ABD
  *
- * Runtime cursor state, not a constant. SIGNED int: the move handlers
- * fd2_cursor_move_up/down compare it against the top/bottom viewport edges
- * with SIGNED branches (JGE/JLE; e.g. < 2 to scroll up, <= 5 to step down),
- * and it DOES go negative in a cinematic walk that reaches the map top --
- * once view_window_origin_y hits 0 the walk-step scroll branch is disabled
- * (its origin_y != 0 guard fails) so the inner branch keeps decrementing
- * cursor_screen_y past 0. The chapter-1 prologue walk-up does exactly this;
- * with an unsigned declaration the subsequent dialog camera pan reads the
- * negative row as a huge value, mis-takes the scroll branch in
- * fd2_cursor_move_down and scrolls the view to the map bottom (the prologue
- * "scene jumps back to the bottom" bug). Signed is required for a faithful
- * match to the original's JGE/JLE.
+ * Row of the battle cursor in the battle view, in tiles: 0 is the top edge,
+ * BATTLE_VIEW_ROWS - 1 the bottom edge. The vertical counterpart of
+ * data_fd2_battle_cursor_screen_x.
  *
- * Zero at load (BSS); cleared to 0 by fd2_init_battle_state_for_chapter
- * (0x2064B) and set from the save header via MOVZX byte->dword in save-load
- * (pBuf[0x30CB] at 0x10415), then INC/DEC by the cursor-move and walk-step
- * functions. Width is dword (every access is dword ptr [0x53ABD]).
- * ---------------------------------------------------------------- */
+ * Signed for the same reasons: the compares are JGE and JLE (0x11B62, 0x11BBA),
+ * and fd2_walk_step_up decrements it without a lower bound (0x13205). Read as
+ * unsigned, a negative row would make fd2_cursor_move_down scroll the view
+ * instead of moving the cursor. */
 int32 data_fd2_battle_cursor_screen_y;

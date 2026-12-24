@@ -660,52 +660,46 @@ int /* enum inline_action_result */ fd2_player_inline_action_menu_dispatch(int c
 
 /* ---- file-scope data owned by menu.c ---- */
 
-/*
- * data_fd2_ui_click_debounce_skip_count @ 0x51A42 (.object2), 1 byte.
- * Click/keypress debounce counter for the Space/Enter action path in
- * fd2_game_main_loop: while >0 it is decremented (one skipped press per
- * frame); once it reaches 0 the spin-wait-for-chapter-init logic engages.
- * Mutable state with a writer (DEC byte ptr [0x51A42]); initial value 0x03.
- */
+/* data_fd2_ui_click_debounce_skip_count @ 0x51A42
+ *
+ * Number of Space or Enter presses that fd2_game_main_loop still handles without
+ * running its wait for data_fd2_chapter_init_done_flag. Each press decrements it
+ * down to 0 (0x11892-0x1189B); nothing sets it again.
+ *
+ * It has no effect on the game: no press is dropped, and the wait it holds back
+ * sets the flag itself and ends at once. */
 uint8  data_fd2_ui_click_debounce_skip_count = 3;
 
-/*
- * data_fd2_chapter_pending_event_handler_idx @ 0x51A8F (.object2), 4 bytes.
- * Index into data_fd2_chapter_event_handler_table of the tile event the
- * acting unit has just triggered, or CHAPTER_EVENT_HANDLER_NONE. The action
- * loops of the player, the NPC and the enemy phases set it to
- * CHAPTER_EVENT_HANDLER_NONE before a unit acts;
- * fd2_check_tile_event_post_action stores the handler index of the event
- * record of the tile the unit stands on when that record names this unit.
- * After the action the loops call the indexed handler with the unit's index
- * when the value is not CHAPTER_EVENT_HANDLER_NONE.
- * Accessed as a full dword; the stored value is an 8-bit index. Initial
- * value 0xFF.
- */
+/* data_fd2_chapter_pending_event_handler_idx @ 0x51A8F
+ *
+ * Index into data_fd2_chapter_event_handler_table of the tile event the acting
+ * unit has triggered, or CHAPTER_EVENT_HANDLER_NONE.
+ *
+ * The player, NPC and enemy action loops set it to CHAPTER_EVENT_HANDLER_NONE
+ * before a unit acts. fd2_check_tile_event_post_action stores the handler_idx of
+ * the tile's tile_step_event when the event's trigger equals the trigger it was
+ * called with (enum tile_event_trigger, 0x13A8F). After the action the loops
+ * call the handler with the unit's runtime_char index. A later event of the same
+ * action replaces an earlier one. */
 uint32 data_fd2_chapter_pending_event_handler_idx = CHAPTER_EVENT_HANDLER_NONE;
 
-/*
- * data_fd2_battle_current_active_char_idx @ 0x53AE9 (.object2), 4 bytes.
- * Index of the party slot the turn cursor advances from -- a runtime battle
- * state scalar, zero-initialized (all bytes 0 in the image). The engine writes
- * it before it is ever read: fd2_load_save_and_init_engine sets it to 0 at the
- * end of a LOAD GAME, and fd2_run_full_turn_cycle sets it to 0 when a new player
- * turn begins. fd2_game_main_loop's "next actor" path reads it as the starting
- * slot, then writes back (slot+1, wrapping to 0 at party_member_count).
- * Accessed as a full dword (MOV EBX,dword ptr [0x53AE9] / MOV [0x53AE9],EAX);
- * used as an unsigned index into data_fd2_battle_runtime_char_array_ptr.
- */
+/* data_fd2_battle_current_active_char_idx @ 0x53AE9
+ *
+ * Index in data_fd2_battle_runtime_char_array_ptr where fd2_game_main_loop starts
+ * looking for the next player unit that can still act (Esc, Z or keypad 5). It
+ * is one past the unit found last, 0 after the last unit of the array (0x1184E);
+ * it is not the unit that is acting. Loading a battle save and the start of a
+ * player turn set it to 0. */
 uint32 data_fd2_battle_current_active_char_idx;
 
-/*
- * data_fd2_battle_player_action_result_code @ 0x53C53 (.object2), 4 bytes.
- * Player-turn action outcome flag, a runtime battle-state scalar that is
- * zero-initialized in the image (all bytes 0). The engine always writes it
- * before reading: fd2_player_action_menu_loop stores 0 at its entry
- * (MOV dword ptr [0x53C53],0x0), then later returns it as the function's
- * int result; fd2_item_command_menu_dispatch stores 1 on a committed GIVE.
- * Read back as a full dword (MOV EAX,dword ptr [0x53C53]) and compared
- * against 0 (CMP dword ptr [0x53C53],0x0) on several re-prompt paths.
- * 0 = "cancelled / no commit, re-prompt"; non-zero = "action committed".
- */
+/* data_fd2_battle_player_action_result_code @ 0x53C53
+ *
+ * 1 when the player's unit has given an item away in the current action menu,
+ * otherwise 0. fd2_player_action_menu_loop sets it to 0 on entry (0x188B3);
+ * fd2_item_command_menu_dispatch sets it to 1 after the give (0x1BFA7).
+ *
+ * It matters when Esc then leaves the action menu: with 0 the move is undone and
+ * the unit can be ordered again; with 1 the unit stays where it is and counts as
+ * having acted (0x18AA1, 0x18B50). fd2_player_action_menu_loop returns the value
+ * on that path. */
 uint32 data_fd2_battle_player_action_result_code;

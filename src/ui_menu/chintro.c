@@ -795,78 +795,57 @@ redraw_roster:
     return result;
 }
 
-/* ----------------------------------------------------------------
- * Global state owned by this translation unit.
+/* data_fd2_ui_menu_cursor_idx @ 0x53C57
  *
- * data_fd2_ui_menu_cursor_idx @ 0x53C57 (int32, 4 bytes, zero-init)
- *   Shared current-selection cursor index for the active modal menu
- *   (field command menu, options, settings, shop/inventory/spell/promote
- *   pickers, chapter-intro menu, etc). Runtime state: every menu-open
- *   site stores 0 here first, then key handlers bump it (e.g.
- *   fd2_settings_menu_input_step writes 0/1/2/3 for Home/Up/Left/Down,
- *   accessed as dword), and dispatch code reads it back. Never preset in
- *   the image; the linker places it in BSS (load-time zeroed).
- * ---------------------------------------------------------------- */
-int32 data_fd2_ui_menu_cursor_idx; /* cursor of the current menu: a menu_slot in cross menus, a dialog_choice after a yes/no prompt */
+ * Selected entry of whatever menu, list or prompt is open; all of them share
+ * this one global. What it counts depends on the menu:
+ *   cross menus                    enum menu_slot
+ *   fd2_dialog_yes_no_prompt_loop  enum dialog_choice
+ *   shop, tavern and church menus  option number, 0..FACILITY_OPTION_COUNT - 1
+ *   item, spell and member lists   index into the list, not into the visible part
+ *   save slot screen               save slot number, 0..SAVE_SLOT_COUNT - 1
+ * The value stays after the menu closes and the caller reads the choice from
+ * it, so a caller that needs it later must save it before the next prompt.
+ *
+ * fd2_execute_ai_item_use stores the used item's id here (0x1508B), with no
+ * menu open.
+ *
+ * Signed: the left key decrements it and then tests for < 0 (0x2D7EB-0x2D7F8). */
+int32 data_fd2_ui_menu_cursor_idx;
 
-/* ----------------------------------------------------------------
- * data_fd2_ui_menu_screen_sprite_atlas_buf_ptr @ 0x54147
- *   (uint8 * heap pointer, 4 bytes, zero-init)
+/* data_fd2_ui_menu_screen_sprite_atlas_buf_ptr @ 0x54147
  *
- *   Pointer to the chapter-intro / menu sprite atlas buffer loaded on
- *   demand from FDOTHER.DAT. The CONTINUE / chapter-intro /
- *   chapter-transition flows assign it the malloc'd buffer returned by
- *   fd2_load_dat_resource(FDOTHER, ..., entry), then later free() it and
- *   store 0 back. The atlas entry index depends on the screen: the CONTINUE
- *   dispatcher and chapter-transition menu use 0x0D; the chapter-intro menus
- *   reuse this same pointer with their own entries (main: 0x0C/0x1D/0x3F by
- *   cursor state, typeB: 0x0D, typeC: 0x0E). Write/free sites
- *   (e.g. fd2_main_menu_dispatcher @ 0x25F5D /
- *   0x260CF, fd2_chapter_transition_menu @ 0x2CCAF,
- *   fd2_run_chapter_intro_menu_main @ 0x2E3A7 / 0x2E694,
- *   fd2_run_chapter_intro_menu_typeB @ 0x2FCC1 / 0x2FF92,
- *   fd2_run_chapter_intro_menu_typeC @ 0x3076B).
+ * Sprite set of the current town, save or load screen, loaded from FDOTHER.DAT
+ * into a heap buffer. The int32 table at +6 gives the offset of each sprite
+ * from the start of the buffer.
  *
- *   Many render helpers read it as a base pointer and parse the atlas
- *   header (e.g. fd2_blit_money_digit_sprite @ 0x2D636:
- *   MOV EBX,[0x54147]; ADD EBX,[EBX+0x0E]; ADD EBX,4 -- sprite-record
- *   offset table at +0x0E). Cast to void * at the malloc/free sites;
- *   never preset in the image, so the linker places it in BSS
- *   (load-time zeroed).
- * ---------------------------------------------------------------- */
+ *   FDOTHER_CAMP_MENU_ATLAS   tavern (fd2_run_chapter_intro_menu_typeB), the
+ *                             load screen of fd2_main_menu_dispatcher and the
+ *                             save prompt of fd2_chapter_transition_menu
+ *   FDOTHER_SHOP_MENU_ATLAS, FDOTHER_SHOP_MENU_ATLAS_STATE_3 and _STATE_5
+ *                             shops (fd2_run_chapter_intro_menu_main)
+ *   FDOTHER_TOWN_MENU_ATLAS   church (fd2_run_chapter_intro_menu_typeC)
+ *
+ * Each loader passes the old pointer to fd2_load_dat_resource, which frees it
+ * when it is not 0. The screens free the buffer and store 0 on exit, except
+ * fd2_chapter_transition_menu, which leaves the freed address here (0x2CCBE),
+ * and the tavern when the player departs for the battle (0x2FE52), which
+ * neither frees nor clears it. */
 uint8 *data_fd2_ui_menu_screen_sprite_atlas_buf_ptr;
 
-/* ----------------------------------------------------------------
- * data_fd2_ui_menu_saved_cursor_idx @ 0x5414B (uint32, 4 bytes, zero-init)
- *   Persisted shop-menu cursor index, the saved companion to the live
- *   data_fd2_ui_menu_cursor_idx (0x53C57). fd2_run_buy_item_menu copies
- *   it into the live cursor before each panel re-open and snapshots the
- *   live cursor back into it after the input loop, so the highlight
- *   survives across the open/select/close dialog round trips
- *   (0x2F1B0: MOV EAX,[0x5414B]; MOV [0x53C57],EAX  and the reverse at
- *   0x2F1E9). The saved index is then used to fetch the chosen item id
- *   from the shop item-id array, e.g. 0x2F206:
- *   MOV EAX,[0x5414B]; MOVZX EBX,byte ptr [EAX+EBP*1] -- accessed as a
- *   full dword and treated as an unsigned offset into the byte array.
- *   fd2_run_chapter_intro_menu_main resets it on menu entry
- *   (0x2E4A1: MOV dword ptr [0x5414B],0x0). Never preset in the image,
- *   so the linker places it in BSS (load-time zeroed).
- * ---------------------------------------------------------------- */
+/* data_fd2_ui_menu_saved_cursor_idx @ 0x5414B
+ *
+ * Index of the item last selected in the BUY list of the current shop.
+ * fd2_run_buy_item_menu copies it to data_fd2_ui_menu_cursor_idx before it opens
+ * the list (0x2F1B0) and stores the cursor back when the list closes (0x2F1E9).
+ * Until the next pass it is the index of the item being bought in the shop's
+ * item id array, while data_fd2_ui_menu_cursor_idx serves the prompts and the
+ * member list. fd2_run_chapter_intro_menu_main sets it to 0 on entering a shop. */
 uint32 data_fd2_ui_menu_saved_cursor_idx;
 
-/* ----------------------------------------------------------------
- * data_fd2_ui_menu_saved_scroll_offset @ 0x5414F (int32, 4 bytes, zero-init)
- *   Persisted shop-menu scroll offset, the saved companion to the live
- *   data_fd2_ui_menu_scroll_offset (0x5412F). It pairs with the saved
- *   cursor index above: fd2_run_buy_item_menu copies it into the live
- *   scroll offset before each panel re-open and snapshots the live
- *   offset back into it after the input loop, so the visible scroll
- *   window survives across the open/select/close dialog round trips
- *   (0x2F1BA: MOV EAX,[0x5414F]; MOV [0x5412F],EAX  and the reverse at
- *   0x2F1F3: MOV EAX,[0x5412F]; MOV [0x5414F],EAX -- accessed as a full
- *   dword in every reference, never a byte/word slice).
- *   fd2_run_chapter_intro_menu_main resets it on menu entry alongside the
- *   saved cursor (0x2E4AB: MOV dword ptr [0x5414F],0x0). Never preset in
- *   the image, so the linker places it in BSS (load-time zeroed).
- * ---------------------------------------------------------------- */
+/* data_fd2_ui_menu_saved_scroll_offset @ 0x5414F
+ *
+ * Scroll position of the BUY list, saved and restored through
+ * data_fd2_ui_menu_scroll_offset together with
+ * data_fd2_ui_menu_saved_cursor_idx (0x2F1BA, 0x2F1F3). */
 int32 data_fd2_ui_menu_saved_scroll_offset;

@@ -974,48 +974,51 @@ void fd2_run_revive_menu_main(void)
     } while (1);
 }
 
-/* ----------------------------------------------------------------
- * UI slide-in/out animation render-workspace pointer (BSS, zero at rest).
+/* data_fd2_ui_slide_anim_accumulator_buf_ptr @ 0x53C5B
  *
- * data_fd2_ui_slide_anim_accumulator_buf_ptr @ 0x53C5B (.object2)
- *   Per-frame interpolated 320x200 (mode 13h) image buffer used by the
- *   menu slide-in/slide-out transitions (status / portrait / shop /
- *   promote / save / spell-select / chapter-intro). Assigned at runtime
- *   via malloc(64000) by each opener and free()d on close; never
- *   statically initialized, so it lives in BSS and rests at 0.
- * ---------------------------------------------------------------- */
+ * Work buffer of the panel slides, the first of three SCREEN_SIZE buffers with
+ * the layout of the screen. Each slide frame is put together here from the other
+ * two, data_fd2_ui_slide_bg_snapshot_buf_ptr (the screen without the panel) and
+ * data_fd2_ui_slide_composed_target_buf_ptr (the screen with the panel in place),
+ * and then copied to SCREEN_BASE.
+ *
+ * The function that opens a dialog box, a status screen or a list panel
+ * allocates all three, and the one that slides it out frees them. There is only
+ * one set, so one panel must be closed before the next opens. The pointers are
+ * not cleared after the free. */
 uint8 *data_fd2_ui_slide_anim_accumulator_buf_ptr;
 
-/* data_fd2_ui_slide_bg_snapshot_buf_ptr @ 0x53C5F (.object2)
- *   Pristine 320x200 background snapshot captured from VGA (0xA0000) at
- *   the start of each slide transition and used to restore the backdrop
- *   between frames. Same lifecycle as the accumulator above: assigned via
- *   malloc(64000) by each opener, free()d on close, never
- *   statically initialized -> lives in BSS, rests at 0. */
+/* data_fd2_ui_slide_bg_snapshot_buf_ptr @ 0x53C5F
+ *
+ * Copy of the screen taken before the panel slides in; one of the three buffers
+ * described at data_fd2_ui_slide_anim_accumulator_buf_ptr. It is the background
+ * of every slide frame and is copied back to the screen when the panel closes.
+ *
+ * The shop and church menus also draw the gold panel into it (0x2E42C, 0x307EB,
+ * 0x30FBC), so that the panel, with the current amount, is still on the screen
+ * when the dialog box has closed. */
 uint8 *data_fd2_ui_slide_bg_snapshot_buf_ptr;
 
-/* data_fd2_ui_slide_composed_target_buf_ptr @ 0x53C63 (.object2)
- *   Fully composed 320x200 target image for the slide transition: the
- *   background snapshot is copied in, then the status panel / inventory
- *   grid / portrait / shop / promote content is rendered on top, giving
- *   the final frame the animation slides toward. Same lifecycle as the
- *   two pointers above: assigned via malloc(64000) by each opener,
- *   free()d on close, never statically initialized -> lives in BSS, rests
- *   at 0. */
+/* data_fd2_ui_slide_composed_target_buf_ptr @ 0x53C63
+ *
+ * The screen with the panel drawn in its final place; one of the three buffers
+ * described at data_fd2_ui_slide_anim_accumulator_buf_ptr. It starts as a copy of
+ * the background; the slide functions cut the panel out of it.
+ *
+ * While a dialog box is open, fd2_dialog_yes_no_prompt_loop stores the current
+ * screen, text included, here (0x199A6) and builds its prompt over it.
+ * fd2_render_recruitment_select_screen composes each frame of its screen here. */
 uint8 *data_fd2_ui_slide_composed_target_buf_ptr;
 
-/* data_fd2_ui_menu_candidate_array_ptr @ 0x54143 (.object2)
- *   Universal scrollable-menu candidate pointer: points at the byte array
- *   of valid candidate ids currently shown in the active menu/grid. Paired
- *   with the visible-row count @ 0x5413F. Each menu flow assigns it to a
- *   local byte[] up front (writers: fd2_run_buy_item_menu sets it to the
- *   equip-eligible char-id list; fd2_revive_member_select_loop and
- *   fd2_promote_member_select_loop set it to the promotable-member /
- *   candidate-class list); the chapter-intro panel renderer reads it back
- *   as candidate_array_ptr[scroll_offset + i] (a byte index into the
- *   portrait/sprite cache). Asm: store at 0x2F24C is MOV [0x54143],EAX with
- *   EAX = ESP (address of a stack-local byte[32]) -> a single 4-byte
- *   pointer slot; reads are byte-wide. Never statically initialized -> lives
- *   in BSS, rests at 0. (Ghidra previously mis-labeled this as
- *   chapter_intro_face_table_ptr after its first-observed chapter-face use.) */
+/* data_fd2_ui_menu_candidate_array_ptr @ 0x54143
+ *
+ * Members offered by the open portrait list: one byte per entry, the member's
+ * runtime_char index, which is also its portrait cache slot. The number of
+ * entries is data_fd2_ui_menu_list_item_count.
+ *
+ * It points to an array on the stack of the menu function that shows the list
+ * (fd2_run_buy_item_menu, fd2_run_revive_menu_main,
+ * fd2_run_class_promotion_menu_main) and is not cleared when that returns. Only
+ * fd2_render_chapter_intro_dialog_panels reads it, in mode
+ * MENU_PANEL_PORTRAIT_ROW. */
 uint8 *data_fd2_ui_menu_candidate_array_ptr;
