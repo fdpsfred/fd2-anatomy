@@ -89,7 +89,7 @@ TAVERN_KEYS = ("up", "down", "enter")
 # scan codes of the keys the macro sends on the place menu that the hotkey test could swallow
 # (Esc 0x01, Enter 0x1C; the arrows are tested before the hotkey). Public PC/AT scan codes.
 PLACE_MENU_SCANS = (0x01, 0x1C)
-METADATA = re.compile(r"\bchapter_intro_metadata_entry\s+data_fd2_chapter_town_metadata_table\[\s*(\d+)\s*\]"
+METADATA = re.compile(r"\bchapter_town_metadata_entry\s+data_fd2_chapter_town_metadata_table\[\s*(\d+)\s*\]"
                       r"[^\n]*?/\*\s*(0x[0-9A-Fa-f]+)")
 METADATA_SIZE = re.compile(r"\bASSERT_SIZE\(\s*chapter_town_metadata_entry\s*,\s*(\d+)\s*\)")
 

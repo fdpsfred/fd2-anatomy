@@ -4,7 +4,7 @@
 
 從補拍快照 `snap/battle_field_menu.md`（CH02 戰場，指令選單開著，備份緩衝區是 `fd2_open_cross_menu_with_slide` 剛存下的內容）直接呼叫：先以快照中的游標格呼叫一次，再以 `set` 把游標移到戰場視窗的左上角（0, 0）與右下角（12, 7）各呼叫一次。兩個角落時區塊超出視窗一格，仍落在工作區內視窗四周的邊界中。
 
-在 `fd2_close_cross_menu_with_slide` 的畫格迴圈中的呼叫，由 `close_settings_dialog_with_slide.md` 追蹤；那份規格也比較收起動畫函式本身的總數。
+在 `fd2_close_cross_menu_with_slide` 的畫格迴圈中的呼叫，由 `close_cross_menu_with_slide.md` 追蹤；那份規格也比較收起動畫函式本身的總數。
 
 指紋：
 

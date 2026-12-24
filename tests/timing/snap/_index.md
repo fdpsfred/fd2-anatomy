@@ -4,9 +4,9 @@
 
 | 規格 | 情境 | 檢查點 | 用它的計數規格 |
 | --- | --- | --- | --- |
-| `battle_field_menu.md` | CH02 戰場，空格按 `Enter` 開出的指令選單 | 穩定 | `close_settings_dialog_with_slide.md` |
+| `battle_field_menu.md` | CH02 戰場，空格按 `Enter` 開出的指令選單 | 穩定 | `close_cross_menu_with_slide.md` |
 | `battle_march_prompt.md` | CH02 戰場，指令選單「出擊」的是／否確認框 | 不穩定（確認框等待時抽亂數） | `animate_dialog_page_advance_collapse.md`、`dialog_pixel_blits.md`、`dialog_yes_no_prompt_loop.md` |
-| `town_shop_menu.md` | CH02 城鎮，武器店的四向選單 | 不穩定（商店選單等待時抽亂數） | `animate_chapter_intro_dialog_wings.md`、`animate_money_decrement.md`、`animate_money_increment.md`、`blit_money_digit_sprite.md` |
+| `town_shop_menu.md` | CH02 城鎮，武器店的四向選單 | 不穩定（商店選單等待時抽亂數） | `animate_town_menu_options_spread.md`、`animate_money_decrement.md`、`animate_money_increment.md`、`blit_money_digit_sprite.md` |
 | `town_shop_menu_ch10.md` | CH10 城鎮（隊伍 11 人），武器店的四向選單 | 不穩定（商店選單等待時抽亂數） | `party_roster_grid.md` |
 
 ```
