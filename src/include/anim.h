@@ -435,7 +435,7 @@ extern uint8 *data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr;    /* 0x541
  * separate scalars do NOT -- their order in _BSS is the compiler's choice
  * (WCC386 does not keep the definition order), and another order feeds
  * garbage pointers to the RLE blitter (the special-attack cinematic crash). */
-extern uint8 *data_fd2_battle_special_cinematic_bg_layers[CINEMATIC_BG_LAYER_COUNT];           /* 0x5410B[3] */
+extern uint8 *data_fd2_battle_special_cinematic_bg_layers[CINEMATIC_BG_LAYER_COUNT];           /* 0x5410B  indexed by a frame counter modulo 3 */
 extern combat_bubble_pos data_fd2_battle_combat_speech_bubble_pos_pairs[2]; /* 0x53A30  [0] = defender, [1] = attacker; [1].x == -1 means the defender cannot counter */
 
 extern uint32 data_fd2_battle_compose_left_edge_clip_offset;            /* 0x53AED */

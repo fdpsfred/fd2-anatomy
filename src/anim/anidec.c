@@ -42,22 +42,29 @@
 static uint8 *g_ani_cursor;
 #endif
 
-/* ANI frame decoder output state @ 0x52760..0x52769, set once per playback by
- * fd2_ani_decoder_set_target_buffer before the frame loop of
- * fd2_play_ani_file_animation_sequence. */
-
-/* Byte count of the whole pixel output area @ 0x52760. The whole-target
- * chunk handlers fill, copy or RLE-decode exactly this many bytes from
- * data_fd2_animation_ani_decoder_dst_buf. The only caller passes 0xFA00, one
- * 320x200 screen. */
+/* data_fd2_animation_ani_decoder_target_size @ 0x52760
+ *
+ * Byte count of the whole pixel output area of the ANI frame decoder. The three
+ * chunk handlers that write the whole area (0x36B96, 0x36BB2, 0x36BD9) produce this
+ * many bytes. The only caller of fd2_ani_decoder_set_target_buffer passes 0xFA00,
+ * one 320x200 screen (0x20485).
+ * This and the two pointers after it are the output state of the decoder, set by
+ * fd2_ani_decoder_set_target_buffer once per playback, before the first frame. */
 uint16 data_fd2_animation_ani_decoder_target_size;
 
-/* Base of the pixel output area @ 0x52762. The whole-target handlers write
- * from offset 0; the sparse handlers write at base + offset. */
+/* data_fd2_animation_ani_decoder_dst_buf @ 0x52762
+ *
+ * Start of the pixel output area; the only caller passes 0xA0000, the VGA memory
+ * (0x20480). The whole-area chunk handlers write from here; the sparse ones write
+ * at this address plus a 16-bit offset from the stream (0x36C15, 0x36C2E, 0x36C58).
+ * See data_fd2_animation_ani_decoder_target_size. */
 uint8 *data_fd2_animation_ani_decoder_dst_buf;
 
-/* Base of the 0x300-byte palette output area @ 0x52766. Only written through:
- * the four palette chunk handlers store 256 RGB triples here. */
+/* data_fd2_animation_ani_decoder_palette_buf @ 0x52766
+ *
+ * Start of the 0x300-byte palette output area, 256 entries of 3 bytes. The four
+ * palette chunk handlers write it; one of them replaces only runs of entries
+ * (0x36B52). See data_fd2_animation_ani_decoder_target_size. */
 uint8 *data_fd2_animation_ani_decoder_palette_buf;
 
 /* ----------------------------------------------------------------

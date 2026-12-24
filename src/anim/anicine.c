@@ -7,119 +7,83 @@
 #include <stdlib.h>
 #include <conio.h>
 
-/* ----------------------------------------------------------------
- * Owned global data (definition; extern in anim.h).
+/* data_fd2_battle_scripted_cinematic_mode_or_terrain_idx @ 0x540FF
  *
- * data_fd2_battle_scripted_cinematic_mode_or_terrain_idx @ 0x540FF
- *   Dual-purpose scripted-cinematic mode flag / forced terrain-index
- *   latch for the full combat cinematic. Zero in the normal battle path.
- *   The writers store a non-zero value before the cinematic reads it,
- *   then it is latched to 1: fd2_play_full_combat_cinematic here,
- *   fd2_play_game_ending_cinematic in aniend.c (stores the per-duel
- *   scripted-outcome table value before each credit-roll cinematic), and
- *   the ch25 scripted event. When non-zero, scripted mode is ON and the
- *   same value is reused as the forced spotlight / split-bg terrain
- *   index here. Readers also use non-zero as a mute / scripted-outcome
- *   gate: fd2_play_sfx_with_handle and fd2_play_sfx_sample_from_bank in
- *   audio.c silence SFX (their comments name it tutorial_mode_flag), and
- *   fd2_execute_combat_hit_cinematic forces the hit-outcome rolls to 0.
- *   Accessed as a full 32-bit word at every site; zero-initialized
- *   (.bss).
- * ---------------------------------------------------------------- */
+ * Scripted mode of the combat cinematic, and the terrain it uses. 0 = a normal
+ * fight. Non-zero = scripted mode: fd2_play_full_combat_cinematic takes the value
+ * as the BG.DAT index of the spotlight backdrop and the TAI.DAT index of the
+ * platform (0x28C15-0x28C3C; TAI_EMPTY for three character forms).
+ * In scripted mode the hit outcome is not rolled and all its fields are 0
+ * (0x294A0, 0x294EF), the defender always strikes back, and the two SFX players
+ * return without playing (0x25ABE, 0x25B6D).
+ * Written by fd2_play_game_ending_cinematic, one terrain per staff roll duel
+ * (0x2C2A0), and set to 1 by fd2_play_full_combat_cinematic before the strike back
+ * (0x28EF1). With the value 1, fd2_execute_combat_hit_cinematic returns after the
+ * last impact frame (0x29B27). Nothing sets it back to 0. */
 uint32 data_fd2_battle_scripted_cinematic_mode_or_terrain_idx;
 
-/* ----------------------------------------------------------------
- * data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr @ 0x54103
- *   Heap pointer to the "B" split-screen background RLE buffer used
- *   by the full combat cinematic when the defender is counter-capable
- *   (separate idle FIGANI present). Owner/writer:
- *   fd2_play_full_combat_cinematic here -- zeroed first, then assigned
- *   the malloc-backed result of fd2_load_dat_resource(BG.DAT), swapped
- *   with the spotlight background when the attacker is enemy-team, blit
- *   to the framebuffer, and finally freed. Also read by
- *   fd2_execute_combat_hit_cinematic (passed to the bg scroll
- *   transitions). Accessed as a full 32-bit pointer at every site;
- *   zero-initialized at rest (.bss), populated only at runtime.
- * ---------------------------------------------------------------- */
+/* data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr @ 0x54103
+ *
+ * BG.DAT image (RLE, heap) of the attacker's scene in a combat cinematic that shows
+ * the two units in separate scenes. fd2_play_full_combat_cinematic loads it only
+ * when lead_in_scene of the attacker's attack sheet is not 0, and frees it at the
+ * end without clearing the pointer.
+ * It is loaded with the backdrop number of the unit that is not the spotlight unit
+ * (0x28DAA); when the attacker is on TEAM_ENEMY it is then swapped with
+ * data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr (0x28DFD-0x28E16), so that
+ * it always ends up as the attacker's. fd2_execute_combat_hit_cinematic uses it to
+ * scroll back to the attacker before another strike (0x29BDE, 0x29C58). */
 uint8 *data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr;
 
-/* ----------------------------------------------------------------
- * data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr @ 0x54107
- *   Heap pointer to the terrain-backdrop ("spotlight" background) RLE
- *   buffer for the combat/character cinematics. Writers/readers here:
- *   fd2_play_figani_char_intro_animation and fd2_play_full_combat_cinematic
- *   each zero it first, then store the malloc-backed result of
- *   fd2_load_dat_resource(BG.DAT) into it, RLE-blit it as the spotlight
- *   background, and free it on cleanup; fd2_play_full_combat_cinematic also
- *   swaps it with the "B" split background (0x54103) when the attacker is
- *   enemy-team. Also read by fd2_execute_combat_hit_cinematic (passed to the
- *   bg scroll transitions). Accessed as a full 32-bit pointer at every site;
- *   zero-initialized at rest (.bss), populated only at runtime.
- * ---------------------------------------------------------------- */
+/* data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr @ 0x54107
+ *
+ * BG.DAT image (RLE, heap) of the main backdrop of a cinematic. Freed at the end
+ * of each cinematic without clearing the pointer.
+ * fd2_play_figani_char_intro_animation: cinematic_terrain of the unit's tile.
+ * fd2_play_full_combat_cinematic: the backdrop number of the spotlight unit, which is
+ * the attacker when it is on TEAM_ENEMY and the defender otherwise. The number comes
+ * from the unit's tile or, for units that ignore terrain, from
+ * data_fd2_chapter_combat_cinematic_mode_per_chapter (0x28B61-0x28BB2); in scripted
+ * mode it is data_fd2_battle_scripted_cinematic_mode_or_terrain_idx. This image is the
+ * only backdrop when lead_in_scene of the attacker's attack sheet is 0.
+ * Otherwise it is the defender's scene, after a swap with
+ * data_fd2_battle_combat_cinematic_split_bg_b_buf_ptr when the attacker is on
+ * TEAM_ENEMY, and fd2_execute_combat_hit_cinematic scrolls to it after the lead-in
+ * (0x295F8, 0x296D4). */
 uint8 *data_fd2_battle_combat_cinematic_spotlight_bg_buf_ptr;
 
-/* ----------------------------------------------------------------
- * data_fd2_battle_special_cinematic_bg_layers[3] @ 0x5410B/0F/13
- *   Three heap pointers to the parallax background sub-layers (layer 0 @
- *   0x5410B, 1 @ 0x5410F, 2 @ 0x54113) of the special-attack / class-promotion
- *   full-screen cinematics. The BG scroll readers index them as a
- *   uint32[3] (e.g. bg_layers[frame % 3]); a real array is used so C
- *   guarantees the ascending adjacency the indexing relies on. Separate
- *   scalars do NOT guarantee it -- their order in _BSS is the compiler's
- *   choice (WCC386 does not keep the definition order), and another order
- *   feeds garbage pointers to the RLE blitter (the special-attack cinematic
- *   crash).
- *   Writers/readers: fd2_play_full_combat_cinematic here and
- *   fd2_execute_special_attack_skill (spellcin.c), plus
- *   fd2_play_class_promotion_cinematic and the two BG scroll transitions (anispell.c)
- *   -- each zeroes a slot, stores the malloc-backed result of
- *   fd2_load_dat_resource(BG.DAT, ..., n) into it, RLE-blits it as a parallax
- *   backdrop, and frees it on cleanup. Zero-initialized at rest (.bss),
- *   populated only at runtime.
- * ---------------------------------------------------------------- */
+/* data_fd2_battle_special_cinematic_bg_layers @ 0x5410B
+ *
+ * BG.DAT images BG_SPECIAL_CINEMATIC_LAYER_0..2 (RLE, heap), the moving background
+ * between two scenes and behind the class promotion. The readers cycle through the
+ * layers, one per frame, with a frame counter modulo CINEMATIC_BG_LAYER_COUNT, and
+ * index the three pointers as one array (0x29CC2, 0x29DAC, 0x29E20, 0x29F2E, 0x2A3F9,
+ * 0x2A643).
+ * Loaded and freed by fd2_play_full_combat_cinematic (only when lead_in_scene of
+ * the attacker's attack sheet is not 0), fd2_execute_special_attack_skill and
+ * fd2_play_class_promotion_cinematic; the pointers are not cleared after the free. */
 uint8 *data_fd2_battle_special_cinematic_bg_layers[CINEMATIC_BG_LAYER_COUNT];
 
-/* ----------------------------------------------------------------
- * data_fd2_audio_figani_sfx_bank_buf_ptr @ 0x54117
- *   Heap pointer to the SFX handle bank extracted from a FIGANI
- *   animation byte stream. The three cinematic players that drive
- *   FIGANI overlays each store this the same way:
- *   fd2_play_figani_char_intro_animation and
- *   fd2_play_full_combat_cinematic here, and
- *   fd2_execute_special_attack_skill (special-attack cinematic). Each
- *   writer assigns it the return of fd2_load_figani_sfx_bank(figani_buf),
- *   passes it by value to fd2_play_sfx_with_handle(bank, sfx_id, 1) on
- *   per-pose SFX hooks, then on cleanup calls
- *   fd2_play_sfx_with_handle(bank, -1, 1) to stop all SFX and frees it
- *   when non-NULL. The pointer is not cleared after the free. In scripted
- *   mode fd2_play_full_combat_cinematic skips the assignment (0x28E35-0x28E3C)
- *   but still passes it to fd2_execute_combat_hit_cinematic (0x28E7E): the
- *   value left by the last writer, already freed, or 0 when there was none.
- *   fd2_play_sfx_with_handle returns before using the bank in scripted mode.
- *   Accessed as a full 32-bit pointer (MOV dword) at every site, never
- *   indexed locally; zero-initialized at rest (.bss), populated only at
- *   runtime.
- * ---------------------------------------------------------------- */
+/* data_fd2_audio_figani_sfx_bank_buf_ptr @ 0x54117
+ *
+ * SFX bank (FDOTHER.DAT entry, heap) that belongs to the FIGANI.DAT sheet of the
+ * acting unit, from fd2_load_figani_sfx_bank; 0 when anim_sheet.sfx_bank_id is 0.
+ * anim_frame.sfx_index selects the sample (0 = no sound). In
+ * fd2_play_full_combat_cinematic it is the attacker's bank.
+ * Set by fd2_play_figani_char_intro_animation, fd2_play_full_combat_cinematic and
+ * fd2_execute_special_attack_skill, which free it at the end without clearing the
+ * pointer. In scripted mode fd2_play_full_combat_cinematic does not load it
+ * (0x28E35) and passes on the old value (0x28E7E), which may point to freed memory;
+ * fd2_play_sfx_with_handle returns before using it in that mode (0x25ABE). */
 uint8 *data_fd2_audio_figani_sfx_bank_buf_ptr;
 
-/* ----------------------------------------------------------------
- * data_fd2_audio_figani_sfx_bank_defender_buf_ptr @ 0x5411B
- *   Defender-side counterpart of data_fd2_audio_figani_sfx_bank_buf_ptr
- *   (0x54117): the SFX handle bank loaded for the DEFENDER's FIGANI
- *   animation stream so the counter-attack pose can play its own sound
- *   effects. Sole owner/writer: fd2_play_full_combat_cinematic here. The
- *   assignment (return of fd2_load_figani_sfx_bank on the defender's attack sheet) runs
- *   only on the non-scripted path; the value is then passed by value to
- *   fd2_execute_combat_hit_cinematic for the swapped-role counter
- *   cinematic on BOTH the normal-counter and the scripted forced-counter
- *   paths (0x28EC4, 0x28EFB). On cleanup it is freed when non-NULL
- *   (0x290F3-0x29102) and not cleared, so in scripted mode the value passed
- *   is the one a previous non-scripted cinematic left, already freed, or 0
- *   when there was none; fd2_play_sfx_with_handle returns before using the
- *   bank in scripted mode. Accessed as a full 32-bit pointer (MOV dword) at
- *   every site, never indexed; zero-initialized at rest (.bss), populated
- *   only at runtime.
- * ---------------------------------------------------------------- */
+/* data_fd2_audio_figani_sfx_bank_defender_buf_ptr @ 0x5411B
+ *
+ * SFX bank (heap) of the defender's attack sheet, used when the defender strikes
+ * back in fd2_play_full_combat_cinematic, its only user. 0 when the defender cannot
+ * counter-attack (no sheet is loaded) or the sheet has no bank. Freed at the end
+ * without clearing the pointer; in scripted mode it is not loaded and the old value
+ * is passed on (0x28EFB), as for data_fd2_audio_figani_sfx_bank_buf_ptr. */
 uint8 *data_fd2_audio_figani_sfx_bank_defender_buf_ptr;
 
 /* ----------------------------------------------------------------
@@ -1277,14 +1241,19 @@ void fd2_play_figani_animation_loop(uint32 caster_idx, uint32 spell_id,
     }
 }
 
-/* FIGANI pose-loop hold counter @ 0x540FC: number of
- * fd2_step_figani_pose_animation calls the current pose has been drawn.
- * Accessed only as a byte, read zero-extended. */
+/* data_fd2_graphics_figani_pose_anim_subframe_idx @ 0x540FC
+ *
+ * Number of times fd2_step_figani_pose_animation has drawn the current pose. When
+ * it reaches the pose's anim_frame.hold_count it returns to 0 and
+ * data_fd2_graphics_figani_pose_anim_pose_idx advances. FIGANI_POSE_ANIM_REWIND
+ * resets both. There is one pair of counters for all sheets. */
 uint8 data_fd2_graphics_figani_pose_anim_subframe_idx;
 
-/* FIGANI pose-loop pose counter @ 0x540FD: frame index of the current pose
- * in the sheet passed to fd2_step_figani_pose_animation (0 ..
- * anim_sheet.frame_count - 1). Accessed only as a byte, read zero-extended. */
+/* data_fd2_graphics_figani_pose_anim_pose_idx @ 0x540FD
+ *
+ * Frame index of the current pose in the sheet passed to
+ * fd2_step_figani_pose_animation: 0 .. anim_sheet.frame_count - 1, then 0 again.
+ * See data_fd2_graphics_figani_pose_anim_subframe_idx. */
 uint8 data_fd2_graphics_figani_pose_anim_pose_idx;
 
 /* ----------------------------------------------------------------

@@ -982,15 +982,12 @@ void fd2_play_spell_cast_sequence(uint32 caster_idx, uint32 spell_id,
  * Module data
  * ------------------------------------------------------------------------ */
 
-/*
- * Spell-cast SFX bank buffer pointer @ 0x5411F (FDOTHER.DAT bank, malloc-backed).
- * Mutable runtime handle: zeroed then assigned the loaded FDOTHER.DAT bank in
- * fd2_play_spell_cast_sequence (sfx_banks[spell_id], the inline-spell path)
- * and fd2_execute_summon_spell_cast (sfx_bank_index_table[spell_id-0x20], the
- * summon path 0x20..0x23). Read back by those two casters and by the summon
- * animation tick handlers / fd2_play_figani_animation_loop to play sample slots
- * during the cinematic; played out and freed at teardown. Zero-initialized
- * (.bss). The "summon" in the name reflects the heaviest user, but the general
- * spell-cast path uses it too.
- */
+/* data_fd2_audio_summon_spell_sfx_bank_buf_ptr @ 0x5411F
+ *
+ * SFX bank (FDOTHER.DAT entry, heap) of the spell being cast. In spite of the name
+ * it serves ordinary spells too: fd2_play_spell_cast_sequence loads the bank of
+ * spells 0x00-0x09 (0x2AA40), fd2_execute_summon_spell_cast the one of the summons
+ * 0x20-0x23 (0x28156). Both free it at the end without clearing the pointer.
+ * Sample 0 is the sound of the cast itself (0x2B7CB); the animation handlers of the
+ * spells and fd2_execute_summon_spell_cast play the others. */
 uint8 *data_fd2_audio_summon_spell_sfx_bank_buf_ptr;
