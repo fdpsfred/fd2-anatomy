@@ -816,47 +816,34 @@ void fd2_run_give_item_menu(void)
     }
 }
 
-/* ----------------------------------------------------------------
- * data_fd2_dialog_last_action_text_id_param @ 0x53AD9  (.object2, uint32)
+/* data_fd2_dialog_last_action_text_id_param @ 0x53AD9
  *
- * Transient dialog-VM parameter: the FDTXT page/text index used by the
- * dialog interpreter (fd2_display_dialog_scene @ 0x16067) when it hits the
- * -4 RECURSIVE opcode (it loads this and re-enters itself with it as the
- * page_idx). Writers across the shop / give / promote / revive / battle-drop
- * / tile-event paths set it (typically item_id+0xB5, portrait_id+1, or
- * char_id+1) immediately before invoking the dialog scene, so first access
- * on every code path is a write -- the binary image is statically zero, so
- * this is a zero-initialized (BSS) scalar, not a constant table.
- * ---------------------------------------------------------------- */
+ * Page of data_fd2_all_game_text_ptr that fd2_display_dialog_scene inserts where a
+ * text has the control code DIALOG_OP_EMBED_LAST_ACTION_TEXT (0x16067). The code
+ * that shows such a text sets it first, to the page of a name:
+ *   item       item_id + GAME_TEXT_ITEM_NAME_BASE
+ *   spell      spell_id + GAME_TEXT_SPELL_NAME_BASE
+ *   job        job_id + GAME_TEXT_JOB_NAME_BASE
+ *   character  form_id + 1 or char_id + 1 */
 uint32 data_fd2_dialog_last_action_text_id_param;
 
-/* ----------------------------------------------------------------
- * data_fd2_ui_menu_scroll_offset @ 0x5412F  (.object2, int32)
+/* data_fd2_ui_menu_scroll_offset @ 0x5412F
  *
- * First visible cell of the scrolling menu list on screen, counted in
- * cells (enum menu_list_geometry). The shop item and party roster grids
- * scroll by MENU_GRID_COLUMNS and show MENU_GRID_VISIBLE_CELLS cells
- * from it; the member portrait row shows MENU_PORTRAIT_ROW_VISIBLE_CELLS
- * cells and scrolls by one. Every menu loop that uses it writes 0 to it
- * during setup before the first read; fd2_run_buy_item_menu reloads it
- * from data_fd2_ui_menu_saved_scroll_offset and writes it back, so the
- * list position survives the panel re-opens. Compared with the cursor
- * index by signed compares (JL/JGE). Zero-initialized (.bss).
- * ---------------------------------------------------------------- */
+ * Index of the first visible entry of the scrolling menu list on screen. The item
+ * and party roster grids show MENU_GRID_VISIBLE_CELLS entries and scroll by
+ * MENU_GRID_COLUMNS; the lists with a portrait row show
+ * MENU_PORTRAIT_ROW_VISIBLE_CELLS and scroll by one. Set to 0 when a list is
+ * opened, except that fd2_run_buy_item_menu takes it from
+ * data_fd2_ui_menu_saved_scroll_offset, so that the shop list keeps its position
+ * (0x2F1BF). Signed: compared with data_fd2_ui_menu_cursor_idx by JL and JGE. */
 int32 data_fd2_ui_menu_scroll_offset;
 
-/* ----------------------------------------------------------------
- * data_fd2_ui_menu_list_item_count @ 0x5413F  (.object2, int32)
+/* data_fd2_ui_menu_list_item_count @ 0x5413F
  *
- * Number of entries of the scrolling menu list on screen (all of them,
- * not only the visible cells). Every menu loop sets it during setup
- * before the first read to the length of its own list (party members,
- * shop items, inventory entries, revive candidates, promotion classes).
- * fd2_run_buy_item_menu saves the previous value (MOV EDI,[0x5413F]) and
- * restores it (MOV [0x5413F],EDI) around the recipient-select sub-loop.
- * fd2_render_chapter_intro_dialog_panels compares it with scroll offset
- * + visible cells (signed JGE) to decide whether a next page exists, and
- * clamps the portrait row to at most MENU_PORTRAIT_ROW_VISIBLE_CELLS
- * entries. Zero-initialized (.bss).
- * ---------------------------------------------------------------- */
+ * Number of entries of the scrolling menu list on screen, all of them and not only
+ * the visible ones: shop items, inventory items, party members or candidate
+ * characters. fd2_render_chapter_intro_dialog_panels uses it to choose the
+ * scroll-down arrow and to limit the portrait row (0x2DAFD, 0x2DB92, 0x2DBD8).
+ * fd2_run_buy_item_menu saves the shop's count while the buyer is chosen and then
+ * restores it (0x2F23E, 0x2F342). Signed: compared by JGE and JLE. */
 int32 data_fd2_ui_menu_list_item_count;

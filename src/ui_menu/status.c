@@ -1139,12 +1139,20 @@ int fd2_find_inventory_slot_with_item(uint32 char_idx, uint32 item_id)
     return INVENTORY_SLOT_NOT_FOUND;
 }
 
-/* ---- battle teleport-spell destination ----
- * Written (= cursor_world_x/y) by fd2_item_command_menu_dispatch (0x1BE06,
- * 0x1BE10) and fd2_spell_selection_menu_main (0x1D250, 0x1D25A), read only by
- * fd2_cast_spell_17_teleport (0x2220F-0x22235). The enemy AI reaches the spell
- * handlers by spell id without going through either writer (0x1541F), so the
- * image values are what a teleport cast before any player teleport reads:
- * 0x12 in both (bytes at 0x51CF9: 12 00 00 00 12 00 00 00). */
+/* data_fd2_battle_teleport_dest_world_x @ 0x51CF9
+ *
+ * Tile X of the destination of the teleport spell (spell 0x17, also cast by an
+ * item), read by fd2_cast_spell_17_teleport. The item menu (0x1BE06) and the spell
+ * menu (0x1D250) store the cursor tile here once the player has confirmed the
+ * destination.
+ *
+ * The initial value is never used. The AI does not set a destination, but it does
+ * not teleport either: it casts a spell or uses an item only when the score is at
+ * least AI_SCORE_ACTION_THRESHOLD (0x1534F, 0x14F62), and fd2_score_spell_candidate
+ * and fd2_score_item_candidate give teleport 0 (0x15D83, 0x15936). */
 uint32 data_fd2_battle_teleport_dest_world_x = 0x12;
+
+/* data_fd2_battle_teleport_dest_world_y @ 0x51CFD
+ *
+ * Tile Y of the teleport destination; see data_fd2_battle_teleport_dest_world_x. */
 uint32 data_fd2_battle_teleport_dest_world_y = 0x12;
